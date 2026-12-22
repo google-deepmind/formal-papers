@@ -474,12 +474,12 @@ private lemma exists_proj_equiv_of_norm_sub_le {P Pn : H →L[𝕜] H} {E : Subm
       (∀ y : Pn.range, (1 - θ) * ‖(y : H)‖ ≤ ‖P y‖) ∧ ‖(M.symm : E →L[𝕜] E)‖ ≤ (1 - θ)⁻¹ ^ 2 := by
   have h1θ : 0 < 1 - θ := sub_pos.mpr hθ1; have hL_inj (x : E) : (1 - θ) * ‖(x : H)‖ ≤ ‖Pn x‖ := by
     have hd := ((P - Pn).le_opNorm (x : H)).trans (mul_le_mul_of_nonneg_right hθ (norm_nonneg _))
-    rw [show (P - Pn) x = (x : H) - Pn x by simp [idem_apply_of_mem hP hPrange x.2]] at hd
+    rw [show (P - Pn) x = (x : H) - Pn x by simp [idem_apply_of_mem hP hPrange x.property]] at hd
     linarith [show ‖(x : H)‖ ≤ ‖Pn x‖ + ‖(x : H) - Pn x‖ by
       simpa [add_sub_cancel] using norm_add_le (Pn x) ((x : H) - Pn x)]
   have hP_on_En : ∀ y : Pn.range, (1 - θ) * ‖(y : H)‖ ≤ ‖P y‖ := fun y => by
     have hd := ((P - Pn).le_opNorm (y : H)).trans (mul_le_mul_of_nonneg_right hθ (norm_nonneg _))
-    rw [show (P - Pn) y = P y - (y : H) by simp [idem_apply_of_mem hPn rfl y.2]] at hd
+    rw [show (P - Pn) y = P y - (y : H) by simp [idem_apply_of_mem hPn rfl y.property]] at hd
     linarith [show ‖(y : H)‖ ≤ ‖P y‖ + ‖P y - (y : H)‖ by
       simpa [sub_sub_cancel] using norm_sub_le (P y) (P y - (y : H))]
   let Lmap : E →L[𝕜] Pn.range := (Pn.comp E.subtypeL).codRestrict Pn.range (fun x => ⟨x, rfl⟩)
@@ -547,12 +547,12 @@ private lemma norm_proj_sub_comp_le {T Tn P Pn : H →L[𝕜] H} {E : Submodule 
   have hpow_diff : (shiftedCLM Tn μ ^ α) (((1 : H →L[𝕜] H) - Pn) x) =
       ((1 : H →L[𝕜] H) - Pn) ((shiftedCLM Tn μ ^ α - shiftedCLM T μ ^ α) (x : H)) := by
     rw [show (shiftedCLM Tn μ ^ α - shiftedCLM T μ ^ α) (x : H) = (shiftedCLM Tn μ ^ α) x by
-      simp [show (shiftedCLM T μ ^ α) (x : H) = 0 from hE x.2]]
+      simp [show (shiftedCLM T μ ^ α) (x : H) = 0 from hE x.property]]
     exact DFunLike.congr_fun (((Commute.one_left _).sub_left hcomm_An).pow_right α).eq.symm (x : H)
   have hdiff := norm_pow_sub_pow_apply_le (le_max_left 1 _) hAn_le_M
     ((le_add_of_nonneg_right hγ₁.le).trans (le_max_right _ _))
     (pow_mapsTo_range_of_commute hP hPrange (commute_shifted hcomm μ)) α
-    (x : H) 0 (add_zero _).symm x.2
+    (x : H) 0 (add_zero _).symm x.property
   rw [show shiftedCLM Tn μ - shiftedCLM T μ = T - Tn by ext v; simp, norm_zero, mul_zero,
     add_zero] at hdiff
   have hupper : ‖(shiftedCLM Tn μ ^ α) (((1 : H →L[𝕜] H) - Pn) x)‖ ≤
@@ -561,7 +561,7 @@ private lemma norm_proj_sub_comp_le {T Tn P Pn : H →L[𝕜] H} {E : Submodule 
       (mul_le_mul_of_nonneg_left hdiff (norm_nonneg _))).trans_eq
       (by change _ = _ * ‖(T - Tn).comp E.subtypeL‖ * ‖(x : H)‖; dsimp only [M]; ring)
   rw [show ((P - Pn).comp E.subtypeL) x = ((1 : H →L[𝕜] H) - Pn) x by
-    simp [idem_apply_of_mem hP hPrange x.2]]
+    simp [idem_apply_of_mem hP hPrange x.property]]
   exact ((le_div_iff₀' (pow_pos hγ₁ α)).mpr
     ((gap_pow_on_ker hγ₁.le hcomm_An hgap_n α _ (sub_idem_mem_ker hPn x)).trans hupper)).trans_eq
     (by ring)
@@ -626,7 +626,7 @@ private lemma trace_restrict_eq_finrank_mul {T : H →L[𝕜] H} {E : Submodule 
         change μ • (((μ • (1 : E →ₗ[𝕜] E) - T_E) ^ k) v : H) -
           T (((μ • (1 : E →ₗ[𝕜] E) - T_E) ^ k) v : H) = shiftedCLM T μ ((shiftedCLM T μ ^ k) v)
         rw [ih v]; rfl
-    exact (hpow α x).trans (hE x.2)
+    exact (hpow α x).trans (hE x.property)
   have hcp := IsNilpotent.charpoly_eq_X_pow_finrank hnilp
   have htr0 : LinearMap.trace 𝕜 E (μ • (1 : E →ₗ[𝕜] E) - T_E) = 0 := by
     rw [Module.End.trace_eq_sum_roots_charpoly_of_splits (hcp ▸ Polynomial.Splits.X_pow _), hcp,
@@ -692,12 +692,12 @@ private lemma osborn_diag_inner_bound {T Tn P_E Pn : H →L[𝕜] H} {E E_star :
     ‖inner 𝕜 x (M.symm (π_E ((T - Tn) (Pn x))))‖ ≤
       max ‖P_E‖ (‖P_E‖ * C_proj * (1 + (1 - θ)⁻¹ ^ 2 * ‖P_E‖ * (1 + θ))) *
         osbornApproximationError T Tn E E_star := by
-  intro π_E; have hPx := idem_apply_of_mem hP hPrange x.2; set u : E := π_E ((T - Tn) (Pn x))
+  intro π_E; have hPx := idem_apply_of_mem hP hPrange x.property; set u : E := π_E ((T - Tn) (Pn x))
   have hC_nn : 0 ≤ C_proj * ‖(T - Tn).comp E.subtypeL‖ := (norm_nonneg _).trans hproj_E
   have hMeq_diff : ‖u - M u‖ ≤ ‖P_E‖ * C_proj * ‖(T - Tn).comp E.subtypeL‖ * ‖u‖ := by
     change ‖(u : H) - (M u : H)‖ ≤ _
     rw [show (u : H) - (M u : H) = P_E (((P_E - Pn).comp E.subtypeL) u) by
-      rw [hM, comp_apply, sub_apply, map_sub]; simp [idem_apply_of_mem hP hPrange u.2]]
+      rw [hM, comp_apply, sub_apply, map_sub]; simp [idem_apply_of_mem hP hPrange u.property]]
     have h1 := (((P_E - Pn).comp E.subtypeL).le_opNorm u).trans
       (mul_le_mul_of_nonneg_right hproj_E (norm_nonneg u))
     exact ((P_E.le_opNorm _).trans
@@ -715,7 +715,8 @@ private lemma osborn_diag_inner_bound {T Tn P_E Pn : H →L[𝕜] H} {E E_star :
     rw [show Pn x = (x : H) - ((P_E - Pn).comp E.subtypeL) x by simp [hPx],
       map_sub, map_sub, inner_sub_right]
     refine (norm_sub_le _ _).trans (add_le_add
-      (by simpa [hnx] using norm_inner_proj_sub_le (T := T) (Tn := Tn) hPadj x.2 (y := (x : H))) ?_)
+      (by simpa [hnx] using norm_inner_proj_sub_le (T := T) (Tn := Tn) hPadj x.property (y :=
+        (x : H))) ?_)
     have hdiff_x : ‖((P_E - Pn).comp E.subtypeL) x‖ ≤ C_proj * ‖(T - Tn).comp E.subtypeL‖ := by
       simpa [show ‖x‖ = 1 from hnx] using (((P_E - Pn).comp E.subtypeL).le_opNorm x).trans
         (mul_le_mul_of_nonneg_right hproj_E (norm_nonneg x))
@@ -981,10 +982,10 @@ private lemma exists_coercivity_pow_on_orthogonal {T : H →L[𝕜] H} {E : Subm
   obtain ⟨z₀, hz₀S, hz₀min⟩ := (isCompact_sphere (0 : W) 1).exists_isMinOn
     ⟨((‖v₀‖⁻¹ : ℝ) : 𝕜) • ⟨v₀, hv₀W⟩, by
       simp [norm_smul, inv_mul_cancel₀ (norm_pos_iff.mpr hv₀ne).ne']⟩
-    ((shiftedCLM T μ ^ r).continuous.comp continuous_subtype_val).norm.continuousOn
+    ((shiftedCLM T μ ^ r).continuous.comp continuous_subtypeVal).norm.continuousOn
   have hz₀_norm : ‖(z₀ : H)‖ = 1 := by simpa using hz₀S
   refine ⟨‖(shiftedCLM T μ ^ r) (z₀ : H)‖, norm_pos_iff.mpr fun h0 => by
-    have hz0 : (z₀ : H) = 0 := inner_self_eq_zero.mp (z₀.2.2 (z₀ : H) h0)
+    have hz0 : (z₀ : H) = 0 := inner_self_eq_zero.mp (z₀.property.2 (z₀ : H) h0)
     rw [hz0, norm_zero] at hz₀_norm; exact zero_ne_one hz₀_norm, fun z hz => ?_⟩
   by_cases hz0 : z = 0; · simp [hz0]
   have hnz : (0 : ℝ) < ‖z‖ := norm_pos_iff.mpr hz0
@@ -1300,19 +1301,19 @@ theorem exists_orthonormal_eigenpairs_near_of_isSelfAdjoint_finiteRank
     exact Finset.sum_congr rfl fun i _ => by rw [← b.repr_apply_apply]
   let S₀ := Finset.univ.filter fun i => |μ - ev i| ≤ ‖T - Th‖
   let S := Finset.univ.filter fun i => |μ - ev i| < γ / 2
-  have horth_sub (A : Finset _) : Orthonormal ℝ (fun i : A => (b i.1 : H)) :=
-    ⟨fun i => b.orthonormal.1 i.1, fun i j hij => b.orthonormal.2 (fun h => hij (Subtype.ext h))⟩
+  have horth_sub (A : Finset _) : Orthonormal ℝ (fun i : A => (b i.val : H)) :=
+    ⟨fun i => b.orthonormal.1 i.val, fun i j hij => b.orthonormal.2 (fun h => hij (Subtype.ext h))⟩
   have hfin_span (A : Finset (Fin (Module.finrank ℝ R))) :
-      Module.finrank ℝ (Submodule.span ℝ (Set.range fun i : A => (b i.1 : H))) = A.card := by
+      Module.finrank ℝ (Submodule.span ℝ (Set.range fun i : A => (b i.val : H))) = A.card := by
     rw [finrank_span_eq_card (horth_sub A).linearIndependent, Fintype.card_coe]
   have hfin_of_orth : ∀ (U V : Submodule ℝ H) [FiniteDimensional ℝ V],
       (∀ v ∈ U, v ∈ Vᗮ → v = 0) → Module.finrank ℝ U ≤ Module.finrank ℝ V := fun U V _ h0 => by
     have := FiniteDimensional.completeSpace ℝ V; exact LinearMap.finrank_le_finrank_of_injective
       (f := (V.orthogonalProjectionOnto.comp U.subtypeL : U →L[ℝ] V).toLinearMap) fun x y hxy =>
-      Subtype.ext <| sub_eq_zero.mp <| h0 _ (U.sub_mem x.2 y.2) <| by
+      Subtype.ext <| sub_eq_zero.mp <| h0 _ (U.sub_mem x.property y.property) <| by
         rw [← V.ker_orthogonalProjectionOnto, LinearMap.mem_ker]; simpa using sub_eq_zero.mpr hxy
-  let W₀ := Submodule.span ℝ (Set.range fun i : S₀ => (b i.1 : H))
-  have := FiniteDimensional.span_of_finite ℝ (Set.finite_range fun i : S₀ => (b i.1 : H))
+  let W₀ := Submodule.span ℝ (Set.range fun i : S₀ => (b i.val : H))
+  have := FiniteDimensional.span_of_finite ℝ (Set.finite_range fun i : S₀ => (b i.val : H))
   have hE_le_S₀ : Module.finrank ℝ E ≤ S₀.card := by
     rw [← hfin_span S₀]; refine hfin_of_orth E W₀ fun u huE huW₀ => ?_; by_contra hu0
     let uR : R := R.orthogonalProjectionOnto u; let uK : H := u - (uR : H)
@@ -1320,7 +1321,8 @@ theorem exists_orthonormal_eigenpairs_near_of_isSelfAdjoint_finiteRank
     have hcoeff0 : ∀ i ∈ S₀, b.repr uR i = 0 := fun i hi => by
       rw [b.repr_apply_apply]; change inner ℝ (b i : H) (uR : H) = 0
       rw [show (uR : H) = u - uK by simp [uK], inner_sub_right,
-        huW₀ (b i : H) (Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩), huK_orth (b i : H) (b i).2, sub_self]
+        huW₀ (b i : H) (Submodule.subset_span ⟨⟨i, hi⟩, rfl⟩), huK_orth (b i : H) (b i).property,
+          sub_self]
     have hAu_sq : ‖shiftedCLM Th μ u‖ ^ 2 =
         μ ^ 2 * ‖uK‖ ^ 2 + ∑ i, (μ - ev i) ^ 2 * (b.repr uR i) ^ 2 := by
       have horth_ku : inner ℝ (μ • uK) (shiftedCLM Th μ (uR : H)) = 0 := by
@@ -1332,7 +1334,7 @@ theorem exists_orthonormal_eigenpairs_near_of_isSelfAdjoint_finiteRank
         mul_pow, Real.norm_eq_abs, sq_abs, hAuR_sq uR]
     have hu_sq : ‖u‖ ^ 2 = ‖uK‖ ^ 2 + ∑ i, (b.repr uR i) ^ 2 := by
       rw [show u = uK + (uR : H) by simp [uK], sq, norm_add_sq_eq_norm_sq_add_norm_sq_real
-        ((real_inner_comm _ _).trans (huK_orth (uR : H) uR.2)), ← sq, ← sq, hv_sq uR]
+        ((real_inner_comm _ _).trans (huK_orth (uR : H) uR.property)), ← sq, ← sq, hv_sq uR]
     have hterm_le (i) : ‖T - Th‖ ^ 2 * (b.repr uR i) ^ 2 ≤ (μ - ev i) ^ 2 * (b.repr uR i) ^ 2 := by
       by_cases hi : i ∈ S₀; · simp [hcoeff0 i hi]
       have hlt : ‖T - Th‖ < |μ - ev i| := not_le.mp (by simpa [S₀] using hi)
@@ -1358,14 +1360,15 @@ theorem exists_orthonormal_eigenpairs_near_of_isSelfAdjoint_finiteRank
     linarith
   have hS_le_E : S.card ≤ Module.finrank ℝ E := by
     rw [← hfin_span S]; refine hfin_of_orth _ E fun w hwW hwE => ?_; by_contra hw0
-    let wR : R := ⟨w, Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact (b i.1).2) hwW⟩
+    let wR : R := ⟨w, Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact (b i.val).property) hwW⟩
     have hcoeff0 : ∀ i, i ∉ S → b.repr wR i = 0 := fun i hi => by
       rw [b.repr_apply_apply]; change inner ℝ (b i : H) w = 0
       refine Submodule.span_induction (fun v hv => ?_) (by simp)
         (fun _ _ _ _ ha hc => by rw [inner_add_right, ha, hc, add_zero])
         (fun _ _ _ ha => by rw [inner_smul_right, ha, mul_zero]) hwW
-      rcases hv with ⟨j, rfl⟩; have hne : i ≠ j.1 := fun h => hi (h ▸ j.2)
-      exact (orthonormal_iff_ite.mp b.orthonormal i j.1).trans (ite_eq_right_iff.mpr (absurd · hne))
+      rcases hv with ⟨j, rfl⟩; have hne : i ≠ j.val := fun h => hi (h ▸ j.property)
+      exact (orthonormal_iff_ite.mp b.orthonormal i j.val).trans (ite_eq_right_iff.mpr
+        (absurd · hne))
     have hAw_le : ‖shiftedCLM Th μ w‖ ≤ (γ / 2) * ‖w‖ := by
       refine le_of_sq_le_sq ?_ (by positivity); rw [hAuR_sq wR, mul_pow, hv_sq wR, Finset.mul_sum]
       refine Finset.sum_le_sum fun i _ => ?_; by_cases hi : i ∈ S
@@ -1381,8 +1384,8 @@ theorem exists_orthonormal_eigenpairs_near_of_isSelfAdjoint_finiteRank
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2.trans_lt hTdiff⟩).trans
       hS_le_E) hE_le_S₀
   let e : Fin (Module.finrank ℝ E) ≃ S₀ := Fintype.equivOfCardEq (by simp [hcard_eq])
-  exact ⟨fun j => ev (e j).1, fun j => (b (e j).1 : H), (horth_sub S₀).comp e e.injective,
-    fun j => hbeig (e j).1, fun j => (Finset.mem_filter.mp (e j).2).2⟩
+  exact ⟨fun j => ev (e j).val, fun j => (b (e j).val : H), (horth_sub S₀).comp e e.injective,
+    fun j => hbeig (e j).val, fun j => (Finset.mem_filter.mp (e j).property).2⟩
 /-- Combined self-adjoint finite-rank Osborn theorem (`‖T - Th‖ ≤ γ / 4`): produces `finrank ℝ E`
 orthonormal eigenpairs of `Th` obeying rough, quadratic Osborn, and eigenfunction error bounds. -/
 theorem osborn_selfAdjoint_finiteRank_exists_bounds

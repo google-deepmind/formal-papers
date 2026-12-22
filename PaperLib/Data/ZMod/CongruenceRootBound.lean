@@ -5,9 +5,8 @@ public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.RingTheory.Polynomial.Content
 
-import CslibFrontier.Foundations.Data.ZMod.PolynomialRoots
 import Mathlib.Algebra.Polynomial.Taylor
-import TauCeti.Algebra.Polynomial.MapZMod
+import TauCeti.Algebra.Polynomial.Map.ZMod
 import TauCeti.Data.ZMod.Count
 
 /-!
@@ -397,7 +396,7 @@ theorem exists_taylorShift_content_decomp {f : ℤ[X]} {p : ℕ} [Fact p.Prime] 
   let g : ℤ[X] := F.sum fun k c ↦ monomial k (c / (p : ℤ) ^ l)
   have hg_coeff : ∀ k : ℕ, g.coeff k = F.coeff k / (p : ℤ) ^ l := fun k ↦ by
     simp only [g, sum_def, finsetSum_coeff, coeff_monomial_apply]
-    rw [Finset.sum_ite_eq']
+    rw [Finset.sum_ite_eq]
     split_ifs with hk
     · rfl
     · rw [notMem_support_iff.mp hk, Int.zero_ediv]
@@ -504,8 +503,14 @@ theorem card_congrRootsOverFinset_le_pow_of_le (f : ℤ[X]) {p n m : ℕ} [NeZer
   have hfib :
       #{x : ZMod (p ^ n) | ZMod.castHom (dvd_pow_self p hn0) (ZMod p) x = r} =
         p ^ (n - 1) := by
-    rw [ZMod.card_filter_castHom_eq (dvd_pow_self p hn0) r]
-    simpa [pow_one] using Nat.pow_div hn (NeZero.pos p)
+    have hmul := ZMod.mul_card_filter_natCast_val (dvd_pow_self p hn0) (fun y : ZMod p ↦ y = r)
+    have hcast : ∀ x : ZMod (p ^ n),
+        (x.val : ZMod p) = ZMod.castHom (dvd_pow_self p hn0) (ZMod p) x := fun x ↦ by
+      rw [ZMod.castHom_apply, ZMod.cast_eq_val]
+    simp only [hcast, Finset.filter_eq', Finset.mem_univ, ↓reduceIte, Finset.card_singleton,
+      mul_one] at hmul
+    apply Nat.eq_of_mul_eq_mul_left (NeZero.pos p)
+    rw [hmul, ← pow_succ', Nat.sub_add_cancel hn]
   refine (Finset.card_le_card ?_).trans hfib.le
   intro x hx
   rw [mem_congrRootsOverFinset_iff hn0] at hx

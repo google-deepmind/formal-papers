@@ -60,6 +60,11 @@ Second-variation, Jacobi reduction, and 1D potential-damping specializations are
 * `Variational.exists_damped_free_particle_herglotz_firstVar_witness`: active witness on any
   `[Nontrivial E]` real Hilbert space separating damped Herglotz extremals from conservative free
   particles.
+
+## References
+
+* Joseph Ryan, *When action is not least for systems with action-dependent Lagrangians*,
+  arXiv:2205.10318 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -534,27 +539,28 @@ private lemma continuousOn_of_hasDerivAt_param {a b δ c₀ c₁ : ℝ} {S : ℝ
     ContinuousOn (fun p : ℝ × ℝ ↦ S p.1 p.2) (Icc c₀ c₁ ×ˢ Icc a b) := by
   have hc0c1 : c₀ ≤ c₁ := h0.1.trans h0.2
   let g : ↥(Icc c₀ c₁ ×ˢ Icc a b) → ℝ → ℝ := fun q r ↦
-    deriv (fun u ↦ S u q.1.2) (projIcc c₀ c₁ hc0c1 r)
+    deriv (fun u ↦ S u q.val.2) (projIcc c₀ c₁ hc0c1 r)
   have hg_cont : Continuous g.uncurry := hS'_cont.comp_continuous
-    ((continuous_subtype_val.comp ((continuous_projIcc (h := hc0c1)).comp continuous_snd)).prodMk
-      (continuous_snd.comp (continuous_subtype_val.comp continuous_fst)))
-    fun p ↦ ⟨hc (projIcc c₀ c₁ hc0c1 p.2).2, p.1.2.2⟩
+    ((continuous_subtypeVal.comp ((continuous_projIcc (h := hc0c1)).comp continuous_snd)).prodMk
+      (continuous_snd.comp (continuous_subtypeVal.comp continuous_fst)))
+    fun p ↦ ⟨hc (projIcc c₀ c₁ hc0c1 p.2).property, p.1.property.2⟩
   rw [continuousOn_iff_continuous_domRestrict]
-  refine ((hS0.comp_continuous (continuous_snd.comp continuous_subtype_val) fun q ↦ q.2.2).add
+  refine ((hS0.comp_continuous (continuous_snd.comp continuous_subtypeVal) fun q ↦ q.property.2).add
     (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous (μ := volume)
-      (a₀ := (0 : ℝ)) hg_cont (continuous_fst.comp continuous_subtype_val))).congr fun q ↦ ?_
+      (a₀ := (0 : ℝ)) hg_cont (continuous_fst.comp continuous_subtypeVal))).congr fun q ↦ ?_
   simp only [domRestrict_apply]
-  have hcongr : (∫ r in (0 : ℝ)..q.1.1, g q r) =
-      ∫ r in (0 : ℝ)..q.1.1, deriv (fun u ↦ S u q.1.2) r :=
+  have hcongr : (∫ r in (0 : ℝ)..q.val.1, g q r) =
+      ∫ r in (0 : ℝ)..q.val.1, deriv (fun u ↦ S u q.val.2) r :=
     intervalIntegral.integral_congr fun r hr ↦ by
-      simp only [g, projIcc_of_mem hc0c1 (uIcc_subset_Icc h0 q.2.1 hr)]
-  have hftc : (∫ r in (0 : ℝ)..q.1.1, deriv (fun u ↦ S u q.1.2) r) =
-      S q.1.1 q.1.2 - S 0 q.1.2 :=
+      simp only [g, projIcc_of_mem hc0c1 (uIcc_subset_Icc h0 q.property.1 hr)]
+  have hftc : (∫ r in (0 : ℝ)..q.val.1, deriv (fun u ↦ S u q.val.2) r) =
+      S q.val.1 q.val.2 - S 0 q.val.2 :=
     intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun r hr ↦ (hS_diff r (hc (uIcc_subset_Icc h0 q.2.1 hr)) q.1.2 q.2.2).hasDerivAt)
+      (fun r hr ↦ (hS_diff r (hc
+          (uIcc_subset_Icc h0 q.property.1 hr)) q.val.2 q.property.2).hasDerivAt)
       ((hS'_cont.comp (continuous_id.prodMk continuous_const).continuousOn
-        fun r hr ↦ ⟨hc (uIcc_subset_Icc h0 q.2.1 hr), q.2.2⟩).intervalIntegrable)
-  change S 0 q.1.2 + ∫ r in (0 : ℝ)..q.1.1, g q r = S q.1.1 q.1.2
+        fun r hr ↦ ⟨hc (uIcc_subset_Icc h0 q.property.1 hr), q.property.2⟩).intervalIntegrable)
+  change S 0 q.val.2 + ∫ r in (0 : ℝ)..q.val.1, g q r = S q.val.1 q.val.2
   rw [hcongr, hftc]; ring
 
 private lemma continuousOn_jet4_param {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -738,17 +744,18 @@ private lemma continuousOn_iteratedDeriv_eval {n : ℕ∞} {a b δ : ℝ}
       (((hΦ_path.continuous_iteratedDeriv k (by exact_mod_cast hk)).comp
         continuous_fst).prodMk continuous_snd))
   rw [continuousOn_iff_continuous_domRestrict]
-  refine (heval.comp ((continuous_fst.comp continuous_subtype_val).prodMk
-    ((continuous_snd.comp continuous_subtype_val).subtype_mk fun p ↦ (mem_prod.1 p.2).2))).congr
+  refine (heval.comp ((continuous_fst.comp continuous_subtypeVal).prodMk
+    ((continuous_snd.comp continuous_subtypeVal).subtype_mk fun p ↦
+        (mem_prod.1 p.property).2))).congr
     fun p ↦ ?_
   simp only [domRestrict_apply, Function.comp_apply]
   let ev : C(Icc a b, ℝ × ℝ) →L[ℝ] ℝ :=
-    (ContinuousLinearMap.snd ℝ ℝ ℝ).comp (ContinuousMap.evalCLM (R := ℝ) ⟨p.1.2, p.2.2⟩)
-  have hfun : (fun ε ↦ S ε p.1.2) = ev ∘ Φ_path := by
-    ext ε; exact hS_eq ε ⟨p.1.2, p.2.2⟩
+    (ContinuousLinearMap.snd ℝ ℝ ℝ).comp (ContinuousMap.evalCLM (R := ℝ) ⟨p.val.2, p.property.2⟩)
+  have hfun : (fun ε ↦ S ε p.val.2) = ev ∘ Φ_path := by
+    ext ε; exact hS_eq ε ⟨p.val.2, p.property.2⟩
   rw [hfun, iteratedDeriv_eq_iteratedFDeriv, iteratedDeriv_eq_iteratedFDeriv]
   exact (congrArg (fun M ↦ M (fun _ ↦ 1)) (ev.iteratedFDeriv_comp_left
-    (hΦ_path.contDiffAt (x := p.1.1)) (by exact_mod_cast hk))).symm
+    (hΦ_path.contDiffAt (x := p.val.1)) (by exact_mod_cast hk))).symm
 
 private lemma herglotz_local_flow_of_field {n : ℕ∞} {F : ℝ → ℝ × ℝ → ℝ × ℝ}
     {a b s₀ K : ℝ} {S₀ : ℝ → ℝ} (hab : a < b) (hK_nn : 0 ≤ K)
@@ -794,7 +801,7 @@ private lemma herglotz_local_flow_of_field {n : ℕ∞} {F : ℝ → ℝ × ℝ 
     dsimp only [S]; rw [ite_eq_left_iff]; exact fun h ↦ absurd ht h
   let Φ_path : ℝ → C(Icc a b, ℝ × ℝ) := fun ε ↦ ⟨fun t : Icc a b ↦ Φ (ε, s₀) t,
     (ODE.continuousOn_nonautFlow ha_mem hF_cont hF_lip (ε, s₀)).comp_continuous
-      continuous_subtype_val fun t ↦ t.2⟩
+      continuous_subtypeVal fun t ↦ t.property⟩
   have hΦ_path : ContDiff ℝ (n + 1) Φ_path :=
     (ODE.contDiff_nonautFlow_path ha_mem hF_cont hF_smooth hF_iter hF_lip).comp
       (contDiff_id.prodMk contDiff_const)
@@ -837,7 +844,7 @@ private lemma herglotz_local_flow_of_field {n : ℕ∞} {F : ℝ → ℝ × ℝ 
     rw [hev]; exact ContinuousLinearMap.contDiff _ |>.comp hΦ_path
   have hS_cont : ∀ k : ℕ, (k : ℕ∞) ≤ n + 1 → ContinuousOn (fun p : ℝ × ℝ ↦
       iteratedDeriv k (fun ε ↦ S ε p.2) p.1) (Ioo (-δ) δ ×ˢ Icc a b) := fun k hk ↦
-    continuousOn_iteratedDeriv_eval hΦ_path (fun ε t ↦ hS_at ε t.1 t.2) hk
+    continuousOn_iteratedDeriv_eval hΦ_path (fun ε t ↦ hS_at ε t.val t.property) hk
   exact ⟨δ, hδ_pos, hδ_le_one, S, hS0, hS_sol, hS_cd, hS_cont⟩
 
 private lemma herglotz_local_flow {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -1136,11 +1143,13 @@ theorem herglotz_firstVariation_eq_zero_iff_eulerLagrange {L : ℝ × E × E × 
     let Gq_w : ℝ × E × E → E := fun p ↦ gq_c (projIcc a b hab.le p.1)
     let Gv_w : ℝ × E × E → E := fun p ↦ gv_c (projIcc a b hab.le p.1)
     have hGq_w : Continuous Gq_w := (hW.continuousOn.smul ((contDiff_herglotzGradQ (m := 0)
-      hL).continuous.comp_continuousOn hjet)).comp_continuous (continuous_subtype_val.comp
-      ((continuous_projIcc (h := hab.le)).comp continuous_fst)) fun p ↦ (projIcc a b hab.le p.1).2
+      hL).continuous.comp_continuousOn hjet)).comp_continuous (continuous_subtypeVal.comp
+      ((continuous_projIcc (h :=
+          hab.le)).comp continuous_fst)) fun p ↦ (projIcc a b hab.le p.1).property
     have hGv_w : Continuous Gv_w := (hW.continuousOn.smul ((contDiff_herglotzGradV (m := 0)
-      hL).continuous.comp_continuousOn hjet)).comp_continuous (continuous_subtype_val.comp
-      ((continuous_projIcc (h := hab.le)).comp continuous_fst)) fun p ↦ (projIcc a b hab.le p.1).2
+      hL).continuous.comp_continuousOn hjet)).comp_continuous (continuous_subtypeVal.comp
+      ((continuous_projIcc (h :=
+          hab.le)).comp continuous_fst)) fun p ↦ (projIcc a b hab.le p.1).property
     have hstat_w : ∀ η : ℝ → E, ContDiffOn ℝ 1 η (Icc a b) → η a = 0 → η b = 0 →
         firstVariation Gq_w Gv_w x η a b = 0 := fun η hη hηa hηb ↦ by
       have hcongr : firstVariation Gq_w Gv_w x η a b =

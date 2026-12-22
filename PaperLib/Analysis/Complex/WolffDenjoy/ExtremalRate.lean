@@ -36,6 +36,11 @@ characterization of extremal hyperbolic rates (Cruz-Zamorano–Zarvalis):
 - `Complex.witness_isHyperbolicDiskMap_and_extremalRate`,
   `Complex.uhp_extremalRate_witness_two_mul`,
   `Complex.uhp_not_extremalRate_witness_add_one`.
+
+## References
+
+* Rahim Kargar, *Characterizations of extremal hyperbolic rates via Herglotz measures and
+  Koenigs linearization*, arXiv:2608.18781 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

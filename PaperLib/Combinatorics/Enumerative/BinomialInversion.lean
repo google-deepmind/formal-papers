@@ -43,6 +43,12 @@ over $\mathbb{Z}$ and $\mathbb{R}$.
 - `Combinatorics.exists_binomialInversion_witness_int`,
   `Combinatorics.exists_binomialInversion_witness_real`: concrete positive and non-alternating
   negative witnesses over $\mathbb{Z}$ and $\mathbb{R}$.
+
+## References
+
+* Yee Ern Tan, *Counting rotational subsets of the circle $\mathbb{R}/\mathbb{Z}$ under the
+  angle multiplying map $t\mapsto dt$*, arXiv:2207.03594 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -665,27 +671,30 @@ theorem binomialInversion_fin_Iio_iff {R : Type*} [Ring R] {m : ℕ} (b n : Fin 
 private lemma sum_Iio_eq_sum_range_attach {R : Type*} [AddCommMonoid R] {m : ℕ} (k : Fin m)
     (f : Fin m → R) :
     ∑ j ∈ Finset.Iio k, f j =
-      ∑ j ∈ (Finset.range k.val).attach, f ⟨j.1, lt_trans (Finset.mem_range.1 j.2) k.isLt⟩ := by
+      ∑ j ∈ (Finset.range k.val).attach, f ⟨j.val,
+        lt_trans (Finset.mem_range.1 j.property) k.isLt⟩ := by
   refine Finset.sum_bij
     (fun j hj ↦ ⟨j.val, Finset.mem_range.2 (Fin.lt_def.1 (Finset.mem_Iio.1 hj))⟩)
     (fun _ _ ↦ Finset.mem_attach _ _)
     (fun a _ b _ hab ↦ Fin.ext (congrArg Subtype.val hab))
-    (fun j _ ↦ ⟨⟨j.1, lt_trans (Finset.mem_range.1 j.2) k.isLt⟩,
-      Finset.mem_Iio.2 (Fin.lt_def.2 (Finset.mem_range.1 j.2)), rfl⟩)
+    (fun j _ ↦ ⟨⟨j.val, lt_trans (Finset.mem_range.1 j.property) k.isLt⟩,
+      Finset.mem_Iio.2 (Fin.lt_def.2 (Finset.mem_range.1 j.property)), rfl⟩)
     (fun _ _ ↦ rfl)
 
 private lemma sum_Iic_eq_sum_range_succ_attach {R : Type*} [AddCommMonoid R] {m : ℕ} (k : Fin m)
     (f : Fin m → R) :
     ∑ j ∈ Finset.Iic k, f j =
       ∑ j ∈ (Finset.range (k.val + 1)).attach,
-        f ⟨j.1, Nat.lt_of_le_of_lt (Nat.lt_succ_iff.1 (Finset.mem_range.1 j.2)) k.isLt⟩ := by
+        f ⟨j.val, Nat.lt_of_le_of_lt (Nat.lt_succ_iff.1 (Finset.mem_range.1 j.property)) k.isLt⟩
+          := by
   refine Finset.sum_bij
     (fun j hj ↦
       ⟨j.val, Finset.mem_range.2 (Nat.lt_succ_of_le (Fin.le_def.1 (Finset.mem_Iic.1 hj)))⟩)
     (fun _ _ ↦ Finset.mem_attach _ _)
     (fun a _ b _ hab ↦ Fin.ext (congrArg Subtype.val hab))
-    (fun j _ ↦ ⟨⟨j.1, Nat.lt_of_le_of_lt (Nat.lt_succ_iff.1 (Finset.mem_range.1 j.2)) k.isLt⟩,
-      Finset.mem_Iic.2 (Fin.le_def.2 (Nat.lt_succ_iff.1 (Finset.mem_range.1 j.2))), rfl⟩)
+    (fun j _ ↦ ⟨⟨j.val,
+      Nat.lt_of_le_of_lt (Nat.lt_succ_iff.1 (Finset.mem_range.1 j.property)) k.isLt⟩,
+      Finset.mem_Iic.2 (Fin.le_def.2 (Nat.lt_succ_iff.1 (Finset.mem_range.1 j.property))), rfl⟩)
     (fun _ _ ↦ rfl)
 
 /-- Finite-vector `Finset.range` triangular recurrence inversion over any ring $R$:
@@ -693,20 +702,22 @@ $n_k = b_k - \sum_{j < k} \binom{k}{j} n_j$ for all $k : \mathrm{Fin}\, m$ if an
 $n_k = \sum_{j = 0}^{k} (-1)^{k + j} \binom{k}{j} b_j$ for all $k : \mathrm{Fin}\, m$. -/
 theorem binomialInversion_fin_rec_iff {R : Type*} [Ring R] {m : ℕ} (b n : Fin m → R) :
     (∀ k : Fin m, n k = b k - ∑ j ∈ (Finset.range k.val).attach,
-        (k.val.choose j.1 : R) * n ⟨j.1, lt_trans (Finset.mem_range.1 j.2) k.isLt⟩) ↔
+        (k.val.choose j.val : R) * n ⟨j.val, lt_trans (Finset.mem_range.1 j.property) k.isLt⟩) ↔
       (∀ k : Fin m, n k = ∑ j ∈ (Finset.range (k.val + 1)).attach,
-        (-1 : R) ^ (k.val + j.1) * (k.val.choose j.1 : R) *
-          b ⟨j.1, Nat.lt_of_le_of_lt (Nat.lt_succ_iff.1 (Finset.mem_range.1 j.2)) k.isLt⟩) := by
+        (-1 : R) ^ (k.val + j.val) * (k.val.choose j.val : R) *
+          b ⟨j.val, Nat.lt_of_le_of_lt (Nat.lt_succ_iff.1 (Finset.mem_range.1 j.property)) k.isLt⟩)
+            := by
   have hL :
       (∀ k : Fin m, n k = b k - ∑ j ∈ (Finset.range k.val).attach,
-          (k.val.choose j.1 : R) * n ⟨j.1, lt_trans (Finset.mem_range.1 j.2) k.isLt⟩) ↔
+          (k.val.choose j.val : R) * n ⟨j.val, lt_trans (Finset.mem_range.1 j.property) k.isLt⟩) ↔
         (∀ k : Fin m, n k = b k - ∑ j ∈ Finset.Iio k, (k.val.choose j.val : R) * n j) := by
     refine forall_congr' fun k ↦ ?_
     rw [sum_Iio_eq_sum_range_attach k (fun j ↦ (k.val.choose j.val : R) * n j)]
   have hR :
       (∀ k : Fin m, n k = ∑ j ∈ (Finset.range (k.val + 1)).attach,
-          (-1 : R) ^ (k.val + j.1) * (k.val.choose j.1 : R) *
-            b ⟨j.1, Nat.lt_of_le_of_lt (Nat.lt_succ_iff.1 (Finset.mem_range.1 j.2)) k.isLt⟩) ↔
+          (-1 : R) ^ (k.val + j.val) * (k.val.choose j.val : R) *
+            b ⟨j.val,
+              Nat.lt_of_le_of_lt (Nat.lt_succ_iff.1 (Finset.mem_range.1 j.property)) k.isLt⟩) ↔
         (∀ k : Fin m, n k = ∑ j ∈ Finset.Iic k,
           (-1 : R) ^ (k.val + j.val) * (k.val.choose j.val : R) * b j) := by
     refine forall_congr' fun k ↦ ?_
@@ -765,7 +776,7 @@ theorem exists_binomialInversion_witness_real :
       (pascalMatrix ℝ 3).mulVec n = b ∧
       (pascalInvMatrix ℝ 3).mulVec b = n ∧
       (∀ k : Fin 3, n k = b k - ∑ j ∈ (Finset.range k.val).attach,
-        (k.val.choose j.1 : ℝ) * n ⟨j.1, lt_trans (Finset.mem_range.1 j.2) k.isLt⟩) ∧
+        (k.val.choose j.val : ℝ) * n ⟨j.val, lt_trans (Finset.mem_range.1 j.property) k.isLt⟩) ∧
       (pascalMatrix ℝ 3).mulVec b ≠ n ∧
       pascalMatrix ℝ 3 * pascalMatrix ℝ 3 ≠ 1 := by
   let b : Fin 3 → ℝ := ![15, 45, 91]
@@ -778,7 +789,7 @@ theorem exists_binomialInversion_witness_real :
   have hinv : (pascalInvMatrix ℝ 3).mulVec b = n :=
     ((pascalMatrix_mulVec_eq_iff b n).mp hmul).symm
   have hrec : ∀ k : Fin 3, n k = b k - ∑ j ∈ (Finset.range k.val).attach,
-      (k.val.choose j.1 : ℝ) * n ⟨j.1, lt_trans (Finset.mem_range.1 j.2) k.isLt⟩ := by
+      (k.val.choose j.val : ℝ) * n ⟨j.val, lt_trans (Finset.mem_range.1 j.property) k.isLt⟩ := by
     intro k
     rw [← sum_Iio_eq_sum_range_attach k (fun j ↦ (k.val.choose j.val : ℝ) * n j)]
     exact (mulVec_pascalMatrix_eq_iff_Iio b n).mpr hmul k

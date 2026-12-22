@@ -14,6 +14,7 @@ import TauCeti.Algebra.Module.ProjectiveCover.Simple
 import TauCeti.Algebra.MonoidAlgebra.CosetBasis
 import TauCeti.LinearAlgebra.End.FiniteOrder
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.Jacobson.TNilpotent
 
 /-!
 # Characteristic-Zero Character Kernels and Villamayor's Coprime-Index Radical Theorem
@@ -102,33 +103,34 @@ theorem trace_eq_finrank_iff_of_charZero {K : Type u} {V : Type v} [Field K] [Ch
   have : Algebra.IsAlgebraic ℚ E := IntermediateField.isAlgebraic_adjoin hint
   let φ : E →+* ℂ := (IsAlgClosed.lift : E →ₐ[ℚ] ℂ).toRingHom
   let μE : ∀ μ ∈ S, E := fun μ hμ ↦ ⟨μ, IntermediateField.subset_adjoin ℚ (↑S : Set L) hμ⟩
-  have hsumE : ∑ μ ∈ S.attach, (Module.finrank L (fL.eigenspace μ.1) : E) * μE μ.1 μ.2 =
-      ∑ μ ∈ S.attach, (Module.finrank L (fL.eigenspace μ.1) : E) := by
+  have hsumE : ∑ μ ∈ S.attach, (Module.finrank L (fL.eigenspace μ.val) : E) * μE μ.val μ.property =
+      ∑ μ ∈ S.attach, (Module.finrank L (fL.eigenspace μ.val) : E) := by
     apply (FaithfulSMul.algebraMap_injective E L).eq_iff.mp
     simp only [map_sum, map_mul, map_natCast]
-    have hL1 : ∑ x ∈ S.attach, (Module.finrank L (fL.eigenspace x.1) : L) *
-        algebraMap E L (μE x.1 x.2) = ∑ μ ∈ S, (Module.finrank L (fL.eigenspace μ) : L) * μ :=
+    have hL1 : ∑ x ∈ S.attach, (Module.finrank L (fL.eigenspace x.val) : L) *
+        algebraMap E L (μE x.val x.property) =
+          ∑ μ ∈ S, (Module.finrank L (fL.eigenspace μ) : L) * μ :=
       Finset.sum_attach S fun μ ↦ (Module.finrank L (fL.eigenspace μ) : L) * μ
-    have hL2 : ∑ x ∈ S.attach, (Module.finrank L (fL.eigenspace x.1) : L) =
+    have hL2 : ∑ x ∈ S.attach, (Module.finrank L (fL.eigenspace x.val) : L) =
         ∑ μ ∈ S, (Module.finrank L (fL.eigenspace μ) : L) :=
       Finset.sum_attach S fun μ ↦ (Module.finrank L (fL.eigenspace μ) : L)
     rw [hL1, hL2, ← htr_sum, htrL, hdim_sum]
   have hsumC := congrArg φ hsumE; simp only [map_sum, map_mul, map_natCast] at hsumC
   have hre_sum : ∑ x ∈ S.attach,
-      (Module.finrank L (fL.eigenspace x.1) : ℝ) * (φ (μE x.1 x.2)).re =
-      ∑ x ∈ S.attach, (Module.finrank L (fL.eigenspace x.1) : ℝ) := by
+      (Module.finrank L (fL.eigenspace x.val) : ℝ) * (φ (μE x.val x.property)).re =
+      ∑ x ∈ S.attach, (Module.finrank L (fL.eigenspace x.val) : ℝ) := by
     simpa [← Complex.ofReal_natCast, Complex.re_ofReal_mul] using congrArg Complex.re hsumC
-  have hnorm : ∀ x ∈ S.attach, ‖φ (μE x.1 x.2)‖ = 1 := fun x _ ↦ by
-    have hx1 : (μE x.1 x.2) ^ n = 1 := Subtype.ext (hμ_pow x.1 x.2)
+  have hnorm : ∀ x ∈ S.attach, ‖φ (μE x.val x.property)‖ = 1 := fun x _ ↦ by
+    have hx1 : (μE x.val x.property) ^ n = 1 := Subtype.ext (hμ_pow x.val x.property)
     exact Complex.norm_eq_one_of_pow_eq_one (by rw [← map_pow, hx1, map_one]) hn
   have hterm_le : ∀ x ∈ S.attach,
-      (Module.finrank L (fL.eigenspace x.1) : ℝ) * (φ (μE x.1 x.2)).re ≤
-        (Module.finrank L (fL.eigenspace x.1) : ℝ) := fun x hx ↦ by
-    nlinarith [Nat.cast_nonneg (α := ℝ) (Module.finrank L (fL.eigenspace x.1)),
-      (Complex.re_le_norm (φ (μE x.1 x.2))).trans_eq (hnorm x hx)]
+      (Module.finrank L (fL.eigenspace x.val) : ℝ) * (φ (μE x.val x.property)).re ≤
+        (Module.finrank L (fL.eigenspace x.val) : ℝ) := fun x hx ↦ by
+    nlinarith [Nat.cast_nonneg (α := ℝ) (Module.finrank L (fL.eigenspace x.val)),
+      (Complex.re_le_norm (φ (μE x.val x.property))).trans_eq (hnorm x hx)]
   have hdiff : ∑ x ∈ S.attach,
-      ((Module.finrank L (fL.eigenspace x.1) : ℝ) -
-        (Module.finrank L (fL.eigenspace x.1) : ℝ) * (φ (μE x.1 x.2)).re) = 0 := by
+      ((Module.finrank L (fL.eigenspace x.val) : ℝ) -
+        (Module.finrank L (fL.eigenspace x.val) : ℝ) * (φ (μE x.val x.property)).re) = 0 := by
     rw [Finset.sum_sub_distrib, hre_sum, sub_self]
   have hterm_eq := (Finset.sum_eq_zero_iff_of_nonneg fun x hx ↦
     sub_nonneg.mpr (hterm_le x hx)).mp hdiff
@@ -385,7 +387,8 @@ theorem isSemisimpleModule_of_restrictScalars {R : Type u} {G : Type v} {M : Typ
   let : Module R[H] U := Module.compHom U (mapDomainRingHom R H.subtype)
   let s₀ : M →ₗ[R[H]] U := UH.projectionOnto WH hUWH
   have hs₀ : Function.LeftInverse s₀ U.subtype :=
-    fun u ↦ Subtype.ext (congrArg Subtype.val (UH.projectionOnto_apply_left hUWH ⟨u.1, u.2⟩))
+    fun u ↦ Subtype.ext (congrArg Subtype.val (UH.projectionOnto_apply_left hUWH ⟨u.val,
+      u.property⟩))
   obtain ⟨s, hs⟩ := exists_leftInverse_of_restrictScalars H hcop U.subtype ⟨s₀, hs₀⟩
   exact ⟨LinearMap.ker s, LinearMap.isCompl_of_proj (DFunLike.congr_fun hs)⟩
 

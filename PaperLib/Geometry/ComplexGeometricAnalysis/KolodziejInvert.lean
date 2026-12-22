@@ -51,7 +51,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 /-- Split a sum over `Fin (2 * n)` into `[0, n)` and `[n, 2n)`. -/
 private lemma sum_fin_two_mul {n : ℕ} {β : Type*} [AddCommMonoid β] (f : Fin (2 * n) → β) :
     ∑ p : Fin (2 * n), f p =
-      (∑ j : Fin n, f ⟨j.1, by omega⟩) + ∑ j : Fin n, f ⟨n + j.1, by omega⟩ := by
+      (∑ j : Fin n, f ⟨j.val, by omega⟩) + ∑ j : Fin n, f ⟨n + j.val, by omega⟩ := by
   have h1 : ∑ p : Fin (2 * n), f p = ∑ p : Fin (n + n), f (finCongr (two_mul n).symm p) :=
     Fintype.sum_equiv (finCongr (two_mul n)) _ _ (fun p ↦ by simp)
   rw [h1, Fin.sum_univ_add]
@@ -62,58 +62,58 @@ private lemma sum_fin_two_mul {n : ℕ} {β : Type*} [AddCommMonoid β] (f : Fin
 private def realSplitEquiv {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) :
     EuclideanSpace ℝ (Fin (2 * n)) ≃L[ℝ] E :=
   { toFun := fun ξ ↦
-      e (fun j ↦ (ξ ⟨j.1, by omega⟩ : ℂ) + Complex.I * (ξ ⟨n + j.1, by omega⟩ : ℂ))
+      e (fun j ↦ (ξ ⟨j.val, by omega⟩ : ℂ) + Complex.I * (ξ ⟨n + j.val, by omega⟩ : ℂ))
     map_add' := fun ξ η ↦ by
       rw [← map_add]; congr 1; ext j; simp only [PiLp.add_apply, Pi.add_apply]; push_cast; ring
     map_smul' := fun r ξ ↦ by
       change e _ = r • e _; rw [← Complex.coe_smul, ← map_smul]; congr 1; ext j
       simp only [PiLp.smul_apply, Pi.smul_apply, smul_eq_mul]; push_cast; ring
     invFun := fun v ↦ WithLp.toLp 2 (fun p : Fin (2 * n) ↦
-      if h : p.1 < n then (e.symm v ⟨p.1, h⟩).re else (e.symm v ⟨p.1 - n, by omega⟩).im)
+      if h : p.val < n then (e.symm v ⟨p.val, h⟩).re else (e.symm v ⟨p.val - n, by omega⟩).im)
     left_inv := fun ξ ↦ by
-      ext p; have hp_lt := p.2; simp only [ContinuousLinearEquiv.symm_apply_apply]
+      ext p; have hp_lt := p.isLt; simp only [ContinuousLinearEquiv.symm_apply_apply]
       split_ifs with h
       · simp
-      · have heq : (⟨n + (p.1 - n), by omega⟩ : Fin (2 * n)) = p := Fin.ext (by dsimp; omega)
+      · have heq : (⟨n + (p.val - n), by omega⟩ : Fin (2 * n)) = p := Fin.ext (by dsimp; omega)
         simp [heq]
     right_inv := fun v ↦ by
       conv_rhs => rw [← e.apply_symm_apply v]
       refine congrArg e (funext fun j ↦ ?_)
-      have h1 : (⟨j.1, by omega⟩ : Fin (2 * n)).1 < n := j.2
-      have h2 : ¬ ((⟨n + j.1, by omega⟩ : Fin (2 * n)).1 < n) := by simp
-      have hsub : (⟨n + j.1 - n, by omega⟩ : Fin n) = j := Fin.ext (by dsimp; omega)
+      have h1 : (⟨j.val, by omega⟩ : Fin (2 * n)).val < n := j.isLt
+      have h2 : ¬ ((⟨n + j.val, by omega⟩ : Fin (2 * n)).val < n) := by simp
+      have hsub : (⟨n + j.val - n, by omega⟩ : Fin n) = j := Fin.ext (by dsimp; omega)
       simp only [h1, h2, ↓reduceDIte, hsub]; rw [mul_comm Complex.I _]
       exact Complex.re_add_im (e.symm v j)
     continuous_toFun := e.continuous.comp <| continuous_pi fun j ↦
       (Complex.continuous_ofReal.comp
-          (EuclideanSpace.proj (⟨j.1, by omega⟩ : Fin (2 * n))).continuous).add
+          (EuclideanSpace.proj (⟨j.val, by omega⟩ : Fin (2 * n))).continuous).add
         (continuous_const.mul (Complex.continuous_ofReal.comp
-          (EuclideanSpace.proj (⟨n + j.1, by omega⟩ : Fin (2 * n))).continuous))
+          (EuclideanSpace.proj (⟨n + j.val, by omega⟩ : Fin (2 * n))).continuous))
     continuous_invFun := (PiLp.continuous_toLp 2 _).comp <| continuous_pi fun p ↦ by
       split_ifs with h
       · exact Complex.continuous_re.comp ((continuous_apply _).comp e.symm.continuous)
       · exact Complex.continuous_im.comp ((continuous_apply _).comp e.symm.continuous) }
 
 private lemma realSplitEquiv_single_left {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) (j : Fin n) :
-    realSplitEquiv e (EuclideanSpace.single ⟨j.1, by omega⟩ (1 : ℝ)) = e (eVec j) := by
+    realSplitEquiv e (EuclideanSpace.single ⟨j.val, by omega⟩ (1 : ℝ)) = e (eVec j) := by
   change e _ = _; congr 1; ext k
-  have hne : (⟨n + k.1, by omega⟩ : Fin (2 * n)) ≠ ⟨j.1, by omega⟩ := fun h ↦ by
+  have hne : (⟨n + k.val, by omega⟩ : Fin (2 * n)) ≠ ⟨j.val, by omega⟩ := fun h ↦ by
     have := congrArg Fin.val h; dsimp at this; omega
   by_cases hkj : k = j
   · subst hkj; simp [EuclideanSpace.single, hne]
-  · have hne1 : (⟨k.1, by omega⟩ : Fin (2 * n)) ≠ ⟨j.1, by omega⟩ := fun h ↦
+  · have hne1 : (⟨k.val, by omega⟩ : Fin (2 * n)) ≠ ⟨j.val, by omega⟩ := fun h ↦
       hkj (Fin.ext (by simpa using congrArg Fin.val h))
     simp [EuclideanSpace.single, hkj, hne, hne1]
 
 private lemma realSplitEquiv_single_right {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) (j : Fin n) :
-    realSplitEquiv e (EuclideanSpace.single ⟨n + j.1, by omega⟩ (1 : ℝ)) =
+    realSplitEquiv e (EuclideanSpace.single ⟨n + j.val, by omega⟩ (1 : ℝ)) =
       Complex.I • e (eVec j) := by
   rw [← map_smul e Complex.I (eVec j)]; change e _ = _; congr 1; ext k
-  have hne1 : (⟨k.1, by omega⟩ : Fin (2 * n)) ≠ ⟨n + j.1, by omega⟩ := fun h ↦ by
+  have hne1 : (⟨k.val, by omega⟩ : Fin (2 * n)) ≠ ⟨n + j.val, by omega⟩ := fun h ↦ by
     have := congrArg Fin.val h; dsimp at this; omega
   by_cases hkj : k = j
   · subst hkj; simp [EuclideanSpace.single, eVec_def, hne1]
-  · have hne2 : (⟨n + k.1, by omega⟩ : Fin (2 * n)) ≠ ⟨n + j.1, by omega⟩ := fun h ↦ by
+  · have hne2 : (⟨n + k.val, by omega⟩ : Fin (2 * n)) ≠ ⟨n + j.val, by omega⟩ := fun h ↦ by
       have := congrArg Fin.val h; dsimp at this; exact hkj (Fin.ext (by omega))
     simp [EuclideanSpace.single, hkj, hne1, hne2]
 
@@ -121,12 +121,12 @@ private lemma realSplitEquiv_single_right {n : ℕ} (e : (Fin n → ℂ) ≃L[�
 private def hermToRealMat {n : ℕ} (G : Matrix (Fin n) (Fin n) ℂ) :
     Matrix (Fin (2 * n)) (Fin (2 * n)) ℝ :=
   fun p q ↦
-    if hp : p.1 < n then
-      if hq : q.1 < n then (1 / 2 : ℝ) * (G ⟨p.1, hp⟩ ⟨q.1, hq⟩).re
-      else -(1 / 2 : ℝ) * (G ⟨p.1, hp⟩ ⟨q.1 - n, by omega⟩).im
+    if hp : p.val < n then
+      if hq : q.val < n then (1 / 2 : ℝ) * (G ⟨p.val, hp⟩ ⟨q.val, hq⟩).re
+      else -(1 / 2 : ℝ) * (G ⟨p.val, hp⟩ ⟨q.val - n, by omega⟩).im
     else
-      if hq : q.1 < n then (1 / 2 : ℝ) * (G ⟨p.1 - n, by omega⟩ ⟨q.1, hq⟩).im
-      else (1 / 2 : ℝ) * (G ⟨p.1 - n, by omega⟩ ⟨q.1 - n, by omega⟩).re
+      if hq : q.val < n then (1 / 2 : ℝ) * (G ⟨p.val - n, by omega⟩ ⟨q.val, hq⟩).im
+      else (1 / 2 : ℝ) * (G ⟨p.val - n, by omega⟩ ⟨q.val - n, by omega⟩).re
 
 private lemma isHermitian_re_im {n : ℕ} {G : Matrix (Fin n) (Fin n) ℂ} (hG : G.IsHermitian)
     (i j : Fin n) : (G j i).re = (G i j).re ∧ (G j i).im = -(G i j).im := by
@@ -148,22 +148,22 @@ private lemma hermToRealMat_isSymm {n : ℕ} {G : Matrix (Fin n) (Fin n) ℂ} (h
 private lemma hermToRealMat_quad {n : ℕ} (G : Matrix (Fin n) (Fin n) ℂ) (ξ : Fin (2 * n) → ℝ) :
     dotProduct ξ (hermToRealMat G *ᵥ ξ) =
       (1 / 2 : ℝ) * (star (fun j : Fin n ↦
-        (ξ ⟨j.1, by omega⟩ : ℂ) + Complex.I * (ξ ⟨n + j.1, by omega⟩ : ℂ)) ⬝ᵥ
+        (ξ ⟨j.val, by omega⟩ : ℂ) + Complex.I * (ξ ⟨n + j.val, by omega⟩ : ℂ)) ⬝ᵥ
         (G *ᵥ (fun j : Fin n ↦
-          (ξ ⟨j.1, by omega⟩ : ℂ) + Complex.I * (ξ ⟨n + j.1, by omega⟩ : ℂ)))).re := by
-  set w : Fin n → ℂ := fun j ↦ (ξ ⟨j.1, by omega⟩ : ℂ) + Complex.I * (ξ ⟨n + j.1, by omega⟩ : ℂ)
+          (ξ ⟨j.val, by omega⟩ : ℂ) + Complex.I * (ξ ⟨n + j.val, by omega⟩ : ℂ)))).re := by
+  set w : Fin n → ℂ := fun j ↦ (ξ ⟨j.val, by omega⟩ : ℂ) + Complex.I * (ξ ⟨n + j.val, by omega⟩ : ℂ)
   simp only [dotProduct, Matrix.mulVec, Complex.re_sum, Finset.mul_sum]
   rw [sum_fin_two_mul, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [sum_fin_two_mul, sum_fin_two_mul, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hj : (⟨j.1, by omega⟩ : Fin (2 * n)).1 < n := j.2
-  have hk : (⟨k.1, by omega⟩ : Fin (2 * n)).1 < n := k.2
-  have hj' : ¬ ((⟨n + j.1, by omega⟩ : Fin (2 * n)).1 < n) := by simp
-  have hk' : ¬ ((⟨n + k.1, by omega⟩ : Fin (2 * n)).1 < n) := by simp
-  have hsubj : (⟨n + j.1 - n, by omega⟩ : Fin n) = j := Fin.ext (by dsimp; omega)
-  have hsubk : (⟨n + k.1 - n, by omega⟩ : Fin n) = k := Fin.ext (by dsimp; omega)
+  have hj : (⟨j.val, by omega⟩ : Fin (2 * n)).val < n := j.isLt
+  have hk : (⟨k.val, by omega⟩ : Fin (2 * n)).val < n := k.isLt
+  have hj' : ¬ ((⟨n + j.val, by omega⟩ : Fin (2 * n)).val < n) := by simp
+  have hk' : ¬ ((⟨n + k.val, by omega⟩ : Fin (2 * n)).val < n) := by simp
+  have hsubj : (⟨n + j.val - n, by omega⟩ : Fin n) = j := Fin.ext (by dsimp; omega)
+  have hsubk : (⟨n + k.val - n, by omega⟩ : Fin n) = k := Fin.ext (by dsimp; omega)
   simp only [hermToRealMat, hj, hk, hj', hk', ↓reduceDIte, hsubj, hsubk, Pi.star_apply, w,
     RCLike.star_def, map_add, map_mul, Complex.conj_ofReal, Complex.conj_I, Complex.mul_re,
     Complex.mul_im, Complex.add_re, Complex.add_im, Complex.neg_re, Complex.neg_im, Complex.I_re,
@@ -175,13 +175,13 @@ private lemma hermToRealMat_posDef {n : ℕ} {G : Matrix (Fin n) (Fin n) ℂ} (h
   refine ⟨hermToRealMat_isSymm hG.isHermitian, fun ξ hξ ↦ ?_⟩
   rw [show star ξ ⬝ᵥ (hermToRealMat G *ᵥ ξ) = dotProduct ξ (hermToRealMat G *ᵥ ξ) from rfl,
     hermToRealMat_quad]
-  set w : Fin n → ℂ := fun j ↦ (ξ ⟨j.1, by omega⟩ : ℂ) + Complex.I * (ξ ⟨n + j.1, by omega⟩ : ℂ)
+  set w : Fin n → ℂ := fun j ↦ (ξ ⟨j.val, by omega⟩ : ℂ) + Complex.I * (ξ ⟨n + j.val, by omega⟩ : ℂ)
   have hw : w ≠ 0 := by
-    intro hw0; apply hξ; ext p; have hp_lt := p.2
-    by_cases hp : p.1 < n
-    · simpa [w] using congrArg Complex.re (congrFun hw0 ⟨p.1, hp⟩)
-    · have heq : (⟨n + (p.1 - n), by omega⟩ : Fin (2 * n)) = p := Fin.ext (by dsimp; omega)
-      simpa [w, heq] using congrArg Complex.im (congrFun hw0 ⟨p.1 - n, by omega⟩)
+    intro hw0; apply hξ; ext p; have hp_lt := p.isLt
+    by_cases hp : p.val < n
+    · simpa [w] using congrArg Complex.re (congrFun hw0 ⟨p.val, hp⟩)
+    · have heq : (⟨n + (p.val - n), by omega⟩ : Fin (2 * n)) = p := Fin.ext (by dsimp; omega)
+      simpa [w, heq] using congrArg Complex.im (congrFun hw0 ⟨p.val - n, by omega⟩)
   linarith [(Complex.pos_iff.mp (hG.dotProduct_mulVec_pos hw)).1]
 
 /-- Smoothness of `Matrix.det` on a set `s`. -/
@@ -219,34 +219,34 @@ variable [IsManifold 𝓘(ℂ, E) ∞ M]
 /-- Real `2n × 2n` coefficient matrix of `kahlerLaplacian hτ` in chart `extChartAt 𝓘(ℂ, E) x₀`. -/
 private def kahlerRealCoeff {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
     (τ : SmoothTwoForm 𝓘(ℝ, E) M) (x₀ : M) (z : E) : Matrix (Fin (2 * n)) (Fin (2 * n)) ℝ :=
-  hermToRealMat (kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ z))⁻¹
+  hermToRealMat (kahlerHermMat e (RoughForm.inChartAt τ.val x₀ z))⁻¹
 
 private lemma contDiffOn_kahlerRealCoeff [FiniteDimensional ℂ E]
     {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E) {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E)
     (x₀ : M) (p q : Fin (2 * n)) :
     ContDiffOn ℝ ∞ (fun z ↦ kahlerRealCoeff e τ x₀ z p q) (extChartAt 𝓘(ℂ, E) x₀).target := by
   have : IsManifold 𝓘(ℝ, E) ((∞ : WithTop ℕ∞) + 1) M := IsManifold.of_le (n := ∞) (by simp)
-  have hchart : ContDiffOn ℝ ∞ (RoughForm.inChartAt τ.1 x₀) (extChartAt 𝓘(ℂ, E) x₀).target := by
+  have hchart : ContDiffOn ℝ ∞ (RoughForm.inChartAt τ.val x₀) (extChartAt 𝓘(ℂ, E) x₀).target := by
     have h := τ.isSmoothForm.contDiffOn_inChartAt_interior_target x₀
     rwa [(isOpen_extChartAt_target x₀).interior_eq] at h
   have hH_cd (i j : Fin n) : ContDiffOn ℝ ∞
-      (fun z ↦ kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ z) i j)
+      (fun z ↦ kahlerHermMat e (RoughForm.inChartAt τ.val x₀ z) i j)
       (extChartAt 𝓘(ℂ, E) x₀).target := by
     have hev (v w : E) : ContDiffOn ℝ ∞
-        (fun z ↦ (RoughForm.inChartAt τ.1 x₀ z ![v, w] : ℂ)) (extChartAt 𝓘(ℂ, E) x₀).target :=
+        (fun z ↦ (RoughForm.inChartAt τ.val x₀ z ![v, w] : ℂ)) (extChartAt 𝓘(ℂ, E) x₀).target :=
       Complex.ofRealCLM.contDiff.comp_contDiffOn
         ((ContinuousAlternatingMap.apply ℝ E ℝ ![v, w]).contDiff.comp_contDiffOn hchart)
     change ContDiffOn ℝ ∞ (fun z ↦ (2 : ℂ)⁻¹ *
-      ((RoughForm.inChartAt τ.1 x₀ z ![e (eVec i), Complex.I • e (eVec j)] : ℂ) +
-        Complex.I * (RoughForm.inChartAt τ.1 x₀ z ![e (eVec i), e (eVec j)] : ℂ))) _
+      ((RoughForm.inChartAt τ.val x₀ z ![e (eVec i), Complex.I • e (eVec j)] : ℂ) +
+        Complex.I * (RoughForm.inChartAt τ.val x₀ z ![e (eVec i), e (eVec j)] : ℂ))) _
     exact contDiffOn_const.mul ((hev _ _).add (contDiffOn_const.mul (hev _ _)))
   have hdet (z : E) (hz : z ∈ (extChartAt 𝓘(ℂ, E) x₀).target) :
-      (kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ z)).det ≠ 0 := fun h0 ↦ by
+      (kahlerHermMat e (RoughForm.inChartAt τ.val x₀ z)).det ≠ 0 := fun h0 ↦ by
     have hpos := Complex.pos_iff.mp (kahlerHermMat_inChartAt_posDef e hτ x₀ hz).det_pos
     rw [h0, Complex.zero_re] at hpos; exact hpos.1.false
   have hinv_cd := contDiffOn_matrix_inv hH_cd hdet
   dsimp only [kahlerRealCoeff, hermToRealMat]
-  by_cases hp : p.1 < n <;> by_cases hq : q.1 < n <;> simp only [hp, hq, ↓reduceDIte]
+  by_cases hp : p.val < n <;> by_cases hq : q.val < n <;> simp only [hp, hq, ↓reduceDIte]
   · exact contDiffOn_const.mul (Complex.reCLM.contDiff.comp_contDiffOn (hinv_cd _ _))
   · exact contDiffOn_const.mul (Complex.imCLM.contDiff.comp_contDiffOn (hinv_cd _ _))
   · exact contDiffOn_const.mul (Complex.imCLM.contDiff.comp_contDiffOn (hinv_cd _ _))
@@ -274,7 +274,7 @@ private lemma kahlerLaplacian_eq_sum_kahlerRealCoeff [FiniteDimensional ℂ E]
   have hy : e y ∈ (extChartAt 𝓘(ℂ, E) x₀).target := by simpa [y] using hz
   have hlap := kahlerLaplacian_eq_two_mul_trace_leviMat e hτ hu x₀ hy
   rw [show e y = z from e.apply_symm_apply z] at hlap; rw [hlap]
-  set G : Matrix (Fin n) (Fin n) ℂ := (kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ z))⁻¹
+  set G : Matrix (Fin n) (Fin n) ℂ := (kahlerHermMat e (RoughForm.inChartAt τ.val x₀ z))⁻¹
   have hG_herm : G.IsHermitian := (kahlerHermMat_inChartAt_posDef e hτ x₀ hz).inv.isHermitian
   have hu_c2 : ContDiffAt ℝ 2 (u ∘ (extChartAt 𝓘(ℂ, E) x₀).symm) z :=
     (contMDiffOn_iff_contDiffOn.mp
@@ -298,12 +298,12 @@ private lemma kahlerLaplacian_eq_sum_kahlerRealCoeff [FiniteDimensional ℂ E]
   rw [sum_fin_two_mul, sum_fin_two_mul, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hj : (⟨j.1, by omega⟩ : Fin (2 * n)).1 < n := j.2
-  have hk : (⟨k.1, by omega⟩ : Fin (2 * n)).1 < n := k.2
-  have hj' : ¬ ((⟨n + j.1, by omega⟩ : Fin (2 * n)).1 < n) := by simp
-  have hk' : ¬ ((⟨n + k.1, by omega⟩ : Fin (2 * n)).1 < n) := by simp
-  have hsubj : (⟨n + j.1 - n, by omega⟩ : Fin n) = j := Fin.ext (by dsimp; omega)
-  have hsubk : (⟨n + k.1 - n, by omega⟩ : Fin n) = k := Fin.ext (by dsimp; omega)
+  have hj : (⟨j.val, by omega⟩ : Fin (2 * n)).val < n := j.isLt
+  have hk : (⟨k.val, by omega⟩ : Fin (2 * n)).val < n := k.isLt
+  have hj' : ¬ ((⟨n + j.val, by omega⟩ : Fin (2 * n)).val < n) := by simp
+  have hk' : ¬ ((⟨n + k.val, by omega⟩ : Fin (2 * n)).val < n) := by simp
+  have hsubj : (⟨n + j.val - n, by omega⟩ : Fin n) = j := Fin.ext (by dsimp; omega)
+  have hsubk : (⟨n + k.val - n, by omega⟩ : Fin n) = k := Fin.ext (by dsimp; omega)
   rw [hlevi_eq j k, re_leviForm_apply, im_leviForm_apply, (isHermitian_re_im hG_herm j k).1,
     (isHermitian_re_im hG_herm j k).2, realSplitEquiv_single_left, realSplitEquiv_single_left,
     realSplitEquiv_single_right, realSplitEquiv_single_right]
@@ -460,11 +460,11 @@ def kahlerLaplacianCLM (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, 
 theorem kahlerLaplacianCLM_apply (A : HolomorphicAtlas E M) {τ : SmoothTwoForm 𝓘(ℝ, E) M}
     (hτ : τ.IsKahlerForm E) {α : ℝ≥0} (hα : α ≤ 1) (u : ManifoldC2Alpha A α) (x : M) :
     kahlerLaplacianCLM A hτ hα u x = kahlerLaplacian hτ (u : M → ℝ) x := by
-  have hmem (i : Fin A.nCharts) (z : E) : (kahlerLaplacianCLM A hτ hα u).1 i z =
+  have hmem (i : Fin A.nCharts) (z : E) : (kahlerLaplacianCLM A hτ hα u).val i z =
       A.ρChart i z * chartEval A i (kahlerLaplacian hτ (u : M → ℝ)) z :=
     kahlerLaplacianChartCLM_apply A hτ hα i u z
   have heq : kahlerLaplacianCLM A hτ hα u =
-      ManifoldC0Alpha.ofComponents (kahlerLaplacianCLM A hτ hα u).1
+      ManifoldC0Alpha.ofComponents (kahlerLaplacianCLM A hτ hα u).val
         (kahlerLaplacian hτ (u : M → ℝ)) hmem := by
     apply Subtype.ext; ext i z; rw [hmem i z, ManifoldC0Alpha.val_eq]; congr 1; classical
     by_cases hzt : z ∈ (A.chart i).target
@@ -701,7 +701,7 @@ private lemma exists_chart_schauder_bounds_pos {m : ℕ} (hm : Module.finrank �
   let locF := ManifoldC0Alpha.localizeCLM A hα1.le i hη_sm hη_supp
     (hη_sub.trans (A.ball₂_subset_target i))
   obtain ⟨C_sc, hC_sc_nn, hSchauder⟩ := open TauCeti.PDE in
-    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_of_mul_rpow_le
+    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul
       (n := 2 * m + 1) hα0 hα1 lam Lam (Ka * δ ^ (α : ℝ)).toNNReal
   let L_loc : ℝ := ‖locF‖ * ‖Φ.toContinuousLinearMap‖ ^ (α : ℝ)
   let C_eucl : ℝ := C_sc * max (δ ^ (-(2 + (α : ℝ)))) L_loc
@@ -770,13 +770,18 @@ private lemma exists_chart_schauder_bounds_pos {m : ℕ} (hm : Module.finrank �
         _ = L_loc * ‖kahlerLaplacianCLM A hτ hα1.le u‖ * dist y₁ y₂ ^ (α : ℝ) := by
             dsimp [L_loc]; ring
     obtain ⟨hUE1, hUE2, hUE3⟩ := TauCeti.PDE.uniformlyEllipticOn_iff.mp hUE
-    have hraw := hSchauder (a := a) (x₀ := w) (r := δ) (Ka := Ka) (Mu := M₀.toNNReal)
+    have hraw := hSchauder (a := a) (b := 0) (c := 0) (x₀ := w) (r := δ) (Ka := Ka) (Kb := 0)
+      (Mb := 0) (Kc := 0) (Mc := 0) (Mu := M₀.toNNReal)
       (K := (L_loc * ‖kahlerLaplacianCLM A hτ hα1.le u‖).toNNReal) (u := g ∘ Φ) hδ_pos
       (TauCeti.PDE.uniformlyEllipticOn_iff.mpr ⟨hUE1, hUE2, fun y hy ↦ hUE3 (hsubT hy)⟩)
       (fun p q ↦ (hKa p q).mono hsubT) (by rw [Real.coe_toNNReal _ (by positivity)])
-      (hgΦ_loc.1.mono hsubW) (fun y _ ↦ by rw [Real.coe_toNNReal _ hM₀]; exact hM₀_bd _)
-      (fun ρ hρ ↦ hgΦ_loc.holderOnWith_compact hW'_open (isCompact_closedBall w ρ)
-        ((closedBall_subset_ball hρ).trans hsubW)) hK_rhs
+      (HolderOnWith.of_dist_le fun _ _ _ _ ↦ by simp) (fun _ _ ↦ by simp) (by simp)
+      (by simp) (HolderOnWith.of_dist_le fun _ _ _ _ ↦ by simp) (fun _ _ ↦ by simp)
+      (by simp) (by simp) (hgΦ_loc.1.mono hsubW)
+      (fun y _ ↦ by rw [Real.coe_toNNReal _ hM₀]; exact hM₀_bd _)
+      (HolderOnWith.of_dist_le fun y₁ hy₁ y₂ hy₂ ↦ by
+        simp only [Pi.zero_apply, map_zero, zero_mul, add_zero]
+        exact hK_rhs.dist_le hy₁ hy₂)
     refine holderOnWith_mono_const ?_ hraw
     rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ (by positivity),
       Real.coe_toNNReal (C_eucl * S) (by positivity), Real.coe_toNNReal M₀ hM₀,
@@ -947,7 +952,7 @@ private theorem exists_manifoldC2AlphaZero_norm_le_laplacian [CompactSpace M] [C
       (fun k ↦ ManifoldC2Alpha.continuous (v (φ k) : ManifoldC2Alpha A α))
       (ManifoldC2Alpha.continuous w) hw_unif
     rw [show (fun k ↦ ∫ x, (v (φ k) : ManifoldC2Alpha A α) x ∂μ) = fun _ ↦ 0 from funext fun k ↦
-      (ManifoldC2AlphaZero.mem_iff A hτ α _).mp (v (φ k)).2] at hlim_int
+      (ManifoldC2AlphaZero.mem_iff A hτ α _).mp (v (φ k)).property] at hlim_int
     exact tendsto_nhds_unique hlim_int tendsto_const_nhds
   have hw_zero (x : M) : w x = 0 := by
     have hmul : w x * μ.real Set.univ = 0 := by
@@ -1132,7 +1137,7 @@ theorem exists_kahlerLaplacian_add_const_equiv
       have hv_add : ((v₁ : ManifoldC2Alpha A α) : M → ℝ) =
           ((v : ManifoldC2Alpha A α) : M → ℝ) + ((v₂ : ManifoldC2Alpha A α) : M → ℝ) := by
         funext y
-        change (v₁ : ManifoldC2Alpha A α) y = (v₁.1 - v₂.1) y + (v₂ : ManifoldC2Alpha A α) y
+        change (v₁ : ManifoldC2Alpha A α) y = (v₁.val - v₂.val) y + (v₂ : ManifoldC2Alpha A α) y
         rw [ManifoldC2Alpha.sub_apply]; ring
       rw [hv_add, kahlerLaplacian_add hτ (ManifoldC2Alpha.contMDiff_two _)
         (ManifoldC2Alpha.contMDiff_two _)] at h12x
@@ -1152,7 +1157,7 @@ theorem exists_kahlerLaplacian_add_const_equiv
           _ = ∫ y, (v : ManifoldC2Alpha A α) y ∂μσ := integral_congr_ae (ae_of_all _ fun y ↦
               (apply_eq_of_kahlerLaplacian_eq_zero hτ (ManifoldC2Alpha.contMDiff_two _)
                 (fun z ↦ by linarith [hpt z]) y x).symm)
-          _ = 0 := (ManifoldC2AlphaZero.mem_iff A hσ α _).mp v.2
+          _ = 0 := (ManifoldC2AlphaZero.mem_iff A hσ α _).mp v.property
       rw [Submodule.coe_zero, ManifoldC2Alpha.zero_apply]
       exact (mul_eq_zero.mp hmul).resolve_right hvolσ_pos.ne'
     exact Prod.ext (sub_eq_zero.mp hv_zero) (sub_eq_zero.mp hb)

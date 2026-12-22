@@ -46,6 +46,11 @@ and the Andrews–Stanley product theorem:
 - `PaperLib.Polynomial.IsLefschetzAt.mul`: the Andrews–Stanley theorem asserting that the product
   of a degree-`m` Lefschetz polynomial and a degree-`n` Lefschetz polynomial is Lefschetz at degree
   `m + n`.
+
+## References
+
+* Yonah Cherniavsky, Yuval Khachatryan-Raziel, *The distribution of the intertwining number on
+  perfect matchings*, arXiv:2202.05024 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -192,7 +197,7 @@ theorem IsPalindromicAt.coeff_fin_rev {d : ℕ} {p : R[X]} (hp : IsPalindromicAt
     rw [Fin.val_rev]
     omega
   rw [hval]
-  exact hp.coeff_sub (Nat.lt_succ_iff.mp i.2)
+  exact hp.coeff_sub (Nat.lt_succ_iff.mp i.isLt)
 
 variable (d : ℕ) in
 /-- The zero polynomial is palindromic at every formal degree $d$. -/
@@ -338,7 +343,7 @@ theorem IsLefschetzAt.C_zero_of_nonneg {r : R} (hr : 0 ≤ r) : IsLefschetzAt 0 
     · simp [coeff_C_of_ne_zero hk]
   · have hfn : (fun i : Fin 1 ↦ (C r).coeff i) = fun _ : Fin 1 ↦ r := by
       ext i
-      have hi : (i : ℕ) = 0 := Nat.lt_one_iff.mp i.2
+      have hi : (i : ℕ) = 0 := Nat.lt_one_iff.mp i.isLt
       rw [hi, coeff_C_zero]
     rw [hfn]
     exact IsUnimodalFin.const 0 r
@@ -715,7 +720,7 @@ theorem not_isLefschetzAt_two_one_add_X_sq :
 
 private lemma coeff_one_add_two_X (n : ℕ) :
     (1 + 2 * X : ℤ[X]).coeff n =
-      (if n = 0 then 1 else 0) + 2 * if 1 = n then 1 else 0 := by
+      (if n = 0 then 1 else 0) + 2 * if n = 1 then 1 else 0 := by
   rw [coeff_add, show (2 : ℤ[X]) = C 2 from rfl, coeff_C_mul, coeff_one, coeff_X]
 
 /-- The polynomial $1 + 2 X \in \mathbb{Z}[X]$ has `natDegree` at most $2$. -/

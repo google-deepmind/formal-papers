@@ -11,6 +11,7 @@ import Mathlib.Algebra.MvPolynomial.Funext
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CoordinateBaseChange
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scheme
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
+import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
@@ -61,7 +62,7 @@ noncomputable def unipotentProd {J : Set (Fin t.rank)} {m : ℕ}
     (ord : Fin m ≃ {γ : Fin t.numRoots // γ ∉ parabolicRoots t ht J})
     (coords : Fin m → K) : D.points K :=
   ((List.finRange m).map fun s ↦
-    D.rootSubgroupPoints (ord s).1 K (Multiplicative.ofAdd (coords s))).prod
+    D.rootSubgroupPoints (ord s).val K (Multiplicative.ofAdd (coords s))).prod
 
 omit [IsAlgClosed K] [CharZero K] in
 /-- Unfolding lemma expressing `unipotentProd` as an ordered list product along `ord`. -/
@@ -70,7 +71,7 @@ theorem unipotentProd_eq_list_prod {J : Set (Fin t.rank)} {m : ℕ}
     (coords : Fin m → K) :
     unipotentProd D K ord coords =
       ((List.finRange m).map fun s ↦
-        D.rootSubgroupPoints (ord s).1 K (Multiplicative.ofAdd (coords s))).prod := by
+        D.rootSubgroupPoints (ord s).val K (Multiplicative.ofAdd (coords s))).prod := by
   rfl
 
 omit [IsAlgClosed K] [CharZero K] in
@@ -153,7 +154,7 @@ private noncomputable def bigCellHom {J : Set (Fin t.rank)} {m : ℕ} (r : ℕ)
   let ptU (k : Fin r) : WithConv (Q →ₐ[K] B) :=
     ((List.finRange m).map fun s ↦
       toConv ((bcInclGA D K J m r k s).comp
-        (D.rootSubgroupBaseChangeMap K (ord s).1).hom).toAlgHom).prod
+        (D.rootSubgroupBaseChangeMap K (ord s).val).hom).toAlgHom).prod
   let slot : Fin (r + 2) → (Q →ₐ[K] B) :=
     Fin.cons (ptG * ptP 0).ofConv
       (Fin.cons (ptG * ptW0 * ptP 1).ofConv
@@ -231,24 +232,19 @@ private theorem mapDomain_comp_bigCellHom {J : Set (Fin t.rank)} {m r : ℕ}
     change D.chevalleyPointsMulEquiv K
       (AlgHom.mapValue (H := Q) y.ofConv
         (toConv ((bcInclGA D K J m r k s).comp
-          (D.rootSubgroupBaseChangeMap K (ord s).1).hom).toAlgHom)) = _
-    rw [hmv_bialg, mapDomain_comp]
-    exact (D.chevalleyPointsMulEquiv_rootSubgroupBaseChangeMap K (ord s).1 _).trans
-      (congrArg (D.rootSubgroupPoints (ord s).1 K) (ofAdd_toAdd _).symm)
+          (D.rootSubgroupBaseChangeMap K (ord s).val).hom).toAlgHom)) = _
+    rw [hmv_bialg, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+    exact (D.chevalleyPointsMulEquiv_rootSubgroupBaseChangeMap K (ord s).val _).trans
+      (congrArg (D.rootSubgroupPoints (ord s).val K) (ofAdd_toAdd _).symm)
 
 omit [IsAlgClosed K] [CharZero K] in
-private theorem dualPoint_list_prod {H : Type u} [CommRing H] [HopfAlgebra K H]
+private theorem dualNumberPoint_list_prod {H : Type u} [CommRing H] [HopfAlgebra K H]
     (l : List (Derivation K H (Bialgebra.CounitAlgebra K H K))) :
-    (l.map fun d ↦ dualPoint d).prod = dualPoint l.sum := by
+    (l.map Derivation.dualNumberPoint).prod = l.sum.dualNumberPoint := by
   induction l with
-  | nil =>
-    apply WithConv.ext; apply AlgHom.ext; intro x
-    apply TrivSqZeroExt.ext
-    · simp [AlgHom.convOne_apply, fst_dualPoint, TrivSqZeroExt.algebraMap_eq_inl]
-    · simp [AlgHom.convOne_apply, snd_dualPoint, TrivSqZeroExt.algebraMap_eq_inl]
-      rfl
+  | nil => simp [Derivation.dualNumberPoint_zero]
   | cons d l ih =>
-    rw [List.map_cons, List.prod_cons, ih, List.sum_cons, dualPoint_mul_dualPoint]
+    rw [List.map_cons, List.prod_cons, ih, List.sum_cons, Derivation.dualNumberPoint_add]
 
 omit [IsAlgClosed K] [CharZero K] in
 private noncomputable abbrev bcQuotHom (J : Set (Fin t.rank)) :
@@ -256,21 +252,21 @@ private noncomputable abbrev bcQuotHom (J : Set (Fin t.rank)) :
   (CommHopfAlgCat.mkQuotient (D.chevalleyHopfAlgebra K) (D.parabolicHopfIdeal K J)).hom
 
 omit [IsAlgClosed K] [CharZero K] in
-private theorem dualPoint_derivationComp_bigCellHom_slot
+private theorem dualNumberPoint_derivationComp_bigCellHom_slot
     {J : Set (Fin t.rank)} {m r : ℕ}
     (ord : Fin m ≃ {γ : Fin t.numRoots // γ ∉ parabolicRoots t ht J})
     (dB : Derivation K (bigCellDomain D K J m r)
       (Bialgebra.CounitAlgebra K (bigCellDomain D K J m r) K))
     (j : Fin (r + 2)) :
-    dualPoint (derivationComp (B := K) (hopfPowIn K (D.chevalleyHopfAlgebra K) j)
+    (derivationComp (B := K) (hopfPowIn K (D.chevalleyHopfAlgebra K) j)
       (derivationPrecomp (translatedAlgHom (bigCellHom D K r ord) 1)
-        (counitAlgHom_comp_translatedAlgHom (bigCellHom D K r ord) 1) dB)) =
+        (counitAlgHom_comp_translatedAlgHom (bigCellHom D K r ord) 1) dB)).dualNumberPoint =
       AlgHom.mapValue (Algebra.ofId K (DualNumber K))
         (AlgHom.mapValue (H := D.chevalleyHopfAlgebra K)
           (1 : WithConv (bigCellDomain D K J m r →ₐ[K] K)).ofConv
           (toConv ((bigCellHom D K r ord).comp
             (hopfPowIn K (D.chevalleyHopfAlgebra K) j).toAlgHom)))⁻¹ *
-      AlgHom.mapValue (H := D.chevalleyHopfAlgebra K) (dualPoint dB).ofConv
+      AlgHom.mapValue (H := D.chevalleyHopfAlgebra K) dB.dualNumberPoint.ofConv
         (toConv ((bigCellHom D K r ord).comp
           (hopfPowIn K (D.chevalleyHopfAlgebra K) j).toAlgHom)) := by
   let Q := D.chevalleyHopfAlgebra K
@@ -280,18 +276,18 @@ private theorem dualPoint_derivationComp_bigCellHom_slot
   let hφ_tr := counitAlgHom_comp_translatedAlgHom φ 1
   let pt0 : WithConv (hopfPow K Q (r + 2) →ₐ[K] K) :=
     toConv ((1 : WithConv (B →ₐ[K] K)).ofConv.comp φ)
-  rw [← mapDomain_dualPoint, ← comp_dualPoint φ_tr hφ_tr dB]
-  have htr_eq : toConv ((dualPoint dB).ofConv.comp φ_tr) =
+  rw [← Derivation.mapDomain_dualNumberPoint, ← comp_dualNumberPoint φ_tr hφ_tr dB]
+  have htr_eq : toConv (dB.dualNumberPoint.ofConv.comp φ_tr) =
       AlgHom.mapValue (Algebra.ofId K (DualNumber K)) pt0⁻¹ *
-        toConv ((dualPoint dB).ofConv.comp φ) := by
+        toConv (dB.dualNumberPoint.ofConv.comp φ) := by
     have hL1 := HopfAlgebra.toConv_comp_leftTranslationAlgEquiv (1 : WithConv (B →ₐ[K] K))
-      (dualPoint dB)
+      dB.dualNumberPoint
     rw [map_one, one_mul] at hL1
-    have hL1' : (dualPoint dB).ofConv.comp
+    have hL1' : dB.dualNumberPoint.ofConv.comp
         (HopfAlgebra.leftTranslationAlgEquiv (1 : WithConv (B →ₐ[K] K))).toAlgHom =
-        (dualPoint dB).ofConv := congrArg WithConv.ofConv hL1
+        dB.dualNumberPoint.ofConv := congrArg WithConv.ofConv hL1
     have hL2 := HopfAlgebra.toConv_comp_leftTranslationAlgEquiv pt0⁻¹
-      (toConv ((dualPoint dB).ofConv.comp φ))
+      (toConv (dB.dualNumberPoint.ofConv.comp φ))
     rw [ofConv_toConv] at hL2
     dsimp only [φ_tr]
     rw [translatedAlgHom_eq φ 1, ← AlgHom.comp_assoc, ← AlgHom.comp_assoc, hL1', hL2]
@@ -314,26 +310,29 @@ private theorem mapValue_one_bialg {H B : Type u} [CommRing H] [HopfAlgebra K H]
   exact CoalgHomClass.counit_comp_apply f x
 
 omit [IsAlgClosed K] [CharZero K] in
-private theorem mapValue_dualPoint_bialg {H B : Type u} [CommRing H] [HopfAlgebra K H]
+private theorem mapValue_dualNumberPoint_bialg {H B : Type u} [CommRing H] [HopfAlgebra K H]
     [CommRing B] [HopfAlgebra K B] (f : H →ₐc[K] B)
     (dB : Derivation K B (Bialgebra.CounitAlgebra K B K)) :
-    AlgHom.mapValue (H := H) (dualPoint dB).ofConv (toConv f.toAlgHom) =
-      dualPoint (derivationComp (B := K) f dB) := by
-  rw [← mapDomain_dualPoint]
+    AlgHom.mapValue (H := H) dB.dualNumberPoint.ofConv (toConv f.toAlgHom) =
+      (derivationComp (B := K) f dB).dualNumberPoint := by
+  rw [← Derivation.mapDomain_dualNumberPoint]
   apply WithConv.ext; apply AlgHom.ext; intro x
   simp [AlgHom.mapValue_apply, BialgHom.mapDomain_apply]
 
 omit [IsAlgClosed K] [CharZero K] in
-private theorem dualPoint_conj_mul {H : Type u} [CommRing H] [HopfAlgebra K H]
+private theorem dualNumberPoint_conj_mul {H : Type u} [CommRing H] [HopfAlgebra K H]
     (w : WithConv (H →ₐ[K] K))
     (d₁ d₂ : Derivation K H (Bialgebra.CounitAlgebra K H K)) :
     AlgHom.mapValue (Algebra.ofId K (DualNumber K)) w⁻¹ *
-        (dualPoint d₁ * AlgHom.mapValue (Algebra.ofId K (DualNumber K)) w * dualPoint d₂) =
-      dualPoint (Derivation.adDerivation K (toCounitPoint w⁻¹) d₁ + d₂) := by
+        (d₁.dualNumberPoint * AlgHom.mapValue (Algebra.ofId K (DualNumber K)) w *
+          d₂.dualNumberPoint) =
+      (Derivation.adDerivation K (Derivation.pointInCounitAlgebra K w⁻¹) d₁ +
+        d₂).dualNumberPoint := by
   have hinv : AlgHom.mapValue (Algebra.ofId K (DualNumber K)) w =
       (AlgHom.mapValue (Algebra.ofId K (DualNumber K)) w⁻¹)⁻¹ := by
     rw [map_inv, inv_inv]
-  rw [← mul_assoc, ← mul_assoc, hinv, constDual_mul_dualPoint_mul_inv, dualPoint_mul_dualPoint]
+  rw [← mul_assoc, ← mul_assoc, hinv, constDual_mul_dualNumberPoint_mul_inv,
+    Derivation.dualNumberPoint_add]
 
 omit [IsAlgClosed K] [CharZero K] in
 private theorem mapValue_one_list_prod {H B : Type u} [CommRing H] [HopfAlgebra K H]
@@ -347,15 +346,15 @@ private theorem mapValue_one_list_prod {H B : Type u} [CommRing H] [HopfAlgebra 
   exact mapValue_one_bialg K f
 
 omit [IsAlgClosed K] [CharZero K] in
-private theorem mapValue_dualPoint_list_prod {H B : Type u} [CommRing H] [HopfAlgebra K H]
+private theorem mapValue_dualNumberPoint_list_prod {H B : Type u} [CommRing H] [HopfAlgebra K H]
     [CommRing B] [HopfAlgebra K B] (l : List (H →ₐc[K] B))
     (dB : Derivation K B (Bialgebra.CounitAlgebra K B K)) :
-    AlgHom.mapValue (H := H) (dualPoint dB).ofConv
+    AlgHom.mapValue (H := H) dB.dualNumberPoint.ofConv
       (l.map fun f ↦ toConv f.toAlgHom).prod =
-      dualPoint (l.map fun f ↦ derivationComp (B := K) f dB).sum := by
-  rw [map_list_prod, ← dualPoint_list_prod, List.map_map, List.map_map]
+      (l.map fun f ↦ derivationComp (B := K) f dB).sum.dualNumberPoint := by
+  rw [map_list_prod, ← dualNumberPoint_list_prod, List.map_map, List.map_map]
   congr 1
-  refine List.map_congr_left fun f _ ↦ mapValue_dualPoint_bialg K f dB
+  refine List.map_congr_left fun f _ ↦ mapValue_dualNumberPoint_bialg K f dB
 
 omit [IsAlgClosed K] [CharZero K] in
 private theorem derivationComp_bigCellHom_zero {J : Set (Fin t.rank)} {m r : ℕ}
@@ -372,10 +371,10 @@ private theorem derivationComp_bigCellHom_zero {J : Set (Fin t.rank)} {m r : ℕ
       toConv (bcInclG D K J m r).toAlgHom *
         toConv ((bcInclP D K J m r 0).comp (bcQuotHom D K J)).toAlgHom := by
     rw [bigCellHom, hopfPowLift_comp_hopfPowIn, Fin.cons_zero, toConv_ofConv]
-  apply dualPoint_injective
-  rw [dualPoint_derivationComp_bigCellHom_slot D K ord dB 0, hslot]
+  apply Derivation.dualNumberPoint_injective
+  rw [dualNumberPoint_derivationComp_bigCellHom_slot D K ord dB 0, hslot]
   simp only [map_mul, mapValue_one_bialg, mul_one, inv_one, map_one, one_mul,
-    mapValue_dualPoint_bialg, dualPoint_mul_dualPoint]
+    mapValue_dualNumberPoint_bialg, Derivation.dualNumberPoint_add]
 
 omit [IsAlgClosed K] [CharZero K] in
 private theorem derivationComp_bigCellHom_one {J : Set (Fin t.rank)} {m r : ℕ}
@@ -386,7 +385,8 @@ private theorem derivationComp_bigCellHom_one {J : Set (Fin t.rank)} {m r : ℕ}
         (derivationPrecomp (translatedAlgHom (bigCellHom D K r ord) 1)
           (counitAlgHom_comp_translatedAlgHom (bigCellHom D K r ord) 1) dB) =
       Derivation.adDerivation K
-        (toCounitPoint ((D.chevalleyPointsMulEquiv K).symm (longestWeylPoint D K))⁻¹)
+        (Derivation.pointInCounitAlgebra K
+          ((D.chevalleyPointsMulEquiv K).symm (longestWeylPoint D K))⁻¹)
         (derivationComp (B := K) (bcInclG D K J m r) dB) +
         derivationComp (B := K) ((bcInclP D K J m r 1).comp (bcQuotHom D K J)) dB := by
   let w0 : WithConv (D.chevalleyHopfAlgebra K →ₐ[K] K) :=
@@ -403,16 +403,17 @@ private theorem derivationComp_bigCellHom_one {J : Set (Fin t.rank)} {m r : ℕ}
       (AlgHom.mapValue (Algebra.ofId K (bigCellDomain D K J m r)) w0) = w0 := by
     apply WithConv.ext; apply AlgHom.ext; intro x
     simp [AlgHom.mapValue_apply]
-  have hcd : AlgHom.mapValue (H := D.chevalleyHopfAlgebra K) (dualPoint dB).ofConv
+  have hcd : AlgHom.mapValue (H := D.chevalleyHopfAlgebra K) dB.dualNumberPoint.ofConv
       (AlgHom.mapValue (Algebra.ofId K (bigCellDomain D K J m r)) w0) =
       AlgHom.mapValue (Algebra.ofId K (DualNumber K)) w0 := by
     apply WithConv.ext; apply AlgHom.ext; intro x
     simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, Algebra.ofId_apply]
     rw [AlgHom.commutes]
-  apply dualPoint_injective
-  rw [dualPoint_derivationComp_bigCellHom_slot D K ord dB 1, hslot]
-  simp only [map_mul, mapValue_one_bialg, one_mul, mul_one, hc1, hcd, mapValue_dualPoint_bialg]
-  exact dualPoint_conj_mul K w0 _ _
+  apply Derivation.dualNumberPoint_injective
+  rw [dualNumberPoint_derivationComp_bigCellHom_slot D K ord dB 1, hslot]
+  simp only [map_mul, mapValue_one_bialg, one_mul, mul_one, hc1, hcd,
+    mapValue_dualNumberPoint_bialg]
+  exact dualNumberPoint_conj_mul K w0 _ _
 
 omit [IsAlgClosed K] [CharZero K] in
 private theorem derivationComp_bigCellHom_succ_succ {J : Set (Fin t.rank)} {m r : ℕ}
@@ -425,11 +426,12 @@ private theorem derivationComp_bigCellHom_succ_succ {J : Set (Fin t.rank)} {m r 
       derivationComp (B := K) (bcInclG D K J m r) dB +
         ((List.finRange m).map fun s ↦
           derivationComp (B := K)
-            ((bcInclGA D K J m r k s).comp (D.rootSubgroupBaseChangeMap K (ord s).1).hom) dB).sum +
+            ((bcInclGA D K J m r k s).comp (D.rootSubgroupBaseChangeMap K
+                (ord s).val).hom) dB).sum +
         derivationComp (B := K) ((bcInclP D K J m r k.succ.succ).comp (bcQuotHom D K J)) dB := by
   let l : List (D.chevalleyHopfAlgebra K →ₐc[K] bigCellDomain D K J m r) :=
     (List.finRange m).map fun s ↦
-      (bcInclGA D K J m r k s).comp (D.rootSubgroupBaseChangeMap K (ord s).1).hom
+      (bcInclGA D K J m r k s).comp (D.rootSubgroupBaseChangeMap K (ord s).val).hom
   have hslot : toConv ((bigCellHom D K r ord).comp
         (hopfPowIn K (D.chevalleyHopfAlgebra K) k.succ.succ).toAlgHom) =
       toConv (bcInclG D K J m r).toAlgHom *
@@ -437,10 +439,11 @@ private theorem derivationComp_bigCellHom_succ_succ {J : Set (Fin t.rank)} {m r 
         toConv ((bcInclP D K J m r k.succ.succ).comp (bcQuotHom D K J)).toAlgHom := by
     rw [bigCellHom, hopfPowLift_comp_hopfPowIn, Fin.cons_succ, Fin.cons_succ, toConv_ofConv]
     simp only [l, List.map_map, Function.comp_def]
-  apply dualPoint_injective
-  rw [dualPoint_derivationComp_bigCellHom_slot D K ord dB k.succ.succ, hslot]
+  apply Derivation.dualNumberPoint_injective
+  rw [dualNumberPoint_derivationComp_bigCellHom_slot D K ord dB k.succ.succ, hslot]
   simp only [map_mul, mapValue_one_bialg, mapValue_one_list_prod, mul_one, inv_one, map_one,
-    one_mul, mapValue_dualPoint_bialg, mapValue_dualPoint_list_prod, dualPoint_mul_dualPoint]
+    one_mul, mapValue_dualNumberPoint_bialg, mapValue_dualNumberPoint_list_prod,
+    Derivation.dualNumberPoint_add]
   simp only [l, List.map_map, Function.comp_def]
 
 private theorem rootSubgroup_tangent (γ : Fin t.numRoots) (c : K) :
@@ -560,12 +563,12 @@ private theorem bigCellHom_sum_negUnipotent {J : Set (Fin t.rank)} {m r : ℕ}
     (hdGA : ∀ s : Fin m,
       derivationComp (B := K) (bcInclGA D K J m r k s) dB =
         (AdditiveGroup.gaTangentLinearEquiv (R := K) (B := K)).symm
-          (((chevalleyLieBasis t ht).baseChange K).repr v (.inr (ord s).1))) :
+          (((chevalleyLieBasis t ht).baseChange K).repr v (.inr (ord s).val))) :
     (chevalleyTangentEquiv D K).symm
         (((List.finRange m).map fun s ↦
           derivationComp (B := K)
-            ((bcInclGA D K J m r k s).comp (D.rootSubgroupBaseChangeMap K (ord s).1).hom)
-            dB).sum) = (projNegUnipotent t ht J K v).1 := by
+            ((bcInclGA D K J m r k s).comp (D.rootSubgroupBaseChangeMap K (ord s).val).hom)
+            dB).sum) = (projNegUnipotent t ht J K v).val := by
   classical
   let b := (chevalleyLieBasis t ht).baseChange K
   let f : Derivation K (D.chevalleyHopfAlgebra K)
@@ -575,11 +578,11 @@ private theorem bigCellHom_sum_negUnipotent {J : Set (Fin t.rank)} {m r : ℕ}
   rw [AddMonoidHom.map_list_sum, List.map_map, projNegUnipotent_val_eq_sum]
   have hterm (s : Fin m) :
       f (derivationComp (B := K)
-          ((bcInclGA D K J m r k s).comp (D.rootSubgroupBaseChangeMap K (ord s).1).hom) dB) =
-        b.repr v (.inr (ord s).1) • b (.inr (ord s).1) := by
+          ((bcInclGA D K J m r k s).comp (D.rootSubgroupBaseChangeMap K (ord s).val).hom) dB) =
+        b.repr v (.inr (ord s).val) • b (.inr (ord s).val) := by
     have hcomp : derivationComp (B := K)
-        ((bcInclGA D K J m r k s).comp (D.rootSubgroupBaseChangeMap K (ord s).1).hom) dB =
-        derivationComp (B := K) (D.rootSubgroupBaseChangeMap K (ord s).1).hom
+        ((bcInclGA D K J m r k s).comp (D.rootSubgroupBaseChangeMap K (ord s).val).hom) dB =
+        derivationComp (B := K) (D.rootSubgroupBaseChangeMap K (ord s).val).hom
           (derivationComp (B := K) (bcInclGA D K J m r k s) dB) :=
       Derivation.ext fun a ↦ by simp only [derivationComp_apply]; rfl
     change (chevalleyTangentEquiv D K).symm _ = _
@@ -588,9 +591,9 @@ private theorem bigCellHom_sum_negUnipotent {J : Set (Fin t.rank)} {m r : ℕ}
   have hlist : (List.map
       (f ∘ fun s : Fin m ↦
         derivationComp (B := K)
-          ((bcInclGA D K J m r k s).comp (D.rootSubgroupBaseChangeMap K (ord s).1).hom) dB)
+          ((bcInclGA D K J m r k s).comp (D.rootSubgroupBaseChangeMap K (ord s).val).hom) dB)
       (List.finRange m)).sum =
-      ∑ s : Fin m, b.repr v (.inr (ord s).1) • b (.inr (ord s).1) := by
+      ∑ s : Fin m, b.repr v (.inr (ord s).val) • b (.inr (ord s).val) := by
     rw [← Fin.sum_univ_def]
     congr 1
     exact funext hterm
@@ -601,7 +604,8 @@ private theorem bigCellHom_sum_negUnipotent {J : Set (Fin t.rank)} {m r : ℕ}
 private theorem symm_chevalleyTangentEquiv_adDerivation_longestWeyl (X : K ⊗[ℚ] t.lieAlgebra ht) :
     (chevalleyTangentEquiv D K).symm
         (Derivation.adDerivation K
-          (toCounitPoint ((D.chevalleyPointsMulEquiv K).symm (longestWeylPoint D K))⁻¹)
+          (Derivation.pointInCounitAlgebra K
+            ((D.chevalleyPointsMulEquiv K).symm (longestWeylPoint D K))⁻¹)
           (chevalleyTangentEquiv D K X)) =
       adjointLieEquiv D K (longestWeylPoint D K)⁻¹ X := by
   apply (chevalleyTangentEquiv D K).injective
@@ -639,10 +643,10 @@ private theorem bigCellHom_injective {J : Set (Fin t.rank)} {m : ℕ} (r : ℕ)
         (chevalleyTangentEquiv D K).symm (derivationComp (B := K) (bcQuotHom D K J) dPj) =
           (Fin.cons (α := fun _ ↦ K ⊗[ℚ] t.lieAlgebra ht) (-y0)
             (Fin.cons (α := fun _ ↦ K ⊗[ℚ] t.lieAlgebra ht) y1 (fun k ↦ Z k.succ.succ - X -
-              (projNegUnipotent t ht J K (Z k.succ.succ - X)).1)) j) := by
+              (projNegUnipotent t ht J K (Z k.succ.succ - X)).val)) j) := by
     have hmem : (Fin.cons (α := fun _ ↦ K ⊗[ℚ] t.lieAlgebra ht) (-y0)
         (Fin.cons (α := fun _ ↦ K ⊗[ℚ] t.lieAlgebra ht) y1 (fun k ↦ Z k.succ.succ - X -
-          (projNegUnipotent t ht J K (Z k.succ.succ - X)).1)) j) ∈
+          (projNegUnipotent t ht J K (Z k.succ.succ - X)).val)) j) ∈
         LinearMap.range ((chevalleyTangentEquiv D K).symm.toLinearMap.comp
           (derivationComp (B := K) (bcQuotHom D K J))) := by
       rw [range_derivationComp_parabolic_eq D K J]
@@ -653,7 +657,7 @@ private theorem bigCellHom_injective {J : Set (Fin t.rank)} {m : ℕ} (r : ℕ)
     exact hmem
   choose dP hdP using hY_mem
   let b := (chevalleyLieBasis t ht).baseChange K
-  let c : Fin r → Fin m → K := fun k s ↦ b.repr (Z k.succ.succ - X) (.inr (ord s).1)
+  let c : Fin r → Fin m → K := fun k s ↦ b.repr (Z k.succ.succ - X) (.inr (ord s).val)
   let eB := bigCellDerivEquiv D K J m r
   let dB := eB.symm ((chevalleyTangentEquiv D K X, dP), c)
   have hdG : derivationComp (B := K) (bcInclG D K J m r) dB = chevalleyTangentEquiv D K X :=
@@ -859,7 +863,8 @@ private theorem exists_bigCell_orbit_avoiding {J : Set (Fin t.rank)} {m r : ℕ}
   have hp_mem (j : Fin (r + 2)) : pPt j ∈ D.standardParabolic K J := by
     rw [← D.map_quotientPointsSubgroup_parabolicHopfIdeal K J]
     exact ⟨BialgHom.mapDomain ((bcInclP D K J m r j).comp πJ) yC,
-      ⟨BialgHom.mapDomain (bcInclP D K J m r j) yC, (mapDomain_comp πJ _ yC).symm⟩, rfl⟩
+      ⟨BialgHom.mapDomain (bcInclP D K J m r j) yC,
+        (DFunLike.congr_fun (BialgHom.mapDomain_comp (bcInclP D K J m r j) πJ) yC).symm⟩, rfl⟩
   let hPt : Fin (r + 2) → D.points K :=
     pointsAEquiv D K (r + 2) (toConv (y.comp (bigCellHom D K r ord)))
   have hz_cov :
@@ -909,7 +914,7 @@ theorem exists_unipotent_surjective_avoiding {J : Set (Fin t.rank)} {m r : ℕ}
       Function.Surjective
         (fun h : parabolicIntersectOpp D K J ↦ fun k : Fin r ↦
           projNegUnipotent t ht J K
-            (adjointLieEquiv D K (unipotentProd D K ord (coords k))⁻¹ h.1)) := by
+            (adjointLieEquiv D K (unipotentProd D K ord (coords k))⁻¹ h.val)) := by
   let A := hopfPow K (D.chevalleyHopfAlgebra K) (r + 2)
   let B0 := domainHopfAlgebra D K J (r + 2)
   obtain ⟨g, hinj⟩ :=

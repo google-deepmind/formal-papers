@@ -28,6 +28,12 @@ stationary coordinate processes.
   `H_ν(y_n | y_0, …, y_{n-1}) + ∫⁻ a, D(Q_n(· | a) ‖ p) d(prefixProj_# ν) = H_×(q, p)`.
 - `MeasureTheory.condShiftEntropy_le_shannonEntropy`,
   `MeasureTheory.condShiftEntropy_antitone`: conditioning upper bound and monotonicity in `n`.
+
+## References
+
+* Farhod Haydarov, Shirali Kadyrov, Mirmukhsin Makhmudov, Khudoyor Mamayusupov, *Effective
+  Intrinsic Ergodicity for renewal-type potentials on S-gap shifts*, arXiv:2606.17031 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

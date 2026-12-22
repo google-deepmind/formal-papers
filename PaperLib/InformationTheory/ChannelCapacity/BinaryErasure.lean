@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.InformationTheory.ChannelCapacity.CodingTheorem
+public import PaperLib.InformationTheory.ChannelCapacity.ChannelTransforms
 public import Mathlib.Probability.Distributions.Bernoulli
 
 import TauCeti.Probability.ProbabilityMassFunction.Finite
@@ -22,6 +22,7 @@ erasure-mask process `becNoisePMF` with its pushforward coupling to `binaryErasu
 ## Main declarations
 
 - `InformationTheory.binaryErasureChannel`, `InformationTheory.binaryErasureChannel_def`,
+  `InformationTheory.binaryErasureChannel_eq_erasureChannel`,
   `InformationTheory.binaryErasureChannel_apply_none`,
   `InformationTheory.binaryErasureChannel_apply_some`,
   `InformationTheory.toReal_binaryErasureChannel_apply_none`,
@@ -37,9 +38,14 @@ erasure-mask process `becNoisePMF` with its pushforward coupling to `binaryErasu
 - `InformationTheory.becNoisePMF`, `InformationTheory.becNoisePMF_def`,
   `InformationTheory.becNoisePMF_apply`, `InformationTheory.toReal_becNoisePMF_apply`,
   `InformationTheory.map_erasure_bernoulli`, `InformationTheory.map_erasureVec_becNoisePMF`.
+
+## References
+
+* Mudit Aggarwal, Manuj Mukherjee, *Improved bounds on the interactive capacity via error
+  pattern analysis*, arXiv:2401.15355 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -55,15 +61,14 @@ section BinaryErasureChannel
 /-- Binary erasure channel $\mathrm{BEC}(\varepsilon)$ on `Bool` into `Option Bool` for erasure
 probability $\varepsilon \in [0, 1]$, erasing every input bit `x` to `none` with probability
 $\varepsilon$ and delivering `some x` faithfully with probability $1 - \varepsilon$. -/
-def binaryErasureChannel (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) :
+@[expose] def binaryErasureChannel (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) :
     DiscreteChannel Bool (Option Bool) :=
-  fun x ↦ PMF.ofFintype
-    (fun y : Option Bool ↦ match y with
-      | none => ENNReal.ofReal ε
-      | some b => ENNReal.ofReal (if b = x then 1 - ε else 0))
-    (by
-      rw [Fintype.sum_option, Fintype.sum_bool]
-      cases x <;> simp [← ENNReal.ofReal_add, hε0, sub_nonneg.mpr hε1])
+  erasureChannel ε hε0 hε1 (PMF.pure : DiscreteChannel Bool Bool)
+
+/-- Characterization of `binaryErasureChannel` as `erasureChannel` applied to `PMF.pure`. -/
+theorem binaryErasureChannel_eq_erasureChannel (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) :
+    binaryErasureChannel ε hε0 hε1 =
+      erasureChannel ε hε0 hε1 (PMF.pure : DiscreteChannel Bool Bool) := rfl
 
 /-- Definitional unfolding of `binaryErasureChannel`. -/
 lemma binaryErasureChannel_def (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) :
@@ -73,19 +78,30 @@ lemma binaryErasureChannel_def (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) :
         | some b => ENNReal.ofReal (if b = x then 1 - ε else 0))
       (by
         rw [Fintype.sum_option, Fintype.sum_bool]
-        cases x <;> simp [← ENNReal.ofReal_add, hε0, sub_nonneg.mpr hε1]) := rfl
+        cases x <;> simp [← ENNReal.ofReal_add, hε0, sub_nonneg.mpr hε1]) := by
+  funext x; ext y
+  cases y with
+  | none =>
+    rw [binaryErasureChannel_eq_erasureChannel, erasureChannel_apply_none, PMF.ofFintype_apply]
+  | some b =>
+    rw [binaryErasureChannel_eq_erasureChannel, erasureChannel_apply_some, PMF.pure_apply,
+      PMF.ofFintype_apply]
+    by_cases hbx : b = x <;> simp [hbx]
 
 /-- Pointwise erasure probability `binaryErasureChannel ε hε0 hε1 x none = ENNReal.ofReal ε`. -/
 @[simp, grind =]
 theorem binaryErasureChannel_apply_none (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) (x : Bool) :
-    binaryErasureChannel ε hε0 hε1 x none = ENNReal.ofReal ε := rfl
+    binaryErasureChannel ε hε0 hε1 x none = ENNReal.ofReal ε :=
+  erasureChannel_apply_none ε hε0 hε1 (PMF.pure : DiscreteChannel Bool Bool) x
 
 /-- Pointwise non-erasure transition probability
 `binaryErasureChannel ε hε0 hε1 x (some y) = ENNReal.ofReal (if y = x then 1 - ε else 0)`. -/
 @[simp, grind =]
 theorem binaryErasureChannel_apply_some (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) (x y : Bool) :
     binaryErasureChannel ε hε0 hε1 x (some y) =
-      ENNReal.ofReal (if y = x then 1 - ε else 0) := rfl
+      ENNReal.ofReal (if y = x then 1 - ε else 0) := by
+  rw [binaryErasureChannel_eq_erasureChannel, erasureChannel_apply_some, PMF.pure_apply]
+  by_cases hyx : y = x <;> simp [hyx]
 
 /-- Real-valued erasure probability `(binaryErasureChannel ε hε0 hε1 x none).toReal = ε`. -/
 theorem toReal_binaryErasureChannel_apply_none (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1)
@@ -128,15 +144,6 @@ end BinaryErasureChannel
 
 section Capacity
 
-private lemma pmfShannonEntropyReal_binaryErasureChannel_apply (ε : ℝ) (hε0 : 0 ≤ ε)
-    (hε1 : ε ≤ 1) (x : Bool) :
-    pmfShannonEntropyReal (binaryErasureChannel ε hε0 hε1 x) =
-      Real.negMulLog ε + Real.negMulLog (1 - ε) := by
-  rw [pmfShannonEntropyReal_def, Fintype.sum_option, Fintype.sum_bool,
-    toReal_binaryErasureChannel_apply_none,
-    toReal_binaryErasureChannel_apply_some, toReal_binaryErasureChannel_apply_some]
-  cases x <;> simp [add_comm]
-
 /-- Exact base-$2$ mutual information across `binaryErasureChannel ε hε0 hε1` for every input
 distribution `p : PMF Bool` and every $\varepsilon \in [0, 1]$ (including boundary cases
 $\varepsilon \in \{0, 1\}$ and $p(\mathrm{true}) \in \{0, 1\}$):
@@ -145,44 +152,18 @@ theorem channelMutualInfo_binaryErasureChannel (ε : ℝ) (hε0 : 0 ≤ ε) (hε
     (p : PMF Bool) :
     channelMutualInfo p (binaryErasureChannel ε hε0 hε1) =
       (1 - ε) * Real.qaryEntropyBase 2 (p true).toReal := by
-  set q₁ : ℝ := (p true).toReal
+  rw [binaryErasureChannel_eq_erasureChannel, channelMutualInfo_erasureChannel]
+  congr 1
+  have hout : channelOutputPMF p (PMF.pure : DiscreteChannel Bool Bool) = p := by
+    rw [channelOutputPMF_def, PMF.bind_pure]
+  have hcond : (∑ x : Bool, (p x).toReal * pmfShannonEntropyReal (PMF.pure x)) = 0 := by
+    simp [pmfShannonEntropyReal_pure]
   have hsum : (p true).toReal + (p false).toReal = 1 := by
     simpa [Fintype.sum_bool] using p.sum_toReal_eq_one
-  have hout_none : (channelOutputPMF p (binaryErasureChannel ε hε0 hε1) none).toReal = ε := by
-    rw [toReal_channelOutputPMF_apply, Fintype.sum_bool,
-      toReal_binaryErasureChannel_apply_none, toReal_binaryErasureChannel_apply_none]
-    calc (p true).toReal * ε + (p false).toReal * ε
-        = ((p true).toReal + (p false).toReal) * ε := by ring
-      _ = 1 * ε := by rw [hsum]
-      _ = ε := one_mul ε
-  have hout_true :
-      (channelOutputPMF p (binaryErasureChannel ε hε0 hε1) (some true)).toReal =
-        q₁ * (1 - ε) := by
-    rw [toReal_channelOutputPMF_apply, Fintype.sum_bool,
-      toReal_binaryErasureChannel_apply_some, toReal_binaryErasureChannel_apply_some]
-    simp [q₁]
-  have hout_false :
-      (channelOutputPMF p (binaryErasureChannel ε hε0 hε1) (some false)).toReal =
-        (1 - q₁) * (1 - ε) := by
-    rw [toReal_channelOutputPMF_apply, Fintype.sum_bool,
-      toReal_binaryErasureChannel_apply_some, toReal_binaryErasureChannel_apply_some]
-    have hq₀ : (p false).toReal = 1 - q₁ := by linarith
-    simp [hq₀]
-  have hout : pmfShannonEntropyReal (channelOutputPMF p (binaryErasureChannel ε hε0 hε1)) =
-      Real.negMulLog ε + Real.negMulLog (1 - ε) +
-        (1 - ε) * (Real.negMulLog q₁ + Real.negMulLog (1 - q₁)) := by
-    rw [pmfShannonEntropyReal_def, Fintype.sum_option, Fintype.sum_bool,
-      hout_none, hout_true, hout_false,
-      Real.negMulLog_mul q₁ (1 - ε), Real.negMulLog_mul (1 - q₁) (1 - ε)]
-    ring
-  have hcond : (∑ x : Bool, (p x).toReal *
-      pmfShannonEntropyReal (binaryErasureChannel ε hε0 hε1 x)) =
-      Real.negMulLog ε + Real.negMulLog (1 - ε) := by
-    simp_rw [pmfShannonEntropyReal_binaryErasureChannel_apply, ← Finset.sum_mul,
-      p.sum_toReal_eq_one, one_mul]
-  rw [channelMutualInfo_def, hout, hcond, Real.qaryEntropyBase_def, Nat.cast_ofNat,
-    Real.qaryEntropy_two, Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
-  ring
+  have hpfalse : (p false).toReal = 1 - (p true).toReal := by linarith
+  rw [channelMutualInfo_def, hout, hcond, sub_zero, pmfShannonEntropyReal_def,
+    Fintype.sum_bool, hpfalse, Real.qaryEntropyBase_def, Nat.cast_ofNat, Real.qaryEntropy_two,
+    Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub]
 
 /-- Upper bound `channelMutualInfo p (binaryErasureChannel ε hε0 hε1) ≤ 1 - ε` for every input
 distribution `p : PMF Bool` and every $\varepsilon \in [0, 1]$. -/
@@ -210,20 +191,14 @@ theorem channelMutualInfo_uniformFintype_binaryErasureChannel (ε : ℝ) (hε0 :
 /-- **Information capacity of the binary erasure channel**:
 $C(\mathrm{BEC}(\varepsilon)) = 1 - \varepsilon$ for every $\varepsilon \in [0, 1]$. -/
 theorem infoCapacity_binaryErasureChannel (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) :
-    infoCapacity (binaryErasureChannel ε hε0 hε1) = 1 - ε := by
-  refine le_antisymm ?_ ?_
-  · rw [infoCapacity_def]
-    exact csSup_le ⟨_, ⟨PMF.uniformFintype Bool, rfl⟩⟩
-      fun _ ⟨p, hp⟩ ↦ hp ▸ channelMutualInfo_binaryErasureChannel_le ε hε0 hε1 p
-  · rw [← channelMutualInfo_uniformFintype_binaryErasureChannel ε hε0 hε1]
-    exact channelMutualInfo_le_infoCapacity (PMF.uniformFintype Bool) _
+    infoCapacity (binaryErasureChannel ε hε0 hε1) = 1 - ε :=
+  infoCapacity_erasureChannel_pure ε hε0 hε1
 
 /-- **Operational maximum-error capacity of the binary erasure channel**:
 $C_{\max}(\mathrm{BEC}(\varepsilon)) = 1 - \varepsilon$ for every $\varepsilon \in [0, 1]$. -/
 theorem operationalMaxCapacity_binaryErasureChannel (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) :
     operationalMaxCapacity (binaryErasureChannel ε hε0 hε1) = 1 - ε :=
-  (operationalMaxCapacity_eq_infoCapacity _).trans
-    (infoCapacity_binaryErasureChannel ε hε0 hε1)
+  operationalMaxCapacity_erasureChannel_pure ε hε0 hε1
 
 /-- **Operational average-error capacity of the binary erasure channel**:
 $C_{\mathrm{avg}}(\mathrm{BEC}(\varepsilon)) = 1 - \varepsilon$ for every $\varepsilon \in [0, 1]$.
@@ -324,7 +299,7 @@ private lemma toPMF_bernoulliMeasure_apply (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : 
 function on `Fin n → Bool`, where `e i = true` indicates that channel use `i` is erased
 (with probability $\varepsilon$) and `e i = false` indicates uncorrupted transmission (with
 probability $1 - \varepsilon$). -/
-def becNoisePMF (n : ℕ) (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) : PMF (Fin n → Bool) :=
+@[expose] def becNoisePMF (n : ℕ) (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) : PMF (Fin n → Bool) :=
   PMF.pi fun _ : Fin n ↦
     (ProbabilityTheory.bernoulliMeasure true false
       ⟨ε, (⟨hε0, hε1⟩ : ε ∈ unitInterval)⟩).toPMF
@@ -469,13 +444,13 @@ theorem map_eval_becNoisePMF (n : ℕ) (ε : ℝ) (hε0 : 0 ≤ ε) (hε1 : ε �
     rw [hi]; congr 1
     rw [← Finset.prod_coe_sort (Finset.univ.erase i)]
     let esub : ↥(Finset.univ.erase i) ≃ {j : Fin n // j ≠ i} :=
-      { toFun := fun j ↦ ⟨j.1, (Finset.mem_erase.mp j.2).1⟩
-        invFun := fun j ↦ ⟨j.1, Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩⟩
+      { toFun := fun j ↦ ⟨j.val, (Finset.mem_erase.mp j.property).1⟩
+        invFun := fun j ↦ ⟨j.val, Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     rw [← esub.symm.prod_comp]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
-    have hj : eqv (b, g) j.1 = g j := by simp [eqv, j.2]
-    change q (eqv (b, g) j.1) = q (g j)
+    have hj : eqv (b, g) j.val = g j := by simp [eqv, j.property]
+    change q (eqv (b, g) j.val) = q (g j)
     rw [hj]
   have hpi_sum : (∑ g : ∀ j : {j // j ≠ i}, Bool, PMF.pi (fun _ : {j // j ≠ i} ↦ q) g) = 1 :=
     (tsum_fintype _).symm.trans (PMF.pi fun _ : {j // j ≠ i} ↦ q).tsum_coe

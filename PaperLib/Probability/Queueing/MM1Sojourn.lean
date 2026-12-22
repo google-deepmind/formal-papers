@@ -48,6 +48,11 @@ sojourn time $T = W + S$ is exponentially distributed with rate $\mu - \lambda$:
   `ProbabilityTheory.integral_exp_neg_mul_mm1SojournMeasure`,
   `ProbabilityTheory.mm1SojournMeasure_half_one_stats`,
   `ProbabilityTheory.mm1SojournMeasure_critical_one_one`.
+
+## References
+
+* Abdoulaye Ndiaye, *Parallel Execution Fee Mechanisms*, arXiv:2410.09555 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

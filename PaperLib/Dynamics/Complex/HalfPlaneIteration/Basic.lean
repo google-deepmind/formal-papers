@@ -46,6 +46,11 @@ the upper half-plane `ℍ = {z ∈ ℂ : 0 < z.im}` (`UpperHalfPlane.upperHalfPl
 - `Complex.isNonEllipticUHP_add_real`, `Complex.uhpDenjoyWolffPt_add_real`,
   `Complex.not_isNonEllipticUHP_neg_one_div`, `Complex.isNonEllipticUHP_half`,
   `Complex.uhpDenjoyWolffPt_half`
+
+## References
+
+* Francisco J. Cruz-Zamorano, *Characterization of finite shift via Herglotz's representation*,
+  arXiv:2407.10664 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

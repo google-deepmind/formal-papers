@@ -53,6 +53,11 @@ This module develops the axiomatic theory of closure spaces, convexity structure
 - `Convex.ConvexStructure.ofModule`, `Convex.ConvexStructure.ofModule_hull`,
   `Convex.ConvexStructure.caratheodoryNumber_ofModule_le`,
   `Convex.ConvexStructure.caratheodoryNumber_ofModule_euclideanSpace`.
+
+## References
+
+* Reinier Díaz Millán, Nadezda Sukhorukova, Julien Ugon, *Application and issues in abstract
+  convexity*, arXiv:2202.09959 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -203,21 +208,21 @@ variable (X)
 def equivClosureOperator : ClosureSpace X ≃ {cl : ClosureOperator (Set X) // cl ∅ = ∅} where
   toFun C := ⟨C.toClosureOperator, C.hull_empty⟩
   invFun cl :=
-    { sets := {A : Set X | cl.1.IsClosed A}
-      empty_mem := cl.1.isClosed_iff.mpr cl.2
-      univ_mem := cl.1.isClosed_top
-      sInter_mem := fun _ hD ↦ cl.1.sInf_isClosed hD }
+    { sets := {A : Set X | cl.val.IsClosed A}
+      empty_mem := cl.val.isClosed_iff.mpr cl.property
+      univ_mem := cl.val.isClosed_top
+      sInter_mem := fun _ hD ↦ cl.val.sInf_isClosed hD }
   left_inv _ := ClosureSpace.ext rfl
   right_inv _ := Subtype.ext <| ClosureOperator.ext_isClosed _ _ fun _ ↦ Iff.rfl
 
 @[simp]
 theorem equivClosureOperator_apply (C : ClosureSpace X) :
-    (equivClosureOperator X C).1 = C.toClosureOperator := rfl
+    (equivClosureOperator X C).val = C.toClosureOperator := rfl
 
 @[simp]
 theorem equivClosureOperator_symm_apply_sets
     (cl : {cl : ClosureOperator (Set X) // cl ∅ = ∅}) :
-    ((equivClosureOperator X).symm cl).sets = {A : Set X | cl.1.IsClosed A} := rfl
+    ((equivClosureOperator X).symm cl).sets = {A : Set X | cl.val.IsClosed A} := rfl
 
 end Equivalence
 
@@ -259,12 +264,12 @@ private lemma exists_monotone_cofinal_of_countable_directed {X : Type*} {D : Set
   have : Countable D := hcnt.to_subtype
   obtain ⟨e, he⟩ := exists_surjective_nat D
   have hstep : ∀ x y : D, ∃ z : D, (x : Set X) ⊆ z ∧ (y : Set X) ⊆ z := fun x y ↦ by
-    obtain ⟨z, hzD, hxz, hyz⟩ := hdir x.1 x.2 y.1 y.2
+    obtain ⟨z, hzD, hxz, hyz⟩ := hdir x.val x.property y.val y.property
     exact ⟨⟨z, hzD⟩, hxz, hyz⟩
   choose ub hub₁ hub₂ using hstep
   let seq : ℕ → D := fun n ↦ Nat.rec (e 0) (fun k prev ↦ ub prev (e (k + 1))) n
-  refine ⟨fun n ↦ (seq n).1, monotone_nat_of_le_succ fun k ↦ hub₁ (seq k) (e (k + 1)),
-    fun n ↦ (seq n).2, fun A hAD ↦ ?_⟩
+  refine ⟨fun n ↦ (seq n).val, monotone_nat_of_le_succ fun k ↦ hub₁ (seq k) (e (k + 1)),
+    fun n ↦ (seq n).property, fun A hAD ↦ ?_⟩
   obtain ⟨n, hn⟩ := he ⟨A, hAD⟩
   cases n with
   | zero => exact ⟨0, (congrArg Subtype.val hn).ge⟩
@@ -278,10 +283,10 @@ private lemma exists_directedOn_closure_card_le {X : Type u} {D S : Set (Set X)}
     ∃ T : Set (Set X), S ⊆ T ∧ T ⊆ D ∧ T.Nonempty ∧ DirectedOn (· ⊆ ·) T ∧ #T ≤ max ℵ₀ #S := by
   classical
   have hpair : ∀ x y : D, ∃ z : D, (x : Set X) ⊆ z ∧ (y : Set X) ⊆ z := fun x y ↦ by
-    obtain ⟨z, hzD, hxz, hyz⟩ := hdir x.1 x.2 y.1 y.2
+    obtain ⟨z, hzD, hxz, hyz⟩ := hdir x.val x.property y.val y.property
     exact ⟨⟨z, hzD⟩, hxz, hyz⟩
   choose ub hub₁ hub₂ using hpair
-  let step : Set D → Set D := fun A ↦ A ∪ (fun p : A × A ↦ ub p.1.1 p.2.1) '' Set.univ
+  let step : Set D → Set D := fun A ↦ A ∪ (fun p : A × A ↦ ub p.1.val p.2.val) '' Set.univ
   let F : ℕ → Set D := fun n ↦ Nat.rec ((↑) ⁻¹' S) (fun _ prev ↦ step prev) n
   have hF_le : ∀ {m n}, m ≤ n → F m ⊆ F n := fun hmn ↦ by
     induction hmn with
@@ -303,13 +308,14 @@ private lemma exists_directedOn_closure_card_le {X : Type u} {D S : Set (Set X)}
     induction n with
     | zero =>
       have hA₀ : #↥(F 0) = #S := Cardinal.mk_congr
-        { toFun := fun x ↦ ⟨x.1.1, x.2⟩, invFun := fun x ↦ ⟨⟨x.1, hSD x.2⟩, x.2⟩,
+        { toFun := fun x ↦ ⟨x.val.val, x.property⟩, invFun :=
+          fun x ↦ ⟨⟨x.val, hSD x.property⟩, x.property⟩,
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
       exact hA₀.le.trans (le_max_right _ _)
     | succ n ihn =>
       have hstep : #↥(step (F n)) ≤ #↥(F n) + #↥(F n) * #↥(F n) := by
         refine (Cardinal.mk_union_le (F n) _).trans (add_le_add le_rfl ?_)
-        let g : ↥(F n) × ↥(F n) → D := fun p ↦ ub p.1.1 p.2.1
+        let g : ↥(F n) × ↥(F n) → D := fun p ↦ ub p.1.val p.2.val
         calc #↥(g '' Set.univ) ≤ #(↥(F n) × ↥(F n)) := by
               simpa using Cardinal.mk_image_le (f := g) (s := Set.univ)
           _ = #↥(F n) * #↥(F n) := by simp [Cardinal.mk_prod]
@@ -321,7 +327,7 @@ private lemma exists_directedOn_closure_card_le {X : Type u} {D S : Set (Set X)}
       _ ≤ Cardinal.sum (fun _ : ℕ ↦ μ) := Cardinal.sum_le_sum _ _ hF_card
       _ = ℵ₀ * μ := by simp [Cardinal.sum_const]
       _ = μ := Cardinal.mul_eq_right hμ_inf hμ_inf Cardinal.aleph0_ne_zero
-  exact ⟨T, hST, by rintro _ ⟨x, _, rfl⟩; exact x.2, hSne.mono hST, hTdir,
+  exact ⟨T, hST, by rintro _ ⟨x, _, rfl⟩; exact x.property, hSne.mono hST, hTdir,
     (Cardinal.mk_image_le (f := (Subtype.val : D → Set X)) (s := ⋃ n, F n)).trans hU_card⟩
 
 private lemma sUnion_directed_mem_aux {X : Type u} (C : ConvexStructure X) :
@@ -359,27 +365,28 @@ private lemma sUnion_directed_mem_aux {X : Type u} (C : ConvexStructure X) :
         A ⊆ D ∧ A.Nonempty ∧ DirectedOn (· ⊆ ·) A ∧ (e α : Set X) ∈ A ∧ #A ≤ max ℵ₀ #(Set.Iic α)
       have hrec_step :
           ∀ (α : κ.ord.ToType) (f : ∀ β < α, {A : Set (Set X) // Good β A}),
-            {A : Set (Set X) // Good α A ∧ ∀ β (h : β < α), (f β h).1 ⊆ A} := fun α f ↦ by
-        let S : Set (Set X) := {(e α : Set X)} ∪ ⋃ (β : {β // β < α}), (f β.1 β.2).1
+            {A : Set (Set X) // Good α A ∧ ∀ β (h : β < α), (f β h).val ⊆ A} := fun α f ↦ by
+        let S : Set (Set X) := {(e α : Set X)} ∪ ⋃ (β : {β // β < α}), (f β.val β.property).val
         have hSD : S ⊆ D := by
           rintro A (rfl | hU)
-          · exact (e α).2
-          · obtain ⟨β, hAβ⟩ := Set.mem_iUnion.mp hU; exact (f β.1 β.2).2.1 hAβ
+          · exact (e α).property
+          · obtain ⟨β, hAβ⟩ := Set.mem_iUnion.mp hU; exact (f β.val β.property).property.1 hAβ
         let μ : Cardinal.{u} := max ℵ₀ #(Set.Iic α)
         have hμ_inf : ℵ₀ ≤ μ := le_max_left _ _
         have hS_le : #S ≤ μ := by
           refine (Cardinal.mk_union_le _ _).trans ?_
           have hsing : #({(e α : Set X)} : Set (Set X)) ≤ μ := by
             simpa using one_le_aleph0.trans hμ_inf
-          have hU_le : #(⋃ (β : {β // β < α}), (f β.1 β.2).1) ≤ μ := by
-            have hbound : ∀ β : {β // β < α}, #((f β.1 β.2).1) ≤ μ := fun β ↦
-              (f β.1 β.2).2.2.2.2.2.trans <|
-                max_le_max_left _ (Cardinal.mk_le_mk_of_subset (Set.Iic_subset_Iic.mpr β.2.le))
+          have hU_le : #(⋃ (β : {β // β < α}), (f β.val β.property).val) ≤ μ := by
+            have hbound : ∀ β : {β // β < α}, #((f β.val β.property).val) ≤ μ := fun β ↦
+              (f β.val β.property).property.2.2.2.2.trans <|
+                max_le_max_left _ (Cardinal.mk_le_mk_of_subset
+                  (Set.Iic_subset_Iic.mpr β.property.le))
             have hidx : #{β : κ.ord.ToType // β < α} ≤ μ :=
               (Cardinal.mk_le_mk_of_subset (s := Set.Iio α) (t := Set.Iic α)
                 Set.Iio_subset_Iic_self).trans (le_max_right _ _)
-            calc #(⋃ (β : {β // β < α}), (f β.1 β.2).1)
-                ≤ Cardinal.sum (fun β : {β // β < α} ↦ #((f β.1 β.2).1)) :=
+            calc #(⋃ (β : {β // β < α}), (f β.val β.property).val)
+                ≤ Cardinal.sum (fun β : {β // β < α} ↦ #((f β.val β.property).val)) :=
                   Cardinal.mk_iUnion_le_sum_mk
               _ ≤ Cardinal.sum (fun _ : {β // β < α} ↦ μ) := Cardinal.sum_le_sum _ _ hbound
               _ = #{β : κ.ord.ToType // β < α} * μ := by simp [Cardinal.sum_const]
@@ -395,23 +402,23 @@ private lemma sUnion_directed_mem_aux {X : Type u} (C : ConvexStructure X) :
       let B : κ.ord.ToType → Set (Set X) :=
         WellFounded.fix wellFounded_lt fun α f ↦
           if h : ∀ (β : κ.ord.ToType) (hβ : β < α), Good β (f β hβ) then
-            (hrec_step α fun β hβ ↦ ⟨f β hβ, h β hβ⟩).1
+            (hrec_step α fun β hβ ↦ ⟨f β hβ, h β hβ⟩).val
           else D
       have hB_good : ∀ α, Good α (B α) ∧ ∀ β < α, B β ⊆ B α := fun α ↦ by
         induction α using WellFoundedLT.induction with
         | ind α ihα =>
           have hprev : ∀ (β : κ.ord.ToType) (hβ : β < α), Good β (B β) :=
             fun β hβ ↦ (ihα β hβ).1
-          have hBeq : B α = (hrec_step α fun β hβ ↦ ⟨B β, hprev β hβ⟩).1 := by
+          have hBeq : B α = (hrec_step α fun β hβ ↦ ⟨B β, hprev β hβ⟩).val := by
             have hfix : B α =
                 (if h : ∀ (β : κ.ord.ToType) (hβ : β < α), Good β (B β) then
-                  (hrec_step α fun β hβ ↦ ⟨B β, h β hβ⟩).1
+                  (hrec_step α fun β hβ ↦ ⟨B β, h β hβ⟩).val
                 else D) := WellFounded.fix_eq _ _ α
             rw [hfix]
             split_ifs
             rfl
           rw [hBeq]
-          exact (hrec_step α fun β hβ ↦ ⟨B β, hprev β hβ⟩).2
+          exact (hrec_step α fun β hβ ↦ ⟨B β, hprev β hβ⟩).property
       let u : κ.ord.ToType → Set X := fun α ↦ ⋃₀ (B α)
       have hu_mem : ∀ α, u α ∈ C.sets := fun α ↦
         ih #(B α) ((hB_good α).1.2.2.2.2.trans_lt (max_lt hκ_gt (hIic_lt α)))
@@ -742,7 +749,7 @@ private lemma exists_max_subset_of_chain_fin {X : Type*} {D : Set (Set X)}
 /-- A convexity structure on `ℕ` in which closing the first `n + 1` odd integers produces `2 * n`,
 giving arbitrarily large Carathéodory-independent finite sets. -/
 def unboundedCaratheodory : ConvexStructure ℕ where
-  sets := {A : Set ℕ | ∀ n : ℕ, (∀ i : Fin (n + 1), 2 * i.1 + 1 ∈ A) → 2 * n ∈ A}
+  sets := {A : Set ℕ | ∀ n : ℕ, (∀ i : Fin (n + 1), 2 * i.val + 1 ∈ A) → 2 * n ∈ A}
   empty_mem := fun n h ↦ h ⟨0, Nat.succ_pos n⟩
   univ_mem _ _ := Set.mem_univ _
   sInter_mem := fun _ hD n h A hAD ↦ hD hAD n fun j ↦ h j A hAD
@@ -757,8 +764,8 @@ theorem caratheodoryNumber_unboundedCaratheodory :
     unboundedCaratheodory.caratheodoryNumber = ⊤ := by
   rw [caratheodoryNumber_eq_top_iff]
   intro k
-  let S : Finset ℕ := Finset.image (fun i : Fin (k + 1) ↦ 2 * i.1 + 1) Finset.univ
-  have hinj : Function.Injective (fun i : Fin (k + 1) ↦ 2 * i.1 + 1) := fun i j hij ↦ by
+  let S : Finset ℕ := Finset.image (fun i : Fin (k + 1) ↦ 2 * i.val + 1) Finset.univ
+  have hinj : Function.Injective (fun i : Fin (k + 1) ↦ 2 * i.val + 1) := fun i j hij ↦ by
     dsimp only at hij; exact Fin.ext (by omega)
   have hScard : S.card = k + 1 := by
     rw [Finset.card_image_of_injective _ hinj, Finset.card_fin]
@@ -831,7 +838,7 @@ theorem caratheodoryNumber_ofModule_le (E : Type*) [AddCommGroup E] [Module ℝ 
         (Nat.add_le_add_right (Submodule.finrank_le _) 1)
     omega
   obtain ⟨y, hy⟩ := Caratheodory.mem_convexHull_erase hnot hx
-  exact Set.mem_iUnion₂.mpr ⟨y.1, y.2, by rw [ofModule_hull, ← Finset.coe_erase]; exact hy⟩
+  exact Set.mem_iUnion₂.mpr ⟨y.val, y.property, by rw [ofModule_hull, ← Finset.coe_erase]; exact hy⟩
 
 /-- In `EuclideanSpace ℝ (Fin d)`, the Carathéodory number of `ConvexStructure.ofModule` equals
 `d + 1` exactly, witnessed by `{0, e₀, …, e_{d-1}}` and its barycenter. -/

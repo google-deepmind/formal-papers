@@ -29,7 +29,7 @@ conjugation symmetry, real-spectrum embedding, and generalized eigenspace transf
   `closure_prodSet`, `nonempty_interior_prodSet_iff`, `convex_prodSet`, `prodConvexCone`,
   `pointed_prodConvexCone_iff`, `salient_prodConvexCone`, `salient_prodConvexCone_iff`,
   `ContinuousLinearMap.mapsTo_complexify_prodSet`: product subsets `P + i Q` and cones.
-* `TauCeti.Complexification.rank_eq`, `finrank_eq`, `finiteDimensional_iff`: dimension invariance.
+* `TauCeti.Complexification.rank_eq`, `finiteDimensional_iff`: dimension invariance.
 * `IsCompactOperator.complexify`, `ContinuousLinearMap.isCompactOperator_complexify_iff`,
   `ContinuousLinearMap.essentialNorm_complexify`: compactness and exact essential norm transfer.
 * `ContinuousLinearMap.gelfandRadius_complexify`,
@@ -200,12 +200,6 @@ theorem rank_eq (W : Type*) [AddCommGroup W] [Module ℝ W] :
   let bC := b.baseChange ℂ
   rw [← bC.mk_eq_rank'', ← b.mk_eq_rank'']
 
-/-- Complexification preserves `Module.finrank` unconditionally. -/
-@[simp]
-theorem finrank_eq (W : Type*) [AddCommGroup W] [Module ℝ W] :
-    Module.finrank ℂ (Complexification W) = Module.finrank ℝ W := by
-  simp only [Module.finrank, rank_eq]
-
 /-- `Complexification W` is finite-dimensional over `ℂ` iff `W` is finite-dimensional over `ℝ`. -/
 theorem finiteDimensional_iff (W : Type*) [AddCommGroup W] [Module ℝ W] :
     FiniteDimensional ℂ (Complexification W) ↔ FiniteDimensional ℝ W := by
@@ -226,29 +220,6 @@ section AlgebraicHelpers
 
 variable {X Y : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
   [SeminormedAddCommGroup Y] [NormedSpace ℝ Y]
-
-@[simp]
-theorem complexify_zero : (0 : X →L[ℝ] Y).complexify = 0 := by
-  simpa only [complexifyₗᵢ_apply] using (complexifyₗᵢ X Y).map_zero
-
-@[simp]
-theorem complexify_add (S T : X →L[ℝ] Y) :
-    (S + T).complexify = S.complexify + T.complexify := by
-  simpa only [complexifyₗᵢ_apply] using (complexifyₗᵢ X Y).map_add S T
-
-@[simp]
-theorem complexify_neg (T : X →L[ℝ] Y) : (-T).complexify = -T.complexify := by
-  simpa only [complexifyₗᵢ_apply] using (complexifyₗᵢ X Y).map_neg T
-
-@[simp]
-theorem complexify_sub (S T : X →L[ℝ] Y) :
-    (S - T).complexify = S.complexify - T.complexify := by
-  simpa only [complexifyₗᵢ_apply] using (complexifyₗᵢ X Y).map_sub S T
-
-@[simp]
-theorem complexify_smul (r : ℝ) (T : X →L[ℝ] Y) :
-    (r • T).complexify = (r : ℂ) • T.complexify := by
-  ext z <;> simp
 
 /-- If `T` maps `P` into `P'` and `Q` into `Q'`, then `T.complexify` maps `prodSet P Q` into
 `prodSet P' Q'`. -/
@@ -381,6 +352,13 @@ private def conjEndCLM (U : Complexification X →L[ℂ] Complexification X) :
   cont := by
     simpa only [Function.comp_def, coe_conjCLE] using
       (conjCLE X).continuous.comp (U.continuous.comp (conjCLE X).continuous)
+
+private lemma conj_complexify {X Y : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
+    [SeminormedAddCommGroup Y] [NormedSpace ℝ Y] (T : X →L[ℝ] Y) (z : Complexification X) :
+    conj Y (T.complexify z) = T.complexify (conj X z) := by
+  have h := LinearMap.conj_complexify (T : X →ₗ[ℝ] Y) z
+  rw [← coe_complexify] at h
+  exact h
 
 private lemma isUnit_sub_complexify_of_conj (T : X →L[ℝ] X) (μ : ℂ)
     (h : IsUnit (algebraMap ℂ (Complexification X →L[ℂ] Complexification X) μ - T.complexify)) :
@@ -544,7 +522,7 @@ private lemma conj_sub_smul_pow (T : X →L[ℝ] X) (μ : ℂ) (n : ℕ) (z : Co
   | zero => rfl
   | succ n ih =>
     rw [pow_succ', pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, ih]
-    simp [conj_complexify]
+    simp [LinearMap.conj_complexify]
 
 /-- Complex conjugation maps the `k`-th generalized eigenspace of `T.complexify` for `μ` onto that
 for `starRingEnd ℂ μ`. -/
@@ -561,10 +539,11 @@ genEigenspace T.complexify (r : ℂ) k`. -/
 def complexificationGenEigenspaceEquiv (T : X →L[ℝ] X) (r : ℝ) (k : ℕ∞) :
     Complexification (Module.End.genEigenspace T.toLinearMap r k) ≃ₗ[ℂ]
       Module.End.genEigenspace T.complexify.toLinearMap (r : ℂ) k where
-  toFun w := ⟨⟨w.re.1, w.im.1⟩,
-    (mem_genEigenspace_complexify_ofReal_iff T r k ⟨w.re.1, w.im.1⟩).mpr ⟨w.re.2, w.im.2⟩⟩
-  invFun z := ⟨⟨z.1.re, ((mem_genEigenspace_complexify_ofReal_iff T r k z.1).mp z.2).1⟩,
-    ⟨z.1.im, ((mem_genEigenspace_complexify_ofReal_iff T r k z.1).mp z.2).2⟩⟩
+  toFun w := ⟨⟨w.re.val, w.im.val⟩,
+    (mem_genEigenspace_complexify_ofReal_iff T r k ⟨w.re.val, w.im.val⟩).mpr ⟨w.re.property,
+        w.im.property⟩⟩
+  invFun z := ⟨⟨z.val.re, ((mem_genEigenspace_complexify_ofReal_iff T r k z.val).mp z.property).1⟩,
+    ⟨z.val.im, ((mem_genEigenspace_complexify_ofReal_iff T r k z.val).mp z.property).2⟩⟩
   map_add' _ _ := by ext <;> rfl
   map_smul' _ _ := by ext <;> simp
   left_inv _ := by ext <;> rfl
@@ -573,26 +552,26 @@ def complexificationGenEigenspaceEquiv (T : X →L[ℝ] X) (r : ℝ) (k : ℕ∞
 @[simp]
 theorem complexificationGenEigenspaceEquiv_apply_val (T : X →L[ℝ] X) (r : ℝ) (k : ℕ∞)
     (w : Complexification (Module.End.genEigenspace T.toLinearMap r k)) :
-    (complexificationGenEigenspaceEquiv T r k w : Complexification X) = ⟨w.re.1, w.im.1⟩ :=
+    (complexificationGenEigenspaceEquiv T r k w : Complexification X) = ⟨w.re.val, w.im.val⟩ :=
   (rfl)
 
 @[simp]
 theorem complexificationGenEigenspaceEquiv_symm_apply_re (T : X →L[ℝ] X) (r : ℝ) (k : ℕ∞)
     (z : Module.End.genEigenspace T.complexify.toLinearMap (r : ℂ) k) :
-    (((complexificationGenEigenspaceEquiv T r k).symm z).re : X) = z.1.re :=
+    (((complexificationGenEigenspaceEquiv T r k).symm z).re : X) = z.val.re :=
   (rfl)
 
 @[simp]
 theorem complexificationGenEigenspaceEquiv_symm_apply_im (T : X →L[ℝ] X) (r : ℝ) (k : ℕ∞)
     (z : Module.End.genEigenspace T.complexify.toLinearMap (r : ℂ) k) :
-    (((complexificationGenEigenspaceEquiv T r k).symm z).im : X) = z.1.im :=
+    (((complexificationGenEigenspaceEquiv T r k).symm z).im : X) = z.val.im :=
   (rfl)
 
 /-- Complexification preserves `Module.finrank` of every generalized eigenspace at `r : ℝ`. -/
 theorem finrank_genEigenspace_complexify_ofReal (T : X →L[ℝ] X) (r : ℝ) (k : ℕ∞) :
     Module.finrank ℂ (Module.End.genEigenspace T.complexify.toLinearMap (r : ℂ) k) =
       Module.finrank ℝ (Module.End.genEigenspace T.toLinearMap r k) := by
-  rw [← (complexificationGenEigenspaceEquiv T r k).finrank_eq, Complexification.finrank_eq]
+  rw [← (complexificationGenEigenspaceEquiv T r k).finrank_eq, Complexification.finrank_complex]
 
 /-- Complexification preserves geometric multiplicity (`Module.finrank` of the eigenspace)
 at `r : ℝ`. -/

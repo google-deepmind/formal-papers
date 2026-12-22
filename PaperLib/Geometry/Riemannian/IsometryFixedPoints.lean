@@ -90,6 +90,8 @@ and broken-line avoidance of codimension-`≥ 2` subspaces in real normed spaces
 - G. E. Bredon, *Introduction to Compact Transformation Groups*, Academic Press, 1972, Chapter VI,
   §2.
 - J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176, 2018, Chapter 5.
+* Suyoung Choi, Tao Gong, *On Sections of Quotient maps by Isometries*, arXiv:2609.26452 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -355,10 +357,10 @@ private lemma exists_sliceChart_fixedBy_of_finrank {S : Set G}
     simp only [mem_prod, mem_univ, mem_singleton_iff, true_and]
     have hA_apply : A (e z) = (eF (e z).1 : TangentSpace I y) + (eG (e z).2 : TangentSpace I y) :=
       rfl
-    rw [hA_apply, Submodule.add_mem_iff_right K (eF (e z).1).2]
+    rw [hA_apply, Submodule.add_mem_iff_right K (eF (e z).1).property]
     refine ⟨fun hmem ↦ ?_, fun h0 ↦ by simp [h0]⟩
     have hzero : (eG (e z).2 : TangentSpace I y) = 0 :=
-      (Submodule.disjoint_def.1 K.orthogonal_disjoint) _ hmem (eG (e z).2).2
+      (Submodule.disjoint_def.1 K.orthogonal_disjoint) _ hmem (eG (e z).2).property
     exact eG.injective (Subtype.ext (hzero.trans (congrArg Subtype.val (map_zero eG).symm)))
   exact ⟨r, hr, hU, e, he_src, hye, hslice, he_smooth, he_symm_smooth⟩
 
@@ -535,7 +537,7 @@ private def isotropyRepAux
     TangentSpace I x ≃ₗᵢ[ℝ] TangentSpace I x :=
   let Φ := (hiso (g : G)).choose
   have hΦ : ∀ y : M, Φ y = (g : G) • y := (hiso (g : G)).choose_spec
-  have hΦx : Φ x = x := (hΦ x).trans g.2
+  have hΦx : Φ x = x := (hΦ x).trans g.property
   (linearIsometryEquiv_of_isometry_fix hΦx).choose
 
 private lemma isotropyRepAux_apply
@@ -545,7 +547,7 @@ private lemma isotropyRepAux_apply
       (mfderiv I I (fun y ↦ (g : G) • y) x v : E) := by
   let Φ := (hiso (g : G)).choose
   have hΦ : ∀ y : M, Φ y = (g : G) • y := (hiso (g : G)).choose_spec
-  have hΦx : Φ x = x := (hΦ x).trans g.2
+  have hΦx : Φ x = x := (hΦ x).trans g.property
   have hspec := (linearIsometryEquiv_of_isometry_fix hΦx).choose_spec v
   have hfun : (Φ : M → M) = fun y ↦ (g : G) • y := funext hΦ
   change ((linearIsometryEquiv_of_isometry_fix hΦx).choose v : E) = _
@@ -593,7 +595,7 @@ def isotropyRep
         (mfderiv I I (fun y : M ↦ (g₂ : G) • y) x v) : E) =
         (mfderiv I I (fun y : M ↦ (g₁ : G) • y) x
           (isotropyRepAux hiso x g₂ v) : E) := by
-      have hg₂x : (g₂ : G) • x = x := g₂.2
+      have hg₂x : (g₂ : G) • x = x := g₂.property
       have h2 : (mfderiv I I (fun y : M ↦ (g₂ : G) • y) x v : E) =
           (isotropyRepAux hiso x g₂ v : E) :=
         (isotropyRepAux_apply hiso x g₂ v).symm
@@ -630,8 +632,8 @@ theorem injective_isotropyRep [FiniteDimensional ℝ E] [I.Boundaryless] [T2Spac
   obtain ⟨Φ₂, hΦ₂⟩ := hiso (g₂ : G)
   have hfun₁ : (fun y : M ↦ (g₁ : G) • y) = Φ₁ := funext fun y ↦ (hΦ₁ y).symm
   have hfun₂ : (fun y : M ↦ (g₂ : G) • y) = Φ₂ := funext fun y ↦ (hΦ₂ y).symm
-  have hΦ₁x : Φ₁ x = x := (hΦ₁ x).trans g₁.2
-  have hΦ₂x : Φ₂ x = x := (hΦ₂ x).trans g₂.2
+  have hΦ₁x : Φ₁ x = x := (hΦ₁ x).trans g₁.property
+  have hΦ₂x : Φ₂ x = x := (hΦ₂ x).trans g₂.property
   have hΦx : Φ₁ x = Φ₂ x := hΦ₁x.trans hΦ₂x.symm
   have hmf : mfderiv I I Φ₁ x = mfderiv I I Φ₂ x := by
     have h1 : Φ₁ x = x := hΦ₁x
@@ -668,7 +670,7 @@ private lemma linearIsometryEquiv_eq_id_or_reflection_of_codim_one
     rw [Submodule.mem_orthogonal]
     intro w hw
     rw [← hTW w hw, LinearIsometryEquiv.inner_map_map]
-    exact u.2 w hw
+    exact u.property w hw
   obtain ⟨c, hc⟩ := exists_smul_eq_of_finrank_eq_one horth_dim hu ⟨T u, hTu_orth⟩
   have hc_apply : T u = c • (u : V) := (congrArg Subtype.val hc).symm
   have hnorm_u : ‖c • (u : V)‖ = ‖(u : V)‖ := hc_apply ▸ T.norm_map u
@@ -1014,7 +1016,7 @@ private lemma empty_interior_finset_biUnion_proper_submodule
     refine interior_union_eq_empty_of_isClosed (K₀.isClosed_of_finiteDimensional) ?_
       (ih fun K hK ↦ hH K (Finset.mem_insert_of_mem hK))
     by_contra hne
-    obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.2 hne
+    obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.1 hne
     obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 isOpen_interior x hx
     have hK₀_top : K₀ = ⊤ := eq_top_iff.2 fun v _ ↦ by
       rcases eq_or_ne v 0 with rfl | hv

@@ -43,6 +43,11 @@ identities, and `ℕ`-multiset compatibility, and bundles `CategoryTheory.Monad.
 - `CategoryTheory.Monad.finsuppMonad`, `CategoryTheory.Monad.finsuppMonad_obj`,
   `CategoryTheory.Monad.finsuppMonad_map`, `CategoryTheory.Monad.finsuppMonad_η_app`,
   `CategoryTheory.Monad.finsuppMonad_μ_app`: the induced `CategoryTheory.Monad (Type u)`.
+
+## References
+
+* Bart Jacobs, Michael Johnson, Richard Buckland, *Counting Votes with Multisets*,
+  arXiv:2606.05218 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -69,8 +74,10 @@ theorem unit_def {α R : Type*} [Semiring R] :
 /-- Pointwise evaluation of `Finsupp.unit`. -/
 @[simp]
 theorem unit_apply {α R : Type*} [Semiring R] (x y : α) [Decidable (x = y)] :
-    (unit x : α →₀ R) y = if x = y then 1 else 0 :=
-  Finsupp.single_apply
+    (unit x : α →₀ R) y = if x = y then 1 else 0 := by
+  by_cases h : x = y
+  · rw [ite_eq_left h, h, unit_def, single_eq_same]
+  · rw [ite_eq_right h, unit_def, single_eq_of_ne' h]
 
 /-- The monadic flattening (multiplication) homomorphism `((α →₀ R) →₀ R) →+ (α →₀ R)`,
 summing `r • φ` over `(φ, r)` in the support of `Φ`. -/

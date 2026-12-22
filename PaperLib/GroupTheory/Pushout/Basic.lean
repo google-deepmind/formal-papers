@@ -32,6 +32,11 @@ pushout apices, and unique extension of commuting cocones into arbitrary monoids
   `Group.IsPushoutSquare.existsUnique_monoidHom`, `Group.IsPushoutSquare.descMonoid`,
   `Group.IsPushoutSquare.eq_descMonoid_of_comp_eq`: subgroup-join generation and universal cocone
   descent into arbitrary monoids
+
+## References
+
+* Robert D. Gray, Alex Levine, *The Diophantine problem in the Baumslag-Gersten group*,
+  arXiv:2607.24189 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -682,7 +687,7 @@ theorem IsPushoutSquare.sup_range_eq_top {i₁ : G₀ →* G₁} {i₂ : G₀ �
   rw [eq_top_iff]
   intro g _
   have hg : (Φ g : G) = g := DFunLike.congr_fun hid g
-  exact hg ▸ (Φ g).2
+  exact hg ▸ (Φ g).property
 
 /-- Universe-independent epimorphic uniqueness out of the apex $G$ of a universal pushout square of
 groups: any two monoid homomorphisms $\Phi, \Psi : G \to^* M$ into an arbitrary monoid $M$ agreeing

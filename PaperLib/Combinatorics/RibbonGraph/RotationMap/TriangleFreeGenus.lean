@@ -83,6 +83,11 @@ and bipartite finite simple graphs via rotation systems (`SimpleGraph.IsGraphRot
   `SimpleGraph.exists_degree_le_three_of_rotationGenus_le_one_of_five_le_faceDegree`,
   `SimpleGraph.exists_degree_add_cornerTransfer_lt_four_of_rotationGenus_eq_zero`,
   `SimpleGraph.exists_degree_le_three_of_rotationGenus_eq_zero_of_cliqueFree`.
+
+## References
+
+* Alexander Clow, Sean Kim, Ladislav Stacho, *A Note on Large Degenerate Induced Subgraphs in
+  Sparse Graphs*, arXiv:2511.13693 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -137,7 +142,7 @@ private lemma card_dart_eq_two_mul_card_edgeFinset {V : Type*} [Fintype V]
   classical
   have h1 : Fintype.card H.Dart = ∑ v : V, H.degree v := by
     let e : H.Dart ≃ Σ v : V, H.neighborSet v :=
-      ⟨fun d ↦ ⟨d.fst, ⟨d.snd, d.adj⟩⟩, fun p ↦ ⟨(p.1, p.2.1), p.2.2⟩,
+      ⟨fun d ↦ ⟨d.fst, ⟨d.snd, d.adj⟩⟩, fun p ↦ ⟨(p.1, p.2.val), p.2.property⟩,
         fun _ ↦ Dart.ext _ _ rfl, fun ⟨_, ⟨_, _⟩⟩ ↦ rfl⟩
     rw [Fintype.card_congr e, Fintype.card_sigma]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
@@ -573,13 +578,13 @@ theorem graphGenus_bot {V : Type*} [Finite V] : (⊥ : SimpleGraph V).graphGenus
           (Subgroup.closure ({1, dartSymmPerm (⊥ : SimpleGraph V)} :
             Set (Perm (⊥ : SimpleGraph V).Dart)))
           (⊥ : SimpleGraph V).Dart) :=
-        ⟨fun q ↦ Quotient.inductionOn' q fun d ↦ hempty.elim d⟩
+        ⟨fun q ↦ Quotient.inductionOn q fun d ↦ hempty.elim d⟩
       exact Nat.card_eq_zero.mpr (Or.inl hq)
     have hχ : dartEulerChar (1 : Perm (⊥ : SimpleGraph V).Dart) (dartSymmPerm _) = 0 := by
       rw [dartEulerChar_eq_sum_sub_card, orbitCount_def, orbitCount_def, orbitCount_def]
       have hq : ∀ σ : Perm (⊥ : SimpleGraph V).Dart,
           Nat.card (Quotient (SameCycle.setoid σ)) = 0 := fun σ ↦
-        Nat.card_eq_zero.mpr (Or.inl ⟨fun q ↦ Quotient.inductionOn' q fun d ↦ hempty.elim d⟩)
+        Nat.card_eq_zero.mpr (Or.inl ⟨fun q ↦ Quotient.inductionOn q fun d ↦ hempty.elim d⟩)
       rw [hq, hq, hq, Fintype.card_eq_zero]; rfl
     omega
   exact Nat.eq_zero_of_le_zero ((graphGenus_le_rotationGenus hrot).trans (le_of_eq hrg))

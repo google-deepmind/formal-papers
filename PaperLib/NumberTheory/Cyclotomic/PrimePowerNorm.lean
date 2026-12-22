@@ -236,7 +236,7 @@ private lemma exists_root_of_unity_mul_prime {n p : ℕ} [NeZero n] (hp : p.Prim
   rw [ha, he, map_pow, map_pow] at habs_eq
   have hP_ne_bot : P ≠ ⊥ := fun hbot ↦ hp0 (by
     have hmem_p : (p : ℤ) ∈ Ideal.span {(p : ℤ)} := Ideal.subset_span rfl
-    rw [hPmem.2.1] at hmem_p; simpa [hbot] using hmem_p)
+    rw [hPmem.2.over] at hmem_p; simpa [hbot] using hmem_p)
   have hP_gt : 1 < Ideal.absNorm P := by
     have h0 : Ideal.absNorm P ≠ 0 := by rw [ne_eq, Ideal.absNorm_eq_zero_iff]; exact hP_ne_bot
     have h1 : Ideal.absNorm P ≠ 1 := by rw [ne_eq, Ideal.absNorm_eq_one_iff]; exact hPmem.1.ne_top
@@ -436,14 +436,14 @@ theorem exists_unit_mul_prime_mul_pow_of_normSq_eq_prime_sq_mod_four_eq_three
         orderOf_eq_iff (by norm_num)]
       exact ⟨by decide, fun m hm _ ↦ by interval_cases m; decide⟩
     have hterm : ∀ Q : Ideal.primesOver pI (𝓞 K),
-        Q.1.ramificationIdx ℤ * Q.1.inertiaDeg ℤ = 2 * (p - 1) := fun Q ↦ by
-      have : Q.1.IsPrime := Q.2.1; have : Q.1.LiesOver pI := Q.2.2
+        Q.val.ramificationIdx ℤ * Q.val.inertiaDeg ℤ = 2 * (p - 1) := fun Q ↦ by
+      have : Q.val.IsPrime := Q.property.1; have : Q.val.LiesOver pI := Q.property.2
       rw [IsCyclotomicExtension.Rat.ramificationIdx_eq (n := 4 * p) (p := p) (k := 0) (m := 4)
-          (K := K) (P := Q.1) (by ring) hp_ndvd4,
+          (K := K) (P := Q.val) (by ring) hp_ndvd4,
         IsCyclotomicExtension.Rat.inertiaDeg_eq (n := 4 * p) (p := p) (k := 0) (m := 4)
-          (K := K) (P := Q.1) (by ring) hp_ndvd4, hord]; simp [mul_comm]
+          (K := K) (P := Q.val) (by ring) hp_ndvd4, hord]; simp [mul_comm]
     have hcard_eq : Fintype.card (Ideal.primesOver pI (𝓞 K)) * (2 * (p - 1)) = 2 * (p - 1) := by
-      rw [← show ∑ Q : Ideal.primesOver pI (𝓞 K), Q.1.ramificationIdx ℤ * Q.1.inertiaDeg ℤ =
+      rw [← show ∑ Q : Ideal.primesOver pI (𝓞 K), Q.val.ramificationIdx ℤ * Q.val.inertiaDeg ℤ =
           Fintype.card (Ideal.primesOver pI (𝓞 K)) * (2 * (p - 1)) by simp [hterm],
         Ideal.sum_ramification_inertia_eq_finrank (R := ℤ) (S := 𝓞 K) (p := pI),
         NumberField.RingOfIntegers.rank K, IsCyclotomicExtension.Rat.finrank (k := 4 * p) (K := K),

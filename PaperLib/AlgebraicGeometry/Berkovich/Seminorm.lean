@@ -203,9 +203,9 @@ instance instIsEmpty [Subsingleton R] : IsEmpty (BerkovichSeminorm R) :=
 /-- Evaluates a Berkovich multiplicative seminorm as a `MonoidWithZeroHom` into `ℝ≥0`. -/
 def toNNReal (v : BerkovichSeminorm R) : R →*₀ ℝ≥0 where
   toFun x := ⟨v x, v.apply_nonneg x⟩
-  map_zero' := Subtype.ext (map_zero v)
-  map_one' := Subtype.ext (map_one v)
-  map_mul' x y := Subtype.ext (map_mul v x y)
+  map_zero' := NNReal.eq (map_zero v)
+  map_one' := NNReal.eq (map_one v)
+  map_mul' x y := NNReal.eq (map_mul v x y)
 
 /-- Coercing `v.toNNReal x` back to `ℝ` recovers `v x`. -/
 @[simp, grind =]
@@ -222,7 +222,7 @@ lemma toNNReal_one (v : BerkovichSeminorm R) : v.toNNReal 1 = 1 := map_one v.toN
 /-- `v.toNNReal` is invariant under negation: `v.toNNReal (-x) = v.toNNReal x`. -/
 @[simp]
 lemma toNNReal_neg (v : BerkovichSeminorm R) (x : R) : v.toNNReal (-x) = v.toNNReal x :=
-  Subtype.ext (v.map_neg x)
+  NNReal.eq (v.map_neg x)
 
 /-- `v.toNNReal` is multiplicative: `v.toNNReal (x * y) = v.toNNReal x * v.toNNReal y`. -/
 @[simp]
@@ -232,15 +232,16 @@ lemma toNNReal_mul (v : BerkovichSeminorm R) (x y : R) :
 
 /-- Ultrametric inequality for `BerkovichSeminorm.toNNReal`. -/
 lemma toNNReal_add_le_max (v : BerkovichSeminorm R) (x y : R) :
-    v.toNNReal (x + y) ≤ max (v.toNNReal x) (v.toNNReal y) :=
-  v.map_add_le_max x y
+    v.toNNReal (x + y) ≤ max (v.toNNReal x) (v.toNNReal y) := by
+  rw [← NNReal.coe_le_coe, NNReal.coe_max]
+  exact v.map_add_le_max x y
 
 /-- Canonical equivalence between `BerkovichSeminorm R` and the subtype of Mathlib
 `MulRingSeminorm R` satisfying `IsNonarchimedean`. -/
 def equivNonarchMulRingSeminorm :
     BerkovichSeminorm R ≃ { v : MulRingSeminorm R // IsNonarchimedean v } where
   toFun v := ⟨v.toMulRingSeminorm, v.isNonarchimedean⟩
-  invFun v := ofMulRingSeminorm v.1 v.2
+  invFun v := ofMulRingSeminorm v.val v.property
   left_inv v := by ext x; rfl
   right_inv v := by ext x; rfl
 
@@ -253,7 +254,7 @@ lemma equivNonarchMulRingSeminorm_apply (v : BerkovichSeminorm R) :
 @[simp]
 lemma equivNonarchMulRingSeminorm_symm_apply
     (v : { v : MulRingSeminorm R // IsNonarchimedean v }) :
-    equivNonarchMulRingSeminorm.symm v = ofMulRingSeminorm v.1 v.2 := rfl
+    equivNonarchMulRingSeminorm.symm v = ofMulRingSeminorm v.val v.property := rfl
 
 /-- Nonarchimedean isosceles principle (right): if `v x < v y`, then `v (x + y) = v y`. -/
 lemma map_add_eq_right_of_lt (v : BerkovichSeminorm R) {x y : R} (h : v x < v y) :
@@ -308,22 +309,22 @@ lemma coe_closedUnitBall (v : BerkovichSeminorm R) :
 `v`, bundled as a proper left ideal of `v.closedUnitBall` (also closed under right multiplication
 by `BerkovichSeminorm.mul_mem_openUnitBall_right`). -/
 def openUnitBall (v : BerkovichSeminorm R) : Ideal v.closedUnitBall where
-  carrier := {x : v.closedUnitBall | v x.1 < 1}
-  add_mem' {x y} hx hy := (v.map_add_le_max x.1 y.1).trans_lt (max_lt hx hy)
+  carrier := {x : v.closedUnitBall | v x.val < 1}
+  add_mem' {x y} hx hy := (v.map_add_le_max x.val y.val).trans_lt (max_lt hx hy)
   zero_mem' := by simp
   smul_mem' r {x} hx := by
-    have hr1 : v r.1 ≤ 1 := r.2
-    have hx1 : v x.1 < 1 := hx
-    change v (r.1 * x.1) < 1
+    have hr1 : v r.val ≤ 1 := r.property
+    have hx1 : v x.val < 1 := hx
+    change v (r.val * x.val) < 1
     rw [map_mul]
-    rcases (v.apply_nonneg r.1).eq_or_lt with hr0 | hrpos
+    rcases (v.apply_nonneg r.val).eq_or_lt with hr0 | hrpos
     · simp [← hr0]
     · exact (mul_lt_mul_of_pos_left hx1 hrpos).trans_le (by simpa only [mul_one] using hr1)
 
 /-- Membership criterion for `BerkovichSeminorm.openUnitBall`: `x ∈ v.openUnitBall ↔ v x.1 < 1`. -/
 @[simp, grind =]
 lemma mem_openUnitBall_iff {v : BerkovichSeminorm R} {x : v.closedUnitBall} :
-    x ∈ v.openUnitBall ↔ v x.1 < 1 := Iff.rfl
+    x ∈ v.openUnitBall ↔ v x.val < 1 := Iff.rfl
 
 /-- The open unit ball `v.openUnitBall` is closed under right multiplication by elements of
 `v.closedUnitBall`, making it a two-sided ideal of `v.closedUnitBall`. -/
@@ -331,9 +332,9 @@ lemma mul_mem_openUnitBall_right {v : BerkovichSeminorm R} {x : v.closedUnitBall
     (hx : x ∈ v.openUnitBall) (r : v.closedUnitBall) :
     x * r ∈ v.openUnitBall := by
   rw [mem_openUnitBall_iff, Subring.coe_mul, map_mul]
-  have hr1 : v r.1 ≤ 1 := r.2
-  have hx1 : v x.1 < 1 := hx
-  rcases (v.apply_nonneg r.1).eq_or_lt with hr0 | hrpos
+  have hr1 : v r.val ≤ 1 := r.property
+  have hx1 : v x.val < 1 := hx
+  rcases (v.apply_nonneg r.val).eq_or_lt with hr0 | hrpos
   · simp [← hr0]
   · exact (mul_lt_mul_of_pos_right hx1 hrpos).trans_le (by simpa only [one_mul] using hr1)
 

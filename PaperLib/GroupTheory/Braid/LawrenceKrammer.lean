@@ -502,22 +502,22 @@ private theorem exists_join_of_not_isLeftDescent {n : ℕ} (k : Fin (n - 1))
       · exact Or.inl (Or.inl hqb)
       · exact Or.inr (Or.inl (lt_of_lt_of_le hq (not_lt.mp hqb)))
     · exfalso
-      have ha : a.1 = k.1 :=
-        ((congrArg (fun p : LawrenceKrammerIndex n ↦ p.fst.1) h).trans
+      have ha : a.val = k.val :=
+        ((congrArg (fun p : LawrenceKrammerIndex n ↦ p.fst.val) h).trans
           (congrArg Fin.val (adjPair_fst k))).trans (val_strand k)
-      have hc : c.1 = k.1 + 1 :=
-        ((congrArg (fun p : LawrenceKrammerIndex n ↦ p.snd.1) h).trans
+      have hc : c.val = k.val + 1 :=
+        ((congrArg (fun p : LawrenceKrammerIndex n ↦ p.snd.val) h).trans
           (congrArg Fin.val (adjPair_snd k))).trans (val_strandSucc k)
-      have h1 : a.1 < b.1 := hab
-      have h2 : b.1 < c.1 := hbc
+      have h1 : a.val < b.val := hab
+      have h2 : b.val < c.val := hbc
       omega
     · dsimp only at ha hc; subst hc
       by_cases hbk : b = strand k
       · subst hbk; exact Or.inl (Or.inl h1)
       · have hbk' : b < strand k := by
           rw [Fin.lt_def, val_strand]
-          have hbc' : b.1 < k.1 + 1 := by rwa [Fin.lt_def, val_strandSucc] at hbc
-          have hne : b.1 ≠ k.1 := fun h ↦ hbk (Fin.ext (h.trans (val_strand k).symm))
+          have hbc' : b.val < k.val + 1 := by rwa [Fin.lt_def, val_strandSucc] at hbc
+          have hne : b.val ≠ k.val := fun h ↦ hbk (Fin.ext (h.trans (val_strand k).symm))
           omega
         by_cases hqb : q b < q a
         · exact Or.inl (Or.inl hqb)
@@ -559,7 +559,7 @@ private theorem exists_join_of_not_isLeftDescent {n : ℕ} (k : Fin (n - 1))
 
 private theorem coxeterMatrixA_apply {m : ℕ} (i j : Fin m) :
     (CoxeterMatrix.A m) i j =
-      if i = j then 1 else if j.1 + 1 = i.1 ∨ i.1 + 1 = j.1 then 3 else 2 := by
+      if i = j then 1 else if j.val + 1 = i.val ∨ i.val + 1 = j.val then 3 else 2 := by
   simp [CoxeterMatrix.A]
 
 /-- The $t = 0$ monoid representation `ArtinMonoid (CoxeterMatrix.A (n - 1)) →* End_ℚ(V_n)`. -/
@@ -569,7 +569,7 @@ noncomputable def lawrenceKrammerZeroMonoidRep (n : ℕ) :
   TauCeti.ArtinMonoid.lift (CoxeterMatrix.A (n - 1)) (lawrenceKrammerGen (0 : ℚ)) fun i j ↦ by
     by_cases hij : i = j
     · subst hij; rfl
-    · by_cases hadj : i.1 + 1 = j.1 ∨ j.1 + 1 = i.1
+    · by_cases hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val
       · have hM : (CoxeterMatrix.A (n - 1)) i j = 3 := by
           rw [coxeterMatrixA_apply, ite_eq_right_iff.mpr (fun h ↦ absurd h hij)]
           exact ite_eq_left_iff.mpr (fun h ↦ absurd (Or.symm hadj) h)
@@ -580,8 +580,8 @@ noncomputable def lawrenceKrammerZeroMonoidRep (n : ℕ) :
           List.nil_append, List.cons_append, List.map_cons, List.map_nil, List.prod_cons,
           List.prod_nil, mul_one, Module.End.mul_eq_comp]
         exact (lawrenceKrammerGen_braid (0 : ℚ) hadj).symm
-      · have hdist : i.1 + 2 ≤ j.1 ∨ j.1 + 2 ≤ i.1 := by
-          have : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+      · have hdist : i.val + 2 ≤ j.val ∨ j.val + 2 ≤ i.val := by
+          have : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
           omega
         have hM : (CoxeterMatrix.A (n - 1)) i j = 2 := by
           rw [coxeterMatrixA_apply, ite_eq_right_iff.mpr (fun h ↦ absurd h hij)]
@@ -817,7 +817,7 @@ private noncomputable def lkPolyMonoidRep (n : ℕ) :
     (fun k ↦ lawrenceKrammerMatrix (Polynomial.X : Polynomial ℚ) k) fun i j ↦ by
     by_cases hij : i = j
     · subst hij; rfl
-    · by_cases hadj : i.1 + 1 = j.1 ∨ j.1 + 1 = i.1
+    · by_cases hadj : i.val + 1 = j.val ∨ j.val + 1 = i.val
       · have hM : (CoxeterMatrix.A (n - 1)) i j = 3 := by
           rw [coxeterMatrixA_apply, ite_eq_right_iff.mpr (fun h ↦ absurd h hij)]
           exact ite_eq_left_iff.mpr (fun h ↦ absurd (Or.symm hadj) h)
@@ -828,8 +828,8 @@ private noncomputable def lkPolyMonoidRep (n : ℕ) :
           List.nil_append, List.cons_append, List.map_cons, List.map_nil, List.prod_cons,
           List.prod_nil, mul_one, lawrenceKrammerMatrix_def, ← LinearMap.toMatrix'_comp]
         rw [lawrenceKrammerGen_braid (Polynomial.X : Polynomial ℚ) hadj]
-      · have hdist : i.1 + 2 ≤ j.1 ∨ j.1 + 2 ≤ i.1 := by
-          have : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+      · have hdist : i.val + 2 ≤ j.val ∨ j.val + 2 ≤ i.val := by
+          have : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
           omega
         have hM : (CoxeterMatrix.A (n - 1)) i j = 2 := by
           rw [coxeterMatrixA_apply, ite_eq_right_iff.mpr (fun h ↦ absurd h hij)]

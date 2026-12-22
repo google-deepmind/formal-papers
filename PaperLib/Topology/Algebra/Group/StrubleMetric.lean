@@ -62,6 +62,11 @@ locally compact groups:
   Kakutani–Kodaira–Struble theorem.
 - Concrete separating witnesses on `Multiplicative ℝ`, `Multiplicative (ZMod 2)`, and
   `Matrix.GeneralLinearGroup (Fin 2) (ZMod 2)`.
+
+## References
+
+* Adrien Le Boudec, Todor Tsankov, *Continuity of the stabilizer map and irreducible
+  extensions*, arXiv:2302.03083 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -555,8 +560,8 @@ theorem IsCompact.preimage_quotientGroup_mk {G : Type*} [Group G] [TopologicalSp
   have hK_set : IsCompact (K : Set G) := isCompact_iff_compactSpace.mpr ‹CompactSpace K›
   refine isCompact_iff_finite_subcover.mpr fun {ι} U hU_open hcov ↦ ?_
   have hpt : ∀ q : C, ∃ (F : Finset ι) (W : Set G),
-      IsOpen W ∧ q.1 ∈ π '' W ∧ W * (K : Set G) ⊆ ⋃ i ∈ F, U i := fun q ↦ by
-    obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective q.1
+      IsOpen W ∧ q.val ∈ π '' W ∧ W * (K : Set G) ⊆ ⋃ i ∈ F, U i := fun q ↦ by
+    obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective q.val
     have hcoset_sub : (g * ·) '' (K : Set G) ⊆ ⋃ i, U i := by
       rintro _ ⟨k, hk, rfl⟩
       refine hcov ?_
@@ -564,8 +569,8 @@ theorem IsCompact.preimage_quotientGroup_mk {G : Type*} [Group G] [TopologicalSp
       have hk' : (g * k)⁻¹ * g ∈ K := by
         rw [mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one]
         exact K.inv_mem hk
-      have heq : π (g * k) = q.1 := (QuotientGroup.eq.mpr hk').trans hg
-      exact heq ▸ q.2
+      have heq : π (g * k) = q.val := (QuotientGroup.eq.mpr hk').trans hg
+      exact heq ▸ q.property
     obtain ⟨F, hF⟩ :=
       (hK_set.image (continuous_const_mul g)).elim_finite_subcover U hU_open hcoset_sub
     let V : Set G := ⋃ i ∈ F, U i
@@ -1350,7 +1355,7 @@ theorem not_isNormal_indGroupPseudoNorm_upperTriangularGL2ZMod2 :
   let sUnit : Matrix.GeneralLinearGroup (Fin 2) (ZMod 2) := ⟨sMat, sMat, hs_sq, hs_sq⟩
   have hu_ne_one : u ≠ 1 := fun h ↦ by
     have h01 : uMat 0 1 = (1 : Matrix (Fin 2) (Fin 2) (ZMod 2)) 0 1 :=
-      congrArg (fun g : Matrix.GeneralLinearGroup (Fin 2) (ZMod 2) ↦ g.1 0 1) h
+      congrArg (fun g : Matrix.GeneralLinearGroup (Fin 2) (ZMod 2) ↦ g.val 0 1) h
     simp [uMat] at h01
   refine ⟨⟨⟨u, 1, hu_ne_one⟩⟩, fun _ ↦ (Set.toFinite _).isCompact, fun hnorm ↦ ?_⟩
   have hsub_norm := upperTriangularGL2ZMod2.isNormal_indGroupPseudoNorm_iff.mp hnorm

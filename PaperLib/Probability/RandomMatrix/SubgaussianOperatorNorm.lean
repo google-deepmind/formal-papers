@@ -35,6 +35,11 @@ rectangular random matrices with independent centered $\psi_2$ entries.
   continuous linear operator norm corollary on `EuclideanSpace ℝ n →L[ℝ] EuclideanSpace ℝ m`.
 * `ProbabilityTheory.iIndepFun.measureReal_matrix_l2_opNorm_gt_le_of_ae_abs_le`:
   operator-norm tail bound specialization for independent centered a.e.-bounded matrix entries.
+
+## References
+
+* Rajarshi Saha, Varun Srivastava, Mert Pilanci, *Matrix Compression via Randomized Low Rank and
+  Low Precision Factorization*, arXiv:2310.11028 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

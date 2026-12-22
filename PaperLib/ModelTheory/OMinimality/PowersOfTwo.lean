@@ -72,6 +72,9 @@ distinguished unary predicate `S ⊆ ℝ`:
 
 - Lou van den Dries, "The field of reals with a predicate for the powers of two",
   *Manuscripta Mathematica* **54** (1985), 187–195 (DOI: 10.1007/BF01171706).
+* Sewon Park, Franz Brauße, Pieter Collins, SunYoung Kim, Michal Konečný, et al., *Semantics,
+  Specification Logic, and Hoare Logic of Exact Real Computation*, arXiv:1608.05787 (2016)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

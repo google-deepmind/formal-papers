@@ -11,6 +11,7 @@ import Mathlib.Analysis.Normed.Lp.lpSpace
 import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Fredholm.ClosedRange
+import TauCeti.Analysis.Fredholm.Schwartz
 import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 
 /-!
@@ -40,6 +41,12 @@ and sharpness witnesses.
   `Dynamics.closedComplemented_of_covariant_discreteEvol`.
 * Infinite-dimensional `ℓ²(ℕ, ℝ)` witnesses: `ContinuousLinearMap.covariantSequence_l2Real_witness`,
   `ContinuousLinearMap.covariantSequence_l2Real_noncompact_sharp_witness`.
+
+## References
+
+* Lucas Backes, Davor Dragičević, Mihály Pituk, *Shadowing, Hyers--Ulam stability and
+  hyperbolicity for nonautonomous linear delay differential equations*, arXiv:2401.10764 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 open Filter Set Topology
@@ -291,13 +298,17 @@ theorem finiteDimensional_quotient_of_covariant
     rw [← discreteTransition_comp A hmn (Nat.zero_le m₀)]
     exact hK.comp_clm (discreteTransition A m₀ 0)
   rcases hsub n₀ with ⟨Z, _, _, _, Φ, hrange⟩
-  have hsup :
-      LinearMap.range (discreteTransition A n₀ 0 : X →ₗ[𝕜] X) ⊔
-        LinearMap.range (Φ : Z →ₗ[𝕜] X) = ⊤ := by
-    rw [hrange]
-    exact hreg n₀
+  have hsurj : Function.Surjective ((discreteTransition A n₀ 0).coprod Φ) := by
+    intro x
+    have hx : x ∈ LinearMap.range (discreteTransition A n₀ 0 : X →ₗ[𝕜] X) ⊔
+        LinearMap.range (Φ : Z →ₗ[𝕜] X) := by
+      rw [hrange, hreg n₀]
+      trivial
+    rcases Submodule.mem_sup.mp hx with ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, rfl⟩
+    exact ⟨(a, b), rfl⟩
   have : FiniteDimensional 𝕜 (X ⧸ LinearMap.range (Φ : Z →ₗ[𝕜] X)) :=
-    finiteDimensional_coker_of_sup_isCompactOperator (discreteTransition A n₀ 0) Φ hK0 hsup
+    cofg_range_right_of_surjective_coprod_of_isCompactOperator_left
+      (discreteTransition A n₀ 0) Φ hsurj hK0
   have : FiniteDimensional 𝕜 (X ⧸ Y n₀) := by rwa [← hrange]
   have e0 : (X ⧸ Y n₀) ≃ₗ[𝕜] (X ⧸ Y 0) :=
     quotientEquivZeroOfCovariant hcov hreg n₀
@@ -507,13 +518,13 @@ theorem covariantSequence_l2Real_witness :
   have hKx : ∀ x : E, K x = x 0 • e₀ := fun x ↦ by
     change lp.single (E := fun _ : ℕ ↦ ℝ) 2 0 (x 0) = x 0 • e₀
     rw [← lp.single_smul, smul_eq_mul, mul_one]
-  have he₀0 : e₀ 0 = 1 := by simp [e₀, lp.single_apply]
+  have he₀0 : e₀ 0 = 1 := by simp [E, e₀, lp.single_apply]
   have he₀_ne : e₀ ≠ 0 := fun h0 ↦ by
     have h1 := congrArg (fun z : E ↦ z 0) h0
-    simp [e₀, lp.single_apply] at h1
+    simp [he₀0] at h1
   have hKe₀ : K e₀ = e₀ := by rw [hKx e₀, he₀0, one_smul]
   have hKK : ∀ x : E, K (K x) = K x := fun x ↦ by
-    rw [hKx (K x), hKx x, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, he₀0, mul_one]
+    rw [hKx (K x), hKx x, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, he₀0, mul_one]
   have hK_range : LinearMap.range (K : E →ₗ[ℝ] E) = Submodule.span ℝ {e₀} := by
     apply le_antisymm
     · rintro _ ⟨x, rfl⟩

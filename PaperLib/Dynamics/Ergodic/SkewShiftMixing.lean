@@ -73,6 +73,11 @@ skew-product shifts driven by an additive cocycle, and monotone-subinvariant obs
   `MeasureTheory.not_ergodic_skewShift_zero_int_bool`,
   `MeasureTheory.not_isStronglyMixing_skewShift_zero_int_bool`,
   `MeasureTheory.exists_nontrivial_skewShift_mixing_and_nonergodic`.
+
+## References
+
+* Mark Holmes, Thomas S. Salisbury, *The velocity is deterministic in random walk in 2-valued
+  i.i.d. random environment*, arXiv:2610.40464 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -154,12 +159,12 @@ private lemma infinitePi_coordShift_inter_cylinder_eq [DecidableEq ι] [Measurab
   have hA_meas : MeasurableSet[TauCeti.Probability.blockSigma Z ↑(F₁.image φ)]
       (coordShift φ ⁻¹' cylinder (α := fun _ : ι ↦ α) F₁ S₁) := by
     have hmap : Measurable[TauCeti.Probability.blockSigma Z ↑(F₁.image φ)]
-        (fun f : ι → α ↦ fun i : F₁ ↦ Z (φ i.1) f) :=
+        (fun f : ι → α ↦ fun i : F₁ ↦ Z (φ i.val) f) :=
       @Measurable.of_eval _ _ _ (TauCeti.Probability.blockSigma Z ↑(F₁.image φ)) _ _
         fun i ↦ TauCeti.Probability.measurable_blockSigma_of_mem (Z := Z)
-          (Finset.mem_coe.mpr (Finset.mem_image_of_mem φ i.2))
+          (Finset.mem_coe.mpr (Finset.mem_image_of_mem φ i.property))
     have hpre : coordShift φ ⁻¹' cylinder (α := fun _ : ι ↦ α) F₁ S₁ =
-        (fun f : ι → α ↦ fun i : F₁ ↦ Z (φ i.1) f) ⁻¹' S₁ := by
+        (fun f : ι → α ↦ fun i : F₁ ↦ Z (φ i.val) f) ⁻¹' S₁ := by
       ext f
       simp [cylinder, Finset.restrict_def, Z, coordShift_apply]
     rw [hpre]

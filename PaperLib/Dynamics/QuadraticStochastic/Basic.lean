@@ -59,6 +59,11 @@ non-Volterra vertex-swapping QSO on `Fin 2`).
 - `Dynamics.idCubic`, `Dynamics.constCubic`, `Dynamics.swapCubic`,
   `Dynamics.not_isVolterraCubic_swapCubic`:
   identity, constant, and symmetric non-Volterra vertex-swapping witnesses.
+
+## References
+
+* A. M. Diyorov, U. A. Rozikov, *Evolutionary behavior in a two-locus system*, arXiv:2210.00247
+  (2022) (source licensed under CC0 1.0).
 -/
 
 public section

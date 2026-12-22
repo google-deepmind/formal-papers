@@ -79,7 +79,7 @@ private lemma isCompact_cotangentBundle_norm_le
     {M : Type*} [TopologicalSpace M] [ChartedSpace H_mod M] [IsManifold I 1 M] [CompactSpace M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)] (r : ℝ) :
-    IsCompact {z : CotangentBundle I M | ‖z.2‖ ≤ r} := by
+    IsCompact {z : CotangentBundle I M | ‖z.snd‖ ≤ r} := by
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0) (F := E)
     (V := fun x : M ↦ TangentSpace I x)
   convert (isCompact_univ (X := M)).norm_le_bundle_of_continuous (F := E →L[ℝ] ℝ)
@@ -106,7 +106,7 @@ private lemma isCompact_tangentBundle_norm_le
     {M : Type*} [TopologicalSpace M] [ChartedSpace H_mod M] [IsManifold I 1 M] [CompactSpace M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)] (r : ℝ) :
-    IsCompact {z : TangentBundle I M | ‖z.2‖ ≤ r} := by
+    IsCompact {z : TangentBundle I M | ‖z.snd‖ ≤ r} := by
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0) (F := E)
     (V := fun x : M ↦ TangentSpace I x)
   convert (isCompact_univ (X := M)).norm_le_bundle (F := E)
@@ -171,41 +171,42 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- A Lagrangian `L : TangentBundle I M → ℝ` is **fiberwise superlinear** if for every slope
 `K : ℝ` there exists `R > 0` such that `K * ‖z.2‖ ≤ L z` whenever `R ≤ ‖z.2‖`. -/
 def IsFiberSuperlinearLagrangian (L : TangentBundle I M → ℝ) : Prop :=
-  ∀ K : ℝ, ∃ R : ℝ, 0 < R ∧ ∀ z : TangentBundle I M, R ≤ ‖z.2‖ → K * ‖z.2‖ ≤ L z
+  ∀ K : ℝ, ∃ R : ℝ, 0 < R ∧ ∀ z : TangentBundle I M, R ≤ ‖z.snd‖ → K * ‖z.snd‖ ≤ L z
 
 /-- Definitional equality for `Dynamics.IsFiberSuperlinearLagrangian`. -/
 lemma isFiberSuperlinearLagrangian_def (L : TangentBundle I M → ℝ) :
     IsFiberSuperlinearLagrangian I L =
-      (∀ K : ℝ, ∃ R : ℝ, 0 < R ∧ ∀ z : TangentBundle I M, R ≤ ‖z.2‖ → K * ‖z.2‖ ≤ L z) := rfl
+      (∀ K : ℝ, ∃ R : ℝ, 0 < R ∧ ∀ z : TangentBundle I M, R ≤ ‖z.snd‖ → K * ‖z.snd‖ ≤ L z) := rfl
 
 /-- Unfolding characterization of `Dynamics.IsFiberSuperlinearLagrangian`. -/
 @[simp, grind =]
 lemma isFiberSuperlinearLagrangian_iff {L : TangentBundle I M → ℝ} :
     IsFiberSuperlinearLagrangian I L ↔
-      ∀ K : ℝ, ∃ R : ℝ, 0 < R ∧ ∀ z : TangentBundle I M, R ≤ ‖z.2‖ → K * ‖z.2‖ ≤ L z := Iff.rfl
+      ∀ K : ℝ, ∃ R : ℝ, 0 < R ∧ ∀ z : TangentBundle I M, R ≤ ‖z.snd‖ → K * ‖z.snd‖ ≤ L z := Iff.rfl
 
 /-- A Hamiltonian `H : CotangentBundle I M → ℝ` is **fiberwise superlinear** if for every slope
 `K : ℝ` there exists `R > 0` such that `K * ‖z.2‖ ≤ H z` whenever `R ≤ ‖z.2‖`. -/
 def IsFiberSuperlinearHamiltonian (H : CotangentBundle I M → ℝ) : Prop :=
-  ∀ K : ℝ, ∃ R : ℝ, 0 < R ∧ ∀ z : CotangentBundle I M, R ≤ ‖z.2‖ → K * ‖z.2‖ ≤ H z
+  ∀ K : ℝ, ∃ R : ℝ, 0 < R ∧ ∀ z : CotangentBundle I M, R ≤ ‖z.snd‖ → K * ‖z.snd‖ ≤ H z
 
 /-- Definitional equality for `Dynamics.IsFiberSuperlinearHamiltonian`. -/
 lemma isFiberSuperlinearHamiltonian_def (H : CotangentBundle I M → ℝ) :
     IsFiberSuperlinearHamiltonian I H =
-      (∀ K : ℝ, ∃ R : ℝ, 0 < R ∧ ∀ z : CotangentBundle I M, R ≤ ‖z.2‖ → K * ‖z.2‖ ≤ H z) := rfl
+      (∀ K : ℝ, ∃ R : ℝ, 0 < R ∧ ∀ z : CotangentBundle I M, R ≤ ‖z.snd‖ → K * ‖z.snd‖ ≤ H z) := rfl
 
 /-- Unfolding characterization of `Dynamics.IsFiberSuperlinearHamiltonian`. -/
 @[simp, grind =]
 lemma isFiberSuperlinearHamiltonian_iff {H : CotangentBundle I M → ℝ} :
     IsFiberSuperlinearHamiltonian I H ↔
-      ∀ K : ℝ, ∃ R : ℝ, 0 < R ∧ ∀ z : CotangentBundle I M, R ≤ ‖z.2‖ → K * ‖z.2‖ ≤ H z := Iff.rfl
+      ∀ K : ℝ, ∃ R : ℝ, 0 < R ∧ ∀ z : CotangentBundle I M, R ≤ ‖z.snd‖ → K * ‖z.snd‖ ≤ H z :=
+        Iff.rfl
 
 variable {I}
 
 /-- Global affine lower bounds of all nonnegative slopes imply fiberwise superlinearity of a
 Lagrangian. -/
 theorem IsFiberSuperlinearLagrangian.of_exists_bound {L : TangentBundle I M → ℝ}
-    (h : ∀ K : ℝ, 0 ≤ K → ∃ C : ℝ, ∀ z : TangentBundle I M, K * ‖z.2‖ - C ≤ L z) :
+    (h : ∀ K : ℝ, 0 ≤ K → ∃ C : ℝ, ∀ z : TangentBundle I M, K * ‖z.snd‖ - C ≤ L z) :
     IsFiberSuperlinearLagrangian I L := fun K ↦ by
   obtain ⟨C, hC⟩ := h (max K 0 + 1) (by linarith [le_max_right K 0])
   refine ⟨max 1 C, lt_of_lt_of_le one_pos (le_max_left _ _), fun z hz ↦ ?_⟩
@@ -214,7 +215,7 @@ theorem IsFiberSuperlinearLagrangian.of_exists_bound {L : TangentBundle I M → 
 /-- Global affine lower bounds of all nonnegative slopes imply fiberwise superlinearity of a
 Hamiltonian. -/
 theorem IsFiberSuperlinearHamiltonian.of_exists_bound {H : CotangentBundle I M → ℝ}
-    (h : ∀ K : ℝ, 0 ≤ K → ∃ C : ℝ, ∀ z : CotangentBundle I M, K * ‖z.2‖ - C ≤ H z) :
+    (h : ∀ K : ℝ, 0 ≤ K → ∃ C : ℝ, ∀ z : CotangentBundle I M, K * ‖z.snd‖ - C ≤ H z) :
     IsFiberSuperlinearHamiltonian I H := fun K ↦ by
   obtain ⟨C, hC⟩ := h (max K 0 + 1) (by linarith [le_max_right K 0])
   refine ⟨max 1 C, lt_of_lt_of_le one_pos (le_max_left _ _), fun z hz ↦ ?_⟩
@@ -229,29 +230,29 @@ variable [FiniteDimensional ℝ E] [IsManifold I 1 M] [CompactSpace M]
 lower bound for every slope `K : ℝ`. -/
 theorem IsFiberSuperlinearLagrangian.exists_bound {L : TangentBundle I M → ℝ}
     (hL_sup : IsFiberSuperlinearLagrangian I L) (hL_cont : Continuous L) (K : ℝ) :
-    ∃ C : ℝ, ∀ z : TangentBundle I M, K * ‖z.2‖ - C ≤ L z := by
+    ∃ C : ℝ, ∀ z : TangentBundle I M, K * ‖z.snd‖ - C ≤ L z := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
   · exact ⟨0, fun z ↦ (hM.false z.proj).elim⟩
   · obtain ⟨R, hR, htail⟩ := hL_sup K
     have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0) (F := E)
       (V := fun x : M ↦ TangentSpace I x)
-    have hcont : Continuous (fun z : TangentBundle I M ↦ K * ‖z.2‖ - L z) :=
+    have hcont : Continuous (fun z : TangentBundle I M ↦ K * ‖z.snd‖ - L z) :=
       (continuous_const.mul (TauCeti.continuous_norm_bundle E (fun x : M ↦ TangentSpace I x))).sub
         hL_cont
     obtain ⟨z₀, _, hz₀⟩ := (isCompact_tangentBundle_norm_le (I := I) (M := M) R).exists_isMaxOn
       ⟨TotalSpace.mk' E x₀ 0, by simp [hR.le]⟩ hcont.continuousOn
-    refine ⟨max 0 (K * ‖z₀.2‖ - L z₀), fun z ↦ ?_⟩
-    by_cases hz : ‖z.2‖ ≤ R
-    · have hle : K * ‖z.2‖ - L z ≤ K * ‖z₀.2‖ - L z₀ := hz₀ (by simpa using hz)
-      linarith [le_max_right (0 : ℝ) (K * ‖z₀.2‖ - L z₀)]
-    · linarith [htail z (le_of_not_ge hz), le_max_left (0 : ℝ) (K * ‖z₀.2‖ - L z₀)]
+    refine ⟨max 0 (K * ‖z₀.snd‖ - L z₀), fun z ↦ ?_⟩
+    by_cases hz : ‖z.snd‖ ≤ R
+    · have hle : K * ‖z.snd‖ - L z ≤ K * ‖z₀.snd‖ - L z₀ := hz₀ (by simpa using hz)
+      linarith [le_max_right (0 : ℝ) (K * ‖z₀.snd‖ - L z₀)]
+    · linarith [htail z (le_of_not_ge hz), le_max_left (0 : ℝ) (K * ‖z₀.snd‖ - L z₀)]
 
 /-- Characterization of fiberwise superlinearity for a continuous Lagrangian on a compact manifold
 by global affine lower bounds of every nonnegative slope. -/
 theorem isFiberSuperlinearLagrangian_iff_exists_bound {L : TangentBundle I M → ℝ}
     (hL_cont : Continuous L) :
     IsFiberSuperlinearLagrangian I L ↔
-      ∀ K : ℝ, 0 ≤ K → ∃ C : ℝ, ∀ z : TangentBundle I M, K * ‖z.2‖ - C ≤ L z :=
+      ∀ K : ℝ, 0 ≤ K → ∃ C : ℝ, ∀ z : TangentBundle I M, K * ‖z.snd‖ - C ≤ L z :=
   ⟨fun hL_sup K _ ↦ hL_sup.exists_bound hL_cont K, IsFiberSuperlinearLagrangian.of_exists_bound⟩
 
 /-- A continuous fiberwise superlinear Lagrangian on a compact manifold is globally bounded
@@ -266,27 +267,27 @@ theorem IsFiberSuperlinearLagrangian.exists_lower_bound {L : TangentBundle I M �
 lower bound for every slope `K : ℝ`. -/
 theorem IsFiberSuperlinearHamiltonian.exists_bound {H : CotangentBundle I M → ℝ}
     (hH_sup : IsFiberSuperlinearHamiltonian I H) (hH_cont : Continuous H) (K : ℝ) :
-    ∃ C : ℝ, ∀ z : CotangentBundle I M, K * ‖z.2‖ - C ≤ H z := by
+    ∃ C : ℝ, ∀ z : CotangentBundle I M, K * ‖z.snd‖ - C ≤ H z := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
   · exact ⟨0, fun z ↦ (hM.false z.proj).elim⟩
   · obtain ⟨R, hR, htail⟩ := hH_sup K
-    have hcont : Continuous (fun z : CotangentBundle I M ↦ K * ‖z.2‖ - H z) :=
+    have hcont : Continuous (fun z : CotangentBundle I M ↦ K * ‖z.snd‖ - H z) :=
       (continuous_const.mul (TauCeti.CotangentBundle.continuous_norm_snd (I := I) (M := M))).sub
         hH_cont
     obtain ⟨z₀, _, hz₀⟩ := (isCompact_cotangentBundle_norm_le (I := I) (M := M) R).exists_isMaxOn
       ⟨TotalSpace.mk' (E →L[ℝ] ℝ) x₀ 0, by simp [hR.le]⟩ hcont.continuousOn
-    refine ⟨max 0 (K * ‖z₀.2‖ - H z₀), fun z ↦ ?_⟩
-    by_cases hz : ‖z.2‖ ≤ R
-    · have hle : K * ‖z.2‖ - H z ≤ K * ‖z₀.2‖ - H z₀ := hz₀ (by simpa using hz)
-      linarith [le_max_right (0 : ℝ) (K * ‖z₀.2‖ - H z₀)]
-    · linarith [htail z (le_of_not_ge hz), le_max_left (0 : ℝ) (K * ‖z₀.2‖ - H z₀)]
+    refine ⟨max 0 (K * ‖z₀.snd‖ - H z₀), fun z ↦ ?_⟩
+    by_cases hz : ‖z.snd‖ ≤ R
+    · have hle : K * ‖z.snd‖ - H z ≤ K * ‖z₀.snd‖ - H z₀ := hz₀ (by simpa using hz)
+      linarith [le_max_right (0 : ℝ) (K * ‖z₀.snd‖ - H z₀)]
+    · linarith [htail z (le_of_not_ge hz), le_max_left (0 : ℝ) (K * ‖z₀.snd‖ - H z₀)]
 
 /-- Characterization of fiberwise superlinearity for a continuous Hamiltonian on a compact manifold
 by global affine lower bounds of every nonnegative slope. -/
 theorem isFiberSuperlinearHamiltonian_iff_exists_bound {H : CotangentBundle I M → ℝ}
     (hH_cont : Continuous H) :
     IsFiberSuperlinearHamiltonian I H ↔
-      ∀ K : ℝ, 0 ≤ K → ∃ C : ℝ, ∀ z : CotangentBundle I M, K * ‖z.2‖ - C ≤ H z :=
+      ∀ K : ℝ, 0 ≤ K → ∃ C : ℝ, ∀ z : CotangentBundle I M, K * ‖z.snd‖ - C ≤ H z :=
   ⟨fun hH_sup K _ ↦ hH_sup.exists_bound hH_cont K, IsFiberSuperlinearHamiltonian.of_exists_bound⟩
 
 /-- A continuous fiberwise superlinear Hamiltonian on a compact manifold is globally bounded
@@ -303,13 +304,13 @@ variable (I)
 
 /-- Positive witness: `z ↦ (1 / 2) * ‖z.2‖ ^ 2` is fiberwise convex on `TangentBundle I M`. -/
 theorem isFiberConvexLagrangian_half_norm_sq :
-    IsFiberConvexLagrangian I (fun z : TangentBundle I M ↦ (1 / 2 : ℝ) * ‖z.2‖ ^ 2) :=
+    IsFiberConvexLagrangian I (fun z : TangentBundle I M ↦ (1 / 2 : ℝ) * ‖z.snd‖ ^ 2) :=
   fun _ ↦ convexOn_half_norm_sq
 
 /-- Negative witness: on any nonempty manifold of positive dimension, `z ↦ -‖z.2‖ ^ 2` is not
 fiberwise convex on `TangentBundle I M`. -/
 theorem not_isFiberConvexLagrangian_neg_norm_sq [Nonempty M] [Nontrivial E] :
-    ¬ IsFiberConvexLagrangian I (fun z : TangentBundle I M ↦ -(‖z.2‖ ^ 2)) := fun h ↦ by
+    ¬ IsFiberConvexLagrangian I (fun z : TangentBundle I M ↦ -(‖z.snd‖ ^ 2)) := fun h ↦ by
   obtain ⟨x⟩ := ‹Nonempty M›
   have _ : Nontrivial (TangentSpace I x) := ‹Nontrivial E›
   exact not_convexOn_neg_norm_sq (h x)
@@ -317,9 +318,9 @@ theorem not_isFiberConvexLagrangian_neg_norm_sq [Nonempty M] [Nontrivial E] :
 /-- Positive witness: `z ↦ (1 / 2) * ‖z.2‖ ^ 2` is fiberwise superlinear on
 `TangentBundle I M`. -/
 theorem isFiberSuperlinearLagrangian_half_norm_sq :
-    IsFiberSuperlinearLagrangian I (fun z : TangentBundle I M ↦ (1 / 2 : ℝ) * ‖z.2‖ ^ 2) :=
+    IsFiberSuperlinearLagrangian I (fun z : TangentBundle I M ↦ (1 / 2 : ℝ) * ‖z.snd‖ ^ 2) :=
   fun K ↦ ⟨max 1 (2 * K), lt_of_lt_of_le one_pos (le_max_left _ _), fun z hz ↦ by
-    nlinarith [norm_nonneg z.2, le_trans (le_max_right 1 (2 * K)) hz]⟩
+    nlinarith [norm_nonneg z.snd, le_trans (le_max_right 1 (2 * K)) hz]⟩
 
 /-- Negative witness: on any nonempty manifold of positive dimension, the zero Lagrangian is not
 fiberwise superlinear. -/
@@ -337,13 +338,13 @@ theorem not_isFiberSuperlinearLagrangian_zero [Nonempty M] [Nontrivial E] :
 
 /-- Positive witness: `z ↦ (1 / 2) * ‖z.2‖ ^ 2` is fiberwise convex on `CotangentBundle I M`. -/
 theorem isFiberConvexHamiltonian_half_norm_sq :
-    IsFiberConvexHamiltonian I (fun z : CotangentBundle I M ↦ (1 / 2 : ℝ) * ‖z.2‖ ^ 2) :=
+    IsFiberConvexHamiltonian I (fun z : CotangentBundle I M ↦ (1 / 2 : ℝ) * ‖z.snd‖ ^ 2) :=
   fun _ ↦ convexOn_half_norm_sq
 
 /-- Negative witness: on any nonempty manifold of positive dimension, `z ↦ -‖z.2‖ ^ 2` is not
 fiberwise convex on `CotangentBundle I M`. -/
 theorem not_isFiberConvexHamiltonian_neg_norm_sq [Nonempty M] [Nontrivial E] :
-    ¬ IsFiberConvexHamiltonian I (fun z : CotangentBundle I M ↦ -(‖z.2‖ ^ 2)) := fun h ↦ by
+    ¬ IsFiberConvexHamiltonian I (fun z : CotangentBundle I M ↦ -(‖z.snd‖ ^ 2)) := fun h ↦ by
   obtain ⟨x⟩ := ‹Nonempty M›
   have _ : Nontrivial (TangentSpace I x) := ‹Nontrivial E›
   obtain ⟨v₀, hv₀⟩ := exists_ne (0 : TangentSpace I x)
@@ -355,9 +356,9 @@ theorem not_isFiberConvexHamiltonian_neg_norm_sq [Nonempty M] [Nontrivial E] :
 /-- Positive witness: `z ↦ (1 / 2) * ‖z.2‖ ^ 2` is fiberwise superlinear on
 `CotangentBundle I M`. -/
 theorem isFiberSuperlinearHamiltonian_half_norm_sq :
-    IsFiberSuperlinearHamiltonian I (fun z : CotangentBundle I M ↦ (1 / 2 : ℝ) * ‖z.2‖ ^ 2) :=
+    IsFiberSuperlinearHamiltonian I (fun z : CotangentBundle I M ↦ (1 / 2 : ℝ) * ‖z.snd‖ ^ 2) :=
   fun K ↦ ⟨max 1 (2 * K), lt_of_lt_of_le one_pos (le_max_left _ _), fun z hz ↦ by
-    nlinarith [norm_nonneg z.2, le_trans (le_max_right 1 (2 * K)) hz]⟩
+    nlinarith [norm_nonneg z.snd, le_trans (le_max_right 1 (2 * K)) hz]⟩
 
 /-- Negative witness: on any nonempty manifold of positive dimension, the zero Hamiltonian is not
 fiberwise superlinear. -/
@@ -382,7 +383,7 @@ theorem exists_isFiberConvexLagrangian_and_not_euclidean :
     ∃ L₁ L₂ : TangentBundle 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) (EuclideanSpace ℝ (Fin 1)) → ℝ,
       IsFiberConvexLagrangian 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) L₁ ∧
         ¬ IsFiberConvexLagrangian 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) L₂ :=
-  ⟨fun z ↦ (1 / 2 : ℝ) * ‖z.2‖ ^ 2, fun z ↦ -(‖z.2‖ ^ 2),
+  ⟨fun z ↦ (1 / 2 : ℝ) * ‖z.snd‖ ^ 2, fun z ↦ -(‖z.snd‖ ^ 2),
     isFiberConvexLagrangian_half_norm_sq _, not_isFiberConvexLagrangian_neg_norm_sq _⟩
 
 /-- Concrete positive and negative witnesses for `Dynamics.IsFiberSuperlinearLagrangian` on
@@ -391,7 +392,7 @@ theorem exists_isFiberSuperlinearLagrangian_and_not_euclidean :
     ∃ L₁ L₂ : TangentBundle 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) (EuclideanSpace ℝ (Fin 1)) → ℝ,
       IsFiberSuperlinearLagrangian 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) L₁ ∧
         ¬ IsFiberSuperlinearLagrangian 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) L₂ :=
-  ⟨fun z ↦ (1 / 2 : ℝ) * ‖z.2‖ ^ 2, fun _ ↦ 0,
+  ⟨fun z ↦ (1 / 2 : ℝ) * ‖z.snd‖ ^ 2, fun _ ↦ 0,
     isFiberSuperlinearLagrangian_half_norm_sq _, not_isFiberSuperlinearLagrangian_zero _⟩
 
 /-- Concrete positive and negative witnesses for `Dynamics.IsFiberConvexHamiltonian` on
@@ -400,7 +401,7 @@ theorem exists_isFiberConvexHamiltonian_and_not_euclidean :
     ∃ H₁ H₂ : CotangentBundle 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) (EuclideanSpace ℝ (Fin 1)) → ℝ,
       IsFiberConvexHamiltonian 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) H₁ ∧
         ¬ IsFiberConvexHamiltonian 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) H₂ :=
-  ⟨fun z ↦ (1 / 2 : ℝ) * ‖z.2‖ ^ 2, fun z ↦ -(‖z.2‖ ^ 2),
+  ⟨fun z ↦ (1 / 2 : ℝ) * ‖z.snd‖ ^ 2, fun z ↦ -(‖z.snd‖ ^ 2),
     isFiberConvexHamiltonian_half_norm_sq _, not_isFiberConvexHamiltonian_neg_norm_sq _⟩
 
 /-- Concrete positive and negative witnesses for `Dynamics.IsFiberSuperlinearHamiltonian` on
@@ -409,7 +410,7 @@ theorem exists_isFiberSuperlinearHamiltonian_and_not_euclidean :
     ∃ H₁ H₂ : CotangentBundle 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) (EuclideanSpace ℝ (Fin 1)) → ℝ,
       IsFiberSuperlinearHamiltonian 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) H₁ ∧
         ¬ IsFiberSuperlinearHamiltonian 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) H₂ :=
-  ⟨fun z ↦ (1 / 2 : ℝ) * ‖z.2‖ ^ 2, fun _ ↦ 0,
+  ⟨fun z ↦ (1 / 2 : ℝ) * ‖z.snd‖ ^ 2, fun _ ↦ 0,
     isFiberSuperlinearHamiltonian_half_norm_sq _, not_isFiberSuperlinearHamiltonian_zero _⟩
 
 end EuclideanWitnesses
@@ -425,38 +426,40 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- The **Fenchel Hamiltonian** associated to a Lagrangian `L : TangentBundle I M → ℝ`:
 `H*(x, p) = sup_{v ∈ T_x M} (p v - L (x, v))`. -/
 noncomputable def fenchelHamiltonian (L : TangentBundle I M → ℝ) (z : CotangentBundle I M) : ℝ :=
-  sSup (Set.range fun v : TangentSpace I z.proj ↦ z.2 v - L (TotalSpace.mk' E z.proj v))
+  sSup (Set.range fun v : TangentSpace I z.proj ↦ z.snd v - L (TotalSpace.mk' E z.proj v))
 
 /-- Definitional equality for `Dynamics.fenchelHamiltonian`. -/
 lemma fenchelHamiltonian_def (L : TangentBundle I M → ℝ) :
     fenchelHamiltonian I L = fun z ↦
-      sSup (Set.range fun v : TangentSpace I z.proj ↦ z.2 v - L (TotalSpace.mk' E z.proj v)) := rfl
+      sSup (Set.range fun v : TangentSpace I z.proj ↦ z.snd v - L (TotalSpace.mk' E z.proj v)) :=
+        rfl
 
 /-- Pointwise evaluation of `Dynamics.fenchelHamiltonian`. -/
 @[simp, grind =]
 lemma fenchelHamiltonian_apply (L : TangentBundle I M → ℝ) (z : CotangentBundle I M) :
     fenchelHamiltonian I L z =
-      sSup (Set.range fun v : TangentSpace I z.proj ↦ z.2 v - L (TotalSpace.mk' E z.proj v)) := rfl
+      sSup (Set.range fun v : TangentSpace I z.proj ↦ z.snd v - L (TotalSpace.mk' E z.proj v)) :=
+        rfl
 
 /-- The **Fenchel Lagrangian** associated to a Hamiltonian `H : CotangentBundle I M → ℝ`:
 `L*(x, v) = sup_{p ∈ T*_x M} (p v - H (x, p))`. -/
 noncomputable def fenchelLagrangianBundle (H : CotangentBundle I M → ℝ)
     (z : TangentBundle I M) : ℝ :=
   sSup (Set.range fun p : TangentSpace I z.proj →L[ℝ] ℝ ↦
-    p z.2 - H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p))
+    p z.snd - H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p))
 
 /-- Definitional equality for `Dynamics.fenchelLagrangianBundle`. -/
 lemma fenchelLagrangianBundle_def (H : CotangentBundle I M → ℝ) :
     fenchelLagrangianBundle I H = fun z ↦
       sSup (Set.range fun p : TangentSpace I z.proj →L[ℝ] ℝ ↦
-        p z.2 - H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p)) := rfl
+        p z.snd - H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p)) := rfl
 
 /-- Pointwise evaluation of `Dynamics.fenchelLagrangianBundle`. -/
 @[simp, grind =]
 lemma fenchelLagrangianBundle_apply (H : CotangentBundle I M → ℝ) (z : TangentBundle I M) :
     fenchelLagrangianBundle I H z =
       sSup (Set.range fun p : TangentSpace I z.proj →L[ℝ] ℝ ↦
-        p z.2 - H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p)) := rfl
+        p z.snd - H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p)) := rfl
 
 end FenchelConjugates
 
@@ -488,15 +491,15 @@ private lemma exists_fiber_max_lagrangian {L : TangentBundle I M → ℝ}
     (hL_cont : Continuous L) (hL_sup : IsFiberSuperlinearLagrangian I L)
     (z : CotangentBundle I M) :
     ∃ v₀ : TangentSpace I z.proj, ∀ v : TangentSpace I z.proj,
-      z.2 v - L (TotalSpace.mk' E z.proj v) ≤ z.2 v₀ - L (TotalSpace.mk' E z.proj v₀) := by
+      z.snd v - L (TotalSpace.mk' E z.proj v) ≤ z.snd v₀ - L (TotalSpace.mk' E z.proj v₀) := by
   let _ : FiniteDimensional ℝ (TangentSpace I z.proj) :=
     VectorBundle.finiteDimensional ℝ E (TangentSpace I) z.proj
-  obtain ⟨R, hR, htail⟩ := hL_sup (‖z.2‖ + 1)
-  refine exists_max_of_coercive (z.2.continuous.sub
+  obtain ⟨R, hR, htail⟩ := hL_sup (‖z.snd‖ + 1)
+  refine exists_max_of_coercive (z.snd.continuous.sub
     (hL_cont.comp (FiberBundle.totalSpaceMk_isEmbedding E (TangentSpace I) z.proj).continuous)) hR
     fun v hv ↦ ?_
   have h1 := htail (TotalSpace.mk' E z.proj v) hv
-  have h2 : z.2 v ≤ ‖z.2‖ * ‖v‖ := (Real.le_norm_self _).trans (z.2.le_opNorm v)
+  have h2 : z.snd v ≤ ‖z.snd‖ * ‖v‖ := (Real.le_norm_self _).trans (z.snd.le_opNorm v)
   dsimp only at h1; linarith
 
 /-- For a continuous fiberwise superlinear Lagrangian `L`, the Fenchel range
@@ -504,7 +507,8 @@ private lemma exists_fiber_max_lagrangian {L : TangentBundle I M → ℝ}
 theorem bddAbove_fenchelHamiltonian_range {L : TangentBundle I M → ℝ}
     (hL_cont : Continuous L) (hL_sup : IsFiberSuperlinearLagrangian I L)
     (z : CotangentBundle I M) :
-    BddAbove (Set.range fun v : TangentSpace I z.proj ↦ z.2 v - L (TotalSpace.mk' E z.proj v)) := by
+    BddAbove (Set.range fun v : TangentSpace I z.proj ↦ z.snd v -
+      L (TotalSpace.mk' E z.proj v)) := by
   obtain ⟨v₀, hv₀⟩ := exists_fiber_max_lagrangian hL_cont hL_sup z
   exact ⟨_, by rintro _ ⟨v, rfl⟩; exact hv₀ v⟩
 
@@ -513,8 +517,8 @@ theorem bddAbove_fenchelHamiltonian_range {L : TangentBundle I M → ℝ}
 theorem apply_le_fenchelHamiltonian_add {L : TangentBundle I M → ℝ}
     (hL_cont : Continuous L) (hL_sup : IsFiberSuperlinearLagrangian I L)
     (z : CotangentBundle I M) (v : TangentSpace I z.proj) :
-    z.2 v ≤ L (TotalSpace.mk' E z.proj v) + fenchelHamiltonian I L z := by
-  have hle : z.2 v - L (TotalSpace.mk' E z.proj v) ≤ fenchelHamiltonian I L z :=
+    z.snd v ≤ L (TotalSpace.mk' E z.proj v) + fenchelHamiltonian I L z := by
+  have hle : z.snd v - L (TotalSpace.mk' E z.proj v) ≤ fenchelHamiltonian I L z :=
     le_csSup (bddAbove_fenchelHamiltonian_range hL_cont hL_sup z) (Set.mem_range_self v)
   linarith
 
@@ -525,10 +529,10 @@ theorem exists_eq_add_fenchelHamiltonian {L : TangentBundle I M → ℝ}
     (hL_cont : Continuous L) (hL_sup : IsFiberSuperlinearLagrangian I L)
     (z : CotangentBundle I M) :
     ∃ v : TangentSpace I z.proj,
-      z.2 v = L (TotalSpace.mk' E z.proj v) + fenchelHamiltonian I L z := by
+      z.snd v = L (TotalSpace.mk' E z.proj v) + fenchelHamiltonian I L z := by
   obtain ⟨v₀, hv₀⟩ := exists_fiber_max_lagrangian hL_cont hL_sup z
   refine ⟨v₀, ?_⟩
-  have hsup : fenchelHamiltonian I L z = z.2 v₀ - L (TotalSpace.mk' E z.proj v₀) :=
+  have hsup : fenchelHamiltonian I L z = z.snd v₀ - L (TotalSpace.mk' E z.proj v₀) :=
     le_antisymm (csSup_le ⟨_, ⟨v₀, rfl⟩⟩ (by rintro _ ⟨v, rfl⟩; exact hv₀ v))
       (le_csSup (bddAbove_fenchelHamiltonian_range hL_cont hL_sup z) ⟨v₀, rfl⟩)
   linarith
@@ -537,19 +541,19 @@ private lemma exists_fiber_max_hamiltonian {H : CotangentBundle I M → ℝ}
     (hH_cont : Continuous H) (hH_sup : IsFiberSuperlinearHamiltonian I H)
     (z : TangentBundle I M) :
     ∃ p₀ : TangentSpace I z.proj →L[ℝ] ℝ, ∀ p : TangentSpace I z.proj →L[ℝ] ℝ,
-      p z.2 - H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p) ≤
-        p₀ z.2 - H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p₀) := by
+      p z.snd - H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p) ≤
+        p₀ z.snd - H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p₀) := by
   let _ : FiniteDimensional ℝ (TangentSpace I z.proj) :=
     VectorBundle.finiteDimensional ℝ E (TangentSpace I) z.proj
-  obtain ⟨R, hR, htail⟩ := hH_sup (‖z.2‖ + 1)
+  obtain ⟨R, hR, htail⟩ := hH_sup (‖z.snd‖ + 1)
   have hmk : Continuous (fun p : TangentSpace I z.proj →L[ℝ] ℝ ↦
       (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p : CotangentBundle I M)) :=
     (FiberBundle.totalSpaceMk_isEmbedding (E →L[ℝ] ℝ)
       (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) z.proj).continuous
   refine exists_max_of_coercive
-    ((ContinuousLinearMap.apply ℝ ℝ z.2).continuous.sub (hH_cont.comp hmk)) hR fun p hp ↦ ?_
+    ((ContinuousLinearMap.apply ℝ ℝ z.snd).continuous.sub (hH_cont.comp hmk)) hR fun p hp ↦ ?_
   have h1 := htail (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p) hp
-  have h2 : p z.2 ≤ ‖p‖ * ‖z.2‖ := (Real.le_norm_self _).trans (p.le_opNorm z.2)
+  have h2 : p z.snd ≤ ‖p‖ * ‖z.snd‖ := (Real.le_norm_self _).trans (p.le_opNorm z.snd)
   dsimp only at h1; linarith
 
 /-- For a continuous fiberwise superlinear Hamiltonian `H`, the Fenchel range
@@ -558,7 +562,7 @@ theorem bddAbove_fenchelLagrangianBundle_range {H : CotangentBundle I M → ℝ}
     (hH_cont : Continuous H) (hH_sup : IsFiberSuperlinearHamiltonian I H)
     (z : TangentBundle I M) :
     BddAbove (Set.range fun p : TangentSpace I z.proj →L[ℝ] ℝ ↦
-      p z.2 - H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p)) := by
+      p z.snd - H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p)) := by
   obtain ⟨p₀, hp₀⟩ := exists_fiber_max_hamiltonian hH_cont hH_sup z
   exact ⟨_, by rintro _ ⟨p, rfl⟩; exact hp₀ p⟩
 
@@ -567,8 +571,8 @@ theorem bddAbove_fenchelLagrangianBundle_range {H : CotangentBundle I M → ℝ}
 theorem apply_le_fenchelLagrangianBundle_add {H : CotangentBundle I M → ℝ}
     (hH_cont : Continuous H) (hH_sup : IsFiberSuperlinearHamiltonian I H)
     (z : TangentBundle I M) (p : TangentSpace I z.proj →L[ℝ] ℝ) :
-    p z.2 ≤ H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p) + fenchelLagrangianBundle I H z := by
-  have hle : p z.2 - H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p) ≤ fenchelLagrangianBundle I H z :=
+    p z.snd ≤ H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p) + fenchelLagrangianBundle I H z := by
+  have hle : p z.snd - H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p) ≤ fenchelLagrangianBundle I H z :=
     le_csSup (bddAbove_fenchelLagrangianBundle_range hH_cont hH_sup z) (Set.mem_range_self p)
   linarith
 
@@ -579,10 +583,10 @@ theorem exists_eq_add_fenchelLagrangianBundle {H : CotangentBundle I M → ℝ}
     (hH_cont : Continuous H) (hH_sup : IsFiberSuperlinearHamiltonian I H)
     (z : TangentBundle I M) :
     ∃ p : TangentSpace I z.proj →L[ℝ] ℝ,
-      p z.2 = H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p) + fenchelLagrangianBundle I H z := by
+      p z.snd = H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p) + fenchelLagrangianBundle I H z := by
   obtain ⟨p₀, hp₀⟩ := exists_fiber_max_hamiltonian hH_cont hH_sup z
   refine ⟨p₀, ?_⟩
-  have hsup : fenchelLagrangianBundle I H z = p₀ z.2 - H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p₀) :=
+  have hsup : fenchelLagrangianBundle I H z = p₀ z.snd - H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p₀) :=
     le_antisymm (csSup_le ⟨_, ⟨p₀, rfl⟩⟩ (by rintro _ ⟨p, rfl⟩; exact hp₀ p))
       (le_csSup (bddAbove_fenchelLagrangianBundle_range hH_cont hH_sup z) ⟨p₀, rfl⟩)
   linarith
@@ -645,14 +649,14 @@ theorem continuous_fenchelHamiltonian {L : TangentBundle I M → ℝ}
       (E := TangentSpace I))).continuousOn
   set C₀ : ℝ := L (TotalSpace.mk' E x_max 0)
   have hC₀ : ∀ x : M, L (TotalSpace.mk' E x 0) ≤ C₀ := fun x ↦ hx_max (Set.mem_univ x)
-  obtain ⟨C, hC⟩ := hL_sup.exists_bound hL_cont (‖z₀.2‖ + 2)
+  obtain ⟨C, hC⟩ := hL_sup.exists_bound hL_cont (‖z₀.snd‖ + 2)
   set R : ℝ := max 1 (C + |C₀| + 1)
   have hR : 0 < R := lt_of_lt_of_le one_pos (le_max_left _ _)
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0) (F := E)
     (V := fun x : M ↦ TangentSpace I x)
   obtain ⟨C₁, hC₁_pos, hC₁⟩ :=
     eventually_norm_trivializationAt_lt E (fun x : M ↦ TangentSpace I x) x₀
-  have hnorm_nhds : {z : CotangentBundle I M | ‖z.2‖ < ‖z₀.2‖ + 1} ∈ 𝓝 z₀ :=
+  have hnorm_nhds : {z : CotangentBundle I M | ‖z.snd‖ < ‖z₀.snd‖ + 1} ∈ 𝓝 z₀ :=
     (TauCeti.CotangentBundle.continuous_norm_snd (I := I) (M := M)).continuousAt.preimage_mem_nhds
       (Iio_mem_nhds (by linarith))
   have hproj_nhds :
@@ -664,58 +668,61 @@ theorem continuous_fenchelHamiltonian {L : TangentBundle I M → ℝ}
   obtain ⟨U, hU_sub, hU_open, hz₀U⟩ := mem_nhds_iff.mp (inter_mem hnorm_nhds hproj_nhds)
   let R_E : ℝ := C₁ * R
   let F : U → E → ℝ := fun z u ↦
-    z.1.2 (e.symmL ℝ z.1.proj u) - L (TotalSpace.mk' E z.1.proj (e.symmL ℝ z.1.proj u))
+    z.val.snd (e.symmL ℝ z.val.proj u) - L (TotalSpace.mk' E z.val.proj (e.symmL ℝ z.val.proj u))
   have hF_cont : Continuous ↿F := by
-    have hproj_cont : Continuous (fun p : U × E ↦ p.1.1.proj) :=
+    have hproj_cont : Continuous (fun p : U × E ↦ p.1.val.proj) :=
       (FiberBundle.continuous_proj (E →L[ℝ] ℝ)
         (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)).comp
-        (continuous_subtype_val.comp continuous_fst)
+        (continuous_subtypeVal.comp continuous_fst)
     have hsymm_cont : Continuous (fun p : U × E ↦
-        (TotalSpace.mk' E p.1.1.proj (e.symmL ℝ p.1.1.proj p.2) : TangentBundle I M)) :=
+        (TotalSpace.mk' E p.1.val.proj (e.symmL ℝ p.1.val.proj p.2) : TangentBundle I M)) :=
       (e.continuousOn_symm.comp_continuous (hproj_cont.prodMk continuous_snd)
-        fun p ↦ e.mem_target.mpr (hU_sub p.1.2).2.1).congr fun ⟨⟨z, hz⟩, u⟩ ↦
+        fun p ↦ e.mem_target.mpr (hU_sub p.1.property).2.1).congr fun ⟨⟨z, hz⟩, u⟩ ↦
           congrArg (TotalSpace.mk' E z.proj) (e.symmL_apply (hU_sub hz).2.1 u).symm
-    have hpair_cont : Continuous (fun p : U × E ↦ p.1.1.2 (e.symmL ℝ p.1.1.proj p.2)) := by
+    have hpair_cont : Continuous (fun p : U × E ↦ p.1.val.snd (e.symmL ℝ p.1.val.proj p.2)) := by
       set ec := trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x₀
-      have hcoord : ∀ p : U × E, p.1.1.2 (e.symmL ℝ p.1.1.proj p.2) = (ec p.1.1).2 p.2 := fun p ↦ by
+      have hcoord : ∀ p : U × E, p.1.val.snd (e.symmL ℝ p.1.val.proj p.2) = (ec p.1.val).2 p.2 :=
+        fun p ↦ by
         simp [ec, e, hom_trivializationAt, Trivialization.continuousLinearMap_apply,
           Trivial.fiberBundle_trivializationAt', Trivial.continuousLinearMapAt_trivialization]
       simp_rw [hcoord]
-      have hec_cont : Continuous (fun z : U ↦ (ec z.1).2) :=
-        continuous_snd.comp (ec.continuousOn.comp_continuous continuous_subtype_val fun z ↦
-          ec.mem_source.mpr (by simpa [ec, e] using (hU_sub z.2).2.1))
+      have hec_cont : Continuous (fun z : U ↦ (ec z.val).2) :=
+        continuous_snd.comp (ec.continuousOn.comp_continuous continuous_subtypeVal fun z ↦
+          ec.mem_source.mpr (by simpa [ec, e] using (hU_sub z.property).2.1))
       exact (hec_cont.comp continuous_fst).clm_apply continuous_snd
     exact hpair_cont.sub (hL_cont.comp hsymm_cont)
   have hsup_eq : ∀ z : U,
-      fenchelHamiltonian I L z.1 = sSup (F z '' Metric.closedBall (0 : E) R_E) := fun z ↦ by
+      fenchelHamiltonian I L z.val = sSup (F z '' Metric.closedBall (0 : E) R_E) := fun z ↦ by
     have hne_ball : (Metric.closedBall (0 : E) R_E).Nonempty :=
       ⟨0, Metric.mem_closedBall_self (mul_nonneg hC₁_pos.le hR.le)⟩
     refine le_antisymm ?_ (csSup_le (hne_ball.image (F z)) ?_)
-    · obtain ⟨v₀, hv₀⟩ := exists_eq_add_fenchelHamiltonian hL_cont hL_sup z.1
+    · obtain ⟨v₀, hv₀⟩ := exists_eq_add_fenchelHamiltonian hL_cont hL_sup z.val
       have hv₀_norm : ‖v₀‖ ≤ R := by
         by_contra hgt
         have hlt : R < ‖v₀‖ := lt_of_not_ge hgt
-        have hL_low := hC (TotalSpace.mk' E z.1.proj v₀)
-        have h0 := apply_le_fenchelHamiltonian_add hL_cont hL_sup z.1 0
+        have hL_low := hC (TotalSpace.mk' E z.val.proj v₀)
+        have h0 := apply_le_fenchelHamiltonian_add hL_cont hL_sup z.val 0
         simp only [map_zero] at h0; dsimp only at hL_low
-        have hz_norm : ‖z.1.2‖ < ‖z₀.2‖ + 1 := (hU_sub z.2).1
-        have hpv : z.1.2 v₀ ≤ ‖z.1.2‖ * ‖v₀‖ := (Real.le_norm_self _).trans (z.1.2.le_opNorm v₀)
-        have hgap : ‖v₀‖ ≤ (‖z₀.2‖ + 2) * ‖v₀‖ - ‖z.1.2‖ * ‖v₀‖ := by nlinarith [norm_nonneg v₀]
-        linarith [hC₀ z.1.proj, le_max_right 1 (C + |C₀| + 1), le_abs_self C₀]
-      set u₀ : E := e.continuousLinearMapAt ℝ z.1.proj v₀
+        have hz_norm : ‖z.val.snd‖ < ‖z₀.snd‖ + 1 := (hU_sub z.property).1
+        have hpv : z.val.snd v₀ ≤ ‖z.val.snd‖ * ‖v₀‖ :=
+          (Real.le_norm_self _).trans (z.val.snd.le_opNorm v₀)
+        have hgap : ‖v₀‖ ≤ (‖z₀.snd‖ + 2) * ‖v₀‖ - ‖z.val.snd‖ * ‖v₀‖ := by
+          nlinarith [norm_nonneg v₀]
+        linarith [hC₀ z.val.proj, le_max_right 1 (C + |C₀| + 1), le_abs_self C₀]
+      set u₀ : E := e.continuousLinearMapAt ℝ z.val.proj v₀
       have hu₀_mem : u₀ ∈ Metric.closedBall (0 : E) R_E := by
         rw [Metric.mem_closedBall, dist_zero_right]
-        exact (e.continuousLinearMapAt ℝ z.1.proj).le_opNorm v₀ |>.trans
-          (mul_le_mul (hU_sub z.2).2.2.le hv₀_norm (norm_nonneg v₀) hC₁_pos.le)
-      have hF_eq : F z u₀ = fenchelHamiltonian I L z.1 := by
-        dsimp only [F]; rw [e.symmL_continuousLinearMapAt (hU_sub z.2).2.1 v₀]; linarith
+        exact (e.continuousLinearMapAt ℝ z.val.proj).le_opNorm v₀ |>.trans
+          (mul_le_mul (hU_sub z.property).2.2.le hv₀_norm (norm_nonneg v₀) hC₁_pos.le)
+      have hF_eq : F z u₀ = fenchelHamiltonian I L z.val := by
+        dsimp only [F]; rw [e.symmL_continuousLinearMapAt (hU_sub z.property).2.1 v₀]; linarith
       rw [← hF_eq]
       exact le_csSup ((isCompact_closedBall (0 : E) R_E).bddAbove_image
         ((hF_cont.comp (Continuous.prodMk_right z)).continuousOn)) (Set.mem_image_of_mem _ hu₀_mem)
     · rintro _ ⟨u, -, rfl⟩
-      have hle := apply_le_fenchelHamiltonian_add hL_cont hL_sup z.1 (e.symmL ℝ z.1.proj u)
+      have hle := apply_le_fenchelHamiltonian_add hL_cont hL_sup z.val (e.symmL ℝ z.val.proj u)
       dsimp only [F]; linarith
-  have hcont_U : Continuous (fun z : U ↦ fenchelHamiltonian I L z.1) := by
+  have hcont_U : Continuous (fun z : U ↦ fenchelHamiltonian I L z.val) := by
     simp_rw [hsup_eq]; exact (isCompact_closedBall (0 : E) R_E).continuous_sSup hF_cont
   exact (hU_open.isOpenEmbedding_subtypeVal.continuousAt_iff (x := ⟨z₀, hz₀U⟩)).mp
     hcont_U.continuousAt
@@ -734,14 +741,14 @@ theorem continuous_fenchelLagrangianBundle {H : CotangentBundle I M → ℝ}
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))).continuousOn
   set C₀ : ℝ := H (TotalSpace.mk' (E →L[ℝ] ℝ) x_max 0)
   have hC₀ : ∀ x : M, H (TotalSpace.mk' (E →L[ℝ] ℝ) x 0) ≤ C₀ := fun x ↦ hx_max (Set.mem_univ x)
-  obtain ⟨C, hC⟩ := hH_sup.exists_bound hH_cont (‖z₀.2‖ + 2)
+  obtain ⟨C, hC⟩ := hH_sup.exists_bound hH_cont (‖z₀.snd‖ + 2)
   set R : ℝ := max 1 (C + |C₀| + 1)
   have hR : 0 < R := lt_of_lt_of_le one_pos (le_max_left _ _)
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0) (F := E)
     (V := fun x : M ↦ TangentSpace I x)
   obtain ⟨C₁, hC₁_pos, hC₁⟩ :=
     eventually_norm_symmL_trivializationAt_lt E (fun x : M ↦ TangentSpace I x) x₀
-  have hnorm_nhds : {z : TangentBundle I M | ‖z.2‖ < ‖z₀.2‖ + 1} ∈ 𝓝 z₀ :=
+  have hnorm_nhds : {z : TangentBundle I M | ‖z.snd‖ < ‖z₀.snd‖ + 1} ∈ 𝓝 z₀ :=
     (TauCeti.continuous_norm_bundle E (fun x : M ↦ TangentSpace I x)).continuousAt.preimage_mem_nhds
       (Iio_mem_nhds (by linarith))
   have hproj_nhds :
@@ -751,62 +758,66 @@ theorem continuous_fenchelLagrangianBundle {H : CotangentBundle I M → ℝ}
   obtain ⟨U, hU_sub, hU_open, hz₀U⟩ := mem_nhds_iff.mp (inter_mem hnorm_nhds hproj_nhds)
   let R_E : ℝ := C₁ * R
   let F : U → (E →L[ℝ] ℝ) → ℝ := fun z q ↦
-    (ec.symmL ℝ z.1.proj q) z.1.2 - H (TotalSpace.mk' (E →L[ℝ] ℝ) z.1.proj (ec.symmL ℝ z.1.proj q))
+    (ec.symmL ℝ z.val.proj q) z.val.snd -
+      H (TotalSpace.mk' (E →L[ℝ] ℝ) z.val.proj (ec.symmL ℝ z.val.proj q))
   have hF_cont : Continuous ↿F := by
-    have hproj_cont : Continuous (fun p : U × (E →L[ℝ] ℝ) ↦ p.1.1.proj) :=
+    have hproj_cont : Continuous (fun p : U × (E →L[ℝ] ℝ) ↦ p.1.val.proj) :=
       (FiberBundle.continuous_proj E (TangentSpace I)).comp
-        (continuous_subtype_val.comp continuous_fst)
+        (continuous_subtypeVal.comp continuous_fst)
     have hsymm_cont : Continuous (fun p : U × (E →L[ℝ] ℝ) ↦
-        (TotalSpace.mk' (E →L[ℝ] ℝ) p.1.1.proj (ec.symmL ℝ p.1.1.proj p.2) :
+        (TotalSpace.mk' (E →L[ℝ] ℝ) p.1.val.proj (ec.symmL ℝ p.1.val.proj p.2) :
           CotangentBundle I M)) :=
       (ec.continuousOn_symm.comp_continuous (hproj_cont.prodMk continuous_snd) fun p ↦
-        ec.mem_target.mpr (by simpa [ec, e] using (hU_sub p.1.2).2.1)).congr fun ⟨⟨z, hz⟩, q⟩ ↦
+        ec.mem_target.mpr (by simpa [ec, e] using (hU_sub p.1.property).2.1)).congr fun ⟨⟨z, hz⟩,
+          q⟩ ↦
           congrArg (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj)
             (ec.symmL_apply (by simpa [ec, e] using (hU_sub hz).2.1) q).symm
     have hpair_cont : Continuous (fun p : U × (E →L[ℝ] ℝ) ↦
-        (ec.symmL ℝ p.1.1.proj p.2) p.1.1.2) := by
+        (ec.symmL ℝ p.1.val.proj p.2) p.1.val.snd) := by
       have hcoord : ∀ p : U × (E →L[ℝ] ℝ),
-          (ec.symmL ℝ p.1.1.proj p.2) p.1.1.2 = p.2 (e p.1.1).2 := fun p ↦ by
-        have hxb : p.1.1.proj ∈ e.baseSet := (hU_sub p.1.2).2.1
-        have hxb_ec : p.1.1.proj ∈ ec.baseSet := by simpa [ec, e] using hxb
-        have he_z : e.symmL ℝ p.1.1.proj (e p.1.1).2 = p.1.1.2 := by
+          (ec.symmL ℝ p.1.val.proj p.2) p.1.val.snd = p.2 (e p.1.val).2 := fun p ↦ by
+        have hxb : p.1.val.proj ∈ e.baseSet := (hU_sub p.1.property).2.1
+        have hxb_ec : p.1.val.proj ∈ ec.baseSet := by simpa [ec, e] using hxb
+        have he_z : e.symmL ℝ p.1.val.proj (e p.1.val).2 = p.1.val.snd := by
           rw [← e.continuousLinearMapAt_apply_of_mem (R := ℝ) hxb]
-          exact e.symmL_continuousLinearMapAt hxb p.1.1.2
-        have heval : (ec.continuousLinearMapAt ℝ p.1.1.proj (ec.symmL ℝ p.1.1.proj p.2))
-            (e p.1.1).2 =
-            (ec.symmL ℝ p.1.1.proj p.2) (e.symmL ℝ p.1.1.proj (e p.1.1).2) := by
+          exact e.symmL_continuousLinearMapAt hxb p.1.val.snd
+        have heval : (ec.continuousLinearMapAt ℝ p.1.val.proj (ec.symmL ℝ p.1.val.proj p.2))
+            (e p.1.val).2 =
+            (ec.symmL ℝ p.1.val.proj p.2) (e.symmL ℝ p.1.val.proj (e p.1.val).2) := by
           rw [Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) ec hxb_ec]
           simp [ec, e, hom_trivializationAt, Trivialization.continuousLinearMap_apply,
             Trivial.fiberBundle_trivializationAt', Trivial.continuousLinearMapAt_trivialization]
         rw [← he_z, ← heval, ec.continuousLinearMapAt_symmL hxb_ec p.2]
       simp_rw [hcoord]
-      have he_cont : Continuous (fun z : U ↦ (e z.1).2) :=
-        continuous_snd.comp (e.continuousOn.comp_continuous continuous_subtype_val
-          fun z ↦ e.mem_source.mpr (hU_sub z.2).2.1)
+      have he_cont : Continuous (fun z : U ↦ (e z.val).2) :=
+        continuous_snd.comp (e.continuousOn.comp_continuous continuous_subtypeVal
+          fun z ↦ e.mem_source.mpr (hU_sub z.property).2.1)
       exact continuous_snd.clm_apply (he_cont.comp continuous_fst)
     exact hpair_cont.sub (hH_cont.comp hsymm_cont)
   have hsup_eq : ∀ z : U,
-      fenchelLagrangianBundle I H z.1 =
+      fenchelLagrangianBundle I H z.val =
         sSup (F z '' Metric.closedBall (0 : E →L[ℝ] ℝ) R_E) := fun z ↦ by
     have hne_ball : (Metric.closedBall (0 : E →L[ℝ] ℝ) R_E).Nonempty :=
       ⟨0, Metric.mem_closedBall_self (mul_nonneg hC₁_pos.le hR.le)⟩
     refine le_antisymm ?_ (csSup_le (hne_ball.image (F z)) ?_)
-    · obtain ⟨p₀, hp₀⟩ := exists_eq_add_fenchelLagrangianBundle hH_cont hH_sup z.1
+    · obtain ⟨p₀, hp₀⟩ := exists_eq_add_fenchelLagrangianBundle hH_cont hH_sup z.val
       have hp₀_norm : ‖p₀‖ ≤ R := by
         by_contra hgt
         have hlt : R < ‖p₀‖ := lt_of_not_ge hgt
-        have hz_norm : ‖z.1.2‖ < ‖z₀.2‖ + 1 := (hU_sub z.2).1
-        have hH_low := hC (TotalSpace.mk' (E →L[ℝ] ℝ) z.1.proj p₀)
-        have h0 := apply_le_fenchelLagrangianBundle_add hH_cont hH_sup z.1 0
+        have hz_norm : ‖z.val.snd‖ < ‖z₀.snd‖ + 1 := (hU_sub z.property).1
+        have hH_low := hC (TotalSpace.mk' (E →L[ℝ] ℝ) z.val.proj p₀)
+        have h0 := apply_le_fenchelLagrangianBundle_add hH_cont hH_sup z.val 0
         simp only [zero_apply] at h0; dsimp only at hH_low
-        have hpv : p₀ z.1.2 ≤ ‖p₀‖ * ‖z.1.2‖ := (Real.le_norm_self _).trans (p₀.le_opNorm z.1.2)
-        have hgap : ‖p₀‖ ≤ (‖z₀.2‖ + 2) * ‖p₀‖ - ‖p₀‖ * ‖z.1.2‖ := by nlinarith [norm_nonneg p₀]
-        linarith [hC₀ z.1.proj, le_max_right 1 (C + |C₀| + 1), le_abs_self C₀]
-      have hxb_ec : z.1.proj ∈ ec.baseSet := by simpa [ec, e] using (hU_sub z.2).2.1
-      set q₀ : E →L[ℝ] ℝ := ec.continuousLinearMapAt ℝ z.1.proj p₀
-      have hq₀_eq : q₀ = p₀ ∘L e.symmL ℝ z.1.proj := by
+        have hpv : p₀ z.val.snd ≤ ‖p₀‖ * ‖z.val.snd‖ :=
+          (Real.le_norm_self _).trans (p₀.le_opNorm z.val.snd)
+        have hgap : ‖p₀‖ ≤ (‖z₀.snd‖ + 2) * ‖p₀‖ - ‖p₀‖ * ‖z.val.snd‖ := by
+          nlinarith [norm_nonneg p₀]
+        linarith [hC₀ z.val.proj, le_max_right 1 (C + |C₀| + 1), le_abs_self C₀]
+      have hxb_ec : z.val.proj ∈ ec.baseSet := by simpa [ec, e] using (hU_sub z.property).2.1
+      set q₀ : E →L[ℝ] ℝ := ec.continuousLinearMapAt ℝ z.val.proj p₀
+      have hq₀_eq : q₀ = p₀ ∘L e.symmL ℝ z.val.proj := by
         ext u
-        rw [show q₀ = ec.continuousLinearMapAt ℝ z.1.proj p₀ from rfl,
+        rw [show q₀ = ec.continuousLinearMapAt ℝ z.val.proj p₀ from rfl,
           Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) ec hxb_ec]
         simp [ec, e, hom_trivializationAt, Trivialization.continuousLinearMap_apply,
           Trivial.fiberBundle_trivializationAt', Trivial.continuousLinearMapAt_trivialization]
@@ -815,17 +826,18 @@ theorem continuous_fenchelLagrangianBundle {H : CotangentBundle I M → ℝ}
         have hq₀_norm : ‖q₀‖ ≤ C₁ * ‖p₀‖ := by
           rw [hq₀_eq, mul_comm C₁ ‖p₀‖]
           exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-            (mul_le_mul_of_nonneg_left (hU_sub z.2).2.2.le (norm_nonneg _))
+            (mul_le_mul_of_nonneg_left (hU_sub z.property).2.2.le (norm_nonneg _))
         exact hq₀_norm.trans (mul_le_mul_of_nonneg_left hp₀_norm hC₁_pos.le)
-      have hF_eq : F z q₀ = fenchelLagrangianBundle I H z.1 := by
+      have hF_eq : F z q₀ = fenchelLagrangianBundle I H z.val := by
         dsimp only [F]; rw [ec.symmL_continuousLinearMapAt hxb_ec p₀]; linarith
       rw [← hF_eq]
       exact le_csSup ((isCompact_closedBall (0 : E →L[ℝ] ℝ) R_E).bddAbove_image
         ((hF_cont.comp (Continuous.prodMk_right z)).continuousOn)) (Set.mem_image_of_mem _ hq₀_mem)
     · rintro _ ⟨q, -, rfl⟩
-      have hle := apply_le_fenchelLagrangianBundle_add hH_cont hH_sup z.1 (ec.symmL ℝ z.1.proj q)
+      have hle :=
+        apply_le_fenchelLagrangianBundle_add hH_cont hH_sup z.val (ec.symmL ℝ z.val.proj q)
       dsimp only [F]; linarith
-  have hcont_U : Continuous (fun z : U ↦ fenchelLagrangianBundle I H z.1) := by
+  have hcont_U : Continuous (fun z : U ↦ fenchelLagrangianBundle I H z.val) := by
     simp_rw [hsup_eq]; exact (isCompact_closedBall (0 : E →L[ℝ] ℝ) R_E).continuous_sSup hF_cont
   exact (hU_open.isOpenEmbedding_subtypeVal.continuousAt_iff (x := ⟨z₀, hz₀U⟩)).mp
     hcont_U.continuousAt
@@ -843,15 +855,15 @@ theorem isFiberSuperlinearHamiltonian_fenchelHamiltonian {L : TangentBundle I M 
     obtain ⟨w₀, _, hw₀⟩ := (isCompact_tangentBundle_norm_le (I := I) (M := M) K₁).exists_isMaxOn
       ⟨TotalSpace.mk' E x₀ 0, by simp [hK₁_pos.le]⟩ hL_cont.continuousOn
     refine ⟨max 1 (L w₀), lt_of_lt_of_le one_pos (le_max_left _ _), fun z hz ↦ ?_⟩
-    have hz_pos : 0 < ‖z.2‖ := lt_of_lt_of_le (lt_of_lt_of_le one_pos (le_max_left _ _)) hz
-    have hratio : (K' / K₁) * ‖z.2‖ < ‖z.2‖ := by
+    have hz_pos : 0 < ‖z.snd‖ := lt_of_lt_of_le (lt_of_lt_of_le one_pos (le_max_left _ _)) hz
+    have hratio : (K' / K₁) * ‖z.snd‖ < ‖z.snd‖ := by
       nlinarith [(div_lt_one hK₁_pos).mpr (by dsimp [K₁]; linarith : K' < K₁)]
-    obtain ⟨u, hu_norm, hu_apply⟩ := z.2.exists_lt_apply_of_lt_opNorm hratio
-    let u' : TangentSpace I z.proj := if 0 ≤ z.2 u then u else -u
+    obtain ⟨u, hu_norm, hu_apply⟩ := z.snd.exists_lt_apply_of_lt_opNorm hratio
+    let u' : TangentSpace I z.proj := if 0 ≤ z.snd u then u else -u
     have hu'_norm : ‖u'‖ < 1 := by
-      by_cases hsign : 0 ≤ z.2 u <;> simpa [u', hsign, norm_neg] using hu_norm
-    have hu'_apply : (K' / K₁) * ‖z.2‖ < z.2 u' := by
-      by_cases hsign : 0 ≤ z.2 u
+      by_cases hsign : 0 ≤ z.snd u <;> simpa [u', hsign, norm_neg] using hu_norm
+    have hu'_apply : (K' / K₁) * ‖z.snd‖ < z.snd u' := by
+      by_cases hsign : 0 ≤ z.snd u
       · simpa [u', hsign, Real.norm_of_nonneg hsign] using hu_apply
       · simpa [u', hsign, map_neg, Real.norm_eq_abs, abs_of_neg (lt_of_not_ge hsign)] using hu_apply
     set v : TangentSpace I z.proj := K₁ • u'
@@ -859,10 +871,10 @@ theorem isFiberSuperlinearHamiltonian_fenchelHamiltonian {L : TangentBundle I M 
       rw [norm_smul, Real.norm_of_nonneg hK₁_pos.le]
       exact mul_le_of_le_one_right hK₁_pos.le hu'_norm.le
     have hLv : L (TotalSpace.mk' E z.proj v) ≤ L w₀ := hw₀ (by simpa using hv_norm)
-    have hzv : K' * ‖z.2‖ < z.2 v := by
+    have hzv : K' * ‖z.snd‖ < z.snd v := by
       rw [map_smul, smul_eq_mul]
-      calc K' * ‖z.2‖ = K₁ * ((K' / K₁) * ‖z.2‖) := by field_simp [hK₁_pos.ne']
-        _ < K₁ * z.2 u' := mul_lt_mul_of_pos_left hu'_apply hK₁_pos
+      calc K' * ‖z.snd‖ = K₁ * ((K' / K₁) * ‖z.snd‖) := by field_simp [hK₁_pos.ne']
+        _ < K₁ * z.snd u' := mul_lt_mul_of_pos_left hu'_apply hK₁_pos
     have hYF := apply_le_fenchelHamiltonian_add hL_cont hL_sup z v
     have hK' : 1 ≤ K' - K := by dsimp [K']; linarith [le_max_left K 0]
     nlinarith [(le_max_right 1 (L w₀)).trans hz]
@@ -879,13 +891,13 @@ theorem isFiberSuperlinearLagrangian_fenchelLagrangianBundle {H : CotangentBundl
     obtain ⟨w₀, _, hw₀⟩ := (isCompact_cotangentBundle_norm_le (I := I) (M := M) K₁).exists_isMaxOn
       ⟨TotalSpace.mk' (E →L[ℝ] ℝ) x₀ 0, by simp [hK₁_pos.le]⟩ hH_cont.continuousOn
     refine ⟨max 1 (H w₀), lt_of_lt_of_le one_pos (le_max_left _ _), fun z hz ↦ ?_⟩
-    have hz_pos : 0 < ‖z.2‖ := lt_of_lt_of_le (lt_of_lt_of_le one_pos (le_max_left _ _)) hz
-    obtain ⟨q, hq_norm, hq_apply⟩ := exists_dual_vector ℝ z.2 hz_pos.ne'
+    have hz_pos : 0 < ‖z.snd‖ := lt_of_lt_of_le (lt_of_lt_of_le one_pos (le_max_left _ _)) hz
+    obtain ⟨q, hq_norm, hq_apply⟩ := exists_dual_vector ℝ z.snd hz_pos.ne'
     set p : TangentSpace I z.proj →L[ℝ] ℝ := K₁ • q
     have hp_norm : ‖p‖ ≤ K₁ := by rw [norm_smul, Real.norm_of_nonneg hK₁_pos.le, hq_norm, mul_one]
     have hHp : H (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p) ≤ H w₀ := hw₀ (by simpa using hp_norm)
-    have hpz : p z.2 = K₁ * ‖z.2‖ := by
-      change (K₁ • q) z.2 = K₁ * ‖z.2‖
+    have hpz : p z.snd = K₁ * ‖z.snd‖ := by
+      change (K₁ • q) z.snd = K₁ * ‖z.snd‖
       rw [smul_apply, smul_eq_mul, hq_apply, RCLike.ofReal_real_eq_id, id_eq]
     have hYF := apply_le_fenchelLagrangianBundle_add hH_cont hH_sup z p
     have hK₁ : 1 ≤ K₁ - K := by dsimp [K₁]; linarith [le_max_left K 0]
@@ -914,18 +926,18 @@ theorem fenchelLagrangianBundle_fenchelHamiltonian_apply {L : TangentBundle I M 
   have hf_cont : Continuous f :=
     hL_cont.comp (FiberBundle.totalSpaceMk_isEmbedding E (TangentSpace I) z.proj).continuous
   have hupper : ∀ p : TangentSpace I z.proj →L[ℝ] ℝ,
-      p z.2 - fenchelHamiltonian I L (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p) ≤ L z := fun p ↦ by
+      p z.snd - fenchelHamiltonian I L (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p) ≤ L z := fun p ↦ by
     have hYF :=
-      apply_le_fenchelHamiltonian_add hL_cont hL_sup (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p) z.2
+      apply_le_fenchelHamiltonian_add hL_cont hL_sup (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p) z.snd
     dsimp only at hYF; linarith
   have hbdd : BddAbove (Set.range fun p : TangentSpace I z.proj →L[ℝ] ℝ ↦
-      p z.2 - fenchelHamiltonian I L (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p)) :=
+      p z.snd - fenchelHamiltonian I L (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p)) :=
     ⟨L z, by rintro _ ⟨p, rfl⟩; exact hupper p⟩
   refine le_antisymm (csSup_le ⟨_, ⟨0, rfl⟩⟩ (by rintro _ ⟨p, rfl⟩; exact hupper p))
     (le_of_forall_lt fun b hb ↦ ?_)
   set a : ℝ := (b + L z) / 2
   obtain ⟨p, c, hpc_le, hpc_eq⟩ := (hL_conv z.proj).exists_affine_le_of_lt (𝕜 := ℝ)
-    (Set.mem_univ z.2) (by dsimp [a]; linarith : a < L z) isClosed_univ
+    (Set.mem_univ z.snd) (by dsimp [a]; linarith : a < L z) isClosed_univ
     (hf_cont.lowerSemicontinuous.lowerSemicontinuousOn Set.univ)
   have hH_le : fenchelHamiltonian I L (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p) ≤ -c := by
     rw [fenchelHamiltonian_apply]
@@ -935,7 +947,7 @@ theorem fenchelLagrangianBundle_fenchelHamiltonian_apply {L : TangentBundle I M 
       Function.const_apply, RCLike.re_to_real] at hle
     dsimp only; linarith
   simp only [RCLike.re_to_real] at hpc_eq
-  have ha_le : a ≤ p z.2 - fenchelHamiltonian I L (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p) := by
+  have ha_le : a ≤ p z.snd - fenchelHamiltonian I L (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj p) := by
     linarith
   exact (show b < a by dsimp [a]; linarith).trans_le (ha_le.trans (le_csSup hbdd ⟨p, rfl⟩))
 
@@ -961,17 +973,18 @@ theorem fenchelHamiltonian_fenchelLagrangianBundle_apply {H : CotangentBundle I 
     (FiberBundle.totalSpaceMk_isEmbedding (E →L[ℝ] ℝ)
       (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) z.proj).continuous
   have hupper : ∀ v : TangentSpace I z.proj,
-      z.2 v - fenchelLagrangianBundle I H (TotalSpace.mk' E z.proj v) ≤ H z := fun v ↦ by
-    have hYF := apply_le_fenchelLagrangianBundle_add hH_cont hH_sup (TotalSpace.mk' E z.proj v) z.2
+      z.snd v - fenchelLagrangianBundle I H (TotalSpace.mk' E z.proj v) ≤ H z := fun v ↦ by
+    have hYF :=
+      apply_le_fenchelLagrangianBundle_add hH_cont hH_sup (TotalSpace.mk' E z.proj v) z.snd
     dsimp only at hYF; linarith
   have hbdd : BddAbove (Set.range fun v : TangentSpace I z.proj ↦
-      z.2 v - fenchelLagrangianBundle I H (TotalSpace.mk' E z.proj v)) :=
+      z.snd v - fenchelLagrangianBundle I H (TotalSpace.mk' E z.proj v)) :=
     ⟨H z, by rintro _ ⟨v, rfl⟩; exact hupper v⟩
   refine le_antisymm (csSup_le ⟨_, ⟨0, rfl⟩⟩ (by rintro _ ⟨v, rfl⟩; exact hupper v))
     (le_of_forall_lt fun b hb ↦ ?_)
   set a : ℝ := (b + H z) / 2
   obtain ⟨Λ, c, hΛc_le, hΛc_eq⟩ := (hH_conv z.proj).exists_affine_le_of_lt (𝕜 := ℝ)
-    (Set.mem_univ z.2) (by dsimp [a]; linarith : a < H z) isClosed_univ
+    (Set.mem_univ z.snd) (by dsimp [a]; linarith : a < H z) isClosed_univ
     (hg_cont.lowerSemicontinuous.lowerSemicontinuousOn Set.univ)
   let Λ' : Module.Dual ℝ (Module.Dual ℝ (TangentSpace I z.proj)) :=
     Λ.toLinearMap.comp LinearMap.toContinuousLinearMap.toLinearMap
@@ -987,8 +1000,8 @@ theorem fenchelHamiltonian_fenchelLagrangianBundle_apply {H : CotangentBundle I 
       Function.const_apply, RCLike.re_to_real] at hle
     dsimp only; rw [hv_apply q]; linarith
   simp only [RCLike.re_to_real] at hΛc_eq
-  have ha_le : a ≤ z.2 v - fenchelLagrangianBundle I H (TotalSpace.mk' E z.proj v) := by
-    rw [hv_apply z.2]; linarith
+  have ha_le : a ≤ z.snd v - fenchelLagrangianBundle I H (TotalSpace.mk' E z.proj v) := by
+    rw [hv_apply z.snd]; linarith
   exact (show b < a by dsimp [a]; linarith).trans_le (ha_le.trans (le_csSup hbdd ⟨v, rfl⟩))
 
 /-- **Fenchel–Moreau biconjugation** for a continuous fiberwise convex superlinear Hamiltonian:
@@ -1013,16 +1026,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- The **sublevel coercivity bound** `sup {‖z.2‖ | H z ≤ c}` of a Hamiltonian `H` at energy
 level `c : ℝ`. -/
 noncomputable def coercivityBound (H : CotangentBundle I M → ℝ) (c : ℝ) : ℝ :=
-  sSup {r : ℝ | ∃ z : CotangentBundle I M, H z ≤ c ∧ ‖z.2‖ = r}
+  sSup {r : ℝ | ∃ z : CotangentBundle I M, H z ≤ c ∧ ‖z.snd‖ = r}
 
 /-- Definitional equality for `Dynamics.coercivityBound`. -/
 lemma coercivityBound_def (H : CotangentBundle I M → ℝ) (c : ℝ) :
-    coercivityBound I H c = sSup {r : ℝ | ∃ z : CotangentBundle I M, H z ≤ c ∧ ‖z.2‖ = r} := rfl
+    coercivityBound I H c = sSup {r : ℝ | ∃ z : CotangentBundle I M, H z ≤ c ∧ ‖z.snd‖ = r} := rfl
 
 /-- Unfolding equality for `Dynamics.coercivityBound`. -/
 @[simp, grind =]
 lemma coercivityBound_apply (H : CotangentBundle I M → ℝ) (c : ℝ) :
-    coercivityBound I H c = sSup {r : ℝ | ∃ z : CotangentBundle I M, H z ≤ c ∧ ‖z.2‖ = r} := rfl
+    coercivityBound I H c = sSup {r : ℝ | ∃ z : CotangentBundle I M, H z ≤ c ∧ ‖z.snd‖ = r} := rfl
 
 variable {I}
 
@@ -1030,12 +1043,12 @@ variable {I}
 are bounded above. -/
 theorem bddAbove_norm_setOf_le {H : CotangentBundle I M → ℝ}
     (hH_sup : IsFiberSuperlinearHamiltonian I H) (c : ℝ) :
-    BddAbove {r : ℝ | ∃ z : CotangentBundle I M, H z ≤ c ∧ ‖z.2‖ = r} := by
+    BddAbove {r : ℝ | ∃ z : CotangentBundle I M, H z ≤ c ∧ ‖z.snd‖ = r} := by
   obtain ⟨R, _, htail⟩ := hH_sup 1
   refine ⟨max R c, ?_⟩
   rintro r ⟨z, hzc, rfl⟩
   by_contra hgt
-  have hlt : max R c < ‖z.2‖ := lt_of_not_ge hgt
+  have hlt : max R c < ‖z.snd‖ := lt_of_not_ge hgt
   linarith [htail z ((le_max_left R c).trans hlt.le), (le_max_right R c).trans_lt hlt]
 
 /-- Every covector `z` in the `c`-sublevel set `{z | H z ≤ c}` of a fiberwise superlinear
@@ -1043,7 +1056,7 @@ Hamiltonian satisfies `‖z.2‖ ≤ coercivityBound I H c`. -/
 theorem norm_le_coercivityBound {H : CotangentBundle I M → ℝ}
     (hH_sup : IsFiberSuperlinearHamiltonian I H) {c : ℝ} {z : CotangentBundle I M}
     (hz : H z ≤ c) :
-    ‖z.2‖ ≤ coercivityBound I H c :=
+    ‖z.snd‖ ≤ coercivityBound I H c :=
   le_csSup (bddAbove_norm_setOf_le hH_sup c) ⟨z, hz, rfl⟩
 
 /-- When the `c`-sublevel set `{z | H z ≤ c}` is nonempty, `0 ≤ coercivityBound I H c`. -/
@@ -1052,7 +1065,7 @@ theorem coercivityBound_nonneg {H : CotangentBundle I M → ℝ}
     (hne : ∃ z : CotangentBundle I M, H z ≤ c) :
     0 ≤ coercivityBound I H c := by
   obtain ⟨z, hz⟩ := hne
-  exact (norm_nonneg z.2).trans (norm_le_coercivityBound hH_sup hz)
+  exact (norm_nonneg z.snd).trans (norm_le_coercivityBound hH_sup hz)
 
 /-- Sublevel sets `{z : CotangentBundle I M | H z ≤ c}` of a continuous fiberwise superlinear
 Hamiltonian over a compact manifold are compact. -/

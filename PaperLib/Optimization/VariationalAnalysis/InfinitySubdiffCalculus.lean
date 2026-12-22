@@ -38,6 +38,11 @@ lower semicontinuous functions in real inner product spaces:
   `VariationalAnalysis.horizonSubdiffAtInfinity_add_subset`,
   `VariationalAnalysis.singularQualificationAtInfinity_of_isLipschitzAtInfinity`.
 - Non-vacuity witness `VariationalAnalysis.exists_nonempty_compact_limitingSubdiffAtInfinity`.
+
+## References
+
+* Nguyen Van Tuyen, *On error bounds and optimality conditions at infinity*, arXiv:2311.01758
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

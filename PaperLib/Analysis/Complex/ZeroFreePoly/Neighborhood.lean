@@ -37,6 +37,11 @@ its open `δ`-neighborhood `Complex.unitIntervalNbhd δ = {z : ℂ | infDist z u
   `Complex.one_mem_unitIntervalNbhd`, `Complex.ofReal_mem_unitIntervalNbhd`,
   `Complex.unitIntervalNbhd_mono`, `Complex.mem_unitIntervalNbhd_of_infDist_le`,
   `Complex.isSimplyConnected_unitIntervalNbhd`.
+
+## References
+
+* Alexander Barvinok, *Computing the probability of intersection*, arXiv:2507.10329 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

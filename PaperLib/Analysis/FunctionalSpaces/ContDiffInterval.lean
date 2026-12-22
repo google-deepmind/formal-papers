@@ -46,6 +46,12 @@ instances uniformly without `[Fact ...]` assumptions.
 * `ContDiffIcc.not_finiteDimensional_contDiffIcc`, `ContDiffIcc.norm_ofContDiffOn_sq`,
   `ContDiffIcc.not_exists_contDiffIcc_one_abs`: infinite-dimensionality, quadratic norm benchmark,
   and failure of $C^1([-1, 1], \mathbb{R})$ regularity for $t \mapsto |t|$.
+
+## References
+
+* Alessandro Calamai, Gennaro Infante, *On fourth order retarded equations with functional
+  boundary conditions: a unified approach*, arXiv:2209.04619 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -113,7 +119,7 @@ theorem extend_apply (u : ContDiffIcc k a b F) (t : ℝ) :
 
 @[simp, grind =]
 theorem extend_coe (u : ContDiffIcc k a b F) (x : Set.Icc a b) : u.extend x = u x := by
-  have hab : a ≤ b := x.2.1.trans x.2.2
+  have hab : a ≤ b := x.property.1.trans x.property.2
   simp [extend_apply, hab]
 
 /-- On `Set.Icc a b`, `ContDiffIcc.extend` agrees with `u`. -/
@@ -201,7 +207,7 @@ within-interval derivative of the ambient map `g`. -/
 theorem ofContDiffOn_derivMap_apply (g : ℝ → F) (hg : ContDiffOn ℝ k g (Set.Icc a b))
     (j : Fin (k + 1)) (x : Set.Icc a b) :
     (ofContDiffOn g hg).derivMap j x = iteratedDerivWithin j g (Set.Icc a b) x :=
-  iteratedDerivWithin_congr (eqOn_extend_ofContDiffOn g hg) x.2
+  iteratedDerivWithin_congr (eqOn_extend_ofContDiffOn g hg) x.property
 
 /-- On a singleton interval `a = b`, every derivative of order `j ≠ 0` vanishes identically. -/
 theorem derivMap_eq_zero_of_eq (hab : a = b) {j : Fin (k + 1)} (hj : j ≠ 0)
@@ -209,18 +215,18 @@ theorem derivMap_eq_zero_of_eq (hab : a = b) {j : Fin (k + 1)} (hj : j ≠ 0)
   ext x
   obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (Fin.val_ne_zero_iff.mpr hj)
   have hsub : (Set.Icc a b).Subsingleton := Set.subsingleton_Icc_of_ge hab.symm.le
-  have hnotacc : ¬ AccPt x.1 (𝓟 (Set.Icc a b)) := fun hacc ↦ by
-    have hEmpty : ({x.1}ᶜ ∩ Set.Icc a b : Set ℝ) = ∅ := by
+  have hnotacc : ¬ AccPt x.val (𝓟 (Set.Icc a b)) := fun hacc ↦ by
+    have hEmpty : ({x.val}ᶜ ∩ Set.Icc a b : Set ℝ) = ∅ := by
       ext y
       simp only [Set.mem_inter_iff, Set.mem_compl_singleton_iff, Set.mem_empty_iff_false,
         iff_false, not_and]
-      exact fun hyne hy ↦ hyne (hsub hy x.2)
-    have hmem : ({x.1}ᶜ ∩ Set.Icc a b : Set ℝ) ∈ 𝓝[≠] x.1 ⊓ 𝓟 (Set.Icc a b) :=
+      exact fun hyne hy ↦ hyne (hsub hy x.property)
+    have hmem : ({x.val}ᶜ ∩ Set.Icc a b : Set ℝ) ∈ 𝓝[≠] x.val ⊓ 𝓟 (Set.Icc a b) :=
       Filter.inter_mem_inf self_mem_nhdsWithin (mem_principal_self _)
     rw [hEmpty] at hmem
     exact hacc.ne (empty_mem_iff_bot.mp hmem)
   rw [derivMap_apply_eq_iteratedDerivWithin, hm, iteratedDerivWithin_succ,
-    derivWithin_zero_of_not_accPt hnotacc, ContinuousMap.zero_apply]
+    derivWithin_zero_of_not_accPt hnotacc, zero_apply]
 
 /-- Construct an element of `ContDiffIcc k a b F` on a nondegenerate interval `a < b` from a
 continuous interior derivative jet `(J m)_{0 ≤ m ≤ k}`. -/
@@ -261,9 +267,9 @@ theorem ofJet_derivMap_apply {J : ℕ → ℝ → F} (hab : a < b)
     (ofJet hab hc hd).derivMap j x = J j x := by
   have hext : Set.EqOn (ofJet hab hc hd).extend (J 0) (Set.Icc a b) :=
     fun _ ht ↦ extend_of_mem (ofJet hab hc hd) ht
-  rw [derivMap_apply_eq_iteratedDerivWithin, iteratedDerivWithin_congr hext x.2]
+  rw [derivMap_apply_eq_iteratedDerivWithin, iteratedDerivWithin_congr hext x.property]
   exact TauCeti.eqOn_iteratedDerivWithin_Icc_of_continuous_jet hab
-    (Set.eqOn_refl _ _) hc hd (Fin.is_le j) x.2
+    (Set.eqOn_refl _ _) hc hd (Fin.is_le j) x.property
 
 end DerivMap
 
@@ -366,9 +372,9 @@ theorem derivMap_add (u v : ContDiffIcc k a b F) (j : Fin (k + 1)) :
   rcases lt_trichotomy a b with hab | hab | hba
   · ext x
     rw [derivMap_apply_eq_iteratedDerivWithin, extend_add,
-      iteratedDerivWithin_add x.2 (uniqueDiffOn_Icc hab)
-        ((u.contDiffOn_extend x x.2).of_le (by exact_mod_cast Fin.is_le j))
-        ((v.contDiffOn_extend x x.2).of_le (by exact_mod_cast Fin.is_le j))]
+      iteratedDerivWithin_add x.property (uniqueDiffOn_Icc hab)
+        ((u.contDiffOn_extend x x.property).of_le (by exact_mod_cast Fin.is_le j))
+        ((v.contDiffOn_extend x x.property).of_le (by exact_mod_cast Fin.is_le j))]
     rfl
   · by_cases hj : j = 0
     · subst hj
@@ -376,7 +382,7 @@ theorem derivMap_add (u v : ContDiffIcc k a b F) (j : Fin (k + 1)) :
       simp
     · simp [derivMap_eq_zero_of_eq hab hj]
   · ext x
-    exact False.elim (lt_irrefl a ((x.2.1.trans x.2.2).trans_lt hba))
+    exact False.elim (lt_irrefl a ((x.property.1.trans x.property.2).trans_lt hba))
 
 @[simp, grind =]
 theorem derivMap_neg (u : ContDiffIcc k a b F) (j : Fin (k + 1)) :
@@ -494,7 +500,7 @@ theorem isClosed_range_jetIsometry :
       have hdiff : DifferentiableWithinAt ℝ
           (iteratedDerivWithin m u.extend (Set.Icc a b)) (Set.Icc a b) t :=
         u.contDiffOn_extend.differentiableOn_iteratedDerivWithin
-          (by exact_mod_cast m.isLt) (uniqueDiffOn_Icc hab) t t.2
+          (by exact_mod_cast m.isLt) (uniqueDiffOn_Icc hab) t t.property
       have hderiv : HasDerivWithinAt (iteratedDerivWithin m u.extend (Set.Icc a b))
           (u.derivMap m.succ t) (Set.Icc a b) t := by
         simpa [derivMap_apply_eq_iteratedDerivWithin, Fin.val_succ, iteratedDerivWithin_succ]
@@ -558,7 +564,8 @@ theorem isClosed_range_jetIsometry :
         have hx : x = ⟨a, ha⟩ := Subsingleton.elim x ⟨a, ha⟩
         simp [hx]
       · simp [derivMap_eq_zero_of_eq hab hj, hJ j hj]
-  · have : IsEmpty (Set.Icc a b) := ⟨fun x ↦ lt_irrefl a ((x.2.1.trans x.2.2).trans_lt hba)⟩
+  · have : IsEmpty (Set.Icc a b) :=
+    ⟨fun x ↦ lt_irrefl a ((x.property.1.trans x.property.2).trans_lt hba)⟩
     have hsub : (Set.range (jetIsometry (k := k) (a := a) (b := b) (F := F))).Subsingleton :=
       Set.subsingleton_of_subsingleton
     exact hsub.isClosed
@@ -620,7 +627,7 @@ theorem norm_derivMap_eq_sSup (hab : a ≤ b) (u : ContDiffIcc k a b F) (j : Fin
   refine le_antisymm ?_ ?_
   · rw [(u.derivMap j).norm_le_of_nonempty]
     intro x
-    exact le_csSup hbdd ⟨x.1, x.2, rfl⟩
+    exact le_csSup hbdd ⟨x.val, x.property, rfl⟩
   · refine csSup_le hne ?_
     rintro _ ⟨t, ht, rfl⟩
     exact (u.derivMap j).norm_coe_le_norm ⟨t, ht⟩
@@ -650,19 +657,19 @@ private noncomputable def restrictLinear {a b c d : ℝ} (hac : a ≤ c) (hdb : 
   toFun u := ofContDiffOn u.extend (u.contDiffOn_extend.mono (Set.Icc_subset_Icc hac hdb))
   map_add' u v := by
     ext x
-    have hx : x.1 ∈ Set.Icc a b := Set.Icc_subset_Icc hac hdb x.2
+    have hx : x.val ∈ Set.Icc a b := Set.Icc_subset_Icc hac hdb x.property
     simp only [ofContDiffOn_apply, add_apply, u.extend_of_mem hx, v.extend_of_mem hx,
       (u + v).extend_of_mem hx]
   map_smul' r u := by
     ext x
-    have hx : x.1 ∈ Set.Icc a b := Set.Icc_subset_Icc hac hdb x.2
+    have hx : x.val ∈ Set.Icc a b := Set.Icc_subset_Icc hac hdb x.property
     simp only [ofContDiffOn_apply, RingHom.id_apply, smul_apply, u.extend_of_mem hx,
       (r • u).extend_of_mem hx]
 
 private lemma restrictLinear_derivMap_apply_of_lt {a b c d : ℝ} (hac : a ≤ c) (hdb : d ≤ b)
     (hcd : c < d) (u : ContDiffIcc k a b F) (j : Fin (k + 1)) (x : Set.Icc c d) :
     (restrictLinear hac hdb u).derivMap j x =
-      u.derivMap j ⟨x.1, Set.Icc_subset_Icc hac hdb x.2⟩ := by
+      u.derivMap j ⟨x.val, Set.Icc_subset_Icc hac hdb x.property⟩ := by
   have hab : a < b := (hac.trans_lt hcd).trans_le hdb
   have hsub : Set.Icc c d ⊆ Set.Icc a b := Set.Icc_subset_Icc hac hdb
   let J : ℕ → ℝ → F := fun m ↦ iteratedDerivWithin m u.extend (Set.Icc a b)
@@ -677,7 +684,8 @@ private lemma restrictLinear_derivMap_apply_of_lt {a b c d : ℝ} (hac : a ≤ c
     have htab : t ∈ Set.Ioo a b := Set.Ioo_subset_Ioo hac hdb ht
     exact u.contDiffOn_extend.hasDerivAt_iteratedDerivWithin (by exact_mod_cast hm)
       (Icc_mem_nhds htab.1 htab.2)
-  exact TauCeti.eqOn_iteratedDerivWithin_Icc_of_continuous_jet hcd hzero hc hd (Fin.is_le j) x.2
+  exact TauCeti.eqOn_iteratedDerivWithin_Icc_of_continuous_jet hcd hzero hc hd
+    (Fin.is_le j) x.property
 
 private lemma norm_restrictLinear_le {a b c d : ℝ} (hac : a ≤ c) (hdb : d ≤ b)
     (u : ContDiffIcc k a b F) : ‖restrictLinear hac hdb u‖ ≤ ‖u‖ := by
@@ -690,13 +698,13 @@ private lemma norm_restrictLinear_le {a b c d : ℝ} (hac : a ≤ c) (hdb : d �
     exact u.norm_derivMap_apply_le j _
   · by_cases hj : j = 0
     · subst hj
-      have hx : x.1 ∈ Set.Icc a b := Set.Icc_subset_Icc hac hdb x.2
+      have hx : x.val ∈ Set.Icc a b := Set.Icc_subset_Icc hac hdb x.property
       rw [derivMap_zero_apply]
-      change ‖u.extend x.1‖ ≤ ‖u‖
+      change ‖u.extend x.val‖ ≤ ‖u‖
       rw [u.extend_of_mem hx]
       exact u.norm_apply_le _
     · simp [derivMap_eq_zero_of_eq hcd hj]
-  · exact False.elim (lt_irrefl c ((x.2.1.trans x.2.2).trans_lt hdc))
+  · exact False.elim (lt_irrefl c ((x.property.1.trans x.property.2).trans_lt hdc))
 
 /-- Norm-nonincreasing continuous linear restriction map
 $C^k([a, b], F) \to C^k([c, d], F)$ for $a \le c$ and $d \le b$. -/
@@ -706,14 +714,15 @@ noncomputable def restrictCLM {a b c d : ℝ} (hac : a ≤ c) (hdb : d ≤ b) :
 
 /-- Pointwise characterization of `ContDiffIcc.restrictCLM`. -/
 theorem restrictCLM_def {a b c d : ℝ} (hac : a ≤ c) (hdb : d ≤ b) (u : ContDiffIcc k a b F) :
-    ⇑(restrictCLM hac hdb u) = fun x : Set.Icc c d ↦ u ⟨x.1, Set.Icc_subset_Icc hac hdb x.2⟩ := by
+    ⇑(restrictCLM hac hdb u) =
+      fun x : Set.Icc c d ↦ u ⟨x.val, Set.Icc_subset_Icc hac hdb x.property⟩ := by
   ext x
-  simp [restrictCLM, restrictLinear, u.extend_of_mem (Set.Icc_subset_Icc hac hdb x.2)]
+  simp [restrictCLM, restrictLinear, u.extend_of_mem (Set.Icc_subset_Icc hac hdb x.property)]
 
 @[simp, grind =]
 theorem restrictCLM_apply {a b c d : ℝ} (hac : a ≤ c) (hdb : d ≤ b)
     (u : ContDiffIcc k a b F) (x : Set.Icc c d) :
-    restrictCLM hac hdb u x = u ⟨x.1, Set.Icc_subset_Icc hac hdb x.2⟩ := by
+    restrictCLM hac hdb u x = u ⟨x.val, Set.Icc_subset_Icc hac hdb x.property⟩ := by
   rw [restrictCLM_def]
 
 /-- On a nondegenerate subinterval `c < d`, restricting commutes with all iterated within-interval
@@ -721,7 +730,7 @@ derivatives `derivMap j`. -/
 theorem restrictCLM_derivMap_apply_of_lt {a b c d : ℝ} (hac : a ≤ c) (hdb : d ≤ b) (hcd : c < d)
     (u : ContDiffIcc k a b F) (j : Fin (k + 1)) (x : Set.Icc c d) :
     (restrictCLM hac hdb u).derivMap j x =
-      u.derivMap j ⟨x.1, Set.Icc_subset_Icc hac hdb x.2⟩ :=
+      u.derivMap j ⟨x.val, Set.Icc_subset_Icc hac hdb x.property⟩ :=
   restrictLinear_derivMap_apply_of_lt hac hdb hcd u j x
 
 /-- Subinterval restriction is norm-nonincreasing in `ContDiffIcc`. -/
@@ -739,34 +748,36 @@ theorem norm_restrictCLM_le {a b c d : ℝ} (hac : a ≤ c) (hdb : d ≤ b) :
 $u \in C^k([a - r, b], F)$, and $t \in [a, b]$ by $u_t(\theta) = u(t + \theta)$. -/
 noncomputable def translateSegment {r a b : ℝ} (hr : 0 < r)
     (u : ContDiffIcc k (a - r) b F) (t : Set.Icc a b) : ContDiffIcc k (-r) 0 F :=
-  ofJet (J := fun m s ↦ iteratedDerivWithin m u.extend (Set.Icc (a - r) b) (t.1 + s))
+  ofJet (J := fun m s ↦ iteratedDerivWithin m u.extend (Set.Icc (a - r) b) (t.val + s))
     (by linarith [hr])
     (fun m hm ↦ by
-      have habr : a - r < b := by linarith [t.2.1, t.2.2, hr]
+      have habr : a - r < b := by linarith [t.property.1, t.property.2, hr]
       exact (u.contDiffOn_extend.continuousOn_iteratedDerivWithin (by exact_mod_cast hm)
         (uniqueDiffOn_Icc habr)).comp (continuousOn_const.add continuousOn_id)
-        (fun s hs ↦ ⟨by linarith [t.2.1, hs.1], by linarith [t.2.2, hs.2]⟩))
+        (fun s hs ↦ ⟨by linarith [t.property.1, hs.1], by linarith [t.property.2, hs.2]⟩))
     (fun m hm s hs ↦ by
-      have hts : t.1 + s ∈ Set.Ioo (a - r) b :=
-        ⟨by linarith [t.2.1, hs.1], by linarith [t.2.2, hs.2]⟩
+      have hts : t.val + s ∈ Set.Ioo (a - r) b :=
+        ⟨by linarith [t.property.1, hs.1], by linarith [t.property.2, hs.2]⟩
       have hderiv := u.contDiffOn_extend.hasDerivAt_iteratedDerivWithin (by exact_mod_cast hm)
         (Icc_mem_nhds hts.1 hts.2)
-      simpa [Function.comp_def] using hderiv.scomp s ((hasDerivAt_id' s).const_add t.1))
+      simpa [Function.comp_def] using hderiv.scomp s ((hasDerivAt_id' s).const_add t.val))
 
 @[simp, grind =]
 theorem translateSegment_apply {r a b : ℝ} (hr : 0 < r)
     (u : ContDiffIcc k (a - r) b F) (t : Set.Icc a b) (θ : Set.Icc (-r) 0) :
     translateSegment hr u t θ =
-      u ⟨t.1 + θ.1, ⟨by linarith [t.2.1, θ.2.1], by linarith [t.2.2, θ.2.2]⟩⟩ := by
-  have hmem : t.1 + θ.1 ∈ Set.Icc (a - r) b :=
-    ⟨by linarith [t.2.1, θ.2.1], by linarith [t.2.2, θ.2.2]⟩
+      u ⟨t.val + θ.val, ⟨by linarith [t.property.1, θ.property.1], by linarith [t.property.2,
+        θ.property.2]⟩⟩ := by
+  have hmem : t.val + θ.val ∈ Set.Icc (a - r) b :=
+    ⟨by linarith [t.property.1, θ.property.1], by linarith [t.property.2, θ.property.2]⟩
   simp [translateSegment, u.extend_of_mem hmem]
 
 /-- Function-level characterization of `ContDiffIcc.translateSegment` on `[-r, 0]`. -/
 theorem translateSegment_def {r a b : ℝ} (hr : 0 < r)
     (u : ContDiffIcc k (a - r) b F) (t : Set.Icc a b) :
     ⇑(translateSegment hr u t) = fun θ : Set.Icc (-r) 0 ↦
-      u ⟨t.1 + θ.1, ⟨by linarith [t.2.1, θ.2.1], by linarith [t.2.2, θ.2.2]⟩⟩ := by
+      u ⟨t.val + θ.val, ⟨by linarith [t.property.1, θ.property.1], by linarith [t.property.2,
+        θ.property.2]⟩⟩ := by
   ext θ
   exact translateSegment_apply hr u t θ
 
@@ -775,7 +786,9 @@ are given by translating `u.derivMap j`. -/
 theorem translateSegment_derivMap_apply {r a b : ℝ} (hr : 0 < r)
     (u : ContDiffIcc k (a - r) b F) (t : Set.Icc a b) (j : Fin (k + 1)) (θ : Set.Icc (-r) 0) :
     (translateSegment hr u t).derivMap j θ =
-      u.derivMap j ⟨t.1 + θ.1, ⟨by linarith [t.2.1, θ.2.1], by linarith [t.2.2, θ.2.2]⟩⟩ := by
+      u.derivMap j ⟨t.val +
+        θ.val, ⟨by linarith [t.property.1, θ.property.1], by linarith [t.property.2,
+          θ.property.2]⟩⟩ := by
   rw [translateSegment, ofJet_derivMap_apply]
   rfl
 
@@ -805,11 +818,12 @@ theorem continuous_translateSegment {r a b : ℝ} (hr : 0 < r)
     refine ⟨δ, hδ, fun t₂ ht₂ ↦ (ContinuousMap.dist_lt_iff hε).mpr fun θ ↦ ?_⟩
     simp only [Function.comp_apply, jetIsometry_apply, translateSegment_derivMap_apply]
     refine hunif ?_
-    change |t₂.1 + θ.1 - (t₁.1 + θ.1)| < δ
-    have hdist : |t₂.1 - t₁.1| < δ := ht₂
+    change |t₂.val + θ.val - (t₁.val + θ.val)| < δ
+    have hdist : |t₂.val - t₁.val| < δ := ht₂
     simpa [add_sub_add_right_eq_sub] using hdist
   · have hba : b < a := not_le.mp hab
-    have : IsEmpty (Set.Icc a b) := ⟨fun x ↦ lt_irrefl a ((x.2.1.trans x.2.2).trans_lt hba)⟩
+    have : IsEmpty (Set.Icc a b) :=
+      ⟨fun x ↦ lt_irrefl a ((x.property.1.trans x.property.2).trans_lt hba)⟩
     exact continuous_of_discreteTopology
 
 private noncomputable def glueJet {a c b : ℝ} (hac : a < c) (hcb : c < b)
@@ -932,10 +946,10 @@ theorem glue_derivMap_apply_left {a c b : ℝ} (hac : a < c) (hcb : c < b)
     (u : ContDiffIcc k a c F) (v : ContDiffIcc k c b F)
     (hmatch : ∀ j : Fin (k + 1),
       u.derivMap j ⟨c, ⟨hac.le, le_rfl⟩⟩ = v.derivMap j ⟨c, ⟨le_rfl, hcb.le⟩⟩)
-    (j : Fin (k + 1)) (x : Set.Icc a b) (hx : x.1 ≤ c) :
-    (glue hac hcb u v hmatch).derivMap j x = u.derivMap j ⟨x.1, ⟨x.2.1, hx⟩⟩ := by
+    (j : Fin (k + 1)) (x : Set.Icc a b) (hx : x.val ≤ c) :
+    (glue hac hcb u v hmatch).derivMap j x = u.derivMap j ⟨x.val, ⟨x.property.1, hx⟩⟩ := by
   rw [glue, ofJet_derivMap_apply, glueJet_eq_left hac hcb u v j.isLt hx,
-    Set.projIcc_of_mem hac.le ⟨x.2.1, hx⟩]
+    Set.projIcc_of_mem hac.le ⟨x.property.1, hx⟩]
 
 /-- On `[c, b]`, every iterated within-interval derivative of `glue hac hcb u v hmatch` agrees with
 the corresponding derivative of `v`. -/
@@ -943,18 +957,18 @@ theorem glue_derivMap_apply_right {a c b : ℝ} (hac : a < c) (hcb : c < b)
     (u : ContDiffIcc k a c F) (v : ContDiffIcc k c b F)
     (hmatch : ∀ j : Fin (k + 1),
       u.derivMap j ⟨c, ⟨hac.le, le_rfl⟩⟩ = v.derivMap j ⟨c, ⟨le_rfl, hcb.le⟩⟩)
-    (j : Fin (k + 1)) (x : Set.Icc a b) (hx : c ≤ x.1) :
-    (glue hac hcb u v hmatch).derivMap j x = v.derivMap j ⟨x.1, ⟨hx, x.2.2⟩⟩ := by
+    (j : Fin (k + 1)) (x : Set.Icc a b) (hx : c ≤ x.val) :
+    (glue hac hcb u v hmatch).derivMap j x = v.derivMap j ⟨x.val, ⟨hx, x.property.2⟩⟩ := by
   rw [glue, ofJet_derivMap_apply, glueJet_eq_right hac hcb u v hmatch j.isLt hx,
-    Set.projIcc_of_mem hcb.le ⟨hx, x.2.2⟩]
+    Set.projIcc_of_mem hcb.le ⟨hx, x.property.2⟩]
 
 /-- On `[a, c]`, `glue hac hcb u v hmatch` evaluates to `u`. -/
 theorem glue_apply_left {a c b : ℝ} (hac : a < c) (hcb : c < b)
     (u : ContDiffIcc k a c F) (v : ContDiffIcc k c b F)
     (hmatch : ∀ j : Fin (k + 1),
       u.derivMap j ⟨c, ⟨hac.le, le_rfl⟩⟩ = v.derivMap j ⟨c, ⟨le_rfl, hcb.le⟩⟩)
-    (x : Set.Icc a b) (hx : x.1 ≤ c) :
-    glue hac hcb u v hmatch x = u ⟨x.1, ⟨x.2.1, hx⟩⟩ := by
+    (x : Set.Icc a b) (hx : x.val ≤ c) :
+    glue hac hcb u v hmatch x = u ⟨x.val, ⟨x.property.1, hx⟩⟩ := by
   simpa using glue_derivMap_apply_left hac hcb u v hmatch 0 x hx
 
 /-- On `[c, b]`, `glue hac hcb u v hmatch` evaluates to `v`. -/
@@ -962,8 +976,8 @@ theorem glue_apply_right {a c b : ℝ} (hac : a < c) (hcb : c < b)
     (u : ContDiffIcc k a c F) (v : ContDiffIcc k c b F)
     (hmatch : ∀ j : Fin (k + 1),
       u.derivMap j ⟨c, ⟨hac.le, le_rfl⟩⟩ = v.derivMap j ⟨c, ⟨le_rfl, hcb.le⟩⟩)
-    (x : Set.Icc a b) (hx : c ≤ x.1) :
-    glue hac hcb u v hmatch x = v ⟨x.1, ⟨hx, x.2.2⟩⟩ := by
+    (x : Set.Icc a b) (hx : c ≤ x.val) :
+    glue hac hcb u v hmatch x = v ⟨x.val, ⟨hx, x.property.2⟩⟩ := by
   simpa using glue_derivMap_apply_right hac hcb u v hmatch 0 x hx
 
 /-- Piecewise formula for `ContDiffIcc.glue` at every point of `Set.Icc a b`. -/
@@ -973,8 +987,9 @@ theorem glue_def {a c b : ℝ} (hac : a < c) (hcb : c < b)
       u.derivMap j ⟨c, ⟨hac.le, le_rfl⟩⟩ = v.derivMap j ⟨c, ⟨le_rfl, hcb.le⟩⟩)
     (x : Set.Icc a b) :
     glue hac hcb u v hmatch x =
-      if hx : x.1 ≤ c then u ⟨x.1, ⟨x.2.1, hx⟩⟩ else v ⟨x.1, ⟨le_of_not_ge hx, x.2.2⟩⟩ := by
-  by_cases hx : x.1 ≤ c
+      if hx : x.val ≤
+        c then u ⟨x.val, ⟨x.property.1, hx⟩⟩ else v ⟨x.val, ⟨le_of_not_ge hx, x.property.2⟩⟩ := by
+  by_cases hx : x.val ≤ c
   · rw [dite_eq_left_of_eq_true (eq_true hx)]
     exact glue_apply_left hac hcb u v hmatch x hx
   · rw [dite_eq_right_of_eq_false (eq_false hx)]
@@ -988,7 +1003,8 @@ theorem restrictCLM_glue_left {a c b : ℝ} (hac : a < c) (hcb : c < b)
     restrictCLM le_rfl hcb.le (glue hac hcb u v hmatch) = u := by
   ext x
   rw [restrictCLM_apply]
-  exact glue_apply_left hac hcb u v hmatch ⟨x.1, ⟨x.2.1, x.2.2.trans hcb.le⟩⟩ x.2.2
+  exact glue_apply_left hac hcb u v hmatch ⟨x.val, ⟨x.property.1,
+    x.property.2.trans hcb.le⟩⟩ x.property.2
 
 @[simp, grind =]
 theorem restrictCLM_glue_right {a c b : ℝ} (hac : a < c) (hcb : c < b)
@@ -998,7 +1014,8 @@ theorem restrictCLM_glue_right {a c b : ℝ} (hac : a < c) (hcb : c < b)
     restrictCLM hac.le le_rfl (glue hac hcb u v hmatch) = v := by
   ext x
   rw [restrictCLM_apply]
-  exact glue_apply_right hac hcb u v hmatch ⟨x.1, ⟨hac.le.trans x.2.1, x.2.2⟩⟩ x.2.1
+  exact glue_apply_right hac hcb u v hmatch ⟨x.val, ⟨hac.le.trans x.property.1,
+    x.property.2⟩⟩ x.property.1
 
 end Operations
 
@@ -1024,7 +1041,7 @@ theorem lipschitzWith_derivMap (u : ContDiffIcc k a b F) (m : Fin k) :
       exact NNReal.coe_le_coe.mp ((u.derivMap m.succ).norm_coe_le_norm ⟨t, ht⟩)
     have hlip := (convex_Icc a b).lipschitzOnWith_of_nnNorm_derivWithin_le hdiff hbound
     intro x y
-    exact hlip x.2 y.2
+    exact hlip x.property y.property
   · have : Subsingleton (Set.Icc a b) := (Set.subsingleton_Icc_of_ge hba).coe_sort
     intro x y
     rw [Subsingleton.elim x y]
@@ -1113,7 +1130,7 @@ theorem not_finiteDimensional_contDiffIcc {k : ℕ} {a b : ℝ} (hab : a < b) :
   let fam : ℕ → ContDiffIcc k a b ℝ :=
     fun n ↦ ofContDiffOn (fun t : ℝ ↦ t ^ n) (contDiffOn_id.pow n)
   have hsum_apply (c : ℕ → ℝ) (x : Set.Icc a b) (s : Finset ℕ) :
-      (∑ n ∈ s, c n • fam n) x = ∑ n ∈ s, c n * x.1 ^ n := by
+      (∑ n ∈ s, c n • fam n) x = ∑ n ∈ s, c n * x.val ^ n := by
     induction s using Finset.cons_induction with
     | empty => simp
     | cons m s' hm ih =>
@@ -1174,15 +1191,15 @@ theorem norm_ofContDiffOn_sq :
     · rw [ContinuousMap.norm_le _ (by positivity)]
       intro x
       rw [ofJet_derivMap_apply]
-      change |x.1 ^ 2| ≤ 2
-      rw [abs_of_nonneg (sq_nonneg x.1)]
-      nlinarith [x.2.1, x.2.2]
+      change |x.val ^ 2| ≤ 2
+      rw [abs_of_nonneg (sq_nonneg x.val)]
+      nlinarith [x.property.1, x.property.2]
     · rw [ContinuousMap.norm_le _ (by positivity)]
       intro x
       rw [ofJet_derivMap_apply]
-      change |2 * x.1| ≤ 2
-      rw [abs_of_nonneg (by linarith [x.2.1])]
-      linarith [x.2.2]
+      change |2 * x.val| ≤ 2
+      rw [abs_of_nonneg (by linarith [x.property.1])]
+      linarith [x.property.2]
     · rw [ContinuousMap.norm_le _ (by positivity)]
       intro x
       rw [ofJet_derivMap_apply]
@@ -1198,7 +1215,7 @@ theorem norm_ofContDiffOn_sq :
 /-- Failure of $C^1([-1, 1], \mathbb{R})$ regularity for $t \mapsto |t|$: there is no element of
 `ContDiffIcc 1 (-1) 1 ℝ` agreeing with `|·|` on `[-1, 1]`. -/
 theorem not_exists_contDiffIcc_one_abs :
-    ¬ ∃ u : ContDiffIcc 1 (-1) 1 ℝ, ∀ x : Set.Icc (-1 : ℝ) 1, u x = |x.1| := by
+    ¬ ∃ u : ContDiffIcc 1 (-1) 1 ℝ, ∀ x : Set.Icc (-1 : ℝ) 1, u x = |x.val| := by
   rintro ⟨u, hu⟩
   have hnhds : Set.Icc (-1 : ℝ) 1 ∈ 𝓝 (0 : ℝ) := Icc_mem_nhds (by norm_num) (by norm_num)
   have hdiff : DifferentiableAt ℝ u.extend 0 :=

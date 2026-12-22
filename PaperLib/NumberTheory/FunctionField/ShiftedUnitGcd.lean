@@ -13,6 +13,8 @@ public import TauCeti.FieldTheory.FunctionField.RiemannRoch.RatFunc
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Tactic.NormNum.Prime
 import Mathlib.Tactic.Positivity
+import TauCeti.FieldTheory.Frobenius.Range
+import TauCeti.RingTheory.Kaehler.PBasis
 
 /-!
 # Shifted-Unit Greatest Common Divisors, Punctured Euler Characteristics, and Plane-Curve Places
@@ -39,6 +41,11 @@ bounds, canonical plane-curve function fields, and positive-characteristic sharp
   `TauCeti.exists_mulDep_counterexample_corvajaZannier`,
   `TauCeti.exists_posChar_linear_term_sharp_ratFunc`,
   `TauCeti.exists_curve_subgroup_omitting_degrees_counterexample`.
+
+## References
+
+* Ilya V. Vyugin, *On the structure of solutions graph of the Markoff-Hurwitz equation and
+  recurrence sequences*, arXiv:2509.19289 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -746,8 +753,8 @@ theorem exists_mulDep_counterexample_corvajaZannier {k : Type*} [Field k] [IsAlg
     RatFunc.transcendental_X (h.symm ▸ isAlgebraic_one)
   have hHu : functionFieldHeight hF (u : RatFunc k) = 1 := functionFieldHeight_ratFunc_X
   have hdu : KaehlerDifferential.D k (RatFunc k) (u : RatFunc k) ≠ 0 := fun hd0 ↦ by
-    obtain ⟨w, hw⟩ :=
-      (IsFunctionField.D_eq_zero_iff_mem_fieldRange_frobenius hF p (u : RatFunc k)).mp hd0
+    obtain ⟨w, hw⟩ := (D_eq_zero_iff_mem_fieldRange_frobenius (p := p)
+      (algebraMap_mem_fieldRange_frobenius_of_perfectRing p) (u : RatFunc k)).mp hd0
     have hHw := functionFieldHeight_pow hF w p
     rw [show w ^ p = (u : RatFunc k) from hw, hHu] at hHw
     rcases Nat.eq_zero_or_pos (functionFieldHeight hF w) with h0 | hpos
@@ -767,7 +774,7 @@ theorem exists_mulDep_counterexample_corvajaZannier {k : Type*} [Field k] [IsAlg
       · simp [P₀, WeilDivisor.coeff_ofPoint_of_ne hne0]
       · simp [WeilDivisor.coeff_ofPoint_of_ne hne0.symm]
   have hχ : unitPairEulerChar hF u u = 0 := by
-    rw [unitPairEulerChar_eq_card_of_isAlgClosed hF u u, Finset.union_idempotent, hsupp_eq,
+    rw [unitPairEulerChar_eq_card_of_isAlgClosed hF u u, Finset.union_self, hsupp_eq,
       Finset.card_pair (Place.adicOfIrreducible_ne_infty (irreducible_X (R := k))), genus_ratFunc]
     norm_num
   have hdeg_gcd : Divisor.degree (shiftedUnitGcdDivisor hF hu hu) = 1 := by
@@ -823,8 +830,8 @@ theorem exists_posChar_linear_term_sharp_ratFunc {k : Type*} [Field k] [IsAlgClo
     rw [Units.val_pow_eq_pow_val, functionFieldHeight_pow, hHy, mul_one]
   have hd_ne : ∀ z : (RatFunc k)ˣ, functionFieldHeight hF (z : RatFunc k) = p - 1 →
       KaehlerDifferential.D k (RatFunc k) (z : RatFunc k) ≠ 0 := fun z hz hd0 ↦ by
-    obtain ⟨w, hw⟩ :=
-      (IsFunctionField.D_eq_zero_iff_mem_fieldRange_frobenius hF p (z : RatFunc k)).mp hd0
+    obtain ⟨w, hw⟩ := (D_eq_zero_iff_mem_fieldRange_frobenius (p := p)
+      (algebraMap_mem_fieldRange_frobenius_of_perfectRing p) (z : RatFunc k)).mp hd0
     have hHw := functionFieldHeight_pow hF w p
     rw [show w ^ p = (z : RatFunc k) from hw, hz] at hHw
     rcases Nat.eq_zero_or_pos (functionFieldHeight hF w) with h0 | hpos
@@ -875,7 +882,7 @@ theorem exists_posChar_linear_term_sharp_ratFunc {k : Type*} [Field k] [IsAlgClo
       simp [ι]
     omega
   have hinj : Set.InjOn ι T := fun c₁ _ c₂ _ h12 ↦
-    RingHom.injective ιp <| eq_of_place_valuation_sub_lt_one (hval_at c₁) (h12 ▸ hval_at c₂)
+    RingHom.injective ιp <| (ι c₁).eq_of_valuation_sub_lt_one (hval_at c₁) (h12 ▸ hval_at c₂)
   have hdeg_ge : ((p - 2 : ℕ) : ℤ) ≤ Divisor.degree (shiftedUnitGcdDivisor hF
       hind.one_sub_left_ne_zero hind.one_sub_right_ne_zero) := by
     rw [← hT_card]

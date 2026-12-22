@@ -9,6 +9,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.Sobolev.W1p.Basic
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 
 /-!
@@ -38,6 +39,11 @@ identifies the minimal `p`-weak upper gradient with the Riemannian norm of the w
   functions) and `W^{1,p}(M)` for every `1 ≤ p`.
 * `RiemannianManifold.exists_minimalWeakUpperGradient_witness_flatTorus3`:
   concrete non-degenerate witness on the flat `3`-torus `UnitAddTorus (Fin 3)` at `p = 2`.
+
+## References
+
+* Brian Allen, Edward Bryden, *Exploring a modification of dp convergence*, arXiv:2311.13450
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -214,9 +220,9 @@ private lemma hasWeakMGradientLp_chartBall_weakLineDeriv {p : ℝ} (hp : 1 ≤ p
         (ae_chartEuclidParam_of_ae (I := I) α isOpen_ball h2r_cpt hball
           hu_lp.aestronglyMeasurable.ae_eq_mk)))
   have hu_loc_lp : MemLp (fun z ↦ u (Φ z)) (ENNReal.ofReal p) (volume.restrict (Ω : Set F)) := by
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp0).ne'
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp0).ne'
       ENNReal.ofReal_ne_top hu_loc_aesm, ENNReal.toReal_ofReal hp0.le]
-    have hfin := memLp_iff.1 hu_lp
+    have hfin := hu_lp.eLpNorm_lt_top
     rw [eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp0).ne'
       ENNReal.ofReal_ne_top hu_lp.aestronglyMeasurable, ENNReal.toReal_ofReal hp0.le] at hfin
     exact (lintegral_mono_set hr_sub).trans_lt
@@ -225,9 +231,9 @@ private lemma hasWeakMGradientLp_chartBall_weakLineDeriv {p : ℝ} (hp : 1 ≤ p
         (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfin))
   have hg_loc_lp : MemLp (fun z ↦ inner ℝ (g (Φ z)) (chartEuclidDeriv (I := I) α z e))
       (ENNReal.ofReal p) (volume.restrict (Ω : Set F)) := by
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp0).ne'
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp0).ne'
       ENNReal.ofReal_ne_top hg_loc_aesm, ENNReal.toReal_ofReal hp0.le]
-    have hfin := memLp_iff.1 hg_lp
+    have hfin := hg_lp.eLpNorm_lt_top
     rw [eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp0).ne'
       ENNReal.ofReal_ne_top hg_lp.aestronglyMeasurable, ENNReal.toReal_ofReal hp0.le] at hfin
     have hfin' : ∫⁻ x, ‖g x‖ₑ ^ p ∂dV < ⊤ := by simpa only [eNorm_norm] using hfin
@@ -497,7 +503,7 @@ private lemma hasWeakMGradientLp_chartBall_weakLineDeriv {p : ℝ} (hp : 1 ≤ p
       have hdiff_int : IntegrableOn (fun z ↦ ‖mgradient I (uSeq (sub k)) (Φ z) - g (Φ z)‖)
           (Ω : Set F) volume := by
         refine MemLp.integrable hp1 ?_
-        rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp0).ne'
+        rw [memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hp0).ne'
           ENNReal.ofReal_ne_top hdiff_aesm, ENNReal.toReal_ofReal hp0.le]
         have hfin : ∫⁻ z in (Ω : Set F),
             ‖mgradient I (uSeq (sub k)) (Φ z) - g (Φ z)‖ₑ ^ p ∂volume ≤
@@ -677,7 +683,7 @@ theorem isMinimalWeakUpperGradient_norm_mgradient {p : ℝ} (hp : 1 ≤ p) {f : 
   refine ⟨haesm.aemeasurable, ?_,
     isWeakUpperGradient_norm_mgradient (I := I) hp0 hf,
     fun h hm hlp hw ↦ norm_mgradient_le_ae_of_isWeakUpperGradient (I := I) hp hf hm hlp hw⟩
-  have hlp := memLp_iff.1 hfm.2.1
+  have hlp := hfm.2.1.eLpNorm_lt_top
   refine (eLpNorm_congr_eNorm_ae haesm hfm.2.1.aestronglyMeasurable
     (Eventually.of_forall fun x ↦ by simp)).trans_lt hlp
 
@@ -696,7 +702,7 @@ theorem exists_ae_eq_isMinimalWeakUpperGradient_of_hasWeakMGradientLp {p : ℝ} 
     hgn.2.1.aestronglyMeasurable.eNorm.congr (Eventually.of_forall fun x ↦ by simp)
   refine ⟨u', hu', isMinimalWeakUpperGradient_iff.2 ⟨hg_enorm_m, ?_, hw', ?_⟩⟩
   · exact (eLpNorm_congr_eNorm_ae hg_enorm_m.aestronglyMeasurable hgn.2.1.aestronglyMeasurable
-      (Eventually.of_forall fun x ↦ by simp)).trans_lt (memLp_iff.1 hgn.2.1)
+      (Eventually.of_forall fun x ↦ by simp)).trans_lt hgn.2.1.eLpNorm_lt_top
   · intro h_w hwm hwlp hww
     let h_m : M → ℝ≥0∞ := hwm.mk h_w
     have hhm_lp : ∫⁻ x, h_m x ^ p ∂dV < ⊤ := by
@@ -728,7 +734,7 @@ theorem isMinimalWeakUpperGradient_of_hasWeakMGradientLp_continuous {p : ℝ} (h
   obtain ⟨u', hu', hmin'⟩ := exists_ae_eq_isMinimalWeakUpperGradient_of_hasWeakMGradientLp hp h
   exact hmin'.congr_ae_fun hp0 hu' hg_enorm_m
     ((eLpNorm_congr_eNorm_ae hg_enorm_m.aestronglyMeasurable hgn.2.1.aestronglyMeasurable
-      (Eventually.of_forall fun x ↦ by simp)).trans_lt (memLp_iff.1 hgn.2.1)) hw
+      (Eventually.of_forall fun x ↦ by simp)).trans_lt hgn.2.1.eLpNorm_lt_top) hw
 
 /-- Converse `N^{1,p} → W^{1,p}` and minimal weak upper gradient identification on compact
 boundaryless `C¹` Riemannian manifolds: every `u ∈ N^{1,p}(M)` (`1 ≤ p`) possesses a weak `W^{1,p}`

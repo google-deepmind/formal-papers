@@ -159,7 +159,7 @@ theorem eq_zero_of_alternating_nonneg {n : ℕ} {r : ℝ[X]} (hdeg : r.natDegree
               simp only [Fin.val_succ, pow_succ]; ring
             rw [heq, hpow2, mul_one] at hprod
             nlinarith
-          exact exists_poly_root_Ioo_of_mul_neg (hx (Fin.lt_def.mpr (Nat.lt_succ_self k.1))) hneg
+          exact exists_poly_root_Ioo_of_mul_neg (hx (Fin.lt_def.mpr (Nat.lt_succ_self k.val))) hneg
         let z : Fin (m + 1) → ℝ := fun k ↦ (hstep k).choose
         have hz_mem : ∀ k : Fin (m + 1), z k ∈ Set.Ioo (x k.castSucc) (x k.succ) :=
           fun k ↦ (hstep k).choose_spec.1
@@ -311,7 +311,7 @@ theorem roots_of_alternating_Ioo {a b : ℝ} {w : ℝ → ℝ}
           ring
         rw [heq, h0, zero_mul] at hmul_wp; linarith
       nlinarith
-    exact exists_poly_root_Ioo_of_mul_neg (hx (Fin.lt_def.mpr (Nat.lt_succ_self k.1))) hmul_p
+    exact exists_poly_root_Ioo_of_mul_neg (hx (Fin.lt_def.mpr (Nat.lt_succ_self k.val))) hmul_p
   let r : Fin n → ℝ := fun k ↦ (hstep k).choose
   have hr_sub : ∀ k : Fin n, r k ∈ Set.Ioo (x k.castSucc) (x k.succ) :=
     fun k ↦ (hstep k).choose_spec.1
@@ -397,8 +397,8 @@ private lemma exists_max_alt_chain_of_not_len_succ {f : ℝ → ℝ} {a b M s : 
       (∀ j, t j ∈ Set.Icc a b) ∧
       (∀ j : Fin m, f (t j) = s * (-1 : ℝ) ^ (j : ℕ) * M) ∧
       (∀ x ∈ Set.Icc a (t ⟨0, hm⟩), f x ≠ -(s * M)) ∧
-      (∀ (j : Fin m) (hj : (j : ℕ) + 1 < m), ∀ x ∈ Set.Icc (t j) (t ⟨j.1 + 1, hj⟩),
-        x < t ⟨j.1 + 1, hj⟩ → f x ≠ -(f (t j))) ∧
+      (∀ (j : Fin m) (hj : (j : ℕ) + 1 < m), ∀ x ∈ Set.Icc (t j) (t ⟨j.val + 1, hj⟩),
+        x < t ⟨j.val + 1, hj⟩ → f x ≠ -(f (t j))) ∧
       (∀ x ∈ Set.Icc (t ⟨m - 1, Nat.sub_lt hm one_pos⟩) b,
         f x ≠ -(f (t ⟨m - 1, Nat.sub_lt hm one_pos⟩))) := by
   classical
@@ -442,10 +442,10 @@ private lemma exists_max_alt_chain_of_not_len_succ {f : ℝ → ℝ} {a b M s : 
     by_contra hall
     push Not at hall
     obtain ⟨hmem_val, hstep⟩ := hprefix n hall
-    refine hno ⟨fun j : Fin (n + 1) ↦ seq j.1, s, ?_,
-      fun j ↦ (hmem_val j.1 (Nat.lt_succ_iff.mp j.2)).1, hs,
-      fun j ↦ (hmem_val j.1 (Nat.lt_succ_iff.mp j.2)).2⟩
-    refine Fin.strictMono_iff_lt_succ.mpr fun j ↦ (hstep j.1 j.2).1
+    refine hno ⟨fun j : Fin (n + 1) ↦ seq j.val, s, ?_,
+      fun j ↦ (hmem_val j.val (Nat.lt_succ_iff.mp j.isLt)).1, hs,
+      fun j ↦ (hmem_val j.val (Nat.lt_succ_iff.mp j.isLt)).2⟩
+    refine Fin.strictMono_iff_lt_succ.mpr fun j ↦ (hstep j.val j.isLt).1
   let k_last : ℕ := Nat.find hex_P
   have hk_spec : k_last < n ∧ P k_last := Nat.find_spec hex_P
   have hk_min : ∀ j < k_last, ¬ P j := fun j hj ↦ by
@@ -454,15 +454,15 @@ private lemma exists_max_alt_chain_of_not_len_succ {f : ℝ → ℝ} {a b M s : 
   obtain ⟨hmem_val, hstep⟩ := hprefix k_last hk_min
   let m : ℕ := k_last + 1
   have hm_pos : 0 < m := Nat.succ_pos k_last
-  let t : Fin m → ℝ := fun j ↦ seq j.1
+  let t : Fin m → ℝ := fun j ↦ seq j.val
   have ht_mono : StrictMono t := by
     rcases eq_or_ne k_last 0 with hk0 | hk0
     · intro i j hij
-      have hi0 : i.1 = 0 := by omega
-      have hj0 : j.1 = 0 := by omega
+      have hi0 : i.val = 0 := by omega
+      have hj0 : j.val = 0 := by omega
       exact False.elim (lt_irrefl i (Fin.ext (hi0.trans hj0.symm) ▸ hij))
     · refine Fin.strictMono_iff_lt_succ.mpr fun j ↦ ?_
-      exact (hstep j.1 (Nat.lt_of_lt_of_le j.2 (by omega))).1
+      exact (hstep j.val (Nat.lt_of_lt_of_le j.isLt (by omega))).1
   have hS₀_bdd : BddBelow S₀ := bddBelow_Icc.mono (sep_subset _ _)
   have ht₀_no_opp : ∀ x ∈ Set.Icc a (t ⟨0, hm_pos⟩), f x ≠ -(s * M) := by
     intro x hx
@@ -479,21 +479,21 @@ private lemma exists_max_alt_chain_of_not_len_succ {f : ℝ → ℝ} {a b M s : 
       rw [hfx, abs_neg, abs_mul]
       rcases hs with rfl | rfl <;> simp [abs_of_pos hM]
   have hmid_no_opp : ∀ (j : Fin m) (hj : (j : ℕ) + 1 < m),
-      ∀ x ∈ Set.Icc (t j) (t ⟨j.1 + 1, hj⟩), x < t ⟨j.1 + 1, hj⟩ → f x ≠ -(f (t j)) := by
+      ∀ x ∈ Set.Icc (t j) (t ⟨j.val + 1, hj⟩), x < t ⟨j.val + 1, hj⟩ → f x ≠ -(f (t j)) := by
     intro j hj x hx hlt
-    exact (hstep j.1 (by omega)).2 x ⟨hx.1, hx.2.trans (hmem_val (j.1 + 1) (by omega)).1.2⟩ hlt
+    exact (hstep j.val (by omega)).2 x ⟨hx.1, hx.2.trans (hmem_val (j.val + 1) (by omega)).1.2⟩ hlt
   have hlast_no_opp : ∀ x ∈ Set.Icc (t ⟨m - 1, Nat.sub_lt hm_pos one_pos⟩) b,
       f x ≠ -(f (t ⟨m - 1, Nat.sub_lt hm_pos one_pos⟩)) := by
     intro x hx hfx
     exact hk_spec.2 ⟨x, by simpa [t, m] using hx, by simpa [t, m] using hfx⟩
-  refine ⟨m, t, hm_pos, hk_spec.1, ht_mono, fun j ↦ (hmem_val j.1 (Nat.lt_succ_iff.mp j.2)).1,
-    fun j ↦ (hmem_val j.1 (Nat.lt_succ_iff.mp j.2)).2, ht₀_no_opp, hmid_no_opp, ?_⟩
+  refine ⟨m, t, hm_pos, hk_spec.1, ht_mono, fun j ↦ (hmem_val j.val (Nat.lt_succ_iff.mp j.isLt)).1,
+    fun j ↦ (hmem_val j.val (Nat.lt_succ_iff.mp j.isLt)).2, ht₀_no_opp, hmid_no_opp, ?_⟩
   exact hlast_no_opp
 
 private lemma prod_sub_sign_on_subinterval {m : ℕ} (hm : 0 < m) (j : Fin m)
     {r : Fin (m - 1) → ℝ} (hr : Monotone r) {x : ℝ}
-    (hlo : ∀ h : 0 < (j : ℕ), r ⟨j.1 - 1, by omega⟩ ≤ x)
-    (hhi : ∀ h : (j : ℕ) + 1 < m, x ≤ r ⟨j.1, by omega⟩) {s : ℝ} (hs : s * s = 1) :
+    (hlo : ∀ h : 0 < (j : ℕ), r ⟨j.val - 1, by omega⟩ ≤ x)
+    (hhi : ∀ h : (j : ℕ) + 1 < m, x ≤ r ⟨j.val, by omega⟩) {s : ℝ} (hs : s * s = 1) :
     0 ≤ s * (-1 : ℝ) ^ (j : ℕ) *
         (C (s * (-1 : ℝ) ^ (m - 1)) * ∏ k : Fin (m - 1), (X - C (r k))).eval x ∧
       ((∀ k : Fin (m - 1), x ≠ r k) →
@@ -505,11 +505,11 @@ private lemma prod_sub_sign_on_subinterval {m : ℕ} (hm : 0 < m) (j : Fin m)
     dsimp [fac]
     split_ifs with hjk
     · have hjm : (j : ℕ) + 1 < m := by omega
-      have hle : r ⟨j.1, by omega⟩ ≤ r k := hr (Fin.le_def.mpr hjk)
+      have hle : r ⟨j.val, by omega⟩ ≤ r k := hr (Fin.le_def.mpr hjk)
       linarith [hhi hjm]
     · have hj0 : 0 < (j : ℕ) := by omega
-      have hjk' : (k : ℕ) ≤ j.1 - 1 := by omega
-      have hle : r k ≤ r ⟨j.1 - 1, by omega⟩ := hr (Fin.le_def.mpr hjk')
+      have hjk' : (k : ℕ) ≤ j.val - 1 := by omega
+      have hle : r k ≤ r ⟨j.val - 1, by omega⟩ := hr (Fin.le_def.mpr hjk')
       linarith [hlo hj0]
   have hfac_pos : (∀ k : Fin (m - 1), x ≠ r k) → ∀ k : Fin (m - 1), 0 < fac k := by
     intro hne k
@@ -528,20 +528,20 @@ private lemma prod_sub_sign_on_subinterval {m : ℕ} (hm : 0 < m) (j : Fin m)
       (∏ k : Fin (m - 1), (if (j : ℕ) ≤ (k : ℕ) then (-1 : ℝ) else 1)) = 1 := by
     by_cases hj_top : (j : ℕ) = m - 1
     · have h1 : ∏ k : Fin (m - 1), (if (j : ℕ) ≤ (k : ℕ) then (-1 : ℝ) else 1) = 1 :=
-        Finset.prod_eq_one fun k _ ↦ ite_eq_right (fun h ↦ False.elim (by have := k.2; omega))
+        Finset.prod_eq_one fun k _ ↦ ite_eq_right (fun h ↦ False.elim (by have := k.isLt; omega))
       rw [h1, mul_one, hj_top, ← pow_add, ← two_mul, pow_mul]; norm_num
     · have hj_lt : (j : ℕ) < m - 1 := by omega
-      let j' : Fin (m - 1) := ⟨j.1, hj_lt⟩
+      let j' : Fin (m - 1) := ⟨j.val, hj_lt⟩
       have hite : ∀ k : Fin (m - 1),
           (if (j : ℕ) ≤ (k : ℕ) then (-1 : ℝ) else 1) =
             if k ∈ Finset.Ici j' then (-1 : ℝ) else 1 := fun k ↦ by
         simp [j', Finset.mem_Ici, Fin.le_def]
       rw [Finset.prod_congr rfl (fun k _ ↦ hite k), Finset.prod_ite, Finset.prod_const_one,
         mul_one, Finset.prod_const]
-      have hcard : (Finset.univ.filter (· ∈ Finset.Ici j')).card = m - 1 - j.1 := by
+      have hcard : (Finset.univ.filter (· ∈ Finset.Ici j')).card = m - 1 - j.val := by
         rw [Finset.filter_mem_eq_inter, Finset.univ_inter, Fin.card_Ici]
       rw [hcard, ← pow_add, ← pow_add]
-      have hexp : j.1 + (m - 1) + (m - 1 - j.1) = 2 * (m - 1) := by omega
+      have hexp : j.val + (m - 1) + (m - 1 - j.val) = 2 * (m - 1) := by omega
       rw [hexp, pow_mul]; norm_num
   have hval : s * (-1 : ℝ) ^ (j : ℕ) *
       (C (s * (-1 : ℝ) ^ (m - 1)) * ∏ k : Fin (m - 1), (X - C (r k))).eval x =
@@ -581,7 +581,7 @@ theorem exists_alternating_of_isWeightedChebyshev {a b : ℝ} (hab : a < b) {w :
     have hw_nn : 0 ≤ w x₀ * p.eval x₀ := by simpa [hp1] using hw_nonneg x₀ hx₀
     refine ⟨fun _ ↦ x₀, 1,
       fun i j hij ↦ False.elim (by
-        have := i.2; have := j.2; have : (i : ℕ) < (j : ℕ) := hij; omega),
+        have := i.isLt; have := j.isLt; have : (i : ℕ) < (j : ℕ) := hij; omega),
       fun _ ↦ hx₀, Or.inr rfl, fun j ↦ ?_⟩
     simp only [Fin.val_eq_zero, pow_zero, mul_one, one_mul, hmax, abs_of_nonneg hw_nn]
   · have hn_pos : 0 < n := Nat.pos_of_ne_zero hn_ne
@@ -634,8 +634,8 @@ theorem exists_alternating_of_isWeightedChebyshev {a b : ℝ} (hab : a < b) {w :
       let t' : ℝ := sSup U
       have ht'_mem : t' ∈ U := hU_closed.csSup_mem hU_ne hU_bdd
       have ht1_val : f (t idx1) = -f (t idx0) := by
-        have hidx0 : (idx0 : ℕ) = k.1 := rfl
-        have hidx1 : (idx1 : ℕ) = k.1 + 1 := rfl
+        have hidx0 : (idx0 : ℕ) = k.val := rfl
+        have hidx1 : (idx1 : ℕ) = k.val + 1 := rfl
         rw [ht_val idx1, ht_val idx0, hidx1, hidx0, pow_succ]; ring
       have hft0_ne : f (t idx0) ≠ 0 := by
         rw [ht_val idx0]
@@ -661,37 +661,37 @@ theorem exists_alternating_of_isWeightedChebyshev {a b : ℝ} (hab : a < b) {w :
       lt_of_lt_of_le (hr_spec i).2.2.1
         (le_trans (ht_mono.monotone (Fin.succ_le_castSucc_iff.mpr hij))
           (le_trans (hr_spec j).1 (hr_spec j).2.1.le))
-    let lo : Fin (m' + 1) → ℝ := fun j ↦ if h : 0 < (j : ℕ) then r ⟨j.1 - 1, by omega⟩ else a
-    let hi : Fin (m' + 1) → ℝ := fun j ↦ if h : (j : ℕ) < m' then r ⟨j.1, h⟩ else b
-    have hlo_pos : ∀ j : Fin (m' + 1), ∀ h : 0 < (j : ℕ), lo j = r ⟨j.1 - 1, by omega⟩ :=
+    let lo : Fin (m' + 1) → ℝ := fun j ↦ if h : 0 < (j : ℕ) then r ⟨j.val - 1, by omega⟩ else a
+    let hi : Fin (m' + 1) → ℝ := fun j ↦ if h : (j : ℕ) < m' then r ⟨j.val, h⟩ else b
+    have hlo_pos : ∀ j : Fin (m' + 1), ∀ h : 0 < (j : ℕ), lo j = r ⟨j.val - 1, by omega⟩ :=
       fun j h ↦ by dsimp only [lo]; simp [h]
     have hlo_zero : ∀ j : Fin (m' + 1), ¬ 0 < (j : ℕ) → lo j = a :=
       fun j h ↦ by dsimp only [lo]; simp [h]
-    have hhi_lt : ∀ j : Fin (m' + 1), ∀ h : (j : ℕ) < m', hi j = r ⟨j.1, h⟩ :=
+    have hhi_lt : ∀ j : Fin (m' + 1), ∀ h : (j : ℕ) < m', hi j = r ⟨j.val, h⟩ :=
       fun j h ↦ by dsimp only [hi]; simp [h]
     have hhi_top : ∀ j : Fin (m' + 1), ¬ (j : ℕ) < m' → hi j = b :=
       fun j h ↦ by dsimp only [hi]; simp [h]
     have hlo_le_hi : ∀ j : Fin (m' + 1), lo j ≤ hi j := fun j ↦ by
       by_cases h1 : 0 < (j : ℕ) <;> by_cases h2 : (j : ℕ) < m'
       · rw [hlo_pos j h1, hhi_lt j h2]
-        exact hr_mono.monotone (Fin.le_def.mpr (Nat.sub_le j.1 1))
+        exact hr_mono.monotone (Fin.le_def.mpr (Nat.sub_le j.val 1))
       · rw [hlo_pos j h1, hhi_top j h2]
-        exact (hr_spec ⟨j.1 - 1, by omega⟩).2.2.1.le.trans (ht_mem _).2
+        exact (hr_spec ⟨j.val - 1, by omega⟩).2.2.1.le.trans (ht_mem _).2
       · rw [hlo_zero j h1, hhi_lt j h2]
-        exact (ht_mem ⟨j.1, by omega⟩).1.trans
-          ((hr_spec ⟨j.1, h2⟩).1.trans (hr_spec ⟨j.1, h2⟩).2.1.le)
+        exact (ht_mem ⟨j.val, by omega⟩).1.trans
+          ((hr_spec ⟨j.val, h2⟩).1.trans (hr_spec ⟨j.val, h2⟩).2.1.le)
       · rw [hlo_zero j h1, hhi_top j h2]
         exact hab.le
     have hJ_sub : ∀ j : Fin (m' + 1), Set.Icc (lo j) (hi j) ⊆ Set.Icc a b := fun j ↦ by
       refine Icc_subset_Icc ?_ ?_
       · by_cases h1 : 0 < (j : ℕ)
         · rw [hlo_pos j h1]
-          exact (ht_mem ⟨j.1 - 1, by omega⟩).1.trans
-            ((hr_spec ⟨j.1 - 1, by omega⟩).1.trans (hr_spec ⟨j.1 - 1, by omega⟩).2.1.le)
+          exact (ht_mem ⟨j.val - 1, by omega⟩).1.trans
+            ((hr_spec ⟨j.val - 1, by omega⟩).1.trans (hr_spec ⟨j.val - 1, by omega⟩).2.1.le)
         · rw [hlo_zero j h1]
       · by_cases h2 : (j : ℕ) < m'
         · rw [hhi_lt j h2]
-          exact (hr_spec ⟨j.1, h2⟩).2.2.1.le.trans (ht_mem _).2
+          exact (hr_spec ⟨j.val, h2⟩).2.2.1.le.trans (ht_mem _).2
         · rw [hhi_top j h2]
     have hcover : ∀ x ∈ Set.Icc a b, ∃ j : Fin (m' + 1), x ∈ Set.Icc (lo j) (hi j) := by
       intro x hx
@@ -703,13 +703,13 @@ theorem exists_alternating_of_isWeightedChebyshev {a b : ℝ} (hab : a < b) {w :
       have hj_lo : lo j ≤ x := (Finset.mem_filter.mp (Sx.max'_mem _)).2
       refine ⟨j, hj_lo, ?_⟩
       by_cases hjm : (j : ℕ) < m'
-      · let j' : Fin (m' + 1) := ⟨j.1 + 1, by omega⟩
+      · let j' : Fin (m' + 1) := ⟨j.val + 1, by omega⟩
         have hj_lt : j < j' := Fin.lt_def.mpr (Nat.lt_succ_self _)
         have hj'_not : j' ∉ Sx := fun hmem ↦ (Sx.le_max' j' hmem).not_gt hj_lt
         have hx_lt : x < lo j' := not_le.mp fun hle ↦
           hj'_not (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩)
-        have hlo' : lo j' = r ⟨j.1, hjm⟩ := hlo_pos j' (by simp [j'])
-        have hhi' : hi j = r ⟨j.1, hjm⟩ := hhi_lt j hjm
+        have hlo' : lo j' = r ⟨j.val, hjm⟩ := hlo_pos j' (by simp [j'])
+        have hhi' : hi j = r ⟨j.val, hjm⟩ := hhi_lt j hjm
         exact (hlo'.trans hhi'.symm ▸ hx_lt).le
       · exact (hhi_top j hjm) ▸ hx.2
     have hno_opp_J : ∀ (j : Fin (m' + 1)) (x : ℝ), x ∈ Set.Icc (lo j) (hi j) →
@@ -722,27 +722,27 @@ theorem exists_alternating_of_isWeightedChebyshev {a b : ℝ} (hab : a < b) {w :
           rw [ht_val 0]
           simpa using ht₀_no_opp x ⟨(hJ_sub 0 hx).1, hxle⟩
         · have hj_pos : 0 < (j : ℕ) := Nat.pos_of_ne_zero hj0
-          let k : Fin m' := ⟨j.1 - 1, by omega⟩
+          let k : Fin m' := ⟨j.val - 1, by omega⟩
           have hk_succ : k.succ = j := Fin.ext (by simp [k]; omega)
-          have hk_cast : (k.castSucc : Fin (m' + 1)).1 = j.1 - 1 := rfl
+          have hk_cast : (k.castSucc : Fin (m' + 1)).val = j.val - 1 := rfl
           have hlo_eq : lo j = r k := hlo_pos j hj_pos
           have ht'_lt : t' k < x := lt_of_lt_of_le (hr_spec k).2.1 (hlo_eq ▸ hx.1)
           have hfx_ne : f x ≠ f (t k.castSucc) :=
             (hr_spec k).2.2.2.2 x ⟨ht'_lt.le, hk_succ ▸ hxle⟩ ht'_lt
           have heq : f (t k.castSucc) = -(f (t j)) := by
             rw [ht_val k.castSucc, ht_val j]
-            change s * (-1 : ℝ) ^ k.1 * M = -(s * (-1 : ℝ) ^ (j : ℕ) * M)
-            rw [show (j : ℕ) = k.1 + 1 by simp [k]; omega, pow_succ]; ring
+            change s * (-1 : ℝ) ^ k.val * M = -(s * (-1 : ℝ) ^ (j : ℕ) * M)
+            rw [show (j : ℕ) = k.val + 1 by simp [k]; omega, pow_succ]; ring
           exact heq ▸ hfx_ne
       · by_cases hjm : (j : ℕ) < m'
-        · let k : Fin m' := ⟨j.1, hjm⟩
+        · let k : Fin m' := ⟨j.val, hjm⟩
           have hk_cast : k.castSucc = j := Fin.ext rfl
           have hk_succ_lt : (j : ℕ) + 1 < m' + 1 := by omega
           have hhi_eq : hi j = r k := hhi_lt j hjm
           have hx_lt : x < t k.succ := lt_of_le_of_lt (hhi_eq ▸ hx.2) (hr_spec k).2.2.1
           exact hmid_no_opp j hk_succ_lt x ⟨hxgt.le, hx_lt.le⟩ hx_lt
         · have hj_eq : j = ⟨m', Nat.lt_succ_self m'⟩ :=
-            Fin.ext (le_antisymm (Nat.lt_succ_iff.mp j.2) (not_lt.mp hjm))
+            Fin.ext (le_antisymm (Nat.lt_succ_iff.mp j.isLt) (not_lt.mp hjm))
           obtain rfl : j = ⟨m', Nat.lt_succ_self m'⟩ := hj_eq
           have hhi_eq : hi ⟨m', Nat.lt_succ_self m'⟩ = b := hhi_top _ (lt_irrefl m')
           have hm_last : (⟨m'.succ - 1, Nat.sub_lt hm_pos one_pos⟩ : Fin m'.succ) =

@@ -548,7 +548,7 @@ theorem isHeightOnePrime_span_natPrime {p : ℕ} (hp : p.Prime) :
   refine isHeightOnePrime_iff_of_isPrimeRing.mpr ⟨h_cprime.isPrime, h_ne_bot, fun Q hQ hQ_lt ↦ ?_⟩
   by_contra hQ_bot
   have hQ_cprime : Q.IsCompletelyPrime := isPrime_iff_isCompletelyPrime.mp hQ
-  obtain ⟨x, hxQ, hx0⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hQ_bot : ⊥ < Q)
+  obtain ⟨x, hxQ, hx0⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hQ_bot : ⊥ < Q)
   rw [mem_bot] at hx0
   have hnat_mem : ((x.natAbs : ℕ) : ℤ) ∈ Q := by
     rcases Int.natAbs_eq x with h | h
@@ -639,7 +639,7 @@ lemma not_isHeightOnePrime_span_two_zmod4 :
   obtain ⟨Q, hQ, hQ_lt⟩ := hP.exists_lt_isPrime
   have hQ_bot : Q = ⊥ := by
     by_contra hQ_ne
-    obtain ⟨x, hxQ, hx0⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hQ_ne : ⊥ < Q)
+    obtain ⟨x, hxQ, hx0⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hQ_ne : ⊥ < Q)
     rw [mem_bot] at hx0
     have hx_span : x ∈ span {(2 : ZMod 4)} := hQ_lt.le hxQ
     rw [mem_span_singleton_iff_exists_mul_right h2_norm] at hx_span

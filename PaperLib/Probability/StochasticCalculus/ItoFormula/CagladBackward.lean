@@ -34,6 +34,11 @@ $w'(y_s + \bar f_\varepsilon(s))$ for any continuous $y$ and $w \in C^1(\mathbb{
   $\bar f_\varepsilon(s) \to f(s)$ as $\varepsilon \downarrow 0$.
 - `ProbabilityTheory.tendsto_integral_deriv_mul_cagladBackwardDiff`: Stieltjes-plus-jump
   convergence of backward difference quotients against $w'(y_s + \bar f_\varepsilon(s))$.
+
+## References
+
+* Justin Gwee, Mihail Zervos, *A Risk-Sensitive Ergodic Singular Stochastic Control Problem*,
+  arXiv:2509.09835 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -541,41 +546,42 @@ private lemma tendsto_integral_jumps_backwardDiff
   let J : Set ℝ≥0 := {r : ℝ≥0 | r < T ∧ cagladJump f r ≠ 0}
   have : Countable J := ((summable_ite_lt_abs_cagladJump hf T).countable_support.mono
     fun r hr ↦ by simp [Function.mem_support, hr.1, hr.2]).to_subtype
-  have hJ_sum : Summable (fun r : J ↦ |cagladJump f r.1|) :=
+  have hJ_sum : Summable (fun r : J ↦ |cagladJump f r.val|) :=
     ((summable_ite_lt_abs_cagladJump hf T).comp_injective
-      (Subtype.coe_injective (p := (· ∈ J)))).congr fun r ↦ by simp [Function.comp, r.2.1]
+      (Subtype.coe_injective (p := (· ∈ J)))).congr fun r ↦ by simp [Function.comp, r.property.1]
   have : IsFiniteMeasure (nnvolume.restrict (Ioc (0 : ℝ≥0) T)) :=
     ⟨by rw [Measure.restrict_apply_univ, nnvolume_Ioc]; exact ENNReal.coe_lt_top⟩
   have heq_ε (ε : ℝ≥0) (hε : 0 < ε) :
       (∫ s in Ioc 0 T, g ε s *
           ((∑' r : ℝ≥0, if s - ε ≤ r ∧ r < s then cagladJump f r else 0) / (ε : ℝ)) ∂nnvolume) =
-        ∑' r : J, cagladJump f r.1 *
-          ((ε : ℝ)⁻¹ * ∫ s in Ioc r.1 (min T (r.1 + ε)), g ε s ∂nnvolume) := by
+        ∑' r : J, cagladJump f r.val *
+          ((ε : ℝ)⁻¹ * ∫ s in Ioc r.val (min T (r.val + ε)), g ε s ∂nnvolume) := by
     let F : J → ℝ≥0 → ℝ := fun r s ↦
-      if s - ε ≤ r.1 ∧ r.1 < s then g ε s * (ε : ℝ)⁻¹ * cagladJump f r.1 else 0
+      if s - ε ≤ r.val ∧ r.val < s then g ε s * (ε : ℝ)⁻¹ * cagladJump f r.val else 0
     have hF_int (r : J) : Integrable (F r) (nnvolume.restrict (Ioc 0 T)) :=
       Integrable.of_bound (Measurable.ite ((measurableSet_le (measurable_id.sub measurable_const)
           measurable_const).inter (measurableSet_lt measurable_const measurable_id))
           (((hw'_cont.comp (hy.add (continuous_cagladBackwardAvg hf ε))).measurable.mul_const
             _).mul_const _) measurable_const).aestronglyMeasurable
-        (M * (ε : ℝ)⁻¹ * |cagladJump f r.1|)
+        (M * (ε : ℝ)⁻¹ * |cagladJump f r.val|)
         ((ae_restrict_mem measurableSet_Ioc).mono fun s hs ↦ by
           dsimp only [F]; rw [Real.norm_eq_abs]; split_ifs
           · rw [abs_mul, abs_mul, abs_of_nonneg (inv_nonneg.mpr ε.coe_nonneg)]
             exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (hg_bd hε hs.2)
               (inv_nonneg.mpr ε.coe_nonneg)) (abs_nonneg _)
           · rw [abs_zero]; positivity)
-    have hF_norm (r : J) : ∫ s in Ioc 0 T, ‖F r s‖ ∂nnvolume ≤ M * |cagladJump f r.1| := by
+    have hF_norm (r : J) : ∫ s in Ioc 0 T, ‖F r s‖ ∂nnvolume ≤ M * |cagladJump f r.val| := by
       rw [show (fun s : ℝ≥0 ↦ ‖F r s‖) = fun s ↦
-          if s - ε ≤ r.1 ∧ r.1 < s then |g ε s| * (ε : ℝ)⁻¹ * |cagladJump f r.1| else 0 from by
+          if s - ε ≤ r.val ∧
+            r.val < s then |g ε s| * (ε : ℝ)⁻¹ * |cagladJump f r.val| else 0 from by
         ext s; dsimp only [F]; rw [Real.norm_eq_abs]; split_ifs
         · rw [abs_mul, abs_mul, abs_of_nonneg (inv_nonneg.mpr ε.coe_nonneg)]
         · rw [abs_zero], setIntegral_Ioc_ite_sub_le, integral_mul_const, integral_mul_const]
-      have hle_M := abs_inv_mul_setIntegral_Ioc_le hε r.2.1.le hM0 (g := fun s ↦ |g ε s|)
+      have hle_M := abs_inv_mul_setIntegral_Ioc_le hε r.property.1.le hM0 (g := fun s ↦ |g ε s|)
         fun s hs ↦ by rw [abs_abs]; exact hg_bd hε (hs.2.trans (min_le_left _ _))
       rw [abs_of_nonneg (setIntegral_nonneg measurableSet_Ioc fun _ _ ↦ abs_nonneg _)] at hle_M
       rw [mul_comm (∫ _ in _, _ ∂nnvolume) (ε : ℝ)⁻¹]
-      exact mul_le_mul_of_nonneg_right hle_M (abs_nonneg (cagladJump f r.1))
+      exact mul_le_mul_of_nonneg_right hle_M (abs_nonneg (cagladJump f r.val))
     have hpt : (fun s : ℝ≥0 ↦ g ε s *
           ((∑' r : ℝ≥0, if s - ε ≤ r ∧ r < s then cagladJump f r else 0) / (ε : ℝ))) =ᵐ[
           nnvolume.restrict (Ioc 0 T)] fun s ↦ ∑' r : J, F r s :=
@@ -595,17 +601,17 @@ private lemma tendsto_integral_jumps_backwardDiff
         hF_norm)]
     congr 1 with r
     rw [show (fun s : ℝ≥0 ↦ F r s) = fun s ↦
-          if s - ε ≤ r.1 ∧ r.1 < s then g ε s * (ε : ℝ)⁻¹ * cagladJump f r.1 else 0 from rfl,
+          if s - ε ≤ r.val ∧ r.val < s then g ε s * (ε : ℝ)⁻¹ * cagladJump f r.val else 0 from rfl,
       setIntegral_Ioc_ite_sub_le, integral_mul_const, integral_mul_const]; ring
-  have hJ_lim : Tendsto (fun ε : ℝ≥0 ↦ ∑' r : J, cagladJump f r.1 *
-        ((ε : ℝ)⁻¹ * ∫ s in Ioc r.1 (min T (r.1 + ε)), g ε s ∂nnvolume))
+  have hJ_lim : Tendsto (fun ε : ℝ≥0 ↦ ∑' r : J, cagladJump f r.val *
+        ((ε : ℝ)⁻¹ * ∫ s in Ioc r.val (min T (r.val + ε)), g ε s ∂nnvolume))
       (𝓝[>] (0 : ℝ≥0))
-      (𝓝 (∑' r : J, (w (y r.1 + Function.rightLim f r.1) - w (y r.1 + f r.1)))) := by
+      (𝓝 (∑' r : J, (w (y r.val + Function.rightLim f r.val) - w (y r.val + f r.val)))) := by
     refine tendsto_tsum_of_dominated_convergence (hJ_sum.mul_left M) (fun r ↦ ?_) ?_
-    · have hTr : 0 < (T - r.1 : ℝ≥0) := tsub_pos_of_lt r.2.1
-      have hscale : Tendsto (fun ε : ℝ≥0 ↦ ∫ u in (0 : ℝ)..1, g ε (r.1 + ε * u.toNNReal))
+    · have hTr : 0 < (T - r.val : ℝ≥0) := tsub_pos_of_lt r.property.1
+      have hscale : Tendsto (fun ε : ℝ≥0 ↦ ∫ u in (0 : ℝ)..1, g ε (r.val + ε * u.toNNReal))
           (𝓝[>] (0 : ℝ≥0))
-          (𝓝 (∫ u in (0 : ℝ)..1, deriv w (y r.1 + (f r.1 + u * cagladJump f r.1)))) := by
+          (𝓝 (∫ u in (0 : ℝ)..1, deriv w (y r.val + (f r.val + u * cagladJump f r.val)))) := by
         simp_rw [intervalIntegral.integral_of_le zero_le_one]
         refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ M)
           (Filter.eventually_of_mem (Ioo_mem_nhdsGT hTr) fun ε _ ↦
@@ -617,58 +623,59 @@ private lemma tendsto_integral_jumps_backwardDiff
               rw [Real.norm_eq_abs]
               exact hg_bd hε.1 ((add_le_add le_rfl (mul_le_of_le_one_right ε.coe_nonneg
                 ((Real.coe_toNNReal u hu.1.le).trans_le hu.2))).trans
-                ((le_tsub_iff_left r.2.1.le).mp hε.2.le)))
+                ((le_tsub_iff_left r.property.1.le).mp hε.2.le)))
           (integrableOn_const (hs := measure_Ioc_lt_top.ne)) ?_
         have hn1 : ∀ᵐ u ∂(volume.restrict (Ioc (0 : ℝ) 1)), u ≠ 1 := by
           rw [ae_iff, Measure.restrict_apply' measurableSet_Ioc]; simp only [ne_eq, not_not]
           exact measure_mono_null inter_subset_left (Real.volume_singleton (a := (1 : ℝ)))
         filter_upwards [ae_restrict_mem measurableSet_Ioc, hn1] with u hu hu1
-        have h0 : Tendsto (fun ε : ℝ≥0 ↦ r.1 + ε * u.toNNReal) (𝓝[>] (0 : ℝ≥0)) (𝓝 r.1) := by
+        have h0 : Tendsto (fun ε : ℝ≥0 ↦ r.val + ε * u.toNNReal) (𝓝[>] (0 : ℝ≥0)) (𝓝 r.val) := by
           simpa only [zero_mul, add_zero] using
             ((continuous_const.fun_add (continuous_id.fun_mul continuous_const) :
-              Continuous fun ε : ℝ≥0 ↦ r.1 + ε * u.toNNReal).tendsto 0).mono_left
+              Continuous fun ε : ℝ≥0 ↦ r.val + ε * u.toNNReal).tendsto 0).mono_left
                 nhdsWithin_le_nhds
-        exact (hw'_cont.tendsto _).comp (((hy.tendsto r.1).comp h0).add
-          (tendsto_cagladBackwardAvg_add_mul hf r.1 ⟨hu.1, lt_of_le_of_ne hu.2 hu1⟩))
+        exact (hw'_cont.tendsto _).comp (((hy.tendsto r.val).comp h0).add
+          (tendsto_cagladBackwardAvg_add_mul hf r.val ⟨hu.1, lt_of_le_of_ne hu.2 hu1⟩))
       have hscale' : Tendsto (fun ε : ℝ≥0 ↦
-            (ε : ℝ)⁻¹ * ∫ s in Ioc r.1 (min T (r.1 + ε)), g ε s ∂nnvolume)
+            (ε : ℝ)⁻¹ * ∫ s in Ioc r.val (min T (r.val + ε)), g ε s ∂nnvolume)
           (𝓝[>] (0 : ℝ≥0))
-          (𝓝 (∫ u in (0 : ℝ)..1, deriv w (y r.1 + (f r.1 + u * cagladJump f r.1)))) :=
+          (𝓝 (∫ u in (0 : ℝ)..1, deriv w (y r.val + (f r.val + u * cagladJump f r.val)))) :=
         hscale.congr' (Filter.eventually_of_mem (Ioo_mem_nhdsGT hTr) fun ε hε ↦ by
           dsimp only
-          rw [min_eq_right ((le_tsub_iff_left r.2.1.le).mp hε.2.le),
+          rw [min_eq_right ((le_tsub_iff_left r.property.1.le).mp hε.2.le),
             setIntegral_nnvolume_Ioc_eq_intervalIntegral (g := g ε) le_self_add
               (hw'_cont.comp (hy.add (continuous_cagladBackwardAvg hf ε))).measurable,
-            show ∫ u in (0 : ℝ)..1, g ε (r.1 + ε * u.toNNReal) =
-                ∫ u in (0 : ℝ)..1, g ε (((ε : ℝ) * u + (r.1 : ℝ)).toNNReal) from
+            show ∫ u in (0 : ℝ)..1, g ε (r.val + ε * u.toNNReal) =
+                ∫ u in (0 : ℝ)..1, g ε (((ε : ℝ) * u + (r.val : ℝ)).toNNReal) from
               intervalIntegral.integral_congr fun u hu ↦ by
                 rw [Set.uIcc_of_le zero_le_one] at hu; congr 1; apply NNReal.coe_injective
                 rw [Real.coe_toNNReal _
-                    (add_nonneg (mul_nonneg ε.coe_nonneg hu.1) r.1.coe_nonneg),
+                    (add_nonneg (mul_nonneg ε.coe_nonneg hu.1) r.val.coe_nonneg),
                   NNReal.coe_add, NNReal.coe_mul, Real.coe_toNNReal u hu.1]; ring,
             intervalIntegral.integral_comp_mul_add (fun x ↦ g ε x.toNNReal)
-              (NNReal.coe_pos.mpr hε.1).ne' (r.1 : ℝ)]
-          simp only [smul_eq_mul, mul_zero, zero_add, mul_one, add_comm (r.1 : ℝ) (ε : ℝ),
+              (NNReal.coe_pos.mpr hε.1).ne' (r.val : ℝ)]
+          simp only [smul_eq_mul, mul_zero, zero_add, mul_one, add_comm (r.val : ℝ) (ε : ℝ),
             NNReal.coe_add])
-      have hftc : cagladJump f r.1 *
-            (∫ u in (0 : ℝ)..1, deriv w (y r.1 + (f r.1 + u * cagladJump f r.1))) =
-          w (y r.1 + Function.rightLim f r.1) - w (y r.1 + f r.1) := by
+      have hftc : cagladJump f r.val *
+            (∫ u in (0 : ℝ)..1, deriv w (y r.val + (f r.val + u * cagladJump f r.val))) =
+          w (y r.val + Function.rightLim f r.val) - w (y r.val + f r.val) := by
         have h1 := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun u _ ↦ by
           simpa only [Function.comp_def, id_eq, one_mul, add_assoc] using
             (hw.differentiable one_ne_zero _).hasDerivAt.comp u
-              (((hasDerivAt_id u).mul_const (cagladJump f r.1)).const_add (y r.1 + f r.1)))
+              (((hasDerivAt_id u).mul_const (cagladJump f r.val)).const_add (y r.val + f r.val)))
           (((hw'_cont.comp (continuous_const.fun_add (continuous_const.fun_add
-            (continuous_mul_const (cagladJump f r.1))))).mul_const _).intervalIntegrable 0 1)
+            (continuous_mul_const (cagladJump f r.val))))).mul_const _).intervalIntegrable 0 1)
         dsimp only [Function.comp_def] at h1
         simp only [one_mul, zero_mul, add_zero] at h1
-        rw [show f r.1 + cagladJump f r.1 = Function.rightLim f r.1 by
+        rw [show f r.val + cagladJump f r.val = Function.rightLim f r.val by
           rw [cagladJump_apply]; ring] at h1
         rw [← h1, intervalIntegral.integral_mul_const, mul_comm]
-      simpa only [hftc] using hscale'.const_mul (cagladJump f r.1)
+      simpa only [hftc] using hscale'.const_mul (cagladJump f r.val)
     · refine eventually_nhdsWithin_of_forall fun ε hε r ↦ ?_
       rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (inv_pos.mpr (NNReal.coe_pos.mpr hε)),
         mul_comm M _]
-      exact mul_le_mul_of_nonneg_left (abs_inv_mul_setIntegral_Ioc_le hε r.2.1.le hM0 fun s hs ↦
+      exact mul_le_mul_of_nonneg_left
+        (abs_inv_mul_setIntegral_Ioc_le hε r.property.1.le hM0 fun s hs ↦
         hg_bd hε (hs.2.trans (min_le_left _ _))) (abs_nonneg _)
   have hsupp2 : Function.support (fun r : ℝ≥0 ↦
       if r < T then w (y r + Function.rightLim f r) - w (y r + f r) else 0) ⊆ J := by
@@ -679,12 +686,12 @@ private lemma tendsto_integral_jumps_backwardDiff
         show Function.rightLim f r = f r from sub_eq_zero.mp (by rwa [← cagladJump_apply]),
         sub_self]
     · exact ite_eq_right_iff.mpr fun h ↦ absurd h hrt
-  have htsum_eq : (∑' r : J, (w (y r.1 + Function.rightLim f r.1) - w (y r.1 + f r.1))) =
+  have htsum_eq : (∑' r : J, (w (y r.val + Function.rightLim f r.val) - w (y r.val + f r.val))) =
       ∑' r : ℝ≥0, if r < T then w (y r + Function.rightLim f r) - w (y r + f r) else 0 :=
-    (by congr 1 with r; simp [r.2.1] :
-      (∑' r : J, (w (y r.1 + Function.rightLim f r.1) - w (y r.1 + f r.1))) =
-        ∑' r : J, if r.1 < T then
-          w (y r.1 + Function.rightLim f r.1) - w (y r.1 + f r.1) else 0).trans
+    (by congr 1 with r; simp [r.property.1] :
+      (∑' r : J, (w (y r.val + Function.rightLim f r.val) - w (y r.val + f r.val))) =
+        ∑' r : J, if r.val < T then
+          w (y r.val + Function.rightLim f r.val) - w (y r.val + f r.val) else 0).trans
       (tsum_subtype_eq_of_support_subset hsupp2)
   rw [← htsum_eq]
   exact hJ_lim.congr' (eventually_nhdsWithin_of_forall fun ε hε ↦ (heq_ε ε hε).symm)

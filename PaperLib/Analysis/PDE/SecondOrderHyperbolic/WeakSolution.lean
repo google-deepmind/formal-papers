@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import PaperLib.Analysis.Bochner.TemporalPoincare
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Holder
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
@@ -60,6 +60,9 @@ is a continuous bilinear form representing $A : V \to V^*$.
 * J.-L. Lions and E. Magenes, *Non-Homogeneous Boundary Value Problems and Applications*, Vol. I,
   Springer, 1972, Ch. 3, §8.
 * L. C. Evans, *Partial Differential Equations*, 2nd ed., AMS, 2010, §7.2.
+* Benedikt Klein, Mario Ohlberger, Thomas Schuster, *Adaptive Reduced-Basis Trust-Region Methods
+  for Defect Identification in Elastic Materials*, arXiv:2605.19896 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -765,10 +768,11 @@ theorem eq_zero_of_isWeakSolution_zero
       rw [div_mul_eq_mul_div, le_div_iff₀' hρ]
       exact hle
     simpa only [zero_add] using hdiv
-  have hle_zero := TauCeti.le_mul_exp_of_le_add_mul_integral hnorm_cont
-    (div_nonneg (mul_nonneg hlam hT.le) hρ.le) hgronwall
   have hu0 : ∀ t ∈ Icc (0 : ℝ) T, u t = 0 := fun t ht ↦ by
-    have h0 : ‖ι (u t)‖ ^ 2 ≤ 0 := by simpa using hle_zero t ht
+    have h0 : ‖ι (u t)‖ ^ 2 ≤ 0 := by
+      simpa using TauCeti.le_mul_exp_of_le_add_mul_integral hnorm_cont.integrableOn_Icc
+        (div_nonneg (mul_nonneg hlam hT.le) hρ.le)
+        ((ae_restrict_mem measurableSet_Icc).mono hgronwall) ht (hgronwall t ht)
     have hι0 : ι (u t) = 0 := norm_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm h0 (sq_nonneg _)))
     exact hι_inj (hι0.trans (map_zero ι).symm)
   have hv_wd : HasWeakLineDerivOn volume ⟨Ioo 0 T, isOpen_Ioo⟩

@@ -89,15 +89,15 @@ private noncomputable def sortedByDepth {I : Type*} (T : SimpleGraph I) (r : I)
       (Classical.choose_spec hmin).2
     have _hcard : (A.erase m).card < A.card := Finset.card_erase_lt_of_mem hmA
     let rest := sortedByDepth T r (A.erase m)
-    refine ⟨m :: rest.1, ?_, ?_, ?_⟩
+    refine ⟨m :: rest.val, ?_, ?_, ?_⟩
     · exact List.nodup_cons.mpr
-        ⟨fun hm ↦ Finset.notMem_erase m A ((rest.2.2.1 m).mp hm), rest.2.1⟩
+        ⟨fun hm ↦ Finset.notMem_erase m A ((rest.property.2.1 m).mp hm), rest.property.1⟩
     · intro x
-      rw [List.mem_cons, rest.2.2.1, Finset.mem_erase]
+      rw [List.mem_cons, rest.property.2.1, Finset.mem_erase]
       exact ⟨fun h ↦ h.elim (fun hxm ↦ hxm ▸ hmA) And.right,
         fun hxA ↦ if hxm : x = m then Or.inl hxm else Or.inr ⟨hxm, hxA⟩⟩
-    · refine List.pairwise_cons.mpr ⟨fun y hy ↦ ?_, rest.2.2.2⟩
-      exact hm_le y (Finset.mem_erase.mp ((rest.2.2.1 y).mp hy)).2
+    · refine List.pairwise_cons.mpr ⟨fun y hy ↦ ?_, rest.property.2.2⟩
+      exact hm_le y (Finset.mem_erase.mp ((rest.property.2.1 y).mp hy)).2
   · rw [Finset.not_nonempty_iff_eq_empty] at hne
     subst hne
     exact ⟨[], List.nodup_nil, fun x ↦ by simp, List.Pairwise.nil⟩
@@ -109,15 +109,15 @@ noncomputable def BfsOrder.ofFinite {I : Type*} [Finite I] {T : SimpleGraph I} (
   classical
   let _ : Fintype I := Fintype.ofFinite I
   let L := sortedByDepth T r Finset.univ
-  have hinj : Function.Injective (fun i : Fin L.1.length ↦ L.1[i.1]) :=
-    fun _ _ hij ↦ List.nodup_iff_injective_getElem.mp L.2.1 hij
-  have hsurj : Function.Surjective (fun i : Fin L.1.length ↦ L.1[i.1]) := fun x ↦ by
-    obtain ⟨i, hi, hxi⟩ := List.mem_iff_getElem.mp ((L.2.2.1 x).mpr (Finset.mem_univ x))
+  have hinj : Function.Injective (fun i : Fin L.val.length ↦ L.val[i.val]) :=
+    fun _ _ hij ↦ List.nodup_iff_injective_getElem.mp L.property.1 hij
+  have hsurj : Function.Surjective (fun i : Fin L.val.length ↦ L.val[i.val]) := fun x ↦ by
+    obtain ⟨i, hi, hxi⟩ := List.mem_iff_getElem.mp ((L.property.2.1 x).mpr (Finset.mem_univ x))
     exact ⟨⟨i, hi⟩, hxi⟩
-  refine ⟨L.1.length, Equiv.ofBijective _ ⟨hinj, hsurj⟩, fun i j hij ↦ ?_⟩
+  refine ⟨L.val.length, Equiv.ofBijective _ ⟨hinj, hsurj⟩, fun i j hij ↦ ?_⟩
   rcases eq_or_lt_of_le hij with rfl | hlt
   · exact le_rfl
-  · exact List.pairwise_iff_getElem.mp L.2.2.2 i.1 j.1 i.2 j.2 hlt
+  · exact List.pairwise_iff_getElem.mp L.property.2.2 i.val j.val i.isLt j.isLt hlt
 
 namespace BfsOrder
 
@@ -136,7 +136,7 @@ theorem zero_eq_root {I : Type*} {T : SimpleGraph I} {hT : T.IsTree} {r : I}
 
 /-- The inverse BFS index of the root $r$ has value `0`. -/
 theorem symm_root_val {I : Type*} {T : SimpleGraph I} {hT : T.IsTree} {r : I}
-    (bfs : BfsOrder hT r) : (bfs.equiv.symm r).1 = 0 := by
+    (bfs : BfsOrder hT r) : (bfs.equiv.symm r).val = 0 := by
   have h := congrArg bfs.equiv.symm bfs.zero_eq_root
   rw [bfs.equiv.symm_apply_apply] at h
   exact (congrArg Fin.val h).symm
@@ -165,20 +165,20 @@ end BfsOrder
 /-- Vertex set $V(T_m)$ of the modified subtree after $m$ BFS steps ($0 \le m \le n_T$). -/
 def bfsSubtreeVerts {I : Type*} {T : SimpleGraph I} {hT : T.IsTree} {r : I}
     (bfs : BfsOrder hT r) (m : ℕ) : Set I :=
-  {t : I | t = r ∨ ∃ j : Fin bfs.n, j.1 < m ∧ hT.IsChild r (bfs.equiv j) t}
+  {t : I | t = r ∨ ∃ j : Fin bfs.n, j.val < m ∧ hT.IsChild r (bfs.equiv j) t}
 
 /-- Definitional equality for `bfsSubtreeVerts`. -/
 theorem bfsSubtreeVerts_def {I : Type*} {T : SimpleGraph I} {hT : T.IsTree} {r : I}
     (bfs : BfsOrder hT r) (m : ℕ) :
     bfsSubtreeVerts bfs m =
-      {t : I | t = r ∨ ∃ j : Fin bfs.n, j.1 < m ∧ hT.IsChild r (bfs.equiv j) t} := by rfl
+      {t : I | t = r ∨ ∃ j : Fin bfs.n, j.val < m ∧ hT.IsChild r (bfs.equiv j) t} := by rfl
 
 /-- Membership characterization for `bfsSubtreeVerts`. -/
 @[simp, grind =]
 theorem mem_bfsSubtreeVerts_iff {I : Type*} {T : SimpleGraph I} {hT : T.IsTree} {r : I}
     {bfs : BfsOrder hT r} {m : ℕ} {t : I} :
     t ∈ bfsSubtreeVerts bfs m ↔
-      t = r ∨ ∃ j : Fin bfs.n, j.1 < m ∧ hT.IsChild r (bfs.equiv j) t := by rfl
+      t = r ∨ ∃ j : Fin bfs.n, j.val < m ∧ hT.IsChild r (bfs.equiv j) t := by rfl
 
 /-- At step `0`, the BFS subtree consists solely of the root $r$. -/
 @[simp]
@@ -203,8 +203,8 @@ $\{s_1, \dots, s_m\} \cup N_T(\{s_1, \dots, s_m\})$. -/
 theorem bfsSubtreeVerts_eq_visited_union_neighbors {I : Type*} {T : SimpleGraph I}
     {hT : T.IsTree} {r : I} (bfs : BfsOrder hT r) {m : ℕ} (hm : 1 ≤ m) :
     bfsSubtreeVerts bfs m =
-      {t : I | ∃ j : Fin bfs.n, j.1 < m ∧ bfs.equiv j = t} ∪
-        {t : I | ∃ j : Fin bfs.n, j.1 < m ∧ T.Adj (bfs.equiv j) t} := by
+      {t : I | ∃ j : Fin bfs.n, j.val < m ∧ bfs.equiv j = t} ∪
+        {t : I | ∃ j : Fin bfs.n, j.val < m ∧ T.Adj (bfs.equiv j) t} := by
   ext t; simp only [mem_bfsSubtreeVerts_iff, mem_union, mem_ofPred_eq]
   constructor
   · rintro (rfl | ⟨j, hj, hch⟩)
@@ -231,7 +231,7 @@ theorem bfsSubtreeVerts_eq_visited_union_neighbors {I : Type*} {T : SimpleGraph 
 
 /-- If $j \le m$, then `bfs.equiv j` belongs to `bfsSubtreeVerts bfs m`. -/
 theorem mem_bfsSubtreeVerts_of_lt {I : Type*} {T : SimpleGraph I} {hT : T.IsTree} {r : I}
-    (bfs : BfsOrder hT r) {j : Fin bfs.n} {m : ℕ} (hjm : j.1 ≤ m) :
+    (bfs : BfsOrder hT r) {j : Fin bfs.n} {m : ℕ} (hjm : j.val ≤ m) :
     bfs.equiv j ∈ bfsSubtreeVerts bfs m := by
   by_cases hjr : bfs.equiv j = r
   · exact Or.inl hjr
@@ -243,12 +243,12 @@ theorem mem_bfsSubtreeVerts_of_lt {I : Type*} {T : SimpleGraph I} {hT : T.IsTree
 
 /-- At step $i$, the visited node `bfs.equiv i` belongs to `bfsSubtreeVerts bfs i.1`. -/
 theorem s_mem_bfsSubtreeVerts {I : Type*} {T : SimpleGraph I} {hT : T.IsTree} {r : I}
-    (bfs : BfsOrder hT r) (i : Fin bfs.n) : bfs.equiv i ∈ bfsSubtreeVerts bfs i.1 :=
+    (bfs : BfsOrder hT r) (i : Fin bfs.n) : bfs.equiv i ∈ bfsSubtreeVerts bfs i.val :=
   mem_bfsSubtreeVerts_of_lt bfs le_rfl
 
 /-- A child of `bfs.equiv i` is outside `bfsSubtreeVerts bfs m` whenever $m \le i$. -/
 theorem child_notMem_bfsSubtreeVerts {I : Type*} {T : SimpleGraph I} {hT : T.IsTree} {r : I}
-    (bfs : BfsOrder hT r) {i : Fin bfs.n} {m : ℕ} (hmi : m ≤ i.1) {c : I}
+    (bfs : BfsOrder hT r) {i : Fin bfs.n} {m : ℕ} (hmi : m ≤ i.val) {c : I}
     (hc : hT.IsChild r (bfs.equiv i) c) : c ∉ bfsSubtreeVerts bfs m := by
   rintro (rfl | ⟨j, hjm, hjc⟩)
   · exact hc.ne_root rfl
@@ -258,7 +258,7 @@ theorem child_notMem_bfsSubtreeVerts {I : Type*} {T : SimpleGraph I} {hT : T.IsT
 /-- Step recurrence adding the children of `bfs.equiv i` to `bfsSubtreeVerts`. -/
 theorem bfsSubtreeVerts_succ {I : Type*} {T : SimpleGraph I} {hT : T.IsTree} {r : I}
     (bfs : BfsOrder hT r) (i : Fin bfs.n) :
-    bfsSubtreeVerts bfs (i.1 + 1) = bfsSubtreeVerts bfs i.1 ∪ hT.children r (bfs.equiv i) := by
+    bfsSubtreeVerts bfs (i.val + 1) = bfsSubtreeVerts bfs i.val ∪ hT.children r (bfs.equiv i) := by
   ext t; simp only [mem_bfsSubtreeVerts_iff, mem_union, hT.mem_children_iff]
   constructor
   · rintro (rfl | ⟨j, hj, hch⟩)
@@ -270,7 +270,7 @@ theorem bfsSubtreeVerts_succ {I : Type*} {T : SimpleGraph I} {hT : T.IsTree} {r 
   · rintro ((rfl | ⟨j, hj, hch⟩) | hch)
     · exact Or.inl rfl
     · exact Or.inr ⟨j, Nat.lt_succ_of_lt hj, hch⟩
-    · exact Or.inr ⟨i, Nat.lt_succ_self i.1, hch⟩
+    · exact Or.inr ⟨i, Nat.lt_succ_self i.val, hch⟩
 
 /-- Every `bfsSubtreeVerts bfs m` is downward-closed under tree ancestry. -/
 theorem bfsSubtreeVerts_downward_closed {I : Type*} {T : SimpleGraph I} {hT : T.IsTree} {r : I}
@@ -305,7 +305,7 @@ theorem bfsSubtreeVerts_full {I : Type*} {T : SimpleGraph I} {hT : T.IsTree} {r 
   ext t; simp only [mem_bfsSubtreeVerts_iff, mem_univ, iff_true]
   by_cases htr : t = r
   · exact Or.inl htr
-  · exact Or.inr ⟨bfs.equiv.symm (hT.treeParent r t), (bfs.equiv.symm _).2,
+  · exact Or.inr ⟨bfs.equiv.symm (hT.treeParent r t), (bfs.equiv.symm _).isLt,
       by rw [bfs.equiv.apply_symm_apply]; exact hT.isChild_treeParent htr⟩
 
 /-- Geodesic convexity of `bfsSubtreeVerts bfs m`. -/
@@ -315,7 +315,7 @@ theorem mem_uniquePath_bfsSubtreeVerts {I : Type*} {T : SimpleGraph I} {hT : T.I
     (hz : z ∈ (hT.uniquePath x y).support) : z ∈ bfsSubtreeVerts bfs m := by
   classical
   let w : T.Walk x y := (hT.uniquePath r x).reverse.append (hT.uniquePath r y)
-  have hp_eq : w.toPath.1 = hT.uniquePath x y := hT.uniquePath_eq_of_isPath w.toPath.2
+  have hp_eq : w.toPath.val = hT.uniquePath x y := hT.uniquePath_eq_of_isPath w.toPath.property
   have hw : z ∈ w.support := Walk.support_toPath_subset_support w (hp_eq ▸ hz)
   rw [Walk.support_append] at hw
   rcases List.mem_append.mp hw with hzx | hzy
@@ -514,7 +514,7 @@ noncomputable def exactStepCones {V I : Type*} (G : SimpleGraph V) {T : SimpleGr
       else if hT.IsChild r s u then
         if v = s then γ u s ∪ stepComplement G hT r γ s F_fam u
         else γ u v \ stepComplement G hT r γ s F_fam u
-      else if u ∈ bfsSubtreeVerts bfs i.1 then
+      else if u ∈ bfsSubtreeVerts bfs i.val then
         if v = hT.treeParent s u then γ u v ∪ F else γ u v \ F
       else γ u v
 
@@ -524,7 +524,7 @@ noncomputable def exactStepBags {V I : Type*} (G : SimpleGraph V) {T : SimpleGra
     (β_bag : I → Set V) (γ_next : I → I → Set (Sym2 V)) (t : I) : Set V := by
   classical
   exact if hT.children r (bfs.equiv i) = ∅ then β_bag t
-    else if t ∈ bfsSubtreeVerts bfs (i.1 + 1) then
+    else if t ∈ bfsSubtreeVerts bfs (i.val + 1) then
       nodePartBoundary (loopClosure G) hT r γ_next t
     else β_bag t
 
@@ -566,15 +566,15 @@ theorem exactSeqBags_zero {V : Type*} {G : SimpleGraph V} {k q : ℕ}
 /-- Step recurrence relating `exactSeqCones` at $i + 1$ to `exactStepCones`. -/
 theorem exactSeqCones_succ {V : Type*} {G : SimpleGraph V} {k q : ℕ}
     (S : StrategyTree G k q) (bfs : BfsOrder S.hT S.r) (i : Fin bfs.n) :
-    exactSeqCones S bfs (i.1 + 1) = exactStepCones G bfs i (exactSeqCones S bfs i.1) := by
-  simp [exactSeqCones, exactSeqState, i.2]
+    exactSeqCones S bfs (i.val + 1) = exactStepCones G bfs i (exactSeqCones S bfs i.val) := by
+  simp [exactSeqCones, exactSeqState, i.isLt]
 
 /-- Step recurrence relating `exactSeqBags` at $i + 1$ to `exactStepBags`. -/
 theorem exactSeqBags_succ {V : Type*} {G : SimpleGraph V} {k q : ℕ}
     (S : StrategyTree G k q) (bfs : BfsOrder S.hT S.r) (i : Fin bfs.n) :
-    exactSeqBags S bfs (i.1 + 1) =
-      exactStepBags G bfs i (exactSeqBags S bfs i.1) (exactSeqCones S bfs (i.1 + 1)) := by
-  simp [exactSeqBags, exactSeqCones, exactSeqState, i.2]
+    exactSeqBags S bfs (i.val + 1) =
+      exactStepBags G bfs i (exactSeqBags S bfs i.val) (exactSeqCones S bfs (i.val + 1)) := by
+  simp [exactSeqBags, exactSeqCones, exactSeqState, i.isLt]
 
 /-! ### 3. Stepwise Simplifications, Outside Invariance, and Pre-Visit Restriction -/
 
@@ -598,7 +598,7 @@ $V(T_{i+1})$. -/
 theorem exactStepBags_of_mem_succ {V I : Type*} (G : SimpleGraph V) {T : SimpleGraph I}
     {hT : T.IsTree} {r : I} (bfs : BfsOrder hT r) (i : Fin bfs.n)
     (hch : hT.children r (bfs.equiv i) ≠ ∅) (β_bag : I → Set V)
-    (γ_next : I → I → Set (Sym2 V)) {t : I} (ht : t ∈ bfsSubtreeVerts bfs (i.1 + 1)) :
+    (γ_next : I → I → Set (Sym2 V)) {t : I} (ht : t ∈ bfsSubtreeVerts bfs (i.val + 1)) :
     exactStepBags G bfs i β_bag γ_next t =
       nodePartBoundary (loopClosure G) hT r γ_next t := by
   unfold exactStepBags; simp [hch, ht]
@@ -607,7 +607,7 @@ theorem exactStepBags_of_mem_succ {V I : Type*} (G : SimpleGraph V) {T : SimpleG
 theorem exactStepBags_of_notMem_succ {V I : Type*} (G : SimpleGraph V) {T : SimpleGraph I}
     {hT : T.IsTree} {r : I} (bfs : BfsOrder hT r) (i : Fin bfs.n)
     (β_bag : I → Set V) (γ_next : I → I → Set (Sym2 V))
-    {t : I} (ht : t ∉ bfsSubtreeVerts bfs (i.1 + 1)) :
+    {t : I} (ht : t ∉ bfsSubtreeVerts bfs (i.val + 1)) :
     exactStepBags G bfs i β_bag γ_next t = β_bag t := by
   unfold exactStepBags; simp [ht]
 
@@ -646,7 +646,7 @@ theorem exactStepCones_child_other {V I : Type*} (G : SimpleGraph V) {T : Simple
 theorem exactStepCones_prev_par {V I : Type*} (G : SimpleGraph V) {T : SimpleGraph I}
     {hT : T.IsTree} {r : I} (bfs : BfsOrder hT r) (i : Fin bfs.n)
     (hch : hT.children r (bfs.equiv i) ≠ ∅) (γ : I → I → Set (Sym2 V))
-    {u : I} (hu : u ∈ bfsSubtreeVerts bfs i.1) (hus : u ≠ bfs.equiv i) :
+    {u : I} (hu : u ∈ bfsSubtreeVerts bfs i.val) (hus : u ≠ bfs.equiv i) :
     exactStepCones G bfs i γ u (hT.treeParent (bfs.equiv i) u) =
       γ u (hT.treeParent (bfs.equiv i) u) ∪
         stepUnion hT r (bfs.equiv i) (optStepChoice G hT r γ (bfs.equiv i)) := by
@@ -659,7 +659,7 @@ theorem exactStepCones_prev_par {V I : Type*} (G : SimpleGraph V) {T : SimpleGra
 theorem exactStepCones_prev_other {V I : Type*} (G : SimpleGraph V) {T : SimpleGraph I}
     {hT : T.IsTree} {r : I} (bfs : BfsOrder hT r) (i : Fin bfs.n)
     (hch : hT.children r (bfs.equiv i) ≠ ∅) (γ : I → I → Set (Sym2 V))
-    {u w : I} (hu : u ∈ bfsSubtreeVerts bfs i.1) (hus : u ≠ bfs.equiv i) (hadj : T.Adj u w)
+    {u w : I} (hu : u ∈ bfsSubtreeVerts bfs i.val) (hus : u ≠ bfs.equiv i) (hadj : T.Adj u w)
     (hw : w ≠ hT.treeParent (bfs.equiv i) u) :
     exactStepCones G bfs i γ u w =
       γ u w \ stepUnion hT r (bfs.equiv i) (optStepChoice G hT r γ (bfs.equiv i)) := by
@@ -670,13 +670,13 @@ theorem exactStepCones_prev_other {V I : Type*} (G : SimpleGraph V) {T : SimpleG
 /-- Nodes outside $V(T_{i+1})$ have untouched outgoing cones under `exactStepCones`. -/
 theorem exactStepCones_of_notMem_succ {V I : Type*} (G : SimpleGraph V) {T : SimpleGraph I}
     {hT : T.IsTree} {r : I} (bfs : BfsOrder hT r) (i : Fin bfs.n)
-    (γ : I → I → Set (Sym2 V)) {u : I} (hu : u ∉ bfsSubtreeVerts bfs (i.1 + 1)) (v : I) :
+    (γ : I → I → Set (Sym2 V)) {u : I} (hu : u ∉ bfsSubtreeVerts bfs (i.val + 1)) (v : I) :
     exactStepCones G bfs i γ u v = γ u v := by
   have hus : u ≠ bfs.equiv i := fun h ↦ hu (bfsSubtreeVerts_mono bfs (Nat.le_succ _)
     (h ▸ s_mem_bfsSubtreeVerts bfs i))
   have hnc : ¬ hT.IsChild r (bfs.equiv i) u := fun hc ↦
     hu ((bfsSubtreeVerts_succ bfs i).symm ▸ Or.inr (hT.mem_children_iff.mpr hc))
-  have hnp : u ∉ bfsSubtreeVerts bfs i.1 :=
+  have hnp : u ∉ bfsSubtreeVerts bfs i.val :=
     fun hp ↦ hu (bfsSubtreeVerts_mono bfs (Nat.le_succ _) hp)
   unfold exactStepCones; simp [hus, hnc, hnp]
 
@@ -704,7 +704,7 @@ cones from $s_i$ to $c$ only lose edges ($\gamma_\alpha(s_i, c) \subseteq \gamma
 $\gamma_\alpha(c, s_i) = \gamma(c, s_i)$. -/
 theorem exactSeqCones_subset_initial_of_lt {V : Type*} {G : SimpleGraph V} {k q : ℕ}
     (S : StrategyTree G k q) (bfs : BfsOrder S.hT S.r) {i : Fin bfs.n} {c : S.I}
-    (hc : S.hT.IsChild S.r (bfs.equiv i) c) {α : ℕ} (hα : α ≤ i.1) :
+    (hc : S.hT.IsChild S.r (bfs.equiv i) c) {α : ℕ} (hα : α ≤ i.val) :
     exactSeqCones S bfs α (bfs.equiv i) c ⊆ S.γ (bfs.equiv i) c ∧
       exactSeqCones S bfs α c (bfs.equiv i) = S.γ c (bfs.equiv i) := by
   refine ⟨?_, (exactSeqCones_outside_eq_initial S bfs
@@ -712,11 +712,11 @@ theorem exactSeqCones_subset_initial_of_lt {V : Type*} {G : SimpleGraph V} {k q 
   induction α with
   | zero => exact Subset.rfl
   | succ m ih =>
-    have hm_lt : m < i.1 := Nat.lt_of_succ_le hα
-    have hm_n : m < bfs.n := lt_trans hm_lt i.2
+    have hm_lt : m < i.val := Nat.lt_of_succ_le hα
+    have hm_n : m < bfs.n := lt_trans hm_lt i.isLt
     have hsub_prev := ih (le_of_lt hm_lt)
     let j : Fin bfs.n := ⟨m, hm_n⟩
-    rw [show m + 1 = j.1 + 1 from rfl, exactSeqCones_succ S bfs j]
+    rw [show m + 1 = j.val + 1 from rfl, exactSeqCones_succ S bfs j]
     suffices exactStepCones G bfs j (exactSeqCones S bfs m) (bfs.equiv i) c ⊆
         exactSeqCones S bfs m (bfs.equiv i) c from this.trans hsub_prev
     classical
@@ -724,25 +724,25 @@ theorem exactSeqCones_subset_initial_of_lt {V : Type*} {G : SimpleGraph V} {k q 
     · rw [exactStepCones_of_children_empty G bfs j hch]
     · have hne_s : bfs.equiv i ≠ bfs.equiv j := fun h ↦ by
         have hij := bfs.equiv.injective h
-        have hv : i.1 = m := congrArg Fin.val hij; omega
+        have hv : i.val = m := congrArg Fin.val hij; omega
       by_cases hchild : S.hT.IsChild S.r (bfs.equiv j) (bfs.equiv i)
       · have hcw : c ≠ bfs.equiv j := fun hcj ↦ by
           have h1 := hc.vertexLength_eq; have h2 := hchild.vertexLength_eq
           rw [hcj] at h1; omega
         rw [exactStepCones_child_other G bfs j hch _ hchild hc.adj hcw]
         exact sdiff_subset
-      · by_cases hprev : bfs.equiv i ∈ bfsSubtreeVerts bfs j.1
+      · by_cases hprev : bfs.equiv i ∈ bfsSubtreeVerts bfs j.val
         · have hnot_par : c ≠ S.hT.treeParent (bfs.equiv j) (bfs.equiv i) := by
             intro hcp
             have hjc : S.hT.IsChild (bfs.equiv j) c (bfs.equiv i) :=
               hcp ▸ S.hT.isChild_treeParent hne_s
-            have hmem_c : c ∈ bfsSubtreeVerts bfs j.1 :=
+            have hmem_c : c ∈ bfsSubtreeVerts bfs j.val :=
               mem_uniquePath_bfsSubtreeVerts bfs (s_mem_bfsSubtreeVerts bfs j) hprev
                 hjc.isAncestor
             exact child_notMem_bfsSubtreeVerts bfs (le_of_lt hm_lt) hc hmem_c
           rw [exactStepCones_prev_other G bfs j hch _ hprev hne_s hc.adj hnot_par]
           exact sdiff_subset
-        · have hnot_succ : bfs.equiv i ∉ bfsSubtreeVerts bfs (j.1 + 1) := by
+        · have hnot_succ : bfs.equiv i ∉ bfsSubtreeVerts bfs (j.val + 1) := by
             rw [bfsSubtreeVerts_succ]; rintro (h | h)
             · exact hprev h
             · exact hchild (S.hT.mem_children_iff.mp h)
@@ -968,14 +968,14 @@ private theorem exactSeq_step_invariant {V : Type*} {G : SimpleGraph V} {k q : �
     let i : Fin bfs.n := ⟨m, hm_lt⟩
     obtain ⟨hPre, hex_prev, hbag_prev, hroot_prev⟩ := ih (le_of_lt hm_lt)
     by_cases hch_emp : S.hT.children S.r (bfs.equiv i) = ∅
-    · have hγ_id : exactSeqCones S bfs (i.1 + 1) = exactSeqCones S bfs m := by
+    · have hγ_id : exactSeqCones S bfs (i.val + 1) = exactSeqCones S bfs m := by
         rw [exactSeqCones_succ S bfs i, exactStepCones_of_children_empty G bfs i hch_emp]
-      have hβ_id : exactSeqBags S bfs (i.1 + 1) = exactSeqBags S bfs m := by
+      have hβ_id : exactSeqBags S bfs (i.val + 1) = exactSeqBags S bfs m := by
         rw [exactSeqBags_succ S bfs i, exactStepBags_of_children_empty G bfs i hch_emp]
-      have hV_eq : bfsSubtreeVerts bfs (i.1 + 1) = bfsSubtreeVerts bfs i.1 := by
+      have hV_eq : bfsSubtreeVerts bfs (i.val + 1) = bfsSubtreeVerts bfs i.val := by
         rw [bfsSubtreeVerts_succ, hch_emp, union_empty]
       change IsPreTreeDecomp (loopClosure G) S.hT S.r
-          (exactSeqBags S bfs (i.1 + 1)) (exactSeqCones S bfs (i.1 + 1)) ∧ _
+          (exactSeqBags S bfs (i.val + 1)) (exactSeqCones S bfs (i.val + 1)) ∧ _
       rw [hγ_id, hβ_id, hV_eq]
       exact ⟨hPre, hex_prev, hbag_prev, hroot_prev⟩
     · classical
@@ -985,37 +985,37 @@ private theorem exactSeq_step_invariant {V : Type*} {G : SimpleGraph V} {k q : �
       let F := stepUnion S.hT S.r (bfs.equiv i) F_fam
       have hFE : F ⊆ E(loopClosure G) := hvalid.stepUnion_subset_edgeSet
       have hγ₁_s : ∀ u, S.T.Adj (bfs.equiv i) u →
-          exactSeqCones S bfs (i.1 + 1) (bfs.equiv i) u =
+          exactSeqCones S bfs (i.val + 1) (bfs.equiv i) u =
             candConesAt S.hT S.r (bfs.equiv i) (exactSeqCones S bfs m) F_fam u :=
         fun u hadj ↦ by
           rw [exactSeqCones_succ S bfs i]; exact exactStepCones_s G bfs i hch_emp _ hadj
       have hγ₁_child_par : ∀ c, S.hT.IsChild S.r (bfs.equiv i) c →
-          exactSeqCones S bfs (i.1 + 1) c (bfs.equiv i) =
+          exactSeqCones S bfs (i.val + 1) c (bfs.equiv i) =
             exactSeqCones S bfs m c (bfs.equiv i) ∪
               stepComplement G S.hT S.r (exactSeqCones S bfs m) (bfs.equiv i) F_fam c :=
         fun c hsc ↦ by
           rw [exactSeqCones_succ S bfs i]; exact exactStepCones_child_par G bfs i hch_emp _ hsc
       have hγ₁_child_other : ∀ c, S.hT.IsChild S.r (bfs.equiv i) c →
           ∀ w, S.T.Adj c w → w ≠ bfs.equiv i →
-          exactSeqCones S bfs (i.1 + 1) c w =
+          exactSeqCones S bfs (i.val + 1) c w =
             exactSeqCones S bfs m c w \
               stepComplement G S.hT S.r (exactSeqCones S bfs m) (bfs.equiv i) F_fam c :=
         fun c hsc w hadj hws ↦ by
           rw [exactSeqCones_succ S bfs i]
           exact exactStepCones_child_other G bfs i hch_emp _ hsc hadj hws
-      have hγ₁_prev_par : ∀ u ∈ bfsSubtreeVerts bfs i.1, u ≠ bfs.equiv i →
-          exactSeqCones S bfs (i.1 + 1) u (S.hT.treeParent (bfs.equiv i) u) =
+      have hγ₁_prev_par : ∀ u ∈ bfsSubtreeVerts bfs i.val, u ≠ bfs.equiv i →
+          exactSeqCones S bfs (i.val + 1) u (S.hT.treeParent (bfs.equiv i) u) =
             exactSeqCones S bfs m u (S.hT.treeParent (bfs.equiv i) u) ∪ F :=
         fun u hu hus ↦ by
           rw [exactSeqCones_succ S bfs i]; exact exactStepCones_prev_par G bfs i hch_emp _ hu hus
-      have hγ₁_prev_other : ∀ u ∈ bfsSubtreeVerts bfs i.1, u ≠ bfs.equiv i →
+      have hγ₁_prev_other : ∀ u ∈ bfsSubtreeVerts bfs i.val, u ≠ bfs.equiv i →
           ∀ w, S.T.Adj u w → w ≠ S.hT.treeParent (bfs.equiv i) u →
-          exactSeqCones S bfs (i.1 + 1) u w = exactSeqCones S bfs m u w \ F :=
+          exactSeqCones S bfs (i.val + 1) u w = exactSeqCones S bfs m u w \ F :=
         fun u hu hus w hadj hw ↦ by
           rw [exactSeqCones_succ S bfs i]
           exact exactStepCones_prev_other G bfs i hch_emp _ hu hus hadj hw
-      have hγ₁_outside : ∀ {u : S.I}, u ∉ bfsSubtreeVerts bfs (i.1 + 1) → ∀ v : S.I,
-          exactSeqCones S bfs (i.1 + 1) u v = exactSeqCones S bfs m u v :=
+      have hγ₁_outside : ∀ {u : S.I}, u ∉ bfsSubtreeVerts bfs (i.val + 1) → ∀ v : S.I,
+          exactSeqCones S bfs (i.val + 1) u v = exactSeqCones S bfs m u v :=
         fun {u} hu v ↦ by
           rw [exactSeqCones_succ S bfs i]; exact exactStepCones_of_notMem_succ G bfs i _ hu v
       have hFstar_sub : ∀ c, S.hT.IsChild S.r (bfs.equiv i) c →
@@ -1023,7 +1023,7 @@ private theorem exactSeq_step_invariant {V : Type*} {G : SimpleGraph V} {k q : �
             E(loopClosure G) :=
         fun _ _ ↦ sdiff_subset.trans (union_subset sdiff_subset hFE)
       have hpart₁ : ∀ t : S.I,
-          IsNodeConePartition (loopClosure G) S.hT S.r (exactSeqCones S bfs (i.1 + 1)) t := by
+          IsNodeConePartition (loopClosure G) S.hT S.r (exactSeqCones S bfs (i.val + 1)) t := by
         intro t
         by_cases hts : t = bfs.equiv i
         · subst hts
@@ -1032,23 +1032,23 @@ private theorem exactSeq_step_invariant {V : Type*} {G : SimpleGraph V} {k q : �
         · by_cases hsc : S.hT.IsChild S.r (bfs.equiv i) t
           · exact nodeConePartition_extend_at (hPre.node_partition t) hsc.adj.symm
               (hFstar_sub t hsc) (hγ₁_child_par t hsc) (hγ₁_child_other t hsc)
-          · by_cases ht_prev : t ∈ bfsSubtreeVerts bfs i.1
+          · by_cases ht_prev : t ∈ bfsSubtreeVerts bfs i.val
             · exact nodeConePartition_extend_at (hPre.node_partition t)
                 (S.hT.adj_treeParent hts).symm hFE (hγ₁_prev_par t ht_prev hts)
                 (hγ₁_prev_other t ht_prev hts)
-            · have ht_not_curr : t ∉ bfsSubtreeVerts bfs (i.1 + 1) := by
+            · have ht_not_curr : t ∉ bfsSubtreeVerts bfs (i.val + 1) := by
                 rw [bfsSubtreeVerts_succ]; rintro (h | h)
                 · exact ht_prev h
                 · exact hsc (S.hT.mem_children_iff.mp h)
               have htr : t ≠ S.r := fun htr_eq ↦
-                ht_prev (by rw [htr_eq]; exact root_mem_bfsSubtreeVerts bfs i.1)
+                ht_prev (by rw [htr_eq]; exact root_mem_bfsSubtreeVerts bfs i.val)
               exact nodeConePartition_extend_at (F := ∅) (hPre.node_partition t)
                 (S.hT.adj_treeParent htr).symm (empty_subset _)
                 (by rw [hγ₁_outside ht_not_curr, union_empty])
                 (fun w _ _ ↦ by rw [hγ₁_outside ht_not_curr, sdiff_empty])
       have hroot₁ : ∀ c : S.I, S.hT.IsChild S.r S.r c →
-          exactSeqCones S bfs (i.1 + 1) S.r c = S.γ S.r c ∧
-            exactSeqCones S bfs (i.1 + 1) c S.r = S.γ c S.r := by
+          exactSeqCones S bfs (i.val + 1) S.r c = S.γ S.r c ∧
+            exactSeqCones S bfs (i.val + 1) c S.r = S.γ c S.r := by
         by_cases hsr : bfs.equiv i = S.r
         · intro c hc
           have hsc : S.hT.IsChild S.r (bfs.equiv i) c := by rwa [hsr]
@@ -1075,7 +1075,7 @@ private theorem exactSeq_step_invariant {V : Type*} {G : SimpleGraph V} {k q : �
           refine ⟨?_, ?_⟩
           · have h1 := hγ₁_s c hsc.adj
             rw [candConesAt_of_isChild hsc] at h1
-            change exactSeqCones S bfs (i.1 + 1) (bfs.equiv i) c =
+            change exactSeqCones S bfs (i.val + 1) (bfs.equiv i) c =
               (exactSeqCones S bfs m (bfs.equiv i) c \ F) ∪ F_fam c at h1
             rw [hF_emp, hFc_emp, sdiff_empty, union_empty, hsr] at h1
             exact h1.trans (hroot_prev c hc).1
@@ -1097,9 +1097,9 @@ private theorem exactSeq_step_invariant {V : Type*} {G : SimpleGraph V} {k q : �
             have hgap := hvalid.2.1 c hsc he
             exact (root_sector_cone_subset S hrc₀).2.2 c hc_anc
               ⟨hgap.1, fun hcs ↦ hgap.2 (Or.inl (by rwa [← hs_par, ← hγ₀_cs] at hcs))⟩
-          have hi_pos : 1 ≤ i.1 := Nat.pos_of_ne_zero fun hi0 ↦
+          have hi_pos : 1 ≤ i.val := Nat.pos_of_ne_zero fun hi0 ↦
             hsr ((show i = ⟨0, bfs.pos⟩ from Fin.ext hi0) ▸ bfs.zero_eq_root)
-          have hr_prev : S.r ∈ bfsSubtreeVerts bfs i.1 := root_mem_bfsSubtreeVerts bfs i.1
+          have hr_prev : S.r ∈ bfsSubtreeVerts bfs i.val := root_mem_bfsSubtreeVerts bfs i.val
           have hr_par_s : S.hT.treeParent (bfs.equiv i) S.r = c₀ := by
             have hpath : S.hT.uniquePath S.r (bfs.equiv i) =
                 (Walk.cons hrc₀.adj .nil).append (S.hT.uniquePath c₀ (bfs.equiv i)) := by
@@ -1115,13 +1115,13 @@ private theorem exactSeq_step_invariant {V : Type*} {G : SimpleGraph V} {k q : �
                 (Or.inl (Walk.end_mem_support _))
             exact S.hT.isAncestor_treeParent_of_isChild hsc₀_par
           intro c hc
-          have hc_prev : c ∈ bfsSubtreeVerts bfs i.1 :=
+          have hc_prev : c ∈ bfsSubtreeVerts bfs i.val :=
             Or.inr ⟨⟨0, bfs.pos⟩, hi_pos, by rwa [bfs.zero_eq_root]⟩
           have hdisj_c : Disjoint (exactSeqCones S bfs m S.r c) (exactSeqCones S bfs m c S.r) :=
             hPre.edge_disjoint S.r c hc.adj
           by_cases hcc₀ : c = c₀
           · subst hcc₀
-            have h1 : exactSeqCones S bfs (i.1 + 1) S.r c = S.γ S.r c := by
+            have h1 : exactSeqCones S bfs (i.val + 1) S.r c = S.γ S.r c := by
               have hp := hγ₁_prev_par S.r hr_prev (Ne.symm hsr)
               rw [hr_par_s, (hroot_prev c hc).1, union_eq_left.mpr hF_sub_c₀] at hp
               exact hp
@@ -1133,7 +1133,7 @@ private theorem exactSeq_step_invariant {V : Type*} {G : SimpleGraph V} {k q : �
             · have hs := hγ₁_s S.r (hcs ▸ hc.adj.symm)
               have hnc : ¬ S.hT.IsChild S.r (bfs.equiv i) S.r := fun h ↦ h.ne_root rfl
               rw [candConesAt_of_not_isChild hnc] at hs
-              change exactSeqCones S bfs (i.1 + 1) (bfs.equiv i) S.r =
+              change exactSeqCones S bfs (i.val + 1) (bfs.equiv i) S.r =
                 exactSeqCones S bfs m (bfs.equiv i) S.r \ F at hs
               rw [← hcs, sdiff_eq_left.mpr hF_disj] at hs
               exact hs.trans (hroot_prev c hc).2
@@ -1185,38 +1185,38 @@ private theorem exactSeq_step_invariant {V : Type*} {G : SimpleGraph V} {k q : �
               exact S.hT.isAncestor_treeParent_of_isChild ⟨hc.adj, by
                 rw [S.hT.isAncestor_def, hw_eq]
                 exact (Walk.mem_support_append_iff _ _).mpr (Or.inl (by simp))⟩
-            have h1 : exactSeqCones S bfs (i.1 + 1) S.r c = S.γ S.r c := by
+            have h1 : exactSeqCones S bfs (i.val + 1) S.r c = S.γ S.r c := by
               have ho := hγ₁_prev_other S.r hr_prev (Ne.symm hsr) c hc.adj
                 (by rw [hr_par_s]; exact hcc₀)
               rw [(hroot_prev c hc).1, sdiff_eq_left.mpr hF_disj_rc] at ho
               exact ho
-            have h2 : exactSeqCones S bfs (i.1 + 1) c S.r = S.γ c S.r := by
+            have h2 : exactSeqCones S bfs (i.val + 1) c S.r = S.γ c S.r := by
               have hp := hγ₁_prev_par c hc_prev hcs
               rw [hc_par_s, (hroot_prev c hc).2, union_eq_left.mpr hF_sub_cr] at hp
               exact hp
             exact ⟨h1, h2⟩
       have hroot_bd₁ :
-          nodePartBoundary (loopClosure G) S.hT S.r (exactSeqCones S bfs (i.1 + 1)) S.r = ∅ := by
+          nodePartBoundary (loopClosure G) S.hT S.r (exactSeqCones S bfs (i.val + 1)) S.r = ∅ := by
         rw [nodePartBoundary_eq_biUnion, neighborSet_root_eq_children S.hT S.r]
         have hEq :
             (⋃ u ∈ S.hT.children S.r S.r,
-              edgeBoundary (loopClosure G) (exactSeqCones S bfs (i.1 + 1) S.r u)) =
+              edgeBoundary (loopClosure G) (exactSeqCones S bfs (i.val + 1) S.r u)) =
             ⋃ u ∈ S.hT.children S.r S.r, edgeBoundary (loopClosure G) (S.γ S.r u) :=
           Set.iUnion₂_congr fun c hc ↦ by rw [(hroot₁ c (S.hT.mem_children_iff.mp hc)).1]
         rw [hEq, ← neighborSet_root_eq_children S.hT S.r, ← nodePartBoundary_eq_biUnion]
         exact S.preTD.nodePartBoundary_root_eq_empty
-      have hβ₁_root : exactSeqBags S bfs (i.1 + 1) S.r = ∅ := by
+      have hβ₁_root : exactSeqBags S bfs (i.val + 1) S.r = ∅ := by
         rw [exactSeqBags_succ S bfs i,
-          exactStepBags_of_mem_succ G bfs i hch_emp _ _ (root_mem_bfsSubtreeVerts bfs (i.1 + 1))]
+          exactStepBags_of_mem_succ G bfs i hch_emp _ _ (root_mem_bfsSubtreeVerts bfs (i.val + 1))]
         exact hroot_bd₁
       have hedge_step : ∀ u v : S.I, S.T.Adj u v →
-          Disjoint (exactSeqCones S bfs (i.1 + 1) u v) (exactSeqCones S bfs (i.1 + 1) v u) ∧
-            (u ∈ bfsSubtreeVerts bfs (i.1 + 1) → v ∈ bfsSubtreeVerts bfs (i.1 + 1) →
-              IsExactEdge (loopClosure G) (exactSeqCones S bfs (i.1 + 1)) u v) := by
+          Disjoint (exactSeqCones S bfs (i.val + 1) u v) (exactSeqCones S bfs (i.val + 1) v u) ∧
+            (u ∈ bfsSubtreeVerts bfs (i.val + 1) → v ∈ bfsSubtreeVerts bfs (i.val + 1) →
+              IsExactEdge (loopClosure G) (exactSeqCones S bfs (i.val + 1)) u v) := by
         have sym_aux : ∀ p c : S.I, S.hT.IsChild S.r p c →
-            Disjoint (exactSeqCones S bfs (i.1 + 1) p c) (exactSeqCones S bfs (i.1 + 1) c p) ∧
-              (p ∈ bfsSubtreeVerts bfs (i.1 + 1) → c ∈ bfsSubtreeVerts bfs (i.1 + 1) →
-                IsExactEdge (loopClosure G) (exactSeqCones S bfs (i.1 + 1)) p c) := by
+            Disjoint (exactSeqCones S bfs (i.val + 1) p c) (exactSeqCones S bfs (i.val + 1) c p) ∧
+              (p ∈ bfsSubtreeVerts bfs (i.val + 1) → c ∈ bfsSubtreeVerts bfs (i.val + 1) →
+                IsExactEdge (loopClosure G) (exactSeqCones S bfs (i.val + 1)) p c) := by
           intro p c hpc
           by_cases hps : p = bfs.equiv i
           · subst hps
@@ -1230,7 +1230,7 @@ private theorem exactSeq_step_invariant {V : Type*} {G : SimpleGraph V} {k q : �
             refine ⟨by rw [h1, h2]; exact halg.1,
               fun _ _ ↦ isExactEdge_iff.mpr (by rw [h1, h2]; exact halg.2.1)⟩
           · by_cases hsp : S.hT.IsChild S.r (bfs.equiv i) p
-            · have hc_not : c ∉ bfsSubtreeVerts bfs (i.1 + 1) := by
+            · have hc_not : c ∉ bfsSubtreeVerts bfs (i.val + 1) := by
                 rw [bfsSubtreeVerts_succ]; rintro (hc_prev | hc_ch)
                 · exact child_notMem_bfsSubtreeVerts bfs le_rfl hsp
                     (bfsSubtreeVerts_downward_closed bfs hc_prev hpc.isAncestor)
@@ -1242,8 +1242,8 @@ private theorem exactSeq_step_invariant {V : Type*} {G : SimpleGraph V} {k q : �
               rw [h1, h2]
               exact ⟨(hPre.edge_disjoint p c hpc.adj).mono_left sdiff_subset,
                 fun _ hc_in ↦ (hc_not hc_in).elim⟩
-            · by_cases hp_prev : p ∈ bfsSubtreeVerts bfs i.1
-              · by_cases hc_prev : c ∈ bfsSubtreeVerts bfs i.1
+            · by_cases hp_prev : p ∈ bfsSubtreeVerts bfs i.val
+              · by_cases hc_prev : c ∈ bfsSubtreeVerts bfs i.val
                 · have hex₀ : exactSeqCones S bfs m p c ∪ exactSeqCones S bfs m c p =
                       E(loopClosure G) :=
                     isExactEdge_iff.mp (hex_prev p hp_prev c hc_prev hpc.adj)
@@ -1280,7 +1280,7 @@ private theorem exactSeq_step_invariant {V : Type*} {G : SimpleGraph V} {k q : �
                       S.hT.isAncestor_treeParent_of_isChild hscp
                     have h1 := hγ₁_prev_par p hp_prev hps
                     rw [hp_par] at h1
-                    have h2 : exactSeqCones S bfs (i.1 + 1) c p =
+                    have h2 : exactSeqCones S bfs (i.val + 1) c p =
                         exactSeqCones S bfs m c p \ F := by
                       by_cases hcs : c = bfs.equiv i
                       · subst hcs
@@ -1307,7 +1307,7 @@ private theorem exactSeq_step_invariant {V : Type*} {G : SimpleGraph V} {k q : �
                           hep | hec
                         · exact Or.inl (Or.inl hep)
                         · exact Or.inr ⟨hec, heF⟩
-                · have hc_not_curr : c ∉ bfsSubtreeVerts bfs (i.1 + 1) := by
+                · have hc_not_curr : c ∉ bfsSubtreeVerts bfs (i.val + 1) := by
                     rw [bfsSubtreeVerts_succ]; rintro (h | h)
                     · exact hc_prev h
                     · exact hps (hpc.unique_parent (S.hT.mem_children_iff.mp h))
@@ -1320,11 +1320,11 @@ private theorem exactSeq_step_invariant {V : Type*} {G : SimpleGraph V} {k q : �
                   rw [hγ₁_prev_other p hp_prev hps c hpc.adj hne_par, hγ₁_outside hc_not_curr p]
                   exact ⟨(hPre.edge_disjoint p c hpc.adj).mono_left sdiff_subset,
                     fun _ hc_in ↦ (hc_not_curr hc_in).elim⟩
-              · have hp_not_curr : p ∉ bfsSubtreeVerts bfs (i.1 + 1) := by
+              · have hp_not_curr : p ∉ bfsSubtreeVerts bfs (i.val + 1) := by
                   rw [bfsSubtreeVerts_succ]; rintro (h | h)
                   · exact hp_prev h
                   · exact hsp (S.hT.mem_children_iff.mp h)
-                have hc_not_curr : c ∉ bfsSubtreeVerts bfs (i.1 + 1) :=
+                have hc_not_curr : c ∉ bfsSubtreeVerts bfs (i.val + 1) :=
                   fun hc_in ↦ hp_not_curr
                     (bfsSubtreeVerts_downward_closed bfs hc_in hpc.isAncestor)
                 rw [hγ₁_outside hp_not_curr c, hγ₁_outside hc_not_curr p]
@@ -1335,8 +1335,8 @@ private theorem exactSeq_step_invariant {V : Type*} {G : SimpleGraph V} {k q : �
         · obtain ⟨hd, hex⟩ := sym_aux v u hvu
           exact ⟨hd.symm, fun hu hv ↦ (hex hv hu).symm⟩
       have hleaf₁ : ∀ ℓ : S.I, IsNonRootLeaf S.hT S.r ℓ →
-          (exactSeqCones S bfs (i.1 + 1) (S.hT.treeParent S.r ℓ) ℓ).ncard ≤ 1 ∧
-            (exactSeqCones S bfs (i.1 + 1) (S.hT.treeParent S.r ℓ) ℓ).Finite := by
+          (exactSeqCones S bfs (i.val + 1) (S.hT.treeParent S.r ℓ) ℓ).ncard ≤ 1 ∧
+            (exactSeqCones S bfs (i.val + 1) (S.hT.treeParent S.r ℓ) ℓ).Finite := by
         intro ℓ hℓ
         have hpℓ : S.hT.IsChild S.r (S.hT.treeParent S.r ℓ) ℓ :=
           S.hT.isChild_treeParent (isNonRootLeaf_iff.mp hℓ).1
@@ -1348,25 +1348,25 @@ private theorem exactSeq_step_invariant {V : Type*} {G : SimpleGraph V} {k q : �
           have hFℓ_sub : F_fam ℓ ⊆ S.γ (bfs.equiv i) ℓ := by
             intro e he
             have hgap : e ∈ E(loopClosure G) \
-                (exactSeqCones S bfs i.1 ℓ (bfs.equiv i) ∪
-                  exactSeqCones S bfs i.1 (bfs.equiv i) ℓ) :=
+                (exactSeqCones S bfs i.val ℓ (bfs.equiv i) ∪
+                  exactSeqCones S bfs i.val (bfs.equiv i) ℓ) :=
               hvalid.2.1 ℓ hpℓ_i he
             rw [hobs.2] at hgap
             have heU : e ∈ S.γ (bfs.equiv i) ℓ ∪ S.γ ℓ (bfs.equiv i) := hex_init ▸ hgap.1
             exact heU.resolve_right fun hlp ↦ hgap.2 (Or.inl hlp)
-          have hsub_init : exactSeqCones S bfs (i.1 + 1) (S.hT.treeParent S.r ℓ) ℓ ⊆
+          have hsub_init : exactSeqCones S bfs (i.val + 1) (S.hT.treeParent S.r ℓ) ℓ ⊆
               S.γ (S.hT.treeParent S.r ℓ) ℓ := by
             rw [hps, hγ₁_s ℓ hpℓ_i.adj, candConesAt_of_isChild hpℓ_i]
             exact union_subset (sdiff_subset.trans hobs.1) hFℓ_sub
           obtain ⟨hc_le, hfin⟩ := S.preTD.leaf_cone_le_one ℓ hℓ
           exact ⟨(ncard_le_ncard hsub_init hfin).trans hc_le, hfin.subset hsub_init⟩
-        · have hsub₀ : exactSeqCones S bfs (i.1 + 1) (S.hT.treeParent S.r ℓ) ℓ ⊆
+        · have hsub₀ : exactSeqCones S bfs (i.val + 1) (S.hT.treeParent S.r ℓ) ℓ ⊆
               exactSeqCones S bfs m (S.hT.treeParent S.r ℓ) ℓ := by
             by_cases hsp : S.hT.IsChild S.r (bfs.equiv i) (S.hT.treeParent S.r ℓ)
             · rw [hγ₁_child_other _ hsp ℓ hpℓ.adj (fun hℓs ↦ hch_emp
                 (hℓs ▸ (isNonRootLeaf_iff.mp hℓ).2))]
               exact sdiff_subset
-            · by_cases hp_prev : S.hT.treeParent S.r ℓ ∈ bfsSubtreeVerts bfs i.1
+            · by_cases hp_prev : S.hT.treeParent S.r ℓ ∈ bfsSubtreeVerts bfs i.val
               · have hℓ_npar : ℓ ≠ S.hT.treeParent (bfs.equiv i) (S.hT.treeParent S.r ℓ) := by
                   intro hℓ_eq
                   have hsℓp := S.hT.isChild_treeParent hps
@@ -1383,33 +1383,33 @@ private theorem exactSeq_step_invariant {V : Type*} {G : SimpleGraph V} {k q : �
                   rw [hℓ.neighborSet_eq_singleton, mem_singleton_iff] at hq_mem
                   exact hqp hq_mem
                 rw [hγ₁_prev_other _ hp_prev hps ℓ hpℓ.adj hℓ_npar]; exact sdiff_subset
-              · have hp_not_curr : S.hT.treeParent S.r ℓ ∉ bfsSubtreeVerts bfs (i.1 + 1) := by
+              · have hp_not_curr : S.hT.treeParent S.r ℓ ∉ bfsSubtreeVerts bfs (i.val + 1) := by
                   rw [bfsSubtreeVerts_succ]; rintro (h | h)
                   · exact hp_prev h
                   · exact hsp (S.hT.mem_children_iff.mp h)
                 rw [hγ₁_outside hp_not_curr ℓ]
           obtain ⟨hc_le, hfin⟩ := hPre.leaf_cone_le_one ℓ hℓ
           exact ⟨(ncard_le_ncard hsub₀ hfin).trans hc_le, hfin.subset hsub₀⟩
-      have hbag_step : ∀ t ∈ bfsSubtreeVerts bfs (i.1 + 1),
-          exactSeqBags S bfs (i.1 + 1) t =
-            nodePartBoundary (loopClosure G) S.hT S.r (exactSeqCones S bfs (i.1 + 1)) t :=
+      have hbag_step : ∀ t ∈ bfsSubtreeVerts bfs (i.val + 1),
+          exactSeqBags S bfs (i.val + 1) t =
+            nodePartBoundary (loopClosure G) S.hT S.r (exactSeqCones S bfs (i.val + 1)) t :=
         fun t ht ↦ by
           rw [exactSeqBags_succ S bfs i, exactStepBags_of_mem_succ G bfs i hch_emp _ _ ht]
       have hbd₁ : ∀ t : S.I,
-          nodePartBoundary (loopClosure G) S.hT S.r (exactSeqCones S bfs (i.1 + 1)) t ⊆
-            exactSeqBags S bfs (i.1 + 1) t := by
+          nodePartBoundary (loopClosure G) S.hT S.r (exactSeqCones S bfs (i.val + 1)) t ⊆
+            exactSeqBags S bfs (i.val + 1) t := by
         intro t
-        by_cases ht_curr : t ∈ bfsSubtreeVerts bfs (i.1 + 1)
+        by_cases ht_curr : t ∈ bfsSubtreeVerts bfs (i.val + 1)
         · rw [hbag_step t ht_curr]
         · rw [exactSeqBags_succ S bfs i, exactStepBags_of_notMem_succ G bfs i _ _ ht_curr]
           have hbd_eq :
-              nodePartBoundary (loopClosure G) S.hT S.r (exactSeqCones S bfs (i.1 + 1)) t =
+              nodePartBoundary (loopClosure G) S.hT S.r (exactSeqCones S bfs (i.val + 1)) t =
                 nodePartBoundary (loopClosure G) S.hT S.r (exactSeqCones S bfs m) t := by
             rw [nodePartBoundary_eq_biUnion, nodePartBoundary_eq_biUnion]
             exact Set.iUnion₂_congr fun u _ ↦ by rw [hγ₁_outside ht_curr u]
           rw [hbd_eq]; exact hPre.boundary_subset t
       have hroot_comp₁ : ∀ C : (loopClosure G).ConnectedComponent,
-          ∃ c : S.I, S.hT.IsChild S.r S.r c ∧ exactSeqCones S bfs (i.1 + 1) S.r c = E(C.1) :=
+          ∃ c : S.I, S.hT.IsChild S.r S.r c ∧ exactSeqCones S bfs (i.val + 1) S.r c = E(C.val) :=
         fun C ↦ by
           obtain ⟨c, hc, hγc⟩ := S.preTD.root_comp C; exact ⟨c, hc, (hroot₁ c hc).1.trans hγc⟩
       exact ⟨⟨hβ₁_root, hroot_comp₁, hleaf₁, hpart₁, hbd₁,

@@ -39,6 +39,12 @@ All results are proved under standard Lean axioms.
   `LieYamaguti.Algebra.isAbelian_iff_derived_eq_bot`,
   `LieYamaguti.Algebra.isAbelian_quotient_iff`,
   `LieYamaguti.Algebra.isAbelian_quotient_derived`.
+
+## References
+
+* Jia Zhao, Senrong Xu, Yu Qiao, *Post Lie-Yamaguti algebras, relative Rota-Baxter operators of
+  nonzero weights, and their deformations*, arXiv:2304.06324 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -258,34 +264,38 @@ instance instCompleteLattice : CompleteLattice (Subalgebra LY) :=
 
 /-- Restricted Lie-Yamaguti algebra structure on a subalgebra `S`. -/
 def toAlgebra (S : Subalgebra LY) : Algebra R S where
-  bracket := LinearMap.mk₂ R (fun x y : S ↦ (⟨LY.bracket x.1 y.1, S.bracket_mem x.2 y.2⟩ : S))
+  bracket := LinearMap.mk₂ R (fun x y : S ↦
+      (⟨LY.bracket x.val y.val, S.bracket_mem x.property y.property⟩ : S))
     (fun _ _ _ ↦ Subtype.ext (by simp))
     (fun _ _ _ ↦ Subtype.ext (by simp))
     (fun _ _ _ ↦ Subtype.ext (by simp))
     (fun _ _ _ ↦ Subtype.ext (by simp))
   triple := LinearMap.mk₂ R
     (fun x y : S ↦
-      { toFun := fun z : S ↦ ⟨LY.triple x.1 y.1 z.1, S.triple_mem x.2 y.2 z.2⟩
+      { toFun := fun z : S ↦ ⟨LY.triple x.val y.val z.val, S.triple_mem x.property y.property
+          z.property⟩
         map_add' := fun _ _ ↦ Subtype.ext (by simp)
         map_smul' := fun _ _ ↦ Subtype.ext (by simp) })
     (fun _ _ _ ↦ LinearMap.ext fun _ ↦ Subtype.ext (by simp))
     (fun _ _ _ ↦ LinearMap.ext fun _ ↦ Subtype.ext (by simp))
     (fun _ _ _ ↦ LinearMap.ext fun _ ↦ Subtype.ext (by simp))
     (fun _ _ _ ↦ LinearMap.ext fun _ ↦ Subtype.ext (by simp))
-  bracket_skew x y := Subtype.ext (LY.bracket_skew x.1 y.1)
-  triple_skew_left x y z := Subtype.ext (LY.triple_skew_left x.1 y.1 z.1)
-  jacobi_add_triple x y z := Subtype.ext (LY.jacobi_add_triple x.1 y.1 z.1)
-  triple_bracket_cycle x y z w := Subtype.ext (LY.triple_bracket_cycle x.1 y.1 z.1 w.1)
-  triple_bracket_right x y u v := Subtype.ext (LY.triple_bracket_right x.1 y.1 u.1 v.1)
-  triple_triple u v x y z := Subtype.ext (LY.triple_triple u.1 v.1 x.1 y.1 z.1)
+  bracket_skew x y := Subtype.ext (LY.bracket_skew x.val y.val)
+  triple_skew_left x y z := Subtype.ext (LY.triple_skew_left x.val y.val z.val)
+  jacobi_add_triple x y z := Subtype.ext (LY.jacobi_add_triple x.val y.val z.val)
+  triple_bracket_cycle x y z w := Subtype.ext (LY.triple_bracket_cycle x.val y.val z.val w.val)
+  triple_bracket_right x y u v := Subtype.ext (LY.triple_bracket_right x.val y.val u.val v.val)
+  triple_triple u v x y z := Subtype.ext (LY.triple_triple u.val v.val x.val y.val z.val)
 
 /-- Evaluating the restricted binary bracket on a subalgebra `S`. -/
 @[simp] theorem toAlgebra_bracket_apply (S : Subalgebra LY) (x y : S) :
-    S.toAlgebra.bracket x y = ⟨LY.bracket x.1 y.1, S.bracket_mem x.2 y.2⟩ := by rfl
+    S.toAlgebra.bracket x y = ⟨LY.bracket x.val y.val, S.bracket_mem x.property y.property⟩ := by
+        rfl
 
 /-- Evaluating the restricted ternary bracket on a subalgebra `S`. -/
 @[simp] theorem toAlgebra_triple_apply (S : Subalgebra LY) (x y z : S) :
-    S.toAlgebra.triple x y z = ⟨LY.triple x.1 y.1 z.1, S.triple_mem x.2 y.2 z.2⟩ := by rfl
+    S.toAlgebra.triple x y z =
+        ⟨LY.triple x.val y.val z.val, S.triple_mem x.property y.property z.property⟩ := by rfl
 
 /-- Canonical subtype inclusion homomorphism `S → LY` of a Lie-Yamaguti subalgebra. -/
 def val (S : Subalgebra LY) : Hom S.toAlgebra LY where
@@ -322,8 +332,8 @@ theorem isAbelian_def (S : Subalgebra LY) : S.IsAbelian ↔ S.toAlgebra.IsAbelia
     exact ⟨fun x hx y hy ↦ congrArg Subtype.val (hb ⟨x, hx⟩ ⟨y, hy⟩),
       fun x hx y hy z hz ↦ congrArg Subtype.val (ht ⟨x, hx⟩ ⟨y, hy⟩ ⟨z, hz⟩)⟩
   · rintro ⟨hb, ht⟩
-    exact ⟨fun x y ↦ Subtype.ext (hb x.1 x.2 y.1 y.2),
-      fun x y z ↦ Subtype.ext (ht x.1 x.2 y.1 y.2 z.1 z.2)⟩
+    exact ⟨fun x y ↦ Subtype.ext (hb x.val x.property y.val y.property),
+      fun x y z ↦ Subtype.ext (ht x.val x.property y.val y.property z.val z.property)⟩
 
 end Basic
 

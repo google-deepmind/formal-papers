@@ -38,6 +38,11 @@ Lipschitz domain boundary trace.
   `TauCeti.W12Complex.inner_accretive_grad_sub_radialTrunc_nonneg_ae`.
 * `TauCeti.W12Complex.frontierTrace`, `TauCeti.W12Complex.frontierTrace_contDiffComp_ae`,
   `TauCeti.W12Complex.frontierTrace_radialTrunc_ae`.
+
+## References
+
+* Jay Gopalakrishnan, Michael Neunteufel, *Guided modes of helical waveguides*, arXiv:2506.03276
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1017,9 +1022,9 @@ theorem exists_radialTrunc (u : W12Complex mu Omega) :
       rw [hjet n, ← him n, ← W12Complex.gradIm_def, hv n, hg n]; rfl
   let w : W12Complex mu Omega := W12Complex.mk
     ⟨JRe, (w1pSubmodule mu Omega 2).isClosed.mem_of_tendsto hconvRe
-      (Eventually.of_forall fun n ↦ ((W12Complex.radialTruncApproxComp n u).re).2)⟩
+      (Eventually.of_forall fun n ↦ ((W12Complex.radialTruncApproxComp n u).re).property)⟩
     ⟨JIm, (w1pSubmodule mu Omega 2).isClosed.mem_of_tendsto hconvIm
-      (Eventually.of_forall fun n ↦ ((W12Complex.radialTruncApproxComp n u).im).2)⟩
+      (Eventually.of_forall fun n ↦ ((W12Complex.radialTruncApproxComp n u).im).property)⟩
   refine ⟨w, W12Complex.tendsto_iff_re_im.mpr
       ⟨tendsto_subtype_rng.mpr hconvRe, tendsto_subtype_rng.mpr hconvIm⟩, ?_, ?_, ?_⟩
   · filter_upwards [W12Complex.value_apply_ae w, W1p.value_apply_ae w.re, W1p.value_apply_ae w.im,

@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The PaperLib contributors
+-/
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -26,26 +31,23 @@ This module establishes exact probability laws, densities, and expectation formu
 point distances under uniform sampling on an open disk `Metric.ball c R` in
 `EuclideanSpace ℝ (Fin 2)`:
 
-1. **Uniform disk measure (`\label{def:disk_pd_uniform_measure}`,
-   `\label{prop:disk_pd_uniform_measure_basic}`)**: conditioned planar Lebesgue measure
-   `uniformDiskMeasure c R`, its bridge to `TauCeti.Probability.uniformBallMeasure`, probability
-   normalization, and pushforward invariance under translations, nonzero dilations, and linear
-   isometries.
-2. **Radial law and normalized squared-radius law (`\label{def:disk_pd_radial_density}`,
-   `\label{thm:disk_pd_radial_law}`)**: uniform `(0, 1)` law of `x ↦ ‖x - c‖ ^ 2 / R ^ 2` and
-   radial expectation formula against `diskRadialDensity R r = 2 * r / R ^ 2` on `(0, R)`.
-3. **Radial order-statistic law (`\label{def:disk_pd_order_stat_density}`,
-   `\label{thm:disk_pd_order_stat_law}`)**: `betaMeasure (k + 1) (K - k)` law for the `k`-th order
+1. **Uniform disk measure**: conditioned planar Lebesgue measure `uniformDiskMeasure c R`, its
+   bridge to `TauCeti.Probability.uniformBallMeasure`, probability normalization, and pushforward
+   invariance under translations, nonzero dilations, and linear isometries.
+2. **Radial law and normalized squared-radius law**: uniform `(0, 1)` law of
+   `x ↦ ‖x - c‖ ^ 2 / R ^ 2` and radial expectation formula against
+   `diskRadialDensity R r = 2 * r / R ^ 2` on `(0, R)`.
+3. **Radial order-statistic law**: `betaMeasure (k + 1) (K - k)` law for the `k`-th order
    statistic of normalized squared radii and radial expectation formula against
    `diskOrderStatDensity K k R r`.
-4. **Exterior-point distance law (`\label{def:disk_pd_exterior_density}`,
-   `\label{prop:disk_pd_exterior_cos_arg}`, `\label{thm:disk_pd_exterior_law}`)**: law-of-cosines
-   argument `diskExteriorCosArg R r₁ r` and polar-coordinate expectation formula for `‖x - p‖` when
-   `R < ‖p - c‖` against `diskExteriorDistDensity R (‖p - c‖ - R) r`.
-5. **Pairwise point-distance law (`\label{def:disk_pd_pairwise_density}`,
-   `\label{thm:disk_pd_pairwise_law}`)**: Hammersley–Crofton chord-length density
+4. **Exterior-point distance law**: law-of-cosines argument `diskExteriorCosArg R r₁ r` and
+   polar-coordinate expectation formula for `‖x - p‖` when `R < ‖p - c‖` against
+   `diskExteriorDistDensity R (‖p - c‖ - R) r`.
+5. **Pairwise point-distance law**: Hammersley–Crofton chord-length density
    `diskPairwiseDistDensity R r` for the distance `‖q.1 - q.2‖` between two independent uniform
    points in `Metric.ball c R`.
+
+All results are proved under standard Lean axioms.
 
 ## Main declarations
 
@@ -73,6 +75,18 @@ point distances under uniform sampling on an open disk `Metric.ball c R` in
 - `ProbabilityTheory.diskPairwiseDistDensity`,
   `ProbabilityTheory.integral_dist_pairwise_uniformDiskMeasure`,
   `ProbabilityTheory.integral_diskPairwiseDistDensity_eq_one`
+
+## References
+
+- M. Penrose, *Random Geometric Graphs*, Oxford University Press, 2003,
+  DOI `10.1093/acprof:oso/9780198506263.001.0001`.
+- S. N. Chiu, D. Stoyan, W. S. Kendall, and J. Mecke, *Stochastic Geometry and its Applications*,
+  3rd ed., Wiley, 2013, DOI `10.1002/9781118658222`.
+- R. Schneider and W. Weil, *Stochastic and Integral Geometry*, Springer, 2008,
+  DOI `10.1007/978-3-540-78859-1`.
+* Abdelhamid Salem, Kai-Kit Wong, Chan-Byoung Chae, Yangyang Zhang, *User Clustering for
+  STAR-RIS Assisted Full-Duplex NOMA Communication Systems*, arXiv:2401.00447 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -308,22 +322,22 @@ section RadialOrderStatistics
 the distances `‖x i - c‖` for `K` independent uniform points on `Metric.ball c R`. -/
 noncomputable def diskOrderStatDensity (K : ℕ) (k : Fin K) (R r : ℝ) : ℝ :=
   if r ∈ Set.Ioo 0 R then
-    (K.factorial : ℝ) / ((k.1.factorial : ℝ) * ((K - 1 - k.1).factorial : ℝ)) *
-      (2 * r / R ^ 2) * (r ^ 2 / R ^ 2) ^ k.1 * (1 - r ^ 2 / R ^ 2) ^ (K - 1 - k.1)
+    (K.factorial : ℝ) / ((k.val.factorial : ℝ) * ((K - 1 - k.val).factorial : ℝ)) *
+      (2 * r / R ^ 2) * (r ^ 2 / R ^ 2) ^ k.val * (1 - r ^ 2 / R ^ 2) ^ (K - 1 - k.val)
   else 0
 
 theorem diskOrderStatDensity_def (K : ℕ) (k : Fin K) (R r : ℝ) :
     diskOrderStatDensity K k R r =
       if r ∈ Set.Ioo 0 R then
-        (K.factorial : ℝ) / ((k.1.factorial : ℝ) * ((K - 1 - k.1).factorial : ℝ)) *
-          (2 * r / R ^ 2) * (r ^ 2 / R ^ 2) ^ k.1 * (1 - r ^ 2 / R ^ 2) ^ (K - 1 - k.1)
+        (K.factorial : ℝ) / ((k.val.factorial : ℝ) * ((K - 1 - k.val).factorial : ℝ)) *
+          (2 * r / R ^ 2) * (r ^ 2 / R ^ 2) ^ k.val * (1 - r ^ 2 / R ^ 2) ^ (K - 1 - k.val)
       else 0 := by rfl
 
 @[simp, grind =] theorem diskOrderStatDensity_of_mem_Ioo {K : ℕ} {k : Fin K} {R r : ℝ}
     (hr : r ∈ Set.Ioo 0 R) :
     diskOrderStatDensity K k R r =
-      (K.factorial : ℝ) / ((k.1.factorial : ℝ) * ((K - 1 - k.1).factorial : ℝ)) *
-        (2 * r / R ^ 2) * (r ^ 2 / R ^ 2) ^ k.1 * (1 - r ^ 2 / R ^ 2) ^ (K - 1 - k.1) := by
+      (K.factorial : ℝ) / ((k.val.factorial : ℝ) * ((K - 1 - k.val).factorial : ℝ)) *
+        (2 * r / R ^ 2) * (r ^ 2 / R ^ 2) ^ k.val * (1 - r ^ 2 / R ^ 2) ^ (K - 1 - k.val) := by
   rw [diskOrderStatDensity_def, ite_eq_left hr]
 
 @[simp, grind =] theorem diskOrderStatDensity_of_notMem_Ioo {K : ℕ} {k : Fin K} {R r : ℝ}
@@ -350,8 +364,8 @@ theorem diskOrderStatDensity_pos {K : ℕ} (k : Fin K) {R r : ℝ} (hr : r ∈ S
   have hr₀ : 0 < r := hr.1
   have hsub : 0 < 1 - r ^ 2 / R ^ 2 :=
     sub_pos.mpr ((div_lt_one (sq_pos_of_pos hR)).mpr (sq_lt_sq' (by linarith) hr.2))
-  have hk0 : (0 : ℝ) < k.1.factorial := Nat.cast_pos.mpr (Nat.factorial_pos _)
-  have hk1 : (0 : ℝ) < (K - 1 - k.1).factorial := Nat.cast_pos.mpr (Nat.factorial_pos _)
+  have hk0 : (0 : ℝ) < k.val.factorial := Nat.cast_pos.mpr (Nat.factorial_pos _)
+  have hk1 : (0 : ℝ) < (K - 1 - k.val).factorial := Nat.cast_pos.mpr (Nat.factorial_pos _)
   have hK : (0 : ℝ) < K.factorial := Nat.cast_pos.mpr (Nat.factorial_pos _)
   positivity
 
@@ -379,14 +393,14 @@ theorem map_orderStatistic_norm_sub_sq_div_sq_uniformDiskMeasure
 
 private lemma one_div_beta_orderStat {K : ℕ} (k : Fin K) :
     1 / beta ((k : ℝ) + 1) ((K : ℝ) - k) =
-      (K.factorial : ℝ) / ((k.1.factorial : ℝ) * ((K - 1 - k.1).factorial : ℝ)) := by
-  have hsub : ((K : ℝ) - k) = ((K - 1 - k.1 : ℕ) : ℝ) + 1 := by
-    have hk1 : k.1 ≤ K - 1 := Nat.le_sub_one_of_lt k.2
-    have hK1 : 1 ≤ K := Nat.one_le_of_lt k.2
+      (K.factorial : ℝ) / ((k.val.factorial : ℝ) * ((K - 1 - k.val).factorial : ℝ)) := by
+  have hsub : ((K : ℝ) - k) = ((K - 1 - k.val : ℕ) : ℝ) + 1 := by
+    have hk1 : k.val ≤ K - 1 := Nat.le_sub_one_of_lt k.isLt
+    have hK1 : 1 ≤ K := Nat.one_le_of_lt k.isLt
     rw [Nat.cast_sub hk1, Nat.cast_sub hK1]; ring
   have hsum : ((k : ℝ) + 1) + ((K : ℝ) - k) = (K : ℝ) + 1 := by ring
-  rw [ProbabilityTheory.beta, hsum, hsub, Real.Gamma_nat_eq_factorial k.1,
-    Real.Gamma_nat_eq_factorial (K - 1 - k.1), Real.Gamma_nat_eq_factorial K, one_div_div]
+  rw [ProbabilityTheory.beta, hsum, hsub, Real.Gamma_nat_eq_factorial k.val,
+    Real.Gamma_nat_eq_factorial (K - 1 - k.val), Real.Gamma_nat_eq_factorial K, one_div_div]
 
 /-- Radial order-statistic expectation formula: for `0 < R` and `g` continuous on `[0, R]`, the
 expectation of `g` at the `k`-th order statistic of `(‖x i - c‖)_{i : Fin K}` under the `K`-fold
@@ -433,22 +447,22 @@ theorem integral_orderStatistic_radial_uniformDiskMeasure
   rw [integral_congr_ae hae, ← integral_map hU_meas.aemeasurable hh.aestronglyMeasurable,
     map_orderStatistic_norm_sub_sq_div_sq_uniformDiskMeasure c hR k]
   have ha : (0 : ℝ) < (k : ℝ) + 1 := by positivity
-  have hb : (0 : ℝ) < (K : ℝ) - k := sub_pos.mpr (Nat.cast_lt.mpr k.2)
+  have hb : (0 : ℝ) < (K : ℝ) - k := sub_pos.mpr (Nat.cast_lt.mpr k.isLt)
   rw [TauCeti.Probability.integral_betaMeasure_eq_one_div_beta_smul ha hb h, smul_eq_mul,
     one_div_beta_orderStat k]
-  have hb_sub : ((K : ℝ) - k) - 1 = ((K - 1 - k.1 : ℕ) : ℝ) := by
-    have hk1 : k.1 ≤ K - 1 := Nat.le_sub_one_of_lt k.2
-    have hK1 : 1 ≤ K := Nat.one_le_of_lt k.2
+  have hb_sub : ((K : ℝ) - k) - 1 = ((K - 1 - k.val : ℕ) : ℝ) := by
+    have hk1 : k.val ≤ K - 1 := Nat.le_sub_one_of_lt k.isLt
+    have hK1 : 1 ≤ K := Nat.one_le_of_lt k.isLt
     rw [Nat.cast_sub hk1, Nat.cast_sub hK1]; ring
   have hIoo : ∫ u in Set.Ioo (0 : ℝ) 1, (u ^ (((k : ℝ) + 1) - 1) *
         (1 - u) ^ (((K : ℝ) - k) - 1)) • h u =
-      ∫ u in (0 : ℝ)..1, u ^ k.1 * (1 - u) ^ (K - 1 - k.1) * h u := by
+      ∫ u in (0 : ℝ)..1, u ^ k.val * (1 - u) ^ (K - 1 - k.val) * h u := by
     rw [intervalIntegral.integral_of_le zero_le_one,
       ← setIntegral_congr_set Ioo_ae_eq_Ioc]
     refine setIntegral_congr_fun measurableSet_Ioo fun u _ ↦ ?_
     rw [add_sub_cancel_right, hb_sub, Real.rpow_natCast, Real.rpow_natCast, smul_eq_mul]
   rw [hIoo]
-  let F : ℝ → ℝ := fun u ↦ u ^ k.1 * (1 - u) ^ (K - 1 - k.1) * h u
+  let F : ℝ → ℝ := fun u ↦ u ^ k.val * (1 - u) ^ (K - 1 - k.val) * h u
   have hF : Continuous F := by fun_prop
   have hsub := intervalIntegral.integral_comp_mul_deriv (a := 0) (b := R)
     (f := fun r ↦ r ^ 2 / R ^ 2) (f' := fun r ↦ 2 * r / R ^ 2)

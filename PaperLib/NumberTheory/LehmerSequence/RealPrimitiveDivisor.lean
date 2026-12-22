@@ -63,6 +63,11 @@ classical Fibonacci sequence `Nat.fib`:
 * `Nat.exists_prime_dvd_fib_and_forall_lt_not_dvd`, `Nat.not_exists_prime_dvd_fib_six`,
   `Nat.not_exists_prime_dvd_fib_twelve`, `Nat.exists_prime_dvd_fib_and_forall_lt_not_dvd_iff`:
   sharp primitive prime divisor theorem for Fibonacci numbers `Nat.fib`.
+
+## References
+
+* Josep M. Brunat, Joan-C. Lario, *Periodicity of power Fibonacci sequences modulus a Fibonacci
+  number*, arXiv:2204.00234 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -431,8 +436,8 @@ private lemma six_le_totient_of_thirteen_le {k : ℕ} (hk : 13 ≤ k) : 6 ≤ k.
       rcases eq_or_ne p 2 with rfl | hp2
       · have hf24 : (24 : ℕ).factorization 2 = 3 := by
           have heq : (24 : ℕ) = 2 ^ 3 * 3 := by decide
-          rw [heq, Nat.factorization_mul (by decide) (by decide), Finsupp.add_apply,
-            Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul,
+          rw [heq, Nat.factorization_mul (by decide) (by decide), add_apply,
+            Nat.factorization_pow, smul_apply, smul_eq_mul,
             Nat.Prime.factorization_self Nat.prime_two,
             Nat.factorization_eq_zero_of_not_dvd (by decide : ¬ 2 ∣ 3), mul_one, add_zero]
         rw [hf24]
@@ -443,7 +448,7 @@ private lemma six_le_totient_of_thirteen_le {k : ℕ} (hk : 13 ≤ k) : 6 ≤ k.
       · rcases eq_or_ne p 3 with rfl | hp3
         · have hf24 : (24 : ℕ).factorization 3 = 1 := by
             have heq : (24 : ℕ) = 2 ^ 3 * 3 := by decide
-            rw [heq, Nat.factorization_mul (by decide) (by decide), Finsupp.add_apply,
+            rw [heq, Nat.factorization_mul (by decide) (by decide), add_apply,
               Nat.factorization_eq_zero_of_not_dvd (by decide : ¬ 3 ∣ 2 ^ 3),
               Nat.Prime.factorization_self (by decide : Nat.Prime 3)]
           rw [hf24]
@@ -669,7 +674,8 @@ private lemma maxPrimeFac_lt_norm_lehmerCyclotomicComplex_fib {η₀ : ℂ} {c�
       norm_pos_iff.mpr (IsLehmerPair.lehmerCyclotomicComplex_ne_zero c₁₀ c₂₀ hk_pos)
     have hphi_pos : 0 < ‖fibLehmerZeta‖ :=
       zero_lt_one.trans (IsLehmerPair.one_lt_norm_zeta η₀ c₁₀ c₂₀)
-    rw [Real.exp_log hnorm_pos, Real.exp_sub, Real.exp_nat_mul, Real.exp_log hphi_pos] at hexp_lt
+    rw [Real.exp_log hnorm_pos, Real.exp_sub, Real.exp_natCast_mul,
+      Real.exp_log hphi_pos] at hexp_lt
     have hexp3 : Real.exp 1 < 3 := Real.exp_one_lt_three
     have hpow_pos : 0 < ‖fibLehmerZeta‖ ^ k.totient := pow_pos hphi_pos _
     have hdiv_lt : ‖fibLehmerZeta‖ ^ k.totient / 3 <
@@ -1135,7 +1141,7 @@ theorem lehmerIntrinsicPart_fib_twelve : lehmerIntrinsicPart 1 (-1) 12 = 1 := by
     omega
   refine Nat.eq_of_factorization_eq (Nat.ne_of_gt (lehmerIntrinsicPart_pos 1 (-1) 12))
     one_ne_zero fun p ↦ ?_
-  rw [Nat.factorization_one, Finsupp.zero_apply]
+  rw [Nat.factorization_one, zero_apply]
   by_cases hp : p.Prime
   · rw [IsLehmerPair.factorization_lehmerIntrinsicPart fibLehmerZeta fibLehmerEta (by decide) hp]
     by_cases hr12 : lehmerRank 1 (-1) p = 12

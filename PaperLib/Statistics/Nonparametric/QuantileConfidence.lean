@@ -84,6 +84,9 @@ Given target quantile level `δ ∈ (0, 1)` and confidence failure level `γ ∈
   John Wiley & Sons, 2015, `doi:10.1002/9781119196037`.
 - G. R. Shorack and J. A. Wellner, *Empirical Processes with Applications to Statistics*,
   SIAM, Philadelphia, 2009, `doi:10.1137/1.9780898719017`.
+* Matisse Teuwen, Mathijs Schuurmans, Panagiotis Patrinos, *Probabilistic Safety under Arbitrary
+  Disturbance Distributions using Piecewise-Affine Control Barrier Functions*, arXiv:2512.04194
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -163,7 +166,7 @@ private lemma clampUnitInterval_eq_of_mem_Icc {δ : ℝ} (hδ : δ ∈ Set.Icc (
 floor of the real-cast binomial quantile `Bin(ℝ, D, p).quantile γ`. -/
 theorem binomialQuantileNat_coe (D : ℕ) (p : unitInterval) (γ : ℝ) :
     binomialQuantileNat D (p : ℝ) γ = ⌊Bin(ℝ, D, p).quantile γ⌋₊ := by
-  rw [binomialQuantileNat_def, clampUnitInterval_eq_of_mem_Icc p.2]
+  rw [binomialQuantileNat_def, clampUnitInterval_eq_of_mem_Icc p.property]
 
 /-- For interior parameters `δ ∈ (0, 1)` and `γ ∈ (0, 1)`, the real-cast binomial quantile at
 level `γ` equals `(binomialQuantileNat D δ γ : ℝ)`. -/

@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Algebra.Group.ForwardDiff
 public import PaperLib.NumberTheory.Analytic.FareyArcs.Basic
 public import PaperLib.NumberTheory.Analytic.FareyArcs.Defs
 public import PaperLib.NumberTheory.Analytic.FareyArcs.ReciprocalSum
@@ -8,9 +9,9 @@ public import PaperLib.NumberTheory.Analytic.FareyArcs.ReciprocalSum
 # Waring Counts, Weyl Sums, and Farey Circle-Method Decomposition
 
 This module defines truncated and unrestricted Waring representation counts, degree-$k$ Weyl
-exponential sums, complete modular sums, continuous Weyl oscillatory integrals, and forward
-difference operators for integer phases, and establishes truncation stabilization alongside the
-circle-orthogonality and Farey major/minor arc integral decomposition.
+exponential sums, complete modular sums, continuous Weyl oscillatory integrals, and iterated
+forward difference operators for integer phases, and establishes truncation stabilization alongside
+the circle-orthogonality and Farey major/minor arc integral decomposition.
 
 ## Main declarations
 
@@ -24,9 +25,9 @@ circle-orthogonality and Farey major/minor arc integral decomposition.
 - `CircleMethod.weylSum`, `CircleMethod.completeModSum`, `CircleMethod.weylOscIntegral`:
   degree-$k$ Weyl sum $f_k(\alpha; P)$, complete modular sum $S_k(q, a)$, and continuous
   oscillatory integral $v_k(\beta; P)$.
-- `CircleMethod.fwdDiff`, `CircleMethod.iterFwdDiff`, `CircleMethod.phaseExpSum`,
-  `CircleMethod.shiftedInter`: forward-difference operators, general phase sums $T(\Phi; J)$, and
-  shifted intersections $J(h_1, \dots, h_j)$.
+- `CircleMethod.iterFwdDiff`, `CircleMethod.phaseExpSum`, `CircleMethod.shiftedInter`:
+  iterated forward-difference operator (built on Mathlib's `fwdDiff`), general phase sums
+  $T(\Phi; J)$, and shifted intersections $J(h_1, \dots, h_j)$.
 - `CircleMethod.waringRepCountTrunc_eq_farey_decomp`: Farey major/minor arc integral
   decomposition for $R_{s,k}(N; P)$ when $K > 2Q$.
 -/
@@ -202,17 +203,6 @@ theorem weylOscIntegral_zero_bound (k : ℕ) (β : ℝ) : weylOscIntegral k 0 β
 /-- At frequency $\beta = 0$, `CircleMethod.weylOscIntegral k P 0` equals $P$. -/
 @[simp, grind =] theorem weylOscIntegral_zero_freq (k P : ℕ) : weylOscIntegral k P 0 = P := by
   simp [weylOscIntegral_def]
-
-/-- Forward difference operator $(\Delta_h \Phi)(m) = \Phi(m + h) - \Phi(m)$ on integer phases
-$\Phi : \mathbb{Z} \to \mathbb{R}$. -/
-def fwdDiff (h : ℤ) (Φ : ℤ → ℝ) (m : ℤ) : ℝ := Φ (m + h) - Φ m
-
-/-- Function-level definitional equality for `CircleMethod.fwdDiff`. -/
-theorem fwdDiff_def (h : ℤ) (Φ : ℤ → ℝ) : fwdDiff h Φ = fun m ↦ Φ (m + h) - Φ m := by rfl
-
-/-- Pointwise evaluation of the forward difference `CircleMethod.fwdDiff`. -/
-@[simp, grind =]
-theorem fwdDiff_apply (h : ℤ) (Φ : ℤ → ℝ) (m : ℤ) : fwdDiff h Φ m = Φ (m + h) - Φ m := by rfl
 
 /-- Iterated forward difference $\Delta_{h_j} \cdots \Delta_{h_1} \Phi$ along a tuple of integer
 shifts $h : \mathrm{Fin}\ j \to \mathbb{Z}$. -/

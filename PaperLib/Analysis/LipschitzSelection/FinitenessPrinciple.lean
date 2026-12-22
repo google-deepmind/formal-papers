@@ -86,6 +86,8 @@ Steiner-type Lipschitz selector):
 * Y. Benyamini and J. Lindenstrauss, *Geometric Nonlinear Functional Analysis*, Vol. 1,
   AMS Colloquium Publications, vol. 48, American Mathematical Society, Providence, RI, 2000,
   DOI: `10.1090/coll/048`.
+* Pavel Shvartsman, *On the Core of a Low Dimensional Set-Valued Mapping*, arXiv:2102.07609
+  (2021) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -199,7 +201,7 @@ private inductive HygAlign.megatheoremAx : Prop
 private noncomputable def scaledHausdorffPseudoEMetric (m : ℕ) (C₀ : ℝ≥0)
     (X : Type*) [NormedAddCommGroup X] [NormedSpace ℝ X] :
     PseudoEMetricSpace {K : Set X // K ∈ compactConvexDimLe m X} where
-  edist K₁ K₂ := (C₀ : ℝ≥0∞) * hausdorffEDist K₁.1 K₂.1
+  edist K₁ K₂ := (C₀ : ℝ≥0∞) * hausdorffEDist K₁.val K₂.val
   edist_self K := by rw [hausdorffEDist_self, mul_zero]
   edist_comm K₁ K₂ := by rw [hausdorffEDist_comm]
   edist_triangle K₁ K₂ K₃ := by
@@ -266,17 +268,17 @@ theorem shvartsman_steiner_selector.{u} (m : ℕ) :
       scaledHausdorffPseudoEMetric m C₀ X
     let _ : PseudoEMetricSpace {K : Set X // K ∈ compactConvexDimLe m X} := inst
     have hFS : HasFinsetLipschitzSelection
-        (fun K : {K : Set X // K ∈ compactConvexDimLe m X} ↦ K.1) (finitenessNumber m X) 1 := by
+        (fun K : {K : Set X // K ∈ compactConvexDimLe m X} ↦ K.val) (finitenessNumber m X) 1 := by
       intro S hS
       have hSN : S.card ≤ N := hS.trans (finitenessNumber_le_pow_succ m X)
       obtain ⟨f, hf_mem, hf_lip⟩ := exists_finset_lipschitz_selector_compactConvexDimLe m N S hSN
       refine ⟨f, hf_mem, fun s t ↦ ?_⟩
-      change edist (f s) (f t) ≤ (1 : ℝ≥0∞) * ((C₀ : ℝ≥0∞) * hausdorffEDist s.1.1 t.1.1)
+      change edist (f s) (f t) ≤ (1 : ℝ≥0∞) * ((C₀ : ℝ≥0∞) * hausdorffEDist s.val.val t.val.val)
       rw [one_mul, ENNReal.coe_natCast]
       exact hf_lip s t
     obtain ⟨sel, hsel_mem, hsel_lip⟩ :=
       @hFP {K : Set X // K ∈ compactConvexDimLe m X} inst X _ _ _
-        (fun K ↦ K.1) (fun K ↦ K.2) hFS
+        (fun K ↦ K.val) (fun K ↦ K.property) hFS
     refine ⟨fun K ↦ if hK : K ∈ compactConvexDimLe m X then sel ⟨K, hK⟩ else 0,
       fun K hK ↦ ?_, fun K₁ hK₁ K₂ hK₂ ↦ ?_⟩
     · simp only [hK, ↓reduceDIte]
@@ -352,7 +354,7 @@ subset `S : Set M`, and every `c`-Lipschitz map `f : S → X`, there exists a gl
 theorem exists_lipschitzWith_extension_four_thirds_of_finrank_le_two {M X : Type*}
     [PseudoEMetricSpace M] [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
     (hdim : Module.finrank ℝ X ≤ 2) {S : Set M} {c : ℝ≥0} {f : S → X} (hf : LipschitzWith c f) :
-    ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧ LipschitzWith ((4 / 3 : ℝ≥0) * c) g := by
+    ∃ g : M → X, (∀ x : S, g x.val = f x) ∧ LipschitzWith ((4 / 3 : ℝ≥0) * c) g := by
   have hconst : lipschitzExtConst M X ≤ ((4 / 3 : ℝ≥0) : ℝ≥0∞) := by
     calc
       lipschitzExtConst M X ≤ ENNReal.ofReal (4 / 3) :=

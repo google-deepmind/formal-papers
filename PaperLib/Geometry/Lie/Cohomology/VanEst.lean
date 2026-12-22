@@ -38,6 +38,11 @@ axioms.
 - `LieCohomology.vanEstCohomologyMap_one_bijective_multiplicative_real`,
   `LieCohomology.not_vanEstCohomologyMap_one_bijective_circle`: additive `Multiplicative ℝ` base
   case and compact `Circle` sharpness counterexample in degree `1`.
+
+## References
+
+* Jun Jiang, *Deformations of crossed homomorphisms on Lie groups*, arXiv:2512.12973 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -632,7 +637,7 @@ private lemma pairPerm_succ_succ {n : ℕ} (i j : Fin (n + 1)) (τ : Equiv.Perm 
   rw [pairPerm, insertPerm_succ, insertPerm_succ]
 
 private lemma sign_pairPerm {n : ℕ} (i j : Fin (n + 1)) (τ : Equiv.Perm (Fin n)) :
-    Equiv.Perm.sign (pairPerm i j τ) = (-1) ^ (i.1 + j.1) * Equiv.Perm.sign τ := by
+    Equiv.Perm.sign (pairPerm i j τ) = (-1) ^ (i.val + j.val) * Equiv.Perm.sign τ := by
   rw [pairPerm, sign_insertPerm, sign_insertPerm, Fin.val_castSucc, pow_add, mul_assoc]
 
 private def shiftTwoPerm (n : ℕ) : Equiv.Perm (Fin (n + 2)) :=
@@ -770,7 +775,7 @@ def vanEstMap (ρ : SmoothRep I G V) (k : ℕ) :
       ext v; apply ρ.equiv.injective
       simp only [add_apply, map_add, MultilinearMap.alternatization_apply,
         LinearMap.compMultilinearMap_apply, MultilinearMap.domDomCongr_apply, map_sum,
-        Units.smul_def, map_zsmul, LinearEquiv.coe_coe, ρ.equiv.apply_symm_apply,
+        Units.smul_def, map_zsmul, LinearEquiv.coe_toLinearMap, ρ.equiv.apply_symm_apply,
         ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun σ _ ↦ ?_
       rw [← zsmul_add]
@@ -780,7 +785,8 @@ def vanEstMap (ρ : SmoothRep I G V) (k : ℕ) :
       ext v; apply ρ.equiv.injective
       simp only [RingHom.id_apply, smul_apply, map_smul, MultilinearMap.alternatization_apply,
         LinearMap.compMultilinearMap_apply, MultilinearMap.domDomCongr_apply, map_sum,
-        Units.smul_def, map_zsmul, LinearEquiv.coe_coe, ρ.equiv.apply_symm_apply, Finset.smul_sum]
+        Units.smul_def, map_zsmul, LinearEquiv.coe_toLinearMap, ρ.equiv.apply_symm_apply,
+        Finset.smul_sum]
       refine Finset.sum_congr rfl fun σ _ ↦ ?_
       rw [smul_comm c]
       exact congrArg _ (iteratedPartialAtZero_smul c k (contDiff_eval_lieExp F (v ∘ σ))) }
@@ -797,7 +803,8 @@ theorem vanEstMap_apply (ρ : SmoothRep I G V) (k : ℕ)
     (ρ.equiv.symm.toLinearMap.compMultilinearMap (rawVanEstMultilinear k F)) v) = _
   rw [MultilinearMap.alternatization_apply, map_sum]; refine Finset.sum_congr rfl fun σ _ ↦ ?_
   simp only [Units.smul_def, map_zsmul, MultilinearMap.domDomCongr_apply,
-    LinearMap.compMultilinearMap_apply, LinearEquiv.coe_coe, ρ.equiv.apply_symm_apply]; rfl
+    LinearMap.compMultilinearMap_apply, LinearEquiv.coe_toLinearMap,
+    ρ.equiv.apply_symm_apply]; rfl
 
 /-- In degree `0`, `SmoothRep.vanEstMap` evaluates the `0`-cochain on the empty tuple. -/
 @[simp]
@@ -1012,20 +1019,20 @@ private lemma vanEst_faceMul_fixed_m [T2Space G] {n : ℕ} (m : Fin (n + 1))
 private lemma vanEst_faceMul_sum [T2Space G] (ρ : SmoothRep I G V) {n : ℕ}
     (F : SmoothCochain I G V (n + 1)) (v : Fin (n + 2) → LeftInvariantDerivation I G) :
     ∑ σ : Equiv.Perm (Fin (n + 2)), (Equiv.Perm.sign σ : ℤ) •
-        ∑ m : Fin (n + 1), (-1 : ℝ) ^ (m.1 + 1) •
+        ∑ m : Fin (n + 1), (-1 : ℝ) ^ (m.val + 1) •
           iteratedPartialAtZero (n + 2) (fun t : Fin (n + 2) → ℝ ↦
             F (faceMul m (fun r ↦ lieExp (I := I) (t r • v (σ r))))) =
-      ∑ i : Fin (n + 1), ∑ j ≥ i, (-1 : ℤ) ^ (i.1 + j.1 + 1) •
+      ∑ i : Fin (n + 1), ∑ j ≥ i, (-1 : ℤ) ^ (i.val + j.val + 1) •
         ρ.equiv (ρ.vanEstMap (n + 1) F
           (Matrix.vecCons ⁅v i.castSucc, v j.succ⁆ (j.removeNth (i.castSucc.removeNth v)))) := by
   have hcast {m : ℕ} (x : V) : (-1 : ℝ) ^ m • x = ((-1 : ℤ) ^ m) • x := by
     rw [← Int.cast_smul_eq_zsmul ℝ]; push_cast; rfl
   simp_rw [hcast, Finset.smul_sum]; rw [Finset.sum_comm]
   have hm_pull : (∑ m : Fin (n + 1), ∑ σ : Equiv.Perm (Fin (n + 2)),
-        (Equiv.Perm.sign σ : ℤ) • ((-1 : ℤ) ^ (m.1 + 1)) •
+        (Equiv.Perm.sign σ : ℤ) • ((-1 : ℤ) ^ (m.val + 1)) •
           iteratedPartialAtZero (n + 2) (fun t ↦
             F (faceMul m (fun r ↦ lieExp (I := I) (t r • v (σ r)))))) =
-      ∑ m : Fin (n + 1), ((-1 : ℤ) ^ (m.1 + 1)) • ∑ σ : Equiv.Perm (Fin (n + 2)),
+      ∑ m : Fin (n + 1), ((-1 : ℤ) ^ (m.val + 1)) • ∑ σ : Equiv.Perm (Fin (n + 2)),
         (Equiv.Perm.sign σ : ℤ) • iteratedPartialAtZero (n + 2) (fun t ↦
           F (faceMul m (fun r ↦ lieExp (I := I) (t r • v (σ r))))) :=
     Finset.sum_congr rfl fun m _ ↦ by
@@ -1036,7 +1043,7 @@ private lemma vanEst_faceMul_sum [T2Space G] (ρ : SmoothRep I G V) {n : ℕ}
   let Φ : (Fin (n + 1) × Fin (n + 1)) × Equiv.Perm (Fin n) → Equiv.Perm (Fin (n + 2)) :=
     fun x ↦ pairPerm x.1.1 x.1.2 x.2.symm
   let Gterm (ρ₀ : Equiv.Perm (Fin (n + 2))) : V :=
-    ∑ m : Fin (n + 1), ((-1 : ℤ) ^ (m.1 + 1)) • (Equiv.Perm.sign ρ₀ : ℤ) •
+    ∑ m : Fin (n + 1), ((-1 : ℤ) ^ (m.val + 1)) • (Equiv.Perm.sign ρ₀ : ℤ) •
       iteratedPartialAtZero (n + 1) (fun s : Fin (n + 1) → ℝ ↦
         F (fun q ↦ lieExp (I := I)
           (s q • m.insertNth (α := fun _ ↦ LeftInvariantDerivation I G) ⁅v (ρ₀ 0), v (ρ₀ 1)⁆
@@ -1099,12 +1106,12 @@ private lemma vanEst_faceMul_sum [T2Space G] (ρ : SmoothRep I G V) {n : ℕ}
   let eInv := (insertPermEquiv n).trans (Equiv.inv (Equiv.Perm (Fin (n + 1))))
   rw [← eInv.sum_comp, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun τ _ ↦ ?_
-  have hsgn_Φ : Equiv.Perm.sign (Φ ((i, j), τ)) = (-1) ^ (i.1 + j.1) * Equiv.Perm.sign τ := by
+  have hsgn_Φ : Equiv.Perm.sign (Φ ((i, j), τ)) = (-1) ^ (i.val + j.val) * Equiv.Perm.sign τ := by
     dsimp only [Φ]; rw [sign_pairPerm]; congr 1; exact Equiv.Perm.sign_inv τ
-  have hsgn_π : Equiv.Perm.sign (eInv (m, τ)) = (-1) ^ m.1 * Equiv.Perm.sign τ := by
+  have hsgn_π : Equiv.Perm.sign (eInv (m, τ)) = (-1) ^ m.val * Equiv.Perm.sign τ := by
     change Equiv.Perm.sign (insertPerm m τ)⁻¹ = _; rw [Equiv.Perm.sign_inv, sign_insertPerm]
-  have hcoef : ((-1 : ℤ) ^ (m.1 + 1)) * (Equiv.Perm.sign (Φ ((i, j), τ)) : ℤ) =
-      ((-1 : ℤ) ^ (i.1 + j.1 + 1)) * (Equiv.Perm.sign (eInv (m, τ)) : ℤ) := by
+  have hcoef : ((-1 : ℤ) ^ (m.val + 1)) * (Equiv.Perm.sign (Φ ((i, j), τ)) : ℤ) =
+      ((-1 : ℤ) ^ (i.val + j.val + 1)) * (Equiv.Perm.sign (eInv (m, τ)) : ℤ) := by
     rw [hsgn_Φ, hsgn_π]
     simp only [Units.val_mul, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]; ring
   rw [smul_smul, smul_smul, hcoef]
@@ -1148,7 +1155,7 @@ theorem vanEstMap_coboundary (ρ : SmoothRep I G V) (k : ℕ) (F : SmoothCochain
           iteratedPartialAtZero (n + 2)
             (fun t ↦ ρ (lieExp (I := I) (t 0 • v (σ 0)))
               (F (Fin.tail (fun r ↦ lieExp (I := I) (t r • v (σ r)))))) +
-          ∑ m : Fin (n + 1), (-1 : ℝ) ^ (m.1 + 1) • iteratedPartialAtZero (n + 2)
+          ∑ m : Fin (n + 1), (-1 : ℝ) ^ (m.val + 1) • iteratedPartialAtZero (n + 2)
             (fun t ↦ F (faceMul m (fun r ↦ lieExp (I := I) (t r • v (σ r))))) := by
       simp_rw [ρ.coboundary_apply (n + 1) F]
       have hsm0 : ContDiff ℝ ∞ (fun t : Fin (n + 2) → ℝ ↦
@@ -1156,7 +1163,7 @@ theorem vanEstMap_coboundary (ρ : SmoothRep I G V) (k : ℕ) (F : SmoothCochain
             (F (Fin.tail (fun r ↦ lieExp (I := I) (t r • v (σ r)))))) :=
         contDiff_faceZero_lieExp ρ F (fun r ↦ v (σ r))
       have hsmM : ContDiff ℝ ∞ (fun t : Fin (n + 2) → ℝ ↦
-          ∑ m : Fin (n + 1), (-1 : ℝ) ^ (m.1 + 1) •
+          ∑ m : Fin (n + 1), (-1 : ℝ) ^ (m.val + 1) •
             F (faceMul m (fun r ↦ lieExp (I := I) (t r • v (σ r))))) :=
         ContDiff.sum fun m _ ↦ (contDiff_faceMul_lieExp m F (fun r ↦ v (σ r))).const_smul _
       have hsmL : ContDiff ℝ ∞ (fun t : Fin (n + 2) → ℝ ↦
@@ -1336,8 +1343,8 @@ theorem vanEstCohomologyMap_one_bijective_multiplicative_real :
   have hπK := kerHomologyClass_bijective_of_d_zero hKd0
   have hπCE := kerHomologyClass_bijective_of_d_zero hCEd0
   let vKer : LinearMap.ker (K.d 1 2).hom → LinearMap.ker (CE.d 1 2).hom := fun z ↦
-    ⟨(ρ.vanEstCochainMap.f 1) z.1,
-      ρ.vanEstCochainMap.d_apply_eq_zero_of_d_apply_eq_zero 1 2 z.1 z.2⟩
+    ⟨(ρ.vanEstCochainMap.f 1) z.val,
+      ρ.vanEstCochainMap.d_apply_eq_zero_of_d_apply_eq_zero 1 2 z.val z.property⟩
   have hcomm (z : LinearMap.ker (K.d 1 2).hom) :
       ρ.vanEstCohomologyMap 1 (K.moduleCatKerHomologyClass (CochainComplex.next ℕ 1) z) =
         CE.moduleCatKerHomologyClass (CochainComplex.next ℕ 1) (vKer z) :=
@@ -1367,15 +1374,16 @@ theorem vanEstCohomologyMap_one_bijective_multiplicative_real :
   have hd12 : (K.d 1 2).hom = ρ.coboundary 1 :=
     congrArg ModuleCat.Hom.hom (ρ.cochainComplex_d_succ 1)
   refine ⟨fun z₁ z₂ hz ↦ ?_, fun w ↦ ?_⟩
-  · let F : SmoothCochain 𝓘(ℝ, ℝ) (Multiplicative ℝ) ℝ 1 := z₁.1 - z₂.1
+  · let F : SmoothCochain 𝓘(ℝ, ℝ) (Multiplicative ℝ) ℝ 1 := z₁.val - z₂.val
     have hdiff : ρ.vanEstMap 1 F = 0 := by
-      have hz' : ρ.vanEstMap 1 z₁.1 = ρ.vanEstMap 1 z₂.1 := congrArg Subtype.val hz
-      exact (map_sub (ρ.vanEstMap 1) z₁.1 z₂.1).trans (sub_eq_zero.mpr hz')
+      have hz' : ρ.vanEstMap 1 z₁.val = ρ.vanEstMap 1 z₂.val := congrArg Subtype.val hz
+      exact (map_sub (ρ.vanEstMap 1) z₁.val z₂.val).trans (sub_eq_zero.mpr hz')
     have hF_coc : ∀ a b : Multiplicative ℝ, F ![a * b] = F ![a] + F ![b] := by
       have hker : F ∈ ρ.cocycles 1 := by
         rw [ρ.mem_cocycles_iff]
         have h2 : (K.d 1 2).hom F = 0 :=
-          (map_sub (K.d 1 2).hom z₁.1 z₂.1).trans (sub_eq_zero.mpr (z₁.2.trans z₂.2.symm))
+          (map_sub (K.d 1 2).hom z₁.val z₂.val).trans
+            (sub_eq_zero.mpr (z₁.property.trans z₂.property.symm))
         exact (congrFun (congrArg DFunLike.coe hd12.symm) F).trans h2
       simpa [ρ] using (ρ.mem_cocycles_one_iff F).mp hker
     let φ : ContinuousMonoidHom (Multiplicative ℝ) (Multiplicative ℝ) :=
@@ -1408,7 +1416,7 @@ theorem vanEstCohomologyMap_one_bijective_multiplicative_real :
       have hx : x = ![Multiplicative.ofAdd (Multiplicative.toAdd (x 0))] :=
         funext fun i ↦ by fin_cases i; simp
       change F x = 0; rw [hx, hF_lin, hc0, mul_zero]
-  · let ηw : L [⋀^Fin 1]→ₗ[ℝ] ρ.LieModuleCarrier := w.1
+  · let ηw : L [⋀^Fin 1]→ₗ[ℝ] ρ.LieModuleCarrier := w.val
     let c : ℝ := ρ.equiv (ηw ![X₀])
     let Fc : SmoothCochain 𝓘(ℝ, ℝ) (Multiplicative ℝ) ℝ 1 :=
       SmoothCochain.oneEquiv.symm

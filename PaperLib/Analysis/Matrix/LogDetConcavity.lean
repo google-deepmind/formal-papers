@@ -32,6 +32,11 @@ Frobenius and `L²`-operator norm bounds for positive-semidefinite block matrice
 * `Matrix.PosSemidef.opNorm_block_le_card_mul_max`: total `L²`-operator norm bound
   `‖C‖ ≤ (Fintype.card ι : ℝ) * M` for a positive-semidefinite block matrix whose diagonal
   blocks have operator norm at most `M`.
+
+## References
+
+* Ulysse Naepels, Paul Freulon, Victor M. Panaretos, *Graphical Modeling from Marginal
+  Information via Optimal Transport*, arXiv:2610.40070 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

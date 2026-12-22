@@ -50,6 +50,8 @@ equivalence between `InformationTheory.IsPolymatroidRank` and `IsPolymatroidFn`.
   2006, doi:10.1002/047174882x, ISBN 978-0-471-24195-9.
 * T. S. Han, *Nonnegative entropy measures of multivariate symmetric correlations*, Inform. and
   Control **36** (1978), 133–156, doi:10.1016/s0019-9958(78)90275-9.
+* Himanshu Asnani, Jeff Bilmes, Rishabh Iyer, *Independence Properties of Generalized Submodular
+  Information Measures*, arXiv:2108.03154 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

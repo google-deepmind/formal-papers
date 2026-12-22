@@ -36,6 +36,11 @@ axioms.
   `EuclideanGeometry.integral_planarSignedCurvature_mul_norm_eq_neg_of_isometryEquiv`:
   orientation-preserving and orientation-reversing `C²` reparametrization and shared-arc
   cancellation formulas for integrated signed curvature.
+
+## References
+
+* Gábor Domokos, Ákos G. Horváth, Krisztina Regős, *A two-vertex theorem for normal tilings*,
+  arXiv:2110.02323 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

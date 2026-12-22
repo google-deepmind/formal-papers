@@ -22,6 +22,12 @@ intersection theorem ($\dim([0, 1]^k) = \dim(\mathbb{R}^k) = k$).
   `Metric.hasCoveringDimLT_of_forall_pos_exists_continuous_dist_lt`.
 - `staggeredInterval`, `HasCoveringDimLE.prod_Icc`, `hasCoveringDimLE_euclideanSpace`,
   `not_hasCoveringDimLT_unitCube`, `coveringDim_unitCube`, `coveringDim_euclideanSpace`.
+
+## References
+
+* Dmitry Kerner, Rodrigo Mendes, *Fast vanishing cycles on perturbations of complex
+  weighted-homogeneous complete intersection germs*, arXiv:2311.13423 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -198,15 +204,15 @@ theorem hasCoveringDimLT_iff_forall_pos_exists_isOpen_cover [CompactSpace X] {m 
   · obtain ⟨t, ht_cov⟩ := isCompact_univ.elim_finite_subcover (fun x : X ↦ ball x (δ / 2))
       (fun _ ↦ isOpen_ball) (fun x _ ↦ mem_iUnion.mpr ⟨x, mem_ball_self (half_pos hδ)⟩)
     let e := t.equivFin
-    let B : Fin t.card → Set X := fun i ↦ ball (e.symm i).1 (δ / 2)
+    let B : Fin t.card → Set X := fun i ↦ ball (e.symm i).val (δ / 2)
     have hB_cov : (⋃ i, B i) = univ := eq_univ_of_forall fun x ↦ by
       obtain ⟨y, hy_mem, hxy⟩ := mem_iUnion₂.mp (ht_cov (mem_univ x))
       exact mem_iUnion.mpr ⟨e ⟨y, hy_mem⟩, by simpa [B] using hxy⟩
     obtain ⟨V, hV_open, hV_sub, hV_cov, hV_card⟩ := hX t.card B (fun _ ↦ isOpen_ball) hB_cov
     refine ⟨t.card, V, hV_open, hV_cov, hV_card, fun i x hx y hy ↦ ?_⟩
-    have hxB : dist x (e.symm i).1 < δ / 2 := mem_ball.mp (hV_sub i hx)
-    have hyB : dist (e.symm i).1 y < δ / 2 := by rw [dist_comm]; exact mem_ball.mp (hV_sub i hy)
-    linarith [dist_triangle x (e.symm i).1 y]
+    have hxB : dist x (e.symm i).val < δ / 2 := mem_ball.mp (hV_sub i hx)
+    have hyB : dist (e.symm i).val y < δ / 2 := by rw [dist_comm]; exact mem_ball.mp (hV_sub i hy)
+    linarith [dist_triangle x (e.symm i).val y]
   · by_cases hX_emp : IsEmpty X
     · exact ⟨U, hU_open, fun _ ↦ Subset.rfl, hU_cov, hX_emp.elim⟩
     · obtain ⟨x₁⟩ := not_isEmpty_iff.mp hX_emp
@@ -252,7 +258,7 @@ $S_0 \subseteq X$ with `HasCoveringDimLT S₀ m` and a continuous map $\rho : K 
 $\mathrm{dist}(x, \rho(x)) < \varepsilon$ for all $x \in K$, then `HasCoveringDimLT K m` holds. -/
 theorem hasCoveringDimLT_of_forall_pos_exists_continuous_dist_lt {K : Set X} (hK : IsCompact K)
     {m : ℕ} (happrox : ∀ ε > 0, ∃ S₀ : Set X, IsCompact S₀ ∧ HasCoveringDimLT S₀ m ∧
-      ∃ ρ : K → S₀, Continuous ρ ∧ ∀ x : K, dist x.1 (ρ x).1 < ε) :
+      ∃ ρ : K → S₀, Continuous ρ ∧ ∀ x : K, dist x.val (ρ x).val < ε) :
     HasCoveringDimLT K m := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   rw [hasCoveringDimLT_iff_forall_pos_exists_isOpen_cover]
@@ -264,35 +270,35 @@ theorem hasCoveringDimLT_of_forall_pos_exists_continuous_dist_lt {K : Set X} (hK
     hasCoveringDimLT_iff_forall_pos_exists_isOpen_cover.mp hS₀_dim (δ / 3) hδ3
   refine ⟨r, fun i ↦ ρ ⁻¹' V i, fun i ↦ (hVo i).preimage hρ_cont,
     by rw [← preimage_iUnion, hVc, preimage_univ], fun x ↦ hVcard (ρ x), fun i x hx y hy ↦ ?_⟩
-  have hxy_ρ : dist (ρ x).1 (ρ y).1 < δ / 3 := hVdiam i (ρ x) hx (ρ y) hy
-  have h1 := dist_triangle x.1 (ρ x).1 y.1
-  have h2 := dist_triangle (ρ x).1 (ρ y).1 y.1
-  rw [dist_comm (ρ y).1 y.1] at h2
-  change dist x.1 y.1 < δ; linarith [hρ_dist x, hρ_dist y]
+  have hxy_ρ : dist (ρ x).val (ρ y).val < δ / 3 := hVdiam i (ρ x) hx (ρ y) hy
+  have h1 := dist_triangle x.val (ρ x).val y.val
+  have h2 := dist_triangle (ρ x).val (ρ y).val y.val
+  rw [dist_comm (ρ y).val y.val] at h2
+  change dist x.val y.val < δ; linarith [hρ_dist x, hρ_dist y]
 
 /-- **Alexandroff's $\varepsilon$-mapping criterion** for a compact subset $K \subseteq X$
 (`HasCoveringDimLE` form). -/
 theorem hasCoveringDimLE_of_forall_pos_exists_continuous_dist_lt {K : Set X} (hK : IsCompact K)
     {n : ℕ} (happrox : ∀ ε > 0, ∃ S₀ : Set X, IsCompact S₀ ∧ HasCoveringDimLE S₀ n ∧
-      ∃ ρ : K → S₀, Continuous ρ ∧ ∀ x : K, dist x.1 (ρ x).1 < ε) : HasCoveringDimLE K n :=
+      ∃ ρ : K → S₀, Continuous ρ ∧ ∀ x : K, dist x.val (ρ x).val < ε) : HasCoveringDimLE K n :=
   hasCoveringDimLT_of_forall_pos_exists_continuous_dist_lt hK happrox
 
 /-- Whole-space form of Alexandroff's $\varepsilon$-mapping criterion (`HasCoveringDimLT` form) on
 a compact pseudometric space $X$. -/
 theorem hasCoveringDimLT_of_forall_pos_exists_compact_continuous_dist_lt [CompactSpace X] {m : ℕ}
     (happrox : ∀ ε > 0, ∃ S₀ : Set X, IsCompact S₀ ∧ HasCoveringDimLT S₀ m ∧
-      ∃ ρ : X → S₀, Continuous ρ ∧ ∀ x : X, dist x (ρ x).1 < ε) :
+      ∃ ρ : X → S₀, Continuous ρ ∧ ∀ x : X, dist x (ρ x).val < ε) :
     HasCoveringDimLT X m := by
   refine ((Homeomorph.Set.univ X).hasCoveringDimLT m).mp
     (hasCoveringDimLT_of_forall_pos_exists_continuous_dist_lt isCompact_univ fun ε hε ↦ ?_)
   obtain ⟨S₀, hS₀c, hS₀d, ρ, hρc, hρd⟩ := happrox ε hε
-  exact ⟨S₀, hS₀c, hS₀d, fun x ↦ ρ x.1, hρc.comp continuous_subtype_val, fun x ↦ hρd x.1⟩
+  exact ⟨S₀, hS₀c, hS₀d, fun x ↦ ρ x.val, hρc.comp continuous_subtypeVal, fun x ↦ hρd x.val⟩
 
 /-- Whole-space form of Alexandroff's $\varepsilon$-mapping criterion (`HasCoveringDimLE` form) on
 a compact pseudometric space $X$. -/
 theorem hasCoveringDimLE_of_forall_pos_exists_compact_continuous_dist_lt [CompactSpace X] {n : ℕ}
     (happrox : ∀ ε > 0, ∃ S₀ : Set X, IsCompact S₀ ∧ HasCoveringDimLE S₀ n ∧
-      ∃ ρ : X → S₀, Continuous ρ ∧ ∀ x : X, dist x (ρ x).1 < ε) : HasCoveringDimLE X n :=
+      ∃ ρ : X → S₀, Continuous ρ ∧ ∀ x : X, dist x (ρ x).val < ε) : HasCoveringDimLE X n :=
   hasCoveringDimLT_of_forall_pos_exists_compact_continuous_dist_lt happrox
 
 end Metric
@@ -302,20 +308,20 @@ section StaggeredCoveringsAndUpperBounds
 /-- Staggered open interval $I_{i, q} = (s_i + q L - L - \eta,\, s_i + q L + \eta)$ with
 $s_i = a + \frac{i + 1}{r + 1} L$ and $\eta = \frac{L}{4(r + 1)}$. -/
 noncomputable def staggeredInterval (a L : ℝ) (r : ℕ) (i : Fin r) (q : ℕ) : Set ℝ :=
-  Ioo (a + ((i.1 + 1 : ℝ) / (r + 1 : ℝ)) * L + q * L - L - L / (4 * (r + 1 : ℝ)))
-    (a + ((i.1 + 1 : ℝ) / (r + 1 : ℝ)) * L + q * L + L / (4 * (r + 1 : ℝ)))
+  Ioo (a + ((i.val + 1 : ℝ) / (r + 1 : ℝ)) * L + q * L - L - L / (4 * (r + 1 : ℝ)))
+    (a + ((i.val + 1 : ℝ) / (r + 1 : ℝ)) * L + q * L + L / (4 * (r + 1 : ℝ)))
 
 /-- Definitional formula for `staggeredInterval`. -/
 theorem staggeredInterval_def (a L : ℝ) (r : ℕ) (i : Fin r) (q : ℕ) :
     staggeredInterval a L r i q =
-      Ioo (a + ((i.1 + 1 : ℝ) / (r + 1 : ℝ)) * L + q * L - L - L / (4 * (r + 1 : ℝ)))
-        (a + ((i.1 + 1 : ℝ) / (r + 1 : ℝ)) * L + q * L + L / (4 * (r + 1 : ℝ))) := rfl
+      Ioo (a + ((i.val + 1 : ℝ) / (r + 1 : ℝ)) * L + q * L - L - L / (4 * (r + 1 : ℝ)))
+        (a + ((i.val + 1 : ℝ) / (r + 1 : ℝ)) * L + q * L + L / (4 * (r + 1 : ℝ))) := rfl
 
 /-- Membership characterization of `staggeredInterval`. -/
 @[simp, grind =] theorem mem_staggeredInterval_iff {a L : ℝ} {r : ℕ} {i : Fin r} {q : ℕ} {t : ℝ} :
     t ∈ staggeredInterval a L r i q ↔
-      a + ((i.1 + 1 : ℝ) / (r + 1 : ℝ)) * L + q * L - L - L / (4 * (r + 1 : ℝ)) < t ∧
-        t < a + ((i.1 + 1 : ℝ) / (r + 1 : ℝ)) * L + q * L + L / (4 * (r + 1 : ℝ)) := Iff.rfl
+      a + ((i.val + 1 : ℝ) / (r + 1 : ℝ)) * L + q * L - L - L / (4 * (r + 1 : ℝ)) < t ∧
+        t < a + ((i.val + 1 : ℝ) / (r + 1 : ℝ)) * L + q * L + L / (4 * (r + 1 : ℝ)) := Iff.rfl
 
 /-- Every staggered interval `staggeredInterval a L r i q` is open in $\mathbb{R}$. -/
 theorem isOpen_staggeredInterval (a L : ℝ) (r : ℕ) (i : Fin r) (q : ℕ) :
@@ -333,7 +339,7 @@ theorem staggeredInterval_overlap {a L : ℝ} (hL : 0 < L) {r : ℕ} (i : Fin r)
     (hq : q₁ < q₂) {t : ℝ} (ht₁ : t ∈ staggeredInterval a L r i q₁)
     (ht₂ : t ∈ staggeredInterval a L r i q₂) :
     q₂ = q₁ + 1 ∧
-      |t - (a + ((i.1 + 1 : ℝ) / (r + 1 : ℝ)) * L + q₁ * L)| < L / (4 * (r + 1 : ℝ)) := by
+      |t - (a + ((i.val + 1 : ℝ) / (r + 1 : ℝ)) * L + q₁ * L)| < L / (4 * (r + 1 : ℝ)) := by
   rw [mem_staggeredInterval_iff] at ht₁ ht₂
   have h2η := two_mul_staggered_eta_le hL r
   have hlt : ((q₂ : ℝ) - (q₁ : ℝ) - 1) * L < L := by linarith [ht₁.2, ht₂.1]
@@ -364,24 +370,24 @@ theorem staggeredInterval_ncard_le_two {a L : ℝ} (hL : 0 < L) {r : ℕ} (i : F
 $t \in \mathbb{R}$ when $L > 0$. -/
 theorem staggeredInterval_double_overlap_unique {a L : ℝ} (hL : 0 < L) {r : ℕ}
     {u v : Fin r} {q_u q_v : ℕ} {t : ℝ}
-    (hu : |t - (a + ((u.1 + 1 : ℝ) / (r + 1 : ℝ)) * L + q_u * L)| < L / (4 * (r + 1 : ℝ)))
-    (hv : |t - (a + ((v.1 + 1 : ℝ) / (r + 1 : ℝ)) * L + q_v * L)| < L / (4 * (r + 1 : ℝ))) :
+    (hu : |t - (a + ((u.val + 1 : ℝ) / (r + 1 : ℝ)) * L + q_u * L)| < L / (4 * (r + 1 : ℝ)))
+    (hv : |t - (a + ((v.val + 1 : ℝ) / (r + 1 : ℝ)) * L + q_v * L)| < L / (4 * (r + 1 : ℝ))) :
     u = v := by
   by_contra hne
   wlog hlt : v < u generalizing u v q_u q_v
   · exact this hv hu (Ne.symm hne) (lt_of_le_of_ne (not_lt.mp hlt) hne)
   have hr_pos : (0 : ℝ) < r + 1 := by positivity
-  have hdiff : |(a + ((u.1 + 1 : ℝ) / (r + 1 : ℝ)) * L + q_u * L) -
-      (a + ((v.1 + 1 : ℝ) / (r + 1 : ℝ)) * L + q_v * L)| < 2 * (L / (4 * (r + 1 : ℝ))) := by
+  have hdiff : |(a + ((u.val + 1 : ℝ) / (r + 1 : ℝ)) * L + q_u * L) -
+      (a + ((v.val + 1 : ℝ) / (r + 1 : ℝ)) * L + q_v * L)| < 2 * (L / (4 * (r + 1 : ℝ))) := by
     rw [abs_lt] at hu hv ⊢; constructor <;> linarith
-  set m : ℤ := (u.1 : ℤ) - (v.1 : ℤ) + ((q_u : ℤ) - (q_v : ℤ)) * (r + 1 : ℤ)
+  set m : ℤ := (u.val : ℤ) - (v.val : ℤ) + ((q_u : ℤ) - (q_v : ℤ)) * (r + 1 : ℤ)
   have hm_ne : m ≠ 0 := fun hm0 ↦ by
     have hmod : m % (r + 1 : ℤ) = 0 := by rw [hm0]; simp
     dsimp only [m] at hmod
     rw [Int.add_mul_emod_self_right, Int.emod_eq_of_lt (by omega) (by omega)] at hmod; omega
   have hm_ge_one : (1 : ℝ) ≤ |(m : ℝ)| := by exact_mod_cast Int.one_le_abs hm_ne
-  have hEq : (a + ((u.1 + 1 : ℝ) / (r + 1 : ℝ)) * L + q_u * L) -
-      (a + ((v.1 + 1 : ℝ) / (r + 1 : ℝ)) * L + q_v * L) =
+  have hEq : (a + ((u.val + 1 : ℝ) / (r + 1 : ℝ)) * L + q_u * L) -
+      (a + ((v.val + 1 : ℝ) / (r + 1 : ℝ)) * L + q_v * L) =
       ((m : ℝ) / (r + 1 : ℝ)) * L := by dsimp only [m]; push_cast; field_simp; ring
   rw [hEq, abs_mul, abs_div, abs_of_pos hr_pos, abs_of_pos hL] at hdiff
   have h2 := mul_lt_mul_of_pos_right hdiff hr_pos
@@ -389,15 +395,15 @@ theorem staggeredInterval_double_overlap_unique {a L : ℝ} (hL : 0 < L) {r : �
 
 private lemma exists_mem_staggeredInterval {a L : ℝ} (hL : 0 < L) {r : ℕ} (i : Fin r) {t : ℝ}
     (hat : a ≤ t) {M : ℕ} (htM : t ≤ a + M * L) :
-    ∃ q : Fin (M + 1), t ∈ staggeredInterval a L r i q.1 := by
+    ∃ q : Fin (M + 1), t ∈ staggeredInterval a L r i q.val := by
   simp_rw [mem_staggeredInterval_iff]
-  set s := a + ((i.1 + 1 : ℝ) / (r + 1 : ℝ)) * L
+  set s := a + ((i.val + 1 : ℝ) / (r + 1 : ℝ)) * L
   have hr_pos : (0 : ℝ) < r + 1 := by positivity
   have hη_pos : 0 < L / (4 * (r + 1 : ℝ)) := div_pos hL (by positivity)
-  have hi_le : ((i.1 + 1 : ℝ) / (r + 1 : ℝ)) ≤ 1 := by
-    rw [div_le_one hr_pos]; linarith [show (i.1 : ℝ) < r from Nat.cast_lt.mpr i.2]
+  have hi_le : ((i.val + 1 : ℝ) / (r + 1 : ℝ)) ≤ 1 := by
+    rw [div_le_one hr_pos]; linarith [show (i.val : ℝ) < r from Nat.cast_lt.mpr i.isLt]
   have hs_gt : a < s := by
-    have : 0 < ((i.1 + 1 : ℝ) / (r + 1 : ℝ)) := by positivity
+    have : 0 < ((i.val + 1 : ℝ) / (r + 1 : ℝ)) := by positivity
     dsimp [s]; nlinarith
   have hs_le : s ≤ a + L := by dsimp [s]; nlinarith
   by_cases hts : t ≤ s
@@ -421,12 +427,12 @@ private lemma staggeredInterval_dist_lt {a L : ℝ} (hL : 0 < L) {r : ℕ} (i : 
 
 private lemma card_staggered_prod_le {α : Type*} {a L : ℝ} (hL : 0 < L) {r M n : ℕ}
     {V : Fin r → Set α} {x : α} (hV_card : {i : Fin r | x ∈ V i}.ncard ≤ n + 1) (t : ℝ) :
-    {p : Fin r × Fin (M + 1) | x ∈ V p.1 ∧ t ∈ staggeredInterval a L r p.1 p.2.1}.ncard ≤
+    {p : Fin r × Fin (M + 1) | x ∈ V p.1 ∧ t ∈ staggeredInterval a L r p.1 p.2.val}.ncard ≤
       n + 2 := by
   classical
   let A : Finset (Fin r) := Finset.univ.filter fun i ↦ x ∈ V i
   let B : Fin r → Finset (Fin (M + 1)) := fun i ↦
-    Finset.univ.filter fun q ↦ t ∈ staggeredInterval a L r i q.1
+    Finset.univ.filter fun q ↦ t ∈ staggeredInterval a L r i q.val
   have hA_card : A.card ≤ n + 1 := by
     rwa [Set.ncard_eq_toFinset_card', show {i | x ∈ V i}.toFinset = A by ext; simp [A]] at hV_card
   have hB_le_two : ∀ i : Fin r, (B i).card ≤ 2 := fun i ↦ by
@@ -434,7 +440,8 @@ private lemma card_staggered_prod_le {α : Type*} {a L : ℝ} (hL : 0 < L) {r M 
     · let q₀ : Fin (M + 1) := (B i).min' hne
       have hq₀ := (Finset.mem_filter.mp (Finset.min'_mem (B i) hne)).2
       rw [← Finset.card_image_of_injOn (f := Fin.val) (fun _ _ _ _ h ↦ Fin.ext h)]
-      refine (Finset.card_le_card (t := {q₀.1, q₀.1 + 1}) fun m hm ↦ ?_).trans Finset.card_le_two
+      refine (Finset.card_le_card (t :=
+          {q₀.val, q₀.val + 1}) fun m hm ↦ ?_).trans Finset.card_le_two
       rcases Finset.mem_image.mp hm with ⟨q, hqB, rfl⟩
       rcases lt_or_eq_of_le (Fin.val_le_of_le (Finset.min'_le (B i) q hqB)) with hlt | heq
       · exact Finset.mem_insert_of_mem (Finset.mem_singleton.mpr
@@ -442,18 +449,19 @@ private lemma card_staggered_prod_le {α : Type*} {a L : ℝ} (hL : 0 < L) {r M 
       · exact Finset.mem_insert.mpr (Or.inl heq.symm)
     · rw [Finset.not_nonempty_iff_eq_empty.mp hne]; simp
   have hB_ov : ∀ i : Fin r, 2 ≤ (B i).card → ∃ q : ℕ,
-      |t - (a + ((i.1 + 1 : ℝ) / (r + 1 : ℝ)) * L + q * L)| < L / (4 * (r + 1 : ℝ)) := fun i hi ↦ by
+      |t - (a + ((i.val + 1 : ℝ) / (r + 1 : ℝ)) * L + q * L)| < L / (4 * (r + 1 : ℝ)) :=
+          fun i hi ↦ by
     obtain ⟨q₁, hq₁, q₂, hq₂, hne⟩ := Finset.one_lt_card.mp (by omega : 1 < (B i).card)
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · exact ⟨q₁.1, (staggeredInterval_overlap hL i hlt (Finset.mem_filter.mp hq₁).2
+    · exact ⟨q₁.val, (staggeredInterval_overlap hL i hlt (Finset.mem_filter.mp hq₁).2
         (Finset.mem_filter.mp hq₂).2).2⟩
-    · exact ⟨q₂.1, (staggeredInterval_overlap hL i hgt (Finset.mem_filter.mp hq₂).2
+    · exact ⟨q₂.val, (staggeredInterval_overlap hL i hgt (Finset.mem_filter.mp hq₂).2
         (Finset.mem_filter.mp hq₁).2).2⟩
   have hncard : {p : Fin r × Fin (M + 1) |
-      x ∈ V p.1 ∧ t ∈ staggeredInterval a L r p.1 p.2.1}.ncard = ∑ i ∈ A, (B i).card := by
+      x ∈ V p.1 ∧ t ∈ staggeredInterval a L r p.1 p.2.val}.ncard = ∑ i ∈ A, (B i).card := by
     rw [Set.ncard_eq_toFinset_card']
     have hfin_eq : {p : Fin r × Fin (M + 1) |
-        x ∈ V p.1 ∧ t ∈ staggeredInterval a L r p.1 p.2.1}.toFinset =
+        x ∈ V p.1 ∧ t ∈ staggeredInterval a L r p.1 p.2.val}.toFinset =
         (A.sigma B).image (fun s ↦ (s.1, s.2)) := by
       ext ⟨i, q⟩
       simp only [Set.mem_toFinset, mem_ofPred_eq, Finset.mem_image, Finset.mem_sigma, A, B,
@@ -493,49 +501,49 @@ theorem HasCoveringDimLE.prod_Icc {X : Type*} [PseudoMetricSpace X] [CompactSpac
     have hbM : b ≤ a + M * L := by have := (div_le_iff₀ hL).mp hM; linarith
     let e := (Fintype.equivFin (Fin r × Fin (M + 1))).symm
     let W : Fin (Fintype.card (Fin r × Fin (M + 1))) → Set (X × Icc a b) := fun k ↦
-      (V (e k).1) ×ˢ ((Subtype.val : Icc a b → ℝ) ⁻¹' staggeredInterval a L r (e k).1 (e k).2.1)
+      (V (e k).1) ×ˢ ((Subtype.val : Icc a b → ℝ) ⁻¹' staggeredInterval a L r (e k).1 (e k).2.val)
     refine ⟨Fintype.card (Fin r × Fin (M + 1)), W, fun k ↦ (hVo (e k).1).prod
-      ((isOpen_staggeredInterval a L r (e k).1 (e k).2.1).preimage continuous_subtype_val),
+      ((isOpen_staggeredInterval a L r (e k).1 (e k).2.val).preimage continuous_subtypeVal),
       eq_univ_of_forall fun ⟨x, t⟩ ↦ ?_, fun ⟨x, t⟩ ↦ ?_, fun k ⟨x₁, t₁⟩ h₁ ⟨x₂, t₂⟩ h₂ ↦ ?_⟩
     · obtain ⟨i, hxi⟩ := mem_iUnion.mp (hVc ▸ mem_univ x)
-      obtain ⟨q, htq⟩ := exists_mem_staggeredInterval hL i t.2.1 (t.2.2.trans hbM)
+      obtain ⟨q, htq⟩ := exists_mem_staggeredInterval hL i t.property.1 (t.property.2.trans hbM)
       exact mem_iUnion.mpr ⟨e.symm (i, q), by simp [W, hxi, htq]⟩
     · rw [← Set.ncard_image_of_injective _ e.injective]
       have himg : e '' {k | (x, t) ∈ W k} =
-          {p : Fin r × Fin (M + 1) | x ∈ V p.1 ∧ t.1 ∈ staggeredInterval a L r p.1 p.2.1} := by
+          {p : Fin r × Fin (M + 1) | x ∈ V p.1 ∧ t.val ∈ staggeredInterval a L r p.1 p.2.val} := by
         ext p; simp only [mem_image, mem_ofPred_eq, W, mem_prod, mem_preimage]
         exact ⟨fun ⟨k, hk, he⟩ ↦ he ▸ hk,
           fun hp ↦ ⟨e.symm p, by simpa using hp, e.apply_symm_apply p⟩⟩
-      rw [himg]; exact card_staggered_prod_le hL (hVcard x) t.1
+      rw [himg]; exact card_staggered_prod_le hL (hVcard x) t.val
     · rw [Prod.dist_eq, max_lt_iff]
       refine ⟨(hVdiam (e k).1 x₁ h₁.1 x₂ h₂.1).trans (half_lt_self hδ), ?_⟩
-      exact (staggeredInterval_dist_lt hL (e k).1 (e k).2.1 h₁.2 h₂.2).trans
+      exact (staggeredInterval_dist_lt hL (e k).1 (e k).2.val h₁.2 h₂.2).trans
         (by dsimp [L]; linarith)
   · push Not at hab
-    have : IsEmpty (Icc a b) := ⟨fun t ↦ not_le_of_gt hab (t.2.1.trans t.2.2)⟩
+    have : IsEmpty (Icc a b) := ⟨fun t ↦ not_le_of_gt hab (t.property.1.trans t.property.2)⟩
     exact hasCoveringDimLT_of_isEmpty _ _
 
 private noncomputable def piIccSuccHomeomorph (k : ℕ) (a b : Fin (k + 1) → ℝ) :
     ((univ.pi fun j : Fin k ↦ Icc (a j.castSucc) (b j.castSucc)) ×
       Icc (a (Fin.last k)) (b (Fin.last k))) ≃ₜ
       (univ.pi fun j : Fin (k + 1) ↦ Icc (a j) (b j)) where
-  toFun p := ⟨@Fin.snoc k (fun _ ↦ ℝ) p.1.1 p.2.1, fun j _ ↦
+  toFun p := ⟨@Fin.snoc k (fun _ ↦ ℝ) p.1.val p.2.val, fun j _ ↦
     Fin.lastCases (by simp [Fin.snoc_last])
-      (fun i ↦ by simpa [Fin.snoc_castSucc] using p.1.2 i trivial) j⟩
-  invFun x := (⟨fun j ↦ x.1 j.castSucc, fun j _ ↦ x.2 j.castSucc trivial⟩,
-    ⟨x.1 (Fin.last k), x.2 (Fin.last k) trivial⟩)
+      (fun i ↦ by simpa [Fin.snoc_castSucc] using p.1.property i trivial) j⟩
+  invFun x := (⟨fun j ↦ x.val j.castSucc, fun j _ ↦ x.property j.castSucc trivial⟩,
+    ⟨x.val (Fin.last k), x.property (Fin.last k) trivial⟩)
   left_inv p := Prod.ext
-    (Subtype.ext (funext fun j ↦ @Fin.snoc_castSucc k (fun _ ↦ ℝ) p.2.1 p.1.1 j))
-    (Subtype.ext (@Fin.snoc_last k (fun _ ↦ ℝ) p.2.1 p.1.1))
-  right_inv x := Subtype.ext (Fin.snoc_init_self x.1)
+    (Subtype.ext (funext fun j ↦ @Fin.snoc_castSucc k (fun _ ↦ ℝ) p.2.val p.1.val j))
+    (Subtype.ext (@Fin.snoc_last k (fun _ ↦ ℝ) p.2.val p.1.val))
+  right_inv x := Subtype.ext (Fin.snoc_init_self x.val)
   continuous_toFun := ((continuous_pi fun j ↦
-    Fin.lastCases ((continuous_subtype_val.comp continuous_snd).congr
-      fun p ↦ (@Fin.snoc_last k (fun _ ↦ ℝ) p.2.1 p.1.1).symm)
-      (fun i ↦ (((continuous_apply i).comp (continuous_subtype_val.comp continuous_fst)).congr
-        fun p ↦ (@Fin.snoc_castSucc k (fun _ ↦ ℝ) p.2.1 p.1.1 i).symm)) j)).subtype_mk _
+    Fin.lastCases ((continuous_subtypeVal.comp continuous_snd).congr
+      fun p ↦ (@Fin.snoc_last k (fun _ ↦ ℝ) p.2.val p.1.val).symm)
+      (fun i ↦ (((continuous_apply i).comp (continuous_subtypeVal.comp continuous_fst)).congr
+        fun p ↦ (@Fin.snoc_castSucc k (fun _ ↦ ℝ) p.2.val p.1.val i).symm)) j)).subtype_mk _
   continuous_invFun := Continuous.prodMk
-    ((continuous_pi fun j ↦ (continuous_apply j.castSucc).comp continuous_subtype_val).subtype_mk _)
-    (((continuous_apply (Fin.last k)).comp continuous_subtype_val).subtype_mk _)
+    ((continuous_pi fun j ↦ (continuous_apply j.castSucc).comp continuous_subtypeVal).subtype_mk _)
+    (((continuous_apply (Fin.last k)).comp continuous_subtypeVal).subtype_mk _)
 
 /-- Every compact coordinate box $\prod_{j=0}^{k-1} [a_j, b_j] \subseteq \mathbb{R}^k$ (as
 `Set.pi univ`) has Lebesgue covering dimension at most $k$. -/
@@ -562,14 +570,14 @@ theorem hasCoveringDimLE_Icc_pi (k : ℕ) (a b : Fin k → ℝ) : HasCoveringDim
 private noncomputable def euclideanBoxHomeomorphPi (k : ℕ) (a b : Fin k → ℝ) :
     {x : EuclideanSpace ℝ (Fin k) | ∀ j, x j ∈ Icc (a j) (b j)} ≃ₜ
       (univ.pi fun j : Fin k ↦ Icc (a j) (b j)) where
-  toFun x := ⟨(EuclideanSpace.equiv (Fin k) ℝ) x.1, fun j _ ↦ x.2 j⟩
-  invFun y := ⟨(EuclideanSpace.equiv (Fin k) ℝ).symm y.1, fun j ↦ y.2 j trivial⟩
-  left_inv x := Subtype.ext ((EuclideanSpace.equiv (Fin k) ℝ).symm_apply_apply x.1)
-  right_inv y := Subtype.ext ((EuclideanSpace.equiv (Fin k) ℝ).apply_symm_apply y.1)
+  toFun x := ⟨(EuclideanSpace.equiv (Fin k) ℝ) x.val, fun j _ ↦ x.property j⟩
+  invFun y := ⟨(EuclideanSpace.equiv (Fin k) ℝ).symm y.val, fun j ↦ y.property j trivial⟩
+  left_inv x := Subtype.ext ((EuclideanSpace.equiv (Fin k) ℝ).symm_apply_apply x.val)
+  right_inv y := Subtype.ext ((EuclideanSpace.equiv (Fin k) ℝ).apply_symm_apply y.val)
   continuous_toFun :=
-    ((EuclideanSpace.equiv (Fin k) ℝ).continuous.comp continuous_subtype_val).subtype_mk _
+    ((EuclideanSpace.equiv (Fin k) ℝ).continuous.comp continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
-    ((EuclideanSpace.equiv (Fin k) ℝ).symm.continuous.comp continuous_subtype_val).subtype_mk _
+    ((EuclideanSpace.equiv (Fin k) ℝ).symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 /-- Every compact coordinate box $\{x \in \mathbb{R}^k \mid \forall j,\, x_j \in [a_j, b_j]\}$ in
 `EuclideanSpace ℝ (Fin k)` has Lebesgue covering dimension at most $k$. -/
@@ -640,30 +648,31 @@ theorem not_hasCoveringDimLT_unitCube_pi (k : ℕ) :
   · intro hdim
     let Δ := kkmSimplex (Fin (k + 1))
     let f : Δ → Icc (0 : Fin k → ℝ) 1 := fun w ↦
-      ⟨fun i ↦ w.1 i.succ, fun i ↦ w.2.1 i.succ, fun i ↦
-        (Finset.single_le_sum (fun j _ ↦ w.2.1 j) (Finset.mem_univ i.succ)).trans_eq w.2.2⟩
+      ⟨fun i ↦ w.val i.succ, fun i ↦ w.property.1 i.succ, fun i ↦
+        (Finset.single_le_sum (fun j _ ↦ w.property.1 j)
+            (Finset.mem_univ i.succ)).trans_eq w.property.2⟩
     have hf_cont : Continuous f :=
-      (continuous_pi fun i ↦ (continuous_apply i.succ).comp continuous_subtype_val).subtype_mk _
+      (continuous_pi fun i ↦ (continuous_apply i.succ).comp continuous_subtypeVal).subtype_mk _
     have hf_inj : Function.Injective f := fun w₁ w₂ h ↦ Subtype.ext <| funext fun j ↦ by
       cases j using Fin.cases with
       | zero =>
-        have h1 := w₁.2.2; have h2 := w₂.2.2
+        have h1 := w₁.property.2; have h2 := w₂.property.2
         rw [Fin.sum_univ_succ] at h1 h2
-        have htail : ∑ i : Fin k, w₁.1 i.succ = ∑ i : Fin k, w₂.1 i.succ :=
+        have htail : ∑ i : Fin k, w₁.val i.succ = ∑ i : Fin k, w₂.val i.succ :=
           Finset.sum_congr rfl fun i _ ↦ congr_fun (congr_arg Subtype.val h) i
         linarith
       | succ i => exact congr_fun (congr_arg Subtype.val h) i
     have : CompactSpace Δ := isCompact_iff_compactSpace.mp (isCompact_kkmSimplex (Fin (k + 1)))
     have hΔ_dim : HasCoveringDimLT Δ k := (hf_cont.isClosedEmbedding hf_inj).hasCoveringDimLT hdim
-    let U : Fin (k + 1) → Set Δ := fun i ↦ {w : Δ | 0 < w.1 i}
+    let U : Fin (k + 1) → Set Δ := fun i ↦ {w : Δ | 0 < w.val i}
     have hU_open : ∀ i, IsOpen (U i) := fun i ↦
-      isOpen_lt continuous_const ((continuous_apply i).comp continuous_subtype_val)
+      isOpen_lt continuous_const ((continuous_apply i).comp continuous_subtypeVal)
     have hU_cov : (⋃ i, U i) = univ := eq_univ_of_forall fun w ↦ by
       by_contra hnot
       simp only [mem_iUnion, U, mem_ofPred_eq, not_exists, not_lt] at hnot
-      have h0 : ∑ i : Fin (k + 1), w.1 i = 0 :=
-        Finset.sum_eq_zero fun i _ ↦ le_antisymm (hnot i) (w.2.1 i)
-      linarith [w.2.2]
+      have h0 : ∑ i : Fin (k + 1), w.val i = 0 :=
+        Finset.sum_eq_zero fun i _ ↦ le_antisymm (hnot i) (w.property.1 i)
+      linarith [w.property.2]
     obtain ⟨V, hV_open, hV_sub, hV_cov, hV_card⟩ := hΔ_dim (k + 1) U hU_open hU_cov
     obtain ⟨W, -, -, hW_cov, -, hW_cl⟩ :=
       exists_pointFinite_open_closure_subset hV_open (pointFinite_of_finite V) hV_cov
@@ -672,7 +681,7 @@ theorem not_hasCoveringDimLT_unitCube_pi (k : ℕ) :
         rw [mem_kkmSimplex_iff]
         refine ⟨fun j ↦ by by_cases hji : j = i <;> simp [hji], by simp⟩⟩
       obtain ⟨j, hvj⟩ := mem_iUnion.mp (hW_cov ▸ mem_univ v)
-      have hvU : 0 < v.1 j := hV_sub j (hW_cl j (subset_closure hvj))
+      have hvU : 0 < v.val j := hV_sub j (hW_cl j (subset_closure hvj))
       have hji : j = i := by by_contra hne; simp [v, hne] at hvU
       subst hji; exact ⟨v, subset_closure hvj⟩
     have hΔ_closed : IsClosed Δ := (isCompact_kkmSimplex (Fin (k + 1))).isClosed

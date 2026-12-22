@@ -46,6 +46,12 @@ Kantorovich--Dobrushin maximal total variation couplings and sharp pure-privacy 
   `InformationTheory.IsUniversallyReplicable.comp_seed`,
   `InformationTheory.IsSampleReplicable.prodMk`, `InformationTheory.IsUniversallyReplicable.prodMk`:
   post-processing closure and paired union bound without measurability hypotheses on the rules.
+
+## References
+
+* Achraf Azize, Yulian Wu, Junya Honda, Francesco Orabona, Shinji Ito, et al., *Optimal Regret
+  of Bernoulli Bandits under Global Differential Privacy*, arXiv:2505.05613 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -64,6 +64,9 @@ and homogeneous Dirichlet boundary reduction to `Fin (6 * N)`.
   Variable*, Lecture Notes in Mathematics **385**, Springer, 1974, `doi:10.1007/bfb0057337`.
 * Larry L. Schumaker, *Spline Functions: Basic Theory*, Cambridge University Press, 2007,
   `doi:10.1017/cbo9780511618994`.
+* Selçuk Kutluay, Nuri Murat Yağmurlu, Ali Sercan Karakaş, *A Robust Septic Hermite Collocation
+  technique for Dirichlet Boundary Condition Heat Conduction Equation*, arXiv:2312.05042 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

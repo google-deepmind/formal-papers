@@ -93,11 +93,11 @@ private lemma exists_pos_sub_smul_mem_of_mem_intrinsicInterior {H : Type*}
     ∃ t : ℝ, 0 < t ∧ x - t • (y - x) ∈ F := by
   rw [mem_intrinsicInterior] at hx
   rcases hx with ⟨x', hx'int, rfl⟩
-  have hmem : ∀ t : ℝ, x'.1 - t • (y - x'.1) ∈ affineSpan ℝ F := fun t ↦ by
+  have hmem : ∀ t : ℝ, x'.val - t • (y - x'.val) ∈ affineSpan ℝ F := fun t ↦ by
     have hline := AffineSubspace.smul_vsub_vadd_mem (affineSpan ℝ F) (-t)
-      (subset_affineSpan ℝ F hy) x'.2 x'.2
+      (subset_affineSpan ℝ F hy) x'.property x'.property
     simpa [vsub_eq_sub, vadd_eq_add, neg_smul, sub_eq_add_neg, add_comm] using hline
-  let γ : ℝ → affineSpan ℝ F := fun t ↦ ⟨x'.1 - t • (y - x'.1), hmem t⟩
+  let γ : ℝ → affineSpan ℝ F := fun t ↦ ⟨x'.val - t • (y - x'.val), hmem t⟩
   have hγ_cont : Continuous γ :=
     Continuous.subtype_mk (continuous_const.sub (continuous_id.smul continuous_const)) _
   have hγ0 : γ 0 ∈ interior ((↑) ⁻¹' F : Set (affineSpan ℝ F)) := by
@@ -142,11 +142,11 @@ theorem PolyhedralRep.carrier_def (R : PolyhedralRep H) :
 theorem PolyhedralRep.isConvexPolyhedron_carrier (R : PolyhedralRep H) :
     TauCeti.IsConvexPolyhedron R.carrier := by
   have heq : R.carrier =
-      {x : H | ∀ c : {c // c ∈ R.constraints}, ⟪c.1.1, x⟫_ℝ ≤ c.1.2} := by
+      {x : H | ∀ c : {c // c ∈ R.constraints}, ⟪c.val.1, x⟫_ℝ ≤ c.val.2} := by
     ext x; simp [PolyhedralRep.mem_carrier_iff]
   rw [heq]
   exact TauCeti.isConvexPolyhedron_halfspaceInter
-    (fun c : {c // c ∈ R.constraints} ↦ c.1.1) (fun c : {c // c ∈ R.constraints} ↦ c.1.2)
+    (fun c : {c // c ∈ R.constraints} ↦ c.val.1) (fun c : {c // c ∈ R.constraints} ↦ c.val.2)
 
 /-- The carrier of any `PolyhedralRep` is closed. -/
 theorem PolyhedralRep.isClosed_carrier (R : PolyhedralRep H) : IsClosed R.carrier :=
@@ -415,7 +415,7 @@ theorem PolyhedralRep.activeFace_subset_carrier (R : PolyhedralRep H) (x : H) :
 theorem PolyhedralRep.isConvexPolyhedron_activeFace (R : PolyhedralRep H) (x : H) :
     TauCeti.IsConvexPolyhedron (R.activeFace x) := by
   have heq : R.activeFace x =
-      R.carrier ∩ {y : H | ∀ c : {c // c ∈ R.activeConstraints x}, ⟪-c.1.1, y⟫_ℝ ≤ -c.1.2} := by
+      R.carrier ∩ {y : H | ∀ c : {c // c ∈ R.activeConstraints x}, ⟪-c.val.1, y⟫_ℝ ≤ -c.val.2} := by
     ext y
     simp only [PolyhedralRep.mem_activeFace_iff, Set.mem_inter_iff, Set.mem_ofPred_eq,
       inner_neg_left, neg_le_neg_iff, Subtype.forall]
@@ -425,8 +425,8 @@ theorem PolyhedralRep.isConvexPolyhedron_activeFace (R : PolyhedralRep H) (x : H
   rw [heq]
   exact R.isConvexPolyhedron_carrier.inter <|
     TauCeti.isConvexPolyhedron_halfspaceInter
-      (fun c : {c // c ∈ R.activeConstraints x} ↦ -c.1.1)
-      (fun c : {c // c ∈ R.activeConstraints x} ↦ -c.1.2)
+      (fun c : {c // c ∈ R.activeConstraints x} ↦ -c.val.1)
+      (fun c : {c // c ∈ R.activeConstraints x} ↦ -c.val.2)
 
 /-- Every active face of `R : PolyhedralRep H` is closed. -/
 theorem PolyhedralRep.isClosed_activeFace (R : PolyhedralRep H) (x : H) :
@@ -490,14 +490,14 @@ theorem PolyhedralRep.mem_intrinsicInterior_activeFace (R : PolyhedralRep H) {x 
     exact hle hz
   have hsub : ((↑) : affineSpan ℝ (R.activeFace x) → H) ⁻¹' U ⊆
       ((↑) ⁻¹' R.activeFace x : Set (affineSpan ℝ (R.activeFace x))) := fun z hz ↦ by
-    have hact : ∀ c ∈ R.activeConstraints x, ⟪c.1, z.1⟫_ℝ = c.2 := hspan_eq z.1 z.2
+    have hact : ∀ c ∈ R.activeConstraints x, ⟪c.1, z.val⟫_ℝ = c.2 := hspan_eq z.val z.property
     refine ⟨fun c hc ↦ ?_, hact⟩
     by_cases hca : c ∈ R.activeConstraints x
     · exact (hact c hca).le
     · exact (Set.mem_iInter₂.mp hz c (Finset.mem_sdiff.mpr ⟨hc, hca⟩)).le
   rw [mem_intrinsicInterior]
   refine ⟨⟨x, subset_affineSpan ℝ _ (R.self_mem_activeFace hx)⟩, ?_, rfl⟩
-  exact interior_maximal hsub (hU_open.preimage continuous_subtype_val) hxU
+  exact interior_maximal hsub (hU_open.preimage continuous_subtypeVal) hxU
 
 /-- Every point in the intrinsic interior of `R.activeFace x` activates the exact same constraints
 as `x`. -/
@@ -581,13 +581,13 @@ theorem PolyhedralRep.mem_normalCone_iff_exists_nonneg_sum [FiniteDimensional �
   classical
   constructor
   · intro hv
-    have hv' : ∀ y : H, (∀ i : {c // c ∈ R.constraints}, ⟪i.1.1, y⟫_ℝ ≤ i.1.2) →
+    have hv' : ∀ y : H, (∀ i : {c // c ∈ R.constraints}, ⟪i.val.1, y⟫_ℝ ≤ i.val.2) →
         ⟪v, y - x⟫_ℝ ≤ 0 := fun y hy ↦
       (mem_normalCone_iff.mp hv).2 y fun c hc ↦ hy ⟨c, hc⟩
     obtain ⟨w, hw_nonneg, hw_inact, hv_eq⟩ :=
       TauCeti.mem_active_cone_of_forall_inner_le_zero
-        (fun i : {c // c ∈ R.constraints} ↦ i.1.1) (fun i : {c // c ∈ R.constraints} ↦ i.1.2)
-        (fun i ↦ hx i.1 i.2) hv'
+        (fun i : {c // c ∈ R.constraints} ↦ i.val.1) (fun i : {c // c ∈ R.constraints} ↦ i.val.2)
+        (fun i ↦ hx i.val i.property) hv'
     let μ : H × ℝ → ℝ := fun c ↦ if hc : c ∈ R.constraints then w ⟨c, hc⟩ else 0
     refine ⟨μ, fun c hc ↦ by
       have hcR := R.activeConstraints_subset x hc
@@ -597,7 +597,7 @@ theorem PolyhedralRep.mem_normalCone_iff_exists_nonneg_sum [FiniteDimensional �
       refine Finset.sum_subset (R.activeConstraints_subset x) fun c hcR hcna ↦ ?_
       simp [μ, hcR, hw_inact ⟨c, hcR⟩ (R.inner_lt_of_mem_constraints_not_active hx hcR hcna)]
     rw [hsum_sub, ← Finset.sum_coe_sort R.constraints (fun c ↦ μ c • c.1), hv_eq]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [μ, i.2]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp [μ, i.property]
   · rintro ⟨μ, hμ_nonneg, rfl⟩
     refine mem_normalCone_iff.mpr ⟨hx, fun y hy ↦ ?_⟩
     rw [sum_inner]
@@ -904,24 +904,24 @@ theorem intrinsicInterior_productSet {ι : Type*} [Fintype ι] {E : ι → Type*
     intrinsicInterior ℝ (productSet F) = productSet (fun k ↦ intrinsicInterior ℝ (F k)) := by
   by_cases hne : ∀ k, (F k).Nonempty
   · have hspan := affineSpan_productSet hne
-    have hto : ∀ p : affineSpan ℝ (productSet F), ∀ k : ι, p.1 k ∈ affineSpan ℝ (F k) :=
+    have hto : ∀ p : affineSpan ℝ (productSet F), ∀ k : ι, p.val k ∈ affineSpan ℝ (F k) :=
       fun p k ↦ by
-        have hp : p.1 ∈ (affineSpan ℝ (productSet F) : Set (PiLp 2 E)) := p.2
+        have hp : p.val ∈ (affineSpan ℝ (productSet F) : Set (PiLp 2 E)) := p.property
         rw [hspan] at hp; exact hp k
     have hinv : ∀ q : (∀ k : ι, affineSpan ℝ (F k)),
-        WithLp.toLp 2 (fun k ↦ (q k).1) ∈ affineSpan ℝ (productSet F) := fun q ↦ by
-      change WithLp.toLp 2 (fun k ↦ (q k).1) ∈ (affineSpan ℝ (productSet F) : Set (PiLp 2 E))
-      rw [hspan]; exact fun k ↦ (q k).2
+        WithLp.toLp 2 (fun k ↦ (q k).val) ∈ affineSpan ℝ (productSet F) := fun q ↦ by
+      change WithLp.toLp 2 (fun k ↦ (q k).val) ∈ (affineSpan ℝ (productSet F) : Set (PiLp 2 E))
+      rw [hspan]; exact fun k ↦ (q k).property
     let e : affineSpan ℝ (productSet F) ≃ₜ (∀ k : ι, affineSpan ℝ (F k)) :=
-      { toFun := fun p k ↦ ⟨p.1 k, hto p k⟩
-        invFun := fun q ↦ ⟨WithLp.toLp 2 fun k ↦ (q k).1, hinv q⟩
+      { toFun := fun p k ↦ ⟨p.val k, hto p k⟩
+        invFun := fun q ↦ ⟨WithLp.toLp 2 fun k ↦ (q k).val, hinv q⟩
         left_inv := fun p ↦ Subtype.ext (PiLp.ext fun _ ↦ rfl)
         right_inv := fun q ↦ funext fun _ ↦ Subtype.ext rfl
         continuous_toFun := continuous_pi fun k ↦
-          Continuous.subtype_mk ((PiLp.continuous_apply 2 E k).comp continuous_subtype_val) _
+          Continuous.subtype_mk ((PiLp.continuous_apply 2 E k).comp continuous_subtypeVal) _
         continuous_invFun := Continuous.subtype_mk
           ((PiLp.continuous_toLp 2 E).comp
-            (continuous_pi fun k ↦ continuous_subtype_val.comp (continuous_apply k))) _ }
+            (continuous_pi fun k ↦ continuous_subtypeVal.comp (continuous_apply k))) _ }
     have hpre : ((↑) ⁻¹' productSet F : Set (affineSpan ℝ (productSet F))) =
         e ⁻¹' Set.univ.pi (fun k ↦ ((↑) ⁻¹' F k : Set (affineSpan ℝ (F k)))) := by
       ext p; simp [e]

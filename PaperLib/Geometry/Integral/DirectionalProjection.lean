@@ -30,6 +30,12 @@ joint $(\theta, t)$-incidence measurability, and metric thickening commutation.
   `isSigmaCompact_thickening`, `image_lineProjCoord_thickening`,
   `image_lineProjCoord_cthickening_of_isBounded`, `cthickening_iUnion_closedBall`: compact
   intersections, joint incidence measurability, and metric thickenings.
+
+## References
+
+* Mohammad Taha Shah, Gourab Ghatak, Shobha Sundar Ram, *Fine Grained Analysis and Optimization
+  of Large Scale Automotive Radar Networks*, arXiv:2412.00441 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -75,7 +81,7 @@ theorem polarUnitVec_eq_circleSphereHomeomorph (θ : ℝ) :
 /-- Every `polarUnitVec` lies on `Metric.sphere 0 1` in `EuclideanSpace ℝ (Fin 2)`. -/
 theorem polarUnitVec_mem_sphere (θ : ℝ) :
     polarUnitVec θ ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 := by
-  rw [polarUnitVec_eq_circleSphereHomeomorph]; exact (TauCeti.circleSphereHomeomorph θ).2
+  rw [polarUnitVec_eq_circleSphereHomeomorph]; exact (TauCeti.circleSphereHomeomorph θ).property
 
 /-- Every `polarUnitVec` has Euclidean $L^2$ norm $1$. -/
 @[simp, grind =] theorem norm_polarUnitVec (θ : ℝ) : ‖polarUnitVec θ‖ = 1 :=
@@ -86,7 +92,7 @@ theorem polarUnitVec_mem_sphere (θ : ℝ) :
   rw [show polarUnitVec = fun θ : ℝ ↦
       (TauCeti.circleSphereHomeomorph (θ : AddCircle (2 * Real.pi)) : EuclideanSpace ℝ (Fin 2)) from
     funext polarUnitVec_eq_circleSphereHomeomorph]
-  exact continuous_subtype_val.comp
+  exact continuous_subtypeVal.comp
     (TauCeti.circleSphereHomeomorph.continuous.comp continuous_quotient_mk')
 
 /-- The orthogonal unit vector $(-\sin\theta, \cos\theta)$ in `EuclideanSpace ℝ (Fin 2)`. -/
@@ -743,10 +749,10 @@ t \in \mathrm{lineProjCoord}_\theta(K)\}$ is closed. -/
 theorem isClosed_mem_image_lineProjCoord_prod {K : Set ℂ} (hK : IsCompact K) :
     IsClosed {p : ℝ × ℝ | p.2 ∈ lineProjCoord p.1 '' K} := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-  let C : Set ((ℝ × ℝ) × K) := {q | lineProjCoord q.1.1 q.2.1 = q.1.2}
+  let C : Set ((ℝ × ℝ) × K) := {q | lineProjCoord q.1.1 q.2.val = q.1.2}
   have hC : IsClosed C := isClosed_eq
     (continuous_lineProjCoord_uncurry.comp
-      ((continuous_fst.comp continuous_fst).prodMk (continuous_subtype_val.comp continuous_snd)))
+      ((continuous_fst.comp continuous_fst).prodMk (continuous_subtypeVal.comp continuous_snd)))
     (continuous_snd.comp continuous_fst)
   have heq : {p : ℝ × ℝ | p.2 ∈ lineProjCoord p.1 '' K} = Prod.fst '' C := by
     ext ⟨θ, t⟩; simp only [Set.mem_ofPred_eq, Set.mem_image, Prod.exists, Subtype.exists, C]

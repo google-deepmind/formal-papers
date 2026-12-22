@@ -15,6 +15,7 @@ import Mathlib.Analysis.InnerProductSpace.l2Space
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Columns
+import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.Analysis.LocallyConvex.Bipolar
 import TauCeti.Analysis.MeanInequalities
 
@@ -87,15 +88,15 @@ theorem IsNuclearSpace.exists_monotone_hilbert_nuclear_seminorms
     exact TauCeti.comp_right_mem_nuclearOperators hnuc _
   let build : ℕ → {q : Seminorm 𝕜 E // Continuous q ∧ q.IsHilbert} :=
     Nat.rec ⟨h0_ex.choose, h0_ex.choose_spec.1, h0_ex.choose_spec.2.1⟩ fun k prev ↦
-      let nxt := hstep k prev.1 prev.2.1
+      let nxt := hstep k prev.val prev.property.1
       ⟨nxt.choose, nxt.choose_spec.1, nxt.choose_spec.2.1⟩
-  have hsucc : ∀ k, ∃ hle : (build k).1 ≤ (build (k + 1)).1, p (k + 1) ≤ (build (k + 1)).1 ∧
+  have hsucc : ∀ k, ∃ hle : (build k).val ≤ (build (k + 1)).val, p (k + 1) ≤ (build (k + 1)).val ∧
       Seminorm.localLinkingOfLe hle ∈
-        TauCeti.nuclearOperators 𝕜 (build (k + 1)).1.LocalCompletion
-          (build k).1.LocalCompletion := fun k ↦ by
-    have hs := (hstep k (build k).1 (build k).2.1).choose_spec.2.2
+        TauCeti.nuclearOperators 𝕜 (build (k + 1)).val.LocalCompletion
+          (build k).val.LocalCompletion := fun k ↦ by
+    have hs := (hstep k (build k).val (build k).property.1).choose_spec.2.2
     exact ⟨hs.choose, hs.choose_spec.1, hs.choose_spec.2⟩
-  let h : ℕ → Seminorm 𝕜 E := fun k ↦ (build k).1
+  let h : ℕ → Seminorm 𝕜 E := fun k ↦ (build k).val
   have h_mono : Monotone h := monotone_nat_of_le_succ fun k ↦ (hsucc k).choose
   have h_ge_p : ∀ k, p k ≤ h k := fun k ↦ by
     cases k with
@@ -103,9 +104,9 @@ theorem IsNuclearSpace.exists_monotone_hilbert_nuclear_seminorms
     | succ k => exact (hsucc k).choose_spec.1
   have h_ws : WithSeminorms h := by
     refine hp.congr (fun k ↦ ?_) (fun k ↦ ⟨{k}, 1, by simpa using h_ge_p k⟩)
-    obtain ⟨s, C, -, hle⟩ := Seminorm.bound_of_continuous hp (h k) (build k).2.1
+    obtain ⟨s, C, -, hle⟩ := Seminorm.bound_of_continuous hp (h k) (build k).property.1
     exact ⟨s, C, hle⟩
-  exact ⟨h, h_mono, h_ws, fun k ↦ (build k).2.2, fun k ↦ (hsucc k).choose_spec.2⟩
+  exact ⟨h, h_mono, h_ws, fun k ↦ (build k).property.2, fun k ↦ (hsucc k).choose_spec.2⟩
 
 /-- Every nuclear operator between Hilbert spaces has finite Hilbert–Schmidt energy. -/
 private theorem hilbertSchmidtEnergy_ne_top_of_mem_nuclearOperators
@@ -120,7 +121,7 @@ private theorem hilbertSchmidtEnergy_ne_top_of_mem_nuclearOperators
       calc ‖f n (b i)‖ * ‖y n‖ ≤ (‖f n‖ * ‖b i‖) * ‖y n‖ := by gcongr; exact (f n).le_opNorm _
         _ = ‖f n‖ * ‖y n‖ := by rw [b.orthonormal.1 i, mul_one]
   have hcol : ∀ n : ℕ, (∑' i : ι, ‖f n (b i)‖ₑ ^ 2) = ‖f n‖ₑ ^ 2 := fun n ↦ by
-    have hr := b.tsum_enorm_sq_inner ((InnerProductSpace.toDual 𝕜 H₁).symm (f n))
+    have hr := b.tsum_eNorm_inner_sq ((InnerProductSpace.toDual 𝕜 H₁).symm (f n))
     simp only [LinearIsometryEquiv.eNorm_map] at hr
     refine (tsum_congr fun i ↦ ?_).trans hr
     rw [← ofReal_norm, ← ofReal_norm, norm_inner_symm, InnerProductSpace.toDual_symm_apply]
@@ -244,7 +245,7 @@ private theorem tsum_inner_hilbertBasis_eq_tsum_apply
   have h1 : ∀ n, Summable fun γ : ι ↦ ‖f n (b γ)‖ ^ 2 :=
     fun n ↦ b.orthonormal.summable_norm_apply_sq (f n)
   have h2 : ∀ n, Summable fun γ : ι ↦ ‖⟪b γ, v n⟫_𝕜‖ ^ 2 :=
-    fun n ↦ b.summable_norm_sq_inner (v n)
+    fun n ↦ b.summable_norm_inner_sq (v n)
   have hrow_norm : ∀ n : ℕ, Summable fun γ : ι ↦ ‖term (n, γ)‖ := fun n ↦
     ((h1 n).add (h2 n)).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun γ ↦ by
       have hsq : 0 ≤ (‖f n (b γ)‖ - ‖⟪b γ, v n⟫_𝕜‖) ^ 2 := sq_nonneg _
@@ -252,7 +253,7 @@ private theorem tsum_inner_hilbertBasis_eq_tsum_apply
       rw [hmul]; linarith [sq_nonneg ‖f n (b γ)‖, sq_nonneg ‖⟪b γ, v n⟫_𝕜‖]
   have hrow_sum_le : ∀ n : ℕ, ∑' γ : ι, ‖term (n, γ)‖ ≤ ‖f n‖ * ‖v n‖ := fun n ↦ by
     have hsum1 : ∑' γ : ι, ‖f n (b γ)‖ ^ 2 = ‖f n‖ ^ 2 := by
-      have hr := b.tsum_norm_sq_inner ((InnerProductSpace.toDual 𝕜 H).symm (f n))
+      have hr := b.tsum_norm_inner_sq ((InnerProductSpace.toDual 𝕜 H).symm (f n))
       rw [LinearIsometryEquiv.norm_map] at hr
       refine (tsum_congr fun γ ↦ ?_).trans hr
       rw [norm_inner_symm, InnerProductSpace.toDual_symm_apply]
@@ -261,7 +262,7 @@ private theorem tsum_inner_hilbertBasis_eq_tsum_apply
     have hle1 : ∑ γ ∈ s, ‖f n (b γ)‖ ^ 2 ≤ ‖f n‖ ^ 2 :=
       ((h1 n).sum_le_tsum s fun _ _ ↦ sq_nonneg _).trans_eq hsum1
     have hle2 : ∑ γ ∈ s, ‖⟪b γ, v n⟫_𝕜‖ ^ 2 ≤ ‖v n‖ ^ 2 :=
-      ((h2 n).sum_le_tsum s fun _ _ ↦ sq_nonneg _).trans_eq (b.tsum_norm_sq_inner (v n))
+      ((h2 n).sum_le_tsum s fun _ _ ↦ sq_nonneg _).trans_eq (b.tsum_norm_inner_sq (v n))
     have hsq : (∑ γ ∈ s, ‖term (n, γ)‖) ^ 2 ≤ (‖f n‖ * ‖v n‖) ^ 2 := by
       have hterm_norm : ∑ γ ∈ s, ‖term (n, γ)‖ = ∑ γ ∈ s, ‖f n (b γ)‖ * ‖⟪b γ, v n⟫_𝕜‖ :=
         Finset.sum_congr rfl fun γ _ ↦ norm_mul _ _
@@ -327,8 +328,8 @@ private noncomputable def tensorContractLeft [IsFrechetSpace 𝕜 F] (φ : Stron
     rw [Finset.sup_singleton, one_smul]
     refine Seminorm.le_def.mpr fun u ↦ ?_
     rw [Seminorm.comp_apply, LocallyConvex.ProjectiveTensor.seminormFamily_apply]
-    change r.1 (TensorProduct.lift (contractLeftBil φ) u.toTensorProduct) ≤ _
-    simpa only [one_mul] using Seminorm.apply_lift_le_mul_projectiveTensor pφ r.1 r.1
+    change r.val (TensorProduct.lift (contractLeftBil φ) u.toTensorProduct) ≤ _
+    simpa only [one_mul] using Seminorm.apply_lift_le_mul_projectiveTensor pφ r.val r.val
       (contractLeftBil φ) (C := 1)
       (fun x y ↦ by simp [contractLeftBil, pφ, map_smul_eq_mul]) u.toTensorProduct
   exact (ContinuousLinearMap.mk f₀ hcont₀).fromCompletion
@@ -364,8 +365,8 @@ private noncomputable def tensorContractRight [IsFrechetSpace 𝕜 E] (ψ : Stro
     rw [Finset.sup_singleton, one_smul]
     refine Seminorm.le_def.mpr fun u ↦ ?_
     rw [Seminorm.comp_apply, LocallyConvex.ProjectiveTensor.seminormFamily_apply]
-    change p.1 (TensorProduct.lift (contractRightBil ψ) u.toTensorProduct) ≤ _
-    simpa only [one_mul] using Seminorm.apply_lift_le_mul_projectiveTensor p.1 qψ p.1
+    change p.val (TensorProduct.lift (contractRightBil ψ) u.toTensorProduct) ≤ _
+    simpa only [one_mul] using Seminorm.apply_lift_le_mul_projectiveTensor p.val qψ p.val
       (contractRightBil ψ) (C := 1)
       (fun x y ↦ by simp [contractRightBil, qψ, map_smul_eq_mul, mul_comm]) u.toTensorProduct
   exact (ContinuousLinearMap.mk f₀ hcont₀).fromCompletion
@@ -508,12 +509,13 @@ private noncomputable def weightedHilbertSubmodule (h : ℕ → Seminorm 𝕜 E)
   carrier := {u | ∃ x : E, ∀ k : ℕ, u k = (ω k : 𝕜) • (h k).toLocalCompletion x}
   add_mem' := by
     rintro u v ⟨x, hx⟩ ⟨y, hy⟩
-    exact ⟨x + y, fun k ↦ by simp only [lp.coeFn_add, Pi.add_apply, hx k, hy k, map_add, smul_add]⟩
+    exact ⟨x + y, fun k ↦ by
+      simp only [FunLike.coe_add, Pi.add_apply, hx k, hy k, map_add, smul_add]⟩
   zero_mem' := ⟨0, fun k ↦ by simp⟩
   smul_mem' := by
     rintro c u ⟨x, hx⟩
     exact ⟨c • x, fun k ↦ by
-      simp only [lp.coeFn_smul, Pi.smul_apply, hx k, map_smul]; rw [smul_comm]⟩
+      simp only [FunLike.coe_smul, Pi.smul_apply, hx k, map_smul]; rw [smul_comm]⟩
 
 /-- Construct an element of `weightedHilbertSubmodule h ω` from `x : E` whenever
 `∑' k, (ω k * h k x)^2` converges. -/
@@ -522,7 +524,6 @@ private noncomputable def mkWeightedHilbert (h : ℕ → Seminorm 𝕜 E)
     (x : E) (hx : Summable fun k : ℕ ↦ (ω k * h k x) ^ 2) :
     weightedHilbertSubmodule h ω :=
   ⟨⟨fun k ↦ (ω k : 𝕜) • (h k).toLocalCompletion x, by
-    change Memℓp (fun k ↦ (ω k : 𝕜) • (h k).toLocalCompletion x) 2
     rw [memℓp_gen_iff (by norm_num)]
     exact hx.congr fun k ↦ by simp [norm_smul, abs_of_pos (hω k)]⟩, ⟨x, fun _ ↦ rfl⟩⟩
 
@@ -562,17 +563,17 @@ private theorem isClosed_weightedHilbertSubmodule
       have hcoord := (lp.norm_apply_le_norm (by norm_num) (u n - u m) k).trans_lt
         (by simpa [dist_eq_norm] using hN n hn m hm)
       have hsub : (u n - u m) k = (ω k : 𝕜) • (h k).toLocalCompletion (x n - x m) := by
-        simp only [lp.coeFn_sub, Pi.sub_apply, hx n k, hx m k, map_sub, smul_sub]
+        simp only [FunLike.coe_sub, Pi.sub_apply, hx n k, hx m k, map_sub, smul_sub]
       rw [hsub, norm_smul, RCLike.norm_ofReal, abs_of_pos (hω k),
         Seminorm.norm_toLocalCompletion] at hcoord
       exact lt_of_mul_lt_mul_left hcoord (hω k).le
     choose N hN using hstep
-    refine ⟨s.attach.sup (fun k ↦ N k.1 k.2), fun m hm n hn ↦ ?_⟩
+    refine ⟨s.attach.sup (fun k ↦ N k.val k.property), fun m hm n hn ↦ ?_⟩
     change x n - x m ∈ (s.sup h).ball 0 ε
     rw [Seminorm.mem_ball_zero]
     refine Seminorm.finset_sup_apply_lt hε fun k hk ↦ ?_
-    have hNk : N k hk ≤ s.attach.sup (fun j ↦ N j.1 j.2) :=
-      Finset.le_sup (f := fun j : {j // j ∈ s} ↦ N j.1 j.2) (Finset.mem_attach s ⟨k, hk⟩)
+    have hNk : N k hk ≤ s.attach.sup (fun j ↦ N j.val j.property) :=
+      Finset.le_sup (f := fun j : {j // j ∈ s} ↦ N j.val j.property) (Finset.mem_attach s ⟨k, hk⟩)
     exact hN k hk m (hNk.trans hm) n (hNk.trans hn)
   obtain ⟨x₀, hx₀⟩ := cauchySeq_tendsto_of_complete hx_cauchy
   refine ⟨x₀, fun k ↦ ?_⟩
@@ -611,22 +612,23 @@ private theorem weightedHilbertSubmodule_val_unique
 private noncomputable def weightedHilbertToE
     {h : ℕ → Seminorm 𝕜 E} (h_ws : WithSeminorms h) {ω : ℕ → ℝ} (hω : ∀ k, 0 < ω k) :
     weightedHilbertSubmodule h ω →ₗ[𝕜] E where
-  toFun u := u.2.choose
+  toFun u := u.property.choose
   map_add' u v :=
-    weightedHilbertSubmodule_val_unique h_ws hω (u := u + v) (u + v).2.choose_spec fun k ↦ by
-      simp only [Submodule.coe_add, lp.coeFn_add, Pi.add_apply, u.2.choose_spec k,
-        v.2.choose_spec k, map_add, smul_add]
+    weightedHilbertSubmodule_val_unique h_ws hω (u := u + v) (u + v).property.choose_spec fun k ↦ by
+      simp only [Submodule.coe_add, FunLike.coe_add, Pi.add_apply, u.property.choose_spec k,
+        v.property.choose_spec k, map_add, smul_add]
   map_smul' c u :=
-    weightedHilbertSubmodule_val_unique h_ws hω (u := c • u) (c • u).2.choose_spec fun k ↦ by
-      simp only [Submodule.coe_smul, lp.coeFn_smul, Pi.smul_apply, u.2.choose_spec k, map_smul,
-        RingHom.id_apply]; rw [smul_comm]
+    weightedHilbertSubmodule_val_unique h_ws hω (u := c • u) (c • u).property.choose_spec fun k ↦ by
+      simp only [Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply, u.property.choose_spec k,
+        map_smul, RingHom.id_apply]
+      rw [smul_comm]
 
 private theorem weightedHilbertToE_spec
     {h : ℕ → Seminorm 𝕜 E} (h_ws : WithSeminorms h) {ω : ℕ → ℝ} (hω : ∀ k, 0 < ω k)
     (u : weightedHilbertSubmodule h ω) (k : ℕ) :
     (u : lp (fun k : ℕ ↦ (h k).LocalCompletion) 2) k =
       (ω k : 𝕜) • (h k).toLocalCompletion (weightedHilbertToE h_ws hω u) :=
-  u.2.choose_spec k
+  u.property.choose_spec k
 
 private theorem seminorm_weightedHilbertToE_le
     {h : ℕ → Seminorm 𝕜 E} (h_ws : WithSeminorms h) {ω : ℕ → ℝ} (hω : ∀ k, 0 < ω k)

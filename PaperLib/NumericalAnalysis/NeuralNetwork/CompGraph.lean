@@ -60,6 +60,11 @@ semantics:
   `NumericalAnalysis.CompGraph.hybridEval_eq_downstreamEval`,
   `NumericalAnalysis.CompGraph.hybridEval_succ_eq_downstreamEval`,
   `NumericalAnalysis.CompGraph.hybridEval_succ_apply_self_sub`.
+
+## References
+
+* Xinye Chen, *Automated Numerical Stability Analysis of Deep Learning Operators*,
+  arXiv:2607.25494 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,7 +91,7 @@ structure CompGraph (n : ℕ) where
   /-- Realized parameter or state at each vertex `v : Fin n`. -/
   theta : (v : Fin n) → State v
   /-- Local operator at vertex `v` mapping predecessor outputs and vertex state to `Space v`. -/
-  op : (v : Fin n) → ((u : {u : Fin n // u < v}) → Space u.1) → State v → Space v
+  op : (v : Fin n) → ((u : {u : Fin n // u < v}) → Space u.val) → State v → Space v
 
 namespace CompGraph
 
@@ -117,7 +122,7 @@ theorem respectsPreds_iff (G : CompGraph n) :
 /-- Operator congruence under `CompGraph.RespectsPreds` when upstream assignments agree on
 `G.preds v`. -/
 theorem RespectsPreds.op_eq {G : CompGraph n} (hG : G.RespectsPreds) (v : Fin n)
-    (θ : G.State v) {x y : (u : {u : Fin n // u < v}) → G.Space u.1}
+    (θ : G.State v) {x y : (u : {u : Fin n // u < v}) → G.Space u.val}
     (hxy : ∀ u ∈ G.preds v, x u = y u) :
     G.op v x θ = G.op v y θ := by
   exact hG v θ x y hxy
@@ -136,27 +141,27 @@ variable {n : ℕ}
 
 /-- Evaluate a computational graph `G` in topological order under an operator family `execOp`. -/
 def evalWith (G : CompGraph n)
-    (execOp : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (execOp : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (v : Fin n) : G.Space v :=
-  execOp v (fun u ↦ G.evalWith execOp u.1) (G.theta v)
-termination_by v.1
-decreasing_by exact u.2
+  execOp v (fun u ↦ G.evalWith execOp u.val) (G.theta v)
+termination_by v.val
+decreasing_by exact u.property
 
 /-- One-step unfolding equation for `CompGraph.evalWith`. -/
 theorem evalWith_eq (G : CompGraph n)
-    (execOp : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (execOp : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (v : Fin n) :
-    G.evalWith execOp v = execOp v (fun u ↦ G.evalWith execOp u.1) (G.theta v) := by
+    G.evalWith execOp v = execOp v (fun u ↦ G.evalWith execOp u.val) (G.theta v) := by
   rw [evalWith]
 
 /-- Prefix congruence for `CompGraph.evalWith`: if `execOp₁` and `execOp₂` agree on all vertices
 `w ≤ v`, then `G.evalWith execOp₁ v = G.evalWith execOp₂ v`. -/
 theorem evalWith_eq_of_le (G : CompGraph n)
     (execOp₁ execOp₂ :
-      (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+      (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     {v : Fin n} (h : ∀ w ≤ v, ∀ x θ, execOp₁ w x θ = execOp₂ w x θ) :
     G.evalWith execOp₁ v = G.evalWith execOp₂ v := by
-  have hmain : ∀ k (w : Fin n), w.1 = k →
+  have hmain : ∀ k (w : Fin n), w.val = k →
       (∀ u ≤ w, ∀ x θ, execOp₁ u x θ = execOp₂ u x θ) →
       G.evalWith execOp₁ w = G.evalWith execOp₂ w := by
     intro k
@@ -166,14 +171,14 @@ theorem evalWith_eq_of_le (G : CompGraph n)
       rw [evalWith_eq, evalWith_eq, hle w le_rfl]
       congr 1
       funext u
-      have hu_lt : u.1.1 < k := hw ▸ u.2
-      exact ih u.1.1 hu_lt u.1 rfl fun z hz x θ ↦ hle z (hz.trans u.2.le) x θ
-  exact hmain v.1 v rfl h
+      have hu_lt : u.val.val < k := hw ▸ u.property
+      exact ih u.val.val hu_lt u.val rfl fun z hz x θ ↦ hle z (hz.trans u.property.le) x θ
+  exact hmain v.val v rfl h
 
 /-- Global congruence for `CompGraph.evalWith`. -/
 theorem evalWith_congr (G : CompGraph n)
     {execOp₁ execOp₂ :
-      (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v}
+      (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v}
     (h : ∀ v x θ, execOp₁ v x θ = execOp₂ v x θ) :
     G.evalWith execOp₁ = G.evalWith execOp₂ :=
   funext fun _ ↦ G.evalWith_eq_of_le execOp₁ execOp₂ fun w _ x θ ↦ h w x θ
@@ -187,25 +192,25 @@ theorem eval_def (G : CompGraph n) : G.eval = G.evalWith G.op := by rfl
 
 /-- One-step unfolding equation for `CompGraph.eval`. -/
 theorem eval_eq (G : CompGraph n) (v : Fin n) :
-    G.eval v = G.op v (fun u ↦ G.eval u.1) (G.theta v) := by
+    G.eval v = G.op v (fun u ↦ G.eval u.val) (G.theta v) := by
   exact G.evalWith_eq G.op v
 
 /-- Under `CompGraph.RespectsPreds`, `G.eval v` depends only on input coordinates in `G.preds v`. -/
 theorem RespectsPreds.eval_eq {G : CompGraph n} (hG : G.RespectsPreds) (v : Fin n)
-    {x : (u : {u : Fin n // u < v}) → G.Space u.1} (hx : ∀ u ∈ G.preds v, x u = G.eval u.1) :
+    {x : (u : {u : Fin n // u < v}) → G.Space u.val} (hx : ∀ u ∈ G.preds v, x u = G.eval u.val) :
     G.eval v = G.op v x (G.theta v) := by
   rw [CompGraph.eval_eq]
   exact hG.op_eq v (G.theta v) fun u hu ↦ (hx u hu).symm
 
 /-- Perturbed evaluation of `G`, substituting `opTilde w` for `G.op w` at every vertex `w ∈ P`. -/
 def perturbedEval (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) : (v : Fin n) → G.Space v :=
   G.evalWith fun w x θ ↦ if w ∈ P then opTilde w x θ else G.op w x θ
 
 /-- Definitional expansion of `CompGraph.perturbedEval`. -/
 theorem perturbedEval_def (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) :
     G.perturbedEval opTilde P =
       G.evalWith fun w x θ ↦ if w ∈ P then opTilde w x θ else G.op w x θ := by
@@ -213,35 +218,35 @@ theorem perturbedEval_def (G : CompGraph n)
 
 /-- One-step unfolding equation for `CompGraph.perturbedEval` at vertex `v`. -/
 theorem perturbedEval_eq (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (v : Fin n) :
     G.perturbedEval opTilde P v =
       if v ∈ P then
-        opTilde v (fun u ↦ G.perturbedEval opTilde P u.1) (G.theta v)
+        opTilde v (fun u ↦ G.perturbedEval opTilde P u.val) (G.theta v)
       else
-        G.op v (fun u ↦ G.perturbedEval opTilde P u.1) (G.theta v) := by
+        G.op v (fun u ↦ G.perturbedEval opTilde P u.val) (G.theta v) := by
   rw [perturbedEval_def, evalWith_eq]
 
 /-- One-step unfolding of `CompGraph.perturbedEval` at a perturbed vertex `v ∈ P`. -/
 theorem perturbedEval_of_mem (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     {P : Finset (Fin n)} {v : Fin n} (hv : v ∈ P) :
     G.perturbedEval opTilde P v =
-      opTilde v (fun u ↦ G.perturbedEval opTilde P u.1) (G.theta v) := by
+      opTilde v (fun u ↦ G.perturbedEval opTilde P u.val) (G.theta v) := by
   rw [perturbedEval_eq, ite_eq_left_iff.mpr fun h ↦ (h hv).elim]
 
 /-- One-step unfolding of `CompGraph.perturbedEval` at an unperturbed vertex `v ∉ P`. -/
 theorem perturbedEval_of_not_mem (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     {P : Finset (Fin n)} {v : Fin n} (hv : v ∉ P) :
     G.perturbedEval opTilde P v =
-      G.op v (fun u ↦ G.perturbedEval opTilde P u.1) (G.theta v) := by
+      G.op v (fun u ↦ G.perturbedEval opTilde P u.val) (G.theta v) := by
   rw [perturbedEval_eq, ite_eq_right_iff.mpr fun h ↦ (hv h).elim]
 
 /-- Perturbing the empty set of vertices leaves evaluation unchanged. -/
 @[simp, grind =]
 theorem perturbedEval_empty (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v) :
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v) :
     G.perturbedEval opTilde ∅ = G.eval := by
   rw [perturbedEval_def, eval_def]
   exact G.evalWith_congr fun _ _ _ ↦ by simp
@@ -250,7 +255,7 @@ theorem perturbedEval_empty (G : CompGraph n)
 perturbed trajectory. -/
 theorem perturbedEval_congr_on (G : CompGraph n)
     {opTilde₁ opTilde₂ :
-      (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v}
+      (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v}
     {P : Finset (Fin n)} (h : ∀ w ∈ P, ∀ x θ, opTilde₁ w x θ = opTilde₂ w x θ) :
     G.perturbedEval opTilde₁ P = G.perturbedEval opTilde₂ P := by
   rw [perturbedEval_def, perturbedEval_def]
@@ -261,7 +266,7 @@ theorem perturbedEval_congr_on (G : CompGraph n)
 
 /-- If `opTilde` agrees with `G.op` at every vertex in `P`, then `perturbedEval` equals `eval`. -/
 theorem perturbedEval_eq_eval_of_eq_on (G : CompGraph n)
-    {opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v}
+    {opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v}
     {P : Finset (Fin n)} (h : ∀ w ∈ P, ∀ x θ, opTilde w x θ = G.op w x θ) :
     G.perturbedEval opTilde P = G.eval := by
   rw [perturbedEval_def, eval_def]
@@ -273,42 +278,42 @@ theorem perturbedEval_eq_eval_of_eq_on (G : CompGraph n)
 /-- Hybrid trajectory at step `k : ℕ`, replacing `G.op w` by `opTilde w` at vertices `w ∈ P`
 with `w.1 < k`. -/
 def hybridEval (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (k : ℕ) : (v : Fin n) → G.Space v :=
-  G.evalWith fun w x θ ↦ if w ∈ P ∧ w.1 < k then opTilde w x θ else G.op w x θ
+  G.evalWith fun w x θ ↦ if w ∈ P ∧ w.val < k then opTilde w x θ else G.op w x θ
 
 /-- Definitional expansion of `CompGraph.hybridEval`. -/
 theorem hybridEval_def (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (k : ℕ) :
     G.hybridEval opTilde P k =
-      G.evalWith fun w x θ ↦ if w ∈ P ∧ w.1 < k then opTilde w x θ else G.op w x θ := by
+      G.evalWith fun w x θ ↦ if w ∈ P ∧ w.val < k then opTilde w x θ else G.op w x θ := by
   rfl
 
 /-- One-step unfolding equation for `CompGraph.hybridEval` at vertex `v`. -/
 theorem hybridEval_eq (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (k : ℕ) (v : Fin n) :
     G.hybridEval opTilde P k v =
-      if v ∈ P ∧ v.1 < k then
-        opTilde v (fun u ↦ G.hybridEval opTilde P k u.1) (G.theta v)
+      if v ∈ P ∧ v.val < k then
+        opTilde v (fun u ↦ G.hybridEval opTilde P k u.val) (G.theta v)
       else
-        G.op v (fun u ↦ G.hybridEval opTilde P k u.1) (G.theta v) := by
+        G.op v (fun u ↦ G.hybridEval opTilde P k u.val) (G.theta v) := by
   rw [hybridEval_def, evalWith_eq]
 
 /-- The `k`-th hybrid trajectory coincides with `perturbedEval` on the filtered prefix subset
 `{w ∈ P | w.1 < k}`. -/
 theorem hybridEval_eq_perturbedEval_filter (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (k : ℕ) :
-    G.hybridEval opTilde P k = G.perturbedEval opTilde (P.filter fun w ↦ w.1 < k) := by
+    G.hybridEval opTilde P k = G.perturbedEval opTilde (P.filter fun w ↦ w.val < k) := by
   rw [hybridEval_def, perturbedEval_def]
   exact G.evalWith_congr fun w _ _ ↦ by simp
 
 /-- Downstream continuation from cut vertex `p` injected with `z : G.Space p`: vertices `w < p`
 use perturbed evaluation on `P`, vertex `p` is fixed to `z`, and vertices `p < w` use `G.op`. -/
 def downstreamEval (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (p : Fin n) (z : G.Space p) : (v : Fin n) → G.Space v :=
   G.evalWith fun w x θ ↦
     if w < p then
@@ -320,7 +325,7 @@ def downstreamEval (G : CompGraph n)
 
 /-- Definitional expansion of `CompGraph.downstreamEval`. -/
 theorem downstreamEval_def (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (p : Fin n) (z : G.Space p) :
     G.downstreamEval opTilde P p z =
       G.evalWith fun w x θ ↦
@@ -335,7 +340,7 @@ theorem downstreamEval_def (G : CompGraph n)
 /-- Upstream of cut vertex `p`, `downstreamEval` agrees with `perturbedEval`. -/
 @[simp, grind =]
 theorem downstreamEval_of_lt (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (p : Fin n) (z : G.Space p) {v : Fin n} (hv : v < p) :
     G.downstreamEval opTilde P p z v = G.perturbedEval opTilde P v := by
   rw [downstreamEval_def, perturbedEval_def]
@@ -344,7 +349,7 @@ theorem downstreamEval_of_lt (G : CompGraph n)
 /-- At cut vertex `p`, `downstreamEval` returns the injected value `z`. -/
 @[simp, grind =]
 theorem downstreamEval_self (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (p : Fin n) (z : G.Space p) :
     G.downstreamEval opTilde P p z p = z := by
   rw [downstreamEval_def, evalWith_eq]
@@ -353,28 +358,28 @@ theorem downstreamEval_self (G : CompGraph n)
 /-- Strictly downstream of cut vertex `p`, `downstreamEval` evaluates the nominal operator `G.op`
 on the downstream trajectory. -/
 theorem downstreamEval_of_gt (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (p : Fin n) (z : G.Space p) {v : Fin n} (hv : p < v) :
     G.downstreamEval opTilde P p z v =
-      G.op v (fun u ↦ G.downstreamEval opTilde P p z u.1) (G.theta v) := by
+      G.op v (fun u ↦ G.downstreamEval opTilde P p z u.val) (G.theta v) := by
   rw [downstreamEval_def, evalWith_eq]
   simp [not_lt_of_gt hv, ne_of_gt hv]
 
 /-- Local perturbation jump at vertex `p`, defined as `opTilde p - G.op p` evaluated on the hybrid
 trajectory at step `p.1`. -/
 def stepJump (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (p : Fin n) : G.Space p :=
-  opTilde p (fun u ↦ G.hybridEval opTilde P p.1 u.1) (G.theta p) -
-    G.op p (fun u ↦ G.hybridEval opTilde P p.1 u.1) (G.theta p)
+  opTilde p (fun u ↦ G.hybridEval opTilde P p.val u.val) (G.theta p) -
+    G.op p (fun u ↦ G.hybridEval opTilde P p.val u.val) (G.theta p)
 
 /-- Definitional expansion of `CompGraph.stepJump`. -/
 theorem stepJump_def (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (p : Fin n) :
     G.stepJump opTilde P p =
-      opTilde p (fun u ↦ G.hybridEval opTilde P p.1 u.1) (G.theta p) -
-        G.op p (fun u ↦ G.hybridEval opTilde P p.1 u.1) (G.theta p) := by
+      opTilde p (fun u ↦ G.hybridEval opTilde P p.val u.val) (G.theta p) -
+        G.op p (fun u ↦ G.hybridEval opTilde P p.val u.val) (G.theta p) := by
   rfl
 
 end Execution
@@ -388,7 +393,7 @@ variable {n : ℕ}
 /-- At step `0`, the hybrid trajectory coincides with nominal evaluation `G.eval`. -/
 @[simp, grind =]
 theorem hybridEval_zero (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) :
     G.hybridEval opTilde P 0 = G.eval := by
   rw [hybridEval_def, eval_def]
@@ -397,12 +402,12 @@ theorem hybridEval_zero (G : CompGraph n)
 /-- For `n ≤ k`, the hybrid trajectory coincides with full perturbed evaluation
 `G.perturbedEval opTilde P`. -/
 theorem hybridEval_of_ge (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) {k : ℕ} (hk : n ≤ k) :
     G.hybridEval opTilde P k = G.perturbedEval opTilde P := by
   rw [hybridEval_def, perturbedEval_def]
   refine G.evalWith_congr fun w _ _ ↦ ?_
-  have hwk : w.1 < k := lt_of_lt_of_le w.2 hk
+  have hwk : w.val < k := lt_of_lt_of_le w.isLt hk
   by_cases hwP : w ∈ P
   · simp [hwP, hwk]
   · simp [hwP]
@@ -410,12 +415,12 @@ theorem hybridEval_of_ge (G : CompGraph n)
 /-- Strict prefix equivalence: for `v.1 < k`, `hybridEval opTilde P k v` equals
 `perturbedEval opTilde P v`. -/
 theorem hybridEval_of_lt (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
-    (P : Finset (Fin n)) {k : ℕ} {v : Fin n} (hv : v.1 < k) :
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
+    (P : Finset (Fin n)) {k : ℕ} {v : Fin n} (hv : v.val < k) :
     G.hybridEval opTilde P k v = G.perturbedEval opTilde P v := by
   rw [hybridEval_def, perturbedEval_def]
   refine G.evalWith_eq_of_le _ _ fun w hw _ _ ↦ ?_
-  have hwk : w.1 < k := lt_of_le_of_lt hw hv
+  have hwk : w.val < k := lt_of_le_of_lt hw hv
   by_cases hwP : w ∈ P
   · simp [hwP, hwk]
   · simp [hwP]
@@ -423,64 +428,64 @@ theorem hybridEval_of_lt (G : CompGraph n)
 /-- At step `p.1`, vertex `p` evaluates the nominal operator `G.op p` on the upstream perturbed
 trajectory. -/
 theorem hybridEval_self (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (p : Fin n) :
-    G.hybridEval opTilde P p.1 p =
-      G.op p (fun u ↦ G.perturbedEval opTilde P u.1) (G.theta p) := by
-  rw [hybridEval_eq, ite_eq_right_iff.mpr fun h ↦ (lt_irrefl p.1 h.2).elim]
+    G.hybridEval opTilde P p.val p =
+      G.op p (fun u ↦ G.perturbedEval opTilde P u.val) (G.theta p) := by
+  rw [hybridEval_eq, ite_eq_right_iff.mpr fun h ↦ (lt_irrefl p.val h.2).elim]
   congr 1
   funext u
-  exact G.hybridEval_of_lt opTilde P u.2
+  exact G.hybridEval_of_lt opTilde P u.property
 
 /-- For `p ∈ P`, at step `p.1 + 1`, vertex `p` evaluates `opTilde p` on the upstream perturbed
 trajectory. -/
 theorem hybridEval_succ_self_of_mem (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     {P : Finset (Fin n)} {p : Fin n} (hp : p ∈ P) :
-    G.hybridEval opTilde P (p.1 + 1) p =
-      opTilde p (fun u ↦ G.perturbedEval opTilde P u.1) (G.theta p) := by
-  rw [G.hybridEval_of_lt opTilde P (Nat.lt_succ_self p.1), G.perturbedEval_of_mem opTilde hp]
+    G.hybridEval opTilde P (p.val + 1) p =
+      opTilde p (fun u ↦ G.perturbedEval opTilde P u.val) (G.theta p) := by
+  rw [G.hybridEval_of_lt opTilde P (Nat.lt_succ_self p.val), G.perturbedEval_of_mem opTilde hp]
 
 /-- Since `hybridEval` at step `p.1` agrees upstream of `p` with `perturbedEval`, `stepJump` at `p`
 equals `opTilde p - G.op p` evaluated on `perturbedEval`. -/
 theorem stepJump_eq_perturbedEval (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (p : Fin n) :
     G.stepJump opTilde P p =
-      opTilde p (fun u ↦ G.perturbedEval opTilde P u.1) (G.theta p) -
-        G.op p (fun u ↦ G.perturbedEval opTilde P u.1) (G.theta p) := by
+      opTilde p (fun u ↦ G.perturbedEval opTilde P u.val) (G.theta p) -
+        G.op p (fun u ↦ G.perturbedEval opTilde P u.val) (G.theta p) := by
   rw [stepJump_def]
   have hup :
-      (fun u : {u : Fin n // u < p} ↦ G.hybridEval opTilde P p.1 u.1) =
-        (fun u : {u : Fin n // u < p} ↦ G.perturbedEval opTilde P u.1) := by
+      (fun u : {u : Fin n // u < p} ↦ G.hybridEval opTilde P p.val u.val) =
+        (fun u : {u : Fin n // u < p} ↦ G.perturbedEval opTilde P u.val) := by
     funext u
-    exact G.hybridEval_of_lt opTilde P u.2
+    exact G.hybridEval_of_lt opTilde P u.property
   rw [hup]
 
 /-- If vertex `⟨k, hk⟩` is not in `P`, advancing from step `k` to `k + 1` leaves the hybrid
 trajectory unchanged. -/
 theorem hybridEval_succ_of_not_mem (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) {k : ℕ} (hk : k < n) (hnmem : (⟨k, hk⟩ : Fin n) ∉ P) :
     G.hybridEval opTilde P (k + 1) = G.hybridEval opTilde P k := by
   rw [hybridEval_def, hybridEval_def]
   refine G.evalWith_congr fun w _ _ ↦ ?_
-  rcases lt_trichotomy w.1 k with hlt | heq | hgt
-  · have hlt1 : w.1 < k + 1 := Nat.lt_succ_of_lt hlt
+  rcases lt_trichotomy w.val k with hlt | heq | hgt
+  · have hlt1 : w.val < k + 1 := Nat.lt_succ_of_lt hlt
     simp [hlt, hlt1]
   · have hweq : w = ⟨k, hk⟩ := Fin.ext heq
     subst hweq
     simp [hnmem]
-  · have hnot1 : ¬ w.1 < k + 1 := by omega
-    have hnot0 : ¬ w.1 < k := by omega
+  · have hnot1 : ¬ w.val < k + 1 := by omega
+    have hnot0 : ¬ w.val < k := by omega
     simp [hnot1, hnot0]
 
 private lemma hybridEval_eq_downstreamEval_of_bounds (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
-    (P : Finset (Fin n)) (p : Fin n) {k : ℕ} (hk₀ : p.1 ≤ k) (hk₁ : k ≤ p.1 + 1) :
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
+    (P : Finset (Fin n)) (p : Fin n) {k : ℕ} (hk₀ : p.val ≤ k) (hk₁ : k ≤ p.val + 1) :
     G.hybridEval opTilde P k = G.downstreamEval opTilde P p (G.hybridEval opTilde P k p) := by
   funext v
-  have hmain : ∀ m (w : Fin n), w.1 = m →
+  have hmain : ∀ m (w : Fin n), w.val = m →
       G.hybridEval opTilde P k w =
         G.downstreamEval opTilde P p (G.hybridEval opTilde P k p) w := by
     intro m
@@ -488,44 +493,44 @@ private lemma hybridEval_eq_downstreamEval_of_bounds (G : CompGraph n)
     | ind m ih =>
       intro w hw
       rcases lt_trichotomy w p with hlt | rfl | hgt
-      · have hwk : w.1 < k := lt_of_lt_of_le hlt hk₀
+      · have hwk : w.val < k := lt_of_lt_of_le hlt hk₀
         rw [G.hybridEval_of_lt opTilde P hwk, G.downstreamEval_of_lt opTilde P p _ hlt]
       · rw [G.downstreamEval_self]
-      · have hw_not_lt : ¬ w.1 < k := by
-          have hp_lt : p.1 < w.1 := hgt
+      · have hw_not_lt : ¬ w.val < k := by
+          have hp_lt : p.val < w.val := hgt
           omega
         rw [hybridEval_eq, ite_eq_right_iff.mpr fun h ↦ (hw_not_lt h.2).elim]
         rw [G.downstreamEval_of_gt opTilde P p _ hgt]
         congr 1
         funext u
-        have hu_lt : u.1.1 < m := hw ▸ u.2
-        exact ih u.1.1 hu_lt u.1 rfl
-  exact hmain v.1 v rfl
+        have hu_lt : u.val.val < m := hw ▸ u.property
+        exact ih u.val.val hu_lt u.val rfl
+  exact hmain v.val v rfl
 
 /-- At step `p.1`, the hybrid trajectory agrees everywhere with `downstreamEval` rooted at `p`
 injected with `G.hybridEval opTilde P p.1 p`. -/
 theorem hybridEval_eq_downstreamEval (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (p : Fin n) :
-    G.hybridEval opTilde P p.1 =
-      G.downstreamEval opTilde P p (G.hybridEval opTilde P p.1 p) := by
-  exact G.hybridEval_eq_downstreamEval_of_bounds opTilde P p le_rfl (Nat.le_succ p.1)
+    G.hybridEval opTilde P p.val =
+      G.downstreamEval opTilde P p (G.hybridEval opTilde P p.val p) := by
+  exact G.hybridEval_eq_downstreamEval_of_bounds opTilde P p le_rfl (Nat.le_succ p.val)
 
 /-- At step `p.1 + 1`, the hybrid trajectory agrees everywhere with `downstreamEval` rooted at `p`
 injected with `G.hybridEval opTilde P (p.1 + 1) p` (unconditionally for every `p : Fin n`). -/
 theorem hybridEval_succ_eq_downstreamEval (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) (p : Fin n) :
-    G.hybridEval opTilde P (p.1 + 1) =
-      G.downstreamEval opTilde P p (G.hybridEval opTilde P (p.1 + 1) p) := by
-  exact G.hybridEval_eq_downstreamEval_of_bounds opTilde P p (Nat.le_succ p.1) le_rfl
+    G.hybridEval opTilde P (p.val + 1) =
+      G.downstreamEval opTilde P p (G.hybridEval opTilde P (p.val + 1) p) := by
+  exact G.hybridEval_eq_downstreamEval_of_bounds opTilde P p (Nat.le_succ p.val) le_rfl
 
 /-- For `p ∈ P`, advancing the hybrid trajectory across vertex `p` changes the value at `p` by
 exactly `G.stepJump opTilde P p`. -/
 theorem hybridEval_succ_apply_self_sub (G : CompGraph n)
-    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.1) → G.State v → G.Space v)
+    (opTilde : (v : Fin n) → ((u : {u : Fin n // u < v}) → G.Space u.val) → G.State v → G.Space v)
     (P : Finset (Fin n)) {p : Fin n} (hp : p ∈ P) :
-    G.hybridEval opTilde P (p.1 + 1) p - G.hybridEval opTilde P p.1 p =
+    G.hybridEval opTilde P (p.val + 1) p - G.hybridEval opTilde P p.val p =
       G.stepJump opTilde P p := by
   rw [G.hybridEval_succ_self_of_mem opTilde hp, G.hybridEval_self opTilde P p,
     G.stepJump_eq_perturbedEval opTilde P p]

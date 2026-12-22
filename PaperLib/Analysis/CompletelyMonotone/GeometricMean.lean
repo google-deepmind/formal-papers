@@ -37,6 +37,12 @@ and $s \mapsto f(s^\varepsilon)^{1/\varepsilon}$ are complete Bernstein function
 * `CompletelyMonotone.exists_nonconst_rpow_mul_rpow`,
   `CompletelyMonotone.not_isCompleteBernsteinFunction_sq`: non-trivial witness and exponent-range
   sharpness.
+
+## References
+
+* Luca Angelani, Alessandro De Gregorio, Roberto Garra, *Generalized time-fractional
+  kinetic-type equations with multiple parameters*, arXiv:2410.10608 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

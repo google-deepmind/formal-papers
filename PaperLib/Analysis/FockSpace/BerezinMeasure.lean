@@ -35,6 +35,11 @@ $z \mapsto \mu(B(z, \delta))$, and lattice ball sequences $\{\mu(B(a_k, r))\}_{k
 - `Complex.berezinMeasure_dirac`, `Complex.memLp_berezinMeasure_dirac`,
   `Complex.exists_c0_berezinMeasure_dirac`, `Complex.berezinMeasure_volume`,
   `Complex.memLp_top_and_not_memLp_and_not_c0_berezinMeasure_volume`
+
+## References
+
+* Sui Huang, Xin Hu, *Toeplitz Operators on Fock Space $F_{\alpha}^{\infty}$*, arXiv:2502.09983
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -335,7 +340,7 @@ theorem satisfiesConditionM_iff_norm_exp (α : ℝ) (μ : Measure ℂ) :
       (fun w : ℂ ↦ ‖Complex.exp ((α : ℂ) * conj z * w)‖ * Real.exp (-α * ‖w‖ ^ 2)) μ := by
   have hsq : ∀ u w : ℂ, ‖Complex.exp ((α : ℂ) * conj u * w)‖ ^ 2 =
       ‖Complex.exp ((α : ℂ) * conj (2 * u) * w)‖ := fun u w ↦ by
-    rw [Complex.norm_exp, Complex.norm_exp, ← Real.exp_nat_mul, Nat.cast_ofNat]; congr 1
+    rw [Complex.norm_exp, Complex.norm_exp, ← Real.exp_natCast_mul, Nat.cast_ofNat]; congr 1
     simp only [map_mul, Complex.conj_ofNat, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.re_ofNat, Complex.im_ofNat]; ring
   rw [satisfiesConditionM_iff]
@@ -346,7 +351,7 @@ theorem satisfiesConditionM_iff_norm_exp (α : ℝ) (μ : Measure ℂ) :
 private lemma norm_exp_sq_mul_exp_neg_norm_sq (α : ℝ) (z w : ℂ) :
     ‖Complex.exp ((α : ℂ) * conj z * w)‖ ^ 2 * Real.exp (-α * ‖w‖ ^ 2) =
       Real.exp (α * ‖z‖ ^ 2) * Real.exp (-α * ‖z - w‖ ^ 2) := by
-  rw [Complex.norm_exp, ← Real.exp_nat_mul, Nat.cast_ofNat, ← Real.exp_add, ← Real.exp_add]
+  rw [Complex.norm_exp, ← Real.exp_natCast_mul, Nat.cast_ofNat, ← Real.exp_add, ← Real.exp_add]
   congr 1
   simp only [Complex.sq_norm, Complex.normSq_apply, Complex.mul_re, Complex.mul_im,
     Complex.ofReal_re, Complex.ofReal_im, Complex.conj_re, Complex.conj_im, Complex.sub_re,
@@ -759,7 +764,7 @@ private lemma memℓp_lattice_of_memLp_measure_ball {r δ : ℝ} {a : ℕ → �
       have hae : ∀ᵐ w : ℂ ∂volume, ‖g w‖ ≤ C := by
         filter_upwards [ae_le_eLpNormEssSup (f := g) (μ := volume)] with w hw
         simpa [toReal_eNorm] using
-          ENNReal.toReal_mono hLp.ne (hw.trans eLpNormEssSup_le_eLpNorm_top)
+          ENNReal.toReal_mono hLp.eLpNorm_lt_top.ne (hw.trans eLpNormEssSup_le_eLpNorm_top)
       refine memℓp_infty ⟨C, ?_⟩; rintro _ ⟨k, rfl⟩
       dsimp only [b]; rw [Real.norm_of_nonneg ENNReal.toReal_nonneg]
       by_contra! hgt
@@ -770,7 +775,7 @@ private lemma memℓp_lattice_of_memLp_measure_ball {r δ : ℝ} {a : ℕ → �
       set q : ℝ := p.toReal
       have hq_pos : 0 < q := ENNReal.toReal_pos hp0 hptop
       have hI_lt : (∫⁻ w : ℂ, ‖g w‖ₑ ^ q ∂volume) < ∞ := by
-        have heLp : eLpNorm g p volume < ∞ := hLp
+        have heLp : eLpNorm g p volume < ∞ := hLp.eLpNorm_lt_top
         rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hg_meas] at heLp
         exact (ENNReal.rpow_lt_top_iff_of_pos (one_div_pos.mpr hq_pos)).mp heLp
       obtain ⟨m, hm⟩ := ha.2.2.2 (δ / 2) (half_pos hδ)
@@ -938,7 +943,8 @@ private lemma memLp_berezinMeasure_of_memℓp {α t r : ℝ} (hα : 0 < α) (ht 
     set q : ℝ := p.toReal
     have hq_ge : 1 ≤ q := by simpa using ENNReal.toReal_mono hptop hp
     have hq_pos : 0 < q := zero_lt_one.trans_le hq_ge
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hcont.aestronglyMeasurable,
+    rw [memLp_iff_eLpNorm_of_ne_zero hp0,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hcont.aestronglyMeasurable,
       ENNReal.rpow_lt_top_iff_of_pos (one_div_pos.mpr hq_pos)]
     have hpt_rpow : ∀ z : ℂ,
         ‖berezinMeasure α t μ z‖ₑ ^ q ≤
@@ -1022,7 +1028,8 @@ theorem berezinMeasure_memLp_tfae {α t δ r : ℝ} {a : ℕ → ℂ} (hα : 0 <
   | ⟨hfin, hLp⟩ => by
     have heq : berezinMeasureENNReal α t μ = ENNReal.ofReal ∘ berezinMeasure α t μ :=
       funext fun z ↦ (ofReal_berezinMeasure hα hfin z).symm
-    rw [heq, eLpNorm_ofReal _ (ae_of_all _ (berezinMeasure_nonneg hα.le t μ))]; exact hLp
+    rw [heq, eLpNorm_ofReal _ (ae_of_all _ (berezinMeasure_nonneg hα.le t μ))]
+    exact hLp.eLpNorm_lt_top
   tfae_have 1 → 3
   | hlt => by
     let c : ℝ≥0 := ⟨(π / α) * Real.exp (α * t * δ ^ 2 / 2), by positivity⟩
@@ -1041,7 +1048,8 @@ theorem berezinMeasure_memLp_tfae {α t δ r : ℝ} {a : ℕ → ℂ} (hα : 0 <
     refine ⟨hloc, ?_⟩
     have heq : (fun z : ℂ ↦ μ (ball z δ)) = ENNReal.ofReal ∘ fun z : ℂ ↦ (μ (ball z δ)).toReal :=
       funext fun z ↦ (ENNReal.ofReal_toReal measure_ball_lt_top.ne).symm
-    rw [memLp_iff, ← eLpNorm_ofReal _ (ae_of_all _ fun _ ↦ ENNReal.toReal_nonneg), ← heq]
+    rw [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne',
+      ← eLpNorm_ofReal _ (ae_of_all _ fun _ ↦ ENNReal.toReal_nonneg), ← heq]
     exact hlt
   tfae_have 4 → 5
   | ⟨hloc, hLp⟩ => ⟨fun _ ↦ measure_ball_lt_top, memℓp_lattice_of_memLp_measure_ball ha hδ hp hLp⟩

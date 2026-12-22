@@ -80,6 +80,12 @@ and `Fin n → ℂ`:
   `Differentiable.exists_eq_cexp_mvPolynomial_of_ne_zero`,
   `Differentiable.exists_eq_cexp_mvPolynomial_of_mul_eq_one`:
   one- and several-variable zero-free finite-order Hadamard factorization.
+
+## References
+
+* Goutam Haldar, *Characterization of entire solutions of systems of quadratic trinomial
+  difference and partial differential difference equations in $\mathbb{C}^n$*, arXiv:2311.00011
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

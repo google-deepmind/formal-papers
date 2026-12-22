@@ -69,6 +69,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   Cambridge University Press, 2008, `doi:10.1017/cbo9780511619823`.
 * C. W. Curtis and I. Reiner, *Methods of Representation Theory, Vol. I*, Wiley, 1981,
   ISBN 0-471-18994-4.
+* Armando Bellante, Martin Plávala, Alessandro Luongo, *The Generalized Skew Spectrum of
+  Graphs*, arXiv:2505.23609 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -88,13 +90,13 @@ namespace MonoidAlgebra
 subgroup $H \le G$ over a field $k$. -/
 noncomputable def subgroupTrivialIdempotent (k : Type*) [Field k]
     {G : Type*} [Group G] (H : Subgroup G) [Fintype H] : k[G] :=
-  ((Fintype.card H : k)⁻¹) • ∑ h : H, MonoidAlgebra.single h.1 (1 : k)
+  ((Fintype.card H : k)⁻¹) • ∑ h : H, MonoidAlgebra.single h.val (1 : k)
 
 /-- Explicit definition of `MonoidAlgebra.subgroupTrivialIdempotent`. -/
 theorem subgroupTrivialIdempotent_def (k : Type*) [Field k]
     {G : Type*} [Group G] (H : Subgroup G) [Fintype H] :
     subgroupTrivialIdempotent k H =
-      ((Fintype.card H : k)⁻¹) • ∑ h : H, MonoidAlgebra.single h.1 (1 : k) :=
+      ((Fintype.card H : k)⁻¹) • ∑ h : H, MonoidAlgebra.single h.val (1 : k) :=
   (rfl)
 
 /-- Coefficient formula for `MonoidAlgebra.subgroupTrivialIdempotent`: $|H|^{-1}$ on $H$ and $0$
@@ -105,7 +107,7 @@ theorem subgroupTrivialIdempotent_coeff (k : Type*) [Field k]
       if g ∈ H then (Fintype.card H : k)⁻¹ else 0 := by
   classical
   rw [subgroupTrivialIdempotent_def, MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_sum]
-  simp only [Finsupp.coe_smul, Finsupp.coe_finsetSum, Pi.smul_apply, Finset.sum_apply,
+  simp only [FunLike.coe_smul, FunLike.coe_sum, Pi.smul_apply, Finset.sum_apply,
     MonoidAlgebra.coeff_single, smul_eq_mul]
   by_cases hg : g ∈ H
   · have hsum : (∑ x : H, (Finsupp.single (x : G) (1 : k)) g) = 1 := by
@@ -114,17 +116,17 @@ theorem subgroupTrivialIdempotent_coeff (k : Type*) [Field k]
       · intro x _ hx
         rw [Finsupp.single_apply, ite_eq_right_iff]
         intro h
-        exact False.elim (hx (Subtype.ext h))
+        exact False.elim (hx (Subtype.ext h.symm))
       · intro hmem
         exact absurd (Finset.mem_univ _) hmem
     simp [hg, hsum]
-  · have hne : ∀ x : H, x.1 ≠ g := fun x h ↦ hg (h ▸ x.2)
+  · have hne : ∀ x : H, x.val ≠ g := fun x h ↦ hg (h ▸ x.property)
     simp [hg, hne]
 
 /-- Right absorption of elements of $H$ into `MonoidAlgebra.subgroupTrivialIdempotent`. -/
 theorem subgroupTrivialIdempotent_mul_single (k : Type*) [Field k]
     {G : Type*} [Group G] (H : Subgroup G) [Fintype H] (h₀ : H) :
-    subgroupTrivialIdempotent k H * MonoidAlgebra.single h₀.1 (1 : k) =
+    subgroupTrivialIdempotent k H * MonoidAlgebra.single h₀.val (1 : k) =
       subgroupTrivialIdempotent k H := by
   rw [subgroupTrivialIdempotent_def, smul_mul_assoc, Finset.sum_mul]
   congr 1
@@ -134,7 +136,7 @@ theorem subgroupTrivialIdempotent_mul_single (k : Type*) [Field k]
 /-- Left absorption of elements of $H$ into `MonoidAlgebra.subgroupTrivialIdempotent`. -/
 theorem single_mul_subgroupTrivialIdempotent (k : Type*) [Field k]
     {G : Type*} [Group G] (H : Subgroup G) [Fintype H] (h₀ : H) :
-    MonoidAlgebra.single h₀.1 (1 : k) * subgroupTrivialIdempotent k H =
+    MonoidAlgebra.single h₀.val (1 : k) * subgroupTrivialIdempotent k H =
       subgroupTrivialIdempotent k H := by
   rw [subgroupTrivialIdempotent_def, mul_smul_comm, Finset.mul_sum]
   congr 1
@@ -406,7 +408,7 @@ theorem subgroupTrivialProjector_def {k G V : Type*} [Field k]
 theorem subgroupTrivialProjector_apply {k G V : Type*} [Field k]
     [Group G] [AddCommGroup V] [Module k V]
     (ρ : Representation k G V) (H : Subgroup G) [Fintype H] (v : V) :
-    subgroupTrivialProjector ρ H v = ((Fintype.card H : k)⁻¹) • ∑ h : H, ρ h.1 v := by
+    subgroupTrivialProjector ρ H v = ((Fintype.card H : k)⁻¹) • ∑ h : H, ρ h.val v := by
   rw [subgroupTrivialProjector_def, MonoidAlgebra.subgroupTrivialIdempotent_def, map_smul,
     map_sum, LinearMap.smul_apply, LinearMap.sum_apply]
   congr 1
@@ -451,8 +453,8 @@ theorem adjoint_subgroupTrivialProjector {G V : Type*} [Group G] [NormedAddCommG
 theorem rep_comp_subgroupTrivialProjector {k G V : Type*} [Field k]
     [Group G] [AddCommGroup V] [Module k V]
     (ρ : Representation k G V) (H : Subgroup G) [Fintype H] (h : H) :
-    ρ h.1 ∘ₗ subgroupTrivialProjector ρ H = subgroupTrivialProjector ρ H := by
-  rw [subgroupTrivialProjector_def, ← Representation.asAlgebraHom_of ρ h.1,
+    ρ h.val ∘ₗ subgroupTrivialProjector ρ H = subgroupTrivialProjector ρ H := by
+  rw [subgroupTrivialProjector_def, ← Representation.asAlgebraHom_of ρ h.val,
     ← Module.End.mul_eq_comp, ← map_mul, MonoidAlgebra.of_apply,
     MonoidAlgebra.single_mul_subgroupTrivialIdempotent]
 
@@ -461,8 +463,8 @@ theorem rep_comp_subgroupTrivialProjector {k G V : Type*} [Field k]
 theorem subgroupTrivialProjector_comp_rep {k G V : Type*} [Field k]
     [Group G] [AddCommGroup V] [Module k V]
     (ρ : Representation k G V) (H : Subgroup G) [Fintype H] (h : H) :
-    subgroupTrivialProjector ρ H ∘ₗ ρ h.1 = subgroupTrivialProjector ρ H := by
-  rw [subgroupTrivialProjector_def, ← Representation.asAlgebraHom_of ρ h.1,
+    subgroupTrivialProjector ρ H ∘ₗ ρ h.val = subgroupTrivialProjector ρ H := by
+  rw [subgroupTrivialProjector_def, ← Representation.asAlgebraHom_of ρ h.val,
     ← Module.End.mul_eq_comp, ← map_mul, MonoidAlgebra.of_apply,
     MonoidAlgebra.subgroupTrivialIdempotent_mul_single]
 
@@ -472,7 +474,7 @@ $\tau_H(\rho) v = v \iff \forall h \in H,\; \rho(h) v = v$. -/
 theorem subgroupTrivialProjector_apply_eq_self_iff {k G V : Type*} [Field k] [CharZero k]
     [Group G] [AddCommGroup V] [Module k V]
     (ρ : Representation k G V) (H : Subgroup G) [Fintype H] (v : V) :
-    subgroupTrivialProjector ρ H v = v ↔ ∀ h : H, ρ h.1 v = v := by
+    subgroupTrivialProjector ρ H v = v ↔ ∀ h : H, ρ h.val v = v := by
   constructor
   · intro hv h
     have hcomp := LinearMap.congr_fun (rep_comp_subgroupTrivialProjector ρ H h) v
@@ -517,13 +519,13 @@ theorem subgroupTrivialProjector_eq_zero_of_isIrreducible_res {G V : Type*} [Gro
     [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
     (ρ : Representation ℂ G V) (H : Subgroup G) [Fintype H]
     [IsIrreducible (ρ.comp H.subtype : Representation ℂ H V)]
-    (hnt : ∃ h : H, ρ h.1 ≠ 1) :
+    (hnt : ∃ h : H, ρ h.val ≠ 1) :
     subgroupTrivialProjector ρ H = 0 := by
   ext v
   rw [subgroupTrivialProjector_apply, LinearMap.zero_apply]
   have hsum : (∑ h : H, (ρ.comp H.subtype : Representation ℂ H V) h) = 0 :=
     TauCeti.sum_rep_eq_zero_of_isIrreducible (ρ.comp H.subtype : Representation ℂ H V) hnt
-  have hv : (∑ h : H, ρ h.1 v) = 0 := by
+  have hv : (∑ h : H, ρ h.val v) = 0 := by
     simpa [LinearMap.sum_apply] using LinearMap.congr_fun hsum v
   rw [hv, smul_zero]
 
@@ -532,7 +534,7 @@ $\widehat{f}_{\mathrm{norm}}(\rho) \circ \tau_H(\rho) = \widehat{f}_{\mathrm{nor
 theorem normalizedFourierTransform_comp_subgroupTrivialProjector_eq_self
     {G V : Type*} [Group G] [Fintype G] [AddCommGroup V] [Module ℂ V]
     {f : G → ℂ} (H : Subgroup G) [Fintype H]
-    (hf : ∀ (g : G) (h : H), f (g * h.1) = f g) (ρ : Representation ℂ G V) :
+    (hf : ∀ (g : G) (h : H), f (g * h.val) = f g) (ρ : Representation ℂ G V) :
     normalizedFourierTransform f ρ ∘ₗ subgroupTrivialProjector ρ H =
       normalizedFourierTransform f ρ := by
   ext v
@@ -540,10 +542,10 @@ theorem normalizedFourierTransform_comp_subgroupTrivialProjector_eq_self
     subgroupTrivialProjector_apply, map_smul, map_sum]
   simp_rw [Finset.smul_sum]
   have hterm : ∀ h : H, (∑ g : G, (Fintype.card H : ℂ)⁻¹ • (Fintype.card G : ℂ)⁻¹ •
-      f g • ρ g (ρ h.1 v)) =
+      f g • ρ g (ρ h.val v)) =
       (Fintype.card H : ℂ)⁻¹ • ((Fintype.card G : ℂ)⁻¹ • ∑ g : G, f g • ρ g v) := fun h ↦ by
     rw [Finset.smul_sum, Finset.smul_sum]
-    refine Fintype.sum_equiv (Equiv.mulRight h.1) _ _ fun g ↦ ?_
+    refine Fintype.sum_equiv (Equiv.mulRight h.val) _ _ fun g ↦ ?_
     simp only [Equiv.coe_mulRight, ← mul_apply_eq_comp, ← map_mul]
     rw [hf g h, smul_smul, smul_smul]
   rw [Finset.sum_congr rfl fun h _ ↦ hterm h, Finset.sum_const, Finset.card_univ,
@@ -557,7 +559,7 @@ f(q.\mathrm{out})\,\rho(q.\mathrm{out}) \circ \tau_H(\rho)$. -/
 theorem normalizedFourierTransform_eq_coset_sum_comp_subgroupTrivialProjector
     {G V : Type*} [Group G] [Fintype G] [AddCommGroup V] [Module ℂ V]
     {f : G → ℂ} (H : Subgroup G) [Fintype H] [Fintype (G ⧸ H)]
-    (hf : ∀ (g : G) (h : H), f (g * h.1) = f g) (ρ : Representation ℂ G V) :
+    (hf : ∀ (g : G) (h : H), f (g * h.val) = f g) (ρ : Representation ℂ G V) :
     normalizedFourierTransform f ρ =
       ((Fintype.card H : ℂ) / (Fintype.card G : ℂ)) •
         ∑ q : G ⧸ H, f q.out • (ρ q.out ∘ₗ subgroupTrivialProjector ρ H) := by
@@ -568,8 +570,8 @@ theorem normalizedFourierTransform_eq_coset_sum_comp_subgroupTrivialProjector
   simp_rw [Finset.smul_sum]
   have hH : (Fintype.card H : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   have hcoset : (∑ q : G ⧸ H, ∑ h : H, ((Fintype.card H : ℂ) / (Fintype.card G : ℂ)) •
-      f q.out • (Fintype.card H : ℂ)⁻¹ • ρ q.out (ρ h.1 v)) =
-      (Fintype.card G : ℂ)⁻¹ • ∑ q : G ⧸ H, ∑ h : H, f (q.out * h.1) • ρ (q.out * h.1) v := by
+      f q.out • (Fintype.card H : ℂ)⁻¹ • ρ q.out (ρ h.val v)) =
+      (Fintype.card G : ℂ)⁻¹ • ∑ q : G ⧸ H, ∑ h : H, f (q.out * h.val) • ρ (q.out * h.val) v := by
     rw [Finset.smul_sum]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
     rw [Finset.smul_sum]
@@ -582,11 +584,11 @@ theorem normalizedFourierTransform_eq_coset_sum_comp_subgroupTrivialProjector
   rw [← Fintype.sum_fiberwise (QuotientGroup.mk (s := H)) (fun g : G ↦ f g • ρ g v)]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   let eqv : H ≃ { x : G // (x : G ⧸ H) = q } :=
-    { toFun := fun h ↦ ⟨q.out * h.1, by
-        rw [QuotientGroup.mk_mul_of_mem _ h.2, QuotientGroup.out_eq']⟩
-      invFun := fun x ↦ ⟨q.out⁻¹ * x.1,
+    { toFun := fun h ↦ ⟨q.out * h.val, by
+        rw [QuotientGroup.mk_mul_of_mem _ h.property, QuotientGroup.out_eq']⟩
+      invFun := fun x ↦ ⟨q.out⁻¹ * x.val,
         QuotientGroup.leftRel_apply.mp
-          (Quotient.exact' ((QuotientGroup.out_eq' q).trans x.2.symm))⟩
+          (Quotient.exact' ((QuotientGroup.out_eq' q).trans x.property.symm))⟩
       left_inv := fun h ↦ Subtype.ext (inv_mul_cancel_left _ _)
       right_inv := fun x ↦ Subtype.ext (mul_inv_cancel_left _ _) }
   exact (Fintype.sum_equiv eqv _ _ fun _ ↦ rfl).symm
@@ -613,7 +615,7 @@ theorem subgroupTrivialProjector_of_isTrivial {k G V : Type*} [Field k] [CharZer
     (ρ : Representation k G V) [ρ.IsTrivial] (H : Subgroup G) [Fintype H] :
     subgroupTrivialProjector ρ H = LinearMap.id := by
   ext v
-  exact (subgroupTrivialProjector_apply_eq_self_iff ρ H v).mpr fun h ↦ ρ.isTrivial_apply h.1 v
+  exact (subgroupTrivialProjector_apply_eq_self_iff ρ H v).mpr fun h ↦ ρ.isTrivial_apply h.val v
 
 /-- On the full subgroup $\top \le G$ of a group $G$ with finite $\top$, $\tau_\top(\rho) = 0$ for
 every nontrivial finite-dimensional irreducible complex representation $\rho$. -/
@@ -626,7 +628,7 @@ theorem subgroupTrivialProjector_top_eq_zero_of_isIrreducible {G V : Type*} [Gro
   ext v
   rw [subgroupTrivialProjector_apply, LinearMap.zero_apply]
   have hsum : (∑ g : G, ρ g) = 0 := TauCeti.sum_rep_eq_zero_of_isIrreducible ρ hnt
-  have htop : (∑ h : (⊤ : Subgroup G), ρ h.1 v) = ∑ g : G, ρ g v :=
+  have htop : (∑ h : (⊤ : Subgroup G), ρ h.val v) = ∑ g : G, ρ g v :=
     Fintype.sum_equiv Subgroup.topEquiv.toEquiv _ _ fun _ ↦ rfl
   have hv : (∑ g : G, ρ g v) = 0 := by
     simpa [LinearMap.sum_apply] using LinearMap.congr_fun hsum v
@@ -636,9 +638,9 @@ theorem subgroupTrivialProjector_top_eq_zero_of_isIrreducible {G V : Type*} [Gro
 associated to a linear character $\chi : G \to k^\times$: $\tau_H(\rho_\chi)$ is $\mathrm{id}_k$
 when $\chi|_H = 1$ and $0$ otherwise. -/
 theorem subgroupTrivialProjector_ofLinearCharacter {k G : Type*} [Field k] [CharZero k] [Group G]
-    (χ : G →* kˣ) (H : Subgroup G) [Fintype H] [Decidable (∀ h : H, χ h.1 = 1)] :
+    (χ : G →* kˣ) (H : Subgroup G) [Fintype H] [Decidable (∀ h : H, χ h.val = 1)] :
     subgroupTrivialProjector (ofLinearCharacter χ) H =
-      if ∀ h : H, χ h.1 = 1 then LinearMap.id else 0 := by
+      if ∀ h : H, χ h.val = 1 then LinearMap.id else 0 := by
   split_ifs with htriv
   · apply LinearMap.ext
     intro x
@@ -650,13 +652,13 @@ theorem subgroupTrivialProjector_ofLinearCharacter {k G : Type*} [Field k] [Char
     intro x
     rw [subgroupTrivialProjector_apply, LinearMap.zero_apply]
     simp_rw [ofLinearCharacter_apply]
-    have hmul : ((χ h₀.1 : k) - 1) * ∑ h : H, (χ h.1 : k) * x = 0 := by
+    have hmul : ((χ h₀.val : k) - 1) * ∑ h : H, (χ h.val : k) * x = 0 := by
       rw [sub_mul, one_mul, Finset.mul_sum, sub_eq_zero]
       refine Fintype.sum_equiv (Equiv.mulLeft h₀) _ _ fun h ↦ ?_
       simp [← mul_assoc, ← Units.val_mul, ← map_mul]
-    have hne : (χ h₀.1 : k) - 1 ≠ 0 :=
+    have hne : (χ h₀.val : k) - 1 ≠ 0 :=
       sub_ne_zero.mpr fun h ↦ hh₀ (Units.ext h)
-    have hzero : (∑ h : H, (χ h.1 : k) * x) = 0 := (mul_eq_zero.mp hmul).resolve_left hne
+    have hzero : (∑ h : H, (χ h.val : k) * x) = 0 := (mul_eq_zero.mp hmul).resolve_left hne
     rw [hzero, smul_zero]
 
 /-- Concrete benchmark on the complex sign representation of $\mathbb{Z}^\times = \{\pm 1\}$:

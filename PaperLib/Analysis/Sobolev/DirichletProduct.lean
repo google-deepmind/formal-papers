@@ -14,7 +14,8 @@ public import TauCeti.Analysis.Sobolev.Poincare.W1p0
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.ClassicalSolution
-import TauCeti.Analysis.PDE.Spectrum.Interval
+import TauCeti.Analysis.PDE.Spectrum.Interval.Basic
+import TauCeti.Analysis.PDE.Spectrum.Interval.SineBasis
 import TauCeti.Analysis.Sobolev.RellichKondrachov
 import TauCeti.MeasureTheory.Function.L2Space
 
@@ -60,6 +61,9 @@ and exhibits an explicit sharpness and non-self-adjoint witness on `(0, 1)^2` fo
 
 * L. C. Evans, *Partial Differential Equations*, 2nd ed., Chapter 5 and Section 6.5.
 * H. Brezis, *Functional Analysis, Sobolev Spaces and Partial Differential Equations*, Chapter 9.
+* Kouta Sekine, Kazuaki Tanaka, Shin'ichi Oishi, *Inverse norm estimation of perturbed Laplace
+  operators and corresponding eigenvalue problems*, arXiv:1910.02200 (2019) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -269,7 +273,7 @@ def core : InnerProductSpace.Core ℝ (DirichletGradSpace hOmega) where
       le_antisymm (by simpa [hu] using hC u.toW1p0) (norm_nonneg _)
     have hval : W1p.value (u.toW1p0 : W1p volume Omega 2) =
         W1p.value (0 : W1p volume Omega 2) :=
-      (norm_eq_zero.mp hval0).trans (by rw [← W1p.valueL_apply, map_zero])
+      (norm_eq_zero.mp hval0).trans W1p.value.map_zero.symm
     exact DirichletGradSpace.ext (Subtype.ext (W1p.ext_value hval))
 
 /-- Normed additive group structure on `DirichletGradSpace hOmega` induced by the Dirichlet
@@ -766,15 +770,12 @@ theorem two_mul_pi_sq_mul_norm_value_sq_le_norm_gradient_sq_unitSquare
     (u : W1p0 volume unitSquare 2) :
     2 * Real.pi ^ 2 * ‖W1p.value (u : W1p volume unitSquare 2)‖ ^ 2 ≤
       ‖W1p.gradient (u : W1p volume unitSquare 2)‖ ^ 2 := by
-  have hclosedL : IsClosed {v : W1p volume unitSquare 2 |
-      2 * Real.pi ^ 2 * ‖W1p.valueL v‖ ^ 2 ≤ ‖W1p.gradientL v‖ ^ 2} :=
-    isClosed_le
-      (((W1p.valueL (mu := volume) (Omega := unitSquare) (p := 2)).continuous.norm.pow 2).const_mul
-        (2 * Real.pi ^ 2))
-      ((W1p.gradientL (mu := volume) (Omega := unitSquare) (p := 2)).continuous.norm.pow 2)
   have hclosed : IsClosed {v : W1p volume unitSquare 2 |
-      2 * Real.pi ^ 2 * ‖W1p.value v‖ ^ 2 ≤ ‖W1p.gradient v‖ ^ 2} := by
-    simpa only [W1p.valueL_apply, W1p.gradientL_apply] using hclosedL
+      2 * Real.pi ^ 2 * ‖W1p.value v‖ ^ 2 ≤ ‖W1p.gradient v‖ ^ 2} :=
+    isClosed_le
+      (((W1p.value (mu := volume) (Omega := unitSquare) (p := 2)).continuous.norm.pow 2).const_mul
+        (2 * Real.pi ^ 2))
+      ((W1p.gradient (mu := volume) (Omega := unitSquare) (p := 2)).continuous.norm.pow 2)
   refine w1p0Submodule_subset_of_isClosed hclosed (fun φ ↦ ?_) u.property
   have hval : ‖W1p.value (W1p.ofTestFunctionₗ volume unitSquare 2 φ)‖ ^ 2 =
       ∫ x : EuclideanSpace ℝ (Fin 2), (φ x) ^ 2 := by

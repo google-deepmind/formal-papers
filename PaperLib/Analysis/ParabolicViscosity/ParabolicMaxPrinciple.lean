@@ -75,7 +75,7 @@ theorem mem_parabolicSuperjet_of_taylor {Ω : Set (EuclideanSpace ℝ β)} {S : 
           (1 / 2 : ℝ) * ((x - x₀).ofLp ⬝ᵥ (A *ᵥ (x - x₀).ofLp)))| ≤
           ε * ((∑ i, (t₀ i - t i)) + ‖x - x₀‖ ^ 2)) :
     (a, p, A) ∈ parabolicSuperjet Ω S u x₀ t₀ := by
-  refine mem_parabolicSuperjet_iff.mpr ⟨hA, fun ε hε ↦ ?_⟩
+  refine ⟨hA, fun ε hε ↦ ?_⟩
   obtain ⟨r, hr, hloc⟩ := hmax
   obtain ⟨δ, hδ, hT⟩ := htaylor ε hε
   refine ⟨min r δ, lt_min hr hδ, fun x hxΩ t htS htle hdx hdt ↦ ?_⟩

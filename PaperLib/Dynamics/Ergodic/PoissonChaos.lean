@@ -6,7 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.SymmetricFock.NumberOperator
-public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.Probability.PointProcess.Poisson.Construction
 
@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.Probability.Independence.Integration
+import TauCeti.MeasureTheory.Integral.PiSystem
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.Probability.PointProcess.Poisson.LaplaceCharacterization
 import TauCeti.Probability.RandomMeasure.Determination
@@ -33,8 +34,6 @@ measurable space $(L, \mathcal{B})$.
 
 ## Main declarations
 
-- `MeasureTheory.constOneLp`, `MeasureTheory.constOneLp_coeFn`: constant `1` in `Lp ℂ 2 μ`.
-- `MeasureTheory.isPoissonRandomMeasure_poissonLaw`: identity random measure on `ℓ.poissonLaw`.
 - `MeasureTheory.measurePreserving_map_poissonLaw`: pushforward along measure-preserving `T`.
 - `MeasureTheory.map_comp_map_ae_eq_id`: a.e. inversion for pushed-forward Poisson random measures.
 - `MeasureTheory.PoissonPartition`, `MeasureTheory.poissonWickFun`,
@@ -44,6 +43,11 @@ measurable space $(L, \mathcal{B})$.
 - `MeasureTheory.poissonFockEquiv`, `MeasureTheory.poissonFockEquiv_vacuum`,
   `MeasureTheory.poissonFockEquiv_indicatorConst`, `MeasureTheory.poissonFockEquiv_intertwines`:
   Wiener–Itô–Poisson symmetric Fock unitary equivalence and Koopman intertwining.
+
+## References
+
+* Valery V. Ryzhikov, *Mixing sets for rigid transformations*, arXiv:2104.12705 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -58,29 +62,9 @@ private lemma memLp_two_of_sq {α E : Type*} [MeasurableSpace α] [NormedAddComm
     (hsq : Integrable (fun x ↦ ‖f x‖ ^ 2) μ) : MemLp f 2 μ := by
   rw [← memLp_norm_iff hf]; exact (memLp_two_iff_integrable_sq hf.norm).mpr (by simpa using hsq)
 
-/-- Canonical constant function `1` in `Lp ℂ 2 μ` on a finite measure space. -/
-@[expose] public def constOneLp {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
-    [IsFiniteMeasure μ] : Lp ℂ 2 μ :=
-  indicatorConstLp 2 MeasurableSet.univ (measure_ne_top μ Set.univ) (1 : ℂ)
-
-/-- Almost-everywhere evaluation of `constOneLp`. -/
-public theorem constOneLp_coeFn {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
-    [IsFiniteMeasure μ] : (⇑(constOneLp μ) : Ω → ℂ) =ᵐ[μ] Function.const Ω (1 : ℂ) := by
-  filter_upwards [indicatorConstLp_coeFn (E := ℂ) (p := 2) (hs := MeasurableSet.univ) (hμs :=
-      measure_ne_top μ Set.univ) (c := (1 : ℂ))] with ω hω
-  exact hω.trans (congrFun (Set.indicator_univ (fun _ : Ω ↦ (1 : ℂ))) ω)
-
 /-! ### 1. Poisson Random Measure Law and Pushforward Measure Preservation -/
 
 section Pushforward
-
-/-- The identity random measure on `(Measure L, ℓ.poissonLaw)` is a Poisson random measure with
-intensity `ℓ`. -/
-public theorem isPoissonRandomMeasure_poissonLaw {L : Type*} [MeasurableSpace L]
-    (ℓ : Measure L) [SigmaFinite ℓ] :
-    TauCeti.Probability.IsPoissonRandomMeasure ℓ.poissonLaw id ℓ :=
-  TauCeti.Probability.isPoissonRandomMeasure_of_laplaceFunctional measurable_id
-    fun _ hf ↦ Measure.laplaceFunctional_poissonLaw ℓ hf
 
 /-- Pushing a Poisson random measure forward along a measure-preserving map `T` preserves
 `Measure.poissonLaw`. -/
@@ -110,7 +94,8 @@ public theorem map_comp_map_ae_eq_id {L : Type*} [MeasurableSpace L] {ℓ : Meas
     rw [← Measure.join_apply hN_meas, Measure.join_poissonLaw, hN_zero]
   filter_upwards [(lintegral_eq_zero_iff' (Measure.measurable_coe hN_meas).aemeasurable).mp hlint]
     with θ hθ
-  have hθ_eq : f₁ ∘ f₂ =ᵐ[θ] id := ae_iff.mpr (le_zero_iff.mp ((measure_mono hsub).trans hθ.le))
+  have hθ_eq : f₁ ∘ f₂ =ᵐ[θ] id :=
+      ae_iff.mpr (nonpos_iff_eq_zero.mp ((measure_mono hsub).trans hθ.le))
   change (θ.map f₂).map f₁ = θ
   rw [Measure.map_map hf₁.measurable hf₂.measurable, Measure.map_congr hθ_eq, Measure.map_id]
 
@@ -190,7 +175,7 @@ private lemma integrable_and_integral_prod_pow_poissonLaw {L : Type*} [Measurabl
     Integrable (fun θ : Measure L ↦ ∏ i : Fin m, (w i) ^ ⌊(θ (A i)).toNNReal⌋₊) ℓ.poissonLaw ∧
       ∫ θ : Measure L, ∏ i : Fin m, (w i) ^ ⌊(θ (A i)).toNNReal⌋₊ ∂ℓ.poissonLaw =
         Complex.exp (∑ i : Fin m, ((ℓ (A i)).toReal : ℂ) * (w i - 1)) := by
-  have hprm := isPoissonRandomMeasure_poissonLaw ℓ
+  have hprm := Measure.isPoissonRandomMeasure_poissonLaw ℓ
   let N : Fin m → Measure L → ℕ := fun i θ ↦ ⌊(θ (A i)).toNNReal⌋₊
   have hN_meas : ∀ i, Measurable (N i) := fun i ↦ measurable_natFloor_toNNReal (hA i)
   have hN_indep : iIndepFun N ℓ.poissonLaw := (hprm.iIndepFun hA hfin hdisj).comp
@@ -398,7 +383,7 @@ private lemma wickOfPartition_refine {L : Type*} [MeasurableSpace L] {ℓ : Meas
   · apply Lp.ext
     filter_upwards [(memLp_poissonWickFun hA hfin hdisj c).coeFn_toLp,
       (memLp_poissonWickFun hB hBfin hBdisj (fun p ↦ c (e.symm p).1)).coeFn_toLp,
-      ae_all_iff.mpr fun p ↦ (isPoissonRandomMeasure_poissonLaw ℓ).ae_exists_eq_natCast
+      ae_all_iff.mpr fun p ↦ (Measure.isPoissonRandomMeasure_poissonLaw ℓ).ae_exists_eq_natCast
         (hB p) (hBfin p)] with θ h1 h2 hnat
     rw [show wickOfPartition hA hfin hdisj c θ = _ from h1,
       show wickOfPartition hB hBfin hBdisj (fun p ↦ c (e.symm p).1) θ = _ from h2,
@@ -605,8 +590,7 @@ private lemma simpleStepLp_inter {L : Type*} [MeasurableSpace L] {ℓ : Measure 
 private lemma exists_poissonPartition_eq_simpleFunc {L : Type*} [MeasurableSpace L]
     (ℓ : Measure L) (s : Lp.simpleFunc ℂ 2 ℓ) :
     ∃ P : PoissonPartition L ℓ, (s : Lp ℂ 2 ℓ) = P.step := by
-  induction s using Lp.simpleFunc.induction
-      (lt_of_lt_of_le zero_lt_one one_le_two).ne' (by norm_num : (2 : ℝ≥0∞) ≠ ∞) with
+  induction s using Lp.simpleFunc.induction (by norm_num : (2 : ℝ≥0∞) ≠ ∞) with
   | @indicatorConst c s hs hμs =>
       refine ⟨⟨1, fun _ ↦ s, fun _ ↦ hs, fun _ ↦ hμs,
         fun i j hij ↦ False.elim (hij (Subsingleton.elim i j)), fun _ ↦ c⟩, ?_⟩
@@ -708,7 +692,8 @@ private lemma star_poissonWickFun_fourier_ae {L : Type*} [MeasurableSpace L] (�
             (Complex.exp (- ∑ i : Fin m, poissonFourierCoeff t i * ((ℓ (A i)).toReal : ℂ))) *
           Complex.exp (Complex.I * ((∑ i : Fin m, t i * (θ (A i)).toReal : ℝ) : ℂ)) := by
   filter_upwards [ae_all_iff.mpr fun i ↦
-    (isPoissonRandomMeasure_poissonLaw ℓ).ae_natCast_natFloor_eq (hA i) (hfin i)] with θ hnat
+    (Measure.isPoissonRandomMeasure_poissonLaw ℓ).ae_natCast_natFloor_eq (hA i) (hfin i)]
+    with θ hnat
   rw [poissonWickFun, map_mul, map_prod]; congr 1
   have hterm : ∀ i : Fin m,
       starRingEnd ℂ ((1 + poissonFourierCoeff t i) ^ ⌊(θ (A i)).toNNReal⌋₊) =
@@ -717,7 +702,7 @@ private lemma star_poissonWickFun_fourier_ae {L : Type*} [MeasurableSpace L] (�
       by simp [poissonFourierCoeff, ← Complex.exp_conj]
     have hr : ((⌊(θ (A i)).toNNReal⌋₊ : ℕ) : ℂ) = ((θ (A i)).toReal : ℂ) :=
       congrArg Complex.ofReal (by simpa using congrArg ENNReal.toReal (hnat i))
-    rw [map_pow, h1c, ← Complex.exp_nat_mul, hr, Complex.ofReal_mul]; congr 1; ring
+    rw [map_pow, h1c, ← exp_natCast_mul, hr, Complex.ofReal_mul]; congr 1; ring
   simp_rw [hterm, ← Complex.exp_sum, Complex.ofReal_sum, Finset.mul_sum]
 
 /-- Uniform bound on the modulus of oscillatory Fourier-phase Poisson Wick exponentials. -/
@@ -864,15 +849,8 @@ public theorem lp_eq_zero_of_piSystem {Ω : Type*} [MeasurableSpace Ω] {μ : Me
     (hgen : ‹MeasurableSpace Ω› = MeasurableSpace.generateFrom C) (hpi : IsPiSystem C)
     (F : Lp ℂ 2 μ) (hF_int : Integrable (⇑F) μ)
     (hC : ∀ S ∈ C, ∫ ω in S, F ω ∂μ = 0) (huniv : ∫ ω, F ω ∂μ = 0) : F = 0 := by
-  have hall : ∀ S : Set Ω, MeasurableSet S → ∫ ω in S, F ω ∂μ = 0 := fun S hS ↦ by
-    induction S, hS using MeasurableSpace.induction_on_inter hgen hpi with
-    | empty => simp
-    | basic S' hS' => exact hC S' hS'
-    | compl S' hS' ih =>
-        have hadd := integral_add_compl hS' hF_int; rw [ih, zero_add] at hadd
-        exact hadd.trans huniv
-    | iUnion f hdisj hf ih => rw [integral_iUnion hf hdisj hF_int.integrableOn]; simp [ih]
-  exact Lp.ext ((Lp.ae_eq_zero_of_forall_setIntegral_eq_zero F (by norm_num) ENNReal.ofNat_ne_top
+  have hall := TauCeti.setIntegral_eq_zero_of_isPiSystem le_rfl hgen hpi hF_int huniv hC
+  exact Lp.ext ((Lp.ae_eq_zero_of_forall_setIntegral_eq_zero F ENNReal.ofNat_ne_top
     (fun _ _ _ ↦ hF_int.integrableOn) (fun s hs _ ↦ hall s hs)).trans
     (Lp.coeFn_zero ℂ 2 μ).symm)
 
@@ -897,24 +875,24 @@ private lemma setIntegral_finCyl_eq_zero {L : Type*} [MeasurableSpace L] {ℓ : 
   let ι := {σ : Fin k → Bool // ∃ j : Fin k, σ j = true}
   let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
   let A : Fin (Fintype.card ι) → Set L :=
-    fun a ↦ ⋂ j : Fin k, if (e.symm a).1 j then C j else (C j)ᶜ
+    fun a ↦ ⋂ j : Fin k, if (e.symm a).val j then C j else (C j)ᶜ
   have hA : ∀ a, MeasurableSet (A a) :=
-    fun a ↦ MeasurableSet.iInter fun j ↦ by cases (e.symm a).1 j <;> simp [hC j]
+    fun a ↦ MeasurableSet.iInter fun j ↦ by cases (e.symm a).val j <;> simp [hC j]
   have hfin : ∀ a, ℓ (A a) < ⊤ := fun a ↦ by
-    obtain ⟨j₀, hj₀⟩ := (e.symm a).2
+    obtain ⟨j₀, hj₀⟩ := (e.symm a).property
     exact lt_of_le_of_lt (measure_mono ((Set.iInter_subset _ j₀).trans (by simp [hj₀])))
       (hCfin j₀)
   have hdisj : Pairwise (Disjoint on A) := fun a₁ a₂ ha ↦
     Set.disjoint_left.mpr fun x hx₁ hx₂ ↦ by
       apply ha (e.symm.injective (Subtype.ext (funext fun j ↦ ?_)))
       have h1 := Set.mem_iInter.mp hx₁ j; have h2 := Set.mem_iInter.mp hx₂ j
-      cases hσ1 : (e.symm a₁).1 j <;> cases hσ2 : (e.symm a₂).1 j <;> simp_all
+      cases hσ1 : (e.symm a₁).val j <;> cases hσ2 : (e.symm a₂).val j <;> simp_all
   let Φ : (Fin (Fintype.card ι) → ℝ) → (Fin k → ℝ) :=
-    fun y j ↦ ∑ a : Fin (Fintype.card ι), if (e.symm a).1 j then y a else 0
+    fun y j ↦ ∑ a : Fin (Fintype.card ι), if (e.symm a).val j then y a else 0
   have hΦ_meas : Measurable Φ := measurable_pi_iff.mpr fun j ↦ Finset.measurable_sum Finset.univ
-    fun a _ ↦ by cases (e.symm a).1 j <;> simp [measurable_pi_apply a]
+    fun a _ ↦ by cases (e.symm a).val j <;> simp [measurable_pi_apply a]
   let filterJ (j : Fin k) : Finset (Fin (Fintype.card ι)) :=
-    Finset.univ.filter fun a ↦ (e.symm a).1 j = true
+    Finset.univ.filter fun a ↦ (e.symm a).val j = true
   have hcov : ∀ j : Fin k, C j = ⋃ a ∈ filterJ j, A a := fun j ↦ by
     ext x; simp only [Set.mem_iUnion, filterJ, Finset.mem_filter, Finset.mem_univ, true_and,
       exists_prop, A]
@@ -924,7 +902,7 @@ private lemma setIntegral_finCyl_eq_zero {L : Type*} [MeasurableSpace L] {ℓ : 
     exact ⟨e ⟨σ, j, hσj⟩, by simp [hσj], Set.mem_iInter.mpr fun j' ↦ by
       by_cases hj' : x ∈ C j' <;> simp [σ, hj']⟩
   have hae_fin : ∀ᵐ θ ∂ℓ.poissonLaw, ∀ a, θ (A a) < ⊤ :=
-    ae_all_iff.mpr fun a ↦ (isPoissonRandomMeasure_poissonLaw ℓ).ae_lt_top (hA a) (hfin a)
+    ae_all_iff.mpr fun a ↦ (Measure.isPoissonRandomMeasure_poissonLaw ℓ).ae_lt_top (hA a) (hfin a)
   have hae_set : ((fun θ : Measure L ↦ fun j : Fin k ↦ (θ (C j)).toReal) ⁻¹' E) =ᵐ[ℓ.poissonLaw]
       ((fun θ : Measure L ↦ fun a : Fin (Fintype.card ι) ↦ (θ (A a)).toReal) ⁻¹' (Φ ⁻¹' E)) := by
     filter_upwards [hae_fin] with θ hθ
@@ -998,7 +976,7 @@ private lemma eq_zero_of_integral_exp_eq_zero {L : Type*} [MeasurableSpace L]
       Measurable.iSup (mδ := MeasurableSpace.generateFrom C_full) fun n ↦
         ENNReal.continuous_ofReal.measurable.comp (hg_meas n)
     have hae_finB : ∀ᵐ θ ∂ℓ.poissonLaw, ∀ k : ℕ, θ (B ∩ D k) < ⊤ := ae_all_iff.mpr fun k ↦
-      (isPoissonRandomMeasure_poissonLaw ℓ).ae_lt_top (hB.inter (hD_meas k))
+      (Measure.isPoissonRandomMeasure_poissonLaw ℓ).ae_lt_top (hB.inter (hD_meas k))
         (lt_of_le_of_lt (measure_mono Set.inter_subset_right) (hD_fin k))
     have hae_lim : h_lim =ᵐ[ℓ.poissonLaw] fun θ : Measure L ↦ θ B := by
       filter_upwards [hae_finB] with θ hθ
@@ -1074,20 +1052,6 @@ end ChaosDensity
 
 section FockUnitaryEquivalence
 
-/-- Two continuous linear maps agreeing on a total family coincide everywhere. -/
-public theorem eq_of_continuousLinear_eq_on_dense {ι E₁ E₂ : Type*}
-    [NormedAddCommGroup E₁] [NormedSpace ℂ E₁] [NormedAddCommGroup E₂] [NormedSpace ℂ E₂]
-    (T₁ T₂ : E₁ →L[ℂ] E₂) (f : ι → E₁)
-    (hdense : Dense (Submodule.span ℂ (Set.range f) : Set E₁))
-    (heq : ∀ i, T₁ (f i) = T₂ (f i)) (x : E₁) : T₁ x = T₂ x := by
-  have heq_on : Set.EqOn T₁ T₂ (Submodule.span ℂ (Set.range f) : Set E₁) := fun y hy ↦ by
-    induction hy using Submodule.span_induction with
-    | mem _ hmem => rcases hmem with ⟨i, rfl⟩; exact heq i
-    | zero => simp
-    | add _ _ _ _ hx hy => simp only [map_add, hx, hy]
-    | smul _ _ _ hx => simp only [map_smul, hx]
-  exact funext_iff.mp (T₁.continuous.ext_on hdense T₂.continuous heq_on) x
-
 /-- Canonical unitary equivalence induced by two total families with matching Gram matrices. -/
 public def linearIsometryEquivOfDenseFamily {ι E₁ E₂ : Type*}
     [NormedAddCommGroup E₁] [InnerProductSpace ℂ E₁] [CompleteSpace E₁]
@@ -1103,9 +1067,9 @@ public def linearIsometryEquivOfDenseFamily {ι E₁ E₂ : Type*}
     push_cast; rw [← inner_self_eq_norm_sq_to_K, ← inner_self_eq_norm_sq_to_K]
     simp only [eval₁, eval₂, Finsupp.linearCombination_apply, Finsupp.sum, sum_inner, inner_sum,
       inner_smul_left, inner_smul_right, hinner]
-  have hex : ∀ x : S₁, ∃ α : ι →₀ ℂ, eval₁ α = x.1 := fun x ↦ by
-    change x.1 ∈ LinearMap.range (Finsupp.linearCombination ℂ f₁)
-    rw [Finsupp.range_linearCombination]; exact x.2
+  have hex : ∀ x : S₁, ∃ α : ι →₀ ℂ, eval₁ α = x.val := fun x ↦ by
+    change x.val ∈ LinearMap.range (Finsupp.linearCombination ℂ f₁)
+    rw [Finsupp.range_linearCombination]; exact x.property
   have huniq : ∀ α β : ι →₀ ℂ, eval₁ α = eval₁ β → eval₂ α = eval₂ β := fun α β h ↦ by
     have h0 := hnorm_eval (α - β)
     rw [map_sub, map_sub, h, sub_self, norm_zero, norm_eq_zero, sub_eq_zero] at h0; exact h0
@@ -1118,7 +1082,7 @@ public def linearIsometryEquivOfDenseFamily {ι E₁ E₂ : Type*}
         (by rw [(hex (c • x)).choose_spec, map_smul, (hex x).choose_spec,
           Submodule.coe_smul])).trans (map_smul _ c _) }
   have hφ₀_norm : ∀ x : S₁, ‖φ₀ x‖ = ‖S₁.subtypeL x‖ := fun x ↦ by
-    change ‖eval₂ (hex x).choose‖ = ‖x.1‖; rw [hnorm_eval, (hex x).choose_spec]
+    change ‖eval₂ (hex x).choose‖ = ‖x.val‖; rw [hnorm_eval, (hex x).choose_spec]
   have hdr : DenseRange S₁.subtypeL := by
     rw [denseRange_iff_closure_range]; simpa [S₁] using hdense₁.closure_eq
   let φ : E₁ →ₗᵢ[ℂ] E₂ := φ₀.extendOfIsometry hdr hφ₀_norm
@@ -1159,22 +1123,23 @@ private def poissonFockEquivPair {L : Type*} [MeasurableSpace L] (ℓ : Measure 
 equivalent to `Lp ℂ 2 ℓ.poissonLaw`. -/
 public def poissonFockEquiv {L : Type*} [MeasurableSpace L] (ℓ : Measure L) [SigmaFinite ℓ] :
     SymmetricFock.SymFock (Lp ℂ 2 ℓ) ≃ₗᵢ[ℂ] Lp ℂ 2 ℓ.poissonLaw :=
-  (poissonFockEquivPair ℓ).1
+  (poissonFockEquivPair ℓ).val
 
 private lemma poissonFockEquiv_apply_partition {L : Type*} [MeasurableSpace L] (ℓ : Measure L)
     [SigmaFinite ℓ] (P : PoissonPartition L ℓ) :
     poissonFockEquiv ℓ (SymmetricFock.expVec P.step) = P.wick :=
-  (poissonFockEquivPair ℓ).2 P
+  (poissonFockEquivPair ℓ).property P
 
 /-- `poissonFockEquiv` maps the Fock vacuum vector `SymmetricFock.vacuum` to the constant
-function `constOneLp ℓ.poissonLaw` in `Lp ℂ 2 ℓ.poissonLaw`. -/
+function `Lp.const 2 ℓ.poissonLaw (1 : ℂ)` in `Lp ℂ 2 ℓ.poissonLaw`. -/
 @[simp]
 public theorem poissonFockEquiv_vacuum {L : Type*} [MeasurableSpace L] (ℓ : Measure L)
     [SigmaFinite ℓ] :
-    poissonFockEquiv ℓ SymmetricFock.vacuum = constOneLp ℓ.poissonLaw := by
+    poissonFockEquiv ℓ SymmetricFock.vacuum = Lp.const 2 ℓ.poissonLaw (1 : ℂ) := by
   let P := PoissonPartition.empty L ℓ
-  have hwick : P.wick = constOneLp ℓ.poissonLaw := by
-    apply Lp.ext; filter_upwards [P.wick_coeFn_ae, constOneLp_coeFn ℓ.poissonLaw] with θ h1 h2
+  have hwick : P.wick = Lp.const 2 ℓ.poissonLaw (1 : ℂ) := by
+    apply Lp.ext
+    filter_upwards [P.wick_coeFn_ae, Lp.coeFn_const 2 ℓ.poissonLaw (1 : ℂ)] with θ h1 h2
     rw [h1, h2, poissonWickFun_empty]; rfl
   rw [← SymmetricFock.expVec_zero_vec, ← PoissonPartition.step_empty ℓ,
     poissonFockEquiv_apply_partition ℓ P, hwick]
@@ -1270,10 +1235,10 @@ public theorem poissonFockEquiv_intertwines {L : Type*} [MeasurableSpace L] (ℓ
     (_root_.SymmetricFock.secondQuantUnitary U).toContinuousLinearEquiv.toContinuousLinearMap
   let T₂ := U_susp.toContinuousLinearEquiv.toContinuousLinearMap.comp
     (poissonFockEquiv ℓ).toContinuousLinearEquiv.toContinuousLinearMap
-  refine eq_of_continuousLinear_eq_on_dense T₁ T₂
-    (fun P : PoissonPartition L ℓ ↦ SymmetricFock.expVec P.step)
+  refine DFunLike.congr_fun (ContinuousLinearMap.ext_on
     (dense_span_expVec_of_dense_range PoissonPartition.step (dense_span_poissonPartition_step ℓ))
-    (fun P ↦ ?_) Ψ
+    (f := T₁) (g := T₂) ?_) Ψ
+  rintro _ ⟨P, rfl⟩
   change poissonFockEquiv ℓ
       (_root_.SymmetricFock.secondQuantUnitary U (SymmetricFock.expVec P.step)) =
     U_susp (poissonFockEquiv ℓ (SymmetricFock.expVec P.step))

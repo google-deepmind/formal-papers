@@ -12,7 +12,10 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Sobolev.W1p.Interval.Representative
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # First-Order Hilbert Sobolev Theory on the Half-Line `(0, ∞)`
@@ -195,15 +198,15 @@ theorem halfLineEval_injective : Function.Injective halfLineEval := fun u v h �
   ext_value (Lp.ext ((value_ae_eq_halfLineEval u).trans (h ▸ (value_ae_eq_halfLineEval v).symm)))
 
 @[simp, grind =] theorem halfLineEval_zero (x : ℝ) : halfLineEval 0 x = 0 := by
-  simp only [halfLineEval, map_zero, ContinuousMap.coe_zero, Pi.zero_apply, dite_eq_ite, ite_self]
+  simp only [halfLineEval, map_zero, FunLike.coe_zero, Pi.zero_apply, dite_eq_ite, ite_self]
 
 @[simp, grind =] theorem halfLineEval_add (u v : W1p volume halfLineOpens 2) (x : ℝ) :
     halfLineEval (u + v) x = halfLineEval u x + halfLineEval v x := by
-  simp only [halfLineEval, map_add, ContinuousMap.add_apply]; split_ifs <;> simp
+  simp only [halfLineEval, map_add, add_apply]; split_ifs <;> simp
 
 @[simp, grind =] theorem halfLineEval_neg (u : W1p volume halfLineOpens 2) (x : ℝ) :
     halfLineEval (-u) x = -halfLineEval u x := by
-  simp only [halfLineEval, map_neg, ContinuousMap.neg_apply]; split_ifs <;> simp
+  simp only [halfLineEval, map_neg, neg_apply]; split_ifs <;> simp
 
 @[simp, grind =] theorem halfLineEval_sub (u v : W1p volume halfLineOpens 2) (x : ℝ) :
     halfLineEval (u - v) x = halfLineEval u x - halfLineEval v x := by
@@ -211,7 +214,7 @@ theorem halfLineEval_injective : Function.Injective halfLineEval := fun u v h �
 
 @[simp, grind =] theorem halfLineEval_smul (c : ℝ) (u : W1p volume halfLineOpens 2) (x : ℝ) :
     halfLineEval (c • u) x = c * halfLineEval u x := by
-  simp only [halfLineEval, map_smul, ContinuousMap.smul_apply, smul_eq_mul]; split_ifs <;> simp
+  simp only [halfLineEval, map_smul, smul_apply, smul_eq_mul]; split_ifs <;> simp
 
 @[simp, grind =] theorem halfLineEval_posPart (u : W1p volume halfLineOpens 2) (x : ℝ) :
     halfLineEval (posPart ENNReal.ofNat_ne_top u) x = max (halfLineEval u x) 0 := by
@@ -925,14 +928,14 @@ private theorem norm_map_sq_le_liminf_of_tendsto_toWeakSpace
 /-- **Weak lower semicontinuity of the Dirichlet energy** on `H¹(0, ∞)`: if `uₙ ⇀ u₀` weakly, then
 `‖gradient u₀‖^2 ≤ liminf ‖gradient (u n)‖^2`. -/
 theorem norm_gradient_sq_le_liminf_of_tendsto_toWeakSpace :
-    ‖gradient u₀‖ ^ 2 ≤ Filter.liminf (fun n ↦ ‖gradient (u n)‖ ^ 2) atTop := by
-  simpa only [gradientL_apply] using norm_map_sq_le_liminf_of_tendsto_toWeakSpace hu gradientL
+    ‖gradient u₀‖ ^ 2 ≤ Filter.liminf (fun n ↦ ‖gradient (u n)‖ ^ 2) atTop :=
+  norm_map_sq_le_liminf_of_tendsto_toWeakSpace hu gradient
 
 /-- **Weak lower semicontinuity of the `L²` norm** on `H¹(0, ∞)`: if `uₙ ⇀ u₀` weakly, then
 `‖value u₀‖^2 ≤ liminf ‖value (u n)‖^2`. -/
 theorem norm_value_sq_le_liminf_of_tendsto_toWeakSpace :
-    ‖value u₀‖ ^ 2 ≤ Filter.liminf (fun n ↦ ‖value (u n)‖ ^ 2) atTop := by
-  simpa only [valueL_apply] using norm_map_sq_le_liminf_of_tendsto_toWeakSpace hu valueL
+    ‖value u₀‖ ^ 2 ≤ Filter.liminf (fun n ↦ ‖value (u n)‖ ^ 2) atTop :=
+  norm_map_sq_le_liminf_of_tendsto_toWeakSpace hu value
 
 /-- If `uₙ ⇀ u₀` weakly in `H¹(0, ∞)` and `‖gradient (u n)‖^2 → L`, then `‖gradient u₀‖^2 ≤ L`. -/
 theorem norm_gradient_sq_le_of_tendsto_toWeakSpace_of_tendsto {L : ℝ}

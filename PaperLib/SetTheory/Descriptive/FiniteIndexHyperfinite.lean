@@ -45,6 +45,8 @@ permanence properties of `Setoid.IsHyperfiniteBorel`, together with canonical wi
   doi:10.1090/s0002-9947-1994-1149121-0, Lemma 5.2.
 * S. Gao, *Invariant Descriptive Set Theory*, Chapman & Hall/CRC, Boca Raton, 2009,
   doi:10.1201/9781584887942, ISBN 978-1-58488-793-5.
+* Petr Naryshkin, Andrea Vaccaro, *Hyperfiniteness and Borel asymptotic dimension of boundary
+  actions of hyperbolic groups*, arXiv:2306.02056 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -184,22 +186,22 @@ private lemma exists_hasTupleGen_of_ncard_eq {k : ℕ} (hk : 1 ≤ k) {E F : Set
     Fintype.equivOfCardEq (by simp [hrest_card])
   let enumC : Fin k → Set X := fun i ↦
     if h0 : i.val = 0 then {z : X | F x z}
-    else (eRest ⟨i.val - 1, by omega⟩).1
+    else (eRest ⟨i.val - 1, by omega⟩).val
   have henum_mem : ∀ i : Fin k, enumC i ∈ classesMeeting F {y : X | E x y} := fun i ↦ by
     dsimp only [enumC]
     split_ifs with h0
     · exact hmem_x
-    · exact hfin.mem_toFinset.mp (Finset.mem_of_mem_erase (eRest ⟨i.val - 1, by omega⟩).2)
+    · exact hfin.mem_toFinset.mp (Finset.mem_of_mem_erase (eRest ⟨i.val - 1, by omega⟩).property)
   have henum_inj : Function.Injective enumC := by
     intro i j hij
     dsimp only [enumC] at hij
     split_ifs at hij with hi hj
     · exact Fin.ext (by omega)
     · exfalso
-      have hne := (Finset.mem_erase.mp (eRest ⟨j.val - 1, by omega⟩).2).1
+      have hne := (Finset.mem_erase.mp (eRest ⟨j.val - 1, by omega⟩).property).1
       exact hne hij.symm
     · exfalso
-      have hne := (Finset.mem_erase.mp (eRest ⟨i.val - 1, by omega⟩).2).1
+      have hne := (Finset.mem_erase.mp (eRest ⟨i.val - 1, by omega⟩).property).1
       exact hne hij
     · have hsub : eRest ⟨i.val - 1, by omega⟩ = eRest ⟨j.val - 1, by omega⟩ := Subtype.ext hij
       have hfin_eq := eRest.injective hsub
@@ -385,32 +387,32 @@ theorem IsHyperfiniteBorel.of_finiteIndex [StandardBorelSpace X] {E F : Setoid X
       fun x _ ↦ hE0.elim x⟩
   | succ m =>
     have : StandardBorelSpace (S (m + 1)) :=
-      (MeasurableEmbedding.subtype_coe (hS_meas (m + 1))).standardBorel
+      (MeasurableEmbedding.subtypeVal (hS_meas (m + 1))).standardBorel
     let E' : Setoid (S (m + 1)) := E.comap Subtype.val
     let F' : Setoid (S (m + 1)) := F.comap Subtype.val
     let g' : ℕ → S (m + 1) → S (m + 1) := fun n x ↦
-      ⟨g n x.1, hS_inv (m + 1) x.2 ((hgen x.1 _).mpr ⟨n, rfl⟩)⟩
+      ⟨g n x.val, hS_inv (m + 1) x.property ((hgen x.val _).mpr ⟨n, rfl⟩)⟩
     have hg'0 : g' 0 = id := by ext x; simp [g', hg0]
     have hg'_meas : ∀ n : ℕ, Measurable (g' n) := fun n ↦
-      ((hg n).comp measurable_subtype_coe).subtype_mk
+      ((hg n).comp measurable_subtypeVal).subtype_mk
     have hgen' : ∀ x y : S (m + 1), E' x y ↔ ∃ n : ℕ, g' n x = y := fun x y ↦ by
-      simp only [E', Setoid.comap_rel, hgen x.1 y.1, Subtype.ext_iff, g']
+      simp only [E', Setoid.comap_rel, hgen x.val y.val, Subtype.ext_iff, g']
     refine isHyperfiniteBorel_fixedIndex (Nat.succ_pos m) (hF.subtype (S (m + 1)))
       (fun _ _ h ↦ hle h) hg'0 hg'_meas hgen' fun x ↦ ?_
     let f : Set (S (m + 1)) → Set X := fun A ↦ Subtype.val '' A
     have hImg : f '' classesMeeting F' {y : S (m + 1) | E' x y} =
-        classesMeeting F {y : X | E x.1 y} := by
+        classesMeeting F {y : X | E x.val y} := by
       ext C
       simp only [Set.mem_image, mem_classesMeeting_iff, f]
       constructor
       · rintro ⟨_, ⟨y, hyE, rfl⟩, rfl⟩
-        refine ⟨y.1, hyE, ?_⟩
+        refine ⟨y.val, hyE, ?_⟩
         ext z
         simp only [Set.mem_image, mem_ofPred_eq, Subtype.exists]
-        exact ⟨fun hzy ↦ ⟨z, hS_inv (m + 1) y.2 (hle hzy), hzy, rfl⟩,
+        exact ⟨fun hzy ↦ ⟨z, hS_inv (m + 1) y.property (hle hzy), hzy, rfl⟩,
           fun ⟨_, _, hzy, heq⟩ ↦ heq ▸ hzy⟩
       · rintro ⟨y, hyE, rfl⟩
-        have hyS : y ∈ S (m + 1) := hS_inv (m + 1) x.2 hyE
+        have hyS : y ∈ S (m + 1) := hS_inv (m + 1) x.property hyE
         refine ⟨{z : S (m + 1) | F' ⟨y, hyS⟩ z}, ⟨⟨y, hyS⟩, hyE, rfl⟩, ?_⟩
         ext z
         simp only [Set.mem_image, mem_ofPred_eq, Subtype.exists]
@@ -418,10 +420,10 @@ theorem IsHyperfiniteBorel.of_finiteIndex [StandardBorelSpace X] {E F : Setoid X
           fun hzy ↦ ⟨z, hS_inv (m + 1) hyS (hle hzy), hzy, rfl⟩⟩
     have hf_inj : Function.Injective f := Set.image_injective.mpr Subtype.coe_injective
     have hfin' : (classesMeeting F' {y : S (m + 1) | E' x y}).Finite :=
-      (hImg ▸ hfin x.1).of_finite_image hf_inj.injOn
+      (hImg ▸ hfin x.val).of_finite_image hf_inj.injOn
     have hcard' : (classesMeeting F' {y : S (m + 1) | E' x y}).ncard = m + 1 := by
       rw [← Set.ncard_image_of_injective _ hf_inj, hImg]
-      exact x.2
+      exact x.property
     exact ⟨hfin', hcard'⟩
 
 /-- Bounded-index corollary of `Setoid.IsHyperfiniteBorel.of_finiteIndex`: if every `E`-class meets
@@ -450,17 +452,17 @@ private lemma measurableSet_boundedStepGraph_adj {X : Type*} [MeasurableSpace X]
         borelSectionIndex g (σ j) p.1 ≤ n ∧ borelSectionIndex g (σ j) p.2 ≤ n} =
       {p : X × X | p.1 ≠ p.2} ∩
       ⋃ j : Fin (m + 1),
-        ({p : X × X | F j.1 p.1 p.2} ∩
-          ({p : X × X | borelSectionIndex g (σ j.1) p.1 ≤ n} ∩
-            {p : X × X | borelSectionIndex g (σ j.1) p.2 ≤ n})) := by
+        ({p : X × X | F j.val p.1 p.2} ∩
+          ({p : X × X | borelSectionIndex g (σ j.val) p.1 ≤ n} ∩
+            {p : X × X | borelSectionIndex g (σ j.val) p.2 ≤ n})) := by
     ext ⟨x, y⟩
     simp only [mem_ofPred_eq, mem_inter_iff, mem_iUnion, Fin.exists_iff]
     exact ⟨fun ⟨hne, j, hj, h⟩ ↦ ⟨hne, j, Nat.lt_succ_of_le hj, h⟩,
       fun ⟨hne, j, hj, h⟩ ↦ ⟨hne, j, Nat.lt_succ_iff.mp hj, h⟩⟩
   rw [heq]
   refine hne.inter (MeasurableSet.iUnion fun j ↦ ?_)
-  have hidx := measurable_borelSectionIndex hg_meas (hσ_meas j.1)
-  refine (hF_borel j.1).measurableSet_setOf.inter ?_
+  have hidx := measurable_borelSectionIndex hg_meas (hσ_meas j.val)
+  refine (hF_borel j.val).measurableSet_setOf.inter ?_
   exact ((hidx.comp measurable_fst) measurableSet_Iic).inter
     ((hidx.comp measurable_snd) measurableSet_Iic)
 

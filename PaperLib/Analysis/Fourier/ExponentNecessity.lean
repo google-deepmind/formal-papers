@@ -23,6 +23,11 @@ Schwartz Gaussians $\varphi_b(x) = e^{-b \|x\|^2}$ ($\mathrm{Re}(b) > 0$) from
   $p \le 2$ and $q = p'$.
 * `MeasureTheory.plancherel_schwartz_eLpNorm_two`: non-vacuity witness via Plancherel's theorem on
   Schwartz space at $p = q = 2$ with $C = 1$.
+
+## References
+
+* Nicola Garofalo, Alessandra Lunardi, *Schrödinger semigroups and the Hörmander hypoellipticity
+  condition*, arXiv:2406.04441 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -360,7 +365,7 @@ theorem plancherel_schwartz_eLpNorm_two
   have h20 : (2 : ℝ≥0∞) ≠ 0 := by norm_num
   have h2t : (2 : ℝ≥0∞) ≠ ⊤ := ENNReal.ofNat_ne_top
   have hint_sq : ∀ ψ : 𝓢(E, ℂ), Integrable (fun x : E ↦ ‖ψ x‖ ^ 2) volume := fun ψ ↦ by
-    simpa [ENNReal.toReal_ofNat] using (ψ.memLp 2 volume).integrable_norm_rpow h20 h2t
+    simpa [ENNReal.toReal_ofNat] using (ψ.memLp 2 h20 volume).integrable_norm_rpow h20 h2t
   rw [ENNReal.ofReal_one, one_mul,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal h20 h2t (𝓕 φ).continuous.aestronglyMeasurable,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal h20 h2t φ.continuous.aestronglyMeasurable]

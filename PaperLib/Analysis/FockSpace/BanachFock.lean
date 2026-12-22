@@ -5,6 +5,7 @@ public import PaperLib.Analysis.FockSpace.BerezinMeasure
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Integral.Gamma
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Convergence
 import TauCeti.MeasureTheory.Integral.PolarCoord
 
@@ -46,6 +47,11 @@ measure $\mu$ on $\mathbb{C}$, this module formalizes:
   `Complex.fockRadialDilate`, `Complex.memFockLp_one_fockRadialDilate`,
   `Complex.fockAlphaNorm_top_fockRadialDilate_le`, `Complex.memFockLp_const_one`,
   `Complex.exists_memFockLp_top_not_memFockLp_of_le`
+
+## References
+
+* Sui Huang, Xin Hu, *Toeplitz Operators on Fock Space $F_{\alpha}^{\infty}$*, arXiv:2502.09983
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -363,7 +369,7 @@ private lemma integral_exp_neg_mul_norm_sub_sq_planar {β : ℝ} (hβ : 0 < β) 
 
 private lemma integrableOn_Ioi_circleMap_radial {h : ℂ → ℝ} (hh : Integrable h volume) (c : ℂ) :
     IntegrableOn (fun r : ℝ ↦ r • ∫ θ in -π..π, h (circleMap c r θ)) (Ioi 0) := by
-  have hp := (hh.comp_add_left c).comp_complexPolarCoord_symm
+  have hp := TauCeti.integrableOn_comp_complexPolarCoord_symm_iff.mpr (hh.comp_add_left c)
   rw [_root_.polarCoord_target, Measure.volume_eq_prod, IntegrableOn, ← Measure.prod_restrict] at hp
   have hprod := hp.integral_prod_left
   simp only [TauCeti.add_polarCoord_symm_eq_circleMap, integral_smul,
@@ -493,7 +499,7 @@ theorem norm_apply_mul_exp_le_fockAlphaNorm {α : ℝ} (hα : 0 < α) {p : ℝ�
   set g := fockShiftRaw α a f
   have hg_diff : Differentiable ℂ g := differentiable_fockShiftRaw α a hf.1
   have hg_mem : MemLp (fockWeightedAlpha α g) p volume := by
-    refine memLp_iff.mpr ?_
+    refine (memLp_iff_eLpNorm_of_ne_zero hp0).mpr ?_
     have hm1 : AEStronglyMeasurable (fockWeightedAlpha α g) volume :=
       (continuous_fockWeightedAlpha hg_diff.continuous).aestronglyMeasurable
     have hm2 : AEStronglyMeasurable (fockWeightedAlpha α f) volume :=
@@ -790,11 +796,11 @@ def FockSpaceLp (α : ℝ) (p : ℝ≥0∞) : Type :=
 namespace FockSpaceLp
 
 instance instFunLike (α : ℝ) (p : ℝ≥0∞) : FunLike (FockSpaceLp α p) ℂ ℂ where
-  coe f := f.1
+  coe f := f.val
   coe_injective _ _ h := Subtype.ext h
 
 @[simp] theorem coe_apply {α : ℝ} {p : ℝ≥0∞} (f : FockSpaceLp α p) (z : ℂ) :
-    f z = f.1 z := rfl
+    f z = f.val z := rfl
 
 @[ext] theorem ext {α : ℝ} {p : ℝ≥0∞} {f g : FockSpaceLp α p} (h : ∀ z : ℂ, f z = g z) :
     f = g := Subtype.ext (funext h)
@@ -805,65 +811,66 @@ instance instZero (α : ℝ) (p : ℝ≥0∞) : Zero (FockSpaceLp α p) where
     rw [hz]; exact MemLp.zero⟩
 
 instance instAdd (α : ℝ) (p : ℝ≥0∞) : Add (FockSpaceLp α p) where
-  add f g := ⟨f.1 + g.1, f.2.1.add g.2.1, by
-    have heq : fockWeightedAlpha α (f.1 + g.1) =
-        fockWeightedAlpha α f.1 + fockWeightedAlpha α g.1 := by
+  add f g := ⟨f.val + g.val, f.property.1.add g.property.1, by
+    have heq : fockWeightedAlpha α (f.val + g.val) =
+        fockWeightedAlpha α f.val + fockWeightedAlpha α g.val := by
       ext z; simp [fockWeightedAlpha, add_mul]
-    rw [heq]; exact f.2.2.add g.2.2⟩
+    rw [heq]; exact f.property.2.add g.property.2⟩
 
 instance instNeg (α : ℝ) (p : ℝ≥0∞) : Neg (FockSpaceLp α p) where
-  neg f := ⟨-f.1, f.2.1.neg, by
-    have heq : fockWeightedAlpha α (-f.1) = -fockWeightedAlpha α f.1 := by
+  neg f := ⟨-f.val, f.property.1.neg, by
+    have heq : fockWeightedAlpha α (-f.val) = -fockWeightedAlpha α f.val := by
       ext z; simp [fockWeightedAlpha]
-    rw [heq]; exact f.2.2.neg⟩
+    rw [heq]; exact f.property.2.neg⟩
 
 instance instSub (α : ℝ) (p : ℝ≥0∞) : Sub (FockSpaceLp α p) where
-  sub f g := ⟨f.1 - g.1, f.2.1.sub g.2.1, by
-    have heq : fockWeightedAlpha α (f.1 - g.1) =
-        fockWeightedAlpha α f.1 - fockWeightedAlpha α g.1 := by
+  sub f g := ⟨f.val - g.val, f.property.1.sub g.property.1, by
+    have heq : fockWeightedAlpha α (f.val - g.val) =
+        fockWeightedAlpha α f.val - fockWeightedAlpha α g.val := by
       ext z; simp [fockWeightedAlpha, sub_mul]
-    rw [heq]; exact f.2.2.sub g.2.2⟩
+    rw [heq]; exact f.property.2.sub g.property.2⟩
 
-@[simp] theorem val_zero (α : ℝ) (p : ℝ≥0∞) : (0 : FockSpaceLp α p).1 = (0 : ℂ → ℂ) := rfl
+@[simp] theorem val_zero (α : ℝ) (p : ℝ≥0∞) : (0 : FockSpaceLp α p).val = (0 : ℂ → ℂ) := rfl
 
 @[simp] theorem val_add {α : ℝ} {p : ℝ≥0∞} (f g : FockSpaceLp α p) :
-    (f + g).1 = f.1 + g.1 := rfl
+    (f + g).val = f.val + g.val := rfl
 
 @[simp] theorem val_neg {α : ℝ} {p : ℝ≥0∞} (f : FockSpaceLp α p) :
-    (-f).1 = -f.1 := rfl
+    (-f).val = -f.val := rfl
 
 @[simp] theorem val_sub {α : ℝ} {p : ℝ≥0∞} (f g : FockSpaceLp α p) :
-    (f - g).1 = f.1 - g.1 := rfl
+    (f - g).val = f.val - g.val := rfl
 
 instance instAddCommGroup (α : ℝ) (p : ℝ≥0∞) : AddCommGroup (FockSpaceLp α p) where
-  add_assoc a b c := Subtype.ext (add_assoc a.1 b.1 c.1)
-  zero_add a := Subtype.ext (zero_add a.1)
-  add_zero a := Subtype.ext (add_zero a.1)
+  add_assoc a b c := Subtype.ext (add_assoc a.val b.val c.val)
+  zero_add a := Subtype.ext (zero_add a.val)
+  add_zero a := Subtype.ext (add_zero a.val)
   nsmul := nsmulRec
   zsmul := zsmulRec
-  sub_eq_add_neg a b := Subtype.ext (sub_eq_add_neg a.1 b.1)
-  neg_add_cancel a := Subtype.ext (neg_add_cancel a.1)
-  add_comm a b := Subtype.ext (add_comm a.1 b.1)
+  sub_eq_add_neg a b := Subtype.ext (sub_eq_add_neg a.val b.val)
+  neg_add_cancel a := Subtype.ext (neg_add_cancel a.val)
+  add_comm a b := Subtype.ext (add_comm a.val b.val)
 
 instance instModule (α : ℝ) (p : ℝ≥0∞) : Module ℂ (FockSpaceLp α p) where
-  smul c f := ⟨c • f.1, f.2.1.const_smul c, by
-    have heq : fockWeightedAlpha α (c • f.1) = c • fockWeightedAlpha α f.1 := by
+  smul c f := ⟨c • f.val, f.property.1.const_smul c, by
+    have heq : fockWeightedAlpha α (c • f.val) = c • fockWeightedAlpha α f.val := by
       ext z
-      change (c * f.1 z) * (fockWeightAlpha α z : ℂ) = c * (f.1 z * (fockWeightAlpha α z : ℂ))
+      change (c * f.val z) * (fockWeightAlpha α z : ℂ) =
+        c * (f.val z * (fockWeightAlpha α z : ℂ))
       ring
-    rw [heq]; exact f.2.2.const_smul c⟩
-  one_smul a := Subtype.ext (one_smul ℂ a.1)
-  mul_smul c₁ c₂ a := Subtype.ext (mul_smul c₁ c₂ a.1)
+    rw [heq]; exact f.property.2.const_smul c⟩
+  one_smul a := Subtype.ext (one_smul ℂ a.val)
+  mul_smul c₁ c₂ a := Subtype.ext (mul_smul c₁ c₂ a.val)
   smul_zero c := Subtype.ext (by change c • (0 : ℂ → ℂ) = 0; exact smul_zero c)
   smul_add c a b := Subtype.ext (by
-    change c • (a.1 + b.1) = c • a.1 + c • b.1; exact smul_add c a.1 b.1)
+    change c • (a.val + b.val) = c • a.val + c • b.val; exact smul_add c a.val b.val)
   add_smul c₁ c₂ a := Subtype.ext (by
-    change (c₁ + c₂) • a.1 = c₁ • a.1 + c₂ • a.1; exact add_smul c₁ c₂ a.1)
+    change (c₁ + c₂) • a.val = c₁ • a.val + c₂ • a.val; exact add_smul c₁ c₂ a.val)
   zero_smul a := Subtype.ext (by
-    change (0 : ℂ) • a.1 = 0; exact zero_smul ℂ a.1)
+    change (0 : ℂ) • a.val = 0; exact zero_smul ℂ a.val)
 
 @[simp] theorem val_smul {α : ℝ} {p : ℝ≥0∞} (c : ℂ) (f : FockSpaceLp α p) :
-    (c • f).1 = c • f.1 := rfl
+    (c • f).val = c • f.val := rfl
 
 private def fockScaleFactor (α : ℝ) (p : ℝ≥0∞) : ℝ≥0∞ :=
   if p = ∞ then 1 else ENNReal.ofReal ((p.toReal * α / (2 * π)) ^ (1 / p.toReal))
@@ -878,62 +885,65 @@ private lemma fockAlphaENorm_eq_scale_mul (α : ℝ) (p : ℝ≥0∞) (f : ℂ �
 instance instNormedAddCommGroup (α : ℝ) (p : ℝ≥0∞) [hα : Fact (0 < α)] [hp : Fact (1 ≤ p)] :
     NormedAddCommGroup (FockSpaceLp α p) :=
   AddGroupNorm.toNormedAddCommGroup
-    { toFun := fun f ↦ fockAlphaNorm α p f.1
+    { toFun := fun f ↦ fockAlphaNorm α p f.val
       map_zero' := by
         have hz : fockWeightedAlpha α (0 : ℂ → ℂ) = 0 := by ext z; simp [fockWeightedAlpha]
         change fockAlphaNorm α p (0 : ℂ → ℂ) = 0
         simp only [fockAlphaNorm, fockAlphaENorm_eq_scale_mul, hz, eLpNorm_zero,
           mul_zero, ENNReal.toReal_zero]
       add_le' := fun f g ↦ by
-        have heq : fockWeightedAlpha α (f + g).1 =
-            fockWeightedAlpha α f.1 + fockWeightedAlpha α g.1 := by
+        have heq : fockWeightedAlpha α (f + g).val =
+            fockWeightedAlpha α f.val + fockWeightedAlpha α g.val := by
           ext z
-          change (f.1 z + g.1 z) * (fockWeightAlpha α z : ℂ) =
-            f.1 z * (fockWeightAlpha α z : ℂ) + g.1 z * (fockWeightAlpha α z : ℂ)
+          change (f.val z + g.val z) * (fockWeightAlpha α z : ℂ) =
+            f.val z * (fockWeightAlpha α z : ℂ) + g.val z * (fockWeightAlpha α z : ℂ)
           ring
-        have htri : eLpNorm (fockWeightedAlpha α f.1 + fockWeightedAlpha α g.1) p volume ≤
-            eLpNorm (fockWeightedAlpha α f.1) p volume +
-              eLpNorm (fockWeightedAlpha α g.1) p volume :=
+        have htri : eLpNorm (fockWeightedAlpha α f.val + fockWeightedAlpha α g.val) p volume ≤
+            eLpNorm (fockWeightedAlpha α f.val) p volume +
+              eLpNorm (fockWeightedAlpha α g.val) p volume :=
           eLpNorm_add_le hp.out
-        have hmul : fockAlphaENorm α p (f + g).1 ≤
-            fockAlphaENorm α p f.1 + fockAlphaENorm α p g.1 := by
+        have hmul : fockAlphaENorm α p (f + g).val ≤
+            fockAlphaENorm α p f.val + fockAlphaENorm α p g.val := by
           rw [fockAlphaENorm_eq_scale_mul, fockAlphaENorm_eq_scale_mul,
             fockAlphaENorm_eq_scale_mul, ← mul_add, heq]
           exact mul_le_mul_of_nonneg_left htri bot_le
-        have hfin : fockAlphaENorm α p f.1 + fockAlphaENorm α p g.1 ≠ ∞ :=
-          ENNReal.add_ne_top.mpr ⟨f.2.fockAlphaENorm_lt_top.ne, g.2.fockAlphaENorm_lt_top.ne⟩
+        have hfin : fockAlphaENorm α p f.val + fockAlphaENorm α p g.val ≠ ∞ :=
+          ENNReal.add_ne_top.mpr
+            ⟨f.property.fockAlphaENorm_lt_top.ne, g.property.fockAlphaENorm_lt_top.ne⟩
         rw [fockAlphaNorm, fockAlphaNorm, fockAlphaNorm, ← ENNReal.toReal_add
-          f.2.fockAlphaENorm_lt_top.ne g.2.fockAlphaENorm_lt_top.ne]
+          f.property.fockAlphaENorm_lt_top.ne g.property.fockAlphaENorm_lt_top.ne]
         exact ENNReal.toReal_mono hfin hmul
       neg' := fun f ↦ by
-        have heq : fockWeightedAlpha α (-f).1 = -fockWeightedAlpha α f.1 := by
+        have heq : fockWeightedAlpha α (-f).val = -fockWeightedAlpha α f.val := by
           ext z
-          change (-f.1 z) * (fockWeightAlpha α z : ℂ) = -(f.1 z * (fockWeightAlpha α z : ℂ))
+          change (-f.val z) * (fockWeightAlpha α z : ℂ) =
+            -(f.val z * (fockWeightAlpha α z : ℂ))
           ring
         rw [fockAlphaNorm, fockAlphaNorm, fockAlphaENorm_eq_scale_mul,
           fockAlphaENorm_eq_scale_mul, heq, eLpNorm_neg]
       eq_zero_of_map_eq_zero' := fun f hf0 ↦ by
         refine Subtype.ext (funext fun z ↦ ?_)
-        change f.1 z = 0
-        have hle := norm_apply_mul_exp_le_fockAlphaNorm hα.out hp.out f.2 z
-        rw [show fockAlphaNorm α p f.1 = 0 from hf0] at hle
-        have hnonneg : 0 ≤ ‖f.1 z‖ * fockWeightAlpha α z :=
+        change f.val z = 0
+        have hle := norm_apply_mul_exp_le_fockAlphaNorm hα.out hp.out f.property z
+        rw [show fockAlphaNorm α p f.val = 0 from hf0] at hle
+        have hnonneg : 0 ≤ ‖f.val z‖ * fockWeightAlpha α z :=
           mul_nonneg (norm_nonneg _) (fockWeightAlpha_nonneg α z)
-        have hprod : ‖f.1 z‖ * fockWeightAlpha α z = 0 := le_antisymm hle hnonneg
+        have hprod : ‖f.val z‖ * fockWeightAlpha α z = 0 := le_antisymm hle hnonneg
         rcases mul_eq_zero.mp hprod with hfz | hw
         · exact norm_eq_zero.mp hfz
         · exact absurd hw (fockWeightAlpha_pos α z).ne' }
 
 private lemma norm_eq_fockAlphaNorm (α : ℝ) (p : ℝ≥0∞) [Fact (0 < α)] [Fact (1 ≤ p)]
-    (f : FockSpaceLp α p) : ‖f‖ = fockAlphaNorm α p f.1 := rfl
+    (f : FockSpaceLp α p) : ‖f‖ = fockAlphaNorm α p f.val := rfl
 
 /-- `NormedSpace ℂ` on `FockSpaceLp α p` for `0 < α` and `1 ≤ p ≤ ∞`. -/
 instance instNormedSpace (α : ℝ) (p : ℝ≥0∞) [Fact (0 < α)] [Fact (1 ≤ p)] :
     NormedSpace ℂ (FockSpaceLp α p) where
   norm_smul_le c f := by
-    have heq : fockWeightedAlpha α (c • f).1 = c • fockWeightedAlpha α f.1 := by
+    have heq : fockWeightedAlpha α (c • f).val = c • fockWeightedAlpha α f.val := by
       ext z
-      change (c * f.1 z) * (fockWeightAlpha α z : ℂ) = c * (f.1 z * (fockWeightAlpha α z : ℂ))
+      change (c * f.val z) * (fockWeightAlpha α z : ℂ) =
+        c * (f.val z * (fockWeightAlpha α z : ℂ))
       ring
     rw [norm_eq_fockAlphaNorm, norm_eq_fockAlphaNorm, fockAlphaNorm, fockAlphaNorm,
       fockAlphaENorm_eq_scale_mul, fockAlphaENorm_eq_scale_mul,
@@ -956,19 +966,20 @@ instance instCompleteSpace (α : ℝ) (p : ℝ≥0∞) [hα : Fact (0 < α)] [hp
       rw [fockWeightAlpha_apply]
       have hsq_le : ‖z‖ ^ 2 ≤ max R 0 ^ 2 := by nlinarith [norm_nonneg z]
       exact Real.exp_le_exp.mpr (by nlinarith)
-    have hpt := norm_apply_mul_exp_le_fockAlphaNorm hα.out hp.out (u m - u n).2 z
-    have hdist : fockAlphaNorm α p (u m - u n).1 < ε * Real.exp (-(α / 2) * max R 0 ^ 2) := by
+    have hpt := norm_apply_mul_exp_le_fockAlphaNorm hα.out hp.out (u m - u n).property z
+    have hdist :
+        fockAlphaNorm α p (u m - u n).val < ε * Real.exp (-(α / 2) * max R 0 ^ 2) := by
       have hmn := hN m hm n hn
       rwa [dist_eq_norm, norm_eq_fockAlphaNorm] at hmn
     have hprod : ‖(u m : ℂ → ℂ) z - (u n : ℂ → ℂ) z‖ * Real.exp (-(α / 2) * max R 0 ^ 2) <
         ε * Real.exp (-(α / 2) * max R 0 ^ 2) := by
-      have hsubz : ‖(u m : ℂ → ℂ) z - (u n : ℂ → ℂ) z‖ = ‖(u m - u n).1 z‖ := by
+      have hsubz : ‖(u m : ℂ → ℂ) z - (u n : ℂ → ℂ) z‖ = ‖(u m - u n).val z‖ := by
         simp only [coe_apply, val_sub, Pi.sub_apply]
       calc ‖(u m : ℂ → ℂ) z - (u n : ℂ → ℂ) z‖ * Real.exp (-(α / 2) * max R 0 ^ 2)
-          = ‖(u m - u n).1 z‖ * Real.exp (-(α / 2) * max R 0 ^ 2) := by rw [hsubz]
-        _ ≤ ‖(u m - u n).1 z‖ * fockWeightAlpha α z :=
+          = ‖(u m - u n).val z‖ * Real.exp (-(α / 2) * max R 0 ^ 2) := by rw [hsubz]
+        _ ≤ ‖(u m - u n).val z‖ * fockWeightAlpha α z :=
             mul_le_mul_of_nonneg_left hexp_le (norm_nonneg _)
-        _ ≤ fockAlphaNorm α p (u m - u n).1 := hpt
+        _ ≤ fockAlphaNorm α p (u m - u n).val := hpt
         _ < ε * Real.exp (-(α / 2) * max R 0 ^ 2) := hdist
     rw [dist_eq_norm]
     exact (mul_lt_mul_iff_of_pos_right (Real.exp_pos _)).mp hprod
@@ -984,8 +995,8 @@ instance instCompleteSpace (α : ℝ) (p : ℝ≥0∞) [hα : Fact (0 < α)] [hp
   have hf_diff : Differentiable ℂ f :=
     differentiableOn_univ.mp
       (hloc_lim.tendstoLocallyUniformlyOn.differentiableOn
-        (.of_forall fun n ↦ (u n).2.1.differentiableOn) isOpen_univ)
-  let wseq : ℕ → Lp ℂ p volume := fun n ↦ (u n).2.2.toLp (fockWeightedAlpha α (u n).1)
+        (.of_forall fun n ↦ (u n).property.1.differentiableOn) isOpen_univ)
+  let wseq : ℕ → Lp ℂ p volume := fun n ↦ (u n).property.2.toLp (fockWeightedAlpha α (u n).val)
   have hw_cauchy : CauchySeq wseq := by
     rw [Metric.cauchySeq_iff]; intro ε hε
     have hs_pos : 0 < (fockScaleFactor α p).toReal := by
@@ -998,10 +1009,12 @@ instance instCompleteSpace (α : ℝ) (p : ℝ≥0∞) [hα : Fact (0 < α)] [hp
         positivity
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hu (ε * (fockScaleFactor α p).toReal) (by positivity)
     refine ⟨N, fun m hm n hn ↦ ?_⟩
-    have hsub : wseq m - wseq n = (u m - u n).2.2.toLp (fockWeightedAlpha α (u m - u n).1) := by
+    have hsub :
+        wseq m - wseq n = (u m - u n).property.2.toLp (fockWeightedAlpha α (u m - u n).val) := by
       ext1
-      filter_upwards [MemLp.coeFn_toLp (u m).2.2, MemLp.coeFn_toLp (u n).2.2,
-        MemLp.coeFn_toLp (u m - u n).2.2, Lp.coeFn_sub (wseq m) (wseq n)] with z h1 h2 h3 h4
+      filter_upwards [MemLp.coeFn_toLp (u m).property.2, MemLp.coeFn_toLp (u n).property.2,
+        MemLp.coeFn_toLp (u m - u n).property.2, Lp.coeFn_sub (wseq m) (wseq n)]
+        with z h1 h2 h3 h4
       rw [h4, Pi.sub_apply, h1, h2, h3]
       simp only [fockWeightedAlpha_apply]
       change (u m : ℂ → ℂ) z * (fockWeightAlpha α z : ℂ) -
@@ -1009,8 +1022,8 @@ instance instCompleteSpace (α : ℝ) (p : ℝ≥0∞) [hα : Fact (0 < α)] [hp
         ((u m : ℂ → ℂ) z - (u n : ℂ → ℂ) z) * (fockWeightAlpha α z : ℂ)
       ring
     rw [dist_eq_norm, hsub, Lp.norm_toLp]
-    have heq_norm : (eLpNorm (fockWeightedAlpha α (u m - u n).1) p volume).toReal =
-        (fockScaleFactor α p).toReal⁻¹ * fockAlphaNorm α p (u m - u n).1 := by
+    have heq_norm : (eLpNorm (fockWeightedAlpha α (u m - u n).val) p volume).toReal =
+        (fockScaleFactor α p).toReal⁻¹ * fockAlphaNorm α p (u m - u n).val := by
       rw [fockAlphaNorm, fockAlphaENorm_eq_scale_mul, ENNReal.toReal_mul,
         inv_mul_cancel_left₀ hs_pos.ne']
     rw [heq_norm, inv_mul_lt_iff₀ hs_pos]
@@ -1018,10 +1031,10 @@ instance instCompleteSpace (α : ℝ) (p : ℝ≥0∞) [hα : Fact (0 < α)] [hp
     rw [dist_eq_norm, norm_eq_fockAlphaNorm] at hmn
     exact hmn.trans_eq (mul_comm ε _)
   obtain ⟨g, hg_lim⟩ := cauchySeq_tendsto_of_complete hw_cauchy
-  have hcoe : ∀ n : ℕ, (wseq n : ℂ → ℂ) =ᵐ[volume] fockWeightedAlpha α (u n).1 :=
+  have hcoe : ∀ n : ℕ, (wseq n : ℂ → ℂ) =ᵐ[volume] fockWeightedAlpha α (u n).val :=
     fun n ↦ MemLp.coeFn_toLp _
   have hcoe_all : ∀ᵐ z ∂(volume : Measure ℂ),
-      ∀ n : ℕ, (wseq n : ℂ → ℂ) z = fockWeightedAlpha α (u n).1 z :=
+      ∀ n : ℕ, (wseq n : ℂ → ℂ) z = fockWeightedAlpha α (u n).val z :=
     ae_all_iff.mpr hcoe
   have hg_ae : (g : ℂ → ℂ) =ᵐ[volume] fockWeightedAlpha α f := by
     by_cases hp_eq : p = ∞
@@ -1193,9 +1206,10 @@ instance instCompleteSpace (α : ℝ) (p : ℝ≥0∞) [hα : Fact (0 < α)] [hp
   have hdist_eq : ∀ n : ℕ, dist (u n) limFock =
       (fockScaleFactor α p).toReal * dist (wseq n) g := fun n ↦ by
     have hsub : wseq n - g =
-        (u n - limFock).2.2.toLp (fockWeightedAlpha α (u n - limFock).1) := by
+        (u n - limFock).property.2.toLp (fockWeightedAlpha α (u n - limFock).val) := by
       ext1
-      filter_upwards [MemLp.coeFn_toLp (u n).2.2, MemLp.coeFn_toLp (u n - limFock).2.2,
+      filter_upwards [MemLp.coeFn_toLp (u n).property.2,
+        MemLp.coeFn_toLp (u n - limFock).property.2,
         hg_ae, Lp.coeFn_sub (wseq n) g] with z h1 h2 hg1 hsub1
       rw [hsub1, Pi.sub_apply, h1, hg1, h2]
       simp only [fockWeightedAlpha_apply]

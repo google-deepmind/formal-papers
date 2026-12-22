@@ -67,6 +67,12 @@ perturbation identities.
   `ProbabilityTheory.robustVariance_fin_six_interaction_witness`: $2 \times 2$ binary-treatment
   sandwich $(1, 1)$ identity, nonsingular resolvent difference, three-term sandwich perturbation,
   and concrete `Fin 6` non-vacuity witness.
+
+## References
+
+* Zhen Zhong, Per Johansson, Junni L. Zhang, *A Two-stage Inference Procedure for Sample Local
+  Average Treatment Effects in Randomized Experiments*, arXiv:2409.13300 (2024) (source licensed
+  under CC BY 4.0).
 -/
 public section
 open scoped Matrix
@@ -440,16 +446,16 @@ abbrev ArmIdx (Z : ι → Bool) (z : Bool) : Type _ := {i : ι // Z i = z}
 /-- Within-arm design matrix `Matrix (ArmIdx Z z) (Unit ⊕ κ) ℝ` with intercept `1` and `x`. -/
 def armDesign (Z : ι → Bool) (x : ι → EuclideanSpace ℝ κ) (z : Bool) :
     Matrix (ArmIdx Z z) (Unit ⊕ κ) ℝ :=
-  Matrix.of fun j c ↦ Sum.elim (fun _ ↦ 1) (fun k ↦ x j.1 k) c
+  Matrix.of fun j c ↦ Sum.elim (fun _ ↦ 1) (fun k ↦ x j.val k) c
 
 lemma armDesign_def (Z : ι → Bool) (x : ι → EuclideanSpace ℝ κ) (z : Bool) :
-    armDesign Z x z = Matrix.of fun j c ↦ Sum.elim (fun _ ↦ 1) (fun k ↦ x j.1 k) c := by rfl
+    armDesign Z x z = Matrix.of fun j c ↦ Sum.elim (fun _ ↦ 1) (fun k ↦ x j.val k) c := by rfl
 
 @[simp, grind =] lemma armDesign_apply_inl (Z : ι → Bool) (x : ι → EuclideanSpace ℝ κ) (z : Bool)
     (j : ArmIdx Z z) (u : Unit) : armDesign Z x z j (Sum.inl u) = 1 := by rfl
 
 @[simp, grind =] lemma armDesign_apply_inr (Z : ι → Bool) (x : ι → EuclideanSpace ℝ κ) (z : Bool)
-    (j : ArmIdx Z z) (k : κ) : armDesign Z x z j (Sum.inr k) = x j.1 k := by rfl
+    (j : ArmIdx Z z) (k : κ) : armDesign Z x z j (Sum.inr k) = x j.val k := by rfl
 
 /-- Full treatment-covariate interaction design matrix `Matrix ι (Fin 2 ⊕ (κ ⊕ κ)) ℝ`
 representing `(1, Z_i, x_i, Z_i x_i)`. -/
@@ -493,12 +499,12 @@ lemma olsArmSet_def (Z : ι → Bool) (z : Bool) :
 
 private lemma sum_armIdx_eq_sum_olsArmSet {α : Type*} [AddCommMonoid α]
     (Z : ι → Bool) (z : Bool) (f : ι → α) :
-    (∑ j : ArmIdx Z z, f j.1) = ∑ i ∈ olsArmSet Z z, f i :=
+    (∑ j : ArmIdx Z z, f j.val) = ∑ i ∈ olsArmSet Z z, f i :=
   (Finset.sum_subtype (olsArmSet Z z) (mem_olsArmSet Z z) f).symm
 
 private lemma sum_univ_eq_sum_armIdx_true_add_false {α : Type*} [AddCommMonoid α]
     (Z : ι → Bool) (f : ι → α) :
-    (∑ i : ι, f i) = (∑ j : ArmIdx Z true, f j.1) + (∑ j : ArmIdx Z false, f j.1) := by
+    (∑ i : ι, f i) = (∑ j : ArmIdx Z true, f j.val) + (∑ j : ArmIdx Z false, f j.val) := by
   rw [sum_armIdx_eq_sum_olsArmSet Z true, sum_armIdx_eq_sum_olsArmSet Z false]
   have h := (Finset.sum_filter_add_sum_filter_not (s := Finset.univ)
     (p := fun i : ι ↦ Z i = true) f).symm
@@ -588,30 +594,30 @@ variable [Fintype κ] [DecidableEq κ]
 /-- Within-arm OLS slope vector $\hat{\beta}_z \in \mathbb{R}^{\kappa}$. -/
 noncomputable def armOlsSlope (Z : ι → Bool) (x : ι → EuclideanSpace ℝ κ)
     (y : ι → ℝ) (z : Bool) : κ → ℝ :=
-  fun k ↦ multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.1) (Sum.inr k)
+  fun k ↦ multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.val) (Sum.inr k)
 
 lemma armOlsSlope_def (Z : ι → Bool) (x : ι → EuclideanSpace ℝ κ) (y : ι → ℝ) (z : Bool) :
     armOlsSlope Z x y z =
-      fun k ↦ multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.1) (Sum.inr k) := by rfl
+      fun k ↦ multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.val) (Sum.inr k) := by rfl
 
 @[simp, grind =] lemma armOlsSlope_apply (Z : ι → Bool) (x : ι → EuclideanSpace ℝ κ)
     (y : ι → ℝ) (z : Bool) (k : κ) :
     armOlsSlope Z x y z k =
-      multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.1) (Sum.inr k) := by rfl
+      multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.val) (Sum.inr k) := by rfl
 
 /-- Within-arm OLS intercept $\hat{\alpha}_z \in \mathbb{R}$. -/
 noncomputable def armOlsIntercept (Z : ι → Bool) (x : ι → EuclideanSpace ℝ κ)
     (y : ι → ℝ) (z : Bool) : ℝ :=
-  multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.1) (Sum.inl ())
+  multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.val) (Sum.inl ())
 
 lemma armOlsIntercept_def (Z : ι → Bool) (x : ι → EuclideanSpace ℝ κ) (y : ι → ℝ) (z : Bool) :
     armOlsIntercept Z x y z =
-      multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.1) (Sum.inl ()) := by rfl
+      multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.val) (Sum.inl ()) := by rfl
 
 @[grind =] lemma armOlsIntercept_apply (Z : ι → Bool) (x : ι → EuclideanSpace ℝ κ)
     (y : ι → ℝ) (z : Bool) :
     armOlsIntercept Z x y z =
-      multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.1) (Sum.inl ()) := by rfl
+      multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.val) (Sum.inl ()) := by rfl
 
 /-- Slope-adjusted pseudo-outcome $D_{i, z} = y_i - \sum_{k \in \kappa} \hat{\beta}_{z, k}
 x_{i, k}$. -/
@@ -691,13 +697,13 @@ variable [Fintype ι]
 private lemma olsObjective_interactionDesign_eq_add (Z : ι → Bool) (x : ι → EuclideanSpace ℝ κ)
     (y : ι → ℝ) (β : Fin 2 ⊕ (κ ⊕ κ) → ℝ) :
     olsObjective (interactionDesign Z x) y β =
-      olsObjective (armDesign Z x true) (fun j ↦ y j.1) (interactionToArmTrue β) +
-        olsObjective (armDesign Z x false) (fun j ↦ y j.1) (interactionToArmFalse β) := by
+      olsObjective (armDesign Z x true) (fun j ↦ y j.val) (interactionToArmTrue β) +
+        olsObjective (armDesign Z x false) (fun j ↦ y j.val) (interactionToArmFalse β) := by
   rw [olsObjective_def, sum_univ_eq_sum_armIdx_true_add_false Z, olsObjective_def,
     olsObjective_def]
   congr 1
-  · exact Finset.sum_congr rfl fun j _ ↦ by rw [interactionDesign_mulVec_of_true Z x β j.2]
-  · exact Finset.sum_congr rfl fun j _ ↦ by rw [interactionDesign_mulVec_of_false Z x β j.2]
+  · exact Finset.sum_congr rfl fun j _ ↦ by rw [interactionDesign_mulVec_of_true Z x β j.property]
+  · exact Finset.sum_congr rfl fun j _ ↦ by rw [interactionDesign_mulVec_of_false Z x β j.property]
 end Objective
 end MulVec
 end LinInteractionReparam
@@ -768,8 +774,8 @@ private lemma multipleOlsEstimate_interactionDesign_eq_ofArms
     (hX : IsUnit (gramMatrix (interactionDesign Z x)).det) (y : ι → ℝ) :
     multipleOlsEstimate (interactionDesign Z x) y =
       interactionOfArms
-        (multipleOlsEstimate (armDesign Z x true) (fun j ↦ y j.1))
-        (multipleOlsEstimate (armDesign Z x false) (fun j ↦ y j.1)) := by
+        (multipleOlsEstimate (armDesign Z x true) (fun j ↦ y j.val))
+        (multipleOlsEstimate (armDesign Z x false) (fun j ↦ y j.val)) := by
   obtain ⟨h₁, h₀⟩ := (isUnit_det_gramMatrix_interactionDesign_iff Z x).mp hX
   symm; rw [← isMinOn_olsObjective_iff_eq_multipleOlsEstimate hX]
   intro β _
@@ -822,14 +828,14 @@ theorem armOlsIntercept_eq {Z : ι → Bool} {x : ι → EuclideanSpace ℝ κ} 
       olsArmMean Z y z - ∑ k : κ, armOlsSlope Z x y z k * armMeanX Z x z k := by
   have hne : (olsArmSet Z z).Nonempty := olsArmSet_nonempty_of_isUnit_det_armDesign hz
   have hcard : ((olsArmSet Z z).card : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hne.card_pos.ne'
-  have hnorm := congrFun (gramMatrix_mulVec_multipleOlsEstimate hz (fun j ↦ y j.1)) (Sum.inl ())
+  have hnorm := congrFun (gramMatrix_mulVec_multipleOlsEstimate hz (fun j ↦ y j.val)) (Sum.inl ())
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.univ_punit,
     Finset.sum_singleton, gramMatrix_apply, armDesign_apply_inl, armDesign_apply_inr, one_mul,
     Finset.sum_const, Finset.card_univ, card_armIdx, nsmul_eq_mul, mul_one,
     Matrix.transpose_apply, sum_armIdx_eq_sum_olsArmSet] at hnorm
   rw [← armOlsIntercept_def] at hnorm
-  have hsum : (∑ k : κ, (∑ j : ArmIdx Z z, x j.1 k) *
-      multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.1) (Sum.inr k)) =
+  have hsum : (∑ k : κ, (∑ j : ArmIdx Z z, x j.val k) *
+      multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.val) (Sum.inr k)) =
       ((olsArmSet Z z).card : ℝ) * ∑ k : κ, armOlsSlope Z x y z k * armMeanX Z x z k := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -855,7 +861,7 @@ private lemma multipleOlsResidual_interactionDesign_eq_of_eq
     (hX : IsUnit (gramMatrix (interactionDesign Z x)).det) (y : ι → ℝ)
     {i : ι} {z : Bool} (hZi : Z i = z) :
     multipleOlsResidual (interactionDesign Z x) y i =
-      multipleOlsResidual (armDesign Z x z) (fun j ↦ y j.1) ⟨i, hZi⟩ := by
+      multipleOlsResidual (armDesign Z x z) (fun j ↦ y j.val) ⟨i, hZi⟩ := by
   rw [multipleOlsResidual_apply, multipleOlsResidual_apply,
     multipleOlsEstimate_interactionDesign_eq_ofArms hX y]
   cases z
@@ -868,7 +874,7 @@ theorem multipleOlsResidual_interactionDesign_eq
     {Z : ι → Bool} {x : ι → EuclideanSpace ℝ κ}
     (hX : IsUnit (gramMatrix (interactionDesign Z x)).det) (y : ι → ℝ) (i : ι) :
     multipleOlsResidual (interactionDesign Z x) y i =
-      multipleOlsResidual (armDesign Z x (Z i)) (fun j ↦ y j.1) ⟨i, rfl⟩ :=
+      multipleOlsResidual (armDesign Z x (Z i)) (fun j ↦ y j.val) ⟨i, rfl⟩ :=
   multipleOlsResidual_interactionDesign_eq_of_eq hX y rfl
 
 private lemma olsArmMean_armSlopeAdjusted (Z : ι → Bool) (x : ι → EuclideanSpace ℝ κ)
@@ -896,9 +902,9 @@ theorem multipleOlsResidual_interactionDesign_eq_armSlopeAdjusted_sub_mean
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.univ_punit,
     Finset.sum_singleton, armDesign_apply_inl, armDesign_apply_inr, one_mul,
     armSlopeAdjusted_apply, armOlsIntercept_def, armOlsSlope_apply]
-  have hcomm : (∑ k : κ, x i k * multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.1)
+  have hcomm : (∑ k : κ, x i k * multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.val)
       (Sum.inr k)) = ∑ k : κ,
-      multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.1) (Sum.inr k) * x i k :=
+      multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.val) (Sum.inr k) * x i k :=
     Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
   linarith
 
@@ -933,7 +939,7 @@ end LinInteractionEquivalence
 section ArmSampleCovarianceHelpers
 variable {ι κ : Type*}
 private def armCovariateMatrix (Z : ι → Bool) (x : ι → EuclideanSpace ℝ κ) (z : Bool) :
-    Matrix (ArmIdx Z z) κ ℝ := Matrix.of fun j k ↦ x j.1 k
+    Matrix (ArmIdx Z z) κ ℝ := Matrix.of fun j k ↦ x j.val k
 
 private lemma armDesign_eq_fromCols (Z : ι → Bool) (x : ι → EuclideanSpace ℝ κ) (z : Bool) :
     armDesign Z x z =
@@ -943,8 +949,8 @@ section FiniteObs
 variable [Fintype ι]
 private lemma multipleOlsResidual_singleCol_one_armIdx {Z : ι → Bool} {z : Bool}
     (f : ι → ℝ) (j : ArmIdx Z z) :
-    multipleOlsResidual (singleCol fun _ : ArmIdx Z z ↦ (1 : ℝ)) (fun r ↦ f r.1) j =
-      f j.1 - olsArmMean Z f z := by
+    multipleOlsResidual (singleCol fun _ : ArmIdx Z z ↦ (1 : ℝ)) (fun r ↦ f r.val) j =
+      f j.val - olsArmMean Z f z := by
   rw [multipleOlsResidual_apply, singleCol_mulVec, Pi.smul_apply, smul_eq_mul, mul_one]; congr 1
   rw [multipleOlsEstimate_apply, Matrix.mulVec, dotProduct, Fintype.univ_punit,
     Finset.sum_singleton, Matrix.inv_def, Matrix.det_unique, Matrix.adjugate_subsingleton]
@@ -956,7 +962,7 @@ private lemma multipleOlsResidual_singleCol_one_armIdx {Z : ι → Bool} {z : Bo
 private lemma residualizeMatrix_armCovariateMatrix_apply (Z : ι → Bool)
     (x : ι → EuclideanSpace ℝ κ) (z : Bool) (j : ArmIdx Z z) (k : κ) :
     residualizeMatrix (singleCol fun _ : ArmIdx Z z ↦ (1 : ℝ))
-        (armCovariateMatrix Z x z) j k = x j.1 k - armMeanX Z x z k := by
+        (armCovariateMatrix Z x z) j k = x j.val k - armMeanX Z x z k := by
   rw [residualizeMatrix_apply]
   exact multipleOlsResidual_singleCol_one_armIdx (fun i ↦ x i k) j
 
@@ -1031,7 +1037,7 @@ theorem armOlsSlope_eq_cov_inv_mulVec {Z : ι → Bool} {x : ι → EuclideanSpa
     multipleOlsEstimate_apply, gramMatrix_residualizeMatrix_armCovariateMatrix hcard2 x,
     matrix_inv_smul_real hm1 hS, Matrix.smul_mulVec, Pi.smul_apply, smul_eq_mul]
   have hrhs : ((residualizeMatrix A B)ᵀ *ᵥ
-      multipleOlsResidual A (fun j : ArmIdx Z z ↦ y j.1)) =
+      multipleOlsResidual A (fun j : ArmIdx Z z ↦ y j.val)) =
       (((olsArmSet Z z).card : ℝ) - 1) • armCrossCov Z x y z := by
     ext l
     simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Pi.smul_apply, smul_eq_mul,
@@ -1048,7 +1054,7 @@ private lemma sum_sq_armSlopeAdjusted_eq_rss {Z : ι → Bool} {x : ι → Eucli
     {z : Bool} (hz : IsUnit (gramMatrix (armDesign Z x z)).det) (y : ι → ℝ) :
     (∑ i ∈ olsArmSet Z z,
         (armSlopeAdjusted Z x y z i - olsArmMean Z (armSlopeAdjusted Z x y z) z) ^ 2) =
-      multipleOlsRSS (armDesign Z x z) (fun j ↦ y j.1) := by
+      multipleOlsRSS (armDesign Z x z) (fun j ↦ y j.val) := by
   rw [multipleOlsRSS_def, ← sum_armIdx_eq_sum_olsArmSet Z z (fun i ↦
     (armSlopeAdjusted Z x y z i - olsArmMean Z (armSlopeAdjusted Z x y z) z) ^ 2)]
   refine Finset.sum_congr rfl fun ⟨i, _⟩ _ ↦ ?_
@@ -1057,9 +1063,9 @@ private lemma sum_sq_armSlopeAdjusted_eq_rss {Z : ι → Bool} {x : ι → Eucli
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.univ_punit,
     Finset.sum_singleton, armDesign_apply_inl, armDesign_apply_inr, one_mul,
     armSlopeAdjusted_apply, armOlsIntercept_def, armOlsSlope_apply]
-  have hcomm : (∑ k : κ, x i k * multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.1)
+  have hcomm : (∑ k : κ, x i k * multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.val)
       (Sum.inr k)) = ∑ k : κ,
-      multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.1) (Sum.inr k) * x i k :=
+      multipleOlsEstimate (armDesign Z x z) (fun j ↦ y j.val) (Sum.inr k) * x i k :=
     Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
   linarith
 
@@ -1080,21 +1086,21 @@ theorem sum_sq_armSlopeAdjusted_eq {Z : ι → Bool} {x : ι → EuclideanSpace 
   set A := singleCol fun _ : ArmIdx Z z ↦ (1 : ℝ)
   set B := armCovariateMatrix Z x z
   have hXZ : IsUnit (gramMatrix (Matrix.fromCols A B)).det := by rwa [← armDesign_eq_fromCols]
-  have hpyth := multipleOlsRSS_eq_fromCols_add_fitted hXZ (fun j : ArmIdx Z z ↦ y j.1)
+  have hpyth := multipleOlsRSS_eq_fromCols_add_fitted hXZ (fun j : ArmIdx Z z ↦ y j.val)
   rw [← armDesign_eq_fromCols, ← sum_sq_armSlopeAdjusted_eq_rss hz y] at hpyth
-  have hlhs : multipleOlsRSS A (fun j : ArmIdx Z z ↦ y j.1) =
+  have hlhs : multipleOlsRSS A (fun j : ArmIdx Z z ↦ y j.val) =
       (((olsArmSet Z z).card : ℝ) - 1) * armOutcomeVar Z y z := by
     rw [multipleOlsRSS_def, armOutcomeVar_apply, mul_div_cancel₀ _ hm1]
     dsimp only [A]; simp_rw [multipleOlsResidual_singleCol_one_armIdx y]
     exact sum_armIdx_eq_sum_olsArmSet Z z (fun i ↦ (y i - olsArmMean Z y z) ^ 2)
   have hest_eq : multipleOlsEstimate (residualizeMatrix A B)
-      (multipleOlsResidual A (fun j : ArmIdx Z z ↦ y j.1)) = armOlsSlope Z x y z := by
+      (multipleOlsResidual A (fun j : ArmIdx Z z ↦ y j.val)) = armOlsSlope Z x y z := by
     ext k
     rw [armOlsSlope_apply, armDesign_eq_fromCols, multipleOlsEstimate_fromCols_inr_residual hXZ]
   have hfit : (∑ j : ArmIdx Z z,
       (residualizeMatrix A B *ᵥ
         multipleOlsEstimate (residualizeMatrix A B)
-          (multipleOlsResidual A (fun r : ArmIdx Z z ↦ y r.1))) j ^ 2) =
+          (multipleOlsResidual A (fun r : ArmIdx Z z ↦ y r.val))) j ^ 2) =
       (((olsArmSet Z z).card : ℝ) - 1) *
         (armCrossCov Z x y z ⬝ᵥ ((armCovariateCov Z x z)⁻¹ *ᵥ armCrossCov Z x y z)) := by
     rw [hest_eq, ← dotProduct_gramMatrix_mulVec,
@@ -1114,7 +1120,7 @@ theorem sum_sq_armSlopeAdjusted_le {Z : ι → Bool} {x : ι → EuclideanSpace 
   set B := armCovariateMatrix Z x z
   have hXZ : IsUnit (gramMatrix (Matrix.fromCols A B)).det := by rwa [← armDesign_eq_fromCols]
   rw [sum_sq_armSlopeAdjusted_eq_rss hz y, armDesign_eq_fromCols]
-  refine (multipleOlsRSS_fromCols_le hXZ (fun j : ArmIdx Z z ↦ y j.1)).trans_eq ?_
+  refine (multipleOlsRSS_fromCols_le hXZ (fun j : ArmIdx Z z ↦ y j.val)).trans_eq ?_
   rw [multipleOlsRSS_def]; dsimp only [A]; simp_rw [multipleOlsResidual_singleCol_one_armIdx y]
   exact sum_armIdx_eq_sum_olsArmSet Z z (fun i ↦ (y i - olsArmMean Z y z) ^ 2)
 
@@ -1206,12 +1212,12 @@ theorem treatmentSandwichBlock_apply_one {ι : Type*} [Fintype ι]
   have htr : (∑ i : ι, (if Z i then (1 : ℝ) else 0) * u i ^ 2) =
       ∑ i ∈ olsArmSet Z true, u i ^ 2 := by
     rw [sum_univ_eq_sum_armIdx_true_add_false Z]
-    have h₁ : (∑ j : ArmIdx Z true, (if Z j.1 then (1 : ℝ) else 0) * u j.1 ^ 2) =
+    have h₁ : (∑ j : ArmIdx Z true, (if Z j.val then (1 : ℝ) else 0) * u j.val ^ 2) =
         ∑ i ∈ olsArmSet Z true, u i ^ 2 := by
       rw [← sum_armIdx_eq_sum_olsArmSet Z true (fun i ↦ u i ^ 2)]
-      exact Finset.sum_congr rfl fun j _ ↦ by simp [j.2]
-    have h₀ : (∑ j : ArmIdx Z false, (if Z j.1 then (1 : ℝ) else 0) * u j.1 ^ 2) = 0 :=
-      Finset.sum_eq_zero fun j _ ↦ by simp [j.2]
+      exact Finset.sum_congr rfl fun j _ ↦ by simp [j.property]
+    have h₀ : (∑ j : ArmIdx Z false, (if Z j.val then (1 : ℝ) else 0) * u j.val ^ 2) = 0 :=
+      Finset.sum_eq_zero fun j _ ↦ by simp [j.property]
     rw [h₁, h₀, add_zero]
   dsimp [G₁₁, H₁₁]; rw [hn_eq, htot, htr]
   exact treatmentGramBlock_inv_mul_meatBlock_apply_one hn₁ hn₀ _ _

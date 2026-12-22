@@ -33,6 +33,11 @@ local-ANR theorem, covering/pullback/finite-free quotient transfers, and witness
   `IsCoveringMap.isAbsoluteNeighborhoodRetractForMetrizable_pullback`,
   `TopologicalSpace.isAbsoluteNeighborhoodRetractForMetrizable_orbitRelQuotient_iff_of_free`,
   `TopologicalSpace.not_isAbsoluteNeighborhoodRetractForMetrizable_harmonicCompactum`
+
+## References
+
+* Nicolas Monod, Omer Tamuz, Lizzy Teryoshin, *Groups with the fixed-point property*,
+  arXiv:2610.18070 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -171,7 +176,7 @@ private lemma lipschitzWith_finset_inf_dist {S : Finset Y} (hS : S.Nonempty) :
 /-- Separation of points for the bounded-Lipschitz norm on `BoundedLipschitzFree Y`. -/
 theorem eq_zero_of_blNorm_eq_zero {μ : BoundedLipschitzFree Y} (h : μ.blNorm = 0) : μ = 0 := by
   classical
-  ext y₀; simp only [toFinsupp_zero, Finsupp.coe_zero, Pi.zero_apply]; by_contra hy₀
+  ext y₀; simp only [toFinsupp_zero, FunLike.coe_zero, Pi.zero_apply]; by_contra hy₀
   let T : Finset Y := μ.toFinsupp.support.erase y₀
   obtain ⟨r, hr0, hr1, hrT⟩ : ∃ r : ℝ, 0 < r ∧ r ≤ 1 ∧ ∀ z ∈ T, r ≤ dist y₀ z := by
     rcases T.eq_empty_or_nonempty with hT | hT
@@ -318,7 +323,7 @@ theorem isClosedEmbedding_boundedLipschitzEmbedding {Y : Type u} [MetricSpace Y]
       obtain ⟨x, hx1, hx2⟩ := hs (ε / 2) (half_pos hε)
       have htri := dist_triangle μ (boundedLipschitzEmbedding x) (boundedLipschitzEmbedding s)
       rw [dist_boundedLipschitzEmbedding] at htri; linarith [min_le_right 2 (dist x s)]
-    · push Not at hex; choose ε hε_pos hε_sep using fun s : S ↦ hex s.1 s.2
+    · push Not at hex; choose ε hε_pos hε_sep using fun s : S ↦ hex s.val s.property
       let r₀ : ℝ := S.attach.inf' (Finset.attach_nonempty_iff.mpr hS_ne) fun s ↦ ε s
       have hr_pos : 0 < min 1 r₀ := lt_min one_pos ((Finset.lt_inf'_iff _).mpr fun s _ ↦ hε_pos s)
       obtain ⟨_, ⟨x, rfl⟩, hx_dist⟩ := Metric.mem_closure_iff.mp hμ (min 1 r₀ / 2) (half_pos hr_pos)
@@ -362,7 +367,8 @@ spaces in `Type u`. -/
 def IsAbsoluteNeighborhoodExtensorForMetrizable (Y : Type u) [TopologicalSpace Y] : Prop :=
   ∀ ⦃Z : Type u⦄ [TopologicalSpace Z] [MetrizableSpace Z] ⦃A : Set Z⦄,
     IsClosed A → ∀ f : C(A, Y),
-      ∃ (U : Set Z) (_ : IsOpen U) (hAU : A ⊆ U) (F : C(U, Y)), ∀ x : A, F ⟨x.1, hAU x.2⟩ = f x
+      ∃ (U : Set Z) (_ : IsOpen U) (hAU : A ⊆ U)
+          (F : C(U, Y)), ∀ x : A, F ⟨x.val, hAU x.property⟩ = f x
 
 /-- Definitional characterization of `IsAbsoluteNeighborhoodExtensorForMetrizable`. -/
 @[grind =]
@@ -371,7 +377,7 @@ lemma isAbsoluteNeighborhoodExtensorForMetrizable_iff (Y : Type u) [TopologicalS
       ∀ ⦃Z : Type u⦄ [TopologicalSpace Z] [MetrizableSpace Z] ⦃A : Set Z⦄,
         IsClosed A → ∀ f : C(A, Y),
           ∃ (U : Set Z) (_ : IsOpen U) (hAU : A ⊆ U) (F : C(U, Y)),
-            ∀ x : A, F ⟨x.1, hAU x.2⟩ = f x := Iff.rfl
+            ∀ x : A, F ⟨x.val, hAU x.property⟩ = f x := Iff.rfl
 
 /-- Borsuk's canonical definition of $\mathrm{ANR}(\mathfrak{M})$: $Y$ is metrizable and every
 closed embedding into a metrizable space in `Type u` is a neighborhood retract. -/
@@ -401,14 +407,14 @@ theorem IsAbsoluteNeighborhoodRetractForMetrizable.metrizableSpace {Y : Type u}
 theorem isAbsoluteNeighborhoodExtensorForMetrizable_of_isEmpty (Y : Type u) [TopologicalSpace Y]
     [IsEmpty Y] : IsAbsoluteNeighborhoodExtensorForMetrizable Y :=
   fun _ _ _ _ _ f ↦ ⟨∅, isOpen_empty, fun z hz ↦ isEmptyElim (f ⟨z, hz⟩),
-    ⟨fun x ↦ False.elim x.2, continuous_of_discreteTopology⟩, fun x ↦ isEmptyElim (f x)⟩
+    ⟨fun x ↦ False.elim x.property, continuous_of_discreteTopology⟩, fun x ↦ isEmptyElim (f x)⟩
 
 /-- Every empty topological space is in $\mathrm{ANR}(\mathfrak{M})$. -/
 theorem isAbsoluteNeighborhoodRetractForMetrizable_of_isEmpty (Y : Type u) [TopologicalSpace Y]
     [IsEmpty Y] : IsAbsoluteNeighborhoodRetractForMetrizable Y := by
   have : DiscreteTopology Y := Subsingleton.discreteTopology
   exact ⟨inferInstance, fun _ _ _ _ _ ↦ ⟨∅, isOpen_empty, by rintro _ ⟨y, _⟩; exact isEmptyElim y,
-    ⟨fun x ↦ False.elim x.2, continuous_of_discreteTopology⟩, fun y ↦ isEmptyElim y⟩⟩
+    ⟨fun x ↦ False.elim x.property, continuous_of_discreteTopology⟩, fun y ↦ isEmptyElim y⟩⟩
 
 /-- Every metrizable space in $\mathrm{ANE}(\mathfrak{M})$ is in $\mathrm{ANR}(\mathfrak{M})$. -/
 theorem isAbsoluteNeighborhoodRetractForMetrizable_of_metrizableSpace_of_extensor {Y : Type u}
@@ -417,7 +423,7 @@ theorem isAbsoluteNeighborhoodRetractForMetrizable_of_metrizableSpace_of_extenso
     IsAbsoluteNeighborhoodRetractForMetrizable Y := by
   refine ⟨inferInstance, fun _ _ _ e he ↦ ?_⟩
   let eh : Y ≃ₜ Set.range e := he.isEmbedding.toHomeomorph
-  obtain ⟨U, hU, hrangeU, r, hr⟩ := hY he.isClosed_range (eh.symm : C(Set.range e, Y))
+  obtain ⟨U, hU, hrangeU, r, hr⟩ := hY he.isClosed_range eh.symm.toContinuousMap
   exact ⟨U, hU, hrangeU, r, fun y ↦ (hr (eh y)).trans (eh.symm_apply_apply y)⟩
 
 private lemma exists_extension_of_normedSpace_retract {Y : Type u} [TopologicalSpace Y]
@@ -427,17 +433,17 @@ private lemma exists_extension_of_normedSpace_retract {Y : Type u} [TopologicalS
     {Z : Type v} [TopologicalSpace Z] [MetrizableSpace Z] {A : Set Z} (hA : IsClosed A)
     (f : C(A, Y)) :
     ∃ (U : Set Z) (_ : IsOpen U) (hAU : A ⊆ U) (F : C(U, Y)),
-      ∀ x : A, F ⟨x.1, hAU x.2⟩ = f x := by
+      ∀ x : A, F ⟨x.val, hAU x.property⟩ = f x := by
   rcases isEmpty_or_nonempty A with _ | _
   · exact ⟨∅, isOpen_empty, (Set.eq_empty_of_isEmpty A).le,
-      ⟨fun x ↦ False.elim x.2, continuous_of_discreteTopology⟩, fun x ↦ isEmptyElim x⟩
+      ⟨fun x ↦ False.elim x.property, continuous_of_discreteTopology⟩, fun x ↦ isEmptyElim x⟩
   · obtain ⟨G, hG, -⟩ := dugundji_extension_space hA (ContinuousMap.comp ⟨ι, hι.continuous⟩ f)
     have hAU : A ⊆ G ⁻¹' N := fun z hz ↦ by
       change G z ∈ N; exact congr($(hG) ⟨z, hz⟩) ▸ hrange ⟨f ⟨z, hz⟩, rfl⟩
     let G_U : C(G ⁻¹' N, N) :=
-      ⟨fun u ↦ ⟨G u.1, u.2⟩, (G.continuous.comp continuous_subtype_val).subtype_mk _⟩
+      ⟨fun u ↦ ⟨G u.val, u.property⟩, (G.continuous.comp continuous_subtypeVal).subtype_mk _⟩
     exact ⟨G ⁻¹' N, hN.preimage G.continuous, hAU, r.comp G_U, fun x ↦
-      (congrArg r (Subtype.ext congr($(hG) x) : G_U ⟨x.1, hAU x.2⟩ =
+      (congrArg r (Subtype.ext congr($(hG) x) : G_U ⟨x.val, hAU x.property⟩ =
         ⟨ι (f x), hrange ⟨f x, rfl⟩⟩)).trans (hr (f x))⟩
 
 /-- **Borsuk–Dugundji cross-universe neighborhood extension**: every continuous map from a closed
@@ -447,7 +453,7 @@ theorem IsAbsoluteNeighborhoodRetractForMetrizable.exists_extension {Y : Type u}
     [TopologicalSpace Y] (hY : IsAbsoluteNeighborhoodRetractForMetrizable Y) {Z : Type v}
     [TopologicalSpace Z] [MetrizableSpace Z] {A : Set Z} (hA : IsClosed A) (f : C(A, Y)) :
     ∃ (U : Set Z) (_ : IsOpen U) (hAU : A ⊆ U) (F : C(U, Y)),
-      ∀ x : A, F ⟨x.1, hAU x.2⟩ = f x := by
+      ∀ x : A, F ⟨x.val, hAU x.property⟩ = f x := by
   have : MetrizableSpace Y := hY.metrizableSpace
   obtain ⟨E, _, _, ι, hι⟩ := exists_isClosedEmbedding_normedSpace Y
   obtain ⟨N, hN, hrange, r, hr⟩ := hY.2 hι
@@ -508,10 +514,11 @@ theorem isAbsoluteNeighborhoodRetractForMetrizable_iff_exists_normedSpace_retrac
 
 private def subtypePreimageHomeomorph {X : Type*} [TopologicalSpace X] {S T : Set X} (hTS : T ⊆ S) :
     ↥((Subtype.val : ↥S → X) ⁻¹' T) ≃ₜ ↥T :=
-  { toFun := fun x ↦ ⟨x.1.1, x.2⟩, invFun := fun y ↦ ⟨⟨y.1, hTS y.2⟩, y.2⟩
+  { toFun := fun x ↦ ⟨x.val.val, x.property⟩, invFun :=
+      fun y ↦ ⟨⟨y.val, hTS y.property⟩, y.property⟩
     left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
-    continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-    continuous_invFun := (continuous_subtype_val.subtype_mk _).subtype_mk _ }
+    continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+    continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
 
 /-- Every absolute retract for metrizable spaces is in $\mathrm{ANR}(\mathfrak{M})$. -/
 theorem IsAbsoluteRetractForMetrizable.isAbsoluteNeighborhoodRetractForMetrizable {Y : Type u}
@@ -519,7 +526,7 @@ theorem IsAbsoluteRetractForMetrizable.isAbsoluteNeighborhoodRetractForMetrizabl
     IsAbsoluteNeighborhoodRetractForMetrizable Y :=
   ⟨hY.metrizableSpace, fun Z _ _ e he ↦
     let ⟨r, hr⟩ := hY.2 Z e he
-    ⟨Set.univ, isOpen_univ, subset_univ _, r.comp ⟨Subtype.val, continuous_subtype_val⟩, hr⟩⟩
+    ⟨Set.univ, isOpen_univ, subset_univ _, r.comp ⟨Subtype.val, continuous_subtypeVal⟩, hr⟩⟩
 
 /-- Every metrizable convex subset of a locally convex real TVS (empty or nonempty) is in
 $\mathrm{ANR}(\mathfrak{M})$. -/
@@ -567,8 +574,8 @@ theorem IsAbsoluteNeighborhoodRetractForMetrizable.prod {X : Type u} {Y : Type v
     f ↦ ?_
   obtain ⟨U₁, hU₁, hAU₁, F₁, hF₁⟩ := hX.exists_extension hA (ContinuousMap.fst.comp f)
   obtain ⟨U₂, hU₂, hAU₂, F₂, hF₂⟩ := hY.exists_extension hA (ContinuousMap.snd.comp f)
-  let j₁ : C(↥(U₁ ∩ U₂), U₁) := ⟨fun u ↦ ⟨u.1, u.2.1⟩, continuous_subtype_val.subtype_mk _⟩
-  let j₂ : C(↥(U₁ ∩ U₂), U₂) := ⟨fun u ↦ ⟨u.1, u.2.2⟩, continuous_subtype_val.subtype_mk _⟩
+  let j₁ : C(↥(U₁ ∩ U₂), U₁) := ⟨fun u ↦ ⟨u.val, u.property.1⟩, continuous_subtypeVal.subtype_mk _⟩
+  let j₂ : C(↥(U₁ ∩ U₂), U₂) := ⟨fun u ↦ ⟨u.val, u.property.2⟩, continuous_subtypeVal.subtype_mk _⟩
   exact ⟨U₁ ∩ U₂, hU₁.inter hU₂, subset_inter hAU₁ hAU₂, (F₁.comp j₁).prodMk (F₂.comp j₂),
     fun x ↦ Prod.ext (hF₁ x) (hF₂ x)⟩
 
@@ -580,21 +587,21 @@ theorem _root_.IsOpen.isAbsoluteNeighborhoodRetractForMetrizable {Y : Type u} [T
   refine isAbsoluteNeighborhoodRetractForMetrizable_of_metrizableSpace_of_extensor fun Z _ _ A hA
     f ↦ ?_
   obtain ⟨U, hU, hAU, F, hF⟩ :=
-    hY.exists_extension hA (ContinuousMap.comp ⟨Subtype.val, continuous_subtype_val⟩ f)
+    hY.exists_extension hA (ContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩ f)
   let V : Set Z := Subtype.val '' (F ⁻¹' W)
   have hAV : A ⊆ V := fun z hz ↦
-    ⟨⟨z, hAU hz⟩, by change F ⟨z, hAU hz⟩ ∈ W; rw [hF ⟨z, hz⟩]; exact (f ⟨z, hz⟩).2, rfl⟩
-  have hVU : V ⊆ U := by rintro _ ⟨u, -, rfl⟩; exact u.2
-  have hFV : ∀ v : V, F ⟨v.1, hVU v.2⟩ ∈ W := by rintro ⟨_, ⟨_, hu, rfl⟩⟩; exact hu
-  exact ⟨V, hU.isOpenMap_subtype_val _ (hW.preimage F.continuous), hAV,
-    ⟨fun v ↦ ⟨F ⟨v.1, hVU v.2⟩, hFV v⟩,
-      (F.continuous.comp (continuous_subtype_val.subtype_mk _)).subtype_mk _⟩,
+    ⟨⟨z, hAU hz⟩, by change F ⟨z, hAU hz⟩ ∈ W; rw [hF ⟨z, hz⟩]; exact (f ⟨z, hz⟩).property, rfl⟩
+  have hVU : V ⊆ U := by rintro _ ⟨u, -, rfl⟩; exact u.property
+  have hFV : ∀ v : V, F ⟨v.val, hVU v.property⟩ ∈ W := by rintro ⟨_, ⟨_, hu, rfl⟩⟩; exact hu
+  exact ⟨V, hU.isOpenMap_subtypeVal _ (hW.preimage F.continuous), hAV,
+    ⟨fun v ↦ ⟨F ⟨v.val, hVU v.property⟩, hFV v⟩,
+      (F.continuous.comp (continuous_subtypeVal.subtype_mk _)).subtype_mk _⟩,
     fun x ↦ Subtype.ext (hF x)⟩
 
 private lemma isOpen_anr_of_subset {X : Type u} [TopologicalSpace X] {S T : Set X}
     (hT : IsOpen T) (hTS : T ⊆ S) (hS : IsAbsoluteNeighborhoodRetractForMetrizable ↥S) :
     IsAbsoluteNeighborhoodRetractForMetrizable ↥T :=
-  ((hT.preimage continuous_subtype_val).isAbsoluteNeighborhoodRetractForMetrizable hS).of_homeomorph
+  ((hT.preimage continuous_subtypeVal).isAbsoluteNeighborhoodRetractForMetrizable hS).of_homeomorph
     (subtypePreimageHomeomorph hTS)
 
 private lemma continuous_pasting_of_isClosed {W Y : Type*} [TopologicalSpace W]
@@ -629,7 +636,7 @@ theorem IsAbsoluteRetractForMetrizable.contractibleSpace {Y : Type u} [Topologic
   exact ⟨r 0, ⟨{
     toFun := fun p ↦ r ((1 - (p.1 : ℝ)) • ι p.2)
     continuous_toFun := r.continuous.comp
-      (((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
+      (((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
         (hι.continuous.comp continuous_snd)))
     map_zero_left := fun y ↦ by simp [hr y]
     map_one_left := fun y ↦ by simp }⟩⟩
@@ -653,15 +660,15 @@ theorem
     ⟨fun z ↦ ⟨1 - ψ z, by constructor <;> linarith [(hψ_Icc z).1, (hψ_Icc z).2]⟩, by fun_prop⟩
   obtain ⟨F, hF_cl, -⟩ := continuous_pasting_of_isClosed isClosed_closure hV_open.isClosed_compl
     (Set.eq_univ_of_forall fun z ↦ (em (z ∈ V)).elim (fun h ↦ Or.inl (subset_closure h)) Or.inr)
-    ⟨fun z ↦ H (τ z.1, G ⟨z.1, hclVU z.2⟩), H.continuous.comp
-      ((τ.continuous.comp continuous_subtype_val).prodMk
-        (G.continuous.comp (continuous_subtype_val.subtype_mk _)))⟩
+    ⟨fun z ↦ H (τ z.val, G ⟨z.val, hclVU z.property⟩), H.continuous.comp
+      ((τ.continuous.comp continuous_subtypeVal).prodMk
+        (G.continuous.comp (continuous_subtypeVal.subtype_mk _)))⟩
     (ContinuousMap.const _ y₀) fun z hcl hnV ↦ by
       change H (τ z, G ⟨z, hclVU hcl⟩) = y₀
       rw [show τ z = 1 from Subtype.ext (by simp [τ, hψ_compl hnV])]; exact hH1 _
-  refine ⟨F, ContinuousMap.ext fun x ↦ (hF_cl x.1 (subset_closure (hAV x.2))).trans ?_⟩
-  change H (τ x.1, G ⟨x.1, hclVU (subset_closure (hAV x.2))⟩) = f x
-  rw [show τ x.1 = 0 from Subtype.ext (by simp [τ, hψA x.2])]; exact (hH0 _).trans (hG x)
+  refine ⟨F, ContinuousMap.ext fun x ↦ (hF_cl x.val (subset_closure (hAV x.property))).trans ?_⟩
+  change H (τ x.val, G ⟨x.val, hclVU (subset_closure (hAV x.property))⟩) = f x
+  rw [show τ x.val = 0 from Subtype.ext (by simp [τ, hψA x.property])]; exact (hH0 _).trans (hG x)
 
 /-- **Contractible-ANR characterization of metrizable ARs**: a topological space belongs to
 $\mathrm{AR}(\mathfrak{M})$ if and only if it is contractible and belongs to
@@ -690,59 +697,61 @@ private lemma exists_extension_of_closed_cover {Y : Type u} [TopologicalSpace Y]
     (h₁₂ : IsAbsoluteNeighborhoodRetractForMetrizable ↥(X₁ ∩ X₂))
     {Z : Type v} [TopologicalSpace Z] [MetrizableSpace Z] {A : Set Z} (hA : IsClosed A)
     {M₁ M₂ : Set Z} (hM₁ : IsClosed M₁) (hM₂ : IsClosed M₂) (hMcov : M₁ ∪ M₂ = Set.univ)
-    (f : C(A, Y)) (hf₁ : ∀ x : A, x.1 ∈ M₁ → f x ∈ X₁) (hf₂ : ∀ x : A, x.1 ∈ M₂ → f x ∈ X₂) :
+    (f : C(A, Y)) (hf₁ : ∀ x : A, x.val ∈ M₁ → f x ∈ X₁) (hf₂ : ∀ x : A, x.val ∈ M₂ → f x ∈ X₂) :
     ∃ (U : Set Z) (_ : IsOpen U) (hAU : A ⊆ U) (F : C(U, Y)),
-      ∀ x : A, F ⟨x.1, hAU x.2⟩ = f x := by
+      ∀ x : A, F ⟨x.val, hAU x.property⟩ = f x := by
   let : MetricSpace Z := metrizableSpaceMetric Z
   let M₀ : Set Z := M₁ ∩ M₂
   have hM₀_cl : IsClosed M₀ := hM₁.inter hM₂
-  have hA₀_cl : IsClosed ((Subtype.val : ↥M₀ → Z) ⁻¹' A) := hA.preimage continuous_subtype_val
+  have hA₀_cl : IsClosed ((Subtype.val : ↥M₀ → Z) ⁻¹' A) := hA.preimage continuous_subtypeVal
   obtain ⟨U₀, hU₀_open, hAU₀, F₀, hF₀⟩ := h₁₂.exists_extension hA₀_cl
-    ⟨fun x ↦ ⟨f ⟨x.1.1, x.2⟩, hf₁ ⟨x.1.1, x.2⟩ x.1.2.1, hf₂ ⟨x.1.1, x.2⟩ x.1.2.2⟩,
-      (f.continuous.comp ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk
+    ⟨fun x ↦ ⟨f ⟨x.val.val, x.property⟩, hf₁ ⟨x.val.val, x.property⟩ x.val.property.1, hf₂
+        ⟨x.val.val, x.property⟩ x.val.property.2⟩,
+      (f.continuous.comp ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk
         _)).subtype_mk _⟩
   obtain ⟨V₀, hV₀_open, hAV₀, hclV₀⟩ := normal_exists_closure_subset hA₀_cl hU₀_open hAU₀
   let L : Set Z := Subtype.val '' closure V₀
-  have hL_cl : IsClosed L := hM₀_cl.isClosedMap_subtype_val _ isClosed_closure
-  have hL_M₀ : ∀ z ∈ L, z ∈ M₀ := by rintro _ ⟨u, -, rfl⟩; exact u.2
+  have hL_cl : IsClosed L := hM₀_cl.isClosedMap_subtypeVal _ isClosed_closure
+  have hL_M₀ : ∀ z ∈ L, z ∈ M₀ := by rintro _ ⟨u, -, rfl⟩; exact u.property
   have hL_mem : ∀ (z : Z) (hz : z ∈ M₀), z ∈ L → (⟨z, hz⟩ : ↥M₀) ∈ closure V₀ := by
     rintro z hz ⟨u, hu, hzeq⟩; exact (Subtype.ext hzeq.symm : (⟨z, hz⟩ : ↥M₀) = u) ▸ hu
   have hex_branch : ∀ (M : Set Z) (X' : Set Y), IsClosed M →
       IsAbsoluteNeighborhoodRetractForMetrizable ↥X' →
-      (∀ x : A, x.1 ∈ M → f x ∈ X') → (∀ y : ↥(X₁ ∩ X₂), y.1 ∈ X') →
+      (∀ x : A, x.val ∈ M → f x ∈ X') → (∀ y : ↥(X₁ ∩ X₂), y.val ∈ X') →
       ∃ (W : Set ↥M) (_ : IsOpen W) (hKW : (Subtype.val : ↥M → Z) ⁻¹' (A ∪ L) ⊆ W)
         (Fm : C(W, ↥X')),
-        (∀ (m : ↥M) (hmA : m.1 ∈ A), (Fm ⟨m, hKW (Or.inl hmA)⟩ : Y) = f ⟨m.1, hmA⟩) ∧
-        (∀ (m : ↥M) (hmL : m.1 ∈ L), (Fm ⟨m, hKW (Or.inr hmL)⟩ : Y) =
-          (F₀ ⟨⟨m.1, hL_M₀ m.1 hmL⟩, hclV₀ (hL_mem m.1 (hL_M₀ m.1 hmL) hmL)⟩).1) :=
+        (∀ (m : ↥M) (hmA : m.val ∈ A), (Fm ⟨m, hKW (Or.inl hmA)⟩ : Y) = f ⟨m.val, hmA⟩) ∧
+        (∀ (m : ↥M) (hmL : m.val ∈ L), (Fm ⟨m, hKW (Or.inr hmL)⟩ : Y) =
+          (F₀ ⟨⟨m.val, hL_M₀ m.val hmL⟩, hclV₀ (hL_mem m.val (hL_M₀ m.val hmL) hmL)⟩).val) :=
     fun M X' _ hX' hfM hsubX' ↦ by
       let K : Set ↥M := (Subtype.val : ↥M → Z) ⁻¹' (A ∪ L)
-      let g_A : C((fun k : K ↦ k.1.1) ⁻¹' A, ↥X') :=
-        ⟨fun c ↦ ⟨f ⟨c.1.1.1, c.2⟩, hfM ⟨c.1.1.1, c.2⟩ c.1.1.2⟩,
-          (f.continuous.comp ((continuous_subtype_val.comp
-            (continuous_subtype_val.comp continuous_subtype_val)).subtype_mk _)).subtype_mk _⟩
-      let g_L : C((fun k : K ↦ k.1.1) ⁻¹' L, ↥X') :=
+      let g_A : C((fun k : K ↦ k.val.val) ⁻¹' A, ↥X') :=
+        ⟨fun c ↦ ⟨f ⟨c.val.val.val, c.property⟩, hfM ⟨c.val.val.val, c.property⟩
+            c.val.val.property⟩,
+          (f.continuous.comp ((continuous_subtypeVal.comp
+            (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _)).subtype_mk _⟩
+      let g_L : C((fun k : K ↦ k.val.val) ⁻¹' L, ↥X') :=
         ⟨fun c ↦
-          let u : ↥M₀ := ⟨c.1.1.1, hL_M₀ c.1.1.1 c.2⟩
-          ⟨(F₀ ⟨u, hclV₀ (hL_mem c.1.1.1 u.2 c.2)⟩).1,
-            hsubX' (F₀ ⟨u, hclV₀ (hL_mem c.1.1.1 u.2 c.2)⟩)⟩,
-          ((continuous_subtype_val.comp F₀.continuous).comp (((continuous_subtype_val.comp
-            (continuous_subtype_val.comp continuous_subtype_val)).subtype_mk _).subtype_mk
+          let u : ↥M₀ := ⟨c.val.val.val, hL_M₀ c.val.val.val c.property⟩
+          ⟨(F₀ ⟨u, hclV₀ (hL_mem c.val.val.val u.property c.property)⟩).val,
+            hsubX' (F₀ ⟨u, hclV₀ (hL_mem c.val.val.val u.property c.property)⟩)⟩,
+          ((continuous_subtypeVal.comp F₀.continuous).comp (((continuous_subtypeVal.comp
+            (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _).subtype_mk
             _)).subtype_mk _⟩
       obtain ⟨gm, hgm_A, hgm_L⟩ := continuous_pasting_of_isClosed
-        (hA.preimage (continuous_subtype_val.comp continuous_subtype_val))
-        (hL_cl.preimage (continuous_subtype_val.comp continuous_subtype_val))
-        (Set.eq_univ_of_forall fun k ↦ k.2) g_A g_L fun k hkA hkL ↦
-          Subtype.ext (congrArg Subtype.val (hF₀ ⟨⟨k.1.1, hL_M₀ k.1.1 hkL⟩, hkA⟩)).symm
+        (hA.preimage (continuous_subtypeVal.comp continuous_subtypeVal))
+        (hL_cl.preimage (continuous_subtypeVal.comp continuous_subtypeVal))
+        (Set.eq_univ_of_forall fun k ↦ k.property) g_A g_L fun k hkA hkL ↦
+          Subtype.ext (congrArg Subtype.val (hF₀ ⟨⟨k.val.val, hL_M₀ k.val.val hkL⟩, hkA⟩)).symm
       obtain ⟨W, hW_open, hKW, Fm, hFm⟩ :=
-        hX'.exists_extension ((hA.union hL_cl).preimage continuous_subtype_val) gm
+        hX'.exists_extension ((hA.union hL_cl).preimage continuous_subtypeVal) gm
       exact ⟨W, hW_open, hKW, Fm,
         fun m hmA ↦ (congrArg Subtype.val (hFm ⟨m, Or.inl hmA⟩)).trans
           (congrArg Subtype.val (hgm_A ⟨m, Or.inl hmA⟩ hmA)),
         fun m hmL ↦ (congrArg Subtype.val (hFm ⟨m, Or.inr hmL⟩)).trans
           (congrArg Subtype.val (hgm_L ⟨m, Or.inr hmL⟩ hmL))⟩
-  obtain ⟨W₁, hW₁_open, hKW₁, F₁, hF₁_A, hF₁_L⟩ := hex_branch M₁ X₁ hM₁ h₁ hf₁ fun y ↦ y.2.1
-  obtain ⟨W₂, hW₂_open, hKW₂, F₂, hF₂_A, hF₂_L⟩ := hex_branch M₂ X₂ hM₂ h₂ hf₂ fun y ↦ y.2.2
+  obtain ⟨W₁, hW₁_open, hKW₁, F₁, hF₁_A, hF₁_L⟩ := hex_branch M₁ X₁ hM₁ h₁ hf₁ fun y ↦ y.property.1
+  obtain ⟨W₂, hW₂_open, hKW₂, F₂, hF₂_A, hF₂_L⟩ := hex_branch M₂ X₂ hM₂ h₂ hf₂ fun y ↦ y.property.2
   let U : Set Z :=
     (M₁ \ Subtype.val '' W₁)ᶜ ∩ (M₂ \ Subtype.val '' W₂)ᶜ ∩ (M₀ \ Subtype.val '' V₀)ᶜ
   have hU_open : IsOpen U :=
@@ -753,30 +762,34 @@ private lemma exists_extension_of_closed_cover {Y : Type u} [TopologicalSpace Y]
     ⟨⟨fun ⟨hz₁, hn⟩ ↦ hn ⟨⟨z, hz₁⟩, hKW₁ (Or.inl hz), rfl⟩,
       fun ⟨hz₂, hn⟩ ↦ hn ⟨⟨z, hz₂⟩, hKW₂ (Or.inl hz), rfl⟩⟩,
      fun ⟨hz₀, hn⟩ ↦ hn ⟨⟨z, hz₀⟩, hAV₀ hz, rfl⟩⟩
-  have hU₁ : ∀ (u : U) (h₁ : u.1 ∈ M₁), (⟨u.1, h₁⟩ : ↥M₁) ∈ W₁ := fun u h₁ ↦ by
+  have hU₁ : ∀ (u : U) (h₁ : u.val ∈ M₁), (⟨u.val, h₁⟩ : ↥M₁) ∈ W₁ := fun u h₁ ↦ by
     by_contra hn
-    exact u.2.1.1 ⟨h₁, fun ⟨w, hw, hweq⟩ ↦ hn ((Subtype.ext hweq.symm : ⟨u.1, h₁⟩ = w) ▸ hw)⟩
-  have hU₂ : ∀ (u : U) (h₂ : u.1 ∈ M₂), (⟨u.1, h₂⟩ : ↥M₂) ∈ W₂ := fun u h₂ ↦ by
+    exact u.property.1.1 ⟨h₁, fun ⟨w, hw, hweq⟩ ↦ hn ((Subtype.ext hweq.symm : ⟨u.val, h₁⟩ =
+        w) ▸ hw)⟩
+  have hU₂ : ∀ (u : U) (h₂ : u.val ∈ M₂), (⟨u.val, h₂⟩ : ↥M₂) ∈ W₂ := fun u h₂ ↦ by
     by_contra hn
-    exact u.2.1.2 ⟨h₂, fun ⟨w, hw, hweq⟩ ↦ hn ((Subtype.ext hweq.symm : ⟨u.1, h₂⟩ = w) ▸ hw)⟩
+    exact u.property.1.2 ⟨h₂, fun ⟨w, hw, hweq⟩ ↦ hn ((Subtype.ext hweq.symm : ⟨u.val, h₂⟩ =
+        w) ▸ hw)⟩
   have hMcov_mem : ∀ z : Z, z ∈ M₁ ∨ z ∈ M₂ := fun z ↦ by
     have hz : z ∈ Set.univ := mem_univ z; rwa [← hMcov] at hz
   let d₁ : C((Subtype.val : U → Z) ⁻¹' M₁, Y) :=
-    ⟨fun d ↦ (F₁ ⟨⟨d.1.1, d.2⟩, hU₁ d.1 d.2⟩).1, continuous_subtype_val.comp (F₁.continuous.comp
-      (((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _).subtype_mk _))⟩
+    ⟨fun d ↦ (F₁ ⟨⟨d.val.val, d.property⟩, hU₁ d.val d.property⟩).val, continuous_subtypeVal.comp
+        (F₁.continuous.comp
+      (((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _).subtype_mk _))⟩
   let d₂ : C((Subtype.val : U → Z) ⁻¹' M₂, Y) :=
-    ⟨fun d ↦ (F₂ ⟨⟨d.1.1, d.2⟩, hU₂ d.1 d.2⟩).1, continuous_subtype_val.comp (F₂.continuous.comp
-      (((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _).subtype_mk _))⟩
+    ⟨fun d ↦ (F₂ ⟨⟨d.val.val, d.property⟩, hU₂ d.val d.property⟩).val, continuous_subtypeVal.comp
+        (F₂.continuous.comp
+      (((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _).subtype_mk _))⟩
   obtain ⟨F, hF_l, hF_r⟩ := continuous_pasting_of_isClosed
-    (hM₁.preimage continuous_subtype_val) (hM₂.preimage continuous_subtype_val)
-    (Set.eq_univ_of_forall fun u ↦ hMcov_mem u.1) d₁ d₂ fun u hu₁ hu₂ ↦ by
-      have huV₀ : u.1 ∈ Subtype.val '' V₀ := by by_contra hn; exact u.2.2 ⟨⟨hu₁, hu₂⟩, hn⟩
-      exact (hF₁_L ⟨u.1, hu₁⟩ (image_mono subset_closure huV₀)).trans
-        (hF₂_L ⟨u.1, hu₂⟩ (image_mono subset_closure huV₀)).symm
+    (hM₁.preimage continuous_subtypeVal) (hM₂.preimage continuous_subtypeVal)
+    (Set.eq_univ_of_forall fun u ↦ hMcov_mem u.val) d₁ d₂ fun u hu₁ hu₂ ↦ by
+      have huV₀ : u.val ∈ Subtype.val '' V₀ := by by_contra hn; exact u.property.2 ⟨⟨hu₁, hu₂⟩, hn⟩
+      exact (hF₁_L ⟨u.val, hu₁⟩ (image_mono subset_closure huV₀)).trans
+        (hF₂_L ⟨u.val, hu₂⟩ (image_mono subset_closure huV₀)).symm
   refine ⟨U, hU_open, hAU, F, fun x ↦ ?_⟩
-  rcases hMcov_mem x.1 with hx₁ | hx₂
-  · exact (hF_l ⟨x.1, hAU x.2⟩ hx₁).trans (hF₁_A ⟨x.1, hx₁⟩ x.2)
-  · exact (hF_r ⟨x.1, hAU x.2⟩ hx₂).trans (hF₂_A ⟨x.1, hx₂⟩ x.2)
+  rcases hMcov_mem x.val with hx₁ | hx₂
+  · exact (hF_l ⟨x.val, hAU x.property⟩ hx₁).trans (hF₁_A ⟨x.val, hx₁⟩ x.property)
+  · exact (hF_r ⟨x.val, hAU x.property⟩ hx₂).trans (hF₂_A ⟨x.val, hx₂⟩ x.property)
 
 /-- **Borsuk's closed gluing theorem**: if a metrizable space $X$ is covered by closed subsets
 $X_1, X_2$ with $X_1, X_2, X_1 \cap X_2 \in \mathrm{ANR}(\mathfrak{M})$, then
@@ -795,21 +808,21 @@ theorem isAbsoluteNeighborhoodRetractForMetrizable_of_isClosed_union {X : Type u
   let : MetricSpace Z := metrizableSpaceMetric Z
   let A₁ : Set Z := Subtype.val '' (f ⁻¹' X₁)
   let A₂ : Set Z := Subtype.val '' (f ⁻¹' X₂)
-  have hA₁_cl : IsClosed A₁ := hA.isClosedMap_subtype_val _ (hX₁_closed.preimage f.continuous)
-  have hA₂_cl : IsClosed A₂ := hA.isClosedMap_subtype_val _ (hX₂_closed.preimage f.continuous)
+  have hA₁_cl : IsClosed A₁ := hA.isClosedMap_subtypeVal _ (hX₁_closed.preimage f.continuous)
+  have hA₂_cl : IsClosed A₂ := hA.isClosedMap_subtypeVal _ (hX₂_closed.preimage f.continuous)
   rcases A₁.eq_empty_or_nonempty with hA₁0 | hA₁_ne
   · have hf₂ : ∀ x : A, f x ∈ X₂ := fun x ↦ (hcov_mem (f x)).resolve_left fun hx₁ ↦ by
-      have hm : x.1 ∈ A₁ := ⟨x, hx₁, rfl⟩; rwa [hA₁0] at hm
+      have hm : x.val ∈ A₁ := ⟨x, hx₁, rfl⟩; rwa [hA₁0] at hm
     obtain ⟨U, hU, hAU, F₂, hF₂⟩ :=
       h₂.exists_extension hA ⟨fun x ↦ ⟨f x, hf₂ x⟩, f.continuous.subtype_mk _⟩
-    exact ⟨U, hU, hAU, ContinuousMap.comp ⟨Subtype.val, continuous_subtype_val⟩ F₂,
+    exact ⟨U, hU, hAU, ContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩ F₂,
       fun x ↦ congrArg Subtype.val (hF₂ x)⟩
   · rcases A₂.eq_empty_or_nonempty with hA₂0 | hA₂_ne
     · have hf₁ : ∀ x : A, f x ∈ X₁ := fun x ↦ (hcov_mem (f x)).resolve_right fun hx₂ ↦ by
-        have hm : x.1 ∈ A₂ := ⟨x, hx₂, rfl⟩; rwa [hA₂0] at hm
+        have hm : x.val ∈ A₂ := ⟨x, hx₂, rfl⟩; rwa [hA₂0] at hm
       obtain ⟨U, hU, hAU, F₁, hF₁⟩ :=
         h₁.exists_extension hA ⟨fun x ↦ ⟨f x, hf₁ x⟩, f.continuous.subtype_mk _⟩
-      exact ⟨U, hU, hAU, ContinuousMap.comp ⟨Subtype.val, continuous_subtype_val⟩ F₁,
+      exact ⟨U, hU, hAU, ContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩ F₁,
         fun x ↦ congrArg Subtype.val (hF₁ x)⟩
     · refine exists_extension_of_closed_cover h₁ h₂ h₁₂ hA
         (isClosed_le (continuous_infDist_pt (s := A₁)) (continuous_infDist_pt (s := A₂)))
@@ -817,15 +830,17 @@ theorem isAbsoluteNeighborhoodRetractForMetrizable_of_isClosed_union {X : Type u
         (Set.eq_univ_of_forall fun z ↦ le_total (infDist z A₁) (infDist z A₂)) f
         (fun x hxM₁ ↦ by
           by_cases hx₁ : f x ∈ X₁; · exact hx₁
-          have hxA₂ : x.1 ∈ A₂ := ⟨x, (hcov_mem (f x)).resolve_left hx₁, rfl⟩
-          have hle : infDist x.1 A₁ ≤ infDist x.1 A₂ := hxM₁; rw [infDist_zero_of_mem hxA₂] at hle
+          have hxA₂ : x.val ∈ A₂ := ⟨x, (hcov_mem (f x)).resolve_left hx₁, rfl⟩
+          have hle : infDist x.val A₁ ≤ infDist x.val A₂ :=
+              hxM₁; rw [infDist_zero_of_mem hxA₂] at hle
           obtain ⟨x', hx'₁, hxeq⟩ := (hA₁_cl.mem_iff_infDist_zero hA₁_ne).mpr
             (le_antisymm hle infDist_nonneg)
           exact (Subtype.ext hxeq : x' = x) ▸ hx'₁)
         (fun x hxM₂ ↦ by
           by_cases hx₂ : f x ∈ X₂; · exact hx₂
-          have hxA₁ : x.1 ∈ A₁ := ⟨x, (hcov_mem (f x)).resolve_right hx₂, rfl⟩
-          have hle : infDist x.1 A₂ ≤ infDist x.1 A₁ := hxM₂; rw [infDist_zero_of_mem hxA₁] at hle
+          have hxA₁ : x.val ∈ A₁ := ⟨x, (hcov_mem (f x)).resolve_right hx₂, rfl⟩
+          have hle : infDist x.val A₂ ≤ infDist x.val A₁ :=
+              hxM₂; rw [infDist_zero_of_mem hxA₁] at hle
           obtain ⟨x', hx'₂, hxeq⟩ := (hA₂_cl.mem_iff_infDist_zero hA₂_ne).mpr
             (le_antisymm hle infDist_nonneg)
           exact (Subtype.ext hxeq : x' = x) ▸ hx'₂)
@@ -852,10 +867,10 @@ theorem isAbsoluteNeighborhoodRetractForMetrizable_biUnion_of_isClosed_convex {E
     have ha_mem : a ∈ Finset.cons a t hat := Finset.mem_cons_self a t
     have h_inter_eq : ⋃ i ∈ t, (C a ∩ C i) = C a ∩ T := by ext z; simp [T]
     exact isAbsoluteNeighborhoodRetractForMetrizable_of_isClosed_union
-      ((hC_closed a ha_mem).preimage continuous_subtype_val)
+      ((hC_closed a ha_mem).preimage continuous_subtypeVal)
       ((isClosed_biUnion_finset fun i hi ↦ hC_closed i (Finset.mem_cons_of_mem hi)).preimage
-        continuous_subtype_val)
-      (Set.eq_univ_of_forall fun x ↦ (hS_eq ▸ x.2 : x.1 ∈ C a ∪ T))
+        continuous_subtypeVal)
+      (Set.eq_univ_of_forall fun x ↦ (hS_eq ▸ x.property : x.val ∈ C a ∪ T))
       ((isAbsoluteNeighborhoodRetractForMetrizable_of_convex (hC_conv a ha_mem)).of_homeomorph
         (subtypePreimageHomeomorph hsub₁).symm)
       ((ih (fun i hi ↦ hC_closed i (Finset.mem_cons_of_mem hi))
@@ -881,7 +896,7 @@ theorem _root_.AbstractSimplicialComplex.isAbsoluteNeighborhoodRetractForMetriza
     change IsClosed (c '' convexHull ℝ _); rw [c.image_convexHull]
     exact (((s.image fun v ↦ Finsupp.single v (1 : ℝ)).finite_toSet.image c).isCompact_convexHull
       ℝ).isClosed
-  have h_range_eq : Set.range (fun x : K.Realization ↦ (x.1 : ι → ℝ)) =
+  have h_range_eq : Set.range (fun x : K.Realization ↦ (x.val : ι → ℝ)) =
       ⋃ s ∈ hfin.toFinset, C s := by
     ext y; simp only [Set.mem_range, Set.mem_iUnion]; refine ⟨?_, ?_⟩
     · rintro ⟨⟨x, hx⟩, rfl⟩
@@ -919,18 +934,18 @@ theorem isAbsoluteNeighborhoodRetractForMetrizable_of_isOpen_union {X : Type u}
     rw [disjoint_left]; rintro _ ⟨x₁, hx₁, rfl⟩ ⟨x₂, hx₂, hxeq⟩
     exact (hcov_mem (f x₁)).elim hx₁ ((Subtype.ext hxeq : x₂ = x₁) ▸ hx₂)
   obtain ⟨φ, hφ₁, hφ₂, -⟩ := exists_continuous_zero_one_of_isClosed
-    (hA.isClosedMap_subtype_val _ (hU₁_open.isClosed_compl.preimage f.continuous))
-    (hA.isClosedMap_subtype_val _ (hU₂_open.isClosed_compl.preimage f.continuous)) hdisj
+    (hA.isClosedMap_subtypeVal _ (hU₁_open.isClosed_compl.preimage f.continuous))
+    (hA.isClosedMap_subtypeVal _ (hU₂_open.isClosed_compl.preimage f.continuous)) hdisj
   exact exists_extension_of_closed_cover h₁ h₂
     (isOpen_anr_of_subset (hU₁_open.inter hU₂_open) inter_subset_left h₁) hA
     (isClosed_le continuous_const φ.continuous) (isClosed_le φ.continuous continuous_const)
     (Set.eq_univ_of_forall fun z ↦ le_total (1 / 2 : ℝ) (φ z)) f
     (fun x hxM₁ ↦ by
-      by_contra hx₁; have h0 : φ x.1 = 0 := hφ₁ ⟨x, hx₁, rfl⟩
-      change (1 / 2 : ℝ) ≤ φ x.1 at hxM₁; linarith)
+      by_contra hx₁; have h0 : φ x.val = 0 := hφ₁ ⟨x, hx₁, rfl⟩
+      change (1 / 2 : ℝ) ≤ φ x.val at hxM₁; linarith)
     (fun x hxM₂ ↦ by
-      by_contra hx₂; have h1 : φ x.1 = 1 := hφ₂ ⟨x, hx₂, rfl⟩
-      change φ x.1 ≤ 1 / 2 at hxM₂; linarith)
+      by_contra hx₂; have h1 : φ x.val = 1 := hφ₂ ⟨x, hx₂, rfl⟩
+      change φ x.val ≤ 1 / 2 at hxM₂; linarith)
 
 /-- Pairwise-disjoint open union theorem for $\mathrm{ANR}(\mathfrak{M})$. -/
 theorem isAbsoluteNeighborhoodRetractForMetrizable_of_pairwise_disjoint_isOpen_iUnion
@@ -947,12 +962,12 @@ theorem isAbsoluteNeighborhoodRetractForMetrizable_of_pairwise_disjoint_isOpen_i
   let : MetricSpace Z := metrizableSpaceMetric Z
   let B : ι → Set Z := fun i ↦ Subtype.val '' (f ⁻¹' (U i)ᶜ)
   have hB_cl : ∀ i, IsClosed (B i) := fun i ↦
-    hA.isClosedMap_subtype_val _ ((hU_open i).isClosed_compl.preimage f.continuous)
+    hA.isClosedMap_subtypeVal _ ((hU_open i).isClosed_compl.preimage f.continuous)
   let r_s : ι → Z → ℝ := fun i z ↦ if (B i).Nonempty then infDist z (B i) / 2 else 1
-  let V : ι → Set Z := fun i ↦ ⋃ (x : A) (_ : f x ∈ U i), ball x.1 (r_s i x.1)
+  let V : ι → Set Z := fun i ↦ ⋃ (x : A) (_ : f x ∈ U i), ball x.val (r_s i x.val)
   have hV_open : ∀ i, IsOpen (V i) := fun _ ↦
     isOpen_iUnion fun _ ↦ isOpen_iUnion fun _ ↦ isOpen_ball
-  have hAV : ∀ (i : ι) (x : A), f x ∈ U i → x.1 ∈ V i := fun i x hx ↦
+  have hAV : ∀ (i : ι) (x : A), f x ∈ U i → x.val ∈ V i := fun i x hx ↦
     mem_iUnion₂.mpr ⟨x, hx, mem_ball_self <| by
       dsimp [r_s]; split_ifs with hne
       · refine half_pos (((hB_cl i).notMem_iff_infDist_pos hne).mp fun ⟨x', hx', hxeq⟩ ↦ ?_)
@@ -962,59 +977,64 @@ theorem isAbsoluteNeighborhoodRetractForMetrizable_of_pairwise_disjoint_isOpen_i
     disjoint_left.mpr fun w hw₁ hw₂ ↦ by
       obtain ⟨x₁, hx₁, hz₁⟩ := mem_iUnion₂.mp hw₁
       obtain ⟨x₂, hx₂, hz₂⟩ := mem_iUnion₂.mp hw₂
-      have hx₁_B₂ : x₁.1 ∈ B j := ⟨x₁, disjoint_left.mp (hdisj hij) hx₁, rfl⟩
-      have hx₂_B₁ : x₂.1 ∈ B i := ⟨x₂, disjoint_left.mp (hdisj hij).symm hx₂, rfl⟩
-      have hd₁ : dist w x₁.1 < infDist x₁.1 (B i) / 2 := by
-        simpa [r_s, show (B i).Nonempty from ⟨x₂.1, hx₂_B₁⟩] using hz₁
-      have hd₂ : dist w x₂.1 < infDist x₂.1 (B j) / 2 := by
-        simpa [r_s, show (B j).Nonempty from ⟨x₁.1, hx₁_B₂⟩] using hz₂
-      have hle₁ : infDist x₁.1 (B i) ≤ dist x₁.1 x₂.1 := infDist_le_dist_of_mem hx₂_B₁
-      have hle₂ : infDist x₂.1 (B j) ≤ dist x₁.1 x₂.1 :=
-        dist_comm x₂.1 x₁.1 ▸ infDist_le_dist_of_mem hx₁_B₂
-      linarith [dist_comm w x₁.1 ▸ dist_triangle x₁.1 w x₂.1]
+      have hx₁_B₂ : x₁.val ∈ B j := ⟨x₁, disjoint_left.mp (hdisj hij) hx₁, rfl⟩
+      have hx₂_B₁ : x₂.val ∈ B i := ⟨x₂, disjoint_left.mp (hdisj hij).symm hx₂, rfl⟩
+      have hd₁ : dist w x₁.val < infDist x₁.val (B i) / 2 := by
+        simpa [r_s, show (B i).Nonempty from ⟨x₂.val, hx₂_B₁⟩] using hz₁
+      have hd₂ : dist w x₂.val < infDist x₂.val (B j) / 2 := by
+        simpa [r_s, show (B j).Nonempty from ⟨x₁.val, hx₁_B₂⟩] using hz₂
+      have hle₁ : infDist x₁.val (B i) ≤ dist x₁.val x₂.val := infDist_le_dist_of_mem hx₂_B₁
+      have hle₂ : infDist x₂.val (B j) ≤ dist x₁.val x₂.val :=
+        dist_comm x₂.val x₁.val ▸ infDist_le_dist_of_mem hx₁_B₂
+      linarith [dist_comm w x₁.val ▸ dist_triangle x₁.val w x₂.val]
   let Ai : ∀ i, Set (V i) := fun i ↦ (Subtype.val : V i → Z) ⁻¹' A
-  have hfi : ∀ (i : ι) (x : Ai i), f ⟨x.1.1, x.2⟩ ∈ U i := fun i x ↦ by
-    obtain ⟨j, hj⟩ := hcov_mem (f ⟨x.1.1, x.2⟩)
+  have hfi : ∀ (i : ι) (x : Ai i), f ⟨x.val.val, x.property⟩ ∈ U i := fun i x ↦ by
+    obtain ⟨j, hj⟩ := hcov_mem (f ⟨x.val.val, x.property⟩)
     rcases eq_or_ne i j with rfl | hij; · exact hj
-    exact False.elim (disjoint_left.mp (hV_disj hij) x.1.2 (hAV j ⟨x.1.1, x.2⟩ hj))
+    exact False.elim (disjoint_left.mp (hV_disj hij) x.val.property
+        (hAV j ⟨x.val.val, x.property⟩ hj))
   have hex_i : ∀ i, ∃ (W : Set (V i)) (_ : IsOpen W) (hAW : Ai i ⊆ W) (F : C(W, ↥(U i))),
-      ∀ x : Ai i, (F ⟨x.1, hAW x.2⟩ : X) = f ⟨x.1.1, x.2⟩ := fun i ↦ by
+      ∀ x : Ai i, (F ⟨x.val, hAW x.property⟩ : X) = f ⟨x.val.val, x.property⟩ := fun i ↦ by
     obtain ⟨W, hW_open, hAW, F, hF⟩ := (h_anr i).exists_extension
-      (hA.preimage continuous_subtype_val) ⟨fun x ↦ ⟨f ⟨x.1.1, x.2⟩, hfi i x⟩,
-        (f.continuous.comp ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk
+      (hA.preimage continuous_subtypeVal) ⟨fun x ↦ ⟨f ⟨x.val.val, x.property⟩, hfi i x⟩,
+        (f.continuous.comp ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk
           _)).subtype_mk _⟩
     exact ⟨W, hW_open, hAW, F, fun x ↦ congrArg Subtype.val (hF x)⟩
   choose W hW_open hAW F_i hF_i using hex_i
   let O : ι → Set Z := fun i ↦ Subtype.val '' W i
-  have hO_open : ∀ i, IsOpen (O i) := fun i ↦ (hV_open i).isOpenMap_subtype_val _ (hW_open i)
+  have hO_open : ∀ i, IsOpen (O i) := fun i ↦ (hV_open i).isOpenMap_subtypeVal _ (hW_open i)
   have hO_disj : Pairwise (Disjoint on O) := fun i j hij ↦
-    (hV_disj hij).mono (by rintro _ ⟨v, -, rfl⟩; exact v.2) (by rintro _ ⟨v, -, rfl⟩; exact v.2)
+    (hV_disj hij).mono (by rintro _ ⟨v, -, rfl⟩; exact v.property)
+        (by rintro _ ⟨v, -, rfl⟩; exact v.property)
   let O_tot : Set Z := ⋃ i, O i
   have hAO : A ⊆ O_tot := fun z hz ↦ by
     obtain ⟨i, hi⟩ := hcov_mem (f ⟨z, hz⟩)
     exact mem_iUnion.mpr ⟨i, ⟨z, hAV i ⟨z, hz⟩ hi⟩, hAW i hz, rfl⟩
-  choose idx hidx using fun u : O_tot ↦ mem_iUnion.mp u.2
+  choose idx hidx using fun u : O_tot ↦ mem_iUnion.mp u.property
   have h_mem_W : ∀ (u : Z) (i : ι), u ∈ O i → ∃ (hv : u ∈ V i), (⟨u, hv⟩ : V i) ∈ W i := by
     rintro _ _ ⟨⟨_, hv⟩, hw, rfl⟩; exact ⟨hv, hw⟩
   let g_i : ∀ i, O i → X := fun i u ↦
-    (F_i i ⟨⟨u.1, (h_mem_W u.1 i u.2).choose⟩, (h_mem_W u.1 i u.2).choose_spec⟩).1
-  have hg_cont : ∀ i, Continuous (g_i i) := fun i ↦ continuous_subtype_val.comp
-    ((F_i i).continuous.comp ((continuous_subtype_val.subtype_mk _).subtype_mk _))
-  let F_fun : O_tot → X := fun u ↦ g_i (idx u) ⟨u.1, hidx u⟩
-  have hF_eq : ∀ (i : ι) (u : O_tot) (hu : u.1 ∈ O i), F_fun u = g_i i ⟨u.1, hu⟩ := fun i u hu ↦ by
+    (F_i i ⟨⟨u.val, (h_mem_W u.val i u.property).choose⟩,
+        (h_mem_W u.val i u.property).choose_spec⟩).val
+  have hg_cont : ∀ i, Continuous (g_i i) := fun i ↦ continuous_subtypeVal.comp
+    ((F_i i).continuous.comp ((continuous_subtypeVal.subtype_mk _).subtype_mk _))
+  let F_fun : O_tot → X := fun u ↦ g_i (idx u) ⟨u.val, hidx u⟩
+  have hF_eq : ∀ (i : ι) (u : O_tot) (hu : u.val ∈ O i), F_fun u = g_i i ⟨u.val, hu⟩ :=
+      fun i u hu ↦ by
     have hi : idx u = i := by by_contra hne; exact disjoint_left.mp (hO_disj hne) (hidx u) hu
     subst hi; rfl
   have hF_cont : Continuous F_fun := continuous_of_continuousOn_iUnion_of_isOpen
     (s := fun i ↦ (Subtype.val : O_tot → Z) ⁻¹' O i)
     (fun i ↦ continuousOn_iff_continuous_domRestrict.mpr
-      (((hg_cont i).comp ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk
-        fun v ↦ v.2)).congr fun ⟨v, hv⟩ ↦ (hF_eq i v hv).symm))
-    (fun i ↦ (hO_open i).preimage continuous_subtype_val)
+      (((hg_cont i).comp ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk
+        fun v ↦ v.property)).congr fun ⟨v, hv⟩ ↦ (hF_eq i v hv).symm))
+    (fun i ↦ (hO_open i).preimage continuous_subtypeVal)
     (Set.eq_univ_of_forall fun u ↦ mem_iUnion.mpr ⟨idx u, hidx u⟩)
   refine ⟨O_tot, isOpen_iUnion hO_open, hAO, ⟨F_fun, hF_cont⟩, fun x ↦ ?_⟩
   obtain ⟨i, hi⟩ := hcov_mem (f x)
-  have hxOi : x.1 ∈ O i := ⟨⟨x.1, hAV i x hi⟩, hAW i x.2, rfl⟩
-  exact (hF_eq i ⟨x.1, hAO x.2⟩ hxOi).trans (hF_i i ⟨⟨x.1, (h_mem_W x.1 i hxOi).choose⟩, x.2⟩)
+  have hxOi : x.val ∈ O i := ⟨⟨x.val, hAV i x hi⟩, hAW i x.property, rfl⟩
+  exact (hF_eq i ⟨x.val, hAO x.property⟩ hxOi).trans (hF_i i ⟨⟨x.val,
+      (h_mem_W x.val i hxOi).choose⟩, x.property⟩)
 
 /-- Countable open union theorem for $\mathrm{ANR}(\mathfrak{M})$. -/
 theorem isAbsoluteNeighborhoodRetractForMetrizable_of_nat_isOpen_iUnion {X : Type u}
@@ -1040,9 +1060,9 @@ theorem isAbsoluteNeighborhoodRetractForMetrizable_of_nat_isOpen_iUnion {X : Typ
           fun h ↦ h.elim (fun ⟨k, hk, hxk⟩ ↦ ⟨k, Or.inl hk, hxk⟩) (fun h ↦ ⟨n + 1, Or.inr rfl, h⟩)⟩
       have hsub₂ : W (n + 1) ⊆ U (n + 1) := fun _ hz ↦ mem_iUnion₂.mpr ⟨n + 1, le_rfl, hz⟩
       exact isAbsoluteNeighborhoodRetractForMetrizable_of_isOpen_union
-        ((hU_open n).preimage continuous_subtype_val)
-        ((hW_open (n + 1)).preimage continuous_subtype_val)
-        (Set.eq_univ_of_forall fun x ↦ (hUs ▸ x.2 : x.1 ∈ U n ∪ W (n + 1)))
+        ((hU_open n).preimage continuous_subtypeVal)
+        ((hW_open (n + 1)).preimage continuous_subtypeVal)
+        (Set.eq_univ_of_forall fun x ↦ (hUs ▸ x.property : x.val ∈ U n ∪ W (n + 1)))
         (ih.of_homeomorph (subtypePreimageHomeomorph (hU_mono (Nat.le_succ n))).symm)
         ((h_anr (n + 1)).of_homeomorph (subtypePreimageHomeomorph hsub₂).symm)
   by_cases hex_univ : ∃ n, U n = Set.univ
@@ -1082,23 +1102,23 @@ theorem isAbsoluteNeighborhoodRetractForMetrizable_of_nat_isOpen_iUnion {X : Typ
         (by exact_mod_cast (le_max_right (k + 1) (N + 1) : N + 1 ≤ m))).trans
         (hN.le.trans (infDist_le_infDist_of_subset
           (compl_subset_compl.mpr (hU_mono (by omega : k ≤ m))) (hcompl_ne m)))
-    let S_p : Fin 2 → ℕ → Set X := fun p j ↦ interior (F (2 * j + p.1 + 2)) \ F (2 * j + p.1)
+    let S_p : Fin 2 → ℕ → Set X := fun p j ↦ interior (F (2 * j + p.val + 2)) \ F (2 * j + p.val)
     have hS_open : ∀ p j, IsOpen (S_p p j) := fun p j ↦
-      isOpen_interior.sdiff (hF_closed (2 * j + p.1))
+      isOpen_interior.sdiff (hF_closed (2 * j + p.val))
     have hS_disj : ∀ p, Pairwise (Disjoint on S_p p) := fun p ↦ by
       have hlt : ∀ ⦃i j : ℕ⦄, i < j → Disjoint (S_p p i) (S_p p j) := fun i j hij ↦
         disjoint_left.mpr fun _ hxi hxj ↦
-          hxj.2 (hF_mono (by omega : 2 * i + p.1 + 2 ≤ 2 * j + p.1) (interior_subset hxi.1))
+          hxj.2 (hF_mono (by omega : 2 * i + p.val + 2 ≤ 2 * j + p.val) (interior_subset hxi.1))
       exact fun i j hij ↦ (lt_or_gt_of_ne hij).elim (fun h ↦ hlt h) fun h ↦ (hlt h).symm
     have hS_anr : ∀ p, IsAbsoluteNeighborhoodRetractForMetrizable ↥(⋃ j, S_p p j) := fun p ↦
       isAbsoluteNeighborhoodRetractForMetrizable_of_pairwise_disjoint_isOpen_iUnion
-        (fun j ↦ (hS_open p j).preimage continuous_subtype_val)
+        (fun j ↦ (hS_open p j).preimage continuous_subtypeVal)
         (fun _ _ hij ↦ (hS_disj p hij).preimage _)
         (Set.eq_univ_of_forall fun x ↦ by
-          obtain ⟨j, hj⟩ := mem_iUnion.mp x.2; exact mem_iUnion.mpr ⟨j, hj⟩)
+          obtain ⟨j, hj⟩ := mem_iUnion.mp x.property; exact mem_iUnion.mpr ⟨j, hj⟩)
         fun j ↦ (isOpen_anr_of_subset (hS_open p j)
-          (sdiff_subset.trans (interior_subset.trans (hF_sub_U (2 * j + p.1 + 2))))
-          (hU_anr (2 * j + p.1 + 2))).of_homeomorph
+          (sdiff_subset.trans (interior_subset.trans (hF_sub_U (2 * j + p.val + 2))))
+          (hU_anr (2 * j + p.val + 2))).of_homeomorph
           (subtypePreimageHomeomorph (subset_iUnion (S_p p) j)).symm
     refine isAbsoluteNeighborhoodRetractForMetrizable_of_isOpen_union
       (isOpen_iUnion (hS_open 0)) (isOpen_iUnion (hS_open 1))
@@ -1109,11 +1129,11 @@ theorem isAbsoluteNeighborhoodRetractForMetrizable_of_nat_isOpen_iUnion {X : Typ
     have hk_int : x ∈ interior (F (k + 1)) := hF_sub_int_succ k hk_mem
     have hk_not : x ∉ F (k - 1) := Nat.find_min (hex_F x) (by omega)
     rcases Nat.even_or_odd (k - 1) with ⟨j, hj⟩ | ⟨j, hj⟩
-    · have h1 : k + 1 = 2 * j + (0 : Fin 2).1 + 2 := by change k + 1 = 2 * j + 0 + 2; omega
-      have h2 : k - 1 = 2 * j + (0 : Fin 2).1 := by change k - 1 = 2 * j + 0; omega
+    · have h1 : k + 1 = 2 * j + (0 : Fin 2).val + 2 := by change k + 1 = 2 * j + 0 + 2; omega
+      have h2 : k - 1 = 2 * j + (0 : Fin 2).val := by change k - 1 = 2 * j + 0; omega
       exact Or.inl <| mem_iUnion.mpr ⟨j, h1 ▸ hk_int, h2 ▸ hk_not⟩
-    · have h1 : k + 1 = 2 * j + (1 : Fin 2).1 + 2 := by change k + 1 = 2 * j + 1 + 2; omega
-      have h2 : k - 1 = 2 * j + (1 : Fin 2).1 := by change k - 1 = 2 * j + 1; omega
+    · have h1 : k + 1 = 2 * j + (1 : Fin 2).val + 2 := by change k + 1 = 2 * j + 1 + 2; omega
+      have h2 : k - 1 = 2 * j + (1 : Fin 2).val := by change k - 1 = 2 * j + 1; omega
       exact Or.inr <| mem_iUnion.mpr ⟨j, h1 ▸ hk_int, h2 ▸ hk_not⟩
 
 /-- **Hanner's theorem**: a metrizable space $X$ is in $\mathrm{ANR}(\mathfrak{M})$ if and only if
@@ -1159,10 +1179,10 @@ theorem isAbsoluteNeighborhoodRetractForMetrizable_iff_forall_exists_isOpen {X :
   refine isAbsoluteNeighborhoodRetractForMetrizable_of_nat_isOpen_iUnion
     (fun n ↦ isOpen_iUnion (hV_open n)) hW_cov fun n ↦
     isAbsoluteNeighborhoodRetractForMetrizable_of_pairwise_disjoint_isOpen_iUnion
-      (fun i ↦ (hV_open n i).preimage continuous_subtype_val)
+      (fun i ↦ (hV_open n i).preimage continuous_subtypeVal)
       (fun _ _ hij ↦ (hV_disj n hij).preimage _)
       (Set.eq_univ_of_forall fun z ↦ by
-        obtain ⟨i, hi⟩ := mem_iUnion.mp z.2; exact mem_iUnion.mpr ⟨i, hi⟩)
+        obtain ⟨i, hi⟩ := mem_iUnion.mp z.property; exact mem_iUnion.mpr ⟨i, hi⟩)
       fun i ↦ (isOpen_anr_of_subset (hV_open n i) (hV_sub n i) (hU_anr i)).of_homeomorph
         (subtypePreimageHomeomorph (subset_iUnion (V n) i)).symm
 
@@ -1241,10 +1261,10 @@ theorem isQuotientCoveringMap_orbitRelQuotient_of_free {G : Type u} {A : Type v}
     let _ : Fintype G := Fintype.ofFinite G
     let S : Finset G := Finset.univ.filter fun g : G ↦ g ≠ 1
     choose U_sep V_sep hU_sep hV_sep heU hgV hUV_disj using fun g : S ↦
-      t2_separation (fun hge ↦ (Finset.mem_filter.mp g.2).2 (hfree g.1 e hge.symm))
-    let W : Set A := ⋂ g : S, U_sep g ∩ (g.1 • ·) ⁻¹' V_sep g
+      t2_separation (fun hge ↦ (Finset.mem_filter.mp g.property).2 (hfree g.val e hge.symm))
+    let W : Set A := ⋂ g : S, U_sep g ∩ (g.val • ·) ⁻¹' V_sep g
     refine ⟨W, (isOpen_iInter_of_finite fun g ↦
-      (hU_sep g).inter ((hV_sep g).preimage (continuous_const_smul g.1))).mem_nhds
+      (hU_sep g).inter ((hV_sep g).preimage (continuous_const_smul g.val))).mem_nhds
       (mem_iInter.mpr fun g ↦ ⟨heU g, hgV g⟩), fun g hne ↦ ?_⟩
     by_contra hg1
     let gs : S := ⟨g, Finset.mem_filter.mpr ⟨Finset.mem_univ g, hg1⟩⟩
@@ -1303,8 +1323,8 @@ theorem isAbsoluteNeighborhoodRetractForMetrizable_of_discrete (X : Type u)
       (isAbsoluteNeighborhoodRetractForMetrizable_of_convex
         (convex_singleton (0 : ℝ))).of_homeomorph
         { toFun := fun _ ↦ ⟨x, mem_singleton x⟩, invFun := fun _ ↦ ⟨0, mem_singleton 0⟩
-          left_inv := fun y ↦ Subtype.ext (mem_singleton_iff.mp y.2).symm
-          right_inv := fun y ↦ Subtype.ext (mem_singleton_iff.mp y.2).symm
+          left_inv := fun y ↦ Subtype.ext (mem_singleton_iff.mp y.property).symm
+          right_inv := fun y ↦ Subtype.ext (mem_singleton_iff.mp y.property).symm
           continuous_toFun := continuous_const, continuous_invFun := continuous_const }⟩
 
 /-- The discrete two-point space `Bool` is in $\mathrm{ANR}(\mathfrak{M})$. -/
@@ -1362,10 +1382,10 @@ theorem not_isAbsoluteNeighborhoodRetractForMetrizable_harmonicCompactum :
   have hb_lt_ε : b < ε := by simpa [b, Nat.cast_add, Nat.cast_one] using hn
   have hIcc_U : Set.Icc a b ⊆ U := fun t ht ↦ hballU <| mem_ball.mpr <| by
     rw [Real.dist_eq, sub_zero, abs_of_pos (ha_pos.trans_le ht.1)]; exact ht.2.trans_lt hb_lt_ε
-  let g : ℝ → ℝ := fun t ↦ if ht : t ∈ U then (r ⟨t, ht⟩).1 else 0
-  have hg_mem : ∀ t (ht : t ∈ U), g t = (r ⟨t, ht⟩).1 := fun _ ht ↦ dite_eq_left ht
+  let g : ℝ → ℝ := fun t ↦ if ht : t ∈ U then (r ⟨t, ht⟩).val else 0
+  have hg_mem : ∀ t (ht : t ∈ U), g t = (r ⟨t, ht⟩).val := fun _ ht ↦ dite_eq_left ht
   have hg_u : ContinuousOn g U := continuousOn_iff_continuous_domRestrict.mpr
-    ((continuous_subtype_val.comp r.continuous).congr fun ⟨t, ht⟩ ↦ (hg_mem t ht).symm)
+    ((continuous_subtypeVal.comp r.continuous).congr fun ⟨t, ht⟩ ↦ (hg_mem t ht).symm)
   have hga : g a = a := (hg_mem a (hIcc_U ⟨le_rfl, hab.le⟩)).trans <| congrArg Subtype.val <|
     hr ⟨a, Or.inr ⟨n + 1, by simp [a, Nat.cast_add, Nat.cast_one, add_assoc]; norm_num⟩⟩
   have hgb : g b = b := (hg_mem b (hIcc_U ⟨hab.le, le_rfl⟩)).trans <| congrArg Subtype.val <|
@@ -1377,7 +1397,7 @@ theorem not_isAbsoluteNeighborhoodRetractForMetrizable_harmonicCompactum :
   obtain ⟨c, hc_Icc, hgc⟩ := intermediate_value_Icc hab.le (hg_u.mono hIcc_U)
     (by rw [hga, hgb]; exact ⟨ha_lt_m.le, hm_lt_b.le⟩)
   have hm_mem : m ∈ harmonicCompactum :=
-    ((hg_mem c (hIcc_U hc_Icc)).symm.trans hgc) ▸ (r ⟨c, hIcc_U hc_Icc⟩).2
+    ((hg_mem c (hIcc_U hc_Icc)).symm.trans hgc) ▸ (r ⟨c, hIcc_U hc_Icc⟩).property
   rcases (mem_harmonicCompactum_iff m).mp hm_mem with hm0 | ⟨k, hk⟩
   · linarith
   · rw [← hk] at ha_lt_m hm_lt_b

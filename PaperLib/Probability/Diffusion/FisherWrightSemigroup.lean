@@ -69,6 +69,11 @@ Every result in this module is proved under the standard Lean axioms (`propext`,
 * `ProbabilityTheory.fwKernel_ne_of_param_ne`,
   `ProbabilityTheory.fwKernel_ne_of_param_ne_witness`,
   `ProbabilityTheory.not_isMarkovGenerator_stdMoranGenerator_neg`.
+
+## References
+
+* Siva Athreya, Frank den Hollander, Adrian Röllin, *The Moran model with random resampling
+  rates*, arXiv:2402.01333 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -391,7 +396,7 @@ private lemma hasDerivAt_moranPolyMomentReal (D : ℝ) (M : ℕ) (u : ℝ) (n : 
   have hterm (l : Fin (M + 1)) :
       HasDerivAt (fun r : ℝ ↦ NormedSpace.exp (r • Q) k l * ((l.val : ℝ) / (M : ℝ)) ^ n)
         (((NormedSpace.exp (u • Q) * Q) k l) * ((l.val : ℝ) / (M : ℝ)) ^ n) u :=
-    (Matrix.hasDerivAt_exp_smul_const_apply Q u k l).mul_const _
+    (Matrix.hasDerivAt_exp_smul_apply Q k l u).mul_const _
   refine (HasDerivAt.fun_sum (u := Finset.univ) fun l _ ↦ hterm l).congr_deriv ?_
   simp only [Matrix.mul_apply, Matrix.mulVec, dotProduct, Finset.sum_mul, Finset.mul_sum, mul_assoc]
   exact Finset.sum_comm
@@ -419,7 +424,7 @@ private lemma moran_backward_fw_deriv (D : ℝ) (M : ℕ) {n : ℕ}
             (-(D * (n : ℝ) * ((n : ℝ) - 1) *
               (fwPolyMomentReal D (t - r) (n - 1) ((l.val : ℝ) / (M : ℝ)) -
                 fwPolyMomentReal D (t - r) n ((l.val : ℝ) / (M : ℝ)))))) r := by
-    have h1 := Matrix.hasDerivAt_exp_smul_const_apply Q r k l
+    have h1 := Matrix.hasDerivAt_exp_smul_apply Q k l r
     have h2_raw := hasDerivAt_fwPolyMomentReal D (t - r) n ((l.val : ℝ) / (M : ℝ))
     simp only [hn, ↓reduceIte] at h2_raw
     have h2 : HasDerivAt (fun u : ℝ ↦ fwPolyMomentReal D (t - u) n ((l.val : ℝ) / (M : ℝ)))
@@ -648,7 +653,7 @@ theorem tendsto_moranPolyMoment {D : ℝ} (hD : 0 ≤ D) (t : ℝ≥0) (n : ℕ)
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
       tendsto_one_div_atTop_nhds_zero_nat (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _) ?_
     filter_upwards [eventually_ge_atTop 1] with M hM
-    rw [Real.norm_eq_abs]; exact abs_moranIndex_div_sub_le hM s.2
+    rw [Real.norm_eq_abs]; exact abs_moranIndex_div_sub_le hM s.property
   have hcont : Continuous (fun r : ℝ ↦ fwPolyMoment D t n r) := by
     simpa only [Function.comp_def, id_eq, fwPolyMomentReal_coe] using
       (continuous_fwPolyMomentReal D n).comp
@@ -671,10 +676,10 @@ private lemma integral_eq_of_integral_pow_eq {μ₁ μ₂ : ProbabilityMeasure u
       simp only [Polynomial.eval_add]
       have hp1 (ρ : ProbabilityMeasure unitInterval) :
           Integrable (fun x : unitInterval ↦ p.eval (x : ℝ)) (ρ : Measure unitInterval) :=
-        integrable_unitInterval_of_continuous (p.continuous.comp continuous_subtype_val) _
+        integrable_unitInterval_of_continuous (p.continuous.comp continuous_subtypeVal) _
       have hq1 (ρ : ProbabilityMeasure unitInterval) :
           Integrable (fun x : unitInterval ↦ q.eval (x : ℝ)) (ρ : Measure unitInterval) :=
-        integrable_unitInterval_of_continuous (q.continuous.comp continuous_subtype_val) _
+        integrable_unitInterval_of_continuous (q.continuous.comp continuous_subtypeVal) _
       rw [integral_add (hp1 μ₁) (hq1 μ₁), integral_add (hp1 μ₂) (hq1 μ₂), hp, hq]
     | monomial n a => simp only [Polynomial.eval_monomial, integral_const_mul, h n]
   have hf : f ∈ (polynomialFunctions unitInterval).topologicalClosure := by
@@ -777,7 +782,7 @@ private lemma exists_fwKernel_at {D : ℝ} (hD : 0 ≤ D) (t : ℝ≥0) (s : uni
   let fn : C(unitInterval, ℝ) := ⟨fun x : unitInterval ↦ (x : ℝ) ^ n, by fun_prop⟩
   have hlim_int : Tendsto (fun j : ℕ ↦ ∫ x, fn x ∂(seq (φ j) : Measure unitInterval)) atTop
       (𝓝 (∫ x, fn x ∂(μ : Measure unitInterval))) :=
-    ((ProbabilityMeasure.continuous_integral_continuousMap fn).continuousAt.tendsto).comp hφ_tend
+    ((ProbabilityMeasure.continuous_integral_of_compactSpace fn).continuousAt.tendsto).comp hφ_tend
   have hlim_seq : Tendsto (fun j : ℕ ↦ ∫ x, fn x ∂(seq (φ j) : Measure unitInterval)) atTop
       (𝓝 (fwPolyMoment D t n (s : ℝ))) := by
     refine ((tendsto_moranPolyMoment hD t n s).comp hφ_mono.tendsto_atTop).congr' ?_
@@ -823,9 +828,9 @@ theorem continuous_integral_fwKernel {D : ℝ} (hD : 0 ≤ D) (f : C(unitInterva
     | add p₁ p₂ hp₁ hp₂ =>
       refine (hp₁.add hp₂).congr fun q ↦ ?_
       have h1 := integrable_unitInterval_of_continuous
-        (p₁.continuous.comp continuous_subtype_val) (fwKernel hD q.1 q.2 : Measure unitInterval)
+        (p₁.continuous.comp continuous_subtypeVal) (fwKernel hD q.1 q.2 : Measure unitInterval)
       have h2 := integrable_unitInterval_of_continuous
-        (p₂.continuous.comp continuous_subtype_val) (fwKernel hD q.1 q.2 : Measure unitInterval)
+        (p₂.continuous.comp continuous_subtypeVal) (fwKernel hD q.1 q.2 : Measure unitInterval)
       simp only [Polynomial.eval_add]; exact (integral_add h1 h2).symm
     | monomial n a =>
       refine ((continuous_const (y := a)).mul (continuous_fwPolyMoment D n)).congr fun q ↦ ?_
@@ -920,7 +925,7 @@ theorem integral_fwKernel_add {D : ℝ} (hD : 0 ≤ D) (t₁ t₂ : ℝ≥0) (s 
       ∂(fwKernel hD t₁ s : Measure unitInterval) = fwPolyMoment D (t₁ + t₂) n (s : ℝ)
     simp_rw [integral_pow_fwKernel hD t₂ _ n, fwPolyMoment_def D t₂ n]
     rw [integral_finsetSum _ fun j _ ↦ integrable_unitInterval_of_continuous
-      (continuous_const.mul (continuous_subtype_val.pow j.val)) _]
+      (continuous_const.mul (continuous_subtypeVal.pow j.val)) _]
     simp_rw [integral_const_mul, integral_pow_fwKernel hD t₁ s _]
     rw [add_comm t₁ t₂, fwPolyMoment_add D t₂ t₁ n (s : ℝ)]
   rw [← hν_eq]; exact (hν_int f).symm
@@ -982,7 +987,7 @@ theorem fwOp_nonneg {D : ℝ} (hD : 0 ≤ D) (t : ℝ≥0) {f : C(unitInterval, 
 @[simp]
 theorem fwOp_one {D : ℝ} (hD : 0 ≤ D) (t : ℝ≥0) : fwOp hD t 1 = 1 := by
   ext s
-  rw [fwOp_apply, ContinuousMap.one_apply]
+  rw [fwOp_apply, one_apply]
   simp
 
 /-- At time `t = 0`, `fwOp hD 0` is the identity continuous linear map. -/
@@ -1056,7 +1061,7 @@ theorem fwOp_toContinuousMapOn {D : ℝ} (hD : 0 ≤ D) (t : ℝ≥0) (p : Polyn
     have hmap : (p₁ + p₂).toContinuousMapOn unitInterval =
         p₁.toContinuousMapOn unitInterval + p₂.toContinuousMapOn unitInterval := by
       ext x; simp [Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply]
-    rw [hmap, map_add, ContinuousMap.add_apply, hp₁, hp₂,
+    rw [hmap, map_add, add_apply, hp₁, hp₂,
       Polynomial.sum_add_index p₁ p₂ _ (fun _ ↦ by simp) (fun n a₁ a₂ ↦ by
         rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun j _ ↦ by rw [add_mul, map_add]),
@@ -1102,7 +1107,7 @@ private lemma tendsto_fwSemigroup_poly_diffQuotient {D : ℝ} (hD : 0 ≤ D) (p 
         p₁.toContinuousMapOn unitInterval + p₂.toContinuousMapOn unitInterval := by
       ext x; simp [Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply]
     have htarg : fwPolyGenTarget D (p₁ + p₂) = fwPolyGenTarget D p₁ + fwPolyGenTarget D p₂ := by
-      ext s; simp only [fwPolyGenTarget, ContinuousMap.coe_mk, ContinuousMap.add_apply,
+      ext s; simp only [fwPolyGenTarget, ContinuousMap.coe_mk, add_apply,
         Polynomial.derivative_add, Polynomial.eval_add]; ring
     rw [hmap, htarg]
     exact (ih₁.add ih₂).congr fun t ↦ by rw [map_add, add_sub_add_comm, smul_add]
@@ -1117,7 +1122,11 @@ private lemma tendsto_fwSemigroup_poly_diffQuotient {D : ℝ} (hD : 0 ≤ D) (p 
         (𝓝 (∑ j : Fin (n + 1),
           (a * coalescentDeathGenerator D n (Fin.last n) j) • monoVec j)) := by
       refine tendsto_finsetSum Finset.univ fun j _ ↦ ?_
-      have hd := Matrix.hasDerivAt_exp_smul_apply_zero (coalescentDeathGenerator D n) (Fin.last n) j
+      have hd : HasDerivAt (fun t : ℝ ↦
+          NormedSpace.exp (t • coalescentDeathGenerator D n) (Fin.last n) j)
+          (coalescentDeathGenerator D n (Fin.last n) j) 0 := by
+        simpa using Matrix.hasDerivAt_exp_smul_apply
+          (coalescentDeathGenerator D n) (Fin.last n) j (0 : ℝ)
       have hslope : Tendsto
           (fun t : ℝ ↦ t⁻¹ * (NormedSpace.exp (t • coalescentDeathGenerator D n) (Fin.last n) j -
             NormedSpace.exp ((0 : ℝ) • coalescentDeathGenerator D n) (Fin.last n) j))
@@ -1129,7 +1138,7 @@ private lemma tendsto_fwSemigroup_poly_diffQuotient {D : ℝ} (hD : 0 ≤ D) (p 
         (∑ j : Fin (n + 1), (a * coalescentDeathGenerator D n (Fin.last n) j) • monoVec j) =
           fwPolyGenTarget D (Polynomial.monomial n a) := by
       ext s
-      simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply, smul_eq_mul,
+      simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul,
         monoVec, Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply,
         Polynomial.eval_monomial, one_mul, fwPolyGenTarget, ContinuousMap.coe_mk]
       have hrearr :
@@ -1170,8 +1179,8 @@ private lemma tendsto_fwSemigroup_poly_diffQuotient {D : ℝ} (hD : 0 ≤ D) (p 
         a * ∑ j : Fin (n + 1), NormedSpace.exp ((0 : ℝ) • coalescentDeathGenerator D n)
           (Fin.last n) j * (s : ℝ) ^ j.val := by
       simp [Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply, Matrix.one_apply]
-    rw [ContinuousMap.smul_apply, ContinuousMap.sub_apply, hrealOp, h0, smul_eq_mul, one_div]
-    simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply, smul_eq_mul,
+    rw [smul_apply, sub_apply, hrealOp, h0, smul_eq_mul, one_div]
+    simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul,
       monoVec, Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply,
       Polynomial.eval_monomial, one_mul]
     rw [← mul_sub, ← Finset.sum_sub_distrib, Finset.mul_sum, Finset.mul_sum]
@@ -1247,7 +1256,7 @@ private lemma exists_mem_domain_and_generator_eq_of_contDiff_two {D : ℝ} (hD :
   have hg2_cont : Continuous (deriv (deriv g)) :=
     (contDiff_succ_iff_deriv.mp hg1).2.2.continuous
   let g2 : C(unitInterval, ℝ) :=
-    ⟨fun s : unitInterval ↦ deriv (deriv g) (s : ℝ), hg2_cont.comp continuous_subtype_val⟩
+    ⟨fun s : unitInterval ↦ deriv (deriv g) (s : ℝ), hg2_cont.comp continuous_subtypeVal⟩
   have hg2_mem : g2 ∈ (polynomialFunctions unitInterval).topologicalClosure := by
     rw [polynomialFunctions.topologicalClosure unitInterval]; trivial
   rw [← SetLike.mem_coe, Subalgebra.topologicalClosure_coe, polynomialFunctions_coe,
@@ -1304,15 +1313,15 @@ private lemma exists_mem_domain_and_generator_eq_of_contDiff_two {D : ℝ} (hD :
   let u : ℕ → C(unitInterval, ℝ) := fun k ↦ (p k).toContinuousMapOn unitInterval
   let target : C(unitInterval, ℝ) :=
     ⟨fun s : unitInterval ↦ D * (s : ℝ) * (1 - (s : ℝ)) * deriv (deriv g) (s : ℝ),
-      ((continuous_const.mul continuous_subtype_val).mul
-        (continuous_const.sub continuous_subtype_val)).mul (hg2_cont.comp continuous_subtype_val)⟩
+      ((continuous_const.mul continuous_subtypeVal).mul
+        (continuous_const.sub continuous_subtypeVal)).mul (hg2_cont.comp continuous_subtypeVal)⟩
   have hu_tend : Tendsto u atTop (𝓝 f) := by
     rw [tendsto_iff_norm_sub_tendsto_zero]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hε_tend
       (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _) (Filter.Eventually.of_forall fun k ↦ ?_)
     refine (ContinuousMap.norm_le _ (norm_nonneg (qMap k - g2))).mpr fun s ↦ ?_
     simpa [u, Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply, hfg s] using
-      hp_bound k s.2
+      hp_bound k s.property
   have hAu_tend : Tendsto
       (fun k ↦ S.generator ⟨u k, poly_mem_domain_fwSemigroup hD (p k)⟩) atTop (𝓝 target) := by
     rw [tendsto_iff_norm_sub_tendsto_zero]
@@ -1320,14 +1329,15 @@ private lemma exists_mem_domain_and_generator_eq_of_contDiff_two {D : ℝ} (hD :
       (by simpa using hε_tend.const_mul D)
       (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _) (Filter.Eventually.of_forall fun k ↦ ?_)
     refine (ContinuousMap.norm_le _ (mul_nonneg hD (norm_nonneg _))).mpr fun s ↦ ?_
-    rw [ContinuousMap.sub_apply, generator_fwSemigroup_poly hD (p k) s, hp_deriv2]
+    rw [sub_apply, generator_fwSemigroup_poly hD (p k) s, hp_deriv2]
     change ‖D * (s : ℝ) * (1 - (s : ℝ)) * (q k).eval (s : ℝ) -
       D * (s : ℝ) * (1 - (s : ℝ)) * deriv (deriv g) (s : ℝ)‖ ≤ D * ε k
     rw [← mul_sub, norm_mul]
     have hcoeff : ‖D * (s : ℝ) * (1 - (s : ℝ))‖ ≤ D := by
-      rw [Real.norm_of_nonneg (mul_nonneg (mul_nonneg hD s.2.1) (sub_nonneg.mpr s.2.2)), mul_assoc]
-      exact mul_le_of_le_one_right hD (by nlinarith [s.2.1, s.2.2])
-    exact mul_le_mul hcoeff (hq_bound k s.2) (norm_nonneg _) hD
+      rw [Real.norm_of_nonneg (mul_nonneg (mul_nonneg hD s.property.1)
+        (sub_nonneg.mpr s.property.2)), mul_assoc]
+      exact mul_le_of_le_one_right hD (by nlinarith [s.property.1, s.property.2])
+    exact mul_le_mul hcoeff (hq_bound k s.property) (norm_nonneg _) hD
   obtain ⟨hf_dom, hf_eq⟩ := LinearPMap.IsClosed.mem_domain_of_tendsto S.isClosed_generator
     (fun k ↦ poly_mem_domain_fwSemigroup hD (p k)) hu_tend hAu_tend
   exact ⟨hf_dom, fun s ↦ congrArg (· s) hf_eq⟩

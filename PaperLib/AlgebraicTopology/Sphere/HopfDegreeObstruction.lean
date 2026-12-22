@@ -98,6 +98,8 @@ congruence-separation witnesses under standard Lean axioms.
   Springer-Verlag, New York, `doi:10.1007/978-1-4612-6318-0`, `ISBN 0-387-90336-4`.
 - J.-R. Kim and N. Oda (2013), "The set of cyclic-element preserving maps", *Topology Appl.*
   **160**, no. 6, 794–805, `doi:10.1016/j.topol.2013.02.002`, Example 4.2.
+* Toshihiro Yamaguchi, Shoji Yokura, *The group of homotopy self-equivalences is a Lax functor*,
+  arXiv:2605.30835 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -188,11 +190,11 @@ private lemma continuous_euclideanHopfConstructionVec {r : ℕ}
 private lemma euclideanHopfConstructionVec_mem_sphere {r : ℕ}
     (μ : EuclideanSpace ℝ (Fin r) →ₗ[ℝ] EuclideanSpace ℝ (Fin r) →ₗ[ℝ] EuclideanSpace ℝ (Fin r))
     (hμ : ∀ u v, ‖μ u v‖ = ‖u‖ * ‖v‖) (x : sphere (0 : EuclideanSpace ℝ (Fin (r + r))) 1) :
-    euclideanHopfConstructionVec μ x.1 ∈ sphere (0 : EuclideanSpace ℝ (Fin (r + 1))) 1 := by
+    euclideanHopfConstructionVec μ x.val ∈ sphere (0 : EuclideanSpace ℝ (Fin (r + 1))) 1 := by
   rw [mem_sphere_zero_iff_norm]
-  have hsq : ‖euclideanHopfConstructionVec μ x.1‖ ^ 2 = 1 := by
-    rw [norm_euclideanHopfConstructionVec_sq μ hμ, mem_sphere_zero_iff_norm.1 x.2, one_pow]
-  nlinarith [norm_nonneg (euclideanHopfConstructionVec μ x.1)]
+  have hsq : ‖euclideanHopfConstructionVec μ x.val‖ ^ 2 = 1 := by
+    rw [norm_euclideanHopfConstructionVec_sq μ hμ, mem_sphere_zero_iff_norm.mp x.property, one_pow]
+  nlinarith [norm_nonneg (euclideanHopfConstructionVec μ x.val)]
 
 /-- The Euclidean Hopf construction $H(\mu) \colon S^{2r-1} \to S^r$ associated to a
 norm-multiplicative $\mathbb{R}$-bilinear map
@@ -206,9 +208,9 @@ def euclideanHopfConstruction {r : ℕ}
     (hμ : ∀ u v, ‖μ u v‖ = ‖u‖ * ‖v‖) :
     C(sphere (0 : EuclideanSpace ℝ (Fin (r + r))) 1,
       sphere (0 : EuclideanSpace ℝ (Fin (r + 1))) 1) where
-  toFun x := ⟨euclideanHopfConstructionVec μ x.1, euclideanHopfConstructionVec_mem_sphere μ hμ x⟩
+  toFun x := ⟨euclideanHopfConstructionVec μ x.val, euclideanHopfConstructionVec_mem_sphere μ hμ x⟩
   continuous_toFun :=
-    ((continuous_euclideanHopfConstructionVec μ hμ).comp continuous_subtype_val).subtype_mk _
+    ((continuous_euclideanHopfConstructionVec μ hμ).comp continuous_subtypeVal).subtype_mk _
 
 /-- Zeroth real coordinate of `PaperLib.AlgebraicTopology.Sphere.euclideanHopfConstruction μ hμ x`.
 -/
@@ -218,8 +220,8 @@ theorem euclideanHopfConstruction_apply_zero {r : ℕ}
     (hμ : ∀ u v, ‖μ u v‖ = ‖u‖ * ‖v‖)
     (x : sphere (0 : EuclideanSpace ℝ (Fin (r + r))) 1) :
     (euclideanHopfConstruction μ hμ x : EuclideanSpace ℝ (Fin (r + 1))) 0 =
-      ‖WithLp.toLp 2 (fun i : Fin r ↦ x.1 (Fin.castAdd r i))‖ ^ 2 -
-        ‖WithLp.toLp 2 (fun i : Fin r ↦ x.1 (Fin.natAdd r i))‖ ^ 2 := by
+      ‖WithLp.toLp 2 (fun i : Fin r ↦ x.val (Fin.castAdd r i))‖ ^ 2 -
+        ‖WithLp.toLp 2 (fun i : Fin r ↦ x.val (Fin.natAdd r i))‖ ^ 2 := by
   rfl
 
 /-- Remaining $r$ real coordinates of
@@ -230,8 +232,8 @@ theorem euclideanHopfConstruction_apply_succ {r : ℕ}
     (hμ : ∀ u v, ‖μ u v‖ = ‖u‖ * ‖v‖)
     (x : sphere (0 : EuclideanSpace ℝ (Fin (r + r))) 1) (i : Fin r) :
     (euclideanHopfConstruction μ hμ x : EuclideanSpace ℝ (Fin (r + 1))) i.succ =
-      2 * μ (WithLp.toLp 2 (fun j : Fin r ↦ x.1 (Fin.castAdd r j)))
-        (WithLp.toLp 2 (fun j : Fin r ↦ x.1 (Fin.natAdd r j))) i := by
+      2 * μ (WithLp.toLp 2 (fun j : Fin r ↦ x.val (Fin.castAdd r j)))
+        (WithLp.toLp 2 (fun j : Fin r ↦ x.val (Fin.natAdd r j))) i := by
   rfl
 
 /-- Every Euclidean Hopf construction $H(\mu) \colon S^{2r-1} \to S^r$ is strictly invariant under
@@ -247,11 +249,11 @@ theorem euclideanHopfConstruction_comp_sphereAntipodal {r : ℕ}
   ext j
   simp only [ContinuousMap.comp_apply, ContinuousMap.sphereAntipodal_apply, ContinuousMap.id_apply]
   refine Fin.cases ?_ (fun i ↦ ?_) j
-  · change ‖firstHalfBlock (-x.1)‖ ^ 2 - ‖secondHalfBlock (-x.1)‖ ^ 2 =
-      ‖firstHalfBlock x.1‖ ^ 2 - ‖secondHalfBlock x.1‖ ^ 2
+  · change ‖firstHalfBlock (-x.val)‖ ^ 2 - ‖secondHalfBlock (-x.val)‖ ^ 2 =
+      ‖firstHalfBlock x.val‖ ^ 2 - ‖secondHalfBlock x.val‖ ^ 2
     rw [firstHalfBlock_neg, secondHalfBlock_neg, norm_neg, norm_neg]
-  · change 2 * μ (firstHalfBlock (-x.1)) (secondHalfBlock (-x.1)) i =
-      2 * μ (firstHalfBlock x.1) (secondHalfBlock x.1) i
+  · change 2 * μ (firstHalfBlock (-x.val)) (secondHalfBlock (-x.val)) i =
+      2 * μ (firstHalfBlock x.val) (secondHalfBlock x.val) i
     rw [firstHalfBlock_neg, secondHalfBlock_neg, map_neg, map_neg, LinearMap.neg_apply, neg_neg]
 
 /-- **Hilton–James–Toda $2$-primary degree-commutation obstruction for higher Euclidean Hopf
@@ -282,7 +284,9 @@ megatheorem euclideanHopfConstruction_homotopic_comp_degree_obstruction
     f₁.sphereDegree = f₂.sphereDegree ^ 2 ∧
       (2 * ((n + 4 : ℕ) : ℤ)) ∣ f₂.sphereDegree * (f₂.sphereDegree - 1)
 
-private def quaternionicHopfMul :
+/-- Norm-multiplicative $\mathbb{R}$-bilinear quaternionic multiplication
+$(u, v) \mapsto v \overline{u}$ on $\mathbb{R}^4 \simeq \mathbb{H}$. -/
+@[expose] def quaternionicHopfMul :
     EuclideanSpace ℝ (Fin 4) →ₗ[ℝ] EuclideanSpace ℝ (Fin 4) →ₗ[ℝ] EuclideanSpace ℝ (Fin 4) where
   toFun u :=
     { toFun := fun v ↦
@@ -316,7 +320,17 @@ private def quaternionicHopfMul :
       ext <;> simp
     rw [map_smul, hstar, mul_smul_comm, map_smul]
 
-private lemma norm_quaternionicHopfMul (u v : EuclideanSpace ℝ (Fin 4)) :
+/-- Evaluation formula for `PaperLib.AlgebraicTopology.Sphere.quaternionicHopfMul`. -/
+@[simp]
+theorem quaternionicHopfMul_apply (u v : EuclideanSpace ℝ (Fin 4)) :
+    quaternionicHopfMul u v =
+      Quaternion.linearIsometryEquivTuple
+        (Quaternion.linearIsometryEquivTuple.symm v *
+          star (Quaternion.linearIsometryEquivTuple.symm u)) :=
+  rfl
+
+/-- Norm-multiplicativity of `PaperLib.AlgebraicTopology.Sphere.quaternionicHopfMul`. -/
+theorem norm_quaternionicHopfMul (u v : EuclideanSpace ℝ (Fin 4)) :
     ‖quaternionicHopfMul u v‖ = ‖u‖ * ‖v‖ := by
   change ‖Quaternion.linearIsometryEquivTuple
     (Quaternion.linearIsometryEquivTuple.symm v *
@@ -324,33 +338,37 @@ private lemma norm_quaternionicHopfMul (u v : EuclideanSpace ℝ (Fin 4)) :
   rw [LinearIsometryEquiv.norm_map, norm_mul, norm_star, LinearIsometryEquiv.norm_map,
     LinearIsometryEquiv.norm_map, mul_comm]
 
-private lemma euclideanHopfConstruction_quaternionicHopfMul :
+/-- `PaperLib.AlgebraicTopology.Sphere.euclideanHopfConstruction` specialized to
+`quaternionicHopfMul` equals `euclideanQuaternionicHopfMap`. -/
+theorem euclideanHopfConstruction_quaternionicHopfMul :
     euclideanHopfConstruction quaternionicHopfMul norm_quaternionicHopfMul =
       euclideanQuaternionicHopfMap := by
   ext x : 1
   apply Subtype.ext
   ext j
   rw [euclideanQuaternionicHopfMap_apply, TauCeti.quaternionicHopfMap_def]
-  have h0 : (euclideanFin8EquivQuatFin2.unitSphereIsometryEquiv x).1 0 =
-      Quaternion.linearIsometryEquivTuple.symm (firstHalfBlock x.1) := by
+  have h0 : (euclideanFin8EquivQuatFin2.unitSphereIsometryEquiv x).val 0 =
+      Quaternion.linearIsometryEquivTuple.symm (firstHalfBlock x.val) := by
     rw [LinearIsometryEquiv.coe_unitSphereIsometryEquiv_apply, euclideanFin8EquivQuatFin2_def]
     rfl
-  have h1 : (euclideanFin8EquivQuatFin2.unitSphereIsometryEquiv x).1 1 =
-      Quaternion.linearIsometryEquivTuple.symm (secondHalfBlock x.1) := by
+  have h1 : (euclideanFin8EquivQuatFin2.unitSphereIsometryEquiv x).val 1 =
+      Quaternion.linearIsometryEquivTuple.symm (secondHalfBlock x.val) := by
     rw [LinearIsometryEquiv.coe_unitSphereIsometryEquiv_apply, euclideanFin8EquivQuatFin2_def]
     rfl
   refine Fin.cases ?_ (fun i ↦ ?_) j
-  · change ‖firstHalfBlock x.1‖ ^ 2 - ‖secondHalfBlock x.1‖ ^ 2 =
-      ‖(euclideanFin8EquivQuatFin2.unitSphereIsometryEquiv x).1 0‖ ^ 2 -
-        ‖(euclideanFin8EquivQuatFin2.unitSphereIsometryEquiv x).1 1‖ ^ 2
+  · change ‖firstHalfBlock x.val‖ ^ 2 - ‖secondHalfBlock x.val‖ ^ 2 =
+      ‖(euclideanFin8EquivQuatFin2.unitSphereIsometryEquiv x).val 0‖ ^ 2 -
+        ‖(euclideanFin8EquivQuatFin2.unitSphereIsometryEquiv x).val 1‖ ^ 2
     rw [h0, h1, LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map]
   · change 2 * Quaternion.linearIsometryEquivTuple
-        (Quaternion.linearIsometryEquivTuple.symm (secondHalfBlock x.1) *
-          star (Quaternion.linearIsometryEquivTuple.symm (firstHalfBlock x.1))) i = _
+        (Quaternion.linearIsometryEquivTuple.symm (secondHalfBlock x.val) *
+          star (Quaternion.linearIsometryEquivTuple.symm (firstHalfBlock x.val))) i = _
     rw [← h0, ← h1]
     fin_cases i <;> rfl
 
-private def octonionicHopfMul :
+/-- Norm-multiplicative $\mathbb{R}$-bilinear octonionic multiplication
+$(u, v) \mapsto v \overline{u}$ on $\mathbb{R}^8 \simeq \mathbb{O}$. -/
+@[expose] def octonionicHopfMul :
     EuclideanSpace ℝ (Fin 8) →ₗ[ℝ] EuclideanSpace ℝ (Fin 8) →ₗ[ℝ] EuclideanSpace ℝ (Fin 8) where
   toFun u :=
     { toFun := fun v ↦
@@ -381,7 +399,17 @@ private def octonionicHopfMul :
           star (TauCeti.DivisionOctonionReal.linearIsometryEquivTuple.symm u))
     rw [map_smul, TauCeti.CayleyDickson.star_smul, mul_smul_comm, map_smul]
 
-private lemma norm_octonionicHopfMul (u v : EuclideanSpace ℝ (Fin 8)) :
+/-- Evaluation formula for `PaperLib.AlgebraicTopology.Sphere.octonionicHopfMul`. -/
+@[simp]
+theorem octonionicHopfMul_apply (u v : EuclideanSpace ℝ (Fin 8)) :
+    octonionicHopfMul u v =
+      TauCeti.DivisionOctonionReal.linearIsometryEquivTuple
+        (TauCeti.DivisionOctonionReal.linearIsometryEquivTuple.symm v *
+          star (TauCeti.DivisionOctonionReal.linearIsometryEquivTuple.symm u)) :=
+  rfl
+
+/-- Norm-multiplicativity of `PaperLib.AlgebraicTopology.Sphere.octonionicHopfMul`. -/
+theorem norm_octonionicHopfMul (u v : EuclideanSpace ℝ (Fin 8)) :
     ‖octonionicHopfMul u v‖ = ‖u‖ * ‖v‖ := by
   change ‖TauCeti.DivisionOctonionReal.linearIsometryEquivTuple
     (TauCeti.DivisionOctonionReal.linearIsometryEquivTuple.symm v *
@@ -393,20 +421,22 @@ private lemma norm_octonionicHopfMul (u v : EuclideanSpace ℝ (Fin 8)) :
   rw [LinearIsometryEquiv.norm_map, norm_mul, hstar, LinearIsometryEquiv.norm_map,
     LinearIsometryEquiv.norm_map, mul_comm]
 
-private lemma euclideanHopfConstruction_octonionicHopfMul :
+/-- `PaperLib.AlgebraicTopology.Sphere.euclideanHopfConstruction` specialized to
+`octonionicHopfMul` equals `euclideanOctonionicHopfMap`. -/
+theorem euclideanHopfConstruction_octonionicHopfMul :
     euclideanHopfConstruction octonionicHopfMul norm_octonionicHopfMul =
       euclideanOctonionicHopfMap := by
   ext x : 1
   apply Subtype.ext
   ext j
   rw [euclideanOctonionicHopfMap_apply]
-  have h0 : (euclideanFin16EquivOctonionFin2.unitSphereIsometryEquiv x).1 0 =
-      TauCeti.DivisionOctonionReal.linearIsometryEquivTuple.symm (firstHalfBlock x.1) := by
+  have h0 : (euclideanFin16EquivOctonionFin2.unitSphereIsometryEquiv x).val 0 =
+      TauCeti.DivisionOctonionReal.linearIsometryEquivTuple.symm (firstHalfBlock x.val) := by
     rw [LinearIsometryEquiv.coe_unitSphereIsometryEquiv_apply,
       euclideanFin16EquivOctonionFin2_apply_zero]
     rfl
-  have h1 : (euclideanFin16EquivOctonionFin2.unitSphereIsometryEquiv x).1 1 =
-      TauCeti.DivisionOctonionReal.linearIsometryEquivTuple.symm (secondHalfBlock x.1) := by
+  have h1 : (euclideanFin16EquivOctonionFin2.unitSphereIsometryEquiv x).val 1 =
+      TauCeti.DivisionOctonionReal.linearIsometryEquivTuple.symm (secondHalfBlock x.val) := by
     rw [LinearIsometryEquiv.coe_unitSphereIsometryEquiv_apply,
       euclideanFin16EquivOctonionFin2_apply_one]
     rfl
@@ -562,21 +592,21 @@ private lemma exists_sphereDegree_eq_neg_one_fixing {n : ℕ}
       f c = c ∧ f.sphereDegree = -1 := by
   classical
   let v : EuclideanSpace ℝ (Fin (n + 2)) :=
-    if c.1 0 = 0 then EuclideanSpace.single 0 1
-    else EuclideanSpace.single 0 (-c.1 1) + EuclideanSpace.single 1 (c.1 0)
+    if c.val 0 = 0 then EuclideanSpace.single 0 1
+    else EuclideanSpace.single 0 (-c.val 1) + EuclideanSpace.single 1 (c.val 0)
   have h10 : (1 : Fin (n + 2)) ≠ 0 := fun h ↦ Nat.one_ne_zero (congrArg Fin.val h)
   have hv_ne : v ≠ 0 := by
-    by_cases hc0 : c.1 0 = 0
+    by_cases hc0 : c.val 0 = 0
     · intro h0
       have h1 := congrArg (fun u : EuclideanSpace ℝ (Fin (n + 2)) ↦ u 0) h0
       simp [v, hc0] at h1
     · intro h0
       have h1 := congrArg (fun u : EuclideanSpace ℝ (Fin (n + 2)) ↦ u 1) h0
       simp [v, hc0, h10] at h1
-  have hv_orth : ⟪v, c.1⟫ = 0 := by
-    by_cases hc0 : c.1 0 = 0
+  have hv_orth : ⟪v, c.val⟫ = 0 := by
+    by_cases hc0 : c.val 0 = 0
     · simp [v, hc0, EuclideanSpace.inner_single_left]
-    · have hv_eq : v = EuclideanSpace.single 0 (-c.1 1) + EuclideanSpace.single 1 (c.1 0) := by
+    · have hv_eq : v = EuclideanSpace.single 0 (-c.val 1) + EuclideanSpace.single 1 (c.val 0) := by
         simp [v, hc0]
       rw [hv_eq, inner_add_left, EuclideanSpace.inner_single_left,
         EuclideanSpace.inner_single_left, conj_trivial, conj_trivial]
@@ -585,7 +615,7 @@ private lemma exists_sphereDegree_eq_neg_one_fixing {n : ℕ}
     (ℝ ∙ v)ᗮ.reflection.toLinearIsometry.continuous_unitSphereMap⟩, ?_,
     ContinuousMap.sphereDegree_reflection hv_ne⟩
   exact Subtype.ext (((ℝ ∙ v)ᗮ.reflection.toLinearIsometry.coe_unitSphereMap_apply c).trans
-    (TauCeti.reflection_orthogonal_singleton_eq_self_of_inner_eq_zero hv_orth))
+    (TauCeti.reflection_orthogonal_singleton_eq_self_iff.mpr hv_orth))
 
 /-- The Euclidean quaternionic Hopf map $S^7 \to S^4$ is essential (not null-homotopic). -/
 @[megatheorem_corollary]
@@ -801,7 +831,9 @@ private lemma euclideanHopfConstruction_degree_obstruction_antipodal_base {n : �
   · rw [ContinuousMap.sphereDegree_id]
     simp
 
-private def complexHopfMul :
+/-- Norm-multiplicative $\mathbb{R}$-bilinear complex multiplication $(u, v) \mapsto \overline{u} v$
+on $\mathbb{R}^2 \simeq \mathbb{C}$. -/
+@[expose] def complexHopfMul :
     EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2) where
   toFun u :=
     { toFun := fun v ↦ !₂[u 0 * v 0 + u 1 * v 1, u 0 * v 1 - u 1 * v 0]
@@ -810,7 +842,14 @@ private def complexHopfMul :
   map_add' u₁ u₂ := by ext v i; fin_cases i <;> simp <;> ring
   map_smul' c u := by ext v i; fin_cases i <;> simp <;> ring
 
-private lemma norm_complexHopfMul (u v : EuclideanSpace ℝ (Fin 2)) :
+/-- Evaluation formula for `PaperLib.AlgebraicTopology.Sphere.complexHopfMul`. -/
+@[simp]
+theorem complexHopfMul_apply (u v : EuclideanSpace ℝ (Fin 2)) :
+    complexHopfMul u v = !₂[u 0 * v 0 + u 1 * v 1, u 0 * v 1 - u 1 * v 0] :=
+  rfl
+
+/-- Norm-multiplicativity of `PaperLib.AlgebraicTopology.Sphere.complexHopfMul`. -/
+theorem norm_complexHopfMul (u v : EuclideanSpace ℝ (Fin 2)) :
     ‖complexHopfMul u v‖ = ‖u‖ * ‖v‖ := by
   refine (sq_eq_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _))).1 ?_
   rw [mul_pow, PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2,
@@ -820,37 +859,39 @@ private lemma norm_complexHopfMul (u v : EuclideanSpace ℝ (Fin 2)) :
   simp only [Real.norm_eq_abs, sq_abs]
   ring
 
-private lemma euclideanHopfConstruction_complexHopfMul :
+/-- `PaperLib.AlgebraicTopology.Sphere.euclideanHopfConstruction` specialized to `complexHopfMul`
+equals `TauCeti.euclideanHopfMap`. -/
+theorem euclideanHopfConstruction_complexHopfMul :
     euclideanHopfConstruction complexHopfMul norm_complexHopfMul = TauCeti.euclideanHopfMap := by
   ext x : 1
   apply Subtype.ext
   ext j
   rw [TauCeti.euclideanHopfMap_apply, TauCeti.classicalHopfMap_def]
-  have h0 : (TauCeti.euclideanFin4EquivComplexFin2.unitSphereIsometryEquiv x).1 0 =
-      (x.1 0 : ℂ) + (x.1 1 : ℂ) * Complex.I := by
+  have h0 : (TauCeti.euclideanFin4EquivComplexFin2.unitSphereIsometryEquiv x).val 0 =
+      (x.val 0 : ℂ) + (x.val 1 : ℂ) * Complex.I := by
     rw [LinearIsometryEquiv.coe_unitSphereIsometryEquiv_apply,
       TauCeti.euclideanFin4EquivComplexFin2_apply_zero]
-  have h1 : (TauCeti.euclideanFin4EquivComplexFin2.unitSphereIsometryEquiv x).1 1 =
-      (x.1 2 : ℂ) + (x.1 3 : ℂ) * Complex.I := by
+  have h1 : (TauCeti.euclideanFin4EquivComplexFin2.unitSphereIsometryEquiv x).val 1 =
+      (x.val 2 : ℂ) + (x.val 3 : ℂ) * Complex.I := by
     rw [LinearIsometryEquiv.coe_unitSphereIsometryEquiv_apply,
       TauCeti.euclideanFin4EquivComplexFin2_apply_one]
   fin_cases j
-  · change ‖firstHalfBlock x.1‖ ^ 2 - ‖secondHalfBlock x.1‖ ^ 2 =
-      ‖(TauCeti.euclideanFin4EquivComplexFin2.unitSphereIsometryEquiv x).1 0‖ ^ 2 -
-        ‖(TauCeti.euclideanFin4EquivComplexFin2.unitSphereIsometryEquiv x).1 1‖ ^ 2
+  · change ‖firstHalfBlock x.val‖ ^ 2 - ‖secondHalfBlock x.val‖ ^ 2 =
+      ‖(TauCeti.euclideanFin4EquivComplexFin2.unitSphereIsometryEquiv x).val 0‖ ^ 2 -
+        ‖(TauCeti.euclideanFin4EquivComplexFin2.unitSphereIsometryEquiv x).val 1‖ ^ 2
     rw [h0, h1, ← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq,
       Complex.normSq_apply, Complex.normSq_apply, PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2,
       Fin.sum_univ_two, Fin.sum_univ_two]
-    change ‖x.1 0‖ ^ 2 + ‖x.1 1‖ ^ 2 - (‖x.1 2‖ ^ 2 + ‖x.1 3‖ ^ 2) = _
+    change ‖x.val 0‖ ^ 2 + ‖x.val 1‖ ^ 2 - (‖x.val 2‖ ^ 2 + ‖x.val 3‖ ^ 2) = _
     simp [Real.norm_eq_abs, sq]
-  · change 2 * (x.1 0 * x.1 2 + x.1 1 * x.1 3) =
-      2 * (star ((TauCeti.euclideanFin4EquivComplexFin2.unitSphereIsometryEquiv x).1 0) *
-        (TauCeti.euclideanFin4EquivComplexFin2.unitSphereIsometryEquiv x).1 1).re
+  · change 2 * (x.val 0 * x.val 2 + x.val 1 * x.val 3) =
+      2 * (star ((TauCeti.euclideanFin4EquivComplexFin2.unitSphereIsometryEquiv x).val 0) *
+        (TauCeti.euclideanFin4EquivComplexFin2.unitSphereIsometryEquiv x).val 1).re
     rw [h0, h1]
     simp
-  · change 2 * (x.1 0 * x.1 3 - x.1 1 * x.1 2) =
-      2 * (star ((TauCeti.euclideanFin4EquivComplexFin2.unitSphereIsometryEquiv x).1 0) *
-        (TauCeti.euclideanFin4EquivComplexFin2.unitSphereIsometryEquiv x).1 1).im
+  · change 2 * (x.val 0 * x.val 3 - x.val 1 * x.val 2) =
+      2 * (star ((TauCeti.euclideanFin4EquivComplexFin2.unitSphereIsometryEquiv x).val 0) *
+        (TauCeti.euclideanFin4EquivComplexFin2.unitSphereIsometryEquiv x).val 1).im
     rw [h0, h1]
     simp
     ring
@@ -898,10 +939,10 @@ private def sphere1Reflect :
   ⟨R.unitSphereMap, R.continuous_unitSphereMap⟩
 
 private lemma sphere1Reflect_apply (x : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) (j : Fin 2) :
-    (sphere1Reflect x : EuclideanSpace ℝ (Fin 2)) j = if j = 1 then -x.1 j else x.1 j := by
+    (sphere1Reflect x : EuclideanSpace ℝ (Fin 2)) j = if j = 1 then -x.val j else x.val j := by
   let R := (ℝ ∙ EuclideanSpace.single (1 : Fin 2) (1 : ℝ))ᗮ.reflection.toLinearIsometry
   have hcoe : (sphere1Reflect x : EuclideanSpace ℝ (Fin 2)) =
-      (ℝ ∙ EuclideanSpace.single (1 : Fin 2) (1 : ℝ))ᗮ.reflection x.1 :=
+      (ℝ ∙ EuclideanSpace.single (1 : Fin 2) (1 : ℝ))ᗮ.reflection x.val :=
     R.coe_unitSphereMap_apply x
   rw [hcoe, Submodule.reflection_orthogonal_apply, PiLp.neg_apply,
     EuclideanSpace.reflection_singleton_single_apply]
@@ -941,14 +982,14 @@ private example :
         simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton]
         change ‖(sphere1Reflect x : EuclideanSpace ℝ (Fin 2)) 0‖ ^ 2 -
             ‖(sphere1Reflect x : EuclideanSpace ℝ (Fin 2)) 1‖ ^ 2 =
-          ‖x.1 0‖ ^ 2 - ‖x.1 1‖ ^ 2
+          ‖x.val 0‖ ^ 2 - ‖x.val 1‖ ^ 2
         rw [sphere1Reflect_apply, sphere1Reflect_apply]
         simp
       · rw [sphere1Reflect_apply]
         simp only [Fin.isValue, Fin.mk_one, ↓reduceIte]
         change 2 * ((sphere1Reflect x : EuclideanSpace ℝ (Fin 2)) 0 *
             (sphere1Reflect x : EuclideanSpace ℝ (Fin 2)) 1) =
-          -(2 * (x.1 0 * x.1 1))
+          -(2 * (x.val 0 * x.val 1))
         rw [sphere1Reflect_apply, sphere1Reflect_apply]
         simp
     rw [hcomm]

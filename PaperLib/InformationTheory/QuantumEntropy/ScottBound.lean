@@ -38,6 +38,11 @@ Expanding the composite shadow projection `∏_{i ∈ S} (1 - P_i) ∘ ∏_{j �
   pure AME states / perfect tensors and Scott's even-valence bound `n ≤ 2 * (d ^ 2 - 1)`.
 * `Matrix.exists_isPureAMEState_qubit_two`, `Matrix.exists_isPureAMEState_qutrit_four`: explicit
   Bell (`d = 2, n = 2`) and qutrit (`d = 3, n = 4`) non-vacuity and sharpness witnesses.
+
+## References
+
+* Refik Mansuroglu, Hanno Sahlmann, *No invariant perfect qubit codes*, arXiv:2210.02483 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,13 +126,13 @@ theorem trace_conjTranspose_mul_subsetMarginal_rankOneDensity {𝕜 : Type*} [RC
       ((subsetMarginal Sᶜ (rankOneDensity ψ))ᴴ *
         subsetMarginal Sᶜ (rankOneDensity ψ)).trace := by
   let φ₁ : (∀ i : (Sᶜ : Finset ι), α i) ≃ (∀ i : {i : ι // i ∉ S}, α i) :=
-    { toFun x i := x ⟨i.1, Finset.mem_compl.mpr i.2⟩
-      invFun y i := y ⟨i.1, Finset.mem_compl.mp i.2⟩
+    { toFun x i := x ⟨i.val, Finset.mem_compl.mpr i.property⟩
+      invFun y i := y ⟨i.val, Finset.mem_compl.mp i.property⟩
       left_inv _ := rfl
       right_inv _ := rfl }
   let φ₂ : (∀ i : {i : ι // i ∉ Sᶜ}, α i) ≃ (∀ i : S, α i) :=
-    { toFun x i := x ⟨i.1, Finset.notMem_compl.mpr i.2⟩
-      invFun y i := y ⟨i.1, Finset.notMem_compl.mp i.2⟩
+    { toFun x i := x ⟨i.val, Finset.notMem_compl.mpr i.property⟩
+      invFun y i := y ⟨i.val, Finset.notMem_compl.mp i.property⟩
       left_inv _ := rfl
       right_inv _ := rfl }
   have hjoin (a : ∀ i : S, α i) (c : ∀ i : {i : ι // i ∉ S}, α i) :
@@ -487,15 +492,15 @@ private lemma siteTraceProjProd_apply (U : Finset ι) (ρ : Matrix (∀ j, α j)
       simp_rw [hsub, ← Finset.mul_sum, ← mul_assoc, Finset.prod_insert hi]
       congr 1
       let e : α i × (∀ j : s, α j) ≃ ∀ j : (insert i s : Finset ι), α j :=
-        { toFun p j := if hji : j.1 = i then hji.symm.rec p.1 else
-            p.2 ⟨j.1, (Finset.mem_insert.mp j.2).resolve_left hji⟩
+        { toFun p j := if hji : j.val = i then hji.symm.rec p.1 else
+            p.2 ⟨j.val, (Finset.mem_insert.mp j.property).resolve_left hji⟩
           invFun q := (q ⟨i, Finset.mem_insert_self i s⟩,
-            fun j ↦ q ⟨j.1, Finset.mem_insert_of_mem j.2⟩)
+            fun j ↦ q ⟨j.val, Finset.mem_insert_of_mem j.property⟩)
           left_inv p := by
             ext
             · simp
             · rename_i j
-              have hne : (j : ι) ≠ i := fun h ↦ hi (h ▸ j.2)
+              have hne : (j : ι) ≠ i := fun h ↦ hi (h ▸ j.property)
               simp [hne]
           right_inv q := by
             ext j
@@ -580,8 +585,8 @@ private lemma trace_conjTranspose_mul_siteTraceProjProd_compl (T : Finset ι)
         ((subsetMarginal T ρ)ᴴ * subsetMarginal T ρ).trace := by
   let p := Equiv.piEquivPiSubtypeProd (fun j : ι ↦ j ∈ T) α
   let φ : (∀ j : {j : ι // j ∉ T}, α j) ≃ (∀ j : (Tᶜ : Finset ι), α j) :=
-    { toFun x j := x ⟨j.1, Finset.mem_compl.mp j.2⟩
-      invFun y j := y ⟨j.1, Finset.mem_compl.mpr j.2⟩
+    { toFun x j := x ⟨j.val, Finset.mem_compl.mp j.property⟩
+      invFun y j := y ⟨j.val, Finset.mem_compl.mpr j.property⟩
       left_inv _ := rfl
       right_inv _ := rfl }
   have hp (a : ∀ j : T, α j) (c : ∀ j : {j : ι // j ∉ T}, α j)
@@ -757,7 +762,7 @@ private lemma shadowOp_idem [∀ j, Nonempty (α j)] (S : Finset ι) :
   have hR :
       siteTraceProjProd (α := α) (𝕜 := 𝕜) Sᶜ * siteTraceProjProd (α := α) (𝕜 := 𝕜) Sᶜ =
         siteTraceProjProd Sᶜ := by
-    rw [siteTraceProjProd_mul, Finset.union_idempotent]
+    rw [siteTraceProjProd_mul, union_self]
   have hLR : Commute (compShadowProd (α := α) (𝕜 := 𝕜) S) (siteTraceProjProd Sᶜ) :=
     compShadowProd_comm_siteTraceProjProd S Sᶜ
   change (compShadowProd S * siteTraceProjProd Sᶜ) * (compShadowProd S * siteTraceProjProd Sᶜ) =
@@ -961,7 +966,7 @@ theorem scottBound_even {d : ℕ} (hd : 2 ≤ d) (hcard : ∀ i, Fintype.card (�
       rw [Matrix.conjTranspose_smul, Matrix.conjTranspose_one, hstar, Matrix.smul_mul,
         Matrix.mul_smul, Matrix.one_mul, smul_smul, Matrix.trace_smul, Matrix.trace_one,
         Fintype.card_pi, smul_eq_mul]
-      have hdim : ((∏ i : T, Fintype.card (α i.1) : ℕ) : 𝕜) = (d : 𝕜) ^ T.card := by
+      have hdim : ((∏ i : T, Fintype.card (α i.val) : ℕ) : 𝕜) = (d : 𝕜) ^ T.card := by
         simp [hcard, Finset.prod_const]
       rw [hdim]
       field_simp [pow_ne_zero T.card hne_dk]
@@ -978,7 +983,7 @@ theorem scottBound_even {d : ℕ} (hd : 2 ≤ d) (hcard : ∀ i, Fintype.card (�
       rw [Matrix.conjTranspose_smul, Matrix.conjTranspose_one, hstar, Matrix.smul_mul,
         Matrix.mul_smul, Matrix.one_mul, smul_smul, Matrix.trace_smul, Matrix.trace_one,
         Fintype.card_pi, smul_eq_mul]
-      have hdim : ((∏ i : (Tᶜ : Finset ι), Fintype.card (α i.1) : ℕ) : 𝕜) =
+      have hdim : ((∏ i : (Tᶜ : Finset ι), Fintype.card (α i.val) : ℕ) : 𝕜) =
           (d : 𝕜) ^ Tᶜ.card := by
         simp [hcard, Finset.prod_const]
       rw [hdim]
@@ -1113,7 +1118,7 @@ theorem scottBound_even_of_isPerfectTensor {d : ℕ} (hd : 2 ≤ d)
             (1 : Matrix (∀ i : S, α i) (∀ i : S, α i) 𝕜)).trace =
           (((s ^ 2 : ℝ)⁻¹ : 𝕜) * c) * ∏ i ∈ S, (Fintype.card (α i) : 𝕜) := by
       rw [Matrix.trace_smul, Matrix.trace_one, Fintype.card_pi, smul_eq_mul]
-      have hprod : (∏ i : S, Fintype.card (α i.1) : 𝕜) =
+      have hprod : (∏ i : S, Fintype.card (α i.val) : 𝕜) =
           ∏ i ∈ S, (Fintype.card (α i) : 𝕜) := by simp [hcard, Finset.prod_const]
       rw [← hprod]; push_cast; rfl
     have hceq : (((s ^ 2 : ℝ)⁻¹ : 𝕜) * c) * ∏ i ∈ S, (Fintype.card (α i) : 𝕜) = 1 := by
@@ -1130,7 +1135,7 @@ private lemma subsetMarginal_empty_rankOneDensity {ψ : (∀ i, α i) → 𝕜}
   simp only [Matrix.one_apply_eq, subsetMarginal_apply]
   let φ : (∀ i : {i : ι // i ∉ (∅ : Finset ι)}, α i) ≃ (∀ i : ι, α i) :=
     { toFun c i := c ⟨i, Finset.notMem_empty i⟩
-      invFun σ i := σ i.1
+      invFun σ i := σ i.val
       left_inv _ := rfl
       right_inv _ := rfl }
   rw [← Equiv.sum_comp φ.symm]
@@ -1180,7 +1185,7 @@ theorem exists_isPureAMEState_qubit_two :
     have hij : j₀ ≠ i₀ := by fin_cases i₀ <;> simp [j₀]
     let φ : (∀ i : {i : Fin 2 // i ∉ ({i₀} : Finset (Fin 2))}, Fin 2) ≃ Fin 2 :=
       { toFun c := c ⟨j₀, Finset.mem_singleton.not.mpr hij⟩
-        invFun x k := if h : k.1 = j₀ then x else
+        invFun x k := if h : k.val = j₀ then x else
           False.elim (by fin_cases i₀ <;> fin_cases k <;> simp_all [j₀])
         left_inv c := by
           ext ⟨k, hk⟩
@@ -1338,7 +1343,7 @@ theorem exists_isPureAMEState_qutrit_four :
           (fun _ ↦ ZMod 3)).symm (p, c)
       have hpair (v : ZMod 3) := existsUnique_zmod3_codeword_of_ne hij_ne.symm u₀ v
       let g : ZMod 3 → ∀ i : {i : Fin 4 // i ∉ ({i₀} : Finset (Fin 4))}, ZMod 3 :=
-        fun v i ↦ (hpair v).choose i.1
+        fun v i ↦ (hpair v).choose i.val
       have hg_f (v : ZMod 3) : f (g v) = (hpair v).choose := by
         ext k
         by_cases hk : k = i₀
@@ -1411,7 +1416,7 @@ theorem exists_isPureAMEState_qutrit_four :
     · subst hpq
       simp only [↓reduceIte]
       obtain ⟨σ₀, hσ₀, huniq⟩ := hpair (p ⟨i₀, hiS⟩) (p ⟨j₀, hjS⟩)
-      let c₀ : ∀ k : {k : Fin 4 // k ∉ ({i₀, j₀} : Finset (Fin 4))}, ZMod 3 := fun k ↦ σ₀ k.1
+      let c₀ : ∀ k : {k : Fin 4 // k ∉ ({i₀, j₀} : Finset (Fin 4))}, ZMod 3 := fun k ↦ σ₀ k.val
       rw [Finset.sum_eq_single c₀]
       · have heqσ : (Equiv.piEquivPiSubtypeProd
             (fun i : Fin 4 ↦ i ∈ ({i₀, j₀} : Finset (Fin 4))) (fun _ ↦ ZMod 3)).symm

@@ -39,6 +39,8 @@ operator-valued integrands `F : ℝ → E →L[ℝ] X` against Banach-space-valu
 * P. Kidger, J. Morrill, J. Foster, T. Lyons, "Neural Controlled Differential Equations for
   Irregular Time Series", NeurIPS 2020.
 * W. Rudin, *Principles of Mathematical Analysis*, 3rd ed., McGraw-Hill, 1976, Chapter 6.
+* Zander W. Blasingame, Chen Liu, *AdjointDEIS: Efficient Gradients for Diffusion Models*,
+  arXiv:2405.15020 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,8 +100,8 @@ private lemma sum_intervalIntegral_subdivision {X : Type*} [NormedAddCommGroup X
   rw [h0, hn] at hsum; rw [← hsum]
   have hcast : ∀ i : Fin P.n,
       ∫ s in (P.pts i.castSucc)..(P.pts i.succ), f s =
-        ∫ s in (κ i.1)..(κ (i.1 + 1)), f s := fun i ↦ by
-    rw [hk_eq i.1 i.2.le, hk_eq (i.1 + 1) i.2]; rfl
+        ∫ s in (κ i.val)..(κ (i.val + 1)), f s := fun i ↦ by
+    rw [hk_eq i.val i.isLt.le, hk_eq (i.val + 1) i.isLt]; rfl
   simp_rw [hcast]
   exact Fin.sum_univ_eq_sum_range (fun k ↦ ∫ s in (κ k)..(κ (k + 1)), f s) P.n
 
@@ -518,8 +520,8 @@ theorem hasRiemannStieltjesIntegral_smulRight_id_of_continuousOn {X : Type*}
     HasRiemannStieltjesIntegral (fun s ↦ (ContinuousLinearMap.id ℝ ℝ).smulRight (g s)) id a b
       (∫ s in a..b, g s) := by
   have hF_cont : ContinuousOn (fun s ↦ (ContinuousLinearMap.id ℝ ℝ).smulRight (g s)) (Icc a b) :=
-    (ContinuousLinearMap.smulRightL ℝ ℝ X (ContinuousLinearMap.id ℝ ℝ)).continuous.comp_continuousOn
-      hg
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ X
+      (ContinuousLinearMap.id ℝ ℝ)).continuous.comp_continuousOn hg
   simpa only [ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply, one_smul] using
     hasRiemannStieltjesIntegral_of_hasDerivAt hab hF_cont (fun s _ ↦ hasDerivAt_id s)
       continuousOn_const
@@ -733,7 +735,7 @@ example :
       (fun t : ℝ ↦ t * t) 0 1 := by
   have hF : ContinuousOn
       (fun s : ℝ ↦ (ContinuousLinearMap.id ℝ ℝ).smulRight ((1 : ℝ), s)) (Icc (0 : ℝ) 1) :=
-    ((ContinuousLinearMap.smulRightL ℝ ℝ (ℝ × ℝ)
+    ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ (ℝ × ℝ)
       (ContinuousLinearMap.id ℝ ℝ)).continuous.comp
       (continuous_const.prodMk continuous_id)).continuousOn
   have hγ : ∀ s ∈ Icc (0 : ℝ) 1,

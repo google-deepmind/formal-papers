@@ -33,6 +33,11 @@ obstructions for finite connected quandles, together with the Lages--Lopes class
 ## Formalization notes
 
 None.
+
+## References
+
+* António Lages, Pedro Lopes, *On a Conjecture by Hayashi on Finite Connected Quandles*,
+  arXiv:2405.11660 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -208,10 +213,10 @@ variable {α : Type*} [Fintype α] [DecidableEq α]
 /-- For a permutation `σ` on a finite type, `(σ ^ m) x = x` iff `(σ.permOrbit x).card ∣ m`. -/
 theorem pow_apply_eq_self_iff_card_permOrbit_dvd (σ : Perm α) (x : α) (m : ℕ) :
     (σ ^ m) x = x ↔ (σ.permOrbit x).card ∣ m := by
-  by_cases hx : x ∈ σ.support
+  by_cases hx : x ∈ σ.supportFinset
   · rw [permOrbit_eq_support_cycleOf hx]
     set τ := σ.cycleOf x
-    have hcyc : τ.IsCycle := isCycle_cycleOf _ (mem_support.mp hx)
+    have hcyc : τ.IsCycle := isCycle_cycleOf _ (mem_supportFinset_iff.mp hx)
     rw [← hcyc.orderOf]
     constructor
     · intro hm
@@ -219,20 +224,21 @@ theorem pow_apply_eq_self_iff_card_permOrbit_dvd (σ : Perm α) (x : α) (m : �
       rw [orderOf_dvd_iff_pow_eq_one]
       ext z
       rw [coe_one, id_eq]
-      by_cases hz : z ∈ τ.support
-      · have hxτ : x ∈ τ.support :=
-          (mem_support_cycleOf_iff' (mem_support.mp hx)).mpr SameCycle.rfl
-        obtain ⟨k, hk⟩ := hcyc.sameCycle (mem_support.mp hxτ) (mem_support.mp hz)
+      by_cases hz : z ∈ τ.supportFinset
+      · have hxτ : x ∈ τ.supportFinset :=
+          (mem_supportFinset_cycleOf_iff' (mem_supportFinset_iff.mp hx)).mpr SameCycle.rfl
+        obtain ⟨k, hk⟩ :=
+            hcyc.sameCycle (mem_supportFinset_iff.mp hxτ) (mem_supportFinset_iff.mp hz)
         have hcomm : τ ^ m * τ ^ k = τ ^ k * τ ^ m := by
           rw [← zpow_natCast τ m, ← zpow_add, add_comm, zpow_add]
         have hcm := DFunLike.congr_fun hcomm x
         simp only [mul_apply] at hcm
         rw [← hk, hcm, hm]
-      · exact fix_perm_pow (notMem_support.mp hz) m
+      · exact fix_perm_pow (notMem_supportFinset_iff.mp hz) m
     · intro hdvd
       rw [← cycleOf_pow_apply_self, orderOf_dvd_iff_pow_eq_one.mp hdvd, coe_one, id_eq]
   · rw [permOrbit_eq_singleton_of_notMem_support hx, Finset.card_singleton]
-    exact ⟨fun _ ↦ one_dvd m, fun _ ↦ fix_perm_pow (notMem_support.mp hx) m⟩
+    exact ⟨fun _ ↦ one_dvd m, fun _ ↦ fix_perm_pow (notMem_supportFinset_iff.mp hx) m⟩
 
 /-- If `y ∈ σ.permOrbit x`, then `y = (σ ^ k) x` for some `k < (σ.permOrbit x).card`. -/
 theorem exists_pow_lt_of_mem_permOrbit {σ : Perm α} {x y : α} (hy : y ∈ σ.permOrbit x) :

@@ -43,6 +43,12 @@ This module develops the theory of absent words and minimal absent words (MAWs) 
   invariance of `minimalAbsentWords` and symmetric-difference cardinalities.
 * `List.card_symmDiff_minimalAbsentWords_map_of_injective`: alphabet-embedding invariance of
   symmetric-difference cardinalities of minimal absent word sets.
+
+## References
+
+* Tooru Akagi, Yuki Kuhara, Takuya Mieno, Yuto Nakashima, Shunsuke Inenaga, et al.,
+  *Combinatorics of minimal absent words for a sliding window*, arXiv:2105.08496 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -351,7 +357,7 @@ theorem finite_setOf_isMinimalAbsentWord [Finite α] (S : List α) :
     have hbij : { w : List α | w.length = k } ⊆ Set.range (List.ofFn : (Fin k → α) → List α) := by
       intro w hw
       have hw' : w.length = k := hw
-      refine ⟨fun i ↦ w[i.1]'(by omega), ext_getElem (by simp [hw']) (by simp)⟩
+      refine ⟨fun i ↦ w[i.val]'(by omega), ext_getElem (by simp [hw']) (by simp)⟩
     exact (Set.finite_range _).subset hbij
   have hsub : { w : List α | IsMinimalAbsentWord w S } ⊆
       ⋃ k ∈ (Finset.range (S.length + 2) : Set ℕ), { w : List α | w.length = k } := by

@@ -48,6 +48,11 @@ corollary and domain-authentic positive and sharpness witnesses.
 * `PaperLib.Convex.exists_supNormBall_dotProduct_ge_fin_one_sharp`,
   `PaperLib.MeasureTheory.exists_not_measurable_hyperplane_selection_without_upperSemianalytic`:
   sharpness witnesses.
+
+## References
+
+* Eugenio Clerico, *Sequential testing of conditionally constrained hypotheses*,
+  arXiv:2606.06769 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,12 +62,12 @@ open scoped RealInnerProductSpace
 
 private lemma sum_dite_lt_eq {M : Type*} [AddCommMonoid M] {k n : ℕ} (hkn : k ≤ n)
     (f : Fin k → M) :
-    (∑ i : Fin n, if h : i.1 < k then f ⟨i.1, h⟩ else 0) = ∑ j : Fin k, f j := by
+    (∑ i : Fin n, if h : i.val < k then f ⟨i.val, h⟩ else 0) = ∑ j : Fin k, f j := by
   classical
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin n ↦ i.1 < k)]
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin n ↦ i.val < k)]
   have hzero :
-      (∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ ¬i.1 < k),
-        if h : i.1 < k then f ⟨i.1, h⟩ else 0) = 0 := by
+      (∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ ¬i.val < k),
+        if h : i.val < k then f ⟨i.val, h⟩ else 0) = 0 := by
     refine Finset.sum_eq_zero fun i hi ↦ ?_
     split_ifs with h
     · exact absurd h (Finset.mem_filter.mp hi).2
@@ -70,14 +75,14 @@ private lemma sum_dite_lt_eq {M : Type*} [AddCommMonoid M] {k n : ℕ} (hkn : k 
   rw [hzero, add_zero]
   symm
   refine Finset.sum_bij (fun j _ ↦ Fin.castLE hkn j)
-    (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩)
+    (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩)
     (fun _ _ _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-    (fun i hi ↦ ⟨⟨i.1, (Finset.mem_filter.mp hi).2⟩, Finset.mem_univ _, by ext; rfl⟩)
+    (fun i hi ↦ ⟨⟨i.val, (Finset.mem_filter.mp hi).2⟩, Finset.mem_univ _, by ext; rfl⟩)
     (fun j _ ↦ by
       split_ifs with h
       · rfl
       · exfalso
-        simp [j.2] at h)
+        simp [j.isLt] at h)
 
 namespace PaperLib.Convex
 
@@ -174,12 +179,12 @@ theorem exists_supNormBall_dotProduct_ge_iff
         simpa [Module.finrank_fin_fun] using hk_le
       choose b₀ hb₀_eq hb₀_le using hq₀_mem
       let b_def : ℬ := Classical.arbitrary ℬ
-      let b : Fin (m + 1) → ℬ := fun i ↦ if h : i.1 < k then b₀ ⟨i.1, h⟩ else b_def
-      let w : Fin (m + 1) → ℝ := fun i ↦ if h : i.1 < k then w₀ ⟨i.1, h⟩ else 0
+      let b : Fin (m + 1) → ℬ := fun i ↦ if h : i.val < k then b₀ ⟨i.val, h⟩ else b_def
+      let w : Fin (m + 1) → ℝ := fun i ↦ if h : i.val < k then w₀ ⟨i.val, h⟩ else 0
       have hw_nonneg : ∀ i, 0 ≤ w i := fun i ↦ by
         dsimp only [w]
         split_ifs with h
-        · exact (hw₀_pos ⟨i.1, h⟩).le
+        · exact (hw₀_pos ⟨i.val, h⟩).le
         · exact le_rfl
       have hw_sum : ∑ i, w i = 1 := by
         calc ∑ i : Fin (m + 1), w i
@@ -187,11 +192,12 @@ theorem exists_supNormBall_dotProduct_ge_iff
           _ = 1 := hw₀_sum
       have hy_eq : ∑ i, w i • φ (b i) = p.1 := by
         have h1 : (∑ i : Fin (m + 1), w i • φ (b i)) =
-            ∑ i : Fin (m + 1), if h : i.1 < k then w₀ ⟨i.1, h⟩ • (q₀ ⟨i.1, h⟩).1 else 0 := by
+            ∑ i : Fin (m + 1),
+              if h : i.val < k then w₀ ⟨i.val, h⟩ • (q₀ ⟨i.val, h⟩).1 else 0 := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           dsimp only [w, b]
           split_ifs with h
-          · rw [hb₀_eq ⟨i.1, h⟩]
+          · rw [hb₀_eq ⟨i.val, h⟩]
           · rw [zero_smul]
         rw [h1, sum_dite_lt_eq hk_le' (fun j ↦ w₀ j • (q₀ j).1)]
         simpa [Prod.fst_sum] using congrArg Prod.fst hw₀_comb
@@ -203,7 +209,8 @@ theorem exists_supNormBall_dotProduct_ge_iff
             mul_le_mul_of_nonneg_left (hb₀_le j) (hw₀_pos j).le
         have h3 : (∑ i : Fin (m + 1), w i * g (b i)) = ∑ j : Fin k, w₀ j * g (b₀ j) := by
           have h3' : (∑ i : Fin (m + 1), w i * g (b i)) =
-              ∑ i : Fin (m + 1), if h : i.1 < k then w₀ ⟨i.1, h⟩ * g (b₀ ⟨i.1, h⟩) else 0 := by
+              ∑ i : Fin (m + 1),
+                if h : i.val < k then w₀ ⟨i.val, h⟩ * g (b₀ ⟨i.val, h⟩) else 0 := by
             refine Finset.sum_congr rfl fun i _ ↦ ?_
             dsimp only [w, b]
             split_ifs with h
@@ -443,19 +450,20 @@ private lemma isBorelCoanalytic_supNormBall_domination
   let Z := (Fin (m + 1) → ℬ) × Δ
   let cR : Fin m → ℝ := fun j ↦ (c j : ℝ)
   let G : 𝒜 × Z → ℝ := fun p ↦
-    (∑ i : Fin (m + 1), p.2.2.1 i * f (p.1, p.2.1 i)) -
-      (cR ⬝ᵥ (∑ i : Fin (m + 1), p.2.2.1 i • φ (p.2.1 i)) +
-        r * ∑ j : Fin m, |∑ i : Fin (m + 1), p.2.2.1 i * φ (p.2.1 i) j|)
-  have hw_meas (i : Fin (m + 1)) : Measurable (fun p : 𝒜 × Z ↦ p.2.2.1 i) :=
+    (∑ i : Fin (m + 1), p.2.2.val i * f (p.1, p.2.1 i)) -
+      (cR ⬝ᵥ (∑ i : Fin (m + 1), p.2.2.val i • φ (p.2.1 i)) +
+        r * ∑ j : Fin m, |∑ i : Fin (m + 1), p.2.2.val i * φ (p.2.1 i) j|)
+  have hw_meas (i : Fin (m + 1)) : Measurable (fun p : 𝒜 × Z ↦ p.2.2.val i) :=
     (measurable_pi_apply i).comp
-      (measurable_subtype_coe.comp (measurable_snd.comp measurable_snd))
+      (measurable_subtypeVal.comp (measurable_snd.comp measurable_snd))
   have hb_meas (i : Fin (m + 1)) : Measurable (fun p : 𝒜 × Z ↦ (p.1, p.2.1 i)) :=
     measurable_fst.prodMk ((measurable_pi_apply i).comp (measurable_fst.comp measurable_snd))
   have hterm_usa (i : Fin (m + 1)) :
-      UpperSemianalytic (fun p : 𝒜 × Z ↦ p.2.2.1 i * f (p.1, p.2.1 i)) :=
-    (hf.comp_measurable (hb_meas i)).mul_nonneg_of_measurable (hw_meas i) fun p ↦ p.2.2.2.1 i
+      UpperSemianalytic (fun p : 𝒜 × Z ↦ p.2.2.val i * f (p.1, p.2.1 i)) :=
+    (hf.comp_measurable (hb_meas i)).mul_nonneg_of_measurable (hw_meas i) fun p ↦
+      p.2.2.property.1 i
   have hsum_usa :
-      UpperSemianalytic (fun p : 𝒜 × Z ↦ ∑ i : Fin (m + 1), p.2.2.1 i * f (p.1, p.2.1 i)) :=
+      UpperSemianalytic (fun p : 𝒜 × Z ↦ ∑ i : Fin (m + 1), p.2.2.val i * f (p.1, p.2.1 i)) :=
     upperSemianalytic_finset_sum Finset.univ _ fun i _ ↦ hterm_usa i
   have hφ_meas (i : Fin (m + 1)) (j : Fin m) :
       Measurable (fun p : 𝒜 × Z ↦ φ (p.2.1 i) j) :=
@@ -463,16 +471,16 @@ private lemma isBorelCoanalytic_supNormBall_domination
       (hφ.comp ((measurable_pi_apply i).comp (measurable_fst.comp measurable_snd)))
   have hH_meas :
       Measurable (fun p : 𝒜 × Z ↦
-        cR ⬝ᵥ (∑ i : Fin (m + 1), p.2.2.1 i • φ (p.2.1 i)) +
-          r * ∑ j : Fin m, |∑ i : Fin (m + 1), p.2.2.1 i * φ (p.2.1 i) j|) := by
+        cR ⬝ᵥ (∑ i : Fin (m + 1), p.2.2.val i • φ (p.2.1 i)) +
+          r * ∑ j : Fin m, |∑ i : Fin (m + 1), p.2.2.val i * φ (p.2.1 i) j|) := by
     have hdot_meas :
-        Measurable (fun p : 𝒜 × Z ↦ cR ⬝ᵥ (∑ i : Fin (m + 1), p.2.2.1 i • φ (p.2.1 i))) := by
+        Measurable (fun p : 𝒜 × Z ↦ cR ⬝ᵥ (∑ i : Fin (m + 1), p.2.2.val i • φ (p.2.1 i))) := by
       simp only [dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
       exact Finset.measurable_sum _ fun j _ ↦
         measurable_const.mul (Finset.measurable_sum _ fun i _ ↦ (hw_meas i).mul (hφ_meas i j))
     have hnorm_meas :
         Measurable (fun p : 𝒜 × Z ↦
-          r * ∑ j : Fin m, |∑ i : Fin (m + 1), p.2.2.1 i * φ (p.2.1 i) j|) :=
+          r * ∑ j : Fin m, |∑ i : Fin (m + 1), p.2.2.val i * φ (p.2.1 i) j|) :=
       measurable_const.mul (Finset.measurable_sum _ fun j _ ↦
         continuous_abs.measurable.comp
           (Finset.measurable_sum _ fun i _ ↦ (hw_meas i).mul (hφ_meas i j)))
@@ -581,15 +589,15 @@ theorem exists_measurable_dotProduct_hyperplane_selection
     exact (hBU (e (ψ a)) (hψ_mem a)).2 j
   let P (k : ℕ) := {n : 𝒜 → ℕ // Measurable n ∧ ∀ a : 𝒜, a ∈ A (e (n a)) ((2⁻¹ : ℝ) ^ k)}
   let stepFn (k : ℕ) (s : P k) : P (k + 1) :=
-    ⟨Classical.choose (hstep k s.1 s.2.1 s.2.2),
-      (Classical.choose_spec (hstep k s.1 s.2.1 s.2.2)).1,
-      (Classical.choose_spec (hstep k s.1 s.2.1 s.2.2)).2.1⟩
+    ⟨Classical.choose (hstep k s.val s.property.1 s.property.2),
+      (Classical.choose_spec (hstep k s.val s.property.1 s.property.2)).1,
+      (Classical.choose_spec (hstep k s.val s.property.1 s.property.2)).2.1⟩
   let s₀ : P 0 :=
     ⟨hbase_ex.choose, hbase_ex.choose_spec.1, by simpa using hbase_ex.choose_spec.2⟩
   let seq : (k : ℕ) → P k := Nat.rec s₀ stepFn
-  let x (k : ℕ) (a : 𝒜) (j : Fin m) : ℝ := (e ((seq k).1 a) j : ℝ)
+  let x (k : ℕ) (a : 𝒜) (j : Fin m) : ℝ := (e ((seq k).val a) j : ℝ)
   have hdiff (k : ℕ) (a : 𝒜) (j : Fin m) : |x (k + 1) a j - x k a j| ≤ (2⁻¹ : ℝ) ^ k :=
-    (Classical.choose_spec (hstep k (seq k).1 (seq k).2.1 (seq k).2.2)).2.2 a j
+    (Classical.choose_spec (hstep k (seq k).val (seq k).property.1 (seq k).property.2)).2.2 a j
   have htail (a : 𝒜) (j : Fin m) (k d : ℕ) :
       |x (k + d) a j - x k a j| ≤ 2 * (2⁻¹ : ℝ) ^ k * (1 - (2⁻¹ : ℝ) ^ d) := by
     induction d with
@@ -633,14 +641,14 @@ theorem exists_measurable_dotProduct_hyperplane_selection
     rwa [hlim]
   have hΓ_meas : Measurable Γ := by
     refine measurable_pi_iff.mpr fun j ↦ ?_
-    refine measurable_of_tendsto_metrizable (f := fun k a ↦ x k a j)
-      (fun k ↦ (measurable_from_top (f := fun idx : ℕ ↦ (e idx j : ℝ))).comp (seq k).2.1) ?_
+    refine measurable_of_tendsto_metrizable (f := fun k a ↦ x k a j) (fun k ↦
+      (measurable_from_top (f := fun idx : ℕ ↦ (e idx j : ℝ))).comp (seq k).property.1) ?_
     exact tendsto_pi_nhds.mpr fun a ↦ h_tendsto a j
   have hΓ_dom : ∀ (a : 𝒜) (b : ℬ), f (a, b) ≤ Γ a ⬝ᵥ φ b := by
     intro a b
     have h_seq_dom : ∀ k : ℕ, ∃ γ : Fin m → ℝ,
         (∀ j : Fin m, |γ j - x k a j| ≤ (2⁻¹ : ℝ) ^ k) ∧ f (a, b) ≤ γ ⬝ᵥ φ b := fun k ↦ by
-      obtain ⟨γ, hγ_ball, hγ_dom⟩ := (seq k).2.2 a
+      obtain ⟨γ, hγ_ball, hγ_dom⟩ := (seq k).property.2 a
       exact ⟨γ, hγ_ball, hγ_dom b⟩
     choose γ_seq hγ_ball hγ_dom using h_seq_dom
     have hΓ_approx (k : ℕ) (j : Fin m) : |Γ a j - x k a j| ≤ 2 * (2⁻¹ : ℝ) ^ k := by

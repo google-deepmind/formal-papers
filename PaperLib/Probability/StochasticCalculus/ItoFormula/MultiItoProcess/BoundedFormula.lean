@@ -80,38 +80,38 @@ private lemma integral_abs_le_sqrt_integral_sq {Ω : Type*} [MeasurableSpace Ω]
 private lemma abs_le_two_mul_iSup_of_hasDerivAt {M : ℝ} (hM : 0 < M) {g g' : ℝ → ℝ}
     (hg' : Continuous g') (hd : ∀ y, HasDerivAt g (g' y) y) (hg0 : g (-M) = 0)
     (x : Icc (-M) M) :
-    |g x.1| ≤ (2 * M) * ⨆ y : Icc (-M) M, |g' y.1| := by
+    |g x.val| ≤ (2 * M) * ⨆ y : Icc (-M) M, |g' y.val| := by
   have : Nonempty (Icc (-M) M) := ⟨⟨-M, left_mem_Icc.mpr (by linarith)⟩⟩
   obtain ⟨C, hC⟩ := (isCompact_Icc (a := -M) (b := M)).exists_bound_of_continuousOn hg'.continuousOn
-  have hbdd : BddAbove (range fun y : Icc (-M) M ↦ |g' y.1|) :=
-    ⟨C, by rintro _ ⟨y, rfl⟩; simpa only [Real.norm_eq_abs] using hC y.1 y.2⟩
-  have hgx : g x.1 = ∫ y in (-M)..x.1, g' y := by
-    have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := -M) (b := x.1)
+  have hbdd : BddAbove (range fun y : Icc (-M) M ↦ |g' y.val|) :=
+    ⟨C, by rintro _ ⟨y, rfl⟩; simpa only [Real.norm_eq_abs] using hC y.val y.property⟩
+  have hgx : g x.val = ∫ y in (-M)..x.val, g' y := by
+    have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := -M) (b := x.val)
       (fun y _ ↦ hd y) (hg'.intervalIntegrable _ _)
     rw [hg0, sub_zero] at hftc; exact hftc.symm
   rw [hgx]
-  have hbd := intervalIntegral.norm_integral_le_of_norm_le_const (a := -M) (b := x.1)
-    (C := ⨆ y : Icc (-M) M, |g' y.1|) (f := g') fun y hy ↦ by
-    rw [uIoc_of_le x.2.1] at hy; rw [Real.norm_eq_abs]
-    exact le_ciSup hbdd ⟨y, ⟨hy.1.le, hy.2.trans x.2.2⟩⟩
-  rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr x.2.1)] at hbd
-  exact (hbd.trans (mul_le_mul_of_nonneg_left (by linarith [x.2.2])
+  have hbd := intervalIntegral.norm_integral_le_of_norm_le_const (a := -M) (b := x.val)
+    (C := ⨆ y : Icc (-M) M, |g' y.val|) (f := g') fun y hy ↦ by
+    rw [uIoc_of_le x.property.1] at hy; rw [Real.norm_eq_abs]
+    exact le_ciSup hbdd ⟨y, ⟨hy.1.le, hy.2.trans x.property.2⟩⟩
+  rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr x.property.1)] at hbd
+  exact (hbd.trans (mul_le_mul_of_nonneg_left (by linarith [x.property.2])
     (Real.iSup_nonneg fun _ ↦ abs_nonneg _))).trans_eq (mul_comm _ _)
 
 private lemma exists_poly_approx_contDiff_two {F : ℝ → ℝ} (hF : ContDiff ℝ 2 F)
     {M : ℝ} (hM : 0 < M) :
     ∃ Pn : ℕ → Polynomial ℝ,
-      Tendsto (fun n ↦ ⨆ x : Icc (-M) M, |F x.1 - (Pn n).eval x.1|) atTop (𝓝 0) ∧
-      Tendsto (fun n ↦ ⨆ x : Icc (-M) M, |deriv F x.1 - (Pn n).derivative.eval x.1|)
+      Tendsto (fun n ↦ ⨆ x : Icc (-M) M, |F x.val - (Pn n).eval x.val|) atTop (𝓝 0) ∧
+      Tendsto (fun n ↦ ⨆ x : Icc (-M) M, |deriv F x.val - (Pn n).derivative.eval x.val|)
         atTop (𝓝 0) ∧
       Tendsto (fun n ↦ ⨆ x : Icc (-M) M,
-        |deriv (deriv F) x.1 - (Pn n).derivative.derivative.eval x.1|) atTop (𝓝 0) := by
+        |deriv (deriv F) x.val - (Pn n).derivative.derivative.eval x.val|) atTop (𝓝 0) := by
   let f : C(unitInterval, ℝ) := ⟨fun u ↦ deriv (deriv F) (-M + 2 * M * (u : ℝ)),
     (continuous_deriv_deriv_of_contDiff_two hF).comp
-      (continuous_const.add (continuous_const.mul continuous_subtype_val))⟩
+      (continuous_const.add (continuous_const.mul continuous_subtypeVal))⟩
   let uPoly : Polynomial ℝ := Polynomial.C (1 / (2 * M)) * (Polynomial.X + Polynomial.C M)
   let Qn (n : ℕ) : Polynomial ℝ := ∑ k : Fin (n + 1),
-    Polynomial.C (f (bernstein.z k)) * (bernsteinPolynomial ℝ n k.1).comp uPoly
+    Polynomial.C (f (bernstein.z k)) * (bernsteinPolynomial ℝ n k.val).comp uPoly
   let Rn (n : ℕ) : Polynomial ℝ :=
     polyIntegral (Qn n) + Polynomial.C (deriv F (-M) - (polyIntegral (Qn n)).eval (-M))
   let Pn (n : ℕ) : Polynomial ℝ :=
@@ -120,12 +120,12 @@ private lemma exists_poly_approx_contDiff_two {F : ℝ → ℝ} (hF : ContDiff �
   have hPn'' (n : ℕ) : (Pn n).derivative.derivative = Qn n := by
     rw [hPn']; simp [Rn, derivative_polyIntegral]
   have hQn_eval (n : ℕ) (x : Icc (-M) M) :
-      (Qn n).eval x.1 = bernsteinApproximation n f ⟨(x.1 + M) / (2 * M),
-        ⟨div_nonneg (by linarith [x.2.1]) (by positivity),
-         div_le_one_of_le₀ (by linarith [x.2.2]) (by positivity)⟩⟩ := by
+      (Qn n).eval x.val = bernsteinApproximation n f ⟨(x.val + M) / (2 * M),
+        ⟨div_nonneg (by linarith [x.property.1]) (by positivity),
+         div_le_one_of_le₀ (by linarith [x.property.2]) (by positivity)⟩⟩ := by
     rw [bernsteinApproximation.apply, Polynomial.eval_finsetSum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hux : (1 / (2 * M)) * (x.1 + M) = (x.1 + M) / (2 * M) := by ring
+    have hux : (1 / (2 * M)) * (x.val + M) = (x.val + M) / (2 * M) := by ring
     simp only [uPoly, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_comp,
       Polynomial.eval_add, Polynomial.eval_X, bernstein_apply, bernsteinPolynomial,
       Polynomial.eval_natCast, Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_one, hux,
@@ -133,18 +133,19 @@ private lemma exists_poly_approx_contDiff_two {F : ℝ → ℝ} (hF : ContDiff �
   have : Nonempty (Icc (-M) M) := ⟨⟨-M, left_mem_Icc.mpr (by linarith)⟩⟩
   have hbern := ContinuousMap.tendsto_iff_tendstoUniformly.mp (bernsteinApproximation_uniform f)
   have hε₂ : Tendsto (fun n ↦ ⨆ x : Icc (-M) M,
-      |deriv (deriv F) x.1 - (Qn n).eval x.1|) atTop (𝓝 0) := by
+      |deriv (deriv F) x.val - (Qn n).eval x.val|) atTop (𝓝 0) := by
     rw [Metric.tendsto_nhds]; intro ε hε
     filter_upwards [Metric.tendstoUniformly_iff.mp hbern (ε / 2) (half_pos hε)] with n hn
     rw [Real.dist_eq, sub_zero, abs_of_nonneg (Real.iSup_nonneg fun _ ↦ abs_nonneg _)]
     refine lt_of_le_of_lt (ciSup_le fun x ↦ ?_) (half_lt_self hε)
-    let u : unitInterval := ⟨(x.1 + M) / (2 * M), ⟨div_nonneg (by linarith [x.2.1]) (by positivity),
-      div_le_one_of_le₀ (by linarith [x.2.2]) (by positivity)⟩⟩
-    have hfu : f u = deriv (deriv F) x.1 := by
+    let u : unitInterval :=
+        ⟨(x.val + M) / (2 * M), ⟨div_nonneg (by linarith [x.property.1]) (by positivity),
+      div_le_one_of_le₀ (by linarith [x.property.2]) (by positivity)⟩⟩
+    have hfu : f u = deriv (deriv F) x.val := by
       dsimp [f, u]; congr 1; have hM0 : M ≠ 0 := hM.ne'; field_simp; ring
     have hdist := hn u; rw [Real.dist_eq, hfu, ← hQn_eval n x] at hdist; exact hdist.le
   have hε₁ : Tendsto (fun n ↦ ⨆ x : Icc (-M) M,
-      |deriv F x.1 - (Pn n).derivative.eval x.1|) atTop (𝓝 0) :=
+      |deriv F x.val - (Pn n).derivative.eval x.val|) atTop (𝓝 0) :=
     squeeze_zero (fun _ ↦ Real.iSup_nonneg fun _ ↦ abs_nonneg _)
       (fun n ↦ ciSup_le fun x ↦ abs_le_two_mul_iSup_of_hasDerivAt hM
         ((continuous_deriv_deriv_of_contDiff_two hF).sub (Qn n).continuous)
@@ -154,7 +155,7 @@ private lemma exists_poly_approx_contDiff_two {F : ℝ → ℝ} (hF : ContDiff �
             ((Pn n).derivative.hasDerivAt y))
         (by rw [hPn']; simp [Rn]) x)
       (by simpa using hε₂.const_mul (2 * M))
-  have hε₀ : Tendsto (fun n ↦ ⨆ x : Icc (-M) M, |F x.1 - (Pn n).eval x.1|) atTop (𝓝 0) :=
+  have hε₀ : Tendsto (fun n ↦ ⨆ x : Icc (-M) M, |F x.val - (Pn n).eval x.val|) atTop (𝓝 0) :=
     squeeze_zero (fun _ ↦ Real.iSup_nonneg fun _ ↦ abs_nonneg _)
       (fun n ↦ ciSup_le fun x ↦ abs_le_two_mul_iSup_of_hasDerivAt hM
         ((hF.continuous_deriv (by norm_num)).sub (Pn n).derivative.continuous)
@@ -181,10 +182,10 @@ private lemma eval_derivative_derivative_X_pow (n : ℕ) (x : ℝ) :
 
 private lemma le_ciSup_abs_on_Icc {R : ℝ} {φ : ℝ → ℝ} (hφ : Continuous φ)
     {x : ℝ} (hx : x ∈ Icc (-R) R) :
-    |φ x| ≤ ⨆ y : Icc (-R) R, |φ y.1| := by
+    |φ x| ≤ ⨆ y : Icc (-R) R, |φ y.val| := by
   obtain ⟨C, hC⟩ := (isCompact_Icc (a := -R) (b := R)).exists_bound_of_continuousOn hφ.continuousOn
-  have hbdd : BddAbove (range fun y : Icc (-R) R ↦ |φ y.1|) :=
-    ⟨C, by rintro _ ⟨y, rfl⟩; simpa only [Real.norm_eq_abs] using hC y.1 y.2⟩
+  have hbdd : BddAbove (range fun y : Icc (-R) R ↦ |φ y.val|) :=
+    ⟨C, by rintro _ ⟨y, rfl⟩; simpa only [Real.norm_eq_abs] using hC y.val y.property⟩
   exact le_ciSup hbdd ⟨x, hx⟩
 
 end PrivateHelpers
@@ -311,10 +312,10 @@ theorem IsBoundedMultiItoProcess.comp_contDiff
     abs_le.mp ((hMX s hs ω).trans (le_max_right 1 MX))
   let Ma' := max 0 Ma; let Mb' := max 0 Mb
   obtain ⟨Pn, hε₀_lim, hε₁_lim, hε₂_lim⟩ := exists_poly_approx_contDiff_two hF hR_pos
-  let ε₀ (n : ℕ) : ℝ := ⨆ x : Icc (-R) R, |F x.1 - (Pn n).eval x.1|
-  let ε₁ (n : ℕ) : ℝ := ⨆ x : Icc (-R) R, |deriv F x.1 - (Pn n).derivative.eval x.1|
+  let ε₀ (n : ℕ) : ℝ := ⨆ x : Icc (-R) R, |F x.val - (Pn n).eval x.val|
+  let ε₁ (n : ℕ) : ℝ := ⨆ x : Icc (-R) R, |deriv F x.val - (Pn n).derivative.eval x.val|
   let ε₂ (n : ℕ) : ℝ :=
-    ⨆ x : Icc (-R) R, |deriv (deriv F) x.1 - (Pn n).derivative.derivative.eval x.1|
+    ⨆ x : Icc (-R) R, |deriv (deriv F) x.val - (Pn n).derivative.derivative.eval x.val|
   have : Nonempty (Icc (-R) R) := ⟨⟨-R, left_mem_Icc.mpr (by linarith)⟩⟩
   have hε₁_nn (n : ℕ) : 0 ≤ ε₁ n := Real.iSup_nonneg fun _ ↦ abs_nonneg _
   have hε₂_nn (n : ℕ) : 0 ≤ ε₂ n := Real.iSup_nonneg fun _ ↦ abs_nonneg _

@@ -5,7 +5,6 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Computability.RegularSequence.BasicExt
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
@@ -21,16 +20,15 @@ import Mathlib.RingTheory.Finiteness.Basic
 # Bounded $k$-Kernels and $(R, k)$-Regular Sequences
 
 This module develops Allouche–Shallit $(R, k)$-regular sequences on top of
-`TauCeti.kernel` (`TauCeti.Computability.AutomaticSequence.Kernel`) and bridges
-`Computability.IsRegularSequence` (`PaperLib.Computability.RegularSequence.BasicExt`):
+`TauCeti.kernel` (`TauCeti.Computability.AutomaticSequence.Kernel`):
 
 - `PaperLib.Computability.boundedKernel`: the $E$-bounded $k$-kernel
   $\{n \mapsto s(k^e n + r) \mid e \le E,\; r < k^e\}$ of a sequence `s : ℕ → Δ`.
 - `PaperLib.Computability.IsKRegular`: a sequence `s : ℕ → M` into an `R`-module is
   `(R, k)`-regular if `Submodule.span R (TauCeti.kernel k s)` is finitely generated
-  (`Submodule.FG`), coinciding with `Computability.IsRegularSequence` via
-  `PaperLib.Computability.isKRegular_iff_isRegularSequence`.
+  (`Submodule.FG`).
 - **One-step and finite-exponent characterizations**:
+  `PaperLib.Computability.isKRegular_iff_exists_finset_subset`,
   `PaperLib.Computability.isKRegular_of_oneStep_boundedKernel`,
   `PaperLib.Computability.isKRegular_iff_exists_boundedKernel`, and
   `PaperLib.Computability.isKRegular_iff_exists_linearCombination`.
@@ -40,8 +38,9 @@ This module develops Allouche–Shallit $(R, k)$-regular sequences on top of
   arbitrary affine decimations `n ↦ s (m * n + c)`. Sequences `ℕ → R` form an `R`-submodule
   `PaperLib.Computability.isKRegularSubmodule`, subring
   `PaperLib.Computability.isKRegularSubring`, and `R`-subalgebra
-  `PaperLib.Computability.isKRegularSubalgebra`, and are functorial under ring homomorphisms
-  (`PaperLib.Computability.IsKRegular.map_ringHom`).
+  `PaperLib.Computability.isKRegularSubalgebra`, and are functorial under semilinear maps and ring
+  homomorphisms (`PaperLib.Computability.IsKRegular.comp_semilinear`,
+  `PaperLib.Computability.IsKRegular.map_ringHom`).
 - **Automaticity bridge and separating witnesses**:
   `PaperLib.Computability.IsAutomatic.isKRegular`,
   `PaperLib.Computability.isKRegular_iff_isAutomatic_of_finite`,
@@ -59,7 +58,7 @@ This module develops Allouche–Shallit $(R, k)$-regular sequences on top of
 
 ## Main results
 
-- `PaperLib.Computability.isKRegular_iff_isRegularSequence`
+- `PaperLib.Computability.isKRegular_iff_exists_finset_subset`
 - `PaperLib.Computability.boundedKernel_zero`, `PaperLib.Computability.boundedKernel_succ`,
   `PaperLib.Computability.kernel_eq_iUnion_boundedKernel`,
   `PaperLib.Computability.finite_boundedKernel`
@@ -68,7 +67,8 @@ This module develops Allouche–Shallit $(R, k)$-regular sequences on top of
   `PaperLib.Computability.IsKRegular.exists_boundedKernel_span_eq`,
   `PaperLib.Computability.isKRegular_iff_exists_boundedKernel`,
   `PaperLib.Computability.isKRegular_iff_exists_linearCombination`
-- `PaperLib.Computability.IsKRegular.add`, `PaperLib.Computability.IsKRegular.neg`,
+- `PaperLib.Computability.IsKRegular.comp_semilinear`,
+  `PaperLib.Computability.IsKRegular.add`, `PaperLib.Computability.IsKRegular.neg`,
   `PaperLib.Computability.IsKRegular.sub`, `PaperLib.Computability.IsKRegular.smul`,
   `PaperLib.Computability.IsKRegular.mul`, `PaperLib.Computability.IsKRegular.pow`,
   `PaperLib.Computability.IsKRegular.finset_sum`, `PaperLib.Computability.IsKRegular.finset_prod`,
@@ -94,6 +94,8 @@ This module develops Allouche–Shallit $(R, k)$-regular sequences on top of
 - J.-P. Allouche and J. Shallit, *Automatic Sequences: Theory, Applications, Generalizations*,
   Cambridge University Press, Cambridge, 2003, Chapter 16, `doi:10.1017/cbo9780511546563`,
   ISBN 978-0-521-82332-6.
+* Anton Shakov, *A $2$-Regular Sequence That Counts The Divisors of $n^2 + 1$*, arXiv:2510.22805
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -222,17 +224,13 @@ theorem isKRegular_iff (s : ℕ → M) :
 
 variable {R k}
 
-section BasicExtBridge
-
-open _root_.Computability
-
-/-- Equivalence between `PaperLib.Computability.IsKRegular` and
-`Computability.IsRegularSequence` from `PaperLib.Computability.RegularSequence.BasicExt`. -/
-theorem isKRegular_iff_isRegularSequence {s : ℕ → M} :
-    IsKRegular R k s ↔ IsRegularSequence k R s := by
-  rw [isKRegular_iff, isRegularSequence_iff]
-
-end BasicExtBridge
+/-- A sequence `s : ℕ → M` is `(R, k)`-regular if and only if some finite subset `S` of
+`kernel k s` already spans `Submodule.span R (kernel k s)`. -/
+theorem isKRegular_iff_exists_finset_subset {s : ℕ → M} :
+    IsKRegular R k s ↔
+      ∃ S : Finset (ℕ → M), (S : Set (ℕ → M)) ⊆ kernel k s ∧
+        Submodule.span R (kernel k s) = Submodule.span R (S : Set (ℕ → M)) :=
+  Submodule.fg_span_iff_fg_span_finset_subset (R := R) (kernel k s)
 
 /-- When `k = 0` or `k = 1`, every sequence `s : ℕ → Δ` has a singleton `k`-kernel `{s}`. -/
 private lemma finite_kernel_of_le_one {Δ : Type*} {k : ℕ} (hk : k ≤ 1) (s : ℕ → Δ) :
@@ -373,8 +371,8 @@ theorem isKRegular_iff_exists_linearCombination {s : ℕ → M} :
     obtain ⟨c, hc, hsum⟩ := Submodule.mem_span_set.mp (hE e he r hr)
     classical
     let eqv : c.support ≃ Fin c.support.card := c.support.equivFin
-    choose f hfe b hbr heq using fun g : c.support ↦ mem_boundedKernel.mp (hc g.2)
-    refine ⟨Fin c.support.card, inferInstance, fun i ↦ c (eqv.symm i).1,
+    choose f hfe b hbr heq using fun g : c.support ↦ mem_boundedKernel.mp (hc g.property)
+    refine ⟨Fin c.support.card, inferInstance, fun i ↦ c (eqv.symm i).val,
       fun i ↦ f (eqv.symm i), fun i ↦ b (eqv.symm i),
       fun i ↦ ⟨hfe (eqv.symm i), hbr (eqv.symm i)⟩, fun n ↦ ?_⟩
     have heval := congrFun hsum n
@@ -382,7 +380,7 @@ theorem isKRegular_iff_exists_linearCombination {s : ℕ → M} :
     simp only [Finsupp.sum, Finset.sum_apply, Pi.smul_apply]
     rw [← Finset.sum_coe_sort c.support, ← Equiv.sum_comp eqv.symm]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    exact congrArg (c (eqv.symm i).1 • ·) (congrFun (heq (eqv.symm i)) n)
+    exact congrArg (c (eqv.symm i).val • ·) (congrFun (heq (eqv.symm i)) n)
   · rintro ⟨E, hE⟩
     refine ⟨E, fun e he r hr ↦ ?_⟩
     obtain ⟨ι, _, c, f, b, hfb, hsum⟩ := hE e he r hr
@@ -404,7 +402,7 @@ theorem isKRegular_of_finite_kernel {s : ℕ → M} (h : (kernel k s).Finite) :
 /-- Every `k`-automatic sequence (`k ≥ 1`) with values in an `R`-module is `(R, k)`-regular. -/
 theorem IsAutomatic.isKRegular {k : ℕ} [NeZero k] {s : ℕ → M} (hs : IsAutomatic k s) :
     IsKRegular R k s :=
-  isKRegular_iff_isRegularSequence.mpr (_root_.Computability.IsRegularSequence.of_isAutomatic hs)
+  isKRegular_of_finite_kernel hs.finite_kernel
 
 /-- Every `k`-automatic sequence (`k ≥ 1`) with values in an `R`-module is `(R, k)`-regular. -/
 theorem isKRegular_of_isAutomatic {k : ℕ} [NeZero k] {s : ℕ → M} (hs : IsAutomatic k s) :
@@ -419,15 +417,16 @@ section BasicConstructions
 
 variable {R : Type*} [Semiring R] {M : Type*} [AddCommMonoid M] [Module R M]
 
+/-- Every constant sequence is `(R, k)`-regular over any semiring `R` and any `k : ℕ`. -/
+@[simp]
+theorem isKRegular_const (k : ℕ) (x : M) : IsKRegular R k (fun _ ↦ x) := by
+  rw [isKRegular_iff, kernel_const]
+  exact Submodule.fg_span_singleton _
+
 /-- The zero sequence is `(R, k)`-regular over any semiring `R` and any `k : ℕ`. -/
 @[simp]
 theorem isKRegular_zero (k : ℕ) : IsKRegular R k (0 : ℕ → M) :=
-  isKRegular_iff_isRegularSequence.mpr (_root_.Computability.isRegularSequence_zero k)
-
-/-- Every constant sequence is `(R, k)`-regular over any semiring `R` and any `k : ℕ`. -/
-@[simp]
-theorem isKRegular_const (k : ℕ) (x : M) : IsKRegular R k (fun _ ↦ x) :=
-  isKRegular_iff_isRegularSequence.mpr (_root_.Computability.isRegularSequence_const k x)
+  isKRegular_const k (0 : M)
 
 /-- Every point-mass (Kronecker delta) sequence `Pi.single m x` is `(R, k)`-regular over any
 semiring `R` and any `k : ℕ`. -/
@@ -515,17 +514,64 @@ end BasicConstructions
 
 section AlgebraicClosure
 
+private lemma kernel_comp_eq {Δ₁ Δ₂ : Type*} (k : ℕ) (f : Δ₁ → Δ₂) (a : ℕ → Δ₁) :
+    kernel k (fun n ↦ f (a n)) = (fun b n ↦ f (b n)) '' kernel k a := by
+  ext c
+  constructor
+  · intro hc
+    obtain ⟨e, r, hr, rfl⟩ := mem_kernel.mp hc
+    exact ⟨fun n ↦ a (k ^ e * n + r), mem_kernel.mpr ⟨e, r, hr, rfl⟩, rfl⟩
+  · rintro ⟨b, hb, rfl⟩
+    obtain ⟨e, r, hr, rfl⟩ := mem_kernel.mp hb
+    exact mem_kernel.mpr ⟨e, r, hr, rfl⟩
+
+/-- Post-composing an `(R, k)`-regular sequence `s : ℕ → M` with a semilinear map
+`f : M →ₛₗ[σ] P` along any ring homomorphism `σ : R →+* S` yields an `(S, k)`-regular sequence. -/
+theorem IsKRegular.comp_semilinear {k : ℕ} {R S M P : Type*} [Semiring R] [Semiring S]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid P] [Module S P] {σ : R →+* S}
+    {s : ℕ → M} (hs : IsKRegular R k s) (f : M →ₛₗ[σ] P) :
+    IsKRegular S k fun n ↦ f (s n) := by
+  classical
+  obtain ⟨u, hu_sub, hu_span⟩ := isKRegular_iff_exists_finset_subset.mp hs
+  let φ : (ℕ → M) → (ℕ → P) := fun b n ↦ f (b n)
+  let u' : Finset (ℕ → P) := u.image φ
+  have hu'_sub : (u' : Set (ℕ → P)) ⊆ kernel k fun n ↦ f (s n) := by
+    rintro _ hmem
+    rw [Finset.coe_image] at hmem
+    obtain ⟨g, hg, rfl⟩ := hmem
+    rw [kernel_comp_eq]
+    exact ⟨g, hu_sub hg, rfl⟩
+  have hspan_eq : Submodule.span S (kernel k fun n ↦ f (s n)) =
+      Submodule.span S (u' : Set (ℕ → P)) := by
+    refine le_antisymm ?_ (Submodule.span_mono hu'_sub)
+    refine Submodule.span_le.mpr ?_
+    rw [kernel_comp_eq]
+    rintro _ ⟨b, hb, rfl⟩
+    have hb_span : b ∈ Submodule.span R (u : Set (ℕ → M)) :=
+      hu_span ▸ Submodule.subset_span hb
+    obtain ⟨c, _, hc⟩ := Submodule.mem_span_finset.mp hb_span
+    change φ b ∈ Submodule.span S (u' : Set (ℕ → P))
+    have hcomb : φ b = ∑ g ∈ u, σ (c g) • φ g := by
+      ext n
+      have hbn : (∑ g ∈ u, c g • g) n = b n := congrFun hc n
+      dsimp only [φ]
+      rw [← hbn]
+      simp [Finset.sum_apply, map_sum, map_smulₛₗ]
+    rw [hcomb]
+    refine Submodule.sum_mem _ fun g hg ↦ Submodule.smul_mem _ _ ?_
+    exact Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image_of_mem φ hg))
+  exact isKRegular_iff_exists_finset_subset.mpr ⟨u', hu'_sub, hspan_eq⟩
+
 /-- Negation preserves `(R, k)`-regularity over any ring `R`. -/
 theorem IsKRegular.neg {R : Type*} [Ring R] {M : Type*} [AddCommGroup M] [Module R M] {k : ℕ}
     {s : ℕ → M} (hs : IsKRegular R k s) : IsKRegular R k (-s) :=
-  isKRegular_iff_isRegularSequence.mpr (isKRegular_iff_isRegularSequence.mp hs).neg
+  hs.comp_semilinear (-LinearMap.id : M →ₗ[R] M)
 
 /-- Constant scalar multiplication preserves `(R, k)`-regularity over any commutative semiring
 `R`. -/
 theorem IsKRegular.smul {R : Type*} [CommSemiring R] {M : Type*} [AddCommMonoid M] [Module R M]
     {k : ℕ} {s : ℕ → M} (hs : IsKRegular R k s) (c : R) : IsKRegular R k (c • s) :=
-  isKRegular_iff_isRegularSequence.mpr
-    ((isKRegular_iff_isRegularSequence.mp hs).const_smul c)
+  hs.comp_semilinear (c • (LinearMap.id : M →ₗ[R] M))
 
 private lemma fg_span_of_subset_span_subring {R : Type*} [CommRing R] {M : Type*}
     [AddCommGroup M] [Module R M] {R₀ : Subring R} [IsNoetherianRing R₀]
@@ -553,7 +599,7 @@ private lemma kernel_subset_span_subring_of_finset {R : Type*} [CommRing R] {M :
     [AddCommGroup M] [Module R M] {k : ℕ} {s : ℕ → M} {S : Finset (ℕ → M)} {R₀ : Subring R}
     (hsS : s ∈ S)
     (hstep : ∀ u : S, ∀ d : Fin k,
-      (fun n ↦ u.1 (k * n + d.1)) ∈ Submodule.span R₀ (S : Set (ℕ → M))) :
+      (fun n ↦ u.val (k * n + d.val)) ∈ Submodule.span R₀ (S : Set (ℕ → M))) :
     kernel k s ⊆ Submodule.span R₀ (S : Set (ℕ → M)) := by
   refine kernel_subset_of_mem_of_forall (Submodule.subset_span (Finset.mem_coe.mpr hsS)) ?_
   intro b hb d hd
@@ -568,7 +614,7 @@ private lemma exists_boundedKernel_transition_coeffs {R : Type*} [CommRing R] {M
     (hE₀ : Submodule.span R (boundedKernel k E₀ s) = Submodule.span R (kernel k s))
     (hle : E₀ ≤ E) :
     let S : Finset (ℕ → M) := (finite_boundedKernel k E s).toFinset
-    ∀ (u : S) (d : Fin k), ∃ c : S → R, ∑ v : S, c v • v.1 = fun n ↦ u.1 (k * n + d.1) := by
+    ∀ (u : S) (d : Fin k), ∃ c : S → R, ∑ v : S, c v • v.val = fun n ↦ u.val (k * n + d.val) := by
   intro S u d
   have hS_span : kernel k s ⊆ Submodule.span R (S : Set (ℕ → M)) := by
     intro x hx
@@ -580,10 +626,10 @@ private lemma exists_boundedKernel_transition_coeffs {R : Type*} [CommRing R] {M
       rw [Finset.mem_coe, Set.Finite.mem_toFinset]
       exact boundedKernel_mono hle s hy
     exact Submodule.span_mono hsub hx'
-  have hu_ker : u.1 ∈ kernel k s :=
-    boundedKernel_subset_kernel k E s ((Set.Finite.mem_toFinset _).mp u.2)
+  have hu_ker : u.val ∈ kernel k s :=
+    boundedKernel_subset_kernel k E s ((Set.Finite.mem_toFinset _).mp u.property)
   exact Submodule.mem_span_finset'.mp
-    (hS_span (kernel_subset hu_ker (apply_mul_add_mem_kernel d.2)))
+    (hS_span (kernel_subset hu_ker (apply_mul_add_mem_kernel d.isLt)))
 
 private lemma exists_joint_subring_kernel_subset {R : Type*} [CommRing R] {M₁ M₂ : Type*}
     [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂] {k : ℕ}
@@ -783,9 +829,12 @@ theorem IsKRegular.finset_prod {ι R : Type*} [CommRing R] {k : ℕ} (s : Finset
 /-- Post-composition with any ring homomorphism `f : R →+* S` preserves regularity. -/
 theorem IsKRegular.map_ringHom {R S : Type*} [Semiring R] [Semiring S] {k : ℕ}
     {a : ℕ → R} (ha : IsKRegular R k a) (f : R →+* S) :
-    IsKRegular S k (f ∘ a) :=
-  isKRegular_iff_isRegularSequence.mpr
-    ((isKRegular_iff_isRegularSequence.mp ha).map_ringHom f)
+    IsKRegular S k (f ∘ a) := by
+  let φ : R →ₛₗ[f] S :=
+    { toFun := f
+      map_add' := f.map_add
+      map_smul' := fun r x ↦ f.map_mul r x }
+  exact ha.comp_semilinear φ
 
 end AlgebraicClosure
 
@@ -875,7 +924,7 @@ theorem IsKRegular.isAutomatic_of_finite {R : Type*} [Semiring R] [Finite R] {k 
   obtain ⟨E, hE⟩ := hs.exists_boundedKernel_span_eq
   let S : Finset (ℕ → M) := (finite_boundedKernel k E s).toFinset
   have hfin_span : (Submodule.span R (boundedKernel k E s) : Set (ℕ → M)).Finite := by
-    have hrange : (Set.range fun c : S → R ↦ ∑ b : S, c b • b.1).Finite := Set.finite_range _
+    have hrange : (Set.range fun c : S → R ↦ ∑ b : S, c b • b.val).Finite := Set.finite_range _
     refine hrange.subset fun x hx ↦ ?_
     have hx' : x ∈ Submodule.span R (S : Set (ℕ → M)) := by
       simpa [S, Set.Finite.coe_toFinset] using hx
@@ -993,9 +1042,9 @@ theorem not_isKRegular_pow_int {k b : ℕ} (hk : 2 ≤ k) (hb : 2 ≤ b) :
   obtain ⟨c, hc⟩ := Submodule.mem_span_finset'.mp hmemS
   let C : ℤ := ∑ u : S, |c u|
   have hC_nonneg : 0 ≤ C := Finset.sum_nonneg fun u _ ↦ abs_nonneg (c u)
-  have hbound_u : ∀ u : S, ∀ n : ℕ, 0 ≤ u.1 n ∧ u.1 n ≤ (b ^ (k ^ E * n + k ^ E) : ℤ) := by
+  have hbound_u : ∀ u : S, ∀ n : ℕ, 0 ≤ u.val n ∧ u.val n ≤ (b ^ (k ^ E * n + k ^ E) : ℤ) := by
     intro u n
-    obtain ⟨f, hf, r, hr, hu⟩ := mem_boundedKernel.mp ((Set.Finite.mem_toFinset _).mp u.2)
+    obtain ⟨f, hf, r, hr, hu⟩ := mem_boundedKernel.mp ((Set.Finite.mem_toFinset _).mp u.property)
     have hpow_le : k ^ f ≤ k ^ E := Nat.pow_le_pow_right (by omega) hf
     have hr_le : r ≤ k ^ E := hr.le.trans hpow_le
     have hexp : k ^ f * n + r ≤ k ^ E * n + k ^ E :=
@@ -1010,11 +1059,11 @@ theorem not_isKRegular_pow_int {k b : ℕ} (hk : 2 ≤ k) (hb : 2 ≤ b) :
     have hpt := congrFun hc n
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, add_zero, a] at hpt
     rw [← hpt]
-    calc ∑ u : S, c u * u.1 n
+    calc ∑ u : S, c u * u.val n
         ≤ ∑ u : S, |c u| * (b ^ (k ^ E * n + k ^ E) : ℤ) := by
           refine Finset.sum_le_sum fun u _ ↦ ?_
           have ⟨hu0, hu_le⟩ := hbound_u u n
-          calc c u * u.1 n ≤ |c u| * u.1 n := mul_le_mul_of_nonneg_right (le_abs_self _) hu0
+          calc c u * u.val n ≤ |c u| * u.val n := mul_le_mul_of_nonneg_right (le_abs_self _) hu0
             _ ≤ |c u| * (b ^ (k ^ E * n + k ^ E) : ℤ) :=
               mul_le_mul_of_nonneg_left hu_le (abs_nonneg _)
       _ = C * (b ^ (k ^ E * n + k ^ E) : ℤ) := (Finset.sum_mul _ _ _).symm

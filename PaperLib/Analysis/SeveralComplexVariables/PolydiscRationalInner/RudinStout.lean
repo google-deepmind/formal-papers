@@ -46,6 +46,11 @@ unit polydisc $\mathbb{D}^d \subset \mathbb{C}^d$:
 * `Complex.isStableOnPolydisc_of_mul_eq`, `Complex.isPolydiscInner_reflection_div`,
   `Complex.rudinStout_polynomial_characterization`,
   `Complex.isRelPrime_C_mul_prod_X_pow_mul_reflection`, `Complex.rudinStout_iff`.
+
+## References
+
+* Alan Sola, *A note on polydegree $(n,1)$ rational inner functions, slice matrices, and
+  singularities*, arXiv:2207.08961 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -104,7 +109,7 @@ private lemma coeff_dilatePoly {σ : Type*} (r : ℝ) (p : MvPolynomial σ ℂ) 
   by_cases hm : m ∈ p.support
   · rw [Finset.sum_eq_single m]
     · simp
-    · intro k _ hkm; simp [hkm]
+    · intro k _ hkm; simp [hkm.symm]
     · intro h; exact (h hm).elim
   · rw [notMem_support_iff.mp hm, zero_mul]
     exact Finset.sum_eq_zero fun k hk ↦ by rw [ite_eq_right_iff]; exact fun h ↦ (hm (h ▸ hk)).elim
@@ -411,7 +416,7 @@ theorem polydiscRadialPoint_one_mem_polytorus {d : ℕ} (θ : Fin d → AddCircl
 theorem exists_polydiscRadialPoint_one_eq {d : ℕ} {u : Fin d → ℂ} (hu : u ∈ polytorus (Fin d)) :
     ∃ θ : Fin d → AddCircle (1 : ℝ), polydiscRadialPoint (fun _ ↦ 1) θ = u := by
   refine ⟨fun i ↦ ((Complex.arg (u i) / (2 * Real.pi) : ℝ) : AddCircle (1 : ℝ)), ?_⟩
-  ext i; rw [polydiscRadialPoint_apply, fourier_coe_apply]
+  ext i; rw [polydiscRadialPoint_apply, AddCircle.fourier_coe_apply]
   have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   have harg : (2 * Real.pi * Complex.I * ((1 : ℤ) : ℂ) *
         ((Complex.arg (u i) / (2 * Real.pi) : ℝ) : ℂ) / ((1 : ℝ) : ℂ)) =
@@ -470,29 +475,33 @@ theorem polydiscTorusMeasure_eval_eq_zero_eq_zero :
       rw [Polynomial.coeff_map, Polynomial.coeff_zero, MvPolynomial.coe_eval₂Hom] at hqk
       exact hqk)
     have hslice_eq : (fun θ₀ ↦ (θ₀, θ')) ⁻¹' (e ⁻¹' S) =
-        {θ₀ : AddCircle (1 : ℝ) | q.eval (fourier (T := 1) (1 : ℤ) θ₀) = 0} := by
+        {θ₀ : AddCircle (1 : ℝ) | q.eval (AddCircle.fourier (T := 1) (1 : ℤ) θ₀) = 0} := by
       ext θ₀
       rw [Set.mem_preimage, Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_ofPred_eq]
       dsimp only [S, e]
       rw [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv_apply]
       have hcons : polydiscRadialPoint (fun _ ↦ 1) (Fin.insertNth 0 θ₀ θ') =
-          Fin.cons (fourier (T := 1) (1 : ℤ) θ₀) (polydiscRadialPoint (fun _ ↦ 1) θ') := by
+          Fin.cons (AddCircle.fourier (T := 1) (1 : ℤ) θ₀)
+            (polydiscRadialPoint (fun _ ↦ 1) θ') := by
         ext i; refine Fin.cases ?_ (fun j ↦ ?_) i
         · simp only [polydiscRadialPoint_apply, Fin.insertNth_zero, Fin.cons_zero,
             Complex.ofReal_one, one_mul]
         · simp only [polydiscRadialPoint_apply, Fin.cons_succ, Complex.ofReal_one, one_mul]
           have h0j : (0 : Fin (d + 1)).succAbove j = j.succ := rfl
           rw [← h0j, Fin.insertNth_apply_succAbove]
-      rw [hcons]; change (MvPolynomial.eval₂ (RingHom.id ℂ)
-        (Fin.cons (fourier (T := 1) (1 : ℤ) θ₀) (polydiscRadialPoint (fun _ ↦ 1) θ'))) P = 0 ↔
-        q.eval (fourier (T := 1) (1 : ℤ) θ₀) = 0
+      rw [hcons]
+      change (MvPolynomial.eval₂ (RingHom.id ℂ)
+        (Fin.cons (AddCircle.fourier (T := 1) (1 : ℤ) θ₀)
+          (polydiscRadialPoint (fun _ ↦ 1) θ'))) P = 0 ↔
+        q.eval (AddCircle.fourier (T := 1) (1 : ℤ) θ₀) = 0
       rw [← MvPolynomial.polynomial_eval_map_finSuccEquiv (RingHom.id ℂ)]
     rw [hslice_eq]
     have hfin :
-        {θ₀ : AddCircle (1 : ℝ) | q.eval (fourier (T := 1) (1 : ℤ) θ₀) = 0}.Finite := by
+        {θ₀ : AddCircle (1 : ℝ) | q.eval (AddCircle.fourier (T := 1) (1 : ℤ) θ₀) = 0}.Finite := by
       have hinj : Function.Injective (fun θ₀ : AddCircle (1 : ℝ) ↦
-          (fourier (T := 1) (1 : ℤ) θ₀ : ℂ)) := fun a b hab ↦
-        AddCircle.injective_toCircle one_ne_zero (Subtype.ext (by simpa [fourier_one] using hab))
+          (AddCircle.fourier (T := 1) (1 : ℤ) θ₀ : ℂ)) := fun a b hab ↦
+        AddCircle.injective_toCircle one_ne_zero
+          (Subtype.ext (by simpa [AddCircle.fourier_one] using hab))
       have hroots : {z : ℂ | q.eval z = 0}.Finite :=
         q.roots.toFinset.finite_toSet.subset fun z hz ↦ by
           simpa [Polynomial.mem_roots hq_ne] using hz
@@ -725,7 +734,7 @@ private lemma exists_linear_shear_degree {n : ℕ} {P : MvPolynomial (Fin (n + 1
     have hcoeff : P_hom.coeff s₀ = P.coeff s₀ := by
       dsimp only [P_hom]; rw [coeff_sum]; simp_rw [coeff_monomial]; rw [Finset.sum_eq_single s₀]
       · simp
-      · intro s _ hs; simp [hs]
+      · intro s _ hs; simp [hs.symm]
       · intro h; exact (h (Finset.mem_filter.mpr ⟨hs₀, hs₀_sum⟩)).elim
     intro h0; rw [h0] at hcoeff; simp at hcoeff; exact mem_support_iff.mp hs₀ hcoeff.symm
   have hv_ex : ∃ v : Fin (n + 1) → ℂ, eval v (P_hom * X 0) ≠ 0 := by

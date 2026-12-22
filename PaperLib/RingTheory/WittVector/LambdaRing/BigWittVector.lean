@@ -55,6 +55,8 @@ standard Lean axioms:
   Mathematics 50 (1983), no. 2, 95–125. DOI: `10.1016/0001-8708(83)90035-x`.
 - D. Knutson, *$\lambda$-Rings and the Representation Theory of the Symmetric Group*, Lecture Notes
   in Mathematics 308, Springer-Verlag, 1973. DOI: `10.1007/bfb0069217`.
+* Jonathan A. Huang, *A MacDonald formula for zeta functions of varieties over finite fields*,
+  arXiv:1707.03479 (2017) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -565,9 +567,9 @@ noncomputable def newtonCoeff [Algebra ℚ A] : ℕ → (ℕ → A) → A
   | 0, _ => 1
   | m + 1, b =>
     ((m + 1 : ℕ) : ℚ)⁻¹ • (b (m + 1) +
-      ∑ k ∈ (Finset.Ico 1 (m + 1)).attach, newtonCoeff k.1 b * b (m + 1 - k.1))
+      ∑ k ∈ (Finset.Ico 1 (m + 1)).attach, newtonCoeff k.val b * b (m + 1 - k.val))
 termination_by n _ => n
-decreasing_by exact (Finset.mem_Ico.mp k.2).2
+decreasing_by exact (Finset.mem_Ico.mp k.property).2
 
 /-- Degree-zero normalization `newtonCoeff 0 b = 1`. -/
 @[simp, grind =] theorem newtonCoeff_zero [Algebra ℚ A] (b : ℕ → A) : newtonCoeff 0 b = 1 := by

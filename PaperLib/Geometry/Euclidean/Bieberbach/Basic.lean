@@ -58,6 +58,11 @@ abelian crystallographic groups:
   `EuclideanGeometry.isZLattice_translationSubmodule_of_le_translationSubgroup`,
   `EuclideanGeometry.mulEquiv_multiplicative_fin_int_of_le_translationSubgroup`,
   `EuclideanGeometry.isZLattice_translationSubmodule_of_isCrystallographic_of_commute`.
+
+## References
+
+* Nicola Cavallucci, Andrea Sambusetti, *Convergence and collapsing of CAT$(0)$-lattices*,
+  arXiv:2405.01595 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -359,11 +364,11 @@ $v \in \mathbb{R}^k$ to the translation $x \mapsto x + v$. -/
 noncomputable def translationEquiv :
     Multiplicative (EuclideanSpace ℝ (Fin k)) ≃ₜ* translationSubgroup k where
   toFun v := ⟨IsometryEquiv.addRight (Multiplicative.toAdd v), addRight_mem_translationSubgroup _⟩
-  invFun g := Multiplicative.ofAdd (eucTrans g.1)
+  invFun g := Multiplicative.ofAdd (eucTrans g.val)
   left_inv v := by simp
   right_inv g := by
     ext x
-    simp [mem_translationSubgroup_iff_forall.mp g.2 x]
+    simp [mem_translationSubgroup_iff_forall.mp g.property x]
   map_mul' u v := by
     apply Subtype.ext
     refine IsometryEquiv.ext fun x ↦ ?_
@@ -374,7 +379,7 @@ noncomputable def translationEquiv :
     rw [IsometryEquiv.continuous_iff]
     intro x
     exact continuous_const.add continuous_id
-  continuous_invFun := continuous_eucTrans.comp continuous_subtype_val
+  continuous_invFun := continuous_eucTrans.comp continuous_subtypeVal
 
 @[simp]
 theorem translationEquiv_apply_coe (v : Multiplicative (EuclideanSpace ℝ (Fin k))) :
@@ -383,7 +388,7 @@ theorem translationEquiv_apply_coe (v : Multiplicative (EuclideanSpace ℝ (Fin 
 
 @[simp]
 theorem translationEquiv_symm_apply (g : translationSubgroup k) :
-    (translationEquiv k).symm g = Multiplicative.ofAdd (eucTrans g.1) := rfl
+    (translationEquiv k).symm g = Multiplicative.ofAdd (eucTrans g.val) := rfl
 
 end Translations
 
@@ -562,11 +567,11 @@ theorem isMetricallyProperAction_iff_discreteTopology
     MulAction.IsMetricallyProperAction G (EuclideanSpace ℝ (Fin k)) ↔ DiscreteTopology G := by
   constructor
   · intro hprop
-    let U : Set G := {g : G | dist (g.1 0) 0 < 1}
+    let U : Set G := {g : G | dist (g.val 0) 0 < 1}
     have hfin : U.Finite :=
       (hprop 0 1).subset fun g hg ↦ MulAction.mem_orbitReturnSet_iff.mpr (le_of_lt hg)
     have hopen : IsOpen U :=
-      isOpen_lt ((continuous_eucTrans.comp continuous_subtype_val).dist continuous_const)
+      isOpen_lt ((continuous_eucTrans.comp continuous_subtypeVal).dist continuous_const)
         continuous_const
     have h1 : (1 : G) ∈ U := by simp [U]
     have hnhds : ({1} : Set G) ∈ 𝓝 (1 : G) := by
@@ -650,9 +655,9 @@ def translationSubmodule
       have h : translationEquiv k (Multiplicative.ofAdd v ^ n) =
           (translationEquiv k (Multiplicative.ofAdd v)) ^ n :=
         map_zpow (translationEquiv k) (Multiplicative.ofAdd v) n
-      have h1 : Multiplicative.ofAdd (n • v) = Multiplicative.ofAdd v ^ n := by simp [ofAdd_zsmul]
+      have h1 : Multiplicative.ofAdd (n • v) = Multiplicative.ofAdd v ^ n := ofAdd_zsmul n v
       rw [← h1] at h
-      have hcoe := congrArg (fun g : translationSubgroup k ↦ g.1) h
+      have hcoe := congrArg (fun g : translationSubgroup k ↦ g.val) h
       rw [translationEquiv_apply_coe, Subgroup.coe_zpow, translationEquiv_apply_coe] at hcoe
       simpa using hcoe
     rw [Set.mem_ofPred_eq, hzpow]
@@ -685,21 +690,21 @@ theorem eucRot_mem_translationSubmodule
 noncomputable def maximalTranslationLatticeEquiv
     (G : Subgroup (EuclideanSpace ℝ (Fin k) ≃ᵢ EuclideanSpace ℝ (Fin k))) :
     Multiplicative (translationSubmodule G) ≃ₜ* maximalTranslationLattice G where
-  toFun v := ⟨IsometryEquiv.addRight (Multiplicative.toAdd v).1,
-    (Multiplicative.toAdd v).2, addRight_mem_translationSubgroup _⟩
-  invFun g := Multiplicative.ofAdd ⟨eucTrans g.1, by
+  toFun v := ⟨IsometryEquiv.addRight (Multiplicative.toAdd v).val,
+    (Multiplicative.toAdd v).property, addRight_mem_translationSubgroup _⟩
+  invFun g := Multiplicative.ofAdd ⟨eucTrans g.val, by
     rw [mem_translationSubmodule_iff]
-    obtain ⟨v, hv⟩ := mem_translationSubgroup_iff_exists.mp g.2.2
-    have hveq : eucTrans g.1 = v := by rw [hv, eucTrans_addRight]
+    obtain ⟨v, hv⟩ := mem_translationSubgroup_iff_exists.mp g.property.2
+    have hveq : eucTrans g.val = v := by rw [hv, eucTrans_addRight]
     rw [hveq, ← hv]
-    exact g.2.1⟩
+    exact g.property.1⟩
   left_inv v := by
     apply Multiplicative.toAdd.injective
     ext
     simp
   right_inv g := by
     ext x
-    simp [mem_translationSubgroup_iff_forall.mp g.2.2 x]
+    simp [mem_translationSubgroup_iff_forall.mp g.property.2 x]
   map_mul' u v := by
     apply Subtype.ext
     refine IsometryEquiv.ext fun x ↦ ?_
@@ -711,17 +716,17 @@ noncomputable def maximalTranslationLatticeEquiv
     rw [IsometryEquiv.continuous_iff]
     intro x
     exact continuous_const.add
-      (continuous_subtype_val (p := fun y : EuclideanSpace ℝ (Fin k) ↦ y ∈ translationSubmodule G))
+      (continuous_subtypeVal (p := fun y : EuclideanSpace ℝ (Fin k) ↦ y ∈ translationSubmodule G))
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
-    exact continuous_eucTrans.comp continuous_subtype_val
+    exact continuous_eucTrans.comp continuous_subtypeVal
 
 @[simp]
 theorem maximalTranslationLatticeEquiv_apply_coe
     (G : Subgroup (EuclideanSpace ℝ (Fin k) ≃ᵢ EuclideanSpace ℝ (Fin k)))
     (v : Multiplicative (translationSubmodule G)) :
     (maximalTranslationLatticeEquiv G v : EuclideanSpace ℝ (Fin k) ≃ᵢ EuclideanSpace ℝ (Fin k)) =
-      IsometryEquiv.addRight (Multiplicative.toAdd v).1 := rfl
+      IsometryEquiv.addRight (Multiplicative.toAdd v).val := rfl
 
 /-- If $G \le \mathrm{Isom}(\mathbb{R}^k)$ acts metrically properly on $\mathbb{R}^k$, then its
 translation submodule is discrete. -/
@@ -732,8 +737,8 @@ theorem discreteTopology_translationSubmodule_of_isMetricallyProperAction
   have hdiscG : DiscreteTopology G :=
     (isMetricallyProperAction_iff_discreteTopology G).mp hprop
   have hdiscL : DiscreteTopology (maximalTranslationLattice G) := by
-    let incl : maximalTranslationLattice G → G := fun x ↦ ⟨x.1, x.2.1⟩
-    have hcont : Continuous incl := continuous_subtype_val.subtype_mk _
+    let incl : maximalTranslationLattice G → G := fun x ↦ ⟨x.val, x.property.1⟩
+    have hcont : Continuous incl := continuous_subtypeVal.subtype_mk _
     have hinj : Function.Injective incl := fun a b hab ↦
       Subtype.ext (congrArg (Subtype.val : G → _) hab)
     rw [discreteTopology_iff_isOpen_singleton]
@@ -752,7 +757,7 @@ theorem isCrystallographic_of_finiteIndex_le
     IsCrystallographic H := by
   refine ⟨?_, ?_⟩
   · intro x R
-    have hsub : (fun h : H ↦ (⟨h.1, hHG h.2⟩ : G)) '' MulAction.orbitReturnSet H x R ⊆
+    have hsub : (fun h : H ↦ (⟨h.val, hHG h.property⟩ : G)) '' MulAction.orbitReturnSet H x R ⊆
         MulAction.orbitReturnSet G x R := by
       rintro _ ⟨h, hh, rfl⟩
       exact hh
@@ -764,10 +769,10 @@ theorem isCrystallographic_of_finiteIndex_le
     let : Fintype (G ⧸ H.subgroupOf G) := Fintype.ofFinite _
     let M : ℝ := (Finset.univ : Finset (G ⧸ H.subgroupOf G)).sup'
       ⟨QuotientGroup.mk 1, Finset.mem_univ _⟩
-      fun q ↦ dist ((Quotient.out q).1⁻¹ 0) 0
+      fun q ↦ dist ((Quotient.out q).val⁻¹ 0) 0
     have hM_nonneg : 0 ≤ M :=
       le_trans dist_nonneg (Finset.le_sup' (f := fun q : G ⧸ H.subgroupOf G ↦
-        dist ((Quotient.out q).1⁻¹ 0) 0) (Finset.mem_univ (QuotientGroup.mk 1)))
+        dist ((Quotient.out q).val⁻¹ 0) 0) (Finset.mem_univ (QuotientGroup.mk 1)))
     refine ⟨D + M, by linarith, fun x ↦ ?_⟩
     obtain ⟨g, hg, hxg⟩ := hcov x
     let gG : G := ⟨g, hg⟩
@@ -778,19 +783,19 @@ theorem isCrystallographic_of_finiteIndex_le
     have hgr : gG * r ∈ H.subgroupOf G := by
       have := (H.subgroupOf G).inv_mem hrg
       simpa [mul_inv_rev] using this
-    let h : EuclideanSpace ℝ (Fin k) ≃ᵢ EuclideanSpace ℝ (Fin k) := g * r.1
+    let h : EuclideanSpace ℝ (Fin k) ≃ᵢ EuclideanSpace ℝ (Fin k) := g * r.val
     have hh : h ∈ H := hgr
     refine ⟨h, hh, ?_⟩
-    have hdist_r : dist (r.1⁻¹ 0) 0 ≤ M :=
+    have hdist_r : dist (r.val⁻¹ 0) 0 ≤ M :=
       Finset.le_sup' (f := fun q : G ⧸ H.subgroupOf G ↦
-        dist ((Quotient.out q).1⁻¹ 0) 0) (Finset.mem_univ q)
+        dist ((Quotient.out q).val⁻¹ 0) 0) (Finset.mem_univ q)
     calc dist x (h 0)
         ≤ dist x (g 0) + dist (g 0) (h 0) := dist_triangle _ _ _
-      _ = dist x (g 0) + dist (h (r.1⁻¹ 0)) (h 0) := by
-          have hhr : h (r.1⁻¹ 0) = g 0 := by
+      _ = dist x (g 0) + dist (h (r.val⁻¹ 0)) (h 0) := by
+          have hhr : h (r.val⁻¹ 0) = g 0 := by
             simp [h, IsometryEquiv.mul_apply]
           rw [hhr]
-      _ = dist x (g 0) + dist (r.1⁻¹ 0) 0 := by rw [h.dist_eq]
+      _ = dist x (g 0) + dist (r.val⁻¹ 0) 0 := by rw [h.dist_eq]
       _ ≤ D + M := add_le_add hxg hdist_r
 
 /-- If $G \le \mathrm{Isom}(\mathbb{R}^k)$ is crystallographic and consists purely of translations,

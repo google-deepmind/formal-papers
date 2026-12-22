@@ -35,6 +35,12 @@ reusing `PaperLib.IsDistribLattice` and `PaperLib.DiamondM3`
   `isDistribLattice_iff_forall_sublattice_pentagonN5_and_modularM`.
 - `submodule_zmod2_prod_lines_diamond`, `not_isDistribLattice_submodule_zmod2_prod`,
   `exists_sublattice_modularM_submodule_zmod2_prod`.
+
+## References
+
+* M. R. Emamy-K., Gustavo A. Meléndez Ríos, *Notes on a short-cut to the proof of the
+  $\mathbf{M}_3$-$\mathbf{N}_5$ Theorem*, arXiv:2402.14931 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

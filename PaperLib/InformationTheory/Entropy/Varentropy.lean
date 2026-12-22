@@ -43,6 +43,12 @@ Chebyshev reverse-Pinsker KL bound.
 - `relVarentropy`, `relVarentropy_def`, `relVarentropy_nonneg`, `relVarentropy_self`,
   `relVarentropy_uniformFintype`, `kl_le_log_add_sqrt_relVarentropy`,
   `exists_bool_varentropy_zero_and_pos`.
+
+## References
+
+* Tyler Bell, Avinash Mudireddy, Ivan Johnson-Eversoll, Soura Dasgupta, Raghu Mudumbai, *Slaves
+  to the Law of Large Numbers: An Asymptotic Equipartition Property for Perplexity in Generative
+  Language Models*, arXiv:2405.13798 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -325,7 +331,8 @@ private lemma evariance_eq_half_lintegral_sub_sq [MeasurableSpace X] (μ : Measu
       have hm : AEStronglyMeasurable (fun y ↦ f x - f y) μ :=
         (measurable_const.sub hf).aestronglyMeasurable
       have hsub_Lp : MemLp (fun y ↦ f x - f y) 2 μ := by
-        rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hm]
+        rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+          eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hm]
         simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two, ← eNorm_pow,
           Real.eNorm_of_nonneg (sq_nonneg _)]
         exact ENNReal.rpow_lt_top_of_nonneg (by norm_num) hne

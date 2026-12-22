@@ -56,6 +56,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   (2006), 159–171, DOI `10.1007/s10851-006-9698-5`.
 * G. Lupton, J. Oprea, and N. A. Scoville, "Homotopy Theory in Digital Topology",
   *Discrete Comput. Geom.* **67** (2021), 112–165, DOI `10.1007/s00454-021-00336-x`.
+* Melih İs, İsmet Karaca, *$m-$homotopic Distances in Digital Images*, arXiv:2408.15596 (2024)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -367,19 +369,20 @@ def kongAdjStrongProdIso (r₁ r₂ : ℕ) :
       (digitalGridGraph (r₁ + r₂) (r₁ + r₂)).induce (finConcatEquiv r₁ r₂ '' (A ×ˢ B)) where
   toEquiv :=
     { toFun := fun pq ↦
-        ⟨finConcatEquiv r₁ r₂ (pq.1.1, pq.2.1), ⟨(pq.1.1, pq.2.1), ⟨pq.1.2, pq.2.2⟩, rfl⟩⟩
+        ⟨finConcatEquiv r₁ r₂
+            (pq.1.val, pq.2.val), ⟨(pq.1.val, pq.2.val), ⟨pq.1.property, pq.2.property⟩, rfl⟩⟩
       invFun := fun z ↦
-        have hz : (finConcatEquiv r₁ r₂).symm z.1 ∈ A ×ˢ B := by
-          rcases z.2 with ⟨w, hw, hzw⟩
+        have hz : (finConcatEquiv r₁ r₂).symm z.val ∈ A ×ˢ B := by
+          rcases z.property with ⟨w, hw, hzw⟩
           rw [← hzw]; simpa only [Equiv.symm_apply_apply] using hw
-        (⟨((finConcatEquiv r₁ r₂).symm z.1).1, hz.1⟩,
-          ⟨((finConcatEquiv r₁ r₂).symm z.1).2, hz.2⟩)
+        (⟨((finConcatEquiv r₁ r₂).symm z.val).1, hz.1⟩,
+          ⟨((finConcatEquiv r₁ r₂).symm z.val).2, hz.2⟩)
       left_inv := fun pq ↦ Prod.ext (Subtype.ext (by simp)) (Subtype.ext (by simp))
-      right_inv := fun z ↦ Subtype.ext ((finConcatEquiv r₁ r₂).apply_symm_apply z.1) }
+      right_inv := fun z ↦ Subtype.ext ((finConcatEquiv r₁ r₂).apply_symm_apply z.val) }
   map_rel_iff' {pq₁ pq₂} := by
     change (digitalGridGraph (r₁ + r₂) (r₁ + r₂)).Adj
-        (kongAdjStrongProdIso r₁ r₂ (pq₁.1.1, pq₁.2.1))
-        (kongAdjStrongProdIso r₁ r₂ (pq₂.1.1, pq₂.2.1)) ↔
+        (kongAdjStrongProdIso r₁ r₂ (pq₁.1.val, pq₁.2.val))
+        (kongAdjStrongProdIso r₁ r₂ (pq₂.1.val, pq₂.2.val)) ↔
       ((digitalGridGraph r₁ r₁).induce A ⊠ (digitalGridGraph r₂ r₂).induce B).Adj pq₁ pq₂
     rw [(kongAdjStrongProdIso r₁ r₂).map_rel_iff]
     simp only [strongProd_adj, ne_eq, Prod.ext_iff, Subtype.ext_iff, induce_adj]
@@ -387,7 +390,7 @@ def kongAdjStrongProdIso (r₁ r₂ : ℕ) :
 @[simp] theorem kongAdjInduceStrongProdIso_coe_apply {r₁ r₂ : ℕ} (A : Set (Fin r₁ → ℤ))
     (B : Set (Fin r₂ → ℤ)) (pq : A × B) :
     ((kongAdjInduceStrongProdIso A B pq : finConcatEquiv r₁ r₂ '' (A ×ˢ B)) :
-      Fin (r₁ + r₂) → ℤ) = finConcatEquiv r₁ r₂ (pq.1.1, pq.2.1) := rfl
+      Fin (r₁ + r₂) → ℤ) = finConcatEquiv r₁ r₂ (pq.1.val, pq.2.val) := rfl
 
 private lemma mem_unitCube_fin_two_cases {x : Fin 2 → ℤ}
     (hx : ∀ i, x i ∈ Set.Icc (0 : ℤ) 1) :
@@ -438,7 +441,7 @@ theorem not_kongAdj_two_one_strongProd_eq :
       change ∑ i : Fin 2, |![(1 : ℤ), 0] i - ![1, 1] i| = 1; decide
     have hreach : ∀ u : A, ((digitalGridGraph 2 1).induce A).Reachable v00 u := by
       intro u
-      rcases mem_unitCube_fin_two_cases u.2 with hu | hu | hu | hu
+      rcases mem_unitCube_fin_two_cases u.property with hu | hu | hu | hu
       · have heq : u = v00 := Subtype.ext hu; rw [heq]
       · have heq : u = v10 := Subtype.ext hu; rw [heq]; exact hadj10.reachable
       · have heq : u = v01 := Subtype.ext hu; rw [heq]; exact hadj01.reachable
@@ -453,7 +456,8 @@ theorem not_kongAdj_two_one_strongProd_eq :
       change ∑ i : Fin 1, |![(0 : ℤ)] i - ![1] i| = 1; decide
     have hreachB : ∀ u : B, ((digitalGridGraph 1 1).induce B).Reachable w0 u := by
       intro u
-      have hu0 : u.1 0 = 0 ∨ u.1 0 = 1 := by have := u.2 0; rw [Set.mem_Icc] at this; omega
+      have hu0 : u.val 0 = 0 ∨ u.val 0 = 1 := by
+          have := u.property 0; rw [Set.mem_Icc] at this; omega
       rcases hu0 with hu0 | hu0
       · have heq : u = w0 := Subtype.ext (by ext i; fin_cases i; exact hu0); rw [heq]
       · have heq : u = w1 := Subtype.ext (by ext i; fin_cases i; exact hu0)
@@ -1054,48 +1058,49 @@ theorem digitalContinuous_padPathRight (κ : SimpleGraph Y) (m k : ℕ) :
     (h : α (digitalIntervalEnd m₁) = β (digitalIntervalZero m₂)) :
     DigitalIntervalPath κ (m₁ + m₂) where
   toFun t :=
-    if ht : t.1 ≤ (m₁ : ℤ) then α ⟨t.1, t.2.1, ht⟩
-    else β ⟨t.1 - m₁, by omega, by have := t.2.2; push_cast at this; omega⟩
+    if ht : t.val ≤ (m₁ : ℤ) then α ⟨t.val, t.property.1, ht⟩
+    else β ⟨t.val - m₁, by omega, by have := t.property.2; push_cast at this; omega⟩
   digitalContinuous' := digitalContinuous_iff_adjOrEq.mpr fun t s hts ↦ by
     rw [digitalIntervalGraph_adj_iff_natAbs] at hts
-    by_cases ht : t.1 ≤ (m₁ : ℤ) <;> by_cases hs : s.1 ≤ (m₁ : ℤ) <;>
+    by_cases ht : t.val ≤ (m₁ : ℤ) <;> by_cases hs : s.val ≤ (m₁ : ℤ) <;>
       simp only [ht, hs, ↓reduceDIte]
     · exact α.map_adj (digitalIntervalGraph_adj_iff_natAbs.mpr hts)
-    · have htm : (⟨t.1, t.2.1, ht⟩ : Set.Icc (0 : ℤ) m₁) = digitalIntervalEnd m₁ :=
-        Subtype.ext (show t.1 = (m₁ : ℤ) by omega)
+    · have htm : (⟨t.val, t.property.1, ht⟩ : Set.Icc (0 : ℤ) m₁) = digitalIntervalEnd m₁ :=
+        Subtype.ext (show t.val = (m₁ : ℤ) by omega)
       have hs1 : (digitalIntervalGraph 0 m₂).Adj (digitalIntervalZero m₂)
-          ⟨s.1 - m₁, by omega, by have := s.2.2; push_cast at this; omega⟩ := by
-        rw [digitalIntervalGraph_adj_iff_natAbs]; change (0 - (s.1 - (m₁ : ℤ))).natAbs = 1; omega
+          ⟨s.val - m₁, by omega, by have := s.property.2; push_cast at this; omega⟩ := by
+        rw [digitalIntervalGraph_adj_iff_natAbs]; change (0 - (s.val - (m₁ : ℤ))).natAbs = 1; omega
       rw [htm, h]; exact β.map_adj hs1
-    · have hsm : (⟨s.1, s.2.1, hs⟩ : Set.Icc (0 : ℤ) m₁) = digitalIntervalEnd m₁ :=
-        Subtype.ext (show s.1 = (m₁ : ℤ) by omega)
+    · have hsm : (⟨s.val, s.property.1, hs⟩ : Set.Icc (0 : ℤ) m₁) = digitalIntervalEnd m₁ :=
+        Subtype.ext (show s.val = (m₁ : ℤ) by omega)
       have ht1 : (digitalIntervalGraph 0 m₂).Adj
-          ⟨t.1 - m₁, by omega, by have := t.2.2; push_cast at this; omega⟩
+          ⟨t.val - m₁, by omega, by have := t.property.2; push_cast at this; omega⟩
           (digitalIntervalZero m₂) := by
-        rw [digitalIntervalGraph_adj_iff_natAbs]; change (t.1 - (m₁ : ℤ) - 0).natAbs = 1; omega
+        rw [digitalIntervalGraph_adj_iff_natAbs]; change (t.val - (m₁ : ℤ) - 0).natAbs = 1; omega
       rw [hsm, h]; exact β.map_adj ht1
     · refine β.map_adj (digitalIntervalGraph_adj_iff_natAbs.mpr ?_)
-      change ((t.1 - (m₁ : ℤ)) - (s.1 - (m₁ : ℤ))).natAbs = 1
+      change ((t.val - (m₁ : ℤ)) - (s.val - (m₁ : ℤ))).natAbs = 1
       rwa [sub_sub_sub_cancel_right]
 
 /-- Evaluation of `concatPath` for `t ≤ m₁`. -/
 theorem concatPath_apply_left {m₁ m₂ : ℕ} (α : DigitalIntervalPath κ m₁)
     (β : DigitalIntervalPath κ m₂) (h : α (digitalIntervalEnd m₁) = β (digitalIntervalZero m₂))
-    {t : Set.Icc (0 : ℤ) ↑(m₁ + m₂)} (ht : t.1 ≤ m₁) :
-    concatPath α β h t = α ⟨t.1, t.2.1, ht⟩ := by
+    {t : Set.Icc (0 : ℤ) ↑(m₁ + m₂)} (ht : t.val ≤ m₁) :
+    concatPath α β h t = α ⟨t.val, t.property.1, ht⟩ := by
   change dite _ _ _ = _; exact dite_eq_left_of_eq_true (eq_true ht)
 
 /-- Evaluation of `concatPath` for `m₁ ≤ t`. -/
 theorem concatPath_apply_right {m₁ m₂ : ℕ} (α : DigitalIntervalPath κ m₁)
     (β : DigitalIntervalPath κ m₂) (h : α (digitalIntervalEnd m₁) = β (digitalIntervalZero m₂))
-    {t : Set.Icc (0 : ℤ) ↑(m₁ + m₂)} (ht : (m₁ : ℤ) ≤ t.1) :
+    {t : Set.Icc (0 : ℤ) ↑(m₁ + m₂)} (ht : (m₁ : ℤ) ≤ t.val) :
     concatPath α β h t =
-      β ⟨t.1 - m₁, by omega, by have := t.2.2; push_cast at this; omega⟩ := by
-  by_cases hle : t.1 ≤ (m₁ : ℤ)
-  · have heq : t.1 = m₁ := le_antisymm hle ht
+      β ⟨t.val - m₁, by omega, by have := t.property.2; push_cast at this; omega⟩ := by
+  by_cases hle : t.val ≤ (m₁ : ℤ)
+  · have heq : t.val = m₁ := le_antisymm hle ht
     rw [concatPath_apply_left α β h hle]
-    have h1 : (⟨t.1, t.2.1, hle⟩ : Set.Icc (0 : ℤ) m₁) = digitalIntervalEnd m₁ := Subtype.ext heq
-    have h2 : (⟨t.1 - m₁, by omega, by have := t.2.2; push_cast at this; omega⟩ :
+    have h1 : (⟨t.val, t.property.1, hle⟩ : Set.Icc (0 : ℤ) m₁) = digitalIntervalEnd m₁ :=
+        Subtype.ext heq
+    have h2 : (⟨t.val - m₁, by omega, by have := t.property.2; push_cast at this; omega⟩ :
         Set.Icc (0 : ℤ) m₂) = digitalIntervalZero m₂ := Subtype.ext (by simp [heq])
     rw [h1, h2, h]
   · change dite _ _ _ = _; exact dite_eq_right_of_eq_false (eq_false hle)
@@ -1122,20 +1127,23 @@ theorem concatPath_adjOrEq {m₁ m₂ : ℕ} {α₁ α₂ : DigitalIntervalPath 
     (pathSpaceGraph κ (m₁ + m₂)).AdjOrEq (concatPath α₁ β₁ h₁) (concatPath α₂ β₂ h₂) := by
   rw [digitalFnGraph_adjOrEq_iff]; intro t s hts
   rw [digitalIntervalGraph_adjOrEq_iff_natAbs] at hts
-  by_cases ht : t.1 ≤ (m₁ : ℤ) <;> by_cases hs : s.1 ≤ (m₁ : ℤ)
+  by_cases ht : t.val ≤ (m₁ : ℤ) <;> by_cases hs : s.val ≤ (m₁ : ℤ)
   · rw [concatPath_apply_left α₁ β₁ h₁ ht, concatPath_apply_left α₂ β₂ h₂ hs]
     exact (digitalFnGraph_adjOrEq_iff.mp hα) _ _ (digitalIntervalGraph_adjOrEq_iff_natAbs.mpr hts)
-  · have htm : t.1 = m₁ := by omega
+  · have htm : t.val = m₁ := by omega
     rw [concatPath_apply_right α₁ β₁ h₁ htm.ge, concatPath_apply_right α₂ β₂ h₂ (by omega)]
     exact (digitalFnGraph_adjOrEq_iff.mp hβ) _ _ (digitalIntervalGraph_adjOrEq_iff_natAbs.mpr
-      (by change ((t.1 - (m₁ : ℤ)) - (s.1 - (m₁ : ℤ))).natAbs ≤ 1; rwa [sub_sub_sub_cancel_right]))
-  · have hsm : s.1 = m₁ := by omega
+      (by change ((t.val - (m₁ : ℤ)) - (s.val - (m₁ : ℤ))).natAbs ≤
+          1; rwa [sub_sub_sub_cancel_right]))
+  · have hsm : s.val = m₁ := by omega
     rw [concatPath_apply_right α₁ β₁ h₁ (by omega), concatPath_apply_right α₂ β₂ h₂ hsm.ge]
     exact (digitalFnGraph_adjOrEq_iff.mp hβ) _ _ (digitalIntervalGraph_adjOrEq_iff_natAbs.mpr
-      (by change ((t.1 - (m₁ : ℤ)) - (s.1 - (m₁ : ℤ))).natAbs ≤ 1; rwa [sub_sub_sub_cancel_right]))
+      (by change ((t.val - (m₁ : ℤ)) - (s.val - (m₁ : ℤ))).natAbs ≤
+          1; rwa [sub_sub_sub_cancel_right]))
   · rw [concatPath_apply_right α₁ β₁ h₁ (by omega), concatPath_apply_right α₂ β₂ h₂ (by omega)]
     exact (digitalFnGraph_adjOrEq_iff.mp hβ) _ _ (digitalIntervalGraph_adjOrEq_iff_natAbs.mpr
-      (by change ((t.1 - (m₁ : ℤ)) - (s.1 - (m₁ : ℤ))).natAbs ≤ 1; rwa [sub_sub_sub_cancel_right]))
+      (by change ((t.val - (m₁ : ℤ)) - (s.val - (m₁ : ℤ))).natAbs ≤
+          1; rwa [sub_sub_sub_cancel_right]))
 
 /-- Pointwise concatenation of two digitally continuous path families is digitally continuous. -/
 theorem digitalContinuous_concatPath {m₁ m₂ : ℕ}
@@ -1174,9 +1182,9 @@ theorem exists_intervalPath_iff_reachable {u v : Y} :
   | @cons a b c hab w ih =>
     obtain ⟨m, β, hb, hc⟩ := ih
     let e : DigitalIntervalPath κ 1 :=
-      { toFun := fun t ↦ if t.1 = 0 then a else b
+      { toFun := fun t ↦ if t.val = 0 then a else b
         digitalContinuous' := digitalContinuous_iff_adjOrEq.mpr fun t s _ ↦ by
-          by_cases ht : t.1 = 0 <;> by_cases hs : s.1 = 0 <;> simp only [ht, hs, ↓reduceIte]
+          by_cases ht : t.val = 0 <;> by_cases hs : s.val = 0 <;> simp only [ht, hs, ↓reduceIte]
           exacts [κ.adjOrEq_refl a, Or.inl hab, Or.inl hab.symm,
             κ.adjOrEq_refl b] }
     have hjoin : e (digitalIntervalEnd 1) = β (digitalIntervalZero m) := by

@@ -73,6 +73,11 @@ All results in this module are proved strictly under standard Lean axioms (`prop
 * `DemazureString.cfl25_stringCone_similarity_rankOne`,
   `DemazureString.cfl25_stringCone_similarity_sharpness_rankTwo`: rank-one direct verification and
   rank-two sharpness counterexample.
+
+## References
+
+* Ghislain Fourier, *Makhlin polytopes are Demazure string polytopes*, arXiv:2608.23431 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,12 +285,12 @@ noncomputable def bcSimilarityMap (m : ℕ) (ω : List (Fin m)) :
 /-- Coordinate evaluation of `DemazureString.bcSimilarityMap`. -/
 @[simp, grind =] theorem bcSimilarityMap_apply (m : ℕ) (ω : List (Fin m))
     (x : Fin ω.length → ℝ) (k : Fin ω.length) :
-    bcSimilarityMap m ω x k = (bcSimilarityFactor m ω[k.1] : ℝ) * x k := (rfl)
+    bcSimilarityMap m ω x k = (bcSimilarityFactor m ω[k.val] : ℝ) * x k := (rfl)
 
 /-- Coordinate evaluation of `(DemazureString.bcSimilarityMap m ω).symm`. -/
 @[simp, grind =] theorem bcSimilarityMap_symm_apply (m : ℕ) (ω : List (Fin m))
     (y : Fin ω.length → ℝ) (k : Fin ω.length) :
-    (bcSimilarityMap m ω).symm y k = y k / (bcSimilarityFactor m ω[k.1] : ℝ) := (rfl)
+    (bcSimilarityMap m ω).symm y k = y k / (bcSimilarityFactor m ω[k.val] : ℝ) := (rfl)
 
 /-- `DemazureString.bcSimilarityMap m ω` is continuous in the product topology. -/
 theorem continuous_bcSimilarityMap (m : ℕ) (ω : List (Fin m)) :
@@ -307,7 +312,7 @@ theorem bcSimilarityWordEquiv_def (m : ℕ) (ω : List (Fin m)) :
 @[simp, grind =] theorem bcSimilarityWordEquiv_apply (m : ℕ) (ω : List (Fin m))
     (x : Fin (typeBWord m ω).length → ℝ) (k : Fin (typeCWord m ω).length) :
     bcSimilarityWordEquiv m ω x k =
-      (bcSimilarityFactor m (ω[k.1]'(by rw [← length_typeCWord m ω]; exact k.2)) : ℝ) *
+      (bcSimilarityFactor m (ω[k.val]'(by rw [← length_typeCWord m ω]; exact k.isLt)) : ℝ) *
         x (k.cast ((length_typeCWord m ω).trans (length_typeBWord m ω).symm)) := (rfl)
 
 /-- Coordinate evaluation of `(DemazureString.bcSimilarityWordEquiv m ω).symm`. -/
@@ -315,7 +320,7 @@ theorem bcSimilarityWordEquiv_def (m : ℕ) (ω : List (Fin m)) :
     (y : Fin (typeCWord m ω).length → ℝ) (k : Fin (typeBWord m ω).length) :
     (bcSimilarityWordEquiv m ω).symm y k =
       y (k.cast ((length_typeBWord m ω).trans (length_typeCWord m ω).symm)) /
-        (bcSimilarityFactor m (ω[k.1]'(by rw [← length_typeBWord m ω]; exact k.2)) : ℝ) :=
+        (bcSimilarityFactor m (ω[k.val]'(by rw [← length_typeBWord m ω]; exact k.isLt)) : ℝ) :=
   (rfl)
 
 /-- `DemazureString.bcSimilarityWordEquiv m ω` is continuous in the product topology. -/
@@ -431,7 +436,7 @@ theorem bcSimilarityWordEquiv_image_highestWeightRegion (m : ℕ) (ω : List (Fi
     have hstep (k : Fin (typeCWord m ω).length) :
         let kB : Fin (typeBWord m ω).length :=
           k.cast ((length_typeCWord m ω).trans (length_typeBWord m ω).symm)
-        let i₀ : Fin m := ω[k.1]'(by rw [← length_typeCWord m ω]; exact k.2)
+        let i₀ : Fin m := ω[k.val]'(by rw [← length_typeCWord m ω]; exact k.isLt)
         let d : ℝ := (bcSimilarityFactor m i₀ : ℝ)
         (d * x kB ≤
           ((typeCSimplyConnectedRootDatum m).coroot'
@@ -442,7 +447,7 @@ theorem bcSimilarityWordEquiv_image_highestWeightRegion (m : ℕ) (ω : List (Fi
               ((typeCSimplyConnectedRootDatum m).root
                 ((typeCWord m ω)[j] : Fin (2 * m ^ 2))) : ℝ) *
             ((bcSimilarityFactor m
-                (ω[j.1]'(by rw [← length_typeCWord m ω]; exact j.2)) : ℝ) *
+                (ω[j.val]'(by rw [← length_typeCWord m ω]; exact j.isLt)) : ℝ) *
               x (j.cast ((length_typeCWord m ω).trans (length_typeBWord m ω).symm)))) ↔
         (x kB ≤
           ((typeBSimplyConnectedRootDatum m).coroot'
@@ -479,7 +484,7 @@ theorem bcSimilarityWordEquiv_image_highestWeightRegion (m : ℕ) (ω : List (Fi
               ((typeCSimplyConnectedRootDatum m).root
                 ((typeCWord m ω)[j] : Fin (2 * m ^ 2))) : ℝ) *
             ((bcSimilarityFactor m
-                (ω[j.1]'(by rw [← length_typeCWord m ω]; exact j.2)) : ℝ) *
+                (ω[j.val]'(by rw [← length_typeCWord m ω]; exact j.isLt)) : ℝ) *
               x (j.cast ((length_typeCWord m ω).trans (length_typeBWord m ω).symm))) =
           d * ∑ j ∈ Finset.univ.filter (kB < ·),
             ((typeBSimplyConnectedRootDatum m).coroot'
@@ -496,26 +501,29 @@ theorem bcSimilarityWordEquiv_image_highestWeightRegion (m : ℕ) (ω : List (Fi
         have hcart :
             ((typeCSimplyConnectedRootDatum m).coroot' (typeCSimpleIndex m i₀)
               ((typeCSimplyConnectedRootDatum m).root
-                (typeCSimpleIndex m (ω[j.1]'(by rw [← length_typeCWord m ω]; exact j.2)))) : ℝ) *
+                (typeCSimpleIndex m (ω[j.val]'(by rw [← length_typeCWord m ω]; exact j.isLt)))) :
+                    ℝ) *
               (bcSimilarityFactor m
-                (ω[j.1]'(by rw [← length_typeCWord m ω]; exact j.2)) : ℝ) =
+                (ω[j.val]'(by rw [← length_typeCWord m ω]; exact j.isLt)) : ℝ) =
             d * ((typeBSimplyConnectedRootDatum m).coroot' (typeBSimpleIndex m i₀)
               ((typeBSimplyConnectedRootDatum m).root
                 (typeBSimpleIndex m
-                  (ω[j.1]'(by rw [← length_typeCWord m ω]; exact j.2)))) : ℝ) := by
+                  (ω[j.val]'(by rw [← length_typeCWord m ω]; exact j.isLt)))) : ℝ) := by
           dsimp only [d]
           exact_mod_cast cartan_typeC_eq_similarity_mul_typeB m i₀
-            (ω[j.1]'(by rw [← length_typeCWord m ω]; exact j.2))
+            (ω[j.val]'(by rw [← length_typeCWord m ω]; exact j.isLt))
         calc
           _ = (((typeCSimplyConnectedRootDatum m).coroot' (typeCSimpleIndex m i₀)
                 ((typeCSimplyConnectedRootDatum m).root
-                  (typeCSimpleIndex m (ω[j.1]'(by rw [← length_typeCWord m ω]; exact j.2)))) : ℝ) *
+                  (typeCSimpleIndex m (ω[j.val]'(by rw [← length_typeCWord m ω]; exact j.isLt))))
+                      : ℝ) *
                 (bcSimilarityFactor m
-                  (ω[j.1]'(by rw [← length_typeCWord m ω]; exact j.2)) : ℝ)) *
+                  (ω[j.val]'(by rw [← length_typeCWord m ω]; exact j.isLt)) : ℝ)) *
                 x (j.cast ((length_typeCWord m ω).trans (length_typeBWord m ω).symm)) := by ring
           _ = (d * ((typeBSimplyConnectedRootDatum m).coroot' (typeBSimpleIndex m i₀)
                 ((typeBSimplyConnectedRootDatum m).root
-                  (typeBSimpleIndex m (ω[j.1]'(by rw [← length_typeCWord m ω]; exact j.2)))) : ℝ)) *
+                  (typeBSimpleIndex m (ω[j.val]'(by rw [← length_typeCWord m ω]; exact j.isLt))))
+                      : ℝ)) *
                 x (j.cast ((length_typeCWord m ω).trans (length_typeBWord m ω).symm)) := by
             rw [hcart]
           _ = _ := by
@@ -566,11 +574,11 @@ private def cbSimilarityWeightLin (m : ℕ) : (Fin m → ℤ) →ₗ[ℤ] (Fin m
 
 private def typeBToCSimpleSupport (m : ℕ) (s : (typeBSimplyConnectedBase m).support) :
     (typeCSimplyConnectedBase m).support :=
-  typeCSimpleSupport m ⟨s.1, mem_typeBSimplyConnectedBase_support.mp s.2⟩
+  typeCSimpleSupport m ⟨s.val, mem_typeBSimplyConnectedBase_support.mp s.property⟩
 
 private def typeCToBSimpleSupport (m : ℕ) (s : (typeCSimplyConnectedBase m).support) :
     (typeBSimplyConnectedBase m).support :=
-  typeBSimpleSupport m ⟨s.1, mem_support_typeCSimplyConnectedBase.mp s.2⟩
+  typeBSimpleSupport m ⟨s.val, mem_support_typeCSimplyConnectedBase.mp s.property⟩
 
 private theorem map_typeBToCSimpleSupport_typeBWord (m : ℕ) (ω : List (Fin m)) :
     (typeBWord m ω).map (typeBToCSimpleSupport m) = typeCWord m ω := by
@@ -586,9 +594,9 @@ private theorem map_typeCToBSimpleSupport_typeCWord (m : ℕ) (ω : List (Fin m)
 
 private theorem bcSimilarityWeightLin_root (m : ℕ) (s : (typeBSimplyConnectedBase m).support) :
     bcSimilarityWeightLin m ((typeBSimplyConnectedRootDatum m).root s) =
-      (bcSimilarityFactor m ⟨s.1, mem_typeBSimplyConnectedBase_support.mp s.2⟩ : ℤ) •
+      (bcSimilarityFactor m ⟨s.val, mem_typeBSimplyConnectedBase_support.mp s.property⟩ : ℤ) •
         (typeCSimplyConnectedRootDatum m).root (typeBToCSimpleSupport m s) := by
-  let j : Fin m := ⟨s.1, mem_typeBSimplyConnectedBase_support.mp s.2⟩
+  let j : Fin m := ⟨s.val, mem_typeBSimplyConnectedBase_support.mp s.property⟩
   ext i
   have hcart := cartan_typeC_eq_similarity_mul_typeB m i j
   rw [LinearMap.flip_apply, toLinearMap_typeCSimplyConnectedRootDatum, coroot_typeCSimpleIndex,
@@ -603,9 +611,9 @@ private theorem coroot'_bcSimilarityWeightLin (m : ℕ) (s : (typeBSimplyConnect
     (x : Fin m → ℤ) :
     (typeCSimplyConnectedRootDatum m).coroot' (typeBToCSimpleSupport m s)
         (bcSimilarityWeightLin m x) =
-      (bcSimilarityFactor m ⟨s.1, mem_typeBSimplyConnectedBase_support.mp s.2⟩ : ℤ) *
+      (bcSimilarityFactor m ⟨s.val, mem_typeBSimplyConnectedBase_support.mp s.property⟩ : ℤ) *
         (typeBSimplyConnectedRootDatum m).coroot' s x := by
-  let i : Fin m := ⟨s.1, mem_typeBSimplyConnectedBase_support.mp s.2⟩
+  let i : Fin m := ⟨s.val, mem_typeBSimplyConnectedBase_support.mp s.property⟩
   have hB : (typeBSimplyConnectedRootDatum m).coroot' s x = x i := by
     rw [LinearMap.flip_apply, toLinearMap_typeBSimplyConnectedRootDatum,
       show (s : Fin (2 * m ^ 2)) = typeBSimpleIndex m i from
@@ -621,9 +629,9 @@ private theorem coroot'_bcSimilarityWeightLin (m : ℕ) (s : (typeBSimplyConnect
 
 private theorem cbSimilarityWeightLin_root (m : ℕ) (s : (typeCSimplyConnectedBase m).support) :
     cbSimilarityWeightLin m ((typeCSimplyConnectedRootDatum m).root s) =
-      (cbSimilarityFactor m ⟨s.1, mem_support_typeCSimplyConnectedBase.mp s.2⟩ : ℤ) •
+      (cbSimilarityFactor m ⟨s.val, mem_support_typeCSimplyConnectedBase.mp s.property⟩ : ℤ) •
         (typeBSimplyConnectedRootDatum m).root (typeCToBSimpleSupport m s) := by
-  let j : Fin m := ⟨s.1, mem_support_typeCSimplyConnectedBase.mp s.2⟩
+  let j : Fin m := ⟨s.val, mem_support_typeCSimplyConnectedBase.mp s.property⟩
   ext i
   have hcart := cartan_typeC_eq_similarity_mul_typeB m i j
   rw [LinearMap.flip_apply, toLinearMap_typeCSimplyConnectedRootDatum, coroot_typeCSimpleIndex,
@@ -655,9 +663,9 @@ private theorem coroot'_cbSimilarityWeightLin (m : ℕ) (s : (typeCSimplyConnect
     (x : Fin m → ℤ) :
     (typeBSimplyConnectedRootDatum m).coroot' (typeCToBSimpleSupport m s)
         (cbSimilarityWeightLin m x) =
-      (cbSimilarityFactor m ⟨s.1, mem_support_typeCSimplyConnectedBase.mp s.2⟩ : ℤ) *
+      (cbSimilarityFactor m ⟨s.val, mem_support_typeCSimplyConnectedBase.mp s.property⟩ : ℤ) *
         (typeCSimplyConnectedRootDatum m).coroot' s x := by
-  let i : Fin m := ⟨s.1, mem_support_typeCSimplyConnectedBase.mp s.2⟩
+  let i : Fin m := ⟨s.val, mem_support_typeCSimplyConnectedBase.mp s.property⟩
   have hC : (typeCSimplyConnectedRootDatum m).coroot' s x = x i := by
     rw [LinearMap.flip_apply, toLinearMap_typeCSimplyConnectedRootDatum,
       show (s : Fin (2 * m ^ 2)) = typeCSimpleIndex m i from
@@ -710,7 +718,8 @@ theorem bcSimilarityWordEquiv_image_stringCone (m : ℕ) (ω : List (Fin m)) :
       (P₁ := typeBSimplyConnectedRootDatum m) (b₁ := typeBSimplyConnectedBase m)
       (P₂ := typeCSimplyConnectedRootDatum m) (b₂ := typeCSimplyConnectedBase m)
       (σ := typeBToCSimpleSupport m)
-      (d := fun s ↦ bcSimilarityFactor m ⟨s.1, mem_typeBSimplyConnectedBase_support.mp s.2⟩)
+      (d := fun s ↦ bcSimilarityFactor m ⟨s.val, mem_typeBSimplyConnectedBase_support.mp
+          s.property⟩)
       (θ := bcSimilarityWeightLin m) (fun _ ↦ bcSimilarityFactor_pos m _)
       (bcSimilarityWeightLin_root m) (coroot'_bcSimilarityWeightLin m)
       (fun _ hη ↦ bcSimilarityWeight_mem_dominantChamber hη) (typeBWord m ω)
@@ -723,12 +732,13 @@ theorem bcSimilarityWordEquiv_image_stringCone (m : ℕ) (ω : List (Fin m)) :
       (P₁ := typeCSimplyConnectedRootDatum m) (b₁ := typeCSimplyConnectedBase m)
       (P₂ := typeBSimplyConnectedRootDatum m) (b₂ := typeBSimplyConnectedBase m)
       (σ := typeCToBSimpleSupport m)
-      (d := fun s ↦ cbSimilarityFactor m ⟨s.1, mem_support_typeCSimplyConnectedBase.mp s.2⟩)
+      (d := fun s ↦ cbSimilarityFactor m ⟨s.val, mem_support_typeCSimplyConnectedBase.mp
+          s.property⟩)
       (θ := cbSimilarityWeightLin m) (fun _ ↦ cbSimilarityFactor_pos m _)
       (cbSimilarityWeightLin_root m) (coroot'_cbSimilarityWeightLin m)
       (fun _ hη ↦ cbSimilarityWeightLin_mem_dominantChamber hη) (typeCWord m ω)
     let uB : Fin (typeBWord m ω).length → ℝ := fun k ↦
-      (cbSimilarityFactor m (ω[k.1]'(by rw [← length_typeBWord m ω]; exact k.2)) : ℝ) *
+      (cbSimilarityFactor m (ω[k.val]'(by rw [← length_typeBWord m ω]; exact k.isLt)) : ℝ) *
         y (k.cast ((length_typeBWord m ω).trans (length_typeCWord m ω).symm))
     have huB : uB ∈ stringCone (typeBSimplyConnectedRootDatum m)
         (typeBSimplyConnectedBase m) (typeBWord m ω) := by
@@ -740,7 +750,7 @@ theorem bcSimilarityWordEquiv_image_stringCone (m : ℕ) (ω : List (Fin m)) :
     refine ⟨(1 / 2 : ℝ) • uB, smul_mem_stringCone _ _ (by norm_num) huB, ?_⟩
     ext k; rw [bcSimilarityWordEquiv_apply]
     simp only [Pi.smul_apply, smul_eq_mul, uB, Fin.val_cast]
-    let j : Fin m := ω[k.1]'(by rw [← length_typeCWord m ω]; exact k.2)
+    let j : Fin m := ω[k.val]'(by rw [← length_typeCWord m ω]; exact k.isLt)
     have hprod : (bcSimilarityFactor m j : ℝ) * (cbSimilarityFactor m j : ℝ) = 2 := by
       exact_mod_cast bcSimilarityFactor_mul_cbSimilarityFactor m j
     have hyk : y ((k.cast ((length_typeCWord m ω).trans (length_typeBWord m ω).symm)).cast
@@ -903,7 +913,8 @@ end SimilarityTheorem
 
 section BaseCaseAndSharpness
 
-open TauCeti TauCeti.LSPath PaperLib.LSPath TauCeti.NormalCrystal TauCeti.PLPath
+open TauCeti PaperLib.LSPath TauCeti.NormalCrystal TauCeti.PLPath
+open TauCeti.LSPath (straight toPLPath_straight)
 
 private theorem one_mem_stringCone_of_coroot'_eq_one {ι X Y : Type*}
     [AddCommGroup X] [AddCommGroup Y] (P : RootDatum ι X Y) [Finite ι] [P.IsReduced]
@@ -992,7 +1003,7 @@ theorem cfl25_stringCone_similarity_rankOne :
     have hsmul : x = x iB • fun _ : Fin (typeBWord 1 [0]).length ↦ (1 : ℝ) := by
       ext k
       have hlenB : (typeBWord 1 [0]).length = 1 := length_typeBWord 1 [0]
-      have hk : k = iB := Fin.ext (by have := k.2; omega)
+      have hk : k = iB := Fin.ext (by have := k.isLt; omega)
       simp [hk]
     rw [hsmul]
     exact smul_mem_stringCone _ _ hx0 (one_mem_stringCone_of_coroot'_eq_one _ _ sB hηB h1B)
@@ -1004,7 +1015,7 @@ theorem cfl25_stringCone_similarity_rankOne :
     have hsmul : y = y iC • fun _ : Fin (typeCWord 1 [0]).length ↦ (1 : ℝ) := by
       ext k
       have hlenC : (typeCWord 1 [0]).length = 1 := length_typeCWord 1 [0]
-      have hk : k = iC := Fin.ext (by have := k.2; omega)
+      have hk : k = iC := Fin.ext (by have := k.isLt; omega)
       simp [hk]
     rw [hsmul]
     exact smul_mem_stringCone _ _ hy0 (one_mem_stringCone_of_coroot'_eq_one _ _ sC hηC h1C)
@@ -1019,14 +1030,16 @@ theorem cfl25_stringCone_similarity_rankOne :
   constructor
   · rintro ⟨x, hx, rfl⟩
     change 0 ≤ bcSimilarityWordEquiv 1 [0] x iC
-    have h0 : ([0] : List (Fin 1))[iC.1]'(by rw [← length_typeCWord 1 [0]]; exact iC.2) = 0 := rfl
+    have h0 : ([0] : List (Fin 1))[iC.val]'(by rw [← length_typeCWord 1 [0]]; exact iC.isLt) =
+        0 := rfl
     rw [bcSimilarityWordEquiv_apply, h0, hfac, Nat.cast_one, one_mul, hcastB]
     exact hx
   · intro hy
     refine ⟨(bcSimilarityWordEquiv 1 [0]).symm y, ?_,
       (bcSimilarityWordEquiv 1 [0]).apply_symm_apply y⟩
     change 0 ≤ (bcSimilarityWordEquiv 1 [0]).symm y iB
-    have h0 : ([0] : List (Fin 1))[iB.1]'(by rw [← length_typeBWord 1 [0]]; exact iB.2) = 0 := rfl
+    have h0 : ([0] : List (Fin 1))[iB.val]'(by rw [← length_typeBWord 1 [0]]; exact iB.isLt) =
+        0 := rfl
     rw [bcSimilarityWordEquiv_symm_apply, h0, hfac, Nat.cast_one, div_one, hcastC]
     exact hy
 
@@ -1170,7 +1183,7 @@ private theorem typeB2_ineq_of_mem_stringCone
 
 private theorem typeC2_witness_mem_stringCone :
     (fun k : Fin (typeCWord 2 [0, 1, 0, 1]).length ↦
-        if k.1 = 1 then (1 : ℝ) else if k.1 = 2 then 2 else 0) ∈
+        if k.val = 1 then (1 : ℝ) else if k.val = 2 then 2 else 0) ∈
       stringCone (typeCSimplyConnectedRootDatum 2) (typeCSimplyConnectedBase 2)
         (typeCWord 2 [0, 1, 0, 1]) := by
   let C₂ := typeCSimplyConnectedRootDatum 2
@@ -1414,7 +1427,7 @@ private theorem typeC2_witness_mem_stringCone :
   have hvec :
       (fun k : Fin (typeCWord 2 [0, 1, 0, 1]).length ↦
         ((crystal hη).stringCoord (typeCWord 2 [0, 1, 0, 1]) π k : ℝ)) =
-      fun k ↦ if k.1 = 1 then (1 : ℝ) else if k.1 = 2 then 2 else 0 := by
+      fun k ↦ if k.val = 1 then (1 : ℝ) else if k.val = 2 then 2 else 0 := by
     ext k
     fin_cases k
     · change ((crystal hη).stringCoord (s₀ :: [s₁, s₀, s₁]) π 0 : ℝ) = _

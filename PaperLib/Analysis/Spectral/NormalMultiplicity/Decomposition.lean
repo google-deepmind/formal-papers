@@ -8,7 +8,7 @@ public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.Analysis.Normed.Lp.Diagonal.Spectrum
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Orthogonal Cyclic Decomposition, Borel Multiplicity, and Compact Spectrum Realization
@@ -44,6 +44,11 @@ Building on `PaperLib.Analysis.Spectral.NormalMultiplicity.Basic`, this module e
   `lp.isUnitarilyEquiv_diagonalCLM_comp_equiv`,
   `lp.exists_isStarNormal_same_spectrum_not_isUnitarilyEquiv_nat`,
   `lp.not_isScalarSpectralMeasure_zero_nat`.
+
+## References
+
+* Mukund Madhav Mishra, Rachna Aggarwal, *Group of isometries of the Hilbert ball equipped with
+  the Caratheodory metric*, arXiv:2108.05703 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,7 +59,7 @@ open Function MeasureTheory Filter Set Topology TopologicalSpace
 open scoped ENNReal NNReal InnerProductSpace lp ComplexConjugate
 
 /-! ### Iterated `ℓ²` direct-sum commutativity and countable disjoint `L²` splittings
-(`\label{lem:normal-mult-decomp-rearrangement}`) -/
+-/
 
 namespace LinearIsometryEquiv
 
@@ -286,7 +291,7 @@ theorem lpDisjointUnionEquiv_spectralMul (N : H →L[ℂ] H) (μ : Measure (spec
 end DisjointUnionIntertwine
 
 /-! ### Zorn-free separable orthogonal cyclic decomposition
-(`\label{thm:normal-mult-decomp-cyclic}`) -/
+-/
 
 section OrthogonalCyclicDecomp
 
@@ -443,7 +448,7 @@ end OrthogonalCyclicDecomp
 end ContinuousLinearMap
 
 /-! ### Borel multiplicity rearrangement and Conway's spectral multiplicity theorem
-(`\label{lem:normal-mult-decomp-rearrangement}`, `\label{thm:normal-mult-decomp-conway}`) -/
+-/
 
 namespace MeasureTheory
 
@@ -934,7 +939,7 @@ theorem exists_antitone_borel_subset_spectrum_isUnitarilyEquiv [SeparableSpace H
   obtain ⟨Δ, hΔ0, hΔ_anti, hΔ_meas, hN⟩ :=
     exists_antitone_borel_isUnitarilyEquiv_directSum_spectralMul N μ hμ
   have hemb : MeasurableEmbedding ((↑) : spectrum ℂ N → ℂ) :=
-    MeasurableEmbedding.subtype_coe (spectrum.isCompact N).isClosed.measurableSet
+    MeasurableEmbedding.subtypeVal (spectrum.isCompact ℂ N).isClosed.measurableSet
   let Δ' : ℕ → Set ℂ := fun n ↦ ((↑) : spectrum ℂ N → ℂ) '' Δ n
   have hpre (n : ℕ) : μ.restrict (Δ n) = μ.restrict (((↑) : spectrum ℂ N → ℂ) ⁻¹' Δ' n) :=
     congrArg μ.restrict (preimage_image_eq (Δ n) Subtype.coe_injective).symm
@@ -954,23 +959,23 @@ private lemma isUnitarilyEquiv_spectralMul_restrictSpectralMulCLM (N : H →L[�
     (μ : Measure (spectrum ℂ N)) {B : Set (spectrum ℂ N)} (hB : MeasurableSet B) :
     (N.spectralMul (μ.restrict B)).IsUnitarilyEquiv
       (MeasureTheory.restrictSpectralMulCLM
-        ((spectrum.isBounded N).subset (Subtype.coe_image_subset (spectrum ℂ N) B))
+        ((spectrum.isBounded ℂ N).subset (Subtype.coe_image_subset (spectrum ℂ N) B))
         (Measure.map ((↑) : spectrum ℂ N → ℂ) μ)) := by
   let ν : Measure ℂ := Measure.map ((↑) : spectrum ℂ N → ℂ) μ
   let B' : Set ℂ := ((↑) : spectrum ℂ N → ℂ) '' B
   have hemb : MeasurableEmbedding ((↑) : spectrum ℂ N → ℂ) :=
-    MeasurableEmbedding.subtype_coe (spectrum.isCompact N).isClosed.measurableSet
+    MeasurableEmbedding.subtypeVal (spectrum.isCompact ℂ N).isClosed.measurableSet
   have hB'm : MeasurableSet B' := hemb.measurableSet_image.2 hB
   have hB'_bdd : Bornology.IsBounded B' :=
-    (spectrum.isBounded N).subset (Subtype.coe_image_subset (spectrum ℂ N) B)
+    (spectrum.isBounded ℂ N).subset (Subtype.coe_image_subset (spectrum ℂ N) B)
   have hmap_eq : Measure.map ((↑) : spectrum ℂ N → ℂ) (μ.restrict B) = ν.restrict B' := by
     ext A hA
-    rw [Measure.map_apply measurable_subtype_coe hA,
-      Measure.restrict_apply (hA.preimage measurable_subtype_coe),
-      Measure.restrict_apply hA, Measure.map_apply measurable_subtype_coe (hA.inter hB'm),
+    rw [Measure.map_apply measurable_subtypeVal hA,
+      Measure.restrict_apply (hA.preimage measurable_subtypeVal),
+      Measure.restrict_apply hA, Measure.map_apply measurable_subtypeVal (hA.inter hB'm),
       preimage_inter, preimage_image_eq B Subtype.coe_injective]
   have hmp : MeasurePreserving ((↑) : spectrum ℂ N → ℂ) (μ.restrict B) (ν.restrict B') :=
-    ⟨measurable_subtype_coe, hmap_eq⟩
+    ⟨measurable_subtypeVal, hmap_eq⟩
   let L := Lp.compMeasurePreservingₗᵢ (E := ℂ) (p := 2) ℂ ((↑) : spectrum ℂ N → ℂ) hmp
   have hsurj : Function.Surjective L := by
     intro f₀
@@ -983,9 +988,9 @@ private lemma isUnitarilyEquiv_spectralMul_restrictSpectralMulCLM (N : H →L[�
       funext fun z ↦ Subtype.coe_injective.extend_apply f_mk 0 z
     have hF_mem : MemLp F 2 (ν.restrict B') := by
       rw [← hmap_eq, memLp_iff,
-        eLpNorm_map_measure hF_meas.aestronglyMeasurable measurable_subtype_coe.aemeasurable,
-        hF_comp, eLpNorm_congr_ae (Lp.aestronglyMeasurable f₀).ae_eq_mk.symm]
-      exact Lp.eLpNorm_lt_top f₀
+        inhmgELpNorm_map_measure hF_meas.aestronglyMeasurable measurable_subtypeVal.aemeasurable,
+        hF_comp, inhmgELpNorm_congr_ae (Lp.aestronglyMeasurable f₀).ae_eq_mk.symm]
+      exact Lp.inhmgELpNorm_lt_top f₀
     refine ⟨hF_mem.toLp F, Lp.ext ?_⟩
     have hcoe : (hF_mem.toLp F : ℂ → ℂ) ∘ ((↑) : spectrum ℂ N → ℂ) =ᵐ[μ.restrict B]
         F ∘ ((↑) : spectrum ℂ N → ℂ) :=
@@ -1031,16 +1036,16 @@ theorem exists_antitone_borel_complex_isUnitarilyEquiv [SeparableSpace H]
   obtain ⟨Δ, hΔ0, hΔ_anti, hΔ_meas, hN⟩ :=
     exists_antitone_borel_isUnitarilyEquiv_directSum_spectralMul N μ hμ
   have hemb : MeasurableEmbedding ((↑) : spectrum ℂ N → ℂ) :=
-    MeasurableEmbedding.subtype_coe (spectrum.isCompact N).isClosed.measurableSet
+    MeasurableEmbedding.subtypeVal (spectrum.isCompact ℂ N).isClosed.measurableSet
   let Δ' : ℕ → Set ℂ := fun n ↦ ((↑) : spectrum ℂ N → ℂ) '' Δ n
   have hΔ'_bdd (n : ℕ) : Bornology.IsBounded (Δ' n) :=
-    (spectrum.isBounded N).subset (Subtype.coe_image_subset (spectrum ℂ N) (Δ n))
+    (spectrum.isBounded ℂ N).subset (Subtype.coe_image_subset (spectrum ℂ N) (Δ n))
   have hΔ'_norm (n : ℕ) : ∀ z ∈ Δ' n, ‖z‖ ≤ ‖N‖ := by
     rintro _ ⟨z, -, rfl⟩
     by_cases hH : Nontrivial H
-    · exact spectrum.norm_le_norm_of_mem z.2
+    · exact spectrum.norm_le_norm_of_mem z.property
     · have : Subsingleton H := not_nontrivial_iff_subsingleton.1 hH
-      exact False.elim (by simpa [spectrum.of_subsingleton] using z.2)
+      exact False.elim (by simpa [spectrum.of_subsingleton] using z.property)
   have hrel :
       (lp.mapCLM 2 (fun n ↦ N.spectralMul (μ.restrict (Δ n))) (norm_nonneg N)
         (fun _ ↦ N.norm_spectralMul_le _)).IsUnitarilyEquiv
@@ -1061,7 +1066,7 @@ end ConwaySpectralMultiplicity
 end ContinuousLinearMap
 
 /-! ### Compact spectrum realization and concrete `ℓ²(ℕ, ℂ)` benchmarks
-(`\label{thm:normal-mult-compact-spectrum}`, `\label{prop:normal-mult-l2-benchmarks}`) -/
+-/
 
 namespace ContinuousLinearMap
 

@@ -36,6 +36,11 @@ equipped with polar surface measure `volume.toSphere` and uniform probability la
    `monomChebyshevCoeff_pos`, `X_pow_eq_sum_chebyshevT`, and `pow_eq_sum_chebyshevT`.
 5. **Non-vacuity witnesses**: `finrank_harmonicSubmodule_fin_two_witness`,
    `zonalHarmonic_fin_two_two_witness`, and `monomChebyshevCoeff_two_witness`.
+
+## References
+
+* Jaroslav Borodavka, Bruno Ebner, *A general maximal projection approach to uniformity testing
+  on the hypersphere*, arXiv:2301.03482 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -135,7 +140,7 @@ private lemma coeff_reMvPoly {σ : Type*} (p : MvPolynomial σ ℂ) (s : σ →�
   classical
   rw [reMvPoly, coeff_sum]
   simp_rw [coeff_monomial]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   by_cases hs : s ∈ p.support
   · simp [hs]
   · simp [hs, notMem_support_iff.mp hs]
@@ -145,7 +150,7 @@ private lemma coeff_imMvPoly {σ : Type*} (p : MvPolynomial σ ℂ) (s : σ →�
   classical
   rw [imMvPoly, coeff_sum]
   simp_rw [coeff_monomial]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   by_cases hs : s ∈ p.support
   · simp [hs]
   · simp [hs, notMem_support_iff.mp hs]
@@ -253,7 +258,7 @@ private lemma eval_holomPlaneLinear_pow_circleSphereHomeomorph (j : ℕ) (θ : �
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
   rw [show (Real.cos θ : ℂ) + Complex.I * (Real.sin θ : ℂ) = Complex.exp (θ * Complex.I) by
       rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]; ring,
-    ← Complex.exp_nat_mul, show (j : ℂ) * ((θ : ℂ) * Complex.I) = (((j : ℝ) * θ : ℝ) : ℂ) *
+    ← Complex.exp_natCast_mul, show (j : ℂ) * ((θ : ℂ) * Complex.I) = (((j : ℝ) * θ : ℝ) : ℂ) *
       Complex.I by push_cast; ring, Complex.exp_mul_I,
     ← Complex.ofReal_cos, ← Complex.ofReal_sin]
   ring
@@ -270,7 +275,9 @@ theorem circularCosHarmonic_mem_sphericalHarmonicSubmodule (j : ℕ) :
   ext u
   obtain ⟨α, rfl⟩ := circleSphereHomeomorph.surjective u
   induction α using QuotientAddGroup.induction_on with | H θ =>
-  rw [sphereEval_apply, eval_reMvPoly, eval_holomPlaneLinear_pow_circleSphereHomeomorph,
+  rw [sphereEval_apply]
+  simp only [Algebra.algebraMap_self, RingHom.id_apply]
+  rw [eval_reMvPoly, eval_holomPlaneLinear_pow_circleSphereHomeomorph,
     circularCosHarmonic_circleSphereHomeomorph]
   simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, Complex.ofReal_im,
     Complex.I_im]
@@ -288,7 +295,9 @@ theorem circularSinHarmonic_mem_sphericalHarmonicSubmodule (j : ℕ) :
   ext u
   obtain ⟨α, rfl⟩ := circleSphereHomeomorph.surjective u
   induction α using QuotientAddGroup.induction_on with | H θ =>
-  rw [sphereEval_apply, eval_imMvPoly, eval_holomPlaneLinear_pow_circleSphereHomeomorph,
+  rw [sphereEval_apply]
+  simp only [Algebra.algebraMap_self, RingHom.id_apply]
+  rw [eval_imMvPoly, eval_holomPlaneLinear_pow_circleSphereHomeomorph,
     circularSinHarmonic_circleSphereHomeomorph]
   simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.I_re, Complex.ofReal_re,
     Complex.I_im]
@@ -333,9 +342,9 @@ theorem mem_sphericalHarmonicSubmodule_fin_two_iff {j : ℕ} {Y : C(𝕊 2, ℝ)
         have h1 := congrArg (fun f : sphericalHarmonicSubmodule (Fin 2) j ↦
           (f : C(𝕊 2, ℝ))
             (circleSphereHomeomorph ((Real.pi / (2 * (j : ℝ)) : ℝ) : AddCircle (2 * Real.pi)))) hc
-        simp only [Fin.sum_univ_two, Submodule.coe_add, ContinuousMap.add_apply,
-          Submodule.coe_smul_of_tower, ContinuousMap.smul_apply, smul_eq_mul, ZeroMemClass.coe_zero,
-          ContinuousMap.zero_apply, v, Matrix.cons_val_zero, Matrix.cons_val_one,
+        simp only [Fin.sum_univ_two, Submodule.coe_add, add_apply,
+          Submodule.coe_smul_of_tower, smul_apply, smul_eq_mul, ZeroMemClass.coe_zero,
+          zero_apply, v, Matrix.cons_val_zero, Matrix.cons_val_one,
           circularCosHarmonic_circleSphereHomeomorph, circularSinHarmonic_circleSphereHomeomorph,
           mul_zero, Real.cos_zero, mul_one, Real.sin_zero, add_zero] at h0 h1
         have hjr : (j : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hj
@@ -449,7 +458,7 @@ theorem zonalHarmonic_fin_two_apply (j : ℕ) (ξ η : 𝕊 2) :
       induction β using QuotientAddGroup.induction_on with | H b =>
       rw [inner_circleSphereHomeomorph, ← AddCircle.coe_sub, Function.Periodic.lift_coe,
         Polynomial.Chebyshev.T_real_cos]
-      simp only [Zcand, ContinuousMap.add_apply, ContinuousMap.smul_apply, smul_eq_mul,
+      simp only [Zcand, add_apply, smul_apply, smul_eq_mul,
         circularCosHarmonic_circleSphereHomeomorph, circularSinHarmonic_circleSphereHomeomorph,
         Int.cast_natCast]
       rw [show (j : ℝ) * (b - a) = (j : ℝ) * b - (j : ℝ) * a by ring, Real.cos_sub]
@@ -458,7 +467,7 @@ theorem zonalHarmonic_fin_two_apply (j : ℕ) (ξ η : 𝕊 2) :
       rw [← congrArg (fun f : sphericalHarmonicSubmodule (Fin 2) j ↦ (f : C(𝕊 2, ℝ)) η) hEq,
         hZ_val η]
     refine eq_zonalHarmonic_of_forall_integral_mul_eq fun Y ↦ ?_
-    obtain ⟨a, b, hY⟩ := mem_sphericalHarmonicSubmodule_fin_two_iff.mp Y.2
+    obtain ⟨a, b, hY⟩ := mem_sphericalHarmonicSubmodule_fin_two_iff.mp Y.property
     have hY_apply (u : 𝕊 2) :
         (Y : C(𝕊 2, ℝ)) u = a * circularCosHarmonic j u + b * circularSinHarmonic j u := by
       rw [hY]; rfl
@@ -475,7 +484,7 @@ theorem zonalHarmonic_fin_two_apply (j : ℕ) (ξ η : 𝕊 2) :
       have hZc : Zcand (circleSphereHomeomorph θ) =
           (2 * circularCosHarmonic j ξ) * Real.cos ((j : ℝ) * θ) +
             (2 * circularSinHarmonic j ξ) * Real.sin ((j : ℝ) * θ) := by
-        simp only [Zcand, ContinuousMap.add_apply, ContinuousMap.smul_apply, smul_eq_mul,
+        simp only [Zcand, add_apply, smul_apply, smul_eq_mul,
           circularCosHarmonic_circleSphereHomeomorph, circularSinHarmonic_circleSphereHomeomorph]
       rw [hZc, hY_apply]
       simp only [circularCosHarmonic_circleSphereHomeomorph,
@@ -550,7 +559,7 @@ theorem integral_toSphere_funkHecke_fin_two {j : ℕ} (ξ : 𝕊 2) {g : ℝ →
         (Y : C(𝕊 2, ℝ)) ξ := by
   obtain ⟨α, rfl⟩ := circleSphereHomeomorph.surjective ξ
   induction α using QuotientAddGroup.induction_on with | H a =>
-  obtain ⟨c₁, c₂, hY⟩ := mem_sphericalHarmonicSubmodule_fin_two_iff.mp Y.2
+  obtain ⟨c₁, c₂, hY⟩ := mem_sphericalHarmonicSubmodule_fin_two_iff.mp Y.property
   have hY_apply (u : 𝕊 2) :
       (Y : C(𝕊 2, ℝ)) u = c₁ * circularCosHarmonic j u + c₂ * circularSinHarmonic j u := by
     rw [hY]; rfl
@@ -736,7 +745,7 @@ private lemma pow_cos_eq_sum_chebyshevT (n : ℕ) (θ : ℝ) :
     rw [Complex.ofReal_pow, hcos, div_eq_inv_mul, mul_pow, add_pow, Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k hk ↦ ?_
     have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]
     have harg : (k : ℂ) * (-(θ : ℂ) * Complex.I) + ((n - k : ℕ) : ℂ) * ((θ : ℂ) * Complex.I) =
         (((((n : ℤ) - 2 * k : ℤ) : ℝ) * θ : ℝ) : ℂ) * Complex.I := by
       rw [Nat.cast_sub hkn]; push_cast; ring

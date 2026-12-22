@@ -16,6 +16,11 @@ space (`exists_mem_cubeClass_le_of_orientedBoxEDist_lt`), `DownwardFamily` and `
 associated pyramids `Pyramid.associated`, weak convergence (`Pyramid.IsWeakLimit`) and the
 Wijsman topology (`Pyramid.weakTop`), compactness, Hausdorffness, second countability, and
 metrizability of `Pyramid`, and density of associated pyramids (`Pyramid.denseRange_associated`).
+
+## References
+
+* Shigeaki Yokota, *Metrization of the Fell Topology and the Wijsman Topology for the Box Metric
+  on Closed Downward Families*, arXiv:2610.27795 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,16 +116,16 @@ theorem exists_mem_cubeClass_le_of_orientedBoxEDist_lt {T X : FullProbMMSpace}
         dist (MMClass.mk T) (MMClass.ofProbMeasure ν) ≤ ε := by
   rw [orientedBoxEDist_def] at hbox
   obtain ⟨π, S, hS_cl, hS_lt⟩ := by simpa only [iInf_lt_iff, exists_prop] using hbox
-  have hS_ne : S.Nonempty := Set.nonempty_iff_ne_empty.mpr fun h ↦
+  have hS_ne : S.Nonempty := Set.ne_empty_iff_nonempty.mp fun h ↦
     ((ENNReal.ofReal_lt_one.mpr hε1).trans
       (by simpa [h] using (le_max_right _ _).trans_lt hS_lt)).false
   have : Nonempty S := hS_ne.to_subtype; have : Finite T.carrier := hT
   let m := Nat.card T.carrier; have : Nonempty (Fin m) := ⟨⟨0, Nat.card_pos⟩⟩
   let φ : Fin m ≃ T.carrier := (Finite.equivFinOfCardEq rfl).symm
   let D : ℝ := FullProbMMSpace.diam T; have hD0 : 0 ≤ D := Metric.diam_nonneg
-  let u₀ : Fin m → X.carrier → ℝ := fun i x ↦ min D (⨅ p : S, dist x p.1.1 + dist p.1.2 (φ i))
+  let u₀ : Fin m → X.carrier → ℝ := fun i x ↦ min D (⨅ p : S, dist x p.val.1 + dist p.val.2 (φ i))
   have hu₀_bdd (i : Fin m) (x : X.carrier) :
-      BddBelow (Set.range fun p : S ↦ dist x p.1.1 + dist p.1.2 (φ i)) :=
+      BddBelow (Set.range fun p : S ↦ dist x p.val.1 + dist p.val.2 (φ i)) :=
     ⟨0, by rintro _ ⟨p, rfl⟩; positivity⟩
   have hu₀_mem (i : Fin m) (x : X.carrier) : u₀ i x ∈ Set.Icc (0 : ℝ) D :=
     ⟨le_min hD0 (le_ciInf fun _ ↦ by positivity), min_le_left _ _⟩
@@ -130,7 +135,8 @@ theorem exists_mem_cubeClass_le_of_orientedBoxEDist_lt {T X : FullProbMMSpace}
       have hle (a b : X.carrier) : u₀ i a ≤ u₀ i b + dist a b :=
         (min_le_min (le_add_of_nonneg_right dist_nonneg) (sub_le_iff_le_add.mp (le_ciInf fun p ↦
           sub_le_iff_le_add.mpr (ciInf_le_of_le (hu₀_bdd i a) p
-            (by linarith [dist_triangle a b p.1.1]))))).trans_eq (min_add_add_right D _ (dist a b))
+            (by linarith [dist_triangle a b p.val.1]))))).trans_eq (min_add_add_right D _
+                (dist a b))
       rw [Subtype.dist_eq, Real.dist_eq, abs_sub_le_iff]
       exact ⟨by linarith [hle x y], by rw [dist_comm x y]; linarith [hle y x]⟩
   have hu_meas : Measurable u := hu_lip.continuous.measurable
@@ -138,14 +144,16 @@ theorem exists_mem_cubeClass_le_of_orientedBoxEDist_lt {T X : FullProbMMSpace}
     ⟨by rw [Measure.map_apply hu_meas MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩⟩
   have hS_dist : ∀ p₁ ∈ S, ∀ p₂ ∈ S, dist p₁.2 p₂.2 - dist p₁.1 p₂.1 ≤ ε := fun p₁ hp₁ p₂ hp₂ ↦
     ((ENNReal.ofReal_lt_ofReal_iff hε0).mp ((le_iSup₂ (f := fun (q₁ : S) (q₂ : S) ↦
-      ENNReal.ofReal (dist q₁.1.2 q₂.1.2 - dist q₁.1.1 q₂.1.1)) ⟨p₁, hp₁⟩ ⟨p₂, hp₂⟩).trans_lt
+      ENNReal.ofReal (dist q₁.val.2 q₂.val.2 -
+          dist q₁.val.1 q₂.val.1)) ⟨p₁, hp₁⟩ ⟨p₂, hp₂⟩).trans_lt
       ((le_max_left _ _).trans_lt hS_lt))).le
   have hu_upper {x t} (hxt : (x, t) ∈ S) (i : Fin m) : u₀ i x ≤ dist t (φ i) :=
     (min_le_right _ _).trans ((ciInf_le (hu₀_bdd i _) ⟨(_, _), hxt⟩).trans_eq (by simp))
   have hu_lower {x t} (hxt : (x, t) ∈ S) (i : Fin m) : dist t (φ i) ≤ u₀ i x + ε := by
-    have hinf : dist t (φ i) ≤ (⨅ q : S, dist x q.1.1 + dist q.1.2 (φ i)) + ε :=
+    have hinf : dist t (φ i) ≤ (⨅ q : S, dist x q.val.1 + dist q.val.2 (φ i)) + ε :=
       sub_le_iff_le_add.mp (le_ciInf fun q ↦ by
-        have := dist_triangle t q.1.2 (φ i); have := hS_dist (x, t) hxt q.1 q.2; linarith)
+        have := dist_triangle t q.val.2 (φ i); have :=
+            hS_dist (x, t) hxt q.val q.property; linarith)
     exact (le_min ((MMClass.dist_le_diam_of_isFinite hT t (φ i)).trans
       (le_add_of_nonneg_right hε0.le)) hinf).trans_eq (min_add_add_right D _ ε)
   have hu_box : ∀ p₁ ∈ S, ∀ p₂ ∈ S, |dist (u p₁.1) (u p₂.1) - dist p₁.2 p₂.2| ≤ ε := by
@@ -170,7 +178,7 @@ theorem exists_mem_cubeClass_le_of_orientedBoxEDist_lt {T X : FullProbMMSpace}
     rw [Measure.fst, Measure.map_map measurable_fst hg_cont.measurable]; exact π.property.snd_eq, by
     rw [Measure.snd, Measure.map_map measurable_snd hg_cont.measurable,
       show Prod.snd ∘ g = u ∘ Prod.fst from rfl, ← Measure.map_map hu_meas measurable_fst]
-    change (π.1 : Measure (X.carrier × T.carrier)).fst.map u = _; rw [π.property.fst_eq]; rfl⟩
+    change (π.val : Measure (X.carrier × T.carrier)).fst.map u = _; rw [π.property.fst_eq]; rfl⟩
   let R : Set (T.carrier × Y) := closure (g '' S)
   have hcompl : γ Rᶜ ≤ ENNReal.ofReal ε := by
     rw [Measure.map_apply hg_cont.measurable isClosed_closure.measurableSet.compl]
@@ -409,7 +417,7 @@ private lemma exists_mem_ball_of_isClosed {X Y : FullProbMMSpace} {δ : ℝ} (h�
   have hSne : S ≠ ∅ := by rintro rfl; simp at hS_lt
   refine ⟨π, S, hS_cl, fun p hp q hq ↦ (ENNReal.ofReal_lt_ofReal_iff hδ).mp
     (((by simp only [setDistortion_def, hSne, ↓reduceIte]; exact le_iSup₂ (f := fun (a : S)
-      (b : S) ↦ ENNReal.ofReal |dist a.1.1 b.1.1 - dist a.1.2 b.1.2|) ⟨p, hp⟩ ⟨q, hq⟩) :
+      (b : S) ↦ ENNReal.ofReal |dist a.val.1 b.val.1 - dist a.val.2 b.val.2|) ⟨p, hp⟩ ⟨q, hq⟩) :
         ENNReal.ofReal |dist p.1 q.1 - dist p.2 q.2| ≤ setDistortion S).trans_lt
       ((le_max_left _ _).trans_lt hS_lt)), (le_max_right _ _).trans_lt hS_lt⟩
 
@@ -423,7 +431,7 @@ private lemma exists_lift_coupling {B A' A : FullProbMMSpace} {f : B.carrier →
       α.fst = B.space.reference ∧ α.snd = A.space.reference ∧ IsClosed E ∧
       (∀ p ∈ E, (f p.1, p.2) ∈ S) ∧ α Eᶜ < ENNReal.ofReal δ := by
   let μ_b : Measure (B.carrier × A'.carrier) := B.space.reference.map fun b ↦ (b, f b)
-  let πm : Measure (A'.carrier × A.carrier) := (π.1 : Measure (A'.carrier × A.carrier))
+  let πm : Measure (A'.carrier × A.carrier) := (π.val : Measure (A'.carrier × A.carrier))
   have hμ_b_snd : μ_b.snd = πm.fst := by
     rw [Measure.snd, Measure.map_map measurable_snd
       (measurable_id'.prodMk hf_lip.continuous.measurable),
@@ -458,7 +466,7 @@ private lemma exists_oriented_glue_step {A₁ A₂ : FullProbMMSpace} {Y₁ Y₂
     {δ : ℝ} (hδ0 : 0 < δ) (h₁ : dist (MMClass.mk A₁) Y₁ < δ) (h₂ : dist Y₂ (MMClass.mk A₂) < δ)
     (hY₁W : Y₁ ≤ W) (hY₂W : Y₂ ≤ W) :
     ∃ σ : TauCeti.Coupling A₁.probMeasure A₂.probMeasure,
-      W.orientedBoxDist (MMClass.ofProbMeasure σ.1) ≤ 2 * δ := by
+      W.orientedBoxDist (MMClass.ofProbMeasure σ.val) ≤ 2 * δ := by
   induction Y₁ using MMClass.ind with | _ A₁' =>
   induction Y₂ using MMClass.ind with | _ A₂' =>
   induction W using MMClass.ind with | _ B =>
@@ -504,12 +512,12 @@ private lemma exists_oriented_glue_step {A₁ A₂ : FullProbMMSpace} {Y₁ Y₂
       ENNReal.ofReal_add hδ0.le hδ0.le]
     exact add_le_add hE₁_compl.le hE₂_compl.le
   obtain ⟨π', S', hS'_cl, hS'_sub, hS'_compl⟩ :=
-    exists_coupling_pullback_of_right B σ.1 Γ ⟨hΓ_fst, rfl⟩ hR_cl hR_compl
-  have hed : orientedBoxEDist B (FullProbMMSpace.ofProbMeasure σ.1) ≤ ENNReal.ofReal (2 * δ) := by
+    exists_coupling_pullback_of_right B σ.val Γ ⟨hΓ_fst, rfl⟩ hR_cl hR_compl
+  have hed : orientedBoxEDist B (FullProbMMSpace.ofProbMeasure σ.val) ≤ ENNReal.ofReal (2 * δ) := by
     refine (orientedBoxEDist_le_of_isClosed π' hS'_cl).trans (max_le ?_ hS'_compl)
     simp only [orientedSetDistortion_def, iSup_le_iff]; rintro ⟨p, hp⟩ ⟨q, hq⟩
     refine ENNReal.ofReal_le_ofReal ?_
-    rw [← (FullProbMMSpace.ofProbMeasureInclusion_isometry σ.1).dist_eq p.2 q.2, Prod.dist_eq]
+    rw [← (FullProbMMSpace.ofProbMeasureInclusion_isometry σ.val).dist_eq p.2 q.2, Prod.dist_eq]
     have h1 := abs_lt.mp (hS₁_dist _ (hE₁_sub _ (hS'_sub p hp).1) _ (hE₁_sub _ (hS'_sub q hq).1))
     have h2 := abs_lt.mp (hS₂_dist _ (hE₂_sub _ (hS'_sub p hp).2) _ (hE₂_sub _ (hS'_sub q hq).2))
     dsimp only [Set.mem_preimage, Prod.map_apply, id_eq] at h1 h2
@@ -581,27 +589,29 @@ theorem exists_directed_of_isPainleveKuratowskiLimit {P : ℕ → Pyramid}
     obtain ⟨σ₀, -, hσ₀_cl⟩ := isCompact_univ.exists_mapClusterPt_of_frequently
       (f := σ) (l := atTop) (Filter.Frequently.of_forall fun _ ↦ Set.mem_univ _)
     obtain ⟨U, hU_le, hU_tend⟩ := mapClusterPt_iff_ultrafilter.mp hσ₀_cl
-    let Z := MMClass.ofProbMeasure σ₀.1; let ι := FullProbMMSpace.ofProbMeasureInclusion σ₀.1
-    have hι_iso := FullProbMMSpace.ofProbMeasureInclusion_isometry σ₀.1
-    have hι_mp := FullProbMMSpace.ofProbMeasureInclusion_measurePreserving σ₀.1
+    let Z := MMClass.ofProbMeasure σ₀.val; let ι := FullProbMMSpace.ofProbMeasureInclusion σ₀.val
+    have hι_iso := FullProbMMSpace.ofProbMeasureInclusion_isometry σ₀.val
+    have hι_mp := FullProbMMSpace.ofProbMeasureInclusion_measurePreserving σ₀.val
     have hZ_Y₁ : MMClass.mk A₁ ≤ Z := MMClass.mk_le_mk_iff.mpr ⟨fun p ↦ (ι p).1,
       LipschitzWith.mk_one fun p q ↦ (le_max_left _ _).trans_eq
         ((Prod.dist_eq (x := ι p) (y := ι q)).symm.trans (hι_iso.dist_eq p q)),
       ⟨(continuous_fst.comp hι_iso.continuous).measurable, by
         rw [show (fun p ↦ (ι p).1) = Prod.fst ∘ ι from rfl, ← Measure.map_map
-          continuous_fst.measurable hι_iso.continuous.measurable, hι_mp.map_eq]; exact σ₀.2.1⟩⟩
+          continuous_fst.measurable hι_iso.continuous.measurable, hι_mp.map_eq]; exact
+              σ₀.property.fst_eq⟩⟩
     have hZ_Y₂ : MMClass.mk A₂ ≤ Z := MMClass.mk_le_mk_iff.mpr ⟨fun p ↦ (ι p).2,
       LipschitzWith.mk_one fun p q ↦ (le_max_right _ _).trans_eq
         ((Prod.dist_eq (x := ι p) (y := ι q)).symm.trans (hι_iso.dist_eq p q)),
       ⟨(continuous_snd.comp hι_iso.continuous).measurable, by
         rw [show (fun p ↦ (ι p).2) = Prod.snd ∘ ι from rfl, ← Measure.map_map
-          continuous_snd.measurable hι_iso.continuous.measurable, hι_mp.map_eq]; exact σ₀.2.2⟩⟩
+          continuous_snd.measurable hι_iso.continuous.measurable, hι_mp.map_eq]; exact
+              σ₀.property.snd_eq⟩⟩
     refine ⟨Z, (hPK Z).2.mpr fun V hV ↦ ?_, hZ_Y₁, hZ_Y₂⟩
     obtain ⟨r, hr0, hr_sub⟩ := Metric.mem_nhds_iff.mp hV
     let ε := min (r / 4) (1 / 2); have hε0 : 0 < ε := lt_min (by positivity) (by norm_num)
-    have hev_dist : ∀ᶠ k in U, dist (MMClass.ofProbMeasure (σ k).1) Z < ε / 4 :=
-      (Metric.tendsto_nhds.mp ((MMClass.continuous_ofProbMeasure.tendsto σ₀.1).comp
-        (continuous_subtype_val.tendsto σ₀ |>.comp hU_tend))) (ε / 4) (by positivity)
+    have hev_dist : ∀ᶠ k in U, dist (MMClass.ofProbMeasure (σ k).val) Z < ε / 4 :=
+      (Metric.tendsto_nhds.mp ((MMClass.continuous_ofProbMeasure.tendsto σ₀.val).comp
+        (continuous_subtypeVal.tendsto σ₀ |>.comp hU_tend))) (ε / 4) (by positivity)
     have hev_k : ∀ᶠ k : ℕ in U, 2 * (1 / ((k : ℝ) + 5)) < ε / 4 :=
       (((mul_zero (2 : ℝ) ▸ (tendsto_const_nhds (x := (2 : ℝ))).mul
         (tendsto_one_div_add_atTop_nhds_zero_nat.comp (tendsto_add_atTop_nat 4))).congr
@@ -611,8 +621,9 @@ theorem exists_directed_of_isPainleveKuratowskiLimit {P : ℕ → Pyramid}
     obtain ⟨k, hkN, hk_dist, hk_bd⟩ := (((tendsto_id.mono_left hU_le).eventually
       (eventually_ge_atTop N)).and (hev_dist.and hev_k)).exists
     have hlt : (W k).orientedBoxDist Z < ε / 2 := by
-      have := MMClass.orientedBoxDist_triangle (W k) (MMClass.ofProbMeasure (σ k).1) Z
-      have := MMClass.orientedBoxDist_le_boxDist (MMClass.ofProbMeasure (σ k).1) Z; linarith [hσ k]
+      have := MMClass.orientedBoxDist_triangle (W k) (MMClass.ofProbMeasure (σ k).val) Z
+      have := MMClass.orientedBoxDist_le_boxDist (MMClass.ofProbMeasure
+          (σ k).val) Z; linarith [hσ k]
     obtain ⟨Z', hZ'P, hZ'Z⟩ := exists_mem_ball_of_orientedBoxDist_lt hr0 (hWP k) hlt
     exact ⟨n k, hkN.trans (hnk k), Z', hZ'P, hr_sub hZ'Z⟩
   exact ⟨{ toCloseds := ⟨A, hAne⟩, downward := hdown, directed := hdir }, rfl⟩
@@ -731,7 +742,7 @@ private lemma isEmbedding_cubeEval : Topology.IsEmbedding cubeEval := by
   obtain ⟨m, hm⟩ := hd_dense.exists_dist_lt X (by positivity : (0 : ℝ) < ε / 3)
   have hcont_m : Continuous[tΦ, inferInstance] fun P ↦
       boxInfDist (TopologicalSpace.denseSeq MMClass m) (P : Set MMClass) :=
-    (continuous_subtype_val : Continuous fun x : Set.Icc (0 : ℝ) 1 ↦ (x : ℝ)).comp
+    (continuous_subtypeVal : Continuous fun x : Set.Icc (0 : ℝ) 1 ↦ (x : ℝ)).comp
       ((continuous_apply m).comp
         (@continuous_induced_dom Pyramid (ℕ → Set.Icc (0 : ℝ) 1) cubeEval Pi.topologicalSpace))
   filter_upwards [(Metric.tendsto_nhds.mp (hcont_m.continuousAt (x := P₀)))
@@ -776,15 +787,16 @@ theorem denseRange_associated : DenseRange Pyramid.associated := by
   let S₀ := (P₀ : Set MMClass); have : Nonempty S₀ := P₀.nonempty.to_subtype
   let y := TopologicalSpace.denseSeq S₀; have hy_dense := TopologicalSpace.denseRange_denseSeq S₀
   let Zs : ℕ → S₀ := Nat.rec (y 0) fun n prev ↦
-    let h := P₀.directed prev.2 (y (n + 1)).2; ⟨h.choose, h.choose_spec.1⟩
-  have hZs_le {m n : ℕ} (hmn : m ≤ n) : (Zs m).1 ≤ (Zs n).1 := by
+    let h := P₀.directed prev.property (y (n + 1)).property; ⟨h.choose, h.choose_spec.1⟩
+  have hZs_le {m n : ℕ} (hmn : m ≤ n) : (Zs m).val ≤ (Zs n).val := by
     induction hmn with
     | refl => exact le_rfl
-    | @step k _ ih => exact ih.trans (P₀.directed (Zs k).2 (y (k + 1)).2).choose_spec.2.1
-  have hy_le : ∀ n : ℕ, (y n).1 ≤ (Zs n).1
+    | @step k _ ih => exact ih.trans (P₀.directed (Zs k).property (y (k +
+        1)).property).choose_spec.2.1
+  have hy_le : ∀ n : ℕ, (y n).val ≤ (Zs n).val
     | 0 => le_rfl
-    | m + 1 => (P₀.directed (Zs m).2 (y (m + 1)).2).choose_spec.2.2
-  have htend : Tendsto (fun n ↦ associated (Zs n).1) atTop (𝓝 P₀) := by
+    | m + 1 => (P₀.directed (Zs m).property (y (m + 1)).property).choose_spec.2.2
+  have htend : Tendsto (fun n ↦ associated (Zs n).val) atTop (𝓝 P₀) := by
     rw [tendsto_weakTop_iff_isWeakLimit]
     refine ⟨fun X hX ↦ Metric.tendsto_atTop.mpr fun ε hε ↦ ?_, fun X hX ↦ ?_⟩
     · obtain ⟨k, hk⟩ := hy_dense.exists_dist_lt ⟨X, hX⟩ hε; refine ⟨k, fun n hn ↦ ?_⟩
@@ -795,8 +807,9 @@ theorem denseRange_associated : DenseRange Pyramid.associated := by
         (Filter.isCoboundedUnder_ge_of_le atTop fun n ↦
           boxInfDist_le_one_of_point_mem (associated _).point_mem)
         (Eventually.of_forall fun n ↦ Metric.infDist_le_infDist_of_subset
-          (fun _ hW ↦ P₀.downward (Zs n).2 (mem_associated_iff.mp hW)) (associated _).nonempty))
-  exact mem_closure_of_tendsto htend (Eventually.of_forall fun n ↦ ⟨(Zs n).1, rfl⟩)
+          (fun _ hW ↦ P₀.downward (Zs n).property (mem_associated_iff.mp hW))
+              (associated _).nonempty))
+  exact mem_closure_of_tendsto htend (Eventually.of_forall fun n ↦ ⟨(Zs n).val, rfl⟩)
 
 end Pyramid
 

@@ -44,55 +44,60 @@ lemma cornerEmbed_one_eq {M : VonNeumannAlgebra H} {p : H →L[ℂ] H}
 
 lemma isCentral_cornerEmbed_of_isCentral {M : VonNeumannAlgebra H} {w₀ : M}
     (hw₀ : StarProjection.IsCentralStarProjection w₀)
-    {c : cornerVonNeumannAlgebra M w₀.2 (isStarProjection_coe hw₀.isStarProjection)}
+    {c : cornerVonNeumannAlgebra M w₀.property (isStarProjection_coe hw₀.isStarProjection)}
     (hc : StarProjection.IsCentralStarProjection c) :
     StarProjection.IsCentralStarProjection
-      (cornerEmbed M w₀.2 (isStarProjection_coe hw₀.isStarProjection) c) := by
+      (cornerEmbed M w₀.property (isStarProjection_coe hw₀.isStarProjection) c) := by
   let hw₀' := isStarProjection_coe hw₀.isStarProjection
   refine isCentralStarProjection_iff.mpr ⟨isStarProjection_cornerEmbed hc.isStarProjection, ?_⟩
   intro a
   apply Subtype.ext
-  change liftCornerOp w₀.1 c.1 * a.1 = a.1 * liftCornerOp w₀.1 c.1
-  let ca : cornerVonNeumannAlgebra M w₀.2 hw₀' :=
-    ⟨compressOp w₀.1 a.1, compressOp_mem_cornerVonNeumannAlgebra w₀.2 hw₀' a.2⟩
-  have h1c : w₀.1 * liftCornerOp w₀.1 c.1 = liftCornerOp w₀.1 c.1 :=
-    (mul_liftCornerOp_eq hw₀' c.1).1
-  have hc1 : liftCornerOp w₀.1 c.1 * w₀.1 = liftCornerOp w₀.1 c.1 :=
-    (mul_liftCornerOp_eq hw₀' c.1).2
-  have hwa : w₀.1 * a.1 = a.1 * w₀.1 := congrArg Subtype.val (hw₀.mul_comm a).symm
-  have hcomm_op : liftCornerOp w₀.1 c.1 * (w₀.1 * a.1 * w₀.1) =
-      (w₀.1 * a.1 * w₀.1) * liftCornerOp w₀.1 c.1 := by
-    rw [← liftCornerOp_compressOp hw₀' a.1]
-    change liftCornerOp w₀.1 c.1 * liftCornerOp w₀.1 ca.1 =
-      liftCornerOp w₀.1 ca.1 * liftCornerOp w₀.1 c.1
+  change liftCornerOp w₀.val c.val * a.val = a.val * liftCornerOp w₀.val c.val
+  let ca : cornerVonNeumannAlgebra M w₀.property hw₀' :=
+    ⟨compressOp w₀.val a.val, compressOp_mem_cornerVonNeumannAlgebra w₀.property hw₀' a.property⟩
+  have h1c : w₀.val * liftCornerOp w₀.val c.val = liftCornerOp w₀.val c.val :=
+    (mul_liftCornerOp_eq hw₀' c.val).1
+  have hc1 : liftCornerOp w₀.val c.val * w₀.val = liftCornerOp w₀.val c.val :=
+    (mul_liftCornerOp_eq hw₀' c.val).2
+  have hwa : w₀.val * a.val = a.val * w₀.val := congrArg Subtype.val (hw₀.mul_comm a).symm
+  have hcomm_op : liftCornerOp w₀.val c.val * (w₀.val * a.val * w₀.val) =
+      (w₀.val * a.val * w₀.val) * liftCornerOp w₀.val c.val := by
+    rw [← liftCornerOp_compressOp hw₀' a.val]
+    change liftCornerOp w₀.val c.val * liftCornerOp w₀.val ca.val =
+      liftCornerOp w₀.val ca.val * liftCornerOp w₀.val c.val
     rw [← liftCornerOp_mul, ← liftCornerOp_mul]
-    exact congrArg (liftCornerOp w₀.1) (congrArg Subtype.val (hc.mul_comm ca).symm)
-  have hL : liftCornerOp w₀.1 c.1 * a.1 = liftCornerOp w₀.1 c.1 * (w₀.1 * a.1 * w₀.1) := by
-    calc liftCornerOp w₀.1 c.1 * a.1
-        = (liftCornerOp w₀.1 c.1 * w₀.1) * a.1 := by rw [hc1]
-      _ = liftCornerOp w₀.1 c.1 * (w₀.1 * a.1) := mul_assoc _ _ _
-      _ = liftCornerOp w₀.1 c.1 * (w₀.1 * w₀.1 * a.1) := by rw [hw₀'.isIdempotentElem.eq]
-      _ = liftCornerOp w₀.1 c.1 * (w₀.1 * (w₀.1 * a.1)) := by rw [mul_assoc w₀.1 w₀.1 a.1]
-      _ = liftCornerOp w₀.1 c.1 * (w₀.1 * (a.1 * w₀.1)) := by rw [hwa]
-      _ = liftCornerOp w₀.1 c.1 * (w₀.1 * a.1 * w₀.1) := by rw [← mul_assoc w₀.1 a.1 w₀.1]
-  have hR : (w₀.1 * a.1 * w₀.1) * liftCornerOp w₀.1 c.1 = a.1 * liftCornerOp w₀.1 c.1 := by
-    calc (w₀.1 * a.1 * w₀.1) * liftCornerOp w₀.1 c.1
-        = (a.1 * w₀.1 * w₀.1) * liftCornerOp w₀.1 c.1 := by rw [hwa]
-      _ = (a.1 * (w₀.1 * w₀.1)) * liftCornerOp w₀.1 c.1 := by rw [mul_assoc a.1 w₀.1 w₀.1]
-      _ = (a.1 * w₀.1) * liftCornerOp w₀.1 c.1 := by rw [hw₀'.isIdempotentElem.eq]
-      _ = a.1 * (w₀.1 * liftCornerOp w₀.1 c.1) := mul_assoc _ _ _
-      _ = a.1 * liftCornerOp w₀.1 c.1 := by rw [h1c]
+    exact congrArg (liftCornerOp w₀.val) (congrArg Subtype.val (hc.mul_comm ca).symm)
+  have hL : liftCornerOp w₀.val c.val * a.val =
+      liftCornerOp w₀.val c.val * (w₀.val * a.val * w₀.val) := by
+    calc liftCornerOp w₀.val c.val * a.val
+        = (liftCornerOp w₀.val c.val * w₀.val) * a.val := by rw [hc1]
+      _ = liftCornerOp w₀.val c.val * (w₀.val * a.val) := mul_assoc _ _ _
+      _ = liftCornerOp w₀.val c.val * (w₀.val * w₀.val * a.val) := by rw [hw₀'.isIdempotentElem.eq]
+      _ = liftCornerOp w₀.val c.val * (w₀.val * (w₀.val * a.val)) := by
+          rw [mul_assoc w₀.val w₀.val a.val]
+      _ = liftCornerOp w₀.val c.val * (w₀.val * (a.val * w₀.val)) := by rw [hwa]
+      _ = liftCornerOp w₀.val c.val * (w₀.val * a.val * w₀.val) := by
+          rw [← mul_assoc w₀.val a.val w₀.val]
+  have hR : (w₀.val * a.val * w₀.val) * liftCornerOp w₀.val c.val =
+      a.val * liftCornerOp w₀.val c.val := by
+    calc (w₀.val * a.val * w₀.val) * liftCornerOp w₀.val c.val
+        = (a.val * w₀.val * w₀.val) * liftCornerOp w₀.val c.val := by rw [hwa]
+      _ = (a.val * (w₀.val * w₀.val)) * liftCornerOp w₀.val c.val := by
+          rw [mul_assoc a.val w₀.val w₀.val]
+      _ = (a.val * w₀.val) * liftCornerOp w₀.val c.val := by rw [hw₀'.isIdempotentElem.eq]
+      _ = a.val * (w₀.val * liftCornerOp w₀.val c.val) := mul_assoc _ _ _
+      _ = a.val * liftCornerOp w₀.val c.val := by rw [h1c]
   exact hL.trans (hcomm_op.trans hR)
 
 lemma isTracialState_scaledPullback_corner {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
     (hτ : τ.IsTracialState) {p : M} (hp : IsStarProjection p) (hp_pos : 0 < (τ p).re) :
-    (scaledPullbackState τ (cornerEmbed M p.2 (isStarProjection_coe hp))
+    (scaledPullbackState τ (cornerEmbed M p.property (isStarProjection_coe hp))
       (inv_nonneg.mpr hp_pos.le)).IsTracialState := by
   let hp' := isStarProjection_coe hp
   refine ⟨?_, fun x y ↦ ?_⟩
   · have hp_real : τ p = ((τ p).re : ℂ) :=
       Complex.ext rfl (positiveLinearMap_map_proj_nonneg_im_zero τ hp).2
-    rw [scaledPullbackState_apply, cornerEmbed_one_eq p.2 hp']
+    rw [scaledPullbackState_apply, cornerEmbed_one_eq p.property hp']
     change (((τ p).re⁻¹ : ℝ) : ℂ) * τ p = 1
     conv_lhs => rhs; rw [hp_real]
     rw [← Complex.ofReal_mul, inv_mul_cancel₀ hp_pos.ne', Complex.ofReal_one]
@@ -127,16 +132,16 @@ lemma isUltraweakNormLimit_scaledPullback_corner {M : VonNeumannAlgebra H} {τ :
     let ξ' : Fin n → cornerSubspace p := fun i ↦ P (ξ i)
     refine ⟨n, η', ξ', fun x ↦ ?_⟩
     have hinner : ∀ i : Fin n,
-        ⟪η' i, x.1 (ξ' i)⟫_ℂ = (c : ℂ) * ⟪η i, (cornerEmbed M hpM hp x).1 (ξ i)⟫_ℂ := by
+        ⟪η' i, x.val (ξ' i)⟫_ℂ = (c : ℂ) * ⟪η i, (cornerEmbed M hpM hp x).val (ξ i)⟫_ℂ := by
       intro i
       dsimp only [η', ξ']
       rw [inner_smul_left, Complex.conj_ofReal]
       congr 1
-      change ⟪(cornerSubspace p).orthogonalProjectionOnto (η i), x.1 (P (ξ i))⟫_ℂ =
-        ⟪η i, (liftCornerOp p x.1) (ξ i)⟫_ℂ
+      change ⟪(cornerSubspace p).orthogonalProjectionOnto (η i), x.val (P (ξ i))⟫_ℂ =
+        ⟪η i, (liftCornerOp p x.val) (ξ i)⟫_ℂ
       rw [Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right, liftCornerOp_apply]
-    have hsum : ∑ i : Fin n, ⟪η' i, x.1 (ξ' i)⟫_ℂ =
-        (c : ℂ) * ∑ i : Fin n, ⟪η i, (cornerEmbed M hpM hp x).1 (ξ i)⟫_ℂ := by
+    have hsum : ∑ i : Fin n, ⟪η' i, x.val (ξ' i)⟫_ℂ =
+        (c : ℂ) * ∑ i : Fin n, ⟪η i, (cornerEmbed M hpM hp x).val (ξ i)⟫_ℂ := by
       simp_rw [hinner, ← Finset.mul_sum]
     have hp_norm : ‖p‖ ≤ 1 := by
       have h := CStarRing.norm_star_mul_self (x := p)
@@ -147,17 +152,17 @@ lemma isUltraweakNormLimit_scaledPullback_corner {M : VonNeumannAlgebra H} {τ :
       rw [starProjection_cornerSubspace_eq hp]
       exact (p.le_opNorm v).trans (mul_le_of_le_one_left (norm_nonneg v) hp_norm)
     have hnorm_ι : ‖cornerEmbed M hpM hp x‖ ≤ ‖x‖ := by
-      change ‖liftCornerOp p x.1‖ ≤ ‖x.1‖
-      refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg x.1) fun v ↦ ?_
+      change ‖liftCornerOp p x.val‖ ≤ ‖x.val‖
+      refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg x.val) fun v ↦ ?_
       rw [liftCornerOp_apply]
-      calc ‖((x.1 (P v) : cornerSubspace p) : H)‖
-          = ‖x.1 (P v)‖ := rfl
-        _ ≤ ‖x.1‖ * ‖P v‖ := x.1.le_opNorm _
-        _ ≤ ‖x.1‖ * ‖v‖ := mul_le_mul_of_nonneg_left (hP_le v) (norm_nonneg x.1)
+      calc ‖((x.val (P v) : cornerSubspace p) : H)‖
+          = ‖x.val (P v)‖ := rfl
+        _ ≤ ‖x.val‖ * ‖P v‖ := x.val.le_opNorm _
+        _ ≤ ‖x.val‖ * ‖v‖ := mul_le_mul_of_nonneg_left (hP_le v) (norm_nonneg x.val)
     rw [scaledPullbackState_apply, hsum, ← mul_sub, norm_mul, Complex.norm_real,
       Real.norm_of_nonneg hc_pos.le]
     calc c * ‖τ (cornerEmbed M hpM hp x) -
-          ∑ i : Fin n, ⟪η i, (cornerEmbed M hpM hp x).1 (ξ i)⟫_ℂ‖
+          ∑ i : Fin n, ⟪η i, (cornerEmbed M hpM hp x).val (ξ i)⟫_ℂ‖
         ≤ c * ((ε / c) * ‖cornerEmbed M hpM hp x‖) :=
           mul_le_mul_of_nonneg_left (happrox (cornerEmbed M hpM hp x)) hc_pos.le
       _ = ε * ‖cornerEmbed M hpM hp x‖ := by field_simp [hc_pos.ne']
@@ -172,20 +177,21 @@ lemma no_abelian_corner {M : VonNeumannAlgebra H}
   have hqM : StarProjection.IsAbelianProjection (ι q) := by
     refine ⟨isStarProjection_cornerEmbed hq.1, fun x y ↦ ?_⟩
     let cx : cornerVonNeumannAlgebra M hpM hp :=
-      ⟨compressOp p x.1, compressOp_mem_cornerVonNeumannAlgebra hpM hp x.2⟩
+      ⟨compressOp p x.val, compressOp_mem_cornerVonNeumannAlgebra hpM hp x.property⟩
     let cy : cornerVonNeumannAlgebra M hpM hp :=
-      ⟨compressOp p y.1, compressOp_mem_cornerVonNeumannAlgebra hpM hp y.2⟩
+      ⟨compressOp p y.val, compressOp_mem_cornerVonNeumannAlgebra hpM hp y.property⟩
     have hmul : ∀ z : M, ι q * z * ι q =
-        ι (q * ⟨compressOp p z.1, compressOp_mem_cornerVonNeumannAlgebra hpM hp z.2⟩ * q) := by
+        ι (q * ⟨compressOp p z.val,
+          compressOp_mem_cornerVonNeumannAlgebra hpM hp z.property⟩ * q) := by
       intro z
       have hqp1 : ι q * ⟨p, hpM⟩ = ι q := by
         rw [← cornerEmbed_one_eq hpM hp, ← nu_map_mul, mul_one]
       have h1pq : ⟨p, hpM⟩ * ι q = ι q := by
         rw [← cornerEmbed_one_eq hpM hp, ← nu_map_mul, one_mul]
       have hcomp : ⟨p, hpM⟩ * z * ⟨p, hpM⟩ =
-          ι ⟨compressOp p z.1, compressOp_mem_cornerVonNeumannAlgebra hpM hp z.2⟩ := by
+          ι ⟨compressOp p z.val, compressOp_mem_cornerVonNeumannAlgebra hpM hp z.property⟩ := by
         apply Subtype.ext
-        exact (liftCornerOp_compressOp hp z.1).symm
+        exact (liftCornerOp_compressOp hp z.val).symm
       rw [nu_map_mul, nu_map_mul, ← hcomp]
       calc ι q * z * ι q = (ι q * ⟨p, hpM⟩) * z * (⟨p, hpM⟩ * ι q) := by rw [hqp1, h1pq]
         _ = ι q * (⟨p, hpM⟩ * z * ⟨p, hpM⟩) * ι q := by simp only [mul_assoc]

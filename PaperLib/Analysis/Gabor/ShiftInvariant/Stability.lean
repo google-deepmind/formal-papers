@@ -27,6 +27,12 @@ counterexamples.
   `not_hasStableIntegerShifts_zero`, `not_hasStableIntegerShifts_gaussianWindow_sub_translate`,
   `areMutuallyIndependent_finOne_gaussianWindow`,
   `areMutuallyIndependent_finTwo_gaussianWindow`, `not_areMutuallyIndependent_duplicate`.
+
+## References
+
+* Alexander Ulanovskii, Ilya Zlotnikov, *Periodic Non-uniqueness Sets for Shift-invariant Spaces
+  and Parity-Based Obstructions to the Frame Property for Gabor Systems*, arXiv:2606.31450
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -245,7 +251,7 @@ theorem hasStableShiftsLp_iff_fourier_ne_zero {g : ℝ → ℂ} (hcont : Continu
     by_contra hzero
     push Not at hzero
     have hP0 : periodizeModCircle g hcont ξ₀ = 0 :=
-      ContinuousMap.eq_zero_of_forall_fourierCoeff_eq_zero _ fun m ↦ by
+      (ContinuousMap.eq_zero_iff_forall_fourierCoeff_eq_zero _).2 fun m ↦ by
         rw [fourierCoeff_periodizeModCircle g hcont hg]; exact hzero m
     let c₀ : ℤ → ℂ := fun n ↦ Complex.exp (2 * Real.pi * Complex.I * (n : ℂ) * (ξ₀ : ℂ))
     have hc₀_norm : ∀ n : ℤ, ‖c₀ n‖ = 1 := fun n ↦ by
@@ -255,7 +261,7 @@ theorem hasStableShiftsLp_iff_fourier_ne_zero {g : ℝ → ℂ} (hcont : Continu
         norm_exp_two_pi_I'']
     have hshift0 : ∀ x : ℝ, shiftSeries g c₀ x = 0 := fun x ↦ by
       have hx := congrArg (fun F : C(UnitAddCircle, ℂ) ↦ F (x : UnitAddCircle)) hP0
-      rw [ContinuousMap.coe_zero, Pi.zero_apply, periodizeModCircle_coe g hcont hg] at hx
+      rw [FunLike.coe_zero, Pi.zero_apply, periodizeModCircle_coe g hcont hg] at hx
       have hfac : Complex.exp (-(2 * Real.pi * Complex.I * (x : ℂ) * (ξ₀ : ℂ))) *
           shiftSeries g c₀ x = 0 := by
         rw [shiftSeries_apply, ← tsum_mul_left]
@@ -549,10 +555,10 @@ theorem hasStableShiftsLp_iff_fourier_ne_zero {g : ℝ → ℂ} (hcont : Continu
     have hΦ_coe : ∀ ξ : ℝ, Φ (ξ : UnitAddCircle) = ∑' m : ℤ, ‖𝓕 g (ξ + m)‖ ^ 2 := fun ξ ↦ by
       rw [hΦ_eq, AddCircle.fourierSynthesis_apply]
       have ht := (tsum_autocoCorr_mul_fourier hcont hg hcont hg ξ).2.2
-      have heq : (∑' r : ℤ, a_auto.ofConv r * fourier (T := (1 : ℝ)) r
+      have heq : (∑' r : ℤ, a_auto.ofConv r * AddCircle.fourier (T := (1 : ℝ)) r
           (ξ : UnitAddCircle)) = ∑' m : ℤ, 𝓕 g (ξ + m) * star (𝓕 g (ξ + m)) := by
         refine (tsum_congr fun r ↦ ?_).trans ht
-        rw [fourier_coe_apply]
+        rw [AddCircle.fourier_coe_apply]
         change autocoCorr g g r * Complex.exp (2 * Real.pi * Complex.I * r * ξ / 1) = _
         congr 2; ring
       rw [heq, Complex.ofReal_tsum]
@@ -571,7 +577,7 @@ theorem hasStableShiftsLp_iff_fourier_ne_zero {g : ℝ → ℂ} (hcont : Continu
     have hinv_abs : AddCircle.HasAbsSummableFourier (fun t : UnitAddCircle ↦ (Φ t)⁻¹) :=
       hΦ_abs.inv hΦ_ne
     let Φinv : C(UnitAddCircle, ℂ) := ⟨fun t ↦ (Φ t)⁻¹, Φ.continuous.inv₀ hΦ_ne⟩
-    let d_sc : ℤ → ℂ := fun r ↦ fourierCoeff (Φinv : UnitAddCircle → ℂ) r
+    let d_sc : ℤ → ℂ := fun r ↦ AddCircle.fourierCoeff (Φinv : UnitAddCircle → ℂ) r
     have hd_sum : Summable fun r : ℤ ↦ ‖d_sc r‖ :=
       (AddCircle.hasAbsSummableFourier_iff (Φinv : UnitAddCircle → ℂ)).1 hinv_abs
     let g₁ : Fin 1 → ℝ → ℂ := fun _ ↦ g
@@ -756,7 +762,7 @@ theorem areMutuallyIndependent_of_fourier_linearIndependent {N : ℕ}
       rw [AddCircle.fourierSynthesis_apply]
       have ht := (tsum_autocoCorr_mul_fourier (hg k).1 (hg k).2 (hg j).1 (hg j).2 ξ).2.2
       refine (tsum_congr fun r ↦ ?_).trans ht
-      rw [fourier_coe_apply]
+      rw [AddCircle.fourier_coe_apply]
       change autocoCorr (g k) (g j) r * Complex.exp (2 * Real.pi * Complex.I * r * ξ / 1) = _
       congr 2; ring
     have hG_abs : Matrix.HasAbsSummableFourier (G : UnitAddCircle → Matrix (Fin N) (Fin N) ℂ) := by
@@ -840,14 +846,15 @@ theorem areMutuallyIndependent_of_fourier_linearIndependent {N : ℕ}
       ⟨G, (Matrix.mem_wienerSubalgebra_iff G).2 hG_abs⟩
     obtain ⟨u, hwu⟩ := (Matrix.wienerSubalgebra_isUnit_iff (w := G_alg)).2 fun t ↦ (hG_pos t).isUnit
     let H_alg : Matrix.wienerSubalgebra (Fin N) 1 := (↑u⁻¹ : Matrix.wienerSubalgebra (Fin N) 1)
-    let H : C(UnitAddCircle, Matrix (Fin N) (Fin N) ℂ) := H_alg.1
+    let H : C(UnitAddCircle, Matrix (Fin N) (Fin N) ℂ) := H_alg.val
     have hH_abs : Matrix.HasAbsSummableFourier (H : UnitAddCircle → Matrix (Fin N) (Fin N) ℂ) :=
-      (Matrix.mem_wienerSubalgebra_iff H).1 H_alg.2
+      (Matrix.mem_wienerSubalgebra_iff H).1 H_alg.property
     have hGH : (G : UnitAddCircle → Matrix (Fin N) (Fin N) ℂ) * H = 1 := by
       have h1 : G_alg * H_alg = 1 := by simpa only [hwu] using Units.mul_inv u
       exact congrArg (fun w : Matrix.wienerSubalgebra (Fin N) 1 ↦
-        (w.1 : UnitAddCircle → Matrix (Fin N) (Fin N) ℂ)) h1
-    let d : ℤ → Fin N → ℂ := fun r k ↦ fourierCoeff (fun t : UnitAddCircle ↦ H t k j₀) r
+        (w.val : UnitAddCircle → Matrix (Fin N) (Fin N) ℂ)) h1
+    let d : ℤ → Fin N → ℂ := fun r k ↦
+      AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ H t k j₀) r
     have hd_sum : ∀ k : Fin N, Summable fun r : ℤ ↦ ‖d r k‖ := fun k ↦
       (AddCircle.hasAbsSummableFourier_iff (fun t : UnitAddCircle ↦ H t k j₀)).1
         ((Matrix.hasAbsSummableFourier_iff _).1 hH_abs k j₀)
@@ -855,10 +862,13 @@ theorem areMutuallyIndependent_of_fourier_linearIndependent {N : ℕ}
         (∑' r : ℤ, ∑ k : Fin N, autocoCorr (g k) (g j) (q - r) * d r k) =
           if q = 0 ∧ j = j₀ then 1 else 0 := fun j q ↦ by
       have hG_coeff : ∀ (k : Fin N) (s : ℤ),
-          fourierCoeff (fun t : UnitAddCircle ↦ G t j k) s = autocoCorr (g k) (g j) s := by
+          AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ G t j k) s =
+            autocoCorr (g k) (g j) s := by
         intro k s
-        change fourierCoeff (AddCircle.fourierSynthesis 1 (a_auto j k) : UnitAddCircle → ℂ) s = _
+        change AddCircle.fourierCoeff
+            (AddCircle.fourierSynthesis 1 (a_auto j k) : UnitAddCircle → ℂ) s = _
         rw [AddCircle.fourierCoeff_fourierSynthesis]
+        rfl
       have hprod_entry_sum : ∀ k : Fin N, Summable fun s : ℤ ↦
           autocoCorr (g k) (g j) s * d (q - s) k := fun k ↦ by
         have hs1 := (AddCircle.hasAbsSummableFourier_iff
@@ -869,14 +879,14 @@ theorem areMutuallyIndependent_of_fourier_linearIndependent {N : ℕ}
         rw [norm_mul, ← hG_coeff k s]
         exact mul_le_mul_of_nonneg_left (hs2.le_tsum (q - s) fun _ _ ↦ norm_nonneg _)
           (norm_nonneg _)
-      have hmul_entry : fourierCoeff (fun t : UnitAddCircle ↦ (G t * H t) j j₀) q =
+      have hmul_entry : AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (G t * H t) j j₀) q =
           ∑ k : Fin N, ∑' s : ℤ,
-            fourierCoeff (fun t : UnitAddCircle ↦ G t j k) s *
-              fourierCoeff (fun t : UnitAddCircle ↦ H t k j₀) (q - s) := by
+            AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ G t j k) s *
+              AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ H t k j₀) (q - s) := by
         have hsum_k : ∀ k : Fin N,
-            fourierCoeff (fun t : UnitAddCircle ↦ G t j k * H t k j₀) q =
-              ∑' s : ℤ, fourierCoeff (fun t : UnitAddCircle ↦ G t j k) s *
-                fourierCoeff (fun t : UnitAddCircle ↦ H t k j₀) (q - s) := fun k ↦ by
+            AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ G t j k * H t k j₀) q =
+              ∑' s : ℤ, AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ G t j k) s *
+                AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ H t k j₀) (q - s) := fun k ↦ by
           let f_ent : AddCircle.wienerSubalgebra 1 :=
             ⟨⟨fun t ↦ G t j k, (continuous_apply k).comp ((continuous_apply j).comp G.continuous)⟩,
               (AddCircle.mem_wienerSubalgebra_iff _).2
@@ -904,24 +914,24 @@ theorem areMutuallyIndependent_of_fourier_linearIndependent {N : ℕ}
         have hsum_lhs : (fun t : UnitAddCircle ↦ (G t * H t) j j₀) =
             ∑ k : Fin N, fun t : UnitAddCircle ↦ G t j k * H t k j₀ := by
           ext t; simp [Matrix.mul_apply]
-        rw [hsum_lhs, fourierCoeff.sum Finset.univ (fun k t ↦ G t j k * H t k j₀)
+        rw [hsum_lhs, AddCircle.fourierCoeff_sum Finset.univ (fun k t ↦ G t j k * H t k j₀)
           (fun k _ ↦ hsum_int k)]
         simp only [Finset.sum_apply, hsum_k]
-      have h1 : fourierCoeff (fun t : UnitAddCircle ↦ (G t * H t) j j₀) q =
+      have h1 : AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (G t * H t) j j₀) q =
           if q = 0 ∧ j = j₀ then 1 else 0 := by
         have hGH_entry : (fun t : UnitAddCircle ↦ (G t * H t) j j₀) =
             fun _ ↦ if j = j₀ then 1 else 0 := by
           ext t
           have ht := congrArg (fun M : Matrix (Fin N) (Fin N) ℂ ↦ M j j₀) (congrFun hGH t)
           simpa only [Pi.mul_apply, Pi.one_apply, Matrix.one_apply] using ht
-        rw [hGH_entry, fourierCoeff_const]
+        rw [hGH_entry, AddCircle.fourierCoeff_const]
         by_cases hq0 : q = 0
         · subst hq0; simp [eq_comm]
         · simp [hq0]
       rw [← h1, hmul_entry]
       have hswap : (∑ k : Fin N, ∑' s : ℤ,
-          fourierCoeff (fun t : UnitAddCircle ↦ G t j k) s *
-            fourierCoeff (fun t : UnitAddCircle ↦ H t k j₀) (q - s)) =
+          AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ G t j k) s *
+            AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ H t k j₀) (q - s)) =
           ∑' s : ℤ, ∑ k : Fin N, autocoCorr (g k) (g j) s * d (q - s) k := by
         have hswap' := Summable.tsum_finsetSum (s := Finset.univ)
           (fun k _ ↦ hprod_entry_sum k)

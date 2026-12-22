@@ -39,6 +39,12 @@ isometry `secondDerivEquiv` onto $L^2([a, b])$.
   `DirichletCurvature.DirichletCurvatureSpace.secondDerivLp_greenSolve`,
   `DirichletCurvature.DirichletCurvatureSpace.hasDerivWithinAt_deriv1_greenSolve_of_continuousOn`,
   `DirichletCurvature.DirichletCurvatureSpace.secondDerivEquiv`.
+
+## References
+
+* Patricia Díaz de Alba, Luisa Fermo, Federica Pes, Giuseppe Rodriguez, *Regularized
+  minimal-norm solution of an overdetermined system of first kind integral equations*,
+  arXiv:2201.12054 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -357,11 +363,11 @@ private lemma toFun_apply_eq_integral_greenSecondKernel (f : DirichletCurvatureS
     have h1 : (b - a) * f.deriv1 a = -∫ z in a..b, (b - z) * f.deriv2 z := by linarith
     calc f.deriv1 a = (b - a)⁻¹ * ((b - a) * f.deriv1 a) := by field_simp [hba]
       _ = -((b - a)⁻¹ * ∫ z in a..b, (b - z) * f.deriv2 z) := by rw [h1, mul_neg]
-  have hy_eq := f_eq_c_add_double_integral f y.2
+  have hy_eq := f_eq_c_add_double_integral f y.property
   rw [zeroExtend_coe, hc,
     show ((y : ℝ) - a) * -((b - a)⁻¹ * ∫ z in a..b, (b - z) * f.deriv2 z) =
       -(((y : ℝ) - a) / (b - a) * ∫ z in a..b, (b - z) * f.deriv2 z) by ring] at hy_eq
-  exact hy_eq.trans (greenKernel_integral_combine hab y.2 (intervalIntegrable_deriv2 f))
+  exact hy_eq.trans (greenKernel_integral_combine hab y.property (intervalIntegrable_deriv2 f))
 
 private lemma toFun_apply_eq_inner_greenSecondKernelLp (f : DirichletCurvatureSpace a b hab)
     (y : Icc a b) :

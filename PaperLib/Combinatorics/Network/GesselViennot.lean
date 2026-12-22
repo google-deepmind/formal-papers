@@ -40,6 +40,12 @@ to `Digraph.IsAcyclic` via `Digraph.AdjHom`) together with the principal-minor e
   `TauCeti.det_one_add_totalPathWeight_eq_sum_subset_nonIntersecting_id`,
   `Digraph.IsAcyclic.det_totalPathWeight_eq_sum_nonIntersecting`,
   `Digraph.IsAcyclic.det_totalPathWeight_eq_sum_nonIntersecting_id`
+
+## References
+
+* Florian Aigner, Ilse Fischer, *The relation between alternating sign matrices and descending
+  plane partitions: $n+3$ pairs of equivalent statistics*, arXiv:2106.11568 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -662,7 +668,7 @@ theorem exists_isFirstCollision_of_not_isNonIntersecting (hacyc : @Quiver.IsAcyc
     exact not_le_of_gt hi'
       (Finset.min'_le S_i i' (Finset.mem_filter.mpr ⟨Finset.mem_univ i', j', hj', hcol⟩))
   let S_k : Finset (Fin (P i).vertices.length) :=
-    Finset.univ.filter fun k ↦ ∃ j' > i, (P i).vertices[k.1]'k.2 ∈ (P j').vertices
+    Finset.univ.filter fun k ↦ ∃ j' > i, (P i).vertices[k.val]'k.isLt ∈ (P j').vertices
   have hS_k : S_k.Nonempty := by
     obtain ⟨j', hj', hndisj⟩ := hi_prop
     rw [areVertexDisjoint_iff] at hndisj
@@ -671,8 +677,8 @@ theorem exists_isFirstCollision_of_not_isNonIntersecting (hacyc : @Quiver.IsAcyc
     obtain ⟨k, hk, rfl⟩ := List.exists_mem_iff_getElem.mp ⟨w, hwi, rfl⟩
     exact ⟨⟨k, hk⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j', hj', hwj⟩⟩
   let k₀ := S_k.min' hS_k
-  let v : V := (P i).vertices[k₀.1]'k₀.2
-  have hvi : v ∈ (P i).vertices := List.getElem_mem k₀.2
+  let v : V := (P i).vertices[k₀.val]'k₀.isLt
+  have hvi : v ∈ (P i).vertices := List.getElem_mem k₀.isLt
   have hk₀_prop : ∃ j' > i, v ∈ (P j').vertices :=
     (Finset.mem_filter.mp (Finset.min'_mem S_k hS_k)).2
   let S_j : Finset (Fin r) := Finset.univ.filter fun j' ↦ i < j' ∧ v ∈ (P j').vertices
@@ -686,7 +692,7 @@ theorem exists_isFirstCollision_of_not_isNonIntersecting (hacyc : @Quiver.IsAcyc
     exact not_le_of_gt hj'j (Finset.min'_le S_j j'
       (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hij', hvj'⟩))
   have hnd : (P i).vertices.Nodup := @Quiver.IsAcyclic.vertices_nodup V ⟨Q⟩ hacyc _ _ (P i)
-  have hlen_eq : (splitPrefix (P i) hvi).length = k₀.1 := by
+  have hlen_eq : (splitPrefix (P i) hvi).length = k₀.val := by
     have hg_pre := getElem_vertices_length_splitPrefix (P i) hvi
     have hinj := (List.nodup_iff_injective_getElem.mp hnd)
       (a₁ := ⟨(splitPrefix (P i) hvi).length, length_splitPrefix_lt_vertices_length (P i) hvi⟩)
@@ -695,12 +701,12 @@ theorem exists_isFirstCollision_of_not_isNonIntersecting (hacyc : @Quiver.IsAcyc
   refine ⟨i, j, v, hvi, hvj, hij, hi_min, ?_, hj_min⟩
   intro w hw hwv j' hj' hwj'
   obtain ⟨k, hk_lt, hgk⟩ := exists_lt_length_of_mem_splitPrefix_ne hvi hw hwv
-  have hk_lt_k₀ : k < k₀.1 := hlen_eq ▸ hk_lt
-  have hk_lt_len : k < (P i).vertices.length := hk_lt_k₀.trans k₀.2
+  have hk_lt_k₀ : k < k₀.val := hlen_eq ▸ hk_lt
+  have hk_lt_len : k < (P i).vertices.length := hk_lt_k₀.trans k₀.isLt
   have hmem_Sk : (⟨k, hk_lt_len⟩ : Fin (P i).vertices.length) ∈ S_k := by
     refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, j', hj', ?_⟩
     simpa [hgk] using hwj'
-  have hle : k₀.1 ≤ k := Fin.le_def.mp (Finset.min'_le S_k ⟨k, hk_lt_len⟩ hmem_Sk)
+  have hle : k₀.val ≤ k := Fin.le_def.mp (Finset.min'_le S_k ⟨k, hk_lt_len⟩ hmem_Sk)
   exact not_lt_of_ge hle hk_lt_k₀
 
 /-- Key invariance lemma: if `(i, j, v)` is the lexicographically first collision of `P` in an
@@ -1031,8 +1037,8 @@ theorem det_one_add_eq_sum_submatrix {n : ℕ} {R : Type*} [CommRing R]
     (fun _ _ _ _ h ↦ Equiv.Perm.ofSubtype_injective h) ?_ ?_
   · intro σ hσ
     have hfix := (Finset.mem_filter.mp hσ).2
-    have hinv : ∀ x, σ x ∈ S ↔ x ∈ S := Equiv.Perm.isInvariant_of_support_le fun x hx ↦
-      by_contra fun hxS ↦ (Equiv.Perm.mem_support.mp hx) (hfix x hxS)
+    have hinv : ∀ x, σ x ∈ S ↔ x ∈ S := Equiv.Perm.isInvariant_of_supportFinset_subset fun x hx ↦
+      by_contra fun hxS ↦ (Equiv.Perm.mem_supportFinset_iff.mp hx) (hfix x hxS)
     refine ⟨σ.subtypePerm hinv, Finset.mem_univ _, ?_⟩
     ext x; by_cases hx : x ∈ S
     · simp [Equiv.Perm.ofSubtype_apply_of_mem _ hx]
@@ -1040,7 +1046,7 @@ theorem det_one_add_eq_sum_submatrix {n : ℕ} {R : Type*} [CommRing R]
   · intro τ _
     rw [Equiv.Perm.sign_ofSubtype]; congr 1; rw [← Finset.prod_coe_sort S]
     exact Finset.prod_congr rfl fun x _ ↦ by
-      simp [Matrix.submatrix_apply, Equiv.Perm.ofSubtype_apply_of_mem τ x.2]
+      simp [Matrix.submatrix_apply, Equiv.Perm.ofSubtype_apply_of_mem τ x.property]
 
 /-- Symmetric companion `det (M + 1)` expansion over all subsets `S : Finset (Fin n)`. -/
 theorem det_add_one_eq_sum_submatrix {n : ℕ} {R : Type*} [CommRing R]

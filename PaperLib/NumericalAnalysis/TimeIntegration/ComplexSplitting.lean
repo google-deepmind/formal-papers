@@ -49,6 +49,12 @@ in complete normed `ℂ`-algebras, using only standard Lean axioms.
   order-four criterion implies all fourth-order pair splitting conditions.
 * `NumericalAnalysis.lieTrotter_isBigO_order1` and `NumericalAnalysis.strang_isBigO_order2`:
   asymptotic local-error bounds in any complete normed `ℂ`-algebra.
+
+## References
+
+* S. Blanes, F. Casas, A. Escorihuela-Tomàs, *Applying splitting methods with complex
+  coefficients to the numerical integration of unitary problems*, arXiv:2104.02412 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

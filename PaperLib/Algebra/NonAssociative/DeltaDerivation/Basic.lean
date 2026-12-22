@@ -61,6 +61,11 @@ Mathlib's `CentroidHom`, `TauCeti.derivationLieAlgebra`, and `NonAssocRing.assoc
   `NonAssocRing.IsDeltaDerivation.map_single_apply_eq_zero_of_ne`,
   `NonAssocRing.hasNoNontrivialDeltaDerivations_pi`,
   `NonAssocRing.hasNoNontrivialDeltaDerivations_prod`
+
+## References
+
+* Ivan Kaygorodov, Elizaveta Okhapkina, *$δ$-derivations of semisimple finite-dimensional
+  structurable algebras*, arXiv:1212.0618 (2012) (source licensed under CC0 1.0).
 -/
 
 public section

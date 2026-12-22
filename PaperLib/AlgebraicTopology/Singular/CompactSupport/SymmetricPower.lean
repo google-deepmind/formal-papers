@@ -68,6 +68,8 @@ generating-series identity for arbitrary locally closed semialgebraic spaces to 
   DOI `10.1007/978-3-662-03718-8`.
 * L. van den Dries, *Tame Topology and o-Minimal Structures*, Cambridge University Press, 1998,
   DOI `10.1017/cbo9780511525919`.
+* Trevor Hyde, *Euler characteristic of the space of real multivariate irreducible polynomials*,
+  arXiv:2011.05572 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,18 +131,19 @@ private def symPowSubHomeomorph {n : ℕ} (S T : Set (Fin n → ℝ)) (m : ℕ) 
       ↥({x : Fin m × Fin n → ℝ | ∀ i : Fin m, (fun j ↦ x (i, j)) ∈ S} \
         {x ∈ {x : Fin m × Fin n → ℝ | ∀ i : Fin m, (fun j ↦ x (i, j)) ∈ S} |
           ∃ i : Fin m, (fun j ↦ x (i, j)) ∈ T}) where
-  toFun f := ⟨fun p ↦ (f p.1).1 p.2,
-    ⟨fun i ↦ (f i).2.1, fun ⟨_, i, hiT⟩ ↦ (f i).2.2 hiT⟩⟩
-  invFun x := fun i ↦ ⟨fun j ↦ x.1 (i, j), x.2.1 i, fun hiT ↦ x.2.2 ⟨x.2.1, i, hiT⟩⟩
+  toFun f := ⟨fun p ↦ (f p.1).val p.2,
+    ⟨fun i ↦ (f i).property.1, fun ⟨_, i, hiT⟩ ↦ (f i).property.2 hiT⟩⟩
+  invFun x := fun i ↦ ⟨fun j ↦ x.val
+      (i, j), x.property.1 i, fun hiT ↦ x.property.2 ⟨x.property.1, i, hiT⟩⟩
   left_inv _ := funext fun _ ↦ Subtype.ext (funext fun _ ↦ rfl)
   right_inv _ := Subtype.ext (funext fun ⟨_, _⟩ ↦ rfl)
   continuous_toFun := (continuous_pi fun p : Fin m × Fin n ↦
-    (continuous_apply p.2).comp (continuous_subtype_val.comp
+    (continuous_apply p.2).comp (continuous_subtypeVal.comp
       (continuous_apply (A := fun _ : Fin m ↦ ↥(S \ T)) p.1))).subtype_mk _
   continuous_invFun := continuous_pi fun i : Fin m ↦
     (continuous_pi fun j : Fin n ↦
       (continuous_apply (i, j)).comp
-        (continuous_subtype_val (p := (· ∈
+        (continuous_subtypeVal (p := (· ∈
           {x : Fin m × Fin n → ℝ | ∀ i : Fin m, (fun j ↦ x (i, j)) ∈ S} \
           {x ∈ {x : Fin m × Fin n → ℝ | ∀ i : Fin m, (fun j ↦ x (i, j)) ∈ S} |
             ∃ i : Fin m, (fun j ↦ x (i, j)) ∈ T})))).subtype_mk _
@@ -160,7 +163,7 @@ theorem symModel {n : ℕ} {S T : Set (Fin n → ℝ)}
             IsSemialgebraic (Subtype.val '' (Ψ ''
               {w : Sym ↥(S \ T) m |
                 ∃ f : Fin m → ↥(S \ T),
-                  Sym.ofFn f = w ∧ (fun p : Fin m × Fin n ↦ (f p.1).1 p.2) ∈ R})) := by
+                  Sym.ofFn f = w ∧ (fun p : Fin m × Fin n ↦ (f p.1).val p.2) ∈ R})) := by
   let ι := Fin m × Fin n
   let G := Equiv.Perm (Fin m)
   let ρ := permMatrixRep m n
@@ -202,18 +205,18 @@ theorem symModel {n : ℕ} {S T : Set (Fin n → ℝ)}
   have hT'sa : IsSemialgebraic T' :=
     (TauCeti.isSemialgebraicMap_orbitMap ρ).isSemialgebraic_image hT_pow_sa
   let v := symPowSubHomeomorph S T m
-  let u : (Fin m → ↥(S \ T)) → (ι → ℝ) := fun f ↦ (v f).1
-  have hu_cont : Continuous u := continuous_subtype_val.comp v.continuous
+  let u : (Fin m → ↥(S \ T)) → (ι → ℝ) := fun f ↦ (v f).val
+  have hu_cont : Continuous u := continuous_subtypeVal.comp v.continuous
   have hπu_mem : ∀ f : Fin m → ↥(S \ T), π (u f) ∈ S' \ T' := fun f ↦
-    ⟨⟨u f, (v f).2.1, rfl⟩, by
+    ⟨⟨u f, (v f).property.1, rfl⟩, by
       rintro ⟨y, hyT, hEq⟩
       obtain ⟨σ, hσ⟩ := (TauCeti.orbitMap_eq_iff ρ y (u f)).mp hEq
       obtain ⟨_, i, hiT⟩ := hyT
-      have hrow : (f (σ i)).1 = (fun j ↦ y (i, j)) := by
+      have hrow : (f (σ i)).val = (fun j ↦ y (i, j)) := by
         ext j
         have := congrFun hσ (σ i, j)
         simpa [ρ, permMatrixRep, u, v, symPowSubHomeomorph] using this.symm
-      exact (f (σ i)).2.2 (hrow ▸ hiT)⟩
+      exact (f (σ i)).property.2 (hrow ▸ hiT)⟩
   have hπu_eq_iff : ∀ f g : Fin m → ↥(S \ T), π (u f) = π (u g) ↔ Sym.ofFn f = Sym.ofFn g := by
     intro f g
     rw [TauCeti.orbitMap_eq_iff, Sym.ofFn_eq_ofFn_iff]
@@ -271,9 +274,9 @@ theorem symModel {n : ℕ} {S T : Set (Fin n → ℝ)}
         obtain ⟨f, rfl⟩ := Sym.ofFn_surjective s
         have hvf : v f ∈ Subtype.val ⁻¹' F := hFeq ▸ Set.mem_image_of_mem v hsC
         rw [htoFun_ofFn]
-        exact ⟨u f, ⟨hvf, (v f).2.1⟩, rfl⟩
+        exact ⟨u f, ⟨hvf, (v f).property.1⟩, rfl⟩
       · rintro ⟨x, ⟨hxF, hxS⟩, hxz⟩
-        have hxT : x ∉ T_pow := fun hxT ↦ z.2.2 ⟨x, hxT, hxz⟩
+        have hxT : x ∉ T_pow := fun hxT ↦ z.property.2 ⟨x, hxT, hxz⟩
         have hvf : v (v.symm ⟨x, hxS, hxT⟩) ∈ v '' C₀ := by
           rw [← hFeq, Set.mem_preimage, v.apply_symm_apply]
           exact hxF
@@ -283,7 +286,7 @@ theorem symModel {n : ℕ} {S T : Set (Fin n → ℝ)}
         rw [htoFun_ofFn, hgeq]
         exact Subtype.ext ((congrArg π (congrArg Subtype.val (v.apply_symm_apply _))).trans hxz)
     rw [himg]
-    exact hπFS_closed.preimage continuous_subtype_val
+    exact hπFS_closed.preimage continuous_subtypeVal
   let eQuot : Sym ↥(S \ T) m ≃ₜ ↥(S' \ T') :=
     (IsClosedEmbedding.of_continuous_injective_isClosedMap htoFun_cont htoFun_inj
       htoFun_closed).toHomeomorph.trans
@@ -309,7 +312,7 @@ theorem symModel {n : ℕ} {S T : Set (Fin n → ℝ)}
     heB_sa ((TauCeti.isSemialgebraicMap_orbitMap ρ).isSemialgebraic_image (hR.inter hS_pow_sa))
   have heq : Subtype.val '' (Ψ ''
       {w : Sym ↥(S \ T) m |
-        ∃ f : Fin m → ↥(S \ T), Sym.ofFn f = w ∧ (fun p : Fin m × Fin n ↦ (f p.1).1 p.2) ∈ R}) =
+        ∃ f : Fin m → ↥(S \ T), Sym.ofFn f = w ∧ (fun p : Fin m × Fin n ↦ (f p.1).val p.2) ∈ R}) =
       (eB '' (π '' (R ∩ S_pow))) ∩ ((eB '' S') \ (eB '' T')) := by
     ext y
     simp only [mem_image, mem_inter_iff, mem_ofPred_eq]
@@ -319,7 +322,7 @@ theorem symModel {n : ℕ} {S T : Set (Fin n → ℝ)}
       have hval : (Ψ (Sym.ofFn f) : Fin (Fintype.card B) → ℝ) = eB (π (u f)) := by
         simp [Ψ, eQuot, htoFun_ofFn]
       rw [hval]
-      refine ⟨⟨π (u f), ⟨u f, ⟨hfR, (v f).2.1⟩, rfl⟩, rfl⟩, hval ▸ (Ψ (Sym.ofFn f)).2⟩
+      refine ⟨⟨π (u f), ⟨u f, ⟨hfR, (v f).property.1⟩, rfl⟩, rfl⟩, hval ▸ (Ψ (Sym.ofFn f)).property⟩
     · rintro ⟨⟨z, ⟨x, ⟨hxR, _hxS⟩, rfl⟩, rfl⟩, hyST⟩
       let w : Sym ↥(S \ T) m := Ψ.symm ⟨eB (π x), hyST⟩
       obtain ⟨f, hf⟩ := Sym.ofFn_surjective w
@@ -450,7 +453,7 @@ private lemma symClosedFilter_succ_top {X : Type*} (Z : Set X) [DecidablePred (�
   simp only [symClosedFilter, mem_ofPred_eq, mem_empty_iff_false, iff_false, not_le]
   calc Multiset.countP (· ∈ Z) (w : Multiset X)
       ≤ Multiset.card (w : Multiset X) := Multiset.countP_le_card _ _
-    _ = m := w.2
+    _ = m := w.property
     _ < m + 1 := Nat.lt_succ_self m
 
 private lemma symClosedFilter_anti {X : Type*} (Z : Set X) [DecidablePred (· ∈ Z)]
@@ -496,10 +499,10 @@ private lemma symAppendSubtype_injective {X : Type*} (Z : Set X) (r k : ℕ) :
     have h1 : Multiset.filter (· ∈ Z) ((q.1 : Multiset ↥Z).map Subtype.val) =
         (q.1 : Multiset ↥Z).map Subtype.val :=
       Multiset.filter_eq_self.mpr fun x hx ↦ by
-        obtain ⟨z, _, rfl⟩ := Multiset.mem_map.mp hx; exact z.2
+        obtain ⟨z, _, rfl⟩ := Multiset.mem_map.mp hx; exact z.property
     have h2 : Multiset.filter (· ∈ Z) ((q.2 : Multiset ↥(Zᶜ : Set X)).map Subtype.val) = 0 :=
       Multiset.filter_eq_nil.mpr fun x hx ↦ by
-        obtain ⟨u, _, rfl⟩ := Multiset.mem_map.mp hx; exact u.2
+        obtain ⟨u, _, rfl⟩ := Multiset.mem_map.mp hx; exact u.property
     rw [h1, h2, add_zero]
   have hfU : ∀ q : Sym ↥Z r × Sym ↥(Zᶜ : Set X) k,
       Multiset.filter (· ∉ Z) ((symAppendSubtype Z r k q : Sym X (r + k)) : Multiset X) =
@@ -507,11 +510,11 @@ private lemma symAppendSubtype_injective {X : Type*} (Z : Set X) (r k : ℕ) :
     simp only [symAppendSubtype, Sym.coe_append, Sym.coe_map, Multiset.filter_add]
     have h1 : Multiset.filter (· ∉ Z) ((q.1 : Multiset ↥Z).map Subtype.val) = 0 :=
       Multiset.filter_eq_nil.mpr fun x hx ↦ by
-        obtain ⟨z, _, rfl⟩ := Multiset.mem_map.mp hx; exact not_not.mpr z.2
+        obtain ⟨z, _, rfl⟩ := Multiset.mem_map.mp hx; exact not_not.mpr z.property
     have h2 : Multiset.filter (· ∉ Z) ((q.2 : Multiset ↥(Zᶜ : Set X)).map Subtype.val) =
         (q.2 : Multiset ↥(Zᶜ : Set X)).map Subtype.val :=
       Multiset.filter_eq_self.mpr fun x hx ↦ by
-        obtain ⟨u, _, rfl⟩ := Multiset.mem_map.mp hx; exact u.2
+        obtain ⟨u, _, rfl⟩ := Multiset.mem_map.mp hx; exact u.property
     rw [h1, h2, zero_add]
   rw [hfZ, hfZ] at hZ
   rw [hfU, hfU] at hU
@@ -531,10 +534,10 @@ private lemma range_symAppendSubtype {X : Type*} (Z : Set X) [DecidablePred (· 
       simp only [symAppendSubtype, Sym.coe_append, Sym.coe_map, Multiset.countP_add,
         Multiset.countP_map]
       have ha : (Multiset.filter (fun z : ↥Z ↦ (z : X) ∈ Z) (a : Multiset ↥Z)).card = r := by
-        rw [Multiset.filter_eq_self.mpr fun z _ ↦ z.2]; exact a.2
+        rw [Multiset.filter_eq_self.mpr fun z _ ↦ z.property]; exact a.property
       have hb : (Multiset.filter (fun u : ↥(Zᶜ : Set X) ↦ (u : X) ∈ Z)
           (b : Multiset ↥(Zᶜ : Set X))).card = 0 := by
-        rw [Multiset.filter_eq_nil.mpr fun u _ ↦ u.2, Multiset.card_zero]
+        rw [Multiset.filter_eq_nil.mpr fun u _ ↦ u.property, Multiset.card_zero]
       rw [ha, hb, add_zero]
     rw [hcnt]
     exact ⟨le_rfl, Nat.lt_succ_self r⟩
@@ -547,7 +550,7 @@ private lemma range_symAppendSubtype {X : Type*} (Z : Set X) [DecidablePred (· 
     have hsum : mZ + mU = (w : Multiset X) := Multiset.filter_add_not (· ∈ Z) (w : Multiset X)
     have hmU_card : mU.card = k := by
       have hc := congrArg Multiset.card hsum
-      have hw2 : (w : Multiset X).card = r + k := w.2
+      have hw2 : (w : Multiset X).card = r + k := w.property
       rw [Multiset.card_add, hmZ_card, hw2] at hc
       omega
     obtain ⟨a, ha⟩ := (Sym.mem_range_map (Subtype.val : ↥Z → X) (w := ⟨mZ, hmZ_card⟩)).mpr
@@ -568,8 +571,8 @@ private def symClosedOpenSliceHomeomorph {X : Type*} [TopologicalSpace X]
       ↥(symClosedFilter Z (r + k) r \ symClosedFilter Z (r + k) (r + 1)) := by
   have hcont : Continuous (symAppendSubtype Z r k) :=
     Sym.continuous_append.comp
-      ((Sym.continuous_map continuous_subtype_val).prodMap
-        (Sym.continuous_map continuous_subtype_val))
+      ((Sym.continuous_map continuous_subtypeVal).prodMap
+        (Sym.continuous_map continuous_subtypeVal))
   have hind : Topology.IsInducing (symAppendSubtype Z r k) := by
     refine ⟨TopologicalSpace.ext_iff.mpr fun W ↦ ?_⟩
     rw [isOpen_induced_iff]
@@ -581,18 +584,18 @@ private def symClosedOpenSliceHomeomorph {X : Type*} [TopologicalSpace X]
         exact ⟨U, V, hUo, hVo, ⟨hpU, hpV⟩, hsub⟩
       choose W₁ W₂ hW₁o hW₂o hpW hsubW using hrect
       have hV₁ : ∀ p : W, ∃ V₁ : Set (Sym X r), IsOpen V₁ ∧
-          (Sym.map (Subtype.val : ↥Z → X)) ⁻¹' V₁ = W₁ p.1 p.2 := fun p ↦ by
+          (Sym.map (Subtype.val : ↥Z → X)) ⁻¹' V₁ = W₁ p.val p.property := fun p ↦ by
         have hind₁ := (isInducing_symMap_of_isClosedEmbedding
           hZclosed.isClosedEmbedding_subtypeVal r).eq_induced
         have hopen₁ : ((TopologicalSpace.induced (Sym.map (Subtype.val : ↥Z → X))
-            inferInstance)).IsOpen (W₁ p.1 p.2) := hind₁ ▸ hW₁o p.1 p.2
+            inferInstance)).IsOpen (W₁ p.val p.property) := hind₁ ▸ hW₁o p.val p.property
         exact isOpen_induced_iff.mp hopen₁
       choose V₁ hV₁o hV₁eq using hV₁
       let V₂ : W → Set (Sym X k) := fun p ↦
-        (Sym.map (Subtype.val : ↥(Zᶜ : Set X) → X)) '' W₂ p.1 p.2
+        (Sym.map (Subtype.val : ↥(Zᶜ : Set X) → X)) '' W₂ p.val p.property
       have hV₂o : ∀ p : W, IsOpen (V₂ p) := fun p ↦
         (Sym.isOpenEmbedding_map hZclosed.isOpen_compl.isOpenEmbedding_subtypeVal).isOpenMap
-          _ (hW₂o p.1 p.2)
+          _ (hW₂o p.val p.property)
       let V : W → Set (Sym X (r + k)) := fun p ↦
         (fun q : Sym X r × Sym X k ↦ q.1.append q.2) '' (V₁ p ×ˢ V₂ p)
       have hVo : ∀ p : W, IsOpen (V p) := fun p ↦
@@ -607,16 +610,16 @@ private def symClosedOpenSliceHomeomorph {X : Type*} [TopologicalSpace X]
             ∀ x ∈ (Sym.map (Subtype.val : ↥(Zᶜ : Set X) → X) b' : Multiset X), x ∉ Z := by
           intro x hx
           obtain ⟨u, _, rfl⟩ := Multiset.mem_map.mp (Sym.mem_coe.mp hx)
-          exact u.2
+          exact u.property
         have hcnt_tot : Multiset.countP (· ∈ Z)
             ((symAppendSubtype Z r k (a, b) : Sym X (r + k)) : Multiset X) = r := by
           simp only [symAppendSubtype, Sym.coe_append, Sym.coe_map, Multiset.countP_add,
             Multiset.countP_map]
           have ha : (Multiset.filter (fun z : ↥Z ↦ (z : X) ∈ Z) (a : Multiset ↥Z)).card = r := by
-            rw [Multiset.filter_eq_self.mpr fun z _ ↦ z.2]; exact a.2
+            rw [Multiset.filter_eq_self.mpr fun z _ ↦ z.property]; exact a.property
           have hb : (Multiset.filter (fun u : ↥(Zᶜ : Set X) ↦ (u : X) ∈ Z)
               (b : Multiset ↥(Zᶜ : Set X))).card = 0 := by
-            rw [Multiset.filter_eq_nil.mpr fun u _ ↦ u.2, Multiset.card_zero]
+            rw [Multiset.filter_eq_nil.mpr fun u _ ↦ u.property, Multiset.card_zero]
           rw [ha, hb, add_zero]
         have hcnt_s : Multiset.countP (· ∈ Z)
             ((s₁.append (Sym.map (Subtype.val : ↥(Zᶜ : Set X) → X) b') : Sym X (r + k)) :
@@ -631,19 +634,19 @@ private def symClosedOpenSliceHomeomorph {X : Type*} [TopologicalSpace X]
         have hs₁_all : ∀ x ∈ (s₁ : Multiset X), x ∈ Z := by
           have hcard_eq :
               (Multiset.filter (· ∈ Z) (s₁ : Multiset X)).card = (s₁ : Multiset X).card :=
-            (Multiset.countP_eq_card_filter _ _).symm.trans (hcnt_s.trans s₁.2.symm)
+            (Multiset.countP_eq_card_filter _ _).symm.trans (hcnt_s.trans s₁.property.symm)
           exact fun x hx ↦ (Multiset.mem_filter.mp
             ((Multiset.eq_of_le_of_card_le (Multiset.filter_le _ _) hcard_eq.ge).symm ▸ hx)).2
         obtain ⟨a', ha'⟩ := (Sym.mem_range_map (Subtype.val : ↥Z → X) (w := s₁)).mpr
           fun x hx ↦ ⟨⟨x, hs₁_all x (Sym.mem_coe.mp hx)⟩, rfl⟩
         subst ha'
-        have ha'W₁ : a' ∈ W₁ p.1 p.2 := by
+        have ha'W₁ : a' ∈ W₁ p.val p.property := by
           rw [← hV₁eq p]
           exact hs₁
         have hp_eq : (a', b') = (a, b) :=
           symAppendSubtype_injective Z r k hEq
         rw [← hp_eq]
-        exact hsubW p.1 p.2 ⟨ha'W₁, hb'W₂⟩
+        exact hsubW p.val p.property ⟨ha'W₁, hb'W₂⟩
       · refine ⟨⟨(a, b), hab⟩, ⟨Sym.map Subtype.val a, Sym.map Subtype.val b⟩, ⟨?_, ?_⟩, rfl⟩
         · have hmem : a ∈ (Sym.map (Subtype.val : ↥Z → X)) ⁻¹' V₁ ⟨(a, b), hab⟩ := by
             rw [hV₁eq]
@@ -672,8 +675,8 @@ theorem compactSupportEulerChar_sdiff_of_isClosed_semialgebraic
   let A₁ : Set (Fin n → ℝ) := Subtype.val '' (Φ '' Z₁)
   let T₀ : Set (Fin n → ℝ) := closure A₀ ∪ T
   let T₁ : Set (Fin n → ℝ) := closure A₁ ∪ T
-  have hA₀_sub : A₀ ⊆ S \ T := by rintro _ ⟨y, _, rfl⟩; exact y.2
-  have hA₁_sub : A₁ ⊆ S \ T := by rintro _ ⟨y, _, rfl⟩; exact y.2
+  have hA₀_sub : A₀ ⊆ S \ T := by rintro _ ⟨y, _, rfl⟩; exact y.property
+  have hA₁_sub : A₁ ⊆ S \ T := by rintro _ ⟨y, _, rfl⟩; exact y.property
   have hA₁_A₀ : A₁ ⊆ A₀ := image_mono (image_mono hZ₁Z₀)
   have hT₀_sub : T₀ ⊆ S :=
     union_subset (hScomp.isClosed.closure_subset_iff.mpr (hA₀_sub.trans sdiff_subset)) hTsub
@@ -688,12 +691,12 @@ theorem compactSupportEulerChar_sdiff_of_isClosed_semialgebraic
     ext x; simp only [A₀, mem_image, mem_inter_iff]
     refine ⟨?_, fun ⟨hxC, hxST⟩ ↦
       ⟨⟨x, hxST⟩, (hC₀eq ▸ hxC : (⟨x, hxST⟩ : ↥(S \ T)) ∈ Φ '' Z₀), rfl⟩⟩
-    rintro ⟨y, hyZ, rfl⟩; exact ⟨(hC₀eq.symm ▸ hyZ : y ∈ Subtype.val ⁻¹' C₀), y.2⟩
+    rintro ⟨y, hyZ, rfl⟩; exact ⟨(hC₀eq.symm ▸ hyZ : y ∈ Subtype.val ⁻¹' C₀), y.property⟩
   have hA₁_C₁ : A₁ = C₁ ∩ (S \ T) := by
     ext x; simp only [A₁, mem_image, mem_inter_iff]
     refine ⟨?_, fun ⟨hxC, hxST⟩ ↦
       ⟨⟨x, hxST⟩, (hC₁eq ▸ hxC : (⟨x, hxST⟩ : ↥(S \ T)) ∈ Φ '' Z₁), rfl⟩⟩
-    rintro ⟨y, hyZ, rfl⟩; exact ⟨(hC₁eq.symm ▸ hyZ : y ∈ Subtype.val ⁻¹' C₁), y.2⟩
+    rintro ⟨y, hyZ, rfl⟩; exact ⟨(hC₁eq.symm ▸ hyZ : y ∈ Subtype.val ⁻¹' C₁), y.property⟩
   have hT₀_diff : T₀ \ T = A₀ := by
     ext x; simp only [T₀, union_sdiff_right, mem_sdiff]
     refine ⟨fun ⟨hcl, hxT⟩ ↦ ?_, fun hxA ↦ ⟨subset_closure hxA, (hA₀_sub hxA).2⟩⟩
@@ -722,44 +725,46 @@ theorem compactSupportEulerChar_sdiff_of_isClosed_semialgebraic
       rintro ⟨_, ⟨z', hz'₁, hzw⟩, hval⟩
       obtain rfl := Φ.injective (hzw.trans (Subtype.ext hval))
       exact hz₁ hz'₁
-  let e₀_inv : ↥(T₀ \ T) → X := fun y ↦ Φ.symm ⟨y.1, hA₀_sub (hT₀_diff ▸ y.2 : y.1 ∈ A₀)⟩
+  let e₀_inv : ↥(T₀ \ T) → X := fun y ↦ Φ.symm ⟨y.val, hA₀_sub (hT₀_diff ▸ y.property : y.val ∈ A₀)⟩
   let e₀ : ↥Z₀ ≃ₜ ↥(T₀ \ T) :=
-    { toFun z := ⟨(Φ z.1).1, by rw [hT₀_diff]; exact ⟨Φ z.1, ⟨z.1, z.2, rfl⟩, rfl⟩⟩
+    { toFun z := ⟨(Φ z.val).val, by rw [hT₀_diff]; exact ⟨Φ z.val, ⟨z.val, z.property, rfl⟩, rfl⟩⟩
       invFun y := ⟨e₀_inv y, by
-        obtain ⟨_, ⟨z, hz, rfl⟩, hwy⟩ := (hT₀_diff ▸ y.2 : y.1 ∈ A₀)
-        have hw : Φ z = ⟨y.1, hA₀_sub (hT₀_diff ▸ y.2 : y.1 ∈ A₀)⟩ := Subtype.ext hwy
+        obtain ⟨_, ⟨z, hz, rfl⟩, hwy⟩ := (hT₀_diff ▸ y.property : y.val ∈ A₀)
+        have hw : Φ z = ⟨y.val, hA₀_sub (hT₀_diff ▸ y.property : y.val ∈ A₀)⟩ := Subtype.ext hwy
         dsimp only [e₀_inv]; rwa [← hw, Φ.symm_apply_apply]⟩
-      left_inv z := Subtype.ext (Φ.symm_apply_apply z.1)
+      left_inv z := Subtype.ext (Φ.symm_apply_apply z.val)
       right_inv y := Subtype.ext (by
         dsimp only [e₀_inv]; exact congrArg Subtype.val (Φ.apply_symm_apply _))
       continuous_toFun := by fun_prop
       continuous_invFun := by fun_prop }
-  let e₁_inv : ↥(T₁ \ T) → X := fun y ↦ Φ.symm ⟨y.1, hA₁_sub (hT₁_diff ▸ y.2 : y.1 ∈ A₁)⟩
+  let e₁_inv : ↥(T₁ \ T) → X := fun y ↦ Φ.symm ⟨y.val, hA₁_sub (hT₁_diff ▸ y.property : y.val ∈ A₁)⟩
   let e₁ : ↥Z₁ ≃ₜ ↥(T₁ \ T) :=
-    { toFun z := ⟨(Φ z.1).1, by rw [hT₁_diff]; exact ⟨Φ z.1, ⟨z.1, z.2, rfl⟩, rfl⟩⟩
+    { toFun z := ⟨(Φ z.val).val, by rw [hT₁_diff]; exact ⟨Φ z.val, ⟨z.val, z.property, rfl⟩, rfl⟩⟩
       invFun y := ⟨e₁_inv y, by
-        obtain ⟨_, ⟨z, hz, rfl⟩, hwy⟩ := (hT₁_diff ▸ y.2 : y.1 ∈ A₁)
-        have hw : Φ z = ⟨y.1, hA₁_sub (hT₁_diff ▸ y.2 : y.1 ∈ A₁)⟩ := Subtype.ext hwy
+        obtain ⟨_, ⟨z, hz, rfl⟩, hwy⟩ := (hT₁_diff ▸ y.property : y.val ∈ A₁)
+        have hw : Φ z = ⟨y.val, hA₁_sub (hT₁_diff ▸ y.property : y.val ∈ A₁)⟩ := Subtype.ext hwy
         dsimp only [e₁_inv]; rwa [← hw, Φ.symm_apply_apply]⟩
-      left_inv z := Subtype.ext (Φ.symm_apply_apply z.1)
+      left_inv z := Subtype.ext (Φ.symm_apply_apply z.val)
       right_inv y := Subtype.ext (by
         dsimp only [e₁_inv]; exact congrArg Subtype.val (Φ.apply_symm_apply _))
       continuous_toFun := by fun_prop
       continuous_invFun := by fun_prop }
   have hsub01 : Subtype.val '' (Φ '' (Z₀ \ Z₁)) ⊆ S \ T := by
-    rintro _ ⟨y, _, rfl⟩; exact y.2
+    rintro _ ⟨y, _, rfl⟩; exact y.property
   let e01_inv : ↥(T₀ \ T₁) → X :=
-    fun y ↦ Φ.symm ⟨y.1, hsub01 (hT₀_T₁_diff ▸ y.2 : y.1 ∈ Subtype.val '' (Φ '' (Z₀ \ Z₁)))⟩
+    fun y ↦ Φ.symm ⟨y.val, hsub01 (hT₀_T₁_diff ▸ y.property : y.val ∈ Subtype.val '' (Φ ''
+        (Z₀ \ Z₁)))⟩
   let e01 : ↥(Z₀ \ Z₁) ≃ₜ ↥(T₀ \ T₁) :=
-    { toFun z := ⟨(Φ z.1).1, by
-        rw [hT₀_T₁_diff]; exact ⟨Φ z.1, ⟨z.1, z.2, rfl⟩, rfl⟩⟩
+    { toFun z := ⟨(Φ z.val).val, by
+        rw [hT₀_T₁_diff]; exact ⟨Φ z.val, ⟨z.val, z.property, rfl⟩, rfl⟩⟩
       invFun y := ⟨e01_inv y, by
         obtain ⟨_, ⟨z, hz, rfl⟩, hwy⟩ :=
-          (hT₀_T₁_diff ▸ y.2 : y.1 ∈ Subtype.val '' (Φ '' (Z₀ \ Z₁)))
-        have hw : Φ z = ⟨y.1, hsub01 (hT₀_T₁_diff ▸ y.2 : y.1 ∈ Subtype.val '' (Φ '' (Z₀ \ Z₁)))⟩ :=
+          (hT₀_T₁_diff ▸ y.property : y.val ∈ Subtype.val '' (Φ '' (Z₀ \ Z₁)))
+        have hw : Φ z =
+            ⟨y.val, hsub01 (hT₀_T₁_diff ▸ y.property : y.val ∈ Subtype.val '' (Φ '' (Z₀ \ Z₁)))⟩ :=
           Subtype.ext hwy
         dsimp only [e01_inv]; rwa [← hw, Φ.symm_apply_apply]⟩
-      left_inv z := Subtype.ext (Φ.symm_apply_apply z.1)
+      left_inv z := Subtype.ext (Φ.symm_apply_apply z.val)
       right_inv y := Subtype.ext (by
         dsimp only [e01_inv]; exact congrArg Subtype.val (Φ.apply_symm_apply _))
       continuous_toFun := by fun_prop
@@ -809,7 +814,7 @@ private theorem closedOpenEulerChar_sym {X : Type} [TopologicalSpace X]
     have himg_eq : (Homeomorph.symCongr Φ m) '' symClosedFilter Z m r =
         {w : Sym ↥(S \ T) m |
           ∃ f : Fin m → ↥(S \ T),
-            Sym.ofFn f = w ∧ (fun p : Fin m × Fin n ↦ (f p.1).1 p.2) ∈ R} := by
+            Sym.ofFn f = w ∧ (fun p : Fin m × Fin n ↦ (f p.1).val p.2) ∈ R} := by
       ext w
       obtain ⟨f, rfl⟩ := Sym.ofFn_surjective w
       simp only [mem_image, mem_ofPred_eq]
@@ -876,7 +881,7 @@ private theorem closedOpenEulerChar_sym {X : Type} [TopologicalSpace X]
   have h0_eq : ↥(symClosedFilter Z m 0) ≃ₜ Sym X m :=
     (Homeomorph.setCongr (symClosedFilter_zero Z m)).trans (Homeomorph.Set.univ (Sym X m))
   have hemp : IsEmpty ↥(symClosedFilter Z m (m + 1)) :=
-    ⟨fun x ↦ (symClosedFilter_succ_top Z m ▸ x.2 : x.1 ∈ (∅ : Set (Sym X m)))⟩
+    ⟨fun x ↦ (symClosedFilter_succ_top Z m ▸ x.property : x.val ∈ (∅ : Set (Sym X m)))⟩
   calc compactSupportEulerChar (Sym X m)
       = compactSupportEulerChar ↥(symClosedFilter Z m 0) -
           compactSupportEulerChar ↥(symClosedFilter Z m (m + 1)) := by
@@ -993,7 +998,7 @@ private def openSimplex (d : ℕ) : Set (Fin (d + 1) → ℝ) :=
   {t | (∀ j : Fin (d + 1), 0 < t j) ∧ ∑ j : Fin (d + 1), t j = 1}
 
 private def openSimplexHomeomorph (d : ℕ) : ↥(openSimplex d) ≃ₜ (Fin d → ℝ) where
-  toFun t i := Real.log (t.1 i.succ) - Real.log (t.1 0)
+  toFun t i := Real.log (t.val i.succ) - Real.log (t.val 0)
   invFun z :=
     let D : ℝ := 1 + ∑ i : Fin d, Real.exp (z i)
     have hD : 0 < D := by
@@ -1009,23 +1014,24 @@ private def openSimplexHomeomorph (d : ℕ) : ↥(openSimplex d) ≃ₜ (Fin d �
   left_inv t := by
     apply Subtype.ext
     ext j
-    have hD : 1 + ∑ i : Fin d, Real.exp (Real.log (t.1 i.succ) - Real.log (t.1 0)) =
-        1 / t.1 0 := by
+    have hD : 1 + ∑ i : Fin d, Real.exp (Real.log (t.val i.succ) - Real.log (t.val 0)) =
+        1 / t.val 0 := by
       have hterm : ∀ i : Fin d,
-          Real.exp (Real.log (t.1 i.succ) - Real.log (t.1 0)) = t.1 i.succ / t.1 0 := fun i ↦ by
-        rw [Real.exp_sub, Real.exp_log (t.2.1 _), Real.exp_log (t.2.1 _)]
-      calc 1 + ∑ i : Fin d, Real.exp (Real.log (t.1 i.succ) - Real.log (t.1 0))
-          = t.1 0 / t.1 0 + (∑ i : Fin d, t.1 i.succ) / t.1 0 := by
-            simp_rw [hterm, ← Finset.sum_div, div_self (t.2.1 0).ne']
-        _ = (∑ k : Fin (d + 1), t.1 k) / t.1 0 := by
-            rw [← add_div, ← Fin.sum_univ_succ (f := fun k ↦ t.1 k)]
-        _ = 1 / t.1 0 := by rw [t.2.2]
+          Real.exp (Real.log (t.val i.succ) - Real.log (t.val 0)) = t.val i.succ / t.val 0 :=
+              fun i ↦ by
+        rw [Real.exp_sub, Real.exp_log (t.property.1 _), Real.exp_log (t.property.1 _)]
+      calc 1 + ∑ i : Fin d, Real.exp (Real.log (t.val i.succ) - Real.log (t.val 0))
+          = t.val 0 / t.val 0 + (∑ i : Fin d, t.val i.succ) / t.val 0 := by
+            simp_rw [hterm, ← Finset.sum_div, div_self (t.property.1 0).ne']
+        _ = (∑ k : Fin (d + 1), t.val k) / t.val 0 := by
+            rw [← add_div, ← Fin.sum_univ_succ (f := fun k ↦ t.val k)]
+        _ = 1 / t.val 0 := by rw [t.property.2]
     refine Fin.cases ?_ (fun i ↦ ?_) j
     · simp only [Fin.cases_zero]
       rw [hD, one_div_one_div]
     · simp only [Fin.cases_succ]
-      rw [hD, Real.exp_sub, Real.exp_log (t.2.1 _), Real.exp_log (t.2.1 _),
-        div_div_div_cancel_right₀ (t.2.1 0).ne', div_one]
+      rw [hD, Real.exp_sub, Real.exp_log (t.property.1 _), Real.exp_log (t.property.1 _),
+        div_div_div_cancel_right₀ (t.property.1 0).ne', div_one]
   right_inv z := by
     ext i
     simp only [Fin.cases_zero, Fin.cases_succ]
@@ -1038,10 +1044,10 @@ private def openSimplexHomeomorph (d : ℕ) : ↥(openSimplex d) ≃ₜ (Fin d �
       Real.log_div one_ne_zero hD.ne', Real.log_one]
     ring
   continuous_toFun := continuous_pi fun i ↦
-    (Continuous.log ((continuous_apply i.succ).comp continuous_subtype_val)
-      fun t ↦ (t.2.1 i.succ).ne').sub
-    (Continuous.log ((continuous_apply 0).comp continuous_subtype_val)
-      fun t ↦ (t.2.1 0).ne')
+    (Continuous.log ((continuous_apply i.succ).comp continuous_subtypeVal)
+      fun t ↦ (t.property.1 i.succ).ne').sub
+    (Continuous.log ((continuous_apply 0).comp continuous_subtypeVal)
+      fun t ↦ (t.property.1 0).ne')
   continuous_invFun := by
     refine Continuous.subtype_mk (continuous_pi fun j ↦ ?_) _
     have hD_cont : Continuous (fun z : Fin d → ℝ ↦ 1 + ∑ i : Fin d, Real.exp (z i)) := by
@@ -1056,90 +1062,93 @@ private def openSimplexHomeomorph (d : ℕ) : ↥(openSimplex d) ≃ₜ (Fin d �
 
 private def realizationOpenSimplexHomeomorph {v : ℕ} (K : AbstractSimplicialComplex (Fin v))
     (σ : {s : Finset (Fin v) // s ∈ K}) :
-    ↥{y : Realization K | y.1.support = σ.1} ≃ₜ (Fin (σ.1.card - 1) → ℝ) := by
+    ↥{y : Realization K | y.val.support = σ.val} ≃ₜ (Fin (σ.val.card - 1) → ℝ) := by
   let _ : DecidableEq (Fin v) := Classical.decEq (Fin v)
-  let d := σ.1.card - 1
-  have hne : σ.1.Nonempty := K.isRelLowerSet_faces.prop_of_mem σ.2
-  have hcard : Fintype.card σ.1 = d + 1 := by
+  let d := σ.val.card - 1
+  have hne : σ.val.Nonempty := K.isRelLowerSet_faces.prop_of_mem σ.property
+  have hcard : Fintype.card σ.val = d + 1 := by
     rw [Fintype.card_coe]; have := Finset.card_pos.mpr hne; omega
-  let e : Fin (d + 1) ≃ σ.1 := (Fintype.equivFinOfCardEq hcard).symm
+  let e : Fin (d + 1) ≃ σ.val := (Fintype.equivFinOfCardEq hcard).symm
   let ptFun : ↥(openSimplex d) → Fin v →₀ ℝ := fun t ↦
-    Finsupp.equivFunOnFinite.symm fun w : Fin v ↦ if hw : w ∈ σ.1 then t.1 (e.symm ⟨w, hw⟩) else 0
+    Finsupp.equivFunOnFinite.symm fun w : Fin v ↦ if hw : w ∈ σ.val then t.val
+        (e.symm ⟨w, hw⟩) else 0
   have hpt_apply : ∀ (t : ↥(openSimplex d)) (w : Fin v),
-      ptFun t w = if hw : w ∈ σ.1 then t.1 (e.symm ⟨w, hw⟩) else 0 := fun t w ↦ rfl
+      ptFun t w = if hw : w ∈ σ.val then t.val (e.symm ⟨w, hw⟩) else 0 := fun t w ↦ rfl
   have hpt_mem : ∀ t : ↥(openSimplex d),
-      ptFun t ∈ convexHull ℝ ↑(σ.1.image fun v_1 ↦ Finsupp.single v_1 (1 : ℝ)) := by
+      ptFun t ∈ convexHull ℝ ↑(σ.val.image fun v_1 ↦ Finsupp.single v_1 (1 : ℝ)) := by
     intro t
-    have hsum_eq : ptFun t = ∑ j : Fin (d + 1), t.1 j • Finsupp.single (e j).1 (1 : ℝ) := by
+    have hsum_eq : ptFun t = ∑ j : Fin (d + 1), t.val j • Finsupp.single (e j).val (1 : ℝ) := by
       ext w
-      rw [hpt_apply, Finset.sum_apply']
-      simp only [Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
+      rw [hpt_apply, sum_apply]
+      simp only [smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
       split_ifs with hw
       · rw [Finset.sum_eq_single (e.symm ⟨w, hw⟩)]
         · simp
         · intro j _ hjne
-          have hne' : (e j).1 ≠ w := fun h ↦ hjne (by
+          have hne' : (e j).val ≠ w := fun h ↦ hjne (by
             have hsub : e j = ⟨w, hw⟩ := Subtype.ext h
             exact e.injective (hsub.trans (e.apply_symm_apply ⟨w, hw⟩).symm))
-          simp [hne']
+          simp [hne'.symm]
         · intro hnot; exact absurd (Finset.mem_univ _) hnot
       · symm
         refine Finset.sum_eq_zero fun j _ ↦ ?_
-        have hne' : (e j).1 ≠ w := fun h ↦ hw (h ▸ (e j).2)
-        simp [hne']
+        have hne' : (e j).val ≠ w := fun h ↦ hw (h ▸ (e j).property)
+        simp [hne'.symm]
     rw [hsum_eq]
-    exact (convex_convexHull ℝ _).sum_mem (fun j _ ↦ (t.2.1 j).le) t.2.2 fun j _ ↦
+    exact (convex_convexHull ℝ _).sum_mem (fun j _ ↦ (t.property.1 j).le) t.property.2 fun j _ ↦
       subset_convexHull ℝ _
-        (Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨(e j).1, (e j).2, rfl⟩))
-  let pt : ↥(openSimplex d) → StandardSimplex σ.1 := fun t ↦ ⟨ptFun t, hpt_mem t⟩
-  have hpt_supp : ∀ t : ↥(openSimplex d), (pt t).1.support = σ.1 := by
+        (Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨(e j).val, (e j).property, rfl⟩))
+  let pt : ↥(openSimplex d) → StandardSimplex σ.val := fun t ↦ ⟨ptFun t, hpt_mem t⟩
+  have hpt_supp : ∀ t : ↥(openSimplex d), (pt t).val.support = σ.val := by
     intro t
     ext w
     rw [Finsupp.mem_support_iff, hpt_apply]
     split_ifs with hw
-    · exact iff_of_true (t.2.1 _).ne' hw
+    · exact iff_of_true (t.property.1 _).ne' hw
     · exact iff_of_false (not_not.mpr rfl) hw
   have hpt_cont : Continuous pt := by
     rw [continuous_induced_rng]
     refine continuous_pi fun w ↦ ?_
     have hfun : (fun a : ↥(openSimplex d) ↦
-        ((fun x : StandardSimplex σ.1 ↦ (x.1 : Fin v → ℝ)) ∘ pt) a w) =
-        fun t ↦ if hw : w ∈ σ.1 then t.1 (e.symm ⟨w, hw⟩) else 0 := funext fun t ↦ hpt_apply t w
+        ((fun x : StandardSimplex σ.val ↦ (x.val : Fin v → ℝ)) ∘ pt) a w) =
+        fun t ↦ if hw : w ∈ σ.val then t.val (e.symm ⟨w, hw⟩) else 0 := funext fun t ↦ hpt_apply t w
     rw [hfun]
     split_ifs with hw
-    · exact (continuous_apply _).comp continuous_subtype_val
+    · exact (continuous_apply _).comp continuous_subtypeVal
     · exact continuous_const
-  let eOpen : ↥{y : Realization K | y.1.support = σ.1} ≃ₜ ↥(openSimplex d) :=
-    { toFun y := ⟨fun j ↦ y.1.1 (e j).1,
-        ⟨fun j ↦ Realization.pos_of_mem_support K y.1 (by rw [y.2]; exact (e j).2), by
-          rw [Equiv.sum_comp e fun x : σ.1 ↦ y.1.1 x.1, Finset.sum_coe_sort σ.1 (fun x ↦ y.1.1 x)]
-          have hsum := Realization.sum_eq_one K y.1
-          rw [Finsupp.sum, y.2] at hsum
+  let eOpen : ↥{y : Realization K | y.val.support = σ.val} ≃ₜ ↥(openSimplex d) :=
+    { toFun y := ⟨fun j ↦ y.val.val (e j).val,
+        ⟨fun j ↦ Realization.pos_of_mem_support K y.val (by rw [y.property]; exact
+            (e j).property), by
+          rw [Equiv.sum_comp e fun x : σ.val ↦ y.val.val x.val, Finset.sum_coe_sort σ.val
+              (fun x ↦ y.val.val x)]
+          have hsum := Realization.sum_eq_one K y.val
+          rw [Finsupp.sum, y.property] at hsum
           exact hsum⟩⟩
       invFun t := ⟨faceInclusion K σ (pt t), by
-        change (faceInclusion K σ (pt t)).1.support = σ.1
+        change (faceInclusion K σ (pt t)).val.support = σ.val
         rw [faceInclusion_val]; exact hpt_supp t⟩
       left_inv y := by
         apply Subtype.ext; apply Subtype.ext; ext w
-        change (faceInclusion K σ (pt _)).1 w = y.1.1 w
+        change (faceInclusion K σ (pt _)).val w = y.val.val w
         rw [faceInclusion_val, hpt_apply]
         split_ifs with hw
         · simp
-        · have hw' : w ∉ y.1.1.support := by rwa [y.2]
+        · have hw' : w ∉ y.val.val.support := by rwa [y.property]
           exact (Finsupp.notMem_support_iff.mp hw').symm
       right_inv t := by
         apply Subtype.ext; ext j
         dsimp only
         rw [faceInclusion_val, hpt_apply]
-        simp [(e j).2]
+        simp [(e j).property]
       continuous_toFun := Continuous.subtype_mk
         (continuous_pi fun j ↦
-          (continuous_apply (e j).1).comp
-            ((continuous_realization_coe K).comp continuous_subtype_val)) _
+          (continuous_apply (e j).val).comp
+            ((continuous_realization_coe K).comp continuous_subtypeVal)) _
       continuous_invFun := Continuous.subtype_mk
         ((K.continuous_faceInclusion σ).comp hpt_cont)
         (fun t ↦ by
-          change (faceInclusion K σ (pt t)).1.support = σ.1
+          change (faceInclusion K σ (pt t)).val.support = σ.val
           rw [faceInclusion_val]; exact hpt_supp t) }
   exact eOpen.trans (openSimplexHomeomorph d)
 
@@ -1147,29 +1156,29 @@ private theorem simplicialComplementModel {v : ℕ} (K : AbstractSimplicialCompl
     (P : PreAbstractSimplicialComplex (Fin v)) :
     ∃ (S T : Set (Fin v → ℝ)),
       IsCompact S ∧ IsSemialgebraic S ∧ T ⊆ S ∧ IsClosed T ∧ IsSemialgebraic T ∧
-        ∃ Φ : ↥{y : Realization K | y.1.support ∉ P} ≃ₜ ↥(S \ T),
+        ∃ Φ : ↥{y : Realization K | y.val.support ∉ P} ≃ₜ ↥(S \ T),
           ∀ Q : PreAbstractSimplicialComplex (Fin v),
             IsSemialgebraic (Subtype.val '' (Φ ''
-              {y : ↥{y : Realization K | y.1.support ∉ P} | y.1.1.support ∈ Q})) := by
+              {y : ↥{y : Realization K | y.val.support ∉ P} | y.val.val.support ∈ Q})) := by
   classical
   let _ : DecidableEq (Fin v) := Classical.decEq (Fin v)
   have : Finite {s : Finset (Fin v) // s ∈ K} := Subtype.finite
   have := Fintype.ofFinite {s : Finset (Fin v) // s ∈ K}
   have : CompactSpace (Realization K) :=
     K.compactSpace_realization_of_finite_faces (Set.finite_coe_iff.mp inferInstance)
-  let emb : Realization K → (Fin v → ℝ) := fun y i ↦ y.1 i
+  let emb : Realization K → (Fin v → ℝ) := fun y i ↦ y.val i
   have hemb_closed : IsClosedEmbedding emb :=
     (continuous_realization_coe K).isClosedEmbedding (injective_realization_coe K)
   let cellSet : {s : Finset (Fin v) // s ∈ K} → Set (Fin v → ℝ) := fun σ ↦
     {x | (∀ i : Fin v, 0 ≤ x i) ∧ (∑ i : Fin v, x i = 1) ∧
-      (∀ i ∈ σ.1, 0 < x i) ∧ (∀ i ∉ σ.1, x i = 0)}
+      (∀ i ∈ σ.val, 0 < x i) ∧ (∀ i ∉ σ.val, x i = 0)}
   have hcell_sa : ∀ σ : {s : Finset (Fin v) // s ∈ K}, IsSemialgebraic (cellSet σ) := fun σ ↦ by
     have heq : cellSet σ =
         (⋂ i : Fin v, {x | 0 ≤ MvPolynomial.eval x (MvPolynomial.X i)}) ∩
           ({x | MvPolynomial.eval x (∑ i : Fin v, MvPolynomial.X i) =
             MvPolynomial.eval x (MvPolynomial.C 1)} ∩
-          ((⋂ i ∈ σ.1, {x | 0 < MvPolynomial.eval x (MvPolynomial.X i)}) ∩
-            (⋂ i ∈ σ.1ᶜ,
+          ((⋂ i ∈ σ.val, {x | 0 < MvPolynomial.eval x (MvPolynomial.X i)}) ∩
+            (⋂ i ∈ σ.valᶜ,
               {x | MvPolynomial.eval x (MvPolynomial.X i) = MvPolynomial.eval x 0}))) := by
       ext x
       simp only [cellSet, mem_ofPred_eq, mem_inter_iff, mem_iInter, MvPolynomial.eval_X,
@@ -1178,20 +1187,20 @@ private theorem simplicialComplementModel {v : ℕ} (K : AbstractSimplicialCompl
     rw [heq]
     refine (IsSemialgebraic.iInter fun i ↦ isSemialgebraic_eval_nonneg (MvPolynomial.X i)).inter ?_
     refine (isSemialgebraic_eval_eq (∑ i : Fin v, MvPolynomial.X i) (MvPolynomial.C 1)).inter ?_
-    refine (IsSemialgebraic.biInter (Finset.finite_toSet σ.1) fun i _ ↦
+    refine (IsSemialgebraic.biInter (Finset.finite_toSet σ.val) fun i _ ↦
       isSemialgebraic_eval_pos (MvPolynomial.X i)).inter ?_
-    exact IsSemialgebraic.biInter (Finset.finite_toSet σ.1ᶜ) fun i _ ↦
+    exact IsSemialgebraic.biInter (Finset.finite_toSet σ.valᶜ) fun i _ ↦
       isSemialgebraic_eval_eq (MvPolynomial.X i) 0
   have himg_pre : ∀ Q : PreAbstractSimplicialComplex (Fin v),
-      emb '' {y : Realization K | y.1.support ∈ Q} =
+      emb '' {y : Realization K | y.val.support ∈ Q} =
         ⋃ σ ∈ (Finset.univ : Finset {s : Finset (Fin v) // s ∈ K}).filter
-          (fun σ ↦ σ.1 ∈ Q), cellSet σ := by
+          (fun σ ↦ σ.val ∈ Q), cellSet σ := by
     intro Q
     ext x
     simp only [mem_image, mem_ofPred_eq, mem_iUnion, Finset.mem_filter, Finset.mem_univ, true_and]
     refine ⟨?_, ?_⟩
     · rintro ⟨y, hyQ, rfl⟩
-      refine ⟨⟨y.1.support, support_mem K y⟩, hyQ,
+      refine ⟨⟨y.val.support, support_mem K y⟩, hyQ,
         fun i ↦ Realization.nonneg K y i, ?_,
         fun i hi ↦ Realization.pos_of_mem_support K y hi,
         fun i hi ↦ Finsupp.notMem_support_iff.mp hi⟩
@@ -1200,14 +1209,14 @@ private theorem simplicialComplementModel {v : ℕ} (K : AbstractSimplicialCompl
         Finsupp.notMem_support_iff.mp hi).symm
     · rintro ⟨σ, hσQ, hnonneg, hsum, hpos, hzero⟩
       let g : Fin v →₀ ℝ := Finsupp.equivFunOnFinite.symm x
-      have hgsupp : g.support = σ.1 := by
+      have hgsupp : g.support = σ.val := by
         ext i
         rw [Finsupp.mem_support_iff]
-        change x i ≠ 0 ↔ i ∈ σ.1
+        change x i ≠ 0 ↔ i ∈ σ.val
         exact ⟨fun hne ↦ by by_contra hnot; exact hne (hzero i hnot), fun hi ↦ (hpos i hi).ne'⟩
       have hgmem : g ∈ (standardGeometricComplex K).space := by
         rw [mem_realization_iff]
-        refine ⟨σ.1, σ.2, ?_⟩
+        refine ⟨σ.val, σ.property, ?_⟩
         rw [Finset.coe_image, mem_standardSimplex_iff]
         refine ⟨fun i ↦ hnonneg i, ?_, hgsupp.subset⟩
         rw [Finsupp.sum]
@@ -1220,8 +1229,9 @@ private theorem simplicialComplementModel {v : ℕ} (K : AbstractSimplicialCompl
       rw [hgsupp]
       exact hσQ
   let S : Set (Fin v → ℝ) := emb '' Set.univ
-  let T : Set (Fin v → ℝ) := emb '' {y : Realization K | y.1.support ∈ P}
-  have hS_eq : S = emb '' {y : Realization K | y.1.support ∈ K.toPreAbstractSimplicialComplex} := by
+  let T : Set (Fin v → ℝ) := emb '' {y : Realization K | y.val.support ∈ P}
+  have hS_eq : S =
+      emb '' {y : Realization K | y.val.support ∈ K.toPreAbstractSimplicialComplex} := by
     dsimp only [S]
     congr 1; ext y; simp [support_mem K y]
   have hSsa : IsSemialgebraic S := by
@@ -1231,30 +1241,30 @@ private theorem simplicialComplementModel {v : ℕ} (K : AbstractSimplicialCompl
     dsimp only [T]
     rw [himg_pre]
     exact IsSemialgebraic.biUnion (Finset.finite_toSet _) fun σ _ ↦ hcell_sa σ
-  have hdiff : emb '' {y : Realization K | y.1.support ∉ P} = S \ T := by
+  have hdiff : emb '' {y : Realization K | y.val.support ∉ P} = S \ T := by
     dsimp only [S, T]
     rw [← Set.image_sdiff hemb_closed.injective]
     congr 1; ext y; simp
-  let f : ↥{y : Realization K | y.1.support ∉ P} → ↥(S \ T) :=
-    fun y ↦ ⟨emb y.1, hdiff ▸ ⟨y.1, y.2, rfl⟩⟩
+  let f : ↥{y : Realization K | y.val.support ∉ P} → ↥(S \ T) :=
+    fun y ↦ ⟨emb y.val, hdiff ▸ ⟨y.val, y.property, rfl⟩⟩
   have hf_emb : Topology.IsEmbedding f :=
     (hemb_closed.isEmbedding.comp Topology.IsEmbedding.subtypeVal).codRestrict (S \ T)
-      (fun y ↦ hdiff ▸ ⟨y.1, y.2, rfl⟩)
+      (fun y ↦ hdiff ▸ ⟨y.val, y.property, rfl⟩)
   have hf_surj : Function.Surjective f := by
     rintro ⟨x, hx⟩
     rw [← hdiff] at hx
     obtain ⟨y, hyP, rfl⟩ := hx
     exact ⟨⟨y, hyP⟩, rfl⟩
-  let eqv : ↥{y : Realization K | y.1.support ∉ P} ≃ ↥(S \ T) :=
+  let eqv : ↥{y : Realization K | y.val.support ∉ P} ≃ ↥(S \ T) :=
     Equiv.ofBijective f ⟨hf_emb.injective, hf_surj⟩
-  let Φ : ↥{y : Realization K | y.1.support ∉ P} ≃ₜ ↥(S \ T) :=
+  let Φ : ↥{y : Realization K | y.val.support ∉ P} ≃ₜ ↥(S \ T) :=
     { toEquiv := eqv
       continuous_toFun := hf_emb.continuous
       continuous_invFun := hf_emb.isInducing.continuous_iff.mpr (by
         have hcomp : f ∘ eqv.invFun = id := funext fun z ↦ eqv.apply_symm_apply z
         rw [hcomp]
         exact continuous_id) }
-  have hΦ_val : ∀ y : ↥{y : Realization K | y.1.support ∉ P}, (Φ y : Fin v → ℝ) = emb y.1 :=
+  have hΦ_val : ∀ y : ↥{y : Realization K | y.val.support ∉ P}, (Φ y : Fin v → ℝ) = emb y.val :=
     fun _ ↦ rfl
   refine ⟨S, T, isCompact_univ.image hemb_closed.continuous, hSsa,
     image_mono (subset_univ _),
@@ -1262,16 +1272,16 @@ private theorem simplicialComplementModel {v : ℕ} (K : AbstractSimplicialCompl
       (AbstractSimplicialComplex.isClosed_setOf_support_mem_realization K P),
     hTsa, Φ, fun Q ↦ ?_⟩
   have hQimg : Subtype.val '' (Φ ''
-      {y : ↥{y : Realization K | y.1.support ∉ P} | y.1.1.support ∈ Q}) =
-      (emb '' {y : Realization K | y.1.support ∈ Q}) \ T := by
+      {y : ↥{y : Realization K | y.val.support ∉ P} | y.val.val.support ∈ Q}) =
+      (emb '' {y : Realization K | y.val.support ∈ Q}) \ T := by
     ext x
     simp only [T, mem_image, mem_ofPred_eq, Set.mem_sdiff]
     refine ⟨?_, ?_⟩
     · rintro ⟨z, ⟨y, hyQ, rfl⟩, rfl⟩
       rw [hΦ_val]
-      exact ⟨⟨y.1, hyQ, rfl⟩, fun ⟨w, hwP, hwx⟩ ↦ y.2 (hemb_closed.injective hwx ▸ hwP)⟩
+      exact ⟨⟨y.val, hyQ, rfl⟩, fun ⟨w, hwP, hwx⟩ ↦ y.property (hemb_closed.injective hwx ▸ hwP)⟩
     · rintro ⟨⟨y, hyQ, rfl⟩, hnotT⟩
-      have hyP : y.1.support ∉ P := fun hyP ↦ hnotT ⟨y, hyP, rfl⟩
+      have hyP : y.val.support ∉ P := fun hyP ↦ hnotT ⟨y, hyP, rfl⟩
       exact ⟨Φ ⟨y, hyP⟩, ⟨⟨y, hyP⟩, hyQ, rfl⟩, hΦ_val _⟩
   rw [hQimg, himg_pre]
   exact (IsSemialgebraic.biUnion (Finset.finite_toSet _) fun σ _ ↦ hcell_sa σ).sdiff hTsa
@@ -1281,20 +1291,20 @@ private theorem powerSeries_sym_simplicialComplement
       PowerSeries.invOneSubPowBinomial (compactSupportEulerChar (Fin d → ℝ)))
     {v : ℕ} (K : AbstractSimplicialComplex (Fin v))
     (P : PreAbstractSimplicialComplex (Fin v)) :
-    symEulerSeries ↥{y : Realization K | y.1.support ∉ P} =
+    symEulerSeries ↥{y : Realization K | y.val.support ∉ P} =
       PowerSeries.invOneSubPowBinomial
-        (compactSupportEulerChar ↥{y : Realization K | y.1.support ∉ P}) := by
+        (compactSupportEulerChar ↥{y : Realization K | y.val.support ∉ P}) := by
   classical
   have : Finite {s : Finset (Fin v) // s ∈ K} := Subtype.finite
   have := Fintype.ofFinite {s : Finset (Fin v) // s ∈ K}
   let rem : PreAbstractSimplicialComplex (Fin v) →
       Finset {s : Finset (Fin v) // s ∈ K} := fun Q ↦
-    Finset.univ.filter fun σ : {s : Finset (Fin v) // s ∈ K} ↦ σ.1 ∉ Q
+    Finset.univ.filter fun σ : {s : Finset (Fin v) // s ∈ K} ↦ σ.val ∉ Q
   suffices hgen : ∀ (N : ℕ) (Q : PreAbstractSimplicialComplex (Fin v)),
       (rem Q).card = N →
-      symEulerSeries ↥{y : Realization K | y.1.support ∉ Q} =
+      symEulerSeries ↥{y : Realization K | y.val.support ∉ Q} =
         PowerSeries.invOneSubPowBinomial
-          (compactSupportEulerChar ↥{y : Realization K | y.1.support ∉ Q}) from
+          (compactSupportEulerChar ↥{y : Realization K | y.val.support ∉ Q}) from
     hgen (rem P).card P rfl
   intro N
   induction N using Nat.strong_induction_on with
@@ -1302,64 +1312,64 @@ private theorem powerSeries_sym_simplicialComplement
     intro Q hN
     by_cases hne : (rem Q).Nonempty
     · obtain ⟨σ, hσ_mem, hσ_min⟩ :=
-        Finset.exists_min_image (rem Q) (fun τ : {s : Finset (Fin v) // s ∈ K} ↦ τ.1.card) hne
-      have hσ_notQ : σ.1 ∉ Q := by
+        Finset.exists_min_image (rem Q) (fun τ : {s : Finset (Fin v) // s ∈ K} ↦ τ.val.card) hne
+      have hσ_notQ : σ.val ∉ Q := by
         simp only [rem, Finset.mem_filter, Finset.mem_univ, true_and] at hσ_mem
         exact hσ_mem
       let Q' : PreAbstractSimplicialComplex (Fin v) :=
-        { faces := Q.faces ∪ {σ.1}
+        { faces := Q.faces ∪ {σ.val}
           isRelLowerSet_faces := by
             rintro τ (hτQ | rfl)
             · refine ⟨(Q.isRelLowerSet_faces hτQ).1, fun ρ hρτ hρne ↦
                 Or.inl ((Q.isRelLowerSet_faces hτQ).2 hρτ hρne)⟩
-            · refine ⟨K.isRelLowerSet_faces.prop_of_mem σ.2, fun ρ hρσ hρne ↦ ?_⟩
-              by_cases hρeq : ρ = σ.1
+            · refine ⟨K.isRelLowerSet_faces.prop_of_mem σ.property, fun ρ hρσ hρne ↦ ?_⟩
+              by_cases hρeq : ρ = σ.val
               · exact Or.inr hρeq
               · left
-                have hρK : ρ ∈ K := K.isRelLowerSet_faces.mem_of_le σ.2 hρσ hρne
+                have hρK : ρ ∈ K := K.isRelLowerSet_faces.mem_of_le σ.property hρσ hρne
                 by_contra hρ_notQ
                 have hle := hσ_min ⟨ρ, hρK⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hρ_notQ⟩)
                 dsimp only at hle
                 have hlt := Finset.card_lt_card (ssubset_iff_subset_ne.mpr ⟨hρσ, hρeq⟩)
                 omega }
       obtain ⟨S, T, hScomp, hSsa, hTsub, hTcl, hTsa, Φ, hΦ_Q⟩ := simplicialComplementModel K Q
-      let Y := ↥{y : Realization K | y.1.support ∉ Q}
-      let Z : Set Y := {y : Y | y.1.1.support ∈ Q'}
+      let Y := ↥{y : Realization K | y.val.support ∉ Q}
+      let Z : Set Y := {y : Y | y.val.val.support ∈ Q'}
       have hZclosed : IsClosed Z :=
         (AbstractSimplicialComplex.isClosed_setOf_support_mem_realization K Q').preimage
-          continuous_subtype_val
-      have hZ_eq : ∀ y : Y, y ∈ Z ↔ y.1.1.support = σ.1 := fun y ↦ by
-        change y.1.1.support ∈ Q.faces ∪ {σ.1} ↔ y.1.1.support = σ.1
+          continuous_subtypeVal
+      have hZ_eq : ∀ y : Y, y ∈ Z ↔ y.val.val.support = σ.val := fun y ↦ by
+        change y.val.val.support ∈ Q.faces ∪ {σ.val} ↔ y.val.val.support = σ.val
         rw [mem_union, mem_singleton_iff]
-        exact ⟨fun h ↦ h.resolve_left y.2, fun h ↦ Or.inr h⟩
-      let eZ : ↥Z ≃ₜ ↥{y : Realization K | y.1.support = σ.1} :=
-        { toFun z := ⟨z.1.1, (hZ_eq z.1).mp z.2⟩
-          invFun y := ⟨⟨y.1, fun hQ ↦ hσ_notQ (y.2 ▸ hQ)⟩,
-            (hZ_eq _).mpr y.2⟩
+        exact ⟨fun h ↦ h.resolve_left y.property, fun h ↦ Or.inr h⟩
+      let eZ : ↥Z ≃ₜ ↥{y : Realization K | y.val.support = σ.val} :=
+        { toFun z := ⟨z.val.val, (hZ_eq z.val).mp z.property⟩
+          invFun y := ⟨⟨y.val, fun hQ ↦ hσ_notQ (y.property ▸ hQ)⟩,
+            (hZ_eq _).mpr y.property⟩
           left_inv _ := Subtype.ext (Subtype.ext rfl)
           right_inv _ := Subtype.ext rfl
           continuous_toFun :=
-            (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
+            (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
           continuous_invFun :=
-            (continuous_subtype_val.subtype_mk _).subtype_mk _ }
-      let eZ_real : ↥Z ≃ₜ (Fin (σ.1.card - 1) → ℝ) :=
+            (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
+      let eZ_real : ↥Z ≃ₜ (Fin (σ.val.card - 1) → ℝ) :=
         eZ.trans (realizationOpenSimplexHomeomorph K σ)
       have hZ_ps : symEulerSeries ↥Z =
           PowerSeries.invOneSubPowBinomial (compactSupportEulerChar ↥Z) := by
-        have hsym_eq : symEulerSeries ↥Z = symEulerSeries (Fin (σ.1.card - 1) → ℝ) := by
+        have hsym_eq : symEulerSeries ↥Z = symEulerSeries (Fin (σ.val.card - 1) → ℝ) := by
           ext m
           simp only [symEulerSeries, PowerSeries.coeff_mk]
           exact Homeomorph.compactSupportEulerChar_eq (Homeomorph.symCongr eZ_real m)
         rw [hsym_eq, hbase, Homeomorph.compactSupportEulerChar_eq eZ_real]
-      let eU : ↥(Zᶜ : Set Y) ≃ₜ ↥{y : Realization K | y.1.support ∉ Q'} :=
-        { toFun u := ⟨u.1.1, u.2⟩
-          invFun y := ⟨⟨y.1, fun hyQ ↦ y.2 (Or.inl hyQ)⟩, y.2⟩
+      let eU : ↥(Zᶜ : Set Y) ≃ₜ ↥{y : Realization K | y.val.support ∉ Q'} :=
+        { toFun u := ⟨u.val.val, u.property⟩
+          invFun y := ⟨⟨y.val, fun hyQ ↦ y.property (Or.inl hyQ)⟩, y.property⟩
           left_inv _ := Subtype.ext (Subtype.ext rfl)
           right_inv _ := Subtype.ext rfl
           continuous_toFun :=
-            (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
+            (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
           continuous_invFun :=
-            (continuous_subtype_val.subtype_mk _).subtype_mk _ }
+            (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
       have hrem_sub : rem Q' ⊂ rem Q := by
         rw [Finset.ssubset_iff_subset_ne]
         refine ⟨fun τ hτ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun hτQ ↦
@@ -1371,7 +1381,7 @@ private theorem powerSeries_sym_simplicialComplement
       have hU_ps : symEulerSeries ↥(Zᶜ : Set Y) =
           PowerSeries.invOneSubPowBinomial (compactSupportEulerChar ↥(Zᶜ : Set Y)) := by
         have hsym_eq : symEulerSeries ↥(Zᶜ : Set Y) =
-            symEulerSeries ↥{y : Realization K | y.1.support ∉ Q'} := by
+            symEulerSeries ↥{y : Realization K | y.val.support ∉ Q'} := by
           ext m
           simp only [symEulerSeries, PowerSeries.coeff_mk]
           exact Homeomorph.compactSupportEulerChar_eq (Homeomorph.symCongr eU m)
@@ -1379,10 +1389,10 @@ private theorem powerSeries_sym_simplicialComplement
       exact powerSeries_sym_of_isClosed_and_compl hScomp hSsa hTsub hTcl hTsa Φ hZclosed
         (hΦ_Q Q') hZ_ps hU_ps
     · rw [Finset.not_nonempty_iff_eq_empty] at hne
-      have hemp : IsEmpty ↥{y : Realization K | y.1.support ∉ Q} := by
+      have hemp : IsEmpty ↥{y : Realization K | y.val.support ∉ Q} := by
         refine ⟨fun y ↦ ?_⟩
-        have hmem : ⟨y.1.1.support, support_mem K y.1⟩ ∈ rem Q :=
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2⟩
+        have hmem : ⟨y.val.val.support, support_mem K y.val⟩ ∈ rem Q :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property⟩
         rw [hne] at hmem
         exact Finset.notMem_empty _ hmem
       exact powerSeries_sym_of_isEmpty _
@@ -1397,18 +1407,19 @@ theorem powerSeries_sym_of_pi_real
   obtain ⟨n, S, T, hScomp, hSsa, hTsub, hTclosed, hTsa, ⟨Φ⟩⟩ := hX
   obtain ⟨v, K, Ψ, P, _, hP_iff⟩ := AlgebraicGeometry.exists_triangulation_compact_semialgebraic
     hScomp hSsa (k := 1) (T := fun _ ↦ T) (fun _ ↦ hTsub) (fun _ ↦ hTclosed) (fun _ ↦ hTsa)
-  let e : X ≃ₜ ↥{y : Realization K | y.1.support ∉ P 0} :=
+  let e : X ≃ₜ ↥{y : Realization K | y.val.support ∉ P 0} :=
     Φ.trans
-      { toFun z := ⟨Ψ.symm ⟨z.1, z.2.1⟩, fun hP ↦ z.2.2 (by
-          have hmem := (hP_iff 0 (Ψ.symm ⟨z.1, z.2.1⟩)).mpr hP
+      { toFun z := ⟨Ψ.symm ⟨z.val, z.property.1⟩, fun hP ↦ z.property.2 (by
+          have hmem := (hP_iff 0 (Ψ.symm ⟨z.val, z.property.1⟩)).mpr hP
           rwa [Ψ.apply_symm_apply] at hmem)⟩
-        invFun y := ⟨(Ψ y.1).1, (Ψ y.1).2, fun hT ↦ y.2 ((hP_iff 0 y.1).mp hT)⟩
+        invFun y := ⟨(Ψ y.val).val, (Ψ y.val).property, fun hT ↦ y.property
+            ((hP_iff 0 y.val).mp hT)⟩
         left_inv z := Subtype.ext (by
-          dsimp only; exact congrArg Subtype.val (Ψ.apply_symm_apply ⟨z.1, z.2.1⟩))
-        right_inv y := Subtype.ext (Ψ.symm_apply_apply y.1)
+          dsimp only; exact congrArg Subtype.val (Ψ.apply_symm_apply ⟨z.val, z.property.1⟩))
+        right_inv y := Subtype.ext (Ψ.symm_apply_apply y.val)
         continuous_toFun := by fun_prop
         continuous_invFun := by fun_prop }
-  have hsym_eq : symEulerSeries X = symEulerSeries ↥{y : Realization K | y.1.support ∉ P 0} := by
+  have hsym_eq : symEulerSeries X = symEulerSeries ↥{y : Realization K | y.val.support ∉ P 0} := by
     ext m
     simp only [symEulerSeries, PowerSeries.coeff_mk]
     exact Homeomorph.compactSupportEulerChar_eq (Homeomorph.symCongr e m)

@@ -200,7 +200,7 @@ theorem isProjectiveFree_zmod_four_quotient_span_two :
   have h2c : (2 : ZMod 4) • (⟨x, hx⟩ : C) = 0 := Subtype.ext (h2q x)
   have hs_mem : ∀ z, s ⟨x, hx⟩ z ∈ Ideal.span ({(2 : ZMod 4)} : Set (ZMod 4)) := fun z ↦ by
     have hz := congrArg (fun f ↦ f z) (s.map_smul (2 : ZMod 4) ⟨x, hx⟩)
-    rw [h2c, map_zero, Finsupp.zero_apply, Finsupp.smul_apply, smul_eq_mul] at hz
+    rw [h2c, map_zero, zero_apply, smul_apply, smul_eq_mul] at hz
     have hdiv : ∀ b : ZMod 4, (2 : ZMod 4) * b = 0 →
         b ∈ Ideal.span ({(2 : ZMod 4)} : Set (ZMod 4)) := fun b hb ↦ by
       fin_cases b
@@ -213,7 +213,7 @@ theorem isProjectiveFree_zmod_four_quotient_span_two :
     refine Finset.sum_eq_zero fun z _ ↦ ?_
     obtain ⟨k, hk⟩ := Ideal.mem_span_singleton.mp (hs_mem z)
     rw [hk, mul_comm, mul_smul]
-    exact Subtype.ext (by simp [h2q z.1])
+    exact Subtype.ext (by simp [h2q z.val])
   have hlin := hs ⟨x, hx⟩
   rw [Finsupp.linearCombination_apply, Finsupp.sum, hsum] at hlin
   exact congrArg Subtype.val hlin.symm
@@ -290,7 +290,7 @@ theorem indecomposableMultiplicity_eq_zero_of_isProjectiveFree {U₀ P : Type*}
     [AddCommGroup P] [Module R P] [Module.Projective R P] (hU₀ : IsProjectiveFree R U₀) :
     TauCeti.indecomposableMultiplicity R U₀ P = 0 := by
   obtain ⟨s, hs, hsi, hsup⟩ :=
-    TauCeti.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := R) (⊤ : Submodule R U₀)
+    Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := R) (⊤ : Submodule R U₀)
   rw [← TauCeti.decompositionMultiplicity_eq_indecomposableMultiplicity_of_supIndep hs hsi hsup]
   exact decompositionMultiplicity_eq_zero_of_isProjectiveFree hU₀ hs hsi hsup
 
@@ -326,12 +326,14 @@ theorem exists_isCompl_isProjectiveFree_projective {M : Type*} [AddCommGroup M] 
     Module.Projective.of_equiv (C.equivMapOfInjective U₀.subtype U₀.injective_subtype)
   have hCP_disj : Disjoint C' P := hcompl.disjoint.mono_left (Submodule.map_subtype_le U₀ C)
   let cop : (C' × P) →ₗ[R] ↥(C' ⊔ P) :=
-    (C'.subtype.coprod P.subtype).codRestrict (C' ⊔ P) fun p ↦ Submodule.add_mem_sup p.1.2 p.2.2
+    (C'.subtype.coprod P.subtype).codRestrict (C' ⊔ P) fun p ↦
+      Submodule.add_mem_sup p.1.property p.2.property
   have hcop_bij : Function.Bijective cop := by
     refine ⟨fun ⟨c₁, p₁⟩ ⟨c₂, p₂⟩ h ↦ ?_, fun ⟨z, hz⟩ ↦ ?_⟩
     · have hval : (c₁ : M) + p₁ = c₂ + p₂ := congrArg Subtype.val h
-      have hc0 : (c₁ : M) - c₂ ∈ C' ⊓ P := ⟨C'.sub_mem c₁.2 c₂.2,
-        sub_eq_sub_iff_add_eq_add.mpr (hval.trans (add_comm _ _)) ▸ P.sub_mem p₂.2 p₁.2⟩
+      have hc0 : (c₁ : M) - c₂ ∈ C' ⊓ P := ⟨C'.sub_mem c₁.property c₂.property,
+        sub_eq_sub_iff_add_eq_add.mpr (hval.trans
+          (add_comm _ _)) ▸ P.sub_mem p₂.property p₁.property⟩
       rw [hCP_disj.eq_bot, Submodule.mem_bot] at hc0
       have hc_val : (c₁ : M) = c₂ := sub_eq_zero.mp hc0
       exact Prod.ext (Subtype.ext hc_val) (Subtype.ext (add_left_cancel (hc_val ▸ hval)))
@@ -343,7 +345,7 @@ theorem exists_isCompl_isProjectiveFree_projective {M : Type*} [AddCommGroup M] 
   have hD'_lt : D' < U₀ := by
     refine lt_of_le_of_ne (Submodule.map_subtype_le U₀ D) fun hEq ↦ hC_ne ?_
     refine (Submodule.eq_bot_iff _).mpr fun c hc ↦ ?_
-    have hc0 : (c : M) ∈ D' ⊓ C' := ⟨hEq.symm ▸ c.2, Submodule.mem_map_of_mem hc⟩
+    have hc0 : (c : M) ∈ D' ⊓ C' := ⟨hEq.symm ▸ c.property, Submodule.mem_map_of_mem hc⟩
     rw [hDC_disj.eq_bot, Submodule.mem_bot] at hc0
     exact Subtype.ext hc0
   exact hmin D' ⟨C' ⊔ P, isCompl_map_subtype_sup hcompl hCD.symm,
@@ -416,16 +418,17 @@ private noncomputable def equivProjectiveSummands {A B M : Type*}
     (hsiA : sA.SupIndep id) (hsupA : sA.sup id = ⊤)
     (hsiB : sB.SupIndep id) (hsupB : sB.sup id = ⊤) :
     ↥sB ≃ {Q : ↥(sA.image (Submodule.map fA) ∪ sB.image (Submodule.map fB)) //
-      Module.Projective R Q.1} := by
+      Module.Projective R Q.val} := by
   classical
   let s := sA.image (Submodule.map fA) ∪ sB.image (Submodule.map fB)
-  have hmem : ∀ Q : ↥s, Q.1 ∈ sB.image (Submodule.map fB) ↔ Module.Projective R Q.1 := fun Q ↦ by
+  have hmem : ∀ Q : ↥s, Q.val ∈ sB.image (Submodule.map fB) ↔ Module.Projective R Q.val :=
+    fun Q ↦ by
     refine ⟨fun hQ ↦ ?_, fun hpr ↦ ?_⟩
     · obtain ⟨N, hN, hNQ⟩ := Finset.mem_image.mp hQ
       rw [← hNQ]
       have : Module.Projective R N := projective_of_isCompl (hsiB.isCompl_sup_erase hsupB hN)
       exact Module.Projective.of_equiv (Submodule.equivMapOfInjective fB hfB N)
-    · rcases Finset.mem_union.mp Q.2 with hU | hP
+    · rcases Finset.mem_union.mp Q.property with hU | hP
       · exfalso
         obtain ⟨N, hN, hNQ⟩ := Finset.mem_image.mp hU
         rw [← hNQ] at hpr
@@ -434,15 +437,16 @@ private noncomputable def equivProjectiveSummands {A B M : Type*}
             (Module.Projective.of_equiv (Submodule.equivMapOfInjective fA hfA N).symm))
       · exact hP
   exact
-    { toFun := fun b ↦ ⟨⟨b.1.map fB, Finset.mem_union_right _ (Finset.mem_image_of_mem _ b.2)⟩,
-        (hmem _).mp (Finset.mem_image_of_mem _ b.2)⟩
+    { toFun := fun b ↦ ⟨⟨b.val.map fB,
+      Finset.mem_union_right _ (Finset.mem_image_of_mem _ b.property)⟩,
+        (hmem _).mp (Finset.mem_image_of_mem _ b.property)⟩
       invFun := fun q ↦
-        have hq := (hmem q.1).mpr q.2
+        have hq := (hmem q.val).mpr q.property
         ⟨(Finset.mem_image.mp hq).choose, (Finset.mem_image.mp hq).choose_spec.1⟩
       left_inv := fun b ↦ Subtype.ext <| Submodule.map_injective_of_injective hfB
-        (Finset.mem_image.mp (Finset.mem_image_of_mem (Submodule.map fB) b.2)).choose_spec.2
+        (Finset.mem_image.mp (Finset.mem_image_of_mem (Submodule.map fB) b.property)).choose_spec.2
       right_inv := fun q ↦ Subtype.ext <| Subtype.ext
-        (Finset.mem_image.mp ((hmem q.1).mpr q.2)).choose_spec.2 }
+        (Finset.mem_image.mp ((hmem q.val).mpr q.property)).choose_spec.2 }
 
 /-- **Uniqueness of the Projective Part**: for Artinian `R`-modules `U₀, P` and Artinian and
 Noetherian `R`-modules `U₀', P'` with `U₀, U₀'` projective-free and `P, P'` projective, any
@@ -459,13 +463,13 @@ theorem nonempty_linearEquiv_right_of_isProjectiveFree_prod_projective
     Nonempty (P ≃ₗ[R] P') := by
   classical
   obtain ⟨sU₀, hsU₀, hsiU₀, hsupU₀⟩ :=
-    TauCeti.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := R) (⊤ : Submodule R U₀)
+    Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := R) (⊤ : Submodule R U₀)
   obtain ⟨sP, hsP, hsiP, hsupP⟩ :=
-    TauCeti.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := R) (⊤ : Submodule R P)
+    Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := R) (⊤ : Submodule R P)
   obtain ⟨sU₀', hsU₀', hsiU₀', hsupU₀'⟩ :=
-    TauCeti.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := R) (⊤ : Submodule R U₀')
+    Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := R) (⊤ : Submodule R U₀')
   obtain ⟨sP', hsP', hsiP', hsupP'⟩ :=
-    TauCeti.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := R) (⊤ : Submodule R P')
+    Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := R) (⊤ : Submodule R P')
   let fU₀ : U₀ →ₗ[R] U₀' × P' := e.toLinearMap ∘ₗ LinearMap.inl R U₀ P
   let fP : P →ₗ[R] U₀' × P' := e.toLinearMap ∘ₗ LinearMap.inr R U₀ P
   have hfU₀ : Function.Injective fU₀ := e.injective.comp LinearMap.inl_injective
@@ -489,18 +493,19 @@ theorem nonempty_linearEquiv_right_of_isProjectiveFree_prod_projective
   let eImg₂ := equivProjectiveSummands hU₀'
     (fA := LinearMap.inl R U₀' P') (fB := LinearMap.inr R U₀' P')
     LinearMap.inl_injective LinearMap.inr_injective hsU₀' hsiU₀' hsupU₀' hsiP' hsupP'
-  let σProj := Equiv.subtypeEquiv σ (p := fun Q ↦ Module.Projective R Q.1)
-    (q := fun Q' ↦ Module.Projective R Q'.1) fun Q ↦
+  let σProj := Equiv.subtypeEquiv σ (p := fun Q ↦ Module.Projective R Q.val)
+    (q := fun Q' ↦ Module.Projective R Q'.val) fun Q ↦
       ⟨fun hQ ↦ by have := hQ; exact Module.Projective.of_equiv (hσ Q).some,
        fun hQ' ↦ by have := hQ'; exact Module.Projective.of_equiv (hσ Q).some.symm⟩
   let τ : ↥sP ≃ ↥sP' := eImg₁.trans (σProj.trans eImg₂.symm)
   have hτ_iso : ∀ b : ↥sP, ↥(b : Submodule R P) ≃ₗ[R] ↥(τ b : Submodule R P') := fun b ↦ by
-    have hEq : (eImg₂ (τ b)).1 = σ (eImg₁ b).1 :=
+    have hEq : (eImg₂ (τ b)).val = σ (eImg₁ b).val :=
       congrArg Subtype.val (eImg₂.apply_symm_apply (σProj (eImg₁ b)))
-    let eq₁ : b.1 ≃ₗ[R] (eImg₁ b).1.1 := Submodule.equivMapOfInjective fP hfP b.1
-    let eq₂ : (eImg₂ (τ b)).1.1 ≃ₗ[R] (τ b).1 :=
-      (Submodule.equivMapOfInjective (LinearMap.inr R U₀' P') LinearMap.inr_injective (τ b).1).symm
-    exact eq₁.trans (((hσ (eImg₁ b).1).some.trans
+    let eq₁ : b.val ≃ₗ[R] (eImg₁ b).val.val := Submodule.equivMapOfInjective fP hfP b.val
+    let eq₂ : (eImg₂ (τ b)).val.val ≃ₗ[R] (τ b).val :=
+      (Submodule.equivMapOfInjective (LinearMap.inr R U₀' P') LinearMap.inr_injective
+        (τ b).val).symm
+    exact eq₁.trans (((hσ (eImg₁ b).val).some.trans
       (LinearEquiv.ofEq _ _ (congrArg Subtype.val hEq.symm))).trans eq₂)
   exact ⟨(piEquivOfSupIndep hsiP hsupP).symm.trans
     (((LinearEquiv.piCongrRight hτ_iso).trans
@@ -563,7 +568,7 @@ theorem indecomposableMultiplicity_ne_zero_iff_exists_split
   · intro hne
     classical
     obtain ⟨s, hs, hsi, hsup⟩ :=
-      exists_finset_isIndecomposableModule_supIndep_sup_eq (A := R) (⊤ : Submodule R U)
+      Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := R) (⊤ : Submodule R U)
     rw [← decompositionMultiplicity_eq_indecomposableMultiplicity_of_supIndep hs hsi hsup,
       decompositionMultiplicity_def] at hne
     have hnonempty : Nonempty {Q : Submodule R U // Q ∈ s ∧ Nonempty (↥Q ≃ₗ[R] P)} := by
@@ -625,8 +630,8 @@ private def piDomainLinearEquiv (k : Type*) [Semiring k] {A : Type*} [Semiring A
 private def piSubtypeLinearEquiv (k : Type*) [Semiring k] {α : Type*} (p : α → Prop)
     [DecidablePred p] (M : α → Type*) [∀ a, AddCommMonoid (M a)] [∀ a, Module k (M a)]
     (h0 : ∀ a, ¬ p a → Subsingleton (M a)) :
-    (∀ a, M a) ≃ₗ[k] (∀ a : {a // p a}, M a.1) where
-  toFun f a := f a.1
+    (∀ a, M a) ≃ₗ[k] (∀ a : {a // p a}, M a.val) where
+  toFun f a := f a.val
   invFun g a := if ha : p a then g ⟨a, ha⟩ else 0
   left_inv f := funext fun a ↦ by
     by_cases ha : p a
@@ -711,7 +716,7 @@ theorem IsProjectiveCover.nonempty_linearMap_linearEquiv_pi_end
       (Fin (indecomposableMultiplicity A Q P_T) → Module.End A T)) := by
   classical
   obtain ⟨s, hs, hsi, hsup⟩ :=
-    exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A Q)
+    Submodule.exists_finset_isIndecomposableModule_supIndep_sup_eq (A := A) (⊤ : Submodule A Q)
   have hInt : DirectSum.IsInternal (fun P : s ↦ (P : Submodule A Q)) :=
     (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
       ⟨hsi.independent, by simpa only [Finset.sup_eq_iSup, iSup_subtype, id_eq] using hsup⟩
@@ -719,23 +724,23 @@ theorem IsProjectiveCover.nonempty_linearMap_linearEquiv_pi_end
     (DirectSum.linearEquivFunOnFintype A ↥s (fun P : s ↦ ↥(P : Submodule A Q))).symm.trans
       (LinearEquiv.ofBijective (DirectSum.coeLinearMap (fun P : s ↦ (P : Submodule A Q))) hInt)
   have hP_proj : ∀ P : s, Module.Projective A ↥(P : Submodule A Q) := fun P ↦ by
-    have hc : IsCompl (P : Submodule A Q) ((s.erase P.1).sup id) :=
-      hsi.isCompl_sup_erase hsup P.2
+    have hc : IsCompl (P : Submodule A Q) ((s.erase P.val).sup id) :=
+      hsi.isCompl_sup_erase hsup P.property
     let r : Q →ₗ[A] ↥(P : Submodule A Q) :=
-      (LinearMap.fst A ↥(P : Submodule A Q) ↥((s.erase P.1).sup id)).comp
+      (LinearMap.fst A ↥(P : Submodule A Q) ↥((s.erase P.val).sup id)).comp
         (Submodule.prodEquivOfIsCompl _ _ hc).symm.toLinearMap
     exact Module.Projective.of_split (P : Submodule A Q).subtype r (by ext x; simp [r])
   let p : ↥s → Prop := fun P ↦ Nonempty (↥(P : Submodule A Q) ≃ₗ[A] P_T)
   let eStep1 : (Q →ₗ[A] T) ≃ₗ[k] (∀ P : ↥s, (↥(P : Submodule A Q) →ₗ[A] T)) :=
     (LinearEquiv.congrLeft T k eQ.symm).trans (piDomainLinearEquiv k)
   let eStep2 : (∀ P : ↥s, (↥(P : Submodule A Q) →ₗ[A] T)) ≃ₗ[k]
-      (∀ P : {P : ↥s // p P}, (↥(P.1 : Submodule A Q) →ₗ[A] T)) :=
+      (∀ P : {P : ↥s // p P}, (↥(P.val : Submodule A Q) →ₗ[A] T)) :=
     piSubtypeLinearEquiv k p (fun P : ↥s ↦ (↥(P : Submodule A Q) →ₗ[A] T)) fun P hnp ↦ by
       have _ := hP_proj P
-      exact hf.subsingleton_linearMap_of_isEmpty_linearEquiv (hs P.1 P.2)
+      exact hf.subsingleton_linearMap_of_isEmpty_linearEquiv (hs P.val P.property)
         (not_nonempty_iff.mp hnp)
-  let eIso : ∀ P : {P : ↥s // p P}, (↥(P.1 : Submodule A Q) →ₗ[A] T) ≃ₗ[k] Module.End A T :=
-    fun P ↦ (LinearEquiv.congrLeft T k P.2.some).trans
+  let eIso : ∀ P : {P : ↥s // p P}, (↥(P.val : Submodule A Q) →ₗ[A] T) ≃ₗ[k] Module.End A T :=
+    fun P ↦ (LinearEquiv.congrLeft T k P.property.some).trans
       (hf.homEquivOfIsSemisimpleModule k (T := T)).symm
   have hcard : Fintype.card {P : ↥s // p P} = indecomposableMultiplicity A Q P_T := by
     rw [← decompositionMultiplicity_eq_indecomposableMultiplicity_of_supIndep hs hsi hsup,

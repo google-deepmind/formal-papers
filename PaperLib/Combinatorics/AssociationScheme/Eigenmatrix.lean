@@ -119,9 +119,7 @@ lemma trace_eq_multiplicity (hE : hA.IsPrimitiveIdempotentBasis j₀ E) (j : J) 
     ⟨fun v ↦ LinearMap.mem_range_self _ v, fun v ⟨w, hw⟩ ↦ by
       rw [← hw, Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec,
         hE.mul_self j]⟩
-  have htr : LinearMap.trace ℂ (X → ℂ) (E j).mulVecLin = (E j).trace := by
-    rw [← Matrix.trace_toLin'_eq]; rfl
-  rw [← htr, AssociationScheme.multiplicity_def, hproj.trace]
+  rw [← Matrix.trace_mulVecLin_eq, AssociationScheme.multiplicity_def, hproj.trace]
 
 /-- Every primitive idempotent has positive multiplicity $m_j \ge 1$. -/
 lemma multiplicity_pos (hE : hA.IsPrimitiveIdempotentBasis j₀ E) (j : J) :
@@ -164,7 +162,7 @@ lemma adj_mul_idempotent (hE : hA.IsPrimitiveIdempotentBasis j₀ E) (i : I) (j 
     LinearIndependent.of_comp (Submodule.subtype hA.boseMesnerSubmodule) hE.linearIndependent
   have hvE_top : ⊤ ≤ Submodule.span ℂ (Set.range vE) := by
     intro x _
-    have hx : (x : Matrix X X ℂ) ∈ Submodule.span ℂ (Set.range E) := hE.span_eq.symm ▸ x.2
+    have hx : (x : Matrix X X ℂ) ∈ Submodule.span ℂ (Set.range E) := hE.span_eq.symm ▸ x.property
     have hmap : Submodule.map (Submodule.subtype hA.boseMesnerSubmodule)
         (Submodule.span ℂ (Set.range vE)) = Submodule.span ℂ (Set.range E) := by
       rw [Submodule.map_span, ← Set.range_comp]; rfl
@@ -641,15 +639,15 @@ theorem existsUnique_eq_firstEigenmatrix_row (hE : hA.IsPrimitiveIdempotentBasis
     rw [h1, hφ_adj, hv₀]
   have hφ_mul : ∀ M N : hA.boseMesnerSubmodule,
       φ ⟨(M : Matrix X X ℂ) * (N : Matrix X X ℂ),
-        hA.mul_mem_boseMesnerSubmodule M.2 N.2⟩ = φ M * φ N := fun M N ↦ by
-    obtain ⟨c, hc⟩ := hA.mem_boseMesnerSubmodule_iff.mp M.2
-    obtain ⟨d, hd⟩ := hA.mem_boseMesnerSubmodule_iff.mp N.2
+        hA.mul_mem_boseMesnerSubmodule M.property N.property⟩ = φ M * φ N := fun M N ↦ by
+    obtain ⟨c, hc⟩ := hA.mem_boseMesnerSubmodule_iff.mp M.property
+    obtain ⟨d, hd⟩ := hA.mem_boseMesnerSubmodule_iff.mp N.property
     have hMeq : M = ∑ i, c i • ⟨A i, hA.apply_mem_boseMesnerSubmodule i⟩ :=
       Subtype.ext (by simpa using hc)
     have hNeq : N = ∑ r, d r • ⟨A r, hA.apply_mem_boseMesnerSubmodule r⟩ :=
       Subtype.ext (by simpa using hd)
     have hprod : (⟨(M : Matrix X X ℂ) * (N : Matrix X X ℂ),
-        hA.mul_mem_boseMesnerSubmodule M.2 N.2⟩ : hA.boseMesnerSubmodule) =
+        hA.mul_mem_boseMesnerSubmodule M.property N.property⟩ : hA.boseMesnerSubmodule) =
         ∑ i, ∑ r, (c i * d r) • ∑ s, (intersectionNumber A i r s : ℂ) •
           (⟨A s, hA.apply_mem_boseMesnerSubmodule s⟩ : hA.boseMesnerSubmodule) := by
       apply Subtype.ext

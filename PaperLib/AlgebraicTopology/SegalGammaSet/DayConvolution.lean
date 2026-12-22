@@ -34,6 +34,12 @@ instantiation $HR$.
   `SegalGammaSet.emCommSAlgebraOverSpm_int_tensor_neg_one`: commutative $\mathbb{S}$-algebras
   over $K$, the relative Lydakis--Day tensor product $A \otimes_K B$, and the
   $\mathbb{S}[\pm 1]$-algebra structure on $HR$.
+
+## References
+
+* Alain Connes, Caterina Consani, *The Absolute Twistor Line and the Geometry of
+  $\overline{\text{Spec}\, \mathbf Z}$*, arXiv:2609.00299 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -1173,20 +1179,20 @@ def homEquiv (A : SAlgebra.{u}) (c : Congruence A) (B : SAlgebra.{u}) :
   toFun ψ := ⟨mkHom A c ≫ ψ, fun h ↦ by
     change ψ.toHom.app _ ((mkHom A c).toHom.app _ _) = ψ.toHom.app _ ((mkHom A c).toHom.app _ _)
     rw [mkHom_toHom_app, mkHom_toHom_app, _root_.Quotient.sound h]⟩
-  invFun φ := liftHom c φ.1 φ.2
+  invFun φ := liftHom c φ.val φ.property
   left_inv ψ := hom_ext fun k z ↦ _root_.Quotient.inductionOn z fun _ ↦ rfl
-  right_inv φ := Subtype.ext (mkHom_comp_liftHom c φ.1 φ.2)
+  right_inv φ := Subtype.ext (mkHom_comp_liftHom c φ.val φ.property)
 
 /-- Forward evaluation of `SAlgebra.Quotient.homEquiv`. -/
 @[simp, grind =] lemma homEquiv_apply (A : SAlgebra.{u}) (c : Congruence A) (B : SAlgebra.{u})
     (ψ : Quotient A c ⟶ B) :
-    (homEquiv A c B ψ).1 = mkHom A c ≫ ψ := rfl
+    (homEquiv A c B ψ).val = mkHom A c ≫ ψ := rfl
 
 /-- Inverse evaluation of `SAlgebra.Quotient.homEquiv`. -/
 @[simp, grind =] lemma homEquiv_symm_apply (A : SAlgebra.{u}) (c : Congruence A) (B : SAlgebra.{u})
     (φ : {φ : A ⟶ B //
       ∀ {k : ℕ} {x y : A.obj k}, (c.r k).r x y → φ.toHom.app k x = φ.toHom.app k y}) :
-    (homEquiv A c B).symm φ = liftHom c φ.1 φ.2 := rfl
+    (homEquiv A c B).symm φ = liftHom c φ.val φ.property := rfl
 
 end Quotient
 

@@ -38,6 +38,11 @@ ${}_4F_3(1)$ hypergeometric sums. All declarations are proved under standard Lea
   terminating ${}_4\phi_3$ to `Hypergeometric.terminating4F3One`.
 * `Hypergeometric.terminating3Phi2_two_rat`, `Hypergeometric.terminating4Phi3_two_rat`:
   explicit rational degree-$2$ evaluations witnessing nontriviality.
+
+## References
+
+* Iván Area, *Bernstein-type bases on $q$-quadratic lattices and Askey--Wilson / $q$-Racah
+  connection coefficients*, arXiv:2608.04802 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,7 +95,7 @@ private lemma q_chu_pascal_step {K : Type*} [Field K] {q : K} (hq : q ≠ 0) (m 
     simpa [hexp] using (zpow_add_one₀ hq (-((m + 1 : ℕ) : ℤ))).symm
   have hinv : q ^ (-((m + 1 : ℕ) : ℤ)) = q ^ (-(m : ℤ)) * q⁻¹ := by
     rw [← hshift, mul_assoc, mul_inv_cancel₀ hq, mul_one]
-  rw [TauCeti.qPochhammer_succ_left (q ^ (-((m + 1 : ℕ) : ℤ))) q k, hshift, hinv,
+  rw [TauCeti.qPochhammer_succ' (q ^ (-((m + 1 : ℕ) : ℤ))) q k, hshift, hinv,
     TauCeti.qPochhammer_succ (q ^ (-(m : ℤ))) q k, TauCeti.qPochhammer_succ q q k, pow_succ]
   field_simp [hqk0, hstep_ne, hq]
   ring
@@ -331,7 +336,7 @@ theorem terminating4Phi3_one_upper2 (m : ℕ) (a₁ a₃ b₁ b₂ b₃ q z : K)
   · simp
   · intro k _ hk
     obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-    simp [TauCeti.qPochhammer_one_left_succ]
+    simp [TauCeti.qPochhammer_one_left]
   · simp
 
 /-- Symmetry of `Hypergeometric.terminating4Phi3` under swapping `a₂` and `a₃`. -/
@@ -406,7 +411,7 @@ theorem terminating3Phi2_one_upper2 (m : ℕ) (a₁ b₁ b₂ q z : K) :
   · simp
   · intro k _ hk
     obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-    simp [TauCeti.qPochhammer_one_left_succ]
+    simp [TauCeti.qPochhammer_one_left]
   · simp
 
 /-- The terminating `${}_2\phi_1(q^{-m}, a_1; b_1; q, z)$` basic hypergeometric sum. -/
@@ -460,9 +465,9 @@ theorem terminating2Phi1_q_eq {m : ℕ} {a c q : K} (hq : q ≠ 0) (ha : a ≠ 0
     have hc_step : 1 - c * q ^ m ≠ 0 :=
       right_ne_zero_of_mul (TauCeti.qPochhammer_succ c q m ▸ hc)
     have hc_left : 1 - c ≠ 0 :=
-      left_ne_zero_of_mul (TauCeti.qPochhammer_succ_left c q m ▸ hc)
+      left_ne_zero_of_mul (TauCeti.qPochhammer_succ' c q m ▸ hc)
     have hcq_m : TauCeti.qPochhammer (c * q) q m ≠ 0 :=
-      right_ne_zero_of_mul (TauCeti.qPochhammer_succ_left c q m ▸ hc)
+      right_ne_zero_of_mul (TauCeti.qPochhammer_succ' c q m ▸ hc)
     have hterm : ∀ k ∈ Finset.range (m + 1),
         ((TauCeti.qPochhammer (q ^ (-((m + 1 : ℕ) : ℤ))) q (k + 1) *
             TauCeti.qPochhammer a q (k + 1)) * q ^ (k + 1)) /
@@ -488,7 +493,7 @@ theorem terminating2Phi1_q_eq {m : ℕ} {a c q : K} (hq : q ≠ 0) (ha : a ≠ 0
       rw [hdiv1, hpas, sub_mul]
       congr 1
       · ring
-      · rw [TauCeti.qPochhammer_succ_left a q k, TauCeti.qPochhammer_succ_left c q k]
+      · rw [TauCeti.qPochhammer_succ' a q k, TauCeti.qPochhammer_succ' c q k]
         field_simp [hc_left]
     rw [terminating2Phi1_eq_sum_range, sum_range_succ', sum_congr rfl hterm, sum_sub_distrib,
       ← mul_sum]
@@ -536,7 +541,7 @@ theorem terminating2Phi1_q_eq {m : ℕ} {a c q : K} (hq : q ≠ 0) (ha : a ≠ 0
         field_simp [hc_left, hcq_m]
       rw [hfactor, hqm]
       ring
-    rw [hsecond, ← TauCeti.qPochhammer_succ_left c q m,
+    rw [hsecond, ← TauCeti.qPochhammer_succ' c q m,
       TauCeti.qPochhammer_succ (c / a) q m, TauCeti.qPochhammer_succ c q m]
     field_simp [hc_m, hc_step, ha]
     ring

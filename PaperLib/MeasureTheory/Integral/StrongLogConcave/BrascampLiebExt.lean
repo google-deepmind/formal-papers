@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Probability.Moments.Covariance
 public import TauCeti.Probability.Concentration.Poincare.LogSobolev
 
-import PaperLib.MeasureTheory.Integral.StrongLogConcave.Covariance
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
@@ -20,10 +19,11 @@ import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
-import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.FDeriv
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
-import TauCeti.Probability.Concentration.Poincare.Lipschitz
 
 /-!
 # Brascamp--Lieb Variance and Covariance Inequalities for Log-Concave Measures
@@ -58,6 +58,9 @@ real inner product space $E$, proved under standard Lean axioms.
 * H. J. Brascamp and E. H. Lieb, J. Funct. Anal. 22 (1976), 366--389.
 * S. G. Bobkov and M. Ledoux, Geom. Funct. Anal. 10 (2000), 1028--1052.
 * E. A. Carlen, D. Cordero-Erausquin, and E. H. Lieb, J. Funct. Anal. 265 (2013), 1983--1995.
+* Sahani Pathiraja, Wilhelm Stannat, *Analysis of the feedback particle filter with diffusion
+  map based approximation of the gain*, arXiv:2109.02761 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -228,7 +231,7 @@ private lemma poincare_variance_le_of_contDiff_one_hasCompactSupport {E : Type*}
   have hu_smooth (n : ℕ) : ContDiff ℝ ∞ (u_n n) :=
     (ρ n).hasCompactSupport_normed.contDiff_convolution_left
       (ContinuousLinearMap.lsmul ℝ ℝ) (ρ n).contDiff_normed hu.continuous.locallyIntegrable
-  have hu_bdd (n : ℕ) (x : E) : ‖u_n n x‖ ≤ M := (ρ n).norm_normed_convolution_le hM x
+  have hu_bdd (n : ℕ) (x : E) : ‖u_n n x‖ ≤ M := (ρ n).norm_normed_convolution_le (.of_forall hM) x
   have hdu_eq (n : ℕ) (x : E) : fderiv ℝ (u_n n) x =
       ((ρ n).normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] fderiv ℝ u) x := by
     ext v; rw [huc.fderiv_convolution_right_apply (ContinuousLinearMap.lsmul ℝ ℝ)
@@ -240,7 +243,7 @@ private lemma poincare_variance_le_of_contDiff_one_hasCompactSupport {E : Type*}
         (ρ n).hasCompactSupport_normed.smul_right)
     exact (ContinuousLinearMap.integral_apply hf_int v).symm
   have hdu_bdd (n : ℕ) (x : E) : ‖fderiv ℝ (u_n n) x‖ ≤ L := by
-    rw [hdu_eq n x]; exact (ρ n).norm_normed_convolution_le hL x
+    rw [hdu_eq n x]; exact (ρ n).norm_normed_convolution_le (.of_forall hL) x
   have hu_memLp (n : ℕ) : MemLp (u_n n) 2 μ :=
     MemLp.of_bound (hu_smooth n).continuous.aestronglyMeasurable M (.of_forall (hu_bdd n))
   have hvar := tendsto_variance_of_bound (memLp_const (μ := μ) M)
@@ -1407,9 +1410,7 @@ theorem gaussian_brascampLieb_eq {κ : ℝ} (hκ : 0 < κ) :
       fun _ ↦ 0 by ext x; simp [V, Real.norm_eq_abs, sq_abs]]
     exact convexOn_const 0 convex_univ
   have hfd1 : fderiv ℝ V = fun x : ℝ ↦ (κ * x) • ContinuousLinearMap.id ℝ ℝ := funext fun x ↦ by
-    have h1 : HasDerivAt V (κ * x) x :=
-      ((hasDerivAt_pow 2 x).const_mul (κ / 2)).congr_deriv (by ring)
-    ext; rw [h1.hasFDerivAt.fderiv]; simp [smul_eq_mul]
+    ext; rw [((hasDerivAt_pow 2 x).const_mul (κ / 2)).hasFDerivAt.fderiv]; simp [smul_eq_mul]; ring
   have hfd2 (x v w : ℝ) : fderiv ℝ (fderiv ℝ V) x v w = κ * v * w := by
     have h1 : HasDerivAt (fun z : ℝ ↦ κ * z) κ x := by simpa using (hasDerivAt_id x).const_mul κ
     rw [hfd1, (h1.smul_const (ContinuousLinearMap.id ℝ ℝ)).hasFDerivAt.fderiv]
@@ -1420,23 +1421,27 @@ theorem gaussian_brascampLieb_eq {κ : ℝ} (hκ : 0 < κ) :
   have hprob := hV_sc.isProbabilityMeasure_logConcaveMeasure hκ
   have hcov : ProbabilityTheory.covariance (id : ℝ → ℝ) (id : ℝ → ℝ) (logConcaveMeasure V) =
       1 / κ := by
-    rw [ProbabilityTheory.covariance_self measurable_id.aemeasurable,
-      ProbabilityTheory.variance_eq_integral measurable_id.aemeasurable]
-    have hcond := (condVariance_inner_quadratic_eq hκ (1 : ℝ)).2
-    rw [show logConcaveMeasure V Set.univ = 1 from measure_univ, ENNReal.toReal_one, inv_one,
-      one_mul, one_smul, Measure.restrict_univ] at hcond
-    simpa [RCLike.inner_apply, id_eq] using hcond
-  have hgrad_id (x : ℝ) : gradient (id : ℝ → ℝ) x = 1 := by
-    apply (InnerProductSpace.toDual ℝ ℝ).injective; ext
-    rw [toDual_gradient, fderiv_id, InnerProductSpace.toDual_apply_apply]; simp
+    let v : ℝ≥0 := ⟨1 / κ, by positivity⟩
+    have hv0 : v ≠ 0 := by rw [ne_eq, ← NNReal.coe_eq_zero]; exact (one_div_pos.mpr hκ).ne'
+    have hZ : ∫ x : ℝ, Real.exp (-V x) ∂volume = Real.sqrt (2 * Real.pi * (v : ℝ)) := by
+      rw [show (fun x : ℝ ↦ Real.exp (-V x)) = fun x ↦ Real.exp (-(κ / 2) * x ^ 2) from
+        funext fun x ↦ by simp [V, neg_mul], integral_gaussian]; congr 1
+      change Real.pi / (κ / 2) = 2 * Real.pi * (1 / κ); field_simp [hκ.ne']
+    have hmeas : logConcaveMeasure V = gaussianReal 0 v := by
+      rw [logConcaveMeasure_eq_withDensity_of_integral_eq hZ, gaussianReal_of_var_ne_zero 0 hv0]
+      congr 1; ext x; rw [gaussianPDF_def, gaussianPDFReal_def]; congr 1; simp only [sub_zero, V]
+      congr 2; change -((κ / 2) * x ^ 2) = -x ^ 2 / (2 * (1 / κ)); field_simp [hκ.ne']
+    rw [hmeas, ProbabilityTheory.covariance_self measurable_id.aemeasurable,
+      ProbabilityTheory.variance_id_gaussianReal]; rfl
+  have hgrad_id (x : ℝ) : gradient (id : ℝ → ℝ) x = 1 := (InnerProductSpace.toDual ℝ ℝ).injective
+    (by ext; rw [toDual_gradient, fderiv_id, InnerProductSpace.toDual_apply_apply]; simp)
   have hQ_eq (x : ℝ) : hessianInvQuad V x (gradient (id : ℝ → ℝ) x) = 1 / κ := by
     rw [hgrad_id x, hessianInvQuad_def]
     have hle : ∀ r ∈ Set.range (fun v : ℝ ↦ 2 * ⟪(1 : ℝ), v⟫ - fderiv ℝ (fderiv ℝ V) x v v),
         r ≤ 1 / κ := by
       rintro r ⟨v, rfl⟩; dsimp only; rw [hfd2, RCLike.inner_apply, conj_trivial, mul_one]
       have : 0 ≤ κ * (v - 1 / κ) ^ 2 := by positivity
-      have : κ * (v - 1 / κ) ^ 2 = κ * v * v - 2 * v + 1 / κ := by field_simp [hκ.ne']; ring
-      linarith
+      linarith [show κ * (v - 1 / κ) ^ 2 = κ * v * v - 2 * v + 1 / κ by field_simp [hκ.ne']; ring]
     exact le_antisymm (csSup_le (Set.range_nonempty _) hle) (le_csSup ⟨1 / κ, hle⟩ ⟨1 / κ, by
       dsimp only; rw [hfd2, RCLike.inner_apply, conj_trivial, mul_one]; field_simp [hκ.ne']; ring⟩)
   exact ⟨hV_sc, hpos, hcov, by simp [hQ_eq], by simp [fderiv_id]⟩
@@ -1449,27 +1454,44 @@ theorem exists_laplace_not_poincareInequality (C : ℝ) :
     ∃ ε : ℝ, 0 < ε ∧ StrongConvexOn Set.univ 0 (fun x : ℝ ↦ ε * |x|) ∧
       IsProbabilityMeasure (logConcaveMeasure (fun x : ℝ ↦ ε * |x|)) ∧
       ¬ (logConcaveMeasure (fun x : ℝ ↦ ε * |x|)).PoincareInequality C := by
-  obtain ⟨ε, hε, hV0, hprob, hgt⟩ := exists_laplace_variance_gt (max C 0)
-  refine ⟨ε, hε, hV0, hprob, fun hP ↦ ?_⟩
+  let ε : ℝ := (max C 0 + 1)⁻¹; have hε : 0 < ε := by positivity
   let μ := logConcaveMeasure (fun x : ℝ ↦ ε * |x|)
-  have hid_mem : MemLp (id : ℝ → ℝ) 2 μ := by
-    rw [memLp_two_iff_integrable_sq measurable_id.aestronglyMeasurable]; by_contra hnot
-    apply (lt_of_le_of_lt (le_max_right C 0) hgt).ne'
-    rw [ProbabilityTheory.variance_eq_integral measurable_id.aemeasurable]
-    refine integral_undef fun hint ↦ hnot ?_
-    have hlin := ((memLp_two_iff_integrable_sq
-      (measurable_id.sub measurable_const).aestronglyMeasurable).mpr hint).integrable one_le_two
-    have hid_int : Integrable (id : ℝ → ℝ) μ :=
-      (hlin.add (integrable_const (∫ y, y ∂μ))).congr (.of_forall fun x ↦ by dsimp [μ]; ring)
-    exact (show (fun x : ℝ ↦ (id x) ^ 2) = fun x ↦ (x - ∫ y, y ∂μ) ^ 2 +
-      (2 * ∫ y, y ∂μ) * x - (∫ y, y ∂μ) ^ 2 by ext x; simp [id_eq, μ]; ring) ▸
-      ((hint.add (hid_int.const_mul _)).sub (integrable_const _))
-  have hgrad_id (x : ℝ) : ‖fderiv ℝ (id : ℝ → ℝ) x‖ = 1 := by simp [fderiv_id]
-  have hle := hP.apply (id : ℝ → ℝ) contDiff_id hid_mem
-    (by simp_rw [hgrad_id]; exact memLp_const 1)
-  simp_rw [hgrad_id, one_pow, integral_const, probReal_univ, one_smul, mul_one] at hle
-  linarith [le_max_left C 0]
+  have hV := TauCeti.integrable_exp_neg_mul_abs hε
+  have hμ_eq := logConcaveMeasure_eq_tilted_neg (fun x : ℝ ↦ ε * |x|)
+  have _ : IsProbabilityMeasure μ := (show μ = _ from hμ_eq) ▸ isProbabilityMeasure_tilted hV
+  refine ⟨ε, hε, strongConvexOn_zero.mpr ((convexOn_univ_norm (E := ℝ)).smul hε.le),
+    inferInstance, fun hP ↦ ?_⟩
+  let f : ℝ → ℝ := fun x ↦ x ^ 2 * Real.exp (-(ε * |x|))
+  have hsq : Integrable f volume :=
+    (TauCeti.integrable_one_add_abs_rpow_mul_exp_neg_mul_abs 2 hε).mono'
+      (by fun_prop : Continuous f).aestronglyMeasurable (.of_forall fun x ↦ by
+      rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), Real.rpow_two]
+      exact mul_le_mul_of_nonneg_right (by nlinarith [abs_nonneg x, sq_abs x]) (Real.exp_pos _).le)
+  have hid_mem : MemLp (id : ℝ → ℝ) 2 μ := (memLp_two_iff_integrable_sq
+    measurable_id.aestronglyMeasurable).mpr <| by
+    rw [show μ = _ from hμ_eq, integrable_tilted_iff hV]
+    exact hsq.congr (.of_forall fun x ↦ by simp [f, mul_comm])
+  have hmean0 : ∫ x : ℝ, x ∂μ = 0 := by
+    have hodd : ∫ x : ℝ, (-x) ∂μ = ∫ x : ℝ, x ∂μ := by
+      simpa [μ, hμ_eq, integral_tilted, abs_neg] using Measure.integral_comp_mul_left
+        (fun x : ℝ ↦ (Real.exp (-(ε * |x|)) / ∫ y, Real.exp (-(ε * |y|)) ∂volume) • x) (-1)
+    rw [integral_neg] at hodd; linarith
+  have hvar_ge : (max C 0 + 1) ^ 2 ≤ ProbabilityTheory.variance (id : ℝ → ℝ) μ := by
+    rw [ProbabilityTheory.variance_eq_integral measurable_id.aemeasurable,
+      show ∫ y, (id : ℝ → ℝ) y ∂μ = 0 from hmean0]
+    simp only [id_eq, sub_zero, μ, hμ_eq, integral_tilted, smul_eq_mul,
+      TauCeti.integral_exp_neg_mul_abs hε, show (fun x : ℝ ↦ Real.exp (-(ε * |x|)) / (2 / ε) *
+        x ^ 2) = fun x ↦ (2 / ε)⁻¹ * f x from funext fun _ ↦ by dsimp [f]; ring, integral_const_mul]
+    exact (by dsimp [ε]; field_simp [hε.ne', (by positivity : 0 < max C 0 + 1).ne'] :
+      (max C 0 + 1) ^ 2 = (2 / ε)⁻¹ * (2 / ε ^ 3)).trans_le (mul_le_mul_of_nonneg_left
+      ((by simpa [Nat.factorial] using (setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ by
+        dsimp [f]; rw [abs_of_pos hx]).trans (TauCeti.integral_pow_mul_exp_neg_mul_Ioi 2 hε) :
+        ∫ x in Ioi (0 : ℝ), f x ∂volume = 2 / ε ^ 3) ▸
+      setIntegral_le_integral hsq (.of_forall fun _ ↦ by dsimp [f]; positivity)) (by positivity))
+  have hle : ProbabilityTheory.variance (id : ℝ → ℝ) μ ≤ C := by
+    simpa [fderiv_id] using hP.apply (id : ℝ → ℝ) contDiff_id hid_mem
+      (by simp only [fderiv_id, ContinuousLinearMap.norm_id]; exact memLp_const 1)
+  nlinarith [le_max_left C 0, le_max_right C 0]
 
 end Witnesses
-
 end MeasureTheory

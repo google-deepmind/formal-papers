@@ -38,6 +38,11 @@ rational approximations (`TauCeti.Oracle.Single.Code`) and bridges it to `cauchy
   `Computability.isComputableMap_realExp`, `Computability.isComputableMap_realLog_Ioi`,
   `Computability.isComputableMap_fract`, `Computability.isOracleComputableOn_intFloor_compl`,
   `Computability.isOracleComputableOn_fract_one_div`.
+
+## References
+
+* Ivan O. Shevchenko, Michael Yampolsky, *Computability of Brjuno-like functions*,
+  arXiv:2501.04195 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -417,14 +422,14 @@ private lemma isComputableMap_of_prefixConsistent_step {step : List ℕ → ℕ 
       ∃ n q, step (prefixWord p n) m = some (encodeRatDen q) ∧
         |f x - (q : ℝ)| ≤ (2 : ℝ) ^ (-((m : ℤ) + 1))) :
     IsComputableMap (cauchyRepReal.subtype P) cauchyRepReal
-      ((fun x : {x : ℝ // P x} ↦ f x.1) : {x : ℝ // P x} →. ℝ) := by
+      ((fun x : {x : ℝ // P x} ↦ f x.val) : {x : ℝ // P x} →. ℝ) := by
   refine isComputableMap_iff.mpr ⟨evalWordMachine (wordMachineOfStep step),
     isType2Computable_iff.mpr ⟨wordMachineOfStep step, computable_wordMachineOfStep hcomp,
       hcons.isPrefixMonotone_wordMachineOfStep, rfl⟩,
     isRealizer_lift_iff.mpr fun p x hxp ↦ ?_⟩
   rw [Representation.mem_subtype_iff] at hxp
   have hdom : ∀ m, ∃ n, (step (prefixWord p n) m).isSome := fun m ↦
-    let ⟨n, _, hn, _⟩ := hex hxp x.2 m; ⟨n, by simp [hn]⟩
+    let ⟨n, _, hn, _⟩ := hex hxp x.property m; ⟨n, by simp [hn]⟩
   let qStream : ℕ → ℕ := fun m ↦
     (step (prefixWord p (Nat.find (hdom m))) m).get (Nat.find_spec (hdom m))
   have hspec_eq : ∀ m n q, step (prefixWord p n) m = some (encodeRatDen q) →
@@ -436,8 +441,8 @@ private lemma isComputableMap_of_prefixConsistent_step {step : List ℕ → ℕ 
     simp [qStream, hb, (Option.some.inj (heq.symm.trans heq')).symm]
   refine ⟨qStream, hcons.mem_evalWordMachine_wordMachineOfStep_iff.mpr fun m ↦ ?_,
     mem_cauchyRepReal_of_abs_sub_le fun m ↦ ?_⟩
-  · obtain ⟨n, q, hn, -⟩ := hex hxp x.2 m; exact ⟨n, by rwa [hspec_eq m n q hn]⟩
-  · obtain ⟨n, q, hn, hle⟩ := hex hxp x.2 m; rwa [hspec_eq m n q hn, ofNat_encodeRatDen]
+  · obtain ⟨n, q, hn, -⟩ := hex hxp x.property m; exact ⟨n, by rwa [hspec_eq m n q hn]⟩
+  · obtain ⟨n, q, hn, hle⟩ := hex hxp x.property m; rwa [hspec_eq m n q hn, ofNat_encodeRatDen]
 private def dyadicPrefixList (w : List ℕ) : List ℕ :=
   (List.range (w.length - 2)).map fun z ↦
     Encodable.encode (roundDyadic (Denumerable.ofNat ℚ (w.getD (z + 2) 0)) (z + 3))
@@ -454,7 +459,7 @@ private lemma computable_dyadicPrefixList : Computable dyadicPrefixList :=
 theorem isOracleComputableOn_to_isComputableMap_cauchyRepReal {f : ℝ → ℝ} {S : Set ℝ}
     (hf : IsOracleComputableOn f S) :
     IsComputableMap (cauchyRepReal.subtype (· ∈ S)) cauchyRepReal
-      ((fun x : S ↦ f x.1) : S →. ℝ) := by
+      ((fun x : S ↦ f x.val) : S →. ℝ) := by
   obtain ⟨c, hc⟩ := hf
   let step : List ℕ → ℕ → Option ℕ := fun w m ↦
     (Code.evaln (fun z ↦ (dyadicPrefixList w)[z]?) (w.length - 2) c (m + 2)).map
@@ -550,7 +555,7 @@ private lemma exists_code_answers_shift :
 oracle-computable on `S`. -/
 theorem isComputableMap_cauchyRepReal_to_isOracleComputableOn {f : ℝ → ℝ} {S : Set ℝ}
     (hf : IsComputableMap (cauchyRepReal.subtype (· ∈ S)) cauchyRepReal
-      ((fun x : S ↦ f x.1) : S →. ℝ)) : IsOracleComputableOn f S := by
+      ((fun x : S ↦ f x.val) : S →. ℝ)) : IsOracleComputableOn f S := by
   obtain ⟨F, hF, hreal⟩ := isComputableMap_iff.mp hf
   obtain ⟨ψ, hψcomp, hψmono, rfl⟩ := isType2Computable_iff.mp hF
   obtain ⟨ca, hca⟩ := exists_code_answers_shift
@@ -609,7 +614,7 @@ theorem isComputableMap_cauchyRepReal_to_isOracleComputableOn {f : ℝ → ℝ} 
 is `(cauchyRepReal.subtype (· ∈ S), cauchyRepReal)`-computable. -/
 theorem isOracleComputableOn_iff_isComputableMap_cauchyRepReal {f : ℝ → ℝ} {S : Set ℝ} :
     IsOracleComputableOn f S ↔ IsComputableMap (cauchyRepReal.subtype (· ∈ S)) cauchyRepReal
-      ((fun x : S ↦ f x.1) : S →. ℝ) :=
+      ((fun x : S ↦ f x.val) : S →. ℝ) :=
   ⟨isOracleComputableOn_to_isComputableMap_cauchyRepReal,
     isComputableMap_cauchyRepReal_to_isOracleComputableOn⟩
 
@@ -674,7 +679,7 @@ private lemma isComputableMap_of_guard_req_approx {P : ℝ → Prop} {f : ℝ �
         (Denumerable.ofNat ℚ (p (req (Denumerable.ofNat ℚ (p 0)) k₀ m))) k₀ m : ℝ)| ≤
         (2 : ℝ) ^ (-((m : ℤ) + 1))) :
     IsComputableMap (cauchyRepReal.subtype P) cauchyRepReal
-      ((fun x : {x : ℝ // P x} ↦ f x.1) : {x : ℝ // P x} →. ℝ) := by
+      ((fun x : {x : ℝ // P x} ↦ f x.val) : {x : ℝ // P x} →. ℝ) := by
   let pBool : List ℕ → ℕ → Bool := fun w k ↦ guard (Denumerable.ofNat ℚ (w.getD k 0)) k
   let gPred : List ℕ → ℕ → Prop := fun w k ↦ pBool w k = true
   let findK : List ℕ → Option ℕ := Nat.boundedMinOpt List.length gPred
@@ -751,7 +756,7 @@ private lemma isComputableMap_of_guard_req_approx {P : ℝ → Prop} {f : ℝ �
 `(cauchyRepReal.subtype (· ≠ 0), cauchyRepReal)`-computable. -/
 theorem isComputableMap_realInv :
     IsComputableMap (cauchyRepReal.subtype (· ≠ (0 : ℝ))) cauchyRepReal
-      ((fun x : {x : ℝ // x ≠ 0} ↦ (x.1⁻¹ : ℝ)) : {x : ℝ // x ≠ 0} →. ℝ) := by
+      ((fun x : {x : ℝ // x ≠ 0} ↦ (x.val⁻¹ : ℝ)) : {x : ℝ // x ≠ 0} →. ℝ) := by
   refine isComputableMap_of_guard_req_approx
     (guard := fun q k ↦ decide (2 * (2 : ℚ) ^ (-(k : ℤ)) < |q|))
     (req := fun _ k₀ m ↦ m + 2 * k₀ + 2) (approx := fun _ _ qj _ _ ↦ qj⁻¹)
@@ -848,7 +853,7 @@ private lemma exp_pow_poly_err {x : ℝ} {r : ℚ} {L m : ℕ} (hL : 2 ≤ L) (h
     have htri := abs_le_abs_sub_add (expPoly r N : ℝ) (Real.exp y)
     rw [abs_sub_comm, abs_of_pos (Real.exp_pos y)] at htri; linarith
   push_cast; rw [show Real.exp x = (Real.exp y) ^ L by
-    rw [← Real.exp_nat_mul]; congr 1; dsimp only [y]; field_simp [hLpos.ne']]
+    rw [← Real.exp_natCast_mul]; congr 1; dsimp only [y]; field_simp [hLpos.ne']]
   have hprod : (L : ℝ) * (4 : ℝ) ^ L ≤ (2 : ℝ) ^ (3 * L) := by
     have hL2 : (L : ℝ) ≤ (2 : ℝ) ^ L := by exact_mod_cast Nat.lt_two_pow_self.le
     rw [show (4 : ℝ) ^ L = (2 : ℝ) ^ (2 * L) by rw [show (4 : ℝ) = 2 ^ 2 by norm_num, ← pow_mul],
@@ -866,7 +871,7 @@ private lemma exp_pow_poly_err {x : ℝ} {r : ℚ} {L m : ℕ} (hL : 2 ≤ L) (h
 theorem isComputableMap_realExp :
     IsComputableMap cauchyRepReal cauchyRepReal ((Real.exp : ℝ → ℝ) : ℝ →. ℝ) := by
   have hsub : IsComputableMap (cauchyRepReal.subtype fun _ : ℝ ↦ True) cauchyRepReal
-      ((fun x : {x : ℝ // True} ↦ Real.exp x.1) : {x : ℝ // True} →. ℝ) := by
+      ((fun x : {x : ℝ // True} ↦ Real.exp x.val) : {x : ℝ // True} →. ℝ) := by
     refine isComputableMap_of_guard_req_approx
       (guard := fun _ _ ↦ true) (req := fun q0 _ m ↦ m + 3 * (q0.num.natAbs + 2) + 5)
       (approx := fun q0 _ qj _ m ↦
@@ -1016,7 +1021,7 @@ private lemma log_odd_poly_err {q : ℚ} {D m : ℕ} (hD : 2 ≤ D) (hq1 : 1 / (
 `(cauchyRepReal.subtype (· ∈ Set.Ioi 0), cauchyRepReal)`-computable. -/
 theorem isComputableMap_realLog_Ioi :
     IsComputableMap (cauchyRepReal.subtype (· ∈ Set.Ioi (0 : ℝ))) cauchyRepReal
-      ((fun x : Set.Ioi (0 : ℝ) ↦ Real.log x.1) : Set.Ioi (0 : ℝ) →. ℝ) := by
+      ((fun x : Set.Ioi (0 : ℝ) ↦ Real.log x.val) : Set.Ioi (0 : ℝ) →. ℝ) := by
   let DNat : ℚ → ℕ → ℕ := fun q0 k₀ ↦ q0.num.natAbs + 2 ^ (k₀ + 1) + 4
   let NTerms : ℚ → ℕ → ℕ → ℕ := fun q0 k₀ m ↦ DNat q0 k₀ * (m + DNat q0 k₀ + 4)
   refine isComputableMap_of_guard_req_approx
@@ -1096,7 +1101,7 @@ theorem isComputableMap_realLog_Ioi :
 `(cauchyRepReal.subtype (fun x ↦ ∀ k : ℤ, x ≠ k), cauchyRepReal)`-computable. -/
 theorem isComputableMap_fract :
     IsComputableMap (cauchyRepReal.subtype fun x : ℝ ↦ ∀ k : ℤ, x ≠ k) cauchyRepReal
-      ((fun x : {x : ℝ // ∀ k : ℤ, x ≠ k} ↦ (Int.fract x.1 : ℝ)) :
+      ((fun x : {x : ℝ // ∀ k : ℤ, x ≠ k} ↦ (Int.fract x.val : ℝ)) :
         {x : ℝ // ∀ k : ℤ, x ≠ k} →. ℝ) := by
   let gFract : ℚ → ℕ → Bool := fun q k ↦
     decide ((2 : ℚ) ^ (-(k : ℤ)) < q - ⌊q⌋ ∧ q - ⌊q⌋ < 1 - (2 : ℚ) ^ (-(k : ℤ)))
@@ -1189,7 +1194,7 @@ theorem IsOracleComputableOn.comp {f g : ℝ → ℝ} {S T : Set ℝ}
   obtain ⟨F, hF, hrF⟩ := isComputableMap_iff.mp
     (isOracleComputableOn_iff_isComputableMap_cauchyRepReal.mp hf)
   have hflift : IsComputableMap (cauchyRepReal.subtype (· ∈ S)) (cauchyRepReal.subtype (· ∈ T))
-      ((fun x : S ↦ (⟨f x.1, hST x.2⟩ : T)) : S →. T) :=
+      ((fun x : S ↦ (⟨f x.val, hST x.property⟩ : T)) : S →. T) :=
     isComputableMap_iff.mpr ⟨F, hF, isRealizer_lift_iff.mpr fun p x hxp ↦
       let ⟨q, hqp, hfq⟩ := isRealizer_lift_iff.mp hrF hxp
       ⟨q, hqp, Representation.mem_subtype_iff.mpr hfq⟩⟩

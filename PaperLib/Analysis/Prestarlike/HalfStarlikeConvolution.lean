@@ -56,14 +56,15 @@ section StieltjesHadamard
 private lemma mul_unitInterval_mem_slitPlaneOne {w : ℂ} (hw : w ∈ slitPlaneOne)
     (x : unitInterval) : w * (x : ℝ) ∈ slitPlaneOne := by
   simpa [Complex.real_smul, mul_comm] using
-    starConvex_zero_slitPlaneOne hw (sub_nonneg.mpr x.2.2) x.2.1 (sub_add_cancel 1 (x : ℝ))
+    starConvex_zero_slitPlaneOne hw (sub_nonneg.mpr x.property.2) x.property.1 (sub_add_cancel 1
+        (x : ℝ))
 
 private lemma exists_closedBall_mul_unitInterval_subset_slitPlaneOne {w₀ : ℂ}
     (hw₀ : w₀ ∈ slitPlaneOne) :
     ∃ δ > 0, ∀ w ∈ Metric.closedBall w₀ δ, ∀ x : unitInterval, w * (x : ℝ) ∈ slitPlaneOne := by
   let Φ : ℂ × unitInterval → ℂ := fun p ↦ p.1 * (p.2 : ℝ)
   have hΦ : Continuous Φ :=
-    continuous_fst.mul (continuous_ofReal.comp (continuous_subtype_val.comp continuous_snd))
+    continuous_fst.mul (continuous_ofReal.comp (continuous_subtypeVal.comp continuous_snd))
   have hsub : ({w₀} : Set ℂ) ×ˢ (Set.univ : Set unitInterval) ⊆ Φ ⁻¹' slitPlaneOne := by
     rintro ⟨w, x⟩ ⟨hw, _⟩; rw [Set.mem_singleton_iff] at hw; subst hw
     exact mul_unitInterval_mem_slitPlaneOne hw₀ x
@@ -120,7 +121,7 @@ theorem hasDerivAt_stieltjesHadamard {f : ℂ → ℂ} (hf : DifferentiableOn �
   let K : Set (ℂ × unitInterval) := Metric.closedBall w δ ×ˢ Set.univ
   let Φ : ℂ × unitInterval → ℂ := fun p ↦ p.1 * (p.2 : ℝ)
   have hΦ : Continuous Φ :=
-    continuous_fst.mul (continuous_ofReal.comp (continuous_subtype_val.comp continuous_snd))
+    continuous_fst.mul (continuous_ofReal.comp (continuous_subtypeVal.comp continuous_snd))
   have hΦ_maps : Set.MapsTo Φ K slitPlaneOne := fun p hp ↦ hclosed p.1 hp.1 p.2
   have hF'_K : ContinuousOn (fun p : ℂ × unitInterval ↦ F' p.1 p.2) K :=
     (hg_diff.continuousOn.comp hΦ.continuousOn hΦ_maps).add
@@ -129,10 +130,10 @@ theorem hasDerivAt_stieltjesHadamard {f : ℂ → ℂ} (hf : DifferentiableOn �
     hF'_K.norm).bddAbove
   have hF_cont (u : ℂ) (hu : u ∈ Metric.ball w δ) : Continuous (F u) :=
     continuous_const.mul (hg_diff.continuousOn.comp_continuous
-      (continuous_const.mul (continuous_ofReal.comp continuous_subtype_val)) fun x ↦
+      (continuous_const.mul (continuous_ofReal.comp continuous_subtypeVal)) fun x ↦
         hclosed u (Metric.ball_subset_closedBall hu) x)
   have hmul_w : Continuous (fun x : unitInterval ↦ w * (x : ℝ)) :=
-    continuous_const.mul (continuous_ofReal.comp continuous_subtype_val)
+    continuous_const.mul (continuous_ofReal.comp continuous_subtypeVal)
   have hw_mem : ∀ x : unitInterval, w * (x : ℝ) ∈ slitPlaneOne :=
     fun x ↦ hclosed w (Metric.mem_closedBall_self hδ.le) x
   have hF'_w : Continuous (F' w) := (hg_diff.continuousOn.comp_continuous hmul_w hw_mem).add
@@ -236,7 +237,7 @@ theorem stieltjesHadamard_eqOn_hadamardProd {f : ℂ → ℂ} (hf : Differentiab
   have hint (n : ℕ) :
       Integrable (fun x : unitInterval ↦ taylorCoeffZero f (n + 1) * (w * (x : ℝ)) ^ n) η :=
     (continuous_const.mul ((continuous_const.mul
-      (continuous_ofReal.comp continuous_subtype_val)).pow n)).integrable_of_hasCompactSupport
+      (continuous_ofReal.comp continuous_subtypeVal)).pow n)).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
   have hbound : Summable (fun n : ℕ ↦
       ∫ x : unitInterval, ‖taylorCoeffZero f (n + 1) * (w * (x : ℝ)) ^ n‖ ∂η) := by
@@ -245,16 +246,17 @@ theorem stieltjesHadamard_eqOn_hadamardProd {f : ℂ → ℂ} (hf : Differentiab
     refine (integral_mono (hint n).norm (integrable_const (‖taylorCoeffZero f (n + 1)‖ * ‖w‖ ^ n))
       fun x ↦ ?_).trans_eq (by simp [integral_const, smul_eq_mul])
     dsimp only
-    rw [norm_mul, norm_pow, norm_mul, norm_real, Real.norm_of_nonneg x.2.1, mul_pow, ← mul_assoc]
+    rw [norm_mul, norm_pow, norm_mul, norm_real, Real.norm_of_nonneg x.property.1, mul_pow, ←
+        mul_assoc]
     exact mul_le_of_le_one_right (mul_nonneg (norm_nonneg _) (pow_nonneg (norm_nonneg w) n))
-      (pow_le_one₀ x.2.1 x.2.2)
+      (pow_le_one₀ x.property.1 x.property.2)
   have hswap := hasSum_integral_of_summable_integral_norm hint hbound
   have htsum_eq : (∫ x : unitInterval,
       ∑' n : ℕ, taylorCoeffZero f (n + 1) * (w * (x : ℝ)) ^ n ∂η) =
       ∫ x : unitInterval, dslope f 0 (w * (x : ℝ)) ∂η :=
     integral_congr_ae (ae_of_all _ fun x ↦ (hasSum_dslope_taylorCoeffZero hf_ball hf0 (by
-      rw [mem_ball_zero_iff, norm_mul, norm_real, Real.norm_of_nonneg x.2.1]
-      exact (mul_le_of_le_one_right (norm_nonneg w) x.2.2).trans_lt hw1)).tsum_eq)
+      rw [mem_ball_zero_iff, norm_mul, norm_real, Real.norm_of_nonneg x.property.1]
+      exact (mul_le_of_le_one_right (norm_nonneg w) x.property.2).trans_lt hw1)).tsum_eq)
   rw [htsum_eq] at hswap
   have hmul_sum : HasSum (fun n : ℕ ↦
       taylorCoeffZero f (n + 1) * taylorCoeffZero G (n + 1) * w ^ (n + 1))
@@ -561,7 +563,7 @@ theorem ruscheweyhDualKernel_eq_inv_mul_sub (c : ℝ) {ζ : ℂ} (hζ : ζ ≠ 0
     (hz : z ∈ slitPlaneOne) :
     ruscheweyhDualKernel c ζ z =
       ζ⁻¹ * (ruscheweyhKernel c z - (1 - ζ) * ruscheweyhKernel (c + 1) z) := by
-  have h1z : 1 - z ≠ 0 := slitPlane_ne_zero (one_sub_mem_slitPlane_iff.mpr hz)
+  have h1z : 1 - z ≠ 0 := slitPlane_ne_zero (one_sub_mem_slitPlane_iff_slitPlaneOne.mpr hz)
   have hpow : (1 - z) ^ (-(c : ℂ)) = (1 - z) * (1 - z) ^ (-((c + 1 : ℝ) : ℂ)) := by
     rw [show -(c : ℂ) = 1 + (-((c + 1 : ℝ) : ℂ)) by push_cast; ring, cpow_add _ _ h1z, cpow_one]
   rw [ruscheweyhDualKernel_apply, ruscheweyhKernel_apply, ruscheweyhKernel_apply, hpow]
@@ -585,7 +587,8 @@ theorem isNormalizedHolomorphicOn_slitPlaneOne_ruscheweyhDualKernel (c : ℝ) (�
       have h1 := ((hasDerivAt_id' z).fun_mul hlin).congr_deriv (by ring : _ = 1 - 2 * ζ⁻¹ * z)
       have hsub : HasDerivAt (fun w : ℂ ↦ 1 - w) (-1) z := by
         simpa using (hasDerivAt_id' z).const_sub (1 : ℂ)
-      exact (h1.fun_mul (hsub.cpow_const (one_sub_mem_slitPlane_iff.mpr hz))).congr_deriv (by ring)
+      exact (h1.fun_mul (hsub.cpow_const
+        (one_sub_mem_slitPlane_iff_slitPlaneOne.mpr hz))).congr_deriv (by ring)
   exact ⟨fun _ hz ↦ (hd _ hz).differentiableAt.differentiableWithinAt,
     ruscheweyhDualKernel_zero c ζ, by simpa using (hd 0 zero_mem_slitPlaneOne).deriv⟩
 

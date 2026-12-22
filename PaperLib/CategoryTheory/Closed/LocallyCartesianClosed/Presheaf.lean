@@ -50,6 +50,8 @@ colimits to simplicial sets `SSet.{u}` with concrete nontrivial witnesses.
   Theory*, Universitext, Springer-Verlag, New York, 1992.
 - P. T. Johnstone, *Sketches of an Elephant: A Topos Theory Compendium*, Oxford Logic Guides,
   Oxford University Press, 2002, DOI: `10.1093/oso/9780198515982.001.0001`.
+* Reid Barton, *A short proof of the Frobenius property for generic fibrations*,
+  arXiv:2402.04227 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

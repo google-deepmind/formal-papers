@@ -20,15 +20,15 @@ import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
 
 Defines the generalized Nevanlinna-type counting function `Complex.nevanlinnaWeightCount U h φ w`
 $$N_{\varphi, h}(w) = \sum_{z \in U \cap \varphi^{-1}(\{w\})} h(z)$$
-for holomorphic maps $\varphi : ℂ \to ℂ$ on open sets $U \subseteq ℂ$, establishes its almost
+for holomorphic maps $\varphi: ℂ \to ℂ$ on open sets $U \subseteq ℂ$, establishes its almost
 everywhere measurability and the exact non-univalent holomorphic change-of-variables formula
-(`\label{eq:nev}`)
+
 $$\int_U g(\varphi(z))\, \|\varphi'(z)\|_e^2\, h(z)\,\mathrm{d}V(z)
   = \int_{\mathbb{C}} g(w)\, N_{\varphi, h}(w)\,\mathrm{d}V(w)$$
 via the weighted area formula with multiplicity away from the critical locus, specializes to the
 unweighted valence counting function `Complex.valenceCount φ` and classical Nevanlinna counting
 function `Complex.classicalCountingFunction φ` ($h(z) = \log(1/\|z\|)$ on $\mathbb{D}$), proves the
-exact Carleson-type boundedness criterion (`\label{prop:comp dirichlet bounded}`) for composition
+exact Carleson-type boundedness criterion for composition
 operators on `Complex.DiskDirichletSpace 2`, constructs bounded composition operators
 `Complex.DiskDirichletSpace.compOpOfInjOn` for univalent holomorphic self-maps of $\mathbb{D}$, and
 proves Cowen's sharp operator-norm formula:
@@ -47,7 +47,7 @@ with **exact equality** for every disc automorphism $\tau_a(z) = (z - a) / (1 - 
   `Complex.lintegral_comp_enorm_deriv_sq_mul_eq_nevanlinnaWeightCount`,
   `Complex.lintegral_diskAreaMeasure_comp_enorm_deriv_sq_mul_eq`:
   generalized counting function $N_{\varphi, h}(w)$ and exact non-univalent holomorphic
-  change-of-variables formula (`\label{eq:nev}`).
+  change-of-variables formula.
 * `Complex.valenceCount`, `Complex.valenceCount_def`,
   `Complex.classicalCountingFunction`, `Complex.classicalCountingFunction_def`:
   unweighted valence counting function $n_\varphi(w) = N_{\varphi, 1}(w)$ and classical Nevanlinna
@@ -55,7 +55,7 @@ with **exact equality** for every disc automorphism $\tau_a(z) = (z - a) / (1 - 
 * `Complex.DiskDirichletSpace.lintegral_deriv_comp_sq_eq_valenceCount`,
   `Complex.DiskDirichletSpace.exists_compOp_iff_bddAbove_valenceIntegral`:
   exact area-energy identity and Carleson-type boundedness characterization for $C_\varphi$ on
-  `DiskDirichletSpace 2` (`\label{prop:comp dirichlet bounded}`).
+  `DiskDirichletSpace 2`.
 * `Complex.DiskDirichletSpace.univalentCompNorm`,
   `Complex.DiskDirichletSpace.univalentCompNorm_def`,
   `Complex.DiskDirichletSpace.memLp_deriv_comp_of_injOn`,
@@ -67,7 +67,7 @@ with **exact equality** for every disc automorphism $\tau_a(z) = (z - a) / (1 - 
   `Complex.DiskDirichletSpace.compOpOfInjOn_comp`,
   `Complex.DiskDirichletSpace.norm_compOpOfInjOn_le`,
   `Complex.DiskDirichletSpace.norm_compOpOfInjOn_eq_one_of_apply_zero`:
-  bounded composition operator $C_\varphi : D^2(\mathbb{D}) \to D^2(\mathbb{D})$ for univalent
+  bounded composition operator $C_\varphi: D^2(\mathbb{D}) \to D^2(\mathbb{D})$ for univalent
   self-maps $\varphi$, Cowen's sharp upper bound, and isometric specialization at $\varphi(0) = 0$.
 * `Complex.DiskDirichletSpace.logKernel`,
   `Complex.DiskDirichletSpace.logKernel_def`,
@@ -77,6 +77,12 @@ with **exact equality** for every disc automorphism $\tau_a(z) = (z - a) / (1 - 
   `Complex.DiskDirichletSpace.norm_compOp_moebius_eq`:
   logarithmic reproducing kernel in $D_0^2(\mathbb{D})$ and exact Cowen operator-norm equality for
   disc automorphisms $\tau_a$.
+
+## References
+
+* Maria Kourou, Eleftherios K. Theodosiadis, Konstantinos Zarvalis, *Eigenvalues for
+  Infinitesimal Generators of Semigroups of Composition Operators*, arXiv:2508.00666 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,7 +123,7 @@ theorem nevanlinnaWeightCount_apply_of_injOn {U : Set ℂ} (h : ℂ → ℝ≥0�
     nevanlinnaWeightCount U h φ (φ z) = h z := by
   rw [nevanlinnaWeightCount_def]
   exact tsum_eq_single (⟨z, hz, rfl⟩ : ↥(U ∩ φ ⁻¹' {φ z})) fun z' hz' ↦
-    False.elim (hz' (Subtype.ext (hinj z'.2.1 hz z'.2.2)))
+    False.elim (hz' (Subtype.ext (hinj z'.property.1 hz z'.property.2)))
 
 /-- Unweighted **valence counting function**
 $n_\varphi(w) = |\{z \in \mathbb{D} : \varphi(z) = w\}|$ in `ℝ≥0∞` on the open unit disc
@@ -306,7 +312,7 @@ theorem lintegral_comp_enorm_deriv_sq_mul_eq_nevanlinnaWeightCount {U : Set ℂ}
   rw [hreg_eq]
   have hpull : ∀ z : ↥(U ∩ φ ⁻¹' {w}), F z = g w * h z := fun z ↦ by
     dsimp only [F, φ₀]
-    rw [indicator_of_mem z.2.1, z.2.2]
+    rw [indicator_of_mem z.property.1, z.property.2]
   simp_rw [hpull, ENNReal.tsum_mul_left, nevanlinnaWeightCount_def]
 
 /-- Unit-disc `Complex.diskAreaMeasure` specialization of the non-univalent holomorphic
@@ -421,10 +427,8 @@ theorem exists_compOp_iff_bddAbove_valenceIntegral {φ : ℂ → ℂ}
       have hdf_meas : AEStronglyMeasurable (deriv (f ∘ φ)) diskAreaMeasure :=
         aestronglyMeasurable_diskAreaMeasure_of_continuousOn
           (((f.differentiableOn.comp hφ hmaps).analyticOnNhd isOpen_ball).deriv.continuousOn)
-      rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofReal_ne_top
-          hdf_meas,
-        ENNReal.toReal_ofReal zero_le_two,
-        ENNReal.rpow_lt_top_iff_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+      rw [memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) ENNReal.ofReal_ne_top hdf_meas,
+        ENNReal.toReal_ofReal zero_le_two]
       have hpow2 : ∫⁻ z, ‖deriv (f ∘ φ) z‖ₑ ^ (2 : ℝ) ∂diskAreaMeasure =
           ∫⁻ z, ‖deriv (f ∘ φ) z‖ₑ ^ 2 ∂diskAreaMeasure :=
         lintegral_congr fun z ↦ by norm_cast
@@ -870,9 +874,8 @@ theorem memLp_deriv_comp_of_injOn (f : DiskDirichletSpace 2) {φ : ℂ → ℂ}
         rw [deriv_comp_eq_derivBergman_mul f hφ hmaps hz, norm_mul, mul_pow, Real.rpow_two])
   have hmeas := aestronglyMeasurable_diskAreaMeasure_of_continuousOn
     (((f.differentiableOn.comp hφ hmaps).analyticOnNhd isOpen_ball).deriv.continuousOn)
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofReal_ne_top hmeas,
-    ENNReal.toReal_ofReal zero_le_two,
-    ENNReal.rpow_lt_top_iff_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) ENNReal.ofReal_ne_top hmeas,
+    ENNReal.toReal_ofReal zero_le_two]
   have hle : ∫⁻ z, ‖deriv (f ∘ φ) z‖ₑ ^ (2 : ℝ) ∂diskAreaMeasure ≤
       ∫⁻ z, ‖‖deriv (f ∘ φ) z‖ ^ 2‖ₑ ∂diskAreaMeasure :=
     lintegral_mono fun z ↦ by

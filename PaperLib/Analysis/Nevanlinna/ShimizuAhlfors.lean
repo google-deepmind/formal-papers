@@ -2,9 +2,8 @@ module
 
 public import PaperLib.Analysis.PDE.Green.FluxDivergence
 public import PaperLib.Analysis.Nevanlinna.ProjectiveCurve
-public import PaperLib.Geometry.Complex.ProjectiveSpace
-public import PaperLib.Topology.ComplexProjectiveSpace.Projectivization
 public import Mathlib.MeasureTheory.Integral.CircleAverage
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Symplectic
 
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -12,7 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Green.Examples.CurveArea.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
-import TauCeti.Geometry.Manifold.Instances.Projectivization
+import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.FubiniStudy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Circle
 
@@ -27,14 +26,9 @@ and the circle-average representation via `PaperLib.Green.green_ac_flux_global`.
 
 ## Main declarations
 
-- `ValueDistribution.projectivizationPiDiffeomorph`,
-  `ValueDistribution.projectivizationPiDiffeomorph_toEquiv`,
-  `ValueDistribution.projectivizationPiDiffeomorph_apply`,
-  `ValueDistribution.projectivizationPiDiffeomorph_symm_apply`,
-  `ValueDistribution.fubiniStudyAreaForm`, `ValueDistribution.fubiniStudyAreaForm_def`,
-  `ValueDistribution.fubiniStudyPullbackForm`, `ValueDistribution.fubiniStudyPullbackForm_def`,
+- `ValueDistribution.fubiniStudyPullbackForm`, `ValueDistribution.fubiniStudyPullbackForm_def`,
   `ValueDistribution.pullbackAreaDensity`, `ValueDistribution.pullbackAreaDensity_def`:
-  biholomorphic identification with `ℙ ℂ (Fin (n + 1) → ℂ)`, normalized Fubini–Study area form,
+  pullback of the Fubini–Study area form (`TauCeti.ComplexProjectiveSpace.fubiniStudyForm`)
   and its pullback density on $\mathbb{C}$.
 - `ValueDistribution.pullbackAreaDensity_affineChart_eq`,
   `ValueDistribution.pullbackAreaDensity_nonneg`,
@@ -59,6 +53,11 @@ and the circle-average representation via `PaperLib.Green.green_ac_flux_global`.
 
 All results in this module are proved under standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Zhangchi Chen, Dinh Tuan Huynh, Song-Yan Xie, *Universal Entire Curves in Projective Spaces
+  with Slow Growth*, arXiv:2304.04929 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,124 +65,25 @@ public section
 noncomputable section
 
 open Complex Filter Manifold Metric Set Topology
-open scoped ComplexConjugate ContDiff Interval LinearAlgebra.Projectivization
-  TauCeti.ComplexManifold
+open scoped ComplexConjugate ContDiff Interval TauCeti.ComplexManifold
 
 namespace ValueDistribution
 
-/-! ### 1. Biholomorphic Identification and Normalized Fubini–Study Area Form -/
+/-! ### 1. Pullback Fubini–Study Area Form and Density -/
 
 section AreaForm
 
-private lemma projectivizationPiHomeomorph_eqOn_affineOpen (n : ℕ) (k : Fin (n + 1)) :
-    Set.EqOn (TauCeti.ComplexProjectiveSpace.projectivizationPiHomeomorph n)
-      ((Projectivization.affineChart k).symm ∘ TauCeti.ComplexProjectiveSpace.affineChart k)
-      (TauCeti.ComplexProjectiveSpace.affineOpen k) := by
-  intro p hp
-  have hp_left :
-      (TauCeti.ComplexProjectiveSpace.affineChart k).symm
-        (TauCeti.ComplexProjectiveSpace.affineChart k p) = p :=
-    (TauCeti.ComplexProjectiveSpace.affineChart k).left_inv
-      (by simpa [TauCeti.ComplexProjectiveSpace.affineChart_source] using hp)
-  calc
-    TauCeti.ComplexProjectiveSpace.projectivizationPiHomeomorph n p
-        = TauCeti.ComplexProjectiveSpace.projectivizationPiHomeomorph n
-            (TauCeti.ComplexProjectiveSpace.affineParam k
-              (TauCeti.ComplexProjectiveSpace.affineChart k p)) := by
-          rw [← TauCeti.ComplexProjectiveSpace.affineChart_symm_apply, hp_left]
-    _ = (Projectivization.affineChart k).symm
-          (TauCeti.ComplexProjectiveSpace.affineChart k p) :=
-          TauCeti.ComplexProjectiveSpace.projectivizationPiHomeomorph_affineParam k _
-
-private lemma projectivizationPiHomeomorph_symm_eqOn_affineOpen (n : ℕ) (k : Fin (n + 1)) :
-    Set.EqOn (TauCeti.ComplexProjectiveSpace.projectivizationPiHomeomorph n).symm
-      ((TauCeti.ComplexProjectiveSpace.affineChart k).symm ∘ Projectivization.affineChart k)
-      (Projectivization.affineOpen k) := by
-  intro q hq
-  have hq_left :
-      (Projectivization.affineChart (K := ℂ) k).symm (Projectivization.affineChart k q) = q :=
-    (Projectivization.affineChart (K := ℂ) k).left_inv
-      (by simpa [Projectivization.affineChart_source] using hq)
-  rw [Function.comp_apply, TauCeti.ComplexProjectiveSpace.affineChart_symm_apply]
-  exact (TauCeti.ComplexProjectiveSpace.projectivizationPiHomeomorph n).symm_apply_eq.mpr
-    ((TauCeti.ComplexProjectiveSpace.projectivizationPiHomeomorph_affineParam k _).trans
-      hq_left).symm
-
-/-- Biholomorphic diffeomorphism identifying `TauCeti.ComplexProjectiveSpace n` with
-`ℙ ℂ (Fin (n + 1) → ℂ)`. -/
-def projectivizationPiDiffeomorph (n : ℕ) :
-    TauCeti.ComplexProjectiveSpace n ≃ₘ^∞⟮𝓘(ℂ, Fin n → ℂ), 𝓘(ℂ, Fin n → ℂ)⟯
-      ℙ ℂ (Fin (n + 1) → ℂ) where
-  toEquiv := (TauCeti.ComplexProjectiveSpace.projectivizationPiHomeomorph n).toEquiv
-  contMDiff_toFun := by
-    intro p
-    obtain ⟨k, hk⟩ := TauCeti.ComplexProjectiveSpace.exists_mem_affineOpen p
-    have hcomp :
-        ContMDiffOn 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ∞
-          ((Projectivization.affineChart k).symm ∘ TauCeti.ComplexProjectiveSpace.affineChart k)
-          (TauCeti.ComplexProjectiveSpace.affineOpen k) :=
-      (Projectivization.contMDiff_affineChart_symm k ∞).comp_contMDiffOn
-        (TauCeti.ComplexProjectiveSpace.contMDiffOn_affineChart k ∞)
-    exact (hcomp.congr (projectivizationPiHomeomorph_eqOn_affineOpen n k)).contMDiffAt
-      ((TauCeti.ComplexProjectiveSpace.isOpen_affineOpen k).mem_nhds hk)
-  contMDiff_invFun := by
-    intro q
-    obtain ⟨k, hk⟩ := Projectivization.exists_mem_affineOpen q
-    have hcomp :
-        ContMDiffOn 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ∞
-          ((TauCeti.ComplexProjectiveSpace.affineChart k).symm ∘ Projectivization.affineChart k)
-          (Projectivization.affineOpen k) :=
-      (TauCeti.ComplexProjectiveSpace.contMDiff_affineChart_symm k ∞).comp_contMDiffOn
-        (Projectivization.contMDiffOn_affineChart k ∞)
-    exact (hcomp.congr (projectivizationPiHomeomorph_symm_eqOn_affineOpen n k)).contMDiffAt
-      ((Projectivization.isOpen_affineOpen k).mem_nhds hk)
-
-/-- Underlying equivalence of `projectivizationPiDiffeomorph`. -/
-theorem projectivizationPiDiffeomorph_toEquiv (n : ℕ) :
-    (projectivizationPiDiffeomorph n).toEquiv =
-      (TauCeti.ComplexProjectiveSpace.projectivizationPiHomeomorph n).toEquiv := by
-  rfl
-
-/-- Evaluation of `projectivizationPiDiffeomorph` via `projectivizationPiHomeomorph`. -/
-@[simp]
-theorem projectivizationPiDiffeomorph_apply (n : ℕ) (p : TauCeti.ComplexProjectiveSpace n) :
-    projectivizationPiDiffeomorph n p =
-      TauCeti.ComplexProjectiveSpace.projectivizationPiHomeomorph n p := by
-  rfl
-
-/-- Evaluation of the inverse of `projectivizationPiDiffeomorph`. -/
-@[simp]
-theorem projectivizationPiDiffeomorph_symm_apply (n : ℕ) (q : ℙ ℂ (Fin (n + 1) → ℂ)) :
-    (projectivizationPiDiffeomorph n).symm q =
-      (TauCeti.ComplexProjectiveSpace.projectivizationPiHomeomorph n).symm q := by
-  rfl
-
-/-- Normalized Fubini–Study area two-form `(2π)⁻¹ ω_FS` on `TauCeti.ComplexProjectiveSpace n`. -/
-def fubiniStudyAreaForm (n : ℕ) :
-    TauCeti.SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) (TauCeti.ComplexProjectiveSpace n) :=
-  (2 * Real.pi)⁻¹ •
-    TauCeti.SmoothForm.mpullback (projectivizationPiDiffeomorph n)
-      ((projectivizationPiDiffeomorph n).isLocalDiffeomorph.restrictScalars ℝ).contMDiff
-      (TauCeti.fubiniStudyKahlerForm n)
-
-/-- Unfolding identity for `fubiniStudyAreaForm`. -/
-theorem fubiniStudyAreaForm_def (n : ℕ) :
-    fubiniStudyAreaForm n =
-      (2 * Real.pi)⁻¹ •
-        TauCeti.SmoothForm.mpullback (projectivizationPiDiffeomorph n)
-          ((projectivizationPiDiffeomorph n).isLocalDiffeomorph.restrictScalars ℝ).contMDiff
-          (TauCeti.fubiniStudyKahlerForm n) := by
-  rfl
-
-/-- Pullback of the normalized Fubini–Study area two-form along an entire curve `f : ℂ → ℂℙⁿ`. -/
+/-- Pullback of the Fubini–Study area two-form along an entire curve `f : ℂ → ℂℙⁿ`. -/
 def fubiniStudyPullbackForm {n : ℕ} (f : EntireCurve n) :
     TauCeti.SmoothTwoForm 𝓘(ℝ, ℂ) ℂ :=
-  TauCeti.SmoothForm.mpullback f f.contMDiff_real (fubiniStudyAreaForm n)
+  TauCeti.SmoothForm.mpullback f f.contMDiff_real
+    (TauCeti.ComplexProjectiveSpace.fubiniStudyForm n)
 
 /-- Unfolding identity for `fubiniStudyPullbackForm`. -/
 theorem fubiniStudyPullbackForm_def {n : ℕ} (f : EntireCurve n) :
     fubiniStudyPullbackForm f =
-      TauCeti.SmoothForm.mpullback f f.contMDiff_real (fubiniStudyAreaForm n) := by
+      TauCeti.SmoothForm.mpullback f f.contMDiff_real
+        (TauCeti.ComplexProjectiveSpace.fubiniStudyForm n) := by
   rfl
 
 /-- Pointwise pullback area density `(f^* ω_FS)_z(1, i)` on `ℂ` for an entire curve `f`. -/
@@ -204,13 +104,26 @@ end AreaForm
 
 section PointwiseDensity
 
-private lemma smoothTwoForm_smul_eval₂ {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-    [IsManifold I ∞ M] (c : ℝ) (η : TauCeti.SmoothTwoForm I M) (x : M)
-    (v w : TangentSpace I x) :
-    (c • η).eval₂ x v w = c * η.eval₂ x v w := by
-  rw [TauCeti.SmoothBundleForm.eval₂_apply, TauCeti.SmoothBundleForm.eval₂_apply]
-  rfl
+private def fsR2 {d : ℕ} (z : Fin d → ℂ) : ℝ :=
+  1 + ∑ j : Fin d, ‖z j‖ ^ 2
+
+private lemma fsR2_def {d : ℕ} (z : Fin d → ℂ) :
+    fsR2 z = 1 + ∑ j : Fin d, ‖z j‖ ^ 2 := rfl
+
+private lemma one_le_fsR2 {d : ℕ} (z : Fin d → ℂ) : 1 ≤ fsR2 z := by
+  rw [fsR2_def]
+  linarith [Finset.sum_nonneg fun j (_ : j ∈ Finset.univ) ↦ sq_nonneg ‖z j‖]
+
+private lemma fsR2_pos {d : ℕ} (z : Fin d → ℂ) : 0 < fsR2 z :=
+  lt_of_lt_of_le zero_lt_one (one_le_fsR2 z)
+
+private lemma fsR2_ne_zero {d : ℕ} (z : Fin d → ℂ) : fsR2 z ≠ 0 := (fsR2_pos z).ne'
+
+private def fsHinner {d : ℕ} (u v : Fin d → ℂ) : ℂ :=
+  ∑ j : Fin d, u j * conj (v j)
+
+private lemma fsHinner_def {d : ℕ} (u v : Fin d → ℂ) :
+    fsHinner u v = ∑ j : Fin d, u j * conj (v j) := rfl
 
 private lemma differentiableAt_affineChart_comp {n : ℕ} (f : EntireCurve n)
     (k : Fin (n + 1)) {z : ℂ} (hz : f z ∈ TauCeti.ComplexProjectiveSpace.affineOpen k) :
@@ -231,15 +144,14 @@ theorem pullbackAreaDensity_affineChart_eq {n : ℕ} (f : EntireCurve n) (k : Fi
       Real.pi⁻¹ *
         ((∑ j : Fin n,
           ‖deriv (fun w ↦ TauCeti.ComplexProjectiveSpace.affineChart k (f w) j) z‖ ^ 2) /
-            TauCeti.fsR2 (TauCeti.ComplexProjectiveSpace.affineChart k (f z)) -
-          ‖TauCeti.fsHinner
-            (fun j ↦ deriv (fun w ↦ TauCeti.ComplexProjectiveSpace.affineChart k (f w) j) z)
-            (TauCeti.ComplexProjectiveSpace.affineChart k (f z))‖ ^ 2 /
-            (TauCeti.fsR2 (TauCeti.ComplexProjectiveSpace.affineChart k (f z))) ^ 2) := by
+            (1 + ∑ j : Fin n, ‖TauCeti.ComplexProjectiveSpace.affineChart k (f z) j‖ ^ 2) -
+          ‖∑ j : Fin n,
+            deriv (fun w ↦ TauCeti.ComplexProjectiveSpace.affineChart k (f w) j) z *
+              conj (TauCeti.ComplexProjectiveSpace.affineChart k (f z) j)‖ ^ 2 /
+            (1 + ∑ j : Fin n, ‖TauCeti.ComplexProjectiveSpace.affineChart k (f z) j‖ ^ 2) ^ 2) := by
   let h : ℂ → Fin n → ℂ := fun w ↦ TauCeti.ComplexProjectiveSpace.affineChart k (f w)
   let w₀ : Fin n → ℂ := h z
   let u : Fin n → ℂ := fun j ↦ deriv (fun w ↦ h w j) z
-  let Φ := projectivizationPiDiffeomorph n
   have hh_diff : DifferentiableAt ℂ h z := differentiableAt_affineChart_comp f k hz
   have hh_deriv : HasDerivAt h u z :=
     hasDerivAt_pi.mpr fun j ↦ (differentiableAt_pi.mp hh_diff j).hasDerivAt
@@ -260,27 +172,32 @@ theorem pullbackAreaDensity_affineChart_eq {n : ℕ} (f : EntireCurve n) (k : Fi
   have hU_nhds :
       f ⁻¹' TauCeti.ComplexProjectiveSpace.affineOpen k ∈ 𝓝 z :=
     ((TauCeti.ComplexProjectiveSpace.isOpen_affineOpen k).preimage f.continuous).mem_nhds hz
-  have hev :
-      (Φ ∘ f) =ᶠ[𝓝 z] ((Projectivization.affineChart (K := ℂ) k).symm ∘ h) := by
+  have heq_chart : ∀ {p : TauCeti.ComplexProjectiveSpace n},
+      p ∈ TauCeti.ComplexProjectiveSpace.affineOpen k →
+        p = TauCeti.ComplexProjectiveSpace.affineParam k
+          (TauCeti.ComplexProjectiveSpace.affineChart k p) := fun {p} hp ↦ by
+    rw [← TauCeti.ComplexProjectiveSpace.affineChart_symm_apply]
+    exact ((TauCeti.ComplexProjectiveSpace.affineChart k).left_inv
+      (by simpa [TauCeti.ComplexProjectiveSpace.affineChart_source] using hp)).symm
+  have hev : f =ᶠ[𝓝 z] (TauCeti.ComplexProjectiveSpace.affineParam k ∘ h) := by
     filter_upwards [hU_nhds] with w hw
-    exact projectivizationPiHomeomorph_eqOn_affineOpen n k hw
+    exact heq_chart hw
   have hmd_eq :
-      mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin n → ℂ) (Φ ∘ f) z =
+      mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin n → ℂ) f z =
         mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin n → ℂ)
-          ((Projectivization.affineChart (K := ℂ) k).symm ∘ h) z :=
+          (TauCeti.ComplexProjectiveSpace.affineParam k ∘ h) z :=
     hev.mfderiv_eq
   have hmd_comp :
       mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin n → ℂ)
-          ((Projectivization.affineChart (K := ℂ) k).symm ∘ h) z =
+          (TauCeti.ComplexProjectiveSpace.affineParam k ∘ h) z =
         (mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ)
-          (Projectivization.affineChart (K := ℂ) k).symm w₀).comp
+          (TauCeti.ComplexProjectiveSpace.affineParam k) w₀).comp
           (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin n → ℂ) h z) :=
     mfderiv_comp z
-      ((TauCeti.contMDiff_affineChart_symm_real k ∞).mdifferentiable (by simp) w₀)
+      ((TauCeti.ComplexProjectiveSpace.contMDiff_affineParam_real k ∞).mdifferentiable
+        (by simp) w₀)
       (hh_real.mdifferentiableAt (by simp))
-  have hbase :
-      Φ (f z) = (Projectivization.affineChart (K := ℂ) k).symm w₀ := by
-    simpa [Φ, h, w₀] using projectivizationPiHomeomorph_eqOn_affineOpen n k hz
+  have hbase : f z = TauCeti.ComplexProjectiveSpace.affineParam k w₀ := heq_chart hz
   have he₁ :
       NormedSpace.fromTangentSpace w₀
           (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin n → ℂ) h z ((NormedSpace.fromTangentSpace z).symm 1)) =
@@ -300,61 +217,82 @@ theorem pullbackAreaDensity_affineChart_eq {n : ℕ} (f : EntireCurve n) (k : Fi
     simp
   have hpull :
       pullbackAreaDensity f z =
-        (2 * Real.pi)⁻¹ *
-          ((TauCeti.SmoothForm.mpullback (Projectivization.affineChart (K := ℂ) k).symm
-            (TauCeti.contMDiff_affineChart_symm_real k ∞)
-            (TauCeti.fubiniStudyKahlerForm n)).eval₂ w₀
-              (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin n → ℂ) h z
-                ((NormedSpace.fromTangentSpace z).symm 1))
-              (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin n → ℂ) h z
-                ((NormedSpace.fromTangentSpace z).symm Complex.I))) := by
-    rw [pullbackAreaDensity_def, fubiniStudyPullbackForm_def, fubiniStudyAreaForm_def,
-      map_smul, smoothTwoForm_smul_eval₂]
-    congr 1
-    rw [TauCeti.SmoothForm.mpullback_mpullback, TauCeti.SmoothForm.eval₂_mpullback,
-      TauCeti.SmoothForm.eval₂_mpullback]
+        (TauCeti.SmoothForm.mpullback (TauCeti.ComplexProjectiveSpace.affineParam k)
+          (TauCeti.ComplexProjectiveSpace.contMDiff_affineParam_real k ∞)
+          (TauCeti.ComplexProjectiveSpace.fubiniStudyForm n)).eval₂ w₀
+            (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin n → ℂ) h z ((NormedSpace.fromTangentSpace z).symm 1))
+            (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin n → ℂ) h z
+              ((NormedSpace.fromTangentSpace z).symm Complex.I)) := by
+    rw [pullbackAreaDensity_def, fubiniStudyPullbackForm_def,
+      TauCeti.SmoothForm.eval₂_mpullback, TauCeti.SmoothForm.eval₂_mpullback]
     have hpt :
-        ∀ {p q : ℙ ℂ (Fin (n + 1) → ℂ)} (_hp : p = q)
+        ∀ {p q : TauCeti.ComplexProjectiveSpace n} (_hp : p = q)
           (L₁ : TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] TangentSpace 𝓘(ℝ, Fin n → ℂ) p)
           (L₂ : TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] TangentSpace 𝓘(ℝ, Fin n → ℂ) q),
           (∀ v, (L₁ v : Fin n → ℂ) = (L₂ v : Fin n → ℂ)) →
-          (TauCeti.fubiniStudyKahlerForm n).eval₂ p
+          (TauCeti.ComplexProjectiveSpace.fubiniStudyForm n).eval₂ p
               (L₁ ((NormedSpace.fromTangentSpace z).symm 1))
               (L₁ ((NormedSpace.fromTangentSpace z).symm Complex.I)) =
-            (TauCeti.fubiniStudyKahlerForm n).eval₂ q
+            (TauCeti.ComplexProjectiveSpace.fubiniStudyForm n).eval₂ q
               (L₂ ((NormedSpace.fromTangentSpace z).symm 1))
               (L₂ ((NormedSpace.fromTangentSpace z).symm Complex.I)) := by
       rintro p _ rfl L₁ L₂ hL
       obtain rfl : L₁ = L₂ := ContinuousLinearMap.ext hL
       rfl
     refine hpt hbase
-      (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin n → ℂ) (Φ ∘ f) z)
+      (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin n → ℂ) f z)
       ((mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ)
-        (Projectivization.affineChart (K := ℂ) k).symm w₀).comp
+        (TauCeti.ComplexProjectiveSpace.affineParam k) w₀).comp
         (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin n → ℂ) h z))
       (fun v ↦ DFunLike.congr_fun (hmd_eq.trans hmd_comp) v)
-  rw [hpull, TauCeti.mpullback_affineChart_symm_fubiniStudyKahlerForm_eval₂, he₁, he₂,
-    TauCeti.fsHerm_smul_right, Complex.conj_I]
-  have hprod :
-      TauCeti.fsHinner u w₀ * TauCeti.fsHinner w₀ u =
-        ((‖TauCeti.fsHinner u w₀‖ ^ 2 : ℝ) : ℂ) := by
-    rw [← TauCeti.conj_fsHinner u w₀, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-  have him_eval : ∀ r : ℝ, -(-Complex.I * (r : ℂ)).im = r := fun r ↦ by
-    simp [Complex.mul_im]
-  have hre :
-      -(-Complex.I * TauCeti.fsHerm w₀ u u).im =
-        2 * ((∑ j : Fin n, ‖u j‖ ^ 2) / TauCeti.fsR2 w₀ -
-          ‖TauCeti.fsHinner u w₀‖ ^ 2 / (TauCeti.fsR2 w₀) ^ 2) := by
-    rw [TauCeti.fsHerm_def, TauCeti.fsHinner_self_eq_sum_norm_sq, hprod]
-    have hreal :
-        (2 * (((∑ j : Fin n, ‖u j‖ ^ 2 : ℝ) : ℂ) / (TauCeti.fsR2 w₀ : ℂ) -
-            ((‖TauCeti.fsHinner u w₀‖ ^ 2 : ℝ) : ℂ) / (TauCeti.fsR2 w₀ : ℂ) ^ 2)) =
-          ((2 * ((∑ j : Fin n, ‖u j‖ ^ 2) / TauCeti.fsR2 w₀ -
-            ‖TauCeti.fsHinner u w₀‖ ^ 2 / (TauCeti.fsR2 w₀) ^ 2) : ℝ) : ℂ) := by
-      push_cast; rfl
-    rw [hreal, him_eval]
-  rw [hre]
-  ring
+  rw [hpull, TauCeti.ComplexProjectiveSpace.eval₂_mpullback_affineParam_fubiniStudyForm]
+  change (TauCeti.fubiniStudyHermitian ℂ
+    (TauCeti.ComplexProjectiveSpace.affineVector k w₀)
+    (TauCeti.ComplexProjectiveSpace.insertZeroL k
+      (NormedSpace.fromTangentSpace w₀
+        (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin n → ℂ) h z ((NormedSpace.fromTangentSpace z).symm 1))))
+    (TauCeti.ComplexProjectiveSpace.insertZeroL k
+      (NormedSpace.fromTangentSpace w₀
+        (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin n → ℂ) h z
+          ((NormedSpace.fromTangentSpace z).symm Complex.I))))).im = _
+  rw [he₁, he₂, TauCeti.ComplexProjectiveSpace.fubiniStudyHermitian_affineVector_insertZeroL]
+  have hsum1 : ∑ l : Fin n, conj (u l) * (Complex.I • u) l =
+      Complex.I * ((∑ l : Fin n, ‖u l‖ ^ 2 : ℝ) : ℂ) := by
+    simp only [Pi.smul_apply, smul_eq_mul, Complex.ofReal_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun l _ ↦ ?_
+    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_eq_conj_mul_self]
+    ring
+  have hsum2 : (∑ l : Fin n, conj (u l) * w₀ l) * ∑ l : Fin n, conj (w₀ l) * (Complex.I • u) l =
+      Complex.I * ((‖fsHinner u w₀‖ ^ 2 : ℝ) : ℂ) := by
+    have hconj : ∑ l : Fin n, conj (u l) * w₀ l = conj (fsHinner u w₀) := by
+      simp [fsHinner_def, map_sum, map_mul]
+    have hlin : ∑ l : Fin n, conj (w₀ l) * (Complex.I • u) l =
+        Complex.I * fsHinner u w₀ := by
+      simp only [Pi.smul_apply, smul_eq_mul, fsHinner_def, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun l _ ↦ ?_
+      ring
+    rw [hconj, hlin, ← Complex.normSq_eq_norm_sq, Complex.normSq_eq_conj_mul_self]
+    ring
+  rw [hsum1, hsum2]
+  have hr2 : 1 + ∑ l : Fin n, ‖w₀ l‖ ^ 2 = fsR2 w₀ := (fsR2_def w₀).symm
+  rw [hr2]
+  have hdiv :
+      (((fsR2 w₀ : ℝ) : ℂ) * (Complex.I * ((∑ l : Fin n, ‖u l‖ ^ 2 : ℝ) : ℂ)) -
+          Complex.I * ((‖fsHinner u w₀‖ ^ 2 : ℝ) : ℂ)) /
+        ((Real.pi * (fsR2 w₀) ^ 2 : ℝ) : ℂ) =
+      Complex.I *
+        ((((fsR2 w₀ * ∑ l : Fin n, ‖u l‖ ^ 2 - ‖fsHinner u w₀‖ ^ 2) /
+          (Real.pi * (fsR2 w₀) ^ 2) : ℝ) : ℂ)) := by
+    push_cast
+    ring
+  rw [hdiv, Complex.I_mul_im, Complex.ofReal_re]
+  have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
+  have hr2_ne : fsR2 w₀ ≠ 0 := fsR2_ne_zero w₀
+  change (fsR2 w₀ * ∑ l : Fin n, ‖u l‖ ^ 2 - ‖fsHinner u w₀‖ ^ 2) /
+      (Real.pi * (fsR2 w₀) ^ 2) =
+    Real.pi⁻¹ * ((∑ j : Fin n, ‖u j‖ ^ 2) / fsR2 w₀ -
+      ‖fsHinner u w₀‖ ^ 2 / (fsR2 w₀) ^ 2)
+  field_simp [hpi, hr2_ne]
 
 /-- The pullback Fubini–Study area density is nonnegative everywhere on `ℂ`. -/
 theorem pullbackAreaDensity_nonneg {n : ℕ} (f : EntireCurve n) (z : ℂ) :
@@ -364,12 +302,12 @@ theorem pullbackAreaDensity_nonneg {n : ℕ} (f : EntireCurve n) (z : ℂ) :
   set w₀ : Fin n → ℂ := fun j ↦ TauCeti.ComplexProjectiveSpace.affineChart k (f z) j
   set u : Fin n → ℂ :=
     fun j ↦ deriv (fun w ↦ TauCeti.ComplexProjectiveSpace.affineChart k (f w) j) z
-  have hr_pos : 0 < TauCeti.fsR2 w₀ := TauCeti.fsR2_pos w₀
+  have hr_pos : 0 < fsR2 w₀ := fsR2_pos w₀
   have hcs :
-      ‖TauCeti.fsHinner u w₀‖ ^ 2 ≤ (∑ j : Fin n, ‖u j‖ ^ 2) * (∑ j : Fin n, ‖w₀ j‖ ^ 2) := by
+      ‖fsHinner u w₀‖ ^ 2 ≤ (∑ j : Fin n, ‖u j‖ ^ 2) * (∑ j : Fin n, ‖w₀ j‖ ^ 2) := by
     calc
-      ‖TauCeti.fsHinner u w₀‖ ^ 2
-          = ‖∑ j : Fin n, u j * conj (w₀ j)‖ ^ 2 := by rw [TauCeti.fsHinner_def]
+      ‖fsHinner u w₀‖ ^ 2
+          = ‖∑ j : Fin n, u j * conj (w₀ j)‖ ^ 2 := by rw [fsHinner_def]
       _ ≤ (∑ j : Fin n, ‖u j * conj (w₀ j)‖) ^ 2 := by
             have hnn : 0 ≤ ∑ j : Fin n, ‖u j * conj (w₀ j)‖ :=
               Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
@@ -379,18 +317,18 @@ theorem pullbackAreaDensity_nonneg {n : ℕ} (f : EntireCurve n) (z : ℂ) :
       _ ≤ (∑ j : Fin n, ‖u j‖ ^ 2) * (∑ j : Fin n, ‖w₀ j‖ ^ 2) :=
             Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun j ↦ ‖u j‖) (fun j ↦ ‖w₀ j‖)
   have hnum :
-      ‖TauCeti.fsHinner u w₀‖ ^ 2 ≤ (∑ j : Fin n, ‖u j‖ ^ 2) * TauCeti.fsR2 w₀ := by
+      ‖fsHinner u w₀‖ ^ 2 ≤ (∑ j : Fin n, ‖u j‖ ^ 2) * fsR2 w₀ := by
     have hsum_nn : 0 ≤ ∑ j : Fin n, ‖u j‖ ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-    rw [TauCeti.fsR2_def]
+    rw [fsR2_def]
     nlinarith
   have hdiff :
-      0 ≤ (∑ j : Fin n, ‖u j‖ ^ 2) / TauCeti.fsR2 w₀ -
-        ‖TauCeti.fsHinner u w₀‖ ^ 2 / (TauCeti.fsR2 w₀) ^ 2 := by
+      0 ≤ (∑ j : Fin n, ‖u j‖ ^ 2) / fsR2 w₀ -
+        ‖fsHinner u w₀‖ ^ 2 / (fsR2 w₀) ^ 2 := by
     have hrew :
-        (∑ j : Fin n, ‖u j‖ ^ 2) / TauCeti.fsR2 w₀ -
-            ‖TauCeti.fsHinner u w₀‖ ^ 2 / (TauCeti.fsR2 w₀) ^ 2 =
-          ((∑ j : Fin n, ‖u j‖ ^ 2) * TauCeti.fsR2 w₀ - ‖TauCeti.fsHinner u w₀‖ ^ 2) /
-            (TauCeti.fsR2 w₀) ^ 2 := by
+        (∑ j : Fin n, ‖u j‖ ^ 2) / fsR2 w₀ -
+            ‖fsHinner u w₀‖ ^ 2 / (fsR2 w₀) ^ 2 =
+          ((∑ j : Fin n, ‖u j‖ ^ 2) * fsR2 w₀ - ‖fsHinner u w₀‖ ^ 2) /
+            (fsR2 w₀) ^ 2 := by
       field_simp [hr_pos.ne']
     rw [hrew]
     exact div_nonneg (sub_nonneg.mpr hnum) (sq_nonneg _)
@@ -406,24 +344,24 @@ theorem pullbackAreaDensity_le_of_deriv_le {n : ℕ} (f : EntireCurve n) (k : Fi
   set w₀ : Fin n → ℂ := TauCeti.ComplexProjectiveSpace.affineChart k (f z)
   set u : Fin n → ℂ :=
     fun j ↦ deriv (fun w ↦ TauCeti.ComplexProjectiveSpace.affineChart k (f w) j) z
-  have hr1 : 1 ≤ TauCeti.fsR2 w₀ := TauCeti.one_le_fsR2 w₀
+  have hr1 : 1 ≤ fsR2 w₀ := one_le_fsR2 w₀
   have hsum_u : ∑ j : Fin n, ‖u j‖ ^ 2 ≤ (n : ℝ) * M ^ 2 := by
     calc
       ∑ j : Fin n, ‖u j‖ ^ 2 ≤ ∑ _j : Fin n, M ^ 2 :=
         Finset.sum_le_sum fun j _ ↦ sq_le_sq' (by linarith [norm_nonneg (u j), hM]) (hderiv j)
       _ = (n : ℝ) * M ^ 2 := by simp
   have hdiv :
-      (∑ j : Fin n, ‖u j‖ ^ 2) / TauCeti.fsR2 w₀ ≤ (n : ℝ) * M ^ 2 :=
+      (∑ j : Fin n, ‖u j‖ ^ 2) / fsR2 w₀ ≤ (n : ℝ) * M ^ 2 :=
     (div_le_self (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) hr1).trans hsum_u
   have hsub :
-      (∑ j : Fin n, ‖u j‖ ^ 2) / TauCeti.fsR2 w₀ -
-          ‖TauCeti.fsHinner u w₀‖ ^ 2 / (TauCeti.fsR2 w₀) ^ 2 ≤
+      (∑ j : Fin n, ‖u j‖ ^ 2) / fsR2 w₀ -
+          ‖fsHinner u w₀‖ ^ 2 / (fsR2 w₀) ^ 2 ≤
         (n : ℝ) * M ^ 2 :=
     (sub_le_self _ (div_nonneg (sq_nonneg _) (sq_nonneg _))).trans hdiv
   calc
     Real.pi⁻¹ *
-        ((∑ j : Fin n, ‖u j‖ ^ 2) / TauCeti.fsR2 w₀ -
-          ‖TauCeti.fsHinner u w₀‖ ^ 2 / (TauCeti.fsR2 w₀) ^ 2)
+        ((∑ j : Fin n, ‖u j‖ ^ 2) / fsR2 w₀ -
+          ‖fsHinner u w₀‖ ^ 2 / (fsR2 w₀) ^ 2)
         ≤ Real.pi⁻¹ * ((n : ℝ) * M ^ 2) :=
           mul_le_mul_of_nonneg_left hsub (inv_nonneg.mpr Real.pi_pos.le)
     _ = Real.pi⁻¹ * (n : ℝ) * M ^ 2 := by ring
@@ -431,7 +369,7 @@ theorem pullbackAreaDensity_le_of_deriv_le {n : ℕ} (f : EntireCurve n) (k : Fi
 /-- Continuity of the pullback Fubini–Study area density on `ℂ`. -/
 theorem continuous_pullbackAreaDensity {n : ℕ} (f : EntireCurve n) :
     Continuous (pullbackAreaDensity f) := by
-  let φ : ℂ → (ℂ [⋀^Fin 2]→L[ℝ] ℝ) := (fubiniStudyPullbackForm f).1
+  let φ : ℂ → (ℂ [⋀^Fin 2]→L[ℝ] ℝ) := (fubiniStudyPullbackForm f).val
   have hsm : ContDiff ℝ ∞ φ :=
     TauCeti.isSmoothForm_modelSpace_iff.mp (fubiniStudyPullbackForm f).isSmoothForm
   have hcont : Continuous fun z : ℂ ↦ φ z ![(1 : ℂ), Complex.I] :=
@@ -889,15 +827,15 @@ theorem pullbackAreaDensity_eq_planarDiv {n : ℕ} {f : EntireCurve n}
     ring
   have hg'_k : g' k = c * α := (mul_div_cancel₀ _ hc_ne).symm
   have hS_eq :
-      (∑ j : Fin (n + 1), ‖g j z‖ ^ 2) = ‖c‖ ^ 2 * TauCeti.fsR2 w₀ := by
-    rw [Fin.sum_univ_succAbove _ k, TauCeti.fsR2_def, mul_add, mul_one]
+      (∑ j : Fin (n + 1), ‖g j z‖ ^ 2) = ‖c‖ ^ 2 * fsR2 w₀ := by
+    rw [Fin.sum_univ_succAbove _ k, fsR2_def, mul_add, mul_one]
     congr 1
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [hw₀_eq j, norm_div, div_pow, mul_div_cancel₀ _ (pow_ne_zero 2 (norm_ne_zero_iff.mpr hc_ne))]
   have hG_eq :
       potentialGradComplex rep z =
-        ((‖c‖ ^ 2 : ℝ) : ℂ) * (α * (TauCeti.fsR2 w₀ : ℂ) + TauCeti.fsHinner u w₀) := by
+        ((‖c‖ ^ 2 : ℝ) : ℂ) * (α * (fsR2 w₀ : ℂ) + fsHinner u w₀) := by
     rw [potentialGradComplex, Fin.sum_univ_succAbove _ k]
     have hk_term : g' k * conj (g k z) = ((‖c‖ ^ 2 : ℝ) : ℂ) * α := by
       rw [hg'_k]
@@ -909,8 +847,8 @@ theorem pullbackAreaDensity_eq_planarDiv {n : ℕ} {f : EntireCurve n}
     have hsucc_sum :
         ∑ j : Fin n, g' (k.succAbove j) * conj (g (k.succAbove j) z) =
           ((‖c‖ ^ 2 : ℝ) : ℂ) *
-            (α * ((∑ j : Fin n, ‖w₀ j‖ ^ 2 : ℝ) : ℂ) + TauCeti.fsHinner u w₀) := by
-      rw [TauCeti.fsHinner_def, Complex.ofReal_sum, mul_add, Finset.mul_sum, Finset.mul_sum,
+            (α * ((∑ j : Fin n, ‖w₀ j‖ ^ 2 : ℝ) : ℂ) + fsHinner u w₀) := by
+      rw [fsHinner_def, Complex.ofReal_sum, mul_add, Finset.mul_sum, Finset.mul_sum,
         Finset.mul_sum, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       have hgj : g (k.succAbove j) z = c * w₀ j := by
@@ -926,38 +864,38 @@ theorem pullbackAreaDensity_eq_planarDiv {n : ℕ} {f : EntireCurve n}
             = (c * conj c) * (α * (w₀ j * conj (w₀ j)) + u j * conj (w₀ j)) := by ring
         _ = ((‖c‖ ^ 2 : ℝ) : ℂ) * (α * ((‖w₀ j‖ ^ 2 : ℝ) : ℂ)) +
               ((‖c‖ ^ 2 : ℝ) : ℂ) * (u j * conj (w₀ j)) := by rw [hcc, hww]; ring
-    rw [hk_term, hsucc_sum, TauCeti.fsR2_def, Complex.ofReal_add, Complex.ofReal_one]
+    rw [hk_term, hsucc_sum, fsR2_def, Complex.ofReal_add, Complex.ofReal_one]
     ring
   have hG_norm_sq :
       ‖potentialGradComplex rep z‖ ^ 2 =
         ‖c‖ ^ 4 *
-          (‖α‖ ^ 2 * (TauCeti.fsR2 w₀) ^ 2 +
-            2 * TauCeti.fsR2 w₀ * (α * conj (TauCeti.fsHinner u w₀)).re +
-            ‖TauCeti.fsHinner u w₀‖ ^ 2) := by
+          (‖α‖ ^ 2 * (fsR2 w₀) ^ 2 +
+            2 * fsR2 w₀ * (α * conj (fsHinner u w₀)).re +
+            ‖fsHinner u w₀‖ ^ 2) := by
     rw [hG_eq, norm_mul, Complex.norm_real, Real.norm_of_nonneg (sq_nonneg _), mul_pow,
       show (‖c‖ ^ 2) ^ 2 = ‖c‖ ^ 4 by ring]
     congr 1
     have hre_cross :
-        (α * (TauCeti.fsR2 w₀ : ℂ) * conj (TauCeti.fsHinner u w₀)).re =
-          TauCeti.fsR2 w₀ * (α * conj (TauCeti.fsHinner u w₀)).re := by
-      rw [show α * (TauCeti.fsR2 w₀ : ℂ) * conj (TauCeti.fsHinner u w₀) =
-        (TauCeti.fsR2 w₀ : ℂ) * (α * conj (TauCeti.fsHinner u w₀)) by ring,
+        (α * (fsR2 w₀ : ℂ) * conj (fsHinner u w₀)).re =
+          fsR2 w₀ * (α * conj (fsHinner u w₀)).re := by
+      rw [show α * (fsR2 w₀ : ℂ) * conj (fsHinner u w₀) =
+        (fsR2 w₀ : ℂ) * (α * conj (fsHinner u w₀)) by ring,
         Complex.re_ofReal_mul]
     rw [← Complex.normSq_eq_norm_sq, Complex.normSq_add, Complex.normSq_eq_norm_sq,
       Complex.normSq_eq_norm_sq, norm_mul, Complex.norm_real,
-      Real.norm_of_nonneg (TauCeti.fsR2_pos w₀).le, mul_pow, hre_cross]
+      Real.norm_of_nonneg (fsR2_pos w₀).le, mul_pow, hre_cross]
     ring
   have hg'_norm_sq :
       (∑ j : Fin (n + 1), ‖g' j‖ ^ 2) =
         ‖c‖ ^ 2 *
-          (‖α‖ ^ 2 * TauCeti.fsR2 w₀ + (∑ j : Fin n, ‖u j‖ ^ 2) +
-            2 * (α * conj (TauCeti.fsHinner u w₀)).re) := by
+          (‖α‖ ^ 2 * fsR2 w₀ + (∑ j : Fin n, ‖u j‖ ^ 2) +
+            2 * (α * conj (fsHinner u w₀)).re) := by
     rw [Fin.sum_univ_succAbove _ k]
     have hsucc :
         (∑ j : Fin n, ‖g' (k.succAbove j)‖ ^ 2) =
           ‖c‖ ^ 2 *
             ((∑ j : Fin n, ‖u j‖ ^ 2) + ‖α‖ ^ 2 * (∑ j : Fin n, ‖w₀ j‖ ^ 2) +
-              2 * (α * conj (TauCeti.fsHinner u w₀)).re) := by
+              2 * (α * conj (fsHinner u w₀)).re) := by
       have hterm :
           ∀ j : Fin n,
             ‖g' (k.succAbove j)‖ ^ 2 =
@@ -977,15 +915,16 @@ theorem pullbackAreaDensity_eq_planarDiv {n : ℕ} {f : EntireCurve n}
         rw [hcross]
       simp_rw [hterm, ← Finset.mul_sum]
       congr 1
-      simp only [Finset.sum_add_distrib, TauCeti.fsHinner_def, map_sum, Finset.mul_sum,
+      simp only [Finset.sum_add_distrib, fsHinner_def, map_sum, Finset.mul_sum,
         Complex.re_sum]
-    rw [hg'_k, norm_mul, mul_pow, hsucc, TauCeti.fsR2_def]
+    rw [hg'_k, norm_mul, mul_pow, hsucc, fsR2_def]
     ring
   change (2 * Real.pi)⁻¹ * (2 * ((∑ j, ‖g' j‖ ^ 2) / (∑ j, ‖g j z‖ ^ 2) -
     ‖potentialGradComplex rep z‖ ^ 2 / (∑ j, ‖g j z‖ ^ 2) ^ 2)) = _
   rw [hg'_norm_sq, hS_eq, hG_norm_sq]
   have hc_ne : ‖c‖ ≠ 0 := norm_ne_zero_iff.mpr hgk_ne
-  have hr2_ne : TauCeti.fsR2 w₀ ≠ 0 := (TauCeti.fsR2_pos w₀).ne'
+  have hr2_ne : fsR2 w₀ ≠ 0 := (fsR2_pos w₀).ne'
+  simp only [← fsR2_def, ← fsHinner_def]
   dsimp only [w₀, u] at hr2_ne ⊢
   field_simp [hc_ne, hr2_ne, Real.pi_ne_zero]
   ring
@@ -1034,9 +973,8 @@ private lemma hasDerivAt_circleAverage_potential {n : ℕ} {f : EntireCurve n}
     have hcont_fderiv : Continuous (fun θ : ℝ ↦ fderiv ℝ u (circleMap 0 t θ)) :=
       (hu_sm.continuous_fderiv (by simp)).comp (continuous_circleMap 0 t)
     have hcont_dir :
-        Continuous (fun θ : ℝ ↦ ContinuousLinearMap.toSpanSingleton ℝ (circleMap 0 1 θ)) := by
-      change Continuous fun θ : ℝ ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (circleMap 0 1 θ)
-      exact (ContinuousLinearMap.smulRightL ℝ ℝ ℂ (1 : ℝ →L[ℝ] ℝ)).continuous.comp
+        Continuous (fun θ : ℝ ↦ ContinuousLinearMap.toSpanSingleton ℝ (circleMap 0 1 θ)) :=
+      (ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := ℂ)).continuous.comp
         (continuous_circleMap 0 1)
     have hcont : Continuous fun θ : ℝ ↦
         (fderiv ℝ u (circleMap 0 t θ)).comp
@@ -1148,7 +1086,7 @@ private lemma pullbackAreaDensity_const {n : ℕ} (p : TauCeti.ComplexProjective
   have hz : EntireCurve.const p z ∈ TauCeti.ComplexProjectiveSpace.affineOpen k := by
     simpa [EntireCurve.const_apply] using hk
   rw [pullbackAreaDensity_affineChart_eq (EntireCurve.const p) k hz]
-  simp [EntireCurve.const_apply, show (fun _ : Fin n ↦ (0 : ℂ)) = 0 from rfl]
+  simp [EntireCurve.const_apply]
 
 /-- Base benchmark: every constant curve `EntireCurve.const p` has zero spherical area
 `A(t, p) = 0`. -/

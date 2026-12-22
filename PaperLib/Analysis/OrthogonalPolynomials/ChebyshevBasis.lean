@@ -396,7 +396,7 @@ theorem top_le_span_chebyshev_fin (d : ℕ) :
     (chebyshevTSequence K).span_degreeLE hcoeff
   intro x _
   have hx : (x : K[X]) ∈ Submodule.span K ((chebyshevTSequence K) '' Set.Iic d) :=
-    hspan.symm ▸ x.2
+    hspan.symm ▸ x.property
   have himg : (chebyshevTSequence K) '' Set.Iic d =
       (Polynomial.degreeLE K d).subtype ''
         Set.range (fun i : Fin (d + 1) ↦
@@ -453,14 +453,14 @@ theorem chebyshevReprCoeff_add (d : ℕ) {p q : K[X]} (hp : p ∈ Polynomial.deg
     chebyshevReprCoeff d (p + q) hpq i =
       chebyshevReprCoeff d p hp i + chebyshevReprCoeff d q hq i := by
   have h : (⟨p + q, hpq⟩ : Polynomial.degreeLE K d) = ⟨p, hp⟩ + ⟨q, hq⟩ := rfl
-  rw [chebyshevReprCoeff_def, h, map_add, Finsupp.add_apply]; rfl
+  rw [chebyshevReprCoeff_def, h, map_add, add_apply]; rfl
 
 @[simp]
 theorem chebyshevReprCoeff_smul (d : ℕ) (a : K) {p : K[X]} (hp : p ∈ Polynomial.degreeLE K d)
     (hap : a • p ∈ Polynomial.degreeLE K d) (i : Fin (d + 1)) :
     chebyshevReprCoeff d (a • p) hap i = a * chebyshevReprCoeff d p hp i := by
   have h : (⟨a • p, hap⟩ : Polynomial.degreeLE K d) = a • ⟨p, hp⟩ := rfl
-  rw [chebyshevReprCoeff_def, h, map_smul, Finsupp.smul_apply, smul_eq_mul]; rfl
+  rw [chebyshevReprCoeff_def, h, map_smul, smul_apply, smul_eq_mul]; rfl
 
 @[simp]
 theorem chebyshevReprCoeff_T (d : ℕ) (j : Fin (d + 1)) (hj : T K j ∈ Polynomial.degreeLE K d)
@@ -469,6 +469,7 @@ theorem chebyshevReprCoeff_T (d : ℕ) (j : Fin (d + 1)) (hj : T K j ∈ Polynom
   have hsub : (⟨T K j, hj⟩ : Polynomial.degreeLE K d) = chebyshevBasisDegreeLE K d j := by
     ext; simp
   rw [chebyshevReprCoeff_def, hsub, Module.Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- Uniqueness of coordinates in the univariate Chebyshev basis: if `p = ∑ i, C (c i) * T_i`, then
 the Chebyshev basis coordinates of `p` equal `c`. -/
@@ -659,9 +660,9 @@ private lemma monomial_mem_restrictTotalDegree {σ : Type*} [Fintype σ] (K : Ty
 
 private noncomputable def boundedDegreeFinsuppEquiv {σ : Type*} [Fintype σ] (d : ℕ) :
     {s : σ →₀ ℕ // s ∈ boundedDegreeFinsupp σ d} ≃ {α : σ → ℕ // ∑ i : σ, α i ≤ d} where
-  toFun s := ⟨⇑s.1, mem_boundedDegreeFinsupp_iff.mp s.2⟩
-  invFun α := ⟨Finsupp.equivFunOnFinite.symm α.1,
-    mem_boundedDegreeFinsupp_iff.mpr (by simpa using α.2)⟩
+  toFun s := ⟨⇑s.val, mem_boundedDegreeFinsupp_iff.mp s.property⟩
+  invFun α := ⟨Finsupp.equivFunOnFinite.symm α.val,
+    mem_boundedDegreeFinsupp_iff.mpr (by simpa using α.property)⟩
   left_inv s := Subtype.ext (by ext i; simp)
   right_inv α := Subtype.ext (by funext i; simp)
 
@@ -674,7 +675,7 @@ private lemma monomial_mem_span_mvChebyshev {d : ℕ} (s : σ →₀ ℕ) (hs : 
       MvPolynomial.restrictTotalDegree σ K d) ∈
       Submodule.span K
         (Set.range fun α : {α : σ → ℕ // ∑ i : σ, α i ≤ d} ↦
-          (⟨mvChebyshev K α.1, mvChebyshev_mem_restrictTotalDegree α.2⟩ :
+          (⟨mvChebyshev K α.val, mvChebyshev_mem_restrictTotalDegree α.property⟩ :
             MvPolynomial.restrictTotalDegree σ K d)) := by
   classical
   let c : ∀ i : σ, Fin (s i + 1) → K := fun i j ↦
@@ -721,33 +722,33 @@ private lemma monomial_mem_span_mvChebyshev {d : ℕ} (s : σ →₀ ℕ) (hs : 
 theorem top_le_span_mvChebyshev (d : ℕ) :
     ⊤ ≤ Submodule.span K
       (Set.range fun α : {α : σ → ℕ // ∑ i : σ, α i ≤ d} ↦
-        (⟨mvChebyshev K α.1, mvChebyshev_mem_restrictTotalDegree α.2⟩ :
+        (⟨mvChebyshev K α.val, mvChebyshev_mem_restrictTotalDegree α.property⟩ :
           MvPolynomial.restrictTotalDegree σ K d)) := by
   classical
   intro p _
-  have hsupp : ∀ s ∈ p.1.support, ∑ i : σ, s i ≤ d := fun s hs ↦ by
-    have hdeg := (MvPolynomial.mem_restrictTotalDegree σ d p.1).mp p.2
+  have hsupp : ∀ s ∈ p.val.support, ∑ i : σ, s i ≤ d := fun s hs ↦ by
+    have hdeg := (MvPolynomial.mem_restrictTotalDegree σ d p.val).mp p.property
     simpa [Finsupp.sum_fintype] using (MvPolynomial.le_totalDegree hs).trans hdeg
-  have hsum : p = ∑ s ∈ p.1.support.attach,
-      p.1.coeff s.1 •
-        (⟨MvPolynomial.monomial s.1 (1 : K),
-          monomial_mem_restrictTotalDegree K s.1 (hsupp s.1 s.2)⟩ :
+  have hsum : p = ∑ s ∈ p.val.support.attach,
+      p.val.coeff s.val •
+        (⟨MvPolynomial.monomial s.val (1 : K),
+          monomial_mem_restrictTotalDegree K s.val (hsupp s.val s.property)⟩ :
           MvPolynomial.restrictTotalDegree σ K d) := by
     refine Subtype.ext ?_
     simp only [Submodule.coe_sum, Submodule.coe_smul, MvPolynomial.smul_monomial, smul_eq_mul,
       mul_one]
-    rw [Finset.sum_attach (f := fun s ↦ MvPolynomial.monomial s (p.1.coeff s))]
-    exact MvPolynomial.as_sum p.1
+    rw [Finset.sum_attach (f := fun s ↦ MvPolynomial.monomial s (p.val.coeff s))]
+    exact MvPolynomial.as_sum p.val
   rw [hsum]
   exact Submodule.sum_mem _ fun s _ ↦
-    Submodule.smul_mem _ _ (monomial_mem_span_mvChebyshev K s.1 (hsupp s.1 s.2))
+    Submodule.smul_mem _ _ (monomial_mem_span_mvChebyshev K s.val (hsupp s.val s.property))
 
 /-- The tensor-product Chebyshev polynomials of total degree at most `d` are linearly independent in
 `MvPolynomial.restrictTotalDegree σ K d` over any field `K` with `2 ≠ 0`. -/
 theorem linearIndependent_mvChebyshev (d : ℕ) :
     LinearIndependent K
       (fun α : {α : σ → ℕ // ∑ i : σ, α i ≤ d} ↦
-        (⟨mvChebyshev K α.1, mvChebyshev_mem_restrictTotalDegree α.2⟩ :
+        (⟨mvChebyshev K α.val, mvChebyshev_mem_restrictTotalDegree α.property⟩ :
           MvPolynomial.restrictTotalDegree σ K d)) := by
   let _ : Fintype {α : σ → ℕ // ∑ i : σ, α i ≤ d} :=
     Fintype.ofEquiv {s : σ →₀ ℕ // s ∈ boundedDegreeFinsupp σ d} (boundedDegreeFinsuppEquiv d)
@@ -768,7 +769,7 @@ noncomputable def mvChebyshevBasisRestrictTotalDegree (d : ℕ) :
 theorem coe_mvChebyshevBasisRestrictTotalDegree_apply (d : ℕ)
     (α : {α : σ → ℕ // ∑ i : σ, α i ≤ d}) :
     ((mvChebyshevBasisRestrictTotalDegree K d α : MvPolynomial.restrictTotalDegree σ K d) :
-      MvPolynomial σ K) = mvChebyshev K α.1 := by
+      MvPolynomial σ K) = mvChebyshev K α.val := by
   simp [mvChebyshevBasisRestrictTotalDegree]
 
 variable {K}
@@ -823,7 +824,7 @@ theorem mvChebyshevReprCoeff_add (d : ℕ) {p q : MvPolynomial σ K}
   · rw [mvChebyshevReprCoeff_of_sum_le hpq hα, mvChebyshevReprCoeff_of_sum_le hp hα,
       mvChebyshevReprCoeff_of_sum_le hq hα]
     have h : (⟨p + q, hpq⟩ : MvPolynomial.restrictTotalDegree σ K d) = ⟨p, hp⟩ + ⟨q, hq⟩ := rfl
-    rw [h, map_add, Finsupp.add_apply]
+    rw [h, map_add, add_apply]
   · have hlt := lt_of_not_ge hα
     rw [mvChebyshevReprCoeff_of_lt_sum hpq hlt, mvChebyshevReprCoeff_of_lt_sum hp hlt,
       mvChebyshevReprCoeff_of_lt_sum hq hlt, add_zero]
@@ -836,7 +837,7 @@ theorem mvChebyshevReprCoeff_smul (d : ℕ) (a : K) {p : MvPolynomial σ K}
   by_cases hα : ∑ i : σ, α i ≤ d
   · rw [mvChebyshevReprCoeff_of_sum_le hap hα, mvChebyshevReprCoeff_of_sum_le hp hα]
     have h : (⟨a • p, hap⟩ : MvPolynomial.restrictTotalDegree σ K d) = a • ⟨p, hp⟩ := rfl
-    rw [h, map_smul, Finsupp.smul_apply, smul_eq_mul]
+    rw [h, map_smul, smul_apply, smul_eq_mul]
   · have hlt := lt_of_not_ge hα
     rw [mvChebyshevReprCoeff_of_lt_sum hap hlt, mvChebyshevReprCoeff_of_lt_sum hp hlt, mul_zero]
 
@@ -878,8 +879,8 @@ theorem mvPoly_eq_sum_mvChebyshev {d : ℕ} {p : MvPolynomial σ K}
     (fun s hs ↦ (⟨⇑s, mem_boundedDegreeFinsupp_iff.mp hs⟩ : {α : σ → ℕ // ∑ i : σ, α i ≤ d}))
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ by ext i; exact congr_fun (congr_arg Subtype.val h) i)
-    (fun α _ ↦ ⟨Finsupp.equivFunOnFinite.symm α.1,
-      mem_boundedDegreeFinsupp_iff.mpr (by simpa using α.2),
+    (fun α _ ↦ ⟨Finsupp.equivFunOnFinite.symm α.val,
+      mem_boundedDegreeFinsupp_iff.mpr (by simpa using α.property),
       Subtype.ext (by funext i; simp)⟩)
     (fun s hs ↦ by rw [mvChebyshevReprCoeff_of_sum_le hp (mem_boundedDegreeFinsupp_iff.mp hs)])
 

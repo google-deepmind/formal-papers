@@ -9,9 +9,18 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.MellinInversion
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes
+import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.AffineKernel
+import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.ShiftedProduct
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 
 /-!
 # Mellin–Barnes Exponential-Beta Integral for the Meijer $G$-Function
@@ -42,6 +51,11 @@ All results are proved under standard Lean axioms.
 * `Complex.meijerG_beta_exp_integral_one`: concrete specialization at $m = 1$,
   $G^{2,1}_{1,2}(w \mid -1 ; -1, 0) = \int_0^\infty \frac{u}{u + 1} e^{-w u}\,\mathrm{d}u$
   for $-2 < c < -1$ and $w > 0$.
+
+## References
+
+* Ioannis Krikidis, Constantinos Psomas, *Estimation-Energy Tradeoff for Scalar Gauss-Markov
+  Signals with Kalman Filtering*, arXiv:2110.13458 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

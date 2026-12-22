@@ -99,9 +99,9 @@ private lemma layerB_chaining_sum_bound {p K Mp q : ℝ} {Ncard u m L : ℕ}
     (E : ℕ → ℕ) (hE_le : ∀ k : ℕ, (E k : ℝ) ≤
       32769 * ((2 : ℝ) ^ p) ^ k * Mp * Real.log (8 * (m : ℝ)))
     (c : Fin (L + 1) → ℕ) (hc_pos : ∀ k, 0 < c k)
-    (hc_le : ∀ k : Fin (L + 1), c k ≤ (4 * Ncard + 1) ^ E k.1) :
+    (hc_le : ∀ k : Fin (L + 1), c k ≤ (4 * Ncard + 1) ^ E k.val) :
     (∑ k : Fin L, (8 / Real.sqrt (m : ℝ)) *
-        (5 * Real.sqrt Mp * (((K * (u : ℝ)) ^ (1 / p) / (2 : ℝ) ^ k.1) ^ (p / 2))) *
+        (5 * Real.sqrt Mp * (((K * (u : ℝ)) ^ (1 / p) / (2 : ℝ) ^ k.val) ^ (p / 2))) *
       (Real.sqrt (Real.log (2 * ((c k.castSucc : ℝ) * (c k.succ : ℝ)))) + Real.sqrt q)) ≤
       (1 / 100 : ℝ) * Mp := by
   have hp0 : 0 < p := zero_lt_one.trans_le hp1
@@ -118,9 +118,9 @@ private lemma layerB_chaining_sum_bound {p K Mp q : ℝ} {Ncard u m L : ℕ}
       have : (1 : ℝ) ≤ m := Nat.one_le_cast.mpr hm1; linarith [Real.exp_one_lt_d9]
     rw [← Real.log_exp 1]; exact Real.log_le_log (Real.exp_pos 1) h8m
   let σ : Fin L → ℝ := fun k ↦
-    5 * Real.sqrt Mp * (((K * (u : ℝ)) ^ (1 / p) / (2 : ℝ) ^ k.1) ^ (p / 2))
+    5 * Real.sqrt Mp * (((K * (u : ℝ)) ^ (1 / p) / (2 : ℝ) ^ k.val) ^ (p / 2))
   have hσ0 : ∀ k : Fin L, 0 ≤ σ k := fun k ↦ by
-    have : 0 ≤ ((K * (u : ℝ)) ^ (1 / p) / (2 : ℝ) ^ k.1) ^ (p / 2) :=
+    have : 0 ≤ ((K * (u : ℝ)) ^ (1 / p) / (2 : ℝ) ^ k.val) ^ (p / 2) :=
       Real.rpow_nonneg (by positivity) _
     positivity
   have hsk_p2 : ∀ k : ℕ,
@@ -135,73 +135,74 @@ private lemma layerB_chaining_sum_bound {p K Mp q : ℝ} {Ncard u m L : ℕ}
       Real.rpow_mul zero_le_two, Real.rpow_natCast]
   have hterm_log : ∀ k : Fin L,
       Real.sqrt (Real.log (2 * ((c k.castSucc : ℝ) * (c k.succ : ℝ)))) ≤
-        810 * ((2 : ℝ) ^ (p / 2)) ^ k.1 * Real.sqrt Mp *
+        810 * ((2 : ℝ) ^ (p / 2)) ^ k.val * Real.sqrt Mp *
           Real.sqrt (max 1 (Real.log (Ncard : ℝ)) * Real.log (8 * (m : ℝ))) := fun k ↦ by
     have hbase_ge2 : (2 : ℝ) ≤ (4 * Ncard + 1 : ℝ) := by
       have : (1 : ℝ) ≤ Ncard := Nat.one_le_cast.mpr hN1; linarith
     have hcard_prod : 2 * ((c k.castSucc : ℝ) * (c k.succ : ℝ)) ≤
-        (4 * (Ncard : ℝ) + 1) ^ (1 + E k.1 + E (k.1 + 1)) := by
-      have hc0 : (c k.castSucc : ℝ) ≤ (4 * (Ncard : ℝ) + 1) ^ E k.1 := by
+        (4 * (Ncard : ℝ) + 1) ^ (1 + E k.val + E (k.val + 1)) := by
+      have hc0 : (c k.castSucc : ℝ) ≤ (4 * (Ncard : ℝ) + 1) ^ E k.val := by
         simpa only [Fin.val_castSucc, Nat.cast_pow, Nat.cast_add, Nat.cast_mul,
           Nat.cast_ofNat, Nat.cast_one] using Nat.cast_le (α := ℝ).mpr (hc_le k.castSucc)
-      have hc1 : (c k.succ : ℝ) ≤ (4 * (Ncard : ℝ) + 1) ^ E (k.1 + 1) := by
+      have hc1 : (c k.succ : ℝ) ≤ (4 * (Ncard : ℝ) + 1) ^ E (k.val + 1) := by
         simpa only [Fin.val_succ, Nat.cast_pow, Nat.cast_add, Nat.cast_mul,
           Nat.cast_ofNat, Nat.cast_one] using Nat.cast_le (α := ℝ).mpr (hc_le k.succ)
       have hb0 : (0 : ℝ) ≤ 4 * (Ncard : ℝ) + 1 := by linarith
       calc
         2 * ((c k.castSucc : ℝ) * (c k.succ : ℝ))
           ≤ (4 * (Ncard : ℝ) + 1) ^ 1 *
-              ((4 * (Ncard : ℝ) + 1) ^ E k.1 * (4 * (Ncard : ℝ) + 1) ^ E (k.1 + 1)) := by
+              ((4 * (Ncard : ℝ) + 1) ^ E k.val * (4 * (Ncard : ℝ) + 1) ^ E (k.val + 1)) := by
             rw [pow_one]
             exact mul_le_mul hbase_ge2
-              (mul_le_mul hc0 hc1 (Nat.cast_nonneg _) (pow_nonneg hb0 (E k.1)))
+              (mul_le_mul hc0 hc1 (Nat.cast_nonneg _) (pow_nonneg hb0 (E k.val)))
               (mul_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)) hb0
-        _ = (4 * (Ncard : ℝ) + 1) ^ (1 + E k.1 + E (k.1 + 1)) := by rw [pow_add, pow_add]; ring
+        _ = (4 * (Ncard : ℝ) + 1) ^ (1 + E k.val + E (k.val + 1)) := by rw [pow_add, pow_add]; ring
     have hpos_card : 0 < 2 * ((c k.castSucc : ℝ) * (c k.succ : ℝ)) :=
       mul_pos zero_lt_two (mul_pos (Nat.cast_pos.mpr (hc_pos k.castSucc))
         (Nat.cast_pos.mpr (hc_pos k.succ)))
-    have hE_sum : ((1 + E k.1 + E (k.1 + 1) : ℕ) : ℝ) ≤
-        163846 * ((2 : ℝ) ^ p) ^ k.1 * Mp * Real.log (8 * (m : ℝ)) := by
+    have hE_sum : ((1 + E k.val + E (k.val + 1) : ℕ) : ℝ) ≤
+        163846 * ((2 : ℝ) ^ p) ^ k.val * Mp * Real.log (8 * (m : ℝ)) := by
       have h2p_le4 : (2 : ℝ) ^ p ≤ 4 :=
         (Real.rpow_le_rpow_of_exponent_le one_le_two hp2).trans_eq (by norm_num)
-      have h2pk_ge1 : (1 : ℝ) ≤ ((2 : ℝ) ^ p) ^ k.1 :=
+      have h2pk_ge1 : (1 : ℝ) ≤ ((2 : ℝ) ^ p) ^ k.val :=
         one_le_pow₀ (Real.one_le_rpow one_le_two hp0.le)
-      have hprod1 : (1 : ℝ) ≤ ((2 : ℝ) ^ p) ^ k.1 * Mp * Real.log (8 * (m : ℝ)) := by
+      have hprod1 : (1 : ℝ) ≤ ((2 : ℝ) ^ p) ^ k.val * Mp * Real.log (8 * (m : ℝ)) := by
         nlinarith [mul_le_mul h2pk_ge1 hMp zero_le_one (by positivity)]
-      have hE0 := hE_le k.1
-      have hE1 := hE_le (k.1 + 1)
+      have hE0 := hE_le k.val
+      have hE1 := hE_le (k.val + 1)
       rw [pow_succ] at hE1
       push_cast
       nlinarith [mul_le_mul_of_nonneg_left h2p_le4
-        (show 0 ≤ ((2 : ℝ) ^ p) ^ k.1 * Mp * Real.log (8 * (m : ℝ)) by positivity)]
-    have h2p_sq : ((2 : ℝ) ^ p) ^ k.1 = (((2 : ℝ) ^ (p / 2)) ^ k.1) ^ 2 := by
-      rw [← pow_mul, mul_comm k.1 2, pow_mul]
+        (show 0 ≤ ((2 : ℝ) ^ p) ^ k.val * Mp * Real.log (8 * (m : ℝ)) by positivity)]
+    have h2p_sq : ((2 : ℝ) ^ p) ^ k.val = (((2 : ℝ) ^ (p / 2)) ^ k.val) ^ 2 := by
+      rw [← pow_mul, mul_comm k.val 2, pow_mul]
       congr 1
       rw [← Real.rpow_natCast _ 2, ← Real.rpow_mul zero_le_two]
       congr 1; norm_num
     have hlog_le : Real.log (2 * ((c k.castSucc : ℝ) * (c k.succ : ℝ))) ≤
-        (810 * ((2 : ℝ) ^ (p / 2)) ^ k.1 * Real.sqrt Mp *
+        (810 * ((2 : ℝ) ^ (p / 2)) ^ k.val * Real.sqrt Mp *
           Real.sqrt (max 1 (Real.log (Ncard : ℝ)) * Real.log (8 * (m : ℝ)))) ^ 2 := by
       calc
         Real.log (2 * ((c k.castSucc : ℝ) * (c k.succ : ℝ)))
-          ≤ Real.log ((4 * (Ncard : ℝ) + 1) ^ (1 + E k.1 + E (k.1 + 1))) :=
+          ≤ Real.log ((4 * (Ncard : ℝ) + 1) ^ (1 + E k.val + E (k.val + 1))) :=
             Real.log_le_log hpos_card hcard_prod
-        _ = ((1 + E k.1 + E (k.1 + 1) : ℕ) : ℝ) * Real.log (4 * (Ncard : ℝ) + 1) :=
+        _ = ((1 + E k.val + E (k.val + 1) : ℕ) : ℝ) * Real.log (4 * (Ncard : ℝ) + 1) :=
             Real.log_pow _ _
-        _ ≤ (163846 * ((2 : ℝ) ^ p) ^ k.1 * Mp * Real.log (8 * (m : ℝ))) *
+        _ ≤ (163846 * ((2 : ℝ) ^ p) ^ k.val * Mp * Real.log (8 * (m : ℝ))) *
               (4 * max 1 (Real.log (Ncard : ℝ))) :=
             mul_le_mul hE_sum (log_four_card_add_one_le hN1)
               (Real.log_nonneg (by linarith)) (by positivity)
-        _ ≤ 656100 * (((2 : ℝ) ^ (p / 2)) ^ k.1) ^ 2 * Mp *
+        _ ≤ 656100 * (((2 : ℝ) ^ (p / 2)) ^ k.val) ^ 2 * Mp *
               (max 1 (Real.log (Ncard : ℝ)) * Real.log (8 * (m : ℝ))) := by
-            have hnn : 0 ≤ (((2 : ℝ) ^ (p / 2)) ^ k.1) ^ 2 * Mp *
+            have hnn : 0 ≤ (((2 : ℝ) ^ (p / 2)) ^ k.val) ^ 2 * Mp *
                 (max 1 (Real.log (Ncard : ℝ)) * Real.log (8 * (m : ℝ))) := by positivity
-            have hrew : (163846 * (((2 : ℝ) ^ (p / 2)) ^ k.1) ^ 2 * Mp * Real.log (8 * (m : ℝ))) *
-                (4 * max 1 (Real.log (Ncard : ℝ))) =
-                655384 * ((((2 : ℝ) ^ (p / 2)) ^ k.1) ^ 2 * Mp *
+            have hrew :
+                (163846 * (((2 : ℝ) ^ (p / 2)) ^ k.val) ^ 2 * Mp * Real.log (8 * (m : ℝ))) *
+                  (4 * max 1 (Real.log (Ncard : ℝ))) =
+                655384 * ((((2 : ℝ) ^ (p / 2)) ^ k.val) ^ 2 * Mp *
                   (max 1 (Real.log (Ncard : ℝ)) * Real.log (8 * (m : ℝ)))) := by ring
             rw [h2p_sq, hrew]; linarith
-        _ = (810 * ((2 : ℝ) ^ (p / 2)) ^ k.1 * Real.sqrt Mp *
+        _ = (810 * ((2 : ℝ) ^ (p / 2)) ^ k.val * Real.sqrt Mp *
               Real.sqrt (max 1 (Real.log (Ncard : ℝ)) * Real.log (8 * (m : ℝ)))) ^ 2 := by
             rw [mul_pow, mul_pow, mul_pow, Real.sq_sqrt (by linarith),
               Real.sq_sqrt (by positivity)]; ring
@@ -226,17 +227,17 @@ private lemma layerB_chaining_sum_bound {p K Mp q : ℝ} {Ncard u m L : ℕ}
       have h1 := mul_le_mul_of_nonneg_left (hterm_log k)
         (show 0 ≤ (8 / Real.sqrt (m : ℝ)) * σ k by have := hσ0 k; positivity)
       refine h1.trans_eq ?_
-      dsimp [σ]; rw [hsk_p2 k.1]
-      have h2k : ((2 : ℝ) ^ (p / 2)) ^ k.1 ≠ 0 :=
-        (pow_pos (Real.rpow_pos_of_pos zero_lt_two _) k.1).ne'
+      dsimp [σ]; rw [hsk_p2 k.val]
+      have h2k : ((2 : ℝ) ^ (p / 2)) ^ k.val ≠ 0 :=
+        (pow_pos (Real.rpow_pos_of_pos zero_lt_two _) k.val).ne'
       have hfac : K * (u : ℝ) * max 1 (Real.log (Ncard : ℝ)) * Real.log (8 * (m : ℝ)) =
           (K * (u : ℝ)) * (max 1 (Real.log (Ncard : ℝ)) * Real.log (8 * (m : ℝ))) := by ring
       have hsqMp : Real.sqrt Mp * Real.sqrt Mp = Mp := Real.mul_self_sqrt (by linarith)
       rw [hfac, Real.sqrt_div (by positivity), Real.sqrt_mul hKu_pos.le]
       calc
         8 / Real.sqrt (m : ℝ) *
-            (5 * Real.sqrt Mp * (Real.sqrt (K * (u : ℝ)) / ((2 : ℝ) ^ (p / 2)) ^ k.1)) *
-            (810 * ((2 : ℝ) ^ (p / 2)) ^ k.1 * Real.sqrt Mp *
+            (5 * Real.sqrt Mp * (Real.sqrt (K * (u : ℝ)) / ((2 : ℝ) ^ (p / 2)) ^ k.val)) *
+            (810 * ((2 : ℝ) ^ (p / 2)) ^ k.val * Real.sqrt Mp *
               Real.sqrt (max 1 (Real.log (Ncard : ℝ)) * Real.log (8 * (m : ℝ))))
           = 32400 * (Real.sqrt Mp * Real.sqrt Mp) *
               (Real.sqrt (K * (u : ℝ)) *
@@ -288,17 +289,17 @@ private lemma layerB_chaining_sum_bound {p K Mp q : ℝ} {Ncard u m L : ℕ}
         (40 * Mp * (Real.sqrt (K * (u : ℝ)) * Real.sqrt q / Real.sqrt (m : ℝ))) *
           ∑ k : Fin L, (3 / 4 : ℝ) ^ (k : ℕ) := by
       rw [Finset.mul_sum]; refine Finset.sum_le_sum fun k _ ↦ ?_
-      dsimp [σ]; rw [hsk_p2 k.1]
+      dsimp [σ]; rw [hsk_p2 k.val]
       have hsqMp_le : Real.sqrt Mp ≤ Mp := by
         have h := Real.sqrt_le_sqrt (show Mp ≤ Mp ^ 2 by nlinarith)
         rwa [Real.sqrt_sq (by linarith)] at h
-      have hpow_le : (((2 : ℝ) ^ (p / 2)) ^ k.1)⁻¹ ≤ (3 / 4 : ℝ) ^ k.1 := by
-        rw [← inv_pow]; exact pow_le_pow_left₀ (by positivity) hinv_le k.1
+      have hpow_le : (((2 : ℝ) ^ (p / 2)) ^ k.val)⁻¹ ≤ (3 / 4 : ℝ) ^ k.val := by
+        rw [← inv_pow]; exact pow_le_pow_left₀ (by positivity) hinv_le k.val
       have hrew : (8 / Real.sqrt (m : ℝ)) *
-          (5 * Real.sqrt Mp * (Real.sqrt (K * (u : ℝ)) / ((2 : ℝ) ^ (p / 2)) ^ k.1)) *
+          (5 * Real.sqrt Mp * (Real.sqrt (K * (u : ℝ)) / ((2 : ℝ) ^ (p / 2)) ^ k.val)) *
           Real.sqrt q =
           40 * Real.sqrt Mp * (Real.sqrt (K * (u : ℝ)) * Real.sqrt q / Real.sqrt (m : ℝ)) *
-            (((2 : ℝ) ^ (p / 2)) ^ k.1)⁻¹ := by ring
+            (((2 : ℝ) ^ (p / 2)) ^ k.val)⁻¹ := by ring
       rw [hrew]
       exact mul_le_mul (mul_le_mul_of_nonneg_right
         (mul_le_mul_of_nonneg_left hsqMp_le (by norm_num)) (by positivity))
@@ -595,13 +596,13 @@ private lemma layerB_rademacher_chaining {Ω I : Type*} [MeasurableSpace Ω] {μ
           hCg_card.trans (Finset.card_image_le.trans h𝒜_card'), fun f hfF hcl ↦
           hCg_cov f (Finset.mem_filter.mpr ⟨hfF, hcl⟩)⟩
       choose Cg hCg_sub hCg_card hCg_cov using hchild
-      let Nk1 : Finset (Ω → ℂ) := Nk.attach.biUnion fun g ↦ Cg g.1 g.2
+      let Nk1 : Finset (Ω → ℂ) := Nk.attach.biUnion fun g ↦ Cg g.val g.property
       refine ⟨Nk1, fun h0 ↦ (Nat.succ_ne_zero k h0).elim, fun _ f hf ↦ ?_, ?_, fun f hf ↦ ?_⟩
-      · rcases Finset.mem_biUnion.mp hf with ⟨g, _, hfg⟩; exact hCg_sub g.1 g.2 hfg
+      · rcases Finset.mem_biUnion.mp hf with ⟨g, _, hfg⟩; exact hCg_sub g.val g.property hfg
       · calc
-          Nk1.card ≤ ∑ g ∈ Nk.attach, (Cg g.1 g.2).card := Finset.card_biUnion_le
+          Nk1.card ≤ ∑ g ∈ Nk.attach, (Cg g.val g.property).card := Finset.card_biUnion_le
           _ ≤ ∑ _g ∈ Nk.attach, (4 * Fintype.card I + 1) ^ eStep k :=
-              Finset.sum_le_sum fun g _ ↦ hCg_card g.1 g.2
+              Finset.sum_le_sum fun g _ ↦ hCg_card g.val g.property
           _ = Nk.card * (4 * Fintype.card I + 1) ^ eStep k := by simp
           _ ≤ (4 * Fintype.card I + 1) ^ E k * (4 * Fintype.card I + 1) ^ eStep k :=
               Nat.mul_le_mul_right _ hNk_card
@@ -611,28 +612,29 @@ private lemma layerB_rademacher_chaining {Ω I : Type*} [MeasurableSpace Ω] {μ
         rcases hCg_cov g hgNk f hf hfg with ⟨f', hf'C, hff'⟩
         exact ⟨f', Finset.mem_biUnion.mpr ⟨⟨g, hgNk⟩, Finset.mem_attach _ _, hf'C⟩, hff'⟩
   choose Nraw hN0 hNsub hNcard hNcov using hnet_exists
-  let N : Fin (L + 1) → Finset (Ω → ℂ) := fun k ↦ Nraw k.1
+  let N : Fin (L + 1) → Finset (Ω → ℂ) := fun k ↦ Nraw k.val
   let π : Fin (L + 1) → (Ω → ℂ) → (Ω → ℂ) := fun k f ↦
-    if hf : f ∈ F then (hNcov k.1 f hf).choose else 0
+    if hf : f ∈ F then (hNcov k.val f hf).choose else 0
   have hπ_mem : ∀ k : Fin (L + 1), ∀ f ∈ F, π k f ∈ N k := fun k f hf ↦ by
-    simp only [π, hf, ↓reduceDIte, N]; exact (hNcov k.1 f hf).choose_spec.1
-  have hπ_dist : ∀ k : Fin (L + 1), ∀ f ∈ F, ∀ j : Fin m, ‖f (ξ j) - π k f (ξ j)‖ ≤ s k.1 :=
-    fun k f hf j ↦ by simp only [π, hf, ↓reduceDIte]; exact (hNcov k.1 f hf).choose_spec.2 j
+    simp only [π, hf, ↓reduceDIte, N]; exact (hNcov k.val f hf).choose_spec.1
+  have hπ_dist : ∀ k : Fin (L + 1), ∀ f ∈ F, ∀ j : Fin m, ‖f (ξ j) - π k f (ξ j)‖ ≤ s k.val :=
+    fun k f hf j ↦ by simp only [π, hf, ↓reduceDIte]; exact (hNcov k.val f hf).choose_spec.2 j
   have hπ_or : ∀ k : Fin (L + 1), ∀ f ∈ F, π k f = 0 ∨ π k f ∈ F := fun k f hf ↦ by
-    by_cases hk : k.1 = 0
-    · left; exact Finset.mem_singleton.mp ((hN0 k.1 hk) ▸ hπ_mem k f hf)
-    · right; exact hNsub k.1 hk (hπ_mem k f hf)
-  let σ : Fin L → ℝ := fun k ↦ 5 * Real.sqrt Mp * (s k.1) ^ (p / 2)
+    by_cases hk : k.val = 0
+    · left; exact Finset.mem_singleton.mp ((hN0 k.val hk) ▸ hπ_mem k f hf)
+    · right; exact hNsub k.val hk (hπ_mem k f hf)
+  let σ : Fin L → ℝ := fun k ↦ 5 * Real.sqrt Mp * (s k.val) ^ (p / 2)
   have hσ0 : ∀ k : Fin L, 0 ≤ σ k := fun k ↦ by
-    have := Real.rpow_nonneg (hs_pos k.1).le (p / 2); positivity
+    have := Real.rpow_nonneg (hs_pos k.val).le (p / 2); positivity
   have hp2_mul : p / 2 * ((2 : ℕ) : ℝ) = p := by norm_num
   have hlink : ∀ k : Fin L, ∀ f ∈ F,
       (1 / (m : ℝ)) * ∑ j : Fin m,
         (h (π k.succ f) (ξ j) - h (π k.castSucc f) (ξ j)) ^ 2 ≤ (σ k) ^ 2 := by
     intro k f hf
-    have hdiff_j : ∀ j : Fin m, ‖π k.succ f (ξ j) - π k.castSucc f (ξ j)‖ ≤ (3 / 2) * s k.1 := by
+    have hdiff_j : ∀ j : Fin m,
+        ‖π k.succ f (ξ j) - π k.castSucc f (ξ j)‖ ≤ (3 / 2) * s k.val := by
       intro j
-      have hs_half : s (k.1 + 1) = s k.1 / 2 := by dsimp [s]; rw [pow_succ]; ring
+      have hs_half : s (k.val + 1) = s k.val / 2 := by dsimp [s]; rw [pow_succ]; ring
       have htri : ‖π k.succ f (ξ j) - π k.castSucc f (ξ j)‖ ≤
           ‖f (ξ j) - π k.succ f (ξ j)‖ + ‖f (ξ j) - π k.castSucc f (ξ j)‖ := by
         have heq : π k.succ f (ξ j) - π k.castSucc f (ξ j) =
@@ -640,23 +642,23 @@ private lemma layerB_rademacher_chaining {Ω I : Type*} [MeasurableSpace Ω] {μ
         rw [heq]
         exact (norm_add_le (-(f (ξ j) - π k.succ f (ξ j)))
           (f (ξ j) - π k.castSucc f (ξ j))).trans_eq (by rw [norm_neg])
-      have h1 : ‖f (ξ j) - π k.succ f (ξ j)‖ ≤ s (k.1 + 1) := hπ_dist k.succ f hf j
-      have h2 : ‖f (ξ j) - π k.castSucc f (ξ j)‖ ≤ s k.1 := hπ_dist k.castSucc f hf j
+      have h1 : ‖f (ξ j) - π k.succ f (ξ j)‖ ≤ s (k.val + 1) := hπ_dist k.succ f hf j
+      have h2 : ‖f (ξ j) - π k.castSucc f (ξ j)‖ ≤ s k.val := hπ_dist k.castSucc f hf j
       linarith only [htri, hs_half, h1, h2]
     have h32_p : (3 / 2 : ℝ) ^ p ≤ 9 / 4 :=
       (Real.rpow_le_rpow_of_exponent_le (by norm_num) hp2).trans_eq (by norm_num)
     have hpt_j : ∀ j : Fin m,
         (h (π k.succ f) (ξ j) - h (π k.castSucc f) (ξ j)) ^ 2 ≤
-          9 * (s k.1) ^ p * (h (π k.succ f) (ξ j) + h (π k.castSucc f) (ξ j)) := fun j ↦ by
+          9 * (s k.val) ^ p * (h (π k.succ f) (ξ j) + h (π k.castSucc f) (ξ j)) := fun j ↦ by
       have h1 := abs_rpow_sub_rpow_sq_le hp1 hp2 (π k.succ f (ξ j)) (π k.castSucc f (ξ j))
       rw [sq_abs] at h1
-      have h2 : ‖π k.succ f (ξ j) - π k.castSucc f (ξ j)‖ ^ p ≤ (9 / 4) * (s k.1) ^ p := by
+      have h2 : ‖π k.succ f (ξ j) - π k.castSucc f (ξ j)‖ ^ p ≤ (9 / 4) * (s k.val) ^ p := by
         calc
           ‖π k.succ f (ξ j) - π k.castSucc f (ξ j)‖ ^ p
-            ≤ ((3 / 2) * s k.1) ^ p := Real.rpow_le_rpow (norm_nonneg _) (hdiff_j j) hp0.le
-          _ = (3 / 2 : ℝ) ^ p * (s k.1) ^ p := Real.mul_rpow (by norm_num) (hs_pos k.1).le
-          _ ≤ (9 / 4) * (s k.1) ^ p :=
-              mul_le_mul_of_nonneg_right h32_p (Real.rpow_nonneg (hs_pos k.1).le p)
+            ≤ ((3 / 2) * s k.val) ^ p := Real.rpow_le_rpow (norm_nonneg _) (hdiff_j j) hp0.le
+          _ = (3 / 2 : ℝ) ^ p * (s k.val) ^ p := Real.mul_rpow (by norm_num) (hs_pos k.val).le
+          _ ≤ (9 / 4) * (s k.val) ^ p :=
+              mul_le_mul_of_nonneg_right h32_p (Real.rpow_nonneg (hs_pos k.val).le p)
       have hp2_le4 : p ^ 2 ≤ 4 := by nlinarith only [hp1, hp2]
       have hnn : 0 ≤ h (π k.succ f) (ξ j) + h (π k.castSucc f) (ξ j) :=
         add_nonneg (Real.rpow_nonneg (norm_nonneg _) p) (Real.rpow_nonneg (norm_nonneg _) p)
@@ -664,30 +666,30 @@ private lemma layerB_rademacher_chaining {Ω I : Type*} [MeasurableSpace Ω] {μ
         (h (π k.succ f) (ξ j) - h (π k.castSucc f) (ξ j)) ^ 2
           ≤ p ^ 2 * (h (π k.succ f) (ξ j) + h (π k.castSucc f) (ξ j)) *
               ‖π k.succ f (ξ j) - π k.castSucc f (ξ j)‖ ^ p := h1
-        _ ≤ 4 * (h (π k.succ f) (ξ j) + h (π k.castSucc f) (ξ j)) * ((9 / 4) * (s k.1) ^ p) :=
+        _ ≤ 4 * (h (π k.succ f) (ξ j) + h (π k.castSucc f) (ξ j)) * ((9 / 4) * (s k.val) ^ p) :=
             mul_le_mul (mul_le_mul_of_nonneg_right hp2_le4 hnn) h2
               (Real.rpow_nonneg (norm_nonneg _) p) (by positivity)
-        _ = 9 * (s k.1) ^ p * (h (π k.succ f) (ξ j) + h (π k.castSucc f) (ξ j)) := by ring
+        _ = 9 * (s k.val) ^ p * (h (π k.succ f) (ξ j) + h (π k.castSucc f) (ξ j)) := by ring
     calc
       (1 / (m : ℝ)) * ∑ j : Fin m, (h (π k.succ f) (ξ j) - h (π k.castSucc f) (ξ j)) ^ 2
         ≤ (1 / (m : ℝ)) * ∑ j : Fin m,
-            (9 * (s k.1) ^ p * (h (π k.succ f) (ξ j) + h (π k.castSucc f) (ξ j))) :=
+            (9 * (s k.val) ^ p * (h (π k.succ f) (ξ j) + h (π k.castSucc f) (ξ j))) :=
           mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ ↦ hpt_j j) (by positivity)
-      _ = 9 * (s k.1) ^ p *
+      _ = 9 * (s k.val) ^ p *
             (((1 / (m : ℝ)) * ∑ j : Fin m, h (π k.succ f) (ξ j)) +
              ((1 / (m : ℝ)) * ∑ j : Fin m, h (π k.castSucc f) (ξ j))) := by
           rw [← Finset.mul_sum, Finset.sum_add_distrib]; ring
-      _ ≤ 9 * (s k.1) ^ p * (Mp + Mp) :=
+      _ ≤ 9 * (s k.val) ^ p * (Mp + Mp) :=
           mul_le_mul_of_nonneg_left
             (add_le_add (hemp_le_Mp _ (hπ_or k.succ f hf))
               (hemp_le_Mp _ (hπ_or k.castSucc f hf)))
-            (by have := Real.rpow_nonneg (hs_pos k.1).le p; positivity)
+            (by have := Real.rpow_nonneg (hs_pos k.val).le p; positivity)
       _ ≤ (σ k) ^ 2 := by
           dsimp [σ]
-          have hsp : ((s k.1) ^ (p / 2)) ^ 2 = (s k.1) ^ p := by
-            rw [← Real.rpow_natCast _ 2, ← Real.rpow_mul (hs_pos k.1).le, hp2_mul]
+          have hsp : ((s k.val) ^ (p / 2)) ^ 2 = (s k.val) ^ p := by
+            rw [← Real.rpow_natCast _ 2, ← Real.rpow_mul (hs_pos k.val).le, hp2_mul]
           rw [mul_pow, mul_pow, Real.sq_sqrt (by linarith only [hMp_ge1]), hsp]
-          nlinarith only [hMp_ge1, Real.rpow_nonneg (hs_pos k.1).le p]
+          nlinarith only [hMp_ge1, Real.rpow_nonneg (hs_pos k.val).le p]
   let τ : ℝ := (1 / 100 : ℝ) * Mp
   have htail : ∀ f ∈ F,
       (1 / (m : ℝ)) * ∑ j : Fin m, |h f (ξ j) - h (π (Fin.last L) f) (ξ j)| ≤ τ := by
@@ -768,7 +770,7 @@ private lemma layerB_rademacher_chaining {Ω I : Type*} [MeasurableSpace Ω] {μ
     layerB_chaining_sum_bound hp1 hp2 hK hMp_ge1 hu1 huN hm1 hL_le hlog8m_budget hq0 hq_le
       E hE_le (fun k ↦ (N k).card)
       (fun k ↦ Finset.Nonempty.card_pos ⟨π k hF.choose, hπ_mem k hF.choose hF.choose_spec⟩)
-      (fun k ↦ hNcard k.1)
+      (fun k ↦ hNcard k.val)
   calc
     (rademacherAvg (fun ε : Fin m → Bool ↦
         (F.sup' hF fun f ↦ |(1 / (m : ℝ)) * ∑ j : Fin m, rademacherSign (ε j) *

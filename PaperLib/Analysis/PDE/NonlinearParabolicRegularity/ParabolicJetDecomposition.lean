@@ -18,16 +18,17 @@ parabolic Hölder spaces `HolderSpace α (slab (E := E) a b) F` and
 
 1. Non-expansiveness of spatial translation pullback on `HolderSpace α (slab (E := E) a b) F`
    for any normed additive commutative group `E` and real normed space `F`.
-2. Coordinate-basis expansion of `(0, jet4Of u y t)` in `BootJetSpace n` along the canonical
-   value, gradient, and matrix-unit basis elements.
-3. Commutation of spatial difference quotients `diffQuotSpatial s h` with the `jet4Of` 2-jet map.
+2. Coordinate-basis expansion of `(0, jet4Of u y t)` in `EuclideanSpace ℝ (Fin n) × BootJet4 n`
+   along the canonical value, gradient, and matrix-unit basis elements.
+3. Commutation of spatial difference quotients
+   `h⁻¹ • (translateLIE α ℝ hτ (h • EuclideanSpace.single s 1) w - w)` with the `jet4Of` 2-jet map.
 
 ## Main declarations
 
 * `PaperLib.Analysis.PDE.Parabolic.norm_compLipschitz_shift`:
   non-expansive spatial translation pullback in `HolderSpace α (slab (E := E) a b) F`.
 * `PaperLib.Analysis.PDE.Parabolic.interior_decomp_jet4`:
-  coordinate-basis expansion of `(0, jet4Of u y t)` in `BootJetSpace n`.
+  coordinate-basis expansion of `(0, jet4Of u y t)` in `EuclideanSpace ℝ (Fin n) × BootJet4 n`.
 * `PaperLib.Analysis.PDE.Parabolic.interior_diffQuot_hdiff_jet`:
   commutation of spatial difference quotients with `jet4Of`.
 
@@ -64,25 +65,20 @@ lemma norm_compLipschitz_shift {α : ℝ≥0} {a b : ℝ}
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (v : E) (f : HolderSpace α (slab (E := E) a b) F) :
     ∃ f_sh : HolderSpace α (slab (E := E) a b) F,
-      (∀ p, f_sh p = f (slabMk (p.1.space + v) (slabTime p))) ∧ ‖f_sh‖ ≤ ‖f‖ := by
-  let g : slab (E := E) a b → slab (E := E) a b :=
-    fun p ↦ slabMk (p.1.space + v) (slabTime p)
-  have hg_lip : LipschitzWith 1 g := LipschitzWith.of_dist_le_mul fun p q ↦ by
-    rw [NNReal.coe_one, one_mul, Subtype.dist_eq, Subtype.dist_eq,
-      ParabolicSpaceTime.dist_eq, ParabolicSpaceTime.dist_eq]
-    simp only [g, space_slabMk, time_slabMk, coe_slabTime, dist_add_right]
-    exact le_rfl
-  refine ⟨HolderSpace.compLipschitzL g hg_lip f,
-    fun p ↦ HolderSpace.compLipschitzL_apply hg_lip f p, ?_⟩
-  exact (ContinuousLinearMap.le_opNorm _ f).trans
-    (mul_le_of_le_one_left (norm_nonneg f) (HolderSpace.norm_compLipschitzL_le_one hg_lip))
+      (∀ p, f_sh p = f (slabMk (p.val.space + v) (slabTime p))) ∧ ‖f_sh‖ ≤ ‖f‖ := by
+  refine ⟨HolderSpace.slabSpaceIsometryEquivLIE (IsometryEquiv.addRight v) f, fun p ↦ ?_,
+    (LinearIsometryEquiv.norm_map _ f).le⟩
+  rw [HolderSpace.slabSpaceIsometryEquivLIE_apply]
+  conv_lhs => rw [← slabMk_space_slabTime p]
+  rw [slabSpaceMap_slabMk]
+  rfl
 
 section JetDecomposition
 
 variable {n : ℕ}
 
-/-- Coordinate-basis expansion of `(0, jet4Of u y t)` in `BootJetSpace n` for any Hölder exponent
-`α : ℝ≥0`. -/
+/-- Coordinate-basis expansion of `(0, jet4Of u y t)` in `EuclideanSpace ℝ (Fin n) × BootJet4 n`
+for any Hölder exponent `α : ℝ≥0`. -/
 lemma interior_decomp_jet4 {α : ℝ≥0} {τ : ℝ} {hτ : 0 < τ}
     (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (y : EuclideanSpace ℝ (Fin n)) (t : Icc (0 : ℝ) τ) :
@@ -169,59 +165,10 @@ lemma interior_diffQuot_hdiff_jet {α : ℝ≥0} {τ : ℝ} {hτ : 0 < τ}
     (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (s : Fin n) {h : ℝ} (x : EuclideanSpace ℝ (Fin n)) (t : Icc (0 : ℝ) τ) :
     h⁻¹ • (((0 : EuclideanSpace ℝ (Fin n)), jet4Of w (x + h • EuclideanSpace.single s 1) t) -
-      (0, jet4Of w x t)) = (0, jet4Of (diffQuotSpatial s h w) x t) := by
-  let e_s : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single s 1
-  let dw := diffQuotSpatial s h w
-  let B₁_v : BootJetSpace n := (0, 1, 0, 0)
-  let B₂_v : Fin n → BootJetSpace n := fun i ↦ (0, 0, EuclideanSpace.single i 1, 0)
-  let v_R : Fin n → Fin n → BootJetSpace n := fun i j ↦ (0, 0, 0, Matrix.single i j 1)
-  have hsub1 (c₁ c₂ : ℝ) (v : BootJetSpace n) :
-      h⁻¹ • (c₁ • v - c₂ • v) = (h⁻¹ * (c₁ - c₂)) • v := by
-    rw [← sub_smul, smul_smul]
-  have hdw_v : h⁻¹ * (w (slabMk (x + h • e_s) t) - w (slabMk x t)) = dw (slabMk x t) := by
-    dsimp only [dw]
-    rw [diffQuotSpatial_apply, space_slabMk, slabTime_slabMk]
-  have hdw_p : ∀ i,
-      h⁻¹ * (spatialFDerivL w (slabMk (x + h • e_s) t) (EuclideanSpace.single i 1) -
-        spatialFDerivL w (slabMk x t) (EuclideanSpace.single i 1)) =
-      spatialFDerivL dw (slabMk x t) (EuclideanSpace.single i 1) := fun i ↦ by
-    dsimp only [dw]
-    rw [spatialFDerivL_diffQuotSpatial, space_slabMk, slabTime_slabMk]
-  have hdw_R : ∀ i j,
-      h⁻¹ * (spatialSecondFDerivL w (slabMk (x + h • e_s) t)
-          (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) -
-        spatialSecondFDerivL w (slabMk x t)
-          (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) =
-      spatialSecondFDerivL dw (slabMk x t)
-        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) := fun i j ↦ by
-    dsimp only [dw]
-    rw [spatialSecondFDerivL_diffQuotSpatial, space_slabMk, slabTime_slabMk]
-  rw [interior_decomp_jet4 w (x + h • e_s) t, interior_decomp_jet4 w x t,
-    interior_decomp_jet4 dw x t]
-  have hdiff1 : h⁻¹ • (w (slabMk (x + h • e_s) t) • B₁_v - w (slabMk x t) • B₁_v) =
-      dw (slabMk x t) • B₁_v := by
-    rw [hsub1, hdw_v]
-  have hdiff2 : h⁻¹ • ((∑ i : Fin n, spatialFDerivL w (slabMk (x + h • e_s) t)
-        (EuclideanSpace.single i 1) • B₂_v i) -
-      (∑ i : Fin n, spatialFDerivL w (slabMk x t)
-        (EuclideanSpace.single i 1) • B₂_v i)) =
-      ∑ i : Fin n, spatialFDerivL dw (slabMk x t) (EuclideanSpace.single i 1) • B₂_v i := by
-    rw [← Finset.sum_sub_distrib, Finset.smul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [hsub1, hdw_p i]
-  have hdiff3 : h⁻¹ • ((∑ i : Fin n, ∑ j : Fin n,
-        spatialSecondFDerivL w (slabMk (x + h • e_s) t)
-          (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) • v_R i j) -
-      (∑ i : Fin n, ∑ j : Fin n, spatialSecondFDerivL w (slabMk x t)
-        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) • v_R i j)) =
-      ∑ i : Fin n, ∑ j : Fin n, spatialSecondFDerivL dw (slabMk x t)
-        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) • v_R i j := by
-    rw [← Finset.sum_sub_distrib, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← Finset.sum_sub_distrib, Finset.smul_sum]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [hsub1, hdw_R i j]
-  change h⁻¹ • ((w (slabMk (x + h • e_s) t) • B₁_v + _ + _) - (w (slabMk x t) • B₁_v + _ + _)) =
-    dw (slabMk x t) • B₁_v + _ + _
-  rw [add_sub_add_comm, add_sub_add_comm, smul_add, smul_add, hdiff1, hdiff2, hdiff3]
+      (0, jet4Of w x t)) =
+      (0, jet4Of (h⁻¹ • (translateLIE α ℝ hτ (h • EuclideanSpace.single s 1) w - w)) x t) := by
+  rw [jet4Of_smul, jet4Of_sub, jet4Of_translateLIE]
+  simp [Prod.smul_mk]
 
 end JetDecomposition
 

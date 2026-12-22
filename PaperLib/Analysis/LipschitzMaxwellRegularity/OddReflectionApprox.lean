@@ -186,8 +186,8 @@ private lemma approx_interior_piece {Ω : Set Euclid3} (hΩ : IsOpen Ω)
     rw [hx, image_eq_zero_of_notMem_tsupport hxK, zero_mul]
   obtain ⟨W_ext, hW_ext⟩ := TauCeti.Wkp.exists_value_ae_eq_indicator_of_isClosed (V := ⊤)
     hK_cpt.isClosed (by simpa [Ωo] using hθ_sub) 2 W_θ hWθ_zero
-  obtain ⟨v, f, hf_cd, hf_ae, hv_tend⟩ :=
-    TauCeti.Wkp.exists_contDiff_approximation (mu := volume) (p := 2) (by simp) 2 W_ext
+  obtain ⟨v, f, hf_cd, hf_ae, -, hv_tend⟩ :=
+    TauCeti.Wkp.exists_contDiff_approximation_norm_le (mu := volume) (p := 2) (by simp) 2 W_ext
   let mulη : TauCeti.Wkp volume Ωo 2 2 →L[ℝ] TauCeti.Wkp volume Ωo 2 2 :=
     TauCeti.Wkp.contDiffOnSMulL uniqueDiffOn_univ hbdd.isCompact_closure (subset_univ _) 2
       hη_cd.contDiffOn
@@ -367,7 +367,7 @@ private lemma approx_boundary_piece {Ω : Set Euclid3} (hΩ : IsOpen Ω)
   -- Step 1: Restrict `W_θ` to `UΩ`, flatten to `flatHalf`, and extend by zero to `halfSpacePos`.
   have hUΩ_le : UΩ ≤ Ωo := inter_subset_left
   let W_loc : TauCeti.Wkp volume UΩ 2 2 := TauCeti.Wkp.restrictL hUΩ_le 2 W_θ
-  let W_flat : TauCeti.Wkp volume flatHalf 2 2 := TauCeti.Wkp.compL hUnflat_cov (by simp) W_loc
+  let W_flat : TauCeti.Wkp volume flatHalf 2 2 := TauCeti.Wkp.compL hUnflat_cov W_loc
   have hval_loc : (TauCeti.Wkp.value 2 W_loc : Euclid3 → ℝ) =ᵐ[
       volume.restrict (UΩ : Set Euclid3)] fun x ↦ θ x * TauCeti.Wkp.value 2 W x :=
     (TauCeti.Wkp.value_restrictL_ae hUΩ_le 2 W_θ).trans
@@ -376,7 +376,7 @@ private lemma approx_boundary_piece {Ω : Set Euclid3} (hΩ : IsOpen Ω)
           (subset_univ _) 2 hθ_cd.contDiffOn W))
   have hWflat_zero : ∀ᵐ y ∂volume.restrict (flatHalf : Set Euclid3),
       y ∉ K_flat → TauCeti.Wkp.value 2 W_flat y = 0 := by
-    filter_upwards [TauCeti.Wkp.value_compL_ae hUnflat_cov (by simp) W_loc,
+    filter_upwards [TauCeti.Wkp.value_compL_ae hUnflat_cov W_loc,
       hUnflat_cov.ae_comp hval_loc] with y h1 h2 hyK
     rw [h1, h2]
     have hnot : chartUnflatten C y ∉ K := fun hm ↦
@@ -393,7 +393,7 @@ private lemma approx_boundary_piece {Ω : Set Euclid3} (hΩ : IsOpen Ω)
       TauCeti.Wkp.lowerOrder 1 W_flat ∈ TauCeti.w1p0Submodule volume flatHalf 2 := by
     have hfo := TauCeti.Wkp.firstOrder_compL hUnflat_cov (by simp) W_loc
     simp only [TauCeti.Wkp.firstOrder_one] at hfo
-    change TauCeti.Wkp.lowerOrder 1 (TauCeti.Wkp.compL hUnflat_cov (by simp) W_loc) ∈
+    change TauCeti.Wkp.lowerOrder 1 (TauCeti.Wkp.compL hUnflat_cov W_loc) ∈
       TauCeti.w1p0Submodule volume flatHalf 2
     rw [hfo]
     exact TauCeti.W1p.compL_mem_w1p0Submodule_of_leftInvOn (chartUnflatten C) (by simp)
@@ -421,7 +421,7 @@ private lemma approx_boundary_piece {Ω : Set Euclid3} (hΩ : IsOpen Ω)
             (TauCeti.W1p.value (TauCeti.Wkp.lowerOrder 1 W_flat))
       exact h1.trans h2.symm
     rw [heq]
-    exact e.2
+    exact e.property
   -- Step 3: Odd-reflect `W_half`, pull smooth approximants back to `UΩ`, cut off by `η`, extend.
   obtain ⟨g, u_half, hg_cd, hg_zero, hu_ae, hu_tend⟩ :=
     exists_contDiff_zero_hyperplane_halfSpace_approx W_half hWhalf_w1p0
@@ -430,15 +430,15 @@ private lemma approx_boundary_piece {Ω : Set Euclid3} (hΩ : IsOpen Ω)
   let mulη_loc : TauCeti.Wkp volume UΩ 2 2 →L[ℝ] TauCeti.Wkp volume UΩ 2 2 :=
     TauCeti.Wkp.contDiffOnSMulL uniqueDiffOn_univ hUΩ_cpt (subset_univ _) 2 hη_cd.contDiffOn
   let T_back : TauCeti.Wkp volume halfSpacePos 2 2 →L[ℝ] TauCeti.Wkp volume UΩ 2 2 :=
-    mulη_loc.comp ((TauCeti.Wkp.compL hFlat_cov (by simp)).comp
+    mulη_loc.comp ((TauCeti.Wkp.compL hFlat_cov).comp
       (TauCeti.Wkp.restrictL hfh_le 2))
   let w_loc : ℕ → TauCeti.Wkp volume UΩ 2 2 := fun m ↦ T_back (u_half m)
   have hw_loc_val : ∀ m, (TauCeti.Wkp.value 2 (w_loc m) : Euclid3 → ℝ) =ᵐ[
       volume.restrict (UΩ : Set Euclid3)] fun x ↦ η x * g m (chartFlatten C x) := fun m ↦ by
     have h1 := TauCeti.Wkp.value_contDiffOnSMulL_ae (Omega := UΩ) uniqueDiffOn_univ hUΩ_cpt
-      (subset_univ _) 2 hη_cd.contDiffOn (TauCeti.Wkp.compL hFlat_cov (by simp)
+      (subset_univ _) 2 hη_cd.contDiffOn (TauCeti.Wkp.compL hFlat_cov
         (TauCeti.Wkp.restrictL hfh_le 2 (u_half m)))
-    have h2 := TauCeti.Wkp.value_compL_ae hFlat_cov (by simp)
+    have h2 := TauCeti.Wkp.value_compL_ae hFlat_cov
       (TauCeti.Wkp.restrictL hfh_le 2 (u_half m))
     have h3 := TauCeti.Wkp.value_restrictL_ae hfh_le 2 (u_half m)
     have h4 := ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 hfh_le) (hu_ae m)
@@ -452,9 +452,9 @@ private lemma approx_boundary_piece {Ω : Set Euclid3} (hΩ : IsOpen Ω)
           (SetLike.coe_subset_coe.2 hfh_le) hW_half,
         ae_restrict_mem flatHalf.isOpen.measurableSet] with y h1 hy
       rw [h1, Set.indicator_of_mem hy]
-    have hinv : TauCeti.Wkp.compL hFlat_cov (by simp) W_flat = W_loc :=
+    have hinv : TauCeti.Wkp.compL hFlat_cov W_flat = W_loc :=
       TauCeti.Wkp.compL_compL_of_rightInvOn hUnflat_cov hFlat_cov
-        (fun x _ ↦ chartUnflatten_chartFlatten C x) (by simp) W_loc
+        (fun x _ ↦ chartUnflatten_chartFlatten C x) W_loc
     have hmul : mulη_loc W_loc = W_loc := by
       refine TauCeti.Wkp.ext 2 (Lp.ext ?_)
       filter_upwards [TauCeti.Wkp.value_contDiffOnSMulL_ae (Omega := UΩ) uniqueDiffOn_univ hUΩ_cpt
@@ -464,7 +464,7 @@ private lemma approx_boundary_piece {Ω : Set Euclid3} (hΩ : IsOpen Ω)
       · have hη1 : η x = 1 := interior_subset (hη_one hxK)
         rw [hη1, one_mul]
       · rw [image_eq_zero_of_notMem_tsupport hxK, zero_mul, mul_zero]
-    change mulη_loc (TauCeti.Wkp.compL hFlat_cov (by simp)
+    change mulη_loc (TauCeti.Wkp.compL hFlat_cov
       (TauCeti.Wkp.restrictL hfh_le 2 W_half)) = W_loc
     rw [hres_half, hinv, hmul]
   have hw_loc_tend : Tendsto w_loc atTop (𝓝 W_loc) := by
@@ -594,23 +594,24 @@ theorem exists_contDiff_three_zero_frontier_wkp_two_approx
   -- Cover compact `frontier Ω` with finitely many `C^3` chart balls.
   have hfr_cpt : IsCompact (frontier Ω) :=
     hbdd.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
-  have hfr_cov : frontier Ω ⊆ ⋃ z : frontier Ω, Metric.ball z.1 (r₀ / (M + 2)) :=
+  have hfr_cov : frontier Ω ⊆ ⋃ z : frontier Ω, Metric.ball z.val (r₀ / (M + 2)) :=
     fun z hz ↦ mem_iUnion.2 ⟨⟨z, hz⟩, Metric.mem_ball_self (by positivity)⟩
   obtain ⟨t, ht_cov⟩ :=
-    hfr_cpt.elim_finite_subcover (fun z : frontier Ω ↦ Metric.ball z.1 (r₀ / (M + 2)))
+    hfr_cpt.elim_finite_subcover (fun z : frontier Ω ↦ Metric.ball z.val (r₀ / (M + 2)))
       (fun _ ↦ Metric.isOpen_ball) hfr_cov
   let N : ℕ := t.card
   let eFin : Fin N ≃ t := (Fintype.equivFinOfCardEq (Fintype.card_coe t)).symm
   choose C_of hC_center hC_zero hC_cd hC_bd hC_match using
     fun z (hz : z ∈ frontier Ω) ↦ hC3 z hz
-  let C : Fin N → BoundaryGraphChart 3 := fun j ↦ C_of (eFin j).1.1 (eFin j).1.2
+  let C : Fin N → BoundaryGraphChart 3 := fun j ↦ C_of (eFin j).val.val (eFin j).val.property
   have hC_lip : ∀ j : Fin N, ∀ a b : NsEuc2,
       |(C j).profile a - (C j).profile b| ≤ M * ‖a - b‖ := fun j ↦ by
-    have hdiff := (hC_cd (eFin j).1.1 (eFin j).1.2).differentiable (by norm_num)
+    have hdiff := (hC_cd (eFin j).val.val (eFin j).val.property).differentiable (by norm_num)
     have hL : LipschitzWith ⟨M, hM.le⟩ (C j).profile :=
       lipschitzWith_of_nnNorm_fderiv_le hdiff fun a ↦ by
         change ‖fderiv ℝ (C j).profile a‖ ≤ M
-        simpa [norm_iteratedFDeriv_one] using hC_bd (eFin j).1.1 (eFin j).1.2 1 (by omega) a
+        simpa [norm_iteratedFDeriv_one] using hC_bd (eFin j).val.val (eFin j).val.property 1
+            (by omega) a
     intro a b
     have h := hL.dist_le_mul a b
     rw [Real.dist_eq, dist_eq_norm] at h
@@ -626,7 +627,7 @@ theorem exists_contDiff_three_zero_frontier_wkp_two_approx
       · intro hx; exact ⟨chartFlatten (C j) x, hx, chartUnflatten_chartFlatten (C j) x⟩
     rw [show U j.succ = chartUnflatten (C j) '' flatCylinder r₀ from rfl, hEq]
     exact (isOpen_flatCylinder r₀).preimage
-      (contDiff_chartFlatten (C j) (hC_cd (eFin j).1.1 (eFin j).1.2)).continuous
+      (contDiff_chartFlatten (C j) (hC_cd (eFin j).val.val (eFin j).val.property)).continuous
   have hcl_cov : closure Ω ⊆ ⋃ i : Fin (N + 1), U i := by
     intro x hx
     by_cases hxΩ : x ∈ Ω
@@ -634,13 +635,13 @@ theorem exists_contDiff_three_zero_frontier_wkp_two_approx
     · have hxfr : x ∈ frontier Ω := ⟨hx, by rwa [hΩ.interior_eq]⟩
       obtain ⟨z, hz_t, hx_ball⟩ := mem_iUnion₂.1 (ht_cov hxfr)
       let j : Fin N := eFin.symm ⟨z, hz_t⟩
-      have hzj : (eFin j).1.1 = z.1 :=
-        congrArg (fun p : t ↦ p.1.1) (eFin.apply_symm_apply ⟨z, hz_t⟩)
+      have hzj : (eFin j).val.val = z.val :=
+        congrArg (fun p : t ↦ p.val.val) (eFin.apply_symm_apply ⟨z, hz_t⟩)
       have hx_ball' : x ∈ Metric.ball (C j).center (r₀ / (M + 2)) := by
-        rw [hC_center (eFin j).1.1 (eFin j).1.2, hzj]
+        rw [hC_center (eFin j).val.val (eFin j).val.property, hzj]
         exact hx_ball
       have hflat_mem := chartFlatten_mapsTo_flatCylinder_of_ball (C j) hr₀ hM.le
-        (hC_zero (eFin j).1.1 (eFin j).1.2) (hC_lip j) hx_ball'
+        (hC_zero (eFin j).val.val (eFin j).val.property) (hC_lip j) hx_ball'
       exact mem_iUnion.2 ⟨j.succ, ⟨chartFlatten (C j) x, hflat_mem,
         chartUnflatten_chartFlatten (C j) x⟩⟩
   obtain ⟨θ, hθ_cd, hθ_supp, hθ_sub, -, hθ_sum⟩ :=
@@ -657,10 +658,10 @@ theorem exists_contDiff_three_zero_frontier_wkp_two_approx
     refine Fin.cases ?_ fun j ↦ ?_
     · exact approx_interior_piece hΩ hbdd (hθ_cd 0) (hθ_supp 0) (hθ_sub 0) W
     · exact approx_boundary_piece hΩ hbdd hM (C j)
-        (hC_zero (eFin j).1.1 (eFin j).1.2)
-        (hC_cd (eFin j).1.1 (eFin j).1.2)
-        (hC_bd (eFin j).1.1 (eFin j).1.2)
-        (hC_match (eFin j).1.1 (eFin j).1.2)
+        (hC_zero (eFin j).val.val (eFin j).val.property)
+        (hC_cd (eFin j).val.val (eFin j).val.property)
+        (hC_bd (eFin j).val.val (eFin j).val.property)
+        (hC_match (eFin j).val.val (eFin j).val.property)
         (hθ_cd j.succ) (hθ_supp j.succ) (hθ_sub j.succ) W hW0
   choose u_i W_i hu_cd hu_zero hW_ae hW_tend using hpiece
   let u : ℕ → Euclid3 → ℝ := fun m x ↦ ∑ i : Fin (N + 1), u_i i m x

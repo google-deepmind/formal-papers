@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-/- Source paper attribution (adapted work):
+/- References (source attribution):
    Adapted (AI-generated Lean 4 formalization) from: Ralph Keusch, "A solution to the 1-2-3
    conjecture", arXiv:2303.02611, https://arxiv.org/abs/2303.02611, DOI:
    https://doi.org/10.1016/j.jctb.2024.01.002. Original paper copyright (c) 2024 the author(s),
@@ -72,7 +72,7 @@ private lemma between_induce_compl_insert_right_connected {V : Type*} {G : Simpl
   have hqx : q ∈ ({x}ᶜ : Set V) := fun h ↦ hqV (Or.inl h)
   have hyx : y ∈ ({x}ᶜ : Set V) := hxy.symm
   let φ : (G.between R B).induce ({x, y}ᶜ : Set V) →g H :=
-    { toFun := fun v ↦ ⟨v.1, fun h ↦ v.2 (Or.inl h)⟩
+    { toFun := fun v ↦ ⟨v.val, fun h ↦ v.property (Or.inl h)⟩
       map_rel' := fun {a b} hab ↦ ⟨hab.1, hab.2.imp
         (fun ⟨haR, hbB⟩ ↦ ⟨haR, Set.mem_insert_of_mem y hbB⟩)
         (fun ⟨haB, hbR⟩ ↦ ⟨Set.mem_insert_of_mem y haB, hbR⟩)⟩ }
@@ -219,7 +219,7 @@ private lemma exists_edgeWeighting_of_rearranging_extend {V : Type*} [Finite V]
     rw [Walk.isPath_def, hsupp_qV]
     exact List.Nodup.map Subtype.val_injective hq_path.support_nodup
   have hv_other_notMem : v_other ∉ q_V.support := by
-    rw [hsupp_qV, List.mem_map]; rintro ⟨w, -, hw⟩; exact w.2 (Or.inr hw)
+    rw [hsupp_qV, List.mem_map]; rintro ⟨w, -, hw⟩; exact w.property (Or.inr hw)
   have hu₀_notMem_V : u₀ ∉ q_V.support := by
     rw [hsupp_qV, List.mem_map]; rintro ⟨w, hw, hwu⟩
     have hweq : w = ⟨u₀, hRB_union ▸ Set.mem_union_left B (by
@@ -333,17 +333,17 @@ private lemma exists_edgeWeighting_of_common_red_neighbor {V : Type*} [Finite V]
         · exact ⟨fun h ↦ hyR (h ▸ hrR), fun h ↦ hyR (h ▸ hrR)⟩
     · let H := Gtilde.between Rtilde Btilde
       let φ : (G.between R B).induce ({x, y}ᶜ : Set V) →g H :=
-        { toFun := fun v ↦ some v.1
+        { toFun := fun v ↦ some v.val
           map_rel' := fun {a b} hab ↦ by
-            have ha_ne_x : a.1 ≠ x := fun h ↦ a.2 (Or.inl h)
-            have hb_ne_x : b.1 ≠ x := fun h ↦ b.2 (Or.inl h)
-            have hne_xy : s(a.1, b.1) ≠ s(x, y) := fun h ↦
+            have ha_ne_x : a.val ≠ x := fun h ↦ a.property (Or.inl h)
+            have hb_ne_x : b.val ≠ x := fun h ↦ b.property (Or.inl h)
+            have hne_xy : s(a.val, b.val) ≠ s(x, y) := fun h ↦
               (Sym2.eq_iff.mp h).elim (fun h1 ↦ ha_ne_x h1.1) (fun h1 ↦ hb_ne_x h1.2)
-            have hne_xq : s(a.1, b.1) ≠ s(x, q) := fun h ↦
+            have hne_xq : s(a.val, b.val) ≠ s(x, q) := fun h ↦
               (Sym2.eq_iff.mp h).elim (fun h1 ↦ ha_ne_x h1.1) (fun h1 ↦ hb_ne_x h1.2)
             refine ⟨⟨hab.1, hne_xy, hne_xq⟩, hab.2.imp
-              (fun ⟨haR, hbB⟩ ↦ ⟨Or.inr (Or.inr ⟨a.1, haR, rfl⟩), Or.inr ⟨b.1, hbB, rfl⟩⟩)
-              (fun ⟨haB, hbR⟩ ↦ ⟨Or.inr ⟨a.1, haB, rfl⟩, Or.inr (Or.inr ⟨b.1, hbR, rfl⟩)⟩)⟩ }
+              (fun ⟨haR, hbB⟩ ↦ ⟨Or.inr (Or.inr ⟨a.val, haR, rfl⟩), Or.inr ⟨b.val, hbB, rfl⟩⟩)
+              (fun ⟨haB, hbR⟩ ↦ ⟨Or.inr ⟨a.val, haB, rfl⟩, Or.inr (Or.inr ⟨b.val, hbR, rfl⟩)⟩)⟩ }
       have hnone_y : H.Adj none (some y) :=
         ⟨rfl, Or.inl ⟨Set.mem_insert none _, Set.mem_insert (some y) _⟩⟩
       have hy_q : H.Adj (some y) (some q) := by
@@ -438,12 +438,12 @@ private lemma exists_edgeWeighting_of_common_red_neighbor {V : Type*} [Finite V]
     refine Finset.sum_bij (fun e _ ↦ someHom.mapEdgeSet e)
       (fun e he ↦ by
         rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at he ⊢
-        exact ⟨(someHom.mapEdgeSet e).2, Sym2.mem_map.mpr ⟨v, he.2, rfl⟩⟩)
+        exact ⟨(someHom.mapEdgeSet e).property, Sym2.mem_map.mpr ⟨v, he.2, rfl⟩⟩)
       (fun _ _ _ _ h ↦ Hom.mapEdgeSet.injective someHom (fun _ _ h ↦ Option.some.inj h) h)
       (fun e he ↦ by
         rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at he
         obtain ⟨b, hb⟩ := Sym2.mem_iff_exists.mp he.2
-        have hadj : Gtilde.Adj (some v) b := Gtilde.mem_edgeSet.mp (hb ▸ e.2)
+        have hadj : Gtilde.Adj (some v) b := Gtilde.mem_edgeSet.mp (hb ▸ e.property)
         cases b with
         | none => exact False.elim (hvy hadj)
         | some w =>
@@ -453,25 +453,25 @@ private lemma exists_edgeWeighting_of_common_red_neighbor {V : Type*} [Finite V]
       (fun _ _ ↦ rfl)
   have hG₀_weight_y :
       G₀.inducedWeight ω₀_G₀ y + 2 = Gtilde.inducedWeight ωtilde (some y) := by
-    let S₀ := (Set.toFinite {e : G₀.edgeSet | e.1 ∈ G₀.incidenceSet y}).toFinset
-    let S₁ := (Set.toFinite {e : Gtilde.edgeSet | e.1 ∈ Gtilde.incidenceSet (some y)}).toFinset
+    let S₀ := (Set.toFinite {e : G₀.edgeSet | e.val ∈ G₀.incidenceSet y}).toFinset
+    let S₁ := (Set.toFinite {e : Gtilde.edgeSet | e.val ∈ Gtilde.incidenceSet (some y)}).toFinset
     have he_wy_mem : e_wy ∈ S₁ := by
       rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-      exact ⟨e_wy.2, Sym2.mem_mk_right none (some y)⟩
+      exact ⟨e_wy.property, Sym2.mem_mk_right none (some y)⟩
     have hbij : ∑ e ∈ S₀, ω₀_G₀ e = ∑ e ∈ S₁.erase e_wy, ωtilde e := by
       refine Finset.sum_bij (fun e _ ↦ someHom.mapEdgeSet e)
         (fun e he ↦ by
           rw [Finset.mem_erase, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
           rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at he
-          refine ⟨fun heq ↦ ?_, ⟨(someHom.mapEdgeSet e).2, Sym2.mem_map.mpr ⟨y, he.2, rfl⟩⟩⟩
-          have hmem : (none : Option V) ∈ (someHom.mapEdgeSet e).1 := by
+          refine ⟨fun heq ↦ ?_, ⟨(someHom.mapEdgeSet e).property, Sym2.mem_map.mpr ⟨y, he.2, rfl⟩⟩⟩
+          have hmem : (none : Option V) ∈ (someHom.mapEdgeSet e).val := by
             rw [heq]; exact Sym2.mem_mk_left none (some y)
           rcases Sym2.mem_map.mp hmem with ⟨_, _, hcon⟩; cases hcon)
         (fun _ _ _ _ h ↦ Hom.mapEdgeSet.injective someHom (fun _ _ h ↦ Option.some.inj h) h)
         (fun e he ↦ by
           rw [Finset.mem_erase, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at he
           obtain ⟨b, hb⟩ := Sym2.mem_iff_exists.mp he.2.2
-          have hadj : Gtilde.Adj (some y) b := Gtilde.mem_edgeSet.mp (hb ▸ e.2)
+          have hadj : Gtilde.Adj (some y) b := Gtilde.mem_edgeSet.mp (hb ▸ e.property)
           cases b with
           | none => exact False.elim (he.1 (Subtype.ext (by rw [hb, Sym2.eq_swap])))
           | some w =>
@@ -490,13 +490,13 @@ private lemma exists_edgeWeighting_of_common_red_neighbor {V : Type*} [Finite V]
       (fun h1 ↦ hqy h1.2.symm) (fun h1 ↦ hxy.ne h1.2.symm)
   have hGpair_deg_x : G_pair.inducedWeight ω_pair x = 4 := by
     rw [inducedWeight_def]
-    have hS : (Set.toFinite {e : G_pair.edgeSet | e.1 ∈ G_pair.incidenceSet x}).toFinset =
+    have hS : (Set.toFinite {e : G_pair.edgeSet | e.val ∈ G_pair.incidenceSet x}).toFinset =
         {ep_xy, ep_xq} := by
       ext e; simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
         G_pair.edge_mem_incidenceSet_iff, Finset.mem_insert, Finset.mem_singleton]
       refine ⟨fun hx ↦ ?_, by rintro (rfl | rfl) <;> exact Sym2.mem_mk_left _ _⟩
       obtain ⟨w, hw⟩ := Sym2.mem_iff_exists.mp hx
-      rcases G_pair.mem_edgeSet.mp (hw ▸ e.2) with h | h <;> rw [Sym2.eq_iff] at h
+      rcases G_pair.mem_edgeSet.mp (hw ▸ e.property) with h | h <;> rw [Sym2.eq_iff] at h
       · exact Or.inl (Subtype.ext (hw.trans (h.elim (fun h1 ↦ by rw [h1.2])
           (fun h1 ↦ False.elim (hxy.ne h1.1)))))
       · exact Or.inr (Subtype.ext (hw.trans (h.elim (fun h1 ↦ by rw [h1.2])
@@ -504,26 +504,26 @@ private lemma exists_edgeWeighting_of_common_red_neighbor {V : Type*} [Finite V]
     rw [hS, Finset.sum_pair hep_ne]
   have hGpair_deg_y : G_pair.inducedWeight ω_pair y = 2 := by
     rw [inducedWeight_def]
-    have hS : (Set.toFinite {e : G_pair.edgeSet | e.1 ∈ G_pair.incidenceSet y}).toFinset =
+    have hS : (Set.toFinite {e : G_pair.edgeSet | e.val ∈ G_pair.incidenceSet y}).toFinset =
         {ep_xy} := by
       ext e; simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
         G_pair.edge_mem_incidenceSet_iff, Finset.mem_singleton]
       refine ⟨fun hy ↦ ?_, fun h ↦ h ▸ Sym2.mem_mk_right _ _⟩
       obtain ⟨w, hw⟩ := Sym2.mem_iff_exists.mp hy
-      rcases G_pair.mem_edgeSet.mp (hw ▸ e.2) with h | h <;> rw [Sym2.eq_iff] at h
+      rcases G_pair.mem_edgeSet.mp (hw ▸ e.property) with h | h <;> rw [Sym2.eq_iff] at h
       · exact Subtype.ext (hw.trans (h.elim (fun h1 ↦ False.elim (hxy.ne h1.1.symm))
           (fun h1 ↦ by rw [h1.2, Sym2.eq_swap])))
       · exact False.elim (h.elim (fun h1 ↦ hxy.ne.symm h1.1) (fun h1 ↦ hqy h1.1.symm))
     rw [hS, Finset.sum_singleton]
   have hGpair_deg_q : G_pair.inducedWeight ω_pair q = 2 := by
     rw [inducedWeight_def]
-    have hS : (Set.toFinite {e : G_pair.edgeSet | e.1 ∈ G_pair.incidenceSet q}).toFinset =
+    have hS : (Set.toFinite {e : G_pair.edgeSet | e.val ∈ G_pair.incidenceSet q}).toFinset =
         {ep_xq} := by
       ext e; simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
         G_pair.edge_mem_incidenceSet_iff, Finset.mem_singleton]
       refine ⟨fun hq' ↦ ?_, fun h ↦ h ▸ Sym2.mem_mk_right _ _⟩
       obtain ⟨w, hw⟩ := Sym2.mem_iff_exists.mp hq'
-      rcases G_pair.mem_edgeSet.mp (hw ▸ e.2) with h | h <;> rw [Sym2.eq_iff] at h
+      rcases G_pair.mem_edgeSet.mp (hw ▸ e.property) with h | h <;> rw [Sym2.eq_iff] at h
       · exact False.elim (h.elim (fun h1 ↦ hqx h1.1) (fun h1 ↦ hqy h1.1))
       · exact Subtype.ext (hw.trans (h.elim (fun h1 ↦ False.elim (hqx h1.1))
           (fun h1 ↦ by rw [h1.2, Sym2.eq_swap])))
@@ -725,7 +725,7 @@ theorem exists_edgeWeighting_of_odd_blue {V : Type*} [Finite V] {G : SimpleGraph
       ⟨z_x, hRB_union ▸ Set.mem_union_right R hz_x.2⟩ ⟨z_y, hz_y.2⟩)
     (hp_path : p.IsPath)
     (hp_avoid : ∀ i : ℕ, 0 < i → i < p.length →
-      ¬ G.Adj x (p.getVert i).1 ∧ ¬ G.Adj y (p.getVert i).1) :
+      ¬ G.Adj x (p.getVert i).val ∧ ¬ G.Adj y (p.getVert i).val) :
     G.HasVertexColoringWeighting 3 := by
   classical
   by_cases hxR0 : (G.neighborSet x ∩ R).ncard = 0
@@ -792,7 +792,7 @@ theorem exists_edgeWeighting_of_odd_blue {V : Type*} [Finite V] {G : SimpleGraph
                   rw [hz_y'_eq, Set.mem_singleton_iff] at hzy_mem
                   exact hsame (hzy_eq.symm.trans hzy_mem)
                 · exact (hp_avoid i (by omega) (by omega)).1
-                    ((congrArg Subtype.val hi : (p.getVert i).1 = z_x') ▸ hz_x'_mem.1)
+                    ((congrArg Subtype.val hi : (p.getVert i).val = z_x') ▸ hz_x'_mem.1)
             by_cases hzyR : z_y ∈ R
             · exact exists_edgeWeighting_of_rearranging_extend hxy hRB_disj hRB_union hR_indep
                 hRB_conn hB_odd hz_x'_eq hz_x ⟨hz_y.1, hzyR⟩ p hp_path hz_x'_notMem_p
@@ -825,7 +825,7 @@ theorem exists_edgeWeighting_of_odd_blue {V : Type*} [Finite V] {G : SimpleGraph
                 let H' : SimpleGraph ({y, x}ᶜ : Set V) :=
                   (G.induce ({y, x}ᶜ : Set V)).between (Subtype.val ⁻¹' R) (Subtype.val ⁻¹' B)
                 let φ : T →g H' :=
-                  { toFun := fun v ↦ ⟨v.1, fun h ↦ v.2 (h.elim Or.inr Or.inl)⟩
+                  { toFun := fun v ↦ ⟨v.val, fun h ↦ v.property (h.elim Or.inr Or.inl)⟩
                     map_rel' := fun h ↦ hTH h }
                 let q : H'.Walk ⟨z_y, fun h ↦ hz_y.2 (h.elim Or.inr Or.inl)⟩
                     ⟨z_x', fun h ↦ hz_x'V (h.elim Or.inr Or.inl)⟩ :=
@@ -833,13 +833,13 @@ theorem exists_edgeWeighting_of_odd_blue {V : Type*} [Finite V] {G : SimpleGraph
                 have hq_path : q.IsPath := by
                   rw [Walk.isPath_def, Walk.support_map]
                   exact List.Nodup.map (fun u v (h : φ u = φ v) ↦
-                    Subtype.ext (congrArg Subtype.val h : (φ u).1 = (φ v).1))
+                    Subtype.ext (congrArg Subtype.val h : (φ u).val = (φ v).val))
                     (hT.uniquePath_isPath b c).support_nodup
                 have hq_avoid : ⟨z_y', fun h ↦ hz_y'V (h.elim Or.inr Or.inl)⟩ ∉ q.support := by
                   rw [Walk.support_map, List.mem_map]
                   rintro ⟨w, hw, hweq⟩
                   exact hd_notMem
-                    ((Subtype.ext (congrArg Subtype.val hweq : (φ w).1 = d.1) : w = d) ▸ hw)
+                    ((Subtype.ext (congrArg Subtype.val hweq : (φ w).val = d.val) : w = d) ▸ hw)
                 exact exists_edgeWeighting_of_rearranging_extend hxy.symm hRB_disj hRB_union'
                   hR_indep hRB_conn' hB_odd hz_y'_eq ⟨hz_y.1, hzyB⟩ hz_x'_mem q hq_path hq_avoid
               · let q : H.Walk a d :=

@@ -32,6 +32,11 @@ closed Voronoi cell of $A^*_d$, and the group of extended cyclic coordinate perm
   `Euclidean.val_extendedCyclicPerm_apply`, `Euclidean.extendedCyclicPerm_congr`,
   `Euclidean.extendedCyclicPerm_mul`, `Euclidean.extendedCyclicPerm_one_zero`,
   `Euclidean.extendedCyclicPerm_inv`, `Euclidean.extendedCyclicPerm_inv_of_modEq`.
+
+## References
+
+* Jan Kristian Haugland, *A generalization of the hexastix arrangement to higher dimensions*,
+  arXiv:2408.07112 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

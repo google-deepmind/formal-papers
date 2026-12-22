@@ -2,7 +2,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.RingTheory.Ideal.Cotangent
-public import TauCeti.LinearAlgebra.Matrix.Alternating
+public import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
+public import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
 public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -192,7 +193,7 @@ upper-triangular index pairs $(i \le j)$ defines an $A$-linear equivalence $\mat
 \simeq_A (\{p : n \times n \mid p.1 \le p.2\} \to A)$. -/
 def symmUpperLinearEquiv (n A : Type*) [LinearOrder n] [CommSemiring A] :
     symmSubmodule n A ≃ₗ[A] ({p : n × n // p.1 ≤ p.2} → A) where
-  toFun X p := X.1 p.1.1 p.1.2
+  toFun X p := X.val p.val.1 p.val.2
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun f :=
@@ -210,7 +211,7 @@ def symmUpperLinearEquiv (n A : Type*) [LinearOrder n] [CommSemiring A] :
     simp only [of_apply]
     split_ifs with hij
     · rfl
-    · simpa [transpose_apply] using congr_fun (congr_fun X.2 i) j
+    · simpa [transpose_apply] using congr_fun (congr_fun X.property i) j
   right_inv f := by
     ext ⟨⟨i, j⟩, hij⟩
     simp [of_apply, hij]
@@ -221,7 +222,7 @@ variable {n A : Type*} [LinearOrder n] [CommSemiring A]
 upper-triangular entry $X_{p.1, p.2}$. -/
 @[simp, grind =]
 theorem symmUpperLinearEquiv_apply (X : symmSubmodule n A) (p : {p : n × n // p.1 ≤ p.2}) :
-    symmUpperLinearEquiv n A X p = (X : Matrix n n A) p.1.1 p.1.2 := rfl
+    symmUpperLinearEquiv n A X p = (X : Matrix n n A) p.val.1 p.val.2 := rfl
 
 /-- For $i \le j$, the $(i, j)$-entry of `(Matrix.symmUpperLinearEquiv n A).symm f` equals
 $f(i, j)$. -/
@@ -290,12 +291,12 @@ entries $(i < j)$ gives an $A$-linear equivalence $\mathfrak{so}_n(A) \simeq_A (
 def skewSymmStrictUpperLinearEquiv (n : Type*) [LinearOrder n] {A : Type*} [CommRing A]
     (h2 : IsUnit (2 : A)) :
     skewSymmSubmodule n A ≃ₗ[A] ({p : n × n // p.1 < p.2} → A) where
-  toFun X p := X.1 p.1.1 p.1.2
+  toFun X p := X.val p.val.1 p.val.2
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun f := ⟨ofStrictUpper f, transpose_ofStrictUpper f⟩
   left_inv X := Subtype.ext <|
-    ofStrictUpper_eq_of_transpose_eq_neg h2.eq_zero_of_add_self_eq_zero X.1 X.2
+    ofStrictUpper_eq_of_transpose_eq_neg h2.eq_zero_of_add_self_eq_zero X.val X.property
   right_inv f := funext (ofStrictUpper_apply_of_lt f)
 
 variable {n A : Type*} [LinearOrder n] [CommRing A]
@@ -304,7 +305,7 @@ variable {n A : Type*} [LinearOrder n] [CommRing A]
 strictly upper-triangular entry $X_{p.1, p.2}$. -/
 @[simp, grind =] theorem skewSymmStrictUpperLinearEquiv_apply (h2 : IsUnit (2 : A))
     (X : skewSymmSubmodule n A) (p : {p : n × n // p.1 < p.2}) :
-    skewSymmStrictUpperLinearEquiv n h2 X p = (X : Matrix n n A) p.1.1 p.1.2 := rfl
+    skewSymmStrictUpperLinearEquiv n h2 X p = (X : Matrix n n A) p.val.1 p.val.2 := rfl
 
 /-- For $i < j$, the $(i, j)$-entry of `(Matrix.skewSymmStrictUpperLinearEquiv n h2).symm f`
 equals $f(i, j)$. -/
@@ -504,7 +505,7 @@ variable (n) in
 M_n(A)$ given by $(Y, Z) \mapsto Y + Z$ when $2 \in A^\times$. -/
 noncomputable def skewSymmProdSymmLinearEquiv (h2 : IsUnit (2 : A)) :
     (skewSymmSubmodule n A × symmSubmodule n A) ≃ₗ[A] Matrix n n A where
-  toFun p := p.1.1 + p.2.1
+  toFun p := p.1.val + p.2.val
   map_add' p q := by
     simp only [Prod.fst_add, Submodule.coe_add, Prod.snd_add]
     abel
@@ -688,8 +689,8 @@ theorem ker_mapCotangent_eq_of_surjective {I : Ideal S} {J : Ideal R} (f : S →
   let _ : Algebra S R := f.toRingHom.toAlgebra
   have heq : J.comap (algebraMap S R) = RingHom.ker (algebraMap S R) ⊔ I := by
     refine hcomap.trans (sup_eq_right.mpr fun s hs ↦ ?_).symm
-    change f s = 0 at hs
-    rw [← hcomap, Ideal.mem_comap, hs]
+    have hfs : (f : S →+* R) s = 0 := hs
+    rw [← hcomap, Ideal.mem_comap, hfs]
     exact J.zero_mem
   have hker := Ideal.mapCotangent_ker_of_surjective hf heq
   ext x

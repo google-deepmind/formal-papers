@@ -55,6 +55,11 @@ and `ascentIndexSum`.
 * `Equiv.Perm.exists_isAscentAt`, `Equiv.Perm.exists_not_isAscentAt`,
   `Equiv.Perm.majorIndex_ascentIndexSum_witness_fin3`: non-vacuity and non-tautology witnesses on
   `Fin 3`.
+
+## References
+
+* Matthias Beck, Benjamin Braun, Alvaro Cornejo, *Generating functions of $q$-chromatic
+  polynomials*, arXiv:2509.22946 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

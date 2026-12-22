@@ -8,6 +8,7 @@ import Mathlib.Analysis.CStarAlgebra.Unitary.Span
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Basic
 import Mathlib.Topology.Algebra.Star.Unitary
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology.Compact
 
 /-!
@@ -65,48 +66,6 @@ private lemma compactSpace_unitary_of_finiteDimensional (F : StarSubalgebra ℂ 
   exact isCompact_iff_compactSpace.mp
     ((isCompact_closedBall (0 : F) 1).of_isClosed_subset hclosed hsub)
 
-private lemma integrable_finset_sum' {α ι : Type*} [MeasurableSpace α] {μ : Measure α}
-    (s : Finset ι) {f : ι → α → ℂ} (hf : ∀ i ∈ s, Integrable (f i) μ) :
-    Integrable (fun x ↦ ∑ i ∈ s, f i x) μ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a t ha ih =>
-    have hfun : (fun x ↦ ∑ i ∈ insert a t, f i x) =
-        fun x ↦ f a x + ∑ i ∈ t, f i x := by
-      ext x; rw [Finset.sum_insert ha]
-    rw [hfun]
-    exact (hf a (Finset.mem_insert_self a t)).add
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
-private lemma integral_finset_sum' {α ι : Type*} [MeasurableSpace α] {μ : Measure α}
-    (s : Finset ι) {f : ι → α → ℂ} (hf : ∀ i ∈ s, Integrable (f i) μ) :
-    (∫ x, ∑ i ∈ s, f i x ∂μ) = ∑ i ∈ s, ∫ x, f i x ∂μ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a t ha ih =>
-    have hfun : (fun x ↦ ∑ i ∈ insert a t, f i x) =
-        fun x ↦ f a x + ∑ i ∈ t, f i x := by
-      ext x; rw [Finset.sum_insert ha]
-    rw [hfun, integral_add (hf a (Finset.mem_insert_self a t))
-      (integrable_finset_sum' t fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)),
-      Finset.sum_insert ha, ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)]
-
-private lemma tendsto_finset_sum' {α ι : Type*} (l : Filter α) (s : Finset ι)
-    {f : ι → α → ℂ} {g : ι → ℂ} (hf : ∀ i ∈ s, Tendsto (f i) l (𝓝 (g i))) :
-    Tendsto (fun x ↦ ∑ i ∈ s, f i x) l (𝓝 (∑ i ∈ s, g i)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp [tendsto_const_nhds]
-  | @insert a t ha ih =>
-    have hfun : (fun x ↦ ∑ i ∈ insert a t, f i x) =
-        fun x ↦ f a x + ∑ i ∈ t, f i x := by
-      ext x; rw [Finset.sum_insert ha]
-    rw [hfun, Finset.sum_insert ha]
-    exact (hf a (Finset.mem_insert_self a t)).add
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
 private lemma exists_sum_four_unitary_clm (F : StarSubalgebra ℂ (H →L[ℂ] H))
     [FiniteDimensional ℂ F] {a : H →L[ℂ] H} (ha : a ∈ F) :
     ∃ (us : Fin 4 → H →L[ℂ] H) (cs : Fin 4 → ℂ),
@@ -117,27 +76,27 @@ private lemma exists_sum_four_unitary_clm (F : StarSubalgebra ℂ (H →L[ℂ] H
       (StarSubalgebra.cstarAlgebra F (h_closed := finiteDim_starSubalgebra_isClosed F))
       (⟨a, ha⟩ : F)
   have hcoe_zero : ((0 : F) : H →L[ℂ] H) = 0 := rfl
-  have hcoe_add (x y : F) : ((x + y : F) : H →L[ℂ] H) = x.1 + y.1 := rfl
-  have hcoe_smul (c : ℂ) (x : F) : ((c • x : F) : H →L[ℂ] H) = c • x.1 := rfl
-  have hcoe_mul (x y : F) : ((x * y : F) : H →L[ℂ] H) = x.1 * y.1 := rfl
-  have hcoe_star (x : F) : ((star x : F) : H →L[ℂ] H) = star x.1 := rfl
+  have hcoe_add (x y : F) : ((x + y : F) : H →L[ℂ] H) = x.val + y.val := rfl
+  have hcoe_smul (c : ℂ) (x : F) : ((c • x : F) : H →L[ℂ] H) = c • x.val := rfl
+  have hcoe_mul (x y : F) : ((x * y : F) : H →L[ℂ] H) = x.val * y.val := rfl
+  have hcoe_star (x : F) : ((star x : F) : H →L[ℂ] H) = star x.val := rfl
   have hcoe_one : ((1 : F) : H →L[ℂ] H) = 1 := rfl
   have hcoe_sum (s : Finset (Fin 4)) (f : Fin 4 → F) :
-      ((∑ i ∈ s, f i : F) : H →L[ℂ] H) = ∑ i ∈ s, (f i).1 := by
+      ((∑ i ∈ s, f i : F) : H →L[ℂ] H) = ∑ i ∈ s, (f i).val := by
     refine Finset.induction_on s hcoe_zero fun i t hi ih ↦ ?_
     rw [Finset.sum_insert hi, Finset.sum_insert hi, hcoe_add, ih]
-  refine ⟨fun i ↦ (us i).1.1, cs, ?_, fun i ↦ ⟨(us i).1.2, ?_, ?_⟩⟩
+  refine ⟨fun i ↦ (us i).val.val, cs, ?_, fun i ↦ ⟨(us i).val.property, ?_, ?_⟩⟩
   · have h1 : a = ((@Finset.sum (Fin 4) F _ Finset.univ
-        (fun i ↦ @HSMul.hSMul ℂ F F _ (cs i) (us i).1) : F) : H →L[ℂ] H) :=
+        (fun i ↦ @HSMul.hSMul ℂ F F _ (cs i) (us i).val) : F) : H →L[ℂ] H) :=
       congrArg (fun x : F ↦ (x : H →L[ℂ] H)) hsum.1
     change a = ((∑ i : Fin 4, cs i • (us i : F) : F) : H →L[ℂ] H) at h1
     rw [hcoe_sum] at h1
     simpa only [hcoe_smul] using h1
   · have h1 : ((star (us i : F) * (us i : F) : F) : H →L[ℂ] H) = ((1 : F) : H →L[ℂ] H) :=
-      congrArg (fun x : F ↦ (x : H →L[ℂ] H)) (us i).2.1
+      congrArg (fun x : F ↦ (x : H →L[ℂ] H)) (us i).property.1
     rwa [hcoe_mul, hcoe_star, hcoe_one] at h1
   · have h2 : (((us i : F) * star (us i : F) : F) : H →L[ℂ] H) = ((1 : F) : H →L[ℂ] H) :=
-      congrArg (fun x : F ↦ (x : H →L[ℂ] H)) (us i).2.2
+      congrArg (fun x : F ↦ (x : H →L[ℂ] H)) (us i).property.2
     rwa [hcoe_mul, hcoe_star, hcoe_one] at h2
 
 private noncomputable def unitaryHaarAvgCP (F : StarSubalgebra ℂ (H →L[ℂ] H))
@@ -157,36 +116,36 @@ private noncomputable def unitaryHaarAvgCP (F : StarSubalgebra ℂ (H →L[ℂ] 
       (Measure.haarMeasure_self (K₀ := (⊤ : TopologicalSpace.PositiveCompacts G)))
   have hμ_fin : μ Set.univ ≠ ⊤ := by rw [hμ_univ]; exact ENNReal.one_ne_top
   let _ : IsFiniteMeasure μ := ⟨by rw [lt_top_iff_ne_top]; exact hμ_fin⟩
-  let act (u : G) (T : H →L[ℂ] H) : H →L[ℂ] H := u.1.1 * T * star u.1.1
-  have hnorm_u (u : G) : ‖(u.1.1 : H →L[ℂ] H)‖ ≤ 1 := by
-    have hu1 : star (u.1.1 : H →L[ℂ] H) * (u.1.1 : H →L[ℂ] H) = 1 :=
-      congrArg Subtype.val u.2.1
-    have hsq : ‖(u.1.1 : H →L[ℂ] H)‖ * ‖(u.1.1 : H →L[ℂ] H)‖ = ‖(1 : H →L[ℂ] H)‖ := by
-      calc ‖(u.1.1 : H →L[ℂ] H)‖ * ‖(u.1.1 : H →L[ℂ] H)‖
-          = ‖star (u.1.1 : H →L[ℂ] H) * (u.1.1 : H →L[ℂ] H)‖ :=
+  let act (u : G) (T : H →L[ℂ] H) : H →L[ℂ] H := u.val.val * T * star u.val.val
+  have hnorm_u (u : G) : ‖(u.val.val : H →L[ℂ] H)‖ ≤ 1 := by
+    have hu1 : star (u.val.val : H →L[ℂ] H) * (u.val.val : H →L[ℂ] H) = 1 :=
+      congrArg Subtype.val u.property.1
+    have hsq : ‖(u.val.val : H →L[ℂ] H)‖ * ‖(u.val.val : H →L[ℂ] H)‖ = ‖(1 : H →L[ℂ] H)‖ := by
+      calc ‖(u.val.val : H →L[ℂ] H)‖ * ‖(u.val.val : H →L[ℂ] H)‖
+          = ‖star (u.val.val : H →L[ℂ] H) * (u.val.val : H →L[ℂ] H)‖ :=
             (CStarRing.norm_star_mul_self).symm
         _ = ‖(1 : H →L[ℂ] H)‖ := by rw [hu1]
     have h1le : ‖(1 : H →L[ℂ] H)‖ ≤ 1 :=
       ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by simp
-    nlinarith [norm_nonneg (u.1.1 : H →L[ℂ] H)]
+    nlinarith [norm_nonneg (u.val.val : H →L[ℂ] H)]
   have hnorm_act (u : G) (T : H →L[ℂ] H) : ‖act u T‖ ≤ ‖T‖ := by
-    calc ‖u.1.1 * T * star u.1.1‖
-        ≤ ‖u.1.1 * T‖ * ‖star u.1.1‖ := ContinuousLinearMap.opNorm_comp_le _ _
-      _ ≤ (‖u.1.1‖ * ‖T‖) * ‖u.1.1‖ := by
+    calc ‖u.val.val * T * star u.val.val‖
+        ≤ ‖u.val.val * T‖ * ‖star u.val.val‖ := ContinuousLinearMap.opNorm_comp_le _ _
+      _ ≤ (‖u.val.val‖ * ‖T‖) * ‖u.val.val‖ := by
           rw [norm_star]
           exact mul_le_mul_of_nonneg_right (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _)
       _ ≤ (1 * ‖T‖) * 1 := by gcongr <;> exact hnorm_u u
       _ = ‖T‖ := by ring
   have hcont_act (T : H →L[ℂ] H) (x y : H) :
       Continuous fun u : G ↦ ⟪x, act u T y⟫_ℂ := by
-    have h1 : Continuous fun u : G ↦ (u.1.1 : H →L[ℂ] H) :=
-      continuous_subtype_val.comp continuous_subtype_val
-    have h2 : Continuous fun u : G ↦ star (u.1.1 : H →L[ℂ] H) y :=
+    have h1 : Continuous fun u : G ↦ (u.val.val : H →L[ℂ] H) :=
+      continuous_subtypeVal.comp continuous_subtypeVal
+    have h2 : Continuous fun u : G ↦ star (u.val.val : H →L[ℂ] H) y :=
       ((ContinuousLinearMap.apply ℂ H y).continuous.comp (continuous_star.comp h1))
-    have h3 : Continuous fun u : G ↦ T (star (u.1.1 : H →L[ℂ] H) y) :=
+    have h3 : Continuous fun u : G ↦ T (star (u.val.val : H →L[ℂ] H) y) :=
       T.continuous.comp h2
     have h4 : Continuous fun u : G ↦ act u T y := by
-      change Continuous fun u : G ↦ u.1.1 (T (star u.1.1 y))
+      change Continuous fun u : G ↦ u.val.val (T (star u.val.val y))
       exact Continuous.clm_apply h1 h3
     exact continuous_const.inner h4
   have hint (T : H →L[ℂ] H) (x y : H) : Integrable (fun u : G ↦ ⟪x, act u T y⟫_ℂ) μ :=
@@ -283,32 +242,32 @@ private noncomputable def unitaryHaarAvgCP (F : StarSubalgebra ℂ (H →L[ℂ] 
   let Φ : (H →L[ℂ] H) →CP (H →L[ℂ] H) :=
     { toLinearMap := { toFun := Φfun, map_add' := hΦ_add, map_smul' := hΦ_smul }
       map_cstarMatrix_nonneg' := fun k Y hY ↦ by
-        rw [PaperLib.CStarMatrix.clm_nonneg_iff]
+        rw [CStarMatrix.nonneg_iff_forall_sum_inner_nonneg]
         intro v
         have hsum_int : Integrable (fun u : G ↦
             ∑ i : Fin k, ∑ j : Fin k, ⟪v i, act u (Y i j) (v j)⟫_ℂ) μ :=
-          integrable_finset_sum' _ fun i _ ↦ integrable_finset_sum' _ fun j _ ↦
+          integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦
             hint (Y i j) (v i) (v j)
         have hsum_eq : (∑ i : Fin k, ∑ j : Fin k, ⟪v i, Φfun (Y i j) (v j)⟫_ℂ) =
             ∫ u : G, ∑ i : Fin k, ∑ j : Fin k, ⟪v i, act u (Y i j) (v j)⟫_ℂ ∂μ := by
           simp_rw [hΦ_inner]
-          rw [integral_finset_sum' _ fun i _ ↦ integrable_finset_sum' _ fun j _ ↦
+          rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦
             hint (Y i j) (v i) (v j)]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          exact (integral_finset_sum' _ fun j _ ↦ hint (Y i j) (v i) (v j)).symm
+          exact (integral_finsetSum _ fun j _ ↦ hint (Y i j) (v i) (v j)).symm
         change 0 ≤ ∑ i : Fin k, ∑ j : Fin k, ⟪v i, Φfun (Y i j) (v j)⟫_ℂ
         rw [hsum_eq]
         have hpt (u : G) :
             0 ≤ ∑ i : Fin k, ∑ j : Fin k, ⟪v i, act u (Y i j) (v j)⟫_ℂ := by
           have heq : (∑ i : Fin k, ∑ j : Fin k, ⟪v i, act u (Y i j) (v j)⟫_ℂ) =
               ∑ i : Fin k, ∑ j : Fin k,
-                ⟪(star (u.1.1 : H →L[ℂ] H)) (v i), Y i j ((star u.1.1) (v j))⟫_ℂ := by
+                ⟪(star (u.val.val : H →L[ℂ] H)) (v i), Y i j ((star u.val.val) (v j))⟫_ℂ := by
             refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
             simp only [act, mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint]
-            exact (ContinuousLinearMap.adjoint_inner_left (u.1.1 : H →L[ℂ] H) _ _).symm
+            exact (ContinuousLinearMap.adjoint_inner_left (u.val.val : H →L[ℂ] H) _ _).symm
           rw [heq]
-          exact PaperLib.CStarMatrix.clm_nonneg_iff.mp hY
-            (fun i ↦ (star (u.1.1 : H →L[ℂ] H)) (v i))
+          exact CStarMatrix.nonneg_iff_forall_sum_inner_nonneg.mp hY
+            (fun i ↦ (star (u.val.val : H →L[ℂ] H)) (v i))
         have hre_eq : (∫ u : G, ∑ i : Fin k, ∑ j : Fin k,
             ⟪v i, act u (Y i j) (v j)⟫_ℂ ∂μ).re =
             ∫ u : G, (∑ i : Fin k, ∑ j : Fin k,
@@ -331,27 +290,27 @@ private noncomputable def unitaryHaarAvgCP (F : StarSubalgebra ℂ (H →L[ℂ] 
     rw [Set.mem_centralizer_iff]
     intro a ha
     obtain ⟨us, cs, ha_eq, hus⟩ := exists_sum_four_unitary_clm F ha
-    have hcomm_u (v : G) : v.1.1 * Φfun T = Φfun T * v.1.1 := by
-      have hv1 : star v.1.1 * v.1.1 = 1 := congrArg Subtype.val v.2.1
-      have hv_eq : v.1.1 * Φfun T = (v.1.1 * Φfun T * star v.1.1) * v.1.1 := by
-        calc v.1.1 * Φfun T
-            = (v.1.1 * Φfun T) * (star v.1.1 * v.1.1) := by rw [hv1, mul_one]
-          _ = (v.1.1 * Φfun T * star v.1.1) * v.1.1 := by simp only [mul_assoc]
-      have hconj : v.1.1 * Φfun T * star v.1.1 = Φfun T :=
+    have hcomm_u (v : G) : v.val.val * Φfun T = Φfun T * v.val.val := by
+      have hv1 : star v.val.val * v.val.val = 1 := congrArg Subtype.val v.property.1
+      have hv_eq : v.val.val * Φfun T = (v.val.val * Φfun T * star v.val.val) * v.val.val := by
+        calc v.val.val * Φfun T
+            = (v.val.val * Φfun T) * (star v.val.val * v.val.val) := by rw [hv1, mul_one]
+          _ = (v.val.val * Φfun T * star v.val.val) * v.val.val := by simp only [mul_assoc]
+      have hconj : v.val.val * Φfun T * star v.val.val = Φfun T :=
         ContinuousLinearMap.ext fun y ↦ ext_inner_left ℂ fun x ↦ by
-          change ⟪x, v.1.1 (Φfun T (star v.1.1 y))⟫_ℂ = ⟪x, Φfun T y⟫_ℂ
+          change ⟪x, v.val.val (Φfun T (star v.val.val y))⟫_ℂ = ⟪x, Φfun T y⟫_ℂ
           rw [ContinuousLinearMap.star_eq_adjoint]
-          have h1 : ⟪x, v.1.1 (Φfun T (v.1.1.adjoint y))⟫_ℂ =
-              ⟪v.1.1.adjoint x, Φfun T (v.1.1.adjoint y)⟫_ℂ :=
-            (ContinuousLinearMap.adjoint_inner_left v.1.1 _ _).symm
+          have h1 : ⟪x, v.val.val (Φfun T (v.val.val.adjoint y))⟫_ℂ =
+              ⟪v.val.val.adjoint x, Φfun T (v.val.val.adjoint y)⟫_ℂ :=
+            (ContinuousLinearMap.adjoint_inner_left v.val.val _ _).symm
           rw [h1, hΦ_inner, hΦ_inner]
-          have hfn : (fun u : G ↦ ⟪v.1.1.adjoint x, act u T (v.1.1.adjoint y)⟫_ℂ) =
+          have hfn : (fun u : G ↦ ⟪v.val.val.adjoint x, act u T (v.val.val.adjoint y)⟫_ℂ) =
               fun u : G ↦ ⟪x, act (v * u) T y⟫_ℂ := by
             ext u
-            have hvu : (v * u).1.1 = v.1.1 * u.1.1 := rfl
-            have hvus : star (v * u).1.1 = star u.1.1 * star v.1.1 := by
+            have hvu : (v * u).val.val = v.val.val * u.val.val := rfl
+            have hvus : star (v * u).val.val = star u.val.val * star v.val.val := by
               rw [hvu, star_mul]
-            change _ = ⟪x, (v.1.1 * u.1.1) (T (star (v * u).1.1 y))⟫_ℂ
+            change _ = ⟪x, (v.val.val * u.val.val) (T (star (v * u).val.val y))⟫_ℂ
             rw [mul_apply_eq_comp, hvus, mul_apply_eq_comp,
               ← ContinuousLinearMap.adjoint_inner_right, ContinuousLinearMap.adjoint_adjoint,
               ContinuousLinearMap.star_eq_adjoint]
@@ -371,9 +330,9 @@ private noncomputable def unitaryHaarAvgCP (F : StarSubalgebra ℂ (H →L[ℂ] 
     rw [hΦ_inner]
     have hconst : (fun u : G ↦ ⟪x, act u b y⟫_ℂ) = fun _ : G ↦ ⟪x, b y⟫_ℂ := by
       ext u
-      have hcomm : b * u.1.1 = u.1.1 * b :=
-        (Set.mem_centralizer_iff.mp hb u.1.1 u.1.2).symm
-      have hu1 : u.1.1 * star u.1.1 = 1 := congrArg Subtype.val u.2.2
+      have hcomm : b * u.val.val = u.val.val * b :=
+        (Set.mem_centralizer_iff.mp hb u.val.val u.val.property).symm
+      have hu1 : u.val.val * star u.val.val = 1 := congrArg Subtype.val u.property.2
       have hact : act u b = b := by
         dsimp only [act]
         rw [← hcomm, mul_assoc, hu1, mul_one]
@@ -387,17 +346,17 @@ theorem IsAFD.isInjective {M : VonNeumannAlgebra H} (hM : M.IsAFD) : M.IsInjecti
   obtain ⟨F, hmono, hfin, hadj⟩ := hM
   let Φ : ℕ → (H →L[ℂ] H) →CP (H →L[ℂ] H) := fun n ↦ by
     have _ := hfin n
-    exact (unitaryHaarAvgCP (F n)).1
+    exact (unitaryHaarAvgCP (F n)).val
   have hΦ_norm (n : ℕ) (T : H →L[ℂ] H) : ‖Φ n T‖ ≤ ‖T‖ := by
     have _ := hfin n
-    exact (unitaryHaarAvgCP (F n)).2.1 T
+    exact (unitaryHaarAvgCP (F n)).property.1 T
   have hΦ_cent (n : ℕ) (T : H →L[ℂ] H) : Φ n T ∈ (F n : Set (H →L[ℂ] H)).centralizer := by
     have _ := hfin n
-    exact (unitaryHaarAvgCP (F n)).2.2.1 T
+    exact (unitaryHaarAvgCP (F n)).property.2.1 T
   have hΦ_fix (n : ℕ) {b : H →L[ℂ] H} (hb : b ∈ (F n : Set (H →L[ℂ] H)).centralizer) :
       Φ n b = b := by
     have _ := hfin n
-    exact (unitaryHaarAvgCP (F n)).2.2.2 b hb
+    exact (unitaryHaarAvgCP (F n)).property.2.2 b hb
   let 𝒰 : Ultrafilter ℕ := Ultrafilter.of atTop
   have h𝒰_le : (𝒰 : Filter ℕ) ≤ atTop := Ultrafilter.of_le atTop
   have hex_lim (T : H →L[ℂ] H) : ∃ S : H →L[ℂ] H, ‖S‖ ≤ ‖T‖ ∧
@@ -455,17 +414,18 @@ theorem IsAFD.isInjective {M : VonNeumannAlgebra H} (hM : M.IsAFD) : M.IsInjecti
   let Ψ : (H →L[ℂ] H) →CP (H →L[ℂ] H) :=
     { toLinearMap := Ψlin
       map_cstarMatrix_nonneg' := fun k Y hY ↦ by
-        rw [PaperLib.CStarMatrix.clm_nonneg_iff]
+        rw [CStarMatrix.nonneg_iff_forall_sum_inner_nonneg]
         intro v
         have hnonneg (n : ℕ) :
             0 ≤ ∑ i : Fin k, ∑ j : Fin k, ⟪v i, Φ n (Y i j) (v j)⟫_ℂ :=
-          PaperLib.CStarMatrix.clm_nonneg_iff.mp ((Φ n).map_cstarMatrix_nonneg Y hY) v
+          CStarMatrix.nonneg_iff_forall_sum_inner_nonneg.mp
+            ((Φ n).map_cstarMatrix_nonneg Y hY) v
         have htend : Tendsto (fun n ↦
             ∑ i : Fin k, ∑ j : Fin k, ⟪v i, Φ n (Y i j) (v j)⟫_ℂ)
             (𝒰 : Filter ℕ)
             (𝓝 (∑ i : Fin k, ∑ j : Fin k, ⟪v i, Ψfun (Y i j) (v j)⟫_ℂ)) :=
-          tendsto_finset_sum' (𝒰 : Filter ℕ) Finset.univ fun i _ ↦
-            tendsto_finset_sum' (𝒰 : Filter ℕ) Finset.univ fun j _ ↦
+          tendsto_finsetSum Finset.univ fun i _ ↦
+            tendsto_finsetSum Finset.univ fun j _ ↦
               (ContinuousLinearMapWOT.tendsto_iff_forall_inner_apply_tendsto.mp
                 (hΨ_lim (Y i j))) (v j) (v i)
         have htend_re : Tendsto (fun n ↦

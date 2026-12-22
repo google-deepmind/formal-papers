@@ -55,6 +55,11 @@ compatibly embedded with `B` in a common `ℝ`-vector space `V`, without complet
   in `ℂ` admitting a continuous path whose composed gauge is not a.e.-measurable.
 * `MeasureTheory.GaugedCone.not_isCompactlyGauged_ofLinearMap_id_L2`: sharpness showing that the
   identity cone on `L²(ℝ)` is not compactly gauged.
+
+## References
+
+* Harald Hanche-Olsen, Helge Holden, *The Aubin-Lions-Dubinskii theorems on compactness in
+  Bochner spaces*, arXiv:2402.07308 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -535,7 +540,7 @@ theorem exists_norm_le_of_isCompactOperator
   have hiBar_comp : IsCompactOperator iBar.toLinearMap := hiCLM.liftQL (S := K) le_rfl
   have hiBar_inj : Function.Injective iBar.toLinearMap := by
     intro q₁ q₂ hq
-    refine Quotient.inductionOn₂' q₁ q₂ (fun e₁ e₂ h ↦ ?_) hq
+    refine Quotient.inductionOn₂ q₁ q₂ (fun e₁ e₂ h ↦ ?_) hq
     change Submodule.Quotient.mk e₁ = Submodule.Quotient.mk e₂
     rw [Submodule.Quotient.eq]
     change i (e₁ - e₂) = 0
@@ -788,7 +793,7 @@ theorem exists_compactlyGaugedCone_nonMeasurable_gauge :
               Or.inr (by simp [Complex.real_smul, mul_pos ha_pos hz_im])
             have harg : Complex.arg (a • z) = Complex.arg z := by
               rw [Complex.real_smul]
-              exact Complex.arg_real_mul z ha_pos
+              exact Complex.arg_ofReal_mul ha_pos z
             simp only [hmem1, hmem2, ↓reduceIte, norm_smul, Real.norm_of_nonneg ha, harg,
               mul_assoc]
       gauge_pos_of_ne_zero' := by

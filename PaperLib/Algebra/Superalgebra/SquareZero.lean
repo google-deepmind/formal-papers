@@ -185,7 +185,7 @@ instance instDecompositionSuperGrading : DirectSum.Decomposition (superGrading R
       simp only [p₀, p₁, LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
       rcases _root_.Superalgebra.eq_zero_or_eq_one i with rfl | rfl
-      · have hy : (y : TrivSqZeroExt R M).snd = 0 := mem_superGrading_zero_iff.mp y.2
+      · have hy : (y : TrivSqZeroExt R M).snd = 0 := mem_superGrading_zero_iff.mp y.property
         have h0 : ((inlAlgHom R R M).toLinearMap.comp (fstHom R R M).toLinearMap).codRestrict
             (superGrading R M 0) (fun x ↦ by simp) (y : TrivSqZeroExt R M) = y :=
           Subtype.ext (ext rfl hy.symm)
@@ -193,7 +193,7 @@ instance instDecompositionSuperGrading : DirectSum.Decomposition (superGrading R
             (superGrading R M 1) (fun x ↦ by simp) (y : TrivSqZeroExt R M) = 0 :=
           Subtype.ext (ext rfl hy)
         rw [h0, h1, map_zero, add_zero]
-      · have hy : (y : TrivSqZeroExt R M).fst = 0 := mem_superGrading_one_iff.mp y.2
+      · have hy : (y : TrivSqZeroExt R M).fst = 0 := mem_superGrading_one_iff.mp y.property
         have h0 : ((inlAlgHom R R M).toLinearMap.comp (fstHom R R M).toLinearMap).codRestrict
             (superGrading R M 0) (fun x ↦ by simp) (y : TrivSqZeroExt R M) = 0 :=
           Subtype.ext (ext hy rfl)
@@ -239,7 +239,7 @@ def gradeZeroAlgEquiv (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Module R
     ((inlAlgHom R R M).codRestrict (SetLike.GradeZero.subalgebra (superGrading R M))
       inl_mem_superGrading_zero)
     (AlgHom.ext fun _ ↦ rfl)
-    (AlgHom.ext fun x ↦ Subtype.ext (ext rfl (mem_superGrading_zero_iff.mp x.2).symm))
+    (AlgHom.ext fun x ↦ Subtype.ext (ext rfl (mem_superGrading_zero_iff.mp x.property).symm))
 
 /-- Definitional unfolding of `gradeZeroAlgEquiv`. -/
 theorem gradeZeroAlgEquiv_def (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Module R M]
@@ -251,7 +251,7 @@ theorem gradeZeroAlgEquiv_def (R M : Type*) [CommSemiring R] [AddCommMonoid M] [
           inl_mem_superGrading_zero)
         (AlgHom.ext fun _ ↦ rfl)
         (AlgHom.ext fun x ↦
-          Subtype.ext (ext rfl (mem_superGrading_zero_iff.mp x.2).symm)) := rfl
+          Subtype.ext (ext rfl (mem_superGrading_zero_iff.mp x.property).symm)) := rfl
 
 /-- The even homogeneous projection `(r, m) ↦ (r, 0)` on `TrivSqZeroExt R M` bundled as a graded
 `R`-algebra endomorphism. -/
@@ -261,7 +261,7 @@ def evenProjGradedAlgHom (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Modul
     superGrading R M →ₐᵍ[R] superGrading R M :=
   GradedAlgHom.ofIsHomogeneousLinearMap
     ((Algebra.ofId R (TrivSqZeroExt R M)).comp (fstHom R R M))
-    (TauCeti.LinearMap.isHomogeneous_def.mpr fun i x hx ↦ by
+    (LinearMap.isHomogeneous_def.mpr fun i x hx ↦ by
       rw [add_zero, AlgHom.toLinearMap_apply, AlgHom.comp_apply, Algebra.ofId_apply,
         algebraMap_eq_inl, fstHom_apply]
       rcases _root_.Superalgebra.eq_zero_or_eq_one i with rfl | rfl
@@ -275,7 +275,7 @@ theorem evenProjGradedAlgHom_def (R M : Type*) [CommSemiring R] [AddCommMonoid M
     evenProjGradedAlgHom R M =
       GradedAlgHom.ofIsHomogeneousLinearMap
         ((Algebra.ofId R (TrivSqZeroExt R M)).comp (fstHom R R M))
-        (TauCeti.LinearMap.isHomogeneous_def.mpr fun i x hx ↦ by
+        (LinearMap.isHomogeneous_def.mpr fun i x hx ↦ by
           rw [add_zero, AlgHom.toLinearMap_apply, AlgHom.comp_apply, Algebra.ofId_apply,
             algebraMap_eq_inl, fstHom_apply]
           rcases _root_.Superalgebra.eq_zero_or_eq_one i with rfl | rfl
@@ -333,11 +333,11 @@ theorem bodyIdeal_superGrading_eq_kerIdeal :
   · rw [_root_.Superalgebra.bodyIdeal_le_iff]
     intro x hx
     change x ∈ kerIdeal R M
-    rw [kerIdeal, RingHom.mem_ker, fstHom_apply]
+    rw [kerIdeal, RingHom.mem_ker, RingHom.coe_coe, fstHom_apply]
     exact mem_superGrading_one_iff.mp hx
   · intro x hx
     have hfst : x.fst = 0 := by
-      rwa [kerIdeal, RingHom.mem_ker, fstHom_apply] at hx
+      rwa [kerIdeal, RingHom.mem_ker, RingHom.coe_coe, fstHom_apply] at hx
     exact _root_.Superalgebra.mem_bodyIdeal_of_mem_one (mem_superGrading_one_iff.mpr hfst)
 
 /-- The square-zero kernel ideal `kerIdeal R M` is `ZMod 2`-homogeneous under `superGrading R M`. -/
@@ -520,10 +520,10 @@ end ExteriorSelfSimp
 
 /-- The underlying `R`-linear map of `exteriorSelfAlgEquiv R` is homogeneous of degree `0`. -/
 theorem isHomogeneous_exteriorSelfAlgEquiv (R : Type*) [CommRing R] :
-    TauCeti.LinearMap.IsHomogeneous (exteriorSelfAlgEquiv R).toAlgHom.toLinearMap
+    LinearMap.IsHomogeneous (exteriorSelfAlgEquiv R).toAlgHom.toLinearMap
       (CliffordAlgebra.evenOdd (0 : QuadraticForm R R))
       (TrivSqZeroExt.superGrading R R) 0 := by
-  refine TauCeti.LinearMap.isHomogeneous_def.mpr fun i a ha ↦ ?_
+  refine LinearMap.isHomogeneous_def.mpr fun i a ha ↦ ?_
   rw [add_zero, AlgHom.toLinearMap_apply, AlgEquiv.coe_toAlgHom]
   induction a, ha using CliffordAlgebra.evenOdd_induction with
   | range_ι_pow v hv =>
@@ -545,10 +545,10 @@ theorem isHomogeneous_exteriorSelfAlgEquiv (R : Type*) [CommRing R] :
 /-- The underlying `R`-linear map of `(exteriorSelfAlgEquiv R).symm` is homogeneous of degree
 `0`. -/
 theorem isHomogeneous_exteriorSelfAlgEquiv_symm (R : Type*) [CommRing R] :
-    TauCeti.LinearMap.IsHomogeneous (exteriorSelfAlgEquiv R).symm.toAlgHom.toLinearMap
+    LinearMap.IsHomogeneous (exteriorSelfAlgEquiv R).symm.toAlgHom.toLinearMap
       (TrivSqZeroExt.superGrading R R)
       (CliffordAlgebra.evenOdd (0 : QuadraticForm R R)) 0 := by
-  refine TauCeti.LinearMap.isHomogeneous_def.mpr fun i x hx ↦ ?_
+  refine LinearMap.isHomogeneous_def.mpr fun i x hx ↦ ?_
   rw [add_zero, AlgHom.toLinearMap_apply, AlgEquiv.coe_toAlgHom, exteriorSelfAlgEquiv_symm_apply]
   rcases eq_zero_or_eq_one i with rfl | rfl
   · rw [TrivSqZeroExt.mem_superGrading_zero_iff.mp hx, map_zero, add_zero]
@@ -693,13 +693,13 @@ theorem toIdeal_maximalHomogeneousIdeal_superGrading_eq_sup :
       mem_maximalHomogeneousIdeal_superGrading_iff.mp (_root_.HomogeneousIdeal.mem_iff.mp hx)
     rw [← inl_fst_add_inr_snd_eq x, ← algebraMap_eq_inl]
     refine Submodule.add_mem_sup (_root_.Ideal.mem_map_of_mem _ hxf) ?_
-    rw [kerIdeal, RingHom.mem_ker, fstHom_apply, fst_inr]
+    rw [kerIdeal, RingHom.mem_ker, RingHom.coe_coe, fstHom_apply, fst_inr]
   · refine sup_le (_root_.Ideal.map_le_iff_le_comap.mpr fun r hr ↦ ?_) fun x hx ↦ ?_
     · rw [_root_.Ideal.mem_comap, _root_.HomogeneousIdeal.mem_iff,
         mem_maximalHomogeneousIdeal_superGrading_iff, algebraMap_eq_inl, fst_inl]
       exact hr
     · have hxf : x.fst = 0 := by
-        rwa [kerIdeal, RingHom.mem_ker, fstHom_apply] at hx
+        rwa [kerIdeal, RingHom.mem_ker, RingHom.coe_coe, fstHom_apply] at hx
       rw [_root_.HomogeneousIdeal.mem_iff, mem_maximalHomogeneousIdeal_superGrading_iff, hxf]
       exact (IsLocalRing.maximalIdeal R).zero_mem
 
@@ -750,8 +750,8 @@ theorem span_eps_ne_top (R : Type*) [CommSemiring R] [Nontrivial R] :
     TrivSqZeroExt.bodyIdeal_superGrading_eq_kerIdeal]
   intro h
   have h1 : (1 : DualNumber R) ∈ _root_.TrivSqZeroExt.kerIdeal R R := h ▸ Submodule.mem_top
-  rw [_root_.TrivSqZeroExt.kerIdeal, RingHom.mem_ker, _root_.TrivSqZeroExt.fstHom_apply,
-    _root_.TrivSqZeroExt.fst_one] at h1
+  rw [_root_.TrivSqZeroExt.kerIdeal, RingHom.mem_ker, RingHom.coe_coe,
+    _root_.TrivSqZeroExt.fstHom_apply, _root_.TrivSqZeroExt.fst_one] at h1
   exact one_ne_zero h1
 
 /-- Over any nontrivial commutative semiring `R`, `DualNumber R` possesses a nonzero proper
@@ -914,7 +914,7 @@ private lemma addMonoidAlgebra_zmod_two_proper_le_bot {K : Type*} [Field K]
     have h1 : (1 : AddMonoidAlgebra K (ZMod 2)) ∈ I.toIdeal := by
       rw [← hmul]
       exact I.toIdeal.mul_mem_left _ hpi
-    exact hI ((_root_.HomogeneousIdeal.eq_top_iff I).mpr ((I.toIdeal.eq_top_iff_one).mpr h1))
+    exact hI (_root_.HomogeneousIdeal.toIdeal_eq_top.mp ((I.toIdeal.eq_top_iff_one).mpr h1))
   rcases hcoeff with hc0 | hc1
   · exact hmem_single 0 hc0
   · exact hmem_single 1 hc1

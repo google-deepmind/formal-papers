@@ -47,6 +47,11 @@ principle `TauCeti.le_of_deriv_sub_laplacian_le_of_le_parabolicBoundary`.
   `[0, T] × EuclideanSpace ℝ ι`.
 * `ParabolicPDE.HasTacklindGrowthOnReal`, `ParabolicPDE.eq_zero_of_hasTacklindGrowthOnReal`,
   `ParabolicPDE.eq_of_hasTacklindGrowthOnReal`: one-dimensional specializations on `[0, T] × ℝ`.
+
+## References
+
+* Ekaterina A. Ladykova, Olga S. Rozanova, *On non-uniqueness in the option valuation problem*,
+  arXiv:2501.18721 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -447,7 +452,7 @@ private theorem coshBarrier_le_exp {ι : Type*} [Fintype ι] {lam r' Δs t : ℝ
             (fun _ _ ↦ (Real.cosh_pos _).le) fun j _ ↦ hcosh_le j
       _ = Real.exp (lam * r') ^ Fintype.card ι := by simp
       _ = Real.exp ((Fintype.card ι : ℝ) * lam * r') := by
-          rw [← Real.exp_nat_mul]; ring_nf
+          rw [← Real.exp_natCast_mul]; ring_nf
   have hexp : Real.exp ((Fintype.card ι : ℝ) * lam ^ 2 * t) ≤
       Real.exp ((Fintype.card ι : ℝ) * lam ^ 2 * Δs) :=
     Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left ht (by positivity))
@@ -746,7 +751,7 @@ private theorem eq_zero_of_hasTacklindGrowthOn_unit {ι : Type*} [Fintype ι]
       have hsubseq : Summable (fun j : ℕ ↦ (Real.exp (-((3 / 2 : ℝ) * d))) ^ (2 ^ j)) :=
         hsum_nat.comp_injective (Nat.pow_right_injective le_rfl)
       refine (hsubseq.mul_left (2 * B)).congr fun j ↦ ?_
-      rw [← Real.exp_nat_mul, Nat.cast_pow, Nat.cast_ofNat]
+      rw [← Real.exp_natCast_mul, Nat.cast_pow, Nat.cast_ofNat]
       ring_nf
     have htail_tend : Tendsto (fun K : ℕ ↦
         ∑' m : ℕ, 2 * B * Real.exp (-((3 / 2 : ℝ) * d) * (2 : ℝ) ^ (m + (K + 1))))

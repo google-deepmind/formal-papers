@@ -32,6 +32,12 @@ All declarations are proved under standard Lean axioms.
 - `ProbabilityTheory.volume_not_isFaithfulBayesianNetwork_eq_zero`,
   `ProbabilityTheory.ae_isFaithful_cptOfParam`,
   `ProbabilityTheory.exists_isFaithfulBayesianNetwork`
+
+## References
+
+* Yifei Wang, Kaiwen Hu, Sharut Gupta, Ziyu Ye, Yisen Wang, et al., *Understanding the Role of
+  Equivariance in Self-supervised Learning*, arXiv:2411.06508 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -48,12 +54,12 @@ variable {V : Type*} {α : V → Type*}
 /-- Index type for the free conditional probability table parameters of a digraph `D`,
 omitting one baseline state `a₀ v : α v` for every vertex `v` and parent configuration `u`. -/
 @[expose] def cptParamIdx (D : Digraph V) (α : V → Type*) (a₀ : ∀ v, α v) : Type _ :=
-  (v : V) × (∀ w : D.inNeighborSet v, α w.1) × {a : α v // a ≠ a₀ v}
+  (v : V) × (∀ w : D.inNeighborSet v, α w.val) × {a : α v // a ≠ a₀ v}
 
 /-- Definitional equality for `cptParamIdx`. -/
 lemma cptParamIdx_def (D : Digraph V) (α : V → Type*) (a₀ : ∀ v, α v) :
     cptParamIdx D α a₀ =
-      ((v : V) × (∀ w : D.inNeighborSet v, α w.1) × {a : α v // a ≠ a₀ v}) := by rfl
+      ((v : V) × (∀ w : D.inNeighborSet v, α w.val) × {a : α v // a ≠ a₀ v}) := by rfl
 
 /-- `cptParamIdx D α a₀` is finite when `V` and every state space `α v` are finite. -/
 instance instFiniteCptParamIdx [Finite V] [∀ v, Finite (α v)]
@@ -68,13 +74,13 @@ noncomputable instance instFintypeCptParamIdx [Fintype V] [∀ v, Fintype (α v)
   Fintype.ofFinite _
 
 private lemma sum_ne_add_apply_eq {β : Type*} [Fintype β] (b₀ : β) (f : β → ℝ) :
-    (∑' b : {b : β // b ≠ b₀}, f b.1) + f b₀ = ∑ b : β, f b := by
+    (∑' b : {b : β // b ≠ b₀}, f b.val) + f b₀ = ∑ b : β, f b := by
   classical
   let _ : Fintype {b : β // b ≠ b₀} := Fintype.ofFinite _
   rw [tsum_fintype]
-  have hpart : (∑ b : {b : β // b ≠ b₀}, f b.1) = ∑ b ∈ Finset.univ.erase b₀, f b := by
-    refine Finset.sum_bij (fun b _ ↦ b.1)
-      (fun b _ ↦ Finset.mem_erase.mpr ⟨b.2, Finset.mem_univ _⟩)
+  have hpart : (∑ b : {b : β // b ≠ b₀}, f b.val) = ∑ b ∈ Finset.univ.erase b₀, f b := by
+    refine Finset.sum_bij (fun b _ ↦ b.val)
+      (fun b _ ↦ Finset.mem_erase.mpr ⟨b.property, Finset.mem_univ _⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun b hb ↦ ⟨⟨b, (Finset.mem_erase.mp hb).1⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
   rw [hpart, Finset.sum_erase_add _ _ (Finset.mem_univ b₀)]
@@ -83,7 +89,7 @@ private lemma sum_ne_add_apply_eq {β : Type*} [Fintype β] (b₀ : β) (f : β 
 setting the baseline state `a₀ v` to one minus the remaining entries. -/
 noncomputable def cptOfParam (D : Digraph V) (a₀ : ∀ v, α v)
     (θ : cptParamIdx D α a₀ → ℝ) :
-    ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ := fun v u a ↦ by
+    ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ := fun v u a ↦ by
   classical
   exact if ha : a = a₀ v then 1 - ∑' b : {b : α v // b ≠ a₀ v}, θ ⟨v, u, b⟩
   else θ ⟨v, u, ⟨a, ha⟩⟩
@@ -98,7 +104,7 @@ lemma cptOfParam_def (D : Digraph V) (a₀ : ∀ v, α v)
 
 /-- Evaluation of `cptOfParam` at a non-baseline state `a ≠ a₀ v`. -/
 @[simp, grind =] lemma cptOfParam_apply_ne (D : Digraph V) (a₀ : ∀ v, α v)
-    (θ : cptParamIdx D α a₀ → ℝ) (v : V) (u : ∀ w : D.inNeighborSet v, α w.1)
+    (θ : cptParamIdx D α a₀ → ℝ) (v : V) (u : ∀ w : D.inNeighborSet v, α w.val)
     {a : α v} (ha : a ≠ a₀ v) :
     cptOfParam D a₀ θ v u a = θ ⟨v, u, ⟨a, ha⟩⟩ := by
   classical
@@ -107,7 +113,7 @@ lemma cptOfParam_def (D : Digraph V) (a₀ : ∀ v, α v)
 
 /-- `tsum` evaluation of `cptOfParam` at the baseline state `a₀ v`. -/
 lemma cptOfParam_apply_eq_tsum (D : Digraph V) (a₀ : ∀ v, α v)
-    (θ : cptParamIdx D α a₀ → ℝ) (v : V) (u : ∀ w : D.inNeighborSet v, α w.1) :
+    (θ : cptParamIdx D α a₀ → ℝ) (v : V) (u : ∀ w : D.inNeighborSet v, α w.val) :
     cptOfParam D a₀ θ v u (a₀ v) =
       1 - ∑' b : {b : α v // b ≠ a₀ v}, θ ⟨v, u, b⟩ := by
   classical
@@ -117,7 +123,7 @@ lemma cptOfParam_apply_eq_tsum (D : Digraph V) (a₀ : ∀ v, α v)
 /-- Finite-sum evaluation of `cptOfParam` at the baseline state `a₀ v`. -/
 @[simp, grind =] lemma cptOfParam_apply_eq [∀ v, Fintype (α v)] [∀ v, DecidableEq (α v)]
     (D : Digraph V) (a₀ : ∀ v, α v) (θ : cptParamIdx D α a₀ → ℝ) (v : V)
-    (u : ∀ w : D.inNeighborSet v, α w.1) :
+    (u : ∀ w : D.inNeighborSet v, α w.val) :
     cptOfParam D a₀ θ v u (a₀ v) =
       1 - ∑ b : {b : α v // b ≠ a₀ v}, θ ⟨v, u, b⟩ := by
   rw [cptOfParam_apply_eq_tsum, tsum_fintype]
@@ -125,10 +131,10 @@ lemma cptOfParam_apply_eq_tsum (D : Digraph V) (a₀ : ∀ v, α v)
 /-- Every valid conditional probability table family `K` on `D` is realized as `cptOfParam D a₀ θ`
 for a parameter vector `θ`. -/
 theorem exists_param_cptOfParam_eq [∀ v, Fintype (α v)] (D : Digraph V) (a₀ : ∀ v, α v)
-    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
+    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
     (hK : IsCondProbTableFamily D K) :
     ∃ θ : cptParamIdx D α a₀ → ℝ, cptOfParam D a₀ θ = K := by
-  refine ⟨fun idx ↦ K idx.1 idx.2.1 idx.2.2.1, funext fun v ↦ funext fun u ↦ funext fun a ↦ ?_⟩
+  refine ⟨fun idx ↦ K idx.1 idx.2.1 idx.2.2.val, funext fun v ↦ funext fun u ↦ funext fun a ↦ ?_⟩
   by_cases ha : a = a₀ v
   · subst ha
     rw [cptOfParam_apply_eq_tsum]
@@ -143,14 +149,14 @@ parameters is strictly less than `1`. -/
 def isOpenSimplexProd (D : Digraph V) (a₀ : ∀ v, α v) :
     Set (cptParamIdx D α a₀ → ℝ) :=
   {θ | (∀ idx, 0 < θ idx) ∧
-    ∀ v (u : ∀ w : D.inNeighborSet v, α w.1),
+    ∀ v (u : ∀ w : D.inNeighborSet v, α w.val),
       ∑' b : {b : α v // b ≠ a₀ v}, θ ⟨v, u, b⟩ < 1}
 
 /-- Definitional equality for `isOpenSimplexProd`. -/
 lemma isOpenSimplexProd_def (D : Digraph V) (a₀ : ∀ v, α v) :
     isOpenSimplexProd D a₀ =
       {θ | (∀ idx, 0 < θ idx) ∧
-        ∀ v (u : ∀ w : D.inNeighborSet v, α w.1),
+        ∀ v (u : ∀ w : D.inNeighborSet v, α w.val),
           ∑' b : {b : α v // b ≠ a₀ v}, θ ⟨v, u, b⟩ < 1} := by rfl
 
 /-- Membership characterization of `isOpenSimplexProd` using finite sums. -/
@@ -158,7 +164,7 @@ lemma mem_isOpenSimplexProd_iff [∀ v, Fintype (α v)] [∀ v, DecidableEq (α 
     {D : Digraph V} {a₀ : ∀ v, α v} {θ : cptParamIdx D α a₀ → ℝ} :
     θ ∈ isOpenSimplexProd D a₀ ↔
       (∀ idx, 0 < θ idx) ∧
-      ∀ v (u : ∀ w : D.inNeighborSet v, α w.1),
+      ∀ v (u : ∀ w : D.inNeighborSet v, α w.val),
         ∑ b : {b : α v // b ≠ a₀ v}, θ ⟨v, u, b⟩ < 1 := by
   simp only [isOpenSimplexProd, Set.mem_ofPred_eq, tsum_fintype]
 
@@ -167,7 +173,7 @@ lemma mem_isOpenSimplexProd_iff_tsum
     {D : Digraph V} {a₀ : ∀ v, α v} {θ : cptParamIdx D α a₀ → ℝ} :
     θ ∈ isOpenSimplexProd D a₀ ↔
       (∀ idx, 0 < θ idx) ∧
-      ∀ v (u : ∀ w : D.inNeighborSet v, α w.1),
+      ∀ v (u : ∀ w : D.inNeighborSet v, α w.val),
         ∑' b : {b : α v // b ≠ a₀ v}, θ ⟨v, u, b⟩ < 1 := by rfl
 
 /-- `isOpenSimplexProd D a₀` is open in the product topology on `cptParamIdx D α a₀ → ℝ`. -/
@@ -180,12 +186,12 @@ theorem isOpen_isOpenSimplexProd [Finite V] [∀ v, Finite (α v)]
         ⋂ idx : cptParamIdx D α a₀, {θ | 0 < θ idx} by ext; simp]
     exact isOpen_iInter_of_finite fun idx ↦ isOpen_lt continuous_const (continuous_apply idx)
   have h2 : IsOpen {θ : cptParamIdx D α a₀ → ℝ |
-      ∀ v (u : ∀ w : D.inNeighborSet v, α w.1),
+      ∀ v (u : ∀ w : D.inNeighborSet v, α w.val),
         ∑' b : {b : α v // b ≠ a₀ v}, θ ⟨v, u, b⟩ < 1} := by
     rw [show {θ : cptParamIdx D α a₀ → ℝ |
-        ∀ v (u : ∀ w : D.inNeighborSet v, α w.1),
+        ∀ v (u : ∀ w : D.inNeighborSet v, α w.val),
           ∑' b : {b : α v // b ≠ a₀ v}, θ ⟨v, u, b⟩ < 1} =
-        ⋂ p : (v : V) × (∀ w : D.inNeighborSet v, α w.1),
+        ⋂ p : (v : V) × (∀ w : D.inNeighborSet v, α w.val),
           {θ | ∑' b : {b : α p.1 // b ≠ a₀ p.1}, θ ⟨p.1, p.2, b⟩ < 1} by
       ext; simp [Sigma.forall]]
     refine isOpen_iInter_of_finite fun p ↦ ?_
@@ -206,8 +212,8 @@ theorem nonempty_isOpenSimplexProd [∀ v, Finite (α v)] (D : Digraph V) (a₀ 
     exact one_div_pos.mpr (Nat.cast_pos.mpr Fintype.card_pos)
   · rw [tsum_fintype]
     have eSub : {b : α v // b ≠ a₀ v} ≃ {b : α v // b ∈ Finset.univ.erase (a₀ v)} :=
-      ⟨fun b ↦ ⟨b.1, Finset.mem_erase.mpr ⟨b.2, Finset.mem_univ _⟩⟩,
-       fun b ↦ ⟨b.1, (Finset.mem_erase.mp b.2).1⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      ⟨fun b ↦ ⟨b.val, Finset.mem_erase.mpr ⟨b.property, Finset.mem_univ _⟩⟩,
+       fun b ↦ ⟨b.val, (Finset.mem_erase.mp b.property).1⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
     have hcard : Fintype.card {b : α v // b ≠ a₀ v} + 1 = Fintype.card (α v) := by
       rw [Fintype.card_congr eSub, Fintype.card_coe,
         Finset.card_erase_add_one (Finset.mem_univ (a₀ v)), Finset.card_univ]
@@ -243,16 +249,16 @@ theorem mem_isOpenSimplexProd_imp_isCondProbTableFamily [∀ v, Fintype (α v)]
     · rw [cptOfParam_apply_ne D a₀ θ v u ha]
       exact (hθ.1 ⟨v, u, ⟨a, ha⟩⟩).le
   · rw [← sum_ne_add_apply_eq (a₀ v) (cptOfParam D a₀ θ v u), cptOfParam_apply_eq_tsum]
-    have hcongr : (∑' b : {b : α v // b ≠ a₀ v}, cptOfParam D a₀ θ v u b.1) =
+    have hcongr : (∑' b : {b : α v // b ≠ a₀ v}, cptOfParam D a₀ θ v u b.val) =
         ∑' b : {b : α v // b ≠ a₀ v}, θ ⟨v, u, b⟩ :=
-      tsum_congr fun b ↦ cptOfParam_apply_ne D a₀ θ v u b.2
+      tsum_congr fun b ↦ cptOfParam_apply_ne D a₀ θ v u b.property
     rw [hcongr]
     ring
 
 /-- Every entry of `cptOfParam D a₀ θ` is strictly positive when `θ ∈ isOpenSimplexProd D a₀`. -/
 theorem cptOfParam_pos_of_mem_isOpenSimplexProd
     {D : Digraph V} {a₀ : ∀ v, α v} {θ : cptParamIdx D α a₀ → ℝ}
-    (hθ : θ ∈ isOpenSimplexProd D a₀) (v : V) (u : ∀ w : D.inNeighborSet v, α w.1) (a : α v) :
+    (hθ : θ ∈ isOpenSimplexProd D a₀) (v : V) (u : ∀ w : D.inNeighborSet v, α w.val) (a : α v) :
     0 < cptOfParam D a₀ θ v u a := by
   by_cases ha : a = a₀ v
   · subst ha
@@ -308,7 +314,7 @@ variable {V : Type*} {α : V → Type*}
 /-- Multivariate polynomial over `cptParamIdx D α a₀` representing the `(v, u, a)` entry of
 `cptOfParam D a₀ θ`. -/
 noncomputable def cptEntryPoly [∀ v, Fintype (α v)] (D : Digraph V) (a₀ : ∀ v, α v)
-    (v : V) (u : ∀ w : D.inNeighborSet v, α w.1) (a : α v) :
+    (v : V) (u : ∀ w : D.inNeighborSet v, α w.val) (a : α v) :
     MvPolynomial (cptParamIdx D α a₀) ℝ := by
   classical
   exact if ha : a = a₀ v then
@@ -317,7 +323,7 @@ noncomputable def cptEntryPoly [∀ v, Fintype (α v)] (D : Digraph V) (a₀ : �
 
 /-- Definitional equality for `cptEntryPoly`. -/
 lemma cptEntryPoly_def [∀ v, Fintype (α v)] (D : Digraph V) (a₀ : ∀ v, α v)
-    (v : V) (u : ∀ w : D.inNeighborSet v, α w.1) (a : α v) :
+    (v : V) (u : ∀ w : D.inNeighborSet v, α w.val) (a : α v) :
     cptEntryPoly D a₀ v u a = by
       classical
       exact if ha : a = a₀ v then
@@ -326,7 +332,7 @@ lemma cptEntryPoly_def [∀ v, Fintype (α v)] (D : Digraph V) (a₀ : ∀ v, α
 
 /-- Evaluating `cptEntryPoly D a₀ v u a` at `θ` recovers `cptOfParam D a₀ θ v u a`. -/
 @[simp, grind =] lemma cptEntryPoly_eval [∀ v, Fintype (α v)] (D : Digraph V) (a₀ : ∀ v, α v)
-    (θ : cptParamIdx D α a₀ → ℝ) (v : V) (u : ∀ w : D.inNeighborSet v, α w.1) (a : α v) :
+    (θ : cptParamIdx D α a₀ → ℝ) (v : V) (u : ∀ w : D.inNeighborSet v, α w.val) (a : α v) :
     MvPolynomial.eval θ (cptEntryPoly D a₀ v u a) = cptOfParam D a₀ θ v u a := by
   classical
   by_cases ha : a = a₀ v
@@ -341,12 +347,12 @@ lemma cptEntryPoly_def [∀ v, Fintype (α v)] (D : Digraph V) (a₀ : ∀ v, α
 /-- Multivariate polynomial representing `bayesianJointDist D (cptOfParam D a₀ θ) x`. -/
 noncomputable def jointDistPoly [Fintype V] [∀ v, Fintype (α v)] (D : Digraph V)
     (a₀ : ∀ v, α v) (x : ∀ v, α v) : MvPolynomial (cptParamIdx D α a₀) ℝ :=
-  ∏ v : V, cptEntryPoly D a₀ v (fun w ↦ x w.1) (x v)
+  ∏ v : V, cptEntryPoly D a₀ v (fun w ↦ x w.val) (x v)
 
 /-- Definitional equality for `jointDistPoly`. -/
 lemma jointDistPoly_def [Fintype V] [∀ v, Fintype (α v)] (D : Digraph V)
     (a₀ : ∀ v, α v) (x : ∀ v, α v) :
-    jointDistPoly D a₀ x = ∏ v : V, cptEntryPoly D a₀ v (fun w ↦ x w.1) (x v) := by rfl
+    jointDistPoly D a₀ x = ∏ v : V, cptEntryPoly D a₀ v (fun w ↦ x w.val) (x v) := by rfl
 
 /-- Evaluating `jointDistPoly D a₀ x` at `θ` recovers
 `bayesianJointDist D (cptOfParam D a₀ θ) x`. -/
@@ -554,7 +560,7 @@ faithful to `D`. -/
 theorem exists_isFaithfulBayesianNetwork [Fintype V] [∀ v, Fintype (α v)]
     [Fintype (∀ v, α v)] (hcard : ∀ v, 2 ≤ Fintype.card (α v))
     {D : Digraph V} (hD : D.IsAcyclic) :
-    ∃ (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ)
+    ∃ (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ)
       (hK : IsCondProbTableFamily D K),
       (∀ v u a, 0 < K v u a) ∧
       IsFaithfulBayesianNetwork D (bayesianJointDist D K)

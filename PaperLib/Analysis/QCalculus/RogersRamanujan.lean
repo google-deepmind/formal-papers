@@ -41,6 +41,12 @@ Rogers--Ramanujan identities over complete normed fields and $\mathbb{C}$:
   `QCalculus.ramanujanAq_neg_eq_phi32`, `QCalculus.rogersRamanujan_first`,
   `QCalculus.rogersRamanujan_second`, `QCalculus.rogersRamanujan_first_witness`,
   `QCalculus.rogersRamanujan_andrews_witness`.
+
+## References
+
+* Ronald Orozco López, *Generalizing the Index of the $u$-Deformed Homogeneous Polynomials and
+  Generating Functions for $\mathrm{R}_{-n}(x,y;q|u)$*, arXiv:2408.08943 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -876,7 +882,7 @@ theorem rogersRamanujanKernel_shift_eq {q z : ℂ} (hq0 : q ≠ 0) (hq : ‖q‖
       have hsh : TauCeti.qPochhammer (z * Q) Q k =
           (1 - z * Q ^ k) / (1 - z) * TauCeti.qPochhammer z Q k := by
         rw [div_mul_eq_mul_div, eq_div_iff h1z, mul_comm _ (1 - z),
-          ← TauCeti.qPochhammer_succ_left, TauCeti.qPochhammer_succ, mul_comm]
+          ← TauCeti.qPochhammer_succ', TauCeti.qPochhammer_succ, mul_comm]
       rw [hsh]; ring
     have hT2_eq : phi32 z (z * q) (z * q ^ 2) (z ^ 2 * q ^ 4) (z ^ 2 * q ^ 5) Q (z * q ^ 6) =
         ∑' k : ℕ, T₂ k := by
@@ -891,7 +897,7 @@ theorem rogersRamanujanKernel_shift_eq {q z : ℂ} (hq0 : q ≠ 0) (hq : ‖q‖
       dsimp only [T₃, U]
       have hsh : ∀ a : ℂ, TauCeti.qPochhammer (a * Q) Q k * (1 - a) =
           (1 - a * Q ^ k) * TauCeti.qPochhammer a Q k := fun a ↦ by
-        rw [mul_comm _ (1 - a), ← TauCeti.qPochhammer_succ_left, TauCeti.qPochhammer_succ,
+        rw [mul_comm _ (1 - a), ← TauCeti.qPochhammer_succ', TauCeti.qPochhammer_succ,
           mul_comm]
       have hsh0 : TauCeti.qPochhammer (z * q ^ 5) Q k * (1 - z) =
           (1 - z * Q ^ k) * TauCeti.qPochhammer z Q k := hsh z
@@ -1210,7 +1216,7 @@ theorem rogersRamanujan_first {q : ℂ} (hq : ‖q‖ < 1) :
       · simp
       · intro k hk
         obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-        simp [TauCeti.qPochhammer_one_left_succ]
+        simp
     rw [hphi] at hand
     simp only [one_mul, mul_one, one_pow] at hand
     rw [hand]
@@ -1261,7 +1267,7 @@ theorem rogersRamanujan_second {q : ℂ} (hq : ‖q‖ < 1) :
       · simp
       · intro k hk
         obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-        simp [TauCeti.qPochhammer_one_left_succ]
+        simp
     rw [hphi, mul_one] at hand
     rw [hand, show q * q ^ 5 = q ^ 6 by ring, show q ^ 2 * q ^ 2 = q ^ 4 by ring,
       show q ^ 2 * q ^ 3 = q ^ 5 by ring, show q * q = q ^ 2 by ring]

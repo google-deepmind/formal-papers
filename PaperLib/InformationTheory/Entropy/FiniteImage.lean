@@ -30,6 +30,11 @@ and the almost-everywhere deterministic characterization of vanishing conditiona
   `InformationTheory.mutualInfoRV_comp_real_ne_top`,
   `InformationTheory.condEntropyRVReal_restrictToImage_eq_zero_iff`: mutual information invariance,
   finiteness, and almost-everywhere deterministic characterization of vanishing conditional entropy.
+
+## References
+
+* Piotr Frydrych, *The Preisach Extremum Stack is a Shannon-Minimal Sufficient Statistic for
+  Rate-Independent Functionals*, arXiv:2606.04784 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -214,7 +219,7 @@ theorem mutualInfoRV_comp_eq_restrictStat {Ω X Y' : Type*} [MeasurableSpace Ω]
       have hcomp : (s ∘ U) = Subtype.val ∘ (restrictStat s ∘ U) := rfl
       rw [hcomp]
       exact mutualInfoRV_comp_le_of_isFiniteMeasure hU (hrs.comp_aemeasurable hU) measurable_id
-        measurable_subtype_coe
+        measurable_subtypeVal
     have hle₂ : mutualInfoRV U (restrictStat s ∘ U) P ≤ mutualInfoRV U (s ∘ U) P := by
       have hcomp : (restrictStat s ∘ U) = retractStat s ∘ (s ∘ U) := by
         rw [← Function.comp_assoc, retractStat_comp_self]

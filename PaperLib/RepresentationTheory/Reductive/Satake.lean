@@ -8,6 +8,8 @@ public import TauCeti.NumberTheory.HeckeRing.LeftCosetModule.Action
 import Mathlib.Algebra.Group.TypeTags.Finite
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.Group
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
+public import TauCeti.NumberTheory.HeckeRing.Algebra
 
 /-!
 # Spherical Hecke Algebras, the Satake Transform, and the Satake Isomorphism
@@ -29,7 +31,7 @@ and functorial spherical Hecke transfer (`HeckeCosetModule.sphericalHeckeTransfe
 
 ## Main declarations
 
-* `OpenSubgroup.isHeckeTriple_top`, `HeckeCosetModule.instAlgebraHeckeRing`,
+* `OpenSubgroup.isHeckeTriple_top`, 
   `HeckeCosetModule.instIsHeckeTripleTopBot`
 * `HeckeCosetModule.iwasawaWeight`, `HeckeCosetModule.satakeTransform`,
   `HeckeCosetModule.satakeTransform_single`
@@ -42,6 +44,11 @@ and functorial spherical Hecke transfer (`HeckeCosetModule.sphericalHeckeTransfe
 * `HeckeCosetModule.exists_wInvariantSubalgebra_intUnits_witness`,
   `HeckeCosetModule.exists_nontrivial_satakeAlgEquiv_witness`: domain-authentic `[Nontrivial]`
   witnesses for `wInvariantSubalgebra` and `satakeAlgEquiv`.
+
+## References
+
+* Victor P. Snaith, *Derived Langlands VIII: Local GLn*, arXiv:2106.10729 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -51,66 +58,17 @@ open scoped Pointwise HeckeCosetModule
 namespace OpenSubgroup
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
-private theorem isFiniteRelIndex_conj_of_isCompact (K : OpenSubgroup G)
-    (hK : IsCompact (K : Set G)) (g : G) :
-    (MulAut.conj g • K.toSubgroup).IsFiniteRelIndex K.toSubgroup := by
-  have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.mp hK
-  have hopen_conj : IsOpen ((MulAut.conj g • K.toSubgroup : Subgroup G) : Set G) := by
-    have hset : ((MulAut.conj g • K.toSubgroup : Subgroup G) : Set G) =
-        (fun x : G ↦ g⁻¹ * x * g) ⁻¹' (K : Set G) := by
-      ext x; change x ∈ MulAut.conj g • K.toSubgroup ↔ g⁻¹ * x * g ∈ K
-      rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, MulAut.smul_def, MulAut.conj_inv_apply]; rfl
-    exact hset ▸ K.isOpen.preimage ((continuous_const.mul continuous_id).mul continuous_const)
-  have hopen_sub :=
-    Subgroup.subgroupOf_isOpen K.toSubgroup (MulAut.conj g • K.toSubgroup) hopen_conj
-  have : Finite (K.toSubgroup ⧸ (MulAut.conj g • K.toSubgroup).subgroupOf K.toSubgroup) :=
-    Subgroup.quotient_finite_of_isOpen _ hopen_sub
-  exact ⟨Subgroup.index_ne_zero_of_finite⟩
-
 /-- Every compact open subgroup `K` of a topological group `G` is commensurated by `G`, forming a
 diagonal Hecke triple `IsHeckeTriple (⊤ : Submonoid G) K.toSubgroup K.toSubgroup`. -/
 theorem isHeckeTriple_top (K : OpenSubgroup G) (hK : IsCompact (K : Set G)) :
-    IsHeckeTriple (⊤ : Submonoid G) K.toSubgroup K.toSubgroup := by
-  refine IsHeckeTriple.of_diagonal le_top fun g _ ↦ ?_
-  change g ∈ Subgroup.Commensurable.commensurator K.toSubgroup
-  rw [Subgroup.Commensurable.commensurator_mem_iff]
-  refine ⟨isFiniteRelIndex_conj_of_isCompact K hK g, ?_⟩
-  have hinv := (isFiniteRelIndex_conj_of_isCompact K hK g⁻¹).map (MulAut.conj g : G →* G)
-  have hmap₁ : (MulAut.conj g⁻¹ • K.toSubgroup).map (MulAut.conj g : G →* G) = K.toSubgroup := by
-    change MulAut.conj g • (MulAut.conj g⁻¹ • K.toSubgroup) = K.toSubgroup
-    rw [← mul_smul, ← map_mul, mul_inv_cancel, map_one, one_smul]
-  have hmap₂ : K.toSubgroup.map (MulAut.conj g : G →* G) = MulAut.conj g • K.toSubgroup := rfl
-  rwa [hmap₁, hmap₂] at hinv
+    IsHeckeTriple (⊤ : Submonoid G) K.toSubgroup K.toSubgroup :=
+  IsHeckeTriple.of_diagonal le_top
+    (Subgroup.Commensurable.commensurator_eq_top_of_isCompact_of_isOpen hK K.isOpen).ge
 end OpenSubgroup
 
 namespace HeckeCosetModule
 section HeckeAlgebraInstance
 variable {G : Type*} [Group G] {Δ : Submonoid G}
-
-private theorem mul_smul_right {H₁ H₂ H₃ : Subgroup G} [IsHeckeTriple Δ H₁ H₂]
-    [IsHeckeTriple Δ H₂ H₃] {R : Type*} [CommSemiring R] (a : R)
-    (f : HeckeCosetModule Δ H₁ H₂ R) (g : HeckeCosetModule Δ H₂ H₃ R) :
-    mul R f (a • g) = a • mul R f g := by
-  induction f using HeckeCosetModule.induction_linear with
-  | h0 => rw [zero_mul, zero_mul, smul_zero]
-  | hadd f₁ f₂ h₁ h₂ => rw [add_mul, add_mul, smul_add, h₁, h₂]
-  | hsingle D₁ b₁ =>
-    induction g using HeckeCosetModule.induction_linear with
-    | h0 => rw [smul_zero, mul_zero, smul_zero]
-    | hadd g₁ g₂ h₁ h₂ => rw [smul_add, mul_add, mul_add, smul_add, h₁, h₂]
-    | hsingle D₂ b₂ =>
-      have hag : a • single R D₂ b₂ = single R D₂ (a * b₂) := by
-        rw [← smul_single_one R D₂ b₂, smul_smul, smul_single_one]
-      rw [hag, mul_single_single, mul_single_single, smul_smul, smul_smul, smul_smul,
-        mul_left_comm b₁ a b₂, _root_.mul_assoc a b₁ b₂]
-
-/-- Over a commutative semiring `R`, the Hecke ring `𝕋 Δ H R` is a unital associative `R`-algebra
-with `algebraMap R (𝕋 Δ H R) r = single R 1 r`. -/
-noncomputable instance instAlgebraHeckeRing {H : Subgroup G}
-    (R : Type*) [CommSemiring R] [IsHeckeTriple Δ H H] : Algebra R (𝕋 Δ H R) :=
-  Algebra.ofModule'
-    (fun r x ↦ by rw [mul_def, smul_mul, ← mul_def, _root_.one_mul])
-    (fun r x ↦ by rw [mul_def, mul_smul_right, ← mul_def, _root_.mul_one])
 
 /-- Evaluation of `algebraMap R (𝕋 Δ H R)` as the scalar single-coset element `single R 1 r`. -/
 @[simp]
@@ -152,7 +110,7 @@ theorem iwasawaWeight_mk_of_eq_mul {ω : B →* Λ} (hω : K.subgroupOf B ≤ ω
 @[simp, grind =]
 theorem iwasawaWeight_mk_mul {ω : B →* Λ} (hω : K.subgroupOf B ≤ ω.ker) (b : B) (x : K) :
     iwasawaWeight hBK ω (HeckeCoset.mk ⊥ K ⟨(b : G) * (x : G), Submonoid.mem_top _⟩) = ω b :=
-  iwasawaWeight_mk_of_eq_mul hBK hω b.2 x.2 rfl
+  iwasawaWeight_mk_of_eq_mul hBK hω b.property x.property rfl
 
 /-- Evaluation of `HeckeCosetModule.iwasawaWeight` at the identity coset `1`. -/
 @[simp, grind =]
@@ -164,7 +122,7 @@ theorem iwasawaWeight_mk_left_mul {ω : B →* Λ} (hω : K.subgroupOf B ≤ ω.
     iwasawaWeight hBK ω (HeckeCoset.mk ⊥ K ⟨(b : G) * g, Submonoid.mem_top _⟩) =
       ω b * iwasawaWeight hBK ω (HeckeCoset.mk ⊥ K ⟨g, Submonoid.mem_top g⟩) := by
   obtain ⟨b', hb', x', hx', rfl⟩ := hBK g
-  rw [iwasawaWeight_mk_of_eq_mul hBK hω (B.mul_mem b.2 hb') hx'
+  rw [iwasawaWeight_mk_of_eq_mul hBK hω (B.mul_mem b.property hb') hx'
       (_root_.mul_assoc (b : G) b' x').symm,
     iwasawaWeight_mk_of_eq_mul hBK hω hb' hx' rfl, ← map_mul]; rfl
 
@@ -223,17 +181,19 @@ private theorem iwasawaProj_op_smul [IsHeckeTriple (⊤ : Submonoid G) K K] {ω 
       refine Finset.sum_congr rfl fun i _ ↦ ?_; dsimp only
       rw [iwasawaProj_single, iwasawaProj_single, iwasawaProj_single, hwq]
       have hcos_b₀ : HeckeCoset.mk ⊥ K
-          (⟨(⟨b₀, Submonoid.mem_top b₀⟩ : (⊤ : Submonoid G)).1 * (i.out : G) * (D.rep : G),
+          (⟨(⟨b₀, Submonoid.mem_top b₀⟩ : (⊤ : Submonoid G)).val * (i.out : G) * (D.rep : G),
             (⊤ : Submonoid G).mul_mem ((⊤ : Submonoid G).mul_mem (Submonoid.mem_top b₀)
-              (IsHeckeTriple.mem_of_mem_left K i.out.2)) D.rep.2⟩ : (⊤ : Submonoid G)) =
+              (IsHeckeTriple.mem_of_mem_left K i.out.property)) D.rep.property⟩
+                : (⊤ : Submonoid G)) =
           HeckeCoset.mk ⊥ K
             ⟨((⟨b₀, hb₀⟩ : B) : G) * ((i.out : G) * (D.rep : G)), Submonoid.mem_top _⟩ :=
         congrArg (HeckeCoset.mk ⊥ K) (Subtype.ext (_root_.mul_assoc b₀ (i.out : G) (D.rep : G)))
       have hcos_one : HeckeCoset.mk ⊥ K
-          (⟨(⟨1, Submonoid.mem_top 1⟩ : (⊤ : Submonoid G)).1 * (i.out : G) * (D.rep : G),
+          (⟨(⟨1, Submonoid.mem_top 1⟩ : (⊤ : Submonoid G)).val * (i.out : G) * (D.rep : G),
             (⊤ : Submonoid G).mul_mem
-              ((⊤ : Submonoid G).mul_mem (⟨1, Submonoid.mem_top 1⟩ : (⊤ : Submonoid G)).2
-                (IsHeckeTriple.mem_of_mem_left K i.out.2)) D.rep.2⟩ : (⊤ : Submonoid G)) =
+              ((⊤ : Submonoid G).mul_mem (⟨1, Submonoid.mem_top 1⟩ : (⊤ : Submonoid G)).property
+                (IsHeckeTriple.mem_of_mem_left K i.out.property)) D.rep.property⟩
+                  : (⊤ : Submonoid G)) =
           HeckeCoset.mk ⊥ K ⟨(i.out : G) * (D.rep : G), Submonoid.mem_top _⟩ :=
         congrArg (HeckeCoset.mk ⊥ K) (Subtype.ext <| by
           change (1 : G) * (i.out : G) * (D.rep : G) = _; rw [_root_.one_mul])
@@ -287,9 +247,9 @@ theorem satakeTransform_single [IsHeckeTriple (⊤ : Submonoid G) K K] {ω : B �
   rw [satakeTransform_single_smulOrbit hBK hω δ g r, HeckeCoset.smulOrbit_eq_image,
     Finset.sum_image (fun _ _ _ _ h ↦ HeckeCoset.smulOrbit_map_injective _ _ h)]
   refine congrArg (r • ·) (Finset.sum_congr rfl fun i _ ↦ ?_); dsimp only
-  have h1 : (⟨(1 : (⊤ : Submonoid G)).1 * (i.out : G) * (g : G),
-      (⊤ : Submonoid G).mul_mem ((⊤ : Submonoid G).mul_mem (1 : (⊤ : Submonoid G)).2
-        (IsHeckeTriple.mem_of_mem_left K i.out.2)) g.2⟩ : (⊤ : Submonoid G)) =
+  have h1 : (⟨(1 : (⊤ : Submonoid G)).val * (i.out : G) * (g : G),
+      (⊤ : Submonoid G).mul_mem ((⊤ : Submonoid G).mul_mem (1 : (⊤ : Submonoid G)).property
+        (IsHeckeTriple.mem_of_mem_left K i.out.property)) g.property⟩ : (⊤ : Submonoid G)) =
       ⟨(i.out : G) * (g : G), Submonoid.mem_top _⟩ :=
     Subtype.ext (by change (1 : G) * (i.out : G) * (g : G) = _; rw [_root_.one_mul])
   rw [h1]
@@ -328,9 +288,9 @@ private theorem coeff_val_sum_smul {ι : Type*} (s : Finset ι) (r : ι → R)
     ((∑ i ∈ s, r i • f i : wInvariantSubalgebra W R Λ) : MonoidAlgebra R Λ).coeff ν =
       ∑ i ∈ s, r i * (f i : MonoidAlgebra R Λ).coeff ν := by
   change ((wInvariantSubalgebra W R Λ).val (∑ i ∈ s, r i • f i)).coeff ν = _
-  rw [map_sum, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [map_sum, MonoidAlgebra.coeff_sum, _root_.sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [AlgHom.map_smul_of_tower, MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul]; rfl
+  rw [AlgHom.map_smul_of_tower, MonoidAlgebra.coeff_smul, _root_.smul_apply, smul_eq_mul]; rfl
 
 section OrbitSum
 variable [Finite W]
@@ -339,9 +299,9 @@ private theorem coeff_sum_orbit_single (ν μ : Λ) [Decidable (∃ w : W, w •
     (∑ x ∈ (Set.finite_range fun w : W ↦ w • ν).toFinset,
       MonoidAlgebra.single x (1 : R)).coeff μ = if ∃ w : W, w • ν = μ then 1 else 0 := by
   classical
-  rw [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [MonoidAlgebra.coeff_sum, _root_.sum_apply]
   simp only [MonoidAlgebra.coeff_single, Finsupp.single_apply]
-  rw [Finset.sum_ite_eq']; simp only [Set.Finite.mem_toFinset, Set.mem_range]
+  rw [Finset.sum_ite_eq]; simp only [Set.Finite.mem_toFinset, Set.mem_range]
 
 variable (W R) in
 /-- The `W`-orbit sum `m_ν = ∑_{μ ∈ W • ν} e^μ` as an element of `wInvariantSubalgebra W R Λ`. -/
@@ -384,24 +344,24 @@ noncomputable def orbitSumBasis {Λpos : Set Λ}
     (horbit : ∀ ν : Λ, ∃! lam : Λpos, ∃ w : W, w • (lam : Λ) = ν) :
     Module.Basis Λpos R (wInvariantSubalgebra W R Λ) :=
   Module.Basis.ofRepr
-    { toFun p := p.1.coeff.comapDomain Subtype.val Subtype.val_injective.injOn
+    { toFun p := p.val.coeff.comapDomain Subtype.val Subtype.val_injective.injOn
       map_add' p q := by ext lam; simp [Finsupp.comapDomain_apply]
       map_smul' r p := by ext lam; simp [Finsupp.comapDomain_apply]
       invFun f := Finsupp.linearCombination R (fun lam : Λpos ↦ orbitSum W R (lam : Λ)) f
       left_inv p := by
         apply Subtype.ext; ext ν
         obtain ⟨lam₀, ⟨w₀, hw₀⟩, hlam₀_uniq⟩ := horbit ν; classical
-        set g : Λpos →₀ R := p.1.coeff.comapDomain Subtype.val Subtype.val_injective.injOn
+        set g : Λpos →₀ R := p.val.coeff.comapDomain Subtype.val Subtype.val_injective.injOn
         change ((Finsupp.linearCombination R (fun lam : Λpos ↦ orbitSum W R (lam : Λ)) g :
-          wInvariantSubalgebra W R Λ) : MonoidAlgebra R Λ).coeff ν = p.1.coeff ν
+          wInvariantSubalgebra W R Λ) : MonoidAlgebra R Λ).coeff ν = p.val.coeff ν
         rw [Finsupp.linearCombination_apply, Finsupp.sum, coeff_val_sum_smul]
         have hzero : ∀ lam ∈ g.support, lam ≠ lam₀ →
             g lam * (orbitSum W R (lam : Λ) : MonoidAlgebra R Λ).coeff ν = 0 := fun lam _ hne ↦ by
           rw [coeff_orbitSum_of_not_exists fun hex ↦ hne (hlam₀_uniq lam hex),
             MulZeroClass.mul_zero]
-        have hp_inv : g lam₀ = p.1.coeff ν := by
-          change p.1.coeff (lam₀ : Λ) = p.1.coeff ν
-          rw [← hw₀, (mem_wInvariantSubalgebra_iff.mp p.2) w₀ (lam₀ : Λ)]
+        have hp_inv : g lam₀ = p.val.coeff ν := by
+          change p.val.coeff (lam₀ : Λ) = p.val.coeff ν
+          rw [← hw₀, (mem_wInvariantSubalgebra_iff.mp p.property) w₀ (lam₀ : Λ)]
         by_cases hmem : lam₀ ∈ g.support
         · rw [Finset.sum_eq_single_of_mem lam₀ hmem hzero,
             coeff_orbitSum_of_exists ⟨w₀, hw₀⟩, _root_.mul_one, hp_inv]
@@ -435,7 +395,7 @@ theorem orbitSumBasis_apply {Λpos : Set Λ}
 theorem orbitSumBasis_repr_apply {Λpos : Set Λ}
     (horbit : ∀ ν : Λ, ∃! lam : Λpos, ∃ w : W, w • (lam : Λ) = ν)
     (p : wInvariantSubalgebra W R Λ) (lam : Λpos) :
-    (orbitSumBasis horbit).repr p lam = p.1.coeff (lam : Λ) := by
+    (orbitSumBasis horbit).repr p lam = p.val.coeff (lam : Λ) := by
   simp [orbitSumBasis, Finsupp.comapDomain_apply]
 end OrbitSum
 end WeylInvariants
@@ -463,17 +423,17 @@ theorem satakeTransform_injective : Function.Injective (satakeTransform hBK hω 
     conv_lhs => rw [← c.linearCombination_repr f, Finsupp.linearCombination_apply, Finsupp.sum]
   rw [hexp, map_sum] at hf
   have hcoeff := congrArg (fun p : MonoidAlgebra R Λ ↦ p.coeff (lam₀ : Λ)) hf
-  rw [MonoidAlgebra.coeff_zero, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply] at hcoeff
+  rw [MonoidAlgebra.coeff_zero, MonoidAlgebra.coeff_sum, _root_.sum_apply] at hcoeff
   have hother : ∀ lam ∈ (c.repr f).support, lam ≠ lam₀ →
       ((satakeTransform hBK hω δ) ((c.repr f lam) • c lam)).coeff (lam₀ : Λ) = 0 := by
     intro lam hlam hne
-    rw [AlgHom.map_smul_of_tower, MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul]
+    rw [AlgHom.map_smul_of_tower, MonoidAlgebra.coeff_smul, _root_.smul_apply, smul_eq_mul]
     by_cases hc0 : (satakeTransform hBK hω δ (c lam)).coeff (lam₀ : Λ) = 0
     · rw [hc0, MulZeroClass.mul_zero]
     · exact absurd
         (le_antisymm (hsupp lam lam₀ hc0) (hlam₀.le_of_ge hlam (hsupp lam lam₀ hc0))).symm hne
   rw [Finset.sum_eq_single_of_mem lam₀ hmem₀ hother, AlgHom.map_smul_of_tower,
-    MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul] at hcoeff
+    MonoidAlgebra.coeff_smul, _root_.smul_apply, smul_eq_mul] at hcoeff
   exact (Finsupp.mem_support_iff.mp hmem₀) ((hlead lam₀).mul_left_eq_zero.mp hcoeff)
 
 include c hlead hsupp in
@@ -634,7 +594,7 @@ noncomputable def wOrbitAlgHom (χ : Λ →* Sˣ) : wInvariantSubalgebra W R Λ 
 /-- Evaluation of `HeckeCosetModule.wOrbitAlgHom` on `p ∈ wInvariantSubalgebra W R Λ`. -/
 @[simp, grind =]
 theorem wOrbitAlgHom_apply (χ : Λ →* Sˣ) (p : wInvariantSubalgebra W R Λ) :
-    wOrbitAlgHom R (W := W) χ p = MonoidAlgebra.lift R S Λ ((Units.coeHom S).comp χ) p.1 := (rfl)
+    wOrbitAlgHom R (W := W) χ p = MonoidAlgebra.lift R S Λ ((Units.coeHom S).comp χ) p.val := (rfl)
 
 /-- `W`-orbit invariance: `wOrbitAlgHom R (wOrbitChar w χ) = wOrbitAlgHom R χ`. -/
 @[simp]
@@ -646,7 +606,7 @@ theorem wOrbitAlgHom_wOrbitChar (w : W) (χ : Λ →* Sˣ) :
         (MonoidAlgebra.domCongr R R (MulDistribMulAction.toMulEquiv Λ w⁻¹)).toAlgHom := by
     refine MonoidAlgebra.algHom_ext (fun ν ↦ by simp) ?_; apply AlgHom.ext; intro r; simp
   rw [wOrbitAlgHom_apply, wOrbitAlgHom_apply, hcomp, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    mem_wInvariantSubalgebra_domCongr.mp p.2 w⁻¹]
+    mem_wInvariantSubalgebra_domCongr.mp p.property w⁻¹]
 end OrbitChar
 
 section Transfer
@@ -750,8 +710,8 @@ theorem exists_wInvariantSubalgebra_intUnits_witness :
   · intro h0
     have h1 := congrArg (fun x ↦ x.coeff (Multiplicative.ofAdd 1)) h0
     rw [ofAdd_neg, MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single,
-      MonoidAlgebra.coeff_zero, Finsupp.add_apply, Finsupp.single_eq_same,
-      Finsupp.single_eq_of_ne h1_ne_inv.symm, Finsupp.zero_apply, add_zero] at h1
+      MonoidAlgebra.coeff_zero, _root_.add_apply, Finsupp.single_eq_same,
+      Finsupp.single_eq_of_ne h1_ne_inv.symm, _root_.zero_apply, add_zero] at h1
     exact one_ne_zero h1
   · rw [mem_wInvariantSubalgebra_iff]; intro u ν
     rcases Int.units_eq_one_or u with rfl | rfl
@@ -760,10 +720,10 @@ theorem exists_wInvariantSubalgebra_intUnits_witness :
         change Multiplicative.ofAdd ((-1 : ℤ) * Multiplicative.toAdd ν) = ν⁻¹
         rw [neg_one_mul, ofAdd_neg, ofAdd_toAdd]
       rw [hsmul]; simp only [MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_single,
-        Finsupp.add_apply, Finsupp.single_apply]
-      have h1 : (Multiplicative.ofAdd (1 : ℤ) = ν⁻¹) ↔ (Multiplicative.ofAdd (-1 : ℤ) = ν) := by
+        _root_.add_apply, Finsupp.single_apply]
+      have h1 : (ν⁻¹ = Multiplicative.ofAdd (1 : ℤ)) ↔ (ν = Multiplicative.ofAdd (-1 : ℤ)) := by
         rw [← inv_inj, inv_inv, ← ofAdd_neg]
-      have h2 : (Multiplicative.ofAdd (-1 : ℤ) = ν⁻¹) ↔ (Multiplicative.ofAdd (1 : ℤ) = ν) := by
+      have h2 : (ν⁻¹ = Multiplicative.ofAdd (-1 : ℤ)) ↔ (ν = Multiplicative.ofAdd (1 : ℤ)) := by
         rw [← inv_inj, inv_inv, ← ofAdd_neg, neg_neg]
       simp only [h1, h2]; exact add_comm _ _
   · rw [mem_wInvariantSubalgebra_iff]; intro h
@@ -803,14 +763,14 @@ theorem exists_nontrivial_satakeAlgEquiv_witness :
     (by simpa using congrArg (satakeTransform hBK hω δ) h01)⟩, ?_⟩
   let Λpos : Set G₂ := Set.univ
   let _ : PartialOrder Λpos :=
-    PartialOrder.lift (fun x : Λpos ↦ ZMod.val (Multiplicative.toAdd x.1))
+    PartialOrder.lift (fun x : Λpos ↦ ZMod.val (Multiplicative.toAdd x.val))
     fun x y h ↦ Subtype.ext (Multiplicative.toAdd.injective (ZMod.val_injective 2 h))
   let cosetEquiv : Λpos ≃ HeckeCoset (⊤ : Submonoid G₂) ⊥ ⊥ :=
-    { toFun x := HeckeCoset.mk ⊥ ⊥ ⟨x.1, Submonoid.mem_top x.1⟩,
+    { toFun x := HeckeCoset.mk ⊥ ⊥ ⟨x.val, Submonoid.mem_top x.val⟩,
       invFun D := ⟨(D.rep : G₂), trivial⟩,
       left_inv := fun x ↦ Subtype.ext <| by
         have hmem := HeckeCoset.inv_rep_mul_mem (H := (⊥ : Subgroup G₂))
-          (⟨x.1, Submonoid.mem_top x.1⟩ : (⊤ : Submonoid G₂))
+          (⟨x.val, Submonoid.mem_top x.val⟩ : (⊤ : Submonoid G₂))
         rwa [Subgroup.mem_bot, inv_mul_eq_one] at hmem,
       right_inv := HeckeCoset.mk_rep }
   let ofEquiv : (HeckeCoset (⊤ : Submonoid G₂) ⊥ ⊥ →₀ ℚ) ≃ₗ[ℚ] 𝕋 (⊤ : Submonoid G₂) ⊥ ℚ :=
@@ -819,27 +779,29 @@ theorem exists_nontrivial_satakeAlgEquiv_witness :
       map_smul' := fun _ _ ↦ by ext; simp [HeckeCosetModule.of_apply, smul_apply] }
   let c : Module.Basis Λpos ℚ (𝕋 (⊤ : Submonoid G₂) ⊥ ℚ) :=
     Module.Basis.ofRepr (ofEquiv.symm.trans (Finsupp.domLCongr cosetEquiv.symm))
-  have hc_apply : ∀ x : Λpos, satakeTransform hBK hω δ (c x) = MonoidAlgebra.single x.1 1 := by
+  have hc_apply : ∀ x : Λpos, satakeTransform hBK hω δ (c x) = MonoidAlgebra.single x.val 1 := by
     intro x
-    have hcx : c x = single ℚ (HeckeCoset.mk ⊥ ⊥ ⟨x.1, Submonoid.mem_top x.1⟩) 1 := by
+    have hcx : c x = single ℚ (HeckeCoset.mk ⊥ ⊥ ⟨x.val, Submonoid.mem_top x.val⟩) 1 := by
       ext D; classical
       change HeckeCosetModule.of
         ((Finsupp.domLCongr cosetEquiv.symm).symm (Finsupp.single x 1)) D = _
       rw [HeckeCosetModule.of_apply, Finsupp.domLCongr_symm, Finsupp.domLCongr_single,
-        Equiv.symm_symm, Finsupp.single_apply, single_apply]; rfl
+        Equiv.symm_symm, Finsupp.single_apply, single_apply]
+      exact if_congr eq_comm rfl rfl
     rw [hcx, satakeTransform_single, one_smul]
     have huniq : Unique (DoubleCoset.DecompQuotient (⊥ : Subgroup G₂) (⊥ : Subgroup G₂)
-        ((⟨x.1, Submonoid.mem_top x.1⟩ : (⊤ : Submonoid G₂)) : G₂)) :=
-      { default := QuotientGroup.mk 1, uniq := fun q ↦ Quotient.inductionOn' q fun y ↦ by
-          have hy : y = 1 := Subtype.ext (Subgroup.mem_bot.mp y.2); subst hy; rfl }
+        ((⟨x.val, Submonoid.mem_top x.val⟩ : (⊤ : Submonoid G₂)) : G₂)) :=
+      { default := QuotientGroup.mk 1, uniq := fun q ↦ Quotient.inductionOn q fun y ↦ by
+          have hy : y = 1 := Subtype.ext (Subgroup.mem_bot.mp y.property); subst hy; rfl }
     rw [@Finset.univ_unique _ _ huniq, Finset.sum_singleton]
     set q0 := HeckeCoset.mk (⊥ : Subgroup G₂) ⊥
-      ⟨(huniq.default.out : G₂) * ((⟨x.1, Submonoid.mem_top x.1⟩ : (⊤ : Submonoid G₂)) : G₂),
+      ⟨(huniq.default.out : G₂) * ((⟨x.val, Submonoid.mem_top x.val⟩ : (⊤ : Submonoid G₂)) : G₂),
         Submonoid.mem_top _⟩
-    have hw : iwasawaWeight hBK ω q0 = x.1 := by
-      have hout : (huniq.default.out : G₂) = 1 := Subgroup.mem_bot.mp huniq.default.out.2
-      exact iwasawaWeight_mk_of_eq_mul hBK hω (Subgroup.mem_top x.1) (Subgroup.one_mem _) <| by
-        change (huniq.default.out : G₂) * x.1 = x.1 * 1; rw [hout, _root_.one_mul, _root_.mul_one]
+    have hw : iwasawaWeight hBK ω q0 = x.val := by
+      have hout : (huniq.default.out : G₂) = 1 := Subgroup.mem_bot.mp huniq.default.out.property
+      exact iwasawaWeight_mk_of_eq_mul hBK hω (Subgroup.mem_top x.val) (Subgroup.one_mem _) <| by
+        change (huniq.default.out : G₂) * x.val =
+          x.val * 1; rw [hout, _root_.one_mul, _root_.mul_one]
     exact (congrArg₂ MonoidAlgebra.single hw (congrArg (fun ν ↦ (δ ν : ℚ)) hw)).trans rfl
   refine ⟨satakeAlgEquiv hBK hω δ
     (fun _ ↦ by rw [mem_wInvariantSubalgebra_iff]; intro _ _; rfl) c
@@ -849,6 +811,6 @@ theorem exists_nontrivial_satakeAlgEquiv_witness :
       rw [hc_apply lam, MonoidAlgebra.coeff_single, Finsupp.single_eq_same]; exact isUnit_one)
     (fun lam μ hne ↦ by
       rw [hc_apply lam, MonoidAlgebra.coeff_single, Finsupp.single_apply] at hne
-      exact if h : lam.1 = μ.1 then le_of_eq (Subtype.ext h.symm)
+      exact if h : μ.val = lam.val then le_of_eq (Subtype.ext h)
         else absurd (ite_eq_right h) hne)⟩
 end HeckeCosetModule

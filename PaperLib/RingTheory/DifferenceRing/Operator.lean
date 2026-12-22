@@ -474,7 +474,7 @@ its canonical fixed subfield `σ.eqLocusField (RingHom.id K)`. -/
 def toEqLocusFieldAlgHom (σ : K →+* K) :
     K →ₐ[σ.eqLocusField (RingHom.id K)] K where
   __ := σ
-  commutes' c := c.2
+  commutes' c := c.property
 
 /-- Underlying ring homomorphism of `RingHom.toEqLocusFieldAlgHom`. -/
 theorem toEqLocusFieldAlgHom_def (σ : K →+* K) : (σ.toEqLocusFieldAlgHom : K →+* K) = σ := rfl
@@ -705,7 +705,7 @@ private lemma shiftEquiv_symm_iterate_coe (m : ℕ) (f : ℕ → R) :
 `(Pi.seqShiftEndo R).InversiveHull` of the unilateral sequence shift on $\mathbb{N} \to R$ onto the
 ring of sequence tail germs `Filter.Germ Filter.atTop R`, induced via `RingHom.inversiveHullLift`
 by the germ quotient map. -/
-noncomputable irreducible_def seqShiftInversiveHullEquiv :
+@[no_expose] noncomputable def seqShiftInversiveHullEquiv :
     (seqShiftEndo R).InversiveHull ≃+* Filter.Germ (Filter.atTop : Filter ℕ) R :=
   RingEquiv.ofBijective
     ((seqShiftEndo R).inversiveHullLift (Filter.Germ.shiftEquiv R)
@@ -743,14 +743,12 @@ theorem seqShiftInversiveHullEquiv_toRingHom :
       (seqShiftEndo R).InversiveHull →+* Filter.Germ (Filter.atTop : Filter ℕ) R) =
       (seqShiftEndo R).inversiveHullLift (Filter.Germ.shiftEquiv R)
         (Filter.Germ.coeRingHom Filter.atTop) (by ext f; rfl) := by
-  rw [seqShiftInversiveHullEquiv_def]
   rfl
 
 @[simp, grind =]
 theorem seqShiftInversiveHullEquiv_mk (f : ℕ → R) (m : ℕ) :
     seqShiftInversiveHullEquiv R (RingHom.InversiveHull.mk (seqShiftEndo R) f m) =
       (((Filter.Germ.shiftEquiv R).symm)^[m]) (f : Filter.Germ Filter.atTop R) := by
-  rw [seqShiftInversiveHullEquiv_def]
   rfl
 
 /-- `Pi.seqShiftInversiveHullEquiv R` sends the image of a sequence $f : \mathbb{N} \to R$ in the
@@ -759,7 +757,6 @@ inversive hull to its tail germ `(f : Filter.Germ Filter.atTop R)`. -/
 theorem seqShiftInversiveHullEquiv_toInversiveHull (f : ℕ → R) :
     seqShiftInversiveHullEquiv R ((seqShiftEndo R).toInversiveHull f) =
       (f : Filter.Germ Filter.atTop R) := by
-  rw [seqShiftInversiveHullEquiv_def]
   rfl
 
 @[simp]

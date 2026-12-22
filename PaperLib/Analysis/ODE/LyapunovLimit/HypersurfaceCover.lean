@@ -48,6 +48,11 @@ preconnected `Q` at most once.
   `ODE.subsingleton_mem_of_isPreconnected`: monotonicity, unit jump across `Q`, and the
   at-most-one-crossing property along curves with strictly positive derivative of `g ∘ γ` at hits
   of `Q`.
+
+## References
+
+* Naghmeh Akhavan, James A. Yorke, *Extinction of multiple populations and a team of Die-out
+  Lyapunov functions*, arXiv:2203.01432 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,9 +188,9 @@ untwisted preimage in `Qᶜ × ℤ` is open and its `ODE.sheetShift`-twisted pre
 noncomputable instance HypersurfaceCover.instTopologicalSpace (g : X → ℝ) (Q : Set X) :
     TopologicalSpace (HypersurfaceCover g Q) where
   IsOpen S :=
-    IsOpen ((fun p : (Qᶜ : Set X) × ℤ ↦ (⟨p.1.1, p.2⟩ : HypersurfaceCover g Q)) ⁻¹' S) ∧
+    IsOpen ((fun p : (Qᶜ : Set X) × ℤ ↦ (⟨p.1.val, p.2⟩ : HypersurfaceCover g Q)) ⁻¹' S) ∧
     IsOpen ((fun p : (({x | g x = 0} \ Q)ᶜ : Set X) × ℤ ↦
-      (⟨p.1.1, sheetShift g p.1.1 p.2⟩ : HypersurfaceCover g Q)) ⁻¹' S)
+      (⟨p.1.val, sheetShift g p.1.val p.2⟩ : HypersurfaceCover g Q)) ⁻¹' S)
   isOpen_univ := ⟨isOpen_univ, isOpen_univ⟩
   isOpen_inter _ _ h₁ h₂ := ⟨h₁.1.inter h₂.1, h₁.2.inter h₂.2⟩
   isOpen_sUnion s hs :=
@@ -197,9 +202,9 @@ theorem HypersurfaceCover.isOpen_iff {g : X → ℝ} {Q : Set X}
     {S : Set (HypersurfaceCover g Q)} :
     IsOpen S ↔
       IsOpen ((fun p : (Qᶜ : Set X) × ℤ ↦
-        (⟨p.1.1, p.2⟩ : HypersurfaceCover g Q)) ⁻¹' S) ∧
+        (⟨p.1.val, p.2⟩ : HypersurfaceCover g Q)) ⁻¹' S) ∧
       IsOpen ((fun p : (({x | g x = 0} \ Q)ᶜ : Set X) × ℤ ↦
-        (⟨p.1.1, sheetShift g p.1.1 p.2⟩ : HypersurfaceCover g Q)) ⁻¹' S) := by
+        (⟨p.1.val, sheetShift g p.1.val p.2⟩ : HypersurfaceCover g Q)) ⁻¹' S) := by
   rfl
 
 private theorem isOpen_preimage_proj_compl {g : X → ℝ} {Q : Set X} (hQ : IsClosed Q) :
@@ -208,25 +213,25 @@ private theorem isOpen_preimage_proj_compl {g : X → ℝ} {Q : Set X} (hQ : IsC
   refine ⟨?_, ?_⟩
   · convert isOpen_univ
     ext p
-    exact iff_of_true p.1.2 trivial
-  · exact hQ.isOpen_compl.preimage (continuous_subtype_val.comp continuous_fst)
+    exact iff_of_true p.1.property trivial
+  · exact hQ.isOpen_compl.preimage (continuous_subtypeVal.comp continuous_fst)
 
 private theorem isOpen_preimage_proj_zeroDiff_compl {g : X → ℝ} {Q : Set X}
     (hZc : IsClosed ({x | g x = 0} \ Q)) :
     IsOpen ((HypersurfaceCover.proj (g := g) (Q := Q)) ⁻¹' ({x | g x = 0} \ Q)ᶜ) := by
   rw [HypersurfaceCover.isOpen_iff]
   refine ⟨?_, ?_⟩
-  · exact hZc.isOpen_compl.preimage (continuous_subtype_val.comp continuous_fst)
+  · exact hZc.isOpen_compl.preimage (continuous_subtypeVal.comp continuous_fst)
   · convert isOpen_univ
     ext p
-    exact iff_of_true p.1.2 trivial
+    exact iff_of_true p.1.property trivial
 
 /-- Untwisted chart homeomorphism over `Qᶜ` for `ODE.HypersurfaceCover g Q`. -/
 private noncomputable def chartHomeomorphCompl {g : X → ℝ} {Q : Set X}
     (hg : Continuous g) (hQsub : Q ⊆ {x | g x = 0}) (hQ : IsClosed Q) :
     (HypersurfaceCover.proj (g := g) (Q := Q)) ⁻¹' Qᶜ ≃ₜ (Qᶜ : Set X) × ℤ where
-  toFun e := (⟨e.1.base, e.2⟩, e.1.sheet)
-  invFun p := ⟨⟨p.1.1, p.2⟩, p.1.2⟩
+  toFun e := (⟨e.val.base, e.property⟩, e.val.sheet)
+  invFun p := ⟨⟨p.1.val, p.2⟩, p.1.property⟩
   left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
   right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
   continuous_toFun := by
@@ -235,7 +240,7 @@ private noncomputable def chartHomeomorphCompl {g : X → ℝ} {Q : Set X}
     let U : Set (HypersurfaceCover g Q) :=
       {z | ∃ hz : z.base ∈ Qᶜ, (⟨z.base, hz⟩, z.sheet) ∈ T}
     suffices hU : IsOpen U by
-      convert hU.preimage continuous_subtype_val using 1
+      convert hU.preimage continuous_subtypeVal using 1
       ext ⟨⟨x, k⟩, hx⟩
       exact ⟨fun h ↦ ⟨hx, h⟩, fun ⟨_, h⟩ ↦ h⟩
     rw [HypersurfaceCover.isOpen_iff]
@@ -245,12 +250,12 @@ private noncomputable def chartHomeomorphCompl {g : X → ℝ} {Q : Set X}
       exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨hx, h⟩⟩
     · let T' : Set (X × ℤ) := Prod.map Subtype.val id '' T
       have hT' : IsOpen T' :=
-        (hQ.isOpen_compl.isOpenMap_subtype_val.prodMap IsOpenMap.id) T hT
+        (hQ.isOpen_compl.isOpenMap_subtypeVal.prodMap IsOpenMap.id) T hT
       have hEq :
           ((fun p : (({x | g x = 0} \ Q)ᶜ : Set X) × ℤ ↦
-              (⟨p.1.1, sheetShift g p.1.1 p.2⟩ : HypersurfaceCover g Q)) ⁻¹' U) =
-            {p | g p.1.1 < 0 ∧ (p.1.1, p.2) ∈ T'} ∪
-              {p | 0 < g p.1.1 ∧ (p.1.1, p.2 + 1) ∈ T'} := by
+              (⟨p.1.val, sheetShift g p.1.val p.2⟩ : HypersurfaceCover g Q)) ⁻¹' U) =
+            {p | g p.1.val < 0 ∧ (p.1.val, p.2) ∈ T'} ∪
+              {p | 0 < g p.1.val ∧ (p.1.val, p.2 + 1) ∈ T'} := by
         ext ⟨⟨x, hx₂⟩, m⟩
         simp only [mem_preimage, U, Set.mem_ofPred_eq, mem_union, T',
           mem_prodMap_subtypeVal_id_image]
@@ -265,17 +270,17 @@ private noncomputable def chartHomeomorphCompl {g : X → ℝ} {Q : Set X}
           · exact ⟨hx₁, by rwa [sheetShift_of_nonpos hneg.le]⟩
           · exact ⟨hx₁, by rwa [sheetShift_of_pos hpos]⟩
       rw [hEq]
-      have hcont_g : Continuous (fun p : (({x | g x = 0} \ Q)ᶜ : Set X) × ℤ ↦ g p.1.1) :=
-        hg.comp (continuous_subtype_val.comp continuous_fst)
+      have hcont_g : Continuous (fun p : (({x | g x = 0} \ Q)ᶜ : Set X) × ℤ ↦ g p.1.val) :=
+        hg.comp (continuous_subtypeVal.comp continuous_fst)
       have hOpenNeg :
-          IsOpen {p : (({x | g x = 0} \ Q)ᶜ : Set X) × ℤ | g p.1.1 < 0 ∧ (p.1.1, p.2) ∈ T'} :=
+          IsOpen {p : (({x | g x = 0} \ Q)ᶜ : Set X) × ℤ | g p.1.val < 0 ∧ (p.1.val, p.2) ∈ T'} :=
         (isOpen_Iio.preimage hcont_g).inter
-          (hT'.preimage ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd))
+          (hT'.preimage ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd))
       have hOpenPos :
           IsOpen {p : (({x | g x = 0} \ Q)ᶜ : Set X) × ℤ |
-            0 < g p.1.1 ∧ (p.1.1, p.2 + 1) ∈ T'} :=
+            0 < g p.1.val ∧ (p.1.val, p.2 + 1) ∈ T'} :=
         (isOpen_Ioi.preimage hcont_g).inter
-          (hT'.preimage ((continuous_subtype_val.comp continuous_fst).prodMk
+          (hT'.preimage ((continuous_subtypeVal.comp continuous_fst).prodMk
             (continuous_snd.add continuous_const)))
       exact hOpenNeg.union hOpenPos
   continuous_invFun :=
@@ -287,8 +292,8 @@ private noncomputable def chartHomeomorphZeroDiffCompl {g : X → ℝ} {Q : Set 
     (hg : Continuous g) (hQsub : Q ⊆ {x | g x = 0}) (hZc : IsClosed ({x | g x = 0} \ Q)) :
     (HypersurfaceCover.proj (g := g) (Q := Q)) ⁻¹' ({x | g x = 0} \ Q)ᶜ ≃ₜ
       (({x | g x = 0} \ Q)ᶜ : Set X) × ℤ where
-  toFun e := (⟨e.1.base, e.2⟩, sheetUnshift g e.1.base e.1.sheet)
-  invFun p := ⟨⟨p.1.1, sheetShift g p.1.1 p.2⟩, p.1.2⟩
+  toFun e := (⟨e.val.base, e.property⟩, sheetUnshift g e.val.base e.val.sheet)
+  invFun p := ⟨⟨p.1.val, sheetShift g p.1.val p.2⟩, p.1.property⟩
   left_inv := fun ⟨⟨x, k⟩, hx⟩ ↦ by simp
   right_inv := fun ⟨⟨x, hx⟩, m⟩ ↦ by simp
   continuous_toFun := by
@@ -298,19 +303,19 @@ private noncomputable def chartHomeomorphZeroDiffCompl {g : X → ℝ} {Q : Set 
       {z | ∃ hz : z.base ∈ ({x | g x = 0} \ Q)ᶜ,
         (⟨z.base, hz⟩, sheetUnshift g z.base z.sheet) ∈ T}
     suffices hU : IsOpen U by
-      convert hU.preimage continuous_subtype_val using 1
+      convert hU.preimage continuous_subtypeVal using 1
       ext ⟨⟨x, k⟩, hx⟩
       exact ⟨fun h ↦ ⟨hx, h⟩, fun ⟨_, h⟩ ↦ h⟩
     rw [HypersurfaceCover.isOpen_iff]
     refine ⟨?_, ?_⟩
     · let T' : Set (X × ℤ) := Prod.map Subtype.val id '' T
       have hT' : IsOpen T' :=
-        (hZc.isOpen_compl.isOpenMap_subtype_val.prodMap IsOpenMap.id) T hT
+        (hZc.isOpen_compl.isOpenMap_subtypeVal.prodMap IsOpenMap.id) T hT
       have hEq :
           ((fun p : (Qᶜ : Set X) × ℤ ↦
-              (⟨p.1.1, p.2⟩ : HypersurfaceCover g Q)) ⁻¹' U) =
-            {p | g p.1.1 < 0 ∧ (p.1.1, p.2) ∈ T'} ∪
-              {p | 0 < g p.1.1 ∧ (p.1.1, p.2 - 1) ∈ T'} := by
+              (⟨p.1.val, p.2⟩ : HypersurfaceCover g Q)) ⁻¹' U) =
+            {p | g p.1.val < 0 ∧ (p.1.val, p.2) ∈ T'} ∪
+              {p | 0 < g p.1.val ∧ (p.1.val, p.2 - 1) ∈ T'} := by
         ext ⟨⟨x, hx₁⟩, k⟩
         simp only [mem_preimage, U, Set.mem_ofPred_eq, mem_union, T',
           mem_prodMap_subtypeVal_id_image]
@@ -325,16 +330,16 @@ private noncomputable def chartHomeomorphZeroDiffCompl {g : X → ℝ} {Q : Set 
           · exact ⟨hx₂, by rwa [sheetUnshift_of_nonpos hneg.le]⟩
           · exact ⟨hx₂, by rwa [sheetUnshift_of_pos hpos]⟩
       rw [hEq]
-      have hcont_g : Continuous (fun p : (Qᶜ : Set X) × ℤ ↦ g p.1.1) :=
-        hg.comp (continuous_subtype_val.comp continuous_fst)
+      have hcont_g : Continuous (fun p : (Qᶜ : Set X) × ℤ ↦ g p.1.val) :=
+        hg.comp (continuous_subtypeVal.comp continuous_fst)
       have hOpenNeg :
-          IsOpen {p : (Qᶜ : Set X) × ℤ | g p.1.1 < 0 ∧ (p.1.1, p.2) ∈ T'} :=
+          IsOpen {p : (Qᶜ : Set X) × ℤ | g p.1.val < 0 ∧ (p.1.val, p.2) ∈ T'} :=
         (isOpen_Iio.preimage hcont_g).inter
-          (hT'.preimage ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd))
+          (hT'.preimage ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd))
       have hOpenPos :
-          IsOpen {p : (Qᶜ : Set X) × ℤ | 0 < g p.1.1 ∧ (p.1.1, p.2 - 1) ∈ T'} :=
+          IsOpen {p : (Qᶜ : Set X) × ℤ | 0 < g p.1.val ∧ (p.1.val, p.2 - 1) ∈ T'} :=
         (isOpen_Ioi.preimage hcont_g).inter
-          (hT'.preimage ((continuous_subtype_val.comp continuous_fst).prodMk
+          (hT'.preimage ((continuous_subtypeVal.comp continuous_fst).prodMk
             (continuous_snd.sub continuous_const)))
       exact hOpenNeg.union hOpenPos
     · convert hT using 1
@@ -411,19 +416,19 @@ theorem eventually_crossingIndex_eq_of_notMem
       crossingIndex hg hQsub hQ hZc y = crossingIndex hg hQsub hQ hZc x := by
   let s := crossingSection hg hQsub hQ hZc
   let lift₁ : (Qᶜ : Set X) → (HypersurfaceCover.proj (g := g) (Q := Q)) ⁻¹' Qᶜ :=
-    fun y ↦ ⟨s y.1, by change (s y.1).base ∈ Qᶜ; rw [crossingSection_base]; exact y.2⟩
+    fun y ↦ ⟨s y.val, by change (s y.val).base ∈ Qᶜ; rw [crossingSection_base]; exact y.property⟩
   have hlift₁ : Continuous lift₁ :=
-    Topology.IsInducing.subtypeVal.continuous_iff.mpr (s.continuous.comp continuous_subtype_val)
-  have hcont : Continuous (fun y : (Qᶜ : Set X) ↦ crossingIndex hg hQsub hQ hZc y.1) :=
+    Topology.IsInducing.subtypeVal.continuous_iff.mpr (s.continuous.comp continuous_subtypeVal)
+  have hcont : Continuous (fun y : (Qᶜ : Set X) ↦ crossingIndex hg hQsub hQ hZc y.val) :=
     continuous_snd.comp ((chartHomeomorphCompl hg hQsub hQ).continuous.comp hlift₁)
   have hOpenSub :
       IsOpen {y : (Qᶜ : Set X) |
-        crossingIndex hg hQsub hQ hZc y.1 = crossingIndex hg hQsub hQ hZc x} :=
+        crossingIndex hg hQsub hQ hZc y.val = crossingIndex hg hQsub hQ hZc x} :=
     (isOpen_discrete {crossingIndex hg hQsub hQ hZc x}).preimage hcont
   have hOpen :
       IsOpen (Subtype.val '' {y : (Qᶜ : Set X) |
-        crossingIndex hg hQsub hQ hZc y.1 = crossingIndex hg hQsub hQ hZc x}) :=
-    hQ.isOpen_compl.isOpenMap_subtype_val _ hOpenSub
+        crossingIndex hg hQsub hQ hZc y.val = crossingIndex hg hQsub hQ hZc x}) :=
+    hQ.isOpen_compl.isOpenMap_subtypeVal _ hOpenSub
   refine Filter.mem_of_superset (hOpen.mem_nhds ⟨⟨x, hx⟩, rfl, rfl⟩) ?_
   rintro y ⟨⟨z, hz⟩, hval, rfl⟩
   exact hval
@@ -456,16 +461,16 @@ theorem eventually_crossingIndex_eq_sheetShift_of_mem
   have hp₂ : p ∈ V₂ := fun h ↦ h.2 hp
   let s := crossingSection hg hQsub hQ hZc
   let lift₂ : V₂ → (HypersurfaceCover.proj (g := g) (Q := Q)) ⁻¹' V₂ :=
-    fun y ↦ ⟨s y.1, by change (s y.1).base ∈ V₂; rw [crossingSection_base]; exact y.2⟩
+    fun y ↦ ⟨s y.val, by change (s y.val).base ∈ V₂; rw [crossingSection_base]; exact y.property⟩
   have hlift₂ : Continuous lift₂ :=
-    Topology.IsInducing.subtypeVal.continuous_iff.mpr (s.continuous.comp continuous_subtype_val)
+    Topology.IsInducing.subtypeVal.continuous_iff.mpr (s.continuous.comp continuous_subtypeVal)
   have hcont :
-      Continuous (fun y : V₂ ↦ sheetUnshift g y.1 (crossingIndex hg hQsub hQ hZc y.1)) := by
+      Continuous (fun y : V₂ ↦ sheetUnshift g y.val (crossingIndex hg hQsub hQ hZc y.val)) := by
     have hcomp :=
       continuous_snd.comp ((chartHomeomorphZeroDiffCompl hg hQsub hZc).continuous.comp hlift₂)
     refine hcomp.congr fun y ↦ ?_
-    change sheetUnshift g (s y.1).base (s y.1).sheet =
-      sheetUnshift g y.1 (crossingIndex hg hQsub hQ hZc y.1)
+    change sheetUnshift g (s y.val).base (s y.val).sheet =
+      sheetUnshift g y.val (crossingIndex hg hQsub hQ hZc y.val)
     rw [crossingSection_base]
     rfl
   have hp_zero : g p = 0 := hQsub hp
@@ -475,14 +480,14 @@ theorem eventually_crossingIndex_eq_sheetShift_of_mem
     sheetUnshift_of_nonpos hp_zero.le _
   have hOpenSub :
       IsOpen {y : V₂ |
-        sheetUnshift g y.1 (crossingIndex hg hQsub hQ hZc y.1) =
+        sheetUnshift g y.val (crossingIndex hg hQsub hQ hZc y.val) =
           crossingIndex hg hQsub hQ hZc p} :=
     (isOpen_discrete {crossingIndex hg hQsub hQ hZc p}).preimage hcont
   have hOpen :
       IsOpen (Subtype.val '' {y : V₂ |
-        sheetUnshift g y.1 (crossingIndex hg hQsub hQ hZc y.1) =
+        sheetUnshift g y.val (crossingIndex hg hQsub hQ hZc y.val) =
           crossingIndex hg hQsub hQ hZc p}) :=
-    hZc.isOpen_compl.isOpenMap_subtype_val _ hOpenSub
+    hZc.isOpen_compl.isOpenMap_subtypeVal _ hOpenSub
   refine Filter.mem_of_superset (hOpen.mem_nhds ⟨⟨p, hp₂⟩, hp_unshift, rfl⟩) ?_
   rintro y ⟨⟨z, hz⟩, hval, rfl⟩
   calc crossingIndex hg hQsub hQ hZc z

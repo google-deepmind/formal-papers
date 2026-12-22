@@ -36,6 +36,11 @@ near repelling fixed points, and superattracting simple roots with local quadrat
   `Polynomial.exists_ball_subset_attractingBasin_newtonMap`,
   `Polynomial.isSuperattractingFixedPt_newtonMap_X_sq_sub_one`: algebraic multiplicity divisibility,
   superattracting simple roots, and local quadratic convergence of Newton iteration.
+
+## References
+
+* U. A. Rozikov, *$p$-adic dynamical systems of the function $a x^{-2}$*, arXiv:2101.05750
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

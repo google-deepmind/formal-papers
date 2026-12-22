@@ -57,6 +57,11 @@ over open spatial domains `Ω : Opens (EuclideanSpace ℝ (Fin 3))` using `TauCe
   `TauCeti.SpacetimeSobolev.abs_continuousRep_le`,
   `TauCeti.SpacetimeSobolev.evalTime_ae_eq_continuousRep`,
   `TauCeti.exists_nonzero_spacetimeSobolev_ball`
+
+## References
+
+* Xi Chen, Shuai Lu, Ruochong Zhang, *Stable inversion of potential in nonlinear wave equations
+  with cubic nonlinearity*, arXiv:2501.00748 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -291,11 +296,11 @@ theorem exists_unique_glue_extCompl (hU : U ≤ Omega) (hK : IsClosed K) (hK_sub
     (u : LinearMap.ker
       (Wkp.restrictL (mu := mu) (p := p) (extComplOpens_le U hK) k).toLinearMap) :
     ∃ v : Wkp mu Omega p k,
-      Wkp.restrictL hU k v = u.1 ∧
+      Wkp.restrictL hU k v = u.val ∧
       Wkp.restrictL (extComplOpens_le Omega hK) k v = 0 ∧
-      ‖v‖ ≤ ‖(u.1 : Wkp mu U p k)‖ := by
+      ‖v‖ ≤ ‖(u.val : Wkp mu U p k)‖ := by
   let V : Bool → Opens E := fun b ↦ if b then U else extComplOpens Omega hK
-  let w : ∀ b, Wkp mu (V b) p k := fun b ↦ Bool.rec 0 u.1 b
+  let w : ∀ b, Wkp mu (V b) p k := fun b ↦ Bool.rec 0 u.val b
   have hcompat : ∀ i j : Bool,
       Wkp.restrictL (inf_le_left : V i ⊓ V j ≤ V i) k (w i) =
         Wkp.restrictL (inf_le_right : V i ⊓ V j ≤ V j) k (w j) := by
@@ -310,7 +315,7 @@ theorem exists_unique_glue_extCompl (hU : U ≤ Omega) (hK : IsClosed K) (hK_sub
         rw [coe_extComplOpens]
         exact ⟨((coe_extComplOpens Omega hK).subset hx.1).1, hx.2⟩
       rw [← Wkp.restrictL_restrictL (extComplOpens_le U hK) hleW]
-      have hu0 : Wkp.restrictL (extComplOpens_le U hK) k u.1 = 0 := u.2
+      have hu0 : Wkp.restrictL (extComplOpens_le U hK) k u.val = 0 := u.property
       rw [hu0, map_zero]
     · simp only [V, w, map_zero]
       have hleW : U ⊓ extComplOpens Omega hK ≤ extComplOpens U hK := by
@@ -319,14 +324,14 @@ theorem exists_unique_glue_extCompl (hU : U ≤ Omega) (hK : IsClosed K) (hK_sub
         rw [coe_extComplOpens]
         exact ⟨((coe_extComplOpens Omega hK).subset hx.2).1, hx.1⟩
       rw [← Wkp.restrictL_restrictL (extComplOpens_le U hK) hleW]
-      have hu0 : Wkp.restrictL (extComplOpens_le U hK) k u.1 = 0 := u.2
+      have hu0 : Wkp.restrictL (extComplOpens_le U hK) k u.val = 0 := u.property
       rw [hu0, map_zero]
     · rfl
   obtain ⟨v, hv, hvn⟩ :=
     Wkp.exists_glue_of_restrictL_eq (extComplCover_le hU hK) (extComplCover_iSup hK hK_sub) k w
       hcompat
   refine ⟨v, hv true, hv false, ?_⟩
-  have hsum : (∑ b : Bool, ‖w b‖) = ‖(u.1 : Wkp mu U p k)‖ := by
+  have hsum : (∑ b : Bool, ‖w b‖) = ‖(u.val : Wkp mu U p k)‖ := by
     simp [w]
   exact hvn.trans_eq hsum
 
@@ -357,7 +362,7 @@ def wkpExtendByZeroKerₗᵢ (hU : U ≤ Omega) (hK : IsClosed K) (hK_sub : K �
   norm_map' u := by
     have hu := (exists_unique_glue_extCompl hU hK hK_sub k u).choose_spec
     refine le_antisymm hu.2.2 ?_
-    have heq : ‖u‖ = ‖(u.1 : Wkp mu U p k)‖ := rfl
+    have heq : ‖u‖ = ‖(u.val : Wkp mu U p k)‖ := rfl
     rw [heq, ← hu.1]
     exact Wkp.norm_restrictL_le hU k _
 
@@ -365,7 +370,7 @@ private lemma restrictL_wkpExtendByZeroKerₗᵢ_dom (hU : U ≤ Omega) (hK : Is
     (hK_sub : K ⊆ U) (k : ℕ)
     (u : LinearMap.ker
       (Wkp.restrictL (mu := mu) (p := p) (extComplOpens_le U hK) k).toLinearMap) :
-    Wkp.restrictL hU k (wkpExtendByZeroKerₗᵢ hU hK hK_sub k u) = u.1 :=
+    Wkp.restrictL hU k (wkpExtendByZeroKerₗᵢ hU hK hK_sub k u) = u.val :=
   (exists_unique_glue_extCompl hU hK hK_sub k u).choose_spec.1
 
 private lemma restrictL_wkpExtendByZeroKerₗᵢ_compl (hU : U ≤ Omega) (hK : IsClosed K)
@@ -382,17 +387,17 @@ private lemma value_wkpExtendByZeroKerₗᵢ (hU : U ≤ Omega) (hK : IsClosed K
       (Wkp.restrictL (mu := mu) (p := p) (extComplOpens_le U hK) k).toLinearMap) :
     Wkp.value k (wkpExtendByZeroKerₗᵢ hU hK hK_sub k u) =
       extendByZeroLpₗᵢ ℝ mu U.isOpen.nullMeasurableSet (SetLike.coe_subset_coe.mpr hU)
-        (Wkp.value k u.1) := by
+        (Wkp.value k u.val) := by
   symm
   let v := wkpExtendByZeroKerₗᵢ hU hK hK_sub k u
-  let h : E → ℝ := K.indicator (Wkp.value k u.1)
+  let h : E → ℝ := K.indicator (Wkp.value k u.val)
   have hsupp_h : Function.support h ⊆ (U : Set E) := by
     intro x hx
     by_contra hxU
     apply hx
     exact Set.indicator_of_notMem (fun hxK ↦ hxU (hK_sub hxK)) _
-  have hu_ae : ∀ᵐ x ∂mu.restrict (U : Set E), Wkp.value k u.1 x = h x := by
-    filter_upwards [(mem_ker_restrictL_extComplOpens_iff hK k u.1).mp u.2] with x hx
+  have hu_ae : ∀ᵐ x ∂mu.restrict (U : Set E), Wkp.value k u.val x = h x := by
+    filter_upwards [(mem_ker_restrictL_extComplOpens_iff hK k u.val).mp u.property] with x hx
     by_cases hxK : x ∈ K
     · simp [h, hxK]
     · simp [h, hxK, hx hxK]
@@ -412,7 +417,7 @@ private lemma value_wkpExtendByZeroKerₗᵢ (hU : U ≤ Omega) (hK : IsClosed K
         ae_restrict_mem (extComplOpens Omega hK).isOpen.measurableSet] with x hx1 hx0 hxmem
       rw [← hx1, hval0, hx0]
       exact (Set.indicator_of_notMem ((coe_extComplOpens Omega hK).subset hxmem).1 _).symm
-    · have hdom : Wkp.restrictL hU k v = u.1 :=
+    · have hdom : Wkp.restrictL hU k v = u.val :=
         restrictL_wkpExtendByZeroKerₗᵢ_dom hU hK hK_sub k u
       filter_upwards [Wkp.value_restrictL_ae hU k v, hu_ae] with x hx1 hx2
       rw [← hx1, hdom, hx2]
@@ -436,8 +441,8 @@ private lemma lowerOrderIter_wkpExtendByZeroKerₗᵢ (hU : U ≤ Omega) (hK : I
     (u : LinearMap.ker
       (Wkp.restrictL (mu := mu) (p := p) (extComplOpens_le U hK) m).toLinearMap) :
     Wkp.lowerOrderIter h (wkpExtendByZeroKerₗᵢ hU hK hK_sub m u) =
-      wkpExtendByZeroKerₗᵢ hU hK hK_sub j ⟨Wkp.lowerOrderIter h u.1,
-        lowerOrderIter_mem_ker_extCompl hK h u.2⟩ := by
+      wkpExtendByZeroKerₗᵢ hU hK hK_sub j ⟨Wkp.lowerOrderIter h u.val,
+        lowerOrderIter_mem_ker_extCompl hK h u.property⟩ := by
   apply Wkp.ext j
   rw [Wkp.value_lowerOrderIter, value_wkpExtendByZeroKerₗᵢ, value_wkpExtendByZeroKerₗᵢ,
     Wkp.value_lowerOrderIter]
@@ -755,15 +760,15 @@ theorem normedSpaceCore : NormedSpace.Core ℝ (SpacetimeSobolev Ω s T) where
     · intro h0
       rw [norm_def] at h0
       have hall := (Finset.sum_eq_zero_iff_of_nonneg fun (k : Fin (s + 1)) _ ↦
-        sSup_sliceNorm_nonneg u k.1 (Nat.lt_succ_iff.mp k.isLt)).mp h0
+        sSup_sliceNorm_nonneg u k.val (Nat.lt_succ_iff.mp k.isLt)).mp h0
       refine ext_on_timeDom fun k hk t ht ↦ norm_eq_zero.mp (le_antisymm ?_ (norm_nonneg _))
       have hfin : (⟨k, Nat.lt_succ_of_le hk⟩ : Fin (s + 1)) ∈ Finset.univ := Finset.mem_univ _
       exact (le_sSup_sliceNorm u k hk ht).trans_eq (hall ⟨k, Nat.lt_succ_of_le hk⟩ hfin)
     · rintro rfl
       rw [norm_def]
       refine Finset.sum_eq_zero fun (k : Fin (s + 1)) _ ↦
-        le_antisymm ?_ (sSup_sliceNorm_nonneg 0 k.1 (Nat.lt_succ_iff.mp k.isLt))
-      refine csSup_le ⟨‖(0 : SpacetimeSobolev Ω s T).slice k.1 (Nat.lt_succ_iff.mp k.isLt) 0‖, 0,
+        le_antisymm ?_ (sSup_sliceNorm_nonneg 0 k.val (Nat.lt_succ_iff.mp k.isLt))
+      refine csSup_le ⟨‖(0 : SpacetimeSobolev Ω s T).slice k.val (Nat.lt_succ_iff.mp k.isLt) 0‖, 0,
         ⟨le_rfl, le_max_left 0 T⟩, rfl⟩ ?_
       rintro _ ⟨t, _, rfl⟩
       simp
@@ -783,8 +788,8 @@ theorem norm_slice_le (u : SpacetimeSobolev Ω s T) (k : ℕ) (hk : k ≤ s) (t 
     let idx : Fin (s + 1) := ⟨k, Nat.lt_succ_of_le hk⟩
     have hsingle := Finset.single_le_sum
       (f := fun j : Fin (s + 1) ↦
-        sSup ((fun t ↦ ‖u.slice j.1 (Nat.lt_succ_iff.mp j.isLt) t‖) '' Set.Icc 0 (max 0 T)))
-      (fun (j : Fin (s + 1)) _ ↦ sSup_sliceNorm_nonneg u j.1 (Nat.lt_succ_iff.mp j.isLt))
+        sSup ((fun t ↦ ‖u.slice j.val (Nat.lt_succ_iff.mp j.isLt) t‖) '' Set.Icc 0 (max 0 T)))
+      (fun (j : Fin (s + 1)) _ ↦ sSup_sliceNorm_nonneg u j.val (Nat.lt_succ_iff.mp j.isLt))
       (Finset.mem_univ idx)
     exact (le_sSup_sliceNorm u k hk hτ).trans hsingle
   rcases lt_trichotomy t 0 with ht0 | rfl | ht_pos
@@ -1003,9 +1008,9 @@ theorem norm_const (w : Wkp (volume : Measure E3) Ω 2 s) :
   have hnonempty : (Set.Icc (0 : ℝ) (max 0 T)).Nonempty := ⟨0, le_rfl, le_max_left 0 T⟩
   rw [norm_def, Fin.sum_univ_succ]
   have h0 :
-      sSup ((fun t ↦ ‖(const (T := T) w).slice (0 : Fin (s + 1)).1
+      sSup ((fun t ↦ ‖(const (T := T) w).slice (0 : Fin (s + 1)).val
         (Nat.lt_succ_iff.mp (0 : Fin (s + 1)).isLt) t‖) '' Set.Icc 0 (max 0 T)) = ‖w‖ := by
-    have hfun : (fun t : ℝ ↦ ‖(const (T := T) w).slice (0 : Fin (s + 1)).1
+    have hfun : (fun t : ℝ ↦ ‖(const (T := T) w).slice (0 : Fin (s + 1)).val
         (Nat.lt_succ_iff.mp (0 : Fin (s + 1)).isLt) t‖) = fun _ ↦ ‖w‖ := by
       ext t
       exact congrArg norm (const_slice_zero w (Nat.zero_le s) t)
@@ -1018,7 +1023,7 @@ theorem norm_const (w : Wkp (volume : Measure E3) Ω 2 s) :
         ‖(const (T := T) w).slice i.succ (Nat.lt_succ_iff.mp i.succ.isLt) t‖) = fun _ ↦ 0 := by
       ext t
       exact (congrArg norm
-        (const_slice_succ w i.1 (Nat.lt_succ_iff.mp i.succ.isLt) t)).trans norm_zero
+        (const_slice_succ w i.val (Nat.lt_succ_iff.mp i.succ.isLt) t)).trans norm_zero
     rw [hfun, hnonempty.image_const, csSup_singleton]
   rw [h0, htail, add_zero]
 

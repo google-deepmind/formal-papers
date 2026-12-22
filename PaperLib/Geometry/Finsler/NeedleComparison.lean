@@ -27,7 +27,7 @@ axioms without axiomatic pillars.
   `PaperLib.FinslerGeometry.FinslerNeedle.cdf`: needle density `h(t) = exp(-τ(t)) * J(t)`,
   parameter measure, pushed-forward manifold measure, and normalized CDF.
 - `PaperLib.FinslerGeometry.FinslerNeedleDecomposition`: a measurable disintegration of
-  `𝔪.restrict transportSet` into Finsler needles balancing a measurable function `f : M → ℝ`.
+  `𝔪.restrict transportSet` into Finsler needles balancing a measurable function `f: M → ℝ`.
 - `PaperLib.FinslerGeometry.needleRightThickening`: one-sided `ε`-thickening along a needle.
 
 ## Main results
@@ -47,7 +47,7 @@ axioms without axiomatic pillars.
 - S. Ohta, *Comparison Finsler Geometry*, Springer Monographs in Mathematics, Springer, 2021,
   Chapters 14–15, DOI `10.1007/978-3-030-80650-7`.
 -
-  (`\label{sec:finsler-needle-comparison}`).
+.
 
 Proved entirely under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 -/

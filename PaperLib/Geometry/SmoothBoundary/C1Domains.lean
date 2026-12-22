@@ -44,10 +44,18 @@ are proved in the companion module `PaperLib.Geometry.SmoothBoundary.C1Normals`.
 * `EuclideanDomain.isC1BoundedDomain_union_of_disjoint_closures`,
   `EuclideanDomain.IsC1BoundedDomain.affineIsometryEquiv_image`,
   `EuclideanDomain.isC1BoundedDomain_affineIsometryEquiv_image_iff`
-* `EuclideanDomain.not_isC1ConnectedDomain_empty`,
+* `EuclideanDomain.isC1BoundedDomain_empty`,
+  `EuclideanDomain.not_isC1ConnectedDomain_empty`,
   `EuclideanDomain.not_isC1BoundedDomain_closedBall`,
-  `EuclideanDomain.not_isC1BoundedDomain_halfSpace`
+  `EuclideanDomain.not_isC1BoundedDomain_halfSpace`,
+  `EuclideanDomain.not_isC1BoundedDomain_univ`
 * `EuclideanDomain.c1NonSmoothDomain`, `EuclideanDomain.isC1ConnectedDomain_c1NonSmoothDomain`
+
+## References
+
+* Mohamed Camil Belhadjoudja, *Backstepping Control of First-Order Hyperbolic Equations in
+  Arbitrary Dimensions with Non-Trapping Characteristics*, arXiv:2605.25217 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -271,9 +279,11 @@ theorem isC1BoundedDomain_of_sublevel {φ : EuclideanSpace ℝ (Fin n) → ℝ} 
   refine ⟨Set.univ, fun x ↦ φ x - c, isOpen_univ, Set.mem_univ x₀, hφ.sub contDiff_const,
     sub_eq_zero.mpr hval, ?_, by ext x; simp⟩
   have hgrad : gradient (fun x ↦ φ x - c) x₀ = gradient φ x₀ := by
-    have hsub : (fun x ↦ φ x - c) = φ - fun _ ↦ c := rfl
-    rw [hsub, TauCeti.gradient_sub (hφ.differentiable one_ne_zero x₀) (differentiableAt_const c)]
-    simp [gradient]
+    have hfd : HasFDerivAt (fun x ↦ φ x - c)
+        (InnerProductSpace.toDual ℝ _ (gradient φ x₀)) x₀ :=
+      (hasGradientAt_iff_hasFDerivAt.mp
+        (hφ.differentiable one_ne_zero x₀).hasGradientAt).sub_const c
+    exact (hasGradientAt_iff_hasFDerivAt.mpr hfd).gradient
   rw [hgrad]
   exact hreg x₀ hval
 
@@ -416,6 +426,12 @@ theorem isC1BoundedDomain_affineIsometryEquiv_image_iff
   ext x
   simp
 
+/-- Positive witness (degenerate case): the empty set is vacuously a `C¹`-bounded domain. -/
+@[simp]
+theorem isC1BoundedDomain_empty :
+    IsC1BoundedDomain (∅ : Set (EuclideanSpace ℝ (Fin n))) :=
+  ⟨isOpen_empty, isBounded_empty, by simp⟩
+
 /-- Negative witness: the empty set is not a `C¹`-connected domain. -/
 theorem not_isC1ConnectedDomain_empty :
     ¬ IsC1ConnectedDomain (∅ : Set (EuclideanSpace ℝ (Fin n))) :=
@@ -462,6 +478,20 @@ theorem not_isC1BoundedDomain_halfSpace (hn : 0 < n) :
     rw [PiLp.smul_apply, smul_eq_mul, he₀_coord, mul_one]
     linarith [le_max_right R 0]
   have hv_ball : ‖v‖ ≤ R := by simpa [mem_closedBall] using hR hv_mem
+  have hv_norm : ‖v‖ = max R 0 + 1 := by
+    rw [norm_smul, he₀_norm, mul_one, Real.norm_of_nonneg]
+    linarith [le_max_right R 0]
+  linarith [le_max_left R 0]
+
+/-- Negative witness: `Set.univ` is unbounded and thus not a `C¹`-bounded domain (`n ≥ 1`). -/
+theorem not_isC1BoundedDomain_univ (hn : 1 ≤ n) :
+    ¬ IsC1BoundedDomain (Set.univ : Set (EuclideanSpace ℝ (Fin n))) := by
+  intro h
+  obtain ⟨R, hR⟩ := (Metric.isBounded_iff_subset_closedBall 0).mp h.isBounded
+  let e₀ : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single ⟨0, hn⟩ 1
+  have he₀_norm : ‖e₀‖ = 1 := by simp [e₀]
+  let v : EuclideanSpace ℝ (Fin n) := (max R 0 + 1) • e₀
+  have hv_ball : ‖v‖ ≤ R := by simpa [mem_closedBall] using hR (mem_univ v)
   have hv_norm : ‖v‖ = max R 0 + 1 := by
     rw [norm_smul, he₀_norm, mul_one, Real.norm_of_nonneg]
     linarith [le_max_right R 0]

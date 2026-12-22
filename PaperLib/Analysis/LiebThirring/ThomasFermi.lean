@@ -30,6 +30,11 @@ identity $a b^x = \frac{x^x}{(1+x)^{1+x}} \inf_{\lambda > 0} \lambda^{-x}(a + \l
   exact scaling optimization yielding $C_d^{\mathrm{TF}} / M^{2/d}$.
 * `LiebThirring.rpow_mul_le_weighted_sum`, `LiebThirring.rpow_mul_eq_weighted_sum_opt`,
   `LiebThirring.rpow_mul_eq_sInf_weighted_sum`: elementary Young/power infimum identity.
+
+## References
+
+* Robert Seiringer, Jan Philip Solovej, *A simple approach to Lieb--Thirring type inequalities*,
+  arXiv:2303.04504 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -331,7 +336,7 @@ end ScalingOptimization
 
 section WeightedSumInfimum
 
-/-- Elementary weighted-sum upper bound (`\label{claim}`): for `a, b, x, lam > 0`,
+/-- Elementary weighted-sum upper bound: for `a, b, x, lam > 0`,
 $$a b^x \le \frac{x^x}{(1+x)^{1+x}} \lambda^{-x} (a + \lambda b)^{1+x}.$$ -/
 theorem rpow_mul_le_weighted_sum {a b x lam : ℝ} (ha : 0 < a) (hb : 0 < b) (hx : 0 < x)
     (hlam : 0 < lam) :
@@ -391,7 +396,7 @@ theorem rpow_mul_eq_weighted_sum_opt {a b x : ℝ} (ha : 0 < a) (hb : 0 < b) (hx
           ((1 + x) ^ (1 + x) * a ^ (1 + x)) := by
         field_simp
 
-/-- Infimum characterization (`\label{claim}`): for `a, b, x > 0`,
+/-- Infimum characterization: for `a, b, x > 0`,
 $$a b^x = \frac{x^x}{(1+x)^{1+x}} \inf_{\lambda > 0} \lambda^{-x} (a + \lambda b)^{1+x}.$$ -/
 theorem rpow_mul_eq_sInf_weighted_sum {a b x : ℝ} (ha : 0 < a) (hb : 0 < b) (hx : 0 < x) :
     a * b ^ x =

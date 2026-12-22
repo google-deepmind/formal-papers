@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
-public import PaperLib.Statistics.LinearModel.MultipleOLS
+public import PaperLib.Statistics.LinearModel.FrischWaughLovell
 public import PaperLib.Statistics.LinearModel.SimpleOLS
 
 /-!
@@ -10,7 +10,9 @@ public import PaperLib.Statistics.LinearModel.SimpleOLS
 Reusable finite-sample linear-model algebra for partitioned design matrices
 `Matrix.fromCols X Z : Matrix ι (κ ⊕ μ) ℝ`, single-column matrices `singleCol d : Matrix ι Unit ℝ`,
 homoskedastic covariance matrices, standard errors, `t`-statistics, partial $R^2$, and the
-Cinelli--Hazlett omitted-variable-bias (OVB) bounds and exact identities in `ProbabilityTheory`.
+Cinelli--Hazlett omitted-variable-bias (OVB) bounds and exact identities in `ProbabilityTheory`,
+building on `ProbabilityTheory.residualMaker` and the Frisch--Waugh--Lovell theorem in
+`PaperLib.Statistics.LinearModel.FrischWaughLovell`.
 
 ## Main declarations
 - `multipleOlsRSS`, `multipleOlsResidualVar`, `multipleOlsCovMatrix`, `multipleOlsSE`,
@@ -23,10 +25,15 @@ Cinelli--Hazlett omitted-variable-bias (OVB) bounds and exact identities in `Pro
 - `olsPartialR2`, `samplePartialR2`, `samplePartialR2_eq_olsPartialR2`, `olsPartialR2_submatrix_le`,
   `olsPartialR2_singleCol`, `abs_sub_multipleOlsEstimate_fromCols_le`,
   `abs_sub_multipleOlsEstimate_fromCols_singleCol_eq`, `multipleOlsSE_fromCols_eq`,
-  `multipleOlsSE_fromCols_singleCol_eq`, `partitionedOls_fin_five_ovb_witness`: partial $R^2$, OVB
-  bounds and exact identities, and concrete `Fin 5` witness.
+  `multipleOlsSE_fromCols_singleCol_eq`: partial $R^2$, OVB bounds and exact identities.
+
+## References
+
+* Danielle Tsao, Ronan Perry, Carlos Cinelli, *On the minimum strength of (unobserved)
+  covariates to overturn an insignificant result*, arXiv:2408.13901 (2024) (source licensed
+  under CC BY 4.0).
 -/
-@[expose] public section
+public section
 open scoped Matrix
 namespace ProbabilityTheory
 
@@ -38,10 +45,10 @@ noncomputable def multipleOlsRSS (X : Matrix ι κ ℝ) (y : ι → ℝ) : ℝ :
   ∑ i : ι, multipleOlsResidual X y i ^ 2
 
 lemma multipleOlsRSS_def (X : Matrix ι κ ℝ) (y : ι → ℝ) :
-    multipleOlsRSS X y = ∑ i : ι, multipleOlsResidual X y i ^ 2 := rfl
+    multipleOlsRSS X y = ∑ i : ι, multipleOlsResidual X y i ^ 2 := by rfl
 
 @[simp, grind =] lemma multipleOlsRSS_apply (X : Matrix ι κ ℝ) (y : ι → ℝ) :
-    multipleOlsRSS X y = ∑ i : ι, multipleOlsResidual X y i ^ 2 := rfl
+    multipleOlsRSS X y = ∑ i : ι, multipleOlsResidual X y i ^ 2 := by rfl
 
 /-- Nonnegativity of `multipleOlsRSS X y`. -/
 lemma multipleOlsRSS_nonneg (X : Matrix ι κ ℝ) (y : ι → ℝ) : 0 ≤ multipleOlsRSS X y :=
@@ -66,11 +73,11 @@ noncomputable def multipleOlsResidualVar (X : Matrix ι κ ℝ) (y : ι → ℝ)
   multipleOlsRSS X y / ((Fintype.card ι : ℝ) - (Fintype.card κ : ℝ))
 
 lemma multipleOlsResidualVar_def (X : Matrix ι κ ℝ) (y : ι → ℝ) : multipleOlsResidualVar X y =
-    multipleOlsRSS X y / ((Fintype.card ι : ℝ) - (Fintype.card κ : ℝ)) := rfl
+    multipleOlsRSS X y / ((Fintype.card ι : ℝ) - (Fintype.card κ : ℝ)) := by rfl
 
 @[simp, grind =] lemma multipleOlsResidualVar_apply (X : Matrix ι κ ℝ) (y : ι → ℝ) :
     multipleOlsResidualVar X y =
-      multipleOlsRSS X y / ((Fintype.card ι : ℝ) - (Fintype.card κ : ℝ)) := rfl
+      multipleOlsRSS X y / ((Fintype.card ι : ℝ) - (Fintype.card κ : ℝ)) := by rfl
 
 /-- Nonnegativity of `multipleOlsResidualVar X y` when `Fintype.card κ < Fintype.card ι`. -/
 lemma multipleOlsResidualVar_nonneg (hcard : Fintype.card κ < Fintype.card ι)
@@ -87,20 +94,20 @@ noncomputable def multipleOlsCovMatrix (X : Matrix ι κ ℝ) (y : ι → ℝ) :
   multipleOlsResidualVar X y • (gramMatrix X)⁻¹
 
 lemma multipleOlsCovMatrix_def (X : Matrix ι κ ℝ) (y : ι → ℝ) :
-    multipleOlsCovMatrix X y = multipleOlsResidualVar X y • (gramMatrix X)⁻¹ := rfl
+    multipleOlsCovMatrix X y = multipleOlsResidualVar X y • (gramMatrix X)⁻¹ := by rfl
 
 @[simp, grind =] lemma multipleOlsCovMatrix_apply (X : Matrix ι κ ℝ) (y : ι → ℝ) (j k : κ) :
-    multipleOlsCovMatrix X y j k = multipleOlsResidualVar X y * (gramMatrix X)⁻¹ j k := rfl
+    multipleOlsCovMatrix X y j k = multipleOlsResidualVar X y * (gramMatrix X)⁻¹ j k := by rfl
 
 /-- Homoskedastic standard error $\mathrm{SE}(X, y)_j = \sqrt{\widehat{\Sigma}(X, y)_{j, j}}$. -/
 noncomputable def multipleOlsSE (X : Matrix ι κ ℝ) (y : ι → ℝ) (j : κ) : ℝ :=
   √(multipleOlsCovMatrix X y j j)
 
 lemma multipleOlsSE_def (X : Matrix ι κ ℝ) (y : ι → ℝ) :
-    multipleOlsSE X y = fun j ↦ √(multipleOlsCovMatrix X y j j) := rfl
+    multipleOlsSE X y = fun j ↦ √(multipleOlsCovMatrix X y j j) := by rfl
 
 @[simp, grind =] lemma multipleOlsSE_apply (X : Matrix ι κ ℝ) (y : ι → ℝ) (j : κ) :
-    multipleOlsSE X y j = √(multipleOlsCovMatrix X y j j) := rfl
+    multipleOlsSE X y j = √(multipleOlsCovMatrix X y j j) := by rfl
 
 /-- Nonnegativity of `multipleOlsSE X y j`. -/
 lemma multipleOlsSE_nonneg (X : Matrix ι κ ℝ) (y : ι → ℝ) (j : κ) : 0 ≤ multipleOlsSE X y j :=
@@ -111,10 +118,12 @@ noncomputable def multipleOlsTStat (X : Matrix ι κ ℝ) (y : ι → ℝ) (j : 
   (multipleOlsEstimate X y j - θ₀) / multipleOlsSE X y j
 
 lemma multipleOlsTStat_def (X : Matrix ι κ ℝ) (y : ι → ℝ) (j : κ) (θ₀ : ℝ) :
-    multipleOlsTStat X y j θ₀ = (multipleOlsEstimate X y j - θ₀) / multipleOlsSE X y j := rfl
+    multipleOlsTStat X y j θ₀ = (multipleOlsEstimate X y j - θ₀) / multipleOlsSE X y j := by
+  rfl
 
 @[simp, grind =] lemma multipleOlsTStat_apply (X : Matrix ι κ ℝ) (y : ι → ℝ) (j : κ) (θ₀ : ℝ) :
-    multipleOlsTStat X y j θ₀ = (multipleOlsEstimate X y j - θ₀) / multipleOlsSE X y j := rfl
+    multipleOlsTStat X y j θ₀ = (multipleOlsEstimate X y j - θ₀) / multipleOlsSE X y j := by
+  rfl
 end MultipleOLSInferenceDefs
 /-! ### Column-Reindexing Invariance and Equivariance -/
 section ColumnReindexing
@@ -271,8 +280,8 @@ variable {ι κ μ : Type*} [Fintype κ]
 /-- Design matrix `X` includes an intercept if `fun _ ↦ 1` lies in its column space. -/
 def HasIntercept (X : Matrix ι κ ℝ) : Prop := ∃ c : κ → ℝ, X *ᵥ c = fun _ ↦ 1
 
-@[simp, grind =] lemma hasIntercept_iff (X : Matrix ι κ ℝ) :
-    HasIntercept X ↔ ∃ c : κ → ℝ, X *ᵥ c = fun _ ↦ 1 := Iff.rfl
+@[grind =] lemma hasIntercept_iff (X : Matrix ι κ ℝ) :
+    HasIntercept X ↔ ∃ c : κ → ℝ, X *ᵥ c = fun _ ↦ 1 := by rfl
 variable [Fintype μ]
 /-- Horizontal concatenation on the right preserves `HasIntercept`. -/
 theorem HasIntercept.fromCols_left {X : Matrix ι κ ℝ} (hX : HasIntercept X) (Z : Matrix ι μ ℝ) :
@@ -292,9 +301,10 @@ variable {ι κ μ : Type*}
 /-- Single-column matrix `Matrix ι Unit ℝ` associated to a vector `d : ι → ℝ`. -/
 def singleCol (d : ι → ℝ) : Matrix ι Unit ℝ := Matrix.of fun i _ ↦ d i
 
-lemma singleCol_def (d : ι → ℝ) : singleCol d = Matrix.of fun i _ ↦ d i := rfl
+lemma singleCol_def (d : ι → ℝ) : singleCol d = Matrix.of fun i _ ↦ d i := by rfl
 
-@[simp, grind =] lemma singleCol_apply (d : ι → ℝ) (i : ι) (u : Unit) : singleCol d i u = d i := rfl
+@[simp, grind =] lemma singleCol_apply (d : ι → ℝ) (i : ι) (u : Unit) :
+    singleCol d i u = d i := by rfl
 
 @[simp, grind =] lemma singleCol_mulVec (d : ι → ℝ) (v : Unit → ℝ) :
     singleCol d *ᵥ v = v () • d := by ext i; simp [Matrix.mulVec, dotProduct, mul_comm]
@@ -352,49 +362,46 @@ private lemma multipleOlsEstimate_singleCol_apply (r y : ι → ℝ) :
     Finset.sum_singleton, gramMatrix_singleCol_inv_apply, div_eq_inv_mul]
   simp [Matrix.mulVec, dotProduct]
 
-/-- Columnwise OLS residualization $M_X Z = Z - X(X^{\mathsf{T}} X)^{-1} X^{\mathsf{T}} Z$. -/
+/-- Columnwise OLS residualization $M_X Z = M(X) Z = Z - X(X^{\mathsf{T}} X)^{-1} X^{\mathsf{T}} Z$.
+-/
 noncomputable def residualizeMatrix (X : Matrix ι κ ℝ) (Z : Matrix ι μ ℝ) : Matrix ι μ ℝ :=
-  Matrix.of fun i l ↦ multipleOlsResidual X (fun i' ↦ Z i' l) i
+  let _ := Classical.decEq ι
+  residualMaker X * Z
+
+private lemma residualizeMatrix_eq_residualMaker_mul [DecidableEq ι] (X : Matrix ι κ ℝ)
+    (Z : Matrix ι μ ℝ) : residualizeMatrix X Z = residualMaker X * Z := by
+  unfold residualizeMatrix
+  rw [Subsingleton.elim (Classical.decEq ι) ‹DecidableEq ι›]
 
 lemma residualizeMatrix_def (X : Matrix ι κ ℝ) (Z : Matrix ι μ ℝ) :
-    residualizeMatrix X Z = Matrix.of fun i l ↦ multipleOlsResidual X (fun i' ↦ Z i' l) i := rfl
+    residualizeMatrix X Z = Matrix.of fun i l ↦ multipleOlsResidual X (fun i' ↦ Z i' l) i := by
+  classical
+  ext i l
+  rw [residualizeMatrix_eq_residualMaker_mul]
+  change (residualMaker X *ᵥ fun i' ↦ Z i' l) i = _
+  rw [residualMaker_mulVec]
+  rfl
 
 @[simp, grind =] lemma residualizeMatrix_apply (X : Matrix ι κ ℝ) (Z : Matrix ι μ ℝ)
-    (i : ι) (l : μ) : residualizeMatrix X Z i l = multipleOlsResidual X (fun i' ↦ Z i' l) i := rfl
+    (i : ι) (l : μ) :
+    residualizeMatrix X Z i l = multipleOlsResidual X (fun i' ↦ Z i' l) i := by
+  rw [residualizeMatrix_def]; rfl
 
 @[simp, grind =] lemma residualizeMatrix_singleCol (X : Matrix ι κ ℝ) (d : ι → ℝ) :
     residualizeMatrix X (singleCol d) = singleCol (multipleOlsResidual X d) := by ext i u; simp
 
-private lemma residualizeMatrix_eq_sub (X : Matrix ι κ ℝ) (Z : Matrix ι μ ℝ) :
-    residualizeMatrix X Z = Z - X * ((gramMatrix X)⁻¹ * (Xᵀ * Z)) := by
-  ext i l; rw [residualizeMatrix_apply, multipleOlsResidual_apply, multipleOlsEstimate_def,
-    Matrix.sub_apply]; simp [Matrix.mulVec, dotProduct, Matrix.mul_apply, Finset.mul_sum]
-
 /-- Orthogonality of `X` and `residualizeMatrix X Z` when `IsUnit (gramMatrix X).det`. -/
 theorem transpose_mul_residualizeMatrix {X : Matrix ι κ ℝ} (hX : IsUnit (gramMatrix X).det)
     (Z : Matrix ι μ ℝ) : Xᵀ * residualizeMatrix X Z = 0 := by
-  ext k l; change (Xᵀ *ᵥ multipleOlsResidual X (fun i' ↦ Z i' l)) k = 0
-  rw [transpose_mulVec_multipleOlsResidual hX, Pi.zero_apply]
+  classical
+  rw [residualizeMatrix_eq_residualMaker_mul, ← Matrix.mul_assoc,
+    transpose_mul_residualMaker hX, Matrix.zero_mul]
 
-private lemma transpose_residualizeMatrix_mul_right {X : Matrix ι κ ℝ}
-    (hX : IsUnit (gramMatrix X).det) (Z : Matrix ι μ ℝ) :
-    Zᵀ * residualizeMatrix X Z = gramMatrix (residualizeMatrix X Z) := by
-  have hZX : Z = residualizeMatrix X Z + X * ((gramMatrix X)⁻¹ * (Xᵀ * Z)) := by
-    rw [residualizeMatrix_eq_sub, sub_add_cancel]
-  conv_lhs => arg 1; rw [hZX]
-  rw [Matrix.transpose_add, Matrix.add_mul, ← gramMatrix_def, Matrix.transpose_mul,
-    Matrix.mul_assoc, transpose_mul_residualizeMatrix hX Z, Matrix.mul_zero, add_zero]
 variable [Fintype μ]
 private lemma residualizeMatrix_mulVec (X : Matrix ι κ ℝ) (Z : Matrix ι μ ℝ) (u : μ → ℝ) :
     residualizeMatrix X Z *ᵥ u = multipleOlsResidual X (Z *ᵥ u) := by
-  rw [residualizeMatrix_eq_sub, Matrix.sub_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-    ← Matrix.mulVec_mulVec, ← multipleOlsEstimate_def]; rfl
-
-private lemma fromCols_mulVec_decomp (X : Matrix ι κ ℝ) (Z : Matrix ι μ ℝ)
-    (v : κ → ℝ) (u : μ → ℝ) : Matrix.fromCols X Z *ᵥ Sum.elim v u =
-      X *ᵥ (v + multipleOlsEstimate X (Z *ᵥ u)) + residualizeMatrix X Z *ᵥ u := by
-  rw [Matrix.fromCols_mulVec_sumElim, Matrix.mulVec_add, residualizeMatrix_mulVec]
-  ext i; simp [multipleOlsResidual_apply]
+  classical
+  rw [residualizeMatrix_eq_residualMaker_mul, ← Matrix.mulVec_mulVec, residualMaker_mulVec]
 end ResidualizeMatrixDefs
 
 section PartitionedTheory
@@ -403,39 +410,9 @@ variable {ι κ μ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ] [Fintype 
 theorem isUnit_det_gramMatrix_fromCols_iff (X : Matrix ι κ ℝ) (Z : Matrix ι μ ℝ) :
     IsUnit (gramMatrix (Matrix.fromCols X Z)).det ↔
       IsUnit (gramMatrix X).det ∧ IsUnit (gramMatrix (residualizeMatrix X Z)).det := by
-  rw [isUnit_det_gramMatrix_iff_injective, isUnit_det_gramMatrix_iff_injective,
-    isUnit_det_gramMatrix_iff_injective]
-  refine ⟨fun hinj ↦ ⟨fun v₁ v₂ hv ↦ ?_, fun u₁ u₂ hu ↦ ?_⟩, fun ⟨hX_inj, hM_inj⟩ w₁ w₂ hw ↦ ?_⟩
-  · have h := hinj (a₁ := Sum.elim v₁ 0) (a₂ := Sum.elim v₂ 0) (by
-      rw [Matrix.fromCols_mulVec_sumElim, Matrix.fromCols_mulVec_sumElim, hv])
-    ext k; exact congrFun h (Sum.inl k)
-  · set u := u₁ - u₂
-    have hu0 : residualizeMatrix X Z *ᵥ u = 0 := by rw [Matrix.mulVec_sub, hu, sub_self]
-    have hker : Matrix.fromCols X Z *ᵥ Sum.elim (-multipleOlsEstimate X (Z *ᵥ u)) u =
-        Matrix.fromCols X Z *ᵥ 0 := by
-      rw [fromCols_mulVec_decomp, neg_add_cancel, Matrix.mulVec_zero, zero_add, hu0,
-        Matrix.mulVec_zero]
-    ext l; exact sub_eq_zero.mp (congrFun (hinj hker) (Sum.inr l))
-  · have hX := (isUnit_det_gramMatrix_iff_injective X).mpr hX_inj
-    set v := (w₁ - w₂) ∘ Sum.inl; set u := (w₁ - w₂) ∘ Sum.inr
-    have hsum : Matrix.fromCols X Z *ᵥ Sum.elim v u = 0 := by
-      rw [show Sum.elim v u = w₁ - w₂ by ext (k | l) <;> rfl, Matrix.mulVec_sub, hw, sub_self]
-    rw [fromCols_mulVec_decomp] at hsum
-    have htop : gramMatrix X *ᵥ (v + multipleOlsEstimate X (Z *ᵥ u)) = 0 := by
-      have hmul := congrArg (Xᵀ *ᵥ ·) hsum
-      rwa [Matrix.mulVec_add, Matrix.mulVec_mulVec, ← gramMatrix_def, Matrix.mulVec_mulVec,
-        transpose_mul_residualizeMatrix hX Z, Matrix.zero_mulVec, add_zero,
-        Matrix.mulVec_zero] at hmul
-    have hv_plus : v + multipleOlsEstimate X (Z *ᵥ u) = 0 :=
-      hX_inj (by rw [(gramMatrix_mulVec_eq_zero_iff X _).mp htop, Matrix.mulVec_zero])
-    rw [hv_plus, Matrix.mulVec_zero, zero_add] at hsum
-    have hu0 : u = 0 := hM_inj (by rw [hsum, Matrix.mulVec_zero])
-    have hv0 : v = 0 := by
-      rwa [hu0, Matrix.mulVec_zero, show (0 : ι → ℝ) = (0 : ℝ) • 0 by simp,
-        multipleOlsEstimate_smul, zero_smul, add_zero] at hv_plus
-    ext (k | l)
-    · exact sub_eq_zero.mp (congrFun hv0 k)
-    · exact sub_eq_zero.mp (congrFun hu0 l)
+  classical
+  rw [fromCols_swap_eq_submatrix Z X, isUnit_det_gramMatrix_submatrix_equiv,
+    isUnit_det_gramMatrix_fromCols_residualMaker_iff Z X, residualizeMatrix_eq_residualMaker_mul]
 
 /-- Symmetric block full-rank equivalence for `Matrix.fromCols Z X`. -/
 theorem isUnit_det_gramMatrix_fromCols_right_iff (X : Matrix ι κ ℝ) (Z : Matrix ι μ ℝ) :
@@ -449,51 +426,18 @@ theorem multipleOlsEstimate_residualizeMatrix_multipleOlsResidual {X : Matrix ι
     (hX : IsUnit (gramMatrix X).det) (Z : Matrix ι μ ℝ) (y : ι → ℝ) :
     multipleOlsEstimate (residualizeMatrix X Z) (multipleOlsResidual X y) =
       multipleOlsEstimate (residualizeMatrix X Z) y := by
-  have hMX : (residualizeMatrix X Z)ᵀ * X = 0 := by
-    rw [← Matrix.transpose_zero, ← transpose_mul_residualizeMatrix hX Z, Matrix.transpose_mul,
-      Matrix.transpose_transpose]
-  rw [multipleOlsEstimate_def, multipleOlsEstimate_def]
-  congr 1; change _ *ᵥ (y - X *ᵥ multipleOlsEstimate X y) = _
-  rw [Matrix.mulVec_sub, Matrix.mulVec_mulVec, hMX, Matrix.zero_mulVec, sub_zero]
-
-private lemma multipleOlsEstimate_fromCols_eq_sumElim {X : Matrix ι κ ℝ} {Z : Matrix ι μ ℝ}
-    (hXZ : IsUnit (gramMatrix (Matrix.fromCols X Z)).det) (y : ι → ℝ) :
-    multipleOlsEstimate (Matrix.fromCols X Z) y = Sum.elim (multipleOlsEstimate X y -
-      multipleOlsEstimate X (Z *ᵥ multipleOlsEstimate (residualizeMatrix X Z) y))
-      (multipleOlsEstimate (residualizeMatrix X Z) y) := by
-  obtain ⟨hX, hZ⟩ := (isUnit_det_gramMatrix_fromCols_iff X Z).mp hXZ
-  set M := residualizeMatrix X Z; set γ := multipleOlsEstimate M y
-  set β := multipleOlsEstimate X y - multipleOlsEstimate X (Z *ᵥ γ)
-  have herr : y - Matrix.fromCols X Z *ᵥ Sum.elim β γ =
-      multipleOlsResidual M (multipleOlsResidual X y) := by
-    rw [fromCols_mulVec_decomp, sub_add_cancel]; ext i
-    rw [Pi.sub_apply, Pi.add_apply, multipleOlsResidual_apply M,
-      multipleOlsEstimate_residualizeMatrix_multipleOlsResidual hX Z y,
-      multipleOlsResidual_apply X]; ring
-  have he_X : Xᵀ *ᵥ multipleOlsResidual M (multipleOlsResidual X y) = 0 := by
-    change Xᵀ *ᵥ (_ - M *ᵥ _) = 0
-    rw [Matrix.mulVec_sub, transpose_mulVec_multipleOlsResidual hX y, Matrix.mulVec_mulVec,
-      transpose_mul_residualizeMatrix hX Z, Matrix.zero_mulVec, sub_self]
-  have he_Z : Zᵀ *ᵥ multipleOlsResidual M (multipleOlsResidual X y) = 0 := by
-    have hZX : Z = M + X * ((gramMatrix X)⁻¹ * (Xᵀ * Z)) := by
-      change Z = residualizeMatrix X Z + _; rw [residualizeMatrix_eq_sub, sub_add_cancel]
-    conv_lhs => arg 1; rw [hZX]
-    rw [Matrix.transpose_add, Matrix.add_mulVec,
-      transpose_mulVec_multipleOlsResidual hZ (multipleOlsResidual X y), zero_add,
-      Matrix.transpose_mul, ← Matrix.mulVec_mulVec, he_X, Matrix.mulVec_zero]
-  have hnorm : gramMatrix (Matrix.fromCols X Z) *ᵥ Sum.elim β γ = (Matrix.fromCols X Z)ᵀ *ᵥ y := by
-    rw [← sub_eq_zero, gramMatrix_def, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_sub,
-      ← neg_sub y, Matrix.mulVec_neg, herr, Matrix.transpose_fromCols, Matrix.fromRows_mulVec,
-      he_X, he_Z, neg_eq_zero]; ext (k | l) <;> rfl
-  exact ((isMinOn_olsObjective_iff_eq_multipleOlsEstimate hXZ y (Sum.elim β γ)).mp
-    ((isMinOn_olsObjective_iff_normalEq _ y _).mpr hnorm)).symm
+  classical
+  rw [residualizeMatrix_eq_residualMaker_mul, ← residualMaker_mulVec,
+    multipleOlsEstimate_residualMaker_mul_mulVec hX y]
 
 /-- Frisch--Waugh--Lovell coefficient identity (raw response form) on `Matrix.fromCols X Z`. -/
 theorem multipleOlsEstimate_fromCols_inr {X : Matrix ι κ ℝ} {Z : Matrix ι μ ℝ}
     (hXZ : IsUnit (gramMatrix (Matrix.fromCols X Z)).det) (y : ι → ℝ) (l : μ) :
     multipleOlsEstimate (Matrix.fromCols X Z) y (Sum.inr l) =
       multipleOlsEstimate (residualizeMatrix X Z) y l := by
-  rw [multipleOlsEstimate_fromCols_eq_sumElim hXZ y]; rfl
+  classical
+  simpa [residualizeMatrix_eq_residualMaker_mul] using
+    congrFun (multipleOlsEstimate_fromCols_inr_residualMaker hXZ y) l
 
 /-- Frisch--Waugh--Lovell coefficient identity (residualized response form). -/
 theorem multipleOlsEstimate_fromCols_inr_residual {X : Matrix ι κ ℝ} {Z : Matrix ι μ ℝ}
@@ -509,18 +453,38 @@ theorem multipleOlsEstimate_fromCols_inl {X : Matrix ι κ ℝ} {Z : Matrix ι �
     (hXZ : IsUnit (gramMatrix (Matrix.fromCols X Z)).det) (y : ι → ℝ) (k : κ) :
     multipleOlsEstimate (Matrix.fromCols X Z) y (Sum.inl k) = multipleOlsEstimate X y k -
       multipleOlsEstimate X (Z *ᵥ multipleOlsEstimate (residualizeMatrix X Z) y) k := by
-  rw [multipleOlsEstimate_fromCols_eq_sumElim hXZ y]; rfl
+  have hX := isUnit_det_gramMatrix_fromCols_left hXZ
+  set β := multipleOlsEstimate (Matrix.fromCols X Z) y
+  have hnorm := gramMatrix_mulVec_multipleOlsEstimate hXZ y
+  have htop : gramMatrix X *ᵥ (β ∘ Sum.inl) =
+      Xᵀ *ᵥ (y - Z *ᵥ multipleOlsEstimate (residualizeMatrix X Z) y) := by
+    have hinr : β ∘ Sum.inr = multipleOlsEstimate (residualizeMatrix X Z) y :=
+      funext (multipleOlsEstimate_fromCols_inr hXZ y)
+    rw [← hinr, Matrix.mulVec_sub, Matrix.mulVec_mulVec]
+    ext j
+    have hj := congrFun hnorm (Sum.inl j)
+    rw [gramMatrix_def, ← Matrix.mulVec_mulVec, Matrix.transpose_fromCols,
+      Matrix.fromRows_mulVec, Matrix.fromRows_mulVec, Matrix.fromCols_mulVec] at hj
+    simp only [Sum.elim_inl, Matrix.mulVec_add, Pi.add_apply] at hj
+    rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, ← gramMatrix_def] at hj
+    exact eq_sub_of_add_eq hj
+  have hinv := congrArg (gramMatrix X)⁻¹.mulVec htop
+  rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hX, Matrix.one_mulVec,
+    Matrix.mulVec_sub Xᵀ, Matrix.mulVec_sub (gramMatrix X)⁻¹,
+    ← multipleOlsEstimate_def, ← multipleOlsEstimate_def] at hinv
+  exact congrFun hinv k
 
 /-- Frisch--Waugh--Lovell residual identity on `Matrix.fromCols X Z`. -/
 theorem multipleOlsResidual_fromCols {X : Matrix ι κ ℝ} {Z : Matrix ι μ ℝ}
     (hXZ : IsUnit (gramMatrix (Matrix.fromCols X Z)).det) (y : ι → ℝ) :
     multipleOlsResidual (Matrix.fromCols X Z) y =
       multipleOlsResidual (residualizeMatrix X Z) (multipleOlsResidual X y) := by
-  obtain ⟨hX, _⟩ := (isUnit_det_gramMatrix_fromCols_iff X Z).mp hXZ; ext i
-  rw [multipleOlsResidual_apply, multipleOlsEstimate_fromCols_eq_sumElim hXZ y,
-    fromCols_mulVec_decomp, sub_add_cancel, Pi.add_apply, multipleOlsResidual_apply,
-    multipleOlsEstimate_residualizeMatrix_multipleOlsResidual hX Z y, multipleOlsResidual_apply]
-  ring
+  classical
+  have hZX : IsUnit (gramMatrix (Matrix.fromCols Z X)).det := by
+    rwa [fromCols_swap_eq_submatrix Z X, isUnit_det_gramMatrix_submatrix_equiv] at hXZ
+  rw [fromCols_swap_eq_submatrix Z X, multipleOlsResidual_submatrix_equiv]
+  simpa [residualizeMatrix_eq_residualMaker_mul, residualMaker_mulVec] using
+    multipleOlsResidual_fromCols_residualMaker hZX y
 
 /-- Partitioned Pythagorean decomposition of `multipleOlsRSS` on `Matrix.fromCols X Z`. -/
 theorem multipleOlsRSS_eq_fromCols_add_fitted {X : Matrix ι κ ℝ} {Z : Matrix ι μ ℝ}
@@ -545,24 +509,9 @@ theorem gramMatrix_fromCols_inv_inr {X : Matrix ι κ ℝ} {Z : Matrix ι μ ℝ
     (hXZ : IsUnit (gramMatrix (Matrix.fromCols X Z)).det) (l₁ l₂ : μ) :
     (gramMatrix (Matrix.fromCols X Z))⁻¹ (Sum.inr l₁) (Sum.inr l₂) =
       (gramMatrix (residualizeMatrix X Z))⁻¹ l₁ l₂ := by
-  obtain ⟨hX, hZ⟩ := (isUnit_det_gramMatrix_fromCols_iff X Z).mp hXZ
-  set M := residualizeMatrix X Z; set b : μ → ℝ := Pi.single l₂ (1 : ℝ)
-  set u : μ → ℝ := (gramMatrix M)⁻¹ *ᵥ b; set v : κ → ℝ := -multipleOlsEstimate X (Z *ᵥ u)
-  have hmul : gramMatrix (Matrix.fromCols X Z) *ᵥ Sum.elim v u = Sum.elim (0 : κ → ℝ) b := by
-    rw [gramMatrix_def, ← Matrix.mulVec_mulVec, fromCols_mulVec_decomp, neg_add_cancel,
-      Matrix.mulVec_zero, zero_add, Matrix.transpose_fromCols, Matrix.fromRows_mulVec,
-      Matrix.mulVec_mulVec, transpose_mul_residualizeMatrix hX Z, Matrix.zero_mulVec,
-      Matrix.mulVec_mulVec, transpose_residualizeMatrix_mul_right hX Z]
-    congr 1; rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hZ, Matrix.one_mulVec]
-  have hinv : Sum.elim v u = (gramMatrix (Matrix.fromCols X Z))⁻¹ *ᵥ Sum.elim (0 : κ → ℝ) b := by
-    rw [← hmul, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hXZ, Matrix.one_mulVec]
-  have hsingle : Sum.elim (0 : κ → ℝ) b = Pi.single (Sum.inr l₂) (1 : ℝ) := by
-    ext (k | l)
-    · simp
-    · simp [b, Pi.single_apply]
-  have heval := congrFun hinv (Sum.inr l₁)
-  rw [Sum.elim_inr, hsingle, Matrix.mulVec_single_one] at heval
-  exact heval.symm.trans (by simp [u, b])
+  classical
+  simpa [residualizeMatrix_eq_residualMaker_mul, Matrix.toBlocks₂₂] using
+    congrFun (congrFun (gramMatrix_inv_fromCols_toBlocks₂₂ hXZ) l₁) l₂
 
 /-- Single-column full-rank criterion for `Matrix.fromCols (singleCol d) X`. -/
 theorem isUnit_det_gramMatrix_fromCols_singleCol_iff (d : ι → ℝ) (X : Matrix ι κ ℝ) :
@@ -623,10 +572,12 @@ noncomputable def olsPartialR2 (y : ι → ℝ) (Z : Matrix ι μ ℝ) (X : Matr
   1 - multipleOlsRSS (Matrix.fromCols X Z) y / multipleOlsRSS X y
 
 lemma olsPartialR2_def (y : ι → ℝ) (Z : Matrix ι μ ℝ) (X : Matrix ι κ ℝ) :
-    olsPartialR2 y Z X = 1 - multipleOlsRSS (Matrix.fromCols X Z) y / multipleOlsRSS X y := rfl
+    olsPartialR2 y Z X = 1 - multipleOlsRSS (Matrix.fromCols X Z) y / multipleOlsRSS X y := by
+  rfl
 
 @[simp, grind =] lemma olsPartialR2_apply (y : ι → ℝ) (Z : Matrix ι μ ℝ) (X : Matrix ι κ ℝ) :
-    olsPartialR2 y Z X = 1 - multipleOlsRSS (Matrix.fromCols X Z) y / multipleOlsRSS X y := rfl
+    olsPartialR2 y Z X = 1 - multipleOlsRSS (Matrix.fromCols X Z) y / multipleOlsRSS X y := by
+  rfl
 
 /-- Sample-variance partial $R^2$ of `y` with `Z` given `X`. -/
 noncomputable def samplePartialR2 (y : ι → ℝ) (Z : Matrix ι μ ℝ) (X : Matrix ι κ ℝ) : ℝ :=
@@ -635,11 +586,11 @@ noncomputable def samplePartialR2 (y : ι → ℝ) (Z : Matrix ι μ ℝ) (X : M
 
 lemma samplePartialR2_def (y : ι → ℝ) (Z : Matrix ι μ ℝ) (X : Matrix ι κ ℝ) :
     samplePartialR2 y Z X = 1 - sampleVariance (multipleOlsResidual (Matrix.fromCols X Z) y) /
-      sampleVariance (multipleOlsResidual X y) := rfl
+      sampleVariance (multipleOlsResidual X y) := by rfl
 
 @[simp, grind =] lemma samplePartialR2_apply (y : ι → ℝ) (Z : Matrix ι μ ℝ) (X : Matrix ι κ ℝ) :
     samplePartialR2 y Z X = 1 - sampleVariance (multipleOlsResidual (Matrix.fromCols X Z) y) /
-      sampleVariance (multipleOlsResidual X y) := rfl
+      sampleVariance (multipleOlsResidual X y) := by rfl
 
 /-- Under full rank and `HasIntercept X`, `samplePartialR2` equals `olsPartialR2` identically. -/
 theorem samplePartialR2_eq_olsPartialR2 {X : Matrix ι κ ℝ} {Z : Matrix ι μ ℝ}
@@ -697,7 +648,7 @@ theorem olsPartialR2_submatrix_le {X : Matrix ι κ ℝ} {Z : Matrix ι μ ℝ}
     simp only [Matrix.mulVec, dotProduct, Z_S, Matrix.submatrix_apply, id_eq, Function.comp_apply]
     rw [← Finset.sum_subset (Finset.subset_univ S) fun l _ hl ↦ by simp [u, hl],
       ← Finset.sum_coe_sort S]
-    exact Finset.sum_congr rfl fun x _ ↦ by simp [u, x.2]
+    exact Finset.sum_congr rfl fun x _ ↦ by simp [u, x.property]
   have hfit : Matrix.fromCols X Z *ᵥ Sum.elim (β_S ∘ Sum.inl) u = Matrix.fromCols X Z_S *ᵥ β_S := by
     rw [Matrix.fromCols_mulVec_sumElim, hZu, ← Matrix.fromCols_mulVec]
   have hrss_le : multipleOlsRSS (Matrix.fromCols X Z) y ≤
@@ -1008,10 +959,10 @@ theorem multipleOlsSE_fromCols_singleCol_eq {d z : ι → ℝ} {X : Matrix ι κ
     (by simpa using hcard : 1 + Fintype.card κ + Fintype.card Unit < Fintype.card ι) y
 end PartitionedTheory
 /-! ### Concrete Full-Rank `Fin 5` Partitioned OLS and OVB Witness -/
-/-- Concrete full-rank `Fin 5` regression witness verifying `HasIntercept`, Frisch--Waugh--Lovell,
+/- Concrete full-rank `Fin 5` regression witness verifying `HasIntercept`, Frisch--Waugh--Lovell,
 strictly positive omitted variable bias (`|5 - 3| = 2`), interior partial $R^2 \in (0, 1)$, and
 both single-covariate Cinelli--Hazlett OVB exact identities. -/
-theorem partitionedOls_fin_five_ovb_witness :
+example :
     let X : Matrix (Fin 5) Unit ℝ := singleCol (fun _ ↦ 1)
     let d : Fin 5 → ℝ := ![-2, -1, 0, 1, 2]; let z : Fin 5 → ℝ := ![-1, 0, 1, -2, 2]
     let y : Fin 5 → ℝ := ![-10, -5, 6, -7, 16]; let X_r := Matrix.fromCols (singleCol d) X

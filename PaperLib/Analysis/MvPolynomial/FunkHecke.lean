@@ -483,7 +483,8 @@ theorem zonalHarmonic_fin_three_apply (n : ℕ)
       simpa only [LinearIsometryEquiv.coe_unitSphereEquiv_apply] using
         congrArg Subtype.val (rotToNorthPole3_apply x)
     rw [← U.inner_map_map, hU, inner_northPole3_eq_two]
-  rcases mem_sphericalHarmonicSubmodule_iff.mp (zonalHarmonic n northPole3).2 with ⟨p, hp, hpeq⟩
+  rcases mem_sphericalHarmonicSubmodule_iff.mp
+      (zonalHarmonic n northPole3).property with ⟨p, hp, hpeq⟩
   have hinv : ∀ θ : ℝ, ∀ u : S²,
       sphereEval p ((axisRot3 θ).unitSphereEquiv u) = sphereEval p u := fun θ u ↦ by
     rw [hpeq]; have h := zonalHarmonic_map_linearIsometryEquiv n (axisRot3 θ) northPole3 u
@@ -545,9 +546,9 @@ theorem integrable_toSphere_comp_inner_mul_harmonic {n : ℕ}
           (Y : C(sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, ℝ)) y)
       (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere := by
   have hfS := integrable_toSphere_comp_inner_fin_three x hf
-  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn Y.1.continuous.continuousOn
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn Y.val.continuous.continuousOn
   refine (hfS.norm.mul_const C).mono'
-    (hfS.aestronglyMeasurable.mul Y.1.continuous.aestronglyMeasurable) (ae_of_all _ fun y ↦ ?_)
+    (hfS.aestronglyMeasurable.mul Y.val.continuous.aestronglyMeasurable) (ae_of_all _ fun y ↦ ?_)
   rw [norm_mul]; exact mul_le_mul_of_nonneg_left (hC y (mem_univ y)) (norm_nonneg _)
 
 /-- **3D Funk–Hecke formula**: for every `IntervalIntegrable f volume (-1) 1`, every degree-`n`
@@ -563,9 +564,9 @@ theorem integral_toSphere_funkHecke_fin_three {n : ℕ}
         ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere =
       funkHeckeEigenvalue n f * (Y : C(sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, ℝ)) x := by
   have hleg (k : ℕ) :
-      ∫ y : S², (Polynomial.legendre k).eval ⟪(x : ℝ³), (y : ℝ³)⟫ * Y.1 y
+      ∫ y : S², (Polynomial.legendre k).eval ⟪(x : ℝ³), (y : ℝ³)⟫ * Y.val y
           ∂(volume : Measure ℝ³).toSphere =
-        funkHeckeEigenvalue n (fun t ↦ (Polynomial.legendre k).eval t) * Y.1 x := by
+        funkHeckeEigenvalue n (fun t ↦ (Polynomial.legendre k).eval t) * Y.val x := by
     rw [funkHeckeEigenvalue_def, integral_legendre_mul_legendre]
     have hZ (y : S²) : (Polynomial.legendre k).eval ⟪(x : ℝ³), (y : ℝ³)⟫ =
         (2 * (k : ℝ) + 1)⁻¹ * (zonalHarmonic k x : C(S², ℝ)) y := by
@@ -576,14 +577,14 @@ theorem integral_toSphere_funkHecke_fin_three {n : ℕ}
     by_cases hkn : k = n
     · subst hkn; simp only [↓reduceIte, integral_zonalHarmonic_mul]; field_simp; ring
     · simp only [ite_eq_right hkn, mul_zero, zero_mul]
-      rcases mem_sphericalHarmonicSubmodule_iff.mp (zonalHarmonic k x).2 with ⟨p, hp, hpeq⟩
-      rcases mem_sphericalHarmonicSubmodule_iff.mp Y.2 with ⟨q, hq, hqeq⟩
+      rcases mem_sphericalHarmonicSubmodule_iff.mp (zonalHarmonic k x).property with ⟨p, hp, hpeq⟩
+      rcases mem_sphericalHarmonicSubmodule_iff.mp Y.property with ⟨q, hq, hqeq⟩
       rw [← hpeq, ← hqeq,
         integral_sphereEval_mul_uniformSphereMeasure_eq_zero_of_ne hp hq hkn, mul_zero, mul_zero]
   have hpoly (P : Polynomial ℝ) :
-      ∫ y : S², P.eval ⟪(x : ℝ³), (y : ℝ³)⟫ * Y.1 y
+      ∫ y : S², P.eval ⟪(x : ℝ³), (y : ℝ³)⟫ * Y.val y
           ∂(volume : Measure ℝ³).toSphere =
-        funkHeckeEigenvalue n (fun t ↦ P.eval t) * Y.1 x := by
+        funkHeckeEigenvalue n (fun t ↦ P.eval t) * Y.val x := by
     obtain ⟨c, hP⟩ := exists_legendre_expansion P.natDegree P le_rfl
     have hev (t : ℝ) : P.eval t =
         ∑ k ∈ Finset.range (P.natDegree + 1), c k * (Polynomial.legendre k).eval t := by
@@ -592,7 +593,7 @@ theorem integral_toSphere_funkHecke_fin_three {n : ℕ}
       exact Finset.sum_congr rfl fun k _ ↦ by simp only [Polynomial.eval_mul, Polynomial.eval_C]
     simp_rw [hev, Finset.sum_mul, mul_assoc]
     rw [integral_finsetSum (f := fun k (y : S²) ↦
-          c k * ((Polynomial.legendre k).eval ⟪(x : ℝ³), (y : ℝ³)⟫ * Y.1 y)) _ fun k _ ↦
+          c k * ((Polynomial.legendre k).eval ⟪(x : ℝ³), (y : ℝ³)⟫ * Y.val y)) _ fun k _ ↦
         ((integrable_toSphere_comp_inner_mul_harmonic x
           ((Polynomial.legendre k).continuous.intervalIntegrable _ _) Y).const_mul (c k)),
       funkHeckeEigenvalue_def]
@@ -605,15 +606,15 @@ theorem integral_toSphere_funkHecke_fin_three {n : ℕ}
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [integral_const_mul, intervalIntegral.integral_const_mul, hleg k, funkHeckeEigenvalue_def]
     ring
-  obtain ⟨CY, hCY⟩ := isCompact_univ.exists_bound_of_continuousOn Y.1.continuous.continuousOn
+  obtain ⟨CY, hCY⟩ := isCompact_univ.exists_bound_of_continuousOn Y.val.continuous.continuousOn
   obtain ⟨CP, hCP⟩ := (isCompact_Icc (a := (-1 : ℝ)) (b := 1)).exists_bound_of_continuousOn
     (Polynomial.legendre n).continuous.continuousOn
   set C1 : ℝ := max CY 0
   set C2 : ℝ := max CP 0
-  set M : ℝ := 2 * Real.pi * (C1 + C2 * |Y.1 x|)
+  set M : ℝ := 2 * Real.pi * (C1 + C2 * |Y.val x|)
   let I (g : ℝ → ℝ) : ℝ :=
-    ∫ y : S², g ⟪(x : ℝ³), (y : ℝ³)⟫ * Y.1 y ∂(volume : Measure ℝ³).toSphere
-  let Δ (g : ℝ → ℝ) : ℝ := I g - funkHeckeEigenvalue n g * Y.1 x
+    ∫ y : S², g ⟪(x : ℝ³), (y : ℝ³)⟫ * Y.val y ∂(volume : Measure ℝ³).toSphere
+  let Δ (g : ℝ → ℝ) : ℝ := I g - funkHeckeEigenvalue n g * Y.val x
   have hIcc_of {h : ℝ → ℝ} (hh : IntervalIntegrable h volume (-1) 1) :
       IntegrableOn h (Icc (-1 : ℝ) 1) volume :=
     (integrableOn_Icc_iff_integrableOn_Ioc (μ := volume)).mpr
@@ -627,7 +628,7 @@ theorem integral_toSphere_funkHecke_fin_three {n : ℕ}
         (integrable_toSphere_comp_inner_mul_harmonic x hg Y)]
       have hm := abs_integral_le_integral_abs
         (f := fun y : S² ↦
-          f ⟪(x : ℝ³), (y : ℝ³)⟫ * Y.1 y - g ⟪(x : ℝ³), (y : ℝ³)⟫ * Y.1 y)
+          f ⟪(x : ℝ³), (y : ℝ³)⟫ * Y.val y - g ⟪(x : ℝ³), (y : ℝ³)⟫ * Y.val y)
         (μ := (volume : Measure ℝ³).toSphere)
       refine hm.trans ((integral_mono_of_nonneg (ae_of_all _ fun _ ↦ abs_nonneg _)
         ((integrable_toSphere_comp_inner_fin_three x hfg_abs).mul_const C1)
@@ -638,8 +639,8 @@ theorem integral_toSphere_funkHecke_fin_three {n : ℕ}
       · rw [integral_mul_const, integral_toSphere_comp_inner_fin_three x hfg_abs,
           intervalIntegral.integral_of_le (by norm_num : (-1 : ℝ) ≤ 1),
           Measure.restrict_congr_set Ioc_ae_eq_Icc]; ring
-    have h2 : |funkHeckeEigenvalue n f * Y.1 x - funkHeckeEigenvalue n g * Y.1 x| ≤
-        2 * Real.pi * (C2 * |Y.1 x|) * ∫ t in Icc (-1 : ℝ) 1, |f t - g t| := by
+    have h2 : |funkHeckeEigenvalue n f * Y.val x - funkHeckeEigenvalue n g * Y.val x| ≤
+        2 * Real.pi * (C2 * |Y.val x|) * ∫ t in Icc (-1 : ℝ) 1, |f t - g t| := by
       have hPc : ContinuousOn (fun t : ℝ ↦ (Polynomial.legendre n).eval t)
           (uIcc (-1 : ℝ) 1) := (Polynomial.legendre n).continuous.continuousOn
       rw [← sub_mul, abs_mul, funkHeckeEigenvalue_def, funkHeckeEigenvalue_def, ← mul_sub,
@@ -658,13 +659,13 @@ theorem integral_toSphere_funkHecke_fin_three {n : ℕ}
         exact mul_le_mul_of_nonneg_right ((hCP t ht).trans (le_max_left _ _)) (abs_nonneg _)
       calc 2 * Real.pi * |∫ t in Icc (-1 : ℝ) 1,
             ((Polynomial.legendre n).eval t * f t - (Polynomial.legendre n).eval t * g t)| *
-              |Y.1 x|
-          ≤ 2 * Real.pi * (C2 * ∫ t in Icc (-1 : ℝ) 1, |f t - g t|) * |Y.1 x| := by gcongr
-        _ = 2 * Real.pi * (C2 * |Y.1 x|) * ∫ t in Icc (-1 : ℝ) 1, |f t - g t| := by ring
+              |Y.val x|
+          ≤ 2 * Real.pi * (C2 * ∫ t in Icc (-1 : ℝ) 1, |f t - g t|) * |Y.val x| := by gcongr
+        _ = 2 * Real.pi * (C2 * |Y.val x|) * ∫ t in Icc (-1 : ℝ) 1, |f t - g t| := by ring
     have htri := abs_sub (I f - I g)
-      (funkHeckeEigenvalue n f * Y.1 x - funkHeckeEigenvalue n g * Y.1 x)
+      (funkHeckeEigenvalue n f * Y.val x - funkHeckeEigenvalue n g * Y.val x)
     have heq : Δ f - Δ g =
-        (I f - I g) - (funkHeckeEigenvalue n f * Y.1 x - funkHeckeEigenvalue n g * Y.1 x) := by
+        (I f - I g) - (funkHeckeEigenvalue n f * Y.val x - funkHeckeEigenvalue n g * Y.val x) := by
       dsimp only [Δ]; ring
     rw [heq]; dsimp only [M] at *; linarith
   have hΔ_le : ∀ ε > 0, |Δ f| ≤ ε := fun ε hε ↦ by
@@ -811,7 +812,7 @@ theorem lintegral_toSphere_inv_norm_sub (x : sphere (0 : EuclideanSpace ℝ (Fin
 
 private lemma measurableSet_cap (x : S²) (δ : ℝ) :
     MeasurableSet {y : S² | ‖(x : ℝ³) - (y : ℝ³)‖ ≤ δ} :=
-  (isClosed_le (continuous_const.sub continuous_subtype_val).norm continuous_const).measurableSet
+  (isClosed_le (continuous_const.sub continuous_subtypeVal).norm continuous_const).measurableSet
 
 /-- Exact spherical-cap weakly singular chord Bochner integral on $S^2$: for `0 ≤ δ` and
 `x ∈ S²`, $\int_{\{y \in S^2 : \|x - y\| \le \delta\}} \|x - y\|^{-1}\,d\sigma(y)
@@ -839,8 +840,8 @@ theorem integral_toSphere_inv_norm_sub_cap (x : sphere (0 : EuclideanSpace ℝ (
         ‖(x : ℝ³) - (y : ℝ³)‖ ≤ δ ↔ a ≤ ⟪(x : ℝ³), (y : ℝ³)⟫ := by
       rw [max_le_iff, and_iff_right hinner_ge]
       have hsq := one_sub_inner_eq_half_norm_sub_sq x y
-      exact ⟨fun h ↦ by linarith [sq_le_sq' (by linarith [norm_nonneg (x.1 - y.1)]) h],
-        fun h ↦ by nlinarith [norm_nonneg (x.1 - y.1)]⟩
+      exact ⟨fun h ↦ by linarith [sq_le_sq' (by linarith [norm_nonneg (x.val - y.val)]) h],
+        fun h ↦ by nlinarith [norm_nonneg (x.val - y.val)]⟩
     dsimp only [f_cap]
     by_cases hy : ‖(x : ℝ³) - (y : ℝ³)‖ ≤ δ
     · rw [indicator_of_mem hy, indicator_of_mem (hiff.mp hy),

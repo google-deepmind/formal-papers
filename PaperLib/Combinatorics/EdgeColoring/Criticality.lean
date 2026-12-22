@@ -9,7 +9,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Subgraph
 public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Set.Card
-public import TauCeti.Combinatorics.SimpleGraph.Coloring.Edge
+public import TauCeti.Combinatorics.SimpleGraph.Coloring.Edge.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Coloring.Edge.Regular
 
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Combinatorics.SimpleGraph.Matching
@@ -51,6 +52,11 @@ and `SimpleGraph.EdgeLabeling` types.
   `SimpleGraph.HiltonZhaoVertexSplittingConjecture`,
   `SimpleGraph.HiltonZhaoVertexSplittingConjecture.isDeltaCritical`: vertex splitting and the
   Hilton--Zhao conjecture, with concrete witnesses on `K_3` and `K_4`.
+
+## References
+
+* Yan Cao, Guantao Chen, Songling Shan, *An improvement to the vertex-splitting conjecture*,
+  arXiv:2103.05171 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,7 +67,7 @@ namespace SimpleGraph
 
 section ChromaticIndex
 
-variable {V W : Type*}
+variable {V : Type*}
 
 private lemma degree_eq_ncard_neighborSet (G : SimpleGraph V) (v : V)
     [Fintype (G.neighborSet v)] : G.degree v = (G.neighborSet v).ncard := by
@@ -73,43 +79,21 @@ lemma chromaticIndex_def (G : SimpleGraph V) : G.chromaticIndex = G.lineGraph.ch
 @[grind =] theorem chromaticIndex_eq_chromaticNumber_lineGraph (G : SimpleGraph V) :
     G.chromaticIndex = G.lineGraph.chromaticNumber := rfl
 
-/-- Graph isomorphisms preserve the chromatic index. -/
-theorem Iso.chromaticIndex_eq {G : SimpleGraph V} {G' : SimpleGraph W} (e : G ≃g G') :
-    G.chromaticIndex = G'.chromaticIndex := chromaticNumber_congr e.lineGraph
-
-/-- Any injective homomorphism `f : G →g G'` satisfies `G.chromaticIndex ≤ G'.chromaticIndex`. -/
-theorem chromaticIndex_le_of_injective_hom {G : SimpleGraph V} {G' : SimpleGraph W}
-    (f : G →g G') (hf : Function.Injective f) : G.chromaticIndex ≤ G'.chromaticIndex :=
-  chromaticNumber_mono_of_hom (Copy.mk f hf).toLineGraphEmbedding.toHom
-
-/-- For any locally finite vertex `v` of `G`, `(G.degree v : ℕ∞) ≤ G.chromaticIndex`. -/
-theorem degree_le_chromaticIndex (G : SimpleGraph V) (v : V) [Fintype (G.neighborSet v)] :
-    (G.degree v : ℕ∞) ≤ G.chromaticIndex := G.degree_le_chromaticNumber_lineGraph v
-
-/-- Monotonicity of `SimpleGraph.chromaticIndex` with respect to `H ≤ G`. -/
-theorem chromaticIndex_le_of_le {G H : SimpleGraph V} (h : H ≤ G) :
-    H.chromaticIndex ≤ G.chromaticIndex :=
-  chromaticIndex_le_of_injective_hom (Hom.ofLE h) Function.injective_id
-
 /-- Deleting a set of edges does not increase the chromatic index. -/
 theorem chromaticIndex_deleteEdges_le (G : SimpleGraph V) (s : Set (Sym2 V)) :
     (G.deleteEdges s).chromaticIndex ≤ G.chromaticIndex :=
-  chromaticIndex_le_of_le (G.deleteEdges_le s)
+  chromaticIndex_mono (G.deleteEdges_le s)
 
 /-- `H.coe.chromaticIndex ≤ G.chromaticIndex` for every subgraph `H : G.Subgraph`. -/
 theorem Subgraph.coe_chromaticIndex_le {G : SimpleGraph V} (H : G.Subgraph) :
     H.coe.chromaticIndex ≤ G.chromaticIndex :=
-  chromaticIndex_le_of_injective_hom H.hom Subtype.val_injective
+  IsContained.chromaticIndex_mono ⟨Copy.mk H.hom Subtype.val_injective⟩
 
 end ChromaticIndex
 
 section ClassDichotomy
 
 variable {V W : Type*} [Fintype V] [Fintype W]
-
-/-- For any finite simple graph `G`, `(G.maxDegree : ℕ∞) ≤ G.chromaticIndex`. -/
-theorem maxDegree_le_chromaticIndex (G : SimpleGraph V) [DecidableRel G.Adj] :
-    (G.maxDegree : ℕ∞) ≤ G.chromaticIndex := G.maxDegree_le_chromaticNumber_lineGraph
 
 /-- Vizing's upper bound: `G.chromaticIndex ≤ G.maxDegree + 1` for any finite simple graph `G`. -/
 theorem chromaticIndex_le_maxDegree_add_one (G : SimpleGraph V) [DecidableRel G.Adj] :
@@ -146,7 +130,8 @@ theorem isClassTwo_iff_not_colorable_lineGraph {G : SimpleGraph V} [DecidableRel
 /-- Graph isomorphisms preserve `SimpleGraph.IsClassTwo`. -/
 theorem Iso.isClassTwo_iff {G : SimpleGraph V} {G' : SimpleGraph W} [DecidableRel G.Adj]
     [DecidableRel G'.Adj] (e : G ≃g G') : G.IsClassTwo ↔ G'.IsClassTwo := by
-  rw [SimpleGraph.isClassTwo_iff, SimpleGraph.isClassTwo_iff, e.chromaticIndex_eq, e.maxDegree_eq]
+  rw [SimpleGraph.isClassTwo_iff, SimpleGraph.isClassTwo_iff, chromaticIndex_congr e,
+    e.maxDegree_eq]
 
 /-- Every Class 2 graph has at least one edge. -/
 theorem IsClassTwo.edgeSet_nonempty {G : SimpleGraph V} [DecidableRel G.Adj]
@@ -281,7 +266,8 @@ private def isoDeleteEdgesSingleton {G : SimpleGraph V} {G' : SimpleGraph W} (f 
 theorem Iso.isIndexCriticalEdge_iff {G : SimpleGraph V} {G' : SimpleGraph W} (f : G ≃g G')
     {e : Sym2 V} : G.IsIndexCriticalEdge e ↔ G'.IsIndexCriticalEdge (Sym2.map f e) := by
   rw [SimpleGraph.isIndexCriticalEdge_iff, SimpleGraph.isIndexCriticalEdge_iff,
-    f.map_mem_edgeSet_iff, f.chromaticIndex_eq, (isoDeleteEdgesSingleton f e).chromaticIndex_eq]
+    f.map_mem_edgeSet_iff, chromaticIndex_congr f,
+    chromaticIndex_congr (isoDeleteEdgesSingleton f e)]
 
 /-- In a finite Class 2 graph `G`, `G.IsIndexCriticalEdge e` iff `e ∈ G.edgeSet` and
 `(G.deleteEdges {e}).lineGraph` is `G.maxDegree`-colorable. -/
@@ -327,16 +313,16 @@ private lemma IsDeltaCritical.of_iso {G : SimpleGraph V} {G' : SimpleGraph W} [F
       adj_sub := fun ha ↦ f.map_rel_iff.mp ha.adj_sub, edge_vert := fun ha ↦ ha.fst_mem,
       symm := ⟨fun _ _ ha ↦ ha.symm⟩ }
   let iso : H.coe ≃g H'.coe :=
-    { toFun := fun x ↦ ⟨f x.1, x.2⟩, invFun := fun y ↦ ⟨f.symm y.1, by simp [H]⟩,
-      left_inv := fun x ↦ Subtype.ext (f.left_inv x.1),
-      right_inv := fun y ↦ Subtype.ext (f.right_inv y.1), map_rel_iff' := Iff.rfl }
+    { toFun := fun x ↦ ⟨f x.val, x.property⟩, invFun := fun y ↦ ⟨f.symm y.val, by simp [H]⟩,
+      left_inv := fun x ↦ Subtype.ext (f.left_inv x.val),
+      right_inv := fun y ↦ Subtype.ext (f.right_inv y.val), map_rel_iff' := Iff.rfl }
   have hH_lt : H < ⊤ := lt_top_iff_ne_top.mpr fun htop ↦ hlt.ne <| by
     ext x y
     · exact ⟨fun _ ↦ trivial, fun _ ↦ by simpa [H] using (show f.symm x ∈ H.verts by simp [htop])⟩
     · exact ⟨fun hxy ↦ hxy.adj_sub, fun hxy ↦ by
         simpa [H] using (show H.Adj (f.symm x) (f.symm y) by
           simpa [htop] using f.symm.map_rel_iff.mpr hxy)⟩
-  rw [← iso.chromaticIndex_eq, ← f.maxDegree_eq]; exact h.2 H hH_lt
+  rw [← chromaticIndex_congr iso, ← f.maxDegree_eq]; exact h.2 H hH_lt
 
 /-- Graph isomorphisms preserve `SimpleGraph.IsDeltaCritical`. -/
 theorem Iso.isDeltaCritical_iff {G : SimpleGraph V} {G' : SimpleGraph W} [Fintype V] [Fintype W]
@@ -358,7 +344,7 @@ theorem IsDeltaCritical.isIndexCriticalEdge {G : SimpleGraph V} [Fintype V] [Dec
   let iso : G.deleteEdges {e} ≃g H.coe :=
     { toFun := fun x ↦ ⟨x, trivial⟩, invFun := Subtype.val, left_inv := fun _ ↦ rfl,
       right_inv := fun _ ↦ rfl, map_rel_iff' := Iff.rfl }
-  rw [iso.chromaticIndex_eq, isClassTwo_iff.mp h.1]; exact h.2 H hH_lt
+  rw [chromaticIndex_congr iso, isClassTwo_iff.mp h.1]; exact h.2 H hH_lt
 
 /-- A finite connected Class 2 graph is `Δ`-critical iff every edge is index-critical. -/
 theorem Connected.isDeltaCritical_iff_forall_isIndexCriticalEdge {G : SimpleGraph V} [Fintype V]
@@ -367,12 +353,12 @@ theorem Connected.isDeltaCritical_iff_forall_isIndexCriticalEdge {G : SimpleGrap
   refine ⟨fun h _ he ↦ h.isIndexCriticalEdge he, fun hcrit ↦ ⟨hc2, fun H hH_lt ↦ ?_⟩⟩
   rw [← isClassTwo_iff.mp hc2]
   have step : ∀ {e : Sym2 V}, e ∈ G.edgeSet →
-      (∀ x y : H.verts, H.coe.Adj x y → s(x.1, y.1) ≠ e) →
+      (∀ x y : H.verts, H.coe.Adj x y → s(x.val, y.val) ≠ e) →
       H.coe.chromaticIndex < G.chromaticIndex := fun {e} he hne ↦
-    (chromaticIndex_le_of_injective_hom
+    (IsContained.chromaticIndex_mono ⟨Copy.mk
       ⟨Subtype.val, fun {x y} hxy ↦
-        deleteEdges_adj.mpr ⟨(show H.Adj x.1 y.1 from hxy).adj_sub, hne x y hxy⟩⟩
-      Subtype.val_injective).trans_lt (hcrit e he).2
+        deleteEdges_adj.mpr ⟨(show H.Adj x.val y.val from hxy).adj_sub, hne x y hxy⟩⟩
+      Subtype.val_injective⟩).trans_lt (hcrit e he).2
   by_cases hverts : ∀ v : V, v ∈ H.verts
   · have hex : ∃ u w : V, G.Adj u w ∧ ¬ H.Adj u w := by
       by_contra hno; push Not at hno; refine hH_lt.ne ?_
@@ -391,7 +377,7 @@ theorem Connected.isDeltaCritical_iff_forall_isIndexCriticalEdge {G : SimpleGrap
     | @cons _ w _ hvw _ =>
       refine step (G.mem_edgeSet.mpr hvw) fun x y _ heq ↦ hv ?_
       rcases Sym2.mem_iff.mp (heq.symm ▸ Sym2.mem_mk_left v w) with rfl | rfl
-      exacts [x.2, y.2]
+      exacts [x.property, y.property]
 
 end Criticality
 
@@ -469,11 +455,12 @@ variable {V K : Type*}
 private lemma ncard_incidentColorSet_eq_degree_at {G : SimpleGraph V}
     {φ : G.EdgeLabeling K} (hc : G.IsProperEdgeColoring φ) (v : V) [Fintype (G.neighborSet v)] :
     (φ.incidentColorSet v).ncard = G.degree v := by
-  let f : G.neighborSet v → K := fun u ↦ φ.get v u.1 u.2
+  let f : G.neighborSet v → K := fun u ↦ φ.get v u.val u.property
   have hrange : Set.range f = φ.incidentColorSet v := by
     ext c; simp [f, EdgeLabeling.mem_incidentColorSet_iff]
   have hinj : Function.Injective f := fun u₁ u₂ heq ↦
-    Subtype.ext (isProperEdgeColoring_iff_forall_adj.mp hc v u₁.1 u₂.1 u₁.2 u₂.2 heq)
+    Subtype.ext (isProperEdgeColoring_iff_forall_adj.mp hc v u₁.val u₂.val u₁.property u₂.property
+        heq)
   rw [← hrange, Set.ncard_range_of_injective hinj, Nat.card_eq_fintype_card,
     G.card_neighborSet_eq_degree]
 
@@ -854,7 +841,7 @@ private lemma vertexSplitDelete_adj_proj {G : SimpleGraph V} {v : V} {N₁ N₂ 
 private def vertexSplitDeleteHom {G : SimpleGraph V} {v : V} {N₁ N₂ : Set V}
     (h : G.IsVertexSplitAt v N₁ N₂) :
     ((G.vertexSplitGraph v N₁ N₂).deleteEdges {s(none, some v)}).lineGraph →g G.lineGraph where
-  toFun e := ⟨Sym2.map (vertexSplitProj v) e.1, by
+  toFun e := ⟨Sym2.map (vertexSplitProj v) e.val, by
     rcases e with ⟨e, he⟩; induction e using Sym2.ind with | _ x y =>
     exact vertexSplitDelete_adj_proj h he⟩
   map_rel' {e₁ e₂} hadj := by
@@ -1171,7 +1158,7 @@ theorem IsVertexSplit.exists_isIndexCriticalEdge_of_isRegularOfDegree_of_isClass
     have hdel_iso := hmap_ab ▸ isoDeleteEdgesSingleton iso s(a, b)
     have hle_G : ((G.vertexSplitGraph v N₁ N₂).deleteEdges {s(none, some v)}).chromaticIndex ≤
         G.chromaticIndex := chromaticNumber_mono_of_hom (vertexSplitDeleteHom h)
-    rw [hdel_iso.chromaticIndex_eq, show G'.chromaticIndex = (Δ : ℕ∞) + 1 by
+    rw [chromaticIndex_congr hdel_iso, show G'.chromaticIndex = (Δ : ℕ∞) + 1 by
       rw [isClassTwo_iff.mp hc2, hmaxG']]
     refine (hle_G.trans_eq (by rw [isClassOne_iff.mp hc1, hreg.maxDegree_eq])).trans_lt ?_
     rw [← Nat.cast_add_one, Nat.cast_lt]; omega

@@ -375,8 +375,8 @@ private theorem bernoulliFun_succ_eq_even_sum (n : ℕ) (t : ℝ) :
             t ^ (n + 1 - 2 * (j + 1)) := by
   rw [bernoulliFun_eq_sum_bernoulli, Finset.sum_range_succ', Finset.sum_range_succ']
   simp only [Nat.choose_zero_right, Nat.cast_one, _root_.bernoulli_zero, Rat.cast_one, one_mul,
-    Nat.sub_zero, zero_add, Nat.choose_one_right, _root_.bernoulli_one, Rat.cast_div, Rat.cast_neg,
-    Rat.cast_ofNat, Nat.add_sub_cancel]
+    Nat.sub_zero, zero_add, Nat.choose_one_right, _root_.bernoulli_one, Rat.cast_neg,
+    Nat.add_sub_cancel]
   have heven : ∑ m ∈ Finset.range n,
       ((n + 1).choose (m + 2) : ℝ) * (_root_.bernoulli (m + 2) : ℝ) * t ^ (n + 1 - (m + 2)) =
       ∑ j ∈ Finset.range ((n + 1) / 2),

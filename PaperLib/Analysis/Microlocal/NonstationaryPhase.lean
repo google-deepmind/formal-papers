@@ -42,6 +42,12 @@ Lagrangian phase-space localization contrasted with stationary-covector non-deca
   `Microlocal.exists_one_add_abs_pow_mul_norm_wkbFourierTransform_le`,
   `Microlocal.exists_wkbFourierTransform_sharpness`: WKB oscillatory Fourier transform, rapid decay
   outside $\nabla \psi(\mathrm{supp}(u))$, and stationary-covector sharpness.
+
+## References
+
+* Toshio Nagano, Naoya Miyazaki, *Generalized Fresnel integrals as oscillatory integrals with
+  positive real power phase functions and applications to asymptotic expansions*,
+  arXiv:2005.12754 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

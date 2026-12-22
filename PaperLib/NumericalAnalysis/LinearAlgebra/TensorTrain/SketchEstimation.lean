@@ -33,6 +33,11 @@ under standard Lean axioms.
 * `TensorTrain.exists_indicator_ttSketch_of_ne_zero`,
   `TensorTrain.ttSketchFromMoments_correlated_fin_two_eq`,
   `TensorTrain.ttSketchFromMoments_zero_sketch_fin_two_ne`.
+
+## References
+
+* Xun Tang, Yuehaw Khoo, Lexing Ying, *Initialization and training of matrix product state
+  probabilistic models*, arXiv:2505.06419 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,54 +84,55 @@ theorem mul_sketch_eq_self_of_isInnerInverse {K α β p q : Type*} [Field K]
 
 /-- Left-prefix multi-index space on modes `q < k` for mode dimensions `m : Fin d → ℕ`. -/
 abbrev PrefixIdx {d : ℕ} (m : Fin d → ℕ) (k : ℕ) : Type :=
-  (q : {q : Fin d // q.1 < k}) → Fin (m q.1)
+  (q : {q : Fin d // q.val < k}) → Fin (m q.val)
 
 /-- Right-suffix multi-index space on modes `q ≥ k` for mode dimensions `m : Fin d → ℕ`. -/
 abbrev SuffixIdx {d : ℕ} (m : Fin d → ℕ) (k : ℕ) : Type :=
-  (q : {q : Fin d // k ≤ q.1}) → Fin (m q.1)
+  (q : {q : Fin d // k ≤ q.val}) → Fin (m q.val)
 
 section Moments
 variable {d : ℕ} {m : Fin d → ℕ} {L R : Fin (d + 1) → ℕ} (X : ((q : Fin d) → Fin (m q)) → ℝ)
-  (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.1) ℝ)
-  (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.1) (Fin (R k)) ℝ)
+  (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.val) ℝ)
+  (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.val) (Fin (R k)) ℝ)
 
 /-- Population bond moment matrix `Φ_k * prefixUnfolding X k * Ψ_k` at cut `k`. -/
 @[expose] def ttSketchPopBond (k : Fin (d + 1)) : Matrix (Fin (L k)) (Fin (R k)) ℝ :=
-  Φ k * prefixUnfolding X k.1 * Ψ k
+  Φ k * prefixUnfolding X k.val * Ψ k
 
 /-- Definitional expansion of `TensorTrain.ttSketchPopBond`. -/
 theorem ttSketchPopBond_def (k : Fin (d + 1)) :
-    ttSketchPopBond X Φ Ψ k = Φ k * prefixUnfolding X k.1 * Ψ k := rfl
+    ttSketchPopBond X Φ Ψ k = Φ k * prefixUnfolding X k.val * Ψ k := rfl
 
 /-- Entrywise expansion of `ttSketchPopBond` as a population moment over full configurations. -/
 @[simp, grind =] theorem ttSketchPopBond_apply (k : Fin (d + 1)) (a : Fin (L k)) (b : Fin (R k)) :
     ttSketchPopBond X Φ Ψ k a b =
-      ∑ x : (q : Fin d) → Fin (m q), X x * Φ k a (fun q ↦ x q.1) * Ψ k (fun q ↦ x q.1) b := by
+      ∑ x : (q : Fin d) → Fin (m q), X x * Φ k a (fun q ↦ x q.val) * Ψ k (fun q ↦ x q.val) b := by
   rw [ttSketchPopBond_def, Matrix.mul_apply]
   simp only [Matrix.mul_apply, prefixUnfolding_apply, Finset.sum_mul]
-  rw [← (spliceIdxEquiv d m k.1).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
+  rw [← (spliceIdxEquiv d m k.val).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
   refine Finset.sum_congr rfl fun u _ ↦ Finset.sum_congr rfl fun v _ ↦ ?_
-  rw [spliceIdxEquiv_apply, show (fun q : {q : Fin d // q.1 < k.1} ↦ spliceIdx k.1 u v q.1) = u
-      from funext fun q ↦ spliceIdx_of_lt u v q.2,
-    show (fun q : {q : Fin d // k.1 ≤ q.1} ↦ spliceIdx k.1 u v q.1) = v from
-      funext fun q ↦ spliceIdx_of_ge u v q.2]; ring
+  rw [spliceIdxEquiv_apply, show
+      (fun q : {q : Fin d // q.val < k.val} ↦ spliceIdx k.val u v q.val) = u
+      from funext fun q ↦ spliceIdx_of_lt u v q.property,
+    show (fun q : {q : Fin d // k.val ≤ q.val} ↦ spliceIdx k.val u v q.val) = v from
+      funext fun q ↦ spliceIdx_of_ge u v q.property]; ring
 
 /-- Population 3-tensor core slice moment matrix at site `p` and state `s`. -/
 @[expose] def ttSketchPopCoreSlice (p : Fin d) (s : Fin (m p)) :
     Matrix (Fin (L p.castSucc)) (Fin (R p.succ)) ℝ := Matrix.of fun a b ↦
-  ∑ x, if x p = s then X x * Φ p.castSucc a (fun q ↦ x q.1) * Ψ p.succ (fun q ↦ x q.1) b else 0
+  ∑ x, if x p = s then X x * Φ p.castSucc a (fun q ↦ x q.val) * Ψ p.succ (fun q ↦ x q.val) b else 0
 
 /-- Definitional expansion of `TensorTrain.ttSketchPopCoreSlice`. -/
 theorem ttSketchPopCoreSlice_def (p : Fin d) (s : Fin (m p)) :
     ttSketchPopCoreSlice X Φ Ψ p s = Matrix.of fun a b ↦ ∑ x : (q : Fin d) → Fin (m q),
-      if x p = s then X x * Φ p.castSucc a (fun q ↦ x q.1) * Ψ p.succ (fun q ↦ x q.1) b
+      if x p = s then X x * Φ p.castSucc a (fun q ↦ x q.val) * Ψ p.succ (fun q ↦ x q.val) b
       else 0 := rfl
 
 /-- Entrywise evaluation of `TensorTrain.ttSketchPopCoreSlice`. -/
 @[simp, grind =] theorem ttSketchPopCoreSlice_apply (p : Fin d) (s : Fin (m p))
     (a : Fin (L p.castSucc)) (b : Fin (R p.succ)) :
     ttSketchPopCoreSlice X Φ Ψ p s a b = ∑ x : (q : Fin d) → Fin (m q),
-      if x p = s then X x * Φ p.castSucc a (fun q ↦ x q.1) * Ψ p.succ (fun q ↦ x q.1) b
+      if x p = s then X x * Φ p.castSucc a (fun q ↦ x q.val) * Ψ p.succ (fun q ↦ x q.val) b
       else 0 := rfl
 
 variable {Ω : Type*} {B : ℕ} (samples : Fin B → Ω → ((q : Fin d) → Fin (m q)))
@@ -134,36 +140,36 @@ variable {Ω : Type*} {B : ℕ} (samples : Fin B → Ω → ((q : Fin d) → Fin
 /-- Empirical bond moment matrix formed directly as the sample average over `Fin B`. -/
 @[expose] noncomputable def ttSketchEmpiricalBond (ω : Ω) (k : Fin (d + 1)) :
     Matrix (Fin (L k)) (Fin (R k)) ℝ := Matrix.of fun a b ↦ ProbabilityTheory.empiricalMean
-  samples (fun x ↦ Φ k a (fun q ↦ x q.1) * Ψ k (fun q ↦ x q.1) b) ω
+  samples (fun x ↦ Φ k a (fun q ↦ x q.val) * Ψ k (fun q ↦ x q.val) b) ω
 
 /-- Definitional expansion of `TensorTrain.ttSketchEmpiricalBond`. -/
 theorem ttSketchEmpiricalBond_def (ω : Ω) (k : Fin (d + 1)) :
     ttSketchEmpiricalBond Φ Ψ samples ω k = Matrix.of fun a b ↦ ProbabilityTheory.empiricalMean
-      samples (fun x ↦ Φ k a (fun q ↦ x q.1) * Ψ k (fun q ↦ x q.1) b) ω := rfl
+      samples (fun x ↦ Φ k a (fun q ↦ x q.val) * Ψ k (fun q ↦ x q.val) b) ω := rfl
 
 /-- Entrywise evaluation of `TensorTrain.ttSketchEmpiricalBond`. -/
 @[simp, grind =] theorem ttSketchEmpiricalBond_apply (ω : Ω) (k : Fin (d + 1))
     (a : Fin (L k)) (b : Fin (R k)) :
     ttSketchEmpiricalBond Φ Ψ samples ω k a b = ProbabilityTheory.empiricalMean samples
-      (fun x ↦ Φ k a (fun q ↦ x q.1) * Ψ k (fun q ↦ x q.1) b) ω := rfl
+      (fun x ↦ Φ k a (fun q ↦ x q.val) * Ψ k (fun q ↦ x q.val) b) ω := rfl
 
 /-- Empirical 3-tensor core slice moment matrix formed via `empiricalMean` over `Fin B`. -/
 @[expose] noncomputable def ttSketchEmpiricalCoreSlice (ω : Ω) (p : Fin d) (s : Fin (m p)) :
     Matrix (Fin (L p.castSucc)) (Fin (R p.succ)) ℝ :=
   Matrix.of fun a b ↦ ProbabilityTheory.empiricalMean samples (fun x ↦
-    if x p = s then Φ p.castSucc a (fun q ↦ x q.1) * Ψ p.succ (fun q ↦ x q.1) b else 0) ω
+    if x p = s then Φ p.castSucc a (fun q ↦ x q.val) * Ψ p.succ (fun q ↦ x q.val) b else 0) ω
 
 /-- Definitional expansion of `TensorTrain.ttSketchEmpiricalCoreSlice`. -/
 theorem ttSketchEmpiricalCoreSlice_def (ω : Ω) (p : Fin d) (s : Fin (m p)) :
     ttSketchEmpiricalCoreSlice Φ Ψ samples ω p s = Matrix.of fun a b ↦
       ProbabilityTheory.empiricalMean samples (fun x ↦ if x p = s then
-        Φ p.castSucc a (fun q ↦ x q.1) * Ψ p.succ (fun q ↦ x q.1) b else 0) ω := rfl
+        Φ p.castSucc a (fun q ↦ x q.val) * Ψ p.succ (fun q ↦ x q.val) b else 0) ω := rfl
 
 /-- Entrywise evaluation of `TensorTrain.ttSketchEmpiricalCoreSlice`. -/
 @[simp, grind =] theorem ttSketchEmpiricalCoreSlice_apply (ω : Ω) (p : Fin d) (s : Fin (m p))
     (a : Fin (L p.castSucc)) (b : Fin (R p.succ)) :
     ttSketchEmpiricalCoreSlice Φ Ψ samples ω p s a b = ProbabilityTheory.empiricalMean samples
-      (fun x ↦ if x p = s then Φ p.castSucc a (fun q ↦ x q.1) * Ψ p.succ (fun q ↦ x q.1) b
+      (fun x ↦ if x p = s then Φ p.castSucc a (fun q ↦ x q.val) * Ψ p.succ (fun q ↦ x q.val) b
         else 0) ω := rfl
 
 /-- Total scalar moment count across all bond matrices and 3-tensor core slices. -/
@@ -188,22 +194,22 @@ variable {d : ℕ} {m : Fin d → ℕ} {L R : Fin (d + 1) → ℕ} (r : Fin (d +
 top-`r_k` left singular basis of `B_mat k` at interior cuts `0 < k < d`, and the truncated
 identity matrix at boundary cuts `k = 0` or `k = d`. -/
 @[expose] noncomputable def ttSketchLeftBasis (k : Fin (d + 1)) :
-    Matrix (Fin (L k)) (Fin (r k)) ℝ := if 0 < k.1 ∧ k.1 < d then
+    Matrix (Fin (L k)) (Fin (r k)) ℝ := if 0 < k.val ∧ k.val < d then
     (Matrix.exists_isTopLeftSingularBasis (B_mat k) (by simpa using hrL k)).choose
-  else Matrix.of fun a b ↦ if a.1 = b.1 then 1 else 0
+  else Matrix.of fun a b ↦ if a.val = b.val then 1 else 0
 
 /-- Definitional expansion of `TensorTrain.ttSketchLeftBasis`. -/
 theorem ttSketchLeftBasis_def (k : Fin (d + 1)) :
-    ttSketchLeftBasis r hrL B_mat k = if 0 < k.1 ∧ k.1 < d then
+    ttSketchLeftBasis r hrL B_mat k = if 0 < k.val ∧ k.val < d then
       (Matrix.exists_isTopLeftSingularBasis (B_mat k) (by simpa using hrL k)).choose
-    else Matrix.of fun a b ↦ if a.1 = b.1 then 1 else 0 := rfl
+    else Matrix.of fun a b ↦ if a.val = b.val then 1 else 0 := rfl
 
 /-- At every interior cut `0 < k < d`, `ttSketchLeftBasis r hrL B_mat k` is a top-`r k` left
 singular basis of `B_mat k`. -/
 theorem isTopLeftSingularBasis_ttSketchLeftBasis {r : Fin (d + 1) → ℕ}
     (hrL : ∀ k : Fin (d + 1), r k ≤ L k)
     (B_mat : (k : Fin (d + 1)) → Matrix (Fin (L k)) (Fin (R k)) ℝ)
-    {k : Fin (d + 1)} (hk0 : 0 < k.1) (hkd : k.1 < d) :
+    {k : Fin (d + 1)} (hk0 : 0 < k.val) (hkd : k.val < d) :
     Matrix.IsTopLeftSingularBasis (B_mat k) (r k) (ttSketchLeftBasis r hrL B_mat k) := by
   rw [ttSketchLeftBasis_def, ite_eq_left_iff.mpr fun h ↦ absurd ⟨hk0, hkd⟩ h]
   exact (Matrix.exists_isTopLeftSingularBasis (B_mat k) (by simpa using hrL k)).choose_spec
@@ -212,14 +218,14 @@ theorem isTopLeftSingularBasis_ttSketchLeftBasis {r : Fin (d + 1) → ℕ}
 identity matrix at `k = d`. -/
 @[expose] noncomputable def ttSketchRightFactor (k : Fin (d + 1)) :
     Matrix (Fin (R k)) (Fin (r k)) ℝ :=
-  if k.1 < d then ((ttSketchLeftBasis r hrL B_mat k)ᵀ * B_mat k).pinv
-  else Matrix.of fun a b ↦ if a.1 = b.1 then 1 else 0
+  if k.val < d then ((ttSketchLeftBasis r hrL B_mat k)ᵀ * B_mat k).pinv
+  else Matrix.of fun a b ↦ if a.val = b.val then 1 else 0
 
 /-- Definitional expansion of `TensorTrain.ttSketchRightFactor`. -/
 theorem ttSketchRightFactor_def (k : Fin (d + 1)) :
     ttSketchRightFactor r hrL B_mat k =
-      if k.1 < d then ((ttSketchLeftBasis r hrL B_mat k)ᵀ * B_mat k).pinv
-      else Matrix.of fun a b ↦ if a.1 = b.1 then 1 else 0 := rfl
+      if k.val < d then ((ttSketchLeftBasis r hrL B_mat k)ᵀ * B_mat k).pinv
+      else Matrix.of fun a b ↦ if a.val = b.val then 1 else 0 := rfl
 
 /-- SVD-projected bond pseudoinverse `((U_k * U_kᵀ) * B_mat k).pinv` at cut `k`. -/
 @[expose] noncomputable def ttSketchBondPinv (k : Fin (d + 1)) :
@@ -271,16 +277,16 @@ SVD basis `U_p` and right pseudoinverse gauge factor `((U_{p+1})ᵀ * B_{p+1}).p
 /-- **Empirical TT-Sketch density estimator** plugging `ttSketchEmpiricalBond` and
 `ttSketchEmpiricalCoreSlice` into `ttSketchFromMoments`. -/
 @[expose] noncomputable def ttSketchEstimator {Ω : Type*} {B : ℕ}
-    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.1) ℝ)
-    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.1) (Fin (R k)) ℝ)
+    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.val) ℝ)
+    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.val) (Fin (R k)) ℝ)
     (samples : Fin B → Ω → ((q : Fin d) → Fin (m q))) (ω : Ω) : TTDecomposition d m r ℝ :=
   ttSketchFromMoments r hrL (ttSketchEmpiricalBond Φ Ψ samples ω)
     (ttSketchEmpiricalCoreSlice Φ Ψ samples ω)
 
 /-- Definitional expansion of `TensorTrain.ttSketchEstimator`. -/
 theorem ttSketchEstimator_def {Ω : Type*} {B : ℕ}
-    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.1) ℝ)
-    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.1) (Fin (R k)) ℝ)
+    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.val) ℝ)
+    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.val) (Fin (R k)) ℝ)
     (samples : Fin B → Ω → ((q : Fin d) → Fin (m q))) (ω : Ω) :
     ttSketchEstimator r hrL Φ Ψ samples ω =
       ttSketchFromMoments r hrL (ttSketchEmpiricalBond Φ Ψ samples ω)
@@ -305,14 +311,14 @@ noncomputable def ttSketchChainSuffix (k : ℕ) (hk : k ≤ d) (x : (q : Fin d) 
     Matrix (Fin (R ⟨k, Nat.lt_succ_of_le hk⟩)) (Fin (r (Fin.last d))) ℝ :=
   if hlt : k < d then ttSketchBondPinv r hrL B_mat ⟨k, Nat.lt_succ_of_le hk⟩ *
       (coreSliceSub C_slice k hlt (x ⟨k, hlt⟩) * ttSketchChainSuffix (k + 1) hlt x)
-  else Matrix.of fun a b ↦ if a.1 = b.1 then 1 else 0
+  else Matrix.of fun a b ↦ if a.val = b.val then 1 else 0
 termination_by d - k
 decreasing_by omega
 
 /-- Base case `k = d` of `TensorTrain.ttSketchChainSuffix`. -/
 @[simp, grind =] theorem ttSketchChainSuffix_last (x : (q : Fin d) → Fin (m q)) :
     ttSketchChainSuffix r hrL B_mat C_slice d le_rfl x =
-      Matrix.of fun a b ↦ if a.1 = b.1 then 1 else 0 := by rw [ttSketchChainSuffix]; simp
+      Matrix.of fun a b ↦ if a.val = b.val then 1 else 0 := by rw [ttSketchChainSuffix]; simp
 
 /-- Step equation of `TensorTrain.ttSketchChainSuffix` for `k < d`. -/
 theorem ttSketchChainSuffix_eq_mul (k : ℕ) (hlt : k < d) (x : (q : Fin d) → Fin (m q)) :
@@ -326,7 +332,7 @@ theorem ttSketchChainSuffix_eq_mul (k : ℕ) (hlt : k < d) (x : (q : Fin d) → 
 
 private lemma sum_fin_eq_one {n : ℕ} (hn : n = 1) (f : Fin n → ℝ) :
     ∑ i : Fin n, f i = f (Fin.cast hn.symm (0 : Fin 1)) :=
-  Finset.sum_eq_single _ (fun a _ ha ↦ absurd (Fin.ext (by have := a.2; simp; omega)) ha)
+  Finset.sum_eq_single _ (fun a _ ha ↦ absurd (Fin.ext (by have := a.isLt; simp; omega)) ha)
     (fun h ↦ absurd (Finset.mem_univ _) h)
 
 private lemma rightFactor_mul_suffixMat_eq_chain (k : ℕ) (hk1 : 1 ≤ k) (hk : k ≤ d)
@@ -386,36 +392,36 @@ variable {d : ℕ} {m : Fin d → ℕ} {L R : Fin (d + 1) → ℕ}
 /-- Population multi-step block moment `P_{k, j}(x) : Matrix (Fin (L k)) (Fin (R j)) ℝ` clamping
 coordinates in `[k, j)` to `x` and sketching `< k` against `Φ k` and `≥ j` against `Ψ j`. -/
 @[expose] def ttSketchPopBlock (X : ((q : Fin d) → Fin (m q)) → ℝ)
-    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.1) ℝ)
-    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.1) (Fin (R k)) ℝ)
+    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.val) ℝ)
+    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.val) (Fin (R k)) ℝ)
     (k j : Fin (d + 1)) (x : (q : Fin d) → Fin (m q)) : Matrix (Fin (L k)) (Fin (R j)) ℝ :=
   Matrix.of fun a b ↦ ∑ y : (q : Fin d) → Fin (m q),
-    if ∀ q : Fin d, k.1 ≤ q.1 → q.1 < j.1 → y q = x q then
-      X y * Φ k a (fun q ↦ y q.1) * Ψ j (fun q ↦ y q.1) b else 0
+    if ∀ q : Fin d, k.val ≤ q.val → q.val < j.val → y q = x q then
+      X y * Φ k a (fun q ↦ y q.val) * Ψ j (fun q ↦ y q.val) b else 0
 
 /-- Definitional expansion of `TensorTrain.ttSketchPopBlock`. -/
 theorem ttSketchPopBlock_def (X : ((q : Fin d) → Fin (m q)) → ℝ)
-    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.1) ℝ)
-    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.1) (Fin (R k)) ℝ)
+    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.val) ℝ)
+    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.val) (Fin (R k)) ℝ)
     (k j : Fin (d + 1)) (x : (q : Fin d) → Fin (m q)) :
     ttSketchPopBlock X Φ Ψ k j x = Matrix.of fun a b ↦ ∑ y : (q : Fin d) → Fin (m q),
-      if ∀ q : Fin d, k.1 ≤ q.1 → q.1 < j.1 → y q = x q then
-        X y * Φ k a (fun q ↦ y q.1) * Ψ j (fun q ↦ y q.1) b else 0 := rfl
+      if ∀ q : Fin d, k.val ≤ q.val → q.val < j.val → y q = x q then
+        X y * Φ k a (fun q ↦ y q.val) * Ψ j (fun q ↦ y q.val) b else 0 := rfl
 
 /-- Entrywise evaluation of `TensorTrain.ttSketchPopBlock`. -/
 @[simp, grind =] theorem ttSketchPopBlock_apply (X : ((q : Fin d) → Fin (m q)) → ℝ)
-    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.1) ℝ)
-    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.1) (Fin (R k)) ℝ)
+    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.val) ℝ)
+    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.val) (Fin (R k)) ℝ)
     (k j : Fin (d + 1)) (x : (q : Fin d) → Fin (m q)) (a : Fin (L k)) (b : Fin (R j)) :
     ttSketchPopBlock X Φ Ψ k j x a b = ∑ y : (q : Fin d) → Fin (m q),
-      if ∀ q : Fin d, k.1 ≤ q.1 → q.1 < j.1 → y q = x q then
-        X y * Φ k a (fun q ↦ y q.1) * Ψ j (fun q ↦ y q.1) b else 0 := rfl
+      if ∀ q : Fin d, k.val ≤ q.val → q.val < j.val → y q = x q then
+        X y * Φ k a (fun q ↦ y q.val) * Ψ j (fun q ↦ y q.val) b else 0 := rfl
 
 /-- A reindexed population core slice at site `k` and state `x_k` equals the one-step population
 block moment `ttSketchPopBlock X Φ Ψ k (k + 1) x`. -/
 theorem ttSketchPopCoreSlice_submatrix_eq_popBlock {X : ((q : Fin d) → Fin (m q)) → ℝ}
-    {Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.1) ℝ}
-    {Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.1) (Fin (R k)) ℝ}
+    {Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.val) ℝ}
+    {Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.val) (Fin (R k)) ℝ}
     (k : ℕ) (hlt : k < d) (x : (q : Fin d) → Fin (m q)) :
     (ttSketchPopCoreSlice X Φ Ψ ⟨k, hlt⟩ (x ⟨k, hlt⟩)).submatrix
         (Fin.cast rfl) (Fin.cast rfl) =
@@ -423,21 +429,21 @@ theorem ttSketchPopCoreSlice_submatrix_eq_popBlock {X : ((q : Fin d) → Fin (m 
         ⟨k + 1, Nat.succ_lt_succ hlt⟩ x := by
   ext a b; simp only [Matrix.submatrix_apply, ttSketchPopCoreSlice_apply, ttSketchPopBlock_apply]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
-  simp only [show (∀ q : Fin d, k ≤ q.1 → q.1 < k + 1 → y q = x q) ↔ y ⟨k, hlt⟩ = x ⟨k, hlt⟩
+  simp only [show (∀ q : Fin d, k ≤ q.val → q.val < k + 1 → y q = x q) ↔ y ⟨k, hlt⟩ = x ⟨k, hlt⟩
     from ⟨fun h ↦ h ⟨k, hlt⟩ le_rfl (Nat.lt_succ_self k), fun h q h1 h2 ↦
       (Fin.ext (Nat.le_antisymm (Nat.lt_succ_iff.mp h2) h1) : q = ⟨k, hlt⟩) ▸ h⟩]; rfl
 
 private lemma splice_mul_eq_popBlock {X : ((q : Fin d) → Fin (m q)) → ℝ}
-    {Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.1) ℝ}
-    {Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.1) (Fin (R k)) ℝ}
+    {Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.val) ℝ}
+    {Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.val) (Fin (R k)) ℝ}
     {n k₁ j₁ : Fin (d + 1)} {x : (q : Fin d) → Fin (m q)}
-    (A : Matrix (Fin (L k₁)) (PrefixIdx m n.1) ℝ) (B : Matrix (SuffixIdx m n.1) (Fin (R j₁)) ℝ)
-    (hAB : ∀ a b u v, A a u * prefixUnfolding X n.1 u v * B v b =
-      if ∀ q : Fin d, k₁.1 ≤ q.1 → q.1 < j₁.1 → spliceIdx n.1 u v q = x q then
-        X (spliceIdx n.1 u v) * Φ k₁ a (fun q ↦ spliceIdx n.1 u v q.1) *
-          Ψ j₁ (fun q ↦ spliceIdx n.1 u v q.1) b else 0) :
-    A * prefixUnfolding X n.1 * B = ttSketchPopBlock X Φ Ψ k₁ j₁ x := by
-  ext a b; rw [ttSketchPopBlock_apply, ← (spliceIdxEquiv d m n.1).sum_comp, Fintype.sum_prod_type]
+    (A : Matrix (Fin (L k₁)) (PrefixIdx m n.val) ℝ) (B : Matrix (SuffixIdx m n.val) (Fin (R j₁)) ℝ)
+    (hAB : ∀ a b u v, A a u * prefixUnfolding X n.val u v * B v b =
+      if ∀ q : Fin d, k₁.val ≤ q.val → q.val < j₁.val → spliceIdx n.val u v q = x q then
+        X (spliceIdx n.val u v) * Φ k₁ a (fun q ↦ spliceIdx n.val u v q.val) *
+          Ψ j₁ (fun q ↦ spliceIdx n.val u v q.val) b else 0) :
+    A * prefixUnfolding X n.val * B = ttSketchPopBlock X Φ Ψ k₁ j₁ x := by
+  ext a b; rw [ttSketchPopBlock_apply, ← (spliceIdxEquiv d m n.val).sum_comp, Fintype.sum_prod_type]
   simp only [Matrix.mul_apply, Finset.sum_mul]; rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun u _ ↦ Finset.sum_congr rfl fun v _ ↦ by
     simpa only [spliceIdxEquiv_apply] using hAB a b u v
@@ -445,60 +451,66 @@ private lemma splice_mul_eq_popBlock {X : ((q : Fin d) → Fin (m q)) → ℝ}
 /-- Contraction of adjacent population block moments across an inner inverse `G` at a full-rank
 sketch bond `n`. -/
 theorem ttSketchPopBlock_mul_pinv_block (X : ((q : Fin d) → Fin (m q)) → ℝ)
-    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.1) ℝ)
-    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.1) (Fin (R k)) ℝ)
-    (k n j : Fin (d + 1)) (hkn : k.1 ≤ n.1) (hnj : n.1 ≤ j.1)
+    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.val) ℝ)
+    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.val) (Fin (R k)) ℝ)
+    (k n j : Fin (d + 1)) (hkn : k.val ≤ n.val) (hnj : n.val ≤ j.val)
     {G : Matrix (Fin (R n)) (Fin (L n)) ℝ}
     (hG : Matrix.IsInnerInverse (ttSketchPopBond X Φ Ψ n) G)
-    (hrank : (ttSketchPopBond X Φ Ψ n).rank = (prefixUnfolding X n.1).rank)
+    (hrank : (ttSketchPopBond X Φ Ψ n).rank = (prefixUnfolding X n.val).rank)
     (x : (q : Fin d) → Fin (m q)) :
     ttSketchPopBlock X Φ Ψ k n x * G * ttSketchPopBlock X Φ Ψ n j x =
       ttSketchPopBlock X Φ Ψ k j x := by
   classical
-  let M := prefixUnfolding X n.1
-  let P_L (u : PrefixIdx m n.1) := ∀ q : {i : Fin d // i.1 < n.1}, k.1 ≤ q.1.1 → u q = x q.1
-  let P_R (v : SuffixIdx m n.1) := ∀ q : {i : Fin d // n.1 ≤ i.1}, q.1.1 < j.1 → v q = x q.1
-  let F_L : Matrix (Fin (L k)) (PrefixIdx m n.1) ℝ :=
-    Matrix.of fun a u ↦ if P_L u then Φ k a (fun q ↦ u ⟨q.1, lt_of_lt_of_le q.2 hkn⟩) else 0
-  let E_R : Matrix (SuffixIdx m n.1) (Fin (R j)) ℝ :=
-    Matrix.of fun v b ↦ if P_R v then Ψ j (fun q ↦ v ⟨q.1, le_trans hnj q.2⟩) b else 0
-  have hsk {u : PrefixIdx m n.1} {v : SuffixIdx m n.1} :
-      (fun q : {i : Fin d // i.1 < k.1} ↦ spliceIdx n.1 u v q.1) =
-        fun q : {i : Fin d // i.1 < k.1} ↦ u ⟨q.1, lt_of_lt_of_le q.2 hkn⟩ :=
-    funext fun q ↦ spliceIdx_of_lt u v (lt_of_lt_of_le q.2 hkn)
-  have hsj {u : PrefixIdx m n.1} {v : SuffixIdx m n.1} :
-      (fun q : {i : Fin d // j.1 ≤ i.1} ↦ spliceIdx n.1 u v q.1) =
-        fun q : {i : Fin d // j.1 ≤ i.1} ↦ v ⟨q.1, le_trans hnj q.2⟩ :=
-    funext fun q ↦ spliceIdx_of_ge u v (le_trans hnj q.2)
-  have hcL {u v} : (∀ q : Fin d, k.1 ≤ q.1 → q.1 < n.1 → spliceIdx n.1 u v q = x q) ↔ P_L u :=
-    ⟨fun h q hq ↦ (spliceIdx_of_lt u v q.2) ▸ h q.1 hq q.2,
+  let M := prefixUnfolding X n.val
+  let P_L (u : PrefixIdx m n.val) :=
+      ∀ q : {i : Fin d // i.val < n.val}, k.val ≤ q.val.val → u q = x q.val
+  let P_R (v : SuffixIdx m n.val) :=
+      ∀ q : {i : Fin d // n.val ≤ i.val}, q.val.val < j.val → v q = x q.val
+  let F_L : Matrix (Fin (L k)) (PrefixIdx m n.val) ℝ :=
+    Matrix.of fun a u ↦ if P_L u then Φ k a
+        (fun q ↦ u ⟨q.val, lt_of_lt_of_le q.property hkn⟩) else 0
+  let E_R : Matrix (SuffixIdx m n.val) (Fin (R j)) ℝ :=
+    Matrix.of fun v b ↦ if P_R v then Ψ j (fun q ↦ v ⟨q.val, le_trans hnj q.property⟩) b else 0
+  have hsk {u : PrefixIdx m n.val} {v : SuffixIdx m n.val} :
+      (fun q : {i : Fin d // i.val < k.val} ↦ spliceIdx n.val u v q.val) =
+        fun q : {i : Fin d // i.val < k.val} ↦ u ⟨q.val, lt_of_lt_of_le q.property hkn⟩ :=
+    funext fun q ↦ spliceIdx_of_lt u v (lt_of_lt_of_le q.property hkn)
+  have hsj {u : PrefixIdx m n.val} {v : SuffixIdx m n.val} :
+      (fun q : {i : Fin d // j.val ≤ i.val} ↦ spliceIdx n.val u v q.val) =
+        fun q : {i : Fin d // j.val ≤ i.val} ↦ v ⟨q.val, le_trans hnj q.property⟩ :=
+    funext fun q ↦ spliceIdx_of_ge u v (le_trans hnj q.property)
+  have hcL {u v} : (∀ q : Fin d, k.val ≤ q.val → q.val < n.val → spliceIdx n.val u v q = x q) ↔
+      P_L u :=
+    ⟨fun h q hq ↦ (spliceIdx_of_lt u v q.property) ▸ h q.val hq q.property,
      fun h q h1 h2 ↦ (spliceIdx_of_lt u v h2).trans (h ⟨q, h2⟩ h1)⟩
-  have hcR {u v} : (∀ q : Fin d, n.1 ≤ q.1 → q.1 < j.1 → spliceIdx n.1 u v q = x q) ↔ P_R v :=
-    ⟨fun h q hq ↦ (spliceIdx_of_ge u v q.2) ▸ h q.1 q.2 hq,
+  have hcR {u v} : (∀ q : Fin d, n.val ≤ q.val → q.val < j.val → spliceIdx n.val u v q = x q) ↔
+      P_R v :=
+    ⟨fun h q hq ↦ (spliceIdx_of_ge u v q.property) ▸ h q.val q.property hq,
      fun h q h1 h2 ↦ (spliceIdx_of_ge u v h1).trans (h ⟨q, h1⟩ h2)⟩
   have hL : F_L * (M * Ψ n) = ttSketchPopBlock X Φ Ψ k n x := by
     rw [← Matrix.mul_assoc]; refine splice_mul_eq_popBlock F_L (Ψ n) fun a b u v ↦ ?_
     simp only [F_L, Matrix.of_apply, prefixUnfolding_apply, hcL,
-      show (fun q : {i : Fin d // n.1 ≤ i.1} ↦ spliceIdx n.1 u v q.1) = v from
-        funext fun q ↦ spliceIdx_of_ge u v q.2]
+      show (fun q : {i : Fin d // n.val ≤ i.val} ↦ spliceIdx n.val u v q.val) = v from
+        funext fun q ↦ spliceIdx_of_ge u v q.property]
     by_cases hLu : P_L u <;> simp only [hLu, ↓reduceIte, hsk, zero_mul]; ring
   have hR : (Φ n * M) * E_R = ttSketchPopBlock X Φ Ψ n j x := by
     refine splice_mul_eq_popBlock (Φ n) E_R fun a b u v ↦ ?_
     simp only [E_R, Matrix.of_apply, prefixUnfolding_apply, hcR,
-      show (fun q : {i : Fin d // i.1 < n.1} ↦ spliceIdx n.1 u v q.1) = u from
-        funext fun q ↦ spliceIdx_of_lt u v q.2]
+      show (fun q : {i : Fin d // i.val < n.val} ↦ spliceIdx n.val u v q.val) = u from
+        funext fun q ↦ spliceIdx_of_lt u v q.property]
     by_cases hRv : P_R v <;> simp only [hRv, ↓reduceIte, hsj, mul_zero]; ring
   rw [← hL, ← hR, show F_L * (M * Ψ n) * G * (Φ n * M * E_R) =
       F_L * ((M * Ψ n) * G * (Φ n * M)) * E_R by simp only [Matrix.mul_assoc],
     mul_sketch_eq_self_of_isInnerInverse M (Φ n) (Ψ n) G hG hrank]
   refine splice_mul_eq_popBlock F_L E_R fun a b u v ↦ ?_
   have hiff : (P_L u ∧ P_R v) ↔
-      (∀ q : Fin d, k.1 ≤ q.1 → q.1 < j.1 → spliceIdx n.1 u v q = x q) :=
-    ⟨fun ⟨h1, h2⟩ q h1q h2q ↦ if hlt : q.1 < n.1 then
+      (∀ q : Fin d, k.val ≤ q.val → q.val < j.val → spliceIdx n.val u v q = x q) :=
+    ⟨fun ⟨h1, h2⟩ q h1q h2q ↦ if hlt : q.val < n.val then
         (spliceIdx_of_lt u v hlt).trans (h1 ⟨q, hlt⟩ h1q)
       else (spliceIdx_of_ge u v (Nat.le_of_not_lt hlt)).trans (h2 ⟨q, _⟩ h2q),
-     fun h ↦ ⟨fun q hq ↦ (spliceIdx_of_lt u v q.2) ▸ h q.1 hq (lt_of_lt_of_le q.2 hnj),
-      fun q hq ↦ (spliceIdx_of_ge u v q.2) ▸ h q.1 (le_trans hkn q.2) hq⟩⟩
+     fun h ↦ ⟨fun q hq ↦ (spliceIdx_of_lt u v q.property) ▸ h q.val hq
+         (lt_of_lt_of_le q.property hnj),
+      fun q hq ↦ (spliceIdx_of_ge u v q.property) ▸ h q.val (le_trans hkn q.property) hq⟩⟩
   simp only [F_L, E_R, Matrix.of_apply, prefixUnfolding_apply, ← hiff]
   by_cases hLu : P_L u <;> by_cases hRv : P_R v <;>
     simp only [hLu, hRv, and_self, and_true, and_false, ↓reduceIte, hsk, hsj, zero_mul,
@@ -508,9 +520,9 @@ theorem ttSketchPopBlock_mul_pinv_block (X : ((q : Fin d) → Fin (m q)) → ℝ
 pseudoinverse `ttSketchBondPinv` coincides with `(ttSketchPopBond X Φ Ψ k).pinv`. -/
 theorem ttSketchBondPinv_pop_eq_pinv {r : Fin (d + 1) → ℕ} (hrL : ∀ k : Fin (d + 1), r k ≤ L k)
     (X : ((q : Fin d) → Fin (m q)) → ℝ)
-    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.1) ℝ)
-    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.1) (Fin (R k)) ℝ)
-    {k : Fin (d + 1)} (hk0 : 0 < k.1) (hkd : k.1 < d)
+    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.val) ℝ)
+    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.val) (Fin (R k)) ℝ)
+    {k : Fin (d + 1)} (hk0 : 0 < k.val) (hkd : k.val < d)
     (hrank : (ttSketchPopBond X Φ Ψ k).rank = r k) :
     ttSketchBondPinv r hrL (ttSketchPopBond X Φ Ψ) k = (ttSketchPopBond X Φ Ψ k).pinv := by
   rw [ttSketchBondPinv_def, ((Matrix.isTopLeftSingularBasis_iff_of_rank_eq hrank _).mp
@@ -520,10 +532,10 @@ theorem ttSketchBondPinv_pop_eq_pinv {r : Fin (d + 1) → ℕ} (hrL : ∀ k : Fi
 `1 ≤ k < d`. -/
 theorem ttSketchChainSuffix_pop_eq_pinv_mul_block {r : Fin (d + 1) → ℕ}
     (hrL : ∀ k : Fin (d + 1), r k ≤ L k) (X : ((q : Fin d) → Fin (m q)) → ℝ)
-    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.1) ℝ)
-    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.1) (Fin (R k)) ℝ)
-    (h_rk : ∀ k : Fin (d + 1), 0 < k.1 → k.1 < d → r k = (prefixUnfolding X k.1).rank)
-    (h_bond_rk : ∀ k : Fin (d + 1), 0 < k.1 → k.1 < d → (ttSketchPopBond X Φ Ψ k).rank = r k)
+    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.val) ℝ)
+    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.val) (Fin (R k)) ℝ)
+    (h_rk : ∀ k : Fin (d + 1), 0 < k.val → k.val < d → r k = (prefixUnfolding X k.val).rank)
+    (h_bond_rk : ∀ k : Fin (d + 1), 0 < k.val → k.val < d → (ttSketchPopBond X Φ Ψ k).rank = r k)
     (k : ℕ) (hk1 : 1 ≤ k) (hlt : k < d) (x : (q : Fin d) → Fin (m q)) :
     ttSketchChainSuffix r hrL (ttSketchPopBond X Φ Ψ) (ttSketchPopCoreSlice X Φ Ψ) k hlt.le x =
       (ttSketchPopBond X Φ Ψ ⟨k, Nat.lt_succ_of_le hlt.le⟩).pinv *
@@ -562,11 +574,11 @@ theorem ttSketchFromMoments_pop_eval_eq (r : Fin (d + 1) → ℕ) [NeZero (r 0)]
     [NeZero (r (Fin.last d))] (hrL : ∀ k : Fin (d + 1), r k ≤ L k)
     (hL0 : L 0 = 1) (hRd : R (Fin.last d) = 1) (hd : 1 ≤ d)
     (X : ((q : Fin d) → Fin (m q)) → ℝ)
-    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.1) ℝ)
-    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.1) (Fin (R k)) ℝ)
+    (Φ : (k : Fin (d + 1)) → Matrix (Fin (L k)) (PrefixIdx m k.val) ℝ)
+    (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.val) (Fin (R k)) ℝ)
     (hΦ0 : ∀ a u, Φ 0 a u = 1) (hΨd : ∀ v b, Ψ (Fin.last d) v b = 1)
-    (h_rk : ∀ k : Fin (d + 1), 0 < k.1 → k.1 < d → r k = (prefixUnfolding X k.1).rank)
-    (h_bond_rk : ∀ k : Fin (d + 1), 0 < k.1 → k.1 < d → (ttSketchPopBond X Φ Ψ k).rank = r k) :
+    (h_rk : ∀ k : Fin (d + 1), 0 < k.val → k.val < d → r k = (prefixUnfolding X k.val).rank)
+    (h_bond_rk : ∀ k : Fin (d + 1), 0 < k.val → k.val < d → (ttSketchPopBond X Φ Ψ k).rank = r k) :
     (ttSketchFromMoments r hrL (ttSketchPopBond X Φ Ψ) (ttSketchPopCoreSlice X Φ Ψ)).eval =
       X := by
   ext x; rw [ttSketchFromMoments_eval_eq_chain r hrL hL0 _ _ hd x]
@@ -590,12 +602,12 @@ theorem ttSketchFromMoments_pop_eval_eq (r : Fin (d + 1) → ℕ) [NeZero (r 0)]
   simp only [Matrix.of_apply, Fin.val_cast, Fin.val_zero, ↓reduceIte, mul_one,
     ttSketchPopBlock_apply]
   rw [Finset.sum_eq_single x (fun y _ hyx ↦ ite_eq_right_iff.mpr fun hall ↦
-      absurd (funext fun q ↦ hall q (Nat.zero_le _) q.2) hyx)
+      absurd (funext fun q ↦ hall q (Nat.zero_le _) q.isLt) hyx)
     (fun h ↦ absurd (Finset.mem_univ _) h),
     ite_eq_left_iff.mpr (fun h ↦ absurd (fun _ _ _ ↦ rfl) h),
     show Φ idx0 (Fin.cast (hL0.symm.trans (congrArg L (Fin.ext (by simp [idx0])))) 0)
-        (fun q ↦ x q.1) = 1 by cases (Fin.ext (by simp [idx0]) : idx0 = 0); exact hΦ0 _ _,
-    show Ψ idxd (fun q ↦ x q.1) (Fin.cast (((congrArg R (Fin.ext
+        (fun q ↦ x q.val) = 1 by cases (Fin.ext (by simp [idx0]) : idx0 = 0); exact hΦ0 _ _,
+    show Ψ idxd (fun q ↦ x q.val) (Fin.cast (((congrArg R (Fin.ext
         (by simp [idxd]))).trans hRd).symm) 0) = 1 by
       cases (Fin.ext (by simp [idxd]) : idxd = Fin.last d); exact hΨd _ _]; ring
 
@@ -612,28 +624,28 @@ constant `1` and every interior population bond matrix `ttSketchPopBond X Φ Ψ 
 (hence of exact rank `r k` and smallest singular value `> 0`). -/
 theorem exists_indicator_ttSketch_of_ne_zero {d : ℕ} {m : Fin d → ℕ}
     {X : ((q : Fin d) → Fin (m q)) → ℝ} (hX : X ≠ 0) :
-    let r : Fin (d + 1) → ℕ := fun k ↦ (prefixUnfolding X k.1).rank
-    ∃ (Φ : (k : Fin (d + 1)) → Matrix (Fin (r k)) (PrefixIdx m k.1) ℝ)
-      (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.1) (Fin (r k)) ℝ),
+    let r : Fin (d + 1) → ℕ := fun k ↦ (prefixUnfolding X k.val).rank
+    ∃ (Φ : (k : Fin (d + 1)) → Matrix (Fin (r k)) (PrefixIdx m k.val) ℝ)
+      (Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.val) (Fin (r k)) ℝ),
       (∀ k a u, Φ k a u = 0 ∨ Φ k a u = 1) ∧
       (∀ k v b, Ψ k v b = 0 ∨ Ψ k v b = 1) ∧
       (∀ a u, Φ 0 a u = 1) ∧
       (∀ v b, Ψ (Fin.last d) v b = 1) ∧
-      (∀ k : Fin (d + 1), 0 < k.1 → k.1 < d →
+      (∀ k : Fin (d + 1), 0 < k.val → k.val < d →
         IsUnit (ttSketchPopBond X Φ Ψ k) ∧
         (ttSketchPopBond X Φ Ψ k).rank = r k ∧
         0 < (ttSketchPopBond X Φ Ψ k).singularValue (r k - 1)) := by
   classical
-  let r : Fin (d + 1) → ℕ := fun k ↦ (prefixUnfolding X k.1).rank
-  have hsub (k : Fin (d + 1)) : ∃ (rowEmb : Fin (r k) ↪ PrefixIdx m k.1)
-      (colEmb : Fin (r k) ↪ SuffixIdx m k.1),
-      ((prefixUnfolding X k.1).submatrix rowEmb colEmb).det ≠ 0 :=
+  let r : Fin (d + 1) → ℕ := fun k ↦ (prefixUnfolding X k.val).rank
+  have hsub (k : Fin (d + 1)) : ∃ (rowEmb : Fin (r k) ↪ PrefixIdx m k.val)
+      (colEmb : Fin (r k) ↪ SuffixIdx m k.val),
+      ((prefixUnfolding X k.val).submatrix rowEmb colEmb).det ≠ 0 :=
     Matrix.le_rank_iff_exists_det_submatrix_ne_zero.mp le_rfl
-  let Φ : (k : Fin (d + 1)) → Matrix (Fin (r k)) (PrefixIdx m k.1) ℝ := fun k ↦
-    if 0 < k.1 ∧ k.1 < d then Matrix.of fun a u ↦ if u = (hsub k).choose a then 1 else 0
+  let Φ : (k : Fin (d + 1)) → Matrix (Fin (r k)) (PrefixIdx m k.val) ℝ := fun k ↦
+    if 0 < k.val ∧ k.val < d then Matrix.of fun a u ↦ if u = (hsub k).choose a then 1 else 0
     else Matrix.of fun _ _ ↦ 1
-  let Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.1) (Fin (r k)) ℝ := fun k ↦
-    if 0 < k.1 ∧ k.1 < d then
+  let Ψ : (k : Fin (d + 1)) → Matrix (SuffixIdx m k.val) (Fin (r k)) ℝ := fun k ↦
+    if 0 < k.val ∧ k.val < d then
       Matrix.of fun v b ↦ if v = (hsub k).choose_spec.choose b then 1 else 0
     else Matrix.of fun _ _ ↦ 1
   refine ⟨Φ, Ψ, fun k a u ↦ ?_, fun k v b ↦ ?_,
@@ -644,7 +656,7 @@ theorem exists_indicator_ttSketch_of_ne_zero {d : ℕ} {m : Fin d → ℕ}
       [by_cases h : v = (hsub k).choose_spec.choose b <;> simp [h]; exact Or.inr rfl]
   · have hunit : IsUnit (ttSketchPopBond X Φ Ψ k) := by
       rw [show ttSketchPopBond X Φ Ψ k =
-          (prefixUnfolding X k.1).submatrix (hsub k).choose (hsub k).choose_spec.choose by
+          (prefixUnfolding X k.val).submatrix (hsub k).choose (hsub k).choose_spec.choose by
         ext a b; rw [ttSketchPopBond_def, Matrix.mul_apply]
         simp only [Matrix.mul_apply, Φ, Ψ, hk0, hkd, and_self, ↓reduceIte, Matrix.of_apply,
           Matrix.submatrix_apply]
@@ -655,7 +667,7 @@ theorem exists_indicator_ttSketch_of_ne_zero {d : ℕ} {m : Fin d → ℕ}
       exact (hsub k).choose_spec.choose_spec
     exact ⟨hunit, (Matrix.rank_of_isUnit _ hunit).trans (Fintype.card_fin (r k)),
       Matrix.singularValue_pos_of_lt_rank (((Matrix.rank_of_isUnit _ hunit).trans
-        (Fintype.card_fin _)) ▸ Nat.sub_lt (one_le_rank_prefixUnfolding_of_ne_zero hX k.1)
+        (Fintype.card_fin _)) ▸ Nat.sub_lt (one_le_rank_prefixUnfolding_of_ne_zero hX k.val)
           Nat.one_pos)⟩
 
 /-- **Positive Witness (`d = 2`, correlated rank-2 distribution):** The bivariate discrete density
@@ -665,13 +677,13 @@ theorem ttSketchFromMoments_correlated_fin_two_eq :
     let m : Fin 2 → ℕ := fun _ ↦ 2
     let pStar : (Fin 2 → Fin 2) → ℝ := fun x ↦ if x 0 = x 1 then (1 / 2 : ℝ) else 0
     let r : Fin 3 → ℕ := ![1, 2, 1]
-    let Φ : (k : Fin 3) → Matrix (Fin (r k)) (PrefixIdx m k.1) ℝ := fun k ↦
-      if hk : k.1 = 1 then
-        Matrix.of fun a u ↦ if a.1 = (u ⟨⟨0, by decide⟩, by rw [hk]; decide⟩).1 then 1 else 0
+    let Φ : (k : Fin 3) → Matrix (Fin (r k)) (PrefixIdx m k.val) ℝ := fun k ↦
+      if hk : k.val = 1 then
+        Matrix.of fun a u ↦ if a.val = (u ⟨⟨0, by decide⟩, by rw [hk]; decide⟩).val then 1 else 0
       else Matrix.of fun _ _ ↦ 1
-    let Ψ : (k : Fin 3) → Matrix (SuffixIdx m k.1) (Fin (r k)) ℝ := fun k ↦
-      if hk : k.1 = 1 then
-        Matrix.of fun v b ↦ if (v ⟨⟨1, by decide⟩, by rw [hk]⟩).1 = b.1 then 1 else 0
+    let Ψ : (k : Fin 3) → Matrix (SuffixIdx m k.val) (Fin (r k)) ℝ := fun k ↦
+      if hk : k.val = 1 then
+        Matrix.of fun v b ↦ if (v ⟨⟨1, by decide⟩, by rw [hk]⟩).val = b.val then 1 else 0
       else Matrix.of fun _ _ ↦ 1
     ProbabilityTheory.IsProbDist pStar ∧ HasTTRank r pStar ∧
       @TTDecomposition.eval 2 m r ℝ _ ⟨by decide⟩ ⟨by decide⟩
@@ -693,7 +705,8 @@ theorem ttSketchFromMoments_correlated_fin_two_eq :
         mem_lowRankTTManifold_identity_fin_two
       rw [← hhalf] at hhas1; exact hhas1.2.2 1
     · exact rank_prefixUnfolding_last_of_ne_zero hXne
-  have h_bond_rk : ∀ k : Fin 3, 0 < k.1 → k.1 < 2 → (ttSketchPopBond pStar Φ Ψ k).rank = r k := by
+  have h_bond_rk : ∀ k : Fin 3, 0 < k.val → k.val < 2 →
+      (ttSketchPopBond pStar Φ Ψ k).rank = r k := by
     intro k _ _; obtain rfl : k = 1 := Fin.ext (by omega)
     rw [show ttSketchPopBond pStar Φ Ψ 1 = (1 / 2 : ℝ) • (1 : Matrix (Fin (r 1)) (Fin (r 1)) ℝ) by
         ext a b; rw [ttSketchPopBond_apply, ← (piFinTwoEquiv fun _ ↦ Fin 2).symm.sum_comp]
@@ -713,11 +726,11 @@ theorem ttSketchFromMoments_zero_sketch_fin_two_ne :
     let m : Fin 2 → ℕ := fun _ ↦ 2
     let pStar : (Fin 2 → Fin 2) → ℝ := fun x ↦ if x 0 = x 1 then (1 / 2 : ℝ) else 0
     let r : Fin 3 → ℕ := ![1, 2, 1]
-    let Φ₀ : (k : Fin 3) → Matrix (Fin (r k)) (PrefixIdx m k.1) ℝ := fun k ↦
-      if k.1 = 1 then 0 else Matrix.of fun _ _ ↦ 1
-    let Ψ : (k : Fin 3) → Matrix (SuffixIdx m k.1) (Fin (r k)) ℝ := fun k ↦
-      if hk : k.1 = 1 then
-        Matrix.of fun v b ↦ if (v ⟨⟨1, by decide⟩, by rw [hk]⟩).1 = b.1 then 1 else 0
+    let Φ₀ : (k : Fin 3) → Matrix (Fin (r k)) (PrefixIdx m k.val) ℝ := fun k ↦
+      if k.val = 1 then 0 else Matrix.of fun _ _ ↦ 1
+    let Ψ : (k : Fin 3) → Matrix (SuffixIdx m k.val) (Fin (r k)) ℝ := fun k ↦
+      if hk : k.val = 1 then
+        Matrix.of fun v b ↦ if (v ⟨⟨1, by decide⟩, by rw [hk]⟩).val = b.val then 1 else 0
       else Matrix.of fun _ _ ↦ 1
     @TTDecomposition.eval 2 m r ℝ _ ⟨by decide⟩ ⟨by decide⟩
       (ttSketchFromMoments r (fun _ ↦ le_rfl)

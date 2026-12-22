@@ -33,6 +33,8 @@ $\zeta(1 / 2)$, under standard Lean axioms.
   DOI `10.1007/978-1-4612-5449-2`.
 - W. Feller (1968), *An Introduction to Probability Theory and Its Applications, Vol. 1*,
   John Wiley & Sons.
+* Krzysztof Bisewski, Grigori Jasnovidov, *On the speed of convergence of Piterbarg constants*,
+  arXiv:2209.13972 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -419,7 +421,7 @@ private lemma riemannSum_Ioi_step_bound {h : ℝ → ℝ} (hh_int : IntegrableOn
       linarith
     rw [Real.norm_eq_abs]
     refine (hdec _ h1_le).trans_eq ?_
-    rw [← Real.exp_nat_mul]; congr 2; push_cast; ring
+    rw [← exp_natCast_mul]; congr 2; push_cast; ring
   have hsum_adj : ∀ N : ℕ,
       (∑ n ∈ Finset.range N, ∫ t in ((n : ℝ) * δ)..(((n : ℝ) + 1) * δ), h t) =
         ∫ t in (0 : ℝ)..((N : ℝ) * δ), h t := fun N ↦ by
@@ -1190,7 +1192,7 @@ private lemma tendsto_riemannSum_Ioi_of_continuous {h : ℝ → ℝ} (hh_int : I
                 (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by nlinarith only [hR_le, hα])) hA)
                 hδ_pos.le
           _ = δ * A * Real.exp (-α / √δ) * (Real.exp (-α * δ)) ^ (k + 1) := by
-              rw [← Real.exp_nat_mul, show -α * (1 / √δ + ((k : ℝ) + 1) * δ) =
+              rw [← exp_natCast_mul, show -α * (1 / √δ + ((k : ℝ) + 1) * δ) =
                 -α / √δ + (k + 1 : ℕ) * (-α * δ) by push_cast; ring, Real.exp_add]
               ring
       have hts : ∑' k : ℕ, (Real.exp (-α * δ)) ^ (k + 1) =
@@ -1383,7 +1385,7 @@ theorem tendsto_gaussianWalkLogMGF_sub_div_sqrt {θ μ : ℝ} (hμ : 0 < μ) (h�
       abs_of_nonneg (Real.exp_nonneg _), abs_of_nonneg (Real.rpow_nonneg (by positivity) _),
       Real.mul_rpow (by positivity) hδ.le,
       show Real.exp (-((n : ℝ) + 1) * δ) = (Real.exp (-δ)) ^ (n + 1) by
-        rw [← Real.exp_nat_mul]; congr 1; push_cast; ring]
+        rw [← exp_natCast_mul]; congr 1; push_cast; ring]
     have hrle : ((n : ℝ) + 1) ^ (-(1 / 2 : ℝ)) ≤ 1 :=
       Real.rpow_le_one_of_one_le_of_nonpos (by linarith [Nat.cast_nonneg (α := ℝ) n]) (by norm_num)
     calc |θ| / √(2 * Real.pi) * (Real.exp (-δ)) ^ (n + 1) *

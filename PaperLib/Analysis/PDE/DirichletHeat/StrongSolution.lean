@@ -35,6 +35,12 @@ compact subintervals $[a, b]$.
   `DirichletHeat.IsStrongDirichletHeatSol.exp_decay_homogeneous`,
   `DirichletHeat.eqOn_Icc_of_dirichletHeat_deriv`,
   `DirichletHeat.IsStrongDirichletHeatSol.unique`.
+
+## References
+
+* Luke Bhan, Yuanyuan Shi, Iasson Karafyllis, Miroslav Krstic, James B. Rawlings,
+  *Moving-Horizon Estimators for Hyperbolic and Parabolic PDEs in 1-D*, arXiv:2401.02516 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -330,24 +336,24 @@ theorem continuousOn_spatialSliceLp {S : Set ℝ} {F : ℝ → ℝ → ℝ}
     ContinuousOn (fun t ↦ spatialSliceLp (fun x ↦ F x t)) S := by
   rw [Metric.continuousOn_iff]
   intro t₀ ht₀ ε hε
-  have hUnif : ∀ x : Icc (0 : ℝ) 1, ∃ δ > 0, ∀ x' ∈ Icc (0 : ℝ) 1, |x' - x.1| < δ →
+  have hUnif : ∀ x : Icc (0 : ℝ) 1, ∃ δ > 0, ∀ x' ∈ Icc (0 : ℝ) 1, |x' - x.val| < δ →
       ∀ t ∈ S, |t - t₀| < δ → |F x' t - F x' t₀| < ε := fun x ↦ by
     obtain ⟨δ, hδ, hBall⟩ :=
-      Metric.continuousOn_iff.1 hF (x.1, t₀) ⟨x.2, ht₀⟩ (ε / 2) (half_pos hε)
+      Metric.continuousOn_iff.1 hF (x.val, t₀) ⟨x.property, ht₀⟩ (ε / 2) (half_pos hε)
     refine ⟨δ, hδ, fun x' hx' hdx t ht hdt ↦ ?_⟩
-    have hd1 : dist (x', t) (x.1, t₀) < δ :=
+    have hd1 : dist (x', t) (x.val, t₀) < δ :=
       max_lt (by rwa [Real.dist_eq]) (by rwa [Real.dist_eq])
-    have hd2 : dist (x', t₀) (x.1, t₀) < δ :=
+    have hd2 : dist (x', t₀) (x.val, t₀) < δ :=
       max_lt (by rwa [Real.dist_eq]) (by simpa [Real.dist_eq] using hδ)
     have hb1 := hBall (x', t) ⟨hx', ht⟩ hd1
     have hb2 := hBall (x', t₀) ⟨hx', ht₀⟩ hd2
     rw [Real.dist_eq] at hb1 hb2
     dsimp only [Function.uncurry] at hb1 hb2
-    exact (abs_sub_le (F x' t) (F x.1 t₀) (F x' t₀)).trans_lt
-      (by linarith [abs_sub_comm (F x' t₀) (F x.1 t₀)])
+    exact (abs_sub_le (F x' t) (F x.val t₀) (F x' t₀)).trans_lt
+      (by linarith [abs_sub_comm (F x' t₀) (F x.val t₀)])
   choose δ hδpos hBnd using hUnif
   obtain ⟨c, hsub⟩ := isCompact_Icc.elim_finite_subcover
-    (fun x : Icc (0 : ℝ) 1 ↦ Metric.ball x.1 (δ x)) (fun _ ↦ Metric.isOpen_ball)
+    (fun x : Icc (0 : ℝ) 1 ↦ Metric.ball x.val (δ x)) (fun _ ↦ Metric.isOpen_ball)
     fun y hy ↦ mem_iUnion.2 ⟨⟨y, hy⟩, Metric.mem_ball_self (hδpos ⟨y, hy⟩)⟩
   have hcne : c.Nonempty := by
     by_contra hemp
@@ -507,7 +513,7 @@ private lemma homogeneous_energy_decay_on_Icc {lam : ℝ → ℝ}
       _ ≤ Real.exp (-(2 * (Real.pi ^ 2 - M) * (t - a))) * ‖Wkp.value 2 (w a)‖ ^ 2 :=
           mul_le_mul_of_nonneg_left hgt (Real.exp_pos _).le
       _ = (Real.exp ((-Real.pi ^ 2 + M) * (t - a)) * ‖Wkp.value 2 (w a)‖) ^ 2 := by
-          rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+          rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; ring
   rw [← abs_of_nonneg (norm_nonneg (Wkp.value 2 (w t))),
     ← abs_of_nonneg (mul_nonneg (Real.exp_pos _).le (norm_nonneg (Wkp.value 2 (w a))))]
   exact sq_le_sq.1 hsq
@@ -547,7 +553,7 @@ theorem eqOn_Icc_of_dirichletHeat_deriv {lam : ℝ → ℝ} {hlam : ContinuousOn
   have hbc : ∀ t ∈ Icc a b, HasDirichletZeroBC (w t) := fun t ht ↦ by
     rw [hasDirichletZeroBC_iff]
     dsimp only [w]
-    rw [h2Rep_sub, ContinuousMap.sub_apply, ContinuousMap.sub_apply,
+    rw [h2Rep_sub, sub_apply, sub_apply,
       (hu_bc t ht).1, (hv_bc t ht).1, (hu_bc t ht).2, (hv_bc t ht).2, sub_self, sub_self]
     exact ⟨rfl, rfl⟩
   have hpde : ∀ t ∈ Ioo a b, HasDerivWithinAt (fun s ↦ Wkp.value 2 (w s))

@@ -82,7 +82,7 @@ attribute [scoped instance] FinitelyWellComplete.hasFiniteLimits
 @[grind =]
 lemma finitelyWellComplete_iff :
     FinitelyWellComplete B ↔ HasFiniteLimits B ∧ HasWidePullbacksOfStrongMono B :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
+  ⟨fun h ↦ ⟨h.hasFiniteLimits, h.hasWidePullbacks_strongMono⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
 
 /-- A cone `c` over `WidePullbackShape.wideCospan X objs arrows` for a family of monomorphisms
 `arrows i` is a limit cone whenever `c.π.app none` is a monomorphism and every cone `s` admits a
@@ -142,10 +142,10 @@ lemma mono_π_none_of_isLimit_wideCospan {I : Type w} {X : B} {objs : I → B}
 
 private lemma wideCospanStrongSubobject_leg_comp {I : Type w} {X : B}
     {S : I → StrongSubobject X}
-    (s : Cone (WidePullbackShape.wideCospan X (fun i ↦ ((S i).1 : B)) (fun i ↦ (S i).1.arrow)))
+    (s : Cone (WidePullbackShape.wideCospan X (fun i ↦ ((S i).val : B)) (fun i ↦ (S i).val.arrow)))
     {T : StrongSubobject X} {i : I} (h : S i = T) :
-    (s.π.app (some i) ≫ eqToHom (congrArg (fun R : StrongSubobject X ↦ (R.1 : B)) h)) ≫
-      T.1.arrow = s.π.app none := by
+    (s.π.app (some i) ≫ eqToHom (congrArg (fun R : StrongSubobject X ↦ (R.val : B)) h)) ≫
+      T.val.arrow = s.π.app none := by
   subst h
   simpa using s.w (WidePullbackShape.Hom.term i)
 
@@ -154,29 +154,29 @@ subobjects `S : I → StrongSubobject X` indexed by `I : Type w` in any universe
 pullback in `B`. -/
 lemma HasWidePullbacksOfStrongMono.hasLimit_wideCospan_strongSubobject
     (hB : HasWidePullbacksOfStrongMono B) {I : Type w} {X : B} (S : I → StrongSubobject X) :
-    HasLimit (WidePullbackShape.wideCospan X (fun i ↦ ((S i).1 : B))
-      (fun i ↦ (S i).1.arrow)) := by
+    HasLimit (WidePullbackShape.wideCospan X (fun i ↦ ((S i).val : B))
+      (fun i ↦ (S i).val.arrow)) := by
   let J : Type (max u' v) := Set.range S
-  let objsJ : J → B := fun j ↦ (j.1.1 : B)
-  let arrowsJ : ∀ j : J, objsJ j ⟶ X := fun j ↦ j.1.1.arrow
+  let objsJ : J → B := fun j ↦ (j.val.val : B)
+  let arrowsJ : ∀ j : J, objsJ j ⟶ X := fun j ↦ j.val.val.arrow
   have : HasLimit (WidePullbackShape.wideCospan X objsJ arrowsJ) :=
-    hB arrowsJ (fun j ↦ j.1.2)
+    hB arrowsJ (fun j ↦ j.val.property)
   let cJ := limit.cone (WidePullbackShape.wideCospan X objsJ arrowsJ)
   let hcJ := limit.isLimit (WidePullbackShape.wideCospan X objsJ arrowsJ)
-  have hmonoJ (j : J) : Mono (arrowsJ j) := j.1.2.mono
+  have hmonoJ (j : J) : Mono (arrowsJ j) := j.val.property.mono
   have : Mono (cJ.π.app none) := mono_π_none_of_isLimit_wideCospan arrowsJ hmonoJ hcJ
-  let cI : Cone (WidePullbackShape.wideCospan X (fun i ↦ ((S i).1 : B))
-      (fun i ↦ (S i).1.arrow)) :=
+  let cI : Cone (WidePullbackShape.wideCospan X (fun i ↦ ((S i).val : B))
+      (fun i ↦ (S i).val.arrow)) :=
     WidePullbackShape.mkCone (cJ.π.app none) (fun i ↦ cJ.π.app (some ⟨S i, ⟨i, rfl⟩⟩))
       (fun i ↦ cJ.w (WidePullbackShape.Hom.term ⟨S i, ⟨i, rfl⟩⟩))
   have : Mono (cI.π.app none) := ‹Mono (cJ.π.app none)›
-  refine ⟨⟨⟨cI, isLimitOfWideCospanMono (fun i ↦ (S i).1.arrow) (fun i ↦ (S i).2.mono) cI
+  refine ⟨⟨⟨cI, isLimitOfWideCospanMono (fun i ↦ (S i).val.arrow) (fun i ↦ (S i).property.mono) cI
     fun s ↦ ?_⟩⟩⟩
   let sJ : Cone (WidePullbackShape.wideCospan X objsJ arrowsJ) :=
     WidePullbackShape.mkCone (s.π.app none)
-      (fun j ↦ s.π.app (some j.2.choose) ≫
-        eqToHom (congrArg (fun R : StrongSubobject X ↦ (R.1 : B)) j.2.choose_spec))
-      (fun j ↦ wideCospanStrongSubobject_leg_comp s j.2.choose_spec)
+      (fun j ↦ s.π.app (some j.property.choose) ≫
+        eqToHom (congrArg (fun R : StrongSubobject X ↦ (R.val : B)) j.property.choose_spec))
+      (fun j ↦ wideCospanStrongSubobject_leg_comp s j.property.choose_spec)
   exact ⟨hcJ.lift sJ, hcJ.fac sJ none⟩
 
 /-- In any finitely well-complete category `B`, any family of strong subobjects
@@ -184,8 +184,8 @@ lemma HasWidePullbacksOfStrongMono.hasLimit_wideCospan_strongSubobject
 `B`. -/
 lemma FinitelyWellComplete.hasLimit_wideCospan_strongSubobject [FinitelyWellComplete B]
     {I : Type w} {X : B} (S : I → StrongSubobject X) :
-    HasLimit (WidePullbackShape.wideCospan X (fun i ↦ ((S i).1 : B))
-      (fun i ↦ (S i).1.arrow)) :=
+    HasLimit (WidePullbackShape.wideCospan X (fun i ↦ ((S i).val : B))
+      (fun i ↦ (S i).val.arrow)) :=
   FinitelyWellComplete.hasWidePullbacks_strongMono.hasLimit_wideCospan_strongSubobject S
 
 end PaperLib.CategoryTheory
@@ -216,8 +216,8 @@ lemma hasLimit_wideCospan_of_mono (U : B ⥤ Type u) [TopologicalOver U]
   let S : Set (U.obj X) := { x : U.obj X | ∀ i : I, x ∈ Set.range (U.map (arrows i)) }
   let Y : WidePullbackShape I → B := fun j ↦ Option.casesOn j X objs
   let src : ∀ j : WidePullbackShape I, S → U.obj (Y j)
-    | none, x => x.1
-    | some i, x => (x.2 i).choose
+    | none, x => x.val
+    | some i, x => (x.property i).choose
   let B₀ : B := initialLiftObj U src
   let e : U.obj B₀ = S := initialLiftMapObj U src
   let π₀ := initialLiftHom U src
@@ -227,7 +227,7 @@ lemma hasLimit_wideCospan_of_mono (U : B ⥤ Type u) [TopologicalOver U]
       have h₁ := hInit.map_apply (some i) b
       have h₂ := hInit.map_apply none b
       dsimp [src, Y] at h₁ h₂
-      rw [Functor.map_comp, types_comp_apply, h₁, h₂, ((e ▸ b : S).2 i).choose_spec]
+      rw [Functor.map_comp, types_comp_apply, h₁, h₂, ((e ▸ b : S).property i).choose_spec]
   let c : Cone (WidePullbackShape.wideCospan X objs arrows) :=
     WidePullbackShape.mkCone (π₀ none) (fun i ↦ π₀ (some i)) hw
   have : Mono (c.π.app none) := (mono_iff_injective_map U (π₀ none)).2 fun b₁ b₂ hb ↦ by
@@ -348,7 +348,7 @@ private lemma strongMono_nonemptySingletonArrow (b : Bool) :
         have hmem (y : Y.obj) : v.hom y = b := by
           obtain ⟨x, rfl⟩ := hsurj y
           exact (ConcreteCategory.congr_hom (InducedCategory.Hom.ext_iff.mp sq.w) x).symm.trans
-            (u.hom x).2
+            (u.hom x).property
         let w : Y ⟶ nonemptySingletonObj b :=
           ObjectProperty.homMk (TypeCat.ofHom fun y ↦ ⟨v.hom y, hmem y⟩)
         have hw_right : w ≫ nonemptySingletonArrow b = v :=
@@ -377,10 +377,10 @@ lemma exists_not_hasWidePullbacksOfStrongMono_nontrivial :
   obtain ⟨z⟩ := c.pt.property
   have h₁ : (c.π.app none).hom z = true :=
     (congrArg (fun k : c.pt ⟶ ⟨Bool, ⟨true⟩⟩ ↦ (k.hom : c.pt.obj → Bool) z)
-      (c.w (.term ⟨true⟩))).symm.trans ((c.π.app (some ⟨true⟩)).hom z).2
+      (c.w (.term ⟨true⟩))).symm.trans ((c.π.app (some ⟨true⟩)).hom z).property
   have h₂ : (c.π.app none).hom z = false :=
     (congrArg (fun k : c.pt ⟶ ⟨Bool, ⟨true⟩⟩ ↦ (k.hom : c.pt.obj → Bool) z)
-      (c.w (.term ⟨false⟩))).symm.trans ((c.π.app (some ⟨false⟩)).hom z).2
+      (c.w (.term ⟨false⟩))).symm.trans ((c.π.app (some ⟨false⟩)).hom z).property
   exact Bool.noConfusion (h₁.symm.trans h₂)
 
 /-- Positive non-vacuity witness for `FinitelyWellComplete` on a nontrivial category. -/

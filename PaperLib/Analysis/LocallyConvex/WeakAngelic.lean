@@ -74,6 +74,11 @@ case:
   `lp.not_separableSpace_real_two`, `lp.weakAngelic_witness_lp_real_two`,
   `lp.not_isWeakStarSeqCompactBall_infty_real`, `lp.not_angelicSpace_weakDual_infty_real`,
   `lp.weakAngelic_counterexample_lp_infty_real`
+
+## References
+
+* Saak Gabriyelyan, *Limited type subsets of locally convex spaces*, arXiv:2403.02016 (2024)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -155,7 +160,8 @@ theorem exists_seq_inclusionInDoubleDualWeak_eq_of_mem_closure_mapClusterPt
     let U : Set (WeakDual 𝕜 (StrongDual 𝕜 E)) :=
       ⋂ f ∈ p.2 ∪ t p.1, {ψ | ‖ψ f - φ f‖ < 1 / ((n : ℝ) + 1)}
     have hU : IsOpen U := isOpen_biInter_finset fun f _ ↦
-      isOpen_lt ((WeakDual.eval_continuous f).sub continuous_const).norm continuous_const
+      isOpen_lt ((WeakDual.continuous_eval continuous_id f).sub continuous_const).norm
+        continuous_const
     have hφU : φ ∈ U := by
       simp only [U, mem_iInter, mem_ofPred_eq, sub_self, norm_zero]
       intro _ _
@@ -185,7 +191,7 @@ theorem exists_seq_inclusionInDoubleDualWeak_eq_of_mem_closure_mapClusterPt
       simpa using happrox.add_const (Φ f)
     let g : WeakSpace 𝕜 E → 𝕜 := fun z ↦ f ((toWeakSpace 𝕜 E).symm z)
     have hg : Tendsto g (𝓝 w) (𝓝 (f x)) :=
-      (WeakBilin.eval_continuous (topDualPairing 𝕜 E).flip f).tendsto w
+      (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 E) f).tendsto w
     have : NeBot (𝓝 w ⊓ Filter.map (fun n ↦ toWeakSpace 𝕜 E (v n)) atTop) := hw.neBot
     have hnb : NeBot (𝓝 (f x) ⊓ 𝓝 (Φ f)) :=
       (inferInstance :
@@ -239,7 +245,7 @@ theorem isBounded_preimage_of_isRelCountablyCompact {s : Set (WeakSpace 𝕜 E)}
     exact ⟨fun ⟨w, hws, hwc⟩ ↦ ⟨(toWeakSpace 𝕜 E).symm w, by simpa using hws, hwc⟩,
       fun ⟨x, hxs, hxc⟩ ↦ ⟨toWeakSpace 𝕜 E x, hxs, hxc⟩⟩
   have hrel : IsRelCountablyCompact (f '' (toWeakSpace 𝕜 E ⁻¹' s)) :=
-    himg_eq ▸ hs.image_of_continuous (WeakBilin.eval_continuous (topDualPairing 𝕜 E).flip f)
+    himg_eq ▸ hs.image_of_continuous (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 E) f)
   exact (isRelCompact_iff.mp
     (AngelicSpace.isRelCompact_of_isRelCountablyCompact _ hrel)).isBounded.subset subset_closure
 
@@ -262,15 +268,15 @@ theorem frechetUrysohnSpace_of_isCompact {K : Set (WeakSpace 𝕜 E)} (hK : IsCo
     FrechetUrysohnSpace K where
   closure_subset_seqClosure A z hz := by
     let s : Set (WeakSpace 𝕜 E) := Subtype.val '' A
-    have hzs : z.1 ∈ closure s :=
-      image_closure_subset_closure_image continuous_subtype_val (mem_image_of_mem Subtype.val hz)
-    have hφ : NormedSpace.inclusionInDoubleDualWeak 𝕜 E z.1 ∈
+    have hzs : z.val ∈ closure s :=
+      image_closure_subset_closure_image continuous_subtypeVal (mem_image_of_mem Subtype.val hz)
+    have hφ : NormedSpace.inclusionInDoubleDualWeak 𝕜 E z.val ∈
         closure (NormedSpace.inclusionInDoubleDualWeak 𝕜 E '' s) :=
       mem_closure_image (NormedSpace.inclusionInDoubleDualWeak 𝕜 E).continuous.continuousAt hzs
     obtain ⟨u, hus, huniq⟩ := exists_seq_inclusionInDoubleDualWeak_eq_of_mem_closure_mapClusterPt hφ
     choose v hvA hvu using hus
-    have huK : ∀ n, u n ∈ K := fun n ↦ hvu n ▸ (v n).2
-    have hulim : Tendsto u atTop (𝓝 z.1) :=
+    have huK : ∀ n, u n ∈ K := fun n ↦ hvu n ▸ (v n).property
+    have hulim : Tendsto u atTop (𝓝 z.val) :=
       hK.tendsto_nhds_of_unique_mapClusterPt (Eventually.of_forall huK) fun w _ hw ↦
         (NormedSpace.isEmbedding_inclusionInDoubleDualWeak 𝕜 E).injective (huniq w hw)
     exact ⟨v, hvA, IsInducing.subtypeVal.tendsto_nhds_iff.mpr (hulim.congr fun n ↦ (hvu n).symm)⟩
@@ -327,7 +333,7 @@ instance instAngelicSpace_of_separableSpace : AngelicSpace (WeakDual 𝕜 E) := 
     inferInstance
   let D : ℕ → E := TopologicalSpace.denseSeq E
   refine AngelicSpace.of_continuous_injective (M := ℕ → 𝕜) (f := fun φ n ↦ φ (D n))
-    (continuous_pi fun n ↦ WeakDual.eval_continuous (D n)) fun φ ψ hφψ ↦ ?_
+    (continuous_pi fun n ↦ WeakDual.continuous_eval continuous_id (D n)) fun φ ψ hφψ ↦ ?_
   exact DFunLike.ext'_iff.mpr <| (map_continuous φ).ext_on
     (TopologicalSpace.denseRange_denseSeq E) (map_continuous ψ)
     (Set.eqOn_range.mpr (funext fun n ↦ congrFun hφψ n))
@@ -367,10 +373,10 @@ noncomputable def continuousLinearEquivWeakSpaceOfSurjective
     refine WeakBilin.continuous_of_continuous_eval (topDualPairing 𝕜 (StrongDual 𝕜 E)).flip
       fun Φ ↦ ?_
     obtain ⟨x, rfl⟩ := hsurj Φ
-    exact WeakDual.eval_continuous x
+    exact WeakDual.continuous_eval continuous_id x
   continuous_invFun :=
     WeakDual.continuous_of_continuous_eval fun x ↦
-      WeakBilin.eval_continuous (topDualPairing 𝕜 (StrongDual 𝕜 E)).flip
+      LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 (StrongDual 𝕜 E))
         (NormedSpace.inclusionInDoubleDual 𝕜 E x)
 
 /-- Explicit characterization of `WeakDual.continuousLinearEquivWeakSpaceOfSurjective`. -/
@@ -545,7 +551,8 @@ theorem IsWeakStarSeqCompactBall.of_continuousLinearEquiv (e : E ≃L[𝕜] F)
   let g : WeakDual 𝕜 E → WeakDual 𝕜 F := fun φ ↦
     StrongDual.toWeakDual (φ.toStrongDual.comp e.symm.toContinuousLinearMap)
   have hg_cont : Continuous g :=
-    WeakDual.continuous_of_continuous_eval fun y ↦ WeakDual.eval_continuous (e.symm y)
+    WeakDual.continuous_of_continuous_eval fun y ↦
+      WeakDual.continuous_eval continuous_id (e.symm y)
   let R : ℝ := ‖(e : E →L[𝕜] F)‖
   have hsub : WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual 𝕜 F) 1 ⊆
       g '' (WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual 𝕜 E) R) := by
@@ -716,7 +723,7 @@ theorem not_isWeakStarSeqCompactBall_infty_real :
     split_ifs <;> norm_num
   let x : lp (fun _ : ℕ ↦ ℝ) ∞ := ⟨fun m ↦ if m ∈ E_even then 1 else 0, hx_mem⟩
   have h_eval : Tendsto (fun k ↦ x (φ k)) atTop (𝓝 (ψ x)) :=
-    ((WeakDual.eval_continuous x).tendsto ψ).comp hlim
+    ((WeakDual.continuous_eval continuous_id x).tendsto ψ).comp hlim
   have heven : ∀ k, x (φ (2 * k)) = 1 := fun k ↦ by
     have hm : φ (2 * k) ∈ E_even := ⟨k, rfl⟩
     change (if φ (2 * k) ∈ E_even then (1 : ℝ) else 0) = 1

@@ -31,6 +31,11 @@ Kritzer–Kuo–Nuyens–Ullrich prime-`N` dual-lattice hit bound `≤ 1 / (N - 
 - `QMC.latticeGenMeasure`, `QMC.shiftMeasure`, `QMC.singleLatticeMeasure`,
   `QMC.integral_singleLatticeMeasure`, `QMC.card_filter_inDualLattice_le`,
   `QMC.latticeGenMeasure_real_inDualLattice_le`, `QMC.singleLatticeMeasure_real_inDualLattice_le`.
+
+## References
+
+* Zexin Pan, Peter Kritzer, Takashi Goda, *$L_2$-approximation using median lattice algorithms*,
+  arXiv:2501.15331 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -319,7 +324,7 @@ theorem sum_exp_cubeLattice_eq_ite {d N : ℕ} (hN : 0 < N) (z : Fin d → ℕ) 
   let ω : ℂ := Complex.exp (2 * Real.pi * Complex.I * ((m : ℂ) / (N : ℂ)))
   have hpow : ∀ k : ℕ,
       Complex.exp (2 * Real.pi * Complex.I * ((m : ℂ) * (k : ℂ) / (N : ℂ))) = ω ^ k := fun k ↦ by
-    dsimp only [ω]; rw [← Complex.exp_nat_mul]; congr 1; ring
+    dsimp only [ω]; rw [← Complex.exp_natCast_mul]; congr 1; ring
   simp_rw [hpow]
   by_cases hdvd : inDualLattice N z l
   · simp only [hdvd, ↓reduceIte]
@@ -334,7 +339,8 @@ theorem sum_exp_cubeLattice_eq_ite {d N : ℕ} (hN : 0 < N) (z : Fin d → ℕ) 
   · simp only [hdvd, ↓reduceIte]
     have hωN : ω ^ N = 1 := by
       dsimp only [ω]
-      rw [← Complex.exp_nat_mul, show (N : ℂ) * (2 * Real.pi * Complex.I * ((m : ℂ) / (N : ℂ))) =
+      rw [← Complex.exp_natCast_mul, show (N : ℂ) * (2 * Real.pi * Complex.I * ((m : ℂ) /
+          (N : ℂ))) =
         (m : ℂ) * (2 * Real.pi * Complex.I) by field_simp]
       exact Complex.exp_int_mul_two_pi_mul_I m
     have hω_ne : ω ≠ 1 := fun h1 ↦ by
@@ -383,8 +389,8 @@ theorem latticeFourierEstimator_eq_tsum_inDualLattice_of_mem_halfOpenUnitCube {d
     (z : Fin d → ℕ) (Δ : Fin d → ℝ) (h : Fin d → ℤ) :
     latticeFourierEstimator N z Δ f h =
       ∑' l : {l : Fin d → ℤ // inDualLattice N z l},
-        c (l.1 + h) * Complex.exp (2 * Real.pi * Complex.I *
-          ∑ j : Fin d, (l.1 j : ℂ) * (Δ j : ℂ)) := by
+        c (l.val + h) * Complex.exp (2 * Real.pi * Complex.I *
+          ∑ j : Fin d, (l.val j : ℂ) * (Δ j : ℂ)) := by
   let y : ℕ → Fin d → ℝ := fun k j ↦ ((k : ℝ) * (z j : ℝ)) / (N : ℝ) + Δ j
   have hsum_eq : ∑ k ∈ Finset.range N,
       f (fun j ↦ Int.fract (((k : ℝ) * (z j : ℝ)) / (N : ℝ) + Δ j)) *
@@ -450,8 +456,8 @@ theorem latticeFourierEstimator_eq_tsum_inDualLattice {d N : ℕ} (hN : 0 < N)
     (z : Fin d → ℕ) (Δ : Fin d → ℝ) (h : Fin d → ℤ) :
     latticeFourierEstimator N z Δ f h =
       ∑' l : {l : Fin d → ℤ // inDualLattice N z l},
-        c (l.1 + h) * Complex.exp (2 * Real.pi * Complex.I *
-          ∑ j : Fin d, (l.1 j : ℂ) * (Δ j : ℂ)) :=
+        c (l.val + h) * Complex.exp (2 * Real.pi * Complex.I *
+          ∑ j : Fin d, (l.val j : ℂ) * (Δ j : ℂ)) :=
   latticeFourierEstimator_eq_tsum_inDualLattice_of_mem_halfOpenUnitCube hN hc (fun x _ ↦ hf x) z Δ h
 
 /-- Non-zero dual-lattice aliasing error formula: subtracting the target Fourier coefficient `c h`
@@ -463,20 +469,20 @@ theorem latticeFourierEstimator_sub_eq_tsum_inDualLattice_ne_zero {d N : ℕ} (h
     (z : Fin d → ℕ) (Δ : Fin d → ℝ) (h : Fin d → ℤ) :
     latticeFourierEstimator N z Δ f h - c h =
       ∑' l : {l : Fin d → ℤ // inDualLattice N z l ∧ l ≠ 0},
-        c (l.1 + h) * Complex.exp (2 * Real.pi * Complex.I *
-          ∑ j : Fin d, (l.1 j : ℂ) * (Δ j : ℂ)) := by
+        c (l.val + h) * Complex.exp (2 * Real.pi * Complex.I *
+          ∑ j : Fin d, (l.val j : ℂ) * (Δ j : ℂ)) := by
   let g : (Fin d → ℤ) → ℂ := fun l ↦
     c (l + h) * Complex.exp (2 * Real.pi * Complex.I * ∑ j : Fin d, (l j : ℂ) * (Δ j : ℂ))
   have hg : Summable g := summable_shifted_fourierTerm hc h Δ
   rw [latticeFourierEstimator_eq_tsum_inDualLattice hN hc hf z Δ h]
-  have h1 : (∑' l : {l : Fin d → ℤ // inDualLattice N z l}, g l.1) =
+  have h1 : (∑' l : {l : Fin d → ℤ // inDualLattice N z l}, g l.val) =
       ∑' l : Fin d → ℤ, Set.indicator {l : Fin d → ℤ | inDualLattice N z l} g l :=
     tsum_subtype {l : Fin d → ℤ | inDualLattice N z l} g
-  have h2 : (∑' l : {l : Fin d → ℤ // inDualLattice N z l ∧ l ≠ 0}, g l.1) =
+  have h2 : (∑' l : {l : Fin d → ℤ // inDualLattice N z l ∧ l ≠ 0}, g l.val) =
       ∑' l : Fin d → ℤ, Set.indicator {l : Fin d → ℤ | inDualLattice N z l ∧ l ≠ 0} g l :=
     tsum_subtype {l : Fin d → ℤ | inDualLattice N z l ∧ l ≠ 0} g
-  change (∑' l : {l : Fin d → ℤ // inDualLattice N z l}, g l.1) - c h =
-    ∑' l : {l : Fin d → ℤ // inDualLattice N z l ∧ l ≠ 0}, g l.1
+  change (∑' l : {l : Fin d → ℤ // inDualLattice N z l}, g l.val) - c h =
+    ∑' l : {l : Fin d → ℤ // inDualLattice N z l ∧ l ≠ 0}, g l.val
   rw [h1, h2]
   have hsplit : ∀ l : Fin d → ℤ, Set.indicator {l : Fin d → ℤ | inDualLattice N z l} g l =
       (if l = 0 then c h else 0) +
@@ -562,12 +568,13 @@ theorem integral_halfOpenUnitCube_norm_latticeFourierEstimator_sub_sq {d N : ℕ
       c l * Complex.exp (2 * Real.pi * Complex.I * ∑ j : Fin d, (l j : ℂ) * (x j : ℂ)))
     (z : Fin d → ℕ) (h : Fin d → ℤ) :
     ∫ Δ in halfOpenUnitCube d, ‖latticeFourierEstimator N z Δ f h - c h‖ ^ 2 =
-      ∑' l : {l : Fin d → ℤ // inDualLattice N z l ∧ l ≠ 0}, ‖c (l.1 + h)‖ ^ 2 := by
+      ∑' l : {l : Fin d → ℤ // inDualLattice N z l ∧ l ≠ 0}, ‖c (l.val + h)‖ ^ 2 := by
   let S := {l : Fin d → ℤ // inDualLattice N z l ∧ l ≠ 0}
-  have hS_norm : Summable (fun u : S ↦ ‖c (u.1 + h)‖) :=
+  have hS_norm : Summable (fun u : S ↦ ‖c (u.val + h)‖) :=
     (hc.comp_injective (Equiv.addRight h).injective).subtype _
-  let F : S × S → (Fin d → ℝ) → ℂ := fun p Δ ↦ c (p.1.1 + h) * star (c (p.2.1 + h)) *
-    Complex.exp (2 * Real.pi * Complex.I * ∑ j : Fin d, (((p.1.1 - p.2.1) j : ℤ) : ℂ) * (Δ j : ℂ))
+  let F : S × S → (Fin d → ℝ) → ℂ := fun p Δ ↦ c (p.1.val + h) * star (c (p.2.val + h)) *
+    Complex.exp (2 * Real.pi * Complex.I * ∑ j : Fin d, (((p.1.val -
+        p.2.val) j : ℤ) : ℂ) * (Δ j : ℂ))
   have hpt : ∀ Δ : Fin d → ℝ,
       ((‖latticeFourierEstimator N z Δ f h - c h‖ ^ 2 : ℝ) : ℂ) = ∑' p : S × S, F p Δ := fun Δ ↦ by
     have herr := latticeFourierEstimator_sub_eq_tsum_inDualLattice_ne_zero hN hc hf z Δ h
@@ -575,32 +582,33 @@ theorem integral_halfOpenUnitCube_norm_latticeFourierEstimator_sub_sq {d N : ℕ
     have hmul_conj : ((‖E‖ ^ 2 : ℝ) : ℂ) = E * star E := by
       change ((‖E‖ ^ 2 : ℝ) : ℂ) = E * (starRingEnd ℂ) E; rw [Complex.mul_conj', Complex.ofReal_pow]
     rw [hmul_conj, herr]
-    have hstar : star (∑' u : S, c (u.1 + h) *
-        Complex.exp (2 * Real.pi * Complex.I * ∑ j : Fin d, (u.1 j : ℂ) * (Δ j : ℂ))) =
-        ∑' v : S, star (c (v.1 + h)) *
+    have hstar : star (∑' u : S, c (u.val + h) *
+        Complex.exp (2 * Real.pi * Complex.I * ∑ j : Fin d, (u.val j : ℂ) * (Δ j : ℂ))) =
+        ∑' v : S, star (c (v.val + h)) *
           Complex.exp (2 * Real.pi * Complex.I *
-            ∑ j : Fin d, (((-v.1) j : ℤ) : ℂ) * (Δ j : ℂ)) := by
+            ∑ j : Fin d, (((-v.val) j : ℤ) : ℂ) * (Δ j : ℂ)) := by
       change (starRingEnd ℂ) _ = _; rw [Complex.conj_tsum]; refine tsum_congr fun v ↦ ?_
       rw [map_mul]; congr 1; rw [← Complex.exp_conj]; congr 1
-      have harg : (2 * Real.pi * Complex.I * ∑ j : Fin d, (v.1 j : ℂ) * (Δ j : ℂ)) =
-          ((2 * Real.pi * ∑ j : Fin d, (v.1 j : ℝ) * Δ j : ℝ) : ℂ) * Complex.I := by push_cast; ring
+      have harg : (2 * Real.pi * Complex.I * ∑ j : Fin d, (v.val j : ℂ) * (Δ j : ℂ)) =
+          ((2 * Real.pi * ∑ j : Fin d, (v.val j : ℝ) * Δ j : ℝ) : ℂ) * Complex.I := by
+              push_cast; ring
       rw [harg, map_mul, Complex.conj_ofReal, Complex.conj_I]
       simp only [Pi.neg_apply, Int.cast_neg]; push_cast; simp_rw [neg_mul]
       rw [Finset.sum_neg_distrib]; ring
     rw [hstar]
-    have hs1 : Summable (fun u : S ↦ ‖c (u.1 + h) *
-        Complex.exp (2 * Real.pi * Complex.I * ∑ j : Fin d, (u.1 j : ℂ) * (Δ j : ℂ))‖) := by
-      have heq : (fun u : S ↦ ‖c (u.1 + h) *
-          Complex.exp (2 * Real.pi * Complex.I * ∑ j : Fin d, (u.1 j : ℂ) * (Δ j : ℂ))‖) =
-          fun u : S ↦ ‖c (u.1 + h)‖ := by ext u; rw [norm_mul, norm_exp_two_pi_I_sum, mul_one]
+    have hs1 : Summable (fun u : S ↦ ‖c (u.val + h) *
+        Complex.exp (2 * Real.pi * Complex.I * ∑ j : Fin d, (u.val j : ℂ) * (Δ j : ℂ))‖) := by
+      have heq : (fun u : S ↦ ‖c (u.val + h) *
+          Complex.exp (2 * Real.pi * Complex.I * ∑ j : Fin d, (u.val j : ℂ) * (Δ j : ℂ))‖) =
+          fun u : S ↦ ‖c (u.val + h)‖ := by ext u; rw [norm_mul, norm_exp_two_pi_I_sum, mul_one]
       rwa [heq]
-    have hs2 : Summable (fun v : S ↦ ‖star (c (v.1 + h)) *
+    have hs2 : Summable (fun v : S ↦ ‖star (c (v.val + h)) *
         Complex.exp (2 * Real.pi * Complex.I *
-          ∑ j : Fin d, (((-v.1) j : ℤ) : ℂ) * (Δ j : ℂ))‖) := by
-      have heq : (fun v : S ↦ ‖star (c (v.1 + h)) *
+          ∑ j : Fin d, (((-v.val) j : ℤ) : ℂ) * (Δ j : ℂ))‖) := by
+      have heq : (fun v : S ↦ ‖star (c (v.val + h)) *
           Complex.exp (2 * Real.pi * Complex.I *
-            ∑ j : Fin d, (((-v.1) j : ℤ) : ℂ) * (Δ j : ℂ))‖) = fun v : S ↦ ‖c (v.1 + h)‖ := by
-        ext v; rw [norm_mul, norm_star, norm_exp_two_pi_I_sum (-v.1) Δ, mul_one]
+            ∑ j : Fin d, (((-v.val) j : ℤ) : ℂ) * (Δ j : ℂ))‖) = fun v : S ↦ ‖c (v.val + h)‖ := by
+        ext v; rw [norm_mul, norm_star, norm_exp_two_pi_I_sum (-v.val) Δ, mul_one]
       rwa [heq]
     rw [tsum_mul_tsum_of_summable_norm hs1 hs2]
     refine tsum_congr fun p ↦ ?_
@@ -608,7 +616,7 @@ theorem integral_halfOpenUnitCube_norm_latticeFourierEstimator_sub_sq {d N : ℕ
     rw [← mul_add, ← Finset.sum_add_distrib]; congr 1; refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp only [Pi.sub_apply, Pi.neg_apply, Int.cast_sub, Int.cast_neg]; ring
   have hF_norm : ∀ p : S × S, ∀ Δ : Fin d → ℝ,
-      ‖F p Δ‖ = ‖c (p.1.1 + h)‖ * ‖c (p.2.1 + h)‖ := fun p Δ ↦ by
+      ‖F p Δ‖ = ‖c (p.1.val + h)‖ * ‖c (p.2.val + h)‖ := fun p Δ ↦ by
     dsimp only [F]; rw [norm_mul, norm_mul, norm_star, norm_exp_two_pi_I_sum, mul_one]
   have hprob : IsProbabilityMeasure (volume.restrict (halfOpenUnitCube d)) :=
     ⟨by rw [Measure.restrict_apply_univ, volume_halfOpenUnitCube']⟩
@@ -617,30 +625,30 @@ theorem integral_halfOpenUnitCube_norm_latticeFourierEstimator_sub_sq {d N : ℕ
       ((Finset.measurable_sum Finset.univ fun j _ ↦
         measurable_const.mul (Complex.continuous_ofReal.measurable.comp
           (measurable_pi_apply j))).const_mul _))).aestronglyMeasurable,
-      HasFiniteIntegral.of_bounded (C := ‖c (p.1.1 + h)‖ * ‖c (p.2.1 + h)‖)
+      HasFiniteIntegral.of_bounded (C := ‖c (p.1.val + h)‖ * ‖c (p.2.val + h)‖)
         (ae_of_all _ fun Δ ↦ (hF_norm p Δ).le)⟩
   have hF_sum : Summable (fun p : S × S ↦ ∫ Δ, ‖F p Δ‖ ∂volume.restrict (halfOpenUnitCube d)) := by
     have heq : (fun p : S × S ↦ ∫ Δ, ‖F p Δ‖ ∂volume.restrict (halfOpenUnitCube d)) =
-        fun p : S × S ↦ ‖c (p.1.1 + h)‖ * ‖c (p.2.1 + h)‖ := by
+        fun p : S × S ↦ ‖c (p.1.val + h)‖ * ‖c (p.2.val + h)‖ := by
       ext p; simp_rw [hF_norm p]; simp [Measure.real]
     rw [heq]
     exact Summable.mul_of_nonneg hS_norm hS_norm (fun _ ↦ norm_nonneg _) (fun _ ↦ norm_nonneg _)
   have hint_complex :
       ∫ Δ in halfOpenUnitCube d, ((‖latticeFourierEstimator N z Δ f h - c h‖ ^ 2 : ℝ) : ℂ) =
-        ∑' u : S, ((‖c (u.1 + h)‖ ^ 2 : ℝ) : ℂ) := by
+        ∑' u : S, ((‖c (u.val + h)‖ ^ 2 : ℝ) : ℂ) := by
     rw [integral_congr_ae (ae_of_all _ hpt),
       ← integral_tsum_of_summable_integral_norm hF_int hF_sum]
     have hterm_int : ∀ p : S × S, ∫ Δ in halfOpenUnitCube d, F p Δ =
-        if p.1 = p.2 then ((‖c (p.1.1 + h)‖ ^ 2 : ℝ) : ℂ) else 0 := fun p ↦ by
+        if p.1 = p.2 then ((‖c (p.1.val + h)‖ ^ 2 : ℝ) : ℂ) else 0 := fun p ↦ by
       dsimp only [F]; rw [integral_const_mul, integral_halfOpenUnitCube_exp]
-      have hiff : p.1.1 - p.2.1 = 0 ↔ p.1 = p.2 :=
+      have hiff : p.1.val - p.2.val = 0 ↔ p.1 = p.2 :=
         ⟨fun hsub ↦ Subtype.ext (sub_eq_zero.mp hsub), fun heq ↦ by rw [heq, sub_self]⟩
       rcases p with ⟨u, v⟩; dsimp only at hiff ⊢
       by_cases hp : u = v
-      · subst hp; have h0 : u.1 - u.1 = 0 := sub_self _; simp only [h0, ↓reduceIte, mul_one]
-        change c (u.1 + h) * (starRingEnd ℂ) (c (u.1 + h)) = _
+      · subst hp; have h0 : u.val - u.val = 0 := sub_self _; simp only [h0, ↓reduceIte, mul_one]
+        change c (u.val + h) * (starRingEnd ℂ) (c (u.val + h)) = _
         rw [Complex.mul_conj', Complex.ofReal_pow]
-      · have h0 : u.1 - v.1 ≠ 0 := mt hiff.mp hp; simp only [h0, hp, ↓reduceIte, mul_zero]
+      · have h0 : u.val - v.val ≠ 0 := mt hiff.mp hp; simp only [h0, hp, ↓reduceIte, mul_zero]
     simp_rw [hterm_int]
     have hinj : Function.Injective (fun u : S ↦ (u, u)) := fun _ _ hpair ↦ (Prod.mk.inj hpair).1
     refine (hinj.tsum_eq ?_).symm.trans (tsum_congr fun _ ↦ by simp)
@@ -659,7 +667,7 @@ theorem integral_unitCube_norm_latticeFourierEstimator_sub_sq {d N : ℕ} (hN : 
       c l * Complex.exp (2 * Real.pi * Complex.I * ∑ j : Fin d, (l j : ℂ) * (x j : ℂ)))
     (z : Fin d → ℕ) (h : Fin d → ℤ) :
     ∫ Δ in unitCube d, ‖latticeFourierEstimator N z Δ f h - c h‖ ^ 2 =
-      ∑' l : {l : Fin d → ℤ // inDualLattice N z l ∧ l ≠ 0}, ‖c (l.1 + h)‖ ^ 2 := by
+      ∑' l : {l : Fin d → ℤ // inDualLattice N z l ∧ l ≠ 0}, ‖c (l.val + h)‖ ^ 2 := by
   rw [← setIntegral_congr_set (halfOpenUnitCube_ae_eq_unitCube' d)]
   exact integral_halfOpenUnitCube_norm_latticeFourierEstimator_sub_sq hN hc hf z h
 
@@ -837,7 +845,7 @@ lemma integrable_latticeGenMeasure {E : Type*} [NormedAddCommGroup E] (N d : ℕ
   · simp [latticeGenMeasure_def, hempty]
   · rw [latticeGenMeasure_eq_card_inv_smul_sum_dirac]
     have hcard_pos : 0 < (latticeGenSet N d).card :=
-      Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hempty)
+      Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hempty)
     have hne : (((latticeGenSet N d).card : ℝ≥0∞)⁻¹) ≠ ⊤ :=
       ENNReal.inv_ne_top.mpr (Nat.cast_ne_zero.mpr hcard_pos.ne')
     exact (integrable_finsetSum_measure.mpr fun z _ ↦ integrable_dirac (by simp)).smul_measure hne
@@ -894,10 +902,10 @@ theorem card_filter_inDualLattice_le {N d : ℕ} (hN : Nat.Prime N) {l : Fin d �
     fun h0 ↦ hj₀ ((ZMod.intCast_zmod_eq_zero_iff_dvd (l j₀) N).mp h0)
   let S := (latticeGenSet N d).filter (fun z ↦ inDualLattice N z l)
   let T : Finset ({j : Fin d // j ≠ j₀} → ℕ) := Fintype.piFinset fun _ ↦ Finset.Icc 1 (N - 1)
-  let proj : (Fin d → ℕ) → ({j : Fin d // j ≠ j₀} → ℕ) := fun z u ↦ z u.1
+  let proj : (Fin d → ℕ) → ({j : Fin d // j ≠ j₀} → ℕ) := fun z u ↦ z u.val
   have hmaps : ∀ z ∈ S, proj z ∈ T := fun z hz ↦ by
     rw [Finset.mem_filter, mem_latticeGenSet] at hz
-    exact Fintype.mem_piFinset.mpr fun u ↦ hz.1 u.1
+    exact Fintype.mem_piFinset.mpr fun u ↦ hz.1 u.val
   have hinj : Set.InjOn proj (S : Set (Fin d → ℕ)) := by
     intro z₁ hz₁ z₂ hz₂ hproj
     rw [Finset.mem_coe, Finset.mem_filter, mem_latticeGenSet] at hz₁ hz₂

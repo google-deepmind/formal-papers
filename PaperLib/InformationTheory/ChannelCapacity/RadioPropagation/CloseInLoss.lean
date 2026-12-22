@@ -89,6 +89,9 @@ distributions, and amplifier link budgets over `PaperLib.RadioPropagation.fsplDB
   (2016), 6939–6947, `doi:10.1109/twc.2016.2594067`.
 - M. Haenggi, *Stochastic Geometry for Wireless Networks*, Cambridge University Press, 2012,
   `doi:10.1017/cbo9781139043816`.
+* Jaedon Park, Hong-Bae Jeon, Jungho Cho, Chan-Byoung Chae, *Measurement-based Close-in Path
+  Loss Modeling with Diffraction for Rural Long-distance Communications*, arXiv:2305.01152
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

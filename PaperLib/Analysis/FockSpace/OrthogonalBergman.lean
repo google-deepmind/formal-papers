@@ -25,6 +25,11 @@ subspaces, minimal-`L²` holomorphic extension, and explicit model Schwartz kern
   `Complex.sSup_norm_fockExtensionLI_weight_eq`
 - `Complex.multiFockKernel`, `Complex.modelBergmanKernel`,
   `Complex.modelOrthogonalBergmanKernel`, `Complex.modelExtensionKernel`
+
+## References
+
+* Siarhei Finski, *Semiclassical Ohsawa-Takegoshi extension theorem and asymptotics of the
+  orthogonal Bergman kernel*, arXiv:2109.06851 (2021) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -38,29 +43,29 @@ namespace Complex
 
 /-- Zero-extension embedding of `Fin m → ℂ` into the first `m` coordinates of `Fin n → ℂ`. -/
 @[expose] def fockSubspaceIncl (m n : ℕ) (zY : Fin m → ℂ) : Fin n → ℂ :=
-  fun i ↦ if h : i.1 < m then zY ⟨i.1, h⟩ else 0
+  fun i ↦ if h : i.val < m then zY ⟨i.val, h⟩ else 0
 
 theorem fockSubspaceIncl_def (m n : ℕ) (zY : Fin m → ℂ) :
-    fockSubspaceIncl m n zY = fun i : Fin n ↦ if h : i.1 < m then zY ⟨i.1, h⟩ else 0 := rfl
+    fockSubspaceIncl m n zY = fun i : Fin n ↦ if h : i.val < m then zY ⟨i.val, h⟩ else 0 := rfl
 
 @[simp, grind =] theorem fockSubspaceIncl_apply (m n : ℕ) (zY : Fin m → ℂ) (i : Fin n) :
-    fockSubspaceIncl m n zY i = if h : i.1 < m then zY ⟨i.1, h⟩ else 0 := rfl
+    fockSubspaceIncl m n zY i = if h : i.val < m then zY ⟨i.val, h⟩ else 0 := rfl
 
 /-- On tangential indices `i.1 < m`, `fockSubspaceIncl m n zY i = zY ⟨i.1, hi⟩`. -/
-theorem fockSubspaceIncl_apply_lt (m n : ℕ) (zY : Fin m → ℂ) {i : Fin n} (hi : i.1 < m) :
-    fockSubspaceIncl m n zY i = zY ⟨i.1, hi⟩ := dite_eq_left hi
+theorem fockSubspaceIncl_apply_lt (m n : ℕ) (zY : Fin m → ℂ) {i : Fin n} (hi : i.val < m) :
+    fockSubspaceIncl m n zY i = zY ⟨i.val, hi⟩ := dite_eq_left hi
 
 /-- On normal indices `m ≤ i.1`, `fockSubspaceIncl m n zY i = 0`. -/
-theorem fockSubspaceIncl_apply_ge (m n : ℕ) (zY : Fin m → ℂ) {i : Fin n} (hi : m ≤ i.1) :
+theorem fockSubspaceIncl_apply_ge (m n : ℕ) (zY : Fin m → ℂ) {i : Fin n} (hi : m ≤ i.val) :
     fockSubspaceIncl m n zY i = 0 := dite_eq_right (not_lt.mpr hi)
 
 /-- `fockSubspaceIncl m n` is holomorphic on `Fin m → ℂ`. -/
 @[fun_prop] theorem differentiable_fockSubspaceIncl (m n : ℕ) :
     Differentiable ℂ (fockSubspaceIncl m n) :=
   differentiable_pi.mpr fun i ↦ by
-    by_cases hi : i.1 < m
-    · rw [show (fun zY ↦ fockSubspaceIncl m n zY i) = fun zY ↦ zY ⟨i.1, hi⟩ from
-        funext fun _ ↦ dite_eq_left hi]; exact differentiable_apply (⟨i.1, hi⟩ : Fin m)
+    by_cases hi : i.val < m
+    · rw [show (fun zY ↦ fockSubspaceIncl m n zY i) = fun zY ↦ zY ⟨i.val, hi⟩ from
+        funext fun _ ↦ dite_eq_left hi]; exact differentiable_apply (⟨i.val, hi⟩ : Fin m)
     · rw [show (fun zY ↦ fockSubspaceIncl m n zY i) = fun _ ↦ 0 from
         funext fun _ ↦ dite_eq_right hi]; exact differentiable_const 0
 
@@ -81,49 +86,49 @@ theorem fockTangentialProj_def {m n : ℕ} (hm : m ≤ n) (z : Fin n → ℂ) :
 
 /-- Normal coordinate projection `Fin n → ℂ` to `Fin (n - m) → ℂ` for `m ≤ n`. -/
 @[expose] def fockNormalProj {m n : ℕ} (hm : m ≤ n) (z : Fin n → ℂ) : Fin (n - m) → ℂ :=
-  fun j ↦ z ⟨m + j.1, by omega⟩
+  fun j ↦ z ⟨m + j.val, by omega⟩
 
 theorem fockNormalProj_def {m n : ℕ} (hm : m ≤ n) (z : Fin n → ℂ) :
-    fockNormalProj hm z = fun j : Fin (n - m) ↦ z ⟨m + j.1, by omega⟩ := rfl
+    fockNormalProj hm z = fun j : Fin (n - m) ↦ z ⟨m + j.val, by omega⟩ := rfl
 
 @[simp, grind =] theorem fockNormalProj_apply {m n : ℕ} (hm : m ≤ n) (z : Fin n → ℂ)
-    (j : Fin (n - m)) : fockNormalProj hm z j = z ⟨m + j.1, by omega⟩ := rfl
+    (j : Fin (n - m)) : fockNormalProj hm z j = z ⟨m + j.val, by omega⟩ := rfl
 
 /-- `fockNormalProj hm` is holomorphic on `Fin n → ℂ`. -/
 @[fun_prop] theorem differentiable_fockNormalProj {m n : ℕ} (hm : m ≤ n) :
     Differentiable ℂ (fockNormalProj hm) :=
-  differentiable_pi.mpr fun j ↦ differentiable_apply (⟨m + j.1, by omega⟩ : Fin n)
+  differentiable_pi.mpr fun j ↦ differentiable_apply (⟨m + j.val, by omega⟩ : Fin n)
 
 @[simp, grind =] theorem fockTangentialProj_fockSubspaceIncl {m n : ℕ} (hm : m ≤ n)
     (zY : Fin m → ℂ) : fockTangentialProj hm (fockSubspaceIncl m n zY) = zY :=
-  funext fun i ↦ dite_eq_left i.2
+  funext fun i ↦ dite_eq_left i.isLt
 
 @[simp, grind =] theorem fockNormalProj_fockSubspaceIncl {m n : ℕ} (hm : m ≤ n)
     (zY : Fin m → ℂ) : fockNormalProj hm (fockSubspaceIncl m n zY) = 0 :=
-  funext fun j ↦ dite_eq_right (not_lt.mpr (Nat.le_add_right m j.1))
+  funext fun j ↦ dite_eq_right (not_lt.mpr (Nat.le_add_right m j.val))
 
 private def finSplitEquiv {m n : ℕ} (hm : m ≤ n) : Fin n ≃ Fin m ⊕ Fin (n - m) where
-  toFun i := if h : i.1 < m then Sum.inl ⟨i.1, h⟩ else Sum.inr ⟨i.1 - m, by omega⟩
-  invFun := Sum.elim (Fin.castLE hm) (fun j ↦ ⟨m + j.1, by omega⟩)
+  toFun i := if h : i.val < m then Sum.inl ⟨i.val, h⟩ else Sum.inr ⟨i.val - m, by omega⟩
+  invFun := Sum.elim (Fin.castLE hm) (fun j ↦ ⟨m + j.val, by omega⟩)
   left_inv i := by
     dsimp only; split_ifs with h
     · rfl
     · ext; dsimp only [Sum.elim_inr]; omega
   right_inv
     | Sum.inl i => by
-      dsimp only [Sum.elim_inl]; exact dite_eq_left (show (Fin.castLE hm i).1 < m from i.2)
+      dsimp only [Sum.elim_inl]; exact dite_eq_left (show (Fin.castLE hm i).val < m from i.isLt)
     | Sum.inr j => by
       dsimp only [Sum.elim_inr]
-      rw [dite_eq_right (not_lt.mpr (Nat.le_add_right m j.1))]; congr 1; ext; simp
+      rw [dite_eq_right (not_lt.mpr (Nat.le_add_right m j.val))]; congr 1; ext; simp
 
 private lemma sum_fin_split {M : Type*} [AddCommMonoid M] {m n : ℕ} (hm : m ≤ n) (f : Fin n → M) :
     (∑ i : Fin n, f i) =
-      (∑ i : Fin m, f (Fin.castLE hm i)) + ∑ j : Fin (n - m), f ⟨m + j.1, by omega⟩ := by
+      (∑ i : Fin m, f (Fin.castLE hm i)) + ∑ j : Fin (n - m), f ⟨m + j.val, by omega⟩ := by
   rw [← (finSplitEquiv hm).symm.sum_comp, Fintype.sum_sum_type]; rfl
 
 private lemma prod_fin_split {M : Type*} [CommMonoid M] {m n : ℕ} (hm : m ≤ n) (f : Fin n → M) :
     (∏ i : Fin n, f i) =
-      (∏ i : Fin m, f (Fin.castLE hm i)) * ∏ j : Fin (n - m), f ⟨m + j.1, by omega⟩ := by
+      (∏ i : Fin m, f (Fin.castLE hm i)) * ∏ j : Fin (n - m), f ⟨m + j.val, by omega⟩ := by
   rw [← (finSplitEquiv hm).symm.prod_comp, Fintype.prod_sum_type]; rfl
 
 /-- Orthogonal splitting of the Euclidean squared norm into tangential and normal parts. -/
@@ -139,13 +144,13 @@ private def splitCoordEquiv {m n : ℕ} (hm : m ≤ n) :
 private lemma splitCoordEquiv_fst {m n : ℕ} (hm : m ≤ n) (z : Fin n → ℂ) :
     (splitCoordEquiv hm z).1 = fockTangentialProj hm z := by
   ext i; have h : finSplitEquiv hm (Fin.castLE hm i) = Sum.inl i :=
-    dite_eq_left (show (Fin.castLE hm i).1 < m from i.2)
+    dite_eq_left (show (Fin.castLE hm i).val < m from i.isLt)
   change (MeasurableEquiv.piCongrLeft (fun _ ↦ ℂ) (finSplitEquiv hm) z) (Sum.inl i) = _
   rw [← h, MeasurableEquiv.piCongrLeft_apply_apply]; rfl
 
 private lemma splitCoordEquiv_symm_apply {m n : ℕ} (hm : m ≤ n) (zY : Fin m → ℂ)
     (u : Fin (n - m) → ℂ) (i : Fin n) : (splitCoordEquiv hm).symm (zY, u) i =
-      if h : i.1 < m then zY ⟨i.1, h⟩ else u ⟨i.1 - m, by omega⟩ := by
+      if h : i.val < m then zY ⟨i.val, h⟩ else u ⟨i.val - m, by omega⟩ := by
   change Sum.elim zY u (finSplitEquiv hm i) = _; dsimp only [finSplitEquiv, Equiv.coe_fn_mk]
   split_ifs <;> rfl
 
@@ -157,7 +162,7 @@ private lemma diff_splitCoordEquiv_symm_right {m n : ℕ} (hm : m ≤ n) (zY : F
     Differentiable ℂ (fun u : Fin (n - m) → ℂ ↦ (splitCoordEquiv hm).symm (zY, u)) :=
   differentiable_pi.mpr fun i ↦ by
     rw [show (fun u ↦ (splitCoordEquiv hm).symm (zY, u) i) =
-      if h : i.1 < m then fun _ ↦ zY ⟨i.1, h⟩ else fun u ↦ u ⟨i.1 - m, by omega⟩ from
+      if h : i.val < m then fun _ ↦ zY ⟨i.val, h⟩ else fun u ↦ u ⟨i.val - m, by omega⟩ from
       funext fun u ↦ by rw [splitCoordEquiv_symm_apply]; split_ifs <;> rfl]
     split_ifs
     · exact differentiable_const _
@@ -374,9 +379,10 @@ theorem mem_orthogonalFockSubmodule_iff {α : ℝ} [Fact (0 < α)] {m n : ℕ} {
 theorem mem_vanishingFockSubmodule_iff_inner_monomial {α : ℝ} [hα : Fact (0 < α)] {m n : ℕ}
     {hm : m ≤ n} {f : MultiBargmannFockSpace α n} :
     f ∈ vanishingFockSubmodule α hm ↔
-      ∀ β : Fin n → ℕ, (∀ i : Fin n, m ≤ i.1 → β i = 0) → ⟪multiFockMonomial α n β, f⟫_ℂ = 0 := by
+      ∀ β : Fin n → ℕ, (∀ i : Fin n, m ≤ i.val → β i = 0) → ⟪multiFockMonomial α n β, f⟫_ℂ = 0 := by
   refine ⟨fun hf β hβ ↦ ?_, fun horth ↦ mem_vanishingFockSubmodule_iff.mpr fun zY ↦ ?_⟩
-  · have hβ0 : ∀ j : Fin (n - m), β ⟨m + j.1, by omega⟩ = 0 := fun j ↦ hβ _ (Nat.le_add_right m j.1)
+  · have hβ0 : ∀ j : Fin (n - m), β ⟨m + j.val, by omega⟩ = 0 :=
+      fun j ↦ hβ _ (Nat.le_add_right m j.val)
     have hmon : multiFockMonomial α n β ∈ orthogonalFockSubmodule α hm :=
       mem_orthogonalFockSubmodule_iff.mpr ⟨multiFockMonomial α m (fun i ↦ β (Fin.castLE hm i)),
         fun z ↦ by
@@ -389,7 +395,7 @@ theorem mem_vanishingFockSubmodule_iff_inner_monomial {α : ℝ} [hα : Fact (0 
       (mem_univ (fockSubspaceIncl m n zY))
     have hzero : ∀ β : Fin n → ℕ, (∏ j : Fin n, fockSubspaceIncl m n zY j ^ β j) •
         holomorphicTaylorCoeff (f : (Fin n → ℂ) → ℂ) 0 β = 0 := fun β ↦ by
-      by_cases hβ : ∀ i : Fin n, m ≤ i.1 → β i = 0
+      by_cases hβ : ∀ i : Fin n, m ≤ i.val → β i = 0
       · have hi := horth β hβ; rw [f.inner_multiFockMonomial_left β, div_eq_zero_iff] at hi
         have hpos := hα.out
         have hfacR : (0 : ℝ) < ∏ j : Fin n, ((β j).factorial : ℝ) :=
@@ -471,7 +477,7 @@ theorem orthogonalFockProjection_self (α : ℝ) [Fact (0 < α)] (n : ℕ) :
       (multiBargmannFockSubmodule α n).subtypeL.comp (multiBargmannFockProjection α n) := by
   ext1 u; rw [orthogonalFockProjection_apply_eq]; congr 1; ext z
   simp only [fockExtensionLI_apply, fockRestrictCLM_apply]
-  congr 1; ext i; exact fockSubspaceIncl_apply_lt n n _ i.2
+  congr 1; ext i; exact fockSubspaceIncl_apply_lt n n _ i.isLt
 
 /-! ### 3. Minimal-`L²` Optimality, Adjoint Identity, and Semiclassical / `L∞` Scaling -/
 
@@ -708,9 +714,11 @@ private lemma inner_multiFockKernel_monomial {α : ℝ} [hα : Fact (0 < α)] {d
     integral_fintype_prod_eq_prod (f := fun i (w : ℂ) ↦ conj (fockKernel α (z i) w) * w ^ β i)]
   have hfac : ∀ i : Fin d, (∫ w : ℂ, conj (fockKernel α (z i) w) * w ^ β i
       ∂gaussianPlanarMeasure α) = z i ^ β i := fun i ↦ by
-    simpa [BargmannFockSpace.inner_eq_integral] using inner_fockKernel_left (α := α) (z i)
+    have h1 := inner_fockKernel_left (α := α) (z i)
       (BargmannFockSpace.ofEntire (f := fun w : ℂ ↦ w ^ β i) (by fun_prop)
         (memLp_pow_gaussianPlanarMeasure hα.out (β i)))
+    rw [BargmannFockSpace.inner_eq_integral, BargmannFockSpace.coe_ofEntire] at h1
+    exact h1
   simp_rw [hfac]; rw [multiFockMonomial_apply]
 
 /-- Reproducing property of `Complex.multiFockKernel`: `⟪multiFockKernel α z, f⟫_ℂ = f z`. -/

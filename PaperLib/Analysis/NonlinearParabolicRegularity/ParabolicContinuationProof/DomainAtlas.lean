@@ -1,8 +1,10 @@
 module
 
 public import PaperLib.Analysis.NonlinearParabolicRegularity.BoundaryCharts
-public import
-  PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.SmoothPullback
+public import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
+
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # Smooth Boundary-Chart Lattice Atlas on Smooth Bounded Domains
@@ -89,37 +91,39 @@ structure SmoothBoundaryChartCover {n : ℕ} (hn : 0 < n)
     ‖∑ m : Fin n, ∑ i : Fin n,
       ((fderiv ℝ (chart k hk).e.symm y (EuclideanSpace.single m 1)) i) ^ 2‖ ≤ bndK ^ 2
 
-/-- Truncated forward chart `Φ_k = bumpExtendAt k (2 * ρ_k) (3 * ρ_k) C_k.e`, `C^∞` and compactly
-supported, agreeing with `C_k.e` on `closedBall k (2 * ρ_k)`. -/
+private def SmoothBoundaryChartCover.fwdMapBump {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin n))}
+    (cov : SmoothBoundaryChartCover hn Q) (k : EuclideanSpace ℝ (Fin n))
+    (hk : k ∈ cov.idx) : ContDiffBump k :=
+  ⟨2 * cov.rad k, 3 * cov.rad k,
+    by linarith [cov.rad_pos k hk], by linarith [cov.rad_pos k hk]⟩
+
+/-- Truncated forward chart `Φ_k`, `C^∞` and compactly supported, agreeing with `C_k.e` on
+`closedBall k (2 * ρ_k)`. -/
 def SmoothBoundaryChartCover.fwdMap {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin n))}
     (cov : SmoothBoundaryChartCover hn Q) (k : EuclideanSpace ℝ (Fin n))
     (hk : k ∈ cov.idx) : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) :=
-  bumpExtendAt k (2 * cov.rad k) (3 * cov.rad k)
-    (by linarith [cov.rad_pos k hk]) (by linarith [cov.rad_pos k hk]) (cov.chart k hk).e
+  fun x ↦ cov.fwdMapBump k hk x • (cov.chart k hk).e x
 
 /-- Global `C^∞` regularity of `cov.fwdMap k hk`. -/
 lemma SmoothBoundaryChartCover.contDiff_fwdMap {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin n))}
     (cov : SmoothBoundaryChartCover hn Q) (k : EuclideanSpace ℝ (Fin n)) (hk : k ∈ cov.idx) :
     ContDiff ℝ ∞ (cov.fwdMap k hk) :=
-  contDiff_bumpExtendAt k (2 * cov.rad k) (3 * cov.rad k)
-    (by linarith [cov.rad_pos k hk]) (by linarith [cov.rad_pos k hk])
-    fun x _ ↦ (cov.chart k hk).toFun_cd.contDiffAt
+  (cov.fwdMapBump k hk).contDiff.smul (cov.chart k hk).toFun_cd
 
 /-- Compact support of `cov.fwdMap k hk`. -/
 lemma SmoothBoundaryChartCover.hasCompactSupport_fwdMap {hn : 0 < n}
     {Q : Set (EuclideanSpace ℝ (Fin n))}
     (cov : SmoothBoundaryChartCover hn Q) (k : EuclideanSpace ℝ (Fin n)) (hk : k ∈ cov.idx) :
     HasCompactSupport (cov.fwdMap k hk) :=
-  hasCompactSupport_bumpExtendAt k (2 * cov.rad k) (3 * cov.rad k)
-    (by linarith [cov.rad_pos k hk]) (by linarith [cov.rad_pos k hk]) _
+  (cov.fwdMapBump k hk).hasCompactSupport.smul_right
 
 /-- Agreement of `cov.fwdMap k hk` with `(cov.chart k hk).e` on `closedBall k (2 * cov.rad k)`. -/
 lemma SmoothBoundaryChartCover.fwdMap_eq {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin n))}
     (cov : SmoothBoundaryChartCover hn Q) (k : EuclideanSpace ℝ (Fin n)) (hk : k ∈ cov.idx)
     {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ closedBall k (2 * cov.rad k)) :
-    cov.fwdMap k hk x = (cov.chart k hk).e x :=
-  bumpExtendAt_eq_of_mem_closedBall k (2 * cov.rad k) (3 * cov.rad k)
-    (by linarith [cov.rad_pos k hk]) (by linarith [cov.rad_pos k hk]) _ hx
+    cov.fwdMap k hk x = (cov.chart k hk).e x := by
+  dsimp only [SmoothBoundaryChartCover.fwdMap]
+  rw [(cov.fwdMapBump k hk).one_of_mem_closedBall hx, one_smul]
 
 /-- Smooth compactly supported inverse chart `σ_k` obtained by radial bump cutoff of `C_k.e.symm`
 from `closedBall 0 C_k.R` to `closedBall 0 ((3 / 2) * C_k.R)`. -/
@@ -154,13 +158,19 @@ lemma SmoothBoundaryChartCover.invMap_eq {hn : 0 < n} {Q : Set (EuclideanSpace �
   bumpExtend_eq_of_mem_closedBall (cov.chart k hk).R ((3 / 2) * (cov.chart k hk).R)
     (cov.chart k hk).hR (by linarith [(cov.chart k hk).hR]) _ hy
 
+private def SmoothBoundaryChartCover.hsCutoffBump {hn : 0 < n}
+    {Q : Set (EuclideanSpace ℝ (Fin n))} (cov : SmoothBoundaryChartCover hn Q)
+    (k : EuclideanSpace ℝ (Fin n)) (hk : k ∈ cov.idx) :
+    ContDiffBump (0 : EuclideanSpace ℝ (Fin n)) :=
+  ⟨(cov.chart k hk).R / 2, (3 / 4 : ℝ) * (cov.chart k hk).R,
+    by linarith [(cov.chart k hk).hR], by linarith [(cov.chart k hk).hR]⟩
+
 /-- Half-space smooth cutoff `ψ_k` equal to `1` on `closedBall 0 (C_k.R / 2)` and supported in
 `ball 0 (3 * C_k.R / 4)`. -/
 def SmoothBoundaryChartCover.hsCutoff {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin n))}
     (cov : SmoothBoundaryChartCover hn Q) (k : EuclideanSpace ℝ (Fin n))
     (hk : k ∈ cov.idx) : EuclideanSpace ℝ (Fin n) → ℝ :=
-  centeredBump 0 ((cov.chart k hk).R / 2) ((3 / 4 : ℝ) * (cov.chart k hk).R)
-    (by linarith [(cov.chart k hk).hR]) (by linarith [(cov.chart k hk).hR])
+  cov.hsCutoffBump k hk
 
 /-- Half-space cutoff `cov.hsCutoff k hk` equals `1` on `closedBall 0 (C_k.R / 2)`. -/
 lemma SmoothBoundaryChartCover.hsCutoff_eq_one {hn : 0 < n} {Q : Set (EuclideanSpace ℝ (Fin n))}
@@ -168,9 +178,7 @@ lemma SmoothBoundaryChartCover.hsCutoff_eq_one {hn : 0 < n} {Q : Set (EuclideanS
     {y : EuclideanSpace ℝ (Fin n)}
     (hy : y ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) ((cov.chart k hk).R / 2)) :
     cov.hsCutoff k hk y = 1 :=
-  (centeredBump 0 ((cov.chart k hk).R / 2) ((3 / 4 : ℝ) * (cov.chart k hk).R)
-    (by linarith [(cov.chart k hk).hR]) (by linarith [(cov.chart k hk).hR])).one_of_mem_closedBall
-      hy
+  (cov.hsCutoffBump k hk).one_of_mem_closedBall hy
 
 /-- Support of `cov.hsCutoff k hk` is contained in `closedBall 0 (C_k.R)`. -/
 lemma SmoothBoundaryChartCover.mem_closedBall_of_hsCutoff_ne_zero {hn : 0 < n}
@@ -180,9 +188,7 @@ lemma SmoothBoundaryChartCover.mem_closedBall_of_hsCutoff_ne_zero {hn : 0 < n}
     y ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (cov.chart k hk).R := by
   have hlt : dist y 0 < (3 / 4 : ℝ) * (cov.chart k hk).R := by
     by_contra hle
-    exact hy ((centeredBump 0 ((cov.chart k hk).R / 2) ((3 / 4 : ℝ) * (cov.chart k hk).R)
-      (by linarith [(cov.chart k hk).hR]) (by linarith [(cov.chart k hk).hR])).zero_of_le_dist
-        (not_lt.mp hle))
+    exact hy ((cov.hsCutoffBump k hk).zero_of_le_dist (not_lt.mp hle))
   exact mem_closedBall.mpr (by linarith [(cov.chart k hk).hR])
 
 /-- Global `C^∞` regularity of `cov.hsCutoff k hk`. -/
@@ -190,24 +196,21 @@ lemma SmoothBoundaryChartCover.contDiff_hsCutoff {hn : 0 < n}
     {Q : Set (EuclideanSpace ℝ (Fin n))} (cov : SmoothBoundaryChartCover hn Q)
     (k : EuclideanSpace ℝ (Fin n)) (hk : k ∈ cov.idx) :
     ContDiff ℝ ∞ (cov.hsCutoff k hk) :=
-  (centeredBump 0 ((cov.chart k hk).R / 2) ((3 / 4 : ℝ) * (cov.chart k hk).R)
-    (by linarith [(cov.chart k hk).hR]) (by linarith [(cov.chart k hk).hR])).contDiff
+  (cov.hsCutoffBump k hk).contDiff
 
 /-- Nonnegativity of `cov.hsCutoff k hk`. -/
 lemma SmoothBoundaryChartCover.hsCutoff_nonneg {hn : 0 < n}
     {Q : Set (EuclideanSpace ℝ (Fin n))} (cov : SmoothBoundaryChartCover hn Q)
     (k : EuclideanSpace ℝ (Fin n)) (hk : k ∈ cov.idx) (y : EuclideanSpace ℝ (Fin n)) :
     0 ≤ cov.hsCutoff k hk y :=
-  (centeredBump 0 ((cov.chart k hk).R / 2) ((3 / 4 : ℝ) * (cov.chart k hk).R)
-    (by linarith [(cov.chart k hk).hR]) (by linarith [(cov.chart k hk).hR])).nonneg
+  (cov.hsCutoffBump k hk).nonneg
 
 /-- Unit upper bound `cov.hsCutoff k hk y ≤ 1`. -/
 lemma SmoothBoundaryChartCover.hsCutoff_le_one {hn : 0 < n}
     {Q : Set (EuclideanSpace ℝ (Fin n))} (cov : SmoothBoundaryChartCover hn Q)
     (k : EuclideanSpace ℝ (Fin n)) (hk : k ∈ cov.idx) (y : EuclideanSpace ℝ (Fin n)) :
     cov.hsCutoff k hk y ≤ 1 :=
-  (centeredBump 0 ((cov.chart k hk).R / 2) ((3 / 4 : ℝ) * (cov.chart k hk).R)
-    (by linarith [(cov.chart k hk).hR]) (by linarith [(cov.chart k hk).hR])).le_one
+  (cov.hsCutoffBump k hk).le_one
 
 /-- Compact support of `cov.hsCutoff k hk`. -/
 lemma SmoothBoundaryChartCover.hasCompactSupport_hsCutoff {hn : 0 < n}
@@ -457,9 +460,9 @@ structure ScaleLatticePartition {n : ℕ} (hn : 0 < n)
       ball (chartK j) (2 * cov.rad (chartK j))
 
 private def scaleEnvBump (n : ℕ) (hn : 0 < n) : ContDiffBump (0 : EuclideanSpace ℝ (Fin n)) :=
-  centeredBump 0 (Real.sqrt n) (2 * Real.sqrt n)
-    (Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn))
-    (by linarith [Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn)])
+  ⟨Real.sqrt n, 2 * Real.sqrt n,
+    Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn),
+    by linarith [Real.sqrt_pos.mpr (Nat.cast_pos.mpr hn)]⟩
 
 /-- Smooth scale-`r` envelope cutoff `ζ_j(x) = χ₀(r⁻¹ • (x - c_j))` equal to `1` on
 `closedBall c_j (r √n)` and vanishing outside `ball c_j (2 r √n)`. -/

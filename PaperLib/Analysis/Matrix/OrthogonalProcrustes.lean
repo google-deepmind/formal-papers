@@ -60,6 +60,12 @@ Procrustes theorem, and the Bures–Wasserstein trace–nuclear-norm bridge, bui
   `Matrix.not_subsingleton_traceMaximizerSet_rankOne_fin_two`,
   `Matrix.zero_contraction_not_mem_traceMaximizerSet_one_fin_two`,
   `Matrix.not_posSemidef_fromBlocks_two_smul_one_fin_two`.
+
+## References
+
+* A. Afham, Richard Kueng, Chris Ferrie, *Quantum mean states are nicer than you think: fast
+  algorithms to compute states maximizing average fidelity*, arXiv:2206.08183 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -155,15 +161,14 @@ open scoped Matrix.Norms.Frobenius
 
 /-- Under `Matrix.Norms.Frobenius`, the squared Frobenius norm equals `RCLike.re (Aᴴ * A).trace`. -/
 theorem frobenius_norm_sq_eq_re_trace_conjTranspose_mul_self (A : Matrix m n 𝕜) :
-    ‖A‖ ^ 2 = RCLike.re (Aᴴ * A).trace := by
-  rw [← frobenius_inner_eq_trace_conjTranspose_mul, inner_self_eq_norm_sq_to_K (𝕜 := 𝕜),
-    ← RCLike.ofReal_pow, RCLike.ofReal_re]
+    ‖A‖ ^ 2 = RCLike.re (Aᴴ * A).trace :=
+  (re_trace_conjTranspose_mul_self A).symm
 
 /-- Under `Matrix.Norms.Frobenius`, the squared real Frobenius norm equals `(Aᵀ * A).trace`. -/
 theorem frobenius_norm_sq_eq_trace_transpose_mul_self (A : Matrix m n ℝ) :
     ‖A‖ ^ 2 = (Aᵀ * A).trace := by
   simpa only [conjTranspose_eq_transpose_of_trivial, RCLike.re_to_real] using
-    frobenius_norm_sq_eq_re_trace_conjTranspose_mul_self A
+    (re_trace_conjTranspose_mul_self A).symm
 
 end FrobeniusTrace
 
@@ -176,28 +181,16 @@ open scoped Matrix.Norms.Frobenius in
 invariant Frobenius seminorm of `A.toEuclideanLin`. -/
 theorem frobenius_norm_eq_tauCeti_frobenius (A : Matrix m n 𝕜) :
     ‖A‖ = TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 (EuclideanSpace 𝕜 n)
-      (EuclideanSpace 𝕜 m) A.toEuclideanLin := by
-  have h := LinearMap.frobenius_norm_toMatrix A.toEuclideanLin
-    (EuclideanSpace.basisFun n 𝕜) (EuclideanSpace.basisFun m 𝕜)
-  rwa [toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin] at h
-
-open scoped Matrix.Norms.Frobenius in
-/-- Under `Matrix.Norms.Frobenius`, `‖A‖ ^ 2` equals the sum of squared singular values. -/
-theorem frobenius_norm_sq_eq_sum_sq_singularValues (A : Matrix m n 𝕜) :
-    ‖A‖ ^ 2 = ∑ i : Fin (Fintype.card n), A.toEuclideanLin.singularValues i ^ 2 := by
-  rw [frobenius_norm_eq_tauCeti_frobenius,
-    LinearMap.sq_frobenius_apply_eq_sum_sq_singularValues]
-  exact Fintype.sum_equiv (finCongr finrank_euclideanSpace) _ _ fun _ ↦ rfl
+      (EuclideanSpace 𝕜 m) A.toEuclideanLin :=
+  (frobenius_toEuclideanLin A).symm
 
 open scoped Matrix.Norms.Frobenius in
 /-- The Euclidean `ℓ²` operator norm is bounded above by the Frobenius norm: `‖A‖_op ≤ ‖A‖_F`.
 The LHS uses `Matrix.instL2OpNormedAddCommGroup` and the RHS uses `Matrix.Norms.Frobenius` so
 the statement is unambiguous regardless of open scoped instances. -/
 theorem l2_opNorm_le_frobeniusNorm (A : Matrix m n 𝕜) :
-    @Norm.norm (Matrix m n 𝕜) instL2OpNormedAddCommGroup.toNorm A ≤ ‖A‖ := by
-  rw [frobenius_norm_eq_tauCeti_frobenius, ← TauCeti.UnitarilyInvariantSeminorm.schatten_two]
-  have h := TauCeti.UnitarilyInvariantSeminorm.opNorm_apply_le_schatten_apply 2 A.toEuclideanLin
-  rwa [TauCeti.UnitarilyInvariantSeminorm.opNorm_apply] at h
+    @Norm.norm (Matrix m n 𝕜) instL2OpNormedAddCommGroup.toNorm A ≤ ‖A‖ :=
+  l2_opNorm_le_frobenius_norm A
 
 open scoped Matrix.Norms.Frobenius in
 /-- **Dimension-sharp nuclear–Frobenius bound**: under `Matrix.Norms.Frobenius`,
@@ -219,8 +212,8 @@ theorem frobeniusNorm_sq_le_l2_opNorm_mul_nuclearNorm (A : Matrix m n ℝ) :
   have hop : @Norm.norm (Matrix m n ℝ) instL2OpNormedAddCommGroup.toNorm A =
       A.toEuclideanLin.singularValues 0 :=
     A.toEuclideanLin.norm_toContinuousLinearMap_eq_singularValues_zero
-  rw [frobenius_norm_sq_eq_sum_sq_singularValues, nuclearNorm_eq_sum_singularValues, hop,
-    Finset.mul_sum]
+  rw [frobenius_norm_sq_eq_sum_sq_singularValues_of_min_le A (min_le_right _ _),
+    nuclearNorm_eq_sum_singularValues, Fin.sum_univ_eq_sum_range, hop, Finset.mul_sum]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   rw [sq]
   exact mul_le_mul_of_nonneg_right (A.toEuclideanLin.singularValues_antitone (Nat.zero_le _))
@@ -368,22 +361,22 @@ private lemma l2_opNorm_orthogonal_mul {m : Type*} [Fintype m] [DecidableEq m]
 
 omit [DecidableEq n] in
 private lemma sum_filter_eq_sum_subtype {p : n → Prop} [DecidablePred p] (f : n → ℝ) :
-    ∑ a ∈ Finset.univ.filter p, f a = ∑ a : {x : n // p x}, f a.1 :=
+    ∑ a ∈ Finset.univ.filter p, f a = ∑ a : {x : n // p x}, f a.val :=
   Finset.sum_subtype (Finset.univ.filter p) (fun _ ↦ by simp) f
 
 private lemma transpose_mul_submatrix_cols {p : n → Prop} {V : Matrix n n ℝ} (hV : Vᵀ * V = 1) :
     Vᵀ * V.submatrix id (Subtype.val : {i : n // p i} → n) =
       (1 : Matrix n n ℝ).submatrix id (Subtype.val : {i : n // p i} → n) := by
   ext i j
-  change ∑ k, V k i * V k j.1 = (1 : Matrix n n ℝ) i j.1
-  simpa only [Matrix.mul_apply, transpose_apply] using congrFun (congrFun hV i) j.1
+  change ∑ k, V k i * V k j.val = (1 : Matrix n n ℝ) i j.val
+  simpa only [Matrix.mul_apply, transpose_apply] using congrFun (congrFun hV i) j.val
 
 private lemma submatrix_cols_transpose_mul {p : n → Prop} {U : Matrix n n ℝ} (hU : Uᵀ * U = 1) :
     (U.submatrix id (Subtype.val : {i : n // p i} → n))ᵀ * U =
       (1 : Matrix n n ℝ).submatrix (Subtype.val : {i : n // p i} → n) id := by
   ext i j
-  change ∑ k, U k i.1 * U k j = (1 : Matrix n n ℝ) i.1 j
-  simpa only [Matrix.mul_apply, transpose_apply] using congrFun (congrFun hU i.1) j
+  change ∑ k, U k i.val * U k j = (1 : Matrix n n ℝ) i.val j
+  simpa only [Matrix.mul_apply, transpose_apply] using congrFun (congrFun hU i.val) j
 
 private lemma submatrix_one_mul_mul_submatrix_one {p : n → Prop} [DecidablePred p]
     (K : Matrix {i : n // p i} {i : n // p i} ℝ) (i j : n) :
@@ -391,22 +384,22 @@ private lemma submatrix_one_mul_mul_submatrix_one {p : n → Prop} [DecidablePre
         (1 : Matrix n n ℝ).submatrix (Subtype.val : {i : n // p i} → n) id) i j =
       if h : p i ∧ p j then K ⟨i, h.1⟩ ⟨j, h.2⟩ else 0 := by
   change ∑ l : {l : n // p l},
-      (∑ k : {k : n // p k}, (1 : Matrix n n ℝ) i k.1 * K k l) * (1 : Matrix n n ℝ) l.1 j = _
+      (∑ k : {k : n // p k}, (1 : Matrix n n ℝ) i k.val * K k l) * (1 : Matrix n n ℝ) l.val j = _
   by_cases h : p i ∧ p j
   · simp only [h, and_self, ↓reduceDIte]
     rw [Finset.sum_eq_single ⟨j, h.2⟩]
     · rw [one_apply_eq, mul_one, Finset.sum_eq_single ⟨i, h.1⟩]
       · simp
-      · intro k _ hki; have : i ≠ k.1 := fun he ↦ hki (Subtype.ext he.symm); simp [this]
+      · intro k _ hki; have : i ≠ k.val := fun he ↦ hki (Subtype.ext he.symm); simp [this]
       · intro hm; exact absurd (Finset.mem_univ _) hm
-    · intro l _ hlj; have : l.1 ≠ j := fun he ↦ hlj (Subtype.ext he); simp [this]
+    · intro l _ hlj; have : l.val ≠ j := fun he ↦ hlj (Subtype.ext he); simp [this]
     · intro hm; exact absurd (Finset.mem_univ _) hm
   · simp only [h, ↓reduceDIte]
     refine Finset.sum_eq_zero fun l _ ↦ ?_
-    by_cases hlj : l.1 = j
-    · have hi0 : ¬ p i := fun hi ↦ h ⟨hi, hlj ▸ l.2⟩
+    by_cases hlj : l.val = j
+    · have hi0 : ¬ p i := fun hi ↦ h ⟨hi, hlj ▸ l.property⟩
       rw [Finset.sum_eq_zero, zero_mul]
-      intro k _; have : i ≠ k.1 := fun he ↦ hi0 (he ▸ k.2); simp [this]
+      intro k _; have : i ≠ k.val := fun he ↦ hi0 (he ▸ k.property); simp [this]
     · simp [hlj]
 
 private lemma submatrix_one_mul_submatrix_one {p : n → Prop} [DecidablePred p] (i j : n) :
@@ -433,11 +426,11 @@ theorem exists_real_svd (C : Matrix n n ℝ) :
   let σ : n → ℝ := fun i ↦ C'.toEuclideanLin.singularValues (e i)
   have hU : Uᵀ * U = 1 := by
     simpa only [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
-      mem_unitaryGroup_iff'.mp (submatrix_equiv_mem_unitary.mpr U'.2)
+      mem_unitaryGroup_iff'.mp (submatrix_equiv_mem_unitary.mpr U'.property)
   have hWt : (Wᵀ)ᵀ * Wᵀ = 1 := by
     simpa only [transpose_transpose, star_eq_conjTranspose,
       conjTranspose_eq_transpose_of_trivial] using
-      mem_unitaryGroup_iff.mp (submatrix_equiv_mem_unitary.mpr W'.2)
+      mem_unitaryGroup_iff.mp (submatrix_equiv_mem_unitary.mpr W'.property)
   refine ⟨U, Wᵀ, σ, hU, hWt, fun i ↦ C'.toEuclideanLin.singularValues_nonneg _, ?_⟩
   have hdiag : (diagonal (fun i : Fin (Fintype.card n) ↦
       C'.toEuclideanLin.singularValues i)).submatrix e e = diagonal σ := by
@@ -531,7 +524,7 @@ private lemma l2_opNorm_le_one_of_block_diag {M : Matrix n n ℝ} (σ : n → �
   refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
   simp only [EuclideanSpace.norm_sq_eq, Real.norm_eq_abs, sq_abs]
   change ∑ i : n, ((M *ᵥ x.ofLp) i) ^ 2 ≤ ∑ i : n, (x.ofLp i) ^ 2
-  let x₀ : EuclideanSpace ℝ {i : n // σ i = 0} := WithLp.toLp 2 fun i ↦ x.ofLp i.1
+  let x₀ : EuclideanSpace ℝ {i : n // σ i = 0} := WithLp.toLp 2 fun i ↦ x.ofLp i.val
   have hzero_row (i : n) (hi : σ i = 0) : (M *ᵥ x.ofLp) i = (K *ᵥ x₀.ofLp) ⟨i, hi⟩ := by
     simp only [mulVec, dotProduct, K, submatrix_apply, x₀]
     rw [← sum_filter_eq_sum_subtype (p := fun j ↦ σ j = 0) fun j ↦ M i j * x.ofLp j]
@@ -564,9 +557,9 @@ private lemma l2_opNorm_le_one_of_block_diag {M : Matrix n n ℝ} (σ : n → �
     have hne : σ i ≠ 0 := (Finset.mem_filter.mp hi).2
     rw [hpos_row i (lt_of_le_of_ne (hσ i) hne.symm)])
   rw [sum_filter_eq_sum_subtype, sum_filter_eq_sum_subtype]
-  calc ∑ a : {x : n // σ x = 0}, ((M *ᵥ x.ofLp) a.1) ^ 2
+  calc ∑ a : {x : n // σ x = 0}, ((M *ᵥ x.ofLp) a.val) ^ 2
       = ∑ a : {x : n // σ x = 0}, ((K *ᵥ x₀.ofLp) a) ^ 2 :=
-        Finset.sum_congr rfl fun a _ ↦ by rw [hzero_row a.1 a.2]
+        Finset.sum_congr rfl fun a _ ↦ by rw [hzero_row a.val a.property]
     _ ≤ ∑ a : {x : n // σ x = 0}, (x₀.ofLp a) ^ 2 := hK_sq
 
 /-- **Exact SVD block characterization of `traceMaximizerSet`** (rotated coordinates): given a real
@@ -702,7 +695,7 @@ theorem mem_traceMaximizerSet_iff_exists_nullBlock_of_svd {C U V P : Matrix n n 
           if h : σ i = 0 ∧ σ j = 0 then K ⟨i, h.1⟩ ⟨j, h.2⟩
           else if i = j then 1 else 0).submatrix
             (Subtype.val : {i : n // σ i = 0} → n)
-            (Subtype.val : {i : n // σ i = 0} → n) = K := by ext i j; simp [i.2, j.2]
+            (Subtype.val : {i : n // σ i = 0} → n) = K := by ext i j; simp [i.property, j.property]
       rwa [hsub]
 
 /-- **Uniqueness when invertible (SVD form)**: if `C = U * diagonal σ * Vᵀ` is invertible

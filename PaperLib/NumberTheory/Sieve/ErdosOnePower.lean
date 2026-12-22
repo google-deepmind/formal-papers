@@ -10,10 +10,10 @@ import Mathlib.Algebra.GCDMonoid.Nat
 import Mathlib.Algebra.Squarefree.Basic
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.Data.Nat.Factorization.PrimePow
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 
 /-!
 # The One-Power Erdős Conjecture and Squarefree Divisor Machinery
@@ -43,6 +43,11 @@ together with reusable squarefree Möbius divisor-sum and tuple-LCM fiber-counti
   `Nat.sum_moebius_divisors_eq_ite`, `Nat.sum_moebius_sq_dvd_eq_ite`,
   `Nat.squarefree_lcm_univ_of_squarefree`, `Nat.dvd_sq_iff_lcm_sq_dvd_of_squarefree`,
   `Nat.card_tuple_lcm_eq_of_squarefree`.
+
+## References
+
+* Shen Harman, Dana Paquin, *The One-Power Erdős Conjecture for Primes $p \equiv 7 \pmod{36}$*,
+  arXiv:2610.07214 (2026) (source licensed under CC BY 4.0).
 -/
 
 open Finset
@@ -187,88 +192,27 @@ public theorem sum_moebius_divisors_eq_ite {n : ℕ} (_hn : 0 < n) :
   rw [ArithmeticFunction.coe_mul_zeta_apply, ArithmeticFunction.one_apply] at hconv
   simpa only [smul_eq_mul, mul_one] using hconv
 
-private noncomputable def sqrtPart (m : ℕ) : ℕ :=
-  ∏ p ∈ m.primeFactors, p ^ (m.factorization p / 2)
-
-private lemma sqrtPart_pos (m : ℕ) : 0 < sqrtPart m :=
-  Finset.prod_pos fun _ hp ↦ pow_pos (Nat.prime_of_mem_primeFactors hp).pos _
-
-private lemma finsupp_sum_apply_nat {ι : Type*} (s : Finset ι) (f : ι → ℕ →₀ ℕ) (p : ℕ) :
-    (∑ x ∈ s, f x) p = ∑ x ∈ s, f x p := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp
-  | @insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.add_apply, ih]
-
-private lemma factorization_sqrtPart (m p : ℕ) :
-    (sqrtPart m).factorization p = m.factorization p / 2 := by
-  classical
-  rw [sqrtPart, Nat.factorization_prod fun q hq ↦
-    pow_ne_zero _ (Nat.prime_of_mem_primeFactors hq).ne_zero, finsupp_sum_apply_nat]
-  have hterm : ∀ q ∈ m.primeFactors,
-      (q ^ (m.factorization q / 2)).factorization p =
-        if q = p then m.factorization p / 2 else 0 := by
-    intro q hq
-    have hq_prime : q.Prime := Nat.prime_of_mem_primeFactors hq
-    rw [hq_prime.factorization_pow, Finsupp.single_apply]
-    split_ifs with hqp
-    · subst hqp; rfl
-    · rfl
-  rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq']
-  split_ifs with hp_mem
-  · rfl
-  · have hzero : m.factorization p = 0 :=
-      Finsupp.notMem_support_iff.mp (by simpa [Nat.support_factorization] using hp_mem)
-    simp [hzero]
-
-private lemma sq_dvd_iff_dvd_sqrtPart {m d : ℕ} (hm : 0 < m) :
-    d ^ 2 ∣ m ↔ d ∣ sqrtPart m := by
-  rcases eq_or_ne d 0 with rfl | hd
-  · simp [hm.ne', (sqrtPart_pos m).ne']
-  have hsp_ne : sqrtPart m ≠ 0 := (sqrtPart_pos m).ne'
-  rw [← Nat.factorization_le_iff_dvd (pow_ne_zero 2 hd) hm.ne',
-    ← Nat.factorization_le_iff_dvd hd hsp_ne]
-  refine forall_congr' fun p ↦ ?_
-  rw [factorization_sqrtPart m p, Nat.factorization_pow]
-  simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
-  omega
-
-private lemma sqrtPart_eq_one_iff_squarefree {m : ℕ} (hm : 0 < m) :
-    sqrtPart m = 1 ↔ Squarefree m := by
-  rw [Nat.squarefree_iff_factorization_le_one hm.ne']
-  constructor
-  · intro h p
-    have hp := factorization_sqrtPart m p
-    rw [h, Nat.factorization_one, Finsupp.coe_zero, Pi.zero_apply] at hp
-    omega
-  · intro h
-    apply Nat.eq_of_factorization_eq (sqrtPart_pos m).ne' one_ne_zero
-    intro p
-    rw [factorization_sqrtPart m p, Nat.factorization_one, Finsupp.coe_zero, Pi.zero_apply]
-    have hp := h p
-    omega
-
 /-- Square-divisor Möbius indicator identity: for `m > 0` and any finite set `s` containing all
 `d` with `d ^ 2 ∣ m`, `∑ d ∈ s with d ^ 2 ∣ m, μ d` equals `1` if `Squarefree m` and `0`
 otherwise. -/
 public theorem sum_moebius_sq_dvd_eq_ite {m : ℕ} (hm : 0 < m) {s : Finset ℕ}
     (hs : ∀ d : ℕ, d ^ 2 ∣ m → d ∈ s) :
     (∑ d ∈ s with d ^ 2 ∣ m, (μ d : ℤ)) = if Squarefree m then 1 else 0 := by
-  have hfilter : s.filter (fun d ↦ d ^ 2 ∣ m) = (sqrtPart m).divisors := by
+  have hfilter : s.filter (fun d ↦ d ^ 2 ∣ m) = m.divisors.filter (fun d ↦ d ^ 2 ∣ m) := by
     ext d
     simp only [Finset.mem_filter, Nat.mem_divisors]
     constructor
     · rintro ⟨_, hd⟩
-      exact ⟨(sq_dvd_iff_dvd_sqrtPart hm).mp hd, (sqrtPart_pos m).ne'⟩
-    · rintro ⟨hd, _⟩
-      have hd_sq : d ^ 2 ∣ m := (sq_dvd_iff_dvd_sqrtPart hm).mpr hd
-      exact ⟨hs d hd_sq, hd_sq⟩
-  rw [hfilter, sum_moebius_divisors_eq_ite (sqrtPart_pos m)]
-  by_cases hsq : Squarefree m
-  · have h1 : sqrtPart m = 1 := (sqrtPart_eq_one_iff_squarefree hm).mpr hsq
-    simp [hsq, h1]
-  · have h1 : sqrtPart m ≠ 1 := fun h ↦ hsq ((sqrtPart_eq_one_iff_squarefree hm).mp h)
-    simp [hsq, h1]
+      exact ⟨⟨(dvd_pow_self d two_ne_zero).trans hd, hm.ne'⟩, hd⟩
+    · rintro ⟨_, hd⟩
+      exact ⟨hs d hd, hd⟩
+  rw [hfilter]
+  have h := ArithmeticFunction.sum_divisors_filter_sq_dvd_moebius (R := ℤ) m
+  simp only [Int.cast_id] at h
+  rw [h]
+  split_ifs with hsq
+  · exact ArithmeticFunction.moebius_sq_eq_one_of_squarefree hsq
+  · simp [ArithmeticFunction.moebius_eq_zero_of_not_squarefree hsq]
 
 /-- The least common multiple of a finite family of squarefree natural numbers is squarefree. -/
 public theorem squarefree_lcm_univ_of_squarefree {t : ℕ} {d : Fin t → ℕ}
@@ -316,11 +260,11 @@ public theorem dvd_sq_iff_lcm_sq_dvd_of_squarefree {t m : ℕ} {d : Fin t → �
 
 private def lcmTupleToAssign {t L : ℕ} (d : Fin t → ℕ) (p : L.primeFactors) :
     Finset (Fin t) :=
-  Finset.univ.filter fun i ↦ p.1 ∣ d i
+  Finset.univ.filter fun i ↦ p.val ∣ d i
 
 private def assignToLcmTuple {t L : ℕ} (f : L.primeFactors → Finset (Fin t)) (i : Fin t) :
     ℕ :=
-  ∏ p ∈ L.primeFactors.attach with i ∈ f p, p.1
+  ∏ p ∈ L.primeFactors.attach with i ∈ f p, p.val
 
 private lemma lcm_eq_of_dvd_iff {t L : ℕ} (hL_sq : Squarefree L)
     {d : Fin t → ℕ} (hd_dvd : ∀ i, d i ∣ L) :
@@ -350,13 +294,13 @@ private lemma lcm_eq_of_dvd_iff {t L : ℕ} (hL_sq : Squarefree L)
 
 private lemma dvd_assignToLcmTuple_iff {t L : ℕ} (f : L.primeFactors → Finset (Fin t))
     (i : Fin t) (p : L.primeFactors) :
-    p.1 ∣ assignToLcmTuple f i ↔ i ∈ f p := by
+    p.val ∣ assignToLcmTuple f i ↔ i ∈ f p := by
   classical
-  have hp_prime : p.1.Prime := Nat.prime_of_mem_primeFactors p.2
+  have hp_prime : p.val.Prime := Nat.prime_of_mem_primeFactors p.property
   rw [assignToLcmTuple, hp_prime.prime.dvd_finsetProd_iff]
   constructor
   · rintro ⟨q, hq, hpq⟩
-    have hq_prime : q.1.Prime := Nat.prime_of_mem_primeFactors q.2
+    have hq_prime : q.val.Prime := Nat.prime_of_mem_primeFactors q.property
     have h_eq : q = p := Subtype.ext ((hq_prime.dvd_iff_eq hp_prime.ne_one).mp hpq)
     exact h_eq ▸ (Finset.mem_filter.mp hq).2
   · intro hi
@@ -367,8 +311,8 @@ private lemma assignToLcmTuple_dvd {t L : ℕ} (hL_sq : Squarefree L)
     assignToLcmTuple f i ∣ L := by
   classical
   calc assignToLcmTuple f i
-      = ∏ p ∈ L.primeFactors.attach with i ∈ f p, p.1 := rfl
-    _ ∣ ∏ p ∈ L.primeFactors.attach, p.1 :=
+      = ∏ p ∈ L.primeFactors.attach with i ∈ f p, p.val := rfl
+    _ ∣ ∏ p ∈ L.primeFactors.attach, p.val :=
       Finset.prod_dvd_prod_of_subset _ _ _ (Finset.filter_subset _ _)
     _ = ∏ p ∈ L.primeFactors, p := Finset.prod_attach L.primeFactors (fun p ↦ p)
     _ = L := Nat.prod_primeFactors_of_squarefree hL_sq
@@ -382,8 +326,8 @@ private lemma assignToLcmTuple_lcmToAssign {t L : ℕ} (hL_ne : L ≠ 0) {d : Fi
     refine Finset.prod_dvd_of_isRelPrime ?_ fun p hp ↦ ?_
     · intro p _ q _ hpq
       exact Nat.coprime_iff_isRelPrime.mp
-        ((Nat.coprime_primes (Nat.prime_of_mem_primeFactors p.2)
-          (Nat.prime_of_mem_primeFactors q.2)).mpr (Subtype.coe_ne_coe.mpr hpq))
+        ((Nat.coprime_primes (Nat.prime_of_mem_primeFactors p.property)
+          (Nat.prime_of_mem_primeFactors q.property)).mpr (Subtype.coe_ne_coe.mpr hpq))
     · exact (Finset.mem_filter.mp ((Finset.mem_filter.mp hp).2)).2
   have h2 : d i ∣ assignToLcmTuple (L := L) (lcmTupleToAssign (L := L) d) i := by
     calc d i = ∏ p ∈ (d i).primeFactors, p := (Nat.prod_primeFactors_of_squarefree (hd_sq i)).symm
@@ -416,17 +360,17 @@ public theorem card_tuple_lcm_eq_of_squarefree (t : ℕ) {L : ℕ} (hL_pos : 0 <
           have hd_mem := Finset.mem_filter.mp hd
           have hd_dvd : ∀ i, d i ∣ L := fun i ↦
             (Nat.mem_divisors.mp ((Fintype.mem_piFinset.mp hd_mem.1) i)).1
-          obtain ⟨i, hi⟩ := (lcm_eq_of_dvd_iff hL_sq hd_dvd).mp hd_mem.2 p.1 p.2
+          obtain ⟨i, hi⟩ := (lcm_eq_of_dvd_iff hL_sq hd_dvd).mp hd_mem.2 p.val p.property
           exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩⟩
       invFun := fun f ↦
-        ⟨assignToLcmTuple (L := L) (fun p ↦ (f p).1), by
-          have hd_dvd : ∀ i, assignToLcmTuple (L := L) (fun p ↦ (f p).1) i ∣ L :=
-            fun i ↦ assignToLcmTuple_dvd hL_sq (fun p ↦ (f p).1) i
+        ⟨assignToLcmTuple (L := L) (fun p ↦ (f p).val), by
+          have hd_dvd : ∀ i, assignToLcmTuple (L := L) (fun p ↦ (f p).val) i ∣ L :=
+            fun i ↦ assignToLcmTuple_dvd hL_sq (fun p ↦ (f p).val) i
           refine Finset.mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun i ↦
             Nat.mem_divisors.mpr ⟨hd_dvd i, hL_pos.ne'⟩,
             (lcm_eq_of_dvd_iff hL_sq hd_dvd).mpr fun p hp ↦ ?_⟩
-          obtain ⟨i, hi⟩ := (f ⟨p, hp⟩).2
-          exact ⟨i, (dvd_assignToLcmTuple_iff (fun q ↦ (f q).1) i ⟨p, hp⟩).mpr hi⟩⟩
+          obtain ⟨i, hi⟩ := (f ⟨p, hp⟩).property
+          exact ⟨i, (dvd_assignToLcmTuple_iff (fun q ↦ (f q).val) i ⟨p, hp⟩).mpr hi⟩⟩
       left_inv := fun ⟨d, hd⟩ ↦ by
         have hd_mem := Finset.mem_filter.mp hd
         have hd_dvd : ∀ i, d i ∣ L := fun i ↦
@@ -435,15 +379,15 @@ public theorem card_tuple_lcm_eq_of_squarefree (t : ℕ) {L : ℕ} (hL_pos : 0 <
           (fun i ↦ hL_sq.squarefree_of_dvd (hd_dvd i)) hd_dvd)
       right_inv := fun f ↦ by
         ext p i
-        simpa [lcmTupleToAssign] using dvd_assignToLcmTuple_iff (fun q ↦ (f q).1) i p }
+        simpa [lcmTupleToAssign] using dvd_assignToLcmTuple_iff (fun q ↦ (f q).val) i p }
   rw [← Fintype.card_coe S, Fintype.card_congr h_equiv, Fintype.card_fun, Fintype.card_coe]
   congr 1
   have h_sub : ({A : Finset (Fin t) // A.Nonempty} : Type) ≃
       {A : Finset (Fin t) // A ∈ (Finset.univ : Finset (Finset (Fin t))).erase ∅} :=
     { toFun := fun ⟨A, hA⟩ ↦
-        ⟨A, Finset.mem_erase.mpr ⟨Finset.nonempty_iff_ne_empty.mp hA, Finset.mem_univ A⟩⟩
+        ⟨A, Finset.mem_erase.mpr ⟨Finset.ne_empty_iff_nonempty.mpr hA, Finset.mem_univ A⟩⟩
       invFun := fun ⟨A, hA⟩ ↦
-        ⟨A, Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp hA).1⟩
+        ⟨A, Finset.ne_empty_iff_nonempty.mp (Finset.mem_erase.mp hA).1⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl }
   rw [Fintype.card_congr h_sub, Fintype.card_coe,

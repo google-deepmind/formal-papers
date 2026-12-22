@@ -35,6 +35,11 @@ All results hold under standard Lean axioms.
   `ComputesPoly`, `ComputesFamily`.
 - `Computability.StraightLineProgram.translate`, `appendZero`, `appendConst`, `appendOne`,
   `sumNodes`, `dotProductNodes`, `compose`, `append`.
+
+## References
+
+* Thi Xuan Vu, *Computing Polynomial Representation in Subrings of Multivariate Polynomial
+  Rings*, arXiv:2504.21708 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

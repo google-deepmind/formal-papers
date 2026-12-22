@@ -1,29 +1,28 @@
 module
 
+public import PaperLib.Combinatorics.SimpleGraph.MatchingNumber
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Matching
 public import Mathlib.Combinatorics.SimpleGraph.VertexCover
 
-import PaperLib.Combinatorics.Graph.Bipartite
-import TauCeti.Combinatorics.Graph.Matching.Capacitated
-import TauCeti.Combinatorics.Graph.VertexCover.SimpleGraph
-
 /-!
 # Matching Number and the Kőnig–Egerváry Theorem for Simple Graphs
 
-This module develops the matching number `SimpleGraph.matchingNum` of a simple graph, weak
-matching–vertex-cover duality, finite matching cardinality identities, the Kőnig–Egerváry
-min-max theorem for finite bipartite graphs (via `TauCeti`'s multiset capacitated theorem), and
-sharpness witnesses on `C₄` and `K₃`:
+This module develops the extended-natural matching number `SimpleGraph.matchingNum` (`ℕ∞`), weak
+matching–vertex-cover duality, finite matching cardinality identities, the Kőnig–Egerváry min-max
+theorem for finite bipartite graphs (bridged to and factored onto the canonical
+`SimpleGraph.matchingNumber` in `PaperLib.Combinatorics.SimpleGraph.MatchingNumber`),
+and sharpness witnesses on `C₄` and `K₃`:
 
 1. **Subgraph edge finsets and matching number** (`SimpleGraph.Subgraph.edgeFinset`,
    `SimpleGraph.matchingNum`, `SimpleGraph.matchingNum_def`,
+   `SimpleGraph.matchingNum_eq_matchingNumber`,
    `SimpleGraph.Subgraph.IsMatching.encard_edgeSet_le_matchingNum`,
    `SimpleGraph.bot_matchingNum`, `SimpleGraph.IsContained.matchingNum_le_matchingNum`,
    `SimpleGraph.matchingNum_mono`, `SimpleGraph.matchingNum_congr`): extended cardinality
-   supremum over matching subgraphs, monotonicity under graph containment and subgraph ordering, and
-   isomorphism invariance.
+   supremum over matching subgraphs, finite bridge to `SimpleGraph.matchingNumber`, monotonicity
+   under graph containment and subgraph ordering, and isomorphism invariance.
 2. **Weak duality and finite matching cardinality**
    (`SimpleGraph.Subgraph.IsMatching.edgeSet_encard_le_of_isVertexCover`,
    `SimpleGraph.matchingNum_le_vertexCoverNum`,
@@ -54,6 +53,7 @@ sharpness witnesses on `C₄` and `K₃`:
   `SimpleGraph.Subgraph.coe_edgeFinset`, `SimpleGraph.Subgraph.mem_edgeFinset`,
   `SimpleGraph.Subgraph.edgeFinset_card`, `SimpleGraph.Subgraph.ncard_edgeSet_eq_card_edgeFinset`.
 - `SimpleGraph.matchingNum`, `SimpleGraph.matchingNum_def`,
+  `SimpleGraph.matchingNum_eq_matchingNumber`,
   `SimpleGraph.Subgraph.IsMatching.encard_edgeSet_le_matchingNum`, `SimpleGraph.bot_matchingNum`,
   `SimpleGraph.matchingNum_of_subsingleton`, `SimpleGraph.matchingNum_eq_zero`,
   `SimpleGraph.IsContained.matchingNum_le_matchingNum`, `SimpleGraph.matchingNum_mono`,
@@ -77,9 +77,14 @@ sharpness witnesses on `C₄` and `K₃`:
   `SimpleGraph.konigEgervary_base_cycleGraph_four`,
   `SimpleGraph.matchingNum_top_fin_three`,
   `SimpleGraph.konigEgervary_sharpness_top_fin_three`.
+
+## References
+
+* Yiran Zhang, Yuejian Peng, *Monochromatic cycles in 2-edge-colored bipartite graphs with large
+  minimum degree*, arXiv:2304.08003 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 
@@ -94,7 +99,7 @@ variable {V W : Type*} {G G' : SimpleGraph V} {H : SimpleGraph W}
 namespace Subgraph
 
 /-- The `edgeSet` of a subgraph as a `Finset (Sym2 V)` whenever `M.edgeSet` is a `Fintype`. -/
-def edgeFinset (M : G.Subgraph) [Fintype M.edgeSet] : Finset (Sym2 V) :=
+@[expose] def edgeFinset (M : G.Subgraph) [Fintype M.edgeSet] : Finset (Sym2 V) :=
   Set.toFinset M.edgeSet
 
 /-- Definitional expansion of `SimpleGraph.Subgraph.edgeFinset`. -/
@@ -134,7 +139,7 @@ noncomputable scoped instance (priority := low) instFintypeEdgeSet
 
 /-- The **matching number** of a simple graph `G`: the supremum in `ℕ∞` of `M.edgeSet.encard`
 over all matching subgraphs `M` of `G`. -/
-noncomputable def matchingNum (G : SimpleGraph V) : ℕ∞ :=
+@[expose] noncomputable def matchingNum (G : SimpleGraph V) : ℕ∞ :=
   sSup ((fun M : G.Subgraph ↦ M.edgeSet.encard) '' {M : G.Subgraph | M.IsMatching})
 
 /-- Definitional unfolding of `SimpleGraph.matchingNum`. -/
@@ -200,6 +205,27 @@ theorem matchingNum_congr (f : G ≃g H) : G.matchingNum = H.matchingNum :=
   le_antisymm f.isContained.matchingNum_le_matchingNum
     f.symm.isContained.matchingNum_le_matchingNum
 
+/-- Bridge between the extended-natural matching number `G.matchingNum : ℕ∞` and the canonical
+natural-number matching number `G.matchingNumber : ℕ` on finite vertex types. -/
+theorem matchingNum_eq_matchingNumber [Finite V] (G : SimpleGraph V) :
+    G.matchingNum = G.matchingNumber := by
+  refine le_antisymm ?_ ?_
+  · rw [matchingNum_def]
+    refine sSup_le ?_
+    rintro _ ⟨M, hM, rfl⟩
+    dsimp only
+    rw [← (Set.toFinite M.edgeSet).cast_ncard_eq, Nat.cast_le, ← M.image_coe_edgeSet_coe,
+      Set.ncard_image_of_injective _ (Sym2.map.injective Subtype.val_injective)]
+    exact hM.ncard_coe_edgeSet_le_matchingNumber
+  · obtain ⟨M, hM, -, hcard⟩ :=
+      cliqueUnion_two_isContained_iff_exists_isMatching.mp
+        (cliqueUnion_two_isContained_matchingNumber G)
+    have hedge : M.edgeSet.ncard = G.matchingNumber := by
+      rw [← M.image_coe_edgeSet_coe,
+        Set.ncard_image_of_injective _ (Sym2.map.injective Subtype.val_injective), hcard]
+    rw [← hedge, (Set.toFinite M.edgeSet).cast_ncard_eq]
+    exact hM.encard_edgeSet_le_matchingNum
+
 end MatchingNum
 
 /-! ### 2. Weak Duality and Finite Matching Cardinality -/
@@ -234,10 +260,10 @@ theorem Subgraph.IsMatching.edgeSet_encard_le_of_isVertexCover {M : G.Subgraph} 
     have he2 : (e₂ : Sym2 V) = s((f e₁ : V), w2) := (Sym2.other_spec hv2).symm
     have hadj1 : M.Adj (f e₁ : V) w1 := by
       rw [← Subgraph.mem_edgeSet, ← he1]
-      exact e₁.2
+      exact e₁.property
     have hadj2 : M.Adj (f e₁ : V) w2 := by
       rw [← Subgraph.mem_edgeSet, ← he2]
-      exact e₂.2
+      exact e₂.property
     have hw : w1 = w2 := hM.eq_of_adj_left hadj1 hadj2
     exact Subtype.ext (he1.trans (hw ▸ he2.symm))
   rw [← ENat.card_coe_set_eq, ← ENat.card_coe_set_eq]
@@ -287,8 +313,8 @@ theorem Subgraph.IsMatching.two_mul_ncard_edgeSet_eq_ncard_verts {M : G.Subgraph
   have hdeg : ∀ (v : M.verts) [Fintype (M.coe.neighborSet v)], M.coe.degree v = 1 := by
     intro v _
     rw [SimpleGraph.degree_eq_one_iff_existsUnique_adj]
-    obtain ⟨w, hw, hwuniq⟩ := hM v.2
-    exact ⟨⟨w, hw.snd_mem⟩, hw, fun u hu ↦ Subtype.ext (hwuniq u.1 hu)⟩
+    obtain ⟨w, hw, hwuniq⟩ := hM v.property
+    exact ⟨⟨w, hw.snd_mem⟩, hw, fun u hu ↦ Subtype.ext (hwuniq u.val hu)⟩
   have hsum := M.coe.sum_degrees_eq_twice_card_edges
   simp only [hdeg, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one] at hsum
   have hverts : Fintype.card M.verts = M.verts.ncard := by
@@ -308,48 +334,10 @@ section KonigEgervary
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- Extending the left bipartition class by the complement of `s ∪ t` yields a covering bipartition
-`(tᶜ, t)` of `G`. -/
-private lemma IsBipartiteWith.compl_right {s t : Set V} (h : G.IsBipartiteWith s t) :
-    G.IsBipartiteWith tᶜ t where
-  disjoint := disjoint_compl_left
-  mem_of_adj v w hadj := by
-    rcases h.mem_of_adj hadj with ⟨hv, hw⟩ | ⟨hv, hw⟩
-    · exact Or.inl ⟨h.disjoint.subset_compl_right hv, hw⟩
-    · exact Or.inr ⟨hv, h.disjoint.subset_compl_right hw⟩
-
 private lemma IsBipartiteWith.induce {s t : Set V} (h : G.IsBipartiteWith s t) (U : Set V) :
     (G.induce U).IsBipartiteWith (Subtype.val ⁻¹' s) (Subtype.val ⁻¹' t) where
   disjoint := h.disjoint.preimage Subtype.val
   mem_of_adj _ _ hadj := h.mem_of_adj hadj
-
-/-- Build a `G.Subgraph` from a set of edges `E₀ ⊆ G.edgeSet` in which no two distinct edges
-share an endpoint, verifying that it is a matching with edge set `E₀`. -/
-private lemma exists_subgraph_isMatching_of_edgeSet {E₀ : Set (Sym2 V)}
-    (hsub : E₀ ⊆ G.edgeSet)
-    (hdisj : ∀ ⦃e₁⦄, e₁ ∈ E₀ → ∀ ⦃e₂⦄, e₂ ∈ E₀ → ∀ ⦃v : V⦄, v ∈ e₁ → v ∈ e₂ → e₁ = e₂) :
-    ∃ M : G.Subgraph, M.IsMatching ∧ M.edgeSet = E₀ ∧ M.verts = {v : V | ∃ e ∈ E₀, v ∈ e} := by
-  let M : G.Subgraph :=
-    { verts := {v : V | ∃ e ∈ E₀, v ∈ e}
-      Adj := fun u v ↦ s(u, v) ∈ E₀
-      adj_sub := fun {u v} h ↦ hsub h
-      edge_vert := fun {u v} h ↦ ⟨s(u, v), h, Sym2.mem_mk_left u v⟩
-      symm.symm := fun _ _ h ↦ by simpa [Sym2.eq_swap] using h }
-  refine ⟨M, fun v hv ↦ ?_, ?_, rfl⟩
-  · obtain ⟨e, he, hve⟩ := hv
-    refine ⟨Sym2.Mem.other hve, ?_, fun w hw ↦ ?_⟩
-    · change s(v, Sym2.Mem.other hve) ∈ E₀
-      rwa [Sym2.other_spec hve]
-    · have he1 : s(v, Sym2.Mem.other hve) ∈ E₀ := by rwa [Sym2.other_spec hve]
-      have he2 : s(v, w) ∈ E₀ := hw
-      have heq : s(v, w) = s(v, Sym2.Mem.other hve) :=
-        hdisj he2 he1 (Sym2.mem_mk_left v w) (Sym2.mem_mk_left v _)
-      rcases Sym2.eq_iff.mp heq with ⟨_, hww⟩ | ⟨_, hwv⟩
-      · exact hww
-      · exact absurd hwv.symm (G.ne_of_adj (G.mem_edgeSet.mp (hsub he2)))
-  · ext e
-    induction e using Sym2.ind with
-    | _ u v => rfl
 
 /-- **Kőnig–Egerváry theorem** (`IsBipartiteWith` witness form): every finite bipartite simple
 graph with bipartition classes `(s, t)` admits a matching `M` and a finite vertex cover `S` with
@@ -359,53 +347,21 @@ theorem IsBipartiteWith.exists_isMatching_isVertexCover_card_eq [Finite V] {s t 
     ∃ (M : G.Subgraph) (S : Finset V),
       M.IsMatching ∧ G.IsVertexCover (S : Set V) ∧ M.edgeSet.ncard = #S := by
   classical
-  have hftV : Fintype V := Fintype.ofFinite V
-  let Γ := Graph.ofSimpleGraph G
-  have hftVΓ : Fintype Γ.vertexSet := Fintype.ofFinite Γ.vertexSet
-  have hftEΓ : Fintype Γ.edgeSet := Fintype.ofFinite Γ.edgeSet
-  let L : Finset Γ.vertexSet := Finset.univ.filter fun v ↦ v.1 ∈ tᶜ
-  let R : Finset Γ.vertexSet := Finset.univ.filter fun v ↦ v.1 ∈ t
-  have hL_img : Subtype.val '' (L : Set Γ.vertexSet) = tᶜ := by
-    ext x
-    simp [L, Γ]
-  have hR_img : Subtype.val '' (R : Set Γ.vertexSet) = t := by
-    ext x
-    simp [R, Γ]
-  have hLR : Γ.IsBipartition L R := by
-    rw [isBipartition_ofSimpleGraph_iff, hL_img, hR_img, Set.compl_union_self]
-    exact ⟨h.compl_right, rfl⟩
-  obtain ⟨x, C, hx, hC, hsum⟩ :=
-    hLR.exists_isCapacitatedMatching_isVertexCover_sum_eq (fun _ ↦ 1)
-  have hloopless : Γ.Loopless := hLR.loopless
-  have hxMatch : Γ.IsMatching {e : Γ.edgeSet | x e ≠ 0} := hx.isMatching
-  let E₀ : Set (Sym2 V) := Subtype.val '' {e : Γ.edgeSet | x e ≠ 0}
-  have hE₀_sub : E₀ ⊆ G.edgeSet := by
-    rintro e ⟨e', -, rfl⟩
-    simpa [Γ] using e'.2
-  have hE₀_disj : ∀ ⦃e₁⦄, e₁ ∈ E₀ → ∀ ⦃e₂⦄, e₂ ∈ E₀ → ∀ ⦃v : V⦄, v ∈ e₁ → v ∈ e₂ → e₁ = e₂ := by
-    rintro _ ⟨e₁, he₁, rfl⟩ _ ⟨e₂, he₂, rfl⟩ v hv₁ hv₂
-    have hlink1 : Γ.IsLink (e₁ : Sym2 V) v (Sym2.Mem.other hv₁) := by
-      rw [Graph.ofSimpleGraph_isLink]
-      exact ⟨(Sym2.other_spec hv₁).symm, by simpa [Γ] using e₁.2⟩
-    have hlink2 : Γ.IsLink (e₂ : Sym2 V) v (Sym2.Mem.other hv₂) := by
-      rw [Graph.ofSimpleGraph_isLink]
-      exact ⟨(Sym2.other_spec hv₂).symm, by simpa [Γ] using e₂.2⟩
-    exact congrArg Subtype.val (hxMatch.eq_of_inc he₁ he₂ hlink1.inc_left hlink2.inc_left)
-  obtain ⟨M, hM, hM_edge, -⟩ := exists_subgraph_isMatching_of_edgeSet hE₀_sub hE₀_disj
-  let S : Finset V := C.image Subtype.val
+  obtain ⟨M, hM, -, hMcard⟩ :=
+    cliqueUnion_two_isContained_iff_exists_isMatching.mp
+      (cliqueUnion_two_isContained_matchingNumber G)
+  obtain ⟨C, hCenc, hCcov⟩ := G.vertexCoverNum_exists
+  let S : Finset V := (Set.toFinite C).toFinset
   have hS_cov : G.IsVertexCover (S : Set V) := by
-    rw [Finset.coe_image, isVertexCover_ofSimpleGraph_image_iff]
-    exact hC
-  have hS_card : #S = #C := Finset.card_image_of_injective C Subtype.val_injective
-  have hM_card : M.edgeSet.ncard = #S := by
-    rw [hM_edge, Set.ncard_image_of_injective _ Subtype.val_injective]
-    have hset : ({e : Γ.edgeSet | x e ≠ 0} : Set Γ.edgeSet) =
-        ((Finset.univ.filter fun e : Γ.edgeSet ↦ x e ≠ 0 : Finset Γ.edgeSet) : Set Γ.edgeSet) := by
-      ext e
-      simp
-    rw [hset, Set.ncard_coe_finset, ← hx.sum_eq_card_support, hsum]
-    simp [hS_card]
-  exact ⟨M, S, hM, hS_cov, hM_card⟩
+    simpa only [S, Set.Finite.coe_toFinset] using hCcov
+  have hS_enc : (#S : ℕ∞) = (G.matchingNumber : ℕ∞) := by
+    rw [← Set.encard_coe_eq_coe_finsetCard S]
+    simpa only [S, Set.Finite.coe_toFinset] using
+      hCenc.trans h.isBipartite.matchingNumber_eq_vertexCoverNum.symm
+  have hM_edge : M.edgeSet.ncard = G.matchingNumber := by
+    rw [← M.image_coe_edgeSet_coe,
+      Set.ncard_image_of_injective _ (Sym2.map.injective Subtype.val_injective), hMcard]
+  exact ⟨M, S, hM, hS_cov, hM_edge.trans (ENat.natCast_inj.mp hS_enc).symm⟩
 
 /-- Finset-edge version of `SimpleGraph.IsBipartiteWith.exists_isMatching_isVertexCover_card_eq`. -/
 theorem IsBipartiteWith.exists_isMatching_isVertexCover_card_eq_finset [Fintype V]
@@ -434,15 +390,8 @@ theorem IsBipartite.exists_isMatching_isVertexCover_card_eq_finset [Fintype V]
 /-- **Kőnig–Egerváry theorem** (`ℕ∞` invariant form): in every finite bipartite simple graph `G`,
 `G.matchingNum = G.vertexCoverNum`. -/
 theorem IsBipartite.matchingNum_eq_vertexCoverNum [Finite V] (h : G.IsBipartite) :
-    G.matchingNum = G.vertexCoverNum := by
-  refine le_antisymm G.matchingNum_le_vertexCoverNum ?_
-  obtain ⟨M, S, hM, hS, hcard⟩ := h.exists_isMatching_isVertexCover_card_eq
-  calc
-    G.vertexCoverNum ≤ (S : Set V).encard := hS.vertexCoverNum_le
-    _ = (#S : ℕ∞) := Set.encard_coe_eq_coe_finsetCard S
-    _ = (M.edgeSet.ncard : ℕ∞) := by rw [hcard]
-    _ = M.edgeSet.encard := (Set.Finite.cast_ncard_eq (Set.toFinite _))
-    _ ≤ G.matchingNum := hM.encard_edgeSet_le_matchingNum
+    G.matchingNum = G.vertexCoverNum :=
+  (matchingNum_eq_matchingNumber G).trans h.matchingNumber_eq_vertexCoverNum
 
 /-- **Kőnig–Egerváry theorem** (`IsBipartiteWith` invariant form): if `G.IsBipartiteWith s t` on a
 finite vertex type `V`, then `G.matchingNum = G.vertexCoverNum`. -/
@@ -534,7 +483,7 @@ theorem IsBipartiteWith.exists_isMatching_isVertexCover_of_subgraph_card_eq {s t
   have hMH : M ≤ H := by
     refine ⟨?_, ?_⟩
     · rintro _ ⟨v, -, rfl⟩
-      exact v.2
+      exact v.property
     · rintro _ _ ⟨_, _, huv, rfl, rfl⟩
       exact M₀.adj_sub huv
   have hT_sub : (T : Set V) ⊆ H.verts := by
@@ -555,7 +504,7 @@ theorem IsBipartiteWith.exists_isMatching_isVertexCover_of_subgraph_card_eq {s t
     intro S hScov
     have hS_coe : H.coe.IsVertexCover (Subtype.val ⁻¹' (S : Set V)) := by
       intro x y hadj
-      exact hScov x.1 y.1 hadj
+      exact hScov x.val y.val hadj
     have hle : M₀.edgeSet.ncard ≤ (Subtype.val ⁻¹' (S : Set V) : Set H.verts).ncard :=
       hM₀.ncard_edgeSet_le_of_isVertexCover hS_coe
     have hpre : (Subtype.val ⁻¹' (S : Set V) : Set H.verts).ncard ≤ #S := by
@@ -622,28 +571,8 @@ theorem konigEgervary_base_cycleGraph_four :
 
 /-- The matching number of `K₃` (`⊤ : SimpleGraph (Fin 3)`) equals `1`. -/
 theorem matchingNum_top_fin_three : (⊤ : SimpleGraph (Fin 3)).matchingNum = 1 := by
-  have h01 : (⊤ : SimpleGraph (Fin 3)).Adj 0 1 := by decide
-  have hlower : (1 : ℕ∞) ≤ (⊤ : SimpleGraph (Fin 3)).matchingNum := by
-    calc
-      (1 : ℕ∞) = ((⊤ : SimpleGraph (Fin 3)).subgraphOfAdj h01).edgeSet.encard := by
-        rw [edgeSet_subgraphOfAdj, Set.encard_singleton]
-      _ ≤ (⊤ : SimpleGraph (Fin 3)).matchingNum :=
-        (Subgraph.IsMatching.subgraphOfAdj h01).encard_edgeSet_le_matchingNum
-  have hupper : (⊤ : SimpleGraph (Fin 3)).matchingNum ≤ 1 := by
-    rw [matchingNum_def]
-    refine sSup_le ?_
-    rintro _ ⟨M, hM, rfl⟩
-    have hmul : 2 * M.edgeSet.ncard = M.verts.ncard := hM.two_mul_ncard_edgeSet_eq_ncard_verts
-    have hverts : M.verts.ncard ≤ 3 := by
-      calc
-        M.verts.ncard ≤ (Set.univ : Set (Fin 3)).ncard :=
-          Set.ncard_le_ncard (Set.subset_univ _) (Set.toFinite _)
-        _ = 3 := by rw [Set.ncard_univ, Nat.card_fin]
-    have hedge : M.edgeSet.ncard ≤ 1 := by omega
-    dsimp only
-    rw [← (Set.toFinite M.edgeSet).cast_ncard_eq]
-    exact Nat.cast_le.mpr hedge
-  exact le_antisymm hupper hlower
+  rw [matchingNum_eq_matchingNumber, matchingNumber_completeGraph_fin3]
+  rfl
 
 private lemma vertexCoverNum_top_fin_three : (⊤ : SimpleGraph (Fin 3)).vertexCoverNum = 2 := by
   rw [vertexCoverNum_top, ENat.card_eq_coe_natCard, Nat.card_fin]
@@ -654,7 +583,7 @@ private lemma vertexCoverNum_top_fin_three : (⊤ : SimpleGraph (Fin 3)).vertexC
 theorem konigEgervary_sharpness_top_fin_three :
     ¬ (⊤ : SimpleGraph (Fin 3)).IsBipartite ∧
       (⊤ : SimpleGraph (Fin 3)).matchingNum < (⊤ : SimpleGraph (Fin 3)).vertexCoverNum := by
-  refine ⟨not_isBipartite_top_fin_three, ?_⟩
+  refine ⟨matchingNumber_lt_vertexCoverNum_completeGraph_fin3.2.2, ?_⟩
   rw [matchingNum_top_fin_three, vertexCoverNum_top_fin_three]
   decide
 

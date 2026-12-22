@@ -65,6 +65,12 @@ $E : S \to \mathcal{P}_{\mathrm{fin}}(A)$:
   `PaperLib.ProbabilityTheory.exists_ndReturn_eq_ndMaxPolicyValue`,
   `PaperLib.ProbabilityTheory.exists_ndReturn_eq_ndMinPolicyValue`: pathwise return bounds and
   attainment of extremal trajectories.
+
+## References
+
+* Sadek Belamfedel Alaoui, Adnane Saoud, *How to discretize continuous state-action spaces in
+  Q-learning: A symbolic control approach*, arXiv:2406.01548 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -214,17 +220,17 @@ private lemma finset_inf'_add_const {ι : Type*} (t : Finset ι) (ht : t.Nonempt
 /-- Maximal (angelic) state-action Bellman evaluator
 $r(s, a) + \gamma \max_{s' \in \Delta(s, a)} v(s')$ for an enabled action $a \in E(s)$. -/
 def ndMaxActionVal (γ : ℝ) (v : S → ℝ) (s : S) (a : {a : A // a ∈ E s}) : ℝ :=
-  r s a.1 + γ * (Δ s a.1).sup' (hΔ s a.1 a.2) v
+  r s a.val + γ * (Δ s a.val).sup' (hΔ s a.val a.property) v
 
 /-- Definitional unfolding of `PaperLib.ProbabilityTheory.ndMaxActionVal`. -/
 lemma ndMaxActionVal_def (γ : ℝ) (v : S → ℝ) (s : S) (a : {a : A // a ∈ E s}) :
     ndMaxActionVal E Δ hΔ r γ v s a =
-      r s a.1 + γ * (Δ s a.1).sup' (hΔ s a.1 a.2) v := (rfl)
+      r s a.val + γ * (Δ s a.val).sup' (hΔ s a.val a.property) v := (rfl)
 
 /-- At zero discount $\gamma = 0$, `ndMaxActionVal` reduces to the immediate reward. -/
 @[simp, grind =]
 lemma ndMaxActionVal_zero_discount (v : S → ℝ) (s : S) (a : {a : A // a ∈ E s}) :
-    ndMaxActionVal E Δ hΔ r 0 v s a = r s a.1 := by
+    ndMaxActionVal E Δ hΔ r 0 v s a = r s a.val := by
   simp [ndMaxActionVal]
 
 /-- Shifting $v$ by a constant $c$ shifts `ndMaxActionVal` by $\gamma c$. -/
@@ -233,9 +239,9 @@ lemma ndMaxActionVal_add_const (γ : ℝ) (v : S → ℝ) (c : ℝ) (s : S)
     ndMaxActionVal E Δ hΔ r γ (v + Function.const S c) s a =
       ndMaxActionVal E Δ hΔ r γ v s a + γ * c := by
   rw [ndMaxActionVal_def, ndMaxActionVal_def]
-  change r s a.1 + γ * (Δ s a.1).sup' (hΔ s a.1 a.2) (fun x ↦ v x + c) =
-    r s a.1 + γ * (Δ s a.1).sup' (hΔ s a.1 a.2) v + γ * c
-  rw [← Finset.sup'_add (Δ s a.1) v c (hΔ s a.1 a.2)]
+  change r s a.val + γ * (Δ s a.val).sup' (hΔ s a.val a.property) (fun x ↦ v x + c) =
+    r s a.val + γ * (Δ s a.val).sup' (hΔ s a.val a.property) v + γ * c
+  rw [← Finset.sup'_add (Δ s a.val) v c (hΔ s a.val a.property)]
   ring
 
 /-- For $\gamma \ge 0$, `ndMaxActionVal` is monotone in $v$. -/
@@ -250,22 +256,22 @@ lemma ndMaxActionVal_mono {γ : ℝ} (hγ₀ : 0 ≤ γ) {v w : S → ℝ} (hvw 
 lemma ndMaxActionVal_mono_reward {r₁ r₂ : S → A → ℝ} (hr : r₁ ≤ r₂) (γ : ℝ) (v : S → ℝ)
     (s : S) (a : {a : A // a ∈ E s}) :
     ndMaxActionVal E Δ hΔ r₁ γ v s a ≤ ndMaxActionVal E Δ hΔ r₂ γ v s a :=
-  add_le_add_left (hr s a.1) _
+  add_le_add_left (hr s a.val) _
 
 /-- Minimal (adversarial) state-action Bellman evaluator
 $r(s, a) + \gamma \min_{s' \in \Delta(s, a)} v(s')$ for an enabled action $a \in E(s)$. -/
 def ndMinActionVal (γ : ℝ) (v : S → ℝ) (s : S) (a : {a : A // a ∈ E s}) : ℝ :=
-  r s a.1 + γ * (Δ s a.1).inf' (hΔ s a.1 a.2) v
+  r s a.val + γ * (Δ s a.val).inf' (hΔ s a.val a.property) v
 
 /-- Definitional unfolding of `PaperLib.ProbabilityTheory.ndMinActionVal`. -/
 lemma ndMinActionVal_def (γ : ℝ) (v : S → ℝ) (s : S) (a : {a : A // a ∈ E s}) :
     ndMinActionVal E Δ hΔ r γ v s a =
-      r s a.1 + γ * (Δ s a.1).inf' (hΔ s a.1 a.2) v := (rfl)
+      r s a.val + γ * (Δ s a.val).inf' (hΔ s a.val a.property) v := (rfl)
 
 /-- At zero discount $\gamma = 0$, `ndMinActionVal` reduces to the immediate reward. -/
 @[simp, grind =]
 lemma ndMinActionVal_zero_discount (v : S → ℝ) (s : S) (a : {a : A // a ∈ E s}) :
-    ndMinActionVal E Δ hΔ r 0 v s a = r s a.1 := by
+    ndMinActionVal E Δ hΔ r 0 v s a = r s a.val := by
   simp [ndMinActionVal]
 
 /-- Shifting $v$ by a constant $c$ shifts `ndMinActionVal` by $\gamma c$. -/
@@ -274,9 +280,9 @@ lemma ndMinActionVal_add_const (γ : ℝ) (v : S → ℝ) (c : ℝ) (s : S)
     ndMinActionVal E Δ hΔ r γ (v + Function.const S c) s a =
       ndMinActionVal E Δ hΔ r γ v s a + γ * c := by
   rw [ndMinActionVal_def, ndMinActionVal_def]
-  change r s a.1 + γ * (Δ s a.1).inf' (hΔ s a.1 a.2) (fun x ↦ v x + c) =
-    r s a.1 + γ * (Δ s a.1).inf' (hΔ s a.1 a.2) v + γ * c
-  rw [finset_inf'_add_const (Δ s a.1) (hΔ s a.1 a.2) v c]
+  change r s a.val + γ * (Δ s a.val).inf' (hΔ s a.val a.property) (fun x ↦ v x + c) =
+    r s a.val + γ * (Δ s a.val).inf' (hΔ s a.val a.property) v + γ * c
+  rw [finset_inf'_add_const (Δ s a.val) (hΔ s a.val a.property) v c]
   ring
 
 /-- For $\gamma \ge 0$, `ndMinActionVal` is monotone in $v$. -/
@@ -291,7 +297,7 @@ lemma ndMinActionVal_mono {γ : ℝ} (hγ₀ : 0 ≤ γ) {v w : S → ℝ} (hvw 
 lemma ndMinActionVal_mono_reward {r₁ r₂ : S → A → ℝ} (hr : r₁ ≤ r₂) (γ : ℝ) (v : S → ℝ)
     (s : S) (a : {a : A // a ∈ E s}) :
     ndMinActionVal E Δ hΔ r₁ γ v s a ≤ ndMinActionVal E Δ hΔ r₂ γ v s a :=
-  add_le_add_left (hr s a.1) _
+  add_le_add_left (hr s a.val) _
 
 /-- Order comparison `ndMinActionVal ≤ ndMaxActionVal` whenever $r_{\min} \le r_{\max}$ and
 $\gamma \ge 0$. -/
@@ -299,8 +305,8 @@ lemma ndMinActionVal_le_ndMaxActionVal {rMin rMax : S → A → ℝ} (hr : rMin 
     {γ : ℝ} (hγ₀ : 0 ≤ γ) (v : S → ℝ) (s : S) (a : {a : A // a ∈ E s}) :
     ndMinActionVal E Δ hΔ rMin γ v s a ≤ ndMaxActionVal E Δ hΔ rMax γ v s a := by
   rw [ndMinActionVal_def, ndMaxActionVal_def]
-  obtain ⟨s', hs'⟩ := hΔ s a.1 a.2
-  exact add_le_add (hr s a.1) (mul_le_mul_of_nonneg_left
+  obtain ⟨s', hs'⟩ := hΔ s a.val a.property
+  exact add_le_add (hr s a.val) (mul_le_mul_of_nonneg_left
     ((Finset.inf'_le _ hs').trans (Finset.le_sup' _ hs')) hγ₀)
 
 /-- Maximal deterministic policy Bellman operator on $S \to \mathbb{R}$. -/
@@ -316,7 +322,7 @@ lemma ndMaxPolicyBellmanOp_def (γ : ℝ) (π : ∀ s : S, {a : A // a ∈ E s})
 @[simp, grind =]
 lemma ndMaxPolicyBellmanOp_apply (γ : ℝ) (π : ∀ s : S, {a : A // a ∈ E s}) (v : S → ℝ) (s : S) :
     ndMaxPolicyBellmanOp E Δ hΔ r γ π v s =
-      r s (π s).1 + γ * (Δ s (π s).1).sup' (hΔ s (π s).1 (π s).2) v := (rfl)
+      r s (π s).val + γ * (Δ s (π s).val).sup' (hΔ s (π s).val (π s).property) v := (rfl)
 
 /-- For $\gamma \ge 0$, `ndMaxPolicyBellmanOp` is monotone on $S \to \mathbb{R}$. -/
 theorem ndMaxPolicyBellmanOp_mono {γ : ℝ} (hγ₀ : 0 ≤ γ) (π : ∀ s : S, {a : A // a ∈ E s}) :
@@ -343,7 +349,7 @@ lemma ndMinPolicyBellmanOp_def (γ : ℝ) (π : ∀ s : S, {a : A // a ∈ E s})
 @[simp, grind =]
 lemma ndMinPolicyBellmanOp_apply (γ : ℝ) (π : ∀ s : S, {a : A // a ∈ E s}) (v : S → ℝ) (s : S) :
     ndMinPolicyBellmanOp E Δ hΔ r γ π v s =
-      r s (π s).1 + γ * (Δ s (π s).1).inf' (hΔ s (π s).1 (π s).2) v := (rfl)
+      r s (π s).val + γ * (Δ s (π s).val).inf' (hΔ s (π s).val (π s).property) v := (rfl)
 
 /-- For $\gamma \ge 0$, `ndMinPolicyBellmanOp` is monotone on $S \to \mathbb{R}$. -/
 theorem ndMinPolicyBellmanOp_mono {γ : ℝ} (hγ₀ : 0 ≤ γ) (π : ∀ s : S, {a : A // a ∈ E s}) :
@@ -375,7 +381,7 @@ pair. -/
 lemma ndMaxPolicyQBellmanOp_apply (γ : ℝ) (π : ∀ s : S, {a : A // a ∈ E s})
     (q : (Σ s : S, {a : A // a ∈ E s}) → ℝ) (sa : Σ s : S, {a : A // a ∈ E s}) :
     ndMaxPolicyQBellmanOp E Δ hΔ r γ π q sa =
-      r sa.1 sa.2.1 + γ * (Δ sa.1 sa.2.1).sup' (hΔ sa.1 sa.2.1 sa.2.2)
+      r sa.1 sa.2.val + γ * (Δ sa.1 sa.2.val).sup' (hΔ sa.1 sa.2.val sa.2.property)
         (fun s' ↦ q ⟨s', π s'⟩) := (rfl)
 
 /-- For $\gamma \ge 0$, `ndMaxPolicyQBellmanOp` is monotone. -/
@@ -408,7 +414,7 @@ pair. -/
 lemma ndMinPolicyQBellmanOp_apply (γ : ℝ) (π : ∀ s : S, {a : A // a ∈ E s})
     (q : (Σ s : S, {a : A // a ∈ E s}) → ℝ) (sa : Σ s : S, {a : A // a ∈ E s}) :
     ndMinPolicyQBellmanOp E Δ hΔ r γ π q sa =
-      r sa.1 sa.2.1 + γ * (Δ sa.1 sa.2.1).inf' (hΔ sa.1 sa.2.1 sa.2.2)
+      r sa.1 sa.2.val + γ * (Δ sa.1 sa.2.val).inf' (hΔ sa.1 sa.2.val sa.2.property)
         (fun s' ↦ q ⟨s', π s'⟩) := (rfl)
 
 /-- For $\gamma \ge 0$, `ndMinPolicyQBellmanOp` is monotone. -/
@@ -453,7 +459,7 @@ private lemma norm_op_sub_le_of_mono_add_const {T : (ι → ℝ) → (ι → ℝ
 private lemma contractingWith_of_norm_sub_le {T : (ι → ℝ) → (ι → ℝ)} {γ : ℝ}
     (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (hnorm : ∀ v w : ι → ℝ, ‖T v - T w‖ ≤ γ * ‖v - w‖) :
     ContractingWith (⟨γ, hγ₀⟩ : ℝ≥0) T := by
-  refine ⟨Subtype.mk_lt_mk.mpr hγ₁, LipschitzWith.of_dist_le_mul fun v w ↦ ?_⟩
+  refine ⟨Nonneg.mk_lt_mk.mpr hγ₁, LipschitzWith.of_dist_le_mul fun v w ↦ ?_⟩
   change dist (T v) (T w) ≤ γ * dist v w
   simpa only [dist_eq_norm] using hnorm v w
 
@@ -751,7 +757,7 @@ theorem ndMaxPolicyQValue_eq_ndMaxActionVal (r : S → A → ℝ) {γ : ℝ} (h�
   rw [← congr_fun (ndMaxPolicyQBellmanOp_ndMaxPolicyQValue E Δ hΔ r hγ₀ hγ₁ π) sa,
     ndMaxPolicyQBellmanOp_apply, ndMaxActionVal_def]
   congr 2
-  exact Finset.sup'_congr (hΔ sa.1 sa.2.1 sa.2.2) rfl fun s' _ ↦
+  exact Finset.sup'_congr (hΔ sa.1 sa.2.val sa.2.property) rfl fun s' _ ↦
     (ndMaxPolicyValue_eq_ndMaxPolicyQValue E Δ hΔ r hγ₀ hγ₁ π s').symm
 
 /-- $Q$-to-state consistency for maximal policy $Q$-values:
@@ -759,7 +765,8 @@ $\overline{q}^\pi(s, a) = r(s, a) + \gamma \max_{s' \in \Delta(s, a)} \overline{
 theorem ndMaxPolicyQValue_apply_eq (r : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     (π : ∀ s : S, {a : A // a ∈ E s}) (s : S) (a : {a : A // a ∈ E s}) :
     ndMaxPolicyQValue E Δ hΔ r hγ₀ hγ₁ π ⟨s, a⟩ =
-      r s a.1 + γ * (Δ s a.1).sup' (hΔ s a.1 a.2) (ndMaxPolicyValue E Δ hΔ r hγ₀ hγ₁ π) :=
+      r s a.val + γ * (Δ s a.val).sup' (hΔ s a.val a.property) (ndMaxPolicyValue E Δ hΔ r hγ₀ hγ₁ π)
+        :=
   ndMaxPolicyQValue_eq_ndMaxActionVal E Δ hΔ r hγ₀ hγ₁ π ⟨s, a⟩
 
 /-- State-to-$Q$ consistency for minimal policy values:
@@ -783,7 +790,7 @@ theorem ndMinPolicyQValue_eq_ndMinActionVal (r : S → A → ℝ) {γ : ℝ} (h�
   rw [← congr_fun (ndMinPolicyQBellmanOp_ndMinPolicyQValue E Δ hΔ r hγ₀ hγ₁ π) sa,
     ndMinPolicyQBellmanOp_apply, ndMinActionVal_def]
   congr 2
-  exact Finset.inf'_congr (hΔ sa.1 sa.2.1 sa.2.2) rfl fun s' _ ↦
+  exact Finset.inf'_congr (hΔ sa.1 sa.2.val sa.2.property) rfl fun s' _ ↦
     (ndMinPolicyValue_eq_ndMinPolicyQValue E Δ hΔ r hγ₀ hγ₁ π s').symm
 
 /-- $Q$-to-state consistency for minimal policy $Q$-values:
@@ -791,7 +798,8 @@ $\underline{q}^\pi(s, a) = r(s, a) + \gamma \min_{s' \in \Delta(s, a)} \underlin
 theorem ndMinPolicyQValue_apply_eq (r : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     (π : ∀ s : S, {a : A // a ∈ E s}) (s : S) (a : {a : A // a ∈ E s}) :
     ndMinPolicyQValue E Δ hΔ r hγ₀ hγ₁ π ⟨s, a⟩ =
-      r s a.1 + γ * (Δ s a.1).inf' (hΔ s a.1 a.2) (ndMinPolicyValue E Δ hΔ r hγ₀ hγ₁ π) :=
+      r s a.val + γ * (Δ s a.val).inf' (hΔ s a.val a.property) (ndMinPolicyValue E Δ hΔ r hγ₀ hγ₁ π)
+        :=
   ndMinPolicyQValue_eq_ndMinActionVal E Δ hΔ r hγ₀ hγ₁ π ⟨s, a⟩
 
 /-- Order preservation between minimal and maximal policy state values: if $r_{\min} \le r_{\max}$,
@@ -855,12 +863,12 @@ variable {S A : Type*} [Finite S] (E : S → Finset A)
 finite state space for $|\gamma| < 1$. -/
 theorem summable_ndReturn_policy (r : S → A → ℝ) {γ : ℝ} (hγ : |γ| < 1)
     (π : ∀ s : S, {a : A // a ∈ E s}) (s : ℕ → S) (k : ℕ) :
-    Summable (fun i : ℕ ↦ γ ^ i * r (s (k + i)) (π (s (k + i))).1) := by
+    Summable (fun i : ℕ ↦ γ ^ i * r (s (k + i)) (π (s (k + i))).val) := by
   let : Fintype S := Fintype.ofFinite S
   let : Nonempty S := ⟨s 0⟩
-  let M : ℝ := Finset.univ.sup' Finset.univ_nonempty (fun u : S ↦ |r u (π u).1|)
-  have hr : ∀ u : S, |r u (π u).1| ≤ M := fun u ↦
-    Finset.le_sup' (fun x : S ↦ |r x (π x).1|) (Finset.mem_univ u)
+  let M : ℝ := Finset.univ.sup' Finset.univ_nonempty (fun u : S ↦ |r u (π u).val|)
+  have hr : ∀ u : S, |r u (π u).val| ≤ M := fun u ↦
+    Finset.le_sup' (fun x : S ↦ |r x (π x).val|) (Finset.mem_univ u)
   refine Summable.of_norm_bounded
     ((summable_geometric_of_lt_one (abs_nonneg γ) hγ).mul_right M) fun i ↦ ?_
   rw [Real.norm_eq_abs, abs_mul, abs_pow]
@@ -888,41 +896,41 @@ omit [Fintype S] in
 private lemma tendsto_sum_policy_return [Finite S] (r : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ)
     (hγ₁ : γ < 1) (π : ∀ s : S, {a : A // a ∈ E s}) (s : ℕ → S) (k : ℕ) :
     Filter.Tendsto
-      (fun N : ℕ ↦ ∑ i ∈ Finset.range N, γ ^ i * r (s (k + i)) (π (s (k + i))).1)
-      Filter.atTop (𝓝 (ndReturn r γ s (fun t ↦ (π (s t)).1) k)) :=
+      (fun N : ℕ ↦ ∑ i ∈ Finset.range N, γ ^ i * r (s (k + i)) (π (s (k + i))).val)
+      Filter.atTop (𝓝 (ndReturn r γ s (fun t ↦ (π (s t)).val) k)) :=
   (summable_ndReturn_policy E r (abs_lt.mpr ⟨by linarith, hγ₁⟩) π s k).hasSum.tendsto_sum_nat
 
 /-- Pathwise upper bound: for any trajectory compatible with $(\Delta, \pi)$, the discounted
 return from step $k$ is bounded above by $\overline{v}^\pi(s_k)$. -/
 theorem ndReturn_le_ndMaxPolicyValue (r : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     (π : ∀ s : S, {a : A // a ∈ E s}) {s : ℕ → S}
-    (hs : ∀ t : ℕ, s (t + 1) ∈ Δ (s t) (π (s t)).1) (k : ℕ) :
-    ndReturn r γ s (fun t ↦ (π (s t)).1) k ≤ ndMaxPolicyValue E Δ hΔ r hγ₀ hγ₁ π (s k) := by
+    (hs : ∀ t : ℕ, s (t + 1) ∈ Δ (s t) (π (s t)).val) (k : ℕ) :
+    ndReturn r γ s (fun t ↦ (π (s t)).val) k ≤ ndMaxPolicyValue E Δ hΔ r hγ₀ hγ₁ π (s k) := by
   let v := ndMaxPolicyValue E Δ hΔ r hγ₀ hγ₁ π
-  have hstep : ∀ i : ℕ, r (s (k + i)) (π (s (k + i))).1 ≤
+  have hstep : ∀ i : ℕ, r (s (k + i)) (π (s (k + i))).val ≤
       v (s (k + i)) - γ * v (s (k + i + 1)) := fun i ↦ by
     have hfp := congr_fun (ndMaxPolicyBellmanOp_ndMaxPolicyValue E Δ hΔ r hγ₀ hγ₁ π) (s (k + i))
     rw [ndMaxPolicyBellmanOp_apply] at hfp
     have hsup : v (s (k + i + 1)) ≤
-        (Δ (s (k + i)) (π (s (k + i))).1).sup'
-          (hΔ (s (k + i)) (π (s (k + i))).1 (π (s (k + i))).2) v :=
+        (Δ (s (k + i)) (π (s (k + i))).val).sup'
+          (hΔ (s (k + i)) (π (s (k + i))).val (π (s (k + i))).property) v :=
       Finset.le_sup' v (hs (k + i))
     have hmul : γ * v (s (k + i + 1)) ≤
-        γ * (Δ (s (k + i)) (π (s (k + i))).1).sup'
-          (hΔ (s (k + i)) (π (s (k + i))).1 (π (s (k + i))).2) v :=
+        γ * (Δ (s (k + i)) (π (s (k + i))).val).sup'
+          (hΔ (s (k + i)) (π (s (k + i))).val (π (s (k + i))).property) v :=
       mul_le_mul_of_nonneg_left hsup hγ₀
     linarith
   have hfin : ∀ N : ℕ,
-      ∑ i ∈ Finset.range N, γ ^ i * r (s (k + i)) (π (s (k + i))).1 ≤
+      ∑ i ∈ Finset.range N, γ ^ i * r (s (k + i)) (π (s (k + i))).val ≤
         v (s k) - γ ^ N * v (s (k + N)) := fun N ↦ by
     induction N with
     | zero => simp
     | succ N ih =>
       rw [Finset.sum_range_succ, ← Nat.add_assoc k N 1]
-      have h1 : γ ^ N * r (s (k + N)) (π (s (k + N))).1 ≤
+      have h1 : γ ^ N * r (s (k + N)) (π (s (k + N))).val ≤
           γ ^ N * v (s (k + N)) - γ ^ (N + 1) * v (s (k + N + 1)) := by
         calc
-          γ ^ N * r (s (k + N)) (π (s (k + N))).1
+          γ ^ N * r (s (k + N)) (π (s (k + N))).val
             ≤ γ ^ N * (v (s (k + N)) - γ * v (s (k + N + 1))) :=
               mul_le_mul_of_nonneg_left (hstep N) (pow_nonneg hγ₀ N)
           _ = γ ^ N * v (s (k + N)) - γ ^ (N + 1) * v (s (k + N + 1)) := by
@@ -936,34 +944,34 @@ theorem ndReturn_le_ndMaxPolicyValue (r : S → A → ℝ) {γ : ℝ} (hγ₀ : 
 return from step $k$ is bounded below by $\underline{v}^\pi(s_k)$. -/
 theorem ndMinPolicyValue_le_ndReturn (r : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     (π : ∀ s : S, {a : A // a ∈ E s}) {s : ℕ → S}
-    (hs : ∀ t : ℕ, s (t + 1) ∈ Δ (s t) (π (s t)).1) (k : ℕ) :
-    ndMinPolicyValue E Δ hΔ r hγ₀ hγ₁ π (s k) ≤ ndReturn r γ s (fun t ↦ (π (s t)).1) k := by
+    (hs : ∀ t : ℕ, s (t + 1) ∈ Δ (s t) (π (s t)).val) (k : ℕ) :
+    ndMinPolicyValue E Δ hΔ r hγ₀ hγ₁ π (s k) ≤ ndReturn r γ s (fun t ↦ (π (s t)).val) k := by
   let v := ndMinPolicyValue E Δ hΔ r hγ₀ hγ₁ π
   have hstep : ∀ i : ℕ, v (s (k + i)) - γ * v (s (k + i + 1)) ≤
-      r (s (k + i)) (π (s (k + i))).1 := fun i ↦ by
+      r (s (k + i)) (π (s (k + i))).val := fun i ↦ by
     have hfp := congr_fun (ndMinPolicyBellmanOp_ndMinPolicyValue E Δ hΔ r hγ₀ hγ₁ π) (s (k + i))
     rw [ndMinPolicyBellmanOp_apply] at hfp
-    have hinf : (Δ (s (k + i)) (π (s (k + i))).1).inf'
-        (hΔ (s (k + i)) (π (s (k + i))).1 (π (s (k + i))).2) v ≤ v (s (k + i + 1)) :=
+    have hinf : (Δ (s (k + i)) (π (s (k + i))).val).inf'
+        (hΔ (s (k + i)) (π (s (k + i))).val (π (s (k + i))).property) v ≤ v (s (k + i + 1)) :=
       Finset.inf'_le v (hs (k + i))
-    have hmul : γ * (Δ (s (k + i)) (π (s (k + i))).1).inf'
-        (hΔ (s (k + i)) (π (s (k + i))).1 (π (s (k + i))).2) v ≤ γ * v (s (k + i + 1)) :=
+    have hmul : γ * (Δ (s (k + i)) (π (s (k + i))).val).inf'
+        (hΔ (s (k + i)) (π (s (k + i))).val (π (s (k + i))).property) v ≤ γ * v (s (k + i + 1)) :=
       mul_le_mul_of_nonneg_left hinf hγ₀
     linarith
   have hfin : ∀ N : ℕ,
       v (s k) - γ ^ N * v (s (k + N)) ≤
-        ∑ i ∈ Finset.range N, γ ^ i * r (s (k + i)) (π (s (k + i))).1 := fun N ↦ by
+        ∑ i ∈ Finset.range N, γ ^ i * r (s (k + i)) (π (s (k + i))).val := fun N ↦ by
     induction N with
     | zero => simp
     | succ N ih =>
       rw [Finset.sum_range_succ, ← Nat.add_assoc k N 1]
       have h1 : γ ^ N * v (s (k + N)) - γ ^ (N + 1) * v (s (k + N + 1)) ≤
-          γ ^ N * r (s (k + N)) (π (s (k + N))).1 := by
+          γ ^ N * r (s (k + N)) (π (s (k + N))).val := by
         calc
           γ ^ N * v (s (k + N)) - γ ^ (N + 1) * v (s (k + N + 1))
             = γ ^ N * (v (s (k + N)) - γ * v (s (k + N + 1))) := by
               rw [pow_succ']; ring
-          _ ≤ γ ^ N * r (s (k + N)) (π (s (k + N))).1 :=
+          _ ≤ γ ^ N * r (s (k + N)) (π (s (k + N))).val :=
               mul_le_mul_of_nonneg_left (hstep N) (pow_nonneg hγ₀ N)
       linarith
   have hv : ∀ u, |v u| ≤ ‖v‖ := fun u ↦ Real.norm_eq_abs (v u) ▸ norm_le_pi_norm v u
@@ -975,32 +983,32 @@ admissible trajectory under $\pi$ whose discounted return from every step $k$ eq
 $\overline{v}^\pi(s_k)$. -/
 theorem exists_ndReturn_eq_ndMaxPolicyValue (r : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     (π : ∀ s : S, {a : A // a ∈ E s}) (s₀ : S) :
-    ∃ s : ℕ → S, s 0 = s₀ ∧ (∀ t : ℕ, s (t + 1) ∈ Δ (s t) (π (s t)).1) ∧
-      ∀ k : ℕ, ndReturn r γ s (fun t ↦ (π (s t)).1) k =
+    ∃ s : ℕ → S, s 0 = s₀ ∧ (∀ t : ℕ, s (t + 1) ∈ Δ (s t) (π (s t)).val) ∧
+      ∀ k : ℕ, ndReturn r γ s (fun t ↦ (π (s t)).val) k =
         ndMaxPolicyValue E Δ hΔ r hγ₀ hγ₁ π (s k) := by
   let v := ndMaxPolicyValue E Δ hΔ r hγ₀ hγ₁ π
-  have hchoice : ∀ u : S, ∃ u' ∈ Δ u (π u).1,
-      (Δ u (π u).1).sup' (hΔ u (π u).1 (π u).2) v = v u' := fun u ↦
-    Finset.exists_mem_eq_sup' (hΔ u (π u).1 (π u).2) v
+  have hchoice : ∀ u : S, ∃ u' ∈ Δ u (π u).val,
+      (Δ u (π u).val).sup' (hΔ u (π u).val (π u).property) v = v u' := fun u ↦
+    Finset.exists_mem_eq_sup' (hΔ u (π u).val (π u).property) v
   let succMax : S → S := fun u ↦ (hchoice u).choose
-  have hsucc_mem : ∀ u : S, succMax u ∈ Δ u (π u).1 := fun u ↦ (hchoice u).choose_spec.1
+  have hsucc_mem : ∀ u : S, succMax u ∈ Δ u (π u).val := fun u ↦ (hchoice u).choose_spec.1
   have hsucc_eq : ∀ u : S,
-      (Δ u (π u).1).sup' (hΔ u (π u).1 (π u).2) v = v (succMax u) :=
+      (Δ u (π u).val).sup' (hΔ u (π u).val (π u).property) v = v (succMax u) :=
     fun u ↦ (hchoice u).choose_spec.2
   let s : ℕ → S := Nat.rec s₀ (fun _ prev ↦ succMax prev)
-  have hs_step : ∀ t : ℕ, s (t + 1) ∈ Δ (s t) (π (s t)).1 := fun t ↦ hsucc_mem (s t)
+  have hs_step : ∀ t : ℕ, s (t + 1) ∈ Δ (s t) (π (s t)).val := fun t ↦ hsucc_mem (s t)
   refine ⟨s, rfl, hs_step, fun k ↦ ?_⟩
-  have hstep : ∀ i : ℕ, r (s (k + i)) (π (s (k + i))).1 =
+  have hstep : ∀ i : ℕ, r (s (k + i)) (π (s (k + i))).val =
       v (s (k + i)) - γ * v (s (k + i + 1)) := fun i ↦ by
     have hfp : v (s (k + i)) =
-        r (s (k + i)) (π (s (k + i))).1 +
-          γ * (Δ (s (k + i)) (π (s (k + i))).1).sup'
-            (hΔ (s (k + i)) (π (s (k + i))).1 (π (s (k + i))).2) v :=
+        r (s (k + i)) (π (s (k + i))).val +
+          γ * (Δ (s (k + i)) (π (s (k + i))).val).sup'
+            (hΔ (s (k + i)) (π (s (k + i))).val (π (s (k + i))).property) v :=
       (congr_fun (ndMaxPolicyBellmanOp_ndMaxPolicyValue E Δ hΔ r hγ₀ hγ₁ π) (s (k + i))).symm
     rw [hsucc_eq (s (k + i))] at hfp
     linarith
   have hfin : ∀ N : ℕ,
-      ∑ i ∈ Finset.range N, γ ^ i * r (s (k + i)) (π (s (k + i))).1 =
+      ∑ i ∈ Finset.range N, γ ^ i * r (s (k + i)) (π (s (k + i))).val =
         v (s k) - γ ^ N * v (s (k + N)) := fun N ↦ by
     induction N with
     | zero => simp
@@ -1017,32 +1025,32 @@ admissible trajectory under $\pi$ whose discounted return from every step $k$ eq
 $\underline{v}^\pi(s_k)$. -/
 theorem exists_ndReturn_eq_ndMinPolicyValue (r : S → A → ℝ) {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     (π : ∀ s : S, {a : A // a ∈ E s}) (s₀ : S) :
-    ∃ s : ℕ → S, s 0 = s₀ ∧ (∀ t : ℕ, s (t + 1) ∈ Δ (s t) (π (s t)).1) ∧
-      ∀ k : ℕ, ndReturn r γ s (fun t ↦ (π (s t)).1) k =
+    ∃ s : ℕ → S, s 0 = s₀ ∧ (∀ t : ℕ, s (t + 1) ∈ Δ (s t) (π (s t)).val) ∧
+      ∀ k : ℕ, ndReturn r γ s (fun t ↦ (π (s t)).val) k =
         ndMinPolicyValue E Δ hΔ r hγ₀ hγ₁ π (s k) := by
   let v := ndMinPolicyValue E Δ hΔ r hγ₀ hγ₁ π
-  have hchoice : ∀ u : S, ∃ u' ∈ Δ u (π u).1,
-      (Δ u (π u).1).inf' (hΔ u (π u).1 (π u).2) v = v u' := fun u ↦
-    Finset.exists_mem_eq_inf' (hΔ u (π u).1 (π u).2) v
+  have hchoice : ∀ u : S, ∃ u' ∈ Δ u (π u).val,
+      (Δ u (π u).val).inf' (hΔ u (π u).val (π u).property) v = v u' := fun u ↦
+    Finset.exists_mem_eq_inf' (hΔ u (π u).val (π u).property) v
   let succMin : S → S := fun u ↦ (hchoice u).choose
-  have hsucc_mem : ∀ u : S, succMin u ∈ Δ u (π u).1 := fun u ↦ (hchoice u).choose_spec.1
+  have hsucc_mem : ∀ u : S, succMin u ∈ Δ u (π u).val := fun u ↦ (hchoice u).choose_spec.1
   have hsucc_eq : ∀ u : S,
-      (Δ u (π u).1).inf' (hΔ u (π u).1 (π u).2) v = v (succMin u) :=
+      (Δ u (π u).val).inf' (hΔ u (π u).val (π u).property) v = v (succMin u) :=
     fun u ↦ (hchoice u).choose_spec.2
   let s : ℕ → S := Nat.rec s₀ (fun _ prev ↦ succMin prev)
-  have hs_step : ∀ t : ℕ, s (t + 1) ∈ Δ (s t) (π (s t)).1 := fun t ↦ hsucc_mem (s t)
+  have hs_step : ∀ t : ℕ, s (t + 1) ∈ Δ (s t) (π (s t)).val := fun t ↦ hsucc_mem (s t)
   refine ⟨s, rfl, hs_step, fun k ↦ ?_⟩
-  have hstep : ∀ i : ℕ, r (s (k + i)) (π (s (k + i))).1 =
+  have hstep : ∀ i : ℕ, r (s (k + i)) (π (s (k + i))).val =
       v (s (k + i)) - γ * v (s (k + i + 1)) := fun i ↦ by
     have hfp : v (s (k + i)) =
-        r (s (k + i)) (π (s (k + i))).1 +
-          γ * (Δ (s (k + i)) (π (s (k + i))).1).inf'
-            (hΔ (s (k + i)) (π (s (k + i))).1 (π (s (k + i))).2) v :=
+        r (s (k + i)) (π (s (k + i))).val +
+          γ * (Δ (s (k + i)) (π (s (k + i))).val).inf'
+            (hΔ (s (k + i)) (π (s (k + i))).val (π (s (k + i))).property) v :=
       (congr_fun (ndMinPolicyBellmanOp_ndMinPolicyValue E Δ hΔ r hγ₀ hγ₁ π) (s (k + i))).symm
     rw [hsucc_eq (s (k + i))] at hfp
     linarith
   have hfin : ∀ N : ℕ,
-      ∑ i ∈ Finset.range N, γ ^ i * r (s (k + i)) (π (s (k + i))).1 =
+      ∑ i ∈ Finset.range N, γ ^ i * r (s (k + i)) (π (s (k + i))).val =
         v (s k) - γ ^ N * v (s (k + N)) := fun N ↦ by
     induction N with
     | zero => simp

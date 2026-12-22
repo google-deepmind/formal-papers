@@ -61,6 +61,9 @@ witnesses. All results are proved unconditionally under standard Lean axioms.
 * L. N. Trefethen and D. Bau III, *Numerical Linear Algebra*, Society for Industrial and Applied
   Mathematics (SIAM), Philadelphia, PA, 1997, `doi:10.1137/1.9780898719574`,
   ISBN 978-0-89871-361-9.
+* Michele Bucelli, Francesco Regazzoni, Luca Dede', Alfio Quarteroni, *Robust radial basis
+  function interpolation based on geodesic distance for the numerical coupling of multiphysics
+  problems*, arXiv:2403.03665 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

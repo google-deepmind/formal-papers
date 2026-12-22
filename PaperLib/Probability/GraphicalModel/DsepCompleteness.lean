@@ -13,6 +13,12 @@ Koller–Friedman 2009).
 ## Main declarations
 
 - `ProbabilityTheory.exists_isCondProbTableFamily_not_configCondIndep_of_not_dSeparated`
+
+## References
+
+* Yifei Wang, Kaiwen Hu, Sharut Gupta, Ziyu Ye, Yisen Wang, et al., *Understanding the Role of
+  Equivariance in Self-supervised Learning*, arXiv:2411.06508 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -446,8 +452,8 @@ private lemma q_disjoint_trail_of_edgeMinimal {V : Type*} [Finite V] {D' : Digra
       ({x, y} : Set V) = {a, b} →
       ∀ (k : ℕ) (_ : IsColliderIdx D' p k)
         (hmem : p.getVert (k + 1) ∈ D'.ancestralClosure C),
-        ∀ t : ℕ, 0 < t → t ≤ (q_fn _ hmem).2.1.length →
-          (q_fn _ hmem).2.1.getVert t ∉ p.support := by
+        ∀ t : ℕ, 0 < t → t ≤ (q_fn _ hmem).2.val.length →
+          (q_fn _ hmem).2.val.getVert t ∉ p.support := by
   classical
   let _ : Fintype V := Fintype.ofFinite V
   obtain ⟨σ, hσ⟩ := hD'.exists_isTopologicalOrdering
@@ -456,33 +462,33 @@ private lemma q_disjoint_trail_of_edgeMinimal {V : Type*} [Finite V] {D' : Digra
   have hex : ∃ n : ℕ, ∃ (x y : V) (p : D'.toSimpleGraphInclusive.Walk x y),
       D'.IsActiveTrail C p ∧ ({x, y} : Set V) = {a, b} ∧
       ∃ (k : ℕ) (_ : IsColliderIdx D' p k) (hmem : p.getVert (k + 1) ∈ D'.ancestralClosure C),
-        (σ.symm (p.getVert (k + 1))).1 = n ∧
-        ∃ t : ℕ, 0 < t ∧ t ≤ (q_fn _ hmem).2.1.length ∧
-          (q_fn _ hmem).2.1.getVert t ∈ p.support := by
+        (σ.symm (p.getVert (k + 1))).val = n ∧
+        ∃ t : ℕ, 0 < t ∧ t ≤ (q_fn _ hmem).2.val.length ∧
+          (q_fn _ hmem).2.val.getVert t ∈ p.support := by
     obtain ⟨x, y, p, hp, hxy, k, hk, hmem, t, ht0, htle, hsup⟩ := hbad
-    exact ⟨(σ.symm (p.getVert (k + 1))).1, x, y, p, hp, hxy, k, hk, hmem, rfl, t, ht0, htle, hsup⟩
+    exact ⟨(σ.symm (p.getVert (k + 1))).val, x, y, p, hp, hxy, k, hk, hmem, rfl, t, ht0, htle, hsup⟩
   set n₀ := Nat.find hex
   obtain ⟨x, y, p, hp, hxy, k, hk, hmem, hord, t, ht0, htle, hsup⟩ := Nat.find_spec hex
   obtain ⟨j, hj_eq, hjle⟩ := SimpleGraph.Walk.mem_support_iff_exists_getVert.mp hsup
   have hjne : j ≠ k + 1 := by
     rintro rfl
-    have : 0 = t := (q_fn _ hmem).2.2.2.2.1.getVert_injOn (by simp) (by simp [htle])
+    have : 0 = t := (q_fn _ hmem).2.property.2.2.1.getVert_injOn (by simp) (by simp [htle])
       ((SimpleGraph.Walk.getVert_zero _).trans hj_eq)
     omega
   have hwlog : ∀ {x' y' : V} (p' : D'.toSimpleGraphInclusive.Walk x' y'),
       D'.IsActiveTrail C p' → ({x', y'} : Set V) = {a, b} →
       ∀ (k' : ℕ) (hk' : IsColliderIdx D' p' k')
         (hmem' : p'.getVert (k' + 1) ∈ D'.ancestralClosure C),
-        (σ.symm (p'.getVert (k' + 1))).1 = n₀ →
-        ∀ (t' : ℕ), 0 < t' → t' ≤ (q_fn _ hmem').2.1.length →
-          ∀ j' < k' + 1, (q_fn _ hmem').2.1.getVert t' = p'.getVert j' → False := by
+        (σ.symm (p'.getVert (k' + 1))).val = n₀ →
+        ∀ (t' : ℕ), 0 < t' → t' ≤ (q_fn _ hmem').2.val.length →
+          ∀ j' < k' + 1, (q_fn _ hmem').2.val.getVert t' = p'.getVert j' → False := by
     intro x' y' p' hp' hxy' k' hk' hmem' hord' t' ht'0 ht'le j' hj'lt hj'eq
     have hklen : k' + 1 < p'.length := hk'.1
-    let qk := (q_fn _ hmem').2.1
-    have hqk_c : (q_fn _ hmem').1 ∈ C := (q_fn _ hmem').2.2.1
-    have hqk_fwd : IsFwdWalk D' qk := (q_fn _ hmem').2.2.2.1
-    have hqk_path : qk.IsPath := (q_fn _ hmem').2.2.2.2.1
-    have hqk_noC : ∀ i < qk.length, qk.getVert i ∉ C := (q_fn _ hmem').2.2.2.2.2
+    let qk := (q_fn _ hmem').2.val
+    have hqk_c : (q_fn _ hmem').1 ∈ C := (q_fn _ hmem').2.property.1
+    have hqk_fwd : IsFwdWalk D' qk := (q_fn _ hmem').2.property.2.1
+    have hqk_path : qk.IsPath := (q_fn _ hmem').2.property.2.2.1
+    have hqk_noC : ∀ i < qk.length, qk.getVert i ∉ C := (q_fn _ hmem').2.property.2.2.2
     have hjk' : j' ≠ k' := by
       rintro rfl
       have htr := isFwdWalk_transGen_getVert hqk_fwd ht'0 ht'le
@@ -518,14 +524,14 @@ private lemma q_disjoint_trail_of_edgeMinimal {V : Type*} [Finite V] {D' : Digra
         p'.getVert (i + 1) ∈ D''.ancestralClosure C := by
       intro i hi hne h1 h2
       have hmem_m := (hp'.1.2.2 i hi).1 ⟨h1, h2⟩
-      refine collider_not_mem_deleteArc_ancestralClosure u₀ (q_fn _ hmem_m).2.2.2.1
-        (q_fn _ hmem_m).2.2.1 fun s hs heqs ↦ ?_
+      refine collider_not_mem_deleteArc_ancestralClosure u₀ (q_fn _ hmem_m).2.property.2.1
+        (q_fn _ hmem_m).2.property.1 fun s hs heqs ↦ ?_
       rcases eq_or_lt_of_le (Nat.zero_le s) with rfl | hs0
       · rw [SimpleGraph.Walk.getVert_zero] at heqs
         exact hne (hp'.2.getVert_injOn (by simp; omega) (by simp; omega) heqs)
-      · have hlt_n0 : (σ.symm (p'.getVert (i + 1))).1 < n₀ := by
+      · have hlt_n0 : (σ.symm (p'.getVert (i + 1))).val < n₀ := by
           rw [← hord']
-          have htr := isFwdWalk_transGen_getVert (q_fn _ hmem_m).2.2.2.1 hs0 hs
+          have htr := isFwdWalk_transGen_getVert (q_fn _ hmem_m).2.property.2.1 hs0 hs
           rw [SimpleGraph.Walk.getVert_zero, heqs] at htr
           exact topologicalOrdering_lt_of_transGen hD' hσ htr
         exact Nat.find_min hex hlt_n0 ⟨x', y', p', hp', hxy', i, ⟨hi, h1, h2⟩, hmem_m, rfl,
@@ -598,8 +604,8 @@ private lemma q_disjoint_trail_of_edgeMinimal {V : Type*} [Finite V] {D' : Digra
       rw [SimpleGraph.Walk.getVert_reverse, Nat.sub_sub_self hjle]
     have haux : ∀ (v' : V), v' = p.getVert (k + 1) →
         ∀ (hmem'' : v' ∈ D'.ancestralClosure C),
-          (t ≤ (q_fn v' hmem'').2.1.length →
-            (q_fn v' hmem'').2.1.getVert t = p.getVert j → False) → False := by
+          (t ≤ (q_fn v' hmem'').2.val.length →
+            (q_fn v' hmem'').2.val.getVert t = p.getVert j → False) → False := by
       rintro v' rfl hmem'' hfn; exact hfn htle hj_eq.symm
     exact haux _ hvert_eq hmem' fun htle' hjeq' ↦
       hwlog p.reverse hp.reverse (by rw [Set.pair_comm, hxy]) k' hk' hmem'
@@ -617,16 +623,16 @@ private lemma q_pairwise_disjoint_of_edgeMinimal {V : Type*} [Finite V] {D' : Di
     (hmem₁ : p.getVert (k₁ + 1) ∈ D'.ancestralClosure C)
     (hmem₂ : p.getVert (k₂ + 1) ∈ D'.ancestralClosure C)
     (hne : k₁ ≠ k₂) {t₁ t₂ : ℕ}
-    (ht₁0 : 0 < t₁) (ht₁le : t₁ ≤ (q_fn _ hmem₁).2.1.length)
-    (ht₂0 : 0 < t₂) (ht₂le : t₂ ≤ (q_fn _ hmem₂).2.1.length) :
-    (q_fn _ hmem₁).2.1.getVert t₁ ≠ (q_fn _ hmem₂).2.1.getVert t₂ := by
+    (ht₁0 : 0 < t₁) (ht₁le : t₁ ≤ (q_fn _ hmem₁).2.val.length)
+    (ht₂0 : 0 < t₂) (ht₂le : t₂ ≤ (q_fn _ hmem₂).2.val.length) :
+    (q_fn _ hmem₁).2.val.getVert t₁ ≠ (q_fn _ hmem₂).2.val.getVert t₂ := by
   have hq_disj := q_disjoint_trail_of_edgeMinimal hD' hab hmin q_fn hp (by simp)
   have hwlog : ∀ {j₁ j₂ : ℕ} (hj₁ : IsColliderIdx D' p j₁) (hj₂ : IsColliderIdx D' p j₂)
       (hm₁ : p.getVert (j₁ + 1) ∈ D'.ancestralClosure C)
       (hm₂ : p.getVert (j₂ + 1) ∈ D'.ancestralClosure C)
-      {s₁ s₂ : ℕ}, j₁ < j₂ → 0 < s₁ → s₁ ≤ (q_fn _ hm₁).2.1.length →
-      0 < s₂ → s₂ ≤ (q_fn _ hm₂).2.1.length →
-      (q_fn _ hm₁).2.1.getVert s₁ = (q_fn _ hm₂).2.1.getVert s₂ → False := by
+      {s₁ s₂ : ℕ}, j₁ < j₂ → 0 < s₁ → s₁ ≤ (q_fn _ hm₁).2.val.length →
+      0 < s₂ → s₂ ≤ (q_fn _ hm₂).2.val.length →
+      (q_fn _ hm₁).2.val.getVert s₁ = (q_fn _ hm₂).2.val.getVert s₂ → False := by
     intro j₁ j₂ hj₁ hj₂ hm₁ hm₂ s₁ s₂ hjlt hs₁0 hs₁le hs₂0 hs₂le h_eq
     have hj₁len : j₁ + 1 < p.length := hj₁.1
     have hj₂len : j₂ + 1 < p.length := hj₂.1
@@ -634,14 +640,14 @@ private lemma q_pairwise_disjoint_of_edgeMinimal {V : Type*} [Finite V] {D' : Di
       rcases eq_or_lt_of_le (Nat.succ_le_of_lt hjlt) with rfl | hgt
       · exact (hD'.isOriented.not_adj_symm hj₁.2.2 hj₂.2.1).elim
       · omega
-    let q₁ := (q_fn _ hm₁).2.1
-    let q₂ := (q_fn _ hm₂).2.1
-    have hq₁_c : (q_fn _ hm₁).1 ∈ C := (q_fn _ hm₁).2.2.1
-    have hq₁_fwd : IsFwdWalk D' q₁ := (q_fn _ hm₁).2.2.2.1
-    have hq₁_path : q₁.IsPath := (q_fn _ hm₁).2.2.2.2.1
-    have hq₁_noC : ∀ i < q₁.length, q₁.getVert i ∉ C := (q_fn _ hm₁).2.2.2.2.2
-    have hq₂_fwd : IsFwdWalk D' q₂ := (q_fn _ hm₂).2.2.2.1
-    have hq₂_noC : ∀ i < q₂.length, q₂.getVert i ∉ C := (q_fn _ hm₂).2.2.2.2.2
+    let q₁ := (q_fn _ hm₁).2.val
+    let q₂ := (q_fn _ hm₂).2.val
+    have hq₁_c : (q_fn _ hm₁).1 ∈ C := (q_fn _ hm₁).2.property.1
+    have hq₁_fwd : IsFwdWalk D' q₁ := (q_fn _ hm₁).2.property.2.1
+    have hq₁_path : q₁.IsPath := (q_fn _ hm₁).2.property.2.2.1
+    have hq₁_noC : ∀ i < q₁.length, q₁.getVert i ∉ C := (q_fn _ hm₁).2.property.2.2.2
+    have hq₂_fwd : IsFwdWalk D' q₂ := (q_fn _ hm₂).2.property.2.1
+    have hq₂_noC : ∀ i < q₂.length, q₂.getVert i ∉ C := (q_fn _ hm₂).2.property.2.2.2
     let u₀ := p.getVert (j₁ + 2)
     let v₀ := p.getVert (j₁ + 1)
     let D'' := deleteArc D' u₀ v₀
@@ -688,7 +694,7 @@ private lemma q_pairwise_disjoint_of_edgeMinimal {V : Type*} [Finite V] {D' : Di
       have hno_v0 : ∀ s ≤ (q₁.drop s₁).length, (q₁.drop s₁).getVert s ≠ v₀ := by
         intro s hs heqs
         rw [SimpleGraph.Walk.drop_getVert] at heqs
-        have hs' : s₁ + s ≤ (q_fn _ hm₁).2.1.length := by
+        have hs' : s₁ + s ≤ (q_fn _ hm₁).2.val.length := by
           have hs_le : s ≤ q₁.length - s₁ := by simpa [SimpleGraph.Walk.drop_length] using hs
           dsimp only [q₁] at hs_le; omega
         exact hq_disj j₁ hj₁ hm₁ (s₁ + s) (by omega) hs'
@@ -708,8 +714,8 @@ private lemma q_pairwise_disjoint_of_edgeMinimal {V : Type*} [Finite V] {D' : Di
         p.getVert (i + 1) ∈ D''.ancestralClosure C := by
       intro i hi hne h1 h2
       have hmem_i := (hp.1.2.2 i hi).1 ⟨h1, h2⟩
-      refine collider_not_mem_deleteArc_ancestralClosure u₀ (q_fn _ hmem_i).2.2.2.1
-        (q_fn _ hmem_i).2.2.1 fun s hs heqs ↦ ?_
+      refine collider_not_mem_deleteArc_ancestralClosure u₀ (q_fn _ hmem_i).2.property.2.1
+        (q_fn _ hmem_i).2.property.1 fun s hs heqs ↦ ?_
       rcases eq_or_lt_of_le (Nat.zero_le s) with rfl | hs0
       · exact hne (hp.2.getVert_injOn (by simp; omega) (by simp; omega)
           ((SimpleGraph.Walk.getVert_zero _).symm.trans heqs))
@@ -763,14 +769,14 @@ private lemma edge_mem_trail_or_q_of_edgeMinimal {V : Type*} {D' : Digraph V}
     {u v : V} (huv : D'.Adj u v) :
     s(u, v) ∈ p.edges ∨
       ∃ (k : ℕ) (_ : IsColliderIdx D' p k) (hmem : p.getVert (k + 1) ∈ D'.ancestralClosure C),
-        s(u, v) ∈ (q_fn _ hmem).2.1.edges := by
+        s(u, v) ∈ (q_fn _ hmem).2.val.edges := by
   by_contra hbad
   push Not at hbad
   refine not_dSeparated_of_isInteriorActiveIn hD' p hp.1.1 hp.1.2.1 hbad.1
     (isInteriorActiveIn_upgrade hp.1.2.2 fun k hk h1 h2 ↦ ?_) (hmin u v huv)
   have hmem := (hp.1.2.2 k hk).1 ⟨h1, h2⟩
-  exact ⟨(q_fn _ hmem).1, (q_fn _ hmem).2.2.1,
-    fwdWalk_reflTransGen_deleteArc_of_edge_notMem _ (q_fn _ hmem).2.2.2.1
+  exact ⟨(q_fn _ hmem).1, (q_fn _ hmem).2.property.1,
+    fwdWalk_reflTransGen_deleteArc_of_edge_notMem _ (q_fn _ hmem).2.property.2.1
       (hbad.2 k ⟨hk, h1, h2⟩ hmem)⟩
 
 private lemma adj_of_mem_edges_fwdWalk {V : Type*} {D' : Digraph V} (hD' : D'.IsAcyclic)
@@ -790,8 +796,8 @@ private lemma inNeighborSet_q_eq_singleton {V : Type*} [Finite V] {D' : Digraph 
         c ∈ C ∧ IsFwdWalk D' q ∧ q.IsPath ∧ ∀ i < q.length, q.getVert i ∉ C})
     {p : D'.toSimpleGraphInclusive.Walk a b} (hp : D'.IsActiveTrail C p)
     {k : ℕ} (hk : IsColliderIdx D' p k) (hmem : p.getVert (k + 1) ∈ D'.ancestralClosure C)
-    {t : ℕ} (ht0 : 0 < t) (htle : t ≤ (q_fn _ hmem).2.1.length) :
-    D'.inNeighborSet ((q_fn _ hmem).2.1.getVert t) = {(q_fn _ hmem).2.1.getVert (t - 1)} := by
+    {t : ℕ} (ht0 : 0 < t) (htle : t ≤ (q_fn _ hmem).2.val.length) :
+    D'.inNeighborSet ((q_fn _ hmem).2.val.getVert t) = {(q_fn _ hmem).2.val.getVert (t - 1)} := by
   ext u
   rw [Digraph.mem_inNeighborSet_iff, Set.mem_singleton_iff]
   refine ⟨fun huv ↦ ?_, fun hu ↦ ?_⟩
@@ -804,17 +810,17 @@ private lemma inNeighborSet_q_eq_singleton {V : Type*} [Finite V] {D' : Digraph 
       · exact hq_disj k hk hmem t ht0 htle (hv ▸ SimpleGraph.Walk.getVert_mem_support p (i + 1))
       · exact hq_disj k hk hmem t ht0 htle (hv ▸ SimpleGraph.Walk.getVert_mem_support p i)
     · obtain ⟨i, hi, hu_eq, hv_eq⟩ :=
-        adj_of_mem_edges_fwdWalk hD' (q_fn _ hmem').2.2.2.1 huv heq
+        adj_of_mem_edges_fwdWalk hD' (q_fn _ hmem').2.property.2.1 huv heq
       have hkk' : k = k' := by
         by_contra hne
         exact q_pairwise_disjoint_of_edgeMinimal hD' hab hmin q_fn hp hk hk' hmem hmem' hne
           ht0 htle (Nat.succ_pos i) hi hv_eq
       subst hkk'
-      have hi_eq : t = i + 1 := (q_fn _ hmem).2.2.2.2.1.getVert_injOn (by simp [htle])
+      have hi_eq : t = i + 1 := (q_fn _ hmem).2.property.2.2.1.getVert_injOn (by simp [htle])
         (by simp [hi]) hv_eq
       rw [hu_eq, hi_eq, Nat.add_sub_cancel]
   · rw [hu]
-    simpa [show t - 1 + 1 = t by omega] using (q_fn _ hmem).2.2.2.1 (t - 1) (by omega)
+    simpa [show t - 1 + 1 = t by omega] using (q_fn _ hmem).2.property.2.1 (t - 1) (by omega)
 
 private lemma inNeighborSet_trail_subset {V : Type*} [Finite V] {D' : Digraph V}
     (hD' : D'.IsAcyclic) {C : Set V} {a b : V} (hab : a ≠ b)
@@ -833,7 +839,7 @@ private lemma inNeighborSet_trail_subset {V : Type*} [Finite V] {D' : Digraph V}
       exact .inl ⟨by omega, by rw [hu, ← him, Nat.add_sub_cancel]⟩
     · have him : i = m := hp.2.getVert_injOn (by simp; omega) (by simp; omega) hv.symm
       exact .inr ⟨by omega, by rw [hu, him]⟩
-  · obtain ⟨i, hi, _, hv_eq⟩ := adj_of_mem_edges_fwdWalk hD' (q_fn _ hmem).2.2.2.1 huv heq
+  · obtain ⟨i, hi, _, hv_eq⟩ := adj_of_mem_edges_fwdWalk hD' (q_fn _ hmem).2.property.2.1 huv heq
     exact (hq_disj k hk hmem (i + 1) (Nat.succ_pos _) hi
       (hv_eq ▸ SimpleGraph.Walk.getVert_mem_support p m)).elim
 
@@ -866,11 +872,11 @@ private lemma inNeighborSet_subsingleton_of_not_isColliderVert {V : Type*} [Fini
   intro u₁ hu₁ u₂ hu₂
   by_cases hq_hit : ∃ (k : ℕ) (hk : IsColliderIdx D' p k)
       (hmem : p.getVert (k + 1) ∈ D'.ancestralClosure C) (t : ℕ),
-      0 < t ∧ t ≤ (q_fn _ hmem).2.1.length ∧ (q_fn _ hmem).2.1.getVert t = v
+      0 < t ∧ t ≤ (q_fn _ hmem).2.val.length ∧ (q_fn _ hmem).2.val.getVert t = v
   · obtain ⟨k, hk, hmem, t, ht0, htle, rfl⟩ := hq_hit
     have hsing := inNeighborSet_q_eq_singleton hD' hab hmin q_fn hp hk hmem ht0 htle
-    have h1 : u₁ = (q_fn _ hmem).2.1.getVert (t - 1) := by simpa [hsing] using hu₁
-    have h2 : u₂ = (q_fn _ hmem).2.1.getVert (t - 1) := by simpa [hsing] using hu₂
+    have h1 : u₁ = (q_fn _ hmem).2.val.getVert (t - 1) := by simpa [hsing] using hu₁
+    have h2 : u₂ = (q_fn _ hmem).2.val.getVert (t - 1) := by simpa [hsing] using hu₂
     exact h1.trans h2.symm
   · push Not at hq_hit
     have hv_p : v ∈ p.support := by
@@ -879,7 +885,7 @@ private lemma inNeighborSet_subsingleton_of_not_isColliderVert {V : Type*} [Fini
         rcases Sym2.eq_iff.mp heq with ⟨_, rfl⟩ | ⟨_, rfl⟩
         · exact SimpleGraph.Walk.getVert_mem_support p (i + 1)
         · exact SimpleGraph.Walk.getVert_mem_support p i
-      · obtain ⟨i, hi, _, hv_eq⟩ := adj_of_mem_edges_fwdWalk hD' (q_fn _ hmem).2.2.2.1 hu₁ he
+      · obtain ⟨i, hi, _, hv_eq⟩ := adj_of_mem_edges_fwdWalk hD' (q_fn _ hmem).2.property.2.1 hu₁ he
         exact (hq_hit k hk hmem (i + 1) (Nat.succ_pos _) hi hv_eq.symm).elim
     obtain ⟨m, hm_eq, hm_le⟩ := SimpleGraph.Walk.mem_support_iff_exists_getVert.mp hv_p
     subst hm_eq
@@ -935,8 +941,8 @@ private lemma notMem_C_of_adj_out {V : Type*} {D' : Digraph V} (hD' : D'.IsAcycl
         by_contra hnc
         exact (hp.1.2.2 i hilt).2 hnc (hu ▸ huC)
       exact hD'.isOriented.not_adj_symm huv (hu ▸ hv ▸ hcol.1)
-  · obtain ⟨i, hi, hu_eq, _⟩ := adj_of_mem_edges_fwdWalk hD' (q_fn _ hmem).2.2.2.1 huv heq
-    exact (q_fn _ hmem).2.2.2.2.2 i hi (hu_eq ▸ huC)
+  · obtain ⟨i, hi, hu_eq, _⟩ := adj_of_mem_edges_fwdWalk hD' (q_fn _ hmem).2.property.2.1 huv heq
+    exact (q_fn _ hmem).2.property.2.2.2 i hi (hu_eq ▸ huC)
 
 private lemma not_isColliderVert_of_adj_in {V : Type*} {D' : Digraph V} (hD' : D'.IsAcyclic)
     {C : Set V} {a b : V} {p : D'.toSimpleGraphInclusive.Walk a b} (hp : D'.IsActiveTrail C p)
@@ -959,14 +965,14 @@ private lemma not_isColliderVert_of_adj_in {V : Type*} {D' : Digraph V} (hD' : D
 private lemma card_filter_eq_of_inNeighborSet_singleton {V : Type*} {α : V → Type*}
     [∀ v, DecidableEq (α v)] (s₁ : ∀ v, α v) {D' : Digraph V} {v u₀ : V}
     (hsing : D'.inNeighborSet v = {u₀}) (x : ∀ v, α v) :
-    Set.ncard {w : D'.inNeighborSet v | x w.1 = s₁ w.1} = if x u₀ = s₁ u₀ then 1 else 0 := by
+    Set.ncard {w : D'.inNeighborSet v | x w.val = s₁ w.val} = if x u₀ = s₁ u₀ then 1 else 0 := by
   have hu₀ : u₀ ∈ D'.inNeighborSet v := by rw [hsing]; exact Set.mem_singleton u₀
   split_ifs with hx
-  · have hset : {w : D'.inNeighborSet v | x w.1 = s₁ w.1} = {⟨u₀, hu₀⟩} := by
+  · have hset : {w : D'.inNeighborSet v | x w.val = s₁ w.val} = {⟨u₀, hu₀⟩} := by
       ext ⟨w, hw⟩; simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, Subtype.mk.injEq]
       rw [hsing, Set.mem_singleton_iff] at hw; exact ⟨fun _ ↦ hw, fun h ↦ h ▸ hx⟩
     rw [hset, Set.ncard_singleton]
-  · have hset : {w : D'.inNeighborSet v | x w.1 = s₁ w.1} = ∅ := by
+  · have hset : {w : D'.inNeighborSet v | x w.val = s₁ w.val} = ∅ := by
       ext ⟨w, hw⟩; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
       rw [hsing, Set.mem_singleton_iff] at hw; exact hw ▸ hx
     rw [hset, Set.ncard_empty]
@@ -974,29 +980,29 @@ private lemma card_filter_eq_of_inNeighborSet_singleton {V : Type*} {α : V → 
 private lemma card_filter_eq_of_inNeighborSet_pair {V : Type*} {α : V → Type*}
     [∀ v, DecidableEq (α v)] (s₁ : ∀ v, α v) {D' : Digraph V} {v u₁ u₂ : V} (hne : u₁ ≠ u₂)
     (hpair : D'.inNeighborSet v = {u₁, u₂}) (x : ∀ v, α v) :
-    Set.ncard {w : D'.inNeighborSet v | x w.1 = s₁ w.1} =
+    Set.ncard {w : D'.inNeighborSet v | x w.val = s₁ w.val} =
       (if x u₁ = s₁ u₁ then 1 else 0) + (if x u₂ = s₁ u₂ then 1 else 0) := by
   have hu₁ : u₁ ∈ D'.inNeighborSet v := by rw [hpair]; simp
   have hu₂ : u₂ ∈ D'.inNeighborSet v := by rw [hpair]; simp
   have hne' : (⟨u₁, hu₁⟩ : D'.inNeighborSet v) ≠ ⟨u₂, hu₂⟩ := fun h ↦ hne (congrArg Subtype.val h)
   by_cases h1 : x u₁ = s₁ u₁ <;> by_cases h2 : x u₂ = s₁ u₂
-  · have hset : {w : D'.inNeighborSet v | x w.1 = s₁ w.1} = {⟨u₁, hu₁⟩, ⟨u₂, hu₂⟩} := by
+  · have hset : {w : D'.inNeighborSet v | x w.val = s₁ w.val} = {⟨u₁, hu₁⟩, ⟨u₂, hu₂⟩} := by
       ext ⟨w, hw⟩; simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff,
         Subtype.mk.injEq]
       rw [hpair, Set.mem_insert_iff, Set.mem_singleton_iff] at hw
       exact ⟨fun _ ↦ hw, fun h ↦ h.elim (fun ha ↦ ha ▸ h1) (fun hb ↦ hb ▸ h2)⟩
     simp [h1, h2, hset, Set.ncard_pair hne']
-  · have hset : {w : D'.inNeighborSet v | x w.1 = s₁ w.1} = {⟨u₁, hu₁⟩} := by
+  · have hset : {w : D'.inNeighborSet v | x w.val = s₁ w.val} = {⟨u₁, hu₁⟩} := by
       ext ⟨w, hw⟩; simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, Subtype.mk.injEq]
       rw [hpair, Set.mem_insert_iff, Set.mem_singleton_iff] at hw
       exact ⟨fun hx ↦ hw.elim id fun hb ↦ (h2 (hb ▸ hx)).elim, fun ha ↦ ha ▸ h1⟩
     simp [h1, h2, hset, Set.ncard_singleton]
-  · have hset : {w : D'.inNeighborSet v | x w.1 = s₁ w.1} = {⟨u₂, hu₂⟩} := by
+  · have hset : {w : D'.inNeighborSet v | x w.val = s₁ w.val} = {⟨u₂, hu₂⟩} := by
       ext ⟨w, hw⟩; simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, Subtype.mk.injEq]
       rw [hpair, Set.mem_insert_iff, Set.mem_singleton_iff] at hw
       exact ⟨fun hx ↦ hw.elim (fun ha ↦ (h1 (ha ▸ hx)).elim) id, fun hb ↦ hb ▸ h2⟩
     simp [h1, h2, hset, Set.ncard_singleton]
-  · have hset : {w : D'.inNeighborSet v | x w.1 = s₁ w.1} = ∅ := by
+  · have hset : {w : D'.inNeighborSet v | x w.val = s₁ w.val} = ∅ := by
       ext ⟨w, hw⟩; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
       rw [hpair, Set.mem_insert_iff, Set.mem_singleton_iff] at hw
       exact hw.elim (fun ha ↦ ha ▸ h1) (fun hb ↦ hb ▸ h2)
@@ -1004,12 +1010,12 @@ private lemma card_filter_eq_of_inNeighborSet_pair {V : Type*} {α : V → Type*
 
 private noncomputable def xorCpt {V : Type*} [Fintype V] {α : V → Type*}
     (D' : Digraph V) (s₀ s₁ : ∀ v, α v)
-    (v : V) (u : ∀ w : D'.inNeighborSet v, α w.1) (z : α v) : ℝ := by
+    (v : V) (u : ∀ w : D'.inNeighborSet v, α w.val) (z : α v) : ℝ := by
   classical
   exact if D'.inDegree v = 0 then
     if z = s₀ v then 1 / 2 else if z = s₁ v then 1 / 2 else 0
   else
-    if z = (if Odd (Set.ncard {w : D'.inNeighborSet v | u w = s₁ w.1}) then s₁ v else s₀ v)
+    if z = (if Odd (Set.ncard {w : D'.inNeighborSet v | u w = s₁ w.val}) then s₁ v else s₀ v)
     then 1 else 0
 
 private lemma isCondProbTableFamily_xorCpt {V : Type*} [Fintype V] {α : V → Type*}
@@ -1130,7 +1136,7 @@ theorem exists_isCondProbTableFamily_not_configCondIndep_of_not_dSeparated
     (hcard : ∀ v, 2 ≤ Fintype.card (α v)) {D : Digraph V} (hD : D.IsAcyclic)
     {a b : V} {C : Set V} (hab : a ≠ b) (haC : a ∉ C) (hbC : b ∉ C)
     (hnot : ¬ D.DSeparated {a} {b} C) :
-    ∃ (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ)
+    ∃ (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ)
       (hK : IsCondProbTableFamily D K),
       ¬ configCondIndep
         (@isProbDist_bayesianJointDist _ _ _ _
@@ -1148,9 +1154,9 @@ theorem exists_isCondProbTableFamily_not_configCondIndep_of_not_dSeparated
       rw [Set.mem_singleton_iff] at ha hb; subst ha hb; exact hno p hp
   obtain ⟨p, hp⟩ := htrail_ex
   have hq_ex : ∀ u : {u // u ∈ D'.ancestralClosure C},
-      Σ c : V, {q : D'.toSimpleGraphInclusive.Walk u.1 c //
+      Σ c : V, {q : D'.toSimpleGraphInclusive.Walk u.val c //
         c ∈ C ∧ IsFwdWalk D' q ∧ q.IsPath ∧ ∀ i < q.length, q.getVert i ∉ C} := fun u ↦ by
-    have hex := exists_shortest_isFwdWalk_to hD' u.2
+    have hex := exists_shortest_isFwdWalk_to hD' u.property
     let c := Classical.choose hex
     have hc_spec := Classical.choose_spec hex
     let q := Classical.choose hc_spec.2
@@ -1167,26 +1173,26 @@ theorem exists_isCondProbTableFamily_not_configCondIndep_of_not_dSeparated
     fun v ↦ Classical.choose_spec (Classical.choose_spec (hstates v))
   let K' := xorCpt D' s₀ s₁
   have hK' : IsCondProbTableFamily D' K' := isCondProbTableFamily_xorCpt hs_ne
-  let K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ := fun v u z ↦
-    K' v (fun w ↦ u ⟨w.1, hD'le w.2⟩) z
-  have hK : IsCondProbTableFamily D K := fun v u ↦ hK' v fun w ↦ u ⟨w.1, hD'le w.2⟩
+  let K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ := fun v u z ↦
+    K' v (fun w ↦ u ⟨w.val, hD'le w.property⟩) z
+  have hK : IsCondProbTableFamily D K := fun v u ↦ hK' v fun w ↦ u ⟨w.val, hD'le w.property⟩
   refine ⟨K, hK, ?_⟩
   have hjoint_eq : ∀ x : ∀ v, α v, bayesianJointDist D K x = bayesianJointDist D' K' x :=
     fun _ ↦ rfl
   have hbit_pos : ∀ {x : ∀ v, α v}, 0 < bayesianJointDist D' K' x →
       ∀ v : V, 0 < D'.inDegree v →
         (x v = s₀ v ∨ x v = s₁ v) ∧
-        bitVal s₁ x v % 2 = Set.ncard {w : D'.inNeighborSet v | x w.1 = s₁ w.1} % 2 := by
+        bitVal s₁ x v % 2 = Set.ncard {w : D'.inNeighborSet v | x w.val = s₁ w.val} % 2 := by
     intro x hpos v hvdeg
-    have hKv : 0 < K' v (fun w ↦ x w.1) (x v) := by
+    have hKv : 0 < K' v (fun w ↦ x w.val) (x v) := by
       by_contra! hle
-      have heq0 : K' v (fun w ↦ x w.1) (x v) = 0 := le_antisymm hle ((hK' v _).nonneg (x v))
+      have heq0 : K' v (fun w ↦ x w.val) (x v) = 0 := le_antisymm hle ((hK' v _).nonneg (x v))
       have hprod0 : bayesianJointDist D' K' x = 0 :=
-        Finset.prod_eq_zero (f := fun w ↦ K' w (fun z ↦ x z.1) (x w)) (Finset.mem_univ v) heq0
+        Finset.prod_eq_zero (f := fun w ↦ K' w (fun z ↦ x z.val) (x w)) (Finset.mem_univ v) heq0
       linarith
     dsimp only [K', xorCpt] at hKv
     rw [ite_eq_right_iff.mpr fun h ↦ (hvdeg.ne' h).elim] at hKv
-    by_cases hodd : Odd (Set.ncard {w : D'.inNeighborSet v | x w.1 = s₁ w.1})
+    by_cases hodd : Odd (Set.ncard {w : D'.inNeighborSet v | x w.val = s₁ w.val})
     · rw [ite_eq_left_iff.mpr fun h ↦ (h hodd).elim] at hKv
       by_cases hxv : x v = s₁ v
       · obtain ⟨m, hm⟩ := hodd; refine ⟨.inr hxv, ?_⟩; rw [bitVal_of_eq hxv, hm]; omega
@@ -1269,8 +1275,8 @@ theorem exists_isCondProbTableFamily_not_configCondIndep_of_not_dSeparated
           rw [trailColSum_succ_noncollider s₁ x hm_pos hprev_col, ← hbit_eq]; exact hih
   have hq_const : ∀ {x : ∀ v, α v}, 0 < bayesianJointDist D' K' x →
       ∀ (k : ℕ) (hk : IsColliderIdx D' p k) (hmem : p.getVert (k + 1) ∈ D'.ancestralClosure C)
-        (t : ℕ), t ≤ (q_fn _ hmem).2.1.length →
-        bitVal s₁ x ((q_fn _ hmem).2.1.getVert t) = bitVal s₁ x (p.getVert (k + 1)) := by
+        (t : ℕ), t ≤ (q_fn _ hmem).2.val.length →
+        bitVal s₁ x ((q_fn _ hmem).2.val.getVert t) = bitVal s₁ x (p.getVert (k + 1)) := by
     intro x hpos k hk hmem t ht
     induction t with
     | zero => simp
@@ -1293,7 +1299,7 @@ theorem exists_isCondProbTableFamily_not_configCondIndep_of_not_dSeparated
       have hmem := (hp.1.2.2 k hc.1).1 ⟨hc.2.1, hc.2.2⟩
       have hq_end := hq_const hpos k hc hmem _ le_rfl
       rw [SimpleGraph.Walk.getVert_length] at hq_end
-      rw [← hq_end, bitVal_of_ne ((hyC _ (q_fn _ hmem).2.2.1).symm ▸ hs_ne _)]
+      rw [← hq_end, bitVal_of_ne ((hyC _ (q_fn _ hmem).2.property.1).symm ▸ hs_ne _)]
     rw [SimpleGraph.Walk.getVert_zero, SimpleGraph.Walk.getVert_length, hcol0] at hpar
     rw [bitVal_of_ne (hya.symm ▸ hs_ne a), bitVal_of_eq hyb] at hpar
     omega
@@ -1304,13 +1310,13 @@ theorem exists_isCondProbTableFamily_not_configCondIndep_of_not_dSeparated
     by_cases hdeg : D'.inDegree v = 0
     · rw [ite_eq_left_iff.mpr fun h ↦ (h hdeg).elim]; simp only [↓reduceIte]; norm_num
     · rw [ite_eq_right_iff.mpr fun h ↦ (hdeg h).elim]
-      have hempty : {w : D'.inNeighborSet v | s₀ w.1 = s₁ w.1} = ∅ := by
-        ext w; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]; exact hs_ne w.1
+      have hempty : {w : D'.inNeighborSet v | s₀ w.val = s₁ w.val} = ∅ := by
+        ext w; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]; exact hs_ne w.val
       rw [hempty, Set.ncard_empty]; simp [Nat.not_odd_zero]
   let isZeroBit : V → Prop := fun v ↦
     v ∈ C ∨ IsColliderVert D' p v ∨
       ∃ (k : ℕ) (_ : IsColliderIdx D' p k) (hmem : p.getVert (k + 1) ∈ D'.ancestralClosure C)
-        (t : ℕ), 0 < t ∧ t ≤ (q_fn _ hmem).2.1.length ∧ (q_fn _ hmem).2.1.getVert t = v
+        (t : ℕ), 0 < t ∧ t ≤ (q_fn _ hmem).2.val.length ∧ (q_fn _ hmem).2.val.getVert t = v
   let x₁ : ∀ v, α v := fun v ↦ if isZeroBit v then s₀ v else s₁ v
   have hq_disj := q_disjoint_trail_of_edgeMinimal hD' hab hmin q_fn hp (by simp)
   have hx₁_a : ¬ isZeroBit a := by
@@ -1343,7 +1349,7 @@ theorem exists_isCondProbTableFamily_not_configCondIndep_of_not_dSeparated
           exact hD'.isOriented.not_adj_symm hk.2.1
             (by have := huv; rw [hu, hv, hi, show i = k by omega] at this; exact this)
       · obtain ⟨i, hi, hu_eq, hv_eq⟩ :=
-          adj_of_mem_edges_fwdWalk hD' (q_fn _ hmem').2.2.2.1 huv he
+          adj_of_mem_edges_fwdWalk hD' (q_fn _ hmem').2.property.2.1 huv he
         rcases Nat.eq_zero_or_pos i with rfl | hipos
         · exact hnv (.inr (.inr ⟨k', hk', hmem', 1, Nat.one_pos, hi, hv_eq.symm⟩))
         · exact hq_disj k' hk' hmem' i hipos hi.le
@@ -1355,7 +1361,7 @@ theorem exists_isCondProbTableFamily_not_configCondIndep_of_not_dSeparated
         · exact hq_disj k hk hmem t ht0 htle (hu ▸ SimpleGraph.Walk.getVert_mem_support p i)
         · exact hq_disj k hk hmem t ht0 htle (hu ▸ SimpleGraph.Walk.getVert_mem_support p (i + 1))
       · obtain ⟨i, hi, hu_eq, hv_eq⟩ :=
-          adj_of_mem_edges_fwdWalk hD' (q_fn _ hmem').2.2.2.1 huv he
+          adj_of_mem_edges_fwdWalk hD' (q_fn _ hmem').2.property.2.1 huv he
         rcases Nat.eq_zero_or_pos i with rfl | hipos
         · exact hq_disj k hk hmem t ht0 htle (by
             rw [hu_eq, SimpleGraph.Walk.getVert_zero]
@@ -1378,12 +1384,12 @@ theorem exists_isCondProbTableFamily_not_configCondIndep_of_not_dSeparated
       · have hx1v : x₁ v = s₀ v := by simp [x₁, hvz]
         rw [hx1v]
         suffices hnot_odd :
-            ¬ Odd (Set.ncard {w : D'.inNeighborSet v | x₁ w.1 = s₁ w.1}) by
+            ¬ Odd (Set.ncard {w : D'.inNeighborSet v | x₁ w.val = s₁ w.val}) by
           simp [hnot_odd]
         have hv_red : IsColliderVert D' p v ∨
             ∃ (k : ℕ) (_ : IsColliderIdx D' p k)
               (hmem : p.getVert (k + 1) ∈ D'.ancestralClosure C) (t : ℕ),
-              0 < t ∧ t ≤ (q_fn _ hmem).2.1.length ∧ (q_fn _ hmem).2.1.getVert t = v := by
+              0 < t ∧ t ≤ (q_fn _ hmem).2.val.length ∧ (q_fn _ hmem).2.val.getVert t = v := by
           rcases hvz with hvC | hcol | hq
           · obtain ⟨u, huv⟩ := Digraph.inDegree_pos_iff.mp hvpos
             rcases edge_mem_trail_or_q_of_edgeMinimal hD' hmin q_fn hp huv with
@@ -1406,7 +1412,7 @@ theorem exists_isCondProbTableFamily_not_configCondIndep_of_not_dSeparated
               exact ⟨m - 1, ⟨by omega, hcol.1, hcol.2⟩, by simp [show m - 1 + 1 = m by omega]⟩
             · right
               obtain ⟨i, hi, _, hv_eq⟩ :=
-                adj_of_mem_edges_fwdWalk hD' (q_fn _ hmem').2.2.2.1 huv he
+                adj_of_mem_edges_fwdWalk hD' (q_fn _ hmem').2.property.2.1 huv he
               exact ⟨k', hk', hmem', i + 1, Nat.succ_pos _, hi, hv_eq.symm⟩
           · exact .inl hcol
           · exact .inr hq
@@ -1431,7 +1437,7 @@ theorem exists_isCondProbTableFamily_not_configCondIndep_of_not_dSeparated
           simp [x₁, hnz1, hnz2]
         · have hsing := inNeighborSet_q_eq_singleton hD' hab hmin q_fn hp hk hmem ht0 htle
           rw [card_filter_eq_of_inNeighborSet_singleton s₁ hsing]
-          have hz_prev : isZeroBit ((q_fn _ hmem).2.1.getVert (t - 1)) := by
+          have hz_prev : isZeroBit ((q_fn _ hmem).2.val.getVert (t - 1)) := by
             rcases Nat.eq_or_lt_of_le ht0 with rfl | ht1
             · simp only [Nat.sub_self, SimpleGraph.Walk.getVert_zero]
               exact .inr (.inl ⟨k, hk, rfl⟩)
@@ -1439,7 +1445,7 @@ theorem exists_isCondProbTableFamily_not_configCondIndep_of_not_dSeparated
           simp [x₁, hz_prev, hs_ne]
       · have hx1v : x₁ v = s₁ v := by simp [x₁, hvz]
         rw [hx1v]
-        suffices hodd : Odd (Set.ncard {w : D'.inNeighborSet v | x₁ w.1 = s₁ w.1}) by
+        suffices hodd : Odd (Set.ncard {w : D'.inNeighborSet v | x₁ w.val = s₁ w.val}) by
           simp [hodd]
         obtain ⟨u, huv⟩ := Digraph.inDegree_pos_iff.mp hvpos
         have hsub := inNeighborSet_subsingleton_of_not_isColliderVert hD' hab hmin q_fn hp

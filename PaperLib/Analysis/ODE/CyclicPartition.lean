@@ -57,6 +57,12 @@ differential equations on the circle `ℝ / Lℤ` for `N` agents (`[NeZero N]`),
   `ODE.exists_exp_decay_cyclicWorkload_diff`.
 * `ODE.isCyclicPartitionSol_equitable_witness`, `ODE.isCyclicPartitionSol_decay_witness`,
   `ODE.not_isCyclicPartitionSol_drift_witness`.
+
+## References
+
+* Mengmeng Gao, Dun Zhou, *Dynamics of a class of time-period strongly 2-cooperative system:
+  Integer-valued Lyapunov function and embedding property of limit sets*, arXiv:2401.08137
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

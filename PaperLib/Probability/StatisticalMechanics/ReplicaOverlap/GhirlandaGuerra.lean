@@ -381,17 +381,17 @@ private lemma exists_isReplicaOverlapLaw_defect_two_ne_zero :
       integral_smul_nnreal_measure, integral_dirac, integral_dirac]
     norm_num [NNReal.smul_def, smul_eq_mul]
   let f : Set.Icc (-1 : ℝ) 1 → ℝ := Subtype.val
-  have hf : Measurable f := measurable_subtype_coe
+  have hf : Measurable f := measurable_subtypeVal
   have hprod (k : ℕ) : ∫ Q, f (Q (0, 1)) * f (Q (0, k)) ∂(μ : Measure OverlapArray) = 1 / 2 := by
     rw [eval_m (fun Q ↦ f (Q (0, 1)) * f (Q (0, k)))
       (fun Q ↦ by
         rw [abs_mul]
-        exact (mul_le_mul_of_nonneg_left (abs_le.mpr (Q (0, k)).2) (abs_nonneg _)).trans
-          (by linarith [abs_le.mpr (Q (0, 1)).2]))
+        exact (mul_le_mul_of_nonneg_left (abs_le.mpr (Q (0, k)).property) (abs_nonneg _)).trans
+          (by linarith [abs_le.mpr (Q (0, 1)).property]))
       ((hf.comp (measurable_pi_apply (0, 1))).mul (hf.comp (measurable_pi_apply (0, k))))]
     norm_num [f, Q₀, Q₁, constOverlap]
   have hm1 : ∫ Q, f (Q (0, 1)) ∂(μ : Measure OverlapArray) = 1 / 2 := by
-    rw [eval_m (fun Q ↦ f (Q (0, 1))) (fun Q ↦ abs_le.mpr (Q (0, 1)).2)
+    rw [eval_m (fun Q ↦ f (Q (0, 1))) (fun Q ↦ abs_le.mpr (Q (0, 1)).property)
       (hf.comp (measurable_pi_apply (0, 1)))]
     norm_num [f, Q₀, Q₁, constOverlap]
   refine ⟨μ, isReplicaOverlapLaw_iff.mpr ⟨hexch, hpsd⟩, ?_⟩
@@ -414,9 +414,9 @@ theorem exists_isReplicaOverlapLaw_not_satisfiesGhirlandaGuerra :
   refine ⟨μ, hrep, fun hGG ↦ hne ?_⟩
   exact (satisfiesGhirlandaGuerra_iff.mp hGG) 2 (by omega)
     (fun A ↦ (A (0, 1) : ℝ)) Subtype.val
-    (measurable_subtype_coe.comp (measurable_pi_apply (0, 1)))
-    ⟨1, fun A ↦ abs_le.mpr (A (0, 1)).2⟩
-    measurable_subtype_coe ⟨1, fun x ↦ abs_le.mpr x.2⟩
+    (measurable_subtypeVal.comp (measurable_pi_apply (0, 1)))
+    ⟨1, fun A ↦ abs_le.mpr (A (0, 1)).property⟩
+    measurable_subtypeVal ⟨1, fun x ↦ abs_le.mpr x.property⟩
 
 /-- Positive witness for `SatisfiesAsymptoticGhirlandaGuerra`: a constant sequence of replica
 overlap laws satisfying the exact Ghirlanda–Guerra identities also satisfies them asymptotically. -/
@@ -442,8 +442,8 @@ theorem exists_not_satisfiesAsymptoticGhirlandaGuerra :
   obtain ⟨μ, hrep, hne⟩ := exists_isReplicaOverlapLaw_defect_two_ne_zero
   refine ⟨fun _ ↦ μ, fun _ ↦ hrep, fun hasymp ↦ hne ?_⟩
   let ψ : C(Fin 2 × Fin 2 → Set.Icc (-1 : ℝ) 1, ℝ) :=
-    ⟨fun A ↦ (A (0, 1) : ℝ), continuous_subtype_val.comp (continuous_apply (0, 1))⟩
-  let f : C(Set.Icc (-1 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtype_val⟩
+    ⟨fun A ↦ (A (0, 1) : ℝ), continuous_subtypeVal.comp (continuous_apply (0, 1))⟩
+  let f : C(Set.Icc (-1 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
   have hlim := (satisfiesAsymptoticGhirlandaGuerra_iff.mp hasymp) 2 (by omega) ψ f
   exact tendsto_nhds_unique tendsto_const_nhds hlim
 

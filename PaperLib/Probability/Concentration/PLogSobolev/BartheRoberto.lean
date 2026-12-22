@@ -47,6 +47,11 @@ inequalities on `ℕ` (`p ∈ (0, 2]`) to monotone nondecreasing positive finite
   Barthe–Roberto sufficient criterion for
   `PaperLib.ProbabilityTheory.SatisfiesBirthDeathPLogSobolev` via nondecreasing positive
   finite-jump test functions.
+
+## References
+
+* Bartłomiej Polaczyk, *$P$-log-Sobolev inequalities on $\mathbb{N}$*, arXiv:2309.01263 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -89,6 +89,11 @@ We establish:
   `HahnSeries.not_isDedekindDomain_valuation_integer_rat`,
   `HahnSeries.isPruferDomain_and_not_isNoetherianRing_valuation_integer_rat`: concrete positive and
   negative separation witnesses.
+
+## References
+
+* C. Bakkari, S. Kabbaj, N. Mahdou, *Trivial extensions defined by Prufer conditions*,
+  arXiv:0808.0275 (2008) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -232,11 +237,11 @@ private theorem valuationRing_atPrime_of_span_pair_isUnit {K : Type*} [Field K] 
   refine ⟨fun x y ↦ ?_⟩
   obtain ⟨⟨a₁, s₁⟩, hx⟩ := IsLocalization.surj P.primeCompl x
   obtain ⟨⟨a₂, s₂⟩, hy⟩ := IsLocalization.surj P.primeCompl y
-  let a : R := a₁ * s₂.1
-  let b : R := a₂ * s₁.1
+  let a : R := a₁ * s₂.val
+  let b : R := a₂ * s₁.val
   by_cases hab0 : a = 0 ∧ b = 0
   · obtain ⟨ha0, _⟩ := hab0
-    have hs₂0 : s₂.1 ≠ 0 := nonZeroDivisors.ne_zero (P.primeCompl_le_nonZeroDivisors s₂.2)
+    have hs₂0 : s₂.val ≠ 0 := nonZeroDivisors.ne_zero (P.primeCompl_le_nonZeroDivisors s₂.property)
     have ha₁0 : a₁ = 0 := (mul_eq_zero.mp ha0).resolve_right hs₂0
     obtain ⟨u₁, hu₁⟩ := IsLocalization.map_units (Localization.AtPrime P) s₁
     have hx0 : x = 0 := by
@@ -305,10 +310,10 @@ private theorem valuationRing_atPrime_of_span_pair_isUnit {K : Type*} [Field K] 
     obtain ⟨w₂, hw₂⟩ := IsLocalization.map_units (Localization.AtPrime P) s₂
     let w : (Localization.AtPrime P)ˣ := w₁ * w₂
     have hxw : x * ↑w = algebraMap R (Localization.AtPrime P) a := by
-      change x * (↑w₁ * ↑w₂) = algebraMap R (Localization.AtPrime P) (a₁ * s₂.1)
+      change x * (↑w₁ * ↑w₂) = algebraMap R (Localization.AtPrime P) (a₁ * s₂.val)
       rw [← mul_assoc, hw₁, hx, hw₂, map_mul]
     have hyw : y * ↑w = algebraMap R (Localization.AtPrime P) b := by
-      change y * (↑w₁ * ↑w₂) = algebraMap R (Localization.AtPrime P) (a₂ * s₁.1)
+      change y * (↑w₁ * ↑w₂) = algebraMap R (Localization.AtPrime P) (a₂ * s₁.val)
       rw [mul_comm (w₁ : Localization.AtPrime P) ↑w₂, ← mul_assoc, hw₂, hy, hw₁, map_mul]
     by_cases huP : u ∉ P
     · left
@@ -395,7 +400,7 @@ private theorem isUnit_coeIdeal_of_forall_maximalSpectrum_valuationRing {K : Typ
       PaperLib.Localization.AtPrime.exists_notMem_mem_divColon_of_dvd M (hgdvd a has)
     exact ⟨t, htM, PaperLib.Ideal.mem_divColon_iff.mp hmem⟩
   classical
-  choose t htM htdvd using fun a : s ↦ hex_notMem a.1 a.2
+  choose t htM htdvd using fun a : s ↦ hex_notMem a.val a.property
   let T : R := ∏ a : s, t a
   have hTM : T ∉ M := M.primeCompl.prod_mem fun a _ ↦ htM a
   have hTdvd_gen : ∀ a ∈ s, g ∣ T * a := by
@@ -520,11 +525,11 @@ private theorem isUnit_coeIdeal_of_projective {K : Type*} [Field K] [Algebra R K
     (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr ha0
   have hIne0 : (I : FractionalIdeal R⁰ K) ≠ 0 := FractionalIdeal.coeIdeal_ne_zero.mpr hne
   let aSub : I := ⟨a, haI⟩
-  have hcomm : ∀ (i : I) (y : I), (σ y i) * a = y.1 * (σ aSub i) := by
+  have hcomm : ∀ (i : I) (y : I), (σ y i) * a = y.val * (σ aSub i) := by
     intro i y
-    have heq : y.1 • aSub = a • y := Subtype.ext (mul_comm y.1 a)
+    have heq : y.val • aSub = a • y := Subtype.ext (mul_comm y.val a)
     have hmap := congrArg (fun z : I ↦ σ z i) heq
-    simp only [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at hmap
+    simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at hmap
     linear_combination -hmap
   have hq_inv : ∀ i : I, algebraMap R K (σ aSub i) / algebraMap R K a ∈
       (I : FractionalIdeal R⁰ K)⁻¹ := by
@@ -539,25 +544,25 @@ private theorem isUnit_coeIdeal_of_projective {K : Type*} [Field K] [Algebra R K
         mul_div_cancel_right₀ _ haK0]
     rw [heq]
     exact FractionalIdeal.coe_mem_one R⁰ _
-  have hsum_a : ∑ i ∈ (σ aSub).support, (σ aSub i) * i.1 = a := by
+  have hsum_a : ∑ i ∈ (σ aSub).support, (σ aSub i) * i.val = a := by
     have hlin := congrArg Subtype.val (hσ aSub)
     simpa [Finsupp.linearCombination_apply, Finsupp.sum] using hlin
   have h1_eq : (1 : K) = ∑ i ∈ (σ aSub).support,
-      algebraMap R K i.1 * (algebraMap R K (σ aSub i) / algebraMap R K a) := by
+      algebraMap R K i.val * (algebraMap R K (σ aSub i) / algebraMap R K a) := by
     calc (1 : K) = algebraMap R K a / algebraMap R K a := (div_self haK0).symm
-      _ = (∑ i ∈ (σ aSub).support, algebraMap R K (σ aSub i) * algebraMap R K i.1) *
+      _ = (∑ i ∈ (σ aSub).support, algebraMap R K (σ aSub i) * algebraMap R K i.val) *
             (algebraMap R K a)⁻¹ := by
           rw [← hsum_a, map_sum, div_eq_mul_inv]
           simp only [map_mul]
       _ = ∑ i ∈ (σ aSub).support,
-            algebraMap R K i.1 * (algebraMap R K (σ aSub i) / algebraMap R K a) := by
+            algebraMap R K i.val * (algebraMap R K (σ aSub i) / algebraMap R K a) := by
           rw [Finset.sum_mul]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [div_eq_mul_inv]
           ring
   rw [h1_eq]
   refine Submodule.sum_mem _ fun i _ ↦ ?_
-  exact FractionalIdeal.mul_mem_mul (FractionalIdeal.mem_coeIdeal_of_mem R⁰ i.2) (hq_inv i)
+  exact FractionalIdeal.mul_mem_mul (FractionalIdeal.mem_coeIdeal_of_mem R⁰ i.property) (hq_inv i)
 
 namespace IsPruferDomain
 
@@ -604,7 +609,7 @@ instance (priority := 100) toIsPruferDomain {R : Type*} [CommRing R] [IsDomain R
     [IsBezout R] : IsPruferDomain R where
   isUnit_coeIdeal_of_fg I hfg hne := by
     have : I.IsPrincipal := IsBezout.isPrincipal_of_FG I hfg
-    obtain ⟨g, rfl⟩ := this.1
+    obtain ⟨g, rfl⟩ := this.principal
     have hg : g ≠ 0 := by
       rintro rfl
       exact hne (Ideal.span_singleton_eq_bot.mpr rfl)
@@ -681,19 +686,19 @@ theorem valuationRing_iff_isPruferDomain_and_isLocalRing :
   have hbi : Function.Bijective (algebraMap R (Localization.AtPrime M)) := by
     refine ⟨IsLocalization.injective _ M.primeCompl_le_nonZeroDivisors, fun z ↦ ?_⟩
     obtain ⟨⟨a, s⟩, hz⟩ := IsLocalization.surj M.primeCompl z
-    have hs_unit : IsUnit s.1 := IsLocalRing.notMem_maximalIdeal.mp s.2
+    have hs_unit : IsUnit s.val := IsLocalRing.notMem_maximalIdeal.mp s.property
     obtain ⟨u, hu⟩ := hs_unit
     refine ⟨a * ↑u⁻¹, ?_⟩
-    have hmap_u : IsUnit (algebraMap R (Localization.AtPrime M) s.1) :=
+    have hmap_u : IsUnit (algebraMap R (Localization.AtPrime M) s.val) :=
       IsLocalization.map_units (Localization.AtPrime M) s
     apply hmap_u.mul_left_injective
     calc algebraMap R (Localization.AtPrime M) (a * ↑u⁻¹) *
-            algebraMap R (Localization.AtPrime M) s.1
-        = algebraMap R (Localization.AtPrime M) (a * (↑u⁻¹ * s.1)) := by
+            algebraMap R (Localization.AtPrime M) s.val
+        = algebraMap R (Localization.AtPrime M) (a * (↑u⁻¹ * s.val)) := by
           rw [← map_mul, mul_assoc]
       _ = algebraMap R (Localization.AtPrime M) a := by
           rw [← hu, Units.inv_mul, mul_one]
-      _ = z * algebraMap R (Localization.AtPrime M) s.1 := hz.symm
+      _ = z * algebraMap R (Localization.AtPrime M) s.val := hz.symm
   let e : R ≃+* Localization.AtPrime M := RingEquiv.ofBijective _ hbi
   exact Function.Surjective.valuationRing e.symm.toRingHom e.symm.surjective
 
@@ -815,8 +820,8 @@ instance isPruferDomain [IsPruferDomain R] (S : Subalgebra R K) :
     rw [ValuationRing.iff_isInteger_or_isInteger SQ K]
     intro x
     rcases ValuationRing.isInteger_or_isInteger RP x with ⟨y, rfl⟩ | ⟨y, hy⟩
-    · exact Or.inl ⟨⟨y.1, hle y.2⟩, rfl⟩
-    · exact Or.inr ⟨⟨y.1, hle y.2⟩, hy⟩
+    · exact Or.inl ⟨⟨y.val, hle y.property⟩, rfl⟩
+    · exact Or.inr ⟨⟨y.val, hle y.property⟩, hy⟩
   let eSQ : SQ ≃+* Localization.AtPrime Q :=
     (IsLocalization.algEquiv Q.primeCompl SQ (Localization.AtPrime Q)).toRingEquiv
   exact Function.Surjective.valuationRing eSQ.toRingHom eSQ.surjective
@@ -926,7 +931,7 @@ theorem HahnSeries.not_isNoetherianRing_valuation_integer_rat :
   have hnot_dvd : ∀ n : ℕ, ¬ (x n ∣ x (n + 1)) := by
     intro n ⟨z, hz⟩
     have hval := congrArg (fun a : V ↦ HahnSeries.valuation ℚ ℚ (a : HahnSeries ℚ ℚ)) hz
-    have hz_le : HahnSeries.valuation ℚ ℚ (z : HahnSeries ℚ ℚ) ≤ 1 := z.2
+    have hz_le : HahnSeries.valuation ℚ ℚ (z : HahnSeries ℚ ℚ) ≤ 1 := z.property
     have hmul_le : HahnSeries.valuation ℚ ℚ ((x n * z : V) : HahnSeries ℚ ℚ) ≤
         HahnSeries.valuation ℚ ℚ (x n : HahnSeries ℚ ℚ) := by
       change HahnSeries.valuation ℚ ℚ ((x n : HahnSeries ℚ ℚ) * (z : HahnSeries ℚ ℚ)) ≤ _

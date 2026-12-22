@@ -143,7 +143,7 @@ private lemma eq_empty_of_closed_of_isVertexConnected {k : ℕ} (hconn : G.IsVer
     (hclosed : ∀ x ∈ A, ∀ y, G.Adj x y → y ∈ A ∪ S)
     {b : α} (hb : b ∈ V(G) \ S) (hbA : b ∉ A) : A = ∅ := by
   by_contra hAne
-  obtain ⟨a, haA⟩ := Set.nonempty_iff_ne_empty.mpr hAne
+  obtain ⟨a, haA⟩ := Set.ne_empty_iff_nonempty.mp hAne
   have hreach := (isVertexReachable_iff.mp
     (hconn.isVertexReachable ⟨a, (hA haA).1⟩ ⟨b, hb.1⟩)) hS (hA haA).2 hb.2
   exact hbA (reachable_mem_of_closed hreach haA hclosed)
@@ -192,10 +192,10 @@ private lemma not_connected_deleteVerts_iff {S : Set α} (hne : (V(G) \ S).Nonem
 private lemma degree_eq_ncard_neighborSet (hS : G.Simple) (v : α) :
     G.degree v = {w : α | G.Adj v w}.ncard := by
   let _ := hS; let _ := hS.toLoopless
-  have hex : ∀ e : G.incidenceSet v, ∃ w, G.IsLink e.1 v w := fun e ↦ e.2
+  have hex : ∀ e : G.incidenceSet v, ∃ w, G.IsLink e.val v w := fun e ↦ e.property
   choose f hf using hex
   have hbij : Function.Bijective
-      (fun e : G.incidenceSet v ↦ (⟨f e, ⟨e.1, hf e⟩⟩ : {w | G.Adj v w})) :=
+      (fun e : G.incidenceSet v ↦ (⟨f e, ⟨e.val, hf e⟩⟩ : {w | G.Adj v w})) :=
     ⟨fun e₁ e₂ hEq ↦ by
         have hfw : f e₁ = f e₂ := congrArg Subtype.val hEq
         exact Subtype.ext ((hf e₁).eq (hfw ▸ hf e₂)),
@@ -287,12 +287,12 @@ theorem IsThreeConnSimple.isContractibleEdge_iff_forall_connected_deleteVerts_tr
       · subst hXe; rw [deleteVerts_empty]
         have hconn_u := hall u
         rw [show ({u, v, u} : Set α) = {u, v} by ext w; simp; tauto] at hconn_u
-        exact hconn_u.reachable s.2 t.2
-      · obtain ⟨z, hzX⟩ := Set.nonempty_iff_ne_empty.mpr hXe
+        exact hconn_u.reachable s.property t.property
+      · obtain ⟨z, hzX⟩ := Set.ne_empty_iff_nonempty.mp hXe
         rw [hXsub.eq_singleton_of_mem hzX, ← deleteVerts_triple_eq]
         have hmem : ∀ w : V(G.deleteVerts {u, v}), (w : α) ∉ X →
             (w : α) ∈ V(G.deleteVerts ({u, v, z} : Set α)) := fun w hw ↦ by
-          have hw2 := w.2; rw [hXsub.eq_singleton_of_mem hzX] at hw
+          have hw2 := w.property; rw [hXsub.eq_singleton_of_mem hzX] at hw
           simp only [vertexSet_deleteVerts, mem_sdiff, mem_insert_iff,
             mem_singleton_iff] at hw2 hw ⊢
           tauto
@@ -391,10 +391,10 @@ theorem IsThreeConnSimple.contractEdges_singleton_threeConn [Finite V(G)]
   · change (G.contractEdges {e}).IsVertexReachable 3 s t
     rw [isVertexReachable_iff]
     intro X hX hs ht
-    obtain ⟨x, hxV, hxs⟩ : ∃ x ∈ V(G), G.contractProj {e} x = s.1 := by
-      simpa [vertexSet_contractEdges] using s.2
-    obtain ⟨y, hyV, hyt⟩ : ∃ y ∈ V(G), G.contractProj {e} y = t.1 := by
-      simpa [vertexSet_contractEdges] using t.2
+    obtain ⟨x, hxV, hxs⟩ : ∃ x ∈ V(G), G.contractProj {e} x = s.val := by
+      simpa [vertexSet_contractEdges] using s.property
+    obtain ⟨y, hyV, hyt⟩ : ∃ y ∈ V(G), G.contractProj {e} y = t.val := by
+      simpa [vertexSet_contractEdges] using t.property
     rw [← hxs, ← hyt]
     let S : Set α := {a ∈ V(G) | G.contractProj {e} a ∈ X}
     have hxS : x ∉ S := fun h ↦ hs (hxs ▸ h.2)
@@ -913,11 +913,11 @@ private lemma exists_edgeSep_of_not_isVertexConnected_deleteEdges (h3 : G.IsThre
       exact ⟨fun ⟨h1, h2, h3⟩ ↦ ⟨h1, fun h ↦ h2 ⟨h, h1.1.left_mem⟩, fun h ↦ h3 ⟨h, h1.1.right_mem⟩⟩,
         fun ⟨h1, h2, h3⟩ ↦ ⟨h1, fun h ↦ h2 h.1, fun h ↦ h3 h.1⟩⟩
     rw [hEq] at hc
-    exact hnr' (hc.reachable (by rw [vertexSet_deleteVerts]; exact ⟨s.2, hsS₀⟩)
-      (by rw [vertexSet_deleteVerts]; exact ⟨t.2, htS₀⟩))
+    exact hnr' (hc.reachable (by rw [vertexSet_deleteVerts]; exact ⟨s.property, hsS₀⟩)
+      (by rw [vertexSet_deleteVerts]; exact ⟨t.property, htS₀⟩))
   obtain ⟨A, B, hAsub, hBsub, hAne, hBne, hdisj, hAB, hno⟩ :=
     (not_connected_deleteVerts_iff (G := G.deleteEdges {e})
-      (by rw [vertexSet_deleteEdges]; exact ⟨s, by simpa [vertexSet_deleteEdges] using s.2,
+      (by rw [vertexSet_deleteEdges]; exact ⟨s, by simpa [vertexSet_deleteEdges] using s.property,
         fun h ↦ hsS₀ h.1⟩)).mp hnc
   rw [vertexSet_deleteEdges] at hAsub hBsub hAB
   by_cases hxyAB : x ∈ A ∧ y ∈ B

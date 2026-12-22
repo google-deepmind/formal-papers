@@ -197,16 +197,16 @@ private lemma length_conj_simple_add_two_of_isReflection_of_gt_one {t : W}
     let γ : cs.posGeometricRoots := cs.reflectionOfPosRoot.symm ⟨t, ht⟩
     have hγ_coe : (cs.reflectionOfPosRoot γ : W) = t :=
       congrArg Subtype.val (cs.reflectionOfPosRoot.apply_symm_apply ⟨t, ht⟩)
-    have hγ_ne : γ.1 ≠ Finsupp.single i 1 := fun hsingle ↦ by
+    have hγ_ne : γ.val ≠ Finsupp.single i 1 := fun hsingle ↦ by
       have hγ_eq : γ = ⟨Finsupp.single i 1, cs.single_mem_posGeometricRoots i⟩ :=
         Subtype.ext hsingle
       rw [hγ_eq, cs.reflectionOfPosRoot_single] at hγ_coe
       rw [← hγ_coe, cs.length_simple] at hlen; omega
-    obtain ⟨w, j, hwj⟩ := cs.mem_geometricRoots.mp (cs.mem_posGeometricRoots.mp γ.2).1
+    obtain ⟨w, j, hwj⟩ := cs.mem_geometricRoots.mp (cs.mem_posGeometricRoots.mp γ.property).1
     let γ' : cs.posGeometricRoots :=
-      ⟨M.geometricReflection i γ.1,
-        ((cs.bijOn_simple_posGeometricRoots_sdiff i).mapsTo ⟨γ.2, hγ_ne⟩).1⟩
-    have hγ'_orb : cs.geometricRepresentation (cs.simple i * w) (Finsupp.single j 1) = γ'.1 := by
+      ⟨M.geometricReflection i γ.val,
+        ((cs.bijOn_simple_posGeometricRoots_sdiff i).mapsTo ⟨γ.property, hγ_ne⟩).1⟩
+    have hγ'_orb : cs.geometricRepresentation (cs.simple i * w) (Finsupp.single j 1) = γ'.val := by
       rw [map_mul, mul_apply_eq_comp, cs.geometricRepresentation_simple, hwj]
     have hγ'_coe : (cs.reflectionOfPosRoot γ' : W) = (cs.reflectionOfPosRoot γ : W) := by
       rw [cs.reflectionOfPosRoot_coe_of_eq hγ'_orb, mul_inv_rev, cs.inv_simple]
@@ -216,12 +216,12 @@ private lemma length_conj_simple_add_two_of_isReflection_of_gt_one {t : W}
         _ = cs.simple i * t * cs.simple i := by
               rw [← cs.reflectionOfPosRoot_coe_of_eq hwj, hγ_coe]
         _ = (cs.reflectionOfPosRoot γ : W) := hconj_t.trans hγ_coe.symm
-    have hfix : M.geometricReflection i γ.1 = γ.1 :=
+    have hfix : M.geometricReflection i γ.val = γ.val :=
       congrArg Subtype.val (cs.reflectionOfPosRoot.injective (Subtype.ext hγ'_coe))
-    have hform0 : M.geometricForm γ.1 (Finsupp.single i 1) = 0 := by
+    have hform0 : M.geometricForm γ.val (Finsupp.single i 1) = 0 := by
       rw [M.geometricForm_comm]
       rw [M.geometricReflection_apply] at hfix
-      have hmul0 : 2 * M.geometricForm (Finsupp.single i 1) γ.1 = 0 :=
+      have hmul0 : 2 * M.geometricForm (Finsupp.single i 1) γ.val = 0 :=
         (smul_eq_zero.mp (sub_eq_self.mp hfix)).resolve_right
           (Finsupp.single_ne_zero.mpr one_ne_zero)
       linarith
@@ -552,10 +552,10 @@ section DyerDeodhar
 variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 
 private lemma isReflection_gen {H : Subgroup W} (s : cs.canonicalGenerators H) :
-    cs.IsReflection s.1 := (cs.mem_canonicalGenerators.mp s.2).1
+    cs.IsReflection s.val := (cs.mem_canonicalGenerators.mp s.property).1
 
-private lemma mem_sub_gen {H : Subgroup W} (s : cs.canonicalGenerators H) : s.1 ∈ H :=
-  (cs.mem_canonicalGenerators.mp s.2).2.1
+private lemma mem_sub_gen {H : Subgroup W} (s : cs.canonicalGenerators H) : s.val ∈ H :=
+  (cs.mem_canonicalGenerators.mp s.property).2.1
 
 /-- The Dyer–Deodhar Coxeter matrix on `cs.canonicalGenerators H`, whose `(s, t)`-entry is the
 order of `(s : W) * (t : W)` in `W` (with `0` denoting infinite order). -/
@@ -581,15 +581,15 @@ theorem reflectionSubgroupMatrix_apply (H : Subgroup W) (s t : cs.canonicalGener
 private noncomputable def reflectionSubgroupLiftHom (H : Subgroup W) :
     (cs.reflectionSubgroupMatrix H).Group →* H :=
   (cs.reflectionSubgroupMatrix H).toCoxeterSystem.lift
-    ⟨fun s ↦ ⟨s.1, mem_sub_gen cs s⟩, fun s t ↦ by
-      have hord : orderOf ((⟨s.1, mem_sub_gen cs s⟩ : H) * ⟨t.1, mem_sub_gen cs t⟩) =
+    ⟨fun s ↦ ⟨s.val, mem_sub_gen cs s⟩, fun s t ↦ by
+      have hord : orderOf ((⟨s.val, mem_sub_gen cs s⟩ : H) * ⟨t.val, mem_sub_gen cs t⟩) =
           cs.reflectionSubgroupMatrix H s t := by
         rw [← orderOf_injective H.subtype H.subtype_injective]; rfl
       rw [← hord, pow_orderOf_eq_one]⟩
 
 private lemma reflectionSubgroupLiftHom_simple (H : Subgroup W) (s : cs.canonicalGenerators H) :
     reflectionSubgroupLiftHom cs H ((cs.reflectionSubgroupMatrix H).toCoxeterSystem.simple s) =
-      ⟨s.1, mem_sub_gen cs s⟩ :=
+      ⟨s.val, mem_sub_gen cs s⟩ :=
   CoxeterSystem.lift_apply_simple _ _ s
 
 private lemma coe_reflectionSubgroupLiftHom_wordProd (H : Subgroup W)
@@ -605,7 +605,7 @@ private lemma coe_reflectionSubgroupLiftHom_wordProd (H : Subgroup W)
 
 private def canonicalLeftInvSeq {H : Subgroup W} : List (cs.canonicalGenerators H) → List W
   | [] => []
-  | s :: ω => s.1 :: (canonicalLeftInvSeq ω).map (fun x ↦ s.1 * x * s.1)
+  | s :: ω => s.val :: (canonicalLeftInvSeq ω).map (fun x ↦ s.val * x * s.val)
 
 private lemma length_canonicalLeftInvSeq {H : Subgroup W} (ω : List (cs.canonicalGenerators H)) :
     (canonicalLeftInvSeq cs ω).length = ω.length := by
@@ -622,7 +622,7 @@ private lemma mem_canonicalLeftInvSeq_of_mem_subLeftInversions {H : Subgroup W}
   | nil => simp at ht
   | cons s ω ih =>
     rw [List.map_cons, List.prod_cons,
-      subLeftInversions_mem_canonicalGenerators_mul cs s.2] at ht
+      subLeftInversions_mem_canonicalGenerators_mul cs s.property] at ht
     rcases ht with ⟨ht1, -⟩ | ⟨⟨x, hx, rfl⟩, -⟩
     · rw [Set.mem_singleton_iff] at ht1; subst ht1; exact List.mem_cons_self
     · exact List.mem_cons_of_mem _ (List.mem_map_of_mem (ih hx))
@@ -634,7 +634,7 @@ private lemma getElem?_canonicalLeftInvSeq_mul_prod {H : Subgroup W}
   induction ω generalizing j with
   | nil => simp [canonicalLeftInvSeq]
   | cons s ω ih =>
-    have hs2 : s.1 * s.1 = 1 := (isReflection_gen cs s).mul_self
+    have hs2 : s.val * s.val = 1 := (isReflection_gen cs s).mul_self
     rcases j with _ | j
     · simp only [canonicalLeftInvSeq, List.getElem?_cons_zero, Option.getD_some, List.map_cons,
         List.prod_cons, List.eraseIdx_cons_zero]
@@ -647,33 +647,33 @@ private lemma getElem?_canonicalLeftInvSeq_mul_prod {H : Subgroup W}
         rw [ihj]
       · rw [hopt] at ihj; simp only [Option.map_some, Option.getD_some] at ihj ⊢
         calc
-          (s.1 * x * s.1) * (s.1 * (ω.map Subtype.val).prod)
-              = s.1 * x * (s.1 * s.1) * (ω.map Subtype.val).prod := by group
-          _ = s.1 * (x * (ω.map Subtype.val).prod) := by rw [hs2, mul_one, mul_assoc]
-          _ = s.1 * ((ω.eraseIdx j).map Subtype.val).prod := by rw [ihj]
+          (s.val * x * s.val) * (s.val * (ω.map Subtype.val).prod)
+              = s.val * x * (s.val * s.val) * (ω.map Subtype.val).prod := by group
+          _ = s.val * (x * (ω.map Subtype.val).prod) := by rw [hs2, mul_one, mul_assoc]
+          _ = s.val * ((ω.eraseIdx j).map Subtype.val).prod := by rw [ihj]
 
 private lemma prod_canonicalGenerators_mem (H : Subgroup W) (ω : List (cs.canonicalGenerators H)) :
     (ω.map Subtype.val).prod ∈ H := by
-  rw [← coe_reflectionSubgroupLiftHom_wordProd]; exact (reflectionSubgroupLiftHom cs H _).2
+  rw [← coe_reflectionSubgroupLiftHom_wordProd]; exact (reflectionSubgroupLiftHom cs H _).property
 
 private lemma ncard_subLeftInversions_mul_canonicalGenerator (H : Subgroup W) {w : W} (hw : w ∈ H)
     (s : cs.canonicalGenerators H) :
-    (w * s.1 * w⁻¹ ∈ cs.subLeftInversions H w ∧
-        (cs.subLeftInversions H (w * s.1)).ncard + 1 = (cs.subLeftInversions H w).ncard) ∨
-      (w * s.1 * w⁻¹ ∉ cs.subLeftInversions H w ∧
-        (cs.subLeftInversions H (w * s.1)).ncard = (cs.subLeftInversions H w).ncard + 1) := by
-  have hstep := cs.subLeftInversions_mul_mem_canonicalGenerators hw s.2
+    (w * s.val * w⁻¹ ∈ cs.subLeftInversions H w ∧
+        (cs.subLeftInversions H (w * s.val)).ncard + 1 = (cs.subLeftInversions H w).ncard) ∨
+      (w * s.val * w⁻¹ ∉ cs.subLeftInversions H w ∧
+        (cs.subLeftInversions H (w * s.val)).ncard = (cs.subLeftInversions H w).ncard + 1) := by
+  have hstep := cs.subLeftInversions_mul_mem_canonicalGenerators hw s.property
   have hfin := cs.finite_subLeftInversions H w
-  by_cases hmem : w * s.1 * w⁻¹ ∈ cs.subLeftInversions H w
+  by_cases hmem : w * s.val * w⁻¹ ∈ cs.subLeftInversions H w
   · left; refine ⟨hmem, ?_⟩
-    have hdiff : symmDiff (cs.subLeftInversions H w) {w * s.1 * w⁻¹} =
-        cs.subLeftInversions H w \ {w * s.1 * w⁻¹} := by
+    have hdiff : symmDiff (cs.subLeftInversions H w) {w * s.val * w⁻¹} =
+        cs.subLeftInversions H w \ {w * s.val * w⁻¹} := by
       ext x
       simp only [Set.mem_symmDiff, Set.mem_singleton_iff, Set.mem_sdiff]
       exact ⟨fun h ↦ h.elim id fun ⟨heq, hnot⟩ ↦ absurd (heq ▸ hmem) hnot, fun h ↦ Or.inl h⟩
     rw [hstep, hdiff]; exact Set.ncard_sdiff_singleton_add_one hmem hfin
   · right; refine ⟨hmem, ?_⟩
-    have hdisj : Disjoint (cs.subLeftInversions H w) {w * s.1 * w⁻¹} :=
+    have hdisj : Disjoint (cs.subLeftInversions H w) {w * s.val * w⁻¹} :=
       Set.disjoint_singleton_right.mpr hmem
     rw [hstep, hdisj.symmDiff_eq_sup, Set.union_comm, Set.singleton_union,
       Set.ncard_insert_of_notMem hmem hfin]
@@ -691,9 +691,9 @@ private lemma ncard_subLeftInversions_prod_le (H : Subgroup W)
 
 private lemma exists_word_canonicalGenerators_of_isReflectionSubgroup {H : Subgroup W}
     (hH : cs.IsReflectionSubgroup H) (g : H) :
-    ∃ ω : List (cs.canonicalGenerators H), (ω.map Subtype.val).prod = g.1 := by
-  have hg : g.1 ∈ Subgroup.closure (cs.canonicalGenerators H) := by
-    rw [cs.closure_canonicalGenerators_eq hH]; exact g.2
+    ∃ ω : List (cs.canonicalGenerators H), (ω.map Subtype.val).prod = g.val := by
+  have hg : g.val ∈ Subgroup.closure (cs.canonicalGenerators H) := by
+    rw [cs.closure_canonicalGenerators_eq hH]; exact g.property
   refine Subgroup.closure_induction (p := fun x _ ↦
       ∃ ω : List (cs.canonicalGenerators H), (ω.map Subtype.val).prod = x)
     (fun x hx ↦ ⟨[⟨x, hx⟩], by simp⟩) ⟨[], by simp⟩
@@ -720,7 +720,7 @@ private lemma exists_reduced_word_canonicalGenerators (H : Subgroup W)
     have hw : (ω.map Subtype.val).prod ∈ H := prod_canonicalGenerators_mem cs H ω
     rw [List.map_append, List.prod_append, List.map_singleton, List.prod_singleton]
     rcases ncard_subLeftInversions_mul_canonicalGenerator cs H hw s with ⟨hmem, hdrop⟩ | ⟨-, hinc⟩
-    · have hmem' : (ω.map Subtype.val).prod * s.1 * ((ω.map Subtype.val).prod)⁻¹ ∈
+    · have hmem' : (ω.map Subtype.val).prod * s.val * ((ω.map Subtype.val).prod)⁻¹ ∈
           cs.subLeftInversions H (σ₀.map Subtype.val).prod := by rwa [hprod₀]
       obtain ⟨j, hj_seq, hj_eq⟩ := List.mem_iff_getElem.mp
         (mem_canonicalLeftInvSeq_of_mem_subLeftInversions cs σ₀ hmem')
@@ -739,7 +739,7 @@ private lemma isLeast_ncard_subLeftInversions {H : Subgroup W} (hH : cs.IsReflec
       {n | ∃ ω : List (cs.canonicalGenerators H),
         reflectionSubgroupLiftHom cs H
           ((cs.reflectionSubgroupMatrix H).toCoxeterSystem.wordProd ω) = g ∧ ω.length = n}
-      ((cs.subLeftInversions H g.1).ncard) := by
+      ((cs.subLeftInversions H g.val).ncard) := by
   refine ⟨?_, ?_⟩
   · obtain ⟨ω, hω⟩ := exists_word_canonicalGenerators_of_isReflectionSubgroup cs hH g
     obtain ⟨σ, hσ_prod, hσ_len⟩ := exists_reduced_word_canonicalGenerators cs H ω
@@ -752,11 +752,11 @@ private lemma reflectionSubgroupLiftHom_exchange (H : Subgroup W)
     (ω : List (cs.canonicalGenerators H)) (s : cs.canonicalGenerators H)
     (hmin : (cs.subLeftInversions H
       (reflectionSubgroupLiftHom cs H
-        ((cs.reflectionSubgroupMatrix H).toCoxeterSystem.wordProd ω)).1).ncard = ω.length)
+        ((cs.reflectionSubgroupMatrix H).toCoxeterSystem.wordProd ω)).val).ncard = ω.length)
     (hle : (cs.subLeftInversions H
       (reflectionSubgroupLiftHom cs H
         ((cs.reflectionSubgroupMatrix H).toCoxeterSystem.wordProd ω *
-          (cs.reflectionSubgroupMatrix H).toCoxeterSystem.simple s)).1).ncard ≤ ω.length) :
+          (cs.reflectionSubgroupMatrix H).toCoxeterSystem.simple s)).val).ncard ≤ ω.length) :
     ∃ j < ω.length,
       reflectionSubgroupLiftHom cs H
         ((cs.reflectionSubgroupMatrix H).toCoxeterSystem.wordProd (ω.eraseIdx j)) =
@@ -786,7 +786,7 @@ noncomputable def reflectionSubgroupSystem {H : Subgroup W} (hH : cs.IsReflectio
     CoxeterSystem (cs.reflectionSubgroupMatrix H) H :=
   (cs.reflectionSubgroupMatrix H).toCoxeterSystem.ofExchange
     (reflectionSubgroupLiftHom cs H)
-    (fun g : H ↦ (cs.subLeftInversions H g.1).ncard)
+    (fun g : H ↦ (cs.subLeftInversions H g.val).ncard)
     (fun s t ↦ by
       rw [reflectionSubgroupLiftHom_simple, reflectionSubgroupLiftHom_simple,
         ← orderOf_injective H.subtype H.subtype_injective]; rfl)
@@ -798,7 +798,7 @@ canonical generator `s.1`. -/
 @[simp]
 theorem reflectionSubgroupSystem_simple {H : Subgroup W} (hH : cs.IsReflectionSubgroup H)
     (s : cs.canonicalGenerators H) :
-    ((cs.reflectionSubgroupSystem hH).simple s : W) = s.1 := by
+    ((cs.reflectionSubgroupSystem hH).simple s : W) = s.val := by
   rw [reflectionSubgroupSystem, CoxeterSystem.ofExchange_simple, reflectionSubgroupLiftHom_simple]
 
 /-- A word in `cs.canonicalGenerators H` evaluates in `cs.reflectionSubgroupSystem hH` to the
@@ -815,7 +815,7 @@ the relative left inversion set `cs.subLeftInversions H w.1`. -/
 @[simp]
 theorem reflectionSubgroupSystem_length {H : Subgroup W} (hH : cs.IsReflectionSubgroup H)
     (w : H) :
-    (cs.reflectionSubgroupSystem hH).length w = (cs.subLeftInversions H w.1).ncard := by
+    (cs.reflectionSubgroupSystem hH).length w = (cs.subLeftInversions H w.val).ncard := by
   rw [reflectionSubgroupSystem, CoxeterSystem.length_ofExchange]
 
 /-- Every reflection subgroup of a Coxeter system is itself a Coxeter group. -/
@@ -828,30 +828,30 @@ theorem isCoxeterGroup_of_isReflectionSubgroup {H : Subgroup W} (hH : cs.IsRefle
 @[simp]
 theorem reflectionSubgroupSystem_isReflection_iff {H : Subgroup W}
     (hH : cs.IsReflectionSubgroup H) (t : H) :
-    (cs.reflectionSubgroupSystem hH).IsReflection t ↔ cs.IsReflection t.1 := by
+    (cs.reflectionSubgroupSystem hH).IsReflection t ↔ cs.IsReflection t.val := by
   refine ⟨?_, fun ht ↦ ?_⟩
   · rintro ⟨u, s, rfl⟩
     simpa only [Subgroup.coe_mul, Subgroup.coe_inv, cs.reflectionSubgroupSystem_simple] using
-      (isReflection_gen cs s).conj u.1
-  · suffices ∀ (n : ℕ) (r : H), cs.IsReflection r.1 → cs.length r.1 = n →
+      (isReflection_gen cs s).conj u.val
+  · suffices ∀ (n : ℕ) (r : H), cs.IsReflection r.val → cs.length r.val = n →
         (cs.reflectionSubgroupSystem hH).IsReflection r from
-      this (cs.length t.1) t ht rfl
+      this (cs.length t.val) t ht rfl
     intro n
     induction n using Nat.strong_induction_on with
     | _ n ih =>
       intro r hr hrlen
-      by_cases hcan : cs.subLeftInversions H r.1 = {r.1}
-      · let s : cs.canonicalGenerators H := ⟨r.1, hr, r.2, hcan⟩
+      by_cases hcan : cs.subLeftInversions H r.val = {r.val}
+      · let s : cs.canonicalGenerators H := ⟨r.val, hr, r.property, hcan⟩
         rw [← Subtype.ext (cs.reflectionSubgroupSystem_simple hH s)]
         exact (cs.reflectionSubgroupSystem hH).isReflection_simple s
       · obtain ⟨r₀, hr₀_mem, -, hconj_len, hr_eq⟩ :=
-          noncanonical_reflection_step cs hr r.2 hcan
+          noncanonical_reflection_step cs hr r.property hcan
         have hr₀_refl : cs.IsReflection r₀ := cs.isReflection_of_mem_leftInversions hr₀_mem.1
         let uH : H := ⟨r₀, hr₀_mem.2⟩
-        let r' : H := ⟨r₀ * r.1 * r₀, mul_mem (mul_mem hr₀_mem.2 r.2) hr₀_mem.2⟩
-        have hr'_refl : cs.IsReflection r'.1 := by
+        let r' : H := ⟨r₀ * r.val * r₀, mul_mem (mul_mem hr₀_mem.2 r.property) hr₀_mem.2⟩
+        have hr'_refl : cs.IsReflection r'.val := by
           simpa only [r', hr₀_refl.inv] using hr.conj r₀
-        have hr'_Hrefl := ih (cs.length r'.1) (hrlen ▸ hconj_len) r' hr'_refl rfl
+        have hr'_Hrefl := ih (cs.length r'.val) (hrlen ▸ hconj_len) r' hr'_refl rfl
         have huH_inv : uH⁻¹ = uH :=
           (eq_inv_of_mul_eq_one_left (Subtype.ext hr₀_refl.mul_self)).symm
         rw [show r = uH * r' * uH⁻¹ from Subtype.ext (by rw [huH_inv]; exact hr_eq)]

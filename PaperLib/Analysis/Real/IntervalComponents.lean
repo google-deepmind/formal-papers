@@ -53,6 +53,11 @@ of compact intervals:
   `Real.volume_sdiff_perfectKernel_eq_zero`, `Real.nonempty_perfectKernel_of_volume_pos`,
   `Real.no_isolated_points_perfectKernel`.
 * `MeasureTheory.intervalIntegral_eq_of_eqOn_of_component_eq`.
+
+## References
+
+* Paweł Goldstein, Piotr Hajłasz, *$\mathbf{C^2}$-Lusin approximation of convex functions: one
+  variable case*, arXiv:2505.22975 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -406,7 +411,7 @@ theorem volume_sdiff_perfectKernel_eq_zero (E₀ : Set ℝ) :
   let S : Set (ℚ × ℚ) :=
     {p : ℚ × ℚ | MeasureTheory.volume (Set.Ioo (p.1 : ℝ) (p.2 : ℝ) ∩ E₀) = 0}
   refine MeasureTheory.measure_mono_null (fun x hx ↦ ?_)
-    (MeasureTheory.measure_iUnion_null fun p : S ↦ p.2)
+    (MeasureTheory.measure_iUnion_null fun p : S ↦ p.property)
   obtain ⟨hxE, hxP⟩ := hx
   rw [mem_perfectKernel_iff, not_and] at hxP
   have hex := hxP hxE
@@ -495,7 +500,7 @@ theorem intervalIntegral_eq_of_eqOn_of_component_eq {E : Set ℝ} {t T : ℝ}
   let ι := Option {c : Real.OpenIntervalComponent A // c.snd ≤ x}
   let S : ι → Set ℝ := fun
     | none => Set.Icc t x ∩ E
-    | some c => Set.Ioo c.1.fst c.1.snd
+    | some c => Set.Ioo c.val.fst c.val.snd
   have hS_meas : ∀ i : ι, MeasurableSet (S i) := by
     rintro (_ | c)
     · exact measurableSet_Icc.inter hE_closed.measurableSet
@@ -503,16 +508,16 @@ theorem intervalIntegral_eq_of_eqOn_of_component_eq {E : Set ℝ} {t T : ℝ}
   have hS_disj : Pairwise (Disjoint on S) := by
     rintro (_ | c₁) (_ | c₂) hne
     · exact False.elim (hne rfl)
-    · exact Set.disjoint_left.mpr fun _ hs₁ hs₂ ↦ (c₂.1.subset hs₂).2 hs₁.2
-    · exact Set.disjoint_left.mpr fun _ hs₁ hs₂ ↦ (c₁.1.subset hs₁).2 hs₂.2
+    · exact Set.disjoint_left.mpr fun _ hs₁ hs₂ ↦ (c₂.val.subset hs₂).2 hs₁.2
+    · exact Set.disjoint_left.mpr fun _ hs₁ hs₂ ↦ (c₁.val.subset hs₁).2 hs₂.2
     · exact Real.OpenIntervalComponent.pairwise_disjoint
         (fun h ↦ hne (congrArg some (Subtype.ext h)))
   have hS_union : (⋃ i : ι, S i) = Set.Icc t x := by
     refine Set.Subset.antisymm (Set.iUnion_subset ?_) fun s hs ↦ ?_
     · rintro (_ | c)
       · exact Set.inter_subset_left
-      · have hmem := c.1.mem_Icc_of_subset Set.sdiff_subset
-        exact fun _ hs ↦ ⟨hmem.1.trans hs.1.le, (hs.2.trans_le c.2).le⟩
+      · have hmem := c.val.mem_Icc_of_subset Set.sdiff_subset
+        exact fun _ hs ↦ ⟨hmem.1.trans hs.1.le, (hs.2.trans_le c.property).le⟩
     · by_cases hsE : s ∈ E
       · exact Set.mem_iUnion.mpr ⟨none, hs, hsE⟩
       · have hts : t < s := lt_of_le_of_ne hs.1 (fun h ↦ hsE (h ▸ htE))
@@ -533,13 +538,13 @@ theorem intervalIntegral_eq_of_eqOn_of_component_eq {E : Set ℝ} {t T : ℝ}
   have hterm : ∀ i : ι, ∫ s in S i, g₁ s = ∫ s in S i, g₂ s := by
     rintro (_ | c)
     · exact setIntegral_congr_fun (hS_meas none) (hEq.mono Set.inter_subset_right)
-    · have h1 : ∫ s in Set.Ioo c.1.fst c.1.snd, g₁ s = ∫ s in c.1.fst..c.1.snd, g₁ s := by
-        rw [intervalIntegral.integral_of_le c.1.lt.le]
+    · have h1 : ∫ s in Set.Ioo c.val.fst c.val.snd, g₁ s = ∫ s in c.val.fst..c.val.snd, g₁ s := by
+        rw [intervalIntegral.integral_of_le c.val.lt.le]
         exact setIntegral_congr_set Ioo_ae_eq_Ioc
-      have h2 : ∫ s in Set.Ioo c.1.fst c.1.snd, g₂ s = ∫ s in c.1.fst..c.1.snd, g₂ s := by
-        rw [intervalIntegral.integral_of_le c.1.lt.le]
+      have h2 : ∫ s in Set.Ioo c.val.fst c.val.snd, g₂ s = ∫ s in c.val.fst..c.val.snd, g₂ s := by
+        rw [intervalIntegral.integral_of_le c.val.lt.le]
         exact setIntegral_congr_set Ioo_ae_eq_Ioc
-      exact h1.trans ((hcomp c.1).trans h2.symm)
+      exact h1.trans ((hcomp c.val).trans h2.symm)
   have hint₁ : ∫ s in t..x, g₁ s = ∫ s in Set.Icc t x, g₁ s := by
     rw [intervalIntegral.integral_of_le htx.le]
     exact setIntegral_congr_set Ioc_ae_eq_Icc

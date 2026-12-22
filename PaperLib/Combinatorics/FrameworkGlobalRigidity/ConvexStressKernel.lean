@@ -24,14 +24,19 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `EuclideanGeometry.rank_stressMatrix_eq_of_isStrictlyPosConvex`.
 
 *
-  (`\label{sec:fgr-convex-stress-kernel}`), Step 1 of Connelly (1982), *Invent. Math.* 66,
+, Step 1 of Connelly (1982), *Invent. Math.* 66,
   Theorem 5:
-  * `\label{prop:fgr-convex-cyclic-order}`: `exists_smul_eq_of_areaForm_eq_zero`,
+  * `exists_smul_eq_of_areaForm_eq_zero`,
     `grassmann_plucker_areaForm`, `affineSpan_range_eq_top_of_isStrictlyPosConvex`,
     `areaForm_sub_pos_of_cyclic_lt`, `areaForm_sub_pos_of_lt`.
-  * `\label{thm:fgr-convex-stress-kernel}`:
+  *
     `ker_stressMatrix_eq_range_stressAffineEvalMap_of_isStrictlyPosConvex`,
     `rank_stressMatrix_eq_of_isStrictlyPosConvex`.
+
+## References
+
+* Bryan Chen, Robert Connelly, Anthony Nixon, Louis Theran, *Universal rigidity on the line,
+  point order*, arXiv:2104.01892 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -768,7 +773,7 @@ theorem ker_stressMatrix_eq_range_stressAffineEvalMap_of_isStrictlyPosConvex {n 
       exact ⟨y₂, i₂, hi20.symm, hi21.symm, hy₂_nn, hy₂_i₀, hy₂_i₁, hy2_2, hy₂_not, hy₂_ker⟩
     · push Not at hthird
       obtain ⟨k₀, hk₀_mem⟩ : (Finset.univ \ ({i₀, i₁} : Finset (Fin n))).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hemp
         have hsub : Finset.univ ⊆ ({i₀, i₁} : Finset (Fin n)) :=
           Finset.sdiff_eq_empty_iff_subset.mp hemp
@@ -1141,7 +1146,7 @@ theorem rank_stressMatrix_eq_of_isStrictlyPosConvex {n : ℕ} (hn4 : 4 ≤ n)
     rw [hker, hdim_range]
   have hrn : (stressMatrix ω).rank +
       Module.finrank ℝ (LinearMap.ker (stressMatrix ω).mulVecLin) = n := by
-    simpa [Matrix.rank, Module.finrank_fintype_fun_eq_card] using
+    simpa [Matrix.finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] using
       LinearMap.finrank_range_add_finrank_ker (stressMatrix ω).mulVecLin
   omega
 

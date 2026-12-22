@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Intrinsic-Dimension Matrix Bernstein Inequalities
@@ -596,7 +597,7 @@ private lemma two_div_five_lt_log_two : (2 / 5 : ℝ) < Real.log 2 := by
   rw [Real.lt_log_iff_exp_lt (by norm_num : (0 : ℝ) < 2)]
   have he1 : Real.exp 1 < 3 := Real.exp_one_lt_d9.trans (by norm_num)
   have hpow : (Real.exp (2 / 5 : ℝ)) ^ 5 < (2 : ℝ) ^ 5 := by
-    rw [← Real.exp_nat_mul, show Real.exp ((5 : ℕ) * (2 / 5 : ℝ)) = Real.exp 1 * Real.exp 1 by
+    rw [← Real.exp_natCast_mul, show Real.exp ((5 : ℕ) * (2 / 5 : ℝ)) = Real.exp 1 * Real.exp 1 by
       rw [← Real.exp_add]; norm_num]; nlinarith [Real.exp_pos 1]
   by_contra h; push Not at h; linarith [pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) h 5]
 

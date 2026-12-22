@@ -34,6 +34,11 @@ minimal-discrepancy relation `⪯_min`, and the univariate lexicographic order `
   multiplication by `1 - X^δ`, and equivalence with `PowerSeries.LexLE` in the univariate case.
 * `MvPowerSeries.posPrefix_witness_one`, `MvPowerSeries.posPrefix_absorption_witness`: concrete
   univariate witnesses.
+
+## References
+
+* Ralf Fröberg, *Hilbert series of generic ideals in products of projective spaces*,
+  arXiv:2102.11516 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

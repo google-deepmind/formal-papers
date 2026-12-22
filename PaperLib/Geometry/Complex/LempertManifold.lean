@@ -2,7 +2,7 @@ module
 
 public import PaperLib.Geometry.Complex.KobayashiRoyden
 
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.UniformLimit
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
@@ -36,6 +36,11 @@ open subsets of `E`, developed under standard Lean axioms.
   geometric, topological, and Minkowski-gauge properties of `I_M(p)`.
 * `Complex.isTautManifold_of_bounded_opens`: Montel tautness criterion for bounded open subsets
   `U : Opens E` whose boundary admits a holomorphic disc dichotomy.
+
+## References
+
+* Anand Chavan, *Rigidity of Kobayashi isometries of a class of 2-dimensional Lempert
+  manifolds*, arXiv:2509.05480 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,26 +63,26 @@ compact-open topology on `C(unitBallOpens ℂ, M)` to `g ∈ holomorphicDiscs E 
 def IsTautManifold : Prop :=
   ∀ f : ℕ → ℂ → M, (∀ n, f n ∈ holomorphicDiscs E M) →
     (∀ (K : Set (unitBallOpens ℂ)) (L : Set M), IsCompact K → IsCompact L →
-      ∀ᶠ n in Filter.atTop, Disjoint ((fun z : unitBallOpens ℂ ↦ f n z.1) '' K) L) ∨
+      ∀ᶠ n in Filter.atTop, Disjoint ((fun z : unitBallOpens ℂ ↦ f n z.val) '' K) L) ∨
     ∃ (ψ : ℕ → ℕ) (g : ℂ → M)
-      (hcont_n : ∀ k, Continuous fun z : unitBallOpens ℂ ↦ f (ψ k) z.1)
-      (hcont_g : Continuous fun z : unitBallOpens ℂ ↦ g z.1),
+      (hcont_n : ∀ k, Continuous fun z : unitBallOpens ℂ ↦ f (ψ k) z.val)
+      (hcont_g : Continuous fun z : unitBallOpens ℂ ↦ g z.val),
       StrictMono ψ ∧ g ∈ holomorphicDiscs E M ∧
-      Tendsto (fun k ↦ (⟨fun z ↦ f (ψ k) z.1, hcont_n k⟩ : C(unitBallOpens ℂ, M)))
-        Filter.atTop (𝓝 ⟨fun z ↦ g z.1, hcont_g⟩)
+      Tendsto (fun k ↦ (⟨fun z ↦ f (ψ k) z.val, hcont_n k⟩ : C(unitBallOpens ℂ, M)))
+        Filter.atTop (𝓝 ⟨fun z ↦ g z.val, hcont_g⟩)
 
 /-- Definitional unfolding of `Complex.IsTautManifold`. -/
 theorem isTautManifold_def :
     IsTautManifold E M =
       (∀ f : ℕ → ℂ → M, (∀ n, f n ∈ holomorphicDiscs E M) →
         (∀ (K : Set (unitBallOpens ℂ)) (L : Set M), IsCompact K → IsCompact L →
-          ∀ᶠ n in Filter.atTop, Disjoint ((fun z : unitBallOpens ℂ ↦ f n z.1) '' K) L) ∨
+          ∀ᶠ n in Filter.atTop, Disjoint ((fun z : unitBallOpens ℂ ↦ f n z.val) '' K) L) ∨
         ∃ (ψ : ℕ → ℕ) (g : ℂ → M)
-          (hcont_n : ∀ k, Continuous fun z : unitBallOpens ℂ ↦ f (ψ k) z.1)
-          (hcont_g : Continuous fun z : unitBallOpens ℂ ↦ g z.1),
+          (hcont_n : ∀ k, Continuous fun z : unitBallOpens ℂ ↦ f (ψ k) z.val)
+          (hcont_g : Continuous fun z : unitBallOpens ℂ ↦ g z.val),
           StrictMono ψ ∧ g ∈ holomorphicDiscs E M ∧
-          Tendsto (fun k ↦ (⟨fun z ↦ f (ψ k) z.1, hcont_n k⟩ : C(unitBallOpens ℂ, M)))
-            Filter.atTop (𝓝 ⟨fun z ↦ g z.1, hcont_g⟩)) := by rfl
+          Tendsto (fun k ↦ (⟨fun z ↦ f (ψ k) z.val, hcont_n k⟩ : C(unitBallOpens ℂ, M)))
+            Filter.atTop (𝓝 ⟨fun z ↦ g z.val, hcont_g⟩)) := by rfl
 
 /-- A complex manifold `M` is a **Lempert manifold** (`IsLempertManifold E M`) if it is taut and
 satisfies `l_M = k_M = c_M` on pairs of points and `κ_M = γ_M` on tangent vectors. -/
@@ -105,13 +110,13 @@ theorem isTautManifold_iff :
     IsTautManifold E M ↔
       ∀ f : ℕ → ℂ → M, (∀ n, f n ∈ holomorphicDiscs E M) →
         (∀ (K : Set (unitBallOpens ℂ)) (L : Set M), IsCompact K → IsCompact L →
-          ∀ᶠ n in Filter.atTop, Disjoint ((fun z : unitBallOpens ℂ ↦ f n z.1) '' K) L) ∨
+          ∀ᶠ n in Filter.atTop, Disjoint ((fun z : unitBallOpens ℂ ↦ f n z.val) '' K) L) ∨
         ∃ (ψ : ℕ → ℕ) (g : ℂ → M)
-          (hcont_n : ∀ k, Continuous fun z : unitBallOpens ℂ ↦ f (ψ k) z.1)
-          (hcont_g : Continuous fun z : unitBallOpens ℂ ↦ g z.1),
+          (hcont_n : ∀ k, Continuous fun z : unitBallOpens ℂ ↦ f (ψ k) z.val)
+          (hcont_g : Continuous fun z : unitBallOpens ℂ ↦ g z.val),
           StrictMono ψ ∧ g ∈ holomorphicDiscs E M ∧
-          Tendsto (fun k ↦ (⟨fun z ↦ f (ψ k) z.1, hcont_n k⟩ : C(unitBallOpens ℂ, M)))
-            Filter.atTop (𝓝 ⟨fun z ↦ g z.1, hcont_g⟩) := by rfl
+          Tendsto (fun k ↦ (⟨fun z ↦ f (ψ k) z.val, hcont_n k⟩ : C(unitBallOpens ℂ, M)))
+            Filter.atTop (𝓝 ⟨fun z ↦ g z.val, hcont_g⟩) := by rfl
 
 /-- Characterization of `Complex.IsLempertManifold`. -/
 @[simp, grind =]
@@ -146,11 +151,11 @@ theorem isTautManifold_of_diffeomorph (Φ : M ≃ₘ^∞⟮𝓘(ℂ, E), 𝓘(�
     refine (hdiv K (Φ.symm '' L) hK (hL.image Φ.symm.continuous)).mono fun n hn ↦ ?_
     rw [Set.disjoint_left] at hn ⊢
     rintro y ⟨z, hzK, rfl⟩ hyL
-    exact hn ⟨z, hzK, rfl⟩ ⟨f n z.1, hyL, rfl⟩
+    exact hn ⟨z, hzK, rfl⟩ ⟨f n z.val, hyL, rfl⟩
   · right
-    have hcont_n' : ∀ k, Continuous fun z : unitBallOpens ℂ ↦ f (ψ k) z.1 := fun k ↦ by
+    have hcont_n' : ∀ k, Continuous fun z : unitBallOpens ℂ ↦ f (ψ k) z.val := fun k ↦ by
       simpa only [Function.comp_def, Φ.apply_symm_apply] using Φ.continuous.comp (hcont_n k)
-    have hcont_g' : Continuous fun z : unitBallOpens ℂ ↦ (Φ ∘ g₀) z.1 :=
+    have hcont_g' : Continuous fun z : unitBallOpens ℂ ↦ (Φ ∘ g₀) z.val :=
       Φ.continuous.comp hcont_g₀
     refine ⟨ψ, Φ ∘ g₀, hcont_n', hcont_g', hψ, comp_mem_holomorphicDiscs hΦ hg₀, ?_⟩
     have hcomp : Continuous (fun φ : C(unitBallOpens ℂ, M) ↦
@@ -158,11 +163,11 @@ theorem isTautManifold_of_diffeomorph (Φ : M ≃ₘ^∞⟮𝓘(ℂ, E), 𝓘(�
       ContinuousMap.continuous_postcomp ⟨Φ, Φ.continuous⟩
     have htend' := hcomp.continuousAt.tendsto.comp htend
     have hlim_eq : (⟨Φ, Φ.continuous⟩ : C(M, N)).comp
-        (⟨fun z : unitBallOpens ℂ ↦ g₀ z.1, hcont_g₀⟩ : C(unitBallOpens ℂ, M)) =
-        ⟨fun z ↦ (Φ ∘ g₀) z.1, hcont_g'⟩ := by ext z; rfl
+        (⟨fun z : unitBallOpens ℂ ↦ g₀ z.val, hcont_g₀⟩ : C(unitBallOpens ℂ, M)) =
+        ⟨fun z ↦ (Φ ∘ g₀) z.val, hcont_g'⟩ := by ext z; rfl
     have hfun_eq : ∀ k, (⟨Φ, Φ.continuous⟩ : C(M, N)).comp
-        (⟨fun z : unitBallOpens ℂ ↦ (Φ.symm ∘ f (ψ k)) z.1, hcont_n k⟩ :
-          C(unitBallOpens ℂ, M)) = ⟨fun z ↦ f (ψ k) z.1, hcont_n' k⟩ :=
+        (⟨fun z : unitBallOpens ℂ ↦ (Φ.symm ∘ f (ψ k)) z.val, hcont_n k⟩ :
+          C(unitBallOpens ℂ, M)) = ⟨fun z ↦ f (ψ k) z.val, hcont_n' k⟩ :=
       fun k ↦ by ext z; simp
     rw [hlim_eq] at htend'
     exact htend'.congr hfun_eq
@@ -202,7 +207,7 @@ private lemma exists_subseq_deriv_tendsto_of_isTautManifold [T2Space M] [IsManif
         (𝓝 (tangentSpaceCastModel 𝓘(ℂ, E) (g 0) (holomorphicDiscDeriv E M g))) := by
   let z₀ : unitBallOpens ℂ := ⟨0, zero_mem_unitBallOpens ℂ⟩
   have hnot_div : ¬ ∀ (K : Set (unitBallOpens ℂ)) (L : Set M), IsCompact K → IsCompact L →
-      ∀ᶠ n in atTop, Disjoint ((fun z : unitBallOpens ℂ ↦ f n z.1) '' K) L := fun hdiv ↦ by
+      ∀ᶠ n in atTop, Disjoint ((fun z : unitBallOpens ℂ ↦ f n z.val) '' K) L := fun hdiv ↦ by
     obtain ⟨n, hn⟩ := (hdiv {z₀} {p} isCompact_singleton isCompact_singleton).exists
     exact Set.disjoint_left.mp hn ⟨z₀, rfl, hf0 n⟩ rfl
   obtain ⟨ψ, g, hcont_n, hcont_g, hψ, hg, htend⟩ :=
@@ -231,8 +236,8 @@ private lemma exists_subseq_deriv_tendsto_of_isTautManifold [T2Space M] [IsManif
   have hg_maps_cl : MapsTo g (Metric.closedBall (0 : ℂ) r) e.source :=
     fun ζ hζ ↦ hδ_src (closedBall_subset_ball hr_ltδ hζ)
   let ι : Metric.closedBall (0 : ℂ) r → unitBallOpens ℂ := fun x ↦
-    ⟨x.1, mem_unitBallOpens.mpr (mem_ball_zero_iff.mp (hcl_sub_ball1 x.2))⟩
-  have hι_cont : Continuous ι := continuous_subtype_val.subtype_mk _
+    ⟨x.val, mem_unitBallOpens.mpr (mem_ball_zero_iff.mp (hcl_sub_ball1 x.property))⟩
+  have hι_cont : Continuous ι := continuous_subtypeVal.subtype_mk _
   have : CompactSpace (Metric.closedBall (0 : ℂ) r) :=
     isCompact_iff_compactSpace.mp (isCompact_closedBall 0 r)
   let K : Set (unitBallOpens ℂ) := Set.range ι
@@ -249,12 +254,12 @@ private lemma exists_subseq_deriv_tendsto_of_isTautManifold [T2Space M] [IsManif
       (Metric.closedBall (0 : ℂ) r) := by
     rw [Metric.tendstoUniformlyOn_iff]
     intro ε hε
-    have hloc : ∀ z : K, ∃ ρ > 0, ∀ w ∈ K ∩ Metric.closedBall z.1 ρ,
-        g w.1 ∈ e.source ∩ e ⁻¹' Metric.ball (e (g z.1.1)) (ε / 2) := fun z ↦ by
+    have hloc : ∀ z : K, ∃ ρ > 0, ∀ w ∈ K ∩ Metric.closedBall z.val ρ,
+        g w.val ∈ e.source ∩ e ⁻¹' Metric.ball (e (g z.val.val)) (ε / 2) := fun z ↦ by
       rcases z with ⟨z, ⟨⟨ζ, hζ⟩, rfl⟩⟩
       have hVz : IsOpen (e.source ∩ e ⁻¹' Metric.ball (e (g ζ)) (ε / 2)) :=
         e.continuousOn.isOpen_inter_preimage e.open_source isOpen_ball
-      have hz_mem : (fun w : unitBallOpens ℂ ↦ g w.1) (ι ⟨ζ, hζ⟩) ∈
+      have hz_mem : (fun w : unitBallOpens ℂ ↦ g w.val) (ι ⟨ζ, hζ⟩) ∈
           e.source ∩ e ⁻¹' Metric.ball (e (g ζ)) (ε / 2) :=
         ⟨hg_maps_cl hζ, mem_ball_self (half_pos hε)⟩
       obtain ⟨ρ₀, hρ₀, hball₀⟩ := Metric.mem_nhds_iff.mp
@@ -262,16 +267,16 @@ private lemma exists_subseq_deriv_tendsto_of_isTautManifold [T2Space M] [IsManif
       exact ⟨ρ₀ / 2, half_pos hρ₀, fun w hw ↦
         hball₀ (closedBall_subset_ball (half_lt_self hρ₀) hw.2)⟩
     choose ρ hρ_pos hρ_maps using hloc
-    obtain ⟨s, hs_cov⟩ := hK_cpt.elim_finite_subcover (fun z : K ↦ Metric.ball z.1 (ρ z))
+    obtain ⟨s, hs_cov⟩ := hK_cpt.elim_finite_subcover (fun z : K ↦ Metric.ball z.val (ρ z))
       (fun _ ↦ isOpen_ball) (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, mem_ball_self (hρ_pos ⟨z, hz⟩)⟩)
     have hev_all : ∀ᶠ k in atTop, ∀ z ∈ s,
-        MapsTo (fun w : unitBallOpens ℂ ↦ f (ψ k) w.1) (K ∩ Metric.closedBall z.1 (ρ z))
-          (e.source ∩ e ⁻¹' Metric.ball (e (g z.1.1)) (ε / 2)) := by
+        MapsTo (fun w : unitBallOpens ℂ ↦ f (ψ k) w.val) (K ∩ Metric.closedBall z.val (ρ z))
+          (e.source ∩ e ⁻¹' Metric.ball (e (g z.val.val)) (ε / 2)) := by
       rw [Finset.eventually_all]
       intro z _
-      have hWz : IsCompact (K ∩ Metric.closedBall z.1 (ρ z)) :=
+      have hWz : IsCompact (K ∩ Metric.closedBall z.val (ρ z)) :=
         hK_cpt.inter_right isClosed_closedBall
-      have hVz : IsOpen (e.source ∩ e ⁻¹' Metric.ball (e (g z.1.1)) (ε / 2)) :=
+      have hVz : IsOpen (e.source ∩ e ⁻¹' Metric.ball (e (g z.val.val)) (ε / 2)) :=
         e.continuousOn.isOpen_inter_preimage e.open_source isOpen_ball
       exact ContinuousMap.tendsto_nhds_compactOpen.mp htend _ hWz _ hVz (hρ_maps z)
     refine hev_all.mono fun k hk ζ hζ ↦ ?_
@@ -279,10 +284,10 @@ private lemma exists_subseq_deriv_tendsto_of_isTautManifold [T2Space M] [IsManif
       ⟨ζ, mem_unitBallOpens.mpr (mem_ball_zero_iff.mp (hcl_sub_ball1 hζ))⟩
     have hwK : w ∈ K := ⟨⟨ζ, hζ⟩, rfl⟩
     obtain ⟨z, hzs, hw_ball⟩ := mem_iUnion₂.mp (hs_cov hwK)
-    have hwW : w ∈ K ∩ Metric.closedBall z.1 (ρ z) := ⟨hwK, ball_subset_closedBall hw_ball⟩
+    have hwW : w ∈ K ∩ Metric.closedBall z.val (ρ z) := ⟨hwK, ball_subset_closedBall hw_ball⟩
     have hgw := mem_ball'.mp ((hρ_maps z w hwW).2)
     have hfw := mem_ball'.mp ((hk z hzs hwW).2)
-    have hd := (dist_triangle_left (e (g ζ)) (e (f (ψ k) ζ)) (e (g z.1.1))).trans_lt
+    have hd := (dist_triangle_left (e (g ζ)) (e (f (ψ k) ζ)) (e (g z.val.val))).trans_lt
       (add_lt_add hgw hfw)
     simpa only [add_halves] using hd
   have hchart_md : ∀ {h : ℂ → M}, h ∈ holomorphicDiscs E M →
@@ -683,7 +688,7 @@ theorem isTautManifold_of_bounded_opens {E : Type*} [NormedAddCommGroup E]
   rw [isTautManifold_iff]
   intro f hf
   by_cases hdiv : ∀ (K : Set (unitBallOpens ℂ)) (L : Set U), IsCompact K → IsCompact L →
-      ∀ᶠ n in atTop, Disjoint (Set.image (fun z : unitBallOpens ℂ ↦ f n z.1) K) L
+      ∀ᶠ n in atTop, Disjoint (Set.image (fun z : unitBallOpens ℂ ↦ f n z.val) K) L
   · exact Or.inl hdiv
   · refine Or.inr ?_
     push Not at hdiv
@@ -692,20 +697,20 @@ theorem isTautManifold_of_bounded_opens {E : Type*} [NormedAddCommGroup E]
     let F : ℕ → ℂ → E := fun n z ↦ (f n z : E)
     have hF_holo : ∀ n, DifferentiableOn ℂ (F n) (Metric.ball (0 : ℂ) 1) := fun n z hz ↦ by
       have hfn := (mem_holomorphicDiscs_iff.mp (hf n)).mdifferentiableAt (isOpen_ball.mem_nhds hz)
-      have hv := ((contMDiff_subtype_val (U := U)).mdifferentiable one_ne_zero (f n z)).comp z hfn
+      have hv := ((contMDiff_subtypeVal (U := U)).mdifferentiable one_ne_zero (f n z)).comp z hfn
       exact (mdifferentiableAt_iff_differentiableAt.mp hv).differentiableWithinAt
     obtain ⟨α, hα, hhit⟩ := Filter.extraction_of_frequently_atTop hfreq
     have hFα_lbdd : IsLocallyBoundedOn (fun m ↦ F (α m)) (Metric.ball (0 : ℂ) 1) :=
       isLocallyBoundedOn_of_forall_norm_le (C := max R 0) fun m z _ ↦
-        (mem_closedBall_zero_iff.mp (hR (f (α m) z).2)).trans (le_max_left R 0)
+        (mem_closedBall_zero_iff.mp (hR (f (α m) z).property)).trans (le_max_left R 0)
     obtain ⟨β, gE, hβ, hgE_holo, hgE_lu⟩ := montel isOpen_ball (fun m ↦ hF_holo (α m)) hFα_lbdd
     have hgE_unif : ∀ K ⊆ Metric.ball (0 : ℂ) 1, IsCompact K →
         TendstoUniformlyOn (fun k ↦ F (α (β k))) gE atTop K := fun K hKb hK ↦
       (tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hK).mp (hgE_lu.mono hKb)
     have hgE_cl : ∀ z ∈ Metric.ball (0 : ℂ) 1, gE z ∈ closure (U : Set E) := fun z hz ↦
-      mem_closure_of_tendsto (hgE_lu.tendsto_at hz) (Eventually.of_forall fun k ↦ (f _ z).2)
+      mem_closure_of_tendsto (hgE_lu.tendsto_at hz) (Eventually.of_forall fun k ↦ (f _ z).property)
     have hex_in_U : ∃ z₀ ∈ Metric.ball (0 : ℂ) 1, gE z₀ ∈ (U : Set E) := by
-      have hhit_β : ∀ k, ∃ z ∈ K₀, f (α (β k)) z.1 ∈ L₀ := fun k ↦ by
+      have hhit_β : ∀ k, ∃ z ∈ K₀, f (α (β k)) z.val ∈ L₀ := fun k ↦ by
         obtain ⟨y, ⟨z, hzK, rfl⟩, hyL⟩ := Set.not_disjoint_iff.mp (hhit (β k))
         exact ⟨z, hzK, hyL⟩
       choose zk hzk_K hzk_L using hhit_β
@@ -713,30 +718,30 @@ theorem isTautManifold_of_bounded_opens {E : Type*} [NormedAddCommGroup E]
       obtain ⟨w_lim, -, δ, hδ, hw_tend⟩ := hL₀.tendsto_subseq fun j ↦ hzk_L (γ j)
       have hK₀_sub :
           Set.image (Subtype.val : unitBallOpens ℂ → ℂ) K₀ ⊆ Metric.ball (0 : ℂ) 1 := by
-        rintro _ ⟨w, -, rfl⟩; exact mem_ball_zero_iff.mpr (mem_unitBallOpens.mp w.2)
-      have hunif_K₀ := hgE_unif _ hK₀_sub (hK₀.image continuous_subtype_val)
-      have hz_b : z_lim.1 ∈ Metric.ball (0 : ℂ) 1 :=
-        mem_ball_zero_iff.mpr (mem_unitBallOpens.mp z_lim.2)
-      have hlim_gE : Tendsto (fun j ↦ F (α (β (γ (δ j)))) (zk (γ (δ j))).1) atTop
-          (𝓝 (gE z_lim.1)) := by
+        rintro _ ⟨w, -, rfl⟩; exact mem_ball_zero_iff.mpr (mem_unitBallOpens.mp w.property)
+      have hunif_K₀ := hgE_unif _ hK₀_sub (hK₀.image continuous_subtypeVal)
+      have hz_b : z_lim.val ∈ Metric.ball (0 : ℂ) 1 :=
+        mem_ball_zero_iff.mpr (mem_unitBallOpens.mp z_lim.property)
+      have hlim_gE : Tendsto (fun j ↦ F (α (β (γ (δ j)))) (zk (γ (δ j))).val) atTop
+          (𝓝 (gE z_lim.val)) := by
         refine Metric.tendsto_nhds.mpr fun ε hε ↦ ?_
-        have hgE_cont : ContinuousAt gE z_lim.1 :=
+        have hgE_cont : ContinuousAt gE z_lim.val :=
           (hgE_holo.differentiableAt (isOpen_ball.mem_nhds hz_b)).continuousAt
-        have hz_sub_tend : Tendsto (fun j ↦ (zk (γ (δ j))).1) atTop (𝓝 z_lim.1) :=
-          continuous_subtype_val.continuousAt.tendsto.comp (hz_tend.comp hδ.tendsto_atTop)
+        have hz_sub_tend : Tendsto (fun j ↦ (zk (γ (δ j))).val) atTop (𝓝 z_lim.val) :=
+          continuous_subtypeVal.continuousAt.tendsto.comp (hz_tend.comp hδ.tendsto_atTop)
         have hev1 := hz_sub_tend.eventually
           (Metric.tendsto_nhds.mp hgE_cont (ε / 2) (half_pos hε))
         have hev2 := (hγ.comp hδ).tendsto_atTop.eventually
           (Metric.tendstoUniformlyOn_iff.mp hunif_K₀ (ε / 2) (half_pos hε))
         filter_upwards [hev1, hev2] with j hj1 hj2
-        have hd2 : dist (F (α (β (γ (δ j)))) (zk (γ (δ j))).1) (gE (zk (γ (δ j))).1) <
+        have hd2 : dist (F (α (β (γ (δ j)))) (zk (γ (δ j))).val) (gE (zk (γ (δ j))).val) <
             ε / 2 := by
-          rw [dist_comm]; exact hj2 (zk (γ (δ j))).1 ⟨zk (γ (δ j)), hzk_K _, rfl⟩
+          rw [dist_comm]; exact hj2 (zk (γ (δ j))).val ⟨zk (γ (δ j)), hzk_K _, rfl⟩
         simpa only [add_halves] using
-          (dist_triangle _ (gE (zk (γ (δ j))).1) (gE z_lim.1)).trans_lt (add_lt_add hd2 hj1)
-      have hw_E : Tendsto (fun j ↦ F (α (β (γ (δ j)))) (zk (γ (δ j))).1) atTop
-          (𝓝 (w_lim : E)) := continuous_subtype_val.continuousAt.tendsto.comp hw_tend
-      exact ⟨z_lim.1, hz_b, (tendsto_nhds_unique hlim_gE hw_E) ▸ w_lim.2⟩
+          (dist_triangle _ (gE (zk (γ (δ j))).val) (gE z_lim.val)).trans_lt (add_lt_add hd2 hj1)
+      have hw_E : Tendsto (fun j ↦ F (α (β (γ (δ j)))) (zk (γ (δ j))).val) atTop
+          (𝓝 (w_lim : E)) := continuous_subtypeVal.continuousAt.tendsto.comp hw_tend
+      exact ⟨z_lim.val, hz_b, (tendsto_nhds_unique hlim_gE hw_E) ▸ w_lim.property⟩
     have hgE_in_U : ∀ z ∈ Metric.ball (0 : ℂ) 1, gE z ∈ (U : Set E) := by
       rcases hmax gE hgE_holo hgE_cl with hall | hnone
       · exact hall
@@ -747,18 +752,18 @@ theorem isTautManifold_of_bounded_opens {E : Type*} [NormedAddCommGroup E]
     let ψ : ℕ → ℕ := α ∘ β
     refine ⟨ψ, g, fun k ↦ continuous_unitBallOpens_of_mem_holomorphicDiscs (hf (ψ k)),
       continuous_unitBallOpens_of_mem_holomorphicDiscs hg_disc, hα.comp hβ, hg_disc, ?_⟩
-    rw [(ContinuousMap.isEmbedding_postcomp ⟨Subtype.val, continuous_subtype_val⟩
+    rw [(ContinuousMap.isEmbedding_postcomp ⟨Subtype.val, continuous_subtypeVal⟩
       IsEmbedding.subtypeVal).tendsto_nhds_iff,
       ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn]
     intro K hK
     have hK_sub : Set.image (Subtype.val : unitBallOpens ℂ → ℂ) K ⊆ Metric.ball (0 : ℂ) 1 := by
-      rintro _ ⟨w, -, rfl⟩; exact mem_ball_zero_iff.mpr (mem_unitBallOpens.mp w.2)
-    have hunif := hgE_unif _ hK_sub (hK.image continuous_subtype_val)
+      rintro _ ⟨w, -, rfl⟩; exact mem_ball_zero_iff.mpr (mem_unitBallOpens.mp w.property)
+    have hunif := hgE_unif _ hK_sub (hK.image continuous_subtypeVal)
     rw [Metric.tendstoUniformlyOn_iff] at hunif ⊢
     intro ε hε
     refine (hunif ε hε).mono fun k hk w hw ↦ ?_
-    have hw_lt : ‖w.1‖ < 1 := mem_unitBallOpens.mp w.2
-    simpa [Function.comp_apply, hg_val w.1 hw_lt, F, ψ] using hk w.1 ⟨w, hw, rfl⟩
+    have hw_lt : ‖w.val‖ < 1 := mem_unitBallOpens.mp w.property
+    simpa [Function.comp_apply, hg_val w.val hw_lt, F, ψ] using hk w.val ⟨w, hw, rfl⟩
 
 end BoundedOpensTautness
 

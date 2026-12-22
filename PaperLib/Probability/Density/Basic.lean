@@ -65,6 +65,12 @@ core measure-theoretic, probabilistic, and Fourier-analytic API.
   `ProbabilityTheory.densityMax_uniformMeasure_zero_two`,
   `ProbabilityTheory.densityEssSup_dirac_zero`: uniform-law evaluations and positive/negative
   benchmark witnesses.
+
+## References
+
+* Sergey G. Bobkov, Alexey A. Naumov, Vladimir V. Ulyanov, *Two-sided inequalities for the
+  density function's maximum of weighted sum of chi-square variables*, arXiv:2012.10747 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -393,7 +399,7 @@ theorem densityEssSup_withDensity_of_continuousOn_Ioi {p : ℝ → ℝ}
     ENNReal.ofReal_eq_coe_nnreal (hp_nn x)
   have hq_cont : ContinuousOn q (Set.Ioi 0) :=
     continuousOn_iff_continuous_domRestrict.mpr
-      ((continuousOn_iff_continuous_domRestrict.mp hp_cont).subtype_mk fun _ ↦ hp_nn _)
+      ((continuousOn_iff_continuous_domRestrict.mp hp_cont).nnRealMk fun _ ↦ hp_nn _)
   have hq_zero : ∀ x ≤ 0, q x = 0 := fun x hx ↦ NNReal.eq (hp_zero x hx)
   have hq_meas : Measurable fun x ↦ (q x : ℝ≥0∞) := by
     have hpiece : (fun x ↦ (q x : ℝ≥0∞)) = (Set.Ioi (0 : ℝ)).piecewise
@@ -470,7 +476,7 @@ theorem densityEssSup_withDensity_of_continuous {p : ℝ → ℝ} (hp_cont : Con
   let q : ℝ → ℝ≥0 := fun x ↦ ⟨p x, hp_nn x⟩
   have hq_eq : (fun x ↦ ENNReal.ofReal (p x)) = fun x ↦ (q x : ℝ≥0∞) :=
     funext fun x ↦ ENNReal.ofReal_eq_coe_nnreal (hp_nn x)
-  have hq_cont : Continuous q := hp_cont.subtype_mk hp_nn
+  have hq_cont : Continuous q := hp_cont.nnRealMk hp_nn
   have hq_meas : AEMeasurable (fun x ↦ (q x : ℝ≥0∞)) volume :=
     (ENNReal.continuous_coe.comp hq_cont).measurable.aemeasurable
   simp_rw [hq_eq]

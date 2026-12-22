@@ -5,6 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import PaperLib.NumericalAnalysis.TimeIntegration.RungeKutta
 public import TauCeti.Analysis.Semigroups.Group.Basic
 
@@ -90,6 +91,9 @@ All theorems in this module are proved unconditionally under standard Lean axiom
   Numerical Analysis **5** (1968), 506–517, doi:10.1137/0705041.
 * H. Yoshida, *Construction of higher order symplectic integrators*, Physics Letters A **150**
   (1990), 262–268, doi:10.1016/0375-9601(90)90092-3.
+* Siqi Wei, Victoria Guenter, Raymond J. Spiteri, *Improving the stability and efficiency of
+  high-order operator-splitting methods*, arXiv:2501.02310 (2025) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -370,11 +374,11 @@ theorem lieTrotterTwoSplit_subintegrationCount : lieTrotterTwoSplit.subintegrati
 /-- The 2-stage second-order Strang two-split method (`α^[1] = (1/2, 1/2)`, `α^[2] = (1, 0)`). -/
 @[expose] noncomputable def strangTwoSplit : TwoSplitMethod 2 where
   weights1 := fun _ ↦ 1 / 2
-  weights2 := fun k ↦ match k.1 with | 0 => 1 | _ => 0
+  weights2 := fun k ↦ match k.val with | 0 => 1 | _ => 0
 
 /-- Definitional unfolding of `strangTwoSplit`. -/
 lemma strangTwoSplit_def :
-    strangTwoSplit = ⟨fun _ ↦ 1 / 2, fun k ↦ match k.1 with | 0 => 1 | _ => 0⟩ := rfl
+    strangTwoSplit = ⟨fun _ ↦ 1 / 2, fun k ↦ match k.val with | 0 => 1 | _ => 0⟩ := rfl
 
 /-- First-slot weight formula for `strangTwoSplit`. -/
 @[simp, grind =] lemma strangTwoSplit_weights1 (k : Fin 2) :

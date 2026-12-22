@@ -34,6 +34,11 @@ sectorial exponential decay.
   `Combinatorics.Analytic.differentiableOn_dyadicOscillatorySum`.
 - `Combinatorics.Analytic.flajolet_prodinger_dyadic_harmonic_asymptotic`,
   `Combinatorics.Analytic.flajolet_prodinger_two_mul_dyadicHarmonicSum`.
+
+## References
+
+* Helmut Prodinger, *Weighted unary-binary trees, Hex-trees, marked ordered trees, and related
+  structures*, arXiv:2106.14782 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,15 +63,15 @@ theorem dyadicMellinPole_def (k : ℤ) :
 w^{-\chi_k}$. -/
 noncomputable def dyadicOscillatorySum (w : ℂ) : ℂ :=
   ∑' k : {k : ℤ // k ≠ 0},
-    Complex.Gamma (dyadicMellinPole k.1) * riemannZeta (dyadicMellinPole k.1) *
-      w ^ (-dyadicMellinPole k.1)
+    Complex.Gamma (dyadicMellinPole k.val) * riemannZeta (dyadicMellinPole k.val) *
+      w ^ (-dyadicMellinPole k.val)
 
 /-- Definitional expansion of `dyadicOscillatorySum`. -/
 theorem dyadicOscillatorySum_def (w : ℂ) :
     dyadicOscillatorySum w =
       ∑' k : {k : ℤ // k ≠ 0},
-        Complex.Gamma (dyadicMellinPole k.1) * riemannZeta (dyadicMellinPole k.1) *
-          w ^ (-dyadicMellinPole k.1) := by
+        Complex.Gamma (dyadicMellinPole k.val) * riemannZeta (dyadicMellinPole k.val) *
+          w ^ (-dyadicMellinPole k.val) := by
   rfl
 
 private lemma summable_int_exp_neg_abs {κ : ℝ} (hκ : 0 < κ) :
@@ -74,7 +79,7 @@ private lemma summable_int_exp_neg_abs {κ : ℝ} (hκ : 0 < κ) :
   have hnat : Summable fun m : ℕ ↦ Real.exp (-κ * (m : ℝ)) :=
     (summable_geometric_of_lt_one (Real.exp_pos (-κ)).le
       (Real.exp_lt_one_iff.mpr (by linarith))).congr
-      fun m ↦ by rw [← Real.exp_nat_mul]; ring_nf
+      fun m ↦ by rw [← Real.exp_natCast_mul]; ring_nf
   exact Summable.of_nat_of_neg
     (hnat.congr fun m ↦ by
       rw [Int.cast_natCast, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) m)])
@@ -184,7 +189,7 @@ private lemma mellin_dyadicHarmonicSum_eq {s : ℂ} (hs : 1 < s.re) :
     let f : ℕ × ℕ → ℂ := fun jk ↦ (Complex.exp (-(t : ℂ))) ^ ((jk.2 + 1) * 2 ^ (jk.1 + 1))
     have hf_eq : (fun jk : ℕ × ℕ ↦ (1 : ℂ) * (Real.exp (-p jk * t) : ℂ)) = f := by
       ext ⟨j, k⟩; dsimp [f, p]
-      rw [one_mul, ← Complex.exp_nat_mul, Complex.ofReal_exp]; congr 1; push_cast; ring
+      rw [one_mul, ← Complex.exp_natCast_mul, Complex.ofReal_exp]; congr 1; push_cast; ring
     rw [hf_eq]
     have hmaj : Summable fun jk : ℕ × ℕ ↦
         ‖Complex.exp (-(t : ℂ))‖ ^ jk.1 * ‖Complex.exp (-(t : ℂ))‖ ^ jk.2 :=
@@ -243,11 +248,11 @@ private lemma mellin_dyadicHarmonicSum_eq {s : ℂ} (hs : 1 < s.re) :
       dsimp [p]
       have hk_nn : (0 : ℝ) ≤ k + 1 := by positivity
       have hj_pos : (0 : ℝ) < (2 : ℝ) ^ (j + 1) := by positivity
-      rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hk_nn hj_pos.le]
+      rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow hk_nn]
       have hpow2 : (((2 : ℝ) ^ (j + 1) : ℝ) : ℂ) ^ s = ((2 : ℂ) ^ s) ^ (j + 1) := by
         rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hj_pos.ne'),
           ← Complex.ofReal_log hj_pos.le, Real.log_pow, Complex.cpow_def_of_ne_zero two_ne_zero,
-          ← Complex.exp_nat_mul, ← Complex.ofReal_ofNat, ← Complex.ofReal_log zero_le_two]
+          ← Complex.exp_natCast_mul, ← Complex.ofReal_ofNat, ← Complex.ofReal_log zero_le_two]
         congr 1; push_cast; ring
       have hinv2 : (((2 : ℂ) ^ s) ^ (j + 1))⁻¹ = ((2 : ℂ) ^ (-s)) ^ (j + 1) := by
         rw [← inv_pow, ← Complex.cpow_neg]
@@ -442,7 +447,7 @@ private lemma two_cpow_mul_integral_Ioc_half_one (s : ℂ) :
       conv_rhs => rw [show s = 1 + (s - 1) by ring, Complex.cpow_add _ _ hφ_ne, Complex.cpow_one]
     have h2c : (2 : ℂ) = ((2 : ℝ) : ℂ) := by norm_num
     rw [mul_assoc ((2 : ℂ) ^ s), h1, h2c,
-      ← Complex.mul_cpow_ofReal_nonneg zero_le_two hφ_pos.le,
+      ← Complex.ofReal_mul_cpow zero_le_two,
       ← Complex.ofReal_mul, show ((2 * φ x : ℝ) : ℂ) = (2 : ℂ) * (φ x : ℂ) by push_cast; rfl,
       h2φ, Complex.cpow_def_of_ne_zero (Complex.exp_ne_zero _)]
     have hlog_exp : Complex.log (Complex.exp ((x : ℂ) * Real.log 2)) = (x : ℂ) * Real.log 2 := by
@@ -601,7 +606,7 @@ private lemma periodicCore_dyadic_integral_eq {s : ℂ}
         rw [← dyadicPeriodicCore_two_mul (by simp [hx2_pos]), h2x_eq]
       have hpow : (2 : ℂ) ^ (s - 1) * ((2⁻¹ * x : ℝ) : ℂ) ^ (s - 1) = (x : ℂ) ^ (s - 1) := by
         have h2c : (2 : ℂ) = ((2 : ℝ) : ℂ) := by norm_num
-        rw [h2c, ← Complex.mul_cpow_ofReal_nonneg zero_le_two hx2_pos.le,
+        rw [h2c, ← Complex.ofReal_mul_cpow zero_le_two,
           ← Complex.ofReal_mul, show ((2 * (2⁻¹ * x) : ℝ) : ℂ) = (x : ℂ) by push_cast; ring]
       rw [← mul_assoc, hpow, hcore]
     have hmul := congrArg ((2 : ℂ) ^ (s - 1) * ·) hcomp
@@ -938,11 +943,11 @@ theorem summable_norm_dyadicOscillatoryTerm_of_arg_le {θ₀ : ℝ}
     (hθ₀_nonneg : 0 ≤ θ₀) (hθ₀_lt : θ₀ < Real.pi / 2) :
     ∃ C > 0, ∃ κ > 0, ∀ ⦃w : ℂ⦄, 0 < w.re → |w.arg| ≤ θ₀ →
       (∀ k : {k : ℤ // k ≠ 0},
-        ‖Complex.Gamma (dyadicMellinPole k.1) * riemannZeta (dyadicMellinPole k.1) *
-          w ^ (-dyadicMellinPole k.1)‖ ≤ C * Real.exp (-κ * |(k.1 : ℝ)|)) ∧
+        ‖Complex.Gamma (dyadicMellinPole k.val) * riemannZeta (dyadicMellinPole k.val) *
+          w ^ (-dyadicMellinPole k.val)‖ ≤ C * Real.exp (-κ * |(k.val : ℝ)|)) ∧
       Summable fun k : {k : ℤ // k ≠ 0} ↦
-        ‖Complex.Gamma (dyadicMellinPole k.1) * riemannZeta (dyadicMellinPole k.1) *
-          w ^ (-dyadicMellinPole k.1)‖ := by
+        ‖Complex.Gamma (dyadicMellinPole k.val) * riemannZeta (dyadicMellinPole k.val) *
+          w ^ (-dyadicMellinPole k.val)‖ := by
   have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
   set θ₁ := (θ₀ + Real.pi / 2) / 2
   set Y := θ₁ / Real.log 2
@@ -956,28 +961,28 @@ theorem summable_norm_dyadicOscillatoryTerm_of_arg_le {θ₀ : ℝ}
   have hκ_pos : 0 < κ := by
     dsimp [κ, θ₁]; refine div_pos ?_ hlog2_pos; nlinarith [Real.pi_pos]
   have hsum_exp : Summable fun k : {k : ℤ // k ≠ 0} ↦
-      (Real.log 2 * M) * Real.exp (-κ * |(k.1 : ℝ)|) :=
+      (Real.log 2 * M) * Real.exp (-κ * |(k.val : ℝ)|) :=
     ((summable_int_exp_neg_abs hκ_pos).mul_left (Real.log 2 * M)).subtype _
   refine ⟨Real.log 2 * M, by positivity, κ, hκ_pos, fun w hw harg ↦ ?_⟩
   have hw_ne : w ≠ 0 := by intro h; rw [h, Complex.zero_re] at hw; exact lt_irrefl 0 hw
   have hterm_le : ∀ k : {k : ℤ // k ≠ 0},
-      ‖Complex.Gamma (dyadicMellinPole k.1) * riemannZeta (dyadicMellinPole k.1) *
-        w ^ (-dyadicMellinPole k.1)‖ ≤ (Real.log 2 * M) * Real.exp (-κ * |(k.1 : ℝ)|) := by
+      ‖Complex.Gamma (dyadicMellinPole k.val) * riemannZeta (dyadicMellinPole k.val) *
+        w ^ (-dyadicMellinPole k.val)‖ ≤ (Real.log 2 * M) * Real.exp (-κ * |(k.val : ℝ)|) := by
     intro k
-    rw [norm_mul, gamma_mul_riemannZeta_dyadicMellinPole_eq k.2, norm_mul, Complex.norm_real,
+    rw [norm_mul, gamma_mul_riemannZeta_dyadicMellinPole_eq k.property, norm_mul, Complex.norm_real,
       Real.norm_eq_abs, abs_of_pos hlog2_pos]
-    have hc_le := hM_bound (-k.1)
+    have hc_le := hM_bound (-k.val)
     rw [Int.cast_neg, abs_neg] at hc_le
-    have hw_pow : ‖w ^ (-dyadicMellinPole k.1)‖ ≤
-        Real.exp (2 * Real.pi * θ₀ * |(k.1 : ℝ)| / Real.log 2) := by
+    have hw_pow : ‖w ^ (-dyadicMellinPole k.val)‖ ≤
+        Real.exp (2 * Real.pi * θ₀ * |(k.val : ℝ)| / Real.log 2) := by
       rw [Complex.cpow_def_of_ne_zero hw_ne, Complex.norm_exp]
       apply Real.exp_le_exp.mpr
       have hlog_w : Complex.log w = (Real.log ‖w‖ : ℂ) + (w.arg : ℂ) * Complex.I := by
         rw [← Complex.log_re, ← Complex.log_im, Complex.re_add_im]
-      have hre_calc : (Complex.log w * (-dyadicMellinPole k.1)).re =
-          2 * Real.pi * (k.1 : ℝ) * w.arg / Real.log 2 := by
-        have hpole : -dyadicMellinPole k.1 =
-            -((2 * Real.pi * (k.1 : ℝ) / Real.log 2 : ℝ) : ℂ) * Complex.I := by
+      have hre_calc : (Complex.log w * (-dyadicMellinPole k.val)).re =
+          2 * Real.pi * (k.val : ℝ) * w.arg / Real.log 2 := by
+        have hpole : -dyadicMellinPole k.val =
+            -((2 * Real.pi * (k.val : ℝ) / Real.log 2 : ℝ) : ℂ) * Complex.I := by
           dsimp [dyadicMellinPole]; push_cast; ring
         rw [hlog_w, hpole]
         simp only [Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im,
@@ -986,20 +991,20 @@ theorem summable_norm_dyadicOscillatoryTerm_of_arg_le {θ₀ : ℝ}
         ring
       rw [hre_calc]
       refine div_le_div_of_nonneg_right ?_ hlog2_pos.le
-      have habs : (k.1 : ℝ) * w.arg ≤ |(k.1 : ℝ)| * |w.arg| := by
+      have habs : (k.val : ℝ) * w.arg ≤ |(k.val : ℝ)| * |w.arg| := by
         rw [← abs_mul]; exact le_abs_self _
-      have hmul_arg : |(k.1 : ℝ)| * |w.arg| ≤ θ₀ * |(k.1 : ℝ)| := by
-        nlinarith [abs_nonneg (k.1 : ℝ)]
+      have hmul_arg : |(k.val : ℝ)| * |w.arg| ≤ θ₀ * |(k.val : ℝ)| := by
+        nlinarith [abs_nonneg (k.val : ℝ)]
       nlinarith [Real.pi_pos]
-    calc Real.log 2 * ‖dyadicStripFourierCoeff (-k.1)‖ * ‖w ^ (-dyadicMellinPole k.1)‖
-      _ ≤ Real.log 2 * (M * Real.exp (-2 * Real.pi * |(k.1 : ℝ)| * Y)) *
-            Real.exp (2 * Real.pi * θ₀ * |(k.1 : ℝ)| / Real.log 2) :=
+    calc Real.log 2 * ‖dyadicStripFourierCoeff (-k.val)‖ * ‖w ^ (-dyadicMellinPole k.val)‖
+      _ ≤ Real.log 2 * (M * Real.exp (-2 * Real.pi * |(k.val : ℝ)| * Y)) *
+            Real.exp (2 * Real.pi * θ₀ * |(k.val : ℝ)| / Real.log 2) :=
           mul_le_mul (mul_le_mul_of_nonneg_left hc_le hlog2_pos.le) hw_pow
             (norm_nonneg _) (by positivity)
       _ = (Real.log 2 * M) *
-            (Real.exp (-2 * Real.pi * |(k.1 : ℝ)| * Y) *
-              Real.exp (2 * Real.pi * θ₀ * |(k.1 : ℝ)| / Real.log 2)) := by ring
-      _ = (Real.log 2 * M) * Real.exp (-κ * |(k.1 : ℝ)|) := by
+            (Real.exp (-2 * Real.pi * |(k.val : ℝ)| * Y) *
+              Real.exp (2 * Real.pi * θ₀ * |(k.val : ℝ)| / Real.log 2)) := by ring
+      _ = (Real.log 2 * M) * Real.exp (-κ * |(k.val : ℝ)|) := by
           rw [← Real.exp_add]
           congr 2; dsimp [Y, κ]; field_simp; ring
   exact ⟨hterm_le, .of_nonneg_of_le (fun _ ↦ norm_nonneg _) hterm_le hsum_exp⟩
@@ -1029,7 +1034,7 @@ theorem differentiableOn_dyadicOscillatorySum :
     Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl (hcb_re w_max hw_max_in))
   obtain ⟨C, _, κ, hκ_pos, hsec⟩ :=
     summable_norm_dyadicOscillatoryTerm_of_arg_le (abs_nonneg _) hθ₀_lt
-  have hmaj : Summable fun k : {k : ℤ // k ≠ 0} ↦ C * Real.exp (-κ * |(k.1 : ℝ)|) :=
+  have hmaj : Summable fun k : {k : ℤ // k ≠ 0} ↦ C * Real.exp (-κ * |(k.val : ℝ)|) :=
     ((summable_int_exp_neg_abs hκ_pos).mul_left C).subtype _
   have hball_diff : DifferentiableOn ℂ dyadicOscillatorySum (Metric.ball w₀ r) := by
     refine Complex.differentiableOn_tsum_of_summable_norm hmaj
@@ -1263,8 +1268,8 @@ private lemma dyadicStripFourierCoeff_zero :
   rw [hc0]; push_cast; field_simp
 
 private def negNonzeroIntEquiv : {k : ℤ // k ≠ 0} ≃ {k : ℤ // k ≠ 0} where
-  toFun k := ⟨-k.1, neg_ne_zero.mpr k.2⟩
-  invFun k := ⟨-k.1, neg_ne_zero.mpr k.2⟩
+  toFun k := ⟨-k.val, neg_ne_zero.mpr k.property⟩
+  invFun k := ⟨-k.val, neg_ne_zero.mpr k.property⟩
   left_inv k := by ext; simp
   right_inv k := by ext; simp
 
@@ -1305,15 +1310,15 @@ theorem flajolet_prodinger_dyadic_harmonic_asymptotic {θ₀ : ℝ}
       ((Int.fract x : ℝ) : UnitAddCircle) = _
     rw [AddCircle.liftIco_zero_coe_apply ⟨Int.fract_nonneg x, Int.fract_lt_one x⟩]
     exact dyadicStripFunc_fract x
-  have hfc_eq : ∀ n : ℤ, fourierCoeff gCircle n = dyadicStripFourierCoeff n := by
+  have hfc_eq : ∀ n : ℤ, AddCircle.fourierCoeff gCircle n = dyadicStripFourierCoeff n := by
     intro n
-    rw [fourierCoeff_eq_intervalIntegral gCircle n 0, div_one, one_smul, zero_add,
+    rw [AddCircle.fourierCoeff_eq_intervalIntegral gCircle n 0, div_one, one_smul, zero_add,
       dyadicStripFourierCoeff_def]
     refine intervalIntegral.integral_congr fun x _ ↦ ?_
-    rw [hgCircle_coe x, fourier_coe_apply]
+    rw [hgCircle_coe x, AddCircle.fourier_coe_apply]
     simp only [Int.cast_neg, Complex.ofReal_one, div_one, mul_comm]
     congr 2; ring
-  have hfc_sum : Summable (fourierCoeff gCircle) := by
+  have hfc_sum : Summable (AddCircle.fourierCoeff gCircle) := by
     set Y := Real.pi / (4 * Real.log 2)
     obtain ⟨M, _, hM⟩ := norm_dyadicStripFourierCoeff_le (Y := Y) (by positivity)
       (by dsimp [Y]; exact div_lt_div_of_pos_left Real.pi_pos (by positivity) (by linarith))
@@ -1330,40 +1335,44 @@ theorem flajolet_prodinger_dyadic_harmonic_asymptotic {θ₀ : ℝ}
     have htx : (t : ℂ) = Complex.exp ((x : ℂ) * Real.log 2) := by
       rw [← Complex.ofReal_mul, div_mul_cancel₀ _ hlog2_pos.ne', ← Complex.ofReal_exp,
         Real.exp_log ht]
-    have hpt := has_pointwise_sum_fourier_series_of_summable hfc_sum (x : UnitAddCircle)
+    have hpt := AddCircle.hasSum_fourier_series_apply_of_summable hfc_sum (x : UnitAddCircle)
     rw [hgCircle_coe x, dyadicStripFunc_def, ← htx] at hpt
     have hsplit_zero := hasSum_ite_sub_hasSum hpt 0
-    have hzero_term : fourierCoeff gCircle 0 • fourier 0 (x : UnitAddCircle) = c₀ := by
-      rw [hfc_eq 0, dyadicStripFourierCoeff_zero, fourier_zero, smul_eq_mul, mul_one]
+    have hzero_term : AddCircle.fourierCoeff gCircle 0 • AddCircle.fourier 0
+        (x : UnitAddCircle) = c₀ := by
+      rw [hfc_eq 0, dyadicStripFourierCoeff_zero, AddCircle.fourier_zero, smul_eq_mul, mul_one]
     rw [hzero_term] at hsplit_zero
     have hind : (fun n : ℤ ↦ if n = 0 then (0 : ℂ) else
-        fourierCoeff gCircle n • fourier n (x : UnitAddCircle)) =
+        AddCircle.fourierCoeff gCircle n • AddCircle.fourier n (x : UnitAddCircle)) =
         ({k : ℤ | k ≠ 0}).indicator fun n ↦
-          fourierCoeff gCircle n • fourier n (x : UnitAddCircle) := by
+          AddCircle.fourierCoeff gCircle n • AddCircle.fourier n (x : UnitAddCircle) := by
       ext n; by_cases hn : n = 0 <;> simp [hn]
     rw [hind] at hsplit_zero
     have hsub_sum : HasSum
-        (fun k : {k : ℤ // k ≠ 0} ↦ fourierCoeff gCircle k.1 • fourier k.1 (x : UnitAddCircle))
+        (fun k : {k : ℤ // k ≠ 0} ↦
+          AddCircle.fourierCoeff gCircle k.val • AddCircle.fourier k.val (x : UnitAddCircle))
         (dyadicPeriodicCore t - c₀) :=
       hasSum_subtype_iff_indicator.mpr hsplit_zero
     have hneg_sum := (negNonzeroIntEquiv.hasSum_iff).mpr hsub_sum
     have hterm_eq : ∀ k : {k : ℤ // k ≠ 0},
         ((1 / Real.log 2 : ℝ) : ℂ) *
-          (Complex.Gamma (dyadicMellinPole k.1) * riemannZeta (dyadicMellinPole k.1) *
-            (t : ℂ) ^ (-dyadicMellinPole k.1)) =
+          (Complex.Gamma (dyadicMellinPole k.val) * riemannZeta (dyadicMellinPole k.val) *
+            (t : ℂ) ^ (-dyadicMellinPole k.val)) =
         ((fun j : {k : ℤ // k ≠ 0} ↦
-          fourierCoeff gCircle j.1 • fourier j.1 (x : UnitAddCircle)) ∘ negNonzeroIntEquiv) k := by
+          AddCircle.fourierCoeff gCircle j.val •
+            AddCircle.fourier j.val (x : UnitAddCircle)) ∘ negNonzeroIntEquiv) k := by
       intro k
-      change _ = fourierCoeff gCircle (-k.1) • fourier (-k.1) (x : UnitAddCircle)
-      rw [smul_eq_mul, hfc_eq (-k.1), fourier_coe_apply]
-      have hgz := gamma_mul_riemannZeta_dyadicMellinPole_eq k.2
+      change _ =
+        AddCircle.fourierCoeff gCircle (-k.val) • AddCircle.fourier (-k.val) (x : UnitAddCircle)
+      rw [smul_eq_mul, hfc_eq (-k.val), AddCircle.fourier_coe_apply]
+      have hgz := gamma_mul_riemannZeta_dyadicMellinPole_eq k.property
       have hlog2_ne : (Real.log 2 : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hlog2_pos.ne'
-      have hfc_val : dyadicStripFourierCoeff (-k.1) =
+      have hfc_val : dyadicStripFourierCoeff (-k.val) =
           ((1 / Real.log 2 : ℝ) : ℂ) *
-            (Complex.Gamma (dyadicMellinPole k.1) * riemannZeta (dyadicMellinPole k.1)) := by
+            (Complex.Gamma (dyadicMellinPole k.val) * riemannZeta (dyadicMellinPole k.val)) := by
         rw [hgz]; push_cast; field_simp
-      have ht_pow : (t : ℂ) ^ (-dyadicMellinPole k.1) =
-          Complex.exp (2 * Real.pi * Complex.I * ((-k.1 : ℤ) : ℂ) * (x : ℂ) / (1 : ℝ)) := by
+      have ht_pow : (t : ℂ) ^ (-dyadicMellinPole k.val) =
+          Complex.exp (2 * Real.pi * Complex.I * ((-k.val : ℤ) : ℂ) * (x : ℂ) / (1 : ℝ)) := by
         rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr ht.ne'),
           ← Complex.ofReal_log ht.le]
         congr 1; dsimp [dyadicMellinPole, x]; push_cast; field_simp

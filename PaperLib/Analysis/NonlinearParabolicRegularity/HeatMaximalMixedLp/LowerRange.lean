@@ -5,7 +5,11 @@ public import PaperLib.Analysis.NonlinearParabolicRegularity.HeatMaximalMixedLp.
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Complexification
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Decay
+import TauCeti.MeasureTheory.Function.Lp.Convolution.DilationAverage
+import TauCeti.MeasureTheory.Function.Lp.Convolution.SelfAdjoint
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 
@@ -22,6 +26,11 @@ to prove the uniform-in-`λ` mixed-norm estimate `exists_mixedLp_hessOp_le_of_le
 
 * `PDE.exists_mixedLp_hessOp_le_of_le`: uniform-in-`λ` mixed-norm `L^r_x L^m_t` bound for
   the heat resolvent spatial Hessian operator in the lower range `1 < m ≤ r < ∞`.
+
+## References
+
+* Mohamed Ali Hamza, Hatem Zaag, *The Blow-Up Rate for a Non-Scaling Invariant Semilinear Heat
+  Equation*, arXiv:2102.00768 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

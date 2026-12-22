@@ -5,7 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Geometry.Convex.ConvexSpace.Defs
@@ -14,7 +15,8 @@ import PaperLib.Analysis.Convex.DirectionalDerivative
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Convex.Midpoint
+import TauCeti.Analysis.Convex.Midpoint.Basic
+import TauCeti.Analysis.Convex.Midpoint.Continuity
 import TauCeti.Analysis.Convex.Strong
 
 /-!
@@ -678,7 +680,7 @@ theorem closedBall_subset_probSimplex_subspace :
     (fun h : simplexTangent ι ↦ simplexBarycenter ι + (h : EuclideanSpace ℝ ι)) ''
       Metric.closedBall (0 : simplexTangent ι) (Fintype.card ι : ℝ)⁻¹ ⊆ probSimplex ι := by
   rintro _ ⟨h, hh, rfl⟩
-  exact add_mem_probSimplex_of_mem_simplexTangent_of_norm_le h.2
+  exact add_mem_probSimplex_of_mem_simplexTangent_of_norm_le h.property
     (by simpa [Metric.mem_closedBall] using hh)
 
 end SimplexNonempty

@@ -97,8 +97,8 @@ morphism `u : x ⟶ y` to the unique-lift endpoint transport map
 noncomputable def monodromy (p : E ⥤ G) [p.IsDiscreteOpfibration] : G ⥤ Type u₁ where
   obj x := { e : E // p.obj e = x }
   map u := ↾fun s ↦
-    ⟨IsDiscreteOpfibration.liftObj p s.1 (eqToHom s.2 ≫ u),
-     IsDiscreteOpfibration.liftObj_proj p s.1 (eqToHom s.2 ≫ u)⟩
+    ⟨IsDiscreteOpfibration.liftObj p s.val (eqToHom s.property ≫ u),
+     IsDiscreteOpfibration.liftObj_proj p s.val (eqToHom s.property ≫ u)⟩
   map_id x := by
     ext ⟨e, he⟩; subst he; simp
   map_comp u v := by
@@ -109,8 +109,8 @@ lemma monodromy_def (p : E ⥤ G) [p.IsDiscreteOpfibration] :
     p.monodromy =
       { obj := fun x ↦ { e : E // p.obj e = x }
         map := fun u ↦ ↾fun s ↦
-          ⟨IsDiscreteOpfibration.liftObj p s.1 (eqToHom s.2 ≫ u),
-           IsDiscreteOpfibration.liftObj_proj p s.1 (eqToHom s.2 ≫ u)⟩
+          ⟨IsDiscreteOpfibration.liftObj p s.val (eqToHom s.property ≫ u),
+           IsDiscreteOpfibration.liftObj_proj p s.val (eqToHom s.property ≫ u)⟩
         map_id := p.monodromy.map_id
         map_comp := p.monodromy.map_comp } := rfl
 
@@ -121,21 +121,22 @@ lemma monodromy_obj (p : E ⥤ G) [p.IsDiscreteOpfibration] (x : G) :
 @[simp, grind =]
 lemma monodromy_map_apply_val (p : E ⥤ G) [p.IsDiscreteOpfibration] {x y : G} (u : x ⟶ y)
     (s : { e : E // p.obj e = x }) :
-    (dsimp% (p.monodromy.map u) s).1 = IsDiscreteOpfibration.liftObj p s.1 (eqToHom s.2 ≫ u) := rfl
+    (dsimp% (p.monodromy.map u) s).val =
+        IsDiscreteOpfibration.liftObj p s.val (eqToHom s.property ≫ u) := rfl
 
 /-- Canonical identification between Mathlib's fiber type `p.Fiber x` and the subtype fiber
 `{ e : E // p.obj e = x }` (`p.monodromy.obj x` when `[p.IsDiscreteOpfibration]`). -/
 @[simps]
 def fiberEquivSubtype (p : E ⥤ G) (x : G) :
     p.Fiber x ≃ { e : E // p.obj e = x } where
-  toFun s := ⟨s.1, s.2⟩
-  invFun s := ⟨s.1, s.2⟩
+  toFun s := ⟨s.val, s.property⟩
+  invFun s := ⟨s.val, s.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 lemma fiberEquivSubtype_def (p : E ⥤ G) (x : G) :
     p.fiberEquivSubtype x =
-      { toFun := fun s ↦ ⟨s.1, s.2⟩, invFun := fun s ↦ ⟨s.1, s.2⟩
+      { toFun := fun s ↦ ⟨s.val, s.property⟩, invFun := fun s ↦ ⟨s.val, s.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl } := rfl
 
 /-- Monodromy transport along an identity morphism fixes every element of the fiber. -/
@@ -291,7 +292,7 @@ theorem obj_surjective_of_isPreconnected (p : E ⥤ G) [p.IsDiscreteOpfibration]
   intro y
   obtain ⟨e₀⟩ := ‹Nonempty E›
   obtain ⟨u⟩ := nonempty_hom_of_preconnected_groupoid (p.obj e₀) y
-  exact ⟨(p.monodromy.map u ⟨e₀, rfl⟩).1, (p.monodromy.map u ⟨e₀, rfl⟩).2⟩
+  exact ⟨(p.monodromy.map u ⟨e₀, rfl⟩).val, (p.monodromy.map u ⟨e₀, rfl⟩).property⟩
 
 /-- Over a preconnected groupoid `G`, all fibers of a discrete opfibration `p : E ⥤ G` have equal
 cardinalities (`Cardinal.mk`). -/
@@ -603,7 +604,7 @@ with `C : Type u₁` in an arbitrary universe `w`. -/
 noncomputable def monodromyπIsoULift : (π F).monodromy ≅ F ⋙ uliftFunctor.{u₁} :=
   NatIso.ofComponents
     (fun X ↦ Equiv.toIso
-      { toFun := fun s ↦ ULift.up (F.map (eqToHom s.2) s.1.val)
+      { toFun := fun s ↦ ULift.up (F.map (eqToHom s.property) s.val.val)
         invFun := fun v ↦ ⟨F.elementsMk X v.down, rfl⟩
         left_inv := fun ⟨⟨v⟩, hX⟩ ↦ by
           change (π F).obj (F.elementsMk _ v) = X at hX; dsimp at hX; subst hX; simp
@@ -617,7 +618,8 @@ noncomputable def monodromyπIsoULift : (π F).monodromy ≅ F ⋙ uliftFunctor.
 
 @[simp, grind =]
 lemma monodromyπIsoULift_hom_app_apply (X : C) (s : { z : F.Elements // z.obj = X }) :
-    (dsimp% (monodromyπIsoULift F).hom.app X s) = ULift.up (F.map (eqToHom s.2) s.1.val) := rfl
+    (dsimp% (monodromyπIsoULift F).hom.app X s) =
+        ULift.up (F.map (eqToHom s.property) s.val.val) := rfl
 
 @[simp, grind =]
 lemma monodromyπIsoULift_inv_app_apply (X : C) (v : ULift.{u₁} (F.obj X)) :
@@ -636,7 +638,7 @@ elements projection `π F : F.Elements ⥤ C` with `F` itself via fiber evaluati
 noncomputable def monodromyπIso : (π F).monodromy ≅ F :=
   NatIso.ofComponents
     (fun X ↦ Equiv.toIso
-      { toFun := fun s ↦ F.map (eqToHom s.2) s.1.val
+      { toFun := fun s ↦ F.map (eqToHom s.property) s.val.val
         invFun := fun v ↦ ⟨F.elementsMk X v, rfl⟩
         left_inv := fun ⟨⟨v⟩, hX⟩ ↦ by
           change (π F).obj (F.elementsMk _ v) = X at hX; dsimp at hX; subst hX; simp
@@ -683,14 +685,15 @@ lemma toElementsMonodromy_def (p : E ⥤ C) [p.IsDiscreteOpfibration] :
 
 private lemma map_liftHom_fromElements (p : E ⥤ C) [p.IsDiscreteOpfibration]
     {z₁ z₂ : p.monodromy.Elements} (f : z₁ ⟶ z₂) :
-    p.map (IsDiscreteOpfibration.liftHom p z₁.val.1 (eqToHom z₁.val.2 ≫ f.hom) ≫
+    p.map (IsDiscreteOpfibration.liftHom p z₁.val.val (eqToHom z₁.val.property ≫ f.hom) ≫
       eqToHom ((monodromy_map_apply_val p f.hom z₁.val).symm.trans
         (congrArg Subtype.val f.map_val))) =
-      eqToHom z₁.val.2 ≫ f.hom ≫ eqToHom z₂.val.2.symm := by
+      eqToHom z₁.val.property ≫ f.hom ≫ eqToHom z₂.val.property.symm := by
   have hlift : p.IsHomLift f.hom
-      (IsDiscreteOpfibration.liftHom p z₁.val.1 (eqToHom z₁.val.2 ≫ f.hom)) := by
-    have := IsDiscreteOpfibration.instIsHomLiftLiftHom p z₁.val.1 (eqToHom z₁.val.2 ≫ f.hom)
-    exact (IsHomLift.lift_eqToHom_comp_iff p f.hom _ z₁.val.2).mp this
+      (IsDiscreteOpfibration.liftHom p z₁.val.val (eqToHom z₁.val.property ≫ f.hom)) := by
+    have := IsDiscreteOpfibration.instIsHomLiftLiftHom p z₁.val.val
+        (eqToHom z₁.val.property ≫ f.hom)
+    exact (IsHomLift.lift_eqToHom_comp_iff p f.hom _ z₁.val.property).mp this
   rw [p.map_comp, @IsHomLift.fac' _ _ _ _ p _ _ _ _ f.hom _ hlift, eqToHom_map]
   simp
 
@@ -700,9 +703,9 @@ private lemma map_liftHom_fromElements (p : E ⥤ C) [p.IsDiscreteOpfibration]
 @[simps]
 noncomputable def fromElementsMonodromy (p : E ⥤ C) [p.IsDiscreteOpfibration] :
     p.monodromy.Elements ⥤ E where
-  obj z := z.val.1
+  obj z := z.val.val
   map {z₁ z₂} f :=
-    IsDiscreteOpfibration.liftHom p z₁.val.1 (eqToHom z₁.val.2 ≫ f.hom) ≫
+    IsDiscreteOpfibration.liftHom p z₁.val.val (eqToHom z₁.val.property ≫ f.hom) ≫
       eqToHom ((monodromy_map_apply_val p f.hom z₁.val).symm.trans
         (congrArg Subtype.val f.map_val))
   map_id z := (IsDiscreteOpfibration.faithful p).map_injective <| by
@@ -713,7 +716,7 @@ noncomputable def fromElementsMonodromy (p : E ⥤ C) [p.IsDiscreteOpfibration] 
 
 lemma fromElementsMonodromy_def (p : E ⥤ C) [p.IsDiscreteOpfibration] :
     p.fromElementsMonodromy =
-      { obj := fun z ↦ z.val.1
+      { obj := fun z ↦ z.val.val
         map := fun f ↦
           IsDiscreteOpfibration.liftHom p _ (eqToHom _ ≫ f.hom) ≫
             eqToHom ((monodromy_map_apply_val p f.hom _).symm.trans
@@ -730,7 +733,7 @@ theorem toElementsMonodromy_comp_π (p : E ⥤ C) [p.IsDiscreteOpfibration] :
 @[simp, grind =]
 theorem fromElementsMonodromy_comp (p : E ⥤ C) [p.IsDiscreteOpfibration] :
     p.fromElementsMonodromy ⋙ p = Functor.Elements.π p.monodromy :=
-  Functor.ext (fun z ↦ z.val.2) (fun _ _ f ↦ map_liftHom_fromElements p f)
+  Functor.ext (fun z ↦ z.val.property) (fun _ _ f ↦ map_liftHom_fromElements p f)
 
 /-- `toElementsMonodromy` followed by `fromElementsMonodromy` is strictly equal to `𝟭 E`. -/
 @[simp, grind =]

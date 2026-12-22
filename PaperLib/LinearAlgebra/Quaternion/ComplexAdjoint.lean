@@ -515,7 +515,7 @@ theorem quatToComplex_reindex {k l : Type*} (e₁ : m ≃ k) (e₂ : n ≃ l) (Q
 real-entry complex blocks. -/
 @[simp, grind =]
 theorem quatToComplex_map_coe (M : Matrix m n ℝ) :
-    quatToComplex (M.map Quaternion.coe) =
+    quatToComplex (M.map ((↑) : ℝ → ℍ[ℝ])) =
       Matrix.fromBlocks (M.map Complex.ofReal) 0 0 (M.map Complex.ofReal) := by
   ext r s
   rcases r with i | i <;> rcases s with j | j <;> simp
@@ -820,12 +820,12 @@ identifying the quaternionic unitary group `unitary (Matrix n n ℍ[ℝ])` with 
 def quatUnitaryEquivUnitaryInfSymplectic (n : Type*) [Fintype n] [DecidableEq n] :
     unitary (Matrix n n ℍ[ℝ]) ≃*
       ↥(Matrix.unitaryGroup (n ⊕ n) ℂ ⊓ Matrix.symplecticGroup n ℂ) where
-  toFun U := ⟨quatToComplex U.1, quatToComplex_mem_unitaryGroup U.2,
-    quatToComplex_mem_symplecticGroup U.2⟩
-  invFun M := ⟨complexBlocksToQuat M.1, complexBlocksToQuat_mem_unitary M.2⟩
-  left_inv U := Subtype.ext (complexBlocksToQuat_quatToComplex U.1)
-  right_inv M := Subtype.ext (quatToComplex_complexBlocksToQuat M.2)
-  map_mul' U V := Subtype.ext (quatToComplex_mul U.1 V.1)
+  toFun U := ⟨quatToComplex U.val, quatToComplex_mem_unitaryGroup U.property,
+    quatToComplex_mem_symplecticGroup U.property⟩
+  invFun M := ⟨complexBlocksToQuat M.val, complexBlocksToQuat_mem_unitary M.property⟩
+  left_inv U := Subtype.ext (complexBlocksToQuat_quatToComplex U.val)
+  right_inv M := Subtype.ext (quatToComplex_complexBlocksToQuat M.property)
+  map_mul' U V := Subtype.ext (quatToComplex_mul U.val V.val)
 
 /-- The underlying complex matrix of `quatUnitaryEquivUnitaryInfSymplectic n U` is
 `quatToComplex U.1`. -/
@@ -834,7 +834,7 @@ theorem coe_quatUnitaryEquivUnitaryInfSymplectic_apply [Fintype n] [DecidableEq 
     (U : unitary (Matrix n n ℍ[ℝ])) :
     ((quatUnitaryEquivUnitaryInfSymplectic n U :
       ↥(Matrix.unitaryGroup (n ⊕ n) ℂ ⊓ Matrix.symplecticGroup n ℂ)) :
-      Matrix (n ⊕ n) (n ⊕ n) ℂ) = quatToComplex U.1 :=
+      Matrix (n ⊕ n) (n ⊕ n) ℂ) = quatToComplex U.val :=
   (rfl)
 
 /-- Applying `Matrix.quatToComplex` to the inverse image
@@ -843,17 +843,17 @@ theorem coe_quatUnitaryEquivUnitaryInfSymplectic_apply [Fintype n] [DecidableEq 
 theorem quatToComplex_coe_quatUnitaryEquivUnitaryInfSymplectic_symm_apply
     [Fintype n] [DecidableEq n]
     (M : ↥(Matrix.unitaryGroup (n ⊕ n) ℂ ⊓ Matrix.symplecticGroup n ℂ)) :
-    quatToComplex (((quatUnitaryEquivUnitaryInfSymplectic n).symm M).1) = M.1 :=
-  quatToComplex_complexBlocksToQuat M.2
+    quatToComplex (((quatUnitaryEquivUnitaryInfSymplectic n).symm M).val) = M.val :=
+  quatToComplex_complexBlocksToQuat M.property
 
 /-- Entry formula for the inverse equivalence `(quatUnitaryEquivUnitaryInfSymplectic n).symm`. -/
 @[simp]
 theorem coe_quatUnitaryEquivUnitaryInfSymplectic_symm_apply [Fintype n] [DecidableEq n]
     (M : ↥(Matrix.unitaryGroup (n ⊕ n) ℂ ⊓ Matrix.symplecticGroup n ℂ)) (i j : n) :
-    ((quatUnitaryEquivUnitaryInfSymplectic n).symm M).1 i j =
-      Quaternion.ofComplex (M.1 (Sum.inl i) (Sum.inl j)) +
-        Quaternion.ofComplex (M.1 (Sum.inl i) (Sum.inr j)) * ⟨0, 0, 1, 0⟩ := by
-  change complexBlocksToQuat M.1 i j = _
+    ((quatUnitaryEquivUnitaryInfSymplectic n).symm M).val i j =
+      Quaternion.ofComplex (M.val (Sum.inl i) (Sum.inl j)) +
+        Quaternion.ofComplex (M.val (Sum.inl i) (Sum.inr j)) * ⟨0, 0, 1, 0⟩ := by
+  change complexBlocksToQuat M.val i j = _
   rfl
 
 /-! ### Separation and non-vacuity witnesses -/

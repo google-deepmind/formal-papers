@@ -56,6 +56,11 @@ standard Lean axioms:
   `Polynomial.FlammangAuxFunctionHypothesis`, `Polynomial.flammangAuxFunctionHypothesis_iff`,
   `Polynomial.flammangAuxFunctionHypothesis_twoPoly`,
   `Polynomial.isTotallyPositive_roots_lt_of_flammang`.
+
+## References
+
+* Jean-Marc Sac-Épée, *Small degree Salem numbers with trace -3*, arXiv:2404.03288 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -381,12 +386,13 @@ private lemma root_split_of_alternatingSigns
       Finset.filter_congr fun i _ ↦ hlt_iff i]
     have hbij : Finset.univ.filter (fun i : Fin d ↦ i.val < d - 1) =
         (Finset.range (d - 1)).attach.image
-          fun k ↦ ⟨k.1, Nat.lt_of_lt_of_le (Finset.mem_range.mp k.2) (Nat.sub_le d 1)⟩ := by
+          fun k ↦ ⟨k.val, Nat.lt_of_lt_of_le (Finset.mem_range.mp k.property)
+              (Nat.sub_le d 1)⟩ := by
       ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
         Finset.mem_attach]
       constructor
       · intro hi; exact ⟨⟨i.val, Finset.mem_range.mpr hi⟩, rfl⟩
-      · rintro ⟨k, rfl⟩; exact Finset.mem_range.mp k.2
+      · rintro ⟨k, rfl⟩; exact Finset.mem_range.mp k.property
     rw [hbij, Finset.card_image_of_injective _ (fun a b h ↦ Subtype.ext (Fin.mk.inj h)),
       Finset.card_attach, Finset.card_range]
   have hcard_gt : (Q.roots.filter (mid < ·)).card = 1 := by

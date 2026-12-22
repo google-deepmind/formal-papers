@@ -79,10 +79,10 @@ private lemma finite_sigma_walk_length_le {V : Type*} {G : SimpleGraph V} [G.Loc
   | 0, u => (Set.finite_singleton (⟨u, Walk.nil⟩ : Σ v : V, G.Walk u v)).subset
       fun ⟨_, p⟩ hp ↦ by cases p with | nil => rfl | cons _ _ => simp at hp
   | n + 1, u => by
-    let step (w : ↑(G.neighborSet u)) (q : Σ v : V, G.Walk w.1 v) : Σ v : V, G.Walk u v :=
-      ⟨q.1, Walk.cons w.2 q.2⟩
+    let step (w : ↑(G.neighborSet u)) (q : Σ v : V, G.Walk w.val v) : Σ v : V, G.Walk u v :=
+      ⟨q.1, Walk.cons w.property q.2⟩
     refine ((Set.finite_singleton (⟨u, Walk.nil⟩ : Σ v : V, G.Walk u v)).union
-      (Set.finite_iUnion fun w ↦ (finite_sigma_walk_length_le n w.1).image (step w))).subset ?_
+      (Set.finite_iUnion fun w ↦ (finite_sigma_walk_length_le n w.val).image (step w))).subset ?_
     rintro ⟨v, p⟩ hp
     cases p with
     | nil => exact Or.inl rfl

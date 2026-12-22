@@ -62,6 +62,11 @@ row-stochastic matrices together with linear-system perturbation stability under
 - `Matrix.rowStochasticCondWitnessFinTwo`,
   `Matrix.rowStochastic_cond_sharpness_witness_fin_two`,
   `Matrix.perturbed_mulVec_budget_witness_fin_two`.
+
+## References
+
+* Jesse Friedbaum, Sudarshan Adiga, Ravi Tandon, *Fine-Grained Uncertainty Quantification via
+  Collisions*, arXiv:2411.12127 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

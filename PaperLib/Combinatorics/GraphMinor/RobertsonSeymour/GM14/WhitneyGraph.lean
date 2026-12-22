@@ -1031,13 +1031,13 @@ theorem isSubdivision_of_iso {G G' : Graph α β} (h : IsSubdivisionOfSimpleThre
     (ι : Iso G G') : IsSubdivisionOfSimpleThreeConnected G' := by
   classical
   obtain ⟨G₀, P, hd⟩ := exists_subData h
-  let f : α → α := fun x => if hx : x ∈ V(G) then (ι.vertexEquiv ⟨x, hx⟩).1 else x
-  let g : β → β := fun e => if he : e ∈ E(G) then (ι.edgeEquiv ⟨e, he⟩).1 else e
-  have hfv : ∀ x : V(G), f x.1 = (ι.vertexEquiv x).1 := fun x => by simp [f]
-  have hge : ∀ e : E(G), g e.1 = (ι.edgeEquiv e).1 := fun e => by simp [g]
+  let f : α → α := fun x => if hx : x ∈ V(G) then (ι.vertexEquiv ⟨x, hx⟩).val else x
+  let g : β → β := fun e => if he : e ∈ E(G) then (ι.edgeEquiv ⟨e, he⟩).val else e
+  have hfv : ∀ x : V(G), f x.val = (ι.vertexEquiv x).val := fun x => by simp [f]
+  have hge : ∀ e : E(G), g e.val = (ι.edgeEquiv e).val := fun e => by simp [g]
   have hfm : ∀ {x}, x ∈ V(G) → f x ∈ V(G') := fun {x} hx => by
     rw [hfv ⟨x, hx⟩]
-    exact (ι.vertexEquiv _).2
+    exact (ι.vertexEquiv _).property
   have hfi : InjOn f V(G) := by
     intro x hx y hy hxy
     rw [hfv ⟨x, hx⟩, hfv ⟨y, hy⟩] at hxy
@@ -1056,7 +1056,7 @@ theorem isSubdivision_of_iso {G G' : Graph α β} (h : IsSubdivisionOfSimpleThre
     constructor
     · intro hy
       obtain ⟨x, hx⟩ := ι.vertexEquiv.surjective ⟨y, hy⟩
-      exact ⟨x.1, x.2, by rw [hfv x, hx]⟩
+      exact ⟨x.val, x.property, by rw [hfv x, hx]⟩
     · rintro ⟨x, hx, rfl⟩
       exact hfm hx
   have hEim : E(G') = g '' E(G) := by
@@ -1064,10 +1064,10 @@ theorem isSubdivision_of_iso {G G' : Graph α β} (h : IsSubdivisionOfSimpleThre
     constructor
     · intro hy
       obtain ⟨x, hx⟩ := ι.edgeEquiv.surjective ⟨y, hy⟩
-      exact ⟨x.1, x.2, by rw [hge x, hx]⟩
+      exact ⟨x.val, x.property, by rw [hge x, hx]⟩
     · rintro ⟨x, hx, rfl⟩
       rw [hge ⟨x, hx⟩]
-      exact (ι.edgeEquiv _).2
+      exact (ι.edgeEquiv _).property
   have hV₀ := hd.sub
   let G₀' : Graph α β := G₀.map f
   have hfi₀ : InjOn f V(G₀) := hfi.mono hV₀

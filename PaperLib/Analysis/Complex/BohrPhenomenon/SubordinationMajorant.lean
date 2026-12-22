@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Complex.BohrPhenomenon.BohrRadius
 public import PaperLib.Analysis.UnivalentFunctions.Subordination
 
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.TaylorSeries
@@ -46,6 +47,12 @@ This module extends the Bohr phenomenon and Lindelöf subordination theory on op
 - `Complex.bohrTailSum_one_le_mul_of_norm_deriv_le`,
   `Complex.bohrTailSum_one_le_mul_of_norm_deriv_le_unit`.
 - `Complex.IsSubordinate.bohrTailSum_one_le_of_deriv`.
+
+## References
+
+* Molla Basir Ahamed, Taimur Rahman, *Bohr inequality and Bohr-Rogosinski inequality for
+  $K$-Quasiconformal harmonic mappings*, arXiv:2508.00012 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -49,6 +49,11 @@ bucket formula for graphs whose degrees lie in `{2, 3}`, and concrete `[Nontrivi
   `SimpleGraph.reducedSomborIndex_cycleGraph_four_witness`,
   `SimpleGraph.averageSomborIndex_cycleGraph_four_witness`: concrete `[Nontrivial]` witnesses on
   `cycleGraph 4`.
+
+## References
+
+* Jia-Bao Liu, Ya-Qian Zheng, Xin-Bei Peng, *The statistical analysis for Sombor indices in a
+  random polygonal chain networks*, arXiv:2210.12726 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -168,7 +173,7 @@ theorem shiftedSomborIndex_eq_sum_edgeFinset (G : SimpleGraph V) [Fintype V]
       Finset.sum_const, nsmul_eq_mul]
     have hcard : (Finset.univ.filter fun d : G.Dart ↦ d.edge = e).card = 2 := by
       induction e with
-      | h u v =>
+      | mk u v =>
         have huv : G.Adj u v := hadj
         have hne : (⟨(u, v), huv⟩ : G.Dart) ≠ ⟨(v, u), huv.symm⟩ := by
           intro h
@@ -242,11 +247,11 @@ theorem Iso.averageSomborIndex_eq [Fintype V] [Fintype W] {G : SimpleGraph V} {H
     Finset.card_bij (fun s _ ↦ s.map e)
       (fun s hs ↦ mem_edgeFinset.mpr <| by
         induction s with
-        | h u v => exact e.map_adj_iff.mpr (mem_edgeFinset.mp hs))
+        | mk u v => exact e.map_adj_iff.mpr (mem_edgeFinset.mp hs))
       (fun s₁ _ s₂ _ h ↦ Sym2.map.injective e.injective h)
       (fun t ht ↦ by
         induction t with
-        | h x y =>
+        | mk x y =>
           refine ⟨s(e.symm x, e.symm y), mem_edgeFinset.mpr ?_, by simp⟩
           exact e.map_adj_iff.mp (by simpa using mem_edgeFinset.mp ht))
   rw [hedge, Fintype.card_congr e.toEquiv]

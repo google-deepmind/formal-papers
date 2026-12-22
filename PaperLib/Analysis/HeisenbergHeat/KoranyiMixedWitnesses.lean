@@ -24,6 +24,11 @@ separation witnesses for `HeisenbergGroupN.MemKoranyiMixedLp`.
 * `HeisenbergGroupN.koranyiSurfaceMeasure_zero_singleton`
 * `HeisenbergGroupN.memKoranyiMixedLp_zero_iff_memKoranyiMixedLp`
 * `HeisenbergGroupN.exists_memKoranyiMixedLp_not_memKoranyiMixedLp`
+
+## References
+
+* Zhongci Hang, Xiang Li, Dunyan Yan, *Mixed radial-angular bounds for Hardy-type operators on
+  Heisenberg groups*, arXiv:2304.11792 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -197,10 +202,11 @@ theorem memKoranyiMixedLp_koranyiMixedLpRadialWitness {n : ℕ} {p : ℝ} (hp : 
       (measurable_id.pow_const _) measurable_const
   have hφ_oi : AEStronglyMeasurable (fun r : Set.Ioi (0 : ℝ) ↦ φ (r : ℝ))
       (Measure.volumeIoiPow (2 * n + 1)) :=
-    (hφ_meas.comp measurable_subtype_coe).aestronglyMeasurable
+    (hφ_meas.comp measurable_subtypeVal).aestronglyMeasurable
   have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp).ne'
   refine memKoranyiMixedLp_radial_of_memLp hφ_meas ?_
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hφ_oi,
+  rw [memLp_iff_eLpNorm_of_ne_zero hp0,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hφ_oi,
     ENNReal.toReal_ofReal hp.le]
   refine ENNReal.rpow_lt_top_of_nonneg (one_div_pos.mpr hp).le ?_
   rw [TauCeti.lintegral_volumeIoiPow (2 * n + 1) fun r : ℝ ↦ ‖φ r‖ₑ ^ p]
@@ -416,7 +422,7 @@ theorem memKoranyiMixedLp_zero_iff_memKoranyiMixedLp {ε : Type*} [TopologicalSp
                 ∂koranyiSurfaceMeasure 0) ^ (1 / q.toReal) :=
               ENNReal.rpow_le_rpow h1 (one_div_pos.mpr hq_pos).le
     rw [eKoranyiMixedLpNorm_def, eMixedLpNorm_def]
-    refine (eLpNorm_mono_eNorm_ae (p := p) (hpb.eLpNorm_prod_left (q := ∞)) ?_).trans_lt
+    refine (eLpNorm_mono_eNorm_ae (p := p) (hpb.eLpNorm_prod_left (p := ∞)) ?_).trans_lt
       hg.eKoranyiMixedLpNorm_lt_top
     simpa only [eNorm_eq_self] using hsec
   exact (hinf_eq hpBar1).trans (hinf_eq hpBar2).symm
@@ -470,35 +476,35 @@ private lemma exists_pairwise_disjoint_koranyiSurface_annuli {n : ℕ} [NeZero n
     induction k with
     | zero =>
       let p0 := step 1 zero_lt_one (δ 0) (hδ 0)
-      exact ⟨p0.1, p0.2.1, p0.2.2.1, p0.2.2.2.2⟩
+      exact ⟨p0.val, p0.property.1, p0.property.2.1, p0.property.2.2.2⟩
     | succ k prev =>
-      let pk := step prev.1.2 prev.2.1 (δ (k + 1)) (hδ (k + 1))
-      exact ⟨pk.1, pk.2.1, pk.2.2.1, pk.2.2.2.2⟩
-  let r : ℕ → ℝ := fun k ↦ (annSeq k).1.1
-  let s : ℕ → ℝ := fun k ↦ (annSeq k).1.2
+      let pk := step prev.val.2 prev.property.1 (δ (k + 1)) (hδ (k + 1))
+      exact ⟨pk.val, pk.property.1, pk.property.2.1, pk.property.2.2.2⟩
+  let r : ℕ → ℝ := fun k ↦ (annSeq k).val.1
+  let s : ℕ → ℝ := fun k ↦ (annSeq k).val.2
   let A : ℕ → Set (Metric.sphere (1 : HeisenbergGroupN n) 1) :=
     fun k ↦ Metric.ball ω₀ (r k) \ Metric.closedBall ω₀ (s k)
   have hr_step : ∀ k, r (k + 1) < s k := fun k ↦
-    (step (annSeq k).1.2 (annSeq k).2.1 (δ (k + 1)) (hδ (k + 1))).2.2.2.1
+    (step (annSeq k).val.2 (annSeq k).property.1 (δ (k + 1)) (hδ (k + 1))).property.2.2.1
   have hr_mono : ∀ {j k : ℕ}, j < k → r k < s j := by
     intro j k hjk
     induction k with
     | zero => omega
     | succ m ih =>
       rcases Nat.lt_succ_iff_lt_or_eq.mp hjk with hjm | rfl
-      · exact (hr_step m).trans ((annSeq m).2.2.1.trans (ih hjm))
+      · exact (hr_step m).trans ((annSeq m).property.2.1.trans (ih hjm))
       · exact hr_step j
   have hlt_disj : ∀ {j k : ℕ}, j < k → Disjoint (A j) (A k) := fun {j k} hjk ↦ by
     rw [Set.disjoint_left]; intro ω hωj hωk
     have h1 : s j < dist ω ω₀ := by simpa [A, Metric.mem_closedBall] using hωj.2
     linarith [Metric.mem_ball.mp hωk.1, hr_mono hjk]
   refine ⟨A, fun j k hjk ↦ (lt_or_gt_of_ne hjk).elim hlt_disj fun h ↦ (hlt_disj h).symm,
-    fun k ↦ isOpen_ball.sdiff isClosed_closedBall, fun k ↦ (annSeq k).2.2.2.2, fun k ↦ ?_⟩
+    fun k ↦ isOpen_ball.sdiff isClosed_closedBall, fun k ↦ (annSeq k).property.2.2.2, fun k ↦ ?_⟩
   have hle : (koranyiSurfaceMeasure n).real (A k) ≤
       (koranyiSurfaceMeasure n).real (Metric.ball ω₀ (r k)) :=
     ENNReal.toReal_mono (measure_ne_top (koranyiSurfaceMeasure n) _)
       (measure_mono Set.sdiff_subset)
-  exact hle.trans_lt (annSeq k).2.2.2.1
+  exact hle.trans_lt (annSeq k).property.2.2.1
 
 /-- **Negative separation witness for $n \ge 1$**: for finite positive exponents
 $0 < p < \infty$ and $0 < \bar p_1 < \bar p_2 < \infty$,
@@ -567,7 +573,8 @@ theorem exists_memKoranyiMixedLp_not_memKoranyiMixedLp {n : ℕ} (hn : 1 ≤ n)
       have hu0 : u ω = 0 := by simp [u, hex]
       simp [hu0, hex, ENNReal.zero_rpow_of_pos hq]
   have hu_L1 : MemLp u pBar1 (koranyiSurfaceMeasure n) := by
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hpBar1.ne' (hlt.trans hpBar2).ne
+    rw [memLp_iff_eLpNorm_of_ne_zero hpBar1.ne',
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal hpBar1.ne' (hlt.trans hpBar2).ne
       hu_meas.aestronglyMeasurable]
     refine ENNReal.rpow_lt_top_of_nonneg (one_div_pos.mpr hq1_pos).le ?_
     have hu_rpow_eq : (fun ω ↦ ‖u ω‖ₑ ^ q1) =
@@ -631,10 +638,10 @@ theorem exists_memKoranyiMixedLp_not_memKoranyiMixedLp {n : ℕ} (hn : 1 ≤ n)
       ENNReal.top_rpow_of_pos (one_div_pos.mpr hq2_pos)]
   let v : ℝ → ℝ := (Set.Ioo (1 : ℝ) 2).indicator fun _ ↦ (1 : ℝ)
   have hv_meas : Measurable fun r : Set.Ioi (0 : ℝ) ↦ v (r : ℝ) :=
-    (measurable_const.indicator measurableSet_Ioo).comp measurable_subtype_coe
+    (measurable_const.indicator measurableSet_Ioo).comp measurable_subtypeVal
   have hv_mem : MemLp (fun r : Set.Ioi (0 : ℝ) ↦ v (r : ℝ)) p
       (Measure.volumeIoiPow (2 * n + 1)) := by
-    rw [memLp_iff]
+    rw [memLp_iff_eLpNorm_of_pos hp0]
     refine (eLpNorm_mono_ae (g := (Set.Iio (⟨2, by norm_num⟩ : Set.Ioi (0 : ℝ))).indicator
         fun _ ↦ (1 : ℝ)) hv_meas.aestronglyMeasurable (ae_of_all _ fun r ↦ ?_)).trans_lt ?_
     · by_cases hr : (r : ℝ) ∈ Set.Ioo (1 : ℝ) 2
@@ -659,10 +666,10 @@ theorem exists_memKoranyiMixedLp_not_memKoranyiMixedLp {n : ℕ} (hn : 1 ≤ n)
       have h_eq : ((Subtype.val ⁻¹' Set.Ioo (1 : ℝ) 2).indicator (fun _ ↦ (1 : ℝ≥0∞))) =
           fun r : Set.Ioi (0 : ℝ) ↦ h_ind (r : ℝ) := by
         ext r
-        have hr : (0 : ℝ) < r := r.2
+        have hr : (0 : ℝ) < r := r.property
         simp [h_ind, hr]
         rfl
-      rw [← lintegral_indicator_one (measurableSet_Ioo.preimage measurable_subtype_coe)]
+      rw [← lintegral_indicator_one (measurableSet_Ioo.preimage measurable_subtypeVal)]
       change 0 < ∫⁻ r : Set.Ioi (0 : ℝ), ((Subtype.val ⁻¹' Set.Ioo (1 : ℝ) 2).indicator
         (fun _ ↦ (1 : ℝ≥0∞)) r) ∂Measure.volumeIoiPow (2 * n + 1)
       rw [h_eq, TauCeti.lintegral_volumeIoiPow (2 * n + 1) h_ind]

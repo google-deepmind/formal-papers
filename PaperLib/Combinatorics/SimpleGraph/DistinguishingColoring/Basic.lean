@@ -6,7 +6,10 @@ public import Mathlib.Algebra.Order.Group.End
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.EdgeLabeling
 
 import Mathlib.SetTheory.Cardinal.Arithmetic
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Cardinal Degrees, Asymmetric Graphs, and Distinguishing Colorings
@@ -110,6 +113,8 @@ the 2-edge-distinguishability bound from an asymmetric spanning subgraph.
   DOI: `10.1007/978-3-662-53622-3`.
 - B. Bollobás, *Modern Graph Theory*, Graduate Texts in Mathematics **184**, Springer, 1998,
   DOI: `10.1007/978-1-4612-0619-4`.
+* Marcin Stawiski, Trevor M. Wilson, *The distinguishing index of graphs with infinite minimum
+  degree*, arXiv:2208.08271 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -251,22 +256,22 @@ theorem isCardinalRegular_natCast_iff [G.LocallyFinite] {d : ℕ} :
 /-- Neighbor sets in a connected-component subgraph `c.toSimpleGraph` biject with neighbor sets in
 the ambient graph `G`. -/
 private def connectedComponentNeighborEquiv (c : G.ConnectedComponent) (v : c) :
-    c.toSimpleGraph.neighborSet v ≃ G.neighborSet v.1 where
-  toFun u := ⟨u.1.1, u.2⟩
-  invFun w := ⟨⟨w.1, c.mem_supp_of_adj_mem_supp v.2 w.2⟩, w.2⟩
+    c.toSimpleGraph.neighborSet v ≃ G.neighborSet v.val where
+  toFun u := ⟨u.val.val, u.property⟩
+  invFun w := ⟨⟨w.val, c.mem_supp_of_adj_mem_supp v.property w.property⟩, w.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 /-- Restricting to a connected component preserves cardinal vertex degrees. -/
 theorem ConnectedComponent.cardinalDegree_toSimpleGraph (c : G.ConnectedComponent) (v : c) :
-    cardinalDegree c.toSimpleGraph v = cardinalDegree G v.1 :=
+    cardinalDegree c.toSimpleGraph v = cardinalDegree G v.val :=
   Cardinal.mk_congr (connectedComponentNeighborEquiv c v)
 
 /-- Every connected component of an `α`-cardinal-regular graph is `α`-cardinal-regular. -/
 theorem ConnectedComponent.isCardinalRegular_toSimpleGraph {α : Cardinal.{u}}
     (h : IsCardinalRegular G α) (c : G.ConnectedComponent) :
     IsCardinalRegular c.toSimpleGraph α :=
-  fun v ↦ (ConnectedComponent.cardinalDegree_toSimpleGraph c v).trans (h v.1)
+  fun v ↦ (ConnectedComponent.cardinalDegree_toSimpleGraph c v).trans (h v.val)
 
 private def walkStepSet (G : SimpleGraph V) (v₀ : V) : ℕ → Set V
   | 0 => {v₀}
@@ -294,22 +299,22 @@ theorem Connected.mk_eq_of_isCardinalRegular (hconn : G.Connected) {α : Cardina
         exact Cardinal.one_le_aleph0.trans hα
       | succ n ih =>
         have hsurj : Function.Surjective
-            (fun p : Σ u : B n, G.neighborSet u.1 ↦
-              (⟨p.2.1, p.1.1, p.1.2, p.2.2⟩ : B (n + 1))) := by
+            (fun p : Σ u : B n, G.neighborSet u.val ↦
+              (⟨p.2.val, p.1.val, p.1.property, p.2.property⟩ : B (n + 1))) := by
           rintro ⟨w, u, hu, hadj⟩
           exact ⟨⟨⟨u, hu⟩, ⟨w, hadj⟩⟩, rfl⟩
-        have heq_out : ∀ u : B n, Nonempty (G.neighborSet u.1 ≃ α.out) := fun u ↦
-          Cardinal.eq.mp ((hreg u.1).trans (Cardinal.mk_out α).symm)
-        let e : (Σ u : B n, G.neighborSet u.1) ≃ B n × α.out :=
+        have heq_out : ∀ u : B n, Nonempty (G.neighborSet u.val ≃ α.out) := fun u ↦
+          Cardinal.eq.mp ((hreg u.val).trans (Cardinal.mk_out α).symm)
+        let e : (Σ u : B n, G.neighborSet u.val) ≃ B n × α.out :=
           (Equiv.sigmaCongrRight fun u ↦ Classical.choice (heq_out u)).trans
             (Equiv.sigmaEquivProd (B n) α.out)
         calc
-          #(B (n + 1)) ≤ #(Σ u : B n, G.neighborSet u.1) := Cardinal.mk_le_of_surjective hsurj
+          #(B (n + 1)) ≤ #(Σ u : B n, G.neighborSet u.val) := Cardinal.mk_le_of_surjective hsurj
           _ = #(B n × α.out) := Cardinal.mk_congr e
           _ = #(B n) * α := by simp [Cardinal.mk_prod, Cardinal.mk_out]
           _ ≤ α := Cardinal.mul_le_of_le hα ih le_rfl
     have hcov : Function.Surjective
-        (fun x : Σ n : ULift.{u} ℕ, B n.down ↦ x.2.1) := fun v ↦ by
+        (fun x : Σ n : ULift.{u} ℕ, B n.down ↦ x.2.val) := fun v ↦ by
       obtain ⟨q⟩ := hconn.preconnected v v₀
       exact ⟨⟨ULift.up q.length, ⟨v, mem_walkStepSet_of_walk q⟩⟩, rfl⟩
     have hemb : ∀ n : ULift.{u} ℕ, Nonempty (B n.down ↪ α.out) := fun n ↦
@@ -418,7 +423,7 @@ private def sigmaFiberEmbedding {ι : Type*} {U : ι → Type*} (F : ∀ i, Simp
 
 private def sigmaFiberInduceIso {ι : Type*} {U : ι → Type*} (F : ∀ i, SimpleGraph (U i))
     (i : ι) : (sigmaGraph F).induce {z : Σ j, U j | z.1 = i} ≃g F i where
-  toFun z := z.2 ▸ z.1.2
+  toFun z := z.property ▸ z.val.2
   invFun u := ⟨⟨i, u⟩, rfl⟩
   left_inv := by
     rintro ⟨⟨j, u⟩, hj⟩

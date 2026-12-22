@@ -3,7 +3,9 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
+public import TauCeti.RingTheory.Nilpotent.Pi
 
+import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Data.ZMod.Nilpotent
 import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
@@ -38,8 +40,8 @@ perturbations `1 - x` and `1 + x`, nilpotency compatibility on Pierce corner rin
      `IsNilpotent.nilpotencyClass_mul_comm_le`.
    - Exact ceiling division formula `IsNilpotent.nilpotencyClass_pow` for positive powers `x ^ m`
      (`0 < m`), and exact supremum formulas on binary and finite indexed products
-     (`Prod.isNilpotent_iff`, `IsNilpotent.nilpotencyClass_prod`, `Pi.isNilpotent_iff`,
-     `IsNilpotent.nilpotencyClass_pi`).
+     (`IsNilpotent.nilpotencyClass_prod`, `IsNilpotent.nilpotencyClass_pi`, using
+     `Prod.isNilpotent_iff` and `Pi.isNilpotent_iff` from `TauCeti.RingTheory.Nilpotent.Pi`).
 3. **Truncated geometric-series inverses and Pierce corner compatibility**:
    - The canonical truncated geometric series `Ring.oneSubNilpotentInv` with its evaluation,
      truncation-invariance, and homomorphism API (`Ring.oneSubNilpotentInv_def`,
@@ -52,10 +54,12 @@ perturbations `1 - x` and `1 + x`, nilpotency compatibility on Pierce corner rin
    - Compatibility of nontriviality, powers, `IsNilpotent`, `nilpotencyClass`, and
      `Ring.oneSubNilpotentInv` with `IsIdempotentElem.Corner`
      (`IsIdempotentElem.nontrivial_corner_iff`, `IsIdempotentElem.Corner.val_pow_succ`,
-     `IsIdempotentElem.Corner.val_pow_of_ne_zero`, `IsIdempotentElem.Corner.val_sum`,
-     `IsIdempotentElem.isNilpotent_corner_iff`, `IsIdempotentElem.isNilpotent_compress_iff`,
+     `IsIdempotentElem.Corner.val_pow_of_ne_zero`, `IsIdempotentElem.isNilpotent_corner_iff`,
+     `IsIdempotentElem.isNilpotent_compress_iff`,
      `IsIdempotentElem.nilpotencyClass_corner_of_ne_zero`,
-     `IsIdempotentElem.nilpotencyClass_corner`, `IsIdempotentElem.oneSubNilpotentInv_corner`).
+     `IsIdempotentElem.nilpotencyClass_corner`, `IsIdempotentElem.oneSubNilpotentInv_corner`,
+     using `IsIdempotentElem.Corner.val_sum` and `IsIdempotentElem.Corner.nontrivial` from
+     `TauCeti.RingTheory.Idempotents.Corner.Basic`).
 4. **Concrete `[Nontrivial]` arithmetic witnesses on `ZMod (p ^ m)`**:
    - Exact nilpotency class `m` for `(b : ZMod (b ^ m))` (`1 < b`, `0 < m`) and prime-power
      specialization `(p : ZMod (p ^ m))` (`ZMod.nontrivial_pow`, `ZMod.nontrivial_prime_pow`,
@@ -81,8 +85,8 @@ perturbations `1 - x` and `1 + x`, nilpotency compatibility on Pierce corner rin
   `Commute.nilpotencyClass_mul_le_min`, `Commute.nilpotencyClass_add_le`,
   `Commute.nilpotencyClass_sub_le`: bounds on `nilpotencyClass` for commuting elements.
 - `IsNilpotent.mul_comm`, `isNilpotent_mul_comm_iff`, `IsNilpotent.nilpotencyClass_mul_comm_le`,
-  `IsNilpotent.nilpotencyClass_pow`, `Prod.isNilpotent_iff`, `IsNilpotent.nilpotencyClass_prod`,
-  `Pi.isNilpotent_iff`, `IsNilpotent.nilpotencyClass_pi`: cyclic symmetry, power ceiling formula,
+  `IsNilpotent.nilpotencyClass_pow`, `IsNilpotent.nilpotencyClass_prod`,
+  `IsNilpotent.nilpotencyClass_pi`: cyclic symmetry, power ceiling formula,
   and product supremum formulas.
 - `Ring.oneSubNilpotentInv`, `IsNilpotent.oneSubUnit`, `IsNilpotent.oneAddUnit`: explicit
   geometric-series inverses and bundled unipotent units.
@@ -364,17 +368,6 @@ end CyclicAndPow
 
 section ProdAndPi
 
-/-- An element of a binary product of monoids with zero is nilpotent if and only if both
-components are nilpotent. -/
-@[simp, grind =]
-theorem Prod.isNilpotent_iff {R S : Type*} [MonoidWithZero R] [MonoidWithZero S] {p : R × S} :
-    IsNilpotent p ↔ IsNilpotent p.1 ∧ IsNilpotent p.2 := by
-  refine ⟨fun ⟨n, hn⟩ ↦
-    ⟨⟨n, congrArg Prod.fst hn⟩, ⟨n, congrArg Prod.snd hn⟩⟩, ?_⟩
-  rintro ⟨⟨m, hm⟩, ⟨n, hn⟩⟩
-  exact ⟨max m n, Prod.ext (pow_eq_zero_of_le (le_max_left m n) hm)
-    (pow_eq_zero_of_le (le_max_right m n) hn)⟩
-
 /-- Exact product formula for `nilpotencyClass`: for any nilpotent pair `p : R × S` in a product
 of monoids with zero (without nontriviality assumptions on either factor),
 `nilpotencyClass p = max (nilpotencyClass p.1) (nilpotencyClass p.2)`. -/
@@ -388,17 +381,6 @@ theorem IsNilpotent.nilpotencyClass_prod {R S : Type*} [MonoidWithZero R] [Monoi
     change p.1 ^ k = 0 ∧ p.2 ^ k = 0 ↔ _
     rw [← hp₁.nilpotencyClass_le_iff, ← hp₂.nilpotencyClass_le_iff, max_le_iff]
   exact le_antisymm ((hiff _).mpr le_rfl) ((hiff _).mp le_rfl)
-
-/-- An element of a finite indexed product of monoids with zero is nilpotent if and only if every
-coordinate is nilpotent. -/
-@[simp, grind =]
-theorem Pi.isNilpotent_iff {ι : Type*} [Finite ι] {R : ι → Type*} [∀ i, MonoidWithZero (R i)]
-    {f : ∀ i, R i} : IsNilpotent f ↔ ∀ i, IsNilpotent (f i) := by
-  cases nonempty_fintype ι
-  refine ⟨fun ⟨n, hn⟩ i ↦ ⟨n, congr_fun hn i⟩, fun h ↦ ?_⟩
-  choose n hn using h
-  refine ⟨Finset.univ.sup n, funext fun i ↦ ?_⟩
-  exact pow_eq_zero_of_le (Finset.le_sup (Finset.mem_univ i)) (hn i)
 
 /-- Exact finite-product supremum formula for `nilpotencyClass`: for any nilpotent tuple
 `f : ∀ i, R i` over a `Fintype` index `ι`, `nilpotencyClass f` equals the supremum of the
@@ -573,29 +555,19 @@ variable {R : Type*} [NonUnitalSemiring R] {e : R} (he : IsIdempotentElem e)
 /-- The Pierce corner ring `he.Corner` of an idempotent `e` is nontrivial if and only if
 `e ≠ 0`. -/
 theorem nontrivial_corner_iff : Nontrivial he.Corner ↔ e ≠ 0 := by
-  refine ⟨fun h he0 ↦ ?_, fun he_ne ↦ ⟨⟨1, 0, fun h ↦ he_ne ?_⟩⟩⟩
-  · obtain ⟨x, y, hxy⟩ := h
-    have hx0 : x.1 = 0 := by
-      calc
-        x.1 = e * x.1 := (he.mul_corner_val x).symm
-        _ = 0 * x.1 := congrArg (· * x.1) he0
-        _ = 0 := zero_mul x.1
-    have hy0 : y.1 = 0 := by
-      calc
-        y.1 = e * y.1 := (he.mul_corner_val y).symm
-        _ = 0 * y.1 := congrArg (· * y.1) he0
-        _ = 0 := zero_mul y.1
-    exact hxy (Subtype.ext (hx0.trans hy0.symm))
-  · simpa using congrArg Subtype.val h
-
-/-- Coercing a finite sum in `he.Corner` to the ambient semiring `R` commutes with `Finset.sum`. -/
-@[simp, grind =]
-theorem Corner.val_sum {ι : Type*} {he : IsIdempotentElem e} (s : Finset ι)
-    (f : ι → he.Corner) : (∑ i ∈ s, f i).1 = ∑ i ∈ s, (f i).1 := by
-  classical
-  induction s using Finset.induction with
-  | empty => rfl
-  | insert a s ha ih => rw [Finset.sum_insert ha, Corner.val_add, ih, Finset.sum_insert ha]
+  refine ⟨fun h he0 ↦ ?_, Corner.nontrivial he⟩
+  obtain ⟨x, y, hxy⟩ := h
+  have hx0 : x.val = 0 := by
+    calc
+      x.val = e * x.val := (he.mul_corner_val x).symm
+      _ = 0 * x.val := congrArg (· * x.val) he0
+      _ = 0 := zero_mul x.val
+  have hy0 : y.val = 0 := by
+    calc
+      y.val = e * y.val := (he.mul_corner_val y).symm
+      _ = 0 * y.val := congrArg (· * y.val) he0
+      _ = 0 := zero_mul y.val
+  exact hxy (Subtype.ext (hx0.trans hy0.symm))
 
 end NonUnitalSemiring
 
@@ -606,21 +578,21 @@ variable {R : Type*} [Semiring R] {e : R} (he : IsIdempotentElem e)
 /-- Successor powers in `he.Corner` agree with powers of the underlying element in `R`. -/
 @[simp, grind =]
 theorem Corner.val_pow_succ {he : IsIdempotentElem e} (x : he.Corner) (n : ℕ) :
-    (x ^ (n + 1)).1 = x.1 ^ (n + 1) := by
+    (x ^ (n + 1)).val = x.val ^ (n + 1) := by
   induction n with
   | zero => simp
-  | succ n ih => rw [pow_succ x (n + 1), Corner.val_mul, ih, ← pow_succ x.1 (n + 1)]
+  | succ n ih => rw [pow_succ x (n + 1), Corner.val_mul, ih, ← pow_succ x.val (n + 1)]
 
 /-- Positive powers in `he.Corner` agree with powers of the underlying element in `R`. -/
 theorem Corner.val_pow_of_ne_zero {he : IsIdempotentElem e} (x : he.Corner) {n : ℕ}
-    (hn : n ≠ 0) : (x ^ n).1 = x.1 ^ n := by
+    (hn : n ≠ 0) : (x ^ n).val = x.val ^ n := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   exact Corner.val_pow_succ x k
 
 /-- An element of the Pierce corner `he.Corner` is nilpotent if and only if its ambient value in
 `R` is nilpotent. -/
 @[simp, grind =]
-theorem isNilpotent_corner_iff {x : he.Corner} : IsNilpotent x ↔ IsNilpotent x.1 := by
+theorem isNilpotent_corner_iff {x : he.Corner} : IsNilpotent x ↔ IsNilpotent x.val := by
   refine ⟨fun ⟨n, hn⟩ ↦ ⟨n + 1, ?_⟩, fun ⟨n, hn⟩ ↦ ⟨n + 1, ?_⟩⟩
   · have hpow : x ^ (n + 1) = 0 := by rw [pow_succ, hn, zero_mul]
     simpa only [Corner.val_pow_succ, Corner.val_zero] using congrArg Subtype.val hpow
@@ -636,19 +608,19 @@ theorem isNilpotent_compress_iff {r : R} :
 /-- When `e ≠ 0`, the nilpotency class of any element `x : he.Corner` equals the ambient
 nilpotency class `nilpotencyClass x.1` in `R`. -/
 theorem nilpotencyClass_corner_of_ne_zero (he_ne : e ≠ 0) (x : he.Corner) :
-    nilpotencyClass x = nilpotencyClass x.1 := by
+    nilpotencyClass x = nilpotencyClass x.val := by
   have hR : Nontrivial R := ⟨⟨e, 0, he_ne⟩⟩
   have hC : Nontrivial he.Corner := he.nontrivial_corner_iff.mpr he_ne
   by_cases hx : IsNilpotent x
-  · have hx1 : IsNilpotent x.1 := he.isNilpotent_corner_iff.mp hx
+  · have hx1 : IsNilpotent x.val := he.isNilpotent_corner_iff.mp hx
     have hpos : 0 < nilpotencyClass x := pos_nilpotencyClass_iff.mpr hx
-    have hpos1 : 0 < nilpotencyClass x.1 := pos_nilpotencyClass_iff.mpr hx1
+    have hpos1 : 0 < nilpotencyClass x.val := pos_nilpotencyClass_iff.mpr hx1
     refine le_antisymm ?_ ?_
     · refine hx.nilpotencyClass_le_iff.mpr (Subtype.ext ?_)
       rw [Corner.val_pow_of_ne_zero x hpos1.ne', pow_nilpotencyClass hx1, Corner.val_zero]
     · refine hx1.nilpotencyClass_le_iff.mpr ?_
       rw [← Corner.val_pow_of_ne_zero x hpos.ne', pow_nilpotencyClass hx, Corner.val_zero]
-  · have hx1 : ¬ IsNilpotent x.1 := mt he.isNilpotent_corner_iff.mpr hx
+  · have hx1 : ¬ IsNilpotent x.val := mt he.isNilpotent_corner_iff.mpr hx
     rw [nilpotencyClass_eq_zero_of_not_isNilpotent hx,
       nilpotencyClass_eq_zero_of_not_isNilpotent hx1]
 
@@ -656,17 +628,17 @@ theorem nilpotencyClass_corner_of_ne_zero (he_ne : e ≠ 0) (x : he.Corner) :
 `nilpotencyClass` on all elements. -/
 @[simp, grind =]
 theorem nilpotencyClass_corner [Nontrivial he.Corner] (x : he.Corner) :
-    nilpotencyClass x = nilpotencyClass x.1 :=
+    nilpotencyClass x = nilpotencyClass x.val :=
   he.nilpotencyClass_corner_of_ne_zero (he.nontrivial_corner_iff.mp ‹_›) x
 
 /-- For a nilpotent element `x` of `he.Corner`, the geometric-series inverse in `he.Corner` is the
 compression of `Ring.oneSubNilpotentInv x.1` from the ambient semiring. -/
 theorem oneSubNilpotentInv_corner {x : he.Corner} (hx : IsNilpotent x) :
-    Ring.oneSubNilpotentInv x = he.compress (Ring.oneSubNilpotentInv x.1) := by
+    Ring.oneSubNilpotentInv x = he.compress (Ring.oneSubNilpotentInv x.val) := by
   obtain ⟨n, hn⟩ := he.isNilpotent_corner_iff.mp hx
   have hxn : x ^ (n + 1) = 0 := Subtype.ext <| by
     rw [Corner.val_pow_succ, pow_succ, hn, zero_mul, Corner.val_zero]
-  have hx1n : x.1 ^ (n + 1) = 0 := by rw [pow_succ, hn, zero_mul]
+  have hx1n : x.val ^ (n + 1) = 0 := by rw [pow_succ, hn, zero_mul]
   rw [Ring.oneSubNilpotentInv_eq_geom_sum hxn, Ring.oneSubNilpotentInv_eq_geom_sum hx1n]
   apply Subtype.ext
   rw [Corner.val_sum, val_compress, Finset.mul_sum, Finset.sum_mul, Finset.sum_range_succ',

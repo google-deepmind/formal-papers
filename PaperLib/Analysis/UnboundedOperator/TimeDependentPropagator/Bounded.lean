@@ -7,36 +7,31 @@ module
 
 public import PaperLib.Analysis.UnboundedOperator.SpectralPowers
 public import PaperLib.Analysis.UnboundedOperator.SpectralTheorem
-public import TauCeti.Analysis.ODE.DysonSeries
+public import TauCeti.Analysis.ODE.Propagator
 
-import Mathlib.Analysis.Calculus.Deriv.Star
-import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
-# Bounded Time-Dependent Propagators and Reference Inverse Square Roots
+# Bounded Propagator Complements and Reference Inverse Square Roots
 
 This module develops:
-1. **Bounded time-dependent Schrödinger propagators** `LinearPMap.boundedTimeDepPropagator` via
-   the Layer 2 Dyson series, establishing joint norm continuity, forward and backward operator-norm
-   derivatives, the Volterra–Dyson integral equation, trajectory uniqueness, the
-   Chapman–Kolmogorov groupoid law, adjoint/unitarity identities, and the Duhamel perturbation
-   formula.
+1. **Complements to `TauCeti.propagator`**: the pointwise backward operator-norm derivative
+   `TauCeti.hasDerivAt_propagator_right` for continuous coefficients, together with adjoint
+   reversal, inner-product preservation, and isometricity (`TauCeti.propagator_adjoint`,
+   `TauCeti.inner_propagator`, `TauCeti.norm_propagator_apply`) for skew-adjoint integrable
+   generator families. (The bounded time-dependent propagator definition, joint continuity,
+   forward derivative, Volterra integral equation, trajectory uniqueness, Chapman–Kolmogorov law,
+   and Duhamel perturbation formula are provided directly by `TauCeti.Analysis.ODE.Propagator` and
+   `TauCeti.Analysis.ODE.VariationOfConstants`.)
 2. **Reference operator half-powers and inverse square roots** `LinearPMap.refFormHalf` and
-   `LinearPMap.refInvSqrt` for `A = T₀ + 1` where `T₀` is nonnegative self-adjoint, together with
+   `LinearPMap.refInvSqrt` for `A = T₀ + 1` with `T₀` nonnegative self-adjoint, together with
    spectral-shift identities, contraction and positivity bounds, left/right inverse relations,
    coercivity, form-dual interpolation, and the Riesz–adjoint domain criterion.
 
 ## Main declarations
 
-* **Bounded propagator:** `LinearPMap.boundedTimeDepPropagator`,
-  `LinearPMap.boundedTimeDepPropagator_def`, `LinearPMap.boundedTimeDepPropagator_self`,
-  `LinearPMap.continuous_boundedTimeDepPropagator`,
-  `LinearPMap.hasDerivAt_boundedTimeDepPropagator_left`,
-  `LinearPMap.boundedTimeDepPropagator_eq_one_sub_integral`,
-  `LinearPMap.eq_boundedTimeDepPropagator_apply`, `LinearPMap.boundedTimeDepPropagator_comp`,
-  `LinearPMap.hasDerivAt_boundedTimeDepPropagator_right`,
-  `LinearPMap.boundedTimeDepPropagator_adjoint`, `LinearPMap.inner_boundedTimeDepPropagator`,
-  `LinearPMap.norm_boundedTimeDepPropagator_apply`, `LinearPMap.boundedTimeDepPropagator_sub`.
+* **Propagator complements:** `TauCeti.hasDerivAt_propagator_right`,
+  `TauCeti.propagator_adjoint`, `TauCeti.inner_propagator`, `TauCeti.norm_propagator_apply`.
 * **Reference operator:** `LinearPMap.isSelfAdjoint_real_smul_one`, `LinearPMap.refFormHalf`,
   `LinearPMap.refFormHalf_def`, `LinearPMap.spectralPVM_eq_realSpectralPVM`,
   `LinearPMap.spectralPVM_addBounded_real_one`, `LinearPMap.spectralPVM_ae_one_le_addBounded`,
@@ -47,6 +42,11 @@ This module develops:
   `LinearPMap.refInvSqrt_rpow_half_apply`, `LinearPMap.norm_le_norm_rpow_half`,
   `LinearPMap.norm_sq_le_norm_refInvSqrt_mul_rpow_half`,
   `LinearPMap.mem_rpow_half_domain_of_inner_le`.
+
+## References
+
+* Jingxuan Zhang, *Spectral localization estimates for abstract linear Schrödinger equations*,
+  arXiv:2409.10873 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -56,207 +56,109 @@ noncomputable section
 open Complex MeasureTheory Filter Set Topology TauCeti
 open scoped InnerProductSpace LinearPMap ENNReal NNReal Interval
 
-namespace LinearPMap
+namespace TauCeti
 
 section BoundedPropagator
 
-open intervalIntegral
+open _root_.intervalIntegral
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+/-- **The derivative in the initial time, for a continuous coefficient.** If `P` is continuous,
+`s ↦ N_P(t, s)` has derivative `-(N_P(t, s) ∘L P s)` at every time `s`. -/
+theorem hasDerivAt_propagator_right {𝕜 : Type*} [RCLike 𝕜] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] [CompleteSpace E]
+    {P : ℝ → E →L[𝕜] E} (hP : Continuous P) (t s : ℝ) :
+    HasDerivAt (fun σ ↦ propagator P t σ) (-(propagator P t s ∘L P s)) s := by
+  set a := min s t - 1
+  set b := max s t + 1
+  have hPi : IntegrableOn P (Icc a b) := hP.integrableOn_Icc
+  have hs : s ∈ Ioo a b :=
+    ⟨(sub_one_lt _).trans_le (min_le_left s t), (le_max_left s t).trans_lt (lt_add_one _)⟩
+  have ht : t ∈ Ioo a b :=
+    ⟨(sub_one_lt _).trans_le (min_le_right s t), (le_max_right s t).trans_lt (lt_add_one _)⟩
+  have hc : ContinuousOn (fun r ↦ propagator P t r ∘L P r) (Icc a b) :=
+    (continuousOn_propagator_right hPi (Ioo_subset_Icc_self ht)).clm_comp hP.continuousOn
+  have hst : uIcc s t ⊆ Icc a b :=
+    uIcc_subset_Icc (Ioo_subset_Icc_self hs) (Ioo_subset_Icc_self ht)
+  have hd := integral_hasDerivAt_left (hc.mono hst).intervalIntegrable
+    ((hc.mono Ioo_subset_Icc_self).stronglyMeasurableAtFilter isOpen_Ioo s hs)
+    (hc.continuousAt (Icc_mem_nhds hs.1 hs.2))
+  refine (hd.const_add 1).congr_of_eventuallyEq ?_
+  filter_upwards [Ioo_mem_nhds hs.1 hs.2] with σ hσ using
+    propagator_eq_one_add_integral_right hPi (Ioo_subset_Icc_self hσ) (Ioo_subset_Icc_self ht)
 
-/-- The **bounded time-dependent Schrödinger propagator** `U_B(t, s) : H →L[ℂ] H` generated by a
-family `B : ℝ → H →L[ℂ] H` of bounded operators, defined via the Layer 2 left Dyson series
-`TauCeti.dysonSeriesLeft (fun τ ↦ (-Complex.I) • B (s + τ)) (t - s)`. -/
-def boundedTimeDepPropagator (B : ℝ → H →L[ℂ] H) (t s : ℝ) : H →L[ℂ] H :=
-  dysonSeriesLeft (fun τ ↦ (-Complex.I) • B (s + τ)) (t - s)
+/-- **Adjoint reversal for skew-adjoint generators.** If `P` is integrable on `[a, b]` and
+almost everywhere skew-adjoint (`(P u).adjoint = -P u`) on `[a, b]`, then
+`(N_P(t, s)).adjoint = N_P(s, t)` for `s, t ∈ [a, b]`. -/
+theorem propagator_adjoint {𝕜 : Type*} [RCLike 𝕜] {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace 𝕜 H] [NormedSpace ℝ H] [IsScalarTower ℝ 𝕜 H] [CompleteSpace H]
+    {P : ℝ → H →L[𝕜] H} {a b s t : ℝ} (hP : IntegrableOn P (Icc a b))
+    (hskew : ∀ᵐ u ∂volume.restrict (Icc a b), (P u).adjoint = -P u)
+    (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) :
+    (propagator P t s).adjoint = propagator P s t := by
+  let N : ℝ → H →L[𝕜] H := fun r ↦ (propagator P t r).adjoint
+  let adjEquiv : (H →L[𝕜] H) ≃L[ℝ] (H →L[𝕜] H) :=
+    { toLinearEquiv :=
+        { toFun := fun A ↦ A.adjoint
+          invFun := fun A ↦ A.adjoint
+          left_inv := fun A ↦ by simp
+          right_inv := fun A ↦ by simp
+          map_add' := fun A B ↦ map_add ContinuousLinearMap.adjoint A B
+          map_smul' := fun r A ↦ by
+            simp only [RingHom.id_apply, ← algebraMap_smul 𝕜 r A, map_smulₛₗ,
+              RCLike.conj_ofReal]
+            exact algebraMap_smul 𝕜 r A.adjoint }
+      continuous_toFun := by
+        simpa only [← ContinuousLinearMap.star_eq_adjoint] using continuous_star
+      continuous_invFun := by
+        simpa only [← ContinuousLinearMap.star_eq_adjoint] using continuous_star }
+  have hN_cont : ContinuousOn N (Icc a b) :=
+    adjEquiv.continuous.comp_continuousOn (continuousOn_propagator_right hP ht)
+  have hN_eq : ∀ r ∈ Icc a b, N r = 1 + ∫ u in t..r, P u ∘L N u := fun r hr ↦ by
+    have hback := propagator_eq_one_add_integral_right hP hr ht
+    rw [_root_.intervalIntegral.integral_symm t r, ← sub_eq_add_neg] at hback
+    have hadj : N r = 1 - ∫ u in t..r, (propagator P t u ∘L P u).adjoint := by
+      change adjEquiv (propagator P t r) = _
+      rw [hback, map_sub, ← ContinuousLinearEquiv.intervalIntegral_comp_comm]
+      congr 1
+      change (1 : H →L[𝕜] H).adjoint = 1
+      rw [← ContinuousLinearMap.star_eq_adjoint, star_one]
+    have hae : ∀ᵐ u ∂volume, u ∈ uIoc t r →
+        (propagator P t u ∘L P u).adjoint = -(P u ∘L N u) := by
+      have hsub : uIoc t r ⊆ Icc a b := Ioc_subset_Icc_self.trans (uIcc_subset_Icc ht hr)
+      rw [← ae_restrict_iff' measurableSet_uIoc]
+      filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub hskew] with u hu
+      rw [ContinuousLinearMap.adjoint_comp, hu, ContinuousLinearMap.neg_comp]
+    rw [hadj, _root_.intervalIntegral.integral_congr_ae hae, _root_.intervalIntegral.integral_neg,
+      sub_neg_eq_add]
+  exact (propagator_eq_of_forall_mem_Icc hP ht hs hN_cont hN_eq).symm
 
-theorem boundedTimeDepPropagator_def (B : ℝ → H →L[ℂ] H) (t s : ℝ) :
-    boundedTimeDepPropagator B t s =
-      dysonSeriesLeft (fun τ ↦ (-Complex.I) • B (s + τ)) (t - s) := rfl
+/-- Inner-product preservation for the propagator of a skew-adjoint generator family. -/
+theorem inner_propagator {𝕜 : Type*} [RCLike 𝕜] {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace 𝕜 H] [NormedSpace ℝ H] [IsScalarTower ℝ 𝕜 H] [CompleteSpace H]
+    {P : ℝ → H →L[𝕜] H} {a b s t : ℝ} (hP : IntegrableOn P (Icc a b))
+    (hskew : ∀ᵐ u ∂volume.restrict (Icc a b), (P u).adjoint = -P u)
+    (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) (x y : H) :
+    ⟪propagator P t s x, propagator P t s y⟫_𝕜 = ⟪x, y⟫_𝕜 := by
+  rw [← ContinuousLinearMap.adjoint_inner_right, propagator_adjoint hP hskew hs ht,
+    ← ContinuousLinearMap.comp_apply, propagator_comp_propagator hP ht hs hs,
+    propagator_self, one_apply_eq_self]
 
-@[simp] theorem boundedTimeDepPropagator_self (B : ℝ → H →L[ℂ] H) (s : ℝ) :
-    boundedTimeDepPropagator B s s = 1 := by simp [boundedTimeDepPropagator]
-
-variable [CompleteSpace H]
-
-/-- Joint norm continuity of `(t, s) ↦ boundedTimeDepPropagator B t s` for continuous `B`. -/
-theorem continuous_boundedTimeDepPropagator {B : ℝ → H →L[ℂ] H} (hB : Continuous B) :
-    Continuous (fun p : ℝ × ℝ ↦ boundedTimeDepPropagator B p.1 p.2) := by
-  have hp : Continuous (Function.uncurry fun s τ : ℝ ↦ (-Complex.I) • B (s + τ)) :=
-    (hB.comp (continuous_fst.add continuous_snd)).const_smul (-Complex.I)
-  exact (continuous_parametric_dysonSeriesLeft hp).comp
-    (continuous_snd.prodMk (continuous_fst.sub continuous_snd))
-
-/-- Forward operator-norm derivative of `boundedTimeDepPropagator`:
-`∂_t U_B(t, s) = -i • (B t ∘L U_B(t, s))`. -/
-theorem hasDerivAt_boundedTimeDepPropagator_left {B : ℝ → H →L[ℂ] H} (hB : Continuous B)
-    (t s : ℝ) :
-    HasDerivAt (fun τ ↦ boundedTimeDepPropagator B τ s)
-      ((-Complex.I) • (B t ∘L boundedTimeDepPropagator B t s)) t := by
-  have hp : Continuous (fun τ ↦ (-Complex.I) • B (s + τ)) :=
-    (hB.comp (continuous_const.add continuous_id)).const_smul (-Complex.I)
-  have hd := HasDerivAt.scomp (𝕜 := ℝ) t (hasDerivAt_dysonSeriesLeft hp (t - s))
-    ((hasDerivAt_id t).sub_const s)
-  refine hd.congr_deriv ?_
-  rw [one_smul, add_sub_cancel]; ext x; simp [boundedTimeDepPropagator_def]
-
-/-- Volterra–Dyson integral equation for `boundedTimeDepPropagator`:
-`U_B(t, s) = 1 - i • ∫ τ in s..t, B τ ∘L U_B(τ, s)`. -/
-theorem boundedTimeDepPropagator_eq_one_sub_integral {B : ℝ → H →L[ℂ] H} (hB : Continuous B)
-    (t s : ℝ) :
-    boundedTimeDepPropagator B t s =
-      1 - Complex.I • ∫ τ in s..t, B τ ∘L boundedTimeDepPropagator B τ s := by
-  have hcont : Continuous (fun τ ↦ B τ ∘L boundedTimeDepPropagator B τ s) :=
-    hB.clm_comp ((continuous_boundedTimeDepPropagator hB).comp (.prodMk_left s))
-  have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (fun τ _ ↦ hasDerivAt_boundedTimeDepPropagator_left hB τ s)
-    ((hcont.const_smul (-Complex.I)).intervalIntegrable s t)
-  rw [boundedTimeDepPropagator_self, intervalIntegral.integral_smul, neg_smul] at hint
-  rw [sub_eq_iff_eq_add.1 hint.symm, sub_eq_neg_add]
-
-/-- Uniqueness of strong solutions to `i ∂_t ψ(t) = B(t) ψ(t)`: every differentiable curve
-`ψ : ℝ → H` with `ψ'(t) = (-i) • B t (ψ t)` satisfies `ψ t = U_B(t, s) (ψ s)`. -/
-theorem eq_boundedTimeDepPropagator_apply {B : ℝ → H →L[ℂ] H} (hB : Continuous B)
-    {ψ : ℝ → H} (hψ : ∀ t, HasDerivAt ψ ((-Complex.I) • B t (ψ t)) t) (t s : ℝ) :
-    ψ t = boundedTimeDepPropagator B t s (ψ s) := by
-  let M : ℝ → H →L[ℝ] H := fun τ ↦ ((-Complex.I) • B (s + τ)).restrictScalars ℝ
-  have hM : Continuous M :=
-    (ContinuousLinearMap.restrictScalarsIsometry ℂ H H ℝ ℝ).continuous.comp
-      ((hB.comp (continuous_const.add continuous_id)).const_smul (-Complex.I))
-  have hw (τ : ℝ) : HasDerivAt (fun τ ↦ ψ (s + τ)) (M τ (ψ (s + τ))) τ :=
-    (HasDerivAt.scomp (𝕜 := ℝ) τ (hψ (s + τ)) ((hasDerivAt_id τ).const_add s)).congr_deriv
-      (one_smul ℝ _)
-  have hu (τ : ℝ) : HasDerivAt (fun τ ↦ boundedTimeDepPropagator B (s + τ) s (ψ s))
-      (M τ (boundedTimeDepPropagator B (s + τ) s (ψ s))) τ := by
-    have hd :=
-      ((ContinuousLinearMap.apply ℂ H (ψ s)).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt
-        (s + τ) (hasDerivAt_boundedTimeDepPropagator_left hB (s + τ) s)
-    exact (HasDerivAt.scomp (𝕜 := ℝ) τ hd ((hasDerivAt_id τ).const_add s)).congr_deriv
-      (one_smul ℝ _)
-  have heq := congrFun (hM.eq_of_hasDerivAt_clm_apply hw hu (t₀ := 0) (by simp)) (t - s)
-  simpa [add_sub_cancel] using heq
-
-/-- Chapman–Kolmogorov groupoid law for `boundedTimeDepPropagator`:
-`U_B(t, r) ∘L U_B(r, s) = U_B(t, s)`. -/
-theorem boundedTimeDepPropagator_comp {B : ℝ → H →L[ℂ] H} (hB : Continuous B) (t r s : ℝ) :
-    boundedTimeDepPropagator B t r ∘L boundedTimeDepPropagator B r s =
-      boundedTimeDepPropagator B t s := by
-  ext x
-  exact (eq_boundedTimeDepPropagator_apply hB
-    (fun τ ↦ ((ContinuousLinearMap.apply ℂ H x).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt τ
-      (hasDerivAt_boundedTimeDepPropagator_left hB τ s)) t r).symm
-
-/-- Connection with the two-sided Dyson cocycle: `U_B(t, s) = Γ_L(-i B)(t) * Γ_R(i B)(s)`. -/
-private lemma boundedTimeDepPropagator_eq_cocycle {B : ℝ → H →L[ℂ] H} (hB : Continuous B)
-    (t s : ℝ) :
-    boundedTimeDepPropagator B t s =
-      dysonSeriesLeft (fun τ ↦ (-Complex.I) • B τ) t *
-        dysonSeries (fun τ ↦ Complex.I • B τ) s := by
-  have hp : Continuous (fun τ ↦ (-Complex.I) • B τ) := hB.const_smul (-Complex.I)
-  have hneg : (fun τ ↦ Complex.I • B τ) = -(fun τ ↦ (-Complex.I) • B τ) := by ext τ x; simp
-  have h1 (r : ℝ) : boundedTimeDepPropagator B r 0 =
-      dysonSeriesLeft (fun τ ↦ (-Complex.I) • B τ) r := by simp [boundedTimeDepPropagator_def]
-  have h2 : boundedTimeDepPropagator B 0 s = dysonSeries (fun τ ↦ Complex.I • B τ) s := by
-    calc boundedTimeDepPropagator B 0 s
-        = boundedTimeDepPropagator B 0 s * (boundedTimeDepPropagator B s 0 *
-            dysonSeries (fun τ ↦ Complex.I • B τ) s) := by
-              rw [h1 s, hneg, dysonSeriesLeft_mul_dysonSeries_neg hp s, mul_one]
-      _ = (boundedTimeDepPropagator B 0 s ∘L boundedTimeDepPropagator B s 0) *
-            dysonSeries (fun τ ↦ Complex.I • B τ) s := (mul_assoc _ _ _).symm
-      _ = dysonSeries (fun τ ↦ Complex.I • B τ) s := by
-            rw [boundedTimeDepPropagator_comp hB 0 s 0, boundedTimeDepPropagator_self, one_mul]
-  rw [← h1 t, ← h2]; exact (boundedTimeDepPropagator_comp hB t 0 s).symm
-
-/-- Backward operator-norm derivative of `boundedTimeDepPropagator`:
-`∂_s U_B(t, s) = i • (U_B(t, s) ∘L B s)`. -/
-theorem hasDerivAt_boundedTimeDepPropagator_right {B : ℝ → H →L[ℂ] H} (hB : Continuous B)
-    (t s : ℝ) :
-    HasDerivAt (fun σ ↦ boundedTimeDepPropagator B t σ)
-      (Complex.I • (boundedTimeDepPropagator B t s ∘L B s)) s := by
-  simp_rw [boundedTimeDepPropagator_eq_cocycle hB t]
-  refine ((hasDerivAt_dysonSeries (hB.const_smul Complex.I) s).const_mul
-    (dysonSeriesLeft (fun τ ↦ (-Complex.I) • B τ) t)).congr_deriv ?_
-  change dysonSeriesLeft (fun τ ↦ (-Complex.I) • B τ) t *
-      (dysonSeries (fun τ ↦ Complex.I • B τ) s * (Complex.I • B s)) = _
-  ext x; simp only [mul_apply_eq_comp, ContinuousLinearMap.comp_apply, _root_.smul_apply,
-    ContinuousLinearMap.map_smul]
-
-/-- When `B(t)` is self-adjoint for all `t`, `(U_B(t, s)).adjoint = U_B(s, t)`. -/
-theorem boundedTimeDepPropagator_adjoint {B : ℝ → H →L[ℂ] H} (hB : Continuous B)
-    (hsa : ∀ t, IsSelfAdjoint (B t)) (t s : ℝ) :
-    (boundedTimeDepPropagator B t s).adjoint = boundedTimeDepPropagator B s t := by
-  have hadj_deriv (τ : ℝ) : HasDerivAt (fun r ↦ (boundedTimeDepPropagator B r s).adjoint)
-      (Complex.I • ((boundedTimeDepPropagator B τ s).adjoint ∘L B τ)) τ := by
-    simp_rw [← ContinuousLinearMap.star_eq_adjoint]
-    refine (hasDerivAt_boundedTimeDepPropagator_left hB τ s).star.congr_deriv ?_
-    rw [star_smul, show star (-Complex.I) = Complex.I by simp, ContinuousLinearMap.star_eq_adjoint,
-      ContinuousLinearMap.adjoint_comp, (hsa τ).adjoint_eq, ContinuousLinearMap.star_eq_adjoint]
-  let psiOp : ℝ → H →L[ℂ] H := fun r ↦
-    (boundedTimeDepPropagator B r s).adjoint * boundedTimeDepPropagator B r s
-  have hpsi_deriv (τ : ℝ) : HasDerivAt psiOp 0 τ :=
-    ((hadj_deriv τ).mul (hasDerivAt_boundedTimeDepPropagator_left hB τ s)).congr_deriv
-      (by ext x; simp)
-  have hprod : (boundedTimeDepPropagator B t s).adjoint * boundedTimeDepPropagator B t s = 1 :=
-    (is_const_of_deriv_eq_zero (fun τ ↦ (hpsi_deriv τ).differentiableAt)
-      (fun τ ↦ (hpsi_deriv τ).deriv) t s).trans <| by
-        change (boundedTimeDepPropagator B s s).adjoint * boundedTimeDepPropagator B s s = 1
-        rw [boundedTimeDepPropagator_self, ← ContinuousLinearMap.star_eq_adjoint, star_one, one_mul]
-  have hcomp_ts : boundedTimeDepPropagator B t s * boundedTimeDepPropagator B s t = 1 := by
-    change boundedTimeDepPropagator B t s ∘L boundedTimeDepPropagator B s t = 1
-    rw [boundedTimeDepPropagator_comp hB t s t, boundedTimeDepPropagator_self]
-  calc (boundedTimeDepPropagator B t s).adjoint
-      = (boundedTimeDepPropagator B t s).adjoint *
-          (boundedTimeDepPropagator B t s * boundedTimeDepPropagator B s t) := by
-            rw [hcomp_ts, mul_one]
-    _ = ((boundedTimeDepPropagator B t s).adjoint * boundedTimeDepPropagator B t s) *
-          boundedTimeDepPropagator B s t := (mul_assoc _ _ _).symm
-    _ = boundedTimeDepPropagator B s t := by rw [hprod, one_mul]
-
-/-- Inner-product preservation for `boundedTimeDepPropagator` of a self-adjoint family. -/
-theorem inner_boundedTimeDepPropagator {B : ℝ → H →L[ℂ] H} (hB : Continuous B)
-    (hsa : ∀ t, IsSelfAdjoint (B t)) (t s : ℝ) (x y : H) :
-    ⟪boundedTimeDepPropagator B t s x, boundedTimeDepPropagator B t s y⟫_ℂ = ⟪x, y⟫_ℂ := by
-  rw [← ContinuousLinearMap.adjoint_inner_right, boundedTimeDepPropagator_adjoint hB hsa,
-    ← ContinuousLinearMap.comp_apply, boundedTimeDepPropagator_comp hB s t s,
-    boundedTimeDepPropagator_self, one_apply_eq_self]
-
-/-- Isometricity of `boundedTimeDepPropagator` for a continuous self-adjoint family. -/
-@[simp] theorem norm_boundedTimeDepPropagator_apply {B : ℝ → H →L[ℂ] H} (hB : Continuous B)
-    (hsa : ∀ t, IsSelfAdjoint (B t)) (t s : ℝ) (x : H) :
-    ‖boundedTimeDepPropagator B t s x‖ = ‖x‖ := by
+/-- Isometricity of the propagator of a skew-adjoint generator family. -/
+theorem norm_propagator_apply {𝕜 : Type*} [RCLike 𝕜] {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace 𝕜 H] [NormedSpace ℝ H] [IsScalarTower ℝ 𝕜 H] [CompleteSpace H]
+    {P : ℝ → H →L[𝕜] H} {a b s t : ℝ} (hP : IntegrableOn P (Icc a b))
+    (hskew : ∀ᵐ u ∂volume.restrict (Icc a b), (P u).adjoint = -P u)
+    (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) (x : H) :
+    ‖propagator P t s x‖ = ‖x‖ := by
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-  have h := congrArg Complex.re (inner_boundedTimeDepPropagator hB hsa t s x x)
-  rwa [← RCLike.re_to_complex, inner_self_eq_norm_sq, ← RCLike.re_to_complex,
-    inner_self_eq_norm_sq] at h
-
-/-- **Duhamel perturbation formula** for two continuous bounded operator families `B₁, B₂`:
-`U_{B₁}(t, s) - U_{B₂}(t, s) = -i • ∫ τ in s..t, U_{B₁}(t, τ) ∘L (B₁ τ - B₂ τ) ∘L U_{B₂}(τ, s)`. -/
-theorem boundedTimeDepPropagator_sub {B₁ B₂ : ℝ → H →L[ℂ] H}
-    (hB₁ : Continuous B₁) (hB₂ : Continuous B₂) (t s : ℝ) :
-    boundedTimeDepPropagator B₁ t s - boundedTimeDepPropagator B₂ t s =
-      (-Complex.I) • ∫ τ in s..t,
-        boundedTimeDepPropagator B₁ t τ ∘L (B₁ τ - B₂ τ) ∘L boundedTimeDepPropagator B₂ τ s := by
-  let G : ℝ → H →L[ℂ] H := fun τ ↦
-    boundedTimeDepPropagator B₁ t τ * boundedTimeDepPropagator B₂ τ s
-  let F : ℝ → H →L[ℂ] H := fun τ ↦
-    boundedTimeDepPropagator B₁ t τ ∘L (B₁ τ - B₂ τ) ∘L boundedTimeDepPropagator B₂ τ s
-  have hG_deriv (τ : ℝ) : HasDerivAt G (Complex.I • F τ) τ :=
-    ((hasDerivAt_boundedTimeDepPropagator_right hB₁ t τ).mul
-      (hasDerivAt_boundedTimeDepPropagator_left hB₂ τ s)).congr_deriv
-        (by ext x; simp [F, sub_eq_add_neg])
-  have hF_cont : Continuous F :=
-    ((continuous_boundedTimeDepPropagator hB₁).comp (.prodMk_right t)).clm_comp
-      ((hB₁.sub hB₂).clm_comp ((continuous_boundedTimeDepPropagator hB₂).comp (.prodMk_left s)))
-  have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (fun τ _ ↦ hG_deriv τ) ((hF_cont.const_smul Complex.I).intervalIntegrable s t)
-  have hGt : G t = boundedTimeDepPropagator B₂ t s := by
-    change boundedTimeDepPropagator B₁ t t * _ = _; rw [boundedTimeDepPropagator_self, one_mul]
-  have hGs : G s = boundedTimeDepPropagator B₁ t s := by
-    change _ * boundedTimeDepPropagator B₂ s s = _; rw [boundedTimeDepPropagator_self, mul_one]
-  rw [hGt, hGs, intervalIntegral.integral_smul] at hint
-  rw [neg_smul, hint, neg_sub]
+  have h := congrArg RCLike.re (inner_propagator hP hskew hs ht x x)
+  rwa [inner_self_eq_norm_sq, inner_self_eq_norm_sq] at h
 
 end BoundedPropagator
+
+end TauCeti
+
+namespace LinearPMap
 
 /-! ### Reference operator inverse square root and interpolation -/
 
@@ -296,7 +198,8 @@ theorem spectralPVM_addBounded_real_one {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoi
       (A.spectralPVM hA).map (· + μ) (measurable_id.add_const μ) := by
   have hz : (-Complex.I).im ≠ 0 := by simp
   have hz' : (-Complex.I - (μ : ℂ)).im ≠ 0 := by simp
-  have hz_res : -Complex.I - (μ : ℂ) ∈ A.resolventSet := hA.mem_resolventSet_of_im_ne_zero hz'
+  have hz_res : -Complex.I - (μ : ℂ) ∈ A.continuousResolventSet :=
+    hA.mem_continuousResolventSet_of_im_ne_zero hz'
   rw [spectralPVM_eq_realSpectralPVM hS, spectralPVM_eq_realSpectralPVM hA]
   symm; refine eq_realSpectralPVM_of_integral_resolvent hS (hz := hz) ?_
   have hres_eq : (A.addBounded ((μ : ℂ) • 1)).resolvent (-Complex.I) =
@@ -306,7 +209,8 @@ theorem spectralPVM_addBounded_real_one {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoi
     · have hs := smul_sub_apply_resolvent hz_res y
       rw [addBounded_apply]; simp only [_root_.smul_apply, one_apply_eq_self]
       rw [sub_smul] at hs; linear_combination (norm := module) hs
-    · have hs := resolvent_smul_sub_apply hz_res ⟨(x : H), (addBounded_domain A _) ▸ x.2⟩
+    · have hs :=
+        resolvent_smul_sub_apply hz_res ⟨(x : H), (addBounded_domain A _) ▸ x.property⟩
       rw [addBounded_apply]; simp only [_root_.smul_apply, one_apply_eq_self]
       convert hs using 2; module
   rw [hres_eq, resolvent_eq_integral_realSpectralPVM hA hz', ProjValMeasure.integral_map]
@@ -431,33 +335,41 @@ theorem refInvSqrt_mem_rpow_half_domain {T₀ : H →ₗ.[ℂ] H} (hT₀ : IsSel
   let hA_nn := isNonnegative_addBounded hT₀_nn zero_le_one
   set P := (T₀.addBounded 1).spectralPVM hA; set f : ℝ → ℝ := fun r ↦ (max r 0) ^ (1 / 2 : ℝ)
   have hf : Measurable f := measurable_max_zero_rpow (1 / 2)
+  let g : ℝ → ℂ := fun r ↦ (f r : ℂ)
+  have hg : Measurable g := Complex.continuous_ofReal.measurable.comp hf
+  let cut : ℕ → BoundedBorelFunction ℝ :=
+    fun n ↦ BoundedBorelFunction.truncate g hg (n : ℝ)
   refine tendsto_nhds_unique (tendsto_rpow_apply hA hA_nn (1 / 2)
     ⟨refInvSqrt T₀ hT₀ x, refInvSqrt_mem_rpow_half_domain hT₀ hT₀_nn x⟩) ?_
-  have hprod (n : ℕ) : P.integral (borelCutSymbol f hf n) (refInvSqrt T₀ hT₀ x) =
-      P.integral (borelCutSymbol f hf n * invSqrtOneSymbol) x := by
+  have hprod (n : ℕ) : P.integral (cut n) (refInvSqrt T₀ hT₀ x) =
+      P.integral (cut n * invSqrtOneSymbol) x := by
     rw [refInvSqrt_def, ← mul_apply_eq_comp, ← map_mul]
   have hlim := P.tendsto_integral_apply_filter_of_dominated_convergence (M := 1)
-    (F := fun n : ℕ ↦ borelCutSymbol f hf n * invSqrtOneSymbol) (f := 1)
-    (Eventually.of_forall fun n ↦ (spectralPVM_ae_one_le_addBounded hT₀ hT₀_nn).mono fun r hr ↦ by
-      have hr0 : 0 ≤ r := by linarith
-      have hr_pos : 0 < r := by linarith
-      simp only [BoundedBorelFunction.mul_apply, borelCutSymbol_apply, invSqrtOneSymbol_apply,
-        max_eq_left hr, f, max_eq_left hr0]
-      split_ifs
-      · rw [← Complex.ofReal_mul, ← Real.rpow_add hr_pos, add_neg_cancel, Real.rpow_zero,
-          Complex.ofReal_one, norm_one]
-      · rw [zero_mul, norm_zero]; exact zero_le_one)
-    ((spectralPVM_ae_one_le_addBounded hT₀ hT₀_nn).mono fun r hr ↦ by
+    (F := fun n : ℕ ↦ cut n * invSqrtOneSymbol) (f := 1) x
+    (Eventually.of_forall fun n ↦
+      (P.ae_diag_of_ae x (spectralPVM_ae_one_le_addBounded hT₀ hT₀_nn)).mono fun r hr ↦ by
+        have hr0 : 0 ≤ r := by linarith
+        have hr_pos : 0 < r := by linarith
+        simp only [_root_.mul_apply, cut, BoundedBorelFunction.truncate_apply, Set.indicator,
+          Set.mem_ofPred_eq, g, Complex.norm_real, invSqrtOneSymbol_apply,
+          max_eq_left hr, f, max_eq_left hr0]
+        split_ifs
+        · rw [← Complex.ofReal_mul, ← Real.rpow_add hr_pos, add_neg_cancel, Real.rpow_zero,
+            Complex.ofReal_one, norm_one]
+        · rw [zero_mul, norm_zero]; exact zero_le_one)
+    ((P.ae_diag_of_ae x (spectralPVM_ae_one_le_addBounded hT₀ hT₀_nn)).mono fun r hr ↦ by
       obtain ⟨N, hN⟩ := exists_nat_ge |f r|
       refine tendsto_atTop_of_eventually_const (i₀ := N) fun n hn ↦ ?_
       have hr0 : 0 ≤ r := by linarith
       have hr_pos : 0 < r := by linarith
-      have hfn : |f r| ≤ (n : ℝ) := hN.trans (Nat.cast_le.2 hn)
-      simp only [BoundedBorelFunction.mul_apply, borelCutSymbol_apply, ite_eq_left hfn,
-        invSqrtOneSymbol_apply, max_eq_left hr, BoundedBorelFunction.one_apply]
-      simp only [f, max_eq_left hr0]
+      have hfn : ‖g r‖ ≤ (n : ℝ) := by
+        simpa [g, Complex.norm_real] using hN.trans (Nat.cast_le.2 hn)
+      simp only [_root_.mul_apply, cut, BoundedBorelFunction.truncate_apply,
+        Set.indicator_of_mem (show r ∈ {y | ‖g y‖ ≤ (n : ℝ)} from hfn),
+        invSqrtOneSymbol_apply, max_eq_left hr, _root_.one_apply]
+      simp only [g, f, max_eq_left hr0]
       rw [← Complex.ofReal_mul, ← Real.rpow_add hr_pos, add_neg_cancel, Real.rpow_zero,
-        Complex.ofReal_one]) x
+        Complex.ofReal_one])
   rw [map_one, one_apply_eq_self] at hlim
   exact hlim.congr fun n ↦ (hprod n).symm
 

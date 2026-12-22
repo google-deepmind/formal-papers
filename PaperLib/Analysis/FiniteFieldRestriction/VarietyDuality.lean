@@ -42,6 +42,11 @@ interpolation, the $RR^*$ convolution identity, and Plancherel on $F^n$.
   `FiniteFieldRestriction.sum_norm_varietyFourier_sq`,
   `FiniteFieldRestriction.varietyFourier_varietyExt_one`: exact duality, exponent monotonicity,
   finite-measure Riesz--Thorin interpolation, $RR^*$ convolution identity, and Plancherel on $F^n$.
+
+## References
+
+* Doowon Koh, *Restriction estimates for the flat disks over finite fields*, arXiv:2208.07784
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -33,6 +33,12 @@ linear-in-height reparametrization of matching cells, parity-based walk existenc
 - `MountainClimbing.gridCell_pair`
 - `MountainClimbing.gridCell_unique`
 - `MountainClimbing.gridDegree_eq_card_filter_and_zero`
+
+## References
+
+* Julián López-Gómez, Eduardo Muñoz-Hernández, Fabio Zanolin, *Global multiplicity results in a
+  Moore–Nehari type problem with a spectral parameter*, arXiv:2505.00431 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -59,8 +65,8 @@ lemma finite_preimage_piecewise {f : ℝ → ℝ} {a b : ℝ}
     rcases hpiece i with hm | ha
     · exact hm.injOn
     · exact ha.injOn
-  have hfin_sub : ((fun x : Icc (t i.castSucc) (t i.succ) ↦ f x.1) ⁻¹' (V : Set ℝ)).Finite :=
-    V.finite_toSet.preimage fun x _ y _ hxy ↦ Subtype.ext (hinj x.2 y.2 hxy)
+  have hfin_sub : ((fun x : Icc (t i.castSucc) (t i.succ) ↦ f x.val) ⁻¹' (V : Set ℝ)).Finite :=
+    V.finite_toSet.preimage fun x _ y _ hxy ↦ Subtype.ext (hinj x.property y.property hxy)
   have hfin : (Icc (t i.castSucc) (t i.succ) ∩ f ⁻¹' (V : Set ℝ)).Finite := by
     refine (hfin_sub.image Subtype.val).subset ?_
     rintro x ⟨hx1, hx2⟩
@@ -143,36 +149,36 @@ lemma homeomorph_Icc_of_strictMonoOn {f : ℝ → ℝ} {c d α β : ℝ} (hcd : 
     exact hcont.image_Icc_of_monotoneOn hcd hmono.monotoneOn
   let e_img := hmono.injOn.bijOn_image.equiv f
   let e0 : Icc c d ≃ Icc α β :=
-    { toFun := fun x ↦ ⟨f x.1, him ▸ mem_image_of_mem f x.2⟩
-      invFun := fun y ↦ e_img.symm ⟨y.1, him.symm ▸ y.2⟩
+    { toFun := fun x ↦ ⟨f x.val, him ▸ mem_image_of_mem f x.property⟩
+      invFun := fun y ↦ e_img.symm ⟨y.val, him.symm ▸ y.property⟩
       left_inv := fun x ↦ e_img.left_inv x
       right_inv := fun y ↦ by
-        have h := congrArg Subtype.val (e_img.right_inv ⟨y.1, him.symm ▸ y.2⟩)
+        have h := congrArg Subtype.val (e_img.right_inv ⟨y.val, him.symm ▸ y.property⟩)
         exact Subtype.ext h }
-  have he0_val : ∀ x : Icc c d, (e0 x).1 = f x.1 := fun _ ↦ rfl
+  have he0_val : ∀ x : Icc c d, (e0 x).val = f x.val := fun _ ↦ rfl
   have he0_cont : Continuous e0 :=
     (continuousOn_iff_continuous_domRestrict.mp hcont).subtype_mk _
   have : CompactSpace (Icc c d) := isCompact_iff_compactSpace.mp isCompact_Icc
   let e : Icc c d ≃ₜ Icc α β := he0_cont.homeoOfEquivCompactToT2
-  have he_val : ∀ x : Icc c d, (e x).1 = f x.1 := fun _ ↦ rfl
+  have he_val : ∀ x : Icc c d, (e x).val = f x.val := fun _ ↦ rfl
   have hαβ : α ≤ β :=
     hfc ▸ hfd ▸ hmono.monotoneOn (left_mem_Icc.mpr hcd) (right_mem_Icc.mpr hcd) hcd
-  refine ⟨fun y ↦ if hy : y ∈ Icc α β then (e.symm ⟨y, hy⟩).1 else c, ?_, ?_, ?_, ?_, ?_⟩
-  · have hc_sub : Continuous (fun y : Icc α β ↦ (e.symm y).1) :=
-      continuous_subtype_val.comp e.symm.continuous
+  refine ⟨fun y ↦ if hy : y ∈ Icc α β then (e.symm ⟨y, hy⟩).val else c, ?_, ?_, ?_, ?_, ?_⟩
+  · have hc_sub : Continuous (fun y : Icc α β ↦ (e.symm y).val) :=
+      continuous_subtypeVal.comp e.symm.continuous
     refine continuousOn_iff_continuous_domRestrict.mpr (hc_sub.congr fun y ↦ ?_)
-    exact (dite_eq_left_iff.mpr fun h ↦ absurd y.2 h).symm
+    exact (dite_eq_left_iff.mpr fun h ↦ absurd y.property h).symm
   · intro y hy
     simp only [hy, ↓reduceDIte]
-    refine ⟨(e.symm ⟨y, hy⟩).2, ?_⟩
+    refine ⟨(e.symm ⟨y, hy⟩).property, ?_⟩
     have hinv := e.apply_symm_apply ⟨y, hy⟩
     have hval := congrArg Subtype.val hinv
     rwa [he_val] at hval
   · intro y hy
     have hy' : y ∈ Icc α β := ⟨hy.1.le, hy.2.le⟩
     simp only [hy', ↓reduceDIte]
-    have hmem : (e.symm ⟨y, hy'⟩).1 ∈ Icc c d := (e.symm ⟨y, hy'⟩).2
-    have hfy : f (e.symm ⟨y, hy'⟩).1 = y := by
+    have hmem : (e.symm ⟨y, hy'⟩).val ∈ Icc c d := (e.symm ⟨y, hy'⟩).property
+    have hfy : f (e.symm ⟨y, hy'⟩).val = y := by
       have hinv := e.apply_symm_apply ⟨y, hy'⟩
       have hval := congrArg Subtype.val hinv
       rwa [he_val] at hval
@@ -182,12 +188,12 @@ lemma homeomorph_Icc_of_strictMonoOn {f : ℝ → ℝ} {c d α β : ℝ} (hcd : 
   · have hα : α ∈ Icc α β := left_mem_Icc.mpr hαβ
     simp only [hα, ↓reduceDIte]
     have hleft : e ⟨c, left_mem_Icc.mpr hcd⟩ = ⟨α, hα⟩ := Subtype.ext (by simp [he_val, hfc])
-    have := congrArg (fun z ↦ (e.symm z).1) hleft
+    have := congrArg (fun z ↦ (e.symm z).val) hleft
     simpa using this.symm
   · have hβ : β ∈ Icc α β := right_mem_Icc.mpr hαβ
     simp only [hβ, ↓reduceDIte]
     have hright : e ⟨d, right_mem_Icc.mpr hcd⟩ = ⟨β, hβ⟩ := Subtype.ext (by simp [he_val, hfd])
-    have := congrArg (fun z ↦ (e.symm z).1) hright
+    have := congrArg (fun z ↦ (e.symm z).val) hright
     simpa using this.symm
 
 /-- Continuous right inverse `g : [α, β] → [c, d]` of a continuous strictly monotone (increasing
@@ -315,22 +321,22 @@ lemma exists_walk_of_endpoints_odd_other_even {V : Type*} [Fintype V]
   let C := G.connectedComponentMk v₀
   have hv₀C : v₀ ∈ C.supp := rfl
   let H := G.induce C.supp
-  have hdeg_eq : ∀ v : C.supp, H.degree v = G.degree v.1 := fun v ↦ by
+  have hdeg_eq : ∀ v : C.supp, H.degree v = G.degree v.val := fun v ↦ by
     refine SimpleGraph.degree_induce_of_neighborSet_subset ?_
     intro w hw
-    exact C.mem_supp_of_adj_mem_supp v.2 hw
+    exact C.mem_supp_of_adj_mem_supp v.property hw
   have hodd_H : Odd (H.degree ⟨v₀, hv₀C⟩) := by rwa [hdeg_eq]
   obtain ⟨w, hwne, hwodd⟩ := H.exists_ne_odd_degree_of_exists_odd_degree ⟨v₀, hv₀C⟩ hodd_H
-  have hw_eq : w.1 = v₁ := by
+  have hw_eq : w.val = v₁ := by
     by_contra hnot
-    have hw0 : w.1 ≠ v₀ := fun h ↦ hwne (Subtype.ext h)
-    have hweven : Even (G.degree w.1) := heven w.1 hw0 hnot
+    have hw0 : w.val ≠ v₀ := fun h ↦ hwne (Subtype.ext h)
+    have hweven : Even (G.degree w.val) := heven w.val hw0 hnot
     rw [← hdeg_eq w] at hweven
     exact (Nat.not_even_iff_odd.mpr hwodd) hweven
   have hreach_H : H.Reachable ⟨v₀, hv₀C⟩ w := by
     have hconn : H.Preconnected := (C.connected_toSimpleGraph).preconnected
     exact hconn ⟨v₀, hv₀C⟩ w
-  have hreach_G : G.Reachable v₀ w.1 :=
+  have hreach_G : G.Reachable v₀ w.val :=
     hreach_H.map (SimpleGraph.Embedding.induce C.supp).toHom
   rwa [hw_eq] at hreach_G
 

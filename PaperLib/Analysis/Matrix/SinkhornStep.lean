@@ -32,6 +32,11 @@ the sharp zero-row-sum boundary) under standard Lean axioms.
   `Matrix.isLeast_extRelEntropy_image_rowMarginSlice_rowMargScale_iff`,
   `Matrix.extRelEntropy_rowMargScale_firstRow_fin_two`: alternating-step variational
   characterizations and `Fin 2` zero-row-sum boundary witness.
+
+## References
+
+* Koyo Hayashi, Hiroshi Hirai, Keiya Sakabe, *Finding Hall Blockers by Matrix Scaling*,
+  arXiv:2204.07425 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.Digraph.Domination
+public import PaperLib.Combinatorics.Digraph.Kernel
 public import PaperLib.Combinatorics.Digraph.MetricGirth
 public import PaperLib.Combinatorics.Digraph.Tournament
 public import Mathlib.Combinatorics.SimpleGraph.Clique
@@ -10,17 +11,21 @@ public import Mathlib.Combinatorics.SimpleGraph.Clique
 
 This module develops simple independent sets (`Digraph.IsSimpleIndepSet`,
 `Digraph.IsSimpleNIndepSet`), extends the independence number API for `Digraph.indepNum` (imported
-from `PaperLib.Combinatorics.Digraph.Domination`), bidirectional stability between vertex
-subsets (`Digraph.IsStableBetween`), tournament characterizations, and the extremal shortest-cycle
-upper bound `D.egirth ≤ 2 * D.indepNum + 1` for directed graphs (`Digraph V`, permitting self-loops
-unless excluded explicitly) across arbitrary and finite vertex types:
+from `PaperLib.Combinatorics.Digraph.Domination`), bridges simple independence to stable sets
+(`Digraph.IsStableSet` from `PaperLib.Combinatorics.Digraph.Kernel`), and establishes
+bidirectional stability between vertex subsets (`Digraph.IsStableBetween`), tournament
+characterizations, and the extremal shortest-cycle upper bound `D.egirth ≤ 2 * D.indepNum + 1`
+for directed graphs (`Digraph V`, permitting self-loops unless excluded explicitly) across arbitrary
+and finite vertex types:
 
-1. **Simple independent sets, `n`-independent sets, and independence number**:
+1. **Simple independent sets, `n`-independent sets, stable-set bridge, and independence number**:
    `Digraph.IsSimpleIndepSet` and `Digraph.IsSimpleNIndepSet` via
-   `Digraph.toSimpleGraphInclusive`, pairwise non-adjacency characterizations, invariance under
-   `Digraph.reverse`, `Digraph.loopless`, and `SimpleGraph.toDigraph`, induced-subdigraph and
-   morphism transport (`Digraph.Hom`, `Digraph.Embedding`, `Digraph.Iso`), and finite cardinality,
-   attainment, and order characterizations for `Digraph.indepNum`.
+   `Digraph.toSimpleGraphInclusive`, pairwise non-adjacency characterizations, bridge equivalences
+   with `Digraph.IsStableSet` (`isStableSet_iff_isSimpleIndepSet_and_not_adj_self`,
+   `isSimpleIndepSet_iff_isStableSet_loopless`, `IsLoopless.isStableSet_iff_isSimpleIndepSet`),
+   invariance under `Digraph.reverse`, `Digraph.loopless`, and `SimpleGraph.toDigraph`,
+   induced-subdigraph and morphism transport (`Digraph.Hom`, `Digraph.Embedding`, `Digraph.Iso`),
+   and finite cardinality, attainment, and order characterizations for `Digraph.indepNum`.
 2. **Stability between vertex subsets (`Digraph.IsStableBetween`)**:
    symmetry, subset monotonicity, empty/converse/loopless invariance, union of simple independent
    sets (`IsStableBetween.isSimpleIndepSet_union`), and superadditivity of induced independence
@@ -40,10 +45,16 @@ unless excluded explicitly) across arbitrary and finite vertex types:
    the directed `5`-cycle on `Fin 5` witnessing equality `egirth = 2 * indepNum + 1 = 5`, and a
    tight stability witness on `Fin 4`.
 
-### Boundary regimes (`\label{rem:digraph_independence_loops_and_finiteness}`)
-Pairwise non-adjacency on `s : Set V` quantifies over distinct vertices `u ≠ v`, so self-loops do
-not affect `IsSimpleIndepSet` or `indepNum`, whereas pulling back independent sets along
-non-injective homomorphisms `φ : D.Hom E` requires `E.IsLoopless`. Because `SimpleGraph.indepNum`
+### Boundary regimes
+Two notions of vertex independence arise on general digraphs with possible self-loops:
+`Digraph.IsSimpleIndepSet` (and `Digraph.indepNum`) quantifies pairwise non-adjacency over
+distinct vertices `u ≠ v`, so self-loops do not affect `IsSimpleIndepSet` or `indepNum`
+(equivalently, `D.IsSimpleIndepSet s ↔ D.loopless.IsStableSet s`); by contrast,
+`Digraph.IsStableSet` (and its finite finset collection `Digraph.indepFinsets`) forbids *all* arcs
+inside `s`, including self-loops `D.Adj v v`, so
+`D.IsStableSet s ↔ D.IsSimpleIndepSet s ∧ ∀ v ∈ s, ¬ D.Adj v v` and the two notions coincide on
+loopless digraphs. Moreover, pulling back simple independent sets along non-injective
+homomorphisms `φ : D.Hom E` requires `E.IsLoopless`. Because `SimpleGraph.indepNum`
 takes `sSup` in `ℕ` (which defaults to `0` on unbounded sets), cardinality/monotonicity bounds on
 `indepNum` carry `[Finite V]` (or `[Finite W]` on embedding targets), while
 `exists_isSimpleNIndepSet_indepNum` and `Iso.indepNum_eq` hold unconditionally on arbitrary
@@ -52,12 +63,16 @@ universe-polymorphic types.
 ## Main declarations
 
 - `Digraph.IsSimpleIndepSet`, `Digraph.isSimpleIndepSet_iff`,
-  `Digraph.isSimpleIndepSet_iff_pairwise_not_adj_and`, `Digraph.isSimpleIndepSet_induce_iff`,
-  `Digraph.Hom.isSimpleIndepSet_preimage`, `Digraph.Embedding.isSimpleIndepSet_image`,
-  `Digraph.Iso.isSimpleIndepSet_image_iff`
+  `Digraph.isSimpleIndepSet_iff_pairwise_not_adj_and`,
+  `Digraph.isStableSet_iff_isSimpleIndepSet_and_not_adj_self`,
+  `Digraph.IsStableSet.isSimpleIndepSet`, `Digraph.isSimpleIndepSet_iff_isStableSet_loopless`,
+  `Digraph.IsLoopless.isStableSet_iff_isSimpleIndepSet`,
+  `Digraph.isSimpleIndepSet_induce_iff`, `Digraph.Hom.isSimpleIndepSet_preimage`,
+  `Digraph.Embedding.isSimpleIndepSet_image`, `Digraph.Iso.isSimpleIndepSet_image_iff`
 - `Digraph.IsSimpleNIndepSet`, `Digraph.isSimpleNIndepSet_iff`,
   `Digraph.isSimpleNIndepSet_induce_iff`
 - `Digraph.IsSimpleIndepSet.card_le_indepNum`, `Digraph.IsSimpleIndepSet.ncard_le_indepNum`,
+  `Digraph.IsStableSet.card_le_indepNum`, `Digraph.IsStableSet.ncard_le_indepNum`,
   `Digraph.exists_isSimpleNIndepSet_indepNum`, `Digraph.le_indepNum_iff`,
   `Digraph.indepNum_le_iff`, `Digraph.Iso.indepNum_eq`, `Digraph.Embedding.indepNum_le`,
   `Digraph.indepNum_induce_of_isSimpleIndepSet`
@@ -75,9 +90,14 @@ universe-polymorphic types.
   `Digraph.indepNum_bot_fin_three_and_egirth_bot_fin_three`,
   `Digraph.exists_fin_five_isOriented_indepNum_two_egirth_five`,
   `Digraph.exists_fin_four_isStableBetween_indepNum_eq`
+
+## References
+
+* Patrick Hompe, *Proof of the Caccetta–Häggkvist conjecture for digraphs with small
+  independence number*, arXiv:1908.02902 (2019) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset Function Relation
 
@@ -88,10 +108,11 @@ namespace Digraph
 section SimpleIndepSet
 variable {V : Type*}
 
-/-- A subset `s : Set V` is a simple independent (or stable) set in a digraph `D` if it is an
-independent set in the inclusive underlying simple graph `D.toSimpleGraphInclusive` (equivalently,
-no two distinct vertices of `s` have an arc between them in either direction). -/
-def IsSimpleIndepSet (D : Digraph V) (s : Set V) : Prop :=
+/-- A subset `s : Set V` is a simple independent set in a digraph `D` if it is an independent set
+in the inclusive underlying simple graph `D.toSimpleGraphInclusive` (equivalently, no two distinct
+vertices of `s` have an arc between them in either direction, ignoring self-loops; compare
+`Digraph.IsStableSet`, which forbids self-loops `D.Adj v v` as well). -/
+@[expose] def IsSimpleIndepSet (D : Digraph V) (s : Set V) : Prop :=
   D.toSimpleGraphInclusive.IsIndepSet s
 
 /-- Definitional unfolding of `Digraph.IsSimpleIndepSet`. -/
@@ -116,6 +137,34 @@ theorem isSimpleIndepSet_iff_pairwise_not_adj_and {D : Digraph V} {s : Set V} :
 /-- `s` is independent in `D.toSimpleGraphInclusive` iff `s` is simple-independent in `D`. -/
 theorem isSimpleIndepSet_toSimpleGraphInclusive_iff {D : Digraph V} {s : Set V} :
     D.toSimpleGraphInclusive.IsIndepSet s ↔ D.IsSimpleIndepSet s := .rfl
+
+/-- `s : Set V` is stable in `D` iff it is simple-independent in `D` and free of self-loops. -/
+theorem isStableSet_iff_isSimpleIndepSet_and_not_adj_self {D : Digraph V} {s : Set V} :
+    D.IsStableSet s ↔ D.IsSimpleIndepSet s ∧ ∀ v ∈ s, ¬ D.Adj v v := by
+  rw [isStableSet_iff, isSimpleIndepSet_iff]
+  refine ⟨fun h ↦ ⟨fun u hu v hv _ ↦ h hu hv, fun v hv ↦ h hv hv⟩,
+    fun ⟨hs, hloop⟩ u hu v hv ↦ ?_⟩
+  rcases eq_or_ne u v with rfl | hne
+  · exact hloop u hu
+  · exact hs hu hv hne
+
+/-- Every stable set of `D` is simple-independent in `D`. -/
+theorem IsStableSet.isSimpleIndepSet {D : Digraph V} {s : Set V}
+    (h : D.IsStableSet s) : D.IsSimpleIndepSet s :=
+  (isStableSet_iff_isSimpleIndepSet_and_not_adj_self.mp h).1
+
+/-- Simple independent sets of `D` are precisely stable sets of its loopless truncation
+`D.loopless`. -/
+theorem isSimpleIndepSet_iff_isStableSet_loopless {D : Digraph V} {s : Set V} :
+    D.IsSimpleIndepSet s ↔ D.loopless.IsStableSet s := by
+  rw [isSimpleIndepSet_iff, isStableSet_iff]
+  exact ⟨fun h u hu v hv ⟨hadj, hne⟩ ↦ h hu hv hne hadj,
+    fun h u hu v hv hne hadj ↦ h hu hv ⟨hadj, hne⟩⟩
+
+/-- In a loopless digraph `D`, stable sets coincide with simple independent sets. -/
+theorem IsLoopless.isStableSet_iff_isSimpleIndepSet {D : Digraph V} (hD : D.IsLoopless)
+    {s : Set V} : D.IsStableSet s ↔ D.IsSimpleIndepSet s :=
+  hD.isStableSet_iff_isIndepSet_toSimpleGraphInclusive
 
 /-- The empty vertex set is simple-independent in every digraph. -/
 @[simp] theorem isSimpleIndepSet_empty (D : Digraph V) : D.IsSimpleIndepSet ∅ := by
@@ -232,7 +281,7 @@ theorem Iso.isSimpleIndepSet_image_iff {W : Type*} {D : Digraph V} {E : Digraph 
 
 /-- A finite set `s : Finset V` is a simple `n`-independent set in `D` if it is an `n`-independent
 set in `D.toSimpleGraphInclusive` (that is, `D.IsSimpleIndepSet s` and `#s = n`). -/
-def IsSimpleNIndepSet (D : Digraph V) (n : ℕ) (s : Finset V) : Prop :=
+@[expose] def IsSimpleNIndepSet (D : Digraph V) (n : ℕ) (s : Finset V) : Prop :=
   D.toSimpleGraphInclusive.IsNIndepSet n s
 
 /-- Definitional unfolding of `Digraph.IsSimpleNIndepSet`. -/
@@ -278,6 +327,16 @@ theorem IsSimpleIndepSet.ncard_le_indepNum [Finite V] {D : Digraph V} {s : Set V
     (hs : D.IsSimpleIndepSet s) : s.ncard ≤ D.indepNum := by
   obtain ⟨t, rfl⟩ := s.toFinite.exists_finset_coe
   simpa only [Set.ncard_coe_finset] using hs.card_le_indepNum
+
+/-- On a finite vertex type, every finite stable set has cardinality at most `D.indepNum`. -/
+theorem IsStableSet.card_le_indepNum [Finite V] {D : Digraph V} {s : Finset V}
+    (hs : D.IsStableSet (s : Set V)) : #s ≤ D.indepNum :=
+  hs.isSimpleIndepSet.card_le_indepNum
+
+/-- On a finite vertex type, every stable set `s : Set V` satisfies `s.ncard ≤ D.indepNum`. -/
+theorem IsStableSet.ncard_le_indepNum [Finite V] {D : Digraph V} {s : Set V}
+    (hs : D.IsStableSet s) : s.ncard ≤ D.indepNum :=
+  hs.isSimpleIndepSet.ncard_le_indepNum
 
 /-- Every digraph `D` possesses a finite simple `D.indepNum`-independent set. -/
 theorem exists_isSimpleNIndepSet_indepNum (D : Digraph V) :
@@ -391,7 +450,7 @@ theorem indepNum_induce_of_isSimpleIndepSet {D : Digraph V} {S : Set V}
       iff_false, not_and, not_or]
     intro hne
     have hne' : (u : V) ≠ (v : V) := Subtype.val_injective.ne hne
-    exact isSimpleIndepSet_iff_pairwise_not_adj_and.mp hS u.2 v.2 hne'
+    exact isSimpleIndepSet_iff_pairwise_not_adj_and.mp hS u.property v.property hne'
   rw [indepNum_def, hbot, ← SimpleGraph.cliqueNum_compl, compl_bot, SimpleGraph.cliqueNum_top,
     Nat.card_coe_set_eq]
 
@@ -404,7 +463,7 @@ variable {V : Type*}
 
 /-- Two vertex subsets `S₁` and `S₂` are stable (completely non-adjacent) in `D` if they are
 disjoint and no arc of `D` runs between `S₁` and `S₂` in either direction. -/
-def IsStableBetween (D : Digraph V) (S₁ S₂ : Set V) : Prop :=
+@[expose] def IsStableBetween (D : Digraph V) (S₁ S₂ : Set V) : Prop :=
   Disjoint S₁ S₂ ∧ ∀ u ∈ S₁, ∀ v ∈ S₂, ¬ D.Adj u v ∧ ¬ D.Adj v u
 
 /-- Definitional unfolding of `Digraph.IsStableBetween`. -/
@@ -489,11 +548,11 @@ theorem IsStableBetween.indepNum_induce_add_indepNum_induce_le [Finite V] {D : D
   have hs₁_sub : (s₁ : Set V) ⊆ S₁ := by
     intro y hy
     obtain ⟨x, -, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hy)
-    exact x.2
+    exact x.property
   have hs₂_sub : (s₂ : Set V) ⊆ S₂ := by
     intro y hy
     obtain ⟨x, -, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hy)
-    exact x.2
+    exact x.property
   have hstab : D.IsStableBetween (s₁ : Set V) (s₂ : Set V) :=
     (h.subset_left hs₁_sub).subset_right hs₂_sub
   have hunion : D.IsSimpleIndepSet ((s₁ ∪ s₂ : Finset V) : Set V) := by

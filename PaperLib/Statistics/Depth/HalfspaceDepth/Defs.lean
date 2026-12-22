@@ -46,6 +46,7 @@ convexity API for Tukey's halfspace depth in real inner product spaces:
 * `PaperLib.ProbabilityTheory.IsClosedHalfspace`,
   `PaperLib.ProbabilityTheory.isClosedHalfspace_def`,
   `PaperLib.ProbabilityTheory.isClosedHalfspace_iff`,
+  `PaperLib.ProbabilityTheory.isClosedHalfspace_iff_ge`,
   `PaperLib.ProbabilityTheory.IsClosedHalfspace.isClosed`,
   `PaperLib.ProbabilityTheory.IsClosedHalfspace.measurableSet`,
   `PaperLib.ProbabilityTheory.IsClosedHalfspace.convex`,
@@ -56,6 +57,7 @@ convexity API for Tukey's halfspace depth in real inner product spaces:
 * `PaperLib.ProbabilityTheory.closedHalfspacesThrough`,
   `PaperLib.ProbabilityTheory.closedHalfspacesThrough_def`,
   `PaperLib.ProbabilityTheory.mem_closedHalfspacesThrough_iff`,
+  `PaperLib.ProbabilityTheory.mem_closedHalfspacesThrough_of_inner_nonneg`,
   `PaperLib.ProbabilityTheory.mem_closedHalfspacesThrough_iff_isClosedHalfspace_frontier`,
   `PaperLib.ProbabilityTheory.closedHalfspacesThrough_nonempty`,
   `PaperLib.ProbabilityTheory.mem_self_of_mem_closedHalfspacesThrough`,
@@ -66,6 +68,8 @@ convexity API for Tukey's halfspace depth in real inner product spaces:
   `PaperLib.ProbabilityTheory.IsTouchingHalfspace.frontier_inter_nonempty`.
 * `PaperLib.ProbabilityTheory.halfspaceDepth`,
   `PaperLib.ProbabilityTheory.halfspaceDepth_def`,
+  `PaperLib.ProbabilityTheory.halfspaceDepth_eq_sInf_isClosedHalfspace`,
+  `PaperLib.ProbabilityTheory.halfspaceDepth_eq_sInf_sphere`,
   `PaperLib.ProbabilityTheory.halfspaceDepth_nonneg`,
   `PaperLib.ProbabilityTheory.halfspaceDepth_le_measureReal_univ`,
   `PaperLib.ProbabilityTheory.halfspaceDepth_le_of_mem`,
@@ -96,6 +100,11 @@ convexity API for Tukey's halfspace depth in real inner product spaces:
   `PaperLib.ProbabilityTheory.centralRegion_dirac_zero_half`,
   `PaperLib.ProbabilityTheory.isMinimizingHalfspace_dirac_zero`,
   `PaperLib.ProbabilityTheory.isTouchingHalfspace_centralRegion_dirac_zero`.
+
+## References
+
+* Petra Laketa, Stanislav Nagy, *Partial reconstruction of measures from halfspace depth*,
+  arXiv:2208.03959 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,6 +135,20 @@ theorem isClosedHalfspace_def (H : Set E) :
 theorem isClosedHalfspace_iff {H : Set E} :
     IsClosedHalfspace H ↔ ∃ u : E, u ≠ 0 ∧ ∃ c : ℝ, H = {y : E | ⟪y, u⟫_ℝ ≤ c} :=
   Iff.rfl
+
+/-- Lower-bound characterization of `IsClosedHalfspace`: `H` is a closed halfspace if and only if
+`H = {y : E | c ≤ ⟪u, y⟫_ℝ}` for some nonzero inward normal `u ≠ 0` and threshold `c : ℝ`. -/
+theorem isClosedHalfspace_iff_ge {H : Set E} :
+    IsClosedHalfspace H ↔ ∃ u : E, u ≠ 0 ∧ ∃ c : ℝ, H = {y : E | c ≤ ⟪u, y⟫_ℝ} := by
+  constructor
+  · rintro ⟨u, hu, c, rfl⟩
+    refine ⟨-u, neg_ne_zero.mpr hu, -c, ?_⟩
+    ext y
+    simp only [Set.mem_ofPred_eq, inner_neg_left, real_inner_comm, neg_le_neg_iff]
+  · rintro ⟨u, hu, c, rfl⟩
+    refine ⟨-u, neg_ne_zero.mpr hu, -c, ?_⟩
+    ext y
+    simp only [Set.mem_ofPred_eq, inner_neg_right, real_inner_comm, neg_le_neg_iff]
 
 /-- Every closed halfspace is topologically closed. -/
 theorem IsClosedHalfspace.isClosed {H : Set E} (hH : IsClosedHalfspace H) : IsClosed H := by
@@ -226,6 +249,14 @@ theorem closedHalfspacesThrough_def (x : E) :
 theorem mem_closedHalfspacesThrough_iff {x : E} {H : Set E} :
     H ∈ closedHalfspacesThrough x ↔ ∃ u : E, u ≠ 0 ∧ H = {y : E | ⟪y - x, u⟫_ℝ ≤ 0} :=
   Iff.rfl
+
+/-- For every nonzero inward normal `u ≠ 0`, the closed halfspace `{y : E | 0 ≤ ⟪u, y - x⟫_ℝ}`
+belongs to `closedHalfspacesThrough x`. -/
+theorem mem_closedHalfspacesThrough_of_inner_nonneg {x u : E} (hu : u ≠ 0) :
+    {y : E | 0 ≤ ⟪u, y - x⟫_ℝ} ∈ closedHalfspacesThrough x := by
+  refine ⟨-u, neg_ne_zero.mpr hu, ?_⟩
+  ext y
+  simp only [Set.mem_ofPred_eq, inner_neg_right, real_inner_comm, Left.neg_nonpos_iff]
 
 /-- A set `H` belongs to `closedHalfspacesThrough x` if and only if `H` is a closed halfspace
 whose frontier contains `x`. -/
@@ -383,9 +414,10 @@ private lemma halfspaceDepth_eq_zero_of_not_nontrivial {E : Type*} [NormedAddCom
     exact False.elim (hu (Subsingleton.elim u 0))
   simp [halfspaceDepth_def, hempty]
 
-private lemma halfspaceDepth_eq_zero_of_not_isFiniteMeasure {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [Nontrivial E] [MeasurableSpace E] (μ : Measure E)
-    (hfin : ¬ IsFiniteMeasure μ) (x : E) : halfspaceDepth μ x = 0 := by
+private lemma exists_mem_closedHalfspacesThrough_measureReal_eq_zero_of_not_isFiniteMeasure
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Nontrivial E]
+    [MeasurableSpace E] (μ : Measure E) (hfin : ¬ IsFiniteMeasure μ) (x : E) :
+    ∃ H ∈ closedHalfspacesThrough x, μ.real H = 0 := by
   rw [not_isFiniteMeasure_iff] at hfin
   obtain ⟨u, hu⟩ := exists_ne (0 : E)
   let H₁ : Set E := {y : E | ⟪y - x, u⟫_ℝ ≤ 0}
@@ -407,12 +439,95 @@ private lemma halfspaceDepth_eq_zero_of_not_isFiniteMeasure {E : Type*} [NormedA
     by_contra hnot
     push Not at hnot
     exact absurd (top_le_iff.mp htop) (ENNReal.add_ne_top.mpr hnot)
-  apply le_antisymm _ (halfspaceDepth_nonneg μ x)
   rcases hor with h1 | h2
-  · calc halfspaceDepth μ x ≤ μ.real H₁ := halfspaceDepth_le_of_mem hH₁
-      _ = 0 := by simp [Measure.real, h1]
-  · calc halfspaceDepth μ x ≤ μ.real H₂ := halfspaceDepth_le_of_mem hH₂
-      _ = 0 := by simp [Measure.real, h2]
+  · exact ⟨H₁, hH₁, by simp [Measure.real, h1]⟩
+  · exact ⟨H₂, hH₂, by simp [Measure.real, h2]⟩
+
+private lemma halfspaceDepth_eq_zero_of_not_isFiniteMeasure {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [Nontrivial E] [MeasurableSpace E] (μ : Measure E)
+    (hfin : ¬ IsFiniteMeasure μ) (x : E) : halfspaceDepth μ x = 0 := by
+  obtain ⟨H, hH, h0⟩ :=
+    exists_mem_closedHalfspacesThrough_measureReal_eq_zero_of_not_isFiniteMeasure μ hfin x
+  exact le_antisymm ((halfspaceDepth_le_of_mem hH).trans_eq h0) (halfspaceDepth_nonneg μ x)
+
+/-- Equivalence of boundary-containing and point-containing closed-halfspace definitions of
+`halfspaceDepth`: `halfspaceDepth μ x` equals the infimum of `μ.real H` over all closed halfspaces
+`H` containing `x`. -/
+theorem halfspaceDepth_eq_sInf_isClosedHalfspace {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [MeasurableSpace E] (μ : Measure E) (x : E) :
+    halfspaceDepth μ x = sInf (Measure.real μ '' {H : Set E | IsClosedHalfspace H ∧ x ∈ H}) := by
+  have hbdd : BddBelow (Measure.real μ '' {H : Set E | IsClosedHalfspace H ∧ x ∈ H}) :=
+    ⟨0, by rintro _ ⟨_, _, rfl⟩; exact measureReal_nonneg⟩
+  have hsub : Measure.real μ '' closedHalfspacesThrough x ⊆
+      Measure.real μ '' {H : Set E | IsClosedHalfspace H ∧ x ∈ H} := by
+    rintro _ ⟨H, hH, rfl⟩
+    exact ⟨H, ⟨(mem_closedHalfspacesThrough_iff_isClosedHalfspace_frontier.mp hH).1,
+      mem_self_of_mem_closedHalfspacesThrough hH⟩, rfl⟩
+  by_cases hE : Nontrivial E
+  · by_cases hfin : IsFiniteMeasure μ
+    · obtain ⟨H₀, hH₀⟩ := closedHalfspacesThrough_nonempty x
+      have hne₁ : (Measure.real μ '' closedHalfspacesThrough x).Nonempty :=
+        ⟨μ.real H₀, Set.mem_image_of_mem (Measure.real μ) hH₀⟩
+      apply le_antisymm
+      · refine le_csInf (hne₁.mono hsub) ?_
+        rintro _ ⟨H, ⟨⟨u, hu, c, rfl⟩, hxH⟩, rfl⟩
+        simp only [Set.mem_ofPred_eq] at hxH
+        let H' : Set E := {y : E | ⟪y - x, u⟫_ℝ ≤ 0}
+        have hH' : H' ∈ closedHalfspacesThrough x := ⟨u, hu, rfl⟩
+        have hH'sub : H' ⊆ {y : E | ⟪y, u⟫_ℝ ≤ c} := by
+          intro y hy
+          simp only [H', Set.mem_ofPred_eq, inner_sub_left, sub_nonpos] at hy ⊢
+          exact hy.trans hxH
+        exact (halfspaceDepth_le_of_mem hH').trans (measureReal_mono hH'sub)
+      · rw [halfspaceDepth_def]
+        exact csInf_le_csInf hbdd hne₁ hsub
+    · rw [halfspaceDepth_eq_zero_of_not_isFiniteMeasure μ hfin x]
+      obtain ⟨H, hH, h0⟩ :=
+        exists_mem_closedHalfspacesThrough_measureReal_eq_zero_of_not_isFiniteMeasure μ hfin x
+      have h0mem : (0 : ℝ) ∈ Measure.real μ '' {H : Set E | IsClosedHalfspace H ∧ x ∈ H} :=
+        h0 ▸ hsub ⟨H, hH, rfl⟩
+      exact (le_antisymm (csInf_le hbdd h0mem)
+        (Real.sInf_nonneg fun _ hr ↦ by rcases hr with ⟨_, _, rfl⟩; exact measureReal_nonneg)).symm
+  · rw [halfspaceDepth_eq_zero_of_not_nontrivial μ hE x]
+    rw [not_nontrivial_iff_subsingleton] at hE
+    have hempty : {H : Set E | IsClosedHalfspace H ∧ x ∈ H} = ∅ := by
+      ext H
+      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and]
+      rintro ⟨u, hu, -⟩
+      exact False.elim (hu (Subsingleton.elim u 0))
+    simp [hempty]
+
+/-- Unit-sphere representation of `halfspaceDepth`: `halfspaceDepth μ x` equals the infimum of
+`μ.real {y : E | 0 ≤ ⟪u, y - x⟫_ℝ}` as `u` ranges over the unit sphere `Metric.sphere 0 1`. -/
+theorem halfspaceDepth_eq_sInf_sphere {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [MeasurableSpace E] (μ : Measure E) (x : E) :
+    halfspaceDepth μ x =
+      sInf ((fun u : Metric.sphere (0 : E) 1 ↦
+        μ.real {y : E | 0 ≤ ⟪(u : E), y - x⟫_ℝ}) '' Set.univ) := by
+  rw [halfspaceDepth_def]
+  congr 1
+  ext r
+  constructor
+  · rintro ⟨H, ⟨u, hu, rfl⟩, rfl⟩
+    have hnorm : 0 < ‖u‖ := norm_pos_iff.mpr hu
+    refine ⟨⟨‖u‖⁻¹ • (-u), by simp [norm_smul, inv_mul_cancel₀ hnorm.ne']⟩, Set.mem_univ _, ?_⟩
+    refine congrArg μ.real ?_
+    ext y
+    simp only [Set.mem_ofPred_eq]
+    rw [real_inner_smul_left, inner_neg_left, real_inner_comm]
+    constructor
+    · intro h
+      have h' : 0 ≤ -(⟪y - x, u⟫_ℝ) := nonneg_of_mul_nonneg_right h (inv_pos.mpr hnorm)
+      linarith
+    · intro h
+      exact mul_nonneg (inv_nonneg.mpr hnorm.le) (neg_nonneg.mpr h)
+  · rintro ⟨u, -, rfl⟩
+    have hu : (u : E) ≠ 0 := by
+      intro h0
+      have h1 : ‖(u : E)‖ = 1 := by simp
+      simp [h0] at h1
+    exact ⟨{y : E | 0 ≤ ⟪(u : E), y - x⟫_ℝ},
+      mem_closedHalfspacesThrough_of_inner_nonneg hu, rfl⟩
 
 /-- Monotonicity of `halfspaceDepth` with respect to measure domination `μ ≤ ν` when `ν` is
 finite. -/

@@ -39,6 +39,12 @@ instances, vertex-degree formulas, and edge-cardinality identities.
   `SimpleGraph.IsRegularOfDegree.degree_semitotalLineGraph_inr`,
   `SimpleGraph.card_edgeFinset_semitotalLineGraph`: vertex degrees and edge count of
   `semitotalLineGraph G`.
+
+## References
+
+* Sharad Barde, Ganesh Mundhe, Mayur Kshirsagar, A. N. Bhavale, *On the Characteristic
+  polynomial of ABS Matrix and ABS-Energy of Some Graphs*, arXiv:2509.02155 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,29 +113,30 @@ instance instDecidableRelSemitotalPointGraphAdj {V : Type*} (G : SimpleGraph V)
   | .inr _, .inr _ => decidable_of_iff False semitotalPointGraph_adj_inr_inr.symm
 
 private lemma edgeSet_out_adj {V : Type*} {G : SimpleGraph V} (e : G.edgeSet) :
-    G.Adj e.1.out.1 e.1.out.2 := by
-  have he := e.2
-  rw [← Sym2.mk_fst_out_snd_out e.1, mem_edgeSet] at he
+    G.Adj e.val.out.1 e.val.out.2 := by
+  have he := e.property
+  rw [← Sym2.mk_fst_out_snd_out e.val, mem_edgeSet] at he
   exact he
 
 private lemma edgeSet_out_ne {V : Type*} {G : SimpleGraph V} (e : G.edgeSet) :
-    e.1.out.1 ≠ e.1.out.2 :=
+    e.val.out.1 ≠ e.val.out.2 :=
   (edgeSet_out_adj e).ne
 
 private noncomputable def semitotalPointNeighborInlEquiv {V : Type*} (G : SimpleGraph V)
     (u : V) :
     (semitotalPointGraph G).neighborSet (.inl u) ≃ G.neighborSet u ⊕ G.neighborSet u where
-  toFun w := match hw : w.1 with
-    | .inl v => Sum.inl ⟨v, by simpa [hw] using w.2⟩
+  toFun w := match hw : w.val with
+    | .inl v => Sum.inl ⟨v, by simpa [hw] using w.property⟩
     | .inr e =>
-      have hu : u ∈ (e : Sym2 V) := by simpa [hw] using w.2
+      have hu : u ∈ (e : Sym2 V) := by simpa [hw] using w.property
       Sum.inr ⟨Sym2.Mem.other hu, by
         rw [mem_neighborSet, ← mem_edgeSet, Sym2.other_spec hu]
-        exact e.2⟩
+        exact e.property⟩
   invFun
-    | .inl v => ⟨.inl v.1, (mem_neighborSet _ _ _).2 (semitotalPointGraph_adj_inl_inl.2 v.2)⟩
-    | .inr v => ⟨.inr ⟨s(u, v.1), v.2⟩,
-        (mem_neighborSet _ _ _).2 (semitotalPointGraph_adj_inl_inr.2 (Sym2.mem_mk_left u v.1))⟩
+    | .inl v => ⟨.inl v.val,
+      (mem_neighborSet _ _ _).2 (semitotalPointGraph_adj_inl_inl.2 v.property)⟩
+    | .inr v => ⟨.inr ⟨s(u, v.val), v.property⟩,
+        (mem_neighborSet _ _ _).2 (semitotalPointGraph_adj_inl_inr.2 (Sym2.mem_mk_left u v.val))⟩
   left_inv w := by
     rcases w with ⟨v | e, hw⟩
     · rfl
@@ -143,20 +150,20 @@ private noncomputable def semitotalPointNeighborInlEquiv {V : Type*} (G : Simple
     · apply congrArg Sum.inr
       apply Subtype.ext
       dsimp only
-      exact Sym2.congr_right.mp (Sym2.other_spec (Sym2.mem_mk_left u v.1))
+      exact Sym2.congr_right.mp (Sym2.other_spec (Sym2.mem_mk_left u v.val))
 
 private noncomputable def semitotalPointNeighborInrEquiv {V : Type*} (G : SimpleGraph V)
     [DecidableEq V] (e : G.edgeSet) :
     (semitotalPointGraph G).neighborSet (.inr e) ≃ Fin 2 where
-  toFun w := if w.1 = .inl e.1.out.1 then 0 else 1
+  toFun w := if w.val = .inl e.val.out.1 then 0 else 1
   invFun
-    | 0 => ⟨.inl e.1.out.1,
-        (mem_neighborSet _ _ _).2 (semitotalPointGraph_adj_inr_inl.2 (Sym2.out_fst_mem e.1))⟩
-    | 1 => ⟨.inl e.1.out.2,
-        (mem_neighborSet _ _ _).2 (semitotalPointGraph_adj_inr_inl.2 (Sym2.out_snd_mem e.1))⟩
+    | 0 => ⟨.inl e.val.out.1,
+        (mem_neighborSet _ _ _).2 (semitotalPointGraph_adj_inr_inl.2 (Sym2.out_fst_mem e.val))⟩
+    | 1 => ⟨.inl e.val.out.2,
+        (mem_neighborSet _ _ _).2 (semitotalPointGraph_adj_inr_inl.2 (Sym2.out_snd_mem e.val))⟩
   left_inv w := by
     rcases w with ⟨v | f, hw⟩
-    · have hv : v ∈ s(e.1.out.1, e.1.out.2) := by
+    · have hv : v ∈ s(e.val.out.1, e.val.out.2) := by
         rw [Sym2.mk_fst_out_snd_out]
         exact hw
       rw [Sym2.mem_iff] at hv
@@ -263,15 +270,15 @@ instance instDecidableRelSemitotalLineGraphAdj {V : Type*} (G : SimpleGraph V)
 
 private noncomputable def semitotalLineNeighborInlEquiv {V : Type*} (G : SimpleGraph V) (u : V) :
     (semitotalLineGraph G).neighborSet (.inl u) ≃ G.neighborSet u where
-  toFun w := match hw : w.1 with
+  toFun w := match hw : w.val with
     | .inr e =>
-      have hu : u ∈ (e : Sym2 V) := by simpa [hw] using w.2
+      have hu : u ∈ (e : Sym2 V) := by simpa [hw] using w.property
       ⟨Sym2.Mem.other hu, by
         rw [mem_neighborSet, ← mem_edgeSet, Sym2.other_spec hu]
-        exact e.2⟩
-    | .inl _ => False.elim (by simpa [hw] using w.2)
-  invFun v := ⟨.inr ⟨s(u, v.1), v.2⟩,
-    (mem_neighborSet _ _ _).2 (semitotalLineGraph_adj_inl_inr.2 (Sym2.mem_mk_left u v.1))⟩
+        exact e.property⟩
+    | .inl _ => False.elim (by simpa [hw] using w.property)
+  invFun v := ⟨.inr ⟨s(u, v.val), v.property⟩,
+    (mem_neighborSet _ _ _).2 (semitotalLineGraph_adj_inl_inr.2 (Sym2.mem_mk_left u v.val))⟩
   left_inv w := by
     rcases w with ⟨v | e, hw⟩
     · exact False.elim hw
@@ -282,7 +289,7 @@ private noncomputable def semitotalLineNeighborInlEquiv {V : Type*} (G : SimpleG
   right_inv v := by
     apply Subtype.ext
     dsimp only
-    exact Sym2.congr_right.mp (Sym2.other_spec (Sym2.mem_mk_left u v.1))
+    exact Sym2.congr_right.mp (Sym2.other_spec (Sym2.mem_mk_left u v.val))
 
 private noncomputable def semitotalLineNeighborInrEquiv {V : Type*} (G : SimpleGraph V)
     [DecidableEq V] {u v : V} (huv : G.Adj u v) :
@@ -325,7 +332,7 @@ private noncomputable def semitotalLineNeighborInrEquiv {V : Type*} (G : SimpleG
       if hu : u ∈ (e' : Sym2 V) then
         Sum.inl ⟨Sym2.Mem.other hu, by
           rw [mem_neighborSet, ← mem_edgeSet, Sym2.other_spec hu]
-          exact e'.2⟩
+          exact e'.property⟩
       else
         have hv : v ∈ (e' : Sym2 V) := by
           obtain ⟨_, z, hz1, hz2⟩ := lineGraph_adj_iff_exists.1 (by simpa using he')
@@ -334,7 +341,7 @@ private noncomputable def semitotalLineNeighborInrEquiv {V : Type*} (G : SimpleG
           · exact hz2
         Sum.inr ⟨Sym2.Mem.other hv, by
           rw [mem_neighborSet, ← mem_edgeSet, Sym2.other_spec hv]
-          exact e'.2⟩
+          exact e'.property⟩
   left_inv y := by
     rcases y with ⟨w, huw⟩ | ⟨w, hvw⟩
     · dsimp only
@@ -395,19 +402,19 @@ private noncomputable def semitotalLineNeighborInrEquiv {V : Type*} (G : SimpleG
 private noncomputable def semitotalLineNeighborInrSumEquiv {V : Type*} (G : SimpleGraph V)
     [DecidableEq V] (e : G.edgeSet) :
     (semitotalLineGraph G).neighborSet (.inr e) ≃ Fin 2 ⊕ G.lineGraph.neighborSet e where
-  toFun w := match hw : w.1 with
-    | .inl u => Sum.inl (if u = e.1.out.1 then 0 else 1)
-    | .inr e' => Sum.inr ⟨e', by simpa [hw] using w.2⟩
+  toFun w := match hw : w.val with
+    | .inl u => Sum.inl (if u = e.val.out.1 then 0 else 1)
+    | .inr e' => Sum.inr ⟨e', by simpa [hw] using w.property⟩
   invFun
-    | .inl 0 => ⟨.inl e.1.out.1,
-        (mem_neighborSet _ _ _).2 (semitotalLineGraph_adj_inr_inl.2 (Sym2.out_fst_mem e.1))⟩
-    | .inl 1 => ⟨.inl e.1.out.2,
-        (mem_neighborSet _ _ _).2 (semitotalLineGraph_adj_inr_inl.2 (Sym2.out_snd_mem e.1))⟩
-    | .inr e' => ⟨.inr e'.1,
-        (mem_neighborSet _ _ _).2 (semitotalLineGraph_adj_inr_inr.2 e'.2)⟩
+    | .inl 0 => ⟨.inl e.val.out.1,
+        (mem_neighborSet _ _ _).2 (semitotalLineGraph_adj_inr_inl.2 (Sym2.out_fst_mem e.val))⟩
+    | .inl 1 => ⟨.inl e.val.out.2,
+        (mem_neighborSet _ _ _).2 (semitotalLineGraph_adj_inr_inl.2 (Sym2.out_snd_mem e.val))⟩
+    | .inr e' => ⟨.inr e'.val,
+        (mem_neighborSet _ _ _).2 (semitotalLineGraph_adj_inr_inr.2 e'.property)⟩
   left_inv w := by
     rcases w with ⟨u | e', hw⟩
-    · have hu : u ∈ s(e.1.out.1, e.1.out.2) := by
+    · have hu : u ∈ s(e.val.out.1, e.val.out.2) := by
         rw [Sym2.mk_fst_out_snd_out]
         exact hw
       rw [Sym2.mem_iff] at hu

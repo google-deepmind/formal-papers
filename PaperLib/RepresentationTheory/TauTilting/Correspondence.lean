@@ -51,6 +51,11 @@ associative `k`-algebra `Λ`:
   `ModuleCat.isTauTiltingFinite_iff_finite_isFinDimTorsionClass`
 * `ModuleCat.isTauTiltingFinite_rat`, `ModuleCat.isTauTiltingFinite_dualNumber_rat`,
   `ModuleCat.not_isTauTiltingFinite_kronecker_rat`
+
+## References
+
+* Peigen Cao, *Modules determined by their Newton polytopes*, arXiv:2501.07310 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -821,14 +826,15 @@ theorem IsTauTiltingFinite.forall_isFunctoriallyFiniteTorsionClass
     exact ⟨W', ⟨hW'ff, lt_of_le_of_ne hUle fun heq ↦ hnot (heq ▸ hW'ff)⟩, hW'lt⟩
   let seq : ℕ → { W : ObjectProperty (ModuleCat.{u} Λ) // Step W } :=
     Nat.rec ⟨finDimProp k Λ, hStep0⟩ fun _ cur ↦
-      ⟨Classical.choose (hNext cur.1 cur.2), (Classical.choose_spec (hNext cur.1 cur.2)).1⟩
-  have hanti : StrictAnti (fun n ↦ (seq n).1) :=
-    strictAnti_nat_of_succ_lt fun n ↦ (Classical.choose_spec (hNext (seq n).1 (seq n).2)).2
+      ⟨Classical.choose (hNext cur.val cur.property), (Classical.choose_spec
+          (hNext cur.val cur.property)).1⟩
+  have hanti : StrictAnti (fun n ↦ (seq n).val) :=
+    strictAnti_nat_of_succ_lt fun n ↦ (Classical.choose_spec (hNext (seq n).val (seq n).property)).2
   have : Finite { T : ObjectProperty (ModuleCat.{u} Λ) // IsFunctoriallyFiniteTorsionClass k T } :=
     (isTauTiltingFinite_iff k Λ).mp h
-  have : Finite ℕ := Finite.of_injective (fun n ↦ (⟨(seq n).1, (seq n).2.1⟩ :
+  have : Finite ℕ := Finite.of_injective (fun n ↦ (⟨(seq n).val, (seq n).property.1⟩ :
       { T : ObjectProperty (ModuleCat.{u} Λ) // IsFunctoriallyFiniteTorsionClass k T }))
-    fun _ _ hab ↦ hanti.injective (congrArg (fun x ↦ x.1) hab)
+    fun _ _ hab ↦ hanti.injective (congrArg (fun x ↦ x.val) hab)
   exact _root_.not_finite ℕ
 
 /-- If `Λ` is $\tau$-tilting finite, then every finite-dimensional `Λ`-module is left finite. -/
@@ -867,28 +873,29 @@ private lemma isTauTiltingFinite_of_finite_leftFiniteBricks
   let extProjSet : { T : ObjectProperty (ModuleCat.{u} Λ) //
       IsFunctoriallyFiniteTorsionClass k T } →
       Set (Skeleton (indecTauRigidProp k Λ).FullSubcategory) :=
-    fun T ↦ { x | IsExtProjectiveIn T.1 ((fromSkeleton _).obj x).obj }
+    fun T ↦ { x | IsExtProjectiveIn T.val ((fromSkeleton _).obj x).obj }
   refine (isTauTiltingFinite_iff k Λ).mpr (Finite.of_injective extProjSet fun T₁ T₂ h12 ↦ ?_)
   have hle : ∀ (A B : { T : ObjectProperty (ModuleCat.{u} Λ) //
-      IsFunctoriallyFiniteTorsionClass k T }), extProjSet A = extProjSet B → A.1 ≤ B.1 :=
+      IsFunctoriallyFiniteTorsionClass k T }), extProjSet A = extProjSet B → A.val ≤ B.val :=
     fun A B heq ↦ by
     obtain ⟨n, Q, hQfin, hQind, hQext, hQtau, hA_eq⟩ :=
-      exists_indec_extProjective_family_of_functoriallyFinite (k := k) A.2
-    obtain ⟨VA, hAV⟩ := A.2.1; have : A.1.IsClosedUnderIsomorphisms := hAV.2.2.1
-    obtain ⟨VB, hBV⟩ := B.2.1; have : B.1.IsClosedUnderIsomorphisms := hBV.2.2.1
-    have hBcl := (isFinDimTorsionClass_iff_closed (k := k) (Λ := Λ) B.1 hBV.1).mp ⟨VB, hBV⟩
-    have : B.1.ContainsZero := hBcl.1; have : B.1.IsClosedUnderQuotients := hBcl.2.1
-    have : B.1.IsClosedUnderBinaryProducts := hBcl.2.2.2
-    have hBbip : B.1 (biproduct Q) := prop_biproduct_fin Q fun a ↦ by
+      exists_indec_extProjective_family_of_functoriallyFinite (k := k) A.property
+    obtain ⟨VA, hAV⟩ := A.property.1; have : A.val.IsClosedUnderIsomorphisms := hAV.2.2.1
+    obtain ⟨VB, hBV⟩ := B.property.1; have : B.val.IsClosedUnderIsomorphisms := hBV.2.2.1
+    have hBcl := (isFinDimTorsionClass_iff_closed (k := k) (Λ := Λ) B.val hBV.1).mp ⟨VB, hBV⟩
+    have : B.val.ContainsZero := hBcl.1; have : B.val.IsClosedUnderQuotients := hBcl.2.1
+    have : B.val.IsClosedUnderBinaryProducts := hBcl.2.2.2
+    have hBbip : B.val (biproduct Q) := prop_biproduct_fin Q fun a ↦ by
       let obj : (indecTauRigidProp k Λ).FullSubcategory :=
         ⟨Q a, (indecTauRigidProp_iff k Λ _).mpr ⟨hQfin a, hQind a, hQtau a⟩⟩
       have hxA : toSkeleton obj ∈ extProjSet A :=
         (hQext a).of_iso ((indecTauRigidProp k Λ).ι.mapIso (fromSkeletonToSkeletonIso obj)).symm
-      have hxB : IsExtProjectiveIn B.1 ((fromSkeleton _).obj (toSkeleton obj)).obj :=
+      have hxB : IsExtProjectiveIn B.val ((fromSkeleton _).obj (toSkeleton obj)).obj :=
         (Set.ext_iff.mp heq (toSkeleton obj)).mp hxA
-      exact B.1.prop_of_iso ((indecTauRigidProp k Λ).ι.mapIso (fromSkeletonToSkeletonIso obj)) hxB.1
+      exact B.val.prop_of_iso ((indecTauRigidProp k Λ).ι.mapIso
+          (fromSkeletonToSkeletonIso obj)) hxB.1
     intro X hAX; rw [hA_eq, facClass_iff] at hAX; obtain ⟨⟨d, π, _⟩, _⟩ := hAX
-    exact B.1.prop_of_epi π (prop_biproduct_fin _ fun _ ↦ hBbip)
+    exact B.val.prop_of_epi π (prop_biproduct_fin _ fun _ ↦ hBbip)
   exact Subtype.ext (le_antisymm (hle T₁ T₂ h12) (hle T₂ T₁ h12.symm))
 
 /-- **Demonet–Iyama–Jasso Theorem 4.2**: for any finite-dimensional `k`-algebra `Λ`, the following
@@ -936,17 +943,17 @@ theorem isTauTiltingFinite_tfae :
         IsFunctoriallyFiniteTorsionClass k T } := (isTauTiltingFinite_iff k Λ).mp h
     Finite.of_injective
       (fun U : { U : ObjectProperty (ModuleCat.{u} Λ) // IsFinDimTorsionClass k Λ U } ↦
-        (⟨U.1, h.forall_isFunctoriallyFiniteTorsionClass U.2⟩ :
+        (⟨U.val, h.forall_isFunctoriallyFiniteTorsionClass U.property⟩ :
           { T : ObjectProperty (ModuleCat.{u} Λ) // IsFunctoriallyFiniteTorsionClass k T }))
-      fun _ _ heq ↦ Subtype.ext (congrArg (fun x ↦ x.1) heq)
+      fun _ _ heq ↦ Subtype.ext (congrArg (fun x ↦ x.val) heq)
   tfae_have 4 → 1 := fun _ ↦
     (isTauTiltingFinite_iff k Λ).mpr
       (Finite.of_injective
         (fun T : { T : ObjectProperty (ModuleCat.{u} Λ) //
             IsFunctoriallyFiniteTorsionClass k T } ↦
-          (⟨T.1, T.2.1⟩ :
+          (⟨T.val, T.property.1⟩ :
             { U : ObjectProperty (ModuleCat.{u} Λ) // IsFinDimTorsionClass k Λ U }))
-        fun _ _ heq ↦ Subtype.ext (congrArg (fun x ↦ x.1) heq))
+        fun _ _ heq ↦ Subtype.ext (congrArg (fun x ↦ x.val) heq))
   tfae_finish
 
 /-- A finite-dimensional `k`-algebra `Λ` is $\tau$-tilting finite if and only if `mod(Λ)` has only

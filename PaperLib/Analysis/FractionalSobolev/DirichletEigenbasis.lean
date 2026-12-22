@@ -2,7 +2,7 @@ module
 
 public import PaperLib.Analysis.FractionalSobolev.VectorSpace
 
-import PaperLib.Analysis.Spectral.CompactCoercive
+import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 
 /-!
 # Variational Fractional Dirichlet Eigenbases and Galerkin Spectral Projections
@@ -44,6 +44,12 @@ and `(√(eigval M))⁻¹` `L²` tail bounds, and positive/sharpness witnesses.
 * `FractionalSobolev.VecFracSobolev.unitIntervalDirichletEigenbasis`,
   `unitIntervalDirichletEigenbasis_spec`, `not_nonempty_dirichletEigenbasis_empty`,
   `not_nonempty_dirichletEigenbasis_zero`.
+
+## References
+
+* Mauro Bonafini, Van Phu Cuong Le, Riccardo Molinarolo, *On fractional semilinear wave
+  equations in non-cylindrical domains*, arXiv:2601.18355 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -66,18 +72,18 @@ theorem fracSeminorm_le {m : ℕ} {s : ℝ} (u : VecFracSobolev E m s) : u.fracS
 /-- Unconditional `L²` norm preservation `‖toL2DomainCLM E m s Ω u‖ = ‖u.1.toLp‖` for every
 `Ω : Set E` (without requiring measurability of `Ω`). -/
 theorem norm_toL2DomainCLM_apply_eq {m : ℕ} {s : ℝ} {Ω : Set E}
-    (u : zeroOutsideSubmodule E m s Ω) : ‖toL2DomainCLM E m s Ω u‖ = ‖u.1.toLp‖ := by
-  let f : E → EuclideanSpace ℝ (Fin m) := u.1.toLp
-  let g : E → EuclideanSpace ℝ (Fin m) := (Lp.aestronglyMeasurable u.1.toLp).mk u.1.toLp
-  have hg_sm : StronglyMeasurable g := (Lp.aestronglyMeasurable u.1.toLp).stronglyMeasurable_mk
-  have hfg : f =ᵐ[volume] g := (Lp.aestronglyMeasurable u.1.toLp).ae_eq_mk
+    (u : zeroOutsideSubmodule E m s Ω) : ‖toL2DomainCLM E m s Ω u‖ = ‖u.val.toLp‖ := by
+  let f : E → EuclideanSpace ℝ (Fin m) := u.val.toLp
+  let g : E → EuclideanSpace ℝ (Fin m) := (Lp.aestronglyMeasurable u.val.toLp).mk u.val.toLp
+  have hg_sm : StronglyMeasurable g := (Lp.aestronglyMeasurable u.val.toLp).stronglyMeasurable_mk
+  have hfg : f =ᵐ[volume] g := (Lp.aestronglyMeasurable u.val.toLp).ae_eq_mk
   let S : Set E := {x : E | g x ≠ 0}
   have hS : MeasurableSet S := by
     rw [show S = (fun x ↦ ‖g x‖) ⁻¹' ({0} : Set ℝ)ᶜ by ext x; simp [S]]
     exact hg_sm.norm.measurable isClosed_singleton.isOpen_compl.measurableSet
   have hdiff_zero : volume (S \ Ω) = 0 := by
     have hae : ∀ᵐ x ∂volume, x ∉ Ω → g x = 0 := by
-      filter_upwards [mem_zeroOutsideSubmodule_iff.mp u.2, hfg] with x hx hfx hxΩ
+      filter_upwards [mem_zeroOutsideSubmodule_iff.mp u.property, hfg] with x hx hfx hxΩ
       exact hfx.symm.trans (hx hxΩ)
     simpa only [show {x : E | ¬ (x ∉ Ω → g x = 0)} = S \ Ω by ext x; simp [S, and_comm]]
       using ae_iff.mp hae
@@ -104,15 +110,15 @@ theorem norm_toL2DomainCLM_apply_eq {m : ℕ} {s : ℝ} {Ω : Set E}
 private theorem toL2DomainCLM_injective_all {m : ℕ} {s : ℝ} {Ω : Set E} :
     Function.Injective (toL2DomainCLM E m s Ω) := by
   rw [injective_iff_map_eq_zero]; intro u hu
-  have hnorm : ‖u.1.toLp‖ = 0 := by rw [← norm_toL2DomainCLM_apply_eq u, hu, norm_zero]
+  have hnorm : ‖u.val.toLp‖ = 0 := by rw [← norm_toL2DomainCLM_apply_eq u, hu, norm_zero]
   exact Subtype.ext (toLp_injective ((norm_eq_zero.mp hnorm).trans toLp_zero.symm))
 
 /-- Squared Hilbert norm decomposition on `zeroOutsideSubmodule E m s Ω` in terms of
 `fracSeminormSq` and `toL2DomainCLM`. -/
 theorem norm_sq_eq_fracSeminormSq_add_toL2DomainCLM {m : ℕ} {s : ℝ} {Ω : Set E}
     (u : zeroOutsideSubmodule E m s Ω) :
-    ‖u‖ ^ 2 = u.1.fracSeminormSq + ‖toL2DomainCLM E m s Ω u‖ ^ 2 := by
-  change ‖u.1‖ ^ 2 = _; rw [norm_sq_eq, norm_toL2DomainCLM_apply_eq]
+    ‖u‖ ^ 2 = u.val.fracSeminormSq + ‖toL2DomainCLM E m s Ω u‖ ^ 2 := by
+  change ‖u.val‖ ^ 2 = _; rw [norm_sq_eq, norm_toL2DomainCLM_apply_eq]
 
 variable (E) in
 /-- Continuous symmetric bilinear form restricting `VecFracSobolev.fracDirichletFormCLM` to
@@ -130,35 +136,35 @@ theorem zeroOutsideDirichletFormCLM_def (m : ℕ) (s : ℝ) (Ω : Set E) :
 
 @[simp, grind =] theorem zeroOutsideDirichletFormCLM_apply {m : ℕ} {s : ℝ} {Ω : Set E}
     (u v : zeroOutsideSubmodule E m s Ω) :
-    zeroOutsideDirichletFormCLM E m s Ω u v = u.1.fracDirichletForm v.1 :=
-  fracDirichletFormCLM_apply u.1 v.1
+    zeroOutsideDirichletFormCLM E m s Ω u v = u.val.fracDirichletForm v.val :=
+  fracDirichletFormCLM_apply u.val v.val
 
 /-- Symmetry of `zeroOutsideDirichletFormCLM`. -/
 theorem zeroOutsideDirichletFormCLM_symm {m : ℕ} {s : ℝ} {Ω : Set E}
     (u v : zeroOutsideSubmodule E m s Ω) :
     zeroOutsideDirichletFormCLM E m s Ω u v = zeroOutsideDirichletFormCLM E m s Ω v u := by
   rw [zeroOutsideDirichletFormCLM_apply, zeroOutsideDirichletFormCLM_apply]
-  exact fracDirichletForm_symm u.1 v.1
+  exact fracDirichletForm_symm u.val v.val
 
 /-- Diagonal evaluation `zeroOutsideDirichletFormCLM E m s Ω u u = u.1.fracSeminormSq`. -/
 theorem zeroOutsideDirichletFormCLM_self {m : ℕ} {s : ℝ} {Ω : Set E}
     (u : zeroOutsideSubmodule E m s Ω) :
-    zeroOutsideDirichletFormCLM E m s Ω u u = u.1.fracSeminormSq := by
-  rw [zeroOutsideDirichletFormCLM_apply]; exact (fracSeminormSq_eq_fracDirichletForm u.1).symm
+    zeroOutsideDirichletFormCLM E m s Ω u u = u.val.fracSeminormSq := by
+  rw [zeroOutsideDirichletFormCLM_apply]; exact (fracSeminormSq_eq_fracDirichletForm u.val).symm
 
 /-- Nonnegativity `0 ≤ zeroOutsideDirichletFormCLM E m s Ω u u`. -/
 theorem zeroOutsideDirichletFormCLM_self_nonneg {m : ℕ} {s : ℝ} {Ω : Set E}
     (u : zeroOutsideSubmodule E m s Ω) : 0 ≤ zeroOutsideDirichletFormCLM E m s Ω u u := by
-  rw [zeroOutsideDirichletFormCLM_self]; exact fracSeminormSq_nonneg u.1
+  rw [zeroOutsideDirichletFormCLM_self]; exact fracSeminormSq_nonneg u.val
 
 /-- Continuity bound `|zeroOutsideDirichletFormCLM E m s Ω u v| ≤ ‖u‖ * ‖v‖`. -/
 theorem abs_zeroOutsideDirichletFormCLM_le {m : ℕ} {s : ℝ} {Ω : Set E}
     (u v : zeroOutsideSubmodule E m s Ω) :
     |zeroOutsideDirichletFormCLM E m s Ω u v| ≤ ‖u‖ * ‖v‖ := by
   rw [zeroOutsideDirichletFormCLM_apply]
-  exact (abs_fracDirichletForm_le u.1 v.1).trans
-    (mul_le_mul (fracSeminorm_le u.1) (fracSeminorm_le v.1)
-      (fracSeminorm_nonneg v.1) (norm_nonneg u))
+  exact (abs_fracDirichletForm_le u.val v.val).trans
+    (mul_le_mul (fracSeminorm_le u.val) (fracSeminorm_le v.val)
+      (fracSeminorm_nonneg v.val) (norm_nonneg u))
 
 /-- Operator norm bound `‖zeroOutsideDirichletFormCLM E m s Ω‖ ≤ 1`. -/
 theorem norm_zeroOutsideDirichletFormCLM_le (m : ℕ) (s : ℝ) (Ω : Set E) :
@@ -174,9 +180,9 @@ theorem isCoercive_zeroOutsideDirichletFormCLM [Nontrivial E] {m : ℕ} {s : ℝ
     IsCoercive (zeroOutsideDirichletFormCLM E m s Ω) := by
   obtain ⟨C, hC_pos, hC⟩ := exists_norm_sq_le_fracSeminormSq_on_zeroOutside hs hΩ_bdd m
   refine ⟨C⁻¹, inv_pos.mpr hC_pos, fun u ↦ ?_⟩; rw [zeroOutsideDirichletFormCLM_self]
-  have hmul := mul_le_mul_of_nonneg_left (hC u.1 u.2) (inv_nonneg.mpr hC_pos.le)
+  have hmul := mul_le_mul_of_nonneg_left (hC u.val u.property) (inv_nonneg.mpr hC_pos.le)
   rw [← mul_assoc, inv_mul_cancel₀ hC_pos.ne', one_mul] at hmul
-  change C⁻¹ * ‖u.1‖ * ‖u.1‖ ≤ u.1.fracSeminormSq; linarith [sq (‖u.1‖)]
+  change C⁻¹ * ‖u.val‖ * ‖u.val‖ ≤ u.val.fracSeminormSq; linarith [sq (‖u.val‖)]
 
 /-- For nontrivial `E`, `1 ≤ m`, and any nonempty open set `Ω ⊆ E`, the Hilbert space
 `Lp (EuclideanSpace ℝ (Fin m)) 2 (volume.restrict Ω)` is infinite-dimensional. -/
@@ -257,11 +263,11 @@ theorem exists_dirichletEigenbasis [Nontrivial E] {m : ℕ} (hm : 1 ≤ m) {s : 
       (∀ k, 0 < eigval k) ∧ Monotone eigval ∧ Tendsto eigval atTop atTop ∧
       (∀ k, toL2DomainCLM E m s Ω (eigvec k) = basis k) ∧
       ∀ k (φ : zeroOutsideSubmodule E m s Ω),
-        (eigvec k).1.fracDirichletForm φ.1 =
+        (eigvec k).val.fracDirichletForm φ.val =
           eigval k * ⟪basis k, toL2DomainCLM E m s Ω φ⟫_ℝ := by
-  obtain ⟨basis, eigval, eigvec, hpos, hmono, htend, hJ, heig, -⟩ :=
+  obtain ⟨basis, eigval, eigvec, hmono, htend, hpos, hJ, heig, -, -⟩ :=
     (isCoercive_zeroOutsideDirichletFormCLM (E := E) (m := m) hs hΩ_bdd
-      ).exists_hilbertBasis_nat_forall_apply_eq_smul_inner
+      ).exists_hilbertBasis_nat_monotone
       (isCompactOperator_toL2DomainCLM hs hΩ_bdd) (denseRange_toL2DomainCLM hΩ_open)
       zeroOutsideDirichletFormCLM_symm
       (not_finiteDimensional_lp_restrict_of_isOpen hm hΩ_open hΩ_ne)
@@ -289,7 +295,7 @@ the pivot space `Lp (EuclideanSpace ℝ (Fin m)) 2 (volume.restrict Ω)`. -/
   toL2_eigvec : ∀ k, toL2DomainCLM E m s Ω (eigvec k) = basis k
   /-- Variational fractional Dirichlet eigenvalue equation on `zeroOutsideSubmodule E m s Ω`. -/
   dirichlet_eigvec : ∀ k (φ : zeroOutsideSubmodule E m s Ω),
-    (eigvec k).1.fracDirichletForm φ.1 = eigval k * ⟪basis k, toL2DomainCLM E m s Ω φ⟫_ℝ
+    (eigvec k).val.fracDirichletForm φ.val = eigval k * ⟪basis k, toL2DomainCLM E m s Ω φ⟫_ℝ
 
 section Constructor
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -327,24 +333,24 @@ theorem norm_toL2_eigvec (eb : DirichletEigenbasis E m s Ω) (k : ℕ) :
 theorem inner_toL2_basis_eq (eb : DirichletEigenbasis E m s Ω)
     (φ : zeroOutsideSubmodule E m s Ω) (k : ℕ) :
     ⟪toL2DomainCLM E m s Ω φ, eb.basis k⟫_ℝ =
-      (eb.eigval k)⁻¹ * φ.1.fracDirichletForm (eb.eigvec k).1 := by
+      (eb.eigval k)⁻¹ * φ.val.fracDirichletForm (eb.eigvec k).val := by
   have heig := eb.dirichlet_eigvec k φ; rw [fracDirichletForm_symm, real_inner_comm] at heig
   rw [heig, ← mul_assoc, inv_mul_cancel₀ (eb.eigval_pos k).ne', one_mul]
 
 /-- Kronecker delta formula for the fractional Dirichlet form on eigenfunctions. -/
 theorem fracDirichletForm_eigvec_eigvec (eb : DirichletEigenbasis E m s Ω) (j k : ℕ) :
-    (eb.eigvec j).1.fracDirichletForm (eb.eigvec k).1 = if j = k then eb.eigval j else 0 := by
+    (eb.eigvec j).val.fracDirichletForm (eb.eigvec k).val = if j = k then eb.eigval j else 0 := by
   classical
   rw [eb.dirichlet_eigvec j (eb.eigvec k), eb.toL2_eigvec k,
     orthonormal_iff_ite.mp eb.basis.orthonormal j k]; split_ifs <;> simp
 
 @[simp, grind =] theorem fracSeminormSq_eigvec (eb : DirichletEigenbasis E m s Ω) (k : ℕ) :
-    (eb.eigvec k).1.fracSeminormSq = eb.eigval k := by
+    (eb.eigvec k).val.fracSeminormSq = eb.eigval k := by
   rw [fracSeminormSq_eq_fracDirichletForm, eb.fracDirichletForm_eigvec_eigvec k k]; simp
 
 /-- Distinct Dirichlet eigenfunctions are orthogonal with respect to `fracDirichletForm`. -/
 theorem fracDirichletForm_eigvec_eq_zero_of_ne (eb : DirichletEigenbasis E m s Ω) {j k : ℕ}
-    (hjk : j ≠ k) : (eb.eigvec j).1.fracDirichletForm (eb.eigvec k).1 = 0 := by
+    (hjk : j ≠ k) : (eb.eigvec j).val.fracDirichletForm (eb.eigvec k).val = 0 := by
   rw [eb.fracDirichletForm_eigvec_eigvec j k]; simp [hjk]
 
 private theorem energyCarrier_val_injective :
@@ -375,18 +381,19 @@ private instance : Module ℝ (EnergyCarrier E m s Ω) :=
 
 private abbrev energyInnerCore [Nontrivial E] (hs : 0 < s) :
     InnerProductSpace.Core ℝ (EnergyCarrier E m s Ω) where
-  inner u v := u.val.1.fracDirichletForm v.val.1
-  conj_inner_symm u v := by simp only [conj_trivial]; exact fracDirichletForm_symm v.val.1 u.val.1
+  inner u v := u.val.val.fracDirichletForm v.val.val
+  conj_inner_symm u v := by
+      simp only [conj_trivial]; exact fracDirichletForm_symm v.val.val u.val.val
   re_inner_nonneg u := by
     simp only [RCLike.re_to_real, ← fracSeminormSq_eq_fracDirichletForm]
-    exact fracSeminormSq_nonneg u.val.1
+    exact fracSeminormSq_nonneg u.val.val
   definite u hu := by
     rw [← fracSeminormSq_eq_fracDirichletForm] at hu
     exact energyCarrier_val_injective
-      (Subtype.ext ((fracSeminormSq_eq_zero_iff hs.le u.val.1).mp hu))
-  add_left u v w := fracDirichletForm_add_left u.val.1 v.val.1 w.val.1
+      (Subtype.ext ((fracSeminormSq_eq_zero_iff hs.le u.val.val).mp hu))
+  add_left u v w := fracDirichletForm_add_left u.val.val v.val.val w.val.val
   smul_left u v c := by
-    change (c • u.val.1).fracDirichletForm v.val.1 = _
+    change (c • u.val.val).fracDirichletForm v.val.val = _
     rw [fracDirichletForm_smul_left, RCLike.conj_to_real]
 
 /-- **Parseval's identity for the squared fractional seminorm**: on any bounded domain `Ω ⊆ E`
@@ -395,20 +402,20 @@ with nontrivial `E` and `0 < s`, `[φ]_{H^s}^2` equals the unconditionally conve
 theorem hasSum_eigval_mul_sq_inner [Nontrivial E] (hs : 0 < s) (hΩ_bdd : Bornology.IsBounded Ω)
     (eb : DirichletEigenbasis E m s Ω) (φ : zeroOutsideSubmodule E m s Ω) :
     HasSum (fun k : ℕ ↦ eb.eigval k * ⟪toL2DomainCLM E m s Ω φ, eb.basis k⟫_ℝ ^ 2)
-      φ.1.fracSeminormSq := by
+      φ.val.fracSeminormSq := by
   let core := energyInnerCore (E := E) (m := m) (Ω := Ω) hs
   let : NormedAddCommGroup (EnergyCarrier E m s Ω) :=
     InnerProductSpace.Core.toNormedAddCommGroup (cd := core)
   let : InnerProductSpace ℝ (EnergyCarrier E m s Ω) := InnerProductSpace.ofCore core.toCore
-  have hnorm_sq : ∀ u : EnergyCarrier E m s Ω, ‖u‖ ^ 2 = u.val.1.fracSeminormSq := fun u ↦ by
-    rw [← real_inner_self_eq_norm_sq]; exact (fracSeminormSq_eq_fracDirichletForm u.val.1).symm
+  have hnorm_sq : ∀ u : EnergyCarrier E m s Ω, ‖u‖ ^ 2 = u.val.val.fracSeminormSq := fun u ↦ by
+    rw [← real_inner_self_eq_norm_sq]; exact (fracSeminormSq_eq_fracDirichletForm u.val.val).symm
   have : CompleteSpace (EnergyCarrier E m s Ω) := by
     obtain ⟨C, hC_pos, hC⟩ := exists_norm_sq_le_fracSeminormSq_on_zeroOutside hs hΩ_bdd m
     let T : EnergyCarrier E m s Ω →L[ℝ] zeroOutsideSubmodule E m s Ω :=
       LinearMap.mkContinuous
         { toFun := EnergyCarrier.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
         (Real.sqrt C) fun u ↦ le_of_sq_le_sq
-          (by rw [mul_pow, Real.sq_sqrt hC_pos.le, hnorm_sq]; exact hC u.val.1 u.val.2)
+          (by rw [mul_pow, Real.sq_sqrt hC_pos.le, hnorm_sq]; exact hC u.val.val u.val.property)
           (mul_nonneg (Real.sqrt_nonneg C) (norm_nonneg u))
     let S : zeroOutsideSubmodule E m s Ω →L[ℝ] EnergyCarrier E m s Ω :=
       LinearMap.mkContinuous
@@ -424,24 +431,24 @@ theorem hasSum_eigval_mul_sq_inner [Nontrivial E] (hs : 0 < s) (hΩ_bdd : Bornol
   let w : ℕ → EnergyCarrier E m s Ω := fun k ↦ ⟨(Real.sqrt (eb.eigval k))⁻¹ • eb.eigvec k⟩
   have hw_orth : Orthonormal ℝ w := ⟨fun k ↦ by
     rw [← sq_eq_sq₀ (norm_nonneg _) zero_le_one, one_pow, hnorm_sq]
-    change ((Real.sqrt (eb.eigval k))⁻¹ • (eb.eigvec k).1).fracSeminormSq = 1
+    change ((Real.sqrt (eb.eigval k))⁻¹ • (eb.eigvec k).val).fracSeminormSq = 1
     rw [fracSeminormSq_smul, eb.fracSeminormSq_eigvec k, inv_pow,
       Real.sq_sqrt (eb.eigval_pos k).le, inv_mul_cancel₀ (eb.eigval_pos k).ne'],
     fun {j k} hjk ↦ by
-      change ((Real.sqrt (eb.eigval j))⁻¹ • (eb.eigvec j).1).fracDirichletForm
-        ((Real.sqrt (eb.eigval k))⁻¹ • (eb.eigvec k).1) = 0
+      change ((Real.sqrt (eb.eigval j))⁻¹ • (eb.eigvec j).val).fracDirichletForm
+        ((Real.sqrt (eb.eigval k))⁻¹ • (eb.eigvec k).val) = 0
       rw [fracDirichletForm_smul_left, fracDirichletForm_smul_right,
         eb.fracDirichletForm_eigvec_eq_zero_of_ne hjk, mul_zero, mul_zero]⟩
   have hw_bot : (Submodule.span ℝ (Set.range w))ᗮ = ⊥ := by
     rw [Submodule.eq_bot_iff]; intro u hu
-    have horth_all : ∀ k : ℕ, (eb.eigvec k).1.fracDirichletForm u.val.1 = 0 := fun k ↦ by
+    have horth_all : ∀ k : ℕ, (eb.eigvec k).val.fracDirichletForm u.val.val = 0 := fun k ↦ by
       have hk : ⟪w k, u⟫_ℝ = 0 := hu (w k) (Submodule.subset_span ⟨k, rfl⟩)
-      change ((Real.sqrt (eb.eigval k))⁻¹ • (eb.eigvec k).1).fracDirichletForm u.val.1 = 0 at hk
+      change ((Real.sqrt (eb.eigval k))⁻¹ • (eb.eigvec k).val).fracDirichletForm u.val.val = 0 at hk
       rw [fracDirichletForm_smul_left] at hk
       exact (mul_eq_zero.mp hk).resolve_left
         (inv_ne_zero (Real.sqrt_pos.mpr (eb.eigval_pos k)).ne')
     have hrepr : eb.basis.repr (toL2DomainCLM E m s Ω u.val) = 0 := by
-      ext k; rw [HilbertBasis.repr_apply_apply, lp.coeFn_zero, Pi.zero_apply]
+      ext k; rw [HilbertBasis.repr_apply_apply, FunLike.coe_zero, Pi.zero_apply]
       have heig := eb.dirichlet_eigvec k u.val; rw [horth_all k] at heig
       exact (mul_eq_zero.mp heig.symm).resolve_left (eb.eigval_pos k).ne'
     have hL2 : toL2DomainCLM E m s Ω u.val = 0 := eb.basis.repr.map_eq_zero_iff.mp hrepr
@@ -449,13 +456,13 @@ theorem hasSum_eigval_mul_sq_inner [Nontrivial E] (hs : 0 < s) (hΩ_bdd : Bornol
   let hbE : HilbertBasis ℕ ℝ (EnergyCarrier E m s Ω) :=
     HilbertBasis.mkOfOrthogonalEqBot hw_orth hw_bot
   have hparseval := hbE.hasSum_inner_mul_inner ⟨φ⟩ ⟨φ⟩
-  have hself : ⟪(⟨φ⟩ : EnergyCarrier E m s Ω), ⟨φ⟩⟫_ℝ = φ.1.fracSeminormSq :=
-    (fracSeminormSq_eq_fracDirichletForm φ.1).symm
+  have hself : ⟪(⟨φ⟩ : EnergyCarrier E m s Ω), ⟨φ⟩⟫_ℝ = φ.val.fracSeminormSq :=
+    (fracSeminormSq_eq_fracDirichletForm φ.val).symm
   rw [hself] at hparseval; refine hparseval.congr_fun fun k ↦ ?_
   have hinner : ⟪(⟨φ⟩ : EnergyCarrier E m s Ω), hbE k⟫_ℝ =
       Real.sqrt (eb.eigval k) * ⟪toL2DomainCLM E m s Ω φ, eb.basis k⟫_ℝ := by
     rw [HilbertBasis.coe_mkOfOrthogonalEqBot]
-    change φ.1.fracDirichletForm ((Real.sqrt (eb.eigval k))⁻¹ • (eb.eigvec k).1) = _
+    change φ.val.fracDirichletForm ((Real.sqrt (eb.eigval k))⁻¹ • (eb.eigvec k).val) = _
     rw [fracDirichletForm_smul_right, fracDirichletForm_symm, eb.dirichlet_eigvec k φ,
       real_inner_comm]
     have hpos := eb.eigval_pos k
@@ -556,20 +563,20 @@ theorem norm_galerkinL2Proj_le (eb : DirichletEigenbasis E m s Ω) (M : ℕ)
 
 private theorem fracDirichletForm_sum_eigvec_left (eb : DirichletEigenbasis E m s Ω)
     (s₀ : Finset ℕ) (c : ℕ → ℝ) (v : zeroOutsideSubmodule E m s Ω) :
-    (∑ k ∈ s₀, c k • eb.eigvec k : zeroOutsideSubmodule E m s Ω).1.fracDirichletForm v.1 =
+    (∑ k ∈ s₀, c k • eb.eigvec k : zeroOutsideSubmodule E m s Ω).val.fracDirichletForm v.val =
       ∑ k ∈ s₀, c k * eb.eigval k * ⟪eb.basis k, toL2DomainCLM E m s Ω v⟫_ℝ := by
   classical
   induction s₀ using Finset.induction_on with
   | empty => simp
   | insert a t ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    change (c a • (eb.eigvec a).1 + (∑ k ∈ t, c k • eb.eigvec k).1).fracDirichletForm v.1 = _
+    change (c a • (eb.eigvec a).val + (∑ k ∈ t, c k • eb.eigvec k).val).fracDirichletForm v.val = _
     rw [fracDirichletForm_add_left, fracDirichletForm_smul_left, eb.dirichlet_eigvec a v, ih,
       mul_assoc]
 
 private theorem fracSeminormSq_sum_eigvec (eb : DirichletEigenbasis E m s Ω) (s₀ : Finset ℕ)
     (c : ℕ → ℝ) :
-    (∑ k ∈ s₀, c k • eb.eigvec k : zeroOutsideSubmodule E m s Ω).1.fracSeminormSq =
+    (∑ k ∈ s₀, c k • eb.eigvec k : zeroOutsideSubmodule E m s Ω).val.fracSeminormSq =
       ∑ k ∈ s₀, eb.eigval k * (c k) ^ 2 := by
   rw [fracSeminormSq_eq_fracDirichletForm, eb.fracDirichletForm_sum_eigvec_left]
   refine Finset.sum_congr rfl fun k hk ↦ ?_
@@ -578,23 +585,23 @@ private theorem fracSeminormSq_sum_eigvec (eb : DirichletEigenbasis E m s Ω) (s
   rw [hL2, real_inner_comm, eb.inner_sum_basis_eq s₀ c k]; simp [hk]; ring
 
 private theorem fracSeminormSq_sub_of_cross {u p : zeroOutsideSubmodule E m s Ω}
-    (hcross : p.1.fracDirichletForm u.1 = p.1.fracSeminormSq) :
-    (u - p).1.fracSeminormSq = u.1.fracSeminormSq - p.1.fracSeminormSq := by
-  have hsub : (u - p).1 = u.1 + (-1 : ℝ) • p.1 := by
+    (hcross : p.val.fracDirichletForm u.val = p.val.fracSeminormSq) :
+    (u - p).val.fracSeminormSq = u.val.fracSeminormSq - p.val.fracSeminormSq := by
+  have hsub : (u - p).val = u.val + (-1 : ℝ) • p.val := by
     rw [Submodule.coe_sub, sub_eq_add_neg, neg_one_smul]
   rw [hsub, fracSeminormSq_eq_fracDirichletForm, fracDirichletForm_add_left,
     fracDirichletForm_add_right, fracDirichletForm_add_right, fracDirichletForm_smul_left,
     fracDirichletForm_smul_right, fracDirichletForm_smul_left, fracDirichletForm_smul_right,
-    fracDirichletForm_symm u.1 p.1, ← fracSeminormSq_eq_fracDirichletForm u.1,
-    ← fracSeminormSq_eq_fracDirichletForm p.1, hcross]; ring
+    fracDirichletForm_symm u.val p.val, ← fracSeminormSq_eq_fracDirichletForm u.val,
+    ← fracSeminormSq_eq_fracDirichletForm p.val, hcross]; ring
 
 private theorem galerkinRawSum_sub_fracSeminormSq (eb : DirichletEigenbasis E m s Ω) (M : ℕ)
     (φ : zeroOutsideSubmodule E m s Ω) :
     (φ - ∑ k ∈ Finset.range M,
-        ⟪toL2DomainCLM E m s Ω φ, eb.basis k⟫_ℝ • eb.eigvec k).1.fracSeminormSq =
-      φ.1.fracSeminormSq -
+        ⟪toL2DomainCLM E m s Ω φ, eb.basis k⟫_ℝ • eb.eigvec k).val.fracSeminormSq =
+      φ.val.fracSeminormSq -
         (∑ k ∈ Finset.range M, ⟪toL2DomainCLM E m s Ω φ, eb.basis k⟫_ℝ • eb.eigvec k :
-          zeroOutsideSubmodule E m s Ω).1.fracSeminormSq :=
+          zeroOutsideSubmodule E m s Ω).val.fracSeminormSq :=
   fracSeminormSq_sub_of_cross <| by
     rw [eb.fracDirichletForm_sum_eigvec_left, eb.fracSeminormSq_sum_eigvec]
     refine Finset.sum_congr rfl fun k _ ↦ ?_; rw [real_inner_comm (eb.basis k)]; ring
@@ -610,8 +617,8 @@ private theorem norm_galerkinRawSum_le (eb : DirichletEigenbasis E m s Ω) (M : 
     exact Finset.sum_congr rfl fun k _ ↦ by rw [map_smul, eb.toL2_eigvec k]
   have hL2_le : ‖toL2DomainCLM E m s Ω p‖ ^ 2 ≤ ‖toL2DomainCLM E m s Ω φ‖ ^ 2 := by
     rw [hL2_eq]; exact pow_le_pow_left₀ (norm_nonneg _) (eb.norm_galerkinL2Proj_le M _) 2
-  have hsem_le : p.1.fracSeminormSq ≤ φ.1.fracSeminormSq := by
-    linarith [fracSeminormSq_nonneg (φ - p).1, eb.galerkinRawSum_sub_fracSeminormSq M φ]
+  have hsem_le : p.val.fracSeminormSq ≤ φ.val.fracSeminormSq := by
+    linarith [fracSeminormSq_nonneg (φ - p).val, eb.galerkinRawSum_sub_fracSeminormSq M φ]
   refine le_of_sq_le_sq ?_ (norm_nonneg φ)
   rw [norm_sq_eq_fracSeminormSq_add_toL2DomainCLM p,
     norm_sq_eq_fracSeminormSq_add_toL2DomainCLM φ]; linarith
@@ -703,28 +710,28 @@ theorem norm_toL2DomainCLM_galerkinProj_le (eb : DirichletEigenbasis E m s Ω) (
 /-- Exact spectral sum formula for `(eb.galerkinProj M φ).1.fracSeminormSq`. -/
 theorem fracSeminormSq_galerkinProj (eb : DirichletEigenbasis E m s Ω) (M : ℕ)
     (φ : zeroOutsideSubmodule E m s Ω) :
-    (eb.galerkinProj M φ).1.fracSeminormSq =
+    (eb.galerkinProj M φ).val.fracSeminormSq =
       ∑ k ∈ Finset.range M, eb.eigval k * ⟪toL2DomainCLM E m s Ω φ, eb.basis k⟫_ℝ ^ 2 := by
   rw [galerkinProj_def]; exact eb.fracSeminormSq_sum_eigvec (Finset.range M) _
 
 /-- Pythagorean identity for `(φ - eb.galerkinProj M φ).1.fracSeminormSq`. -/
 theorem fracSeminormSq_sub_galerkinProj (eb : DirichletEigenbasis E m s Ω) (M : ℕ)
     (φ : zeroOutsideSubmodule E m s Ω) :
-    (φ - eb.galerkinProj M φ).1.fracSeminormSq =
-      φ.1.fracSeminormSq - (eb.galerkinProj M φ).1.fracSeminormSq := by
+    (φ - eb.galerkinProj M φ).val.fracSeminormSq =
+      φ.val.fracSeminormSq - (eb.galerkinProj M φ).val.fracSeminormSq := by
   rw [galerkinProj_def]; exact eb.galerkinRawSum_sub_fracSeminormSq M φ
 
 /-- Contraction `(eb.galerkinProj M φ).1.fracSeminormSq ≤ φ.1.fracSeminormSq`. -/
 theorem fracSeminormSq_galerkinProj_le (eb : DirichletEigenbasis E m s Ω) (M : ℕ)
     (φ : zeroOutsideSubmodule E m s Ω) :
-    (eb.galerkinProj M φ).1.fracSeminormSq ≤ φ.1.fracSeminormSq := by
-  linarith [fracSeminormSq_nonneg (φ - eb.galerkinProj M φ).1,
+    (eb.galerkinProj M φ).val.fracSeminormSq ≤ φ.val.fracSeminormSq := by
+  linarith [fracSeminormSq_nonneg (φ - eb.galerkinProj M φ).val,
     eb.fracSeminormSq_sub_galerkinProj M φ]
 
 /-- Fractional-seminorm contraction `(eb.galerkinProj M φ).1.fracSeminorm ≤ φ.1.fracSeminorm`. -/
 theorem fracSeminorm_galerkinProj_le (eb : DirichletEigenbasis E m s Ω) (M : ℕ)
     (φ : zeroOutsideSubmodule E m s Ω) :
-    (eb.galerkinProj M φ).1.fracSeminorm ≤ φ.1.fracSeminorm := by
+    (eb.galerkinProj M φ).val.fracSeminorm ≤ φ.val.fracSeminorm := by
   rw [fracSeminorm_def, fracSeminorm_def]
   exact Real.sqrt_le_sqrt (eb.fracSeminormSq_galerkinProj_le M φ)
 
@@ -747,8 +754,9 @@ on bounded domains with nontrivial `E` and `0 < s`. -/
 theorem tendsto_galerkinProj [Nontrivial E] (hs : 0 < s) (hΩ_bdd : Bornology.IsBounded Ω)
     (eb : DirichletEigenbasis E m s Ω) (φ : zeroOutsideSubmodule E m s Ω) :
     Tendsto (fun M : ℕ ↦ eb.galerkinProj M φ) atTop (𝓝 φ) := by
-  have hsem_lim : Tendsto (fun M : ℕ ↦ (φ - eb.galerkinProj M φ).1.fracSeminormSq) atTop (𝓝 0) := by
-    have hsub := (tendsto_const_nhds (x := φ.1.fracSeminormSq)).sub
+  have hsem_lim : Tendsto (fun M : ℕ ↦ (φ -
+      eb.galerkinProj M φ).val.fracSeminormSq) atTop (𝓝 0) := by
+    have hsub := (tendsto_const_nhds (x := φ.val.fracSeminormSq)).sub
       (eb.hasSum_eigval_mul_sq_inner hs hΩ_bdd φ).tendsto_sum_nat
     rw [sub_self] at hsub
     exact hsub.congr fun M ↦ by
@@ -780,13 +788,13 @@ private theorem inner_toL2_sub_galerkinProj_basis (eb : DirichletEigenbasis E m 
 theorem norm_toL2DomainCLM_sub_galerkinProj_le_fracSeminorm
     (eb : DirichletEigenbasis E m s Ω) (M : ℕ) (φ : zeroOutsideSubmodule E m s Ω) :
     ‖toL2DomainCLM E m s Ω (φ - eb.galerkinProj M φ)‖ ≤
-      (Real.sqrt (eb.eigval M))⁻¹ * φ.1.fracSeminorm := by
+      (Real.sqrt (eb.eigval M))⁻¹ * φ.val.fracSeminorm := by
   set r := toL2DomainCLM E m s Ω (φ - eb.galerkinProj M φ)
   have hr_hasSum : HasSum (fun k : ℕ ↦ ⟪r, eb.basis k⟫_ℝ ^ 2) (‖r‖ ^ 2) := by
     simpa only [real_inner_self_eq_norm_sq, real_inner_comm (eb.basis _) r, sq] using
       eb.basis.hasSum_inner_mul_inner r r
   have hfin_le : ∀ s₀ : Finset ℕ,
-      ∑ k ∈ s₀, ⟪r, eb.basis k⟫_ℝ ^ 2 ≤ (eb.eigval M)⁻¹ * φ.1.fracSeminormSq := fun s₀ ↦ by
+      ∑ k ∈ s₀, ⟪r, eb.basis k⟫_ℝ ^ 2 ≤ (eb.eigval M)⁻¹ * φ.val.fracSeminormSq := fun s₀ ↦ by
     classical let N : ℕ := s₀.sup id + 1
     have hs₀_sub : s₀ ⊆ Finset.range N := fun k hk ↦
       Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup (f := id) hk))
@@ -801,13 +809,13 @@ theorem norm_toL2DomainCLM_sub_galerkinProj_le_fracSeminorm
       · simp only [hk, ↓reduceIte]
         exact mul_le_mul_of_nonneg_right (eb.eigval_mono (not_lt.mp hk)) (sq_nonneg _)
     have hmul_le : eb.eigval M * ∑ k ∈ Finset.range N, ⟪r, eb.basis k⟫_ℝ ^ 2 ≤
-        φ.1.fracSeminormSq :=
+        φ.val.fracSeminormSq :=
       (Finset.mul_sum _ _ _).trans_le (Finset.sum_le_sum hterm) |>.trans_eq
         (eb.fracSeminormSq_galerkinProj N φ).symm |>.trans (eb.fracSeminormSq_galerkinProj_le N φ)
     have hinv := mul_le_mul_of_nonneg_left hmul_le (inv_nonneg.mpr (eb.eigval_pos M).le)
     rw [← mul_assoc, inv_mul_cancel₀ (eb.eigval_pos M).ne', one_mul] at hinv; exact h1.trans hinv
   refine le_of_sq_le_sq ?_
-    (mul_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _)) (fracSeminorm_nonneg φ.1))
+    (mul_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _)) (fracSeminorm_nonneg φ.val))
   rw [mul_pow, inv_pow, Real.sq_sqrt (eb.eigval_pos M).le, sq_fracSeminorm]
   exact hasSum_le_of_sum_le hr_hasSum hfin_le
 
@@ -817,7 +825,7 @@ theorem norm_toL2DomainCLM_sub_galerkinProj_le (eb : DirichletEigenbasis E m s �
     (φ : zeroOutsideSubmodule E m s Ω) :
     ‖toL2DomainCLM E m s Ω (φ - eb.galerkinProj M φ)‖ ≤ (Real.sqrt (eb.eigval M))⁻¹ * ‖φ‖ :=
   (eb.norm_toL2DomainCLM_sub_galerkinProj_le_fracSeminorm M φ).trans
-    (mul_le_mul_of_nonneg_left (fracSeminorm_le φ.1) (inv_nonneg.mpr (Real.sqrt_nonneg _)))
+    (mul_le_mul_of_nonneg_left (fracSeminorm_le φ.val) (inv_nonneg.mpr (Real.sqrt_nonneg _)))
 
 /-- Predecessor-indexed quantitative `L²` Galerkin remainder bound for `1 ≤ M`:
 `‖toL2DomainCLM (φ - eb.galerkinProj M φ)‖ ≤ (√(eb.eigval (M - 1)))⁻¹ * ‖φ‖`. -/
@@ -856,7 +864,7 @@ theorem unitIntervalDirichletEigenbasis_spec :
       φ ≠ 0 ∧
       HasSum (fun k : ℕ ↦ unitIntervalDirichletEigenbasis.eigval k *
         ⟪toL2DomainCLM (EuclideanSpace ℝ (Fin 1)) 1 (1 / 2) (ball 0 1) φ,
-          unitIntervalDirichletEigenbasis.basis k⟫_ℝ ^ 2) φ.1.fracSeminormSq ∧
+          unitIntervalDirichletEigenbasis.basis k⟫_ℝ ^ 2) φ.val.fracSeminormSq ∧
       Tendsto (fun M : ℕ ↦ unitIntervalDirichletEigenbasis.galerkinProj M φ) atTop (𝓝 φ) ∧
       ∀ M : ℕ, ‖toL2DomainCLM (EuclideanSpace ℝ (Fin 1)) 1 (1 / 2) (ball 0 1)
           (φ - unitIntervalDirichletEigenbasis.galerkinProj M φ)‖ ≤

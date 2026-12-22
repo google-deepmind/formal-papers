@@ -70,6 +70,9 @@ Gromov–Hausdorff clouds `Metric.GHCloud`, proved unconditionally under standar
 - D. Burago, Y. Burago, and S. Ivanov, *A Course in Metric Geometry*, Graduate Studies in
   Mathematics **33**, American Mathematical Society, Providence, RI, 2001, Ch. 7,
   ISBN 0-8218-2712-X.
+* B. A. Nesterov, *On the Gromov-Hausdorff distance between the cloud of bounded metric spaces
+  and a cloud with nontrivial stabilizer*, arXiv:2505.23563 (2025) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -471,7 +474,7 @@ at finite Gromov–Hausdorff distance from `X₀`. -/
 theorem exists_rep {X₀ : Type u} [MetricSpace X₀] (c : GHCloud.{u} X₀) :
     ∃ (M : NonemptyMetricSpace.{u}) (hM : correspondenceEGHDist M.Carrier X₀ < ⊤),
       mkOfFinite M.Carrier hM = c :=
-  Quotient.inductionOn c fun M ↦ ⟨M.1, M.2, rfl⟩
+  Quotient.inductionOn c fun M ↦ ⟨M.val, M.property, rfl⟩
 
 /-- No closed ball of radius $r \ge 1 / 2$ around `basepoint` in a nonempty cloud `GHCloud.{u} X₀`
 is `Small.{u}`. -/
@@ -481,11 +484,11 @@ theorem not_small_closedBall {X₀ : Type u} [MetricSpace X₀] [Nonempty X₀] 
   -- Step 1: Index representatives of the closed ball by a `Type u` shrink `S`.
   let S : Type u := Shrink.{u} (Metric.closedBall (basepoint : GHCloud.{u} X₀) r)
   let e : Metric.closedBall (basepoint : GHCloud.{u} X₀) r ≃ S := equivShrink _
-  let rep : S → NonemptyMetricSpace.{u} := fun s ↦ (exists_rep (e.symm s).1).choose
+  let rep : S → NonemptyMetricSpace.{u} := fun s ↦ (exists_rep (e.symm s).val).choose
   have hrep_fin : ∀ s : S, correspondenceEGHDist (rep s).Carrier X₀ < ⊤ :=
-    fun s ↦ (exists_rep (e.symm s).1).choose_spec.choose
-  have hrep_eq : ∀ s : S, mkOfFinite (rep s).Carrier (hrep_fin s) = (e.symm s).1 :=
-    fun s ↦ (exists_rep (e.symm s).1).choose_spec.choose_spec
+    fun s ↦ (exists_rep (e.symm s).val).choose_spec.choose
+  have hrep_eq : ∀ s : S, mkOfFinite (rep s).Carrier (hrep_fin s) = (e.symm s).val :=
+    fun s ↦ (exists_rep (e.symm s).val).choose_spec.choose_spec
   -- Step 2: Attach a unit simplex of strictly larger cardinality `κ` to `X₀`.
   let κ : Cardinal.{u} := Order.succ (Cardinal.sum fun s : S ↦ #(rep s).Carrier)
   let I : Type u := κ.out
@@ -583,8 +586,8 @@ instance instCompleteSpace (X₀ : Type u) [MetricSpace X₀] : CompleteSpace (G
   let Zpair : ℕ → Type u := fun i ↦ (M i).Z
   let f : ∀ i : ℕ, X i → Zpair i := fun i ↦ Subtype.val ∘ (M i).isoX
   let g : ∀ i : ℕ, X (i + 1) → Zpair i := fun i ↦ Subtype.val ∘ (M i).isoY
-  have hf : ∀ i, Isometry (f i) := fun i ↦ isometry_subtype_coe.comp (M i).isoX.isometry
-  have hg : ∀ i, Isometry (g i) := fun i ↦ isometry_subtype_coe.comp (M i).isoY.isometry
+  have hf : ∀ i, Isometry (f i) := fun i ↦ isometry_subtypeVal.comp (M i).isoX.isometry
+  have hg : ∀ i, Isometry (g i) := fun i ↦ isometry_subtypeVal.comp (M i).isoY.isometry
   obtain ⟨Z₀, instMZ₀, φ, hφ, hconsec, _⟩ :=
     exists_metricSpace_glue_seq_consecutive f g hf hg
   let Zhat : Type u := UniformSpace.Completion Z₀
@@ -627,7 +630,7 @@ instance instCompleteSpace (X₀ : Type u) [MetricSpace X₀] : CompleteSpace (G
   have h_le_edist :
       ∀ i : ℕ, correspondenceEGHDist (X i) ↥(L : Set Zhat) ≤ edist (S i) L := fun i ↦ by
     have hle := correspondenceEGHDist_le_hausdorffEDist_of_isometry (hψ i)
-      (isometry_subtype_coe : Isometry (Subtype.val : ↥(L : Set Zhat) → Zhat))
+      (isometry_subtypeVal : Isometry (Subtype.val : ↥(L : Set Zhat) → Zhat))
     rw [Subtype.range_coe, ← hausdorffEDist_closure_left] at hle
     exact hle
   have hL_fin : correspondenceEGHDist ↥(L : Set Zhat) X₀ < ⊤ := by
@@ -675,14 +678,14 @@ section CastAndScale
 @[expose] def cast {X₀ Y₀ : Type u} [MetricSpace X₀] [MetricSpace Y₀]
     (hXY : correspondenceEGHDist X₀ Y₀ < ⊤) (A : GHCloud.{u} X₀) : GHCloud.{u} Y₀ :=
   Quotient.liftOn A
-    (fun M ↦ mkOfFinite M.1.Carrier (correspondenceEGHDist_lt_top_trans M.2 hXY))
+    (fun M ↦ mkOfFinite M.val.Carrier (correspondenceEGHDist_lt_top_trans M.property hXY))
     fun _ _ hM ↦ (mkOfFinite_eq_iff _ _).mpr hM
 
 /-- Equational unfolding of `Metric.GHCloud.cast`. -/
 theorem cast_def {X₀ Y₀ : Type u} [MetricSpace X₀] [MetricSpace Y₀]
     (hXY : correspondenceEGHDist X₀ Y₀ < ⊤) (A : GHCloud.{u} X₀) :
     cast hXY A = Quotient.liftOn A
-      (fun M ↦ mkOfFinite M.1.Carrier (correspondenceEGHDist_lt_top_trans M.2 hXY))
+      (fun M ↦ mkOfFinite M.val.Carrier (correspondenceEGHDist_lt_top_trans M.property hXY))
       fun _ _ hM ↦ (mkOfFinite_eq_iff _ _).mpr hM := rfl
 
 @[simp, grind =] theorem cast_mkOfFinite {X₀ Y₀ : Type u} [MetricSpace X₀] [MetricSpace Y₀]
@@ -729,19 +732,19 @@ theorem cast_def {X₀ Y₀ : Type u} [MetricSpace X₀] [MetricSpace Y₀]
 @[expose] def scale {X₀ : Type u} [MetricSpace X₀] (r : ℝ≥0ˣ) (A : GHCloud.{u} X₀) :
     GHCloud.{u} (ScaledMetric (r : ℝ≥0) X₀) :=
   Quotient.liftOn A
-    (fun M ↦ mkOfFinite (ScaledMetric (r : ℝ≥0) M.1.Carrier)
-      (correspondenceEGHDist_scaledMetric_lt_top r M.2))
+    (fun M ↦ mkOfFinite (ScaledMetric (r : ℝ≥0) M.val.Carrier)
+      (correspondenceEGHDist_scaledMetric_lt_top r M.property))
     fun M₁ M₂ hM ↦ by
-      let _ : Nonempty X₀ := nonempty_of_correspondenceEGHDist_lt_top M₁.2
+      let _ : Nonempty X₀ := nonempty_of_correspondenceEGHDist_lt_top M₁.property
       rw [mkOfFinite_eq_iff, correspondenceEGHDist_scaledMetric, hM, mul_zero]
 
 /-- Equational unfolding of `Metric.GHCloud.scale`. -/
 theorem scale_def {X₀ : Type u} [MetricSpace X₀] (r : ℝ≥0ˣ) (A : GHCloud.{u} X₀) :
     scale r A = Quotient.liftOn A
-      (fun M ↦ mkOfFinite (ScaledMetric (r : ℝ≥0) M.1.Carrier)
-        (correspondenceEGHDist_scaledMetric_lt_top r M.2))
+      (fun M ↦ mkOfFinite (ScaledMetric (r : ℝ≥0) M.val.Carrier)
+        (correspondenceEGHDist_scaledMetric_lt_top r M.property))
       fun M₁ M₂ hM ↦ by
-        let _ : Nonempty X₀ := nonempty_of_correspondenceEGHDist_lt_top M₁.2
+        let _ : Nonempty X₀ := nonempty_of_correspondenceEGHDist_lt_top M₁.property
         rw [mkOfFinite_eq_iff, correspondenceEGHDist_scaledMetric, hM, mul_zero] := rfl
 
 @[simp, grind =] theorem scale_mkOfFinite {X₀ : Type u} [MetricSpace X₀]

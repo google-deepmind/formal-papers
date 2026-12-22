@@ -63,6 +63,11 @@ computational binomial algebra:
   `MonomialOrder.span_binomSet_eq_of_binomReduce`,
   `MonomialOrder.twistedCubicRules`, `MonomialOrder.isGroebnerBasis_twistedCubicRules`: computable
   binomial normal-form rewriting and certified Gröbner basis and ideal-equality criteria.
+
+## References
+
+* J. I. García-García, D. Marín-Aragón, A. Vigneron-Tenorio, *On the ideals of some sumset
+  semigroups*, arXiv:2102.04100 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -163,7 +168,7 @@ theorem HasLcmRepresentation.symm {m : MonomialOrder σ} {R : Type*} [CommRing R
   obtain ⟨g, hsum, hdeg⟩ := h
   refine ⟨-g, by rw [m.sPolynomial_antisymm, map_neg, hsum], fun l hl hne ↦ ?_⟩
   rw [Finsupp.support_neg] at hl
-  rw [Finsupp.coe_neg, Pi.neg_apply, neg_mul] at hne ⊢
+  rw [FunLike.coe_neg, Pi.neg_apply, neg_mul] at hne ⊢
   rw [m.degree_neg, sup_comm]
   exact hdeg l hl (neg_ne_zero.1 hne)
 
@@ -190,8 +195,8 @@ theorem HasLcmRepresentation.of_isRemainder_sPolynomial_zero {m : MonomialOrder 
   rcases eq_or_ne (m.sPolynomial (f i) (f j)) 0 with hS0 | hS0
   · exact ⟨0, by simp [hS0], by simp⟩
   obtain ⟨g₀, hg₀, hdeg₀⟩ := h.exists_linearCombination
-  let idx : Set.range f → ι := fun b ↦ b.2.choose
-  have hidx_spec (b : Set.range f) : f (idx b) = b.1 := b.2.choose_spec
+  let idx : Set.range f → ι := fun b ↦ b.property.choose
+  have hidx_spec (b : Set.range f) : f (idx b) = b.val := b.property.choose_spec
   have hidx_inj : Function.Injective idx := fun b₁ b₂ heq ↦
     Subtype.ext (by rw [← hidx_spec b₁, heq, hidx_spec b₂])
   refine ⟨g₀.mapDomain idx, ?_, fun l hl hne ↦ ?_⟩
@@ -203,9 +208,9 @@ theorem HasLcmRepresentation.of_isRemainder_sPolynomial_zero {m : MonomialOrder 
       rw [hmap, hidx_spec b] at hne ⊢
       have hle := (toWithBotSyn_withBotDegree_add_le_iff
         (right_ne_zero_of_mul hne) (left_ne_zero_of_mul hne) hS0).1 (hdeg₀ b)
-      calc m.toSyn (m.degree (g₀ b * b.1))
-          ≤ m.toSyn (m.degree (g₀ b) + m.degree b.1) := m.degree_mul_le
-        _ = m.toSyn (m.degree b.1) + m.toSyn (m.degree (g₀ b)) := by rw [map_add, add_comm]
+      calc m.toSyn (m.degree (g₀ b * b.val))
+          ≤ m.toSyn (m.degree (g₀ b) + m.degree b.val) := m.degree_mul_le
+        _ = m.toSyn (m.degree b.val) + m.toSyn (m.degree (g₀ b)) := by rw [map_add, add_comm]
         _ ≤ m.toSyn (m.degree (m.sPolynomial (f i) (f j))) := hle
         _ < m.toSyn (m.degree (f i) ⊔ m.degree (f j)) := m.degree_sPolynomial_lt_sup_degree hS0
     · exact absurd (Finsupp.mapDomain_of_notMem_range g₀ l hl_mem) (Finsupp.mem_support_iff.1 hl)
@@ -476,13 +481,15 @@ theorem monomialGraphIdeal_def (R : Type*) [CommRing R] (M : κ → (τ →₀ �
 recovers `I` identically. -/
 theorem comap_rename_inr_sup_monomialGraphIdeal {R : Type*} [CommRing R]
     (I : Ideal (MvPolynomial τ R)) (M : κ → (τ →₀ ℕ)) :
-    ((I.map (rename Sum.inr)) ⊔ monomialGraphIdeal R M).comap (rename (R := R) Sum.inr) = I := by
+    ((I.map (rename (R := R) (Sum.inr : τ → κ ⊕ τ))) ⊔ monomialGraphIdeal R M).comap
+      (rename (R := R) (Sum.inr : τ → κ ⊕ τ)) = I := by
   refine le_antisymm ?_ (Ideal.le_comap_of_map_le le_sup_left)
   let φ : MvPolynomial (κ ⊕ τ) R →ₐ[R] MvPolynomial τ R :=
     aeval (Sum.elim (fun i ↦ monomial (M i) 1) X)
   have hφ_inr (p : MvPolynomial τ R) : φ (rename Sum.inr p) = p := by
     simp [φ, aeval_rename, Function.comp_def, aeval_X_left_apply]
-  have hJ_le : I.map (rename Sum.inr) ⊔ monomialGraphIdeal R M ≤ I.comap φ.toRingHom := by
+  have hJ_le : I.map (rename (R := R) (Sum.inr : τ → κ ⊕ τ)) ⊔ monomialGraphIdeal R M ≤
+      I.comap φ.toRingHom := by
     refine sup_le (Ideal.map_le_iff_le_comap.2 fun p hp ↦ ?_) ?_
     · simpa [Ideal.mem_comap, hφ_inr] using hp
     · rw [monomialGraphIdeal_def, Ideal.span_le]
@@ -539,11 +546,11 @@ private lemma isRemainder_zero_rename {σ₁ σ₂ : Type*} {m₁ : MonomialOrde
   obtain ⟨c, hfc, hdeg⟩ := h.exists_linearCombination
   rw [add_zero, Finsupp.linearCombination_apply, Finsupp.sum] at hfc
   refine IsRemainder.zero_of_eq_finset_sum c.support
-    (fun b ↦ rename e (c b)) (fun b ↦ rename e b.1) (fun b _ ↦ ⟨b.1, b.2, rfl⟩)
+    (fun b ↦ rename e (c b)) (fun b ↦ rename e b.val) (fun b _ ↦ ⟨b.val, b.property, rfl⟩)
     (by conv_lhs => rw [hfc]; simp [map_sum, smul_eq_mul]) fun b _ ↦ ?_
-  rcases eq_or_ne b.1 0 with hb0 | hb0; · simp [hb0]
+  rcases eq_or_ne b.val 0 with hb0 | hb0; · simp [hb0]
   rcases eq_or_ne (c b) 0 with hcb0 | hcb0; · simp [hcb0]
-  have hrb0 : rename e b.1 ≠ 0 := fun h0 ↦ hb0 (hren_inj (by simpa using h0))
+  have hrb0 : rename e b.val ≠ 0 := fun h0 ↦ hb0 (hren_inj (by simpa using h0))
   have hrcb0 : rename e (c b) ≠ 0 := fun h0 ↦ hcb0 (hren_inj (by simpa using h0))
   rw [map_add]
   refine (toWithBotSyn_withBotDegree_add_le_iff hrb0 hrcb0 hrf0).2 ?_
@@ -566,12 +573,13 @@ theorem isGroebnerBasis_monomialGraphSet_union {m : MonomialOrder (κ ⊕ τ)}
     (hG' : m_τ.IsGroebnerBasis G' I)
     (hG'_unit : ∀ g ∈ G', g ≠ 0 → IsUnit (m_τ.leadingCoeff g)) :
     m.IsGroebnerBasis (MvPolynomial.monomialGraphSet R M ∪ rename Sum.inr '' G')
-      (I.map (rename Sum.inr) ⊔ MvPolynomial.monomialGraphIdeal R M) := by
+      (I.map (rename (R := R) (Sum.inr : τ → κ ⊕ τ)) ⊔ MvPolynomial.monomialGraphIdeal R M) := by
   classical
   let G := MvPolynomial.monomialGraphSet R M ∪ rename Sum.inr '' G'
-  have hspan : I.map (rename Sum.inr) ⊔ MvPolynomial.monomialGraphIdeal R M = Ideal.span G := by
+  have hspan : I.map (rename (R := R) (Sum.inr : τ → κ ⊕ τ)) ⊔
+      MvPolynomial.monomialGraphIdeal R M = Ideal.span G := by
     rw [hG'.ideal_eq_span, Ideal.map_span, MvPolynomial.monomialGraphIdeal_def, Ideal.span_union,
-      sup_comm]
+      sup_comm, AlgHom.coe_toRingHom]
   rw [hspan]
   rcases subsingleton_or_nontrivial R with hR | hR
   · refine isGroebnerBasis_iff.2 ⟨Ideal.subset_span, ?_⟩
@@ -620,12 +628,12 @@ theorem isGroebnerBasis_monomialGraphSet_union_sumLex (m_κ : MonomialOrder κ)
     {G' : Set (MvPolynomial τ R)} (hG' : m_τ.IsGroebnerBasis G' I)
     (hG'_unit : ∀ g ∈ G', g ≠ 0 → IsUnit (m_τ.leadingCoeff g)) :
     (m_κ.sumLex m_τ).IsGroebnerBasis (MvPolynomial.monomialGraphSet R M ∪ rename Sum.inr '' G')
-      (I.map (rename Sum.inr) ⊔ MvPolynomial.monomialGraphIdeal R M) := by
+      (I.map (rename (R := R) (Sum.inr : τ → κ ⊕ τ)) ⊔ MvPolynomial.monomialGraphIdeal R M) := by
   refine isGroebnerBasis_monomialGraphSet_union (fun _ _ ↦ mapDomain_inr_sumLex_le_iff.symm)
     (fun i ↦ mapDomain_inr_sumLex_lt_of_inl_ne_zero (M i) ?_) hG' hG'_unit
   intro h0
   have := congrArg (fun d : κ →₀ ℕ ↦ d i) h0
-  rw [Finsupp.comapDomain_apply, Finsupp.single_eq_same, Finsupp.coe_zero, Pi.zero_apply] at this
+  rw [Finsupp.comapDomain_apply, Finsupp.single_eq_same, FunLike.coe_zero, Pi.zero_apply] at this
   exact one_ne_zero this
 
 end MonomialGraphGroebner
@@ -713,7 +721,8 @@ theorem not_isGroebnerBasis_monomialGraphSet_union_degLex :
     MonomialOrder.degLex.IsGroebnerBasis G' I ∧
     ¬ unitSumFinTwoDegLex.IsGroebnerBasis
         (MvPolynomial.monomialGraphSet ℚ M ∪ rename Sum.inr '' G')
-        (I.map (rename Sum.inr) ⊔ MvPolynomial.monomialGraphIdeal ℚ M) := by
+        (I.map (rename (R := ℚ) (Sum.inr : Fin 2 → Unit ⊕ Fin 2)) ⊔
+          MvPolynomial.monomialGraphIdeal ℚ M) := by
   intro G' I M
   have hcomp : unitSumFinTwoEquiv ∘ (Sum.inr : Fin 2 → Unit ⊕ Fin 2) = Fin.succ := by
     ext j; simp
@@ -771,7 +780,8 @@ theorem not_isGroebnerBasis_monomialGraphSet_union_degLex :
     have hq_eq : q = monomial (Finsupp.single (Sum.inl ()) 1) 1 -
         monomial (Finsupp.single (Sum.inr 1) 1) 1 := by
       rw [show q = p₀ + g₀ from rfl, hp₀_eq, hg₀_eq]; abel
-    have hq_mem : q ∈ I.map (rename Sum.inr) ⊔ MvPolynomial.monomialGraphIdeal ℚ M :=
+    have hq_mem : q ∈ I.map (rename (R := ℚ) (Sum.inr : Fin 2 → Unit ⊕ Fin 2)) ⊔
+        MvPolynomial.monomialGraphIdeal ℚ M :=
       Submodule.add_mem _ (Ideal.mem_sup_right (Ideal.subset_span ⟨(), rfl⟩))
         (Ideal.mem_sup_left (Ideal.mem_map_of_mem _ (Ideal.subset_span (Set.mem_singleton _))))
     obtain ⟨hq_deg, hq_mon⟩ := degree_and_monic_sub_monomial_one (R := ℚ) hlt_q
@@ -1177,7 +1187,7 @@ theorem isGroebnerBasis_binomSet_of_sPoly_binomReduce {rules : List ((Fin d → 
   set diff := monomial (toExp e₂) (1 : R) - monomial (toExp e₁) 1
   have hdiff_ne : diff ≠ 0 := fun h0 ↦ by
     have hc : diff.coeff (toExp e₂) = 0 := by simp [h0]
-    simp [diff, coeff_monomial, hα_ne.symm] at hc
+    simp [diff, coeff_monomial, hne.symm] at hc
   have hdiff_deg : m.toSyn (m.degree diff) = m.toSyn (toExp e₂) ⊔ m.toSyn (toExp e₁) := by
     have hm₂ : m.degree (monomial (toExp e₂) (1 : R)) = toExp e₂ := degree_monomial_one m _
     have hm₁ : m.degree (-monomial (toExp e₁) (1 : R)) = toExp e₁ := by
@@ -1197,7 +1207,7 @@ theorem isGroebnerBasis_binomSet_of_sPoly_binomReduce {rules : List ((Fin d → 
     · rwa [degree_monomial_one]
   refine isRemainder_iff.2 ⟨⟨g₂ - g₁, ?_, fun b ↦ ?_⟩, by simp⟩
   · rw [add_zero, map_sub, ← hg₂, ← hg₁]; dsimp only [diff]; abel
-  · rw [Finsupp.coe_sub, Pi.sub_apply, sub_eq_add_neg]
+  · rw [FunLike.coe_sub, Pi.sub_apply, sub_eq_add_neg]
     refine (add_le_add_right (m.withBotDegree_add_le _ _) _).trans ?_
     rw [m.withBotDegree_neg, ← max_add_add_left, hdiff_wdeg, WithBot.coe_sup]
     exact sup_le_sup

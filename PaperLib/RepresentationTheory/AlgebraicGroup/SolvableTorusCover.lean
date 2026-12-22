@@ -37,10 +37,11 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.ClosedFactors
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Smooth.IdentityComponent
-import TauCeti.Algebra.AlgebraicGroup.Solvable.UnipotentRadical
+import TauCeti.Algebra.AlgebraicGroup.Solvable.UnipotentRadical.Basic
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+import TauCeti.Algebra.AlgebraicGroup.Tangent.FormallySmooth
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Semisimple
@@ -98,13 +99,6 @@ private lemma basePointsRepresentation_self_eq_rightTranslationAlgHom
     one_smul, TensorProduct.lid_comm, TauCeti.HopfAlgebra.rightTranslationAlgHom_apply]
   rfl
 
-private lemma rightTranslationAlgHom_injective
-    (H : TauCeti.FiniteTypeCommHopfAlgCat.{u, u} k)
-    (g : WithConv (H →ₐ[k] k)) :
-    Function.Injective (TauCeti.HopfAlgebra.rightTranslationAlgHom g) := by
-  rw [← TauCeti.HopfAlgebra.rightTranslationAlgEquiv_toAlgHom]
-  exact (TauCeti.HopfAlgebra.rightTranslationAlgEquiv g).injective
-
 private lemma ofConv_zpow_apply_of_eigenvector
     (H : TauCeti.FiniteTypeCommHopfAlgCat.{u, u} k)
     (g : WithConv (H →ₐ[k] k)) {v : H} {μ : k}
@@ -117,16 +111,15 @@ private lemma ofConv_zpow_apply_of_eigenvector
     intro h0
     rw [h0, zero_smul] at hv
     apply hv0
-    apply rightTranslationAlgHom_injective H g
+    apply TauCeti.HopfAlgebra.rightTranslationAlgHom_injective g
     rw [map_zero, hv]
   have hpow : ∀ m : ℕ,
       TauCeti.HopfAlgebra.rightTranslationAlgHom (g ^ m) v = μ ^ m • v := by
     intro m
     induction m with
-    | zero => simp [TauCeti.HopfAlgebra.rightTranslationAlgHom_one]
+    | zero => simp
     | succ m ih =>
-      rw [pow_succ', TauCeti.HopfAlgebra.rightTranslationAlgHom_mul, AlgHom.comp_apply, ih,
-        map_smul, hv, smul_smul, pow_succ']
+      rw [pow_succ', map_mul, AlgHom.mul_apply, ih, map_smul, hv, smul_smul, pow_succ']
       ring_nf
   have hzpow : TauCeti.HopfAlgebra.rightTranslationAlgHom (g ^ n) v = μ ^ n • v := by
     cases n with
@@ -134,11 +127,11 @@ private lemma ofConv_zpow_apply_of_eigenvector
     | negSucc m =>
       have h1 : TauCeti.HopfAlgebra.rightTranslationAlgHom (g ^ (m + 1))
           (TauCeti.HopfAlgebra.rightTranslationAlgHom (g ^ Int.negSucc m) v) = v := by
-        rw [← AlgHom.comp_apply, ← TauCeti.HopfAlgebra.rightTranslationAlgHom_mul]
+        rw [← AlgHom.mul_apply, ← map_mul]
         have : g ^ (m + 1) * g ^ Int.negSucc m = 1 := by
           rw [← zpow_natCast, ← zpow_add]
           simp [Int.negSucc_eq]
-        rw [this, TauCeti.HopfAlgebra.rightTranslationAlgHom_one, AlgHom.id_apply]
+        rw [this, map_one, AlgHom.one_apply]
       have h2 : TauCeti.HopfAlgebra.rightTranslationAlgHom (g ^ (m + 1))
           (μ ^ Int.negSucc m • v) = v := by
         rw [map_smul, hpow (m + 1), smul_smul]
@@ -146,7 +139,7 @@ private lemma ofConv_zpow_apply_of_eigenvector
           rw [← zpow_natCast, ← zpow_add₀ hμ]
           simp [Int.negSucc_eq]
         rw [this, one_smul]
-      exact rightTranslationAlgHom_injective H (g ^ (m + 1)) (h1.trans h2.symm)
+      exact TauCeti.HopfAlgebra.rightTranslationAlgHom_injective (g ^ (m + 1)) (h1.trans h2.symm)
   have hc := DFunLike.congr_fun
     (TauCeti.HopfAlgebra.counitAlgHom_comp_rightTranslationAlgHom (g ^ n)) v
   rw [AlgHom.comp_apply, hzpow, map_smul, smul_eq_mul] at hc
@@ -157,7 +150,7 @@ private lemma productMap_liftQuotientPoint_comul
     (S : Subgroup (WithConv (H →ₐ[k] k))) (a b : S)
     (x : CommHopfAlgCat.quotient H.obj (TauCeti.HopfIdeal.vanishingIdeal S)) :
     let I := TauCeti.HopfIdeal.vanishingIdeal S
-    let pt := fun u : S ↦ TauCeti.CommHopfAlgCat.liftQuotientPoint H.obj I (CommAlgCat.of k k) u.1
+    let pt := fun u : S ↦ TauCeti.CommHopfAlgCat.liftQuotientPoint H.obj I (CommAlgCat.of k k) u.val
       (fun y hy ↦ (TauCeti.HopfIdeal.mem_vanishingIdeal S y).mp hy u)
     Algebra.TensorProduct.productMap (pt a).ofConv (pt b).ofConv (Coalgebra.comul (R := k) x) =
       (pt (a * b)).ofConv x := by
@@ -192,12 +185,12 @@ private lemma mkQuotient_mem_groupLikeSpan_of_eigenvector
   · set c : Q := (Coalgebra.counit (R := k) v)⁻¹ • Ideal.Quotient.mkₐ k I.toIdeal v with hc_def
     have hlift_apply : ∀ n : ℤ,
         let gn : Subgroup.zpowers g := ⟨g ^ n, Subgroup.mem_zpowers_iff.mpr ⟨n, rfl⟩⟩
-        (TauCeti.CommHopfAlgCat.liftQuotientPoint H.obj I (CommAlgCat.of k k) gn.1
+        (TauCeti.CommHopfAlgCat.liftQuotientPoint H.obj I (CommAlgCat.of k k) gn.val
           (fun x hx ↦ (TauCeti.HopfIdeal.mem_vanishingIdeal _ _).mp hx gn)).ofConv c = μ ^ n := by
       intro n gn
       rw [hc_def, map_smul]
       change (Coalgebra.counit (R := k) v)⁻¹ •
-        (TauCeti.CommHopfAlgCat.liftQuotientPoint H.obj I (CommAlgCat.of k k) gn.1
+        (TauCeti.CommHopfAlgCat.liftQuotientPoint H.obj I (CommAlgCat.of k k) gn.val
           (fun x hx ↦ (TauCeti.HopfIdeal.mem_vanishingIdeal _ _).mp hx gn)).ofConv
           (Ideal.Quotient.mk I.toIdeal v) = μ ^ n
       rw [TauCeti.CommHopfAlgCat.liftQuotientPoint_mk,
@@ -211,18 +204,18 @@ private lemma mkQuotient_mem_groupLikeSpan_of_eigenvector
     have hc_comul : Coalgebra.comul (R := k) c = c ⊗ₜ[k] c := by
       rw [← sub_eq_zero]
       let f : Subgroup.zpowers g → Q →ₐ[k] k := fun x ↦
-        (TauCeti.CommHopfAlgCat.liftQuotientPoint H.obj I (CommAlgCat.of k k) x.1
+        (TauCeti.CommHopfAlgCat.liftQuotientPoint H.obj I (CommAlgCat.of k k) x.val
           (fun y hy ↦ (TauCeti.HopfIdeal.mem_vanishingIdeal _ _).mp hy x)).ofConv
       have hsep : ∀ q : Q, (∀ x : Subgroup.zpowers g, f x q = 0) → q = 0 := fun q hq ↦
         TauCeti.HopfIdeal.eq_zero_of_forall_liftQuotientPoint_apply_eq_zero
           (Subgroup.zpowers g) q hq
       apply TauCeti.tensor_eq_zero_of_forall_productMap_eq_zero f f hsep hsep
       intro x y
-      rcases Subgroup.mem_zpowers_iff.mp x.2 with ⟨m, hm⟩
-      rcases Subgroup.mem_zpowers_iff.mp y.2 with ⟨n, hn⟩
+      rcases Subgroup.mem_zpowers_iff.mp x.property with ⟨m, hm⟩
+      rcases Subgroup.mem_zpowers_iff.mp y.property with ⟨n, hn⟩
       rw [map_sub, sub_eq_zero, productMap_liftQuotientPoint_comul H (Subgroup.zpowers g) x y c,
         Algebra.TensorProduct.productMap_apply_tmul]
-      have hxy : (x * y).1 = g ^ (m + n) := by change x.1 * y.1 = _; rw [← hm, ← hn, zpow_add]
+      have hxy : (x * y).val = g ^ (m + n) := by change x.val * y.val = _; rw [← hm, ← hn, zpow_add]
       have hfx : f x c = μ ^ m := by
         simpa [f, show x = ⟨g ^ m, Subgroup.mem_zpowers_iff.mpr ⟨m, rfl⟩⟩ from Subtype.ext hm.symm]
           using hlift_apply m
@@ -233,7 +226,7 @@ private lemma mkQuotient_mem_groupLikeSpan_of_eigenvector
       rw [show _ = f (x * y) c from rfl, hfx, hfy, hfxy]
       have hμ0 : μ ≠ 0 := by
         intro h0; apply hε; rw [h0, zero_smul] at hv
-        simp [rightTranslationAlgHom_injective H g (hv.trans (map_zero _).symm)]
+        simp [TauCeti.HopfAlgebra.rightTranslationAlgHom_injective g (hv.trans (map_zero _).symm)]
       rw [zpow_add₀ hμ0]
     have hsmul : Coalgebra.counit (R := k) v • c = Ideal.Quotient.mkₐ k I.toIdeal v := by
       rw [hc_def, smul_smul, mul_inv_cancel₀ hε, one_smul]
@@ -370,136 +363,6 @@ theorem surjective_mapDomain_of_faithfullyFlat
   exact TauCeti.CommHopfAlgCat.mapPointsFunctor_app_surjective_of_faithfullyFlat
     (R := k) (L := k) f hfin hf
 
-private lemma isNilpotent_ker_fstHom_dualNumber {k : Type u} [Field k] :
-    IsNilpotent (RingHom.ker (TrivSqZeroExt.fstHom k k k).toRingHom) := by
-  let J : Ideal (DualNumber k) := RingHom.ker (TrivSqZeroExt.fstHom k k k).toRingHom
-  refine ⟨2, ?_⟩
-  rw [Ideal.zero_eq_bot, ← le_bot_iff, sq, Ideal.mul_le]
-  intro a ha b hb
-  rw [RingHom.mem_ker] at ha hb
-  have ha' : a.fst = 0 := ha
-  have hb' : b.fst = 0 := hb
-  rw [Ideal.mem_bot]
-  ext
-  · simp [ha', hb']
-  · simp [ha', hb']
-
-private noncomputable def derivationToDualNumber {k Q : Type u} [Field k]
-    [CommRing Q] [Bialgebra k Q]
-    (d : Derivation k Q (TauCeti.Bialgebra.CounitAlgebra k Q k)) :
-    Q →ₐ[k] DualNumber k where
-  toFun q := TrivSqZeroExt.inl (R := k) (M := k) (Coalgebra.counit (R := k) q) +
-    TrivSqZeroExt.inr (R := k) (M := k) (TauCeti.Bialgebra.CounitAlgebra.algEquivSelf k Q k (d q))
-  map_one' := by
-    ext
-    · simp only [Bialgebra.counit_one, TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_inl,
-        TrivSqZeroExt.fst_inr, add_zero, TrivSqZeroExt.fst_one]
-    · simp only [Derivation.map_one_eq_zero, map_zero, TrivSqZeroExt.snd_add,
-        TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_inr, zero_add, TrivSqZeroExt.snd_one]
-  map_mul' a b := by
-    have hmul := TauCeti.Bialgebra.CounitAlgebra.algEquivSelf_apply_mul d a b
-    ext
-    · simp only [Bialgebra.counit_mul, TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_inl,
-        TrivSqZeroExt.fst_inr, add_zero, TrivSqZeroExt.fst_mul]
-    · simp only [TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_inr, zero_add,
-        TrivSqZeroExt.snd_mul, TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_inl,
-        TrivSqZeroExt.fst_inr, add_zero, smul_eq_mul, op_smul_eq_mul]
-      rw [hmul, Algebra.algebraMap_self, RingHom.id_apply, RingHom.id_apply]; ring
-  map_zero' := by
-    ext
-    · simp only [map_zero, TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_inl, TrivSqZeroExt.fst_inr,
-        add_zero, TrivSqZeroExt.fst_zero]
-    · simp only [map_zero, TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_inr,
-        zero_add, TrivSqZeroExt.snd_zero]
-  map_add' a b := by
-    ext
-    · simp only [map_add, TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_inl, TrivSqZeroExt.fst_inr,
-        add_zero]
-    · simp only [map_add, TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_inr,
-        zero_add]
-  commutes' r := by
-    ext
-    · simp only [Algebra.algebraMap_eq_smul_one, map_smul, Bialgebra.counit_one, smul_eq_mul,
-        mul_one, TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_inl, TrivSqZeroExt.fst_inr, add_zero,
-        TrivSqZeroExt.fst_smul, TrivSqZeroExt.fst_one]
-    · rw [TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_inr, zero_add,
-        Derivation.map_algebraMap, map_zero, Algebra.algebraMap_eq_smul_one,
-        TrivSqZeroExt.snd_smul, TrivSqZeroExt.snd_one, smul_zero]
-
-private noncomputable def derivationOfDualNumberLift {k H : Type u} [Field k]
-    [CommRing H] [Bialgebra k H] (f : H →ₐ[k] DualNumber k)
-    (hf : ∀ x : H, TrivSqZeroExt.fst (f x) = Coalgebra.counit (R := k) x) :
-    Derivation k H (TauCeti.Bialgebra.CounitAlgebra k H k) where
-  toFun x := (TauCeti.Bialgebra.CounitAlgebra.algEquivSelf k H k).symm (TrivSqZeroExt.snd (f x))
-  map_add' _ _ := by simp only [map_add, TrivSqZeroExt.snd_add]
-  map_smul' _ _ := by simp only [map_smul, TrivSqZeroExt.snd_smul, RingHom.id_apply]
-  map_one_eq_zero' := by
-    change (TauCeti.Bialgebra.CounitAlgebra.algEquivSelf k H k).symm (TrivSqZeroExt.snd (f 1)) = 0
-    rw [map_one, TrivSqZeroExt.snd_one, map_zero]
-  leibniz' x y := by
-    apply (TauCeti.Bialgebra.CounitAlgebra.algEquivSelf k H k).injective
-    change TauCeti.Bialgebra.CounitAlgebra.algEquivSelf k H k
-        ((TauCeti.Bialgebra.CounitAlgebra.algEquivSelf k H k).symm (TrivSqZeroExt.snd (f (x * y))))
-      = TauCeti.Bialgebra.CounitAlgebra.algEquivSelf k H k
-        (x • (TauCeti.Bialgebra.CounitAlgebra.algEquivSelf k H k).symm (TrivSqZeroExt.snd (f y)) +
-         y • (TauCeti.Bialgebra.CounitAlgebra.algEquivSelf k H k).symm (TrivSqZeroExt.snd (f x)))
-    simp only [map_add, AlgEquiv.apply_symm_apply, map_mul, TrivSqZeroExt.snd_mul, hf,
-      TauCeti.Bialgebra.CounitAlgebra.algEquivSelf_smul, smul_eq_mul, op_smul_eq_mul,
-      Algebra.algebraMap_self, RingHom.id_apply]
-    ring
-
-private lemma surjective_derivationComp_of_smooth {k Q H : Type u} [Field k]
-    [CommRing Q] [CommRing H] [Bialgebra k Q] [Bialgebra k H]
-    (φ : Q →ₐc[k] H) (hφ : φ.toAlgHom.toRingHom.Smooth) :
-    Function.Surjective (TauCeti.derivationComp (B := k) φ) := by
-  let _ : Algebra Q H := φ.toAlgHom.toRingHom.toAlgebra
-  have _ : IsScalarTower k Q H :=
-    IsScalarTower.of_algebraMap_eq fun r ↦ (φ.toAlgHom.commutes r).symm
-  have _ : Algebra.Smooth Q H := (RingHom.smooth_algebraMap).mp hφ
-  intro d
-  let ψQ : Q →ₐ[k] DualNumber k := derivationToDualNumber d
-  let _ : Algebra Q (DualNumber k) := ψQ.toRingHom.toAlgebra
-  have _ : IsScalarTower k Q (DualNumber k) :=
-    IsScalarTower.of_algebraMap_eq fun r ↦ (ψQ.commutes r).symm
-  let J : Ideal (DualNumber k) := RingHom.ker (TrivSqZeroExt.fstHom k k k).toRingHom
-  let g_alg : H →ₐ[Q] DualNumber k ⧸ J :=
-    { toRingHom := (Ideal.Quotient.mk J).comp ((TrivSqZeroExt.inlAlgHom k k k).comp
-          (Bialgebra.counitAlgHom k H)).toRingHom
-      commutes' := fun q ↦ by
-        change Ideal.Quotient.mk J (TrivSqZeroExt.inl (Coalgebra.counit (R := k) (φ q))) =
-          Ideal.Quotient.mk J (ψQ q)
-        rw [Ideal.Quotient.eq]
-        change TrivSqZeroExt.fstHom k k k
-          (TrivSqZeroExt.inl (Coalgebra.counit (R := k) (φ q)) - ψQ q) = 0
-        rw [map_sub, sub_eq_zero]
-        simp only [ψQ, derivationToDualNumber, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk,
-          OneHom.coe_mk, TrivSqZeroExt.fstHom_apply, TrivSqZeroExt.fst_add, TrivSqZeroExt.fst_inl,
-          TrivSqZeroExt.fst_inr, add_zero, CoalgHomClass.counit_comp_apply] }
-  rcases Algebra.FormallySmooth.exists_lift (R := Q) (A := H) J
-    (isNilpotent_ker_fstHom_dualNumber (k := k)) g_alg with ⟨f_alg, hf_lift⟩
-  let f_k : H →ₐ[k] DualNumber k := f_alg.restrictScalars k
-  have hf_fst : ∀ x : H, TrivSqZeroExt.fst (f_k x) = Coalgebra.counit (R := k) x := by
-    intro x
-    have hlift_x := AlgHom.congr_fun hf_lift x
-    change Ideal.Quotient.mk J (f_alg x) =
-      Ideal.Quotient.mk J (TrivSqZeroExt.inl (Coalgebra.counit (R := k) x)) at hlift_x
-    rw [Ideal.Quotient.eq] at hlift_x
-    have hsub : TrivSqZeroExt.fstHom k k k
-        (f_alg x - TrivSqZeroExt.inl (Coalgebra.counit (R := k) x)) = 0 := hlift_x
-    rw [map_sub, sub_eq_zero] at hsub
-    simpa [f_k] using hsub
-  refine ⟨derivationOfDualNumberLift f_k hf_fst, ?_⟩
-  ext q
-  apply (TauCeti.Bialgebra.CounitAlgebra.algEquivSelf k Q k).injective
-  rw [TauCeti.algEquivSelf_derivationComp_apply]
-  have hcomm : f_k (φ q) = ψQ q := f_alg.commutes q
-  change TauCeti.Bialgebra.CounitAlgebra.algEquivSelf k H k
-    ((TauCeti.Bialgebra.CounitAlgebra.algEquivSelf k H k).symm (TrivSqZeroExt.snd (f_k (φ q)))) =
-    TauCeti.Bialgebra.CounitAlgebra.algEquivSelf k Q k (d q)
-  rw [AlgEquiv.apply_symm_apply, hcomm]
-  simp only [ψQ, derivationToDualNumber, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk,
-    OneHom.coe_mk, TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_inr, zero_add]
-
 /-- The quotient of a smooth affine algebraic group by a smooth normal closed subgroup induces a
 surjection on Lie algebras. -/
 theorem surjective_derivationComp_coinvariantsι
@@ -517,7 +380,7 @@ theorem surjective_derivationComp_coinvariantsι
   have hsmooth : ι.hom.toAlgHom.toRingHom.Smooth := by
     rw [CommHopfAlgCat.smooth_iff_algebraSmooth_quotient_kernelHopfIdeal ι hflat, hker]
     infer_instance
-  exact surjective_derivationComp_of_smooth ι.hom hsmooth
+  exact TauCeti.derivationComp_surjective_of_formallySmooth ι.hom hsmooth.formallySmooth
 
 end FaithfullyFlatAndTangent
 
@@ -621,7 +484,7 @@ private lemma isCocomm_quotient_vanishingIdeal_of_commute
   change TensorProduct.comm k K K (Coalgebra.comul (R := k) x) = Coalgebra.comul (R := k) x
   rw [← sub_eq_zero]
   let f : S → K →ₐ[k] k := fun a ↦
-    (TauCeti.CommHopfAlgCat.liftQuotientPoint B.obj I (CommAlgCat.of k k) a.1
+    (TauCeti.CommHopfAlgCat.liftQuotientPoint B.obj I (CommAlgCat.of k k) a.val
       (fun y hy ↦ (TauCeti.HopfIdeal.mem_vanishingIdeal S y).mp hy a)).ofConv
   have hsep : ∀ q : K, (∀ a : S, f a q = 0) → q = 0 := fun q hq ↦
     TauCeti.HopfIdeal.eq_zero_of_forall_liftQuotientPoint_apply_eq_zero S q hq
@@ -636,7 +499,7 @@ private lemma isCocomm_quotient_vanishingIdeal_of_commute
     | add u v hu hv => simp [hu, hv]
   rw [hcomm_swap, productMap_liftQuotientPoint_comul B S b a x,
     productMap_liftQuotientPoint_comul B S a b x]
-  have hba : b * a = a * b := Subtype.ext (hcomm b.1 b.2 a.1 a.2).eq
+  have hba : b * a = a * b := Subtype.ext (hcomm b.val b.property a.val a.property).eq
   rw [hba]
 
 private lemma exists_pow_eq_of_isAlgClosed_units [IsAlgClosed k]
@@ -910,7 +773,10 @@ private lemma centralizer_identityComponent_lift [IsAlgClosed k]
       (TauCeti.smoothCommHopfAlgProperty_iff _).mp
         (TauCeti.smoothCommHopfAlgProperty.image f
           ((TauCeti.smoothCommHopfAlgProperty_iff _).mpr inferInstance))
-    exact TauCeti.HopfIdeal.eq_bot_of_lieSubalgebra_eq_top (TauCeti.HopfIdeal.ker f.hom) hf_ker_lie
+    exact TauCeti.HopfIdeal.eq_bot_of_lieSubalgebra_eq_top
+      ((TauCeti.geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace k Q.obj).mpr
+        inferInstance)
+      (TauCeti.HopfIdeal.ker f.hom) hf_ker_lie
   have hf_surj :=
     surjective_mapDomain_of_faithfullyFlat f (faithfullyFlat_of_ker_eq_bot f hf_ker_bot)
   rcases hf_surj (BialgHom.mapDomain ι.hom s) with ⟨h, hh⟩
@@ -1085,7 +951,7 @@ private lemma exists_torus_of_cocomm_connected_surjective [IsAlgClosed k]
   have hyu_Q : BialgHom.mapDomain (ι ≫ pK0).hom (y_u : WithConv (K0 →ₐ[k] k)) = 1 := by
     have hunip : TauCeti.HopfAlgebra.IsUnipotentPoint (y_u : WithConv (K0 →ₐ[k] k)) :=
       (TauCeti.HopfAlgebra.Point.mem_quotientPointsSubgroup_ker_unipotentPartBialgHom_base_iff
-        k K0 _).mp y_u.2
+        k K0 _).mp y_u.property
     exact (hQ_ss _).eq_one_of_isUnipotent (hunip.mapDomain (ι ≫ pK0).hom)
   have hys_Q : BialgHom.mapDomain (ι ≫ pK0).hom (y_s : WithConv (K0 →ₐ[k] k)) =
       BialgHom.mapDomain ι.hom g := by
@@ -1096,8 +962,8 @@ private lemma exists_torus_of_cocomm_connected_surjective [IsAlgClosed k]
     exact h1
   have hys_ss : TauCeti.HopfAlgebra.IsSemisimplePoint (y_s : WithConv (K0 →ₐ[k] k)) :=
     (TauCeti.HopfAlgebra.Point.mem_quotientPointsSubgroup_ker_semisimplePartBialgHom_base_iff
-      k K0 _).mp y_s.2
-  rcases y_s.2 with ⟨z, hz⟩
+      k K0 _).mp y_s.property
+  rcases y_s.property with ⟨z, hz⟩
   let t : WithConv (B →ₐ[k] k) := BialgHom.mapDomain pAll.hom z
   have ht_mem : t ∈ TauCeti.CommHopfAlgCat.quotientPointsSubgroup B.obj I_T (CommAlgCat.of k k)
     := by
@@ -1107,8 +973,8 @@ private lemma exists_torus_of_cocomm_connected_surjective [IsAlgClosed k]
     dsimp only [t]
     rw [BialgHom.mapDomain_apply]
     simp [hx]
-  have ht_eq : t = BialgHom.mapDomain pK0.hom y_s.1 := by
-    have hz' : BialgHom.mapDomain qSS.hom z = y_s.1 := by
+  have ht_eq : t = BialgHom.mapDomain pK0.hom y_s.val := by
+    have hz' : BialgHom.mapDomain qSS.hom z = y_s.val := by
       rw [BialgHom.mapDomain_apply,
         ← TauCeti.CommHopfAlgCat.quotientPointsHom_apply K0.obj
           (TauCeti.HopfIdeal.ker (TauCeti.HopfAlgebra.Point.semisimplePartBialgHom k K0))
@@ -1116,7 +982,7 @@ private lemma exists_torus_of_cocomm_connected_surjective [IsAlgClosed k]
       exact hz
     calc t = BialgHom.mapDomain pK0.hom (BialgHom.mapDomain qSS.hom z) :=
             DFunLike.congr_fun (BialgHom.mapDomain_comp _ _) z
-      _ = BialgHom.mapDomain pK0.hom y_s.1 := by rw [hz']
+      _ = BialgHom.mapDomain pK0.hom y_s.val := by rw [hz']
   have ht_ss : TauCeti.HopfAlgebra.IsSemisimplePoint t := by
     rw [ht_eq]
     exact hys_ss.mapDomain pK0.hom
@@ -1153,7 +1019,7 @@ private lemma exists_torus_of_all_semisimple_central [IsAlgClosed k]
   let K0 := TauCeti.FiniteTypeCommHopfAlgCat.identityComponent K
   let _ : IsReduced K := TauCeti.HopfIdeal.isReduced_quotient_vanishingIdeal S
   let _ : Algebra.Smooth k K := (TauCeti.smoothCommHopfAlgProperty_iff _).mp
-    (TauCeti.smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k K.obj)
+    (TauCeti.smoothCommHopfAlgProperty_of_perfectField_of_isReduced k K.obj)
   let _ : Coalgebra.IsCocomm k K :=
     isCocomm_quotient_vanishingIdeal_of_commute B S (fun a ha b _ ↦ hcent a ha b)
   let _ : Algebra.Smooth k K0 := TauCeti.FiniteTypeCommHopfAlgCat.smooth_identityComponent K

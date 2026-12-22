@@ -59,6 +59,8 @@ strictly entrywise positive with constant row sums equal to `d 0` and characteri
 * A. Berman and R. J. Plemmons, *Nonnegative Matrices in the Mathematical Sciences*, Classics in
   Applied Mathematics 9, Society for Industrial and Applied Mathematics, Philadelphia, PA (1994),
   doi:10.1137/1.9781611971262.
+* Ana I. Julio, Oscar Rojo, Ricardo L. Soto, *Centrosymmetric nonnegative realization of
+  spectra*, arXiv:1902.09354 (2019) (source licensed under CC0 1.0).
 
 ## Tags
 

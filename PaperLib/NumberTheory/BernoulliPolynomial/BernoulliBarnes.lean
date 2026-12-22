@@ -5,7 +5,9 @@ public import PaperLib.NumberTheory.BernoulliPolynomial.GeneratingKernel
 public import PaperLib.NumberTheory.Bernoulli.Norlund
 public import Mathlib.NumberTheory.BernoulliPolynomials
 public import TauCeti.Analysis.Analytic.TaylorSeries
-public import TauCeti.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
+public import TauCeti.RingTheory.PowerSeries.Log.Eval
+public import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
@@ -13,7 +15,22 @@ import Mathlib.Basic.Real.Basic
 import Mathlib.RingTheory.PowerSeries.Derivative
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Analysis.Calculus.Deriv.Second
-import TauCeti.RingTheory.PowerSeries.Exp
+import TauCeti.RingTheory.PowerSeries.Exp.Basic
+import TauCeti.RingTheory.PowerSeries.Exp.CongruencePart
+import TauCeti.RingTheory.PowerSeries.Exp.Derivative
+import TauCeti.RingTheory.PowerSeries.Exp.Eval
+import TauCeti.RingTheory.PowerSeries.Exp.HasseDeriv
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Basic
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Eval
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Frobenius
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Integrality
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Interpolation
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Polynomial
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Subst
+import TauCeti.RingTheory.PowerSeries.Exp.Subst
+import TauCeti.RingTheory.PowerSeries.Exp.Transcendental
+import TauCeti.RingTheory.PowerSeries.Exp.Trunc
+import TauCeti.RingTheory.PowerSeries.Exp.Ultra.Coefficient
 
 /-!
 # Bernoulli–Barnes Polynomials, Formal Logarithms, and Analytic Generating Kernel
@@ -38,10 +55,8 @@ formulas, formal logarithm identities for the classical Bernoulli generating ser
   `PowerSeries.bernoulliBarnesSeries_empty`, `PowerSeries.bernoulliBarnesSeries_unique_one`,
   `PowerSeries.bernoulliBarnesSeries_mul_prod`: exponential generating power series of the
   Bernoulli–Barnes polynomials over commutative $\mathbb{Q}$-algebras
-- `PowerSeries.logOf_rescale`, `PowerSeries.logOf_prod_bernoulli_barnes`,
-  `PowerSeries.logOf_bernoulliPowerSeries`, `PowerSeries.logOf_exp_sub_one_div_X`: formal
-  logarithm formulas for rescaled series, finite products, `_root_.bernoulliPowerSeries`, and
-  `PaperLib.PowerSeries.dividedExp`
+- `PowerSeries.logOf_bernoulliPowerSeries`, `PowerSeries.logOf_exp_sub_one_div_X`: formal
+  logarithm formulas for `_root_.bernoulliPowerSeries` and `PaperLib.PowerSeries.dividedExp`
 - `Polynomial.bernoulliBarnes`, `Polynomial.bernoulliBarnes_eq_C_mul_weightedNorlundBernoulli`,
   `Polynomial.bernoulliBarnes_def`, `Polynomial.coeff_bernoulliBarnes`,
   `Polynomial.eval_bernoulliBarnes`, `PowerSeries.coeff_bernoulliBarnesSeries`,
@@ -62,6 +77,11 @@ formulas, formal logarithm identities for the classical Bernoulli generating ser
   `Bernoulli.iteratedDeriv_bernoulliBarnesGenKernel_zero`,
   `Bernoulli.bernoulliBarnesGenKernel_finTwo_one_ne_zero`: complex analytic generating kernel,
   Taylor series identification, iterated derivatives at $0$, and active-domain witness
+
+## References
+
+* Feihu Liu, Guoce Xin, Chen Zhang, *Three Simple Reduction Formulas for the Denumerant
+  Functions*, arXiv:2404.13989 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,43 +210,6 @@ end GeneratingSeries
 
 section FormalLog
 
-/-- Formal logarithm commutes with rescaling when the constant coefficient is $1$:
-$\log(f(a X)) = (\log f)(a X)$. -/
-theorem logOf_rescale {R : Type*} [CommRing R] [Algebra ℚ R] (a : R) {f : R⟦X⟧}
-    (hf : PowerSeries.constantCoeff f = 1) :
-    PowerSeries.logOf (PowerSeries.rescale a f) =
-      PowerSeries.rescale a (PowerSeries.logOf f) := by
-  have : HasUniqueDiv R := .of_module_rat R
-  have hfc : PowerSeries.constantCoeff (PowerSeries.rescale a f) = 1 := by
-    rw [constantCoeff_rescale, hf]
-  have hunit : IsUnit (PowerSeries.rescale a f) :=
-    isUnit_iff_constantCoeff.mpr (hfc ▸ isUnit_one)
-  refine derivative.ext ?_ ?_
-  · refine hunit.mul_right_cancel ?_
-    have h1 := logDeriv_mul (PowerSeries.rescale a f) hfc
-    rw [logDeriv_def] at h1
-    have h2 := logDeriv_mul f hf
-    rw [logDeriv_def] at h2
-    rw [h1, derivative_rescale, derivative_rescale, mul_assoc, ← map_mul, h2]
-  · rw [constantCoeff_logOf hfc, constantCoeff_rescale, constantCoeff_logOf hf]
-
-/-- Formal logarithm turns finite products of unit-constant-term series into finite sums:
-$\log\bigl(\prod_{i \in s} f_i\bigr) = \sum_{i \in s} \log(f_i)$. -/
-theorem logOf_prod_bernoulli_barnes {R ι : Type*} [CommRing R] [Algebra ℚ R] (s : Finset ι)
-    (f : ι → R⟦X⟧) (hf : ∀ i ∈ s, PowerSeries.constantCoeff (f i) = 1) :
-    PowerSeries.logOf (∏ i ∈ s, f i) = ∑ i ∈ s, PowerSeries.logOf (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-    have ha1 : PowerSeries.constantCoeff (f a) = 1 := hf a (Finset.mem_insert_self a s)
-    have hs1 : ∀ i ∈ s, PowerSeries.constantCoeff (f i) = 1 :=
-      fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
-    have hprod1 : PowerSeries.constantCoeff (∏ i ∈ s, f i) = 1 := by
-      rw [map_prod]
-      exact Finset.prod_eq_one fun i hi ↦ hs1 i hi
-    rw [Finset.prod_insert ha, Finset.sum_insert ha, logOf_mul ha1 hprod1, ih hs1]
-
 /-- Formal logarithm of the divided exponential series `PaperLib.PowerSeries.dividedExp`:
 $\log\bigl(\mathrm{dividedExp}(R)\bigr) = -\log\bigl(B(X)\bigr)$ over any commutative
 $\mathbb{Q}$-algebra $R$. -/
@@ -315,7 +298,7 @@ theorem coeff_bernoulliBarnes {R ι : Type*} [CommRing R] [Algebra ℚ R] [Finty
   · rw [Finset.sum_eq_single j]
     · simp
     · intro b _ hbj
-      exact ite_eq_right hbj
+      exact ite_eq_right hbj.symm
     · intro hj
       exact False.elim (hj (Finset.mem_range_succ_iff.mpr h))
   · refine Finset.sum_eq_zero fun b hb ↦ ?_
@@ -520,7 +503,7 @@ private lemma logOf_prod_rescale_bernoulli {R ι : Type*} [CommRing R] [Algebra 
     rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_rescale, pow_zero,
       one_mul, _root_.bernoulliPowerSeries, PowerSeries.coeff_mk]
     simp
-  rw [PowerSeries.logOf_prod_bernoulli_barnes Finset.univ _ h1]
+  rw [PowerSeries.logOf_prod h1]
   have hB1 : PowerSeries.constantCoeff (_root_.bernoulliPowerSeries R) = 1 := by
     rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, _root_.bernoulliPowerSeries,
       PowerSeries.coeff_mk]
@@ -577,7 +560,7 @@ private lemma coeff_prod_rescale_bernoulli_low {R ι : Type*} [CommRing R] [Alge
     have h20 : (1 + 1 : ℕ) ≠ 0 := by decide
     rw [ite_eq_right h20, show (1 + 1 : ℕ) = 2 by rfl, _root_.bernoulli'_two,
       Nat.factorial_two, Nat.cast_ofNat, Nat.cast_one]
-    have hq : ((1 / 6 : ℚ) / (2 * 2) * 2) = 1 / 12 := by norm_num
+    have hq : ((6⁻¹ : ℚ) / (2 * 2) * 2) = 1 / 12 := by norm_num
     have h11 : ((1 : R) + 1) = algebraMap ℚ R 2 := by
       rw [map_ofNat]; norm_num
     rw [h11, neg_mul, neg_mul, mul_assoc, mul_comm (∑ i : ι, (ω i : R) ^ 2) _,
@@ -598,7 +581,7 @@ private lemma coeff_prod_rescale_bernoulli_low {R ι : Type*} [CommRing R] [Alge
   have hc1 : PowerSeries.coeff 1 F = -algebraMap ℚ R (1 / 2 : ℚ) * p₁ := hd0.symm
   have hd1 := congr_arg (PowerSeries.coeff 1) hlog
   change PowerSeries.coeff 1 (L * F) = PowerSeries.coeff 1 (PowerSeries.derivative F) at hd1
-  have had1 : Finset.antidiagonal 1 = {(0, 1), (1, 0)} := rfl
+  have had1 : Finset.HasAntidiagonal.antidiagonal (1 : ℕ) = {(0, 1), (1, 0)} := rfl
   rw [PowerSeries.coeff_mul, had1, Finset.sum_insert (by decide), Finset.sum_singleton,
     hL0, hL1, hc0, hc1, mul_one, PowerSeries.coeff_derivative] at hd1
   have hc2_two : ((2 : ℕ).factorial : ℚ) • PowerSeries.coeff 2 F =
@@ -621,7 +604,7 @@ private lemma coeff_prod_rescale_bernoulli_low {R ι : Type*} [CommRing R] [Alge
     exact h
   have hd2 := congr_arg (PowerSeries.coeff 2) hlog
   change PowerSeries.coeff 2 (L * F) = PowerSeries.coeff 2 (PowerSeries.derivative F) at hd2
-  have had2 : Finset.antidiagonal 2 = {(0, 2), (1, 1), (2, 0)} := rfl
+  have had2 : Finset.HasAntidiagonal.antidiagonal (2 : ℕ) = {(0, 2), (1, 1), (2, 0)} := rfl
   rw [PowerSeries.coeff_mul, had2, Finset.sum_insert (by decide),
     Finset.sum_insert (by decide), Finset.sum_singleton] at hd2
   simp only [hL0, hL1, hL2, hc0, hc1, hc2, zero_mul, add_zero] at hd2

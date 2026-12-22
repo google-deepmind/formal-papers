@@ -335,7 +335,7 @@ theorem exists_alternatingFlowValid_evalAlternatingFlow_eq [CompleteSpace E]
     refine ⟨1, le_rfl, fun _ ↦ 0, fun _ ↦ 0, ?_, ?_⟩
     · simp only [alternatingFlowValid_succ, TauCeti.flowOf_zero, alternatingFlowValid_zero,
         and_true]
-      exact ⟨TauCeti.mem_flowDomain_zero hY p, TauCeti.mem_flowDomain_zero hX p⟩
+      exact ⟨TauCeti.mem_flowDomain_zero hY.contMDiffAt, TauCeti.mem_flowDomain_zero hX.contMDiffAt⟩
     · simp only [evalAlternatingFlow_succ, TauCeti.flowOf_zero,
         evalAlternatingFlow_zero]
   | @head a b hstep _ ih =>
@@ -345,11 +345,11 @@ theorem exists_alternatingFlowValid_evalAlternatingFlow_eq [CompleteSpace E]
     rcases hZ with rfl | rfl
     · refine ⟨l + 1, Nat.le_add_right_of_le hl, Fin.cons u s, Fin.cons 0 t, ?_, ?_⟩
       · simp only [alternatingFlowValid_succ, Fin.cons_zero, TauCeti.flowOf_zero, Fin.tail_cons]
-        exact ⟨TauCeti.mem_flowDomain_zero hY a, hu, hval⟩
+        exact ⟨TauCeti.mem_flowDomain_zero hY.contMDiffAt, hu, hval⟩
       · simp only [evalAlternatingFlow_succ, Fin.cons_zero, TauCeti.flowOf_zero, Fin.tail_cons, hev]
     · refine ⟨l + 1, Nat.le_add_right_of_le hl, Fin.cons 0 s, Fin.cons u t, ?_, ?_⟩
       · simp only [alternatingFlowValid_succ, Fin.cons_zero, TauCeti.flowOf_zero, Fin.tail_cons]
-        exact ⟨hu, TauCeti.mem_flowDomain_zero hX (TauCeti.flowOf Z u a), hval⟩
+        exact ⟨hu, TauCeti.mem_flowDomain_zero hX.contMDiffAt, hval⟩
       · simp only [evalAlternatingFlow_succ, Fin.cons_zero, TauCeti.flowOf_zero, Fin.tail_cons, hev]
 
 /-- Smoothness of every vector field in `InBracketClosure I ℱ`. -/
@@ -498,7 +498,7 @@ private lemma mfderiv_iterFlow_cons_zero [FiniteDimensional ℝ E] [T2Space M]
   have hf_at : ContMDiffAt 𝓘(ℝ, Fin r → ℝ) I 1 (iterFlow I q₀ r X) t₁ :=
     (hsmooth.contMDiffAt (hopen.mem_nhds ht₁)).of_le (by simp)
   have h0_mem : ((0 : ℝ), iterFlow I q₀ r X t₁) ∈ TauCeti.flowDomain Y :=
-    TauCeti.mem_flowDomain_zero (hY.of_le (by simp)) _
+    TauCeti.mem_flowDomain_zero (hY.contMDiffAt.of_le (by simp))
   let pt : Fin (r + 1) → ℝ := Fin.cons (0 : ℝ) t₁
   let e0 : (Fin (r + 1) → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj (R := ℝ) (0 : Fin (r + 1))
   let eTail : (Fin (r + 1) → ℝ) →L[ℝ] (Fin r → ℝ) :=
@@ -547,10 +547,10 @@ private lemma mfderiv_iterFlow_cons_zero [FiniteDimensional ℝ E] [T2Space M]
     exact DFunLike.congr_fun h1 v_pt
   change mfderiv 𝓘(ℝ, Fin (r + 1) → ℝ) I (iterFlow I q₀ (r + 1) (Fin.cons Y X)) pt v_pt = _
   rw [hcomp_eq, hcomp_deriv]
-  have hp0 : pt 0 = 0 := by simp [pt]
-  have hptail : Fin.tail pt = t₁ := by simp [pt]
+  have hp0 : pt 0 = 0 := Fin.cons_zero _ _; have hptail : Fin.tail pt = t₁ := Fin.tail_cons _ _
   have hflow_deriv := TauCeti.mfderiv_flowOf_comp_apply (hY.of_le (by simp))
-    (p := (pt 0, Fin.tail pt)) (hptail.symm ▸ hf_at) (hp0.symm ▸ hptail.symm ▸ h0_mem)
+    (p := (pt 0, Fin.tail pt)) (hptail.symm ▸ hf_at.mdifferentiableAt one_ne_zero)
+    (hp0.symm ▸ hptail.symm ▸ h0_mem)
     (mfderiv 𝓘(ℝ, Fin (r + 1) → ℝ) (𝓘(ℝ, ℝ).prod 𝓘(ℝ, Fin r → ℝ))
       (fun w ↦ (w 0, Fin.tail w)) pt v_pt)
   rw [hflow_deriv, hpair_deriv, h0_deriv, htail_deriv]
@@ -689,7 +689,7 @@ private lemma inBracketClosure_tangent_of_immersion [FiniteDimensional ℝ E]
         (((hπ_at t ht).contMDiffAt_tangentMap (m := 1) (by simp)).mdifferentiableAt
           (by simp)).comp t hcomp_V
       have hsnd : MDifferentiableAt 𝓘(ℝ, Fin r → ℝ).tangent 𝓘(ℝ, Fin r → ℝ)
-          (fun p : TangentBundle 𝓘(ℝ, Fin r → ℝ) (Fin r → ℝ) ↦ @id (Fin r → ℝ) p.2)
+          (fun p : TangentBundle 𝓘(ℝ, Fin r → ℝ) (Fin r → ℝ) ↦ @id (Fin r → ℝ) p.snd)
           (tangentMap I 𝓘(ℝ, Fin r → ℝ) projChart (V (F t) : TangentBundle I M)) :=
         (contMDiff_snd_tangentBundle_modelSpace (Fin r → ℝ) 𝓘(ℝ, Fin r → ℝ)
           (n := 1)).mdifferentiable (by simp) |>.mdifferentiableAt
@@ -767,7 +767,7 @@ private lemma exists_injective_mfderiv_iterFlow [FiniteDimensional ℝ E] [T2Spa
       · intro j
         exact hX j
     · simp only [IterFlowValid, Fin.cons_zero, Fin.tail_cons]
-      exact ⟨hU'_sub ht₁U', TauCeti.mem_flowDomain_zero ((hℱ Y hY).of_le (by simp)) _⟩
+      exact ⟨hU'_sub ht₁U', TauCeti.mem_flowDomain_zero ((hℱ Y hY).contMDiffAt.of_le (by simp))⟩
     · intro u w huw
       let d_uw : Fin (r + 1) → ℝ := (u : Fin (r + 1) → ℝ) - (w : Fin (r + 1) → ℝ)
       have hsub : mfderiv 𝓘(ℝ, Fin (r + 1) → ℝ) I
@@ -1052,7 +1052,7 @@ private lemma exists_flat_smooth_horizontal_flowStep [CompleteSpace E] [T2Space 
       exact ⟨by nlinarith, mul_nonpos_of_nonneg_of_nonpos h0 ht0⟩
   have hf_dom (s : ℝ) : (f s, x) ∈ TauCeti.flowDomain X := by
     have h0 : 0 ∈ maximalIntegralCurveInterval X x :=
-      TauCeti.mem_flowDomain.mp (TauCeti.mem_flowDomain_zero (hX.of_le (by simp)) x)
+      TauCeti.mem_flowDomain.mp (TauCeti.mem_flowDomain_zero (hX.contMDiffAt.of_le (by simp)))
     have ht' : t_step ∈ maximalIntegralCurveInterval X x := TauCeti.mem_flowDomain.mp ht
     exact TauCeti.mem_flowDomain.mpr
       (ordConnected_maximalIntegralCurveInterval.uIcc_subset h0 ht' (hf_mem_uIcc s))

@@ -51,6 +51,12 @@ together with the explicit non-regular triangle witness on the unit circle `S¹ 
   `ProbabilityTheory.integral_sphereMaxInner_nonregularTriangleVertices`,
   `ProbabilityTheory.integral_sphereMaxInner_regular_finThree`,
   `ProbabilityTheory.nonregular_triangle_witness`
+
+## References
+
+* Jiashun Jin, Zheng Tracy Ke, Jingming Wang, *Applications of Royen's Gaussian Correlation
+  Inequality in high-dimensional testing*, arXiv:2610.15188 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

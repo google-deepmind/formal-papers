@@ -2,12 +2,14 @@ module
 
 public import PaperLib.Analysis.SpecialFunctions.ComplexDilogarithm
 public import PaperLib.Geometry.HyperbolicPolyhedra.PrismVolume
-public import TauCeti.Topology.Compactification.OnePoint.CrossRatio
+public import TauCeti.Topology.Compactification.OnePoint.CrossRatio.Basic
+public import TauCeti.Topology.Compactification.OnePoint.CrossRatio.Scalar
 public import TauCeti.Topology.Compactification.OnePoint.UnitCircleInversion
 
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Integrability.Log
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # Ideal Hyperbolic Tetrahedra, Anharmonic Symmetries, and Milnor's Angle-Sum Formula
@@ -90,6 +92,8 @@ of `lobachevsky` on `[0, π / 2]`.
   Acta Math. 147 (1981), 1–11, `doi:10.1007/bf02392865`.
 * Don Zagier, *The dilogarithm function*, in *Frontiers in Number Theory, Physics, and Geometry II*,
   Springer (2007), 3–65, `doi:10.1007/978-3-540-30308-4_1`.
+* Alexander I. Bobenko, Nikolai Bobenko, *Dimers and M-Curves: Limit Shapes from Riemann
+  Surfaces*, arXiv:2407.19462 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -217,7 +221,7 @@ theorem blochWigner_exp_two_mul_I (θ : ℝ) :
     rw [hθ_eq]; push_cast
     rw [show 2 * ((θ₀ : ℂ) + (m : ℂ) * (Real.pi : ℂ)) * Complex.I =
       2 * (θ₀ : ℂ) * Complex.I + (m : ℂ) * (2 * Real.pi * Complex.I) by ring,
-      Complex.exp_add, Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow, mul_one]
+      Complex.exp_add, Complex.exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow, mul_one]
   rw [hexp, hθ_eq, (lobachevsky_periodic.int_mul m) θ₀, blochWigner_exp_two_mul_I_Icc hθ₀]
 
 /-- Duplication identity: $\Lambda(2\theta) = 2\Lambda(\theta) + 2\Lambda(\theta + \pi/2)$. -/
@@ -407,7 +411,7 @@ private lemma tendsto_arg_add_mul_I_atTop (x : ℝ) :
       (Complex.continuousAt_arg (Or.inr (Complex.I_im ▸ one_ne_zero))).tendsto.comp hlim) :
     Tendsto (fun y : ℝ ↦ Complex.arg (((x / y : ℝ) : ℂ) + Complex.I)) atTop (𝓝 (Real.pi / 2))
       ).congr' (eventually_gt_atTop (0 : ℝ) |>.mono fun y hy ↦ ?_)
-  dsimp only; rw [← Complex.arg_real_mul _ hy]; congr 2; push_cast; field_simp [hy.ne']
+  dsimp only; rw [← Complex.arg_ofReal_mul hy]; congr 2; push_cast; field_simp [hy.ne']
 
 private lemma hasDerivAt_arg_of_im_pos {u : ℝ → ℂ} {u' : ℂ} {y : ℝ}
     (hu : HasDerivAt u u' y) (him : 0 < (u y).im) :
@@ -712,7 +716,7 @@ theorem blochWignerOnePoint_conj (x : OnePoint ℂ) :
 
 private noncomputable def conjGL (g : Matrix.GeneralLinearGroup (Fin 2) ℂ) :
     Matrix.GeneralLinearGroup (Fin 2) ℂ :=
-  Matrix.GeneralLinearGroup.mkOfDetNeZero ((starRingEnd ℂ).mapMatrix g.1) <| by
+  Matrix.GeneralLinearGroup.mkOfDetNeZero ((starRingEnd ℂ).mapMatrix g.val) <| by
     rw [← RingHom.map_det]; exact (map_ne_zero (starRingEnd ℂ)).mpr g.det_ne_zero
 
 private lemma conjGL_smul_map_conj (g : Matrix.GeneralLinearGroup (Fin 2) ℂ) (x : OnePoint ℂ) :

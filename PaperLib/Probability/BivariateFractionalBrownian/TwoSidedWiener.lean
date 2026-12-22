@@ -1,15 +1,19 @@
 module
 
-public import PaperLib.Probability.StochasticIntegration.WienerIntegral.Basic
-public import PaperLib.Probability.StochasticProcess.ProjectiveLimit.Gaussian
+public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.Probability.BrownianMotion.Basic
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
-public import TauCeti.Probability.Process.TimeMeasure
+public import Mathlib.Probability.Moments.Covariance
 
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.NNReal
+import TauCeti.Probability.BrownianMotion.Integral.Wiener
+import TauCeti.Probability.BrownianMotion.ProjectiveLimit
+import TauCeti.Probability.Process.TimeMeasure
 
 /-!
 # Two-Sided Wiener Integrals on $L^2(\mathbb{R})$
@@ -19,12 +23,13 @@ space `(Ω, P)`, we construct the two-sided Wiener stochastic integral as a real
 `twoSidedWienerIntegral : Lp ℝ 2 (volume : Measure ℝ) →ₗᵢ[ℝ] Lp ℝ 2 P` by splitting each
 `φ : Lp ℝ 2 (volume : Measure ℝ)` into its positive-half restriction `u ↦ φ u` and reflected
 negative-half restriction `u ↦ φ (-u)` on finite horizons `[0, n]`, integrating against `Bpos`
-and `Bneg` via `IsPreBrownianReal.wienerIntegralL2`, and taking the `L²(P)` limit as `n → ∞`.
+and `Bneg` via `IsPreBrownianReal.wienerIntegral`, and taking the `L²(P)` limit as `n → ∞`.
 
 We further show that two-sided Wiener integrals are centered Gaussian random variables with
 covariance equal to the `L²(ℝ)` inner product, form a Gaussian stochastic process indexed by
 `Lp ℝ 2 (volume : Measure ℝ)`, have zero covariance when driven by independent pairs of
-pre-Brownian motions, and exist on the 4-fold product of `BrownianReal.canonicalLaw`.
+pre-Brownian motions, and exist on the 4-fold product of
+`TauCeti.Probability.brownianProjectiveLimit`.
 
 ## Main declarations
 
@@ -40,6 +45,11 @@ pre-Brownian motions, and exist on the 4-fold product of `BrownianReal.canonical
   Wiener integrals driven by independent pairs of pre-Brownian motions.
 * `ProbabilityTheory.exists_two_indep_twoSidedWienerIntegrals`: unconditional existence of two
   independent pairs of independent pre-Brownian motions on the 4-fold canonical Wiener space.
+
+## References
+
+* Hubert Woszczek, Agnieszka Wylomanska, *Cyclic fractional Gaussian noise: time and frequency
+  domain properties*, arXiv:2604.22813 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,7 +67,7 @@ private lemma measurePreserving_coe_timeMeasure (T : ℝ≥0) :
     MeasurePreserving ((↑) : ℝ≥0 → ℝ) (timeMeasure T) (volume.restrict (Ioc (0 : ℝ) T)) := by
   refine ⟨NNReal.continuous_coe.measurable, ?_⟩
   have hsub : Ioc (0 : ℝ) T ⊆ Ici (0 : ℝ) := fun u hu ↦ mem_Ici.mpr hu.1.le
-  rw [timeMeasure_def, ← NNReal.comap_volume_restrict_Ioc,
+  rw [timeMeasure_def, ← Measure.comap_coe_nnreal_restrict_Ioc, NNReal.coe_zero,
     NNReal.isClosedEmbedding_coe.measurableEmbedding.map_comap, NNReal.range_coe,
     Measure.restrict_restrict measurableSet_Ici, inter_eq_right.mpr hsub]
 
@@ -181,131 +191,9 @@ private lemma ae_of_measure_eq {α : Type*} [MeasurableSpace α] {μ ν : Measur
     (h : μ = ν) {p : α → Prop} (hp : ∀ᵐ x ∂μ, p x) : ∀ᵐ x ∂ν, p x :=
   h ▸ hp
 
-private lemma memLp_indicator_timeMeasure {T₁ T₂ : ℝ≥0} (hT : T₁ ≤ T₂)
-    (f : Lp ℝ 2 (timeMeasure T₁)) :
-    MemLp ((Ioc 0 T₁).indicator ⇑f) 2 (timeMeasure T₂) := by
-  rw [memLp_iff, eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Ioc.nullMeasurableSet,
-    timeMeasure_restrict, min_eq_left hT]
-  exact Lp.eLpNorm_lt_top f
-
-private noncomputable def extendTimeMeasure {T₁ T₂ : ℝ≥0} (hT : T₁ ≤ T₂) :
-    Lp ℝ 2 (timeMeasure T₁) →L[ℝ] Lp ℝ 2 (timeMeasure T₂) :=
-  let L : Lp ℝ 2 (timeMeasure T₁) →ₗ[ℝ] Lp ℝ 2 (timeMeasure T₂) :=
-    { toFun := fun f ↦ (memLp_indicator_timeMeasure hT f).toLp ((Ioc 0 T₁).indicator ⇑f)
-      map_add' := fun f g ↦ by
-        apply Lp.ext
-        have hres : (timeMeasure T₂).restrict (Ioc 0 T₁) = timeMeasure T₁ := by
-          rw [timeMeasure_restrict, min_eq_left hT]
-        have hadd : ∀ᵐ u ∂timeMeasure T₂, u ∈ Ioc 0 T₁ → (f + g) u = f u + g u :=
-          (ae_restrict_iff' measurableSet_Ioc).mp (ae_of_measure_eq hres.symm (Lp.coeFn_add f g))
-        filter_upwards [(memLp_indicator_timeMeasure hT (f + g)).coeFn_toLp,
-          Lp.coeFn_add ((memLp_indicator_timeMeasure hT f).toLp _)
-            ((memLp_indicator_timeMeasure hT g).toLp _),
-          (memLp_indicator_timeMeasure hT f).coeFn_toLp,
-          (memLp_indicator_timeMeasure hT g).coeFn_toLp,
-          hadd] with u h1 h2 h3 h4 h5
-        rw [h1, h2, Pi.add_apply, h3, h4]
-        by_cases hu : u ∈ Ioc 0 T₁
-        · rw [indicator_of_mem hu, indicator_of_mem hu, indicator_of_mem hu, h5 hu]
-        · rw [indicator_of_notMem hu, indicator_of_notMem hu, indicator_of_notMem hu, add_zero]
-      map_smul' := fun c f ↦ by
-        apply Lp.ext
-        rw [RingHom.id_apply]
-        have hres : (timeMeasure T₂).restrict (Ioc 0 T₁) = timeMeasure T₁ := by
-          rw [timeMeasure_restrict, min_eq_left hT]
-        have hsmul : ∀ᵐ u ∂timeMeasure T₂, u ∈ Ioc 0 T₁ → (c • f) u = c * f u :=
-          (ae_restrict_iff' measurableSet_Ioc).mp
-            (ae_of_measure_eq hres.symm (Lp.coeFn_smul c f))
-        filter_upwards [(memLp_indicator_timeMeasure hT (c • f)).coeFn_toLp,
-          Lp.coeFn_smul c ((memLp_indicator_timeMeasure hT f).toLp _),
-          (memLp_indicator_timeMeasure hT f).coeFn_toLp,
-          hsmul] with u h1 h2 h3 h4
-        rw [h1, h2, Pi.smul_apply, smul_eq_mul, h3]
-        by_cases hu : u ∈ Ioc 0 T₁
-        · rw [indicator_of_mem hu, indicator_of_mem hu, h4 hu]
-        · rw [indicator_of_notMem hu, indicator_of_notMem hu, mul_zero] }
-  L.mkContinuous 1 fun f ↦ by
-    change ‖(memLp_indicator_timeMeasure hT f).toLp ((Ioc 0 T₁).indicator ⇑f)‖ ≤ 1 * ‖f‖
-    rw [one_mul, Lp.norm_def, Lp.norm_def,
-      eLpNorm_congr_ae (memLp_indicator_timeMeasure hT f).coeFn_toLp,
-      eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Ioc.nullMeasurableSet,
-      timeMeasure_restrict, min_eq_left hT]
-
-private lemma coeFn_extendTimeMeasure {T₁ T₂ : ℝ≥0} (hT : T₁ ≤ T₂)
-    (f : Lp ℝ 2 (timeMeasure T₁)) :
-    ⇑(extendTimeMeasure hT f) =ᵐ[timeMeasure T₂] (Ioc 0 T₁).indicator ⇑f :=
-  (memLp_indicator_timeMeasure hT f).coeFn_toLp
-
-private lemma wienerIntegralL2_extendTimeMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B P)
-    {T₁ T₂ : ℝ≥0} (hT : T₁ ≤ T₂) (f : Lp ℝ 2 (timeMeasure T₁)) :
-    hB.wienerIntegralL2 T₂ (extendTimeMeasure hT f) = hB.wienerIntegralL2 T₁ f := by
-  let L : Lp ℝ 2 (timeMeasure T₁) →L[ℝ] Lp ℝ 2 P :=
-    (hB.wienerIntegralL2 T₂).toContinuousLinearMap.comp (extendTimeMeasure hT)
-  change L f = (hB.wienerIntegralL2 T₁).toContinuousLinearMap f
-  congr 1
-  refine hB.eq_wienerIntegralL2_of_indicatorConstLp_Ioc T₁ L fun a b hab ↦ ?_
-  simp only [L, ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap]
-  have heq1 : indicatorConstLp (μ := timeMeasure T₁) 2 (s := Ioc a b)
-      measurableSet_Ioc (measure_ne_top _ _) (1 : ℝ) =
-      indicatorConstLp (μ := timeMeasure T₁) 2 (s := Ioc (min a T₁) (min b T₁))
-        measurableSet_Ioc (measure_ne_top _ _) (1 : ℝ) := by
-    apply Lp.ext
-    have hae : ∀ᵐ u ∂timeMeasure T₁, u ∈ Ioc 0 T₁ := by
-      rw [timeMeasure_def]
-      exact ae_restrict_mem measurableSet_Ioc
-    have h1 := indicatorConstLp_coeFn (μ := timeMeasure T₁) (p := 2) (s := Ioc a b)
-      (hs := measurableSet_Ioc) (hμs := measure_ne_top _ _) (c := (1 : ℝ))
-    have h2 := indicatorConstLp_coeFn (μ := timeMeasure T₁) (p := 2)
-      (s := Ioc (min a T₁) (min b T₁)) (hs := measurableSet_Ioc)
-      (hμs := measure_ne_top _ _) (c := (1 : ℝ))
-    filter_upwards [h1, h2, hae] with u hu1 hu2 hu
-    rw [hu1, hu2]
-    have hmem : u ∈ Ioc a b ↔ u ∈ Ioc (min a T₁) (min b T₁) := by
-      simp only [mem_Ioc]
-      constructor
-      · rintro ⟨ha, hb⟩
-        exact ⟨(min_le_left a T₁).trans_lt ha, le_min hb hu.2⟩
-      · rintro ⟨ha, hb⟩
-        have ha' : a < u := by
-          rcases min_cases a T₁ with ⟨h, _⟩ | ⟨h, _⟩
-          · rwa [h] at ha
-          · exact absurd (h ▸ ha) hu.2.not_gt
-        exact ⟨ha', hb.trans (min_le_left b T₁)⟩
-    by_cases h : u ∈ Ioc a b
-    · rw [indicator_of_mem h, indicator_of_mem (hmem.mp h)]
-    · rw [indicator_of_notMem h, indicator_of_notMem (mt hmem.mpr h)]
-  have heq2 : extendTimeMeasure hT
-      (indicatorConstLp (μ := timeMeasure T₁) 2 (s := Ioc (min a T₁) (min b T₁))
-        measurableSet_Ioc (measure_ne_top _ _) (1 : ℝ)) =
-      indicatorConstLp (μ := timeMeasure T₂) 2 (s := Ioc (min a T₁) (min b T₁))
-        measurableSet_Ioc (measure_ne_top _ _) (1 : ℝ) := by
-    apply Lp.ext
-    have hres : (timeMeasure T₂).restrict (Ioc 0 T₁) = timeMeasure T₁ := by
-      rw [timeMeasure_restrict, min_eq_left hT]
-    have h2 := indicatorConstLp_coeFn (μ := timeMeasure T₁) (p := 2)
-      (s := Ioc (min a T₁) (min b T₁)) (hs := measurableSet_Ioc)
-      (hμs := measure_ne_top _ _) (c := (1 : ℝ))
-    have h2' := (ae_restrict_iff' measurableSet_Ioc).mp (ae_of_measure_eq hres.symm h2)
-    have h3 := indicatorConstLp_coeFn (μ := timeMeasure T₂) (p := 2)
-      (s := Ioc (min a T₁) (min b T₁)) (hs := measurableSet_Ioc)
-      (hμs := measure_ne_top _ _) (c := (1 : ℝ))
-    filter_upwards [coeFn_extendTimeMeasure hT _, h2', h3] with u hu1 hu2 hu3
-    rw [hu1, hu3]
-    by_cases hu01 : u ∈ Ioc 0 T₁
-    · rw [indicator_of_mem hu01, hu2 hu01]
-    · rw [indicator_of_notMem hu01]
-      have hnot : u ∉ Ioc (min a T₁) (min b T₁) := fun huab ↦
-        hu01 ⟨(zero_le : (0 : ℝ≥0) ≤ min a T₁).trans_lt huab.1,
-          huab.2.trans (min_le_right b T₁)⟩
-      rw [indicator_of_notMem hnot]
-  rw [heq1, heq2, hB.wienerIntegralL2_indicatorConstLp_Ioc_of_le T₂ (min_le_min_right T₁ hab) 1,
-    min_eq_left ((min_le_right b T₁).trans hT), min_eq_left ((min_le_right a T₁).trans hT),
-    one_smul]
-
 private lemma norm_posPart_sub_extend_sq {T₁ T₂ : ℝ≥0} (hT : T₁ ≤ T₂)
     (φ : Lp ℝ 2 (volume : Measure ℝ)) :
-    ‖posPart T₂ φ - extendTimeMeasure hT (posPart T₁ φ)‖ ^ 2 =
+    ‖posPart T₂ φ - timeMeasureExtendLp ℝ hT (posPart T₁ φ)‖ ^ 2 =
       ∫ x in Ioc (T₁ : ℝ) T₂, (φ x) ^ 2 := by
   rw [norm_sq_eq_integral_sq_lp]
   have hae_mem : ∀ᵐ u ∂timeMeasure T₂, u ∈ Ioc 0 T₂ := by
@@ -316,10 +204,10 @@ private lemma norm_posPart_sub_extend_sq {T₁ T₂ : ℝ≥0} (hT : T₁ ≤ T�
       rw [timeMeasure_restrict, min_eq_left hT]
     exact (ae_restrict_iff' measurableSet_Ioc).mp
       (ae_of_measure_eq hres.symm (coeFn_posPart T₁ φ))
-  have hae : (fun u : ℝ≥0 ↦ ((posPart T₂ φ - extendTimeMeasure hT (posPart T₁ φ)) u) ^ 2) =ᵐ[
+  have hae : (fun u : ℝ≥0 ↦ ((posPart T₂ φ - timeMeasureExtendLp ℝ hT (posPart T₁ φ)) u) ^ 2) =ᵐ[
       timeMeasure T₂] fun u : ℝ≥0 ↦ (Ioc (T₁ : ℝ) T₂).indicator (fun x ↦ (φ x) ^ 2) (u : ℝ) := by
-    filter_upwards [Lp.coeFn_sub (posPart T₂ φ) (extendTimeMeasure hT (posPart T₁ φ)),
-      coeFn_posPart T₂ φ, coeFn_extendTimeMeasure hT (posPart T₁ φ),
+    filter_upwards [Lp.coeFn_sub (posPart T₂ φ) (timeMeasureExtendLp ℝ hT (posPart T₁ φ)),
+      coeFn_posPart T₂ φ, coeFn_timeMeasureExtendLp (𝕜 := ℝ) hT (posPart T₁ φ),
       hae_mem, hae_pos1] with u hsub hpos2 hext hu2 hpos1
     rw [hsub, Pi.sub_apply, hpos2, hext]
     by_cases hu1 : u ∈ Ioc 0 T₁
@@ -338,7 +226,7 @@ private lemma norm_posPart_sub_extend_sq {T₁ T₂ : ℝ≥0} (hT : T₁ ≤ T�
 
 private lemma norm_negPart_sub_extend_sq {T₁ T₂ : ℝ≥0} (hT : T₁ ≤ T₂)
     (φ : Lp ℝ 2 (volume : Measure ℝ)) :
-    ‖negPart T₂ φ - extendTimeMeasure hT (negPart T₁ φ)‖ ^ 2 =
+    ‖negPart T₂ φ - timeMeasureExtendLp ℝ hT (negPart T₁ φ)‖ ^ 2 =
       ∫ x in Ico (-(T₂ : ℝ)) (-(T₁ : ℝ)), (φ x) ^ 2 := by
   rw [norm_sq_eq_integral_sq_lp]
   have hae_mem : ∀ᵐ u ∂timeMeasure T₂, u ∈ Ioc 0 T₂ := by
@@ -349,11 +237,11 @@ private lemma norm_negPart_sub_extend_sq {T₁ T₂ : ℝ≥0} (hT : T₁ ≤ T�
       rw [timeMeasure_restrict, min_eq_left hT]
     exact (ae_restrict_iff' measurableSet_Ioc).mp
       (ae_of_measure_eq hres.symm (coeFn_negPart T₁ φ))
-  have hae : (fun u : ℝ≥0 ↦ ((negPart T₂ φ - extendTimeMeasure hT (negPart T₁ φ)) u) ^ 2) =ᵐ[
+  have hae : (fun u : ℝ≥0 ↦ ((negPart T₂ φ - timeMeasureExtendLp ℝ hT (negPart T₁ φ)) u) ^ 2) =ᵐ[
       timeMeasure T₂] fun u : ℝ≥0 ↦
         (Ico (-(T₂ : ℝ)) (-(T₁ : ℝ))).indicator (fun x ↦ (φ x) ^ 2) (-(u : ℝ)) := by
-    filter_upwards [Lp.coeFn_sub (negPart T₂ φ) (extendTimeMeasure hT (negPart T₁ φ)),
-      coeFn_negPart T₂ φ, coeFn_extendTimeMeasure hT (negPart T₁ φ),
+    filter_upwards [Lp.coeFn_sub (negPart T₂ φ) (timeMeasureExtendLp ℝ hT (negPart T₁ φ)),
+      coeFn_negPart T₂ φ, coeFn_timeMeasureExtendLp (𝕜 := ℝ) hT (negPart T₁ φ),
       hae_mem, hae_neg1] with u hsub hneg2 hext hu2 hneg1
     rw [hsub, Pi.sub_apply, hneg2, hext]
     by_cases hu1 : u ∈ Ioc 0 T₁
@@ -464,17 +352,24 @@ private lemma measurable_stepEval (T : ℝ≥0) (v : (ℝ≥0 × ℝ≥0) →₀
   rw [heq]
   fun_prop
 
-private lemma coeFn_wienerIntegralL2_stepToLp {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+private lemma coeFn_wienerIntegral_stepToLp {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {B : ℝ≥0 → Ω → ℝ} (hB : IsPreBrownianReal B P) (T : ℝ≥0) (v : (ℝ≥0 × ℝ≥0) →₀ ℝ) :
-    ⇑(hB.wienerIntegralL2 T (stepToLp T v)) =ᵐ[P]
+    ⇑(hB.wienerIntegral T (stepToLp T v)) =ᵐ[P]
       fun ω ↦ stepEval T v (fun t ↦ B t ω) := by
-  have hlin : hB.wienerIntegralL2 T (stepToLp T v) =
+  have hlin : hB.wienerIntegral T (stepToLp T v) =
       v.sum fun p c ↦
         if p.1 ≤ p.2 then c • (hB.toL2 (min p.2 T) - hB.toL2 (min p.1 T)) else 0 := by
     rw [stepToLp, Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rw [map_smul, hB.wienerIntegralL2_indicatorConstLp_Ioc]
-    by_cases hp : p.1 ≤ p.2 <;> simp [hp]
+    by_cases hp : p.1 ≤ p.2
+    · simp only [hp, ↓reduceIte]
+      rw [map_smul, hB.wienerIntegral_indicatorConstLp_Ioc T hp 1, one_smul]
+    · simp only [hp, ↓reduceIte]
+      have hemp : Ioc p.1 p.2 = ∅ := Ioc_eq_empty_of_le (le_of_not_ge hp)
+      have hzero : indicatorConstLp (μ := timeMeasure T) 2 (s := Ioc p.1 p.2)
+          measurableSet_Ioc (measure_ne_top _ _) (1 : ℝ) = 0 := by
+        simp [hemp]
+      rw [hzero, smul_zero, map_zero]
   rw [hlin, Finsupp.sum]
   have hcoe_sum := Lp.coeFn_finsetSum (s := v.support)
     (fun p ↦ if p.1 ≤ p.2 then v p • (hB.toL2 (min p.2 T) - hB.toL2 (min p.1 T)) else 0)
@@ -495,34 +390,34 @@ private lemma coeFn_wienerIntegralL2_stepToLp {Ω : Type*} [MeasurableSpace Ω] 
   rw [hsum, Finset.sum_apply, Finset.sum_congr rfl hterms]
   rfl
 
-private lemma indepFun_wienerIntegralL2_stepToLp {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+private lemma indepFun_wienerIntegral_stepToLp {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {B₁ B₂ : ℝ≥0 → Ω → ℝ} (hB₁ : IsPreBrownianReal B₁ P) (hB₂ : IsPreBrownianReal B₂ P)
     (hind : IndepFun (fun ω t ↦ B₁ t ω) (fun ω t ↦ B₂ t ω) P)
     (T₁ T₂ : ℝ≥0) (v : (ℝ≥0 × ℝ≥0) →₀ ℝ) (w : (ℝ≥0 × ℝ≥0) →₀ ℝ) :
-    IndepFun ⇑(hB₁.wienerIntegralL2 T₁ (stepToLp T₁ v))
-      ⇑(hB₂.wienerIntegralL2 T₂ (stepToLp T₂ w)) P :=
+    IndepFun ⇑(hB₁.wienerIntegral T₁ (stepToLp T₁ v))
+      ⇑(hB₂.wienerIntegral T₂ (stepToLp T₂ w)) P :=
   (hind.comp (measurable_stepEval T₁ v) (measurable_stepEval T₂ w)).congr
-    (coeFn_wienerIntegralL2_stepToLp hB₁ T₁ v).symm
-    (coeFn_wienerIntegralL2_stepToLp hB₂ T₂ w).symm
+    (coeFn_wienerIntegral_stepToLp hB₁ T₁ v).symm
+    (coeFn_wienerIntegral_stepToLp hB₂ T₂ w).symm
 
-private lemma inner_wienerIntegralL2_eq_zero_of_indep {Ω : Type*} [MeasurableSpace Ω]
+private lemma inner_wienerIntegral_eq_zero_of_indep {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {B₁ B₂ : ℝ≥0 → Ω → ℝ}
     (hB₁ : IsPreBrownianReal B₁ P) (hB₂ : IsPreBrownianReal B₂ P)
     (hind : IndepFun (fun ω t ↦ B₁ t ω) (fun ω t ↦ B₂ t ω) P)
     (T₁ T₂ : ℝ≥0) (f : Lp ℝ 2 (timeMeasure T₁)) (g : Lp ℝ 2 (timeMeasure T₂)) :
-    ⟪hB₁.wienerIntegralL2 T₁ f, hB₂.wienerIntegralL2 T₂ g⟫_ℝ = 0 := by
+    ⟪hB₁.wienerIntegral T₁ f, hB₂.wienerIntegral T₂ g⟫_ℝ = 0 := by
   have := hB₁.isGaussianProcess.isProbabilityMeasure
   have hstep : ∀ (v w : (ℝ≥0 × ℝ≥0) →₀ ℝ),
-      ⟪hB₁.wienerIntegralL2 T₁ (stepToLp T₁ v),
-        hB₂.wienerIntegralL2 T₂ (stepToLp T₂ w)⟫_ℝ = 0 := by
+      ⟪hB₁.wienerIntegral T₁ (stepToLp T₁ v),
+        hB₂.wienerIntegral T₂ (stepToLp T₂ w)⟫_ℝ = 0 := by
     intro v w
-    let X : Lp ℝ 2 P := hB₁.wienerIntegralL2 T₁ (stepToLp T₁ v)
-    let Y : Lp ℝ 2 P := hB₂.wienerIntegralL2 T₂ (stepToLp T₂ w)
+    let X : Lp ℝ 2 P := hB₁.wienerIntegral T₁ (stepToLp T₁ v)
+    let Y : Lp ℝ 2 P := hB₂.wienerIntegral T₂ (stepToLp T₂ w)
     have hcov : cov[X, Y; P] = 0 :=
-      (indepFun_wienerIntegralL2_stepToLp hB₁ hB₂ hind T₁ T₂ v w).covariance_eq_zero
+      (indepFun_wienerIntegral_stepToLp hB₁ hB₂ hind T₁ T₂ v w).covariance_eq_zero
         (Lp.memLp X) (Lp.memLp Y)
     rw [covariance_eq_sub (Lp.memLp X) (Lp.memLp Y),
-      hB₁.integral_wienerIntegralL2_eq_zero, hB₂.integral_wienerIntegralL2_eq_zero,
+      hB₁.integral_wienerIntegral, hB₂.integral_wienerIntegral,
       mul_zero, sub_zero] at hcov
     rw [L2.inner_def]
     refine (integral_congr_ae (ae_of_all _ fun ω ↦ ?_)).trans hcov
@@ -530,7 +425,7 @@ private lemma inner_wienerIntegralL2_eq_zero_of_indep {Ω : Type*} [MeasurableSp
     rw [mul_comm]
     rfl
   have hleft : ∀ (v : (ℝ≥0 × ℝ≥0) →₀ ℝ) (g' : Lp ℝ 2 (timeMeasure T₂)),
-      ⟪hB₁.wienerIntegralL2 T₁ (stepToLp T₁ v), hB₂.wienerIntegralL2 T₂ g'⟫_ℝ = 0 := by
+      ⟪hB₁.wienerIntegral T₁ (stepToLp T₁ v), hB₂.wienerIntegral T₂ g'⟫_ℝ = 0 := by
     intro v
     refine (denseRange_stepToLp T₂).induction ?_ (isClosed_eq (by fun_prop) continuous_const)
     rintro _ ⟨w, rfl⟩
@@ -556,7 +451,7 @@ private lemma norm_add_sq_of_inner_eq_zero {E : Type*} [NormedAddCommGroup E]
 private noncomputable def twoSidedApprox {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {Bpos Bneg : ℝ≥0 → Ω → ℝ} (hpos : IsPreBrownianReal Bpos P)
     (hneg : IsPreBrownianReal Bneg P) (n : ℕ) (φ : Lp ℝ 2 (volume : Measure ℝ)) : Lp ℝ 2 P :=
-  hpos.wienerIntegralL2 n (posPart n φ) + hneg.wienerIntegralL2 n (negPart n φ)
+  hpos.wienerIntegral n (posPart n φ) + hneg.wienerIntegral n (negPart n φ)
 
 private lemma twoSidedApprox_add {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {Bpos Bneg : ℝ≥0 → Ω → ℝ} (hpos : IsPreBrownianReal Bpos P)
@@ -579,11 +474,12 @@ private lemma norm_twoSidedApprox_sq {Ω : Type*} [MeasurableSpace Ω] {P : Meas
     (n : ℕ) (φ : Lp ℝ 2 (volume : Measure ℝ)) :
     ‖twoSidedApprox hpos hneg n φ‖ ^ 2 =
       (∫ x in Ioc (0 : ℝ) n, (φ x) ^ 2) + (∫ x in Ico (-(n : ℝ)) 0, (φ x) ^ 2) := by
-  have horth : ⟪hpos.wienerIntegralL2 n (posPart n φ),
-      hneg.wienerIntegralL2 n (negPart n φ)⟫_ℝ = 0 :=
-    inner_wienerIntegralL2_eq_zero_of_indep hpos hneg hind n n (posPart n φ) (negPart n φ)
+  have horth : ⟪hpos.wienerIntegral n (posPart n φ),
+      hneg.wienerIntegral n (negPart n φ)⟫_ℝ = 0 :=
+    inner_wienerIntegral_eq_zero_of_indep hpos hneg hind n n (posPart n φ) (negPart n φ)
   rw [twoSidedApprox, norm_add_sq_of_inner_eq_zero horth,
-    hpos.norm_wienerIntegralL2, hneg.norm_wienerIntegralL2, norm_posPart_sq, norm_negPart_sq]
+    (hpos.wienerIntegral n).norm_map, (hneg.wienerIntegral n).norm_map,
+    norm_posPart_sq, norm_negPart_sq]
   simp only [NNReal.coe_natCast]
 
 private lemma norm_twoSidedApprox_sub_sq {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
@@ -594,23 +490,23 @@ private lemma norm_twoSidedApprox_sub_sq {Ω : Type*} [MeasurableSpace Ω] {P : 
     ‖twoSidedApprox hpos hneg m φ - twoSidedApprox hpos hneg n φ‖ ^ 2 =
       ‖twoSidedApprox hpos hneg m φ‖ ^ 2 - ‖twoSidedApprox hpos hneg n φ‖ ^ 2 := by
   have hn : (n : ℝ≥0) ≤ (m : ℝ≥0) := Nat.cast_le.mpr hnm
-  have hpos_eq : hpos.wienerIntegralL2 m (posPart m φ) - hpos.wienerIntegralL2 n (posPart n φ) =
-      hpos.wienerIntegralL2 m (posPart m φ - extendTimeMeasure hn (posPart n φ)) := by
-    rw [← wienerIntegralL2_extendTimeMeasure hpos hn (posPart n φ), ← map_sub]
-  have hneg_eq : hneg.wienerIntegralL2 m (negPart m φ) - hneg.wienerIntegralL2 n (negPart n φ) =
-      hneg.wienerIntegralL2 m (negPart m φ - extendTimeMeasure hn (negPart n φ)) := by
-    rw [← wienerIntegralL2_extendTimeMeasure hneg hn (negPart n φ), ← map_sub]
+  have hpos_eq : hpos.wienerIntegral m (posPart m φ) - hpos.wienerIntegral n (posPart n φ) =
+      hpos.wienerIntegral m (posPart m φ - timeMeasureExtendLp ℝ hn (posPart n φ)) := by
+    rw [← hpos.wienerIntegral_timeMeasureExtendLp hn (posPart n φ), ← map_sub]
+  have hneg_eq : hneg.wienerIntegral m (negPart m φ) - hneg.wienerIntegral n (negPart n φ) =
+      hneg.wienerIntegral m (negPart m φ - timeMeasureExtendLp ℝ hn (negPart n φ)) := by
+    rw [← hneg.wienerIntegral_timeMeasureExtendLp hn (negPart n φ), ← map_sub]
   have hsub : twoSidedApprox hpos hneg m φ - twoSidedApprox hpos hneg n φ =
-      hpos.wienerIntegralL2 m (posPart m φ - extendTimeMeasure hn (posPart n φ)) +
-      hneg.wienerIntegralL2 m (negPart m φ - extendTimeMeasure hn (negPart n φ)) := by
+      hpos.wienerIntegral m (posPart m φ - timeMeasureExtendLp ℝ hn (posPart n φ)) +
+      hneg.wienerIntegral m (negPart m φ - timeMeasureExtendLp ℝ hn (negPart n φ)) := by
     rw [← hpos_eq, ← hneg_eq]
     simp only [twoSidedApprox]
     abel
-  have horth : ⟪hpos.wienerIntegralL2 m (posPart m φ - extendTimeMeasure hn (posPart n φ)),
-      hneg.wienerIntegralL2 m (negPart m φ - extendTimeMeasure hn (negPart n φ))⟫_ℝ = 0 :=
-    inner_wienerIntegralL2_eq_zero_of_indep hpos hneg hind m m _ _
+  have horth : ⟪hpos.wienerIntegral m (posPart m φ - timeMeasureExtendLp ℝ hn (posPart n φ)),
+      hneg.wienerIntegral m (negPart m φ - timeMeasureExtendLp ℝ hn (negPart n φ))⟫_ℝ = 0 :=
+    inner_wienerIntegral_eq_zero_of_indep hpos hneg hind m m _ _
   rw [hsub, norm_add_sq_of_inner_eq_zero horth,
-    hpos.norm_wienerIntegralL2, hneg.norm_wienerIntegralL2,
+    (hpos.wienerIntegral m).norm_map, (hneg.wienerIntegral m).norm_map,
     norm_posPart_sub_extend_sq hn φ, norm_negPart_sub_extend_sq hn φ,
     norm_twoSidedApprox_sq hpos hneg hind m φ, norm_twoSidedApprox_sq hpos hneg hind n φ]
   simp only [NNReal.coe_natCast]
@@ -699,11 +595,11 @@ noncomputable def twoSidedWienerIntegral {Ω : Type*} [MeasurableSpace Ω] {P : 
     Lp ℝ 2 (volume : Measure ℝ) →ₗᵢ[ℝ] Lp ℝ 2 P where
   toFun φ :=
     Classical.choose (cauchySeq_tendsto_of_complete (u := fun n : ℕ ↦
-      hpos.wienerIntegralL2 n
+      hpos.wienerIntegral n
         (Lp.compMeasurePreserving ((↑) : ℝ≥0 → ℝ)
           (by exact measurePreserving_coe_timeMeasure n)
           (((Lp.memLp φ).restrict (Ioc (0 : ℝ) n)).toLp φ)) +
-      hneg.wienerIntegralL2 n
+      hneg.wienerIntegral n
         (Lp.compMeasurePreserving (fun u : ℝ≥0 ↦ -(u : ℝ))
           (by exact measurePreserving_neg_coe_timeMeasure n)
           (((Lp.memLp φ).restrict (Ico (-(n : ℝ)) 0)).toLp φ)))
@@ -778,15 +674,14 @@ theorem twoSidedWienerIntegral_integral_eq_zero
     simp [RCLike.inner_apply]
   have h_approx (n : ℕ) : Φ (twoSidedApprox hpos hneg n φ) = 0 := by
     rw [hΦ_eq, twoSidedApprox]
-    have hadd : ∫ ω, (hpos.wienerIntegralL2 n (posPart n φ) +
-        hneg.wienerIntegralL2 n (negPart n φ)) ω ∂P =
-        ∫ ω, hpos.wienerIntegralL2 n (posPart n φ) ω ∂P +
-        ∫ ω, hneg.wienerIntegralL2 n (negPart n φ) ω ∂P := by
+    have hadd : ∫ ω, (hpos.wienerIntegral n (posPart n φ) +
+        hneg.wienerIntegral n (negPart n φ)) ω ∂P =
+        ∫ ω, hpos.wienerIntegral n (posPart n φ) ω ∂P +
+        ∫ ω, hneg.wienerIntegral n (negPart n φ) ω ∂P := by
       rw [integral_congr_ae (Lp.coeFn_add _ _)]
       exact integral_add ((Lp.memLp _).integrable (by norm_num))
         ((Lp.memLp _).integrable (by norm_num))
-    rw [hadd, hpos.integral_wienerIntegralL2_eq_zero, hneg.integral_wienerIntegralL2_eq_zero,
-      add_zero]
+    rw [hadd, hpos.integral_wienerIntegral, hneg.integral_wienerIntegral, add_zero]
   have htend : Tendsto (fun n : ℕ ↦ Φ (twoSidedApprox hpos hneg n φ)) atTop
       (𝓝 (Φ (twoSidedWienerIntegral hpos hneg hind φ))) :=
     (Φ.continuous.tendsto _).comp (tendsto_twoSidedApprox hpos hneg hind φ)
@@ -881,28 +776,28 @@ private lemma hasLaw_twoSidedApprox {Ω : Type*} [MeasurableSpace Ω] {P : Measu
     simpa only [hv] using hu_tend
   have hz_tend : Tendsto (fun k ↦ stepToLp n (z k)) atTop (𝓝 (negPart n φ)) := by
     simpa only [hz] using hw_tend
-  have hX_tend : Tendsto (fun k ↦ hpos.wienerIntegralL2 n (stepToLp n (v k))) atTop
-      (𝓝 (hpos.wienerIntegralL2 n (posPart n φ))) :=
-    ((hpos.wienerIntegralL2 n).continuous.tendsto _).comp hv_tend
-  have hY_tend : Tendsto (fun k ↦ hneg.wienerIntegralL2 n (stepToLp n (z k))) atTop
-      (𝓝 (hneg.wienerIntegralL2 n (negPart n φ))) :=
-    ((hneg.wienerIntegralL2 n).continuous.tendsto _).comp hz_tend
+  have hX_tend : Tendsto (fun k ↦ hpos.wienerIntegral n (stepToLp n (v k))) atTop
+      (𝓝 (hpos.wienerIntegral n (posPart n φ))) :=
+    ((hpos.wienerIntegral n).continuous.tendsto _).comp hv_tend
+  have hY_tend : Tendsto (fun k ↦ hneg.wienerIntegral n (stepToLp n (z k))) atTop
+      (𝓝 (hneg.wienerIntegral n (negPart n φ))) :=
+    ((hneg.wienerIntegral n).continuous.tendsto _).comp hz_tend
   apply Measure.ext_of_charFun
   ext t
   have hnorm_sq : (‖posPart n φ‖₊ ^ 2 + ‖negPart n φ‖₊ ^ 2 : ℝ≥0) =
       ‖twoSidedApprox hpos hneg n φ‖₊ ^ 2 := by
     ext
     push_cast
-    have horth : ⟪hpos.wienerIntegralL2 n (posPart n φ),
-        hneg.wienerIntegralL2 n (negPart n φ)⟫_ℝ = 0 :=
-      inner_wienerIntegralL2_eq_zero_of_indep hpos hneg hind n n (posPart n φ) (negPart n φ)
+    have horth : ⟪hpos.wienerIntegral n (posPart n φ),
+        hneg.wienerIntegral n (negPart n φ)⟫_ℝ = 0 :=
+      inner_wienerIntegral_eq_zero_of_indep hpos hneg hind n n (posPart n φ) (negPart n φ)
     rw [twoSidedApprox, norm_add_sq_of_inner_eq_zero horth,
-      hpos.norm_wienerIntegralL2, hneg.norm_wienerIntegralL2]
+      (hpos.wienerIntegral n).norm_map, (hneg.wienerIntegral n).norm_map]
   rw [twoSidedApprox] at hnorm_sq ⊢
   rw [charFun_map_add_eq_mul_of_tendsto_indep hX_tend hY_tend
-    (fun k ↦ indepFun_wienerIntegralL2_stepToLp hpos hneg hind n n (v k) (z k)) t,
-    (hpos.hasLaw_wienerIntegralL2 n (posPart n φ)).map_eq,
-    (hneg.hasLaw_wienerIntegralL2 n (negPart n φ)).map_eq,
+    (fun k ↦ indepFun_wienerIntegral_stepToLp hpos hneg hind n n (v k) (z k)) t,
+    (hpos.hasLaw_wienerIntegral n (posPart n φ)).map_eq,
+    (hneg.hasLaw_wienerIntegral n (negPart n φ)).map_eq,
     charFun_gaussianReal, charFun_gaussianReal, charFun_gaussianReal,
     ← hnorm_sq, ← Complex.exp_add]
   congr 1
@@ -971,7 +866,7 @@ theorem twoSidedWienerIntegral_isGaussianProcess
     refine ⟨haemeas, isGaussian_of_map_eq_gaussianReal fun L ↦ ?_⟩
     classical
     let c : J → ℝ := fun φ ↦ L (Pi.single φ 1)
-    let η : Lp ℝ 2 (volume : Measure ℝ) := ∑ φ : J, c φ • φ.1
+    let η : Lp ℝ 2 (volume : Measure ℝ) := ∑ φ : J, c φ • φ.val
     refine ⟨0, ‖η‖₊ ^ 2, ?_⟩
     rw [AEMeasurable.map_map_of_aemeasurable L.continuous.measurable.aemeasurable haemeas]
     have hL_eval (x : J → ℝ) : L x = ∑ φ : J, c φ * x φ := by
@@ -983,19 +878,19 @@ theorem twoSidedWienerIntegral_isGaussianProcess
       refine Finset.sum_congr rfl fun φ _ ↦ ?_
       rw [map_smul, smul_eq_mul, mul_comm]
     have hI_eta : twoSidedWienerIntegral hpos hneg hind η =
-        ∑ φ : J, c φ • twoSidedWienerIntegral hpos hneg hind φ.1 := by
+        ∑ φ : J, c φ • twoSidedWienerIntegral hpos hneg hind φ.val := by
       simp [η, map_sum, map_smul]
     have hae : L ∘ (fun ω ↦ J.restrict (fun φ ↦ twoSidedWienerIntegral hpos hneg hind φ ω)) =ᵐ[P]
         ⇑(twoSidedWienerIntegral hpos hneg hind η) := by
       rw [hI_eta]
       have hcoe_sum := Lp.coeFn_finsetSum (s := (Finset.univ : Finset J))
-        (fun φ : J ↦ c φ • twoSidedWienerIntegral hpos hneg hind φ.1)
+        (fun φ : J ↦ c φ • twoSidedWienerIntegral hpos hneg hind φ.val)
       have hcoe_smul : ∀ᶠ ω in ae P, ∀ φ : J,
-          (c φ • twoSidedWienerIntegral hpos hneg hind φ.1 : Lp ℝ 2 P) ω =
-            c φ * twoSidedWienerIntegral hpos hneg hind φ.1 ω := by
+          (c φ • twoSidedWienerIntegral hpos hneg hind φ.val : Lp ℝ 2 P) ω =
+            c φ * twoSidedWienerIntegral hpos hneg hind φ.val ω := by
         rw [ae_all_iff]
         intro φ
-        filter_upwards [Lp.coeFn_smul (c φ) (twoSidedWienerIntegral hpos hneg hind φ.1)] with ω hω
+        filter_upwards [Lp.coeFn_smul (c φ) (twoSidedWienerIntegral hpos hneg hind φ.val)] with ω hω
         rw [hω, Pi.smul_apply, smul_eq_mul]
       filter_upwards [hcoe_sum, hcoe_smul] with ω hsum hsmul
       simp only [Function.comp_apply, Finset.restrict_def, hL_eval]
@@ -1030,10 +925,10 @@ theorem twoSidedWienerIntegral_covariance_indep_eq_zero
       ⟪twoSidedApprox hpos₁ hneg₁ n φ, twoSidedApprox hpos₂ hneg₂ n ψ⟫_ℝ = 0 := by
     intro n
     simp only [twoSidedApprox, inner_add_left, inner_add_right,
-      inner_wienerIntegralL2_eq_zero_of_indep hpos₁ hpos₂ h11,
-      inner_wienerIntegralL2_eq_zero_of_indep hpos₁ hneg₂ h12,
-      inner_wienerIntegralL2_eq_zero_of_indep hneg₁ hpos₂ h21,
-      inner_wienerIntegralL2_eq_zero_of_indep hneg₁ hneg₂ h22, add_zero]
+      inner_wienerIntegral_eq_zero_of_indep hpos₁ hpos₂ h11,
+      inner_wienerIntegral_eq_zero_of_indep hpos₁ hneg₂ h12,
+      inner_wienerIntegral_eq_zero_of_indep hneg₁ hpos₂ h21,
+      inner_wienerIntegral_eq_zero_of_indep hneg₁ hneg₂ h22, add_zero]
   have hinner : ⟪twoSidedWienerIntegral hpos₁ hneg₁ hind₁ φ,
       twoSidedWienerIntegral hpos₂ hneg₂ hind₂ ψ⟫_ℝ = 0 := by
     have htend : Tendsto (fun n : ℕ ↦
@@ -1063,7 +958,7 @@ theorem twoSidedWienerIntegral_covariance_indep_eq_zero
 
 /-- Unconditional existence of a probability space `(Ω, P)` carrying two independent pairs of
 independent standard pre-Brownian motions `(B₁pos, B₁neg)` and `(B₂pos, B₂neg)`, realized on the
-4-fold product of `BrownianReal.canonicalLaw`. -/
+4-fold product of `TauCeti.Probability.brownianProjectiveLimit`. -/
 theorem exists_two_indep_twoSidedWienerIntegrals :
     ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (_ : IsProbabilityMeasure P)
       (B₁pos B₁neg B₂pos B₂neg : ℝ≥0 → Ω → ℝ),
@@ -1073,10 +968,10 @@ theorem exists_two_indep_twoSidedWienerIntegrals :
       IndepFun (fun ω t ↦ B₂pos t ω) (fun ω t ↦ B₂neg t ω) P ∧
       IndepFun (fun ω t ↦ (B₁pos t ω, B₁neg t ω)) (fun ω t ↦ (B₂pos t ω, B₂neg t ω)) P := by
   let Ω : Type := Fin 4 → (ℝ≥0 → ℝ)
-  let P : Measure Ω := Measure.pi (fun _ : Fin 4 ↦ BrownianReal.canonicalLaw)
+  let P : Measure Ω := Measure.pi (fun _ : Fin 4 ↦ brownianProjectiveLimit)
   have hpre : ∀ i : Fin 4, IsPreBrownianReal (fun t (ω : Ω) ↦ ω i t) P := fun i ↦
-    ⟨fun I ↦ (BrownianReal.isPreBrownianReal_eval.hasLaw I).comp
-      (measurePreserving_eval (fun _ : Fin 4 ↦ BrownianReal.canonicalLaw) i).hasLaw⟩
+    ⟨fun I ↦ (isPreBrownianReal_eval_brownianProjectiveLimit.hasLaw I).comp
+      (measurePreserving_eval (fun _ : Fin 4 ↦ brownianProjectiveLimit) i).hasLaw⟩
   have hind_all : iIndepFun (fun (i : Fin 4) (ω : Ω) ↦ ω i) P :=
     iIndepFun_pi fun _ ↦ measurable_id.aemeasurable
   have hpairs : IndepFun (fun ω : Ω ↦ (ω 0, ω 1)) (fun ω : Ω ↦ (ω 2, ω 3)) P :=

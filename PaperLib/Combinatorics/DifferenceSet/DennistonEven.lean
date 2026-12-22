@@ -178,14 +178,14 @@ private lemma card_affineLine_filter_denniston [Algebra (ZMod 2) F] {θ : F}
       {t : F // dennistonQuadForm θ (u + t • v) ∈ H} ≃
         ({u + t • v | t : F} ∩ dennistonAffineSet θ H : Set (F × F)) :=
     { toFun := fun ⟨t, ht⟩ ↦ ⟨u + t • v, ⟨⟨t, rfl⟩, ht⟩⟩
-      invFun := fun p ↦ ⟨Classical.choose p.2.1, by
-        have ht := Classical.choose_spec p.2.1
-        change dennistonQuadForm θ (u + Classical.choose p.2.1 • v) ∈ H
-        rw [ht]; exact p.2.2⟩
+      invFun := fun p ↦ ⟨Classical.choose p.property.1, by
+        have ht := Classical.choose_spec p.property.1
+        change dennistonQuadForm θ (u + Classical.choose p.property.1 • v) ∈ H
+        rw [ht]; exact p.property.2⟩
       left_inv := fun ⟨t, _⟩ ↦
         Subtype.ext <| hparam_inj <|
           Classical.choose_spec (⟨t, rfl⟩ : ∃ s : F, u + s • v = u + t • v)
-      right_inv := fun p ↦ Subtype.ext (Classical.choose_spec p.2.1) }
+      right_inv := fun p ↦ Subtype.ext (Classical.choose_spec p.property.1) }
   have hcard : #((univ : Finset F).filter fun t ↦ dennistonQuadForm θ (u + t • v) ∈ H) =
       Nat.card (({u + t • v | t : F} ∩ dennistonAffineSet θ H : Set (F × F))) := by
     rw [← Nat.card_congr heq, Nat.card_eq_fintype_card, ← Fintype.card_subtype]

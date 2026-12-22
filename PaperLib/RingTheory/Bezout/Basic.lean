@@ -13,11 +13,11 @@ import Mathlib.Algebra.Polynomial.Eval.Defs
 This module develops foundational properties of Bézout rings and divisibility colon ideals:
 preservation of the Bézout property under localization and induced valuation domain structure at
 prime and maximal ideals of Bézout domains; divisibility colon ideals
-$(a : b) = \{u \mid a \mid u b\}$ over commutative semirings; local-to-global ideal membership,
+$(a: b) = \{u \mid a \mid u b\}$ over commutative semirings; local-to-global ideal membership,
 divisibility across the maximal spectrum, and comaximality of opposite divisibility colon ideals
 under local pre-valuation or valuation hypotheses; primality of irreducibles, the implication from
 well-founded proper nonunit divisibility (`WfDvdMonoid`) to the ascending chain condition on
-principal ideals (`{I : Ideal D | I.IsPrincipal}.WellFoundedOn (· > ·)`), the implications from
+principal ideals (`{I: Ideal D | I.IsPrincipal}.WellFoundedOn (· > ·)`), the implications from
 ACCP and `WfDvdMonoid` to principal ideal and Noetherian rings, and unique factorization in atomic
 Bézout domains; and concrete non-vacuity and non-principality witnesses over $\mathbb{Z}$ and
 $\mathbb{Z}[X]$.
@@ -30,7 +30,7 @@ $\mathbb{Z}[X]$.
   `PaperLib.IsBezout.valuationRing_atPrime`,
   `PaperLib.IsBezout.valuationRing_atMaximalSpectrum`: localizations of a Bézout integral domain
   at prime and maximal ideals are valuation domains (`ValuationRing`).
-- `PaperLib.Ideal.divColon`: divisibility colon ideal $(a : b) = ((a) : \{b\})$ in a commutative
+- `PaperLib.Ideal.divColon`: divisibility colon ideal $(a: b) = ((a): \{b\})$ in a commutative
   semiring, with `PaperLib.Ideal.divColon_def`, `PaperLib.Ideal.mem_divColon_iff`,
   `PaperLib.Ideal.divColon_eq_top_iff`, `PaperLib.Ideal.divColon_self`,
   `PaperLib.Ideal.divColon_one_right`, `PaperLib.Ideal.divColon_zero_right`,
@@ -48,7 +48,7 @@ $\mathbb{Z}[X]$.
 - `PaperLib.Ideal.divColon_sup_divColon_eq_top_of_preValuationRing_atPrime`,
   `PaperLib.exists_add_eq_one_and_dvd_mul_of_preValuationRing_atPrime`,
   `PaperLib.exists_add_eq_one_and_dvd_mul_of_valuationRing_atPrime`: comaximality
-  $(b : a) \sqcup (a : b) = \top$ and partition of unity $e_0 + f_0 = 1$ with $b \mid e_0 a$ and
+  $(b: a) \sqcup (a: b) = \top$ and partition of unity $e_0 + f_0 = 1$ with $b \mid e_0 a$ and
   $a \mid f_0 b$ when maximal localizations are pre-valuation or valuation rings.
 - `PaperLib.Ideal.setOfPred_isPrincipal_wellFoundedOn_gt_of_wfDvdMonoid`,
   `PaperLib.IsBezout.prime_of_irreducible`, `PaperLib.IsBezout.irreducible_iff_prime`,
@@ -59,7 +59,7 @@ $\mathbb{Z}[X]$.
   `PaperLib.IsBezout.uniqueFactorizationMonoid_of_exists_factors`,
   `PaperLib.IsBezout.isPrincipalIdealRing_of_exists_factors`: well-founded proper nonunit
   divisibility (`WfDvdMonoid`) implies ACCP
-  (`{I : Ideal D | I.IsPrincipal}.WellFoundedOn (· > ·)`), primality of irreducibles, ACCP-to-PIR/
+  (`{I: Ideal D | I.IsPrincipal}.WellFoundedOn (· > ·)`), primality of irreducibles, ACCP-to-PIR/
   Noetherian and `WfDvdMonoid`-to-PIR/Noetherian implications, and atomic-to-UFD/PID theorems for
   Bézout rings and domains.
 - `PaperLib.Ideal.int_divColon_six_four`, `PaperLib.Ideal.three_mem_int_divColon_six_four`,
@@ -69,7 +69,7 @@ $\mathbb{Z}[X]$.
 
 ## Source correspondence
 
-- Subsection `\label{subsec:bezout-basic}`:
+- Subsection:
   `PaperLib.IsBezout.of_isLocalization`, `PaperLib.Ideal.divColon`,
   `PaperLib.MaximalSpectrum.dvd_iff_forall_localization_dvd`,
   `PaperLib.IsBezout.prime_of_irreducible`,
@@ -77,19 +77,19 @@ $\mathbb{Z}[X]$.
   `PaperLib.IsBezout.isPrincipalIdealRing_of_setOfPred_isPrincipal_wellFoundedOn_gt`,
   `PaperLib.IsBezout.isPrincipalIdealRing_of_wfDvdMonoid`,
   `PaperLib.Polynomial.not_isBezout_int`.
-- Proposition `\label{prop:bezout-localization-valuation}`:
+- Proposition:
   `PaperLib.IsBezout.of_isLocalization`, `PaperLib.Localization.instIsBezout`,
   `PaperLib.IsBezout.valuationRing_of_isLocalization_atPrime`,
   `PaperLib.IsBezout.valuationRing_atPrime`,
   `PaperLib.IsBezout.valuationRing_atMaximalSpectrum`.
-- Definition `\label{def:div-colon-ideal}`:
+- Definition:
   `PaperLib.Ideal.divColon`, `PaperLib.Ideal.divColon_def`.
-- Lemma `\label{lem:div-colon-basic}`:
+- Lemma:
   `PaperLib.Ideal.mem_divColon_iff`, `PaperLib.Ideal.divColon_eq_top_iff`,
   `PaperLib.Ideal.divColon_self`, `PaperLib.Ideal.divColon_one_right`,
   `PaperLib.Ideal.divColon_zero_right`, `PaperLib.Ideal.one_divColon`,
   `PaperLib.Ideal.divColon_mono_left`, `PaperLib.Ideal.divColon_mono_right`.
-- Proposition `\label{prop:local-global-dvd-colon}`:
+- Proposition:
   `PaperLib.Ideal.mem_of_forall_maximalSpectrum_exists_notMem_mul_mem`,
   `PaperLib.Ideal.mem_iff_forall_maximalSpectrum_exists_notMem_mul_mem`,
   `PaperLib.IsLocalization.AtPrime.dvd_of_mul_eq_mul_of_notMem`,
@@ -100,7 +100,7 @@ $\mathbb{Z}[X]$.
   `PaperLib.Ideal.divColon_sup_divColon_eq_top_of_preValuationRing_atPrime`,
   `PaperLib.exists_add_eq_one_and_dvd_mul_of_preValuationRing_atPrime`,
   `PaperLib.exists_add_eq_one_and_dvd_mul_of_valuationRing_atPrime`.
-- Theorem `\label{thm:bezout-prime-accp-ufd}`:
+- Theorem:
   `PaperLib.IsBezout.prime_of_irreducible`, `PaperLib.IsBezout.irreducible_iff_prime`,
   `PaperLib.Ideal.setOfPred_isPrincipal_wellFoundedOn_gt_of_wfDvdMonoid`,
   `PaperLib.IsBezout.isPrincipalIdealRing_of_setOfPred_isPrincipal_wellFoundedOn_gt`,
@@ -109,7 +109,7 @@ $\mathbb{Z}[X]$.
   `PaperLib.IsBezout.isNoetherianRing_of_wfDvdMonoid`,
   `PaperLib.IsBezout.uniqueFactorizationMonoid_of_exists_factors`,
   `PaperLib.IsBezout.isPrincipalIdealRing_of_exists_factors`.
-- Example `\label{ex:bezout-basic-witnesses}`:
+- Example:
   `PaperLib.Ideal.int_divColon_six_four`, `PaperLib.Ideal.three_mem_int_divColon_six_four`,
   `PaperLib.Ideal.one_notMem_int_divColon_six_four`,
   `PaperLib.Polynomial.not_span_two_X_isPrincipal_int`,
@@ -135,21 +135,21 @@ theorem IsBezout.of_isLocalization (M : Submonoid R) (S : Type*) [CommRing S] [A
   obtain ⟨⟨a₁, s₁⟩, hx⟩ := IsLocalization.surj M x
   obtain ⟨⟨a₂, s₂⟩, hy⟩ := IsLocalization.surj M y
   let s : M := s₁ * s₂
-  let a : R := a₁ * s₂.1
-  let b : R := a₂ * s₁.1
+  let a : R := a₁ * s₂.val
+  let b : R := a₂ * s₁.val
   obtain ⟨g, hg⟩ := IsBezout.span_pair_isPrincipal a b
   have hspan : Ideal.span {a, b} = Ideal.span {g} := hg
   obtain ⟨u, hu⟩ := IsLocalization.map_units S s
   have hxs : x * ↑u = algebraMap R S a := by
     rw [hu]
-    calc x * algebraMap R S s.1
-        = (x * algebraMap R S s₁.1) * algebraMap R S s₂.1 := by
+    calc x * algebraMap R S s.val
+        = (x * algebraMap R S s₁.val) * algebraMap R S s₂.val := by
           simp only [s, Submonoid.coe_mul, map_mul, mul_assoc]
       _ = algebraMap R S a := by rw [hx, ← map_mul]
   have hys : y * ↑u = algebraMap R S b := by
     rw [hu]
-    calc y * algebraMap R S s.1
-        = (y * algebraMap R S s₂.1) * algebraMap R S s₁.1 := by
+    calc y * algebraMap R S s.val
+        = (y * algebraMap R S s₂.val) * algebraMap R S s₁.val := by
           simp only [s, Submonoid.coe_mul, map_mul]
           ring
       _ = algebraMap R S b := by rw [hy, ← map_mul]
@@ -351,13 +351,14 @@ theorem IsLocalization.AtPrime.exists_notMem_mem_divColon_of_dvd (S : Type*) [Co
     (h : algebraMap D S x ∣ algebraMap D S y) : ∃ s ∉ P, s ∈ Ideal.divColon x y := by
   obtain ⟨c, hc⟩ := h
   obtain ⟨⟨d, s⟩, hcs⟩ := _root_.IsLocalization.surj P.primeCompl c
-  have heq : algebraMap D S (y * s.1) = algebraMap D S (x * d) := by
+  have heq : algebraMap D S (y * s.val) = algebraMap D S (x * d) := by
     rw [map_mul, map_mul, hc, mul_assoc, hcs]
   obtain ⟨u, hu⟩ := (_root_.IsLocalization.eq_iff_exists P.primeCompl S).mp heq
-  refine ⟨u.1 * s.1, (P.primeCompl.mul_mem u.2 s.2), Ideal.mem_divColon_iff.mpr ⟨u.1 * d, ?_⟩⟩
-  calc u.1 * s.1 * y = u.1 * (y * s.1) := by ring
-    _ = u.1 * (x * d) := hu
-    _ = x * (u.1 * d) := by ring
+  refine ⟨u.val * s.val, (P.primeCompl.mul_mem u.property s.property),
+    Ideal.mem_divColon_iff.mpr ⟨u.val * d, ?_⟩⟩
+  calc u.val * s.val * y = u.val * (y * s.val) := by ring
+    _ = u.val * (x * d) := hu
+    _ = x * (u.val * d) := by ring
 
 /-- For a prime ideal $P$ of a commutative ring $D$, if the image of $x$ divides the image of $y$
 in `Localization.AtPrime P`, then there exists $s \notin P$ with $s \in \mathrm{divColon}(x, y)$. -/
@@ -434,9 +435,9 @@ well-founded (`WfDvdMonoid`), the collection of principal ideals satisfies the a
 condition (`{I : Ideal D | I.IsPrincipal}.WellFoundedOn (· > ·)`). -/
 theorem Ideal.setOfPred_isPrincipal_wellFoundedOn_gt_of_wfDvdMonoid :
     {I : _root_.Ideal D | I.IsPrincipal}.WellFoundedOn (· > ·) := by
-  let gen : {I : _root_.Ideal D | I.IsPrincipal} → D := fun I ↦ I.2.1.choose
-  have hgen (I : {I : _root_.Ideal D | I.IsPrincipal}) : _root_.Ideal.span {gen I} = I.1 :=
-    I.2.1.choose_spec.symm
+  let gen : {I : _root_.Ideal D | I.IsPrincipal} → D := fun I ↦ I.property.principal.choose
+  have hgen (I : {I : _root_.Ideal D | I.IsPrincipal}) : _root_.Ideal.span {gen I} = I.val :=
+    I.property.principal.choose_spec.symm
   refine Subrelation.wf (fun {I J} (h : (J : _root_.Ideal D) < (I : _root_.Ideal D)) ↦ ?_)
     (InvImage.wf gen wellFounded_dvdNotUnit)
   have hne : gen I ≠ 0 := by

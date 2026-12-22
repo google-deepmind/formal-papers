@@ -24,6 +24,11 @@ five-term Euler-rank identity, proved under standard Lean axioms.
   `PreAbstractSimplicialComplex.orientedPair_exact_quotient_connecting`,
   `PreAbstractSimplicialComplex.orientedPair_exact_connecting_inclusion`,
   `PreAbstractSimplicialComplex.euler_finrank_orientedPair_of_vertices_eq_of_card_le_two`.
+
+## References
+
+* Yuto Nakajima, Takayuki Watanabe, *On the topology of the limit sets of non-autonomous
+  iterated function systems*, arXiv:2510.23255 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,15 +100,17 @@ theorem orientedChainEquivFaceCell_orientedInclusionChainMap [LinearOrder α]
     {M K : PreAbstractSimplicialComplex α} (hMK : M ≤ K) (G : Type w) [AddCommGroup G] (q : ℕ)
     (x : M.OrientedChain G q) :
     K.orientedChainEquivFaceCell G q (orientedInclusionChainMap hMK G q x) =
-      Finsupp.mapDomain (fun c : M.FaceCell q ↦ (⟨⟨c.1.1, hMK c.1.2⟩, c.2⟩ : K.FaceCell q))
+      Finsupp.mapDomain (fun c : M.FaceCell q ↦
+          (⟨⟨c.val.val, hMK c.val.property⟩, c.property⟩ : K.FaceCell q))
         (M.orientedChainEquivFaceCell G q x) := by
   have hl : (K.orientedChainEquivFaceCell G q).toLinearMap.comp
       (orientedInclusionChainMap hMK G q) =
       (Finsupp.lmapDomain G ℤ
-        (fun c : M.FaceCell q ↦ (⟨⟨c.1.1, hMK c.1.2⟩, c.2⟩ : K.FaceCell q))).comp
+        (fun c : M.FaceCell q ↦
+            (⟨⟨c.val.val, hMK c.val.property⟩, c.property⟩ : K.FaceCell q))).comp
         (M.orientedChainEquivFaceCell G q).toLinearMap :=
     orientedChain_ext fun s g ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         orientedInclusionChainMap_orientedSimplexChain,
         orientedChainEquivFaceCell_orientedSimplexChain, Finsupp.lmapDomain_apply,
         Finsupp.mapDomain_single]
@@ -119,8 +126,8 @@ theorem orientedInclusionChainMap_injective {M K : PreAbstractSimplicialComplex 
   intro x y hxy
   apply (M.orientedChainEquivFaceCell G q).injective
   apply Finsupp.mapDomain_injective
-    (f := fun c : M.FaceCell q ↦ (⟨⟨c.1.1, hMK c.1.2⟩, c.2⟩ : K.FaceCell q))
-    (fun c₁ c₂ hc ↦ Subtype.ext (Subtype.ext (congrArg (fun d : K.FaceCell q ↦ d.1.1) hc)))
+    (f := fun c : M.FaceCell q ↦ (⟨⟨c.val.val, hMK c.val.property⟩, c.property⟩ : K.FaceCell q))
+    (fun c₁ c₂ hc ↦ Subtype.ext (Subtype.ext (congrArg (fun d : K.FaceCell q ↦ d.val.val) hc)))
   rw [← orientedChainEquivFaceCell_orientedInclusionChainMap hMK G q x,
     ← orientedChainEquivFaceCell_orientedInclusionChainMap hMK G q y, hxy]
 
@@ -162,8 +169,8 @@ def orientedInclusionHomologyMap {M K : PreAbstractSimplicialComplex α} (hMK : 
     (hMK : M ≤ K) (G : Type w) [AddCommGroup G] (q : ℕ)
     (z : LinearMap.ker (M.orientedOutBoundary G q)) :
     orientedInclusionHomologyMap hMK G q (Submodule.Quotient.mk z) =
-      Submodule.Quotient.mk ⟨orientedInclusionChainMap hMK G q z.1,
-        map_mem_ker_orientedOutBoundary_inclusion hMK G z.2⟩ := by rfl
+      Submodule.Quotient.mk ⟨orientedInclusionChainMap hMK G q z.val,
+        map_mem_ker_orientedOutBoundary_inclusion hMK G z.property⟩ := by rfl
 
 theorem orientedInclusionHomologyMap_eq_orientedHomologyMap [DecidableEq α]
     {M K : PreAbstractSimplicialComplex α} (hMK : M ≤ K) (G : Type w) [AddCommGroup G] (q : ℕ) :
@@ -264,7 +271,7 @@ private theorem invChain_comm_boundary [DecidableEq β] (K : PreAbstractSimplici
   have hcomm := LinearMap.congr_fun
     (orientedBoundary_comp_orientedChainMap (SimplicialMap.toImage K f) G q)
     ((K.toImageOrientedChainEquiv hf G (q + 1)).symm y)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hcomm ⊢
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hcomm ⊢
   rw [K.toImageOrientedChainEquiv_apply hf G q, ← hcomm,
     ← K.toImageOrientedChainEquiv_apply hf G (q + 1),
     LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
@@ -283,7 +290,7 @@ def toImageOrientedHomologyEquiv [DecidableEq β] (K : PreAbstractSimplicialComp
     | succ r =>
       rw [LinearMap.mem_ker, (K.map f).orientedOutBoundary_succ] at hw
       have hc := LinearMap.congr_fun (invChain_comm_boundary K hf G r) w
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hw, map_zero] at hc
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hw, map_zero] at hc
       rw [LinearMap.mem_ker, K.orientedOutBoundary_succ]; exact hc
   let invH : (K.map f).OrientedHomology G q →ₗ[ℤ] K.OrientedHomology G q :=
     Submodule.mapQ _ _
@@ -449,13 +456,14 @@ private lemma iSupOrientedBoundarySum_comm_symm [DecidableEq ι]
       (iSupOrientedChainEquiv hdisj G (r + 1)).toLinearMap =
       (iSupOrientedChainEquiv hdisj G r).toLinearMap.comp (iSupOrientedBoundarySum L G r) :=
     DirectSum.linearMap_ext ℤ fun u ↦ LinearMap.ext fun x ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, iSupOrientedChainEquiv_lof,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, iSupOrientedChainEquiv_lof,
         iSupOrientedBoundarySum, DirectSum.toModule_lof]
       exact LinearMap.congr_fun (orientedBoundary_comp_orientedInclusionChainMap
         (le_iSup L u) G r) x
   refine LinearMap.ext fun y ↦ (iSupOrientedChainEquiv hdisj G r).injective ?_
   have hc := LinearMap.congr_fun hd_comm ((iSupOrientedChainEquiv hdisj G (r + 1)).symm y)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at hc ⊢
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.apply_symm_apply] at hc ⊢
   exact hc.symm
 
 private lemma iSupOrientedChainEquiv_symm_mem_ker [DecidableEq ι]
@@ -463,16 +471,17 @@ private lemma iSupOrientedChainEquiv_symm_mem_ker [DecidableEq ι]
     (hdisj : Pairwise fun u v ↦ Disjoint (L u).vertices (L v).vertices)
     (G : Type w) [AddCommGroup G] (q : ℕ)
     (z : LinearMap.ker ((⨆ u : ι, L u).orientedOutBoundary G q)) (u : ι) :
-    (iSupOrientedChainEquiv hdisj G q).symm z.1 u ∈
+    (iSupOrientedChainEquiv hdisj G q).symm z.val u ∈
       LinearMap.ker ((L u).orientedOutBoundary G q) := by
   cases q with
   | zero => exact LinearMap.mem_ker.mpr rfl
   | succ r =>
-    let zv : (⨆ i : ι, L i).OrientedChain G (r + 1) := z.1
-    have hzk : (⨆ i : ι, L i).orientedOutBoundary G (r + 1) zv = 0 := LinearMap.mem_ker.mp z.2
+    let zv : (⨆ i : ι, L i).OrientedChain G (r + 1) := z.val
+    have hzk : (⨆ i : ι, L i).orientedOutBoundary G (r + 1) zv = 0 :=
+        LinearMap.mem_ker.mp z.property
     rw [(⨆ i : ι, L i).orientedOutBoundary_succ] at hzk
     have hc := LinearMap.congr_fun (iSupOrientedBoundarySum_comm_symm hdisj G r) zv
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hzk, map_zero] at hc
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hzk, map_zero] at hc
     have hdu : iSupOrientedBoundarySum L G r
         ((iSupOrientedChainEquiv hdisj G (r + 1)).symm zv) u = 0 := by
       rw [show iSupOrientedBoundarySum L G r _ = 0 from hc]; rfl
@@ -486,10 +495,10 @@ private def iSupOrientedHomologyToSumFun [DecidableEq ι]
     (z : LinearMap.ker ((⨆ u : ι, L u).orientedOutBoundary G q)) :
     ⨁ u : ι, (L u).OrientedHomology G q := by
   classical
-  let w := (iSupOrientedChainEquiv hdisj G q).symm z.1
+  let w := (iSupOrientedChainEquiv hdisj G q).symm z.val
   exact DirectSum.mk (fun u ↦ (L u).OrientedHomology G q) w.support
     fun u ↦ Submodule.Quotient.mk
-      ⟨w u.1, iSupOrientedChainEquiv_symm_mem_ker hdisj G q z u.1⟩
+      ⟨w u.val, iSupOrientedChainEquiv_symm_mem_ker hdisj G q z u.val⟩
 
 private lemma iSupOrientedHomologyToSumFun_apply [DecidableEq ι]
     {L : ι → PreAbstractSimplicialComplex α}
@@ -497,16 +506,16 @@ private lemma iSupOrientedHomologyToSumFun_apply [DecidableEq ι]
     (G : Type w) [AddCommGroup G] (q : ℕ)
     (z : LinearMap.ker ((⨆ u : ι, L u).orientedOutBoundary G q)) (u : ι) :
     iSupOrientedHomologyToSumFun hdisj G q z u = Submodule.Quotient.mk
-      ⟨(iSupOrientedChainEquiv hdisj G q).symm z.1 u,
+      ⟨(iSupOrientedChainEquiv hdisj G q).symm z.val u,
         iSupOrientedChainEquiv_symm_mem_ker hdisj G q z u⟩ := by
   classical
   dsimp only [iSupOrientedHomologyToSumFun]
-  by_cases hu : u ∈ ((iSupOrientedChainEquiv hdisj G q).symm z.1).support
+  by_cases hu : u ∈ ((iSupOrientedChainEquiv hdisj G q).symm z.val).support
   · convert DirectSum.mk_apply_of_mem hu
   · convert DirectSum.mk_apply_of_notMem hu using 1
     apply (Submodule.Quotient.mk_eq_zero _).mpr
     rw [Submodule.mem_comap, Submodule.coe_subtype]
-    let w0 : (L u).OrientedChain G q := (iSupOrientedChainEquiv hdisj G q).symm z.1 u
+    let w0 : (L u).OrientedChain G q := (iSupOrientedChainEquiv hdisj G q).symm z.val u
     have hw0 : w0 = 0 := DFinsupp.notMem_support_iff.mp hu
     change w0 ∈ _; rw [hw0]; exact zero_mem _
 
@@ -527,9 +536,9 @@ private def iSupOrientedHomologyBwd [DecidableEq ι] {L : ι → PreAbstractSimp
         iSupOrientedHomologyToSumFun_apply, iSupOrientedHomologyToSumFun_apply,
         ← Submodule.Quotient.mk_add]
       refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
-      change ((iSupOrientedChainEquiv hdisj G q).symm (z₁.1 + z₂.1)) u =
-        ((iSupOrientedChainEquiv hdisj G q).symm z₁.1) u +
-          ((iSupOrientedChainEquiv hdisj G q).symm z₂.1) u
+      change ((iSupOrientedChainEquiv hdisj G q).symm (z₁.val + z₂.val)) u =
+        ((iSupOrientedChainEquiv hdisj G q).symm z₁.val) u +
+          ((iSupOrientedChainEquiv hdisj G q).symm z₂.val) u
       rw [map_add, DirectSum.add_apply]).toIntLinearMap
   Submodule.liftQ
     ((LinearMap.range (S.orientedBoundary G q)).comap
@@ -544,7 +553,7 @@ private def iSupOrientedHomologyBwd [DecidableEq ι] {L : ι → PreAbstractSimp
       rw [iSupOrientedHomologyToSumFun_apply, Submodule.Quotient.mk_eq_zero,
         Submodule.mem_comap, Submodule.coe_subtype, LinearMap.mem_range]
       have hc := LinearMap.congr_fun (iSupOrientedBoundarySum_comm_symm hdisj G q) y
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hc
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hc
       exact ⟨(iSupOrientedChainEquiv hdisj G (q + 1)).symm y u,
         by change (L u).orientedBoundary G q _ = _; rw [← iSupOrientedBoundarySum_apply, hc]⟩)
 
@@ -603,8 +612,8 @@ private lemma iSupOrientedHomology_right_inv [DecidableEq ι]
   have hq_sum : ∀ (s : Finset ι)
       (f : ι → LinearMap.ker ((⨆ i : ι, L i).orientedOutBoundary G q)),
       (∑ u ∈ s, (Submodule.Quotient.mk (f u) : (⨆ i : ι, L i).OrientedHomology G q)) =
-        Submodule.Quotient.mk ⟨∑ u ∈ s, (f u).1,
-          Submodule.sum_mem _ fun u _ ↦ (f u).2⟩ := fun s f ↦ by
+        Submodule.Quotient.mk ⟨∑ u ∈ s, (f u).val,
+          Submodule.sum_mem _ fun u _ ↦ (f u).property⟩ := fun s f ↦ by
     induction s using Finset.cons_induction with
     | empty => rfl
     | cons a s has ih =>
@@ -729,7 +738,7 @@ def iSupMapOrientedHomologyEquiv [DecidableEq ι] [DecidableEq α]
             DirectSum.lof ℤ ι (fun _ : ι ↦ K₀.OrientedHomology G q) u x := rfl
         rw [hlof_of]
         dsimp only [iSupMapOrientedHomologyFwd, iSupMapOrientedHomologyBwd]
-        rw [DirectSum.toModule_lof, LinearMap.comp_apply, LinearEquiv.coe_coe]
+        rw [DirectSum.toModule_lof, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
         have hlof : (iSupOrientedHomologyEquiv hdisj G q).symm
             (orientedInclusionHomologyMap (le_iSup (fun i ↦ K₀.map (ξ i)) u) G q
               (K₀.toImageOrientedHomologyEquiv (hξ u) G q x)) =
@@ -737,7 +746,7 @@ def iSupMapOrientedHomologyEquiv [DecidableEq ι] [DecidableEq α]
               (K₀.toImageOrientedHomologyEquiv (hξ u) G q x) := by
           apply (iSupOrientedHomologyEquiv hdisj G q).injective
           rw [LinearEquiv.apply_symm_apply, iSupOrientedHomologyEquiv_lof]
-        rw [hlof, DirectSum.toModule_lof, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        rw [hlof, DirectSum.toModule_lof, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           LinearEquiv.symm_apply_apply]
     right_inv := fun z ↦ by
       rw [LinearMap.toFun_eq_coe]
@@ -750,11 +759,11 @@ def iSupMapOrientedHomologyEquiv [DecidableEq ι] [DecidableEq α]
           (iSupOrientedHomologyEquiv hdisj G q).toLinearMap :=
         DirectSum.linearMap_ext ℤ fun u ↦ LinearMap.ext fun y ↦ by
           simp only [LinearMap.comp_apply, iSupMapOrientedHomologyFwd, stepInv,
-            DirectSum.toModule_lof, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+            DirectSum.toModule_lof, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
             iSupOrientedHomologyEquiv_lof]
       change ((iSupMapOrientedHomologyFwd K₀ hξ G q).comp stepInv)
           ((iSupOrientedHomologyEquiv hdisj G q).symm z) = z
-      rw [hcomp, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] }
+      rw [hcomp, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] }
 
 theorem iSupMapOrientedHomologyEquiv_lof [DecidableEq ι] [DecidableEq α]
     (K₀ : PreAbstractSimplicialComplex β) {ξ : ι → β → α}
@@ -769,7 +778,7 @@ theorem iSupMapOrientedHomologyEquiv_lof [DecidableEq ι] [DecidableEq α]
   change iSupMapOrientedHomologyFwd K₀ hξ G q
       (DirectSum.lof ℤ ι (fun _ : ι ↦ K₀.OrientedHomology G q) u x) = _
   dsimp only [iSupMapOrientedHomologyFwd]
-  rw [DirectSum.toModule_lof, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [DirectSum.toModule_lof, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     toImageOrientedHomologyEquiv_apply, orientedInclusionHomologyMap_eq_orientedHomologyMap,
     ← LinearMap.comp_apply, ← orientedHomologyMap_comp]
   congr 2; exact DFunLike.ext _ _ fun b ↦ by simp
@@ -830,19 +839,19 @@ theorem ker_orientedRelQuotientChainMap {K M : PreAbstractSimplicialComplex α} 
 finitely supported functions on `q`-faces of `K` outside `M`. -/
 def orientedRelChainEquivRelFaceCell [LinearOrder α] {K M : PreAbstractSimplicialComplex α}
     (hMK : M ≤ K) (G : Type w) [AddCommGroup G] (q : ℕ) :
-    OrientedRelChain K M hMK G q ≃ₗ[ℤ] ({c : K.FaceCell q // c.1.1 ∉ M} →₀ G) := by
+    OrientedRelChain K M hMK G q ≃ₗ[ℤ] ({c : K.FaceCell q // c.val.val ∉ M} →₀ G) := by
   classical
-  let proj : (K.FaceCell q →₀ G) →ₗ[ℤ] ({c : K.FaceCell q // c.1.1 ∉ M} →₀ G) :=
+  let proj : (K.FaceCell q →₀ G) →ₗ[ℤ] ({c : K.FaceCell q // c.val.val ∉ M} →₀ G) :=
     Finsupp.lsum ℤ fun c : K.FaceCell q ↦
-      if hc : c.1.1 ∉ M then
+      if hc : c.val.val ∉ M then
         { toFun := fun g ↦ Finsupp.single ⟨c, hc⟩ g, map_add' := Finsupp.single_add _,
           map_smul' := fun n g ↦ by simp [Finsupp.smul_single] }
       else 0
-  let toRel : K.OrientedChain G q →ₗ[ℤ] ({c : K.FaceCell q // c.1.1 ∉ M} →₀ G) :=
+  let toRel : K.OrientedChain G q →ₗ[ℤ] ({c : K.FaceCell q // c.val.val ∉ M} →₀ G) :=
     proj.comp (K.orientedChainEquivFaceCell G q).toLinearMap
   have hvan : LinearMap.range (orientedInclusionChainMap hMK G q) ≤ LinearMap.ker toRel := by
     rintro _ ⟨x, rfl⟩; rw [LinearMap.mem_ker]
-    dsimp only [toRel, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    dsimp only [toRel, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [orientedChainEquivFaceCell_orientedInclusionChainMap]
     generalize M.orientedChainEquivFaceCell G q x = y
     induction y using Finsupp.induction_linear with
@@ -850,15 +859,16 @@ def orientedRelChainEquivRelFaceCell [LinearOrder α] {K M : PreAbstractSimplici
     | add _ _ ih₁ ih₂ => rw [Finsupp.mapDomain_add, map_add, ih₁, ih₂, add_zero]
     | single d g =>
       rw [Finsupp.mapDomain_single]; dsimp only [proj]; rw [Finsupp.lsum_single]
-      have hdM : ¬ (⟨⟨d.1.1, hMK d.1.2⟩, d.2⟩ : K.FaceCell q).1.1 ∉ M := not_not.mpr d.1.2
+      have hdM : ¬ (⟨⟨d.val.val, hMK d.val.property⟩, d.property⟩ : K.FaceCell q).val.val ∉ M :=
+          not_not.mpr d.val.property
       rw [dite_eq_right_iff.mpr fun h ↦ False.elim (hdM h)]; rfl
-  let fwd : OrientedRelChain K M hMK G q →ₗ[ℤ] ({c : K.FaceCell q // c.1.1 ∉ M} →₀ G) :=
+  let fwd : OrientedRelChain K M hMK G q →ₗ[ℤ] ({c : K.FaceCell q // c.val.val ∉ M} →₀ G) :=
     Submodule.liftQ _ toRel hvan
-  let bwd : ({c : K.FaceCell q // c.1.1 ∉ M} →₀ G) →ₗ[ℤ] OrientedRelChain K M hMK G q :=
+  let bwd : ({c : K.FaceCell q // c.val.val ∉ M} →₀ G) →ₗ[ℤ] OrientedRelChain K M hMK G q :=
     Finsupp.lsum ℤ fun c ↦
       (orientedRelQuotientChainMap hMK G q).comp
         ((K.orientedChainEquivFaceCell G q).symm.toLinearMap.comp
-          ({ toFun := fun g ↦ Finsupp.single c.1 g
+          ({ toFun := fun g ↦ Finsupp.single c.val g
              map_add' := Finsupp.single_add _
              map_smul' := fun n g ↦ by simp [Finsupp.smul_single] } :
             G →ₗ[ℤ] (K.FaceCell q →₀ G)))
@@ -866,12 +876,12 @@ def orientedRelChainEquivRelFaceCell [LinearOrder α] {K M : PreAbstractSimplici
     (Finsupp.lhom_ext fun c g ↦ by
       simp only [LinearMap.comp_apply, LinearMap.id_apply]; dsimp only [bwd, fwd]
       rw [Finsupp.lsum_single]
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.coe_mk, AddHom.coe_mk,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_mk, AddHom.coe_mk,
         orientedRelQuotientChainMap, Submodule.mkQ_apply, Submodule.liftQ_apply]
       dsimp only [toRel]
-      rw [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
       dsimp only [proj]; rw [Finsupp.lsum_single]; split_ifs with hc
-      · exact False.elim (c.2 hc)
+      · exact False.elim (c.property hc)
       · rfl)
     (Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by
       simp only [LinearMap.comp_apply, LinearMap.id_apply]
@@ -881,14 +891,14 @@ def orientedRelChainEquivRelFaceCell [LinearOrder α] {K M : PreAbstractSimplici
       | zero => rw [map_zero, map_zero, map_zero, map_zero]
       | add _ _ ih₁ ih₂ => simp only [map_add, ih₁, ih₂]
       | single c g =>
-        by_cases hc : c.1.1 ∉ M
+        by_cases hc : c.val.val ∉ M
         · dsimp only [fwd, bwd]; rw [Submodule.mkQ_apply, Submodule.liftQ_apply]; dsimp only [toRel]
-          rw [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+          rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
           dsimp only [proj]; rw [Finsupp.lsum_single]; split_ifs
           change (Finsupp.lsum ℤ _ : _ →ₗ[ℤ] _)
-            (Finsupp.single (⟨c, hc⟩ : {c : K.FaceCell q // c.1.1 ∉ M}) g) = _
+            (Finsupp.single (⟨c, hc⟩ : {c : K.FaceCell q // c.val.val ∉ M}) g) = _
           rw [Finsupp.lsum_single]; rfl
-        · let cM : M.FaceCell q := ⟨⟨c.1.1, Decidable.of_not_not hc⟩, c.2⟩
+        · let cM : M.FaceCell q := ⟨⟨c.val.val, Decidable.of_not_not hc⟩, c.property⟩
           have himg : (K.orientedChainEquivFaceCell G q).symm (Finsupp.single c g) =
               orientedInclusionChainMap hMK G q
                 ((M.orientedChainEquivFaceCell G q).symm (Finsupp.single cM g)) := by
@@ -907,8 +917,8 @@ theorem subsingleton_orientedRelChain_of_forall_mem {K M : PreAbstractSimplicial
     (hmem : ∀ σ ∈ K, σ.card = q + 1 → σ ∈ M) :
     Subsingleton (OrientedRelChain K M hMK G q) := by
   let _ : LinearOrder α := IsWellOrder.linearOrder WellOrderingRel
-  have _ : IsEmpty {c : K.FaceCell q // c.1.1 ∉ M} :=
-    ⟨fun c ↦ c.2 (hmem c.1.1.1 c.1.1.2 c.1.2)⟩
+  have _ : IsEmpty {c : K.FaceCell q // c.val.val ∉ M} :=
+    ⟨fun c ↦ c.property (hmem c.val.val.val c.val.val.property c.val.property)⟩
   exact (orientedRelChainEquivRelFaceCell hMK G q).toEquiv.subsingleton
 /-- When `M` and `K` have the same active vertex set, `C_0(K, M; G) = 0`. -/
 theorem subsingleton_orientedRelChain_zero_of_vertices_eq {K M : PreAbstractSimplicialComplex α}
@@ -1024,18 +1034,18 @@ def orientedRelQuotientHomologyMap {K M : PreAbstractSimplicialComplex α} (hMK 
     (hMK : M ≤ K) (G : Type w) [AddCommGroup G] (q : ℕ)
     (z : LinearMap.ker (K.orientedOutBoundary G q)) :
     orientedRelQuotientHomologyMap hMK G q (Submodule.Quotient.mk z) =
-      Submodule.Quotient.mk ⟨orientedRelQuotientChainMap hMK G q z.1,
-        map_mem_ker_orientedRelOutBoundary hMK G z.2⟩ := by rfl
+      Submodule.Quotient.mk ⟨orientedRelQuotientChainMap hMK G q z.val,
+        map_mem_ker_orientedRelOutBoundary hMK G z.property⟩ := by rfl
 
 private lemma relCycle_lift_exists {K M : PreAbstractSimplicialComplex α} (hMK : M ≤ K)
     (G : Type w) [AddCommGroup G] {q : ℕ}
     (z : LinearMap.ker (orientedRelOutBoundary hMK G (q + 1))) :
     ∃ (c : K.OrientedChain G (q + 1)) (m : M.OrientedChain G q),
-      orientedRelQuotientChainMap hMK G (q + 1) c = z.1 ∧
+      orientedRelQuotientChainMap hMK G (q + 1) c = z.val ∧
         K.orientedBoundary G q c = orientedInclusionChainMap hMK G q m ∧
         m ∈ LinearMap.ker (M.orientedOutBoundary G q) := by
-  obtain ⟨c, hc⟩ := orientedRelQuotientChainMap_surjective hMK G (q + 1) z.1
-  have hz_ker : orientedRelBoundary hMK G q z.1 = 0 := LinearMap.mem_ker.mp z.2
+  obtain ⟨c, hc⟩ := orientedRelQuotientChainMap_surjective hMK G (q + 1) z.val
+  have hz_ker : orientedRelBoundary hMK G q z.val = 0 := LinearMap.mem_ker.mp z.property
   rw [← hc, orientedRelBoundary_mk] at hz_ker
   have hmem : K.orientedBoundary G q c ∈ LinearMap.range (orientedInclusionChainMap hMK G q) := by
     rw [← ker_orientedRelQuotientChainMap]; exact LinearMap.mem_ker.mpr hz_ker
@@ -1087,7 +1097,7 @@ private lemma relCycleLiftHomology_eq {K M : PreAbstractSimplicialComplex α} (h
     (G : Type w) [AddCommGroup G] {q : ℕ}
     (z : LinearMap.ker (orientedRelOutBoundary hMK G (q + 1)))
     {c : K.OrientedChain G (q + 1)} {m : M.OrientedChain G q}
-    (hc : orientedRelQuotientChainMap hMK G (q + 1) c = z.1)
+    (hc : orientedRelQuotientChainMap hMK G (q + 1) c = z.val)
     (hb : K.orientedBoundary G q c = orientedInclusionChainMap hMK G q m)
     (hm : m ∈ LinearMap.ker (M.orientedOutBoundary G q)) :
     relCycleLiftHomology hMK G z = Submodule.Quotient.mk ⟨m, hm⟩ := by
@@ -1107,7 +1117,7 @@ def orientedConnectingHomologyMap {K M : PreAbstractSimplicialComplex α} (hMK :
         rw [relCycleLiftHomology_eq hMK G z₁ hc₁ hb₁ hm₁,
           relCycleLiftHomology_eq hMK G z₂ hc₂ hb₂ hm₂, ← Submodule.Quotient.mk_add]
         exact relCycleLiftHomology_eq hMK G (z₁ + z₂) (c := c₁ + c₂) (m := m₁ + m₂)
-          (by change _ = z₁.1 + z₂.1; rw [map_add, hc₁, hc₂])
+          (by change _ = z₁.val + z₂.val; rw [map_add, hc₁, hc₂])
           (by rw [map_add, hb₁, hb₂, ← map_add])
           (Submodule.add_mem _ hm₁ hm₂)
       map_smul' := fun n z ↦ by
@@ -1115,7 +1125,7 @@ def orientedConnectingHomologyMap {K M : PreAbstractSimplicialComplex α} (hMK :
         rw [RingHom.id_apply, relCycleLiftHomology_eq hMK G z hc hb hm,
           ← Submodule.Quotient.mk_smul]
         exact relCycleLiftHomology_eq hMK G (n • z) (c := n • c) (m := n • m)
-          (by change _ = n • z.1; rw [map_smul, hc])
+          (by change _ = n • z.val; rw [map_smul, hc])
           (by rw [map_smul, hb, ← map_smul])
           (Submodule.smul_mem _ n hm) }
   Submodule.liftQ _ onCycles (fun ⟨z, hz⟩ hzb ↦ by
@@ -1133,7 +1143,7 @@ theorem orientedConnectingHomologyMap_mk_of_lift {K M : PreAbstractSimplicialCom
     (hMK : M ≤ K) (G : Type w) [AddCommGroup G] {q : ℕ}
     (z : LinearMap.ker (orientedRelOutBoundary hMK G (q + 1)))
     {c : K.OrientedChain G (q + 1)} {m : M.OrientedChain G q}
-    (hc : orientedRelQuotientChainMap hMK G (q + 1) c = z.1)
+    (hc : orientedRelQuotientChainMap hMK G (q + 1) c = z.val)
     (hb : K.orientedBoundary G q c = orientedInclusionChainMap hMK G q m)
     (hm : m ∈ LinearMap.ker (M.orientedOutBoundary G q)) :
     orientedConnectingHomologyMap hMK G q (Submodule.Quotient.mk z) =
@@ -1285,10 +1295,10 @@ def orientedRelHomologyOneEquivEdgesOfVerticesEqOfCardLeTwo [LinearOrder α]
     (hdim : ∀ σ ∈ K, σ.card ≤ 2) (G : Type w) [AddCommGroup G] :
     OrientedRelHomology K M hMK G 1 ≃ₗ[ℤ]
       ({e : Finset α // (e ∈ K ∧ e ∉ M) ∧ e.card = 2} →₀ G) :=
-  let idxEquiv : {c : K.FaceCell 1 // c.1.1 ∉ M} ≃
+  let idxEquiv : {c : K.FaceCell 1 // c.val.val ∉ M} ≃
       {e : Finset α // (e ∈ K ∧ e ∉ M) ∧ e.card = 2} :=
-    { toFun := fun c ↦ ⟨c.1.1.1, ⟨c.1.1.2, c.2⟩, c.1.2⟩
-      invFun := fun e ↦ ⟨⟨⟨e.1, e.2.1.1⟩, e.2.2⟩, e.2.1.2⟩
+    { toFun := fun c ↦ ⟨c.val.val.val, ⟨c.val.val.property, c.property⟩, c.val.property⟩
+      invFun := fun e ↦ ⟨⟨⟨e.val, e.property.1.1⟩, e.property.2⟩, e.property.1.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   (orientedRelHomologyOneEquivRelChainOfVerticesEqOfCardLeTwo hMK hV hdim G).trans
@@ -1329,11 +1339,11 @@ private theorem finrank_eq_ker_add_of_surjective_free {E Q : Type*} [AddCommGrou
   obtain ⟨s, hs⟩ := LinearMap.exists_rightInverse_of_surjective f (LinearMap.range_eq_top.mpr hf)
   have hs_apply : ∀ q : Q, f (s q) = q := LinearMap.congr_fun hs
   let e : (LinearMap.ker f × Q) ≃ₗ[ℤ] E :=
-    { toFun := fun p ↦ p.1.1 + s p.2
+    { toFun := fun p ↦ p.1.val + s p.2
       invFun := fun x ↦ (⟨x - s (f x), by rw [LinearMap.mem_ker, map_sub, hs_apply, sub_self]⟩,
         f x)
       left_inv := fun ⟨k, q⟩ ↦ by
-        have hk : f k.1 = 0 := LinearMap.mem_ker.mp k.2
+        have hk : f k.val = 0 := LinearMap.mem_ker.mp k.property
         ext <;> simp [hk, hs_apply]
       right_inv := fun x ↦ sub_add_cancel x (s (f x))
       map_add' := fun p₁ p₂ ↦ by

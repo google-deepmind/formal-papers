@@ -177,7 +177,7 @@ instance instPartialOrder : PartialOrder (SubsemilatticeInf Y) :=
 
 /-- Restricted binary infimum on a `SubsemilatticeInf`. -/
 instance instMinCoe (S : SubsemilatticeInf Y) : Min S :=
-  ⟨fun a b ↦ ⟨a.1 ⊓ b.1, S.infClosed a.2 b.2⟩⟩
+  ⟨fun a b ↦ ⟨a.val ⊓ b.val, S.infClosed a.property b.property⟩⟩
 
 /-- Induced `SemilatticeInf` structure on a `SubsemilatticeInf`. -/
 instance instSemilatticeInfCoe (S : SubsemilatticeInf Y) : SemilatticeInf S :=
@@ -241,12 +241,12 @@ theorem ncard_closure_le {F : Set Y} (hF : F.Finite) :
   classical
   obtain ⟨s, rfl⟩ := hF.exists_finset_coe; rw [coe_closure, Set.ncard_coe_finset]
   let P := {t ∈ s.powerset | t.Nonempty}
-  let img := P.attach.image fun t ↦ t.1.inf' (Finset.mem_filter.mp t.2).2 id
+  let img := P.attach.image fun t ↦ t.val.inf' (Finset.mem_filter.mp t.property).2 id
   have hsub : infClosure (s : Set Y) ⊆ img := by
     rintro _ ⟨t, ht, hts, rfl⟩; refine Finset.mem_coe.mpr (Finset.mem_image.mpr ?_)
     exact ⟨⟨t, Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (by simpa using hts), ht⟩⟩,
       Finset.mem_attach _ _, rfl⟩
-  have hP : P = s.powerset.erase ∅ := by ext; simp [P, Finset.nonempty_iff_ne_empty, and_comm]
+  have hP : P = s.powerset.erase ∅ := by ext; simp [P, and_comm]
   calc (infClosure (s : Set Y)).ncard
       ≤ (img : Set Y).ncard := Set.ncard_le_ncard hsub img.finite_toSet
     _ ≤ P.attach.card := (Set.ncard_coe_finset img).le.trans Finset.card_image_le
@@ -497,21 +497,21 @@ theorem isHomogeneousSemilattice_iff_isUltrahomogeneous {Y : Type*} [Semilattice
     have hEqS : A.equivSubstructure = S := SubsemilatticeInf.equivSubstructure.apply_symm_apply S
     have : Finite A := SubsemilatticeInf.fg_equivSubstructure_iff.mp (hEqS.symm ▸ hFG)
     let eAS : A ↪[Language.semilatticeInf] S :=
-      ⟨⟨fun x ↦ ⟨x.1, x.2⟩, fun _ _ h ↦ Subtype.ext (congrArg Subtype.val h)⟩,
+      ⟨⟨fun x ↦ ⟨x.val, x.property⟩, fun _ _ h ↦ Subtype.ext (congrArg Subtype.val h)⟩,
         fun F _ ↦ by cases F; rfl, fun r _ ↦ r.elim⟩
     let fInf : A ↪ₘ Y := InfEmbedding.equivFirstOrderEmbedding.symm (f.comp eAS)
     have : Finite fInf.toInfHom.range := (Set.finite_range fInf).to_subtype
     obtain ⟨σ, hσ⟩ := hHom A fInf.toInfHom.range fInf.equivRange
     exact ⟨OrderIso.equivFirstOrderEquiv σ, Language.Embedding.ext fun x ↦
-      (hσ ⟨x.1, x.2⟩).symm⟩
+      (hσ ⟨x.val, x.property⟩).symm⟩
   · have hFG : A.equivSubstructure.FG := SubsemilatticeInf.fg_equivSubstructure_iff.mpr ‹Finite A›
     let eSub : A.equivSubstructure ↪[Language.semilatticeInf] A :=
-      ⟨⟨fun x ↦ ⟨x.1, x.2⟩, fun _ _ h ↦ Subtype.ext (congrArg Subtype.val h)⟩,
+      ⟨⟨fun x ↦ ⟨x.val, x.property⟩, fun _ _ h ↦ Subtype.ext (congrArg Subtype.val h)⟩,
         fun F _ ↦ by cases F; rfl, fun r _ ↦ r.elim⟩
     obtain ⟨g, hg⟩ := hUltra A.equivSubstructure hFG
       ((InfEmbedding.equivFirstOrderEmbedding (φ.toInfEmbedding.trans B.subtype)).comp eSub)
     exact ⟨OrderIso.equivFirstOrderEquiv.symm g,
-      fun a ↦ (DFunLike.congr_fun hg ⟨a.1, a.2⟩).symm⟩
+      fun a ↦ (DFunLike.congr_fun hg ⟨a.val, a.property⟩).symm⟩
 
 /-- Order-isomorphic meet-semilattices are homogeneous simultaneously. -/
 theorem OrderIso.isHomogeneousSemilattice_iff {Y Z : Type*} [SemilatticeInf Y] [SemilatticeInf Z]
@@ -545,9 +545,9 @@ theorem isHomogeneousSemilattice_of_countable_denseLinearOrder (M : Type*) [Line
     rcases (F a).prop with ⟨f, hf, ha⟩; rcases (G b).prop with ⟨g, hg, hb⟩
     rcases I.directed _ hf _ hg with ⟨m, -, fm, gm⟩
     exact m.prop (a, _) (fm ha) (_, b) (gm hb)), fun a ↦ ?_⟩
-  rcases (F a.1).prop with ⟨f, hf, ha⟩
+  rcases (F a.val).prop with ⟨f, hf, ha⟩
   rcases I.directed _ hf _ (Order.mem_idealOfCofinals p₀ tc) with ⟨m, -, fm, p₀m⟩
-  have hcmp := m.prop (a.1, (F a.1).val) (fm ha) (a.1, (φ a).1)
+  have hcmp := m.prop (a.val, (F a.val).val) (fm ha) (a.val, (φ a).val)
     (p₀m (Finset.mem_image.mpr ⟨a, Finset.mem_univ a, rfl⟩))
   rw [cmp_self_eq_eq] at hcmp; dsimp [cmp, cmpUsing] at hcmp; split_ifs at hcmp
   exact le_antisymm (not_lt.mp ‹_›) (not_lt.mp ‹_›)
@@ -638,8 +638,8 @@ theorem exists_orderIso_apply_eq (hY : IsHomogeneousSemilattice Y) (a b : Y) :
   have : Finite B := (finite_singleton b).to_subtype
   let φ : A ≃o B := ⟨⟨fun _ ↦ ⟨b, rfl⟩, fun _ ↦ ⟨a, rfl⟩, fun ⟨_, hx⟩ ↦ Subtype.ext hx.symm,
     fun ⟨_, hy⟩ ↦ Subtype.ext hy.symm⟩, fun {x y} ↦ by
-      have hx : x.1 = a := x.2
-      simp [← Subtype.coe_le_coe, hx, show y.1 = a from y.2]⟩
+      have hx : x.val = a := x.property
+      simp [← Subtype.coe_le_coe, hx, show y.val = a from y.property]⟩
   obtain ⟨σ, hσ⟩ := hY A B φ; exact ⟨σ, hσ ⟨a, rfl⟩⟩
 
 /-- Strict 2-chain transitivity on a homogeneous meet-semilattice. -/
@@ -648,8 +648,8 @@ theorem exists_orderIso_of_lt_of_lt (hY : IsHomogeneousSemilattice Y) {β₁ α�
   classical
   let A := SubsemilatticeInf.ofLt h₁; let B := SubsemilatticeInf.ofLt h₂
   let φ : A ≃o B :=
-    { toFun := fun x ↦ if x.1 = β₁ then ⟨β₂, .inl rfl⟩ else ⟨α₂, .inr rfl⟩
-      invFun := fun y ↦ if y.1 = β₂ then ⟨β₁, .inl rfl⟩ else ⟨α₁, .inr rfl⟩
+    { toFun := fun x ↦ if x.val = β₁ then ⟨β₂, .inl rfl⟩ else ⟨α₂, .inr rfl⟩
+      invFun := fun y ↦ if y.val = β₂ then ⟨β₁, .inl rfl⟩ else ⟨α₁, .inr rfl⟩
       left_inv := by rintro ⟨_, rfl | rfl⟩ <;> simp [h₁.ne', h₂.ne']
       right_inv := by rintro ⟨_, rfl | rfl⟩ <;> simp [h₁.ne', h₂.ne']
       map_rel_iff' := by
@@ -675,10 +675,10 @@ theorem exists_orderIso_of_incomparable (hY : IsHomogeneousSemilattice Y) {α₁
   have hnα₂ : ¬ α₂ ≤ α₂ ⊓ γ₂ := fun h ↦ h₂l (h.trans inf_le_right)
   have hnγ₂ : ¬ γ₂ ≤ α₂ ⊓ γ₂ := fun h ↦ h₂r (h.trans inf_le_left)
   let φ : A ≃o B :=
-    { toFun := fun x ↦ if x.1 = α₁ then ⟨α₂, .inr (.inl rfl)⟩
-        else if x.1 = γ₁ then ⟨γ₂, .inr (.inr rfl)⟩ else ⟨α₂ ⊓ γ₂, .inl rfl⟩
-      invFun := fun y ↦ if y.1 = α₂ then ⟨α₁, .inr (.inl rfl)⟩
-        else if y.1 = γ₂ then ⟨γ₁, .inr (.inr rfl)⟩ else ⟨α₁ ⊓ γ₁, .inl rfl⟩
+    { toFun := fun x ↦ if x.val = α₁ then ⟨α₂, .inr (.inl rfl)⟩
+        else if x.val = γ₁ then ⟨γ₂, .inr (.inr rfl)⟩ else ⟨α₂ ⊓ γ₂, .inl rfl⟩
+      invFun := fun y ↦ if y.val = α₂ then ⟨α₁, .inr (.inl rfl)⟩
+        else if y.val = γ₂ then ⟨γ₁, .inr (.inr rfl)⟩ else ⟨α₁ ⊓ γ₁, .inl rfl⟩
       left_inv := by
         rintro ⟨_, rfl | rfl | rfl⟩ <;>
           simp [hα₁m.symm, hγ₁m.symm, hα₁γ₁.symm, hα₂m.symm, hγ₂m.symm, hα₂γ₂.symm]
@@ -858,15 +858,15 @@ theorem InfEmbedding.exists_amalgamation_finite.{w} {A : Type*} {B₁ B₂ : Typ
   let mkR : B₂ → I := fun x ↦ ⟨(InfFilter.mapEmbedding e₁
     (InfFilter.comap e₂.toInfHom (InfFilter.principal x)), InfFilter.principal x),
     InfFilter.comap_mapEmbedding e₁ _⟩
-  let f₁ : B₁ ↪ₘ Set I := ⟨fun b₁ ↦ {p : I | b₁ ∈ p.1.1}, fun _ _ ↦ Set.ext fun p ↦
-    ⟨fun h ↦ ⟨p.1.1.upper' inf_le_left h, p.1.1.upper' inf_le_right h⟩,
-      fun ⟨hx, hy⟩ ↦ p.1.1.infClosed' hx hy⟩, fun x y hxy ↦ le_antisymm
+  let f₁ : B₁ ↪ₘ Set I := ⟨fun b₁ ↦ {p : I | b₁ ∈ p.val.1}, fun _ _ ↦ Set.ext fun p ↦
+    ⟨fun h ↦ ⟨p.val.1.upper' inf_le_left h, p.val.1.upper' inf_le_right h⟩,
+      fun ⟨hx, hy⟩ ↦ p.val.1.infClosed' hx hy⟩, fun x y hxy ↦ le_antisymm
       ((Set.ext_iff.mp hxy (mkL x)).mp le_rfl) ((Set.ext_iff.mp hxy (mkL y)).mpr le_rfl)⟩
-  let f₂ : B₂ ↪ₘ Set I := ⟨fun b₂ ↦ {p : I | b₂ ∈ p.1.2}, fun _ _ ↦ Set.ext fun p ↦
-    ⟨fun h ↦ ⟨p.1.2.upper' inf_le_left h, p.1.2.upper' inf_le_right h⟩,
-      fun ⟨hx, hy⟩ ↦ p.1.2.infClosed' hx hy⟩, fun x y hxy ↦ le_antisymm
+  let f₂ : B₂ ↪ₘ Set I := ⟨fun b₂ ↦ {p : I | b₂ ∈ p.val.2}, fun _ _ ↦ Set.ext fun p ↦
+    ⟨fun h ↦ ⟨p.val.2.upper' inf_le_left h, p.val.2.upper' inf_le_right h⟩,
+      fun ⟨hx, hy⟩ ↦ p.val.2.infClosed' hx hy⟩, fun x y hxy ↦ le_antisymm
       ((Set.ext_iff.mp hxy (mkR x)).mp le_rfl) ((Set.ext_iff.mp hxy (mkR y)).mpr le_rfl)⟩
   exact ⟨Set I, inferInstance, inferInstance, ⟨∅⟩, f₁, f₂,
-    InfEmbedding.ext (funext fun a ↦ Set.ext fun p : I ↦ SetLike.ext_iff.mp p.2 a)⟩
+    InfEmbedding.ext (funext fun a ↦ Set.ext fun p : I ↦ SetLike.ext_iff.mp p.property a)⟩
 
 end JointEmbeddingAndFilterAmalgamation

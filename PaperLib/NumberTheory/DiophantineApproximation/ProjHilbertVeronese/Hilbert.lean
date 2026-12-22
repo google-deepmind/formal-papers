@@ -3,7 +3,12 @@ module
 public import PaperLib.AlgebraicGeometry.Real.GradedQuadratic
 public import Mathlib.Topology.Algebra.Order.Field
 
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Asymptotic Hilbert Dimension, Degree, and Field-Isomorphism Transport
@@ -32,6 +37,11 @@ hypersurfaces, and field-isomorphism transport across `MvPolynomial.mapEquiv`.
 - **Field-isomorphism transport (`MvPolynomial`)**:
   `isHomogeneous_ideal_map_mapEquiv`, `hilbertFunction_map_mapEquiv`,
   `hasHilbertDimDeg_map_mapEquiv`, `hasAsymptoticDegreeAtLeast_map_mapEquiv`.
+
+## References
+
+* J. Neves, G. Varejão, *Degree and regularity of Eulerian ideals of hypergraphs*,
+  arXiv:2202.07000 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,21 +89,21 @@ theorem hilbertFunction_span_singleton {σ K : Type*} [Field K] [Fintype σ] {e 
   · let mulF : homogeneousSubmodule σ K (t - e) →ₗ[K]
         idealHomogeneousSubmodule (Ideal.span {f}) t :=
       { toFun := fun g ↦
-          ⟨⟨g.1 * f, by
-              have hmul := ((mem_homogeneousSubmodule (t - e) g.1).mp g.2).mul hf
+          ⟨⟨g.val * f, by
+              have hmul := ((mem_homogeneousSubmodule (t - e) g.val).mp g.property).mul hf
               rwa [Nat.sub_add_cancel het] at hmul⟩,
-            Ideal.mem_span_singleton.mpr ⟨g.1, mul_comm g.1 f⟩⟩
-        map_add' := fun a b ↦ Subtype.ext (Subtype.ext (add_mul a.1 b.1 f))
-        map_smul' := fun c a ↦ Subtype.ext (Subtype.ext (smul_mul_assoc c a.1 f)) }
+            Ideal.mem_span_singleton.mpr ⟨g.val, mul_comm g.val f⟩⟩
+        map_add' := fun a b ↦ Subtype.ext (Subtype.ext (add_mul a.val b.val f))
+        map_smul' := fun c a ↦ Subtype.ext (Subtype.ext (smul_mul_assoc c a.val f)) }
     have hbij : Function.Bijective mulF := by
       refine ⟨fun a b hab ↦ Subtype.ext (mul_right_cancel₀ hf0
-        (congrArg (fun z ↦ (z.1 : MvPolynomial σ K)) hab)), fun y ↦ ?_⟩
+        (congrArg (fun z ↦ (z.val : MvPolynomial σ K)) hab)), fun y ↦ ?_⟩
       obtain ⟨q, hq⟩ := Ideal.mem_span_singleton.mp
-        ((mem_idealHomogeneousSubmodule_iff (Ideal.span {f}) t y.1).mp y.2)
+        ((mem_idealHomogeneousSubmodule_iff (Ideal.span {f}) t y.val).mp y.property)
       refine ⟨⟨homogeneousComponent (t - e) q, homogeneousComponent_mem (t - e) q⟩,
         Subtype.ext (Subtype.ext ?_)⟩
       have hcomp := congrArg (homogeneousComponent t) hq
-      rw [homogeneousComponent_eq_self ((mem_homogeneousSubmodule t _).mp y.1.2),
+      rw [homogeneousComponent_eq_self ((mem_homogeneousSubmodule t _).mp y.val.property),
         mul_comm f q, hf.homogeneousComponent_mul_right q t] at hcomp
       simp only [het, ↓reduceIte] at hcomp
       exact hcomp.symm
@@ -497,7 +507,7 @@ theorem hilbertFunction_map_mapEquiv (e : K ≃+* L) (I : Ideal (MvPolynomial σ
       rw [mem_idealHomogeneousSubmodule_iff, Ideal.mem_map_iff_of_surjective
         (MvPolynomial.mapEquiv σ e).toRingHom (MvPolynomial.mapEquiv σ e).surjective] at hg
       rcases hg with ⟨F, hFI, hEq⟩
-      have hF : MvPolynomial.map e.symm.toRingHom g.1 = F :=
+      have hF : MvPolynomial.map e.symm.toRingHom g.val = F :=
         hEq ▸ (MvPolynomial.mapEquiv σ e).symm_apply_apply F
       exact hF ▸ hFI
   have hleft : ∀ x, ψ (φ x) = x := fun x ↦ by
@@ -505,13 +515,13 @@ theorem hilbertFunction_map_mapEquiv (e : K ≃+* L) (I : Ideal (MvPolynomial σ
     change ψ0 (TauCeti.mapHomogeneousSubmodule e.toRingHom t f) = mkGradedQuotient I t f
     dsimp only [ψ0, LinearMap.comp_apply]
     congr 1; apply Subtype.ext; simp only [TauCeti.coe_mapHomogeneousSubmodule_apply]
-    exact (MvPolynomial.mapEquiv σ e).symm_apply_apply f.1
+    exact (MvPolynomial.mapEquiv σ e).symm_apply_apply f.val
   have hright : ∀ y, φ (ψ y) = y := fun y ↦ by
     obtain ⟨g, rfl⟩ := mkGradedQuotient_surjective I' t y
     change φ0 (TauCeti.mapHomogeneousSubmodule e.symm.toRingHom t g) = mkGradedQuotient I' t g
     dsimp only [φ0, LinearMap.comp_apply]
     congr 1; apply Subtype.ext; simp only [TauCeti.coe_mapHomogeneousSubmodule_apply]
-    exact (MvPolynomial.mapEquiv σ e).apply_symm_apply g.1
+    exact (MvPolynomial.mapEquiv σ e).apply_symm_apply g.val
   exact (finrank_eq_of_semilinear_inv φ ψ hleft hright).symm
 
 /-- Pushforward along `MvPolynomial.mapEquiv σ e` preserves `HasHilbertDimDeg` for every field

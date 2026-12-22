@@ -31,6 +31,11 @@ bounds force intercalate matrices to embed into elementary abelian `2`-groups:
 * `Matrix.five_by_five_colorCount_ge_eight`: every `5 × 5` intercalate matrix has `8 ≤ colorCount`.
 * `Matrix.colorCount_dyadicIntercalateMatrix_ten_sixteen`: any `10 × 10` dyadic intercalate matrix
   in `Fin 16` uses all `16` colors.
+
+## References
+
+* Jun Zhu, *On a Conjecture of D. B. Shapiro*, arXiv:2606.10391 (2026) (source licensed under
+  CC0 1.0).
 -/
 
 public section

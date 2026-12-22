@@ -19,7 +19,8 @@ import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Connection
 import PaperLib.Analysis.SpecialFunctions.VerticalStirling
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.Probability.Distributions.Gamma.Cdf
@@ -52,6 +53,12 @@ communications and the product of independent central chi-squared variables scal
   `ProbabilityTheory.HasLaw.mul_gammaMeasure_one`.
 - `ProbabilityTheory.integrable_rpow_gammaProductMeasure_iff`,
   `ProbabilityTheory.integral_rpow_gammaProductMeasure`.
+
+## References
+
+* Thanh Luan Nguyen, Georges Kaddoum, Tri Nhu Do, Zygmunt J. Haas, *Ground-to-UAV and
+  RIS-assisted UAV-to-Ground Communication Under Channel Aging: Statistical Characterization and
+  Outage Performance*, arXiv:2408.00600 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -525,7 +532,7 @@ theorem integrable_gammaProductPDFReal {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     Integrable (gammaProductPDFReal a b) := by
   have : IsProbabilityMeasure (gammaProductMeasure a b) :=
     isProbabilityMeasure_gammaProductMeasure ha hb
-  exact TauCeti.Probability.integrable_of_eq_withDensity
+  exact TauCeti.MeasureTheory.integrable_of_eq_withDensity
     (gammaProductMeasure_eq_withDensity ha hb)
     (measurable_gammaProductPDFReal a b).aemeasurable
     (ae_of_all _ (gammaProductPDFReal_nonneg a b))
@@ -535,7 +542,7 @@ theorem integral_gammaProductPDFReal {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     ∫ x : ℝ, gammaProductPDFReal a b x = 1 := by
   have : IsProbabilityMeasure (gammaProductMeasure a b) :=
     isProbabilityMeasure_gammaProductMeasure ha hb
-  have h := TauCeti.Probability.integral_withDensity_ofReal (μ := volume)
+  have h := TauCeti.MeasureTheory.integral_withDensity_ofReal (μ := volume)
     (measurable_gammaProductPDFReal a b).aemeasurable
     (ae_of_all _ (gammaProductPDFReal_nonneg a b)) (fun _ : ℝ ↦ (1 : ℝ))
   simp only [smul_eq_mul, mul_one] at h
@@ -550,8 +557,7 @@ theorem hasPDF_of_hasLaw_gammaProductMeasure {Ω : Type*} [MeasurableSpace Ω] {
     {X : Ω → ℝ} {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
     (hX : HasLaw X (gammaProductMeasure a b) P) : HasPDF X P := by
   rw [gammaProductMeasure_eq_withDensity ha hb] at hX
-  exact TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-    (measurable_gammaProductPDF a b).aemeasurable hX
+  exact hX.hasPDF (measurable_gammaProductPDF a b).aemeasurable
 
 /-- The Lebesgue PDF of a random variable with law `gammaProductMeasure a b` agrees almost
 everywhere with `gammaProductPDF a b`. -/
@@ -560,8 +566,7 @@ theorem pdf_eq_gammaProductPDF_of_hasLaw_gammaProductMeasure {Ω : Type*} [Measu
     (hX : HasLaw X (gammaProductMeasure a b) P) :
     pdf X P =ᵐ[volume] gammaProductPDF a b := by
   rw [gammaProductMeasure_eq_withDensity ha hb] at hX
-  exact TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
-    (measurable_gammaProductPDF a b).aemeasurable hX
+  exact hX.pdf_eq (measurable_gammaProductPDF a b).aemeasurable
 
 /-- The product of two independent standard Gamma random variables has law
 `gammaProductMeasure a b`. -/

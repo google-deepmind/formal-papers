@@ -66,6 +66,8 @@ over $K$ under standard Lean axioms:
   261, Ch. 5, ISBN 3-540-12546-9.
 * [J. W. S. Cassels, *Local Fields*][cassels1986local] (1986), London Mathematical Society Student
   Texts, Ch. 2–3, doi:10.1017/cbo9781139171885.
+* Patrick Erik Bradley, Ángel Morán Ledezma, *Hearing the Serre invariant of a compact $p$-adic
+  analytic manifold*, arXiv:2511.20631 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,18 +135,18 @@ theorem exists_chartBall_partition_of_compact (n : ℕ) (X : Type v)
     exact (chartAt (Fin n → K) y).left_inv (mem_chart_source _ y)⟩
   obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover V hV_open hcover
   let M := s.card
-  let xs : Fin M → X := fun i ↦ (s.equivFin.symm i).1
+  let xs : Fin M → X := fun i ↦ (s.equivFin.symm i).val
   have hxs_union : (⋃ i : Fin M, V (xs i)) = Set.univ := by
     refine eq_univ_iff_forall.mpr fun y ↦ ?_
     have hy : y ∈ ⋃ x ∈ s, V x := hs (mem_univ y)
     obtain ⟨x, hx, hxy⟩ := mem_iUnion₂.mp hy
     refine mem_iUnion.mpr ⟨s.equivFin ⟨x, hx⟩, ?_⟩
     simpa [xs] using hxy
-  let D : Fin M → Set X := fun i ↦ V (xs i) \ ⋃ j : Fin M, ⋃ (_ : j.1 < i.1), V (xs j)
+  let D : Fin M → Set X := fun i ↦ V (xs i) \ ⋃ j : Fin M, ⋃ (_ : j.val < i.val), V (xs j)
   have hD_disj : Pairwise (Function.onFun Disjoint D) := fun i j hij ↦ by
     rw [Function.onFun, disjoint_left]
     intro y hyi hyj
-    rcases lt_trichotomy i.1 j.1 with hlt | heq | hlt
+    rcases lt_trichotomy i.val j.val with hlt | heq | hlt
     · exact hyj.2 (mem_iUnion.mpr ⟨i, mem_iUnion.mpr ⟨hlt, hyi.1⟩⟩)
     · exact absurd (Fin.ext heq) hij
     · exact hyi.2 (mem_iUnion.mpr ⟨j, mem_iUnion.mpr ⟨hlt, hyj.1⟩⟩)
@@ -163,7 +165,7 @@ theorem exists_chartBall_partition_of_compact (n : ℕ) (X : Type v)
     omega
   have hD_clopen : ∀ i : Fin M, IsClopen (D i) := fun i ↦ by
     have hU := isClopen_iUnion_of_finite fun j : Fin M ↦
-      isClopen_iUnion_of_finite fun _ : j.1 < i.1 ↦ hV_clopen (xs j)
+      isClopen_iUnion_of_finite fun _ : j.val < i.val ↦ hV_clopen (xs j)
     exact ⟨(hV_clopen (xs i)).1.sdiff hU.2, (hV_clopen (xs i)).2.sdiff hU.1⟩
   have hD_sub : ∀ i : Fin M, D i ⊆ (chartAt (Fin n → K) (xs i)).source := fun i y hy ↦ by
     obtain ⟨z, hz, rfl⟩ := hy.1
@@ -195,8 +197,8 @@ theorem exists_chartBall_partition_of_compact (n : ℕ) (X : Type v)
   let eqv : Fin N ≃ idxType := (Fintype.equivFin idxType).symm
   let e : Fin N → OpenPartialHomeomorph X (Fin n → K) := fun k ↦
     chartAt (Fin n → K) (xs (eqv k).1)
-  let a : Fin N → Fin n → K := fun k ↦ (eqv k).2.1.1
-  let m : Fin N → ℤ := fun k ↦ (eqv k).2.1.2
+  let a : Fin N → Fin n → K := fun k ↦ (eqv k).2.val.1
+  let m : Fin N → ℤ := fun k ↦ (eqv k).2.val.2
   have hk_ball_sub : ∀ k : Fin N,
       coordBall K n (a k) (m k) ⊆
         coordBall K n (chartAt (Fin n → K) (xs (eqv k).1) (xs (eqv k).1))
@@ -204,10 +206,10 @@ theorem exists_chartBall_partition_of_compact (n : ℕ) (X : Type v)
     intro k
     let i := (eqv k).1
     let p := (eqv k).2
-    have hp_sub : coordBall K n p.1.1 p.1.2 ⊆ chartAt (Fin n → K) (xs i) '' D i := by
+    have hp_sub : coordBall K n p.val.1 p.val.2 ⊆ chartAt (Fin n → K) (xs i) '' D i := by
       rw [hSi_union i]
       exact subset_biUnion_of_mem (u := fun q : (Fin n → K) × ℤ ↦ coordBall K n q.1 q.2)
-        (Finset.mem_coe.mpr p.2)
+        (Finset.mem_coe.mpr p.property)
     intro z hz
     obtain ⟨y, hyD, hyz⟩ := hp_sub hz
     obtain ⟨w, hw, hwy⟩ := hyD.1
@@ -224,17 +226,17 @@ theorem exists_chartBall_partition_of_compact (n : ℕ) (X : Type v)
     have hne : eqv k₁ ≠ eqv k₂ := eqv.injective.ne hk
     by_cases hi : (eqv k₁).1 = (eqv k₂).1
     · let i := (eqv k₁).1
-      have hp_ne : (eqv k₁).2.1 ≠ (eqv k₂).2.1 := fun hp ↦ hne <| by
+      have hp_ne : (eqv k₁).2.val ≠ (eqv k₂).2.val := fun hp ↦ hne <| by
         rcases h₁ : eqv k₁ with ⟨i₁, p₁⟩
         rcases h₂ : eqv k₂ with ⟨i₂, p₂⟩
         rw [h₁, h₂] at hi hp
         dsimp only at hi hp
         subst hi
         exact Sigma.ext rfl (heq_of_eq (Subtype.ext hp))
-      have hmem₂ : (eqv k₂).2.1 ∈ Si i := by
+      have hmem₂ : (eqv k₂).2.val ∈ Si i := by
         rw [show i = (eqv k₂).1 from hi]
-        exact (eqv k₂).2.2
-      have hdisj_b := hSi_disj i (Finset.mem_coe.mpr (eqv k₁).2.2)
+        exact (eqv k₂).2.property
+      have hdisj_b := hSi_disj i (Finset.mem_coe.mpr (eqv k₁).2.property)
         (Finset.mem_coe.mpr hmem₂) hp_ne
       rw [Function.onFun, disjoint_left]
       rintro y ⟨z₁, hz₁, rfl⟩ ⟨z₂, hz₂, heqz⟩
@@ -257,7 +259,7 @@ theorem exists_chartBall_partition_of_compact (n : ℕ) (X : Type v)
         have hz_im : z ∈ chartAt (Fin n → K) (xs (eqv k₁).1) '' D (eqv k₁).1 := by
           rw [hSi_union (eqv k₁).1]
           exact subset_biUnion_of_mem (u := fun q : (Fin n → K) × ℤ ↦ coordBall K n q.1 q.2)
-            (Finset.mem_coe.mpr (eqv k₁).2.2) hz
+            (Finset.mem_coe.mpr (eqv k₁).2.property) hz
         obtain ⟨y', hy'D, hy'z⟩ := hz_im
         rwa [← hy'z, (chartAt (Fin n → K) (xs (eqv k₁).1)).left_inv (hD_sub (eqv k₁).1 hy'D)]
       have hsub₂ : (e k₂).symm '' coordBall K n (a k₂) (m k₂) ⊆ D (eqv k₂).1 := by
@@ -265,7 +267,7 @@ theorem exists_chartBall_partition_of_compact (n : ℕ) (X : Type v)
         have hz_im : z ∈ chartAt (Fin n → K) (xs (eqv k₂).1) '' D (eqv k₂).1 := by
           rw [hSi_union (eqv k₂).1]
           exact subset_biUnion_of_mem (u := fun q : (Fin n → K) × ℤ ↦ coordBall K n q.1 q.2)
-            (Finset.mem_coe.mpr (eqv k₂).2.2) hz
+            (Finset.mem_coe.mpr (eqv k₂).2.property) hz
         obtain ⟨y', hy'D, hy'z⟩ := hz_im
         rwa [← hy'z, (chartAt (Fin n → K) (xs (eqv k₂).1)).left_inv (hD_sub (eqv k₂).1 hy'D)]
       exact (hD_disj hi).mono hsub₁ hsub₂
@@ -378,7 +380,7 @@ noncomputable def isoDisjointPolydiscOfPartition {n : ℕ} {X : Type v}
   have hright : Function.RightInverse invFun toFun := fun p ↦ by
     have hp_w : (fun j ↦ (p.2 j : K)) ∈ coordBall K n 0 0 := by
       rw [coordBall_zero_zero, Set.mem_ofPred_eq]
-      exact fun j ↦ (p.2 j).2
+      exact fun j ↦ (p.2 j).property
     have hp_b : scaleInv p.1 (fun j ↦ (p.2 j : K)) ∈ coordBall K n (a p.1) (m p.1) :=
       hinv_mem p.1 hp_w
     have hp_U : invFun p ∈ U p.1 := ⟨scaleInv p.1 (fun j ↦ (p.2 j : K)), hp_b, rfl⟩
@@ -405,11 +407,11 @@ noncomputable def isoDisjointPolydiscOfPartition {n : ℕ} {X : Type v}
     have hscale_cont : Continuous fun q : DisjointPolydisc K N n ↦
         scaleInv p.1 (fun j ↦ (q.2 j : K)) := by
       refine continuous_pi fun j ↦ continuous_const.add (continuous_const.mul ?_)
-      exact continuous_subtype_val.comp ((continuous_apply j).comp continuous_snd)
+      exact continuous_subtypeVal.comp ((continuous_apply j).comp continuous_snd)
     have hp_tgt : scaleInv p.1 (fun j ↦ (p.2 j : K)) ∈ (e p.1).target := by
       refine hk_tgt p.1 (hinv_mem p.1 ?_)
       rw [coordBall_zero_zero, Set.mem_ofPred_eq]
-      exact fun j ↦ (p.2 j).2
+      exact fun j ↦ (p.2 j).property
     exact ContinuousAt.comp
       (f := fun q : DisjointPolydisc K N n ↦ scaleInv p.1 (fun j ↦ (q.2 j : K)))
       ((e p.1).continuousOn_invFun.continuousAt ((e p.1).open_target.mem_nhds hp_tgt))
@@ -543,7 +545,7 @@ theorem isoDisjointPolydiscOfPartition_symm_mem {n : ℕ} {X : Type v}
       (Classical.choose (TauCeti.normalizedValuation_surjective (K := K) (.ofAdd 1))) = .ofAdd 1 :=
     Classical.choose_spec (TauCeti.normalizedValuation_surjective (K := K) (.ofAdd 1))
   rw [valBall_eq_smul_integer ((TauCeti.isUniformizer_def _).mpr hϖ) (m p.1), mem_smul_set]
-  refine ⟨(p.2 j : K), (p.2 j).2, ?_⟩
+  refine ⟨(p.2 j : K), (p.2 j).property, ?_⟩
   change _ = a p.1 j + _ * (p.2 j : K) - a p.1 j
   rw [smul_eq_mul, add_sub_cancel_left, Units.val_zpow_eq_zpow_val]
 
@@ -709,23 +711,23 @@ theorem exists_partition_abs_const_on_disjointPolydisc (r n : ℕ)
   let e := disjointPolydiscChart K r n i
   have he : e ∈ atlas (Fin n → K) (DisjointPolydisc K r n) := ⟨i, rfl⟩
   have hpt : ∀ z : coordBall K n 0 0, ∃ m : ℤ, 0 ≤ m ∧
-      ∀ w ∈ coordBall K n z.1 m,
+      ∀ w ∈ coordBall K n z.val m,
         TauCeti.normalizedAbsoluteValue K (ω.coeff e w) =
-          TauCeti.normalizedAbsoluteValue K (ω.coeff e z.1) := fun z ↦ by
-    have hz_tgt : z.1 ∈ e.target := by
+          TauCeti.normalizedAbsoluteValue K (ω.coeff e z.val) := fun z ↦ by
+    have hz_tgt : z.val ∈ e.target := by
       dsimp only [e]
       rw [disjointPolydiscChart_target]
-      exact z.2
+      exact z.property
     obtain ⟨m₀, hm₀⟩ := analyticAt_abs_const_on_coordBall K
-      (ω.analyticOn_coeff e he z.1 hz_tgt) (ω.coeff_ne_zero e he z.1 hz_tgt)
+      (ω.analyticOn_coeff e he z.val hz_tgt) (ω.coeff_ne_zero e he z.val hz_tgt)
     refine ⟨max m₀ 0, le_max_right _ _, fun w hw ↦ hm₀ w fun j ↦ ?_⟩
     exact valBall_antitone (le_max_left m₀ 0) (hw j)
   choose mz hmz_ge hmz_const using hpt
-  have hcov : coordBall K n 0 0 ⊆ ⋃ z : coordBall K n 0 0, coordBall K n z.1 (mz z) := fun w hw ↦
+  have hcov : coordBall K n 0 0 ⊆ ⋃ z : coordBall K n 0 0, coordBall K n z.val (mz z) := fun w hw ↦
     mem_iUnion.mpr ⟨⟨w, hw⟩, (mem_coordBall_iff K).mpr fun _ ↦ by simp⟩
   obtain ⟨t, ht⟩ := (isCompact_coordBall K n 0 0).elim_finite_subcover
-    (fun z : coordBall K n 0 0 ↦ coordBall K n z.1 (mz z))
-    (fun z ↦ (isClopen_coordBall K n z.1 (mz z)).isOpen) hcov
+    (fun z : coordBall K n 0 0 ↦ coordBall K n z.val (mz z))
+    (fun z ↦ (isClopen_coordBall K n z.val (mz z)).isOpen) hcov
   let M : ℤ := (t.sup fun z ↦ (mz z).toNat : ℕ)
   have hM_ge : ∀ z ∈ t, mz z ≤ M := fun z hz ↦ by
     have hle : (mz z).toNat ≤ t.sup fun z ↦ (mz z).toNat :=
@@ -740,16 +742,16 @@ theorem exists_partition_abs_const_on_disjointPolydisc (r n : ℕ)
     rw [hS_union]
     exact mem_biUnion hpS ((mem_coordBall_iff K).mpr fun _ ↦ by simp)
   obtain ⟨z, hzt, hpz⟩ := mem_iUnion₂.mp (ht hp1_in)
-  have hp_sub : coordBall K n p.1 p.2 ⊆ coordBall K n z.1 (mz z) := by
+  have hp_sub : coordBall K n p.1 p.2 ⊆ coordBall K n z.val (mz z) := by
     intro w hw
     rw [coordBall_eq_of_mem K hpz]
     intro j
     exact valBall_antitone ((hM_ge z hzt).trans (hS_ge p hpS)) (hw j)
-  have hz_tgt : z.1 ∈ e.target := by
+  have hz_tgt : z.val ∈ e.target := by
     dsimp only [e]
     rw [disjointPolydiscChart_target]
-    exact z.2
-  let u : Kˣ := Units.mk0 (ω.coeff e z.1) (ω.coeff_ne_zero e he z.1 hz_tgt)
+    exact z.property
+  let u : Kˣ := Units.mk0 (ω.coeff e z.val) (ω.coeff_ne_zero e he z.val hz_tgt)
   refine ⟨(TauCeti.normalizedValuation K u).toAdd, fun w hw ↦ ?_⟩
   rw [hmz_const z w (hp_sub hw)]
   exact TauCeti.normalizedAbsoluteValue_coe u
@@ -870,7 +872,7 @@ theorem exists_analyticVolumeMeasure [MeasurableSpace K] [BorelSpace K]
         subst h
         exact ⟨hw, hmem⟩
       rw [← heq]
-      exact (MeasurableEmbedding.subtype_coe e.open_target.measurableSet).measurableSet_image.mpr
+      exact (MeasurableEmbedding.subtypeVal e.open_target.measurableSet).measurableSet_image.mpr
         (hcont.measurable hA)
     · rcases hz with ⟨x, _, rfl⟩
       rw [pullbackTopForm_symm_coeff K f fSymm rfl ω he (e.map_source (hAsub ‹_›))]

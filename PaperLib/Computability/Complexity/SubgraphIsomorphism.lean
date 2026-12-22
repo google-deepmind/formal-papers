@@ -165,7 +165,7 @@ def noWitnessSubgraphIso : SubgraphIsoInstance := (⟨2, ⊥⟩, ⟨2, ⊤⟩)
 theorem yesWitnessSubgraphIso_mem : yesWitnessSubgraphIso ∈ subgraphIsoLanguage := by
   rw [mem_subgraphIsoLanguage_iff_exists_injective]
   dsimp only [yesWitnessSubgraphIso]
-  refine ⟨fun i ↦ ⟨i.1, by omega⟩, fun i j h ↦ ?_, fun u v huv ↦ ?_⟩
+  refine ⟨fun i ↦ ⟨i.val, by omega⟩, fun i j h ↦ ?_, fun u v huv ↦ ?_⟩
   · injection h with hv
     exact Fin.ext hv
   · simp only [SimpleGraph.top_adj, ne_eq, Fin.ext_iff] at huv ⊢
@@ -284,20 +284,20 @@ private lemma getElem?_flatMap_const {α β : Type*} {f : α → List β} {m : �
     exact getElem?_flatMap_const hf as k j hj
 
 private lemma encodeFinGraph_getD_entry (G : SimpleGraph.FinGraph) (i j : Fin G.1) :
-    (SimpleGraph.encodeFinGraph G).getD (i.1 * G.1 + j.1) false =
+    (SimpleGraph.encodeFinGraph G).getD (i.val * G.1 + j.val) false =
       let _ := Classical.decRel G.2.Adj; decide (G.2.Adj i j) := by
   rw [List.getD_eq_getElem?_getD, SimpleGraph.encodeFinGraph_def]
-  rw [getElem?_flatMap_const (m := G.1) (fun _ ↦ by simp) _ i.1 j.1 j.2]
-  simp [i.2, j.2]
+  rw [getElem?_flatMap_const (m := G.1) (fun _ ↦ by simp) _ i.val j.val j.isLt]
+  simp [i.isLt, j.isLt]
 
 private lemma oneHotMatrix_getD_entry {n₁ n₂ : ℕ} (f : Fin n₂ → Fin n₁) (i : Fin n₂)
     (j : Fin n₁) :
     ((List.finRange n₂).flatMap fun r ↦
-      (List.finRange n₁).map fun c ↦ decide (f r = c)).getD (i.1 * n₁ + j.1) false =
+      (List.finRange n₁).map fun c ↦ decide (f r = c)).getD (i.val * n₁ + j.val) false =
       decide (f i = j) := by
   rw [List.getD_eq_getElem?_getD]
-  rw [getElem?_flatMap_const (m := n₁) (fun _ ↦ by simp) _ i.1 j.1 j.2]
-  simp [i.2, j.2]
+  rw [getElem?_flatMap_const (m := n₁) (fun _ ↦ by simp) _ i.val j.val j.isLt]
+  simp [i.isLt, j.isLt]
 
 private lemma count_range_finset_filter (n : ℕ) (p : Fin n → Bool) :
     ((List.range n).filter (fun u ↦ if h : u < n then p ⟨u, h⟩ else false)).length =
@@ -312,15 +312,15 @@ private lemma count_range_finset_filter (n : ℕ) (p : Fin n → Bool) :
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
   rw [hmap, List.filter_map, List.length_map]
   congr 1
-  exact List.filter_congr fun u _ ↦ by simp [u.2]
+  exact List.filter_congr fun u _ ↦ by simp [u.isLt]
 
 private lemma count_range_eq_card_filter (n : ℕ) (g : ℕ → Bool) :
     ((List.range n).filter g).length =
-      ((Finset.univ : Finset (Fin n)).filter (fun u ↦ g u.1 = true)).card := by
+      ((Finset.univ : Finset (Fin n)).filter (fun u ↦ g u.val = true)).card := by
   have hflt : (List.range n).filter g =
-      (List.range n).filter (fun u ↦ if h : u < n then g (⟨u, h⟩ : Fin n).1 else false) :=
+      (List.range n).filter (fun u ↦ if h : u < n then g (⟨u, h⟩ : Fin n).val else false) :=
     List.filter_congr fun u hu ↦ by simp [List.mem_range.mp hu]
-  rw [hflt, count_range_finset_filter n (fun u ↦ g u.1)]
+  rw [hflt, count_range_finset_filter n (fun u ↦ g u.val)]
 
 /-- `subgraphIsoLanguage` belongs unconditionally to `InNP encodeSubgraphIso`. -/
 theorem subgraphIsoLanguage_inNP : InNP encodeSubgraphIso subgraphIsoLanguage := by
@@ -398,11 +398,11 @@ theorem subgraphIsoLanguage_inNP : InNP encodeSubgraphIso subgraphIsoLanguage :=
       fun i₁ hi₁ i₂ hi₂ j₁ hj₁ j₂ hj₂ ↦ ?_⟩
     · rw [count_range_eq_card_filter]
       have hflt : (Finset.univ : Finset (Fin I.1.1)).filter
-          (fun j ↦ w.getD (i * I.1.1 + j.1) false = true) = {f ⟨i, hi⟩} := by
+          (fun j ↦ w.getD (i * I.1.1 + j.val) false = true) = {f ⟨i, hi⟩} := by
         ext j
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
         have hent := oneHotMatrix_getD_entry f ⟨i, hi⟩ j
-        change w.getD (i * I.1.1 + j.1) false = decide (f ⟨i, hi⟩ = j) at hent
+        change w.getD (i * I.1.1 + j.val) false = decide (f ⟨i, hi⟩ = j) at hent
         rw [hent, decide_eq_true_eq, eq_comm]
       rw [hflt, Finset.card_singleton]
     · rw [count_range_eq_card_filter]
@@ -410,8 +410,8 @@ theorem subgraphIsoLanguage_inNP : InNP encodeSubgraphIso subgraphIsoLanguage :=
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
       have hent1 := oneHotMatrix_getD_entry f i₁ ⟨j, hj⟩
       have hent2 := oneHotMatrix_getD_entry f i₂ ⟨j, hj⟩
-      change w.getD (i₁.1 * I.1.1 + j) false = decide (f i₁ = ⟨j, hj⟩) at hent1
-      change w.getD (i₂.1 * I.1.1 + j) false = decide (f i₂ = ⟨j, hj⟩) at hent2
+      change w.getD (i₁.val * I.1.1 + j) false = decide (f i₁ = ⟨j, hj⟩) at hent1
+      change w.getD (i₂.val * I.1.1 + j) false = decide (f i₂ = ⟨j, hj⟩) at hent2
       rw [hent1, decide_eq_true_eq] at h1
       rw [hent2, decide_eq_true_eq] at h2
       exact hinj (h1.trans h2.symm)
@@ -446,18 +446,18 @@ theorem subgraphIsoLanguage_inNP : InNP encodeSubgraphIso subgraphIsoLanguage :=
           · right; exact Bool.eq_false_iff.mpr h2
         · right; exact Bool.eq_false_iff.mpr h3
   · rintro ⟨w, _, ⟨⟨_, hrow⟩, hcol⟩, hhom⟩
-    have hex : ∀ i : Fin I.2.1, ∃ j : Fin I.1.1, w.getD (i.1 * I.1.1 + j.1) false = true := by
+    have hex : ∀ i : Fin I.2.1, ∃ j : Fin I.1.1, w.getD (i.val * I.1.1 + j.val) false = true := by
       intro i
-      have hcard := hrow i.1 i.2
+      have hcard := hrow i.val i.isLt
       rw [count_range_eq_card_filter] at hcard
       obtain ⟨j, hj⟩ := Finset.card_pos.mp (hcard.symm ▸ Nat.zero_lt_one)
       exact ⟨j, (Finset.mem_filter.mp hj).2⟩
     let f : Fin I.2.1 → Fin I.1.1 := fun i ↦ Classical.choose (hex i)
-    have hf : ∀ i : Fin I.2.1, w.getD (i.1 * I.1.1 + (f i).1) false = true :=
+    have hf : ∀ i : Fin I.2.1, w.getD (i.val * I.1.1 + (f i).val) false = true :=
       fun i ↦ Classical.choose_spec (hex i)
     have hinj : Function.Injective f := by
       intro i₁ i₂ heq
-      have hle := hcol (f i₁).1 (f i₁).2
+      have hle := hcol (f i₁).val (f i₁).isLt
       rw [count_range_eq_card_filter] at hle
       exact Finset.card_le_one.mp hle
         i₁ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hf i₁⟩)
@@ -465,9 +465,10 @@ theorem subgraphIsoLanguage_inNP : InNP encodeSubgraphIso subgraphIsoLanguage :=
     refine ⟨f, hinj, fun u v huv ↦ ?_⟩
     have hbit2 := encodeFinGraph_getD_entry I.2 u v
     let _ := Classical.decRel I.2.2.Adj
-    have he2 : (SimpleGraph.encodeFinGraph I.2).getD (u.1 * I.2.1 + v.1) false = true := by
+    have he2 : (SimpleGraph.encodeFinGraph I.2).getD (u.val * I.2.1 + v.val) false = true := by
       rw [hbit2]; exact decide_eq_true huv
-    rcases hhom u.1 u.2 v.1 v.2 (f u).1 (f u).2 (f v).1 (f v).2 with ((h | h) | h) | he1
+    rcases hhom u.val u.isLt v.val v.isLt (f u).val (f u).isLt (f v).val (f v).isLt with
+        ((h | h) | h) | he1
     · exact Bool.noConfusion (h.symm.trans he2)
     · exact Bool.noConfusion (h.symm.trans (hf u))
     · exact Bool.noConfusion (h.symm.trans (hf v))
@@ -519,22 +520,22 @@ theorem independentSetToSubgraphIso_mem_iff (I : IndependentSetInstance) :
     exact ((SimpleGraph.compl_adj G (f u) (f v)).mp (hadj u v htop)).2
   · rintro ⟨s, hs⟩
     let e : Fin k ≃ s := (Finset.equivFinOfCardEq hs.card_eq).symm
-    let f : Fin k → Fin n := fun i ↦ (e i).1
+    let f : Fin k → Fin n := fun i ↦ (e i).val
     have hinj : Function.Injective f := Subtype.val_injective.comp e.injective
     refine ⟨f, hinj, fun u v huv ↦ ?_⟩
     have hne : u ≠ v := by simpa using huv
     refine (SimpleGraph.compl_adj G (f u) (f v)).mpr ⟨hinj.ne hne, ?_⟩
-    exact hs.isIndepSet (e u).2 (e v).2 (hinj.ne hne)
+    exact hs.isIndepSet (e u).property (e v).property (hinj.ne hne)
 
 private lemma flatMap_finRange_eq_range {β : Type*} (n : ℕ) (f : Fin n → List β) (g : ℕ → List β)
-    (h : ∀ i : Fin n, f i = g i.1) :
+    (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).flatMap f = (List.range n).flatMap g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
   rw [← hfin, List.flatMap_map]; exact List.flatMap_congr fun i _ ↦ h i
 
 private lemma map_finRange_eq_range {β : Type*} (n : ℕ) (f : Fin n → β) (g : ℕ → β)
-    (h : ∀ i : Fin n, f i = g i.1) :
+    (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).map f = (List.range n).map g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
@@ -590,7 +591,7 @@ theorem computableInPolyTime_independentSetToSubgraphIso :
     refine map_finRange_eq_range I.1.1 _ _ fun v ↦ ?_
     classical
     have hbit := encodeFinGraph_getD_entry I.1 u v
-    change (SimpleGraph.encodeFinGraph I.1).getD (u.1 * I.1.1 + v.1) false = _ at hbit
+    change (SimpleGraph.encodeFinGraph I.1).getD (u.val * I.1.1 + v.val) false = _ at hbit
     rw [hbit]
     apply Bool.eq_iff_iff.mpr
     simp [SimpleGraph.compl_adj, Fin.ext_iff]

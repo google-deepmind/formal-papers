@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
@@ -55,6 +56,12 @@ concrete three-dimensional non-degenerate witness.
   `ProbabilityTheory.witness_fin_three_suffStat_affine_indep`,
   `ProbabilityTheory.not_weibullSuffStat_affine_indep_of_zero_shape`: concrete `d = 3`
   non-degenerate witness and shape-positivity sharpness counterexample.
+
+## References
+
+* Djemel Ziou, Issam Fakir, *Deriving Lehmer and H\"older means as maximum weighted likelihood
+  estimates for the multivariate exponential family*, arXiv:2405.00964 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -219,7 +226,7 @@ theorem integrable_multivariateWeibullMeasure_iff {d : ℕ} (k lam : Fin d → �
       Integrable (fun x ↦ multivariateWeibullPDFReal k lam x • g x) := by
   rw [multivariateWeibullMeasure_eq_withDensity,
     funext (multivariateWeibullPDF_eq_ofReal k lam)]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_multivariateWeibullPDFReal k lam).aemeasurable
     (ae_of_all _ (multivariateWeibullPDFReal_nonneg k lam))
 
@@ -231,7 +238,7 @@ theorem integral_multivariateWeibullMeasure_eq {d : ℕ} (k lam : Fin d → ℝ)
       ∫ x, multivariateWeibullPDFReal k lam x • g x := by
   rw [multivariateWeibullMeasure_eq_withDensity,
     funext (multivariateWeibullPDF_eq_ofReal k lam)]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_multivariateWeibullPDFReal k lam).aemeasurable
     (ae_of_all _ (multivariateWeibullPDFReal_nonneg k lam)) g
 
@@ -243,7 +250,7 @@ theorem hasPDF_of_hasLaw_multivariateWeibullMeasure {d : ℕ} {Ω : Type*} [Meas
     (hX : HasLaw X (multivariateWeibullMeasure k lam) P) :
     HasPDF X P volume := by
   rw [multivariateWeibullMeasure_eq_withDensity] at hX
-  exact hasPDF_of_hasLaw_withDensity (measurable_multivariateWeibullPDF k lam).aemeasurable hX
+  exact hX.hasPDF (measurable_multivariateWeibullPDF k lam).aemeasurable
 
 /-- The Lebesgue density of a random vector with law `multivariateWeibullMeasure k lam` equals
 `multivariateWeibullPDF k lam` almost everywhere. -/
@@ -252,7 +259,7 @@ theorem pdf_eq_multivariateWeibullPDF_of_hasLaw {d : ℕ} {Ω : Type*} [Measurab
     (hX : HasLaw X (multivariateWeibullMeasure k lam) P) :
     pdf X P volume =ᵐ[volume] multivariateWeibullPDF k lam := by
   rw [multivariateWeibullMeasure_eq_withDensity] at hX
-  exact pdf_eq_of_hasLaw_withDensity (measurable_multivariateWeibullPDF k lam).aemeasurable hX
+  exact hX.pdf_eq (measurable_multivariateWeibullPDF k lam).aemeasurable
 
 /-- The Radon–Nikodym derivative of `multivariateWeibullMeasure k lam` with respect to Lebesgue
 measure equals `multivariateWeibullPDF k lam` almost everywhere. -/

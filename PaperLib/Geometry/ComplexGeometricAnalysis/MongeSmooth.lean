@@ -553,34 +553,36 @@ private theorem isCkHolderOn_three_of_mongeAmpere
         intro x hx y hy
         dsimp only [ah]
         rw [realifyHermitian_apply, realifyHermitian_apply]
-        by_cases ha : a.1 < n <;> by_cases hb : b.1 < n <;> simp only [ha, hb, ↓reduceDIte]
-        · have h1 := (holderOnWith_iff_dist_le.mp (hAh_hol ⟨a.1, ha⟩ ⟨b.1, hb⟩)) x hx y hy
+        by_cases ha : a.val < n <;> by_cases hb : b.val < n <;> simp only [ha, hb, ↓reduceDIte]
+        · have h1 := (holderOnWith_iff_dist_le.mp (hAh_hol ⟨a.val, ha⟩ ⟨b.val, hb⟩)) x hx y hy
           rw [dist_eq_norm] at h1
           rw [Real.dist_eq]
-          exact (Complex.abs_re_le_norm (Ah x ⟨a.1, ha⟩ ⟨b.1, hb⟩ - Ah y ⟨a.1, ha⟩ ⟨b.1, hb⟩)).trans
+          exact (Complex.abs_re_le_norm (Ah x ⟨a.val, ha⟩ ⟨b.val, hb⟩ -
+              Ah y ⟨a.val, ha⟩ ⟨b.val, hb⟩)).trans
             (by simpa using h1)
         · have h1 := (holderOnWith_iff_dist_le.mp
-            (hAh_hol ⟨a.1, ha⟩ ⟨b.1 - n, by omega⟩)) x hx y hy
+            (hAh_hol ⟨a.val, ha⟩ ⟨b.val - n, by omega⟩)) x hx y hy
           rw [dist_eq_norm] at h1
           rw [Real.dist_eq]
-          have hneg : |-(Ah x ⟨a.1, ha⟩ ⟨b.1 - n, by omega⟩).im -
-              -(Ah y ⟨a.1, ha⟩ ⟨b.1 - n, by omega⟩).im| =
-              |(Ah x ⟨a.1, ha⟩ ⟨b.1 - n, by omega⟩ - Ah y ⟨a.1, ha⟩ ⟨b.1 - n, by omega⟩).im| := by
+          have hneg : |-(Ah x ⟨a.val, ha⟩ ⟨b.val - n, by omega⟩).im -
+              -(Ah y ⟨a.val, ha⟩ ⟨b.val - n, by omega⟩).im| =
+              |(Ah x ⟨a.val, ha⟩ ⟨b.val - n, by omega⟩ - Ah y ⟨a.val, ha⟩ ⟨b.val -
+                  n, by omega⟩).im| := by
             rw [Complex.sub_im, neg_sub_neg, abs_sub_comm]
           rw [hneg]
           exact (Complex.abs_im_le_norm _).trans h1
         · have h1 := (holderOnWith_iff_dist_le.mp
-            (hAh_hol ⟨a.1 - n, by omega⟩ ⟨b.1, hb⟩)) x hx y hy
+            (hAh_hol ⟨a.val - n, by omega⟩ ⟨b.val, hb⟩)) x hx y hy
           rw [dist_eq_norm] at h1
           rw [Real.dist_eq]
-          exact (Complex.abs_im_le_norm (Ah x ⟨a.1 - n, by omega⟩ ⟨b.1, hb⟩ -
-            Ah y ⟨a.1 - n, by omega⟩ ⟨b.1, hb⟩)).trans (by simpa using h1)
+          exact (Complex.abs_im_le_norm (Ah x ⟨a.val - n, by omega⟩ ⟨b.val, hb⟩ -
+            Ah y ⟨a.val - n, by omega⟩ ⟨b.val, hb⟩)).trans (by simpa using h1)
         · have h1 := (holderOnWith_iff_dist_le.mp
-            (hAh_hol ⟨a.1 - n, by omega⟩ ⟨b.1 - n, by omega⟩)) x hx y hy
+            (hAh_hol ⟨a.val - n, by omega⟩ ⟨b.val - n, by omega⟩)) x hx y hy
           rw [dist_eq_norm] at h1
           rw [Real.dist_eq]
-          exact (Complex.abs_re_le_norm (Ah x ⟨a.1 - n, by omega⟩ ⟨b.1 - n, by omega⟩ -
-            Ah y ⟨a.1 - n, by omega⟩ ⟨b.1 - n, by omega⟩)).trans (by simpa using h1)
+          exact (Complex.abs_re_le_norm (Ah x ⟨a.val - n, by omega⟩ ⟨b.val - n, by omega⟩ -
+            Ah y ⟨a.val - n, by omega⟩ ⟨b.val - n, by omega⟩)).trans (by simpa using h1)
       -- 3. Difference-quotient PDE identity and uniform `α`-Hölder bound on its RHS.
       refine ⟨ah, hellip_ah, hah_hol, ?_⟩
       have hΔu := holderOnWith_diffQuot_of_holderOnWith_fderiv hU hR hcl2R_sub he_norm
@@ -870,12 +872,12 @@ private theorem isCkHolderOn_add_four_of_mongeAmpere
   have ha_m1 (i j : Fin (2 * n)) :
       IsCkHolderOn α U (m + 1) (fun x ↦ realifyHermitian (M x)⁻¹ i j) := by
     have hfn : (fun x ↦ realifyHermitian (M x)⁻¹ i j) =
-        if hi : i.1 < n then
-          if hj : j.1 < n then fun x ↦ ((M x)⁻¹ ⟨i.1, hi⟩ ⟨j.1, hj⟩).re
-          else fun x ↦ -((M x)⁻¹ ⟨i.1, hi⟩ ⟨j.1 - n, by omega⟩).im
+        if hi : i.val < n then
+          if hj : j.val < n then fun x ↦ ((M x)⁻¹ ⟨i.val, hi⟩ ⟨j.val, hj⟩).re
+          else fun x ↦ -((M x)⁻¹ ⟨i.val, hi⟩ ⟨j.val - n, by omega⟩).im
         else
-          if hj : j.1 < n then fun x ↦ ((M x)⁻¹ ⟨i.1 - n, by omega⟩ ⟨j.1, hj⟩).im
-          else fun x ↦ ((M x)⁻¹ ⟨i.1 - n, by omega⟩ ⟨j.1 - n, by omega⟩).re := by
+          if hj : j.val < n then fun x ↦ ((M x)⁻¹ ⟨i.val - n, by omega⟩ ⟨j.val, hj⟩).im
+          else fun x ↦ ((M x)⁻¹ ⟨i.val - n, by omega⟩ ⟨j.val - n, by omega⟩).re := by
       funext x; rw [realifyHermitian_apply]; split_ifs <;> rfl
     rw [hfn]
     split_ifs

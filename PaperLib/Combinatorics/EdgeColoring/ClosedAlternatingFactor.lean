@@ -26,6 +26,12 @@ This module proves the multi-cycle factor reduction theorem for connected closed
 - `Graph.IsClosedAlternating.exists_smaller_cycleFactor_of_two_le`: strictly reduces the cycle
   count of any alternating cycle factor with `2 ≤ k` cycles in a connected closed-alternating
   loopless multigraph.
+
+## References
+
+* Alejandro Contreras-Balbuena, Hortensia Galeana-Sánchez, Ilan A. Goldfeder, *Alternating
+  Hamiltonian cycles in $2$-edge-colored multigraphs*, arXiv:1810.04372 (2018) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

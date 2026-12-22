@@ -49,6 +49,11 @@ multi-stack Turing machine model (`Turing.FinTM2`), proved under standard Lean a
 - Standard complexity theory background: S. Arora and B. Barak, *Computational Complexity: A
   Modern Approach* (Cambridge University Press, 2009), Chapter 1 & Chapter 2; M. Sipser,
   *Introduction to the Theory of Computation* (3rd ed., Cengage Learning, 2012), Chapter 7.
+
+## References
+
+* Prakash Gawas, Antoine Legrain, Louis-Martin Rousseau, *Notification Timing for On-Demand
+  Personnel Scheduling*, arXiv:2312.06139 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

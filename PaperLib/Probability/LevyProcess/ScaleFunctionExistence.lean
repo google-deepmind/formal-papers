@@ -86,7 +86,7 @@ private lemma bdd_image_Icc_of_cadlag {f : ℝ → ℝ} (hf : IsCadlag (fun s : 
   have hbdd := isBounded_image_of_isCadlag_of_isCompact hf
     (isCompact_Icc (a := (0 : ℝ≥0)) (b := ⟨t, ht⟩))
   rw [show (fun s : ℝ≥0 ↦ f (s : ℝ)) '' Icc 0 ⟨t, ht⟩ = f '' Icc 0 t from by
-    ext y; exact ⟨fun ⟨s, ⟨_, hst⟩, hy⟩ ↦ ⟨s, ⟨s.2, hst⟩, hy⟩,
+    ext y; exact ⟨fun ⟨s, ⟨_, hst⟩, hy⟩ ↦ ⟨s, ⟨s.val_nonneg, hst⟩, hy⟩,
       fun ⟨s, ⟨hs0, hst⟩, hy⟩ ↦ ⟨⟨s, hs0⟩, ⟨bot_le, hst⟩, hy⟩⟩] at hbdd
   exact ⟨hbdd.bddAbove, hbdd.bddBelow⟩
 
@@ -1235,7 +1235,7 @@ theorem lower_exit_canonicalScaleFunction (h : HasLaplaceExponent P L ψ)
       refine le_sInf fun _ ⟨s, hs, hrfl⟩ ↦ hrfl ▸ ?_
       simp only [mem_ofPred_eq, neg_zero] at hs
       have ht₀_lt : t₀ < (s : ℝ) := lt_of_not_ge fun hst₀ ↦
-        not_lt_of_ge (hpre s ⟨s.2, hst₀⟩) (by linarith)
+        not_lt_of_ge (hpre s ⟨s.val_nonneg, hst₀⟩) (by linarith)
       let s' : ℝ≥0 := ⟨(s : ℝ) - t₀, sub_nonneg.mpr ht₀_lt.le⟩
       have hs'_coe : (s' : ℝ) = (s : ℝ) - t₀ := rfl
       have hLs' : L' s' < -u := by dsimp [L']; rw [hs'_coe, add_sub_cancel, hLt0]; linarith

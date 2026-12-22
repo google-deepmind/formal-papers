@@ -64,6 +64,8 @@ finite Pólya frequency sequences in terms of nonpositive real-rooted generating
   (1952), 104–109.
 - A. Pinkus, *Totally Positive Matrices*, Cambridge University Press, 2009.
 - Q. I. Rahman and G. Schmeisser, *Analytic Theory of Polynomials*, Oxford University Press, 2002.
+* Yanni Pei, Yaling Wang, Yi Wang, *Positivity problem of three-term recurrence sequences*,
+  arXiv:2301.02054 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

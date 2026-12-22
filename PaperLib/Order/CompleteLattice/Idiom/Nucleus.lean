@@ -62,6 +62,9 @@ structures on `PaperLib.Idiom.DivisionSet A` and `Nucleus A`.
   `doi:10.1023/a:1023555514029`.
 - R. Gordon and J. C. Robson, *The Gabriel Dimension of a Module*, J. Algebra **29** (1974),
   459–473, `doi:10.1016/0021-8693(74)90081-7`.
+* Mauricio Medina-Bárcenas, Martha Lizbeth Shaid Sandoval-Miranda, Ángel Zaldívar-Corichi, *A
+  point-free version of torsionfree classes and the Goldie torsion theory*, arXiv:2402.17084
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1288,11 +1291,11 @@ private lemma himp_isDivision {A : Type*} [CompleteLattice A] [IsIdiom A]
     induction t using Finset.induction with
     | empty => exact mk_eq_of_eq rfl (by simp [g] : a = g ∅) ▸ hpure a
     | insert x t' _ ih =>
-      have hstep := hsim_rev (g t') x.1 (hbas.2 (I := ⟨(a, x.1), hX x.1 x.2⟩)
-        (J := ⟨(g t' ⊓ x.1, x.1), inf_le_right⟩) ⟨le_inf le_sup_left (hX x.1 x.2), le_rfl⟩
-        (hmem x.1 x.2))
+      have hstep := hsim_rev (g t') x.val (hbas.2 (I := ⟨(a, x.val), hX x.val x.property⟩)
+        (J := ⟨(g t' ⊓ x.val, x.val), inf_le_right⟩)
+        ⟨le_inf le_sup_left (hX x.val x.property), le_rfl⟩ (hmem x.val x.property))
       exact mk_eq_of_eq rfl (by simp [g, Finset.sup_insert, sup_left_comm, sup_comm] :
-        g t' ⊔ x.1 = g (insert x t')) ▸ hcong.2 le_sup_left le_sup_left ih hstep
+        g t' ⊔ x.val = g (insert x t')) ▸ hcong.2 le_sup_left le_sup_left ih hstep
   intro J hJ hJD
   let u := J.fst; let v := J.snd; have huv := J.fst_le_snd
   have hdir : Directed (· ≤ ·) g := fun t₁ t₂ ↦
@@ -1302,7 +1305,7 @@ private lemma himp_isDivision {A : Type*} [CompleteLattice A] [IsIdiom A]
     le_antisymm (sup_le ((by simp [g] : a ≤ g ∅).trans (le_iSup g ∅))
       (sSup_le fun x hx ↦ (by simp [g] : x ≤ g {⟨x, hx⟩}).trans (le_iSup g {⟨x, hx⟩})))
       (iSup_le fun _ ↦ sup_le le_sup_left
-        (Finset.sup_le fun x _ ↦ (le_sSup x.2).trans le_sup_right))
+        (Finset.sup_le fun x _ ↦ (le_sSup x.property).trans le_sup_right))
   have hv_eq : v = ⨆ t : Finset X, u ⊔ (v ⊓ g t) := by
     refine le_antisymm ?_ (iSup_le fun _ ↦ sup_le huv inf_le_left)
     calc v = v ⊓ (⨆ t : Finset X, g t) := (inf_eq_left.mpr (hJ.2.trans_eq hsSup_eq)).symm

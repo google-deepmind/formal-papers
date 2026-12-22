@@ -41,20 +41,20 @@ space $(X, d)$ with basepoint $o \in X$, reusing `Metric.IsGromovHyperbolicWith`
 
 ## Source correspondence
 
-- `\label{sec:gromov-boundary-compactification}`: `Metric.IsBasepointHyperbolic`,
+- `Metric.IsBasepointHyperbolic`,
   `Metric.properSpace_of_finite_closedBall`, `Metric.IsGromovSeq`, `Metric.GromovSeqEquiv`,
   `Metric.GromovBoundary`, `Metric.seqPairLiminf`, `Metric.boundaryGromovProduct`,
   `Metric.GromovCompactification`, `Metric.extGromovProduct`, `Metric.gromovNbhd`,
   `Metric.isOpenEmbedding_inl`, `Metric.isClosedEmbedding_inr`, `Metric.denseRange_inl`,
   `Metric.tendsto_inr_iff`, `Metric.tendsto_gromovBoundary_iff`, `Metric.tendsto_inl_mk`,
   `Metric.tendsto_inl_inr_iff`
-- `\label{def:gromov-boundary}`: `Metric.IsGromovSeq`, `Metric.GromovSeqEquiv`,
+- `Metric.IsGromovSeq`, `Metric.GromovSeqEquiv`,
   `Metric.equivalence_gromovSeqEquiv`, `Metric.gromovSeqSetoid`, `Metric.GromovBoundary`,
   `Metric.GromovBoundary.mk`, `Metric.boundaryGromovProduct`, `Metric.boundaryGromovProduct_self`,
   `Metric.boundaryGromovProduct_eq_top_iff`, `Metric.boundaryGromovProduct_comm`,
   `Metric.seqPairLiminf_le_boundaryGromovProduct`,
   `Metric.boundaryGromovProduct_le_seqPairLiminf_add`, `Metric.min_boundaryGromovProduct_le`
-- `\label{thm:gromov-compactification-seq-compact}`: `Metric.IsRoughlyGeodesicFromWith`,
+- `Metric.IsRoughlyGeodesicFromWith`,
   `Metric.IsRoughlyGeodesicFrom`, `Metric.seqCompactSpace_gromovCompactification`,
   `Metric.seqCompactSpace_gromovBoundary`,
   `Metric.exists_properSpace_isGromovHyperbolicWith_zero_not_seqCompactSpace`
@@ -205,12 +205,12 @@ theorem GromovSeqEquiv.isGromovSeq_right [IsGromovHyperbolic X] {o : X} {u v : �
 
 /-- Equivalence relation witness for `Metric.GromovSeqEquiv` on Gromov-convergent sequences. -/
 theorem equivalence_gromovSeqEquiv (o : X) [IsGromovHyperbolic X] :
-    Equivalence (fun a b : {u : ℕ → X // IsGromovSeq o u} ↦ GromovSeqEquiv o a.1 b.1) :=
-  ⟨fun a ↦ a.2, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
+    Equivalence (fun a b : {u : ℕ → X // IsGromovSeq o u} ↦ GromovSeqEquiv o a.val b.val) :=
+  ⟨fun a ↦ a.property, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
 
 /-- The `Setoid` of Gromov-convergent sequences modulo `Metric.GromovSeqEquiv`. -/
 def gromovSeqSetoid (o : X) [IsGromovHyperbolic X] : Setoid {u : ℕ → X // IsGromovSeq o u} :=
-  ⟨fun a b ↦ GromovSeqEquiv o a.1 b.1, equivalence_gromovSeqEquiv o⟩
+  ⟨fun a b ↦ GromovSeqEquiv o a.val b.val, equivalence_gromovSeqEquiv o⟩
 
 end GromovSequences
 
@@ -1162,9 +1162,9 @@ theorem exists_metricSpace_bool_isEmpty_gromovBoundary :
 
 private abbrev TruncatedRays : Type := Option {p : ℕ × ℕ // p.1 ≤ p.2}
 
-private def trRay : TruncatedRays → ℕ | none => 0 | some p => p.1.1
+private def trRay : TruncatedRays → ℕ | none => 0 | some p => p.val.1
 
-private def trRad : TruncatedRays → ℝ | none => 0 | some p => (p.1.2 : ℝ) + 1
+private def trRad : TruncatedRays → ℝ | none => 0 | some p => (p.val.2 : ℝ) + 1
 
 private lemma trRad_nonneg (x : TruncatedRays) : 0 ≤ trRad x := by
   cases x with | none => exact le_rfl | some p => exact add_nonneg (Nat.cast_nonneg _) zero_le_one
@@ -1191,20 +1191,20 @@ private lemma trDist_eq_zero {x y : TruncatedRays} (h : trDist x y = 0) : x = y 
     | none => rfl
     | some q =>
       unfold trDist at h; split_ifs at h <;> simp only [trRad, zero_sub, zero_add, abs_neg] at h
-      · linarith [abs_eq_zero.mp h, Nat.cast_nonneg (α := ℝ) q.1.2]
-      · linarith [Nat.cast_nonneg (α := ℝ) q.1.2]
+      · linarith [abs_eq_zero.mp h, Nat.cast_nonneg (α := ℝ) q.val.2]
+      · linarith [Nat.cast_nonneg (α := ℝ) q.val.2]
   | some p => cases y with
     | none =>
       unfold trDist at h; split_ifs at h <;> simp only [trRad, sub_zero, add_zero] at h
-      · linarith [abs_eq_zero.mp h, Nat.cast_nonneg (α := ℝ) p.1.2]
-      · linarith [Nat.cast_nonneg (α := ℝ) p.1.2]
+      · linarith [abs_eq_zero.mp h, Nat.cast_nonneg (α := ℝ) p.val.2]
+      · linarith [Nat.cast_nonneg (α := ℝ) p.val.2]
     | some q =>
       unfold trDist at h; split_ifs at h with hid
-      · have hrad : (p.1.2 : ℝ) + 1 = (q.1.2 : ℝ) + 1 := sub_eq_zero.mp (abs_eq_zero.mp h)
+      · have hrad : (p.val.2 : ℝ) + 1 = (q.val.2 : ℝ) + 1 := sub_eq_zero.mp (abs_eq_zero.mp h)
         exact congrArg some (Subtype.ext (Prod.ext hid
-          (Nat.cast_injective (by linarith : (p.1.2 : ℝ) = q.1.2))))
+          (Nat.cast_injective (by linarith : (p.val.2 : ℝ) = q.val.2))))
       · simp only [trRad] at h
-        linarith [Nat.cast_nonneg (α := ℝ) p.1.2, Nat.cast_nonneg (α := ℝ) q.1.2]
+        linarith [Nat.cast_nonneg (α := ℝ) p.val.2, Nat.cast_nonneg (α := ℝ) q.val.2]
 
 @[instance_reducible]
 private noncomputable def truncatedRaysMetricSpace : MetricSpace TruncatedRays where
@@ -1258,18 +1258,18 @@ theorem exists_properSpace_isGromovHyperbolicWith_zero_not_seqCompactSpace :
   have hproper : ProperSpace TruncatedRays := properSpace_of_finite_closedBall fun x r ↦ by
     obtain ⟨N, hN⟩ := exists_nat_ge (dist (none : TruncatedRays) x + max r 0)
     refine ((Set.finite_singleton none).union (Set.finite_range
-      (fun a : {p : Fin (N + 1) × Fin (N + 1) // p.1.1 ≤ p.2.1} ↦
-        some ⟨(a.1.1.1, a.1.2.1), a.2⟩))).subset fun y hy ↦ ?_
+      (fun a : {p : Fin (N + 1) × Fin (N + 1) // p.1.val ≤ p.2.val} ↦
+        some ⟨(a.val.1.val, a.val.2.val), a.property⟩))).subset fun y hy ↦ ?_
     cases y with
     | none => exact Or.inl rfl
     | some p =>
       right
       have hy' : dist x (some p) ≤ r := by simpa [mem_closedBall, dist_comm] using hy
-      have hd : (p.1.2 : ℝ) + 1 ≤ (N : ℝ) := by
-        rw [← show dist (none : TruncatedRays) (some p) = (p.1.2 : ℝ) + 1 from hdist_none _]
+      have hd : (p.val.2 : ℝ) + 1 ≤ (N : ℝ) := by
+        rw [← show dist (none : TruncatedRays) (some p) = (p.val.2 : ℝ) + 1 from hdist_none _]
         linarith [dist_triangle (none : TruncatedRays) x (some p), le_max_left r 0]
-      have hlt2 : p.1.2 < N + 1 := Nat.cast_lt (α := ℝ).mp (by push_cast; linarith)
-      exact ⟨⟨(⟨p.1.1, lt_of_le_of_lt p.2 hlt2⟩, ⟨p.1.2, hlt2⟩), p.2⟩, rfl⟩
+      have hlt2 : p.val.2 < N + 1 := Nat.cast_lt (α := ℝ).mp (by push_cast; linarith)
+      exact ⟨⟨(⟨p.val.1, lt_of_le_of_lt p.property hlt2⟩, ⟨p.val.2, hlt2⟩), p.property⟩, rfl⟩
   have hnot_rg : ∀ c : ℝ, ¬ IsRoughlyGeodesicFromWith (none : TruncatedRays) c := fun c hc ↦ by
     obtain ⟨k, hk⟩ := exists_nat_ge (2 * c + 1)
     let x : TruncatedRays := some ⟨(k, k), le_rfl⟩
@@ -1279,9 +1279,9 @@ theorem exists_properSpace_isGromovHyperbolicWith_zero_not_seqCompactSpace :
     | none => rw [gromovProduct_self_left] at hp2; linarith
     | some q =>
       rw [hgp_formula] at hp2; rw [hdist_none] at hp1
-      by_cases hqk : q.1.1 = k
-      · have : (k : ℝ) ≤ q.1.2 := by exact_mod_cast (hqk ▸ q.2 : k ≤ q.1.2)
-        change (q.1.2 : ℝ) + 1 ≤ c + 1 + c at hp1; linarith
+      by_cases hqk : q.val.1 = k
+      · have : (k : ℝ) ≤ q.val.2 := by exact_mod_cast (hqk ▸ q.property : k ≤ q.val.2)
+        change (q.val.2 : ℝ) + 1 ≤ c + 1 + c at hp1; linarith
       · simp only [trRay, x, hqk, ↓reduceIte] at hp2; linarith
   let ray : ℕ → ℕ → TruncatedRays := fun k n ↦ some ⟨(k, k + n), Nat.le_add_right k n⟩
   have hray_seq : ∀ k : ℕ, IsGromovSeq (none : TruncatedRays) (ray k) := fun k M ↦

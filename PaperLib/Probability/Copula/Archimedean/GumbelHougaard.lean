@@ -46,6 +46,11 @@ for `θ ∈ [1, ∞)`.
 * `ProbabilityTheory.kendallTau_of_sklarCopula_gumbelHougaard`,
   `ProbabilityTheory.kendallTau_of_sklarCopula_survival_gumbelHougaard`: Genest–MacKay Kendall's
   tau evaluation `τ = (θ - 1) / θ` for Gumbel–Hougaard Sklar and survival copulas.
+
+## References
+
+* Brahim Brahimi, *Involving copula functions in Conditional Tail Expectation*, arXiv:1205.4345
+  (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -244,8 +249,8 @@ theorem gumbelHougaard_def (θ : ℝ) (hθ : 1 ≤ θ) :
       Real.exp (-(((-Real.log u) ^ θ + (-Real.log v) ^ θ) ^ (1 / θ))) := by
   have hgen := isStrictLaplaceGenerator_gumbelHougaardGen hθ
   rw [gumbelHougaard_def, ofStrictLaplace_apply_of_pos hgen hu hv,
-    strictLaplaceInv_gumbelHougaardGen hθ ⟨hu, u.2.2⟩,
-    strictLaplaceInv_gumbelHougaardGen hθ ⟨hv, v.2.2⟩,
+    strictLaplaceInv_gumbelHougaardGen hθ ⟨hu, u.property.2⟩,
+    strictLaplaceInv_gumbelHougaardGen hθ ⟨hv, v.property.2⟩,
     gumbelHougaardGen_apply]
 
 /-- At parameter `θ = 1`, `Copula.gumbelHougaard` reduces to `Copula.indep`. -/

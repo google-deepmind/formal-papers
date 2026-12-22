@@ -62,6 +62,8 @@ standard Lean axioms:
   31–43, doi:10.1016/0165-0114(86)90026-6.
 - P. Diamond and P. Kloeden, *Metric Spaces of Fuzzy Sets: Theory and Applications*, World
   Scientific, 1994, doi:10.1142/2326.
+* Hıfsı Altınok, Damla Yağdıran, *Lacunary statistical convergence of order beta in difference
+  sequences of fuzzy numbers*, arXiv:1509.04529 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -61,9 +61,9 @@ def contractOut (I : RootInst m V) (S : Finset V) (hzS : I.z ∉ S) :
     RootInst m (Option {x : V // x ∉ S}) where
   a u v := match u, v with
     | none, none => 0
-    | none, some y => ∑ s ∈ S, I.a s y.1
-    | some x, none => ∑ s ∈ S, I.a x.1 s
-    | some x, some y => I.a x.1 y.1
+    | none, some y => ∑ s ∈ S, I.a s y.val
+    | some x, none => ∑ s ∈ S, I.a x.val s
+    | some x, some y => I.a x.val y.val
   a_symm u v := by
     cases u <;> cases v <;> simp only [I.a_symm]
   a_diag v := by
@@ -72,14 +72,14 @@ def contractOut (I : RootInst m V) (S : Finset V) (hzS : I.z ∉ S) :
     · exact I.a_diag _
   p u := match u with
     | none => (∑ s ∈ S, I.p s) - (I.internalEdges S : ℤ)
-    | some x => I.p x.1
+    | some x => I.p x.val
   z := some ⟨I.z, hzS⟩
   rOut u := match u with
     | none => ∑ s ∈ S, I.rOut s
-    | some x => I.rOut x.1
+    | some x => I.rOut x.val
   rIn u := match u with
     | none => ∑ s ∈ S, I.rIn s
-    | some x => I.rIn x.1
+    | some x => I.rIn x.val
   rOut_z := I.rOut_z
   rIn_z := I.rIn_z
   r_sum u := by
@@ -87,7 +87,7 @@ def contractOut (I : RootInst m V) (S : Finset V) (hzS : I.z ∉ S) :
     | none =>
       rw [← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun s _ ↦ I.r_sum s
-    | some x => exact I.r_sum x.1
+    | some x => exact I.r_sum x.val
   v0 := match I.v0 with
     | none => none
     | some v => if hv : v ∉ S then some (some ⟨v, hv⟩) else none
@@ -104,14 +104,14 @@ def contractOut (I : RootInst m V) (S : Finset V) (hzS : I.z ∉ S) :
         have hdeg : (∑ w : Option {x : V // x ∉ S},
             match some (⟨v, hv⟩ : {x : V // x ∉ S}), w with
             | none, none => 0
-            | none, some y => ∑ s ∈ S, I.a s y.1
-            | some x, none => ∑ s ∈ S, I.a x.1 s
-            | some x, some y => I.a x.1 y.1) = ∑ w : V, I.a v w := by
+            | none, some y => ∑ s ∈ S, I.a s y.val
+            | some x, none => ∑ s ∈ S, I.a x.val s
+            | some x, some y => I.a x.val y.val) = ∑ w : V, I.a v w := by
           rw [Fintype.sum_option]
-          have hsub : (∑ y : {x : V // x ∉ S}, I.a v y.1) = ∑ y ∈ Sᶜ, I.a v y := by
+          have hsub : (∑ y : {x : V // x ∉ S}, I.a v y.val) = ∑ y ∈ Sᶜ, I.a v y := by
             rw [← Finset.sum_coe_sort Sᶜ]
             refine Fintype.sum_equiv (Equiv.subtypeEquivRight fun x ↦ by simp) _ _ fun _ ↦ rfl
-          change (∑ s ∈ S, I.a v s) + (∑ y : {x : V // x ∉ S}, I.a v y.1) = ∑ w : V, I.a v w
+          change (∑ s ∈ S, I.a v s) + (∑ y : {x : V // x ∉ S}, I.a v y.val) = ∑ w : V, I.a v w
           rw [hsub, Finset.sum_add_sum_compl]
         have hcast := congrArg (fun n : ℕ ↦ (n : ℤ)) hdeg
         simp only [Nat.cast_sum] at hcast
@@ -131,10 +131,10 @@ lemma contractOut_deg_none (I : RootInst m V) (S : Finset V) (hzS : I.z ∉ S) :
 
 lemma contractOut_deg_some (I : RootInst m V) (S : Finset V) (hzS : I.z ∉ S)
     (x : {v : V // v ∉ S}) :
-    (I.contractOut S hzS).deg (some x) = I.deg x.1 := by
+    (I.contractOut S hzS).deg (some x) = I.deg x.val := by
   unfold deg contractOut
   rw [Fintype.sum_option]
-  have hsub : (∑ y : {v : V // v ∉ S}, I.a x.1 y.1) = ∑ y ∈ Sᶜ, I.a x.1 y := by
+  have hsub : (∑ y : {v : V // v ∉ S}, I.a x.val y.val) = ∑ y ∈ Sᶜ, I.a x.val y := by
     rw [← Finset.sum_coe_sort Sᶜ]
     refine Fintype.sum_equiv (Equiv.subtypeEquivRight fun w ↦ by simp) _ _ fun _ ↦ rfl
   rw [hsub, Finset.sum_add_sum_compl]
@@ -143,7 +143,7 @@ lemma sum_liftOut (I : RootInst m V) (S : Finset V) (C : Finset (Option {x : V /
     {M : Type*} [AddCommMonoid M] (f : V → M) :
     (∑ x ∈ liftOut S C, f x) =
       (if none ∈ C then ∑ s ∈ S, f s else 0) +
-        ∑ x ∈ C.erase none, Option.elim x 0 (fun y ↦ f y.1) := by
+        ∑ x ∈ C.erase none, Option.elim x 0 (fun y ↦ f y.val) := by
   classical
   have hdisj : Disjoint (if none ∈ C then S else ∅)
       (Finset.univ.filter fun x : V ↦ ∃ hx : x ∉ S, some ⟨x, hx⟩ ∈ C) := by
@@ -159,13 +159,13 @@ lemma sum_liftOut (I : RootInst m V) (S : Finset V) (C : Finset (Option {x : V /
   congr 1
   · split_ifs <;> simp
   · symm
-    refine Finset.sum_nbij (fun o ↦ Option.elim o I.z (fun y ↦ y.1))
+    refine Finset.sum_nbij (fun o ↦ Option.elim o I.z (fun y ↦ y.val))
       ?_ ?_ ?_ ?_
     · intro o ho
       rcases Finset.mem_erase.mp ho with ⟨hne, hoC⟩
       cases o with
       | none => exact (hne rfl).elim
-      | some y => exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2, hoC⟩
+      | some y => exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property, hoC⟩
     · intro o₁ ho₁ o₂ ho₂ heq
       rcases Finset.mem_erase.mp ho₁ with ⟨h1, _⟩
       rcases Finset.mem_erase.mp ho₂ with ⟨h2, _⟩
@@ -198,7 +198,7 @@ lemma contractOut_cut (I : RootInst m V) (S : Finset V) (hzS : I.z ∉ S)
   have hinner : ∀ u ∈ T,
       (∑ v ∈ Tᶜ, (I.contractOut S hzS).a u v) =
         Option.elim u (∑ s ∈ S, ∑ v ∈ (liftOut S T)ᶜ, I.a s v)
-          (fun x ↦ ∑ v ∈ (liftOut S T)ᶜ, I.a x.1 v) := by
+          (fun x ↦ ∑ v ∈ (liftOut S T)ᶜ, I.a x.val v) := by
     intro u hu
     rw [← liftOut_compl S T]
     cases u with
@@ -208,7 +208,7 @@ lemma contractOut_cut (I : RootInst m V) (S : Finset V) (hzS : I.z ∉ S)
       rw [sum_split_none Tᶜ]
       simp only [hnot, ↓reduceIte, zero_add]
       have hrhs : ∀ s ∈ S, ∑ v ∈ liftOut S Tᶜ, I.a s v =
-          ∑ v ∈ Tᶜ.erase none, Option.elim v 0 (fun y ↦ I.a s y.1) := by
+          ∑ v ∈ Tᶜ.erase none, Option.elim v 0 (fun y ↦ I.a s y.val) := by
         intro s _
         rw [I.sum_liftOut S Tᶜ (I.a s)]
         simp only [hnot, ↓reduceIte, zero_add]
@@ -220,7 +220,7 @@ lemma contractOut_cut (I : RootInst m V) (S : Finset V) (hzS : I.z ∉ S)
       | some y => rfl
     | some x =>
       dsimp only [Option.elim]
-      rw [I.sum_liftOut S Tᶜ (I.a x.1), sum_split_none Tᶜ]
+      rw [I.sum_liftOut S Tᶜ (I.a x.val), sum_split_none Tᶜ]
       congr 1
       refine Finset.sum_congr rfl fun v hv ↦ ?_
       rcases Finset.mem_erase.mp hv with ⟨hne, _⟩
@@ -242,14 +242,14 @@ lemma contractOut_bal (I : RootInst m V) (S : Finset V) (hzS : I.z ∉ S)
   classical
   unfold bal
   have hp_eq : (∑ x ∈ T.erase none, (I.contractOut S hzS).p x) =
-      ∑ x ∈ T.erase none, Option.elim x (0 : ℤ) (fun y ↦ I.p y.1) := by
+      ∑ x ∈ T.erase none, Option.elim x (0 : ℤ) (fun y ↦ I.p y.val) := by
     refine Finset.sum_congr rfl fun x hx ↦ ?_
     rcases Finset.mem_erase.mp hx with ⟨hne, _⟩
     cases x with
     | none => exact (hne rfl).elim
     | some y => rfl
   have hd_eq : (∑ x ∈ T.erase none, ((I.contractOut S hzS).deg x : ℤ)) =
-      ∑ x ∈ T.erase none, Option.elim x (0 : ℤ) (fun y ↦ (I.deg y.1 : ℤ)) := by
+      ∑ x ∈ T.erase none, Option.elim x (0 : ℤ) (fun y ↦ (I.deg y.val : ℤ)) := by
     refine Finset.sum_congr rfl fun x hx ↦ ?_
     rcases Finset.mem_erase.mp hx with ⟨hne, _⟩
     cases x with
@@ -326,8 +326,8 @@ lemma contractOut_admissible (I : RootInst m V) (hI : I.Admissible)
   sum_mod := by
     rw [Fintype.sum_option]
     change ((∑ s ∈ S, I.p s) - (I.internalEdges S : ℤ)) +
-        (∑ x : {v : V // v ∉ S}, I.p x.1) ≡ ((I.contractOut S hzS).totalEdges : ℤ) [ZMOD m]
-    have hsub : (∑ x : {v : V // v ∉ S}, I.p x.1) = ∑ x ∈ Sᶜ, I.p x := by
+        (∑ x : {v : V // v ∉ S}, I.p x.val) ≡ ((I.contractOut S hzS).totalEdges : ℤ) [ZMOD m]
+    have hsub : (∑ x : {v : V // v ∉ S}, I.p x.val) = ∑ x ∈ Sᶜ, I.p x := by
       rw [← Finset.sum_coe_sort Sᶜ]
       exact Fintype.sum_equiv (Equiv.subtypeEquivRight fun v ↦ by simp) _ _ fun _ ↦ rfl
     rw [hsub]
@@ -346,10 +346,10 @@ lemma contractOut_admissible (I : RootInst m V) (hI : I.Admissible)
     have hsum : (∑ u : Option {x : V // x ∉ S}, (I.contractOut S hzS).rOut u) =
         ∑ v : V, I.rOut v := by
       rw [Fintype.sum_option]
-      have hsub : (∑ x : {v : V // v ∉ S}, I.rOut x.1) = ∑ x ∈ Sᶜ, I.rOut x := by
+      have hsub : (∑ x : {v : V // v ∉ S}, I.rOut x.val) = ∑ x ∈ Sᶜ, I.rOut x := by
         rw [← Finset.sum_coe_sort Sᶜ]
         exact Fintype.sum_equiv (Equiv.subtypeEquivRight fun v ↦ by simp) _ _ fun _ ↦ rfl
-      change (∑ s ∈ S, I.rOut s) + (∑ x : {v : V // v ∉ S}, I.rOut x.1) = ∑ v : V, I.rOut v
+      change (∑ s ∈ S, I.rOut s) + (∑ x : {v : V // v ∉ S}, I.rOut x.val) = ∑ v : V, I.rOut v
       rw [hsub, Finset.sum_add_sum_compl S I.rOut]
     have hcast : (∑ u : Option {x : V // x ∉ S}, ((I.contractOut S hzS).rOut u : ℤ)) =
         ∑ v : V, (I.rOut v : ℤ) := by
@@ -379,7 +379,7 @@ lemma contractOut_admissible (I : RootInst m V) (hI : I.Admissible)
         rcases hSne with ⟨s, hs⟩
         exact ⟨s, (mem_liftOut_iff S T s).mpr (Or.inl ⟨hs, hu⟩)⟩
       | some x =>
-        exact ⟨x.1, (mem_liftOut_iff S T x.1).mpr (Or.inr ⟨x.2, hu⟩)⟩
+        exact ⟨x.val, (mem_liftOut_iff S T x.val).mpr (Or.inr ⟨x.property, hu⟩)⟩
     · intro hzL
       rcases (mem_liftOut_iff S T I.z).mp hzL with ⟨hzS', _⟩ | ⟨_, hzT'⟩
       · exact hzS hzS'
@@ -398,18 +398,18 @@ lemma contractOut_admissible (I : RootInst m V) (hI : I.Admissible)
         · exact hnone
         · exact (hns hs).elim
       | some x =>
-        have hmem := Finset.ext_iff.mp heq x.1
+        have hmem := Finset.ext_iff.mp heq x.val
         rw [mem_liftOut_iff, Finset.mem_compl, Finset.mem_singleton] at hmem
         constructor
         · intro hx heqx
-          have hx1 : x.1 = I.z := by
+          have hx1 : x.val = I.z := by
             have := Option.some.inj heqx
             exact congrArg Subtype.val this
-          exact (hmem.mp (Or.inr ⟨x.2, hx⟩)) hx1
+          exact (hmem.mp (Or.inr ⟨x.property, hx⟩)) hx1
         · intro hne
-          have hxne : x.1 ≠ I.z := fun h ↦ hne (congrArg some (Subtype.ext h))
+          have hxne : x.val ≠ I.z := fun h ↦ hne (congrArg some (Subtype.ext h))
           rcases hmem.mpr hxne with ⟨hxS, _⟩ | ⟨_, hxT⟩
-          · exact (x.2 hxS).elim
+          · exact (x.property hxS).elim
           · exact hxT
     · intro v hv heq
       by_cases hvS : v ∈ S
@@ -435,15 +435,15 @@ lemma contractOut_admissible (I : RootInst m V) (hI : I.Admissible)
           rw [heq, Finset.mem_singleton] at hsL
           exact hvS (hsL ▸ hs)
         | some x =>
-          have hmem := Finset.ext_iff.mp heq x.1
+          have hmem := Finset.ext_iff.mp heq x.val
           rw [mem_liftOut_iff, Finset.mem_singleton] at hmem
           constructor
           · intro hx
-            exact congrArg some (Subtype.ext (hmem.mp (Or.inr ⟨x.2, hx⟩)))
+            exact congrArg some (Subtype.ext (hmem.mp (Or.inr ⟨x.property, hx⟩)))
           · intro hxeq
-            have hx1 : x.1 = v := congrArg Subtype.val (Option.some.inj hxeq)
+            have hx1 : x.val = v := congrArg Subtype.val (Option.some.inj hxeq)
             rcases hmem.mpr hx1 with ⟨hxS, _⟩ | ⟨_, hxT⟩
-            · exact (x.2 hxS).elim
+            · exact (x.property hxS).elim
             · exact hxT
 
 /-- Lift a subset `T` of `Option {u : V // u ∈ S}` (where `none` is the contracted root `Sᶜ`)
@@ -474,9 +474,9 @@ def contractIn (I : RootInst m V) (S : Finset V) (b : V → ℕ)
     RootInst m (Option {u : V // u ∈ S}) where
   a u v := match u, v with
     | none, none => 0
-    | none, some x => ∑ y ∈ Sᶜ, I.a y x.1
-    | some x, none => ∑ y ∈ Sᶜ, I.a x.1 y
-    | some x, some y => I.a x.1 y.1
+    | none, some x => ∑ y ∈ Sᶜ, I.a y x.val
+    | some x, none => ∑ y ∈ Sᶜ, I.a x.val y
+    | some x, some y => I.a x.val y.val
   a_symm u v := by
     cases u <;> cases v <;> simp only [I.a_symm]
   a_diag v := by
@@ -485,14 +485,14 @@ def contractIn (I : RootInst m V) (S : Finset V) (b : V → ℕ)
     · exact I.a_diag _
   p u := match u with
     | none => (∑ y ∈ Sᶜ, I.p y) - (I.internalEdges Sᶜ : ℤ)
-    | some x => I.p x.1
+    | some x => I.p x.val
   z := none
   rOut u := match u with
     | none => 0
-    | some x => (∑ y ∈ Sᶜ, I.a x.1 y) - b x.1
+    | some x => (∑ y ∈ Sᶜ, I.a x.val y) - b x.val
   rIn u := match u with
     | none => 0
-    | some x => b x.1
+    | some x => b x.val
   rOut_z := rfl
   rIn_z := rfl
   r_sum u := by
@@ -500,10 +500,10 @@ def contractIn (I : RootInst m V) (S : Finset V) (b : V → ℕ)
     | none => rfl
     | some x =>
       dsimp only
-      have hsym : ∑ y ∈ Sᶜ, I.a y x.1 = ∑ y ∈ Sᶜ, I.a x.1 y :=
-        Finset.sum_congr rfl fun y _ ↦ I.a_symm y x.1
+      have hsym : ∑ y ∈ Sᶜ, I.a y x.val = ∑ y ∈ Sᶜ, I.a x.val y :=
+        Finset.sum_congr rfl fun y _ ↦ I.a_symm y x.val
       rw [hsym]
-      have hle := hb x.1 x.2
+      have hle := hb x.val x.property
       omega
   v0 := match I.v0 with
     | none => none
@@ -521,13 +521,13 @@ def contractIn (I : RootInst m V) (S : Finset V) (b : V → ℕ)
         have hdeg : (∑ w : Option {u : V // u ∈ S},
             match some (⟨v, hv⟩ : {u : V // u ∈ S}), w with
             | none, none => 0
-            | none, some x => ∑ y ∈ Sᶜ, I.a y x.1
-            | some x, none => ∑ y ∈ Sᶜ, I.a x.1 y
-            | some x, some y => I.a x.1 y.1) = ∑ w : V, I.a v w := by
+            | none, some x => ∑ y ∈ Sᶜ, I.a y x.val
+            | some x, none => ∑ y ∈ Sᶜ, I.a x.val y
+            | some x, some y => I.a x.val y.val) = ∑ w : V, I.a v w := by
           rw [Fintype.sum_option]
-          have hsub : (∑ y : {u : V // u ∈ S}, I.a v y.1) = ∑ y ∈ S, I.a v y := by
+          have hsub : (∑ y : {u : V // u ∈ S}, I.a v y.val) = ∑ y ∈ S, I.a v y := by
             rw [← Finset.sum_coe_sort S]
-          change (∑ y ∈ Sᶜ, I.a v y) + (∑ y : {u : V // u ∈ S}, I.a v y.1) = ∑ w : V, I.a v w
+          change (∑ y ∈ Sᶜ, I.a v y) + (∑ y : {u : V // u ∈ S}, I.a v y.val) = ∑ w : V, I.a v w
           rw [hsub, add_comm, Finset.sum_add_sum_compl]
         have hcast := congrArg (fun n : ℕ ↦ (n : ℤ)) hdeg
         simp only [Nat.cast_sum] at hcast
@@ -539,7 +539,7 @@ lemma sum_liftIn (I : RootInst m V) (S : Finset V) (C : Finset (Option {u : V //
     {M : Type*} [AddCommMonoid M] (f : V → M) :
     (∑ x ∈ liftIn S C, f x) =
       (if none ∈ C then ∑ y ∈ Sᶜ, f y else 0) +
-        ∑ x ∈ C.erase none, Option.elim x 0 (fun y ↦ f y.1) := by
+        ∑ x ∈ C.erase none, Option.elim x 0 (fun y ↦ f y.val) := by
   classical
   have hdisj : Disjoint (if none ∈ C then Sᶜ else ∅)
       (Finset.univ.filter fun x : V ↦ ∃ hx : x ∈ S, some ⟨x, hx⟩ ∈ C) := by
@@ -555,13 +555,13 @@ lemma sum_liftIn (I : RootInst m V) (S : Finset V) (C : Finset (Option {u : V //
   congr 1
   · split_ifs <;> simp
   · symm
-    refine Finset.sum_nbij (fun o ↦ Option.elim o I.z (fun y ↦ y.1))
+    refine Finset.sum_nbij (fun o ↦ Option.elim o I.z (fun y ↦ y.val))
       ?_ ?_ ?_ ?_
     · intro o ho
       rcases Finset.mem_erase.mp ho with ⟨hne, hoC⟩
       cases o with
       | none => exact (hne rfl).elim
-      | some y => exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2, hoC⟩
+      | some y => exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property, hoC⟩
     · intro o₁ ho₁ o₂ ho₂ heq
       rcases Finset.mem_erase.mp ho₁ with ⟨h1, _⟩
       rcases Finset.mem_erase.mp ho₂ with ⟨h2, _⟩
@@ -588,16 +588,16 @@ lemma contractIn_deg_none (I : RootInst m V) (S : Finset V) (b : V → ℕ)
   simp only [zero_add]
   rw [← Finset.sum_coe_sort S]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  exact Finset.sum_congr rfl fun y _ ↦ I.a_symm y u.1
+  exact Finset.sum_congr rfl fun y _ ↦ I.a_symm y u.val
 
 lemma contractIn_deg_some (I : RootInst m V) (S : Finset V) (b : V → ℕ)
     (hb : ∀ u ∈ S, b u ≤ ∑ y ∈ Sᶜ, I.a u y) (x : {u : V // u ∈ S}) :
-    (I.contractIn S b hb).deg (some x) = I.deg x.1 := by
+    (I.contractIn S b hb).deg (some x) = I.deg x.val := by
   unfold deg contractIn
   rw [Fintype.sum_option]
-  have hsub : (∑ y : {u : V // u ∈ S}, I.a x.1 y.1) = ∑ y ∈ S, I.a x.1 y := by
+  have hsub : (∑ y : {u : V // u ∈ S}, I.a x.val y.val) = ∑ y ∈ S, I.a x.val y := by
     rw [← Finset.sum_coe_sort S]
-  change (∑ y ∈ Sᶜ, I.a x.1 y) + (∑ y : {u : V // u ∈ S}, I.a x.1 y.1) = ∑ w : V, I.a x.1 w
+  change (∑ y ∈ Sᶜ, I.a x.val y) + (∑ y : {u : V // u ∈ S}, I.a x.val y.val) = ∑ w : V, I.a x.val w
   rw [hsub, add_comm, Finset.sum_add_sum_compl]
 
 lemma contractIn_cut (I : RootInst m V) (S : Finset V) (b : V → ℕ)
@@ -607,7 +607,7 @@ lemma contractIn_cut (I : RootInst m V) (S : Finset V) (b : V → ℕ)
   have hinner : ∀ u ∈ T,
       (∑ v ∈ Tᶜ, (I.contractIn S b hb).a u v) =
         Option.elim u (∑ y ∈ Sᶜ, ∑ v ∈ (liftIn S T)ᶜ, I.a y v)
-          (fun x ↦ ∑ v ∈ (liftIn S T)ᶜ, I.a x.1 v) := by
+          (fun x ↦ ∑ v ∈ (liftIn S T)ᶜ, I.a x.val v) := by
     intro u hu
     rw [← liftIn_compl S T]
     cases u with
@@ -617,7 +617,7 @@ lemma contractIn_cut (I : RootInst m V) (S : Finset V) (b : V → ℕ)
       rw [sum_split_none Tᶜ]
       simp only [hnot, ↓reduceIte, zero_add]
       have hrhs : ∀ y ∈ Sᶜ, ∑ v ∈ liftIn S Tᶜ, I.a y v =
-          ∑ v ∈ Tᶜ.erase none, Option.elim v 0 (fun x ↦ I.a y x.1) := by
+          ∑ v ∈ Tᶜ.erase none, Option.elim v 0 (fun x ↦ I.a y x.val) := by
         intro y _
         rw [I.sum_liftIn S Tᶜ (I.a y)]
         simp only [hnot, ↓reduceIte, zero_add]
@@ -629,7 +629,7 @@ lemma contractIn_cut (I : RootInst m V) (S : Finset V) (b : V → ℕ)
       | some x => rfl
     | some x =>
       dsimp only [Option.elim]
-      rw [I.sum_liftIn S Tᶜ (I.a x.1), sum_split_none Tᶜ]
+      rw [I.sum_liftIn S Tᶜ (I.a x.val), sum_split_none Tᶜ]
       congr 1
       refine Finset.sum_congr rfl fun v hv ↦ ?_
       rcases Finset.mem_erase.mp hv with ⟨hne, _⟩
@@ -651,14 +651,14 @@ lemma contractIn_bal (I : RootInst m V) (S : Finset V) (b : V → ℕ)
   classical
   unfold bal
   have hp_eq : (∑ x ∈ T.erase none, (I.contractIn S b hb).p x) =
-      ∑ x ∈ T.erase none, Option.elim x (0 : ℤ) (fun y ↦ I.p y.1) := by
+      ∑ x ∈ T.erase none, Option.elim x (0 : ℤ) (fun y ↦ I.p y.val) := by
     refine Finset.sum_congr rfl fun x hx ↦ ?_
     rcases Finset.mem_erase.mp hx with ⟨hne, _⟩
     cases x with
     | none => exact (hne rfl).elim
     | some y => rfl
   have hd_eq : (∑ x ∈ T.erase none, ((I.contractIn S b hb).deg x : ℤ)) =
-      ∑ x ∈ T.erase none, Option.elim x (0 : ℤ) (fun y ↦ (I.deg y.1 : ℤ)) := by
+      ∑ x ∈ T.erase none, Option.elim x (0 : ℤ) (fun y ↦ (I.deg y.val : ℤ)) := by
     refine Finset.sum_congr rfl fun x hx ↦ ?_
     rcases Finset.mem_erase.mp hx with ⟨hne, _⟩
     cases x with
@@ -747,8 +747,8 @@ lemma contractIn_admissible (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admissible
   sum_mod := by
     rw [Fintype.sum_option]
     change ((∑ y ∈ Sᶜ, I.p y) - (I.internalEdges Sᶜ : ℤ)) +
-        (∑ x : {u : V // u ∈ S}, I.p x.1) ≡ ((I.contractIn S b hb).totalEdges : ℤ) [ZMOD m]
-    have hsub : (∑ x : {u : V // u ∈ S}, I.p x.1) = ∑ x ∈ S, I.p x := by
+        (∑ x : {u : V // u ∈ S}, I.p x.val) ≡ ((I.contractIn S b hb).totalEdges : ℤ) [ZMOD m]
+    have hsub : (∑ x : {u : V // u ∈ S}, I.p x.val) = ∑ x ∈ S, I.p x := by
       rw [← Finset.sum_coe_sort S]
     rw [hsub]
     have hsp : (∑ x ∈ S, I.p x) + (∑ y ∈ Sᶜ, I.p y) = ∑ v : V, I.p v :=
@@ -764,12 +764,12 @@ lemma contractIn_admissible (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admissible
     rwa [hlhs]
   root_mod := by
     rw [Fintype.sum_option]
-    change (0 : ℤ) + (∑ x : {u : V // u ∈ S}, (((∑ y ∈ Sᶜ, I.a x.1 y) - b x.1 : ℕ) : ℤ)) ≡
+    change (0 : ℤ) + (∑ x : {u : V // u ∈ S}, (((∑ y ∈ Sᶜ, I.a x.val y) - b x.val : ℕ) : ℤ)) ≡
       (∑ y ∈ Sᶜ, I.p y) - (I.internalEdges Sᶜ : ℤ) [ZMOD m]
     rw [zero_add]
-    have hsub : (∑ x : {u : V // u ∈ S}, (((∑ y ∈ Sᶜ, I.a x.1 y) - b x.1 : ℕ) : ℤ)) =
+    have hsub : (∑ x : {u : V // u ∈ S}, (((∑ y ∈ Sᶜ, I.a x.val y) - b x.val : ℕ) : ℤ)) =
         (I.cut S : ℤ) - (∑ u ∈ S, (b u : ℤ)) := by
-      have hcoe : (∑ x : {u : V // u ∈ S}, (((∑ y ∈ Sᶜ, I.a x.1 y) - b x.1 : ℕ) : ℤ)) =
+      have hcoe : (∑ x : {u : V // u ∈ S}, (((∑ y ∈ Sᶜ, I.a x.val y) - b x.val : ℕ) : ℤ)) =
           ∑ u ∈ S, (((∑ y ∈ Sᶜ, I.a u y) - b u : ℕ) : ℤ) :=
         Finset.sum_coe_sort S fun u ↦ (((∑ y ∈ Sᶜ, I.a u y) - b u : ℕ) : ℤ)
       rw [hcoe]
@@ -822,7 +822,7 @@ lemma contractIn_admissible (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admissible
     · rcases hTne with ⟨u, hu⟩
       cases u with
       | none => exact (hnoneT hu).elim
-      | some x => exact ⟨x.1, (mem_liftIn_iff S T x.1).mpr (Or.inr ⟨x.2, hu⟩)⟩
+      | some x => exact ⟨x.val, (mem_liftIn_iff S T x.val).mpr (Or.inr ⟨x.property, hu⟩)⟩
     · intro hzL
       exact hzS (hsubS hzL)
     · intro heq
@@ -835,10 +835,10 @@ lemma contractIn_admissible (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admissible
         exact hnoneT
       | some x =>
         simp only [contractIn, reduceCtorEq, not_false_eq_true, iff_true]
-        have hxne : x.1 ≠ I.z := fun h ↦ hzS (h ▸ x.2)
-        have hxL : x.1 ∈ liftIn S T := heq.symm ▸ Finset.mem_compl.mpr (by simp [hxne])
-        rcases (mem_liftIn_iff S T x.1).mp hxL with ⟨hns, _⟩ | ⟨_, hxT⟩
-        · exact (hns x.2).elim
+        have hxne : x.val ≠ I.z := fun h ↦ hzS (h ▸ x.property)
+        have hxL : x.val ∈ liftIn S T := heq.symm ▸ Finset.mem_compl.mpr (by simp [hxne])
+        rcases (mem_liftIn_iff S T x.val).mp hxL with ⟨hns, _⟩ | ⟨_, hxT⟩
+        · exact (hns x.property).elim
         · exact hxT
     · intro v hv heq
       have hvS : v ∈ S := hsubS (heq.symm ▸ Finset.mem_singleton_self v)
@@ -850,15 +850,15 @@ lemma contractIn_admissible (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admissible
         simp only [reduceCtorEq, iff_false]
         exact hnoneT
       | some x =>
-        have hmem := Finset.ext_iff.mp heq x.1
+        have hmem := Finset.ext_iff.mp heq x.val
         rw [mem_liftIn_iff, Finset.mem_singleton] at hmem
         constructor
         · intro hx
-          exact congrArg some (Subtype.ext (hmem.mp (Or.inr ⟨x.2, hx⟩)))
+          exact congrArg some (Subtype.ext (hmem.mp (Or.inr ⟨x.property, hx⟩)))
         · intro hxeq
-          have hx1 : x.1 = v := congrArg Subtype.val (Option.some.inj hxeq)
+          have hx1 : x.val = v := congrArg Subtype.val (Option.some.inj hxeq)
           rcases hmem.mpr hx1 with ⟨hns, _⟩ | ⟨_, hxT⟩
-          · exact (hns x.2).elim
+          · exact (hns x.property).elim
           · exact hxT
 
 /-- **Cut-contraction splicing**: if `S ⊆ V \ {I.z}` has `2 ≤ #S`, `S ≠ {I.z}ᶜ`, and satisfies the
@@ -876,10 +876,10 @@ theorem hasExtension_of_tight_cut (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admi
   -- For each y ∉ S, split dO none (some y) across s ∈ S into cross y s ≤ I.a s y.1,
   -- explicitly choosing cross ⟨I.z, hzS⟩ = I.rIn so the root preorientation is preserved!
   have hsplit : ∀ y : {v : V // v ∉ S},
-      ∃ b : V → ℕ, (∀ s ∈ S, b s ≤ I.a s y.1) ∧ ∑ s ∈ S, b s = dO none (some y) ∧
-        (y.1 = I.z → ∀ s ∈ S, b s = I.rIn s) := by
+      ∃ b : V → ℕ, (∀ s ∈ S, b s ≤ I.a s y.val) ∧ ∑ s ∈ S, b s = dO none (some y) ∧
+        (y.val = I.z → ∀ s ∈ S, b s = I.rIn s) := by
     intro y
-    by_cases hyz : y.1 = I.z
+    by_cases hyz : y.val = I.z
     · refine ⟨I.rIn, fun s _ ↦ ?_, ?_, fun _ _ _ ↦ rfl⟩
       · have := I.r_sum s
         rw [hyz, I.a_symm s I.z]
@@ -887,16 +887,16 @@ theorem hasExtension_of_tight_cut (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admi
       · have hy_eq : y = ⟨I.z, hzS⟩ := Subtype.ext hyz
         rw [hy_eq]
         exact (hdO_rIn none).symm
-    · obtain ⟨b, hble, hbsum⟩ := exists_split_le S (fun s ↦ I.a s y.1) (dO none (some y)) (by
+    · obtain ⟨b, hble, hbsum⟩ := exists_split_le S (fun s ↦ I.a s y.val) (dO none (some y)) (by
         have hsum := hdO_sum none (some y)
-        change dO none (some y) + dO (some y) none = ∑ s ∈ S, I.a s y.1 at hsum
+        change dO none (some y) + dO (some y) none = ∑ s ∈ S, I.a s y.val at hsum
         omega)
       exact ⟨b, hble, hbsum, fun h ↦ (hyz h).elim⟩
   choose cross hcross_le hcross_sum hcross_z using hsplit
   let bOut : V → ℕ := fun u ↦ ∑ y : {v : V // v ∉ S}, cross y u
   have hbOut_le : ∀ u ∈ S, bOut u ≤ ∑ y ∈ Sᶜ, I.a u y := by
     intro u hu
-    have hrhs : (∑ y : {v : V // v ∉ S}, I.a u y.1) = ∑ y ∈ Sᶜ, I.a u y := by
+    have hrhs : (∑ y : {v : V // v ∉ S}, I.a u y.val) = ∑ y ∈ Sᶜ, I.a u y := by
       rw [← Finset.sum_coe_sort Sᶜ]
       exact Fintype.sum_equiv (Equiv.subtypeEquivRight fun v ↦ by simp) _ _ fun _ ↦ rfl
     rw [← hrhs]
@@ -966,12 +966,12 @@ theorem hasExtension_of_tight_cut (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admi
           change (∑ w ∈ Sᶜ, d v w) = ∑ y : {x : V // x ∉ S}, cross y v
           rw [← Finset.sum_coe_sort Sᶜ]
           refine Fintype.sum_equiv (Equiv.subtypeEquivRight fun x ↦ by simp) _ _ fun x ↦ ?_
-          have hx : x.1 ∉ S := Finset.mem_compl.mp x.2
+          have hx : x.val ∉ S := Finset.mem_compl.mp x.property
           simp only [d, hv, hx, ↓reduceDIte]
           rfl
         · rw [← Finset.sum_coe_sort S]
           refine Finset.sum_congr rfl fun x _ ↦ ?_
-          simp [d, hv, x.2]
+          simp [d, hv, x.property]
       have hcast : (∑ w : V, (d v w : ℤ)) =
           ∑ w : Option {u : V // u ∈ S}, (dI (some ⟨v, hv⟩) w : ℤ) := by
         have := congrArg (fun n : ℕ ↦ (n : ℤ)) hsum_v
@@ -997,7 +997,7 @@ theorem hasExtension_of_tight_cut (I : RootInst m V) (hm : 1 ≤ m) (hI : I.Admi
           simp [d, hv, hs]
         · rw [← Finset.sum_coe_sort Sᶜ]
           refine Fintype.sum_equiv (Equiv.subtypeEquivRight fun x ↦ by simp) _ _ fun x ↦ ?_
-          have hx : x.1 ∉ S := Finset.mem_compl.mp x.2
+          have hx : x.val ∉ S := Finset.mem_compl.mp x.property
           simp only [d, hv, hx, ↓reduceDIte]
           rfl
       have hcast : (∑ w : V, (d v w : ℤ)) =

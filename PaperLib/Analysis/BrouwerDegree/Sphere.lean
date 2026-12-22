@@ -15,7 +15,7 @@ import Mathlib.Topology.Category.TopCat.ULift
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Basic
 import TauCeti.AlgebraicTopology.Singular.ReducedRelative
 import TauCeti.AlgebraicTopology.Singular.Sphere
-import TauCeti.Topology.Homotopy.PuncturedStarConvex
+import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
 # Sphere Mapping Degree and Radial Extension Formula for Brouwer Degree
@@ -40,6 +40,11 @@ space `E`, and its uniform asymptotic perturbation theorem on large balls.
   `BrouwerDegree.brouwerDegree_largeBall_ne_zero_of_sphereDegree`: on large balls, a vector field
   whose radial normalization converges uniformly on `S^{d-1}` to `φ` inherits
   `brouwerDegree = (sphereMapOfMapsTo φ hcont hmap).sphereDegree ≠ 0`.
+
+## References
+
+* ALzaki Fadlallah, *Linear elliptic system with nonlinear boundary conditions without
+  Landesman-Lazer conditions*, arXiv:1411.3184 (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -60,55 +65,55 @@ itself as a continuous self-map of `Metric.sphere (0 : E) 1`. -/
     (φ : E → E) (hcont : ContinuousOn φ (sphere (0 : E) 1))
     (hmap : MapsTo φ (sphere (0 : E) 1) (sphere (0 : E) 1)) :
     C(sphere (0 : E) 1, sphere (0 : E) 1) :=
-  ⟨fun x ↦ ⟨φ x.1, hmap x.2⟩,
-    (hcont.comp_continuous continuous_subtype_val fun x ↦ x.2).subtype_mk _⟩
+  ⟨fun x ↦ ⟨φ x.val, hmap x.property⟩,
+    (hcont.comp_continuous continuous_subtypeVal fun x ↦ x.property).subtype_mk _⟩
 
 @[simp]
 theorem coe_sphereMapOfMapsTo_apply {E : Type*} [NormedAddCommGroup E]
     (φ : E → E) (hcont : ContinuousOn φ (sphere (0 : E) 1))
     (hmap : MapsTo φ (sphere (0 : E) 1) (sphere (0 : E) 1))
     (x : sphere (0 : E) 1) :
-    (sphereMapOfMapsTo φ hcont hmap x : E) = φ x.1 := rfl
+    (sphereMapOfMapsTo φ hcont hmap x : E) = φ x.val := rfl
 
 private def sphereHomeomorphOfCLE {E : Type*} {F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] (L : E ≃L[ℝ] F) :
     sphere (0 : E) 1 ≃ₜ sphere (0 : F) 1 where
-  toFun x := ⟨‖L x.1‖⁻¹ • L x.1, by
-    have hx : x.1 ≠ 0 := ne_zero_of_mem_unit_sphere x
-    have hLx : L x.1 ≠ 0 := L.map_ne_zero_iff.mpr hx
+  toFun x := ⟨‖L x.val‖⁻¹ • L x.val, by
+    have hx : x.val ≠ 0 := ne_zero_of_mem_unit_sphere x
+    have hLx : L x.val ≠ 0 := L.map_ne_zero_iff.mpr hx
     rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
       inv_mul_cancel₀ (norm_ne_zero_iff.mpr hLx)]⟩
-  invFun y := ⟨‖L.symm y.1‖⁻¹ • L.symm y.1, by
-    have hy : y.1 ≠ 0 := ne_zero_of_mem_unit_sphere y
-    have hLy : L.symm y.1 ≠ 0 := L.symm.map_ne_zero_iff.mpr hy
+  invFun y := ⟨‖L.symm y.val‖⁻¹ • L.symm y.val, by
+    have hy : y.val ≠ 0 := ne_zero_of_mem_unit_sphere y
+    have hLy : L.symm y.val ≠ 0 := L.symm.map_ne_zero_iff.mpr hy
     rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
       inv_mul_cancel₀ (norm_ne_zero_iff.mpr hLy)]⟩
   left_inv x := by
     apply Subtype.ext
     dsimp only
-    have hx : x.1 ≠ 0 := ne_zero_of_mem_unit_sphere x
-    have hLx : L x.1 ≠ 0 := L.map_ne_zero_iff.mpr hx
-    have hnorm : ‖x.1‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+    have hx : x.val ≠ 0 := ne_zero_of_mem_unit_sphere x
+    have hLx : L x.val ≠ 0 := L.map_ne_zero_iff.mpr hx
+    have hnorm : ‖x.val‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
     rw [map_smul, L.symm_apply_apply, norm_smul, norm_inv, norm_norm, hnorm, mul_one, inv_inv,
       smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hLx), one_smul]
   right_inv y := by
     apply Subtype.ext
     dsimp only
-    have hy : y.1 ≠ 0 := ne_zero_of_mem_unit_sphere y
-    have hLy : L.symm y.1 ≠ 0 := L.symm.map_ne_zero_iff.mpr hy
-    have hnorm : ‖y.1‖ = 1 := mem_sphere_zero_iff_norm.mp y.2
+    have hy : y.val ≠ 0 := ne_zero_of_mem_unit_sphere y
+    have hLy : L.symm y.val ≠ 0 := L.symm.map_ne_zero_iff.mpr hy
+    have hnorm : ‖y.val‖ = 1 := mem_sphere_zero_iff_norm.mp y.property
     rw [map_smul, L.apply_symm_apply, norm_smul, norm_inv, norm_norm, hnorm, mul_one, inv_inv,
       smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hLy), one_smul]
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
-    refine Continuous.smul ?_ (L.continuous.comp continuous_subtype_val)
-    exact (L.continuous.comp continuous_subtype_val).norm.inv₀ fun x ↦
+    refine Continuous.smul ?_ (L.continuous.comp continuous_subtypeVal)
+    exact (L.continuous.comp continuous_subtypeVal).norm.inv₀ fun x ↦
       norm_ne_zero_iff.mpr (L.map_ne_zero_iff.mpr (ne_zero_of_mem_unit_sphere x))
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
-    refine Continuous.smul ?_ (L.symm.continuous.comp continuous_subtype_val)
-    exact (L.symm.continuous.comp continuous_subtype_val).norm.inv₀ fun y ↦
+    refine Continuous.smul ?_ (L.symm.continuous.comp continuous_subtypeVal)
+    exact (L.symm.continuous.comp continuous_subtypeVal).norm.inv₀ fun y ↦
       norm_ne_zero_iff.mpr (L.symm.map_ne_zero_iff.mpr (ne_zero_of_mem_unit_sphere y))
 
 private def topCatSphereHom {n : ℕ} (ψ : C(TopCat.sphere.{0} n, TopCat.sphere.{0} n)) :
@@ -245,7 +250,7 @@ private lemma ιChainComplex_chainDegIso_hom (X : TopCat.{0}) (k : ℕ)
     ModuleCat.finsuppCocone, Cofan.mk_pt, Cofan.mk_ι_app]
   erw [ModuleCat.hom_comp, ModuleCat.hom_comp]
   simp only [LinearMap.comp_apply, ModuleCat.hom_ofHom, Finsupp.lsingle_apply,
-    LinearEquiv.coe_coe, LinearEquiv.trans_apply, Finsupp.domLCongr_single,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, Finsupp.domLCongr_single,
     Equiv.symm_apply_apply, Finsupp.mapRange.linearEquiv_apply, Finsupp.mapRange_single,
     ULift.moduleEquiv_symm_apply, LinearEquiv.coe_mk]
   exact hcomp
@@ -643,7 +648,7 @@ private theorem sphereDegree_conj_homeomorph_univ {E : Type w} {F : Type 0}
       apply Subtype.ext
       dsimp only [φEw, TopCat.hom_ofHom, ContinuousMap.comp_apply, ContinuousMap.coe_mk, e₀,
         Homeomorph.trans_apply, Homeomorph.symm_trans_apply]
-      change (dw (dw.symm (hEw_sph (φ (hEw_sph.symm (dw (dw.symm y))))))).1 = _
+      change (dw (dw.symm (hEw_sph (φ (hEw_sph.symm (dw (dw.symm y))))))).val = _
       simp only [Homeomorph.apply_symm_apply]
     rw [hsimp]
     exact φ.sphereDegree_conj_homeomorph hEw_sph
@@ -665,8 +670,8 @@ private theorem sphereDegree_conj_homeomorph_univ {E : Type w} {F : Type 0}
       apply Subtype.ext
       dsimp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, topCatSphereHom, ψ₀, e0F, hkF,
         TopCat.hom_ofHom]
-      change (d0 (k.symm (φ (k (d0.symm y))))).1 =
-        (d0 (k.symm (h.symm (h (φ (h.symm (h (k (d0.symm y))))))))).1
+      change (d0 (k.symm (φ (k (d0.symm y))))).val =
+        (d0 (k.symm (h.symm (h (φ (h.symm (h (k (d0.symm y))))))))).val
       simp only [Homeomorph.symm_apply_apply]
     have hFn : finrank ℝ (EuclideanSpace ℝ (ULift.{0} (Fin (n + 1)))) = n + 1 :=
       TauCeti.finrank_euclideanSpace_ulift_fin.{0} (n + 1)
@@ -731,7 +736,7 @@ private lemma brouwerDegree_radial_eq_sphereDegree_fin_zero
     norm_num
   let e₀S : sphere (0 : E) 1 := ⟨e₀, by rw [mem_sphere_zero_iff_norm]; exact he₀_norm⟩
   have hpair : ∀ z : sphere (0 : E) 1, z = e₀S ∨ z = -e₀S := fun z ↦ by
-    have hz := (TauCeti.sphere_eq_pair_of_finrank_eq_one hdim e₀S.2).subset z.2
+    have hz := (TauCeti.sphere_eq_pair_of_finrank_eq_one hdim e₀S.property).subset z.property
     rcases hz with h1 | h2
     · exact Or.inl (Subtype.ext h1)
     · exact Or.inr (Subtype.ext h2)
@@ -891,11 +896,11 @@ private lemma brouwerDegree_radial_eq_sphereDegree_fin_succ (m : ℕ)
       change g₀ x = 0 at hgx
       rwa [← norm_eq_zero, hg₀_norm, norm_eq_zero] at hgx)
   let U : Opens E := ⟨ball 0 1, isOpen_ball⟩
-  let gU : C(U, E) := ⟨fun x : U ↦ g₀ x.1,
-    hg₀_cont.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+  let gU : C(U, E) := ⟨fun x : U ↦ g₀ x.val,
+    hg₀_cont.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
   have hdeg_local : brouwerDegree g₀ (ball 0 1) 0 = o.localDegree o hd g 0 := by
     rw [brouwerDegree_euclideanSpace_eq_localDegree o isOpen_ball hg₀_cont.continuousOn 0]
-    let j : C(U, E) := ⟨Subtype.val, continuous_subtype_val⟩
+    let j : C(U, E) := ⟨Subtype.val, continuous_subtypeVal⟩
     have hj : IsOpenEmbedding j := U.isOpenEmbedding'
     have hgc : IsCompact (g ⁻¹' {0}) := hg_pre.symm ▸ isCompact_singleton
     have hj_range : g ⁻¹' {0} ⊆ range j :=
@@ -920,21 +925,21 @@ private lemma brouwerDegree_radial_eq_sphereDegree_fin_succ (m : ℕ)
     apply ConcreteCategory.hom_ext
     intro x
     apply Subtype.ext
-    have hx : (x.1 : E) ≠ 0 := x.2
-    have hsnd : TopPair.Hom.snd G x = ⟨g₀ x.1, hg_compl x.2⟩ :=
+    have hx : (x.val : E) ≠ 0 := x.property
+    have hsnd : TopPair.Hom.snd G x = ⟨g₀ x.val, hg_compl x.property⟩ :=
       Subtype.ext (TopPair.ofSubsetMap_snd_apply (TopCat.ofHom g) hg_compl x)
     have hlhs : ((TopPair.Hom.snd G ≫ TopCat.ofHom ρ.toFun) x : E) =
-        ‖g₀ x.1 - 0‖⁻¹ • (g₀ x.1 - 0) := by
+        ‖g₀ x.val - 0‖⁻¹ • (g₀ x.val - 0) := by
       change (ρ.toFun (TopPair.Hom.snd G x) : E) = _
       rw [hsnd, coe_complSingletonHomotopyEquivSphere_apply]
     have hrhs : ((TopCat.ofHom ρ.toFun ≫ TopCat.ofHom ψ) x : E) =
-        φ (‖x.1 - 0‖⁻¹ • (x.1 - 0)) := by
-      change φ (ρ.toFun ⟨x.1, hx⟩ : E) = _
+        φ (‖x.val - 0‖⁻¹ • (x.val - 0)) := by
+      change φ (ρ.toFun ⟨x.val, hx⟩ : E) = _
       rw [coe_complSingletonHomotopyEquivSphere_apply]
     change ((TopPair.Hom.snd G ≫ TopCat.ofHom ρ.toFun) x : E) =
       ((TopCat.ofHom ρ.toFun ≫ TopCat.ofHom ψ) x : E)
     rw [hlhs, hrhs, sub_zero, sub_zero, hg₀_norm]
-    change ‖x.1‖⁻¹ • (‖x.1‖ • φ (‖x.1‖⁻¹ • x.1)) = φ (‖x.1‖⁻¹ • x.1)
+    change ‖x.val‖⁻¹ • (‖x.val‖ • φ (‖x.val‖⁻¹ • x.val)) = φ (‖x.val‖⁻¹ • x.val)
     rw [smul_smul, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hx), one_smul]
   have hred_G : (reducedSingularHomologyFunctor R (m + 1)).map (TopPair.Hom.snd G) =
       ψ.sphereDegree • 𝟙 _ := by
@@ -948,7 +953,6 @@ private lemma brouwerDegree_radial_eq_sphereDegree_fin_succ (m : ℕ)
     refine (cancel_mono
       ((reducedSingularHomologyFunctor R (m + 1)).map (TopCat.ofHom ρ.toFun))).mp ?_
     erw [hfunc, Preadditive.zsmul_comp, Category.id_comp]
-    rfl
   have hsing_G : TopPair.singularHomologyMap G R (m + 2) = ψ.sphereDegree • 𝟙 _ := by
     have hδ := TopPair.reducedSingularHomologyδ_naturality R G (m + 1)
     have : IsIso ((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of E))).reducedSingularHomologyδ

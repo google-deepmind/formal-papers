@@ -737,7 +737,7 @@ $G$-orbits on `Set.powersetCard α (k + 1)`. -/
 theorem upOp_liftOrbitFun_smul {k : ℕ}
     (φ : MulAction.orbitRel.Quotient G (Set.powersetCard α k) → ℚ) (g : G)
     (B : Set.powersetCard α (k + 1)) :
-    upOp (liftOrbitFun k φ) (g • B).1 = upOp (liftOrbitFun k φ) B.1 := by
+    upOp (liftOrbitFun k φ) (g • B).val = upOp (liftOrbitFun k φ) B.val := by
   rw [Set.powersetCard.coe_smul]
   simp_rw [upOp_apply]
   refine sum_bij (fun y _ ↦ g⁻¹ • y) ?_ ?_ ?_ ?_
@@ -747,7 +747,7 @@ theorem upOp_liftOrbitFun_smul {k : ℕ}
   · intro y hy
     rcases mem_smul_finset.mp hy with ⟨x, hx, rfl⟩
     rw [inv_smul_smul]
-    have herase : (g • B.1).erase (g • x) = g • (B.1.erase x) := by
+    have herase : (g • B.val).erase (g • x) = g • (B.val.erase x) := by
       ext z; simp only [mem_erase, mem_smul_finset, ne_eq]
       constructor
       · rintro ⟨hne, a, ha, rfl⟩
@@ -762,7 +762,7 @@ def orbitUpLinearMap (k : ℕ) :
     (MulAction.orbitRel.Quotient G (Set.powersetCard α k) → ℚ) →ₗ[ℚ]
       (MulAction.orbitRel.Quotient G (Set.powersetCard α (k + 1)) → ℚ) where
   toFun φ := Quotient.lift
-    (fun B : Set.powersetCard α (k + 1) ↦ upOp (liftOrbitFun k φ) B.1)
+    (fun B : Set.powersetCard α (k + 1) ↦ upOp (liftOrbitFun k φ) B.val)
     (fun _ _ ⟨g, hg⟩ ↦ hg ▸ upOp_liftOrbitFun_smul φ g _)
   map_add' φ ψ := by
     ext q; obtain ⟨B, rfl⟩ := Quotient.exists_rep q
@@ -770,7 +770,7 @@ def orbitUpLinearMap (k : ℕ) :
     simp_rw [upOp_apply]
     rw [← sum_add_distrib]
     refine sum_congr rfl fun x _ ↦ ?_
-    by_cases h : (B.1.erase x).card = k
+    by_cases h : (B.val.erase x).card = k
     · simp only [liftOrbitFun_of_card_eq _ h, Pi.add_apply]
     · simp only [liftOrbitFun_of_card_ne _ h, add_zero]
   map_smul' c φ := by
@@ -779,7 +779,7 @@ def orbitUpLinearMap (k : ℕ) :
     simp_rw [upOp_apply]
     rw [mul_sum]
     refine sum_congr rfl fun x _ ↦ ?_
-    by_cases h : (B.1.erase x).card = k
+    by_cases h : (B.val.erase x).card = k
     · simp only [liftOrbitFun_of_card_eq _ h, Pi.smul_apply, smul_eq_mul]
     · simp only [liftOrbitFun_of_card_ne _ h, mul_zero]
 
@@ -789,7 +789,7 @@ lemma orbitUpLinearMap_apply (k : ℕ)
     (φ : MulAction.orbitRel.Quotient G (Set.powersetCard α k) → ℚ)
     (q : MulAction.orbitRel.Quotient G (Set.powersetCard α (k + 1))) :
     orbitUpLinearMap k φ q = Quotient.lift (s := MulAction.orbitRel G (Set.powersetCard α (k + 1)))
-      (fun B : Set.powersetCard α (k + 1) ↦ upOp (liftOrbitFun k φ) B.1)
+      (fun B : Set.powersetCard α (k + 1) ↦ upOp (liftOrbitFun k φ) B.val)
       (fun _ _ ⟨g, hg⟩ ↦ hg ▸ upOp_liftOrbitFun_smul φ g _) q := rfl
 
 /-- On an orbit class `⟦B⟧`, `Set.powersetCard.orbitUpLinearMap k φ` evaluates to
@@ -797,7 +797,7 @@ lemma orbitUpLinearMap_apply (k : ℕ)
 @[simp, grind =] lemma orbitUpLinearMap_mk {k : ℕ}
     (φ : MulAction.orbitRel.Quotient G (Set.powersetCard α k) → ℚ)
     (B : Set.powersetCard α (k + 1)) :
-    orbitUpLinearMap k φ ⟦B⟧ = upOp (liftOrbitFun k φ) B.1 := rfl
+    orbitUpLinearMap k φ ⟦B⟧ = upOp (liftOrbitFun k φ) B.val := rfl
 
 /-- Whenever $2k < |\alpha|$, `Set.powersetCard.orbitUpLinearMap` at rank $k$ is injective. -/
 theorem orbitUpLinearMap_injective [Fintype α] {k : ℕ} (hk : 2 * k < Fintype.card α) :
@@ -954,7 +954,7 @@ theorem natCard_orbitRel_quotient_bot_eq_choose (α : Type*) [Fintype α] [Decid
       (Quotient.mk (MulAction.orbitRel (⊥ : Subgroup (Equiv.Perm α)) (Set.powersetCard α k))) := by
     refine ⟨fun X Y hXY ↦ ?_, Quotient.exists_rep⟩
     obtain ⟨g, hgX⟩ := Quotient.exact hXY
-    have hg : g = 1 := Subtype.ext (Subgroup.mem_bot.mp g.2)
+    have hg : g = 1 := Subtype.ext (Subgroup.mem_bot.mp g.property)
     have hsmul : g • Y = X := hgX
     rw [← hsmul, hg, one_smul]
   rw [← Nat.card_congr (Equiv.ofBijective _ hbij), Set.powersetCard.card, Nat.card_eq_fintype_card]

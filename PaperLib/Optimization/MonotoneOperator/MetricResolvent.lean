@@ -1,12 +1,19 @@
 module
 
-public import PaperLib.Optimization.GameTheory.InverseVariationalInequality
 public import PaperLib.Optimization.MonotoneOperator.Fitzpatrick
+public import PaperLib.Optimization.MonotoneOperator.PreconditionedProximalPoint
 
+import Mathlib.Analysis.InnerProductSpace.Convex
+import Mathlib.Topology.Baire.CompleteMetrizable
+import PaperLib.Optimization.GameTheory.InverseVariationalInequality
 import PaperLib.Optimization.MonotoneOperator.Perturbation
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Metric-Preconditioned Resolvents and Adjoint-Composition Maximal Monotonicity
@@ -17,8 +24,8 @@ $C^* \circ \mathcal{B} \circ C$:
 
 1. **Metric-preconditioned resolvents (`metricResolvent`)**: for a maximally monotone operator
    $\mathcal{F} : H \to \mathcal{P}(H)$ and a strongly monotone bounded linear operator
-   $E : H \to_L H$ ($\langle x, E x \rangle \ge c \|x\|^2$, $c > 0$), Banach's contraction
-   principle yields unique existence of $y = J^E_{\mathcal{F}}(x)$ characterized by
+   $E : H \to_L H$ ($\langle x, E x \rangle \ge c \|x\|^2$, $c > 0$), reduction to
+   `precondResolvent` yields unique existence of $y = J^E_{\mathcal{F}}(x)$ characterized by
    $x - E y \in \mathcal{F}(y)$, together with $c^{-1}$-Lipschitz continuity and identification
    $J^{\mathrm{Id}_H}_{\mathcal{F}} = J_{\mathcal{F}}$.
 2. **Adjoint-composition maximal monotonicity (`adjointCompOp`)**: for a maximally monotone
@@ -36,6 +43,7 @@ $C^* \circ \mathcal{B} \circ C$:
 
 - Metric-preconditioned resolvents: `metricResolvent`, `metricResolvent_def`,
   `metricResolvent_eq_zero_of_not_exists`, `metricResolvent_spec_of_exists`,
+  `precondResolvent_one_eq_metricResolvent`, `metricResolvent_eq_precondResolvent_of_eq`,
   `IsMaximalMonotone.existsUnique_metricResolvent_mem`,
   `IsMaximalMonotone.metricResolvent_spec`, `IsMaximalMonotone.eq_metricResolvent_iff`,
   `IsMaximalMonotone.norm_metricResolvent_sub_le`,
@@ -45,9 +53,18 @@ $C^* \circ \mathcal{B} \circ C$:
   `IsMaximalMonotone.adjointCompOp_of_finiteDimensional`.
 - Witnesses: `metricResolvent_smul_id_eq_resolvent`,
   `not_isMaximalMonotone_adjointCompOp_tangentDisk`.
+
+## References
+
+* Teemu Pennanen, *Dualization of Generalized Equations of Maximal Monotone Type*, SIAM Journal on
+  Optimization (2000), doi:10.1137/s1052623498340448.
+* Heinz H. Bauschke and Patrick L. Combettes, *Convex Analysis and Monotone Operator Theory in
+  Hilbert Spaces*, 2nd ed., Springer, Cham, 2017, doi:10.1007/978-3-319-48311-5.
+* R. Tyrrell Rockafellar and Roger J.-B. Wets, *Variational Analysis*, Springer-Verlag, Berlin,
+  1998, doi:10.1007/978-3-642-02431-3.
 -/
 
-@[expose] public section
+public section
 
 open Bornology Filter Set Topology
 open scoped InnerProductSpace NNReal Pointwise
@@ -64,7 +81,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 set-valued operator $\mathcal{F} : H \to \mathcal{P}(H)$ with respect to a bounded linear operator
 $E : H \to_L H$, returning $y \in H$ with $x - E y \in \mathcal{F}(y)$ when one exists (and $0$
 otherwise). -/
-noncomputable def metricResolvent (E : H →L[ℝ] H) (A : H → Set H) (x : H) : H := by
+@[expose] noncomputable def metricResolvent (E : H →L[ℝ] H) (A : H → Set H) (x : H) : H := by
   classical
   exact if h : ∃ y : H, x - E y ∈ A y then Classical.choose h else 0
 
@@ -92,50 +109,32 @@ theorem metricResolvent_spec_of_exists {E : H →L[ℝ] H} {A : H → Set H} {x 
   rw [hdef]
   exact Classical.choose_spec h
 
+/-- Bridge between `precondResolvent` (with $\sigma = 1$) and `metricResolvent`:
+$P_{A}^E(z) = J_A^E(E z)$. -/
+theorem precondResolvent_one_eq_metricResolvent (E : H →L[ℝ] H) (A : H → Set H) (z : H) :
+    precondResolvent E A 1 z = metricResolvent E A (E z) := by
+  classical
+  have heqv : ∀ w : H, (1 / 1 : ℝ) • E (z - w) ∈ A w ↔ E z - E w ∈ A w := fun w ↦ by
+    simp only [one_div, inv_one, one_smul, map_sub]
+  by_cases h : ∃ w : H, (1 / 1 : ℝ) • E (z - w) ∈ A w
+  · have h' : ∃ w : H, E z - E w ∈ A w := let ⟨w, hw⟩ := h; ⟨w, (heqv w).mp hw⟩
+    simp only [precondResolvent_def, metricResolvent_def, h', ↓reduceDIte,
+      funext fun w ↦ propext (heqv w)]
+  · rw [precondResolvent_eq_zero_of_not_exists h,
+      metricResolvent_eq_zero_of_not_exists fun ⟨w, hw⟩ ↦ h ⟨w, (heqv w).mpr hw⟩]
+
+/-- Whenever $E z = x$, `metricResolvent E A x = precondResolvent E A 1 z`. -/
+theorem metricResolvent_eq_precondResolvent_of_eq {E : H →L[ℝ] H} (A : H → Set H) {x z : H}
+    (hz : E z = x) : metricResolvent E A x = precondResolvent E A 1 z :=
+  hz ▸ (precondResolvent_one_eq_metricResolvent E A z).symm
+
 /-- For $E = \mathrm{Id}_H$, the metric-preconditioned resolvent coincides with the unit-step
 resolvent $J_{\mathcal{F}}$. -/
 theorem metricResolvent_id_eq_resolvent_one (A : H → Set H) :
     metricResolvent (ContinuousLinearMap.id ℝ H) A = resolvent A 1 := by
-  funext x
-  classical
-  have hex : (∃ y : H, x - y ∈ A y) ↔ (∃ y : H, ∃ u ∈ A y, y + (1 : ℝ) • u = x) := by
-    constructor
-    · rintro ⟨y, hy⟩
-      exact ⟨y, x - y, hy, by simp⟩
-    · rintro ⟨y, u, hu, hyu⟩
-      have hu_eq : u = x - y := by
-        rw [one_smul] at hyu
-        exact eq_sub_of_add_eq' hyu
-      exact ⟨y, hu_eq ▸ hu⟩
-  by_cases h : ∃ y : H, x - y ∈ A y
-  · have h' : ∃ y : H, ∃ u ∈ A y, y + (1 : ℝ) • u = x := hex.mp h
-    have hid : ∃ y : H, x - ContinuousLinearMap.id ℝ H y ∈ A y := by simpa using h
-    have h1 : metricResolvent (ContinuousLinearMap.id ℝ H) A x = Classical.choose hid := by
-      rw [metricResolvent_def]
-      split_ifs
-      rfl
-    have h2 : resolvent A 1 x = Classical.choose h' := by
-      rw [resolvent_def]
-      split_ifs with h_if
-      · rfl
-      · exact False.elim (h_if h')
-    rw [h1, h2]
-    have hpred : (fun y : H ↦ x - ContinuousLinearMap.id ℝ H y ∈ A y) =
-        (fun y : H ↦ ∃ u ∈ A y, y + (1 : ℝ) • u = x) := by
-      funext y
-      apply propext
-      constructor
-      · intro hy
-        simp only [ContinuousLinearMap.id_apply] at hy
-        exact ⟨x - y, hy, by simp⟩
-      · rintro ⟨u, hu, hyu⟩
-        rw [one_smul] at hyu
-        simp only [ContinuousLinearMap.id_apply]
-        exact eq_sub_of_add_eq' hyu ▸ hu
-    simp only [hpred]
-  · have h' : ¬ ∃ y : H, ∃ u ∈ A y, y + (1 : ℝ) • u = x := fun h' ↦ h (hex.mpr h')
-    rw [metricResolvent_eq_zero_of_not_exists (by simpa using h),
-      resolvent_eq_zero_of_not_exists h']
+  funext z
+  simpa using (precondResolvent_one_eq_metricResolvent (ContinuousLinearMap.id ℝ H) A z).symm.trans
+    (congrFun (precondResolvent_id_one_eq_resolvent_one A) z)
 
 end MetricResolventDefs
 
@@ -151,34 +150,9 @@ theorem IsMaximalMonotone.existsUnique_metricResolvent_mem {A : H → Set H}
     (hA : IsMaximalMonotone A) {E : H →L[ℝ] H} {c : ℝ} (hc : 0 < c)
     (hE : ∀ y : H, c * ‖y‖ ^ 2 ≤ ⟪y, E y⟫_ℝ) (x : H) :
     ∃! y : H, x - E y ∈ A y := by
-  have hE_str : IsStronglyMonotoneOperator c E := fun u v ↦ by
-    rw [real_inner_comm, ← map_sub]
-    exact hE (u - v)
-  have hE_lip : ∀ u v : H, ‖E u - E v‖ ≤ ‖E‖ * ‖u - v‖ := fun u v ↦ by
-    rw [← map_sub]
-    exact E.le_opNorm (u - v)
-  let α : ℝ := c / (‖E‖ ^ 2 + 1)
-  have hα_pos : 0 < α := by positivity
-  have hα_lt : α * ‖E‖ ^ 2 < 2 * c := by
-    have h1 : α * ‖E‖ ^ 2 < c := by
-      dsimp [α]
-      rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-      nlinarith [sq_nonneg ‖E‖]
-    linarith
-  have hcon := hE_str.contractingWith_sub_smul_sub hE_lip hα_pos hα_lt x
-  have hres_lip : LipschitzWith 1 (resolvent A α) :=
-    (hA.isFirmlyNonexpansive_resolvent hα_pos).lipschitzWith_one
-  let T : H → H := fun y ↦ resolvent A α (y - α • (E y - x))
-  have hT_con : ContractingWith (1 * _) T := ⟨by simpa using hcon.1, hres_lip.comp hcon.2⟩
-  let y : H := hT_con.fixedPoint T
-  have hy_fix : T y = y := hT_con.fixedPoint_isFixedPt
-  have hiff : ∀ z : H, x - E z ∈ A z ↔ Function.IsFixedPt T z := fun z ↦ by
-    change x - E z ∈ A z ↔ resolvent A α (z - α • (E z - x)) = z
-    rw [eq_comm, hA.eq_resolvent_iff_mem hα_pos]
-    have hrew : α⁻¹ • ((z - α • (E z - x)) - z) = x - E z := by
-      rw [sub_sub_cancel_left, smul_neg, inv_smul_smul₀ hα_pos.ne', neg_sub]
-    rw [hrew]
-  refine ⟨y, (hiff y).mpr hy_fix, fun z hz ↦ hT_con.fixedPoint_unique ((hiff z).mp hz)⟩
+  obtain ⟨z, rfl⟩ := (bijective_of_coercive hc hE).2 x
+  simpa only [one_div, inv_one, one_smul, map_sub] using
+    hA.existsUnique_precondResolvent_mem_of_coercive hc hE zero_lt_one z
 
 /-- Defining inclusion $x - E(J^E_{\mathcal{F}}(x)) \in \mathcal{F}(J^E_{\mathcal{F}}(x))$ for
 maximally monotone $\mathcal{F}$ and positive definite $E$. -/
@@ -205,27 +179,10 @@ theorem IsMaximalMonotone.norm_metricResolvent_sub_le {A : H → Set H} (hA : Is
     {E : H →L[ℝ] H} {c : ℝ} (hc : 0 < c) (hE : ∀ y : H, c * ‖y‖ ^ 2 ≤ ⟪y, E y⟫_ℝ)
     (x₁ x₂ : H) :
     ‖metricResolvent E A x₁ - metricResolvent E A x₂‖ ≤ c⁻¹ * ‖x₁ - x₂‖ := by
-  set y₁ := metricResolvent E A x₁
-  set y₂ := metricResolvent E A x₂
-  have hy₁ : x₁ - E y₁ ∈ A y₁ := hA.metricResolvent_spec hc hE x₁
-  have hy₂ : x₂ - E y₂ ∈ A y₂ := hA.metricResolvent_spec hc hE x₂
-  have hmono := hA.isSetMonotone hy₁ hy₂
-  have hinner : c * ‖y₁ - y₂‖ ^ 2 ≤ ⟪y₁ - y₂, x₁ - x₂⟫_ℝ := by
-    have hsub : (x₁ - E y₁) - (x₂ - E y₂) = (x₁ - x₂) - E (y₁ - y₂) := by
-      rw [map_sub]
-      abel
-    rw [hsub, inner_sub_right] at hmono
-    linarith [hE (y₁ - y₂)]
-  have hcs : ⟪y₁ - y₂, x₁ - x₂⟫_ℝ ≤ ‖y₁ - y₂‖ * ‖x₁ - x₂‖ :=
-    (le_abs_self _).trans (abs_real_inner_le_norm (y₁ - y₂) (x₁ - x₂))
-  by_cases hy : y₁ = y₂
-  · rw [hy, sub_self, norm_zero]
-    positivity
-  · have hpos : 0 < ‖y₁ - y₂‖ := norm_sub_pos_iff.mpr hy
-    have hmul : c * ‖y₁ - y₂‖ ≤ ‖x₁ - x₂‖ := by
-      nlinarith [hinner.trans hcs]
-    rw [inv_mul_eq_div, le_div_iff₀' hc]
-    exact hmul
+  obtain ⟨z₁, rfl⟩ := (bijective_of_coercive hc hE).2 x₁
+  obtain ⟨z₂, rfl⟩ := (bijective_of_coercive hc hE).2 x₂
+  simpa only [← precondResolvent_one_eq_metricResolvent] using
+    hA.norm_precondResolvent_sub_le_of_coercive hc hE zero_lt_one z₁ z₂
 
 /-- $J^E_{\mathcal{F}}$ is $c^{-1}$-Lipschitz continuous (`LipschitzWith`). -/
 theorem IsMaximalMonotone.lipschitzWith_metricResolvent {A : H → Set H} (hA : IsMaximalMonotone A)
@@ -247,7 +204,8 @@ variable {H₁ H₂ : Type*} [NormedAddCommGroup H₁] [InnerProductSpace ℝ H�
 /-- The adjoint composition $(C^* \circ \mathcal{B} \circ C)(x) :=
 \{ C^* v \mid v \in \mathcal{B}(Cx) \}$ for $C : H_1 \to_L H_2$ and
 $\mathcal{B} : H_2 \to \mathcal{P}(H_2)$. -/
-noncomputable def adjointCompOp (C : H₁ →L[ℝ] H₂) (B : H₂ → Set H₂) (x : H₁) : Set H₁ :=
+@[expose] noncomputable def adjointCompOp (C : H₁ →L[ℝ] H₂) (B : H₂ → Set H₂) (x : H₁) :
+    Set H₁ :=
   (ContinuousLinearMap.adjoint C) '' B (C x)
 
 /-- Definitional unfolding of `MonotoneOperator.adjointCompOp`. -/
@@ -267,21 +225,6 @@ theorem isSetMonotone_adjointCompOp (C : H₁ →L[ℝ] H₂) {B : H₂ → Set 
   rintro x₁ x₂ u₁ u₂ ⟨v₁, hv₁, rfl⟩ ⟨v₂, hv₂, rfl⟩
   rw [← map_sub, ContinuousLinearMap.adjoint_inner_right, map_sub]
   exact hB hv₁ hv₂
-
-private lemma surjective_inclusionInDoubleDual_hilbert_space (E : Type*)
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] :
-    Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ E) := by
-  intro Φ
-  let e : E ≃L[ℝ] StrongDual ℝ E := (InnerProductSpace.toDual ℝ E).toContinuousLinearEquiv
-  refine ⟨e.symm (Φ.comp e.toContinuousLinearMap), ContinuousLinearMap.ext fun f ↦ ?_⟩
-  have hfe : f = e (e.symm f) := (e.apply_symm_apply f).symm
-  conv_lhs => rw [hfe]
-  conv_rhs => rw [hfe]
-  change (InnerProductSpace.toDual ℝ E (e.symm f)) (e.symm (Φ.comp e.toContinuousLinearMap)) =
-    (Φ.comp e.toContinuousLinearMap) (e.symm f)
-  simp only [InnerProductSpace.toDual_apply_apply]
-  rw [real_inner_comm]
-  exact DFunLike.congr_fun (e.apply_symm_apply (Φ.comp e.toContinuousLinearMap)) (e.symm f)
 
 private lemma exists_yosida_adjointComp_sol {C : H₁ →L[ℝ] H₂} {B : H₂ → Set H₂}
     (hB : IsMaximalMonotone B) {ε : ℝ} (hε : 0 < ε) (z : H₁) :
@@ -379,7 +322,7 @@ private lemma baire_adjointComp_bound {V : Submodule ℝ H₂} (hV_closed : IsCl
       simp [F]
     rw [heq]
     exact isClosed_iInter fun k ↦
-      isClosed_le (continuous_subtype_val.inner continuous_const) continuous_const
+      isClosed_le (continuous_subtypeVal.inner continuous_const) continuous_const
   let C : ℕ → Set V := fun n ↦ F n ∩ Metric.closedBall (0 : V) (r / 2)
   have hC_int : ∃ n₀ : ℕ, (interior (C n₀)).Nonempty := by
     by_contra hnone
@@ -502,7 +445,7 @@ theorem IsMaximalMonotone.adjointCompOp {B : H₂ → Set H₂} (hB : IsMaximalM
   obtain ⟨δ, hδ_pos, K, hbound_V⟩ :=
     baire_adjointComp_bound (Submodule.isClosed_topologicalClosure V₀) hr fun w hwnorm ↦ by
       have hw_neg_S : -(w : H₂) ∈ S := by
-        refine hball_S ⟨?_, V.neg_mem w.2⟩
+        refine hball_S ⟨?_, V.neg_mem w.property⟩
         rw [Metric.mem_ball, dist_zero_right, norm_neg]
         exact hwnorm
       obtain ⟨_, ⟨a, rfl⟩, b, ⟨q, hq⟩, hwb_eq⟩ := hw_neg_S
@@ -559,7 +502,7 @@ theorem IsMaximalMonotone.adjointCompOp {B : H₂ → Set H₂} (hB : IsMaximalM
       have hbw := hbound_V w hw_norm k
       have hid : ⟪(w : H₂), vs k⟫_ℝ = δ * ‖pk‖ := by
         have horth : ⟪(w : H₂), vs k - (pk : H₂)⟫_ℝ = 0 :=
-          Submodule.inner_right_of_mem_orthogonal w.2
+          Submodule.inner_right_of_mem_orthogonal w.property
             (Submodule.sub_starProjection_mem_orthogonal (vs k))
         have heq : ⟪(w : H₂), vs k⟫_ℝ = ⟪(w : H₂), (pk : H₂)⟫_ℝ :=
           sub_eq_zero.mp (by rw [← inner_sub_right]; exact horth)
@@ -573,12 +516,12 @@ theorem IsMaximalMonotone.adjointCompOp {B : H₂ → Set H₂} (hB : IsMaximalM
       exact le_trans ((le_div_iff₀ hδ_pos).mpr (by linarith)) (le_max_right _ _)
   obtain ⟨-, ⟨xStar, -, rfl⟩, φ₁, hφ₁, hx_weak⟩ := TauCeti.isSeqCompact_toWeakSpace_of_isCompact
     (TauCeti.isCompact_toWeakSpace_closedBall
-      (surjective_inclusionInDoubleDual_hilbert_space H₁) (0 : H₁) Mx)
+      (TauCeti.surjective_inclusionInDoubleDual_of_uniformConvexSpace (𝕜 := ℝ)) (0 : H₁) Mx)
     (fun k ↦ mem_image_of_mem _ (by
       simpa [Metric.mem_closedBall, dist_zero_right] using (hbdd_xv k).1))
   obtain ⟨-, ⟨vStar, -, rfl⟩, φ₂, hφ₂, hv_weak⟩ := TauCeti.isSeqCompact_toWeakSpace_of_isCompact
     (TauCeti.isCompact_toWeakSpace_closedBall
-      (surjective_inclusionInDoubleDual_hilbert_space H₂) (0 : H₂) Bv)
+      (TauCeti.surjective_inclusionInDoubleDual_of_uniformConvexSpace (𝕜 := ℝ)) (0 : H₂) Bv)
     (fun k ↦ mem_image_of_mem _ (by
       simpa [Metric.mem_closedBall, dist_zero_right] using hvtilde_bdd (φ₁ k)))
   let φ : ℕ → ℕ := φ₁ ∘ φ₂
@@ -735,44 +678,10 @@ theorem metricResolvent_smul_id_eq_resolvent {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] {γ : ℝ} (hγ : 0 < γ) (A : H → Set H) (x : H) :
     metricResolvent (γ • ContinuousLinearMap.id ℝ H) A x =
       resolvent (opSmul γ⁻¹ A) 1 (γ⁻¹ • x) := by
-  classical
-  have heqv : ∀ y : H, x - (γ • ContinuousLinearMap.id ℝ H) y ∈ A y ↔
-      ∃ u ∈ opSmul γ⁻¹ A y, y + (1 : ℝ) • u = γ⁻¹ • x := fun y ↦ by
-    simp only [smul_apply, ContinuousLinearMap.id_apply, mem_opSmul_iff,
-      one_smul]
-    constructor
-    · intro hy
-      refine ⟨γ⁻¹ • (x - γ • y), ⟨x - γ • y, hy, rfl⟩, ?_⟩
-      rw [smul_sub, smul_smul, inv_mul_cancel₀ hγ.ne', one_smul]
-      abel
-    · rintro ⟨_, ⟨w, hw, rfl⟩, hsum⟩
-      have h1 : γ • y + γ • (γ⁻¹ • w) = γ • (γ⁻¹ • x) := by
-        rw [← smul_add, hsum]
-      rw [smul_smul, smul_smul, mul_inv_cancel₀ hγ.ne', one_smul, one_smul] at h1
-      have hw_eq : w = x - γ • y := eq_sub_of_add_eq' h1
-      exact hw_eq ▸ hw
-  have hex : (∃ y : H, x - (γ • ContinuousLinearMap.id ℝ H) y ∈ A y) ↔
-      (∃ y : H, ∃ u ∈ opSmul γ⁻¹ A y, y + (1 : ℝ) • u = γ⁻¹ • x) :=
-    ⟨fun ⟨y, hy⟩ ↦ ⟨y, (heqv y).mp hy⟩, fun ⟨y, hy⟩ ↦ ⟨y, (heqv y).mpr hy⟩⟩
-  by_cases h : ∃ y : H, x - (γ • ContinuousLinearMap.id ℝ H) y ∈ A y
-  · have h' : ∃ y : H, ∃ u ∈ opSmul γ⁻¹ A y, y + (1 : ℝ) • u = γ⁻¹ • x := hex.mp h
-    have hpred : (fun y : H ↦ x - (γ • ContinuousLinearMap.id ℝ H) y ∈ A y) =
-        (fun y : H ↦ ∃ u ∈ opSmul γ⁻¹ A y, y + (1 : ℝ) • u = γ⁻¹ • x) :=
-      funext fun y ↦ propext (heqv y)
-    have h1 : metricResolvent (γ • ContinuousLinearMap.id ℝ H) A x = Classical.choose h := by
-      rw [metricResolvent_def]
-      split_ifs
-      rfl
-    have h2 : resolvent (opSmul γ⁻¹ A) 1 (γ⁻¹ • x) = Classical.choose h' := by
-      rw [resolvent_def]
-      split_ifs with h_if
-      · rfl
-      · exact False.elim (h_if h')
-    rw [h1, h2]
-    simp only [hpred]
-  · have h' : ¬ ∃ y : H, ∃ u ∈ opSmul γ⁻¹ A y, y + (1 : ℝ) • u = γ⁻¹ • x :=
-      fun h' ↦ h (hex.mpr h')
-    rw [metricResolvent_eq_zero_of_not_exists h, resolvent_eq_zero_of_not_exists h']
+  rw [metricResolvent_eq_precondResolvent_of_eq A
+    (show (γ • ContinuousLinearMap.id ℝ H) (γ⁻¹ • x) = x by
+      rw [smul_apply, ContinuousLinearMap.id_apply, smul_inv_smul₀ hγ.ne']),
+    precondResolvent_smul_id_one_eq_resolvent hγ.ne']
 
 /-- **Tangency sharpness witness for Pennanen's qualification condition**: on $H_1 = \mathbb{R}$,
 $H_2 = \mathbb{R}^2$, $C(t) = (0, t)$, and $\mathcal{B} = N_D$ where

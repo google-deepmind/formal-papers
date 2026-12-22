@@ -32,6 +32,11 @@ orbits.
   `fin6OmittedBRep`, `fin6_cyclicShiftOrbit_classification`, and explicit 6-step visit counts
   (`1`, `2`, `2`, `3`, `6`): complete classification of the `5` cyclic orbits on `Fin 6`
   (`6 + 3 + 1 + 2 + 3 = 15`).
+
+## References
+
+* Saki Kanou, Keiichi Sakai, *The Fox-Hatcher cycle and a Vassiliev invariant of order three*,
+  arXiv:2203.15329 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -210,12 +215,12 @@ private theorem eq_of_fin_zero (p q : PerfectMatching (Fin 0)) : p = q :=
 `m > 0` and `{p}` for `m = 0`. -/
 def cyclicShiftOrbit (p : PerfectMatching (Fin m)) :
     Finset (PerfectMatching (Fin m)) :=
-  if m = 0 then {p} else Finset.univ.image fun k : Fin m ↦ (cyclicShift^[k.1]) p
+  if m = 0 then {p} else Finset.univ.image fun k : Fin m ↦ (cyclicShift^[k.val]) p
 
 /-- Definitional expansion of `TauCeti.PerfectMatching.cyclicShiftOrbit`. -/
 theorem cyclicShiftOrbit_def (p : PerfectMatching (Fin m)) :
     p.cyclicShiftOrbit =
-      if m = 0 then {p} else Finset.univ.image fun k : Fin m ↦ (cyclicShift^[k.1]) p := by
+      if m = 0 then {p} else Finset.univ.image fun k : Fin m ↦ (cyclicShift^[k.val]) p := by
   rfl
 
 /-- For `m = 0`, the cyclic shift orbit is the singleton `{p}`. -/
@@ -226,7 +231,7 @@ theorem cyclicShiftOrbit_zero (p : PerfectMatching (Fin 0)) :
 
 /-- For `m > 0`, the cyclic shift orbit is the image of `Fin m` under `cyclicShift^[k.1]`. -/
 theorem cyclicShiftOrbit_of_pos (hm : 0 < m) (p : PerfectMatching (Fin m)) :
-    p.cyclicShiftOrbit = Finset.univ.image fun k : Fin m ↦ (cyclicShift^[k.1]) p := by
+    p.cyclicShiftOrbit = Finset.univ.image fun k : Fin m ↦ (cyclicShift^[k.val]) p := by
   simp [cyclicShiftOrbit_def, hm.ne']
 
 /-- Membership in `cyclicShiftOrbit p` holds iff `q` is an iterate `cyclicShift^[k] p`. -/
@@ -242,14 +247,14 @@ theorem mem_cyclicShiftOrbit_iff (p q : PerfectMatching (Fin m)) :
   · rw [cyclicShiftOrbit_of_pos hm, Finset.mem_image]
     constructor
     · rintro ⟨k, -, rfl⟩
-      exact ⟨k.1, rfl⟩
+      exact ⟨k.val, rfl⟩
     · rintro ⟨k, rfl⟩
       refine ⟨⟨k % m, Nat.mod_lt k hm⟩, Finset.mem_univ _, ?_⟩
       exact cyclicShift_iterate_mod k p
 
 /-- For `m > 0`, membership in `cyclicShiftOrbit p` is witnessed by `k : Fin m`. -/
 theorem mem_cyclicShiftOrbit_iff_fin (hm : 0 < m) (p q : PerfectMatching (Fin m)) :
-    q ∈ p.cyclicShiftOrbit ↔ ∃ k : Fin m, (cyclicShift^[k.1]) p = q := by
+    q ∈ p.cyclicShiftOrbit ↔ ∃ k : Fin m, (cyclicShift^[k.val]) p = q := by
   rw [cyclicShiftOrbit_of_pos hm]
   simp
 
@@ -346,8 +351,8 @@ theorem card_cyclicShiftOrbit_le (hm : 0 < m) (p : PerfectMatching (Fin m)) :
 
 private theorem cyclicShift_iterate_fin_add (hm : 0 < m) (a b : Fin m)
     (p : PerfectMatching (Fin m)) :
-    (cyclicShift^[(a + b : Fin m).1]) p =
-      (cyclicShift^[a.1]) ((cyclicShift^[b.1]) p) := by
+    (cyclicShift^[(a + b : Fin m).val]) p =
+      (cyclicShift^[a.val]) ((cyclicShift^[b.val]) p) := by
   have : NeZero m := ⟨hm.ne'⟩
   rw [Fin.val_add, cyclicShift_iterate_mod, Function.iterate_add_apply]
 
@@ -355,21 +360,21 @@ private theorem cyclicShift_iterate_fin_add (hm : 0 < m) (a b : Fin m)
 of `k : Fin m` fixing `p` equals `m`. -/
 theorem card_cyclicShiftOrbit_mul_stabilizer (hm : 0 < m) (p : PerfectMatching (Fin m)) :
     p.cyclicShiftOrbit.card *
-        (Finset.univ.filter fun k : Fin m ↦ (cyclicShift^[k.1]) p = p).card =
+        (Finset.univ.filter fun k : Fin m ↦ (cyclicShift^[k.val]) p = p).card =
       m := by
   have : NeZero m := ⟨hm.ne'⟩
   have hmaps : ∀ k ∈ (Finset.univ : Finset (Fin m)),
-      (cyclicShift^[k.1]) p ∈ p.cyclicShiftOrbit :=
+      (cyclicShift^[k.val]) p ∈ p.cyclicShiftOrbit :=
     fun k _ ↦ (mem_cyclicShiftOrbit_iff_fin hm p _).mpr ⟨k, rfl⟩
   have hfiber : ∀ q ∈ p.cyclicShiftOrbit,
-      (Finset.univ.filter fun k : Fin m ↦ (cyclicShift^[k.1]) p = q).card =
-        (Finset.univ.filter fun k : Fin m ↦ (cyclicShift^[k.1]) p = p).card := by
+      (Finset.univ.filter fun k : Fin m ↦ (cyclicShift^[k.val]) p = q).card =
+        (Finset.univ.filter fun k : Fin m ↦ (cyclicShift^[k.val]) p = p).card := by
     intro q hq
     obtain ⟨k₀, hk₀⟩ := (mem_cyclicShiftOrbit_iff_fin hm p q).mp hq
     refine Finset.card_bij (fun k _ ↦ k - k₀) ?_ ?_ ?_
     · intro k hk
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
-      apply (cyclicShift_injective m).iterate k₀.1
+      apply (cyclicShift_injective m).iterate k₀.val
       rw [← cyclicShift_iterate_fin_add hm k₀ (k - k₀), add_sub_cancel, hk, hk₀]
     · intro a _ b _ hab
       exact sub_left_inj.mp hab
@@ -380,9 +385,9 @@ theorem card_cyclicShiftOrbit_mul_stabilizer (hm : 0 < m) (p : PerfectMatching (
         add_comm k k₀, cyclicShift_iterate_fin_add hm k₀ k, hk, hk₀]
   calc
     p.cyclicShiftOrbit.card *
-        (Finset.univ.filter fun k : Fin m ↦ (cyclicShift^[k.1]) p = p).card
+        (Finset.univ.filter fun k : Fin m ↦ (cyclicShift^[k.val]) p = p).card
       = ∑ q ∈ p.cyclicShiftOrbit,
-          (Finset.univ.filter fun k : Fin m ↦ (cyclicShift^[k.1]) p = q).card :=
+          (Finset.univ.filter fun k : Fin m ↦ (cyclicShift^[k.val]) p = q).card :=
           (Finset.sum_const_nat hfiber).symm
     _ = (Finset.univ : Finset (Fin m)).card :=
           (Finset.card_eq_sum_card_fiberwise hmaps).symm
@@ -500,7 +505,7 @@ theorem coe_complPairOrderIso (p : PerfectMatching (Fin (2 * (n + 1))))
 theorem complPairOrderEmb_ne_self (p : PerfectMatching (Fin (2 * (n + 1))))
     (a : Fin (2 * (n + 1))) (i : Fin (2 * n)) :
     p.complPairOrderEmb a i ≠ a := by
-  have hmem := (p.complPairOrderIso a i).2
+  have hmem := (p.complPairOrderIso a i).property
   simp only [Finset.mem_compl, Finset.mem_insert, Finset.mem_singleton, not_or] at hmem
   exact hmem.1
 
@@ -508,7 +513,7 @@ theorem complPairOrderEmb_ne_self (p : PerfectMatching (Fin (2 * (n + 1))))
 theorem complPairOrderEmb_ne_partner (p : PerfectMatching (Fin (2 * (n + 1))))
     (a : Fin (2 * (n + 1))) (i : Fin (2 * n)) :
     p.complPairOrderEmb a i ≠ p.val a := by
-  have hmem := (p.complPairOrderIso a i).2
+  have hmem := (p.complPairOrderIso a i).property
   simp only [Finset.mem_compl, Finset.mem_insert, Finset.mem_singleton, not_or] at hmem
   exact hmem.2
 
@@ -818,12 +823,12 @@ theorem fin6OmittedBRep_val :
     fin6OmittedBRep.val = Equiv.swap 0 5 * Equiv.swap 1 4 * Equiv.swap 2 3 := by
   simp [fin6OmittedBRep]
 
-private theorem fin6_ofNat_eq (k : Fin 6) : Fin.ofNat 6 k.1 = k := by
+private theorem fin6_ofNat_eq (k : Fin 6) : Fin.ofNat 6 k.val = k := by
   ext
   simp [Fin.ofNat, Nat.mod_eq_of_lt k.isLt]
 
 private theorem fin6_cyclicShift_iterate_eq_iff (p q : PerfectMatching (Fin 6)) (k : Fin 6) :
-    (cyclicShift^[k.1]) p = q ↔ ∀ i : Fin 6, p.val (i + k) - k = q.val i := by
+    (cyclicShift^[k.val]) p = q ↔ ∀ i : Fin 6, p.val (i + k) - k = q.val i := by
   refine Subtype.ext_iff.trans (Equiv.ext_iff.trans (forall_congr' fun i ↦ ?_))
   rw [cyclicShift_iterate_val_apply_of_neZero, fin6_ofNat_eq]
 
@@ -853,12 +858,12 @@ theorem fin6TypeIRep_six_step_trajectory :
 private theorem card_filter_fin6_eq {p : PerfectMatching (Fin 6)} {c : ℕ}
     (h : (Finset.univ.filter fun k : Fin 6 ↦
       ∀ i : Fin 6, p.val (i + k) - k = p.val i).card = c) :
-    (Finset.univ.filter fun k : Fin 6 ↦ (cyclicShift^[k.1]) p = p).card = c := by
+    (Finset.univ.filter fun k : Fin 6 ↦ (cyclicShift^[k.val]) p = p).card = c := by
   simpa only [fin6_cyclicShift_iterate_eq_iff] using h
 
 /-- Explicit 6-step visit count (`1`) for the Type I representative `fin6TypeIRep`. -/
 theorem card_filter_cyclicShift_iterate_eq_fin6TypeIRep :
-    (Finset.univ.filter fun k : Fin 6 ↦ (cyclicShift^[k.1]) fin6TypeIRep = fin6TypeIRep).card =
+    (Finset.univ.filter fun k : Fin 6 ↦ (cyclicShift^[k.val]) fin6TypeIRep = fin6TypeIRep).card =
       1 := by
   apply card_filter_fin6_eq
   rw [fin6TypeIRep_val]
@@ -866,7 +871,7 @@ theorem card_filter_cyclicShift_iterate_eq_fin6TypeIRep :
 
 /-- Explicit 6-step visit count (`2`) for the Type II representative `fin6TypeIIRep`. -/
 theorem card_filter_cyclicShift_iterate_eq_fin6TypeIIRep :
-    (Finset.univ.filter fun k : Fin 6 ↦ (cyclicShift^[k.1]) fin6TypeIIRep = fin6TypeIIRep).card =
+    (Finset.univ.filter fun k : Fin 6 ↦ (cyclicShift^[k.val]) fin6TypeIIRep = fin6TypeIIRep).card =
       2 := by
   apply card_filter_fin6_eq
   rw [fin6TypeIIRep_val]
@@ -875,7 +880,7 @@ theorem card_filter_cyclicShift_iterate_eq_fin6TypeIIRep :
 /-- Explicit 6-step visit count (`6`) for the Type III representative `fin6TypeIIIRep`. -/
 theorem card_filter_cyclicShift_iterate_eq_fin6TypeIIIRep :
     (Finset.univ.filter fun k : Fin 6 ↦
-      (cyclicShift^[k.1]) fin6TypeIIIRep = fin6TypeIIIRep).card = 6 := by
+      (cyclicShift^[k.val]) fin6TypeIIIRep = fin6TypeIIIRep).card = 6 := by
   apply card_filter_fin6_eq
   rw [fin6TypeIIIRep_val]
   decide
@@ -883,7 +888,7 @@ theorem card_filter_cyclicShift_iterate_eq_fin6TypeIIIRep :
 /-- Explicit 6-step visit count (`3`) for the omitted orbit A representative `fin6OmittedARep`. -/
 theorem card_filter_cyclicShift_iterate_eq_fin6OmittedARep :
     (Finset.univ.filter fun k : Fin 6 ↦
-      (cyclicShift^[k.1]) fin6OmittedARep = fin6OmittedARep).card = 3 := by
+      (cyclicShift^[k.val]) fin6OmittedARep = fin6OmittedARep).card = 3 := by
   apply card_filter_fin6_eq
   rw [fin6OmittedARep_val]
   decide
@@ -891,7 +896,7 @@ theorem card_filter_cyclicShift_iterate_eq_fin6OmittedARep :
 /-- Explicit 6-step visit count (`2`) for the omitted orbit B representative `fin6OmittedBRep`. -/
 theorem card_filter_cyclicShift_iterate_eq_fin6OmittedBRep :
     (Finset.univ.filter fun k : Fin 6 ↦
-      (cyclicShift^[k.1]) fin6OmittedBRep = fin6OmittedBRep).card = 2 := by
+      (cyclicShift^[k.val]) fin6OmittedBRep = fin6OmittedBRep).card = 2 := by
   apply card_filter_fin6_eq
   rw [fin6OmittedBRep_val]
   decide
@@ -1080,22 +1085,22 @@ theorem exists_forgetPair_witness_fin6 :
       rw [show p6.val = fin6TypeIRep.val from rfl, fin6TypeIRep_val]; decide
     have h2 : p6.val 1 = 2 := by
       rw [show p6.val = fin6TypeIRep.val from rfl, fin6TypeIRep_val]; decide
-    have he0_mem (i : Fin 4) : (e0 i).1 ≠ 0 ∧ (e0 i).1 ≠ 4 := by
+    have he0_mem (i : Fin 4) : (e0 i).val ≠ 0 ∧ (e0 i).val ≠ 4 := by
       have hne0 := p6.complPairOrderEmb_ne_self 0 i
       have hne4 := p6.complPairOrderEmb_ne_partner 0 i
       rw [h4] at hne4
       exact ⟨fun hv ↦ hne0 (Fin.ext hv), fun hv ↦ hne4 (Fin.ext hv)⟩
-    have he1_mem (i : Fin 4) : (e1 i).1 ≠ 1 ∧ (e1 i).1 ≠ 2 := by
+    have he1_mem (i : Fin 4) : (e1 i).val ≠ 1 ∧ (e1 i).val ≠ 2 := by
       have hne1 := p6.complPairOrderEmb_ne_self 1 i
       have hne2 := p6.complPairOrderEmb_ne_partner 1 i
       rw [h2] at hne2
       exact ⟨fun hv ↦ hne1 (Fin.ext hv), fun hv ↦ hne2 (Fin.ext hv)⟩
-    have he0_vals : (e0 0).1 = 1 ∧ (e0 1).1 = 2 := by
-      have h01 : (e0 0).1 < (e0 1).1 := e0.lt_iff_lt.mpr (by decide)
-      have h12 : (e0 1).1 < (e0 2).1 := e0.lt_iff_lt.mpr (by decide)
-      have h23 : (e0 2).1 < (e0 3).1 := e0.lt_iff_lt.mpr (by decide)
+    have he0_vals : (e0 0).val = 1 ∧ (e0 1).val = 2 := by
+      have h01 : (e0 0).val < (e0 1).val := e0.lt_iff_lt.mpr (by decide)
+      have h12 : (e0 1).val < (e0 2).val := e0.lt_iff_lt.mpr (by decide)
+      have h23 : (e0 2).val < (e0 3).val := e0.lt_iff_lt.mpr (by decide)
       have h0 := he0_mem 0; have h1 := he0_mem 1; have h2' := he0_mem 2; have h3 := he0_mem 3
-      have hl3 : (e0 3).1 < 6 := (e0 3).isLt
+      have hl3 : (e0 3).val < 6 := (e0 3).isLt
       omega
     have he0_0 : e0 0 = 1 := Fin.ext he0_vals.1
     have he0_1 : e0 1 = 2 := Fin.ext he0_vals.2
@@ -1105,12 +1110,12 @@ theorem exists_forgetPair_witness_fin6 :
       decide
     have hval1 : (p6.forgetPair 1).val 0 = 1 := by
       rw [← h, hval0]
-    have he1_vals : (e1 0).1 = 0 ∧ (e1 1).1 = 3 := by
-      have h01 : (e1 0).1 < (e1 1).1 := e1.lt_iff_lt.mpr (by decide)
-      have h12 : (e1 1).1 < (e1 2).1 := e1.lt_iff_lt.mpr (by decide)
-      have h23 : (e1 2).1 < (e1 3).1 := e1.lt_iff_lt.mpr (by decide)
+    have he1_vals : (e1 0).val = 0 ∧ (e1 1).val = 3 := by
+      have h01 : (e1 0).val < (e1 1).val := e1.lt_iff_lt.mpr (by decide)
+      have h12 : (e1 1).val < (e1 2).val := e1.lt_iff_lt.mpr (by decide)
+      have h23 : (e1 2).val < (e1 3).val := e1.lt_iff_lt.mpr (by decide)
       have h0 := he1_mem 0; have h1 := he1_mem 1; have h2' := he1_mem 2; have h3 := he1_mem 3
-      have hl3 : (e1 3).1 < 6 := (e1 3).isLt
+      have hl3 : (e1 3).val < 6 := (e1 3).isLt
       omega
     have hbad : p6.val 0 = 3 := by
       have hv := (forgetPair_val_eq_iff p6 1 0 1).mp hval1

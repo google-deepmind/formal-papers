@@ -66,6 +66,11 @@ criterion for certifying acyclicity, singleton SCCs, and cycle localization:
   `Digraph.mem_block_of_isDirectedCycle`
 - `Digraph.directedCycleThreeAntiAut`, `Digraph.exists_involutive_antiAut_directedCycle_fin3`,
   `Digraph.not_nonempty_antiAut_outStarFinThree`, `Digraph.isAcyclic_outStarFinThree`
+
+## References
+
+* Terry Easlick, *Computer-Assisted Results for $n$-Sided Non-Transitive Dice Taking Face Values
+  in $[n]$*, arXiv:2610.40321 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -496,7 +501,7 @@ private lemma exists_isDirectedCycle_of_transGen_self {D : Digraph V} {v : V}
   have hnd : w.Nodup := by
     by_contra hdup
     rw [List.nodup_iff_injective_getElem] at hdup
-    have hex_dup : ∃ i j : Fin w.length, w[i.1] = w[j.1] ∧ i ≠ j := by
+    have hex_dup : ∃ i j : Fin w.length, w[i.val] = w[j.val] ∧ i ≠ j := by
       by_contra hall
       push Not at hall
       exact hdup fun i j h ↦ hall i j h
@@ -548,7 +553,7 @@ theorem SCC.exists_isDirectedCycle_of_nontrivial {D : Digraph V} {C₀ : D.SCC} 
   refine ⟨C'.map Subtype.val, hC_ind.map_subtypeVal, by simpa using hlen, ?_⟩
   intro w hw
   obtain ⟨x, -, rfl⟩ := List.mem_map.mp hw
-  exact x.2
+  exact x.property
 
 /-- Mapping a directed cycle along a digraph isomorphism yields a directed cycle in the target. -/
 theorem Iso.isDirectedCycle_map {D : Digraph V} {E : Digraph W} (φ : D.Iso E) {C : List V}

@@ -37,6 +37,11 @@ and Bukh's Middle-Levels Poset Conjecture:
 - `Finset.SatisfiesBukhConjecture`, `Finset.satisfiesBukhConjecture_iff_exists_mul_one_add`,
   `Finset.SatisfiesBukhConjecture.hasPosetAsymptoticDensity`, `Finset.BukhPosetConjecture`,
   `Finset.satisfiesBukhConjecture_fin_succ`, `Finset.satisfiesBukhConjecture_of_isAntichain`.
+
+## References
+
+* Boris Bukh, *Set families with a forbidden subposet*, arXiv:0803.3840 (2008) (source licensed
+  under CC BY 3.0).
 -/
 
 open Finset Filter
@@ -105,7 +110,7 @@ def mk (f : ℤ → Fin 2) (hf : IsEventuallyMonotoneZ f) : EventuallyMonotoneZ 
 
 /-- Function coercion from `Order.EventuallyMonotoneZ` to `ℤ → Fin 2`. -/
 instance instDFunLike : DFunLike EventuallyMonotoneZ ℤ (fun _ ↦ Fin 2) where
-  coe f := f.1
+  coe f := f.val
   coe_injective _ _ h := Subtype.ext h
 
 @[simp, grind =] lemma coe_mk (f : ℤ → Fin 2) (hf : IsEventuallyMonotoneZ f) :
@@ -119,17 +124,20 @@ instance instDFunLike : DFunLike EventuallyMonotoneZ ℤ (fun _ ↦ Fin 2) where
   DFunLike.ext f g h
 
 /-- Every `f : EventuallyMonotoneZ` satisfies `Order.IsEventuallyMonotoneZ`. -/
-theorem isEventuallyMonotoneZ (f : EventuallyMonotoneZ) : IsEventuallyMonotoneZ f := f.2
+theorem isEventuallyMonotoneZ (f : EventuallyMonotoneZ) : IsEventuallyMonotoneZ f := f.property
 
 /-- Every `f : EventuallyMonotoneZ` eventually equals $1$ at $+\infty$. -/
-theorem eventually_atTop_eq_one (f : EventuallyMonotoneZ) : ∀ᶠ n in Filter.atTop, f n = 1 := f.2.1
+theorem eventually_atTop_eq_one (f : EventuallyMonotoneZ) : ∀ᶠ n in Filter.atTop, f n = 1 :=
+    f.property.1
 
 /-- Every `f : EventuallyMonotoneZ` eventually equals $0$ at $-\infty$. -/
-theorem eventually_atBot_eq_zero (f : EventuallyMonotoneZ) : ∀ᶠ n in Filter.atBot, f n = 0 := f.2.2
+theorem eventually_atBot_eq_zero (f : EventuallyMonotoneZ) : ∀ᶠ n in Filter.atBot, f n = 0 :=
+    f.property.2
 
 /-- Uniform threshold witness for `f : EventuallyMonotoneZ`. -/
 theorem exists_int (f : EventuallyMonotoneZ) :
-    ∃ N : ℤ, ∀ n : ℤ, N ≤ n → f n = 1 ∧ f (-n) = 0 := isEventuallyMonotoneZ_iff_exists_int.mp f.2
+    ∃ N : ℤ, ∀ n : ℤ, N ≤ n → f n = 1 ∧ f (-n) = 0 :=
+        isEventuallyMonotoneZ_iff_exists_int.mp f.property
 
 /-- Common upper threshold above which all members of a finite subset equal $1$. -/
 theorem exists_forall_ge_eq_one (S : Finset EventuallyMonotoneZ) :
@@ -306,15 +314,16 @@ noncomputable def symmDiffOrderIsoEventuallyMonotoneZ {Y : Set ℤ}
   have hτ : ∀ n : ℤ, τ n ∈ Y ↔ 0 ≤ n := fun n ↦ by
     cases n with
     | ofNat k =>
-      exact (rfl : τ (Int.ofNat k) = (eY k).1) ▸ iff_of_true (eY k).2 (Int.natCast_nonneg k)
+      exact (rfl : τ (Int.ofNat k) =
+          (eY k).val) ▸ iff_of_true (eY k).property (Int.natCast_nonneg k)
     | negSucc k =>
-      exact (rfl : τ (Int.negSucc k) = (eYc k).1) ▸ iff_of_false (eYc k).2 (by omega)
+      exact (rfl : τ (Int.negSucc k) = (eYc k).val) ▸ iff_of_false (eYc k).property (by omega)
   { toFun := fun X ↦ EventuallyMonotoneZ.mk
-      (fun n ↦ @ite _ (τ n ∈ X.1) (Classical.propDecidable _) 1 0) <| by
+      (fun n ↦ @ite _ (τ n ∈ X.val) (Classical.propDecidable _) 1 0) <| by
         rw [isEventuallyMonotoneZ_iff_finite_ne]
-        refine (X.2.preimage τ.injective.injOn).subset fun n hn ↦ ?_
+        refine (X.property.preimage τ.injective.injOn).subset fun n hn ↦ ?_
         rw [Set.mem_ofPred_eq] at hn; rw [Set.mem_preimage, Set.mem_symmDiff]
-        by_cases hX : τ n ∈ X.1 <;> by_cases h0 : 0 ≤ n
+        by_cases hX : τ n ∈ X.val <;> by_cases h0 : 0 ≤ n
         · exact False.elim (hn (by simp [hX, h0]))
         · exact Or.inl ⟨hX, (hτ n).not.mpr h0⟩
         · exact Or.inr ⟨(hτ n).mpr h0, hX⟩
@@ -328,7 +337,7 @@ noncomputable def symmDiffOrderIsoEventuallyMonotoneZ {Y : Set ℤ}
       · rw [Set.mem_ofPred_eq] at hf1; rwa [ite_eq_left (hτm.mp hmY)]⟩
     left_inv := fun X ↦ by
       ext m; rw [Set.mem_ofPred_eq, EventuallyMonotoneZ.mk_apply, τ.apply_symm_apply]
-      by_cases hm : m ∈ X.1 <;> simp [hm]
+      by_cases hm : m ∈ X.val <;> simp [hm]
     right_inv := fun f ↦ EventuallyMonotoneZ.ext fun n ↦ by
       rw [EventuallyMonotoneZ.mk_apply]
       have hmem : (τ n ∈ {m : ℤ | f (τ.symm m) = 1}) ↔ f n = 1 := by
@@ -342,11 +351,11 @@ noncomputable def symmDiffOrderIsoEventuallyMonotoneZ {Y : Set ℤ}
       · have hn := h (τ.symm m)
         rw [EventuallyMonotoneZ.mk_apply, EventuallyMonotoneZ.mk_apply, τ.apply_symm_apply,
           ite_eq_left hm] at hn
-        by_cases hm₂ : m ∈ X₂.1
+        by_cases hm₂ : m ∈ X₂.val
         · exact hm₂
         · rw [ite_eq_right hm₂] at hn; exact absurd hn (by decide)
       · rw [EventuallyMonotoneZ.mk_apply, EventuallyMonotoneZ.mk_apply]
-        by_cases hn₁ : τ n ∈ X₁.1
+        by_cases hn₁ : τ n ∈ X₁.val
         · rw [ite_eq_left hn₁, ite_eq_left (h hn₁)]
         · rw [ite_eq_right hn₁]; exact Fin.zero_le _ }
 
@@ -716,9 +725,9 @@ private theorem card_monotoneLevel_le_card_sub_one {P : Type*} [PartialOrder P] 
     by_contra! hgt; have hge : Fintype.card P ≤ #𝒞 := by omega
     classical
     let rkOf : {L : Set EventuallyMonotoneZ // L ∈ 𝒞} → ℤ :=
-      fun L ↦ (isMonotoneLevel_iff_exists_rank.mp (hL L.1 L.2)).choose
-    have hrk_spec : ∀ L : {L // L ∈ 𝒞}, L.1 = monotoneLevelOfRank (rkOf L) :=
-      fun L ↦ (isMonotoneLevel_iff_exists_rank.mp (hL L.1 L.2)).choose_spec
+      fun L ↦ (isMonotoneLevel_iff_exists_rank.mp (hL L.val L.property)).choose
+    have hrk_spec : ∀ L : {L // L ∈ 𝒞}, L.val = monotoneLevelOfRank (rkOf L) :=
+      fun L ↦ (isMonotoneLevel_iff_exists_rank.mp (hL L.val L.property)).choose_spec
     have hrk_inj : Function.Injective rkOf := fun L₁ L₂ heq ↦
       Subtype.ext ((hrk_spec L₁).trans (heq ▸ (hrk_spec L₂).symm))
     let K : Finset ℤ := 𝒞.attach.image rkOf
@@ -734,7 +743,7 @@ private theorem card_monotoneLevel_le_card_sub_one {P : Type*} [PartialOrder P] 
         (emb.monotone.comp (Equiv.isLinearExtension_iff_monotone_symm.mp he)))
     obtain ⟨L, _, hLrk⟩ :=
       Finset.mem_image.mp (K.orderEmbOfFin_mem rfl (Fin.castLE hK_card (e.symm x)))
-    exact hx <| Set.mem_biUnion L.2 <| by
+    exact hx <| Set.mem_biUnion L.property <| by
       rw [hrk_spec L, mem_monotoneLevelOfRank]; simp [φ, emb, hLrk]
 
 /-- Admissible level-collection cardinalities are bounded above for finite posets. -/
@@ -759,7 +768,7 @@ theorem nonempty_image_card_monotoneLevel_isPosetFree (P : Type*) [Preorder P] [
       (∀ L ∈ 𝒞, IsMonotoneLevel L) ∧ (⋃ L ∈ 𝒞, L).IsPosetFree P} = ∅ :=
     Set.eq_empty_iff_forall_notMem.mpr fun _ ⟨𝒞, ⟨_, hfree⟩, _⟩ ↦
       Set.not_isPosetFree_of_isEmpty P (⋃ L ∈ 𝒞, L) hfree
-  rw [monotoneLevelEx, hempty, csSup_empty, Nat.bot_eq_zero]
+  rw [monotoneLevelEx, hempty, sSup_empty, Nat.bot_eq_zero]
 
 /-- Attainment of $l(P)$ for any nonempty finite poset $P$. -/
 theorem exists_monotoneLevel_isPosetFree_card_eq (P : Type*)
@@ -785,7 +794,7 @@ theorem monotoneLevelEx_le {P : Type*} [Preorder P] {m : ℕ}
   let S := Finset.card '' {𝒞 : Finset (Set EventuallyMonotoneZ) |
     (∀ L ∈ 𝒞, IsMonotoneLevel L) ∧ (⋃ L ∈ 𝒞, L).IsPosetFree P}
   rcases S.eq_empty_or_nonempty with hempty | hne
-  · change sSup S ≤ m; rw [hempty, csSup_empty, Nat.bot_eq_zero]; exact Nat.zero_le m
+  · change sSup S ≤ m; rw [hempty, sSup_empty, Nat.bot_eq_zero]; exact Nat.zero_le m
   · exact csSup_le hne fun _ ⟨𝒞, ⟨hL, hfree⟩, hcard⟩ ↦ hcard ▸ h 𝒞 hL hfree
 
 /-- Sharp general cardinality bound: for every nonempty finite poset $P$, $l(P) < |P|$. -/
@@ -910,12 +919,12 @@ theorem monotoneLevelEx_eq_zero_of_isAntichain {P : Type*} [PartialOrder P] [Fin
     have : Infinite L := (hL L hL𝒞).infinite.to_subtype
     let emb : P ↪ L := (Fintype.equivFin P).toEmbedding.trans
       (Fin.valEmbedding.trans (Infinite.natEmbedding L))
-    obtain ⟨x, hx⟩ := Set.isPosetFree_iff.mp hfree (fun x ↦ (emb x).1)
+    obtain ⟨x, hx⟩ := Set.isPosetFree_iff.mp hfree (fun x ↦ (emb x).val)
       (Subtype.val_injective.comp emb.injective) fun x y hxy ↦ by
         by_cases hne : x = y
         · subst hne; exact le_rfl
         · exact False.elim (hanti trivial trivial hne hxy)
-    exact hx (Set.mem_biUnion hL𝒞 (emb x).2)
+    exact hx (Set.mem_biUnion hL𝒞 (emb x).property)
 
 end MonotoneLevelEx
 
@@ -1084,12 +1093,12 @@ theorem satisfiesBukhConjecture_of_isAntichain {P : Type*} [PartialOrder P] [Fin
       by_contra! hgt; have hgt' : Fintype.card P < Fintype.card ℱ := by simpa using hgt
       let emb : P ↪ ℱ := (Fintype.equivFin P).toEmbedding.trans
         ((Fin.castLEEmb hgt'.le).trans (Fintype.equivFin ℱ).symm.toEmbedding)
-      obtain ⟨x, hx⟩ := Set.isPosetFree_iff.mp hℱ (fun x ↦ (emb x).1)
+      obtain ⟨x, hx⟩ := Set.isPosetFree_iff.mp hℱ (fun x ↦ (emb x).val)
         (Subtype.val_injective.comp emb.injective) fun x y hxy ↦ by
           by_cases hne : x = y
           · subst hne; exact le_rfl
           · exact False.elim (hanti trivial trivial hne hxy)
-      exact hx (emb x).2
+      exact hx (emb x).property
   refine Asymptotics.IsBigO.of_bound (Fintype.card P : ℝ) ?_
   filter_upwards [eventually_ge_atTop 1] with n hn
   have h1_le : (1 : ℝ) ≤ (n.choose (n / 2) : ℝ) / (n : ℝ) := by

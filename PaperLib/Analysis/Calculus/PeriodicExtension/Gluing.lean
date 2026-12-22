@@ -59,6 +59,11 @@ derivatives of Taylor polynomials.
   `PaperLib.PeriodicExtension.isContDiffPeriodicExtension_cos`,
   `PaperLib.PeriodicExtension.not_contDiff_zero_periodicExtend_id`,
   `PaperLib.PeriodicExtension.not_isContDiffPeriodicExtension_hermite_id_zero`.
+
+## References
+
+* Xiaorong Zou, *Trigonometric Interpolation Based Approach for Second Order Fredholm
+  Integro-Differential Equations*, arXiv:2508.09413 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

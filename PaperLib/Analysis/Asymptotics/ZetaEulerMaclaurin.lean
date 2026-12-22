@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Bernoulli
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.Complex.CauchyIntegral
@@ -41,6 +42,12 @@ left-extended half-plane $\mathrm{Re}(s) > 1 - 2 r$ ($s \neq 1$, $r \ge 1$).
 * `Asymptotics.iteratedDeriv_one_sub_cpow_neg`: exact higher derivatives of
   `u ↦ ((1 - u : ℝ) : ℂ) ^ (-w)` on `u < 1` in terms of `ascPochhammer ℂ m`.
 * `Asymptotics.not_sum_Ico_cpow_neg_one_isBigO_const`: sharpness witness at `s = 1`.
+
+## References
+
+* Anders Karlsson, Massimiliano Pallich, *Volumes of spheres and special values of zeta
+  functions of $\mathbb{Z}$ and $\mathbb{Z}/n\mathbb{Z}$*, arXiv:2209.03590 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -838,8 +845,8 @@ private lemma riemannZeta_eq_em {r N : ℕ} (hr : 1 ≤ r) (hN : 1 ≤ N)
     have hopen : IsOpen {z : ℂ | 1 < z.re} := isOpen_lt continuous_const Complex.continuous_re
     filter_upwards [hopen.mem_nhds (by simp : (1 : ℝ) < (2 : ℂ).re)] with z hz
     exact riemannZeta_eq_em_of_one_lt_re hr hN hz
-  exact hζ_an.eqOn_of_preconnected_of_eventuallyEq hg_an (isPreconnected_re_gt_diff_one hσ₀_lt1)
-    h2U hev ⟨hs_re_gt, hs1⟩
+  exact AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq hζ_an hg_an
+    (isPreconnected_re_gt_diff_one hσ₀_lt1) h2U hev ⟨hs_re_gt, hs1⟩
 
 /-! ### Half-Plane Remainder Bound and Asymptotic Expansion -/
 

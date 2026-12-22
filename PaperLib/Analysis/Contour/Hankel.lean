@@ -1003,7 +1003,7 @@ theorem cauchyCircleIntegral_eq_verticalStripContourIntegral (σ τ : ℝ) (n : 
   congr 2 with y; rw [cauchyCirclePoint_def, smul_smul]; congr 1; set z := verticalStripPoint σ y
   have hpow : (_root_.Complex.exp (-(z * (τ : ℂ))) ^ n)⁻¹ =
       _root_.Complex.exp (z * (((n : ℝ) * τ : ℝ) : ℂ)) := by
-    rw [← _root_.Complex.exp_nat_mul, ← _root_.Complex.exp_neg]; congr 1; push_cast; ring
+    rw [← Complex.exp_natCast_mul, ← _root_.Complex.exp_neg]; congr 1; push_cast; ring
   rw [pow_succ, mul_inv, mul_assoc, mul_left_comm (_root_.Complex.exp (-(z * (τ : ℂ))))⁻¹,
     inv_mul_cancel₀ (_root_.Complex.exp_ne_zero _), mul_one, hpow]; ring
 

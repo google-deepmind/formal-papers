@@ -2,27 +2,29 @@ module
 
 public import PaperLib.Geometry.Riemannian.Pseudosymmetry
 public import PaperLib.Geometry.Riemannian.SemiSymmetricConnection
+public import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Weyl.Basic
 
--- Only used for definitional access to `euclid3BasisVec` and `constUnitFieldEuclid3` in Section 6.
-import all PaperLib.Geometry.Riemannian.SemiSymmetricConnection
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.AddOneForm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Affine
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
 # Semi-Symmetric Non-Metric Connections and `(1, 3)` Conformal Curvature
 
-This module develops the intrinsic Riemannian geometry of the Ricci operator `Q`, the `(1, 3)` Weyl
-conformal curvature tensor `C`, and the Agashe–Chafle semi-symmetric non-metric connection
+This module develops the intrinsic Riemannian geometry of the `(1, 3)` Weyl conformal curvature
+tensor `C` and the Agashe–Chafle semi-symmetric non-metric connection
 `∇̂_X Y = ∇_X Y + ⟪Y, P⟫ X` on genuine smooth Riemannian manifolds, directly over Mathlib and
-TauCeti's `CovariantDerivative`, `RiemannianBundle`, `curvatureTensor`, `ricciTensor`,
-`scalarCurvature`, `weylTensor`, `projectiveCurvature`, `derivMetricTensor`, and
+TauCeti's `CovariantDerivative`, `RiemannianBundle`, `TauCeti.bilinFormToEnd`, `curvatureTensor`,
+`ricciTensor`, `scalarCurvature`, `weylTensor`, `projectiveCurvature`, `derivMetricTensor`, and
 `TauCeti.Manifold.divergence`.
 
 Given a Riemannian manifold `(M, g)` and a vector field `P`, the endomorphism-valued one-form
@@ -34,8 +36,6 @@ projective curvature tensor is invariant under passing from `∇` to `∇̂`.
 
 ## Main declarations
 
-* `CovariantDerivative.ricciOperator`, `CovariantDerivative.ricciOperator_def`,
-  `CovariantDerivative.inner_ricciOperator`, `CovariantDerivative.inner_ricciOperator_left`.
 * `CovariantDerivative.conformalCurvature`, `CovariantDerivative.conformalCurvature_def`,
   `CovariantDerivative.conformalCurvature_apply`,
   `CovariantDerivative.inner_conformalCurvature_eq_weylTensor`,
@@ -50,7 +50,7 @@ projective curvature tensor is invariant under passing from `∇` to `∇̂`.
 * `CovariantDerivative.semiSymmetricNonMetricAlpha`,
   `CovariantDerivative.curvatureTensor_semiSymmetricNonMetricConnection`,
   `CovariantDerivative.ricciTensor_semiSymmetricNonMetricConnection`,
-  `CovariantDerivative.ricciOperator_semiSymmetricNonMetricConnection`,
+  `CovariantDerivative.bilinFormToEnd_ricciTensor_semiSymmetricNonMetricConnection`,
   `CovariantDerivative.scalarCurvature_semiSymmetricNonMetricConnection`,
   `CovariantDerivative.projectiveCurvature_semiSymmetricNonMetricConnection`.
 * `CovariantDerivative.curvatureTensor_leviCivita_apply_parallel`,
@@ -58,7 +58,7 @@ projective curvature tensor is invariant under passing from `∇` to `∇̂`.
   `CovariantDerivative.ricciTensor_leviCivita_apply_parallel`,
   `CovariantDerivative.curvatureTensor_semiSymmetricNonMetricConnection_of_parallel`,
   `CovariantDerivative.ricciTensor_semiSymmetricNonMetricConnection_of_parallel`,
-  `CovariantDerivative.ricciOperator_semiSymmetricNonMetricConnection_of_parallel`,
+  `CovariantDerivative.bilinFormToEnd_ricciTensor_semiSymmetricNonMetricConnection_of_parallel`,
   `CovariantDerivative.scalarCurvature_semiSymmetricNonMetricConnection_of_parallel`,
   `CovariantDerivative.inner_curvatureTensor_semiSymmetricNonMetricConnection_parallel`,
   `CovariantDerivative.not_constantCurvature_semiSymmetricNonMetricConnection_of_parallel`.
@@ -79,6 +79,9 @@ projective curvature tensor is invariant under passing from `∇` to `∇̂`.
   non-metric connection*, Tensor (N.S.) 55 (1994), 120–130.
 * K. Yano, *On semi-symmetric metric connection*, Rev. Roumaine Math. Pures Appl. 15 (1970),
   1579–1586.
+* Krishnendu De, Uday Chand De, Aydin Gezer, *Investigations on a Riemannian manifold with a
+  semi-symmetric non-metric connection and gradient solitons*, arXiv:2402.15846 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,7 +93,7 @@ noncomputable section
 
 namespace CovariantDerivative
 
-/-! ### Section 1: Ricci operator and `(1, 3)` Weyl conformal curvature tensor -/
+/-! ### Section 1: `(1, 3)` Weyl conformal curvature tensor -/
 
 section RicciAndConformal
 
@@ -101,50 +104,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
   [ContMDiffCovariantDerivative cov ∞]
 
-/-- The **Ricci operator** `Q_x : T_x M →ₗ[ℝ] T_x M` of a smooth connection `cov` on a Riemannian
-manifold, defined via Riesz duality by `⟪Q_x u, v⟫ = Ric_x(u, v)`. -/
-def ricciOperator (x : M) : TangentSpace I x →ₗ[ℝ] TangentSpace I x where
-  toFun u :=
-    let _ : IsManifold I 1 M := IsManifold.of_le (m := 1) (n := ∞) (by simp)
-    Riemannian.Tensor.rieszDual (I := I) x (cov.ricciTensor x u).toContinuousLinearMap
-  map_add' u₁ u₂ := by
-    let _ : IsManifold I 1 M := IsManifold.of_le (m := 1) (n := ∞) (by simp)
-    refine ext_inner_right ℝ fun v ↦ ?_
-    rw [inner_add_left, Riemannian.Tensor.inner_rieszDual, Riemannian.Tensor.inner_rieszDual,
-      Riemannian.Tensor.inner_rieszDual]
-    simp
-  map_smul' c u := by
-    let _ : IsManifold I 1 M := IsManifold.of_le (m := 1) (n := ∞) (by simp)
-    refine ext_inner_right ℝ fun v ↦ ?_
-    rw [inner_smul_left, Riemannian.Tensor.inner_rieszDual, Riemannian.Tensor.inner_rieszDual]
-    simp
-
-/-- Unfolding identity for `CovariantDerivative.ricciOperator`. -/
-theorem ricciOperator_def (x : M) (u : TangentSpace I x) :
-    cov.ricciOperator x u =
-      let _ : IsManifold I 1 M := IsManifold.of_le (m := 1) (n := ∞) (by simp)
-      Riemannian.Tensor.rieszDual (I := I) x (cov.ricciTensor x u).toContinuousLinearMap :=
-  (rfl)
-
-/-- Metric duality for the Ricci operator: `⟪Q u, v⟫ = Ric(u, v)`. -/
-@[simp, grind =]
-theorem inner_ricciOperator (x : M) (u v : TangentSpace I x) :
-    ⟪cov.ricciOperator x u, v⟫_ℝ = cov.ricciTensor x u v := by
-  let _ : IsManifold I 1 M := IsManifold.of_le (m := 1) (n := ∞) (by simp)
-  rw [ricciOperator_def, Riemannian.Tensor.inner_rieszDual]
-  rfl
-
-/-- Symmetry of the Ricci operator when the Ricci tensor is symmetric: `⟪u, Q v⟫ = Ric(u, v)`. -/
-theorem inner_ricciOperator_left (x : M)
-    (hsymm : ∀ a b : TangentSpace I x, cov.ricciTensor x a b = cov.ricciTensor x b a)
-    (u v : TangentSpace I x) :
-    ⟪u, cov.ricciOperator x v⟫_ℝ = cov.ricciTensor x u v := by
-  rw [real_inner_comm, inner_ricciOperator, hsymm v u]
-
 /-- The `(1, 3)` **Weyl conformal curvature tensor** of a smooth connection `cov` on an
 `n`-dimensional Riemannian manifold:
 `C(u, v) w = R(u, v) w - (n - 2)⁻¹ (Ric(v, w) u - Ric(u, w) v + ⟪v, w⟫ Q u - ⟪u, w⟫ Q v)`
-`  + (r / ((n - 1) (n - 2))) (⟪v, w⟫ u - ⟪u, w⟫ v)`. -/
+`  + (r / ((n - 1) (n - 2))) (⟪v, w⟫ u - ⟪u, w⟫ v)`,
+where `Q = TauCeti.bilinFormToEnd (cov.ricciTensor x)` is the metric-raised Ricci operator. -/
 def conformalCurvature (x : M) :
     TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] TangentSpace I x :=
   LinearMap.mk₂ ℝ
@@ -153,7 +117,8 @@ def conformalCurvature (x : M) :
           cov.curvatureTensor x u v w -
             ((Module.finrank ℝ E : ℝ) - 2)⁻¹ •
               (cov.ricciTensor x v w • u - cov.ricciTensor x u w • v +
-                ⟪v, w⟫_ℝ • cov.ricciOperator x u - ⟪u, w⟫_ℝ • cov.ricciOperator x v) +
+                ⟪v, w⟫_ℝ • TauCeti.bilinFormToEnd (cov.ricciTensor x) u -
+                ⟪u, w⟫_ℝ • TauCeti.bilinFormToEnd (cov.ricciTensor x) v) +
             (cov.scalarCurvature x /
               (((Module.finrank ℝ E : ℝ) - 1) * ((Module.finrank ℝ E : ℝ) - 2))) •
               (⟪v, w⟫_ℝ • u - ⟪u, w⟫_ℝ • v)
@@ -183,7 +148,8 @@ theorem conformalCurvature_def (x : M) (u v w : TangentSpace I x) :
       cov.curvatureTensor x u v w -
         ((Module.finrank ℝ E : ℝ) - 2)⁻¹ •
           (cov.ricciTensor x v w • u - cov.ricciTensor x u w • v +
-            ⟪v, w⟫_ℝ • cov.ricciOperator x u - ⟪u, w⟫_ℝ • cov.ricciOperator x v) +
+            ⟪v, w⟫_ℝ • TauCeti.bilinFormToEnd (cov.ricciTensor x) u -
+            ⟪u, w⟫_ℝ • TauCeti.bilinFormToEnd (cov.ricciTensor x) v) +
         (cov.scalarCurvature x /
           (((Module.finrank ℝ E : ℝ) - 1) * ((Module.finrank ℝ E : ℝ) - 2))) •
           (⟪v, w⟫_ℝ • u - ⟪u, w⟫_ℝ • v) :=
@@ -196,7 +162,8 @@ theorem conformalCurvature_apply (x : M) (u v w : TangentSpace I x) :
       cov.curvatureTensor x u v w -
         ((Module.finrank ℝ E : ℝ) - 2)⁻¹ •
           (cov.ricciTensor x v w • u - cov.ricciTensor x u w • v +
-            ⟪v, w⟫_ℝ • cov.ricciOperator x u - ⟪u, w⟫_ℝ • cov.ricciOperator x v) +
+            ⟪v, w⟫_ℝ • TauCeti.bilinFormToEnd (cov.ricciTensor x) u -
+            ⟪u, w⟫_ℝ • TauCeti.bilinFormToEnd (cov.ricciTensor x) v) +
         (cov.scalarCurvature x /
           (((Module.finrank ℝ E : ℝ) - 1) * ((Module.finrank ℝ E : ℝ) - 2))) •
           (⟪v, w⟫_ℝ • u - ⟪u, w⟫_ℝ • v) :=
@@ -215,7 +182,7 @@ theorem inner_conformalCurvature_eq_weylTensor (x : M) (u v w z : TangentSpace I
   simp only [conformalCurvature_apply, weylTensor_apply, riemannCurvatureTensor_apply,
     LinearMap.BilinForm.kulkarniNomizu_apply, schoutenTensor_apply, innerₗ_apply_apply,
     TauCeti.finrank_tangentSpace, inner_add_left, inner_sub_left, real_inner_smul_left,
-    inner_ricciOperator, hcoeff]
+    LinearMap.BilinForm.inner_bilinFormToEnd_left, hcoeff]
   ring
 
 private theorem weylTensor_leviCivita_eq_zero_of_finrank_eq_three
@@ -490,7 +457,7 @@ private theorem leviCivitaConnection_semiSymmetricNonMetricOneForm
     funext y; simp [semiSymmetricNonMetricOneForm_apply]
   rw [hfun]
   change cov ((fun y ↦ ⟪Z y, P y⟫_ℝ) • Y) x (X x) - _ - _ = _
-  rw [cov.covariantDerivative_smul_section_apply hf hYd (X x),
+  rw [(cov.isCovariantDerivativeOn (s := Set.univ)).leibniz_apply hYd hf (X x),
     (isMetricCompatible_leviCivitaConnection I).mvfderiv_inner_eq X hZd hPd]
   simp only [semiSymmetricNonMetricOneForm_apply, add_smul]
   abel
@@ -579,22 +546,23 @@ theorem ricciTensor_semiSymmetricNonMetricConnection
     hsum_alpha, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
     TauCeti.finrank_tangentSpace]; ring
 
-/-- **Agashe–Chafle Ricci operator formula**: the Ricci operator of `∇̂` satisfies
+/-- **Agashe–Chafle Ricci operator formula**: the metric-raised Ricci operator of `∇̂` satisfies
 `Q̂ u = Q u - (n - 1) (∇_u P - ⟪u, P x⟫ P x)`. -/
-theorem ricciOperator_semiSymmetricNonMetricConnection
+theorem bilinFormToEnd_ricciTensor_semiSymmetricNonMetricConnection
     {P : Π x : M, TangentSpace I x} (hP : CMDiff ∞ (T% P))
     [ContMDiffCovariantDerivative (semiSymmetricNonMetricConnection I M P) ∞]
     (x : M) (u : TangentSpace I x) :
-    (semiSymmetricNonMetricConnection I M P).ricciOperator x u =
-      (leviCivitaConnection I M).ricciOperator x u -
+    TauCeti.bilinFormToEnd ((semiSymmetricNonMetricConnection I M P).ricciTensor x) u =
+      TauCeti.bilinFormToEnd ((leviCivitaConnection I M).ricciTensor x) u -
         ((Module.finrank ℝ E : ℝ) - 1) •
           (leviCivitaConnection I M P x u - ⟪u, P x⟫_ℝ • P x) := by
   let _ : IsManifold I 2 M := IsManifold.of_le (m := 2) (n := ∞) (by simp)
   let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
   refine ext_inner_right ℝ fun v ↦ ?_
-  rw [inner_ricciOperator, ricciTensor_semiSymmetricNonMetricConnection hP x u v,
-    semiSymmetricNonMetricAlpha_def, inner_sub_left, inner_ricciOperator, real_inner_smul_left,
+  rw [LinearMap.BilinForm.inner_bilinFormToEnd_left,
+    ricciTensor_semiSymmetricNonMetricConnection hP x u v, semiSymmetricNonMetricAlpha_def,
+    inner_sub_left, LinearMap.BilinForm.inner_bilinFormToEnd_left, real_inner_smul_left,
     inner_sub_left, real_inner_smul_left, real_inner_comm v (leviCivitaConnection I M P x u),
     real_inner_comm (P x) v]
 
@@ -766,17 +734,17 @@ theorem ricciTensor_semiSymmetricNonMetricConnection_of_parallel
   rw [ricciTensor_semiSymmetricNonMetricConnection hP x u v,
     semiSymmetricNonMetricAlpha_of_parallel hpar]; ring
 
-/-- Ricci operator of `∇̂` for a parallel generator `P`:
+/-- Metric-raised Ricci operator of `∇̂` for a parallel generator `P`:
 `Q̂ u = Q u + (n - 1) ⟪u, P x⟫ P x`. -/
-theorem ricciOperator_semiSymmetricNonMetricConnection_of_parallel
+theorem bilinFormToEnd_ricciTensor_semiSymmetricNonMetricConnection_of_parallel
     {P : Π x : M, TangentSpace I x} (hP : CMDiff ∞ (T% P))
     (hpar : ∀ y : M, leviCivitaConnection I M P y = 0)
     [ContMDiffCovariantDerivative (semiSymmetricNonMetricConnection I M P) ∞]
     (x : M) (u : TangentSpace I x) :
-    (semiSymmetricNonMetricConnection I M P).ricciOperator x u =
-      (leviCivitaConnection I M).ricciOperator x u +
+    TauCeti.bilinFormToEnd ((semiSymmetricNonMetricConnection I M P).ricciTensor x) u =
+      TauCeti.bilinFormToEnd ((leviCivitaConnection I M).ricciTensor x) u +
         (((Module.finrank ℝ E : ℝ) - 1) * ⟪u, P x⟫_ℝ) • P x := by
-  rw [ricciOperator_semiSymmetricNonMetricConnection hP x u, hpar x]
+  rw [bilinFormToEnd_ricciTensor_semiSymmetricNonMetricConnection hP x u, hpar x]
   simp only [zero_apply, zero_sub, smul_neg, sub_neg_eq_add, smul_smul]
 
 /-- Scalar curvature of `∇̂` for a parallel generator `P`:
@@ -879,33 +847,70 @@ end ParallelGenerator
 section EuclideanWitnesses
 
 local notation "E3" => EuclideanSpace ℝ (Fin 3)
+local notation "e3Vec" =>
+  fun (x : E3) (i : Fin 3) ↦ @id (TangentSpace 𝓘(ℝ, E3) x) (EuclideanSpace.single i (1 : ℝ))
+local notation "e3Unit0" => fun (x : E3) ↦ e3Vec x 0
 
-private theorem constUnitFieldEuclid3_eq (x : E3) :
-    constUnitFieldEuclid3 x = euclid3BasisVec x 0 := (rfl)
-
-private theorem inner_euclid3BasisVec_local (x : E3) (i j : Fin 3) :
-    ⟪euclid3BasisVec x i, euclid3BasisVec x j⟫_ℝ = if i = j then 1 else 0 := by
+private theorem inner_e3Vec (x : E3) (i j : Fin 3) :
+    ⟪e3Vec x i, e3Vec x j⟫_ℝ = if i = j then 1 else 0 := by
   change ⟪EuclideanSpace.single i (1 : ℝ), EuclideanSpace.single j (1 : ℝ)⟫_ℝ = _
   rw [EuclideanSpace.inner_single_left]; simp [PiLp.single_apply]
 
-private theorem norm_sq_euclid3BasisVec_local (x : E3) (i : Fin 3) :
-    ‖euclid3BasisVec x i‖ ^ 2 = 1 := by
-  rw [← real_inner_self_eq_norm_sq, inner_euclid3BasisVec_local]; simp
+private theorem norm_sq_e3Vec (x : E3) (i : Fin 3) :
+    ‖e3Vec x i‖ ^ 2 = 1 := by
+  rw [← real_inner_self_eq_norm_sq, inner_e3Vec]; simp
 
-private theorem contMDiff_constUnitFieldEuclid3_local : CMDiff ∞ (T% constUnitFieldEuclid3) :=
+private theorem contMDiff_e3Vec (i : Fin 3) : CMDiff ∞ (T% (fun x : E3 ↦ e3Vec x i)) :=
   (contMDiff_vectorSpace_iff_contDiff (n := ∞)).2 contDiff_const
 
-private theorem leviCivita_constUnitFieldEuclid3_local (x : E3) :
-    leviCivitaConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3 x = 0 :=
-  TauCeti.Manifold.leviCivitaConnection_const_model_space (EuclideanSpace.single (0 : Fin 3) 1) x
-
-private theorem constUnitFieldEuclid3_ne_zero_at (x : E3) : constUnitFieldEuclid3 x ≠ 0 := by
-  intro h0
-  have h1 : ⟪constUnitFieldEuclid3 x, constUnitFieldEuclid3 x⟫_ℝ = 1 := by
-    rw [constUnitFieldEuclid3_eq, inner_euclid3BasisVec_local]; simp
-  rw [h0] at h1; simp at h1
+private theorem leviCivita_e3Vec (i : Fin 3) (x : E3) :
+    leviCivitaConnection 𝓘(ℝ, E3) E3 (fun y ↦ e3Vec y i) x = 0 :=
+  TauCeti.Manifold.leviCivitaConnection_const_model_space (EuclideanSpace.single i (1 : ℝ)) x
 
 private theorem finrank_euclid3_local : Module.finrank ℝ E3 = 3 := by simp
+
+private theorem contMDiff_constUnitFieldEuclid3_local : CMDiff ∞ (T% constUnitFieldEuclid3) := by
+  let _ : IsManifold 𝓘(ℝ, E3) 2 E3 := IsManifold.of_le (m := 2) (n := ∞) (by simp)
+  let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E3) 1 E3 (fun x : E3 ↦ TangentSpace 𝓘(ℝ, E3) x) :=
+    IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
+  have hcoord (i : Fin 3) :
+      ContMDiff 𝓘(ℝ, E3) 𝓘(ℝ) ∞ (fun x : E3 ↦ ⟪e3Vec x i, constUnitFieldEuclid3 x⟫_ℝ) := by
+    let j : Fin 3 := i + 1
+    have hji : j ≠ i := by fin_cases i <;> decide
+    have happly : CMDiff ∞ (T% (fun x : E3 ↦
+        semiSymmetricMetricConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3
+          (fun y ↦ e3Vec y i) x (e3Vec x j))) :=
+      (semiSymmetricMetricConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3).contMDiff_apply
+        (contMDiff_e3Vec j) (contMDiff_e3Vec i)
+    have hinner : ContMDiff 𝓘(ℝ, E3) 𝓘(ℝ) ∞ (fun x : E3 ↦
+        ⟪semiSymmetricMetricConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3
+          (fun y ↦ e3Vec y i) x (e3Vec x j), e3Vec x j⟫_ℝ) :=
+      ContMDiff.inner_bundle (IB := 𝓘(ℝ, E3)) (F := E3)
+        (E := fun x : E3 ↦ TangentSpace 𝓘(ℝ, E3) x) (b := id) happly (contMDiff_e3Vec j)
+    refine hinner.congr fun x ↦ ?_
+    rw [semiSymmetricMetricConnection_apply, leviCivita_e3Vec i x, zero_apply, zero_add,
+      inner_e3Vec x j i, ite_eq_right hji, zero_smul, sub_zero, real_inner_smul_left,
+      inner_e3Vec x j j, ite_eq_left rfl, mul_one]
+  have hsum : CMDiff ∞ (T% (fun x : E3 ↦
+      (⟪e3Vec x 0, constUnitFieldEuclid3 x⟫_ℝ • e3Vec x 0 +
+        ⟪e3Vec x 1, constUnitFieldEuclid3 x⟫_ℝ • e3Vec x 1) +
+        ⟪e3Vec x 2, constUnitFieldEuclid3 x⟫_ℝ • e3Vec x 2)) :=
+    (((hcoord 0).smul_section (contMDiff_e3Vec 0)).add_section
+      ((hcoord 1).smul_section (contMDiff_e3Vec 1))).add_section
+      ((hcoord 2).smul_section (contMDiff_e3Vec 2))
+  refine hsum.congr fun x ↦ ?_
+  congr 1
+  have hv (v : E3) :
+      v = (⟪EuclideanSpace.single (0 : Fin 3) (1 : ℝ), v⟫_ℝ •
+            EuclideanSpace.single (0 : Fin 3) (1 : ℝ) +
+          ⟪EuclideanSpace.single (1 : Fin 3) (1 : ℝ), v⟫_ℝ •
+            EuclideanSpace.single (1 : Fin 3) (1 : ℝ)) +
+          ⟪EuclideanSpace.single (2 : Fin 3) (1 : ℝ), v⟫_ℝ •
+            EuclideanSpace.single (2 : Fin 3) (1 : ℝ) := by
+    ext k
+    fin_cases k <;>
+      simp [EuclideanSpace.inner_single_left, Fin.isValue]
+  exact hv (constUnitFieldEuclid3 x)
 
 /-- Smoothness of the Agashe–Chafle semi-symmetric non-metric connection generated by
 `constUnitFieldEuclid3`. -/
@@ -914,6 +919,13 @@ instance instContMDiffCovariantDerivativeNonMetricConstEuclid3 :
       (semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3) ∞ :=
   contMDiffCovariantDerivative_semiSymmetricNonMetricConnection
     contMDiff_constUnitFieldEuclid3_local
+
+/-- Smoothness of the Agashe–Chafle semi-symmetric non-metric connection generated by the constant
+unit coordinate field `e₀` on `EuclideanSpace ℝ (Fin 3)`. -/
+instance instContMDiffCovariantDerivativeNonMetricUnit0Euclid3 :
+    ContMDiffCovariantDerivative
+      (semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 e3Unit0) ∞ :=
+  contMDiffCovariantDerivative_semiSymmetricNonMetricConnection (contMDiff_e3Vec 0)
 
 /-- On `EuclideanSpace ℝ (Fin 3)`, the Agashe–Chafle connection generated by `e₀` is
 semi-symmetric with generator `e₀`. -/
@@ -929,35 +941,37 @@ theorem semiSymmetricNonMetricConnection_const_euclid3_not_isMetricCompatible :
       (semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3) := by
   rw [isMetricCompatible_semiSymmetricNonMetricConnection_iff
     (by rw [finrank_euclid3_local]; decide)]
-  exact fun h0 ↦ constUnitFieldEuclid3_ne_zero_at 0 (congrFun h0 0)
+  exact (isHaydenConnection_semiSymmetricMetricConnection_iff
+    (by rw [finrank_euclid3_local]; decide) constUnitFieldEuclid3).mp
+    semiSymmetricMetricConnection_const_euclid3_isHayden
 
 /-- On `EuclideanSpace ℝ (Fin 3)` with `P = e₀`, the Agashe–Chafle scalar curvature equals `2`. -/
 theorem semiSymmetricNonMetricConnection_const_euclid3_scalarCurvature (x : E3) :
-    (semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3).scalarCurvature x = 2 := by
+    (semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 e3Unit0).scalarCurvature x = 2 := by
   rw [scalarCurvature_semiSymmetricNonMetricConnection_of_parallel
-      contMDiff_constUnitFieldEuclid3_local leviCivita_constUnitFieldEuclid3_local x,
+      (contMDiff_e3Vec 0) (leviCivita_e3Vec 0) x,
     TauCeti.Manifold.scalarCurvature_leviCivitaConnection_model_space, finrank_euclid3_local,
-    constUnitFieldEuclid3_eq, norm_sq_euclid3BasisVec_local]
+    norm_sq_e3Vec]
   norm_num
 
 /-- On `EuclideanSpace ℝ (Fin 3)` with `P = e₀`, `Riĉ(e₀, e₀) = 2`. -/
 theorem semiSymmetricNonMetricConnection_const_euclid3_ricci_zero (x : E3) :
-    (semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3).ricciTensor x
-        (euclid3BasisVec x 0) (euclid3BasisVec x 0) = 2 := by
+    (semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 e3Unit0).ricciTensor x
+        (e3Vec x 0) (e3Vec x 0) = 2 := by
   rw [ricciTensor_semiSymmetricNonMetricConnection_of_parallel
-      contMDiff_constUnitFieldEuclid3_local leviCivita_constUnitFieldEuclid3_local x,
+      (contMDiff_e3Vec 0) (leviCivita_e3Vec 0) x,
     TauCeti.Manifold.ricciTensor_leviCivitaConnection_model_space, finrank_euclid3_local,
-    constUnitFieldEuclid3_eq, inner_euclid3BasisVec_local]
+    inner_e3Vec]
   norm_num
 
 /-- On `EuclideanSpace ℝ (Fin 3)` with `P = e₀`, `Riĉ(e₁, e₁) = 0`. -/
 theorem semiSymmetricNonMetricConnection_const_euclid3_ricci_one (x : E3) :
-    (semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3).ricciTensor x
-        (euclid3BasisVec x 1) (euclid3BasisVec x 1) = 0 := by
+    (semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 e3Unit0).ricciTensor x
+        (e3Vec x 1) (e3Vec x 1) = 0 := by
   rw [ricciTensor_semiSymmetricNonMetricConnection_of_parallel
-      contMDiff_constUnitFieldEuclid3_local leviCivita_constUnitFieldEuclid3_local x,
+      (contMDiff_e3Vec 0) (leviCivita_e3Vec 0) x,
     TauCeti.Manifold.ricciTensor_leviCivitaConnection_model_space, finrank_euclid3_local,
-    constUnitFieldEuclid3_eq, inner_euclid3BasisVec_local]
+    inner_e3Vec]
   norm_num
 
 /-- On `EuclideanSpace ℝ (Fin 3)` with `P = e₀`, the Agashe–Chafle connection is projectively
@@ -977,10 +991,63 @@ theorem semiSymmetricNonMetricConnection_const_euclid3_not_constantCurvature (x 
     ¬ ∃ κ : ℝ, ∀ u v w : TangentSpace 𝓘(ℝ, E3) x,
       (semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3).curvatureTensor x
           u v w =
-        κ • (⟪v, w⟫_ℝ • u - ⟪u, w⟫_ℝ • v) :=
-  not_constantCurvature_semiSymmetricNonMetricConnection_of_parallel
-    contMDiff_constUnitFieldEuclid3_local leviCivita_constUnitFieldEuclid3_local
-    (by rw [finrank_euclid3_local]; decide) (constUnitFieldEuclid3_ne_zero_at x)
+        κ • (⟪v, w⟫_ℝ • u - ⟪u, w⟫_ℝ • v) := by
+  rintro ⟨κ, hκ⟩
+  let b := stdOrthonormalBasis ℝ (TangentSpace 𝓘(ℝ, E3) x)
+  have hric_const (u v : TangentSpace 𝓘(ℝ, E3) x) :
+      (semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3).ricciTensor x u v =
+        2 * κ * ⟪u, v⟫_ℝ := by
+    rw [(semiSymmetricNonMetricConnection 𝓘(ℝ, E3) E3
+      constUnitFieldEuclid3).ricciTensor_eq_sum_inner x b u v]
+    have hsum : ∑ i, ⟪b i, v⟫_ℝ * ⟪b i, u⟫_ℝ = ⟪u, v⟫_ℝ := by
+      simpa only [real_inner_comm (b _) v, real_inner_comm u v] using
+        b.sum_inner_mul_inner v u
+    simp only [hκ, real_inner_smul_right, inner_sub_right, b.inner_eq_one,
+      mul_one, Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_univ,
+      Fintype.card_fin, nsmul_eq_mul, TauCeti.finrank_tangentSpace, finrank_euclid3_local, hsum]
+    ring
+  have halpha (u v : TangentSpace 𝓘(ℝ, E3) x) :
+      semiSymmetricNonMetricAlpha (I := 𝓘(ℝ, E3)) constUnitFieldEuclid3 x u v =
+        -(κ * ⟪u, v⟫_ℝ) := by
+    have h := ricciTensor_semiSymmetricNonMetricConnection
+      contMDiff_constUnitFieldEuclid3_local x u v
+    rw [hric_const u v, TauCeti.Manifold.ricciTensor_leviCivitaConnection_model_space,
+      finrank_euclid3_local] at h
+    norm_num at h
+    linarith
+  let c : ℝ := κ - (TauCeti.Manifold.divergence 𝓘(ℝ, E3) constUnitFieldEuclid3 x +
+    ⟪constUnitFieldEuclid3 x, constUnitFieldEuclid3 x⟫_ℝ)
+  have hric_met (u v : TangentSpace 𝓘(ℝ, E3) x) :
+      (semiSymmetricMetricConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3).ricciTensor x u v =
+        c * ⟪u, v⟫_ℝ := by
+    have h := ricciTensor_semiSymmetricMetricConnection
+      contMDiff_constUnitFieldEuclid3_local x u v
+    have ha :
+        ⟪leviCivitaConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3 x u, v⟫_ℝ -
+          ⟪u, constUnitFieldEuclid3 x⟫_ℝ * ⟪v, constUnitFieldEuclid3 x⟫_ℝ = -(κ * ⟪u, v⟫_ℝ) := by
+      have ha' := halpha u v
+      rw [semiSymmetricNonMetricAlpha_def] at ha'
+      dsimp only at ha'
+      rwa [real_inner_comm (leviCivitaConnection 𝓘(ℝ, E3) E3 constUnitFieldEuclid3 x u) v] at ha'
+    rw [TauCeti.Manifold.ricciTensor_leviCivitaConnection_model_space, finrank_euclid3_local,
+      LinearMap.zero_apply, LinearMap.zero_apply] at h
+    have h32 : ((3 : ℕ) : ℝ) - 2 = 1 := by norm_num
+    rw [h32] at h
+    dsimp only [c]
+    linarith
+  have hc_ne : c ≠ 0 := by
+    intro hc0
+    have h1 := semiSymmetricMetricConnection_const_euclid3_ricci_one x
+    rw [hric_met, hc0, zero_mul] at h1
+    norm_num at h1
+  have he0_inner : ⟪euclid3BasisVec x 0, euclid3BasisVec x 0⟫_ℝ = 0 := by
+    have h0 := semiSymmetricMetricConnection_const_euclid3_ricci_zero x
+    rw [hric_met] at h0
+    exact (mul_eq_zero.mp h0).resolve_left hc_ne
+  have he0 : euclid3BasisVec x 0 = 0 := inner_self_eq_zero.mp he0_inner
+  have hrot := semiSymmetricMetricConnection_rot_euclid3_ricci_ne_swap x
+  rw [he0] at hrot
+  simp at hrot
 
 end EuclideanWitnesses
 

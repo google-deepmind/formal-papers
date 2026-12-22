@@ -646,15 +646,15 @@ private def evenOddEquiv (m : ℕ) : Fin (2 * m) ≃ Fin m ⊕ Fin m where
     · simp [show (2 * r.val + 1) / 2 = r.val by omega]
 
 private def evenIdxEquiv (m : ℕ) : {k : Fin (2 * m) // k.val % 2 = 0} ≃ Fin m where
-  toFun k := ⟨k.1.val / 2, by omega⟩
+  toFun k := ⟨k.val.val / 2, by omega⟩
   invFun r := ⟨⟨2 * r.val, by omega⟩, by dsimp; omega⟩
-  left_inv k := Subtype.ext (Fin.ext (by have := k.2; dsimp; omega))
+  left_inv k := Subtype.ext (Fin.ext (by have := k.property; dsimp; omega))
   right_inv r := Fin.ext (by dsimp; omega)
 
 private def oddIdxEquiv (m : ℕ) : {k : Fin (2 * m) // ¬ k.val % 2 = 0} ≃ Fin m where
-  toFun k := ⟨k.1.val / 2, by omega⟩
+  toFun k := ⟨k.val.val / 2, by omega⟩
   invFun r := ⟨⟨2 * r.val + 1, by omega⟩, by dsimp; omega⟩
-  left_inv k := Subtype.ext (Fin.ext (by have := k.2; dsimp; omega))
+  left_inv k := Subtype.ext (Fin.ext (by have := k.property; dsimp; omega))
   right_inv r := Fin.ext (by dsimp; omega)
 
 private def evenOddProdEquiv (m : ℕ) :

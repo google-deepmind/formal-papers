@@ -4,18 +4,22 @@ public import Mathlib.Analysis.FunctionalSpaces.BesselPotentialSpace
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import TauCeti.Analysis.Distribution.Sobolev
 
-import PaperLib.Analysis.Variational.DirectMethod
 import Mathlib.Analysis.Calculus.BumpFunction.Basic
 import Mathlib.Analysis.Fourier.LpSpace
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
-import TauCeti.Analysis.Sobolev.BesselPotential.Rellich
+import TauCeti.Analysis.Sobolev.BesselPotential.Rellich.Basic
+import TauCeti.Analysis.Sobolev.BesselPotential.Rellich.Lp
 import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Real Fractional Sobolev Hilbert Spaces
@@ -205,7 +209,7 @@ variable (E s) in
 def toRealSobolevSubmoduleEquiv :
     RealFracSobolev E s ≃ₗ[ℝ] TemperedDistribution.realSobolevSubmodule E s 2 where
   toFun u := ⟨u.toLp, u.mem_realSobolevSubmodule⟩
-  invFun u := ⟨u.1, TemperedDistribution.mem_realSobolevSubmodule.mp u.2⟩
+  invFun u := ⟨u.val, TemperedDistribution.mem_realSobolevSubmodule.mp u.property⟩
   left_inv _ := by rfl
   right_inv _ := by rfl
   map_add' _ _ := by rfl
@@ -216,7 +220,7 @@ def toRealSobolevSubmoduleEquiv :
 
 @[simp] theorem toRealSobolevSubmoduleEquiv_symm_apply
     (u : TemperedDistribution.realSobolevSubmodule E s 2) :
-    ((toRealSobolevSubmoduleEquiv E s).symm u).toLp = u.1 := by rfl
+    ((toRealSobolevSubmoduleEquiv E s).symm u).toLp = u.val := by rfl
 
 end Algebraic
 

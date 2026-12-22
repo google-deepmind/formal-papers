@@ -34,6 +34,11 @@ positive witnesses and boundary-sharpness disproofs at $K = 2$.
   `QAnalogue.not_hasNonnegCoeffs_polyBressoudG_two_two_half_half_two`,
   `QAnalogue.not_hasNonnegCoeffs_polyBressoudG_two_two_three_halves_two`: unconditional positive
   admissible witnesses and $K = 2$ boundary-sharpness disproofs.
+
+## References
+
+* Alexander Berkovich, *Bressoud's identities for even moduli. New companions and related
+  positivity results*, arXiv:2111.13994 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-/- Source paper attribution (adapted work):
+/- References (source attribution):
    Adapted (AI-generated Lean 4 formalization) from: Ralph Keusch, "A solution to the 1-2-3
    conjecture", arXiv:2303.02611, https://arxiv.org/abs/2303.02611, DOI:
    https://doi.org/10.1016/j.jctb.2024.01.002. Original paper copyright (c) 2024 the author(s),
@@ -216,7 +216,7 @@ private lemma between_singleton_adj_iff {G : SimpleGraph V} {v₀ u v : V} :
 
 private noncomputable def starLabeling (G : SimpleGraph V) (v₀ : V) (val : V → ℕ) :
     (G.between {v₀} ({v₀}ᶜ : Set V)).EdgeLabeling ℕ :=
-  fun e ↦ val (Sym2.Mem.other (mem_of_mem_edgeSet_between_singleton e.2))
+  fun e ↦ val (Sym2.Mem.other (mem_of_mem_edgeSet_between_singleton e.property))
 
 private lemma starLabeling_apply_mk {G : SimpleGraph V} {v₀ w : V} (val : V → ℕ)
     (hw : (G.between {v₀} ({v₀}ᶜ : Set V)).Adj v₀ w) :
@@ -231,9 +231,9 @@ private lemma isKWeighting_starLabeling {G : SimpleGraph V} {v₀ : V} {k : ℕ}
     {val : V → ℕ} (hval : ∀ w ∈ G.neighborSet v₀, 1 ≤ val w ∧ val w ≤ k) :
     (starLabeling G v₀ val).IsKWeighting k := by
   rw [EdgeLabeling.isKWeighting_iff]; intro e
-  have hv₀ : v₀ ∈ e.1 := mem_of_mem_edgeSet_between_singleton e.2
+  have hv₀ : v₀ ∈ e.val := mem_of_mem_edgeSet_between_singleton e.property
   have hadj : (G.between {v₀} ({v₀}ᶜ : Set V)).Adj v₀ (Sym2.Mem.other hv₀) :=
-    (G.between {v₀} ({v₀}ᶜ : Set V)).mem_edgeSet.mp ((Sym2.other_spec hv₀).symm ▸ e.2)
+    (G.between {v₀} ({v₀}ᶜ : Set V)).mem_edgeSet.mp ((Sym2.other_spec hv₀).symm ▸ e.property)
   exact hval (Sym2.Mem.other hv₀) (between_singleton_adj_iff.mp hadj).1
 
 private lemma inducedWeight_starLabeling_self [Finite V] (G : SimpleGraph V) (v₀ : V)
@@ -247,7 +247,7 @@ private lemma inducedWeight_starLabeling_self [Finite V] (G : SimpleGraph V) (v�
   have hfin : G₃.neighborFinset v₀ = (Set.toFinite (G.neighborSet v₀)).toFinset := by
     ext w; simp [G₃, mem_neighborFinset, between_singleton_adj_iff, mem_neighborSet]
   rw [Finset.sum_congr rfl fun w _ ↦
-    starLabeling_apply_mk val ((mem_neighborFinset G₃ v₀ w.1).mp w.2),
+    starLabeling_apply_mk val ((mem_neighborFinset G₃ v₀ w.val).mp w.property),
     Finset.sum_attach (G₃.neighborFinset v₀) val, hfin]
 
 private lemma inducedWeight_starLabeling_of_adj [Finite V] (G : SimpleGraph V) {v₀ w : V}
@@ -257,7 +257,7 @@ private lemma inducedWeight_starLabeling_of_adj [Finite V] (G : SimpleGraph V) {
   let G₃ := G.between {v₀} ({v₀}ᶜ : Set V)
   have h3 : G₃.Adj v₀ w := between_singleton_adj_iff.mpr ⟨hadj, Or.inl rfl⟩
   let e₀ : G₃.edgeSet := ⟨s(v₀, w), G₃.mem_edgeSet.mpr h3⟩
-  have hsing : (Set.toFinite {e : G₃.edgeSet | e.1 ∈ G₃.incidenceSet w}).toFinset = {e₀} := by
+  have hsing : (Set.toFinite {e : G₃.edgeSet | e.val ∈ G₃.incidenceSet w}).toFinset = {e₀} := by
     ext ⟨e, he⟩; simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_singleton]
     refine ⟨fun hw ↦ Subtype.ext ?_, fun h ↦ ?_⟩
     · have hv₀ : v₀ ∈ e := mem_of_mem_edgeSet_between_singleton he
@@ -311,13 +311,13 @@ theorem exists_edgeWeighting_of_isGoodRBPartition {V : Type*} [Finite V]
     rw [inducedWeight_eq_zero_of_forall_not_adj (fun _ ↦ 1 : G.EdgeLabeling ℕ) (fun w ↦ hno v w),
       hR]; simp
   · have hB_two : 2 ≤ (Rᶜ : Set V).ncard := by
-      have := (Set.ncard_pos (Set.toFinite _)).mpr (Set.nonempty_iff_ne_empty.mpr hB)
+      have := (Set.ncard_pos (Set.toFinite _)).mpr (Set.ne_empty_iff_nonempty.mp hB)
       obtain ⟨k, hk⟩ := hRB.even_ncard; omega
     obtain ⟨x, -, y, -, hxy⟩ :=
       Set.one_lt_ncard_iff_nontrivial.mp (by omega : 1 < (Rᶜ : Set V).ncard)
     have hdeg_pos : ∀ v : V, 1 ≤ ((G.between R Rᶜ).neighborSet v).ncard :=
       one_le_ncard_neighborSet_of_connected hRB.between_connected hxy
-    let h : (Rᶜ : Set V) → ℕ := fun v ↦ 2 * ((G.between R Rᶜ).neighborSet v.1).ncard
+    let h : (Rᶜ : Set V) → ℕ := fun v ↦ 2 * ((G.between R Rᶜ).neighborSet v.val).ncard
     obtain ⟨ω₁, f, hω₁, hf_odd, hf_adj, hf_diff⟩ :=
       exists_odd_designated_coloring_and_edgeWeighting (G.induce Rᶜ) h (fun v ↦ even_two_mul _)
     let α : V → ℕ := fun v ↦
@@ -424,7 +424,7 @@ theorem exists_edgeWeighting_of_remaining_vertex {V : Type*} [Finite V]
       (fun h ↦ hrne (congrArg Subtype.val h) : (⟨r₁, hR'_sub_W hr₁⟩ : W) ≠ ⟨r₂, hR'_sub_W hr₂⟩)
       ⟨v, hBW hvB⟩
   -- Step 1: odd designated coloring on `G[B]` with `h(v) = 2 |N_G(v) \ B|`.
-  let h : B → ℕ := fun v ↦ 2 * ((G.neighborSet v.1 ∩ R).ncard + if G.Adj v₀ v.1 then 1 else 0)
+  let h : B → ℕ := fun v ↦ 2 * ((G.neighborSet v.val ∩ R).ncard + if G.Adj v₀ v.val then 1 else 0)
   obtain ⟨ω₁, f, hω₁, hf_odd, hf_adj, hf_diff⟩ :=
     exists_odd_designated_coloring_and_edgeWeighting (G.induce B) h (fun v ↦ even_two_mul _)
   have hf_nat : ∀ (v : V) (hvB : v ∈ B),
@@ -452,7 +452,7 @@ theorem exists_edgeWeighting_of_remaining_vertex {V : Type*} [Finite V]
         (G.induce B).inducedWeight ω₁ ⟨v, hvB⟩ + α v + (if G.Adj v₀ v then val₀ v else 0) =
           f ⟨v, hvB⟩) ∧
       (∀ v ∈ G.neighborSet v₀ ∩ B, 1 ≤ val₀ v ∧ val₀ v ≤ 3) ∧
-      Even (R'_W.ncard + ∑ w ∈ (Set.toFinite B_W).toFinset, α w.1) ∧
+      Even (R'_W.ncard + ∑ w ∈ (Set.toFinite B_W).toFinset, α w.val) ∧
       Even (R'.ncard + ∑ w ∈ (Set.toFinite (G.neighborSet v₀ ∩ B)).toFinset, val₀ w) := by
     let α₀ : V → ℕ := fun v ↦
       if hvB : v ∈ B then
@@ -481,7 +481,7 @@ theorem exists_edgeWeighting_of_remaining_vertex {V : Type*} [Finite V]
         fun _ _ ↦ by dsimp; omega, ?_, ?_⟩
       · rw [Nat.even_iff, Nat.add_mod, sum_mod_two_eq_card_filter_odd, ncard_preimage_coe hR'_sub_W,
           Finset.filter_eq_self.mpr fun w hw ↦
-            (hα₀_spec w.1 ((Set.Finite.mem_toFinset (Set.toFinite B_W)).mp hw)).2.1,
+            (hα₀_spec w.val ((Set.Finite.mem_toFinset (Set.toFinite B_W)).mp hw)).2.1,
           ← Set.ncard_eq_toFinset_card _ (Set.toFinite _), ncard_preimage_coe hBW,
           Nat.even_iff.mp hR'_ev, Nat.even_iff.mp hBeven]
       · rw [Finset.sum_const, smul_eq_mul, mul_comm]; exact hR'_ev.add (even_two_mul _)
@@ -513,13 +513,13 @@ theorem exists_edgeWeighting_of_remaining_vertex {V : Type*} [Finite V]
       · rw [Nat.even_iff, Nat.add_mod, sum_mod_two_eq_card_filter_odd, ncard_preimage_coe hR'_sub_W]
         let u₀W : W := ⟨u₀, hBW hu₀B⟩
         have hu₀W_mem : u₀W ∈ (Set.toFinite B_W).toFinset := (Set.Finite.mem_toFinset _).mpr hu₀B
-        have hfilt : ((Set.toFinite B_W).toFinset.filter fun w ↦ Odd (α w.1)) =
+        have hfilt : ((Set.toFinite B_W).toFinset.filter fun w ↦ Odd (α w.val)) =
             (Set.toFinite B_W).toFinset.erase u₀W := by
           ext w; simp only [Finset.mem_filter, Set.Finite.mem_toFinset, Finset.mem_erase]
           refine ⟨fun ⟨hwB, hodd⟩ ↦ ⟨fun heq ↦ (Nat.not_even_iff_odd.mpr hodd)
             (by rw [heq]; simp [α, u₀W]), hwB⟩, fun ⟨hne, hwB⟩ ↦ ⟨hwB, ?_⟩⟩
-          have hne' : w.1 ≠ u₀ := fun h ↦ hne (Subtype.ext h)
-          simp only [α, hne', ↓reduceIte]; exact (hα₀_spec w.1 hwB).2.1
+          have hne' : w.val ≠ u₀ := fun h ↦ hne (Subtype.ext h)
+          simp only [α, hne', ↓reduceIte]; exact (hα₀_spec w.val hwB).2.1
         rw [hfilt, Finset.card_erase_of_mem hu₀W_mem]
         have hcardB : (Set.toFinite B_W).toFinset.card = B.ncard := by
           rw [← Set.ncard_eq_toFinset_card _ (Set.toFinite _), ncard_preimage_coe hBW]
@@ -554,8 +554,8 @@ theorem exists_edgeWeighting_of_remaining_vertex {V : Type*} [Finite V]
       rw [mem_edgeSet, map_adj] at h1 h2
       obtain ⟨u₁, v₁, -, hu₁, hv₁⟩ := h1; obtain ⟨u₂, v₂, h2a, hu₂, hv₂⟩ := h2
       rcases h2a.2 with ⟨h, _⟩ | ⟨_, h⟩ <;>
-        [exact Set.disjoint_left.mp hdisjRB (hu₂ ▸ h) (hu₁ ▸ u₁.2);
-         exact Set.disjoint_left.mp hdisjRB (hv₂ ▸ h) (hv₁ ▸ v₁.2)]
+        [exact Set.disjoint_left.mp hdisjRB (hu₂ ▸ h) (hu₁ ▸ u₁.property);
+         exact Set.disjoint_left.mp hdisjRB (hv₂ ▸ h) (hv₁ ▸ v₁.property)]
   have hdisj₁₂₃ : Disjoint G₁₂.edgeSet G₃.edgeSet := Set.disjoint_left.mpr fun e h12 h3 ↦ by
     have hv₀ : v₀ ∈ e := mem_of_mem_edgeSet_between_singleton h3
     induction e using Sym2.ind with
@@ -563,8 +563,8 @@ theorem exists_edgeWeighting_of_remaining_vertex {V : Type*} [Finite V]
       rw [mem_edgeSet, sup_adj] at h12
       have hmemW : u ∈ W ∧ v ∈ W := by
         rcases h12 with h1 | h2 <;> rw [map_adj] at *
-        · obtain ⟨u', v', -, rfl, rfl⟩ := h1; exact ⟨hBW u'.2, hBW v'.2⟩
-        · obtain ⟨u', v', -, rfl, rfl⟩ := h2; exact ⟨u'.2, v'.2⟩
+        · obtain ⟨u', v', -, rfl, rfl⟩ := h1; exact ⟨hBW u'.property, hBW v'.property⟩
+        · obtain ⟨u', v', -, rfl, rfl⟩ := h2; exact ⟨u'.property, v'.property⟩
       rcases Sym2.mem_iff.mp hv₀ with rfl | rfl <;> [exact hmemW.1 rfl; exact hmemW.2 rfl]
   have hsup : G = G₁₂ ⊔ G₃ := by
     ext u v
@@ -671,16 +671,17 @@ theorem exists_edgeWeighting_of_remaining_vertex {V : Type*} [Finite V]
   have hR'_card : R'_fin.card = R'.ncard := (Set.ncard_eq_toFinset_card R' (Set.toFinite R')).symm
   let eR' : Fin R'_fin.card ≃ R'_fin := (Fintype.equivFinOfCardEq (Fintype.card_coe R'_fin)).symm
   obtain ⟨T, hT⟩ := exists_shift_subset_avoiding (by omega : 2 ≤ R'_fin.card)
-    (G.inducedWeight (ω ∅) v₀) (fun i ↦ G.inducedWeight (ω ∅) (eR' i).1)
+    (G.inducedWeight (ω ∅) v₀) (fun i ↦ G.inducedWeight (ω ∅) (eR' i).val)
   let S : Set V := (Subtype.val ∘ eR') '' (T : Set (Fin R'_fin.card))
-  have hS_sub : S ⊆ R' := by rintro v ⟨i, -, rfl⟩; exact (Set.Finite.mem_toFinset _).mp (eR' i).2
+  have hS_sub : S ⊆ R' := by
+      rintro v ⟨i, -, rfl⟩; exact (Set.Finite.mem_toFinset _).mp (eR' i).property
   have hS_ncard : S.ncard = T.card := by
     rw [Set.ncard_image_of_injective _ (Subtype.val_injective.comp eR'.injective),
       Set.ncard_coe_finset]
   have hno_conflict : ∀ v ∈ R', G.inducedWeight (ω S) v ≠ G.inducedWeight (ω S) v₀ :=
     fun v hvR' ↦ by
       let i : Fin R'_fin.card := eR'.symm ⟨v, (Set.Finite.mem_toFinset _).mpr hvR'⟩
-      have hv_eq : (eR' i).1 = v := by simp [i]
+      have hv_eq : (eR' i).val = v := by simp [i]
       have hi_mem : v ∈ S ↔ i ∈ T :=
         ⟨fun ⟨j, hjT, hjv⟩ ↦ (eR'.injective (Subtype.ext (hjv.trans hv_eq.symm))) ▸ hjT,
          fun hiT ↦ ⟨i, hiT, hv_eq⟩⟩

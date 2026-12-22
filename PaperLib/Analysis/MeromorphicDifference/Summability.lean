@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.MeromorphicDifference.Shift
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Order
 
 /-!

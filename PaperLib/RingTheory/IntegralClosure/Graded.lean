@@ -140,7 +140,7 @@ private lemma isIntegral_coeff_finsupp_int {r : ℕ} {f : AddMonoidAlgebra S (Fi
   let f' : AddMonoidAlgebra S (Fin r →₀ ℤ) := single (ι u) 1 * f
   have hf'_supp : ∀ v ∈ f'.coeff.support, ∀ i : Fin r, 0 ≤ v i := fun v hv i ↦ by
     obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp (support_coeff_single_mul_subset f 1 (ι u) hv)
-    rw [Finsupp.add_apply, hu_apply]
+    rw [_root_.add_apply, hu_apply]
     exact hnonneg w (Finset.mem_insert_of_mem (Finset.mem_union_left _ hw)) i
   let f₀ : AddMonoidAlgebra S (Fin r →₀ ℕ) := comapDomain ι hι f'
   have hf₀ : mapDomainRingHom S ι f₀ = f' := mapDomainRingHom_comapDomain_finsupp_nat f' hf'_supp
@@ -154,7 +154,7 @@ private lemma isIntegral_coeff_finsupp_int {r : ℕ} {f : AddMonoidAlgebra S (Fi
       (Finset.mem_insert_of_mem (Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨k, hk, hw⟩))) i
     have hle : (N : ℤ) ≤ ((d - k : ℕ) : ℤ) * (N : ℤ) := by
       exact_mod_cast Nat.le_mul_of_pos_left N hdk
-    simp only [Finsupp.add_apply, Finsupp.smul_apply, hu_apply, nsmul_eq_mul]; omega
+    simp only [_root_.add_apply, _root_.smul_apply, hu_apply, nsmul_eq_mul]; omega
   let g₀ : ℕ → AddMonoidAlgebra R (Fin r →₀ ℕ) := fun k ↦ comapDomain ι hι (g' k)
   have hg₀ : ∀ k ∈ Finset.range d, mapDomainRingHom R ι (g₀ k) = g' k :=
     fun k hk ↦ mapDomainRingHom_comapDomain_finsupp_nat (g' k) (hg'_supp k hk)
@@ -203,7 +203,7 @@ private lemma isIntegral_coeff_finsupp_int {r : ℕ} {f : AddMonoidAlgebra S (Fi
   have hw : ι w = ι u + m := by
     ext i; have hnn := hnonneg m (Finset.mem_insert_self _ _) i
     change ((ι u + m) i).toNat = (ι u + m) i
-    rw [Finsupp.add_apply, hu_apply, Int.toNat_of_nonneg hnn]
+    rw [_root_.add_apply, hu_apply, Int.toNat_of_nonneg hnn]
   have heq : f₀.coeff w = f.coeff m := by
     have h1 : (mapDomainRingHom S ι f₀).coeff (ι w) = f₀.coeff w :=
       Finsupp.mapDomain_apply_of_injective hι f₀.coeff w
@@ -345,7 +345,7 @@ theorem coeff_coaction (b : B) (m : M) : (coaction ℬ b).coeff m = proj ℬ m b
     rw [coaction_of_mem ℬ hb, AddMonoidAlgebra.coeff_single, Finsupp.single_apply, proj_apply]
     split_ifs with h
     · subst h; exact (DirectSum.decompose_of_mem_same ℬ hb).symm
-    · exact (DirectSum.decompose_of_mem_ne ℬ hb h).symm
+    · exact (DirectSum.decompose_of_mem_ne ℬ hb (Ne.symm h)).symm
   | add x y hx hy => simp [hx, hy]
 
 /-- An element `b : B` satisfies `coaction ℬ b = single m b` if and only if `b ∈ ℬ m`. -/
@@ -431,7 +431,7 @@ private noncomputable def coactionSubring {A : Subring B}
     (hA : DirectSum.SetLike.IsHomogeneous ℬ A) : A →+* AddMonoidAlgebra A M :=
   let toFun : A → AddMonoidAlgebra A M := fun a ↦
     .ofCoeff <| Finsupp.onFinset (coaction ℬ (a : B)).coeff.support
-      (fun m ↦ ⟨(coaction ℬ (a : B)).coeff m, coeff_coaction ℬ (a : B) m ▸ hA m a.2⟩)
+      (fun m ↦ ⟨(coaction ℬ (a : B)).coeff m, coeff_coaction ℬ (a : B) m ▸ hA m a.property⟩)
       (fun _ hm ↦ Finsupp.mem_support_iff.mpr fun h0 ↦ hm (Subtype.ext h0))
   have hcomp : ∀ a : A, AddMonoidAlgebra.mapRingHom M A.subtype (toFun a) = coaction ℬ (a : B) :=
     fun a ↦ by ext m; simp [toFun]
@@ -613,7 +613,7 @@ theorem isIntegrallyClosedIn_homogeneousLocalization_iff (L : Type*) [CommRing L
       (AddMonoidAlgebra.mapDomainRingHom L ιM).comp
         ((AddMonoidAlgebra.mapRingHom M (algebraMap B L)).comp (coaction ℬ))
     have hφL_units : ∀ s : homogeneousNonZeroDivisors ℬ, IsUnit (φL s) := fun s ↦ by
-      obtain ⟨d, hd⟩ := s.2.1
+      obtain ⟨d, hd⟩ := s.property.1
       obtain ⟨u, hu⟩ := IsLocalization.map_units L s
       have hφs : φL s = AddMonoidAlgebra.single (ιM d) (u : L) := by
         simp only [φL, RingHom.comp_apply, coaction_of_mem ℬ hd,
@@ -633,7 +633,7 @@ theorem isIntegrallyClosedIn_homogeneousLocalization_iff (L : Type*) [CommRing L
     have hΨq_int : IsIntegral (AddMonoidAlgebra B G) (Ψ q) :=
       hq.map_of_comp_eq φB Ψ hΨ_comp.symm
     obtain ⟨⟨f, s⟩, hfs⟩ := IsLocalization.surj (homogeneousNonZeroDivisors ℬ) q
-    obtain ⟨d, hd⟩ := s.2.1
+    obtain ⟨d, hd⟩ := s.property.1
     have hΨs : Ψ (algebraMap B L s) = AddMonoidAlgebra.single (ιM d) (algebraMap B L s) := by
       simp only [Ψ, IsLocalization.lift_eq, φL, RingHom.comp_apply, coaction_of_mem ℬ hd,
         AddMonoidAlgebra.mapRingHom_single, AddMonoidAlgebra.mapDomainRingHom_apply,
@@ -681,7 +681,7 @@ theorem exists_notMem_homogeneousNonZeroDivisors_mvPolynomial :
   have hcoeff0 : ((1 + MvPolynomial.X () : MvPolynomial Unit ℤ)).coeff 0 ≠ 0 := by
     change ((AddMonoidAlgebra.single 0 1 +
       AddMonoidAlgebra.single (Finsupp.single () 1) 1 : MvPolynomial Unit ℤ)).coeff 0 ≠ 0
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_single,
+    rw [AddMonoidAlgebra.coeff_add, _root_.add_apply, AddMonoidAlgebra.coeff_single,
       AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hne.symm]
     exact one_ne_zero
   have hd0 : 0 = d := by simpa using hd hcoeff0
@@ -690,7 +690,7 @@ theorem exists_notMem_homogeneousNonZeroDivisors_mvPolynomial :
     change ((AddMonoidAlgebra.single 0 1 +
       AddMonoidAlgebra.single (Finsupp.single () 1) 1 : MvPolynomial Unit ℤ)).coeff
         (Finsupp.single () 1) ≠ 0
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_single,
+    rw [AddMonoidAlgebra.coeff_add, _root_.add_apply, AddMonoidAlgebra.coeff_single,
       AddMonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne hne, Finsupp.single_eq_same]
     exact one_ne_zero
   have hd1 : 1 = d := by

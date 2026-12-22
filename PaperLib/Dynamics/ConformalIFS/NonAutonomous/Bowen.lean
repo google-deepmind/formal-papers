@@ -41,6 +41,12 @@ non-autonomous conformal iterated function systems (NCIFSs) under standard Lean 
 - `Dynamics.IsNonAutonomousCIFS.dimH_limitSet_le_finrank`
 - `Dynamics.dimH_limitSet_cantor_eq`, `Dynamics.dimH_limitSet_cantor_lt_one`,
   `Dynamics.dimH_limitSet_cantor_pos`
+
+## References
+
+* Yuto Nakajima, Hiroki Takahasi, *Hausdorff dimension of sets with restricted, slowly growing
+  partial quotients in semi-regular continued fractions*, arXiv:2209.08318 (2022) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -57,7 +63,7 @@ universe u
 section BlockFlat
 
 private lemma heq_segWord_idx {I : ℕ → Type u} {m len : ℕ} (w : SegWord I m len)
-    {k₁ k₂ : Fin len} (hk : k₁.1 = k₂.1) : w k₁ ≍ w k₂ := congr_arg_heq w (Fin.ext hk)
+    {k₁ k₂ : Fin len} (hk : k₁.val = k₂.val) : w k₁ ≍ w k₂ := congr_arg_heq w (Fin.ext hk)
 
 private def flatBlock {I : ℕ → Type u} (L₀ : ℕ) :
     ∀ {K : ℕ}, SegWord (fun k ↦ SegWord I (k * L₀) L₀) 0 K → SegWord I 0 (K * L₀)
@@ -105,9 +111,9 @@ private lemma flatBlock_injective {I : ℕ → Type u} {L₀ : ℕ} (hL₀ : 0 <
     Function.Injective (flatBlock (I := I) L₀ (K := K)) := by
   intro b₁ b₂ h
   ext q r
-  have hqr : q.1 * L₀ + r.1 < K * L₀ := by nlinarith [q.2, r.2]
-  have h1 := flatBlock_apply_mul_add hL₀ b₁ q.2 r.2 hqr
-  have h2 := flatBlock_apply_mul_add hL₀ b₂ q.2 r.2 hqr
+  have hqr : q.val * L₀ + r.val < K * L₀ := by nlinarith [q.isLt, r.isLt]
+  have h1 := flatBlock_apply_mul_add hL₀ b₁ q.isLt r.isLt hqr
+  have h2 := flatBlock_apply_mul_add hL₀ b₂ q.isLt r.isLt hqr
   rw [h] at h1
   exact eq_of_heq (h1.symm.trans h2)
 
@@ -120,12 +126,12 @@ private lemma flatBlock_isPrefix_imp {I : ℕ → Type u} {L₀ : ℕ} (hL₀ : 
   rw [SegWord.isPrefix_iff]
   refine ⟨hK, fun q ↦ ?_⟩
   ext r
-  have h1 : q.1 * L₀ + r.1 < K₁ * L₀ := by nlinarith [q.2, r.2]
-  have h2 : q.1 * L₀ + r.1 < K₂ * L₀ := lt_of_lt_of_le h1 hlen
-  have he1 := flatBlock_apply_mul_add hL₀ b₁ q.2 r.2 h1
-  have he2 := flatBlock_apply_mul_add hL₀ b₂ (lt_of_lt_of_le q.2 hK) r.2 h2
-  have heq_f : (flatBlock L₀ b₁) ⟨q.1 * L₀ + r.1, h1⟩ =
-      (flatBlock L₀ b₂) ⟨q.1 * L₀ + r.1, h2⟩ := hpref ⟨q.1 * L₀ + r.1, h1⟩
+  have h1 : q.val * L₀ + r.val < K₁ * L₀ := by nlinarith [q.isLt, r.isLt]
+  have h2 : q.val * L₀ + r.val < K₂ * L₀ := lt_of_lt_of_le h1 hlen
+  have he1 := flatBlock_apply_mul_add hL₀ b₁ q.isLt r.isLt h1
+  have he2 := flatBlock_apply_mul_add hL₀ b₂ (lt_of_lt_of_le q.isLt hK) r.isLt h2
+  have heq_f : (flatBlock L₀ b₁) ⟨q.val * L₀ + r.val, h1⟩ =
+      (flatBlock L₀ b₂) ⟨q.val * L₀ + r.val, h2⟩ := hpref ⟨q.val * L₀ + r.val, h1⟩
   exact eq_of_heq (he1.symm.trans ((heq_of_eq heq_f).trans he2))
 
 private def blockUnpack {I : ℕ → Type u} {L₀ : ℕ} (hL₀ : 0 < L₀)
@@ -142,17 +148,17 @@ private lemma flatBlock_segRestrict {I : ℕ → Type u} {L₀ : ℕ} (hL₀ : 0
     flatBlock L₀ (segRestrict ω 0 K) = segRestrict (blockUnpack hL₀ ω) 0 (K * L₀) := by
   ext j
   apply eq_of_heq
-  have hq : j.1 / L₀ < K := Nat.div_lt_of_lt_mul (Nat.mul_comm K L₀ ▸ j.2)
-  have hr : j.1 % L₀ < L₀ := Nat.mod_lt j.1 hL₀
-  have hqr : j.1 / L₀ * L₀ + j.1 % L₀ = j.1 := Nat.div_add_mod' j.1 L₀
-  have hflat := flatBlock_apply_mul_add hL₀ (segRestrict ω 0 K) hq hr (by rw [hqr]; exact j.2)
-  have hj_idx : (⟨j.1 / L₀ * L₀ + j.1 % L₀, by rw [hqr]; exact j.2⟩ : Fin (K * L₀)) = j :=
+  have hq : j.val / L₀ < K := Nat.div_lt_of_lt_mul (Nat.mul_comm K L₀ ▸ j.isLt)
+  have hr : j.val % L₀ < L₀ := Nat.mod_lt j.val hL₀
+  have hqr : j.val / L₀ * L₀ + j.val % L₀ = j.val := Nat.div_add_mod' j.val L₀
+  have hflat := flatBlock_apply_mul_add hL₀ (segRestrict ω 0 K) hq hr (by rw [hqr]; exact j.isLt)
+  have hj_idx : (⟨j.val / L₀ * L₀ + j.val % L₀, by rw [hqr]; exact j.isLt⟩ : Fin (K * L₀)) = j :=
     Fin.ext hqr
   rw [hj_idx] at hflat
   refine hflat.trans ?_
   rw [segRestrict_apply, segRestrict_apply, blockUnpack]
-  exact (heq_block_app ω (by simp : 0 + j.1 / L₀ = (0 + j.1) / L₀)
-    (Fin.ext (by simp : j.1 % L₀ = (0 + j.1) % L₀))).trans (cast_heq _ _).symm
+  exact (heq_block_app ω (by simp : 0 + j.val / L₀ = (0 + j.val) / L₀)
+    (Fin.ext (by simp : j.val % L₀ = (0 + j.val) % L₀))).trans (cast_heq _ _).symm
 
 private lemma continuous_blockUnpack {I : ℕ → Type u} {L₀ : ℕ} (hL₀ : 0 < L₀)
     [∀ n, TopologicalSpace (I n)] [∀ k, TopologicalSpace (SegWord I (k * L₀) L₀)]
@@ -315,7 +321,7 @@ private lemma dimH_limitSet_le_of_ncifsLowerPressure_neg [Nontrivial E]
     have h0 : Tendsto (fun n : ℕ ↦ Real.exp (-(n : ℝ) * δ)) atTop (𝓝 0) := by
       refine (tendsto_pow_atTop_nhds_zero_of_lt_one (Real.exp_pos _).le
         (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hδ_pos))).congr fun n ↦ ?_
-      rw [← Real.exp_nat_mul, mul_neg, neg_mul]
+      rw [← Real.exp_natCast_mul, mul_neg, neg_mul]
     have h1 : Tendsto (fun n : ℕ ↦ ENNReal.ofReal (Real.exp (-(n : ℝ) * δ))) atTop (𝓝 0) := by
       simpa [Function.comp_def, ENNReal.ofReal_zero] using
         (ENNReal.continuous_ofReal.tendsto 0).comp h0
@@ -390,24 +396,24 @@ private lemma exists_card_segWord_le_exp {I : ℕ → Type u}
   refine ⟨(C_I : ℝ) ^ L₀, one_le_pow₀ hC_I_ge1, fun k ↦ ?_⟩
   let _ : ∀ n, Fintype (I n) := fun n ↦ Fintype.ofFinite (I n)
   have hcard_prod : Nat.card (SegWord I (k * L₀) L₀) =
-      ∏ j : Fin L₀, Nat.card (I (k * L₀ + j.1)) := by
+      ∏ j : Fin L₀, Nat.card (I (k * L₀ + j.val)) := by
     rw [Nat.card_eq_fintype_card, Fintype.card_congr (SegWord.equivFun I (k * L₀) L₀),
       Fintype.card_pi]
     simp_rw [Nat.card_eq_fintype_card]
   rw [hcard_prod, Nat.cast_prod]
-  have hterm : ∀ j : Fin L₀, (Nat.card (I (k * L₀ + j.1)) : ℝ) ≤
+  have hterm : ∀ j : Fin L₀, (Nat.card (I (k * L₀ + j.val)) : ℝ) ≤
       (C_I : ℝ) * Real.exp (η' * ((k + 1) * L₀ : ℕ)) := fun j ↦ by
-    refine (hI_bound (k * L₀ + j.1)).trans
+    refine (hI_bound (k * L₀ + j.val)).trans
       (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (zero_le_one.trans hC_I_ge1))
     refine mul_le_mul_of_nonneg_left ?_ hη'.le
-    exact_mod_cast show k * L₀ + j.1 ≤ (k + 1) * L₀ by rw [Nat.succ_mul]; omega
-  calc ∏ j : Fin L₀, (Nat.card (I (k * L₀ + j.1)) : ℝ)
+    exact_mod_cast show k * L₀ + j.val ≤ (k + 1) * L₀ by rw [Nat.succ_mul]; omega
+  calc ∏ j : Fin L₀, (Nat.card (I (k * L₀ + j.val)) : ℝ)
       ≤ ∏ _j : Fin L₀, ((C_I : ℝ) * Real.exp (η' * ((k + 1) * L₀ : ℕ))) :=
           Finset.prod_le_prod₀ (fun j _ ↦ Nat.cast_nonneg _) fun j _ ↦ hterm j
     _ = (C_I : ℝ) ^ L₀ * (Real.exp (η' * ((k + 1) * L₀ : ℕ))) ^ L₀ := by
           rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, mul_pow]
     _ = (C_I : ℝ) ^ L₀ * Real.exp (η * ((k + 1) * L₀ : ℕ)) := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           congr 2; dsimp [η']; field_simp [(Nat.cast_pos.mpr hL₀).ne']
 
 private lemma ofReal_le_dimH_limitSet_of_lt_ncifsLowerPressure_pos [Nontrivial E]
@@ -533,12 +539,12 @@ private lemma ofReal_le_dimH_limitSet_of_lt_ncifsLowerPressure_pos [Nontrivial E
   let wordCyl : ∀ {K : ℕ}, SegWord A 0 K → Set (∀ k, A k) := fun {K} b ↦
     Set.pi (Finset.range K : Set ℕ) (fun k ↦ if hk : k < K then {castA (b ⟨k, hk⟩)} else univ)
   have hν_cyl : ∀ {K : ℕ} (b : SegWord A 0 K),
-      ν (wordCyl b) = ∏ k : Fin K, ENNReal.ofReal (p k.1 (castA (b k))) := fun {K} b ↦ by
+      ν (wordCyl b) = ∏ k : Fin K, ENNReal.ofReal (p k.val (castA (b k))) := fun {K} b ↦ by
     rw [Measure.infinitePi_pi _ (fun _ _ ↦ by split_ifs <;> trivial),
       ← Fin.prod_univ_eq_prod_range
         (fun k ↦ μ_k k (if hk : k < K then {castA (b ⟨k, hk⟩)} else univ)) K]
     refine Finset.prod_congr rfl fun k _ ↦ ?_
-    simp [k.2, hμ_sing]
+    simp [k.isLt, hμ_sing]
   let φ_map : (∀ k, A k) → E := h.codingMap ∘ blockUnpack hL₀_pos
   have hφ_cont : Continuous φ_map := h.continuous_codingMap.comp (continuous_blockUnpack hL₀_pos)
   let μ_E : Measure E := ν.map φ_map
@@ -556,9 +562,9 @@ private lemma ofReal_le_dimH_limitSet_of_lt_ncifsLowerPressure_pos [Nontrivial E
       ν (wordCyl b) ≤
         ENNReal.ofReal (C₀ * D₁ ^ t' * diam (segWordMap φ (flatBlock L₀ b) '' X) ^ t') := by
     intro K b
-    rw [hν_cyl b, ← ENNReal.ofReal_prod_of_nonneg (fun k _ ↦ hp0 k.1 (castA (b k)))]
+    rw [hν_cyl b, ← ENNReal.ofReal_prod_of_nonneg (fun k _ ↦ hp0 k.val (castA (b k)))]
     refine ENNReal.ofReal_le_ofReal ?_
-    have hprod_p : (∏ k : Fin K, p k.1 (castA (b k))) =
+    have hprod_p : (∏ k : Fin K, p k.val (castA (b k))) =
         (∏ k : Fin K, ncifsDerivSupNorm φ V (b k) ^ t') / Z_prod K := by
       dsimp [p, Z_prod]
       simp_rw [hcastA_norm]
@@ -602,7 +608,7 @@ private lemma ofReal_le_dimH_limitSet_of_lt_ncifsLowerPressure_pos [Nontrivial E
               mul_le_mul_of_nonneg_left (hdiam_X 0 (K * L₀) (flatBlock L₀ b)).1 hD₁p.le
       exact (Real.rpow_le_rpow (ncifsDerivSupNorm_nonneg _ _ _) hle ht'_pos.le).trans_eq
         (Real.mul_rpow hD₁p.le diam_nonneg)
-    calc (∏ k : Fin K, p k.1 (castA (b k)))
+    calc (∏ k : Fin K, p k.val (castA (b k)))
         = (∏ k : Fin K, ncifsDerivSupNorm φ V (b k) ^ t') / Z_prod K := hprod_p
       _ ≤ (C ^ ((K : ℝ) * t') * ncifsDerivSupNorm φ V (flatBlock L₀ b) ^ t') / Z_prod K :=
           div_le_div_of_nonneg_right hprod_le_flat (hZ_prod_pos K).le
@@ -1029,7 +1035,7 @@ private lemma ofReal_le_dimH_limitSet_of_lt_ncifsLowerPressure_pos [Nontrivial E
             have hexp_eq : Real.exp (t' * ε * (((K' + 1) * L₀ : ℕ) : ℝ)) *
                 Real.exp (-2 * t' * ε * (((K' + 1) * L₀ : ℕ) : ℝ)) = r_geom ^ (K' + 1) := by
               dsimp [r_geom]
-              rw [← Real.exp_add, ← Real.exp_nat_mul]
+              rw [← Real.exp_add, ← Real.exp_natCast_mul]
               congr 1; push_cast; ring
             calc (finS₂.card : ℝ) *
                     (C₀ * D₁ ^ t' * r ^ t' * Real.exp (-2 * t' * ε * (((K' + 1) * L₀ : ℕ) : ℝ)))

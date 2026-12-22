@@ -40,6 +40,11 @@ open-interval order complex is shellable.
   `Order.nonempty_homeomorph_sphere_orderComplex_Ioo_finset_fin_three`,
   `PreAbstractSimplicialComplex.simplex_fin_three_isShellable_not_isCombinatorialSphere`:
   positive and sharpness witnesses on `[Nontrivial]` carriers.
+
+## References
+
+* Huanchen Bao, Xuhua He, *Product structure and regularity theorem for totally nonnegative flag
+  varieties*, arXiv:2203.02137 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,7 +61,7 @@ private def StronglyRidgeConnected {α : Type*} (M : PreAbstractSimplicialComple
     Prop :=
   M.IsPure n ∧
     ∀ σ₁ σ₂ : {σ : Finset α // σ ∈ M ∧ σ.card = n + 1},
-      Relation.ReflTransGen (fun τ₁ τ₂ ↦ RidgeAdjacent n τ₁.1 τ₂.1) σ₁ σ₂
+      Relation.ReflTransGen (fun τ₁ τ₂ ↦ RidgeAdjacent n τ₁.val τ₂.val) σ₁ σ₂
 
 private lemma stronglyRidgeConnected_map_iff {α β : Type*} [DecidableEq β]
     {M : PreAbstractSimplicialComplex α} {n : ℕ} {f : α → β} (hf : Function.Injective f) :
@@ -68,13 +73,13 @@ private lemma stronglyRidgeConnected_map_iff {α β : Type*} [DecidableEq β]
       card_image_of_injective _ hf, (image_injective hf).ne_iff]
   let g : {σ : Finset α // σ ∈ M ∧ σ.card = n + 1} →
       {τ : Finset β // τ ∈ M.map f ∧ τ.card = n + 1} :=
-    fun σ ↦ ⟨σ.1.image f, mem_map_iff.mpr ⟨σ.1, σ.2.1, rfl⟩,
-      by rw [card_image_of_injective _ hf, σ.2.2]⟩
+    fun σ ↦ ⟨σ.val.image f, mem_map_iff.mpr ⟨σ.val, σ.property.1, rfl⟩,
+      by rw [card_image_of_injective _ hf, σ.property.2]⟩
   refine and_congr (isPure_map_iff f hf) ⟨fun h σ₁ σ₂ ↦ ?_, fun h σ₁ σ₂ ↦ ?_⟩
   · have hstep : ∀ a b : {τ : Finset β // τ ∈ M.map f ∧ τ.card = n + 1},
-        Relation.ReflTransGen (fun τ₁ τ₂ ↦ RidgeAdjacent n τ₁.1 τ₂.1) a b →
+        Relation.ReflTransGen (fun τ₁ τ₂ ↦ RidgeAdjacent n τ₁.val τ₂.val) a b →
         ∀ u v : {σ : Finset α // σ ∈ M ∧ σ.card = n + 1}, g u = a → g v = b →
-        Relation.ReflTransGen (fun τ₁ τ₂ ↦ RidgeAdjacent n τ₁.1 τ₂.1) u v := by
+        Relation.ReflTransGen (fun τ₁ τ₂ ↦ RidgeAdjacent n τ₁.val τ₂.val) u v := by
       intro a b hr; induction hr with
       | refl =>
         intro u v hu hv
@@ -82,24 +87,24 @@ private lemma stronglyRidgeConnected_map_iff {α β : Type*} [DecidableEq β]
           ((congrArg Subtype.val hu).trans (congrArg Subtype.val hv).symm)) ▸ .refl
       | @tail b c _ hbc ih =>
         intro u v hu hv
-        obtain ⟨w, hwM, hwb⟩ := mem_map_iff.mp b.2.1
+        obtain ⟨w, hwM, hwb⟩ := mem_map_iff.mp b.property.1
         let w' : {σ : Finset α // σ ∈ M ∧ σ.card = n + 1} :=
-          ⟨w, hwM, by rw [← card_image_of_injective w hf, hwb, b.2.2]⟩
+          ⟨w, hwM, by rw [← card_image_of_injective w hf, hwb, b.property.2]⟩
         have hgw : g w' = b := Subtype.ext hwb
-        have hvc' : v.1.image f = c.1 := congrArg Subtype.val hv
+        have hvc' : v.val.image f = c.val := congrArg Subtype.val hv
         refine (ih u w' hu hgw).tail (hadj.mp ?_)
         rw [hwb, hvc']
         exact hbc
     exact hstep (g σ₁) (g σ₂) (h (g σ₁) (g σ₂)) σ₁ σ₂ rfl rfl
-  · obtain ⟨u₁, hu₁M, hu₁eq⟩ := mem_map_iff.mp σ₁.2.1
-    obtain ⟨u₂, hu₂M, hu₂eq⟩ := mem_map_iff.mp σ₂.2.1
+  · obtain ⟨u₁, hu₁M, hu₁eq⟩ := mem_map_iff.mp σ₁.property.1
+    obtain ⟨u₂, hu₂M, hu₂eq⟩ := mem_map_iff.mp σ₂.property.1
     let w₁ : {σ : Finset α // σ ∈ M ∧ σ.card = n + 1} :=
-      ⟨u₁, hu₁M, by rw [← card_image_of_injective u₁ hf, hu₁eq, σ₁.2.2]⟩
+      ⟨u₁, hu₁M, by rw [← card_image_of_injective u₁ hf, hu₁eq, σ₁.property.2]⟩
     let w₂ : {σ : Finset α // σ ∈ M ∧ σ.card = n + 1} :=
-      ⟨u₂, hu₂M, by rw [← card_image_of_injective u₂ hf, hu₂eq, σ₂.2.2]⟩
+      ⟨u₂, hu₂M, by rw [← card_image_of_injective u₂ hf, hu₂eq, σ₂.property.2]⟩
     have hlift : ∀ a b : {σ : Finset α // σ ∈ M ∧ σ.card = n + 1},
-        Relation.ReflTransGen (fun τ₁ τ₂ ↦ RidgeAdjacent n τ₁.1 τ₂.1) a b →
-        Relation.ReflTransGen (fun τ₁ τ₂ ↦ RidgeAdjacent n τ₁.1 τ₂.1) (g a) (g b) := by
+        Relation.ReflTransGen (fun τ₁ τ₂ ↦ RidgeAdjacent n τ₁.val τ₂.val) a b →
+        Relation.ReflTransGen (fun τ₁ τ₂ ↦ RidgeAdjacent n τ₁.val τ₂.val) (g a) (g b) := by
       intro a b hr; induction hr with
       | refl => exact .refl
       | @tail _ _ _ hbc ih => exact ih.tail (hadj.mpr hbc)
@@ -153,53 +158,53 @@ private lemma stronglyRidgeConnected_of_stellarSubdivision {α : Type*} [Decidab
   have hpureM : M.IsPure n := (isPure_stellarSubdivision_iff hσ hv).mp hpureL
   obtain ⟨x₀, hx₀σ⟩ := (M.isRelLowerSet_faces hσ).1
   let rep : FM → FL := fun τ ↦
-    if hστ : σ ⊆ τ.1 then
-      have hvτ : v ∉ τ.1 := notMem_of_singleton_notMem hv τ.2.1
-      ⟨insert v (τ.1.erase x₀), insert_erase_mem_stellarSubdivision τ.2.1 hvτ hστ hx₀σ, by
+    if hστ : σ ⊆ τ.val then
+      have hvτ : v ∉ τ.val := notMem_of_singleton_notMem hv τ.property.1
+      ⟨insert v (τ.val.erase x₀), insert_erase_mem_stellarSubdivision τ.property.1 hvτ hστ hx₀σ, by
         rw [card_insert_of_notMem (fun h ↦ hvτ (mem_of_mem_erase h)),
-          card_erase_of_mem (hστ hx₀σ), τ.2.2]; omega⟩
-    else ⟨τ.1, (mem_stellarSubdivision_iff_of_notMem
-      (notMem_of_singleton_notMem hv τ.2.1)).mpr ⟨τ.2.1, hστ⟩, τ.2.2⟩
+          card_erase_of_mem (hστ hx₀σ), τ.property.2]; omega⟩
+    else ⟨τ.val, (mem_stellarSubdivision_iff_of_notMem
+      (notMem_of_singleton_notMem hv τ.property.1)).mpr ⟨τ.property.1, hστ⟩, τ.property.2⟩
   let par : FL → FM := fun a ↦
-    if hva : v ∈ a.1 then
-      let h := stellarSubdivision_facet_structure hpureM a.2.1 a.2.2 hva
-      ⟨a.1.erase v ∪ σ, h.1, h.2.1⟩
-    else ⟨a.1, ((mem_stellarSubdivision_iff_of_notMem hva).mp a.2.1).1, a.2.2⟩
+    if hva : v ∈ a.val then
+      let h := stellarSubdivision_facet_structure hpureM a.property.1 a.property.2 hva
+      ⟨a.val.erase v ∪ σ, h.1, h.2.1⟩
+    else ⟨a.val, ((mem_stellarSubdivision_iff_of_notMem hva).mp a.property.1).1, a.property.2⟩
   have hpar_rep : ∀ τ : FM, par (rep τ) = τ := fun τ ↦ by
     apply Subtype.ext; dsimp only [rep, par]
-    by_cases hστ : σ ⊆ τ.1
-    · have hvτ : v ∉ τ.1 := notMem_of_singleton_notMem hv τ.2.1
+    by_cases hστ : σ ⊆ τ.val
+    · have hvτ : v ∉ τ.val := notMem_of_singleton_notMem hv τ.property.1
       simp only [hστ, ↓reduceDIte, mem_insert_self]
       rw [erase_insert (fun h ↦ hvτ (mem_of_mem_erase h)),
-        erase_union_of_mem hx₀σ τ.1, union_eq_left.mpr hστ]
-    · simp only [hστ, ↓reduceDIte, notMem_of_singleton_notMem hv τ.2.1]
-  have hstep : ∀ a b : FL, RidgeAdjacent n a.1 b.1 →
-      par a = par b ∨ RidgeAdjacent n (par a).1 (par b).1 := fun a b hab ↦ by
+        erase_union_of_mem hx₀σ τ.val, union_eq_left.mpr hστ]
+    · simp only [hστ, ↓reduceDIte, notMem_of_singleton_notMem hv τ.property.1]
+  have hstep : ∀ a b : FL, RidgeAdjacent n a.val b.val →
+      par a = par b ∨ RidgeAdjacent n (par a).val (par b).val := fun a b hab ↦ by
     by_cases heq : par a = par b
     · exact Or.inl heq
     · refine Or.inr (ridgeAdjacent_iff_card_inter.mpr ⟨fun h ↦ heq (Subtype.ext h), ?_⟩)
       obtain ⟨_, hρc⟩ := ridgeAdjacent_iff_card_inter.mp hab
-      let ρ := a.1 ∩ b.1
-      have hle : ((par a).1 ∩ (par b).1).card ≤ n := by
-        have hlt : ((par a).1 ∩ (par b).1).card < (par a).1.card := by
+      let ρ := a.val ∩ b.val
+      have hle : ((par a).val ∩ (par b).val).card ≤ n := by
+        have hlt : ((par a).val ∩ (par b).val).card < (par a).val.card := by
           by_contra hge
-          have h1 : (par a).1 ∩ (par b).1 = (par a).1 :=
+          have h1 : (par a).val ∩ (par b).val = (par a).val :=
             eq_of_subset_of_card_le inter_subset_left (by omega)
           exact heq (Subtype.ext (eq_of_subset_of_card_le
-            (h1 ▸ inter_subset_right) (by rw [(par a).2.2, (par b).2.2])))
-        rw [(par a).2.2] at hlt; omega
+            (h1 ▸ inter_subset_right) (by rw [(par a).property.2, (par b).property.2])))
+        rw [(par a).property.2] at hlt; omega
       refine le_antisymm hle ?_
       by_cases hvρ : v ∈ ρ
-      · have hva : v ∈ a.1 := (mem_inter.mp hvρ).1
-        have hvb : v ∈ b.1 := (mem_inter.mp hvρ).2
-        have hstr := stellarSubdivision_facet_structure hpureM a.2.1 a.2.2 hva
+      · have hva : v ∈ a.val := (mem_inter.mp hvρ).1
+        have hvb : v ∈ b.val := (mem_inter.mp hvρ).2
+        have hstr := stellarSubdivision_facet_structure hpureM a.property.1 a.property.2 hva
         obtain ⟨x, hxσ, hax⟩ := hstr.2.2.2
-        have hx_not_a : x ∉ a.1.erase v := by
+        have hx_not_a : x ∉ a.val.erase v := by
           rw [hax, erase_insert (fun h ↦ notMem_of_singleton_notMem hv hstr.1 (mem_of_mem_erase h))]
           exact notMem_erase x _
         have hx_not_ρ : x ∉ ρ.erase v := fun h ↦
           hx_not_a (mem_erase.mpr ⟨(mem_erase.mp h).1, (mem_inter.mp (mem_of_mem_erase h)).1⟩)
-        have hsub : insert x (ρ.erase v) ⊆ (par a).1 ∩ (par b).1 := by
+        have hsub : insert x (ρ.erase v) ⊆ (par a).val ∩ (par b).val := by
           simp only [par, hva, hvb, ↓reduceDIte]
           refine insert_subset (mem_inter.mpr ⟨mem_union_right _ hxσ, mem_union_right _ hxσ⟩)
             fun z hz ↦ ?_
@@ -209,8 +214,8 @@ private lemma stronglyRidgeConnected_of_stellarSubdivision {α : Type*} [Decidab
         have hc := card_le_card hsub
         rw [card_insert_of_notMem hx_not_ρ, card_erase_of_mem hvρ, hρc] at hc
         have h1 : 1 ≤ ρ.card := card_pos.mpr ⟨v, hvρ⟩; omega
-      · have hsub_par : ∀ c : FL, ρ ⊆ c.1 → ρ ⊆ (par c).1 := fun c hρc' ↦ by
-          dsimp only [par]; by_cases hvc : v ∈ c.1
+      · have hsub_par : ∀ c : FL, ρ ⊆ c.val → ρ ⊆ (par c).val := fun c hρc' ↦ by
+          dsimp only [par]; by_cases hvc : v ∈ c.val
           · simp only [hvc, ↓reduceDIte]
             exact (subset_erase.mpr ⟨hρc', hvρ⟩).trans subset_union_left
           · simp only [hvc, ↓reduceDIte]; exact hρc'
@@ -218,8 +223,8 @@ private lemma stronglyRidgeConnected_of_stellarSubdivision {α : Type*} [Decidab
           (hsub_par b inter_subset_right))
         rwa [hρc] at hc
   refine ⟨hpureM, fun τ₁ τ₂ ↦ ?_⟩
-  have hlift : ∀ a b : FL, Relation.ReflTransGen (fun u w ↦ RidgeAdjacent n u.1 w.1) a b →
-      Relation.ReflTransGen (fun u w ↦ RidgeAdjacent n u.1 w.1) (par a) (par b) := by
+  have hlift : ∀ a b : FL, Relation.ReflTransGen (fun u w ↦ RidgeAdjacent n u.val w.val) a b →
+      Relation.ReflTransGen (fun u w ↦ RidgeAdjacent n u.val w.val) (par a) (par b) := by
     intro a b hr; induction hr with
     | refl => exact .refl
     | @tail _ _ _ hbc ih =>
@@ -233,89 +238,89 @@ private lemma stronglyRidgeConnected_stellarSubdivision {α : Type*} [DecidableE
   let L := stellarSubdivision M σ v
   let FM := {τ : Finset α // τ ∈ M ∧ τ.card = n + 1}
   let FL := {τ : Finset α // τ ∈ L ∧ τ.card = n + 1}
-  let RM : FM → FM → Prop := fun a b ↦ RidgeAdjacent n a.1 b.1
-  let RL : FL → FL → Prop := fun a b ↦ RidgeAdjacent n a.1 b.1
+  let RM : FM → FM → Prop := fun a b ↦ RidgeAdjacent n a.val b.val
+  let RL : FL → FL → Prop := fun a b ↦ RidgeAdjacent n a.val b.val
   obtain ⟨hpureM, hconnM⟩ := hM
   obtain ⟨x₀, hx₀σ⟩ := (M.isRelLowerSet_faces hσ).1
-  have hmkL : ∀ (τ : FM) (x : α), σ ⊆ τ.1 → x ∈ σ →
-      insert v (τ.1.erase x) ∈ L ∧ (insert v (τ.1.erase x)).card = n + 1 := fun τ x hστ hxσ ↦ by
-    have hvτ : v ∉ τ.1 := notMem_of_singleton_notMem hv τ.2.1
-    refine ⟨insert_erase_mem_stellarSubdivision τ.2.1 hvτ hστ hxσ, ?_⟩
+  have hmkL : ∀ (τ : FM) (x : α), σ ⊆ τ.val → x ∈ σ →
+      insert v (τ.val.erase x) ∈ L ∧ (insert v (τ.val.erase x)).card = n + 1 := fun τ x hστ hxσ ↦ by
+    have hvτ : v ∉ τ.val := notMem_of_singleton_notMem hv τ.property.1
+    refine ⟨insert_erase_mem_stellarSubdivision τ.property.1 hvτ hστ hxσ, ?_⟩
     rw [card_insert_of_notMem (fun h ↦ hvτ (mem_of_mem_erase h)),
-      card_erase_of_mem (hστ hxσ), τ.2.2]; omega
+      card_erase_of_mem (hστ hxσ), τ.property.2]; omega
   let rep : FM → FL := fun τ ↦
-    if hστ : σ ⊆ τ.1 then ⟨insert v (τ.1.erase x₀), hmkL τ x₀ hστ hx₀σ⟩
-    else ⟨τ.1, (mem_stellarSubdivision_iff_of_notMem
-      (notMem_of_singleton_notMem hv τ.2.1)).mpr ⟨τ.2.1, hστ⟩, τ.2.2⟩
-  have hpiece : ∀ (τ : FM) (hστ : σ ⊆ τ.1) (x y : α) (hx : x ∈ σ) (hy : y ∈ σ),
-      Relation.ReflTransGen RL ⟨insert v (τ.1.erase x), hmkL τ x hστ hx⟩
-        ⟨insert v (τ.1.erase y), hmkL τ y hστ hy⟩ := fun τ hστ x y hx hy ↦ by
+    if hστ : σ ⊆ τ.val then ⟨insert v (τ.val.erase x₀), hmkL τ x₀ hστ hx₀σ⟩
+    else ⟨τ.val, (mem_stellarSubdivision_iff_of_notMem
+      (notMem_of_singleton_notMem hv τ.property.1)).mpr ⟨τ.property.1, hστ⟩, τ.property.2⟩
+  have hpiece : ∀ (τ : FM) (hστ : σ ⊆ τ.val) (x y : α) (hx : x ∈ σ) (hy : y ∈ σ),
+      Relation.ReflTransGen RL ⟨insert v (τ.val.erase x), hmkL τ x hστ hx⟩
+        ⟨insert v (τ.val.erase y), hmkL τ y hστ hy⟩ := fun τ hστ x y hx hy ↦ by
     by_cases hxy : x = y
     · subst hxy; exact .refl
-    · exact .single (ridgeAdjacent_insert_erase_of_mem τ.2.2
-        (notMem_of_singleton_notMem hv τ.2.1) (hστ hx) (hστ hy) hxy)
+    · exact .single (ridgeAdjacent_insert_erase_of_mem τ.property.2
+        (notMem_of_singleton_notMem hv τ.property.1) (hστ hx) (hστ hy) hxy)
   have hto_rep : ∀ c : FL, ∃ τ : FM,
       Relation.ReflTransGen RL c (rep τ) ∧ Relation.ReflTransGen RL (rep τ) c := fun c ↦ by
-    by_cases hvc : v ∈ c.1
-    · have hstr := stellarSubdivision_facet_structure hpureM c.2.1 c.2.2 hvc
+    by_cases hvc : v ∈ c.val
+    · have hstr := stellarSubdivision_facet_structure hpureM c.property.1 c.property.2 hvc
       obtain ⟨x, hxσ, hcx⟩ := hstr.2.2.2
-      let τ : FM := ⟨c.1.erase v ∪ σ, hstr.1, hstr.2.1⟩
-      have hrep : rep τ = ⟨insert v (τ.1.erase x₀), hmkL τ x₀ hstr.2.2.1 hx₀σ⟩ := by
+      let τ : FM := ⟨c.val.erase v ∪ σ, hstr.1, hstr.2.1⟩
+      have hrep : rep τ = ⟨insert v (τ.val.erase x₀), hmkL τ x₀ hstr.2.2.1 hx₀σ⟩ := by
         simp [rep, hstr.2.2.1, τ]
-      have hceq : c = ⟨insert v (τ.1.erase x), hmkL τ x hstr.2.2.1 hxσ⟩ := Subtype.ext hcx
+      have hceq : c = ⟨insert v (τ.val.erase x), hmkL τ x hstr.2.2.1 hxσ⟩ := Subtype.ext hcx
       exact ⟨τ, hceq ▸ hrep ▸ hpiece τ hstr.2.2.1 x x₀ hxσ hx₀σ,
         hceq ▸ hrep ▸ hpiece τ hstr.2.2.1 x₀ x hx₀σ hxσ⟩
-    · obtain ⟨hcM, hnotσ⟩ := (mem_stellarSubdivision_iff_of_notMem hvc).mp c.2.1
-      let τ : FM := ⟨c.1, hcM, c.2.2⟩
+    · obtain ⟨hcM, hnotσ⟩ := (mem_stellarSubdivision_iff_of_notMem hvc).mp c.property.1
+      let τ : FM := ⟨c.val, hcM, c.property.2⟩
       have hrep : rep τ = c := Subtype.ext (by simp [rep, hnotσ, τ])
       exact ⟨τ, hrep ▸ .refl, hrep ▸ .refl⟩
   have hstep : ∀ τ₁ τ₂ : FM, RM τ₁ τ₂ → Relation.ReflTransGen RL (rep τ₁) (rep τ₂) := by
     intro τ₁ τ₂ h12
     obtain ⟨hne, hρc⟩ := ridgeAdjacent_iff_card_inter.mp h12
-    let ρ := τ₁.1 ∩ τ₂.1
-    have hv₁ : v ∉ τ₁.1 := notMem_of_singleton_notMem hv τ₁.2.1
-    have hv₂ : v ∉ τ₂.1 := notMem_of_singleton_notMem hv τ₂.2.1
+    let ρ := τ₁.val ∩ τ₂.val
+    have hv₁ : v ∉ τ₁.val := notMem_of_singleton_notMem hv τ₁.property.1
+    have hv₂ : v ∉ τ₂.val := notMem_of_singleton_notMem hv τ₂.property.1
     by_cases hσρ : σ ⊆ ρ
-    · have hστ₁ : σ ⊆ τ₁.1 := hσρ.trans inter_subset_left
-      have hστ₂ : σ ⊆ τ₂.1 := hσρ.trans inter_subset_right
+    · have hστ₁ : σ ⊆ τ₁.val := hσρ.trans inter_subset_left
+      have hστ₂ : σ ⊆ τ₂.val := hσρ.trans inter_subset_right
       simp only [rep, hστ₁, hστ₂, ↓reduceDIte]
       refine .single (ridgeAdjacent_iff_card_inter.mpr ⟨fun heq ↦ hne ?_, ?_⟩)
-      · have her : τ₁.1.erase x₀ = τ₂.1.erase x₀ := by
+      · have her : τ₁.val.erase x₀ = τ₂.val.erase x₀ := by
           simpa only [erase_insert (fun h ↦ hv₁ (mem_of_mem_erase h)),
             erase_insert (fun h ↦ hv₂ (mem_of_mem_erase h))] using
             congrArg (fun s ↦ s.erase v) heq
         rw [← insert_erase (hστ₁ hx₀σ), her, insert_erase (hστ₂ hx₀σ)]
-      · have hinter : insert v (τ₁.1.erase x₀) ∩ insert v (τ₂.1.erase x₀) =
+      · have hinter : insert v (τ₁.val.erase x₀) ∩ insert v (τ₂.val.erase x₀) =
             insert v (ρ.erase x₀) := by
           ext z; simp only [ρ, mem_inter, mem_insert, mem_erase]; tauto
         rw [hinter, card_insert_of_notMem (fun h ↦ hv₁ (mem_inter.mp (mem_of_mem_erase h)).1),
           card_erase_of_mem (hσρ hx₀σ), hρc]
         have h1 : 1 ≤ n := hρc ▸ card_pos.mpr ⟨x₀, hσρ hx₀σ⟩; omega
-    · have hbridge : ∀ (u w : FM), u.1 ∩ w.1 = ρ → σ ⊆ u.1 → ¬ σ ⊆ w.1 →
+    · have hbridge : ∀ (u w : FM), u.val ∩ w.val = ρ → σ ⊆ u.val → ¬ σ ⊆ w.val →
           Relation.ReflTransGen RL (rep u) (rep w) ∧
           Relation.ReflTransGen RL (rep w) (rep u) := fun u w huw hσu hnotw ↦ by
         obtain ⟨x, hxσ, hxρ⟩ := not_subset.mp hσρ
-        have hvw : v ∉ w.1 := notMem_of_singleton_notMem hv w.2.1
-        have hρeq : ρ = u.1.erase x := eq_of_subset_of_card_le
+        have hvw : v ∉ w.val := notMem_of_singleton_notMem hv w.property.1
+        have hρeq : ρ = u.val.erase x := eq_of_subset_of_card_le
           (subset_erase.mpr ⟨huw ▸ inter_subset_left, hxρ⟩)
-          (by rw [card_erase_of_mem (hσu hxσ), u.2.2, hρc]; omega)
-        let c : FL := ⟨insert v (u.1.erase x), hmkL u x hσu hxσ⟩
-        have hrep_u : rep u = ⟨insert v (u.1.erase x₀), hmkL u x₀ hσu hx₀σ⟩ := by simp [rep, hσu]
-        have hrep_w : rep w = ⟨w.1, (mem_stellarSubdivision_iff_of_notMem hvw).mpr
-            ⟨w.2.1, hnotw⟩, w.2.2⟩ := by simp [rep, hnotw]
+          (by rw [card_erase_of_mem (hσu hxσ), u.property.2, hρc]; omega)
+        let c : FL := ⟨insert v (u.val.erase x), hmkL u x hσu hxσ⟩
+        have hrep_u : rep u = ⟨insert v (u.val.erase x₀), hmkL u x₀ hσu hx₀σ⟩ := by simp [rep, hσu]
+        have hrep_w : rep w = ⟨w.val, (mem_stellarSubdivision_iff_of_notMem hvw).mpr
+            ⟨w.property.1, hnotw⟩, w.property.2⟩ := by simp [rep, hnotw]
         have hadj_cw : RL c (rep w) := by
           rw [hrep_w]
           refine ridgeAdjacent_iff_card_inter.mpr ⟨fun heq ↦ hvw (heq ▸ mem_insert_self v _), ?_⟩
-          have hinter : insert v (u.1.erase x) ∩ w.1 = ρ := by
+          have hinter : insert v (u.val.erase x) ∩ w.val = ρ := by
             rw [← hρeq]; ext z; simp only [mem_inter, mem_insert]
             exact ⟨fun ⟨h1, h2⟩ ↦ h1.elim (fun e ↦ (hvw (e ▸ h2)).elim) id,
               fun h ↦ ⟨Or.inr h, (huw ▸ inter_subset_right) h⟩⟩
           rw [hinter, hρc]
         exact ⟨(hrep_u ▸ hpiece u hσu x₀ x hx₀σ hxσ).tail hadj_cw,
           .head hadj_cw.symm (hrep_u ▸ hpiece u hσu x x₀ hxσ hx₀σ)⟩
-      by_cases hστ₁ : σ ⊆ τ₁.1
+      by_cases hστ₁ : σ ⊆ τ₁.val
       · exact (hbridge τ₁ τ₂ rfl hστ₁ fun h ↦ hσρ (subset_inter hστ₁ h)).1
-      · by_cases hστ₂ : σ ⊆ τ₂.1
+      · by_cases hστ₂ : σ ⊆ τ₂.val
         · exact (hbridge τ₂ τ₁ (inter_comm _ _) hστ₂ hστ₁).2
         · simp only [rep, hστ₁, hστ₂, ↓reduceDIte]; exact .single h12
   refine ⟨hpureM.stellarSubdivision hv, fun a b ↦ ?_⟩
@@ -361,16 +366,16 @@ theorem eq_of_le_of_isClosedWeakPseudomanifold_of_isPseudomanifold {ι : Type*}
   classical
   obtain ⟨hKw, hKbot⟩ := isClosedWeakPseudomanifold_iff.mp hK
   obtain ⟨hLw, hLconn⟩ := isPseudomanifold_iff.mp hL
-  obtain ⟨ω₀, hω₀K, _⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hKne)
+  obtain ⟨ω₀, hω₀K, _⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hKne)
   obtain ⟨σ₀, hσ₀K, _, hσ₀c⟩ := hKw.isPure.exists_coface hω₀K
-  have hfacets : ∀ σ : {τ : Finset ι // τ ∈ L ∧ τ.card = n + 1}, σ.1 ∈ K := by
+  have hfacets : ∀ σ : {τ : Finset ι // τ ∈ L ∧ τ.card = n + 1}, σ.val ∈ K := by
     intro σ
     have hpath := hLconn ⟨σ₀, hle hσ₀K, hσ₀c⟩ σ
     induction hpath with
     | refl => exact hσ₀K
     | @tail τ₁ τ₂ _ h12 ih =>
       obtain ⟨_, hρc⟩ := ridgeAdjacent_iff_card_inter.mp h12
-      let ρ := τ₁.1 ∩ τ₂.1
+      let ρ := τ₁.val ∩ τ₂.val
       have hρne : ρ.Nonempty := card_pos.mp (by dsimp only [ρ]; rw [hρc]; omega)
       have hρK : K.IsRidge n ρ := isRidge_iff.mpr
         ⟨(K.isRelLowerSet_faces ih).2 inter_subset_left hρne, hρc⟩
@@ -381,14 +386,14 @@ theorem eq_of_le_of_isClosedWeakPseudomanifold_of_isPseudomanifold {ι : Type*}
       have hinc_sub : K.incidentFacets n ρ ⊆ L.incidentFacets n ρ := fun τ hτ ↦
         mem_incidentFacets_iff.mpr
           ⟨hle (mem_incidentFacets_iff.mp hτ).1, (mem_incidentFacets_iff.mp hτ).2⟩
-      have hτ₂L : τ₂.1 ∈ L.incidentFacets n ρ :=
-        mem_incidentFacets_iff.mpr ⟨τ₂.2.1, inter_subset_right, τ₂.2.2⟩
+      have hτ₂L : τ₂.val ∈ L.incidentFacets n ρ :=
+        mem_incidentFacets_iff.mpr ⟨τ₂.property.1, inter_subset_right, τ₂.property.2⟩
       by_contra hnotK
-      have hnot_ab : τ₂.1 ∉ ({a, b} : Set (Finset ι)) := fun h ↦
+      have hnot_ab : τ₂.val ∉ ({a, b} : Set (Finset ι)) := fun h ↦
         hnotK (mem_incidentFacets_iff.mp (hKset.symm ▸ h)).1
-      have h3sub : ({τ₂.1, a, b} : Set (Finset ι)) ⊆ L.incidentFacets n ρ :=
+      have h3sub : ({τ₂.val, a, b} : Set (Finset ι)) ⊆ L.incidentFacets n ρ :=
         fun _ h ↦ h.elim (fun e ↦ e ▸ hτ₂L) (fun h ↦ hinc_sub (hKset.symm ▸ h))
-      have h3card : ({τ₂.1, a, b} : Set (Finset ι)).encard = 3 := by
+      have h3card : ({τ₂.val, a, b} : Set (Finset ι)).encard = 3 := by
         rw [Set.encard_insert_of_notMem hnot_ab, Set.encard_pair hab]; norm_num
       have hle2 := (Set.encard_mono h3sub).trans ((isWeakPseudomanifold_iff.mp hLw).2 hρL)
       rw [h3card] at hle2; exact absurd hle2 (by decide)
@@ -823,7 +828,7 @@ private lemma boundaryCone_eq_stellarSubdivision_of_spanning {d m : ℕ} {F : Fi
       ofFacetFinset ((idxLe j1).image fun i ↦ (F i).image Option.some) := by
     have hidx_univ : idxLe j1 = Finset.univ := by
       ext i; simp only [idxLe, mem_filter, mem_univ, true_and, iff_true, Fin.le_iff_val_le_val, j1]
-      have := i.2; omega
+      have := i.isLt; omega
     refine SetLike.ext fun ω ↦ ?_
     rw [mem_map_iff, mem_ofFacetFinset_iff, hidx_univ]
     exact ⟨fun ⟨σ, hσ, hEq⟩ ↦ let ⟨hσne, i, hσi⟩ := mem_ofFacets_iff.mp hσ
@@ -1032,7 +1037,7 @@ theorem IsShellingOrder.isCombinatorialSphere_of_isClosedWeakPseudomanifold
     obtain ⟨hρc, hc1⟩ := mem_bdryRidges_iff.mp hρ
     have hidx : idxLe (⟨m - 1, by omega⟩ : Fin m) = Finset.univ := by
       ext i; simp only [idxLe, mem_filter, mem_univ, true_and, iff_true, Fin.le_iff_val_le_val]
-      have := i.2; omega
+      have := i.isLt; omega
     rw [hidx] at hc1
     obtain ⟨i, hi⟩ := card_pos.mp (hc1 ▸ Nat.zero_lt_one)
     have h2 := card_filter_subset_of_closed hd hF hclosed hρc ⟨i, (mem_filter.mp hi).2⟩
@@ -1065,13 +1070,14 @@ theorem IsCombinatorialSphere.nonempty_homeomorph_sphere_realization {ι : Type*
     (hK : K.toPreAbstractSimplicialComplex.IsCombinatorialSphere d) :
     Nonempty (K.Realization ≃ₜ Metric.sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1) := by
   obtain ⟨e⟩ := hK.nonempty_homeomorph_sphere (A := K) le_rfl
-  let r : K.Realization ≃ₜ {x : K.Realization // x.1.support ∈ K.toPreAbstractSimplicialComplex} :=
+  let r : K.Realization ≃ₜ
+      {x : K.Realization // x.val.support ∈ K.toPreAbstractSimplicialComplex} :=
     { toFun := fun x ↦ ⟨x, K.support_mem x⟩
       invFun := Subtype.val
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun := continuous_id.subtype_mk _
-      continuous_invFun := continuous_subtype_val }
+      continuous_invFun := continuous_subtypeVal }
   exact ⟨r.trans e⟩
 
 /-- Every shellable closed weak `d`-pseudomanifold (`1 ≤ d`) on a nonempty vertex type has
@@ -1110,9 +1116,9 @@ theorem IsThinPoset.isCombinatorialSphere_orderComplex_Ioo {P : Type*}
     let u₁ : Set.Ioo (⊥ : P) ⊤ := ⟨y₁, by rw [hoo]; exact Set.mem_insert y₁ {y₂}⟩
     let u₂ : Set.Ioo (⊥ : P) ⊤ := ⟨y₂, by rw [hoo]; exact Set.mem_insert_of_mem y₁ rfl⟩
     have hu_ne : u₁ ≠ u₂ := fun h ↦ hne (congrArg Subtype.val h)
-    have hgr_eq : ∀ u : Set.Ioo (⊥ : P) ⊤, grade ℕ u.1 = grade ℕ (⊥ : P) + 1 := fun u ↦ by
-      have := grade_strictMono (𝕆 := ℕ) u.2.1
-      have := grade_strictMono (𝕆 := ℕ) u.2.2; omega
+    have hgr_eq : ∀ u : Set.Ioo (⊥ : P) ⊤, grade ℕ u.val = grade ℕ (⊥ : P) + 1 := fun u ↦ by
+      have := grade_strictMono (𝕆 := ℕ) u.property.1
+      have := grade_strictMono (𝕆 := ℕ) u.property.2; omega
     have hcomp_eq : ∀ u v : Set.Ioo (⊥ : P) ⊤, u ≤ v → u = v := fun u v huv ↦
       huv.eq_of_not_lt fun hlt ↦ by
         have := grade_strictMono (𝕆 := ℕ) (Subtype.coe_lt_coe.mpr hlt)
@@ -1125,7 +1131,7 @@ theorem IsThinPoset.isCombinatorialSphere_orderComplex_Ioo {P : Type*}
         TauCeti.AbstractSimplicialComplex.mem_orderComplex_iff',
         PreAbstractSimplicialComplex.mem_simplexBoundary, Finset.ssubset_iff_subset_ne]
       have hsub_all : ∀ s : Finset (Set.Ioo (⊥ : P) ⊤), s ⊆ {u₁, u₂} := fun s x _ ↦ by
-        rcases (hoo ▸ x.2 : x.1 ∈ ({y₁, y₂} : Set P)) with h1 | h2
+        rcases (hoo ▸ x.property : x.val ∈ ({y₁, y₂} : Set P)) with h1 | h2
         · exact mem_insert.mpr (Or.inl (Subtype.ext h1))
         · exact mem_insert_of_mem (mem_singleton.mpr (Subtype.ext h2))
       refine and_congr_right fun hσne ↦ ⟨fun hch ↦ ⟨hsub_all σ, fun hpair ↦ ?_⟩,

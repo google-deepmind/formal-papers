@@ -30,6 +30,11 @@ into `ℝ × EuclideanSpace ℝ (Fin 3)`.
 - `TauCeti.Hyperboloid.embedH2ToH3`, `TauCeti.Hyperboloid.embedHyperboloidH2ToH3`,
   `TauCeti.Hyperboloid.unitNormalH2`: canonical totally geodesic embedding of the hyperbolic plane
   into hyperbolic `3`-space and non-vacuity witnesses.
+
+## References
+
+* Isabella Lewis, Ian Short, *A unified approach to Penner, Ptolemy, and Casey's theorems in
+  several dimensions*, arXiv:2605.23430 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -242,7 +247,7 @@ private theorem mem_positiveLightCone_of_lorentzForm_neg {l : ℝ × E} {x : hyp
     exact (sq_eq_sq₀ (norm_nonneg l.2) (by linarith)).mp (by linarith)
   have habs : |⟪l.2, (x : ℝ × E).2⟫_ℝ| ≤ (-l.1) * ‖(x : ℝ × E).2‖ := by
     simpa [hnorm] using abs_real_inner_le_norm l.2 (x : ℝ × E).2
-  have hxfc := (TauCeti.mem_futureCone.mp (hyperboloid_subset_futureCone x.2)).le
+  have hxfc := (TauCeti.mem_futureCone.mp (hyperboloid_subset_futureCone x.property)).le
   have hmul := mul_le_mul_of_nonneg_left hxfc (show 0 ≤ -l.1 by linarith)
   rw [lorentzForm_apply] at hlx; linarith [neg_abs_le ⟪l.2, (x : ℝ × E).2⟫_ℝ]
 
@@ -265,7 +270,7 @@ private theorem exists_unit_tangent_orthogonal (hdim : 2 ≤ Module.rank ℝ E)
   refine ⟨(Real.sqrt (lorentzForm (v : ℝ × E) v))⁻¹ • (v : ℝ × E), ?_, ?_, ?_⟩
   · rw [isSpacelikeUnit_iff, lorentzForm_smul_left, lorentzForm_smul_right, ← mul_assoc,
       ← mul_inv, ← sq, Real.sq_sqrt hv_pos.le, inv_mul_cancel₀ hv_pos.ne']
-  · rw [lorentzForm_smul_right, lorentzForm_eq_zero_of_mem_tangent p v.2, mul_zero]
+  · rw [lorentzForm_smul_right, lorentzForm_eq_zero_of_mem_tangent p v.property, mul_zero]
   · have huv : lorentzForm u (v : ℝ × E) = 0 := hy_ker
     rw [lorentzForm_smul_left, lorentzForm_comm (v : ℝ × E) u, huv, mul_zero]
 
@@ -277,7 +282,7 @@ private lemma cosh_log_eq_half_add_inv {s : ℝ} (hs : 0 < s) :
 theorem lorentzForm_lt_zero_of_mem_positiveLightCone (x : hyperboloid E) {l : ℝ × E}
     (hl : l ∈ positiveLightCone E) : lorentzForm (x : ℝ × E) l < 0 := by
   have hcs := real_inner_le_norm (x : ℝ × E).2 l.2
-  have hxfc := TauCeti.mem_futureCone.mp (hyperboloid_subset_futureCone x.2)
+  have hxfc := TauCeti.mem_futureCone.mp (hyperboloid_subset_futureCone x.property)
   have hlpos := time_pos_of_mem_positiveLightCone hl
   rw [norm_snd_eq_fst_of_mem_positiveLightCone hl] at hcs
   rw [lorentzForm_apply]; nlinarith
@@ -1005,7 +1010,7 @@ theorem embedH2ToH3_mem_hyperboloid_iff {v : ℝ × EuclideanSpace ℝ (Fin 2)} 
 /-- Canonical totally geodesic embedding of the hyperbolic plane into hyperbolic `3`-space. -/
 def embedHyperboloidH2ToH3 (x : hyperboloid (EuclideanSpace ℝ (Fin 2))) :
     hyperboloid (EuclideanSpace ℝ (Fin 3)) :=
-  ⟨embedH2ToH3 x, embedH2ToH3_mem_hyperboloid_iff.mpr x.2⟩
+  ⟨embedH2ToH3 x, embedH2ToH3_mem_hyperboloid_iff.mpr x.property⟩
 
 @[simp, grind =] theorem coe_embedHyperboloidH2ToH3 (x : hyperboloid (EuclideanSpace ℝ (Fin 2))) :
     (embedHyperboloidH2ToH3 x : ℝ × EuclideanSpace ℝ (Fin 3)) = embedH2ToH3 x := by rfl

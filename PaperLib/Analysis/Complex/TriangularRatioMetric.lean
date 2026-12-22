@@ -47,6 +47,11 @@ half-planes in `ℂ`, and records explicit positive and negative witnesses.
 * `Complex.triangularRatioDist_upperHalfPlaneSet_I_two_I`,
   `Complex.triangularRatioDist_ball_zero_one_neg_half_half`,
   `Complex.triangularRatioDist_punctured_ball_neg_half_half`: positive and negative witnesses.
+
+## References
+
+* A. Kushaeva, S. Nasyrov, *Comparison of hyperbolic metric and triangular ratio metric in a
+  square*, arXiv:2602.04733 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -65,11 +70,11 @@ variable {α : Type*} [PseudoMetricSpace α]
 /-- The **triangular boundary sum** of two points `x, y` with respect to `D ⊆ α`, defined as
 `⨅ z : frontier D, dist x z.1 + dist z.1 y`. -/
 noncomputable def triangularBoundarySum (D : Set α) (x y : α) : ℝ :=
-  ⨅ z : frontier D, dist x z.1 + dist z.1 y
+  ⨅ z : frontier D, dist x z.val + dist z.val y
 
 /-- Definitional formula for `Metric.triangularBoundarySum`. -/
 theorem triangularBoundarySum_def (D : Set α) (x y : α) :
-    triangularBoundarySum D x y = ⨅ z : frontier D, dist x z.1 + dist z.1 y :=
+    triangularBoundarySum D x y = ⨅ z : frontier D, dist x z.val + dist z.val y :=
   rfl
 
 /-- Symmetry of `Metric.triangularBoundarySum`. -/
@@ -77,7 +82,7 @@ theorem triangularBoundarySum_comm (D : Set α) (x y : α) :
     triangularBoundarySum D x y = triangularBoundarySum D y x := by
   simp only [triangularBoundarySum_def]
   refine iInf_congr fun z ↦ ?_
-  rw [dist_comm x z.1, dist_comm z.1 y, add_comm]
+  rw [dist_comm x z.val, dist_comm z.val y, add_comm]
 
 private lemma triangularBoundarySum_empty {D : Set α} (h : ¬ (frontier D).Nonempty) (x y : α) :
     triangularBoundarySum D x y = 0 := by
@@ -86,7 +91,7 @@ private lemma triangularBoundarySum_empty {D : Set α} (h : ¬ (frontier D).None
   rw [triangularBoundarySum_def, Real.iInf_of_isEmpty]
 
 private lemma bddBelow_triangularBoundarySum (D : Set α) (x y : α) :
-    BddBelow (Set.range fun z : frontier D ↦ dist x z.1 + dist z.1 y) :=
+    BddBelow (Set.range fun z : frontier D ↦ dist x z.val + dist z.val y) :=
   ⟨0, fun _ ⟨_, hz⟩ ↦ hz ▸ add_nonneg dist_nonneg dist_nonneg⟩
 
 /-- Nonnegativity of `Metric.triangularBoundarySum`. -/
@@ -127,9 +132,9 @@ theorem triangularBoundarySum_self (D : Set α) (x : α) :
     · rw [← div_le_iff₀' (by norm_num : (0 : ℝ) < 2), Metric.infDist_eq_iInf]
       refine le_ciInf fun z ↦ ?_
       rw [div_le_iff₀' (by norm_num : (0 : ℝ) < 2)]
-      calc triangularBoundarySum D x x ≤ dist x z.1 + dist z.1 x :=
-            triangularBoundarySum_le_dist_add z.2 x x
-        _ = 2 * dist x z.1 := by rw [dist_comm z.1 x, two_mul]
+      calc triangularBoundarySum D x x ≤ dist x z.val + dist z.val x :=
+            triangularBoundarySum_le_dist_add z.property x x
+        _ = 2 * dist x z.val := by rw [dist_comm z.val x, two_mul]
     · rw [le_triangularBoundarySum_iff hne]
       intro z hz
       rw [dist_comm z x, ← two_mul]
@@ -225,29 +230,30 @@ theorem triangularRatioDist_le_one (D : Set α) (x y : α) :
 /-- Expressing `triangularRatioDist D x y` as a supremum over `frontier D`. -/
 theorem triangularRatioDist_eq_iSup {D : Set α} (hne : (frontier D).Nonempty) {x y : α}
     (hpos : 0 < triangularBoundarySum D x y) :
-    triangularRatioDist D x y = ⨆ z : frontier D, dist x y / (dist x z.1 + dist z.1 y) := by
+    triangularRatioDist D x y = ⨆ z : frontier D, dist x y / (dist x z.val + dist z.val y) := by
   have : Nonempty (frontier D) := hne.to_subtype
-  have hbdd : BddAbove (Set.range fun z : frontier D ↦ dist x y / (dist x z.1 + dist z.1 y)) := by
+  have hbdd : BddAbove (Set.range fun z : frontier D ↦ dist x y / (dist x z.val +
+      dist z.val y)) := by
     refine ⟨1, ?_⟩
     rintro _ ⟨z, rfl⟩
-    have hzpos : 0 < dist x z.1 + dist z.1 y :=
-      hpos.trans_le (triangularBoundarySum_le_dist_add z.2 x y)
-    exact (div_le_one hzpos).mpr (dist_triangle x z.1 y)
+    have hzpos : 0 < dist x z.val + dist z.val y :=
+      hpos.trans_le (triangularBoundarySum_le_dist_add z.property x y)
+    exact (div_le_one hzpos).mpr (dist_triangle x z.val y)
   refine le_antisymm ?_ (ciSup_le fun z ↦ ?_)
   · rcases eq_or_lt_of_le (dist_nonneg : 0 ≤ dist x y) with h0 | hdpos
     · have h0' : dist x y = 0 := h0.symm
       obtain ⟨z⟩ := ‹Nonempty (frontier D)›
-      have hlhs : dist x y / (dist x z.1 + dist z.1 y) = 0 := by rw [h0', zero_div]
+      have hlhs : dist x y / (dist x z.val + dist z.val y) = 0 := by rw [h0', zero_div]
       calc triangularRatioDist D x y
           = dist x y / triangularBoundarySum D x y := triangularRatioDist_def D x y
         _ = 0 := by rw [h0', zero_div]
-        _ ≤ ⨆ z : frontier D, dist x y / (dist x z.1 + dist z.1 y) :=
+        _ ≤ ⨆ z : frontier D, dist x y / (dist x z.val + dist z.val y) :=
             hlhs.symm.trans_le (le_ciSup hbdd z)
-    · set R := ⨆ z : frontier D, dist x y / (dist x z.1 + dist z.1 y)
+    · set R := ⨆ z : frontier D, dist x y / (dist x z.val + dist z.val y)
       have hRpos : 0 < R := by
         obtain ⟨z⟩ := ‹Nonempty (frontier D)›
-        have hzpos : 0 < dist x z.1 + dist z.1 y :=
-          hpos.trans_le (triangularBoundarySum_le_dist_add z.2 x y)
+        have hzpos : 0 < dist x z.val + dist z.val y :=
+          hpos.trans_le (triangularBoundarySum_le_dist_add z.property x y)
         exact (div_pos hdpos hzpos).trans_le (le_ciSup hbdd z)
       rw [triangularRatioDist_def, div_le_iff₀ hpos, ← div_le_iff₀' hRpos]
       refine (le_triangularBoundarySum_iff hne).mpr fun z hz ↦ ?_
@@ -256,7 +262,8 @@ theorem triangularRatioDist_eq_iSup {D : Set α} (hne : (frontier D).Nonempty) {
       have hle : dist x y / (dist x z + dist z y) ≤ R := le_ciSup hbdd ⟨z, hz⟩
       rwa [div_le_iff₀ hzpos, ← div_le_iff₀' hRpos] at hle
   · rw [triangularRatioDist_def]
-    exact div_le_div_of_nonneg_left dist_nonneg hpos (triangularBoundarySum_le_dist_add z.2 x y)
+    exact div_le_div_of_nonneg_left dist_nonneg hpos
+        (triangularBoundarySum_le_dist_add z.property x y)
 
 /-- Continuity of `triangularRatioDist D` on `{p : α × α | p.1 ∈ D ∨ p.2 ∈ D}` when `D` is open
 and `frontier D` is nonempty. -/
@@ -299,8 +306,8 @@ private lemma triangularBoundarySum_image_homeo_scale {α β : Type*} [PseudoMet
     Real.iInf_mul_of_nonneg hr]
   let e : frontier D ≃ h '' frontier D := Equiv.Set.image h (frontier D) h.injective
   refine (Equiv.iInf_congr e fun z ↦ ?_).symm
-  change dist (h x) (h z.1) + dist (h z.1) (h y) = (dist x z.1 + dist z.1 y) * r
-  exact hscale z.1
+  change dist (h x) (h z.val) + dist (h z.val) (h y) = (dist x z.val + dist z.val y) * r
+  exact hscale z.val
 
 end HomeoScale
 
@@ -601,12 +608,12 @@ private lemma isHyperbolicOpen_upperHalfPlaneSet :
     fun w hw ↦ ((differentiableAt_id.const_mul I).differentiableWithinAt.comp w
       (hpdiff w hw) (mapsTo_univ _ _))
   let e : {z : ℂ | (0 : ℝ) < z.re} ≃ₜ UpperHalfPlane.upperHalfPlaneSet :=
-    { toFun := fun z ↦ ⟨ψ z.1, hψ_maps z.2⟩
-      invFun := fun z ↦ ⟨φ z.1, hφ_maps z.2⟩
+    { toFun := fun z ↦ ⟨ψ z.val, hψ_maps z.property⟩
+      invFun := fun z ↦ ⟨φ z.val, hφ_maps z.property⟩
       left_inv := fun z ↦ Subtype.ext (by simp [φ, ψ, ← mul_assoc])
       right_inv := fun z ↦ Subtype.ext (by simp [φ, ψ, ← mul_assoc])
-      continuous_toFun := Continuous.subtype_mk (continuous_const.mul continuous_subtype_val) _
-      continuous_invFun := Continuous.subtype_mk (continuous_const.mul continuous_subtype_val) _ }
+      continuous_toFun := Continuous.subtype_mk (continuous_const.mul continuous_subtypeVal) _
+      continuous_invFun := Continuous.subtype_mk (continuous_const.mul continuous_subtypeVal) _ }
   have hcov : IsCoveringMap (hmaps.restrict (ψ ∘ p) (ball (0 : ℂ) 1)
       UpperHalfPlane.upperHalfPlaneSet) := by
     have : hmaps.restrict (ψ ∘ p) (ball (0 : ℂ) 1) UpperHalfPlane.upperHalfPlaneSet =
@@ -750,19 +757,19 @@ theorem triangularRatioDist_eq_tanh_domainHyperbolicDist_affine_upperHalfPlane {
     exact hU_open.preimage (by fun_prop)
   have hU_hyp := isHyperbolicOpen_upperHalfPlaneSet
   have hH_hyp : IsHyperbolicOpen H := by
-    have hinv_mem : ∀ z : H, ψ z.1 ∈ UpperHalfPlane.upperHalfPlaneSet := fun z ↦ by
-      rcases z.2 with ⟨w, hw, hw'⟩; rw [← hw']; simpa [ψ, ha] using hw
+    have hinv_mem : ∀ z : H, ψ z.val ∈ UpperHalfPlane.upperHalfPlaneSet := fun z ↦ by
+      rcases z.property with ⟨w, hw, hw'⟩; rw [← hw']; simpa [ψ, ha] using hw
     let h_homeo : UpperHalfPlane.upperHalfPlaneSet ≃ₜ H :=
-      { toFun := fun z ↦ ⟨φ z.1, mem_image_of_mem φ z.2⟩
-        invFun := fun z ↦ ⟨ψ z.1, hinv_mem z⟩
+      { toFun := fun z ↦ ⟨φ z.val, mem_image_of_mem φ z.property⟩
+        invFun := fun z ↦ ⟨ψ z.val, hinv_mem z⟩
         left_inv := fun z ↦ Subtype.ext (by simp [φ, ψ, ha])
         right_inv := fun z ↦ Subtype.ext (by
           dsimp only [φ, ψ]; rw [mul_div_cancel₀ _ ha, sub_add_cancel])
         continuous_toFun := Continuous.subtype_mk
-          (continuous_const.mul continuous_subtype_val |>.add continuous_const)
-          (fun z ↦ mem_image_of_mem φ z.2)
+          (continuous_const.mul continuous_subtypeVal |>.add continuous_const)
+          (fun z ↦ mem_image_of_mem φ z.property)
         continuous_invFun := Continuous.subtype_mk
-          ((continuous_subtype_val.sub continuous_const).div_const a) hinv_mem }
+          ((continuous_subtypeVal.sub continuous_const).div_const a) hinv_mem }
     obtain ⟨-, _, p, hpmaps, hpdiff, hpcov⟩ :=
       hU_hyp.isHyperbolicDomain_connectedComponentIn (x := I) (by simp)
     have hccU : connectedComponentIn UpperHalfPlane.upperHalfPlaneSet I =

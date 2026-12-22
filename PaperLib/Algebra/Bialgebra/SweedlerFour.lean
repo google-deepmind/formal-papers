@@ -53,6 +53,11 @@ presentation:
   `HopfAlgebra.SweedlerFour.liftAlgHom_unique`, `HopfAlgebra.SweedlerFour.Rel`,
   `HopfAlgebra.SweedlerFour.presentedAlgEquiv`: rank-`4` theorems, universal algebra lift, and
   generators-and-relations presentation of `HopfAlgebra.SweedlerFour R`.
+
+## References
+
+* Tudor Pădurariu, *K-theoretic Hall algebras of quivers with potential as Hopf algebras*,
+  arXiv:2106.05169 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -307,7 +312,8 @@ theorem comm_comul_y_ne_comul_y [Nontrivial R] :
   have hfy_1 : fy 1 = 0 := by
     simp [fy, ← basis_zero_zero (-1 : R), Module.Basis.coord_apply, Module.Basis.repr_self]
   simp only [φ, comul_y_neg_one, map_add, LinearMap.comp_apply, TensorProduct.comm_tmul,
-    TensorProduct.map_tmul, LinearEquiv.coe_coe, TensorProduct.lid_tmul, hfx_x, hfx_y, hfx_1,
+    TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, hfx_x, hfx_y,
+      hfx_1,
     hfy_y, hfy_1, zero_smul, one_smul, add_zero] at hφ
   exact one_ne_zero hφ.symm
 
@@ -1009,7 +1015,8 @@ theorem comm_comul_x_ne_comul_x [Nontrivial R] :
     (TensorProduct.lid R R).toLinearMap ∘ₗ TensorProduct.map cgHom cxHom
   have hφ := congrArg φ hcomm
   simp only [φ, comul_x, map_add, LinearMap.comp_apply, TensorProduct.comm_tmul,
-    TensorProduct.map_tmul, LinearEquiv.coe_coe, TensorProduct.lid_tmul, cgHom_apply, cxHom_apply,
+    TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, cgHom_apply,
+      cxHom_apply,
     x_cg, g_cx, one_cg, x_cx, g_cg, one_cx, zero_smul, one_smul, add_zero] at hφ
   exact one_ne_zero hφ.symm
 

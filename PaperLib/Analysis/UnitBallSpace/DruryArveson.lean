@@ -52,6 +52,11 @@ $\mathbb{B}_n \subset \mathbb{C}^n$ (`Complex.DruryArvesonSpace`):
   `Complex.DruryArvesonSpace.isMultiplier_coord`,
   `Complex.DruryArvesonSpace.opNorm_multiplierOp_coord_eq_one`,
   `Complex.DruryArvesonSpace.fin2_witness`.
+
+## References
+
+* Jingbo Xia, Congquan Yan, Danjun Zhao, Jingming Zhu, *Roots and Logarithms of Multipliers*,
+  arXiv:2405.14401 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -212,7 +217,7 @@ theorem hasSum_monomial_div_druryArvesonWeight {n : ℕ} {z w : EuclideanSpace �
           rw [Finset.sum_biUnion hdisj]; exact Finset.sum_congr rfl fun d _ ↦ hnorm_sum d
       _ ≤ ∑' d : ℕ, r ^ d := hgeom.sum_le_tsum (Finset.range M) fun d _ ↦ pow_nonneg hr_nonneg d
   let e : (Σ d : ℕ, {α : Fin n → ℕ // α ∈ Finset.finAntidiagonal n d}) ≃ (Fin n → ℕ) :=
-    { toFun := fun p ↦ p.2.1
+    { toFun := fun p ↦ p.2.val
       invFun := fun α ↦ ⟨∑ j, α j, ⟨α, Finset.mem_finAntidiagonal.mpr rfl⟩⟩
       left_inv := fun ⟨d, ⟨α, hα⟩⟩ ↦ by
         have hd := Finset.mem_finAntidiagonal.mp hα; subst hd; rfl
@@ -222,9 +227,9 @@ theorem hasSum_monomial_div_druryArvesonWeight {n : ℕ} {z w : EuclideanSpace �
       (mem_unitBall_iff.mp hz)
   have htsum_eq : ∑' α : Fin n → ℕ, f α = (1 - inner ℂ w z)⁻¹ := by
     calc ∑' α : Fin n → ℕ, f α
-        = ∑' p : Σ d : ℕ, {α : Fin n → ℕ // α ∈ Finset.finAntidiagonal n d}, f p.2.1 :=
+        = ∑' p : Σ d : ℕ, {α : Fin n → ℕ // α ∈ Finset.finAntidiagonal n d}, f p.2.val :=
           (e.tsum_eq f).symm
-      _ = ∑' d : ℕ, ∑' α : {α : Fin n → ℕ // α ∈ Finset.finAntidiagonal n d}, f α.1 :=
+      _ = ∑' d : ℕ, ∑' α : {α : Fin n → ℕ // α ∈ Finset.finAntidiagonal n d}, f α.val :=
           (e.summable_iff.mpr hf_summable).tsum_sigma' fun _ ↦ (hasSum_fintype _).summable
       _ = ∑' d : ℕ, (inner ℂ w z) ^ d := by
           refine tsum_congr fun d ↦ ?_
@@ -406,7 +411,7 @@ private lemma sqrt_weight_sq {n : ℕ} (α : Fin n → ℕ) :
 private noncomputable def kernelLp {n : ℕ} {z : EuclideanSpace ℂ (Fin n)} (hz : z ∈ unitBall n) :
     lp (fun _ : Fin n → ℕ ↦ ℂ) 2 :=
   ⟨fun α ↦ starRingEnd ℂ (∏ j, z j ^ α j) / (√(druryArvesonWeight n α) : ℂ), by
-    change Memℓp _ 2; rw [lp_memℓp_two_iff]
+    rw [lp_memℓp_two_iff]
     have heq : (fun α : Fin n → ℕ ↦
         ‖starRingEnd ℂ (∏ j, z j ^ α j) / (√(druryArvesonWeight n α) : ℂ)‖ ^ 2) =
         fun α : Fin n → ℕ ↦ ‖∏ j, z j ^ α j‖ ^ 2 / druryArvesonWeight n α := by
@@ -653,7 +658,7 @@ sequence `c : (Fin n → ℕ) → ℂ`. -/
     (hc : Summable (fun α : Fin n → ℕ ↦ druryArvesonWeight n α * ‖c α‖ ^ 2)) :
     DruryArvesonSpace n :=
   ⟨⟨fun α ↦ (√(druryArvesonWeight n α) : ℂ) * c α, by
-    change Memℓp _ 2; rw [lp_memℓp_two_iff]
+    rw [lp_memℓp_two_iff]
     have heq : (fun α : Fin n → ℕ ↦ ‖(√(druryArvesonWeight n α) : ℂ) * c α‖ ^ 2) =
         fun α ↦ druryArvesonWeight n α * ‖c α‖ ^ 2 := by
       funext α
@@ -754,11 +759,11 @@ namespace DruryArvesonSpace
 section RKHSAndKernel
 
 private noncomputable def kerVec {n : ℕ} (z : unitBall n) : DruryArvesonSpace n :=
-  ⟨kernelLp z.2⟩
+  ⟨kernelLp z.property⟩
 
 private lemma evalFun_eq_inner_kerVec {n : ℕ} (z : unitBall n) (h : DruryArvesonSpace n) :
-    evalFun h z.1 = ⟪kerVec z, h⟫_ℂ :=
-  evalFun_eq_inner_kernelLp h z.2
+    evalFun h z.val = ⟪kerVec z, h⟫_ℂ :=
+  evalFun_eq_inner_kernelLp h z.property
 
 /-- Canonical `RKHS` instance on `DruryArvesonSpace n` over `unitBall n`, realizing each element
 `h : DruryArvesonSpace n` as the holomorphic function `z ↦ evalFun h z.1` on `unitBall n`. -/
@@ -766,10 +771,10 @@ noncomputable instance instRKHS (n : ℕ) :
     RKHS ℂ (DruryArvesonSpace n) (unitBall n) ℂ where
   coeCLM := ContinuousLinearMap.pi fun z : unitBall n ↦
     LinearMap.mkContinuous
-      { toFun := fun h ↦ evalFun h z.1
-        map_add' := fun h₁ h₂ ↦ evalFun_add h₁ h₂ z.1
-        map_smul' := fun c h ↦ evalFun_smul c h z.1 }
-      ((1 - ‖z.1‖ ^ 2) ^ (-(1 / 2 : ℝ))) (fun h ↦ norm_evalFun_le h z.2)
+      { toFun := fun h ↦ evalFun h z.val
+        map_add' := fun h₁ h₂ ↦ evalFun_add h₁ h₂ z.val
+        map_smul' := fun c h ↦ evalFun_smul c h z.val }
+      ((1 - ‖z.val‖ ^ 2) ^ (-(1 / 2 : ℝ))) (fun h ↦ norm_evalFun_le h z.property)
   coeCLM_injective := fun h₁ h₂ heq ↦ by
     apply DruryArvesonSpace.ext; ext α
     have heval : ∀ z ∈ unitBall n, evalFun h₁ z = evalFun h₂ z := fun z hz ↦
@@ -782,13 +787,13 @@ noncomputable instance instRKHS (n : ℕ) :
 /-- Pointwise evaluation of `h : DruryArvesonSpace n` at `z : unitBall n` equals `evalFun h z.1`. -/
 @[simp, grind =]
 theorem coe_apply {n : ℕ} (h : DruryArvesonSpace n) (z : unitBall n) :
-    h z = evalFun h z.1 := by rfl
+    h z = evalFun h z.val := by rfl
 
 /-- Extensionality on `unitBall n`: if `evalFun h₁` and `evalFun h₂` agree on `unitBall n`, then
 `h₁ = h₂`. -/
 theorem ext_unitBall {n : ℕ} {h₁ h₂ : DruryArvesonSpace n}
     (h : ∀ z ∈ unitBall n, evalFun h₁ z = evalFun h₂ z) : h₁ = h₂ :=
-  RKHS.ext fun z ↦ by simp [h z.1 z.2]
+  RKHS.ext fun z ↦ by simp [h z.val z.property]
 
 private lemma kerFun_eq_kerVec {n : ℕ} (z : unitBall n) :
     RKHS.kerFun (DruryArvesonSpace n) z 1 = kerVec z := by
@@ -798,29 +803,29 @@ private lemma kerFun_eq_kerVec {n : ℕ} (z : unitBall n) :
 /-- **Exact Drury–Arveson / Szegő reproducing kernel formula.** For all `z, w : unitBall n`,
 `(RKHS.kerFun (DruryArvesonSpace n) z 1) w = (1 - inner ℂ z.1 w.1)⁻¹`. -/
 theorem kerFun_apply_eval {n : ℕ} (z w : unitBall n) :
-    (RKHS.kerFun (DruryArvesonSpace n) z 1) w = (1 - inner ℂ z.1 w.1)⁻¹ := by
-  rw [kerFun_eq_kerVec, coe_apply, evalFun_of_mem_unitBall _ w.2]
+    (RKHS.kerFun (DruryArvesonSpace n) z 1) w = (1 - inner ℂ z.val w.val)⁻¹ := by
+  rw [kerFun_eq_kerVec, coe_apply, evalFun_of_mem_unitBall _ w.property]
   have heq : (fun α : Fin n → ℕ ↦
-      ((kerVec z).toLp α / (√(druryArvesonWeight n α) : ℂ)) * ∏ j, w.1 j ^ α j) =
+      ((kerVec z).toLp α / (√(druryArvesonWeight n α) : ℂ)) * ∏ j, w.val j ^ α j) =
       fun α : Fin n → ℕ ↦ ((druryArvesonWeight n α)⁻¹ : ℂ) *
-        ((∏ j, w.1 j ^ α j) * starRingEnd ℂ (∏ j, z.1 j ^ α j)) := by
+        ((∏ j, w.val j ^ α j) * starRingEnd ℂ (∏ j, z.val j ^ α j)) := by
     funext α
-    change (starRingEnd ℂ (∏ j, z.1 j ^ α j) / (√(druryArvesonWeight n α) : ℂ) /
-        (√(druryArvesonWeight n α) : ℂ)) * ∏ j, w.1 j ^ α j = _
+    change (starRingEnd ℂ (∏ j, z.val j ^ α j) / (√(druryArvesonWeight n α) : ℂ) /
+        (√(druryArvesonWeight n α) : ℂ)) * ∏ j, w.val j ^ α j = _
     rw [div_div, ← sq, sqrt_weight_sq α, div_eq_mul_inv, ← Complex.ofReal_inv]; ring
-  rw [heq]; exact (hasSum_monomial_div_druryArvesonWeight w.2 z.2).tsum_eq
+  rw [heq]; exact (hasSum_monomial_div_druryArvesonWeight w.property z.property).tsum_eq
 
 /-- Exact matrix-entry formula for `RKHS.kernel (DruryArvesonSpace n)`:
 `RKHS.kernel (DruryArvesonSpace n) w z 1 = (1 - inner ℂ z.1 w.1)⁻¹`. -/
 theorem kernel_apply_one {n : ℕ} (w z : unitBall n) :
-    RKHS.kernel (DruryArvesonSpace n) w z 1 = (1 - inner ℂ z.1 w.1)⁻¹ := by
+    RKHS.kernel (DruryArvesonSpace n) w z 1 = (1 - inner ℂ z.val w.val)⁻¹ := by
   rw [← RKHS.kerFun_apply]; exact kerFun_apply_eval z w
 
 /-- Exact norm-squared formula for the Drury–Arveson reproducing kernel vector:
 `‖RKHS.kerFun (DruryArvesonSpace n) z 1‖ ^ 2 = (1 - ‖z.1‖ ^ 2)⁻¹`. -/
 theorem norm_kerFun_eq {n : ℕ} (z : unitBall n) :
-    ‖RKHS.kerFun (DruryArvesonSpace n) z 1‖ ^ 2 = (1 - ‖z.1‖ ^ 2)⁻¹ := by
-  rw [kerFun_eq_kerVec, ← norm_toLp]; exact norm_sq_kernelLp z.2
+    ‖RKHS.kerFun (DruryArvesonSpace n) z 1‖ ^ 2 = (1 - ‖z.val‖ ^ 2)⁻¹ := by
+  rw [kerFun_eq_kerVec, ← norm_toLp]; exact norm_sq_kernelLp z.property
 
 end RKHSAndKernel
 
@@ -852,8 +857,8 @@ theorem evalFun_monomial {n : ℕ} (α : Fin n → ℕ) {z : EuclideanSpace ℂ 
 /-- Pointwise evaluation of `monomial α` at `z : unitBall n` equals `∏ j, z.1 j ^ α j`. -/
 @[grind =]
 theorem monomial_apply {n : ℕ} (α : Fin n → ℕ) (z : unitBall n) :
-    (monomial α : DruryArvesonSpace n) z = ∏ j, z.1 j ^ α j := by
-  rw [coe_apply, evalFun_monomial α z.2]
+    (monomial α : DruryArvesonSpace n) z = ∏ j, z.val j ^ α j := by
+  rw [coe_apply, evalFun_monomial α z.property]
 
 /-- Squared norm of `monomial α` in `DruryArvesonSpace n`:
 `‖monomial α‖ ^ 2 = druryArvesonWeight n α`. -/
@@ -965,12 +970,12 @@ private noncomputable def coordShiftCLM {n : ℕ} (j : Fin n) :
         (⟨⟨coordShiftFun j h, coordShiftFun_memℓp j h⟩⟩ : DruryArvesonSpace n)
       map_add' := fun h₁ h₂ ↦ by
         apply DruryArvesonSpace.ext; ext β
-        simp only [toLp_add, lp.coeFn_add, Pi.add_apply, coordShiftFun]
+        simp only [toLp_add, FunLike.coe_add, Pi.add_apply, lp.coe_mk, coordShiftFun]
         split_ifs <;> simp [mul_add]
       map_smul' := fun c h ↦ by
         apply DruryArvesonSpace.ext; ext β
-        simp only [toLp_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
-          coordShiftFun]
+        simp only [toLp_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
+          lp.coe_mk, coordShiftFun]
         split_ifs <;> simp [mul_left_comm] }
     1 (fun h ↦ by
       rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), ← norm_toLp, ← norm_toLp h]
@@ -991,10 +996,10 @@ private noncomputable def coordShiftCLM {n : ℕ} (j : Fin n) :
       exact hs1.tsum_le_tsum (norm_sq_coordShiftFun_shiftUp_le j h) hs2)
 
 private lemma coordShiftCLM_apply_eval {n : ℕ} (j : Fin n) (h : DruryArvesonSpace n)
-    (z : unitBall n) : (coordShiftCLM j h) z = z.1 j * h z := by
-  rw [coe_apply, evalFun_of_mem_unitBall _ z.2, coe_apply]
+    (z : unitBall n) : (coordShiftCLM j h) z = z.val j * h z := by
+  rw [coe_apply, evalFun_of_mem_unitBall _ z.property, coe_apply]
   have hzero : ∀ β ∉ Set.range (shiftUp j),
-      ((coordShiftCLM j h).toLp β / (√(druryArvesonWeight n β) : ℂ)) * ∏ i, z.1 i ^ β i = 0 := by
+      ((coordShiftCLM j h).toLp β / (√(druryArvesonWeight n β) : ℂ)) * ∏ i, z.val i ^ β i = 0 := by
     intro β hβ
     have hlp : (coordShiftCLM j h).toLp β = 0 := by
       change coordShiftFun j h β = 0; dsimp only [coordShiftFun]
@@ -1005,8 +1010,8 @@ private lemma coordShiftCLM_apply_eval {n : ℕ} (j : Fin n) (h : DruryArvesonSp
   rw [← (shiftUp_injective j).tsum_eq (Function.support_subset_iff'.mpr hzero)]
   have hterm : ∀ α : Fin n → ℕ,
       ((coordShiftCLM j h).toLp (shiftUp j α) / (√(druryArvesonWeight n (shiftUp j α)) : ℂ)) *
-          ∏ i, z.1 i ^ (shiftUp j α) i =
-        z.1 j * ((h.toLp α / (√(druryArvesonWeight n α) : ℂ)) * ∏ i, z.1 i ^ α i) := by
+          ∏ i, z.val i ^ (shiftUp j α) i =
+        z.val j * ((h.toLp α / (√(druryArvesonWeight n α) : ℂ)) * ∏ i, z.val i ^ α i) := by
     intro α
     have hne : shiftUp j α j ≠ 0 := by simp [shiftUp]
     have hsum_up : ∑ i, shiftUp j α i = (∑ i, α i) + 1 := by
@@ -1027,23 +1032,24 @@ private lemma coordShiftCLM_apply_eval {n : ℕ} (j : Fin n) (h : DruryArvesonSp
         √(((α j + 1 : ℕ) : ℝ) / (((∑ i, α i) + 1 : ℕ) : ℝ)) * √(druryArvesonWeight n α) := by
       rw [← Real.sqrt_mul (by positivity)]
       exact congrArg Real.sqrt (druryArvesonWeight_update_succ j α)
-    have hprod_z : ∏ i : Fin n, z.1 i ^ (shiftUp j α) i = z.1 j * ∏ i : Fin n, z.1 i ^ α i := by
-      rw [← Finset.mul_prod_erase Finset.univ (fun i ↦ z.1 i ^ (shiftUp j α) i)
+    have hprod_z : ∏ i : Fin n, z.val i ^ (shiftUp j α) i =
+        z.val j * ∏ i : Fin n, z.val i ^ α i := by
+      rw [← Finset.mul_prod_erase Finset.univ (fun i ↦ z.val i ^ (shiftUp j α) i)
           (Finset.mem_univ j),
-        ← Finset.mul_prod_erase Finset.univ (fun i ↦ z.1 i ^ α i) (Finset.mem_univ j)]
-      have hrest : ∏ i ∈ Finset.univ.erase j, z.1 i ^ (shiftUp j α) i =
-          ∏ i ∈ Finset.univ.erase j, z.1 i ^ α i :=
+        ← Finset.mul_prod_erase Finset.univ (fun i ↦ z.val i ^ α i) (Finset.mem_univ j)]
+      have hrest : ∏ i ∈ Finset.univ.erase j, z.val i ^ (shiftUp j α) i =
+          ∏ i ∈ Finset.univ.erase j, z.val i ^ α i :=
         Finset.prod_congr rfl fun i hi ↦ by
           simp [shiftUp, Function.update_of_ne (Finset.ne_of_mem_erase hi)]
       rw [hj_up, pow_succ', hrest]; ring
     have hr_ne : (√(((α j + 1 : ℕ) : ℝ) / (((∑ i, α i) + 1 : ℕ) : ℝ)) : ℂ) ≠ 0 := by
       rw [Complex.ofReal_ne_zero]; exact (Real.sqrt_pos.mpr (by positivity)).ne'
     rw [hlp, hw_up, Complex.ofReal_mul, hprod_z]; field_simp [hr_ne, sqrt_weight_ne_zero α]
-  simp_rw [hterm, tsum_mul_left]; rw [evalFun_of_mem_unitBall h z.2]
+  simp_rw [hterm, tsum_mul_left]; rw [evalFun_of_mem_unitBall h z.property]
 
 /-- Every coordinate function `z ↦ z.1 j` is a multiplier of `DruryArvesonSpace n`. -/
 theorem isMultiplier_coord (n : ℕ) (j : Fin n) :
-    RKHS.IsMultiplier (DruryArvesonSpace n) (fun z : unitBall n ↦ z.1 j) := by
+    RKHS.IsMultiplier (DruryArvesonSpace n) (fun z : unitBall n ↦ z.val j) := by
   rw [RKHS.isMultiplier_iff]; exact fun h ↦ ⟨coordShiftCLM j h, coordShiftCLM_apply_eval j h⟩
 
 /-- Each coordinate multiplier operator on `DruryArvesonSpace n` has operator norm `1`. -/
@@ -1078,7 +1084,7 @@ theorem fin2_witness :
       let w : unitBall 2 := ⟨wVec, hw⟩
       let z0 : unitBall 2 := ⟨0, zero_mem_unitBall 2⟩
       let kw : DruryArvesonSpace 2 := RKHS.kerFun (DruryArvesonSpace 2) w 1
-      let f : unitBall 2 → ℂ := fun z ↦ 2 + z.1 0
+      let f : unitBall 2 → ℂ := fun z ↦ 2 + z.val 0
       ‖kw‖ ^ 2 = 4 / 3 ∧
         kw w = 4 / 3 ∧
         kw z0 = 1 ∧

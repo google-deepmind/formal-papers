@@ -74,6 +74,11 @@ compactness/non-compactness and non-commutativity witnesses.
   `AffineIsometryEquiv.exists_mul_ne_comm_euclidean_fin_three`,
   `Matrix.SpecialOrthogonalGroup.not_surjective_toAffineIsometryEquiv`: non-compactness,
   non-commutativity, and proper-subgroup witnesses.
+
+## References
+
+* Elliott Tammaro, Hunter Angle, Edmund Mbadu, *Considering a superposition of classical
+  reference frames*, arXiv:2312.13540 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -666,7 +671,7 @@ theorem continuous_toLinearIsometryEquiv {d : ℕ} :
   rw [LinearIsometryEquiv.continuous_operatorNorm_iff]
   have hsub : Continuous (Submonoid.inclusion
       (Matrix.specialUnitaryGroup_le_unitaryGroup (n := Fin d) (α := ℝ))) :=
-    continuous_subtype_val.subtype_mk _
+    continuous_subtypeVal.subtype_mk _
   exact (Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv.comp hsub).congr fun g ↦ rfl
 
 scoped[TauCeti.LinearIsometryEquivOperatorNorm] attribute [continuity, fun_prop]

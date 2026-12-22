@@ -61,6 +61,8 @@ No new public definitions; this module operates on `AddSubmonoid.monomialCurveSc
 * David A. Cox, John B. Little, and Henry K. Schenck, *Toric Varieties*,
   Graduate Studies in Mathematics, vol. 124, Amer. Math. Soc., 2011,
   DOI: `10.1090/gsm/124`.
+* Alessio Moscariello, *On the boundedness of the type of an almost Gorenstein monomial curve in
+  $\mathbb{A}^5$*, arXiv:2208.14100 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -156,20 +158,22 @@ private lemma monomialCurveOriginTrunc_mul_eq_zero_of_forall (k : Type u) [Field
     {r : Localization.AtPrime (monomialCurveOriginPrime k S)}
     {v : Localization.AtPrime (polynomialOriginPrime k)}
     {i : Fin S.numericalConductor}
-    (hi : S.numericalConductor - 1 - i.1 ∈ S)
+    (hi : S.numericalConductor - 1 - i.val ∈ S)
     (hv : ∀ j : Fin S.numericalConductor,
-      j.1 ≤ i.1 → S.numericalConductor - 1 - j.1 ∈ S → monomialCurveOriginTrunc k S v j = 0) :
+      j.val ≤ i.val → S.numericalConductor - 1 - j.val ∈ S →
+        monomialCurveOriginTrunc k S v j = 0) :
     monomialCurveOriginTrunc k S (monomialCurveOriginAlgHom k S r * v) i = 0 := by
   rw [monomialCurveOriginTrunc_mul]
   refine Finset.sum_eq_zero fun a _ ↦ ?_
-  by_cases haS : a.1 ∈ S
-  · have hsubS : S.numericalConductor - 1 - (i.1 - a.1) ∈ S := by
-      rw [show S.numericalConductor - 1 - (i.1 - a.1) =
-        (S.numericalConductor - 1 - i.1) + a.1 by omega]
+  by_cases haS : a.val ∈ S
+  · have hsubS : S.numericalConductor - 1 - (i.val - a.val) ∈ S := by
+      rw [show S.numericalConductor - 1 - (i.val - a.val) =
+        (S.numericalConductor - 1 - i.val) + a.val by omega]
       exact add_mem hi haS
-    rw [hv ⟨i.1 - a.1, lt_of_le_of_lt (Nat.sub_le _ _) i.2⟩ (Nat.sub_le _ _) hsubS, mul_zero]
+    rw [hv ⟨i.val - a.val, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩ (Nat.sub_le _ _) hsubS,
+      mul_zero]
   · have h0 := (mem_range_monomialCurveOriginAlgHom_iff k hS hne _).mp
-      ⟨r, rfl⟩ ⟨a.1, lt_of_lt_of_le a.2 i.2⟩ haS
+      ⟨r, rfl⟩ ⟨a.val, lt_of_lt_of_le a.isLt i.isLt⟩ haS
     rw [h0, zero_mul]
 
 private noncomputable def originFracEquiv (k : Type u) [Field k]
@@ -280,7 +284,7 @@ private noncomputable def originCanonicalSubmodule (k : Type u) [Field k]
       (FractionRing (Localization.AtPrime (monomialCurveOriginPrime k S))) where
   carrier := {x | ∃ v : Localization.AtPrime (polynomialOriginPrime k),
     (∀ i : Fin S.numericalConductor,
-      S.numericalConductor - 1 - i.1 ∈ S → monomialCurveOriginTrunc k S v i = 0) ∧
+      S.numericalConductor - 1 - i.val ∈ S → monomialCurveOriginTrunc k S v i = 0) ∧
       originFracMap k hS hne v = x}
   add_mem' := by
     rintro x₁ x₂ ⟨v₁, hv₁, rfl⟩ ⟨v₂, hv₂, rfl⟩
@@ -338,9 +342,9 @@ private lemma one_le_originCanonicalFrac (k : Type u) [Field k]
   refine ⟨monomialCurveOriginAlgHom k S r, fun i hi ↦ ?_, originFracMap_algHom k hS hne r⟩
   refine (mem_range_monomialCurveOriginAlgHom_iff k hS hne _).mp ⟨r, rfl⟩ i fun hiS ↦ ?_
   have hc1 : S.numericalConductor - 1 ∈ S := by
-    rw [show S.numericalConductor - 1 = i.1 + (S.numericalConductor - 1 - i.1) by omega]
+    rw [show S.numericalConductor - 1 = i.val + (S.numericalConductor - 1 - i.val) by omega]
     exact add_mem hiS hi
-  exact numericalConductor_sub_one_notMem hS hne hc1
+  exact numericalConductor_sub_one_notMem (numericalConductor_pos hS hne).ne' hc1
 
 private lemma originCanonicalFrac_isRegular (k : Type u) [Field k]
     {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup) (hne : S ≠ ⊤)
@@ -382,29 +386,29 @@ private lemma maximalIdeal_mul_originCanonicalFrac_le_one (k : Type u) [Field k]
     intro i hi
     rw [monomialCurveOriginTrunc_mul]
     refine Finset.sum_eq_zero fun a _ ↦ ?_
-    rcases Nat.eq_zero_or_pos a.1 with ha0 | ha_pos
-    · have ha_eq : (⟨a.1, lt_of_lt_of_le a.2 i.2⟩ : Fin c) = ⟨0, hc_pos⟩ := Fin.ext ha0
+    rcases Nat.eq_zero_or_pos a.val with ha0 | ha_pos
+    · have ha_eq : (⟨a.val, lt_of_lt_of_le a.isLt i.isLt⟩ : Fin c) = ⟨0, hc_pos⟩ := Fin.ext ha0
       rw [ha_eq, monomialCurveOriginTrunc_zero_of_mem_maximalIdeal k hS hne hr, zero_mul]
-    · by_cases haS : a.1 ∈ S
+    · by_cases haS : a.val ∈ S
       · have hv0 : monomialCurveOriginTrunc k S v
-            ⟨i.1 - a.1, lt_of_le_of_lt (Nat.sub_le _ _) i.2⟩ = 0 := by
+            ⟨i.val - a.val, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩ = 0 := by
           by_contra hv_ne
-          have hsub_nS : c - 1 - (i.1 - a.1) ∉ S := fun hmem ↦
-            hv_ne (hv ⟨i.1 - a.1, lt_of_le_of_lt (Nat.sub_le _ _) i.2⟩ hmem)
-          have hia_nS : i.1 - a.1 ∉ S := fun hmem ↦ by
-            have hiS : i.1 ∈ S := by
-              rw [show i.1 = (i.1 - a.1) + a.1 by omega]
+          have hsub_nS : c - 1 - (i.val - a.val) ∉ S := fun hmem ↦
+            hv_ne (hv ⟨i.val - a.val, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩ hmem)
+          have hia_nS : i.val - a.val ∉ S := fun hmem ↦ by
+            have hiS : i.val ∈ S := by
+              rw [show i.val = (i.val - a.val) + a.val by omega]
               exact add_mem hmem haS
             exact hi hiS
-          rcases (isAlmostSymmetricNumerical_iff_nat hS).mp hAS (i.1 - a.1)
-              (lt_of_le_of_lt (Nat.sub_le _ _) i.2) hia_nS with hcS | ⟨hpf, _⟩
+          rcases (isAlmostSymmetricNumerical_iff_nat hS).mp hAS (i.val - a.val)
+              (lt_of_le_of_lt (Nat.sub_le _ _) i.isLt) hia_nS with hcS | ⟨hpf, _⟩
           · exact hsub_nS hcS
-          · obtain ⟨t, htS, ht_eq⟩ := (mem_pseudoFrobeniusSet_iff.mp hpf).2 a.1 haS ha_pos.ne'
-            have hi_eq : t = i.1 := by omega
+          · obtain ⟨t, htS, ht_eq⟩ := (mem_pseudoFrobeniusSet_iff.mp hpf).2 a.val haS ha_pos.ne'
+            have hi_eq : t = i.val := by omega
             exact hi (hi_eq ▸ htS)
         rw [hv0, mul_zero]
       · have h0 := (mem_range_monomialCurveOriginAlgHom_iff k hS hne _).mp ⟨r, rfl⟩
-          ⟨a.1, lt_of_lt_of_le a.2 i.2⟩ haS
+          ⟨a.val, lt_of_lt_of_le a.isLt i.isLt⟩ haS
         rw [h0, zero_mul]
   obtain ⟨r', hr'⟩ := hr_in_range
   refine (FractionalIdeal.mem_one_iff R⁰).mpr ⟨r', ?_⟩
@@ -426,18 +430,18 @@ private lemma exists_poly_ratio_fractionRing (k : Type u) [Field k]
     apply nonZeroDivisors.ne_zero hv₂
     simp [hp20]
   have hq₁0 : (q₁ : k[X]).coeff 0 ≠ 0 :=
-    fun h ↦ q₁.2 ((mem_polynomialOriginPrime_iff k).mpr h)
-  refine ⟨p₁ * q₂.1, q₁.1 * p₂, mul_ne_zero (fun h0 ↦ hq₁0 (by simp [h0])) hp₂_ne, ?_⟩
+    fun h ↦ q₁.property ((mem_polynomialOriginPrime_iff k).mpr h)
+  refine ⟨p₁ * q₂.val, q₁.val * p₂, mul_ne_zero (fun h0 ↦ hq₁0 (by simp [h0])) hp₂_ne, ?_⟩
   have hmk1 : algebraMap V (FractionRing V) (IsLocalization.mk' V p₁ q₁) *
-      algebraMap k[X] (FractionRing V) q₁.1 = algebraMap k[X] (FractionRing V) p₁ := by
+      algebraMap k[X] (FractionRing V) q₁.val = algebraMap k[X] (FractionRing V) p₁ := by
     change algebraMap V (FractionRing V) (IsLocalization.mk' V p₁ q₁) *
-        algebraMap V (FractionRing V) (algebraMap k[X] V q₁.1) =
+        algebraMap V (FractionRing V) (algebraMap k[X] V q₁.val) =
       algebraMap V (FractionRing V) (algebraMap k[X] V p₁)
     rw [← map_mul, mul_comm, IsLocalization.mk'_spec']
   have hmk2 : algebraMap V (FractionRing V) (IsLocalization.mk' V p₂ q₂) *
-      algebraMap k[X] (FractionRing V) q₂.1 = algebraMap k[X] (FractionRing V) p₂ := by
+      algebraMap k[X] (FractionRing V) q₂.val = algebraMap k[X] (FractionRing V) p₂ := by
     change algebraMap V (FractionRing V) (IsLocalization.mk' V p₂ q₂) *
-        algebraMap V (FractionRing V) (algebraMap k[X] V q₂.1) =
+        algebraMap V (FractionRing V) (algebraMap k[X] V q₂.val) =
       algebraMap V (FractionRing V) (algebraMap k[X] V p₂)
     rw [← map_mul, mul_comm, IsLocalization.mk'_spec']
   have hv₂Q_ne : algebraMap V (FractionRing V) (IsLocalization.mk' V p₂ q₂) ≠ 0 :=
@@ -447,20 +451,20 @@ private lemma exists_poly_ratio_fractionRing (k : Type u) [Field k]
       algebraMap V (FractionRing V) (IsLocalization.mk' V p₁ q₁) := by
     rw [← hv_eq, div_mul_cancel₀ _ hv₂Q_ne]
   rw [map_mul, map_mul]
-  calc z * (algebraMap k[X] (FractionRing V) q₁.1 * algebraMap k[X] (FractionRing V) p₂)
-      = z * (algebraMap k[X] (FractionRing V) q₁.1 *
+  calc z * (algebraMap k[X] (FractionRing V) q₁.val * algebraMap k[X] (FractionRing V) p₂)
+      = z * (algebraMap k[X] (FractionRing V) q₁.val *
           (algebraMap V (FractionRing V) (IsLocalization.mk' V p₂ q₂) *
-            algebraMap k[X] (FractionRing V) q₂.1)) := by rw [hmk2]
+            algebraMap k[X] (FractionRing V) q₂.val)) := by rw [hmk2]
     _ = (z * algebraMap V (FractionRing V) (IsLocalization.mk' V p₂ q₂)) *
-          (algebraMap k[X] (FractionRing V) q₁.1 * algebraMap k[X] (FractionRing V) q₂.1) := by
+          (algebraMap k[X] (FractionRing V) q₁.val * algebraMap k[X] (FractionRing V) q₂.val) := by
           ring
     _ = algebraMap V (FractionRing V) (IsLocalization.mk' V p₁ q₁) *
-          (algebraMap k[X] (FractionRing V) q₁.1 * algebraMap k[X] (FractionRing V) q₂.1) := by
+          (algebraMap k[X] (FractionRing V) q₁.val * algebraMap k[X] (FractionRing V) q₂.val) := by
           rw [hmul_div]
     _ = (algebraMap V (FractionRing V) (IsLocalization.mk' V p₁ q₁) *
-          algebraMap k[X] (FractionRing V) q₁.1) * algebraMap k[X] (FractionRing V) q₂.1 := by
+          algebraMap k[X] (FractionRing V) q₁.val) * algebraMap k[X] (FractionRing V) q₂.val := by
           ring
-    _ = algebraMap k[X] (FractionRing V) p₁ * algebraMap k[X] (FractionRing V) q₂.1 := by
+    _ = algebraMap k[X] (FractionRing V) p₁ * algebraMap k[X] (FractionRing V) q₂.val := by
           rw [hmk1]
 
 private lemma mem_originFracMap_of_mem_colon_originCanonicalFrac (k : Type u) [Field k]
@@ -505,7 +509,7 @@ private lemma mem_originFracMap_of_mem_colon_originCanonicalFrac (k : Type u) [F
         algebraMap k[X] (FractionRing V) q₀ = algebraMap k[X] (FractionRing V) rPoly := by
     intro rPoly
     change algebraMap V (FractionRing V) (IsLocalization.mk' V rPoly q₀P) *
-        algebraMap V (FractionRing V) (algebraMap k[X] V q₀P.1) =
+        algebraMap V (FractionRing V) (algebraMap k[X] V q₀P.val) =
       algebraMap V (FractionRing V) (algebraMap k[X] V rPoly)
     rw [← map_mul, mul_comm, IsLocalization.mk'_spec']
   rcases Nat.eq_zero_or_pos m with rfl | hm_pos
@@ -577,19 +581,19 @@ private lemma mem_originFracMap_of_mem_colon_originCanonicalFrac (k : Type u) [F
     have hw_split : wV =
         algebraMap k[X] V (X ^ (c - 1) * p₀) * IsLocalization.mk' V 1 q₀P := by
       apply (IsLocalization.map_units V q₀P).mul_left_cancel
-      calc algebraMap k[X] V q₀P.1 * wV
+      calc algebraMap k[X] V q₀P.val * wV
           = algebraMap k[X] V (X ^ (c - 1) * p₀) := IsLocalization.mk'_spec' V _ q₀P
         _ = algebraMap k[X] V (X ^ (c - 1) * p₀) *
-              (algebraMap k[X] V q₀P.1 * IsLocalization.mk' V 1 q₀P) := by
+              (algebraMap k[X] V q₀P.val * IsLocalization.mk' V 1 q₀P) := by
               rw [IsLocalization.mk'_spec', map_one, mul_one]
-        _ = algebraMap k[X] V q₀P.1 *
+        _ = algebraMap k[X] V q₀P.val *
               (algebraMap k[X] V (X ^ (c - 1) * p₀) * IsLocalization.mk' V 1 q₀P) := by ring
     rw [hv_w, hw_split, monomialCurveOriginTrunc_mul] at hv_c1
     have hsum_c1 : (∑ a : Fin (c - 1 + 1),
         monomialCurveOriginTrunc k S (algebraMap k[X] V (X ^ (c - 1) * p₀))
-          ⟨a.1, lt_of_lt_of_le a.2 (Nat.sub_lt hc_pos Nat.one_pos)⟩ *
+          ⟨a.val, lt_of_lt_of_le a.isLt (Nat.sub_lt hc_pos Nat.one_pos)⟩ *
         monomialCurveOriginTrunc k S (IsLocalization.mk' V 1 q₀P)
-          ⟨c - 1 - a.1, lt_of_le_of_lt (Nat.sub_le _ _) (Nat.sub_lt hc_pos Nat.one_pos)⟩) =
+          ⟨c - 1 - a.val, lt_of_le_of_lt (Nat.sub_le _ _) (Nat.sub_lt hc_pos Nat.one_pos)⟩) =
         p₀.coeff 0 *
           monomialCurveOriginTrunc k S (IsLocalization.mk' V 1 q₀P) ⟨0, hc_pos⟩ := by
       rw [Finset.sum_eq_single ⟨c - 1, Nat.lt_succ_self _⟩]
@@ -597,7 +601,7 @@ private lemma mem_originFracMap_of_mem_colon_originCanonicalFrac (k : Type u) [F
         simp
       · intro a _ ha
         rw [monomialCurveOriginTrunc_algebraMap, Polynomial.coeff_X_pow_mul']
-        have ha_lt : a.1 < c - 1 := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp a.2)
+        have ha_lt : a.val < c - 1 := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp a.isLt)
           (fun h ↦ ha (Fin.ext h))
         simp [Nat.not_le_of_lt ha_lt]
       · intro hmem
@@ -605,7 +609,7 @@ private lemma mem_originFracMap_of_mem_colon_originCanonicalFrac (k : Type u) [F
     rw [hsum_c1] at hv_c1
     have hq₀_inv : q₀.coeff 0 *
         monomialCurveOriginTrunc k S (IsLocalization.mk' V 1 q₀P) ⟨0, hc_pos⟩ = 1 := by
-      have h1 : algebraMap k[X] V q₀P.1 * IsLocalization.mk' V 1 q₀P = 1 := by
+      have h1 : algebraMap k[X] V q₀P.val * IsLocalization.mk' V 1 q₀P = 1 := by
         rw [IsLocalization.mk'_spec', map_one]
       have ht := congrArg (fun z ↦ monomialCurveOriginTrunc k S z ⟨0, hc_pos⟩) h1
       rw [monomialCurveOriginTrunc_mul, Fin.sum_univ_one] at ht
@@ -622,7 +626,7 @@ private def originColonCond (k : Type u) [Field k] (S : AddSubmonoid ℕ)
     [(polynomialOriginPrime k).IsPrime]
     (v : Localization.AtPrime (polynomialOriginPrime k)) : Prop :=
   ∀ i : Fin S.numericalConductor,
-    i.1 < S.numericalConductor - 1 → S.numericalConductor - 1 - i.1 ∈ S →
+    i.val < S.numericalConductor - 1 → S.numericalConductor - 1 - i.val ∈ S →
       monomialCurveOriginTrunc k S v i = 0
 
 private lemma originFracMap_mem_colon_originCanonicalFrac_iff (k : Type u) [Field k]
@@ -648,7 +652,7 @@ private lemma originFracMap_mem_colon_originCanonicalFrac_iff (k : Type u) [Fiel
     (monomialCurveOriginAlgHom k S).toRingHom (monomialCurveOriginAlgHom_injective k S)
   refine ⟨fun hv i hi_lt hiS ↦ ?_, fun hv ↦ ?_⟩
   · -- Step: test membership in the colon against `X^{c - 1 - i} ∈ maximalIdeal R`.
-    let d := c - 1 - i.1
+    let d := c - 1 - i.val
     let rd : R := algebraMap A R (semigroupMonomial k d hiS)
     have hrd_max : rd ∈ maximalIdeal R :=
       algebraMap_semigroupMonomial_mem_maximalIdeal k (by omega) hiS
@@ -671,7 +675,7 @@ private lemma originFracMap_mem_colon_originCanonicalFrac_iff (k : Type u) [Fiel
       simpa [hsub_i] using hc1_zero
     · intro a _ ha
       rw [monomialCurveOriginTrunc_algebraMap, Polynomial.coeff_X_pow]
-      have hne_d : d ≠ a.1 := fun h ↦ ha (Fin.ext h.symm)
+      have hne_d : d ≠ a.val := fun h ↦ ha (Fin.ext h.symm)
       simp [hne_d.symm]
     · intro hmem
       exact absurd (Finset.mem_univ _) hmem
@@ -682,17 +686,17 @@ private lemma originFracMap_mem_colon_originCanonicalFrac_iff (k : Type u) [Fiel
     refine ⟨monomialCurveOriginAlgHom k S r * v, fun j hjS ↦ ?_, ?_⟩
     · rw [monomialCurveOriginTrunc_mul]
       refine Finset.sum_eq_zero fun a _ ↦ ?_
-      rcases Nat.eq_zero_or_pos a.1 with ha0 | ha_pos
-      · have ha_eq : (⟨a.1, lt_of_lt_of_le a.2 j.2⟩ : Fin c) = ⟨0, hc_pos⟩ := Fin.ext ha0
+      rcases Nat.eq_zero_or_pos a.val with ha0 | ha_pos
+      · have ha_eq : (⟨a.val, lt_of_lt_of_le a.isLt j.isLt⟩ : Fin c) = ⟨0, hc_pos⟩ := Fin.ext ha0
         rw [ha_eq, monomialCurveOriginTrunc_zero_of_mem_maximalIdeal k hS hne hr, zero_mul]
-      · by_cases haS : a.1 ∈ S
-        · have hsub_lt : j.1 - a.1 < c - 1 := by omega
-          have hsub_S : c - 1 - (j.1 - a.1) ∈ S := by
-            rw [show c - 1 - (j.1 - a.1) = (c - 1 - j.1) + a.1 by omega]
+      · by_cases haS : a.val ∈ S
+        · have hsub_lt : j.val - a.val < c - 1 := by omega
+          have hsub_S : c - 1 - (j.val - a.val) ∈ S := by
+            rw [show c - 1 - (j.val - a.val) = (c - 1 - j.val) + a.val by omega]
             exact add_mem hjS haS
-          rw [hv ⟨j.1 - a.1, lt_of_le_of_lt (Nat.sub_le _ _) j.2⟩ hsub_lt hsub_S, mul_zero]
+          rw [hv ⟨j.val - a.val, lt_of_le_of_lt (Nat.sub_le _ _) j.isLt⟩ hsub_lt hsub_S, mul_zero]
         · have h0 := (mem_range_monomialCurveOriginAlgHom_iff k hS hne _).mp ⟨r, rfl⟩
-            ⟨a.1, lt_of_lt_of_le a.2 j.2⟩ haS
+            ⟨a.val, lt_of_lt_of_le a.isLt j.isLt⟩ haS
           rw [h0, zero_mul]
     · rw [mul_comm (originFracMap k hS hne v), originFracMap_smul]
 
@@ -701,34 +705,35 @@ private lemma length_eq_one_of_quot_equiv_k {k R V : Type u} [Field k] [CommRing
     (hsurj : Function.Surjective ((residue R).comp (algebraMap k R)))
     [AddCommGroup V] [Module R V] [Module k V] [IsScalarTower k R V]
     (W : Submodule R V) (N : Submodule R ↥W)
-    (L : V →ₗ[k] k) (hker : ∀ v : ↥W, L v.1 = 0 ↔ v ∈ N)
-    (hsurjL : ∃ v : ↥W, L v.1 = 1) :
+    (L : V →ₗ[k] k) (hker : ∀ v : ↥W, L v.val = 0 ↔ v ∈ N)
+    (hsurjL : ∃ v : ↥W, L v.val = 1) :
     Module.length R (↥W ⧸ N) = 1 := by
-  let instSMulW : SMul k ↥W := ⟨fun a v ↦ ⟨a • v.1, (W.restrictScalars k).smul_mem a v.2⟩⟩
+  let instSMulW : SMul k ↥W :=
+    ⟨fun a v ↦ ⟨a • v.val, (W.restrictScalars k).smul_mem a v.property⟩⟩
   let _ : SMul k ↥W := instSMulW
   let instModW : Module k ↥W :=
     Function.Injective.module k W.subtype.toAddMonoidHom Subtype.val_injective fun _ _ ↦ rfl
   let _ : Module k ↥W := instModW
-  let instTowerW : IsScalarTower k R ↥W := ⟨fun c r v ↦ Subtype.ext (smul_assoc c r v.1)⟩
+  let instTowerW : IsScalarTower k R ↥W := ⟨fun c r v ↦ Subtype.ext (smul_assoc c r v.val)⟩
   let _ : IsScalarTower k R ↥W := instTowerW
   let Nk : Submodule k ↥W :=
     @Submodule.restrictScalars k R ↥W _ _ _ instModW _ _ instTowerW N
   let instModQ : Module k (↥W ⧸ N) := @Submodule.Quotient.module k ↥W _ _ instModW Nk
   let _ : Module k (↥W ⧸ N) := instModQ
   let instTowerQ : IsScalarTower k R (↥W ⧸ N) :=
-    ⟨fun c r z ↦ Quotient.inductionOn' z fun v ↦ congrArg Submodule.Quotient.mk (smul_assoc c r v)⟩
+    ⟨fun c r z ↦ Quotient.inductionOn z fun v ↦ congrArg Submodule.Quotient.mk (smul_assoc c r v)⟩
   let _ : IsScalarTower k R (↥W ⧸ N) := instTowerQ
   let LW : ↥W →ₗ[k] k :=
-    { toFun := fun v ↦ L v.1
-      map_add' := fun v₁ v₂ ↦ L.map_add v₁.1 v₂.1
-      map_smul' := fun a v ↦ L.map_smul a v.1 }
+    { toFun := fun v ↦ L v.val
+      map_add' := fun v₁ v₂ ↦ L.map_add v₁.val v₂.val
+      map_smul' := fun a v ↦ L.map_smul a v.val }
   have hkerLW : LinearMap.ker LW = Nk := by
     ext v
     exact hker v
   have hsurjLW : Function.Surjective LW := fun a ↦ by
     obtain ⟨v, hv⟩ := hsurjL
     refine ⟨a • v, ?_⟩
-    change L (a • v.1) = a
+    change L (a • v.val) = a
     rw [L.map_smul, hv, smul_eq_mul, mul_one]
   have hquotL : (↥W ⧸ N) ≃ₗ[k] k :=
     (@Submodule.quotEquivOfEq k ↥W _ _ instModW (LinearMap.ker LW) Nk hkerLW).symm.trans
@@ -750,7 +755,7 @@ private noncomputable def originSubV (k : Type u) [Field k]
     Submodule (Localization.AtPrime (monomialCurveOriginPrime k S))
       (Localization.AtPrime (polynomialOriginPrime k)) where
   carrier := {v | ∀ i : Fin S.numericalConductor,
-    S.numericalConductor - 1 - i.1 ∈ S → monomialCurveOriginTrunc k S v i = 0}
+    S.numericalConductor - 1 - i.val ∈ S → monomialCurveOriginTrunc k S v i = 0}
   add_mem' hv₁ hv₂ i hi := by
     rw [map_add, Pi.add_apply, hv₁ i hi, hv₂ i hi, add_zero]
   zero_mem' _ _ := by simp
@@ -795,11 +800,11 @@ private noncomputable def originColonToFrac (k : Type u) [Field k]
         hM_reg :
         Submodule (Localization.AtPrime (monomialCurveOriginPrime k S))
           (FractionRing (Localization.AtPrime (monomialCurveOriginPrime k S)))) where
-  toFun v := ⟨originFracMap k hS hne v.1, FractionalIdeal.mem_coeToSubmodule.mpr
-    ((originFracMap_mem_colon_originCanonicalFrac_iff k hS hne hM_reg v.1).mpr v.2)⟩
-  map_add' v₁ v₂ := Subtype.ext ((originFracMap k hS hne).map_add v₁.1 v₂.1)
+  toFun v := ⟨originFracMap k hS hne v.val, FractionalIdeal.mem_coeToSubmodule.mpr
+    ((originFracMap_mem_colon_originCanonicalFrac_iff k hS hne hM_reg v.val).mpr v.property)⟩
+  map_add' v₁ v₂ := Subtype.ext ((originFracMap k hS hne).map_add v₁.val v₂.val)
   map_smul' r v := Subtype.ext <| by
-    change originFracMap k hS hne (r • v.1) = r • originFracMap k hS hne v.1
+    change originFracMap k hS hne (r • v.val) = r • originFracMap k hS hne v.val
     rw [Algebra.smul_def, hAlg r, Algebra.smul_def, originFracMap_smul]
 
 private lemma originColonToFrac_bijective (k : Type u) [Field k]
@@ -816,15 +821,15 @@ private lemma originColonToFrac_bijective (k : Type u) [Field k]
     Function.Bijective (originColonToFrac k hS hne hAlg hM_reg) := by
   refine ⟨fun v₁ v₂ h ↦
     Subtype.ext (originFracMap_injective k hS hne (congrArg Subtype.val h)), fun x ↦ ?_⟩
-  obtain ⟨v, hv⟩ := mem_originFracMap_of_mem_colon_originCanonicalFrac k hS hne hM_reg x.1
-    (FractionalIdeal.mem_coeToSubmodule.mp x.2)
+  obtain ⟨v, hv⟩ := mem_originFracMap_of_mem_colon_originCanonicalFrac k hS hne hM_reg x.val
+    (FractionalIdeal.mem_coeToSubmodule.mp x.property)
   have hx' : originFracMap k hS hne v ∈
       PaperLib.FractionalIdeal.colon (originCanonicalFrac k hS hne)
         (maximalIdeal (Localization.AtPrime (monomialCurveOriginPrime k S)) :
           FractionalIdeal (Localization.AtPrime (monomialCurveOriginPrime k S))⁰
             (FractionRing (Localization.AtPrime (monomialCurveOriginPrime k S)))) hM_reg := by
     rw [← hv]
-    exact FractionalIdeal.mem_coeToSubmodule.mp x.2
+    exact FractionalIdeal.mem_coeToSubmodule.mp x.property
   exact ⟨⟨v, (originFracMap_mem_colon_originCanonicalFrac_iff k hS hne hM_reg v).mp hx'⟩,
     Subtype.ext hv.symm⟩
 
@@ -864,7 +869,7 @@ private lemma originColonEquiv_coe (k : Type u) [Field k]
     (v : ↥(originColonV k hS hne hAlg)) :
     ((originColonEquiv k hS hne hAlg hM_reg).toLinearMap v :
       FractionRing (Localization.AtPrime (monomialCurveOriginPrime k S))) =
-    originFracMap k hS hne v.1 := rfl
+    originFracMap k hS hne v.val := rfl
 
 private lemma originColonEquiv_map_sub (k : Type u) [Field k]
     {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup) (hne : S ≠ ⊤)
@@ -889,15 +894,15 @@ private lemma originColonEquiv_map_sub (k : Type u) [Field k]
   intro _ Q mF ω₀ ωSubV ωColonV
   refine le_antisymm ?_ ?_
   · rintro x ⟨v, hvN, hvx⟩
-    have hv1 : (x : Q) = originFracMap k hS hne v.1 := by
+    have hv1 : (x : Q) = originFracMap k hS hne v.val := by
       rw [← hvx, originColonEquiv_coe]
     have hv' : ∀ i : Fin S.numericalConductor,
-        S.numericalConductor - 1 - i.1 ∈ S → monomialCurveOriginTrunc k S v.1 i = 0 := hvN
+        S.numericalConductor - 1 - i.val ∈ S → monomialCurveOriginTrunc k S v.val i = 0 := hvN
     change (x : Q) ∈ ω₀
     rw [hv1]
-    exact ⟨v.1, hv', rfl⟩
+    exact ⟨v.val, hv', rfl⟩
   · intro x hx
-    have hx' : x.1 ∈ ω₀ := FractionalIdeal.mem_coeToSubmodule.mp hx
+    have hx' : x.val ∈ ω₀ := FractionalIdeal.mem_coeToSubmodule.mp hx
     obtain ⟨w, hw_mem, hwx⟩ := hx'
     have hw_col : w ∈ ωColonV := fun i _ hiS ↦ hw_mem i hiS
     have hwN : (⟨w, hw_col⟩ : ↥ωColonV) ∈ ωSubV.comap ωColonV.subtype := hw_mem
@@ -962,15 +967,15 @@ private lemma length_originColonV_quot_eq_one (k : Type u) [Field k]
     { toFun := fun v ↦ monomialCurveOriginTrunc k S v ⟨c - 1, Nat.sub_lt hc_pos Nat.one_pos⟩
       map_add' := fun v₁ v₂ ↦ by simp
       map_smul' := fun a v ↦ by simp }
-  have hkerL : ∀ v : ↥ωColonV, L v.1 = 0 ↔ v ∈ N := fun v ↦ by
+  have hkerL : ∀ v : ↥ωColonV, L v.val = 0 ↔ v ∈ N := fun v ↦ by
     refine ⟨fun hL i hiS ↦ ?_, fun hvN ↦ hvN ⟨c - 1, Nat.sub_lt hc_pos Nat.one_pos⟩
       (by dsimp only [c]; rw [Nat.sub_self]; exact S.zero_mem)⟩
-    rcases lt_or_ge i.1 (c - 1) with hi_lt | hi_ge
-    · exact v.2 i hi_lt hiS
+    rcases lt_or_ge i.val (c - 1) with hi_lt | hi_ge
+    · exact v.property i hi_lt hiS
     · have hi_eq : i = ⟨c - 1, Nat.sub_lt hc_pos Nat.one_pos⟩ :=
-        Fin.ext (by have := i.2; dsimp; omega)
+        Fin.ext (by have := i.isLt; dsimp; omega)
       exact hi_eq ▸ hL
-  have hsurjL : ∃ v : ↥ωColonV, L v.1 = 1 := by
+  have hsurjL : ∃ v : ↥ωColonV, L v.val = 1 := by
     let v : V := algebraMap k[X] V (X ^ (c - 1))
     have hv_col : v ∈ ωColonV := fun i hi_lt _ ↦ by
       change monomialCurveOriginTrunc k S (algebraMap k[X] V (X ^ (c - 1))) i = 0

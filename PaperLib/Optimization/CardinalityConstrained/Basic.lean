@@ -11,7 +11,7 @@ import Mathlib.Topology.MetricSpace.ProperSpace.Real
 /-!
 # Continuous Reformulations of Cardinality-Constrained Optimization
 
-This module develops reusable Layer 3 infrastructure for continuous reformulations of
+This module develops reusable infrastructure for continuous reformulations of
 cardinality-constrained optimization problems
 $\min \{f(x) : x \in \Omega,\ \|x\|_0 \le \alpha\}$ on `EuclideanSpace ℝ ι`
 (Burdakov–Kanzow–Schwartz 2016; Krulikovski–Ribeiro–Sachine 2021), introducing the Hadamard
@@ -889,11 +889,11 @@ theorem exists_fin_three_inactive_binary_cardRelax_witness :
   have hmem_y : (x, y) ∈ cardBinaryFeasibleSet Ω 2 :=
     ⟨⟨⟨trivial, by simp [y, Fin.sum_univ_three]; norm_num, fun i ↦ by fin_cases i <;> simp [y]⟩,
       (hadamardProd_eq_zero_iff x y).mpr fun i ↦ by fin_cases i <;> simp [x, y]⟩,
-      fun i ↦ by fin_cases i <;> simp [isBinary_iff, y]⟩
+      fun i ↦ by fin_cases i <;> simp [y]⟩
   have hmem_y' : (x, y') ∈ cardBinaryFeasibleSet Ω 2 :=
     ⟨⟨⟨trivial, by simp [y', Fin.sum_univ_three]; norm_num, fun i ↦ by fin_cases i <;> simp [y']⟩,
       (hadamardProd_eq_zero_iff x y').mpr fun i ↦ by fin_cases i <;> simp [x, y']⟩,
-      fun i ↦ by fin_cases i <;> simp [isBinary_iff, y']⟩
+      fun i ↦ by fin_cases i <;> simp [y']⟩
   have hmin : ∀ w,
       IsMinOn (fun p : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3) ↦ f p.1)
         (cardRelaxFeasibleSet Ω 2) (x, w) := fun _ p _ ↦ by

@@ -33,6 +33,11 @@ maximal partial sum by `(K + 1) ^ 2` times the block `ℓ²` energy.
 ## Formalization Notes
 
 None.
+
+## References
+
+* Matthieu Dolbeault, David Krieg, Mario Ullrich, *A sharp upper bound for sampling numbers in
+  $L_{2}$*, arXiv:2204.12621 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -253,8 +258,8 @@ private lemma finsetSup_sq_eq {s : Finset ℕ} (f : ℕ → ℝ≥0∞) :
   | insert a s ha ih =>
     rw [Finset.sup_insert, Finset.sup_insert, ← ih]
     rcases le_total (f a) (s.sup f) with h | h
-    · rw [sup_eq_right.mpr h, sup_eq_right.mpr (pow_le_pow_left' h 2)]
-    · rw [sup_eq_left.mpr h, sup_eq_left.mpr (pow_le_pow_left' h 2)]
+    · rw [sup_eq_right.mpr h, sup_eq_right.mpr (pow_le_pow_left h 2)]
+    · rw [sup_eq_left.mpr h, sup_eq_left.mpr (pow_le_pow_left h 2)]
 
 private lemma iSup_le_real_eq_finsetSup' {N : ℕ} {f : ℕ → ℝ} (hf0 : f 0 = 0) :
     (⨆ m ≤ N, f m) =
@@ -435,7 +440,7 @@ theorem lintegral_IcoMax_sq_le {D 𝕜 : Type*} [RCLike 𝕜] {mD : MeasurableSp
       ∫⁻ x, (⨆ m ≤ N, ‖∑ k ∈ Finset.Ico a (a + m), c k * (ψ k : D → 𝕜) x‖ₑ) ^ 2 ∂μ ≤
         ∫⁻ x, (⨆ m ≤ 2 ^ K, ‖∑ k ∈ Finset.Ico a (a + m), c' k * (ψ k : D → 𝕜) x‖ₑ) ^ 2 ∂μ := by
     refine lintegral_mono fun x ↦ ?_
-    refine pow_le_pow_left' (iSup₂_le fun m hm ↦ ?_) 2
+    refine pow_le_pow_left (iSup₂_le fun m hm ↦ ?_) 2
     have hsum :
         ∑ k ∈ Finset.Ico a (a + m), c k * (ψ k : D → 𝕜) x =
           ∑ k ∈ Finset.Ico a (a + m), c' k * (ψ k : D → 𝕜) x := by

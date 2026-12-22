@@ -10,9 +10,9 @@ public import TauCeti.MeasureTheory.Function.Lp.UniformConvex
 
 import PaperLib.Probability.VariationalSPDE.CylindricalBdg
 import Mathlib.Analysis.InnerProductSpace.l2Space
-import Mathlib.Analysis.LocallyConvex.Separation
-import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Function.LpSeminorm.Trim
+import TauCeti.Analysis.Normed.Module.Dual.Separable
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Progressive Measures, Pettis Measurability, and Hilbert–Schmidt Weak Compactness
@@ -20,15 +20,13 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Trim
 Measure-theoretic and Hilbert-space weak-compactness infrastructure for Krylov–Rozovskii
 variational SPDE existence:
 
-1. **Separability of reflexive duals and Banach-space Pettis measurability**:
-   `separableSpace_of_separableSpace_strongDual`, `separableSpace_strongDual_of_reflexive`,
-   and `stronglyMeasurable_of_forall_dual`.
+1. **Separability of reflexive duals**: `separableSpace_strongDual_of_reflexive`.
 2. **Progressive σ-algebra and measure on `[0, T] × Ω`**: `progMeasurableSpace`, `timeMeasure`,
    `prodAmbMeasure`, `progMeasure`, equivalence with `IsStronglyProgressiveOn`, and Fubini /
    `eLpNorm` integration bridges.
 3. **Weak sequential compactness in uniformly convex `Lp` spaces**:
-   `tendsto_toWeakSpace_iff_forall_dual`, `norm_le_of_tendsto_weak`,
-   `exists_subseq_tendsto_weak_lp_of_uniformConvex`, and `exists_subseq_tendsto_weak_hilbert_prog`.
+   `norm_le_of_tendsto_weak`, `exists_subseq_tendsto_weak_lp_of_uniformConvex`, and
+   `exists_subseq_tendsto_weak_hilbert_prog`.
 4. **Hilbert–Schmidt `ℓ²(κ, H)` correspondence and weak continuity of cylindrical Wiener
    integrals**: `hsToColumns`, `IsStronglyProgressiveOn.comp_hsToColumns`, and
    `exists_subseq_tendsto_weak_hs`.
@@ -41,144 +39,9 @@ open scoped NNReal ENNReal InnerProductSpace lp
 
 namespace ProbabilityTheory
 
-/-! ### Separability of reflexive duals and Banach-space Pettis measurability -/
+/-! ### Separability of reflexive duals -/
 
 section SeparabilityAndPettis
-
-/-- If the strong dual `StrongDual ℝ E` is separable, then `E` itself is separable. -/
-theorem separableSpace_of_separableSpace_strongDual {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace.SeparableSpace (StrongDual ℝ E)] :
-    TopologicalSpace.SeparableSpace E := by
-  by_cases hE : Nontrivial E
-  · obtain ⟨D, hD_cnt, hD_dense⟩ := TopologicalSpace.exists_countable_dense (StrongDual ℝ E)
-    have hpick : ∀ φ : StrongDual ℝ E, ∃ x : E, ‖x‖ ≤ 1 ∧ (1 / 2 : ℝ) * ‖φ‖ ≤ |φ x| := by
-      intro φ
-      by_cases hφ : φ = 0
-      · exact ⟨0, by simp, by simp [hφ]⟩
-      · by_contra hno
-        push Not at hno
-        have hpos : 0 < ‖φ‖ := norm_pos_iff.mpr hφ
-        have hle : ‖φ‖ ≤ (1 / 2 : ℝ) * ‖φ‖ := by
-          refine ContinuousLinearMap.opNorm_le_bound φ (by positivity) fun x ↦ ?_
-          by_cases hx : x = 0
-          · simp [hx]
-          · have hx_pos : 0 < ‖x‖ := norm_pos_iff.mpr hx
-            have hunit : ‖‖x‖⁻¹ • x‖ ≤ 1 := by
-              rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hx_pos.ne']
-            have hlt := hno (‖x‖⁻¹ • x) hunit
-            rw [map_smul, smul_eq_mul, abs_mul, abs_of_pos (inv_pos.mpr hx_pos)] at hlt
-            rw [Real.norm_eq_abs]
-            exact ((inv_mul_lt_iff₀ hx_pos).mp hlt).le.trans (by rw [mul_comm])
-        linarith
-    choose pick hpick_norm hpick_val using hpick
-    let M : Submodule ℝ E := Submodule.span ℝ (pick '' D)
-    have hM_dense : Dense (M : Set E) := by
-      rw [dense_iff_closure_eq]
-      by_contra hne
-      obtain ⟨x₀, _, hx₀⟩ := Set.exists_of_ssubset (Set.ssubset_univ_iff.mpr hne)
-      have hM_closed : IsClosed (M.topologicalClosure : Set E) := M.isClosed_topologicalClosure
-      obtain ⟨ψ, u, hψ_lt, hψ_gt⟩ :=
-        geometric_hahn_banach_point_closed M.topologicalClosure.convex hM_closed hx₀
-      have hψ_zero : ∀ y ∈ M.topologicalClosure, ψ y = 0 := by
-        intro y hy
-        by_contra hne0
-        have hsmul := hψ_gt (((u - 1) / ψ y) • y) (M.topologicalClosure.smul_mem _ hy)
-        rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hne0] at hsmul
-        linarith
-      have hψ_x₀ : ψ x₀ ≠ 0 := by
-        have h0 := hψ_gt 0 M.topologicalClosure.zero_mem
-        rw [map_zero] at h0
-        linarith
-      have hψ_ne : ψ ≠ 0 := fun h0 ↦ hψ_x₀ (by simp [h0])
-      let g : StrongDual ℝ E := ‖ψ‖⁻¹ • ψ
-      have hg_norm : ‖g‖ = 1 := by
-        rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hψ_ne)]
-      have hg_zero : ∀ y ∈ M, g y = 0 := fun y hy ↦ by
-        simp only [g, smul_apply, smul_eq_mul, hψ_zero y (M.le_topologicalClosure hy), mul_zero]
-      obtain ⟨φ, hφD, hφ_dist⟩ :=
-        Metric.mem_closure_iff.mp (hD_dense g) (1 / 4 : ℝ) (by norm_num)
-      rw [dist_eq_norm] at hφ_dist
-      have hφ_norm : (3 / 4 : ℝ) ≤ ‖φ‖ := by
-        have htri := norm_sub_norm_le g φ
-        rw [hg_norm] at htri
-        linarith
-      have hval_ge : (3 / 8 : ℝ) ≤ |φ (pick φ)| :=
-        (by linarith : (3 / 8 : ℝ) ≤ (1 / 2 : ℝ) * ‖φ‖).trans (hpick_val φ)
-      have hpick_mem : pick φ ∈ M := Submodule.subset_span ⟨φ, hφD, rfl⟩
-      have hval_le : |φ (pick φ)| ≤ ‖g - φ‖ := by
-        have heq : φ (pick φ) = -(g - φ) (pick φ) := by
-          simp [hg_zero (pick φ) hpick_mem]
-        rw [heq, abs_neg, ← Real.norm_eq_abs]
-        exact ((g - φ).le_opNorm (pick φ)).trans
-          (mul_le_of_le_one_right (norm_nonneg _) (hpick_norm φ))
-      linarith
-    have hD_sub : Set.Countable (pick '' D) := hD_cnt.image pick
-    let qSpan : List (ℚ × (pick '' D)) → E := fun l ↦
-      (l.map fun p ↦ (p.1 : ℝ) • p.2.1).sum
-    have hq_cnt : Set.Countable (Set.range qSpan) := by
-      let _ : Countable (pick '' D) := hD_sub.to_subtype
-      exact Set.countable_range qSpan
-    have hqSpan_smul : ∀ (q : ℚ) (l : List (ℚ × (pick '' D))),
-        qSpan (l.map fun p ↦ (q * p.1, p.2)) = (q : ℝ) • qSpan l := by
-      intro q l
-      induction l with
-      | nil => simp [qSpan]
-      | cons hd tl ih =>
-        simp only [qSpan, List.map_cons, List.sum_cons, smul_add] at ih ⊢
-        rw [ih, Rat.cast_mul, mul_smul]
-    have hM_sub : (M : Set E) ⊆ closure (Set.range qSpan) := by
-      intro x hx
-      refine Submodule.span_induction (p := fun y _ ↦ y ∈ closure (Set.range qSpan))
-        ?_ ?_ ?_ ?_ hx
-      · intro y hy
-        exact subset_closure ⟨[(1, ⟨y, hy⟩)], by simp [qSpan]⟩
-      · exact subset_closure ⟨[], by simp [qSpan]⟩
-      · intro y z _ _ hy hz
-        rw [Metric.mem_closure_iff] at hy hz ⊢
-        intro ε hε
-        obtain ⟨_, ⟨l₁, rfl⟩, hl₁⟩ := hy (ε / 2) (half_pos hε)
-        obtain ⟨_, ⟨l₂, rfl⟩, hl₂⟩ := hz (ε / 2) (half_pos hε)
-        refine ⟨qSpan (l₁ ++ l₂), ⟨l₁ ++ l₂, rfl⟩, ?_⟩
-        have hsum : qSpan (l₁ ++ l₂) = qSpan l₁ + qSpan l₂ := by
-          simp [qSpan, List.map_append, List.sum_append]
-        rw [hsum, dist_eq_norm,
-          show y + z - (qSpan l₁ + qSpan l₂) = (y - qSpan l₁) + (z - qSpan l₂) by abel]
-        rw [dist_eq_norm] at hl₁ hl₂
-        exact (norm_add_le _ _).trans_lt (by linarith)
-      · intro c y _ hy
-        rw [Metric.mem_closure_iff] at hy ⊢
-        intro ε hε
-        let δ : ℝ := ε / (2 * (|c| + 1))
-        have hδ : 0 < δ := div_pos hε (by positivity)
-        obtain ⟨_, ⟨l, rfl⟩, hl⟩ := hy δ hδ
-        obtain ⟨q, hq⟩ := exists_rat_btwn (show c - ε / (2 * (‖qSpan l‖ + 1)) < c by
-          linarith [div_pos hε (by positivity : 0 < 2 * (‖qSpan l‖ + 1))])
-        refine ⟨qSpan (l.map fun p ↦ (q * p.1, p.2)), ⟨_, rfl⟩, ?_⟩
-        rw [hqSpan_smul q l, dist_eq_norm,
-          show c • y - (q : ℝ) • qSpan l = c • (y - qSpan l) + (c - (q : ℝ)) • qSpan l by
-            rw [smul_sub, sub_smul]; abel]
-        rw [dist_eq_norm] at hl
-        have h1 : ‖c • (y - qSpan l)‖ < ε / 2 := by
-          rw [norm_smul, Real.norm_eq_abs]
-          calc |c| * ‖y - qSpan l‖ ≤ |c| * δ := mul_le_mul_of_nonneg_left hl.le (abs_nonneg c)
-            _ < (|c| + 1) * δ := mul_lt_mul_of_pos_right (by linarith) hδ
-            _ = ε / 2 := by dsimp only [δ]; field_simp
-        have h2 : ‖(c - (q : ℝ)) • qSpan l‖ < ε / 2 := by
-          rw [norm_smul, Real.norm_eq_abs, abs_of_pos (sub_pos.mpr hq.2)]
-          have hcq : c - (q : ℝ) < ε / (2 * (‖qSpan l‖ + 1)) := by linarith [hq.1]
-          calc (c - (q : ℝ)) * ‖qSpan l‖
-              ≤ (ε / (2 * (‖qSpan l‖ + 1))) * ‖qSpan l‖ :=
-                mul_le_mul_of_nonneg_right hcq.le (norm_nonneg _)
-            _ < (ε / (2 * (‖qSpan l‖ + 1))) * (‖qSpan l‖ + 1) :=
-                mul_lt_mul_of_pos_left (by linarith) (div_pos hε (by positivity))
-            _ = ε / 2 := by field_simp
-        exact (norm_add_le _ _).trans_lt (by linarith)
-    refine ⟨⟨Set.range qSpan, hq_cnt, ?_⟩⟩
-    rw [dense_iff_closure_eq]
-    exact Set.eq_univ_of_subset (closure_minimal hM_sub isClosed_closure)
-      (by rwa [dense_iff_closure_eq] at hM_dense)
-  · rw [not_nontrivial_iff_subsingleton] at hE
-    infer_instance
 
 /-- If `E` is separable and reflexive, then `StrongDual ℝ E` is separable. -/
 theorem separableSpace_strongDual_of_reflexive {E : Type*} [NormedAddCommGroup E]
@@ -187,86 +50,7 @@ theorem separableSpace_strongDual_of_reflexive {E : Type*} [NormedAddCommGroup E
     TopologicalSpace.SeparableSpace (StrongDual ℝ E) := by
   have _ : TopologicalSpace.SeparableSpace (StrongDual ℝ (StrongDual ℝ E)) :=
     hrefl.denseRange.separableSpace (NormedSpace.inclusionInDoubleDual ℝ E).continuous
-  exact separableSpace_of_separableSpace_strongDual
-
-/-- **Banach-space Pettis measurability**: into a separable real normed space `E`, weak
-measurability against all continuous linear functionals implies strong measurability. -/
-theorem stronglyMeasurable_of_forall_dual {α E : Type*} {mα : MeasurableSpace α}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace.SeparableSpace E]
-    {f : α → E} (hf : ∀ φ : StrongDual ℝ E, Measurable (fun x ↦ φ (f x))) :
-    StronglyMeasurable f := by
-  let _ : MeasurableSpace E := borel E
-  have _ : BorelSpace E := ⟨rfl⟩
-  let d : ℕ → E := TopologicalSpace.denseSeq E
-  have hd : DenseRange d := TopologicalSpace.denseRange_denseSeq E
-  have hdual : ∀ j : ℕ, ∃ φ : StrongDual ℝ E, ‖φ‖ ≤ 1 ∧ φ (d j) = ‖d j‖ :=
-    fun j ↦ exists_dual_vector'' ℝ (d j)
-  choose φ hφ_norm hφ_val using hdual
-  have hnorm_eq : ∀ z : E, ENNReal.ofReal ‖z‖ = ⨆ j : ℕ, ENNReal.ofReal (φ j z) := by
-    intro z
-    have hle_j : ∀ j : ℕ, φ j z ≤ ‖z‖ := fun j ↦
-      ((le_abs_self _).trans ((φ j).le_opNorm z)).trans
-        (mul_le_of_le_one_left (norm_nonneg z) (hφ_norm j))
-    have htop : (⨆ i : ℕ, ENNReal.ofReal (φ i z)) ≠ ∞ :=
-      ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-        (iSup_le fun i ↦ ENNReal.ofReal_le_ofReal (hle_j i))
-    refine le_antisymm ?_ (iSup_le fun j ↦ ENNReal.ofReal_le_ofReal (hle_j j))
-    rw [ENNReal.ofReal_le_iff_le_toReal htop]
-    refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-    obtain ⟨j, hj⟩ := Metric.denseRange_iff.mp hd z (ε / 2) (half_pos hε)
-    rw [dist_eq_norm] at hj
-    have h1 : ‖z‖ - ε ≤ φ j z := by
-      have htri : ‖z‖ - ‖d j‖ ≤ ‖z - d j‖ := by
-        simpa only [norm_sub_rev] using norm_sub_norm_le z (d j)
-      have hdif : |φ j (z - d j)| ≤ ‖z - d j‖ :=
-        ((φ j).le_opNorm (z - d j)).trans
-          (mul_le_of_le_one_left (norm_nonneg _) (hφ_norm j))
-      have hlin : φ j z = ‖d j‖ + φ j (z - d j) := by
-        rw [map_sub, hφ_val j]; ring
-      linarith [(neg_le_abs _).trans hdif]
-    have hle_sup : ENNReal.ofReal (φ j z) ≤ ⨆ i : ℕ, ENNReal.ofReal (φ i z) :=
-      le_iSup (fun i : ℕ ↦ ENNReal.ofReal (φ i z)) j
-    have h2 : φ j z ≤ (⨆ i : ℕ, ENNReal.ofReal (φ i z)).toReal := by
-      by_cases hpos : 0 ≤ φ j z
-      · rw [← ENNReal.toReal_ofReal hpos]
-        exact ENNReal.toReal_mono htop hle_sup
-      · linarith [ENNReal.toReal_nonneg (a := ⨆ i : ℕ, ENNReal.ofReal (φ i z))]
-    linarith
-  have hmeas_norm_sub : ∀ c : E, Measurable (fun x ↦ ‖f x - c‖) := by
-    intro c
-    have h1 : Measurable (fun x ↦ ENNReal.ofReal ‖f x - c‖) := by
-      simp_rw [hnorm_eq]
-      refine Measurable.iSup fun j ↦ ?_
-      simp_rw [map_sub]
-      exact ENNReal.measurable_ofReal.comp ((hf (φ j)).sub measurable_const)
-    have h2 : (fun x ↦ ‖f x - c‖) = fun x ↦ (ENNReal.ofReal ‖f x - c‖).toReal := by
-      ext x; exact (ENNReal.toReal_ofReal (norm_nonneg _)).symm
-    rw [h2]
-    exact ENNReal.measurable_toReal.comp h1
-  have hmeas_ball : ∀ (c : E) (r : ℝ), MeasurableSet (f ⁻¹' Metric.ball c r) := by
-    intro c r
-    have heq : f ⁻¹' Metric.ball c r = (fun x ↦ ‖f x - c‖) ⁻¹' Iio r := by
-      ext x; simp [Metric.mem_ball, dist_eq_norm]
-    rw [heq]
-    exact (hmeas_norm_sub c) measurableSet_Iio
-  have hmeas : Measurable f := by
-    refine measurable_of_isOpen fun U hU ↦ ?_
-    let pairs : Set (ℕ × ℚ) := {p | 0 < (p.2 : ℝ) ∧ Metric.ball (d p.1) (p.2 : ℝ) ⊆ U}
-    have hU_eq : U = ⋃ p ∈ pairs, Metric.ball (d p.1) (p.2 : ℝ) := by
-      ext z
-      simp only [mem_iUnion, exists_prop]
-      refine ⟨fun hz ↦ ?_, fun ⟨p, hp, hzp⟩ ↦ hp.2 hzp⟩
-      obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU z hz
-      obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (show (0 : ℝ) < r / 2 by linarith)
-      obtain ⟨j, hj⟩ := Metric.denseRange_iff.mp hd z (q : ℝ) hq1
-      refine ⟨(j, q), ⟨hq1, fun y hy ↦ hball ?_⟩, by rwa [Metric.mem_ball]⟩
-      rw [Metric.mem_ball] at hy ⊢
-      calc dist y z ≤ dist y (d j) + dist (d j) z := dist_triangle _ _ _
-        _ < (q : ℝ) + (q : ℝ) := add_lt_add hy (by rwa [dist_comm])
-        _ < r := by linarith
-    rw [hU_eq, preimage_iUnion₂]
-    exact MeasurableSet.biUnion (Set.to_countable pairs) fun p _ ↦ hmeas_ball (d p.1) p.2
-  exact hmeas.stronglyMeasurable
+  exact TauCeti.separableSpace_of_separableSpace_strongDual ℝ (StrongDual ℝ E)
 
 end SeparabilityAndPettis
 
@@ -284,7 +68,7 @@ def progMeasurableSpace (ℱ : Filtration ℝ≥0 mΩ) (T : ℝ≥0) :
     MeasurableSpace (Set.Iic T × Ω) where
   MeasurableSet' S := ∀ t (ht : t ≤ T),
     MeasurableSet[Subtype.instMeasurableSpace.prod (ℱ t)]
-      ((fun p : Set.Iic t × Ω ↦ ((⟨p.1.1, p.1.2.trans ht⟩ : Set.Iic T), p.2)) ⁻¹' S)
+      ((fun p : Set.Iic t × Ω ↦ ((⟨p.1.val, p.1.property.trans ht⟩ : Set.Iic T), p.2)) ⁻¹' S)
   measurableSet_empty := fun t _ ↦ @MeasurableSet.empty _ (Subtype.instMeasurableSpace.prod (ℱ t))
   measurableSet_compl _ h t ht := (h t ht).compl
   measurableSet_iUnion _ h t ht := by
@@ -306,12 +90,12 @@ theorem measurable_toIic (T : ℝ≥0) : Measurable (toIic T) :=
   (continuous_real_toNNReal.min continuous_const).measurable.subtype_mk
 
 theorem toIic_coe_of_mem {T : ℝ≥0} {r : ℝ} (hr : r ∈ Icc (0 : ℝ) T) :
-    ((toIic T r).1 : ℝ) = r := by
+    ((toIic T r).val : ℝ) = r := by
   have hle : r.toNNReal ≤ T := Real.toNNReal_le_iff_le_coe.mpr hr.2
   simp [toIic, min_eq_left hle, Real.coe_toNNReal r hr.1]
 
 theorem toIic_val_of_mem {T : ℝ≥0} {r : ℝ} (hr : r ∈ Icc (0 : ℝ) T) :
-    (toIic T r).1 = r.toNNReal := by
+    (toIic T r).val = r.toNNReal := by
   simp [toIic, min_eq_left (Real.toNNReal_le_iff_le_coe.mpr hr.2)]
 
 /-- Finite Lebesgue time measure pushed forward onto `Set.Iic T`. -/
@@ -350,7 +134,7 @@ theorem isFiniteMeasure_progMeasure (ℱ : Filtration ℝ≥0 mΩ) (P : Measure 
 `progMeasurableSpace ℱ T`. -/
 theorem IsStronglyProgressiveOn.stronglyMeasurable_prog {E : Type*} [NormedAddCommGroup E]
     {ℱ : Filtration ℝ≥0 mΩ} {T : ℝ≥0} {u : ℝ≥0 → Ω → E} (hu : IsStronglyProgressiveOn ℱ T u) :
-    StronglyMeasurable[progMeasurableSpace ℱ T] (fun p : Set.Iic T × Ω ↦ u p.1.1 p.2) := by
+    StronglyMeasurable[progMeasurableSpace ℱ T] (fun p : Set.Iic T × Ω ↦ u p.1.val p.2) := by
   let _ : MeasurableSpace E := borel E
   have _ : BorelSpace E := ⟨rfl⟩
   let _ : MeasurableSpace (Set.Iic T × Ω) := progMeasurableSpace ℱ T
@@ -368,10 +152,10 @@ theorem isStronglyProgressiveOn_of_stronglyMeasurable_prog {E : Type*} [Zero E]
   intro t ht
   have hincl : @Measurable (Set.Iic t × Ω) (Set.Iic T × Ω)
       (Subtype.instMeasurableSpace.prod (ℱ t)) (progMeasurableSpace ℱ T)
-      (fun p ↦ (⟨p.1.1, p.1.2.trans ht⟩, p.2)) := fun _ hS ↦ hS t ht
-  have heq : (fun p : Set.Iic t × Ω ↦ if h : p.1.1 ≤ T then f (⟨p.1.1, h⟩, p.2) else 0) =
-      fun p : Set.Iic t × Ω ↦ f (⟨p.1.1, p.1.2.trans ht⟩, p.2) := by
-    ext p; exact dite_eq_left (p.1.2.trans ht)
+      (fun p ↦ (⟨p.1.val, p.1.property.trans ht⟩, p.2)) := fun _ hS ↦ hS t ht
+  have heq : (fun p : Set.Iic t × Ω ↦ if h : p.1.val ≤ T then f (⟨p.1.val, h⟩, p.2) else 0) =
+      fun p : Set.Iic t × Ω ↦ f (⟨p.1.val, p.1.property.trans ht⟩, p.2) := by
+    ext p; exact dite_eq_left (p.1.property.trans ht)
   rw [heq]
   exact hf.comp_measurable hincl
 
@@ -436,7 +220,7 @@ theorem eLpNorm_progMeasure_rpow {E : Type*} [NormedAddCommGroup E]
     {p : ℝ} (hp : 0 < p) {u : ℝ≥0 → Ω → E} (hu : IsStronglyProgressiveOn ℱ T u)
     (hu_ae : ∀ᵐ ω ∂P, IntegrableOn (fun s : ℝ ↦ ‖u s.toNNReal ω‖ ^ p) (Icc (0 : ℝ) T))
     (hu_int : Integrable (fun ω ↦ ∫ s in Icc (0 : ℝ) T, ‖u s.toNNReal ω‖ ^ p) P) :
-    @eLpNorm _ E _ _ (progMeasurableSpace ℱ T) (fun q : Set.Iic T × Ω ↦ u q.1.1 q.2)
+    @eLpNorm _ E _ _ (progMeasurableSpace ℱ T) (fun q : Set.Iic T × Ω ↦ u q.1.val q.2)
         (ENNReal.ofReal p) (progMeasure ℱ P T) =
       ENNReal.ofReal ((∫ ω, (∫ s in Icc (0 : ℝ) T, ‖u s.toNNReal ω‖ ^ p) ∂P) ^ p⁻¹) := by
   have hsm := hu.stronglyMeasurable_prog
@@ -445,14 +229,14 @@ theorem eLpNorm_progMeasure_rpow {E : Type*} [NormedAddCommGroup E]
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top
     (hsm.mono (progMeasurableSpace_le ℱ T)).aestronglyMeasurable,
     ENNReal.toReal_ofReal hp.le, one_div]
-  have hmeas_int : Measurable (fun q : Set.Iic T × Ω ↦ ‖u q.1.1 q.2‖ₑ ^ p) :=
+  have hmeas_int : Measurable (fun q : Set.Iic T × Ω ↦ ‖u q.1.val q.2‖ₑ ^ p) :=
     ((hsm.mono (progMeasurableSpace_le ℱ T)).eNorm).pow_const p
   rw [lintegral_prodAmbMeasure hmeas_int]
   have hinner : ∀ᵐ ω ∂P,
-      (∫⁻ s in Icc (0 : ℝ) T, ‖u (toIic T s).1 ω‖ₑ ^ p) =
+      (∫⁻ s in Icc (0 : ℝ) T, ‖u (toIic T s).val ω‖ₑ ^ p) =
         ENNReal.ofReal (∫ s in Icc (0 : ℝ) T, ‖u s.toNNReal ω‖ ^ p) := by
     filter_upwards [hu_ae] with ω hω
-    have hcongr : (∫⁻ s in Icc (0 : ℝ) T, ‖u (toIic T s).1 ω‖ₑ ^ p) =
+    have hcongr : (∫⁻ s in Icc (0 : ℝ) T, ‖u (toIic T s).val ω‖ₑ ^ p) =
         ∫⁻ s in Icc (0 : ℝ) T, ENNReal.ofReal (‖u s.toNNReal ω‖ ^ p) := by
       refine setLIntegral_congr_fun measurableSet_Icc fun s hs ↦ ?_
       rw [toIic_val_of_mem hs, ← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le]
@@ -540,23 +324,6 @@ end ProgressiveMeasure
 
 section UniformConvexWeak
 
-/-- Weak convergence in `WeakSpace ℝ E` is equivalent to pointwise convergence on every
-continuous linear functional `φ : StrongDual ℝ E`. -/
-theorem tendsto_toWeakSpace_iff_forall_dual {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {ι : Type*} {l : Filter ι} {u : ι → E} {x : E} :
-    Tendsto (fun i ↦ toWeakSpace ℝ E (u i)) l (𝓝 (toWeakSpace ℝ E x)) ↔
-      ∀ φ : StrongDual ℝ E, Tendsto (fun i ↦ φ (u i)) l (𝓝 (φ x)) := by
-  have hinj : Function.Injective (topDualPairing ℝ E).flip := by
-    intro a b hab
-    obtain ⟨φ, _, hφ⟩ := exists_dual_vector'' ℝ (a - b)
-    have hval : φ a = φ b := by
-      have h1 := congrArg (fun f ↦ f φ) hab
-      simpa only [LinearMap.flip_apply, topDualPairing_apply] using h1
-    have hzero : ‖a - b‖ = 0 := by simpa [map_sub, hval] using hφ.symm
-    exact sub_eq_zero.mp (norm_eq_zero.mp hzero)
-  exact WeakBilin.tendsto_iff_forall_eval_tendsto (topDualPairing ℝ E).flip hinj
-    (f := fun i ↦ toWeakSpace ℝ E (u i)) (x := toWeakSpace ℝ E x) (l := l)
-
 /-- Weak lower semicontinuity of the norm: if `u n ⇀ x` weakly and `‖u n‖ ≤ M` for all `n`, then
 `‖x‖ ≤ M`. -/
 theorem norm_le_of_tendsto_weak {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -613,8 +380,8 @@ theorem exists_subseq_tendsto_weak_hilbert_prog {Ω H : Type*} {mΩ : Measurable
   have hlp : ∀ (w : ℝ≥0 → Ω → H), IsStronglyProgressiveOn ℱ T w →
       (∀ᵐ ω ∂P, IntegrableOn (fun s : ℝ ↦ ‖w s.toNNReal ω‖ ^ 2) (Icc (0 : ℝ) T)) →
       Integrable (fun ω ↦ ∫ s in Icc (0 : ℝ) T, ‖w s.toNNReal ω‖ ^ 2) P →
-      MemLp (fun q : Set.Iic T × Ω ↦ w q.1.1 q.2) 2 μp ∧
-        eLpNorm (fun q : Set.Iic T × Ω ↦ w q.1.1 q.2) 2 μp =
+      MemLp (fun q : Set.Iic T × Ω ↦ w q.1.val q.2) 2 μp ∧
+        eLpNorm (fun q : Set.Iic T × Ω ↦ w q.1.val q.2) 2 μp =
           ENNReal.ofReal (Real.sqrt (∫ ω, (∫ s in Icc (0 : ℝ) T, ‖w s.toNNReal ω‖ ^ 2) ∂P)) := by
     intro w hwp hwae hwint
     have hwae' : ∀ᵐ ω ∂P, IntegrableOn (fun s : ℝ ↦ ‖w s.toNNReal ω‖ ^ (2 : ℝ)) (Icc 0 T) :=
@@ -630,9 +397,9 @@ theorem exists_subseq_tendsto_weak_hilbert_prog {Ω H : Type*} {mΩ : Measurable
       integral_congr_ae (Eventually.of_forall fun ω ↦
         setIntegral_congr_fun measurableSet_Icc fun s _ ↦ Real.rpow_two _)
     rw [hint_eq] at he
-    exact ⟨memLp_iff.mpr (he ▸ ENNReal.ofReal_lt_top), he⟩
+    exact ⟨(memLp_iff_eLpNorm_of_pos two_pos).mpr (he ▸ ENNReal.ofReal_lt_top), he⟩
   let uLp : ℕ → Lp H 2 μp := fun n ↦
-    (hlp (u n) (hu_prog n) (hu_ae n) (hu_int n)).1.toLp (fun q : Set.Iic T × Ω ↦ u n q.1.1 q.2)
+    (hlp (u n) (hu_prog n) (hu_ae n) (hu_int n)).1.toLp (fun q : Set.Iic T × Ω ↦ u n q.1.val q.2)
   have hu_norm : ∀ n, ‖uLp n‖ ≤ M := fun n ↦ by
     rw [Lp.norm_def,
       eLpNorm_congr_ae (MemLp.coeFn_toLp (hlp (u n) (hu_prog n) (hu_ae n) (hu_int n)).1),
@@ -655,8 +422,8 @@ theorem exists_subseq_tendsto_weak_hilbert_prog {Ω H : Type*} {mΩ : Measurable
   have hz_int : Integrable (fun ω ↦ ∫ s in Icc (0 : ℝ) T, ‖z s.toNNReal ω‖ ^ 2) P :=
     hz_pair.2.congr (Eventually.of_forall fun ω ↦
       setIntegral_congr_fun measurableSet_Icc fun s _ ↦ Real.rpow_two _)
-  have hz_eq : (fun q : Set.Iic T × Ω ↦ z q.1.1 q.2) = f_rep := by
-    ext q; exact dite_eq_left (Set.mem_Iic.mp q.1.2)
+  have hz_eq : (fun q : Set.Iic T × Ω ↦ z q.1.val q.2) = f_rep := by
+    ext q; exact dite_eq_left (Set.mem_Iic.mp q.1.property)
   have hz_bd : ∫ ω, (∫ s in Icc (0 : ℝ) T, ‖z s.toNNReal ω‖ ^ 2) ∂P ≤ M ^ 2 := by
     have he := (hlp z hz_prog hz_ae hz_int).2
     rw [hz_eq, eLpNorm_congr_ae hf_rep_ae.symm] at he
@@ -668,17 +435,17 @@ theorem exists_subseq_tendsto_weak_hilbert_prog {Ω H : Type*} {mΩ : Measurable
     simpa only [Real.sq_sqrt hnn] using pow_le_pow_left₀ (Real.sqrt_nonneg _) h1 2
   refine ⟨φ, z, hφ_strict, hz_prog, hz_ae, hz_int, hz_bd, ?_⟩
   intro w hwp hwae hwint
-  let wLp : Lp H 2 μp := (hlp w hwp hwae hwint).1.toLp (fun q : Set.Iic T × Ω ↦ w q.1.1 q.2)
-  have hlim := (tendsto_toWeakSpace_iff_forall_dual.mp hf_weak) (innerSL ℝ wLp)
+  let wLp : Lp H 2 μp := (hlp w hwp hwae hwint).1.toLp (fun q : Set.Iic T × Ω ↦ w q.1.val q.2)
+  have hlim := (TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hf_weak) (innerSL ℝ wLp)
   have hrew : ∀ (g : Lp H 2 μp) (v : ℝ≥0 → Ω → H), IsStronglyProgressiveOn ℱ T v →
-      (g : Set.Iic T × Ω → H) =ᵐ[μp] (fun q ↦ v q.1.1 q.2) →
+      (g : Set.Iic T × Ω → H) =ᵐ[μp] (fun q ↦ v q.1.val q.2) →
       innerSL ℝ wLp g = ∫ ω, (∫ s in Icc (0 : ℝ) T, ⟪v s.toNNReal ω, w s.toNNReal ω⟫_ℝ) ∂P := by
     intro g v hvp hg_ae
     rw [innerSL_apply_apply, L2.inner_def]
-    have hsm_ip : StronglyMeasurable (fun q : Set.Iic T × Ω ↦ ⟪v q.1.1 q.2, w q.1.1 q.2⟫_ℝ) :=
+    have hsm_ip : StronglyMeasurable (fun q : Set.Iic T × Ω ↦ ⟪v q.1.val q.2, w q.1.val q.2⟫_ℝ) :=
       hvp.stronglyMeasurable_prog.inner hwp.stronglyMeasurable_prog
     have hcongr : (fun q : Set.Iic T × Ω ↦ ⟪wLp q, g q⟫_ℝ) =ᵐ[μp]
-        fun q ↦ ⟪v q.1.1 q.2, w q.1.1 q.2⟫_ℝ := by
+        fun q ↦ ⟪v q.1.val q.2, w q.1.val q.2⟫_ℝ := by
       filter_upwards [MemLp.coeFn_toLp (hlp w hwp hwae hwint).1, hg_ae] with q h1 h2
       rw [h1, h2, real_inner_comm]
     rw [integral_congr_ae hcongr,
@@ -686,7 +453,7 @@ theorem exists_subseq_tendsto_weak_hilbert_prog {Ω H : Type*} {mΩ : Measurable
     refine integral_congr_ae (Eventually.of_forall fun ω ↦
       setIntegral_congr_fun measurableSet_Icc fun s hs ↦ ?_)
     rw [toIic_val_of_mem hs]
-  have hz_ae_f : (f_lim : Set.Iic T × Ω → H) =ᵐ[μp] fun q ↦ z q.1.1 q.2 := by rwa [hz_eq]
+  have hz_ae_f : (f_lim : Set.Iic T × Ω → H) =ᵐ[μp] fun q ↦ z q.1.val q.2 := by rwa [hz_eq]
   have hlim_n : (fun n ↦ innerSL ℝ wLp (uLp (φ n))) =
       fun n ↦ ∫ ω, (∫ s in Icc (0 : ℝ) T, ⟪u (φ n) s.toNNReal ω, w s.toNNReal ω⟫_ℝ) ∂P := by
     ext n
@@ -745,12 +512,12 @@ theorem IsStronglyProgressiveOn.comp_hsToColumns [TopologicalSpace.SeparableSpac
     let finPart : ℕ → Finset κ := fun N ↦ (Finset.range N).image enum
     intro t ht
     let approx : ℕ → Set.Iic t × Ω → ℓ²(κ, H) := fun N p ↦
-      ∑ k ∈ finPart N, lp.single 2 k (Φ p.1.1 p.2 (e k))
+      ∑ k ∈ finPart N, lp.single 2 k (Φ p.1.val p.2 (e k))
     have happrox_sm :
         ∀ N, StronglyMeasurable[Subtype.instMeasurableSpace.prod (ℱ t)] (approx N) := by
       intro N
       have heq : approx N = ∑ k ∈ finPart N, fun p : Set.Iic t × Ω ↦
-          lp.single (E := fun _ : κ ↦ H) 2 k (Φ p.1.1 p.2 (e k)) := by
+          lp.single (E := fun _ : κ ↦ H) 2 k (Φ p.1.val p.2 (e k)) := by
         ext p; simp [approx, Finset.sum_apply]
       rw [heq]
       refine Finset.stronglyMeasurable_sum (finPart N) fun k _ ↦ ?_
@@ -761,13 +528,13 @@ theorem IsStronglyProgressiveOn.comp_hsToColumns [TopologicalSpace.SeparableSpac
       exact (hsingle.comp heval).comp_stronglyMeasurable (hΦ t ht)
     refine stronglyMeasurable_of_tendsto atTop happrox_sm (tendsto_pi_nhds.mpr fun p ↦ ?_)
     have hsum : Tendsto (fun s : Finset κ ↦ ∑ k ∈ s, lp.single (E := fun _ : κ ↦ H) 2 k
-        (hsToColumns e (Φ p.1.1 p.2) k)) atTop (𝓝 (hsToColumns e (Φ p.1.1 p.2))) :=
-      lp.hasSum_single (p := 2) ENNReal.ofNat_ne_top (hsToColumns e (Φ p.1.1 p.2))
+        (hsToColumns e (Φ p.1.val p.2) k)) atTop (𝓝 (hsToColumns e (Φ p.1.val p.2))) :=
+      lp.hasSum_single (p := 2) ENNReal.ofNat_ne_top (hsToColumns e (Φ p.1.val p.2))
     rw [Metric.tendsto_atTop] at hsum ⊢
     intro ε hε
     obtain ⟨F, hF⟩ := hsum ε hε
     have hexN : ∃ N, F ⊆ finPart N := by
-      choose m hm using fun k : F ↦ henum k.1
+      choose m hm using fun k : F ↦ henum k.val
       refine ⟨F.attach.sup m + 1, fun k hk ↦ ?_⟩
       exact Finset.mem_image.mpr ⟨m ⟨k, hk⟩,
         Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup (Finset.mem_attach F ⟨k, hk⟩))),
@@ -775,9 +542,10 @@ theorem IsStronglyProgressiveOn.comp_hsToColumns [TopologicalSpace.SeparableSpac
     obtain ⟨N, hN⟩ := hexN
     refine ⟨N, fun n hn ↦ ?_⟩
     have hsub : F ⊆ finPart n := hN.trans (Finset.image_subset_image (Finset.range_mono hn))
-    have hval : ∀ k, hsToColumns e (Φ p.1.1 p.2) k = Φ p.1.1 p.2 (e k) := fun k ↦ by
+    have hval : ∀ k, hsToColumns e (Φ p.1.val p.2) k = Φ p.1.val p.2 (e k) := fun k ↦ by
       unfold hsToColumns
-      rw [dite_eq_left (hHS p.1.1 (p.1.2.trans ht) p.2)]
+      rw [dite_eq_left (hHS p.1.val (p.1.property.trans ht) p.2)]
+      rfl
     simpa only [approx, hval] using hF (finPart n) hsub
   · rw [not_nonempty_iff] at hκ
     have h0 : (fun t ω ↦ hsToColumns e (Φ t ω)) = fun _ _ ↦ (0 : ℓ²(κ, H)) := by
@@ -837,8 +605,8 @@ theorem exists_subseq_tendsto_weak_hs [TopologicalSpace.SeparableSpace U]
       (∀ᵐ ω ∂P,
         IntegrableOn (fun s : ℝ ↦ (Ψ s.toNNReal ω).hilbertSchmidtNorm ^ 2) (Icc (0 : ℝ) T)) →
       Integrable (fun ω ↦ ∫ s in Icc (0 : ℝ) T, (Ψ s.toNNReal ω).hilbertSchmidtNorm ^ 2) P →
-      MemLp (fun q : Set.Iic T × Ω ↦ hsToColumns e (Ψ q.1.1 q.2)) 2 μp ∧
-        eLpNorm (fun q : Set.Iic T × Ω ↦ hsToColumns e (Ψ q.1.1 q.2)) 2 μp =
+      MemLp (fun q : Set.Iic T × Ω ↦ hsToColumns e (Ψ q.1.val q.2)) 2 μp ∧
+        eLpNorm (fun q : Set.Iic T × Ω ↦ hsToColumns e (Ψ q.1.val q.2)) 2 μp =
           ENNReal.ofReal (Real.sqrt (∫ ω,
             (∫ s in Icc (0 : ℝ) T, (Ψ s.toNNReal ω).hilbertSchmidtNorm ^ 2) ∂P)) := by
     intro Ψ hΨp hΨhs hΨae hΨint
@@ -863,10 +631,10 @@ theorem exists_subseq_tendsto_weak_hs [TopologicalSpace.SeparableSpace U]
       integral_congr_ae (Eventually.of_forall fun ω ↦
         setIntegral_congr_fun measurableSet_Icc fun s hs ↦ hrew ω s hs)
     rw [hint_eq] at he
-    exact ⟨memLp_iff.mpr (he ▸ ENNReal.ofReal_lt_top), he⟩
+    exact ⟨(memLp_iff_eLpNorm_of_pos two_pos).mpr (he ▸ ENNReal.ofReal_lt_top), he⟩
   let colLp : ℕ → Lp (ℓ²(κ, H)) 2 μp := fun n ↦
     (hcol_lp (Φ n) (hΦ_prog n) (hΦ_hs n) (hΦ_ae n) (hΦ_int n)).1.toLp
-      (fun q : Set.Iic T × Ω ↦ hsToColumns e (Φ n q.1.1 q.2))
+      (fun q : Set.Iic T × Ω ↦ hsToColumns e (Φ n q.1.val q.2))
   have hcol_bd : ∀ n, ‖colLp n‖ ≤ M := fun n ↦ by
     rw [Lp.norm_def,
       eLpNorm_congr_ae (MemLp.coeFn_toLp
@@ -901,8 +669,9 @@ theorem exists_subseq_tendsto_weak_hs [TopologicalSpace.SeparableSpace U]
       ∫ s in Icc (0 : ℝ) T, (Z s.toNNReal ω).hilbertSchmidtNorm ^ 2) P :=
     hZ_int_pair.2.congr (Eventually.of_forall fun ω ↦
       setIntegral_congr_fun measurableSet_Icc fun s _ ↦ (hZ_norm_eq _ _).symm)
-  have hZ_col_eq : (fun q : Set.Iic T × Ω ↦ hsToColumns e (Z q.1.1 q.2)) = f_rep := by
-    ext q; simp only [Z, Z_col, dite_eq_left (Set.mem_Iic.mp q.1.2), hsToColumns_columnOperator]
+  have hZ_col_eq : (fun q : Set.Iic T × Ω ↦ hsToColumns e (Z q.1.val q.2)) = f_rep := by
+    ext q; simp only [Z, Z_col, dite_eq_left
+        (Set.mem_Iic.mp q.1.property), hsToColumns_columnOperator]
   have hZ_bd :
       ∫ ω, (∫ s in Icc (0 : ℝ) T, (Z s.toNNReal ω).hilbertSchmidtNorm ^ 2) ∂P ≤ M ^ 2 := by
     have he := (hcol_lp Z hZ_prog hZ_hs hZ_ae hZ_int).2
@@ -918,33 +687,33 @@ theorem exists_subseq_tendsto_weak_hs [TopologicalSpace.SeparableSpace U]
   refine ⟨φ, Z, hφ_strict, hZ_prog, hZ_hs, hZ_ae, hZ_int, hZ_bd, ?_, ?_⟩
   · intro Ψ hΨp hΨhs hΨae hΨint
     let ψLp : Lp (ℓ²(κ, H)) 2 μp := (hcol_lp Ψ hΨp hΨhs hΨae hΨint).1.toLp
-      (fun q : Set.Iic T × Ω ↦ hsToColumns e (Ψ q.1.1 q.2))
-    have hlim_ip := (tendsto_toWeakSpace_iff_forall_dual.mp hf_weak) (innerSL ℝ ψLp)
+      (fun q : Set.Iic T × Ω ↦ hsToColumns e (Ψ q.1.val q.2))
+    have hlim_ip := (TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hf_weak) (innerSL ℝ ψLp)
     have hrew : ∀ (g : Lp (ℓ²(κ, H)) 2 μp) (Φ' : ℝ≥0 → Ω → (U →L[ℝ] H)),
         IsStronglyProgressiveOn ℱ T Φ' → (∀ t ≤ T, ∀ ω, (Φ' t ω).IsHilbertSchmidt) →
-        (g : Set.Iic T × Ω → ℓ²(κ, H)) =ᵐ[μp] (fun q ↦ hsToColumns e (Φ' q.1.1 q.2)) →
+        (g : Set.Iic T × Ω → ℓ²(κ, H)) =ᵐ[μp] (fun q ↦ hsToColumns e (Φ' q.1.val q.2)) →
         innerSL ℝ ψLp g = ∫ ω, (∫ s in Icc (0 : ℝ) T,
           ⟪hsToColumns e (Φ' s.toNNReal ω), hsToColumns e (Ψ s.toNNReal ω)⟫_ℝ) ∂P := by
       intro g Φ' hΦ'p hΦ'hs hg_ae
       rw [innerSL_apply_apply, L2.inner_def]
       have hsm_ip : StronglyMeasurable
-          (fun q : Set.Iic T × Ω ↦ ⟪hsToColumns e (Φ' q.1.1 q.2),
-            hsToColumns e (Ψ q.1.1 q.2)⟫_ℝ) :=
+          (fun q : Set.Iic T × Ω ↦ ⟪hsToColumns e (Φ' q.1.val q.2),
+            hsToColumns e (Ψ q.1.val q.2)⟫_ℝ) :=
         ((hΦ'p.comp_hsToColumns e hΦ'hs).stronglyMeasurable_prog).inner
           ((hΨp.comp_hsToColumns e hΨhs).stronglyMeasurable_prog)
       have hcongr : (fun q : Set.Iic T × Ω ↦ ⟪ψLp q, g q⟫_ℝ) =ᵐ[μp]
-          fun q ↦ ⟪hsToColumns e (Φ' q.1.1 q.2), hsToColumns e (Ψ q.1.1 q.2)⟫_ℝ := by
+          fun q ↦ ⟪hsToColumns e (Φ' q.1.val q.2), hsToColumns e (Ψ q.1.val q.2)⟫_ℝ := by
         filter_upwards [MemLp.coeFn_toLp (hcol_lp Ψ hΨp hΨhs hΨae hΨint).1, hg_ae] with q h1 h2
         rw [h1, h2, real_inner_comm]
       have hint_ip : Integrable (fun q : Set.Iic T × Ω ↦
-          ⟪hsToColumns e (Φ' q.1.1 q.2), hsToColumns e (Ψ q.1.1 q.2)⟫_ℝ) μp :=
+          ⟪hsToColumns e (Φ' q.1.val q.2), hsToColumns e (Ψ q.1.val q.2)⟫_ℝ) μp :=
         (L2.integrable_inner ψLp g).congr hcongr
       rw [integral_congr_ae hcongr, integral_progMeasure_eq_iterated hsm_ip hint_ip]
       refine integral_congr_ae (Eventually.of_forall fun ω ↦
         setIntegral_congr_fun measurableSet_Icc fun s hs ↦ ?_)
       rw [toIic_val_of_mem hs]
     have hZ_ae_f : (f_lim : Set.Iic T × Ω → ℓ²(κ, H)) =ᵐ[μp]
-        fun q : Set.Iic T × Ω ↦ hsToColumns e (Z q.1.1 q.2) := by
+        fun q : Set.Iic T × Ω ↦ hsToColumns e (Z q.1.val q.2) := by
       rwa [hZ_col_eq]
     have hlim_rew : (fun n ↦ innerSL ℝ ψLp (colLp (φ n))) =
         fun n ↦ ∫ ω, (∫ s in Icc (0 : ℝ) T,
@@ -971,11 +740,11 @@ theorem exists_subseq_tendsto_weak_hs [TopologicalSpace.SeparableSpace U]
         have h1 := (isStronglyProgressiveOn_of_stronglyMeasurable_prog hgr_sm).comp_continuous
           e.columnOperator.continuous
         intro r hr
-        have heq : (fun p : Set.Iic r × Ω ↦ Φg p.1.1 p.2) =
+        have heq : (fun p : Set.Iic r × Ω ↦ Φg p.1.val p.2) =
             fun p : Set.Iic r × Ω ↦ e.columnOperator
-              (if h : p.1.1 ≤ T then gr (⟨p.1.1, h⟩, p.2) else 0) := by
+              (if h : p.1.val ≤ T then gr (⟨p.1.val, h⟩, p.2) else 0) := by
           funext p
-          have hpT : p.1.1 ≤ T := (Set.mem_Iic.mp p.1.2).trans hr
+          have hpT : p.1.val ≤ T := (Set.mem_Iic.mp p.1.property).trans hr
           simp only [Φg, hpT, ↓reduceDIte]
         rw [heq]; exact h1 r hr
       have hΦg_hs : ∀ s ≤ T, ∀ ω, (Φg s ω).IsHilbertSchmidt := fun s hs ω ↦ by
@@ -1026,9 +795,10 @@ theorem exists_subseq_tendsto_weak_hs [TopologicalSpace.SeparableSpace U]
           (fun r hr ω ↦ (hW g).isHilbertSchmidt hr ω)
           (hW g).ae_integrableOn_hilbertSchmidtNorm_sq
           (hW g).integrable_integral_hilbertSchmidtNorm_sq).2
-        have hcol_g : (fun q : Set.Iic T × Ω ↦ hsToColumns e (Φg q.1.1 q.2)) =
+        have hcol_g : (fun q : Set.Iic T × Ω ↦ hsToColumns e (Φg q.1.val q.2)) =
             (Lp.aestronglyMeasurable g).mk g := by
-          ext q; simp only [Φg, dite_eq_left (Set.mem_Iic.mp q.1.2), hsToColumns_columnOperator]
+          ext q; simp only [Φg, dite_eq_left
+              (Set.mem_Iic.mp q.1.property), hsToColumns_columnOperator]
         rw [hcol_g, eLpNorm_congr_ae (Lp.aestronglyMeasurable g).ae_eq_mk.symm] at he
         have hsqrt : Real.sqrt (∫ ω, (∫ s in Icc (0 : ℝ) T,
             (Φg s.toNNReal ω).hilbertSchmidtNorm ^ 2) ∂P) = ‖g‖ := by
@@ -1051,7 +821,7 @@ theorem exists_subseq_tendsto_weak_hs [TopologicalSpace.SeparableSpace U]
     have hW_congr :
         ∀ (g : Lp (ℓ²(κ, H)) 2 μp) (Φ' : ℝ≥0 → Ω → (U →L[ℝ] H)) (I' : ℝ≥0 → Ω → H)
           (hI' : IsCylindricalHSWienerIntegral ℱ P β e T Φ' I'),
-        (g : Set.Iic T × Ω → ℓ²(κ, H)) =ᵐ[μp] (fun q ↦ hsToColumns e (Φ' q.1.1 q.2)) →
+        (g : Set.Iic T × Ω → ℓ²(κ, H)) =ᵐ[μp] (fun q ↦ hsToColumns e (Φ' q.1.val q.2)) →
         (hW_memLp g).toLp (W g t) = (hI'.hasContinuousSupMoment.memLp_eval ht).toLp (I' t) := by
       intro g Φ' I' hI' hg_ae
       have hae_ae := ae_ae_of_ae_progMeasure
@@ -1073,7 +843,7 @@ theorem exists_subseq_tendsto_weak_hs [TopologicalSpace.SeparableSpace U]
           refine (hW_congr (g₁ + g₂) _ _ hsum ?_).trans ?_
           · filter_upwards [Lp.coeFn_add g₁ g₂, (Lp.aestronglyMeasurable g₁).ae_eq_mk,
               (Lp.aestronglyMeasurable g₂).ae_eq_mk] with q h1 h2 h3
-            have hqT : q.1.1 ≤ T := Set.mem_Iic.mp q.1.2
+            have hqT : q.1.val ≤ T := Set.mem_Iic.mp q.1.property
             rw [h1, Pi.add_apply, h2, h3]
             simp only [hqT, ↓reduceDIte, ← map_add, hsToColumns_columnOperator]
           · exact MemLp.toLp_add (hW_memLp g₁) (hW_memLp g₂)
@@ -1081,7 +851,7 @@ theorem exists_subseq_tendsto_weak_hs [TopologicalSpace.SeparableSpace U]
           have hsm := (hW g).wSmul hβ c
           refine (hW_congr (c • g) _ _ hsm ?_).trans ?_
           · filter_upwards [Lp.coeFn_smul c g, (Lp.aestronglyMeasurable g).ae_eq_mk] with q h1 h2
-            have hqT : q.1.1 ≤ T := Set.mem_Iic.mp q.1.2
+            have hqT : q.1.val ≤ T := Set.mem_Iic.mp q.1.property
             rw [h1, Pi.smul_apply, h2]
             simp only [hqT, ↓reduceDIte, ← map_smul, hsToColumns_columnOperator]
           · apply Lp.ext
@@ -1094,11 +864,11 @@ theorem exists_subseq_tendsto_weak_hs [TopologicalSpace.SeparableSpace U]
       rw [one_mul]; exact hW_norm_le g
     let Y_lp : Lp H 2 P := hY.toLp Y
     let Λ : StrongDual ℝ (Lp (ℓ²(κ, H)) 2 μp) := (innerSL ℝ Y_lp).comp L_clm
-    have hlim := (tendsto_toWeakSpace_iff_forall_dual.mp hf_weak) Λ
+    have hlim := (TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mp hf_weak) Λ
     have hΛ_eq :
         ∀ (g : Lp (ℓ²(κ, H)) 2 μp) (Φ' : ℝ≥0 → Ω → (U →L[ℝ] H)) (I' : ℝ≥0 → Ω → H)
           (hI' : IsCylindricalHSWienerIntegral ℱ P β e T Φ' I'),
-        (g : Set.Iic T × Ω → ℓ²(κ, H)) =ᵐ[μp] (fun q ↦ hsToColumns e (Φ' q.1.1 q.2)) →
+        (g : Set.Iic T × Ω → ℓ²(κ, H)) =ᵐ[μp] (fun q ↦ hsToColumns e (Φ' q.1.val q.2)) →
         Λ g = ∫ ω, ⟪I' t ω, Y ω⟫_ℝ ∂P := fun g Φ' I' hI' hg_ae ↦ by
       change ⟪Y_lp, L g⟫_ℝ = _
       rw [show L g = (hI'.hasContinuousSupMoment.memLp_eval ht).toLp (I' t) from
@@ -1109,7 +879,7 @@ theorem exists_subseq_tendsto_weak_hs [TopologicalSpace.SeparableSpace U]
       dsimp only
       rw [h1, h2, real_inner_comm]
     have hZ_ae_f : (f_lim : Set.Iic T × Ω → ℓ²(κ, H)) =ᵐ[μp]
-        fun q : Set.Iic T × Ω ↦ hsToColumns e (Z q.1.1 q.2) := by rwa [hZ_col_eq]
+        fun q : Set.Iic T × Ω ↦ hsToColumns e (Z q.1.val q.2) := by rwa [hZ_col_eq]
     have hlim_n : (fun n ↦ Λ (colLp (φ n))) = fun n ↦ ∫ ω, ⟪I (φ n) t ω, Y ω⟫_ℝ ∂P := by
       ext n
       exact hΛ_eq (colLp (φ n)) (Φ (φ n)) (I (φ n)) (hI (φ n))

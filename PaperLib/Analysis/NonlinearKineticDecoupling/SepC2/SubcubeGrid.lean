@@ -189,7 +189,7 @@ lemma weightedCubeAvg_ne_top {n : ℕ} {E R r : ℝ} (hE : 0 ≤ E) (hR : 0 < R)
   have hp0 : ENNReal.ofReal r ≠ 0 := by simp [hr]
   have hp_top : ENNReal.ofReal r ≠ ⊤ := ENNReal.ofReal_ne_top
   have hmem : MemLp (f : EuclideanSpace ℝ (Fin n) → ℂ) (ENNReal.ofReal r) volume :=
-    f.memLp (ENNReal.ofReal r) volume
+    f.memLp (ENNReal.ofReal r) hp0 volume
   have hlt : eLpNorm (f : EuclideanSpace ℝ (Fin n) → ℂ) (ENNReal.ofReal r) volume < ⊤ :=
     hmem.eLpNorm_lt_top
   have heq : (∫⁻ x, ‖f x‖ₑ ^ r) ^ (1 / r) =

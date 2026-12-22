@@ -52,6 +52,11 @@ distributive lattices, products, dependent function spaces, principal lower inte
   `WithTop.exists_nontrivial_isZeroDistributive`, `Sublattice.exists_nontrivial_isZeroDistributive`,
   `Order.Ideal.exists_nontrivial_isZeroDistributive`: concrete nontrivial witnesses on `Bool`,
   `Fin 2 → Bool`, `Set.Iic`, `WithTop`, sublattices, and ideals.
+
+## References
+
+* Ivan Chajda, Helmut Länger, *Quasimodules over bounded lattices*, arXiv:2411.00730 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -557,7 +562,7 @@ form a poset canonically order-isomorphic to `Concept L L (Disjoint : L → L �
 def disjointExtentOrderIsoConcept :
     {I : Order.Ideal L // IsExtent (Disjoint : L → L → Prop) (I : Set L)} ≃o
       Concept L L (Disjoint : L → L → Prop) where
-  toFun I := Concept.ofIsExtent (Disjoint : L → L → Prop) (I.1 : Set L) I.2
+  toFun I := Concept.ofIsExtent (Disjoint : L → L → Prop) (I.val : Set L) I.property
   invFun c := ⟨(isIdeal_of_isExtent_disjoint c.isExtent_extent).toIdeal, c.isExtent_extent⟩
   left_inv _ := Subtype.ext (Order.Ideal.ext rfl)
   right_inv _ := Concept.ext rfl
@@ -567,25 +572,25 @@ def disjointExtentOrderIsoConcept :
 theorem disjointExtentOrderIsoConcept_def
     (I : {I : Order.Ideal L // IsExtent (Disjoint : L → L → Prop) (I : Set L)}) :
     disjointExtentOrderIsoConcept L I =
-      Concept.ofIsExtent (Disjoint : L → L → Prop) (I.1 : Set L) I.2 := rfl
+      Concept.ofIsExtent (Disjoint : L → L → Prop) (I.val : Set L) I.property := rfl
 
 /-- Extent of `Order.disjointExtentOrderIsoConcept L I` as `(I.1 : Set L)`. -/
 @[simp, grind =]
 theorem disjointExtentOrderIsoConcept_apply_extent
     (I : {I : Order.Ideal L // IsExtent (Disjoint : L → L → Prop) (I : Set L)}) :
-    (disjointExtentOrderIsoConcept L I).extent = (I.1 : Set L) := rfl
+    (disjointExtentOrderIsoConcept L I).extent = (I.val : Set L) := rfl
 
 /-- Intent of `Order.disjointExtentOrderIsoConcept L I` as `(disjointIdeal I : Set L)`. -/
 @[simp, grind =]
 theorem disjointExtentOrderIsoConcept_apply_intent
     (I : {I : Order.Ideal L // IsExtent (Disjoint : L → L → Prop) (I : Set L)}) :
-    (disjointExtentOrderIsoConcept L I).intent = (disjointIdeal (I.1 : Set L) : Set L) := rfl
+    (disjointExtentOrderIsoConcept L I).intent = (disjointIdeal (I.val : Set L) : Set L) := rfl
 
 /-- Carrier set of `(Order.disjointExtentOrderIsoConcept L).symm c` as `c.extent`. -/
 @[simp, grind =]
 theorem coe_disjointExtentOrderIsoConcept_symm_apply
     (c : Concept L L (Disjoint : L → L → Prop)) :
-    (((disjointExtentOrderIsoConcept L).symm c).1 : Set L) = c.extent := rfl
+    (((disjointExtentOrderIsoConcept L).symm c).val : Set L) = c.extent := rfl
 
 /-- An order ideal `I : Order.Ideal L` is a **closed disjointness ideal** if it equals its double
 disjointness polar ideal `disjointIdeal (disjointIdeal I)`. -/
@@ -626,13 +631,13 @@ def disjointExtentOrderIsoClosedIdeal :
 @[simp, grind =]
 theorem coe_disjointExtentOrderIsoClosedIdeal_apply
     (I : {I : Order.Ideal L // IsExtent (Disjoint : L → L → Prop) (I : Set L)}) :
-    (disjointExtentOrderIsoClosedIdeal L I).1 = I.1 := rfl
+    (disjointExtentOrderIsoClosedIdeal L I).val = I.val := rfl
 
 /-- Underlying ideal of `(Order.disjointExtentOrderIsoClosedIdeal L).symm I`. -/
 @[simp, grind =]
 theorem coe_disjointExtentOrderIsoClosedIdeal_symm_apply
     (I : {I : Order.Ideal L // IsClosedDisjointIdeal I}) :
-    ((disjointExtentOrderIsoClosedIdeal L).symm I).1 = I.1 := rfl
+    ((disjointExtentOrderIsoClosedIdeal L).symm I).val = I.val := rfl
 
 variable (L) in
 /-- The disjointness polar map `I ↦ Order.disjointIdeal I` defines an order-reversing involution
@@ -641,52 +646,53 @@ def closedDisjointIdealDualOrderIso :
     ({I : Order.Ideal L // IsClosedDisjointIdeal I})ᵒᵈ ≃o
       {I : Order.Ideal L // IsClosedDisjointIdeal I} where
   toFun I :=
-    ⟨disjointIdeal ((OrderDual.ofDual I).1 : Set L), isClosedDisjointIdeal_disjointIdeal _⟩
+    ⟨disjointIdeal ((OrderDual.ofDual I).val : Set L), isClosedDisjointIdeal_disjointIdeal _⟩
   invFun J :=
     OrderDual.toDual
-      ⟨disjointIdeal (J.1 : Set L), isClosedDisjointIdeal_disjointIdeal _⟩
-  left_inv I := OrderDual.ext (Subtype.ext (OrderDual.ofDual I).2)
-  right_inv J := Subtype.ext J.2
+      ⟨disjointIdeal (J.val : Set L), isClosedDisjointIdeal_disjointIdeal _⟩
+  left_inv I := OrderDual.ext (Subtype.ext (OrderDual.ofDual I).property)
+  right_inv J := Subtype.ext J.property
   map_rel_iff' {I₁ I₂} := by
-    change disjointIdeal ((OrderDual.ofDual I₁).1 : Set L) ≤
-        disjointIdeal ((OrderDual.ofDual I₂).1 : Set L) ↔ I₁ ≤ I₂
+    change disjointIdeal ((OrderDual.ofDual I₁).val : Set L) ≤
+        disjointIdeal ((OrderDual.ofDual I₂).val : Set L) ↔ I₁ ≤ I₂
     rw [← OrderDual.ofDual_le_ofDual (a := I₂) (b := I₁)]
     refine ⟨fun h ↦ ?_, fun h ↦ disjointIdeal_anti h⟩
-    have h' : disjointIdeal (disjointIdeal ((OrderDual.ofDual I₂).1 : Set L) : Set L) ≤
-        disjointIdeal (disjointIdeal ((OrderDual.ofDual I₁).1 : Set L) : Set L) :=
+    have h' : disjointIdeal (disjointIdeal ((OrderDual.ofDual I₂).val : Set L) : Set L) ≤
+        disjointIdeal (disjointIdeal ((OrderDual.ofDual I₁).val : Set L) : Set L) :=
       disjointIdeal_anti h
-    have h₁ : disjointIdeal (disjointIdeal ((OrderDual.ofDual I₁).1 : Set L) : Set L) =
-        (OrderDual.ofDual I₁).1 := (OrderDual.ofDual I₁).2
-    have h₂ : disjointIdeal (disjointIdeal ((OrderDual.ofDual I₂).1 : Set L) : Set L) =
-        (OrderDual.ofDual I₂).1 := (OrderDual.ofDual I₂).2
+    have h₁ : disjointIdeal (disjointIdeal ((OrderDual.ofDual I₁).val : Set L) : Set L) =
+        (OrderDual.ofDual I₁).val := (OrderDual.ofDual I₁).property
+    have h₂ : disjointIdeal (disjointIdeal ((OrderDual.ofDual I₂).val : Set L) : Set L) =
+        (OrderDual.ofDual I₂).val := (OrderDual.ofDual I₂).property
     rwa [h₁, h₂] at h'
 
 /-- Definitional unfolding of `Order.closedDisjointIdealDualOrderIso`. -/
 theorem closedDisjointIdealDualOrderIso_def
     (I : ({I : Order.Ideal L // IsClosedDisjointIdeal I})ᵒᵈ) :
     closedDisjointIdealDualOrderIso L I =
-      ⟨disjointIdeal ((OrderDual.ofDual I).1 : Set L),
+      ⟨disjointIdeal ((OrderDual.ofDual I).val : Set L),
         isClosedDisjointIdeal_disjointIdeal _⟩ := rfl
 
 /-- Underlying ideal of `Order.closedDisjointIdealDualOrderIso L I`. -/
 @[simp, grind =]
 theorem coe_closedDisjointIdealDualOrderIso_apply
     (I : ({I : Order.Ideal L // IsClosedDisjointIdeal I})ᵒᵈ) :
-    (closedDisjointIdealDualOrderIso L I).1 = disjointIdeal ((OrderDual.ofDual I).1 : Set L) := rfl
+    (closedDisjointIdealDualOrderIso L I).val = disjointIdeal ((OrderDual.ofDual I).val : Set L) :=
+      rfl
 
 /-- Underlying ideal of `(Order.closedDisjointIdealDualOrderIso L).symm J`. -/
 @[simp, grind =]
 theorem coe_closedDisjointIdealDualOrderIso_symm_apply
     (J : {I : Order.Ideal L // IsClosedDisjointIdeal I}) :
-    (OrderDual.ofDual ((closedDisjointIdealDualOrderIso L).symm J)).1 =
-      disjointIdeal (J.1 : Set L) := rfl
+    (OrderDual.ofDual ((closedDisjointIdealDualOrderIso L).symm J)).val =
+      disjointIdeal (J.val : Set L) := rfl
 
 /-- Applying `Order.closedDisjointIdealDualOrderIso L` twice recovers the original closed ideal. -/
 theorem closedDisjointIdealDualOrderIso_involutive
     (I : {I : Order.Ideal L // IsClosedDisjointIdeal I}) :
     closedDisjointIdealDualOrderIso L
       (OrderDual.toDual (closedDisjointIdealDualOrderIso L (OrderDual.toDual I))) = I :=
-  Subtype.ext I.2
+  Subtype.ext I.property
 
 end ConceptAndClosedIdeals
 
@@ -747,7 +753,7 @@ extent and intent via `Order.conceptDisjointSwapOrderIso`. -/
 theorem disjointExtentOrderIsoConcept_disjointIdeal {L : Type*} [Lattice L] [OrderBot L]
     [IsZeroDistributive L]
     (I : {I : Order.Ideal L // IsExtent (Disjoint : L → L → Prop) (I : Set L)}) :
-    disjointExtentOrderIsoConcept L ⟨disjointIdeal (I.1 : Set L), isExtent_disjointIdeal _⟩ =
+    disjointExtentOrderIsoConcept L ⟨disjointIdeal (I.val : Set L), isExtent_disjointIdeal _⟩ =
       conceptDisjointSwapOrderIso L (OrderDual.toDual (disjointExtentOrderIsoConcept L I)) :=
   Concept.ext rfl
 

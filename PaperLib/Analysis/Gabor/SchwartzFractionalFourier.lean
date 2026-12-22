@@ -44,6 +44,11 @@ rotating the distributional Gabor spectrogram of every tempered distribution.
   `gaborDist_apply`, `gaborDist_fractionalFourierDist`, `norm_gaborDist_fractionalFourierDist`,
   `gaborDist_toTemperedDistribution_eq_stftFun`, `gaborDist_lpToTemperedDistribution_eq_stftFun`,
   `gaborDist_schwartzToTemperedDistribution_eq_stftFun`, and non-vacuity witnesses.
+
+## References
+
+* Matthias Wellershoff, *Injectivity of sampled Gabor phase retrieval in spaces with general
+  integrability conditions*, arXiv:2112.10136 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,7 +176,7 @@ private lemma frftBase_ne_zero (θ : ℝ) : frftBase θ ≠ 0 := by
 theorem frftCoeff_sq (θ : ℝ) (_hθ : Real.sin θ ≠ 0) :
     (frftCoeff θ) ^ 2 = 1 - Complex.I * ((Real.cos θ / Real.sin θ : ℝ) : ℂ) := by
   change (frftBase θ ^ (1 / 2 : ℂ)) ^ 2 = frftBase θ
-  rw [Complex.cpow_def_of_ne_zero (frftBase_ne_zero θ), ← Complex.exp_nat_mul]
+  rw [Complex.cpow_def_of_ne_zero (frftBase_ne_zero θ), ← Complex.exp_natCast_mul]
   have hexp : ((2 : ℕ) : ℂ) * (Complex.log (frftBase θ) * (1 / 2 : ℂ)) =
       Complex.log (frftBase θ) := by
     push_cast

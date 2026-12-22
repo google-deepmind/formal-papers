@@ -793,7 +793,7 @@ theorem exists_uniform_chartHerm_bounds_of_mongeAmpere
         (half_pos hSx_pos) (hM_Δf_bd x) hcurv (by change S x / 2 ≤ S x; linarith)
     have hpow : S_min ^ n ≤ (S x) ^ n := by
       have hSmin_pow : S_min ^ n = Real.exp (-(2 * Mf)) := by
-        simp only [S_min, ← Real.exp_nat_mul, hnr_eq]
+        simp only [S_min, ← Real.exp_natCast_mul, hnr_eq]
         congr 1; field_simp
       have hexp_le : Real.exp (-(2 * Mf)) ≤ Real.exp (φ x + t * f x) := by
         apply Real.exp_le_exp.2

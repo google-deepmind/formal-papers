@@ -55,6 +55,12 @@ Dirac limits, and non-vanishing and reflection modulus properties on the imagina
   `Complex.Gamma_I_ne_Gamma_neg_I`, `Complex.not_forall_pos_Gamma_I_mul_cpow_eq`: non-vanishing and
   Euler reflection modulus formula on `i (ℝ \ {0})`, and sharpness witnesses separating `Γ(i)`
   from `Γ(-i)`.
+
+## References
+
+* Rakesh K Jha, Akhil U Nair, Prasant Samantray, Sashideep Gutti, *Generation and purification
+  of excited spacetimes using Schwarzian derivative*, arXiv:2607.26693 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -967,12 +973,12 @@ theorem Gamma_I_ne_Gamma_neg_I : Gamma I ≠ Gamma (-I) := by
       have h27 : (16 : ℝ) < (2.71 : ℝ) ^ 3 := by norm_num
       have hpow : (2.71 : ℝ) ^ 3 < (Real.exp 1) ^ 3 :=
         pow_lt_pow_left₀ he_gt (by norm_num) (by norm_num)
-      rw [← Real.exp_nat_mul, Nat.cast_ofNat, mul_one] at hpow
+      rw [← Real.exp_natCast_mul, Nat.cast_ofNat, mul_one] at hpow
       linarith
     exact h3.trans (Real.exp_lt_exp.mpr hpi)
   have hexp_pi_half_gt : 4 < Real.exp (Real.pi / 2) := by
     have hsq : (4 : ℝ) ^ 2 < (Real.exp (Real.pi / 2)) ^ 2 := by
-      rw [← Real.exp_nat_mul, Nat.cast_ofNat, show 2 * (Real.pi / 2) = Real.pi by ring]
+      rw [← Real.exp_natCast_mul, Nat.cast_ofNat, show 2 * (Real.pi / 2) = Real.pi by ring]
       linarith
     exact lt_of_pow_lt_pow_left₀ 2 (Real.exp_pos _).le hsq
   have hexp_neg_pi_half_lt : Real.exp (-(Real.pi / 2)) < 1 / 4 := by
@@ -983,7 +989,7 @@ theorem Gamma_I_ne_Gamma_neg_I : Gamma I ≠ Gamma (-I) := by
       have h27 : (50 : ℝ) < (2.71 : ℝ) ^ 4 := by norm_num
       have hpow : (2.71 : ℝ) ^ 4 < (Real.exp 1) ^ 4 :=
         pow_lt_pow_left₀ he_gt (by norm_num) (by norm_num)
-      rw [← Real.exp_nat_mul, Nat.cast_ofNat, mul_one] at hpow
+      rw [← Real.exp_natCast_mul, Nat.cast_ofNat, mul_one] at hpow
       linarith
     rw [Real.exp_neg]
     exact (inv_lt_iff_one_lt_mul₀ (Real.exp_pos _)).mpr
@@ -991,11 +997,11 @@ theorem Gamma_I_ne_Gamma_neg_I : Gamma I ≠ Gamma (-I) := by
   have hlog2_lt : Real.log 2 < Real.pi / 4 := by
     have h2 : (2 : ℝ) < Real.exp (3 / 4) := by
       have hpow : (2 : ℝ) ^ 4 < (Real.exp (3 / 4)) ^ 4 := by
-        rw [← Real.exp_nat_mul, Nat.cast_ofNat, show 4 * (3 / 4 : ℝ) = 3 by norm_num]
+        rw [← Real.exp_natCast_mul, Nat.cast_ofNat, show 4 * (3 / 4 : ℝ) = 3 by norm_num]
         have h27 : (16 : ℝ) < (2.71 : ℝ) ^ 3 := by norm_num
         have h3 : (2.71 : ℝ) ^ 3 < (Real.exp 1) ^ 3 :=
           pow_lt_pow_left₀ he_gt (by norm_num) (by norm_num)
-        rw [← Real.exp_nat_mul, Nat.cast_ofNat, mul_one] at h3
+        rw [← Real.exp_natCast_mul, Nat.cast_ofNat, mul_one] at h3
         linarith
       exact lt_of_pow_lt_pow_left₀ 4 (Real.exp_pos _).le hpow
     have hlog := Real.log_lt_log (by norm_num) h2
@@ -1004,7 +1010,7 @@ theorem Gamma_I_ne_Gamma_neg_I : Gamma I ≠ Gamma (-I) := by
   have hexp_half_gt : 3 / 5 < Real.exp (-(1 / 2 : ℝ)) := by
     have h1 : Real.exp (1 / 2 : ℝ) < 5 / 3 := by
       have hsq : (Real.exp (1 / 2 : ℝ)) ^ 2 < (5 / 3 : ℝ) ^ 2 := by
-        rw [← Real.exp_nat_mul, Nat.cast_ofNat, show 2 * (1 / 2 : ℝ) = 1 by norm_num]
+        rw [← Real.exp_natCast_mul, Nat.cast_ofNat, show 2 * (1 / 2 : ℝ) = 1 by norm_num]
         linarith [Real.exp_one_lt_d9]
       exact lt_of_pow_lt_pow_left₀ 2 (by norm_num) hsq
     rw [Real.exp_neg, inv_eq_one_div, lt_div_iff₀ (Real.exp_pos _)]
@@ -1013,7 +1019,7 @@ theorem Gamma_I_ne_Gamma_neg_I : Gamma I ≠ Gamma (-I) := by
     have hsq : (7 : ℝ) < Real.exp 2 := by
       have hpow : (2.71 : ℝ) ^ 2 < (Real.exp 1) ^ 2 :=
         pow_lt_pow_left₀ he_gt (by norm_num) (by norm_num)
-      rw [← Real.exp_nat_mul, Nat.cast_ofNat, mul_one] at hpow
+      rw [← Real.exp_natCast_mul, Nat.cast_ofNat, mul_one] at hpow
       linarith
     rw [Real.exp_neg]
     exact (inv_lt_iff_one_lt_mul₀ (Real.exp_pos _)).mpr (by linarith)

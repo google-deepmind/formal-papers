@@ -16,6 +16,11 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 Develops weighted Lebesgue measures `MeasureTheory.weightedLebesgue`, the Cauchy–Schwarz local
 embedding $L^2(\Omega, w\,dx) \hookrightarrow L^1_{\mathrm{loc}}(\Omega)$, and the complete
 Hilbert–Sobolev space `WeightedSobolev.WeightedH1` with constructors and unit-weight isometry
+
+## References
+
+* A. Canale, *Multipolar potentials and weighted Hardy inequalities*, arXiv:2212.00835 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,22 +259,19 @@ def weightedH1Submodule (w : E → ℝ) (Ω : Opens E) :
     (⇑(Sobolev1JetLp.value J) =ᵐ[(weightedLebesgue w).restrict Ω] u₀) ∧
     (⇑(Sobolev1JetLp.gradient J) =ᵐ[(weightedLebesgue w).restrict Ω] g₀) ∧
     HasWeakFDerivOn volume Ω u₀ (fun x ↦ innerSL ℝ (g₀ x))}
-  zero_mem' := ⟨0, 0, by rw [← Sobolev1JetLp.valueL_apply, map_zero]; exact Lp.coeFn_zero ℝ 2 _,
-    by rw [← Sobolev1JetLp.gradientL_apply, map_zero]; exact Lp.coeFn_zero E 2 _,
+  zero_mem' := ⟨0, 0, by rw [map_zero]; exact Lp.coeFn_zero ℝ 2 _,
+    by rw [map_zero]; exact Lp.coeFn_zero E 2 _,
     by convert hasWeakFDerivOn_zero (μ := volume) (Ω := Ω) (F := ℝ) with x; simp⟩
   add_mem' := by
     rintro J₁ J₂ ⟨u₁, g₁, hu₁, hg₁, hd₁⟩ ⟨u₂, g₂, hu₂, hg₂, hd₂⟩
     refine ⟨u₁ + u₂, g₁ + g₂, ?_, ?_, by convert hd₁.add hd₂ using 1; ext x v; simp [map_add]⟩
-    · simpa [← Sobolev1JetLp.valueL_apply, map_add] using (Lp.coeFn_add _ _).trans (hu₁.add hu₂)
-    · simpa [← Sobolev1JetLp.gradientL_apply, map_add] using
-        (Lp.coeFn_add _ _).trans (hg₁.add hg₂)
+    · simpa [map_add] using (Lp.coeFn_add _ _).trans (hu₁.add hu₂)
+    · simpa [map_add] using (Lp.coeFn_add _ _).trans (hg₁.add hg₂)
   smul_mem' := by
     rintro c J ⟨u₀, g₀, hu₀, hg₀, hd₀⟩
     refine ⟨c • u₀, c • g₀, ?_, ?_, by convert hd₀.const_smul c using 1; ext x v; simp [map_smul]⟩
-    · simpa [← Sobolev1JetLp.valueL_apply, map_smul] using
-        (Lp.coeFn_smul _ _).trans (hu₀.const_smul c)
-    · simpa [← Sobolev1JetLp.gradientL_apply, map_smul] using
-        (Lp.coeFn_smul _ _).trans (hg₀.const_smul c)
+    · simpa [map_smul] using (Lp.coeFn_smul _ _).trans (hu₀.const_smul c)
+    · simpa [map_smul] using (Lp.coeFn_smul _ _).trans (hg₀.const_smul c)
 
 /-- Characterization of `weightedH1Submodule w Ω` via unweighted `HasWeakFDerivOn` when `w > 0`
 a.e. on `Ω`. -/
@@ -340,14 +342,11 @@ theorem isClosed_weightedH1Submodule {w : E → ℝ} {Ω : Opens E}
       (innerSLFlip ℝ v).locallyIntegrableOn_comp hg_loc)
     (fun n ↦ ((mem_weightedH1Submodule_iff_hasWeakFDerivOn hw_meas hw_pos).mp (hmem n)).mono hVO)
     (tendsto_setLIntegral_enorm_sub_of_tendsto_weightedLp hw_meas hw_pos hw_inv hVc hVΩ
-      (by simpa only [Function.comp_def, Sobolev1JetLp.valueL_apply] using
-        (Sobolev1JetLp.valueL.continuous.tendsto J).comp htend)) ?_
+      ((Sobolev1JetLp.value.continuous.tendsto J).comp htend)) ?_
   refine (tendsto_setLIntegral_enorm_sub_of_tendsto_weightedLp hw_meas hw_pos hw_inv hVc hVΩ
-    (by simpa only [Function.comp_def, Sobolev1JetLp.gradientL_apply] using
-      (Sobolev1JetLp.gradientL.continuous.tendsto J).comp htend)).congr
+    ((Sobolev1JetLp.gradient.continuous.tendsto J).comp htend)).congr
     fun _ ↦ lintegral_congr fun _ ↦ by
-      rw [← map_sub, eNorm_eq_nnNorm, eNorm_eq_nnNorm]
-      exact congrArg _ (Subtype.ext (innerSL_apply_norm (𝕜 := ℝ) _).symm)
+      rw [Function.comp_apply, ← map_sub, ← ofReal_norm, ← ofReal_norm, innerSL_apply_norm]
 
 /-- The first-order weighted Hilbert–Sobolev space `H¹(Ω, w dx)`. -/
 @[expose] def WeightedH1 (w : E → ℝ) (Ω : Opens E) : Type _ := weightedH1Submodule w Ω
@@ -380,13 +379,13 @@ def subtypeₗᵢ : WeightedH1 w Ω →ₗᵢ[ℝ] Sobolev1JetLp (weightedLebesg
 
 /-- Continuous linear projection from `WeightedH1 w Ω` to its value component. -/
 @[expose] def valueL : WeightedH1 w Ω →L[ℝ] Lp ℝ 2 ((weightedLebesgue w).restrict Ω) :=
-  Sobolev1JetLp.valueL.comp (weightedH1Submodule w Ω).subtypeL
+  Sobolev1JetLp.value.comp (weightedH1Submodule w Ω).subtypeL
 
 /-- The weighted `L²` value component of `u : WeightedH1 w Ω`. -/
 @[expose] def value (u : WeightedH1 w Ω) : Lp ℝ 2 ((weightedLebesgue w).restrict Ω) := valueL u
 
 private lemma value_eq_jet_value (u : WeightedH1 w Ω) :
-    value u = Sobolev1JetLp.value u.1 := Sobolev1JetLp.valueL_apply u.1
+    value u = Sobolev1JetLp.value u.val := rfl
 
 /-- `WeightedH1.valueL` applied to `u` equals `WeightedH1.value u`. -/
 @[simp, grind =] theorem valueL_apply (u : WeightedH1 w Ω) : valueL u = value u := rfl
@@ -411,14 +410,14 @@ private lemma value_eq_jet_value (u : WeightedH1 w Ω) :
 
 /-- Continuous linear projection from `WeightedH1 w Ω` to its weak-gradient component. -/
 @[expose] def gradientL : WeightedH1 w Ω →L[ℝ] Lp E 2 ((weightedLebesgue w).restrict Ω) :=
-  Sobolev1JetLp.gradientL.comp (weightedH1Submodule w Ω).subtypeL
+  Sobolev1JetLp.gradient.comp (weightedH1Submodule w Ω).subtypeL
 
 /-- The weighted `L²` weak-gradient component of `u : WeightedH1 w Ω`. -/
 @[expose] def gradient (u : WeightedH1 w Ω) : Lp E 2 ((weightedLebesgue w).restrict Ω) :=
   gradientL u
 
 private lemma gradient_eq_jet_gradient (u : WeightedH1 w Ω) :
-    gradient u = Sobolev1JetLp.gradient u.1 := Sobolev1JetLp.gradientL_apply u.1
+    gradient u = Sobolev1JetLp.gradient u.val := rfl
 
 /-- `WeightedH1.gradientL` applied to `u` equals `WeightedH1.gradient u`. -/
 @[simp, grind =] theorem gradientL_apply (u : WeightedH1 w Ω) : gradientL u = gradient u := rfl
@@ -461,7 +460,7 @@ theorem hasWeakFDerivOn (u : WeightedH1 w Ω) (hw_meas : AEMeasurable w volume)
     (hw_pos : ∀ᵐ x ∂volume.restrict Ω, 0 < w x) :
     HasWeakFDerivOn volume Ω (value u) (fun x ↦ innerSL ℝ (gradient u x)) := by
   rw [value_eq_jet_value, gradient_eq_jet_gradient]
-  exact (mem_weightedH1Submodule_iff_hasWeakFDerivOn hw_meas hw_pos).mp u.2
+  exact (mem_weightedH1Submodule_iff_hasWeakFDerivOn hw_meas hw_pos).mp u.property
 
 /-- Uniqueness of `u : WeightedH1 w Ω` by `WeightedH1.value u` when `w > 0` a.e. on `Ω`. -/
 theorem ext_value {u v : WeightedH1 w Ω} (hw_meas : AEMeasurable w volume)
@@ -477,23 +476,23 @@ theorem memWeightedH1 (u : WeightedH1 w Ω) (hw_meas : AEMeasurable w volume)
 
 /-- Norm bound `‖WeightedH1.value u‖ ≤ ‖u‖`. -/
 theorem norm_value_le (u : WeightedH1 w Ω) : ‖value u‖ ≤ ‖u‖ :=
-  value_eq_jet_value u ▸ Sobolev1JetLp.norm_value_le u.1
+  value_eq_jet_value u ▸ Sobolev1JetLp.norm_value_le u.val
 
 /-- Norm bound `‖WeightedH1.gradient u‖ ≤ ‖u‖`. -/
 theorem norm_gradient_le (u : WeightedH1 w Ω) : ‖gradient u‖ ≤ ‖u‖ :=
-  gradient_eq_jet_gradient u ▸ Sobolev1JetLp.norm_gradient_le u.1
+  gradient_eq_jet_gradient u ▸ Sobolev1JetLp.norm_gradient_le u.val
 
 /-- Triangle bound `‖u‖ ≤ ‖WeightedH1.value u‖ + ‖WeightedH1.gradient u‖`. -/
 theorem norm_le_norm_value_add_norm_gradient (u : WeightedH1 w Ω) :
     ‖u‖ ≤ ‖value u‖ + ‖gradient u‖ :=
   value_eq_jet_value u ▸ gradient_eq_jet_gradient u ▸
-    Sobolev1JetLp.norm_le_norm_value_add_norm_gradient u.1
+    Sobolev1JetLp.norm_le_norm_value_add_norm_gradient u.val
 
 /-- Squared graph norm identity `‖u‖² = ‖WeightedH1.value u‖² + ‖WeightedH1.gradient u‖²`. -/
 theorem norm_sq_eq_norm_value_sq_add_norm_gradient_sq (u : WeightedH1 w Ω) :
     ‖u‖ ^ 2 = ‖value u‖ ^ 2 + ‖gradient u‖ ^ 2 :=
   value_eq_jet_value u ▸ gradient_eq_jet_gradient u ▸
-    Sobolev1JetLp.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.1
+    Sobolev1JetLp.norm_sq_eq_norm_value_sq_add_norm_gradient_sq u.val
 
 /-- Squared graph norm identity on `Ω` as weighted `L²` integrals. -/
 theorem norm_sq_eq (u : WeightedH1 w Ω) : ‖u‖ ^ 2 =
@@ -563,7 +562,7 @@ private theorem memLp_weightedLebesgue_of_continuous_of_tsupport_subset
     (hK : IsCompact K) (hKΩ : K ⊆ Ω) (hsupp : ∀ x ∉ K, f x = 0)
     (hw_loc : LocallyIntegrableOn w Ω volume) : MemLp f 2 ((weightedLebesgue w).restrict Ω) := by
   obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hf.continuousOn
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top two_ne_zero
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero
     ENNReal.ofNat_ne_top hf.aestronglyMeasurable, ENNReal.toReal_ofNat]
   have hKm := hK.isClosed.measurableSet
   have hwK : ((weightedLebesgue w).restrict Ω) K < ⊤ := (Measure.restrict_apply_le _ K).trans_lt <|
@@ -630,37 +629,37 @@ private lemma jetCast_components {μ ν : Measure E} (hμν : μ = ν) (Ω : Ope
 def equivW1pConstOne {Ω : Opens E} :
     WeightedH1 (fun _ : E ↦ (1 : ℝ)) Ω ≃ₗᵢ[ℝ] W1p volume Ω 2 :=
   let e := jetCast (weightedLebesgue_const_one (E := E)) Ω
-  { toFun u := ⟨e u.1, (mem_w1pSubmodule_iff_hasWeakFDerivOn _).mpr <| by
+  { toFun u := ⟨e u.val, (mem_w1pSubmodule_iff_hasWeakFDerivOn _).mpr <| by
       have hd := u.hasWeakFDerivOn measurable_const.aemeasurable (ae_of_all _ fun _ ↦ zero_lt_one)
-      have hc := jetCast_components weightedLebesgue_const_one Ω u.1
+      have hc := jetCast_components weightedLebesgue_const_one Ω u.val
       rw [value_eq_jet_value, gradient_eq_jet_gradient, ← hc.1, ← hc.2] at hd
       exact hd.congr_ae_deriv (Eventually.of_forall fun _ ↦
         (Sobolev1JetLp.candidateWeakFDeriv_def _ _).symm)⟩
-    map_add' u v := Subtype.ext (map_add e u.1 v.1)
-    map_smul' c u := Subtype.ext (map_smul e c u.1)
-    invFun v := ⟨e.symm v.1, (mem_weightedH1Submodule_iff_hasWeakFDerivOn
+    map_add' u v := Subtype.ext (map_add e u.val v.val)
+    map_smul' c u := Subtype.ext (map_smul e c u.val)
+    invFun v := ⟨e.symm v.val, (mem_weightedH1Submodule_iff_hasWeakFDerivOn
       measurable_const.aemeasurable (ae_of_all _ fun _ ↦ zero_lt_one)).mpr <| by
-      have hc := jetCast_components weightedLebesgue_const_one Ω (e.symm v.1)
-      rw [e.apply_symm_apply v.1] at hc
+      have hc := jetCast_components weightedLebesgue_const_one Ω (e.symm v.val)
+      rw [e.apply_symm_apply v.val] at hc
       have hd := W1p.hasWeakFDerivOn v
       rw [W1p.value_coe, W1p.gradient_coe, hc.1, hc.2] at hd; exact hd⟩
-    left_inv u := Subtype.ext (e.symm_apply_apply u.1)
-    right_inv v := Subtype.ext (e.apply_symm_apply v.1)
-    norm_map' u := e.norm_map u.1 }
+    left_inv u := Subtype.ext (e.symm_apply_apply u.val)
+    right_inv v := Subtype.ext (e.apply_symm_apply v.val)
+    norm_map' u := e.norm_map u.val }
 
 /-- Value component compatibility for `WeightedH1.equivW1pConstOne`. -/
 theorem value_equivW1pConstOne_ae {Ω : Opens E} (u : WeightedH1 (fun _ : E ↦ (1 : ℝ)) Ω) :
     ⇑(W1p.value (equivW1pConstOne u)) =ᵐ[volume.restrict Ω] value u :=
   EventuallyEq.of_eq <| by
     rw [W1p.value_coe, value_eq_jet_value]
-    exact (jetCast_components weightedLebesgue_const_one Ω u.1).1
+    exact (jetCast_components weightedLebesgue_const_one Ω u.val).1
 
 /-- Weak-gradient component compatibility for `WeightedH1.equivW1pConstOne`. -/
 theorem gradient_equivW1pConstOne_ae {Ω : Opens E} (u : WeightedH1 (fun _ : E ↦ (1 : ℝ)) Ω) :
     ⇑(W1p.gradient (equivW1pConstOne u)) =ᵐ[volume.restrict Ω] gradient u :=
   EventuallyEq.of_eq <| by
     rw [W1p.gradient_coe, gradient_eq_jet_gradient]
-    exact (jetCast_components weightedLebesgue_const_one Ω u.1).2
+    exact (jetCast_components weightedLebesgue_const_one Ω u.val).2
 
 end WeightedH1
 

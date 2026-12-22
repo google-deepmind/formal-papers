@@ -15,6 +15,7 @@ import Mathlib.Analysis.Convolution
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LpSpace.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Complex.Wirtinger.Weyl
 
@@ -37,6 +38,11 @@ proved in Lean with standard axioms.
 * `Complex.exists_entire_dbar_approx`:
   gluing-and-correction `∂̄`-approximation method producing an entire function `f` satisfying
   quantitative interior error bounds and global growth bounds.
+
+## References
+
+* Adi Glücksam, Leticia Pardo-Simón, *Simply Connected Wandering Domains of Small Order Entire
+  Functions*, arXiv:2511.23343 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -658,7 +664,7 @@ theorem exists_entire_dbar_approx
       have hbw_sq : (1 + ‖w‖ ^ 2) ^ 2 * Real.exp (u w) ≤ M_w ^ 2 := by
         calc (1 + ‖w‖ ^ 2) ^ 2 * Real.exp (u w)
             = ((1 + ‖w‖ ^ 2) * Real.exp ((2⁻¹ : ℝ) * u w)) ^ 2 := by
-              rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+              rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; ring
           _ ≤ M_w ^ 2 := pow_le_pow_left₀ (by positivity) hbw 2
       have h1 : 1 ≤ M_w ^ 2 * (((1 + ‖w‖ ^ 2) ^ 2)⁻¹ * Real.exp (-u w)) := by
         calc (1 : ℝ) = ((1 + ‖w‖ ^ 2) ^ 2 * Real.exp (u w)) *

@@ -44,6 +44,8 @@ together with the exact benchmark `singleTuranNumber (complete 3 (Fin 4)) 6 = 14
 
 - D. de Caen, *Extension of a theorem of Moon and Moser on complete subgraphs*, Ars Combinatoria
   **16** (1983), 5–10.
+* Raffaella Mulas, Jiaxi Nie, *On Tur\'an numbers for disconnected hypergraphs*,
+  arXiv:2207.10052 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -75,7 +77,8 @@ theorem isWeakIndep_empty_iff_hasNonemptyEdges (H : Hypergraph V) :
     H.IsWeakIndep ∅ ↔ H.HasNonemptyEdges := by
   rw [isWeakIndep_iff, hasNonemptyEdges_def]
   refine forall₂_congr fun e _ ↦ ?_
-  rw [Set.subset_empty_iff, Set.nonempty_iff_ne_empty]
+  rw [Set.subset_empty_iff]
+  exact Set.ne_empty_iff_nonempty
 
 /-- When `H` has nonempty hyperedges, `∅` is a weak independent set of `H`. -/
 theorem HasNonemptyEdges.isWeakIndep_empty {H : Hypergraph V} (hne : H.HasNonemptyEdges) :
@@ -272,26 +275,26 @@ theorem indepNum_eq_sum_components_induce {H : Hypergraph V} (hV : V(H).Finite)
       ((H.isWeakIndep_iff_forall_components hne).mp hI C hC)
     rw [H.induce_vertexSet_of_mem_components hC]
     exact Set.inter_subset_right
-  · have hex : ∀ C : ↥K, ∃ J : Set V, J ⊆ C.1 ∧ (H.induce C.1).IsWeakIndep J ∧
-        J.ncard = (H.induce C.1).indepNum := fun C ↦ by
-      have hC : C.1 ∈ H.components := (H.finite_components hV).mem_toFinset.mp C.2
+  · have hex : ∀ C : ↥K, ∃ J : Set V, J ⊆ C.val ∧ (H.induce C.val).IsWeakIndep J ∧
+        J.ncard = (H.induce C.val).indepNum := fun C ↦ by
+      have hC : C.val ∈ H.components := (H.finite_components hV).mem_toFinset.mp C.property
       obtain ⟨J, hJV, hJind, hJcard⟩ :=
-        (H.induce C.1).exists_isWeakIndep_ncard_eq_indepNum (hC_fin C.1 hC) (hC_ne C.1)
+        (H.induce C.val).exists_isWeakIndep_ncard_eq_indepNum (hC_fin C.val hC) (hC_ne C.val)
       rw [H.induce_vertexSet_of_mem_components hC] at hJV
       exact ⟨J, hJV, hJind, hJcard⟩
     choose J hJC hJind hJcard using hex
     let I : Set V := ⋃ C : ↥K, J C
     have hIV : I ⊆ V(H) := Set.iUnion_subset fun C ↦
       (hJC C).trans (H.subset_vertexSet_of_mem_components
-        ((H.finite_components hV).mem_toFinset.mp C.2))
-    have hI_inter : ∀ C : ↥K, I ∩ C.1 = J C := fun C ↦ by
+        ((H.finite_components hV).mem_toFinset.mp C.property))
+    have hI_inter : ∀ C : ↥K, I ∩ C.val = J C := fun C ↦ by
       ext x
       simp only [I, Set.mem_inter_iff, Set.mem_iUnion]
       refine ⟨?_, fun hx ↦ ⟨⟨C, hx⟩, hJC C hx⟩⟩
       rintro ⟨⟨D, hxD⟩, hxC⟩
-      have hD_mem : D.1 ∈ H.components := (H.finite_components hV).mem_toFinset.mp D.2
-      have hC_mem : C.1 ∈ H.components := (H.finite_components hV).mem_toFinset.mp C.2
-      have hDC_val : D.1 = C.1 :=
+      have hD_mem : D.val ∈ H.components := (H.finite_components hV).mem_toFinset.mp D.property
+      have hC_mem : C.val ∈ H.components := (H.finite_components hV).mem_toFinset.mp C.property
+      have hDC_val : D.val = C.val :=
         (H.componentOf_eq_of_mem_components hD_mem (hJC D hxD)).symm.trans
           (H.componentOf_eq_of_mem_components hC_mem hxC)
       obtain rfl : D = C := Subtype.ext hDC_val
@@ -305,9 +308,9 @@ theorem indepNum_eq_sum_components_induce {H : Hypergraph V} (hV : V(H).Finite)
       exact hJind C'
     calc
       ∑ C ∈ K, (H.induce C).indepNum
-        = ∑ C : ↥K, (H.induce C.1).indepNum :=
+        = ∑ C : ↥K, (H.induce C.val).indepNum :=
             (Finset.sum_coe_sort K (fun C ↦ (H.induce C).indepNum)).symm
-      _ = ∑ C : ↥K, (I ∩ C.1).ncard :=
+      _ = ∑ C : ↥K, (I ∩ C.val).ncard :=
             Finset.sum_congr rfl fun C _ ↦ by rw [hI_inter C, hJcard C]
       _ = ∑ C ∈ K, (I ∩ C).ncard := Finset.sum_coe_sort K (fun C ↦ (I ∩ C).ncard)
       _ = I.ncard := (H.ncard_eq_sum_inter_components hV hIV).symm
@@ -323,7 +326,7 @@ private lemma componentOf_eq_singleton_of_isIsolated {H : Hypergraph V} {v : V} 
     | refl => rfl
     | tail _ hadj ih =>
       obtain rfl := ih
-      obtain ⟨e, he, hve, -⟩ := hadj
+      obtain ⟨-, e, he, hve, -⟩ := hadj
       exact (hiso e he hve).elim
   · rintro rfl
     exact ⟨hv, hv, .refl⟩
@@ -616,13 +619,13 @@ private lemma embeds_complete_iff_exists_card_eq [DecidableEq V] {k : ℕ}
     exact (isHom_iff.mp hfhom) e₀ (mem_edges_complete.mpr he₀)
   · rintro ⟨s, hscard, hclq⟩
     let φ : Fin k ≃ ↥s := (s.equivFinOfCardEq hscard).symm
-    let f : Fin k → V := fun i ↦ (φ i).1
+    let f : Fin k → V := fun i ↦ (φ i).val
     have hfinj : Function.Injective f := Subtype.val_injective.comp φ.injective
     refine embeds_iff.mpr ⟨f, isEmbed_iff.mpr ⟨hfinj, isHom_iff.mpr fun e₀ he₀ ↦ ?_⟩⟩
     refine hclq (e₀.image f) (mem_powersetCard.mpr ⟨?_, ?_⟩)
     · intro v hv
       rcases mem_image.mp hv with ⟨i, _, rfl⟩
-      exact (φ i).2
+      exact (φ i).property
     · rw [card_image_of_injective _ hfinj, mem_edges_complete.mp he₀]
 
 /-- **Clique-complement subset duality.** The complete `r`-uniform hypergraph `complete r (Fin k)`

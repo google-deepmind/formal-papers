@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Optimization.Minimax.SionMinimax
-public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.SpecialFunctions.Exp
@@ -13,19 +12,21 @@ public import Mathlib.Order.SaddlePoint
 public import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
-import Mathlib.Analysis.Convex.Strong
-import Mathlib.Analysis.InnerProductSpace.Dual
+import Mathlib.Analysis.Convex.Strong.Basic
+import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 import Mathlib.Analysis.InnerProductSpace.l2Space
 import Mathlib.Analysis.SpecialFunctions.Artanh
+import TauCeti.Analysis.Convex.Uniform.Basic
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 
 /-!
 # Reflexive Banach Saddle-Point Structure, Weak Compactness, and Coercive Existence
 
-Abstract and convex--concave saddle-point structure, weak-topology semicontinuity transfer for
-quasiconvex/quasiconcave slices on closed convex sets, bounded weak-compact saddle-point existence
-on reflexive real normed spaces via Sion's minimax theorem, and unbounded coercive saddle-point
-existence and uniqueness on reflexive real normed spaces, together with Hilbert reflexivity and
-infinite-dimensional / non-coercive sharpness witnesses.
+Abstract and convex--concave saddle-point structure, weak-topology upper semicontinuity transfer
+for quasiconcave slices, bounded weak-compact saddle-point existence on reflexive real normed
+spaces via Sion's minimax theorem, and unbounded coercive saddle-point existence and uniqueness
+on reflexive real normed spaces, together with infinite-dimensional / non-coercive sharpness
+witnesses.
 
 ## Main declarations
 
@@ -39,18 +40,22 @@ infinite-dimensional / non-coercive sharpness witnesses.
   `Optimization.right_eq_of_isSaddlePointOn_strictConcaveOn`,
   `Optimization.eq_of_isSaddlePointOn_strictConvexOn_strictConcaveOn`: convex--concave saddle-set
   stability and coordinate uniqueness under strict convexity/concavity.
-* `Optimization.lowerSemicontinuousOn_weak_of_quasiconvexOn`,
-  `Optimization.upperSemicontinuousOn_weak_of_quasiconcaveOn`,
-  `Optimization.exists_isSaddlePointOn_of_isClosed_of_convex_of_isBounded`: weak semicontinuity
-  on closed sets and bounded weak-compact saddle existence on reflexive normed spaces.
+* `Optimization.upperSemicontinuousOn_weak_of_quasiconcaveOn`,
+  `Optimization.exists_isSaddlePointOn_of_isClosed_of_convex_of_isBounded`: weak upper
+  semicontinuity of quasiconcave slices and bounded weak-compact saddle existence on reflexive
+  normed spaces.
 * `Optimization.exists_isSaddlePointOn_of_coercive`,
-  `Optimization.existsUnique_isSaddlePointOn_of_coercive`,
-  `Optimization.surjective_inclusionInDoubleDual_of_innerProductSpace`: unbounded coercive saddle
-  existence and uniqueness on reflexive normed spaces and Hilbert reflexivity.
+  `Optimization.existsUnique_isSaddlePointOn_of_coercive`: unbounded coercive saddle existence
+  and uniqueness on reflexive normed spaces.
 * `Optimization.existsUnique_isSaddlePointOn_lp2_witness`,
   `Optimization.tanh_sub_no_saddlePoint_witness`,
   `Optimization.exp_sub_exp_neg_zero_gap_no_saddlePoint_witness`: infinite-dimensional Hilbert
   witness and non-coercive sharpness counterexamples.
+
+## References
+
+* Alexander Mielke, *Non-equilibrium steady states as saddle points and EDP-convergence for
+  slow-fast gradient systems*, arXiv:2303.07175 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -213,49 +218,18 @@ end SaddleStructure
 
 section WeakCompactSaddle
 
-/-- On a closed set `U` in a real locally convex space, a lower semicontinuous quasiconvex
-function `f` remains lower semicontinuous on `toWeakSpace ℝ E '' U` in the weak topology. -/
-theorem lowerSemicontinuousOn_weak_of_quasiconvexOn
-    {E β : Type*} [AddCommGroup E] [Module ℝ E]
-    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
-    [LocallyConvexSpace ℝ E] [LinearOrder β]
-    {U : Set E} {f : E → β}
-    (hU_closed : IsClosed U) (hlsc : LowerSemicontinuousOn f U)
-    (hqconv : QuasiconvexOn ℝ U f) :
-    LowerSemicontinuousOn (fun w : WeakSpace ℝ E ↦ f ((toWeakSpace ℝ E).symm w))
-      (toWeakSpace ℝ E '' U) := by
-  rw [lowerSemicontinuousOn_iff_preimage_Iic] at hlsc ⊢
-  intro b
-  obtain ⟨v, hv_closed, hv_eq⟩ := hlsc b
-  let S : Set E := {x ∈ U | f x ≤ b}
-  have hS_eq : S = U ∩ v := by
-    ext x
-    simpa [S, Set.mem_inter_iff, Set.mem_preimage, Set.mem_Iic] using Set.ext_iff.mp hv_eq x
-  have hS_closed : IsClosed S := hS_eq ▸ hU_closed.inter hv_closed
-  have hW_closed : IsClosed (toWeakSpace ℝ E '' S) := by
-    rw [← hS_closed.closure_eq, (hqconv b).toWeakSpace_closure ℝ]
-    exact isClosed_closure
-  refine ⟨toWeakSpace ℝ E '' S, hW_closed, ?_⟩
-  ext w
-  constructor
-  · rintro ⟨⟨x, hxU, rfl⟩, hfx⟩
-    exact ⟨⟨x, hxU, rfl⟩, ⟨x, ⟨hxU, by simpa using hfx⟩, rfl⟩⟩
-  · rintro ⟨_, ⟨x, ⟨hxU, hfx⟩, rfl⟩⟩
-    exact ⟨⟨x, hxU, rfl⟩, by simpa using hfx⟩
-
-/-- Symmetric weak upper semicontinuity: on a closed set `U` in a real locally convex space, an
-upper semicontinuous quasiconcave function `f` remains upper semicontinuous on
-`toWeakSpace ℝ E '' U` in the weak topology. -/
+/-- Symmetric weak upper semicontinuity: in a real locally convex space, an upper semicontinuous
+quasiconcave function `f` on `U` remains upper semicontinuous on `toWeakSpace ℝ E '' U` in the
+weak topology. -/
 theorem upperSemicontinuousOn_weak_of_quasiconcaveOn
     {E β : Type*} [AddCommGroup E] [Module ℝ E]
     [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
     [LocallyConvexSpace ℝ E] [LinearOrder β]
     {U : Set E} {f : E → β}
-    (hU_closed : IsClosed U) (husc : UpperSemicontinuousOn f U)
-    (hqconc : QuasiconcaveOn ℝ U f) :
+    (husc : UpperSemicontinuousOn f U) (hqconc : QuasiconcaveOn ℝ U f) :
     UpperSemicontinuousOn (fun w : WeakSpace ℝ E ↦ f ((toWeakSpace ℝ E).symm w))
       (toWeakSpace ℝ E '' U) :=
-  lowerSemicontinuousOn_weak_of_quasiconvexOn (β := βᵒᵈ) hU_closed husc hqconc.dual
+  hqconc.dual.lowerSemicontinuousOn_comp_toWeakSpace_symm husc
 
 private lemma quasiconvexOn_weak_image {E β : Type*} [AddCommGroup E] [Module ℝ E]
     [TopologicalSpace E] [Preorder β] {U : Set E} {f : E → β} (hf : QuasiconvexOn ℝ U f) :
@@ -314,14 +288,14 @@ theorem exists_isSaddlePointOn_of_isClosed_of_convex_of_isBounded
   have hlsc_w : ∀ v ∈ Vw, LowerSemicontinuousOn (fun u ↦ Lw u v) Uw := by
     rintro v ⟨y, hy, rfl⟩
     simpa [Lw, LinearEquiv.symm_apply_apply] using
-      lowerSemicontinuousOn_weak_of_quasiconvexOn hU_closed (hlsc y hy) (hqconv y hy)
+      (hqconv y hy).lowerSemicontinuousOn_comp_toWeakSpace_symm (hlsc y hy)
   have hqconv_w : ∀ v ∈ Vw, QuasiconvexOn ℝ Uw (fun u ↦ Lw u v) := by
     rintro v ⟨y, hy, rfl⟩
     simpa [Lw, LinearEquiv.symm_apply_apply] using quasiconvexOn_weak_image (hqconv y hy)
   have husc_w : ∀ u ∈ Uw, UpperSemicontinuousOn (fun v ↦ Lw u v) Vw := by
     rintro u ⟨x, hx, rfl⟩
     simpa [Lw, LinearEquiv.symm_apply_apply] using
-      upperSemicontinuousOn_weak_of_quasiconcaveOn hV_closed (husc x hx) (hqconc x hx)
+      upperSemicontinuousOn_weak_of_quasiconcaveOn (husc x hx) (hqconc x hx)
   have hqconc_w : ∀ u ∈ Uw, QuasiconcaveOn ℝ Vw (fun v ↦ Lw u v) := by
     rintro u ⟨x, hx, rfl⟩
     simpa [Lw, LinearEquiv.symm_apply_apply] using quasiconcaveOn_weak_image (hqconc x hx)
@@ -377,8 +351,8 @@ private lemma exists_bddBelow_of_tendsto_cobounded {E : Type*}
       hE hU₁_closed hU₁_conv (isBounded_closedBall.subset inter_subset_right)
   have hlsc_w : LowerSemicontinuousOn (fun w : WeakSpace ℝ E ↦ g ((toWeakSpace ℝ E).symm w))
       (toWeakSpace ℝ E '' U₁) :=
-    lowerSemicontinuousOn_weak_of_quasiconvexOn hU₁_closed (hlsc.mono inter_subset_left)
-      (Convex.quasiconvexOn_restrict hqconv inter_subset_left hU₁_conv)
+    (Convex.quasiconvexOn_restrict hqconv inter_subset_left
+      hU₁_conv).lowerSemicontinuousOn_comp_toWeakSpace_symm (hlsc.mono inter_subset_left)
   have hU₁_ne : (toWeakSpace ℝ E '' U₁).Nonempty := ⟨toWeakSpace ℝ E x₀, x₀, hx₀_U₁, rfl⟩
   obtain ⟨wmin, hwmin, hmin⟩ := LowerSemicontinuousOn.exists_isMinOn hU₁_ne hcomp hlsc_w
   obtain ⟨xmin, -, rfl⟩ := hwmin
@@ -528,27 +502,9 @@ theorem existsUnique_isSaddlePointOn_of_coercive
 
 end CoerciveSaddle
 
-/-! ### Hilbert-space reflexivity and infinite-dimensional / sharpness witnesses -/
+/-! ### Infinite-dimensional and non-coercive sharpness witnesses -/
 
 section Witnesses
-
-/-- Every real Hilbert space is reflexive: the canonical evaluation embedding into its continuous
-bidual is surjective via the Fréchet--Riesz representation isomorphism. -/
-theorem surjective_inclusionInDoubleDual_of_innerProductSpace
-    (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] :
-    Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ H) := by
-  intro Φ
-  let e : H ≃L[ℝ] StrongDual ℝ H := (InnerProductSpace.toDual ℝ H).toContinuousLinearEquiv
-  let x : H := (InnerProductSpace.toDual ℝ H).symm (Φ.comp e.toContinuousLinearMap)
-  refine ⟨x, ContinuousLinearMap.ext fun g ↦ ?_⟩
-  let y : H := (InnerProductSpace.toDual ℝ H).symm g
-  have hg : e y = g := (InnerProductSpace.toDual ℝ H).apply_symm_apply g
-  calc
-    NormedSpace.inclusionInDoubleDual ℝ H x g = g x := rfl
-    _ = inner ℝ y x := by simp [y]
-    _ = inner ℝ x y := real_inner_comm x y
-    _ = (Φ.comp e.toContinuousLinearMap) y := by simp [x]
-    _ = Φ g := by simp [hg]
 
 private lemma ereal_iInf_univ_eq {g : ℝ → ℝ} {a : ℝ}
     (hbdd : ∀ x, a ≤ g x) (hnear : ∀ r, a < r → ∃ x, g x ≤ r) :
@@ -590,16 +546,17 @@ theorem existsUnique_isSaddlePointOn_lp2_witness :
       rw [linearIndependent_iff']
       intro s g hg i hi
       have hcoord := congrArg (fun f : H ↦ f i) hg
-      simp only [lp.coeFn_sum, lp.coeFn_smul, lp.coeFn_single, Finset.sum_apply,
-        Pi.smul_apply, smul_eq_mul, lp.coeFn_zero, Pi.zero_apply] at hcoord
-      have hsum : ∑ j ∈ s, g j * Pi.single (M := fun _ ↦ ℝ) j (1 : ℝ) i = g i := by
+      simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
+        smul_eq_mul, FunLike.coe_zero, Pi.zero_apply] at hcoord
+      have hsum : ∑ j ∈ s, g j * (lp.single (E := fun _ : ℕ ↦ ℝ) 2 j (1 : ℝ)) i = g i := by
         rw [Finset.sum_eq_single i]
-        · simp
-        · intro j _ hj; simp [hj.symm]
+        · simp [lp.single_apply]
+        · intro j _ hj; simp [lp.single_apply, hj.symm]
         · intro hnot; exact False.elim (hnot hi)
       rwa [hsum] at hcoord
     exact hli.finite.false
-  have hrefl := surjective_inclusionInDoubleDual_of_innerProductSpace H
+  have hrefl : Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ H) :=
+    TauCeti.surjective_inclusionInDoubleDual_of_innerProductSpace
   have hsconv_norm_sq : StrictConvexOn ℝ Set.univ (fun u : H ↦ ‖u‖ ^ 2) := by
     have hstrong : StrongConvexOn Set.univ 2 (fun u : H ↦ ‖u‖ ^ 2) := by
       rw [strongConvexOn_iff_convex]

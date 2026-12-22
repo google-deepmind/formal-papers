@@ -32,6 +32,11 @@ $\rho$
 2. `PaperLib.DirichletCharacter.exists_typeII_one_separated_bound`: every $1$-separated family of
 Class~II
    zeros across all characters modulo $l$ has total cardinality $O(1)$.
+
+## References
+
+* Carl Pomerance, *A note on Carmichael numbers in residue classes*, arXiv:2101.09906 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -840,7 +845,7 @@ theorem highSigma_zero_dichotomy :
         have he11 : (64 : ℝ) ≤ Real.exp 11 := by
           have : (2 : ℝ) ^ (11 : ℕ) ≤ (Real.exp 1) ^ (11 : ℕ) :=
             pow_le_pow_left₀ (by norm_num) he2 11
-          rw [← Real.exp_nat_mul, mul_one] at this; norm_num at this; linarith
+          rw [← Real.exp_natCast_mul, mul_one] at this; norm_num at this; linarith
         rw [Real.exp_neg]
         calc 8 * (Real.exp 11)⁻¹ ≤ 8 * (64 : ℝ)⁻¹ := by gcongr
           _ = 1 / 8 := by norm_num

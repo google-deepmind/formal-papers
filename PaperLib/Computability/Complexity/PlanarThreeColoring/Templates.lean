@@ -389,52 +389,53 @@ theorem sPort0_def :
 /-- Vertex index in `Fin 69` of the `j`-th vertex of the `k`-th port splitter, sending `j = 7` to
 `sectorPort k` and `j < 7` to `41 + 7 * k + j`. -/
 def sPortVert (k : Fin 4) (j : Fin 8) : Fin 69 :=
-  if h : j.1 < 7 then ⟨41 + 7 * k.1 + j.1, by omega⟩ else sectorPort k
+  if h : j.val < 7 then ⟨41 + 7 * k.val + j.val, by omega⟩ else sectorPort k
 
 /-- Definitional expansion of `Computability.sPortVert`. -/
 theorem sPortVert_def (k : Fin 4) (j : Fin 8) :
-    sPortVert k j = if h : j.1 < 7 then ⟨41 + 7 * k.1 + j.1, by omega⟩ else sectorPort k := rfl
+    sPortVert k j = if h : j.val < 7 then ⟨41 + 7 * k.val + j.val, by omega⟩ else sectorPort k :=
+      rfl
 
 /-- Vertex index in `Fin 69` of the `j`-th vertex of the `k`-th inner splitter (`5 + 8 * k + j`). -/
-def sInVert (k : Fin 4) (j : Fin 8) : Fin 69 := ⟨5 + 8 * k.1 + j.1, by omega⟩
+def sInVert (k : Fin 4) (j : Fin 8) : Fin 69 := ⟨5 + 8 * k.val + j.val, by omega⟩
 
 /-- Definitional expansion of `Computability.sInVert`. -/
-theorem sInVert_def (k : Fin 4) (j : Fin 8) : sInVert k j = ⟨5 + 8 * k.1 + j.1, by omega⟩ := rfl
+theorem sInVert_def (k : Fin 4) (j : Fin 8) : sInVert k j = ⟨5 + 8 * k.val + j.val, by omega⟩ := rfl
 
 /-- Vertex index in `Fin 69` of the `k`-th corner vertex (`37 + k`). -/
-def cornerVert (k : Fin 4) : Fin 69 := ⟨37 + k.1, by omega⟩
+def cornerVert (k : Fin 4) : Fin 69 := ⟨37 + k.val, by omega⟩
 
 /-- Definitional expansion of `Computability.cornerVert`. -/
-theorem cornerVert_def (k : Fin 4) : cornerVert k = ⟨37 + k.1, by omega⟩ := rfl
+theorem cornerVert_def (k : Fin 4) : cornerVert k = ⟨37 + k.val, by omega⟩ := rfl
 
 /-- Shared integer-grid coordinate placement `Fin 69 → ℤ × ℤ` inside `[0, 80] × [0, 80]` for all
 four tile templates: boundary ports `0..3`, center `4`, rotated inner splitters `5..36`, rotated
 corners `37..40`, and rotated interior port splitters `41..68`. -/
 def tileCoords (i : Fin 69) : ℤ × ℤ :=
-  if i.1 = 0 then (40, 0)
-  else if i.1 = 1 then (40, 80)
-  else if i.1 = 2 then (0, 40)
-  else if i.1 = 3 then (80, 40)
-  else if i.1 = 4 then (40, 40)
-  else if h1 : i.1 < 37 then
-    let m := i.1 - 5; rotCWIter (m / 8) (sIn0 ⟨m % 8, by omega⟩)
-  else if h2 : i.1 < 41 then rotCWIter (i.1 - 37) corner0
+  if i.val = 0 then (40, 0)
+  else if i.val = 1 then (40, 80)
+  else if i.val = 2 then (0, 40)
+  else if i.val = 3 then (80, 40)
+  else if i.val = 4 then (40, 40)
+  else if h1 : i.val < 37 then
+    let m := i.val - 5; rotCWIter (m / 8) (sIn0 ⟨m % 8, by omega⟩)
+  else if h2 : i.val < 41 then rotCWIter (i.val - 37) corner0
   else
-    let m := i.1 - 41; rotCWIter (m / 7) (sPort0 ⟨m % 7, by omega⟩)
+    let m := i.val - 41; rotCWIter (m / 7) (sPort0 ⟨m % 7, by omega⟩)
 
 /-- Definitional expansion of `Computability.tileCoords`. -/
 theorem tileCoords_def (i : Fin 69) :
     tileCoords i =
-      if i.1 = 0 then (40, 0)
-      else if i.1 = 1 then (40, 80)
-      else if i.1 = 2 then (0, 40)
-      else if i.1 = 3 then (80, 40)
-      else if i.1 = 4 then (40, 40)
-      else if h1 : i.1 < 37 then
-        let m := i.1 - 5; rotCWIter (m / 8) (sIn0 ⟨m % 8, by omega⟩)
-      else if h2 : i.1 < 41 then rotCWIter (i.1 - 37) corner0
+      if i.val = 0 then (40, 0)
+      else if i.val = 1 then (40, 80)
+      else if i.val = 2 then (0, 40)
+      else if i.val = 3 then (80, 40)
+      else if i.val = 4 then (40, 40)
+      else if h1 : i.val < 37 then
+        let m := i.val - 5; rotCWIter (m / 8) (sIn0 ⟨m % 8, by omega⟩)
+      else if h2 : i.val < 41 then rotCWIter (i.val - 37) corner0
       else
-        let m := i.1 - 41; rotCWIter (m / 7) (sPort0 ⟨m % 7, by omega⟩) := rfl
+        let m := i.val - 41; rotCWIter (m / 7) (sPort0 ⟨m % 7, by omega⟩) := rfl
 
 @[simp, grind =] theorem tileCoords_zero : tileCoords 0 = (40, 0) := rfl
 
@@ -453,7 +454,7 @@ theorem tileCoords_ports :
   ⟨rfl, rfl, rfl, rfl⟩
 
 /-- Every non-port vertex `i ≥ 4` lies strictly inside the open square `(0, 80) × (0, 80)`. -/
-theorem tileCoords_interior_bounds (i : Fin 69) (hi : 4 ≤ i.1) :
+theorem tileCoords_interior_bounds (i : Fin 69) (hi : 4 ≤ i.val) :
     0 < (tileCoords i).1 ∧ (tileCoords i).1 < 80 ∧
       0 < (tileCoords i).2 ∧ (tileCoords i).2 < 80 := by
   revert i; decide
@@ -802,12 +803,12 @@ private lemma mem_tileChunks_of_mem_tileEdges {tk : Fin 4} {e : Fin 69 × Fin 69
     · exact ⟨_, Or.inr (Or.inr (Or.inr (Or.inr rfl))), List.mem_singleton.mpr rfl⟩
 
 /-- No two boundary ports (`< 4`) are directly adjacent in any tile template. -/
-theorem tileTemplate_not_adj_ports (tk : Fin 4) {u v : Fin 69} (hu : u.1 < 4) (hv : v.1 < 4) :
+theorem tileTemplate_not_adj_ports (tk : Fin 4) {u v : Fin 69} (hu : u.val < 4) (hv : v.val < 4) :
     ¬ (tileTemplate tk).Adj u v := by
   have hno : ∀ k : Fin 4,
       ((tileChunks k).all fun ch ↦
-        ch.all fun e ↦ !(decide (e.1.1 < 4) && decide (e.2.1 < 4))) = true := by decide
-  have hnot_mem : ∀ {a b : Fin 69}, a.1 < 4 → b.1 < 4 → (a, b) ∉ tileEdges tk :=
+        ch.all fun e ↦ !(decide (e.1.val < 4) && decide (e.2.val < 4))) = true := by decide
+  have hnot_mem : ∀ {a b : Fin 69}, a.val < 4 → b.val < 4 → (a, b) ∉ tileEdges tk :=
     fun {a b} ha hb hm ↦ by
       obtain ⟨ch, hch, he⟩ := mem_tileChunks_of_mem_tileEdges hm
       have h1 := List.all_eq_true.mp (List.all_eq_true.mp (hno tk) ch hch) (a, b) he
@@ -831,30 +832,30 @@ private lemma degree_le_length_incNeighbors (tk : Fin 4) (v : Fin 69) :
   · exact ⟨(w, v), hm, by simp [beq_false_of_ne hw.1.symm]⟩
 
 /-- Every boundary port `p < 4` has degree at most $2$ in `tileTemplate tk`. -/
-theorem tileTemplate_degree_port_le_two (tk : Fin 4) {p : Fin 69} (hp : p.1 < 4) :
+theorem tileTemplate_degree_port_le_two (tk : Fin 4) {p : Fin 69} (hp : p.val < 4) :
     (tileTemplate tk).degree p ≤ 2 := by
   have hdeg : ∀ k : Fin 4,
       (([0, 1, 2, 3] : List (Fin 69)).all fun v ↦
         decide ((incNeighbors (tileEdges k) v).length ≤ 2)) = true := by decide
   have hmem : p ∈ ([0, 1, 2, 3] : List (Fin 69)) := by
     simp only [List.mem_cons, List.not_mem_nil, or_false, Fin.ext_iff]
-    change p.1 = 0 ∨ p.1 = 1 ∨ p.1 = 2 ∨ p.1 = 3; omega
+    change p.val = 0 ∨ p.val = 1 ∨ p.val = 2 ∨ p.val = 3; omega
   exact le_trans (degree_le_length_incNeighbors tk p)
     (of_decide_eq_true (List.all_eq_true.mp (hdeg tk) p hmem))
 
 /-- Every interior vertex `i ≥ 4` has degree at most $4$ in `tileTemplate tk`. -/
-theorem tileTemplate_degree_interior_le_four (tk : Fin 4) {i : Fin 69} (hi : 4 ≤ i.1) :
+theorem tileTemplate_degree_interior_le_four (tk : Fin 4) {i : Fin 69} (hi : 4 ≤ i.val) :
     (tileTemplate tk).degree i ≤ 4 := by
   have hdeg : ∀ k : Fin 4,
       ((List.finRange 69).all fun v ↦
-        !(decide (4 ≤ v.1)) || decide ((incNeighbors (tileEdges k) v).length ≤ 4)) = true := by
+        !(decide (4 ≤ v.val)) || decide ((incNeighbors (tileEdges k) v).length ≤ 4)) = true := by
     decide
   have hv := List.all_eq_true.mp (hdeg tk) i (List.mem_finRange i)
   simp only [hi, decide_true, Bool.not_true, Bool.false_or, decide_eq_true_eq] at hv
   exact le_trans (degree_le_length_incNeighbors tk i) hv
 
 private def canonEdge (e : Fin 69 × Fin 69) : ℕ × ℕ :=
-  if e.1.1 ≤ e.2.1 then (e.1.1, e.2.1) else (e.2.1, e.1.1)
+  if e.1.val ≤ e.2.val then (e.1.val, e.2.val) else (e.2.val, e.1.val)
 
 private lemma sym2_eq_iff_canonEdge_eq (e₁ e₂ : Fin 69 × Fin 69) :
     s(e₁.1, e₁.2) = s(e₂.1, e₂.2) ↔ canonEdge e₁ = canonEdge e₂ := by
@@ -1089,20 +1090,20 @@ private lemma crossover_core_algebra (z : Fin 3) (x y w : Fin 4 → Fin 3)
       (hy_eq_xnext 3).trans (hx2.symm.trans (hy_eq_xnext 1).symm)⟩
 
 private def assembleTileColoring (z : Fin 3) (x w y : Fin 4 → Fin 3) (v : Fin 69) : Fin 3 :=
-  if v.1 = 0 then y 2
-  else if v.1 = 1 then y 0
-  else if v.1 = 2 then y 3
-  else if v.1 = 3 then y 1
-  else if v.1 = 4 then z
-  else if h1 : v.1 < 37 then
-    let m := v.1 - 5; splitterColoringVec (x ⟨m / 8, by omega⟩) ⟨m % 8, by omega⟩
-  else if h2 : v.1 < 41 then w ⟨v.1 - 37, by omega⟩
+  if v.val = 0 then y 2
+  else if v.val = 1 then y 0
+  else if v.val = 2 then y 3
+  else if v.val = 3 then y 1
+  else if v.val = 4 then z
+  else if h1 : v.val < 37 then
+    let m := v.val - 5; splitterColoringVec (x ⟨m / 8, by omega⟩) ⟨m % 8, by omega⟩
+  else if h2 : v.val < 41 then w ⟨v.val - 37, by omega⟩
   else
-    let m := v.1 - 41; splitterColoringVec (y ⟨m / 7, by omega⟩) ⟨m % 7, by omega⟩
+    let m := v.val - 41; splitterColoringVec (y ⟨m / 7, by omega⟩) ⟨m % 7, by omega⟩
 
 private lemma assembleTileColoring_ports (z : Fin 3) (x w : Fin 4 → Fin 3) (p : Fin 4 → Fin 3)
     (j : Fin 4) :
-    assembleTileColoring z x w ![p 1, p 3, p 0, p 2] ⟨j.1, by omega⟩ = p j := by
+    assembleTileColoring z x w ![p 1, p 3, p 0, p 2] ⟨j.val, by omega⟩ = p j := by
   fin_cases j <;> rfl
 
 private lemma assembleTileColoring_four (z : Fin 3) (x w y : Fin 4 → Fin 3) :
@@ -1174,7 +1175,7 @@ private lemma baseWireColoring_diamond_47_4_5_55 {p : Fin 4 → Fin 3} (hp01 : p
     rw [assembleTileColoring_sPortVert]; rfl
 
 private lemma coloring_tileTemplate_zero_iff (p : Fin 4 → Fin 3) :
-    (∃ c : (tileTemplate 0).Coloring (Fin 3), ∀ j : Fin 4, c ⟨j.1, by omega⟩ = p j) ↔
+    (∃ c : (tileTemplate 0).Coloring (Fin 3), ∀ j : Fin 4, c ⟨j.val, by omega⟩ = p j) ↔
       p 0 = p 1 := by
   constructor
   · rintro ⟨c, hc⟩
@@ -1194,7 +1195,7 @@ private lemma coloring_tileTemplate_zero_iff (p : Fin 4 → Fin 3) :
     · exact baseWireColoring_diamond_47_4_5_55 hp01 e he
 
 private lemma coloring_tileTemplate_one_iff (p : Fin 4 → Fin 3) :
-    (∃ c : (tileTemplate 1).Coloring (Fin 3), ∀ j : Fin 4, c ⟨j.1, by omega⟩ = p j) ↔
+    (∃ c : (tileTemplate 1).Coloring (Fin 3), ∀ j : Fin 4, c ⟨j.val, by omega⟩ = p j) ↔
       p 0 = p 1 ∧ p 0 = p 3 := by
   constructor
   · rintro ⟨c, hc⟩
@@ -1235,7 +1236,7 @@ private lemma coloring_tileTemplate_one_iff (p : Fin 4 → Fin 3) :
         exact ha (p 0)
 
 private lemma coloring_tileTemplate_two_iff (p : Fin 4 → Fin 3) :
-    (∃ c : (tileTemplate 2).Coloring (Fin 3), ∀ j : Fin 4, c ⟨j.1, by omega⟩ = p j) ↔
+    (∃ c : (tileTemplate 2).Coloring (Fin 3), ∀ j : Fin 4, c ⟨j.val, by omega⟩ = p j) ↔
       p 0 = p 1 ∧ p 2 = p 3 := by
   have hadj2 : ∀ {u v : Fin 69}, u ≠ v → (u, v) ∈ tileEdges 2 → (tileTemplate 2).Adj u v :=
     fun hne hm ↦ tileTemplate_adj.mpr ⟨hne, Or.inl hm⟩
@@ -1321,7 +1322,7 @@ private lemma coloring_tileTemplate_two_iff (p : Fin 4 → Fin 3) :
           splitterColoringVec] using hc6
 
 private lemma coloring_tileTemplate_three_iff (p : Fin 4 → Fin 3) :
-    (∃ c : (tileTemplate 3).Coloring (Fin 3), ∀ j : Fin 4, c ⟨j.1, by omega⟩ = p j) ↔
+    (∃ c : (tileTemplate 3).Coloring (Fin 3), ∀ j : Fin 4, c ⟨j.val, by omega⟩ = p j) ↔
       p 0 = p 1 ∧ p 2 ≠ p 0 := by
   constructor
   · rintro ⟨c, hc⟩
@@ -1355,7 +1356,7 @@ private lemma coloring_tileTemplate_three_iff (p : Fin 4 → Fin 3) :
 a port color assignment `p : Fin 4 → Fin 3` on vertices `0, 1, 2, 3` extends to a proper
 `Fin 3`-coloring of `tileTemplate tk` if and only if `tilePortRel tk p` holds. -/
 theorem exists_coloring_tileTemplate_iff (tk : Fin 4) (p : Fin 4 → Fin 3) :
-    (∃ c : (tileTemplate tk).Coloring (Fin 3), ∀ j : Fin 4, c ⟨j.1, by omega⟩ = p j) ↔
+    (∃ c : (tileTemplate tk).Coloring (Fin 3), ∀ j : Fin 4, c ⟨j.val, by omega⟩ = p j) ↔
       tilePortRel tk p := by
   fin_cases tk
   · exact coloring_tileTemplate_zero_iff p

@@ -267,7 +267,8 @@ class IsAdmissible {R : Type*} [Zero R] [One R] [Preorder R]
 @[grind =] lemma isAdmissible_iff {R : Type*} [Zero R] [One R] [Preorder R]
     (p : GeneralizedAlphaScheme R) :
     p.IsAdmissible ↔ 0 < p.beta ∧ 0 ≤ p.gamma ∧ 0 < p.dt ∧ p.alphaM < 1 ∧ p.alphaF ≤ 1 :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩⟩
+  ⟨fun h ↦ ⟨h.beta_pos, h.gamma_nonneg, h.dt_pos, h.alphaM_lt_one, h.alphaF_le_one⟩, fun h ↦ ⟨h.1,
+    h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩⟩
 
 /-- Strict positivity $1 - \alpha_m > 0$ for admissible generalized-$\alpha$ schemes. -/
 theorem IsAdmissible.one_sub_alphaM_pos {R : Type*} [Ring R] [PartialOrder R] [IsOrderedAddMonoid R]

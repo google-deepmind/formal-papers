@@ -39,6 +39,11 @@ subquandle lattice complementation.
   profinite quandle has a complemented subquandle lattice.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* K. J. Amsberry, J. A. Bergquist, T. A. Horstkamp, M. H. Lee, D. N. Yetter, *Complementation of
+  Subquandles*, arXiv:2304.09747 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,8 +139,8 @@ theorem IsStronglyComplemented.isCompl_strongCompl {U : Subrack R}
     (h : U.IsStronglyComplemented) : IsCompl U h.strongCompl := by
   refine ⟨disjoint_iff.mpr (by ext x; simp), codisjoint_iff.mpr (eq_top_iff.mpr fun x _ ↦ ?_)⟩
   by_cases hx : x ∈ U
-  · exact (IsConcreteLE.le_iff.mp (le_sup_left : U ≤ U ⊔ h.strongCompl)) hx
-  · exact (IsConcreteLE.le_iff.mp (le_sup_right : h.strongCompl ≤ U ⊔ h.strongCompl))
+  · exact (le_iff_mem_imp_mem.mp (le_sup_left : U ≤ U ⊔ h.strongCompl)) hx
+  · exact (le_iff_mem_imp_mem.mp (le_sup_right : h.strongCompl ≤ U ⊔ h.strongCompl))
       ((mem_strongCompl h).mpr hx)
 
 /-- Every strongly complemented subrack is complemented in the subrack lattice `Subrack R`. -/
@@ -173,7 +178,7 @@ theorem isStronglyComplementedIn_iff {U V : Subrack R} :
     fun ⟨hUV, W, hW⟩ ↦ ⟨hUV, W.comap V.subtype, ?_⟩⟩
   · ext x
     simp only [SetLike.mem_coe, mem_map, subtype_apply, Set.mem_sdiff]
-    refine ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ ⟨y.2, ?_⟩, fun ⟨hxV, hxU⟩ ↦ ⟨⟨x, hxV⟩, ?_, rfl⟩⟩
+    refine ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ ⟨y.property, ?_⟩, fun ⟨hxV, hxU⟩ ↦ ⟨⟨x, hxV⟩, ?_, rfl⟩⟩
     · have hy' : y ∈ (W' : Set V) := hy
       rwa [hW'] at hy'
     · change (⟨x, hxV⟩ : V) ∈ (W' : Set V)
@@ -181,7 +186,7 @@ theorem isStronglyComplementedIn_iff {U V : Subrack R} :
   · ext y
     change (y : R) ∈ (W : Set R) ↔ y ∉ U.comap V.subtype
     rw [hW, Set.mem_sdiff, SetLike.mem_coe, SetLike.mem_coe, mem_comap, subtype_apply]
-    exact ⟨fun ⟨_, hyU⟩ ↦ hyU, fun hyU ↦ ⟨y.2, hyU⟩⟩
+    exact ⟨fun ⟨_, hyU⟩ ↦ hyU, fun hyU ↦ ⟨y.property, hyU⟩⟩
 
 /-- Downward inheritance of strong complementation: if `U ≤ V` and `U` is strongly complemented in
 `R`, then `U` is strongly complemented in `V`. -/
@@ -193,7 +198,7 @@ theorem IsStronglyComplemented.isStronglyComplementedIn {U V : Subrack R}
 `U.map V.subtype` is strongly complemented in `R`, then `U` is strongly complemented in `V`. -/
 theorem isStronglyComplemented_of_map_subtype {V : Subrack R} {U : Subrack V}
     (hU : (U.map V.subtype).IsStronglyComplemented) : U.IsStronglyComplemented := by
-  have hrel := hU.isStronglyComplementedIn (by rintro _ ⟨y, _, rfl⟩; exact y.2)
+  have hrel := hU.isStronglyComplementedIn (by rintro _ ⟨y, _, rfl⟩; exact y.property)
   have hcomap : (U.map V.subtype).comap V.subtype = U := by
     ext y
     simp only [mem_comap, mem_map, subtype_apply]
@@ -471,10 +476,10 @@ def inverseLimitLiftEquiv {ι : Type u} [Preorder ι] (Q : ι → Type v) [∀ i
     (f : ∀ ⦃i j : ι⦄, i ≤ j → (Q j →◃ Q i)) (T : Type w) [Shelf T] :
     {g : ∀ i, T →◃ Q i // ∀ ⦃i j : ι⦄ (hij : i ≤ j), (f hij).comp (g j) = g i} ≃
       (T →◃ InverseLimit Q f) where
-  toFun c := inverseLimitLift Q f c.1 c.2
+  toFun c := inverseLimitLift Q f c.val c.property
   invFun φ := ⟨fun i ↦ (inverseLimitProj Q f i).comp φ, fun _ _ hij ↦ by
     rw [← ShelfHom.comp_assoc, map_comp_inverseLimitProj Q f hij]⟩
-  left_inv c := Subtype.ext (funext fun i ↦ inverseLimitProj_comp_lift Q f c.1 c.2 i)
+  left_inv c := Subtype.ext (funext fun i ↦ inverseLimitProj_comp_lift Q f c.val c.property i)
   right_inv φ := (inverseLimitLift_unique Q f _ _ φ fun _ ↦ rfl).symm
 
 /-- Forward evaluation of `inverseLimitLiftEquiv Q f T`. -/
@@ -482,7 +487,7 @@ def inverseLimitLiftEquiv {ι : Type u} [Preorder ι] (Q : ι → Type v) [∀ i
 theorem inverseLimitLiftEquiv_apply {ι : Type u} [Preorder ι] (Q : ι → Type v)
     [∀ i, Quandle (Q i)] (f : ∀ ⦃i j : ι⦄, i ≤ j → (Q j →◃ Q i)) (T : Type w) [Shelf T]
     (c : {g : ∀ i, T →◃ Q i // ∀ ⦃i j : ι⦄ (hij : i ≤ j), (f hij).comp (g j) = g i}) :
-    inverseLimitLiftEquiv Q f T c = inverseLimitLift Q f c.1 c.2 := by
+    inverseLimitLiftEquiv Q f T c = inverseLimitLift Q f c.val c.property := by
   rfl
 
 /-- Inverse evaluation of `inverseLimitLiftEquiv Q f T` at coordinate `i`. -/
@@ -490,7 +495,7 @@ theorem inverseLimitLiftEquiv_apply {ι : Type u} [Preorder ι] (Q : ι → Type
 theorem inverseLimitLiftEquiv_symm_apply {ι : Type u} [Preorder ι] (Q : ι → Type v)
     [∀ i, Quandle (Q i)] (f : ∀ ⦃i j : ι⦄, i ≤ j → (Q j →◃ Q i)) (T : Type w) [Shelf T]
     (φ : T →◃ InverseLimit Q f) (i : ι) :
-    ((inverseLimitLiftEquiv Q f T).symm φ).1 i = (inverseLimitProj Q f i).comp φ := by
+    ((inverseLimitLiftEquiv Q f T).symm φ).val i = (inverseLimitProj Q f i).comp φ := by
   rfl
 
 /-- An inverse limit of involutory quandles (keis) is involutory. -/

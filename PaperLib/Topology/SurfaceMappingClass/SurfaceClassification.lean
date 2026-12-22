@@ -55,23 +55,23 @@ private lemma cellularSideRel_iff {face : Type} {sides : face → ℕ}
       ∃ (d : Σ f : face, Fin (sides f)) (s : I),
         have _ : NeZero (sides d.1) := ⟨by have := hsides d.1; omega⟩
         have _ : NeZero (sides (opp d).1) := ⟨by have := hsides (opp d).1; omega⟩
-        p.1 = d.1 ∧ p.2.1 = regularPolyParam (sides d.1) d.2 s ∧
+        p.1 = d.1 ∧ p.2.val = regularPolyParam (sides d.1) d.2 s ∧
         q.1 = (opp d).1 ∧
-        q.2.1 = regularPolyParam (sides (opp d).1) (opp d).2 (orientParam (sideSign d) s) :=
+        q.2.val = regularPolyParam (sides (opp d).1) (opp d).2 (orientParam (sideSign d) s) :=
   Iff.rfl
 
 private def triRad (z : stdTriangle) : I :=
-  ⟨stdTriBary 0 z.1 + stdTriBary 1 z.1, by
-    have h := (mem_stdTriangle_iff z.1).mp z.2
-    exact ⟨by linarith [h 0, h 1], by linarith [h 2, stdTriBary_sum z.1]⟩⟩
+  ⟨stdTriBary 0 z.val + stdTriBary 1 z.val, by
+    have h := (mem_stdTriangle_iff z.val).mp z.property
+    exact ⟨by linarith [h 0, h 1], by linarith [h 2, stdTriBary_sum z.val]⟩⟩
 
 private def triEdgeParam (z : stdTriangle) : I :=
-  ⟨if stdTriBary 0 z.1 + stdTriBary 1 z.1 = 0 then 0
-    else stdTriBary 1 z.1 / (stdTriBary 0 z.1 + stdTriBary 1 z.1), by
+  ⟨if stdTriBary 0 z.val + stdTriBary 1 z.val = 0 then 0
+    else stdTriBary 1 z.val / (stdTriBary 0 z.val + stdTriBary 1 z.val), by
     split_ifs with h0
     · exact ⟨le_rfl, zero_le_one⟩
-    · have h := (mem_stdTriangle_iff z.1).mp z.2
-      have hpos : 0 < stdTriBary 0 z.1 + stdTriBary 1 z.1 :=
+    · have h := (mem_stdTriangle_iff z.val).mp z.property
+      have hpos : 0 < stdTriBary 0 z.val + stdTriBary 1 z.val :=
         lt_of_le_of_ne (by linarith [h 0, h 1]) (Ne.symm h0)
       exact ⟨div_nonneg (h 1) hpos.le, (div_le_one hpos).mpr (by linarith [h 0])⟩⟩
 
@@ -79,8 +79,8 @@ private def triSectorAng (m : ℕ) (hm : 3 ≤ m) (r : Fin m) (z : stdTriangle) 
   ⟨((r.val : ℝ) + (triEdgeParam z : ℝ)) / m, by
     have hmR : (0 : ℝ) < m := Nat.cast_pos.mpr (by omega)
     have hr : (r.val : ℝ) + 1 ≤ (m : ℝ) := by exact_mod_cast r.isLt
-    exact ⟨div_nonneg (add_nonneg (Nat.cast_nonneg _) (triEdgeParam z).2.1) hmR.le,
-      (div_le_one hmR).mpr (by linarith [(triEdgeParam z).2.2])⟩⟩
+    exact ⟨div_nonneg (add_nonneg (Nat.cast_nonneg _) (triEdgeParam z).property.1) hmR.le,
+      (div_le_one hmR).mpr (by linarith [(triEdgeParam z).property.2])⟩⟩
 
 /-- Radial-sector map sending `stdTriangle` onto the `r`-th sector of the closed unit disk,
 mapping side 0 to `diskArc m r`, vertex `v₂` to `0`, and sides 1, 2 to the bounding radii. -/
@@ -91,53 +91,54 @@ private def diskSector (m : ℕ) (hm : 3 ≤ m) (r : Fin m) (z : stdTriangle) :
 private lemma continuous_diskSector (m : ℕ) (hm : 3 ≤ m) (r : Fin m) :
     Continuous (diskSector m hm r) := by
   refine Continuous.subtype_mk (continuous_iff_continuousAt.mpr fun z₀ ↦ ?_) _
-  have hrad_cont : Continuous (fun z : stdTriangle ↦ stdTriBary 0 z.1 + stdTriBary 1 z.1) :=
-    ((continuous_stdTriBary 0).add (continuous_stdTriBary 1)).comp continuous_subtype_val
-  by_cases h0 : stdTriBary 0 z₀.1 + stdTriBary 1 z₀.1 = 0
+  have hrad_cont : Continuous (fun z : stdTriangle ↦ stdTriBary 0 z.val + stdTriBary 1 z.val) :=
+    ((continuous_stdTriBary 0).add (continuous_stdTriBary 1)).comp continuous_subtypeVal
+  by_cases h0 : stdTriBary 0 z₀.val + stdTriBary 1 z₀.val = 0
   · rw [Metric.continuousAt_iff]
     intro ε hε
-    have hmem : {z : stdTriangle | stdTriBary 0 z.1 + stdTriBary 1 z.1 < ε} ∈ 𝓝 z₀ :=
+    have hmem : {z : stdTriangle | stdTriBary 0 z.val + stdTriBary 1 z.val < ε} ∈ 𝓝 z₀ :=
       (isOpen_lt hrad_cont continuous_const).mem_nhds
-        (by change stdTriBary 0 z₀.1 + stdTriBary 1 z₀.1 < ε; rw [h0]; exact hε)
+        (by change stdTriBary 0 z₀.val + stdTriBary 1 z₀.val < ε; rw [h0]; exact hε)
     obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.mp hmem
     refine ⟨δ, hδ, fun z hz ↦ ?_⟩
-    have hval0 : (diskSector m hm r z₀).1 = 0 := by
-      change (diskPolarMap (triRad z₀, triSectorAng m hm r z₀)).1 = 0
+    have hval0 : (diskSector m hm r z₀).val = 0 := by
+      change (diskPolarMap (triRad z₀, triSectorAng m hm r z₀)).val = 0
       rw [diskPolarMap_val]; dsimp only [triRad]; rw [h0, zero_smul]
-    have hval : (diskSector m hm r z).1 =
-        (stdTriBary 0 z.1 + stdTriBary 1 z.1) •
+    have hval : (diskSector m hm r z).val =
+        (stdTriBary 0 z.val + stdTriBary 1 z.val) •
           Complex.exp (2 * Real.pi * Complex.I * ((triSectorAng m hm r z : ℝ) : ℂ)) := by
-      change (diskPolarMap (triRad z, triSectorAng m hm r z)).1 = _
+      change (diskPolarMap (triRad z, triSectorAng m hm r z)).val = _
       rw [diskPolarMap_val]; rfl
     rw [dist_eq_norm]
-    change ‖(diskSector m hm r z).1 - (diskSector m hm r z₀).1‖ < ε
+    change ‖(diskSector m hm r z).val - (diskSector m hm r z₀).val‖ < ε
     rw [hval0, sub_zero, hval, norm_smul,
-      Real.norm_of_nonneg (show 0 ≤ stdTriBary 0 z.1 + stdTriBary 1 z.1 from (triRad z).2.1),
+      Real.norm_of_nonneg (show 0 ≤
+          stdTriBary 0 z.val + stdTriBary 1 z.val from (triRad z).property.1),
       norm_exp_two_pi_I_mul, mul_one]
     exact hball hz
   · let g : stdTriangle → ℂ := fun z ↦
-      (stdTriBary 0 z.1 + stdTriBary 1 z.1) •
+      (stdTriBary 0 z.val + stdTriBary 1 z.val) •
         Complex.exp (2 * Real.pi * Complex.I *
           ((((r.val : ℝ) +
-            stdTriBary 1 z.1 / (stdTriBary 0 z.1 + stdTriBary 1 z.1)) / m : ℝ) : ℂ))
+            stdTriBary 1 z.val / (stdTriBary 0 z.val + stdTriBary 1 z.val)) / m : ℝ) : ℂ))
     have hg_cont : ContinuousAt g z₀ := by
-      have hb1 : ContinuousAt (fun z : stdTriangle ↦ stdTriBary 1 z.1) z₀ :=
-        ((continuous_stdTriBary 1).comp continuous_subtype_val).continuousAt
+      have hb1 : ContinuousAt (fun z : stdTriangle ↦ stdTriBary 1 z.val) z₀ :=
+        ((continuous_stdTriBary 1).comp continuous_subtypeVal).continuousAt
       have hdiv : ContinuousAt (fun z : stdTriangle ↦
-          stdTriBary 1 z.1 / (stdTriBary 0 z.1 + stdTriBary 1 z.1)) z₀ :=
+          stdTriBary 1 z.val / (stdTriBary 0 z.val + stdTriBary 1 z.val)) z₀ :=
         hb1.div hrad_cont.continuousAt h0
       have hang : ContinuousAt (fun z : stdTriangle ↦
           ((((r.val : ℝ) +
-            stdTriBary 1 z.1 / (stdTriBary 0 z.1 + stdTriBary 1 z.1)) / m : ℝ) : ℂ)) z₀ :=
+            stdTriBary 1 z.val / (stdTriBary 0 z.val + stdTriBary 1 z.val)) / m : ℝ) : ℂ)) z₀ :=
         Complex.continuous_ofReal.continuousAt.comp
           ((continuousAt_const.add hdiv).div_const _)
       exact hrad_cont.continuousAt.smul
         (Complex.continuous_exp.continuousAt.comp (continuousAt_const.mul hang))
-    have hopen : IsOpen {z : stdTriangle | stdTriBary 0 z.1 + stdTriBary 1 z.1 ≠ 0} :=
+    have hopen : IsOpen {z : stdTriangle | stdTriBary 0 z.val + stdTriBary 1 z.val ≠ 0} :=
       isOpen_ne.preimage hrad_cont
     refine hg_cont.congr (Filter.eventually_of_mem (hopen.mem_nhds h0) fun z hz ↦ ?_)
-    have hne : stdTriBary 0 z.1 + stdTriBary 1 z.1 ≠ 0 := hz
-    change g z = (diskPolarMap (triRad z, triSectorAng m hm r z)).1
+    have hne : stdTriBary 0 z.val + stdTriBary 1 z.val ≠ 0 := hz
+    change g z = (diskPolarMap (triRad z, triSectorAng m hm r z)).val
     rw [diskPolarMap_val]
     simp only [g, triRad, triSectorAng, triEdgeParam, hne, ↓reduceIte]
 
@@ -148,7 +149,7 @@ private lemma diskSector_side0 (m : ℕ) (hm : 3 ≤ m) (r : Fin m) (s : I) :
   have h0 : stdTriBary 0 (regularPolyParam 3 0 s) = 1 - (s : ℝ) := hb.1
   have h1 : stdTriBary 1 (regularPolyParam 3 0 s) = (s : ℝ) := hb.2.1
   apply Subtype.ext
-  change (diskPolarMap _).1 = diskArc m r s
+  change (diskPolarMap _).val = diskArc m r s
   rw [diskPolarMap_val, diskArc_def]
   simp only [triRad, triSectorAng, triEdgeParam, h0, h1, sub_add_cancel, one_ne_zero, ↓reduceIte,
     div_one, one_smul]
@@ -195,53 +196,53 @@ private lemma diskSector_spoke_glue (m : ℕ) [NeZero m] (hm : 3 ≤ m) (r : Fin
         rfl
 
 private lemma stdTriangle_eq_v2_of_rad_zero {z : stdTriangle}
-    (h0 : stdTriBary 0 z.1 + stdTriBary 1 z.1 = 0) :
+    (h0 : stdTriBary 0 z.val + stdTriBary 1 z.val = 0) :
     z = ⟨regularPolyVertex 3 2, regularPolyVertex_mem_regularPolygon 3 2⟩ := by
-  have h := (mem_stdTriangle_iff z.1).mp z.2
-  have hb0 : stdTriBary 0 z.1 = 0 := by linarith [h 0, h 1]
-  have hb1 : stdTriBary 1 z.1 = 0 := by linarith [h 0, h 1]
-  have hb2 : stdTriBary 2 z.1 = 1 := by linarith [stdTriBary_sum z.1]
+  have h := (mem_stdTriangle_iff z.val).mp z.property
+  have hb0 : stdTriBary 0 z.val = 0 := by linarith [h 0, h 1]
+  have hb1 : stdTriBary 1 z.val = 0 := by linarith [h 0, h 1]
+  have hb2 : stdTriBary 2 z.val = 1 := by linarith [stdTriBary_sum z.val]
   apply Subtype.ext
-  rw [← stdTriBary_reconstruct z.1, hb0, hb1, hb2]; simp
+  rw [← stdTriBary_reconstruct z.val, hb0, hb1, hb2]; simp
 
 private lemma stdTriangle_eq_side1_of_bary0_zero {z : stdTriangle}
-    (h0 : stdTriBary 0 z.1 = 0) :
-    z.1 = regularPolyParam 3 1 ⟨1 - stdTriBary 1 z.1, by
-      have h := (mem_stdTriangle_iff z.1).mp z.2
-      exact ⟨by linarith [h 2, stdTriBary_sum z.1], by linarith [h 1]⟩⟩ := by
-  let s : I := ⟨1 - stdTriBary 1 z.1, by
-    have h := (mem_stdTriangle_iff z.1).mp z.2
-    exact ⟨by linarith [h 2, stdTriBary_sum z.1], by linarith [h 1]⟩⟩
+    (h0 : stdTriBary 0 z.val = 0) :
+    z.val = regularPolyParam 3 1 ⟨1 - stdTriBary 1 z.val, by
+      have h := (mem_stdTriangle_iff z.val).mp z.property
+      exact ⟨by linarith [h 2, stdTriBary_sum z.val], by linarith [h 1]⟩⟩ := by
+  let s : I := ⟨1 - stdTriBary 1 z.val, by
+    have h := (mem_stdTriangle_iff z.val).mp z.property
+    exact ⟨by linarith [h 2, stdTriBary_sum z.val], by linarith [h 1]⟩⟩
   have hb := stdTriBary_regularPolyParam_three 1 s
   have hc0 : stdTriBary 0 (regularPolyParam 3 1 s) = 0 := by simpa using hb.2.2
-  have hc1 : stdTriBary 1 (regularPolyParam 3 1 s) = stdTriBary 1 z.1 := by
+  have hc1 : stdTriBary 1 (regularPolyParam 3 1 s) = stdTriBary 1 z.val := by
     simpa [s] using hb.1
-  have hc2 : stdTriBary 2 (regularPolyParam 3 1 s) = stdTriBary 2 z.1 := by
-    have h1 : stdTriBary 2 (regularPolyParam 3 1 s) = 1 - stdTriBary 1 z.1 := by
+  have hc2 : stdTriBary 2 (regularPolyParam 3 1 s) = stdTriBary 2 z.val := by
+    have h1 : stdTriBary 2 (regularPolyParam 3 1 s) = 1 - stdTriBary 1 z.val := by
       simpa [s] using hb.2.1
-    linarith [stdTriBary_sum z.1]
-  have hL := stdTriBary_reconstruct z.1
+    linarith [stdTriBary_sum z.val]
+  have hL := stdTriBary_reconstruct z.val
   have hR := stdTriBary_reconstruct (regularPolyParam 3 1 s)
   rw [h0] at hL; rw [hc0, hc1, hc2] at hR
   exact hL.symm.trans hR
 
 private lemma stdTriangle_eq_side2_of_bary1_zero {z : stdTriangle}
-    (h1 : stdTriBary 1 z.1 = 0) :
-    z.1 = regularPolyParam 3 2 ⟨stdTriBary 0 z.1, by
-      have h := (mem_stdTriangle_iff z.1).mp z.2
-      exact ⟨h 0, by linarith [h 2, stdTriBary_sum z.1]⟩⟩ := by
-  let s : I := ⟨stdTriBary 0 z.1, by
-    have h := (mem_stdTriangle_iff z.1).mp z.2
-    exact ⟨h 0, by linarith [h 2, stdTriBary_sum z.1]⟩⟩
+    (h1 : stdTriBary 1 z.val = 0) :
+    z.val = regularPolyParam 3 2 ⟨stdTriBary 0 z.val, by
+      have h := (mem_stdTriangle_iff z.val).mp z.property
+      exact ⟨h 0, by linarith [h 2, stdTriBary_sum z.val]⟩⟩ := by
+  let s : I := ⟨stdTriBary 0 z.val, by
+    have h := (mem_stdTriangle_iff z.val).mp z.property
+    exact ⟨h 0, by linarith [h 2, stdTriBary_sum z.val]⟩⟩
   have hb := stdTriBary_regularPolyParam_three 2 s
-  have hc0 : stdTriBary 0 (regularPolyParam 3 2 s) = stdTriBary 0 z.1 := by
+  have hc0 : stdTriBary 0 (regularPolyParam 3 2 s) = stdTriBary 0 z.val := by
     simpa [s] using hb.2.1
   have hc1 : stdTriBary 1 (regularPolyParam 3 2 s) = 0 := by simpa using hb.2.2
-  have hc2 : stdTriBary 2 (regularPolyParam 3 2 s) = stdTriBary 2 z.1 := by
-    have h2 : stdTriBary 2 (regularPolyParam 3 2 s) = 1 - stdTriBary 0 z.1 := by
+  have hc2 : stdTriBary 2 (regularPolyParam 3 2 s) = stdTriBary 2 z.val := by
+    have h2 : stdTriBary 2 (regularPolyParam 3 2 s) = 1 - stdTriBary 0 z.val := by
       simpa [s] using hb.1
-    linarith [stdTriBary_sum z.1]
-  have hL := stdTriBary_reconstruct z.1
+    linarith [stdTriBary_sum z.val]
+  have hL := stdTriBary_reconstruct z.val
   have hR := stdTriBary_reconstruct (regularPolyParam 3 2 s)
   rw [h1] at hL; rw [hc0, hc1, hc2] at hR
   exact hL.symm.trans hR
@@ -265,13 +266,13 @@ private lemma diskSector_surj (m : ℕ) (hm : 3 ≤ m) (w : Metric.closedBall (0
     have hu'_lt : (u' : ℝ) < 1 := by
       by_cases hu1 : (u : ℝ) = 1
       · simp [u', hu1]
-      · exact lt_of_le_of_ne (by simpa [u', hu1] using u.2.2) (by simp [u', hu1])
+      · exact lt_of_le_of_ne (by simpa [u', hu1] using u.property.2) (by simp [u', hu1])
     have hmR : (0 : ℝ) < m := Nat.cast_pos.mpr (by omega)
     let k : ℕ := Nat.floor ((u' : ℝ) * m)
-    have hk_lt : k < m := (Nat.floor_lt (mul_nonneg u'.2.1 hmR.le)).mpr (by nlinarith)
+    have hk_lt : k < m := (Nat.floor_lt (mul_nonneg u'.property.1 hmR.le)).mpr (by nlinarith)
     let r : Fin m := ⟨k, hk_lt⟩
     let t : ℝ := (u' : ℝ) * m - k
-    have ht0 : 0 ≤ t := sub_nonneg.mpr (Nat.floor_le (mul_nonneg u'.2.1 hmR.le))
+    have ht0 : 0 ≤ t := sub_nonneg.mpr (Nat.floor_le (mul_nonneg u'.property.1 hmR.le))
     have ht1 : t ≤ 1 := by linarith [Nat.lt_floor_add_one ((u' : ℝ) * m)]
     let a : ℝ := (ρ : ℝ) * (1 - t)
     let b : ℝ := (ρ : ℝ) * t
@@ -285,9 +286,9 @@ private lemma diskSector_surj (m : ℕ) (hm : 3 ≤ m) (w : Metric.closedBall (0
     have hbz2 : stdTriBary 2 zℂ = c := hbz.2.2
     have hz_mem : zℂ ∈ stdTriangle := (mem_stdTriangle_iff zℂ).mpr fun j ↦ by
       rcases j with ⟨j, hj⟩; interval_cases j
-      · change 0 ≤ stdTriBary 0 zℂ; rw [hbz0]; exact mul_nonneg ρ.2.1 (by linarith)
-      · change 0 ≤ stdTriBary 1 zℂ; rw [hbz1]; exact mul_nonneg ρ.2.1 ht0
-      · change 0 ≤ stdTriBary 2 zℂ; rw [hbz2]; linarith [ρ.2.2]
+      · change 0 ≤ stdTriBary 0 zℂ; rw [hbz0]; exact mul_nonneg ρ.property.1 (by linarith)
+      · change 0 ≤ stdTriBary 1 zℂ; rw [hbz1]; exact mul_nonneg ρ.property.1 ht0
+      · change 0 ≤ stdTriBary 2 zℂ; rw [hbz2]; linarith [ρ.property.2]
     refine ⟨r, ⟨zℂ, hz_mem⟩, ?_⟩
     rw [← hu'_eq]; dsimp only [diskSector]
     congr 1; apply Prod.ext
@@ -302,10 +303,10 @@ private lemma diskSector_surj (m : ℕ) (hm : 3 ≤ m) (w : Metric.closedBall (0
 /-- Spoke-gluing equivalence on `Fin m × stdTriangle` inside a single coned `m`-gon (`3 ≤ m`). -/
 private def spokeStep (m : ℕ) [NeZero m] (x y : Fin m × stdTriangle) : Prop :=
   ∃ (r : Fin m) (s : I),
-    (x.1 = r ∧ x.2.1 = regularPolyParam 3 1 s ∧
-      y.1 = r + 1 ∧ y.2.1 = regularPolyParam 3 2 (unitInterval.symm s)) ∨
-    (x.1 = r ∧ x.2.1 = regularPolyParam 3 2 s ∧
-      y.1 = r - 1 ∧ y.2.1 = regularPolyParam 3 1 (unitInterval.symm s))
+    (x.1 = r ∧ x.2.val = regularPolyParam 3 1 s ∧
+      y.1 = r + 1 ∧ y.2.val = regularPolyParam 3 2 (unitInterval.symm s)) ∨
+    (x.1 = r ∧ x.2.val = regularPolyParam 3 2 s ∧
+      y.1 = r - 1 ∧ y.2.val = regularPolyParam 3 1 (unitInterval.symm s))
 
 private lemma spoke_center_eqv {m : ℕ} [NeZero m] (r₁ r₂ : Fin m) :
     Relation.EqvGen (spokeStep m)
@@ -343,53 +344,53 @@ private lemma diskSector_eq_imp_spoke {m : ℕ} [NeZero m] (hm : 3 ≤ m)
       stdTriangle_eq_v2_of_rad_zero (congrArg Subtype.val hρ2)]
     exact spoke_center_eqv r₁ r₂
   · have hρval :
-        stdTriBary 0 z₁.1 + stdTriBary 1 z₁.1 = stdTriBary 0 z₂.1 + stdTriBary 1 z₂.1 :=
+        stdTriBary 0 z₁.val + stdTriBary 1 z₁.val = stdTriBary 0 z₂.val + stdTriBary 1 z₂.val :=
       congrArg Subtype.val hρ
-    by_cases hρ0 : stdTriBary 0 z₁.1 + stdTriBary 1 z₁.1 = 0
+    by_cases hρ0 : stdTriBary 0 z₁.val + stdTriBary 1 z₁.val = 0
     · rw [stdTriangle_eq_v2_of_rad_zero hρ0,
         stdTriangle_eq_v2_of_rad_zero (hρval.symm.trans hρ0)]
       exact spoke_center_eqv r₁ r₂
-    · have hρ0' : stdTriBary 0 z₂.1 + stdTriBary 1 z₂.1 ≠ 0 := hρval ▸ hρ0
-      have hρpos : 0 < stdTriBary 0 z₁.1 + stdTriBary 1 z₁.1 :=
-        lt_of_le_of_ne (triRad z₁).2.1 (Ne.symm hρ0)
+    · have hρ0' : stdTriBary 0 z₂.val + stdTriBary 1 z₂.val ≠ 0 := hρval ▸ hρ0
+      have hρpos : 0 < stdTriBary 0 z₁.val + stdTriBary 1 z₁.val :=
+        lt_of_le_of_ne (triRad z₁).property.1 (Ne.symm hρ0)
       have hmR : (0 : ℝ) < m := Nat.cast_pos.mpr (by omega)
       set t₁ := (triEdgeParam z₁ : ℝ)
       set t₂ := (triEdgeParam z₂ : ℝ)
-      have ht1_eq : t₁ = stdTriBary 1 z₁.1 / (stdTriBary 0 z₁.1 + stdTriBary 1 z₁.1) := by
+      have ht1_eq : t₁ = stdTriBary 1 z₁.val / (stdTriBary 0 z₁.val + stdTriBary 1 z₁.val) := by
         dsimp only [t₁, triEdgeParam]; simp only [hρ0, ↓reduceIte]
-      have ht2_eq : t₂ = stdTriBary 1 z₂.1 / (stdTriBary 0 z₂.1 + stdTriBary 1 z₂.1) := by
+      have ht2_eq : t₂ = stdTriBary 1 z₂.val / (stdTriBary 0 z₂.val + stdTriBary 1 z₂.val) := by
         dsimp only [t₂, triEdgeParam]; simp only [hρ0', ↓reduceIte]
-      have ht1_mem := (triEdgeParam z₁).2
-      have ht2_mem := (triEdgeParam z₂).2
+      have ht1_mem := (triEdgeParam z₁).property
+      have ht2_mem := (triEdgeParam z₂).property
       have hstep12 : ∀ (hr : r₂ = r₁ + 1) (ht1 : t₁ = 1) (ht2 : t₂ = 0),
           Relation.EqvGen (spokeStep m) (r₁, z₁) (r₂, z₂) := fun hr ht1 ht2 ↦ by
-        have hb1 : stdTriBary 1 z₁.1 = stdTriBary 0 z₁.1 + stdTriBary 1 z₁.1 := by
+        have hb1 : stdTriBary 1 z₁.val = stdTriBary 0 z₁.val + stdTriBary 1 z₁.val := by
           rw [ht1_eq] at ht1; exact (div_eq_one_iff_eq hρ0).mp ht1
-        have ha1 : stdTriBary 0 z₁.1 = 0 := by linarith
-        have hb2 : stdTriBary 1 z₂.1 = 0 := by
+        have ha1 : stdTriBary 0 z₁.val = 0 := by linarith
+        have hb2 : stdTriBary 1 z₂.val = 0 := by
           rw [ht2_eq] at ht2; exact (div_eq_zero_iff.mp ht2).resolve_right hρ0'
-        have ha2 : stdTriBary 0 z₂.1 = stdTriBary 1 z₁.1 := by linarith
-        let s : I := ⟨1 - stdTriBary 1 z₁.1, by
-          have h := (mem_stdTriangle_iff z₁.1).mp z₁.2
-          exact ⟨by linarith [h 2, stdTriBary_sum z₁.1], by linarith [h 1]⟩⟩
-        have hs1 : z₁.1 = regularPolyParam 3 1 s := stdTriangle_eq_side1_of_bary0_zero ha1
-        have hs2 : z₂.1 = regularPolyParam 3 2 (unitInterval.symm s) := by
+        have ha2 : stdTriBary 0 z₂.val = stdTriBary 1 z₁.val := by linarith
+        let s : I := ⟨1 - stdTriBary 1 z₁.val, by
+          have h := (mem_stdTriangle_iff z₁.val).mp z₁.property
+          exact ⟨by linarith [h 2, stdTriBary_sum z₁.val], by linarith [h 1]⟩⟩
+        have hs1 : z₁.val = regularPolyParam 3 1 s := stdTriangle_eq_side1_of_bary0_zero ha1
+        have hs2 : z₂.val = regularPolyParam 3 2 (unitInterval.symm s) := by
           have := stdTriangle_eq_side2_of_bary1_zero hb2
           convert this using 2; apply Subtype.ext; simp [s, unitInterval.coe_symm_eq, ha2]
         exact Relation.EqvGen.rel _ _ ⟨r₁, s, Or.inl ⟨rfl, hs1, hr, hs2⟩⟩
       have hstep21 : ∀ (hr : r₂ = r₁ - 1) (ht1 : t₁ = 0) (ht2 : t₂ = 1),
           Relation.EqvGen (spokeStep m) (r₁, z₁) (r₂, z₂) := fun hr ht1 ht2 ↦ by
-        have hb1 : stdTriBary 1 z₁.1 = 0 := by
+        have hb1 : stdTriBary 1 z₁.val = 0 := by
           rw [ht1_eq] at ht1; exact (div_eq_zero_iff.mp ht1).resolve_right hρ0
-        have hb2 : stdTriBary 1 z₂.1 = stdTriBary 0 z₂.1 + stdTriBary 1 z₂.1 := by
+        have hb2 : stdTriBary 1 z₂.val = stdTriBary 0 z₂.val + stdTriBary 1 z₂.val := by
           rw [ht2_eq] at ht2; exact (div_eq_one_iff_eq hρ0').mp ht2
-        have ha2 : stdTriBary 0 z₂.1 = 0 := by linarith
-        have hb2' : stdTriBary 1 z₂.1 = stdTriBary 0 z₁.1 := by linarith
-        let s : I := ⟨stdTriBary 0 z₁.1, by
-          have h := (mem_stdTriangle_iff z₁.1).mp z₁.2
-          exact ⟨h 0, by linarith [h 2, stdTriBary_sum z₁.1]⟩⟩
-        have hs1 : z₁.1 = regularPolyParam 3 2 s := stdTriangle_eq_side2_of_bary1_zero hb1
-        have hs2 : z₂.1 = regularPolyParam 3 1 (unitInterval.symm s) := by
+        have ha2 : stdTriBary 0 z₂.val = 0 := by linarith
+        have hb2' : stdTriBary 1 z₂.val = stdTriBary 0 z₁.val := by linarith
+        let s : I := ⟨stdTriBary 0 z₁.val, by
+          have h := (mem_stdTriangle_iff z₁.val).mp z₁.property
+          exact ⟨h 0, by linarith [h 2, stdTriBary_sum z₁.val]⟩⟩
+        have hs1 : z₁.val = regularPolyParam 3 2 s := stdTriangle_eq_side2_of_bary1_zero hb1
+        have hs2 : z₂.val = regularPolyParam 3 1 (unitInterval.symm s) := by
           have := stdTriangle_eq_side1_of_bary0_zero ha2
           convert this using 2; apply Subtype.ext; simp [s, unitInterval.coe_symm_eq, hb2']
         exact Relation.EqvGen.rel _ _ ⟨r₁, s, Or.inr ⟨rfl, hs1, hr, hs2⟩⟩
@@ -414,12 +415,12 @@ private lemma diskSector_eq_imp_spoke {m : ℕ} [NeZero m] (hm : 3 ≤ m)
           subst hr
           have ht : t₁ = t₂ := by linarith
           rw [ht1_eq, ht2_eq, hρval] at ht
-          have hb1 : stdTriBary 1 z₁.1 = stdTriBary 1 z₂.1 := (div_left_inj₀ hρ0').mp ht
-          have hb0 : stdTriBary 0 z₁.1 = stdTriBary 0 z₂.1 := by linarith
-          have hb2 : stdTriBary 2 z₁.1 = stdTriBary 2 z₂.1 := by
-            linarith [stdTriBary_sum z₁.1, stdTriBary_sum z₂.1]
+          have hb1 : stdTriBary 1 z₁.val = stdTriBary 1 z₂.val := (div_left_inj₀ hρ0').mp ht
+          have hb0 : stdTriBary 0 z₁.val = stdTriBary 0 z₂.val := by linarith
+          have hb2 : stdTriBary 2 z₁.val = stdTriBary 2 z₂.val := by
+            linarith [stdTriBary_sum z₁.val, stdTriBary_sum z₂.val]
           have hz : z₁ = z₂ := Subtype.ext (by
-            rw [← stdTriBary_reconstruct z₁.1, ← stdTriBary_reconstruct z₂.1,
+            rw [← stdTriBary_reconstruct z₁.val, ← stdTriBary_reconstruct z₂.val,
               hb0, hb1, hb2])
           rw [hz]; exact Relation.EqvGen.refl _
         · have hge : (r₂.val : ℝ) + 1 ≤ (r₁.val : ℝ) := by exact_mod_cast hgt

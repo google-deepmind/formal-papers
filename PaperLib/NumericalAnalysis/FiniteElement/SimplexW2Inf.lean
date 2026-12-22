@@ -63,6 +63,11 @@ interpolation error bound under standard Lean axioms:
   `FiniteElement.norm_w2InfGradRep_sub_le_norm_gradient_sub_const`,
   `FiniteElement.norm_w2InfGradRep_sub_interp_le`,
   `FiniteElement.norm_gradient_sub_simplexLinearInterp_le`.
+
+## References
+
+* Antoine Quiriny, Václav Kučera, Jonathan Lambrechts, Nicolas Moës, Jean-François Remacle, *The
+  Tempered Finite Element Method*, arXiv:2411.17564 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -494,7 +499,7 @@ private noncomputable def extendClosedInterior [NeZero d] {F : Type*} [NormedAdd
   classical
   exact if hx : x ∈ T.closedInterior then
     (denseInducing_inclusion_interior T).extend
-      (fun y : interior T.closedInterior ↦ f y.1) ⟨x, hx⟩
+      (fun y : interior T.closedInterior ↦ f y.val) ⟨x, hx⟩
   else 0
 
 private lemma extendClosedInterior_eq_on_interior [NeZero d] {F : Type*} [NormedAddCommGroup F]
@@ -504,7 +509,7 @@ private lemma extendClosedInterior_eq_on_interior [NeZero d] {F : Type*} [Normed
     extendClosedInterior T f x = f x := by
   have hx_cl : x ∈ T.closedInterior := interior_subset hx
   simp only [extendClosedInterior, hx_cl, ↓reduceDIte]
-  have huc : UniformContinuous (fun y : interior T.closedInterior ↦ f y.1) :=
+  have huc : UniformContinuous (fun y : interior T.closedInterior ↦ f y.val) :=
     uniformContinuousOn_iff_restrict.mp hf
   have heq : (⟨x, hx_cl⟩ : T.closedInterior) =
       Set.inclusion interior_subset (⟨x, hx⟩ : interior T.closedInterior) := rfl
@@ -518,13 +523,13 @@ private lemma continuousOn_extendClosedInterior [NeZero d] {F : Type*} [NormedAd
     {f : EuclideanSpace ℝ (Fin d) → F} (hf : UniformContinuousOn f (interior T.closedInterior)) :
     ContinuousOn (extendClosedInterior T f) T.closedInterior := by
   rw [continuousOn_iff_continuous_domRestrict]
-  have huc : UniformContinuous (fun y : interior T.closedInterior ↦ f y.1) :=
+  have huc : UniformContinuous (fun y : interior T.closedInterior ↦ f y.val) :=
     uniformContinuousOn_iff_restrict.mp hf
   have hcont := (uniformContinuous_uniformly_extend
     (isUniformEmbedding_set_inclusion (interior_subset (s := T.closedInterior))).isUniformInducing
     (denseInducing_inclusion_interior T).dense huc).continuous
   refine hcont.congr fun x ↦ ?_
-  simp [Set.domRestrict, extendClosedInterior, x.2]
+  simp [Set.domRestrict, extendClosedInterior, x.property]
 
 private lemma lipschitzOnWith_extendClosedInterior [NeZero d] {F : Type*} [NormedAddCommGroup F]
     [CompleteSpace F] (T : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) {K : ℝ≥0}
@@ -734,7 +739,7 @@ private lemma norm_gradient_gradInnerW1p_le
     (gradInnerCompCLM v).comp_memLp' (Lp.memLp (TauCeti.Wkp.iteratedGradient 1 u))
   dsimp only [gradInnerW1p]
   rw [TauCeti.W1p.gradient_mk]
-  refine MeasureTheory.Lp.norm_top_le_of_ae_bound (by positivity) ?_
+  refine MeasureTheory.Lp.norm_le_of_ae_bound_top (by positivity) ?_
   filter_upwards [hDv.coeFn_toLp,
     MeasureTheory.Lp.ae_norm_le_norm_top (TauCeti.Wkp.iteratedGradient 1 u)] with x hx hH
   rw [hx]
@@ -1159,7 +1164,7 @@ theorem norm_gradient_sub_const_le_of_w2InfGradRep_le
     ‖TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 u) -
         MeasureTheory.Lp.const ∞
           (volume.restrict (simplexOpenInterior T : Set (EuclideanSpace ℝ (Fin d)))) G‖ ≤ C := by
-  refine MeasureTheory.Lp.norm_top_le_of_ae_bound hC ?_
+  refine MeasureTheory.Lp.norm_le_of_ae_bound_top hC ?_
   filter_upwards [MeasureTheory.Lp.coeFn_sub
       (TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 u))
       (MeasureTheory.Lp.const ∞

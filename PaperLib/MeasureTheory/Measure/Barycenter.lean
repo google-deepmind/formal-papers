@@ -66,25 +66,25 @@ lemma barycenterMeasure_def (Γ : Measure (ProbabilityMeasure X)) :
 theorem barycenterMeasure_apply (Γ : Measure (ProbabilityMeasure X)) {s : Set X}
     (hs : MeasurableSet s) :
     barycenterMeasure Γ s = ∫⁻ ν : ProbabilityMeasure X, (ν : Measure X) s ∂Γ :=
-  Measure.bind_apply hs measurable_subtype_coe.aemeasurable
+  Measure.bind_apply hs measurable_subtypeVal.aemeasurable
 
 /-- Lebesgue integration against `MeasureTheory.Measure.barycenterMeasure`. -/
 theorem lintegral_barycenterMeasure (Γ : Measure (ProbabilityMeasure X)) {f : X → ℝ≥0∞}
     (hf : Measurable f) :
     ∫⁻ x, f x ∂barycenterMeasure Γ =
       ∫⁻ ν : ProbabilityMeasure X, (∫⁻ x, f x ∂(ν : Measure X)) ∂Γ :=
-  Measure.lintegral_bind measurable_subtype_coe.aemeasurable hf.aemeasurable
+  Measure.lintegral_bind measurable_subtypeVal.aemeasurable hf.aemeasurable
 
 @[simp, grind =] theorem barycenterMeasure_dirac (ν : ProbabilityMeasure X) :
     barycenterMeasure (Measure.dirac ν) = (ν : Measure X) :=
-  Measure.dirac_bind measurable_subtype_coe ν
+  Measure.dirac_bind measurable_subtypeVal ν
 
 @[simp, grind =] theorem barycenterMeasure_zero :
     barycenterMeasure (0 : Measure (ProbabilityMeasure X)) = 0 := Measure.bind_zero_left _
 
 @[simp] theorem barycenterMeasure_smul (c : ℝ≥0∞) (Γ : Measure (ProbabilityMeasure X)) :
     barycenterMeasure (c • Γ) = c • barycenterMeasure Γ :=
-  Measure.bind_smul c Γ measurable_subtype_coe.aemeasurable
+  Measure.bind_smul c Γ measurable_subtypeVal.aemeasurable
 
 @[simp] theorem barycenterMeasure_add (Γ₁ Γ₂ : Measure (ProbabilityMeasure X)) :
     barycenterMeasure (Γ₁ + Γ₂) = barycenterMeasure Γ₁ + barycenterMeasure Γ₂ := by
@@ -102,13 +102,13 @@ instance isFiniteMeasure_barycenterMeasure (Γ : Measure (ProbabilityMeasure X))
 /-- The barycenter of a probability measure on `ProbabilityMeasure X` is a probability measure. -/
 instance isProbabilityMeasure_barycenterMeasure (Γ : Measure (ProbabilityMeasure X))
     [IsProbabilityMeasure Γ] : IsProbabilityMeasure (barycenterMeasure Γ) :=
-  isProbabilityMeasure_bind measurable_subtype_coe.aemeasurable
+  isProbabilityMeasure_bind measurable_subtypeVal.aemeasurable
     (Eventually.of_forall fun ν ↦ ν.prop)
 
 /-- The barycenter map `Measure (ProbabilityMeasure X) → Measure X` is Giry-measurable. -/
 @[fun_prop]
 theorem measurable_barycenterMeasure : Measurable (barycenterMeasure (X := X)) :=
-  Measure.measurable_bind' measurable_subtype_coe
+  Measure.measurable_bind' measurable_subtypeVal
 
 end Basic
 
@@ -126,7 +126,7 @@ theorem barycenterMeasure_map_empiricalMeasureOfFintype {n : ℕ}
       ((n + 1 : ℕ) : ℝ≥0∞)⁻¹ * ∑ i : Fin (n + 1), (Q.map (fun x ↦ x i)) s := by
   rw [barycenterMeasure_apply _ hs]
   have hm : Measurable (fun ν : ProbabilityMeasure X ↦ (ν : Measure X) s) :=
-    (Measure.measurable_coe hs).comp measurable_subtype_coe
+    (Measure.measurable_coe hs).comp measurable_subtypeVal
   have hmap : ∫⁻ ν : ProbabilityMeasure X, (ν : Measure X) s
       ∂Q.map TauCeti.Probability.empiricalMeasureOfFintype =
       ∫⁻ x, (TauCeti.Probability.empiricalMeasureOfFintype x : Measure X) s ∂Q :=
@@ -205,12 +205,12 @@ private def lintegralTestBCNN (f : X →ᵇ ℝ≥0) : ProbabilityMeasure X →�
   BoundedContinuousFunction.mkOfBound
     ⟨fun ν : ProbabilityMeasure X ↦ ν.toFiniteMeasure.testAgainstNN f,
       ProbabilityMeasure.continuous_testAgainstNN_eval f⟩
-    (2 * (nndist 0 f : ℝ)) fun ν₁ ν₂ ↦ by
+    (2 * (nnDist 0 f : ℝ)) fun ν₁ ν₂ ↦ by
       have hle : ∀ ν : ProbabilityMeasure X,
-          (ν.toFiniteMeasure.testAgainstNN f : ℝ) ≤ (nndist 0 f : ℝ) := fun ν ↦ by
-        have h1 : (∫⁻ x, (f x : ℝ≥0∞) ∂(ν : Measure X)) ≤ (nndist 0 f : ℝ≥0∞) := by
+          (ν.toFiniteMeasure.testAgainstNN f : ℝ) ≤ (nnDist 0 f : ℝ) := fun ν ↦ by
+        have h1 : (∫⁻ x, (f x : ℝ≥0∞) ∂(ν : Measure X)) ≤ (nnDist 0 f : ℝ≥0∞) := by
           simpa using f.lintegral_le_edist_mul (ν : Measure X)
-        have h2 : ν.toFiniteMeasure.testAgainstNN f ≤ nndist 0 f := by
+        have h2 : ν.toFiniteMeasure.testAgainstNN f ≤ nnDist 0 f := by
           rw [← ENNReal.coe_le_coe]
           have hfin := (f.lintegral_lt_top_of_nnreal (ν : Measure X)).ne
           simpa [FiniteMeasure.testAgainstNN,
@@ -218,7 +218,7 @@ private def lintegralTestBCNN (f : X →ᵇ ℝ≥0) : ProbabilityMeasure X →�
             ENNReal.coe_toNNReal hfin] using h1
         exact_mod_cast h2
       change dist (ν₁.toFiniteMeasure.testAgainstNN f) (ν₂.toFiniteMeasure.testAgainstNN f) ≤
-        2 * (nndist 0 f : ℝ)
+        2 * (nnDist 0 f : ℝ)
       rw [NNReal.dist_eq, abs_le]
       have h0₁ : (0 : ℝ) ≤ (ν₁.toFiniteMeasure.testAgainstNN f : ℝ) := NNReal.coe_nonneg _
       have h0₂ : (0 : ℝ) ≤ (ν₂.toFiniteMeasure.testAgainstNN f : ℝ) := NNReal.coe_nonneg _
@@ -229,7 +229,7 @@ private def lintegralTestBCNN (f : X →ᵇ ℝ≥0) : ProbabilityMeasure X →�
 private def integralTestBCF (f : X →ᵇ ℝ) : ProbabilityMeasure X →ᵇ ℝ :=
   BoundedContinuousFunction.mkOfBound
     ⟨fun ν : ProbabilityMeasure X ↦ ∫ x, f x ∂(ν : Measure X),
-      ProbabilityMeasure.continuous_integral_boundedContinuousFunction f⟩
+      ProbabilityMeasure.continuous_integral f⟩
     (2 * ‖f‖) fun ν₁ ν₂ ↦ by
       have h1 : ‖∫ x, f x ∂(ν₁ : Measure X)‖ ≤ ‖f‖ := f.norm_integral_le_norm (ν₁ : Measure X)
       have h2 : ‖∫ x, f x ∂(ν₂ : Measure X)‖ ≤ ‖f‖ := f.norm_integral_le_norm (ν₂ : Measure X)
@@ -305,7 +305,7 @@ theorem continuous_barycenterProbMeasure [OpensMeasurableSpace (ProbabilityMeasu
         ∫ ν, (integralTestBCF f ν) ∂(Γ : Measure _) := by
     funext Γ; rw [integral_barycenterProbMeasure Γ f]; rfl
   rw [hEq]
-  exact ProbabilityMeasure.continuous_integral_boundedContinuousFunction (integralTestBCF f)
+  exact ProbabilityMeasure.continuous_integral (integralTestBCF f)
 
 /-- Open-neighborhood concentration stability of the barycenter: every weak neighborhood $U$ of
 $\rho \in \mathcal{P}(X)$ contains an open neighborhood $V$ of $\rho$ such that every
@@ -327,13 +327,13 @@ theorem exists_isOpen_barycenter_mem_of_mem_nhds [OpensMeasurableSpace (Probabil
   obtain ⟨I, u, hu, hIuO⟩ := isOpen_pi_iff.mp hO_open (Φ ρ) hρO
   choose ε hε hε_sub using fun f (hf : f ∈ I) ↦ Metric.isOpen_iff.mp (hu f hf).1 (Φ ρ f) (hu f hf).2
   let V : Set (ProbabilityMeasure X) :=
-    ⋂ f : I, {ν : ProbabilityMeasure X | dist (ν.toWeakDualBCNN f.1) (ρ.toWeakDualBCNN f.1) <
-      ε f.1 f.2 / 2}
+    ⋂ f : I, {ν : ProbabilityMeasure X | dist (ν.toWeakDualBCNN f.val) (ρ.toWeakDualBCNN f.val) <
+      ε f.val f.property / 2}
   have hV_open : IsOpen V := isOpen_iInter_of_finite fun f ↦ isOpen_lt
-    (continuous_dist.comp ((ProbabilityMeasure.continuous_testAgainstNN_eval f.1).prodMk
+    (continuous_dist.comp ((ProbabilityMeasure.continuous_testAgainstNN_eval f.val).prodMk
       continuous_const)) continuous_const
   have hρV : ρ ∈ V := mem_iInter.mpr fun f ↦ by
-    simp only [mem_ofPred_eq, dist_self]; exact half_pos (hε f.1 f.2)
+    simp only [mem_ofPred_eq, dist_self]; exact half_pos (hε f.val f.property)
   have hV_sub_W : V ⊆ W := fun ν hν ↦ by
     rw [← hOW]; refine hIuO fun f hf ↦ hε_sub f hf ?_
     exact (mem_iInter.mp hν ⟨f, hf⟩).trans (half_lt_self (hε f hf))

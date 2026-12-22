@@ -62,6 +62,11 @@ and squared norm. All declarations are proved under standard Lean axioms.
   `LocalFieldAnalysis.localVecSobolevSpace_norm_sq_eq_integral`: Hilbert--Sobolev space
   $\mathcal{H}_\ell(K^n)$, unitary Fourier equivalences, contractive embeddings, and explicit
   integral identities.
+
+## References
+
+* Alexandra V. Antoniouk, Anatoly N. Kochubei, *Non-Archimedean Kelvin Transformation*,
+  arXiv:2511.02858 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -318,7 +323,7 @@ noncomputable def ofMem (u : Lp ℂ 2 (localVecHaar K n))
 
 /-- The underlying element of `Lp ℂ 2 (localVecHaar K n)`. -/
 noncomputable def toL2 (u : LocalVecSobolevSpace K n χ hχ ℓ) : Lp ℂ 2 (localVecHaar K n) :=
-  u.val.1
+  u.val.val
 
 /-- `toL2` recovers the input element from `ofMem`. -/
 @[simp, grind =]
@@ -329,7 +334,7 @@ theorem toL2_ofMem (u : Lp ℂ 2 (localVecHaar K n))
 /-- Weighted $L^2_\ell$ membership of the Fourier transform of `u`. -/
 theorem mem_sobolev (u : LocalVecSobolevSpace K n χ hχ ℓ) :
     MemLp (localVecFourierLp K n χ hχ u.toL2 : (Fin n → K) → ℂ) 2
-      (localVecSobolevMeasure K n ℓ) := u.val.2
+      (localVecSobolevMeasure K n ℓ) := u.val.property
 
 /-- The Fourier transform of `u` in the weighted Lebesgue space
 `Lp ℂ 2 (localVecSobolevMeasure K n ℓ)`. -/

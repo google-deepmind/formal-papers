@@ -4,8 +4,11 @@ public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Probability.Distributions.Gamma
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Integral.Prod
@@ -34,7 +37,8 @@ for Banach-space-valued functions, the measure Laplace transform
   `MeasureTheory.laplaceTransform_posConvolution`,
   `MeasureTheory.laplaceTransform_posConvolution_mul`: forward convolution theorem on `(0, ∞)`.
 * `MeasureTheory.laplaceTransform_exp_neg`, `MeasureTheory.laplaceTransform_rpow_mul_exp_neg`,
-  `MeasureTheory.laplaceTransform_gammaPDFReal`, `MeasureTheory.laplaceTransform_pow_mul_exp_neg`:
+  `MeasureTheory.laplaceTransform_gammaPDFReal`, `MeasureTheory.laplaceTransform_gammaPDFReal_nat`,
+  `MeasureTheory.laplaceTransform_pow_mul_exp_neg`:
   Laplace transforms of exponentials, power-exponentials, and Gamma densities.
 * `MeasureTheory.eqOn_zero_of_laplaceTransform_eq_zero`,
   `MeasureTheory.laplaceTransform_injective_of_continuousOn`: Lerch uniqueness for continuous
@@ -42,8 +46,17 @@ for Banach-space-valued functions, the measure Laplace transform
 * `MeasureTheory.measureLaplaceTransform`, `MeasureTheory.measureLaplaceTransform_dirac`,
   `MeasureTheory.measureLaplaceTransform_withDensity`: measure Laplace transform and Dirac/density
   identities.
-* `MeasureTheory.laplaceTransformℂ`, `MeasureTheory.laplaceTransformℂ_eq_fourier_indicator`:
-  complex Laplace transform and its imaginary-axis restriction to the Fourier transform.
+* `MeasureTheory.laplaceTransformℂ`, `MeasureTheory.laplaceTransformℂ_ofReal`,
+  `MeasureTheory.hasDerivAt_laplaceTransformℂ`, `MeasureTheory.laplaceTransformℂ_gammaPDFReal`,
+  `MeasureTheory.laplaceTransformℂ_gammaPDFReal_nat`,
+  `MeasureTheory.laplaceTransformℂ_eq_fourier_indicator`:
+  complex Laplace transform, analytic differentiation, Gamma density transform, and imaginary-axis
+  restriction to the Fourier transform.
+
+## References
+
+* Olga S. Rozanova, *On the solution of the Kolmogorov-Feller equation arising in the model of
+  biological evolution*, arXiv:2305.16010 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -469,6 +482,14 @@ theorem laplaceTransform_gammaPDFReal {a k w : ℝ} (ha : 0 < a) (hk : 0 < k) (h
   rw [Real.div_rpow hk.le hwk.le]
   field_simp [hG, (Real.rpow_pos_of_pos hwk a).ne']
 
+/-- Erlang specialization (`a = n + 1`, `n : ℕ`) of the one-sided real Laplace transform of
+`ProbabilityTheory.gammaPDFReal`. -/
+theorem laplaceTransform_gammaPDFReal_nat (n : ℕ) {k w : ℝ} (hk : 0 < k) (hw : -k < w) :
+    laplaceTransform (ProbabilityTheory.gammaPDFReal ((n + 1 : ℕ) : ℝ) k) w =
+      (k / (w + k)) ^ (n + 1) := by
+  have ha : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := by positivity
+  rw [laplaceTransform_gammaPDFReal ha hk hw, Real.rpow_natCast]
+
 /-- Laplace transform of `x ↦ x ^ n * exp (-(k * x))` for `n : ℕ` and `w + k > 0`. -/
 theorem laplaceTransform_pow_mul_exp_neg (n : ℕ) {k w : ℝ} (hw : -k < w) :
     laplaceTransform (fun x ↦ x ^ n * Real.exp (-(k * x))) w =
@@ -640,7 +661,7 @@ theorem eqOn_zero_of_laplaceTransform_eq_zero {f : ℝ → ℝ} {w₀ : ℝ}
       rw [Real.log_exp, neg_neg]
       have hpos_e : Real.exp (-x) ≠ 0 := (Real.exp_pos _).ne'
       have hpow_e : (Real.exp (-x)) ^ n = Real.exp (-(n * x)) := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+        rw [← Real.exp_natCast_mul]; congr 1; ring
       calc
         Real.exp (-x) * ((Real.exp (-x)) ^ n *
             (Real.exp (-((w₀ + 1) * x)) * f x / Real.exp (-x)))
@@ -879,6 +900,208 @@ def laplaceTransformℂ (f : ℝ → ℂ) (z : ℂ) : ℂ :=
 theorem laplaceTransformℂ_def (f : ℝ → ℂ) (z : ℂ) :
     laplaceTransformℂ f z = ∫ x in Ioi (0 : ℝ), Complex.exp (-(z * x)) * f x := by
   rw [laplaceTransformℂ]
+
+/-- At a real parameter `w : ℝ`, `laplaceTransformℂ` of a real-valued function agrees with
+`laplaceTransform`. -/
+theorem laplaceTransformℂ_ofReal (f : ℝ → ℝ) (w : ℝ) :
+    laplaceTransformℂ (fun x ↦ (f x : ℂ)) (w : ℂ) = ((laplaceTransform f w : ℝ) : ℂ) := by
+  have hl : ((laplaceTransform f w : ℝ) : ℂ) =
+      ∫ x in Ioi (0 : ℝ), ((Real.exp (-(w * x)) * f x : ℝ) : ℂ) := by
+    rw [laplaceTransform_def]
+    simp only [smul_eq_mul]
+    exact (integral_ofReal (f := fun x : ℝ ↦ Real.exp (-(w * x)) * f x)).symm
+  rw [laplaceTransformℂ_def, hl]
+  refine setIntegral_congr_fun measurableSet_Ioi fun x _ ↦ ?_
+  simp only [Complex.ofReal_mul, Complex.ofReal_exp, Complex.ofReal_neg]
+
+/-- Complex differentiation of `laplaceTransformℂ` on the half-plane `{z : ℂ | w₀ < z.re}`
+when `x ↦ Real.exp (-(w₀ * x)) • f x` is integrable on `(0, ∞)`. -/
+theorem hasDerivAt_laplaceTransformℂ {f : ℝ → ℂ} {w₀ : ℝ} {z : ℂ} (hz : w₀ < z.re)
+    (hf : IntegrableOn (fun x ↦ Real.exp (-(w₀ * x)) • f x) (Ioi 0)) :
+    HasDerivAt (laplaceTransformℂ f) (-laplaceTransformℂ (fun x ↦ (x : ℂ) * f x) z) z := by
+  set w₁ := (w₀ + z.re) / 2
+  have hw₀₁ : w₀ < w₁ := by dsimp [w₁]; linarith
+  have hw₁z : w₁ < z.re := by dsimp [w₁]; linarith
+  set δ := (z.re - w₁) / 2
+  have hδ : 0 < δ := by dsimp [δ]; linarith
+  set s := Metric.ball z δ
+  have hs : s ∈ 𝓝 z := Metric.ball_mem_nhds z hδ
+  let F : ℂ → ℝ → ℂ := fun u x ↦ Complex.exp (-(u * (x : ℂ))) * f x
+  let F' : ℂ → ℝ → ℂ := fun u x ↦ (-(x : ℂ) * Complex.exp (-(u * (x : ℂ)))) * f x
+  let bound : ℝ → ℝ := fun x ↦ x * Real.exp (-(w₁ * x)) * ‖f x‖
+  have hF_meas : ∀ᶠ u in 𝓝 z, AEStronglyMeasurable (F u) (volume.restrict (Ioi 0)) := by
+    refine Filter.Eventually.of_forall fun u ↦ ?_
+    have heq : F u = fun x : ℝ ↦
+        Complex.exp (-((u - (w₀ : ℂ)) * (x : ℂ))) • (Real.exp (-(w₀ * x)) • f x) := by
+      ext x
+      dsimp [F]
+      rw [← mul_assoc, Complex.ofReal_exp, ← Complex.exp_add]
+      congr 2
+      push_cast
+      ring
+    rw [heq]
+    have hcont : Continuous fun x : ℝ ↦ Complex.exp (-((u - (w₀ : ℂ)) * (x : ℂ))) := by fun_prop
+    exact hcont.aestronglyMeasurable.smul hf.aestronglyMeasurable
+  have hF_int : Integrable (F z) (volume.restrict (Ioi 0)) := by
+    refine hf.norm.mono' hF_meas.self_of_nhds ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
+    have hx0 : 0 ≤ x := (hx : 0 < x).le
+    have hexp_re : (-(z * (x : ℂ))).re = -(z.re * x) := by simp
+    rw [norm_mul, Complex.norm_exp, hexp_re, norm_smul,
+      Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr (by nlinarith)) (norm_nonneg _)
+  have hF'_meas : AEStronglyMeasurable (F' z) (volume.restrict (Ioi 0)) := by
+    have heq : F' z = fun x : ℝ ↦ (-(x : ℂ)) * F z x := by
+      ext x; dsimp [F, F']; ring
+    rw [heq]
+    exact (Continuous.aestronglyMeasurable (by fun_prop)).mul hF_meas.self_of_nhds
+  have h_bound : ∀ᵐ x ∂(volume.restrict (Ioi 0)), ∀ u ∈ s, ‖F' u x‖ ≤ bound x := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx u hu
+    have hx0 : 0 ≤ x := (hx : 0 < x).le
+    have hu_ge : w₁ ≤ u.re := by
+      have hdist : ‖u - z‖ < δ := by simpa [s, Metric.mem_ball, dist_eq_norm] using hu
+      have habs : |u.re - z.re| ≤ ‖u - z‖ := Complex.abs_re_le_norm (u - z)
+      dsimp [δ] at hdist
+      linarith [(abs_le.mp (habs.trans hdist.le)).1]
+    have hexp_re : (-(u * (x : ℂ))).re = -(u.re * x) := by simp
+    dsimp [F', bound]
+    rw [norm_mul, norm_mul, norm_neg, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_nonneg hx0, Complex.norm_exp, hexp_re]
+    refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+    exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by nlinarith)) hx0
+  have h_bound_int : Integrable bound (volume.restrict (Ioi 0)) := by
+    have h1 := (integrableOn_mul_pow_exp_neg_mul_of_lt hw₀₁ 1 hf).norm
+    refine h1.congr ?_
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
+    have hx0 : 0 ≤ x := (hx : 0 < x).le
+    simp only [bound, pow_one, norm_smul, Real.norm_eq_abs, abs_of_nonneg hx0,
+      abs_of_nonneg (Real.exp_pos _).le, mul_assoc]
+  have h_diff : ∀ᵐ x ∂(volume.restrict (Ioi 0)), ∀ u ∈ s, HasDerivAt (F · x) (F' u x) u := by
+    filter_upwards with x u _
+    have hd : HasDerivAt (fun w : ℂ ↦ -w * (x : ℂ)) (-(x : ℂ)) u := by
+      simpa using ((hasDerivAt_id u).neg.mul_const (x : ℂ))
+    have hF_eq : (fun w : ℂ ↦ F w x) = fun w : ℂ ↦ Complex.exp (-w * (x : ℂ)) * f x := by
+      ext w; dsimp [F]; ring_nf
+    rw [hF_eq]
+    convert (hd.cexp).mul_const (f x) using 1
+    dsimp [F']
+    ring_nf
+  have hres := (hasDerivAt_integral_of_dominated_loc_of_deriv_le hs hF_meas hF_int hF'_meas
+    h_bound h_bound_int h_diff).2
+  have heq_int : ∫ x in Ioi (0 : ℝ), F' z x =
+      -laplaceTransformℂ (fun x ↦ (x : ℂ) * f x) z := by
+    have hfun : (fun x : ℝ ↦ F' z x) =
+        fun x : ℝ ↦ -(Complex.exp (-(z * (x : ℂ))) * ((x : ℂ) * f x)) := by
+      ext x; dsimp [F']; ring
+    simp only [hfun, integral_neg, laplaceTransformℂ_def]
+  have hlhs : (fun u ↦ ∫ x in Ioi (0 : ℝ), F u x) = laplaceTransformℂ f := by
+    ext u
+    rw [laplaceTransformℂ_def]
+  rw [heq_int, hlhs] at hres
+  exact hres
+
+/-- Analytic continuation of the complex one-sided Laplace transform of
+`ProbabilityTheory.gammaPDFReal`: for `0 < a`, `0 < k`, and `-k < z.re`,
+`laplaceTransformℂ (fun x ↦ (ProbabilityTheory.gammaPDFReal a k x : ℂ)) z =`
+`((k : ℂ) / (z + (k : ℂ))) ^ (a : ℂ)`. -/
+theorem laplaceTransformℂ_gammaPDFReal {a k : ℝ} (ha : 0 < a) (hk : 0 < k)
+    (z : ℂ) (hz : -k < z.re) :
+    laplaceTransformℂ (fun x ↦ (ProbabilityTheory.gammaPDFReal a k x : ℂ)) z =
+      ((k : ℂ) / (z + (k : ℂ))) ^ (a : ℂ) := by
+  let U : Set ℂ := {w : ℂ | -k < w.re}
+  have hU_open : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
+  have hU_conn : IsPreconnected U := (convex_halfSpace_re_gt (-k)).isPreconnected
+  let F₁ : ℂ → ℂ := laplaceTransformℂ (fun x ↦ (ProbabilityTheory.gammaPDFReal a k x : ℂ))
+  have hF₁_diff : DifferentiableOn ℂ F₁ U := by
+    intro w hw
+    have hw_re : -k < w.re := hw
+    set w₀ : ℝ := (-k + w.re) / 2
+    have hw₀_gt : -k < w₀ := by dsimp [w₀]; linarith
+    have hw₀_lt : w₀ < w.re := by dsimp [w₀]; linarith
+    have hint_real : IntegrableOn
+        (fun x ↦ Real.exp (-(w₀ * x)) * ProbabilityTheory.gammaPDFReal a k x) (Ioi 0) := by
+      have hkernel : IntegrableOn (fun x : ℝ ↦ x ^ (a - 1) * Real.exp (-((k + w₀) * x)))
+          (Ioi 0) := by
+        simpa only [Real.rpow_one, neg_mul] using
+          (integrableOn_rpow_mul_exp_neg_mul_rpow (p := (1 : ℝ)) (s := a - 1) (b := k + w₀)
+            (by linarith) one_pos (by linarith))
+      refine IntegrableOn.congr_fun (hkernel.const_mul (k ^ a / Real.Gamma a)) (fun x hx ↦ ?_)
+        measurableSet_Ioi
+      have hx0 : 0 < x := hx
+      dsimp only [ProbabilityTheory.gammaPDFReal]
+      rw [ite_eq_left_iff.mpr fun h ↦ absurd hx0.le h]
+      have hexp : Real.exp (-((k + w₀) * x)) =
+          Real.exp (-(w₀ * x)) * Real.exp (-(k * x)) := by
+        rw [← Real.exp_add]
+        congr 1
+        ring
+      rw [hexp]
+      ring
+    have hint_c : IntegrableOn
+        (fun x ↦ Real.exp (-(w₀ * x)) • (ProbabilityTheory.gammaPDFReal a k x : ℂ)) (Ioi 0) := by
+      have heq : (fun x : ℝ ↦ Real.exp (-(w₀ * x)) • (ProbabilityTheory.gammaPDFReal a k x : ℂ)) =
+          fun x ↦ ((Real.exp (-(w₀ * x)) * ProbabilityTheory.gammaPDFReal a k x : ℝ) : ℂ) := by
+        ext x
+        rw [Complex.real_smul, Complex.ofReal_mul]
+      rw [heq]
+      exact hint_real.ofReal
+    exact (hasDerivAt_laplaceTransformℂ hw₀_lt hint_c).differentiableAt.differentiableWithinAt
+  have hF₁_ana : AnalyticOnNhd ℂ F₁ U := hF₁_diff.analyticOnNhd hU_open
+  let F₂ : ℂ → ℂ := fun w ↦ ((k : ℂ) / (w + (k : ℂ))) ^ (a : ℂ)
+  have hF₂_diff : DifferentiableOn ℂ F₂ U := by
+    intro w hw
+    have hre_den : 0 < (w + (k : ℂ)).re := by
+      simp only [U, Set.mem_ofPred_eq] at hw
+      simp only [Complex.add_re, Complex.ofReal_re]
+      linarith
+    have hden_ne : w + (k : ℂ) ≠ 0 := by
+      intro h0
+      rw [h0, Complex.zero_re] at hre_den
+      exact lt_irrefl 0 hre_den
+    have hq_re : 0 < ((k : ℂ) / (w + (k : ℂ))).re := by
+      rw [Complex.div_re, ← add_div]
+      have hnorm : 0 < Complex.normSq (w + (k : ℂ)) := Complex.normSq_pos.mpr hden_ne
+      have hnum : 0 < (k : ℂ).re * (w + (k : ℂ)).re + (k : ℂ).im * (w + (k : ℂ)).im := by
+        simp only [Complex.ofReal_re, Complex.add_re, Complex.ofReal_im, Complex.add_im,
+          zero_mul, add_zero]
+        exact mul_pos hk hre_den
+      exact div_pos hnum hnorm
+    have hq_diff : DifferentiableAt ℂ (fun w' : ℂ ↦ (k : ℂ) / (w' + (k : ℂ))) w :=
+      (differentiableAt_const _).div (differentiableAt_id.add (differentiableAt_const _)) hden_ne
+    exact (hq_diff.cpow_const (Or.inl hq_re)).differentiableWithinAt
+  have hF₂_ana : AnalyticOnNhd ℂ F₂ U := hF₂_diff.analyticOnNhd hU_open
+  have h0_mem : (0 : ℂ) ∈ U := by simp [U, hk]
+  have hfreq : ∃ᶠ w in 𝓝[≠] (0 : ℂ), F₁ w = F₂ w := by
+    have htend : Tendsto (fun n : ℕ ↦ (((1 / ((n : ℝ) + 1) : ℝ)) : ℂ)) atTop (𝓝 (0 : ℂ)) :=
+      (Complex.continuous_ofReal.tendsto 0).comp tendsto_one_div_add_atTop_nhds_zero_nat
+    have hne : ∀ᶠ n : ℕ in atTop, (((1 / ((n : ℝ) + 1) : ℝ)) : ℂ) ≠ 0 := by
+      filter_upwards with n
+      simp only [ne_eq, Complex.ofReal_eq_zero, one_div, inv_eq_zero]
+      positivity
+    rw [frequently_iff_seq_forall]
+    refine ⟨fun n ↦ (((1 / ((n : ℝ) + 1) : ℝ)) : ℂ), ?_, ?_⟩
+    · rw [tendsto_nhdsWithin_iff]
+      exact ⟨htend, hne⟩
+    · intro n
+      set x : ℝ := 1 / ((n : ℝ) + 1)
+      have hx_pos : 0 < x := by dsimp [x]; positivity
+      have hpos : -k < x := by linarith
+      have hreal := laplaceTransform_gammaPDFReal ha hk hpos
+      have hratio_pos : 0 ≤ k / (x + k) := (div_pos hk (by linarith)).le
+      dsimp only [F₁, F₂]
+      rw [laplaceTransformℂ_ofReal, hreal, Complex.ofReal_cpow hratio_pos, Complex.ofReal_div,
+        Complex.ofReal_add]
+  exact hF₁_ana.eqOn_of_preconnected_of_frequently_eq hF₂_ana hU_conn h0_mem hfreq hz
+
+/-- Erlang specialization (`a = n + 1`, `n : ℕ`) of the complex one-sided Laplace transform of
+`ProbabilityTheory.gammaPDFReal`. -/
+theorem laplaceTransformℂ_gammaPDFReal_nat (n : ℕ) {k : ℝ} (hk : 0 < k)
+    (z : ℂ) (hz : -k < z.re) :
+    laplaceTransformℂ
+        (fun x ↦ (ProbabilityTheory.gammaPDFReal ((n + 1 : ℕ) : ℝ) k x : ℂ)) z =
+      ((k : ℂ) / (z + (k : ℂ))) ^ (n + 1) := by
+  have ha : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := by positivity
+  rw [laplaceTransformℂ_gammaPDFReal ha hk z hz, Complex.ofReal_natCast, Complex.cpow_natCast]
 
 /-- Imaginary-axis specialization relating `laplaceTransformℂ` at `z = c + 2π i ξ` to the
 unit-frequency Fourier transform `𝓕` of the exponentially damped causal profile. -/

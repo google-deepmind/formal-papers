@@ -4,7 +4,11 @@ public import PaperLib.Probability.Independence.InfiniteConvolution.Basic
 public import PaperLib.Probability.Independence.KolmogorovMaximal.Basic
 
 import PaperLib.Probability.Independence.KolmogorovMaximal.ThreeSeries
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 import Mathlib.Analysis.PSeries
 
 /-!

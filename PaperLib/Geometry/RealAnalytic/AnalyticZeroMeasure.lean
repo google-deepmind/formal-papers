@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Analysis.Analytic.Uniqueness
 public import PaperLib.Analysis.Analytic.ZeroSet
 public import PaperLib.Geometry.RealAnalytic.AnalyticSet
 public import PaperLib.Geometry.RealAnalytic.OneDim
@@ -10,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
@@ -21,8 +23,8 @@ import Mathlib.Topology.Baire.CompleteMetrizable
 # Inverse-Trigonometric Real-Analyticity and Countable Analytic Zero-Locus Genericity
 
 This module establishes real-analyticity of the square-root and inverse trigonometric/hyperbolic
-functions alongside semianalyticity, nowhere-density, Euclidean Lebesgue nullity, and Baire
-category genericity theorems for countable families of real-analytic zero loci:
+functions alongside one-dimensional discreteness, nowhere-density, Euclidean Lebesgue nullity, and
+Baire category genericity theorems for countable families of real-analytic zero loci:
 
 - **Real-analyticity of square root, inverse trigonometric, and hyperbolic functions**
   (`Real.analyticAt_sqrt`, `Real.analyticOnNhd_sqrt`, `Real.analyticAt_arctan`,
@@ -31,23 +33,25 @@ category genericity theorems for countable families of real-analytic zero loci:
   `Real.analyticAt_arcsin`, `Real.analyticOnNhd_arcsin`, `Real.arcosh_eq_log_add_sqrt`,
   `Real.analyticOnNhd_log_add_sqrt_sub_one`, `Real.analyticOnNhd_arcosh_Ioi`; plus Mathlib's
   `Real.analyticOnNhd_arcosh`).
-- **One-dimensional discreteness, semianalyticity, and compact finiteness**
+- **One-dimensional discreteness, countability, and Lebesgue nullity**
   (`AnalyticOnNhd.isDiscrete_setOf_eq_zero_real`, `AnalyticOnNhd.countable_setOf_eq_zero_real`,
-  `AnalyticOnNhd.volume_setOf_eq_zero_real`, `AnalyticOnNhd.isSemianalytic_setOf_eq_zero_real`,
-  `AnalyticOnNhd.finite_inter_setOf_eq_zero_real`).
+  `AnalyticOnNhd.volume_setOf_eq_zero_real`; global semianalyticity and compact finiteness are
+  provided by TauCeti's `AnalyticOnNhd.isSemianalytic_setOf_eq_zero` and
+  `AnalyticOnNhd.finite_setOf_mem_and_eq_zero_of_isCompact`).
 - **Coordinate, orthant-cylinder, Euclidean Lebesgue nullity, and Baire genericity**
   (`AnalyticOnNhd.volume_setOf_eq_zero_pi_univ`,
   `AnalyticOnNhd.volume_setOf_eq_zero_pi_posOrthant`,
   `AnalyticOnNhd.volume_setOf_eq_zero_euclidean`, `AnalyticOnNhd.ae_ne_zero_restrict_euclidean`,
   `AnalyticOnNhd.isNowhereDense_setOf_eq_zero`, `AnalyticOnNhd.isOpen_setOf_ne_zero`,
-  `AnalyticOnNhd.subset_closure_setOf_ne_zero`, `AnalyticOnNhd.isNowhereDense_setOf_eq_zero_univ`,
-  `AnalyticOnNhd.dense_setOf_ne_zero_univ`, `AnalyticOnNhd.volume_iUnion_setOf_eq_zero_euclidean`,
+  `AnalyticOnNhd.isNowhereDense_setOf_eq_zero_univ`,
+  `AnalyticOnNhd.volume_iUnion_setOf_eq_zero_euclidean`,
   `AnalyticOnNhd.volume_sdiff_iUnion_setOf_eq_zero_euclidean`,
   `AnalyticOnNhd.ae_forall_ne_zero_restrict_euclidean`,
   `AnalyticOnNhd.subset_closure_sdiff_iUnion_setOf_eq_zero`,
   `AnalyticOnNhd.nonempty_sdiff_iUnion_setOf_eq_zero`,
-  `AnalyticOnNhd.dense_compl_iUnion_setOf_eq_zero`), building on
-  `AnalyticOnNhd.interior_setOf_eq_zero_eq_empty`, `AnalyticOnNhd.volume_setOf_eq_zero_pi`, and
+  `AnalyticOnNhd.dense_compl_iUnion_setOf_eq_zero`; nonvanishing density is provided by TauCeti's
+  `AnalyticOnNhd.subset_closure_setOf_ne_zero` and `AnalyticOnNhd.dense_setOf_ne_zero`), building
+  on `AnalyticOnNhd.interior_setOf_eq_zero_eq_empty`, `AnalyticOnNhd.volume_setOf_eq_zero_pi`, and
   `AnalyticOnNhd.measure_setOf_eq_zero`, plus positive
   (`AnalyticOnNhd.volume_unitSphere_euclideanFinTwo_eq_zero`) and sharpness witnesses
   (`AnalyticOnNhd.not_analytic_zeroLocus_Ici_zero`,
@@ -61,14 +65,12 @@ category genericity theorems for countable families of real-analytic zero loci:
   `Real.analyticAt_arcsin`, `Real.analyticOnNhd_arcsin`, `Real.arcosh_eq_log_add_sqrt`,
   `Real.analyticOnNhd_log_add_sqrt_sub_one`, `Real.analyticOnNhd_arcosh_Ioi`.
 - `AnalyticOnNhd.isDiscrete_setOf_eq_zero_real`, `AnalyticOnNhd.countable_setOf_eq_zero_real`,
-  `AnalyticOnNhd.volume_setOf_eq_zero_real`, `AnalyticOnNhd.isSemianalytic_setOf_eq_zero_real`,
-  `AnalyticOnNhd.finite_inter_setOf_eq_zero_real`.
+  `AnalyticOnNhd.volume_setOf_eq_zero_real`.
 - `AnalyticOnNhd.volume_setOf_eq_zero_pi_univ`,
   `AnalyticOnNhd.volume_setOf_eq_zero_pi_posOrthant`,
   `AnalyticOnNhd.volume_setOf_eq_zero_euclidean`, `AnalyticOnNhd.ae_ne_zero_restrict_euclidean`,
   `AnalyticOnNhd.isNowhereDense_setOf_eq_zero`, `AnalyticOnNhd.isOpen_setOf_ne_zero`,
-  `AnalyticOnNhd.subset_closure_setOf_ne_zero`, `AnalyticOnNhd.isNowhereDense_setOf_eq_zero_univ`,
-  `AnalyticOnNhd.dense_setOf_ne_zero_univ`.
+  `AnalyticOnNhd.isNowhereDense_setOf_eq_zero_univ`.
 - `AnalyticOnNhd.volume_iUnion_setOf_eq_zero_euclidean`,
   `AnalyticOnNhd.volume_sdiff_iUnion_setOf_eq_zero_euclidean`,
   `AnalyticOnNhd.ae_forall_ne_zero_restrict_euclidean`,
@@ -78,6 +80,11 @@ category genericity theorems for countable families of real-analytic zero loci:
 - `AnalyticOnNhd.volume_unitSphere_euclideanFinTwo_eq_zero`,
   `AnalyticOnNhd.not_analytic_zeroLocus_Ici_zero`,
   `AnalyticOnNhd.volume_zero_fun_unitBox_finTwo`.
+
+## References
+
+* Greg McShane, *Geodesic intersections and isoxial Fuchsian groups*, arXiv:1709.08958 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -247,27 +254,6 @@ theorem volume_setOf_eq_zero_real {f : ℝ → ℝ} {I : Set ℝ}
     (volume : Measure ℝ) {x ∈ I | f x = 0} = 0 :=
   (hf.countable_setOf_eq_zero_real hI hne).measure_zero volume
 
-/-- The zero locus of a non-identically-zero entire real-analytic function on $\mathbb{R}$ is
-globally semianalytic. -/
-theorem isSemianalytic_setOf_eq_zero_real {f : ℝ → ℝ} (hf : AnalyticOnNhd ℝ f univ)
-    (hne : ∃ x₀ : ℝ, f x₀ ≠ 0) : IsSemianalytic {x : ℝ | f x = 0} := by
-  have hcl : IsClosed {x : ℝ | f x = 0} := hf.isRealAnalyticSet_setOf_eq_zero.isClosed
-  have hne' : ∃ x₀ ∈ (univ : Set ℝ), f x₀ ≠ 0 := by simpa using hne
-  have hdis : IsDiscrete {x : ℝ | f x = 0} := by
-    simpa using hf.isDiscrete_setOf_eq_zero_real isPreconnected_univ hne'
-  exact hcl.isSemianalytic_of_isDiscrete_real hdis
-
-/-- A non-identically-zero entire real-analytic function on $\mathbb{R}$ has only finitely many
-zeros in any compact set $K \subseteq \mathbb{R}$. -/
-theorem finite_inter_setOf_eq_zero_real {f : ℝ → ℝ} {K : Set ℝ} (hf : AnalyticOnNhd ℝ f univ)
-    (hne : ∃ x₀ : ℝ, f x₀ ≠ 0) (hK : IsCompact K) :
-    ({x : ℝ | f x = 0} ∩ K).Finite := by
-  have hcl : IsClosed {x : ℝ | f x = 0} := hf.isRealAnalyticSet_setOf_eq_zero.isClosed
-  have hne' : ∃ x₀ ∈ (univ : Set ℝ), f x₀ ≠ 0 := by simpa using hne
-  have hdis : IsDiscrete {x : ℝ | f x = 0} := by
-    simpa using hf.isDiscrete_setOf_eq_zero_real isPreconnected_univ hne'
-  exact (hK.inter_left hcl).finite (hdis.mono inter_subset_left)
-
 /-! ### Coordinate, Orthant-Cylinder, Euclidean Nullity, and Baire Genericity -/
 
 /-- Global specialization of `AnalyticOnNhd.volume_setOf_eq_zero_pi` to $U = \mathbb{R}^n$. -/
@@ -349,23 +335,6 @@ theorem isOpen_setOf_ne_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
   have hset : {x ∈ U | f x ≠ 0} = U ∩ f ⁻¹' ({0} : Set ℝ)ᶜ := by ext x; simp
   exact hset ▸ hf.continuousOn.isOpen_inter_preimage hU isOpen_compl_singleton
 
-/-- On an open preconnected set $U \subseteq E$, the open nonvanishing locus
-$\{x \in U \mid f(x) \ne 0\}$ of a non-identically-zero real-analytic function is dense in $U$. -/
-theorem subset_closure_setOf_ne_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f : E → ℝ} {U : Set E} (hU : IsOpen U) (hconn : IsPreconnected U)
-    (hf : AnalyticOnNhd ℝ f U) (hne : ∃ x₀ ∈ U, f x₀ ≠ 0) :
-    U ⊆ closure {x ∈ U | f x ≠ 0} := by
-  intro x hxU
-  refine mem_closure_iff.2 fun V hVo hxV ↦ ?_
-  by_contra hdisj
-  rw [not_nonempty_iff_eq_empty] at hdisj
-  have hsub : V ∩ U ⊆ {y ∈ U | f y = 0} := fun y ⟨hyV, hyU⟩ ↦
-    ⟨hyU, by_contra fun hne_y ↦ Set.notMem_empty y (hdisj ▸ ⟨hyV, hyU, hne_y⟩)⟩
-  have hx_int : x ∈ interior {y ∈ U | f y = 0} :=
-    mem_interior.2 ⟨V ∩ U, hsub, hVo.inter hU, hxV, hxU⟩
-  rw [hf.interior_setOf_eq_zero_eq_empty hconn hne] at hx_int
-  exact Set.notMem_empty x hx_int
-
 /-- Globally on a real normed space $E$, the zero locus $\{x \mid f(x) = 0\}$ of a
 non-identically-zero entire real-analytic function is closed and nowhere dense. -/
 theorem isNowhereDense_setOf_eq_zero_univ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -375,17 +344,6 @@ theorem isNowhereDense_setOf_eq_zero_univ {E : Type*} [NormedAddCommGroup E] [No
   obtain ⟨x₀, hfx₀⟩ := hne
   have hx₀_mem : x₀ ∈ {x : E | f x = 0} := huniv ▸ mem_univ x₀
   exact hfx₀ hx₀_mem
-
-/-- Globally on a real normed space $E$, the nonvanishing locus $\{x \mid f(x) \ne 0\}$ of a
-non-identically-zero entire real-analytic function is open and dense in $E$. -/
-theorem dense_setOf_ne_zero_univ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f : E → ℝ} (hf : AnalyticOnNhd ℝ f univ) (hne : ∃ x₀ : E, f x₀ ≠ 0) :
-    Dense {x : E | f x ≠ 0} := by
-  have hne_set : {x : E | f x = 0} ≠ univ := fun huniv ↦ by
-    obtain ⟨x₀, hfx₀⟩ := hne
-    have hx₀_mem : x₀ ∈ {x : E | f x = 0} := huniv ▸ mem_univ x₀
-    exact hfx₀ hx₀_mem
-  simpa [compl_def] using hf.isRealAnalyticSet_setOf_eq_zero.dense_compl_of_ne_univ hne_set
 
 /-- **Countable-union Lebesgue nullity** on `EuclideanSpace ℝ (Fin n)`: the union of the zero
 loci of countably many non-identically-zero real-analytic functions on a preconnected set $U$

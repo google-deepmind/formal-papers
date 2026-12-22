@@ -27,6 +27,11 @@ degree-truncation and restriction helpers needed for the closed-form and Geode d
   `MvPowerSeries.hyperCatalanSeries_eq_of_finite`,
   `MvPowerSeries.eq_hyperCatalanSeries_of_finite_iff`: multivariate generating series, implicit
   functional equation over finite variable types, and uniqueness.
+
+## References
+
+* Tewodros Amdeberhan, Doron Zeilberger, *Proofs Of Three Geode Conjectures*, arXiv:2506.17862
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -202,7 +207,7 @@ theorem coeff_linearVarSum_mul [Semiring R] (F : MvPowerSeries σ R) (d : σ →
     let i := Classical.choose (single_one_mem_degree_one hp'.2)
     have hi : Finsupp.single i 1 = p.1 := Classical.choose_spec (single_one_mem_degree_one hp'.2)
     change i ∈ d.support
-    rw [Finsupp.mem_support_iff, ← hadd, Finsupp.add_apply, ← hi, Finsupp.single_eq_same]
+    rw [Finsupp.mem_support_iff, ← hadd, add_apply, ← hi, Finsupp.single_eq_same]
     omega
   · have hp₁' := Finset.mem_filter.mp hp₁
     have hp₂' := Finset.mem_filter.mp hp₂
@@ -310,7 +315,7 @@ noncomputable def restrictSeries [Semiring R] (s : Finset σ) :
     · rw [Finset.HasAntidiagonal.mem_antidiagonal] at hq
       refine ⟨(Finsupp.embDomain (embSub s) q.1, Finsupp.embDomain (embSub s) q.2), ?_, ?_⟩
       · rw [Finset.HasAntidiagonal.mem_antidiagonal, ← Finsupp.embDomain_add, hq]
-      · ext x <;> exact embSub_apply_coe s _ x.1 x.2
+      · ext x <;> exact embSub_apply_coe s _ x.val x.property
     · have hp' := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
       change coeff p.1 F * coeff p.2 G =
         F (Finsupp.embDomain (embSub s) (p.1.subtypeDomain (· ∈ s))) *
@@ -425,7 +430,7 @@ theorem _root_.Nat.hyperCatalan_eq_sum_support (p : σ → ℕ) {d : σ →₀ �
 /-- Restricting `hyperCatalanSeries p ℕ` to a finite subset `s` gives the Hyper-Catalan series
 for the restricted arity family `fun i : s ↦ p i.1`. -/
 theorem restrictSeries_hyperCatalanSeries (s : Finset σ) (p : σ → ℕ) :
-    restrictSeries s (hyperCatalanSeries p ℕ) = hyperCatalanSeries (fun i : s ↦ p i.1) ℕ := by
+    restrictSeries s (hyperCatalanSeries p ℕ) = hyperCatalanSeries (fun i : s ↦ p i.val) ℕ := by
   classical
   ext e
   induction hn : e.degree using Nat.strong_induction_on generalizing e with
@@ -438,18 +443,18 @@ theorem restrictSeries_hyperCatalanSeries (s : Finset σ) (p : σ → ℕ) :
         mt Finsupp.embDomain_eq_zero.mp he
       rw [coeff_restrictSeries, coeff_hyperCatalanSeries, coeff_hyperCatalanSeries]
       rw [Nat.hyperCatalan_eq_sum_support p hemb_ne,
-        Nat.hyperCatalan_eq_sum_support (fun i : s ↦ p i.1) he, Finsupp.support_embDomain,
+        Nat.hyperCatalan_eq_sum_support (fun i : s ↦ p i.val) he, Finsupp.support_embDomain,
         Finset.sum_map]
       refine Finset.sum_congr rfl fun i hi ↦ ?_
-      have hsub_eq : Finsupp.embDomain (embSub s) e - Finsupp.single i.1 1 =
+      have hsub_eq : Finsupp.embDomain (embSub s) e - Finsupp.single i.val 1 =
           Finsupp.embDomain (embSub s) (e - Finsupp.single i 1) := by
         ext a
         rw [Finsupp.coe_tsub, Pi.sub_apply]
         by_cases ha : a ∈ s
-        · by_cases hia : a = i.1
+        · by_cases hia : a = i.val
           · subst hia
-            rw [Finsupp.single_eq_same, embSub_apply_coe s e i.1 i.2,
-              embSub_apply_coe s _ i.1 i.2, Finsupp.coe_tsub, Pi.sub_apply,
+            rw [Finsupp.single_eq_same, embSub_apply_coe s e i.val i.property,
+              embSub_apply_coe s _ i.val i.property, Finsupp.coe_tsub, Pi.sub_apply,
               Finsupp.single_eq_same]
           · have hne : (⟨a, ha⟩ : s) ≠ i := fun h ↦ hia (congrArg Subtype.val h)
             rw [Finsupp.single_eq_of_ne hia, embSub_apply_coe s e a ha,
@@ -458,23 +463,23 @@ theorem restrictSeries_hyperCatalanSeries (s : Finset σ) (p : σ → ℕ) :
         · have hnot : a ∉ Set.range (embSub s) := by
             rintro ⟨⟨b, hb⟩, rfl⟩
             exact ha hb
-          have hia : a ≠ i.1 := fun h ↦ ha (h ▸ i.2)
+          have hia : a ≠ i.val := fun h ↦ ha (h ▸ i.property)
           rw [Finsupp.single_eq_of_ne hia,
             Finsupp.embDomain_of_notMem_range _ _ _ hnot,
             Finsupp.embDomain_of_notMem_range _ _ _ hnot, tsub_zero]
       have hdeg_lt : (e - Finsupp.single i 1).degree < n := by
         rw [← hn]
         exact degree_sub_single_one_lt hi
-      change coeff (Finsupp.embDomain (embSub s) e - Finsupp.single i.1 1)
-          (hyperCatalanSeries p ℕ ^ p i.1) =
-        coeff (e - Finsupp.single i 1) (hyperCatalanSeries (fun j : s ↦ p j.1) ℕ ^ p i.1)
+      change coeff (Finsupp.embDomain (embSub s) e - Finsupp.single i.val 1)
+          (hyperCatalanSeries p ℕ ^ p i.val) =
+        coeff (e - Finsupp.single i 1) (hyperCatalanSeries (fun j : s ↦ p j.val) ℕ ^ p i.val)
       rw [hsub_eq]
       have hrm : coeff (Finsupp.embDomain (embSub s) (e - Finsupp.single i 1))
-          (hyperCatalanSeries p ℕ ^ p i.1) =
-          coeff (e - Finsupp.single i 1) (restrictSeries s (hyperCatalanSeries p ℕ) ^ p i.1) := by
+          (hyperCatalanSeries p ℕ ^ p i.val) =
+          coeff (e - Finsupp.single i 1) (restrictSeries s (hyperCatalanSeries p ℕ) ^ p i.val) := by
         rw [← coeff_restrictSeries, map_pow]
       rw [hrm]
-      refine coeff_pow_eq_of_le_degree ?_ (p i.1) (e - Finsupp.single i 1) le_rfl
+      refine coeff_pow_eq_of_le_degree ?_ (p i.val) (e - Finsupp.single i 1) le_rfl
       intro u hu
       exact ih u.degree (Nat.lt_of_le_of_lt hu hdeg_lt) u rfl
 

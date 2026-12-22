@@ -24,6 +24,11 @@ to arbitrary finite fiber dimensions by induction.
   selection specializations (`n = 1` with `Fin.append` and `Fin.cons`).
 - `Real.OMinimalStructure.exists_isDefinableFun_choice_sq_lt_sq_witness`: concrete non-vacuity
   witness on `{z : Fin 2 → ℝ | z 0 ^ 2 < z 1 ^ 2}` valid in every o-minimal structure on `ℝ`.
+
+## References
+
+* Dohyun Kim, Hansol Park, Woojoo Shim, *Higher-order interaction model from geometric
+  measurements*, arXiv:2211.13001 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

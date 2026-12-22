@@ -33,6 +33,11 @@ $\psi$-weak topologies on probability measures) with multiple equivalent metrics
   `Topology.MetrizesTopology.of_areEquivalentMetrics`, `Topology.metrizesTopology_dist`:
   compatibility of a distance function `d` with a background topology, filter convergence,
   continuity, first countability, and equivalence invariance.
+
+## References
+
+* Henryk Zähle, *A definition of qualitative robustness for general point estimators, and
+  examples*, arXiv:1406.7711 (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -92,10 +97,10 @@ lemma IsMetricFun.triangle {d : X → X → ℝ} (hd : IsMetricFun d) (x y z : X
 
 /-- Restriction of a metric function to a subtype is a metric function. -/
 theorem IsMetricFun.restrict {d : X → X → ℝ} (hd : IsMetricFun d) (S : Set X) :
-    IsMetricFun (fun x y : S ↦ d x.1 y.1) := by
-  exact ⟨fun x y ↦ hd.nonneg x.1 y.1, fun x ↦ hd.self x.1,
+    IsMetricFun (fun x y : S ↦ d x.val y.val) := by
+  exact ⟨fun x y ↦ hd.nonneg x.val y.val, fun x ↦ hd.self x.val,
     fun _ _ h ↦ Subtype.ext (hd.eq_of_eq_zero h),
-    fun x y ↦ hd.comm x.1 y.1, fun x y z ↦ hd.triangle x.1 y.1 z.1⟩
+    fun x y ↦ hd.comm x.val y.val, fun x y z ↦ hd.triangle x.val y.val z.val⟩
 
 /-- The canonical `dist` of a `MetricSpace` satisfies `Metric.IsMetricFun`. -/
 theorem isMetricFun_dist [MetricSpace X] : IsMetricFun (dist : X → X → ℝ) := by
@@ -151,9 +156,10 @@ lemma AreEquivalentMetrics.trans {d₁ d₂ d₃ : X → X → ℝ}
 
 /-- Restriction of topologically equivalent metrics to a subset remains equivalent. -/
 theorem AreEquivalentMetrics.restrict {d₁ d₂ : X → X → ℝ} (h : AreEquivalentMetrics d₁ d₂)
-    (S : Set X) : AreEquivalentMetrics (fun x y : S ↦ d₁ x.1 y.1) (fun x y : S ↦ d₂ x.1 y.1) := by
-  exact fun x ↦ ⟨fun ε hε ↦ let ⟨δ, hδ, hδr⟩ := (h x.1).1 ε hε; ⟨δ, hδ, fun y hy ↦ hδr y.1 hy⟩,
-    fun ε hε ↦ let ⟨δ, hδ, hδr⟩ := (h x.1).2 ε hε; ⟨δ, hδ, fun y hy ↦ hδr y.1 hy⟩⟩
+    (S : Set X) : AreEquivalentMetrics (fun x y : S ↦ d₁ x.val y.val) (fun x y : S ↦ d₂ x.val y.val)
+      := by
+  exact fun x ↦ ⟨fun ε hε ↦ let ⟨δ, hδ, hδr⟩ := (h x.val).1 ε hε; ⟨δ, hδ, fun y hy ↦ hδr y.val hy⟩,
+    fun ε hε ↦ let ⟨δ, hδ, hδr⟩ := (h x.val).2 ε hε; ⟨δ, hδ, fun y hy ↦ hδr y.val hy⟩⟩
 
 end Metric
 
@@ -231,13 +237,13 @@ theorem MetrizesTopology.continuous_iff {Y : Type*} [TopologicalSpace X] [Topolo
 /-- Restriction of a metrizing distance function metrizes the subspace topology. -/
 theorem MetrizesTopology.restrict [TopologicalSpace X] {d : X → X → ℝ}
     (hd : MetrizesTopology d) (S : Set X) :
-    MetrizesTopology (fun x y : S ↦ d x.1 y.1) := by
+    MetrizesTopology (fun x y : S ↦ d x.val y.val) := by
   refine ⟨hd.isMetricFun.restrict S, fun x s ↦ ?_⟩
   rw [mem_nhds_subtype]
   refine ⟨fun ⟨t, ht, hsub⟩ ↦ ?_, fun ⟨ε, hε, hsub⟩ ↦
-    ⟨{z | d x.1 z < ε}, (hd.mem_nhds_iff).2 ⟨ε, hε, fun _ hz ↦ hz⟩, fun _ hy ↦ hsub _ hy⟩⟩
+    ⟨{z | d x.val z < ε}, (hd.mem_nhds_iff).2 ⟨ε, hε, fun _ hz ↦ hz⟩, fun _ hy ↦ hsub _ hy⟩⟩
   obtain ⟨ε, hε, hball⟩ := (hd.mem_nhds_iff).1 ht
-  exact ⟨ε, hε, fun y hy ↦ hsub (hball y.1 hy)⟩
+  exact ⟨ε, hε, fun y hy ↦ hsub (hball y.val hy)⟩
 
 /-- Any topological space admitting a metrizing distance function is first-countable. -/
 theorem MetrizesTopology.firstCountableTopology [TopologicalSpace X] {d : X → X → ℝ}

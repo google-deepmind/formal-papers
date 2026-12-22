@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.FormalizedPaper.BregmanDivergence
 public import PaperLib.Optimization.FirstOrder.BregmanMirror.Legendre
+public import PaperLib.Optimization.FirstOrder.RelativeSmoothness
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -182,19 +183,24 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 /-! ### Relative `L`-smoothness -/
 
 /-- A potential `f : E → ℝ` is `L`-relatively smooth with respect to a reference potential
-`ω : E → ℝ` on a set `C : Set E` if `f x ≤ f y + ⟪gradient f y, x - y⟫_ℝ + L * D_ω(x, y)` for all
-`x, y ∈ C`. -/
+`ω : E → ℝ` on a set `C : Set E` if `f x ≤ f y + ⟪gradient f y, x - y⟫_ℝ + L * D_ω(x, y)` for
+all `x, y ∈ C` (factored onto the canonical normed-space predicate
+`Optimization.IsRelativelySmoothOn`). -/
 @[expose]
 def IsRelSmoothOn (ω : E → ℝ) (C : Set E) (L : ℝ) (f : E → ℝ) : Prop :=
-  ∀ ⦃x⦄, x ∈ C → ∀ ⦃y⦄, y ∈ C →
-    f x ≤ f y + ⟪gradient f y, x - y⟫_ℝ + L * bregmanDivergence ω x y
+  let _ := ‹CompleteSpace E›
+  _root_.Optimization.IsRelativelySmoothOn C L ω f
 
 /-- Definitional unfolding of `IsRelSmoothOn`. -/
 theorem isRelSmoothOn_def (ω : E → ℝ) (C : Set E) (L : ℝ) (f : E → ℝ) :
     IsRelSmoothOn ω C L f ↔
       ∀ ⦃x⦄, x ∈ C → ∀ ⦃y⦄, y ∈ C →
-        f x ≤ f y + ⟪gradient f y, x - y⟫_ℝ + L * bregmanDivergence ω x y :=
-  Iff.rfl
+        f x ≤ f y + ⟪gradient f y, x - y⟫_ℝ + L * bregmanDivergence ω x y := by
+  change _root_.Optimization.IsRelativelySmoothOn C L ω f ↔ _
+  rw [_root_.Optimization.isRelativelySmoothOn_iff]
+  refine forall₂_congr fun x _ ↦ forall₂_congr fun y _ ↦ ?_
+  rw [gradient, InnerProductSpace.toDual_symm_apply]
+  constructor <;> intro h <;> linarith
 
 /-- `grind`-normal unfolding of `IsRelSmoothOn`. -/
 @[grind =]
@@ -202,58 +208,45 @@ theorem isRelSmoothOn_iff {ω : E → ℝ} {C : Set E} {L : ℝ} {f : E → ℝ}
     IsRelSmoothOn ω C L f ↔
       ∀ ⦃x⦄, x ∈ C → ∀ ⦃y⦄, y ∈ C →
         f x ≤ f y + ⟪gradient f y, x - y⟫_ℝ + L * bregmanDivergence ω x y :=
-  Iff.rfl
-
-private lemma bregmanDivergence_eq_sub_inner_gradient {f : E → ℝ} {y : E}
-    (hf : DifferentiableAt ℝ f y) (x : E) :
-    bregmanDivergence f x y = f x - f y - ⟪gradient f y, x - y⟫_ℝ := by
-  rw [hf.hasGradientAt.hasFDerivAt.bregmanDivergence_eq, InnerProductSpace.toDual_apply_apply]
+  isRelSmoothOn_def ω C L f
 
 /-- Relative `L`-smoothness gives the Bregman divergence domination
 `D_f(x, y) ≤ L * D_ω(x, y)` whenever `f` is differentiable at `y`. -/
 theorem IsRelSmoothOn.bregmanDivergence_le {ω f : E → ℝ} {C : Set E} {L : ℝ}
     (hf : IsRelSmoothOn ω C L f) {x y : E} (hx : x ∈ C) (hy : y ∈ C)
     (hdiff : DifferentiableAt ℝ f y) :
-    bregmanDivergence f x y ≤ L * bregmanDivergence ω x y := by
-  rw [bregmanDivergence_eq_sub_inner_gradient hdiff]
-  linarith [hf hx hy]
+    bregmanDivergence f x y ≤ L * bregmanDivergence ω x y :=
+  let _ := hdiff
+  _root_.Optimization.IsRelativelySmoothOn.bregmanDivergence_le hf hx hy
 
 /-- Increasing the relative smoothness constant preserves `IsRelSmoothOn` when the reference
 Bregman divergence is nonnegative on `C`. -/
 theorem IsRelSmoothOn.mono {ω f : E → ℝ} {C : Set E} {L₁ L₂ : ℝ}
     (hf : IsRelSmoothOn ω C L₁ f) (hL : L₁ ≤ L₂)
     (hω : ∀ ⦃x⦄, x ∈ C → ∀ ⦃y⦄, y ∈ C → 0 ≤ bregmanDivergence ω x y) :
-    IsRelSmoothOn ω C L₂ f := fun _ hx _ hy ↦ by
-  linarith [hf hx hy, mul_le_mul_of_nonneg_right hL (hω hx hy)]
+    IsRelSmoothOn ω C L₂ f :=
+  _root_.Optimization.IsRelativelySmoothOn.mono_of_bregmanDivergence_nonneg hf hL
+    fun _ hx _ hy ↦ hω hx hy
 
 /-- The zero potential is `0`-relatively smooth on any set with respect to any reference potential
 `ω`. -/
 theorem isRelSmoothOn_zero_left (ω : E → ℝ) (C : Set E) :
-    IsRelSmoothOn ω C 0 (0 : E → ℝ) := fun _ _ _ _ ↦ by
-  simp [gradient]
+    IsRelSmoothOn ω C 0 (0 : E → ℝ) :=
+  _root_.Optimization.isRelativelySmoothOn_zero_right C ω
 
 /-- On a convex set `C` where `ω` and `f` are differentiable, `f` is `L`-relatively smooth with
 respect to `ω` if and only if `L * ω - f` is convex on `C`. -/
 theorem isRelSmoothOn_iff_convexOn_sub {ω f : E → ℝ} {C : Set E} {L : ℝ}
     (hC_conv : Convex ℝ C)
     (hω : ∀ x ∈ C, DifferentiableAt ℝ ω x) (hf : ∀ x ∈ C, DifferentiableAt ℝ f x) :
-    IsRelSmoothOn ω C L f ↔ ConvexOn ℝ C (fun x ↦ L * ω x - f x) := by
-  have hdiff : ∀ z ∈ C,
-      HasFDerivWithinAt (fun x ↦ L * ω x - f x)
-        (L • fderiv ℝ ω z - fderiv ℝ f z) C z := fun z hz ↦
-    ((hω z hz).hasFDerivAt.const_mul L |>.sub (hf z hz).hasFDerivAt).hasFDerivWithinAt
-  rw [convexOn_iff_tangent_le_of_hasFDerivWithinAt hC_conv hdiff]
-  refine ⟨fun hrel x hx y hy ↦ ?_, fun htan x hx y hy ↦ ?_⟩
-  · have hle := hrel hx hy
-    rw [bregmanDivergence_def] at hle
-    simp only [sub_apply, smul_apply, smul_eq_mul,
-      (hf y hy).hasGradientAt.hasFDerivAt.fderiv, InnerProductSpace.toDual_apply_apply]
-    linarith
-  · have hle := htan x hx y hy
-    rw [bregmanDivergence_def]
-    simp only [sub_apply, smul_apply, smul_eq_mul,
-      (hf y hy).hasGradientAt.hasFDerivAt.fderiv, InnerProductSpace.toDual_apply_apply] at hle
-    linarith
+    IsRelSmoothOn ω C L f ↔ ConvexOn ℝ C (fun x ↦ L * ω x - f x) :=
+  _root_.Optimization.isRelativelySmoothOn_iff_convexOn_sub hC_conv
+    (fun x hx ↦ (hω x hx).hasFDerivAt) (fun x hx ↦ (hf x hx).hasFDerivAt)
+
+private lemma bregmanDivergence_eq_sub_inner_gradient {f : E → ℝ} {y : E}
+    (hf : DifferentiableAt ℝ f y) (x : E) :
+    bregmanDivergence f x y = f x - f y - ⟪gradient f y, x - y⟫_ℝ := by
+  rw [hf.hasGradientAt.hasFDerivAt.bregmanDivergence_eq, InnerProductSpace.toDual_apply_apply]
 
 /-! ### Restricted Baillon–Haddad local gradient Lipschitzness -/
 
@@ -1094,13 +1087,8 @@ theorem exists_local_hessian_bounds_of_posDef [FiniteDimensional ℝ E] {ω H : 
 `x ↦ (1 / 2) * ‖x‖ ^ 2` is `1`-relatively smooth with respect to itself on `Set.univ`. -/
 theorem isRelSmoothOn_half_norm_sq :
     IsRelSmoothOn (fun x : E ↦ (1 / 2 : ℝ) * ‖x‖ ^ 2) Set.univ 1
-      (fun x : E ↦ (1 / 2 : ℝ) * ‖x‖ ^ 2) := by
-  intro x _ y _
-  have hgrad : gradient (fun z : E ↦ (1 / 2 : ℝ) * ‖z‖ ^ 2) y = y := by
-    simpa using TauCeti.gradient_mul_norm_sq_add (E := E) 1 0 y
-  rw [hgrad, bregmanDivergence_half_norm_sq, one_mul, norm_sub_sq_real, inner_sub_right,
-    real_inner_self_eq_norm_sq, real_inner_comm y x]
-  linarith
+      (fun x : E ↦ (1 / 2 : ℝ) * ‖x‖ ^ 2) :=
+  _root_.Optimization.isRelativelySmoothOn_self_one Set.univ _
 
 end HilbertSpace
 
@@ -1110,17 +1098,11 @@ theorem not_isRelSmoothOn_half_norm_sq_of_lt_one {L : ℝ} (hL : L < 1) :
     ¬ IsRelSmoothOn (fun x : ℝ ↦ (1 / 2 : ℝ) * x ^ 2) Set.univ L
       (fun x : ℝ ↦ (1 / 2 : ℝ) * x ^ 2) := by
   intro hrel
-  have hle := hrel (Set.mem_univ (1 : ℝ)) (Set.mem_univ (0 : ℝ))
-  have hgrad0 : gradient (fun z : ℝ ↦ (1 / 2 : ℝ) * z ^ 2) 0 = 0 := by
-    have hd : HasDerivAt (fun z : ℝ ↦ (1 / 2 : ℝ) * z ^ 2) 0 0 := by
-      simpa using (hasDerivAt_pow 2 (0 : ℝ)).const_mul (1 / 2 : ℝ)
-    exact (by rw [hasGradientAt_iff_hasFDerivAt]; simpa using hd.hasFDerivAt :
-      HasGradientAt (fun z : ℝ ↦ (1 / 2 : ℝ) * z ^ 2) 0 0).gradient
+  have hle := hrel.bregmanDivergence_le (Set.mem_univ (1 : ℝ)) (Set.mem_univ (0 : ℝ)) (by fun_prop)
   have hhalf_eq : (fun z : ℝ ↦ (1 / 2 : ℝ) * z ^ 2) = fun z : ℝ ↦ (1 / 2 : ℝ) * ‖z‖ ^ 2 := by
     ext z; rw [Real.norm_eq_abs, sq_abs]
-  rw [hgrad0, hhalf_eq, bregmanDivergence_half_norm_sq] at hle
-  simp only [sub_zero, inner_zero_left, one_pow, mul_one, norm_zero, zero_pow (by norm_num : 2 ≠ 0),
-    mul_zero, add_zero, norm_one] at hle
+  rw [hhalf_eq, bregmanDivergence_half_norm_sq] at hle
+  norm_num at hle
   linarith
 
 /-- **Negative nontrivial witness**: the quartic potential `x ↦ x ^ 4` on `ℝ` is not
@@ -1128,25 +1110,8 @@ theorem not_isRelSmoothOn_half_norm_sq_of_lt_one {L : ℝ} (hL : L < 1) :
 theorem not_isRelSmoothOn_pow_four_half_sq (L : ℝ) :
     ¬ IsRelSmoothOn (fun x : ℝ ↦ x ^ 2 / 2) Set.univ L (fun x : ℝ ↦ x ^ 4) := by
   intro hrel
-  set x : ℝ := max 1 (|L| + 1)
-  have hx1 : 1 ≤ x := le_max_left _ _
-  have hxL : |L| + 1 ≤ x := le_max_right _ _
-  have hx_pos : 0 < x := by linarith
-  have hle := hrel (Set.mem_univ x) (Set.mem_univ (0 : ℝ))
-  have hgrad0 : gradient (fun z : ℝ ↦ z ^ 4) 0 = 0 := by
-    have hd : HasDerivAt (fun z : ℝ ↦ z ^ 4) 0 0 := by simpa using hasDerivAt_pow 4 (0 : ℝ)
-    have hg : HasGradientAt (fun z : ℝ ↦ z ^ 4) (0 : ℝ) 0 := by
-      rw [hasGradientAt_iff_hasFDerivAt]; simpa using hd.hasFDerivAt
-    exact hg.gradient
-  have hhalf_eq : (fun z : ℝ ↦ z ^ 2 / 2) = fun z : ℝ ↦ (1 / 2 : ℝ) * ‖z‖ ^ 2 := by
-    ext z; rw [Real.norm_eq_abs, sq_abs]; ring
-  rw [hgrad0, hhalf_eq, bregmanDivergence_half_norm_sq] at hle
-  simp only [sub_zero, inner_zero_left, zero_pow (by norm_num : 4 ≠ 0), add_zero, zero_add,
-    Real.norm_eq_abs, sq_abs] at hle
-  have hx2_pos : 0 < x ^ 2 := sq_pos_of_pos hx_pos
-  have hx2_le : x ^ 2 ≤ L / 2 := by nlinarith
-  have hx_le_x2 : x ≤ x ^ 2 := by nlinarith
-  linarith [le_abs_self L]
+  have hhalf : (fun x : ℝ ↦ x ^ 2 / 2) = fun x : ℝ ↦ (1 / 2 : ℝ) * x ^ 2 := by ext x; ring
+  exact _root_.Optimization.not_isRelativelySmoothOn_pow_four_half_sq L (hhalf ▸ hrel)
 
 /-- **Negative nontrivial witness (`1/4 * x ^ 4` vs `1/2 * x ^ 2`)**: on `ℝ`, the quartic potential
 `x ↦ (1 / 4) * x ^ 4` is not `L`-relatively smooth with respect to `x ↦ (1 / 2) * x ^ 2` on
@@ -1155,25 +1120,11 @@ theorem not_isRelSmoothOn_quartic_half_sq (L : ℝ) :
     ¬ IsRelSmoothOn (fun x : ℝ ↦ (1 / 2 : ℝ) * x ^ 2) Set.univ L
       (fun x : ℝ ↦ (1 / 4 : ℝ) * x ^ 4) := by
   intro hrel
-  set x : ℝ := max 1 (2 * |L| + 1)
-  have hx1 : 1 ≤ x := le_max_left _ _
-  have hxL : 2 * |L| + 1 ≤ x := le_max_right _ _
-  have hx_pos : 0 < x := by linarith
-  have hle := hrel (Set.mem_univ x) (Set.mem_univ (0 : ℝ))
-  have hgrad0 : gradient (fun z : ℝ ↦ (1 / 4 : ℝ) * z ^ 4) 0 = 0 := by
-    have hd : HasDerivAt (fun z : ℝ ↦ (1 / 4 : ℝ) * z ^ 4) 0 0 := by
-      simpa using (hasDerivAt_pow 4 (0 : ℝ)).const_mul (1 / 4 : ℝ)
-    exact (by rw [hasGradientAt_iff_hasFDerivAt]; simpa using hd.hasFDerivAt :
-      HasGradientAt (fun z : ℝ ↦ (1 / 4 : ℝ) * z ^ 4) 0 0).gradient
-  have hhalf_eq : (fun z : ℝ ↦ (1 / 2 : ℝ) * z ^ 2) = fun z : ℝ ↦ (1 / 2 : ℝ) * ‖z‖ ^ 2 := by
-    ext z; rw [Real.norm_eq_abs, sq_abs]
-  rw [hgrad0, hhalf_eq, bregmanDivergence_half_norm_sq] at hle
-  simp only [sub_zero, inner_zero_left, zero_pow (by norm_num : 4 ≠ 0), mul_zero, add_zero,
-    zero_add, Real.norm_eq_abs, sq_abs] at hle
-  have hx2_pos : 0 < x ^ 2 := sq_pos_of_pos hx_pos
-  have hx2_le : x ^ 2 ≤ 2 * L := by nlinarith
-  have hx_le_x2 : x ≤ x ^ 2 := by nlinarith
-  linarith [le_abs_self L]
+  have h4 : _root_.Optimization.IsRelativelySmoothOn (Set.univ : Set ℝ) (4 * L)
+      (fun x : ℝ ↦ (1 / 2 : ℝ) * x ^ 2) (fun x : ℝ ↦ x ^ 4) := by
+    simpa [mul_assoc] using
+      _root_.Optimization.IsRelativelySmoothOn.const_mul hrel (by norm_num : (0 : ℝ) ≤ 4)
+  exact _root_.Optimization.not_isRelativelySmoothOn_pow_four_half_sq (4 * L) h4
 
 private lemma strictConvexOn_quarticReg_real :
     StrictConvexOn ℝ Set.univ (fun x : ℝ ↦ (1 / 4 : ℝ) * x ^ 4 + (1 / 2 : ℝ) * x ^ 2) := by

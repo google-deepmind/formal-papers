@@ -83,6 +83,8 @@ decompositions:
   doi:10.1007/978-0-387-74503-9.
 - R. T. Rockafellar, *Convex Analysis*, Princeton University Press, 1970,
   doi:10.1515/9781400873173.
+* Cameron Khanpour, Samuel Talkington, Mathieu Dahan, Daniel K. Molzahn, *Zero-Sum Power Factor
+  Games*, arXiv:2608.20298 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

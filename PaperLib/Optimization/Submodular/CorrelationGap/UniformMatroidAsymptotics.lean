@@ -11,6 +11,7 @@ public import Mathlib.Data.Nat.Choose.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Monotonicity and Stirling Asymptotics of Uniform-Matroid Correlation-Gap Constants
@@ -47,6 +48,11 @@ Poisson limit $\gamma_d = 1 - e^{-d} d^d / d!$:
 * `PaperLib.Optimization.isBigO_inv_limitingCorrelationGapConst_sub_one_add`,
   `PaperLib.Optimization.isBigO_inv_limitingCorrelationGapConst_sub_one`: Stirling asymptotic
   expansions of $\gamma_d^{-1}$.
+
+## References
+
+* Minbo Gao, Zhengfeng Ji, Chenghua Liu, *A Correlation-Gap Bound for Nonlinear Gaussian PCA*,
+  arXiv:2607.15035 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -333,35 +339,29 @@ private theorem abs_exp_sub_one_le {u : ℝ} (hu : |u| ≤ 1 / 2) :
 private theorem abs_log_stirlingRatioTerm_div_le {d : ℕ} (hd : 1 ≤ d) :
     |Real.log (stirlingRatioTerm d / stirlingMainTerm d)| ≤ 2 / (d : ℝ) := by
   have hd0 : (0 : ℝ) < d := Nat.cast_pos.mpr hd
-  have hδ0 : 0 < Real.pi / 2 := by positivity
-  have hδπ : Real.pi / 2 < Real.pi := by linarith [Real.pi_pos]
-  have hs_arg : |((d : ℂ)).arg| ≤ Real.pi - Real.pi / 2 := by
-    rw [← Complex.ofReal_natCast, Complex.arg_ofReal_of_nonneg hd0.le, abs_zero]
-    linarith [Real.pi_pos]
-  have hs0 : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le hδ0 hδπ hs_arg hs0
-  have hnorm_s : ‖(d : ℂ)‖ = (d : ℝ) := by
-    rw [← Complex.ofReal_natCast, Complex.norm_real, Real.norm_of_nonneg hd0.le]
-  have hre_s : ((d : ℂ)).re = (d : ℝ) := Complex.natCast_re d
-  have him_s : ((d : ℂ)).im = 0 := Complex.natCast_im d
+  have hslit : ((d : ℝ) : ℂ) ∈ Complex.slitPlane :=
+    Complex.mem_slitPlane_iff.mpr (Or.inl (by simpa using hd0))
+  have hst_lt : ‖TauCeti.stirlingRemainder (d : ℝ)‖ < 1 / (12 * (d : ℝ)) := by
+    have h := TauCeti.norm_stirlingRemainder_lt hslit
+    rw [Complex.arg_ofReal_of_nonneg hd0.le, zero_div, Real.cos_zero, one_pow, mul_one,
+      Complex.norm_real, Real.norm_of_nonneg hd0.le] at h
+    exact h
+  have hst_re : (TauCeti.stirlingRemainder (d : ℝ)).re =
+      Real.log (Real.Gamma (d : ℝ)) -
+        (((d : ℝ) - 1 / 2) * Real.log (d : ℝ) - (d : ℝ) + Real.log (2 * Real.pi) / 2) := by
+    rw [TauCeti.stirlingRemainder_ofReal hd0, Complex.ofReal_re]
   have hgamma_fac : (d : ℝ) * Real.Gamma (d : ℝ) = (d.factorial : ℝ) := by
     rw [← Real.Gamma_add_one hd0.ne', Real.Gamma_nat_eq_factorial d]
   have hfac_pos : (0 : ℝ) < d.factorial := Nat.cast_pos.mpr (Nat.factorial_pos d)
-  have hgamma_pos : 0 < Real.Gamma (d : ℝ) :=
-    pos_of_mul_pos_right (hgamma_fac.symm ▸ hfac_pos) hd0.le
   have hgamma_eq : Real.Gamma (d : ℝ) = (d.factorial : ℝ) / (d : ℝ) := by
     rw [← hgamma_fac, mul_div_cancel_left₀ _ hd0.ne']
-  have hnorm_gamma : ‖Complex.Gamma (d : ℂ)‖ = (d.factorial : ℝ) / (d : ℝ) := by
-    rw [← Complex.ofReal_natCast, Complex.Gamma_ofReal, Complex.norm_real,
-      Real.norm_of_nonneg hgamma_pos.le, hgamma_eq]
-  have hlog_gamma : Real.log ‖Complex.Gamma (d : ℂ)‖ =
+  have hlog_gamma : Real.log (Real.Gamma (d : ℝ)) =
       Real.log (d.factorial : ℝ) - Real.log (d : ℝ) := by
-    rw [hnorm_gamma, Real.log_div hfac_pos.ne' hd0.ne']
+    rw [hgamma_eq, Real.log_div hfac_pos.ne' hd0.ne']
   have hlog_ratio :
       Real.log (stirlingRatioTerm d / stirlingMainTerm d) =
-        -(Real.log ‖Complex.Gamma (d : ℂ)‖ -
-          ((((d : ℂ)).re - 1 / 2) * Real.log ‖(d : ℂ)‖ - ((d : ℂ)).im * ((d : ℂ)).arg -
-            ((d : ℂ)).re + Real.log (2 * Real.pi) / 2)) := by
+        -(TauCeti.stirlingRemainder (d : ℝ)).re := by
+    rw [hst_re]
     dsimp only [stirlingRatioTerm, stirlingMainTerm]
     have hsqrt_pos : 0 < √(2 * Real.pi * (d : ℝ)) := by positivity
     have hnum_pos : 0 < Real.exp (-(d : ℝ)) * (d : ℝ) ^ d := by positivity
@@ -370,12 +370,12 @@ private theorem abs_log_stirlingRatioTerm_div_le {d : ℕ} (hd : 1 ≤ d) :
       Real.log_mul hnum_pos.ne' hsqrt_pos.ne',
       Real.log_mul (Real.exp_pos _).ne' (pow_pos hd0 d).ne',
       Real.log_exp, Real.log_pow, Real.log_sqrt (by positivity),
-      Real.log_mul (by positivity) hd0.ne', hlog_gamma, hnorm_s, hre_s, him_s]
+      Real.log_mul (by positivity) hd0.ne', hlog_gamma]
     ring
-  have hrhs : 2 / ((1 - Real.cos (Real.pi / 2)) ^ 3 * ‖(d : ℂ)‖) = 2 / (d : ℝ) := by
-    rw [Real.cos_pi_div_two, hnorm_s]; ring
   rw [hlog_ratio, abs_neg]
-  exact hst.trans_eq hrhs
+  have hle : (1 : ℝ) / (12 * (d : ℝ)) ≤ 2 / (d : ℝ) := by
+    rw [div_le_div_iff₀ (by positivity) hd0]; linarith
+  exact (Complex.abs_re_le_norm _).trans (hst_lt.le.trans hle)
 
 private theorem stirling_bounds_of_ge_four {d : ℕ} (hd : 4 ≤ d) :
     stirlingMainTerm d ≤ 1 / 4 ∧

@@ -37,6 +37,11 @@ Foundational results proved under standard Lean axioms (`propext`, `Classical.ch
   construction for `C^2` `α`-quasi-periodic functions.
 - `PeriodicGrating.integral_rayleighExpansion_mul_laplacian_add_sq`: second-order exterior Green
   identity pairing `rayleighExpansion Λ α κ h u` against `(Δ + κ²) φ`.
+
+## References
+
+* Jue Wang, Yujie Wang, Lei Zhang, Enxi Zheng, *Near-field reconstruction of periodic structures
+  with superimposed illumination*, arXiv:2404.07763 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -530,7 +535,7 @@ def sliceFourierAt {Λ α y : ℝ} (hΛ : 0 < Λ) {φ : EuclideanSpace ℝ (Fin 
     obtain ⟨C, hC0, hC⟩ := exists_sliceFourierCoeff_quadratic_bound (y₁ := y) (y₂ := y) hΛ hφ hqp
     have hy : y ∈ Set.uIcc y y := Set.left_mem_uIcc
     refine Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _) (fun n ↦ ?_)
-      ((TauCeti.CircleSobolev.summable_weight (r := -3) (by norm_num)).mul_left (C ^ 2))
+      ((TauCeti.CircleSobolev.summable_weight_iff (r := -3).mpr (by norm_num)).mul_left (C ^ 2))
     have h1 : TauCeti.CircleSobolev.weight (1 / 2 : ℝ) n * ‖sliceFourierCoeff Λ α y φ n‖ ≤
         C * TauCeti.CircleSobolev.weight (-(3 / 2 : ℝ)) n := by
       calc TauCeti.CircleSobolev.weight (1 / 2 : ℝ) n * ‖sliceFourierCoeff Λ α y φ n‖
@@ -1085,7 +1090,8 @@ private lemma tendsto_green_term1 {Λ α κ h R : ℝ} (hΛ : 0 < Λ) (hR : h < 
   refine tendsto_const_nhds.mul ?_
   refine tendsto_tsum_of_dominated_convergence
     (bound := fun n : ℤ ↦ (Cβ * ‖u‖ * Cφ) * TauCeti.CircleSobolev.weight (-(3 / 2 : ℝ)) n)
-    ((TauCeti.CircleSobolev.summable_weight (r := -(3 / 2 : ℝ)) (by norm_num)).mul_left _) ?_ ?_
+    ((TauCeti.CircleSobolev.summable_weight_iff (r := -(3 / 2 : ℝ)).mpr
+      (by norm_num)).mul_left _) ?_ ?_
   · intro n
     have hcont_c : Continuous (fun y₀ : ℝ ↦ sliceFourierCoeff Λ α y₀ φ n) := by
       refine continuous_const.mul ?_
@@ -1168,7 +1174,8 @@ private lemma tendsto_green_term2 {Λ α κ h R : ℝ} (hΛ : 0 < Λ) (hR : h < 
   refine tendsto_const_nhds.mul ?_
   refine tendsto_tsum_of_dominated_convergence
     (bound := fun n : ℤ ↦ (‖u‖ * C₁) * TauCeti.CircleSobolev.weight (-(3 / 2 : ℝ)) n)
-    ((TauCeti.CircleSobolev.summable_weight (r := -(3 / 2 : ℝ)) (by norm_num)).mul_left _) ?_ ?_
+    ((TauCeti.CircleSobolev.summable_weight_iff (r := -(3 / 2 : ℝ)).mpr
+      (by norm_num)).mul_left _) ?_ ?_
   · intro n
     have hcont_c : Continuous (fun y₀ : ℝ ↦
         sliceFourierCoeff Λ α y₀ (Elasticity.planarPartial 1 φ) n) := by

@@ -25,6 +25,11 @@ $$(1 - \|z\|^2) \|H'_{t^4}(z)\| \le 2^{21} \, t^2 \mathrm{Re}\, H_{t^4}(z).$$
 
 * `Complex.norm_deriv_weightHerglotz_le`: $(1 - \|z\|^2) \|H'_{t^4}(z)\| \le 2^{21} t^2
   \mathrm{Re}\, H_{t^4}(z)$.
+
+## References
+
+* Anton Baranov, Michael Hartz, Ilgiz Kayumov, Rachid Zarouf, *Analytic capacities in Besov
+  spaces*, arXiv:2401.00235 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,7 +81,7 @@ private lemma nat_add_one_pow_four_le_two_pow (r : ℕ) :
 private lemma half_lt_log_two : (1 / 2 : ℝ) < Real.log 2 := by
   have hexp : Real.exp (1 / 2 : ℝ) < 2 := by
     have hsq : Real.exp (1 / 2 : ℝ) ^ 2 < 4 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       norm_num
       linarith [Real.exp_one_lt_d9]
     nlinarith [Real.exp_pos (1 / 2 : ℝ)]
@@ -248,12 +253,12 @@ private lemma quadWeightNode_ratio_sub_one_le {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1
       _ = 4 * δ * ((r : ℝ) + 1) := by ring
   have h16δ : 16 * δ ≤ Real.log 2 := (show 16 * δ ≤ 1 / 2 by linarith).trans half_lt_log_two.le
   have hexp_r : Real.exp (4 * δ * (r : ℝ)) ^ 4 ≤ 4 * (d : ℝ) := by
-    rw [← Real.exp_nat_mul, show (4 : ℕ) * (4 * δ * (r : ℝ)) = (16 * δ) * (r : ℝ) by
+    rw [← Real.exp_natCast_mul, show (4 : ℕ) * (4 * δ * (r : ℝ)) = (16 * δ) * (r : ℝ) by
       push_cast; ring]
     calc Real.exp ((16 * δ) * (r : ℝ))
         ≤ Real.exp (Real.log 2 * (r : ℝ)) :=
           Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right h16δ (Nat.cast_nonneg r))
-      _ = (2 : ℝ) ^ r := by rw [mul_comm, Real.exp_nat_mul, Real.exp_log (by norm_num)]
+      _ = (2 : ℝ) ^ r := by rw [mul_comm, Real.exp_natCast_mul, Real.exp_log (by norm_num)]
       _ ≤ 4 * (d : ℝ) := hr_ub
   have hcomb : ((r : ℝ) + 1) * Real.exp (4 * δ * (r : ℝ)) ≤ 8 * Real.sqrt (d : ℝ) := by
     have h4pow : (((r : ℝ) + 1) * Real.exp (4 * δ * (r : ℝ))) ^ 4 ≤

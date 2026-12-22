@@ -10,6 +10,7 @@ import PaperLib.LinearAlgebra.Charpoly.Minpoly
 import PaperLib.LinearAlgebra.Eigenspace.Dual
 import PaperLib.LinearAlgebra.Eigenspace.Transport
 import Mathlib.Analysis.Matrix.Spectrum
+import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 
 /-!
@@ -77,6 +78,11 @@ with the corresponding matrix API (`Matrix`):
   `Matrix.hasSimpleEigenvalue_diagonal_zero_one_one`:
   matrix spectral defectiveness API, invariance laws, Hermitian non-defectiveness, and concrete
   examples.
+
+## References
+
+* Gang Wu, Hong-kui Pang, *On the correction equation of the Jacobi-Davidson method*,
+  arXiv:1510.01073 (2015) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -137,7 +143,7 @@ theorem isDefectiveEigenvalue_iff_exists_jordanChain_two (f : End R M) (μ : R) 
   constructor
   · intro hdef
     have hnotle : ¬ f.maxGenEigenspace μ ≤ f.eigenspace μ := hdef.not_ge
-    rw [IsConcreteLE.not_le_iff_exists] at hnotle
+    rw [not_le_iff_exists_mem_notMem] at hnotle
     obtain ⟨x, hx_max, hx_not_eig⟩ := hnotle
     have hex : ∃ k : ℕ, ((f - μ • (1 : End R M)) ^ k) x = 0 :=
       (f.mem_maxGenEigenspace μ x).mp hx_max
@@ -492,9 +498,9 @@ theorem isSemisimpleEigenvalue_iff (A : Matrix n n R) (μ : R) :
     A.IsSemisimpleEigenvalue μ ↔ Module.End.IsSemisimpleEigenvalue A.toLin' μ :=
   Iff.rfl
 
-private lemma toLin'_sub_smul_one (A : Matrix n n R) (μ : R) :
-    (A - μ • (1 : Matrix n n R)).toLin' =
-      A.toLin' - μ • (1 : Module.End R (n → R)) := by
+private lemma mulVecLin_sub_smul_one (A : Matrix n n R) (μ : R) :
+    (A - μ • (1 : Matrix n n R)).mulVecLin =
+      A.mulVecLin - μ • (1 : Module.End R (n → R)) := by
   ext v i
   simp
 
@@ -505,12 +511,12 @@ theorem isDefectiveEigenvalue_iff_exists_mulVec_sq_eq_zero (A : Matrix n n R) (�
     A.IsDefectiveEigenvalue μ ↔
       ∃ h : n → R, (A - μ • 1) *ᵥ h ≠ 0 ∧ ((A - μ • 1) ^ 2) *ᵥ h = 0 := by
   rw [isDefectiveEigenvalue_iff, Module.End.isDefectiveEigenvalue_iff_exists_jordanChain_two]
-  simp only [← toLin'_sub_smul_one, ← toLin'_pow, toLin'_apply]
+  simp only [toLin'_apply', ← mulVecLin_sub_smul_one, ← mulVecLin_pow, mulVecLin_apply]
 
 private def unitsToLinearEquiv (P : (Matrix n n R)ˣ) : (n → R) ≃ₗ[R] (n → R) :=
   LinearEquiv.ofLinearMap (P : Matrix n n R).toLin' ((P⁻¹ : (Matrix n n R)ˣ) : Matrix n n R).toLin'
-    (by rw [← toLin'_mul, Units.mul_inv, toLin'_one])
-    (by rw [← toLin'_mul, Units.inv_mul, toLin'_one])
+    (by simp only [toLin'_apply', ← mulVecLin_mul, Units.mul_inv, mulVecLin_one])
+    (by simp only [toLin'_apply', ← mulVecLin_mul, Units.inv_mul, mulVecLin_one])
 
 private lemma toLin'_conj_units (P : (Matrix n n R)ˣ) (A : Matrix n n R) :
     ((P : Matrix n n R) * A * (P : Matrix n n R)⁻¹).toLin' =
@@ -556,7 +562,8 @@ theorem hasSimpleEigenvalue_def (A : Matrix n n K) (μ : K) :
 /-- Characterization of `Matrix.HasSimpleEigenvalue` via `Matrix.charpoly`. -/
 theorem hasSimpleEigenvalue_iff (A : Matrix n n K) (μ : K) :
     A.HasSimpleEigenvalue μ ↔ A.charpoly.rootMultiplicity μ = 1 := by
-  rw [hasSimpleEigenvalue_def, Module.End.isSimpleEigenvalue_iff, charpoly_toLin']
+  rw [hasSimpleEigenvalue_def, Module.End.isSimpleEigenvalue_iff, toLin'_apply',
+    charpoly_mulVecLin]
 
 /-- Over a field $K$, $\mu \in K$ is a defective eigenvalue of $A \in M_n(K)$ if and only if the
 geometric multiplicity $\dim_K \ker(A - \mu I)$ is strictly less than the algebraic multiplicity
@@ -567,7 +574,7 @@ theorem isDefectiveEigenvalue_iff_finrank_eigenspace_lt_rootMultiplicity_charpol
       Module.finrank K (Module.End.eigenspace A.toLin' μ) < A.charpoly.rootMultiplicity μ := by
   rw [isDefectiveEigenvalue_iff,
     Module.End.isDefectiveEigenvalue_iff_finrank_eigenspace_lt_rootMultiplicity_charpoly,
-    charpoly_toLin']
+    toLin'_apply', charpoly_mulVecLin]
 
 private lemma dotProductEquiv_conj_toLin'_transpose (A : Matrix n n K) :
     (dotProductEquiv K n).conj Aᵀ.toLin' = A.toLin'.dualMap := by
@@ -620,7 +627,8 @@ theorem IsHermitian.not_isDefectiveEigenvalue {A : Matrix n n 𝕜} (hA : A.IsHe
     rw [← coe_units_inv]
     simpa [U, Unitary.conjStarAlgAut_apply] using hA.spectral_theorem
   rw [hspec, isDefectiveEigenvalue_conj_units, isDefectiveEigenvalue_iff,
-    Module.End.isDefectiveEigenvalue_iff, maxGenEigenspace_toLin'_diagonal_eq_eigenspace]
+    Module.End.isDefectiveEigenvalue_iff, toLin'_apply',
+    maxGenEigenspace_mulVecLin_diagonal_eq_eigenspace]
   exact lt_irrefl _
 
 end Hermitian

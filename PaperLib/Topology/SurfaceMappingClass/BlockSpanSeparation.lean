@@ -51,14 +51,14 @@ private def forwardRayPath {g : PSL(2, ℝ)} (hg : IsHyperbolic g) {c : ℝ → 
           (𝓝[≠] (1 : unitInterval)) atTop := by
         have hnum : Tendsto (fun v : unitInterval ↦ (v : ℝ))
             (𝓝[≠] (1 : unitInterval)) (𝓝 (1 : ℝ)) :=
-          (continuous_subtype_val.tendsto 1).mono_left nhdsWithin_le_nhds
+          (continuous_subtypeVal.tendsto 1).mono_left nhdsWithin_le_nhds
         have hden : Tendsto (fun v : unitInterval ↦ 1 - (v : ℝ))
             (𝓝[≠] (1 : unitInterval)) (𝓝[>] (0 : ℝ)) := by
           rw [tendsto_nhdsWithin_iff]
           refine ⟨?_, ?_⟩
           · have h1 : Tendsto (fun v : unitInterval ↦ 1 - (v : ℝ))
                 (𝓝 (1 : unitInterval)) (𝓝 (1 - 1)) :=
-              tendsto_const_nhds.sub (continuous_subtype_val.tendsto 1)
+              tendsto_const_nhds.sub (continuous_subtypeVal.tendsto 1)
             rw [sub_self] at h1; exact h1.mono_left nhdsWithin_le_nhds
           · filter_upwards [self_mem_nhdsWithin] with v hv1
             exact sub_pos.2 (lt_of_le_of_ne (unitInterval.le_one v) fun h ↦ hv1 (Subtype.ext h))
@@ -76,8 +76,8 @@ private def forwardRayPath {g : PSL(2, ℝ)} (hg : IsHyperbolic g) {c : ℝ → 
             discCoordinate UpperHalfPlane.I (c (t₀ + (v : ℝ) / (1 - (v : ℝ))))) u :=
         (continuous_discCoordinate UpperHalfPlane.I).continuousAt.comp
           (hc_cont.continuousAt.comp (continuousAt_const.add
-            (continuous_subtype_val.continuousAt.div
-              (continuousAt_const.sub continuous_subtype_val.continuousAt) hsub_ne)))
+            (continuous_subtypeVal.continuousAt.div
+              (continuousAt_const.sub continuous_subtypeVal.continuousAt) hsub_ne)))
       refine hcont_at.congr ?_
       filter_upwards [isOpen_ne.mem_nhds hu1] with v hv1
       simp [hv1]
@@ -88,8 +88,8 @@ private theorem forwardRayPath_mem_of_lt_one {g : PSL(2, ℝ)} (hg : IsHyperboli
     forwardRayPath hg hc_cont hc_eq t₀ u ∈ discCoordinate UpperHalfPlane.I '' (c '' Ici t₀) := by
   simp only [forwardRayPath, Path.coe_mk_mk, hu, ↓reduceIte]
   refine ⟨c (t₀ + (u : ℝ) / (1 - (u : ℝ))), ⟨_, ?_, rfl⟩, rfl⟩
-  have h1 : 0 < 1 - (u : ℝ) := sub_pos.2 (lt_of_le_of_ne u.2.2 fun h ↦ hu (Subtype.ext h))
-  have hdiv : 0 ≤ (u : ℝ) / (1 - (u : ℝ)) := div_nonneg u.2.1 h1.le
+  have h1 : 0 < 1 - (u : ℝ) := sub_pos.2 (lt_of_le_of_ne u.property.2 fun h ↦ hu (Subtype.ext h))
+  have hdiv : 0 ≤ (u : ℝ) / (1 - (u : ℝ)) := div_nonneg u.property.1 h1.le
   change t₀ ≤ t₀ + (u : ℝ) / (1 - (u : ℝ)); linarith
 
 private def backwardRayPath {g : PSL(2, ℝ)} (hg : IsHyperbolic g) {c : ℝ → ℍ}
@@ -433,10 +433,10 @@ theorem mem_boundaryLeftHalfPlane_iff_not_of_curveSeparates {g₀ : PSL(2, ℝ)}
             lt_of_le_of_ne (Complex.arg_le_pi v) fun h ↦ by
               linarith [(Complex.arg_eq_pi_iff.1 h).2]⟩
         have hlo : 0 < (1 - (t : ℝ)) * Complex.arg u + (t : ℝ) * Complex.arg v := by
-          nlinarith [t.2.1, t.2.2, min_le_left u.arg v.arg, min_le_right u.arg v.arg,
+          nlinarith [t.property.1, t.property.2, min_le_left u.arg v.arg, min_le_right u.arg v.arg,
             lt_min harg_u.1 harg_v.1]
         have hhi : (1 - (t : ℝ)) * Complex.arg u + (t : ℝ) * Complex.arg v < π := by
-          nlinarith [t.2.1, t.2.2, le_max_left u.arg v.arg, le_max_right u.arg v.arg,
+          nlinarith [t.property.1, t.property.2, le_max_left u.arg v.arg, le_max_right u.arg v.arg,
             max_lt harg_u.2 harg_v.2]
         exact (Real.sin_pos_of_pos_of_lt_pi hlo hhi).ne'
       · have harg_u : -π < Complex.arg u ∧ Complex.arg u < 0 :=
@@ -444,10 +444,10 @@ theorem mem_boundaryLeftHalfPlane_iff_not_of_curveSeparates {g₀ : PSL(2, ℝ)}
         have harg_v : -π < Complex.arg v ∧ Complex.arg v < 0 :=
           ⟨Complex.neg_pi_lt_arg v, Complex.arg_neg_iff.2 hv'⟩
         have hlo : 0 < -((1 - (t : ℝ)) * Complex.arg u + (t : ℝ) * Complex.arg v) := by
-          nlinarith [t.2.1, t.2.2, le_max_left u.arg v.arg, le_max_right u.arg v.arg,
+          nlinarith [t.property.1, t.property.2, le_max_left u.arg v.arg, le_max_right u.arg v.arg,
             max_lt harg_u.2 harg_v.2]
         have hhi : -((1 - (t : ℝ)) * Complex.arg u + (t : ℝ) * Complex.arg v) < π := by
-          nlinarith [t.2.1, t.2.2, min_le_left u.arg v.arg, min_le_right u.arg v.arg,
+          nlinarith [t.property.1, t.property.2, min_le_left u.arg v.arg, min_le_right u.arg v.arg,
             lt_min harg_u.1 harg_v.1]
         have hsin := Real.sin_pos_of_pos_of_lt_pi hlo hhi
         rw [Real.sin_neg] at hsin; linarith
@@ -582,7 +582,7 @@ theorem blockSpan_separates_block_and_outside {g : ℕ} (hg : 2 ≤ g)
       (Or.inl (by linarith))
     by_cases hw0 : (w : ℝ) = 0
     · rw [hw0]; linarith
-    · nlinarith [sub_nonneg.2 w.2.2, lt_of_le_of_ne w.2.1 (Ne.symm hw0)]
+    · nlinarith [sub_nonneg.2 w.property.2, lt_of_le_of_ne w.property.1 (Ne.symm hw0)]
   have hcorn_q₁ : ∀ v : ℕ, 4 * a < v → v < 4 * b →
       affineChordSep (2 * π * ((v : ℝ) - ε) / (4 * g : ℕ))
         (2 * π * ((v : ℝ) + ε) / (4 * g : ℕ)) (q₁ : ℂ) < 0 := fun v hv1 hv2 ↦ by
@@ -620,7 +620,7 @@ theorem blockSpan_separates_block_and_outside {g : ℕ} (hg : 2 ≤ g)
       rw [hw, diskSegment_val, affineChordSep_convex] at h0
       have hp_neg := hcorn_p p hp v hv1 hv2
       have hq_neg := hqC v hv1 hv2
-      nlinarith [u.2.1, u.2.2]
+      nlinarith [u.property.1, u.property.2]
   have hseg_disj_c₀ : ∀ (p q : closedBall (0 : ℂ) 1) {s_bad : ℝ} {S : Set ℝ}
       (hp : p ∈ Set.range (diskChord (4 * g) (4 * (a : ℝ) + ε) (4 * (b : ℝ) - ε)))
       (hqL : affineChordSep θa θb (q : ℂ) ≠ 0)
@@ -639,7 +639,7 @@ theorem blockSpan_separates_block_and_outside {g : ℕ} (hg : 2 ≤ g)
         rw [show u = ⟨0, le_rfl, zero_le_one⟩ from Subtype.ext hu0, diskSegment_zero]
       rw [h0, ← hs_eq] at ht_eq
       exact hs_not (sepSpanCurve_injective hg a b hab hb hneck_ne hε0 hε1 ht_eq ▸ htS)
-    · have hu_pos : 0 < (u : ℝ) := lt_of_le_of_ne u.2.1 (Ne.symm hu0)
+    · have hu_pos : 0 < (u : ℝ) := lt_of_le_of_ne u.property.1 (Ne.symm hu0)
       obtain ⟨δ, z, hzF, hzw⟩ := hc₀_orb (c₀ t) (mem_range_self t)
       have hsub : Disjoint (blockFootprint g a b ε) {diskSegment p q u} :=
         Set.disjoint_singleton_right.2 (hseg_not_F0 p q hp hqL hqC u hu_pos)
@@ -680,8 +680,8 @@ theorem blockSpan_separates_block_and_outside {g : ℕ} (hg : 2 ≤ g)
     have hs := congrArg (fun z : closedBall (0 : ℂ) 1 ↦ affineChordSep θa θb (z : ℂ)) heq
     rw [diskSegment_val, diskSegment_val, affineChordSep_convex, affineChordSep_convex,
       hpA, hpB, mul_zero, mul_zero, zero_add, zero_add] at hs
-    have hu0 : (u : ℝ) = 0 := by nlinarith [u.2.1, v.2.1, hq₁L, hq₂L]
-    have hv0 : (v : ℝ) = 0 := by nlinarith [u.2.1, v.2.1, hq₁L, hq₂L]
+    have hu0 : (u : ℝ) = 0 := by nlinarith [u.property.1, v.property.1, hq₁L, hq₂L]
+    have hv0 : (v : ℝ) = 0 := by nlinarith [u.property.1, v.property.1, hq₁L, hq₂L]
     rw [show u = ⟨0, le_rfl, zero_le_one⟩ from Subtype.ext hu0,
       show v = ⟨0, le_rfl, zero_le_one⟩ from Subtype.ext hv0,
       diskSegment_zero, diskSegment_zero] at heq
@@ -691,13 +691,13 @@ theorem blockSpan_separates_block_and_outside {g : ℕ} (hg : 2 ≤ g)
     rintro _ hF ⟨u, rfl⟩
     have hneg := hF₂_neg _ hF
     rw [diskSegment_val, affineChordSep_convex, hp, mul_zero, zero_add] at hneg
-    nlinarith [u.2.1, hq₁L]
+    nlinarith [u.property.1, hq₁L]
   have hdisj_F1_seg : ∀ (p : closedBall (0 : ℂ) 1), affineChordSep θa θb (p : ℂ) = 0 →
       Disjoint F₁ (Set.range (diskSegment p q₂)) := fun p hp ↦ Set.disjoint_left.2 <| by
     rintro _ hF ⟨u, rfl⟩
     have hpos := hF₁_pos _ hF
     rw [diskSegment_val, affineChordSep_convex, hp, mul_zero, zero_add] at hpos
-    nlinarith [u.2.1, hq₂L]
+    nlinarith [u.property.1, hq₂L]
   have hsep := curveSeparates_of_crossing_witness hg₀ hg₁ hg₂
     (disjoint_fixedPoints_of_not_commute_surfaceGroup hg hneck_ne hγ₁ hnc01)
     (disjoint_fixedPoints_of_not_commute_surfaceGroup hg hneck_ne hγ₂ hnc02)

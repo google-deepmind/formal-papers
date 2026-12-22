@@ -33,6 +33,8 @@ $E_{\mathrm{Q}}(q, Z)$.
   457–459.
 * E. H. Lieb and R. Seiringer, *The Stability of Matter in Quantum Mechanics*, Cambridge University
   Press (2010), Chapter 3.
+* Heinz Siedentop, *On Csanyi's and Arias' Functional for Ground States Energy of Multi-Particle
+  Fermion Systems: Asymptotics*, arXiv:2603.15301 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -129,7 +131,7 @@ private lemma sign_mul_self_eq_one {N : ℕ} (π : Equiv.Perm (Fin N)) :
 
 private lemma prod_split_pair {N : ℕ} {m n : Fin N} (hmn : m ≠ n) (f : Fin N → ℂ) :
     (∏ k : Fin N, f k) =
-      f m * (f n * ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, f r.1) := by
+      f m * (f n * ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, f r.val) := by
   rw [← Finset.mul_prod_erase Finset.univ f (Finset.mem_univ m),
     ← Finset.mul_prod_erase (Finset.univ.erase m) f
       (Finset.mem_erase.mpr ⟨hmn.symm, Finset.mem_univ n⟩)]
@@ -137,8 +139,8 @@ private lemma prod_split_pair {N : ℕ} {m n : Fin N} (hmn : m ≠ n) (f : Fin N
   refine Finset.prod_bij (fun k hk ↦ ⟨k, (Finset.mem_erase.mp (Finset.mem_erase.mp hk).2).1,
       (Finset.mem_erase.mp hk).1⟩) (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun r _ ↦ ⟨r.1, Finset.mem_erase.mpr ⟨r.2.2,
-        Finset.mem_erase.mpr ⟨r.2.1, Finset.mem_univ r.1⟩⟩, rfl⟩)
+      (fun r _ ↦ ⟨r.val, Finset.mem_erase.mpr ⟨r.property.2,
+        Finset.mem_erase.mpr ⟨r.property.1, Finset.mem_univ r.val⟩⟩, rfl⟩)
       (fun _ _ ↦ rfl)
 
 private lemma slater_sq_expand {N q : ℕ} (u : Fin N → SpinSpace R3 q → ℂ)
@@ -199,7 +201,8 @@ private lemma slater_sq_mul_twoBody {N q : ℕ} (u : Fin N → SpinSpace R3 q �
           ((c * (starRingEnd ℂ (u (π m) (p.1 m, p.2 m)) * u (ρ m) (p.1 m, p.2 m)) *
             (starRingEnd ℂ (u (π n) (p.1 n, p.2 n)) * u (ρ n) (p.1 n, p.2 n))) *
             ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n},
-              (starRingEnd ℂ (u (π r.1) (p.1 r.1, p.2 r.1)) * u (ρ r.1) (p.1 r.1, p.2 r.1))) := by
+              (starRingEnd ℂ (u (π r.val) (p.1 r.val, p.2 r.val)) * u (ρ r.val)
+                  (p.1 r.val, p.2 r.val))) := by
   rw [mul_assoc, slater_sq_expand u p, ← mul_assoc, mul_comm c, mul_assoc, Finset.mul_sum]
   congr 1; refine Finset.sum_congr rfl fun π _ ↦ ?_
   rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun ρ _ ↦ ?_
@@ -734,14 +737,15 @@ private lemma slater_potential_split {N q : ℕ} (Z : ℝ)
                 (starRingEnd ℂ (u (π m) (x m, s m)) * u (ρ m) (x m, s m)) *
                 (starRingEnd ℂ (u (π n) (x n, s n)) * u (ρ n) (x n, s n))) *
                 ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n},
-                  (starRingEnd ℂ (u (π r.1) (x r.1, s r.1)) * u (ρ r.1) (x r.1, s r.1))) :=
+                  (starRingEnd ℂ (u (π r.val) (x r.val, s r.val)) * u (ρ r.val)
+                      (x r.val, s r.val))) :=
       funext fun x ↦ slater_sq_mul_twoBody u hmn ((1 / ‖x m - x n‖ : ℝ) : ℂ) (x, s)
     rw [hrew]
     exact (integrable_finsetSum Finset.univ fun π _ ↦
       integrable_finsetSum Finset.univ fun ρ _ ↦
         ((integral_config_twoBody_prod hmn
           (integrable_coulomb_u hu_cd hu_cpt (π m) (ρ m) (π n) (ρ n) (s m) (s n))
-          fun r ↦ integrable_conj_mul_u hu_cd hu_cpt (π r.1) (ρ r.1) (s r.1)).1).const_mul _
+          fun r ↦ integrable_conj_mul_u hu_cd hu_cpt (π r.val) (ρ r.val) (s r.val)).1).const_mul _
         ).const_mul _
   have hslice (s : Fin N → Fin q) :
       (∫ x : CoulombEigenfunction.Config N,
@@ -1058,20 +1062,20 @@ private lemma slater_twoBody_eq {N q : ℕ}
         (starRingEnd ℂ (u (π n) z₂) * u (ρ n) z₂)
     let F (π ρ : Equiv.Perm (Fin N)) (r : {r : Fin N // r ≠ m ∧ r ≠ n})
         (z : SpinSpace R3 q) : ℂ :=
-      starRingEnd ℂ (u (π r.1) z) * u (ρ r.1) z
+      starRingEnd ℂ (u (π r.val) z) * u (ρ r.val) z
     have hG_int (π ρ : Equiv.Perm (Fin N)) (σ τ : Fin q) :=
       integrable_coulomb_u hu_cd hu_cpt (π m) (ρ m) (π n) (ρ n) σ τ
     have hF_int (π ρ : Equiv.Perm (Fin N)) (r : {r : Fin N // r ≠ m ∧ r ≠ n}) (σ : Fin q) :=
-      integrable_conj_mul_u hu_cd hu_cpt (π r.1) (ρ r.1) σ
+      integrable_conj_mul_u hu_cd hu_cpt (π r.val) (ρ r.val) σ
     have hint_pair (π ρ : Equiv.Perm (Fin N)) :
         Integrable (fun p : ManyBodySpinConfig N q ↦
             (((Equiv.Perm.sign π : ℤ) : ℂ) * ((Equiv.Perm.sign ρ : ℤ) : ℂ)) *
               (G π ρ (p.1 m, p.2 m) (p.1 n, p.2 n) *
-                ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, F π ρ r (p.1 r.1, p.2 r.1)))
+                ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, F π ρ r (p.1 r.val, p.2 r.val)))
           (manyBodyMeasure N q) :=
       (integrable_manyBodyMeasure_of_forall fun s ↦
         (integral_config_twoBody_prod hmn (hG_int π ρ (s m) (s n))
-          (fun r ↦ hF_int π ρ r (s r.1))).1).const_mul _
+          (fun r ↦ hF_int π ρ r (s r.val))).1).const_mul _
     have hrew : (fun p : ManyBodySpinConfig N q ↦
         ((1 / ‖p.1 m - p.1 n‖ : ℝ) : ℂ) * starRingEnd ℂ (slaterDeterminant u p) *
           slaterDeterminant u p) =
@@ -1079,7 +1083,7 @@ private lemma slater_twoBody_eq {N q : ℕ}
           ∑ π : Equiv.Perm (Fin N), ∑ ρ : Equiv.Perm (Fin N),
             (((Equiv.Perm.sign π : ℤ) : ℂ) * ((Equiv.Perm.sign ρ : ℤ) : ℂ)) *
               (G π ρ (p.1 m, p.2 m) (p.1 n, p.2 n) *
-                ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, F π ρ r (p.1 r.1, p.2 r.1)) :=
+                ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, F π ρ r (p.1 r.val, p.2 r.val)) :=
       funext fun p ↦ slater_sq_mul_twoBody u hmn ((1 / ‖p.1 m - p.1 n‖ : ℝ) : ℂ) p
     rw [hrew, integral_const_mul,
       integral_finsetSum Finset.univ fun π _ ↦ integrable_finsetSum Finset.univ fun ρ _ ↦
@@ -1089,26 +1093,26 @@ private lemma slater_twoBody_eq {N q : ℕ}
     have hterm (ρ : Equiv.Perm (Fin N)) :
         (∫ p, (((Equiv.Perm.sign π : ℤ) : ℂ) * ((Equiv.Perm.sign ρ : ℤ) : ℂ)) *
             (G π ρ (p.1 m, p.2 m) (p.1 n, p.2 n) *
-              ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, F π ρ r (p.1 r.1, p.2 r.1))
+              ∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, F π ρ r (p.1 r.val, p.2 r.val))
           ∂manyBodyMeasure N q) =
           if ρ = π then (J (π m) (π n) : ℂ)
           else if ρ = π * Equiv.swap m n then -K (π m) (π n) else 0 := by
       rw [integral_const_mul, integral_manyBody_twoBody_prod hmn (hG_int π ρ) (hF_int π ρ),
-        Finset.prod_congr rfl fun r _ ↦ inner_eq_integral_u (hφ_ae (π r.1)) (hφ_ae (ρ r.1))]
+        Finset.prod_congr rfl fun r _ ↦ inner_eq_integral_u (hφ_ae (π r.val)) (hφ_ae (ρ r.val))]
       by_cases hρ1 : ρ = π
       · subst hρ1
-        have hprod1 : (∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, ⟪φ (ρ r.1), φ (ρ r.1)⟫_ℂ) = 1 :=
+        have hprod1 : (∏ r : {r : Fin N // r ≠ m ∧ r ≠ n}, ⟪φ (ρ r.val), φ (ρ r.val)⟫_ℂ) = 1 :=
           Finset.prod_eq_one fun r _ ↦ by
-            rw [inner_self_eq_norm_sq_to_K, hφ_orth.1 (ρ r.1)]; simp
+            rw [inner_self_eq_norm_sq_to_K, hφ_orth.1 (ρ r.val)]; simp
         simp only [↓reduceIte, hprod1, mul_one, sign_mul_self_eq_one, one_mul]
         exact hJ_eq (ρ m) (ρ n)
       · by_cases hρ2 : ρ = π * Equiv.swap m n
         · subst hρ2
           have hprod1 : (∏ r : {r : Fin N // r ≠ m ∧ r ≠ n},
-              ⟪φ (π r.1), φ ((π * Equiv.swap m n) r.1)⟫_ℂ) = 1 :=
+              ⟪φ (π r.val), φ ((π * Equiv.swap m n) r.val)⟫_ℂ) = 1 :=
             Finset.prod_eq_one fun r _ ↦ by
-              simp [Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne r.2.1 r.2.2,
-                inner_self_eq_norm_sq_to_K, hφ_orth.1 (π r.1)]
+              simp [Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne r.property.1 r.property.2,
+                inner_self_eq_norm_sq_to_K, hφ_orth.1 (π r.val)]
           have hsign : ((Equiv.Perm.sign π : ℤ) : ℂ) *
               ((Equiv.Perm.sign (π * Equiv.swap m n) : ℤ) : ℂ) = -1 := by
             rw [map_mul, Equiv.Perm.sign_swap hmn, Units.val_mul, Int.cast_mul, ← mul_assoc,
@@ -1118,7 +1122,7 @@ private lemma slater_twoBody_eq {N q : ℕ}
           simpa [G, Equiv.Perm.mul_apply, Equiv.swap_apply_left, Equiv.swap_apply_right] using
             hK_eq (π m) (π n)
         · simp only [hρ1, hρ2, ↓reduceIte]
-          have hex : ∃ r : {r : Fin N // r ≠ m ∧ r ≠ n}, π r.1 ≠ ρ r.1 := by
+          have hex : ∃ r : {r : Fin N // r ≠ m ∧ r ≠ n}, π r.val ≠ ρ r.val := by
             by_contra hall; push Not at hall
             rcases perm_eq_or_eq_mul_swap_of_eq_on_compl_pair hmn (fun r hr ↦ hall ⟨r, hr⟩) with
               h1 | h2

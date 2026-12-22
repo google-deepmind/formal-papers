@@ -57,6 +57,11 @@ of functions, thin linear independence, and the Cowen–Emerson compactness theo
 * `Matrix.natDiffMatrix`, `Matrix.isThinSolvable_natDiffMatrix_rat`, `Matrix.bezoutThinMatrix`,
   `Matrix.bezoutThinMatrix_compactness_counterexample`, `zmod2UnitOnesFamily`,
   `zmod2UnitOnesFamily_thin_linearIndependent_not_thinlyIndependent`.
+
+## References
+
+* J. Pascal Gollin, Attila Joó, *Matching variables to equations in infinite linear equation
+  systems*, arXiv:2211.12917 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -305,18 +310,21 @@ theorem IsRowThin.exists_thinMulVec_eq_iff_forall_finset {A : Matrix I J K} (hA 
   have hker : LinearMap.ker rowComb ≤ LinearMap.ker rhsComb :=
     hA.ker_rowCombination_le_ker hfin
   let barB : LinearMap.range rowComb →ₗ[K] K :=
-    { toFun := fun y ↦ rhsComb y.2.choose
+    { toFun := fun y ↦ rhsComb y.property.choose
       map_add' := fun y₁ y₂ ↦ by
-        have hzero : rowComb (y₁.2.choose + y₂.2.choose - (y₁ + y₂).2.choose) = 0 := by
-          simp [map_sub, map_add, y₁.2.choose_spec, y₂.2.choose_spec, (y₁ + y₂).2.choose_spec]
-        have hb0 : rhsComb (y₁.2.choose + y₂.2.choose - (y₁ + y₂).2.choose) = 0 :=
+        have hzero : rowComb (y₁.property.choose + y₂.property.choose - (y₁ + y₂).property.choose) =
+          0 := by
+          simp [map_sub, map_add, y₁.property.choose_spec, y₂.property.choose_spec, (y₁ +
+            y₂).property.choose_spec]
+        have hb0 : rhsComb (y₁.property.choose + y₂.property.choose - (y₁ + y₂).property.choose) =
+          0 :=
           LinearMap.mem_ker.mp (hker (LinearMap.mem_ker.mpr hzero))
         rw [map_sub] at hb0
         exact (sub_eq_zero.mp hb0).symm.trans (map_add rhsComb _ _)
       map_smul' := fun a y ↦ by
-        have hzero : rowComb (a • y.2.choose - (a • y).2.choose) = 0 := by
-          simp [map_sub, map_smul, y.2.choose_spec, (a • y).2.choose_spec]
-        have hb0 : rhsComb (a • y.2.choose - (a • y).2.choose) = 0 :=
+        have hzero : rowComb (a • y.property.choose - (a • y).property.choose) = 0 := by
+          simp [map_sub, map_smul, y.property.choose_spec, (a • y).property.choose_spec]
+        have hb0 : rhsComb (a • y.property.choose - (a • y).property.choose) = 0 :=
           LinearMap.mem_ker.mp (hker (LinearMap.mem_ker.mpr hzero))
         rw [map_sub] at hb0
         exact (sub_eq_zero.mp hb0).symm.trans (map_smul rhsComb _ _) }
@@ -324,8 +332,9 @@ theorem IsRowThin.exists_thinMulVec_eq_iff_forall_finset {A : Matrix I J K} (hA 
   have hΦ_row : ∀ c : I →₀ K, Φ (rowComb c) = rhsComb c := fun c ↦ by
     let yc : LinearMap.range rowComb := ⟨rowComb c, LinearMap.mem_range_self rowComb c⟩
     have hcomp : Φ (rowComb c) = barB yc := DFunLike.congr_fun hΦ yc
-    have hzero : rowComb (yc.2.choose - c) = 0 := by simp [map_sub, yc.2.choose_spec, yc]
-    have hb0 : rhsComb (yc.2.choose - c) = 0 :=
+    have hzero : rowComb (yc.property.choose - c) = 0 := by
+      simp [map_sub, yc.property.choose_spec, yc]
+    have hb0 : rhsComb (yc.property.choose - c) = 0 :=
       LinearMap.mem_ker.mp (hker (LinearMap.mem_ker.mpr hzero))
     rw [map_sub] at hb0
     exact hcomp.trans (sub_eq_zero.mp hb0)

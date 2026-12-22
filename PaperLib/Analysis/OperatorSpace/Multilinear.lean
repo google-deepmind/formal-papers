@@ -53,6 +53,11 @@ and its operator subspaces, and concrete finite- and infinite-dimensional separa
   `ContinuousMultilinearMap.exists_not_isCompletelyBounded`: concrete $t = 1$ and $t = 2$
   sharpness witnesses on $M_2(\mathbb{C})$ and an infinite-dimensional non-CB bilinear pairing on
   $\ell^2(\mathbb{N}, \mathbb{C})$.
+
+## References
+
+* Francisco Escudero-Gutiérrez, *Understanding Christensen-Sinclair factorization via
+  semidefinite programming*, arXiv:2407.13716 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,7 +86,7 @@ noncomputable def matrixAmplify (T : ContinuousMultilinearMap 𝕜 E 𝕜) (m : 
   MultilinearMap.mkContinuous
     { toFun := fun X ↦ OpMatrix.ofMatrix <| Matrix.of fun i j ↦
         ∑ p : { p : Fin (t + 1) → Fin m // p 0 = i ∧ p (Fin.last t) = j },
-          T (fun r ↦ (X r).toMatrix (p.1 r.castSucc) (p.1 r.succ))
+          T (fun r ↦ (X r).toMatrix (p.val r.castSucc) (p.val r.succ))
       map_update_add' := fun X r Y₁ Y₂ ↦ by
         apply OpMatrix.ext; ext i j
         simp only [OpMatrix.toMatrix_ofMatrix, OpMatrix.toMatrix_add, Matrix.of_apply,
@@ -100,7 +105,7 @@ noncomputable def matrixAmplify (T : ContinuousMultilinearMap 𝕜 E 𝕜) (m : 
       change ‖OpMatrix.ofMatrix (𝕜 := 𝕜) _‖ ≤ _; rw [OpMatrix.norm_ofMatrix]
       let e : (Σ i : Fin m, Σ j : Fin m,
           { q : Fin (t + 1) → Fin m // q 0 = i ∧ q (Fin.last t) = j }) ≃ (Fin (t + 1) → Fin m) :=
-        ⟨fun s ↦ s.2.2.1, fun q ↦ ⟨q 0, q (Fin.last t), ⟨q, rfl, rfl⟩⟩,
+        ⟨fun s ↦ s.2.2.val, fun q ↦ ⟨q 0, q (Fin.last t), ⟨q, rfl, rfl⟩⟩,
          fun ⟨_, _, ⟨_, hi, hj⟩⟩ ↦ by subst hi; subst hj; rfl, fun _ ↦ rfl⟩
       refine (OperatorSpace.matrixNorm_le_sum_norm _).trans <|
         (Finset.sum_le_sum fun _ _ ↦ Finset.sum_le_sum fun _ _ ↦
@@ -118,7 +123,7 @@ lemma matrixAmplify_def (T : ContinuousMultilinearMap 𝕜 E 𝕜) (m : ℕ)
     (X : ∀ r, OpMatrix 𝕜 m m (E r)) :
     T.matrixAmplify m X = OpMatrix.ofMatrix (Matrix.of fun i j ↦
       ∑ p : { p : Fin (t + 1) → Fin m // p 0 = i ∧ p (Fin.last t) = j },
-        T (fun r ↦ (X r).toMatrix (p.1 r.castSucc) (p.1 r.succ))) := rfl
+        T (fun r ↦ (X r).toMatrix (p.val r.castSucc) (p.val r.succ))) := rfl
 
 /-- Entrywise evaluation of `T.matrixAmplify m X` at `(i, j)` as the sum of `T` along all index
 paths `p : Fin (t + 1) → Fin m` from `i` to `j`. -/
@@ -126,7 +131,7 @@ paths `p : Fin (t + 1) → Fin m` from `i` to `j`. -/
     (X : ∀ r, OpMatrix 𝕜 m m (E r)) (i j : Fin m) :
     (T.matrixAmplify m X).toMatrix i j =
       ∑ p : { p : Fin (t + 1) → Fin m // p 0 = i ∧ p (Fin.last t) = j },
-        T (fun r ↦ (X r).toMatrix (p.1 r.castSucc) (p.1 r.succ)) := rfl
+        T (fun r ↦ (X r).toMatrix (p.val r.castSucc) (p.val r.succ)) := rfl
 
 /-- The `m`-th matrix-product amplification of the zero multilinear form is zero. -/
 @[simp] lemma matrixAmplify_zero (m : ℕ) :
@@ -174,10 +179,10 @@ lemma matrixAmplify_apply_zero_arity {E₀ : Fin 0 → Type*}
     rw [ite_eq_left_iff.mpr fun h ↦ absurd rfl h, Finset.sum_eq_single ⟨fun _ ↦ i, rfl, rfl⟩]
     · exact congrArg T (funext fun r ↦ Fin.elim0 r)
     · exact fun p _ hp ↦ absurd (Subtype.ext <| funext fun k ↦ by
-        rw [show k = 0 from Fin.ext (by omega), p.2.1]) hp
+        rw [show k = 0 from Fin.ext (by omega), p.property.1]) hp
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hij]
-    exact Finset.sum_eq_zero fun p _ ↦ absurd (p.2.1.symm.trans p.2.2) hij
+    exact Finset.sum_eq_zero fun p _ ↦ absurd (p.property.1.symm.trans p.property.2) hij
 
 /-- Boundary formula for `1`-ary forms (`t = 1`): `T.matrixAmplify m` applies `T` entrywise. -/
 lemma matrixAmplify_apply_one_arity {E₁ : Fin 1 → Type*}
@@ -187,7 +192,7 @@ lemma matrixAmplify_apply_one_arity {E₁ : Fin 1 → Type*}
   rw [matrixAmplify_apply, Finset.sum_eq_single ⟨![i, j], rfl, rfl⟩]
   · exact congrArg T <| funext fun r ↦ by rcases Subsingleton.elim r 0 with rfl; rfl
   · exact fun p _ hp ↦ absurd (Subtype.ext <| funext fun k ↦ by
-      fin_cases k; exacts [p.2.1, p.2.2]) hp
+      fin_cases k; exacts [p.property.1, p.property.2]) hp
   · exact fun h ↦ absurd (Finset.mem_univ _) h
 
 private noncomputable def opMatrixOneEquiv (F : Type*) [NormedAddCommGroup F] [NormedSpace 𝕜 F]
@@ -206,7 +211,7 @@ private noncomputable def opMatrixOneEquiv (F : Type*) [NormedAddCommGroup F] [N
     simp only [compContinuousLinearMap_apply, matrixAmplify_apply]
     rw [Finset.sum_eq_single ⟨fun _ ↦ 0, rfl, rfl⟩]
     · rfl
-    · exact fun p _ hp ↦ absurd (Subtype.ext <| funext fun k ↦ Subsingleton.elim (p.1 k) 0) hp
+    · exact fun p _ hp ↦ absurd (Subtype.ext <| funext fun k ↦ Subsingleton.elim (p.val k) 0) hp
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   rw [← LinearIsometry.norm_compContinuousMultilinearMap
       (opMatrixOneEquiv (𝕜 := 𝕜) 𝕜).toLinearIsometry T,
@@ -224,25 +229,25 @@ theorem norm_matrixAmplify_mono (T : ContinuousMultilinearMap 𝕜 E 𝕜) {m m'
     ext i j; simp only [matrixAmplify_apply, Matrix.submatrix_apply, Fin.castLEEmb_apply]
     let ι : { p : Fin (t + 1) → Fin m // p 0 = i ∧ p (Fin.last t) = j } ↪
         { q : Fin (t + 1) → Fin m' // q 0 = Fin.castLE hm i ∧ q (Fin.last t) = Fin.castLE hm j } :=
-      ⟨fun p ↦ ⟨fun k ↦ Fin.castLE hm (p.1 k), congrArg _ p.2.1, congrArg _ p.2.2⟩,
+      ⟨fun p ↦ ⟨fun k ↦ Fin.castLE hm (p.val k), congrArg _ p.property.1, congrArg _ p.property.2⟩,
        fun _ _ h ↦ Subtype.ext <| funext fun k ↦
          Fin.castLE_injective hm (congrFun (congrArg Subtype.val h) k)⟩
     symm
     rw [(Finset.sum_subset (Finset.subset_univ (Finset.univ.map ι))
-      (f := fun q ↦ T (fun r ↦ (X' r).toMatrix (q.1 r.castSucc) (q.1 r.succ))) fun q _ hq ↦ by
-      obtain ⟨k, hk⟩ : ∃ k : Fin (t + 1), ¬ (q.1 k).1 < m := by
+      (f := fun q ↦ T (fun r ↦ (X' r).toMatrix (q.val r.castSucc) (q.val r.succ))) fun q _ hq ↦ by
+      obtain ⟨k, hk⟩ : ∃ k : Fin (t + 1), ¬ (q.val k).val < m := by
         by_contra hall; push Not at hall; exact hq <| Finset.mem_map.mpr
-          ⟨⟨fun k ↦ ⟨(q.1 k).1, hall k⟩, Fin.ext (by simpa using congrArg Fin.val q.2.1),
-            Fin.ext (by simpa using congrArg Fin.val q.2.2)⟩, Finset.mem_univ _, rfl⟩
-      have hk0 : 0 < k.1 := Nat.pos_of_ne_zero fun h0 ↦
-        hk (by rw [show k = 0 from Fin.ext h0, q.2.1]; exact i.2)
-      let r : Fin t := ⟨k.1 - 1, by omega⟩
+          ⟨⟨fun k ↦ ⟨(q.val k).val, hall k⟩, Fin.ext (by simpa using congrArg Fin.val q.property.1),
+            Fin.ext (by simpa using congrArg Fin.val q.property.2)⟩, Finset.mem_univ _, rfl⟩
+      have hk0 : 0 < k.val := Nat.pos_of_ne_zero fun h0 ↦
+        hk (by rw [show k = 0 from Fin.ext h0, q.property.1]; exact i.isLt)
+      let r : Fin t := ⟨k.val - 1, by omega⟩
       refine T.map_coord_zero r ?_
       rw [show r.succ = k from Fin.ext (by dsimp [r]; omega)]
       simp only [X', OpMatrix.toMatrix_ofMatrix, OperatorSpace.padMatrix_apply]
-      by_cases h1 : (q.1 r.castSucc).1 < m <;> simp [h1, hk]).symm, Finset.sum_map]
+      by_cases h1 : (q.val r.castSucc).val < m <;> simp [h1, hk]).symm, Finset.sum_map]
     exact Finset.sum_congr rfl fun p _ ↦ congrArg T <| funext fun r ↦
-      OperatorSpace.padMatrix_castLE_castLE hm hm (X r).toMatrix (p.1 r.castSucc) (p.1 r.succ)
+      OperatorSpace.padMatrix_castLE_castLE hm hm (X r).toMatrix (p.val r.castSucc) (p.val r.succ)
   refine (show ‖T.matrixAmplify m X‖ ≤ ‖T.matrixAmplify m' X'‖ by
     rw [OpMatrix.norm_def, hsub]
     exact OperatorSpace.matrixNorm_submatrix_embedding_le (Fin.castLEEmb hm) (Fin.castLEEmb hm) _)
@@ -598,7 +603,7 @@ private lemma list_ofFn_prod_matrix_apply {m : ℕ} :
     ∀ {t : ℕ} (A : Fin t → Matrix (Fin m) (Fin m) ℂ) (i j : Fin m),
       (List.ofFn A).prod i j =
         ∑ p : { p : Fin (t + 1) → Fin m // p 0 = i ∧ p (Fin.last t) = j },
-          ∏ r : Fin t, A r (p.1 r.castSucc) (p.1 r.succ)
+          ∏ r : Fin t, A r (p.val r.castSucc) (p.val r.succ)
   | 0, _, i, j => by
     simp only [List.ofFn_zero, List.prod_nil, Matrix.one_apply, Finset.univ_eq_empty,
       Finset.prod_empty]
@@ -606,22 +611,22 @@ private lemma list_ofFn_prod_matrix_apply {m : ℕ} :
     · subst hij
       rw [ite_eq_left_iff.mpr fun h ↦ absurd rfl h, Finset.sum_eq_single ⟨fun _ ↦ i, rfl, rfl⟩]
       · exact fun p _ hp ↦ absurd (Subtype.ext <| funext fun k ↦ by
-          rw [show k = 0 from Fin.ext (by omega), p.2.1]) hp
+          rw [show k = 0 from Fin.ext (by omega), p.property.1]) hp
       · exact fun h ↦ absurd (Finset.mem_univ _) h
     · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hij]
-      exact (Finset.sum_eq_zero fun p _ ↦ absurd (p.2.1.symm.trans p.2.2) hij).symm
+      exact (Finset.sum_eq_zero fun p _ ↦ absurd (p.property.1.symm.trans p.property.2) hij).symm
   | t + 1, A, i, j => by
     rw [List.ofFn_succ, List.prod_cons, Matrix.mul_apply]
     simp_rw [list_ofFn_prod_matrix_apply (fun r : Fin t ↦ A r.succ), Finset.mul_sum]
     rw [← Fintype.sum_sigma']
     let e : (Σ k : Fin m, { q : Fin (t + 1) → Fin m // q 0 = k ∧ q (Fin.last t) = j }) ≃
         { p : Fin (t + 2) → Fin m // p 0 = i ∧ p (Fin.last (t + 1)) = j } :=
-      ⟨fun ⟨_, q⟩ ↦ ⟨Fin.cons i q.1, rfl, by simpa using q.2.2⟩,
-       fun p ↦ ⟨p.1 1, ⟨fun s ↦ p.1 s.succ, rfl, p.2.2⟩⟩,
+      ⟨fun ⟨_, q⟩ ↦ ⟨Fin.cons i q.val, rfl, by simpa using q.property.2⟩,
+       fun p ↦ ⟨p.val 1, ⟨fun s ↦ p.val s.succ, rfl, p.property.2⟩⟩,
        fun ⟨_, ⟨_, hq0, _⟩⟩ ↦ by subst hq0; rfl,
-       fun p ↦ Subtype.ext <| funext fun s ↦ Fin.cases p.2.1.symm (fun _ ↦ rfl) s⟩
+       fun p ↦ Subtype.ext <| funext fun s ↦ Fin.cases p.property.1.symm (fun _ ↦ rfl) s⟩
     exact Fintype.sum_equiv e _ _ fun ⟨k, q⟩ ↦ by
-      rw [Fin.prod_univ_succ]; congr 1; change A 0 i k = A 0 i (q.1 0); rw [q.2.1]
+      rw [Fin.prod_univ_succ]; congr 1; change A 0 i k = A 0 i (q.val 0); rw [q.property.1]
 
 /-- Matrix-product expansion of `T.matrixAmplify m X` via `T.matrixCoeffTensor` and block slices. -/
 theorem toMatrix_matrixAmplify_eq_sum_matrixCoeffTensor [Fintype κ] [DecidableEq κ]
@@ -785,8 +790,8 @@ theorem exists_cstarMatrix_bilinear_norm_lt_cbNorm :
     have hentry : (T.matrixAmplify 2 X).toMatrix 0 0 = 2 := by
       rw [matrixAmplify_apply]
       let e3 : Fin 2 ≃ { p : Fin 3 → Fin 2 // p 0 = 0 ∧ p (Fin.last 2) = 0 } :=
-        ⟨fun k ↦ ⟨![0, k, 0], rfl, rfl⟩, fun p ↦ p.1 1, fun _ ↦ rfl, fun p ↦ Subtype.ext <|
-          funext fun s ↦ by fin_cases s; exacts [p.2.1.symm, rfl, p.2.2.symm]⟩
+        ⟨fun k ↦ ⟨![0, k, 0], rfl, rfl⟩, fun p ↦ p.val 1, fun _ ↦ rfl, fun p ↦ Subtype.ext <|
+          funext fun s ↦ by fin_cases s; exacts [p.property.1.symm, rfl, p.property.2.symm]⟩
       rw [← Fintype.sum_equiv e3 (fun _ : Fin 2 ↦ (1 : ℂ)) _ fun k ↦ by
         fin_cases k <;> simp [e3, T, Bml, X, A₀, CStarMatrix.star_apply,
           CStarMatrix.stdBasis_apply]]; simp
@@ -834,18 +839,18 @@ theorem exists_not_isCompletelyBounded :
   let b : HilbertBasis ℕ ℂ H := ⟨LinearIsometryEquiv.refl ℂ H⟩
   let i₀ : Fin m := ⟨0, by exact_mod_cast (cbNorm_nonneg T).trans_lt hm⟩
   let A : Matrix (Fin m) (Fin m) (ℂ →L[ℂ] H) := Matrix.of fun i k ↦
-    if i = i₀ then ContinuousLinearMap.smulRightL ℂ ℂ H (ContinuousLinearMap.id ℂ ℂ) (b k.1) else 0
+    if i = i₀ then ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℂ ℂ) (b k.val) else 0
   let C : Matrix (Fin m) (Fin m) (H →L[ℂ] ℂ) := Matrix.of fun k j ↦
-    if j = i₀ then InnerProductSpace.toDual ℂ H (b k.1) else 0
+    if j = i₀ then InnerProductSpace.toDual ℂ H (b k.val) else 0
   have hA_le : OperatorSpace.matrixNorm ℂ m m A ≤ 1 := by
     rw [ContinuousLinearMap.matrixNorm_apply]
     refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun ξ ↦ ?_
     rw [one_mul]; refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
     rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2, Finset.sum_eq_single i₀]
-    · rw [show ContinuousLinearMap.blockCLM A ξ i₀ = ∑ k : Fin m, ξ.ofLp k • b k.1 by simp [A]]
+    · rw [show ContinuousLinearMap.blockCLM A ξ i₀ = ∑ k : Fin m, ξ.ofLp k • b k.val by simp [A]]
       exact (Complex.ofReal_injective <|
         (by rw [inner_self_eq_norm_sq_to_K, Complex.ofReal_pow]; rfl :
-          ((‖∑ k : Fin m, ξ.ofLp k • b k.1‖ ^ 2 : ℝ) : ℂ) = inner ℂ _ _).trans <|
+          ((‖∑ k : Fin m, ξ.ofLp k • b k.val‖ ^ 2 : ℝ) : ℂ) = inner ℂ _ _).trans <|
         ((b.orthonormal.comp _ Fin.val_injective).inner_sum _ _ _).trans <| by
           rw [Complex.ofReal_sum]; exact Finset.sum_congr rfl fun k _ ↦ by
             simpa [Complex.ofReal_pow] using Complex.conj_mul' (ξ.ofLp k)).le
@@ -882,10 +887,10 @@ theorem exists_not_isCompletelyBounded :
   have hentry : (T.matrixAmplify m X).toMatrix i₀ i₀ = (m : ℂ) := by
     rw [matrixAmplify_apply]
     let e : Fin m ≃ { p : Fin 3 → Fin m // p 0 = i₀ ∧ p (Fin.last 2) = i₀ } :=
-      ⟨fun k ↦ ⟨![i₀, k, i₀], rfl, rfl⟩, fun p ↦ p.1 1, fun _ ↦ rfl, fun p ↦ Subtype.ext <|
-        funext fun s ↦ by fin_cases s; exacts [p.2.1.symm, rfl, p.2.2.symm]⟩
+      ⟨fun k ↦ ⟨![i₀, k, i₀], rfl, rfl⟩, fun p ↦ p.val 1, fun _ ↦ rfl, fun p ↦ Subtype.ext <|
+        funext fun s ↦ by fin_cases s; exacts [p.property.1.symm, rfl, p.property.2.symm]⟩
     rw [← Fintype.sum_equiv e (fun _ : Fin m ↦ (1 : ℂ)) _ fun k ↦ by
-      change (1 : ℂ) = inner ℂ (b k.1) ((1 : ℂ) • b k.1)
+      change (1 : ℂ) = inner ℂ (b k.val) ((1 : ℂ) • b k.val)
       rw [one_smul, inner_self_eq_norm_sq_to_K, b.orthonormal.1]; simp]; simp
   have hbound : (m : ℝ) ≤ ‖T.matrixAmplify m‖ :=
     (show (m : ℝ) ≤ ‖T.matrixAmplify m X‖ by

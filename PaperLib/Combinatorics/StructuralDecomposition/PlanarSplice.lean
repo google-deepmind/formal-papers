@@ -13,8 +13,6 @@ import TauCeti.GroupTheory.Perm.SwapFactors
 Provides the structural planar-map surgeries needed to prove the combinatorial Wagner theorem
 (every finite `2`-vertex-connected Wagner-planar graph admits a `SimpleGraph.PlanarRotation`):
 
-* `SimpleGraph.IsVertexConnected.induce_compl_singleton`: deleting a vertex from a `(k + 1)`-
-  vertex-connected graph leaves a `k`-vertex-connected graph.
 * `SimpleGraph.splitVertexGraph`, `SimpleGraph.PlanarRotation.exists_splitVertex`: splitting a
   vertex along a contiguous interval of its cyclic rotation order, with optional chord insertion
   into the two distinct faces created at the split endpoints.
@@ -28,7 +26,7 @@ open Equiv Equiv.Perm TauCeti
 
 namespace SimpleGraph
 
-/-! ### 1. Permutation Support and Vertex-Deletion Connectivity Helpers -/
+/-! ### 1. Permutation Support Helpers -/
 
 section Helpers
 
@@ -62,46 +60,6 @@ private lemma sameCycle_mul_swap_iff_of_not_sameCycle {α : Type*} [Finite α] [
       (fun h ↦ ha ⟨(n : ℤ), by rw [zpow_natCast]; exact h⟩)
       (fun h ↦ hb ⟨(n : ℤ), by rw [zpow_natCast]; exact h⟩)
 
-/-- Deleting a single vertex from a `(k + 1)`-vertex-connected graph leaves a
-`k`-vertex-connected graph. -/
-theorem IsVertexConnected.induce_compl_singleton {V : Type*} {G : SimpleGraph V} {k : ℕ}
-    (h : G.IsVertexConnected (k + 1)) (v₀ : V) :
-    (G.induce ({v₀}ᶜ : Set V)).IsVertexConnected k := by
-  classical
-  rw [isVertexConnected_iff] at h ⊢
-  refine ⟨?_, ?_⟩
-  · have hcard : ENat.card V = ENat.card ({v₀}ᶜ : Set V) + 1 := by
-      rw [ENat.card_congr (Equiv.Set.sumCompl ({v₀} : Set V)).symm, ENat.card_sum, add_comm,
-        ENat.card_coe_set_eq ({v₀} : Set V), Set.encard_singleton]
-    have h1 := h.1
-    rw [hcard] at h1
-    exact (ENat.add_le_add_iff_right ENat.one_ne_top).mp h1
-  · intro s hs
-    let S : Set V := insert v₀ (Subtype.val '' s)
-    have hS : S.encard < (k + 1 : ℕ) := by
-      have hsub : (Subtype.val '' s : Set V).encard = s.encard :=
-        Subtype.val_injective.injOn.encard_image
-      have hle : s.encard + 1 ≤ (k : ℕ∞) := Order.add_one_le_of_lt hs
-      have hlt : (k : ℕ∞) < ((k + 1 : ℕ) : ℕ∞) := by exact_mod_cast Nat.lt_succ_self k
-      calc
-        S.encard ≤ (Subtype.val '' s : Set V).encard + 1 := Set.encard_insert_le _ _
-        _ = s.encard + 1 := by rw [hsub]
-        _ ≤ (k : ℕ∞) := hle
-        _ < ((k + 1 : ℕ) : ℕ∞) := hlt
-    have hpre : (G.induce Sᶜ).Preconnected := h.2 hS
-    let e : ((G.induce ({v₀}ᶜ : Set V)).induce sᶜ) ≃g G.induce Sᶜ :=
-      { toFun := fun x ↦ ⟨x.1.1, by
-          rintro (h0 | ⟨y, hy, hyx⟩)
-          · exact x.1.2 h0
-          · have hxy : y = x.1 := Subtype.ext hyx
-            exact x.2 (hxy ▸ hy)⟩
-        invFun := fun x ↦ ⟨⟨x.1, fun h ↦ x.2 (Or.inl h)⟩, fun h ↦ x.2 (Or.inr ⟨_, h, rfl⟩)⟩
-        left_inv := fun _ ↦ rfl
-        right_inv := fun _ ↦ rfl
-        map_rel_iff' := Iff.rfl }
-    intro a b
-    exact (e.reachable_iff.mp (hpre (e a) (e b)))
-
 end Helpers
 
 /-! ### 2. Vertex Splitting with Optional Endpoint Chords -/
@@ -113,18 +71,18 @@ section VertexSplit
 @[expose] def splitVertexGraph {V' : Type*} (G' : SimpleGraph V') (v₀ : V') (S₀ S₁ : Set V') :
     SimpleGraph ({v : V' // v ≠ v₀} ⊕ Bool) where
   Adj a b := match a, b with
-    | Sum.inl u, Sum.inl v => G'.Adj u.1 v.1
-    | Sum.inl u, Sum.inr false => u.1 ∈ S₀
-    | Sum.inl u, Sum.inr true => u.1 ∈ S₁
-    | Sum.inr false, Sum.inl v => v.1 ∈ S₀
-    | Sum.inr true, Sum.inl v => v.1 ∈ S₁
+    | Sum.inl u, Sum.inl v => G'.Adj u.val v.val
+    | Sum.inl u, Sum.inr false => u.val ∈ S₀
+    | Sum.inl u, Sum.inr true => u.val ∈ S₁
+    | Sum.inr false, Sum.inl v => v.val ∈ S₀
+    | Sum.inr true, Sum.inl v => v.val ∈ S₁
     | Sum.inr b₁, Sum.inr b₂ => b₁ ≠ b₂
   symm := ⟨fun a b h ↦ by
     rcases a with u | (_ | _) <;> rcases b with v | (_ | _) <;>
       first | exact h.symm | exact h⟩
   loopless := ⟨fun a ↦ by
     rcases a with u | (_ | _)
-    · exact G'.loopless.irrefl u.1
+    · exact G'.loopless.irrefl u.val
     · exact fun h ↦ h rfl
     · exact fun h ↦ h rfl⟩
 
@@ -132,10 +90,10 @@ private lemma exists_splitVertex_base {V' : Type*} [Finite V'] {G' : SimpleGraph
     (P' : PlanarRotation G') (h2 : G'.IsVertexConnected 2) {v₀ : V'} {k : ℕ} (hk : 2 ≤ k)
     (d : Fin k → G'.Dart) (hd_fst : ∀ i, (d i).fst = v₀)
     (hd_inj : Function.Injective d) (hd_surj : ∀ e : G'.Dart, e.fst = v₀ → ∃ i, d i = e)
-    (hd_step : ∀ i : Fin k, P'.rot (d i) = d ⟨(i.1 + 1) % k, Nat.mod_lt _ (by omega)⟩)
+    (hd_step : ∀ i : Fin k, P'.rot (d i) = d ⟨(i.val + 1) % k, Nat.mod_lt _ (by omega)⟩)
     {p : ℕ} (hp1 : 1 ≤ p) (hpk : p < k) :
-    let S₀ : Set V' := {u | ∃ i : Fin k, i.1 < p ∧ (d i).snd = u}
-    let S₁ : Set V' := {u | ∃ i : Fin k, p ≤ i.1 ∧ (d i).snd = u}
+    let S₀ : Set V' := {u | ∃ i : Fin k, i.val < p ∧ (d i).snd = u}
+    let S₁ : Set V' := {u | ∃ i : Fin k, p ≤ i.val ∧ (d i).snd = u}
     let H := splitVertexGraph G' v₀ S₀ S₁
     ∃ (P : PlanarRotation H) (da db dw0 dwp : H.Dart),
       da.fst = Sum.inr false ∧ db.fst = Sum.inr true ∧
@@ -162,7 +120,7 @@ private lemma exists_splitVertex_base {V' : Type*} [Finite V'] {G' : SimpleGraph
     · intro hadj
       obtain ⟨i, hi⟩ := hd_surj ⟨(v₀, u), hadj⟩ rfl
       have hsnd : (d i).snd = u := congrArg (fun z : G'.Dart ↦ z.snd) hi
-      by_cases hip : i.1 < p
+      by_cases hip : i.val < p
       · exact Or.inl ⟨i, hip, hsnd⟩
       · exact Or.inr ⟨i, by omega, hsnd⟩
     · rintro (⟨i, _, rfl⟩ | ⟨i, _, rfl⟩) <;> [rw [← hd_fst i]; rw [← hd_fst i]] <;>
@@ -185,18 +143,18 @@ private lemma exists_splitVertex_base {V' : Type*} [Finite V'] {G' : SimpleGraph
       invFun := fun e ↦
         match h1 : e.fst, h2 : e.snd with
         | Sum.inl u, Sum.inl v =>
-            Sum.inl ⟨(u.1, v.1), by have := e.adj; rw [h1, h2] at this; exact this⟩
+            Sum.inl ⟨(u.val, v.val), by have := e.adj; rw [h1, h2] at this; exact this⟩
         | Sum.inl u, Sum.inr false =>
-            Sum.inl ⟨(u.1, v₀), ((hS_adj u.1).mpr (Or.inl (by
+            Sum.inl ⟨(u.val, v₀), ((hS_adj u.val).mpr (Or.inl (by
               have := e.adj; rw [h1, h2] at this; exact this))).symm⟩
         | Sum.inl u, Sum.inr true =>
-            Sum.inl ⟨(u.1, v₀), ((hS_adj u.1).mpr (Or.inr (by
+            Sum.inl ⟨(u.val, v₀), ((hS_adj u.val).mpr (Or.inr (by
               have := e.adj; rw [h1, h2] at this; exact this))).symm⟩
         | Sum.inr false, Sum.inl v =>
-            Sum.inl ⟨(v₀, v.1), (hS_adj v.1).mpr (Or.inl (by
+            Sum.inl ⟨(v₀, v.val), (hS_adj v.val).mpr (Or.inl (by
               have := e.adj; rw [h1, h2] at this; exact this))⟩
         | Sum.inr true, Sum.inl v =>
-            Sum.inl ⟨(v₀, v.1), (hS_adj v.1).mpr (Or.inr (by
+            Sum.inl ⟨(v₀, v.val), (hS_adj v.val).mpr (Or.inr (by
               have := e.adj; rw [h1, h2] at this; exact this))⟩
         | Sum.inr false, Sum.inr true => Sum.inr false
         | Sum.inr true, Sum.inr false => Sum.inr true
@@ -224,18 +182,18 @@ private lemma exists_splitVertex_base {V' : Type*} [Finite V'] {G' : SimpleGraph
       right_inv := fun e ↦ by
         rcases e with ⟨⟨x, y⟩, hxy⟩
         rcases x with u | (_ | _) <;> rcases y with v | (_ | _)
-        · simp [u.2, v.2]
-        · have hu : u.1 ∈ S₀ := hxy
-          simp [u.2, hu]
-        · have hu : u.1 ∈ S₁ := hxy
-          have hnot : u.1 ∉ S₀ := fun h ↦ hS01_disj u.1 h hu
-          simp [u.2, hnot]
-        · have hv : v.1 ∈ S₀ := hxy
+        · simp [u.property, v.property]
+        · have hu : u.val ∈ S₀ := hxy
+          simp [u.property, hu]
+        · have hu : u.val ∈ S₁ := hxy
+          have hnot : u.val ∉ S₀ := fun h ↦ hS01_disj u.val h hu
+          simp [u.property, hnot]
+        · have hv : v.val ∈ S₀ := hxy
           simp [hv]
         · exact (hxy rfl).elim
         · rfl
-        · have hv : v.1 ∈ S₁ := hxy
-          have hnot : v.1 ∉ S₀ := fun h ↦ hS01_disj v.1 h hv
+        · have hv : v.val ∈ S₁ := hxy
+          have hnot : v.val ∉ S₀ := fun h ↦ hS01_disj v.val h hv
           simp [hnot]
         · rfl
         · exact (hxy rfl).elim }
@@ -250,8 +208,8 @@ private lemma exists_splitVertex_base {V' : Type*} [Finite V'] {G' : SimpleGraph
           (apply Dart.ext; apply Prod.ext <;> simp [eDart, h1, h2, hs])
       · apply Dart.ext; apply Prod.ext <;> simp [eDart, h1, h2]
   have heDart_di_fst : ∀ i : Fin k,
-      (eDart (Sum.inl (d i))).fst = if i.1 < p then Sum.inr false else Sum.inr true := fun i ↦ by
-    by_cases hip : i.1 < p
+      (eDart (Sum.inl (d i))).fst = if i.val < p then Sum.inr false else Sum.inr true := fun i ↦ by
+    by_cases hip : i.val < p
     · have hs : (d i).snd ∈ S₀ := ⟨i, hip, rfl⟩
       simp [eDart, hd_fst i, hip, hs]
     · have hs : (d i).snd ∉ S₀ := fun ⟨j, hj, hji⟩ ↦ by
@@ -271,13 +229,13 @@ private lemma exists_splitVertex_base {V' : Type*} [Finite V'] {G' : SimpleGraph
   let σr : Perm G'.Dart := P'.rot * Equiv.swap a b
   let ρH : Perm H.Dart := eDart.permCongr (insertTwoAfter σr a b)
   have hσr_di : ∀ i : Fin k, σr (d i) =
-      if i.1 + 1 = p then d ⟨0, by omega⟩
-      else if i.1 + 1 = k then d ⟨p, hpk⟩
-      else d ⟨(i.1 + 1) % k, Nat.mod_lt _ (by omega)⟩ := fun i ↦ by
-    by_cases hi1 : i.1 + 1 = p
+      if i.val + 1 = p then d ⟨0, by omega⟩
+      else if i.val + 1 = k then d ⟨p, hpk⟩
+      else d ⟨(i.val + 1) % k, Nat.mod_lt _ (by omega)⟩ := fun i ↦ by
+    by_cases hi1 : i.val + 1 = p
     · have hia : d i = a := congrArg d (Fin.ext (by dsimp; omega))
       simp only [hi1, ↓reduceIte, σr, Perm.mul_apply, hia, Equiv.swap_apply_left, hrot_b]
-    · by_cases hi2 : i.1 + 1 = k
+    · by_cases hi2 : i.val + 1 = k
       · have hib : d i = b := congrArg d (Fin.ext (by dsimp; omega))
         simp only [hi1, ↓reduceIte]
         simp only [hi2, ↓reduceIte, σr, Perm.mul_apply, hib, Equiv.swap_apply_right, hrot_a]
@@ -304,10 +262,10 @@ private lemma exists_splitVertex_base {V' : Type*} [Finite V'] {G' : SimpleGraph
           rw [hσx]
           by_cases hx1 : x.fst = v₀
           · obtain ⟨i, rfl⟩ := hd_surj x hx1
-            have hi1 : i.1 + 1 ≠ p := fun h ↦ hxa (congrArg d (Fin.ext (by dsimp; omega)))
-            have hi2 : i.1 + 1 ≠ k := fun h ↦ hxb (congrArg d (Fin.ext (by dsimp; omega)))
+            have hi1 : i.val + 1 ≠ p := fun h ↦ hxa (congrArg d (Fin.ext (by dsimp; omega)))
+            have hi2 : i.val + 1 ≠ k := fun h ↦ hxb (congrArg d (Fin.ext (by dsimp; omega)))
             rw [hd_step i, heDart_di_fst, heDart_di_fst]
-            have hlt_iff : (i.1 + 1) % k < p ↔ i.1 < p := by
+            have hlt_iff : (i.val + 1) % k < p ↔ i.val < p := by
               rw [Nat.mod_eq_of_lt (by omega)]; omega
             simp [hlt_iff]
           · by_cases hx2 : x.snd = v₀ <;> by_cases hr2 : (P'.rot x).snd = v₀ <;>
@@ -321,7 +279,7 @@ private lemma exists_splitVertex_base {V' : Type*} [Finite V'] {G' : SimpleGraph
       have hσb : σr b = d ⟨p, hpk⟩ := by simp [σr, hrot_a]
       rw [hσb, heDart_di_fst]
       simp [eDart]
-  have hσr_sc_low : ∀ i : Fin k, i.1 < p → σr.SameCycle (d ⟨0, by omega⟩) (d i) := fun i hi ↦ by
+  have hσr_sc_low : ∀ i : Fin k, i.val < p → σr.SameCycle (d ⟨0, by omega⟩) (d i) := fun i hi ↦ by
     have hpow : ∀ (n : ℕ) (hn : n ≤ p - 1), (σr ^ n) (d ⟨0, by omega⟩) = d ⟨n, by omega⟩ := by
       intro n
       induction n with
@@ -333,8 +291,8 @@ private lemma exists_splitVertex_base {V' : Type*} [Finite V'] {G' : SimpleGraph
         have h2 : n + 1 ≠ k := by omega
         have hmod : (n + 1) % k = n + 1 := Nat.mod_eq_of_lt (by omega)
         simp only [h1, h2, ↓reduceIte, hmod]
-    exact ⟨(i.1 : ℤ), by rw [zpow_natCast, hpow i.1 (by omega)]⟩
-  have hσr_sc_high : ∀ i : Fin k, p ≤ i.1 → σr.SameCycle (d ⟨p, hpk⟩) (d i) := fun i hi ↦ by
+    exact ⟨(i.val : ℤ), by rw [zpow_natCast, hpow i.val (by omega)]⟩
+  have hσr_sc_high : ∀ i : Fin k, p ≤ i.val → σr.SameCycle (d ⟨p, hpk⟩) (d i) := fun i hi ↦ by
     have hpow : ∀ (n : ℕ) (hn : n ≤ k - 1 - p),
         (σr ^ n) (d ⟨p, hpk⟩) = d ⟨p + n, by omega⟩ := by
       intro n
@@ -347,13 +305,13 @@ private lemma exists_splitVertex_base {V' : Type*} [Finite V'] {G' : SimpleGraph
         have h2 : p + n + 1 ≠ k := by omega
         simp only [h1, h2, ↓reduceIte]
         exact congrArg d (Fin.ext (by dsimp; rw [Nat.mod_eq_of_lt (by omega)]; omega))
-    refine ⟨((i.1 - p : ℕ) : ℤ), ?_⟩
-    rw [zpow_natCast, hpow (i.1 - p) (by omega)]
+    refine ⟨((i.val - p : ℕ) : ℤ), ?_⟩
+    rw [zpow_natCast, hpow (i.val - p) (by omega)]
     exact congrArg d (Fin.ext (by dsimp; omega))
   have hsame : ∀ e₁ e₂ : H.Dart, e₁.fst = e₂.fst → ρH.SameCycle e₁ e₂ := fun e₁ e₂ h ↦ by
     obtain ⟨z₁, rfl⟩ := eDart.surjective e₁
     obtain ⟨z₂, rfl⟩ := eDart.surjective e₂
-    rw [sameCycle_permCongr_iff]
+    rw [sameCycle_permCongr]
     have hto : ∀ z : G'.Dart ⊕ Bool, ∃ x : G'.Dart, (eDart (Sum.inl x)).fst = (eDart z).fst ∧
         (insertTwoAfter σr a b).SameCycle z (Sum.inl x) := fun z ↦ by
       rcases z with x | (_ | _)
@@ -372,10 +330,10 @@ private lemma exists_splitVertex_base {V' : Type*} [Finite V'] {G' : SimpleGraph
         by_contra hne
         rw [heDart_di_fst] at heq
         by_cases h2' : x₂.snd = v₀ <;> by_cases hs : x₂.fst ∈ S₀ <;>
-          by_cases hip : i₁.1 < p <;> simp [eDart, hne, h2', hs, hip] at heq
+          by_cases hip : i₁.val < p <;> simp [eDart, hne, h2', hs, hip] at heq
       obtain ⟨i₂, rfl⟩ := hd_surj x₂ h2
       rw [heDart_di_fst, heDart_di_fst] at heq
-      by_cases hip1 : i₁.1 < p <;> by_cases hip2 : i₂.1 < p
+      by_cases hip1 : i₁.val < p <;> by_cases hip2 : i₂.val < p
       · exact (hσr_sc_low i₁ hip1).symm.trans (hσr_sc_low i₂ hip2)
       · simp [hip1, hip2] at heq
       · simp [hip1, hip2] at heq
@@ -385,7 +343,7 @@ private lemma exists_splitVertex_base {V' : Type*} [Finite V'] {G' : SimpleGraph
         obtain ⟨i₂, rfl⟩ := hd_surj x₂ h2
         rw [heDart_di_fst] at heq
         by_cases h1' : x₁.snd = v₀ <;> by_cases hs : x₁.fst ∈ S₀ <;>
-          by_cases hip : i₂.1 < p <;> simp [eDart, h1, h1', hs, hip] at heq
+          by_cases hip : i₂.val < p <;> simp [eDart, h1, h1', hs, hip] at heq
       have hfst_eq : x₁.fst = x₂.fst := by
         by_cases h1' : x₁.snd = v₀ <;> by_cases h2' : x₂.snd = v₀ <;>
           by_cases hs1 : x₁.fst ∈ S₀ <;> by_cases hs2 : x₂.fst ∈ S₀ <;>
@@ -523,7 +481,7 @@ private lemma exists_splitVertex_base {V' : Type*} [Finite V'] {G' : SimpleGraph
       hface_eq
     have hdb : db = (flipBool.trans eDart) (Sum.inl b) := rfl
     have hda : da = (flipBool.trans eDart) (Sum.inl a) := rfl
-    rw [hφ, hdb, hda, sameCycle_permCongr_iff, sameCycle_insertTwoAfter_inl_iff] at hsc
+    rw [hφ, hdb, hda, sameCycle_permCongr, sameCycle_insertTwoAfter_inl_iff] at hsc
     exact P'.fst_ne_of_sameCycle_facePerm h2 hab_ne.symm hsc ((hd_fst _).trans (hd_fst _).symm)
 
 /-- Splitting vertex `v₀` of a `2`-connected planar rotation `P'` along a contiguous cyclic
@@ -533,15 +491,15 @@ theorem PlanarRotation.exists_splitVertex {V' : Type*} [Finite V'] {G' : SimpleG
     (P' : PlanarRotation G') (h2 : G'.IsVertexConnected 2) {v₀ : V'} {k : ℕ} (hk : 2 ≤ k)
     (d : Fin k → G'.Dart) (hd_fst : ∀ i, (d i).fst = v₀)
     (hd_inj : Function.Injective d) (hd_surj : ∀ e : G'.Dart, e.fst = v₀ → ∃ i, d i = e)
-    (hd_step : ∀ i : Fin k, P'.rot (d i) = d ⟨(i.1 + 1) % k, Nat.mod_lt _ (by omega)⟩)
+    (hd_step : ∀ i : Fin k, P'.rot (d i) = d ⟨(i.val + 1) % k, Nat.mod_lt _ (by omega)⟩)
     {p : ℕ} (hp1 : 1 ≤ p) (hpk : p < k) (addY0 addXp : Bool) :
     Nonempty (PlanarRotation (splitVertexGraph G' v₀
-      ({u | ∃ i : Fin k, i.1 < p ∧ (d i).snd = u} ∪
+      ({u | ∃ i : Fin k, i.val < p ∧ (d i).snd = u} ∪
         if addXp then {(d ⟨p, hpk⟩).snd} else ∅)
-      ({u | ∃ i : Fin k, p ≤ i.1 ∧ (d i).snd = u} ∪
+      ({u | ∃ i : Fin k, p ≤ i.val ∧ (d i).snd = u} ∪
         if addY0 then {(d ⟨0, by omega⟩).snd} else ∅))) := by
-  set S₀ : Set V' := {u | ∃ i : Fin k, i.1 < p ∧ (d i).snd = u}
-  set S₁ : Set V' := {u | ∃ i : Fin k, p ≤ i.1 ∧ (d i).snd = u}
+  set S₀ : Set V' := {u | ∃ i : Fin k, i.val < p ∧ (d i).snd = u}
+  set S₁ : Set V' := {u | ∃ i : Fin k, p ≤ i.val ∧ (d i).snd = u}
   obtain ⟨P, da, db, dw0, dwp, hda, hdb, hdw0, hdwp, hsc_y0, hsc_xp, hdiff⟩ :=
     exists_splitVertex_base P' h2 hk d hd_fst hd_inj hd_surj hd_step hp1 hpk
   have hsnd_inj : Function.Injective (fun i : Fin k ↦ (d i).snd) := fun i j hij ↦
@@ -607,9 +565,9 @@ section TwoSumSplice
     SimpleGraph (V₁ ⊕ {w : V₂ // w ≠ u₂ ∧ w ≠ v₂}) where
   Adj a b := match a, b with
     | Sum.inl x, Sum.inl y => G₁.Adj x y ∧ (keepEdge = true ∨ s(x, y) ≠ s(u₁, v₁))
-    | Sum.inl x, Sum.inr w => (x = u₁ ∧ G₂.Adj u₂ w.1) ∨ (x = v₁ ∧ G₂.Adj v₂ w.1)
-    | Sum.inr w, Sum.inl y => (y = u₁ ∧ G₂.Adj w.1 u₂) ∨ (y = v₁ ∧ G₂.Adj w.1 v₂)
-    | Sum.inr w₁, Sum.inr w₂ => G₂.Adj w₁.1 w₂.1
+    | Sum.inl x, Sum.inr w => (x = u₁ ∧ G₂.Adj u₂ w.val) ∨ (x = v₁ ∧ G₂.Adj v₂ w.val)
+    | Sum.inr w, Sum.inl y => (y = u₁ ∧ G₂.Adj w.val u₂) ∨ (y = v₁ ∧ G₂.Adj w.val v₂)
+    | Sum.inr w₁, Sum.inr w₂ => G₂.Adj w₁.val w₂.val
   symm := ⟨fun a b h ↦ by
     rcases a with x | w₁ <;> rcases b with y | w₂
     · exact ⟨h.1.symm, h.2.imp id (fun hne heq ↦ hne (Sym2.eq_swap.trans heq))⟩
@@ -619,7 +577,7 @@ section TwoSumSplice
   loopless := ⟨fun a h ↦ by
     rcases a with x | w
     · exact G₁.loopless.irrefl x h.1
-    · exact G₂.loopless.irrefl w.1 h⟩
+    · exact G₂.loopless.irrefl w.val h⟩
 
 private noncomputable def spliceDartEquiv {V₁ V₂ : Type*}
     {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
@@ -639,58 +597,58 @@ private noncomputable def spliceDartEquiv {V₁ V₂ : Type*}
               rintro (h | h) <;> exact Sum.inl_ne_inr h⟩
         | Sum.inl x, Sum.inr w =>
             if hx : x = u₁ then
-              ⟨Sum.inr ⟨(u₂, w.1), by
+              ⟨Sum.inr ⟨(u₂, w.val), by
                 have := e.adj; rw [h1, h2] at this
                 rcases this with ⟨_, ha⟩ | ⟨hxv, _⟩
                 · exact ha
                 · exact (hne₁ (hx.symm.trans hxv)).elim⟩, by
                 rintro (h | h)
-                · exact w.2.2 (congrArg (fun z : G₂.Dart ↦ z.snd) (Sum.inr.inj h))
+                · exact w.property.2 (congrArg (fun z : G₂.Dart ↦ z.snd) (Sum.inr.inj h))
                 · exact hne₂ (congrArg (fun z : G₂.Dart ↦ z.fst) (Sum.inr.inj h))⟩
             else
-              ⟨Sum.inr ⟨(v₂, w.1), by
+              ⟨Sum.inr ⟨(v₂, w.val), by
                 have := e.adj; rw [h1, h2] at this
                 rcases this with ⟨hxu, _⟩ | ⟨_, ha⟩
                 · exact (hx hxu).elim
                 · exact ha⟩, by
                 rintro (h | h)
                 · exact hne₂.symm (congrArg (fun z : G₂.Dart ↦ z.fst) (Sum.inr.inj h))
-                · exact w.2.1 (congrArg (fun z : G₂.Dart ↦ z.snd) (Sum.inr.inj h))⟩
+                · exact w.property.1 (congrArg (fun z : G₂.Dart ↦ z.snd) (Sum.inr.inj h))⟩
         | Sum.inr w, Sum.inl y =>
             if hy : y = u₁ then
-              ⟨Sum.inr ⟨(w.1, u₂), by
+              ⟨Sum.inr ⟨(w.val, u₂), by
                 have := e.adj; rw [h1, h2] at this
                 rcases this with ⟨_, ha⟩ | ⟨hyv, _⟩
                 · exact ha
                 · exact (hne₁ (hy.symm.trans hyv)).elim⟩, by
                 rintro (h | h)
-                · exact w.2.1 (congrArg (fun z : G₂.Dart ↦ z.fst) (Sum.inr.inj h))
-                · exact w.2.2 (congrArg (fun z : G₂.Dart ↦ z.fst) (Sum.inr.inj h))⟩
+                · exact w.property.1 (congrArg (fun z : G₂.Dart ↦ z.fst) (Sum.inr.inj h))
+                · exact w.property.2 (congrArg (fun z : G₂.Dart ↦ z.fst) (Sum.inr.inj h))⟩
             else
-              ⟨Sum.inr ⟨(w.1, v₂), by
+              ⟨Sum.inr ⟨(w.val, v₂), by
                 have := e.adj; rw [h1, h2] at this
                 rcases this with ⟨hyu, _⟩ | ⟨_, ha⟩
                 · exact (hy hyu).elim
                 · exact ha⟩, by
                 rintro (h | h)
-                · exact w.2.1 (congrArg (fun z : G₂.Dart ↦ z.fst) (Sum.inr.inj h))
-                · exact w.2.2 (congrArg (fun z : G₂.Dart ↦ z.fst) (Sum.inr.inj h))⟩
+                · exact w.property.1 (congrArg (fun z : G₂.Dart ↦ z.fst) (Sum.inr.inj h))
+                · exact w.property.2 (congrArg (fun z : G₂.Dart ↦ z.fst) (Sum.inr.inj h))⟩
         | Sum.inr w₁, Sum.inr w₂ =>
-            ⟨Sum.inr ⟨(w₁.1, w₂.1), by have := e.adj; rw [h1, h2] at this; exact this⟩, by
+            ⟨Sum.inr ⟨(w₁.val, w₂.val), by have := e.adj; rw [h1, h2] at this; exact this⟩, by
               rintro (h | h)
-              · exact w₁.2.1 (congrArg (fun z : G₂.Dart ↦ z.fst) (Sum.inr.inj h))
-              · exact w₁.2.2 (congrArg (fun z : G₂.Dart ↦ z.fst) (Sum.inr.inj h))⟩
+              · exact w₁.property.1 (congrArg (fun z : G₂.Dart ↦ z.fst) (Sum.inr.inj h))
+              · exact w₁.property.2 (congrArg (fun z : G₂.Dart ↦ z.fst) (Sum.inr.inj h))⟩
       invFun := fun z ↦
-        match hz : z.1 with
+        match hz : z.val with
         | Sum.inl d => ⟨(Sum.inl d.fst, Sum.inl d.snd), ⟨d.adj, Or.inl rfl⟩⟩
         | Sum.inr d =>
             if h1 : d.fst = u₂ then
               have hs1 : d.snd ≠ u₂ := fun h ↦ d.adj.ne (h1.trans h.symm)
-              have hs2 : d.snd ≠ v₂ := fun h ↦ z.2 (hz ▸ Or.inl (congrArg Sum.inr
+              have hs2 : d.snd ≠ v₂ := fun h ↦ z.property (hz ▸ Or.inl (congrArg Sum.inr
                 (Dart.ext _ _ (Prod.ext h1 h))))
               ⟨(Sum.inl u₁, Sum.inr ⟨d.snd, hs1, hs2⟩), Or.inl ⟨rfl, h1 ▸ d.adj⟩⟩
             else if h2 : d.fst = v₂ then
-              have hs1 : d.snd ≠ u₂ := fun h ↦ z.2 (hz ▸ Or.inr (congrArg Sum.inr
+              have hs1 : d.snd ≠ u₂ := fun h ↦ z.property (hz ▸ Or.inr (congrArg Sum.inr
                 (Dart.ext _ _ (Prod.ext h2 h))))
               have hs2 : d.snd ≠ v₂ := fun h ↦ d.adj.ne (h2.trans h.symm)
               ⟨(Sum.inl v₁, Sum.inr ⟨d.snd, hs1, hs2⟩), Or.inr ⟨rfl, h2 ▸ d.adj⟩⟩
@@ -712,16 +670,16 @@ private noncomputable def spliceDartEquiv {V₁ V₂ : Type*}
             exact Dart.ext _ _ (Prod.ext (congrArg Sum.inl hx.symm) rfl)
         · rcases hxy with ⟨hy, ha⟩ | ⟨hy, ha⟩
           · dsimp only; rw [dite_eq_left hy]; dsimp only
-            rw [dite_eq_right w₁.2.1, dite_eq_right w₁.2.2, dite_eq_left rfl]
+            rw [dite_eq_right w₁.property.1, dite_eq_right w₁.property.2, dite_eq_left rfl]
             exact Dart.ext _ _ (Prod.ext rfl (congrArg Sum.inl hy.symm))
           · have hy' : b ≠ u₁ := hy ▸ hne₁.symm
             dsimp only; rw [dite_eq_right hy']; dsimp only
-            rw [dite_eq_right w₁.2.1, dite_eq_right w₁.2.2,
+            rw [dite_eq_right w₁.property.1, dite_eq_right w₁.property.2,
               dite_eq_right hne₂.symm, dite_eq_left rfl]
             exact Dart.ext _ _ (Prod.ext rfl (congrArg Sum.inl hy.symm))
         · dsimp only
-          rw [dite_eq_right w₁.2.1, dite_eq_right w₁.2.2,
-            dite_eq_right w₂.2.1, dite_eq_right w₂.2.2]
+          rw [dite_eq_right w₁.property.1, dite_eq_right w₁.property.2,
+            dite_eq_right w₂.property.1, dite_eq_right w₂.property.2]
       right_inv := fun z ↦ by
         rcases z with ⟨d | d, hz⟩
         · rfl
@@ -748,8 +706,8 @@ private lemma spliceDartEquiv_symm {V₁ V₂ : Type*}
     {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
     {u₁ v₁ : V₁} (hu₁v₁ : G₁.Adj u₁ v₁) {u₂ v₂ : V₂} (hu₂v₂ : G₂.Adj u₂ v₂)
     (e : (twoSumGraph G₁ G₂ u₁ v₁ u₂ v₂ true).Dart) :
-    (spliceDartEquiv hu₁v₁ hu₂v₂ e.symm).1 =
-      (Perm.sumCongr (dartRev G₁) (dartRev G₂)) (spliceDartEquiv hu₁v₁ hu₂v₂ e).1 := by
+    (spliceDartEquiv hu₁v₁ hu₂v₂ e.symm).val =
+      (Perm.sumCongr (dartRev G₁) (dartRev G₂)) (spliceDartEquiv hu₁v₁ hu₂v₂ e).val := by
   have hne₁ : u₁ ≠ v₁ := hu₁v₁.ne
   rcases e with ⟨⟨x, y⟩, hxy⟩
   rcases x with a | w₁ <;> rcases y with b | w₂
@@ -786,7 +744,7 @@ private lemma spliceTailV_equiv {V₁ V₂ : Type*}
     {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
     {u₁ v₁ : V₁} (hu₁v₁ : G₁.Adj u₁ v₁) {u₂ v₂ : V₂} (hu₂v₂ : G₂.Adj u₂ v₂)
     (e : (twoSumGraph G₁ G₂ u₁ v₁ u₂ v₂ true).Dart) :
-    spliceTailV u₁ v₁ u₂ v₂ (spliceDartEquiv hu₁v₁ hu₂v₂ e).1 = e.fst := by
+    spliceTailV u₁ v₁ u₂ v₂ (spliceDartEquiv hu₁v₁ hu₂v₂ e).val = e.fst := by
   have hne₁ : u₁ ≠ v₁ := hu₁v₁.ne
   have hne₂ : u₂ ≠ v₂ := hu₂v₂.ne
   rcases e with ⟨⟨x, y⟩, hxy⟩
@@ -800,11 +758,11 @@ private lemma spliceTailV_equiv {V₁ V₂ : Type*}
       rw [dite_eq_right hx']; simp [spliceTailV, hx, hne₂.symm]
   · rcases hxy with ⟨hy, _⟩ | ⟨hy, _⟩
     · dsimp only [spliceDartEquiv, Equiv.coe_fn_mk]
-      rw [dite_eq_left hy]; simp [spliceTailV, w₁.2.1, w₁.2.2]
+      rw [dite_eq_left hy]; simp [spliceTailV, w₁.property.1, w₁.property.2]
     · have hy' : b ≠ u₁ := hy ▸ hne₁.symm
       dsimp only [spliceDartEquiv, Equiv.coe_fn_mk]
-      rw [dite_eq_right hy']; simp [spliceTailV, w₁.2.1, w₁.2.2]
-  · simp [spliceDartEquiv, spliceTailV, w₁.2.1, w₁.2.2]
+      rw [dite_eq_right hy']; simp [spliceTailV, w₁.property.1, w₁.property.2]
+  · simp [spliceDartEquiv, spliceTailV, w₁.property.1, w₁.property.2]
 
 private lemma splice_sameCycle_tail {V₁ V₂ : Type*} [Finite V₁] [Finite V₂]
     {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂} [DecidableEq (G₁.Dart ⊕ G₂.Dart)]
@@ -1080,7 +1038,7 @@ private lemma exists_splice_keep {V₁ V₂ : Type*} [Finite V₁] [Finite V₂]
   set S : Set (G₁.Dart ⊕ G₂.Dart) := {Sum.inr d₂, Sum.inr d₂.symm}
   let eDart : H.Dart ≃ {z : G₁.Dart ⊕ G₂.Dart // z ∉ S} := spliceDartEquiv hu₁v₁ hu₂v₂
   let rev : Perm (G₁.Dart ⊕ G₂.Dart) := Perm.sumCongr (dartRev G₁) (dartRev G₂)
-  have heDart_symm : ∀ e : H.Dart, (eDart e.symm).1 = rev (eDart e).1 :=
+  have heDart_symm : ∀ e : H.Dart, (eDart e.symm).val = rev (eDart e).val :=
     spliceDartEquiv_symm hu₁v₁ hu₂v₂
   let ρ₀ : Perm (G₁.Dart ⊕ G₂.Dart) := Perm.sumCongr P₁.rot P₂.rot
   let φ₀ : Perm (G₁.Dart ⊕ G₂.Dart) := Perm.sumCongr P₁.facePerm P₂.facePerm
@@ -1181,7 +1139,7 @@ private lemma exists_splice_keep {V₁ V₂ : Type*} [Finite V₁] [Finite V₂]
   let ρ_sub : Perm {z : G₁.Dart ⊕ G₂.Dart // z ∉ S} := firstReturn ρd S hS_ρd
   let ρH : Perm H.Dart := eDart.symm.permCongr ρ_sub
   let tailV : G₁.Dart ⊕ G₂.Dart → V₁ ⊕ {w : V₂ // w ≠ u₂ ∧ w ≠ v₂} := spliceTailV u₁ v₁ u₂ v₂
-  have htail_eDart : ∀ e : H.Dart, tailV (eDart e).1 = e.fst := spliceTailV_equiv hu₁v₁ hu₂v₂
+  have htail_eDart : ∀ e : H.Dart, tailV (eDart e).val = e.fst := spliceTailV_equiv hu₁v₁ hu₂v₂
   have htail_ρd : ∀ z, tailV (ρd z) = tailV z := fun z ↦ by
     have htail_ρ0 : ∀ w, tailV (ρ₀ w) = tailV w := fun w ↦ by
       rcases w with d | d <;> simp [ρ₀, tailV, spliceTailV, P₁.fst_rot, P₂.fst_rot]
@@ -1209,7 +1167,7 @@ private lemma exists_splice_keep {V₁ V₂ : Type*} [Finite V₁] [Finite V₂]
       rw [Perm.inv_def, ρd.apply_symm_apply] at h; exact h.symm
   have hfst : ∀ e : H.Dart, (ρH e).fst = e.fst := fun e ↦ by
     rw [← htail_eDart (ρH e), ← htail_eDart e]
-    have hsc : ρd.SameCycle (eDart e).1 (eDart (ρH e)).1 := by
+    have hsc : ρd.SameCycle (eDart e).val (eDart (ρH e)).val := by
       have h1 : (eDart (ρH e)) = ρ_sub (eDart e) := by simp [ρH, Equiv.permCongr_apply]
       rw [h1]
       exact (sameCycle_firstReturn_iff ρd S hS_ρd (eDart e) (ρ_sub (eDart e))).mp
@@ -1221,7 +1179,7 @@ private lemma exists_splice_keep {V₁ V₂ : Type*} [Finite V₁] [Finite V₂]
   have hsame : ∀ e₁ e₂ : H.Dart, e₁.fst = e₂.fst → ρH.SameCycle e₁ e₂ := fun e₁ e₂ h ↦ by
     have h1 : e₁ = eDart.symm (eDart e₁) := (eDart.symm_apply_apply e₁).symm
     have h2 : e₂ = eDart.symm (eDart e₂) := (eDart.symm_apply_apply e₂).symm
-    rw [h1, h2, sameCycle_permCongr_iff, sameCycle_firstReturn_iff]
+    rw [h1, h2, sameCycle_permCongr, sameCycle_firstReturn_iff]
     exact hρd_sc_tail _ _ ((htail_eDart e₁).trans (h.trans (htail_eDart e₂).symm))
   have hface_eq : dartRev H * ρH = eDart.symm.permCongr (firstReturn τ S hS_τ) := by
     apply Equiv.ext
@@ -1229,43 +1187,46 @@ private lemma exists_splice_keep {V₁ V₂ : Type*} [Finite V₁] [Finite V₂]
     apply eDart.injective
     apply Subtype.ext
     set x := eDart e
-    have hLHS : (eDart ((dartRev H * ρH) e)).1 = rev (ρ_sub x).1 := by
+    have hLHS : (eDart ((dartRev H * ρH) e)).val = rev (ρ_sub x).val := by
       rw [Perm.mul_apply, dartRev_apply, heDart_symm (ρH e)]
       congr 1
       simp only [ρH, Equiv.permCongr_apply, Equiv.symm_symm, Equiv.apply_symm_apply]; rfl
-    have hRHS : (eDart ((eDart.symm.permCongr (firstReturn τ S hS_τ)) e)).1 =
-        (firstReturn τ S hS_τ x).1 := by
+    have hRHS : (eDart ((eDart.symm.permCongr (firstReturn τ S hS_τ)) e)).val =
+        (firstReturn τ S hS_τ x).val := by
       simp only [Equiv.permCongr_apply, Equiv.symm_symm, Equiv.apply_symm_apply]; rfl
     rw [hLHS, hRHS]
-    by_cases h1 : ρd x.1 = Sum.inr d₂
-    · have hρx : (ρ_sub x).1 = ρd (Sum.inr d₂) := by
+    by_cases h1 : ρd x.val = Sum.inr d₂
+    · have hρx : (ρ_sub x).val = ρd (Sum.inr d₂) := by
         rw [firstReturn_apply_of_mem_notMem ρd S hS_ρd x (h1 ▸ Or.inl rfl) (h1 ▸ hρd_S_not.1), h1]
-      have hτx : τ x.1 = Sum.inr d₂.symm := by
-        change φd (Equiv.swap (Sum.inr d₂) (Sum.inr d₂.symm) x.1) = Sum.inr d₂.symm
-        rw [Equiv.swap_apply_of_ne_of_ne (fun h ↦ x.2 (Or.inl h)) (fun h ↦ x.2 (Or.inr h))]
-        change rev (ρd x.1) = _; rw [h1]; rfl
-      have hτ2 : τ (τ x.1) = φd (Sum.inr d₂) := by rw [hτx]; simp [τ]
+      have hτx : τ x.val = Sum.inr d₂.symm := by
+        change φd (Equiv.swap (Sum.inr d₂) (Sum.inr d₂.symm) x.val) = Sum.inr d₂.symm
+        rw [Equiv.swap_apply_of_ne_of_ne (fun h ↦ x.property (Or.inl h)) (fun h ↦ x.property
+            (Or.inr h))]
+        change rev (ρd x.val) = _; rw [h1]; rfl
+      have hτ2 : τ (τ x.val) = φd (Sum.inr d₂) := by rw [hτx]; simp [τ]
       rw [hρx, firstReturn_apply_of_mem_notMem τ S hS_τ x (hτx ▸ Or.inr rfl)
         (hτ2 ▸ hφd_S_not.1), hτ2]; rfl
-    · by_cases h2 : ρd x.1 = Sum.inr d₂.symm
-      · have hρx : (ρ_sub x).1 = ρd (Sum.inr d₂.symm) := by
+    · by_cases h2 : ρd x.val = Sum.inr d₂.symm
+      · have hρx : (ρ_sub x).val = ρd (Sum.inr d₂.symm) := by
           rw [firstReturn_apply_of_mem_notMem ρd S hS_ρd x (h2 ▸ Or.inr rfl) (h2 ▸ hρd_S_not.2), h2]
-        have hτx : τ x.1 = Sum.inr d₂ := by
-          change φd (Equiv.swap (Sum.inr d₂) (Sum.inr d₂.symm) x.1) = Sum.inr d₂
-          rw [Equiv.swap_apply_of_ne_of_ne (fun h ↦ x.2 (Or.inl h)) (fun h ↦ x.2 (Or.inr h))]
-          change rev (ρd x.1) = _; rw [h2]; rfl
-        have hτ2 : τ (τ x.1) = φd (Sum.inr d₂.symm) := by rw [hτx]; simp [τ]
+        have hτx : τ x.val = Sum.inr d₂ := by
+          change φd (Equiv.swap (Sum.inr d₂) (Sum.inr d₂.symm) x.val) = Sum.inr d₂
+          rw [Equiv.swap_apply_of_ne_of_ne (fun h ↦ x.property (Or.inl h)) (fun h ↦ x.property
+              (Or.inr h))]
+          change rev (ρd x.val) = _; rw [h2]; rfl
+        have hτ2 : τ (τ x.val) = φd (Sum.inr d₂.symm) := by rw [hτx]; simp [τ]
         rw [hρx, firstReturn_apply_of_mem_notMem τ S hS_τ x (hτx ▸ Or.inl rfl)
           (hτ2 ▸ hφd_S_not.2), hτ2]; rfl
-      · have hnotS : ρd x.1 ∉ S := fun h ↦ h.elim h1 h2
-        have hρx : (ρ_sub x).1 = ρd x.1 := firstReturn_apply_of_notMem ρd S hS_ρd x hnotS
-        have hτx : τ x.1 = φd x.1 := by
-          change φd (Equiv.swap (Sum.inr d₂) (Sum.inr d₂.symm) x.1) = φd x.1
-          rw [Equiv.swap_apply_of_ne_of_ne (fun h ↦ x.2 (Or.inl h)) (fun h ↦ x.2 (Or.inr h))]
-        have hfnotS : φd x.1 ∉ S := by
+      · have hnotS : ρd x.val ∉ S := fun h ↦ h.elim h1 h2
+        have hρx : (ρ_sub x).val = ρd x.val := firstReturn_apply_of_notMem ρd S hS_ρd x hnotS
+        have hτx : τ x.val = φd x.val := by
+          change φd (Equiv.swap (Sum.inr d₂) (Sum.inr d₂.symm) x.val) = φd x.val
+          rw [Equiv.swap_apply_of_ne_of_ne (fun h ↦ x.property (Or.inl h)) (fun h ↦ x.property
+              (Or.inr h))]
+        have hfnotS : φd x.val ∉ S := by
           rintro (h | h)
-          · exact h2 (rev.injective (by change φd x.1 = Sum.inr d₂; exact h))
-          · exact h1 (rev.injective (by change φd x.1 = Sum.inr d₂.symm; exact h))
+          · exact h2 (rev.injective (by change φd x.val = Sum.inr d₂; exact h))
+          · exact h1 (rev.injective (by change φd x.val = Sum.inr d₂.symm; exact h))
         rw [hρx, firstReturn_apply_of_notMem τ S hS_τ x (hτx ▸ hfnotS), hτx]; rfl
   have horb_rot : orbitCount ρH + 2 = orbitCount P₁.rot + orbitCount P₂.rot := by
     rw [Equiv.orbitCount_permCongr, orbitCount_firstReturn]
@@ -1290,7 +1251,7 @@ private lemma exists_splice_keep {V₁ V₂ : Type*} [Finite V₁] [Finite V₂]
     have h1 : (Sum.inr d₂ : G₁.Dart ⊕ G₂.Dart) = su (Sum.inl d₁) := by simp [su]
     have h2 : (Sum.inr d₂.symm : G₁.Dart ⊕ G₂.Dart) = su (Sum.inr d₂.symm) :=
       (Equiv.swap_apply_of_ne_of_ne Sum.inr_ne_inl (Sum.inr_injective.ne d₂.symm_ne)).symm
-    rw [h1, h2, sameCycle_permCongr_iff]
+    rw [h1, h2, sameCycle_permCongr]
     exact not_sameCycle_sumCongr_inl_inr _ _ _ _
   have horb_face : orbitCount (dartRev H * ρH) + 1 =
       orbitCount P₁.facePerm + orbitCount P₂.facePerm := by
@@ -1312,10 +1273,10 @@ private lemma exists_splice_keep {V₁ V₂ : Type*} [Finite V₁] [Finite V₂]
       have hS2 : Fintype.card {z : G₁.Dart ⊕ G₂.Dart // z ∈ S} = 2 := by
         have he : Bool ≃ {z : G₁.Dart ⊕ G₂.Dart // z ∈ S} :=
           { toFun := fun b ↦ if b then ⟨Sum.inr d₂, Or.inl rfl⟩ else ⟨Sum.inr d₂.symm, Or.inr rfl⟩
-            invFun := fun z ↦ decide (z.1 = Sum.inr d₂)
+            invFun := fun z ↦ decide (z.val = Sum.inr d₂)
             left_inv := fun b ↦ by cases b <;> simp [d₂.symm_ne]
             right_inv := fun z ↦ by
-              rcases z.2 with h | h
+              rcases z.property with h | h
               · apply Subtype.ext; simp [h]
               · rw [Set.mem_singleton_iff] at h
                 apply Subtype.ext; simp [h, d₂.symm_ne] }
@@ -1339,20 +1300,20 @@ private lemma exists_splice_keep {V₁ V₂ : Type*} [Finite V₁] [Finite V₂]
     have hd1s : d₁'.symm =
         eDart.symm ⟨Sum.inl d₁.symm, by rintro (h | h) <;> exact Sum.inl_ne_inr h⟩ := rfl
     change (dartRev H * ρH).SameCycle d₁' d₁'.symm at hsc
-    rw [hface_eq, hd1s, hd1, sameCycle_permCongr_iff, sameCycle_firstReturn_iff] at hsc
+    rw [hface_eq, hd1s, hd1, sameCycle_permCongr, sameCycle_firstReturn_iff] at hsc
     have ha : ¬ φd.SameCycle (Sum.inl d₁) (Sum.inr d₂) := by
       intro h
       rw [hφd_eq] at h
       have h' : (su.permCongr φ₀).SameCycle (su (Sum.inr d₂)) (su (Sum.inl d₁)) := by
         simpa [su] using h
-      rw [sameCycle_permCongr_iff] at h'
+      rw [sameCycle_permCongr] at h'
       exact not_sameCycle_sumCongr_inl_inr _ _ _ _ h'.symm
     have hb : ¬ φd.SameCycle (Sum.inl d₁) (Sum.inr d₂.symm) := by
       rw [hφd_eq]
       have h1 : (Sum.inl d₁ : G₁.Dart ⊕ G₂.Dart) = su (Sum.inr d₂) := by simp [su]
       have h2 : (Sum.inr d₂.symm : G₁.Dart ⊕ G₂.Dart) = su (Sum.inr d₂.symm) :=
         (Equiv.swap_apply_of_ne_of_ne Sum.inr_ne_inl (Sum.inr_injective.ne d₂.symm_ne)).symm
-      rw [h1, h2, sameCycle_permCongr_iff, Perm.sameCycle_sumCongr_inr]
+      rw [h1, h2, sameCycle_permCongr, Perm.sameCycle_sumCongr_inr]
       exact hd₂_face
     rw [sameCycle_mul_swap_iff_of_not_sameCycle φd ha hb, hφd_eq] at hsc
     dsimp only at hsc
@@ -1360,10 +1321,10 @@ private lemma exists_splice_keep {V₁ V₂ : Type*} [Finite V₁] [Finite V₂]
       (Equiv.swap_apply_of_ne_of_ne (Sum.inl_injective.ne d₁.symm_ne) Sum.inl_ne_inr).symm
     have hsc' : (su.permCongr φ₀).SameCycle (su (Sum.inr d₂)) (su (Sum.inl d₁.symm)) := by
       rw [← h2]; simpa [su] using hsc
-    rw [sameCycle_permCongr_iff] at hsc'
+    rw [sameCycle_permCongr] at hsc'
     exact not_sameCycle_sumCongr_inl_inr _ _ _ _ hsc'.symm
   · intro hfix
-    have h1 := congrArg (fun e : H.Dart ↦ (eDart e).1) hfix
+    have h1 := congrArg (fun e : H.Dart ↦ (eDart e).val) hfix
     rw [show eDart (P.rot d₁') = ρ_sub (eDart d₁') by
       simp only [P, ρH, Equiv.permCongr_apply, Equiv.symm_symm, Equiv.apply_symm_apply]] at h1
     have hnot : ρd (Sum.inl d₁) ∉ S := by
@@ -1377,7 +1338,7 @@ private lemma exists_splice_keep {V₁ V₂ : Type*} [Finite V₁] [Finite V₂]
     rw [hρd_inl_d1] at h1
     exact Sum.inr_ne_inl h1
   · intro hfix
-    have h1 := congrArg (fun e : H.Dart ↦ (eDart e).1) hfix
+    have h1 := congrArg (fun e : H.Dart ↦ (eDart e).val) hfix
     rw [show eDart (P.rot d₁'.symm) = ρ_sub (eDart d₁'.symm) by
       simp only [P, ρH, Equiv.permCongr_apply, Equiv.symm_symm, Equiv.apply_symm_apply]] at h1
     have hnot : ρd (Sum.inl d₁.symm) ∉ S := by

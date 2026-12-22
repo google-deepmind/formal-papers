@@ -37,6 +37,11 @@ homomorphism/product preservation properties and `[Nontrivial]` separating witne
   arbitrary variable alphabets, characterization of `IsMulTorsionFree`, `HasUniqueRoots`
   satisfaction, failure under quotients (`Group.not_satisfies_powerQuasiIdentity_two_zmod_two`),
   and subgroup/product preservation.
+
+## References
+
+* Paolo Marimon, Michael Pinsker, *All mixed identities are singular in groups with no
+  algebraicity*, arXiv:2606.24741 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -453,13 +453,13 @@ noncomputable def IsSeparatedComplementPartition.vertexEquiv [Fintype V] [Fintyp
 theorem IsSeparatedComplementPartition.vertexEquiv_symm_inl [Fintype V] [Fintype ι]
     [DecidableEq V] {G : SimpleGraph V} {S : Finset V} {P : ι → Finset V}
     (h : G.IsSeparatedComplementPartition S P) (u : Fin S.card) :
-    h.vertexEquiv.symm (.inl u) = (S.equivFin.symm u).1 := rfl
+    h.vertexEquiv.symm (.inl u) = (S.equivFin.symm u).val := rfl
 
 @[simp]
 theorem IsSeparatedComplementPartition.vertexEquiv_symm_inr [Fintype V] [Fintype ι]
     [DecidableEq V] {G : SimpleGraph V} {S : Finset V} {P : ι → Finset V}
     (h : G.IsSeparatedComplementPartition S P) (i : ι) (x : Fin (P i).card) :
-    h.vertexEquiv.symm (.inr ⟨i, x⟩) = ((P i).equivFin.symm x).1 := rfl
+    h.vertexEquiv.symm (.inr ⟨i, x⟩) = ((P i).equivFin.symm x).val := rfl
 
 /-- Evaluation of `h.vertexEquiv` on a vertex `v ∈ S`. -/
 theorem IsSeparatedComplementPartition.vertexEquiv_of_mem_left [Fintype V] [Fintype ι]
@@ -480,14 +480,14 @@ theorem IsSeparatedComplementPartition.vertexEquiv_symm_inl_mem [Fintype V] [Fin
     [DecidableEq V] {G : SimpleGraph V} {S : Finset V} {P : ι → Finset V}
     (h : G.IsSeparatedComplementPartition S P) (u : Fin S.card) :
     h.vertexEquiv.symm (.inl u) ∈ S :=
-  (S.equivFin.symm u).2
+  (S.equivFin.symm u).property
 
 /-- Under `h.vertexEquiv.symm`, every right vertex `Sum.inr ⟨i, x⟩` maps into `P i`. -/
 theorem IsSeparatedComplementPartition.vertexEquiv_symm_inr_mem [Fintype V] [Fintype ι]
     [DecidableEq V] {G : SimpleGraph V} {S : Finset V} {P : ι → Finset V}
     (h : G.IsSeparatedComplementPartition S P) (i : ι) (x : Fin (P i).card) :
     h.vertexEquiv.symm (.inr ⟨i, x⟩) ∈ P i :=
-  ((P i).equivFin.symm x).2
+  ((P i).equivFin.symm x).property
 
 /-- Any graph `G` with separated complement partition `(S, P)` is a spanning subgraph of the
 pulled-back clique-union join `(joinCliqueUnion S.card (fun i ↦ (P i).card)).comap h.vertexEquiv`.
@@ -694,7 +694,7 @@ private lemma sum_degree_eq_twice_induce_add_cross [Fintype V] [DecidableEq V]
     ← Finset.sum_coe_sort A (fun v ↦ ∑ w ∈ A, if G.Adj v w then 1 else 0)]
   refine Finset.sum_congr rfl fun v _ ↦ ?_
   rw [← card_neighborFinset_eq_degree,
-    ← Finset.sum_coe_sort A (fun w ↦ if G.Adj v.1 w then 1 else 0), ← Finset.card_filter]
+    ← Finset.sum_coe_sort A (fun w ↦ if G.Adj v.val w then 1 else 0), ← Finset.card_filter]
   congr 1
   ext w
   simp [mem_neighborFinset]

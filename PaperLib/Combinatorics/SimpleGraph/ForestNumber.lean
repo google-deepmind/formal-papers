@@ -69,6 +69,11 @@ Reusable simple-graph infrastructure developing:
   `SimpleGraph.forestNum_cycleGraph_four`, `SimpleGraph.isStar_pathGraph_two`,
   `SimpleGraph.isStar_pathGraph_three`, `SimpleGraph.not_isStar_pathGraph_four`,
   `SimpleGraph.maxMatchingSize_lt_vertexCoverNum_completeGraph_fin_three`.
+
+## References
+
+* Ali Ghalavand, Sandi Klavžar, Ning Yang, *On decycling and forest numbers of Cartesian
+  products of trees*, arXiv:2501.06902 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,7 +117,7 @@ theorem isFeedbackVertexSet_iff_forall_isCycle {S : Set V} :
     obtain ⟨u, hu_supp, huS⟩ := hhit (c.map e.toHom) (hc.map e.injective)
     rw [Walk.support_map, List.mem_map] at hu_supp
     obtain ⟨w, -, rfl⟩ := hu_supp
-    exact w.2 huS
+    exact w.property huS
 
 /-- Every simple cycle in `G` intersects any feedback vertex set `S` of `G`. -/
 theorem IsFeedbackVertexSet.exists_mem_of_isCycle {S : Set V} (hS : G.IsFeedbackVertexSet S)
@@ -138,7 +143,7 @@ private lemma isAcyclic_induce_anti {F : Set V} (hle : G ≤ G') (hF : (G'.induc
 private lemma isAcyclic_induce_preimage {F : Type*} [FunLike F V W] [HomClass F G H]
     (f : F) (hf : Function.Injective f) {U : Set W} (hU : (H.induce U).IsAcyclic) :
     (G.induce (f ⁻¹' U)).IsAcyclic :=
-  hU.comap ⟨fun u ↦ ⟨f u.1, u.2⟩, fun hadj ↦ map_rel f hadj⟩
+  hU.comap ⟨fun u ↦ ⟨f u.val, u.property⟩, fun hadj ↦ map_rel f hadj⟩
     fun _ _ h ↦ Subtype.ext (hf (congrArg Subtype.val h))
 
 private lemma isAcyclic_induce_preimage_iso (e : G ≃g H) {U : Set W} :
@@ -704,65 +709,50 @@ theorem IsBipartite.vertexCoverNum_eq_maxMatchingSize {G : SimpleGraph V} (hG : 
   refine le_antisymm ?_ G.coe_maxMatchingSize_le_vertexCoverNum
   obtain ⟨col⟩ := hG
   let MG := Graph.ofSimpleGraph G
-  let L : Finset MG.vertexSet := Finset.univ.filter fun v ↦ col v.1 = 0
-  let R : Finset MG.vertexSet := Finset.univ.filter fun v ↦ col v.1 = 1
+  let L : Finset MG.vertexSet := Finset.univ.filter fun v ↦ col v.val = 0
+  let R : Finset MG.vertexSet := Finset.univ.filter fun v ↦ col v.val = 1
   have hLR : MG.IsBipartition L R := by
     refine ⟨Finset.disjoint_filter.mpr fun _ _ h0 h1 ↦ by simp [h0] at h1, fun v ↦ ?_,
       fun {e x y} he ↦ ?_⟩
-    · match hcv : col v.1 with
+    · match hcv : col v.val with
       | 0 => exact Or.inl (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcv⟩)
       | 1 => exact Or.inr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcv⟩)
-    · have hne : col x.1 ≠ col y.1 := col.valid ((Graph.ofSimpleGraph_adj_iff x.1 y.1).mp ⟨e, he⟩)
-      match hcx : col x.1, hcy : col y.1 with
+    · have hne : col x.val ≠ col y.val :=
+        col.valid ((Graph.ofSimpleGraph_adj_iff x.val y.val).mp ⟨e, he⟩)
+      match hcx : col x.val, hcy : col y.val with
       | 0, 0 | 1, 1 => exact absurd (hcx.trans hcy.symm) hne
       | 0, 1 => exact Or.inl ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcx⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcy⟩⟩
       | 1, 0 => exact Or.inr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcx⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hcy⟩⟩
-  have : Fintype MG.edgeSet := Fintype.ofFinite MG.edgeSet
-  have : MG.Loopless := hLR.loopless
-  obtain ⟨x, hx, hx_sum⟩ := hLR.exists_isCapacitatedMatching_sum_eq_vertexCoverNum
-  have hmatch : MG.IsMatching {e : MG.edgeSet | x e = 1} := hx.isMatching_setOf_eq_one
-  let M₀ : Finset MG.edgeSet := Finset.univ.filter fun e : MG.edgeSet ↦ x e = 1
+  obtain ⟨M₀, hmatch, hM₀_card⟩ := hLR.exists_isMatching_card_eq_vertexCoverNum
   let M : Finset (Sym2 V) := M₀.map ⟨Subtype.val, Subtype.val_injective⟩
-  have hsum_eq : ∑ e : MG.edgeSet, x e = M.card := by
-    have hx_val : ∀ e : MG.edgeSet, x e = if e ∈ M₀ then 1 else 0 := fun e ↦ by
-      have hle1 : x e ≤ 1 := hx.apply_le_one e
-      by_cases h1 : x e = 1
-      · simp [M₀, h1]
-      · have h0 : x e = 0 := by omega
-        simp [M₀, h0]
-    calc ∑ e : MG.edgeSet, x e
-        = ∑ e : MG.edgeSet, (if e ∈ M₀ then 1 else 0) := Finset.sum_congr rfl fun e _ ↦ hx_val e
-      _ = M₀.card := by simp
-      _ = M.card := (Finset.card_map _).symm
   have hM_set : G.IsMatchingSet (M : Set (Sym2 V)) := by
     refine ⟨?_, ?_⟩
     · intro e he
       rcases Finset.mem_map.mp he with ⟨f, -, rfl⟩
-      exact f.2
+      exact f.property
     · intro e₁ he₁ e₂ he₂ hne
       rcases Finset.mem_map.mp he₁ with ⟨f₁, hf₁, rfl⟩
       rcases Finset.mem_map.mp he₂ with ⟨f₂, hf₂, rfl⟩
       rw [Set.disjoint_left]
       intro v hv₁ hv₂
-      have hinc : ∀ (f : MG.edgeSet), v ∈ f.1 → MG.Inc f.1 v := by
+      have hinc : ∀ (f : MG.edgeSet), v ∈ f.val → MG.Inc f.val v := by
         intro f hvf
-        have hfG : f.1 ∈ G.edgeSet := f.2
+        have hfG : f.val ∈ G.edgeSet := f.property
         rcases f with ⟨e, heG⟩
         induction e using Sym2.ind with
         | _ a b =>
           rcases Sym2.mem_iff.mp hvf with rfl | rfl
           · exact ⟨b, rfl, heG⟩
           · exact ⟨a, Sym2.eq_swap, heG⟩
-      have hf_eq : f₁ = f₂ := hmatch.eq_of_inc
-        (Finset.mem_filter.mp hf₁).2 (Finset.mem_filter.mp hf₂).2 (hinc f₁ hv₁) (hinc f₂ hv₂)
+      have hf_eq : f₁ = f₂ := hmatch.eq_of_inc hf₁ hf₂ (hinc f₁ hv₁) (hinc f₂ hv₂)
       exact hne (congrArg Subtype.val hf_eq)
   have hvc_eq : MG.toSimpleGraph.vertexCoverNum = G.vertexCoverNum :=
     vertexCoverNum_congr (Graph.toSimpleGraphOfSimpleGraphIso G)
   calc G.vertexCoverNum = MG.toSimpleGraph.vertexCoverNum := hvc_eq.symm
-    _ = ((∑ e : MG.edgeSet, x e : ℕ) : ℕ∞) := hx_sum.symm
-    _ = (M.card : ℕ∞) := by rw [hsum_eq]
+    _ = (M₀.card : ℕ∞) := hM₀_card.symm
+    _ = (M.card : ℕ∞) := by rw [Finset.card_map]
     _ ≤ (G.maxMatchingSize : ℕ∞) := Nat.cast_le.mpr hM_set.card_le_maxMatchingSize
 
 /-- Every finite bipartite simple graph admits a vertex cover of cardinality equal to
@@ -787,7 +777,7 @@ Cartesian product `G □ H` and `G`. -/
 def boxProdLeftLayerIso (G : SimpleGraph V) (H : SimpleGraph W) (h : W) :
     (G □ H).induce {p : V × W | p.2 = h} ≃g G where
   toEquiv :=
-    { toFun := fun p ↦ p.1.1
+    { toFun := fun p ↦ p.val.1
       invFun := fun v ↦ ⟨(v, h), rfl⟩
       left_inv := fun ⟨⟨_, _⟩, hp⟩ ↦ Subtype.ext (Prod.ext rfl hp.symm)
       right_inv := fun _ ↦ rfl }
@@ -800,7 +790,7 @@ def boxProdLeftLayerIso (G : SimpleGraph V) (H : SimpleGraph W) (h : W) :
 
 /-- Evaluating `boxProdLeftLayerIso G H h` projects to the first coordinate. -/
 @[simp, grind =] theorem boxProdLeftLayerIso_apply (G : SimpleGraph V) (H : SimpleGraph W) (h : W)
-    (p : {p : V × W | p.2 = h}) : boxProdLeftLayerIso G H h p = p.1.1 := by
+    (p : {p : V × W | p.2 = h}) : boxProdLeftLayerIso G H h p = p.val.1 := by
   unfold boxProdLeftLayerIso
   rfl
 
@@ -815,7 +805,7 @@ Cartesian product `G □ H` and `H`. -/
 def boxProdRightLayerIso (G : SimpleGraph V) (H : SimpleGraph W) (g : V) :
     (G □ H).induce {p : V × W | p.1 = g} ≃g H where
   toEquiv :=
-    { toFun := fun p ↦ p.1.2
+    { toFun := fun p ↦ p.val.2
       invFun := fun w ↦ ⟨(g, w), rfl⟩
       left_inv := fun ⟨⟨_, _⟩, hp⟩ ↦ Subtype.ext (Prod.ext hp.symm rfl)
       right_inv := fun _ ↦ rfl }
@@ -826,7 +816,7 @@ def boxProdRightLayerIso (G : SimpleGraph V) (H : SimpleGraph W) (g : V) :
 
 /-- Evaluating `boxProdRightLayerIso G H g` projects to the second coordinate. -/
 @[simp, grind =] theorem boxProdRightLayerIso_apply (G : SimpleGraph V) (H : SimpleGraph W) (g : V)
-    (p : {p : V × W | p.1 = g}) : boxProdRightLayerIso G H g p = p.1.2 := by
+    (p : {p : V × W | p.1 = g}) : boxProdRightLayerIso G H g p = p.val.2 := by
   unfold boxProdRightLayerIso
   rfl
 

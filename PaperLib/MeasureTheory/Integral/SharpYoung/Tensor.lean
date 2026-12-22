@@ -39,6 +39,12 @@ and derives sharp uniform-sum density and small-ball probability bounds.
   `MeasureTheory.measureReal_sum_uniform_mem_le`,
   `MeasureTheory.measureReal_norm_sum_le_of_uniform_closedBall`,
   `MeasureTheory.measureReal_norm_sum_le_of_uniform_closedBall_witness`.
+
+## References
+
+* Dylan J. Altschuler, Pandelis Dodos, Konstantin Tikhomirov, Konstantinos Tyros, *A universal
+  threshold for geometric embeddings of trees*, arXiv:2504.15212 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

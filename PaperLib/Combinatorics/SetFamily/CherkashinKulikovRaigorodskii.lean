@@ -40,6 +40,11 @@ Cherkashin–Kulikov–Raigorodskii (2018) upper bound unconditionally under sta
 - `Combinatorics.cherkashin_kulikov_raigorodskii_card_le`: unconditional proof of the
   Cherkashin–Kulikov–Raigorodskii (2018) upper bound over arbitrary nonempty finite index types.
 - `Combinatorics.card_le_ckrBound_fin`: coordinate-indexed `Fin n` specialization.
+
+## References
+
+* Ilya Lobatskii, Yakov Shubin, *On the maximum number of vectors in $\{0,\pm1\}^n$ with
+  forbidden inner products*, arXiv:2606.12178 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

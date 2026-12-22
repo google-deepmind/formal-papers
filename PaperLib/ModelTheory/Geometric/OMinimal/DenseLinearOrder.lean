@@ -645,7 +645,7 @@ theorem exists_nontrivial_not_isOpenIntervalOrRay :
     ∃ (M : Type) (_ : LinearOrder M) (I : Set M), Nontrivial M ∧ ¬ I.IsOpenIntervalOrRay := by
   refine ⟨ℚ, inferInstance, {(0 : ℚ)}, inferInstance, ?_⟩
   rintro (h | h | ⟨b, h⟩ | ⟨a, h⟩ | ⟨a, b, h⟩)
-  · exact singleton_ne_empty (0 : ℚ) h
+  · exact (singleton_nonempty (0 : ℚ)).ne_empty h
   · have h1 : (1 : ℚ) ∈ ({(0 : ℚ)} : Set ℚ) := h ▸ mem_univ 1
     norm_num at h1
   · have h0 : (0 : ℚ) ∈ Set.Iio b := h ▸ mem_singleton 0

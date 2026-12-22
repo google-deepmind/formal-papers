@@ -10,7 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.RingTheory.Polynomial.Hermite.Basic
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 import PaperLib.LinearAlgebra.Matrix.PermanentInequality
 import Mathlib.MeasureTheory.Integral.Pi
@@ -304,41 +305,41 @@ private lemma card_filter_comp_symm_eq {ι : Type*} [Fintype ι] [DecidableEq ι
         {σ : Equiv.Perm ι // k₁ ∘ σ.symm = k₂} ≃
           ((r : ι) → {i : ι // k₁ i = r} ≃ {j : ι // k₂ j = r}) :=
       { toFun p r :=
-          { toFun i := ⟨p.1 i.1, by
-              have h' : k₁ i.1 = k₂ (p.1 i.1) := by
-                simpa [Function.comp] using congr_fun p.2 (p.1 i.1)
-              exact h'.symm.trans i.2⟩
-            invFun j := ⟨p.1.symm j.1, by
-              have h := congr_fun p.2 j.1
-              simpa [Function.comp] using h.trans j.2⟩
-            left_inv i := Subtype.ext (p.1.symm_apply_apply i.1)
-            right_inv j := Subtype.ext (p.1.apply_symm_apply j.1) }
+          { toFun i := ⟨p.val i.val, by
+              have h' : k₁ i.val = k₂ (p.val i.val) := by
+                simpa [Function.comp] using congr_fun p.property (p.val i.val)
+              exact h'.symm.trans i.property⟩
+            invFun j := ⟨p.val.symm j.val, by
+              have h := congr_fun p.property j.val
+              simpa [Function.comp] using h.trans j.property⟩
+            left_inv i := Subtype.ext (p.val.symm_apply_apply i.val)
+            right_inv j := Subtype.ext (p.val.apply_symm_apply j.val) }
         invFun e :=
-          ⟨{ toFun i := (e (k₁ i) ⟨i, rfl⟩).1
-             invFun j := ((e (k₂ j)).symm ⟨j, rfl⟩).1
+          ⟨{ toFun i := (e (k₁ i) ⟨i, rfl⟩).val
+             invFun j := ((e (k₂ j)).symm ⟨j, rfl⟩).val
              left_inv i := by
                dsimp only
                have hsymm : ∀ (r₁ r₂ : ι), r₁ = r₂ → ∀ (j : ι)
                    (hj₁ : k₂ j = r₁) (hj₂ : k₂ j = r₂),
-                   ((e r₁).symm ⟨j, hj₁⟩).1 = ((e r₂).symm ⟨j, hj₂⟩).1 := by
+                   ((e r₁).symm ⟨j, hj₁⟩).val = ((e r₂).symm ⟨j, hj₂⟩).val := by
                  rintro r _ rfl j hj₁ _
                  rfl
-               have hy := (e (k₁ i) ⟨i, rfl⟩).2
-               rw [hsymm (k₂ (e (k₁ i) ⟨i, rfl⟩).1) (k₁ i) hy _ rfl hy]
+               have hy := (e (k₁ i) ⟨i, rfl⟩).property
+               rw [hsymm (k₂ (e (k₁ i) ⟨i, rfl⟩).val) (k₁ i) hy _ rfl hy]
                exact congr_arg Subtype.val ((e (k₁ i)).symm_apply_apply ⟨i, rfl⟩)
              right_inv j := by
                dsimp only
                have hfwd : ∀ (r₁ r₂ : ι), r₁ = r₂ → ∀ (i : ι)
                    (hi₁ : k₁ i = r₁) (hi₂ : k₁ i = r₂),
-                   (e r₁ ⟨i, hi₁⟩).1 = (e r₂ ⟨i, hi₂⟩).1 := by
+                   (e r₁ ⟨i, hi₁⟩).val = (e r₂ ⟨i, hi₂⟩).val := by
                  rintro r _ rfl i hi₁ _
                  rfl
-               have hx := ((e (k₂ j)).symm ⟨j, rfl⟩).2
-               rw [hfwd (k₁ ((e (k₂ j)).symm ⟨j, rfl⟩).1) (k₂ j) hx _ rfl hx]
+               have hx := ((e (k₂ j)).symm ⟨j, rfl⟩).property
+               rw [hfwd (k₁ ((e (k₂ j)).symm ⟨j, rfl⟩).val) (k₂ j) hx _ rfl hx]
                exact congr_arg Subtype.val ((e (k₂ j)).apply_symm_apply ⟨j, rfl⟩) },
            by
              ext j
-             exact ((e (k₂ j)).symm ⟨j, rfl⟩).2⟩
+             exact ((e (k₂ j)).symm ⟨j, rfl⟩).property⟩
         left_inv p := Subtype.ext (Equiv.ext fun _ ↦ rfl)
         right_inv e := by
           funext r
@@ -363,15 +364,15 @@ private lemma card_filter_comp_symm_eq {ι : Type*} [Fintype ι] [DecidableEq ι
     funext r
     have hcard_eq : Fintype.card {i : ι // k₁ i = r} = Fintype.card {j : ι // k₂ j = r} := by
       refine Fintype.card_congr
-        { toFun i := ⟨σ i.1, by
-            have h' : k₁ i.1 = k₂ (σ i.1) := by
-              simpa [Function.comp] using congr_fun hσ (σ i.1)
-            exact h'.symm.trans i.2⟩
-          invFun j := ⟨σ.symm j.1, by
-            have h := congr_fun hσ j.1
-            simpa [Function.comp] using h.trans j.2⟩
-          left_inv i := Subtype.ext (σ.symm_apply_apply i.1)
-          right_inv j := Subtype.ext (σ.apply_symm_apply j.1) }
+        { toFun i := ⟨σ i.val, by
+            have h' : k₁ i.val = k₂ (σ i.val) := by
+              simpa [Function.comp] using congr_fun hσ (σ i.val)
+            exact h'.symm.trans i.property⟩
+          invFun j := ⟨σ.symm j.val, by
+            have h := congr_fun hσ j.val
+            simpa [Function.comp] using h.trans j.property⟩
+          left_inv i := Subtype.ext (σ.symm_apply_apply i.val)
+          right_inv j := Subtype.ext (σ.apply_symm_apply j.val) }
     simpa [α₁, α₂, Fintype.card_subtype] using hcard_eq
 
 private lemma integrable_prod_aeval_mul_prod_aeval_pi_gaussianReal

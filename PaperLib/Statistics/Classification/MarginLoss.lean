@@ -77,6 +77,8 @@ results are proved under standard Lean axioms.
 * T. Zhang, *Statistical Behavior and Consistency of Classification Methods Based on Convex Risk
   Minimization*, The Annals of Statistics 32(1) (2004), 56--85,
   doi:10.1214/aos/1079120130.
+* Ben Dai, Xiaotong Shen, Wei Pan, *Two-level monotonic multistage recommender systems*,
+  arXiv:2110.06116 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

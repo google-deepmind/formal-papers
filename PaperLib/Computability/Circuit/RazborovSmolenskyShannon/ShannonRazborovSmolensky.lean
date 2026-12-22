@@ -27,7 +27,8 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
-import TauCeti.Algebra.MvPolynomial.Monad
+import Mathlib.Algebra.MvPolynomial.Variables
+import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
 # Shannon Counting, $\mathsf{AC}^0[p]$ Circuits, and Razborov--Smolensky Lower Bounds
@@ -484,14 +485,14 @@ private lemma card_subset_sum_zero_le_half {p : ℕ} [Fact p.Prime] {β : Type*}
 
 private noncomputable def fermatOrSub {ι α : Type*} (p ℓ : ℕ) (s : Finset α)
     (P : α → MvPolynomial ι (ZMod p)) (r : Fin ℓ → s → Bool) : MvPolynomial ι (ZMod p) :=
-  1 - ∏ t : Fin ℓ, (1 - (∑ a : s, if r t a then P a.1 else 0) ^ (p - 1))
+  1 - ∏ t : Fin ℓ, (1 - (∑ a : s, if r t a then P a.val else 0) ^ (p - 1))
 
 private lemma fermatOrPoly_eq_fermatOrSub {ι α : Type*} [DecidableEq α] (p ℓ : ℕ) (s : Finset α)
     (P : α → MvPolynomial ι (ZMod p)) (r : Fin ℓ → s → Bool) :
     fermatOrPoly p ℓ s P (fun t a ↦ if ha : a ∈ s then r t ⟨a, ha⟩ else false) =
       fermatOrSub p ℓ s P r := by
   rw [fermatOrPoly_def, fermatOrSub]; congr 1; refine Finset.prod_congr rfl fun t _ ↦ ?_
-  congr 2; rw [← Finset.sum_attach s]; exact Finset.sum_congr rfl fun a _ ↦ by simp [a.2]
+  congr 2; rw [← Finset.sum_attach s]; exact Finset.sum_congr rfl fun a _ ↦ by simp [a.property]
 
 private lemma totalDegree_fermatOrSub_le {ι α : Type*} (p ℓ d : ℕ) (s : Finset α)
     (P : α → MvPolynomial ι (ZMod p)) (r : Fin ℓ → s → Bool)
@@ -510,10 +511,10 @@ private lemma card_fermatOrSub_bad_le {p ℓ : ℕ} [Fact p.Prime] {ι α : Type
       Fintype.card (Fin ℓ → s → Bool) := by
   have hp2 : 2 ≤ p := (Fact.out : p.Prime).two_le
   have hsum (r : Fin ℓ → s → Bool) (t : Fin ℓ) :
-      Computability.evalCube (∑ a : s, if r t a then P a.1 else 0) v =
-        ∑ a : s, if r t a then Computability.boolBit (ZMod p) (val a.1) else 0 := by
+      Computability.evalCube (∑ a : s, if r t a then P a.val else 0) v =
+        ∑ a : s, if r t a then Computability.boolBit (ZMod p) (val a.val) else 0 := by
     rw [Computability.evalCube_finset_sum]
-    exact Finset.sum_congr rfl fun a _ ↦ by split_ifs <;> simp [hP a.1 a.2]
+    exact Finset.sum_congr rfl fun a _ ↦ by split_ifs <;> simp [hP a.val a.property]
   let badAll := Finset.univ.filter (fun r : Fin ℓ → s → Bool ↦
     Computability.evalCube (fermatOrSub p ℓ s P r) v ≠ Computability.boolBit (ZMod p) (s.sup val))
   by_cases htrue : ∃ a₀ ∈ s, val a₀ = true
@@ -521,7 +522,7 @@ private lemma card_fermatOrSub_bad_le {p ℓ : ℕ} [Fact p.Prime] {ι α : Type
     have hsup : s.sup val = true :=
       le_antisymm (Bool.le_true _) (by simpa [hval₀] using Finset.le_sup (f := val) ha₀)
     let badOne : Finset (s → Bool) := Finset.univ.filter (fun r : s → Bool ↦
-      ∑ a : s, (if r a then Computability.boolBit (ZMod p) (val a.1) else 0) = 0)
+      ∑ a : s, (if r a then Computability.boolBit (ZMod p) (val a.val) else 0) = 0)
     let badPi := Finset.univ.filter (fun r : Fin ℓ → s → Bool ↦ ∀ t : Fin ℓ, r t ∈ badOne)
     have hsub : badAll ⊆ badPi := fun r hr ↦ by
       simp only [badAll, badPi, Finset.mem_filter, Finset.mem_univ, true_and, hsup,
@@ -530,21 +531,21 @@ private lemma card_fermatOrSub_bad_le {p ℓ : ℕ} [Fact p.Prime] {ι α : Type
         Computability.evalCube_pow] at hr ⊢
       intro t; simp only [badOne, Finset.mem_filter, Finset.mem_univ, true_and]; by_contra hnz
       have hz : 1 - (Computability.evalCube
-          (∑ a : s, if r t a then P a.1 else 0) v) ^ (p - 1) = 0 := by
+          (∑ a : s, if r t a then P a.val else 0) v) ^ (p - 1) = 0 := by
         rw [hsum r t, ZMod.pow_card_sub_one_eq_one hnz, sub_self]
       exact hr (by rw [Finset.prod_eq_zero (Finset.mem_univ t) hz, sub_zero])
     have hpi : badPi.card = badOne.card ^ ℓ := by
       have heq : badPi.card = Fintype.card (Fin ℓ → badOne) := Finset.card_bij
         (fun r _ t ↦ ⟨r t, by simp_all [badPi]⟩) (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ funext fun t ↦ congrArg Subtype.val (congrFun h t))
-        (fun f _ ↦ ⟨fun t ↦ (f t).1, by simp [badPi], rfl⟩)
+        (fun f _ ↦ ⟨fun t ↦ (f t).val, by simp [badPi], rfl⟩)
       rw [heq, Fintype.card_fun, Fintype.card_coe, Fintype.card_fin]
     calc badAll.card * 2 ^ ℓ ≤ (badOne.card * 2) ^ ℓ := by
           rw [mul_pow, ← hpi]; exact Nat.mul_le_mul_right _ (Finset.card_le_card hsub)
       _ ≤ Fintype.card (Fin ℓ → s → Bool) := by
           rw [@Fintype.card_fun (Fin ℓ), Fintype.card_fin]
-          exact Nat.pow_le_pow_left
-            (card_subset_sum_zero_le_half (p := p) (fun a : s ↦ val a.1) (a₀ := ⟨a₀, ha₀⟩) hval₀) ℓ
+          exact Nat.pow_le_pow_left (card_subset_sum_zero_le_half (p := p)
+            (fun a : s ↦ val a.val) (a₀ := ⟨a₀, ha₀⟩) hval₀) ℓ
   · push Not at htrue
     have hfalse : ∀ a ∈ s, val a = false := fun a ha ↦ Bool.eq_false_iff.mpr (htrue a ha)
     have hsup : s.sup val = false :=
@@ -553,7 +554,7 @@ private lemma card_fermatOrSub_bad_le {p ℓ : ℕ} [Fact p.Prime] {ι α : Type
       simp only [hsup, Computability.boolBit_false, fermatOrSub, Computability.evalCube_sub,
         Computability.evalCube_one, Computability.evalCube_finset_prod, Computability.evalCube_pow]
       rw [Finset.prod_eq_one fun t _ ↦ by
-        rw [hsum r t, Finset.sum_eq_zero fun a _ ↦ by simp [hfalse a.1 a.2],
+        rw [hsum r t, Finset.sum_eq_zero fun a _ ↦ by simp [hfalse a.val a.property],
           zero_pow (by omega : p - 1 ≠ 0), sub_zero], sub_self]
     change badAll.card * 2 ^ ℓ ≤ _; rw [hempty, Finset.card_empty, zero_mul]; exact Nat.zero_le _
 
@@ -818,13 +819,13 @@ private lemma modPCircuit_badR_pointwise {p n ℓ : ℕ} [Fact p.Prime] (C : Mod
   have hloc (k : Fin C.size) : (localBad k).card * 2 ^ ℓ ≤ Fintype.card R := by
     let Other := (j : {j : Fin C.size // j ≠ k}) → ModPGateChoice C ℓ j
     let eR : R ≃ Other × ModPGateChoice C ℓ k :=
-      { toFun := fun r ↦ (fun j ↦ r j.1, r k)
+      { toFun := fun r ↦ (fun j ↦ r j.val, r k)
         invFun := fun q j ↦ if h : j = k then h ▸ q.2 else q.1 ⟨j, h⟩
         left_inv := fun r ↦ funext fun j ↦ by
           by_cases h : j = k
           · subst h; simp
           · simp [h]
-        right_inv := fun ⟨r', rk⟩ ↦ Prod.ext (funext fun j ↦ by simp [j.2]) (by simp) }
+        right_inv := fun ⟨r', rk⟩ ↦ Prod.ext (funext fun j ↦ by simp [j.property]) (by simp) }
     let badFib (r' : Other) := Finset.univ.filter (fun rk ↦ eR.symm (r', rk) ∈ localBad k)
     have hcard_eq : (localBad k).card = ∑ r' : Other, (badFib r').card := by
       rw [show (localBad k).card = (Finset.univ.filter (fun q : Other × ModPGateChoice C ℓ k ↦
@@ -1052,13 +1053,6 @@ private lemma eval_lagrange_indicator_modP {p n : ℕ} [Fact p.Prime] (hp2 : p �
     simp only [map_mul, MvPolynomial.eval_C, map_add, map_one, MvPolynomial.eval_X]
     cases hv : v i₀ <;> cases hw : w i₀ <;> simp_all
 
-private lemma eval_bind₁_modP {σ τ R : Type*} [CommSemiring R]
-    (f : σ → MvPolynomial τ R) (x : τ → R) (q : MvPolynomial σ R) :
-    MvPolynomial.eval x (MvPolynomial.bind₁ f q) =
-      MvPolynomial.eval (fun i ↦ MvPolynomial.eval x (f i)) q := by
-  induction q using MvPolynomial.induction_on with
-  | C _ => simp | add _ _ hp hq => simp [map_add, hp, hq] | mul_X _ _ hp => simp [map_mul, hp]
-
 private lemma card_agree_parity_le_subsets {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2)
     (n Δ : ℕ) (P : MvPolynomial (Fin n) (ZMod p)) (hP : P.totalDegree ≤ Δ) :
     (Finset.univ.filter (fun v : Fin n → Bool ↦
@@ -1069,26 +1063,28 @@ private lemma card_agree_parity_le_subsets {p : ℕ} [Fact p.Prime] (hp2 : p ≠
     Computability.evalCube P v = Computability.boolBit (ZMod p) (BooleanFunction.parity v))
   let S := Finset.univ.filter (fun I : Finset (Fin n) ↦ I.card ≤ n / 2 + Δ)
   let Q : MvPolynomial (Fin n) (ZMod p) := 1 - MvPolynomial.C (2 : ZMod p) *
-    MvPolynomial.bind₁ (fun i ↦ (1 - MvPolynomial.X i) * MvPolynomial.C (2 : ZMod p)⁻¹) P
+    MvPolynomial.aeval (fun i ↦ (1 - MvPolynomial.X i) * MvPolynomial.C (2 : ZMod p)⁻¹) P
   have hQ_deg : Q.totalDegree ≤ Δ := (totalDegree_one_sub_le _).trans <|
     (MvPolynomial.totalDegree_mul _ _).trans <| by
       rw [MvPolynomial.totalDegree_C, zero_add]
-      exact (MvPolynomial.totalDegree_bind₁_le (D := 1) (fun i ↦
+      exact (MvPolynomial.totalDegree_aeval_le (D := 1) P (fun i _ ↦
         (MvPolynomial.totalDegree_mul _ _).trans (by
           have : (1 - (MvPolynomial.X i : MvPolynomial (Fin n) (ZMod p))).totalDegree ≤ 1 :=
             (totalDegree_one_sub_le _).trans (MvPolynomial.totalDegree_X i).le
-          simp [this])) P).trans (by simpa using hP)
+          simp [this]))).trans (by simpa using hP)
   have hQ_eval {v : Fin n → Bool} (hv : v ∈ G) :
       MvPolynomial.eval (fun i ↦ boolSignModP p (v i)) Q = ∏ i : Fin n, boolSignModP p (v i) := by
     simp only [G, Finset.mem_filter, Finset.mem_univ, true_and] at hv
-    simp only [Q, map_sub, map_one, map_mul, MvPolynomial.eval_C, eval_bind₁_modP,
+    simp only [Q, map_sub, map_one, map_mul, MvPolynomial.eval_C]
+    rw [← MvPolynomial.aeval_eq_eval, MvPolynomial.comp_aeval_apply]
+    simp only [MvPolynomial.aeval_eq_eval, map_sub, map_one, map_mul, MvPolynomial.eval_C,
       MvPolynomial.eval_X]
     rw [show (fun i ↦ (1 - boolSignModP p (v i)) * (2 : ZMod p)⁻¹) =
         Computability.boolPoint (ZMod p) v from funext fun i ↦ by
       rw [Computability.boolPoint_apply, ← boolBit_eq_of_boolSignModP hp2],
       ← Computability.evalCube_def, hv, ← boolSignModP_eq_of_boolBit, boolSignModP_parity]
   let evalSubset : (S → ZMod p) → (G → ZMod p) :=
-    fun c v ↦ ∑ I : S, c I * ∏ i ∈ I.1, boolSignModP p (v.1 i)
+    fun c v ↦ ∑ I : S, c I * ∏ i ∈ I.val, boolSignModP p (v.val i)
   have hsurj : Function.Surjective evalSubset := fun f ↦ by
     let R : MvPolynomial (Fin n) (ZMod p) := ∑ w : Fin n → Bool,
       MvPolynomial.C (if hw : w ∈ G then f ⟨w, hw⟩ else 0) * ∏ i : Fin n,
@@ -1119,11 +1115,11 @@ private lemma card_agree_parity_le_subsets {p : ℕ} [Fact p.Prime] (hp2 : p ≠
       rw [← Finset.prod_compl_mul_prod I (fun i ↦ boolSignModP p (v i)), mul_comm (∏ i ∈ Iᶜ, _),
         mul_assoc, ← Finset.prod_mul_distrib, h1, mul_one]
     let c : S → ZMod p := fun J ↦
-      (if J.1.card ≤ n / 2 then mlCoeffsModP R J.1 else 0) + ∑ I : Finset (Fin n),
-        if n / 2 < I.card then mlCoeffsModP R I * mlCoeffsModP (polyCompl I) J.1 else 0
+      (if J.val.card ≤ n / 2 then mlCoeffsModP R J.val else 0) + ∑ I : Finset (Fin n),
+        if n / 2 < I.card then mlCoeffsModP R I * mlCoeffsModP (polyCompl I) J.val else 0
     refine ⟨c, funext fun ⟨v, hv⟩ ↦ ?_⟩
     let sgn (I : Finset (Fin n)) : ZMod p := ∏ i ∈ I, boolSignModP p (v i)
-    have hlow : (∑ J : S, (if J.1.card ≤ n / 2 then mlCoeffsModP R J.1 else 0) * sgn J.1) =
+    have hlow : (∑ J : S, (if J.val.card ≤ n / 2 then mlCoeffsModP R J.val else 0) * sgn J.val) =
         ∑ I : Finset (Fin n), if I.card ≤ n / 2 then mlCoeffsModP R I * sgn I else 0 := by
       rw [Finset.sum_coe_sort S (fun I ↦ (if I.card ≤ n / 2 then mlCoeffsModP R I else 0) * sgn I),
         Finset.sum_subset (Finset.subset_univ S) fun I _ hIS ↦ by
@@ -1131,7 +1127,7 @@ private lemma card_agree_parity_le_subsets {p : ℕ} [Fact p.Prime] (hp2 : p ≠
             fun h ↦ hIS (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩)]]
       exact Finset.sum_congr rfl fun I _ ↦ by split_ifs <;> simp
     have hhigh : (∑ J : S, (∑ I : Finset (Fin n), if n / 2 < I.card then
-            mlCoeffsModP R I * mlCoeffsModP (polyCompl I) J.1 else 0) * sgn J.1) =
+            mlCoeffsModP R I * mlCoeffsModP (polyCompl I) J.val else 0) * sgn J.val) =
         ∑ I : Finset (Fin n), if n / 2 < I.card then mlCoeffsModP R I * sgn I else 0 := by
       simp_rw [Finset.sum_mul]; rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun I _ ↦ ?_
@@ -1147,9 +1143,9 @@ private lemma card_agree_parity_le_subsets {p : ℕ} [Fact p.Prime] (hp2 : p ≠
         rw [← Finset.mul_sum, ← eval_sign_eq_sum_mlCoeffsModP, ← hpc_eval I v hv]
       · simp [hI]
     rw [show evalSubset c ⟨v, hv⟩ =
-        (∑ J : S, (if J.1.card ≤ n / 2 then mlCoeffsModP R J.1 else 0) * sgn J.1) +
+        (∑ J : S, (if J.val.card ≤ n / 2 then mlCoeffsModP R J.val else 0) * sgn J.val) +
         (∑ J : S, (∑ I : Finset (Fin n), if n / 2 < I.card then
-          mlCoeffsModP R I * mlCoeffsModP (polyCompl I) J.1 else 0) * sgn J.1) from by
+          mlCoeffsModP R I * mlCoeffsModP (polyCompl I) J.val else 0) * sgn J.val) from by
         rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun J _ ↦ by dsimp only [evalSubset, c]; ring,
       hlow, hhigh, ← Finset.sum_add_distrib,
@@ -1360,7 +1356,7 @@ theorem razborovSmolensky_ac0ModP_expSizeLowerBound {p d : ℕ} [Fact p.Prime] (
     linarith
   have hpow2 : (2 : ℝ) ^ (ℓ - 2) ≤ C.size := by exact_mod_cast h2sub_le
   refine (Real.exp_le_exp.mpr ?_).trans ((by
-    rw [Real.exp_nat_mul, Real.exp_log (by norm_num)] :
+    rw [Real.exp_natCast_mul, Real.exp_log (by norm_num)] :
       Real.exp (((ℓ - 2 : ℕ) : ℝ) * Real.log 2) = (2 : ℝ) ^ (ℓ - 2)).le.trans hpow2)
   rw [show c * A = (A / (4 * M)) * Real.log 2 by dsimp [c]; ring]
   exact mul_le_mul_of_nonneg_right hsub2_ge (Real.log_pos (by norm_num)).le

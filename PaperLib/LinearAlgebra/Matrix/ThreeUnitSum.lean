@@ -29,6 +29,11 @@ for `1 × 1` integer matrices.
   evaluation API.
 - `Matrix.not_exists_isUnit_add_isUnit_add_isUnit_fin_one_int`: `1 × 1` sharpness counterexample
   showing `4 • (1 : Matrix (Fin 1) (Fin 1) ℤ)` is not a sum of three units.
+
+## References
+
+* Andrey R. Chekhlov, Peter V. Danchev, *Solution to the Uniformly Fully Inert Subgroups Problem
+  for Abelian Groups*, arXiv:2307.15932 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

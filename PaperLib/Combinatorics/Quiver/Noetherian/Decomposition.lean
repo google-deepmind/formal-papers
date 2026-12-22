@@ -22,11 +22,11 @@ posets, and the finite-vertex characterization of left Noetherian quivers:
 3. **Path components, arrow deletion, and induced subquivers (`Quiver.PathComponent`,
    `Quiver.deleteArrows`, `Quiver.Induced`)**: canonical order isomorphism
    `OutPath (PathComponent V x) (PathComponent.base V x) ≃o OutPath V x`.
-4. **Höinghaus–Richter ray–cycle decomposition (`\label{thm:quiver_ray_cycle_decomposition}`)**:
+4. **Höinghaus–Richter ray–cycle decomposition**:
    `Order.IsNoetherianPoset (OutPath V x)` holds iff deleting finitely many cut arrows from
    `PathComponent V x` decomposes it into a finite cycle-rigid core `Q⁰` and finitely many
    infinite rays `Q¹ ∐ ⋯ ∐ Qⁿ` isomorphic to `NatRay`.
-5. **Finite-vertex criterion (`\label{cor:quiver_left_noetherian_finite_vertices}`)**: a quiver on a
+5. **Finite-vertex criterion**: a quiver on a
    finite vertex set is left Noetherian iff every hom-type is finite and every vertex lying on an
    oriented cycle has a unique outgoing arrow.
 
@@ -42,6 +42,11 @@ posets, and the finite-vertex characterization of left Noetherian quivers:
   `Quiver.Induced.inclusion`.
 * `Quiver.isNoetherianPoset_outPath_iff_rayCycleDecomposition`,
   `Quiver.isLeftNoetherian_iff_of_finite`.
+
+## References
+
+* José Luis Cisneros-Molina, Meral Tosun, *McKay quivers of small finite subgroups of
+  $GL(2,\mathbb{C})$*, arXiv:2507.23171 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -268,7 +273,7 @@ section RayCycleDecomposition
 
 private abbrev QBlock {W : Type u} [Quiver.{v} W] {n : ℕ} (α : Fin n ↪ Total W)
     (part : Fin (n + 1) → Set W) (k : Fin (n + 1)) :=
-  Induced (deleteArrows (Set.range α)) (fun u : part k ↦ deleteArrows.vertex (Set.range α) u.1)
+  Induced (deleteArrows (Set.range α)) (fun u : part k ↦ deleteArrows.vertex (Set.range α) u.val)
 
 private def iterStep {α : Type*} (f : α → α) : ℕ → α → α
   | 0, x => x
@@ -457,9 +462,10 @@ private lemma exists_injRay_star_bound {W : Type u} [Quiver.{v} W] {b₀ : W}
     have : Finite {p : OutPath W b₀ // Nontrivial (Star p.target)} :=
       (isNoetherianPoset_outPath_iff_finite_star_and_branching.mp hnoeth).2.to_subtype
     exact @Set.toFinite _ _ (Finite.of_injective
-      (fun w : {w : W // Nontrivial (Star w)} ↦ (⟨⟨w.1, Classical.choice (hreach w.1)⟩, w.2⟩ :
+      (fun w : {w : W // Nontrivial (Star w)} ↦ (⟨⟨w.val, Classical.choice
+          (hreach w.val)⟩, w.property⟩ :
         {p : OutPath W b₀ // Nontrivial (Star p.target)}))
-      fun _ _ h ↦ Subtype.ext (congrArg (fun u ↦ u.1.target) h))
+      fun _ _ h ↦ Subtype.ext (congrArg (fun u ↦ u.val.target) h))
   refine ⟨fun r ↦ (hbranch_W.preimage r.inj.injOn).toFinset.sup id + 1, fun r k hk ↦
     not_nontrivial_iff_subsingleton.mp fun hnt ↦ ?_⟩
   have hle : id k ≤ (hbranch_W.preimage r.inj.injOn).toFinset.sup id :=
@@ -575,7 +581,7 @@ private lemma exists_cycle_decomp_of_not_nodup {V : Type u} [Quiver.{v} V] {a b 
 
 private lemma finite_list_length_le {α : Type u} [Finite α] (N : ℕ) :
     Finite {l : List α // l.length ≤ N} :=
-  Finite.of_injective (fun l (i : Fin N) ↦ l.1[i.1]?) fun ⟨l₁, hl₁⟩ ⟨l₂, hl₂⟩ h ↦
+  Finite.of_injective (fun l (i : Fin N) ↦ l.val[i.val]?) fun ⟨l₁, hl₁⟩ ⟨l₂, hl₂⟩ h ↦
     Subtype.ext <| List.ext_getElem? fun i ↦ if hi : i < N then congrFun h ⟨i, hi⟩ else by
       rw [List.getElem?_eq_none (Nat.le_trans hl₁ (Nat.le_of_not_lt hi)),
         List.getElem?_eq_none (Nat.le_trans hl₂ (Nat.le_of_not_lt hi))]
@@ -584,7 +590,8 @@ private lemma finite_total_qblock {W : Type u} [Quiver.{v} W] {n : ℕ} (α : Fi
     (part : Fin (n + 1) → Set W) [Finite (QBlock α part 0)]
     (hstar : ∀ w : W, Finite (Star w)) : Finite (Total (QBlock α part 0)) :=
   have (u : QBlock α part 0) : Finite (Star u) :=
-    @Finite.of_injective _ _ (hstar u.obj.1) (fun s : Star u ↦ (⟨s.1.obj.1, s.2.1⟩ : Star u.obj.1))
+    @Finite.of_injective _ _ (hstar u.obj.val) (fun s : Star u ↦
+        (⟨s.1.obj.val, s.2.val⟩ : Star u.obj.val))
       fun ⟨⟨⟨_, _⟩⟩, ⟨_, _⟩⟩ ⟨⟨⟨_, _⟩⟩, ⟨_, _⟩⟩ h ↦ by
         obtain ⟨rfl, he⟩ := Sigma.mk.inj h; cases eq_of_heq he; rfl
   Finite.of_equiv (Σ u : QBlock α part 0, Star u)
@@ -602,7 +609,7 @@ private lemma rayCycleDecomposition_forward {W : Type u} [Quiver.{v} W] {b₀ : 
       (∀ i : Fin n, Nonempty (Quiver.Equiv (QBlock α part i.succ) NatRay)) ∧
       (∀ i : Fin n, ∃ (u : QBlock α part 0) (v : QBlock α part i.succ),
         ¬ LiesOnOrientedCycle u ∧ TauCeti.Quiver.IsSource v ∧
-        (α i).left = u.obj.1 ∧ (α i).right = v.obj.1) := by
+        (α i).left = u.obj.val ∧ (α i).right = v.obj.val) := by
   classical
   have hstar_fin : ∀ w : W, Finite (Star w) := fun w ↦ let ⟨p⟩ := hreach w
     (isNoetherianPoset_outPath_iff_finite_star_and_branching.mp hnoeth).1 ⟨w, p⟩
@@ -611,71 +618,73 @@ private lemma rayCycleDecomposition_forward {W : Type u} [Quiver.{v} W] {b₀ : 
   have hR_fwd : ∀ ⦃a b : W⦄, a ∉ V₀ → (a ⟶ b) → b ∉ V₀ := fun _ _ ha e hb ↦ ha (hV₀_back e hb)
   let Ecut : Set (Total W) := {t : Total W | t.left ∈ V₀ ∧ t.right ∉ V₀}
   have hEcut_fin : Ecut.Finite :=
-    have : Finite V₀ := hV₀_fin.to_subtype; have (u : V₀) : Finite (Star u.1) := hstar_fin u.1
+    have : Finite V₀ := hV₀_fin.to_subtype; have (u : V₀) : Finite (Star u.val) := hstar_fin u.val
     @Set.toFinite _ _ (Finite.of_injective
-      (fun t : Ecut ↦ (⟨⟨t.1.left, t.2.1⟩, ⟨t.1.right, t.1.hom⟩⟩ : Σ u : V₀, Star u.1))
+      (fun t : Ecut ↦ (⟨⟨t.val.left, t.property.1⟩, ⟨t.val.right, t.val.hom⟩⟩ : Σ u : V₀, Star
+          u.val))
       fun ⟨⟨a₁, _, _⟩, _⟩ ⟨⟨a₂, _, _⟩, _⟩ h ↦ by
         obtain ⟨hu, hs⟩ := Sigma.mk.inj h; obtain rfl : a₁ = a₂ := congrArg Subtype.val hu
         obtain ⟨rfl, he⟩ := Sigma.mk.inj (eq_of_heq hs); cases eq_of_heq he; rfl)
   let eFin := hEcut_fin.toFinset.equivFin.symm; let n := hEcut_fin.toFinset.card
-  let α : Fin n ↪ Total W := ⟨fun i ↦ (eFin i).1, fun _ _ h ↦ eFin.injective (Subtype.ext h)⟩
-  have hα_mem (i : Fin n) : α i ∈ Ecut := hEcut_fin.mem_toFinset.mp (eFin i).2
+  let α : Fin n ↪ Total W := ⟨fun i ↦ (eFin i).val, fun _ _ h ↦ eFin.injective (Subtype.ext h)⟩
+  have hα_mem (i : Fin n) : α i ∈ Ecut := hEcut_fin.mem_toFinset.mp (eFin i).property
   have hrange_α : Set.range α = Ecut := Set.ext fun t ↦
     ⟨fun ⟨i, hi⟩ ↦ hi ▸ hα_mem i, fun ht ↦ ⟨eFin.symm ⟨t, hEcut_fin.mem_toFinset.mpr ht⟩,
       congrArg Subtype.val (eFin.apply_symm_apply _)⟩⟩
   let stepR (w : {w : W // w ∉ V₀}) : {w : W // w ∉ V₀} :=
-    let s := (Classical.choice (hR_prop w.1 w.2).2.1).default; ⟨s.1, hR_fwd w.2 s.2⟩
-  let stepHom (w : {w : W // w ∉ V₀}) : w.1 ⟶ (stepR w).1 :=
-    (Classical.choice (hR_prop w.1 w.2).2.1).default.2
+    let s := (Classical.choice (hR_prop w.val w.property).2.1).default; ⟨s.1, hR_fwd w.property s.2⟩
+  let stepHom (w : {w : W // w ∉ V₀}) : w.val ⟶ (stepR w).val :=
+    (Classical.choice (hR_prop w.val w.property).2.1).default.2
   let ray (i : Fin n) (m : ℕ) : {w : W // w ∉ V₀} := iterStep stepR m ⟨(α i).right, (hα_mem i).2⟩
-  have hray_path : ∀ (u : {w : W // w ∉ V₀}) {z : W} (p : Path u.1 z),
-      ∃ m : ℕ, (iterStep stepR m u).1 = z := fun u z p ↦ by
+  have hray_path : ∀ (u : {w : W // w ∉ V₀}) {z : W} (p : Path u.val z),
+      ∃ m : ℕ, (iterStep stepR m u).val = z := fun u z p ↦ by
     induction p with
     | nil => exact ⟨0, rfl⟩
     | @cons _ d _ f ih =>
       obtain ⟨m, hm⟩ := ih
-      let uS := Classical.choice (hR_prop (iterStep stepR m u).1 (iterStep stepR m u).2).2.1
+      let uS := Classical.choice (hR_prop (iterStep stepR m u).val
+          (iterStep stepR m u).property).2.1
       exact ⟨m + 1, (congrArg Sigma.fst (uS.uniq ⟨d, hm ▸ f⟩)).symm⟩
-  have hray_seg (i : Fin n) (k d : ℕ) : Nonempty (Path (ray i k).1 (ray i (k + d)).1) := by
+  have hray_seg (i : Fin n) (k d : ℕ) : Nonempty (Path (ray i k).val (ray i (k + d)).val) := by
     induction d with
     | zero => exact ⟨.nil⟩
     | succ d ih => obtain ⟨p⟩ := ih; exact ⟨p.cons (stepHom (ray i (k + d)))⟩
-  have hray_inj (i : Fin n) : Function.Injective (fun m ↦ (ray i m).1) := by
-    have hlt {a b : ℕ} (hab : a < b) (heq : (ray i a).1 = (ray i b).1) : False := by
+  have hray_inj (i : Fin n) : Function.Injective (fun m ↦ (ray i m).val) := by
+    have hlt {a b : ℕ} (hab : a < b) (heq : (ray i a).val = (ray i b).val) : False := by
       obtain ⟨p⟩ := hray_seg i (a + 1) (b - a - 1)
       have ha1 : stepR (ray i a) = ray i (a + 1) := rfl
-      let c : Path (ray i a).1 (ray i a).1 := ((ha1 ▸ stepHom (ray i a)).toPath.comp p).cast rfl
+      let c : Path (ray i a).val (ray i a).val := ((ha1 ▸ stepHom (ray i a)).toPath.comp p).cast rfl
         (by rw [show a + 1 + (b - a - 1) = b by omega, ← heq])
-      exact (hR_prop (ray i a).1 (ray i a).2).1
+      exact (hR_prop (ray i a).val (ray i a).property).1
         ⟨c, by dsimp [c]; rw [length_cast_eq, Path.length_comp, Path.length_toPath]; omega⟩
     exact fun a b heq ↦ (lt_trichotomy a b).elim (fun h ↦ False.elim (hlt h heq))
       fun h ↦ h.elim id fun h' ↦ False.elim (hlt h' heq.symm)
-  have hray_zero_succ {i₁ i₂ : Fin n} {k₂ : ℕ} (heq : (ray i₁ 0).1 = (ray i₂ (k₂ + 1)).1) :
+  have hray_zero_succ {i₁ i₂ : Fin n} {k₂ : ℕ} (heq : (ray i₁ 0).val = (ray i₂ (k₂ + 1)).val) :
       False := by
-    let _ := Classical.choice (hR_prop (ray i₁ 0).1 (ray i₁ 0).2).2.2
-    have hleft : (α i₁).left = (ray i₂ k₂).1 := congrArg Sigma.fst (Subsingleton.elim
-      (⟨(α i₁).left, (α i₁).hom⟩ : Costar (ray i₁ 0).1)
-      ⟨(ray i₂ k₂).1, Hom.cast rfl heq.symm (stepHom (ray i₂ k₂))⟩)
-    exact (ray i₂ k₂).2 (hleft ▸ (hα_mem i₁).1)
+    let _ := Classical.choice (hR_prop (ray i₁ 0).val (ray i₁ 0).property).2.2
+    have hleft : (α i₁).left = (ray i₂ k₂).val := congrArg Sigma.fst (Subsingleton.elim
+      (⟨(α i₁).left, (α i₁).hom⟩ : Costar (ray i₁ 0).val)
+      ⟨(ray i₂ k₂).val, Hom.cast rfl heq.symm (stepHom (ray i₂ k₂))⟩)
+    exact (ray i₂ k₂).property (hleft ▸ (hα_mem i₁).1)
   have hray_uniq : ∀ {i₁ i₂ : Fin n} {m₁ m₂ : ℕ},
-      (ray i₁ m₁).1 = (ray i₂ m₂).1 → i₁ = i₂ ∧ m₁ = m₂ := by
+      (ray i₁ m₁).val = (ray i₂ m₂).val → i₁ = i₂ ∧ m₁ = m₂ := by
     intro i₁ i₂ m₁ m₂ heq; induction m₁ generalizing m₂ with
     | zero => cases m₂ with
       | zero =>
-        let _ := Classical.choice (hR_prop (ray i₁ 0).1 (ray i₁ 0).2).2.2
+        let _ := Classical.choice (hR_prop (ray i₁ 0).val (ray i₁ 0).property).2.2
         obtain ⟨hl, hhe⟩ := Sigma.mk.inj (Subsingleton.elim (⟨(α i₁).left, (α i₁).hom⟩ :
-          Costar (ray i₁ 0).1) ⟨(α i₂).left, Hom.cast rfl heq.symm (α i₂).hom⟩)
+          Costar (ray i₁ 0).val) ⟨(α i₂).left, Hom.cast rfl heq.symm (α i₂).hom⟩)
         exact ⟨α.injective (total_eq_of_heq hl heq (hhe.trans (Hom.cast_heq rfl heq.symm _))), rfl⟩
       | succ _ => exact False.elim (hray_zero_succ heq)
     | succ k₁ ih => cases m₂ with
       | zero => exact False.elim (hray_zero_succ heq.symm)
       | succ k₂ =>
-        let _ := Classical.choice (hR_prop (ray i₁ (k₁ + 1)).1 (ray i₁ (k₁ + 1)).2).2.2
+        let _ := Classical.choice (hR_prop (ray i₁ (k₁ + 1)).val (ray i₁ (k₁ + 1)).property).2.2
         obtain ⟨hi, hk⟩ := ih (congrArg Sigma.fst (Subsingleton.elim
-          (⟨(ray i₁ k₁).1, stepHom (ray i₁ k₁)⟩ : Costar (ray i₁ (k₁ + 1)).1)
-          ⟨(ray i₂ k₂).1, Hom.cast rfl heq.symm (stepHom (ray i₂ k₂))⟩))
+          (⟨(ray i₁ k₁).val, stepHom (ray i₁ k₁)⟩ : Costar (ray i₁ (k₁ + 1)).val)
+          ⟨(ray i₂ k₂).val, Hom.cast rfl heq.symm (stepHom (ray i₂ k₂))⟩))
         exact ⟨hi, congrArg Nat.succ hk⟩
-  have hray_cover : ∀ w ∉ V₀, ∃ i m, (ray i m).1 = w := fun w hw ↦ by
+  have hray_cover : ∀ w ∉ V₀, ∃ i m, (ray i m).val = w := fun w hw ↦ by
     obtain ⟨p⟩ := hreach w; obtain ⟨u, v, hu, hv, ⟨e⟩, ⟨q⟩⟩ :=
       exists_last_cut_of_mem_of_not_mem p hb₀V₀ hw
     obtain ⟨i, hi⟩ : (⟨u, v, e⟩ : Total W) ∈ Set.range α := hrange_α.symm ▸ ⟨hu, hv⟩
@@ -683,13 +692,17 @@ private lemma rayCycleDecomposition_forward {W : Type u} [Quiver.{v} W] {b₀ : 
     have hst : (⟨v, hv⟩ : {w : W // w ∉ V₀}) = ⟨(α i).right, (hα_mem i).2⟩ :=
       Subtype.ext (congrArg Total.right hi).symm
     exact ⟨i, m, by dsimp [ray]; rw [← hst]; exact hm⟩
-  let part : Fin (n + 1) → Set W := Fin.cases V₀ (fun i ↦ Set.range (fun m ↦ (ray i m).1))
+  let part : Fin (n + 1) → Set W := Fin.cases V₀ (fun i ↦ Set.range (fun m ↦ (ray i m).val))
   have hpair : Pairwise fun i j ↦ Disjoint (part i) (part j) := fun i j hij ↦ by
     rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨i₁, rfl⟩ <;>
       rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨j₁, rfl⟩
     · exact absurd rfl hij
-    · exact Set.disjoint_left.mpr fun _ hw ⟨m, hm⟩ ↦ by rw [← hm] at hw; exact (ray j₁ m).2 hw
-    · exact Set.disjoint_right.mpr fun _ hw ⟨m, hm⟩ ↦ by rw [← hm] at hw; exact (ray i₁ m).2 hw
+    · rw [Set.disjoint_left]
+      rintro _ hw ⟨m, hm⟩
+      rw [← hm] at hw; exact (ray j₁ m).property hw
+    · rw [Set.disjoint_right]
+      rintro _ hw ⟨m, hm⟩
+      rw [← hm] at hw; exact (ray i₁ m).property hw
     · exact Set.disjoint_left.mpr fun _ ⟨m₁, hm₁⟩ ⟨m₂, hm₂⟩ ↦
         hij (congrArg Fin.succ (hray_uniq (hm₁.trans hm₂.symm)).1)
   have hunion : ⋃ k, part k = Set.univ := Set.eq_univ_of_forall fun w ↦ Set.mem_iUnion.mpr <| by
@@ -700,73 +713,76 @@ private lemma rayCycleDecomposition_forward {W : Type u} [Quiver.{v} W] {b₀ : 
     rcases Fin.eq_zero_or_eq_succ k with rfl | ⟨i, rfl⟩
     · exact ⟨fun ha ↦ by by_contra hb; exact he (hrange_α ▸ ⟨ha, hb⟩), fun hb ↦ hV₀_back e hb⟩
     · constructor
-      · rintro ⟨m, rfl⟩; have _ := Classical.choice (hR_prop (ray i m).1 (ray i m).2).2.1
-        exact ⟨m + 1, (congrArg Sigma.fst (Subsingleton.elim (⟨b, e⟩ : Star (ray i m).1)
-          ⟨(ray i (m + 1)).1, stepHom (ray i m)⟩)).symm⟩
+      · rintro ⟨m, rfl⟩; have _ := Classical.choice (hR_prop (ray i m).val (ray i m).property).2.1
+        exact ⟨m + 1, (congrArg Sigma.fst (Subsingleton.elim (⟨b, e⟩ : Star (ray i m).val)
+          ⟨(ray i (m + 1)).val, stepHom (ray i m)⟩)).symm⟩
       · rintro ⟨_ | m, rfl⟩
-        · have _ := Classical.choice (hR_prop (ray i 0).1 (ray i 0).2).2.2
+        · have _ := Classical.choice (hR_prop (ray i 0).val (ray i 0).property).2.2
           obtain ⟨hl, hhe⟩ := Sigma.mk.inj (Subsingleton.elim
-            (⟨a, e⟩ : Costar (ray i 0).1) ⟨(α i).left, (α i).hom⟩)
+            (⟨a, e⟩ : Costar (ray i 0).val) ⟨(α i).left, (α i).hom⟩)
           exact False.elim (he ⟨i, total_eq_of_heq hl.symm rfl hhe.symm⟩)
-        · have _ := Classical.choice (hR_prop (ray i (m + 1)).1 (ray i (m + 1)).2).2.2
-          exact ⟨m, (congrArg Sigma.fst (Subsingleton.elim (⟨a, e⟩ : Costar (ray i (m + 1)).1)
-            ⟨(ray i m).1, stepHom (ray i m)⟩)).symm⟩
+        · have _ := Classical.choice (hR_prop (ray i (m + 1)).val (ray i (m + 1)).property).2.2
+          exact ⟨m, (congrArg Sigma.fst (Subsingleton.elim (⟨a, e⟩ : Costar (ray i (m + 1)).val)
+            ⟨(ray i m).val, stepHom (ray i m)⟩)).symm⟩
   have hQ0_fin : Finite (QBlock α part 0) := @Finite.of_equiv _ _ hV₀_fin.to_subtype
     ⟨fun u ↦ ⟨u⟩, fun u ↦ u.obj, fun _ ↦ rfl, fun _ ↦ rfl⟩
-  let incl0 : QBlock α part 0 ⥤q W := ⟨fun u ↦ u.obj.1, fun e ↦ e.1⟩
+  let incl0 : QBlock α part 0 ⥤q W := ⟨fun u ↦ u.obj.val, fun e ↦ e.val⟩
   have hQ0_cyc : ∀ v : QBlock α part 0, LiesOnOrientedCycle v → Nonempty (Unique (Star v)) := by
     rintro v ⟨c, hc⟩
-    have _ := subsingleton_star_of_reachable_of_cycle hnoeth (Classical.choice (hreach v.obj.1))
+    have _ := subsingleton_star_of_reachable_of_cycle hnoeth (Classical.choice (hreach v.obj.val))
       (by rw [Prefunctor.length_mapPath]; exact hc : 0 < (incl0.mapPath c).length) .nil
     have hsub : Subsingleton (Star v) := ⟨fun ⟨w₁, ⟨e₁, _⟩⟩ ⟨w₂, ⟨e₂, _⟩⟩ ↦ by
       obtain ⟨hw, he⟩ := Sigma.mk.inj
-        (Subsingleton.elim (⟨w₁.obj.1, e₁⟩ : Star v.obj.1) ⟨w₂.obj.1, e₂⟩)
+        (Subsingleton.elim (⟨w₁.obj.val, e₁⟩ : Star v.obj.val) ⟨w₂.obj.val, e₂⟩)
       have hw' : w₁ = w₂ := Induced.ext (Subtype.ext hw); subst hw'; cases eq_of_heq he; rfl⟩
     obtain ⟨y, e, _, _⟩ := Path.exists_toPath_comp_of_length_pos hc
     exact ⟨@uniqueOfSubsingleton _ hsub ⟨y, e⟩⟩
   have hQi_equiv (i : Fin n) : Nonempty (Quiver.Equiv (QBlock α part i.succ) NatRay) := by
     let objEquiv : QBlock α part i.succ ≃ NatRay :=
-      ⟨fun u ↦ ⟨Classical.choose u.obj.2⟩, fun m ↦ ⟨⟨(ray i m.val).1, m.val, rfl⟩⟩,
+      ⟨fun u ↦ ⟨Classical.choose u.obj.property⟩, fun m ↦ ⟨⟨(ray i m.val).val, m.val, rfl⟩⟩,
         fun ⟨⟨w, m, hm⟩⟩ ↦ Induced.ext (Subtype.ext (Classical.choose_spec (⟨m, hm⟩ :
           w ∈ part i.succ))),
         fun m ↦ NatRay.ext (hray_inj i (Classical.choose_spec (⟨m.val, rfl⟩ :
-          (ray i m.val).1 ∈ part i.succ)))⟩
+          (ray i m.val).val ∈ part i.succ)))⟩
     refine ⟨⟨objEquiv, fun {a b} ↦ ?_⟩⟩
-    have ha_mem : a.obj.1 = (ray i (objEquiv a).val).1 := (Classical.choose_spec a.obj.2).symm
-    have hb_mem : b.obj.1 = (ray i (objEquiv b).val).1 := (Classical.choose_spec b.obj.2).symm
-    have _ := Classical.choice (hR_prop (ray i (objEquiv a).val).1 (ray i (objEquiv a).val).2).2.1
+    have ha_mem : a.obj.val = (ray i (objEquiv a).val).val :=
+        (Classical.choose_spec a.obj.property).symm
+    have hb_mem : b.obj.val = (ray i (objEquiv b).val).val :=
+        (Classical.choose_spec b.obj.property).symm
+    have _ := Classical.choice (hR_prop (ray i (objEquiv a).val).val (ray i
+        (objEquiv a).val).property).2.1
     have h_iff : Nonempty (a ⟶ b) ↔ (objEquiv b).val = (objEquiv a).val + 1 := by
       refine ⟨fun ⟨⟨f, _⟩⟩ ↦ hray_inj i (hb_mem.symm.trans (congrArg Sigma.fst (Subsingleton.elim
-          (⟨b.obj.1, f.cast ha_mem rfl⟩ : Star (ray i (objEquiv a).val).1)
-          ⟨(ray i ((objEquiv a).val + 1)).1, stepHom (ray i (objEquiv a).val)⟩))), fun hsucc ↦ ?_⟩
-      have htg : (stepR (ray i (objEquiv a).val)).1 = b.obj.1 := by
-        change (ray i ((objEquiv a).val + 1)).1 = _; rw [← hsucc, ← hb_mem]
+          (⟨b.obj.val, f.cast ha_mem rfl⟩ : Star (ray i (objEquiv a).val).val)
+          ⟨(ray i ((objEquiv a).val + 1)).val, stepHom (ray i (objEquiv a).val)⟩))), fun hsucc ↦ ?_⟩
+      have htg : (stepR (ray i (objEquiv a).val)).val = b.obj.val := by
+        change (ray i ((objEquiv a).val + 1)).val = _; rw [← hsucc, ← hb_mem]
       exact ⟨⟨(stepHom (ray i (objEquiv a).val)).cast ha_mem.symm htg,
-        fun ⟨i₀, hi₀⟩ ↦ (ray i (objEquiv a).val).2 (ha_mem ▸ (hi₀ ▸ hα_mem i₀).1)⟩⟩
+        fun ⟨i₀, hi₀⟩ ↦ (ray i (objEquiv a).val).property (ha_mem ▸ (hi₀ ▸ hα_mem i₀).1)⟩⟩
     have hsub_hom : Subsingleton (a ⟶ b) := ⟨fun ⟨f₁, _⟩ ⟨f₂, _⟩ ↦ by
-      obtain ⟨-, he⟩ := Sigma.mk.inj (Subsingleton.elim (⟨b.obj.1, f₁.cast ha_mem rfl⟩ :
-        Star (ray i (objEquiv a).val).1) ⟨b.obj.1, f₂.cast ha_mem rfl⟩)
+      obtain ⟨-, he⟩ := Sigma.mk.inj (Subsingleton.elim (⟨b.obj.val, f₁.cast ha_mem rfl⟩ :
+        Star (ray i (objEquiv a).val).val) ⟨b.obj.val, f₂.cast ha_mem rfl⟩)
       exact Subtype.ext (eq_of_heq ((Hom.cast_heq ha_mem rfl f₁).symm.trans
         (he.trans (Hom.cast_heq ha_mem rfl f₂))))⟩
     exact ⟨fun f ↦ ⟨h_iff.mp ⟨f⟩⟩, fun h ↦ Classical.choice (h_iff.mpr h.down),
       fun _ ↦ Subsingleton.elim _ _, fun _ ↦ rfl⟩
   have hcut_prop (i : Fin n) : ∃ (u : QBlock α part 0) (v : QBlock α part i.succ),
       ¬ LiesOnOrientedCycle u ∧ TauCeti.Quiver.IsSource v ∧
-      (α i).left = u.obj.1 ∧ (α i).right = v.obj.1 := by
+      (α i).left = u.obj.val ∧ (α i).right = v.obj.val := by
     refine ⟨⟨⟨(α i).left, (hα_mem i).1⟩⟩, ⟨⟨(α i).right, 0, rfl⟩⟩, ?_, ?_, rfl, rfl⟩
     · rintro ⟨c, hc⟩
       have _ := subsingleton_star_of_reachable_of_cycle hnoeth
         (Classical.choice (hreach (α i).left))
         (by rw [Prefunctor.length_mapPath]; exact hc : 0 < (incl0.mapPath c).length) .nil
       obtain ⟨y, e, _, _⟩ := Path.exists_toPath_comp_of_length_pos hc
-      have hy : y.obj.1 = (α i).right := congrArg Sigma.fst
-        (Subsingleton.elim (⟨y.obj.1, e.1⟩ : Star (α i).left) ⟨(α i).right, (α i).hom⟩)
-      exact (hα_mem i).2 (hy ▸ y.obj.2)
+      have hy : y.obj.val = (α i).right := congrArg Sigma.fst
+        (Subsingleton.elim (⟨y.obj.val, e.val⟩ : Star (α i).left) ⟨(α i).right, (α i).hom⟩)
+      exact (hα_mem i).2 (hy ▸ y.obj.property)
     · rw [isSource_iff_isEmpty_costar]; refine ⟨fun ⟨w, f⟩ ↦ ?_⟩
-      have _ := Classical.choice (hR_prop (ray i 0).1 (ray i 0).2).2.2
+      have _ := Classical.choice (hR_prop (ray i 0).val (ray i 0).property).2.2
       obtain ⟨hl, hhe⟩ := Sigma.mk.inj (Subsingleton.elim
-        (⟨w.obj.1, f.1⟩ : Costar (ray i 0).1) ⟨(α i).left, (α i).hom⟩)
-      exact f.2 ⟨i, total_eq_of_heq hl.symm rfl hhe.symm⟩
+        (⟨w.obj.val, f.val⟩ : Costar (ray i 0).val) ⟨(α i).left, (α i).hom⟩)
+      exact f.property ⟨i, total_eq_of_heq hl.symm rfl hhe.symm⟩
   exact ⟨n, α, part, hpair, hunion, hcomp_eq, hQ0_fin, finite_total_qblock α part hstar_fin,
     hQ0_cyc, hQi_equiv, hcut_prop⟩
 
@@ -781,11 +797,12 @@ private lemma rayCycleDecomposition_backward {W : Type u} [Quiver.{v} W] {b₀ :
     (hQi : ∀ i : Fin n, Nonempty (Quiver.Equiv (QBlock α part i.succ) NatRay))
     (hcut : ∀ i : Fin n, ∃ (u : QBlock α part 0) (v : QBlock α part i.succ),
       ¬ LiesOnOrientedCycle u ∧ TauCeti.Quiver.IsSource v ∧
-      (α i).left = u.obj.1 ∧ (α i).right = v.obj.1) : Order.IsNoetherianPoset (OutPath W b₀) := by
+      (α i).left = u.obj.val ∧
+          (α i).right = v.obj.val) : Order.IsNoetherianPoset (OutPath W b₀) := by
   classical
   have := hQ0_tot
   have hα_left (i : Fin n) : (α i).left ∈ part 0 := by
-    obtain ⟨u, _, -, -, hlu, -⟩ := hcut i; exact hlu ▸ u.obj.2
+    obtain ⟨u, _, -, -, hlu, -⟩ := hcut i; exact hlu ▸ u.obj.property
   have hpart_succ_fwd (i : Fin n) {a b : W} (ha : a ∈ part i.succ) (e : a ⟶ b) :
       b ∈ part i.succ := (hcomp e (fun ⟨j, hj⟩ ↦ by
     have hj' : (α j).left = a := congrArg Total.left hj
@@ -800,7 +817,7 @@ private lemma rayCycleDecomposition_backward {W : Type u} [Quiver.{v} W] {b₀ :
       fun ⟨j, hj⟩ ↦ by
         have hj' : (α j).left = w := congrArg Total.left hj
         exact (hpair (Fin.succ_ne_zero i).symm).le_bot ⟨hj' ▸ hα_left j, hw⟩⟩⟩,
-      fun s ↦ ⟨s.1.obj.1, s.2.1⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      fun s ↦ ⟨s.1.obj.val, s.2.val⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
     exact @Unique.instSubsingleton _ (stEquiv.trans (eqi.starEquiv wq)).unique
   have hstar_fin (w : W) : Finite (Star w) := by
     obtain ⟨k, hk⟩ := Set.mem_iUnion.mp (hunion ▸ Set.mem_univ w)
@@ -816,35 +833,35 @@ private lemma rayCycleDecomposition_backward {W : Type u} [Quiver.{v} W] {b₀ :
           ((congrArg α (Sum.inl.inj hs)).trans (Classical.choose_spec h₂)))
         cases eq_of_heq he; rfl
       · obtain ⟨-, hy, he⟩ := Total.mk.inj (Sum.inr.inj hs)
-        obtain rfl : y₁ = y₂ := congrArg (fun u : QBlock α part 0 ↦ u.obj.1) hy
+        obtain rfl : y₁ = y₂ := congrArg (fun u : QBlock α part 0 ↦ u.obj.val) hy
         exact congrArg (fun s : {e : w ⟶ y₁ // (⟨w, y₁, e⟩ : Total W) ∉ Set.range α} ↦
-          (⟨y₁, s.1⟩ : Star w)) (eq_of_heq he)
+          (⟨y₁, s.val⟩ : Star w)) (eq_of_heq he)
     · have _ := hstar_succ_sub i hk; infer_instance
-  have hcyc_trap (u : QBlock α part 0) (hu : LiesOnOrientedCycle u) {z : W} (r : Path u.obj.1 z) :
+  have hcyc_trap (u : QBlock α part 0) (hu : LiesOnOrientedCycle u) {z : W} (r : Path u.obj.val z) :
       ∃ hz : z ∈ part 0, LiesOnOrientedCycle (⟨⟨z, hz⟩⟩ : QBlock α part 0) ∧
         Subsingleton (Star z) := by
     have hsub_star (v : QBlock α part 0) (hv : LiesOnOrientedCycle v) :
-        Subsingleton (Star v.obj.1) := by
+        Subsingleton (Star v.obj.val) := by
       have _ := Classical.choice (hQ0_cyc v hv)
-      have hnot_left (i : Fin n) (heq : v.obj.1 = (α i).left) : False := by
+      have hnot_left (i : Fin n) (heq : v.obj.val = (α i).left) : False := by
         obtain ⟨_, _, hnocyc, -, hlu, -⟩ := hcut i
         exact hnocyc (Induced.ext (Subtype.ext (heq.trans hlu)) ▸ hv)
       refine ⟨fun ⟨w₁, e₁⟩ ⟨w₂, e₂⟩ ↦ ?_⟩
-      have h1 : (⟨v.obj.1, w₁, e₁⟩ : Total W) ∉ Set.range α :=
+      have h1 : (⟨v.obj.val, w₁, e₁⟩ : Total W) ∉ Set.range α :=
         fun ⟨i, hi⟩ ↦ hnot_left i (congrArg Total.left hi).symm
-      have h2 : (⟨v.obj.1, w₂, e₂⟩ : Total W) ∉ Set.range α :=
+      have h2 : (⟨v.obj.val, w₂, e₂⟩ : Total W) ∉ Set.range α :=
         fun ⟨i, hi⟩ ↦ hnot_left i (congrArg Total.left hi).symm
-      have hst := congrArg (fun s : Star v ↦ (⟨s.1.obj.1, s.2.1⟩ : Star v.obj.1))
-        (Subsingleton.elim (⟨⟨⟨w₁, (hcomp e₁ h1 0).mp v.obj.2⟩⟩, ⟨e₁, h1⟩⟩ : Star v)
-          ⟨⟨⟨w₂, (hcomp e₂ h2 0).mp v.obj.2⟩⟩, ⟨e₂, h2⟩⟩)
+      have hst := congrArg (fun s : Star v ↦ (⟨s.1.obj.val, s.2.val⟩ : Star v.obj.val))
+        (Subsingleton.elim (⟨⟨⟨w₁, (hcomp e₁ h1 0).mp v.obj.property⟩⟩, ⟨e₁, h1⟩⟩ : Star v)
+          ⟨⟨⟨w₂, (hcomp e₂ h2 0).mp v.obj.property⟩⟩, ⟨e₂, h2⟩⟩)
       obtain ⟨rfl, he⟩ := Sigma.mk.inj hst; cases eq_of_heq he; rfl
     induction r with
-    | nil => exact ⟨u.obj.2, hu, hsub_star u hu⟩
+    | nil => exact ⟨u.obj.property, hu, hsub_star u hu⟩
     | @cons y z q e ih =>
       obtain ⟨hy, ⟨c, hc⟩, hy_sub⟩ := ih
       obtain ⟨y', e₀, c', _⟩ := Path.exists_toPath_comp_of_length_pos hc
-      obtain ⟨hz_eq, _⟩ := Sigma.mk.inj (@Subsingleton.elim _ hy_sub ⟨z, e⟩ ⟨y'.obj.1, e₀.1⟩)
-      have hz0 : z ∈ part 0 := hz_eq ▸ y'.obj.2; let zq : QBlock α part 0 := ⟨⟨z, hz0⟩⟩
+      obtain ⟨hz_eq, _⟩ := Sigma.mk.inj (@Subsingleton.elim _ hy_sub ⟨z, e⟩ ⟨y'.obj.val, e₀.val⟩)
+      have hz0 : z ∈ part 0 := hz_eq ▸ y'.obj.property; let zq : QBlock α part 0 := ⟨⟨z, hz0⟩⟩
       have hz_cyc : LiesOnOrientedCycle zq := by
         have hy'_eq : y' = zq := Induced.ext (Subtype.ext hz_eq.symm); subst hy'_eq
         exact ⟨c'.comp e₀.toPath, by rw [Path.length_comp, Path.length_toPath]; omega⟩
@@ -852,7 +869,7 @@ private lemma rayCycleDecomposition_backward {W : Type u} [Quiver.{v} W] {b₀ :
   have hlift_Q0 : ∀ {a b : W} (p : Path a b) (ha : a ∈ part 0),
       (∀ t ∈ p.toTotalList, t ∉ Set.range α) →
       ∃ hb : b ∈ part 0, ∃ p₀ : Path (⟨⟨a, ha⟩⟩ : QBlock α part 0) ⟨⟨b, hb⟩⟩,
-        p₀.toTotalList.map (fun t ↦ (⟨t.left.obj.1, t.right.obj.1, t.hom.1⟩ : Total W)) =
+        p₀.toTotalList.map (fun t ↦ (⟨t.left.obj.val, t.right.obj.val, t.hom.val⟩ : Total W)) =
           p.toTotalList := by
     intro a b p ha hp; induction p with
     | nil => exact ⟨ha, .nil, by rw [Path.toTotalList_nil, Path.toTotalList_nil, List.map_nil]⟩
@@ -871,20 +888,20 @@ private lemma rayCycleDecomposition_backward {W : Type u} [Quiver.{v} W] {b₀ :
   let _ := Fintype.ofFinite (QBlock α part 0)
   have hbranch_fin : {p : OutPath W b₀ | Nontrivial (Star p.target)}.Finite := by
     let noCut (p : {p : OutPath W b₀ // Nontrivial (Star p.target)}) :
-        ∀ t ∈ p.1.path.toTotalList, t ∉ Set.range α := fun ⟨u, v, e⟩ huv ⟨i, hi⟩ ↦ by
+        ∀ t ∈ p.val.path.toTotalList, t ∉ Set.range α := fun ⟨u, v, e⟩ huv ⟨i, hi⟩ ↦ by
       obtain ⟨_, p₂, _⟩ := exists_comp_of_mem_toTotalList huv
       obtain ⟨_, vq, -, _, -, hri⟩ := hcut i
-      have hiv : v = vq.obj.1 := (congrArg Total.right hi : (α i).right = v).symm.trans hri
-      have _ := hstar_succ_sub i (hpart_succ_reach i (hiv ▸ vq.obj.2) p₂)
-      exact absurd p.2 (not_nontrivial_iff_subsingleton.mpr inferInstance)
+      have hiv : v = vq.obj.val := (congrArg Total.right hi : (α i).right = v).symm.trans hri
+      have _ := hstar_succ_sub i (hpart_succ_reach i (hiv ▸ vq.obj.property) p₂)
+      exact absurd p.property (not_nontrivial_iff_subsingleton.mpr inferInstance)
     let mapList (p : {p : OutPath W b₀ // Nontrivial (Star p.target)}) :
         {l : List (Total (QBlock α part 0)) // l.length ≤ Fintype.card (QBlock α part 0)} :=
-      let p₀ := Classical.choose (hlift_Q0 p.1.path hb₀_part0 (noCut p)).2
+      let p₀ := Classical.choose (hlift_Q0 p.val.path hb₀_part0 (noCut p)).2
       have hnodup : p₀.vertices.Nodup := by
         by_contra hnot; obtain ⟨w₀, _, c, p₂, hc, _⟩ := exists_cycle_decomp_of_not_nodup hnot
-        let incl0 : QBlock α part 0 ⥤q W := ⟨fun u ↦ u.obj.1, fun e ↦ e.1⟩
+        let incl0 : QBlock α part 0 ⥤q W := ⟨fun u ↦ u.obj.val, fun e ↦ e.val⟩
         obtain ⟨_, _, hsub⟩ := hcyc_trap w₀ ⟨c, hc⟩ (incl0.mapPath p₂)
-        exact absurd p.2 (not_nontrivial_iff_subsingleton.mpr hsub)
+        exact absurd p.property (not_nontrivial_iff_subsingleton.mpr hsub)
       ⟨p₀.toTotalList, by
         rw [Path.length_toTotalList]; have := hnodup.length_le_card
         rw [Path.vertices_length] at this
@@ -892,10 +909,10 @@ private lemma rayCycleDecomposition_backward {W : Type u} [Quiver.{v} W] {b₀ :
     have := finite_list_length_le (α := Total (QBlock α part 0)) (Fintype.card (QBlock α part 0))
     refine Set.finite_coe_iff.mp (Finite.of_injective mapList fun p₁ p₂ hp ↦ Subtype.ext <| ?_)
     have hmap := congrArg (List.map fun t : Total (QBlock α part 0) ↦
-      (⟨t.left.obj.1, t.right.obj.1, t.hom.1⟩ : Total W)) (congrArg Subtype.val hp)
+      (⟨t.left.obj.val, t.right.obj.val, t.hom.val⟩ : Total W)) (congrArg Subtype.val hp)
     dsimp only [mapList] at hmap
-    rw [Classical.choose_spec (hlift_Q0 p₁.1.path hb₀_part0 (noCut p₁)).2,
-      Classical.choose_spec (hlift_Q0 p₂.1.path hb₀_part0 (noCut p₂)).2] at hmap
+    rw [Classical.choose_spec (hlift_Q0 p₁.val.path hb₀_part0 (noCut p₁)).2,
+      Classical.choose_spec (hlift_Q0 p₂.val.path hb₀_part0 (noCut p₂)).2] at hmap
     exact OutPath.ext_of_toTotalList hmap
   exact isNoetherianPoset_outPath_iff_finite_star_and_branching.mpr
     ⟨fun p ↦ hstar_fin p.target, hbranch_fin⟩
@@ -921,21 +938,21 @@ theorem isNoetherianPoset_outPath_iff_rayCycleDecomposition {V : Type u} [Quiver
           (⟨a, b, e⟩ : Total (PathComponent V x)) ∉ Set.range α →
             ∀ k, a ∈ part k ↔ b ∈ part k) ∧
         Finite (Induced (deleteArrows (Set.range α))
-          (fun u : part 0 ↦ deleteArrows.vertex (Set.range α) u.1)) ∧
+          (fun u : part 0 ↦ deleteArrows.vertex (Set.range α) u.val)) ∧
         Finite (Total (Induced (deleteArrows (Set.range α))
-          (fun u : part 0 ↦ deleteArrows.vertex (Set.range α) u.1))) ∧
+          (fun u : part 0 ↦ deleteArrows.vertex (Set.range α) u.val))) ∧
         (∀ v : Induced (deleteArrows (Set.range α))
-          (fun u : part 0 ↦ deleteArrows.vertex (Set.range α) u.1),
+          (fun u : part 0 ↦ deleteArrows.vertex (Set.range α) u.val),
           LiesOnOrientedCycle v → Nonempty (Unique (Star v))) ∧
         (∀ i : Fin n, Nonempty (Quiver.Equiv
           (Induced (deleteArrows (Set.range α))
-            (fun u : part i.succ ↦ deleteArrows.vertex (Set.range α) u.1)) NatRay)) ∧
+            (fun u : part i.succ ↦ deleteArrows.vertex (Set.range α) u.val)) NatRay)) ∧
         (∀ i : Fin n, ∃ (u : Induced (deleteArrows (Set.range α))
-            (fun u : part 0 ↦ deleteArrows.vertex (Set.range α) u.1))
+            (fun u : part 0 ↦ deleteArrows.vertex (Set.range α) u.val))
           (v : Induced (deleteArrows (Set.range α))
-            (fun u : part i.succ ↦ deleteArrows.vertex (Set.range α) u.1)),
+            (fun u : part i.succ ↦ deleteArrows.vertex (Set.range α) u.val)),
           ¬ LiesOnOrientedCycle u ∧ TauCeti.Quiver.IsSource v ∧
-          (α i).left = u.obj.1 ∧ (α i).right = v.obj.1) := by
+          (α i).left = u.obj.val ∧ (α i).right = v.obj.val) := by
   rw [← (outPathPathComponentOrderIso V x).isNoetherianPoset_iff]
   refine ⟨rayCycleDecomposition_forward PathComponent.reachable_base, ?_⟩
   rintro ⟨n, α, part, h1, h2, h3, h4, h5, h6, h7, h8⟩
@@ -964,17 +981,17 @@ theorem isLeftNoetherian_iff_of_finite {V : Type u} [Quiver.{v} V] [Finite V] :
     let part0 : Fin 1 → Set (PathComponent V x) := fun _ ↦ Set.univ
     let Q0 := QBlock α0 part0 0
     have hQ0_fin : Finite Q0 := Finite.of_equiv (PathComponent V x)
-      ⟨fun w ↦ ⟨⟨w, trivial⟩⟩, fun u ↦ u.obj.1, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      ⟨fun w ↦ ⟨⟨w, trivial⟩⟩, fun u ↦ u.obj.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
     have hpc_star : ∀ w : PathComponent V x, Finite (Star w) := fun w ↦
       have : ∀ b : PathComponent V x, Finite (w ⟶ b) := fun b ↦ hhom w.val b.val
       Quiver.instFiniteStar w
     have hQ0_cyc : ∀ v : Q0, LiesOnOrientedCycle v → Nonempty (Unique (Star v)) := by
       rintro v ⟨c, hc⟩
-      obtain ⟨_⟩ := hcyc v.obj.1.val
-        ⟨({ obj := fun u ↦ u.obj.1.val, map := fun e ↦ e.1 } : Q0 ⥤q V).mapPath c,
+      obtain ⟨_⟩ := hcyc v.obj.val.val
+        ⟨({ obj := fun u ↦ u.obj.val.val, map := fun e ↦ e.val } : Q0 ⥤q V).mapPath c,
           by simpa using hc⟩
-      exact ⟨(_root_.Equiv.mk (fun s : Star v ↦ (⟨s.1.obj.1.val, s.2.1⟩ : Star v.obj.1.val))
-        (fun s ↦ ⟨⟨⟨⟨s.1, v.obj.1.reachable.trans s.2.reachable⟩, trivial⟩⟩,
+      exact ⟨(_root_.Equiv.mk (fun s : Star v ↦ (⟨s.1.obj.val.val, s.2.val⟩ : Star v.obj.val.val))
+        (fun s ↦ ⟨⟨⟨⟨s.1, v.obj.val.reachable.trans s.2.reachable⟩, trivial⟩⟩,
           ⟨s.2, fun ⟨i, _⟩ ↦ Fin.elim0 i⟩⟩)
         (fun ⟨⟨⟨⟨_, _⟩, _⟩⟩, ⟨_, _⟩⟩ ↦ rfl) (fun ⟨_, _⟩ ↦ rfl)).unique⟩
     exact (isNoetherianPoset_outPath_iff_rayCycleDecomposition x).mpr

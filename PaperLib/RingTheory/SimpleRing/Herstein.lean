@@ -273,7 +273,7 @@ attribute [local instance] LieRing.ofAssociativeRing
 to `LieIdeal ℤ R`. -/
 def isLieIdealOrderIsoLieIdeal :
     {L : AddSubgroup R // L.IsLieIdeal} ≃o LieIdeal ℤ R where
-  toFun L := { AddSubgroup.toIntSubmodule L.1 with lie_mem := fun {x _} hm ↦ L.2 x hm }
+  toFun L := { AddSubgroup.toIntSubmodule L.val with lie_mem := fun {x _} hm ↦ L.property x hm }
   invFun I := ⟨I.toSubmodule.toAddSubgroup, fun _ {_} hu ↦ I.lie_mem hu⟩
   left_inv L := by ext x; rfl
   right_inv I := by ext x; rfl
@@ -282,12 +282,12 @@ def isLieIdealOrderIsoLieIdeal :
 /-- Membership in the `LieIdeal ℤ R` corresponding to a Lie ideal `L : AddSubgroup R`. -/
 @[simp, grind =]
 theorem mem_isLieIdealOrderIsoLieIdeal_iff (L : {L : AddSubgroup R // L.IsLieIdeal}) (x : R) :
-    x ∈ isLieIdealOrderIsoLieIdeal L ↔ x ∈ L.1 := Iff.rfl
+    x ∈ isLieIdealOrderIsoLieIdeal L ↔ x ∈ L.val := Iff.rfl
 
 /-- Membership in the `AddSubgroup R` corresponding to a `LieIdeal ℤ R`. -/
 @[simp, grind =]
 theorem mem_isLieIdealOrderIsoLieIdeal_symm_iff (I : LieIdeal ℤ R) (x : R) :
-    x ∈ (isLieIdealOrderIsoLieIdeal.symm I).1 ↔ x ∈ I := Iff.rfl
+    x ∈ (isLieIdealOrderIsoLieIdeal.symm I).val ↔ x ∈ I := Iff.rfl
 
 end LieIdealBridge
 
@@ -460,7 +460,7 @@ private theorem exists_center_inv {c : R} (hc : c ∈ Subring.center R) (hc0 : c
   obtain ⟨u, hu⟩ := (IsSimpleRing.isField_center R).mul_inv_cancel
     (fun h0 : (⟨c, hc⟩ : Subring.center R) = 0 ↦ hc0 (congrArg Subtype.val h0))
   have hmul : c * (u : R) = 1 := congrArg Subtype.val hu
-  exact ⟨u.1, u.2, hmul, (Subring.mem_center_iff.mp u.2 c).symm.trans hmul⟩
+  exact ⟨u.val, u.property, hmul, (Subring.mem_center_iff.mp u.property c).symm.trans hmul⟩
 
 private theorem two_mul_eq_zero_imp_of_isSimpleRing (h2 : (2 : R) ≠ 0) :
     ∀ x : R, 2 * x = 0 → x = 0 := fun x hx ↦

@@ -72,6 +72,8 @@ Inside `namespace PaperLib.MvPolynomial`:
   DOI: `10.1007/978-0-387-49923-9`.
 * J. H. Silverman, *The Arithmetic of Elliptic Curves*, 2nd ed., Graduate Texts in Mathematics,
   vol. 106, Springer, 2009, DOI: `10.1007/978-0-387-09494-6`.
+* Konstantine Zelator, *A family of diophantine equations of the form x^4 +2nx^2y^2+my^4=z^2
+  with no solutions in (Z+)^3*, arXiv:0905.3346 (2009) (source licensed under CC BY 3.0).
 
 ## Tags
 
@@ -487,7 +489,7 @@ private lemma exists_ne_zero_eval_eq_zero_of_fintype_sum_lt
   have hgt_one : 1 < Fintype.card { x : σ → K // ∀ i : ι, MvPolynomial.eval x (f i) = 0 } :=
     lt_of_lt_of_le hp (Nat.le_of_dvd (Fintype.card_pos_iff.mpr ⟨z0⟩) hdvd)
   obtain ⟨z1, hz1_ne⟩ := Fintype.exists_ne_of_one_lt_card hgt_one z0
-  exact ⟨z1.1, fun h ↦ hz1_ne (Subtype.ext h), z1.2⟩
+  exact ⟨z1.val, fun h ↦ hz1_ne (Subtype.ext h), z1.property⟩
 
 /-- Chevalley–Warning prime-modulus primitive solvability: for a prime $p$ and polynomials
 $F_0, \dots, F_{s-1} \in \mathbb{Z}[X_0, \dots, X_{n-1}]$ satisfying $F_j(0) = 0$ and

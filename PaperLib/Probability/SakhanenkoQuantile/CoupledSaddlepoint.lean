@@ -25,6 +25,11 @@ saddlepoint rate-function expansion for two independent Sakhanenko sums.
 * `ProbabilityTheory.coupled_saddlepoint_var_bounds`: harmonic conditional variance bounds.
 * `ProbabilityTheory.coupled_saddlepoint_rate_and_var_approx`: coupled cubic rate expansion and
   variance-ratio perturbation bounds.
+
+## References
+
+* Ion Grama, Michael Nussbaum, *A functional Hungarian construction for sums of independent
+  random variables*, arXiv:2412.15043 (2002) (source licensed under CC0 1.0).
 -/
 
 public section

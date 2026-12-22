@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Statistics.TimeSeries.WhiteNoise
 
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -28,6 +29,11 @@ $L^2$ partial-sum reduction bound.
   `ProbabilityTheory.IsWhiteNoise.sqrt_integral_partialSum_sub_sq_le`,
   `ProbabilityTheory.IsWhiteNoise.tendsto_integral_partialSum_sub_sq`: $L^2$ convergence,
   almost-sure Beveridge–Nelson identity, and partial-sum martingale reduction.
+
+## References
+
+* Dhrubajyoti Ghosh, Tucker McElroy, Soumendra Lahiri, *Polyspectral Mean Estimation of General
+  Nonlinear Processes*, arXiv:2410.15187 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -236,11 +242,13 @@ private lemma summable_sq_of_summable_abs {c : ℕ → ℝ}
 private lemma IsWhiteNoise.integral_abs_le_sqrt {ε : ℤ → Ω → ℝ} {σSq : ℝ}
     (hε : IsWhiteNoise ε σSq μ) (t : ℤ) :
     ∫ ω, |ε t ω| ∂μ ≤ Real.sqrt σSq := by
-  have hle := MeasureTheory.integral_le_sqrt_integral_sq (hε.memLp t).abs
+  have hle :=
+    ((hε.memLp t).integrable_norm_pow
+      two_ne_zero).integral_norm_pow_le_sqrt_integral_norm_pow_two_mul (k := 1) (by simp)
   have hsq : (∫ ω, |ε t ω| ^ 2 ∂μ) = σSq := by
     simp only [sq_abs]
     exact hε.integral_sq_eq t
-  simpa only [Pi.abs_apply, hsq] using hle
+  simpa only [pow_one, mul_one, Real.norm_eq_abs, hsq] using hle
 
 /-- Almost-sure absolute summability of the lagged linear series
 $\sum_{j=0}^{\infty} |c_j \varepsilon_{t-j}(\omega)|$ for any absolutely summable filter $c$ and
@@ -448,8 +456,10 @@ theorem IsWhiteNoise.integral_causalLinearProcess_eq_zero {ε : ℤ → Ω → �
           = |∫ ω, (causalLinearProcess c ε t ω - partialLinearSum c ε t m ω) ∂μ| := by rw [hdiff]
       _ ≤ ∫ ω, |causalLinearProcess c ε t ω - partialLinearSum c ε t m ω| ∂μ :=
             abs_integral_le_integral_abs
-      _ ≤ Real.sqrt (∫ ω, |causalLinearProcess c ε t ω - partialLinearSum c ε t m ω| ^ 2 ∂μ) :=
-            MeasureTheory.integral_le_sqrt_integral_sq hmem.abs
+      _ ≤ Real.sqrt (∫ ω, |causalLinearProcess c ε t ω - partialLinearSum c ε t m ω| ^ 2 ∂μ) := by
+            simpa only [pow_one, mul_one, Real.norm_eq_abs] using
+              (hmem.integrable_norm_pow
+                two_ne_zero).integral_norm_pow_le_sqrt_integral_norm_pow_two_mul (k := 1) (by simp)
       _ = Real.sqrt (∫ ω, (causalLinearProcess c ε t ω - partialLinearSum c ε t m ω) ^ 2 ∂μ) := by
             simp only [sq_abs]
   have htend : Tendsto (fun m : ℕ ↦

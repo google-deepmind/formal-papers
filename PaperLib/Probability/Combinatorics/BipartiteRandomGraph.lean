@@ -10,7 +10,8 @@ import PaperLib.Probability.Combinatorics.SetBernoulli.Basic
 import PaperLib.Probability.Concentration.MultiplicativeChernoff
 import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Data.Fintype.Pi
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Bipartite Binomial Random Graphs
@@ -46,7 +47,6 @@ cross-edge inclusion probability `p : unitInterval`:
 - `SimpleGraph.bipartiteRandom`, `SimpleGraph.bipartiteRandom_def`,
   `SimpleGraph.bipartiteRandom_apply`, `SimpleGraph.instIsProbabilityMeasureBipartiteRandom`,
   `SimpleGraph.bipartiteRandom_zero`, `SimpleGraph.bipartiteRandom_one`,
-  `SimpleGraph.measurableSet_le_completeBipartiteGraph`,
   `SimpleGraph.ae_le_completeBipartiteGraph_bipartiteRandom`,
   `SimpleGraph.bipartiteRandom_le_completeBipartiteGraph`,
   `SimpleGraph.bipartiteRandom_real_le_completeBipartiteGraph`,
@@ -82,6 +82,11 @@ cross-edge inclusion probability `p : unitInterval`:
   neighborhoods.
 - `SimpleGraph.exists_nontrivial_bipartiteRandom_witness`: concrete non-vacuity witness on
   `Fin 2 ⊕ Fin 2` at `p = 1 / 2`.
+
+## References
+
+* Xiao-Chuan Liu, Xu Yang, *Exact three-component covers in 2-coloured random bipartite graphs*,
+  arXiv:2609.17567 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -138,38 +143,6 @@ theorem bipartiteRandom_one (A B : Type*) :
   rw [bipartiteRandom_def, setBernoulli_one, Measure.map_dirac' measurable_fromEdgeSet,
     fromEdgeSet_edgeSet]
 
-/-- On countable vertex parts `A` and `B`, the bipartite subgraph event
-`{G : SimpleGraph (A ⊕ B) | G ≤ completeBipartiteGraph A B}` is measurable. -/
-theorem measurableSet_le_completeBipartiteGraph
-    {A B : Type*} [Countable A] [Countable B] :
-    MeasurableSet {G : SimpleGraph (A ⊕ B) | G ≤ completeBipartiteGraph A B} := by
-  classical
-  have heq : {G : SimpleGraph (A ⊕ B) | G ≤ completeBipartiteGraph A B} =
-      ⋂ uv : (A ⊕ B) × (A ⊕ B),
-        if (completeBipartiteGraph A B).Adj uv.1 uv.2 then Set.univ
-        else {G : SimpleGraph (A ⊕ B) | G.Adj uv.1 uv.2}ᶜ := by
-    ext G
-    simp only [Set.mem_ofPred_eq, Set.mem_iInter, Prod.forall]
-    refine ⟨fun h u v ↦ ?_, fun h u v huv ↦ ?_⟩
-    · split_ifs with hadj
-      · exact Set.mem_univ G
-      · exact fun hG ↦ hadj (h hG)
-    · by_contra hadj
-      have hmem := h u v
-      simp only [hadj, ↓reduceIte, Set.mem_compl_iff, Set.mem_ofPred_eq] at hmem
-      exact hmem huv
-  rw [heq]
-  refine MeasurableSet.iInter fun uv ↦ ?_
-  split_ifs
-  · exact MeasurableSet.univ
-  · have hm : Measurable (fun G : SimpleGraph (A ⊕ B) ↦ G.Adj uv.1 uv.2) :=
-      measurable_iff_adj.mp measurable_id uv.1 uv.2
-    have hset : {G : SimpleGraph (A ⊕ B) | G.Adj uv.1 uv.2} =
-        (fun G : SimpleGraph (A ⊕ B) ↦ G.Adj uv.1 uv.2) ⁻¹' {True} := by
-      ext G; simp
-    rw [hset]
-    exact (hm MeasurableSet.of_discrete).compl
-
 /-- On countable vertex parts `A` and `B`, a sample `G` from `bipartiteRandom A B p` is almost
 surely a subgraph of `completeBipartiteGraph A B`. -/
 theorem ae_le_completeBipartiteGraph_bipartiteRandom
@@ -177,7 +150,7 @@ theorem ae_le_completeBipartiteGraph_bipartiteRandom
     ∀ᵐ G ∂bipartiteRandom A B p, G ≤ completeBipartiteGraph A B := by
   have : Countable (Sym2 (A ⊕ B)) := countable_sym2 (A ⊕ B)
   rw [bipartiteRandom_def,
-    ae_map_iff measurable_fromEdgeSet.aemeasurable measurableSet_le_completeBipartiteGraph]
+    ae_map_iff measurable_fromEdgeSet.aemeasurable (measurableSet_Iic (completeBipartiteGraph A B))]
   filter_upwards [setBernoulli_ae_subset (u := (completeBipartiteGraph A B).edgeSet) (p := p)]
     with S hS
   exact (fromEdgeSet_mono hS).trans_eq (fromEdgeSet_edgeSet _)
@@ -190,7 +163,9 @@ theorem bipartiteRandom_le_completeBipartiteGraph
   have hcompl :
       bipartiteRandom A B p {G : SimpleGraph (A ⊕ B) | G ≤ completeBipartiteGraph A B}ᶜ = 0 :=
     ae_iff.mp (ae_le_completeBipartiteGraph_bipartiteRandom p)
-  have hadd := measure_add_measure_compl measurableSet_le_completeBipartiteGraph
+  have hadd := measure_add_measure_compl
+    (show MeasurableSet {G : SimpleGraph (A ⊕ B) | G ≤ completeBipartiteGraph A B} from
+      measurableSet_Iic (completeBipartiteGraph A B))
     (μ := bipartiteRandom A B p)
   rw [hcompl, add_zero, measure_univ] at hadd
   exact hadd
@@ -483,10 +458,10 @@ theorem bipartiteRandom_real_crossEdges_empty_le_exp {A B : Type*} (p : unitInte
   rw [bipartiteRandom_real_crossEdges_empty p X Y]
   calc (1 - (p : ℝ)) ^ (#X * #Y)
       ≤ Real.exp (-(p : ℝ)) ^ (#X * #Y) :=
-        pow_le_pow_left₀ (sub_nonneg.mpr p.2.2)
+        pow_le_pow_left₀ (sub_nonneg.mpr p.property.2)
           (by linarith [Real.add_one_le_exp (-(p : ℝ))]) (#X * #Y)
     _ = Real.exp (-(p : ℝ) * (#X * #Y : ℕ)) := by
-        rw [← Real.exp_nat_mul, mul_comm]
+        rw [← Real.exp_natCast_mul, mul_comm]
 
 end CylindersAndEmptyCrossings
 
@@ -603,16 +578,16 @@ theorem iIndepSet_of_disjoint_edgeSupport_bipartiteRandom
     rw [hE_eq i, measure_biUnion_finset
       (pairwiseDisjoint_edgeCylinder_sdiff (S i) (F i : Set _) (hF_sub i))
       (fun T _ ↦ measurableSet_edgeCylinder T (S i \ T))]
-  let FPi : Finset ((i : J) → Finset (Sym2 (A ⊕ B))) := Fintype.piFinset (fun i : J ↦ F i.1)
+  let FPi : Finset ((i : J) → Finset (Sym2 (A ⊕ B))) := Fintype.piFinset (fun i : J ↦ F i.val)
   have hinter_eq :
       (⋂ i ∈ J, {G : SimpleGraph (A ⊕ B) | Q i G}) =
-        ⋃ f ∈ FPi, ⋂ i : J, edgeCylinder (f i) (S i.1 \ f i) := by
+        ⋃ f ∈ FPi, ⋂ i : J, edgeCylinder (f i) (S i.val \ f i) := by
     ext G
     simp only [Set.mem_iInter, Set.mem_iUnion, exists_prop, FPi]
     refine ⟨fun hG ↦ ?_, fun ⟨f, hf, hG⟩ i hi ↦ ?_⟩
-    · have hex : ∀ i : J, ∃ T ∈ F i.1, G ∈ edgeCylinder T (S i.1 \ T) := fun i ↦ by
-        have hGi : G ∈ {G' : SimpleGraph (A ⊕ B) | Q i.1 G'} := hG i.1 i.2
-        rw [hE_eq i.1] at hGi
+    · have hex : ∀ i : J, ∃ T ∈ F i.val, G ∈ edgeCylinder T (S i.val \ T) := fun i ↦ by
+        have hGi : G ∈ {G' : SimpleGraph (A ⊕ B) | Q i.val G'} := hG i.val i.property
+        rw [hE_eq i.val] at hGi
         simp only [Set.mem_iUnion, exists_prop] at hGi
         exact hGi
       choose f hf1 hf2 using hex
@@ -621,7 +596,7 @@ theorem iIndepSet_of_disjoint_edgeSupport_bipartiteRandom
       simp only [Set.mem_iUnion, exists_prop]
       exact ⟨f ⟨i, hi⟩, Fintype.mem_piFinset.mp hf ⟨i, hi⟩, hG ⟨i, hi⟩⟩
   have hdisj_FPi : (FPi : Set ((i : J) → Finset (Sym2 (A ⊕ B)))).PairwiseDisjoint
-      (fun f ↦ ⋂ i : J, edgeCylinder (f i) (S i.1 \ f i)) := by
+      (fun f ↦ ⋂ i : J, edgeCylinder (f i) (S i.val \ f i)) := by
     intro f₁ hf₁ f₂ hf₂ hne
     dsimp only [Function.onFun]
     rw [Set.disjoint_left]
@@ -629,18 +604,19 @@ theorem iIndepSet_of_disjoint_edgeSupport_bipartiteRandom
     apply hne
     apply funext
     intro i
-    have hdisj_i := pairwiseDisjoint_edgeCylinder_sdiff (S i.1) (F i.1 : Set _) (hF_sub i.1)
+    have hdisj_i := pairwiseDisjoint_edgeCylinder_sdiff (S i.val) (F i.val : Set _) (hF_sub i.val)
       (Fintype.mem_piFinset.mp hf₁ i) (Fintype.mem_piFinset.mp hf₂ i)
     by_contra hne_i
     exact Set.disjoint_left.mp (hdisj_i hne_i) (Set.mem_iInter.mp h1 i) (Set.mem_iInter.mp h2 i)
   have hmeas_inter : ∀ f ∈ FPi,
-      bipartiteRandom A B p (⋂ i : J, edgeCylinder (f i) (S i.1 \ f i)) =
-        ∏ i : J, bipartiteRandom A B p (edgeCylinder (f i) (S i.1 \ f i)) := by
+      bipartiteRandom A B p (⋂ i : J, edgeCylinder (f i) (S i.val \ f i)) =
+        ∏ i : J, bipartiteRandom A B p (edgeCylinder (f i) (S i.val \ f i)) := by
     intro f hf
-    have hf_sub : ∀ i : J, f i ⊆ S i.1 := fun i ↦ hF_sub i.1 (f i) (Fintype.mem_piFinset.mp hf i)
+    have hf_sub : ∀ i : J, f i ⊆ S i.val :=
+        fun i ↦ hF_sub i.val (f i) (Fintype.mem_piFinset.mp hf i)
     let U₁ : Finset (Sym2 (A ⊕ B)) := Finset.univ.biUnion f
-    let U₂ : Finset (Sym2 (A ⊕ B)) := Finset.univ.biUnion (fun i : J ↦ S i.1 \ f i)
-    have hcyl_eq : (⋂ i : J, edgeCylinder (f i) (S i.1 \ f i)) = edgeCylinder U₁ U₂ := by
+    let U₂ : Finset (Sym2 (A ⊕ B)) := Finset.univ.biUnion (fun i : J ↦ S i.val \ f i)
+    have hcyl_eq : (⋂ i : J, edgeCylinder (f i) (S i.val \ f i)) = edgeCylinder U₁ U₂ := by
       ext G
       simp only [Set.mem_iInter, edgeCylinder, Set.mem_ofPred_eq, Finset.coe_biUnion,
         Finset.coe_univ, Set.biUnion_univ, Set.iUnion_subset_iff, Set.disjoint_iUnion_left,
@@ -648,11 +624,11 @@ theorem iIndepSet_of_disjoint_edgeSupport_bipartiteRandom
     have hU₁_sub : (U₁ : Set (Sym2 (A ⊕ B))) ⊆ (completeBipartiteGraph A B).edgeSet := by
       intro e he
       obtain ⟨i, _, hi⟩ := Finset.mem_biUnion.mp (Finset.mem_coe.mp he)
-      exact hS_sub i.1 (hf_sub i hi)
+      exact hS_sub i.val (hf_sub i hi)
     have hU₂_sub : (U₂ : Set (Sym2 (A ⊕ B))) ⊆ (completeBipartiteGraph A B).edgeSet := by
       intro e he
       obtain ⟨i, _, hi⟩ := Finset.mem_biUnion.mp (Finset.mem_coe.mp he)
-      exact hS_sub i.1 (Finset.sdiff_subset hi)
+      exact hS_sub i.val (Finset.sdiff_subset hi)
     have hU_disj : Disjoint U₁ U₂ := by
       rw [Finset.disjoint_biUnion_left]
       intro i _
@@ -664,7 +640,7 @@ theorem iIndepSet_of_disjoint_edgeSupport_bipartiteRandom
     have hcard₁ : #U₁ = ∑ i : J, #(f i) :=
       Finset.card_biUnion fun i _ j _ hij ↦
         Disjoint.mono (hf_sub i) (hf_sub j) (hS_disj (Subtype.coe_ne_coe.mpr hij))
-    have hcard₂ : #U₂ = ∑ i : J, #(S i.1 \ f i) :=
+    have hcard₂ : #U₂ = ∑ i : J, #(S i.val \ f i) :=
       Finset.card_biUnion fun i _ j _ hij ↦
         Disjoint.mono Finset.sdiff_subset Finset.sdiff_subset
           (hS_disj (Subtype.coe_ne_coe.mpr hij))
@@ -675,16 +651,16 @@ theorem iIndepSet_of_disjoint_edgeSupport_bipartiteRandom
       ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
     exact (bipartiteRandom_subset_inter_disjoint_finset p
-      ((Finset.coe_subset.mpr (hf_sub i)).trans (hS_sub i.1))
-      ((Finset.coe_subset.mpr Finset.sdiff_subset).trans (hS_sub i.1))
+      ((Finset.coe_subset.mpr (hf_sub i)).trans (hS_sub i.val))
+      ((Finset.coe_subset.mpr Finset.sdiff_subset).trans (hS_sub i.val))
       disjoint_sdiff_self_right).symm
   rw [hinter_eq, measure_biUnion_finset hdisj_FPi
-    (fun f _ ↦ MeasurableSet.iInter fun i ↦ measurableSet_edgeCylinder (f i) (S i.1 \ f i)),
+    (fun f _ ↦ MeasurableSet.iInter fun i ↦ measurableSet_edgeCylinder (f i) (S i.val \ f i)),
     Finset.sum_congr rfl hmeas_inter]
   dsimp only [FPi]
-  rw [← Finset.prod_univ_sum (t := fun i : J ↦ F i.1)
+  rw [← Finset.prod_univ_sum (t := fun i : J ↦ F i.val)
     (f := fun (i : J) (T : Finset (Sym2 (A ⊕ B))) ↦
-      bipartiteRandom A B p (edgeCylinder T (S i.1 \ T))),
+      bipartiteRandom A B p (edgeCylinder T (S i.val \ T))),
     Finset.prod_coe_sort J
       (fun i ↦ ∑ T ∈ F i, bipartiteRandom A B p (edgeCylinder T (S i \ T)))]
   exact Finset.prod_congr rfl fun i _ ↦ (hmeas_single i).symm
@@ -946,7 +922,7 @@ theorem bipartiteRandom_real_ncard_neighborSet_inr_le_mul
     (fun G' ↦ by
       rw [neighborSet_comap_equiv (Equiv.sumComm A B) G' (Sum.inr b),
         Set.ncard_image_of_injective _ (Equiv.sumComm A B).symm.injective])
-    measurableSet_Iic]
+    _root_.measurableSet_Iic]
   exact bipartiteRandom_real_ncard_neighborSet_inl_le_mul p b hδ
 
 /-- **Upper-tail multiplicative Chernoff bound for right-part vertex degree**: for `[Fintype A]`,
@@ -1154,7 +1130,7 @@ theorem bipartiteRandom_real_codegree_inr_le_mul
     (fun G hG ↦ by
       rw [codegree_inr_eq_image_inl hG u v, ncard_image_inl_eq_sum_indicator
         (fun a G' ↦ G'.Adj (Sum.inl a) (Sum.inr u) ∧ G'.Adj (Sum.inl a) (Sum.inr v)) G])
-    (fun G' ↦ ncard_codegree_inr_comap_sumComm G' u v) measurableSet_Iic]
+    (fun G' ↦ ncard_codegree_inr_comap_sumComm G' u v) _root_.measurableSet_Iic]
   exact bipartiteRandom_real_codegree_inl_le_mul p u v huv hδ
 
 /-- **Upper-tail multiplicative Chernoff bound for right-part common neighborhood (codegree)**:
@@ -1360,7 +1336,7 @@ theorem bipartiteRandom_real_union_codegree_inr_le_mul
   rw [bipartiteRandom_real_pred_of_comap_sumComm p hM
     (fun G hG ↦ by
       rw [union_codegree_inr_eq_image_inl hG y' T, ncard_image_inl_eq_sum_indicator Q G])
-    (fun G' ↦ ncard_union_codegree_inr_comap_sumComm G' y' T) measurableSet_Iic]
+    (fun G' ↦ ncard_union_codegree_inr_comap_sumComm G' y' T) _root_.measurableSet_Iic]
   exact bipartiteRandom_real_union_codegree_inl_le_mul p y' T hy' hδ
 
 end IndependenceAndChernoff

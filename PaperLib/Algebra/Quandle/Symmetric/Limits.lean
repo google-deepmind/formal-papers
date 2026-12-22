@@ -68,6 +68,9 @@ nontrivial examples including nontrivial `CommGrp (Over X)` objects.
 * M. Elhamdadi and S. Nelson, *Quandles: An Introduction to the Algebra of Knots*, Student
   Mathematical Library **74**, American Mathematical Society, Providence, RI (2015),
   DOI `10.1090/stml/074`.
+* Biswadeep Karmakar, Deepanshi Saraf, Mahender Singh, *Generalized (co)homology of symmetric
+  quandles over homogeneous Beck modules*, arXiv:2401.14143 (2024) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

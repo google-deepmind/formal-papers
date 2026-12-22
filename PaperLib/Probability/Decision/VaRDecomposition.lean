@@ -34,6 +34,12 @@ $\mathcal{U}(E \times [0, 1])$.
   `ProbabilityTheory.rvERealVaR_prod_uniformUnitInterval_eq_iSup_iInf`,
   `ProbabilityTheory.rvERealVaR_quantileTransform_eq_iSup_iInf`: uniform law on `[0, 1]`,
   quantile family class $\mathcal{U}(E \times [0, 1])$, and the Quantile Transform Lemma.
+
+## References
+
+* Vladimir Norkin, Alois Pichler, *Portfolio reshaping under 1st order stochastic dominance
+  constraints by the exact penalty function methods*, arXiv:2306.06245 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -137,7 +143,7 @@ private lemma ereal_le_of_forall_lt_coe {a b : EReal}
 private lemma integrable_unitInterval_coe {E : Type*} [MeasurableSpace E]
     (ν : Measure E) [IsFiniteMeasure ν] {ζ : E → I} (hζ : Measurable ζ) :
     Integrable (fun y ↦ (ζ y : ℝ)) ν :=
-  Integrable.of_bound (measurable_subtype_coe.comp hζ).aestronglyMeasurable 1 <|
+  Integrable.of_bound (measurable_subtypeVal.comp hζ).aestronglyMeasurable 1 <|
     ae_of_all ν fun y ↦ by
       rw [Real.norm_eq_abs, abs_of_nonneg (unitInterval.nonneg (ζ y))]
       exact unitInterval.le_one (ζ y)
@@ -962,7 +968,7 @@ instance isProbabilityMeasure_uniformUnitInterval : IsProbabilityMeasure uniform
 restricted to `[0, 1]`. -/
 theorem uniformUnitInterval_map_coe :
     uniformUnitInterval.map (fun t : I ↦ (t : ℝ)) = volume.restrict (Icc (0 : ℝ) 1) := by
-  rw [uniformUnitInterval, Measure.map_map measurable_subtype_coe continuous_projIcc.measurable]
+  rw [uniformUnitInterval, Measure.map_map measurable_subtypeVal continuous_projIcc.measurable]
   have hae : (Subtype.val ∘ Set.projIcc (0 : ℝ) 1 zero_le_one) =ᵐ[volume.restrict (Icc 0 1)]
       id := by
     change ∀ᵐ x ∂volume.restrict (Icc (0 : ℝ) 1),
@@ -977,7 +983,7 @@ private lemma measureReal_lt_of_map_coe_eq_uniform {Ω : Type*} [MeasurableSpace
     P.real {ω | U ω < t} = (t : ℝ) := by
   have hmap : P.real {ω | U ω < t} = (P.map (fun ω ↦ (U ω : ℝ))).real (Iio (t : ℝ)) := by
     have hm : AEMeasurable (fun ω ↦ (U ω : ℝ)) P :=
-      measurable_subtype_coe.comp_aemeasurable hUm
+      measurable_subtypeVal.comp_aemeasurable hUm
     rw [map_measureReal_apply_of_aemeasurable hm measurableSet_Iio]
     rfl
   rw [hmap, hU, measureReal_def, Measure.restrict_apply measurableSet_Iio]
@@ -1108,7 +1114,7 @@ theorem isQuantileFamily_rvERealVaR_kernel {E Ω : Type*} [MeasurableSpace E] [M
           exact coe_le_rvERealVaR_iff (κ p.1) hp1 Z
       rw [hset]
       have hmeas_t : Measurable fun p : E × I ↦ (p.2 : ℝ) :=
-        measurable_subtype_coe.comp measurable_snd
+        measurable_subtypeVal.comp measurable_snd
       have hmeas_k : Measurable fun p : E × I ↦ (κ p.1).real {ω | Z ω < (z : EReal)} :=
         ((Kernel.measurable_coe κ (hZ measurableSet_Iio)).ennreal_toReal).comp measurable_fst
       exact (measurableSet_eq_fun hmeas_t measurable_const).union
@@ -1143,7 +1149,7 @@ theorem isQuantileFamily_rvERealVaR_kernel {E Ω : Type*} [MeasurableSpace E] [M
           exact coe_le_rvERealVaR_iff (κ p.1) hp1 Z
       rw [hset_n]
       have hmeas_t : Measurable fun p : E × I ↦ (p.2 : ℝ) :=
-        measurable_subtype_coe.comp measurable_snd
+        measurable_subtypeVal.comp measurable_snd
       have hmeas_k : Measurable fun p : E × I ↦ (κ p.1).real {ω | Z ω < ((n : ℝ) : EReal)} :=
         ((Kernel.measurable_coe κ (hZ measurableSet_Iio)).ennreal_toReal).comp measurable_fst
       exact (measurableSet_eq_fun hmeas_t measurable_const).union
@@ -1208,7 +1214,7 @@ private lemma map_eq_uniformUnitInterval_of_map_coe {Ω : Type*} [MeasurableSpac
     funext ω
     exact Set.projIcc_val zero_le_one (U ω)
   have hm_coe : AEMeasurable (fun ω ↦ (U ω : ℝ)) P :=
-    measurable_subtype_coe.comp_aemeasurable hUm
+    measurable_subtypeVal.comp_aemeasurable hUm
   rw [uniformUnitInterval, ← hU,
     AEMeasurable.map_map_of_aemeasurable continuous_projIcc.measurable.aemeasurable hm_coe, hcomp]
 

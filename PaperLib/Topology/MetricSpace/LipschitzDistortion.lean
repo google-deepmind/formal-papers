@@ -49,29 +49,34 @@ the Lipschitz closure.
 
 ## Source correspondence
 
-* `\label{sec:lipschitz-distortion}` — `Metric.lowerLipschitzConst`, `Metric.lipschitzDistortion`,
+* — `Metric.lowerLipschitzConst`, `Metric.lipschitzDistortion`,
   `Metric.weyl_lipschitz_ineq`, `Metric.lipschitzSeminorm_orbitDescend`,
   `Metric.exists_lipschitzDistortion_lt_of_mem_lipschitzClosure`.
-* `\label{def:lipschitz-distortion}` — `Metric.lowerLipschitzConst`, `Metric.lipschitzUpperConst`,
+* — `Metric.lowerLipschitzConst`, `Metric.lipschitzUpperConst`,
   `Metric.lipschitzDistortion`.
-* `\label{prop:lipschitz-distortion-calculus}` — `Metric.mul_dist_le_dist_of_lowerLipschitzConst`,
+* — `Metric.mul_dist_le_dist_of_lowerLipschitzConst`,
   `Metric.lowerLipschitzConst_eq_sInf_quotient`, `Metric.lipschitzSeminorm_eq_sSup_quotient`,
   `Metric.lipschitzDistortion_le_ofReal_iff_isBiLipschitzDistortion`,
   `Metric.lipschitzDistortion_isometry`, `Metric.lipschitzDistortion_comp_isometry`,
   `Metric.lipschitzDistortion_smul`.
-* `\label{thm:weyl-lipschitz-inequality}` — `Metric.abs_lowerLipschitzConst_sub_le`,
+* — `Metric.abs_lowerLipschitzConst_sub_le`,
   `Metric.abs_lipschitzSeminorm_sub_le`, `Metric.weyl_lipschitz_ineq`.
-* `\label{prop:orbit-descend-lipschitz-seminorm}` — `Metric.orbitDescend`,
+* — `Metric.orbitDescend`,
   `Metric.nontrivial_orbitRelQuotient_iff_not_isPretransitive`,
   `Metric.isLipschitz_orbitDescend_iff`, `Metric.lipschitzSeminorm_orbitDescend`.
-* `\label{def:lipschitz-closure}` — `Metric.lipschitzClosure`, `Metric.mem_lipschitzClosure_iff`.
-* `\label{thm:lipschitz-closure-distortion}` — `Metric.smul_eq_of_mem_lipschitzClosure`,
+* — `Metric.lipschitzClosure`, `Metric.mem_lipschitzClosure_iff`.
+* — `Metric.smul_eq_of_mem_lipschitzClosure`,
   `Metric.lipschitzSeminorm_euclidean_le_sqrt_mul_max`,
   `Metric.exists_lipschitzDistortion_lt_of_mem_lipschitzClosure`,
   `Metric.exists_lipschitzDistortion_le_of_mem_lipschitzClosure`.
-* `\label{prop:lipschitz-distortion-witnesses}` — `Metric.planarStretch`,
+* — `Metric.planarStretch`,
   `Metric.lipschitzDistortion_planarStretch`, `Metric.lipschitzDistortion_zero_real`,
   `Metric.lipschitzDistortion_orbitDescend_abs_eq_one`.
+
+## References
+
+* Jameson Cahill, Joseph W. Iverson, Dustin G. Mixon, Nathan Willey, *Approximation theorems in
+  bilipschitz invariant theory*, arXiv:2603.23643 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

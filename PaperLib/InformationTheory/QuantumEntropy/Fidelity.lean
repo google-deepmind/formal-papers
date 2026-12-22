@@ -6,9 +6,9 @@ public import PaperLib.InformationTheory.QuantumEntropy.Gibbs
 
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Analysis.InnerProductSpace.SingularValues
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.SingularValues
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Trace Distance, Uhlmann–Jozsa Quantum Fidelity, and the Fuchs–van de Graaf Inequalities
@@ -63,6 +63,11 @@ concrete `Fin 2` qubit witnesses demonstrating both pure-state equality and mixe
   `Matrix.traceDist_vecMulVec`,
   `Matrix.exists_pure_traceDist_eq_sqrt_one_sub_quantumFidelity_fin_two`,
   `Matrix.exists_strict_fuchs_van_de_graaf_fin_two`.
+
+## References
+
+* Ryan O'Donnell, Ramgopal Venkateswaran, *The Quantum Union Bound made easy*, arXiv:2103.07827
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -226,7 +231,7 @@ theorem exists_unitary_trace_mul_eq_schattenNorm_one [DecidableEq n] (A : Matrix
             (U' : Matrix (Fin k) (Fin k) 𝕜)ᴴ * E := by simp only [Matrix.mul_assoc]
       _ = Eᴴ * ((U' : Matrix (Fin k) (Fin k) 𝕜) * star (U' : Matrix (Fin k) (Fin k) 𝕜)) * E := by
             simp only [hEEt, Matrix.mul_one, star_eq_conjTranspose, Matrix.mul_assoc]
-      _ = Eᴴ * E := by rw [mem_unitaryGroup_iff.mp U'.2, Matrix.mul_one]
+      _ = Eᴴ * E := by rw [mem_unitaryGroup_iff.mp U'.property, Matrix.mul_one]
       _ = 1 := hEtE
   refine ⟨⟨Umat, hUmem⟩, ?_⟩
   have htr1 : (A * Umat).trace = (A' * (U' : Matrix (Fin k) (Fin k) 𝕜)).trace := by
@@ -240,9 +245,9 @@ theorem exists_unitary_trace_mul_eq_schattenNorm_one [DecidableEq n] (A : Matrix
   set D : Matrix (Fin k) (Fin k) 𝕜 :=
     diagonal (fun i : Fin k ↦ ((toEuclideanLin A').singularValues i : 𝕜))
   have hVinv : (V : Matrix (Fin k) (Fin k) 𝕜) * star (V : Matrix (Fin k) (Fin k) 𝕜) = 1 :=
-    mem_unitaryGroup_iff.mp V.2
+    mem_unitaryGroup_iff.mp V.property
   have hWinv : star (W : Matrix (Fin k) (Fin k) 𝕜) * (W : Matrix (Fin k) (Fin k) 𝕜) = 1 :=
-    mem_unitaryGroup_iff'.mp W.2
+    mem_unitaryGroup_iff'.mp W.property
   have htr2 : (A' * (U' : Matrix (Fin k) (Fin k) 𝕜)).trace = D.trace := by
     rw [hA']
     change ((W : Matrix _ _ 𝕜) * D * (V : Matrix _ _ 𝕜) *
@@ -590,9 +595,9 @@ theorem IsDensityMatrix.traceDist_le_sqrt_one_sub_quantumFidelity {ρ σ : Matri
   have hAAt : A * Aᴴ = ρ := by rw [hAh, CFC.sqrt_mul_sqrt_self ρ hρ.posSemidef.nonneg]
   have hAtA : Aᴴ * A = ρ := by rw [hAh, CFC.sqrt_mul_sqrt_self ρ hρ.posSemidef.nonneg]
   have hUUt : (U : Matrix n n 𝕜) * (U : Matrix n n 𝕜)ᴴ = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.property
   have hUtU : (U : Matrix n n 𝕜)ᴴ * (U : Matrix n n 𝕜) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   have hBBt : B * Bᴴ = σ := by
     dsimp only [B]
     rw [conjTranspose_mul, (isHermitian_cfc_sqrt σ).eq]
@@ -702,7 +707,8 @@ theorem IsDensityMatrix.one_sub_rootFidelity_le_traceDist {ρ σ : Matrix n n �
     linarith
   let U : Matrix n n 𝕜 := hH.eigenvectorUnitary
   have hUtU : Uᴴ * U = 1 := by
-    simpa only [U, star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp hH.eigenvectorUnitary.2
+    simpa only [U, star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp
+        hH.eigenvectorUnitary.property
   have hcfc_tr (f : ℝ → ℝ) (M : Matrix n n 𝕜) :
       RCLike.re (cfc f H * M).trace =
         ∑ i : n, f (hH.eigenvalues i) * RCLike.re ((Uᴴ * M * U) i i) := by

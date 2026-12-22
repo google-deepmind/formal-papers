@@ -37,6 +37,11 @@ space `ℓ²(ℕ)`, `Γ`-convergence does not imply `Γ`-convergence of infimal 
 * `VariationalAnalysis.exists_nontrivial_gamma_infimalConv_half_norm_sq_witness` and
   `VariationalAnalysis.tendstoGamma_and_not_tendstoGamma_infimalConv_lp_two`: positive
   finite-dimensional witness and `ℓ²(ℕ)` infinite-dimensional sharpness counterexample.
+
+## References
+
+* Alberto De Marchi, Dominique Orban, *Envelopt: Constrained Convex Composite Optimization*,
+  arXiv:2609.29521 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -506,7 +511,7 @@ theorem tendstoGamma_and_not_tendstoGamma_infimalConv_lp_two :
   have hF_conv (n : ℕ) : Convex ℝ {p : lp (fun _ : ℕ ↦ ℝ) 2 × ℝ | F n p.1 ≤ p.2} := by
     intro p₁ hp₁ p₂ hp₂ a b ha hb hab
     simp only [mem_ofPred_eq, F, EReal.coe_le_coe_iff, Prod.fst_add, Prod.smul_fst, Prod.snd_add,
-      Prod.smul_snd, smul_eq_mul, lp.coeFn_add, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply]
+      Prod.smul_snd, smul_eq_mul, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply]
       at hp₁ hp₂ ⊢
     have htri : ‖a • p₁.1 + b • p₂.1‖ ≤ a * ‖p₁.1‖ + b * ‖p₂.1‖ := (norm_add_le _ _).trans_eq <| by
       rw [norm_smul, norm_smul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb]

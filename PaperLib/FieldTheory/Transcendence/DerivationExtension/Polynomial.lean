@@ -56,6 +56,8 @@ algebraically independent families.
   DOI: 10.1007/978-1-4613-0041-0.
 - N. Bourbaki, *Algebra. II. Chapters 4--7*, Springer-Verlag, Berlin, 1990.
   ISBN: 3-540-19375-8.
+* Włodzimierz Fechner, Eszter Gselmann, *A characterization of differential operators in the
+  ring of complex polynomials*, arXiv:2311.04671 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -174,7 +176,7 @@ private lemma coeff_sum_support_monomial (d : _root_.Derivation R A B) (p : A[X]
     (∑ j ∈ p.support, Polynomial.monomial j (d (p.coeff j))).coeff i = d (p.coeff i) := by
   change Polynomial.lcoeff B i (∑ j ∈ p.support, Polynomial.monomial j (d (p.coeff j))) = _
   rw [map_sum]
-  simp only [Polynomial.lcoeff_apply, Polynomial.coeff_monomial_apply, Finset.sum_ite_eq']
+  simp only [Polynomial.lcoeff_apply, Polynomial.coeff_monomial_apply, Finset.sum_ite_eq]
   by_cases hp : i ∈ p.support
   · simp [hp]
   · simp [hp, Polynomial.notMem_support_iff.mp hp]
@@ -350,7 +352,7 @@ private lemma coeff_sum_support_mvMonomial (d : _root_.Derivation R A B) (P : Mv
     (∑ u ∈ P.support, MvPolynomial.monomial u (d (P.coeff u))).coeff m = d (P.coeff m) := by
   classical
   rw [MvPolynomial.coeff_sum]
-  simp only [MvPolynomial.coeff_monomial, Finset.sum_ite_eq']
+  simp only [MvPolynomial.coeff_monomial, Finset.sum_ite_eq]
   by_cases hm : m ∈ P.support
   · simp [hm]
   · simp [hm, MvPolynomial.notMem_support_iff.mp hm]
@@ -362,13 +364,14 @@ associated to `d : Derivation R A B`. -/
   toFun P := ∑ m ∈ P.support, MvPolynomial.monomial m (d (P.coeff m))
   map_add' P Q := by
     ext m
-    rw [coeff_sum_support_mvMonomial d (P + Q) m, AddMonoidAlgebra.coeff_add P Q, Finsupp.coe_add,
-      Pi.add_apply, map_add, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply,
+    rw [coeff_sum_support_mvMonomial d (P + Q) m, AddMonoidAlgebra.coeff_add P Q, FunLike.coe_add,
+      Pi.add_apply, map_add, AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply,
       coeff_sum_support_mvMonomial d P m, coeff_sum_support_mvMonomial d Q m]
   map_smul' r P := by
     ext m
-    rw [RingHom.id_apply, coeff_sum_support_mvMonomial d (r • P) m, MvPolynomial.coeff_smul,
-      d.map_smul, MvPolynomial.coeff_smul, coeff_sum_support_mvMonomial d P m]
+    rw [RingHom.id_apply, coeff_sum_support_mvMonomial d (r • P) m,
+      AddMonoidAlgebra.coeff_smul_apply, d.map_smul, AddMonoidAlgebra.coeff_smul_apply,
+      coeff_sum_support_mvMonomial d P m]
 
 /-- Explicit support-sum formula for `PaperLib.Derivation.mvMapCoeffsAlg`. -/
 theorem mvMapCoeffsAlg_def (d : _root_.Derivation R A B) (P : MvPolynomial σ A) :

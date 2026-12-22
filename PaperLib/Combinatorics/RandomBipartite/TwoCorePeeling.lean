@@ -26,6 +26,11 @@ Establishes polynomial concentration (`O(1 / n)`) for the typical size and aspec
   `suffixHeavyVerts` and `suffixHeavyHalfEdges` over `(Fin N → Fin n) × Equiv.Perm (Fin N)`.
 - `SimpleGraph.KLeftRegularConfig.exists_subcritical_twoCore_typical_prob_le`: subcritical
   `O(1 / n)` probability bound for the non-typical 2-core event under `kLeftRegularMeasure`.
+
+## References
+
+* Megha Khosla, Avishek Anand, *Revisiting the Auction Algorithm for Weighted Bipartite Perfect
+  Matchings*, arXiv:2101.07155 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,14 +81,14 @@ private theorem card_fixed_avoid {M n : ℕ} (I : Finset (Fin M)) (V : Finset (F
         (∀ i ∈ I, y i = g i) ∧ (∀ j ∉ I, y j ∉ V)).card =
       Fintype.card ({j : Fin M // j ∉ I} → {w : Fin n // w ∉ V}) by
     rw [← Finset.card_univ]
-    refine Finset.card_bij (fun y hy j ↦ ⟨y j.1, (Finset.mem_filter.mp hy).2.2 j.1 j.2⟩)
+    refine Finset.card_bij (fun y hy j ↦ ⟨y j.val, (Finset.mem_filter.mp hy).2.2 j.val j.property⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun y₁ hy₁ y₂ hy₂ h ↦ funext fun j ↦ if hj : j ∈ I then
         ((Finset.mem_filter.mp hy₁).2.1 j hj).trans ((Finset.mem_filter.mp hy₂).2.1 j hj).symm
         else congrArg Subtype.val (congrFun h ⟨j, hj⟩))
-      (fun f _ ↦ ⟨fun j ↦ if hj : j ∈ I then g j else (f ⟨j, hj⟩).1,
+      (fun f _ ↦ ⟨fun j ↦ if hj : j ∈ I then g j else (f ⟨j, hj⟩).val,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i hi ↦ by simp [hi],
-          fun j hj ↦ by simp [hj, (f ⟨j, hj⟩).2]⟩,
+          fun j hj ↦ by simp [hj, (f ⟨j, hj⟩).property]⟩,
         funext fun ⟨j, hj⟩ ↦ Subtype.ext (by simp [hj])⟩)]
   rw [Fintype.card_fun, card_sub_finset, card_sub_finset]
 
@@ -395,7 +400,7 @@ theorem abs_one_sub_inv_pow_sub_exp_le {M n k : ℕ} (hn : 1 ≤ n) (hM : M ≤ 
   have ha_eq : ((n - 1 : ℕ) : ℝ) / (n : ℝ) = 1 - x := by
     rw [Nat.cast_sub hn, Nat.cast_one, sub_div, div_self hn_pos.ne']
   have hb_eq : Real.exp (-(M : ℝ) / (n : ℝ)) = (Real.exp (-x)) ^ M := by
-    rw [← Real.exp_nat_mul]; congr 1; dsimp [x]; ring
+    rw [← Real.exp_natCast_mul]; congr 1; dsimp [x]; ring
   have hexp_ub : Real.exp (-x) ≤ 1 - x + x ^ 2 := by
     rw [Real.exp_neg]
     exact (inv_le_iff_one_le_mul₀ (Real.exp_pos x)).mpr (by
@@ -413,7 +418,7 @@ theorem abs_one_sub_inv_pow_sub_exp_le {M n k : ℕ} (hn : 1 ≤ n) (hM : M ≤ 
 
 private def restrictSuffix {N n t : ℕ} (π : Equiv.Perm (Fin N)) (ht : t ≤ N)
     (x : Fin N → Fin n) : Fin (N - t) → Fin n :=
-  fun q ↦ x (π ⟨t + q.1, by omega⟩)
+  fun q ↦ x (π ⟨t + q.val, by omega⟩)
 
 private theorem aliveDeg_suffixSet_eq_restrict {N n t : ℕ} (π : Equiv.Perm (Fin N)) (ht : t ≤ N)
     (x : Fin N → Fin n) (v : Fin n) :
@@ -421,18 +426,19 @@ private theorem aliveDeg_suffixSet_eq_restrict {N n t : ℕ} (π : Equiv.Perm (F
       (Finset.univ.filter fun q : Fin (N - t) ↦ restrictSuffix π ht x q = v).card := by
   rw [aliveDeg_def]
   refine Finset.card_bij
-    (fun i hi ↦ ⟨(π.symm i).1 - t, by
-      have := (mem_suffixSet π t i).mp (Finset.mem_filter.mp hi).1; have := (π.symm i).2; omega⟩)
+    (fun i hi ↦ ⟨(π.symm i).val - t, by
+      have := (mem_suffixSet π t i).mp (Finset.mem_filter.mp hi).1; have := (π.symm i).isLt; omega⟩)
     (fun i hi ↦ by
       have hge := (mem_suffixSet π t i).mp (Finset.mem_filter.mp hi).1
       refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩; dsimp [restrictSuffix]
-      rw [show (⟨t + ((π.symm i).1 - t), by have := (π.symm i).2; omega⟩ : Fin N) = π.symm i from
-        Fin.ext (by dsimp; omega), π.apply_symm_apply, (Finset.mem_filter.mp hi).2])
+      rw [show (⟨t + ((π.symm i).val - t), by have := (π.symm i).isLt; omega⟩ : Fin N) =
+          π.symm i from Fin.ext (by dsimp; omega),
+        π.apply_symm_apply, (Finset.mem_filter.mp hi).2])
     (fun i₁ hi₁ i₂ hi₂ h ↦ by
       have := (mem_suffixSet π t i₁).mp (Finset.mem_filter.mp hi₁).1
       have := (mem_suffixSet π t i₂).mp (Finset.mem_filter.mp hi₂).1
       have hv := congrArg Fin.val h; dsimp at hv; exact π.symm.injective (Fin.ext (by omega)))
-    (fun q hq ↦ ⟨π ⟨t + q.1, by omega⟩, Finset.mem_filter.mpr
+    (fun q hq ↦ ⟨π ⟨t + q.val, by omega⟩, Finset.mem_filter.mpr
       ⟨(mem_suffixSet π t _).mpr (by simp), (Finset.mem_filter.mp hq).2⟩, Fin.ext (by simp)⟩)
 
 private theorem suffixHeavyVerts_add_bins {N n t : ℕ} (π : Equiv.Perm (Fin N)) (ht : t ≤ N)
@@ -464,19 +470,19 @@ private theorem card_filter_restrictSuffix {N n t : ℕ} (π : Equiv.Perm (Fin N
       n ^ t * (Finset.univ.filter P).card := by
   classical
   let e : (Fin N → Fin n) ≃ (Fin t → Fin n) × (Fin (N - t) → Fin n) :=
-    { toFun := fun x ↦ (fun a ↦ x (π ⟨a.1, by omega⟩), restrictSuffix π ht x)
-      invFun := fun p i ↦ if h : (π.symm i).1 < t then p.1 ⟨(π.symm i).1, h⟩
-        else p.2 ⟨(π.symm i).1 - t, by have := (π.symm i).2; omega⟩
+    { toFun := fun x ↦ (fun a ↦ x (π ⟨a.val, by omega⟩), restrictSuffix π ht x)
+      invFun := fun p i ↦ if h : (π.symm i).val < t then p.1 ⟨(π.symm i).val, h⟩
+        else p.2 ⟨(π.symm i).val - t, by have := (π.symm i).isLt; omega⟩
       left_inv := fun x ↦ funext fun i ↦ by
         dsimp [restrictSuffix]; split_ifs with h
         · congr 1; exact (congrArg π (Fin.ext rfl)).trans (π.apply_symm_apply i)
         · congr 1; exact (congrArg π (Fin.ext (by dsimp; omega))).trans (π.apply_symm_apply i)
       right_inv := fun ⟨f, g⟩ ↦ Prod.ext
         (funext fun a ↦ by
-          have ha : (π.symm (π ⟨a.1, by omega⟩)).1 < t := by simp [a.2]
+          have ha : (π.symm (π ⟨a.val, by omega⟩)).val < t := by simp [a.isLt]
           simp only [dite_eq_left_of_eq_true (eq_true ha)]; congr 1; exact Fin.ext (by simp))
         (funext fun q ↦ by
-          dsimp [restrictSuffix]; have hq : ¬ (π.symm (π ⟨t + q.1, by omega⟩)).1 < t := by simp
+          dsimp [restrictSuffix]; have hq : ¬ (π.symm (π ⟨t + q.val, by omega⟩)).val < t := by simp
           simp only [dite_eq_right_of_eq_false (eq_false hq)]; congr 1; exact Fin.ext (by simp)) }
   rw [show (Finset.univ.filter fun x : Fin N → Fin n ↦ P (restrictSuffix π ht x)).card =
       ((Finset.univ : Finset (Fin t → Fin n)) ×ˢ (Finset.univ.filter P)).card by

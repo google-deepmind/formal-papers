@@ -274,7 +274,7 @@ theorem bondTheta_pos_iff (hconn : G.Connected) (p : unitInterval) (u v : V) :
   by_cases hp0 : p = 0
   · subst hp0; simp at hb
   · exact lt_of_lt_of_le
-      (mul_pos (pow_pos (lt_of_le_of_ne p.2.1 fun h0 ↦ hp0 (Subtype.ext h0.symm)) _) hb)
+      (mul_pos (pow_pos (lt_of_le_of_ne p.property.1 fun h0 ↦ hp0 (Subtype.ext h0.symm)) _) hb)
       (G.pow_dist_mul_bondTheta_le p (hconn a b))
 
 /-- **Vertex-independence of `bondCritProb`** on any connected countable graph $G$. -/

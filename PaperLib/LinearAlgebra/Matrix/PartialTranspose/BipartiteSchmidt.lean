@@ -52,6 +52,9 @@ marginal rank lower bound.
 * K. Audenaert, M. B. Plenio, and J. Eisert, *Entanglement Cost under
   Positive-Partial-Transpose-Preserving Operations*, Phys. Rev. Lett. **90** (2003), 027901.
   DOI: `10.1103/physrevlett.90.027901`.
+* Zhiwei Song, Lin Chen, Yize Sun, Mengyao Hu, *A complete picture of the four-party linear
+  inequalities in terms of the 0-entropy*, arXiv:2105.07679 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -416,9 +419,9 @@ theorem bipartiteSchmidtRank_def (M : Matrix (m₁ × m₂) (n₁ × n₂) K) :
 
 /-- The bipartite Schmidt rank of `M` equals the matrix rank of `bipartiteRealignment M`. -/
 theorem bipartiteSchmidtRank_eq_rank_realignment [Finite m₁] [Finite n₁]
-    [Fintype m₂] [Fintype n₂] (M : Matrix (m₁ × m₂) (n₁ × n₂) K) :
+    [Finite m₂] [Finite n₂] (M : Matrix (m₁ × m₂) (n₁ × n₂) K) :
     bipartiteSchmidtRank M = (bipartiteRealignment M).rank := by
-  rw [bipartiteSchmidtRank_def, rank_eq_finrank_span_row]
+  rw [bipartiteSchmidtRank_def, ← finrank_span_range_row]
   let e := flattenLinearEquiv K m₂ n₂
   have hfin := e.finrank_map_eq
     (Submodule.span K (Set.range fun p : m₁ × n₁ ↦ (comp m₁ n₁ m₂ n₂ K).symm M p.1 p.2))
@@ -435,32 +438,18 @@ theorem bipartiteSchmidtRank_eq_rank_realignment [Finite m₁] [Finite n₁]
 /-- The bipartite Schmidt rank of the zero matrix is zero. -/
 @[simp] theorem bipartiteSchmidtRank_zero [Finite m₁] [Finite n₁] [Finite m₂] [Finite n₂] :
     bipartiteSchmidtRank (0 : Matrix (m₁ × m₂) (n₁ × n₂) K) = 0 := by
-  have := Fintype.ofFinite m₂; have := Fintype.ofFinite n₂
   rw [bipartiteSchmidtRank_eq_rank_realignment, bipartiteRealignment_zero, rank_zero]
-
-private lemma matrix_rank_eq_zero_iff {m n : Type*} [Fintype n] (A : Matrix m n K) :
-    A.rank = 0 ↔ A = 0 := by
-  classical
-  refine ⟨fun h ↦ ?_, fun h ↦ by subst h; exact rank_zero⟩
-  have hrange : LinearMap.range A.mulVecLin = ⊥ := Submodule.finrank_eq_zero.mp h
-  ext i j
-  have hmem : A.mulVecLin (Pi.single j 1) ∈ (⊥ : Submodule K (m → K)) := by
-    rw [← hrange]; exact ⟨Pi.single j 1, rfl⟩
-  have hzero : A.mulVecLin (Pi.single j 1) = 0 := by simpa using hmem
-  simpa [mulVecLin_apply, mulVec_single] using congr_fun hzero i
 
 /-- A bipartite matrix has Schmidt rank zero if and only if it is the zero matrix. -/
 @[simp] theorem bipartiteSchmidtRank_eq_zero_iff [Finite m₁] [Finite n₁] [Finite m₂] [Finite n₂]
     (M : Matrix (m₁ × m₂) (n₁ × n₂) K) : bipartiteSchmidtRank M = 0 ↔ M = 0 := by
-  have := Fintype.ofFinite m₂; have := Fintype.ofFinite n₂
-  rw [bipartiteSchmidtRank_eq_rank_realignment, matrix_rank_eq_zero_iff]
+  rw [bipartiteSchmidtRank_eq_rank_realignment, _root_.Matrix.rank_eq_zero_iff]
   exact ⟨fun h ↦ by ext ⟨i₁, i₂⟩ ⟨j₁, j₂⟩; exact congr_fun (congr_fun h (i₁, j₁)) (i₂, j₂),
     fun h ↦ by subst h; rfl⟩
 
 /-- The bipartite Schmidt rank is bounded above by `Fintype.card (m₁ × n₁)`. -/
 theorem bipartiteSchmidtRank_le_card_left [Fintype m₁] [Fintype n₁] [Finite m₂] [Finite n₂]
     (M : Matrix (m₁ × m₂) (n₁ × n₂) K) : bipartiteSchmidtRank M ≤ Fintype.card (m₁ × n₁) := by
-  have := Fintype.ofFinite m₂; have := Fintype.ofFinite n₂
   rw [bipartiteSchmidtRank_eq_rank_realignment]
   exact rank_le_card_height (bipartiteRealignment M)
 
@@ -481,7 +470,6 @@ theorem bipartiteSchmidtRank_le_card [Fintype m₁] [Fintype n₁] [Fintype m₂
 theorem bipartiteSchmidtRank_kronecker_of_ne_zero [Finite m₁] [Finite n₁] [Finite m₂] [Finite n₂]
     {X : Matrix m₁ n₁ K} {Y : Matrix m₂ n₂ K} (hX : X ≠ 0) (hY : Y ≠ 0) :
     bipartiteSchmidtRank (X ⊗ₖ Y) = 1 := by
-  have := Fintype.ofFinite m₂; have := Fintype.ofFinite n₂
   have hXY : X ⊗ₖ Y ≠ 0 := by
     intro h0
     obtain ⟨i₁, j₁, hij₁⟩ : ∃ i₁ j₁, X i₁ j₁ ≠ 0 := by
@@ -512,7 +500,6 @@ theorem bipartiteSchmidtRank_kronecker [Finite m₁] [Finite n₁] [Finite m₂]
 /-- Full transposition preserves the bipartite Schmidt rank. -/
 @[simp] theorem bipartiteSchmidtRank_transpose [Finite m₁] [Finite n₁] [Finite m₂] [Finite n₂]
     (M : Matrix (m₁ × m₂) (n₁ × n₂) K) : bipartiteSchmidtRank Mᵀ = bipartiteSchmidtRank M := by
-  have := Fintype.ofFinite m₂; have := Fintype.ofFinite n₂
   rw [bipartiteSchmidtRank_eq_rank_realignment, bipartiteSchmidtRank_eq_rank_realignment,
     bipartiteRealignment_transpose]
   exact rank_submatrix (bipartiteRealignment M) (Equiv.prodComm n₁ m₁) (Equiv.prodComm n₂ m₂)
@@ -521,7 +508,6 @@ theorem bipartiteSchmidtRank_kronecker [Finite m₁] [Finite n₁] [Finite m₂]
 @[simp] theorem bipartiteSchmidtRank_partialTransposeLeftRect
     [Finite m₁] [Finite n₁] [Finite m₂] [Finite n₂] (M : Matrix (m₁ × m₂) (n₁ × n₂) K) :
     bipartiteSchmidtRank (partialTransposeLeftRect M) = bipartiteSchmidtRank M := by
-  have := Fintype.ofFinite m₂; have := Fintype.ofFinite n₂
   rw [bipartiteSchmidtRank_eq_rank_realignment, bipartiteSchmidtRank_eq_rank_realignment,
     bipartiteRealignment_partialTransposeLeftRect]
   exact rank_submatrix (bipartiteRealignment M) (Equiv.prodComm n₁ m₁) (Equiv.refl (m₂ × n₂))
@@ -530,7 +516,6 @@ theorem bipartiteSchmidtRank_kronecker [Finite m₁] [Finite n₁] [Finite m₂]
 @[simp] theorem bipartiteSchmidtRank_partialTransposeRightRect
     [Finite m₁] [Finite n₁] [Finite m₂] [Finite n₂] (M : Matrix (m₁ × m₂) (n₁ × n₂) K) :
     bipartiteSchmidtRank (partialTransposeRightRect M) = bipartiteSchmidtRank M := by
-  have := Fintype.ofFinite m₂; have := Fintype.ofFinite n₂
   rw [bipartiteSchmidtRank_eq_rank_realignment, bipartiteSchmidtRank_eq_rank_realignment,
     bipartiteRealignment_partialTransposeRightRect]
   exact rank_submatrix (bipartiteRealignment M) (Equiv.refl (m₁ × n₁)) (Equiv.prodComm n₂ m₂)
@@ -555,7 +540,6 @@ theorem bipartiteSchmidtRank_le_of_eq_sum_kronecker
     {M : Matrix (m₁ × m₂) (n₁ × n₂) K}
     {R : Fin k → Matrix m₁ n₁ K} {S : Fin k → Matrix m₂ n₂ K}
     (hM : M = ∑ i : Fin k, R i ⊗ₖ S i) : bipartiteSchmidtRank M ≤ k := by
-  have := Fintype.ofFinite m₂; have := Fintype.ofFinite n₂
   rw [bipartiteSchmidtRank_eq_rank_realignment, hM]
   let A : Matrix (m₁ × n₁) (Fin k) K := _root_.Matrix.of fun p i ↦ R i p.1 p.2
   let B : Matrix (Fin k) (m₂ × n₂) K := _root_.Matrix.of fun i q ↦ S i q.1 q.2
@@ -571,7 +555,6 @@ theorem bipartiteSchmidtRank_eq_of_linearIndependent_kronecker
     {R : Fin k → Matrix m₁ n₁ K} {S : Fin k → Matrix m₂ n₂ K}
     (hR : LinearIndependent K R) (hS : LinearIndependent K S) :
     bipartiteSchmidtRank (∑ i : Fin k, R i ⊗ₖ S i) = k := by
-  have := Fintype.ofFinite m₂; have := Fintype.ofFinite n₂
   rw [bipartiteSchmidtRank_eq_rank_realignment]
   let A : Matrix (m₁ × n₁) (Fin k) K := _root_.Matrix.of fun p i ↦ R i p.1 p.2
   let B : Matrix (Fin k) (m₂ × n₂) K := _root_.Matrix.of fun i q ↦ S i q.1 q.2
@@ -603,20 +586,21 @@ section BlockMatrixRankBounds
 variable {K m m₁ m₂ n n₁ n₂ p q : Type*} [Field K]
 
 /-- The rank of the left block of `Matrix.fromCols A₁ A₂` is at most `(fromCols A₁ A₂).rank`. -/
-theorem rank_fromCols_left_le [Fintype n₁] [Fintype n₂]
+theorem rank_fromCols_left_le [Finite n₁] [Finite n₂]
     (A₁ : Matrix m n₁ K) (A₂ : Matrix m n₂ K) : A₁.rank ≤ (fromCols A₁ A₂).rank := by
   have h : A₁ = (fromCols A₁ A₂).submatrix id Sum.inl := by ext i j; rfl
   rw [h]; exact rank_submatrix_le (fromCols A₁ A₂) id Sum.inl
 
 /-- The rank of the right block of `Matrix.fromCols A₁ A₂` is at most `(fromCols A₁ A₂).rank`. -/
-theorem rank_fromCols_right_le [Fintype n₁] [Fintype n₂]
+theorem rank_fromCols_right_le [Finite n₁] [Finite n₂]
     (A₁ : Matrix m n₁ K) (A₂ : Matrix m n₂ K) : A₂.rank ≤ (fromCols A₁ A₂).rank := by
   have h : A₂ = (fromCols A₁ A₂).submatrix id Sum.inr := by ext i j; rfl
   rw [h]; exact rank_submatrix_le (fromCols A₁ A₂) id Sum.inr
 
 /-- Subadditivity of matrix rank under horizontal block concatenation `Matrix.fromCols`. -/
-theorem rank_fromCols_le_add [Fintype n₁] [Fintype n₂]
+theorem rank_fromCols_le_add [Finite n₁] [Finite n₂]
     (A₁ : Matrix m n₁ K) (A₂ : Matrix m n₂ K) : (fromCols A₁ A₂).rank ≤ A₁.rank + A₂.rank := by
+  have := Fintype.ofFinite n₁; have := Fintype.ofFinite n₂
   have hrange : LinearMap.range (fromCols A₁ A₂).mulVecLin =
       LinearMap.range A₁.mulVecLin ⊔ LinearMap.range A₂.mulVecLin := by
     apply le_antisymm
@@ -624,16 +608,13 @@ theorem rank_fromCols_le_add [Fintype n₁] [Fintype n₂]
       exact Submodule.add_mem_sup ⟨v ∘ Sum.inl, rfl⟩ ⟨v ∘ Sum.inr, rfl⟩
     · refine sup_le (fun y ⟨v₁, hy⟩ ↦ ⟨Sum.elim v₁ 0, by simp [← hy]⟩)
         (fun y ⟨v₂, hy⟩ ↦ ⟨Sum.elim 0 v₂, by simp [← hy]⟩)
-  change Module.finrank K (LinearMap.range (fromCols A₁ A₂).mulVecLin) ≤
-    Module.finrank K (LinearMap.range A₁.mulVecLin) +
-      Module.finrank K (LinearMap.range A₂.mulVecLin)
-  rw [hrange]
+  rw [← finrank_range_mulVecLin, ← finrank_range_mulVecLin, ← finrank_range_mulVecLin, hrange]
   linarith [Submodule.finrank_sup_add_finrank_inf_eq
     (LinearMap.range A₁.mulVecLin) (LinearMap.range A₂.mulVecLin)]
 
 /-- The rank of any single block `B j₀` is at most the rank of the indexed horizontal block matrix
 `Matrix.of fun i (jk : ι × n) ↦ B jk.1 i jk.2`. -/
-theorem rank_of_blockCol_le {ι : Type*} [Fintype ι] [Fintype n]
+theorem rank_of_blockCol_le {ι : Type*} [Finite ι] [Finite n]
     (B : ι → Matrix m n K) (j₀ : ι) :
     (B j₀).rank ≤ (_root_.Matrix.of fun i (jk : ι × n) ↦ B jk.1 i jk.2).rank := by
   have h : B j₀ =
@@ -674,8 +655,9 @@ private lemma finrank_biSup_le_sum {V ι : Type*} [AddCommGroup V] [Module K V]
 
 /-- The rank of an indexed horizontal block matrix `Matrix.of fun i (jk : ι × n) ↦ B jk.1 i jk.2`
 is at most the sum of the ranks of its blocks `B j`. -/
-theorem rank_le_sum_blockCol {ι : Type*} [Fintype ι] [Fintype n] (B : ι → Matrix m n K) :
+theorem rank_le_sum_blockCol {ι : Type*} [Fintype ι] [Finite n] (B : ι → Matrix m n K) :
     (_root_.Matrix.of fun i (jk : ι × n) ↦ B jk.1 i jk.2).rank ≤ ∑ j : ι, (B j).rank := by
+  have := Fintype.ofFinite n
   let M : Matrix m (ι × n) K := _root_.Matrix.of fun i jk ↦ B jk.1 i jk.2
   have hle : LinearMap.range M.mulVecLin ≤ ⨆ j ∈ (Finset.univ : Finset ι),
       LinearMap.range (B j).mulVecLin := by
@@ -688,33 +670,34 @@ theorem rank_le_sum_blockCol {ι : Type*} [Fintype ι] [Fintype n] (B : ι → M
   have hfin : ∀ j ∈ (Finset.univ : Finset ι), Module.Finite K (LinearMap.range (B j).mulVecLin) :=
     fun j _ ↦ Module.Finite.range (B j).mulVecLin
   have hfin_sup := finite_biSup_of_finite Finset.univ _ hfin
-  exact (Submodule.finrank_mono hle).trans (finrank_biSup_le_sum Finset.univ _ hfin)
+  simpa only [finrank_range_mulVecLin] using
+    (Submodule.finrank_mono hle).trans (finrank_biSup_le_sum Finset.univ _ hfin)
 
 /-- The rank of the top block of `Matrix.fromRows A₁ A₂` is at most `(fromRows A₁ A₂).rank`. -/
-theorem rank_fromRows_top_le [Fintype n] (A₁ : Matrix m₁ n K) (A₂ : Matrix m₂ n K) :
+theorem rank_fromRows_top_le [Finite n] (A₁ : Matrix m₁ n K) (A₂ : Matrix m₂ n K) :
     A₁.rank ≤ (fromRows A₁ A₂).rank := by
   have h : A₁ = (fromRows A₁ A₂).submatrix Sum.inl id := by ext i j; rfl
   rw [h]; exact rank_submatrix_le (fromRows A₁ A₂) Sum.inl id
 
 /-- The rank of the bottom block of `Matrix.fromRows A₁ A₂` is at most `(fromRows A₁ A₂).rank`. -/
-theorem rank_fromRows_bot_le [Fintype n] (A₁ : Matrix m₁ n K) (A₂ : Matrix m₂ n K) :
+theorem rank_fromRows_bot_le [Finite n] (A₁ : Matrix m₁ n K) (A₂ : Matrix m₂ n K) :
     A₂.rank ≤ (fromRows A₁ A₂).rank := by
   have h : A₂ = (fromRows A₁ A₂).submatrix Sum.inr id := by ext i j; rfl
   rw [h]; exact rank_submatrix_le (fromRows A₁ A₂) Sum.inr id
 
 /-- Subadditivity of matrix rank under vertical block concatenation `Matrix.fromRows`. -/
-theorem rank_fromRows_le_add [Finite m₁] [Finite m₂] [Fintype n]
+theorem rank_fromRows_le_add [Finite m₁] [Finite m₂] [Finite n]
     (A₁ : Matrix m₁ n K) (A₂ : Matrix m₂ n K) : (fromRows A₁ A₂).rank ≤ A₁.rank + A₂.rank := by
-  have := Fintype.ofFinite m₁; have := Fintype.ofFinite m₂
   rw [← rank_transpose (fromRows A₁ A₂), transpose_fromRows, ← rank_transpose A₁,
     ← rank_transpose A₂]
   exact rank_fromCols_le_add A₁ᵀ A₂ᵀ
 
 /-- The rank of a block lower-triangular matrix `fromBlocks A 0 B C` is at least
 `A.rank + C.rank`. -/
-theorem rank_fromBlocks_lowerTriangular_le [Fintype n] [Fintype q]
+theorem rank_fromBlocks_lowerTriangular_le [Finite n] [Finite q]
     (A : Matrix m n K) (B : Matrix p n K) (C : Matrix p q K) :
     A.rank + C.rank ≤ (fromBlocks A (0 : Matrix m q K) B C).rank := by
+  have := Fintype.ofFinite n; have := Fintype.ofFinite q
   let M : Matrix (m ⊕ p) (n ⊕ q) K := fromBlocks A 0 B C
   let S : Submodule K (m ⊕ p → K) := LinearMap.range M.mulVecLin
   have hS_fin : Module.Finite K S := Module.Finite.range M.mulVecLin
@@ -728,6 +711,7 @@ theorem rank_fromBlocks_lowerTriangular_le [Fintype n] [Fintype q]
       exact ⟨⟨M *ᵥ Sum.elim x 0, ⟨Sum.elim x 0, rfl⟩⟩,
         by ext i; simp [f, π₁, M, fromBlocks_mulVec]⟩
     have hfin_range : Module.Finite K (LinearMap.range f) := Module.Finite.range f
+    rw [← finrank_range_mulVecLin]
     exact Submodule.finrank_mono hle
   have hC : C.rank ≤ Module.finrank K (LinearMap.ker f) := by
     let ι₂ : (p → K) →ₗ[K] (m ⊕ p → K) :=
@@ -743,17 +727,18 @@ theorem rank_fromBlocks_lowerTriangular_le [Fintype n] [Fintype q]
            by ext _; simp [f, π₁, ι₂]⟩
         map_add' := fun _ _ ↦ by ext (i | j) <;> simp [ι₂]
         map_smul' := fun _ _ ↦ by ext (i | j) <;> simp [ι₂] }
+    rw [← finrank_range_mulVecLin]
     exact LinearMap.finrank_le_finrank_of_injective (f := g) fun ⟨y₁, _⟩ ⟨y₂, _⟩ h ↦
-      Subtype.ext (hι₂_inj (congr_arg (fun x : LinearMap.ker f ↦ x.1.1) h))
-  have hrank : (fromBlocks A (0 : Matrix m q K) B C).rank = Module.finrank K S := rfl
+      Subtype.ext (hι₂_inj (congr_arg (fun x : LinearMap.ker f ↦ x.val.val) h))
+  have hrank : (fromBlocks A (0 : Matrix m q K) B C).rank = Module.finrank K S :=
+    (finrank_range_mulVecLin M).symm
   omega
 
 /-- The rank of a block upper-triangular matrix `fromBlocks A B 0 C` is at least
 `A.rank + C.rank`. -/
-theorem rank_fromBlocks_upperTriangular_le [Finite m] [Fintype n] [Finite p] [Fintype q]
+theorem rank_fromBlocks_upperTriangular_le [Finite m] [Finite n] [Finite p] [Finite q]
     (A : Matrix m n K) (B : Matrix m q K) (C : Matrix p q K) :
     A.rank + C.rank ≤ (fromBlocks A B (0 : Matrix p n K) C).rank := by
-  have := Fintype.ofFinite m; have := Fintype.ofFinite p
   rw [← rank_transpose (fromBlocks A B 0 C), fromBlocks_transpose, transpose_zero,
     ← rank_transpose A, ← rank_transpose C]
   exact rank_fromBlocks_lowerTriangular_le Aᵀ Bᵀ Cᵀ
@@ -766,7 +751,7 @@ section PPTMarginalRank
 
 open scoped ComplexOrder MatrixOrder
 
-variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
+variable {𝕜 m n : Type*} [RCLike 𝕜]
 
 private lemma rank_eq_card_eigenvalues_ne_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
     {H : Matrix ι ι 𝕜} (hH : H.IsHermitian) :
@@ -783,7 +768,8 @@ private lemma rank_eq_card_eigenvalues_ne_zero {ι : Type*} [Fintype ι] [Decida
     rank_diagonal]
   exact Fintype.card_congr (Equiv.subtypeEquivRight fun i ↦ by simp)
 
-private lemma partialTraceRight_kronecker_one_mul_mul_kronecker_one [DecidableEq n] {k : Type*}
+private lemma partialTraceRight_kronecker_one_mul_mul_kronecker_one [Fintype m] [Fintype n]
+    [DecidableEq n] {k : Type*}
     (X : Matrix k m 𝕜) (A : Matrix (m × n) (m × n) 𝕜) (Y : Matrix m k 𝕜) :
     ((X ⊗ₖ (1 : Matrix n n 𝕜)) * A * (Y ⊗ₖ (1 : Matrix n n 𝕜))).partialTraceRight =
       X * A.partialTraceRight * Y := by
@@ -798,9 +784,10 @@ private lemma partialTraceRight_kronecker_one_mul_mul_kronecker_one [DecidableEq
 /-- **PPT marginal rank lower bound (right partial trace)**: for any positive partial transpose
 bipartite matrix `A : Matrix (m × n) (m × n) 𝕜` over `ℝ` or `ℂ`, the rank of its right partial
 trace `A.partialTraceRight` is at most the rank of `A`. -/
-theorem IsPPT.rank_partialTraceRight_le {A : Matrix (m × n) (m × n) 𝕜} (hA : IsPPT A) :
-    A.partialTraceRight.rank ≤ A.rank := by
+theorem IsPPT.rank_partialTraceRight_le [Finite m] [Fintype n] {A : Matrix (m × n) (m × n) 𝕜}
+    (hA : IsPPT A) : A.partialTraceRight.rank ≤ A.rank := by
   classical
+  have := Fintype.ofFinite m
   let P := A.partialTraceRight
   have hP : P.PosSemidef := hA.posSemidef.partialTraceRight
   let ev := hP.isHermitian.eigenvalues
@@ -811,14 +798,14 @@ theorem IsPPT.rank_partialTraceRight_le {A : Matrix (m × n) (m × n) 𝕜} (hA 
     exact Fintype.card_congr (Equiv.subtypeEquivRight fun k ↦
       ⟨fun hne ↦ lt_of_le_of_ne (hP.eigenvalues_nonneg k) hne.symm, ne_of_gt⟩)
   let W : Matrix m ι 𝕜 :=
-    _root_.Matrix.of fun i k ↦ U i k.1 * (((Real.sqrt (ev k.1))⁻¹ : ℝ) : 𝕜)
+    _root_.Matrix.of fun i k ↦ U i k.val * (((Real.sqrt (ev k.val))⁻¹ : ℝ) : 𝕜)
   have hUH_W : Uᴴ * W = _root_.Matrix.of fun a (k : ι) ↦
-      if a = k.1 then (((Real.sqrt (ev k.1))⁻¹ : ℝ) : 𝕜) else 0 := by
+      if a = k.val then (((Real.sqrt (ev k.val))⁻¹ : ℝ) : 𝕜) else 0 := by
     ext a k
     have hUU : Uᴴ * U = 1 := by
       simpa [U, star_eq_conjTranspose] using
         Unitary.coe_star_mul_self hP.isHermitian.eigenvectorUnitary
-    have hunit : (Uᴴ * U) a k.1 = (1 : Matrix m m 𝕜) a k.1 := by rw [hUU]
+    have hunit : (Uᴴ * U) a k.val = (1 : Matrix m m 𝕜) a k.val := by rw [hUU]
     simp only [_root_.Matrix.mul_apply, _root_.Matrix.one_apply] at hunit
     simp only [_root_.Matrix.mul_apply, W, _root_.Matrix.of_apply, ← mul_assoc, ← Finset.sum_mul,
       hunit]
@@ -838,14 +825,14 @@ theorem IsPPT.rank_partialTraceRight_le {A : Matrix (m × n) (m × n) 𝕜} (hA 
     by_cases hkl : k = l
     · subst hkl
       simp only [↓reduceIte, Function.comp_apply, RCLike.star_def, RCLike.conj_ofReal]
-      have hsq : Real.sqrt (ev k.1) ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr k.2)
-      have hreal : (Real.sqrt (ev k.1))⁻¹ * ev k.1 * (Real.sqrt (ev k.1))⁻¹ = 1 := by
-        calc (Real.sqrt (ev k.1))⁻¹ * ev k.1 * (Real.sqrt (ev k.1))⁻¹
-            = (Real.sqrt (ev k.1))⁻¹ * (Real.sqrt (ev k.1) * Real.sqrt (ev k.1)) *
-                (Real.sqrt (ev k.1))⁻¹ := by rw [Real.mul_self_sqrt (le_of_lt k.2)]
+      have hsq : Real.sqrt (ev k.val) ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr k.property)
+      have hreal : (Real.sqrt (ev k.val))⁻¹ * ev k.val * (Real.sqrt (ev k.val))⁻¹ = 1 := by
+        calc (Real.sqrt (ev k.val))⁻¹ * ev k.val * (Real.sqrt (ev k.val))⁻¹
+            = (Real.sqrt (ev k.val))⁻¹ * (Real.sqrt (ev k.val) * Real.sqrt (ev k.val)) *
+                (Real.sqrt (ev k.val))⁻¹ := by rw [Real.mul_self_sqrt (le_of_lt k.property)]
           _ = 1 := by field_simp [hsq]
       exact_mod_cast hreal
-    · exact by have hval : l.1 ≠ k.1 := fun h ↦ hkl (Subtype.ext h.symm); simp [hkl, hval]
+    · exact by have hval : l.val ≠ k.val := fun h ↦ hkl (Subtype.ext h.symm); simp [hkl, hval]
   let B : Matrix (ι × n) (ι × n) 𝕜 := (Wᴴ ⊗ₖ (1 : Matrix n n 𝕜)) * A * (W ⊗ₖ (1 : Matrix n n 𝕜))
   have hB_psd : B.PosSemidef := by
     have hBeq : B = (W ⊗ₖ (1 : Matrix n n 𝕜))ᴴ * A * (W ⊗ₖ (1 : Matrix n n 𝕜)) := by
@@ -910,8 +897,8 @@ theorem IsPPT.rank_partialTraceRight_le {A : Matrix (m × n) (m × n) 𝕜} (hA 
 /-- **PPT marginal rank lower bound (left partial trace)**: for any positive partial transpose
 bipartite matrix `A : Matrix (m × n) (m × n) 𝕜` over `ℝ` or `ℂ`, the rank of its left partial
 trace `A.partialTraceLeft` is at most the rank of `A`. -/
-theorem IsPPT.rank_partialTraceLeft_le {A : Matrix (m × n) (m × n) 𝕜} (hA : IsPPT A) :
-    A.partialTraceLeft.rank ≤ A.rank := by
+theorem IsPPT.rank_partialTraceLeft_le [Fintype m] [Finite n] {A : Matrix (m × n) (m × n) 𝕜}
+    (hA : IsPPT A) : A.partialTraceLeft.rank ≤ A.rank := by
   have h := hA.blockSwap.rank_partialTraceRight_le
   have hsub : PaperLib.Matrix.blockSwap A =
       A.submatrix (Equiv.prodComm n m) (Equiv.prodComm n m) := by

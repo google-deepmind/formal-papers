@@ -43,6 +43,11 @@ multiple zeta star value, following:
 - `MultipleZeta.integrableOn_arakawaKanekoZeta_nat`, `MultipleZeta.arakawaKanekoZeta_nat`,
   `MultipleZeta.arakawaKanekoZeta_one`, `MultipleZeta.arakawaKanekoZeta_two_ne_multipleZeta_pair`:
   Mellin integrability and positive-integer evaluation $\zeta_k(m) = \zeta^\ast(k + 1, \{1\}^{m-1})$
+
+## References
+
+* Taekyun Kim, Dae San Kim, *A note on new type degenerate Bernoulli numbers*, arXiv:2002.04520
+  (2020) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -208,7 +213,7 @@ private lemma integral_Ioo_neg_log_pow_mul_neg_log_div {z : ℝ} (k : ℕ) (hz :
       ← (Real.hasSum_pow_div_log_of_abs_lt_one habs).tsum_eq, ← tsum_mul_left]
     refine tsum_congr fun n ↦ ?_
     have hexp_pow : Real.exp (-u) ^ (n + 1) = Real.exp (-((n + 1 : ℝ) * u)) := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       push_cast
       ring

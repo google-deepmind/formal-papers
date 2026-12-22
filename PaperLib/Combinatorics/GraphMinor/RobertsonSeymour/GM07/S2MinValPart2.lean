@@ -109,9 +109,9 @@ theorem concatCurve_apply {D : Type u} [TopologicalSpace D] (c₁ c₂ : Curve D
     (t : unitInterval) :
     concatCurve c₁ c₂ h12 t =
       if h : (t : ℝ) ≤ 1 / 2 then
-        c₁ ⟨2 * (t : ℝ), ⟨by linarith [t.2.1], by linarith⟩⟩
+        c₁ ⟨2 * (t : ℝ), ⟨by linarith [t.property.1], by linarith⟩⟩
       else
-        c₂ ⟨2 * (t : ℝ) - 1, ⟨by linarith, by linarith [t.2.2]⟩⟩ :=
+        c₂ ⟨2 * (t : ℝ) - 1, ⟨by linarith, by linarith [t.property.2]⟩⟩ :=
   Path.trans_apply (⟨c₁, rfl, rfl⟩ : Path (c₁ 0) (c₁ 1)) ⟨c₂, h12.symm, rfl⟩ t
 
 theorem injective_concatCurve {D : Type u} [TopologicalSpace D] {c₁ c₂ : Curve D}
@@ -121,12 +121,12 @@ theorem injective_concatCurve {D : Type u} [TopologicalSpace D] {c₁ c₂ : Cur
     (hdisj₂₁ : ∀ t ∈ Ioo (0 : unitInterval) 1, c₂ t ∉ range c₁) :
     Function.Injective (concatCurve c₁ c₂ h12) := by
   have hcross : ∀ (t₁ t₂ : unitInterval) (ht₁ : (t₁ : ℝ) ≤ 1 / 2) (ht₂ : ¬ (t₂ : ℝ) ≤ 1 / 2),
-      c₁ ⟨2 * (t₁ : ℝ), ⟨by linarith [t₁.2.1], by linarith⟩⟩ =
-        c₂ ⟨2 * (t₂ : ℝ) - 1, ⟨by linarith, by linarith [t₂.2.2]⟩⟩ →
+      c₁ ⟨2 * (t₁ : ℝ), ⟨by linarith [t₁.property.1], by linarith⟩⟩ =
+        c₂ ⟨2 * (t₂ : ℝ) - 1, ⟨by linarith, by linarith [t₂.property.2]⟩⟩ →
       t₁ = t₂ := by
     intro t₁ t₂ ht₁ ht₂ heq
-    let u₁ : unitInterval := ⟨2 * (t₁ : ℝ), ⟨by linarith [t₁.2.1], by linarith⟩⟩
-    let u₂ : unitInterval := ⟨2 * (t₂ : ℝ) - 1, ⟨by linarith, by linarith [t₂.2.2]⟩⟩
+    let u₁ : unitInterval := ⟨2 * (t₁ : ℝ), ⟨by linarith [t₁.property.1], by linarith⟩⟩
+    let u₂ : unitInterval := ⟨2 * (t₂ : ℝ) - 1, ⟨by linarith, by linarith [t₂.property.2]⟩⟩
     change c₁ u₁ = c₂ u₂ at heq
     have hu₂_pos : (0 : unitInterval) < u₂ := by
       rw [← Subtype.coe_lt_coe]
@@ -449,7 +449,7 @@ theorem not_two_pairs_aligned_at_interior_vertex (hS : IsSurface S)
     · exact hi₂_1 ((congr_arg N.φ hs).trans ((N.pasting_eq i₁ 1).symm.trans hi₁_1))
     · exact N.internally_disjoint_fg i₂ i₁ s hs_Ioo ⟨1, hs.symm⟩
   have hr2 : 2 ≤ N.r := by
-    have : i₁.1 ≠ i₂.1 := Fin.val_ne_of_ne h12_ne
+    have : i₁.val ≠ i₂.val := Fin.val_ne_of_ne h12_ne
     omega
   let e : Fin (N.r - 1 + 1) ≃ Fin N.r := finCongr (by omega)
   let i₁' : Fin (N.r - 1 + 1) := e.symm i₁
@@ -646,10 +646,12 @@ theorem not_two_pairs_aligned_at_interior_vertex (hS : IsSurface S)
       · rintro ⟨j, t, hxy⟩
         by_cases hj₁ : j = i₁
         · cases hj₁
-          let u : unitInterval := ⟨(t : ℝ) / 2, ⟨by linarith [t.2.1], by linarith [t.2.2]⟩⟩
+          let u : unitInterval :=
+              ⟨(t : ℝ) / 2, ⟨by linarith [t.property.1], by linarith [t.property.2]⟩⟩
           have hu_le : (u : ℝ) ≤ 1 / 2 := by
-            change (t : ℝ) / 2 ≤ 1 / 2; linarith [t.2.2]
-          have h2u : (⟨2 * (u : ℝ), ⟨by linarith [u.2.1], by linarith⟩⟩ : unitInterval) = t := by
+            change (t : ℝ) / 2 ≤ 1 / 2; linarith [t.property.2]
+          have h2u : (⟨2 * (u : ℝ), ⟨by linarith [u.property.1], by linarith⟩⟩ : unitInterval) =
+              t := by
             ext; change 2 * ((t : ℝ) / 2) = t; ring
           have hf_u : f_cat u = N.f i₁ t := by
             change concatCurve (N.f i₁) (N.f i₂) hf12 u = N.f i₁ t
@@ -661,7 +663,7 @@ theorem not_two_pairs_aligned_at_interior_vertex (hS : IsSurface S)
           simpa [hf_u, hg_u] using hxy
         · by_cases hj₂ : j = i₂
           · cases hj₂
-            rcases eq_or_lt_of_le t.2.1 with ht0 | ht_pos
+            rcases eq_or_lt_of_le t.property.1 with ht0 | ht_pos
             · have ht_eq0 : t = 0 := Subtype.ext ht0.symm
               subst ht_eq0
               let u : unitInterval := ⟨1 / 2, ⟨by norm_num, by norm_num⟩⟩
@@ -678,10 +680,11 @@ theorem not_two_pairs_aligned_at_interior_vertex (hS : IsSurface S)
               refine ⟨k₀, u, ?_⟩
               simpa [hf_u, hg_u] using hxy
             · let u : unitInterval := ⟨((t : ℝ) + 1) / 2,
-                  ⟨by linarith [t.2.1], by linarith [t.2.2]⟩⟩
+                  ⟨by linarith [t.property.1], by linarith [t.property.2]⟩⟩
               have hu_gt : ¬ (u : ℝ) ≤ 1 / 2 := by
                 change ¬ ((t : ℝ) + 1) / 2 ≤ 1 / 2; linarith
-              have h2u : (⟨2 * (u : ℝ) - 1, ⟨by linarith, by linarith [u.2.2]⟩⟩ : unitInterval) =
+              have h2u : (⟨2 * (u : ℝ) -
+                  1, ⟨by linarith, by linarith [u.property.2]⟩⟩ : unitInterval) =
                   t := by
                 ext; change 2 * (((t : ℝ) + 1) / 2) - 1 = t; ring
               have hf_u : f_cat u = N.f i₂ t := by
@@ -993,9 +996,9 @@ private theorem isArcMap_a_half : IsArcMap a_half := by
   have hpi := Real.pi_pos
   refine ⟨continuous_cis'.comp (by fun_prop), fun u v h => ?_⟩
   have hu : Real.pi * (1 - (u : ℝ)) ∈ Ioc (-Real.pi) Real.pi :=
-    ⟨by nlinarith [u.2.2], by nlinarith [u.2.1]⟩
+    ⟨by nlinarith [u.property.2], by nlinarith [u.property.1]⟩
   have hv : Real.pi * (1 - (v : ℝ)) ∈ Ioc (-Real.pi) Real.pi :=
-    ⟨by nlinarith [v.2.2], by nlinarith [v.2.1]⟩
+    ⟨by nlinarith [v.property.2], by nlinarith [v.property.1]⟩
   have h1 := cis'_injOn' hu hv h
   exact Subtype.ext (by nlinarith)
 
@@ -1045,11 +1048,11 @@ private theorem side_a_half_e_half : side a_half e_half = discBd (halfD 1) := by
       change 0 ≤ (cis' (Real.pi * (1 - (s : ℝ)))).im
       rw [cis'_im]
       exact Real.sin_nonneg_of_nonneg_of_le_pi
-        (by nlinarith [s.2.2]) (by nlinarith [s.2.1])
+        (by nlinarith [s.property.2]) (by nlinarith [s.property.1])
     · right
       change ‖((2 * (t : ℝ) - 1 : ℝ) : ℂ)‖ ≤ 1 ∧ ((2 * (t : ℝ) - 1 : ℝ) : ℂ).im = 0
       rw [Complex.norm_real, Real.norm_eq_abs, abs_le]
-      exact ⟨⟨by linarith [t.2.1], by linarith [t.2.2]⟩, Complex.ofReal_im _⟩
+      exact ⟨⟨by linarith [t.property.1], by linarith [t.property.2]⟩, Complex.ofReal_im _⟩
   · rintro (⟨hz1, hz2⟩ | ⟨hz1, hz2⟩)
     · left
       have harg0 : 0 ≤ Complex.arg z := Complex.arg_nonneg_iff.mpr hz2
@@ -1169,10 +1172,11 @@ lemma exists_fold_quotient (N : Net S) {i₀ : Fin N.r}
     N.exists_half_disc_map hinj_c_fold hr_c_fold
   have hp_f : ∀ t : unitInterval, p (N.f i₀ t) = - ((t : ℝ) : ℂ) := by
     intro t
-    let u : unitInterval := ⟨(1 - (t : ℝ)) / 2, ⟨by linarith [t.2.2], by linarith [t.2.1]⟩⟩
+    let u : unitInterval :=
+        ⟨(1 - (t : ℝ)) / 2, ⟨by linarith [t.property.2], by linarith [t.property.1]⟩⟩
     have hu_le : (u : ℝ) ≤ 1 / 2 := by
-      change (1 - (t : ℝ)) / 2 ≤ 1 / 2; linarith [t.2.1]
-    have h2u : unitInterval.symm ⟨2 * (u : ℝ), ⟨by linarith [u.2.1], by linarith⟩⟩ = t := by
+      change (1 - (t : ℝ)) / 2 ≤ 1 / 2; linarith [t.property.1]
+    have h2u : unitInterval.symm ⟨2 * (u : ℝ), ⟨by linarith [u.property.1], by linarith⟩⟩ = t := by
       ext; change 1 - 2 * ((1 - (t : ℝ)) / 2) = t; ring
     have hc_u : c_fold u = N.f i₀ t := by
       change concatCurve (revCurve (N.f i₀)) (N.g i₀) hrev_f1 u = N.f i₀ t
@@ -1183,15 +1187,17 @@ lemma exists_fold_quotient (N : Net S) {i₀ : Fin N.r}
     ring
   have hp_g : ∀ t : unitInterval, p (N.g i₀ t) = ((t : ℝ) : ℂ) := by
     intro t
-    rcases eq_or_lt_of_le t.2.1 with ht0 | ht_pos
+    rcases eq_or_lt_of_le t.property.1 with ht0 | ht_pos
     · have ht_eq0 : t = 0 := Subtype.ext ht0.symm
       subst ht_eq0
       rw [← hfg0, hp_f 0]
       simp
-    · let u : unitInterval := ⟨((t : ℝ) + 1) / 2, ⟨by linarith [t.2.1], by linarith [t.2.2]⟩⟩
+    · let u : unitInterval :=
+        ⟨((t : ℝ) + 1) / 2, ⟨by linarith [t.property.1], by linarith [t.property.2]⟩⟩
       have hu_gt : ¬ (u : ℝ) ≤ 1 / 2 := by
         change ¬ ((t : ℝ) + 1) / 2 ≤ 1 / 2; linarith
-      have h2u : (⟨2 * (u : ℝ) - 1, ⟨by linarith, by linarith [u.2.2]⟩⟩ : unitInterval) = t := by
+      have h2u : (⟨2 * (u : ℝ) - 1, ⟨by linarith, by linarith [u.property.2]⟩⟩ : unitInterval) =
+          t := by
         ext; change 2 * (((t : ℝ) + 1) / 2) - 1 = t; ring
       have hc_u : c_fold u = N.g i₀ t := by
         change concatCurve (revCurve (N.f i₀)) (N.g i₀) hrev_f1 u = N.g i₀ t
@@ -1288,9 +1294,10 @@ lemma exists_fold_quotient (N : Net S) {i₀ : Fin N.r}
       rw [side_a_half_e_half, (isClosedDisc_halfD one_ne_zero).2]
       exact Or.inl ⟨by simpa using hnorm, (hp_mem x).2⟩
     · rintro (⟨t, ht, rfl⟩ | ⟨t, ht, rfl⟩)
-      · rw [hp_f t, norm_neg, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg t.2.1] at hnorm
+      · rw [hp_f t, norm_neg, Complex.norm_real, Real.norm_eq_abs,
+          abs_of_nonneg t.property.1] at hnorm
         exact (Subtype.coe_lt_coe.mpr ht.2).ne hnorm
-      · rw [hp_g t, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg t.2.1] at hnorm
+      · rw [hp_g t, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg t.property.1] at hnorm
         exact (Subtype.coe_lt_coe.mpr ht.2).ne hnorm
   · rintro ⟨hx_bd, hx_notMem⟩
     rw [hπ_bd_iff]
@@ -1300,14 +1307,14 @@ lemma exists_fold_quotient (N : Net S) {i₀ : Fin N.r}
         discBd_subset (halfD 1) (side_a_half_e_half ▸ Or.inl ⟨s, rfl⟩)
       rw [hpq _ ha_mem]
       exact norm_cis' _
-    · rcases eq_or_lt_of_le t.2.2 with ht1 | ht_lt
+    · rcases eq_or_lt_of_le t.property.2 with ht1 | ht_lt
       · have ht_eq1 : t = 1 := Subtype.ext ht1
         subst ht_eq1; rw [hp_f 1]; simp
-      · exact False.elim (hx_notMem (Or.inl ⟨t, ⟨t.2.1, ht_lt⟩, rfl⟩))
-    · rcases eq_or_lt_of_le t.2.2 with ht1 | ht_lt
+      · exact False.elim (hx_notMem (Or.inl ⟨t, ⟨t.property.1, ht_lt⟩, rfl⟩))
+    · rcases eq_or_lt_of_le t.property.2 with ht1 | ht_lt
       · have ht_eq1 : t = 1 := Subtype.ext ht1
         subst ht_eq1; rw [hp_g 1]; simp
-      · exact False.elim (hx_notMem (Or.inr ⟨t, ⟨t.2.1, ht_lt⟩, rfl⟩))
+      · exact False.elim (hx_notMem (Or.inr ⟨t, ⟨t.property.1, ht_lt⟩, rfl⟩))
 
 end Net
 end PaperLib.GraphMinor.GM07

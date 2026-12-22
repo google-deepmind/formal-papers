@@ -7,7 +7,7 @@ import PaperLib.Analysis.AnalyticOMinimality.AnalyticRoots
 import Mathlib.Analysis.Analytic.Order
 import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Analytic.Complexification.Weierstrass
-import TauCeti.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Analytic.SingularDirection
 import TauCeti.Geometry.RealAlgebraic.CAD.Existence
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.QuantifierElimination
 
@@ -276,53 +276,53 @@ private lemma selectHyp_of_sign_pattern {m k N : ℕ}
   let Sp : Finset (Fin N) := Finset.univ.filter fun ν ↦ ε ν ≠ 0
   let e0 : Fin S0.card ≃ {ν // ν ∈ S0} := S0.equivFin.symm
   let ep : Fin Sp.card ≃ {ν // ν ∈ Sp} := Sp.equivFin.symm
-  let f : Fin S0.card → (Fin k → ℝ) × (Fin m → ℝ) → ℝ := fun i p ↦ h (e0 i).1 p
+  let f : Fin S0.card → (Fin k → ℝ) × (Fin m → ℝ) → ℝ := fun i p ↦ h (e0 i).val p
   let g : Fin Sp.card → (Fin k → ℝ) × (Fin m → ℝ) → ℝ := fun j p ↦
-    if ε (ep j).1 = 1 then h (ep j).1 p else -h (ep j).1 p
+    if ε (ep j).val = 1 then h (ep j).val p else -h (ep j).val p
   have hf : ∀ i, AnalyticOnNhd ℝ (f i) (Real.compactBox aX bX ×ˢ Real.compactBox aW bW) :=
-    fun i ↦ hh (e0 i).1
+    fun i ↦ hh (e0 i).val
   have hg : ∀ j, AnalyticOnNhd ℝ (g j) (Real.compactBox aX bX ×ˢ Real.compactBox aW bW) := by
     intro j
-    by_cases h1 : ε (ep j).1 = 1
-    · simpa [g, h1] using hh (ep j).1
-    · convert (hh (ep j).1).neg using 1
+    by_cases h1 : ε (ep j).val = 1
+    · simpa [g, h1] using hh (ep j).val
+    · convert (hh (ep j).val).neg using 1
       ext p; simp [g, h1]
   obtain ⟨R, τ, hτ_term, hτ_sel⟩ := ih k S0.card Sp.card aX bX aW bW f g hf hg
   refine ⟨R, τ, hτ_term, fun x hx ⟨u, hu, hsign⟩ ↦ ?_⟩
   have hfg : (∀ i, f i (x, u) = 0) ∧ (∀ j, 0 < g j (x, u)) := by
     refine ⟨fun i ↦ ?_, fun j ↦ ?_⟩
-    · have h0 : ε (e0 i).1 = 0 := (Finset.mem_filter.mp (e0 i).2).2
-      exact sign_eq_zero_iff.mp ((hsign (e0 i).1).trans h0)
-    · have hne0 : ε (ep j).1 ≠ 0 := (Finset.mem_filter.mp (ep j).2).2
+    · have h0 : ε (e0 i).val = 0 := (Finset.mem_filter.mp (e0 i).property).2
+      exact sign_eq_zero_iff.mp ((hsign (e0 i).val).trans h0)
+    · have hne0 : ε (ep j).val ≠ 0 := (Finset.mem_filter.mp (ep j).property).2
       dsimp only [g]
-      cases hε : ε (ep j).1 with
+      cases hε : ε (ep j).val with
       | zero => exact (hne0 hε).elim
       | pos =>
         simp only [SignType.pos_eq_one, ↓reduceIte]
-        exact sign_eq_one_iff.mp ((hsign (ep j).1).trans hε)
+        exact sign_eq_one_iff.mp ((hsign (ep j).val).trans hε)
       | neg =>
         have hne1 : (SignType.neg : SignType) ≠ 1 := by decide
         simp only [hne1, ↓reduceIte, neg_pos]
-        exact sign_eq_neg_one_iff.mp ((hsign (ep j).1).trans hε)
+        exact sign_eq_neg_one_iff.mp ((hsign (ep j).val).trans hε)
   obtain ⟨r, hrW, hrf, hrg⟩ := hτ_sel x hx ⟨u, hu, hfg.1, hfg.2⟩
   refine ⟨r, hrW, fun ν ↦ ?_⟩
   cases hε : ε ν with
   | zero =>
     have hmem : ν ∈ S0 := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hε⟩
     have hv := hrf (e0.symm ⟨ν, hmem⟩)
-    have hev : (e0 (e0.symm ⟨ν, hmem⟩)).1 = ν := by simp
+    have hev : (e0 (e0.symm ⟨ν, hmem⟩)).val = ν := by simp
     simp only [f, hev] at hv
     exact sign_eq_zero_iff.mpr hv
   | pos =>
     have hmem : ν ∈ Sp := Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hε]⟩
     have hv := hrg (ep.symm ⟨ν, hmem⟩)
-    have hev : (ep (ep.symm ⟨ν, hmem⟩)).1 = ν := by simp
+    have hev : (ep (ep.symm ⟨ν, hmem⟩)).val = ν := by simp
     simp only [g, hev, hε, SignType.pos_eq_one, ↓reduceIte] at hv
     exact sign_eq_one_iff.mpr hv
   | neg =>
     have hmem : ν ∈ Sp := Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hε]⟩
     have hv := hrg (ep.symm ⟨ν, hmem⟩)
-    have hev : (ep (ep.symm ⟨ν, hmem⟩)).1 = ν := by simp
+    have hev : (ep (ep.symm ⟨ν, hmem⟩)).val = ν := by simp
     have hne1 : (SignType.neg : SignType) ≠ 1 := by decide
     simp only [g, hev, hε, hne1, ↓reduceIte, neg_pos] at hv
     exact sign_eq_neg_one_iff.mpr hv
@@ -709,7 +709,8 @@ private lemma selectHyp_of_fiber_not_eventuallyEq_zero {m k p q : ℕ}
   -- Finite subcover of compact `X ×ˢ Y`.
   have hcomp : IsCompact (X ×ˢ Y) :=
     (isCompact_compactBox aX bX).prod (isCompact_compactBox aY bY)
-  choose U B Rloc τloc hUopen hptU hUB hτterm hτcov using fun pt : X ×ˢ Y ↦ hlocal pt.1 pt.2
+  choose U B Rloc τloc hUopen hptU hUB hτterm hτcov using fun pt : X ×ˢ Y ↦ hlocal pt.val
+      pt.property
   obtain ⟨Sfin, hSfin⟩ := hcomp.elim_finite_subcover U hUopen
     (fun p hp ↦ Set.mem_iUnion.mpr ⟨⟨p, hp⟩, hptU ⟨p, hp⟩⟩)
   obtain ⟨R, τ, hτ_term, hτ_cov⟩ :=
@@ -770,12 +771,12 @@ theorem exists_local_noetherian_select {m k p q : ℕ}
     have h1 : ∀ᶠ pt : (Fin k → ℝ) × (Fin (m + 1) → ℝ) in 𝓝 (x₀, y₀),
         ∀ α ∈ I_D, AnalyticAt ℝ (a α) pt.1 := by
       have ha_ev : ∀ᶠ x in 𝓝 x₀, ∀ α ∈ I_D, AnalyticAt ℝ (a α) x :=
-        (eventually_all.mpr fun α : I_D ↦ (ha_an α.1).eventually_analyticAt).mono
+        (eventually_all.mpr fun α : I_D ↦ (ha_an α.val).eventually_analyticAt).mono
           fun _ hx α hα ↦ hx ⟨α, hα⟩
       exact (continuous_fst.tendsto (x₀, y₀)).eventually ha_ev
     have h2 : ∀ᶠ pt : (Fin k → ℝ) × (Fin (m + 1) → ℝ) in 𝓝 (x₀, y₀),
         ∀ β ∈ J_D, ∀ α ∈ I_D, AnalyticAt ℝ (w β α) pt :=
-      (eventually_all.mpr fun p : J_D × I_D ↦ (hw_an p.1.1 p.2.1).eventually_analyticAt).mono
+      (eventually_all.mpr fun p : J_D × I_D ↦ (hw_an p.1.val p.2.val).eventually_analyticAt).mono
         fun _ hpt β hβ α hα ↦ hpt (⟨β, hβ⟩, ⟨α, hα⟩)
     exact h1.and (h2.and hF_eq)
   rw [nhds_prod_eq, Filter.eventually_prod_iff] at hnhds
@@ -814,20 +815,20 @@ theorem exists_local_noetherian_select {m k p q : ℕ}
     dsimp only [aWy', bWy', rY'] at hyi
     exact ⟨by linarith [hyi.1], by linarith [hyi.2]⟩
   let eI : Fin I_D.card ≃ {α // α ∈ I_D} := I_D.equivFin.symm
-  let A : Fin I_D.card → (Fin k → ℝ) → ℝ := fun ν x ↦ a (eI ν).1 x
+  let A : Fin I_D.card → (Fin k → ℝ) → ℝ := fun ν x ↦ a (eI ν).val x
   let Pbase : (Fin (m + 1) → ℕ) → (Fin k → ℝ) × (Fin (m + 1) → ℝ) → ℝ :=
     fun α pt ↦ Real.monomialEval y₀ α pt.2 +
       ∑ β ∈ J_D, Real.monomialEval y₀ β pt.2 * w β α pt
   have hA_an : ∀ ν, AnalyticOnNhd ℝ (A ν) X₁ := fun ν x hx ↦
-    (hPxy (hX₁_sub_Px x hx) (hUY_sub (mem_openBox_radius y₀ hrY))).1 (eI ν).1 (eI ν).2
+    (hPxy (hX₁_sub_Px x hx) (hUY_sub (mem_openBox_radius y₀ hrY))).1 (eI ν).val (eI ν).property
   have hF_fac_on : ∀ x ∈ X₁, ∀ y ∈ Y₁,
-      F (x, y) = ∑ ν : Fin I_D.card, A ν x * Pbase (eI ν).1 (x, y) := by
+      F (x, y) = ∑ ν : Fin I_D.card, A ν x * Pbase (eI ν).val (x, y) := by
     intro x hx y hy
     have hEq := (hPxy (hX₁_sub_Px x hx) (hUY_sub (hY₁_sub_UY hy))).2.2
     rw [hEq, ← Finset.sum_attach I_D fun α ↦ a α x * Pbase α (x, y)]
     exact Fintype.sum_equiv eI.symm
-      (fun α : I_D ↦ a α.1 x * Pbase α.1 (x, y))
-      (fun ν : Fin I_D.card ↦ A ν x * Pbase (eI ν).1 (x, y))
+      (fun α : I_D ↦ a α.val x * Pbase α.val (x, y))
+      (fun ν : Fin I_D.card ↦ A ν x * Pbase (eI ν).val (x, y))
       (fun α ↦ by simp [A])
   have hPbase_an :
       ∀ α ∈ I_D, ∀ x ∈ X₁, AnalyticOnNhd ℝ (fun y ↦ Pbase α (x, y)) UY_big := by
@@ -880,7 +881,7 @@ theorem exists_local_noetherian_select {m k p q : ℕ}
     let H : (Fin (k + I_D.card) → ℝ) × (Fin (m + 1) → ℝ) → ℝ := fun pt ↦
       ∑ ν : Fin I_D.card,
         (if ν = ν₀ then (1 : ℝ) else pt.1 (Fin.natAdd k ν)) *
-          Pbase (eI ν).1 (pt.1 ∘ Fin.castAdd I_D.card, pt.2)
+          Pbase (eI ν).val (pt.1 ∘ Fin.castAdd I_D.card, pt.2)
     have hproj_an : ∀ (z : Fin (k + I_D.card) → ℝ) (y : Fin (m + 1) → ℝ),
         AnalyticAt ℝ
           (fun pt : (Fin (k + I_D.card) → ℝ) × (Fin (m + 1) → ℝ) ↦
@@ -902,7 +903,7 @@ theorem exists_local_noetherian_select {m k p q : ℕ}
           exact ((ContinuousLinearMap.proj (R := ℝ) (Fin.natAdd k ν)).comp
             (ContinuousLinearMap.fst ℝ (Fin (k + I_D.card) → ℝ)
               (Fin (m + 1) → ℝ))).analyticAt (z, y)
-      exact hcoeff.mul ((hPbase_an_prod (eI ν).1 (eI ν).2 _ ⟨hzx, hy⟩).comp (hproj_an z y))
+      exact hcoeff.mul ((hPbase_an_prod (eI ν).val (eI ν).property _ ⟨hzx, hy⟩).comp (hproj_an z y))
     have hH_nz : ∀ z ∈ XB, ∀ y₁ ∈ Y₁, ¬ (fun y' ↦ H (z, y')) =ᶠ[𝓝 y₁] 0 := by
       intro z hz y₁ hy₁ hev
       have hzx : z ∘ Fin.castAdd I_D.card ∈ X₁ := ((hXB_mem z).mp hz).1
@@ -910,9 +911,9 @@ theorem exists_local_noetherian_select {m k p q : ℕ}
         change AnalyticAt ℝ
           (fun y' ↦ ∑ ν : Fin I_D.card,
             (if ν = ν₀ then (1 : ℝ) else z (Fin.natAdd k ν)) *
-              Pbase (eI ν).1 (z ∘ Fin.castAdd I_D.card, y')) y
+              Pbase (eI ν).val (z ∘ Fin.castAdd I_D.card, y')) y
         exact Finset.analyticAt_fun_sum Finset.univ fun ν _ ↦
-          analyticAt_const.mul (hPbase_an (eI ν).1 (eI ν).2 _ hzx y hy)
+          analyticAt_const.mul (hPbase_an (eI ν).val (eI ν).property _ hzx y hy)
       have hzero_UY : Set.EqOn (fun y' ↦ H (z, y')) 0 UY_big :=
         hHan_UY.eqOn_zero_of_preconnected_of_eventuallyEq_zero hUY_conv.isPreconnected
           (hY₁_sub_UY hy₁) hev
@@ -929,17 +930,17 @@ theorem exists_local_noetherian_select {m k p q : ℕ}
           (((hPxy (hX₁_sub_Px _ hzx)
               (hUY_sub (mem_openBox_radius y₀ hrY))).2.1 β hβ α hα).comp
             (analyticAt_const.prod analyticAt_id)).continuousAt
-      have hb_nz : ∃ α₀ ∈ I_D, bfun α₀ ≠ 0 := ⟨(eI ν₀).1, (eI ν₀).2, by simp [bfun]⟩
+      have hb_nz : ∃ α₀ ∈ I_D, bfun α₀ ≠ 0 := ⟨(eI ν₀).val, (eI ν₀).property, by simp [bfun]⟩
       refine hnz_y₀ (z ∘ Fin.castAdd I_D.card) bfun hcont_w hb_nz ?_
       filter_upwards [hzero_y₀] with y' hy'
       change ∑ α ∈ I_D, bfun α * Pbase α (z ∘ Fin.castAdd I_D.card, y') = 0
       rw [← Finset.sum_coe_sort I_D
         fun α ↦ bfun α * Pbase α (z ∘ Fin.castAdd I_D.card, y')]
       rw [Fintype.sum_equiv eI.symm
-        (fun α : I_D ↦ bfun α.1 * Pbase α.1 (z ∘ Fin.castAdd I_D.card, y'))
+        (fun α : I_D ↦ bfun α.val * Pbase α.val (z ∘ Fin.castAdd I_D.card, y'))
         (fun ν ↦
           (if ν = ν₀ then (1 : ℝ) else z (Fin.natAdd k ν)) *
-            Pbase (eI ν).1 (z ∘ Fin.castAdd I_D.card, y'))
+            Pbase (eI ν).val (z ∘ Fin.castAdd I_D.card, y'))
         (fun ⟨α, hα⟩ ↦ by simp [bfun, hα])]
       exact hy'
     let fB : Fin p → (Fin (k + I_D.card) → ℝ) × (Fin (m + 1) → ℝ) → ℝ :=

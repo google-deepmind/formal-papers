@@ -40,6 +40,11 @@ by short Dirichlet polynomials of length `L ≤ q ^ (1 / 10)`.
   smoothed Mellin weight and rapid power decay `O_B(y ^ (-B))`.
 * `DirichletCharacter.norm_LFunction_half_sq_eq_tsum_secondMomentWeight`: exact smoothed
   approximate functional equation for `‖χ.LFunction (1 / 2)‖ ^ 2`.
+
+## References
+
+* Peng Gao, *Lower bounds for negative moments of Dirichlet $L$-functions to a fixed modulus*,
+  arXiv:2412.02080 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -876,8 +881,8 @@ theorem norm_LFunction_half_sq_eq_tsum_secondMomentWeight {q : ℕ} [NeZero q]
           ((n₁ * n₂ : ℕ) : ℂ) ^ (-1 / 2 : ℂ) *
             ((((n₁ * n₂ : ℕ) : ℝ) / (q : ℝ) : ℝ) : ℂ) ^ (-w) := by
         have h1 : (n₁ : ℂ) ^ (-s) * (n₂ : ℂ) ^ (-s) = ((n₁ * n₂ : ℕ) : ℂ) ^ (-s) := by
-          rw [Nat.cast_mul, ← Complex.ofReal_natCast n₁, ← Complex.ofReal_natCast n₂,
-            ← Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg n₁) (Nat.cast_nonneg n₂)]
+          rw [Nat.cast_mul, ← Complex.ofReal_natCast n₁,
+            ← Complex.ofReal_mul_cpow (Nat.cast_nonneg n₁)]
         have h2 : ((n₁ * n₂ : ℕ) : ℂ) ^ (-s) =
             ((n₁ * n₂ : ℕ) : ℂ) ^ (-1 / 2 : ℂ) * ((n₁ * n₂ : ℕ) : ℂ) ^ (-w) := by
           rw [← Complex.cpow_add _ _ (Nat.cast_ne_zero.mpr hn12.ne')]; congr 1; dsimp [s]; ring

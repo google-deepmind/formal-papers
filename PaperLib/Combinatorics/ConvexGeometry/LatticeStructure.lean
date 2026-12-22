@@ -38,6 +38,12 @@ finite convex geometry `c : ClosureOperator (Set α)`:
    neither modular, upper modular, nor meet-semidistributive.
 
 All results are proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+## References
+
+* K. Adaricheva, A. Mata, S. Silberger, A. Zamojska-Dzienio, *Conjecture on Maximal Sublattices
+  of Finite Semidistributive Lattices and Beyond*, arXiv:2507.22682 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -132,7 +138,7 @@ theorem coe_iInf_closeds {ι : Type*} (c : ClosureOperator (Set α)) (f : ι →
   have hcl : c.IsClosed (⋂ i, (f i : Set α)) := by
     refine c.sInf_isClosed fun S hS ↦ ?_
     rcases Set.mem_range.mp hS with ⟨i, rfl⟩
-    exact (f i).2
+    exact (f i).property
   change (⟨⋂ i, (f i : Set α), hcl⟩ : c.Closeds) ≤ ⨅ i, f i
   exact le_iInf fun i ↦ Set.iInter_subset (fun j ↦ (f j : Set α)) i
 
@@ -151,16 +157,16 @@ theorem exists_insert_isClosed_of_ssubset [Finite α] {c : ClosureOperator (Set 
     ∃ x ∈ S \ Z, c.IsClosed (insert x Z) := by
   let T := {u : α // u ∈ S \ Z}
   let po : PartialOrder T :=
-    { le := fun u v ↦ u.1 ∈ c (insert v.1 Z)
-      lt := fun u v ↦ u.1 ∈ c (insert v.1 Z) ∧ v.1 ∉ c (insert u.1 Z)
-      le_refl := fun u ↦ c.le_closure _ (mem_insert u.1 Z)
+    { le := fun u v ↦ u.val ∈ c (insert v.val Z)
+      lt := fun u v ↦ u.val ∈ c (insert v.val Z) ∧ v.val ∉ c (insert u.val Z)
+      le_refl := fun u ↦ c.le_closure _ (mem_insert u.val Z)
       le_trans := fun _ v w huv hvw ↦
-        c.closure_min (insert_subset hvw ((subset_insert w.1 Z).trans (c.le_closure _)))
+        c.closure_min (insert_subset hvw ((subset_insert w.val Z).trans (c.le_closure _)))
           (c.isClosed_closure _) huv
       lt_iff_le_not_ge := fun _ _ ↦ Iff.rfl
       le_antisymm := fun u v huv hvu ↦ Subtype.ext <| by
         by_contra hne
-        exact hc.antiExchange hZ u.2.2 v.2.2 hne huv hvu }
+        exact hc.antiExchange hZ u.property.2 v.property.2 hne huv hvu }
   let _ : PartialOrder T := po
   obtain ⟨x₀, hx₀⟩ := exists_of_ssubset hZS
   obtain ⟨⟨x, hxSZ⟩, hxmin⟩ :=
@@ -179,10 +185,10 @@ inserting a single element `x ∈ B \ A`. -/
 theorem exists_insert_eq_of_covBy [Finite α] {c : ClosureOperator (Set α)}
     (hc : c.IsConvexGeometry) {A B : c.Closeds} (hAB : A ⋖ B) :
     ∃ x ∉ (A : Set α), x ∈ (B : Set α) ∧ (B : Set α) = insert x (A : Set α) := by
-  obtain ⟨x, hxBA, hxcl⟩ := hc.exists_insert_isClosed_of_ssubset A.2 B.2 hAB.lt
+  obtain ⟨x, hxBA, hxcl⟩ := hc.exists_insert_isClosed_of_ssubset A.property B.property hAB.lt
   let C : c.Closeds := ⟨insert x (A : Set α), hxcl⟩
-  have hAC : A < C := lt_of_le_not_ge (subset_insert x A.1) fun hle ↦
-    hxBA.2 (hle (mem_insert x A.1))
+  have hAC : A < C := lt_of_le_not_ge (subset_insert x A.val) fun hle ↦
+    hxBA.2 (hle (mem_insert x A.val))
   have hCB : C ≤ B := insert_subset hxBA.1 hAB.le
   have hEq : C = B := hCB.eq_or_lt.resolve_right (hAB.2 hAC)
   exact ⟨x, hxBA.2, hxBA.1, (congrArg Subtype.val hEq).symm⟩
@@ -220,7 +226,7 @@ theorem isLowerModularLattice_closeds [Finite α] {c : ClosureOperator (Set α)}
         exact mem_insert x _
       exact hxA hxAZ.1
     refine ⟨hlt, fun C hAC hCB ↦ hCB.not_ge ?_⟩
-    have hAC_ss : (A ⊓ Z : c.Closeds).1 ⊂ C.1 :=
+    have hAC_ss : (A ⊓ Z : c.Closeds).val ⊂ C.val :=
       ssubset_iff_subset_ne.mpr ⟨hAC.le, Subtype.coe_ne_coe.mpr hAC.ne⟩
     obtain ⟨y, hyC, hyAZ⟩ := exists_of_ssubset hAC_ss
     have hyBZ : y ∈ ((B ⊓ Z : c.Closeds) : Set α) := hCB.le hyC
@@ -307,54 +313,55 @@ in `c.Closeds`. -/
 theorem isCanonicalJoin_extremePoints [Finite α] {c : ClosureOperator (Set α)}
     [DecidableEq c.Closeds] (hc : c.IsConvexGeometry) {A : c.Closeds} (hA : A ≠ ⊥) :
     Lattice.IsCanonicalJoin A
-      ((c.extremePoints A.1).toFinite.toFinset.image (fun x ↦ c.toCloseds {x})) := by
-  let E : Finset α := (c.extremePoints A.1).toFinite.toFinset
+      ((c.extremePoints A.val).toFinite.toFinset.image (fun x ↦ c.toCloseds {x})) := by
+  let E : Finset α := (c.extremePoints A.val).toFinite.toFinset
   let J : Finset c.Closeds := E.image (fun x ↦ c.toCloseds {x})
   have hE_ne : E.Nonempty := by
     by_contra hemp
     rw [Finset.not_nonempty_iff_eq_empty] at hemp
-    have hExt : c.extremePoints A.1 = ∅ := by
+    have hExt : c.extremePoints A.val = ∅ := by
       ext x
       have hx := Finset.notMem_empty x
       rw [← hemp] at hx
       simpa [E] using hx
     have hA_eq : (A : Set α) = ∅ := by
-      rw [← hc.closure_extremePoints_eq A.2, hExt, hc.closure_empty]
+      rw [← hc.closure_extremePoints_eq A.property, hExt, hc.closure_empty]
     exact hA (Subtype.ext (hA_eq.trans hc.closure_empty.symm))
   have hJ_ne : J.Nonempty := hE_ne.image _
   have hJ_sup : J.sup' hJ_ne _root_.id = A := by
     refine le_antisymm (Finset.sup'_le hJ_ne _root_.id fun S hS ↦ ?_) ?_
     · obtain ⟨x, hxE, rfl⟩ := Finset.mem_image.mp hS
       have hxA : x ∈ (A : Set α) :=
-        (c.extremePoints_subset A.1) ((Set.Finite.mem_toFinset _).mp hxE)
-      exact c.closure_min (singleton_subset_iff.mpr hxA) A.2
-    · have hsub : c.extremePoints A.1 ⊆ ((J.sup' hJ_ne _root_.id : c.Closeds) : Set α) := by
+        (c.extremePoints_subset A.val) ((Set.Finite.mem_toFinset _).mp hxE)
+      exact c.closure_min (singleton_subset_iff.mpr hxA) A.property
+    · have hsub : c.extremePoints A.val ⊆ ((J.sup' hJ_ne _root_.id : c.Closeds) : Set α) := by
         intro x hx
         have hxJ : c.toCloseds {x} ∈ J :=
           Finset.mem_image_of_mem _ ((Set.Finite.mem_toFinset _).mpr hx)
         exact (Finset.le_sup' _root_.id hxJ) (c.le_closure {x} (mem_singleton x))
-      exact (hc.closure_extremePoints_eq A.2).symm.trans_subset
-        (c.closure_min hsub (J.sup' hJ_ne _root_.id).2)
+      exact (hc.closure_extremePoints_eq A.property).symm.trans_subset
+        (c.closure_min hsub (J.sup' hJ_ne _root_.id).property)
   have hJ_anti : IsAntichain (· ≤ ·) (J : Set c.Closeds) := by
     intro S₁ hS₁ S₂ hS₂ hne hle
     obtain ⟨x, hxE, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hS₁)
     obtain ⟨y, hyE, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hS₂)
     have hxy : x ≠ y := fun heq ↦ hne (heq ▸ rfl)
-    have hx_ex : x ∈ c.extremePoints A.1 := (Set.Finite.mem_toFinset _).mp hxE
+    have hx_ex : x ∈ c.extremePoints A.val := (Set.Finite.mem_toFinset _).mp hxE
     have hyA : y ∈ (A : Set α) :=
-      (c.extremePoints_subset A.1) ((Set.Finite.mem_toFinset _).mp hyE)
+      (c.extremePoints_subset A.val) ((Set.Finite.mem_toFinset _).mp hyE)
     have hx_in_y : x ∈ c {y} := (c.toCloseds_singleton_le_iff).mp hle
-    have hy_sub : ({y} : Set α) ⊆ A.1 \ {x} := singleton_subset_iff.mpr ⟨hyA, hxy.symm⟩
+    have hy_sub : ({y} : Set α) ⊆ A.val \ {x} := singleton_subset_iff.mpr ⟨hyA, hxy.symm⟩
     exact hx_ex.2 (c.monotone hy_sub hx_in_y)
   refine ⟨hJ_ne, hJ_sup, hJ_anti, fun B hB hBsup S hS ↦ ?_⟩
   obtain ⟨x, hxE, rfl⟩ := Finset.mem_image.mp hS
-  have hx_ex : x ∈ c.extremePoints A.1 := (Set.Finite.mem_toFinset _).mp hxE
-  have hx_cl : c.IsClosed (A.1 \ {x}) := ((c.mem_extremePoints_iff_isClosed_sdiff A.2).mp hx_ex).2
-  let K : c.Closeds := ⟨A.1 \ {x}, hx_cl⟩
+  have hx_ex : x ∈ c.extremePoints A.val := (Set.Finite.mem_toFinset _).mp hxE
+  have hx_cl : c.IsClosed (A.val \ {x}) :=
+      ((c.mem_extremePoints_iff_isClosed_sdiff A.property).mp hx_ex).2
+  let K : c.Closeds := ⟨A.val \ {x}, hx_cl⟩
   by_contra! hnot
   have hBK : ∀ b ∈ B, b ≤ K := fun b hb z hz ↦
     ⟨(hBsup ▸ Finset.le_sup' _root_.id hb) hz, fun hzx ↦ hnot b hb (c.closure_min
-      (singleton_subset_iff.mpr (hzx ▸ hz)) b.2)⟩
+      (singleton_subset_iff.mpr (hzx ▸ hz)) b.property)⟩
   have hAK : A ≤ K := hBsup ▸ Finset.sup'_le hB _root_.id hBK
   exact (hAK hx_ex.1).2 rfl
 
@@ -376,7 +383,7 @@ join decomposition of `A : c.Closeds`, then `c.toCloseds {x} ∈ J ↔ x ∈ c.e
 theorem mem_extremePoints_iff_supIrred_mem_canonicalJoin [Finite α]
     {c : ClosureOperator (Set α)} (hc : c.IsConvexGeometry)
     {A : c.Closeds} {J : Finset c.Closeds} (hJ : Lattice.IsCanonicalJoin A J) (x : α) :
-    c.toCloseds {x} ∈ J ↔ x ∈ c.extremePoints A.1 := by
+    c.toCloseds {x} ∈ J ↔ x ∈ c.extremePoints A.val := by
   classical
   by_cases hA : A = ⊥
   · subst hA
@@ -392,7 +399,7 @@ theorem mem_extremePoints_iff_supIrred_mem_canonicalJoin [Finite α]
       have hx_mem : x ∈ ((⊥ : c.Closeds) : Set α) := (c.extremePoints_subset _) hx_ex
       rw [coe_bot_closeds, Set.bot_eq_empty, hc.closure_empty] at hx_mem
       exact (notMem_empty x hx_mem).elim
-  · have hEq : J = (c.extremePoints A.1).toFinite.toFinset.image (fun y ↦ c.toCloseds {y}) :=
+  · have hEq : J = (c.extremePoints A.val).toFinite.toFinset.image (fun y ↦ c.toCloseds {y}) :=
       hJ.unique (hc.isCanonicalJoin_extremePoints hA)
     rw [hEq, Finset.mem_image]
     refine ⟨fun ⟨y, hy, hyx⟩ ↦ ?_, fun hx ↦
@@ -478,13 +485,13 @@ theorem subset_chainClosed (l : LinearOrder α) (c : ClosureOperator (Set α))
 theorem toCloseds_le_chainClosed (l : LinearOrder α) (c : ClosureOperator (Set α))
     (hl : Set.linearOrderLowerSetFamily l ⊆ c.closedSetFamily) (Y : Set α) :
     c.toCloseds Y ≤ l.chainClosed c hl Y :=
-  c.closure_min (l.subset_chainClosed c hl Y) (l.chainClosed c hl Y).2
+  c.closure_min (l.subset_chainClosed c hl Y) (l.chainClosed c hl Y).property
 
 /-- Every closed set `A : c.Closeds` satisfies `A ≤ l.chainClosed c hl A.1`. -/
 theorem le_chainClosed (l : LinearOrder α) (c : ClosureOperator (Set α))
     (hl : Set.linearOrderLowerSetFamily l ⊆ c.closedSetFamily) (A : c.Closeds) :
-    A ≤ l.chainClosed c hl A.1 :=
-  l.subset_chainClosed c hl A.1
+    A ≤ l.chainClosed c hl A.val :=
+  l.subset_chainClosed c hl A.val
 
 /-- Monotonicity of `LinearOrder.chainClosed`. -/
 theorem chainClosed_mono (l : LinearOrder α) (c : ClosureOperator (Set α))
@@ -504,7 +511,7 @@ theorem mem_linearOrderLowerSetFamily_chainClosed (l : LinearOrder α)
 theorem chainClosed_eq_self_of_mem (l : LinearOrder α) (c : ClosureOperator (Set α))
     (hl : Set.linearOrderLowerSetFamily l ⊆ c.closedSetFamily) {A : c.Closeds}
     (hA : (A : Set α) ∈ Set.linearOrderLowerSetFamily l) :
-    l.chainClosed c hl A.1 = A :=
+    l.chainClosed c hl A.val = A :=
   le_antisymm (fun _ ⟨_, hyA, hxy⟩ ↦ hA hyA hxy) (l.le_chainClosed c hl A)
 
 end ChainClosed
@@ -521,12 +528,12 @@ theorem coe_iInf_chainClosed {α ι : Type*} {c : ClosureOperator (Set α)}
     (hL : ∀ Y : Set α, c Y = ⋂ i, {x : α | ∃ y ∈ Y, @LE.le α (L i).toLE x y})
     (A : c.Closeds) :
     (A : Set α) = ⋂ i, ((L i).chainClosed c
-      (Set.linearOrderLowerSetFamily_subset_closedSetFamily hL i) A.1 : Set α) := by
+      (Set.linearOrderLowerSetFamily_subset_closedSetFamily hL i) A.val : Set α) := by
   calc
-    (A : Set α) = c A.1 := A.2.closure_eq.symm
-    _ = ⋂ i, {x : α | ∃ y ∈ A.1, @LE.le α (L i).toLE x y} := hL A.1
+    (A : Set α) = c A.val := A.property.closure_eq.symm
+    _ = ⋂ i, {x : α | ∃ y ∈ A.val, @LE.le α (L i).toLE x y} := hL A.val
     _ = ⋂ i, ((L i).chainClosed c
-        (Set.linearOrderLowerSetFamily_subset_closedSetFamily hL i) A.1 : Set α) := by
+        (Set.linearOrderLowerSetFamily_subset_closedSetFamily hL i) A.val : Set α) := by
       simp [LinearOrder.coe_chainClosed]
 
 /-- In any realization of `c` as an intersection of linear-order lower-set closures `L : ι →
@@ -537,7 +544,7 @@ theorem eq_iInf_chainClosed {α ι : Type*} {c : ClosureOperator (Set α)}
     (hL : ∀ Y : Set α, c Y = ⋂ i, {x : α | ∃ y ∈ Y, @LE.le α (L i).toLE x y})
     (A : c.Closeds) :
     A = ⨅ i : ι, (L i).chainClosed c
-      (Set.linearOrderLowerSetFamily_subset_closedSetFamily hL i) A.1 := by
+      (Set.linearOrderLowerSetFamily_subset_closedSetFamily hL i) A.val := by
   apply Subtype.ext
   rw [ClosureOperator.coe_iInf_closeds]
   exact coe_iInf_chainClosed hL A
@@ -552,11 +559,11 @@ theorem infIrred_mem_linearOrder {α ι : Type*} [Finite ι] {c : ClosureOperato
     ∃ i : ι, (M : Set α) ∈ Set.linearOrderLowerSetFamily (L i) := by
   cases nonempty_fintype ι
   let hl i := Set.linearOrderLowerSetFamily_subset_closedSetFamily hL i
-  have hfin : Finset.univ.inf (fun i ↦ (L i).chainClosed c (hl i) M.1) = M := by
+  have hfin : Finset.univ.inf (fun i ↦ (L i).chainClosed c (hl i) M.val) = M := by
     rw [Finset.inf_univ_eq_iInf]
     exact (eq_iInf_chainClosed hL M).symm
   obtain ⟨i, _, hi⟩ := hM.finset_inf_eq hfin
-  exact ⟨i, hi ▸ (L i).mem_linearOrderLowerSetFamily_chainClosed c (hl i) M.1⟩
+  exact ⟨i, hi ▸ (L i).mem_linearOrderLowerSetFamily_chainClosed c (hl i) M.val⟩
 
 end ClosureOperator.Closeds
 
@@ -707,7 +714,7 @@ theorem not_isUpperModularLattice_intervalClosureFin3 :
     refine ⟨lt_of_le_of_ne bot_le fun h ↦ ?_, fun c hbc hc0 ↦ hc0.not_ge ?_⟩
     · have : (0 : Fin 3) ∈ ((⊥ : intervalClosureFin3.Closeds) : Set (Fin 3)) := h ▸ rfl
       simp at this
-    · obtain ⟨x, hx⟩ : (c : Set (Fin 3)).Nonempty := nonempty_iff_ne_empty.mpr fun hemp ↦
+    · obtain ⟨x, hx⟩ : (c : Set (Fin 3)).Nonempty := ne_empty_iff_nonempty.mp fun hemp ↦
         hbc.ne (Subtype.ext (by
           simp [hemp, coe_bot_closeds, isConvexGeometry_intervalClosureFin3.closure_empty]))
       intro y hy
@@ -750,7 +757,7 @@ theorem infIrred_pair_intervalClosureFin3 :
         exists_of_ssubset (ssubset_iff_subset_ne.mpr ⟨hB.le, Subtype.coe_ne_coe.mpr hB.ne⟩)
       have hy2 : y = 2 := by fin_cases y <;> simp_all [s01]
       have h2B : (2 : Fin 3) ∈ (B : Set (Fin 3)) := hy2 ▸ hyB
-      exact (isClosed_intervalClosureFin3_iff _).mp B.2 h0B h2B (Fin.zero_le x)
+      exact (isClosed_intervalClosureFin3_iff _).mp B.property h0B h2B (Fin.zero_le x)
         (Fin.le_last x)
   exact ⟨hcoatom.infIrred, Closeds.infIrred_mem_linearOrder intervalClosureFin3_eq_iInter
     hcoatom.infIrred⟩

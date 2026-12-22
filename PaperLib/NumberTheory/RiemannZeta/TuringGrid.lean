@@ -1061,7 +1061,7 @@ theorem sumInvDropLast_sound :
     ∀ (l : List (ℕ × ℕ × ℕ × ℤ × Bool)),
       (∀ (k : ℕ) (hk : k + 1 < l.length), 0 < l[k].1 ∧ 0 < l[k].2.1) →
       ∑ k : Fin (l.length - 1),
-        (2 : ℝ) / ((l[k.1]'(by omega)).1 / ((l[k.1]'(by omega)).2.1 : ℝ)) ≤
+        (2 : ℝ) / ((l[k.val]'(by omega)).1 / ((l[k.val]'(by omega)).2.1 : ℝ)) ≤
         (sumInvDropLast l : ℝ) / (fpS : ℝ)
   | [], _ => by simp [sumInvDropLast]
   | [_], _ => by simp [sumInvDropLast]

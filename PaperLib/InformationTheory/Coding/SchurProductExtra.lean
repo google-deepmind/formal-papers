@@ -1,31 +1,35 @@
 module
 
+
+public import TauCeti.RingTheory.Polynomial.DegreeLT
 public import PaperLib.InformationTheory.Coding.ReedSolomon
 public import TauCeti.InformationTheory.Coding.Puncture.Basic
 public import Mathlib.RingTheory.Polynomial.DegreeLT
 
+import Mathlib.Algebra.Algebra.Operations
 import Mathlib.Data.Sym.Card
+import PaperLib.InformationTheory.Coding.SchurProduct
 
 /-!
 # Schur Products of Linear Codes, Polynomial Product Spaces, and GRS Shortenings
 
 This module develops the componentwise Schur (Hadamard) product of linear codes over semirings
-and fields, polynomial product subspaces in `R[X]`, the full polynomial evaluation bridge for
-Generalized Reed–Solomon (GRS) codes, and the polynomial ideal correspondence for shortened GRS
-codes:
+and fields (factored onto Pointwise submodule multiplication `A * B` and `A ^ 2`), polynomial
+product subspaces in `R[X]` (factored onto `P * Q` and `P ^ 2`), the full polynomial evaluation
+bridge for Generalized Reed–Solomon (GRS) codes, and the polynomial ideal correspondence for
+shortened GRS codes:
 
 1. **Schur product of linear codes (`CodingTheory.schurCode`, `CodingTheory.schurSquare`)**: for
-   submodules `A B : Submodule R (ι → R)` over a semiring `R`, `schurCode A B` is the `R`-linear
-   span of all componentwise products `a * b` (`a ∈ A`, `b ∈ B`), and
-   `schurSquare A := schurCode A A`. We establish the membership characterization
-   (`mem_schurCode_iff`), commutativity over commutative semirings (`schurCode_comm`),
-   monotonicity, bot/sup distributivity, compatibility with puncturing (`puncture_schurCode`) and
-   shortening (`schurCode_shorten_le`, whose reverse inclusion fails in general), and the quadratic
+   submodules `A B : Submodule R (ι → R)` over a semiring `R`, `schurCode A B := A * B` and
+   `schurSquare A := A ^ 2`. We establish the membership characterization (`mem_schurCode_iff`),
+   commutativity over commutative semirings (`schurCode_comm`), monotonicity, bot/sup
+   distributivity, compatibility with puncturing (`puncture_schurCode`) and shortening
+   (`schurCode_shorten_le`, whose reverse inclusion fails in general), and the quadratic
    dimension bounds `finrank_schurCode_le` and `finrank_schurSquare_le` over fields.
 2. **Polynomial product subspaces (`Polynomial.mulSubspace`, `Polynomial.squareSubspace`)**: for
-   submodules `P Q : Submodule R R[X]`, `mulSubspace P Q` is the `R`-linear span of products
-   `f * g` (`f ∈ P`, `g ∈ Q`), with full algebraic API, quadratic dimension bounds over fields,
-   and the exact degree-bound multiplication identity
+   submodules `P Q : Submodule R R[X]`, `mulSubspace P Q := P * Q` and `squareSubspace P := P ^ 2`,
+   with full algebraic API, quadratic dimension bounds over fields, and the exact degree-bound
+   multiplication identity
    `mulSubspace (Polynomial.degreeLT F k) (Polynomial.degreeLT F l) =`
    `Polynomial.degreeLT F (k + l - 1)` for `1 ≤ k` and `1 ≤ l`.
 3. **Full polynomial evaluation and Schur-product bridge (`CodingTheory.grsFullEvalLinearMap`)**:
@@ -56,9 +60,8 @@ codes:
   `CodingTheory.finrank_schurSquare_le`.
 * `Polynomial.mulSubspace`, `Polynomial.squareSubspace`, `Polynomial.mul_mem_mulSubspace`,
   `Polynomial.mulSubspace_comm`, `Polynomial.mulSubspace_mono`, `Polynomial.mulSubspace_sup_left`,
-  `Polynomial.mulSubspace_sup_right`, `Polynomial.finrank_degreeLT`,
-  `Polynomial.finrank_mulSubspace_le`, `Polynomial.finrank_squareSubspace_le`,
-  `Polynomial.mulSubspace_degreeLT`.
+  `Polynomial.mulSubspace_sup_right`, `Polynomial.finrank_mulSubspace_le`,
+  `Polynomial.finrank_squareSubspace_le`, `Polynomial.mulSubspace_degreeLT`.
 * `CodingTheory.grsFullEvalLinearMap`, `CodingTheory.grsCode_eq_map_degreeLT`,
   `CodingTheory.injectiveOn_degreeLT_grsFullEvalLinearMap`,
   `CodingTheory.schurCode_map_grsFullEvalLinearMap`,
@@ -70,6 +73,12 @@ codes:
   `CodingTheory.vanishingPoly_dvd_iff_forall_eval_eq_zero`, `CodingTheory.shortenGRSMultiplier`,
   `CodingTheory.mem_shorten_map_grsFullEvalLinearMap_iff`, `CodingTheory.shorten_grsCode`,
   `CodingTheory.finrank_shorten_grsCode`.
+
+## References
+
+* Alain Couvreur, Rakhi Pratihar, Nihan Tanısalı, Ilaria Zappatore, *On the structure of the
+  Schur squares of Twisted Generalized Reed-Solomon codes and application to cryptanalysis*,
+  arXiv:2412.15160 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,38 +86,24 @@ public section
 noncomputable section
 
 open Polynomial
+open scoped Pointwise
 
-private theorem mem_span_mul_iff {R E : Type*} [Semiring R] [Semiring E] [Module R E]
+private theorem mem_mul_iff {R E : Type*} [Semiring R] [Semiring E] [Module R E]
     [IsScalarTower R E E] (A B : Submodule R E) (x : E) :
-    x ∈ Submodule.span R { z : E | ∃ a ∈ A, ∃ b ∈ B, z = a * b } ↔
+    x ∈ A * B ↔
       ∃ n : ℕ, ∃ a b : Fin n → E,
         (∀ k, a k ∈ A) ∧ (∀ k, b k ∈ B) ∧ x = ∑ k, a k * b k := by
-  constructor
-  · intro hx
-    let M : Submodule R E :=
-      { carrier := { y | ∃ n : ℕ, ∃ a b : Fin n → E,
-          (∀ k, a k ∈ A) ∧ (∀ k, b k ∈ B) ∧ y = ∑ k, a k * b k }
-        zero_mem' := ⟨0, Fin.elim0, Fin.elim0, fun k ↦ k.elim0, fun k ↦ k.elim0, by simp⟩
-        add_mem' := by
-          rintro y₁ y₂ ⟨m, a₁, b₁, ha₁, hb₁, rfl⟩ ⟨n, a₂, b₂, ha₂, hb₂, rfl⟩
-          refine ⟨m + n, Fin.append a₁ a₂, Fin.append b₁ b₂,
-            Fin.addCases (fun i ↦ by simpa using ha₁ i) (fun j ↦ by simpa using ha₂ j),
-            Fin.addCases (fun i ↦ by simpa using hb₁ i) (fun j ↦ by simpa using hb₂ j), ?_⟩
-          rw [Fin.sum_univ_add]
-          congr 1 <;> refine Finset.sum_congr rfl fun k _ ↦ ?_ <;> simp
-        smul_mem' := by
-          rintro r y ⟨n, a, b, ha, hb, rfl⟩
-          refine ⟨n, fun k ↦ r • a k, b, fun k ↦ A.smul_mem r (ha k), hb, ?_⟩
-          rw [Finset.smul_sum]
-          refine Finset.sum_congr rfl fun k _ ↦ ?_
-          rw [smul_mul_assoc] }
-    have hle : Submodule.span R { z : E | ∃ a ∈ A, ∃ b ∈ B, z = a * b } ≤ M := by
-      rw [Submodule.span_le]
-      rintro z ⟨a, ha, b, hb, rfl⟩
-      exact ⟨1, fun _ ↦ a, fun _ ↦ b, fun _ ↦ ha, fun _ ↦ hb, by simp⟩
-    exact hle hx
-  · rintro ⟨n, a, b, ha, hb, rfl⟩
-    exact Submodule.sum_mem _ fun k _ ↦ Submodule.subset_span ⟨a k, ha k, b k, hb k, rfl⟩
+  refine ⟨fun hx ↦ Submodule.mul_induction_on hx
+    (fun a ha b hb ↦ ⟨1, fun _ ↦ a, fun _ ↦ b, fun _ ↦ ha, fun _ ↦ hb, by simp⟩) ?_,
+    fun ⟨n, a, b, ha, hb, hx⟩ ↦ hx ▸ Submodule.sum_mem _ fun k _ ↦
+      Submodule.mul_mem_mul (ha k) (hb k)⟩
+  rintro x y ⟨m, a₁, b₁, ha₁, hb₁, rfl⟩ ⟨n, a₂, b₂, ha₂, hb₂, rfl⟩
+  refine ⟨m + n, Fin.addCases a₁ a₂, Fin.addCases b₁ b₂,
+    fun k ↦ Fin.addCases (motive := fun k ↦ Fin.addCases a₁ a₂ k ∈ A)
+      (fun i ↦ by simpa using ha₁ i) (fun j ↦ by simpa using ha₂ j) k,
+    fun k ↦ Fin.addCases (motive := fun k ↦ Fin.addCases b₁ b₂ k ∈ B)
+      (fun i ↦ by simpa using hb₁ i) (fun j ↦ by simpa using hb₂ j) k, ?_⟩
+  rw [Fin.sum_univ_add]; simp only [Fin.addCases_left, Fin.addCases_right]
 
 private theorem finrank_le_card_of_le_span_range {F E γ : Type*} [Field F]
     [AddCommGroup E] [Module F E] [Fintype γ] {M : Submodule F E} {φ : γ → E}
@@ -135,14 +130,13 @@ private theorem eq_sum_finBasis {F E : Type*} [Field F] [AddCommGroup E] [Module
   simpa only [map_sum, map_smul, Submodule.coe_subtype] using
     congrArg A.subtype ((Module.finBasis F A).sum_repr ⟨a, ha⟩).symm
 
-private theorem span_mul_le_span_basis {F E : Type*} [Field F] [Ring E] [Algebra F E]
+private theorem mul_le_span_basis {F E : Type*} [Field F] [Ring E] [Algebra F E]
     (A B : Submodule F E) [FiniteDimensional F A] [FiniteDimensional F B] :
-    Submodule.span F { z : E | ∃ a ∈ A, ∃ b ∈ B, z = a * b } ≤
-      Submodule.span F (Set.range fun p :
+    A * B ≤ Submodule.span F (Set.range fun p :
         Fin (Module.finrank F A) × Fin (Module.finrank F B) ↦
           (Module.finBasis F A p.1 : E) * (Module.finBasis F B p.2 : E)) := by
-  rw [Submodule.span_le]
-  rintro _ ⟨a, ha, b, hb, rfl⟩
+  rw [Submodule.mul_le]
+  intro a ha b hb
   rw [eq_sum_finBasis A ha, eq_sum_finBasis B hb, Finset.sum_mul]
   refine Submodule.sum_mem _ fun i _ ↦ ?_
   rw [Finset.mul_sum]
@@ -150,15 +144,14 @@ private theorem span_mul_le_span_basis {F E : Type*} [Field F] [Ring E] [Algebra
   rw [smul_mul_smul_comm]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨(i, j), rfl⟩)
 
-private theorem span_mul_self_le_span_sym2 {F E : Type*} [Field F] [CommRing E] [Algebra F E]
+private theorem sq_le_span_sym2 {F E : Type*} [Field F] [CommRing E] [Algebra F E]
     (A : Submodule F E) [FiniteDimensional F A] :
-    Submodule.span F { z : E | ∃ a ∈ A, ∃ b ∈ A, z = a * b } ≤
-      Submodule.span F (Set.range
+    A ^ 2 ≤ Submodule.span F (Set.range
         (Sym2.lift ⟨fun i j : Fin (Module.finrank F A) ↦
           (Module.finBasis F A i : E) * (Module.finBasis F A j : E),
           fun _ _ ↦ mul_comm _ _⟩)) := by
-  rw [Submodule.span_le]
-  rintro _ ⟨a, ha, b, hb, rfl⟩
+  rw [pow_two, Submodule.mul_le]
+  intro a ha b hb
   rw [eq_sum_finBasis A ha, eq_sum_finBasis A hb, Finset.sum_mul]
   refine Submodule.sum_mem _ fun i _ ↦ ?_
   rw [Finset.mul_sum]
@@ -176,30 +169,42 @@ section SchurSemiring
 
 variable {R ι : Type*} [Semiring R]
 
-/-- The **Schur (componentwise) product** `schurCode A B` of two submodules `A, B ≤ ι → R`, defined
-as the `R`-linear span of all componentwise products `a * b` with `a ∈ A` and `b ∈ B`. -/
-def schurCode (A B : Submodule R (ι → R)) : Submodule R (ι → R) :=
-  Submodule.span R { z | ∃ a ∈ A, ∃ b ∈ B, z = a * b }
+/-- The **Schur (componentwise) product** `schurCode A B` of two submodules `A, B ≤ ι → R`,
+defined as the Pointwise submodule product `A * B`. -/
+def schurCode (A B : Submodule R (ι → R)) : Submodule R (ι → R) := A * B
 
-/-- Defining span presentation of `schurCode A B`. -/
+/-- Identification of `CodingTheory.schurCode` with `A * B`. -/
+theorem schurCode_eq_mul (A B : Submodule R (ι → R)) : schurCode A B = A * B := by
+  rw [schurCode]
+
+/-- Span presentation of `schurCode A B`. -/
 theorem schurCode_def (A B : Submodule R (ι → R)) :
-    schurCode A B = Submodule.span R { z | ∃ a ∈ A, ∃ b ∈ B, z = a * b } := (rfl)
+    schurCode A B = Submodule.span R { z | ∃ a ∈ A, ∃ b ∈ B, z = a * b } := by
+  rw [schurCode_eq_mul]
+  exact le_antisymm
+    (Submodule.mul_le.mpr fun a ha b hb ↦ Submodule.subset_span ⟨a, ha, b, hb, rfl⟩)
+    (Submodule.span_le.mpr fun _ ⟨_, ha, _, hb, h⟩ ↦ h ▸ Submodule.mul_mem_mul ha hb)
 
-/-- The **Schur square** `schurSquare A` of a submodule `A ≤ ι → R`, defined as `schurCode A A`. -/
-def schurSquare (A : Submodule R (ι → R)) : Submodule R (ι → R) := schurCode A A
+/-- The **Schur square** `schurSquare A` of a submodule `A ≤ ι → R`, defined as `A ^ 2`. -/
+def schurSquare (A : Submodule R (ι → R)) : Submodule R (ι → R) := A ^ 2
+
+/-- Identification of `CodingTheory.schurSquare` with `A ^ 2`. -/
+theorem schurSquare_eq_pow (A : Submodule R (ι → R)) : schurSquare A = A ^ 2 := by
+  rw [schurSquare]
 
 /-- `schurSquare A` is `schurCode A A`. -/
-theorem schurSquare_def (A : Submodule R (ι → R)) : schurSquare A = schurCode A A := (rfl)
+theorem schurSquare_def (A : Submodule R (ι → R)) : schurSquare A = schurCode A A := by
+  rw [schurSquare_eq_pow, schurCode_eq_mul, Submodule.pow_succ, Submodule.pow_one]
 
 /-- The componentwise product `a * b` of `a ∈ A` and `b ∈ B` lies in `schurCode A B`. -/
 theorem mul_mem_schurCode {A B : Submodule R (ι → R)} {a b : ι → R}
     (ha : a ∈ A) (hb : b ∈ B) : a * b ∈ schurCode A B :=
-  Submodule.subset_span ⟨a, ha, b, hb, rfl⟩
+  Submodule.mul_mem_mul ha hb
 
 /-- The componentwise product `a * b` of `a, b ∈ A` lies in `schurSquare A`. -/
 theorem mul_mem_schurSquare {A : Submodule R (ι → R)} {a b : ι → R}
-    (ha : a ∈ A) (hb : b ∈ A) : a * b ∈ schurSquare A :=
-  mul_mem_schurCode ha hb
+    (ha : a ∈ A) (hb : b ∈ A) : a * b ∈ schurSquare A := by
+  rw [schurSquare_def]; exact mul_mem_schurCode ha hb
 
 /-- An element of `ι → R` belongs to `schurCode A B` if and only if it is a finite sum of
 componentwise products `a k * b k` with `a k ∈ A` and `b k ∈ B`. -/
@@ -207,60 +212,44 @@ theorem mem_schurCode_iff {A B : Submodule R (ι → R)} {x : ι → R} :
     x ∈ schurCode A B ↔
       ∃ n : ℕ, ∃ a b : Fin n → ι → R,
         (∀ k, a k ∈ A) ∧ (∀ k, b k ∈ B) ∧ x = ∑ k, a k * b k :=
-  mem_span_mul_iff A B x
+  mem_mul_iff A B x
 
 /-- The Schur product is monotone in both arguments. -/
 @[gcongr]
 theorem schurCode_mono {A₁ A₂ B₁ B₂ : Submodule R (ι → R)}
     (hA : A₁ ≤ A₂) (hB : B₁ ≤ B₂) : schurCode A₁ B₁ ≤ schurCode A₂ B₂ :=
-  Submodule.span_mono fun _ ⟨a, ha, b, hb, h⟩ ↦ ⟨a, hA ha, b, hB hb, h⟩
+  mul_le_mul' hA hB
 
 /-- The Schur square is monotone. -/
 @[gcongr]
 theorem schurSquare_mono {A₁ A₂ : Submodule R (ι → R)} (hA : A₁ ≤ A₂) :
-    schurSquare A₁ ≤ schurSquare A₂ := schurCode_mono hA hA
+    schurSquare A₁ ≤ schurSquare A₂ := by
+  rw [schurSquare_def, schurSquare_def]; exact schurCode_mono hA hA
 
 /-- The Schur product with `⊥` on the left is `⊥`. -/
 @[simp]
-theorem schurCode_bot_left (B : Submodule R (ι → R)) : schurCode ⊥ B = ⊥ := by
-  rw [eq_bot_iff, schurCode_def, Submodule.span_le]
-  rintro _ ⟨a, ha, b, hb, rfl⟩
-  rw [Submodule.mem_bot] at ha; simp [ha]
+theorem schurCode_bot_left (B : Submodule R (ι → R)) : schurCode ⊥ B = ⊥ :=
+  Submodule.bot_mul B
 
 /-- The Schur product with `⊥` on the right is `⊥`. -/
 @[simp]
-theorem schurCode_bot_right (A : Submodule R (ι → R)) : schurCode A ⊥ = ⊥ := by
-  rw [eq_bot_iff, schurCode_def, Submodule.span_le]
-  rintro _ ⟨a, ha, b, hb, rfl⟩
-  rw [Submodule.mem_bot] at hb; simp [hb]
+theorem schurCode_bot_right (A : Submodule R (ι → R)) : schurCode A ⊥ = ⊥ :=
+  Submodule.mul_bot A
 
 /-- The Schur square of `⊥` is `⊥`. -/
 @[simp]
-theorem schurSquare_bot : schurSquare (⊥ : Submodule R (ι → R)) = ⊥ := schurCode_bot_left ⊥
+theorem schurSquare_bot : schurSquare (⊥ : Submodule R (ι → R)) = ⊥ := by
+  rw [schurSquare_def]; exact schurCode_bot_left ⊥
 
 /-- The Schur product distributes over finite joins on the left. -/
 theorem schurCode_sup_left (A₁ A₂ B : Submodule R (ι → R)) :
-    schurCode (A₁ ⊔ A₂) B = schurCode A₁ B ⊔ schurCode A₂ B := by
-  refine le_antisymm ?_ (sup_le (schurCode_mono le_sup_left le_rfl)
-    (schurCode_mono le_sup_right le_rfl))
-  rw [schurCode_def, Submodule.span_le]
-  rintro _ ⟨a, ha, b, hb, rfl⟩
-  obtain ⟨a₁, ha₁, a₂, ha₂, rfl⟩ := Submodule.mem_sup.mp ha
-  rw [add_mul]
-  exact Submodule.add_mem _ (Submodule.mem_sup_left (mul_mem_schurCode ha₁ hb))
-    (Submodule.mem_sup_right (mul_mem_schurCode ha₂ hb))
+    schurCode (A₁ ⊔ A₂) B = schurCode A₁ B ⊔ schurCode A₂ B :=
+  Submodule.sup_mul A₁ A₂ B
 
 /-- The Schur product distributes over finite joins on the right. -/
 theorem schurCode_sup_right (A B₁ B₂ : Submodule R (ι → R)) :
-    schurCode A (B₁ ⊔ B₂) = schurCode A B₁ ⊔ schurCode A B₂ := by
-  refine le_antisymm ?_ (sup_le (schurCode_mono le_rfl le_sup_left)
-    (schurCode_mono le_rfl le_sup_right))
-  rw [schurCode_def, Submodule.span_le]
-  rintro _ ⟨a, ha, b, hb, rfl⟩
-  obtain ⟨b₁, hb₁, b₂, hb₂, rfl⟩ := Submodule.mem_sup.mp hb
-  rw [mul_add]
-  exact Submodule.add_mem _ (Submodule.mem_sup_left (mul_mem_schurCode ha hb₁))
-    (Submodule.mem_sup_right (mul_mem_schurCode ha hb₂))
+    schurCode A (B₁ ⊔ B₂) = schurCode A B₁ ⊔ schurCode A B₂ :=
+  Submodule.mul_sup A B₁ B₂
 
 end SchurSemiring
 
@@ -268,12 +257,8 @@ section SchurCommSemiring
 
 /-- Over a commutative semiring, the Schur product of linear codes is commutative. -/
 theorem schurCode_comm {R ι : Type*} [CommSemiring R] (A B : Submodule R (ι → R)) :
-    schurCode A B = schurCode B A := by
-  simp only [schurCode_def]
-  congr 1
-  ext z
-  exact ⟨fun ⟨a, ha, b, hb, h⟩ ↦ ⟨b, hb, a, ha, h.trans (mul_comm a b)⟩,
-    fun ⟨b, hb, a, ha, h⟩ ↦ ⟨a, ha, b, hb, h.trans (mul_comm b a)⟩⟩
+    schurCode A B = schurCode B A :=
+  mul_comm A B
 
 end SchurCommSemiring
 
@@ -286,8 +271,8 @@ product. (The reverse inclusion fails in general when a product `a * b` vanishes
 either factor vanishing off `s`.) -/
 theorem schurCode_shorten_le (A B : LinearCode F ι) (s : Set ι) :
     schurCode (shorten A s) (shorten B s) ≤ shorten (schurCode A B) s := by
-  rw [schurCode_def, Submodule.span_le]
-  rintro _ ⟨u, hu, v, hv, rfl⟩
+  rw [schurCode_eq_mul, Submodule.mul_le]
+  intro u hu v hv
   obtain ⟨a, ha, ha0, hau⟩ := mem_shorten.mp hu
   obtain ⟨b, hb, hb0, hbv⟩ := mem_shorten.mp hv
   refine mem_shorten.mpr ⟨a * b, mul_mem_schurCode ha hb, fun i hi ↦ ?_, fun j ↦ ?_⟩
@@ -297,27 +282,20 @@ theorem schurCode_shorten_le (A B : LinearCode F ι) (s : Set ι) :
 /-- The Schur square of a shortened linear code is contained in the shortening of its Schur
 square. -/
 theorem schurSquare_shorten_le (A : LinearCode F ι) (s : Set ι) :
-    schurSquare (shorten A s) ≤ shorten (schurSquare A) s :=
-  schurCode_shorten_le A A s
+    schurSquare (shorten A s) ≤ shorten (schurSquare A) s := by
+  rw [schurSquare_def, schurSquare_def]; exact schurCode_shorten_le A A s
 
 /-- Puncturing a linear code commutes with the Schur product. -/
 theorem puncture_schurCode (A B : LinearCode F ι) (s : Set ι) :
     puncture (schurCode A B) s = schurCode (puncture A s) (puncture B s) := by
-  refine le_antisymm ?_ ?_
-  · rw [puncture_def, Submodule.map_le_iff_le_comap, schurCode_def, Submodule.span_le]
-    rintro _ ⟨a, ha, b, hb, rfl⟩
-    change LinearMap.funLeft F F (Subtype.val : s → ι) (a * b) ∈
-      schurCode (puncture A s) (puncture B s)
-    have ha' : LinearMap.funLeft F F (Subtype.val : s → ι) a ∈ puncture A s :=
-      mem_puncture.mpr ⟨a, ha, fun _ ↦ rfl⟩
-    have hb' : LinearMap.funLeft F F (Subtype.val : s → ι) b ∈ puncture B s :=
-      mem_puncture.mpr ⟨b, hb, fun _ ↦ rfl⟩
-    convert mul_mem_schurCode ha' hb' using 1
-    ext j
-    simp [LinearMap.funLeft_apply]
-  · rw [schurCode_def, Submodule.span_le]
-    rintro _ ⟨u, hu, v, hv, rfl⟩
-    obtain ⟨a, ha, hau⟩ := mem_puncture.mp hu
+  refine le_antisymm ?_ (Submodule.mul_le.mpr fun _ hu _ hv ↦ ?_)
+  · rw [puncture_def, Submodule.map_le_iff_le_comap, schurCode_eq_mul, Submodule.mul_le]
+    intro a ha b hb
+    rw [Submodule.mem_comap]
+    convert mul_mem_schurCode (mem_puncture.mpr ⟨a, ha, fun _ ↦ rfl⟩)
+      (mem_puncture.mpr ⟨b, hb, fun _ ↦ rfl⟩) using 1
+    ext j; rfl
+  · obtain ⟨a, ha, hau⟩ := mem_puncture.mp hu
     obtain ⟨b, hb, hbv⟩ := mem_puncture.mp hv
     exact mem_puncture.mpr ⟨a * b, mul_mem_schurCode ha hb, fun j ↦ by simp [hau j, hbv j]⟩
 
@@ -325,26 +303,26 @@ theorem puncture_schurCode (A B : LinearCode F ι) (s : Set ι) :
 instance finiteDimensional_schurCode (A B : Submodule F (ι → F))
     [FiniteDimensional F A] [FiniteDimensional F B] :
     FiniteDimensional F (schurCode A B) :=
-  finiteDimensional_of_le_span_range (span_mul_le_span_basis A B)
+  finiteDimensional_of_le_span_range (mul_le_span_basis A B)
 
 /-- The Schur square of a finite-dimensional linear code is finite-dimensional. -/
 instance finiteDimensional_schurSquare (A : Submodule F (ι → F)) [FiniteDimensional F A] :
-    FiniteDimensional F (schurSquare A) :=
-  finiteDimensional_schurCode A A
+    FiniteDimensional F (schurSquare A) := by
+  rw [schurSquare_def]; exact finiteDimensional_schurCode A A
 
 /-- **Quadratic dimension bound for Schur products**: for finite-dimensional linear codes `A, B`
 over a field `F`, `finrank F (schurCode A B) ≤ finrank F A * finrank F B`. -/
 theorem finrank_schurCode_le (A B : Submodule F (ι → F))
     [FiniteDimensional F A] [FiniteDimensional F B] :
     Module.finrank F (schurCode A B) ≤ Module.finrank F A * Module.finrank F B := by
-  refine (finrank_le_card_of_le_span_range (span_mul_le_span_basis A B)).trans_eq ?_
+  refine (finrank_le_card_of_le_span_range (mul_le_span_basis A B)).trans_eq ?_
   simp
 
 /-- **Symmetric quadratic dimension bound for Schur squares**: for a finite-dimensional linear code
 `A` over a field `F`, `finrank F (schurSquare A) ≤ (finrank F A + 1).choose 2`. -/
 theorem finrank_schurSquare_le (A : Submodule F (ι → F)) [FiniteDimensional F A] :
     Module.finrank F (schurSquare A) ≤ (Module.finrank F A + 1).choose 2 := by
-  refine (finrank_le_card_of_le_span_range (span_mul_self_le_span_sym2 A)).trans_eq ?_
+  refine (finrank_le_card_of_le_span_range (sq_le_span_sym2 A)).trans_eq ?_
   rw [Sym2.card, Fintype.card_fin]
 
 end SchurField
@@ -360,29 +338,41 @@ section MulSubspaceSemiring
 variable {R : Type*} [Semiring R]
 
 /-- The **polynomial product subspace** `mulSubspace P Q` of two `R`-submodules `P, Q ≤ R[X]`,
-defined as the `R`-linear span of all polynomial products `f * g` with `f ∈ P` and `g ∈ Q`. -/
-def mulSubspace (P Q : Submodule R R[X]) : Submodule R R[X] :=
-  Submodule.span R { h | ∃ f ∈ P, ∃ g ∈ Q, h = f * g }
+defined as the Pointwise submodule product `P * Q`. -/
+def mulSubspace (P Q : Submodule R R[X]) : Submodule R R[X] := P * Q
 
-/-- Defining span presentation of `mulSubspace P Q`. -/
+/-- Identification of `Polynomial.mulSubspace` with `P * Q`. -/
+theorem mulSubspace_eq_mul (P Q : Submodule R R[X]) : mulSubspace P Q = P * Q := by
+  rw [mulSubspace]
+
+/-- Span presentation of `mulSubspace P Q`. -/
 theorem mulSubspace_def (P Q : Submodule R R[X]) :
-    mulSubspace P Q = Submodule.span R { h | ∃ f ∈ P, ∃ g ∈ Q, h = f * g } := (rfl)
+    mulSubspace P Q = Submodule.span R { h | ∃ f ∈ P, ∃ g ∈ Q, h = f * g } := by
+  rw [mulSubspace_eq_mul]
+  exact le_antisymm
+    (Submodule.mul_le.mpr fun f hf g hg ↦ Submodule.subset_span ⟨f, hf, g, hg, rfl⟩)
+    (Submodule.span_le.mpr fun _ ⟨_, hf, _, hg, h⟩ ↦ h ▸ Submodule.mul_mem_mul hf hg)
 
-/-- The **polynomial square subspace** `squareSubspace P := mulSubspace P P`. -/
-def squareSubspace (P : Submodule R R[X]) : Submodule R R[X] := mulSubspace P P
+/-- The **polynomial square subspace** `squareSubspace P := P ^ 2`. -/
+def squareSubspace (P : Submodule R R[X]) : Submodule R R[X] := P ^ 2
+
+/-- Identification of `Polynomial.squareSubspace` with `P ^ 2`. -/
+theorem squareSubspace_eq_pow (P : Submodule R R[X]) : squareSubspace P = P ^ 2 := by
+  rw [squareSubspace]
 
 /-- `squareSubspace P` is `mulSubspace P P`. -/
-theorem squareSubspace_def (P : Submodule R R[X]) : squareSubspace P = mulSubspace P P := (rfl)
+theorem squareSubspace_def (P : Submodule R R[X]) : squareSubspace P = mulSubspace P P := by
+  rw [squareSubspace_eq_pow, mulSubspace_eq_mul, Submodule.pow_succ, Submodule.pow_one]
 
 /-- The product `f * g` of `f ∈ P` and `g ∈ Q` belongs to `mulSubspace P Q`. -/
 theorem mul_mem_mulSubspace {P Q : Submodule R R[X]} {f g : R[X]}
     (hf : f ∈ P) (hg : g ∈ Q) : f * g ∈ mulSubspace P Q :=
-  Submodule.subset_span ⟨f, hf, g, hg, rfl⟩
+  Submodule.mul_mem_mul hf hg
 
 /-- The product `f * g` of `f, g ∈ P` belongs to `squareSubspace P`. -/
 theorem mul_mem_squareSubspace {P : Submodule R R[X]} {f g : R[X]}
-    (hf : f ∈ P) (hg : g ∈ P) : f * g ∈ squareSubspace P :=
-  mul_mem_mulSubspace hf hg
+    (hf : f ∈ P) (hg : g ∈ P) : f * g ∈ squareSubspace P := by
+  rw [squareSubspace_def]; exact mul_mem_mulSubspace hf hg
 
 /-- A polynomial belongs to `mulSubspace P Q` if and only if it is a finite sum of products
 `f k * g k` with `f k ∈ P` and `g k ∈ Q`. -/
@@ -390,60 +380,44 @@ theorem mem_mulSubspace_iff {P Q : Submodule R R[X]} {h : R[X]} :
     h ∈ mulSubspace P Q ↔
       ∃ n : ℕ, ∃ f g : Fin n → R[X],
         (∀ k, f k ∈ P) ∧ (∀ k, g k ∈ Q) ∧ h = ∑ k, f k * g k :=
-  mem_span_mul_iff P Q h
+  mem_mul_iff P Q h
 
 /-- Polynomial product subspaces are monotone in both arguments. -/
 @[gcongr]
 theorem mulSubspace_mono {P₁ P₂ Q₁ Q₂ : Submodule R R[X]} (hP : P₁ ≤ P₂) (hQ : Q₁ ≤ Q₂) :
     mulSubspace P₁ Q₁ ≤ mulSubspace P₂ Q₂ :=
-  Submodule.span_mono fun _ ⟨f, hf, g, hg, h⟩ ↦ ⟨f, hP hf, g, hQ hg, h⟩
+  mul_le_mul' hP hQ
 
 /-- Polynomial square subspaces are monotone. -/
 @[gcongr]
 theorem squareSubspace_mono {P₁ P₂ : Submodule R R[X]} (hP : P₁ ≤ P₂) :
-    squareSubspace P₁ ≤ squareSubspace P₂ := mulSubspace_mono hP hP
+    squareSubspace P₁ ≤ squareSubspace P₂ := by
+  rw [squareSubspace_def, squareSubspace_def]; exact mulSubspace_mono hP hP
 
 /-- The polynomial product with `⊥` on the left is `⊥`. -/
 @[simp]
-theorem mulSubspace_bot_left (Q : Submodule R R[X]) : mulSubspace ⊥ Q = ⊥ := by
-  rw [eq_bot_iff, mulSubspace_def, Submodule.span_le]
-  rintro _ ⟨f, hf, g, hg, rfl⟩
-  rw [Submodule.mem_bot] at hf; simp [hf]
+theorem mulSubspace_bot_left (Q : Submodule R R[X]) : mulSubspace ⊥ Q = ⊥ :=
+  Submodule.bot_mul Q
 
 /-- The polynomial product with `⊥` on the right is `⊥`. -/
 @[simp]
-theorem mulSubspace_bot_right (P : Submodule R R[X]) : mulSubspace P ⊥ = ⊥ := by
-  rw [eq_bot_iff, mulSubspace_def, Submodule.span_le]
-  rintro _ ⟨f, hf, g, hg, rfl⟩
-  rw [Submodule.mem_bot] at hg; simp [hg]
+theorem mulSubspace_bot_right (P : Submodule R R[X]) : mulSubspace P ⊥ = ⊥ :=
+  Submodule.mul_bot P
 
 /-- The polynomial square of `⊥` is `⊥`. -/
 @[simp]
-theorem squareSubspace_bot : squareSubspace (⊥ : Submodule R R[X]) = ⊥ := mulSubspace_bot_left ⊥
+theorem squareSubspace_bot : squareSubspace (⊥ : Submodule R R[X]) = ⊥ := by
+  rw [squareSubspace_def]; exact mulSubspace_bot_left ⊥
 
 /-- Polynomial product subspaces distribute over finite joins on the left. -/
 theorem mulSubspace_sup_left (P₁ P₂ Q : Submodule R R[X]) :
-    mulSubspace (P₁ ⊔ P₂) Q = mulSubspace P₁ Q ⊔ mulSubspace P₂ Q := by
-  refine le_antisymm ?_ (sup_le (mulSubspace_mono le_sup_left le_rfl)
-    (mulSubspace_mono le_sup_right le_rfl))
-  rw [mulSubspace_def, Submodule.span_le]
-  rintro _ ⟨f, hf, g, hg, rfl⟩
-  obtain ⟨f₁, hf₁, f₂, hf₂, rfl⟩ := Submodule.mem_sup.mp hf
-  rw [add_mul]
-  exact Submodule.add_mem _ (Submodule.mem_sup_left (mul_mem_mulSubspace hf₁ hg))
-    (Submodule.mem_sup_right (mul_mem_mulSubspace hf₂ hg))
+    mulSubspace (P₁ ⊔ P₂) Q = mulSubspace P₁ Q ⊔ mulSubspace P₂ Q :=
+  Submodule.sup_mul P₁ P₂ Q
 
 /-- Polynomial product subspaces distribute over finite joins on the right. -/
 theorem mulSubspace_sup_right (P Q₁ Q₂ : Submodule R R[X]) :
-    mulSubspace P (Q₁ ⊔ Q₂) = mulSubspace P Q₁ ⊔ mulSubspace P Q₂ := by
-  refine le_antisymm ?_ (sup_le (mulSubspace_mono le_rfl le_sup_left)
-    (mulSubspace_mono le_rfl le_sup_right))
-  rw [mulSubspace_def, Submodule.span_le]
-  rintro _ ⟨f, hf, g, hg, rfl⟩
-  obtain ⟨g₁, hg₁, g₂, hg₂, rfl⟩ := Submodule.mem_sup.mp hg
-  rw [mul_add]
-  exact Submodule.add_mem _ (Submodule.mem_sup_left (mul_mem_mulSubspace hf hg₁))
-    (Submodule.mem_sup_right (mul_mem_mulSubspace hf hg₂))
+    mulSubspace P (Q₁ ⊔ Q₂) = mulSubspace P Q₁ ⊔ mulSubspace P Q₂ :=
+  Submodule.mul_sup P Q₁ Q₂
 
 end MulSubspaceSemiring
 
@@ -451,12 +425,8 @@ section MulSubspaceCommSemiring
 
 /-- Over a commutative semiring, `mulSubspace` is commutative. -/
 theorem mulSubspace_comm {R : Type*} [CommSemiring R] (P Q : Submodule R R[X]) :
-    mulSubspace P Q = mulSubspace Q P := by
-  simp only [mulSubspace_def]
-  congr 1
-  ext h
-  exact ⟨fun ⟨f, hf, g, hg, eq⟩ ↦ ⟨g, hg, f, hf, eq.trans (mul_comm f g)⟩,
-    fun ⟨g, hg, f, hf, eq⟩ ↦ ⟨f, hf, g, hg, eq.trans (mul_comm g f)⟩⟩
+    mulSubspace P Q = mulSubspace Q P :=
+  mul_comm P Q
 
 end MulSubspaceCommSemiring
 
@@ -464,28 +434,23 @@ section MulSubspaceField
 
 variable {F : Type*} [Field F]
 
-/-- `Polynomial.degreeLT F n` has exact dimension `n` over `F`. -/
-theorem finrank_degreeLT (n : ℕ) :
-    Module.finrank F (Polynomial.degreeLT F n) = n := by
-  rw [(Polynomial.degreeLTEquiv F n).finrank_eq, Module.finrank_fin_fun]
-
 /-- The polynomial product of two finite-dimensional subspaces of `F[X]` is finite-dimensional. -/
 instance finiteDimensional_mulSubspace (P Q : Submodule F F[X])
     [FiniteDimensional F P] [FiniteDimensional F Q] :
     FiniteDimensional F (mulSubspace P Q) :=
-  finiteDimensional_of_le_span_range (span_mul_le_span_basis P Q)
+  finiteDimensional_of_le_span_range (mul_le_span_basis P Q)
 
 /-- The polynomial square of a finite-dimensional subspace of `F[X]` is finite-dimensional. -/
 instance finiteDimensional_squareSubspace (P : Submodule F F[X]) [FiniteDimensional F P] :
-    FiniteDimensional F (squareSubspace P) :=
-  finiteDimensional_mulSubspace P P
+    FiniteDimensional F (squareSubspace P) := by
+  rw [squareSubspace_def]; exact finiteDimensional_mulSubspace P P
 
 /-- **Quadratic dimension bound for polynomial product subspaces**: for finite-dimensional subspaces
 `P, Q ≤ F[X]`, `finrank F (mulSubspace P Q) ≤ finrank F P * finrank F Q`. -/
 theorem finrank_mulSubspace_le (P Q : Submodule F F[X])
     [FiniteDimensional F P] [FiniteDimensional F Q] :
     Module.finrank F (mulSubspace P Q) ≤ Module.finrank F P * Module.finrank F Q := by
-  refine (finrank_le_card_of_le_span_range (span_mul_le_span_basis P Q)).trans_eq ?_
+  refine (finrank_le_card_of_le_span_range (mul_le_span_basis P Q)).trans_eq ?_
   simp
 
 /-- **Symmetric quadratic dimension bound for polynomial square subspaces**: for a
@@ -493,7 +458,7 @@ finite-dimensional subspace `P ≤ F[X]`,
 `finrank F (squareSubspace P) ≤ (finrank F P + 1).choose 2`. -/
 theorem finrank_squareSubspace_le (P : Submodule F F[X]) [FiniteDimensional F P] :
     Module.finrank F (squareSubspace P) ≤ (Module.finrank F P + 1).choose 2 := by
-  refine (finrank_le_card_of_le_span_range (span_mul_self_le_span_sym2 P)).trans_eq ?_
+  refine (finrank_le_card_of_le_span_range (sq_le_span_sym2 P)).trans_eq ?_
   rw [Sym2.card, Fintype.card_fin]
 
 /-- **Product of bounded-degree polynomial subspaces**: for positive degree bounds `1 ≤ k` and
@@ -626,14 +591,14 @@ theorem schurCode_map_grsFullEvalLinearMap (α : ι → F) (v w : ι → Fˣ)
     schurCode (P.map (grsFullEvalLinearMap α v)) (Q.map (grsFullEvalLinearMap α w)) =
       (Polynomial.mulSubspace P Q).map (grsFullEvalLinearMap α (v * w)) := by
   refine le_antisymm ?_ ?_
-  · rw [schurCode_def, Submodule.span_le]
-    rintro _ ⟨x, hx, y, hy, rfl⟩
+  · rw [schurCode_eq_mul, Submodule.mul_le]
+    intro x hx y hy
     obtain ⟨f, hf, rfl⟩ := Submodule.mem_map.mp hx
     obtain ⟨g, hg, rfl⟩ := Submodule.mem_map.mp hy
     rw [← grsFullEvalLinearMap_mul]
     exact Submodule.mem_map_of_mem (Polynomial.mul_mem_mulSubspace hf hg)
-  · rw [Submodule.map_le_iff_le_comap, Polynomial.mulSubspace_def, Submodule.span_le]
-    rintro _ ⟨f, hf, g, hg, rfl⟩
+  · rw [Submodule.map_le_iff_le_comap, Polynomial.mulSubspace_eq_mul, Submodule.mul_le]
+    intro f hf g hg
     change grsFullEvalLinearMap α (v * w) (f * g) ∈
       schurCode (P.map (grsFullEvalLinearMap α v)) (Q.map (grsFullEvalLinearMap α w))
     rw [grsFullEvalLinearMap_mul]
@@ -645,8 +610,9 @@ theorem schurCode_map_grsFullEvalLinearMap (α : ι → F) (v w : ι → Fˣ)
 theorem schurSquare_map_grsFullEvalLinearMap (α : ι → F) (v : ι → Fˣ)
     (P : Submodule F F[X]) :
     schurSquare (P.map (grsFullEvalLinearMap α v)) =
-      (Polynomial.squareSubspace P).map (grsFullEvalLinearMap α (v * v)) :=
-  schurCode_map_grsFullEvalLinearMap α v v P P
+      (Polynomial.squareSubspace P).map (grsFullEvalLinearMap α (v * v)) := by
+  rw [schurSquare_def, Polynomial.squareSubspace_def]
+  exact schurCode_map_grsFullEvalLinearMap α v v P P
 
 /-- Evaluation cannot increase the dimension of a finite-dimensional polynomial product subspace. -/
 theorem finrank_schurCode_map_grsFullEvalLinearMap_le (α : ι → F) (v w : ι → Fˣ)
@@ -669,15 +635,14 @@ theorem finrank_schurCode_map_grsFullEvalLinearMap_eq [Fintype ι] {α : ι → 
   apply LinearMap.finrank_range_of_inj
   intro f g hfg
   have hinj := (injectiveOn_degreeLT_grsFullEvalLinearMap hα (v * w)).mono hsub
-  exact Subtype.ext (hinj f.2 g.2 hfg)
+  exact Subtype.ext (hinj f.property g.property hfg)
 
 /-- **Schur product of Generalized Reed–Solomon codes**: for `1 ≤ k` and `1 ≤ l`,
 `schurCode (grsCode α v k) (grsCode α w l) = grsCode α (v * w) (k + l - 1)`. -/
 theorem grsCode_schurCode_grsCode (α : ι → F) (v w : ι → Fˣ) {k l : ℕ}
     (hk : 1 ≤ k) (hl : 1 ≤ l) :
-    schurCode (grsCode α v k) (grsCode α w l) = grsCode α (v * w) (k + l - 1) := by
-  rw [grsCode_eq_map_degreeLT, grsCode_eq_map_degreeLT, schurCode_map_grsFullEvalLinearMap,
-    Polynomial.mulSubspace_degreeLT hk hl, ← grsCode_eq_map_degreeLT]
+    schurCode (grsCode α v k) (grsCode α w l) = grsCode α (v * w) (k + l - 1) :=
+  grsCode_mul α v w hk hl
 
 /-- When `ι` is finite, `α` is injective, `1 ≤ k`, `1 ≤ l`, and `k + l - 1 ≤ Fintype.card ι`,
 the Schur product `schurCode (grsCode α v k) (grsCode α w l)` has exact dimension `k + l - 1`. -/
@@ -689,8 +654,8 @@ theorem finrank_schurCode_grsCode [Fintype ι] {α : ι → F} (hα : Function.I
 /-- **Schur square of a Generalized Reed–Solomon code**: for `1 ≤ k`,
 `schurSquare (grsCode α v k) = grsCode α (v * v) (2 * k - 1)`. -/
 theorem grsCode_schurSquare (α : ι → F) (v : ι → Fˣ) {k : ℕ} (hk : 1 ≤ k) :
-    schurSquare (grsCode α v k) = grsCode α (v * v) (2 * k - 1) := by
-  simpa [schurSquare_def, two_mul] using grsCode_schurCode_grsCode α v v hk hk
+    schurSquare (grsCode α v k) = grsCode α (v * v) (2 * k - 1) :=
+  grsCode_sq α v hk
 
 private theorem reedSolomonCode_eq_grsCode (α : ι → F) (k : ℕ) :
     reedSolomonCode α k = grsCode α 1 k := by
@@ -702,15 +667,14 @@ private theorem reedSolomonCode_eq_grsCode (α : ι → F) (k : ℕ) :
 theorem reedSolomonCode_schurCode_reedSolomonCode (α : ι → F) {k l : ℕ}
     (hk : 1 ≤ k) (hl : 1 ≤ l) :
     schurCode (reedSolomonCode α k) (reedSolomonCode α l) =
-      reedSolomonCode α (k + l - 1) := by
-  rw [reedSolomonCode_eq_grsCode, reedSolomonCode_eq_grsCode, reedSolomonCode_eq_grsCode,
-    grsCode_schurCode_grsCode α 1 1 hk hl, one_mul]
+      reedSolomonCode α (k + l - 1) :=
+  reedSolomonCode_mul α hk hl
 
 /-- **Schur square of a Reed–Solomon code**: for `1 ≤ k`,
 `schurSquare (reedSolomonCode α k) = reedSolomonCode α (2 * k - 1)`. -/
 theorem reedSolomonCode_schurSquare (α : ι → F) {k : ℕ} (hk : 1 ≤ k) :
-    schurSquare (reedSolomonCode α k) = reedSolomonCode α (2 * k - 1) := by
-  simpa [schurSquare_def, two_mul] using reedSolomonCode_schurCode_reedSolomonCode α hk hk
+    schurSquare (reedSolomonCode α k) = reedSolomonCode α (2 * k - 1) :=
+  reedSolomonCode_sq α hk
 
 end FullEvalBridge
 
@@ -807,22 +771,22 @@ theorem vanishingPoly_mul_mem_degreeLT_iff (α : ι → F) (I : Finset ι) (k : 
 coordinates `j : ({x | x ∉ I} : Set ι)`. -/
 def shortenGRSMultiplier {α : ι → F} (hα : Function.Injective α) (v : ι → Fˣ)
     (I : Finset ι) (j : ({x | x ∉ I} : Set ι)) : Fˣ :=
-  v j.1 * Units.mk0 ((vanishingPoly α I).eval (α j.1))
-    ((eval_vanishingPoly_eq_zero_iff hα I j.1).not.mpr j.2)
+  v j.val * Units.mk0 ((vanishingPoly α I).eval (α j.val))
+    ((eval_vanishingPoly_eq_zero_iff hα I j.val).not.mpr j.property)
 
 /-- Defining unit-product formula for `shortenGRSMultiplier`. -/
 theorem shortenGRSMultiplier_def {α : ι → F} (hα : Function.Injective α) (v : ι → Fˣ)
     (I : Finset ι) (j : ({x | x ∉ I} : Set ι)) :
     shortenGRSMultiplier hα v I j =
-      v j.1 * Units.mk0 ((vanishingPoly α I).eval (α j.1))
-        ((eval_vanishingPoly_eq_zero_iff hα I j.1).not.mpr j.2) := (rfl)
+      v j.val * Units.mk0 ((vanishingPoly α I).eval (α j.val))
+        ((eval_vanishingPoly_eq_zero_iff hα I j.val).not.mpr j.property) := (rfl)
 
 /-- Underlying field value of `shortenGRSMultiplier hα v I j`. -/
 @[simp, grind =]
 theorem coe_shortenGRSMultiplier {α : ι → F} (hα : Function.Injective α) (v : ι → Fˣ)
     (I : Finset ι) (j : ({x | x ∉ I} : Set ι)) :
     (shortenGRSMultiplier hα v I j : F) =
-      (v j.1 : F) * (vanishingPoly α I).eval (α j.1) := (rfl)
+      (v j.val : F) * (vanishingPoly α I).eval (α j.val) := (rfl)
 
 /-- **Shortening of polynomial evaluation codes**: for any polynomial subspace `P ≤ F[X]` and
 finite deleted coordinate set `I : Finset ι`, shortening `P.map (grsFullEvalLinearMap α v)` to
@@ -833,7 +797,7 @@ theorem mem_shorten_map_grsFullEvalLinearMap_iff {α : ι → F} (hα : Function
     (y : ({x | x ∉ I} : Set ι) → F) :
     y ∈ shorten (P.map (grsFullEvalLinearMap α v)) {x | x ∉ I} ↔
       ∃ g : F[X], vanishingPoly α I * g ∈ P ∧
-        grsFullEvalLinearMap (fun j ↦ α j.1) (shortenGRSMultiplier hα v I) g = y := by
+        grsFullEvalLinearMap (fun j ↦ α j.val) (shortenGRSMultiplier hα v I) g = y := by
   rw [mem_shorten]
   constructor
   · rintro ⟨x, hxP, hx0, hxy⟩
@@ -862,7 +826,7 @@ retained coordinates `{x | x ∉ I}` yields the Generalized Reed–Solomon code
 theorem shorten_grsCode {α : ι → F} (hα : Function.Injective α) (v : ι → Fˣ)
     (I : Finset ι) (k : ℕ) :
     shorten (grsCode α v k) {x | x ∉ I} =
-      grsCode (fun j ↦ α j.1) (shortenGRSMultiplier hα v I) (k - I.card) := by
+      grsCode (fun j ↦ α j.val) (shortenGRSMultiplier hα v I) (k - I.card) := by
   ext y
   rw [grsCode_eq_map_degreeLT, mem_shorten_map_grsFullEvalLinearMap_iff hα,
     grsCode_eq_map_degreeLT, Submodule.mem_map]
@@ -874,7 +838,7 @@ yields the Generalized Reed–Solomon code
 theorem shorten_reedSolomonCode {α : ι → F} (hα : Function.Injective α)
     (I : Finset ι) (k : ℕ) :
     shorten (reedSolomonCode α k) {x | x ∉ I} =
-      grsCode (fun j ↦ α j.1) (shortenGRSMultiplier hα 1 I) (k - I.card) := by
+      grsCode (fun j ↦ α j.val) (shortenGRSMultiplier hα 1 I) (k - I.card) := by
   rw [reedSolomonCode_eq_grsCode, shorten_grsCode]
 
 /-- When `ι` is finite, `α` is injective, and `k ≤ Fintype.card ι`, shortening `grsCode α v k`
@@ -934,7 +898,7 @@ the `[4, 1, 4]_5` GRS code `grsCode (fun j ↦ j.1) (shortenGRSMultiplier inject
 theorem shorten_reedSolomonCode_zmod_five :
     shorten (reedSolomonCode (id : ZMod 5 → ZMod 5) 2)
         {x | x ∉ ({0} : Finset (ZMod 5))} =
-      grsCode (fun j : ({x | x ∉ ({0} : Finset (ZMod 5))} : Set (ZMod 5)) ↦ j.1)
+      grsCode (fun j : ({x | x ∉ ({0} : Finset (ZMod 5))} : Set (ZMod 5)) ↦ j.val)
         (shortenGRSMultiplier Function.injective_id 1 ({0} : Finset (ZMod 5))) 1 := by
   simpa using shorten_reedSolomonCode (α := (id : ZMod 5 → ZMod 5))
     Function.injective_id ({0} : Finset (ZMod 5)) 2
@@ -987,7 +951,7 @@ theorem not_shorten_schurCode_le :
 /-- Explicit nonzero codeword witness in the shortened `[4, 1, 4]_5` Reed–Solomon code over
 `ZMod 5`: the coordinate inclusion `j ↦ j.1` arises from `X = vanishingPoly id {0} * 1`. -/
 theorem coe_mem_shorten_reedSolomonCode_zmod_five :
-    (fun j : ({x | x ∉ ({0} : Finset (ZMod 5))} : Set (ZMod 5)) ↦ j.1) ∈
+    (fun j : ({x | x ∉ ({0} : Finset (ZMod 5))} : Set (ZMod 5)) ↦ j.val) ∈
       shorten (reedSolomonCode (id : ZMod 5 → ZMod 5) 2)
         {x | x ∉ ({0} : Finset (ZMod 5))} := by
   refine mem_shorten.mpr ⟨id, mem_reedSolomonCode.mpr ⟨Polynomial.X, ?_, fun _ ↦ by simp⟩,

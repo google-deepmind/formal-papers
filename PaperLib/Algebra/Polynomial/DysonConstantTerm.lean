@@ -48,6 +48,11 @@ standard Lean axioms.
   `MvPolynomial.totalDegree_vandermondeProd_sq_of_ne_zero`,
   `MvPolynomial.totalDegree_vandermondeProd_pow_four_of_ne_zero`: Vandermonde product
   specializations at uniform exponents `a ≡ 1` and `a ≡ 2`.
+
+## References
+
+* Henk D. L. Hollmann, Karan Khathuria, Ago-Erik Riet, Vitaly Skachek, *On some batch code
+  properties of the simplex code*, arXiv:2110.07421 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -220,10 +225,10 @@ private lemma dysonPoly_eq_sum_update_pred_rat {m : ℕ} (hm : 1 ≤ m) (a : Fin
   suffices hP : P = 0 from sub_eq_zero.mp hP
   let B : ℕ := P.totalDegree + 1
   let S : Fin m → Finset ℚ := fun k ↦
-    (Finset.range B).image fun r : ℕ ↦ ((k.1 * B + r : ℕ) : ℚ)
+    (Finset.range B).image fun r : ℕ ↦ ((k.val * B + r : ℕ) : ℚ)
   refine eq_zero_of_eval_zero_at_prod_finset P S (fun k ↦ ?_) (fun x hx ↦ ?_)
-  · have hinj : Function.Injective (fun r : ℕ ↦ ((k.1 * B + r : ℕ) : ℚ)) := fun r₁ r₂ hr ↦ by
-      have hr' : k.1 * B + r₁ = k.1 * B + r₂ := Nat.cast_inj.mp hr
+  · have hinj : Function.Injective (fun r : ℕ ↦ ((k.val * B + r : ℕ) : ℚ)) := fun r₁ r₂ hr ↦ by
+      have hr' : k.val * B + r₁ = k.val * B + r₂ := Nat.cast_inj.mp hr
       omega
     rw [Finset.card_image_of_injective _ hinj, Finset.card_range]
     exact Nat.lt_succ_of_le (degreeOf_le_totalDegree P k)
@@ -231,14 +236,14 @@ private lemma dysonPoly_eq_sum_update_pred_rat {m : ℕ} (hm : 1 ≤ m) (a : Fin
       rcases Finset.mem_image.mp (hx k₁) with ⟨r₁, hr₁, hxr₁⟩
       rcases Finset.mem_image.mp (hx k₂) with ⟨r₂, hr₂, hxr₂⟩
       rw [Finset.mem_range] at hr₁ hr₂
-      have heq : k₁.1 * B + r₁ = k₂.1 * B + r₂ :=
+      have heq : k₁.val * B + r₁ = k₂.val * B + r₂ :=
         Nat.cast_inj.mp (hxr₁.trans (hxk.trans hxr₂.symm))
-      have h12 : ¬ k₁.1 < k₂.1 := fun hlt ↦ by
-        have hle : (k₁.1 + 1) * B ≤ k₂.1 * B := Nat.mul_le_mul_right B hlt
+      have h12 : ¬ k₁.val < k₂.val := fun hlt ↦ by
+        have hle : (k₁.val + 1) * B ≤ k₂.val * B := Nat.mul_le_mul_right B hlt
         rw [add_one_mul] at hle
         omega
-      have h21 : ¬ k₂.1 < k₁.1 := fun hlt ↦ by
-        have hle : (k₂.1 + 1) * B ≤ k₁.1 * B := Nat.mul_le_mul_right B hlt
+      have h21 : ¬ k₂.val < k₁.val := fun hlt ↦ by
+        have hle : (k₂.val + 1) * B ≤ k₁.val * B := Nat.mul_le_mul_right B hlt
         rw [add_one_mul] at hle
         omega
       exact Fin.ext (by omega)
@@ -279,7 +284,7 @@ private lemma coeff_single_mul_of_totalDegree_le {R σ : Type*} [CommRing R]
     have hqv : v ∈ q.support := mem_support_iff.mpr (right_ne_zero_of_mul hnz)
     have huv_zero : ∀ j : σ, j ≠ k → u j = 0 ∧ v j = 0 := fun j hjk ↦ by
       have hj := DFunLike.congr_fun huv j
-      simp only [Finsupp.add_apply, Finsupp.single_apply, hjk.symm, ↓reduceIte] at hj
+      simp only [add_apply, Finsupp.single_apply, hjk, ↓reduceIte] at hj
       exact ⟨by omega, by omega⟩
     have hu_eq : u = Finsupp.single k (u k) := by
       ext j
@@ -316,8 +321,9 @@ private lemma coeff_single_X_sub_X_pow {R σ : Type*} [CommRing R] {k i : σ}
   | succ e ih =>
     rw [pow_succ,
       coeff_single_mul_of_totalDegree_le k (totalDegree_X_sub_X_pow_le i k e)
-        (by simpa using totalDegree_X_sub_X_pow_le i k 1), ih, one_mul, coeff_sub]
-    simp [hki]
+        (by simpa using totalDegree_X_sub_X_pow_le i k 1), ih, one_mul,
+      AddMonoidAlgebra.coeff_sub_apply]
+    simp [hki.symm]
 
 private lemma totalDegree_and_coeff_prod_X_sub_X_pow {R σ : Type*} [CommRing R]
     (k : σ) (s : Finset σ) (hks : k ∉ s) (a : σ → ℕ) :
@@ -362,7 +368,7 @@ private lemma coeff_mul_rename_succAbove {R : Type*} [CommRing R] {n : ℕ} (k :
       Finsupp.mapDomain_of_notMem_range d' k hk_notMem
     have huk : u k = b := by
       have hk := DFunLike.congr_fun huv k
-      simp only [Finsupp.add_apply, Finsupp.single_eq_same, hwk, hd₂k, add_zero] at hk
+      simp only [add_apply, Finsupp.single_eq_same, hwk, hd₂k, add_zero] at hk
       exact hk
     have hu_mem : u ∈ A.support := mem_support_iff.mpr hAu
     have husum : ∑ j : Fin (n + 1), u j ≤ b := by
@@ -439,7 +445,7 @@ private lemma dysonExp_eq_single_add_mapDomain_of_eq_zero {n : ℕ} {a : Fin (n 
       Finsupp.mapDomain_of_notMem_range _ k hk_notMem
     simp [hmap]
   · obtain ⟨j', rfl⟩ := Fin.exists_succAbove_eq hkx.symm
-    rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hkx.symm, zero_add,
+    rw [add_apply, Finsupp.single_eq_of_ne hkx.symm, zero_add,
       Finsupp.mapDomain_apply_of_injective Fin.succAbove_right_injective,
       dysonExp_apply, dysonExp_apply]
     have hk_mem : k ∈ Finset.univ.erase (k.succAbove j') :=
@@ -486,7 +492,7 @@ private lemma prod_erase_X_eq_monomial {R : Type*} [CommRing R] {m : ℕ} (k : F
     induction s using Finset.cons_induction with
     | empty => simp
     | cons i t hit ih =>
-      rw [Finset.sum_cons, Finsupp.add_apply, ih]
+      rw [Finset.sum_cons, add_apply, ih]
       rcases eq_or_ne j i with rfl | hji
       · simp [hit]
       · simp [hji]
@@ -501,7 +507,7 @@ private lemma dysonExp_eq_add_update_pred {m : ℕ} {a : Fin m → ℕ} (k : Fin
       (Finsupp.equivFunOnFinite.symm fun j ↦ if j = k then 0 else 1) +
         dysonExp (Function.update a k (a k - 1)) := by
   ext j
-  simp only [Finsupp.add_apply, dysonExp_apply, Finsupp.equivFunOnFinite_symm_apply_apply]
+  simp only [add_apply, dysonExp_apply, Finsupp.equivFunOnFinite_symm_apply_apply]
   rcases eq_or_ne j k with rfl | hjk
   · simp only [↓reduceIte, zero_add]
     exact Finset.sum_congr rfl fun i hi ↦
@@ -752,7 +758,7 @@ theorem coeff_vandermondeProd_pow_four {R : Type*} [CommRing R] (m : ℕ) :
   rw [← dysonPoly_const_two_eq, hexp, coeff_dysonExp_dysonPoly, hmult]
 
 private lemma two_mul_factorial_eq_two_pow_mul (m : ℕ) :
-    (2 * m)! = 2 ^ m * (m ! * ∏ i : Fin m, (2 * i.1 + 1)) := by
+    (2 * m)! = 2 ^ m * (m ! * ∏ i : Fin m, (2 * i.val + 1)) := by
   induction m with
   | zero => simp
   | succ n ih =>
@@ -764,11 +770,11 @@ private lemma two_mul_factorial_eq_two_pow_mul (m : ℕ) :
 
 /-- `2 ^ m` divides `(2 * m)!` for every `m : ℕ`. -/
 theorem two_pow_dvd_two_mul_factorial (m : ℕ) : 2 ^ m ∣ (2 * m)! :=
-  ⟨m ! * ∏ i : Fin m, (2 * i.1 + 1), two_mul_factorial_eq_two_pow_mul m⟩
+  ⟨m ! * ∏ i : Fin m, (2 * i.val + 1), two_mul_factorial_eq_two_pow_mul m⟩
 
 /-- Explicit odd-double-factorial factorization `(2 * m)! / 2 ^ m = m! * ∏_{i < m} (2i + 1)`. -/
 theorem two_mul_factorial_div_two_pow (m : ℕ) :
-    (2 * m)! / 2 ^ m = m ! * ∏ i : Fin m, (2 * i.1 + 1) := by
+    (2 * m)! / 2 ^ m = m ! * ∏ i : Fin m, (2 * i.val + 1) := by
   rw [two_mul_factorial_eq_two_pow_mul, Nat.mul_div_cancel_left _ (by positivity)]
 
 /-- When `(m! : R) ≠ 0`, `vandermondeProd m ^ 2` has exact total degree `m * (m - 1)`. -/

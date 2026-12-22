@@ -55,6 +55,11 @@ entropy-production inequalities, and concrete `Fin 2` non-vacuity and sharpness 
   `Matrix.exists_tracePreservingMap_not_isPositiveMap_strict_relativeEntropy`, and
   `Matrix.exists_isPositiveMap_not_tracePreservingMap_strict_relativeEntropy`: concrete `Fin 2`
   non-vacuity and hypothesis-sharpness witnesses.
+
+## References
+
+* Alain Joye, Marco Merkli, *The contact temperature of arbitrary quantum states*,
+  arXiv:2606.31969 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +79,7 @@ open scoped Matrix.Norms.L2Operator
 
 private lemma l2_opNorm_unitary_le_one {m : Type*} [Fintype m] [DecidableEq m]
     (U : unitaryGroup m ℂ) : ‖(U : Matrix m m ℂ)‖ ≤ 1 := by
-  rw [← Matrix.mul_one (U : Matrix m m ℂ), CStarRing.norm_mem_unitary_mul _ U.2]
+  rw [← Matrix.mul_one (U : Matrix m m ℂ), CStarRing.norm_mem_unitary_mul _ U.property]
   exact Matrix.l2_opNorm_one_le
 
 private lemma norm_trace_mul_posSemidef_le {m : Type*} [Fintype m] [DecidableEq m]
@@ -485,7 +490,7 @@ private lemma hasDerivAt_sandwichedRenyi_re_trace {m : Type*} [Fintype m] [Decid
   let A_sa : selfAdjoint (Matrix m m ℂ) := ⟨A, isHermitian_iff_isSelfAdjoint.mp hA.isHermitian⟩
   have hdk_sa : IsSelfAdjoint (daleckiiKreinCLM Real.log A_sa ⟨F', hF'_sa⟩) := by
     rw [← isHermitian_iff_isSelfAdjoint, daleckiiKreinCLM_apply]
-    let hA' : A.IsHermitian := isHermitian_iff_isSelfAdjoint.mpr A_sa.2
+    let hA' : A.IsHermitian := isHermitian_iff_isSelfAdjoint.mpr A_sa.property
     let U : Matrix m m ℂ := (hA'.eigenvectorUnitary : Matrix m m ℂ)
     let Γ := dividedDiffMatrix Real.log A hA'
     have hF'_herm : F'.IsHermitian := isHermitian_iff_isSelfAdjoint.mpr hF'_sa

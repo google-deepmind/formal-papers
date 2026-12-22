@@ -39,6 +39,11 @@ every `q < m` (and globally over any `ℚ`-algebra).
   `Homology.CocyclicCochainComplex.quasiIso_cyclicComplexToTotal`,
   `Homology.CocyclicCochainComplex.totalHomologyMk`: categorical total complex, comparison
   quasi-isomorphism, and total cohomology classes.
+
+## References
+
+* Kylie Bennett, Elizabeth Heil, Jacob Laubacher, *Secondary Hochschild cohomology and
+  derivations*, arXiv:2302.11620 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -195,7 +200,7 @@ theorem mem_totalCochains_iff {m : ℕ} {x : ∀ q : ℕ, C.cochain q} :
 @[simp]
 theorem coe_totalCochains_apply_of_lt {m q : ℕ} (x : C.totalCochains m) (hq : m < q) :
     (x : ∀ q : ℕ, C.cochain q) q = 0 :=
-  mem_totalCochains_iff.1 x.2 q hq
+  mem_totalCochains_iff.1 x.property q hq
 
 /-- A cochain placed in row `k ≤ m` belongs to total degree `m`. -/
 theorem single_mem_totalCochains {m k : ℕ} (hk : k ≤ m) (x : C.cochain k) :
@@ -222,7 +227,7 @@ private theorem eq_single_of_forall_lt {m : ℕ} {x : ∀ k : ℕ, C.cochain k}
 /-- The inclusion of cyclic `m`-cochains into column zero of the total complex. -/
 def cyclicCochainsToTotal (m : ℕ) : C.cyclicCochains m →ₗ[R] C.totalCochains m :=
   LinearMap.codRestrict _ ((LinearMap.single R C.cochain m).comp (C.cyclicCochains m).subtype)
-    fun x ↦ C.single_mem_totalCochains le_rfl x.1
+    fun x ↦ C.single_mem_totalCochains le_rfl x.val
 
 /-- A cyclic cochain is included as the family concentrated in row `m`, column zero. -/
 @[simp]
@@ -286,7 +291,7 @@ def totalDifferential (m : ℕ) : C.totalCochains m →ₗ[R] C.totalCochains (m
   (C.totalDifferentialAux m).restrict fun _ ↦ C.totalDifferentialAux_mem
 
 private theorem coe_totalDifferential {m : ℕ} (x : C.totalCochains m) :
-    (C.totalDifferential m x : ∀ q : ℕ, C.cochain q) = C.totalDifferentialAux m x.1 := by
+    (C.totalDifferential m x : ∀ q : ℕ, C.cochain q) = C.totalDifferentialAux m x.val := by
   rfl
 
 /-- In row zero, the total differential is the horizontal differential out of column `m`. -/
@@ -320,17 +325,17 @@ private theorem totalDifferentialAux_single_self (m : ℕ) (x : C.cochain m) :
 theorem totalDifferential_cyclicCochainsToTotal {m : ℕ} (x : C.cyclicCochains m) :
     C.totalDifferential m (C.cyclicCochainsToTotal m x) =
       C.cyclicCochainsToTotal (m + 1) (C.cyclicCoboundary m x) := by
-  obtain ⟨hcyc, hb⟩ := C.totalDifferentialAux_single_self m x.1
-  have hx : (1 - C.cyclicOp m) x.1 = 0 := by
+  obtain ⟨hcyc, hb⟩ := C.totalDifferentialAux_single_self m x.val
+  have hx : (1 - C.cyclicOp m) x.val = 0 := by
     rw [← LinearMap.mem_ker, C.ker_one_sub_cyclicOp]
-    exact x.2
+    exact x.property
   apply Subtype.ext
   rw [C.coe_totalDifferential, C.coe_cyclicCochainsToTotal_apply,
     C.coe_cyclicCochainsToTotal_apply, C.coe_cyclicCoboundary_apply,
     C.eq_single_of_forall_lt (C.totalDifferentialAux_mem (C.single_mem_totalCochains le_rfl _))
       fun q hq ↦ ?_, hb]
   rcases Nat.lt_succ_iff_lt_or_eq.1 hq with hq | rfl
-  · exact C.totalDifferentialAux_single_apply_of_lt m hq x.1
+  · exact C.totalDifferentialAux_single_apply_of_lt m hq x.val
   · rw [hcyc, hx]
 
 private theorem bicomplexHorizontal_bicomplexHorizontal_of_mem {m : ℕ}
@@ -378,7 +383,7 @@ private theorem totalDifferentialAux_totalDifferentialAux {m : ℕ} {x : ∀ k :
 @[simp]
 theorem totalDifferential_totalDifferential {m : ℕ} (x : C.totalCochains m) :
     C.totalDifferential (m + 1) (C.totalDifferential m x) = 0 :=
-  Subtype.ext (C.totalDifferentialAux_totalDifferentialAux x.2)
+  Subtype.ext (C.totalDifferentialAux_totalDifferentialAux x.property)
 
 /-- The total differential squares to zero, as a composite of linear maps. -/
 theorem totalDifferential_comp_totalDifferential (m : ℕ) :
@@ -502,10 +507,10 @@ theorem cyclicComplexToTotal_f (m : ℕ) :
 private theorem exists_cyclicCochainsToTotal_eq_of_zero (x : C.totalCochains 0)
     (hx : C.totalDifferential 0 x = 0) :
     ∃ φ, C.cyclicCochainsToTotal 0 φ = x := by
-  have hx0 := C.eq_single_of_forall_lt x.2 fun q hq ↦ absurd hq (Nat.not_lt_zero q)
-  have h := (C.totalDifferentialAux_single_self 0 (x.1 0)).1
+  have hx0 := C.eq_single_of_forall_lt x.property fun q hq ↦ absurd hq (Nat.not_lt_zero q)
+  have h := (C.totalDifferentialAux_single_self 0 (x.val 0)).1
   rw [← hx0, ← C.coe_totalDifferential, hx, Submodule.coe_zero, Pi.zero_apply] at h
-  refine ⟨⟨x.1 0, ?_⟩, Subtype.ext ?_⟩
+  refine ⟨⟨x.val 0, ?_⟩, Subtype.ext ?_⟩
   · rw [← C.ker_one_sub_cyclicOp]
     exact h.symm
   · rw [C.coe_cyclicCochainsToTotal_apply]
@@ -515,9 +520,9 @@ private theorem exists_cyclicCochainsToTotal_add_totalDifferential_eq {m : ℕ}
     (hR : ∀ q ≤ m, IsUnit ((q : R) + 1)) (x : C.totalCochains (m + 1))
     (hx : C.totalDifferential (m + 1) x = 0) :
     ∃ φ y, C.cyclicCochainsToTotal (m + 1) φ + C.totalDifferential m y = x := by
-  have hx' : C.totalDifferentialAux (m + 1) x.1 = 0 := by
+  have hx' : C.totalDifferentialAux (m + 1) x.val = 0 := by
     rw [← C.coe_totalDifferential, hx, Submodule.coe_zero]
-  obtain ⟨y, hy, w, hw⟩ := C.exists_eq_single_add_totalDifferentialAux hR x.2
+  obtain ⟨y, hy, w, hw⟩ := C.exists_eq_single_add_totalDifferentialAux hR x.property
     fun q _ ↦ by rw [hx', Pi.zero_apply]
   have h := (C.totalDifferentialAux_single_self (m + 1) w).1
   rw [eq_sub_of_add_eq hw.symm, map_sub, hx',
@@ -534,7 +539,7 @@ private theorem exists_cyclicCoboundary_eq {m : ℕ} (hR : ∀ q < m, IsUnit ((q
     ∃ ψ, C.cyclicCoboundary m ψ = φ := by
   have hy' := congrArg Subtype.val hy
   rw [C.coe_totalDifferential, C.coe_cyclicCochainsToTotal_apply] at hy'
-  obtain ⟨ψ, hψ, hbψ⟩ := C.exists_coboundary_eq_of_totalDifferentialAux_eq_single hR y.2 hy'
+  obtain ⟨ψ, hψ, hbψ⟩ := C.exists_coboundary_eq_of_totalDifferentialAux_eq_single hR y.property hy'
   exact ⟨⟨ψ, hψ⟩, Subtype.ext (by rw [C.coe_cyclicCoboundary_apply, hbψ])⟩
 
 private theorem cyclicComplexToTotal_f_injective (n : ℕ) :
@@ -689,7 +694,7 @@ theorem totalHomologyMk_zero_eq_zero_iff (x : LinearMap.ker (C.totalDifferential
       _ _ _ _ CochainComplex.prev_nat_zero, C.totalComplex.shape 0 0 (by simp)]
   simp only [ModuleCat.hom_zero, LinearMap.zero_apply]
   refine ⟨fun ⟨_, h⟩ ↦ Subtype.ext ?_, fun h ↦ ⟨0, by simp [h]⟩⟩
-  exact ((C.totalComplexXIso 0).inv_hom_id_apply x.1).symm.trans (by rw [← h, map_zero])
+  exact ((C.totalComplexXIso 0).inv_hom_id_apply x.val).symm.trans (by rw [← h, map_zero])
 
 /-- A total cocycle of degree `n + 1` has zero class exactly when it is a total coboundary. -/
 @[simp]
@@ -711,7 +716,8 @@ theorem cyclicCochainsToTotal_mem_ker {m : ℕ} (x : C.cyclicCocycles m) :
     C.cyclicCochainsToTotal m x ∈ LinearMap.ker (C.totalDifferential m) := by
   rw [LinearMap.mem_ker, C.totalDifferential_cyclicCochainsToTotal]
   convert map_zero (C.cyclicCochainsToTotal (m + 1))
-  exact Subtype.ext (by rw [C.coe_cyclicCoboundary_apply]; exact mem_cyclicCocycles_iff.1 x.2)
+  exact Subtype.ext (by
+    rw [C.coe_cyclicCoboundary_apply]; exact mem_cyclicCocycles_iff.1 x.property)
 
 /-- The inclusion of cyclic cochains into column zero sends the class of a cyclic cocycle to
 the class of the corresponding total cocycle. -/
@@ -719,12 +725,12 @@ the class of the corresponding total cocycle. -/
 theorem homologyMap_cyclicComplexToTotal_mk {m : ℕ} (x : C.cyclicCocycles m) :
     HomologicalComplex.homologyMap C.cyclicComplexToTotal m (cyclicCohomology.mk C m x) =
       C.totalHomologyMk m ⟨C.cyclicCochainsToTotal m x, C.cyclicCochainsToTotal_mem_ker x⟩ := by
-  have hx : C.cyclicComplex.d m (m + 1) ((C.cyclicComplexXIso m).inv x.1) = 0 := by
+  have hx : C.cyclicComplex.d m (m + 1) ((C.cyclicComplexXIso m).inv x.val) = 0 := by
     rw [C.cyclicComplex.moduleCat_d_inv_eq_zero_iff C.cyclicCoboundary C.cyclicComplex_d,
       ← Subtype.coe_inj, C.coe_cyclicCoboundary_apply, ZeroMemClass.coe_zero]
-    exact mem_cyclicCocycles_iff.1 x.2
+    exact mem_cyclicCocycles_iff.1 x.property
   rw [cyclicCohomology.mk_eq_homologyπ x
-      (C.cyclicComplex.moduleCatCyclesMk ((C.cyclicComplexXIso m).inv x.1) (m + 1)
+      (C.cyclicComplex.moduleCatCyclesMk ((C.cyclicComplexXIso m).inv x.val) (m + 1)
         (CochainComplex.next ℕ m) hx)
       (by simp),
     HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk]

@@ -1,25 +1,25 @@
 module
 
+public import PaperLib.NumericalAnalysis.Quadrature.Stochastic.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-public import Mathlib.Probability.ConditionalProbability
-public import Mathlib.Probability.Moments.Variance
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Monte Carlo, Importance Sampling, and Stratified Stochastic Quadrature
 
-This module develops the foundational estimators and moment identities for stochastic numerical
-integration on subsets $\Omega \subset \mathbb{R}^d$ (`EuclideanSpace ℝ (Fin d)`):
+This module specializes the general measure-space stochastic quadrature estimators of
+`PaperLib.NumericalAnalysis.Quadrature.Stochastic.Basic` to subsets $\Omega \subset \mathbb{R}^d$
+(`EuclideanSpace ℝ (Fin d)`) equipped with product sampling probability measures:
 
 1. **Quadrature estimators**: the $N$-point vanilla Monte Carlo estimator
    `Quadrature.monteCarloEval`, the $N$-point importance sampling estimator
    `Quadrature.importanceSamplingEval` with density-weighted measure
    `Quadrature.importanceSamplingMeasure`, and the one-point-per-stratum stratified Monte Carlo
-   estimator `Quadrature.stratifiedMonteCarloEval`, with linearity and constant-rule lemmas.
+   estimator `Quadrature.stratifiedMonteCarloEval`, with linearity, constant-rule, and canonical
+   bridge lemmas to `PaperLib.Quadrature.*`.
 2. **Expectation, variance, and zero-variance optimality**: unbiasedness and exact variance
    identities under `Quadrature.mcSampleMeasure` and `Quadrature.isSampleMeasure`, plus almost-sure
    exactness and zero variance for densities proportional to a strictly positive integrand.
@@ -57,9 +57,20 @@ integration on subsets $\Omega \subset \mathbb{R}^d$ (`EuclideanSpace ℝ (Fin d
   `Quadrature.variance_monteCarloEval_coord_twoIoo`,
   `Quadrature.variance_importanceSamplingEval_two_coord_unitIoo`,
   `Quadrature.stratifiedMonteCarloEval_twoStrata_piecewiseConst`.
+
+## References
+
+* C. P. Robert and G. Casella, *Monte Carlo Statistical Methods*, 2nd ed., Springer (2004),
+  doi:10.1007/978-1-4757-4145-2.
+* P. Glasserman, *Monte Carlo Methods in Financial Engineering*, Springer (2003),
+  doi:10.1007/978-0-387-21617-1.
+* R. E. Caflisch, *Monte Carlo and quasi-Monte Carlo methods*, Acta Numer. **7** (1998), 1–49,
+  doi:10.1017/s0962492900002804.
+* Jamie M. Taylor, David Pardo, *Stochastic Quadrature Rules for Solving PDEs using Neural
+  Networks*, arXiv:2504.11976 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -74,49 +85,55 @@ namespace Quadrature
 $Q_{\mathrm{MC}}(\Omega, x, f) = \frac{|\Omega|}{N} \sum_{k=0}^{N-1} f(x_k)$. -/
 def monteCarloEval {d N : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin d)))
     (x : Fin N → EuclideanSpace ℝ (Fin d)) (f : EuclideanSpace ℝ (Fin d) → ℝ) : ℝ :=
-  ((volume Ω).toReal / (N : ℝ)) * ∑ k : Fin N, f (x k)
+  PaperLib.Quadrature.vanillaMCEstimator Ω f (fun k y ↦ y k) x
+
+theorem monteCarloEval_eq_vanillaMCEstimator {d N : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin d)))
+    (x : Fin N → EuclideanSpace ℝ (Fin d)) (f : EuclideanSpace ℝ (Fin d) → ℝ) :
+    monteCarloEval Ω x f = PaperLib.Quadrature.vanillaMCEstimator Ω f (fun k y ↦ y k) x := by rfl
 
 theorem monteCarloEval_def {d N : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin d)))
     (x : Fin N → EuclideanSpace ℝ (Fin d)) (f : EuclideanSpace ℝ (Fin d) → ℝ) :
-    monteCarloEval Ω x f = ((volume Ω).toReal / (N : ℝ)) * ∑ k : Fin N, f (x k) := rfl
+    monteCarloEval Ω x f = ((volume Ω).toReal / (N : ℝ)) * ∑ k : Fin N, f (x k) := by
+  exact PaperLib.Quadrature.vanillaMCEstimator_def Ω f (fun k y ↦ y k) x
 
 @[simp, grind =]
 theorem monteCarloEval_zero_samples {d : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin d)))
     (y : Fin 0 → EuclideanSpace ℝ (Fin d)) (f : EuclideanSpace ℝ (Fin d) → ℝ) :
-    monteCarloEval Ω y f = 0 := by simp [monteCarloEval_def]
+    monteCarloEval Ω y f = 0 := by
+  exact PaperLib.Quadrature.vanillaMCEstimator_zero_samples Ω f (fun k z ↦ z k) y
 
 section MonteCarloAlgebra
 
 variable {d N : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin d))) (x : Fin N → EuclideanSpace ℝ (Fin d))
 
 @[simp, grind =]
-theorem monteCarloEval_zero : monteCarloEval Ω x 0 = 0 := by simp [monteCarloEval_def]
+theorem monteCarloEval_zero : monteCarloEval Ω x 0 = 0 := by
+  exact PaperLib.Quadrature.vanillaMCEstimator_zero Ω (fun k y ↦ y k) x
 
 @[simp, grind =]
 theorem monteCarloEval_add (f g : EuclideanSpace ℝ (Fin d) → ℝ) :
     monteCarloEval Ω x (f + g) = monteCarloEval Ω x f + monteCarloEval Ω x g := by
-  simp [monteCarloEval_def, Finset.sum_add_distrib, mul_add]
+  exact PaperLib.Quadrature.vanillaMCEstimator_add Ω f g (fun k y ↦ y k) x
 
 @[simp, grind =]
 theorem monteCarloEval_neg (f : EuclideanSpace ℝ (Fin d) → ℝ) :
-    monteCarloEval Ω x (-f) = -monteCarloEval Ω x f := by simp [monteCarloEval_def, mul_neg]
+    monteCarloEval Ω x (-f) = -monteCarloEval Ω x f := by
+  exact PaperLib.Quadrature.vanillaMCEstimator_neg Ω f (fun k y ↦ y k) x
 
 @[simp, grind =]
 theorem monteCarloEval_sub (f g : EuclideanSpace ℝ (Fin d) → ℝ) :
     monteCarloEval Ω x (f - g) = monteCarloEval Ω x f - monteCarloEval Ω x g := by
-  simp [monteCarloEval_def, Finset.sum_sub_distrib, mul_sub]
+  exact PaperLib.Quadrature.vanillaMCEstimator_sub Ω f g (fun k y ↦ y k) x
 
 @[simp, grind =]
 theorem monteCarloEval_smul (c : ℝ) (f : EuclideanSpace ℝ (Fin d) → ℝ) :
     monteCarloEval Ω x (c • f) = c * monteCarloEval Ω x f := by
-  simp only [monteCarloEval_def, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum]; ring
+  exact PaperLib.Quadrature.vanillaMCEstimator_smul Ω c f (fun k y ↦ y k) x
 
 @[simp]
 theorem monteCarloEval_const (hN : 0 < N) (c : ℝ) :
     monteCarloEval Ω x (fun _ ↦ c) = (volume Ω).toReal * c := by
-  have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
-  rw [monteCarloEval_def, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  field_simp [hN0]
+  exact PaperLib.Quadrature.vanillaMCEstimator_const hN Ω c (fun k y ↦ y k) x
 
 end MonteCarloAlgebra
 
@@ -124,16 +141,24 @@ end MonteCarloAlgebra
 $Q_{\mathrm{IS}}(\rho, x, f) = \frac{1}{N} \sum_{k=0}^{N-1} \frac{f(x_k)}{\rho(x_k)}$. -/
 def importanceSamplingEval {d N : ℕ} (ρ : EuclideanSpace ℝ (Fin d) → ℝ)
     (x : Fin N → EuclideanSpace ℝ (Fin d)) (f : EuclideanSpace ℝ (Fin d) → ℝ) : ℝ :=
-  (1 / (N : ℝ)) * ∑ k : Fin N, f (x k) / ρ (x k)
+  PaperLib.Quadrature.importanceSamplingEstimator ρ f (fun k y ↦ y k) x
+
+theorem importanceSamplingEval_eq_importanceSamplingEstimator {d N : ℕ}
+    (ρ : EuclideanSpace ℝ (Fin d) → ℝ) (x : Fin N → EuclideanSpace ℝ (Fin d))
+    (f : EuclideanSpace ℝ (Fin d) → ℝ) :
+    importanceSamplingEval ρ x f =
+      PaperLib.Quadrature.importanceSamplingEstimator ρ f (fun k y ↦ y k) x := by rfl
 
 theorem importanceSamplingEval_def {d N : ℕ} (ρ : EuclideanSpace ℝ (Fin d) → ℝ)
     (x : Fin N → EuclideanSpace ℝ (Fin d)) (f : EuclideanSpace ℝ (Fin d) → ℝ) :
-    importanceSamplingEval ρ x f = (1 / (N : ℝ)) * ∑ k : Fin N, f (x k) / ρ (x k) := rfl
+    importanceSamplingEval ρ x f = (1 / (N : ℝ)) * ∑ k : Fin N, f (x k) / ρ (x k) := by
+  exact PaperLib.Quadrature.importanceSamplingEstimator_def ρ f (fun k y ↦ y k) x
 
 @[simp, grind =]
 theorem importanceSamplingEval_zero_samples {d : ℕ} (ρ : EuclideanSpace ℝ (Fin d) → ℝ)
     (y : Fin 0 → EuclideanSpace ℝ (Fin d)) (f : EuclideanSpace ℝ (Fin d) → ℝ) :
-    importanceSamplingEval ρ y f = 0 := by simp [importanceSamplingEval_def]
+    importanceSamplingEval ρ y f = 0 := by
+  exact PaperLib.Quadrature.importanceSamplingEstimator_zero_samples ρ f (fun k z ↦ z k) y
 
 section ImportanceSamplingAlgebra
 
@@ -141,30 +166,29 @@ variable {d N : ℕ} (ρ : EuclideanSpace ℝ (Fin d) → ℝ) (x : Fin N → Eu
 
 @[simp, grind =]
 theorem importanceSamplingEval_zero : importanceSamplingEval ρ x 0 = 0 := by
-  simp [importanceSamplingEval_def]
+  exact PaperLib.Quadrature.importanceSamplingEstimator_zero ρ (fun k y ↦ y k) x
 
 @[simp, grind =]
 theorem importanceSamplingEval_add (f g : EuclideanSpace ℝ (Fin d) → ℝ) :
     importanceSamplingEval ρ x (f + g) =
       importanceSamplingEval ρ x f + importanceSamplingEval ρ x g := by
-  simp [importanceSamplingEval_def, add_div, Finset.sum_add_distrib, mul_add]
+  exact PaperLib.Quadrature.importanceSamplingEstimator_add ρ f g (fun k y ↦ y k) x
 
 @[simp, grind =]
 theorem importanceSamplingEval_neg (f : EuclideanSpace ℝ (Fin d) → ℝ) :
     importanceSamplingEval ρ x (-f) = -importanceSamplingEval ρ x f := by
-  simp [importanceSamplingEval_def, neg_div, mul_neg]
+  exact PaperLib.Quadrature.importanceSamplingEstimator_neg ρ f (fun k y ↦ y k) x
 
 @[simp, grind =]
 theorem importanceSamplingEval_sub (f g : EuclideanSpace ℝ (Fin d) → ℝ) :
     importanceSamplingEval ρ x (f - g) =
       importanceSamplingEval ρ x f - importanceSamplingEval ρ x g := by
-  simp [importanceSamplingEval_def, sub_div, Finset.sum_sub_distrib, mul_sub]
+  exact PaperLib.Quadrature.importanceSamplingEstimator_sub ρ f g (fun k y ↦ y k) x
 
 @[simp, grind =]
 theorem importanceSamplingEval_smul (c : ℝ) (f : EuclideanSpace ℝ (Fin d) → ℝ) :
     importanceSamplingEval ρ x (c • f) = c * importanceSamplingEval ρ x f := by
-  simp only [importanceSamplingEval_def, Pi.smul_apply, smul_eq_mul, mul_div_assoc,
-    ← Finset.mul_sum]; ring
+  exact PaperLib.Quadrature.importanceSamplingEstimator_smul ρ c f (fun k y ↦ y k) x
 
 end ImportanceSamplingAlgebra
 
@@ -172,12 +196,18 @@ end ImportanceSamplingAlgebra
 `(volume.restrict Ω).withDensity (fun y ↦ ENNReal.ofReal (ρ y))`. -/
 def importanceSamplingMeasure {d : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin d)))
     (ρ : EuclideanSpace ℝ (Fin d) → ℝ) : Measure (EuclideanSpace ℝ (Fin d)) :=
-  (volume.restrict Ω).withDensity (fun y ↦ ENNReal.ofReal (ρ y))
+  PaperLib.Quadrature.importanceSamplingMeasure volume Ω ρ
+
+theorem importanceSamplingMeasure_eq {d : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin d)))
+    (ρ : EuclideanSpace ℝ (Fin d) → ℝ) :
+    importanceSamplingMeasure Ω ρ =
+      PaperLib.Quadrature.importanceSamplingMeasure volume Ω ρ := by rfl
 
 theorem importanceSamplingMeasure_def {d : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin d)))
     (ρ : EuclideanSpace ℝ (Fin d) → ℝ) :
     importanceSamplingMeasure Ω ρ =
-      (volume.restrict Ω).withDensity (fun y ↦ ENNReal.ofReal (ρ y)) := rfl
+      (volume.restrict Ω).withDensity (fun y ↦ ENNReal.ofReal (ρ y)) := by
+  exact PaperLib.Quadrature.importanceSamplingMeasure_def volume Ω ρ
 
 /-- If $\Omega$ is measurable and $\rho$ is non-negative and integrable on $\Omega$ with
 $\int_\Omega \rho = 1$, then `importanceSamplingMeasure Ω ρ` is a probability measure. -/
@@ -186,20 +216,26 @@ theorem isProbabilityMeasure_importanceSamplingMeasure {d : ℕ}
     (hΩ : MeasurableSet Ω) (hρ_nonneg : ∀ y ∈ Ω, 0 ≤ ρ y)
     (hρ_int : IntegrableOn ρ Ω volume) (hρ_one : ∫ y in Ω, ρ y = 1) :
     IsProbabilityMeasure (importanceSamplingMeasure Ω ρ) := by
-  refine ⟨?_⟩
-  rw [importanceSamplingMeasure_def, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-    ← ofReal_integral_eq_lintegral_ofReal hρ_int (ae_restrict_of_forall_mem hΩ hρ_nonneg),
-    hρ_one, ENNReal.ofReal_one]
+  exact PaperLib.Quadrature.isProbabilityMeasure_importanceSamplingMeasure hΩ hρ_nonneg hρ_int
+    hρ_one
 
 /-- The one-point-per-stratum stratified Monte Carlo estimator across strata $(E_k)_{k=0}^{M-1}$:
 $Q_{\mathrm{strat}}(E, x, f) = \sum_{k=0}^{M-1} |E_k| f(x_k)$. -/
 def stratifiedMonteCarloEval {d M : ℕ} (E : Fin M → Set (EuclideanSpace ℝ (Fin d)))
     (x : Fin M → EuclideanSpace ℝ (Fin d)) (f : EuclideanSpace ℝ (Fin d) → ℝ) : ℝ :=
-  ∑ k : Fin M, (volume (E k)).toReal * f (x k)
+  PaperLib.Quadrature.stratifiedMCEstimator E (fun _ ↦ 1) f (fun k _ y ↦ y k) x
+
+theorem stratifiedMonteCarloEval_eq_stratifiedMCEstimator {d M : ℕ}
+    (E : Fin M → Set (EuclideanSpace ℝ (Fin d))) (x : Fin M → EuclideanSpace ℝ (Fin d))
+    (f : EuclideanSpace ℝ (Fin d) → ℝ) :
+    stratifiedMonteCarloEval E x f =
+      PaperLib.Quadrature.stratifiedMCEstimator E (fun _ ↦ 1) f (fun k _ y ↦ y k) x := by rfl
 
 theorem stratifiedMonteCarloEval_def {d M : ℕ} (E : Fin M → Set (EuclideanSpace ℝ (Fin d)))
     (x : Fin M → EuclideanSpace ℝ (Fin d)) (f : EuclideanSpace ℝ (Fin d) → ℝ) :
-    stratifiedMonteCarloEval E x f = ∑ k : Fin M, (volume (E k)).toReal * f (x k) := rfl
+    stratifiedMonteCarloEval E x f = ∑ k : Fin M, (volume (E k)).toReal * f (x k) := by
+  simp [stratifiedMonteCarloEval, PaperLib.Quadrature.stratifiedMCEstimator_def,
+    PaperLib.Quadrature.vanillaMCEstimator_def, Measure.real]
 
 @[simp, grind =]
 theorem stratifiedMonteCarloEval_zero_strata {d : ℕ}
@@ -214,40 +250,38 @@ variable {d M : ℕ} (E : Fin M → Set (EuclideanSpace ℝ (Fin d)))
 
 @[simp, grind =]
 theorem stratifiedMonteCarloEval_zero : stratifiedMonteCarloEval E x 0 = 0 := by
-  simp [stratifiedMonteCarloEval_def]
+  exact PaperLib.Quadrature.stratifiedMCEstimator_zero E (fun _ ↦ 1) (fun k _ y ↦ y k) x
 
 @[simp, grind =]
 theorem stratifiedMonteCarloEval_add (f g : EuclideanSpace ℝ (Fin d) → ℝ) :
     stratifiedMonteCarloEval E x (f + g) =
       stratifiedMonteCarloEval E x f + stratifiedMonteCarloEval E x g := by
-  simp [stratifiedMonteCarloEval_def, mul_add, Finset.sum_add_distrib]
+  exact PaperLib.Quadrature.stratifiedMCEstimator_add E (fun _ ↦ 1) f g (fun k _ y ↦ y k) x
 
 @[simp, grind =]
 theorem stratifiedMonteCarloEval_neg (f : EuclideanSpace ℝ (Fin d) → ℝ) :
     stratifiedMonteCarloEval E x (-f) = -stratifiedMonteCarloEval E x f := by
-  simp [stratifiedMonteCarloEval_def, mul_neg]
+  exact PaperLib.Quadrature.stratifiedMCEstimator_neg E (fun _ ↦ 1) f (fun k _ y ↦ y k) x
 
 @[simp, grind =]
 theorem stratifiedMonteCarloEval_sub (f g : EuclideanSpace ℝ (Fin d) → ℝ) :
     stratifiedMonteCarloEval E x (f - g) =
       stratifiedMonteCarloEval E x f - stratifiedMonteCarloEval E x g := by
-  simp [stratifiedMonteCarloEval_def, mul_sub, Finset.sum_sub_distrib]
+  exact PaperLib.Quadrature.stratifiedMCEstimator_sub E (fun _ ↦ 1) f g (fun k _ y ↦ y k) x
 
 @[simp, grind =]
 theorem stratifiedMonteCarloEval_smul (c : ℝ) (f : EuclideanSpace ℝ (Fin d) → ℝ) :
     stratifiedMonteCarloEval E x (c • f) = c * stratifiedMonteCarloEval E x f := by
-  rw [stratifiedMonteCarloEval_def, stratifiedMonteCarloEval_def, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  simp only [Pi.smul_apply, smul_eq_mul]; ring
+  exact PaperLib.Quadrature.stratifiedMCEstimator_smul E (fun _ ↦ 1) c f (fun k _ y ↦ y k) x
 
 @[simp]
 theorem stratifiedMonteCarloEval_const (c : ℝ) :
     stratifiedMonteCarloEval E x (fun _ ↦ c) = (∑ k : Fin M, (volume (E k)).toReal) * c := by
-  rw [stratifiedMonteCarloEval_def, Finset.sum_mul]
+  exact PaperLib.Quadrature.stratifiedMCEstimator_const E (fun _ ↦ le_rfl) c (fun k _ y ↦ y k) x
 
 end StratifiedAlgebra
 
-/-! ### Independent product sample measures and coordinate moment helpers -/
+/-! ### Independent product sample measures -/
 
 /-- The $N$-fold independent uniform sample measure $\nu_\Omega^{\otimes N}$ on $(\mathbb{R}^d)^N$,
 where $\nu_\Omega = |\Omega|^{-1}\lambda|_\Omega$ (`ProbabilityTheory.cond volume Ω`). -/
@@ -256,7 +290,7 @@ def mcSampleMeasure {d : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin d))) (N : ℕ) 
   Measure.pi (fun _ : Fin N ↦ ProbabilityTheory.cond volume Ω)
 
 theorem mcSampleMeasure_def {d : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin d))) (N : ℕ) :
-    mcSampleMeasure Ω N = Measure.pi (fun _ : Fin N ↦ ProbabilityTheory.cond volume Ω) := rfl
+    mcSampleMeasure Ω N = Measure.pi (fun _ : Fin N ↦ ProbabilityTheory.cond volume Ω) := by rfl
 
 /-- When $0 < |\Omega| < \infty$, `mcSampleMeasure Ω N` is a probability measure. -/
 theorem isProbabilityMeasure_mcSampleMeasure {d : ℕ}
@@ -275,7 +309,7 @@ def isSampleMeasure {d : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin d)))
 
 theorem isSampleMeasure_def {d : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin d)))
     (ρ : EuclideanSpace ℝ (Fin d) → ℝ) (N : ℕ) :
-    isSampleMeasure Ω ρ N = Measure.pi (fun _ : Fin N ↦ importanceSamplingMeasure Ω ρ) := rfl
+    isSampleMeasure Ω ρ N = Measure.pi (fun _ : Fin N ↦ importanceSamplingMeasure Ω ρ) := by rfl
 
 /-- When $\rho$ is a probability density on measurable $\Omega$, `isSampleMeasure Ω ρ N` is a
 probability measure. -/
@@ -288,50 +322,7 @@ theorem isProbabilityMeasure_isSampleMeasure {d : ℕ}
     isProbabilityMeasure_importanceSamplingMeasure hΩ hρ_nonneg hρ_int hρ_one
   rw [isSampleMeasure_def]; infer_instance
 
-private lemma integrable_sum_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
-    [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} [∀ i, IsProbabilityMeasure (μ i)]
-    {X : ∀ i, α i → ℝ} (hX : ∀ i, Integrable (X i) (μ i)) :
-    Integrable (fun ω ↦ ∑ i, X i (ω i)) (Measure.pi μ) :=
-  integrable_finsetSum Finset.univ fun i _ ↦
-    (measurePreserving_eval μ i).integrable_comp_of_integrable (hX i)
-
-private lemma integral_sum_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
-    [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} [∀ i, IsProbabilityMeasure (μ i)]
-    {X : ∀ i, α i → ℝ} (hX : ∀ i, Integrable (X i) (μ i)) :
-    ∫ ω, (∑ i, X i (ω i)) ∂Measure.pi μ = ∑ i, ∫ y, X i y ∂μ i := by
-  refine (integral_finsetSum Finset.univ (f := fun i (ω : ∀ j, α j) ↦ X i (ω i)) fun i _ ↦
-    (measurePreserving_eval μ i).integrable_comp_of_integrable (hX i)).trans
-    (Finset.sum_congr rfl fun i _ ↦ ?_)
-  have heval := measurePreserving_eval μ i
-  exact (integral_map heval.measurable.aemeasurable
-    (by rw [heval.map_eq]; exact (hX i).aestronglyMeasurable)).symm.trans (by rw [heval.map_eq])
-
-private lemma memLp_sum_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
-    [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} [∀ i, IsProbabilityMeasure (μ i)]
-    {X : ∀ i, α i → ℝ} (hX : ∀ i, MemLp (X i) 2 (μ i)) :
-    MemLp (fun ω ↦ ∑ i, X i (ω i)) 2 (Measure.pi μ) := by
-  convert memLp_finsetSum' (Finset.univ : Finset ι)
-    (fun i _ ↦ (hX i).comp_measurePreserving (measurePreserving_eval μ i)) using 1
-  ext ω; simp
-
-private lemma integrable_cond_volume {d : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin d))}
-    {g : EuclideanSpace ℝ (Fin d) → ℝ} (hΩ₀ : volume Ω ≠ 0) (hg : IntegrableOn g Ω volume) :
-    Integrable g (ProbabilityTheory.cond volume Ω) := by
-  rw [ProbabilityTheory.cond]; exact hg.smul_measure (ENNReal.inv_ne_top.mpr hΩ₀)
-
-private lemma integral_cond_volume {d : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin d))}
-    (g : EuclideanSpace ℝ (Fin d) → ℝ) :
-    ∫ y, g y ∂ProbabilityTheory.cond volume Ω =
-      (1 / (volume Ω).toReal) * ∫ y in Ω, g y := by
-  rw [ProbabilityTheory.cond, integral_smul_measure, ENNReal.toReal_inv, smul_eq_mul, one_div]
-
-private lemma memLp_cond_volume {d : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin d))}
-    {g : EuclideanSpace ℝ (Fin d) → ℝ} (hΩ₀ : volume Ω ≠ 0)
-    (hg : MemLp g 2 (volume.restrict Ω)) :
-    MemLp g 2 (ProbabilityTheory.cond volume Ω) := by
-  rw [ProbabilityTheory.cond]; exact hg.smul_measure (ENNReal.inv_ne_top.mpr hΩ₀)
-
-/-! ### Moments and zero-variance optimality (`\label{thm:quad-mc-moments}`) -/
+/-! ### Moments and zero-variance optimality -/
 
 /-- For $0 < |\Omega| < \infty$ and $f \in L^1(\Omega)$, `monteCarloEval Ω · f` is integrable under
 `mcSampleMeasure Ω N`. -/
@@ -341,8 +332,8 @@ theorem integrable_monteCarloEval {d N : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin
     Integrable (fun x ↦ monteCarloEval Ω x f) (mcSampleMeasure Ω N) := by
   have : IsProbabilityMeasure (ProbabilityTheory.cond volume Ω) :=
     cond_isProbabilityMeasure_of_finite hΩ₀ hΩ_top
-  simp_rw [monteCarloEval_def, mcSampleMeasure_def]
-  exact (integrable_sum_pi fun _ ↦ integrable_cond_volume hΩ₀ hf).const_mul _
+  exact PaperLib.Quadrature.integrable_vanillaMCEstimator (pos_iff_ne_zero.mpr hΩ₀) hf
+    fun k ↦ (measurePreserving_eval (fun _ : Fin N ↦ ProbabilityTheory.cond volume Ω) k).hasLaw
 
 /-- **Unbiasedness of vanilla Monte Carlo.** For $0 < |\Omega| < \infty$, $N \ge 1$, and
 $f \in L^1(\Omega)$, the expectation of `monteCarloEval Ω · f` under `mcSampleMeasure Ω N`
@@ -353,12 +344,9 @@ theorem integral_monteCarloEval {d N : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin d
     ∫ x, monteCarloEval Ω x f ∂(mcSampleMeasure Ω N) = ∫ y in Ω, f y := by
   have : IsProbabilityMeasure (ProbabilityTheory.cond volume Ω) :=
     cond_isProbabilityMeasure_of_finite hΩ₀ hΩ_top
-  have hv : (volume Ω).toReal ≠ 0 := (ENNReal.toReal_pos hΩ₀ hΩ_top).ne'
-  have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
-  simp_rw [monteCarloEval_def, mcSampleMeasure_def]
-  rw [integral_const_mul, integral_sum_pi fun _ ↦ integrable_cond_volume hΩ₀ hf]
-  simp only [integral_cond_volume, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    nsmul_eq_mul]; field_simp [hv, hN0]
+  exact PaperLib.Quadrature.integral_vanillaMCEstimator hN (pos_iff_ne_zero.mpr hΩ₀)
+    hΩ_top.lt_top hf
+    fun k ↦ (measurePreserving_eval (fun _ : Fin N ↦ ProbabilityTheory.cond volume Ω) k).hasLaw
 
 /-- Square-integrability of `monteCarloEval Ω · f` under `mcSampleMeasure Ω N` when
 $0 < |\Omega| < \infty$ and $f \in L^2(\Omega)$. -/
@@ -368,8 +356,8 @@ theorem memLp_monteCarloEval {d N : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin d))}
     MemLp (fun x ↦ monteCarloEval Ω x f) 2 (mcSampleMeasure Ω N) := by
   have : IsProbabilityMeasure (ProbabilityTheory.cond volume Ω) :=
     cond_isProbabilityMeasure_of_finite hΩ₀ hΩ_top
-  simp_rw [monteCarloEval_def, mcSampleMeasure_def]
-  exact (memLp_sum_pi fun _ ↦ memLp_cond_volume hΩ₀ hf).const_mul _
+  exact PaperLib.Quadrature.memLp_vanillaMCEstimator (pos_iff_ne_zero.mpr hΩ₀) hf
+    fun k ↦ (measurePreserving_eval (fun _ : Fin N ↦ ProbabilityTheory.cond volume Ω) k).hasLaw
 
 /-- **Variance of vanilla Monte Carlo.** For $0 < |\Omega| < \infty$, $N \ge 1$, and
 $f \in L^2(\Omega)$,
@@ -385,18 +373,21 @@ theorem variance_monteCarloEval {d N : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin d
           ((1 / (volume Ω).toReal) * (∫ y in Ω, f y)) ^ 2) := by
   have : IsProbabilityMeasure (ProbabilityTheory.cond volume Ω) :=
     cond_isProbabilityMeasure_of_finite hΩ₀ hΩ_top
+  have hX (k : Fin N) : pdf.IsUniform (fun x : Fin N → EuclideanSpace ℝ (Fin d) ↦ x k) Ω
+      (mcSampleMeasure Ω N) :=
+    (measurePreserving_eval (fun _ : Fin N ↦ ProbabilityTheory.cond volume Ω) k).hasLaw
+  have hindep : Pairwise fun i j ↦ IndepFun (fun x : Fin N → EuclideanSpace ℝ (Fin d) ↦ x i)
+      (fun x ↦ x j) (mcSampleMeasure Ω N) := by
+    have hi := iIndepFun_pi (μ := fun _ : Fin N ↦ ProbabilityTheory.cond volume Ω)
+      (X := fun _ y ↦ y) (fun _ ↦ aemeasurable_id)
+    intro i j hij; exact hi.indepFun hij
+  have hv : (volume Ω).toReal ≠ 0 := (ENNReal.toReal_pos hΩ₀ hΩ_top).ne'
   have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
-  have hf_cond : MemLp f 2 (ProbabilityTheory.cond volume Ω) := memLp_cond_volume hΩ₀ hf
-  simp_rw [monteCarloEval_def, mcSampleMeasure_def]
-  rw [variance_const_mul]
-  have hsum : (fun x : Fin N → EuclideanSpace ℝ (Fin d) ↦ ∑ k : Fin N, f (x k)) =
-      ∑ k : Fin N, fun x ↦ f (x k) := by ext x; simp
-  rw [hsum, variance_sum_pi fun _ ↦ hf_cond, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul, variance_eq_sub hf_cond]
-  change ((volume Ω).toReal / (N : ℝ)) ^ 2 *
-    ((N : ℝ) * ((∫ y, (f y) ^ 2 ∂ProbabilityTheory.cond volume Ω) -
-      (∫ y, f y ∂ProbabilityTheory.cond volume Ω) ^ 2)) = _
-  rw [integral_cond_volume, integral_cond_volume]; field_simp [hN0]
+  rw [show (fun x ↦ monteCarloEval Ω x f) =
+        PaperLib.Quadrature.vanillaMCEstimator Ω f (fun k x ↦ x k) from rfl,
+    PaperLib.Quadrature.variance_vanillaMCEstimator hN (pos_iff_ne_zero.mpr hΩ₀) hΩ_top.lt_top
+      hX hindep hf, Measure.real]
+  field_simp [hv, hN0]
 
 /-- Equivalent rearranged variance formula for `monteCarloEval`:
 $\frac{|\Omega|}{N}\bigl(\int_\Omega f^2 - \frac{1}{|\Omega|}(\int_\Omega f)^2\bigr)$. -/
@@ -409,28 +400,6 @@ theorem variance_monteCarloEval_eq_mul_sub {d N : ℕ} {Ω : Set (EuclideanSpace
   have hv : (volume Ω).toReal ≠ 0 := (ENNReal.toReal_pos hΩ₀ hΩ_top).ne'
   rw [variance_monteCarloEval hΩ₀ hΩ_top hN hf]; field_simp [hv]
 
-private lemma integrable_div_importanceSamplingMeasure {d : ℕ}
-    {Ω : Set (EuclideanSpace ℝ (Fin d))} {ρ f : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hΩ : MeasurableSet Ω) (hρ_pos : ∀ y ∈ Ω, 0 < ρ y)
-    (hρ_int : IntegrableOn ρ Ω volume) (hf : IntegrableOn f Ω volume) :
-    Integrable (fun y ↦ f y / ρ y) (importanceSamplingMeasure Ω ρ) := by
-  rw [importanceSamplingMeasure_def, integrable_withDensity_iff_integrable_smul₀'
-    hρ_int.aemeasurable.ennreal_ofReal (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  refine hf.congr ?_
-  filter_upwards [ae_restrict_of_forall_mem hΩ hρ_pos] with y hy
-  simp [ENNReal.toReal_ofReal hy.le, smul_eq_mul, mul_div_cancel₀ _ hy.ne']
-
-private lemma integral_div_importanceSamplingMeasure {d : ℕ}
-    {Ω : Set (EuclideanSpace ℝ (Fin d))} {ρ : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hΩ : MeasurableSet Ω) (hρ_pos : ∀ y ∈ Ω, 0 < ρ y)
-    (hρ_int : IntegrableOn ρ Ω volume) (f : EuclideanSpace ℝ (Fin d) → ℝ) :
-    ∫ y, f y / ρ y ∂(importanceSamplingMeasure Ω ρ) = ∫ y in Ω, f y := by
-  rw [importanceSamplingMeasure_def, integral_withDensity_eq_integral_toReal_smul₀
-    hρ_int.aemeasurable.ennreal_ofReal (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  refine integral_congr_ae ?_
-  filter_upwards [ae_restrict_of_forall_mem hΩ hρ_pos] with y hy
-  simp [ENNReal.toReal_ofReal hy.le, smul_eq_mul, mul_div_cancel₀ _ hy.ne']
-
 /-- When $\rho > 0$ on measurable $\Omega$ is a probability density and $f \in L^1(\Omega)$,
 `importanceSamplingEval ρ · f` is integrable under `isSampleMeasure Ω ρ N`. -/
 theorem integrable_importanceSamplingEval {d N : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin d))}
@@ -440,9 +409,8 @@ theorem integrable_importanceSamplingEval {d N : ℕ} {Ω : Set (EuclideanSpace 
     Integrable (fun x ↦ importanceSamplingEval ρ x f) (isSampleMeasure Ω ρ N) := by
   have : IsProbabilityMeasure (importanceSamplingMeasure Ω ρ) :=
     isProbabilityMeasure_importanceSamplingMeasure hΩ (fun y hy ↦ (hρ_pos y hy).le) hρ_int hρ_one
-  simp_rw [importanceSamplingEval_def, isSampleMeasure_def]
-  exact (integrable_sum_pi fun _ ↦
-    integrable_div_importanceSamplingMeasure hΩ hρ_pos hρ_int hf).const_mul _
+  exact PaperLib.Quadrature.integrable_importanceSamplingEstimator hΩ hρ_pos hρ_int hf
+    fun k ↦ (measurePreserving_eval (fun _ : Fin N ↦ importanceSamplingMeasure Ω ρ) k).hasLaw
 
 /-- **Unbiasedness of importance sampling.** When $\rho > 0$ on measurable $\Omega$ satisfies
 $\int_\Omega \rho = 1$, $N \ge 1$, and $f \in L^1(\Omega)$, the expectation of
@@ -454,31 +422,8 @@ theorem integral_importanceSamplingEval {d N : ℕ} {Ω : Set (EuclideanSpace �
     ∫ x, importanceSamplingEval ρ x f ∂(isSampleMeasure Ω ρ N) = ∫ y in Ω, f y := by
   have : IsProbabilityMeasure (importanceSamplingMeasure Ω ρ) :=
     isProbabilityMeasure_importanceSamplingMeasure hΩ (fun y hy ↦ (hρ_pos y hy).le) hρ_int hρ_one
-  have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
-  simp_rw [importanceSamplingEval_def, isSampleMeasure_def]
-  rw [integral_const_mul, integral_sum_pi fun _ ↦
-    integrable_div_importanceSamplingMeasure hΩ hρ_pos hρ_int hf]
-  simp only [integral_div_importanceSamplingMeasure hΩ hρ_pos hρ_int, Finset.sum_const,
-    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; field_simp [hN0]
-
-private lemma memLp_div_importanceSamplingMeasure {d : ℕ}
-    {Ω : Set (EuclideanSpace ℝ (Fin d))} {ρ f : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hΩ : MeasurableSet Ω) (hρ_pos : ∀ y ∈ Ω, 0 < ρ y) (hρ_int : IntegrableOn ρ Ω volume)
-    (hf_sq : IntegrableOn (fun y ↦ (f y) ^ 2 / ρ y) Ω volume)
-    (hfm : AEStronglyMeasurable f (volume.restrict Ω)) :
-    MemLp (fun y ↦ f y / ρ y) 2 (importanceSamplingMeasure Ω ρ) := by
-  have hgm_vol : AEStronglyMeasurable (fun y ↦ f y / ρ y) (volume.restrict Ω) :=
-    (hfm.aemeasurable.div hρ_int.aemeasurable).aestronglyMeasurable
-  have hgm : AEStronglyMeasurable (fun y ↦ f y / ρ y) (importanceSamplingMeasure Ω ρ) := by
-    rw [importanceSamplingMeasure_def]
-    exact hgm_vol.mono_ac (withDensity_absolutelyContinuous _ _)
-  rw [memLp_two_iff_integrable_sq hgm, importanceSamplingMeasure_def,
-    integrable_withDensity_iff_integrable_smul₀' hρ_int.aemeasurable.ennreal_ofReal
-      (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  refine hf_sq.congr ?_
-  filter_upwards [ae_restrict_of_forall_mem hΩ hρ_pos] with y hy
-  simp only [ENNReal.toReal_ofReal hy.le, smul_eq_mul, div_pow]
-  have hne : ρ y ≠ 0 := hy.ne'; field_simp [hne]
+  exact PaperLib.Quadrature.integral_importanceSamplingEstimator hN hΩ hρ_pos hρ_int hf
+    fun k ↦ (measurePreserving_eval (fun _ : Fin N ↦ importanceSamplingMeasure Ω ρ) k).hasLaw
 
 /-- Square-integrability of `importanceSamplingEval ρ · f` under `isSampleMeasure Ω ρ N` when
 $\int_\Omega f(y)^2 / \rho(y)\,\mathrm{d}y < \infty$. -/
@@ -491,9 +436,8 @@ theorem memLp_importanceSamplingEval {d N : ℕ} {Ω : Set (EuclideanSpace ℝ (
     MemLp (fun x ↦ importanceSamplingEval ρ x f) 2 (isSampleMeasure Ω ρ N) := by
   have : IsProbabilityMeasure (importanceSamplingMeasure Ω ρ) :=
     isProbabilityMeasure_importanceSamplingMeasure hΩ (fun y hy ↦ (hρ_pos y hy).le) hρ_int hρ_one
-  simp_rw [importanceSamplingEval_def, isSampleMeasure_def]
-  exact (memLp_sum_pi fun _ ↦
-    memLp_div_importanceSamplingMeasure hΩ hρ_pos hρ_int hf_sq hfm).const_mul _
+  exact PaperLib.Quadrature.memLp_importanceSamplingEstimator hΩ hρ_pos hρ_int hf_sq hfm
+    fun k ↦ (measurePreserving_eval (fun _ : Fin N ↦ importanceSamplingMeasure Ω ρ) k).hasLaw
 
 /-- **Variance of importance sampling.** When $\rho > 0$ on measurable $\Omega$ satisfies
 $\int_\Omega \rho = 1$, $N \ge 1$, and $\int_\Omega f(y)^2 / \rho(y)\,\mathrm{d}y < \infty$,
@@ -510,23 +454,15 @@ theorem variance_importanceSamplingEval {d N : ℕ} {Ω : Set (EuclideanSpace �
       (1 / (N : ℝ)) * ((∫ y in Ω, (f y) ^ 2 / ρ y) - (∫ y in Ω, f y) ^ 2) := by
   have : IsProbabilityMeasure (importanceSamplingMeasure Ω ρ) :=
     isProbabilityMeasure_importanceSamplingMeasure hΩ (fun y hy ↦ (hρ_pos y hy).le) hρ_int hρ_one
-  have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
-  have hg2 := memLp_div_importanceSamplingMeasure hΩ hρ_pos hρ_int hf_sq hfm
-  simp_rw [importanceSamplingEval_def, isSampleMeasure_def]
-  rw [variance_const_mul]
-  have hsum : (fun x : Fin N → EuclideanSpace ℝ (Fin d) ↦ ∑ k : Fin N, f (x k) / ρ (x k)) =
-      ∑ k : Fin N, fun x ↦ f (x k) / ρ (x k) := by ext x; simp
-  rw [hsum, variance_sum_pi fun _ ↦ hg2, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    nsmul_eq_mul, variance_eq_sub hg2]
-  have hsq_eq : ∫ y, ((fun z ↦ f z / ρ z) ^ 2) y ∂(importanceSamplingMeasure Ω ρ) =
-      ∫ y in Ω, (f y) ^ 2 / ρ y := by
-    rw [importanceSamplingMeasure_def, integral_withDensity_eq_integral_toReal_smul₀
-      hρ_int.aemeasurable.ennreal_ofReal (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-    refine integral_congr_ae ?_
-    filter_upwards [ae_restrict_of_forall_mem hΩ hρ_pos] with y hy
-    simp only [Pi.pow_apply, ENNReal.toReal_ofReal hy.le, smul_eq_mul, div_pow]
-    have hne : ρ y ≠ 0 := hy.ne'; field_simp [hne]
-  rw [hsq_eq, integral_div_importanceSamplingMeasure hΩ hρ_pos hρ_int]; field_simp [hN0]
+  have hindep : Pairwise fun i j ↦ IndepFun (fun x : Fin N → EuclideanSpace ℝ (Fin d) ↦ x i)
+      (fun x ↦ x j) (isSampleMeasure Ω ρ N) := by
+    have hi := iIndepFun_pi (μ := fun _ : Fin N ↦ importanceSamplingMeasure Ω ρ)
+      (X := fun _ y ↦ y) (fun _ ↦ aemeasurable_id)
+    intro i j hij; exact hi.indepFun hij
+  exact PaperLib.Quadrature.variance_importanceSamplingEstimator hN hΩ hρ_pos hρ_int hρ_one hf_sq
+    hfm
+    (fun k ↦ (measurePreserving_eval (fun _ : Fin N ↦ importanceSamplingMeasure Ω ρ) k).hasLaw)
+    hindep
 
 /-- **Proportional importance-sampling density properties.** For measurable $\Omega$ of positive
 measure, $f \in L^1(\Omega)$ strictly positive on $\Omega$, and $N \ge 1$, setting
@@ -548,25 +484,12 @@ theorem importanceSamplingEval_proportional_ae_eq {d N : ℕ}
       inter_eq_right.mpr fun y hy ↦ (hf_pos y hy).ne']
     exact pos_iff_ne_zero.mpr hΩ₀
   have hρ_one : (∫ y in Ω, f y / I) = 1 := by rw [integral_div, div_self hI.ne']
-  refine ⟨hI, hρ_one, ?_⟩
   let ρ_star : EuclideanSpace ℝ (Fin d) → ℝ := fun y ↦ f y / I
   have : IsProbabilityMeasure (importanceSamplingMeasure Ω ρ_star) :=
     isProbabilityMeasure_importanceSamplingMeasure hΩ
       (fun y hy ↦ div_nonneg (hf_pos y hy).le hI.le) (hf_int.div_const _) hρ_one
-  have hae_coord : ∀ᵐ y ∂(importanceSamplingMeasure Ω ρ_star), y ∈ Ω := by
-    rw [importanceSamplingMeasure_def]
-    exact withDensity_absolutelyContinuous _ _ (ae_restrict_mem hΩ)
-  have hae_all : ∀ᵐ x ∂(isSampleMeasure Ω ρ_star N), ∀ k : Fin N, x k ∈ Ω := by
-    rw [isSampleMeasure_def, ae_all_iff]
-    exact fun _ ↦ Measure.tendsto_eval_ae_ae.eventually hae_coord
-  have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
-  filter_upwards [hae_all] with x hx
-  rw [importanceSamplingEval_def]
-  have hterm : ∑ k : Fin N, f (x k) / ρ_star (x k) = ∑ _k : Fin N, I :=
-    Finset.sum_congr rfl fun k _ ↦ by
-      have hfk : f (x k) ≠ 0 := (hf_pos (x k) (hx k)).ne'
-      dsimp [ρ_star]; field_simp [hfk, hI.ne']
-  rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; field_simp [hN0]
+  exact PaperLib.Quadrature.importanceSamplingEstimator_proportional_ae_eq hN hΩ hΩ₀ hf_int hf_pos
+    fun k ↦ (measurePreserving_eval (fun _ : Fin N ↦ importanceSamplingMeasure Ω ρ_star) k).hasLaw
 
 /-- **Zero-variance optimal importance sampling.** When $f \in L^1(\Omega)$ is strictly positive on
 a measurable set $\Omega$ of positive measure and $N \ge 1$, the proportional density
@@ -579,15 +502,16 @@ theorem variance_importanceSamplingEval_proportional_eq_zero {d N : ℕ}
     ProbabilityTheory.variance
       (fun x ↦ importanceSamplingEval (fun y ↦ f y / ∫ z in Ω, f z) x f)
       (isSampleMeasure Ω (fun y ↦ f y / ∫ z in Ω, f z) N) = 0 := by
-  obtain ⟨hI, hρ_one, hae⟩ := importanceSamplingEval_proportional_ae_eq hΩ hΩ₀ hf_int hf_pos hN
+  obtain ⟨hI, hρ_one, _⟩ := importanceSamplingEval_proportional_ae_eq hΩ hΩ₀ hf_int hf_pos hN
   let ρ_star : EuclideanSpace ℝ (Fin d) → ℝ := fun y ↦ f y / ∫ z in Ω, f z
-  have : IsProbabilityMeasure (isSampleMeasure Ω ρ_star N) :=
-    isProbabilityMeasure_isSampleMeasure hΩ
-      (fun y hy ↦ div_nonneg (hf_pos y hy).le hI.le) (hf_int.div_const _) hρ_one N
-  rw [variance_congr hae, variance_eq_integral aemeasurable_const]; simp
+  have : IsProbabilityMeasure (importanceSamplingMeasure Ω ρ_star) :=
+    isProbabilityMeasure_importanceSamplingMeasure hΩ
+      (fun y hy ↦ div_nonneg (hf_pos y hy).le hI.le) (hf_int.div_const _) hρ_one
+  exact PaperLib.Quadrature.variance_importanceSamplingEstimator_proportional_eq_zero hN hΩ hΩ₀
+    hf_int hf_pos
+    fun k ↦ (measurePreserving_eval (fun _ : Fin N ↦ importanceSamplingMeasure Ω ρ_star) k).hasLaw
 
-/-! ### Absence of uniform error bounds for vanilla Monte Carlo
-(`\label{thm:quad-mc-no-uniform-bound}`) -/
+/-! ### Absence of uniform error bounds for vanilla Monte Carlo -/
 
 /-- Worst-case single-point Monte Carlo integration error on $\Omega$:
 $M_\Omega(f) = \sup_{x_0 \in \Omega} | |\Omega| f(x_0) - \int_\Omega f(y)\,\mathrm{d}y |$. -/
@@ -598,7 +522,7 @@ def monteCarloMaxError {d : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin d)))
 theorem monteCarloMaxError_def {d : ℕ} (Ω : Set (EuclideanSpace ℝ (Fin d)))
     (f : EuclideanSpace ℝ (Fin d) → ℝ) :
     monteCarloMaxError Ω f =
-      sSup ((fun x₀ ↦ |(volume Ω).toReal * f x₀ - ∫ y in Ω, f y|) '' Ω) := rfl
+      sSup ((fun x₀ ↦ |(volume Ω).toReal * f x₀ - ∫ y in Ω, f y|) '' Ω) := by rfl
 
 /-- **Absence of uniform error bounds for vanilla Monte Carlo.** For every nonempty bounded open
 $\Omega \subset \mathbb{R}^d$, every $N \ge 1$, every $\varepsilon > 0$, and every
@@ -671,7 +595,7 @@ theorem monteCarloEval_large_error_prob_pos {d N : ℕ}
   change monteCarloMaxError Ω f - ε ≤ |monteCarloEval Ω x f - I|
   linarith
 
-/-! ### Stratified Monte Carlo (`\label{thm:quad-mc-stratified-exactness}`) -/
+/-! ### Stratified Monte Carlo -/
 
 /-- Independent product of normalized uniform measures across strata $(E_k)_{k=0}^{M-1}$. -/
 def stratifiedSampleMeasure {d M : ℕ} (E : Fin M → Set (EuclideanSpace ℝ (Fin d))) :
@@ -680,7 +604,7 @@ def stratifiedSampleMeasure {d M : ℕ} (E : Fin M → Set (EuclideanSpace ℝ (
 
 theorem stratifiedSampleMeasure_def {d M : ℕ} (E : Fin M → Set (EuclideanSpace ℝ (Fin d))) :
     stratifiedSampleMeasure E =
-      Measure.pi (fun k : Fin M ↦ ProbabilityTheory.cond volume (E k)) := rfl
+      Measure.pi (fun k : Fin M ↦ ProbabilityTheory.cond volume (E k)) := by rfl
 
 /-- When every stratum has finite positive measure, `stratifiedSampleMeasure E` is a probability
 measure. -/
@@ -692,62 +616,6 @@ theorem isProbabilityMeasure_stratifiedSampleMeasure {d M : ℕ}
     fun k ↦ cond_isProbabilityMeasure_of_finite (hE₀ k) (hE_top k)
   rw [stratifiedSampleMeasure_def]; infer_instance
 
-private lemma ae_eq_of_symmDiff_null {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {s t : Set α} (h : μ (s ∆ t) = 0) : s =ᵐ[μ] t := by
-  rw [Set.symmDiff_def] at h
-  exact ae_eq_set.mpr ⟨measure_mono_null subset_union_left h,
-    measure_mono_null subset_union_right h⟩
-
-private lemma setIntegral_biUnion_finset_ae {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {ι : Type*} (s : Finset ι) {E : ι → Set α} {g : α → ℝ}
-    (hE_meas : ∀ k ∈ s, MeasurableSet (E k))
-    (hE_disj : Set.Pairwise (s : Set ι) fun j k ↦ AEDisjoint μ (E j) (E k))
-    (hg : ∀ k ∈ s, IntegrableOn g (E k) μ) :
-    ∫ y in ⋃ k ∈ s, E k, g y ∂μ = ∑ k ∈ s, ∫ y in E k, g y ∂μ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a t hat ih =>
-    simp only [Finset.coe_insert, Finset.forall_mem_insert, Set.pairwise_insert,
-      Finset.set_biUnion_insert] at hE_meas hE_disj hg ⊢
-    have ht_meas : MeasurableSet (⋃ k ∈ t, E k) := Finset.measurableSet_biUnion t hE_meas.2
-    have ha_disj : AEDisjoint μ (E a) (⋃ k ∈ t, E k) := by
-      rw [AEDisjoint, ← Finset.set_biUnion_coe, inter_iUnion₂,
-        measure_biUnion_null_iff t.countable_toSet]
-      exact fun k hk ↦ (hE_disj.2 k hk (ne_of_mem_of_not_mem hk hat).symm).1
-    rw [setIntegral_union₀ ha_disj ht_meas.nullMeasurableSet hg.1
-      (integrableOn_finset_iUnion.mpr hg.2), Finset.sum_insert hat, ih hE_meas.2 hE_disj.1 hg.2]
-
-private lemma setIntegral_strata_sum {d M : ℕ}
-    {Ω : Set (EuclideanSpace ℝ (Fin d))} {E : Fin M → Set (EuclideanSpace ℝ (Fin d))}
-    {g : EuclideanSpace ℝ (Fin d) → ℝ} (hE_meas : ∀ k, MeasurableSet (E k))
-    (hE_disj : Pairwise fun j k ↦ AEDisjoint volume (E j) (E k))
-    (hE_cover : volume (symmDiff Ω (⋃ k, E k)) = 0)
-    (hg_each : ∀ k, IntegrableOn g (E k) volume) :
-    ∫ y in Ω, g y = ∑ k : Fin M, ∫ y in E k, g y := by
-  rw [setIntegral_congr_set (ae_eq_of_symmDiff_null hE_cover)]
-  have huniv : (⋃ k : Fin M, E k) = ⋃ k ∈ (Finset.univ : Finset (Fin M)), E k := by simp
-  rw [huniv, setIntegral_biUnion_finset_ae Finset.univ (fun k _ ↦ hE_meas k)
-    (fun _ _ _ _ hjk ↦ hE_disj hjk) (fun k _ ↦ hg_each k)]
-
-private lemma integrableOn_strata_of_cover {d M : ℕ}
-    {Ω : Set (EuclideanSpace ℝ (Fin d))} {E : Fin M → Set (EuclideanSpace ℝ (Fin d))}
-    {g : EuclideanSpace ℝ (Fin d) → ℝ} (hE_cover : volume (symmDiff Ω (⋃ k, E k)) = 0)
-    (hg : IntegrableOn g Ω volume) (k : Fin M) :
-    IntegrableOn g (E k) volume := by
-  have hgU : IntegrableOn g (⋃ j, E j) volume := by
-    rwa [IntegrableOn, ← Measure.restrict_congr_set (ae_eq_of_symmDiff_null hE_cover)]
-  exact hgU.mono_set (subset_iUnion E k)
-
-private lemma memLp_strata_of_cover {d M : ℕ}
-    {Ω : Set (EuclideanSpace ℝ (Fin d))} {E : Fin M → Set (EuclideanSpace ℝ (Fin d))}
-    {g : EuclideanSpace ℝ (Fin d) → ℝ} (hE_cover : volume (symmDiff Ω (⋃ k, E k)) = 0)
-    (hg : MemLp g 2 (volume.restrict Ω)) (k : Fin M) :
-    MemLp g 2 (volume.restrict (E k)) := by
-  have hgU : MemLp g 2 (volume.restrict (⋃ j, E j)) := by
-    rwa [← Measure.restrict_congr_set (ae_eq_of_symmDiff_null hE_cover)]
-  exact hgU.mono_measure (Measure.restrict_mono (subset_iUnion E k) le_rfl)
-
 /-- Integrability of `stratifiedMonteCarloEval E · f` under `stratifiedSampleMeasure E` for
 $f \in L^1(\Omega)$. -/
 theorem integrable_stratifiedMonteCarloEval {d M : ℕ}
@@ -758,9 +626,12 @@ theorem integrable_stratifiedMonteCarloEval {d M : ℕ}
     Integrable (fun x ↦ stratifiedMonteCarloEval E x f) (stratifiedSampleMeasure E) := by
   have : ∀ k, IsProbabilityMeasure (ProbabilityTheory.cond volume (E k)) :=
     fun k ↦ cond_isProbabilityMeasure_of_finite (hE₀ k) (hE_top k)
-  simp_rw [stratifiedMonteCarloEval_def, stratifiedSampleMeasure_def]
-  exact integrable_sum_pi fun k ↦
-    (integrable_cond_volume (hE₀ k) (integrableOn_strata_of_cover hE_cover hf k)).const_mul _
+  have hfU : IntegrableOn f (⋃ j, E j) volume := by
+    rwa [IntegrableOn, ← Measure.restrict_congr_set (measure_symmDiff_eq_zero_iff.mp hE_cover)]
+  exact PaperLib.Quadrature.integrable_stratifiedMCEstimator
+    (fun k ↦ pos_iff_ne_zero.mpr (hE₀ k)) (fun k ↦ hfU.mono_set (subset_iUnion E k))
+    fun k _ ↦
+      (measurePreserving_eval (fun j : Fin M ↦ ProbabilityTheory.cond volume (E j)) k).hasLaw
 
 /-- **Unbiasedness of stratified Monte Carlo.** When $(E_k)_{k=0}^{M-1}$ are measurable, pairwise
 a.e.-disjoint strata of finite positive measure covering $\Omega$ up to a null set, and
@@ -775,13 +646,11 @@ theorem integral_stratifiedMonteCarloEval {d M : ℕ}
     ∫ x, stratifiedMonteCarloEval E x f ∂(stratifiedSampleMeasure E) = ∫ y in Ω, f y := by
   have : ∀ k, IsProbabilityMeasure (ProbabilityTheory.cond volume (E k)) :=
     fun k ↦ cond_isProbabilityMeasure_of_finite (hE₀ k) (hE_top k)
-  have hf_each := integrableOn_strata_of_cover hE_cover hf
-  simp_rw [stratifiedMonteCarloEval_def, stratifiedSampleMeasure_def]
-  rw [integral_sum_pi fun k ↦ (integrable_cond_volume (hE₀ k) (hf_each k)).const_mul _,
-    setIntegral_strata_sum hE_meas hE_disj hE_cover hf_each]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hvk : (volume (E k)).toReal ≠ 0 := (ENNReal.toReal_pos (hE₀ k) (hE_top k)).ne'
-  rw [integral_const_mul, integral_cond_volume]; field_simp [hvk]
+  exact PaperLib.Quadrature.integral_stratifiedMCEstimator_ae
+    (measure_symmDiff_eq_zero_iff.mp hE_cover) hE_meas hE_disj
+    (fun k ↦ ⟨pos_iff_ne_zero.mpr (hE₀ k), (hE_top k).lt_top⟩) (fun _ ↦ le_rfl) hf
+    fun k _ ↦
+      (measurePreserving_eval (fun j : Fin M ↦ ProbabilityTheory.cond volume (E j)) k).hasLaw
 
 /-- Square-integrability of `stratifiedMonteCarloEval E · f` under `stratifiedSampleMeasure E` for
 $f \in L^2(\Omega)$. -/
@@ -793,9 +662,13 @@ theorem memLp_stratifiedMonteCarloEval {d M : ℕ}
     MemLp (fun x ↦ stratifiedMonteCarloEval E x f) 2 (stratifiedSampleMeasure E) := by
   have : ∀ k, IsProbabilityMeasure (ProbabilityTheory.cond volume (E k)) :=
     fun k ↦ cond_isProbabilityMeasure_of_finite (hE₀ k) (hE_top k)
-  simp_rw [stratifiedMonteCarloEval_def, stratifiedSampleMeasure_def]
-  exact memLp_sum_pi fun k ↦
-    (memLp_cond_volume (hE₀ k) (memLp_strata_of_cover hE_cover hf k)).const_mul _
+  have hfU : MemLp f 2 (volume.restrict (⋃ j, E j)) := by
+    rwa [← Measure.restrict_congr_set (measure_symmDiff_eq_zero_iff.mp hE_cover)]
+  exact PaperLib.Quadrature.memLp_stratifiedMCEstimator
+    (fun k ↦ pos_iff_ne_zero.mpr (hE₀ k))
+    (fun k ↦ hfU.mono_measure (Measure.restrict_mono (subset_iUnion E k) le_rfl))
+    fun k _ ↦
+      (measurePreserving_eval (fun j : Fin M ↦ ProbabilityTheory.cond volume (E j)) k).hasLaw
 
 /-- **Variance of stratified Monte Carlo.** For $f \in L^2(\Omega)$ and a finite positive-measure
 partition $(E_k)_{k=0}^{M-1}$ of $\Omega$ up to a null set,
@@ -813,20 +686,30 @@ theorem variance_stratifiedMonteCarloEval {d M : ℕ}
         ((∫ y in E k, (f y) ^ 2) - (1 / (volume (E k)).toReal) * (∫ y in E k, f y) ^ 2) := by
   have : ∀ k, IsProbabilityMeasure (ProbabilityTheory.cond volume (E k)) :=
     fun k ↦ cond_isProbabilityMeasure_of_finite (hE₀ k) (hE_top k)
-  have hf_cond : ∀ k, MemLp f 2 (ProbabilityTheory.cond volume (E k)) :=
-    fun k ↦ memLp_cond_volume (hE₀ k) (memLp_strata_of_cover hE_cover hf k)
-  simp_rw [stratifiedMonteCarloEval_def, stratifiedSampleMeasure_def]
-  have hsum : (fun x : Fin M → EuclideanSpace ℝ (Fin d) ↦
-      ∑ k : Fin M, (volume (E k)).toReal * f (x k)) =
-      ∑ k : Fin M, fun x ↦ (volume (E k)).toReal * f (x k) := by ext x; simp
-  rw [hsum, variance_sum_pi fun k ↦ (hf_cond k).const_mul _]
+  have hfU : MemLp f 2 (volume.restrict (⋃ j, E j)) := by
+    rwa [← Measure.restrict_congr_set (measure_symmDiff_eq_zero_iff.mp hE_cover)]
+  have hX (k : Fin M) (_ : Fin 1) :
+      pdf.IsUniform (fun x : Fin M → EuclideanSpace ℝ (Fin d) ↦ x k) (E k)
+        (stratifiedSampleMeasure E) :=
+    (measurePreserving_eval (fun j : Fin M ↦ ProbabilityTheory.cond volume (E j)) k).hasLaw
+  have hindep : iIndepFun
+      (fun (p : Σ _ : Fin M, Fin 1) (x : Fin M → EuclideanSpace ℝ (Fin d)) ↦ x p.1)
+      (stratifiedSampleMeasure E) :=
+    (iIndepFun_pi (μ := fun k : Fin M ↦ ProbabilityTheory.cond volume (E k))
+      (X := fun _ y ↦ y) (fun _ ↦ aemeasurable_id)).precomp
+      (g := Sigma.fst) fun a b h ↦ by
+        rcases a with ⟨k₁, i₁⟩; rcases b with ⟨k₂, i₂⟩; cases h
+        exact congrArg (Sigma.mk k₁) (Subsingleton.elim i₁ i₂)
+  rw [show (fun x ↦ stratifiedMonteCarloEval E x f) =
+        PaperLib.Quadrature.stratifiedMCEstimator E (fun _ ↦ 1) f (fun k _ x ↦ x k) from rfl,
+    PaperLib.Quadrature.variance_stratifiedMCEstimator_eq_sum
+      (fun k ↦ ⟨pos_iff_ne_zero.mpr (hE₀ k), (hE_top k).lt_top⟩) (fun _ ↦ le_rfl)
+      (fun k ↦ hfU.mono_measure (Measure.restrict_mono (subset_iUnion E k) le_rfl))
+      hX hindep]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   have hvk : (volume (E k)).toReal ≠ 0 := (ENNReal.toReal_pos (hE₀ k) (hE_top k)).ne'
-  rw [variance_const_mul, variance_eq_sub (hf_cond k)]
-  change (volume (E k)).toReal ^ 2 *
-    ((∫ y, (f y) ^ 2 ∂ProbabilityTheory.cond volume (E k)) -
-      (∫ y, f y ∂ProbabilityTheory.cond volume (E k)) ^ 2) = _
-  rw [integral_cond_volume, integral_cond_volume]; field_simp [hvk]
+  simp only [Measure.real, Nat.cast_one, div_one]
+  field_simp [hvk]
 
 /-- **Deterministic exactness of stratified Monte Carlo on piecewise-constant functions.** If
 $f(y) = c_k$ for all $y \in E_k$ across a finite-measure a.e. partition $(E_k)_{k=0}^{M-1}$ of
@@ -841,18 +724,11 @@ theorem stratifiedMonteCarloEval_piecewiseConst {d M : ℕ}
     (hc : ∀ k, ∀ y ∈ E k, f y = c k) (hx : ∀ k, x k ∈ E k) :
     stratifiedMonteCarloEval E x f = ∑ k : Fin M, c k * (volume (E k)).toReal ∧
       stratifiedMonteCarloEval E x f = ∫ y in Ω, f y := by
-  have heval : stratifiedMonteCarloEval E x f = ∑ k : Fin M, c k * (volume (E k)).toReal := by
-    rw [stratifiedMonteCarloEval_def]
-    exact Finset.sum_congr rfl fun k _ ↦ by rw [hc k (x k) (hx k), mul_comm]
-  refine ⟨heval, ?_⟩
-  have hf_each : ∀ k, IntegrableOn f (E k) volume := fun k ↦ by
-    have : Fact (volume (E k) < ⊤) := ⟨(hE_top k).lt_top⟩
-    exact (integrable_const (c k)).congr
-      ((ae_restrict_iff' (hE_meas k)).mpr (Eventually.of_forall fun y hy ↦ (hc k y hy).symm))
-  rw [heval, setIntegral_strata_sum hE_meas hE_disj hE_cover hf_each]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [setIntegral_congr_fun (hE_meas k) (hc k), setIntegral_const, Measure.real, smul_eq_mul,
-    mul_comm]
+  exact ⟨PaperLib.Quadrature.stratifiedMCEstimator_piecewiseConst (fun _ ↦ le_rfl) hc
+      fun k _ ↦ hx k,
+    PaperLib.Quadrature.stratifiedMCEstimator_piecewiseConst_eq_integral
+      (measure_symmDiff_eq_zero_iff.mp hE_cover) hE_meas (fun k ↦ (hE_top k).lt_top) hE_disj
+      (fun _ ↦ le_rfl) hc fun k _ ↦ hx k⟩
 
 /-- **Zero variance of stratified Monte Carlo on piecewise-constant functions.** If $f(y) = c_k$
 for all $y \in E_k$ and each stratum $E_k$ is measurable with $0 < |E_k| < \infty$, then
@@ -865,17 +741,12 @@ theorem variance_stratifiedMonteCarloEval_piecewiseConst {d M : ℕ}
     (hc : ∀ k, ∀ y ∈ E k, f y = c k) :
     ProbabilityTheory.variance (fun x ↦ stratifiedMonteCarloEval E x f)
       (stratifiedSampleMeasure E) = 0 := by
-  have : IsProbabilityMeasure (stratifiedSampleMeasure E) :=
-    isProbabilityMeasure_stratifiedSampleMeasure hE₀ hE_top
-  have hae_all : ∀ᵐ x ∂(stratifiedSampleMeasure E), ∀ k : Fin M, x k ∈ E k := by
-    rw [stratifiedSampleMeasure_def, ae_all_iff]
-    exact fun k ↦ Measure.tendsto_eval_ae_ae.eventually (ae_cond_mem (hE_meas k))
-  have hae_const : (fun x ↦ stratifiedMonteCarloEval E x f) =ᵐ[stratifiedSampleMeasure E]
-      fun _ ↦ ∑ k : Fin M, c k * (volume (E k)).toReal := by
-    filter_upwards [hae_all] with x hx
-    rw [stratifiedMonteCarloEval_def]
-    exact Finset.sum_congr rfl fun k _ ↦ by rw [hc k (x k) (hx k), mul_comm]
-  rw [variance_congr hae_const, variance_eq_integral aemeasurable_const]; simp
+  have : ∀ k, IsProbabilityMeasure (ProbabilityTheory.cond volume (E k)) :=
+    fun k ↦ cond_isProbabilityMeasure_of_finite (hE₀ k) (hE_top k)
+  exact PaperLib.Quadrature.variance_stratifiedMCEstimator_piecewiseConst hE_meas
+    (fun k ↦ ⟨pos_iff_ne_zero.mpr (hE₀ k), (hE_top k).lt_top⟩) (fun _ ↦ le_rfl) hc
+    fun k _ ↦
+      (measurePreserving_eval (fun j : Fin M ↦ ProbabilityTheory.cond volume (E j)) k).hasLaw
 
 /-! ### Concrete one-dimensional witnesses and benchmarks -/
 
@@ -895,7 +766,7 @@ def euclidIoo (a b : ℝ) : Set (EuclideanSpace ℝ (Fin 1)) :=
   {x | x 0 ∈ Set.Ioo a b}
 
 theorem euclidIoo_def (a b : ℝ) :
-    euclidIoo a b = {x : EuclideanSpace ℝ (Fin 1) | x 0 ∈ Set.Ioo a b} := rfl
+    euclidIoo a b = {x : EuclideanSpace ℝ (Fin 1) | x 0 ∈ Set.Ioo a b} := by rfl
 
 private lemma euclidIoo_eq_preimage (a b : ℝ) :
     euclidIoo a b = euclidOneEquiv ⁻¹' Set.Ioo a b := by
@@ -1037,7 +908,7 @@ def unitTwoStrata : Fin 2 → Set (EuclideanSpace ℝ (Fin 1)) :=
   ![euclidIoo 0 (1 / 2), euclidIoo (1 / 2) 1]
 
 theorem unitTwoStrata_def :
-    unitTwoStrata = ![euclidIoo 0 (1 / 2), euclidIoo (1 / 2) 1] := rfl
+    unitTwoStrata = ![euclidIoo 0 (1 / 2), euclidIoo (1 / 2) 1] := by rfl
 
 /-- **Two-stratum piecewise-constant exactness benchmark on $(0, 1)$.** Any function $f$ taking
 constant values $c_0$ on $(0, 1/2)$ and $c_1$ on $(1/2, 1)$ is integrated with zero deterministic

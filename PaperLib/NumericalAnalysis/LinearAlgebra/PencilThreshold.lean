@@ -60,6 +60,13 @@ local symmetric positive-definite matrices `B : Matrix m m ℝ` and symmetric ma
   `Matrix.dotProduct_one_sub_pencilThresholdProj_mulVec_le`,
   `Matrix.exists_bilinOrthProj_and_pencilThreshold_nondiag_fin_two`,
   `Matrix.exists_not_pencilThreshold_bound_of_neg`.
+
+## References
+
+* Niall Bootland, Victorita Dolean, Frédéric Nataf, Pierre-Henri Tournier, *A robust and
+  adaptive GenEO-type domain decomposition preconditioner for $\mathbf{H}(\mathbf{curl})$
+  problems in three-dimensional general topologies*, arXiv:2311.18783 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -388,7 +395,7 @@ private lemma restrictedBilinForward_dotProduct {B : Matrix m m ℝ} (hB : B.Pos
   classical
   let e : (m → ℝ) ≃ₗ[ℝ] EuclideanSpace ℝ m := (WithLp.linearEquiv 2 ℝ (m → ℝ)).symm
   let WE : Submodule ℝ (EuclideanSpace ℝ m) := (bilinOrthogonal B G).map e.toLinearMap
-  have hvWE : e (v : m → ℝ) ∈ WE := ⟨v, v.2, rfl⟩
+  have hvWE : e (v : m → ℝ) ∈ WE := ⟨v, v.property, rfl⟩
   have horth : ⟪e (B *ᵥ (u : m → ℝ)) - WE.starProjection (e (B *ᵥ (u : m → ℝ))),
       e (v : m → ℝ)⟫_ℝ = 0 :=
     WE.starProjection_inner_eq_zero _ _ hvWE
@@ -432,7 +439,7 @@ private lemma restrictedBilinForward_pinv_apply [DecidableEq m] {B : Matrix m m 
       (y : m → ℝ) ⬝ᵥ (z : m → ℝ) = 0
     rw [restrictedBilinPinv_def, ← mulVec_mulVec, dotProduct_mulVec_transpose,
       mulVec_mulVec _ (1 - bilinOrthProj hB G)ᵀ B, one_sub_bilinOrthProj_transpose_mul hB G,
-      ← mulVec_mulVec, one_sub_bilinOrthProj_mulVec_of_mem hB z.2,
+      ← mulVec_mulVec, one_sub_bilinOrthProj_mulVec_of_mem hB z.property,
       dotProduct_mulVec_transpose B⁻¹, hinv_sym, mulVec_mulVec, nonsing_inv_mul B hdet,
       one_mulVec, sub_self]
   have hself := hall (lhs - y)
@@ -487,7 +494,7 @@ theorem restrictedBilinEquiv_symm_apply [DecidableEq m] {B : Matrix m m ℝ} (hB
     (restrictedBilinEquiv hB G).symm y =
       ⟨restrictedBilinPinv hB G *ᵥ (y : m → ℝ),
         restrictedBilinPinv_mulVec_mem hB G (y : m → ℝ)⟩ :=
-  (LinearEquiv.symm_apply_eq _).mpr (restrictedBilinEquiv_restrictedBilinPinv hB G y.2).symm
+  (LinearEquiv.symm_apply_eq _).mpr (restrictedBilinEquiv_restrictedBilinPinv hB G y.property).symm
 
 end BilinOrthProjAndRiesz
 

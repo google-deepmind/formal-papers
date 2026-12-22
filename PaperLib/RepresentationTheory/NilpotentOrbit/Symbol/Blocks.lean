@@ -30,6 +30,11 @@ formulas on `Nat.Partition.symbolOfList`.
   `Nat.Partition.symbolOfList_addPairOne`, `Nat.Partition.symbolOfList_addOneEvenBlock`,
   `Nat.Partition.symbolOfList_addHookBlock`, `Nat.Partition.symbolOfList_addRectBlock`,
   `Nat.Partition.symbolOfList_addRectPair`.
+
+## References
+
+* Bao Shou, Qiao Wu, *Construction of the Symbol Invariant of Partition*, arXiv:1708.07090
+  (2017) (source licensed under CC0 1.0).
 -/
 
 public section

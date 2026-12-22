@@ -3,8 +3,10 @@ module
 public import PaperLib.Probability.Renewal.EsscherTilt
 public import TauCeti.Probability.Renewal.Equation
 
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 import TauCeti.Probability.Renewal.IntervalLimit
 
 /-!
@@ -140,7 +142,7 @@ theorem map_coe_esscherTiltNNReal (F : Measure ℝ≥0) (p : ℝ) :
     (f := ((↑) : ℝ≥0 → ℝ))
     (g := fun y : ℝ ↦
       ENNReal.ofReal (p * Real.exp (cramerExponent (F.map ((↑) : ℝ≥0 → ℝ)) p * y)))
-    measurable_coe_nnreal_real (by fun_prop)
+    measurable_coe_nnreal_real.aemeasurable (by fun_prop)
 
 end MeasureTheory.Measure
 
@@ -480,7 +482,8 @@ theorem renewalConv_defectiveRenewalKernel_convolutionPower
   set κ := cramerExponent (F.map ((↑) : ℝ≥0 → ℝ)) p
   rw [renewalConv_def, convolutionPower_esscherTiltNNReal F hp.le n,
     restrict_withDensity measurableSet_Iic,
-    integral_withDensity_ofReal (by fun_prop) (ae_of_all _ fun _ ↦ by positivity)]
+    TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop)
+      (ae_of_all _ fun _ ↦ by positivity)]
   have hμ_Ioi (u : ℝ≥0) : (F.map ((↑) : ℝ≥0 → ℝ)).real (Ioi (u : ℝ)) = F.real (Ioi u) := by
     rw [measureReal_def, map_apply measurable_coe_nnreal_real measurableSet_Ioi, ← measureReal_def]
     congr 1

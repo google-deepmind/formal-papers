@@ -473,7 +473,7 @@ private lemma norm_hermiteEdgeIntegrand_le {m : ℕ} (hm : 1 ≤ m) {s S : ℝ} 
     have hσ_eq : σ = Real.sqrt (m : ℝ) * (1 + r) := by dsimp only [σ, r]; field_simp [hsm0.ne']
     have hσn : σ ^ m = (m : ℝ) ^ ((m : ℝ) / 2) * Real.exp ((m : ℝ) * Real.log (1 + r)) := by
       rw [hσ_eq, mul_pow, Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hm0.le,
-        show (1 : ℝ) / 2 * (m : ℝ) = (m : ℝ) / 2 by ring, Real.exp_nat_mul,
+        show (1 : ℝ) / 2 * (m : ℝ) = (m : ℝ) / 2 by ring, Real.exp_natCast_mul,
         Real.exp_log (by positivity)]
     have hbase : ((m : ℝ) / Real.exp 1) ^ ((m : ℝ) / 2) =
         (m : ℝ) ^ ((m : ℝ) / 2) * Real.exp (-((m : ℝ) / 2)) := by
@@ -637,7 +637,7 @@ private lemma tendsto_hermiteEdgeIntegrand {s : ℕ → ℝ} {s₀ : ℝ}
   have hne : 1 + z n ≠ 0 := fun h ↦ by
     rw [h, Complex.zero_re] at hre_pos; exact lt_irrefl 0 hre_pos
   have hpow : (1 + z n) ^ (n + 1) = Complex.exp (((n + 1 : ℕ) : ℂ) * Complex.log (1 + z n)) := by
-    rw [Complex.exp_nat_mul, Complex.exp_log hne]
+    rw [Complex.exp_natCast_mul, Complex.exp_log hne]
   change Complex.exp (((n + 1 : ℕ) : ℂ) * (Complex.log (1 + z n) - z n + z n ^ 2 / 2) +
       ((s n ^ 2 * ((n + 1 : ℕ) : ℝ) ^ (-(1 / 3 : ℝ)) / 4 : ℝ) : ℂ) +
       Complex.I * (s n : ℂ) * ((ξ : ℂ) + Complex.I)) =
@@ -913,8 +913,8 @@ private lemma aeval_zero_hermite_even (m : ℕ) :
         -(2 * (k : ℝ) + 1) * aeval (0 : ℝ) (Polynomial.hermite (2 * k)) := by
       have h1 := congrArg (aeval (0 : ℝ)) (Polynomial.hermite_succ (2 * k + 1))
       have h2 := congrArg (aeval (0 : ℝ)) (Polynomial.derivative_hermite (2 * k + 1))
-      simp only [map_sub, map_mul, nsmul_eq_mul, map_natCast, Polynomial.aeval_X, zero_mul,
-        zero_sub, Nat.add_sub_cancel] at h1 h2
+      simp only [map_sub, map_mul, map_natCast, Polynomial.aeval_X, zero_mul, zero_sub,
+        Nat.add_sub_cancel] at h1 h2
       rw [show 2 * (k + 1) = 2 * k + 1 + 1 by omega, h1, h2]; push_cast; ring
     rw [hrec, ih]
     have hfac1 : ((2 * (k + 1)).factorial : ℝ) =

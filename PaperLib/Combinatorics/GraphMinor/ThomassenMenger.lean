@@ -58,7 +58,7 @@ lemma liftWalkInduce_support_map {G : SimpleGraph V} {W : Set V}
 
 lemma mem_support_liftWalkInduce {G : SimpleGraph V} {W : Set V}
     {u v : V} (p : G.Walk u v) (hp : ∀ z ∈ p.support, z ∈ W) {z : W} :
-    z ∈ (liftWalkInduce p hp).support ↔ z.1 ∈ p.support := by
+    z ∈ (liftWalkInduce p hp).support ↔ z.val ∈ p.support := by
   rw [← liftWalkInduce_support_map p hp, List.mem_map]
   exact ⟨fun h ↦ ⟨z, h, rfl⟩, fun ⟨w, hw, heq⟩ ↦ Subtype.ext heq ▸ hw⟩
 
@@ -172,8 +172,8 @@ private theorem exists_disjoint_paths_or_separator_lt_of_disjoint
           Finset.mem_coe.mpr (Finset.mem_union_right _
             (List.mem_toFinset.mpr (List.mem_map.mpr ⟨q, hq, rfl⟩)))
         let Gf : SimpleGraph Vfin := G.induce (Vfin : Set V)
-        let Af : Finset Vfin := Finset.univ.filter fun z : Vfin ↦ z.1 ∈ A
-        let Bf : Finset Vfin := Finset.univ.filter fun z : Vfin ↦ z.1 ∈ B
+        let Af : Finset Vfin := Finset.univ.filter fun z : Vfin ↦ z.val ∈ A
+        let Bf : Finset Vfin := Finset.univ.filter fun z : Vfin ↦ z.val ∈ B
         have hno_sep : ∀ X : Finset Vfin, X.card < k + 1 →
             ∃ u ∈ Af, ∃ v ∈ Bf, ∃ w : Gf.Walk u v, ∀ z ∈ w.support, z ∉ X := by
           intro X hXcard
@@ -181,8 +181,8 @@ private theorem exists_disjoint_paths_or_separator_lt_of_disjoint
           push Not at hsep
           let S : Finset V := X.image Subtype.val
           have hScard_eq : S.card = X.card := Finset.card_image_of_injective X Subtype.val_injective
-          have hS_sep_Gf : ∀ ⦃u v : Vfin⦄, u.1 ∈ A → v.1 ∈ B → ∀ w : Gf.Walk u v,
-              ∃ z ∈ w.support, z.1 ∈ S := by
+          have hS_sep_Gf : ∀ ⦃u v : Vfin⦄, u.val ∈ A → v.val ∈ B → ∀ w : Gf.Walk u v,
+              ∃ z ∈ w.support, z.val ∈ S := by
             intro u v hu hv w
             obtain ⟨z, hz, hzX⟩ := hsep u (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hu⟩)
               v (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩) w
@@ -191,7 +191,7 @@ private theorem exists_disjoint_paths_or_separator_lt_of_disjoint
             intro i
             let w := liftWalkInduce (P i) (fun z hz ↦ hP_sub i hz)
             obtain ⟨z, hz, hzS⟩ := hS_sep_Gf (ha i) (hb i) w
-            exact ⟨z.1, (mem_support_liftWalkInduce (P i) _).mp hz, hzS⟩
+            exact ⟨z.val, (mem_support_liftWalkInduce (P i) _).mp hz, hzS⟩
           let pick : Fin k → V := fun i ↦ (hS_hit i).choose
           have hpick_mem : ∀ i, pick i ∈ (P i).support := fun i ↦ (hS_hit i).choose_spec.1
           have hpick_S : ∀ i, pick i ∈ S := fun i ↦ (hS_hit i).choose_spec.2
@@ -223,11 +223,11 @@ private theorem exists_disjoint_paths_or_separator_lt_of_disjoint
           have hLeft_not_B : ∀ {z : V}, z ∈ Left → z ∉ B := by
             rintro z ⟨hzW, hzS, u, huA, huW, huS, ⟨w⟩⟩ hzB
             let ι : G.induce ((Vfin : Set V) \ (S : Set V)) →g Gf :=
-              { toFun := fun x ↦ ⟨x.1, x.2.1⟩, map_rel' := id }
+              { toFun := fun x ↦ ⟨x.val, x.property.1⟩, map_rel' := id }
             obtain ⟨t, ht, htS⟩ := hS_sep_Gf huA hzB (w.map ι)
             rw [Walk.support_map] at ht
             obtain ⟨x, -, rfl⟩ := List.mem_map.mp ht
-            exact x.2.2 (Finset.mem_coe.mpr htS)
+            exact x.property.2 (Finset.mem_coe.mpr htS)
           have hLeft_step : ∀ {u v : V}, u ∈ Left → v ∈ (Vfin : Set V) → v ∉ (S : Set V) →
               G.Adj u v → v ∈ Left := by
             rintro u v ⟨huW, huS, a', ha'A, ha'W, ha'S, hreach⟩ hvW hvS huv
@@ -330,7 +330,7 @@ private theorem exists_disjoint_paths_or_separator_lt_of_disjoint
           (Gf.forall_exists_walk_iff_exists_paths Af Bf (k + 1)).mp hno_sep
         let ι : Gf →g G := { toFun := Subtype.val, map_rel' := id }
         left
-        refine ⟨fun i ↦ (a' i).1, fun i ↦ (b' i).1, fun i ↦ (P' i).map ι,
+        refine ⟨fun i ↦ (a' i).val, fun i ↦ (b' i).val, fun i ↦ (P' i).map ι,
           fun i ↦ (Finset.mem_filter.mp (ha' i)).2,
           fun i ↦ (Finset.mem_filter.mp (hb' i)).2,
           fun i ↦ (hP' i).map Subtype.val_injective,
@@ -394,16 +394,16 @@ private theorem exists_disjoint_paths_or_separator_lt_of_disjoint
           List.length_pos_of_ne_nil (P i).support_ne_nil
         let reachFin : ∀ i : Fin k, Finset (Fin (P i).support.length) := fun i ↦
           Finset.univ.filter fun j : Fin (P i).support.length ↦
-            ((P i).support[j.1]'j.2, false) ∈ Reach
+            ((P i).support[j.val]'j.isLt, false) ∈ Reach
         let cutFin : ∀ i : Fin k, Fin (P i).support.length := fun i ↦
           if h : (reachFin i).Nonempty then (reachFin i).max' h else ⟨0, hlen_pos i⟩
-        let s : Fin k → V := fun i ↦ (P i).support[(cutFin i).1]'(cutFin i).2
+        let s : Fin k → V := fun i ↦ (P i).support[(cutFin i).val]'(cutFin i).isLt
         let S : Finset V := Finset.univ.image s
         have hScard : S.card < k + 1 := by
           have h1 : S.card ≤ k := (Finset.card_image_le).trans (by simp)
           omega
         have hreach_le_cut : ∀ (i : Fin k) (j : ℕ) (hj : j < (P i).support.length),
-            ((P i).support[j]'hj, false) ∈ Reach → j ≤ (cutFin i).1 := by
+            ((P i).support[j]'hj, false) ∈ Reach → j ≤ (cutFin i).val := by
           intro i j hj hR
           have hjmem : (⟨j, hj⟩ : Fin (P i).support.length) ∈ reachFin i :=
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, hR⟩
@@ -413,7 +413,7 @@ private theorem exists_disjoint_paths_or_separator_lt_of_disjoint
           rw [hcut_eq]
           exact Finset.le_max' (reachFin i) ⟨j, hj⟩ hjmem
         have hlt_cut_true : ∀ (i : Fin k) (j : ℕ) (hj : j < (P i).support.length),
-            j < (cutFin i).1 → ((P i).support[j]'hj, true) ∈ Reach := by
+            j < (cutFin i).val → ((P i).support[j]'hj, true) ∈ Reach := by
           intro i j hj hlt
           have hne : (reachFin i).Nonempty := by
             by_contra hno
@@ -425,19 +425,19 @@ private theorem exists_disjoint_paths_or_separator_lt_of_disjoint
               dsimp only [cutFin]; exact dite_eq_left hne
             rw [hcut_eq]
             exact Finset.max'_mem (reachFin i) hne
-          have hcut_R : ((P i).support[(cutFin i).1]'(cutFin i).2, false) ∈ Reach :=
+          have hcut_R : ((P i).support[(cutFin i).val]'(cutFin i).isLt, false) ∈ Reach :=
             (Finset.mem_filter.mp hcut_mem).2
-          have hj1 : j + 1 < (P i).support.length := by have := (cutFin i).2; omega
+          have hj1 : j + 1 < (P i).support.length := by have := (cutFin i).isLt; omega
           have hj1_R : ((P i).support[j + 1]'hj1, false) ∈ Reach :=
-            hdown i (j + 1) (cutFin i).1 hj1 (cutFin i).2 hlt hcut_R
+            hdown i (j + 1) (cutFin i).val hj1 (cutFin i).isLt hlt hcut_R
           exact (hstep_back i j hj1 hj1_R).1
         have hfalse_notS_true : ∀ {y : V}, y ∉ S → (y, false) ∈ Reach → (y, true) ∈ Reach := by
           intro y hyS hyF
           by_cases hyU : y ∈ U
           · obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hyU
             obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hi
-            have hle : j ≤ (cutFin i).1 := hreach_le_cut i j hj hyF
-            have hne : j ≠ (cutFin i).1 := fun hjeq ↦
+            have hle : j ≤ (cutFin i).val := hreach_le_cut i j hj hyF
+            have hne : j ≠ (cutFin i).val := fun hjeq ↦
               hyS (Finset.mem_image.mpr ⟨i, Finset.mem_univ _, by simp [s, hjeq]⟩)
             exact hlt_cut_true i j hj (Nat.lt_of_le_of_ne hle hne)
           · exact hReach_step hyF (.inl ⟨rfl, rfl, rfl, hyU⟩)
@@ -484,7 +484,7 @@ private theorem exists_disjoint_paths_or_separator_lt_of_disjoint
               exact (hint i u hi hne hub).1 huA
             have h0_eq : (P i).support[0]'(hlen_pos i) = a i := by
               rw [← List.head_eq_getElem (P i).support_ne_nil, Walk.head_support]
-            have hcut_ne0 : (cutFin i).1 ≠ 0 := fun h0 ↦
+            have hcut_ne0 : (cutFin i).val ≠ 0 := fun h0 ↦
               hnoS u p.start_mem_support (Finset.mem_image.mpr
                 ⟨i, Finset.mem_univ _, by simp [s, h0, h0_eq, hu_eq]⟩)
             have h0T := hlt_cut_true i 0 (hlen_pos i) (Nat.pos_of_ne_zero hcut_ne0)
@@ -541,15 +541,15 @@ theorem exists_disjoint_paths_or_separator_lt (G : SimpleGraph V) (A B : Set V) 
     obtain ⟨F, hFsub, hFcard⟩ := hex
     let e : Fin k ≃ F := (Fintype.equivFinOfCardEq (by simp [hFcard])).symm
     left
-    refine ⟨fun i ↦ (e i).1, fun i ↦ (e i).1, fun _ ↦ .nil,
-      fun i ↦ (hFsub (e i).2).1, fun i ↦ (hFsub (e i).2).2, fun _ ↦ Walk.IsPath.nil,
+    refine ⟨fun i ↦ (e i).val, fun i ↦ (e i).val, fun _ ↦ .nil,
+      fun i ↦ (hFsub (e i).property).1, fun i ↦ (hFsub (e i).property).2, fun _ ↦ Walk.IsPath.nil,
       fun i v hv hva _ ↦ (hva (List.mem_singleton.mp hv)).elim,
       fun i j hij ↦ ?_⟩
     dsimp only
     rw [List.disjoint_left]
     intro v hv1 hv2
-    have h1 : v = (e i).1 := List.mem_singleton.mp hv1
-    have h2 : v = (e j).1 := List.mem_singleton.mp hv2
+    have h1 : v = (e i).val := List.mem_singleton.mp hv1
+    have h2 : v = (e j).val := List.mem_singleton.mp hv2
     exact hij (e.injective (Subtype.ext (h1.symm.trans h2)))
   · have hIlt : I.encard < (k : ENat) := lt_of_not_ge hI
     have hIfin : I.Finite := Set.encard_lt_top_iff.mp (lt_of_lt_of_le hIlt le_top)
@@ -558,27 +558,27 @@ theorem exists_disjoint_paths_or_separator_lt (G : SimpleGraph V) (A B : Set V) 
       rw [hIfin.encard_eq_coe_toFinset_card] at hIlt
       exact Nat.cast_lt.mp hIlt
     let G' : SimpleGraph (Iᶜ : Set V) := G.induce Iᶜ
-    let A' : Set (Iᶜ : Set V) := {x | x.1 ∈ A \ B}
-    let B' : Set (Iᶜ : Set V) := {x | x.1 ∈ B \ A}
+    let A' : Set (Iᶜ : Set V) := {x | x.val ∈ A \ B}
+    let B' : Set (Iᶜ : Set V) := {x | x.val ∈ B \ A}
     have hAB' : Disjoint A' B' := Set.disjoint_left.mpr fun x hxA hxB ↦ hxA.2 hxB.1
     rcases exists_disjoint_paths_or_separator_lt_of_disjoint G' A' B' hAB' (k - Ifin.card) with
       ⟨a', b', P', ha', hb', hP', hint', hdisj'⟩ | ⟨S', hS'card, hS'sep⟩
     · let ι : G' →g G := { toFun := Subtype.val, map_rel' := id }
       let eI : Fin Ifin.card ≃ Ifin := (Fintype.equivFinOfCardEq (by simp)).symm
       let a0 : Fin Ifin.card ⊕ Fin (k - Ifin.card) → V :=
-        Sum.elim (fun j ↦ (eI j).1) (fun j ↦ (a' j).1)
+        Sum.elim (fun j ↦ (eI j).val) (fun j ↦ (a' j).val)
       let b0 : Fin Ifin.card ⊕ Fin (k - Ifin.card) → V :=
-        Sum.elim (fun j ↦ (eI j).1) (fun j ↦ (b' j).1)
+        Sum.elim (fun j ↦ (eI j).val) (fun j ↦ (b' j).val)
       let P0 : ∀ s : Fin Ifin.card ⊕ Fin (k - Ifin.card), G.Walk (a0 s) (b0 s)
         | .inl _ => .nil
         | .inr j => (P' j).map ι
       have ha0 : ∀ s, a0 s ∈ A := by
         rintro (j | j)
-        · exact (hIfin.mem_toFinset.mp (eI j).2).1
+        · exact (hIfin.mem_toFinset.mp (eI j).property).1
         · exact (ha' j).1
       have hb0 : ∀ s, b0 s ∈ B := by
         rintro (j | j)
-        · exact (hIfin.mem_toFinset.mp (eI j).2).2
+        · exact (hIfin.mem_toFinset.mp (eI j).property).2
         · exact (hb' j).1
       have hP0 : ∀ s, (P0 s).IsPath := by
         rintro (j | j)
@@ -593,29 +593,29 @@ theorem exists_disjoint_paths_or_separator_lt (G : SimpleGraph V) (A B : Set V) 
           have hne1 : z ≠ a' j := fun h ↦ hva (congrArg Subtype.val h)
           have hne2 : z ≠ b' j := fun h ↦ hvb (congrArg Subtype.val h)
           have ⟨hnotA', hnotB'⟩ := hint' j z hz hne1 hne2
-          have hnotI : ¬ (z.1 ∈ A ∧ z.1 ∈ B) := z.2
+          have hnotI : ¬ (z.val ∈ A ∧ z.val ∈ B) := z.property
           exact ⟨fun hzA ↦ hnotA' ⟨hzA, fun hzB ↦ hnotI ⟨hzA, hzB⟩⟩,
             fun hzB ↦ hnotB' ⟨hzB, fun hzA ↦ hnotI ⟨hzA, hzB⟩⟩⟩
       have hdisj0 : Pairwise (fun s t ↦ (P0 s).support.Disjoint (P0 t).support) := by
         rintro (j₁ | j₁) (j₂ | j₂) hne
         · dsimp only [P0]; rw [List.disjoint_left]; intro v hv1 hv2
-          have h1 : v = (eI j₁).1 := List.mem_singleton.mp hv1
-          have h2 : v = (eI j₂).1 := List.mem_singleton.mp hv2
+          have h1 : v = (eI j₁).val := List.mem_singleton.mp hv1
+          have h2 : v = (eI j₂).val := List.mem_singleton.mp hv2
           exact hne (congrArg Sum.inl (eI.injective (Subtype.ext (h1.symm.trans h2))))
         · dsimp only [P0]; rw [List.disjoint_left]; intro v hv1 hv2
-          have h1 : v = (eI j₁).1 := List.mem_singleton.mp hv1
+          have h1 : v = (eI j₁).val := List.mem_singleton.mp hv1
           change v ∈ ((P' j₂).map ι).support at hv2
           rw [Walk.support_map] at hv2
           obtain ⟨z, -, rfl⟩ := List.mem_map.mp hv2
-          have hz : z.1 = (eI j₁).1 := h1
-          exact z.2 (hIfin.mem_toFinset.mp (hz ▸ (eI j₁).2))
+          have hz : z.val = (eI j₁).val := h1
+          exact z.property (hIfin.mem_toFinset.mp (hz ▸ (eI j₁).property))
         · dsimp only [P0]; rw [List.disjoint_left]; intro v hv1 hv2
-          have h2 : v = (eI j₂).1 := List.mem_singleton.mp hv2
+          have h2 : v = (eI j₂).val := List.mem_singleton.mp hv2
           change v ∈ ((P' j₁).map ι).support at hv1
           rw [Walk.support_map] at hv1
           obtain ⟨z, -, rfl⟩ := List.mem_map.mp hv1
-          have hz : z.1 = (eI j₂).1 := h2
-          exact z.2 (hIfin.mem_toFinset.mp (hz ▸ (eI j₂).2))
+          have hz : z.val = (eI j₂).val := h2
+          exact z.property (hIfin.mem_toFinset.mp (hz ▸ (eI j₂).property))
         · dsimp only [P0]; rw [List.disjoint_left]; intro v hv1 hv2
           change v ∈ ((P' j₁).map ι).support at hv1
           change v ∈ ((P' j₂).map ι).support at hv2
@@ -648,7 +648,7 @@ theorem exists_disjoint_paths_or_separator_lt (G : SimpleGraph V) (A B : Set V) 
           have hvB' : (⟨v, hpI v p.end_mem_support⟩ : (Iᶜ : Set V)) ∈ B' :=
             ⟨hvB, fun hvA ↦ hpI v p.end_mem_support ⟨hvA, hvB⟩⟩
           obtain ⟨z, hz, hzS'⟩ := hS'sep huA' hvB' p'
-          exact ⟨z.1, (mem_support_liftWalkInduce p hpI).mp hz,
+          exact ⟨z.val, (mem_support_liftWalkInduce p hpI).mp hz,
             Finset.mem_union_right _ (Finset.mem_image_of_mem Subtype.val hzS')⟩
 
 end InfiniteMenger
@@ -743,19 +743,19 @@ theorem exists_four_paths_of_relQuasiFourConnected (H : SimpleGraph W) (C : Set 
   let U : Set W := ({u, v} : Set W)ᶜ
   let H' : SimpleGraph U := H.induce U
   let A₀ : Set W := (H.neighborSet u ∪ H.neighborSet v) \ ({u, v} : Set W)
-  let A' : Set U := {x | x.1 ∈ A₀}
-  let B' : Set U := {x | x.1 ∈ C}
+  let A' : Set U := {x | x.val ∈ A₀}
+  let B' : Set U := {x | x.val ∈ C}
   rcases exists_disjoint_paths_or_separator_lt H' A' B' 4 with
     ⟨a', b', P', ha', hb', hP', _, hdisj'⟩ | ⟨S', hS'card, hS'sep⟩
   · let ι : H' →g H := { toFun := Subtype.val, map_rel' := id }
-    refine ⟨fun i ↦ (a' i).1, fun i ↦ (b' i).1, fun i ↦ (P' i).map ι,
+    refine ⟨fun i ↦ (a' i).val, fun i ↦ (b' i).val, fun i ↦ (P' i).map ι,
       fun i ↦ ha' i, fun i ↦ hb' i,
       fun i ↦ (hP' i).map Subtype.val_injective,
       fun i z hz ↦ ?_,
       fun i j hij ↦ ?_⟩
     · rw [Walk.support_map] at hz
       obtain ⟨x, -, rfl⟩ := List.mem_map.mp hz
-      exact ⟨fun h ↦ x.2 (.inl h), fun h ↦ x.2 (.inr h)⟩
+      exact ⟨fun h ↦ x.property (.inl h), fun h ↦ x.property (.inr h)⟩
     · dsimp only
       rw [List.disjoint_left]
       intro z hz1 hz2
@@ -770,10 +770,10 @@ theorem exists_four_paths_of_relQuasiFourConnected (H : SimpleGraph W) (C : Set 
       omega
     have huS : u ∉ (S : Set W) := by
       intro h; obtain ⟨x, -, hx⟩ := Finset.mem_image.mp (Finset.mem_coe.mp h)
-      exact x.2 (.inl hx)
+      exact x.property (.inl hx)
     have hvS : v ∉ (S : Set W) := by
       intro h; obtain ⟨x, -, hx⟩ := Finset.mem_image.mp (Finset.mem_coe.mp h)
-      exact x.2 (.inr hx)
+      exact x.property (.inr hx)
     let R : Set W := {w | w ∉ (S : Set W) ∧
       ((∃ p : H.Walk u w, ∀ z ∈ p.support, z ∉ (S : Set W)) ∨
        (∃ p : H.Walk v w, ∀ z ∈ p.support, z ∉ (S : Set W)))}
@@ -858,7 +858,7 @@ theorem exists_four_paths_of_relQuasiFourConnected (H : SimpleGraph W) (C : Set 
               · exact .inr hadj
             have hwB' : (⟨w, hrestU w rest.end_mem_support⟩ : U) ∈ B' := hwC
             obtain ⟨z, hz, hzS'⟩ := hS'sep hyA' hwB' q'
-            exact hrestS z.1 ((mem_support_liftWalkInduce rest hrestU).mp hz)
+            exact hrestS z.val ((mem_support_liftWalkInduce rest hrestU).mp hz)
               (Finset.mem_coe.mpr (Finset.mem_image_of_mem Subtype.val hzS'))
     have hCB : C ⊆ B := by
       intro w hwC hwR

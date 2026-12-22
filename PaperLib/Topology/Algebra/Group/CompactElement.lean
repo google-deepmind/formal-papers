@@ -94,6 +94,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `doi:10.1002/9781118165621`.
 * [C. Berg and G. Forst, *Potential Theory on Locally Compact Abelian Groups*][berg-forst-1975]
   (1975), Springer, `doi:10.1007/978-3-642-66128-0`.
+* Gennadiy Feldman, *On the Li--Zheng theorem*, arXiv:2404.10916 (2024) (source licensed under
+  CC0 1.0).
 
 ## Tags
 
@@ -346,7 +348,7 @@ theorem ext_of_forall_lcaCharFun_eq {X : Type*} [AddCommGroup X] [TopologicalSpa
   let charBCF : PontryaginDual (Multiplicative X) → BoundedContinuousFunction X ℂ := fun χ ↦
     BoundedContinuousFunction.ofNormedAddCommGroup
       (fun x : X ↦ (χ (Multiplicative.ofAdd x) : ℂ))
-      (continuous_subtype_val.comp (χ.continuous.comp continuous_ofAdd))
+      (continuous_subtypeVal.comp (χ.continuous.comp continuous_ofAdd))
       1 (fun x ↦ by simp)
   have hchar_one : charBCF 1 = 1 := by
     ext x
@@ -489,9 +491,9 @@ private lemma summable_compactFourierTerm (α : PontryaginDual (Multiplicative G
 
 private lemma tsum_ite_ne_one_eq_subtype {α : Type*} [One α] [DecidableEq α] {β : Type*}
     [AddCommMonoid β] [TopologicalSpace β] (f : α → β) :
-    (∑' h : α, if h = 1 then 0 else f h) = ∑' h : {h : α // h ≠ 1}, f h.1 := by
+    (∑' h : α, if h = 1 then 0 else f h) = ∑' h : {h : α // h ≠ 1}, f h.val := by
   rw [← tsum_subtype_eq_of_support_subset (s := {h : α | h ≠ 1})]
-  · exact tsum_congr fun h ↦ ite_eq_right h.2
+  · exact tsum_congr fun h ↦ ite_eq_right h.property
   · intro h hh
     simp only [Function.mem_support, ne_eq, ite_eq_left_iff, not_forall] at hh
     exact hh.1
@@ -500,7 +502,7 @@ private lemma tsum_eq_tsum_support_of_mul_left
     (α : PontryaginDual (Multiplicative G) → ℝ)
     (k : PontryaginDual (Multiplicative G) → ℂ) :
     (∑' h : PontryaginDual (Multiplicative G), (α h : ℂ) * k h) =
-      ∑' h : Function.support α, (α h.1 : ℂ) * k h.1 := by
+      ∑' h : Function.support α, (α h.val : ℂ) * k h.val := by
   refine (tsum_subtype_eq_of_support_subset ?_).symm
   intro h hh
   by_contra hnot
@@ -556,7 +558,7 @@ theorem continuous_compactFourierDensity
   refine Complex.continuous_re.comp (continuous_tsum (u := fun h ↦ |α h|) ?_ hsum ?_)
   · intro h
     exact continuous_const.mul
-      (continuous_star.comp (continuous_subtype_val.comp (h.continuous.comp continuous_ofAdd)))
+      (continuous_star.comp (continuous_subtypeVal.comp (h.continuous.comp continuous_ofAdd)))
   · intro h g
     rw [norm_mul, norm_star, Circle.norm_coe, mul_one, Complex.norm_real, Real.norm_eq_abs]
 
@@ -569,31 +571,31 @@ theorem compactFourierDensity_pos (α : PontryaginDual (Multiplicative G) → �
     (α h : ℂ) * star (h (Multiplicative.ofAdd g) : ℂ)
   have hF_sum : Summable F := summable_compactFourierTerm α hsum.1 g
   have hF_split : (∑' h, F h) = F 1 + ∑' h : {h : PontryaginDual (Multiplicative G) // h ≠ 1},
-      F h.1 := by
+      F h.val := by
     simpa [F] using (hF_sum.tsum_eq_add_tsum_ite 1).trans
       (congrArg (F 1 + ·) (tsum_ite_ne_one_eq_subtype F))
   have habs_split : (∑' h, |α h|) = |α 1| +
-      ∑' h : {h : PontryaginDual (Multiplicative G) // h ≠ 1}, |α h.1| :=
+      ∑' h : {h : PontryaginDual (Multiplicative G) // h ≠ 1}, |α h.val| :=
     (hsum.1.tsum_eq_add_tsum_ite 1).trans
       (congrArg (|α 1| + ·) (tsum_ite_ne_one_eq_subtype (fun h ↦ |α h|)))
   have hF1 : F 1 = 1 := by simp [F, h1]
-  have htail_lt : (∑' h : {h : PontryaginDual (Multiplicative G) // h ≠ 1}, |α h.1|) < 1 := by
+  have htail_lt : (∑' h : {h : PontryaginDual (Multiplicative G) // h ≠ 1}, |α h.val|) < 1 := by
     have h1abs : |α 1| = 1 := by simp [h1]
     linarith [hsum.2]
   have htail_sum : Summable (fun h : {h : PontryaginDual (Multiplicative G) // h ≠ 1} ↦
-      F h.1) :=
+      F h.val) :=
     hF_sum.subtype _
-  have hnorm_tail : ‖∑' h : {h : PontryaginDual (Multiplicative G) // h ≠ 1}, F h.1‖ < 1 := by
-    calc ‖∑' h : {h : PontryaginDual (Multiplicative G) // h ≠ 1}, F h.1‖
-        ≤ ∑' h : {h : PontryaginDual (Multiplicative G) // h ≠ 1}, ‖F h.1‖ :=
+  have hnorm_tail : ‖∑' h : {h : PontryaginDual (Multiplicative G) // h ≠ 1}, F h.val‖ < 1 := by
+    calc ‖∑' h : {h : PontryaginDual (Multiplicative G) // h ≠ 1}, F h.val‖
+        ≤ ∑' h : {h : PontryaginDual (Multiplicative G) // h ≠ 1}, ‖F h.val‖ :=
           norm_tsum_le_tsum_norm htail_sum.norm
-      _ = ∑' h : {h : PontryaginDual (Multiplicative G) // h ≠ 1}, |α h.1| := by
+      _ = ∑' h : {h : PontryaginDual (Multiplicative G) // h ≠ 1}, |α h.val| := by
           refine tsum_congr fun h ↦ ?_
           simp [F]
       _ < 1 := htail_lt
   have hre_tail : -1 <
-      (∑' h : {h : PontryaginDual (Multiplicative G) // h ≠ 1}, F h.1).re := by
-    have habs : |(∑' h : {h : PontryaginDual (Multiplicative G) // h ≠ 1}, F h.1).re| < 1 :=
+      (∑' h : {h : PontryaginDual (Multiplicative G) // h ≠ 1}, F h.val).re := by
+    have habs : |(∑' h : {h : PontryaginDual (Multiplicative G) // h ≠ 1}, F h.val).re| < 1 :=
       (Complex.abs_re_le_norm _).trans_lt hnorm_tail
     exact (abs_lt.mp habs).1
   rw [compactFourierDensity_def, hF_split, hF1, Complex.add_re, Complex.one_re]
@@ -670,7 +672,7 @@ theorem integral_haarAddProb_char_eq_ite (χ : PontryaginDual (Multiplicative G)
   let b : BorelSpace (Multiplicative G) := ⟨rfl⟩
   have hae : AEStronglyMeasurable (fun g : G ↦ (χ (Multiplicative.ofAdd g) : ℂ))
       (haarAddProb G) :=
-    (continuous_subtype_val.comp (χ.continuous.comp continuous_ofAdd)).aestronglyMeasurable
+    (continuous_subtypeVal.comp (χ.continuous.comp continuous_ofAdd)).aestronglyMeasurable
   have hint_map :
       (∫ g : G, (χ (Multiplicative.ofAdd g) : ℂ) ∂haarAddProb G) =
         ∫ x : Multiplicative G, (χ x : ℂ) ∂(@TauCeti.haarProb (Multiplicative G) _ _ _ _ m b) :=
@@ -687,14 +689,14 @@ private lemma tsum_lintegral_compactFourier_ne_top
     (α : PontryaginDual (Multiplicative G) → ℝ)
     (hsum : Summable (fun h ↦ |α h|)) (ψ : G → ℂ) (hψ : ∀ g : G, ‖ψ g‖ = 1) :
     (∑' h : Function.support α,
-      ∫⁻ g : G, ‖(α h.1 : ℂ) * star (h.1 (Multiplicative.ofAdd g) : ℂ) * ψ g‖₊
+      ∫⁻ g : G, ‖(α h.val : ℂ) * star (h.val (Multiplicative.ofAdd g) : ℂ) * ψ g‖₊
         ∂haarAddProb G) ≠ ⊤ := by
   have hterm_eq : ∀ h : Function.support α,
-      (∫⁻ g : G, ‖(α h.1 : ℂ) * star (h.1 (Multiplicative.ofAdd g) : ℂ) * ψ g‖₊
-        ∂haarAddProb G) = ENNReal.ofReal |α h.1| := fun h ↦ by
+      (∫⁻ g : G, ‖(α h.val : ℂ) * star (h.val (Multiplicative.ofAdd g) : ℂ) * ψ g‖₊
+        ∂haarAddProb G) = ENNReal.ofReal |α h.val| := fun h ↦ by
     have hnn : ∀ g : G,
-        ‖(α h.1 : ℂ) * star (h.1 (Multiplicative.ofAdd g) : ℂ) * ψ g‖₊ =
-          Real.toNNReal |α h.1| := fun g ↦ by
+        ‖(α h.val : ℂ) * star (h.val (Multiplicative.ofAdd g) : ℂ) * ψ g‖₊ =
+          Real.toNNReal |α h.val| := fun g ↦ by
       ext
       simp [hψ g]
     simp_rw [hnn, lintegral_const, measure_univ, mul_one, ENNReal.ofReal]
@@ -719,33 +721,33 @@ theorem isProbabilityMeasure_compactFourierProbMeasure
   have hint_one_c : (∫ g : G, (compactFourierDensity α g : ℂ) ∂haarAddProb G) = 1 := by
     have hseries : ∀ g : G, (compactFourierDensity α g : ℂ) =
         ∑' h : Function.support α,
-          (α h.1 : ℂ) * star (h.1 (Multiplicative.ofAdd g) : ℂ) := fun g ↦ by
+          (α h.val : ℂ) * star (h.val (Multiplicative.ofAdd g) : ℂ) := fun g ↦ by
       rw [← compactFourierSeries_eq_re α hneg g]
       exact tsum_eq_tsum_support_of_mul_left α (fun h ↦ star (h (Multiplicative.ofAdd g) : ℂ))
     simp_rw [hseries]
     have hmeas_term : ∀ h : Function.support α, AEStronglyMeasurable
-        (fun g : G ↦ (α h.1 : ℂ) * star (h.1 (Multiplicative.ofAdd g) : ℂ))
+        (fun g : G ↦ (α h.val : ℂ) * star (h.val (Multiplicative.ofAdd g) : ℂ))
         (haarAddProb G) := fun h ↦
       (continuous_const.mul (continuous_star.comp
-        (continuous_subtype_val.comp (h.1.continuous.comp continuous_ofAdd)))).aestronglyMeasurable
+        (continuous_subtypeVal.comp (h.val.continuous.comp continuous_ofAdd)))).aestronglyMeasurable
     have hlint_ne_top : (∑' h : Function.support α,
-        ∫⁻ g : G, ‖(α h.1 : ℂ) * star (h.1 (Multiplicative.ofAdd g) : ℂ)‖₊
+        ∫⁻ g : G, ‖(α h.val : ℂ) * star (h.val (Multiplicative.ofAdd g) : ℂ)‖₊
           ∂haarAddProb G) ≠ ⊤ := by
       simpa using tsum_lintegral_compactFourier_ne_top α hsum.1 (fun _ ↦ (1 : ℂ))
         (fun _ ↦ norm_one)
     rw [integral_tsum hmeas_term hlint_ne_top]
     have hterm_int : ∀ h : Function.support α,
-        (∫ g : G, (α h.1 : ℂ) * star (h.1 (Multiplicative.ofAdd g) : ℂ) ∂haarAddProb G) =
-          if h.1 = 1 then 1 else 0 := fun h ↦ by
+        (∫ g : G, (α h.val : ℂ) * star (h.val (Multiplicative.ofAdd g) : ℂ) ∂haarAddProb G) =
+          if h.val = 1 then 1 else 0 := fun h ↦ by
       rw [integral_const_mul]
-      have hconj : (fun g : G ↦ star (h.1 (Multiplicative.ofAdd g) : ℂ)) =
-          fun g : G ↦ ((h.1⁻¹ (Multiplicative.ofAdd g) : Circle) : ℂ) := by
+      have hconj : (fun g : G ↦ star (h.val (Multiplicative.ofAdd g) : ℂ)) =
+          fun g : G ↦ ((h.val⁻¹ (Multiplicative.ofAdd g) : Circle) : ℂ) := by
         ext g
         exact (Circle.coe_inv_eq_conj _).symm
-      rw [hconj, integral_haarAddProb_char_eq_ite h.1⁻¹]
-      by_cases hh1 : h.1 = 1
+      rw [hconj, integral_haarAddProb_char_eq_ite h.val⁻¹]
+      by_cases hh1 : h.val = 1
       · simp [hh1, h1]
-      · have hinv_ne : h.1⁻¹ ≠ 1 := fun hinv ↦ hh1 (inv_eq_one.mp hinv)
+      · have hinv_ne : h.val⁻¹ ≠ 1 := fun hinv ↦ hh1 (inv_eq_one.mp hinv)
         simp [hh1, hinv_ne]
     simp_rw [hterm_int]
     have h1_mem : (1 : PontryaginDual (Multiplicative G)) ∈ Function.support α := by
@@ -753,7 +755,7 @@ theorem isProbabilityMeasure_compactFourierProbMeasure
     rw [tsum_eq_single ⟨1, h1_mem⟩]
     · simp
     · intro h hne
-      have hne1 : h.1 ≠ 1 := fun heq ↦ hne (Subtype.ext heq)
+      have hne1 : h.val ≠ 1 := fun heq ↦ hne (Subtype.ext heq)
       simp [hne1]
   have h_eq : (∫ g : G, (compactFourierDensity α g : ℂ) ∂haarAddProb G) =
       ((∫ g : G, compactFourierDensity α g ∂haarAddProb G : ℝ) : ℂ) :=
@@ -799,7 +801,7 @@ theorem lcaCharFun_compactFourierProbMeasure
   have hseries : ∀ g : G,
       (compactFourierDensity α g : ℂ) * (h₀ (Multiplicative.ofAdd g) : ℂ) =
         ∑' h : Function.support α,
-          (α h.1 : ℂ) * star (h.1 (Multiplicative.ofAdd g) : ℂ) *
+          (α h.val : ℂ) * star (h.val (Multiplicative.ofAdd g) : ℂ) *
             (h₀ (Multiplicative.ofAdd g) : ℂ) := fun g ↦ by
     calc (compactFourierDensity α g : ℂ) * (h₀ (Multiplicative.ofAdd g) : ℂ)
         = (∑' h : PontryaginDual (Multiplicative G),
@@ -807,55 +809,55 @@ theorem lcaCharFun_compactFourierProbMeasure
             (h₀ (Multiplicative.ofAdd g) : ℂ) := by
           rw [← compactFourierSeries_eq_re α hneg g]
       _ = (∑' h : Function.support α,
-            (α h.1 : ℂ) * star (h.1 (Multiplicative.ofAdd g) : ℂ)) *
+            (α h.val : ℂ) * star (h.val (Multiplicative.ofAdd g) : ℂ)) *
             (h₀ (Multiplicative.ofAdd g) : ℂ) := by
           rw [tsum_eq_tsum_support_of_mul_left α
             (fun h ↦ star (h (Multiplicative.ofAdd g) : ℂ))]
       _ = ∑' h : Function.support α,
-            (α h.1 : ℂ) * star (h.1 (Multiplicative.ofAdd g) : ℂ) *
+            (α h.val : ℂ) * star (h.val (Multiplicative.ofAdd g) : ℂ) *
               (h₀ (Multiplicative.ofAdd g) : ℂ) :=
           (((summable_compactFourierTerm α hsum.1 g).subtype _).tsum_mul_right _).symm
   simp_rw [hseries]
   have hmeas_term : ∀ h : Function.support α, AEStronglyMeasurable
-      (fun g : G ↦ (α h.1 : ℂ) * star (h.1 (Multiplicative.ofAdd g) : ℂ) *
+      (fun g : G ↦ (α h.val : ℂ) * star (h.val (Multiplicative.ofAdd g) : ℂ) *
         (h₀ (Multiplicative.ofAdd g) : ℂ)) (haarAddProb G) := fun h ↦
     ((continuous_const.mul (continuous_star.comp
-      (continuous_subtype_val.comp (h.1.continuous.comp continuous_ofAdd)))).mul
-      (continuous_subtype_val.comp (h₀.continuous.comp continuous_ofAdd))).aestronglyMeasurable
+      (continuous_subtypeVal.comp (h.val.continuous.comp continuous_ofAdd)))).mul
+      (continuous_subtypeVal.comp (h₀.continuous.comp continuous_ofAdd))).aestronglyMeasurable
   have hlint_ne_top : (∑' h : Function.support α,
-      ∫⁻ g : G, ‖(α h.1 : ℂ) * star (h.1 (Multiplicative.ofAdd g) : ℂ) *
+      ∫⁻ g : G, ‖(α h.val : ℂ) * star (h.val (Multiplicative.ofAdd g) : ℂ) *
         (h₀ (Multiplicative.ofAdd g) : ℂ)‖₊ ∂haarAddProb G) ≠ ⊤ :=
     tsum_lintegral_compactFourier_ne_top α hsum.1
       (fun g ↦ (h₀ (Multiplicative.ofAdd g) : ℂ)) (fun _ ↦ Circle.norm_coe _)
   rw [integral_tsum hmeas_term hlint_ne_top]
   have hterm_int : ∀ h : Function.support α,
-      (∫ g : G, (α h.1 : ℂ) * star (h.1 (Multiplicative.ofAdd g) : ℂ) *
+      (∫ g : G, (α h.val : ℂ) * star (h.val (Multiplicative.ofAdd g) : ℂ) *
         (h₀ (Multiplicative.ofAdd g) : ℂ) ∂haarAddProb G) =
-        if h.1 = h₀ then (α h.1 : ℂ) else 0 := fun h ↦ by
+        if h.val = h₀ then (α h.val : ℂ) else 0 := fun h ↦ by
     simp_rw [mul_assoc]
     rw [integral_const_mul]
-    have hprod : (fun g : G ↦ star (h.1 (Multiplicative.ofAdd g) : ℂ) *
+    have hprod : (fun g : G ↦ star (h.val (Multiplicative.ofAdd g) : ℂ) *
         (h₀ (Multiplicative.ofAdd g) : ℂ)) =
-        fun g : G ↦ (((h.1⁻¹ * h₀) (Multiplicative.ofAdd g) : Circle) : ℂ) := by
+        fun g : G ↦ (((h.val⁻¹ * h₀) (Multiplicative.ofAdd g) : Circle) : ℂ) := by
       ext g
       rw [PontryaginDual.mul_apply, PontryaginDual.inv_apply, Circle.coe_mul,
         Circle.coe_inv_eq_conj]
       rfl
-    rw [hprod, integral_haarAddProb_char_eq_ite (h.1⁻¹ * h₀)]
-    by_cases hh0 : h.1 = h₀
+    rw [hprod, integral_haarAddProb_char_eq_ite (h.val⁻¹ * h₀)]
+    by_cases hh0 : h.val = h₀
     · simp [hh0]
-    · have hne1 : h.1⁻¹ * h₀ ≠ 1 := fun heq ↦ hh0 (inv_mul_eq_one.mp heq)
+    · have hne1 : h.val⁻¹ * h₀ ≠ 1 := fun heq ↦ hh0 (inv_mul_eq_one.mp heq)
       simp [hh0, hne1]
   simp_rw [hterm_int]
   by_cases hh₀_mem : h₀ ∈ Function.support α
   · rw [tsum_eq_single ⟨h₀, hh₀_mem⟩]
     · simp
     · intro h hne
-      have hne0 : h.1 ≠ h₀ := fun heq ↦ hne (Subtype.ext heq)
+      have hne0 : h.val ≠ h₀ := fun heq ↦ hne (Subtype.ext heq)
       simp [hne0]
   · have hα0 : α h₀ = 0 := by simpa [Function.mem_support] using hh₀_mem
-    have hzero : ∀ h : Function.support α, (if h.1 = h₀ then (α h.1 : ℂ) else 0) = 0 :=
-      fun h ↦ ite_eq_right fun (heq : h.1 = h₀) ↦ hh₀_mem (heq ▸ h.2)
+    have hzero : ∀ h : Function.support α, (if h.val = h₀ then (α h.val : ℂ) else 0) = 0 :=
+      fun h ↦ ite_eq_right fun (heq : h.val = h₀) ↦ hh₀_mem (heq ▸ h.property)
     simp_rw [hzero, tsum_zero, hα0, Complex.ofReal_zero]
 
 /-- **Sign-flip non-translation theorem**: if `α` has nowhere-vanishing coefficients, `β` flips the
@@ -879,7 +881,7 @@ theorem not_exists_map_add_eq_of_sign_flip
       (continuous_id.add continuous_const).measurable
     have hae : AEStronglyMeasurable (fun g : G ↦ (h (Multiplicative.ofAdd g) : ℂ))
         ((compactFourierProbMeasure α).map (· + g₀)) :=
-      (continuous_subtype_val.comp (h.continuous.comp continuous_ofAdd)).aestronglyMeasurable
+      (continuous_subtypeVal.comp (h.continuous.comp continuous_ofAdd)).aestronglyMeasurable
     have hshift : ∀ g : G, (h (Multiplicative.ofAdd (g + g₀)) : ℂ) =
         (h (Multiplicative.ofAdd g₀) : ℂ) * (h (Multiplicative.ofAdd g) : ℂ) := fun g ↦ by
       simp [ofAdd_add, map_mul, Circle.coe_mul, mul_comm]

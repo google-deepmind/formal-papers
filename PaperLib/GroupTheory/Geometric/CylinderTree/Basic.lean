@@ -123,7 +123,7 @@ theorem IsAdmissibleCylinderFamily.map_mulEquiv {G' : Type*} [Group G'] (e : G �
     refine ⟨?_, ?_⟩ <;> rintro ⟨a, ha, rfl⟩ <;> exact ⟨a, ha, by simp⟩
   · rintro _ ⟨A, hA, rfl⟩
     have : Infinite A := h𝒜.infinite hA
-    exact Infinite.of_injective (fun x : A ↦ ⟨e x.1, mem_map_of_mem _ x.2⟩)
+    exact Infinite.of_injective (fun x : A ↦ ⟨e x.val, mem_map_of_mem _ x.property⟩)
       fun x y hxy ↦ Subtype.ext (e.injective (congrArg Subtype.val hxy))
   · rintro _ ⟨A₁, h₁, rfl⟩ _ ⟨A₂, h₂, rfl⟩ hinf
     have hmap_inf :
@@ -139,9 +139,9 @@ theorem IsAdmissibleCylinderFamily.map_mulEquiv {G' : Type*} [Group G'] (e : G �
     rw [hmap_inf] at hinf
     have hinf' : Infinite ↥(A₁ ⊓ A₂) := by
       let f : ↥((A₁ ⊓ A₂).map e.toMonoidHom) → ↥(A₁ ⊓ A₂) := fun x ↦
-        ⟨e.symm x.1, by
-          obtain ⟨a, ha, hae⟩ := mem_map.mp x.2
-          have hsymm : e.symm x.1 = a := e.symm_apply_eq.mpr hae.symm
+        ⟨e.symm x.val, by
+          obtain ⟨a, ha, hae⟩ := mem_map.mp x.property
+          have hsymm : e.symm x.val = a := e.symm_apply_eq.mpr hae.symm
           exact hsymm ▸ ha⟩
       exact Infinite.of_injective f fun x y hxy ↦
         Subtype.ext (e.symm.injective (congrArg Subtype.val hxy))
@@ -153,10 +153,10 @@ private lemma infinite_inf_of_commensurable {H K : Subgroup G} [Infinite H]
   rw [not_infinite_iff_finite] at hfin
   have hfi : (K.subgroupOf H).FiniteIndex :=
     (isFiniteRelIndex_iff_finiteIndex (H := K) (K := H)).mp h.2
-  let ι : ↥(K.subgroupOf H) → ↥(H ⊓ K) := fun x ↦ ⟨x.1.1, x.1.2, x.2⟩
+  let ι : ↥(K.subgroupOf H) → ↥(H ⊓ K) := fun x ↦ ⟨x.val.val, x.val.property, x.property⟩
   have hsub : Finite ↥(K.subgroupOf H) :=
     Finite.of_injective ι fun x y hxy ↦ by
-      have hval : x.1.1 = y.1.1 := congrArg (fun z : ↥(H ⊓ K) ↦ z.1) hxy
+      have hval : x.val.val = y.val.val := congrArg (fun z : ↥(H ⊓ K) ↦ z.val) hxy
       exact Subtype.ext (Subtype.ext hval)
   have : Finite H := (finite_iff_finite_and_finiteIndex (K.subgroupOf H)).mpr ⟨hsub, hfi⟩
   exact not_finite H

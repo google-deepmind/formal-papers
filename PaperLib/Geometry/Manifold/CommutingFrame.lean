@@ -60,6 +60,11 @@ calculus:
   `Manifold.exists_smooth_chart_mfderiv_eq_basis_iff_mlieBracket_eq_zero`.
 * `Manifold.planarPolarFrame`, `Manifold.exists_openPartialHomeomorph_planarPolarFrame`,
   `Manifold.planarExpShearFrame`, `Manifold.not_exists_openPartialHomeomorph_planarExpShearFrame`.
+
+## References
+
+* Sara Perletti, Ian A.B. Strachan, *Regular F -manifolds with eventual identities*,
+  arXiv:2407.06368 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,8 +212,8 @@ theorem mlieBracket_eq_zero_of_openPartialHomeomorph_contDiffOn {m : ℕ∞ω} (
       exact hd₁.hasFDerivAt
     exact ((hd₁'.comp (φ z) hd₂.hasFDerivAt).congr_of_eventuallyEq h_right.symm).unique
       (hasFDerivAt_id (φ z))
-  exact ⟨ContinuousLinearEquiv.equivOfInverse (fderiv ℝ φ z) (fderiv ℝ φ.symm (φ z))
-    (DFunLike.congr_fun hc₁) (DFunLike.congr_fun hc₂), rfl⟩
+  exact ⟨ContinuousLinearEquiv.ofContinuousLinearMap (fderiv ℝ φ z) (fderiv ℝ φ.symm (φ z))
+    hc₂ hc₁, rfl⟩
 
 end FlatConverse
 
@@ -406,7 +411,7 @@ theorem exists_openPartialHomeomorph_fderiv_basis_of_mlieBracket_eq_zero {m : �
       rw [b.repr_self, Finsupp.single_eq_same, one_smul]
   have hVs : ContDiffOn ℝ m V s :=
     ContDiffOn.sum fun i _ ↦
-      (ContinuousLinearMap.smulRightL ℝ E E
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E
         (LinearMap.toContinuousLinearMap (b.coord i))).contDiff.comp_contDiffOn (hv i)
   have hVa : (V a).IsInvertible := by
     rcases isEmpty_or_nonempty ι with h_empty | h_ne
@@ -470,7 +475,6 @@ theorem contDiffOn_coord_and_fderiv_eq_ite_of_fderiv_eq_basis [DecidableEq ι] {
     rw [hd.fderiv, ContinuousLinearMap.comp_apply, hφv y hy j]
     change b.repr (b j) i = _
     rw [b.repr_self, Finsupp.single_apply]
-    simp only [eq_comm]
 
 /-- **Flat commuting-frame characterization (`2 ≤ m`).** A linearly independent `C^m` local frame
 (`2 ≤ m`) on a finite-dimensional real normed space `E` admits a centered `C^m`
@@ -665,8 +669,13 @@ theorem exists_chart_mfderiv_eq_basis_of_mlieBracket_eq_zero {m : ℕ∞} {n : �
     I.toHomeomorph.symm
   have he_mem : e ∈ IsManifold.maximalAtlas I m M := conj_chartAt_mem_maximalAtlas x hφA
   have hes (y : M) : y ∈ e.source ↔ y ∈ e₀.source ∧ e₀ y ∈ φ.source := by
-    rw [conj_chartAt_source, mem_inter_iff, mem_preimage]
-  have heq : I ∘ e = φ ∘ e₀ := comp_conj_chartAt x φ
+    simp [e, e₀]
+  have heq : I ∘ e = φ ∘ e₀ := by
+    ext y
+    simp only [Function.comp_apply, e, e₀, OpenPartialHomeomorph.transHomeomorph_apply,
+      OpenPartialHomeomorph.trans_apply, ModelWithCorners.toHomeomorph_apply,
+      ModelWithCorners.toHomeomorph_symm_apply, extChartAt, OpenPartialHomeomorph.extend_coe]
+    exact I.right_inv (by simp [ModelWithCorners.range_eq_univ])
   have hxe : x ∈ e.source := (hes x).2 ⟨mem_extChartAt_source x, hxφ⟩
   have hex0 : (I ∘ e) x = 0 := by rw [heq, Function.comp_apply, hφ0]
   have hmfd (y : M) (hy : y ∈ e.source) (i : ι) :

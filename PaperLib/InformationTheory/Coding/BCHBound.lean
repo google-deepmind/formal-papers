@@ -26,6 +26,11 @@ extension field `K`.
   `g ∣ X ^ n - 1` and `g.natDegree < n`.
 * `TauCeti.le_hammingMinDist_cyclicCodeOfGenPoly_reverse_of_aeval_pow_eq_zero`: the corresponding
   BCH bound for the reciprocal generator polynomial `g.reverse`.
+
+## References
+
+* Mohammad Rowshan, *Single-Shot and Few-Shot Decoding via Stabilizer Redundancy in Bivariate
+  Bicycle Codes*, arXiv:2601.01137 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -40,10 +45,11 @@ section BCHBound
 variable {F K : Type*} [Field F] [DecidableEq F] [Field K] [Algebra F K]
 
 /-- If a nonzero word `v : Fin n → F` has associated polynomial `codewordToPoly v` vanishing at
-`m` consecutive powers `α ^ (b + j)` (`0 ≤ j < m`) of a primitive `n`-th root of unity `α` in an
-extension field `K`, then `m + 1 ≤ hammingNorm v`. -/
-theorem add_one_le_hammingNorm_of_aeval_primitiveRoot_pow_eq_zero {n : ℕ} [NeZero n] {α : K}
-    (hα : IsPrimitiveRoot α n) {b m : ℕ} {v : Fin n → F} (hv : v ≠ 0)
+`m` consecutive powers `α ^ (b + j)` (`0 ≤ j < m`) where `α ≠ 0` and `i ↦ α ^ (i : ℕ)` is
+injective on `Fin n`, then `m + 1 ≤ hammingNorm v`. -/
+theorem add_one_le_hammingNorm_of_pow_inj {n : ℕ} {α : K} (hα_ne : α ≠ 0)
+    (hα_inj : ∀ i j : Fin n, α ^ (i : ℕ) = α ^ (j : ℕ) → i = j) {b m : ℕ} {v : Fin n → F}
+    (hv : v ≠ 0)
     (hroots : ∀ j ∈ Finset.range m, aeval (α ^ (b + j)) (codewordToPoly v) = 0) :
     m + 1 ≤ hammingNorm v := by
   classical
@@ -62,7 +68,7 @@ theorem add_one_le_hammingNorm_of_aeval_primitiveRoot_pow_eq_zero {n : ℕ} [NeZ
   let u : Fin w → K := fun k ↦ algebraMap F K (v (e k)) * α ^ (b * ((e k : Fin n) : ℕ))
   have hmulVec : (Matrix.vandermonde x)ᵀ *ᵥ u = 0 := by
     ext j
-    have hj : (j : ℕ) < m := Nat.lt_of_lt_of_le j.2 hle
+    have hj : (j : ℕ) < m := Nat.lt_of_lt_of_le j.isLt hle
     have hroot := hroots (j : ℕ) (Finset.mem_range.mpr hj)
     rw [aeval_codewordToPoly] at hroot
     have hsum_filter :
@@ -89,8 +95,8 @@ theorem add_one_le_hammingNorm_of_aeval_primitiveRoot_pow_eq_zero {n : ℕ} [NeZ
     apply sub_ne_zero.mpr
     intro heq
     have hlt_fin : (e k₁ : Fin n) < (e k₂ : Fin n) := e.strictMono hk₂
-    have hinj := hα.pow_inj (e k₁).1.2 (e k₂).1.2 heq.symm
-    exact Nat.ne_of_lt hlt_fin hinj
+    have hinj := hα_inj (e k₁) (e k₂) heq.symm
+    exact Fin.ne_of_lt hlt_fin hinj
   have hdet_t_ne : Matrix.det (Matrix.vandermonde x)ᵀ ≠ 0 := by
     rw [Matrix.det_transpose]
     exact hdet_ne
@@ -102,11 +108,48 @@ theorem add_one_le_hammingNorm_of_aeval_primitiveRoot_pow_eq_zero {n : ℕ} [NeZ
   let k₀ : Fin w := ⟨0, hw_pos⟩
   have huk₀ : u k₀ = 0 := congrFun hu0 k₀
   dsimp [u] at huk₀
-  have hpow_ne : α ^ (b * ((e k₀ : Fin n) : ℕ)) ≠ 0 := pow_ne_zero _ (hα.ne_zero (NeZero.ne n))
+  have hpow_ne : α ^ (b * ((e k₀ : Fin n) : ℕ)) ≠ 0 := pow_ne_zero _ hα_ne
   have hmap0 : algebraMap F K (v (e k₀)) = 0 :=
     (mul_eq_zero.mp huk₀).resolve_right hpow_ne
   have hv0 : v (e k₀) = 0 := (RingHom.injective (algebraMap F K)) (by simpa using hmap0)
-  exact (Finset.mem_filter.mp (e k₀).2).2 hv0
+  exact (Finset.mem_filter.mp (e k₀).property).2 hv0
+
+/-- If a nonzero word `v : Fin n → F` has associated polynomial `codewordToPoly v` vanishing at
+`m` consecutive powers `α ^ (b + j)` (`0 ≤ j < m`) of a primitive `n`-th root of unity `α` in an
+extension field `K`, then `m + 1 ≤ hammingNorm v`. -/
+theorem add_one_le_hammingNorm_of_aeval_primitiveRoot_pow_eq_zero {n : ℕ} [NeZero n] {α : K}
+    (hα : IsPrimitiveRoot α n) {b m : ℕ} {v : Fin n → F} (hv : v ≠ 0)
+    (hroots : ∀ j ∈ Finset.range m, aeval (α ^ (b + j)) (codewordToPoly v) = 0) :
+    m + 1 ≤ hammingNorm v :=
+  add_one_le_hammingNorm_of_pow_inj (hα.ne_zero (NeZero.ne n))
+    (fun i j hij ↦ Fin.ext (hα.pow_inj i.isLt j.isLt hij)) hv hroots
+
+/-- **BCH codeword weight bound** under power injectivity: if `g` vanishes at `δ - 1` consecutive
+powers `α ^ b, …, α ^ (b + δ - 2)` where `α ≠ 0` and `i ↦ α ^ (i : ℕ)` is injective on `Fin n`,
+then every nonzero codeword `v ∈ cyclicCodeOfGenPoly n g` satisfies `δ ≤ hammingNorm v`. -/
+theorem le_hammingNorm_of_mem_cyclicCodeOfGenPoly_of_pow_inj {n : ℕ} {α : K} (hα_ne : α ≠ 0)
+    (hα_inj : ∀ i j : Fin n, α ^ (i : ℕ) = α ^ (j : ℕ) → i = j) {b δ : ℕ} {g : F[X]}
+    (hroots : ∀ j ∈ Finset.range (δ - 1), aeval (α ^ (b + j)) g = 0)
+    {v : Fin n → F} (hv : v ∈ cyclicCodeOfGenPoly n g) (hv0 : v ≠ 0) :
+    δ ≤ hammingNorm v := by
+  obtain ⟨q, hq⟩ := mem_cyclicCodeOfGenPoly.mp hv
+  have hbound := add_one_le_hammingNorm_of_pow_inj hα_ne hα_inj hv0 fun j hj ↦ by
+    rw [hq, map_mul, hroots j hj, zero_mul]
+  omega
+
+/-- **BCH bound** under power injectivity: if `α ≠ 0`, `i ↦ α ^ (i : ℕ)` is injective on `Fin n`,
+`cyclicCodeOfGenPoly n g ≠ ⊥`, and `g` vanishes at `δ - 1` consecutive powers
+`α ^ b, …, α ^ (b + δ - 2)`, then `δ ≤ (cyclicCodeOfGenPoly n g).hammingMinDist`. -/
+theorem le_hammingMinDist_cyclicCodeOfGenPoly_of_pow_inj {n : ℕ} {α : K} (hα_ne : α ≠ 0)
+    (hα_inj : ∀ i j : Fin n, α ^ (i : ℕ) = α ^ (j : ℕ) → i = j) {b δ : ℕ} {g : F[X]}
+    (hne : cyclicCodeOfGenPoly n g ≠ ⊥)
+    (hroots : ∀ j ∈ Finset.range (δ - 1), aeval (α ^ (b + j)) g = 0) :
+    δ ≤ (cyclicCodeOfGenPoly n g : Set (Fin n → F)).hammingMinDist := by
+  have hne' : (cyclicCodeOfGenPoly n g).toAddSubgroup ≠ ⊥ := fun hbot ↦
+    hne (Submodule.ext fun v ↦
+      by simpa [Submodule.mem_toAddSubgroup] using SetLike.ext_iff.mp hbot v)
+  refine (Set.le_hammingMinDist_iff_hammingNorm hne').mpr fun v hv hv0 ↦ ?_
+  exact le_hammingNorm_of_mem_cyclicCodeOfGenPoly_of_pow_inj hα_ne hα_inj hroots hv hv0
 
 /-- **BCH bound**: if `α` is a primitive `n`-th root of unity in an extension field `K` of `F`,
 `2 ≤ δ`, `cyclicCodeOfGenPoly n g ≠ ⊥`, and `g` vanishes at `δ - 1` consecutive powers
@@ -116,19 +159,10 @@ theorem le_hammingMinDist_cyclicCodeOfGenPoly_of_aeval_pow_eq_zero {n : ℕ} [Ne
     (hα : IsPrimitiveRoot α n) {b δ : ℕ} (hδ : 2 ≤ δ) {g : F[X]}
     (hne : cyclicCodeOfGenPoly n g ≠ ⊥)
     (hroots : ∀ j ∈ Finset.range (δ - 1), aeval (α ^ (b + j)) g = 0) :
-    δ ≤ (cyclicCodeOfGenPoly n g : Set (Fin n → F)).hammingMinDist := by
-  have hne' : (cyclicCodeOfGenPoly n g).toAddSubgroup ≠ ⊥ := fun hbot ↦
-    hne (Submodule.ext fun v ↦
-      by simpa [Submodule.mem_toAddSubgroup] using SetLike.ext_iff.mp hbot v)
-  refine (Set.le_hammingMinDist_iff_hammingNorm hne').mpr fun v hv hv0 ↦ ?_
-  have hv' : v ∈ cyclicCodeOfGenPoly n g := hv
-  rw [mem_cyclicCodeOfGenPoly] at hv'
-  obtain ⟨q, hq⟩ := hv'
-  have hv_roots : ∀ j ∈ Finset.range (δ - 1), aeval (α ^ (b + j)) (codewordToPoly v) = 0 := by
-    intro j hj
-    rw [hq, map_mul, hroots j hj, zero_mul]
-  have hbound := add_one_le_hammingNorm_of_aeval_primitiveRoot_pow_eq_zero hα hv0 hv_roots
-  omega
+    δ ≤ (cyclicCodeOfGenPoly n g : Set (Fin n → F)).hammingMinDist :=
+  let _ := hδ
+  le_hammingMinDist_cyclicCodeOfGenPoly_of_pow_inj (hα.ne_zero (NeZero.ne n))
+    (fun i j hij ↦ Fin.ext (hα.pow_inj i.isLt j.isLt hij)) hne hroots
 
 /-- **BCH bound** for a divisor `g ∣ X ^ n - 1` with `g.natDegree < n`: if `α` is a primitive
 `n`-th root of unity in an extension field `K` of `F`, `2 ≤ δ`, and `g` vanishes at

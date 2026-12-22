@@ -45,6 +45,19 @@ identities.
   `InvolutiveBEAlgebra.cup_cap_self`, `InvolutiveBEAlgebra.cap_cup_self`: further identities and
   absorption laws in involutive BE algebras.
 - `Bool.instInvolutiveBEAlgebra`, `NonQWInvolutiveBE`: nontrivial finite models.
+
+## References
+
+* H. S. Kim & Y. H. Kim (2007), On BE-algebras, Sci. Math. Jpn. 66(1), 113-116 — foundational
+  definition of BE-algebras and transitivity (JSONL bibliographic fields are blank and module
+  lacks ## References)
+* S. S. Ahn & K. S. So (2008), On ideals and upper sets in BE-algebras, Sci. Math. Jpn. 68(2),
+  279-285 — BE-ideals and self-distributivity implying transitivity (JSONL bibliographic fields
+  are blank and module lacks ## References)
+* M. S. Kang & Y. B. Jun (c. 2012-2013), characterization of BE-ideals (`isIdeal_iff`) — cited
+  as \cite{Kang} in 1311.3173 Preliminaries, unrecorded in BEIdeal.lean and JSONL.
+* Standard references for involutive BE-algebras and involutive left-m-BE algebras (e.g.,
+  Chajda, Langer, Botur, or Kim & Kim) for BEAlgebra.lean (JSONL bibliographic fields are blank)
 -/
 
 public section

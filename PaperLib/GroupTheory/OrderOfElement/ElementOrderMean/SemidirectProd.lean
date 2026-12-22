@@ -152,7 +152,7 @@ private lemma prod_orderOf_mul_of_mem_centralizer {G : Type*} [Group G]
   rw [elementOrderProd_eq_prod, Nat.card_eq_fintype_card, ← Finset.card_univ,
     ← Finset.prod_const, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun a _ ↦ ?_
-  have hcomm : Commute y (a : G) := (hy (a : G) a.2).symm
+  have hcomm : Commute y (a : G) := (hy (a : G) a.property).symm
   obtain ⟨k, hk⟩ := hP a
   have ha_dvd : orderOf (a : G) ∣ p ^ k := by
     rw [Subgroup.orderOf_coe]; exact orderOf_dvd_of_pow_eq_one hk
@@ -181,7 +181,8 @@ private lemma prod_orderOf_mul_of_not_mem_centralizer {G : Type*} [Group G] [Fin
     have hz' : g ^ (z % (orderOf g : ℤ)).toNat = a := by
       rw [← zpow_natCast, Int.toNat_of_nonneg (Int.emod_nonneg z hpos.ne'), zpow_mod_orderOf, hz]
     exact_mod_cast congrArg Subtype.val hz'
-  obtain ⟨r, hr⟩ := hg_gen ⟨y⁻¹ * (g : G) * y, by simpa using ‹P.Normal›.conj_mem' (g : G) g.2 y⟩
+  obtain ⟨r, hr⟩ :=
+      hg_gen ⟨y⁻¹ * (g : G) * y, by simpa using ‹P.Normal›.conj_mem' (g : G) g.property y⟩
   dsimp only at hr
   have hconj_all : ∀ a : P, y⁻¹ * (a : G) * y = (a : G) ^ r := fun a ↦ by
     obtain ⟨s, hs⟩ := hg_gen a; rw [← hs, inv_mul_pow_mul, ← hr, ← pow_mul, mul_comm, pow_mul]
@@ -222,7 +223,8 @@ private lemma prod_orderOf_mul_of_not_mem_centralizer {G : Type*} [Group G] [Fin
         (by have h1 := orderOf_dvd_natCard a; rwa [← Subgroup.orderOf_coe, hk] at h1)
         hpk_dvd_sum)))
     (by
-      have ha1 : QuotientGroup.mk' P (a : G) = 1 := (QuotientGroup.eq_one_iff (a : G)).mpr a.2
+      have ha1 : QuotientGroup.mk' P (a : G) = 1 :=
+          (QuotientGroup.eq_one_iff (a : G)).mpr a.property
       have hdvd := orderOf_map_dvd (QuotientGroup.mk' P) (y * (a : G))
       rwa [map_mul, ha1, mul_one, orderOf_quotientMk_eq_of_isPGroup_coprime hp hP hcop] at hdvd)
   simp_rw [hord_eq]; rw [Finset.prod_const, Finset.card_univ, ← Nat.card_eq_fintype_card]
@@ -231,10 +233,11 @@ private lemma card_subgroup_filter_eq_card_inf {G : Type*} [Group G] [Finite G]
     (K H : Subgroup G) [Fintype H] [DecidablePred (fun y : H ↦ (y : G) ∈ K)] :
     (Finset.univ.filter (fun y : H ↦ (y : G) ∈ K)).card = Nat.card ↥(K ⊓ H) := by
   let _ := Fintype.ofFinite ↥(K ⊓ H); rw [Nat.card_eq_fintype_card, ← Finset.card_univ]
-  exact Finset.card_bij (fun y hy ↦ ⟨(y : G), (Finset.mem_filter.mp hy).2, y.2⟩)
+  exact Finset.card_bij (fun y hy ↦ ⟨(y : G), (Finset.mem_filter.mp hy).2, y.property⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ Subtype.ext (congrArg (Subtype.val : ↥(K ⊓ H) → G) h))
-    (fun z _ ↦ ⟨⟨(z : G), z.2.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, z.2.1⟩, rfl⟩)
+    (fun z _ ↦ ⟨⟨(z : G), z.property.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, z.property.1⟩,
+        rfl⟩)
 
 /-- Exact semidirect-product formula for $\rho(G)$ when $P \unlhd G$ is a cyclic $p$-subgroup
 with complement $H$ of order coprime to $p$:
@@ -406,24 +409,24 @@ theorem sylow_elementOrderProdRatio_eq_mul_quotient_iff_le_center {G : Type*} [G
 private lemma elementOrderProdRatio_pi_finset {ι : Type*} (s : Finset ι)
     {G : ι → Type*} [∀ i, Group (G i)] [∀ i, Finite (G i)]
     (hcop : Set.Pairwise (s : Set ι) fun i j ↦ (Nat.card (G i)).Coprime (Nat.card (G j))) :
-    elementOrderProdRatio (∀ i : s, G i.1) =
+    elementOrderProdRatio (∀ i : s, G i.val) =
       ∏ i ∈ s, elementOrderProdRatio (G i) := by
   classical
   induction s using Finset.induction_on with
   | empty =>
     rw [Finset.prod_empty]
-    let _ : Unique (∀ i : (∅ : Finset ι), G i.1) :=
-      ⟨⟨fun i ↦ (Finset.notMem_empty i.1 i.2).elim⟩,
-        fun _ ↦ funext fun i ↦ (Finset.notMem_empty i.1 i.2).elim⟩
-    let _ := Fintype.ofFinite (∀ i : (∅ : Finset ι), G i.1)
-    have hprod : elementOrderProd (∀ i : (∅ : Finset ι), G i.1) = 1 := by
+    let _ : Unique (∀ i : (∅ : Finset ι), G i.val) :=
+      ⟨⟨fun i ↦ (Finset.notMem_empty i.val i.property).elim⟩,
+        fun _ ↦ funext fun i ↦ (Finset.notMem_empty i.val i.property).elim⟩
+    let _ := Fintype.ofFinite (∀ i : (∅ : Finset ι), G i.val)
+    have hprod : elementOrderProd (∀ i : (∅ : Finset ι), G i.val) = 1 := by
       rw [elementOrderProd_eq_prod, Finset.univ_unique, Finset.prod_singleton,
-        Subsingleton.elim (default : ∀ i : (∅ : Finset ι), G i.1) 1, orderOf_one]
+        Subsingleton.elim (default : ∀ i : (∅ : Finset ι), G i.val) 1, orderOf_one]
     rw [elementOrderProdRatio_def, hprod, Nat.card_unique]; norm_num
   | insert a t ha ih =>
-    let e : (∀ i : ↥(insert a t), G i.1) ≃* G a × (∀ j : ↥t, G j.1) :=
+    let e : (∀ i : ↥(insert a t), G i.val) ≃* G a × (∀ j : ↥t, G j.val) :=
       { toFun := fun f ↦ (f ⟨a, Finset.mem_insert_self a t⟩,
-          fun j ↦ f ⟨j.1, Finset.mem_insert_of_mem j.2⟩)
+          fun j ↦ f ⟨j.val, Finset.mem_insert_of_mem j.property⟩)
         invFun := fun x ⟨i, hi⟩ ↦ if h : i = a then cast (congrArg G h.symm) x.1 else
           x.2 ⟨i, (Finset.mem_insert.mp hi).resolve_left h⟩
         left_inv := fun f ↦ funext fun ⟨i, hi⟩ ↦ by
@@ -440,12 +443,12 @@ private lemma elementOrderProdRatio_pi_finset {ι : Type*} (s : Finset ι)
             · exact (ha (h ▸ hj)).elim
             · rfl)
         map_mul' := fun _ _ ↦ rfl }
-    have hcard_pi : Nat.card (∀ j : ↥t, G j.1) = ∏ j : ↥t, Nat.card (G j.1) := by
-      let _ (j : ↥t) := Fintype.ofFinite (G j.1); simp [Nat.card_eq_fintype_card]
-    have hcop_at : (Nat.card (G a)).Coprime (Nat.card (∀ j : ↥t, G j.1)) := by
+    have hcard_pi : Nat.card (∀ j : ↥t, G j.val) = ∏ j : ↥t, Nat.card (G j.val) := by
+      let _ (j : ↥t) := Fintype.ofFinite (G j.val); simp [Nat.card_eq_fintype_card]
+    have hcop_at : (Nat.card (G a)).Coprime (Nat.card (∀ j : ↥t, G j.val)) := by
       rw [hcard_pi]
       exact Nat.Coprime.prod_right fun j _ ↦ hcop (Finset.mem_insert_self a t)
-        (Finset.mem_insert_of_mem j.2) fun h ↦ ha (h ▸ j.2)
+        (Finset.mem_insert_of_mem j.property) fun h ↦ ha (h ▸ j.property)
     rw [elementOrderProdRatio_congr e, elementOrderProdRatio_prod_of_coprime hcop_at,
       Finset.prod_insert ha, ih (hcop.mono (Finset.subset_insert a t))]
 
@@ -455,8 +458,8 @@ theorem elementOrderProdRatio_pi_of_pairwise_coprime {ι : Type*} [Fintype ι]
     {G : ι → Type*} [∀ i, Group (G i)] [∀ i, Finite (G i)]
     (hcop : Pairwise fun i j ↦ (Nat.card (G i)).Coprime (Nat.card (G j))) :
     elementOrderProdRatio (∀ i, G i) = ∏ i, elementOrderProdRatio (G i) := by
-  let e : (∀ i, G i) ≃* (∀ i : (Finset.univ : Finset ι), G i.1) :=
-    ⟨⟨fun f i ↦ f i.1, fun f i ↦ f ⟨i, Finset.mem_univ i⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
+  let e : (∀ i, G i) ≃* (∀ i : (Finset.univ : Finset ι), G i.val) :=
+    ⟨⟨fun f i ↦ f i.val, fun f i ↦ f ⟨i, Finset.mem_univ i⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
       fun _ _ ↦ rfl⟩
   rw [elementOrderProdRatio_congr e]
   exact elementOrderProdRatio_pi_finset Finset.univ fun _ _ _ _ hij ↦ hcop hij
@@ -464,14 +467,14 @@ theorem elementOrderProdRatio_pi_of_pairwise_coprime {ι : Type*} [Fintype ι]
 /-- For every finite nilpotent group $G$ and Sylow choice $P$,
 $l(G) = \prod_{p \mid |G|} l(P_p)$. -/
 theorem elementOrderProdRatio_eq_prod_sylow_of_isNilpotent {G : Type*} [Group G]
-    [Finite G] [Group.IsNilpotent G] (P : (p : (Nat.card G).primeFactors) → Sylow p.1 G) :
+    [Finite G] [Group.IsNilpotent G] (P : (p : (Nat.card G).primeFactors) → Sylow p.val G) :
     elementOrderProdRatio G =
       ∏ p : (Nat.card G).primeFactors, elementOrderProdRatio (P p : Subgroup G) := by
   rw [← elementOrderProdRatio_congr (Group.IsNilpotent.sylowChoiceDirectProductEquiv P)]
   refine elementOrderProdRatio_pi_of_pairwise_coprime fun p q hpq ↦ ?_
-  have : Fact p.1.Prime := ⟨Nat.prime_of_mem_primeFactors p.2⟩
-  have : Fact q.1.Prime := ⟨Nat.prime_of_mem_primeFactors q.2⟩
-  exact IsPGroup.coprime_card_of_ne p.1 q.1 (fun h ↦ hpq (Subtype.ext h)) _ _
+  have : Fact p.val.Prime := ⟨Nat.prime_of_mem_primeFactors p.property⟩
+  have : Fact q.val.Prime := ⟨Nat.prime_of_mem_primeFactors q.property⟩
+  exact IsPGroup.coprime_card_of_ne p.val q.val (fun h ↦ hpq (Subtype.ext h)) _ _
     (P p).isPGroup (P q).isPGroup
 
 end SylowQuotientAndNilpotent
@@ -593,10 +596,10 @@ private lemma card_complement_dvd_pred_of_prime_selfCentralizing {G : Type*} [Gr
   have hφ_inj : Function.Injective φ := by
     rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]
     intro y hy
-    have hker : (⟨y.1, Subgroup.le_normalizer_of_normal y.2⟩ : Subgroup.normalizer P) ∈
+    have hker : (⟨y.val, Subgroup.le_normalizer_of_normal y.property⟩ : Subgroup.normalizer P) ∈
         P.normalizerMonoidHom.ker := hy
     rw [P.normalizerMonoidHom_ker, Subgroup.mem_subgroupOf] at hker
-    exact Subgroup.mem_bot.mpr (Subtype.ext (Subgroup.mem_bot.mp (hcent_inf ▸ ⟨hker, y.2⟩)))
+    exact Subgroup.mem_bot.mpr (Subtype.ext (Subgroup.mem_bot.mp (hcent_inf ▸ ⟨hker, y.property⟩)))
   have hdvd : Nat.card H ∣ Nat.card (MulAut P) := Subgroup.card_dvd_of_injective φ hφ_inj
   rwa [IsCyclic.card_mulAut P, hcardP, Nat.totient_prime hp] at hdvd
 
@@ -609,23 +612,23 @@ private lemma nonempty_mulEquiv_dihedral_of_prime_selfCentralizing_card_two {G :
   have hcycH : IsCyclic H := isCyclic_of_prime_card hcardH
   obtain ⟨g₀, hg₀⟩ := isCyclic_iff_exists_orderOf_eq_natCard.mp hcycP
   obtain ⟨h₀, hh₀⟩ := isCyclic_iff_exists_orderOf_eq_natCard.mp hcycH
-  let a : G := g₀.1; let s : G := h₀.1
+  let a : G := g₀.val; let s : G := h₀.val
   have ha_ord : orderOf a = p := by rw [Subgroup.orderOf_coe, hg₀, hcardP]
   have hs_ord : orderOf s = 2 := by rw [Subgroup.orderOf_coe, hh₀, hcardH]
   have hs_sq : s * s = 1 := by rw [← sq, ← hs_ord, pow_orderOf_eq_one]
   have hs_inv : s⁻¹ = s := inv_eq_of_mul_eq_one_right hs_sq
   have hs_ne1 : s ≠ 1 := fun h1 ↦ by rw [h1, orderOf_one] at hs_ord; omega
   have hP_eq : Subgroup.zpowers a = P := Subgroup.eq_of_le_of_card_ge
-    (Subgroup.zpowers_le.mpr g₀.2) (by rw [Nat.card_zpowers, ha_ord, hcardP])
+    (Subgroup.zpowers_le.mpr g₀.property) (by rw [Nat.card_zpowers, ha_ord, hcardP])
   have hH_eq : Subgroup.zpowers s = H := Subgroup.eq_of_le_of_card_ge
-    (Subgroup.zpowers_le.mpr h₀.2) (by rw [Nat.card_zpowers, hs_ord, hcardH])
+    (Subgroup.zpowers_le.mpr h₀.property) (by rw [Nat.card_zpowers, hs_ord, hcardH])
   let b : G := a * (s * a * s⁻¹)
-  have hsa_mem : s * a * s⁻¹ ∈ P := ‹P.Normal›.conj_mem a g₀.2 s
-  have hb_mem : b ∈ P := P.mul_mem g₀.2 hsa_mem
+  have hsa_mem : s * a * s⁻¹ ∈ P := ‹P.Normal›.conj_mem a g₀.property s
+  have hb_mem : b ∈ P := P.mul_mem g₀.property hsa_mem
   have hs_conj_b : s * b * s⁻¹ = b := by
     let _ : CommGroup P := hcycP.commGroup
     have hcomm : (s * a * s⁻¹) * a = a * (s * a * s⁻¹) :=
-      congrArg Subtype.val (mul_comm (⟨s * a * s⁻¹, hsa_mem⟩ : P) ⟨a, g₀.2⟩)
+      congrArg Subtype.val (mul_comm (⟨s * a * s⁻¹, hsa_mem⟩ : P) ⟨a, g₀.property⟩)
     calc s * (a * (s * a * s⁻¹)) * s⁻¹
         = (s * a * s⁻¹) * ((s * s) * a * (s⁻¹ * s⁻¹)) := by group
       _ = (s * a * s⁻¹) * a := by rw [hs_sq, hs_inv, hs_sq]; group
@@ -648,14 +651,15 @@ private lemma nonempty_mulEquiv_dihedral_of_prime_selfCentralizing_card_two {G :
     have hs_cent : s ∈ Subgroup.centralizer (P : Set G) := by
       rw [← hP_eq_b, Subgroup.mem_centralizer_iff]
       rintro x ⟨z, rfl⟩; exact hs_comm_b.zpow_left z
-    exact hs_ne1 (Subgroup.mem_bot.mp (hcent_inf ▸ ⟨hs_cent, h₀.2⟩))
+    exact hs_ne1 (Subgroup.mem_bot.mp (hcent_inf ▸ ⟨hs_cent, h₀.property⟩))
   have hb_eq1' : a * (s * a * s) = 1 := by dsimp [b] at hb_eq1; rwa [hs_inv] at hb_eq1
   let t : G := s * a
   have ht_sq : t * t = 1 := by
     calc (s * a) * (s * a) = s * (a * (s * a * s)) * s⁻¹ := by group
       _ = 1 := by rw [hb_eq1', mul_one, mul_inv_cancel]
   have ht_ne1 : t ≠ 1 := fun ht1 ↦ hs_ne1 (Subgroup.mem_bot.mp
-    (disjoint_iff.mp hcompl.disjoint ▸ ⟨eq_inv_of_mul_eq_one_left ht1 ▸ P.inv_mem g₀.2, h₀.2⟩))
+    (disjoint_iff.mp hcompl.disjoint ▸ ⟨eq_inv_of_mul_eq_one_left ht1 ▸ P.inv_mem g₀.property,
+        h₀.property⟩))
   have hst : s * t = a := by dsimp [t]; rw [← mul_assoc, hs_sq, one_mul]
   have hgen : Subgroup.closure ({s, t} : Set G) = ⊤ := by
     let K := Subgroup.closure ({s, t} : Set G)
@@ -944,15 +948,16 @@ theorem elementOrderProdRatio_gt_dihedral_of_odd_card_primeFactors_le {G : Type*
   have : Group.IsNilpotent G := CommGroup.isNilpotent
   have hp3 : 3 ≤ p := lt_of_le_of_ne hp.two_le
     (fun h2 ↦ hodd.not_two_dvd_nat (h2.symm ▸ hp_dvd))
-  let P : (q : (Nat.card G).primeFactors) → Sylow q.1 G := fun q ↦ by
-    have : Fact q.1.Prime := ⟨Nat.prime_of_mem_primeFactors q.2⟩; exact default
+  let P : (q : (Nat.card G).primeFactors) → Sylow q.val G := fun q ↦ by
+    have : Fact q.val.Prime := ⟨Nat.prime_of_mem_primeFactors q.property⟩; exact default
   have hp_mem : p ∈ (Nat.card G).primeFactors :=
     Nat.mem_primeFactors.mpr ⟨hp, hp_dvd, Nat.card_pos.ne'⟩
   have hfactor_gt : ∀ q : (Nat.card G).primeFactors,
       (p : ℝ) ^ (-1 / ((p : ℝ) - 1)) < elementOrderProdRatio (P q : Subgroup G) := fun q ↦ by
-    have hq_prime : q.1.Prime := Nat.prime_of_mem_primeFactors q.2
-    have hlo := sylow_cyclic_lower_bound q.2 (P q)
-    rcases eq_or_lt_of_le (hp_min q.1 hq_prime (Nat.dvd_of_mem_primeFactors q.2)) with hpeq | hplt
+    have hq_prime : q.val.Prime := Nat.prime_of_mem_primeFactors q.property
+    have hlo := sylow_cyclic_lower_bound q.property (P q)
+    rcases eq_or_lt_of_le (hp_min q.val hq_prime
+        (Nat.dvd_of_mem_primeFactors q.property)) with hpeq | hplt
     · rw [hpeq]; exact hlo
     · exact (strictMonoOn_rpow_neg_inv_sub_one
         (Set.mem_Ioi.mpr (by exact_mod_cast hp.one_lt))
@@ -978,19 +983,19 @@ theorem elementOrderProdRatio_gt_dihedral_of_odd_card_primeFactors_le {G : Type*
       obtain ⟨q₀, hq₀_eq⟩ := Finset.card_eq_one.mp herase_card
       have hq₀_ne : q₀ ≠ ⟨3, hp_mem⟩ :=
         (Finset.mem_erase.mp (hq₀_eq ▸ Finset.mem_singleton_self q₀)).1
-      have hq₀_prime : q₀.1.Prime := Nat.prime_of_mem_primeFactors q₀.2
-      have hq₀_dvd : q₀.1 ∣ Nat.card G := Nat.dvd_of_mem_primeFactors q₀.2
-      have hq₀_ge5 : 5 ≤ q₀.1 := by
+      have hq₀_prime : q₀.val.Prime := Nat.prime_of_mem_primeFactors q₀.property
+      have hq₀_dvd : q₀.val ∣ Nat.card G := Nat.dvd_of_mem_primeFactors q₀.property
+      have hq₀_ge5 : 5 ≤ q₀.val := by
         by_contra hlt; have := hq₀_prime.two_le
-        interval_cases hqv : q₀.1
+        interval_cases hqv : q₀.val
         · exact hodd.not_two_dvd_nat (hqv ▸ hq₀_dvd)
         · exact hq₀_ne (Subtype.ext hqv)
         · exact absurd hq₀_prime (by decide)
       have hq₀_lo : (5 : ℝ) ^ (-1 / ((5 : ℝ) - 1)) <
           elementOrderProdRatio (P q₀ : Subgroup G) := by
-        have hlo := sylow_cyclic_lower_bound q₀.2 (P q₀)
+        have hlo := sylow_cyclic_lower_bound q₀.property (P q₀)
         rcases eq_or_lt_of_le hq₀_ge5 with h5 | hgt5
-        · have hq5 : (q₀.1 : ℝ) = 5 := by exact_mod_cast h5.symm
+        · have hq5 : (q₀.val : ℝ) = 5 := by exact_mod_cast h5.symm
           simpa only [hq5] using hlo
         · exact (strictMonoOn_rpow_neg_inv_sub_one (Set.mem_Ioi.mpr (by norm_num))
             (Set.mem_Ioi.mpr (by exact_mod_cast hq₀_prime.one_lt))
@@ -1088,9 +1093,9 @@ private lemma isPiGroup_piCore_general {G : Type*} [Group G] (π : Set ℕ) :
     | empty =>
       exact (IsPiGroup.of_bot π G).of_equiv (MulEquiv.subgroupCongr (by simp [supS]))
     | insert k t _ ih =>
-      have : k.1.Normal := k.2.1
-      exact (k.2.2.sup_of_normal_left ih).of_equiv
-        (MulEquiv.subgroupCongr (Finset.sup_insert : supS (insert k t) = k.1 ⊔ supS t).symm)
+      have : k.val.Normal := k.property.1
+      exact (k.property.2.sup_of_normal_left ih).of_equiv
+        (MulEquiv.subgroupCongr (Finset.sup_insert : supS (insert k t) = k.val ⊔ supS t).symm)
   let U : Subgroup G :=
     { carrier := {x : G | ∃ s : Finset S, x ∈ supS s}
       one_mem' := ⟨∅, one_mem _⟩
@@ -1135,7 +1140,7 @@ private lemma comap_piCore_quotient_props {p : ℕ} {K : Type*} [Group K] [Finit
   let πN := QuotientGroup.mk' N
   let U : Subgroup K := Ū.comap πN
   have hNU : N ≤ U := (QuotientGroup.ker_mk' N).symm.le.trans (MonoidHom.ker_le_comap _ _)
-  let φU : U →* Ū := (πN.comp U.subtype).codRestrict Ū fun x ↦ x.2
+  let φU : U →* Ū := (πN.comp U.subtype).codRestrict Ū fun x ↦ x.property
   have hφU_surj : Function.Surjective φU := fun ⟨q, hq⟩ ↦ by
     obtain ⟨x, rfl⟩ := QuotientGroup.mk'_surjective N q; exact ⟨⟨x, hq⟩, rfl⟩
   have hφU_ker : φU.ker = N.subgroupOf U := by
@@ -1356,7 +1361,7 @@ theorem isPNilpotent_two_of_isSupersolvable {G : Type*} [Group G] [Finite G]
         obtain ⟨S⟩ : Nonempty (Sylow 2 U) := inferInstance
         have hcardS : Nat.card S = 2 := by
           rw [S.card_eq_multiplicity, hcardU,
-            Nat.factorization_mul two_ne_zero Nat.card_pos.ne', Finsupp.add_apply,
+            Nat.factorization_mul two_ne_zero Nat.card_pos.ne', add_apply,
             Nat.Prime.factorization_self Nat.prime_two,
             Nat.factorization_eq_zero_of_not_dvd hŪ_odd, add_zero, pow_one]
         have hU_pnil : Group.IsPNilpotent 2 U :=
@@ -1402,11 +1407,11 @@ theorem not_isPNilpotent_dihedral {p : ℕ} (hp : p.Prime) (hp2 : 2 < p) :
   have hx_ord : orderOf (x : DihedralGroup p) = 2 := by rw [Subgroup.orderOf_coe, hx, hcardO]
   have hx_ne1 : (x : DihedralGroup p) ≠ 1 := fun h1 ↦ by rw [h1, orderOf_one] at hx_ord; omega
   have hO_eq : O = Subgroup.zpowers (x : DihedralGroup p) :=
-    (Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr x.2)
+    (Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr x.property)
       (by rw [Nat.card_zpowers, hx_ord, hcardO])).symm
   have hmem_zpow : (DihedralGroup.r 1) * (x : DihedralGroup p) * (DihedralGroup.r 1)⁻¹ ∈
       Subgroup.zpowers (x : DihedralGroup p) :=
-    hO_eq ▸ (Subgroup.instNormalPiCore _ _).conj_mem _ x.2 (DihedralGroup.r 1)
+    hO_eq ▸ (Subgroup.instNormalPiCore _ _).conj_mem _ x.property (DihedralGroup.r 1)
   have hconj_eq : (DihedralGroup.r 1) * (x : DihedralGroup p) * (DihedralGroup.r 1)⁻¹ =
       (x : DihedralGroup p) :=
     ((Subgroup.mem_zpowers_iff_of_orderOf_eq_two hx_ord).mp hmem_zpow).resolve_left fun h1 ↦

@@ -1,5 +1,7 @@
 module
 
+public import TauCeti.GroupTheory.SemidirectProduct
+
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.GroupTheory.QuotientGroup.MulAut
@@ -27,9 +29,8 @@ of $\mathrm{Hol}(G)$ can equal either $\top$ or $\bot$ on nontrivial groups.
 
 ## Main declarations
 
-* `SemidirectProduct.mk_cardinal`, `SemidirectProduct.instFinite`,
-  `SemidirectProduct.instFintype`, `SemidirectProduct.card_fintype`: set-theoretic cardinal,
-  finiteness, and `Fintype` cardinality of semidirect products.
+* `SemidirectProduct.mk_cardinal`, `SemidirectProduct.card_fintype`: set-theoretic cardinal
+  and `Fintype` cardinality of semidirect products.
 * `Holomorph`, `Holomorph.cardinalMk_eq`, `Holomorph.card_eq`, `Holomorph.card_pos`: the group
   holomorph $G \rtimes \mathrm{Aut}(G)$ and its set-theoretic, natural, and finite cardinalities.
 * `Holomorph.instMulAction`, `Holomorph.instFaithfulSMul`, `Holomorph.instIsPretransitive`: the
@@ -109,23 +110,9 @@ theorem mk_cardinal :
 
 end Cardinal
 
-section Finite
-
-variable {N G : Type*} [Group N] [Group G] {φ : G →* MulAut N}
-
-/-- A semidirect product of finite groups is finite. -/
-instance instFinite [Finite N] [Finite G] : Finite (N ⋊[φ] G) :=
-  Finite.of_equiv (N × G) equivProd.symm
-
-end Finite
-
 section Fintype
 
 variable {N G : Type*} [Group N] [Group G] {φ : G →* MulAut N}
-
-/-- Computable `Fintype` structure on a semidirect product of `Fintype` groups. -/
-instance instFintype [Fintype N] [Fintype G] : Fintype (N ⋊[φ] G) :=
-  Fintype.ofEquiv (N × G) equivProd.symm
 
 /-- The `Fintype` cardinality of a semidirect product is the product of the cardinalities of its
 factors. -/
@@ -489,7 +476,7 @@ private def normalizerAut
   left_inv x := by simp
   right_inv y := by simp
   map_mul' x y := by
-    have hnorm := (Subgroup.mem_normalizer_iff.mp π.2 (Equiv.mulLeft x)).mp
+    have hnorm := (Subgroup.mem_normalizer_iff.mp π.property (Equiv.mulLeft x)).mp
       ((mem_leftRegSubgroup_iff _).mpr ⟨x, rfl⟩)
     rcases (mem_leftRegSubgroup_iff _).mp hnorm with ⟨g, hg⟩
     have h1 : g * (π : Equiv.Perm G) 1 = (π : Equiv.Perm G) x := by

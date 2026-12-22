@@ -101,7 +101,7 @@ theorem isLevySigma_phiGlobalWL :
 private lemma realize_phiGlobalWL_of_isTransitiveClass {M : ZFClass.{u}}
     (hM : M.IsTransitiveClass) (x y : M) :
     phiGlobalWL.{u}.Realize Empty.elim ![x, y] ↔
-      ∃ o : Ordinal.{u}, o.toZFSet ∈ M ∧ sOrdSeq o ∈ M ∧ pair x.1 y.1 ∈ sOrder o := by
+      ∃ o : Ordinal.{u}, o.toZFSet ∈ M ∧ sOrdSeq o ∈ M ∧ pair x.val y.val ∈ sOrder o := by
   rw [phiGlobalWL_def, BoundedFormula.realize_ex]
   constructor
   · rintro ⟨ν, hν⟩
@@ -110,11 +110,11 @@ private lemma realize_phiGlobalWL_of_isTransitiveClass {M : ZFClass.{u}}
     have habs := thetaWL_isDelta0.{u}.realize_subtype_iff hM Empty.elim
       (Fin.snoc (Fin.snoc ![x, y] ν) F)
     have hval1 : Subtype.val ∘ (Empty.elim : Empty → M) = Empty.elim := funext fun e ↦ e.elim
-    have hval2 : Subtype.val ∘ Fin.snoc (Fin.snoc ![x, y] ν) F = ![x.1, y.1, ν.1, F.1] :=
+    have hval2 : Subtype.val ∘ Fin.snoc (Fin.snoc ![x, y] ν) F = ![x.val, y.val, ν.val, F.val] :=
       funext fun i ↦ match i with | 0 | 1 | 2 | 3 => rfl
     rw [hval1, hval2, realize_thetaWL_iff] at habs
     obtain ⟨o, hνEq, hFEq, hxy⟩ := sOrdRel_iff.mp (habs.mpr hF)
-    exact ⟨o, hνEq ▸ ν.2, hFEq ▸ F.2, hxy⟩
+    exact ⟨o, hνEq ▸ ν.property, hFEq ▸ F.property, hxy⟩
   · rintro ⟨o, hoM, hFM, hxy⟩
     refine ⟨⟨o.toZFSet, hoM⟩, ?_⟩
     rw [BoundedFormula.realize_ex]
@@ -123,7 +123,7 @@ private lemma realize_phiGlobalWL_of_isTransitiveClass {M : ZFClass.{u}}
       (Fin.snoc (Fin.snoc ![x, y] ⟨o.toZFSet, hoM⟩) ⟨sOrdSeq o, hFM⟩)
     have hval1 : Subtype.val ∘ (Empty.elim : Empty → M) = Empty.elim := funext fun e ↦ e.elim
     have hval2 : Subtype.val ∘ Fin.snoc (Fin.snoc ![x, y] ⟨o.toZFSet, hoM⟩) ⟨sOrdSeq o, hFM⟩ =
-        ![x.1, y.1, o.toZFSet, sOrdSeq o] :=
+        ![x.val, y.val, o.toZFSet, sOrdSeq o] :=
       funext fun i ↦ match i with | 0 | 1 | 2 | 3 => rfl
     rw [hval1, hval2, realize_thetaWL_iff] at habs
     exact habs.mp (sOrdRel_iff.mpr ⟨o, rfl, rfl, hxy⟩)
@@ -132,7 +132,7 @@ private lemma realize_phiGlobalWL_of_isTransitiveClass {M : ZFClass.{u}}
 for some (equivalently any sufficiently large) ordinal `ν`. -/
 theorem realize_phiGlobalWL_constructibleClass_iff (x y : constructibleClass.{u}) :
     phiGlobalWL.{u}.Realize Empty.elim ![x, y] ↔
-      ∃ o : Ordinal.{u}, pair x.1 y.1 ∈ sOrder o := by
+      ∃ o : Ordinal.{u}, pair x.val y.val ∈ sOrder o := by
   rw [realize_phiGlobalWL_of_isTransitiveClass isInnerModel_constructibleClass.isTransitiveClass]
   exact ⟨fun ⟨o, _, _, h⟩ ↦ ⟨o, h⟩, fun ⟨o, h⟩ ↦
     ⟨o, isInnerModel_constructibleClass.toZFSet_mem o,
@@ -140,8 +140,8 @@ theorem realize_phiGlobalWL_constructibleClass_iff (x y : constructibleClass.{u}
 
 /-- Exact stage characterization of `phiGlobalWL` on `constructibleClass` inside any `sStage ν`. -/
 theorem realize_phiGlobalWL_iff_mem_sOrder {ν : Ordinal.{u}} {x y : constructibleClass.{u}}
-    (hy : y.1 ∈ sStage ν) :
-    phiGlobalWL.{u}.Realize Empty.elim ![x, y] ↔ pair x.1 y.1 ∈ sOrder ν := by
+    (hy : y.val ∈ sStage ν) :
+    phiGlobalWL.{u}.Realize Empty.elim ![x, y] ↔ pair x.val y.val ∈ sOrder ν := by
   rw [realize_phiGlobalWL_constructibleClass_iff]
   constructor
   · rintro ⟨o, ho⟩
@@ -154,11 +154,11 @@ precisely `sOrder (ω * α)`. -/
 theorem realize_phiGlobalWL_jensen_iff {α : Ordinal.{u}} (hα : 0 < α)
     (x y : (jensen α : ZFClass.{u})) :
     phiGlobalWL.{u}.Realize Empty.elim ![x, y] ↔
-      pair x.1 y.1 ∈ sOrder (Ordinal.omega0 * α) := by
+      pair x.val y.val ∈ sOrder (Ordinal.omega0 * α) := by
   have htr : ZFClass.IsTransitiveClass (jensen α : ZFClass.{u}) :=
     ZFClass.isTransitiveClass_coe_iff.mpr (isTransitive_jensen α)
-  have hyS : y.1 ∈ sStage (Ordinal.omega0 * α) :=
-    (ZFSet.ext_iff.mp (sStage_omega0_mul α) y.1).mpr y.2
+  have hyS : y.val ∈ sStage (Ordinal.omega0 * α) :=
+    (ZFSet.ext_iff.mp (sStage_omega0_mul α) y.val).mpr y.property
   rw [realize_phiGlobalWL_of_isTransitiveClass htr]
   constructor
   · rintro ⟨o, _, _, ho⟩
@@ -191,40 +191,40 @@ theorem isWellOrder_phiGlobalWL_constructibleClass :
   have hwf : WellFounded R := by
     rw [WellFounded.wellFounded_iff_has_min]
     intro S ⟨a, haS⟩
-    obtain ⟨ν, haν⟩ := exists_sStage_of_mem_constructibleClass a.2
+    obtain ⟨ν, haν⟩ := exists_sStage_of_mem_constructibleClass a.property
     let T : Set (sStage ν) :=
-      {z | ∃ h : z.1 ∈ constructibleClass.{u}, (⟨z.1, h⟩ : constructibleClass.{u}) ∈ S}
-    have hTne : T.Nonempty := ⟨⟨a.1, haν⟩, a.2, haS⟩
+      {z | ∃ h : z.val ∈ constructibleClass.{u}, (⟨z.val, h⟩ : constructibleClass.{u}) ∈ S}
+    have hTne : T.Nonempty := ⟨⟨a.val, haν⟩, a.property, haS⟩
     obtain ⟨m, hmT, hmin⟩ := (isWellOrder_sOrder ν).wf.has_min T hTne
     obtain ⟨hmL, hmS⟩ := hmT
-    refine ⟨⟨m.1, hmL⟩, hmS, fun y hyS hyR ↦ ?_⟩
-    obtain ⟨μ, hμ⟩ := exists_sStage_of_mem_constructibleClass y.2
+    refine ⟨⟨m.val, hmL⟩, hmS, fun y hyS hyR ↦ ?_⟩
+    obtain ⟨μ, hμ⟩ := exists_sStage_of_mem_constructibleClass y.property
     let θ := max ν μ
-    have hmθ : m.1 ∈ sStage θ := sStage_subset_of_le (le_max_left _ _) m.2
-    have hpairθ : pair y.1 m.1 ∈ sOrder θ :=
+    have hmθ : m.val ∈ sStage θ := sStage_subset_of_le (le_max_left _ _) m.property
+    have hpairθ : pair y.val m.val ∈ sOrder θ :=
       (realize_phiGlobalWL_iff_mem_sOrder hmθ).mp hyR
-    have hyν : y.1 ∈ sStage ν := (sStage_initSeg_sOrder (le_max_left ν μ) m.2 hpairθ).1
-    have hpairν : pair y.1 m.1 ∈ sOrder ν :=
-      (realize_phiGlobalWL_iff_mem_sOrder m.2).mp hyR
-    exact hmin ⟨y.1, hyν⟩ ⟨y.2, hyS⟩ hpairν
+    have hyν : y.val ∈ sStage ν := (sStage_initSeg_sOrder (le_max_left ν μ) m.property hpairθ).1
+    have hpairν : pair y.val m.val ∈ sOrder ν :=
+      (realize_phiGlobalWL_iff_mem_sOrder m.property).mp hyR
+    exact hmin ⟨y.val, hyν⟩ ⟨y.property, hyS⟩ hpairν
   refine @IsWellOrder.mk _ _ ⟨fun x y hxy hyx ↦ ?_⟩ hwf
-  obtain ⟨ν₁, h₁⟩ := exists_sStage_of_mem_constructibleClass x.2
-  obtain ⟨ν₂, h₂⟩ := exists_sStage_of_mem_constructibleClass y.2
+  obtain ⟨ν₁, h₁⟩ := exists_sStage_of_mem_constructibleClass x.property
+  obtain ⟨ν₂, h₂⟩ := exists_sStage_of_mem_constructibleClass y.property
   let ν := max ν₁ ν₂
-  have hxν : x.1 ∈ sStage ν := sStage_subset_of_le (le_max_left _ _) h₁
-  have hyν : y.1 ∈ sStage ν := sStage_subset_of_le (le_max_right _ _) h₂
-  have hEq := (isWellOrder_sOrder ν).trichotomous ⟨x.1, hxν⟩ ⟨y.1, hyν⟩
+  have hxν : x.val ∈ sStage ν := sStage_subset_of_le (le_max_left _ _) h₁
+  have hyν : y.val ∈ sStage ν := sStage_subset_of_le (le_max_right _ _) h₂
+  have hEq := (isWellOrder_sOrder ν).trichotomous ⟨x.val, hxν⟩ ⟨y.val, hyν⟩
     (fun h ↦ hxy ((realize_phiGlobalWL_iff_mem_sOrder hyν).mpr h))
     (fun h ↦ hyx ((realize_phiGlobalWL_iff_mem_sOrder hxν).mpr h))
   exact Subtype.ext (Subtype.mk.inj hEq)
 
 /-- Every Jensen level `jensen α` is an initial segment of `phiGlobalWL`. -/
 theorem initSeg_jensen_phiGlobalWL (α : Ordinal.{u}) (y : constructibleClass.{u})
-    (hy : y.1 ∈ jensen α) (x : constructibleClass.{u})
-    (hxy : phiGlobalWL.{u}.Realize Empty.elim ![x, y]) : x.1 ∈ jensen α := by
+    (hy : y.val ∈ jensen α) (x : constructibleClass.{u})
+    (hxy : phiGlobalWL.{u}.Realize Empty.elim ![x, y]) : x.val ∈ jensen α := by
   obtain ⟨ν, hν⟩ := (realize_phiGlobalWL_constructibleClass_iff x y).mp hxy
-  have hyS : y.1 ∈ sStage (Ordinal.omega0 * α) := sStage_omega0_mul α ▸ hy
-  have hpair : pair x.1 y.1 ∈ sOrder (max (Ordinal.omega0 * α) ν) :=
+  have hyS : y.val ∈ sStage (Ordinal.omega0 * α) := sStage_omega0_mul α ▸ hy
+  have hpair : pair x.val y.val ∈ sOrder (max (Ordinal.omega0 * α) ν) :=
     sOrder_subset_of_le (le_max_right _ _) hν
   exact sStage_omega0_mul α ▸ (sStage_initSeg_sOrder (le_max_left _ _) hyS hpair).1
 
@@ -242,14 +242,14 @@ private lemma ordinal_type_eq_ord_of_card_and_initSeg {α : Type u} {r : α → 
 private lemma restrict_phiGlobalWL_isWellOrder (A : ZFSet.{u})
     (hsub : ∀ x ∈ A, x ∈ constructibleClass.{u}) :
     let r : Shrink.{u} A → Shrink.{u} A → Prop := fun s₁ s₂ ↦
-      ∃ h₁ : ((equivShrink.{u} A).symm s₁).1 ∈ constructibleClass.{u},
-      ∃ h₂ : ((equivShrink.{u} A).symm s₂).1 ∈ constructibleClass.{u},
+      ∃ h₁ : ((equivShrink.{u} A).symm s₁).val ∈ constructibleClass.{u},
+      ∃ h₂ : ((equivShrink.{u} A).symm s₂).val ∈ constructibleClass.{u},
         phiGlobalWL.{u}.Realize Empty.elim
           ![(⟨_, h₁⟩ : constructibleClass.{u}), (⟨_, h₂⟩ : constructibleClass.{u})]
     IsWellOrder (Shrink.{u} A) r := by
   intro r
   let f : Shrink.{u} A → constructibleClass.{u} :=
-    fun s ↦ ⟨((equivShrink.{u} A).symm s).1, hsub _ ((equivShrink.{u} A).symm s).2⟩
+    fun s ↦ ⟨((equivShrink.{u} A).symm s).val, hsub _ ((equivShrink.{u} A).symm s).property⟩
   have hf_inj : Function.Injective f := fun s₁ s₂ heq ↦
     (equivShrink.{u} A).symm.injective (Subtype.ext (Subtype.mk.inj heq))
   have hr_iff : ∀ s₁ s₂, r s₁ s₂ ↔ phiGlobalWL.{u}.Realize Empty.elim ![f s₁, f s₂] :=
@@ -266,16 +266,16 @@ theorem ordType_jensen_one_phiGlobalWL :
       (_ : IsWellOrder (Shrink.{u} (jensen 1)) r),
       (∀ s₁ s₂ : Shrink.{u} (jensen 1),
         r s₁ s₂ ↔
-          ∃ h₁ : ((equivShrink.{u} (jensen 1)).symm s₁).1 ∈ constructibleClass.{u},
-          ∃ h₂ : ((equivShrink.{u} (jensen 1)).symm s₂).1 ∈ constructibleClass.{u},
+          ∃ h₁ : ((equivShrink.{u} (jensen 1)).symm s₁).val ∈ constructibleClass.{u},
+          ∃ h₂ : ((equivShrink.{u} (jensen 1)).symm s₂).val ∈ constructibleClass.{u},
             phiGlobalWL.{u}.Realize Empty.elim
               ![(⟨_, h₁⟩ : constructibleClass.{u}), (⟨_, h₂⟩ : constructibleClass.{u})]) ∧
       Ordinal.type r = Ordinal.omega0 := by
   have hsub : ∀ x ∈ jensen (1 : Ordinal.{u}), x ∈ constructibleClass.{u} := fun x hx ↦
     constructibleClass_eq_jensenClass_aux.symm ▸ mem_jensenClass_iff.mpr ⟨1, hx⟩
   let r : Shrink.{u} (jensen 1) → Shrink.{u} (jensen 1) → Prop := fun s₁ s₂ ↦
-    ∃ h₁ : ((equivShrink.{u} (jensen 1)).symm s₁).1 ∈ constructibleClass.{u},
-    ∃ h₂ : ((equivShrink.{u} (jensen 1)).symm s₂).1 ∈ constructibleClass.{u},
+    ∃ h₁ : ((equivShrink.{u} (jensen 1)).symm s₁).val ∈ constructibleClass.{u},
+    ∃ h₂ : ((equivShrink.{u} (jensen 1)).symm s₂).val ∈ constructibleClass.{u},
       phiGlobalWL.{u}.Realize Empty.elim
         ![(⟨_, h₁⟩ : constructibleClass.{u}), (⟨_, h₂⟩ : constructibleClass.{u})]
   have hwo : IsWellOrder (Shrink.{u} (jensen 1)) r :=
@@ -288,21 +288,21 @@ theorem ordType_jensen_one_phiGlobalWL :
     exact le_max_left _ _
   · intro a
     let a0 := (equivShrink.{u} (jensen 1)).symm a
-    have haS : a0.1 ∈ sStage Ordinal.omega0 := by
+    have haS : a0.val ∈ sStage Ordinal.omega0 := by
       have h1 : sStage Ordinal.omega0 = jensen (1 : Ordinal.{u}) := by
         simpa [mul_one] using sStage_omega0_mul (1 : Ordinal.{u})
-      exact (ZFSet.ext_iff.mp h1 a0.1).mpr a0.2
+      exact (ZFSet.ext_iff.mp h1 a0.val).mpr a0.property
     rw [sStage_of_isSuccLimit Ordinal.isSuccLimit_omega0, mem_iUnion] at haS
     obtain ⟨⟨ν, hνω⟩, haν⟩ := haS
     obtain ⟨n, rfl⟩ := Ordinal.lt_omega0.mp hνω
     have hmem : ∀ x : Shrink.{u} (jensen 1), r x a →
-        ((equivShrink.{u} (jensen 1)).symm x).1 ∈ sStage (n : Ordinal.{u}) := by
+        ((equivShrink.{u} (jensen 1)).symm x).val ∈ sStage (n : Ordinal.{u}) := by
       rintro x ⟨h1, h2, hreal⟩
       obtain ⟨μ, hμ⟩ := (realize_phiGlobalWL_constructibleClass_iff _ _).mp hreal
       exact (sStage_initSeg_sOrder (le_max_left (n : Ordinal.{u}) μ) haν
         (sOrder_subset_of_le (le_max_right _ _) hμ)).1
     let g : {x : Shrink.{u} (jensen 1) | r x a} → Shrink.{u} (sStage (n : Ordinal.{u})) :=
-      fun x ↦ equivShrink.{u} (sStage (n : Ordinal.{u})) ⟨_, hmem x.1 x.2⟩
+      fun x ↦ equivShrink.{u} (sStage (n : Ordinal.{u})) ⟨_, hmem x.val x.property⟩
     have hginj : Function.Injective g := fun ⟨x₁, _⟩ ⟨x₂, _⟩ heq ↦ by
       apply Subtype.ext
       have h1 := (equivShrink.{u} (sStage (n : Ordinal.{u}))).injective heq
@@ -318,16 +318,16 @@ theorem ordType_jensen_card_phiGlobalWL {κ : Cardinal.{u}} (hκ : ℵ₀ < κ) 
       (_ : IsWellOrder (Shrink.{u} (jensen κ.ord)) r),
       (∀ s₁ s₂ : Shrink.{u} (jensen κ.ord),
         r s₁ s₂ ↔
-          ∃ h₁ : ((equivShrink.{u} (jensen κ.ord)).symm s₁).1 ∈ constructibleClass.{u},
-          ∃ h₂ : ((equivShrink.{u} (jensen κ.ord)).symm s₂).1 ∈ constructibleClass.{u},
+          ∃ h₁ : ((equivShrink.{u} (jensen κ.ord)).symm s₁).val ∈ constructibleClass.{u},
+          ∃ h₂ : ((equivShrink.{u} (jensen κ.ord)).symm s₂).val ∈ constructibleClass.{u},
             phiGlobalWL.{u}.Realize Empty.elim
               ![(⟨_, h₁⟩ : constructibleClass.{u}), (⟨_, h₂⟩ : constructibleClass.{u})]) ∧
       Ordinal.type r = κ.ord := by
   have hsub : ∀ x ∈ jensen κ.ord, x ∈ constructibleClass.{u} := fun x hx ↦
     constructibleClass_eq_jensenClass_aux.symm ▸ mem_jensenClass_iff.mpr ⟨κ.ord, hx⟩
   let r : Shrink.{u} (jensen κ.ord) → Shrink.{u} (jensen κ.ord) → Prop := fun s₁ s₂ ↦
-    ∃ h₁ : ((equivShrink.{u} (jensen κ.ord)).symm s₁).1 ∈ constructibleClass.{u},
-    ∃ h₂ : ((equivShrink.{u} (jensen κ.ord)).symm s₂).1 ∈ constructibleClass.{u},
+    ∃ h₁ : ((equivShrink.{u} (jensen κ.ord)).symm s₁).val ∈ constructibleClass.{u},
+    ∃ h₂ : ((equivShrink.{u} (jensen κ.ord)).symm s₂).val ∈ constructibleClass.{u},
       phiGlobalWL.{u}.Realize Empty.elim
         ![(⟨_, h₁⟩ : constructibleClass.{u}), (⟨_, h₂⟩ : constructibleClass.{u})]
   have hwo : IsWellOrder (Shrink.{u} (jensen κ.ord)) r :=
@@ -340,15 +340,15 @@ theorem ordType_jensen_card_phiGlobalWL {κ : Cardinal.{u}} (hκ : ℵ₀ < κ) 
   · intro a
     let a0 := (equivShrink.{u} (jensen κ.ord)).symm a
     have hlim : IsSuccLimit κ.ord := Cardinal.isSuccLimit_ord hκ.le
-    have haU : a0.1 ∈ ⋃ β : Set.Iio κ.ord, jensen β.1 :=
-      (ZFSet.ext_iff.mp (jensen_of_isSuccLimit hlim) a0.1).mp a0.2
+    have haU : a0.val ∈ ⋃ β : Set.Iio κ.ord, jensen β.val :=
+      (ZFSet.ext_iff.mp (jensen_of_isSuccLimit hlim) a0.val).mp a0.property
     obtain ⟨⟨β, hβ⟩, haβ⟩ := mem_iUnion.mp haU
     have hmem : ∀ x : Shrink.{u} (jensen κ.ord), r x a →
-        ((equivShrink.{u} (jensen κ.ord)).symm x).1 ∈ jensen β := by
+        ((equivShrink.{u} (jensen κ.ord)).symm x).val ∈ jensen β := by
       rintro x ⟨h1, h2, hreal⟩
-      exact initSeg_jensen_phiGlobalWL β ⟨a0.1, h2⟩ haβ ⟨_, h1⟩ hreal
+      exact initSeg_jensen_phiGlobalWL β ⟨a0.val, h2⟩ haβ ⟨_, h1⟩ hreal
     let g : {x : Shrink.{u} (jensen κ.ord) | r x a} → Shrink.{u} (jensen β) :=
-      fun x ↦ equivShrink.{u} (jensen β) ⟨_, hmem x.1 x.2⟩
+      fun x ↦ equivShrink.{u} (jensen β) ⟨_, hmem x.val x.property⟩
     have hginj : Function.Injective g := fun ⟨x₁, _⟩ ⟨x₂, _⟩ heq ↦ by
       apply Subtype.ext
       have h1 := (equivShrink.{u} (jensen β)).injective heq
@@ -398,15 +398,15 @@ theorem satisfiesChoice_constructibleClass : constructibleClass.{u}.SatisfiesCho
       have hae : a = ∅ := ZFSet.ext fun z ↦
         ⟨fun hz ↦ (h z hz).elim, fun hz ↦ (notMem_empty z hz).elim⟩
       exact hne (hae ▸ ha)
-    let T : Set (sStage ν) := {z | z.1 ∈ a}
+    let T : Set (sStage ν) := {z | z.val ∈ a}
     obtain ⟨y₀, hy₀a⟩ := hane
     have hTne : T.Nonempty := ⟨⟨y₀, htransS.mem_trans hy₀a haS⟩, hy₀a⟩
     obtain ⟨m, hma, hmin⟩ := hwo.wf.has_min T hTne
-    refine ⟨m.1, ?_, fun y' hy' ↦ ?_⟩
+    refine ⟨m.val, ?_, fun y' hy' ↦ ?_⟩
     · refine mem_sep.mpr ⟨pair_mem_prod.mpr ⟨ha, mem_sUnion.mpr ⟨a, ha, hma⟩⟩,
-        a, m.1, rfl, hma, fun z hza hne' ↦ ?_⟩
+        a, m.val, rfl, hma, fun z hza hne' ↦ ?_⟩
       by_contra hnot
-      have hgt : pair z m.1 ∈ sOrder ν := by
+      have hgt : pair z m.val ∈ sOrder ν := by
         by_contra hnot2
         have hEq := hwo.trichotomous m ⟨z, htransS.mem_trans hza haS⟩ hnot hnot2
         exact hne' (Subtype.mk.inj hEq).symm
@@ -414,7 +414,7 @@ theorem satisfiesChoice_constructibleClass : constructibleClass.{u}.SatisfiesCho
     · obtain ⟨_, a', y'', hEq, hy'a, hleast⟩ := mem_sep.mp hy'
       obtain ⟨rfl, rfl⟩ := pair_injective hEq
       by_contra hne'
-      exact hmin ⟨y', htransS.mem_trans hy'a haS⟩ hy'a (hleast m.1 hma (Ne.symm hne'))
+      exact hmin ⟨y', htransS.mem_trans hy'a haS⟩ hy'a (hleast m.val hma (Ne.symm hne'))
   · obtain ⟨_, a', y', hEq, hy'a, _⟩ := mem_sep.mp hp
     obtain ⟨rfl, rfl⟩ := pair_injective hEq
     exact hy'a
@@ -479,7 +479,7 @@ private lemma realize_inSStage_all_iff {M : ZFClass.{u}} (hM : M.IsInnerModel) :
       (Fin.snoc (Fin.snoc (Fin.snoc Fin.elim0 ⟨x, hxM⟩) ν) F)
     have hval1 : Subtype.val ∘ (Empty.elim : Empty → M) = Empty.elim := funext fun e ↦ e.elim
     have hval2 : Subtype.val ∘ Fin.snoc (Fin.snoc (Fin.snoc Fin.elim0 ⟨x, hxM⟩) ν) F =
-        ![x, ν.1, F.1] := funext fun i ↦ match i with | 0 | 1 | 2 => rfl
+        ![x, ν.val, F.val] := funext fun i ↦ match i with | 0 | 1 | 2 => rfl
     rw [hval1, hval2, realize_thetaVL_iff] at habs
     obtain ⟨o, _, _, hxs⟩ := inSStage_iff.mp (habs.mpr hF)
     rw [constructibleClass_eq_jensenClass_aux, mem_jensenClass_iff]
@@ -489,7 +489,7 @@ private lemma realize_inSStage_all_iff {M : ZFClass.{u}} (hM : M.IsInnerModel) :
       simpa [Order.succ_eq_add_one] using (Ordinal.lt_mul_succ_div o Ordinal.omega0_pos.ne').le
     exact sStage_subset_of_le hle hxs
   · intro hsub x
-    obtain ⟨o, hxo⟩ := exists_sStage_of_mem_constructibleClass (hsub x.1 x.2)
+    obtain ⟨o, hxo⟩ := exists_sStage_of_mem_constructibleClass (hsub x.val x.property)
     rw [BoundedFormula.realize_ex]
     refine ⟨⟨o.toZFSet, hM.toZFSet_mem o⟩, ?_⟩
     rw [BoundedFormula.realize_ex]
@@ -500,7 +500,7 @@ private lemma realize_inSStage_all_iff {M : ZFClass.{u}} (hM : M.IsInnerModel) :
     have hval1 : Subtype.val ∘ (Empty.elim : Empty → M) = Empty.elim := funext fun e ↦ e.elim
     have hval2 : Subtype.val ∘ Fin.snoc (Fin.snoc (Fin.snoc Fin.elim0 x)
         ⟨o.toZFSet, hM.toZFSet_mem o⟩) ⟨sOrdSeq o, sOrdSeq_mem_of_isInnerModel hM o⟩ =
-        ![x.1, o.toZFSet, sOrdSeq o] := funext fun i ↦ match i with | 0 | 1 | 2 => rfl
+        ![x.val, o.toZFSet, sOrdSeq o] := funext fun i ↦ match i with | 0 | 1 | 2 => rfl
     rw [hval1, hval2, realize_thetaVL_iff] at habs
     exact habs.mp (inSStage_iff.mpr ⟨o, rfl, rfl, hxo⟩)
 

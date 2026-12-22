@@ -32,6 +32,11 @@ formula via bivariate lattice-path generating series in `MvPowerSeries (Fin 2) �
   `YoungDiagram.mul_posetWienerSum_boxDiagram`, `YoungDiagram.cast_posetWienerSum_boxDiagram`,
   `YoungDiagram.cast_orderedWienerSum_hasse_boxDiagram`: exact binomial Wiener index formulas and
   concrete small-rectangle witnesses.
+
+## References
+
+* Rebecca Bourn, William Q. Erickson, *Palindromicity of the numerator of a statistical
+  generating function*, arXiv:2307.02652 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -106,7 +111,7 @@ private lemma evenSeries_one :
   ext d; rw [MvPowerSeries.coeff_one]
   by_cases hd : d = 0
   · subst hd
-    simp only [evenSeries, MvPowerSeries.coeff_apply, Finsupp.coe_zero, Pi.zero_apply,
+    simp only [evenSeries, MvPowerSeries.coeff_apply, FunLike.coe_zero, Pi.zero_apply,
       Nat.zero_mod, ↓reduceIte, Nat.zero_div, and_self]
   · have hne : d 0 ≠ 0 ∨ d 1 ≠ 0 := by
       by_contra! h0; exact hd (Finsupp.ext fun i ↦ by fin_cases i <;> simp [h0.1, h0.2])
@@ -701,7 +706,7 @@ private lemma one_sub_add_sq_mul_seriesQs (s : ℚ) :
   · by_cases hz : d 0 + d 1 = 0
     · have hd0 : d = 0 := by ext i; fin_cases i <;> simp <;> omega
       subst hd0
-      simp only [seriesQs, MvPowerSeries.coeff_apply, Finsupp.coe_zero, Pi.zero_apply,
+      simp only [seriesQs, MvPowerSeries.coeff_apply, FunLike.coe_zero, Pi.zero_apply,
         Nat.zero_add, Nat.zero_mod, ↓reduceIte, pow_zero, Nat.choose_self, Nat.cast_one,
         mul_one, Nat.reduceLeDiff, and_self, sub_zero]
     · have hne0 : d ≠ 0 := fun h0 ↦ hz (by subst h0; simp)

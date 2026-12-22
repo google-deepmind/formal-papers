@@ -63,6 +63,11 @@ exponent $\frac{2d}{d + 1}$, and Figiel's Rademacher projection inequality:
   `BooleanFunction.not_forall_sum_rpow_fourierCoeff_le_sharp_without_degree`,
   `BooleanFunction.not_exists_const_forall_sum_rpow_fourierCoeff_le_of_lt_bhExponent`:
   non-vacuity, lower bound on $B_2$, degree-hypothesis sharpness, and exponent optimality.
+
+## References
+
+* Alexandros Eskenazis, Haonan Zhang, *Approximation of polynomials from Walsh tail spaces*,
+  arXiv:2311.09021 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -303,11 +308,11 @@ private lemma card_injective_image_eq {k n : ℕ} {S : Finset (Fin n)} (hS : S.c
         (Equiv.ofBijective iS ((Fintype.bijective_iff_injective_and_card iS).mpr
           ⟨fun _ _ hab ↦ hm.1 (congrArg Subtype.val hab), by simp [Fintype.card_coe, hS]⟩)).trans eS
       invFun := fun π ↦
-        let i : Fin k → Fin n := fun r ↦ (eS.symm (π r)).1
+        let i : Fin k → Fin n := fun r ↦ (eS.symm (π r)).val
         ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           fun _ _ hab ↦ π.injective (eS.symm.injective (Subtype.ext hab)),
           by ext j; simp only [Finset.mem_image, Finset.mem_univ, true_and, i]
-             exact ⟨fun ⟨r, hr⟩ ↦ hr ▸ (eS.symm (π r)).2,
+             exact ⟨fun ⟨r, hr⟩ ↦ hr ▸ (eS.symm (π r)).property,
                fun hj ↦ ⟨π.symm (eS ⟨j, hj⟩), by simp⟩⟩⟩⟩
       left_inv := fun _ ↦ by ext r; simp [eS]
       right_inv := fun _ ↦ by ext r; simp [eS] }
@@ -404,7 +409,7 @@ private lemma card_filter_bijective_fin (k : ℕ) :
     ((Finset.univ : Finset (Fin k → Fin k)).filter Function.Bijective).card = k.factorial := by
   let S := (Finset.univ : Finset (Fin k → Fin k)).filter Function.Bijective
   let e : {s : Fin k → Fin k // s ∈ S} ≃ Equiv.Perm (Fin k) :=
-    ⟨fun s ↦ Equiv.ofBijective s.1 (Finset.mem_filter.mp s.2).2,
+    ⟨fun s ↦ Equiv.ofBijective s.val (Finset.mem_filter.mp s.property).2,
      fun π ↦ ⟨π, Finset.mem_filter.mpr ⟨Finset.mem_univ _, π.bijective⟩⟩,
      fun _ ↦ Subtype.ext rfl, fun _ ↦ Equiv.ext fun _ ↦ rfl⟩
   rw [← Fintype.card_coe S, Fintype.card_congr e, Fintype.card_perm, Fintype.card_fin]
@@ -927,7 +932,7 @@ theorem one_le_discreteBohnenblustHilleConst {d : ℕ} (hd : 1 ≤ d) :
       dsimp [f1]; rw [fourierCoeff_const]
       by_cases hS : S = ∅
       · subst hS; simp
-      · simp [Finset.nonempty_iff_ne_empty.mpr hS, hS, Real.zero_rpow hp0.ne']
+      · simp [Finset.ne_empty_iff_nonempty.mp hS, hS, Real.zero_rpow hp0.ne']
     simp_rw [hterm]; simp [Real.one_rpow]
   have h1 := hC.2 le_rfl f1 (hasFourierDegreeLE_const d 1)
   rwa [hf1_sum, hf1_norm, mul_one] at h1
@@ -1160,12 +1165,12 @@ private def hadamardQuadTensor (x : Ω[Fin 4]) : ℝ :=
 
 private def splitFin4Equiv : Ω[Fin 4] ≃ Ω[Fin 2] × Ω[Fin 2] where
   toFun x := (fun i ↦ x (Fin.castAdd 2 i), fun i ↦ x (Fin.natAdd 2 i))
-  invFun p j := if hj : j.1 < 2 then p.1 ⟨j.1, hj⟩ else p.2 ⟨j.1 - 2, by omega⟩
+  invFun p j := if hj : j.val < 2 then p.1 ⟨j.val, hj⟩ else p.2 ⟨j.val - 2, by omega⟩
   left_inv x := funext fun j ↦ by
     dsimp; split_ifs with hj
     · exact congrArg x (Fin.ext rfl)
     · exact congrArg x (Fin.ext (by simp; omega))
-  right_inv p := Prod.ext (funext fun i ↦ by dsimp; simp [i.2])
+  right_inv p := Prod.ext (funext fun i ↦ by dsimp; simp [i.isLt])
     (funext fun i ↦ by dsimp; split_ifs with hi <;> simp at hi <;> [omega; simp])
 
 private lemma abs_fourierCoeff_hadamardQuadTensor (S : Finset (Fin 4)) :
@@ -1181,19 +1186,19 @@ private lemma abs_fourierCoeff_hadamardQuadTensor (S : Finset (Fin 4)) :
       simp only [Finset.mem_union, Finset.mem_map, Finset.mem_filter, Finset.mem_univ,
         true_and, A, B]
       refine ⟨fun hk ↦ ?_, ?_⟩
-      · by_cases hk2 : k.1 < 2
-        · have hkeq : embL ⟨k.1, hk2⟩ = k := Fin.ext rfl
-          exact Or.inl ⟨⟨k.1, hk2⟩, by rw [hkeq]; exact hk, hkeq⟩
-        · have hkeq : embR ⟨k.1 - 2, by omega⟩ = k := by
-            refine Fin.ext ?_; change 2 + (k.1 - 2) = k.1; omega
-          exact Or.inr ⟨⟨k.1 - 2, by omega⟩, by rw [hkeq]; exact hk, hkeq⟩
+      · by_cases hk2 : k.val < 2
+        · have hkeq : embL ⟨k.val, hk2⟩ = k := Fin.ext rfl
+          exact Or.inl ⟨⟨k.val, hk2⟩, by rw [hkeq]; exact hk, hkeq⟩
+        · have hkeq : embR ⟨k.val - 2, by omega⟩ = k := by
+            refine Fin.ext ?_; change 2 + (k.val - 2) = k.val; omega
+          exact Or.inr ⟨⟨k.val - 2, by omega⟩, by rw [hkeq]; exact hk, hkeq⟩
       · rintro (⟨i, hi, rfl⟩ | ⟨i, hi, rfl⟩) <;> assumption
     have hdisj : Disjoint (A.map embL) (B.map embR) := by
       rw [Finset.disjoint_left]; intro k hkA hkB
       obtain ⟨i, _, hi⟩ := Finset.mem_map.mp hkA
       obtain ⟨j, _, hj⟩ := Finset.mem_map.mp hkB
-      have h1 : (embL i).1 < 2 := i.2
-      have h2 : 2 ≤ (embR j).1 := by change 2 ≤ 2 + j.1; omega
+      have h1 : (embL i).val < 2 := i.isLt
+      have h2 : 2 ≤ (embR j).val := by change 2 ≤ 2 + j.val; omega
       omega
     conv_lhs => rw [hS]
     rw [walshChar_def, Finset.prod_union hdisj, Finset.prod_map, Finset.prod_map]; rfl

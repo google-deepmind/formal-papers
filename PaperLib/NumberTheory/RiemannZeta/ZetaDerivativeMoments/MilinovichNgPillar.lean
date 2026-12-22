@@ -15,14 +15,16 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
 
 /-!
 # Milinovich–Ng Stationary-Phase Integral and Off-Diagonal Zero-Moment Pillars
 
 This module proves the stationary-phase saddle-point calculus and Milinovich and Ng's oscillatory
 Mellin integral estimate `milinovich_ng_stationary_phase_integral` under standard Lean axioms (using
-the Stirling, van der Corput, and Cahen–Mellin analytic estimates in
-`PaperLib.NumberTheory.RiemannZeta.ZetaDerivativeMoments.StationaryPhaseIntegral`), declares
+the Stirling and van der Corput analytic estimates in
+`PaperLib.NumberTheory.RiemannZeta.ZetaDerivativeMoments.StationaryPhaseIntegral` and TauCeti's
+exponential Mellin inversion), declares
 Milinovich and Ng's conditional off-diagonal zero-moment asymptotic for `deriv riemannZeta` as a
 canonical `PaperLib` `megatheorem`, derives Gonek's first discrete derivative moment asymptotic
 `∑_{0 < Im ρ ≤ T} m_ρ ζ'(ρ) = (T / (4 π)) (log T)^2 + O(T log T)` as a `@[megatheorem_corollary]`,
@@ -94,6 +96,8 @@ Three subtleties from the literature statements are made explicit so that every 
   *Invent. Math.* 75 (1), 123–141, Lemma 2.
 * M. B. Milinovich and N. Ng (2014), "Lower bounds for moments of `ζ'(ρ)`",
   *Int. Math. Res. Not. IMRN* (12), 3190–3216, Lemma 5.2 and Proposition 5.3.
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -288,75 +292,18 @@ private lemma norm_dampedGammaMellin_exp_le {r ε σ t : ℝ} (hr : 0 < r) (hε 
     exact inv_anti₀ (Real.rpow_pos_of_pos hr σ) (Real.rpow_le_rpow hr.le hr_le hσ)
   exact mul_le_mul_of_nonneg_right hpow_le (Real.exp_nonneg _)
 
-private lemma integrable_dampedGammaMellin_vertical {r ε σ : ℝ} (hr : 0 < r) (hε : 0 < ε)
+private lemma integrable_dampedGammaMellin_vertical {r ε σ : ℝ} (_hr : 0 < r) (hε : 0 < ε)
     (hσ : σ ∈ Set.Icc (1 / 4 : ℝ) 2) :
     Integrable (fun t : ℝ ↦ dampedGammaMellin r ε ((σ : ℂ) + (t : ℂ) * Complex.I)) := by
-  obtain ⟨_, _, _, _, _, hα_pos, hα_lt, _⟩ := dampedGammaMellin_param_props hr hε
-  set α : ℝ := Real.arctan (ε / (2 * Real.pi * r))
-  set θ₀ : ℝ := Real.pi / 2 - α / 2
-  obtain ⟨M, hM_pos, hGam⟩ := norm_Gamma_le_exp_neg_mul_abs hσ (θ₀ := θ₀)
-    (by dsimp only [θ₀]; linarith) (by dsimp only [θ₀]; linarith)
-  have hcont : Continuous (fun t : ℝ ↦ dampedGammaMellin r ε ((σ : ℂ) + (t : ℂ) * Complex.I)) := by
-    rw [continuous_iff_continuousAt]
-    intro t
-    have hdiff : DifferentiableAt ℂ Complex.Gamma ((σ : ℂ) + (t : ℂ) * Complex.I) := by
-      refine Complex.differentiableAt_Gamma _ fun m hm ↦ ?_
-      have hre := congrArg Complex.re hm
-      simp only [add_re, Complex.ofReal_re, mul_re, Complex.I_re, mul_zero, Complex.ofReal_im,
-        Complex.I_im, mul_one, sub_self, add_zero, neg_re, natCast_re] at hre
-      have : (0 : ℝ) ≤ m := Nat.cast_nonneg m
-      linarith [hσ.1]
-    have harg : Continuous fun u : ℝ ↦ (σ : ℂ) + (u : ℂ) * Complex.I := by fun_prop
-    have hexp : ContinuousAt (fun u : ℝ ↦
-        Complex.exp (-((σ : ℂ) + (u : ℂ) * Complex.I) *
-          Complex.log ((ε : ℂ) + ((2 * Real.pi * r : ℝ) : ℂ) * Complex.I))) t := by fun_prop
-    exact hexp.mul (ContinuousAt.comp (g := Complex.Gamma)
-      (f := fun u : ℝ ↦ (σ : ℂ) + (u : ℂ) * Complex.I) hdiff.continuousAt harg.continuousAt)
-  set K : ℝ := M * r ^ (-σ) * max 1 (2 / (α / 2) ^ 2)
-  refine (integrable_inv_one_add_sq.const_mul K).mono' hcont.aestronglyMeasurable
-    (Filter.Eventually.of_forall fun t ↦ ?_)
-  have hexp_le := norm_dampedGammaMellin_exp_le hr hε (by linarith [hσ.1] : 0 ≤ σ) (t := t)
-  have hlin : (Real.pi / 2 - α) * t ≤ (Real.pi / 2 - α) * |t| :=
-    mul_le_mul_of_nonneg_left (le_abs_self t) (by linarith)
-  have hexp_decay : Real.exp (-(α / 2) * |t|) ≤ max 1 (2 / (α / 2) ^ 2) * (1 + t ^ 2)⁻¹ := by
-    have hsum := Real.sum_le_exp_of_nonneg (by positivity : 0 ≤ (α / 2) * |t|) 3
-    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add, pow_zero,
-      Nat.factorial_zero, Nat.cast_one, div_one, pow_one, Nat.factorial_one,
-      Nat.factorial_two, Nat.cast_ofNat] at hsum
-    have hpoly : 1 + (α / 2) ^ 2 / 2 * t ^ 2 ≤ Real.exp ((α / 2) * |t|) := by
-      have hsq : ((α / 2) * |t|) ^ 2 = (α / 2) ^ 2 * t ^ 2 := by rw [mul_pow, sq_abs]
-      nlinarith [abs_nonneg t]
-    have hmin : (1 + t ^ 2) / max 1 (2 / (α / 2) ^ 2) ≤ 1 + (α / 2) ^ 2 / 2 * t ^ 2 := by
-      have hm1 : (1 : ℝ) ≤ max 1 (2 / (α / 2) ^ 2) := le_max_left _ _
-      have hm2 : 2 / (α / 2) ^ 2 ≤ max 1 (2 / (α / 2) ^ 2) := le_max_right _ _
-      rw [div_le_iff₀ (lt_of_lt_of_le zero_lt_one hm1)]
-      have hα2 : 0 < (α / 2) ^ 2 := by positivity
-      have hterm : t ^ 2 ≤ (α / 2) ^ 2 / 2 * t ^ 2 * max 1 (2 / (α / 2) ^ 2) :=
-        calc t ^ 2 = (α / 2) ^ 2 / 2 * t ^ 2 * (2 / (α / 2) ^ 2) := by field_simp [hα2.ne']
-          _ ≤ (α / 2) ^ 2 / 2 * t ^ 2 * max 1 (2 / (α / 2) ^ 2) :=
-              mul_le_mul_of_nonneg_left hm2 (by positivity)
-      linarith
-    rw [neg_mul, Real.exp_neg]
-    calc (Real.exp ((α / 2) * |t|))⁻¹
-      _ ≤ ((1 + t ^ 2) / max 1 (2 / (α / 2) ^ 2))⁻¹ :=
-          inv_anti₀ (div_pos (by positivity) (lt_of_lt_of_le zero_lt_one (le_max_left _ _)))
-            (hmin.trans hpoly)
-      _ = max 1 (2 / (α / 2) ^ 2) * (1 + t ^ 2)⁻¹ := by rw [inv_div, div_eq_mul_inv]
-  calc ‖dampedGammaMellin r ε ((σ : ℂ) + (t : ℂ) * Complex.I)‖
-    _ = ‖Complex.exp (-((σ : ℂ) + (t : ℂ) * Complex.I) *
-          Complex.log ((ε : ℂ) + ((2 * Real.pi * r : ℝ) : ℂ) * Complex.I))‖ *
-        ‖Complex.Gamma ((σ : ℂ) + (t : ℂ) * Complex.I)‖ := norm_mul _ _
-    _ ≤ (r ^ (-σ) * Real.exp ((Real.pi / 2 - α) * t)) * (M * Real.exp (-θ₀ * |t|)) :=
-        mul_le_mul hexp_le (hGam t) (norm_nonneg _) (by positivity)
-    _ ≤ (r ^ (-σ) * Real.exp ((Real.pi / 2 - α) * |t|)) * (M * Real.exp (-θ₀ * |t|)) := by gcongr
-    _ = M * r ^ (-σ) * Real.exp (-(α / 2) * |t|) := by
-        rw [show (r ^ (-σ) * Real.exp ((Real.pi / 2 - α) * |t|)) * (M * Real.exp (-θ₀ * |t|)) =
-          M * r ^ (-σ) * (Real.exp ((Real.pi / 2 - α) * |t|) * Real.exp (-θ₀ * |t|)) by ring,
-          ← Real.exp_add]
-        congr 2; dsimp [θ₀]; ring
-    _ ≤ M * r ^ (-σ) * (max 1 (2 / (α / 2) ^ 2) * (1 + t ^ 2)⁻¹) :=
-        mul_le_mul_of_nonneg_left hexp_decay (by positivity)
-    _ = K * (1 + t ^ 2)⁻¹ := by dsimp [K]; ring
+  set w : ℂ := (ε : ℂ) + ((2 * Real.pi * r : ℝ) : ℂ) * Complex.I
+  have hw_re : 0 < w.re := by simp [w, hε]
+  have hw_ne : w ≠ 0 := fun h ↦ by simp [h] at hw_re
+  have hσ_pos : 0 < σ := by linarith [hσ.1]
+  have hint := (Asymptotics.integral_Gamma_mul_cpow_neg hσ_pos hw_re).1
+  refine hint.congr (Filter.Eventually.of_forall fun t ↦ ?_)
+  dsimp only
+  rw [Complex.cpow_def_of_ne_zero hw_ne, mul_comm (Complex.log w), mul_comm (Complex.Gamma _)]
+  rfl
 
 private lemma tendsto_dampedGammaMellin_im_atTop {r ε κ : ℝ} (hr : 0 < r) (hε : 0 < ε)
     (hκ : κ ∈ Set.Icc (1 / 4 : ℝ) 2) :
@@ -802,8 +749,22 @@ private lemma norm_integral_gammaMellinOsc_sub_exp_case_D {C₀ r κ T : ℝ}
     ((tendsto_const_nhds.mul hint_tend).sub hexp_tend).norm
   refine le_of_tendsto hdiff_tend (Filter.Eventually.of_forall fun n ↦ ?_)
   have hcm : ((2 * Real.pi : ℝ) : ℂ)⁻¹ * (∫ t : ℝ, f n t) = Complex.exp (-w n) := by
-    simpa [f, dampedGammaMellin, w, Complex.ofReal_mul] using
-      complex_cahen_mellin_gamma hκ' (w := w n) (by simp [w, hε_pos n])
+    have hw_re : 0 < (w n).re := by simp [w, hε_pos n]
+    have hw_ne : w n ≠ 0 := fun h ↦ by simp [h] at hw_re
+    have hκ_pos : 0 < κ := by linarith [hκ.1]
+    have hint := (Asymptotics.integral_Gamma_mul_cpow_neg hκ_pos hw_re).2
+    have hfun : (fun t : ℝ ↦ f n t) =
+        fun t : ℝ ↦ Complex.Gamma ((κ : ℂ) + (t : ℂ) * Complex.I) *
+          (w n) ^ (-((κ : ℂ) + (t : ℂ) * Complex.I)) := by
+      funext t
+      rw [Complex.cpow_def_of_ne_zero hw_ne, mul_comm (Complex.log (w n)),
+        mul_comm (Complex.Gamma _)]
+      rfl
+    rw [hfun, hint]
+    have h2pi : (2 * (Real.pi : ℂ)) ≠ 0 := by
+      exact_mod_cast (by positivity : (0 : ℝ) < 2 * Real.pi).ne'
+    push_cast
+    rw [← mul_assoc, inv_mul_cancel₀ h2pi, one_mul]
   have hint_all := integrable_dampedGammaMellin_vertical hr (hε_pos n) hκ'
   have hsplit : (∫ t : ℝ, f n t) =
       (∫ t in Set.Iic (4 : ℝ), f n t) + (∫ t in (4 : ℝ)..T, f n t) + (∫ t in Set.Ioi T, f n t) := by

@@ -41,6 +41,11 @@ variations on `Fuchsian.TeichmullerSpace` for closed orientable hyperbolic surfa
 4. **Primitivity and single-intersection pairs**: primitivity of canonical handle cuffs and duals,
    unique axis stabilizers `eq_or_eq_inv_of_range_geodesicLine_eq`, `SingleIntersectionPair`,
    `handleCuff_handleDual_singleIntersection`, and `exists_singleIntersection_simple_pair`.
+
+## References
+
+* Greg McShane, *Geodesic intersections and isoxial Fuchsian groups*, arXiv:1709.08958 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,16 +156,6 @@ theorem AreSeparatedGeodesics.disjoint {h₁ h₂ h : PSL(2, ℝ)}
   · exact (disjoint_rightHalfPlane_leftHalfPlane h).mono
       (range_geodesicLine_subset_rightHalfPlane_of_endpoints h10 h1i)
       (range_geodesicLine_subset_leftHalfPlane_of_endpoints h20 h2i)
-
-private lemma exists_smul_eq_infty (ξ₀ : OnePoint ℝ) :
-    ∃ σ : PSL(2, ℝ), σ • ξ₀ = ∞ := by
-  cases ξ₀ with
-  | infty => exact ⟨1, one_smul _ _⟩
-  | coe x =>
-    obtain ⟨τ, _, hτi⟩ := exists_smul_zero_eq_and_smul_infty_eq
-      (ξ := ((x + 1 : ℝ) : OnePoint ℝ)) (η := (x : OnePoint ℝ))
-      (OnePoint.coe_eq_coe.not.mpr (by linarith))
-    exact ⟨τ⁻¹, by rw [inv_smul_eq_iff, hτi]⟩
 
 private lemma onePoint_nhds_bdd {x : ℝ} :
     {ξ : OnePoint ℝ | ∃ y : ℝ, ξ = (y : OnePoint ℝ) ∧ |y| < |x| + 1} ∈
@@ -301,7 +296,7 @@ theorem tendsto_dist_geodesicLine_of_endpoints_tendsto {ι : Type*} {l : Filter 
     (hg2i : Tendsto (fun i ↦ g₂ i • (∞ : OnePoint ℝ)) l (𝓝 ξ₀)) :
     ∀ R : ℝ, ∀ᶠ i in l, ∀ p₁ ∈ Set.range (geodesicLine (g₁ i)),
       ∀ p₂ ∈ Set.range (geodesicLine (g₂ i)), R ≤ dist p₁ p₂ := by
-  obtain ⟨σ, hσ⟩ := exists_smul_eq_infty ξ₀
+  obtain ⟨σ, hσ⟩ := MulAction.exists_smul_eq PSL(2, ℝ) ξ₀ ∞
   have hσ1 : ∃ x₁ : ℝ, σ • ξ₁ = (x₁ : OnePoint ℝ) := by
     cases h : σ • ξ₁ with
     | infty => exact False.elim (h10 (MulAction.injective σ (h.trans hσ.symm)))
@@ -867,7 +862,7 @@ theorem IsBoundaryEdge.boundaryRightHalfPlane_eq_of_range_eq {g : ℕ} {hg : 2 �
 
 /-- `Orientable.a g 0 i` is primitive (not a proper power). -/
 theorem not_isProperPower_orientable_a (g : ℕ) (i : Fin g) :
-    ¬ Group.IsProperPower (Orientable.a g 0 i) := by
+    ¬ TauCeti.IsProperPower (Orientable.a g 0 i) := by
   let α : Fin g → Multiplicative ℤ := fun k ↦ if k = i then Multiplicative.ofAdd 1 else 1
   let β : Fin g → Multiplicative ℤ := fun _ ↦ 1
   have hrel : orientableWord α β Fin.elim0 = 1 := by
@@ -877,16 +872,11 @@ theorem not_isProperPower_orientable_a (g : ℕ) (i : Fin g) :
       dsimp [α, β]
       split_ifs <;> simp
   let φ : Orientable g 0 →* Multiplicative ℤ := Orientable.lift α β Fin.elim0 hrel
-  intro hpow
-  have hmap := hpow.map φ
-  rw [Orientable.lift_a] at hmap
-  dsimp [α] at hmap
-  rw [ite_eq_left rfl] at hmap
-  exact Group.not_isProperPower_ofAdd_one hmap
+  exact TauCeti.not_isProperPower_of_map_eq_ofAdd_one φ (by simp [φ, α])
 
 /-- `Orientable.b g 0 i` is primitive (not a proper power). -/
 theorem not_isProperPower_orientable_b (g : ℕ) (i : Fin g) :
-    ¬ Group.IsProperPower (Orientable.b g 0 i) := by
+    ¬ TauCeti.IsProperPower (Orientable.b g 0 i) := by
   let α : Fin g → Multiplicative ℤ := fun _ ↦ 1
   let β : Fin g → Multiplicative ℤ := fun k ↦ if k = i then Multiplicative.ofAdd 1 else 1
   have hrel : orientableWord α β Fin.elim0 = 1 := by
@@ -896,32 +886,27 @@ theorem not_isProperPower_orientable_b (g : ℕ) (i : Fin g) :
       dsimp [α, β]
       split_ifs <;> simp
   let φ : Orientable g 0 →* Multiplicative ℤ := Orientable.lift α β Fin.elim0 hrel
-  intro hpow
-  have hmap := hpow.map φ
-  rw [Orientable.lift_b] at hmap
-  dsimp [β] at hmap
-  rw [ite_eq_left rfl] at hmap
-  exact Group.not_isProperPower_ofAdd_one hmap
+  exact TauCeti.not_isProperPower_of_map_eq_ofAdd_one φ (by simp [φ, β])
 
 /-- Every canonical handle cuff in `Orientable g 0` is primitive. -/
 theorem not_isProperPower_handleCuff {g : ℕ} (hg : 2 ≤ g) (j : Fin g) :
-    ¬ Group.IsProperPower (hyperbolicSurfaceGroupMulEquiv hg (handleCuff hg j)) := by
+    ¬ TauCeti.IsProperPower (hyperbolicSurfaceGroupMulEquiv hg (handleCuff hg j)) := by
   intro hpow
-  have hpow_g : Group.IsProperPower (handleCuff hg j) := by
+  have hpow_g : TauCeti.IsProperPower (handleCuff hg j) := by
     simpa using hpow.map (hyperbolicSurfaceGroupMulEquiv hg).symm.toMonoidHom
-  have hpow_b : Group.IsProperPower (Orientable.b g 0 (Fin.rev j)) := by
+  have hpow_b : TauCeti.IsProperPower (Orientable.b g 0 (Fin.rev j)) := by
     simpa [surfaceGroupToOrientable_handleCuff] using hpow_g.map (surfaceGroupToOrientable hg)
   exact not_isProperPower_orientable_b g (Fin.rev j) hpow_b
 
 /-- Every canonical handle dual in `Orientable g 0` is primitive. -/
 theorem not_isProperPower_handleDual {g : ℕ} (hg : 2 ≤ g) (j : Fin g) :
-    ¬ Group.IsProperPower (hyperbolicSurfaceGroupMulEquiv hg (handleDual hg j)) := by
+    ¬ TauCeti.IsProperPower (hyperbolicSurfaceGroupMulEquiv hg (handleDual hg j)) := by
   intro hpow
-  have hpow_g : Group.IsProperPower (handleDual hg j) := by
+  have hpow_g : TauCeti.IsProperPower (handleDual hg j) := by
     simpa using hpow.map (hyperbolicSurfaceGroupMulEquiv hg).symm.toMonoidHom
-  have hpow_a : Group.IsProperPower (Orientable.a g 0 (Fin.rev j))⁻¹ := by
+  have hpow_a : TauCeti.IsProperPower (Orientable.a g 0 (Fin.rev j))⁻¹ := by
     simpa [surfaceGroupToOrientable_handleDual] using hpow_g.map (surfaceGroupToOrientable hg)
-  exact not_isProperPower_orientable_a g (Fin.rev j) ((Group.isProperPower_inv.mp) hpow_a)
+  exact not_isProperPower_orientable_a g (Fin.rev j) (TauCeti.isProperPower_inv.mp hpow_a)
 
 private lemma range_geodesicLine_eq_iff_endpoints_eq {g₁ g₂ : PSL(2, ℝ)} :
     Set.range (geodesicLine g₁) = Set.range (geodesicLine g₂) ↔
@@ -952,32 +937,32 @@ private lemma range_geodesicLine_eq_iff_endpoints_eq {g₁ g₂ : PSL(2, ℝ)} :
 inverses of each other. -/
 theorem eq_or_eq_inv_of_range_geodesicLine_eq {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ })
-    {a b : Orientable g 0} (ha : ¬ Group.IsProperPower a) (hb : ¬ Group.IsProperPower b)
-    (hrange : Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one
-      (Group.ne_one_of_not_isProperPower ha)))) =
-      Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one
-        (Group.ne_one_of_not_isProperPower hb))))) :
+    {a b : Orientable g 0} (ha : ¬ TauCeti.IsProperPower a) (hb : ¬ TauCeti.IsProperPower b)
+    (hrange : Set.range (geodesicLine (hyperbolicAxis (r.property.isHyperbolic_of_ne_one
+      (TauCeti.ne_one_of_not_isProperPower ha)))) =
+      Set.range (geodesicLine (hyperbolicAxis (r.property.isHyperbolic_of_ne_one
+        (TauCeti.ne_one_of_not_isProperPower hb))))) :
     b = a ∨ b = a⁻¹ := by
-  have ha1 := Group.ne_one_of_not_isProperPower ha
-  have hb1 := Group.ne_one_of_not_isProperPower hb
-  have hha := r.2.isHyperbolic_of_ne_one ha1
-  have hhb := r.2.isHyperbolic_of_ne_one hb1
+  have ha1 := TauCeti.ne_one_of_not_isProperPower ha
+  have hb1 := TauCeti.ne_one_of_not_isProperPower hb
+  have hha := r.property.isHyperbolic_of_ne_one ha1
+  have hhb := r.property.isHyperbolic_of_ne_one hb1
   let ξ₀ : OnePoint ℝ := attractingFixedPoint hha
   let H : Subgroup PSL(2, ℝ) :=
-    { carrier := {x ∈ r.1.range | x • ξ₀ = ξ₀}
+    { carrier := {x ∈ r.val.range | x • ξ₀ = ξ₀}
       mul_mem' := fun ⟨hm1, hs1⟩ ⟨hm2, hs2⟩ ↦
-        ⟨r.1.range.mul_mem hm1 hm2, by rw [mul_smul, hs2, hs1]⟩
-      one_mem' := ⟨r.1.range.one_mem, one_smul _ _⟩
-      inv_mem' := fun ⟨hm, hs⟩ ↦ ⟨r.1.range.inv_mem hm, by rw [inv_smul_eq_iff, hs]⟩ }
+        ⟨r.val.range.mul_mem hm1 hm2, by rw [mul_smul, hs2, hs1]⟩
+      one_mem' := ⟨r.val.range.one_mem, one_smul _ _⟩
+      inv_mem' := fun ⟨hm, hs⟩ ↦ ⟨r.val.range.inv_mem hm, by rw [inv_smul_eq_iff, hs]⟩ }
   have hH_disc : DiscreteTopology H := by
-    have : DiscreteTopology r.1.range := ((isFuchsianSurfaceRep_def hg r.1).mp r.2).1
-    exact DiscreteTopology.of_subset (inferInstance : DiscreteTopology r.1.range)
-      (show (H : Set PSL(2, ℝ)) ⊆ (r.1.range : Set PSL(2, ℝ)) from fun _ h ↦ h.1)
+    have : DiscreteTopology r.val.range := ((isFuchsianSurfaceRep_def hg r.val).mp r.property).1
+    exact DiscreteTopology.of_subset (inferInstance : DiscreteTopology r.val.range)
+      (show (H : Set PSL(2, ℝ)) ⊆ (r.val.range : Set PSL(2, ℝ)) from fun _ h ↦ h.1)
   have hcyc : IsCyclic H :=
     isCyclic_of_discrete_smul_onePoint_eq_self H fun x hx ↦ hx.2
   obtain ⟨u, hu⟩ := hcyc.exists_generator
-  obtain ⟨⟨u_pre, hu_pre⟩, hu_fix⟩ := u.2
-  have hb_fix : r.1 b • ξ₀ = ξ₀ := by
+  obtain ⟨⟨u_pre, hu_pre⟩, hu_fix⟩ := u.property
+  have hb_fix : r.val b • ξ₀ = ξ₀ := by
     have hend := range_geodesicLine_eq_iff_endpoints_eq.mp hrange
     have hmem : ξ₀ ∈ ({hyperbolicAxis hha • ((0 : ℝ) : OnePoint ℝ),
         hyperbolicAxis hha • ∞} : Set (OnePoint ℝ)) := by
@@ -986,9 +971,9 @@ theorem eq_or_eq_inv_of_range_geodesicLine_eq {g : ℕ} {hg : 2 ≤ g}
     rcases hmem with h0 | hi
     · rw [hyperbolicAxis_smul_zero] at h0; rw [h0]; exact smul_repellingFixedPoint hhb
     · rw [hyperbolicAxis_smul_infty] at hi; rw [hi]; exact smul_attractingFixedPoint hhb
-  obtain ⟨ma, hma⟩ := hu ⟨r.1 a, ⟨a, rfl⟩, smul_attractingFixedPoint hha⟩
-  obtain ⟨mb, hmb⟩ := hu ⟨r.1 b, ⟨b, rfl⟩, hb_fix⟩
-  have hinj : Function.Injective r.1 := ((isFuchsianSurfaceRep_def hg r.1).mp r.2).2.1
+  obtain ⟨ma, hma⟩ := hu ⟨r.val a, ⟨a, rfl⟩, smul_attractingFixedPoint hha⟩
+  obtain ⟨mb, hmb⟩ := hu ⟨r.val b, ⟨b, rfl⟩, hb_fix⟩
+  have hinj : Function.Injective r.val := ((isFuchsianSurfaceRep_def hg r.val).mp r.property).2.1
   have hpa : u_pre ^ ma = a := hinj (by
     have h1 := congrArg Subtype.val hma
     simpa [hu_pre, Subgroup.coe_zpow] using h1)
@@ -996,9 +981,9 @@ theorem eq_or_eq_inv_of_range_geodesicLine_eq {g : ℕ} {hg : 2 ≤ g}
     have h1 := congrArg Subtype.val hmb
     simpa [hu_pre, Subgroup.coe_zpow] using h1)
   have hna : ma.natAbs = 1 :=
-    Group.natAbs_eq_one_of_not_isProperPower_zpow (hpa ▸ ha)
+    TauCeti.natAbs_eq_one_of_not_isProperPower_zpow (hpa ▸ ha)
   have hnb : mb.natAbs = 1 :=
-    Group.natAbs_eq_one_of_not_isProperPower_zpow (hpb ▸ hb)
+    TauCeti.natAbs_eq_one_of_not_isProperPower_zpow (hpb ▸ hb)
   rcases Int.natAbs_eq_iff.mp hna with rfl | rfl <;>
     rcases Int.natAbs_eq_iff.mp hnb with rfl | rfl
   · left; rw [← hpb, ← hpa]
@@ -1010,7 +995,7 @@ theorem eq_or_eq_inv_of_range_geodesicLine_eq {g : ℕ} {hg : 2 ≤ g}
 `a₁, a₂` are primitive simple elements whose axes intersect, and any intersecting conjugates
 `c₁ * a₁ * c₁⁻¹`, `c₂ * a₂ * c₂⁻¹` share a simultaneous conjugate of `(a₁, a₂)`. -/
 def SingleIntersectionPair {g : ℕ} (hg : 2 ≤ g) (a₁ a₂ : Orientable g 0) : Prop :=
-  IsSimpleElt hg a₁ ∧ IsSimpleElt hg a₂ ∧ ¬ Group.IsProperPower a₁ ∧ ¬ Group.IsProperPower a₂ ∧
+  IsSimpleElt hg a₁ ∧ IsSimpleElt hg a₂ ∧ ¬ TauCeti.IsProperPower a₁ ∧ ¬ TauCeti.IsProperPower a₂ ∧
     axesIntersect (basepoint hg) a₁ a₂ ∧
     ∀ c₁ c₂ : Orientable g 0,
       axesIntersect (basepoint hg) (c₁ * a₁ * c₁⁻¹) (c₂ * a₂ * c₂⁻¹) →
@@ -1021,7 +1006,7 @@ def SingleIntersectionPair {g : ℕ} (hg : 2 ≤ g) (a₁ a₂ : Orientable g 0)
 theorem singleIntersectionPair_def {g : ℕ} (hg : 2 ≤ g) (a₁ a₂ : Orientable g 0) :
     SingleIntersectionPair hg a₁ a₂ ↔
       IsSimpleElt hg a₁ ∧ IsSimpleElt hg a₂ ∧
-        ¬ Group.IsProperPower a₁ ∧ ¬ Group.IsProperPower a₂ ∧
+        ¬ TauCeti.IsProperPower a₁ ∧ ¬ TauCeti.IsProperPower a₂ ∧
         axesIntersect (basepoint hg) a₁ a₂ ∧
         ∀ c₁ c₂ : Orientable g 0,
           axesIntersect (basepoint hg) (c₁ * a₁ * c₁⁻¹) (c₂ * a₂ * c₂⁻¹) →
@@ -1051,67 +1036,70 @@ theorem SingleIntersectionPair.unique_quotient_inter {g : ℕ} {hg : 2 ≤ g}
     (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ })
     {ha₁ : a₁ ≠ 1} {ha₂ : a₂ ≠ 1}
     {c₁ c₂ : Orientable g 0} {z₀ z : ℍ}
-    (hz₀ : z₀ ∈ Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one ha₁))) ∩
-      Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one ha₂))))
+    (hz₀ : z₀ ∈ Set.range (geodesicLine (hyperbolicAxis (r.property.isHyperbolic_of_ne_one ha₁))) ∩
+      Set.range (geodesicLine (hyperbolicAxis (r.property.isHyperbolic_of_ne_one ha₂))))
     (hca₁ : c₁ * a₁ * c₁⁻¹ ≠ 1) (hca₂ : c₂ * a₂ * c₂⁻¹ ≠ 1)
-    (hz : z ∈ Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one hca₁))) ∩
-      Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one hca₂)))) :
-    Quotient.mk (MulAction.orbitRel r.1.range ℍ) z =
-      Quotient.mk (MulAction.orbitRel r.1.range ℍ) z₀ := by
+    (hz : z ∈ Set.range (geodesicLine (hyperbolicAxis (r.property.isHyperbolic_of_ne_one hca₁))) ∩
+      Set.range (geodesicLine (hyperbolicAxis (r.property.isHyperbolic_of_ne_one hca₂)))) :
+    Quotient.mk (MulAction.orbitRel r.val.range ℍ) z =
+      Quotient.mk (MulAction.orbitRel r.val.range ℍ) z₀ := by
   obtain ⟨hs₁, hs₂, _, _, hinter₁₂, _⟩ := (singleIntersectionPair_def hg a₁ a₂).mp h
   have hinter : axesIntersect (mk r) (c₁ * a₁ * c₁⁻¹) (c₂ * a₂ * c₂⁻¹) := by
-    rw [axesIntersect_mk, Fuchsian.axesIntersect_iff (r.2.isHyperbolic_of_ne_one hca₁)
-      (r.2.isHyperbolic_of_ne_one hca₂)]
+    rw [axesIntersect_mk, Fuchsian.axesIntersect_iff (r.property.isHyperbolic_of_ne_one hca₁)
+      (r.property.isHyperbolic_of_ne_one hca₂)]
     refine ⟨?_, z, hz⟩
     intro heq
     have hsim₂ := ((isSimpleElt_iff_simpleAxis_rep r a₂).mp hs₂).2
-    have h12 : AxesIntersect (r.1 a₁) (r.1 a₂) :=
+    have h12 : AxesIntersect (r.val a₁) (r.val a₂) :=
       (axesIntersect_mk r a₁ a₂).mp ((axesIntersect_iff_const (mk r) (basepoint hg) a₁ a₂).mpr
         hinter₁₂)
     obtain ⟨_, _, hne₁₂, w₀, hw₁, hw₂⟩ := (Fuchsian.axesIntersect_def _ _).mp h12
-    have heq' : Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one hs₁.ne_one))) =
-        r.1 (c₁⁻¹ * c₂) • Set.range (geodesicLine (hyperbolicAxis
-          (r.2.isHyperbolic_of_ne_one hs₂.ne_one))) := by
-      have hL₁ : Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one hca₁))) =
-          r.1 c₁ • Set.range (geodesicLine (hyperbolicAxis
-            (r.2.isHyperbolic_of_ne_one hs₁.ne_one))) := by
-        convert range_geodesicLine_hyperbolicAxis_conj (r.1 c₁)
-          (r.2.isHyperbolic_of_ne_one hs₁.ne_one); simp [map_mul, map_inv]
-      have hL₂ : Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one hca₂))) =
-          r.1 c₂ • Set.range (geodesicLine (hyperbolicAxis
-            (r.2.isHyperbolic_of_ne_one hs₂.ne_one))) := by
-        convert range_geodesicLine_hyperbolicAxis_conj (r.1 c₂)
-          (r.2.isHyperbolic_of_ne_one hs₂.ne_one); simp [map_mul, map_inv]
+    have heq' : Set.range (geodesicLine (hyperbolicAxis
+        (r.property.isHyperbolic_of_ne_one hs₁.ne_one))) =
+        r.val (c₁⁻¹ * c₂) • Set.range (geodesicLine (hyperbolicAxis
+          (r.property.isHyperbolic_of_ne_one hs₂.ne_one))) := by
+      have hL₁ : Set.range (geodesicLine (hyperbolicAxis
+          (r.property.isHyperbolic_of_ne_one hca₁))) =
+          r.val c₁ • Set.range (geodesicLine (hyperbolicAxis
+            (r.property.isHyperbolic_of_ne_one hs₁.ne_one))) := by
+        convert range_geodesicLine_hyperbolicAxis_conj (r.val c₁)
+          (r.property.isHyperbolic_of_ne_one hs₁.ne_one); simp [map_mul, map_inv]
+      have hL₂ : Set.range (geodesicLine (hyperbolicAxis
+          (r.property.isHyperbolic_of_ne_one hca₂))) =
+          r.val c₂ • Set.range (geodesicLine (hyperbolicAxis
+            (r.property.isHyperbolic_of_ne_one hs₂.ne_one))) := by
+        convert range_geodesicLine_hyperbolicAxis_conj (r.val c₂)
+          (r.property.isHyperbolic_of_ne_one hs₂.ne_one); simp [map_mul, map_inv]
       rw [hL₁, hL₂] at heq
-      have := congrArg ((r.1 c₁)⁻¹ • ·) heq
+      have := congrArg ((r.val c₁)⁻¹ • ·) heq
       simpa [inv_smul_smul, map_mul, map_inv, mul_smul] using this
-    rcases (isSimpleAxis_iff r.1.range _).mp hsim₂ (r.1 (c₁⁻¹ * c₂)) ⟨_, rfl⟩ with hsame | hdisj
+    rcases (isSimpleAxis_iff r.val.range _).mp hsim₂ (r.val (c₁⁻¹ * c₂)) ⟨_, rfl⟩ with hsame | hdisj
     · apply hne₁₂
       rw [heq']
       convert hsame
     · exact Set.disjoint_left.mp hdisj (by convert (heq' ▸ hw₁)) hw₂
   obtain ⟨c, hc₁, hc₂⟩ := h.conj_of_axesIntersect (mk r) hinter
-  have huniq := existsUnique_of_axesIntersect (r.2.isHyperbolic_of_ne_one hca₁)
-    (r.2.isHyperbolic_of_ne_one hca₂) ((axesIntersect_mk r _ _).mp hinter)
-  have hcz₀ : r.1 c • z₀ ∈ Set.range (geodesicLine (hyperbolicAxis
-      (r.2.isHyperbolic_of_ne_one hca₁))) ∩
-      Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one hca₂))) := by
-    have hL₁ : Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one hca₁))) =
-        r.1 c • Set.range (geodesicLine (hyperbolicAxis
-          (r.2.isHyperbolic_of_ne_one hs₁.ne_one))) := by
-      convert range_geodesicLine_hyperbolicAxis_conj (r.1 c)
-        (r.2.isHyperbolic_of_ne_one hs₁.ne_one) using 4
+  have huniq := existsUnique_of_axesIntersect (r.property.isHyperbolic_of_ne_one hca₁)
+    (r.property.isHyperbolic_of_ne_one hca₂) ((axesIntersect_mk r _ _).mp hinter)
+  have hcz₀ : r.val c • z₀ ∈ Set.range (geodesicLine (hyperbolicAxis
+      (r.property.isHyperbolic_of_ne_one hca₁))) ∩
+      Set.range (geodesicLine (hyperbolicAxis (r.property.isHyperbolic_of_ne_one hca₂))) := by
+    have hL₁ : Set.range (geodesicLine (hyperbolicAxis (r.property.isHyperbolic_of_ne_one hca₁))) =
+        r.val c • Set.range (geodesicLine (hyperbolicAxis
+          (r.property.isHyperbolic_of_ne_one hs₁.ne_one))) := by
+      convert range_geodesicLine_hyperbolicAxis_conj (r.val c)
+        (r.property.isHyperbolic_of_ne_one hs₁.ne_one) using 4
       rw [hc₁]; simp [map_mul, map_inv]
-    have hL₂ : Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one hca₂))) =
-        r.1 c • Set.range (geodesicLine (hyperbolicAxis
-          (r.2.isHyperbolic_of_ne_one hs₂.ne_one))) := by
-      convert range_geodesicLine_hyperbolicAxis_conj (r.1 c)
-        (r.2.isHyperbolic_of_ne_one hs₂.ne_one) using 4
+    have hL₂ : Set.range (geodesicLine (hyperbolicAxis (r.property.isHyperbolic_of_ne_one hca₂))) =
+        r.val c • Set.range (geodesicLine (hyperbolicAxis
+          (r.property.isHyperbolic_of_ne_one hs₂.ne_one))) := by
+      convert range_geodesicLine_hyperbolicAxis_conj (r.val c)
+        (r.property.isHyperbolic_of_ne_one hs₂.ne_one) using 4
       rw [hc₂]; simp [map_mul, map_inv]
     exact ⟨hL₁ ▸ Set.smul_mem_smul_set hz₀.1, hL₂ ▸ Set.smul_mem_smul_set hz₀.2⟩
-  have hzeq : z = r.1 c • z₀ := huniq.unique hz hcz₀
+  have hzeq : z = r.val c • z₀ := huniq.unique hz hcz₀
   rw [hzeq]
-  exact Quotient.sound ⟨⟨r.1 c, ⟨c, rfl⟩⟩, rfl⟩
+  exact Quotient.sound ⟨⟨r.val c, ⟨c, rfl⟩⟩, rfl⟩
 
 private lemma sideChord_lt_bound' {g : ℕ} (k : Fin (4 * g)) (hk : k.val % 4 ≤ 1) :
     (k.val : ℝ) + 5 / 2 < (4 * g : ℕ) := by
@@ -1173,7 +1161,7 @@ private lemma not_mem_diskChord_of_boundary_ne' {N : ℕ} (hN : 0 < N)
       exact hxb (diskBoundaryPt_injective_on hN hb0 hbN hx0 hxN hu).symm
     · exact diskBoundaryPt_not_mem_ball' N x (hu ▸ diskChord_mem_ball
         (fun h ↦ hab (diskBoundaryPt_injective_on hN ha0 haN hb0 hbN h))
-        (lt_of_le_of_ne u.2.1 (Ne.symm hu0)) (lt_of_le_of_ne u.2.2 hu1))
+        (lt_of_le_of_ne u.property.1 (Ne.symm hu0)) (lt_of_le_of_ne u.property.2 hu1))
 
 private lemma sideChord_nonVertex {g : ℕ} (k : Fin (4 * g)) (hk : k.val % 4 ≤ 1)
     (u : Icc (0 : ℝ) 1) (m : Fin (4 * g)) :
@@ -1312,8 +1300,8 @@ theorem handleCuff_handleDual_singleIntersection {g : ℕ} (hg : 2 ≤ g) (j : F
         linarith [diskBoundaryPt_injective_on (N := 4 * g) (by omega) (by positivity)
           (by linarith [sideChord_lt_bound' k₀ hk₀]) (by positivity)
           (sideChord_lt_bound' k₀ hk₀) heq]
-      exact hx0_ne (diskChord_mem_ball hne_end (lt_of_le_of_ne u₀.2.1 (Ne.symm h.1))
-        (lt_of_le_of_ne u₀.2.2 h.2))
+      exact hx0_ne (diskChord_mem_ball hne_end (lt_of_le_of_ne u₀.property.1 (Ne.symm h.1))
+        (lt_of_le_of_ne u₀.property.2 h.2))
     have hx0_end : x₀ = diskBoundaryPt (4 * g) ((k₀.val : ℝ) + 1 / 2) ∨
         x₀ = diskBoundaryPt (4 * g) ((k₀.val : ℝ) + 5 / 2) := by
       rcases hu0 with h0 | h1

@@ -4,7 +4,9 @@ public import PaperLib.Combinatorics.Caterpillar.Basic
 public import PaperLib.Combinatorics.ExtremalGraphTheory.CliqueJoin
 public import PaperLib.Combinatorics.SimpleGraph.FeedbackVertexSet
 
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Components
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.MooreBound
 
 /-!
 # Chromatic Surplus and Exact Evaluations on Standard Graph Families
@@ -46,6 +48,11 @@ closed-form evaluations across standard families arising in off-diagonal graph R
   `SimpleGraph.Connected.chromaticSurplus_eq_min_of_coloring`, `SimpleGraph.doubleStarBicoloring`,
   `SimpleGraph.chromaticNumber_doubleStar`, `SimpleGraph.chromaticNumber_toNat_doubleStar`,
   `SimpleGraph.chromaticSurplus_doubleStar`, `SimpleGraph.hasNoIsolatedVertices_doubleStar`.
+
+## References
+
+* Sinan Hu, Yuejian Peng, *The Ramsey Number for a Forest versus Disjoint Union of Complete
+  Graphs*, arXiv:2201.04884 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -198,7 +205,7 @@ theorem chromaticSurplus_le_card_fiber_of_embedding {W U : Type*} [Finite U]
     H.chromaticSurplus ≤ Nat.card {u : U // c u = i} := by
   refine (chromaticSurplus_le_card_fiber (c.comp f.toHom) i).trans ?_
   exact Nat.card_le_card_of_injective
-    (fun x : {w : W // (c.comp f.toHom) w = i} ↦ (⟨f x.1, x.2⟩ : {u : U // c u = i}))
+    (fun x : {w : W // (c.comp f.toHom) w = i} ↦ (⟨f x.val, x.property⟩ : {u : U // c u = i}))
     fun x y hxy ↦ Subtype.ext (f.injective (congrArg Subtype.val hxy))
 
 /-- Every finite nonempty simple graph has chromatic surplus at least `1`. -/
@@ -446,7 +453,7 @@ theorem chromaticSurplus_cliqueUnion_const {t m : ℕ} (ht : 1 ≤ t) (hm : 1 �
   have hk : H.chromaticNumber.toNat = m := chromaticNumber_toNat_cliqueUnion_const ht
   obtain ⟨c, i, hci⟩ := exists_coloring_card_eq_chromaticSurplus H
   rw [← hci]
-  have hbij : Function.Bijective (fun u : {u : Σ _ : Fin t, Fin m // c u = i} ↦ u.1.1) := by
+  have hbij : Function.Bijective (fun u : {u : Σ _ : Fin t, Fin m // c u = i} ↦ u.val.1) := by
     refine ⟨fun ⟨⟨r, x⟩, hu⟩ ⟨⟨s, y⟩, hv⟩ hrs ↦ ?_, fun r ↦ ?_⟩
     · dsimp at hrs
       subst hrs

@@ -550,22 +550,23 @@ $[\delta, T] \times [-M, M]$. -/
 def IsStrictPositivePath {T : ℝ} (F : C(Ioc (0 : ℝ) T, C(ℝ, ℝ))) : Prop :=
   (∀ (t : Ioc (0 : ℝ) T) (x : ℝ), 0 < F t x) ∧
     ∀ (δ M : ℝ), 0 < δ → δ ≤ T → 0 < M →
-      ∃ c > (0 : ℝ), ∀ (t : Ioc (0 : ℝ) T), δ ≤ t.1 → ∀ x ∈ Icc (-M) M, c ≤ F t x
+      ∃ c > (0 : ℝ), ∀ (t : Ioc (0 : ℝ) T), δ ≤ t.val → ∀ x ∈ Icc (-M) M, c ≤ F t x
 
 /-- Definitional characterization of `IsStrictPositivePath`. -/
 @[simp, grind =] lemma isStrictPositivePath_iff {T : ℝ} (F : C(Ioc (0 : ℝ) T, C(ℝ, ℝ))) :
     IsStrictPositivePath F ↔
       (∀ (t : Ioc (0 : ℝ) T) (x : ℝ), 0 < F t x) ∧
         ∀ (δ M : ℝ), 0 < δ → δ ≤ T → 0 < M →
-          ∃ c > (0 : ℝ), ∀ (t : Ioc (0 : ℝ) T), δ ≤ t.1 → ∀ x ∈ Icc (-M) M, c ≤ F t x := Iff.rfl
+          ∃ c > (0 : ℝ), ∀ (t : Ioc (0 : ℝ) T), δ ≤ t.val → ∀ x ∈ Icc (-M) M, c ≤ F t x := Iff.rfl
 
 /-- Half-open intervals $(a, b]$ in $\mathbb{R}$ are locally compact. -/
 scoped instance instLocallyCompactSpaceIoc (a b : ℝ) : LocallyCompactSpace (Ioc a b) := by
   have : LocallyCompactSpace (Ioi a) := isOpen_Ioi.locallyCompactSpace
-  have : LocallyCompactSpace {x : Ioi a | x.1 ≤ b} :=
-    (isClosed_le continuous_subtype_val continuous_const).locallyCompactSpace
-  exact ({ toFun := fun (y : Ioc a b) ↦ (⟨⟨y.1, y.2.1⟩, y.2.2⟩ : {x : Ioi a | x.1 ≤ b}),
-           invFun := fun x ↦ ⟨x.1.1, x.1.2, x.2⟩,
+  have : LocallyCompactSpace {x : Ioi a | x.val ≤ b} :=
+    (isClosed_le continuous_subtypeVal continuous_const).locallyCompactSpace
+  exact ({ toFun :=
+      fun (y : Ioc a b) ↦ (⟨⟨y.val, y.property.1⟩, y.property.2⟩ : {x : Ioi a | x.val ≤ b}),
+           invFun := fun x ↦ ⟨x.val.val, x.val.property, x.property⟩,
            left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
            continuous_toFun := by fun_prop, continuous_invFun := by fun_prop } :
     Ioc a b ≃ₜ _).isClosedEmbedding.locallyCompactSpace
@@ -575,38 +576,40 @@ $C((0, T], C(\mathbb{R}))$. -/
 theorem isStrictPositivePath_iff_forall_pos {T : ℝ} (F : C(Ioc (0 : ℝ) T, C(ℝ, ℝ))) :
     IsStrictPositivePath F ↔ ∀ (t : Ioc (0 : ℝ) T) (x : ℝ), 0 < F t x := by
   refine ⟨fun h ↦ h.1, fun hpos ↦ ⟨hpos, fun δ M hδ hδT hM ↦ ?_⟩⟩
-  let ι : Icc δ T → Ioc (0 : ℝ) T := fun s ↦ ⟨s.1, hδ.trans_le s.2.1, s.2.2⟩
-  let g : Icc δ T × Icc (-M) M → ℝ := fun p ↦ F.uncurry (ι p.1, p.2.1)
+  let ι : Icc δ T → Ioc (0 : ℝ) T := fun s ↦ ⟨s.val, hδ.trans_le s.property.1, s.property.2⟩
+  let g : Icc δ T × Icc (-M) M → ℝ := fun p ↦ F.uncurry (ι p.1, p.2.val)
   obtain ⟨p₀, -, hp₀⟩ := isCompact_univ.exists_isMinOn
     ⟨(⟨δ, le_rfl, hδT⟩, ⟨0, by linarith, hM.le⟩), mem_univ _⟩
     (F.uncurry.continuous.comp (by fun_prop) : Continuous g).continuousOn
-  exact ⟨g p₀, hpos (ι p₀.1) p₀.2.1, fun t ht x hx ↦ by
-    simpa [g, ι] using hp₀ (mem_univ (⟨t.1, ht, t.2.2⟩, ⟨x, hx⟩))⟩
+  exact ⟨g p₀, hpos (ι p₀.1) p₀.2.val, fun t ht x hx ↦ by
+    simpa [g, ι] using hp₀ (mem_univ (⟨t.val, ht, t.property.2⟩, ⟨x, hx⟩))⟩
 
 /-- Restriction map $C([0, T], C(\mathbb{R})) \to C((0, T], C(\mathbb{R}))$. -/
 def restrictContinuousToPos (T : ℝ) (F : C(Icc (0 : ℝ) T, C(ℝ, ℝ))) :
     C(Ioc (0 : ℝ) T, C(ℝ, ℝ)) :=
-  F.comp ⟨fun t : Ioc (0 : ℝ) T ↦ ⟨t.1, ⟨t.2.1.le, t.2.2⟩⟩, by fun_prop⟩
+  F.comp ⟨fun t : Ioc (0 : ℝ) T ↦ ⟨t.val, ⟨t.property.1.le, t.property.2⟩⟩, by fun_prop⟩
 
 /-- Definitional formula for `restrictContinuousToPos`. -/
 lemma restrictContinuousToPos_def (T : ℝ) (F : C(Icc (0 : ℝ) T, C(ℝ, ℝ))) :
     restrictContinuousToPos T F =
-      F.comp ⟨fun t : Ioc (0 : ℝ) T ↦ ⟨t.1, ⟨t.2.1.le, t.2.2⟩⟩, by fun_prop⟩ := rfl
+      F.comp ⟨fun t : Ioc (0 : ℝ) T ↦ ⟨t.val, ⟨t.property.1.le, t.property.2⟩⟩, by fun_prop⟩ := rfl
 
 /-- Pointwise evaluation of `restrictContinuousToPos`. -/
 @[simp, grind =] lemma restrictContinuousToPos_apply (T : ℝ) (F : C(Icc (0 : ℝ) T, C(ℝ, ℝ)))
-    (t : Ioc (0 : ℝ) T) : restrictContinuousToPos T F t = F ⟨t.1, ⟨t.2.1.le, t.2.2⟩⟩ := rfl
+    (t : Ioc (0 : ℝ) T) : restrictContinuousToPos T F t =
+        F ⟨t.val, ⟨t.property.1.le, t.property.2⟩⟩ := rfl
 
 /-- Borel measurability of the restriction map `restrictContinuousToPos T`. -/
 lemma measurable_restrictContinuousToPos (T : ℝ) : Measurable (restrictContinuousToPos T) :=
   ContinuousMap.measurable_iff_eval.mpr fun t ↦
-    (continuous_eval_const (⟨t.1, ⟨t.2.1.le, t.2.2⟩⟩ : Icc (0 : ℝ) T)).measurable
+    (continuous_eval_const (⟨t.val, ⟨t.property.1.le, t.property.2⟩⟩ : Icc (0 : ℝ) T)).measurable
 
 /-- Mild Duhamel integrand $\lambda \mathbf{1}_{(0, t]}(s) G_\alpha(t - s, x - y) Z(s, y)$. -/
 noncomputable def lineSheMildIntegrand {T : ℝ} (α lam : ℝ)
     (Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))) (t : Icc (0 : ℝ) T) (x : ℝ) (sz : ℝ × ℝ) (om : Ω) : ℝ :=
-  if h : 0 < sz.1 ∧ sz.1 ≤ t.1 then
-    lam * lineHeatKernel α (t.1 - sz.1) (x - sz.2) * Z om ⟨sz.1, ⟨h.1.le, h.2.trans t.2.2⟩⟩ sz.2
+  if h : 0 < sz.1 ∧ sz.1 ≤ t.val then
+    lam * lineHeatKernel α (t.val - sz.1) (x -
+        sz.2) * Z om ⟨sz.1, ⟨h.1.le, h.2.trans t.property.2⟩⟩ sz.2
   else 0
 
 omit mΩ in
@@ -614,19 +617,19 @@ omit mΩ in
 lemma lineSheMildIntegrand_def {T : ℝ} (α lam : ℝ) (Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ)))
     (t : Icc (0 : ℝ) T) (x : ℝ) (sz : ℝ × ℝ) (om : Ω) :
     lineSheMildIntegrand α lam Z t x sz om =
-      if h : 0 < sz.1 ∧ sz.1 ≤ t.1 then
-        lam * lineHeatKernel α (t.1 - sz.1) (x - sz.2) *
-          Z om ⟨sz.1, ⟨h.1.le, h.2.trans t.2.2⟩⟩ sz.2
+      if h : 0 < sz.1 ∧ sz.1 ≤ t.val then
+        lam * lineHeatKernel α (t.val - sz.1) (x - sz.2) *
+          Z om ⟨sz.1, ⟨h.1.le, h.2.trans t.property.2⟩⟩ sz.2
       else 0 := rfl
 
 omit mΩ in
 /-- Evaluation of `lineSheMildIntegrand` on $0 < s \le t$. -/
 @[simp, grind =] lemma lineSheMildIntegrand_of_mem {T : ℝ} (α lam : ℝ)
     (Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))) (t : Icc (0 : ℝ) T) (x : ℝ) {sz : ℝ × ℝ}
-    (h : 0 < sz.1 ∧ sz.1 ≤ t.1) (om : Ω) :
+    (h : 0 < sz.1 ∧ sz.1 ≤ t.val) (om : Ω) :
     lineSheMildIntegrand α lam Z t x sz om =
-      lam * lineHeatKernel α (t.1 - sz.1) (x - sz.2) *
-        Z om ⟨sz.1, ⟨h.1.le, h.2.trans t.2.2⟩⟩ sz.2 := dite_eq_left h
+      lam * lineHeatKernel α (t.val - sz.1) (x - sz.2) *
+        Z om ⟨sz.1, ⟨h.1.le, h.2.trans t.property.2⟩⟩ sz.2 := dite_eq_left h
 
 omit mΩ in
 /-- `lineSheMildIntegrand` vanishes identically at zero coupling $\lambda = 0$. -/
@@ -647,16 +650,16 @@ structure IsWholeLineMildSheSolution (μ : Measure Ω) (ℱ : Filtration ℝ mΩ
   /-- Borel measurability of `Z`. -/
   measurable : Measurable Z
   /-- Almost-sure $\mathcal{F}_t$-adaptedness of point evaluations $Z(t, x)$. -/
-  adapted : ∀ (t : Icc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.1] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y
+  adapted : ∀ (t : Icc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.val] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y
   /-- Sub-exponential second-moment growth bound. -/
   growth : HasExpGrowthBound μ T Z
   /-- Initial condition $Z(0, x) = z_0(x)$. -/
   init : ∀ (h0 : (0 : ℝ) ∈ Icc 0 T) (om : Ω) (x : ℝ), Z om ⟨0, h0⟩ x = z₀ x
   /-- Mild Duhamel equation for $t \in (0, T]$ and $x \in \mathbb{R}$. -/
-  mild_eq : ∀ (t : Icc (0 : ℝ) T), 0 < t.1 → ∀ x : ℝ,
+  mild_eq : ∀ (t : Icc (0 : ℝ) T), 0 < t.val → ∀ x : ℝ,
     IsLinePredictableWalshIntegrand μ ℱ T (lineSheMildIntegrand α lam Z t x) ∧
       (fun om ↦ Z om t x) =ᵐ[μ]
-        fun om ↦ lineHeatPropagator α t.1 z₀ x + J (lineSheMildIntegrand α lam Z t x) om
+        fun om ↦ lineHeatPropagator α t.val z₀ x + J (lineSheMildIntegrand α lam Z t x) om
 
 /-- Definitional unpacking characterization of `IsWholeLineMildSheSolution`. -/
 @[simp, grind =] lemma isWholeLineMildSheSolution_iff (μ : Measure Ω) (ℱ : Filtration ℝ mΩ) (T : ℝ)
@@ -664,21 +667,22 @@ structure IsWholeLineMildSheSolution (μ : Measure Ω) (ℱ : Filtration ℝ mΩ
     (Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))) :
     IsWholeLineMildSheSolution μ ℱ T J α lam z₀ Z ↔
       Measurable Z ∧
-      (∀ (t : Icc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.1] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y) ∧
+      (∀ (t : Icc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.val] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y) ∧
       HasExpGrowthBound μ T Z ∧
       (∀ (h0 : (0 : ℝ) ∈ Icc 0 T) (om : Ω) (x : ℝ), Z om ⟨0, h0⟩ x = z₀ x) ∧
-      (∀ (t : Icc (0 : ℝ) T), 0 < t.1 → ∀ x : ℝ,
+      (∀ (t : Icc (0 : ℝ) T), 0 < t.val → ∀ x : ℝ,
         IsLinePredictableWalshIntegrand μ ℱ T (lineSheMildIntegrand α lam Z t x) ∧
           (fun om ↦ Z om t x) =ᵐ[μ]
-            fun om ↦ lineHeatPropagator α t.1 z₀ x + J (lineSheMildIntegrand α lam Z t x) om) :=
+            fun om ↦ lineHeatPropagator α t.val z₀ x + J (lineSheMildIntegrand α lam Z t x) om) :=
   ⟨fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩,
     fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
 
 /-- Mild Duhamel integrand for the narrow-wedge ($\delta_0$) SHE on $(0, T] \times \mathbb{R}$. -/
 noncomputable def lineNarrowWedgeMildIntegrand {T : ℝ} (α lam : ℝ)
     (Z : Ω → C(Ioc (0 : ℝ) T, C(ℝ, ℝ))) (t : Ioc (0 : ℝ) T) (x : ℝ) (sz : ℝ × ℝ) (om : Ω) : ℝ :=
-  if h : 0 < sz.1 ∧ sz.1 < t.1 then
-    lam * lineHeatKernel α (t.1 - sz.1) (x - sz.2) * Z om ⟨sz.1, ⟨h.1, h.2.le.trans t.2.2⟩⟩ sz.2
+  if h : 0 < sz.1 ∧ sz.1 < t.val then
+    lam * lineHeatKernel α (t.val - sz.1) (x -
+        sz.2) * Z om ⟨sz.1, ⟨h.1, h.2.le.trans t.property.2⟩⟩ sz.2
   else 0
 
 omit mΩ in
@@ -686,19 +690,19 @@ omit mΩ in
 lemma lineNarrowWedgeMildIntegrand_def {T : ℝ} (α lam : ℝ) (Z : Ω → C(Ioc (0 : ℝ) T, C(ℝ, ℝ)))
     (t : Ioc (0 : ℝ) T) (x : ℝ) (sz : ℝ × ℝ) (om : Ω) :
     lineNarrowWedgeMildIntegrand α lam Z t x sz om =
-      if h : 0 < sz.1 ∧ sz.1 < t.1 then
-        lam * lineHeatKernel α (t.1 - sz.1) (x - sz.2) *
-          Z om ⟨sz.1, ⟨h.1, h.2.le.trans t.2.2⟩⟩ sz.2
+      if h : 0 < sz.1 ∧ sz.1 < t.val then
+        lam * lineHeatKernel α (t.val - sz.1) (x - sz.2) *
+          Z om ⟨sz.1, ⟨h.1, h.2.le.trans t.property.2⟩⟩ sz.2
       else 0 := rfl
 
 omit mΩ in
 /-- Evaluation of `lineNarrowWedgeMildIntegrand` on $0 < s < t$. -/
 @[simp, grind =] lemma lineNarrowWedgeMildIntegrand_of_mem {T : ℝ} (α lam : ℝ)
     (Z : Ω → C(Ioc (0 : ℝ) T, C(ℝ, ℝ))) (t : Ioc (0 : ℝ) T) (x : ℝ) {sz : ℝ × ℝ}
-    (h : 0 < sz.1 ∧ sz.1 < t.1) (om : Ω) :
+    (h : 0 < sz.1 ∧ sz.1 < t.val) (om : Ω) :
     lineNarrowWedgeMildIntegrand α lam Z t x sz om =
-      lam * lineHeatKernel α (t.1 - sz.1) (x - sz.2) *
-        Z om ⟨sz.1, ⟨h.1, h.2.le.trans t.2.2⟩⟩ sz.2 := dite_eq_left h
+      lam * lineHeatKernel α (t.val - sz.1) (x - sz.2) *
+        Z om ⟨sz.1, ⟨h.1, h.2.le.trans t.property.2⟩⟩ sz.2 := dite_eq_left h
 
 omit mΩ in
 /-- `lineNarrowWedgeMildIntegrand` vanishes identically at zero coupling $\lambda = 0$. -/
@@ -712,28 +716,29 @@ structure IsNarrowWedgeMildSheSolution (μ : Measure Ω) (ℱ : Filtration ℝ m
   /-- Borel measurability of `Z`. -/
   measurable : Measurable Z
   /-- Almost-sure $\mathcal{F}_t$-adaptedness of point evaluations $Z(t, x)$. -/
-  adapted : ∀ (t : Ioc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.1] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y
+  adapted : ∀ (t : Ioc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.val] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y
   /-- Gaussian second-moment envelope $\mathbb{E}[Z(t, x)^2] \le M G_\alpha(t, x)^2$. -/
   growth : ∃ M ≥ (0 : ℝ), ∀ (t : Ioc (0 : ℝ) T) (x : ℝ),
-    MemLp (fun om ↦ Z om t x) 2 μ ∧ ∫ om, (Z om t x) ^ 2 ∂μ ≤ M * lineHeatKernel α t.1 x ^ 2
+    MemLp (fun om ↦ Z om t x) 2 μ ∧ ∫ om, (Z om t x) ^ 2 ∂μ ≤ M * lineHeatKernel α t.val x ^ 2
   /-- Narrow-wedge mild Duhamel equation on $(0, T] \times \mathbb{R}$. -/
   mild_eq : ∀ (t : Ioc (0 : ℝ) T) (x : ℝ),
     IsLinePredictableWalshIntegrand μ ℱ T (lineNarrowWedgeMildIntegrand α lam Z t x) ∧
       (fun om ↦ Z om t x) =ᵐ[μ]
-        fun om ↦ lineHeatKernel α t.1 x + J (lineNarrowWedgeMildIntegrand α lam Z t x) om
+        fun om ↦ lineHeatKernel α t.val x + J (lineNarrowWedgeMildIntegrand α lam Z t x) om
 
 /-- Definitional unpacking characterization of `IsNarrowWedgeMildSheSolution`. -/
 @[simp, grind =] lemma isNarrowWedgeMildSheSolution_iff (μ : Measure Ω) (ℱ : Filtration ℝ mΩ)
     (T : ℝ) (J : (ℝ × ℝ → Ω → ℝ) → Ω → ℝ) (α lam : ℝ) (Z : Ω → C(Ioc (0 : ℝ) T, C(ℝ, ℝ))) :
     IsNarrowWedgeMildSheSolution μ ℱ T J α lam Z ↔
       Measurable Z ∧
-      (∀ (t : Ioc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.1] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y) ∧
+      (∀ (t : Ioc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.val] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y) ∧
       (∃ M ≥ (0 : ℝ), ∀ (t : Ioc (0 : ℝ) T) (x : ℝ),
-        MemLp (fun om ↦ Z om t x) 2 μ ∧ ∫ om, (Z om t x) ^ 2 ∂μ ≤ M * lineHeatKernel α t.1 x ^ 2) ∧
+        MemLp (fun om ↦ Z om t x) 2 μ ∧
+            ∫ om, (Z om t x) ^ 2 ∂μ ≤ M * lineHeatKernel α t.val x ^ 2) ∧
       (∀ (t : Ioc (0 : ℝ) T) (x : ℝ),
         IsLinePredictableWalshIntegrand μ ℱ T (lineNarrowWedgeMildIntegrand α lam Z t x) ∧
           (fun om ↦ Z om t x) =ᵐ[μ]
-            fun om ↦ lineHeatKernel α t.1 x + J (lineNarrowWedgeMildIntegrand α lam Z t x) om) :=
+            fun om ↦ lineHeatKernel α t.val x + J (lineNarrowWedgeMildIntegrand α lam Z t x) om) :=
   ⟨fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
 
 /-- Almost-sure $(\mathcal{F}_t, \mu)$-martingale predicate on $[a, b]$. -/
@@ -753,7 +758,8 @@ def IsAeMartingaleOn (μ : Measure Ω) (ℱ : Filtration ℝ mΩ) (a b : ℝ) (X
 theorem IsAeMartingaleOn.of_martingale {μ : Measure Ω} {ℱ : Filtration ℝ mΩ} {a b : ℝ}
     {X : ℝ → Ω → ℝ} (hm : Martingale X ℱ μ) (hint : ∀ t ∈ Icc a b, Integrable (X t) μ) :
     IsAeMartingaleOn μ ℱ a b X :=
-  ⟨hint, fun t _ ↦ ⟨X t, (hm.1 t).measurable, EventuallyEq.rfl⟩, fun s _ t _ hst ↦ hm.2 s t hst⟩
+  ⟨hint, fun t _ ↦ ⟨X t, (hm.stronglyAdapted t).measurable, EventuallyEq.rfl⟩,
+    fun _ _ _ _ hst ↦ hm.condExp_ae_eq hst⟩
 
 /-- Every process identically equal to $0$ on $[a, b]$ is an `IsAeMartingaleOn`. -/
 lemma isAeMartingaleOn_of_eq_zero (μ : Measure Ω) (ℱ : Filtration ℝ mΩ) {a b : ℝ}
@@ -843,7 +849,7 @@ structure IsWholeLineSheMartingaleSolution (μ : Measure Ω) (ℱ : Filtration �
   /-- Borel measurability of `Z`. -/
   measurable : Measurable Z
   /-- Almost-sure $\mathcal{F}_t$-adaptedness of point evaluations $Z(t, x)$. -/
-  adapted : ∀ (t : Icc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.1] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y
+  adapted : ∀ (t : Icc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.val] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y
   /-- Sub-exponential second-moment spatial growth bound. -/
   growth : HasExpGrowthBound μ T Z
   /-- Almost-sure initial condition $Z(0, \cdot) = z_0$. -/
@@ -859,7 +865,7 @@ structure IsWholeLineSheMartingaleSolution (μ : Measure Ω) (ℱ : Filtration �
     (T α lam : ℝ) (z₀ : C(ℝ, ℝ)) (Z : Ω → C(Icc (0 : ℝ) T, C(ℝ, ℝ))) :
     IsWholeLineSheMartingaleSolution μ ℱ T α lam z₀ Z ↔
       IsProbabilityMeasure μ ∧ Measurable Z ∧
-      (∀ (t : Icc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.1] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y) ∧
+      (∀ (t : Icc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.val] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y) ∧
       HasExpGrowthBound μ T Z ∧
       (∀ (h0 : (0 : ℝ) ∈ Icc 0 T), ∀ᵐ om ∂μ, Z om ⟨0, h0⟩ = z₀) ∧
       (∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ →
@@ -939,10 +945,10 @@ structure IsNarrowWedgeSheMartingaleSolution (μ : Measure Ω) (ℱ : Filtration
   /-- Borel measurability of `Z`. -/
   measurable : Measurable Z
   /-- Almost-sure $\mathcal{F}_t$-adaptedness of point evaluations $Z(t, x)$. -/
-  adapted : ∀ (t : Ioc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.1] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y
+  adapted : ∀ (t : Ioc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.val] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y
   /-- Gaussian second-moment envelope $\mathbb{E}[Z(t, x)^2] \le M G_\alpha(t, x)^2$. -/
   growth : ∃ M ≥ (0 : ℝ), ∀ (t : Ioc (0 : ℝ) T) (x : ℝ),
-    MemLp (fun om ↦ Z om t x) 2 μ ∧ ∫ om, (Z om t x) ^ 2 ∂μ ≤ M * lineHeatKernel α t.1 x ^ 2
+    MemLp (fun om ↦ Z om t x) 2 μ ∧ ∫ om, (Z om t x) ^ 2 ∂μ ≤ M * lineHeatKernel α t.val x ^ 2
   /-- Dirac $\delta_0$ initial trace in $L^2(\mu)$ as $t \downarrow 0^+$. -/
   init_trace : ∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ →
     Tendsto (fun t : ℝ ↦ if ht : t ∈ Ioc (0 : ℝ) T then
@@ -959,9 +965,10 @@ structure IsNarrowWedgeSheMartingaleSolution (μ : Measure Ω) (ℱ : Filtration
     (T α lam : ℝ) (Z : Ω → C(Ioc (0 : ℝ) T, C(ℝ, ℝ))) :
     IsNarrowWedgeSheMartingaleSolution μ ℱ T α lam Z ↔
       IsProbabilityMeasure μ ∧ Measurable Z ∧
-      (∀ (t : Ioc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.1] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y) ∧
+      (∀ (t : Ioc (0 : ℝ) T) (x : ℝ), ∃ Y, Measurable[ℱ t.val] Y ∧ (fun om ↦ Z om t x) =ᵐ[μ] Y) ∧
       (∃ M ≥ (0 : ℝ), ∀ (t : Ioc (0 : ℝ) T) (x : ℝ),
-        MemLp (fun om ↦ Z om t x) 2 μ ∧ ∫ om, (Z om t x) ^ 2 ∂μ ≤ M * lineHeatKernel α t.1 x ^ 2) ∧
+        MemLp (fun om ↦ Z om t x) 2 μ ∧
+            ∫ om, (Z om t x) ^ 2 ∂μ ≤ M * lineHeatKernel α t.val x ^ 2) ∧
       (∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ →
         Tendsto (fun t : ℝ ↦ if ht : t ∈ Ioc (0 : ℝ) T then
             ∫ om, (lineSpatialPairing (Z om ⟨t, ht⟩) φ - φ 0) ^ 2 ∂μ else 0)
@@ -1001,15 +1008,15 @@ private lemma integral_exp_mul_deriv_deriv {φ : ℝ → ℝ} (hφ : ContDiff �
 
 /-- Continuous caloric trajectory $Z^{\mathrm{cal}}_t(x) = e^{x + \alpha t / 2}$. -/
 noncomputable def lineCaloricExpPath (α T : ℝ) : C(Icc (0 : ℝ) T, C(ℝ, ℝ)) :=
-  ContinuousMap.curry ⟨fun p : Icc (0 : ℝ) T × ℝ ↦ Real.exp (p.2 + α * p.1.1 / 2), by fun_prop⟩
+  ContinuousMap.curry ⟨fun p : Icc (0 : ℝ) T × ℝ ↦ Real.exp (p.2 + α * p.1.val / 2), by fun_prop⟩
 
 /-- Definitional formula for `lineCaloricExpPath`. -/
 lemma lineCaloricExpPath_def (α T : ℝ) : lineCaloricExpPath α T = ContinuousMap.curry
-    ⟨fun p : Icc (0 : ℝ) T × ℝ ↦ Real.exp (p.2 + α * p.1.1 / 2), by fun_prop⟩ := rfl
+    ⟨fun p : Icc (0 : ℝ) T × ℝ ↦ Real.exp (p.2 + α * p.1.val / 2), by fun_prop⟩ := rfl
 
 /-- Pointwise evaluation of `lineCaloricExpPath`. -/
 @[simp, grind =] lemma lineCaloricExpPath_apply (α T : ℝ) (t : Icc (0 : ℝ) T) (x : ℝ) :
-    lineCaloricExpPath α T t x = Real.exp (x + α * t.1 / 2) := rfl
+    lineCaloricExpPath α T t x = Real.exp (x + α * t.val / 2) := rfl
 
 /-- The caloric exponential path is strictly positive on $(0, T] \times \mathbb{R}$. -/
 theorem isStrictPositivePath_lineCaloricExpPath (α T : ℝ) :
@@ -1021,9 +1028,9 @@ private lemma hasExpGrowthBound_lineCaloricExpPath (μ : Measure Ω) [IsProbabil
   refine ⟨Real.exp (α * max T 0), (Real.exp_pos _).le, 2, by norm_num, fun t x ↦
     ⟨memLp_const _, ?_⟩⟩
   simp only [lineCaloricExpPath_apply, integral_const, probReal_univ, smul_eq_mul, one_mul,
-    ← Real.exp_nat_mul]
+    ← Real.exp_natCast_mul]
   rw [← Real.exp_add]; refine Real.exp_le_exp.mpr ?_
-  have htT := mul_le_mul_of_nonneg_left (t.2.2.trans (le_max_left T 0)) hα.le
+  have htT := mul_le_mul_of_nonneg_left (t.property.2.trans (le_max_left T 0)) hα.le
   have hx := le_abs_self x; push_cast; linarith
 
 /-- **Base Case (under standard Lean axioms) 1a** ($\lambda = 0$, $z_0(x) = e^x$, mild):
@@ -1040,7 +1047,7 @@ theorem isWholeLineMildSheSolution_zero_coupling_exp {μ : Measure Ω} {ℱ : Fi
       isLinePredictableWalshIntegrand_zero _ _ T, ?_⟩⟩
   rw [lineSheMildIntegrand_zero_coupling]
   filter_upwards [hJ.map_zero_ae_eq] with om hom
-  change Real.exp (x + α * t.1 / 2) = lineHeatPropagator α t.1 Real.exp x + _
+  change Real.exp (x + α * t.val / 2) = lineHeatPropagator α t.val Real.exp x + _
   rw [hom, Pi.zero_apply, add_zero, lineHeatPropagator_exp hα ht x]
 
 /-- **Base Case (under standard Lean axioms) 1b** ($\lambda = 0$, $z_0(x) = e^x$, martingale
@@ -1056,10 +1063,10 @@ theorem isWholeLineSheMartingaleSolution_zero_coupling_exp (μ : Measure Ω) [Is
   have hibp := integral_exp_mul_deriv_deriv hφ hsupp
   have hpair : ∀ (s : Icc (0 : ℝ) T) (ψ : ℝ → ℝ),
       lineSpatialPairing (lineCaloricExpPath α T s) ψ =
-        Real.exp (α * s.1 / 2) * lineSpatialPairing Real.exp ψ := fun s ψ ↦ by
+        Real.exp (α * s.val / 2) * lineSpatialPairing Real.exp ψ := fun s ψ ↦ by
     simp only [lineSpatialPairing_def, lineCaloricExpPath_apply]
-    rw [show (fun x : ℝ ↦ Real.exp (x + α * s.1 / 2) * ψ x) =
-        fun x ↦ Real.exp (α * s.1 / 2) * (Real.exp x * ψ x) from
+    rw [show (fun x : ℝ ↦ Real.exp (x + α * s.val / 2) * ψ x) =
+        fun x ↦ Real.exp (α * s.val / 2) * (Real.exp x * ψ x) from
         funext fun x ↦ by rw [Real.exp_add]; ring, MeasureTheory.integral_const_mul]
   have hM0 : ∀ t ∈ Icc (0 : ℝ) T,
       sheLinearMartingale α (fun _ : Ω ↦ lineCaloricExpPath α T) φ t = 0 := fun t ht ↦ by
@@ -1091,34 +1098,35 @@ theorem isWholeLineSheMartingaleSolution_zero_coupling_exp (μ : Measure Ω) [Is
 noncomputable def lineNarrowWedgeCaloricPath (α T : ℝ) : C(Ioc (0 : ℝ) T, C(ℝ, ℝ)) :=
   if hα : 0 < α then
     ContinuousMap.curry ⟨fun p : Ioc (0 : ℝ) T × ℝ ↦
-      (2 * Real.pi * α * p.1.1) ^ (-(1 / 2 : ℝ)) * Real.exp (-(p.2 ^ 2) / (2 * α * p.1.1)), by
+      (2 * Real.pi * α * p.1.val) ^ (-(1 / 2 : ℝ)) * Real.exp (-(p.2 ^ 2) / (2 * α * p.1.val)), by
       refine Continuous.mul (Continuous.rpow_const (by fun_prop) fun p ↦ Or.inl ?_)
         (Real.continuous_exp.comp (Continuous.div (by fun_prop) (by fun_prop) fun p ↦ ?_)) <;>
-        (have := p.1.2.1; positivity)⟩
+        (have := p.1.property.1; positivity)⟩
   else 0
 
 /-- Definitional formula for `lineNarrowWedgeCaloricPath`. -/
 lemma lineNarrowWedgeCaloricPath_def (α T : ℝ) : lineNarrowWedgeCaloricPath α T =
     if hα : 0 < α then
       ContinuousMap.curry ⟨fun p : Ioc (0 : ℝ) T × ℝ ↦
-        (2 * Real.pi * α * p.1.1) ^ (-(1 / 2 : ℝ)) * Real.exp (-(p.2 ^ 2) / (2 * α * p.1.1)), by
+        (2 * Real.pi * α * p.1.val) ^ (-(1 / 2 : ℝ)) * Real.exp (-(p.2 ^ 2) / (2 * α * p.1.val)), by
         refine Continuous.mul (Continuous.rpow_const (by fun_prop) fun p ↦ Or.inl ?_)
           (Real.continuous_exp.comp (Continuous.div (by fun_prop) (by fun_prop) fun p ↦ ?_)) <;>
-          (have := p.1.2.1; positivity)⟩
+          (have := p.1.property.1; positivity)⟩
     else 0 := rfl
 
 /-- Pointwise evaluation of `lineNarrowWedgeCaloricPath` for $\alpha > 0$. -/
 @[simp, grind =] lemma lineNarrowWedgeCaloricPath_apply {α T : ℝ} (hα : 0 < α)
-    (t : Ioc (0 : ℝ) T) (x : ℝ) : lineNarrowWedgeCaloricPath α T t x = lineHeatKernel α t.1 x := by
+    (t : Ioc (0 : ℝ) T) (x : ℝ) : lineNarrowWedgeCaloricPath α T t x =
+        lineHeatKernel α t.val x := by
   dsimp only [lineNarrowWedgeCaloricPath]
-  rw [dite_eq_left hα, ContinuousMap.curry_apply, lineHeatKernel_of_pos hα t.2.1 x]; rfl
+  rw [dite_eq_left hα, ContinuousMap.curry_apply, lineHeatKernel_of_pos hα t.property.1 x]; rfl
 
 /-- The narrow-wedge caloric path is strictly positive on $(0, T] \times \mathbb{R}$ when
 $\alpha > 0$. -/
 theorem isStrictPositivePath_lineNarrowWedgeCaloricPath {α T : ℝ} (hα : 0 < α) :
     IsStrictPositivePath (lineNarrowWedgeCaloricPath α T) :=
   (isStrictPositivePath_iff_forall_pos _).mpr fun t x ↦ by
-    rw [lineNarrowWedgeCaloricPath_apply hα]; exact lineHeatKernel_pos hα t.2.1 x
+    rw [lineNarrowWedgeCaloricPath_apply hα]; exact lineHeatKernel_pos hα t.property.1 x
 
 /-- **Base Case (under standard Lean axioms) 2** ($\lambda = 0$, narrow-wedge $\delta_0$):
 $G_\alpha(t, x)$ is a
@@ -1151,7 +1159,7 @@ theorem isWholeLineMildSheSolution_zero_init {μ : Measure Ω} {ℱ : Filtration
       isLinePredictableWalshIntegrand_zero _ _ T, ?_⟩⟩
   rw [lineSheMildIntegrand_zero_process]
   filter_upwards [hJ.map_zero_ae_eq] with om hom
-  change (0 : ℝ) = lineHeatPropagator α t.1 0 x + J 0 om
+  change (0 : ℝ) = lineHeatPropagator α t.val 0 x + J 0 om
   rw [lineHeatPropagator_zero_fun, hom, Pi.zero_apply, add_zero]
 
 /-- **Base Case (under standard Lean axioms) 3b** ($z_0 \equiv 0$, arbitrary $\lambda$, martingale

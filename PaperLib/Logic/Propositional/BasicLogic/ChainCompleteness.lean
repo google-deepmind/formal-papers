@@ -55,6 +55,11 @@ linear poset product completeness theorem over `TAlgebra TNorm.lukasiewicz`.
   `BLProvable.iff_forall_empty_finite_posetProduct_lukasiewicz`,
   `BLProvable.iff_forall_empty_posetProduct_lukasiewicz`: syntactic compactness and finite linear
   poset-product completeness over `TAlgebra TNorm.lukasiewicz`.
+
+## References
+
+* Andrew Lewis-Smith, *A Kripke Semantics for Hajek's BL*, arXiv:2308.04518 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -883,12 +888,12 @@ theorem exists_distinct_wajsbergComponent :
           rw [hm1, hz1, one_resid]
           exact zero_ne_one_of_nontrivial
       · have hi1 : i = 1 :=
-          Fin.ext (by have := i.isLt; have h0 : i.1 ≠ 0 := fun h ↦ hi (Fin.ext h); omega)
+          Fin.ext (by have := i.isLt; have h0 : i.val ≠ 0 := fun h ↦ hi (Fin.ext h); omega)
         subst hi1
         rw [PosetProduct.blResid_apply, slopingInf_of_forall]
         · rw [hm1, hz1, one_resid]
         · intro v hv
-          exfalso; have hv1 : 1 < v.1 := hv; have hv2 : v.1 < 2 := v.isLt; omega
+          exfalso; have hv1 : 1 < v.val := hv; have hv2 : v.val < 2 := v.isLt; omega
   · rw [WajsbergComponent.mk_lt_top_iff]
     refine ⟨fun i ↦ le_one _, fun h ↦ ?_⟩
     have h0 := h 0
@@ -1096,28 +1101,29 @@ theorem BLProvable.exists_finite_posetProduct_lukasiewicz_countermodel {P : Type
   have hm_pos : 0 < m := Finset.card_pos.mpr hKs_ne
   let e : Fin m ≃o Ks := Ks.orderIsoOfFin rfl
   let linC : LinearOrder C := Lattice.toLinearOrder C
-  let Sk : Fin m → Finset C := fun k ↦ S.filter (fun x ↦ WajsbergComponent.mk x = (e k).1)
+  let Sk : Fin m → Finset C := fun k ↦ S.filter (fun x ↦ WajsbergComponent.mk x = (e k).val)
   have hSk_ne : ∀ k : Fin m, (Sk k).Nonempty := fun k ↦ by
-    obtain ⟨x, hx, hmk⟩ := Finset.mem_image.mp (e k).2
+    obtain ⟨x, hx, hmk⟩ := Finset.mem_image.mp (e k).property
     exact ⟨x, Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hx).1, hmk⟩⟩
   let z : Fin m → C := fun k ↦ @Finset.min' C linC (Sk k) (hSk_ne k)
-  have hz_mk : ∀ k : Fin m, WajsbergComponent.mk (z k) = (e k).1 := fun k ↦
+  have hz_mk : ∀ k : Fin m, WajsbergComponent.mk (z k) = (e k).val := fun k ↦
     (Finset.mem_filter.mp (@Finset.min'_mem C linC (Sk k) (hSk_ne k))).2
-  have hz_le : ∀ {k : Fin m} {x : C}, x ∈ S → WajsbergComponent.mk x = (e k).1 → z k ≤ x :=
+  have hz_le : ∀ {k : Fin m} {x : C}, x ∈ S → WajsbergComponent.mk x = (e k).val → z k ≤ x :=
     fun {k x} hx hmk ↦ @Finset.min'_le C linC (Sk k) x (Finset.mem_filter.mpr ⟨hx, hmk⟩)
-  have he_lt_top : ∀ k : Fin m, (e k).1 < WajsbergComponent.top := fun k ↦ by
-    obtain ⟨x, hx, hmk⟩ := Finset.mem_image.mp (e k).2
+  have he_lt_top : ∀ k : Fin m, (e k).val < WajsbergComponent.top := fun k ↦ by
+    obtain ⟨x, hx, hmk⟩ := Finset.mem_image.mp (e k).property
     rw [← hmk, WajsbergComponent.mk_lt_top_iff]
     exact (Finset.mem_filter.mp hx).2
   have hz_lt : ∀ k : Fin m, z k < 1 := fun k ↦
     WajsbergComponent.mk_lt_top_iff.mp ((hz_mk k).symm ▸ he_lt_top k)
-  let mkInt (k : Fin m) {x : C} (hmk : WajsbergComponent.mk x = (e k).1) (hx : z k ≤ x) :
+  let mkInt (k : Fin m) {x : C} (hmk : WajsbergComponent.mk x = (e k).val) (hx : z k ≤ x) :
       WajsbergInterval C (z k) :=
     ⟨x, Or.inr ⟨WajsbergComponent.mk_eq_mk_iff.mp (hmk.trans (hz_mk k).symm), hx⟩⟩
   let Tk : ∀ k : Fin m, Finset (WajsbergInterval C (z k)) := fun k ↦
     insert ⊤ ((Sk k).attach.image fun x : {y : C // y ∈ Sk k} ↦
-      have hx : x.1 ∈ S ∧ WajsbergComponent.mk x.1 = (e k).1 := Finset.mem_filter.mp x.2
-      mkInt k hx.2 (@Finset.min'_le C linC (Sk k) x.1 x.2))
+      have hx : x.val ∈ S ∧ WajsbergComponent.mk x.val = (e k).val :=
+          Finset.mem_filter.mp x.property
+      mkInt k hx.2 (@Finset.min'_le C linC (Sk k) x.val x.property))
   have hEmbEx : ∀ k : Fin m, ∃ f : WajsbergInterval C (z k) → TAlgebra TNorm.lukasiewicz,
       f 0 = 0 ∧ f 1 = 1 ∧
       (∀ a ∈ Tk k, ∀ b ∈ Tk k, a < b → f a < f b) ∧
@@ -1138,42 +1144,42 @@ theorem BLProvable.exists_finite_posetProduct_lukasiewicz_countermodel {P : Type
   have hemb_mono : ∀ k : Fin m, ∀ a ∈ Tk k, ∀ b ∈ Tk k, a ≤ b → emb k a ≤ emb k b :=
     fun k a ha b hb hab ↦ (eq_or_lt_of_le hab).elim (fun h ↦ h ▸ le_rfl)
       fun hlt ↦ ((hemb_spec k).2.2.1 a ha b hb hlt).le
-  have hmem_Tk : ∀ (k : Fin m) {x : C} (hx : x ∈ S) (hmk : WajsbergComponent.mk x = (e k).1),
+  have hmem_Tk : ∀ (k : Fin m) {x : C} (hx : x ∈ S) (hmk : WajsbergComponent.mk x = (e k).val),
       mkInt k hmk (hz_le hx hmk) ∈ Tk k := fun k x hx hmk ↦
     Finset.mem_insert_of_mem (Finset.mem_image.mpr
       ⟨⟨x, Finset.mem_filter.mpr ⟨hx, hmk⟩⟩, Finset.mem_attach _ _, WajsbergInterval.ext rfl⟩)
   let toFun (x : C) (w : (Fin m)ᵒᵈ) : TAlgebra TNorm.lukasiewicz :=
     let k := OrderDual.ofDual w
-    if hlt : WajsbergComponent.mk x < (e k).1 then 0
-    else if hgt : (e k).1 < WajsbergComponent.mk x then 1
+    if hlt : WajsbergComponent.mk x < (e k).val then 0
+    else if hgt : (e k).val < WajsbergComponent.mk x then 1
     else if hz : z k ≤ x then
       emb k (mkInt k (le_antisymm (not_lt.mp hgt) (not_lt.mp hlt)) hz)
     else 0
   have hSloping : ∀ x : C, IsSloping (toFun x) := fun x w₁ w₂ hw hne ↦ by
     change toFun x w₁ ≠ 0 at hne
     change toFun x w₂ = 1
-    have he_lt : (e (OrderDual.ofDual w₂)).1 < (e (OrderDual.ofDual w₁)).1 :=
+    have he_lt : (e (OrderDual.ofDual w₂)).val < (e (OrderDual.ofDual w₁)).val :=
       Subtype.coe_lt_coe.mpr (e.lt_iff_lt.mpr (hw : OrderDual.ofDual w₂ < OrderDual.ofDual w₁))
-    have hge : (e (OrderDual.ofDual w₁)).1 ≤ WajsbergComponent.mk x := by
+    have hge : (e (OrderDual.ofDual w₁)).val ≤ WajsbergComponent.mk x := by
       by_contra hnot
-      have hlt : WajsbergComponent.mk x < (e (OrderDual.ofDual w₁)).1 := lt_of_not_ge hnot
+      have hlt : WajsbergComponent.mk x < (e (OrderDual.ofDual w₁)).val := lt_of_not_ge hnot
       exact hne (by dsimp only [toFun]; split_ifs; rfl)
-    have hgt : (e (OrderDual.ofDual w₂)).1 < WajsbergComponent.mk x := he_lt.trans_le hge
+    have hgt : (e (OrderDual.ofDual w₂)).val < WajsbergComponent.mk x := he_lt.trans_le hge
     dsimp only [toFun]; split_ifs
     · exact (lt_asymm hgt ‹_›).elim
     · rfl
   let toPoset (x : C) : PosetProduct (Fin m)ᵒᵈ (fun _ ↦ TAlgebra TNorm.lukasiewicz) :=
     ⟨toFun x, hSloping x⟩
   have hto_lt : ∀ {x : C} {w : (Fin m)ᵒᵈ},
-      WajsbergComponent.mk x < (e (OrderDual.ofDual w)).1 → toPoset x w = 0 := fun hlt ↦ by
+      WajsbergComponent.mk x < (e (OrderDual.ofDual w)).val → toPoset x w = 0 := fun hlt ↦ by
     change toFun _ _ = 0; dsimp only [toFun]; split_ifs; rfl
   have hto_gt : ∀ {x : C} {w : (Fin m)ᵒᵈ},
-      (e (OrderDual.ofDual w)).1 < WajsbergComponent.mk x → toPoset x w = 1 := fun hgt ↦ by
+      (e (OrderDual.ofDual w)).val < WajsbergComponent.mk x → toPoset x w = 1 := fun hgt ↦ by
     change toFun _ _ = 1; dsimp only [toFun]; split_ifs
     · exact (lt_asymm hgt ‹_›).elim
     · rfl
   have hto_eq : ∀ {x : C} {w : (Fin m)ᵒᵈ} (hx : x ∈ S)
-      (hmk : WajsbergComponent.mk x = (e (OrderDual.ofDual w)).1),
+      (hmk : WajsbergComponent.mk x = (e (OrderDual.ofDual w)).val),
       toPoset x w = emb (OrderDual.ofDual w) (mkInt (OrderDual.ofDual w) hmk (hz_le hx hmk)) :=
     fun hx hmk ↦ by
       change toFun _ _ = _; dsimp only [toFun]
@@ -1187,7 +1193,7 @@ theorem BLProvable.exists_finite_posetProduct_lukasiewicz_countermodel {P : Type
     let k := OrderDual.ofDual w
     rcases lt_or_eq_of_le (WajsbergComponent.monotone_mk (zero_le (z k))) with hlt | heq
     · exact hto_lt ((hz_mk k) ▸ hlt)
-    · have hmk : WajsbergComponent.mk (0 : C) = (e k).1 := heq.trans (hz_mk k)
+    · have hmk : WajsbergComponent.mk (0 : C) = (e k).val := heq.trans (hz_mk k)
       rw [hto_eq h0S hmk]
       have h0eq : mkInt k hmk (hz_le h0S hmk) = (0 : WajsbergInterval C (z k)) :=
         WajsbergInterval.ext (by simp [mkInt, BLAlgebra.le_zero_iff.mp (hz_le h0S hmk)])
@@ -1199,16 +1205,16 @@ theorem BLProvable.exists_finite_posetProduct_lukasiewicz_countermodel {P : Type
     fun {x y} hx hy hxy w ↦ by
     let k := OrderDual.ofDual w
     have hmk_le := WajsbergComponent.monotone_mk hxy
-    rcases lt_or_ge (WajsbergComponent.mk x) (e k).1 with hxk | hkx
+    rcases lt_or_ge (WajsbergComponent.mk x) (e k).val with hxk | hkx
     · rw [hto_lt hxk]; exact zero_le _
-    · rcases lt_or_ge (e k).1 (WajsbergComponent.mk y) with hky | hyk
+    · rcases lt_or_ge (e k).val (WajsbergComponent.mk y) with hky | hyk
       · rw [hto_gt hky]; exact le_one _
-      · have hmkx : WajsbergComponent.mk x = (e k).1 := le_antisymm (hmk_le.trans hyk) hkx
-        have hmky : WajsbergComponent.mk y = (e k).1 := le_antisymm hyk (hkx.trans hmk_le)
+      · have hmkx : WajsbergComponent.mk x = (e k).val := le_antisymm (hmk_le.trans hyk) hkx
+        have hmky : WajsbergComponent.mk y = (e k).val := le_antisymm hyk (hkx.trans hmk_le)
         rw [hto_eq hx hmkx, hto_eq hy hmky]
         exact hemb_mono k _ (hmem_Tk k hx hmkx) _ (hmem_Tk k hy hmky) hxy
   have hk_of_lt_one : ∀ {x : C}, x ∈ S → x < 1 →
-      ∃ k : Fin m, (e k).1 = WajsbergComponent.mk x := fun {x} hx hx1 ↦
+      ∃ k : Fin m, (e k).val = WajsbergComponent.mk x := fun {x} hx hx1 ↦
     ⟨e.symm ⟨WajsbergComponent.mk x, Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨hx, hx1⟩)⟩,
       congrArg Subtype.val (e.apply_symm_apply _)⟩
   have hto_lt_of_lt : ∀ {x y : C}, x ∈ S → y ∈ S → x < y → toPoset x < toPoset y := by
@@ -1224,7 +1230,7 @@ theorem BLProvable.exists_finite_posetProduct_lukasiewicz_countermodel {P : Type
           (hxy.trans_le (le_one y))
       rw [(hemb_spec k).2.1] at h1_lt
       exact h1_lt.not_ge hle_w
-    · have hky : WajsbergComponent.mk y = (e k).1 := hmk_eq.symm.trans hkx.symm
+    · have hky : WajsbergComponent.mk y = (e k).val := hmk_eq.symm.trans hkx.symm
       rw [hto_eq (w := OrderDual.toDual k) hy hky,
         hto_eq (w := OrderDual.toDual k) hx hkx.symm] at hle_w
       exact ((hemb_spec k).2.2.1 _ (hmem_Tk k hx hkx.symm) _ (hmem_Tk k hy hky) hxy).not_ge hle_w
@@ -1234,12 +1240,12 @@ theorem BLProvable.exists_finite_posetProduct_lukasiewicz_countermodel {P : Type
     apply PosetProduct.ext; intro w; rw [PosetProduct.apply_mul]
     let k := OrderDual.ofDual w
     have hmk_mul := WajsbergComponent.mk_mul x y
-    rcases lt_trichotomy (WajsbergComponent.mk x) (e k).1 with hxk | hxk | hkx
+    rcases lt_trichotomy (WajsbergComponent.mk x) (e k).val with hxk | hxk | hkx
     · rw [hto_lt (hmk_mul.symm ▸ (min_le_left _ _).trans_lt hxk), hto_lt hxk, BLAlgebra.zero_mul]
-    · rcases lt_trichotomy (WajsbergComponent.mk y) (e k).1 with hyk | hyk | hky
+    · rcases lt_trichotomy (WajsbergComponent.mk y) (e k).val with hyk | hyk | hky
       · rw [hto_lt (hmk_mul.symm ▸ (min_le_right _ _).trans_lt hyk), hto_lt hyk,
           BLAlgebra.mul_zero]
-      · have hmkxy : WajsbergComponent.mk (x * y) = (e k).1 := by rw [hmk_mul, hxk, hyk, min_self]
+      · have hmkxy : WajsbergComponent.mk (x * y) = (e k).val := by rw [hmk_mul, hxk, hyk, min_self]
         rw [hto_eq hxy hmkxy, hto_eq hx hxk, hto_eq hy hyk]
         have hmul_eq : mkInt k hxk (hz_le hx hxk) * mkInt k hyk (hz_le hy hyk) =
             mkInt k hmkxy (hz_le hxy hmkxy) :=
@@ -1248,7 +1254,7 @@ theorem BLProvable.exists_finite_posetProduct_lukasiewicz_countermodel {P : Type
         rw [← hmul_eq]
         exact (hemb_spec k).2.2.2 _ (hmem_Tk k hx hxk) _ (hmem_Tk k hy hyk) |>.1
       · rw [WajsbergComponent.mul_eq_left_of_mk_lt (hxk.symm ▸ hky), hto_gt hky, mul_one]
-    · rcases lt_trichotomy (WajsbergComponent.mk y) (e k).1 with hyk | hyk | hky
+    · rcases lt_trichotomy (WajsbergComponent.mk y) (e k).val with hyk | hyk | hky
       · rw [hto_lt (hmk_mul.symm ▸ (min_le_right _ _).trans_lt hyk), hto_lt hyk,
           BLAlgebra.mul_zero]
       · rw [WajsbergComponent.mul_eq_right_of_mk_lt (hyk.symm ▸ hkx), hto_gt hkx, one_mul]
@@ -1267,7 +1273,7 @@ theorem BLProvable.exists_finite_posetProduct_lukasiewicz_countermodel {P : Type
           have hx1 : x < 1 := by
             rw [← WajsbergComponent.mk_lt_top_iff, ← hmk_eq, WajsbergComponent.mk_lt_top_iff]
             exact hyx.trans_le (le_one x)
-          rcases lt_trichotomy (WajsbergComponent.mk x) (e k).1 with hxk | hxk | hkx
+          rcases lt_trichotomy (WajsbergComponent.mk x) (e k).val with hxk | hxk | hkx
           · rw [hto_lt (hres_mk ▸ hxk)]
             obtain ⟨kx, hkx_eq⟩ := hk_of_lt_one hx hx1
             have hwvx : w < OrderDual.toDual kx := by
@@ -1277,27 +1283,27 @@ theorem BLProvable.exists_finite_posetProduct_lukasiewicz_countermodel {P : Type
                 (toPoset x (OrderDual.toDual kx) ↠ toPoset y (OrderDual.toDual kx)) ≠ 1 := by
               intro h1
               have hle_kx := resid_eq_one_iff.mp h1
-              have hykx : WajsbergComponent.mk y = (e kx).1 := hmk_eq.trans hkx_eq.symm
+              have hykx : WajsbergComponent.mk y = (e kx).val := hmk_eq.trans hkx_eq.symm
               rw [hto_eq (w := OrderDual.toDual kx) hy hykx,
                 hto_eq (w := OrderDual.toDual kx) hx hkx_eq.symm] at hle_kx
               exact ((hemb_spec kx).2.2.1 _ (hmem_Tk kx hy hykx) _
                 (hmem_Tk kx hx hkx_eq.symm) hyx).not_ge hle_kx
             rw [PosetProduct.blResid_apply, slopingInf_of_exists ⟨OrderDual.toDual kx, hwvx, hne1⟩]
           · have hall : ∀ v : (Fin m)ᵒᵈ, w < v → (toPoset x v ↠ toPoset y v) = 1 := fun v hwv ↦ by
-              have hlt1 : (e (OrderDual.ofDual v)).1 < WajsbergComponent.mk x :=
+              have hlt1 : (e (OrderDual.ofDual v)).val < WajsbergComponent.mk x :=
                 (Subtype.coe_lt_coe.mpr (e.lt_iff_lt.mpr hwv)).trans_eq hxk.symm
               rw [hto_gt hlt1, hto_gt (hlt1.trans_eq hmk_eq.symm), resid_self]
             rw [PosetProduct.blResid_apply, slopingInf_of_forall hall,
               hto_eq hxy (hres_mk.trans hxk), hto_eq hx hxk, hto_eq hy (hmk_eq.trans hxk)]
             exact (hemb_spec k).2.2.2 _ (hmem_Tk k hx hxk) _ (hmem_Tk k hy (hmk_eq.trans hxk)) |>.2
           · have hall : ∀ v : (Fin m)ᵒᵈ, w < v → (toPoset x v ↠ toPoset y v) = 1 := fun v hwv ↦ by
-              have hlt1 : (e (OrderDual.ofDual v)).1 < WajsbergComponent.mk x :=
+              have hlt1 : (e (OrderDual.ofDual v)).val < WajsbergComponent.mk x :=
                 (Subtype.coe_lt_coe.mpr (e.lt_iff_lt.mpr hwv)).trans hkx
               rw [hto_gt hlt1, hto_gt (hlt1.trans_eq hmk_eq.symm), resid_self]
             rw [PosetProduct.blResid_apply, slopingInf_of_forall hall,
               hto_gt (hres_mk ▸ hkx), hto_gt hkx, hto_gt (hmk_eq.symm ▸ hkx), resid_self]
         · rw [WajsbergComponent.resid_eq_of_mk_lt hmk_lt]
-          rcases lt_or_ge (WajsbergComponent.mk y) (e k).1 with hyk | hky
+          rcases lt_or_ge (WajsbergComponent.mk y) (e k).val with hyk | hky
           · rw [hto_lt hyk]
             have hy1 : y < 1 := hyx.trans_le (le_one x)
             obtain ⟨ky, hky_eq⟩ := hk_of_lt_one hy hy1
@@ -1314,7 +1320,7 @@ theorem BLProvable.exists_finite_posetProduct_lukasiewicz_countermodel {P : Type
               rw [(hemb_spec ky).2.1] at h1_lt; exact h1_lt.ne
             rw [PosetProduct.blResid_apply, slopingInf_of_exists ⟨OrderDual.toDual ky, hwvy, hne1⟩]
           · have hall : ∀ v : (Fin m)ᵒᵈ, w < v → (toPoset x v ↠ toPoset y v) = 1 := fun v hwv ↦ by
-              have hlt2 : (e (OrderDual.ofDual v)).1 < WajsbergComponent.mk y :=
+              have hlt2 : (e (OrderDual.ofDual v)).val < WajsbergComponent.mk y :=
                 (Subtype.coe_lt_coe.mpr (e.lt_iff_lt.mpr hwv)).trans_le hky
               rw [hto_gt (hlt2.trans hmk_lt), hto_gt hlt2, resid_self]
             rw [PosetProduct.blResid_apply, slopingInf_of_forall hall,

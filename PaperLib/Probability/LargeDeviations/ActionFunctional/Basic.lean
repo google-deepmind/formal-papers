@@ -7,6 +7,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.InnerProductSpace.Adjoint
+import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.ODE.Gronwall
@@ -62,6 +63,9 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   probable path of a diffusion process*, Comm. Math. Phys., 1978, doi:10.1007/bf01609446.
 - Lars Onsager and Stefan Machlup, *Fluctuations and Irreversible Processes*,
   Phys. Rev., 1953, doi:10.1103/physrev.91.1505.
+* Reyk Börner, Ryan Deeley, Raphael Römer, Tobias Grafke, Valerio Lucarini, et al., *Saddle
+  avoidance of noise-induced transitions in multiscale systems*, arXiv:2311.10231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -796,8 +800,10 @@ theorem exists_isForwardOrbit_exp_decay_of_lyapunov {W : EuclideanSpace ℝ (Fin
       HasDerivAt (fun t ↦ W (γ t)) ⟪gradient W (γ s), b (γ s)⟫_ℝ s :=
     hasDerivAt_comp_gradient hW (hγderiv s hs)
   have hexp (t : ℝ) (ht : t ∈ Set.Ici (0 : ℝ)) : W (γ t) ≤ W x₀ * Real.exp (-c * t) := by
-    simpa [hγ0, neg_mul] using TauCeti.le_mul_exp_of_hasDerivAt_le_neg_mul (T := 0) (lam := c)
-      hwderiv (fun s hs ↦ hdecay (γ s) ((hw_le s hs).trans hx₀.le)) ht
+    simpa [hγ0, neg_mul] using TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul
+      (T := 0) (lam := c) (hW.continuous.comp hγcont).continuousOn
+      (fun s hs ↦ (hwderiv s hs).hasDerivWithinAt)
+      (fun s hs ↦ hdecay (γ s) ((hw_le s hs).trans hx₀.le)) ht
   have htendW : Filter.Tendsto (fun t ↦ W (γ t)) Filter.atTop (nhds 0) := by
     have hzero : Filter.Tendsto (fun t : ℝ ↦ W x₀ * Real.exp (-c * t)) Filter.atTop (nhds 0) := by
       simpa using (Real.tendsto_exp_atBot.comp

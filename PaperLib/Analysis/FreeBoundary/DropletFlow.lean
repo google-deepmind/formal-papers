@@ -47,6 +47,11 @@ negative power-law mobility witnesses.
   `TauCeti.PDE.not_isConcavityGrowthSpeed_id`,
   `TauCeti.PDE.not_isConcavityGrowthSpeed_neg`: canonical positive and negative speed-law
   witnesses (`r³ - 1`, `r² - 1`, `r`, `-r`).
+
+## References
+
+* Albert Chau, Ben Weinkove, *Instantaneous convexity breaking for the quasi-static droplet
+  model*, arXiv:2210.12281 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

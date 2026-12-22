@@ -172,7 +172,7 @@ theorem natDenominator_and_house_mul_le (x : K) :
         NumberField.absMulHeight₁ x ^ Module.finrank ℚ K :=
       pow_le_pow_right₀ hH1 hdeg
     refine hpow.trans_eq ?_
-    rw [NumberField.absLogHeight₁, Real.exp_nat_mul,
+    rw [NumberField.absLogHeight₁, Real.exp_natCast_mul,
       Real.exp_log (lt_of_lt_of_le zero_lt_one hH1)]
   have hden_le_a0 : (Algebra.natDenominator x : ℝ) ≤
       ((TauCeti.primitiveMinpoly x).leadingCoeff : ℝ) := by
@@ -268,7 +268,7 @@ theorem exists_cleared_prod_zpow_house_le {n : ℕ}
     have hle_qX : q * s * (x j).natAbs ≤ q * s * X j := Nat.mul_le_mul_left _ hle_X
     have hexp_bound : (Real.exp ((d : ℝ) * h j)) ^ (2 * (q * s * X j)) ≤
         Real.exp (2 * (d : ℝ) * (q : ℝ) * (s : ℝ) * U) := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       refine Real.exp_le_exp.mpr ?_
       push_cast
       have hXhj := hXh j
@@ -384,7 +384,7 @@ theorem exists_cleared_prod_zpow_house_le {n : ℕ}
       ≤ ∏ _j : Fin n, Real.exp (2 * (Module.finrank ℚ K : ℝ) * (q : ℝ) * (s : ℝ) * U) :=
         Finset.prod_le_prod₀ (fun j _ ↦ TauCeti.house_nonneg _) (fun j _ ↦ (hfac j).2)
     _ = Real.exp (2 * (Module.finrank ℚ K : ℝ) * (q : ℝ) * (s : ℝ) * (n : ℝ) * U) := by
-        rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← Real.exp_nat_mul]
+        rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← Real.exp_natCast_mul]
         congr 1; ring
 
 end AlgebraicHouseAndCount
@@ -399,9 +399,9 @@ noncomputable def auxPsi {K : Type*} [Field K] {n m L₀ : ℕ}
     (ΩFin : Finset (Fin n → ℤ)) (pCoeff : Fin L₀ × ΩFin → ℤ)
     (s m₀ : ℕ) (τ : Fin m → ℕ) : K :=
   ∑ idx : Fin L₀ × ΩFin,
-    (pCoeff idx : K) * (feldmanShiftInt kF idx.1.1 (s : ℤ) m₀ : K) *
-      (∏ a : Fin m, (intChoose (w a idx.2.1) (τ a) : K)) *
-      ∏ j : Fin n, α j ^ ((q * s : ℤ) * idx.2.1 j)
+    (pCoeff idx : K) * (feldmanShiftInt kF idx.1.val (s : ℤ) m₀ : K) *
+      (∏ a : Fin m, (intChoose (w a idx.2.val) (τ a) : K)) *
+      ∏ j : Fin n, α j ^ ((q * s : ℤ) * idx.2.val j)
 
 theorem auxPsi_eq {K : Type*} [Field K] {n m L₀ : ℕ}
     (kF q : ℕ) (α : Fin n → K) (w : Fin m → (Fin n → ℤ) → ℤ)
@@ -409,9 +409,9 @@ theorem auxPsi_eq {K : Type*} [Field K] {n m L₀ : ℕ}
     (s m₀ : ℕ) (τ : Fin m → ℕ) :
     auxPsi kF q α w ΩFin pCoeff s m₀ τ =
       ∑ idx : Fin L₀ × ΩFin,
-        (pCoeff idx : K) * (feldmanShiftInt kF idx.1.1 (s : ℤ) m₀ : K) *
-          (∏ a : Fin m, (intChoose (w a idx.2.1) (τ a) : K)) *
-          ∏ j : Fin n, α j ^ ((q * s : ℤ) * idx.2.1 j) := by rfl
+        (pCoeff idx : K) * (feldmanShiftInt kF idx.1.val (s : ℤ) m₀ : K) *
+          (∏ a : Fin m, (intChoose (w a idx.2.val) (τ a) : K)) *
+          ∏ j : Fin n, α j ^ ((q * s : ℤ) * idx.2.val j) := by rfl
 
 variable {K : Type*} [Field K] [NumberField K]
 
@@ -448,10 +448,10 @@ theorem exists_siegel_coeffs {n m L₀ kF q S₀ T₀ : ℕ}
       (Real.exp 1 * (1 + (m : ℝ) * W / (T₀ : ℝ))) ^ T₀ *
       Real.exp (2 * (d : ℝ) * (q : ℝ) * (S₀ : ℝ) * (n : ℝ) * U)
   have hD_ex : ∀ s : Fin S₀, ∃ D : ℕ, D ≠ 0 ∧ ∀ x ∈ ΩFin,
-      IsIntegral ℤ ((D : K) * ∏ j, α j ^ ((q * s.1 : ℤ) * x j)) ∧
-      TauCeti.house ((D : K) * ∏ j, α j ^ ((q * s.1 : ℤ) * x j)) ≤
-        Real.exp (2 * (d : ℝ) * (q : ℝ) * (s.1 : ℝ) * (n : ℝ) * U) := fun s ↦ by
-    obtain ⟨D, hD0, hD⟩ := exists_cleared_prod_zpow_house_le hh hH q s.1 hU
+      IsIntegral ℤ ((D : K) * ∏ j, α j ^ ((q * s.val : ℤ) * x j)) ∧
+      TauCeti.house ((D : K) * ∏ j, α j ^ ((q * s.val : ℤ) * x j)) ≤
+        Real.exp (2 * (d : ℝ) * (q : ℝ) * (s.val : ℝ) * (n : ℝ) * U) := fun s ↦ by
+    obtain ⟨D, hD0, hD⟩ := exists_cleared_prod_zpow_house_le hh hH q s.val hU
     exact ⟨D, hD0, fun x hx ↦ hD x (hΩ_box x hx)⟩
   choose D hD_ne hD_prop using hD_ex
   let Row := Fin S₀ × multiIndexFinset m T₀
@@ -467,12 +467,12 @@ theorem exists_siegel_coeffs {n m L₀ kF q S₀ T₀ : ℕ}
     have hd_pos : 1 ≤ d := Module.finrank_pos
     nlinarith
   let entryK : Row → Col → K := fun r c ↦
-    (feldmanShiftInt kF c.1.1 (r.1.1 : ℤ) r.2.1.1 : K) *
-      (∏ a : Fin m, (intChoose (w a c.2.1) (r.2.1.2 a) : K)) *
-      ((D r.1 : K) * ∏ j : Fin n, α j ^ ((q * r.1.1 : ℤ) * c.2.1 j))
+    (feldmanShiftInt kF c.1.val (r.1.val : ℤ) r.2.val.1 : K) *
+      (∏ a : Fin m, (intChoose (w a c.2.val) (r.2.val.2 a) : K)) *
+      ((D r.1 : K) * ∏ j : Fin n, α j ^ ((q * r.1.val : ℤ) * c.2.val j))
   have hentry_int : ∀ r c, IsIntegral ℤ (entryK r c) := fun r c ↦ by
     refine (((isIntegral_intCast _).mul (IsIntegral.prod _ fun _ _ ↦ isIntegral_intCast _)).mul
-      (hD_prop r.1 c.2.1 c.2.2).1)
+      (hD_prop r.1 c.2.val c.2.property).1)
   let mat : Matrix Row Col (𝓞 K) := fun r c ↦ ⟨entryK r c, hentry_int r c⟩
   have hA1 : 1 ≤ A_siegel := by
     have h1 : (1 : ℝ) ≤ (Nat.lcmUpto kF : ℝ) ^ T₀ :=
@@ -498,41 +498,41 @@ theorem exists_siegel_coeffs {n m L₀ kF q S₀ T₀ : ℕ}
     intro r c
     change NumberField.house (entryK r c) ≤ A_siegel
     rw [← TauCeti.house_eq_numberField_house]
-    have hm₀_le : r.2.1.1 ≤ T₀ := by
-      have hm := mem_multiIndexFinset.mp r.2.2; omega
-    have hτ_le : (∑ a : Fin m, r.2.1.2 a) ≤ T₀ := by
-      have hm := mem_multiIndexFinset.mp r.2.2; omega
-    have hs_le : (r.1.1 : ℝ) ≤ (S₀ : ℝ) := by exact_mod_cast r.1.2.le
-    have hprod_int : (∏ a : Fin m, (intChoose (w a c.2.1) (r.2.1.2 a) : K)) =
-        ((∏ a : Fin m, intChoose (w a c.2.1) (r.2.1.2 a) : ℤ) : K) := by
+    have hm₀_le : r.2.val.1 ≤ T₀ := by
+      have hm := mem_multiIndexFinset.mp r.2.property; omega
+    have hτ_le : (∑ a : Fin m, r.2.val.2 a) ≤ T₀ := by
+      have hm := mem_multiIndexFinset.mp r.2.property; omega
+    have hs_le : (r.1.val : ℝ) ≤ (S₀ : ℝ) := by exact_mod_cast r.1.isLt.le
+    have hprod_int : (∏ a : Fin m, (intChoose (w a c.2.val) (r.2.val.2 a) : K)) =
+        ((∏ a : Fin m, intChoose (w a c.2.val) (r.2.val.2 a) : ℤ) : K) := by
       simp
-    have hH1 : TauCeti.house (feldmanShiftInt kF c.1.1 (r.1.1 : ℤ) r.2.1.1 : K) ≤
+    have hH1 : TauCeti.house (feldmanShiftInt kF c.1.val (r.1.val : ℤ) r.2.val.1 : K) ≤
         (Nat.lcmUpto kF : ℝ) ^ T₀ *
           (Real.exp 1 * ((S₀ : ℝ) + (kF : ℝ)) / (kF : ℝ)) ^ (L₀ + kF) := by
       rw [TauCeti.house_intCast]
-      refine (abs_feldmanShiftInt_le hkF c.1.2 r.1.1 r.2.1.1).trans ?_
+      refine (abs_feldmanShiftInt_le hkF c.1.isLt r.1.val r.2.val.1).trans ?_
       have hd1 : (1 : ℝ) ≤ (Nat.lcmUpto kF : ℝ) := by
         exact_mod_cast Nat.lcmUpto_pos kF
       gcongr
-    have hH2 : TauCeti.house (∏ a : Fin m, (intChoose (w a c.2.1) (r.2.1.2 a) : K)) ≤
+    have hH2 : TauCeti.house (∏ a : Fin m, (intChoose (w a c.2.val) (r.2.val.2 a) : K)) ≤
         (Real.exp 1 * (1 + (m : ℝ) * W / (T₀ : ℝ))) ^ T₀ := by
       rw [hprod_int, TauCeti.house_intCast, Int.cast_prod, Finset.abs_prod]
-      exact prod_abs_intChoose_le hT₀ hW (hΩ_w c.2.1 c.2.2) hτ_le
-    have hH3 : TauCeti.house ((D r.1 : K) * ∏ j : Fin n, α j ^ ((q * r.1.1 : ℤ) * c.2.1 j)) ≤
+      exact prod_abs_intChoose_le hT₀ hW (hΩ_w c.2.val c.2.property) hτ_le
+    have hH3 : TauCeti.house ((D r.1 : K) * ∏ j : Fin n, α j ^ ((q * r.1.val : ℤ) * c.2.val j)) ≤
         Real.exp (2 * (d : ℝ) * (q : ℝ) * (S₀ : ℝ) * (n : ℝ) * U) :=
-      (hD_prop r.1 c.2.1 c.2.2).2.trans (Real.exp_le_exp.mpr (by gcongr))
+      (hD_prop r.1 c.2.val c.2.property).2.trans (Real.exp_le_exp.mpr (by gcongr))
     have hhmul : TauCeti.house (entryK r c) ≤
-        TauCeti.house (feldmanShiftInt kF c.1.1 (r.1.1 : ℤ) r.2.1.1 : K) *
-          TauCeti.house (∏ a : Fin m, (intChoose (w a c.2.1) (r.2.1.2 a) : K)) *
-          TauCeti.house ((D r.1 : K) * ∏ j : Fin n, α j ^ ((q * r.1.1 : ℤ) * c.2.1 j)) := by
+        TauCeti.house (feldmanShiftInt kF c.1.val (r.1.val : ℤ) r.2.val.1 : K) *
+          TauCeti.house (∏ a : Fin m, (intChoose (w a c.2.val) (r.2.val.2 a) : K)) *
+          TauCeti.house ((D r.1 : K) * ∏ j : Fin n, α j ^ ((q * r.1.val : ℤ) * c.2.val j)) := by
       dsimp only [entryK]
       exact (house_mul_le_nf _ _).trans
         (mul_le_mul_of_nonneg_right (house_mul_le_nf _ _) (TauCeti.house_nonneg _))
     refine hhmul.trans ?_
     dsimp only [A_siegel]
-    calc TauCeti.house (feldmanShiftInt kF c.1.1 (r.1.1 : ℤ) r.2.1.1 : K) *
-            TauCeti.house (∏ a : Fin m, (intChoose (w a c.2.1) (r.2.1.2 a) : K)) *
-            TauCeti.house ((D r.1 : K) * ∏ j : Fin n, α j ^ ((q * r.1.1 : ℤ) * c.2.1 j))
+    calc TauCeti.house (feldmanShiftInt kF c.1.val (r.1.val : ℤ) r.2.val.1 : K) *
+            TauCeti.house (∏ a : Fin m, (intChoose (w a c.2.val) (r.2.val.2 a) : K)) *
+            TauCeti.house ((D r.1 : K) * ∏ j : Fin n, α j ^ ((q * r.1.val : ℤ) * c.2.val j))
         ≤ ((Nat.lcmUpto kF : ℝ) ^ T₀ *
               (Real.exp 1 * ((S₀ : ℝ) + (kF : ℝ)) / (kF : ℝ)) ^ (L₀ + kF)) *
             (Real.exp 1 * (1 + (m : ℝ) * W / (T₀ : ℝ))) ^ T₀ *
@@ -621,10 +621,10 @@ theorem localOrder_auxPsi_mul_le {n m L₀ kF q T₀ : ℕ}
   have hexpVec : ∀ x i, expVec x i = expFun x i := fun x i ↦
     congrFun (Finsupp.equivFunOnFinite.apply_symm_apply (expFun x)) i
   let coeffInt : Fin L₀ × ΩFin → ℤ := fun idx ↦
-    pCoeff idx * feldmanShiftInt kF idx.1.1 (s : ℤ) m₀ *
-      ∏ a : Fin m, intChoose (w a idx.2.1) (τ a)
+    pCoeff idx * feldmanShiftInt kF idx.1.val (s : ℤ) m₀ *
+      ∏ a : Fin m, intChoose (w a idx.2.val) (τ a)
   let P : MvPolynomial (Fin n ⊕ Fin n) ℤ :=
-    ∑ idx : Fin L₀ × ΩFin, MvPolynomial.monomial (expVec idx.2.1) (coeffInt idx)
+    ∑ idx : Fin L₀ × ΩFin, MvPolynomial.monomial (expVec idx.2.val) (coeffInt idx)
   have haeval : MvPolynomial.aeval z P = auxPsi kF q α w ΩFin pCoeff s m₀ τ := by
     simp only [P, auxPsi, map_sum, MvPolynomial.aeval_monomial, coeffInt]
     refine Finset.sum_congr rfl fun idx _ ↦ ?_
@@ -634,20 +634,20 @@ theorem localOrder_auxPsi_mul_le {n m L₀ kF q T₀ : ℕ}
       ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
     simp only [hexpVec, expFun, z, Sum.elim_inl, Sum.elim_inr]
-    rcases Int.natAbs_eq (idx.2.1 j) with hpos | hneg
-    · have h0 : 0 ≤ idx.2.1 j := by omega
+    rcases Int.natAbs_eq (idx.2.val j) with hpos | hneg
+    · have h0 : 0 ≤ idx.2.val j := by omega
       simp only [h0, ↓reduceIte, pow_zero, mul_one]
       conv_rhs => rw [hpos]
-      rw [show ((q * s : ℤ) * ((idx.2.1 j).natAbs : ℤ)) =
-            ((q * s * (idx.2.1 j).natAbs : ℕ) : ℤ) by push_cast; ring, zpow_natCast]
-    · by_cases hz0 : idx.2.1 j = 0
+      rw [show ((q * s : ℤ) * ((idx.2.val j).natAbs : ℤ)) =
+            ((q * s * (idx.2.val j).natAbs : ℕ) : ℤ) by push_cast; ring, zpow_natCast]
+    · by_cases hz0 : idx.2.val j = 0
       · simp [hz0]
-      · have h0 : ¬ (0 ≤ idx.2.1 j) := by omega
+      · have h0 : ¬ (0 ≤ idx.2.val j) := by omega
         simp only [h0, ↓reduceIte, pow_zero, one_mul]
         conv_rhs => rw [hneg]
         rw [mul_neg, zpow_neg,
-          show ((q * s : ℤ) * ((idx.2.1 j).natAbs : ℤ)) =
-            ((q * s * (idx.2.1 j).natAbs : ℕ) : ℤ) by push_cast; ring,
+          show ((q * s : ℤ) * ((idx.2.val j).natAbs : ℤ)) =
+            ((q * s * (idx.2.val j).natAbs : ℕ) : ℤ) by push_cast; ring,
           zpow_natCast, inv_pow]
   let L : Fin n ⊕ Fin n → ℕ := Sum.elim (fun j ↦ q * S_hi * X j) (fun j ↦ q * S_hi * X j)
   have hdeg : ∀ i : Fin n ⊕ Fin n, P.degreeOf i ≤ L i := by
@@ -657,10 +657,10 @@ theorem localOrder_auxPsi_mul_le {n m L₀ kF q T₀ : ℕ}
     have hmem := MvPolynomial.support_sum hu
     rw [Finset.mem_biUnion] at hmem
     obtain ⟨idx, _, hidx⟩ := hmem
-    have hu_eq : u = expVec idx.2.1 :=
+    have hu_eq : u = expVec idx.2.val :=
       Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hidx)
     rw [hu_eq, hexpVec]
-    have hle_X := hX_ge idx.2.1 idx.2.2
+    have hle_X := hX_ge idx.2.val idx.2.property
     cases i with
     | inl j =>
       simp only [expFun, L, Sum.elim_inl]
@@ -702,20 +702,20 @@ theorem localOrder_auxPsi_mul_le {n m L₀ kF q T₀ : ℕ}
   have hcoeff_sum_le : ∑ u ∈ P.support, |(P.coeff u : ℝ)| ≤
       ∑ idx : Fin L₀ × ΩFin, |(coeffInt idx : ℝ)| := by
     have h1 : ∀ u, |(P.coeff u : ℝ)| ≤
-        ∑ idx : Fin L₀ × ΩFin, (if expVec idx.2.1 = u then |(coeffInt idx : ℝ)| else 0) := by
+        ∑ idx : Fin L₀ × ΩFin, (if u = expVec idx.2.val then |(coeffInt idx : ℝ)| else 0) := by
       intro u
       simp only [P, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial, Int.cast_sum]
       refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun idx _ ↦ ?_)
       split_ifs <;> simp
     calc ∑ u ∈ P.support, |(P.coeff u : ℝ)|
         ≤ ∑ u ∈ P.support, ∑ idx : Fin L₀ × ΩFin,
-            (if expVec idx.2.1 = u then |(coeffInt idx : ℝ)| else 0) :=
+            (if u = expVec idx.2.val then |(coeffInt idx : ℝ)| else 0) :=
           Finset.sum_le_sum fun u _ ↦ h1 u
       _ = ∑ idx : Fin L₀ × ΩFin, ∑ u ∈ P.support,
-            (if expVec idx.2.1 = u then |(coeffInt idx : ℝ)| else 0) := Finset.sum_comm
+            (if u = expVec idx.2.val then |(coeffInt idx : ℝ)| else 0) := Finset.sum_comm
       _ ≤ ∑ idx : Fin L₀ × ΩFin, |(coeffInt idx : ℝ)| := by
           refine Finset.sum_le_sum fun idx _ ↦ ?_
-          rw [Finset.sum_ite_eq]
+          rw [Finset.sum_ite_eq']
           split_ifs
           · exact le_rfl
           · exact abs_nonneg _
@@ -732,16 +732,16 @@ theorem localOrder_auxPsi_mul_le {n m L₀ kF q T₀ : ℕ}
   have hterm_le : ∀ idx : Fin L₀ × ΩFin,
       |(coeffInt idx : ℝ)| ≤ |(pCoeff idx : ℝ)| * (B1 * B2 * B3) := fun idx ↦ by
     simp only [coeffInt, Int.cast_mul, Int.cast_prod, abs_mul, Finset.abs_prod]
-    have hF1 : |(feldmanShiftInt kF idx.1.1 (s : ℤ) m₀ : ℝ)| ≤ B1 * B2 := by
-      refine (abs_feldmanShiftInt_le hkF idx.1.2 s m₀).trans ?_
+    have hF1 : |(feldmanShiftInt kF idx.1.val (s : ℤ) m₀ : ℝ)| ≤ B1 * B2 := by
+      refine (abs_feldmanShiftInt_le hkF idx.1.isLt s m₀).trans ?_
       have hd1 : (1 : ℝ) ≤ (Nat.lcmUpto kF : ℝ) := by
         exact_mod_cast Nat.lcmUpto_pos kF
       have hm₀_le : m₀ ≤ T₀ := by omega
       have hsR : (s : ℝ) ≤ (S_hi : ℝ) := by exact_mod_cast hs
       dsimp only [B1, B2]
       gcongr
-    have hF2 : ∏ a : Fin m, |(intChoose (w a idx.2.1) (τ a) : ℝ)| ≤ B3 :=
-      prod_abs_intChoose_le hT₀ hW (hΩ_w idx.2.1 idx.2.2) (by omega)
+    have hF2 : ∏ a : Fin m, |(intChoose (w a idx.2.val) (τ a) : ℝ)| ≤ B3 :=
+      prod_abs_intChoose_le hT₀ hW (hΩ_w idx.2.val idx.2.property) (by omega)
     rw [mul_assoc]
     exact mul_le_mul_of_nonneg_left
       (mul_le_mul hF1 hF2 (Finset.prod_nonneg fun _ _ ↦ abs_nonneg _) (by positivity))

@@ -31,6 +31,12 @@ This module builds on `PaperLib.Analysis.Fourier.CantorUniqueness.Basic` to prov
 4. **Sharpness and benchmark witnesses**:
    `Fourier.not_forall_mem_Ioo_tendsto_cos_const`, `Fourier.not_summable_fourierCoeff_id`, and
    `Fourier.witness_pi_one_half_add_cos`.
+
+## References
+
+* Gogi Pantsulaia, Khatuna Chargazia, Givi Giorgadze, *On a linear non-homogeneous ordinary
+  differential equation of the higher order whose coefficients are real-valued simple step
+  functions*, arXiv:1505.06247 (2015) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -956,17 +962,17 @@ theorem fourierSinCoeff_eq_of_tendsto_trigPartialSum_of_summable {l c₀ : ℝ} 
 
 private lemma fourierCoeffOn_ofReal_eq_fourierCoeffs {l : ℝ} (hl : 0 < l) {h : ℝ → ℝ}
     (hh : IntervalIntegrable h volume (-l) l) (n : ℤ) :
-    fourierCoeffOn (neg_lt_self hl) (fun x : ℝ ↦ (h x : ℂ)) n =
+    AddCircle.fourierCoeffOn (neg_lt_self hl) (fun x : ℝ ↦ (h x : ℂ)) n =
       (1 / 2 : ℂ) * ((fourierCosCoeff l h n.natAbs : ℝ) : ℂ) -
         Complex.I * ((n.sign : ℝ) / 2 : ℂ) * ((fourierSinCoeff l h n.natAbs : ℝ) : ℂ) := by
-  rw [fourierCoeffOn_eq_integral, Complex.real_smul]
+  rw [AddCircle.fourierCoeffOn_eq_integral, Complex.real_smul]
   simp only [smul_eq_mul]
   have hperiod : l - (-l) = 2 * l := by ring
   have harg (x : ℝ) :
-      fourier (-n) (x : AddCircle (l - (-l))) * (h x : ℂ) =
+      AddCircle.fourier (-n) (x : AddCircle (l - (-l))) * (h x : ℂ) =
         ((h x * Real.cos (n.natAbs * π * x / l) : ℝ) : ℂ) -
           Complex.I * (n.sign : ℝ) * ((h x * Real.sin (n.natAbs * π * x / l) : ℝ) : ℂ) := by
-    rw [fourier_coe_apply, hperiod,
+    rw [AddCircle.fourier_coe_apply, hperiod,
       show 2 * π * Complex.I * (-n : ℤ) * x / ((2 * l : ℝ) : ℂ) =
           ((-(n * π * x / l) : ℝ) : ℂ) * Complex.I from by
         push_cast; field_simp [hl.ne'],
@@ -1033,8 +1039,8 @@ theorem eqOn_Icc_trigSeries_of_continuousOn_of_summable {l : ℝ} (hl : 0 < l) {
   have hg_cont : Continuous g := continuous_trigSeries_of_summable l c₀ hsum
   have hml : -l < l := neg_lt_self hl
   have hcoeff_eq (n : ℤ) :
-      fourierCoeffOn hml (fun x : ℝ ↦ (f x : ℂ)) n =
-        fourierCoeffOn hml (fun x : ℝ ↦ (g x : ℂ)) n := by
+      AddCircle.fourierCoeffOn hml (fun x : ℝ ↦ (f x : ℂ)) n =
+        AddCircle.fourierCoeffOn hml (fun x : ℝ ↦ (g x : ℂ)) n := by
     rw [fourierCoeffOn_ofReal_eq_fourierCoeffs hl (hf.intervalIntegrable_of_Icc hml.le) n,
       fourierCoeffOn_ofReal_eq_fourierCoeffs hl (hg_cont.intervalIntegrable (-l) l) n]
     have hcos_eq : fourierCosCoeff l f n.natAbs = fourierCosCoeff l g n.natAbs := by

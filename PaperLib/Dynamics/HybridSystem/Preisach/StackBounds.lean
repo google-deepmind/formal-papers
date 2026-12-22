@@ -38,6 +38,11 @@ alternating extremum stack:
 - `Dynamics.two_mul_length_sub_one_le_card_of_fintype`, `Dynamics.length_le_card_of_fintype`,
   `Dynamics.length_le_half_card_of_fintype`, `Dynamics.length_extremumStackTrajectory_grid_le`:
   finite-alphabet and discrete grid depth bounds.
+
+## References
+
+* Piotr Frydrych, *The Preisach Extremum Stack is a Shannon-Minimal Sufficient Statistic for
+  Rate-Independent Functionals*, arXiv:2606.04784 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

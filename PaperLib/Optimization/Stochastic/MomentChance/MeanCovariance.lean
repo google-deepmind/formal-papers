@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Optimization.Stochastic.MomentChance.GaussianHalfspace
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 import PaperLib.Probability.Moments.Cantelli
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -88,6 +89,9 @@ ambiguity sets on finite-dimensional Euclidean spaces:
 - Alexander Shapiro, Darinka Dentcheva, and Andrzej Ruszczyński,
   *Lectures on Stochastic Programming*, Society for Industrial and Applied Mathematics, 2009,
   DOI `10.1137/1.9780898718751`.
+* Yoshihiro Kanno, *Structural reliability under uncertainty in moments: distributionally-robust
+  reliability-based design optimization*, arXiv:2106.08490 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

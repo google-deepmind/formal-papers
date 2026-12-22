@@ -48,6 +48,11 @@ entirely under standard Lean axioms.
   `ProbabilityTheory.exists_fixedPriorEI_maternFiveHalves_witness`: uniform $O(n^{-1/d})$
   deterministic and expected simple-regret rates for fixed-prior Matérn-$5/2$ EI and a concrete
   one-dimensional non-vacuity witness.
+
+## References
+
+* Luo Long, Coralia Cartis, Paz Fink Shustin, *Nonlinear Dimensionality Reduction Techniques for
+  Bayesian Optimization*, arXiv:2510.15435 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -261,13 +266,13 @@ abbrev MaternFiveHalvesRKHS {d : ℕ} (R₀ : Set (EuclideanSpace ℝ (Fin d))) 
     (Real.MaternRKHS (EuclideanSpace ℝ (Fin d))
       (by norm_num : (0 : ℝ) < 5 / 2)
       (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 5)))
-    (fun z : ↥R₀ ↦ scaleByLengthScale ℓ z.1)
+    (fun z : ↥R₀ ↦ scaleByLengthScale ℓ z.val)
 
 /-- The scalar reproducing kernel of `ProbabilityTheory.MaternFiveHalvesRKHS R₀ ℓ` coincides with
 `ProbabilityTheory.maternFiveHalvesKernel ℓ` restricted to $R_0$. -/
 theorem kernel_maternFiveHalvesRKHS_one {d : ℕ} (R₀ : Set (EuclideanSpace ℝ (Fin d)))
     (ℓ : Fin d → ℝ) (x y : ↥R₀) :
-    RKHS.kernel (MaternFiveHalvesRKHS R₀ ℓ) x y 1 = maternFiveHalvesKernel ℓ x.1 y.1 := by
+    RKHS.kernel (MaternFiveHalvesRKHS R₀ ℓ) x y 1 = maternFiveHalvesKernel ℓ x.val y.val := by
   rw [RKHS.kernel_pullbackSpace, Real.kernel_maternRKHS_one, maternFiveHalvesKernel_def, map_sub]
 
 end MaternFiveHalves
@@ -416,18 +421,18 @@ Improvement trajectory initialized with $k_0 \ge 1$ pairwise distinct points and
 maximizing `ProbabilityTheory.gpExpectedImprovement` over all of $\Omega$ at every step
 $t \ge k_0$. -/
 def IsFixedPriorEITrajectory (m₀ : H) (σ : ℝ) (g : H) (k₀ : ℕ) (z : ℕ → Ω) : Prop :=
-  1 ≤ k₀ ∧ Function.Injective (fun i : Fin k₀ ↦ z i.1) ∧
+  1 ≤ k₀ ∧ Function.Injective (fun i : Fin k₀ ↦ z i.val) ∧
     ∀ (t : ℕ) [NeZero t], k₀ ≤ t →
-      IsMaxOn (gpExpectedImprovement H m₀ σ (fun i : Fin t ↦ z i.1) (fun i : Fin t ↦ g (z i.1)))
+      IsMaxOn (gpExpectedImprovement H m₀ σ (fun i : Fin t ↦ z i.val) (fun i : Fin t ↦ g (z i.val)))
         Set.univ (z t)
 
 /-- Definitional characterization of `ProbabilityTheory.IsFixedPriorEITrajectory`. -/
 theorem isFixedPriorEITrajectory_def (m₀ : H) (σ : ℝ) (g : H) (k₀ : ℕ) (z : ℕ → Ω) :
     IsFixedPriorEITrajectory H m₀ σ g k₀ z ↔
-      1 ≤ k₀ ∧ Function.Injective (fun i : Fin k₀ ↦ z i.1) ∧
+      1 ≤ k₀ ∧ Function.Injective (fun i : Fin k₀ ↦ z i.val) ∧
         ∀ (t : ℕ) [NeZero t], k₀ ≤ t →
-          IsMaxOn (gpExpectedImprovement H m₀ σ (fun i : Fin t ↦ z i.1)
-            (fun i : Fin t ↦ g (z i.1))) Set.univ (z t) := by rfl
+          IsMaxOn (gpExpectedImprovement H m₀ σ (fun i : Fin t ↦ z i.val)
+            (fun i : Fin t ↦ g (z i.val))) Set.univ (z t) := by rfl
 
 end GPPosteriorAndEI
 
@@ -440,8 +445,8 @@ theorem IsFixedPriorEITrajectory.injective_prefix {Ω : Type*} [Infinite Ω] {H 
     (hK : Matrix.IsStrictlyPosDefKernel (fun a b : Ω ↦ RKHS.kernel H a b 1))
     {m₀ : H} {σ : ℝ} (hσ : 0 < σ) {g : H} {k₀ : ℕ} {z : ℕ → Ω}
     (hz : IsFixedPriorEITrajectory H m₀ σ g k₀ z) (t : ℕ) :
-    Function.Injective (fun i : Fin t ↦ z i.1) := by
-  have hshift : ∀ n : ℕ, Function.Injective (fun i : Fin (k₀ + n) ↦ z i.1) := by
+    Function.Injective (fun i : Fin t ↦ z i.val) := by
+  have hshift : ∀ n : ℕ, Function.Injective (fun i : Fin (k₀ + n) ↦ z i.val) := by
     intro n
     induction n with
     | zero => simpa using hz.2.1
@@ -450,18 +455,18 @@ theorem IsFixedPriorEITrajectory.injective_prefix {Ω : Type*} [Infinite Ω] {H 
       set s := k₀ + m
       have hs_ge : k₀ ≤ s := Nat.le_add_right k₀ m
       have : NeZero s := ⟨by omega⟩
-      have hnotmem : z s ∉ Set.range (fun i : Fin s ↦ z i.1) := by
+      have hnotmem : z s ∉ Set.range (fun i : Fin s ↦ z i.val) := by
         rintro ⟨i₀, hi₀⟩
-        have hposdef : (RKHS.collocationMatrix H (fun i : Fin s ↦ z i.1)).PosDef :=
+        have hposdef : (RKHS.collocationMatrix H (fun i : Fin s ↦ z i.val)).PosDef :=
           RKHS.posDef_collocationMatrix_of_isStrictlyPosDefKernel H hK ih
-        have hzero : gpExpectedImprovement H m₀ σ (fun i : Fin s ↦ z i.1)
-            (fun i : Fin s ↦ g (z i.1)) (z s) = 0 := by
+        have hzero : gpExpectedImprovement H m₀ σ (fun i : Fin s ↦ z i.val)
+            (fun i : Fin s ↦ g (z i.val)) (z s) = 0 := by
           rw [← hi₀]
           exact gpExpectedImprovement_node_eq_zero H m₀ σ hposdef _ i₀
         obtain ⟨w, _, hw⟩ := (Set.infinite_univ.sdiff (Set.finite_range
-          (fun i : Fin s ↦ z i.1))).nonempty
-        have hpos : 0 < gpExpectedImprovement H m₀ σ (fun i : Fin s ↦ z i.1)
-            (fun i : Fin s ↦ g (z i.1)) w :=
+          (fun i : Fin s ↦ z i.val))).nonempty
+        have hpos : 0 < gpExpectedImprovement H m₀ σ (fun i : Fin s ↦ z i.val)
+            (fun i : Fin s ↦ g (z i.val)) w :=
           gpExpectedImprovement_pos_of_notMem_range H hK m₀ hσ ih _ hw
         exact hpos.not_ge (hzero ▸ hz.2.2 s hs_ge (Set.mem_univ w))
       intro a b
@@ -693,7 +698,7 @@ private lemma norm_kerFun_sub_le_of_maternFiveHalves {d : ℕ}
     (hℓMin : 0 < ℓMin) (hℓ : ∀ j, ℓMin ≤ ℓ j)
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
     [RKHS ℝ H ↥R₀ ℝ]
-    (hker : ∀ x y : ↥R₀, RKHS.kernel H x y 1 = maternFiveHalvesKernel ℓ x.1 y.1)
+    (hker : ∀ x y : ↥R₀, RKHS.kernel H x y 1 = maternFiveHalvesKernel ℓ x.val y.val)
     (x y : ↥R₀) :
     ‖RKHS.kerFun H x 1 - RKHS.kerFun H y 1‖ ≤ √(5 / 3) / ℓMin * dist x y := by
   have hsq : ‖RKHS.kerFun H x 1 - RKHS.kerFun H y 1‖ ^ 2 ≤
@@ -703,15 +708,15 @@ private lemma norm_kerFun_sub_le_of_maternFiveHalves {d : ℕ}
       RKHS.kerFun_apply, RKHS.kerFun_apply, RKHS.kerFun_apply,
       hker, hker, hker, maternFiveHalvesKernel_self, maternFiveHalvesKernel_self]
     simp only [RCLike.inner_apply, conj_trivial, mul_one]
-    have hbound := one_sub_maternFiveHalvesKernel_le hℓMin hℓ y.1 x.1
-    rw [maternFiveHalvesKernel_symm ℓ y.1 x.1] at hbound
+    have hbound := one_sub_maternFiveHalvesKernel_le hℓMin hℓ y.val x.val
+    rw [maternFiveHalvesKernel_symm ℓ y.val x.val] at hbound
     rw [mul_pow, div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 5 / 3), Subtype.dist_eq,
       dist_eq_norm, norm_sub_rev]
-    calc 1 - 2 * maternFiveHalvesKernel ℓ x.1 y.1 + 1
-        = 2 * (1 - maternFiveHalvesKernel ℓ x.1 y.1) := by ring
-      _ ≤ 2 * (5 / (6 * ℓMin ^ 2) * ‖y.1 - x.1‖ ^ 2) :=
+    calc 1 - 2 * maternFiveHalvesKernel ℓ x.val y.val + 1
+        = 2 * (1 - maternFiveHalvesKernel ℓ x.val y.val) := by ring
+      _ ≤ 2 * (5 / (6 * ℓMin ^ 2) * ‖y.val - x.val‖ ^ 2) :=
           mul_le_mul_of_nonneg_left hbound zero_le_two
-      _ = 5 / 3 / ℓMin ^ 2 * ‖y.1 - x.1‖ ^ 2 := by ring
+      _ = 5 / 3 / ℓMin ^ 2 * ‖y.val - x.val‖ ^ 2 := by ring
   exact le_of_sq_le_sq hsq (by positivity)
 
 private lemma continuous_rkhs_of_maternFiveHalves {d : ℕ}
@@ -719,7 +724,7 @@ private lemma continuous_rkhs_of_maternFiveHalves {d : ℕ}
     (hℓMin : 0 < ℓMin) (hℓ : ∀ j, ℓMin ≤ ℓ j)
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
     [RKHS ℝ H ↥R₀ ℝ]
-    (hker : ∀ x y : ↥R₀, RKHS.kernel H x y 1 = maternFiveHalvesKernel ℓ x.1 y.1)
+    (hker : ∀ x y : ↥R₀, RKHS.kernel H x y 1 = maternFiveHalvesKernel ℓ x.val y.val)
     (f : H) : Continuous (f : ↥R₀ → ℝ) := by
   have hlip : LipschitzWith ⟨‖f‖ * (√(5 / 3) / ℓMin), by positivity⟩ (f : ↥R₀ → ℝ) := by
     refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
@@ -741,7 +746,7 @@ private lemma continuous_powerFunction_of_maternFiveHalves {d : ℕ}
     (hℓMin : 0 < ℓMin) (hℓ : ∀ j, ℓMin ≤ ℓ j)
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
     [RKHS ℝ H ↥R₀ ℝ]
-    (hker : ∀ x y : ↥R₀, RKHS.kernel H x y 1 = maternFiveHalvesKernel ℓ x.1 y.1)
+    (hker : ∀ x y : ↥R₀, RKHS.kernel H x y 1 = maternFiveHalvesKernel ℓ x.val y.val)
     {k : ℕ} (x : Fin k → ↥R₀) : Continuous (RKHS.powerFunction H x) := by
   let V := RKHS.nodalSubspace H x
   have hlip : LipschitzWith ⟨√(5 / 3) / ℓMin, by positivity⟩ (RKHS.powerFunction H x) := by
@@ -899,14 +904,14 @@ theorem exists_isFixedPriorEITrajectory {d : ℕ} (hd : 0 < d)
         (rkhsGPPosteriorStd_nonneg _ hσ x)
     obtain ⟨w, _, hw⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty hcont_ei.continuousOn
     exact ⟨w, hw⟩
-  let init : Fin k₀ → ↥R₀ := fun i ↦ Infinite.natEmbedding ↥R₀ i.1
+  let init : Fin k₀ → ↥R₀ := fun i ↦ Infinite.natEmbedding ↥R₀ i.val
   let nextPt : ∀ (t : ℕ) [NeZero t], (Fin t → ↥R₀) → ↥R₀ := fun t _ x ↦
     Classical.choose (hex_max t x)
   let step : ∀ (t : ℕ), (∀ m < t, ↥R₀) → ↥R₀ := fun t rec ↦
     if ht : t < k₀ then init ⟨t, ht⟩
     else
       have : NeZero t := ⟨by omega⟩
-      nextPt t (fun i : Fin t ↦ rec i.1 i.isLt)
+      nextPt t (fun i : Fin t ↦ rec i.val i.isLt)
   let seq : ℕ → ↥R₀ := fun t ↦ WellFounded.fix Nat.lt_wfRel.wf step t
   have hseq_lt : ∀ {t : ℕ} (ht : t < k₀), seq t = init ⟨t, ht⟩ := by
     intro t ht
@@ -914,7 +919,7 @@ theorem exists_isFixedPriorEITrajectory {d : ℕ} (hd : 0 < d)
     rw [WellFounded.fix_eq]
     simp only [step, ht, ↓reduceDIte]
   have hseq_ge : ∀ {t : ℕ} [NeZero t], k₀ ≤ t →
-      seq t = nextPt t (fun i : Fin t ↦ seq i.1) := by
+      seq t = nextPt t (fun i : Fin t ↦ seq i.val) := by
     intro t _ ht
     change WellFounded.fix Nat.lt_wfRel.wf step t = _
     rw [WellFounded.fix_eq]
@@ -927,13 +932,13 @@ theorem exists_isFixedPriorEITrajectory {d : ℕ} (hd : 0 < d)
     exact Fin.ext ((Infinite.natEmbedding ↥R₀).injective hij)
   · intro t _ ht
     rw [hseq_ge ht]
-    exact Classical.choose_spec (hex_max t (fun i : Fin t ↦ seq i.1))
+    exact Classical.choose_spec (hex_max t (fun i : Fin t ↦ seq i.val))
 
 private lemma abs_apply_le_norm_of_maternFiveHalves {d : ℕ}
     {R₀ : Set (EuclideanSpace ℝ (Fin d))} {ℓ : Fin d → ℝ}
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
     [RKHS ℝ H ↥R₀ ℝ]
-    (hker : ∀ x y : ↥R₀, RKHS.kernel H x y 1 = maternFiveHalvesKernel ℓ x.1 y.1)
+    (hker : ∀ x y : ↥R₀, RKHS.kernel H x y 1 = maternFiveHalvesKernel ℓ x.val y.val)
     (g : H) (x : ↥R₀) : |g x| ≤ ‖g‖ := by
   have hnormk : ‖RKHS.kerFun H x 1‖ = 1 := by
     have hsq : ‖RKHS.kerFun H x 1‖ ^ 2 = 1 := by
@@ -953,9 +958,9 @@ private lemma powerFunction_le_dist_node {d : ℕ}
     (hℓMin : 0 < ℓMin) (hℓ : ∀ j, ℓMin ≤ ℓ j)
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
     [RKHS ℝ H ↥R₀ ℝ]
-    (hker : ∀ x y : ↥R₀, RKHS.kernel H x y 1 = maternFiveHalvesKernel ℓ x.1 y.1)
+    (hker : ∀ x y : ↥R₀, RKHS.kernel H x y 1 = maternFiveHalvesKernel ℓ x.val y.val)
     {k : ℕ} (x : Fin k → ↥R₀) (j : Fin k) (z : ↥R₀) :
-    RKHS.powerFunction H x z ≤ √(5 / 3) / ℓMin * dist z.1 (x j).1 := by
+    RKHS.powerFunction H x z ≤ √(5 / 3) / ℓMin * dist z.val (x j).val := by
   classical
   have hle : RKHS.powerFunction H x z ≤ ‖RKHS.kerFun H z 1 - RKHS.kerFun H (x j) 1‖ := by
     rw [RKHS.powerFunction_def]
@@ -967,19 +972,20 @@ private lemma powerFunction_le_dist_node {d : ℕ}
     simpa [Subtype.dist_eq] using norm_kerFun_sub_le_of_maternFiveHalves hℓMin hℓ hker z (x j))
 
 private lemma inf'_fin_succ_eq_min {k : ℕ} (hk : 1 ≤ k) (f : ℕ → ℝ) :
-    Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩) (fun i : Fin (k + 1) ↦ f i.1) =
+    Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩)
+        (fun i : Fin (k + 1) ↦ f i.val) =
       min (Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩)
-        (fun i : Fin k ↦ f i.1)) (f k) := by
+        (fun i : Fin k ↦ f i.val)) (f k) := by
   refine le_antisymm ?_ ?_
   · refine le_min ?_ ?_
     · refine Finset.le_inf' _ _ fun j _ ↦ ?_
-      exact Finset.inf'_le (fun i : Fin (k + 1) ↦ f i.1) (Finset.mem_univ j.castSucc)
-    · exact Finset.inf'_le (fun i : Fin (k + 1) ↦ f i.1) (Finset.mem_univ (Fin.last k))
+      exact Finset.inf'_le (fun i : Fin (k + 1) ↦ f i.val) (Finset.mem_univ j.castSucc)
+    · exact Finset.inf'_le (fun i : Fin (k + 1) ↦ f i.val) (Finset.mem_univ (Fin.last k))
   · refine Finset.le_inf' _ _ fun i _ ↦ ?_
     refine i.lastCases ?_ (fun j ↦ ?_)
     · exact min_le_right _ _
     · exact (min_le_left _ _).trans
-        (Finset.inf'_le (fun j : Fin k ↦ f j.1) (Finset.mem_univ j))
+        (Finset.inf'_le (fun j : Fin k ↦ f j.val) (Finset.mem_univ j))
 
 private lemma sum_Ico_sub_succ (f : ℕ → ℝ) {a b : ℕ} (hab : a ≤ b) :
     ∑ t ∈ Finset.Ico a b, (f t - f (t + 1)) = f a - f b := by
@@ -1027,16 +1033,16 @@ private lemma bull_caseB_regret_le {d k₀ n : ℕ} (hd : 0 < d)
     {R₀ : Set (EuclideanSpace ℝ (Fin d))} {x₀ : EuclideanSpace ℝ (Fin d)}
     {R_dom c₁ c₂ σ L_K Δn : ℝ} (hR_dom : 0 ≤ R_dom) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
     (hσ : 0 < σ) (hLK : 0 < L_K) (hΔn : 0 < Δn)
-    {z : ℕ → ↥R₀} (hz_inj : Function.Injective (fun i : Fin n ↦ z i.1))
-    (hz_ball : ∀ x : ↥R₀, x.1 ∈ Metric.closedBall x₀ R_dom)
+    {z : ℕ → ↥R₀} (hz_inj : Function.Injective (fun i : Fin n ↦ z i.val))
+    (hz_ball : ∀ x : ↥R₀, x.val ∈ Metric.closedBall x₀ R_dom)
     {B : Finset ℕ} (hBsub : B ⊆ Finset.Ico k₀ n)
     (hBbig : ((n - k₀ : ℕ) : ℝ) / 2 ≤ (B.card : ℝ))
-    (hBpair : ∀ a ∈ B, ∀ b ∈ B, a < b → c₁ / 2 * Δn ≤ c₂ * σ * L_K * dist (z b).1 (z a).1) :
+    (hBpair : ∀ a ∈ B, ∀ b ∈ B, a < b → c₁ / 2 * Δn ≤ c₂ * σ * L_K * dist (z b).val (z a).val) :
     Δn ≤ 32 * R_dom * c₂ * σ * L_K / c₁ * (n : ℝ) ^ (-(1 / (d : ℝ))) := by
   classical
   set δ := c₁ / 2 * Δn / (c₂ * σ * L_K)
   have hδ_pos : 0 < δ := by positivity
-  let S : Finset (EuclideanSpace ℝ (Fin d)) := B.image fun t ↦ (z t).1
+  let S : Finset (EuclideanSpace ℝ (Fin d)) := B.image fun t ↦ (z t).val
   have hS_card : S.card = B.card := by
     refine Finset.card_image_of_injOn fun t₁ ht₁ t₂ ht₂ hEq ↦ ?_
     have h1 : t₁ < n := (Finset.mem_Ico.mp (hBsub ht₁)).2
@@ -1123,14 +1129,14 @@ theorem fixedPriorEI_regret_le {d : ℕ} (hd : 0 < d)
     {ℓ : Fin d → ℝ} (hℓ : ∀ j, 0 < ℓ j)
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
     [RKHS ℝ H ↥R₀ ℝ]
-    (hker : ∀ x y : ↥R₀, RKHS.kernel H x y 1 = maternFiveHalvesKernel ℓ x.1 y.1)
+    (hker : ∀ x y : ↥R₀, RKHS.kernel H x y 1 = maternFiveHalvesKernel ℓ x.val y.val)
     (m₀ : H) {σ B_g : ℝ} (hσ : 0 < σ) (hBg : 0 ≤ B_g) {k₀ : ℕ} (hk₀ : 1 ≤ k₀) :
     ∃ C_EI ≥ 0, ∃ n₀ : ℕ, ∃ (hn₀ : 1 ≤ n₀),
       ∀ (g : H), ‖g‖ ≤ B_g →
       ∀ (z : ℕ → ↥R₀), IsFixedPriorEITrajectory H m₀ σ g k₀ z →
       ∀ n (hn : n₀ ≤ n),
         Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩)
-            (fun i : Fin n ↦ g (z i.1)) -
+            (fun i : Fin n ↦ g (z i.val)) -
           sInf (Set.range (g : ↥R₀ → ℝ)) ≤
           C_EI * (n : ℝ) ^ (-(1 / (d : ℝ))) := by
   classical
@@ -1142,7 +1148,7 @@ theorem fixedPriorEI_regret_le {d : ℕ} (hd : 0 < d)
   have : CompactSpace ↥R₀ := isCompact_iff_compactSpace.mp hR₀_compact
   have hK_spd : Matrix.IsStrictlyPosDefKernel (fun a b : ↥R₀ ↦ RKHS.kernel H a b 1) := by
     have heq : (fun a b : ↥R₀ ↦ RKHS.kernel H a b 1) =
-        fun a b : ↥R₀ ↦ maternFiveHalvesKernel ℓ a.1 b.1 := by
+        fun a b : ↥R₀ ↦ maternFiveHalvesKernel ℓ a.val b.val := by
       ext a b; exact hker a b
     exact heq ▸ (isStrictlyPosDefKernel_maternFiveHalvesKernel hℓ).comp_injective
       Subtype.val_injective
@@ -1150,8 +1156,8 @@ theorem fixedPriorEI_regret_le {d : ℕ} (hd : 0 < d)
   obtain ⟨R_raw, hR_raw⟩ := hR₀_compact.isBounded.subset_closedBall x₀
   set R_dom := max R_raw 0
   have hR_dom_nn : 0 ≤ R_dom := le_max_right _ _
-  have hR₀_ball : ∀ x : ↥R₀, x.1 ∈ Metric.closedBall x₀ R_dom := fun x ↦
-    Metric.closedBall_subset_closedBall (le_max_left _ _) (hR_raw x.2)
+  have hR₀_ball : ∀ x : ↥R₀, x.val ∈ Metric.closedBall x₀ R_dom := fun x ↦
+    Metric.closedBall_subset_closedBall (le_max_left _ _) (hR_raw x.property)
   set L_K := √(5 / 3) / ℓMin
   have hLK_pos : 0 < L_K := by positivity
   set R_env := (B_g + ‖m₀‖) / σ
@@ -1174,18 +1180,18 @@ theorem fixedPriorEI_regret_le {d : ℕ} (hd : 0 < d)
   rw [hsInf_eq]
   let bestVal : ℕ → ℝ := fun t ↦
     if ht : 1 ≤ t then
-      Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩) (fun i : Fin t ↦ g (z i.1))
+      Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩) (fun i : Fin t ↦ g (z i.val))
     else g (z 0)
   have hbest_eq : ∀ {t : ℕ} (ht : 1 ≤ t),
       bestVal t = Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩)
-        (fun i : Fin t ↦ g (z i.1)) := fun ht ↦ by simp only [bestVal, ht, ↓reduceDIte]
+        (fun i : Fin t ↦ g (z i.val)) := fun ht ↦ by simp only [bestVal, ht, ↓reduceDIte]
   have hn_pos : 1 ≤ n := by omega
   rw [← hbest_eq hn_pos]
   let Δ : ℕ → ℝ := fun t ↦ bestVal t - g xStar
   change Δ n ≤ C_EI * (n : ℝ) ^ (-(1 / (d : ℝ)))
   have hΔ_nn : ∀ {t : ℕ}, 1 ≤ t → 0 ≤ Δ t := fun ht ↦ by
     simp only [Δ, hbest_eq ht, sub_nonneg]
-    exact Finset.le_inf' _ _ fun i _ ↦ hxStar_min (Set.mem_univ (z i.1))
+    exact Finset.le_inf' _ _ fun i _ ↦ hxStar_min (Set.mem_univ (z i.val))
   rcases (hΔ_nn hn_pos).eq_or_lt with hΔn_zero | hΔn_pos
   · rw [← hΔn_zero]
     exact mul_nonneg hCEI_nn (Real.rpow_nonneg (Nat.cast_nonneg n) _)
@@ -1213,20 +1219,20 @@ theorem fixedPriorEI_regret_le {d : ℕ} (hd : 0 < d)
   have hΔk₀_le : Δ k₀ ≤ 2 * B_g := by
     have h1 : bestVal k₀ ≤ g (z 0) := by
       rw [hbest_eq hk₀]
-      exact Finset.inf'_le (fun i : Fin k₀ ↦ g (z i.1)) (Finset.mem_univ ⟨0, by omega⟩)
+      exact Finset.inf'_le (fun i : Fin k₀ ↦ g (z i.val)) (Finset.mem_univ ⟨0, by omega⟩)
     linarith [(le_abs_self _).trans (hg_abs (z 0)), neg_le_of_abs_le (hg_abs xStar)]
   have hgm₀_le : ‖g - m₀‖ ≤ R_env * σ := by
     have hRmul : R_env * σ = B_g + ‖m₀‖ := div_mul_cancel₀ _ hσ.ne'
     linarith [norm_sub_le g m₀]
   have hstep_ineq : ∀ t ∈ Finset.Ico k₀ n,
       c₁ * Δ n ≤ (Δ t - Δ (t + 1)) +
-        c₂ * rkhsGPPosteriorStd H σ (fun i : Fin t ↦ z i.1) (z t) := by
+        c₂ * rkhsGPPosteriorStd H σ (fun i : Fin t ↦ z i.val) (z t) := by
     intro t ht
     rw [Finset.mem_Ico] at ht
     have ht_pos : 1 ≤ t := by omega
     have : NeZero t := ⟨by omega⟩
-    let x_t : Fin t → ↥R₀ := fun i ↦ z i.1
-    let y_t : Fin t → ℝ := fun i ↦ g (z i.1)
+    let x_t : Fin t → ↥R₀ := fun i ↦ z i.val
+    let y_t : Fin t → ℝ := fun i ↦ g (z i.val)
     have hx_inj : Function.Injective x_t := hz.injective_prefix hK_spd hσ t
     have hx_pd : (RKHS.collocationMatrix H x_t).PosDef :=
       RKHS.posDef_collocationMatrix_of_isStrictlyPosDefKernel H hK_spd hx_inj
@@ -1260,7 +1266,7 @@ theorem fixedPriorEI_regret_le {d : ℕ} (hd : 0 < d)
   let I := Finset.Ico k₀ n
   let A := I.filter fun t ↦ c₁ / 2 * Δ n ≤ Δ t - Δ (t + 1)
   let B := I.filter fun t ↦ c₁ / 2 * Δ n ≤
-    c₂ * rkhsGPPosteriorStd H σ (fun i : Fin t ↦ z i.1) (z t)
+    c₂ * rkhsGPPosteriorStd H σ (fun i : Fin t ↦ z i.val) (z t)
   have hcover : I ⊆ A ∪ B := by
     intro t ht
     rw [Finset.mem_union]
@@ -1268,7 +1274,7 @@ theorem fixedPriorEI_regret_le {d : ℕ} (hd : 0 < d)
     push Not at hneither
     have hA : Δ t - Δ (t + 1) < c₁ / 2 * Δ n := by
       have := hneither.1; simp only [A, Finset.mem_filter, ht, true_and, not_le] at this; exact this
-    have hB : c₂ * rkhsGPPosteriorStd H σ (fun i : Fin t ↦ z i.1) (z t) < c₁ / 2 * Δ n := by
+    have hB : c₂ * rkhsGPPosteriorStd H σ (fun i : Fin t ↦ z i.val) (z t) < c₁ / 2 * Δ n := by
       have := hneither.2; simp only [B, Finset.mem_filter, ht, true_and, not_le] at this; exact this
     linarith [hstep_ineq t ht]
   have hcard_le : ((n - k₀ : ℕ) : ℝ) ≤ (A.card : ℝ) + (B.card : ℝ) := by
@@ -1291,13 +1297,13 @@ theorem fixedPriorEI_regret_le {d : ℕ} (hd : 0 < d)
       (Finset.filter_subset _ _) (by linarith) fun a _ b hb hab ↦ ?_).trans ?_
     · have hstd := (Finset.mem_filter.mp hb).2
       have hpf := powerFunction_le_dist_node hℓMin hℓ_le hker
-        (fun i : Fin b ↦ z i.1) ⟨a, hab⟩ (z b)
+        (fun i : Fin b ↦ z i.val) ⟨a, hab⟩ (z b)
       calc c₁ / 2 * Δ n
-          ≤ c₂ * rkhsGPPosteriorStd H σ (fun i : Fin b ↦ z i.1) (z b) := hstd
-        _ = c₂ * (σ * RKHS.powerFunction H (fun i : Fin b ↦ z i.1) (z b)) := by
+          ≤ c₂ * rkhsGPPosteriorStd H σ (fun i : Fin b ↦ z i.val) (z b) := hstd
+        _ = c₂ * (σ * RKHS.powerFunction H (fun i : Fin b ↦ z i.val) (z b)) := by
             rw [rkhsGPPosteriorStd_def]
-        _ ≤ c₂ * (σ * (L_K * dist (z b).1 (z a).1)) := by gcongr
-        _ = c₂ * σ * L_K * dist (z b).1 (z a).1 := by ring
+        _ ≤ c₂ * (σ * (L_K * dist (z b).val (z a).val)) := by gcongr
+        _ = c₂ * σ * L_K * dist (z b).val (z a).val := by ring
     · exact mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.rpow_nonneg (Nat.cast_nonneg n) _)
 
 /-- **Bull (2011), Theorem 2 (Expected-Regret Rate for Fixed-Prior Matérn-$5/2$ EI)**:
@@ -1312,7 +1318,7 @@ theorem fixedPriorEI_expected_regret_le {d : ℕ} (hd : 0 < d)
     {ℓ : Fin d → ℝ} (hℓ : ∀ j, 0 < ℓ j)
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
     [RKHS ℝ H ↥R₀ ℝ]
-    (hker : ∀ x y : ↥R₀, RKHS.kernel H x y 1 = maternFiveHalvesKernel ℓ x.1 y.1)
+    (hker : ∀ x y : ↥R₀, RKHS.kernel H x y 1 = maternFiveHalvesKernel ℓ x.val y.val)
     (m₀ : H) {σ B_g : ℝ} (hσ : 0 < σ) (hBg : 0 ≤ B_g) {k₀ : ℕ} (hk₀ : 1 ≤ k₀)
     {Ω_EI : Type*} [MeasurableSpace Ω_EI] (P_EI : Measure Ω_EI) [IsProbabilityMeasure P_EI] :
     ∃ C_EI ≥ 0, ∃ n₀ : ℕ, ∃ (hn₀ : 1 ≤ n₀),
@@ -1321,10 +1327,10 @@ theorem fixedPriorEI_expected_regret_le {d : ℕ} (hd : 0 < d)
         (∀ᵐ ω ∂P_EI, IsFixedPriorEITrajectory H m₀ σ g k₀ (z ω)) →
         (∀ n (hn : 1 ≤ n), AEStronglyMeasurable
           (fun ω ↦ Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩)
-            (fun i : Fin n ↦ g (z ω i.1))) P_EI) →
+            (fun i : Fin n ↦ g (z ω i.val))) P_EI) →
         ∀ n (hn : n₀ ≤ n),
           ∫ ω, (Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩)
-              (fun i : Fin n ↦ g (z ω i.1)) -
+              (fun i : Fin n ↦ g (z ω i.val)) -
             sInf (Set.range (g : ↥R₀ → ℝ))) ∂P_EI ≤
             C_EI * (n : ℝ) ^ (-(1 / (d : ℝ))) := by
   obtain ⟨C_EI, hCEI_nn, n₀, hn₀, hdet⟩ :=
@@ -1345,21 +1351,21 @@ theorem fixedPriorEI_expected_regret_le {d : ℕ} (hd : 0 < d)
     exact abs_le.mpr ⟨hge, hle⟩
   have hint : Integrable
       (fun ω ↦ Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩)
-          (fun i : Fin n ↦ g (z ω i.1)) -
+          (fun i : Fin n ↦ g (z ω i.val)) -
         sInf (Set.range (g : ↥R₀ → ℝ))) P_EI := by
     refine (integrable_const (2 * B_g)).mono'
       ((hmeas n hn_pos).sub aestronglyMeasurable_const) (ae_of_all _ fun ω ↦ ?_)
     have hinf_abs : |Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩)
-        (fun i : Fin n ↦ g (z ω i.1))| ≤ B_g := by
+        (fun i : Fin n ↦ g (z ω i.val))| ≤ B_g := by
       refine abs_le.mpr ⟨?_, ?_⟩
-      · exact Finset.le_inf' _ _ fun i _ ↦ neg_le_of_abs_le (hg_abs (z ω i.1))
-      · exact (Finset.inf'_le (fun i : Fin n ↦ g (z ω i.1))
+      · exact Finset.le_inf' _ _ fun i _ ↦ neg_le_of_abs_le (hg_abs (z ω i.val))
+      · exact (Finset.inf'_le (fun i : Fin n ↦ g (z ω i.val))
           (Finset.mem_univ ⟨0, by omega⟩)).trans ((le_abs_self _).trans (hg_abs (z ω 0)))
     rw [Real.norm_eq_abs]
     calc |Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩)
-            (fun i : Fin n ↦ g (z ω i.1)) - sInf (Set.range (g : ↥R₀ → ℝ))|
+            (fun i : Fin n ↦ g (z ω i.val)) - sInf (Set.range (g : ↥R₀ → ℝ))|
         ≤ |Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩)
-            (fun i : Fin n ↦ g (z ω i.1))| + |sInf (Set.range (g : ↥R₀ → ℝ))| := abs_sub _ _
+            (fun i : Fin n ↦ g (z ω i.val))| + |sInf (Set.range (g : ↥R₀ → ℝ))| := abs_sub _ _
       _ ≤ B_g + B_g := add_le_add hinf_abs hsInf_abs
       _ = 2 * B_g := by ring
   have hle_int := integral_mono_ae hint (integrable_const (C_EI * (n : ℝ) ^ (-(1 / (d : ℝ)))))
@@ -1380,7 +1386,7 @@ theorem exists_fixedPriorEI_maternFiveHalves_witness :
         ∃ (z : ℕ → ↥R₀), IsFixedPriorEITrajectory (MaternFiveHalvesRKHS R₀ ℓ) 0 1 g 1 z ∧
           ∃ C_EI ≥ 0, ∃ n₀ : ℕ, ∃ (hn₀ : 1 ≤ n₀), ∀ n (hn : n₀ ≤ n),
             Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩)
-                (fun i : Fin n ↦ g (z i.1)) -
+                (fun i : Fin n ↦ g (z i.val)) -
               sInf (Set.range (g : ↥R₀ → ℝ)) ≤
               C_EI * (n : ℝ) ^ (-(1 / (1 : ℝ))) := by
   intro R₀ ℓ

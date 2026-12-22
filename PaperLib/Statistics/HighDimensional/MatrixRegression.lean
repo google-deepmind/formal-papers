@@ -53,6 +53,12 @@ estimation rates, and `O(M⁻¹)` consistency in probability.
   `ProbabilityTheory.integral_norm_sub_sq_le_of_empirical_coercive`,
   `ProbabilityTheory.measure_ge_norm_sub_le_of_pop_coercive`,
   `ProbabilityTheory.tendsto_measure_norm_sub_zero`.
+
+## References
+
+* Mengjia Chen, Changxin Qiu, Zhiping Mao, Menghui Xu, *ViT-K: A Few-Shot Learning Model for
+  Coupled Fluid-Porous Media Flows with Interface Conditions*, arXiv:2605.13912 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

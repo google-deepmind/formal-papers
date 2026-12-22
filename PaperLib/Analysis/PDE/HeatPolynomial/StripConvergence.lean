@@ -67,6 +67,9 @@ condition (`PaperLib.PDE.IsWidderStripSeq`), following Rosenbloom–Widder (1959
   `doi:10.1017/cbo9781139086967`, ISBN `9780521302432`.
 - R. Reemtsen and A. Kirsch, *A method for the numerical solution of the one-dimensional inverse
   Stefan problem*, Numer. Math. **45** (1984), 253–273.
+* Orazbek Narbek, Samat A. Kassabek, Targyn Nauryz, *A collocation heat polynomials method for
+  one-dimensional inverse Stefan problems*, arXiv:2410.19397 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -148,7 +151,7 @@ theorem factorial_le_exp_one_mul_pow {n : ℕ} (hn : 1 ≤ n) :
           push_cast; field_simp [hk1_pos.ne']; ring]
         exact Real.add_one_le_exp _
       refine (pow_le_pow_left₀ (by positivity) h1 (k + 1)).trans (le_of_eq ?_)
-      rw [← Real.exp_nat_mul, show ((k + 1 : ℕ) : ℝ) * (-1 / ((k + 1 : ℕ) : ℝ)) = -1 by
+      rw [← Real.exp_natCast_mul, show ((k + 1 : ℕ) : ℝ) * (-1 / ((k + 1 : ℕ) : ℝ)) = -1 by
         field_simp [hk1_pos.ne'], Real.exp_neg]
     have hstep : (k : ℝ) * ((k : ℝ) / Real.exp 1) ^ k ≤
         (((k + 1 : ℕ) : ℝ) / Real.exp 1) ^ (k + 1) := by
@@ -355,7 +358,7 @@ theorem summable_widderDerivMajorant {a t₀ T₁ R C : ℝ} (ha : a ≠ 0) (hT�
     have hexp_le : Real.exp (R * Real.sqrt ((j : ℝ) / (2 * a ^ 2 * T₁))) ≤
         Real.exp K₀ * (r / q) ^ j :=
       (Real.exp_le_exp.mpr hamgm).trans (le_of_eq (by rw [add_comm, Real.exp_add, mul_comm δ,
-        Real.exp_nat_mul, Real.exp_log (div_pos hr_pos hq_pos)]))
+        Real.exp_natCast_mul, Real.exp_log (div_pos hr_pos hq_pos)]))
     rw [hqj]
     exact (mul_le_mul_of_nonneg_left hexp_le (pow_nonneg hq_pos.le j)).trans
       (le_of_eq (by rw [← mul_left_comm, ← mul_pow, mul_div_cancel₀ _ hq_pos.ne']))

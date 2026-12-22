@@ -51,6 +51,12 @@ finite species type `S`:
   `Dynamics.ReactionNetwork.stoichMap_eq_zero_iff_incidenceMap_eq_zero_of_deficiency_zero`
 - `Dynamics.ReactionNetwork.embeddedSubnetwork`, `Dynamics.ReactionNetwork.activeSpecies`,
   `Dynamics.ReactionNetwork.nonEmbeddedSubnetwork`
+
+## References
+
+* Eduardo R. Mendoza, Dylan Antonio SJ. Talabis, Editha C. Jose, Lauro L. Fontanil, *Absolute
+  Concentration Robustness in Rank-One Kinetic Systems*, arXiv:2304.03611 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -232,20 +238,20 @@ variable {S : Type*} (N : ReactionNetwork S)
 
 /-- Complex map `Y : ℝ^𝒞 →ₗ[ℝ] ℝ^S` sending the basis vector `e_y` to `(y s : ℝ)_s`. -/
 def mapOfComplexes : (↥N.complexes → ℝ) →ₗ[ℝ] (S → ℝ) where
-  toFun w s := ∑ y : ↥N.complexes, w y * (y.1 s : ℝ)
+  toFun w s := ∑ y : ↥N.complexes, w y * (y.val s : ℝ)
   map_add' u v := by ext s; simp [add_mul, Finset.sum_add_distrib]
   map_smul' c u := by ext s; simp [mul_assoc, Finset.mul_sum]
 
 theorem mapOfComplexes_def (w : ↥N.complexes → ℝ) (s : S) :
-    N.mapOfComplexes w s = ∑ y : ↥N.complexes, w y * (y.1 s : ℝ) := rfl
+    N.mapOfComplexes w s = ∑ y : ↥N.complexes, w y * (y.val s : ℝ) := rfl
 
 @[simp, grind =]
 theorem mapOfComplexes_apply (w : ↥N.complexes → ℝ) (s : S) :
-    N.mapOfComplexes w s = ∑ y : ↥N.complexes, w y * (y.1 s : ℝ) := rfl
+    N.mapOfComplexes w s = ∑ y : ↥N.complexes, w y * (y.val s : ℝ) := rfl
 
 /-- Evaluating `mapOfComplexes` on a single complex basis vector recovers that complex. -/
 theorem mapOfComplexes_single [DecidableEq ↥N.complexes] (y : ↥N.complexes) (s : S) :
-    N.mapOfComplexes (Pi.single y 1) s = (y.1 s : ℝ) := by
+    N.mapOfComplexes (Pi.single y 1) s = (y.val s : ℝ) := by
   rw [mapOfComplexes_apply, Finset.sum_eq_single y
     (fun y₁ _ hy₁ ↦ by simp [Pi.single_eq_of_ne hy₁])
     (fun hy ↦ absurd (Finset.mem_univ y) hy)]
@@ -255,8 +261,8 @@ theorem mapOfComplexes_single [DecidableEq ↥N.complexes] (y : ↥N.complexes) 
 noncomputable def incidenceMap : (↥N.reactions → ℝ) →ₗ[ℝ] (↥N.complexes → ℝ) where
   toFun v y := by
     classical
-    exact (∑ r : ↥N.reactions with r.1.2 = y.1, v r) -
-      (∑ r : ↥N.reactions with r.1.1 = y.1, v r)
+    exact (∑ r : ↥N.reactions with r.val.2 = y.val, v r) -
+      (∑ r : ↥N.reactions with r.val.1 = y.val, v r)
   map_add' u v := by
     classical
     ext y
@@ -270,19 +276,21 @@ noncomputable def incidenceMap : (↥N.reactions → ℝ) →ₗ[ℝ] (↥N.comp
 
 theorem incidenceMap_apply (v : ↥N.reactions → ℝ) (y : ↥N.complexes) :
     N.incidenceMap v y =
-      (∑ r : ↥N.reactions, @ite _ (r.1.2 = y.1) (Classical.propDecidable _) (v r) 0) -
-        (∑ r : ↥N.reactions, @ite _ (r.1.1 = y.1) (Classical.propDecidable _) (v r) 0) := by
+      (∑ r : ↥N.reactions, @ite _ (r.val.2 = y.val) (Classical.propDecidable _) (v r) 0) -
+        (∑ r : ↥N.reactions, @ite _ (r.val.1 = y.val) (Classical.propDecidable _) (v r) 0) := by
   classical
-  change (∑ r : ↥N.reactions with r.1.2 = y.1, v r) -
-    (∑ r : ↥N.reactions with r.1.1 = y.1, v r) = _
+  change (∑ r : ↥N.reactions with r.val.2 = y.val, v r) -
+    (∑ r : ↥N.reactions with r.val.1 = y.val, v r) = _
   simp only [Finset.sum_filter]
 
 @[simp]
 theorem incidenceMap_single [DecidableEq ↥N.reactions] [DecidableEq ↥N.complexes]
     (r : ↥N.reactions) (y : ↥N.complexes) :
     N.incidenceMap (Pi.single r 1) y =
-      (if (⟨r.1.2, (N.reactions_subset r.1 r.2).2⟩ : ↥N.complexes) = y then (1 : ℝ) else 0) -
-        (if (⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩ : ↥N.complexes) = y then 1 else 0) := by
+      (if (⟨r.val.2, (N.reactions_subset r.val r.property).2⟩ : ↥N.complexes) =
+          y then (1 : ℝ) else 0) -
+        (if (⟨r.val.1, (N.reactions_subset r.val r.property).1⟩ : ↥N.complexes) =
+            y then 1 else 0) := by
   rw [incidenceMap_apply]
   congr 1
   · rw [Finset.sum_eq_single r (fun r' _ hr' ↦ by simp [Pi.single_eq_of_ne hr'])
@@ -300,41 +308,41 @@ theorem stoichMap_def : N.stoichMap = N.mapOfComplexes.comp N.incidenceMap := rf
 
 @[simp, grind =]
 theorem stoichMap_apply (v : ↥N.reactions → ℝ) (s : S) :
-    N.stoichMap v s = ∑ r : ↥N.reactions, v r * reactionVector r.1 s := by
+    N.stoichMap v s = ∑ r : ↥N.reactions, v r * reactionVector r.val s := by
   classical
   change N.mapOfComplexes (N.incidenceMap v) s = _
   rw [mapOfComplexes_apply]
   have hsum : ∀ p : ↥N.reactions → S → ℕ,
-      ∑ y : ↥N.complexes, (∑ r : ↥N.reactions, if p r = y.1 then v r else 0) * (y.1 s : ℝ) =
+      ∑ y : ↥N.complexes, (∑ r : ↥N.reactions, if p r = y.val then v r else 0) * (y.val s : ℝ) =
         ∑ r : ↥N.reactions,
-          ∑ y : ↥N.complexes, (if p r = y.1 then v r * (y.1 s : ℝ) else 0) := by
+          ∑ y : ↥N.complexes, (if p r = y.val then v r * (y.val s : ℝ) else 0) := by
     intro p
     simp_rw [Finset.sum_mul]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun y _ ↦ ?_
     split_ifs <;> simp
   have h1 : ∀ y : ↥N.complexes,
-      N.incidenceMap v y * (y.1 s : ℝ) =
+      N.incidenceMap v y * (y.val s : ℝ) =
         (∑ r : ↥N.reactions,
-            @ite _ (r.1.2 = y.1) (Classical.propDecidable _) (v r) 0) * (y.1 s : ℝ) -
+            @ite _ (r.val.2 = y.val) (Classical.propDecidable _) (v r) 0) * (y.val s : ℝ) -
           (∑ r : ↥N.reactions,
-            @ite _ (r.1.1 = y.1) (Classical.propDecidable _) (v r) 0) * (y.1 s : ℝ) := by
+            @ite _ (r.val.1 = y.val) (Classical.propDecidable _) (v r) 0) * (y.val s : ℝ) := by
     intro y
     rw [incidenceMap_apply]
     ring
   simp_rw [h1, Finset.sum_sub_distrib, hsum]
   have hcollapse : ∀ (p : ↥N.reactions → S → ℕ)
       (hp : ∀ r : ↥N.reactions, p r ∈ N.complexes),
-      ∑ r : ↥N.reactions, ∑ y : ↥N.complexes, (if p r = y.1 then v r * (y.1 s : ℝ) else 0) =
+      ∑ r : ↥N.reactions, ∑ y : ↥N.complexes, (if p r = y.val then v r * (y.val s : ℝ) else 0) =
         ∑ r : ↥N.reactions, v r * (p r s : ℝ) := by
     intro p hp
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     rw [Finset.sum_eq_single ⟨p r, hp r⟩
-      (fun y _ hy ↦ by simp [show p r ≠ y.1 from fun heq ↦ hy (Subtype.ext heq.symm)])
+      (fun y _ hy ↦ by simp [show p r ≠ y.val from fun heq ↦ hy (Subtype.ext heq.symm)])
       (fun h ↦ absurd (Finset.mem_univ _) h)]
     simp
-  rw [hcollapse (fun r ↦ r.1.2) (fun r ↦ (N.reactions_subset r.1 r.2).2),
-    hcollapse (fun r ↦ r.1.1) (fun r ↦ (N.reactions_subset r.1 r.2).1),
+  rw [hcollapse (fun r ↦ r.val.2) (fun r ↦ (N.reactions_subset r.val r.property).2),
+    hcollapse (fun r ↦ r.val.1) (fun r ↦ (N.reactions_subset r.val r.property).1),
     ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   simp only [reactionVector_apply]
@@ -342,7 +350,7 @@ theorem stoichMap_apply (v : ↥N.reactions → ℝ) (s : S) :
 
 @[simp]
 theorem stoichMap_single [DecidableEq ↥N.reactions] (r : ↥N.reactions) :
-    N.stoichMap (Pi.single r 1) = reactionVector r.1 := by
+    N.stoichMap (Pi.single r 1) = reactionVector r.val := by
   ext s
   rw [stoichMap_apply, Finset.sum_eq_single r
     (fun r₁ _ hr₁ ↦ by simp [Pi.single_eq_of_ne hr₁])
@@ -354,11 +362,11 @@ theorem range_stoichMap_eq : LinearMap.range N.stoichMap = N.stoichSubspace := b
   classical
   apply le_antisymm
   · rintro _ ⟨v, rfl⟩
-    have hv : N.stoichMap v = ∑ r : ↥N.reactions, v r • reactionVector r.1 := by
+    have hv : N.stoichMap v = ∑ r : ↥N.reactions, v r • reactionVector r.val := by
       ext s; simp [stoichMap_apply, Finset.sum_apply, smul_eq_mul]
     rw [hv]
     exact Submodule.sum_mem _ fun r _ ↦
-      Submodule.smul_mem _ _ (N.reactionVector_mem_stoichSubspace r.2)
+      Submodule.smul_mem _ _ (N.reactionVector_mem_stoichSubspace r.property)
   · rw [stoichSubspace_def, Submodule.span_le]
     rintro _ ⟨r, hr, rfl⟩
     exact ⟨Pi.single ⟨r, hr⟩ 1, N.stoichMap_single ⟨r, hr⟩⟩
@@ -375,14 +383,14 @@ variable {S : Type*} (N : ReactionNetwork S)
 
 /-- Directed graph on complexes whose edges are the reactions of `N`. -/
 def reactionDigraph : Digraph ↥N.complexes where
-  Adj u v := (u.1, v.1) ∈ N.reactions
+  Adj u v := (u.val, v.val) ∈ N.reactions
 
 theorem reactionDigraph_def :
-    N.reactionDigraph = ⟨fun u v : ↥N.complexes ↦ (u.1, v.1) ∈ N.reactions⟩ := rfl
+    N.reactionDigraph = ⟨fun u v : ↥N.complexes ↦ (u.val, v.val) ∈ N.reactions⟩ := rfl
 
 @[simp, grind =]
 theorem reactionDigraph_adj (u v : ↥N.complexes) :
-    N.reactionDigraph.Adj u v ↔ (u.1, v.1) ∈ N.reactions := Iff.rfl
+    N.reactionDigraph.Adj u v ↔ (u.val, v.val) ∈ N.reactions := Iff.rfl
 
 /-- Linkage classes of `N`, realized as weakly connected components of `N.reactionDigraph`. -/
 abbrev LinkageClass : Type _ := N.reactionDigraph.WCC
@@ -522,7 +530,7 @@ theorem IsWeaklyReversible.isTMinimal {N : ReactionNetwork S} (hwr : N.IsWeaklyR
     rw [hcar] at hu ⊢
     exact Digraph.WCC.mem_carrier_of_adj_left hu huv
   let e : {C : N.StrongLinkageClass // C.IsSink} ≃ N.LinkageClass :=
-    { toFun := fun C ↦ C.1.toWCC
+    { toFun := fun C ↦ C.val.toWCC
       invFun := fun W ↦ by
         let u := Classical.choose (N.reactionDigraph.toWCC_surjective W)
         exact ⟨N.reactionDigraph.toSCC u, hsink _⟩
@@ -550,8 +558,8 @@ variable {S : Type*} (N : ReactionNetwork S)
 
 private noncomputable def incidenceMatrix : Matrix ↥N.complexes ↥N.reactions ℝ :=
   Matrix.of fun y r ↦
-    @ite _ (r.1.2 = y.1) (Classical.propDecidable _) (1 : ℝ) 0 -
-      @ite _ (r.1.1 = y.1) (Classical.propDecidable _) 1 0
+    @ite _ (r.val.2 = y.val) (Classical.propDecidable _) (1 : ℝ) 0 -
+      @ite _ (r.val.1 = y.val) (Classical.propDecidable _) 1 0
 
 private lemma incidenceMatrix_mulVecLin_eq :
     N.incidenceMatrix.mulVecLin = N.incidenceMap := by
@@ -566,21 +574,21 @@ private lemma incidenceMatrix_mulVecLin_eq :
 private lemma incidenceMatrix_transpose_mulVecLin_apply (φ : ↥N.complexes → ℝ)
     (r : ↥N.reactions) :
     N.incidenceMatrixᵀ.mulVecLin φ r =
-      φ ⟨r.1.2, (N.reactions_subset r.1 r.2).2⟩ -
-        φ ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩ := by
+      φ ⟨r.val.2, (N.reactions_subset r.val r.property).2⟩ -
+        φ ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩ := by
   classical
   rw [Matrix.mulVecLin_apply, Matrix.mulVec]
   simp only [dotProduct, Matrix.transpose_apply, incidenceMatrix, Matrix.of_apply, sub_mul,
     Finset.sum_sub_distrib]
   have hpick : ∀ (p : S → ℕ) (hp : p ∈ N.complexes),
-      ∑ y : ↥N.complexes, (if p = y.1 then (1 : ℝ) else 0) * φ y = φ ⟨p, hp⟩ := by
+      ∑ y : ↥N.complexes, (if p = y.val then (1 : ℝ) else 0) * φ y = φ ⟨p, hp⟩ := by
     intro p hp
     rw [Finset.sum_eq_single ⟨p, hp⟩
-      (fun y _ hy ↦ by simp [show p ≠ y.1 from fun h ↦ hy (Subtype.ext h.symm)])
+      (fun y _ hy ↦ by simp [show p ≠ y.val from fun h ↦ hy (Subtype.ext h.symm)])
       (fun h ↦ absurd (Finset.mem_univ _) h)]
     simp
-  rw [hpick r.1.2 (N.reactions_subset r.1 r.2).2,
-    hpick r.1.1 (N.reactions_subset r.1 r.2).1]
+  rw [hpick r.val.2 (N.reactions_subset r.val r.property).2,
+    hpick r.val.1 (N.reactions_subset r.val r.property).1]
 
 /-- Rank-nullity identity for the complex-reaction incidence map:
 `dim(Im I_a) + l = n`. -/
@@ -590,9 +598,9 @@ theorem finrank_range_incidenceMap :
   let M := N.incidenceMatrix
   have hM : M.mulVecLin = N.incidenceMap := N.incidenceMatrix_mulVecLin_eq
   have hrank : M.rank = Module.finrank ℝ (LinearMap.range N.incidenceMap) := by
-    rw [Matrix.rank, hM]
+    rw [← Matrix.finrank_range_mulVecLin, hM]
   have hker : Mᵀ.rank + Module.finrank ℝ (LinearMap.ker Mᵀ.mulVecLin) = N.numComplexes := by
-    rw [Matrix.rank]
+    rw [← Matrix.finrank_range_mulVecLin]
     simpa [numComplexes_def, Module.finrank_pi, Fintype.card_coe] using
       LinearMap.finrank_range_add_finrank_ker Mᵀ.mulVecLin
   let _ : Finite N.LinkageClass :=
@@ -605,8 +613,8 @@ theorem finrank_range_incidenceMap :
         change Mᵀ.mulVecLin _ r = 0
         rw [N.incidenceMatrix_transpose_mulVecLin_apply]
         have hadj : N.reactionDigraph.Adj
-            ⟨r.1.1, (N.reactions_subset r.1 r.2).1⟩
-            ⟨r.1.2, (N.reactions_subset r.1 r.2).2⟩ := r.2
+            ⟨r.val.1, (N.reactions_subset r.val r.property).1⟩
+            ⟨r.val.2, (N.reactions_subset r.val r.property).2⟩ := r.property
         rw [Digraph.toWCC_eq_of_adj hadj, sub_self]⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
@@ -633,10 +641,10 @@ theorem finrank_range_incidenceMap :
           | @cons x y' z hxy _ ih =>
             have hker_r : ∀ r : ↥N.reactions, Mᵀ.mulVecLin φ r = 0 := congrFun hφ
             rcases hxy with ⟨_, hadj | hadj⟩
-            · have he := hker_r ⟨(x.1, y'.1), hadj⟩
+            · have he := hker_r ⟨(x.val, y'.val), hadj⟩
               rw [N.incidenceMatrix_transpose_mulVecLin_apply] at he
               exact (sub_eq_zero.mp he).symm.trans ih
-            · have he := hker_r ⟨(y'.1, x.1), hadj⟩
+            · have he := hker_r ⟨(y'.val, x.val), hadj⟩
               rw [N.incidenceMatrix_transpose_mulVecLin_apply] at he
               exact (sub_eq_zero.mp he).trans ih
         exact hconst (Digraph.toWCC_eq_iff_reachable.mp hu) }
@@ -799,7 +807,7 @@ theorem activeSpeciesSet_nonempty (R' : Finset ((S → ℕ) × (S → ℕ)))
 
 /-- Restrict a complex `y : S → ℕ` to the active species subtype `ActiveSpecies R'`. -/
 def restrictComplex (R' : Finset ((S → ℕ) × (S → ℕ))) (y : S → ℕ) : ActiveSpecies R' → ℕ :=
-  fun s ↦ y s.1
+  fun s ↦ y s.val
 
 theorem restrictComplex_injOn (R' : Finset ((S → ℕ) × (S → ℕ))) :
     Set.InjOn (restrictComplex R') (subnetworkComplexes R' : Set (S → ℕ)) := by

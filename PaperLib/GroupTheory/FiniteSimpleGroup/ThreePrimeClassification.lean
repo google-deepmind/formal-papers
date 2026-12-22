@@ -32,6 +32,11 @@ orders, and Zsigmondy's theorem:
    `Group.IsNonabelianSimple.eq_alternating_five_or_j1_or_psl2_of_not_sixteen_dvd`,
    `Group.IsNonabelianSimple.exists_psl2_prime_of_primeFactors_card_eq_four_of_not_sixteen_dvd`,
    and CFSG orders of ${}^2 A_2(3)$ ($6{,}048$) and ${}^2 A_3(2)$ ($25{,}920$).
+
+## References
+
+* Maria Loukaki, *Groups with 5 nontrivial conjugacy classes of non self-normalizing subgroups
+  are solvable*, arXiv:2502.14480 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,7 +111,7 @@ private lemma not_dvd_gcd_pow_add_one (q : PrimePower) {r : ℕ} (hr : 1 ≤ r) 
   simpa using Nat.dvd_sub (hd.trans (Nat.gcd_dvd_right _ _))
     ((p_dvd_card q).trans (dvd_pow_self _ (by omega : r ≠ 0)))
 private lemma not_char_dvd_centerOrder (d : ValidLieTypeIndex) :
-    ¬ d.1.characteristic ∣ d.centerOrder := by
+    ¬ d.val.characteristic ∣ d.centerOrder := by
   obtain ⟨d, hv⟩ := d; change ¬ d.characteristic ∣ d.centerOrder; cases d with
   | A _ q | B _ q | C _ q | E6 q | E7 q =>
     simpa [centerOrder_def] using not_dvd_gcd_pow_sub_one q (le_refl 1) _
@@ -119,15 +124,15 @@ private lemma not_char_dvd_centerOrder (d : ValidLieTypeIndex) :
   | E8 q | F4 q | G2 q | trialityD4 q => simp [centerOrder_def, q.prime_p.ne_one]
   | suzuki _ | reeG2 _ | reeF4 _ | tits => simp [centerOrder_def]
 private lemma char_pow_dvd_expectedOrder (d : ValidLieTypeIndex) {k : ℕ} (hdvd :
-    d.1.characteristic ^ k ∣ d.chevalleyOrder) : d.1.characteristic ^ k ∣ d.expectedOrder :=
+    d.val.characteristic ^ k ∣ d.chevalleyOrder) : d.val.characteristic ^ k ∣ d.expectedOrder :=
   ((d.characteristic_prime.coprime_iff_not_dvd.mpr (not_char_dvd_centerOrder d)).pow_left
     k).dvd_of_dvd_mul_left (d.centerOrder_mul_expectedOrder.symm ▸ hdvd)
 private lemma prime_pow_dvd_expectedOrder (d : ValidLieTypeIndex) (q : PrimePower)
-    (hq : d.1.characteristic = q.p) {k : ℕ} (hdvd : q.card ^ k ∣ d.chevalleyOrder) :
+    (hq : d.val.characteristic = q.p) {k : ℕ} (hdvd : q.card ^ k ∣ d.chevalleyOrder) :
     q.p ^ (k * q.exponent) ∣ d.expectedOrder := hq ▸ char_pow_dvd_expectedOrder d
   (k := k * q.exponent) (by rw [hq, mul_comm, pow_mul, ← card_def]; exact hdvd)
 private lemma prime_dvd_expectedOrder (d : ValidLieTypeIndex) (q : PrimePower) (hq :
-    d.1.characteristic = q.p) {k : ℕ} (hk : 1 ≤ k) (hdvd : q.card ^ k ∣ d.chevalleyOrder) :
+    d.val.characteristic = q.p) {k : ℕ} (hk : 1 ≤ k) (hdvd : q.card ^ k ∣ d.chevalleyOrder) :
     q.p ∣ d.expectedOrder := (dvd_pow_self q.p (Nat.mul_pos hk q.exponent_pos).ne').trans
   (prime_pow_dvd_expectedOrder d q hq hdvd)
 private lemma dvd_expectedOrder (d : ValidLieTypeIndex) {r : ℕ} (hr : r.Prime)
@@ -584,7 +589,7 @@ private lemma exists_odd_prime_dvd_sq_sub_one {q : PrimePower} (hp2 : q.p ≠ 2)
     (h ▸ hdr'.trans hm_dvd)
   rwa [Nat.sub_sub_self (Nat.one_le_pow 2 q.card q.isPrimePow_card.pos)] at this
 private lemma B_C_ne_three (d : ValidLieTypeIndex) (hcard : d.expectedOrder.primeFactors.card = 3)
-    (r : ℕ) (q : PrimePower) (hq_char : d.1.characteristic = q.p) (hr2 : 2 ≤ r)
+    (r : ℕ) (q : PrimePower) (hq_char : d.val.characteristic = q.p) (hr2 : 2 ≤ r)
     (hne22 : ¬ (r = 2 ∧ q.card = 2)) (hne23 : ¬ (r = 2 ∧ q.card = 3))
     (hcen : d.centerOrder = Nat.gcd 2 (q.card - 1)) (hqp : q.card ^ (r ^ 2) ∣ d.chevalleyOrder)
     (hd2 : q.card ^ 2 - 1 ∣ d.chevalleyOrder) (hd4 : q.card ^ 4 - 1 ∣ d.chevalleyOrder)
@@ -880,16 +885,16 @@ private lemma lie_not_sixteen_dvd_and_forall_odd_sq (d : ValidLieTypeIndex)
     ∃ (p : ℕ) (hp : p.Prime) (_ : 7 ≤ p)
       (hv' : (LieTypeIndex.A 1 ⟨p, 1, hp, Nat.one_pos⟩).Valid),
       d = ⟨.A 1 ⟨p, 1, hp, Nat.one_pos⟩, hv'⟩ := by
-  have no_char (k) (hd : d.1.characteristic ^ k ∣ d.chevalleyOrder)
-      (h2 : d.1.characteristic = 2 → 4 ≤ k) (ho : d.1.characteristic ≠ 2 → 2 ≤ k) : False := by
-    have hexp := char_pow_dvd_expectedOrder d hd; by_cases hc2 : d.1.characteristic = 2
+  have no_char (k) (hd : d.val.characteristic ^ k ∣ d.chevalleyOrder)
+      (h2 : d.val.characteristic = 2 → 4 ≤ k) (ho : d.val.characteristic ≠ 2 → 2 ≤ k) : False := by
+    have hexp := char_pow_dvd_expectedOrder d hd; by_cases hc2 : d.val.characteristic = 2
     · exact h16 ((by decide : 16 ∣ 2 ^ 4).trans ((Nat.pow_dvd_pow 2 (h2 hc2)).trans (hc2 ▸ hexp)))
     · exact hodd _ d.characteristic_prime hc2 ((Nat.pow_dvd_pow _ (ho hc2)).trans hexp)
-  have no_card (q : PrimePower) (m) (hq : d.1.characteristic = q.p)
+  have no_card (q : PrimePower) (m) (hq : d.val.characteristic = q.p)
       (hd : q.card ^ m ∣ d.chevalleyOrder) (h2 : q.p = 2 → 4 ≤ m * q.exponent) (hm2 : 2 ≤ m) :=
     no_char (m * q.exponent) (by rw [hq, mul_comm, pow_mul, ← card_def]; exact hd) (hq ▸ h2)
       fun _ ↦ by nlinarith [q.exponent_pos]
-  have no_six (q : PrimePower) (m) (hm : 6 ≤ m) (hq : d.1.characteristic = q.p)
+  have no_six (q : PrimePower) (m) (hm : 6 ≤ m) (hq : d.val.characteristic = q.p)
       (hd : q.card ^ m ∣ d.chevalleyOrder) :=
     no_card q m hq hd (fun _ ↦ by nlinarith [q.exponent_pos]) (by omega)
   obtain ⟨d0, hv⟩ := d; obtain ⟨hrange, hndup⟩ := (valid_iff _).mp hv
@@ -1207,8 +1212,8 @@ private lemma natCard_fin_two_of_neg_one_eq_one {F : Type*} [Field F]
     Nat.card (ProjectiveSpecialLinearGroup (Fin 2) F) =
       Nat.card (SpecialLinearGroup (Fin 2) F) :=
   natCard_of_center_subsingleton ⟨fun a b ↦ Subtype.ext <| by
-    rcases SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one.mp a.2 with ha | ha <;>
-      rcases SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one.mp b.2 with hb | hb <;>
+    rcases SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one.mp a.property with ha | ha <;>
+      rcases SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one.mp b.property with hb | hb <;>
       simp [ha, hb, hneg]⟩
 
 /-- Unconditional cardinality of $\mathrm{PSL}_2(\mathbb{Z}/p\mathbb{Z})$ for every prime $p$. -/
@@ -1264,8 +1269,8 @@ theorem natCard_fin_three_zmod_three :
   have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   refine (natCard_of_center_subsingleton ⟨fun a b ↦ Subtype.ext <| Subtype.ext ?_⟩).trans
     (by rw [card_SL_field, ZMod.card 3, Fin.prod_univ_three]; decide)
-  rcases SpecialLinearGroup.mem_center_iff.mp a.2 with ⟨ra, hra, ha⟩
-  rcases SpecialLinearGroup.mem_center_iff.mp b.2 with ⟨rb, hrb, hb⟩
+  rcases SpecialLinearGroup.mem_center_iff.mp a.property with ⟨ra, hra, ha⟩
+  rcases SpecialLinearGroup.mem_center_iff.mp b.property with ⟨rb, hrb, hb⟩
   rw [Fintype.card_fin] at hra hrb; rw [← ha, ← hb, hcube ra hra, hcube rb hrb]
 
 private lemma isNonabelianSimple_of_not_prime_card {G : Type*} [Group G] [IsSimpleGroup G]

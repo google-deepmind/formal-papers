@@ -328,11 +328,12 @@ theorem eval_eq_tfae (f g : K[X]) :
 $X^{|K|} - X$. -/
 @[simp]
 theorem ker_evalPolyAlgHom :
-    RingHom.ker (evalPolyAlgHom K) =
+    RingHom.ker (evalPolyAlgHom K).toRingHom =
       Ideal.span ({X ^ Fintype.card K - X} : Set K[X]) := by
   ext f
-  simp only [RingHom.mem_ker, funext_iff, evalPolyAlgHom_apply, Pi.zero_apply,
-    Ideal.mem_span_singleton, X_pow_card_sub_X_dvd_iff_forall_eval_eq_zero]
+  simp only [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, funext_iff,
+    evalPolyAlgHom_apply, Pi.zero_apply, Ideal.mem_span_singleton,
+    X_pow_card_sub_X_dvd_iff_forall_eval_eq_zero]
 
 variable (K) in
 /-- The canonical $K$-algebra isomorphism $K[X] / (X^{|K|} - X) \simeq_K (K \to K)$ induced by
@@ -360,7 +361,6 @@ noncomputable def quotientXPowCardSubXAlgEquiv :
         rw [eval_sub, sub_eq_zero, ← evalPolyAlgHom_apply f x]
         exact Lagrange.eval_interpolate_at_node (evalPolyAlgHom K f) Function.injective_id.injOn
           (mem_univ x)))
-    (map_one φ)
     (map_mul φ)
 
 /-- Forward evaluation of `FiniteField.quotientXPowCardSubXAlgEquiv` on a residue class evaluates
@@ -485,7 +485,7 @@ theorem isPermutation_iff_sum_eval_pow {f : K[X]} :
         · rw [hvan t (Nat.pos_of_ne_zero ht0) (by omega), mul_zero]
     have hS1 : (#S : K) = 1 := by
       rw [hcard_cast, sum_sub_distrib, sum_const, card_univ, nsmul_one,
-        FiniteField.cast_card_eq_zero, hbinom, zero_sub, neg_neg]
+        Nat.cast_card_eq_zero K, hbinom, zero_sub, neg_neg]
     have hSne : S.Nonempty := by
       by_contra hsempty
       rw [not_nonempty_iff_eq_empty.mp hsempty, card_empty, Nat.cast_zero] at hS1
@@ -540,7 +540,7 @@ theorem isPermutation_iff_unique_root_and_natDegree_modByMonic_le (p : ℕ) [Cha
         have hne : f.eval x ≠ 0 := fun h0 ↦ (mem_erase.mp hx).1 (huniq x h0)
         exact FiniteField.pow_card_sub_one_eq_one _ hne
       rw [sum_congr rfl herase, sum_const, card_erase_of_mem (mem_univ x₀), card_univ, nsmul_one,
-        Nat.cast_sub (by omega), FiniteField.cast_card_eq_zero, Nat.cast_one, zero_sub]
+        Nat.cast_sub (by omega), Nat.cast_card_eq_zero K, Nat.cast_one, zero_sub]
 
 /-- Specialization of `isPermutation_iff_unique_root_and_natDegree_modByMonic_le` to `ringChar K`.
 -/
@@ -843,7 +843,7 @@ private lemma not_dickson_one_injective_of_odd_prime_dvd_add {K : Type*} [Field 
     rw [IsCyclic.card_powMonoidHom_ker, hcardLu, hfac, mul_comm (q - 1)]
     exact Nat.gcd_mul_right_left (q - 1) (q + 1)
   classical
-  let emb : G₁ ↪ L := ⟨fun g ↦ (u₀ : L) * (g.1 : L), fun g₁ g₂ hg ↦
+  let emb : G₁ ↪ L := ⟨fun g ↦ (u₀ : L) * (g.val : L), fun g₁ g₂ hg ↦
     Subtype.ext (Units.ext (mul_left_cancel₀ u₀.ne_zero hg))⟩
   let Tset : Finset L := univ.map emb
   have hcardT : #Tset = q + 1 := by
@@ -863,10 +863,10 @@ private lemma not_dickson_one_injective_of_odd_prime_dvd_add {K : Type*} [Field 
     (by omega) (algebraMap K L a * (↑ζ⁻¹ : L))
   have hu_qp1 : u ^ (q + 1) = algebraMap K L a := by
     obtain ⟨g, _, rfl⟩ := mem_map.mp hu_T
-    have hg1 : (g.1 : L) ^ (q + 1) = 1 := by
-      have hg_ker : g.1 ^ (q + 1) = 1 := g.2
+    have hg1 : (g.val : L) ^ (q + 1) = 1 := by
+      have hg_ker : g.val ^ (q + 1) = 1 := g.property
       simpa only [Units.val_pow_eq_pow_val, Units.val_one] using congrArg Units.val hg_ker
-    change ((u₀ : L) * (g.1 : L)) ^ (q + 1) = algebraMap K L a
+    change ((u₀ : L) * (g.val : L)) ^ (q + 1) = algebraMap K L a
     rw [mul_pow, hu₀_qp1, hg1, mul_one]
   have hu0 : u ≠ 0 := by
     rintro rfl; rw [zero_pow (by omega)] at hu_qp1; exact haL hu_qp1.symm

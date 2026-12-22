@@ -17,6 +17,11 @@ supporting cyclic face rotations and two-cell merging along a chord:
 - `circleBreakEquiv`: piecewise-linear homeomorphism of `Circle` sending break parameter `u` to `v`.
 - `upperFold`, `lowerFold`, `upperUnfold`, `lowerUnfold`: upper/lower half-disk shearing maps
   splitting the closed unit disk `Metric.closedBall (0 : ℂ) 1` along `[-1, 1]`.
+
+## References
+
+* Natalia S. Dergacheva, Anton A. Klyachko, *Forester's lattices and small non-Leighton
+  complexes*, arXiv:2407.06680 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -35,10 +40,10 @@ def rotComplexClosedBall (θ : ℝ) :
     Metric.closedBall (0 : ℂ) 1 ≃ₜ Metric.closedBall (0 : ℂ) 1 where
   toFun z := ⟨(Circle.exp θ : ℂ) * (z : ℂ), by
     rw [mem_closedBall_zero_iff, norm_mul, Circle.norm_coe, one_mul]
-    exact mem_closedBall_zero_iff.mp z.2⟩
+    exact mem_closedBall_zero_iff.mp z.property⟩
   invFun z := ⟨(Circle.exp (-θ) : ℂ) * (z : ℂ), by
     rw [mem_closedBall_zero_iff, norm_mul, Circle.norm_coe, one_mul]
-    exact mem_closedBall_zero_iff.mp z.2⟩
+    exact mem_closedBall_zero_iff.mp z.property⟩
   left_inv z := Subtype.ext <| by
     dsimp only
     rw [← mul_assoc, ← Circle.coe_mul, ← Circle.exp_add, neg_add_cancel, Circle.exp_zero,
@@ -47,8 +52,8 @@ def rotComplexClosedBall (θ : ℝ) :
     dsimp only
     rw [← mul_assoc, ← Circle.coe_mul, ← Circle.exp_add, add_neg_cancel, Circle.exp_zero,
       Circle.coe_one, one_mul]
-  continuous_toFun := (continuous_const.mul continuous_subtype_val).subtype_mk _
-  continuous_invFun := (continuous_const.mul continuous_subtype_val).subtype_mk _
+  continuous_toFun := (continuous_const.mul continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (continuous_const.mul continuous_subtypeVal).subtype_mk _
 
 /-- Rotation of `TopCat.disk.{0} 2` by angle `θ`. -/
 def rotDisk (θ : ℝ) : TopCat.disk.{0} 2 ≃ₜ TopCat.disk.{0} 2 :=
@@ -153,7 +158,7 @@ theorem plIntervalFun_le {u v : ℝ} (hu0 : 0 < u) (hv0 : 0 ≤ v) (hv1 : v ≤ 
     {t : I} (ht : (t : ℝ) ≤ u) :
     (plIntervalFun u v t : ℝ) = (t : ℝ) * v / u := by
   rw [plIntervalFun, ite_eq_left ht]
-  have h1 : 0 ≤ (t : ℝ) * v / u := div_nonneg (mul_nonneg t.2.1 hv0) hu0.le
+  have h1 : 0 ≤ (t : ℝ) * v / u := div_nonneg (mul_nonneg t.property.1 hv0) hu0.le
   have h2 : (t : ℝ) * v / u ≤ 1 := by
     rw [div_le_one hu0]
     exact (mul_le_mul_of_nonneg_right ht hv0).trans (by nlinarith)
@@ -175,17 +180,17 @@ theorem plIntervalFun_ge {u v : ℝ} (hu0 : 0 < u) (hu1 : u < 1) (hv0 : 0 ≤ v)
     have h2 : v + ((t : ℝ) - u) * (1 - v) / (1 - u) ≤ 1 := by
       have hle : ((t : ℝ) - u) * (1 - v) / (1 - u) ≤ 1 - v := by
         rw [div_le_iff₀ h1u, mul_comm (1 - v) (1 - u)]
-        exact mul_le_mul_of_nonneg_right (sub_le_sub_right t.2.2 u) (sub_nonneg.mpr hv1)
+        exact mul_le_mul_of_nonneg_right (sub_le_sub_right t.property.2 u) (sub_nonneg.mpr hv1)
       linarith
     exact congrArg Subtype.val (Set.projIcc_of_mem zero_le_one ⟨h1, h2⟩)
 
 private lemma continuous_plIntervalFun {u v : ℝ} (hu0 : u ≠ 0) :
     Continuous (plIntervalFun u v) := by
-  refine continuous_if_le continuous_subtype_val continuous_const
+  refine continuous_if_le continuous_subtypeVal continuous_const
     (continuous_projIcc.comp
-      (((continuous_subtype_val.mul continuous_const).div_const _))).continuousOn
+      (((continuous_subtypeVal.mul continuous_const).div_const _))).continuousOn
     (continuous_projIcc.comp (continuous_const.add
-      ((((continuous_subtype_val.sub continuous_const).mul
+      ((((continuous_subtypeVal.sub continuous_const).mul
         continuous_const).div_const _)))).continuousOn
     fun t ht ↦ Subtype.ext ?_
   have h1 : (t : ℝ) * v / u = v := by rw [ht]; field_simp [hu0]
@@ -356,7 +361,7 @@ private lemma clampY_eq_self {x y : ℝ} (hlo : -sqrtOneSubSq x ≤ y) (hhi : y 
 /-- Vertical fold sending the full disk into its upper half-disk `(x, (y + √(1 - x²)) / 2)`. -/
 def upperFold (z : Metric.closedBall (0 : ℂ) 1) : Metric.closedBall (0 : ℂ) 1 :=
   ⟨(z : ℂ).re + Complex.I * ((((z : ℂ).im + sqrtOneSubSq (z : ℂ).re) / 2 : ℝ) : ℂ), by
-    have hsq := normSq_le_one_of_mem_closedBall z.2
+    have hsq := normSq_le_one_of_mem_closedBall z.property
     have hx : (z : ℂ).re ^ 2 ≤ 1 := by nlinarith [sq_nonneg (z : ℂ).im]
     have hy : (z : ℂ).im ^ 2 ≤ sqrtOneSubSq (z : ℂ).re ^ 2 := by
       rw [sq_sqrtOneSubSq hx]; linarith
@@ -373,7 +378,7 @@ def upperFold (z : Metric.closedBall (0 : ℂ) 1) : Metric.closedBall (0 : ℂ) 
 /-- Vertical fold sending the full disk into its lower half-disk `(x, (y - √(1 - x²)) / 2)`. -/
 def lowerFold (z : Metric.closedBall (0 : ℂ) 1) : Metric.closedBall (0 : ℂ) 1 :=
   ⟨(z : ℂ).re + Complex.I * ((((z : ℂ).im - sqrtOneSubSq (z : ℂ).re) / 2 : ℝ) : ℂ), by
-    have hsq := normSq_le_one_of_mem_closedBall z.2
+    have hsq := normSq_le_one_of_mem_closedBall z.property
     have hx : (z : ℂ).re ^ 2 ≤ 1 := by nlinarith [sq_nonneg (z : ℂ).im]
     have hy : (z : ℂ).im ^ 2 ≤ sqrtOneSubSq (z : ℂ).re ^ 2 := by
       rw [sq_sqrtOneSubSq hx]; linarith
@@ -390,14 +395,14 @@ def lowerFold (z : Metric.closedBall (0 : ℂ) 1) : Metric.closedBall (0 : ℂ) 
 /-- Inverse vertical unfold on the upper half-disk `(x, clamp (2y - √(1 - x²)))`. -/
 def upperUnfold (w : Metric.closedBall (0 : ℂ) 1) : Metric.closedBall (0 : ℂ) 1 :=
   ⟨(w : ℂ).re + Complex.I * clampY (w : ℂ).re (2 * (w : ℂ).im - sqrtOneSubSq (w : ℂ).re), by
-    have hsq := normSq_le_one_of_mem_closedBall w.2
+    have hsq := normSq_le_one_of_mem_closedBall w.property
     exact mem_closedBall_of_re_im_sq_le_one
       (clampY_sq_le (by nlinarith [sq_nonneg (w : ℂ).im]) _)⟩
 
 /-- Inverse vertical unfold on the lower half-disk `(x, clamp (2y + √(1 - x²)))`. -/
 def lowerUnfold (w : Metric.closedBall (0 : ℂ) 1) : Metric.closedBall (0 : ℂ) 1 :=
   ⟨(w : ℂ).re + Complex.I * clampY (w : ℂ).re (2 * (w : ℂ).im + sqrtOneSubSq (w : ℂ).re), by
-    have hsq := normSq_le_one_of_mem_closedBall w.2
+    have hsq := normSq_le_one_of_mem_closedBall w.property
     exact mem_closedBall_of_re_im_sq_le_one
       (clampY_sq_le (by nlinarith [sq_nonneg (w : ℂ).im]) _)⟩
 
@@ -445,7 +450,7 @@ theorem continuous_lowerUnfold : Continuous lowerUnfold := by
 
 private lemma abs_im_le_sqrtOneSubSq (z : Metric.closedBall (0 : ℂ) 1) :
     |(z : ℂ).im| ≤ sqrtOneSubSq (z : ℂ).re := by
-  have hsq := normSq_le_one_of_mem_closedBall z.2
+  have hsq := normSq_le_one_of_mem_closedBall z.property
   have hx : (z : ℂ).re ^ 2 ≤ 1 := by nlinarith [sq_nonneg (z : ℂ).im]
   have hy : (z : ℂ).im ^ 2 ≤ sqrtOneSubSq (z : ℂ).re ^ 2 := by
     rw [sq_sqrtOneSubSq hx]; linarith
@@ -486,7 +491,7 @@ theorem upperFold_upperUnfold {w : Metric.closedBall (0 : ℂ) 1} (hw : 0 ≤ (w
     upperFold (upperUnfold w) = w := by
   apply Subtype.ext; apply Complex.ext
   · simp
-  · have hsq := normSq_le_one_of_mem_closedBall w.2
+  · have hsq := normSq_le_one_of_mem_closedBall w.property
     have hx : (w : ℂ).re ^ 2 ≤ 1 := by nlinarith [sq_nonneg (w : ℂ).im]
     have hy : (w : ℂ).im ^ 2 ≤ sqrtOneSubSq (w : ℂ).re ^ 2 := by
       rw [sq_sqrtOneSubSq hx]; linarith
@@ -501,7 +506,7 @@ theorem lowerFold_lowerUnfold {w : Metric.closedBall (0 : ℂ) 1} (hw : (w : ℂ
     lowerFold (lowerUnfold w) = w := by
   apply Subtype.ext; apply Complex.ext
   · simp
-  · have hsq := normSq_le_one_of_mem_closedBall w.2
+  · have hsq := normSq_le_one_of_mem_closedBall w.property
     have hx : (w : ℂ).re ^ 2 ≤ 1 := by nlinarith [sq_nonneg (w : ℂ).im]
     have hy : (w : ℂ).im ^ 2 ≤ sqrtOneSubSq (w : ℂ).re ^ 2 := by
       rw [sq_sqrtOneSubSq hx]; linarith
@@ -512,74 +517,77 @@ theorem lowerFold_lowerUnfold {w : Metric.closedBall (0 : ℂ) 1} (hw : (w : ℂ
     rw [lowerFold_im, lowerUnfold_re, lowerUnfold_im, clampY_eq_self (by linarith) (by linarith)]
     ring
 
-theorem upperFold_mem_sphere_of_im_nonneg (t : I) (ht : t.1 ≤ 1 / 2) :
+theorem upperFold_mem_sphere_of_im_nonneg (t : I) (ht : t.val ≤ 1 / 2) :
     let w : Metric.closedBall (0 : ℂ) 1 :=
       ⟨(TauCeti.unitToCircle t : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe _).le⟩
     upperFold w = w := by
   intro w
   apply Subtype.ext; apply Complex.ext
   · simp
-  · have hre : (w : ℂ).re = Real.cos (2 * Real.pi * t.1) := by
+  · have hre : (w : ℂ).re = Real.cos (2 * Real.pi * t.val) := by
       dsimp only [w]; rw [TauCeti.unitToCircle_apply, Circle.coe_exp, Complex.exp_ofReal_mul_I_re]
-    have him : (w : ℂ).im = Real.sin (2 * Real.pi * t.1) := by
+    have him : (w : ℂ).im = Real.sin (2 * Real.pi * t.val) := by
       dsimp only [w]; rw [TauCeti.unitToCircle_apply, Circle.coe_exp, Complex.exp_ofReal_mul_I_im]
     have hsin0 : 0 ≤ (w : ℂ).im := by
       rw [him]
-      exact Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg (by positivity) t.2.1)
+      exact Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg (by positivity) t.property.1)
         (by nlinarith [Real.pi_pos])
     have hs : sqrtOneSubSq (w : ℂ).re = (w : ℂ).im := by
-      rw [sqrtOneSubSq, hre, show 1 - Real.cos (2 * Real.pi * t.1) ^ 2 =
-        Real.sin (2 * Real.pi * t.1) ^ 2 by linarith [Real.sin_sq_add_cos_sq (2 * Real.pi * t.1)],
+      rw [sqrtOneSubSq, hre, show 1 - Real.cos (2 * Real.pi * t.val) ^ 2 =
+        Real.sin (2 * Real.pi * t.val) ^ 2 by
+          linarith [Real.sin_sq_add_cos_sq (2 * Real.pi * t.val)],
         Real.sqrt_sq_eq_abs, ← him, abs_of_nonneg hsin0]
     rw [upperFold_im, hs]; ring
 
-theorem lowerFold_mem_sphere_of_im_nonpos (t : I) (ht : 1 / 2 ≤ t.1) :
+theorem lowerFold_mem_sphere_of_im_nonpos (t : I) (ht : 1 / 2 ≤ t.val) :
     let w : Metric.closedBall (0 : ℂ) 1 :=
       ⟨(TauCeti.unitToCircle t : ℂ), mem_closedBall_zero_iff.mpr (Circle.norm_coe _).le⟩
     lowerFold w = w := by
   intro w
   apply Subtype.ext; apply Complex.ext
   · simp
-  · have hre : (w : ℂ).re = Real.cos (2 * Real.pi * t.1) := by
+  · have hre : (w : ℂ).re = Real.cos (2 * Real.pi * t.val) := by
       dsimp only [w]; rw [TauCeti.unitToCircle_apply, Circle.coe_exp, Complex.exp_ofReal_mul_I_re]
-    have him : (w : ℂ).im = Real.sin (2 * Real.pi * t.1) := by
+    have him : (w : ℂ).im = Real.sin (2 * Real.pi * t.val) := by
       dsimp only [w]; rw [TauCeti.unitToCircle_apply, Circle.coe_exp, Complex.exp_ofReal_mul_I_im]
     have hsin0 : (w : ℂ).im ≤ 0 := by
       rw [him]
-      have harg : 2 * Real.pi * t.1 - Real.pi ∈ Set.Icc 0 Real.pi := by
-        constructor <;> nlinarith [Real.pi_pos, t.2.2]
-      have hsin : Real.sin (2 * Real.pi * t.1) = -Real.sin (2 * Real.pi * t.1 - Real.pi) := by
+      have harg : 2 * Real.pi * t.val - Real.pi ∈ Set.Icc 0 Real.pi := by
+        constructor <;> nlinarith [Real.pi_pos, t.property.2]
+      have hsin : Real.sin (2 * Real.pi * t.val) = -Real.sin (2 * Real.pi * t.val - Real.pi) := by
         conv_lhs =>
-          rw [show 2 * Real.pi * t.1 = (2 * Real.pi * t.1 - Real.pi) + Real.pi by ring,
+          rw [show 2 * Real.pi * t.val = (2 * Real.pi * t.val - Real.pi) + Real.pi by ring,
             Real.sin_add_pi]
       rw [hsin]
       linarith [Real.sin_nonneg_of_nonneg_of_le_pi harg.1 harg.2]
     have hs : sqrtOneSubSq (w : ℂ).re = -(w : ℂ).im := by
-      rw [sqrtOneSubSq, hre, show 1 - Real.cos (2 * Real.pi * t.1) ^ 2 =
-        Real.sin (2 * Real.pi * t.1) ^ 2 by linarith [Real.sin_sq_add_cos_sq (2 * Real.pi * t.1)],
+      rw [sqrtOneSubSq, hre, show 1 - Real.cos (2 * Real.pi * t.val) ^ 2 =
+        Real.sin (2 * Real.pi * t.val) ^ 2 by
+          linarith [Real.sin_sq_add_cos_sq (2 * Real.pi * t.val)],
         Real.sqrt_sq_eq_abs, ← him, abs_of_nonpos hsin0]
     rw [lowerFold_im, hs]; ring
 
 theorem upperFold_diameter (s : I) :
     let z : Metric.closedBall (0 : ℂ) 1 :=
-      ⟨(TauCeti.unitToCircle ⟨(1 + s.1) / 2, by linarith [s.2.1], by linarith [s.2.2]⟩ : ℂ),
+      ⟨(TauCeti.unitToCircle ⟨(1 + s.val) / 2,
+        by linarith [s.property.1], by linarith [s.property.2]⟩ : ℂ),
         mem_closedBall_zero_iff.mpr (Circle.norm_coe _).le⟩
-    (upperFold z : ℂ) = ((-Real.cos (Real.pi * s.1) : ℝ) : ℂ) := by
+    (upperFold z : ℂ) = ((-Real.cos (Real.pi * s.val) : ℝ) : ℂ) := by
   intro z
-  have hre : (z : ℂ).re = -Real.cos (Real.pi * s.1) := by
+  have hre : (z : ℂ).re = -Real.cos (Real.pi * s.val) := by
     dsimp only [z]
     rw [TauCeti.unitToCircle_apply, Circle.coe_exp, Complex.exp_ofReal_mul_I_re,
-      show 2 * Real.pi * ((1 + s.1) / 2) = Real.pi * s.1 + Real.pi by ring, Real.cos_add_pi]
-  have him : (z : ℂ).im = -Real.sin (Real.pi * s.1) := by
+      show 2 * Real.pi * ((1 + s.val) / 2) = Real.pi * s.val + Real.pi by ring, Real.cos_add_pi]
+  have him : (z : ℂ).im = -Real.sin (Real.pi * s.val) := by
     dsimp only [z]
     rw [TauCeti.unitToCircle_apply, Circle.coe_exp, Complex.exp_ofReal_mul_I_im,
-      show 2 * Real.pi * ((1 + s.1) / 2) = Real.pi * s.1 + Real.pi by ring, Real.sin_add_pi]
-  have hsin : 0 ≤ Real.sin (Real.pi * s.1) :=
-    Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le s.2.1)
-      (by nlinarith [Real.pi_pos, s.2.2])
-  have hs : sqrtOneSubSq (z : ℂ).re = Real.sin (Real.pi * s.1) := by
-    rw [sqrtOneSubSq, hre, neg_sq, show 1 - Real.cos (Real.pi * s.1) ^ 2 =
-      Real.sin (Real.pi * s.1) ^ 2 by linarith [Real.sin_sq_add_cos_sq (Real.pi * s.1)],
+      show 2 * Real.pi * ((1 + s.val) / 2) = Real.pi * s.val + Real.pi by ring, Real.sin_add_pi]
+  have hsin : 0 ≤ Real.sin (Real.pi * s.val) :=
+    Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le s.property.1)
+      (by nlinarith [Real.pi_pos, s.property.2])
+  have hs : sqrtOneSubSq (z : ℂ).re = Real.sin (Real.pi * s.val) := by
+    rw [sqrtOneSubSq, hre, neg_sq, show 1 - Real.cos (Real.pi * s.val) ^ 2 =
+      Real.sin (Real.pi * s.val) ^ 2 by linarith [Real.sin_sq_add_cos_sq (Real.pi * s.val)],
       Real.sqrt_sq hsin]
   apply Complex.ext
   · rw [upperFold_re, hre, Complex.ofReal_re]
@@ -587,37 +595,40 @@ theorem upperFold_diameter (s : I) :
 
 theorem lowerFold_diameter (s : I) :
     let z : Metric.closedBall (0 : ℂ) 1 :=
-      ⟨(TauCeti.unitToCircle ⟨(1 - s.1) / 2, by linarith [s.2.2], by linarith [s.2.1]⟩ : ℂ),
+      ⟨(TauCeti.unitToCircle ⟨(1 - s.val) / 2,
+        by linarith [s.property.2], by linarith [s.property.1]⟩ : ℂ),
         mem_closedBall_zero_iff.mpr (Circle.norm_coe _).le⟩
-    (lowerFold z : ℂ) = ((-Real.cos (Real.pi * s.1) : ℝ) : ℂ) := by
+    (lowerFold z : ℂ) = ((-Real.cos (Real.pi * s.val) : ℝ) : ℂ) := by
   intro z
-  have hre : (z : ℂ).re = -Real.cos (Real.pi * s.1) := by
+  have hre : (z : ℂ).re = -Real.cos (Real.pi * s.val) := by
     dsimp only [z]
     rw [TauCeti.unitToCircle_apply, Circle.coe_exp, Complex.exp_ofReal_mul_I_re,
-      show 2 * Real.pi * ((1 - s.1) / 2) = Real.pi - Real.pi * s.1 by ring, Real.cos_pi_sub]
-  have him : (z : ℂ).im = Real.sin (Real.pi * s.1) := by
+      show 2 * Real.pi * ((1 - s.val) / 2) = Real.pi - Real.pi * s.val by ring, Real.cos_pi_sub]
+  have him : (z : ℂ).im = Real.sin (Real.pi * s.val) := by
     dsimp only [z]
     rw [TauCeti.unitToCircle_apply, Circle.coe_exp, Complex.exp_ofReal_mul_I_im,
-      show 2 * Real.pi * ((1 - s.1) / 2) = Real.pi - Real.pi * s.1 by ring, Real.sin_pi_sub]
-  have hsin : 0 ≤ Real.sin (Real.pi * s.1) :=
-    Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le s.2.1)
-      (by nlinarith [Real.pi_pos, s.2.2])
-  have hs : sqrtOneSubSq (z : ℂ).re = Real.sin (Real.pi * s.1) := by
-    rw [sqrtOneSubSq, hre, neg_sq, show 1 - Real.cos (Real.pi * s.1) ^ 2 =
-      Real.sin (Real.pi * s.1) ^ 2 by linarith [Real.sin_sq_add_cos_sq (Real.pi * s.1)],
+      show 2 * Real.pi * ((1 - s.val) / 2) = Real.pi - Real.pi * s.val by ring, Real.sin_pi_sub]
+  have hsin : 0 ≤ Real.sin (Real.pi * s.val) :=
+    Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le s.property.1)
+      (by nlinarith [Real.pi_pos, s.property.2])
+  have hs : sqrtOneSubSq (z : ℂ).re = Real.sin (Real.pi * s.val) := by
+    rw [sqrtOneSubSq, hre, neg_sq, show 1 - Real.cos (Real.pi * s.val) ^ 2 =
+      Real.sin (Real.pi * s.val) ^ 2 by linarith [Real.sin_sq_add_cos_sq (Real.pi * s.val)],
       Real.sqrt_sq hsin]
   apply Complex.ext
   · rw [lowerFold_re, hre, Complex.ofReal_re]
   · rw [lowerFold_im, him, hs, Complex.ofReal_im]; ring
 
 theorem upperUnfold_on_diameter {x : ℝ} (hx : -1 ≤ x ∧ x ≤ 1)
-    (s : I) (hxs : x = -Real.cos (Real.pi * s.1)) :
+    (s : I) (hxs : x = -Real.cos (Real.pi * s.val)) :
     (upperUnfold ⟨(x : ℂ), mem_closedBall_zero_iff.mpr
       (by simpa [Complex.norm_real] using abs_le.mpr hx)⟩ : ℂ) =
-      (TauCeti.unitToCircle ⟨(1 + s.1) / 2, by linarith [s.2.1], by linarith [s.2.2]⟩ : ℂ) := by
+      (TauCeti.unitToCircle ⟨(1 + s.val) / 2,
+        by linarith [s.property.1], by linarith [s.property.2]⟩ : ℂ) := by
   have hz := upperFold_diameter s
   set z : Metric.closedBall (0 : ℂ) 1 :=
-    ⟨(TauCeti.unitToCircle ⟨(1 + s.1) / 2, by linarith [s.2.1], by linarith [s.2.2]⟩ : ℂ),
+    ⟨(TauCeti.unitToCircle ⟨(1 + s.val) / 2,
+      by linarith [s.property.1], by linarith [s.property.2]⟩ : ℂ),
       mem_closedBall_zero_iff.mpr (Circle.norm_coe _).le⟩
   have huf : upperFold z =
       ⟨(x : ℂ), mem_closedBall_zero_iff.mpr
@@ -626,13 +637,15 @@ theorem upperUnfold_on_diameter {x : ℝ} (hx : -1 ≤ x ∧ x ≤ 1)
   rw [← huf, upperUnfold_upperFold]
 
 theorem lowerUnfold_on_diameter {x : ℝ} (hx : -1 ≤ x ∧ x ≤ 1)
-    (s : I) (hxs : x = -Real.cos (Real.pi * s.1)) :
+    (s : I) (hxs : x = -Real.cos (Real.pi * s.val)) :
     (lowerUnfold ⟨(x : ℂ), mem_closedBall_zero_iff.mpr
       (by simpa [Complex.norm_real] using abs_le.mpr hx)⟩ : ℂ) =
-      (TauCeti.unitToCircle ⟨(1 - s.1) / 2, by linarith [s.2.2], by linarith [s.2.1]⟩ : ℂ) := by
+      (TauCeti.unitToCircle ⟨(1 - s.val) / 2,
+        by linarith [s.property.2], by linarith [s.property.1]⟩ : ℂ) := by
   have hz := lowerFold_diameter s
   set z : Metric.closedBall (0 : ℂ) 1 :=
-    ⟨(TauCeti.unitToCircle ⟨(1 - s.1) / 2, by linarith [s.2.2], by linarith [s.2.1]⟩ : ℂ),
+    ⟨(TauCeti.unitToCircle ⟨(1 - s.val) / 2,
+      by linarith [s.property.2], by linarith [s.property.1]⟩ : ℂ),
       mem_closedBall_zero_iff.mpr (Circle.norm_coe _).le⟩
   have hlf : lowerFold z =
       ⟨(x : ℂ), mem_closedBall_zero_iff.mpr

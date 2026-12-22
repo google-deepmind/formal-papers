@@ -553,7 +553,7 @@ theorem IsDoublingMeasureWith.measure_lt_nontangentialMaximalFunction_le
             μ (ball (b : X × ℝ).1 (α * (b : X × ℝ).2)) :=
         _root_.tsum_le_tsum fun b ↦ by
           simpa [apertureConst_def, k, ENNReal.coe_pow] using
-            measure_ball_two_pow_mul_le hD k (b : X × ℝ).1 (mul_pos hα (hUI b.2).1.1)
+            measure_ball_two_pow_mul_le hD k (b : X × ℝ).1 (mul_pos hα (hUI b.property).1.1)
       _ = (apertureConst D α β : ℝ≥0∞) * ∑' b : U, μ (ball (b : X × ℝ).1 (α * (b : X × ℝ).2)) :=
         ENNReal.tsum_mul_left
       _ = (apertureConst D α β : ℝ≥0∞) * μ (⋃ b ∈ U, ball b.1 (α * b.2)) := by
@@ -697,7 +697,7 @@ theorem measure_lt_le_mul_measure_lt_nontangentialMaximalFunction_one
       (measure_mono hIN_sub).trans (measure_biUnion_le ν hcnt _)
     _ ≤ ∑' b : U, (C * (D : ℝ≥0∞) ^ 6) * μ (ball (b : X × ℝ).1 (b : X × ℝ).2) :=
       _root_.tsum_le_tsum fun b ↦ by
-        have hb0 : 0 < (b : X × ℝ).2 := (hUI b.2).1.1
+        have hb0 : 0 < (b : X × ℝ).2 := (hUI b.property).1.1
         calc ν (carlesonTent (b : X × ℝ).1 (8 * (b : X × ℝ).2))
           _ ≤ C * μ (ball (b : X × ℝ).1 (8 * (b : X × ℝ).2)) := hν.2 (b : X × ℝ).1 (by positivity)
           _ = C * μ (ball (b : X × ℝ).1 ((2 : ℝ) ^ 3 * (b : X × ℝ).2)) := by norm_num

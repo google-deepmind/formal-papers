@@ -48,6 +48,12 @@ cograph theorem (`PaperLib.Combinatorics.StructuralDecomposition.Cograph`):
   `SimpleGraph.metricDim_join_top_bot_fin_two_two`,
   `SimpleGraph.metricDim_join_top_sum_top_fin_one_two`,
   `SimpleGraph.metricDim_completeGraph_fin_three`.
+
+## References
+
+* Muwen Wang, Ghulam Haidar, Faisal Yousafzai, Murad Ul Islam Khan, Waseem Sikandar, et al.,
+  *Metric dimensions of bicyclic graphs with potential applications in Supply Chain Logistics*,
+  arXiv:2409.02947 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1004,7 +1010,7 @@ theorem Connected.metricDim_eq_card_sub_two_iff [Fintype V] {G : SimpleGraph V}
             let hisoH : H ≃g
                 (⊤ : SimpleGraph (Fin 1)) ⊕g (⊤ : SimpleGraph (Fin (Fintype.card C₁))) :=
               { toFun := fun r ↦ if h : r ∈ C₁ then Sum.inr (eC ⟨r, h⟩) else Sum.inl 0
-                invFun := Sum.elim (fun _ ↦ b₀) (fun i ↦ (eC.symm i).1)
+                invFun := Sum.elim (fun _ ↦ b₀) (fun i ↦ (eC.symm i).val)
                 left_inv := fun r ↦ by
                   by_cases h : r ∈ C₁
                   · simp [h]
@@ -1012,7 +1018,7 @@ theorem Connected.metricDim_eq_card_sub_two_iff [Fintype V] {G : SimpleGraph V}
                 right_inv := by
                   rintro (i | j)
                   · simp [hb0C, Subsingleton.elim (0 : Fin 1) i]
-                  · simp [(eC.symm j).2]
+                  · simp [(eC.symm j).property]
                 map_rel_iff' := fun {r₁ r₂} ↦ by
                   by_cases h1 : r₁ ∈ C₁ <;> by_cases h2 : r₂ ∈ C₁
                   · simp only [Equiv.coe_fn_mk, h1, h2, ↓reduceDIte, sum_adj_inr, top_adj, ne_eq]

@@ -36,6 +36,11 @@ standard Lean axioms.
   $p(n) \sim \frac{1}{4\sqrt{3}\,n}\exp(\pi\sqrt{2n/3})$ as $n \to \infty$.
 - `Nat.Partition.log_card_sub_pi_sqrt_isBigO`: the logarithmic estimate
   $\log p(n) - (\pi\sqrt{2n/3} - \log n) = O(1)$ as $n \to \infty$.
+
+## References
+
+* Krystian Gajdzica, Maciej Zakarczemny, *The asymptotic behavior of the rectangle partition
+  function $p(m,n)$*, arXiv:2608.22955 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,7 +111,7 @@ private lemma etaInvMultiplier_S_mul_I :
     rw [UpperHalfPlane.modular_S_smul]
     simp
   have hne : (η (UpperHalfPlane.I : ℂ))⁻¹ ≠ 0 :=
-    inv_ne_zero (ModularForm.eta_ne_zero UpperHalfPlane.I.2)
+    inv_ne_zero (ModularForm.eta_ne_zero UpperHalfPlane.I.coe_im_pos)
   rw [hSI] at hS
   exact mul_right_cancel₀ hne (by simpa only [one_mul] using hS.symm)
 
@@ -225,7 +230,7 @@ private lemma partition_genfun_modular_identity {z : ℂ} (hz : 0 < z.re) :
     have hmul : Multipliable fun k : ℕ ↦ 1 - (Complex.exp (-z)) ^ (k + 1) :=
       ModularForm.multipliable_one_sub_pow hnorm_q
     have hne : (∏' k : ℕ, (1 - (Complex.exp (-z)) ^ (k + 1))) ≠ 0 := by
-      have h0 := ModularForm.eta_tprod_ne_zero τ.2
+      have h0 := ModularForm.eta_tprod_ne_zero τ.coe_im_pos
       simp only [ModularForm.eta_q, hq1] at h0
       exact h0
     rw [hmul.tprod_inv₀ hne, heta_tau, mul_inv, ← mul_assoc,

@@ -691,7 +691,7 @@ theorem Theory.rePred_piecewiseInterprets_of_finite {L₁ L₂ : Language.{0, 0}
         (S q.1).consequenceCodes c :=
     isSigma_one_forall_mem_list hS_conseq' hlist_prim.to_comp
   have hvalid : IsSigma ∅ 1 fun q : ℕ × RawPiecewiseInterp ↦ q.2.WellFormed L₁ L₂ :=
-    (isSigma_zero_empty_iff_computablePred.2
+    (TauCeti.ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.mpr
       (computablePred_comp_bool (RawPiecewiseInterp.computablePred_wellFormed L₁ L₂)
         Computable.snd)).one_of_zero
   have hq : IsSigma ∅ 1 fun q : ℕ × RawPiecewiseInterp ↦
@@ -709,7 +709,7 @@ theorem Theory.rePred_piecewiseInterprets_of_finite {L₁ L₂ : Language.{0, 0}
           cs.map ((Encodable.decode (α := RawPiecewiseInterp) p.2).getD
             defaultRawPiecewiseInterp).translateSentenceCode,
           (S p.1).consequenceCodes c :=
-    ((isSigma_zero_empty_iff_computablePred.2
+    ((TauCeti.ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.mpr
       (computablePred_comp_bool computablePred_decodeRaw_isSome Computable.snd)).one_of_zero).and
       (hq.preimage (Computable.fst.pair
         (computable_decodeRaw_getD.comp Computable.snd)).computableIn)
@@ -753,7 +753,7 @@ theorem Theory.isSigma_three_piecewiseInterprets {L₁ L₂ : Language.{0, 0}}
   obtain ⟨cT, hcT_iff⟩ := exists_code_iff_domStage hT
   -- Step 2: Classify well-formedness, finite validity checks, and axiom translation as `Π⁰₂`.
   have hvalid : IsPi ∅ 2 fun q : ℕ × RawPiecewiseInterp ↦ q.2.WellFormed L₁ L₂ :=
-    (isSigma_zero_empty_iff_computablePred.2
+    (TauCeti.ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.mpr
       (computablePred_comp_bool (RawPiecewiseInterp.computablePred_wellFormed L₁ L₂)
         Computable.snd)).pi_succ.succ
   have hval : IsPi ∅ 2 fun q : ℕ × RawPiecewiseInterp ↦
@@ -779,11 +779,13 @@ theorem Theory.isSigma_three_piecewiseInterprets {L₁ L₂ : Language.{0, 0}}
       Computable.snd
   have h1 : IsSigma ∅ 1 fun z : (ℕ × RawPiecewiseInterp) × ℕ ↦
       ¬ (z.2.unpair.1 ∈ cT.domStage z.2.unpair.2) :=
-    (isSigma_zero_empty_iff_computablePred.2 hP.not).one_of_zero
+    (TauCeti.ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.mpr hP.not).one_of_zero
   have h2 : IsSigma ∅ 1 fun z : (ℕ × RawPiecewiseInterp) × ℕ ↦
       ∃ t : ℕ, Encodable.encode (z.1.1, z.1.2.translateSentenceCode z.2.unpair.1) ∈
         cS.domStage t :=
-    isSigma_succ_iff.2 ⟨_, isPi_zero_iff.2 (isSigma_zero_empty_iff_computablePred.2 hQ),
+    isSigma_succ_iff.2 ⟨_,
+      isPi_zero_iff.2
+        (TauCeti.ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.mpr hQ),
       fun _ ↦ Iff.rfl⟩
   have hmat : IsSigma ∅ 1 fun z : (ℕ × RawPiecewiseInterp) × ℕ ↦
       z.2.unpair.1 ∈ cT.domStage z.2.unpair.2 →
@@ -797,7 +799,7 @@ theorem Theory.isSigma_three_piecewiseInterprets {L₁ L₂ : Language.{0, 0}}
     isPi_succ_iff.2 ⟨_, hmat, fun _ ↦ Iff.rfl⟩
   -- Step 3: Pull back along raw-record decoding and existentially quantify over codes (`Σ⁰₃`).
   have hbody := hvalid.and (hval.and htrans)
-  have hdec := ((isSigma_zero_empty_iff_computablePred.2
+  have hdec := ((TauCeti.ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.mpr
     (computablePred_comp_bool computablePred_decodeRaw_isSome Computable.snd)).pi_succ.succ).and
     (hbody.preimage (Computable.fst.pair
       (computable_decodeRaw_getD.comp Computable.snd)).computableIn)

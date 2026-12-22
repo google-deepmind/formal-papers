@@ -17,6 +17,12 @@ and non-increasing kernels $h(t, \cdot)$.
 - `Asymptotics.tendsto_convolution_div_of_ge_one`
 - `Asymptotics.tendsto_convolution_div_of_lt_one`
 - `Asymptotics.tendsto_convolution_stable_regime`
+
+## References
+
+* Kosto V. Mitov, Nikolay M. Yanev, *Markov branching process with infinite variance and
+  non-homogeneous immigration with infinite mean*, arXiv:2501.03270 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

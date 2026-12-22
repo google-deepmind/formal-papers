@@ -42,6 +42,11 @@ for sequences of finite random multigraphs over the canonical Polish--Borel spac
   weak convergence, and bridge to `MeasureTheory.TendstoInMeasure`.
 * `ProbabilityTheory.exists_edgeless_localConvergence`: explicit non-vacuity and limit-separation
   benchmark on growing `(n + 1)`-vertex edgeless multigraphs.
+
+## References
+
+* Remco van der Hofstad, Manish Pandey, *Connectivity of random graphs after centrality-based
+  vertex removal*, arXiv:2303.16596 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -199,18 +204,18 @@ variable {α : Type u} {β : Type v}
 /-- Empirical average of `f : RootedMultigraphClass → ℝ` over uniformly chosen roots `v ∈ V(G)`. -/
 noncomputable def empiricalRootedAvg (G : Graph α β) (hloc : G.IsLocallyFinite)
     (f : RootedMultigraphClass → ℝ) : ℝ :=
-  (∑' v : V(G), f (rootedComponentClass G hloc v.1 v.2)) / (Nat.card V(G) : ℝ)
+  (∑' v : V(G), f (rootedComponentClass G hloc v.val v.property)) / (Nat.card V(G) : ℝ)
 
 /-- Unfolding identity for `Graph.empiricalRootedAvg`. -/
 theorem empiricalRootedAvg_def (G : Graph α β) (hloc : G.IsLocallyFinite)
     (f : RootedMultigraphClass → ℝ) :
     G.empiricalRootedAvg hloc f =
-      (∑' v : V(G), f (rootedComponentClass G hloc v.1 v.2)) / (Nat.card V(G) : ℝ) := (rfl)
+      (∑' v : V(G), f (rootedComponentClass G hloc v.val v.property)) / (Nat.card V(G) : ℝ) := (rfl)
 
 @[simp] theorem empiricalRootedAvg_bot (hloc : (⊥ : Graph α β).IsLocallyFinite)
     (f : RootedMultigraphClass → ℝ) :
     (⊥ : Graph α β).empiricalRootedAvg hloc f = 0 := by
-  have : IsEmpty V((⊥ : Graph α β)) := ⟨fun v ↦ v.2⟩
+  have : IsEmpty V((⊥ : Graph α β)) := ⟨fun v ↦ v.property⟩
   rw [empiricalRootedAvg_def, Nat.card_of_isEmpty, Nat.cast_zero, div_zero]
 
 @[simp] theorem empiricalRootedAvg_zero (G : Graph α β) (hloc : G.IsLocallyFinite) :
@@ -302,8 +307,9 @@ theorem abs_empiricalRootedAvg_le (G : Graph α β) (hloc : G.IsLocallyFinite)
     · rw [empiricalRootedAvg_def, h0, Nat.cast_zero, div_zero, abs_zero]; exact hM
     · have hpos : (0 : ℝ) < Nat.card V(G) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hne)
       rw [empiricalRootedAvg_def, tsum_fintype, abs_div, abs_of_pos hpos, div_le_iff₀ hpos]
-      calc |∑ v : V(G), f (rootedComponentClass G hloc v.1 v.2)|
-        _ ≤ ∑ v : V(G), |f (rootedComponentClass G hloc v.1 v.2)| := Finset.abs_sum_le_sum_abs _ _
+      calc |∑ v : V(G), f (rootedComponentClass G hloc v.val v.property)|
+        _ ≤ ∑ v : V(G), |f (rootedComponentClass G hloc v.val v.property)| :=
+            Finset.abs_sum_le_sum_abs _ _
         _ ≤ ∑ _ : V(G), M := Finset.sum_le_sum fun _ _ ↦ hf _
         _ = M * (Nat.card V(G) : ℝ) := by
             rw [Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, nsmul_eq_mul,
@@ -364,7 +370,7 @@ noncomputable def empiricalRootedMeasure (G : Graph α β) [Finite V(G)]
     ProbabilityMeasure RootedMultigraphClass :=
   let μ₀ : Measure RootedMultigraphClass :=
     (Nat.card V(G) : ℝ≥0)⁻¹ •
-      Measure.sum (fun v : V(G) ↦ Measure.dirac (rootedComponentClass G hloc v.1 v.2))
+      Measure.sum (fun v : V(G) ↦ Measure.dirac (rootedComponentClass G hloc v.val v.property))
   have hprob : IsProbabilityMeasure μ₀ := by
     classical
     let _ : Fintype V(G) := Fintype.ofFinite V(G)
@@ -386,7 +392,8 @@ theorem empiricalRootedMeasure_coe (G : Graph α β) [Finite V(G)]
     (hloc : G.IsLocallyFinite) (hne : V(G).Nonempty) :
     (G.empiricalRootedMeasure hloc hne : Measure RootedMultigraphClass) =
       (Nat.card V(G) : ℝ≥0)⁻¹ •
-        Measure.sum (fun v : V(G) ↦ Measure.dirac (rootedComponentClass G hloc v.1 v.2)) := (rfl)
+        Measure.sum (fun v : V(G) ↦ Measure.dirac
+            (rootedComponentClass G hloc v.val v.property)) := (rfl)
 
 /-- Integrating any bounded continuous function against `G.empiricalRootedMeasure` yields
 `G.empiricalRootedAvg`. -/
@@ -397,7 +404,7 @@ theorem empiricalRootedMeasure_coe (G : Graph α β) [Finite V(G)]
   classical
   let _ : Fintype V(G) := Fintype.ofFinite V(G)
   let ν : Measure RootedMultigraphClass :=
-    Measure.sum (fun v : V(G) ↦ Measure.dirac (rootedComponentClass G hloc v.1 v.2))
+    Measure.sum (fun v : V(G) ↦ Measure.dirac (rootedComponentClass G hloc v.val v.property))
   have hν : IsFiniteMeasure ν := ⟨by
     simp only [ν, Measure.sum_apply_of_countable, Measure.dirac_apply' _ MeasurableSet.univ,
       Set.indicator_univ, Pi.one_apply, tsum_fintype, Finset.sum_const, nsmul_eq_mul, mul_one]
@@ -596,9 +603,10 @@ theorem aestronglyMeasurable_empiricalRootedAvg_of_ballRootedProp {Ω₀ : Type 
     have : Finite V(G ω) := (hfin ω).to_subtype
     let _ : Fintype V(G ω) := Fintype.ofFinite V(G ω)
     have hidx : ∀ v : V(G ω), ∃ k : ℕ,
-        e k = RootedMultigraphClass.ball r (rootedComponentClass (G ω) (hloc ω) v.1 v.2) :=
+        e k = RootedMultigraphClass.ball r (rootedComponentClass (G ω) (hloc ω) v.val v.property) :=
       fun v ↦ by
-        have hm : RootedMultigraphClass.ball r (rootedComponentClass (G ω) (hloc ω) v.1 v.2) ∈
+        have hm : RootedMultigraphClass.ball r (rootedComponentClass (G ω)
+            (hloc ω) v.val v.property) ∈
             Set.range e := by rw [← he]; exact ⟨_, rfl⟩
         exact hm
     choose idx hidx using hidx
@@ -607,7 +615,8 @@ theorem aestronglyMeasurable_empiricalRootedAvg_of_ballRootedProp {Ω₀ : Type 
       ← (G ω).empiricalRootedAvg_finset_sum (hloc ω)]
     rw [empiricalRootedAvg_def, empiricalRootedAvg_def, tsum_fintype, tsum_fintype]
     congr 1; refine Finset.sum_congr rfl fun v _ ↦ ?_
-    have hmemF : RootedMultigraphClass.ball r (rootedComponentClass (G ω) (hloc ω) v.1 v.2) ∈
+    have hmemF : RootedMultigraphClass.ball r (rootedComponentClass (G ω)
+        (hloc ω) v.val v.property) ∈
         F N := Finset.mem_image.mpr ⟨idx v, Finset.mem_range.mpr
           (lt_of_le_of_lt (Finset.le_sup (Finset.mem_univ v))
             (lt_of_lt_of_le (Nat.lt_succ_self _) hN)), hidx v⟩
@@ -620,7 +629,7 @@ theorem aestronglyMeasurable_empiricalRootedAvg_of_ballRootedProp {Ω₀ : Type 
   refine f.continuous.continuousAt.tendsto.comp (Metric.tendsto_atTop.mpr fun ε hε ↦ ?_)
   obtain ⟨K, hK⟩ := exists_nat_one_div_lt hε
   refine ⟨K, fun m hm ↦ ?_⟩
-  let xv := rootedComponentClass (G ω) (hloc ω) v.1 v.2
+  let xv := rootedComponentClass (G ω) (hloc ω) v.val v.property
   have hd : dist (RootedMultigraphClass.ball (m + 1) xv) xv ≤ 1 / ((m : ℝ) + 1) :=
     (RootedMultigraphClass.dist_le_one_div_add_one_iff _ xv m).mpr
       (RootedMultigraphClass.ball_ball_of_le m.le_succ xv)
@@ -1239,13 +1248,13 @@ private theorem edgelessGraph_ball_rootedComponentClass (n : ℕ) (v : Fin (n + 
   congr 1
 
 private theorem edgelessGraph_rootedComponentClass_eq (n : ℕ) (v : V(edgelessGraph n)) :
-    rootedComponentClass (edgelessGraph n) (edgelessGraph_isLocallyFinite n) v.1 v.2 =
+    rootedComponentClass (edgelessGraph n) (edgelessGraph_isLocallyFinite n) v.val v.property =
       rootedComponentClass (edgelessGraph 0) (edgelessGraph_isLocallyFinite 0) 0 (by simp) := by
   refine RootedMultigraphClass.eq_iff_forall_ball_eq.mpr fun r ↦ ?_
   rw [edgelessGraph_ball_rootedComponentClass n, edgelessGraph_ball_rootedComponentClass 0]
   exact RootedMultigraphClass.ball_zero_eq_of_loopless
     (RootedMultigraphClass.isLoopless_rootedComponentClass (edgelessGraph n)
-      (edgelessGraph_isLocallyFinite n) v.1 v.2)
+      (edgelessGraph_isLocallyFinite n) v.val v.property)
     (RootedMultigraphClass.isLoopless_rootedComponentClass (edgelessGraph 0)
       (edgelessGraph_isLocallyFinite 0) 0 (by simp))
 
@@ -1287,7 +1296,7 @@ theorem exists_edgeless_localConvergence :
       (G n ()).empiricalRootedAvg (hloc n ()) f = f x₀ := fun n f ↦ by
     have : Finite V(G n ()) := (hfin n ()).to_subtype
     have hcongr : (fun v : V(G n ()) ↦
-        f (rootedComponentClass (G n ()) (hloc n ()) v.1 v.2)) = fun _ ↦ f x₀ := by
+        f (rootedComponentClass (G n ()) (hloc n ()) v.val v.property)) = fun _ ↦ f x₀ := by
       ext v; exact congrArg f (edgelessGraph_rootedComponentClass_eq n v)
     simpa only [empiricalRootedAvg_def, hcongr] using
       (G n ()).empiricalRootedAvg_const (hne n ()) (hloc n ()) (f x₀)

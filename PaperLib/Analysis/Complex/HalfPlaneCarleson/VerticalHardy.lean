@@ -26,6 +26,11 @@ boundary identification on `Complex.imagAxisMeasure`.
   `Complex.HasHalfPlaneVerticalL2Bound.add`, `Complex.HasHalfPlaneVerticalL2Bound.sub`,
   `Complex.IsInHalfPlaneHardy.hasHalfPlaneVerticalL2Bound`,
   `Complex.exists_memLp_halfPlaneLaplace_of_vertical_bound`.
+
+## References
+
+* I. Chalendar, J.R. Partington, *Boundedness and compactness of weighted composition operators
+  and monomial operators*, arXiv:2212.02172 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -556,7 +561,7 @@ theorem exists_memLp_halfPlaneLaplace_of_vertical_bound {F₀ : ℂ → ℂ}
           by_cases htk : t ∈ Ioc (0 : ℝ) (k : ℝ)
           · simp only [g, indicator_of_mem htk]
             rw [← ht1, ht2, norm_mul, mul_pow, Complex.norm_real,
-              Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_nat_mul, Nat.cast_ofNat,
+              Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_natCast_mul, Nat.cast_ofNat,
               ← ENNReal.ofReal_mul (Real.exp_pos _).le]
             exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr
               (by have := mul_le_mul_of_nonneg_left htk.2 (mul_nonneg zero_le_two (hε_pos n).le)
@@ -622,8 +627,8 @@ theorem exists_memLp_halfPlaneLaplace_of_vertical_bound {F₀ : ℂ → ℂ}
       change (2 * Real.pi)⁻¹ * ∫ ω : ℝ, ‖F₀ (((x : ℝ) : ℂ) + I * (ω : ℂ))‖ ^ 2 ≤ _
       rw [show (fun ω : ℝ ↦ ‖F₀ (((x : ℝ) : ℂ) + I * (ω : ℂ))‖ ^ 2) =
           fun ω : ℝ ↦ ‖halfPlaneLaplace σ (((x : ℝ) : ℂ) + I * (ω : ℂ))‖ ^ 2 from
-        funext fun ω ↦ by rw [hσ_rep _ (vertical_mem_openRightHalfPlane x.2 ω)]]
-      exact integral_norm_halfPlaneLaplace_sq_le hσ_mem x.2
+        funext fun ω ↦ by rw [hσ_rep _ (vertical_mem_openRightHalfPlane x.property ω)]]
+      exact integral_norm_halfPlaneLaplace_sq_le hσ_mem x.property
     have hBdd : BddAbove (range I_fn) :=
       ⟨∫ t in Ioi (0 : ℝ), ‖σ t‖ ^ 2, by rintro _ ⟨x, rfl⟩; exact hI_le x⟩
     refine le_antisymm (le_of_forall_pos_le_add fun η hη ↦ ?_) (ciSup_le hI_le)

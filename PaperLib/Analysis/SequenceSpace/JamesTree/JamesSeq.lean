@@ -37,6 +37,11 @@ on `DyadicTree.leftBranch`:
 
 * Self-contained Banach-space foundation for the classical segment-norm James sequence space $J$,
   realized along the canonical leftmost branch of `JamesTree`.
+
+## References
+
+* Spiros A. Argyros, *A Study of the Extreme Points in the Unit Ball of $JT$*, arXiv:2602.23207
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -162,7 +167,7 @@ theorem isClosed_branchSubmodule (f : ℕ → Bool) :
     IsClosed (branchSubmodule f : Set JamesTree) := by
   have heq : (branchSubmodule f : Set JamesTree) =
       ⋂ u : {u : DyadicTree // u ∉ DyadicTree.branchOfSeq f},
-        (coordCLM u.1) ⁻¹' {0} := by
+        (coordCLM u.val) ⁻¹' {0} := by
     ext y
     simp only [SetLike.mem_coe, mem_branchSubmodule_iff, Set.mem_iInter, Set.mem_preimage,
       Set.mem_singleton_iff, coordCLM_apply]
@@ -174,7 +179,7 @@ theorem isClosed_branchSubmodule (f : ℕ → Bool) :
       by_contra hmem
       exact hu (hy ⟨u, hmem⟩)
   rw [heq]
-  exact isClosed_iInter fun u ↦ isClosed_singleton.preimage (coordCLM u.1).continuous
+  exact isClosed_iInter fun u ↦ isClosed_singleton.preimage (coordCLM u.val).continuous
 
 instance instCompleteSpace_branchSubmodule (f : ℕ → Bool) :
     CompleteSpace (branchSubmodule f) :=
@@ -311,8 +316,8 @@ def toBranchSubmodule :
     SegmentJamesSpace ≃ₗᵢ[ℝ] JamesTree.branchSubmodule (fun _ ↦ false) where
   toFun x := ⟨x.toJamesTree, JamesTree.mem_branchSubmodule_iff.mpr
     (DyadicTree.leftBranch_def ▸ x.support_subset)⟩
-  invFun y := ⟨y.1, DyadicTree.leftBranch_def.symm ▸
-    JamesTree.mem_branchSubmodule_iff.mp y.2⟩
+  invFun y := ⟨y.val, DyadicTree.leftBranch_def.symm ▸
+    JamesTree.mem_branchSubmodule_iff.mp y.property⟩
   left_inv x := by cases x; rfl
   right_inv y := by cases y; rfl
   map_add' _ _ := rfl

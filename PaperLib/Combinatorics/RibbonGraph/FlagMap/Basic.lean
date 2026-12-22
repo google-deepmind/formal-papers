@@ -14,6 +14,11 @@ finite type `Fl` of flags and three fixed-point-free involutions `τ₀, τ₁, 
 the six cell quotients (`Corner`, `SideEdge`, `DirFace`, `Edge`, `Vertex`, `Face`) with computable
 `Fintype`/`DecidableEq`, projections, degrees, `dirFaceCycleEquiv`, handshake identities, `IsCubic`,
 `IsFaciallyLoopless`, `IsOrientable`, `rp2Loop`, and the `PaperLib.RibbonGraph.toFlagMap` bridge.
+
+## References
+
+* Mathieu Dutour Sikirić, *A variation on the Rubik's cube*, arXiv:2012.00473 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,8 +64,9 @@ private noncomputable def fiberCycleEquiv {α ι : Type*} [Fintype α] [Decidabl
     (fun i ↦ ⟨(σ ^ i.val) x₀, (hp _).mpr ((Equiv.Perm.SameCycle.refl _ x₀).trans
       ⟨(i.val : ℤ), by simp⟩).symm⟩)
     ((Fintype.bijective_iff_injective_and_card _).mpr ⟨fun i j hij ↦ Fin.ext <|
-      Function.iterate_injOn_Iio_minimalPeriod (by rw [← hdeg]; exact i.2)
-        (by rw [← hdeg]; exact j.2) (by simpa [Equiv.Perm.coe_pow] using congrArg Subtype.val hij),
+      Function.iterate_injOn_Iio_minimalPeriod (by rw [← hdeg]; exact i.isLt)
+        (by rw [← hdeg]; exact j.isLt)
+            (by simpa [Equiv.Perm.coe_pow] using congrArg Subtype.val hij),
       by rw [Fintype.card_fin, hcard]⟩)
 
 private theorem card_perm_fiber {α Q : Type*} [Fintype α] [DecidableEq Q]
@@ -432,11 +438,11 @@ noncomputable def dirFaceCycleEquiv (x₀ : M.Fl) :
 /-- Pointwise evaluation of `FlagMap.dirFaceCycleEquiv`. -/
 @[simp, grind =] theorem dirFaceCycleEquiv_apply_val (x₀ : M.Fl)
     (i : Fin (M.dirFaceDegree (M.dirFaceOf x₀))) :
-    (M.dirFaceCycleEquiv x₀ i).1 = (M.facePerm ^ i.val) x₀ := (rfl)
+    (M.dirFaceCycleEquiv x₀ i).val = (M.facePerm ^ i.val) x₀ := (rfl)
 
 /-- Advancing the cyclic index by `1` in `dirFaceCycleEquiv` applies `facePerm`. -/
 theorem dirFaceCycleEquiv_add_one (x₀ : M.Fl) (i : Fin (M.dirFaceDegree (M.dirFaceOf x₀))) :
-    (M.dirFaceCycleEquiv x₀ (i + 1)).1 = M.facePerm (M.dirFaceCycleEquiv x₀ i).1 := by
+    (M.dirFaceCycleEquiv x₀ (i + 1)).val = M.facePerm (M.dirFaceCycleEquiv x₀ i).val := by
   simp only [dirFaceCycleEquiv_apply_val, Equiv.Perm.coe_pow]
   rw [show (i + 1).val = (i.val + 1) % Function.minimalPeriod M.facePerm x₀ by
       rw [← M.dirFaceDegree_dirFaceOf_eq_minimalPeriod, Fin.val_add, Fin.val_one']; simp,

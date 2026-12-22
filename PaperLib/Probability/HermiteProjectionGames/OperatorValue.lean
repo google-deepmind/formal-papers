@@ -30,6 +30,11 @@ spaces and bounded operators `L∞(μ) →L[ℝ] L¹(μ)`.
 * `MeasureTheory.operatorSdp_le_grothendieckConstant_mul_operatorVal`:
   `operatorSdp A ≤ Real.grothendieckConstant * operatorVal A`.
 * `Real.grothendieckConstant_le_of_forall_operatorSdp_le`: sharpness of `Real.grothendieckConstant`.
+
+## References
+
+* Chris Jones, Giulio Malavolta, *The Grothendieck Constant is Strictly Larger than Davie-Reeds'
+  Bound*, arXiv:2603.30039 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -225,7 +230,7 @@ private theorem sum_operatorBilin_le_grothendieckConstant_mul_operatorVal
     refine Real.sqrt_le_one.2 ?_
     have hsum : ∑ j : Fin d, ‖U x j‖ ^ 2 = ∑ i ∈ s, ‖⟪b i, u x⟫‖ ^ 2 := by
       rw [← Finset.sum_coe_sort s]
-      exact Fintype.sum_equiv e _ (fun i : s ↦ ‖⟪b i.1, u x⟫‖ ^ 2) (fun _ ↦ rfl)
+      exact Fintype.sum_equiv e _ (fun i : s ↦ ‖⟪b i.val, u x⟫‖ ^ 2) (fun _ ↦ rfl)
     rw [hsum]
     exact (hb.sum_inner_products_le (u x)).trans
       ((sq_le_one_iff₀ (norm_nonneg _)).2 (hu1 x))
@@ -234,7 +239,7 @@ private theorem sum_operatorBilin_le_grothendieckConstant_mul_operatorVal
     refine Real.sqrt_le_one.2 ?_
     have hsum : ∑ j : Fin d, ‖V x j‖ ^ 2 = ∑ i ∈ s, ‖⟪b i, v x⟫‖ ^ 2 := by
       rw [← Finset.sum_coe_sort s]
-      exact Fintype.sum_equiv e _ (fun i : s ↦ ‖⟪b i.1, v x⟫‖ ^ 2) (fun _ ↦ rfl)
+      exact Fintype.sum_equiv e _ (fun i : s ↦ ‖⟪b i.val, v x⟫‖ ^ 2) (fun _ ↦ rfl)
     rw [hsum]
     exact (hb.sum_inner_products_le (v x)).trans
       ((sq_le_one_iff₀ (norm_nonneg _)).2 (hv1 x))
@@ -280,8 +285,8 @@ private theorem sum_operatorBilin_le_grothendieckConstant_mul_operatorVal
   let r := fv.card
   let eu : Fin m ≃ fu := fu.equivFin.symm
   let ev : Fin r ≃ fv := fv.equivFin.symm
-  let cu : Fin m → EuclideanSpace ℝ (Fin d) := fun p ↦ proj (eu p).1
-  let cv : Fin r → EuclideanSpace ℝ (Fin d) := fun q ↦ proj (ev q).1
+  let cu : Fin m → EuclideanSpace ℝ (Fin d) := fun p ↦ proj (eu p).val
+  let cv : Fin r → EuclideanSpace ℝ (Fin d) := fun q ↦ proj (ev q).val
   have hU_ex : ∀ x, ∃ p : Fin m, dist (U x) (cu p) < δ := fun x ↦ by
     have hx : U x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin d)) 1 := by simpa using hU1 x
     obtain ⟨w, hw, hwx⟩ := Set.mem_iUnion₂.1 (htu_cov hx)
@@ -298,10 +303,10 @@ private theorem sum_operatorBilin_le_grothendieckConstant_mul_operatorVal
     exact (hproj_dist (V x) w (hV1 x)).trans_lt (by simpa [Metric.mem_ball] using hwx)
   have hexU : ∀ x, ∃ k : ℕ, ∃ hk : k < m, dist (U x) (cu ⟨k, hk⟩) < δ := fun x ↦ by
     obtain ⟨p, hp⟩ := hU_ex x
-    exact ⟨p.1, p.isLt, hp⟩
+    exact ⟨p.val, p.isLt, hp⟩
   have hexV : ∀ x, ∃ k : ℕ, ∃ hk : k < r, dist (V x) (cv ⟨k, hk⟩) < δ := fun x ↦ by
     obtain ⟨q, hq⟩ := hV_ex x
-    exact ⟨q.1, q.isLt, hq⟩
+    exact ⟨q.val, q.isLt, hq⟩
   let pu : Ω → Fin m := fun x ↦ ⟨Nat.find (hexU x), (Nat.find_spec (hexU x)).1⟩
   let qv : Ω → Fin r := fun x ↦ ⟨Nat.find (hexV x), (Nat.find_spec (hexV x)).1⟩
   have hpu_dist : ∀ x, dist (U x) (cu (pu x)) < δ := fun x ↦ (Nat.find_spec (hexU x)).2
@@ -315,7 +320,7 @@ private theorem sum_operatorBilin_le_grothendieckConstant_mul_operatorVal
   have hpu_meas : Measurable pu := by
     refine measurable_to_countable' fun p ↦ ?_
     have heq : pu ⁻¹' {p} = {x | dist (U x) (cu p) < δ} ∩
-        ⋂ (k : Fin m), if k.1 < p.1 then {x | ¬ dist (U x) (cu k) < δ} else Set.univ := by
+        ⋂ (k : Fin m), if k.val < p.val then {x | ¬ dist (U x) (cu k) < δ} else Set.univ := by
       ext x
       simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_inter_iff, Set.mem_iInter,
         pu, Fin.ext_iff]
@@ -323,9 +328,9 @@ private theorem sum_operatorBilin_le_grothendieckConstant_mul_operatorVal
       constructor
       · rintro ⟨⟨_, hp⟩, hmin⟩
         refine ⟨hp, fun k ↦ ?_⟩
-        by_cases hk : k.1 < p.1
+        by_cases hk : k.val < p.val
         · simp only [hk, ↓reduceIte, Set.mem_ofPred_eq]
-          exact fun hkd ↦ hmin k.1 hk ⟨k.isLt, hkd⟩
+          exact fun hkd ↦ hmin k.val hk ⟨k.isLt, hkd⟩
         · simp [hk]
       · rintro ⟨hp, hmin⟩
         refine ⟨⟨p.isLt, hp⟩, fun k hk ⟨hkm, hkd⟩ ↦ ?_⟩
@@ -335,14 +340,14 @@ private theorem sum_operatorBilin_le_grothendieckConstant_mul_operatorVal
     rw [heq]
     refine (measurableSet_lt (hU_meas.dist measurable_const) measurable_const).inter ?_
     refine MeasurableSet.iInter fun k ↦ ?_
-    by_cases hk : k.1 < p.1
+    by_cases hk : k.val < p.val
     · simp only [hk, ↓reduceIte]
       exact (measurableSet_lt (hU_meas.dist measurable_const) measurable_const).compl
     · simp [hk]
   have hqv_meas : Measurable qv := by
     refine measurable_to_countable' fun q ↦ ?_
     have heq : qv ⁻¹' {q} = {x | dist (V x) (cv q) < δ} ∩
-        ⋂ (k : Fin r), if k.1 < q.1 then {x | ¬ dist (V x) (cv k) < δ} else Set.univ := by
+        ⋂ (k : Fin r), if k.val < q.val then {x | ¬ dist (V x) (cv k) < δ} else Set.univ := by
       ext x
       simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_inter_iff, Set.mem_iInter,
         qv, Fin.ext_iff]
@@ -350,9 +355,9 @@ private theorem sum_operatorBilin_le_grothendieckConstant_mul_operatorVal
       constructor
       · rintro ⟨⟨_, hq⟩, hmin⟩
         refine ⟨hq, fun k ↦ ?_⟩
-        by_cases hk : k.1 < q.1
+        by_cases hk : k.val < q.val
         · simp only [hk, ↓reduceIte, Set.mem_ofPred_eq]
-          exact fun hkd ↦ hmin k.1 hk ⟨k.isLt, hkd⟩
+          exact fun hkd ↦ hmin k.val hk ⟨k.isLt, hkd⟩
         · simp [hk]
       · rintro ⟨hq, hmin⟩
         refine ⟨⟨q.isLt, hq⟩, fun k hk ⟨hkr, hkd⟩ ↦ ?_⟩
@@ -362,7 +367,7 @@ private theorem sum_operatorBilin_le_grothendieckConstant_mul_operatorVal
     rw [heq]
     refine (measurableSet_lt (hV_meas.dist measurable_const) measurable_const).inter ?_
     refine MeasurableSet.iInter fun k ↦ ?_
-    by_cases hk : k.1 < q.1
+    by_cases hk : k.val < q.val
     · simp only [hk, ↓reduceIte]
       exact (measurableSet_lt (hV_meas.dist measurable_const) measurable_const).compl
     · simp [hk]
@@ -371,7 +376,7 @@ private theorem sum_operatorBilin_le_grothendieckConstant_mul_operatorVal
   have hEp : ∀ p, MeasurableSet (Ep p) := fun p ↦ hpu_meas (measurableSet_singleton p)
   have hFq : ∀ q, MeasurableSet (Fq q) := fun q ↦ hqv_meas (measurableSet_singleton q)
   let M : Matrix (Fin m) (Fin r) ℝ := Matrix.of fun p q ↦
-    ∫ x, (A (TauCeti.linftyIndicator μ (Ep p) (hEp p))) x * (Fq q).indicator 1 x ∂μ
+    ∫ x, (A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))) x * (Fq q).indicator 1 x ∂μ
   have hM_cut : M.cutVal ≤ operatorVal A := by
     refine csSup_le (Matrix.cutVal_set_nonempty M) ?_
     rintro t ⟨σ, τ, hσ, hτ, rfl⟩
@@ -398,48 +403,49 @@ private theorem sum_operatorBilin_le_grothendieckConstant_mul_operatorVal
     have hφ1 : ∀ x, φ x = 1 ∨ φ x = -1 := fun x ↦ by rw [hφ_eq]; exact hσ (pu x)
     have hψ1 : ∀ x, ψ x = 1 ∨ ψ x = -1 := fun x ↦ by rw [hψ_eq]; exact hτ (qv x)
     have hφLp : boundedMeasurableToLpTop μ φ hφ_meas (abs_le_one_of_pm_one hφ1) =
-        ∑ p : Fin m, σ p • TauCeti.linftyIndicator μ (Ep p) (hEp p) := by
+        ∑ p : Fin m, σ p • TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p) := by
       refine Lp.ext ?_
       filter_upwards [coeFn_boundedMeasurableToLpTop φ hφ_meas (abs_le_one_of_pm_one hφ1),
         Lp.coeFn_fun_finsetSum Finset.univ
-          (fun p : Fin m ↦ σ p • TauCeti.linftyIndicator μ (Ep p) (hEp p)),
+          (fun p : Fin m ↦ σ p • TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p)),
         ae_all_iff.2 fun p : Fin m ↦
-          Lp.coeFn_smul (σ p) (TauCeti.linftyIndicator μ (Ep p) (hEp p)),
+          Lp.coeFn_smul (σ p) (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p)),
         ae_all_iff.2 fun p : Fin m ↦
-          TauCeti.coeFn_linftyIndicator (μ := μ) (hEp p)] with x h1 h2 h3 h4
+          TauCeti.coeFn_linftyIndicator (μ := μ) (R := ℝ) (hEp p)] with x h1 h2 h3 h4
       rw [h1, h2]
       exact Finset.sum_congr rfl fun p _ ↦ by rw [h3 p, Pi.smul_apply, smul_eq_mul, h4 p]
     have hsum_eq : ∑ p : Fin m, ∑ q : Fin r, M p q * σ p * τ q =
         operatorBilin A φ ψ hφ_meas (abs_le_one_of_pm_one hφ1) := by
       rw [operatorBilin, hφLp, map_sum]
       simp_rw [map_smul]
-      have hcoe : (∑ p : Fin m, σ p • A (TauCeti.linftyIndicator μ (Ep p) (hEp p)) : Lp ℝ 1 μ) =ᵐ[μ]
-          fun x ↦ ∑ p : Fin m, σ p * (A (TauCeti.linftyIndicator μ (Ep p) (hEp p))) x := by
+      have hcoe :
+          (∑ p : Fin m, σ p • A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p)) : Lp ℝ 1 μ) =ᵐ[μ]
+          fun x ↦ ∑ p : Fin m, σ p * (A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))) x := by
         filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
-            (fun p : Fin m ↦ σ p • A (TauCeti.linftyIndicator μ (Ep p) (hEp p))),
+            (fun p : Fin m ↦ σ p • A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))),
           ae_all_iff.2 fun p : Fin m ↦
-            Lp.coeFn_smul (σ p) (A (TauCeti.linftyIndicator μ (Ep p) (hEp p)))] with x h1 h2
+            Lp.coeFn_smul (σ p) (A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p)))] with x h1 h2
         rw [h1]
         exact Finset.sum_congr rfl fun p _ ↦ by rw [h2 p, Pi.smul_apply, smul_eq_mul]
       have hint_pq : ∀ (p : Fin m) (q : Fin r),
-          Integrable (fun x ↦ σ p * (A (TauCeti.linftyIndicator μ (Ep p) (hEp p))) x *
+          Integrable (fun x ↦ σ p * (A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))) x *
             (τ q * (Fq q).indicator 1 x)) μ := fun p q ↦ by
         have h1 : Integrable (fun x ↦ (Fq q).indicator 1 x *
-            (A (TauCeti.linftyIndicator μ (Ep p) (hEp p))) x) μ :=
+            (A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))) x) μ :=
           (L1.integrable_coeFn _).bdd_mul (c := 1)
             (measurable_one.indicator (hFq q)).aestronglyMeasurable
             (ae_of_all _ fun x ↦ by by_cases hx : x ∈ Fq q <;> simp [hx])
         exact (h1.const_mul (σ p * τ q)).congr (ae_of_all _ fun x ↦ by ring)
-      have hfactor : ∀ x, (∑ p : Fin m, σ p * (A (TauCeti.linftyIndicator μ (Ep p) (hEp p))) x) *
+      have hfactor : ∀ x, (∑ p : Fin m, σ p * (A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))) x) *
           ψ x = ∑ p : Fin m, ∑ q : Fin r,
-            σ p * (A (TauCeti.linftyIndicator μ (Ep p) (hEp p))) x *
+            σ p * (A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))) x *
               (τ q * (Fq q).indicator 1 x) := fun x ↦ by
         simp only [ψ, Finset.sum_mul, Finset.mul_sum]
         exact Finset.sum_comm
       have hae : (fun x ↦
-          (∑ p : Fin m, σ p • A (TauCeti.linftyIndicator μ (Ep p) (hEp p)) : Lp ℝ 1 μ) x * ψ x)
+          (∑ p : Fin m, σ p • A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p)) : Lp ℝ 1 μ) x * ψ x)
           =ᵐ[μ] fun x ↦ ∑ p : Fin m, ∑ q : Fin r,
-            σ p * (A (TauCeti.linftyIndicator μ (Ep p) (hEp p))) x *
+            σ p * (A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))) x *
               (τ q * (Fq q).indicator 1 x) :=
         Filter.EventuallyEq.trans (hcoe.mono fun x hx ↦ congrArg (· * ψ x) hx)
           (ae_of_all _ hfactor)
@@ -448,9 +454,9 @@ private theorem sum_operatorBilin_le_grothendieckConstant_mul_operatorVal
       refine Finset.sum_congr rfl fun p _ ↦ ?_
       rw [integral_finsetSum _ fun q _ ↦ hint_pq p q]
       refine Finset.sum_congr rfl fun q _ ↦ ?_
-      have hring : (fun x ↦ σ p * (A (TauCeti.linftyIndicator μ (Ep p) (hEp p))) x *
+      have hring : (fun x ↦ σ p * (A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))) x *
           (τ q * (Fq q).indicator 1 x)) =
-          fun x ↦ (σ p * τ q) * ((A (TauCeti.linftyIndicator μ (Ep p) (hEp p))) x *
+          fun x ↦ (σ p * τ q) * ((A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))) x *
             (Fq q).indicator 1 x) := by
         ext x; ring
       rw [hring, integral_const_mul]
@@ -480,10 +486,10 @@ private theorem sum_operatorBilin_le_grothendieckConstant_mul_operatorVal
     · simp
   have hUtilde_bdd : ∀ j x, |Utilde j x| ≤ 1 := fun j x ↦ by
     rw [hUtilde_eq]
-    exact (PiLp.norm_apply_le (cu (pu x)) j).trans (hproj_norm (eu (pu x)).1)
+    exact (PiLp.norm_apply_le (cu (pu x)) j).trans (hproj_norm (eu (pu x)).val)
   have hVtilde_bdd : ∀ j x, |Vtilde j x| ≤ 1 := fun j x ↦ by
     rw [hVtilde_eq]
-    exact (PiLp.norm_apply_le (cv (qv x)) j).trans (hproj_norm (ev (qv x)).1)
+    exact (PiLp.norm_apply_le (cv (qv x)) j).trans (hproj_norm (ev (qv x)).val)
   have hU_diff : ∀ j x, |U x j - Utilde j x| ≤ δ := fun j x ↦ by
     rw [hUtilde_eq]
     have h1 : |U x j - cu (pu x) j| = ‖(U x - cu (pu x)) j‖ := by
@@ -501,47 +507,48 @@ private theorem sum_operatorBilin_le_grothendieckConstant_mul_operatorVal
         ∑ p : Fin m, ∑ q : Fin r, M p q * (cu p j * cv q j) := by
       intro j
       have hLp : boundedMeasurableToLpTop μ (Utilde j) (hUtilde_meas j) (hUtilde_bdd j) =
-          ∑ p : Fin m, cu p j • TauCeti.linftyIndicator μ (Ep p) (hEp p) := by
+          ∑ p : Fin m, cu p j • TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p) := by
         refine Lp.ext ?_
         filter_upwards [coeFn_boundedMeasurableToLpTop (Utilde j) (hUtilde_meas j) (hUtilde_bdd j),
           Lp.coeFn_fun_finsetSum Finset.univ
-            (fun p : Fin m ↦ cu p j • TauCeti.linftyIndicator μ (Ep p) (hEp p)),
+            (fun p : Fin m ↦ cu p j • TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p)),
           ae_all_iff.2 fun p : Fin m ↦
-            Lp.coeFn_smul (cu p j) (TauCeti.linftyIndicator μ (Ep p) (hEp p)),
+            Lp.coeFn_smul (cu p j) (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p)),
           ae_all_iff.2 fun p : Fin m ↦
-            TauCeti.coeFn_linftyIndicator (μ := μ) (hEp p)] with x h1 h2 h3 h4
+            TauCeti.coeFn_linftyIndicator (μ := μ) (R := ℝ) (hEp p)] with x h1 h2 h3 h4
         rw [h1, h2]
         exact Finset.sum_congr rfl fun p _ ↦ by rw [h3 p, Pi.smul_apply, smul_eq_mul, h4 p]
       rw [operatorBilin, hLp, map_sum]
       simp_rw [map_smul]
       have hcoe :
-          (∑ p : Fin m, cu p j • A (TauCeti.linftyIndicator μ (Ep p) (hEp p)) : Lp ℝ 1 μ) =ᵐ[μ]
-          fun x ↦ ∑ p : Fin m, cu p j * (A (TauCeti.linftyIndicator μ (Ep p) (hEp p))) x := by
+          (∑ p : Fin m, cu p j • A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p)) : Lp ℝ 1 μ) =ᵐ[μ]
+          fun x ↦ ∑ p : Fin m, cu p j * (A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))) x := by
         filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
-            (fun p : Fin m ↦ cu p j • A (TauCeti.linftyIndicator μ (Ep p) (hEp p))),
+            (fun p : Fin m ↦ cu p j • A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))),
           ae_all_iff.2 fun p : Fin m ↦
-            Lp.coeFn_smul (cu p j) (A (TauCeti.linftyIndicator μ (Ep p) (hEp p)))] with x h1 h2
+            Lp.coeFn_smul (cu p j) (A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p)))] with x h1 h2
         rw [h1]
         exact Finset.sum_congr rfl fun p _ ↦ by rw [h2 p, Pi.smul_apply, smul_eq_mul]
       have hint_pq : ∀ (p : Fin m) (q : Fin r),
-          Integrable (fun x ↦ cu p j * (A (TauCeti.linftyIndicator μ (Ep p) (hEp p))) x *
+          Integrable (fun x ↦ cu p j * (A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))) x *
             (cv q j * (Fq q).indicator 1 x)) μ := fun p q ↦ by
         have h1 : Integrable (fun x ↦ (Fq q).indicator 1 x *
-            (A (TauCeti.linftyIndicator μ (Ep p) (hEp p))) x) μ :=
+            (A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))) x) μ :=
           (L1.integrable_coeFn _).bdd_mul (c := 1)
             (measurable_one.indicator (hFq q)).aestronglyMeasurable
             (ae_of_all _ fun x ↦ by by_cases hx : x ∈ Fq q <;> simp [hx])
         exact (h1.const_mul (cu p j * cv q j)).congr (ae_of_all _ fun x ↦ by ring)
-      have hfactor : ∀ x, (∑ p : Fin m, cu p j * (A (TauCeti.linftyIndicator μ (Ep p) (hEp p))) x) *
+      have hfactor : ∀ x,
+          (∑ p : Fin m, cu p j * (A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))) x) *
           Vtilde j x = ∑ p : Fin m, ∑ q : Fin r,
-            cu p j * (A (TauCeti.linftyIndicator μ (Ep p) (hEp p))) x *
+            cu p j * (A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))) x *
               (cv q j * (Fq q).indicator 1 x) := fun x ↦ by
         simp only [Vtilde, Finset.sum_mul, Finset.mul_sum]
         exact Finset.sum_comm
       have hae : (fun x ↦
-          (∑ p : Fin m, cu p j • A (TauCeti.linftyIndicator μ (Ep p) (hEp p)) : Lp ℝ 1 μ) x *
+          (∑ p : Fin m, cu p j • A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p)) : Lp ℝ 1 μ) x *
             Vtilde j x) =ᵐ[μ] fun x ↦ ∑ p : Fin m, ∑ q : Fin r,
-            cu p j * (A (TauCeti.linftyIndicator μ (Ep p) (hEp p))) x *
+            cu p j * (A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))) x *
               (cv q j * (Fq q).indicator 1 x) :=
         Filter.EventuallyEq.trans (hcoe.mono fun x hx ↦ congrArg (· * Vtilde j x) hx)
           (ae_of_all _ hfactor)
@@ -550,9 +557,9 @@ private theorem sum_operatorBilin_le_grothendieckConstant_mul_operatorVal
       refine Finset.sum_congr rfl fun p _ ↦ ?_
       rw [integral_finsetSum _ fun q _ ↦ hint_pq p q]
       refine Finset.sum_congr rfl fun q _ ↦ ?_
-      have hring : (fun x ↦ cu p j * (A (TauCeti.linftyIndicator μ (Ep p) (hEp p))) x *
+      have hring : (fun x ↦ cu p j * (A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))) x *
           (cv q j * (Fq q).indicator 1 x)) =
-          fun x ↦ (cu p j * cv q j) * ((A (TauCeti.linftyIndicator μ (Ep p) (hEp p))) x *
+          fun x ↦ (cu p j * cv q j) * ((A (TauCeti.linftyIndicator μ ℝ (Ep p) (hEp p))) x *
             (Fq q).indicator 1 x) := by
         ext x; ring
       rw [hring, integral_const_mul]
@@ -569,20 +576,20 @@ private theorem sum_operatorBilin_le_grothendieckConstant_mul_operatorVal
   have hmatrix_bound : ∑ p : Fin m, ∑ q : Fin r, M p q * ⟪cu p, cv q⟫ ≤
       Real.grothendieckConstant * operatorVal A := by
     let padU : Fin m → EuclideanSpace ℝ (Fin (d + 2)) := fun p ↦ WithLp.toLp 2 fun k : Fin (d + 2) ↦
-      if hk : k.1 < d then cu p ⟨k.1, hk⟩
-      else if k.1 = d then √(1 - ‖cu p‖ ^ 2)
+      if hk : k.val < d then cu p ⟨k.val, hk⟩
+      else if k.val = d then √(1 - ‖cu p‖ ^ 2)
       else 0
     let padV : Fin r → EuclideanSpace ℝ (Fin (d + 2)) := fun q ↦ WithLp.toLp 2 fun k : Fin (d + 2) ↦
-      if hk : k.1 < d then cv q ⟨k.1, hk⟩
-      else if k.1 = d + 1 then √(1 - ‖cv q‖ ^ 2)
+      if hk : k.val < d then cv q ⟨k.val, hk⟩
+      else if k.val = d + 1 then √(1 - ‖cv q‖ ^ 2)
       else 0
     have hsplit : ∀ f : Fin (d + 2) → ℝ,
         ∑ k : Fin (d + 2), f k = (∑ k : Fin d, f k.castSucc.castSucc) +
           f ⟨d, by omega⟩ + f ⟨d + 1, by omega⟩ := fun f ↦ by
       rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
       rfl
-    have hcu_norm : ∀ p, ‖cu p‖ ≤ 1 := fun p ↦ hproj_norm (eu p).1
-    have hcv_norm : ∀ q, ‖cv q‖ ≤ 1 := fun q ↦ hproj_norm (ev q).1
+    have hcu_norm : ∀ p, ‖cu p‖ ≤ 1 := fun p ↦ hproj_norm (eu p).val
+    have hcv_norm : ∀ q, ‖cv q‖ ≤ 1 := fun q ↦ hproj_norm (ev q).val
     have hpadU : ∀ p, ‖padU p‖ = 1 := fun p ↦ by
       rw [EuclideanSpace.norm_eq]
       have hsq : ∑ k : Fin (d + 2), ‖padU p k‖ ^ 2 = 1 := by
@@ -714,8 +721,8 @@ private theorem sum_operatorBilin_le_grothendieckConstant_mul_operatorVal
       ∑ j : Fin d, operatorBilin A (fun x ↦ U x j) (fun x ↦ V x j)
         (huMeas (e j)) (abs_inner_orthonormal_le_one hb hu1 (e j)) := by
     rw [← Finset.sum_coe_sort s]
-    exact (Fintype.sum_equiv e _ (fun i : s ↦ operatorBilin A (fun x ↦ ⟪b i.1, u x⟫)
-      (fun x ↦ ⟪b i.1, v x⟫) (huMeas i.1) (abs_inner_orthonormal_le_one hb hu1 i.1)) fun j ↦
+    exact (Fintype.sum_equiv e _ (fun i : s ↦ operatorBilin A (fun x ↦ ⟪b i.val, u x⟫)
+      (fun x ↦ ⟪b i.val, v x⟫) (huMeas i.val) (abs_inner_orthonormal_le_one hb hu1 i.val)) fun j ↦
       operatorBilin_congr_ae A (huMeas (e j)) (abs_inner_orthonormal_le_one hb hu1 (e j))
         (huMeas (e j)) (abs_inner_orthonormal_le_one hb hu1 (e j))
         (ae_of_all _ fun _ ↦ rfl) (ae_of_all _ fun _ ↦ rfl)).symm
@@ -905,21 +912,21 @@ theorem sum_operatorBilin_euclidean_le_operatorSdp (A : Lp ℝ ⊤ μ →L[ℝ] 
       ((EuclideanSpace.proj (𝕜 := ℝ) j).continuous.measurable.comp hf)
       (fun x ↦ (PiLp.norm_apply_le (f x) j).trans (hf1 x)) ≤ operatorSdp A := by
   let f' : Ω → EuclideanSpace ℝ (Fin (d + 2)) := fun x ↦ WithLp.toLp 2 fun k : Fin (d + 2) ↦
-    if hk : k.1 < d then f x ⟨k.1, hk⟩
-    else if k.1 = d then √(1 - ‖f x‖ ^ 2)
+    if hk : k.val < d then f x ⟨k.val, hk⟩
+    else if k.val = d then √(1 - ‖f x‖ ^ 2)
     else 0
   let g' : Ω → EuclideanSpace ℝ (Fin (d + 2)) := fun x ↦ WithLp.toLp 2 fun k : Fin (d + 2) ↦
-    if hk : k.1 < d then g x ⟨k.1, hk⟩
-    else if k.1 = d + 1 then √(1 - ‖g x‖ ^ 2)
+    if hk : k.val < d then g x ⟨k.val, hk⟩
+    else if k.val = d + 1 then √(1 - ‖g x‖ ^ 2)
     else 0
   have hf'_meas : Measurable f' := by
     refine (PiLp.continuous_toLp 2 (fun _ : Fin (d + 2) ↦ ℝ)).measurable.comp
       (Measurable.of_eval fun k ↦ ?_)
-    by_cases hk : k.1 < d
-    · have hfn : (fun x ↦ f' x k) = fun x ↦ f x ⟨k.1, hk⟩ := funext fun x ↦ by simp [f', hk]
+    by_cases hk : k.val < d
+    · have hfn : (fun x ↦ f' x k) = fun x ↦ f x ⟨k.val, hk⟩ := funext fun x ↦ by simp [f', hk]
       rw [hfn]
-      exact (EuclideanSpace.proj (𝕜 := ℝ) ⟨k.1, hk⟩).continuous.measurable.comp hf
-    · by_cases hkd : k.1 = d
+      exact (EuclideanSpace.proj (𝕜 := ℝ) ⟨k.val, hk⟩).continuous.measurable.comp hf
+    · by_cases hkd : k.val = d
       · have hfn : (fun x ↦ f' x k) = fun x ↦ √(1 - ‖f x‖ ^ 2) :=
           funext fun x ↦ by simp [f', hkd]
         rw [hfn]
@@ -930,11 +937,11 @@ theorem sum_operatorBilin_euclidean_le_operatorSdp (A : Lp ℝ ⊤ μ →L[ℝ] 
   have hg'_meas : Measurable g' := by
     refine (PiLp.continuous_toLp 2 (fun _ : Fin (d + 2) ↦ ℝ)).measurable.comp
       (Measurable.of_eval fun k ↦ ?_)
-    by_cases hk : k.1 < d
-    · have hfn : (fun x ↦ g' x k) = fun x ↦ g x ⟨k.1, hk⟩ := funext fun x ↦ by simp [g', hk]
+    by_cases hk : k.val < d
+    · have hfn : (fun x ↦ g' x k) = fun x ↦ g x ⟨k.val, hk⟩ := funext fun x ↦ by simp [g', hk]
       rw [hfn]
-      exact (EuclideanSpace.proj (𝕜 := ℝ) ⟨k.1, hk⟩).continuous.measurable.comp hg
-    · by_cases hkd : k.1 = d + 1
+      exact (EuclideanSpace.proj (𝕜 := ℝ) ⟨k.val, hk⟩).continuous.measurable.comp hg
+    · by_cases hkd : k.val = d + 1
       · have hfn : (fun x ↦ g' x k) = fun x ↦ √(1 - ‖g x‖ ^ 2) :=
           funext fun x ↦ by simp [g', hkd]
         rw [hfn]

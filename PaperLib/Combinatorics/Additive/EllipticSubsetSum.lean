@@ -21,6 +21,11 @@ of `A`, except in the single sporadic configuration `q = 4`, `n = 6`, `k = 3`, `
 * `PaperLib.AddCommGroup.subsumSet_eq_univ_of_ellipticBound`: surjectivity of `S.val.subsumSet k`
   onto a finite abelian group satisfying the Hasse–Weil–Serre and `2`-torsion bounds, with the sole
   exception `(q, n, k, N) = (4, 6, 3, 9)`.
+
+## References
+
+* Shu Liu, Liming Ma, Ting-Yi Wu, Chaoping Xing, *A new construction of nonlinear codes via
+  algebraic function fields*, arXiv:2208.14569 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -34,6 +34,22 @@ both halves of Esakia representation, and the duality characterization of Esakia
   `EsakiaSpace.exists_nontrivial_compact_esakiaSpace`,
   `EsakiaSpace.exists_nontrivial_compact_not_esakiaSpace`,
   `EsakiaSpace.constZero_continuous_monotone_not_esakia`: nontrivial witnesses and separations.
+
+## References
+
+* Jónsson, B. & Tarski, A. (1951–1952), Boolean Algebras with Operators I & II, Amer. J. Math.
+* Blackburn, P., de Rijke, M., & Venema, Y. (2001), Modal Logic, Cambridge Univ. Press — missing
+  textbook reference for Kripke complex algebras, ultrafilter frames, and T/K4/B/S5
+  correspondence in ModalAlgebra.lean.
+* Fischer Servi, G. (1977/1984) & Dunn, J. M. (1995), Positive Modal Logic, Studia Logica —
+  missing classical references for HK-algebras, IsDunn, and IsFischerServi in
+  HeytingModalAlgebra.lean.
+* Horn, A. (1969), Logic with truth values in a linearly ordered Heyting algebra, J. Symbolic
+  Logic; Esakia, L. (1974/2019), Heyting Algebras: Duality Theory — missing classical references
+  for Gödel algebras and finite forest poset duality in GodelAlgebra.lean.
+* Tommaso Flaminio, Lluis Godo, Paula Menchón, Ricardo O. Rodriguez, *Algebras and relational
+  frames for G\"{o}del modal logic and some of its extensions*, arXiv:2110.02528 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -640,9 +656,9 @@ instance instPriestleySpace : PriestleySpace (HeytingSpectrum H) where
 instance instEsakiaSpace : EsakiaSpace (HeytingSpectrum H) where
   isClopen_lowerClosure {W} hW := by
     have hbasis : ∀ p : W, ∃ ab : H × H,
-        p.1 ∈ basicOpen ab.1 \ basicOpen ab.2 ∧ basicOpen ab.1 \ basicOpen ab.2 ⊆ W := fun p ↦ by
+        p.val ∈ basicOpen ab.1 \ basicOpen ab.2 ∧ basicOpen ab.1 \ basicOpen ab.2 ⊆ W := fun p ↦ by
       obtain ⟨_, ⟨a, b, rfl⟩, hpv, hvW⟩ :=
-        isTopologicalBasis_basicOpen_sdiff.exists_subset_of_mem_open p.2 hW.isOpen
+        isTopologicalBasis_basicOpen_sdiff.exists_subset_of_mem_open p.property hW.isOpen
       exact ⟨(a, b), hpv, hvW⟩
     choose ab hab_mem hab_sub using hbasis
     obtain ⟨t, ht⟩ := hW.isClosed.isCompact.elim_finite_subcover
@@ -694,9 +710,9 @@ theorem toClopenUpperSet_injective : Function.Injective (toClopenUpperSet (H := 
 theorem toClopenUpperSet_surjective : Function.Surjective (toClopenUpperSet (H := H)) := by
   intro U
   let Uc : Set (HeytingSpectrum H) := (U : Set (HeytingSpectrum H))ᶜ
-  have hpoint : ∀ p : U, ∃ c : H, p.1 ∈ basicOpen c ∧ basicOpen c ⊆ U := fun p ↦ by
-    have hsep : ∀ q : Uc, ∃ a : H, a ∈ p.1 ∧ a ∉ q.1 := fun q ↦ by
-      have hnotle : ¬ p.1 ≤ q.1 := fun hpq ↦ q.2 (U.upper hpq p.2)
+  have hpoint : ∀ p : U, ∃ c : H, p.val ∈ basicOpen c ∧ basicOpen c ⊆ U := fun p ↦ by
+    have hsep : ∀ q : Uc, ∃ a : H, a ∈ p.val ∧ a ∉ q.val := fun q ↦ by
+      have hnotle : ¬ p.val ≤ q.val := fun hpq ↦ q.property (U.upper hpq p.property)
       by_contra hall; push Not at hall; exact hnotle hall
     choose a ha_mem ha_notMem using hsep
     obtain ⟨s, hs⟩ := U.isClopen.compl.isClosed.isCompact.elim_finite_subcover
@@ -829,9 +845,9 @@ theorem evalSpectrum_surjective : Function.Surjective (evalSpectrum (X := X)) :=
   by_contra hno; push Not at hno
   let Pos := {U : ClopenUpperSet X // U ∈ P}
   let Neg := {V : ClopenUpperSet X // V ∉ P}
-  let cover : Pos ⊕ Neg → Set X := Sum.elim (fun u ↦ (u.1 : Set X)ᶜ) (fun v ↦ (v.1 : Set X))
+  let cover : Pos ⊕ Neg → Set X := Sum.elim (fun u ↦ (u.val : Set X)ᶜ) (fun v ↦ (v.val : Set X))
   have hopen : ∀ i : Pos ⊕ Neg, IsOpen (cover i) := by
-    rintro (u | v); exacts [u.1.isClopen.compl.isOpen, v.1.isClopen.isOpen]
+    rintro (u | v); exacts [u.val.isClopen.compl.isOpen, v.val.isClopen.isOpen]
   have hcov : (Set.univ : Set X) ⊆ ⋃ i : Pos ⊕ Neg, cover i := fun x _ ↦ by
     have hdiff : ∃ W : ClopenUpperSet X, ¬ (x ∈ W ↔ W ∈ P) := by
       by_contra hall; push Not at hall; exact hno x (HeytingSpectrum.ext hall)
@@ -846,9 +862,9 @@ theorem evalSpectrum_surjective : Function.Surjective (evalSpectrum (X := X)) :=
   let sNeg : Finset Neg := t.preimage Sum.inr Sum.inr_injective.injOn
   let U₀ : ClopenUpperSet X := sPos.inf Subtype.val
   let V₀ : ClopenUpperSet X := sNeg.sup Subtype.val
-  have hU₀P : U₀ ∈ P := HeytingSpectrum.finsetInf_mem_iff.mpr fun u _ ↦ u.2
+  have hU₀P : U₀ ∈ P := HeytingSpectrum.finsetInf_mem_iff.mpr fun u _ ↦ u.property
   have hV₀P : V₀ ∉ P := fun h ↦ by
-    obtain ⟨v, -, hvP⟩ := HeytingSpectrum.finsetSup_mem_iff.mp h; exact v.2 hvP
+    obtain ⟨v, -, hvP⟩ := HeytingSpectrum.finsetSup_mem_iff.mp h; exact v.property hvP
   have hUV : U₀ ≤ V₀ := fun x hxU₀ ↦ by
     obtain ⟨u | v, hit, hxi⟩ := Set.mem_iUnion₂.mp (ht (Set.mem_univ x))
     · exact False.elim (hxi (ClopenUpperSet.mem_finsetInf_iff.mp hxU₀ u
@@ -942,10 +958,10 @@ theorem exists_map_eq_of_map_le_iff_comap_himp (f : X →Co Y) :
   refine ⟨fun h U V ↦ map_himp (EsakiaHom.mk f h).comapHeytingHom U V, fun hm x y' hfxy' ↦ ?_⟩
   by_contra hno; push Not at hno
   have hsep : ∀ z : Set.Ici x, ∃ UV : ClopenUpperSet Y × ClopenUpperSet Y,
-      (y' ∈ UV.1 ∧ y' ∉ UV.2) ∧ f z.1 ∉ (UV.1 : Set Y) \ UV.2 := fun z ↦ by
-    by_cases hle : f z.1 ≤ y'
+      (y' ∈ UV.1 ∧ y' ∉ UV.2) ∧ f z.val ∉ (UV.1 : Set Y) \ UV.2 := fun z ↦ by
+    by_cases hle : f z.val ≤ y'
     · obtain ⟨U, hUcl, hUup, hy'U, hfzU⟩ :=
-        exists_isClopen_upper_of_not_le fun hge ↦ hno z.1 z.2 (le_antisymm hle hge)
+        exists_isClopen_upper_of_not_le fun hge ↦ hno z.val z.property (le_antisymm hle hge)
       exact ⟨(ClopenUpperSet.ofIsClopen U hUcl hUup, ⊥), ⟨hy'U, id⟩, fun h ↦ hfzU h.1⟩
     · obtain ⟨V, hVcl, hVup, hfzV, hy'V⟩ := exists_isClopen_upper_of_not_le hle
       exact ⟨(⊤, ClopenUpperSet.ofIsClopen V hVcl hVup), ⟨trivial, hy'V⟩, fun h ↦ h.2 hfzV⟩

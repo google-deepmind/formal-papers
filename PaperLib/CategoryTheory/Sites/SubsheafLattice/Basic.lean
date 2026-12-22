@@ -56,6 +56,11 @@ subsheaves and categorical `Subobject`s when `F` is a `J`-sheaf:
   `CategoryTheory.Sieve.orderIsoSubfunctorYoneda_close`,
   `CategoryTheory.GrothendieckTopology.ClosedSieve.orderIsoClosedSubfunctorYoneda`: subsheaves,
   categorical `Subobject`s in `Sheaf J (Type w)`, and representable compatibility.
+
+## References
+
+* David Pym, Eike Ritter, Edmund Robinson, *Categorical Proof-Theoretic Semantics*,
+  arXiv:2302.09031 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -246,8 +251,8 @@ def giSheafify (J : GrothendieckTopology C) (F : Cᵒᵖ ⥤ Type w) :
       Subtype.val where
   choice G hG := ⟨G, isClosed_iff_sheafify_le.2 hG⟩
   gc _ G₂ :=
-    ⟨fun h ↦ (Subfunctor.le_sheafify J _).trans h, fun h ↦ sheafify_le_of_isClosed h G₂.2⟩
-  le_l_u G := G.1.le_sheafify J
+    ⟨fun h ↦ (Subfunctor.le_sheafify J _).trans h, fun h ↦ sheafify_le_of_isClosed h G₂.property⟩
+  le_l_u G := G.val.le_sheafify J
   choice_eq _ hG := Subtype.ext (isClosed_iff_sheafify_le.2 hG).symm
 
 namespace ClosedSubfunctor
@@ -261,7 +266,7 @@ theorem coe_mk (G : Subfunctor F) (hG : G.IsClosed J) :
     ((⟨G, hG⟩ : ClosedSubfunctor J F) : Subfunctor F) = G := rfl
 
 /-- Every `G : ClosedSubfunctor J F` has a `J`-closed underlying subpresheaf. -/
-theorem isClosed (G : ClosedSubfunctor J F) : (G : Subfunctor F).IsClosed J := G.2
+theorem isClosed (G : ClosedSubfunctor J F) : (G : Subfunctor F).IsClosed J := G.property
 
 /-- Extensionality for `J`-closed subpresheaves via their underlying subpresheaves. -/
 @[ext]
@@ -283,32 +288,32 @@ instance instCompleteLattice : CompleteLattice (ClosedSubfunctor J F) where
   __ := (inferInstance : PartialOrder (ClosedSubfunctor J F))
   top := ⟨⊤, IsClosed.top J F⟩
   bot := ⟨(⊥ : Subfunctor F).sheafify J, isClosed_sheafify J ⊥⟩
-  inf G₁ G₂ := ⟨G₁.1 ⊓ G₂.1, G₁.2.inf G₂.2⟩
-  sup G₁ G₂ := ⟨(G₁.1 ⊔ G₂.1).sheafify J, isClosed_sheafify J _⟩
+  inf G₁ G₂ := ⟨G₁.val ⊓ G₂.val, G₁.property.inf G₂.property⟩
+  sup G₁ G₂ := ⟨(G₁.val ⊔ G₂.val).sheafify J, isClosed_sheafify J _⟩
   sInf 𝒮 :=
-    ⟨sInf (Subtype.val '' 𝒮), IsClosed.sInf (by rintro _ ⟨G, _, rfl⟩; exact G.2)⟩
+    ⟨sInf (Subtype.val '' 𝒮), IsClosed.sInf (by rintro _ ⟨G, _, rfl⟩; exact G.property)⟩
   sSup 𝒮 := ⟨(sSup (Subtype.val '' 𝒮)).sheafify J, isClosed_sheafify J _⟩
-  le_top G := le_top (a := G.1)
-  bot_le G := sheafify_le_of_isClosed bot_le G.2
-  inf_le_left G₁ G₂ := inf_le_left (a := G₁.1) (b := G₂.1)
-  inf_le_right G₁ G₂ := inf_le_right (a := G₁.1) (b := G₂.1)
+  le_top G := le_top (a := G.val)
+  bot_le G := sheafify_le_of_isClosed bot_le G.property
+  inf_le_left G₁ G₂ := inf_le_left (a := G₁.val) (b := G₂.val)
+  inf_le_right G₁ G₂ := inf_le_right (a := G₁.val) (b := G₂.val)
   le_inf _ _ _ h₁ h₂ := le_inf (α := Subfunctor F) h₁ h₂
-  le_sup_left G₁ G₂ := le_sup_left.trans ((G₁.1 ⊔ G₂.1).le_sheafify J)
-  le_sup_right G₁ G₂ := le_sup_right.trans ((G₁.1 ⊔ G₂.1).le_sheafify J)
-  sup_le _ _ H h₁ h₂ := sheafify_le_of_isClosed (sup_le h₁ h₂) H.2
+  le_sup_left G₁ G₂ := le_sup_left.trans ((G₁.val ⊔ G₂.val).le_sheafify J)
+  le_sup_right G₁ G₂ := le_sup_right.trans ((G₁.val ⊔ G₂.val).le_sheafify J)
+  sup_le _ _ H h₁ h₂ := sheafify_le_of_isClosed (sup_le h₁ h₂) H.property
   isGLB_sInf 𝒮 := ⟨fun G hG ↦ sInf_le (Set.mem_image_of_mem Subtype.val hG),
     fun _ hH ↦ le_sInf (α := Subfunctor F) (by rintro _ ⟨G, hG, rfl⟩; exact hH hG)⟩
   isLUB_sSup 𝒮 := ⟨fun G hG ↦
       (le_sSup (Set.mem_image_of_mem Subtype.val hG)).trans (Subfunctor.le_sheafify J _),
     fun H hH ↦
-      sheafify_le_of_isClosed (sSup_le (by rintro _ ⟨G, hG, rfl⟩; exact hH hG)) H.2⟩
+      sheafify_le_of_isClosed (sSup_le (by rintro _ ⟨G, hG, rfl⟩; exact hH hG)) H.property⟩
 
 /-- `ClosedSubfunctor J F` is a frame (`Order.Frame`), with Heyting implication inherited
 unchanged from `Subfunctor F`. -/
 instance instFrame : Order.Frame (ClosedSubfunctor J F) where
   __ := (inferInstance : CompleteLattice (ClosedSubfunctor J F))
-  himp G₁ G₂ := ⟨G₁.1 ⇨ G₂.1, G₂.2.himp⟩
-  compl G := ⟨G.1 ⇨ (⊥ : Subfunctor F).sheafify J, (isClosed_sheafify J ⊥).himp⟩
+  himp G₁ G₂ := ⟨G₁.val ⇨ G₂.val, G₂.property.himp⟩
+  compl G := ⟨G.val ⇨ (⊥ : Subfunctor F).sheafify J, (isClosed_sheafify J ⊥).himp⟩
   le_himp_iff _ _ _ := le_himp_iff (α := Subfunctor F)
   himp_bot _ := rfl
 
@@ -390,7 +395,7 @@ theorem coe_sheafifyFrameHom_apply (J : GrothendieckTopology C) (F : Cᵒᵖ ⥤
 /-- `Subfunctor.sheafifyFrameHom J F` is surjective onto `ClosedSubfunctor J F`. -/
 theorem sheafifyFrameHom_surjective (J : GrothendieckTopology C) (F : Cᵒᵖ ⥤ Type w) :
     Function.Surjective (sheafifyFrameHom J F) :=
-  fun G ↦ ⟨G.1, ClosedSubfunctor.ext G.2⟩
+  fun G ↦ ⟨G.val, ClosedSubfunctor.ext G.property⟩
 
 /-- `(⊥ : Subfunctor F)` is closed under `GrothendieckTopology.dense` for any presheaf `F`. -/
 theorem isClosed_bot_dense (F : Cᵒᵖ ⥤ Type w) :

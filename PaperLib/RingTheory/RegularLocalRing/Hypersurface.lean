@@ -520,8 +520,9 @@ theorem MvPowerSeries.ringKrullDim_nodalQuotient_rat :
   have hne : (MvPowerSeries.X 0 * MvPowerSeries.X 1 : MvPowerSeries (Fin 2) ℚ) ≠ 0 :=
     mul_ne_zero (MvPowerSeries.prime_X ℚ (0 : Fin 2)).ne_zero
       (MvPowerSeries.prime_X ℚ (1 : Fin 2)).ne_zero
-  exact TauCeti.ringKrullDim_quotient_span_singleton_eq_one hdim hmem
-    (mem_nonZeroDivisors_of_ne_zero hne)
+  exact TauCeti.ringKrullDim_quotient_span_singleton_eq_one hdim
+    (by rwa [IsLocalRing.ringJacobson_eq_maximalIdeal])
+    (fun _ hp hf ↦ hne (Ideal.mem_bot.mp (hp.2 ⟨Ideal.isPrime_bot, bot_le⟩ bot_le hf)))
 
 private lemma MvPowerSeries.mem_minimalPrimes_branchIdeal_nodal_rat :
     (Ideal.span {(MvPowerSeries.X 0 : MvPowerSeries (Fin 2) ℚ)}).map
@@ -646,7 +647,8 @@ theorem PowerSeries.ringKrullDim_nodalQuotient_rat :
         (by simpa using congrArg PowerSeries.constantCoeff hC))
       PowerSeries.X_ne_zero
   exact TauCeti.ringKrullDim_quotient_span_singleton_eq_one PowerSeries.ringKrullDim_iterated_rat
-    hmem (mem_nonZeroDivisors_of_ne_zero hne)
+    (by rwa [IsLocalRing.ringJacobson_eq_maximalIdeal])
+    (fun _ hp hf ↦ hne (Ideal.mem_bot.mp (hp.2 ⟨Ideal.isPrime_bot, bot_le⟩ bot_le hf)))
 
 private lemma PowerSeries.mem_minimalPrimes_branchIdeal_nodal_rat :
     (Ideal.span {(PowerSeries.X : PowerSeries (PowerSeries ℚ))}).map

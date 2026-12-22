@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Probability.Distributions.Binomial.Tail
 import TauCeti.Probability.Distributions.Beta.Cdf
 
@@ -7,8 +8,9 @@ import TauCeti.Probability.Distributions.Beta.Cdf
 # Binomial-Beta Tail Calibration, Sample Complexity Growth, and Posterior Scenario Risk
 
 Reusable analytic and probabilistic calibration infrastructure for scenario optimization
-(`PaperLib.Optimization.scenarioBinomialTail`, `PaperLib.Optimization.minScenarioSampleSize`, and
-`PaperLib.Optimization.scenarioPosteriorRisk`):
+(`PaperLib.Optimization.scenarioBinomialTail`, `PaperLib.Optimization.minScenarioSampleSize`,
+`PaperLib.Optimization.scenarioPosteriorRisk`, `PaperLib.Optimization.scenarioSampleBound`, and
+`PaperLib.Optimization.hypergeomScenarioTail`):
 
 1. **Scenario binomial tail polynomial and Beta upper-tail bridges**:
    `PaperLib.Optimization.scenarioBinomialTail` evaluates
@@ -37,6 +39,16 @@ Reusable analytic and probabilistic calibration infrastructure for scenario opti
    characterization on `[0, 1]`, exact order-reversing Galois equivalences against
    `scenarioBinomialTail`, monotonicity in `h`, antitonicity in `N` and `β`, the closed-form
    root `1 - β ^ (1 / N)` at `h = 1`, and concrete rational benchmarks.
+5. **Explicit Chernoff-type sample-complexity upper bounds**:
+   `PaperLib.Optimization.scenarioSampleBound` defines `(2 / ε) * (h + log (1 / β))`, proving
+   `B(N, h, ε) ≤ 2 ^ (h - 1) * (1 - ε / 2) ^ N ≤ exp ((h - 1) * log 2 - N * ε / 2)` for
+   `1 ≤ h ≤ N` and `ε ∈ [0, 1]`, and `B(N, h, ε) < β` (`≤ β`) whenever
+   `scenarioSampleBound h ε β ≤ N`.
+6. **Hypergeometric scenario tail and binomial limit**:
+   `PaperLib.Optimization.hypergeomScenarioTail` defines
+   `G(M, N, h, k) = ∑ i ∈ Finset.range h, (k - 1 + i).choose i * (M - k - i).choose (N - i)`,
+   proving the hockey-stick / Chu–Vandermonde summation identity and asymptotic convergence
+   `G(M, N, h, k_M) / M.choose N → B(N, h, ε)` as `M → ∞` with `k_M / M → ε ∈ [0, 1]`.
 
 ## Main declarations
 
@@ -66,6 +78,27 @@ Reusable analytic and probabilistic calibration infrastructure for scenario opti
   `PaperLib.Optimization.scenarioPosteriorRisk_mono_right`,
   `PaperLib.Optimization.scenarioPosteriorRisk_anti_left`,
   `PaperLib.Optimization.scenarioPosteriorRisk_one_right`.
+- `PaperLib.Optimization.scenarioSampleBound`, `PaperLib.Optimization.scenarioSampleBound_def`,
+  `PaperLib.Optimization.scenarioSampleBound_one_right`,
+  `PaperLib.Optimization.scenarioBinomialTail_le_two_pow_mul_one_sub_half_pow`,
+  `PaperLib.Optimization.scenarioBinomialTail_le_exp`,
+  `PaperLib.Optimization.scenarioBinomialTail_lt_of_scenarioSampleBound_le`,
+  `PaperLib.Optimization.scenarioBinomialTail_le_of_scenarioSampleBound_le`.
+- `PaperLib.Optimization.hypergeomScenarioTail`, `PaperLib.Optimization.hypergeomScenarioTail_def`,
+  `PaperLib.Optimization.hypergeomScenarioTail_zero_right`,
+  `PaperLib.Optimization.hypergeomScenarioTail_eq_sum_Icc`,
+  `PaperLib.Optimization.tendsto_hypergeomScenarioTail_div_choose`.
+
+## References
+
+- M. C. Campi and S. Garatti, *The Exact Feasibility of Randomized Solutions of Uncertain Convex
+  Programs*, SIAM J. Optim. 19(3), 1211–1230 (2008), DOI: 10.1137/07069821x.
+- M. C. Campi and S. Garatti, *A Sampling-and-Discarding Approach to Chance-Constrained
+  Optimization: Feasibility and Optimality*, J. Optim. Theory Appl. 148, 257–280 (2010),
+  DOI: 10.1007/s10957-010-9754-6.
+* Qian Zhang, Apurv Shukla, Le Xie, *Efficient Scenario Generation for Chance-constrained
+  Economic Dispatch Considering Ambient Wind Conditions*, arXiv:2311.02250 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -853,4 +886,454 @@ theorem scenarioPosteriorRisk_four_two_five_sixteenths :
 
 end PosteriorRisk
 
+/-! ### 6. Explicit Chernoff-type sample-complexity bound -/
+
+section ChernoffSampleBound
+
+/-- Explicit upper bound `(2 / ε) * (d + log (1 / β))` on the number of scenarios required for
+`scenarioBinomialTail N d ε ≤ β`. -/
+@[expose] def scenarioSampleBound (d : ℕ) (ε β : ℝ) : ℝ :=
+  (2 / ε) * ((d : ℝ) + Real.log (1 / β))
+
+/-- Unfolded definition of `PaperLib.Optimization.scenarioSampleBound`. -/
+theorem scenarioSampleBound_def (d : ℕ) (ε β : ℝ) :
+    scenarioSampleBound d ε β = (2 / ε) * ((d : ℝ) + Real.log (1 / β)) :=
+  rfl
+
+/-- At `β = 1`, `scenarioSampleBound d ε 1 = (2 / ε) * d`. -/
+@[simp]
+theorem scenarioSampleBound_one_right (d : ℕ) (ε : ℝ) :
+    scenarioSampleBound d ε 1 = (2 / ε) * (d : ℝ) := by
+  simp [scenarioSampleBound_def]
+
+/-- Algebraic Chernoff-type upper bound `scenarioBinomialTail N d ε ≤ 2 ^ (d - 1) * (1 - ε / 2) ^ N`
+for `1 ≤ d ≤ N` and `ε ∈ [0, 1]`. -/
+theorem scenarioBinomialTail_le_two_pow_mul_one_sub_half_pow
+    {N d : ℕ} {ε : ℝ} (hd : 1 ≤ d) (hdN : d ≤ N) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) :
+    scenarioBinomialTail N d ε ≤ (2 : ℝ) ^ (d - 1) * (1 - ε / 2) ^ N := by
+  have hsub : 0 ≤ 1 - ε := sub_nonneg.mpr hε1
+  have hhalf : 0 ≤ ε / 2 := by linarith
+  rw [scenarioBinomialTail_def]
+  calc
+    ∑ i ∈ Finset.range d, (N.choose i : ℝ) * ε ^ i * (1 - ε) ^ (N - i)
+      ≤ ∑ i ∈ Finset.range d,
+          (2 : ℝ) ^ (d - 1) * ((N.choose i : ℝ) * (ε / 2) ^ i * (1 - ε) ^ (N - i)) := by
+        refine Finset.sum_le_sum fun i hi ↦ ?_
+        have hid : i ≤ d - 1 := by rw [Finset.mem_range] at hi; omega
+        have h2pow : (2 : ℝ) ^ i ≤ (2 : ℝ) ^ (d - 1) := pow_le_pow_right₀ (by norm_num) hid
+        have heps : ε ^ i ≤ (2 : ℝ) ^ (d - 1) * (ε / 2) ^ i := by
+          calc
+            ε ^ i = (2 : ℝ) ^ i * (ε / 2) ^ i := by rw [← mul_pow]; ring
+            _ ≤ (2 : ℝ) ^ (d - 1) * (ε / 2) ^ i :=
+              mul_le_mul_of_nonneg_right h2pow (pow_nonneg hhalf i)
+        have hmul := mul_le_mul_of_nonneg_right heps
+          (by positivity : 0 ≤ (N.choose i : ℝ) * (1 - ε) ^ (N - i))
+        linarith
+    _ = (2 : ℝ) ^ (d - 1) *
+          ∑ i ∈ Finset.range d, (N.choose i : ℝ) * (ε / 2) ^ i * (1 - ε) ^ (N - i) := by
+        rw [Finset.mul_sum]
+    _ ≤ (2 : ℝ) ^ (d - 1) *
+          ∑ i ∈ Finset.range (N + 1), (N.choose i : ℝ) * (ε / 2) ^ i * (1 - ε) ^ (N - i) := by
+        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+        exact Finset.sum_le_sum_of_subset_of_nonneg (N := ℝ)
+          (Finset.range_mono (Nat.le_succ_of_le hdN)) fun i _ _ ↦ by positivity
+    _ = (2 : ℝ) ^ (d - 1) * (1 - ε / 2) ^ N := by
+        congr 1
+        calc
+          ∑ i ∈ Finset.range (N + 1), (N.choose i : ℝ) * (ε / 2) ^ i * (1 - ε) ^ (N - i)
+            = ∑ i ∈ Finset.range (N + 1), (ε / 2) ^ i * (1 - ε) ^ (N - i) * (N.choose i : ℝ) :=
+              Finset.sum_congr rfl fun i _ ↦ by ring
+          _ = (ε / 2 + (1 - ε)) ^ N := (add_pow (ε / 2) (1 - ε) N).symm
+          _ = (1 - ε / 2) ^ N := by ring
+
+/-- Exponential Chernoff-type upper bound on `scenarioBinomialTail N d ε` for `1 ≤ d ≤ N` and
+`ε ∈ [0, 1]`. -/
+theorem scenarioBinomialTail_le_exp
+    {N d : ℕ} {ε : ℝ} (hd : 1 ≤ d) (hdN : d ≤ N) (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) :
+    scenarioBinomialTail N d ε ≤ Real.exp (((d - 1 : ℕ) : ℝ) * Real.log 2 - (N : ℝ) * ε / 2) := by
+  refine (scenarioBinomialTail_le_two_pow_mul_one_sub_half_pow hd hdN hε0 hε1).trans ?_
+  have hexp1 : 1 - ε / 2 ≤ Real.exp (-(ε / 2)) := by
+    simpa [sub_eq_add_neg, add_comm] using Real.add_one_le_exp (-(ε / 2))
+  have hpow : (1 - ε / 2) ^ N ≤ Real.exp (-(N : ℝ) * (ε / 2)) := by
+    calc
+      (1 - ε / 2) ^ N ≤ (Real.exp (-(ε / 2))) ^ N := pow_le_pow_left₀ (by linarith) hexp1 N
+      _ = Real.exp ((N : ℝ) * (-(ε / 2))) := (Real.exp_natCast_mul N (-(ε / 2))).symm
+      _ = Real.exp (-(N : ℝ) * (ε / 2)) := by ring_nf
+  have h2pow : (2 : ℝ) ^ (d - 1) = Real.exp (((d - 1 : ℕ) : ℝ) * Real.log 2) := by
+    rw [Real.exp_natCast_mul, Real.exp_log (by norm_num : (0 : ℝ) < 2)]
+  rw [h2pow]
+  refine (mul_le_mul_of_nonneg_left hpow (Real.exp_pos _).le).trans_eq ?_
+  rw [← Real.exp_add]
+  congr 1
+  ring
+
+/-- Strict sample-complexity bound `scenarioBinomialTail N d ε < β` when `1 ≤ d`,
+`ε, β ∈ (0, 1]`, and `scenarioSampleBound d ε β ≤ N`. -/
+theorem scenarioBinomialTail_lt_of_scenarioSampleBound_le
+    {N d : ℕ} {ε β : ℝ} (hd : 1 ≤ d) (hε0 : 0 < ε) (hε1 : ε ≤ 1)
+    (hβ0 : 0 < β) (hβ1 : β ≤ 1) (hN : scenarioSampleBound d ε β ≤ (N : ℝ)) :
+    scenarioBinomialTail N d ε < β := by
+  have hlogβ_nonneg : 0 ≤ Real.log (1 / β) :=
+    Real.log_nonneg (one_le_div hβ0 |>.mpr hβ1)
+  have hdN_real : (d : ℝ) ≤ (N : ℝ) := by
+    have h2 : (1 : ℝ) ≤ 2 / ε := by
+      rw [le_div_iff₀ hε0]
+      linarith
+    have hd_nonneg : (0 : ℝ) ≤ (d : ℝ) + Real.log (1 / β) := by positivity
+    calc
+      (d : ℝ) ≤ 1 * ((d : ℝ) + Real.log (1 / β)) := by linarith
+      _ ≤ (2 / ε) * ((d : ℝ) + Real.log (1 / β)) :=
+        mul_le_mul_of_nonneg_right h2 hd_nonneg
+      _ ≤ (N : ℝ) := hN
+  have hdN : d ≤ N := Nat.cast_le.mp hdN_real
+  refine (scenarioBinomialTail_le_exp hd hdN hε0.le hε1).trans_lt ?_
+  have hlog2 : Real.log 2 ≤ 1 := by
+    rw [Real.log_le_iff_le_exp (by norm_num)]
+    simpa [one_add_one_eq_two] using Real.add_one_le_exp (1 : ℝ)
+  have hd_sub : ((d - 1 : ℕ) : ℝ) = (d : ℝ) - 1 := by
+    rw [Nat.cast_sub hd, Nat.cast_one]
+  have hd_log : ((d - 1 : ℕ) : ℝ) * Real.log 2 < (d : ℝ) := by
+    have hnonneg : (0 : ℝ) ≤ ((d - 1 : ℕ) : ℝ) := Nat.cast_nonneg _
+    calc
+      ((d - 1 : ℕ) : ℝ) * Real.log 2 ≤ ((d - 1 : ℕ) : ℝ) * 1 :=
+        mul_le_mul_of_nonneg_left hlog2 hnonneg
+      _ = (d : ℝ) - 1 := by rw [mul_one, hd_sub]
+      _ < (d : ℝ) := by linarith
+  have hN_half : (d : ℝ) - Real.log β ≤ (N : ℝ) * ε / 2 := by
+    rw [scenarioSampleBound_def, one_div, Real.log_inv] at hN
+    have hmul := mul_le_mul_of_nonneg_right hN (by positivity : 0 ≤ ε / 2)
+    have hsimp : (2 / ε) * ((d : ℝ) + -Real.log β) * (ε / 2) = (d : ℝ) - Real.log β := by
+      field_simp [hε0.ne']
+      ring
+    linarith
+  have hexp_lt : ((d - 1 : ℕ) : ℝ) * Real.log 2 - (N : ℝ) * ε / 2 < Real.log β := by linarith
+  calc
+    Real.exp (((d - 1 : ℕ) : ℝ) * Real.log 2 - (N : ℝ) * ε / 2)
+      < Real.exp (Real.log β) := Real.exp_lt_exp.mpr hexp_lt
+    _ = β := Real.exp_log hβ0
+
+/-- Explicit sample-complexity guarantee `scenarioBinomialTail N d ε ≤ β` whenever `ε, β ∈ (0, 1]`
+and `scenarioSampleBound d ε β ≤ N`. -/
+theorem scenarioBinomialTail_le_of_scenarioSampleBound_le
+    {N d : ℕ} {ε β : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1)
+    (hβ0 : 0 < β) (hβ1 : β ≤ 1) (hN : scenarioSampleBound d ε β ≤ (N : ℝ)) :
+    scenarioBinomialTail N d ε ≤ β := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simp [hβ0.le]
+  · exact (scenarioBinomialTail_lt_of_scenarioSampleBound_le hd hε0 hε1 hβ0 hβ1 hN).le
+
+end ChernoffSampleBound
+
 end PaperLib.Optimization
+
+end -- noncomputable section
+
+namespace PaperLib.Optimization
+
+/-! ### 7. Hypergeometric scenario tail, Hockey-stick identity, and binomial limit -/
+
+section HypergeometricTail
+
+open Filter
+open scoped Topology
+
+/-- The hypergeometric scenario tail
+`∑ i ∈ range d, (k - 1 + i).choose i * (M - k - i).choose (N - i)` governing the finite-pool
+violation count on `M` scenarios when sampling `N` scenarios in dimension `d` at threshold `k`. -/
+@[expose] def hypergeomScenarioTail (M N d k : ℕ) : ℕ :=
+  ∑ i ∈ Finset.range d, (k - 1 + i).choose i * (M - k - i).choose (N - i)
+
+/-- Unfolded definition of `PaperLib.Optimization.hypergeomScenarioTail`. -/
+theorem hypergeomScenarioTail_def (M N d k : ℕ) :
+    hypergeomScenarioTail M N d k =
+      ∑ i ∈ Finset.range d, (k - 1 + i).choose i * (M - k - i).choose (N - i) :=
+  rfl
+
+/-- At support threshold `d = 0`, `hypergeomScenarioTail M N 0 k = 0`. -/
+@[simp]
+theorem hypergeomScenarioTail_zero_right (M N k : ℕ) :
+    hypergeomScenarioTail M N 0 k = 0 := by
+  simp [hypergeomScenarioTail_def]
+
+/-- One-step downward recurrence of `hypergeomScenarioTail` in the violation threshold `k`. -/
+private lemma hypergeomScenarioTail_step_k
+    {M N d k : ℕ} (hd : 1 ≤ d) (hdN : d ≤ N) (hk : 1 ≤ k) (hkMN : k + N ≤ M) :
+    hypergeomScenarioTail M N d k =
+      hypergeomScenarioTail M N d (k + 1) +
+        (k + d - 1).choose (d - 1) * (M - d - k).choose (N - d) := by
+  let u : ℕ → ℕ
+    | 0 => 0
+    | j + 1 => (k + j).choose j * (M - k - 1 - j).choose (N - 1 - j)
+  have h_step : ∀ i ∈ Finset.range d,
+      (k - 1 + i).choose i * (M - k - i).choose (N - i) + u i =
+        (k + 1 - 1 + i).choose i * (M - (k + 1) - i).choose (N - i) + u (i + 1) := by
+    intro i hi
+    rw [Finset.mem_range] at hi
+    rw [Nat.add_sub_cancel]
+    cases i with
+    | zero =>
+      simp only [u, Nat.add_zero, Nat.sub_zero, Nat.choose_zero_right, one_mul]
+      have hM : M - k = (M - k - 1) + 1 := by omega
+      have hN : N = (N - 1) + 1 := by omega
+      have hMk1 : M - (k + 1) = M - k - 1 := by omega
+      nth_rw 1 [hM]
+      nth_rw 1 [hN]
+      rw [Nat.choose_succ_succ', hMk1, ← hN, add_comm]
+    | succ j =>
+      simp only [u]
+      have hk1 : k - 1 + (j + 1) = k + j := by omega
+      have hM1 : M - k - (j + 1) = M - k - 1 - j := by omega
+      have hN1 : N - (j + 1) = N - 1 - j := by omega
+      have hM2 : M - (k + 1) - (j + 1) = M - k - 1 - (j + 1) := by omega
+      rw [hk1, hM1, hN1, hM2]
+      have hlhs :
+          (k + j).choose (j + 1) * (M - k - 1 - j).choose (N - 1 - j) +
+              (k + j).choose j * (M - k - 1 - j).choose (N - 1 - j) =
+            (k + (j + 1)).choose (j + 1) * (M - k - 1 - j).choose (N - 1 - j) := by
+        rw [← add_mul, add_comm ((k + j).choose (j + 1)), ← Nat.choose_succ_succ' (k + j) j]
+        ring_nf
+      have hrhs :
+          (k + (j + 1)).choose (j + 1) * (M - k - 1 - (j + 1)).choose (N - 1 - j) +
+              (k + (j + 1)).choose (j + 1) * (M - k - 1 - (j + 1)).choose (N - 1 - (j + 1)) =
+            (k + (j + 1)).choose (j + 1) * (M - k - 1 - j).choose (N - 1 - j) := by
+        rw [← mul_add]
+        congr 1
+        have hMa : M - k - 1 - j = (M - k - 1 - (j + 1)) + 1 := by omega
+        have hNa : N - 1 - j = (N - 1 - (j + 1)) + 1 := by omega
+        rw [hMa]
+        nth_rw 2 [hNa]
+        rw [Nat.choose_succ_succ', ← hNa, add_comm]
+      exact hlhs.trans hrhs.symm
+  have hsum := Finset.sum_congr rfl h_step
+  simp only [Finset.sum_add_distrib, ← hypergeomScenarioTail_def] at hsum
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hd
+  rw [Finset.sum_range_succ' u m, Finset.sum_range_succ (fun i ↦ u (i + 1)) m] at hsum
+  have hu0 : u 0 = 0 := rfl
+  have hud :
+      u (m + 1) =
+        (k + (m + 1) - 1).choose (m + 1 - 1) * (M - (m + 1) - k).choose (N - (m + 1)) := by
+    simp only [u, Nat.add_sub_cancel]
+    congr 2 <;> omega
+  rw [hu0, add_zero, hud] at hsum
+  omega
+
+/-- Hockey-stick / Chu--Vandermonde summation identity expressing `hypergeomScenarioTail M N d k`
+as `∑ r ∈ Icc k (M - N), (r + d - 1).choose (d - 1) * (M - d - r).choose (N - d)`. -/
+theorem hypergeomScenarioTail_eq_sum_Icc
+    {M N d k : ℕ} (hd : 1 ≤ d) (hdN : d ≤ N) (hNM : N ≤ M) (hk : 1 ≤ k) :
+    hypergeomScenarioTail M N d k =
+      ∑ r ∈ Finset.Icc k (M - N), (r + d - 1).choose (d - 1) * (M - d - r).choose (N - d) := by
+  suffices ∀ t k : ℕ, 1 ≤ k → M + 1 - N - k ≤ t →
+      hypergeomScenarioTail M N d k =
+        ∑ r ∈ Finset.Icc k (M - N), (r + d - 1).choose (d - 1) * (M - d - r).choose (N - d) by
+    exact this (M + 1 - N - k) k hk le_rfl
+  intro t
+  induction t with
+  | zero =>
+    intro k hk _
+    have hk_gt : M - N < k := (Nat.sub_lt_iff_lt_add hNM).mpr (by omega)
+    rw [Finset.Icc_eq_empty (by omega), Finset.sum_empty, hypergeomScenarioTail_def]
+    refine Finset.sum_eq_zero fun i hi ↦ ?_
+    rw [Finset.mem_range] at hi
+    have hlt : M - k - i < N - i := by omega
+    simp [Nat.choose_eq_zero_of_lt hlt]
+  | succ t ih =>
+    intro k hk htk
+    rcases lt_or_ge (M - N) k with hk_gt | hk_le
+    · rw [Finset.Icc_eq_empty (by omega), Finset.sum_empty, hypergeomScenarioTail_def]
+      refine Finset.sum_eq_zero fun i hi ↦ ?_
+      rw [Finset.mem_range] at hi
+      have hlt : M - k - i < N - i := by omega
+      simp [Nat.choose_eq_zero_of_lt hlt]
+    · have hkMN : k + N ≤ M := by
+        have := (Nat.le_sub_iff_add_le hNM).mp hk_le
+        omega
+      rw [hypergeomScenarioTail_step_k hd hdN hk hkMN,
+        ih (k + 1) (by omega) (by omega),
+        ← Finset.Ico_add_one_right_eq_Icc k (M - N),
+        ← Finset.Ico_add_one_right_eq_Icc (k + 1) (M - N),
+        Finset.sum_eq_sum_Ico_succ_bot (by omega : k < M - N + 1), add_comm]
+
+/-- Real falling-factorial representation `(r! : ℝ) * (n.choose r : ℝ) = ∏ j ∈ range r, (n - j)`. -/
+private lemma factorial_mul_choose_eq_prod_sub (n r : ℕ) :
+    (r.factorial : ℝ) * (n.choose r : ℝ) = ∏ j ∈ Finset.range r, ((n : ℝ) - (j : ℝ)) := by
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    rw [Finset.prod_range_succ, ← ih]
+    have h := Nat.choose_succ_right_eq n r
+    rcases lt_or_ge n r with hnr | hrn
+    · have h1 : n.choose r = 0 := Nat.choose_eq_zero_of_lt hnr
+      have h2 : n.choose (r + 1) = 0 := Nat.choose_eq_zero_of_lt (by omega)
+      simp [h1, h2]
+    · have hcast : ((n.choose (r + 1) * (r + 1) : ℕ) : ℝ) = ((n.choose r * (n - r) : ℕ) : ℝ) := by
+        exact_mod_cast h
+      push_cast [Nat.cast_sub hrn] at hcast
+      rw [Nat.factorial_succ]
+      push_cast
+      linear_combination (r.factorial : ℝ) * hcast
+
+/-- Finite-range product limit helper on `ℝ`. -/
+private lemma tendsto_prod_range {f : ℕ → ℕ → ℝ} {g : ℕ → ℝ} (r : ℕ)
+    (hf : ∀ j ∈ Finset.range r, Tendsto (fun M ↦ f j M) atTop (𝓝 (g j))) :
+    Tendsto (fun M ↦ ∏ j ∈ Finset.range r, f j M) atTop (𝓝 (∏ j ∈ Finset.range r, g j)) := by
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    simp only [Finset.prod_range_succ]
+    refine (ih fun j hj ↦ hf j (Finset.mem_range.mpr (by rw [Finset.mem_range] at hj; omega))).mul
+      (hf r (Finset.mem_range.mpr (Nat.lt_succ_self r)))
+
+/-- Finite-range sum limit helper on `ℝ`. -/
+private lemma tendsto_sum_range {f : ℕ → ℕ → ℝ} {g : ℕ → ℝ} (d : ℕ)
+    (hf : ∀ i ∈ Finset.range d, Tendsto (fun M ↦ f i M) atTop (𝓝 (g i))) :
+    Tendsto (fun M ↦ ∑ i ∈ Finset.range d, f i M) atTop (𝓝 (∑ i ∈ Finset.range d, g i)) := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    simp only [Finset.sum_range_succ]
+    refine (ih fun i hi ↦ hf i (Finset.mem_range.mpr (by rw [Finset.mem_range] at hi; omega))).add
+      (hf d (Finset.mem_range.mpr (Nat.lt_succ_self d)))
+
+/-- Normalized polynomial limit `(n M).choose r / M ^ r → c ^ r / r!` whenever `n M / M → c`. -/
+private lemma tendsto_choose_div_pow
+    {n : ℕ → ℕ} {c : ℝ} (r : ℕ)
+    (hn : Tendsto (fun M ↦ (n M : ℝ) / (M : ℝ)) atTop (𝓝 c)) :
+    Tendsto (fun M ↦ ((n M).choose r : ℝ) / (M : ℝ) ^ r) atTop
+      (𝓝 (c ^ r / (r.factorial : ℝ))) := by
+  have hprod :
+      Tendsto (fun M : ℕ ↦ (∏ j ∈ Finset.range r, ((n M : ℝ) / (M : ℝ) - (j : ℝ) / (M : ℝ))) /
+          (r.factorial : ℝ))
+        atTop (𝓝 ((∏ _j ∈ Finset.range r, (c - 0)) / (r.factorial : ℝ))) := by
+    refine Tendsto.div_const ?_ _
+    refine tendsto_prod_range r fun j _ ↦ hn.sub ?_
+    exact tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
+  simp only [sub_zero, Finset.prod_const, Finset.card_range] at hprod
+  refine hprod.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with M hM
+  have hM0 : (M : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hM.ne'
+  have hfac0 : (r.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero r)
+  have hprod_eq :
+      ∏ j ∈ Finset.range r, ((n M : ℝ) / (M : ℝ) - (j : ℝ) / (M : ℝ)) =
+        (∏ j ∈ Finset.range r, ((n M : ℝ) - (j : ℝ))) / (M : ℝ) ^ r := by
+    calc
+      ∏ j ∈ Finset.range r, ((n M : ℝ) / (M : ℝ) - (j : ℝ) / (M : ℝ))
+        = ∏ j ∈ Finset.range r, (((n M : ℝ) - (j : ℝ)) / (M : ℝ)) := by
+          refine Finset.prod_congr rfl fun j _ ↦ ?_
+          rw [sub_div]
+      _ = (∏ j ∈ Finset.range r, ((n M : ℝ) - (j : ℝ))) / ∏ _j ∈ Finset.range r, (M : ℝ) :=
+          Finset.prod_div_distrib _ _
+      _ = (∏ j ∈ Finset.range r, ((n M : ℝ) - (j : ℝ))) / (M : ℝ) ^ r := by
+          simp
+  rw [hprod_eq, ← factorial_mul_choose_eq_prod_sub]
+  field_simp [hM0, hfac0]
+
+/-- Limit `(M - k M - i : ℕ) / M → 1 - ε` under truncated natural subtraction when `ε ≤ 1`. -/
+private lemma tendsto_natSub_div_atTop
+    {k : ℕ → ℕ} {ε : ℝ} (hε1 : ε ≤ 1) (i : ℕ)
+    (hk_lim : Tendsto (fun M ↦ (k M : ℝ) / (M : ℝ)) atTop (𝓝 ε)) :
+    Tendsto (fun M : ℕ ↦ ((M - k M - i : ℕ) : ℝ) / (M : ℝ)) atTop (𝓝 (1 - ε)) := by
+  have h_in : Tendsto (fun M : ℕ ↦ 1 - (k M : ℝ) / (M : ℝ) - (i : ℝ) / (M : ℝ))
+      atTop (𝓝 (1 - ε - 0)) :=
+    (tendsto_const_nhds.sub hk_lim).sub
+      (tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop)
+  rw [sub_zero] at h_in
+  have h_max := h_in.max (tendsto_const_nhds (x := (0 : ℝ)))
+  rw [max_eq_left (sub_nonneg.mpr hε1)] at h_max
+  refine h_max.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with M hM0
+  have hM_pos : (0 : ℝ) < (M : ℝ) := Nat.cast_pos.mpr hM0
+  have hM_ne : (M : ℝ) ≠ 0 := hM_pos.ne'
+  rcases le_or_gt (k M + i) M with hle | hgt
+  · have hcast : ((M - k M - i : ℕ) : ℝ) = (M : ℝ) - (k M : ℝ) - (i : ℝ) := by
+      rw [Nat.sub_sub, Nat.cast_sub hle, Nat.cast_add]; ring
+    have hdiv : ((M : ℝ) - (k M : ℝ) - (i : ℝ)) / (M : ℝ) =
+        1 - (k M : ℝ) / (M : ℝ) - (i : ℝ) / (M : ℝ) := by field_simp [hM_ne]
+    have hnonneg : 0 ≤ 1 - (k M : ℝ) / (M : ℝ) - (i : ℝ) / (M : ℝ) := by
+      rw [← hdiv, ← hcast]; exact div_nonneg (Nat.cast_nonneg _) hM_pos.le
+    rw [hcast, hdiv, max_eq_left hnonneg]
+  · have hzero : M - k M - i = 0 := by omega
+    have hneg : 1 - (k M : ℝ) / (M : ℝ) - (i : ℝ) / (M : ℝ) ≤ 0 := by
+      have hlt_real : (M : ℝ) < (k M : ℝ) + (i : ℝ) := by exact_mod_cast hgt
+      have hdiv : 1 - (k M : ℝ) / (M : ℝ) - (i : ℝ) / (M : ℝ) =
+          ((M : ℝ) - ((k M : ℝ) + (i : ℝ))) / (M : ℝ) := by field_simp [hM_ne]; ring
+      rw [hdiv]
+      exact div_nonpos_of_nonpos_of_nonneg (by linarith) hM_pos.le
+    simp [hzero, max_eq_right hneg]
+
+/-- Asymptotic convergence `hypergeomScenarioTail M N d (k M) / M.choose N →
+scenarioBinomialTail N d ε` as `M → ∞` whenever `1 ≤ k M ≤ M` eventually and
+`k M / M → ε ∈ [0, 1]`. -/
+theorem tendsto_hypergeomScenarioTail_div_choose
+    {N d : ℕ} (hd : 1 ≤ d) (hdN : d ≤ N) {ε : ℝ} (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1)
+    {k : ℕ → ℕ} (hk1 : ∀ᶠ M in Filter.atTop, 1 ≤ k M ∧ k M ≤ M)
+    (hk_lim : Filter.Tendsto (fun M ↦ (k M : ℝ) / (M : ℝ)) Filter.atTop (𝓝 ε)) :
+    Filter.Tendsto
+      (fun M ↦ (hypergeomScenarioTail M N d (k M) : ℝ) / (M.choose N : ℝ))
+      Filter.atTop (𝓝 (scenarioBinomialTail N d ε)) := by
+  have hM_lim : Tendsto (fun M : ℕ ↦ (M.choose N : ℝ) / (M : ℝ) ^ N) atTop
+      (𝓝 (1 / (N.factorial : ℝ))) := by
+    simpa only [one_pow] using tendsto_choose_div_pow N
+      ((tendsto_const_nhds (x := (1 : ℝ))).congr' (by
+        filter_upwards [eventually_gt_atTop 0] with M hM
+        exact (div_self (Nat.cast_ne_zero.mpr hM.ne')).symm))
+  have hNfac_ne : (1 : ℝ) / (N.factorial : ℝ) ≠ 0 :=
+    one_div_ne_zero (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero N))
+  have hterm : ∀ i ∈ Finset.range d,
+      Tendsto (fun M : ℕ ↦
+        (((k M - 1 + i).choose i : ℝ) * ((M - k M - i).choose (N - i) : ℝ)) /
+          (M.choose N : ℝ))
+        atTop (𝓝 ((N.choose i : ℝ) * ε ^ i * (1 - ε) ^ (N - i))) := by
+    intro i hi
+    have hiN : i ≤ N := le_of_lt (lt_of_lt_of_le (Finset.mem_range.mp hi) hdN)
+    have ha : Tendsto (fun M : ℕ ↦ ((k M - 1 + i : ℕ) : ℝ) / (M : ℝ)) atTop (𝓝 ε) := by
+      have h_in : Tendsto (fun M : ℕ ↦ (k M : ℝ) / (M : ℝ) - 1 / (M : ℝ))
+          atTop (𝓝 (ε - 0)) :=
+        hk_lim.sub (tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop)
+      rw [sub_zero] at h_in
+      have h_max := (h_in.max (tendsto_const_nhds (x := (0 : ℝ)))).add
+        ((tendsto_const_nhds (x := (i : ℝ))).div_atTop tendsto_natCast_atTop_atTop)
+      rw [max_eq_left hε0, add_zero] at h_max
+      refine h_max.congr' ?_
+      filter_upwards [hk1, eventually_gt_atTop 0] with M hM1 hM0
+      have hM_pos : (0 : ℝ) < (M : ℝ) := Nat.cast_pos.mpr hM0
+      have hnonneg : 0 ≤ (k M : ℝ) / (M : ℝ) - 1 / (M : ℝ) := by
+        rw [← sub_div]
+        exact div_nonneg (sub_nonneg.mpr (Nat.one_le_cast.mpr hM1.1)) hM_pos.le
+      rw [max_eq_left hnonneg, Nat.cast_add, Nat.cast_sub hM1.1, Nat.cast_one]
+      field_simp [hM_pos.ne']
+    have hb := tendsto_natSub_div_atTop hε1 i hk_lim
+    have h_quot := ((tendsto_choose_div_pow i ha).mul (tendsto_choose_div_pow (N - i) hb)).div
+      hM_lim hNfac_ne
+    have h_target :
+        (ε ^ i / (i.factorial : ℝ) * ((1 - ε) ^ (N - i) / ((N - i).factorial : ℝ))) /
+            (1 / (N.factorial : ℝ)) =
+          (N.choose i : ℝ) * ε ^ i * (1 - ε) ^ (N - i) := by
+      have hi_fac : (i.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero i)
+      have hNi_fac : ((N - i).factorial : ℝ) ≠ 0 :=
+        Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (N - i))
+      have hN_fac : (N.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero N)
+      have hchoose : (N.choose i : ℝ) * (i.factorial : ℝ) * ((N - i).factorial : ℝ) =
+          (N.factorial : ℝ) := by exact_mod_cast Nat.choose_mul_factorial_mul_factorial hiN
+      field_simp [hi_fac, hNi_fac, hN_fac]
+      linear_combination ε ^ i * (1 - ε) ^ (N - i) * hchoose.symm
+    rw [h_target] at h_quot
+    refine h_quot.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with M hM0
+    have hM_ne : (M : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hM0.ne'
+    have hpow_eq : (M : ℝ) ^ i * (M : ℝ) ^ (N - i) = (M : ℝ) ^ N := by
+      rw [← pow_add, Nat.add_sub_of_le hiN]
+    change (((k M - 1 + i).choose i : ℝ) / (M : ℝ) ^ i *
+        (((M - k M - i).choose (N - i) : ℝ) / (M : ℝ) ^ (N - i))) /
+        ((M.choose N : ℝ) / (M : ℝ) ^ N) = _
+    rw [div_mul_div_comm, hpow_eq]
+    exact div_div_div_cancel_right₀ (pow_ne_zero N hM_ne) _ _
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hd
+  rw [scenarioBinomialTail_def]
+  refine (tendsto_sum_range (m + 1) hterm).congr fun M ↦ ?_
+  simp only [hypergeomScenarioTail_def, Nat.cast_sum, Nat.cast_mul, div_eq_mul_inv, Finset.sum_mul]
+
+end HypergeometricTail
+
+end PaperLib.Optimization
+

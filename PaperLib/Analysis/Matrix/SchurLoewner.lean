@@ -51,6 +51,11 @@ $2 \times 2$ non-vacuity and sharpness witnesses:
 - `Matrix.exists_schurComplement_strict_mono_fin_two`,
   `Matrix.exists_not_schurComplement_le_of_not_posDef_fin_two`,
   `Matrix.exists_not_schurComplement_le_of_singular_fin_two`.
+
+## References
+
+* Yeongjun Jang, *On the invariance of risk-sensitive LQR gain under input randomization*,
+  arXiv:2609.02363 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

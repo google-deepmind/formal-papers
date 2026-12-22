@@ -27,6 +27,12 @@ strength-2 codes:
 5. **Concrete witnesses**: `Matrix.ncard_butsonCode_sylvesterGenMatrix_three_two`,
    `Matrix.coveringRadius_butsonCode_sylvesterGenMatrix_three_two`, and
    `Matrix.coveringRadius_butsonCode_sylvesterGenMatrix_two_two`.
+
+## References
+
+* José Andrés Armario, Ronan Egan, Hadi Kharaghani, Padraig Ó Catháin, *A generalisation of bent
+  vectors for Butson Hadamard matrices*, arXiv:2412.16579 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -435,8 +441,8 @@ theorem isStrengthTwoCode_butsonCode_of_prime {n : Type*} [Fintype n] [Decidable
       Finset.sum_bij (fun k _ ↦ (k : ZMod q)) (fun _ _ ↦ Finset.mem_univ _)
         (fun k₁ _ k₂ _ hk ↦ Fin.ext (by
           have h1 := congrArg ZMod.val hk
-          rwa [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt k₁.2,
-            Nat.mod_eq_of_lt k₂.2] at h1))
+          rwa [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt k₁.isLt,
+            Nat.mod_eq_of_lt k₂.isLt] at h1))
         (fun d _ ↦ ⟨⟨d.val, ZMod.val_lt d⟩, Finset.mem_univ _, ZMod.natCast_zmod_val d⟩)
         (fun k _ ↦ by rw [Complex.zetaRoot_pow_nat_eq_stdAddChar]; simp)
     rw [heq, hsum_zmod]
@@ -771,18 +777,18 @@ private def finConsLinearEquiv (F α : Type*) [Semiring F] [AddCommMonoid α] [M
 
 private def finTwoMulEquiv (F : Type*) [Semiring F] (t : ℕ) :
     (Fin (2 * t) → F) ≃ₗ[F] (Fin t → F × F) where
-  toFun x i := (x ⟨2 * i.1, by omega⟩, x ⟨2 * i.1 + 1, by omega⟩)
-  invFun p j := if j.1 % 2 = 0 then (p ⟨j.1 / 2, Nat.div_lt_of_lt_mul j.2⟩).1
-    else (p ⟨j.1 / 2, Nat.div_lt_of_lt_mul j.2⟩).2
+  toFun x i := (x ⟨2 * i.val, by omega⟩, x ⟨2 * i.val + 1, by omega⟩)
+  invFun p j := if j.val % 2 = 0 then (p ⟨j.val / 2, Nat.div_lt_of_lt_mul j.isLt⟩).1
+    else (p ⟨j.val / 2, Nat.div_lt_of_lt_mul j.isLt⟩).2
   map_add' _ _ := by ext i <;> rfl
   map_smul' _ _ := by ext i <;> rfl
   left_inv x := by
-    ext j; by_cases h : j.1 % 2 = 0 <;>
+    ext j; by_cases h : j.val % 2 = 0 <;>
       [simp only [h, ↓reduceIte]; simp only [h, ↓reduceIte]] <;>
       exact congrArg x (Fin.ext (by dsimp; omega))
   right_inv p := by
-    ext i <;> simp [show (2 * i.1) % 2 = 0 by omega,
-      show (2 * i.1) / 2 = i.1 by omega, show (2 * i.1 + 1) / 2 = i.1 by omega]
+    ext i <;> simp [show (2 * i.val) % 2 = 0 by omega,
+      show (2 * i.val) / 2 = i.val by omega, show (2 * i.val + 1) / 2 = i.val by omega]
 
 private lemma linearMap_fin_pairs_eq {F : Type*} [CommRing F] {t : ℕ}
     (φ : (Fin t → F × F) →ₗ[F] F) :

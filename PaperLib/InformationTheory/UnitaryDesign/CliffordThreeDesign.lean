@@ -27,6 +27,12 @@ reduction on `k`-fold tensor powers, and the Webb--Zhu theorem that the multi-qu
 * `Matrix.commutant_clifford_three_le_span_tensorPermMatrix`,
   `Matrix.isUnitaryDesign_three_cliffordFinset`: the Webb--Zhu theorem proving that
   `Matrix.cliffordFinset ι` is a unitary `3`-design.
+
+## References
+
+* E. Onorati, J. Kitzinger, J. Helsen, M. Ioannou, A. H. Werner, et al., *Noise-mitigated
+  randomized measurements and self-calibrating shadow estimation*, arXiv:2403.04751 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,7 +146,7 @@ theorem haarTensorTwirl_tensorPermMatrix [Fintype d] (k : ℕ) (σ : Equiv.Perm 
       piKronecker (fun _ : Fin k ↦ (U : Matrix d d ℂ)) * tensorPermMatrix d k σ *
         (piKronecker (fun _ : Fin k ↦ (U : Matrix d d ℂ)))ᴴ) =
       fun _ : unitaryGroup d ℂ ↦ tensorPermMatrix d k σ :=
-    funext fun U ↦ unitary_piKronecker_conj_tensorPermMatrix k U.2 σ
+    funext fun U ↦ unitary_piKronecker_conj_tensorPermMatrix k U.property σ
   rw [hfun, integral_const, probReal_univ, one_smul]
 
 /-- The `k`-fold Haar twirl acts as the identity on the linear span of tensor permutation
@@ -299,19 +305,19 @@ private lemma commute_piKronecker_three {A : Matrix (Fin 3 → d) (Fin 3 → d) 
     have hspec : H = (U : Matrix d d ℂ) * D * (U : Matrix d d ℂ)ᴴ := by
       simpa [U, D, star_eq_conjTranspose, Unitary.conjStarAlgAut_apply] using hH.spectral_theorem
     have hpiH : piKronecker (fun _ : Fin 3 ↦ H) =
-        piKronecker (fun _ : Fin 3 ↦ U.1) * piKronecker (fun _ : Fin 3 ↦ D) *
-          piKronecker (fun _ : Fin 3 ↦ (U⁻¹ : unitaryGroup d ℂ).1) := by
+        piKronecker (fun _ : Fin 3 ↦ U.val) * piKronecker (fun _ : Fin 3 ↦ D) *
+          piKronecker (fun _ : Fin 3 ↦ (U⁻¹ : unitaryGroup d ℂ).val) := by
       rw [hspec, piKronecker_mul, piKronecker_mul]; simp_rw [coe_unitaryGroup_inv]
     have hD : piKronecker (fun _ : Fin 3 ↦ D) * A = A * piKronecker (fun _ : Fin 3 ↦ D) :=
       commute_piKronecker_diagonal_three hA (RCLike.ofReal ∘ hH.eigenvalues)
     rw [hpiH]
-    calc piKronecker (fun _ ↦ U.1) * piKronecker (fun _ ↦ D) * piKronecker (fun _ ↦ (U⁻¹).1) * A
-        = piKronecker (fun _ ↦ U.1) * (piKronecker (fun _ ↦ D) * A) *
-            piKronecker (fun _ ↦ (U⁻¹).1) := by simp only [Matrix.mul_assoc, hA U⁻¹]
-      _ = (piKronecker (fun _ ↦ U.1) * A) * piKronecker (fun _ ↦ D) *
-            piKronecker (fun _ ↦ (U⁻¹).1) := by rw [hD]; simp only [Matrix.mul_assoc]
-      _ = A * (piKronecker (fun _ ↦ U.1) * piKronecker (fun _ ↦ D) *
-            piKronecker (fun _ ↦ (U⁻¹).1)) := by rw [hA U]; simp only [Matrix.mul_assoc]
+    calc piKronecker (fun _ ↦ U.val) * piKronecker (fun _ ↦ D) * piKronecker (fun _ ↦ (U⁻¹).val) * A
+        = piKronecker (fun _ ↦ U.val) * (piKronecker (fun _ ↦ D) * A) *
+            piKronecker (fun _ ↦ (U⁻¹).val) := by simp only [Matrix.mul_assoc, hA U⁻¹]
+      _ = (piKronecker (fun _ ↦ U.val) * A) * piKronecker (fun _ ↦ D) *
+            piKronecker (fun _ ↦ (U⁻¹).val) := by rw [hD]; simp only [Matrix.mul_assoc]
+      _ = A * (piKronecker (fun _ ↦ U.val) * piKronecker (fun _ ↦ D) *
+            piKronecker (fun _ ↦ (U⁻¹).val)) := by rw [hA U]; simp only [Matrix.mul_assoc]
   let H₁ : Matrix d d ℂ := (2 : ℂ)⁻¹ • (M + Mᴴ)
   let H₂ : Matrix d d ℂ := (2 * Complex.I)⁻¹ • (M - Mᴴ)
   have hH₁ : H₁.IsHermitian := by
@@ -359,14 +365,14 @@ theorem haarTensorTwirl_three_mem_span_tensorPermMatrix
   set A := haarTensorTwirl 3 O
   have hA : ∀ U : unitaryGroup d ℂ, piKronecker (fun _ : Fin 3 ↦ (U : Matrix d d ℂ)) * A =
       A * piKronecker (fun _ : Fin 3 ↦ (U : Matrix d d ℂ)) := fun V ↦ by
-    have hU : (piKronecker (fun _ : Fin 3 ↦ V.1))ᴴ * piKronecker (fun _ : Fin 3 ↦ V.1) = 1 := by
+    have hU : (piKronecker (fun _ : Fin 3 ↦ V.val))ᴴ * piKronecker (fun _ : Fin 3 ↦ V.val) = 1 := by
       rw [piKronecker_conjTranspose, piKronecker_mul]
-      simp [show V.1ᴴ * V.1 = 1 from by
-        simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.2]
-    calc piKronecker (fun _ ↦ V.1) * A
-        = (piKronecker (fun _ ↦ V.1) * A * (piKronecker (fun _ ↦ V.1))ᴴ) *
-            piKronecker (fun _ ↦ V.1) := by simp only [Matrix.mul_assoc, hU, Matrix.mul_one]
-      _ = A * piKronecker (fun _ ↦ V.1) := by rw [unitary_piKronecker_conj_haarTensorTwirl]
+      simp [show V.valᴴ * V.val = 1 from by
+        simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.property]
+    calc piKronecker (fun _ ↦ V.val) * A
+        = (piKronecker (fun _ ↦ V.val) * A * (piKronecker (fun _ ↦ V.val))ᴴ) *
+            piKronecker (fun _ ↦ V.val) := by simp only [Matrix.mul_assoc, hU, Matrix.mul_one]
+      _ = A * piKronecker (fun _ ↦ V.val) := by rw [unitary_piKronecker_conj_haarTensorTwirl]
   let n := Fintype.card d; let e : d ≃ Fin n := Fintype.equivFin d
   let ek : (Fin 3 → d) ≃ (Fin 3 → Fin n) := Equiv.piCongrRight fun _ ↦ e
   let A' : Matrix (Fin 3 → Fin n) (Fin 3 → Fin n) ℂ := A.submatrix ek.symm ek.symm
@@ -400,8 +406,7 @@ theorem haarTensorTwirl_three_mem_span_tensorPermMatrix
     rw [map_smul]; congr 1; ext y z
     rw [LinearMap.toMatrix_apply, TauCeti.permTensorAction_tensorPowerBasis,
       b.repr_self, Finsupp.single_apply, tensorPermMatrix_apply]
-    simp only [show ((fun i ↦ z (σ.symm i)) = y) ↔ y = z ∘ (σ⁻¹ : Equiv.Perm (Fin 3)) from
-      ⟨fun h ↦ h.symm, fun h ↦ h.symm⟩]
+    exact if_congr Iff.rfl rfl rfl
   have hA_eq : A = ∑ σ : Equiv.Perm (Fin 3), a.coeff σ • tensorPermMatrix d 3 σ := by
     have hback := congrArg (fun X ↦ X.submatrix ek ek) hA'_eq
     rw [show A'.submatrix ek ek = A by ext y z; simp [A']] at hback
@@ -519,8 +524,8 @@ private def tripleCoeff (A : Matrix (Fin 3 → (ι → ZMod 2)) (Fin 3 → (ι �
 
 private def CliffordPairRel (v₁ v₂ v₁' v₂' : SymVec ι) : Prop :=
   ∃ U ∈ cliffordGroup ι,
-    (∃ s₁ : ℂ, s₁ ^ 2 = 1 ∧ U.1 * pauliH v₁ * U.1ᴴ = s₁ • pauliH v₁') ∧
-    (∃ s₂ : ℂ, s₂ ^ 2 = 1 ∧ U.1 * pauliH v₂ * U.1ᴴ = s₂ • pauliH v₂')
+    (∃ s₁ : ℂ, s₁ ^ 2 = 1 ∧ U.val * pauliH v₁ * U.valᴴ = s₁ • pauliH v₁') ∧
+    (∃ s₂ : ℂ, s₂ ^ 2 = 1 ∧ U.val * pauliH v₂ * U.valᴴ = s₂ • pauliH v₂')
 
 private lemma cliffordPairRel_refl (v₁ v₂ : SymVec ι) : CliffordPairRel v₁ v₂ v₁ v₂ :=
   ⟨1, one_mem _, ⟨1, one_pow 2, by simp⟩, ⟨1, one_pow 2, by simp⟩⟩
@@ -530,12 +535,12 @@ private lemma cliffordPairRel_trans {v₁ v₂ w₁ w₂ u₁ u₂ : SymVec ι}
     CliffordPairRel v₁ v₂ u₁ u₂ := by
   obtain ⟨U₁, hU₁, ⟨s₁, hs₁, h₁a⟩, ⟨s₂, hs₂, h₁b⟩⟩ := h1
   obtain ⟨U₂, hU₂, ⟨t₁, ht₁, h₂a⟩, ⟨t₂, ht₂, h₂b⟩⟩ := h2
-  have hcomp : ∀ {v w u : SymVec ι} {s t : ℂ}, U₁.1 * pauliH v * U₁.1ᴴ = s • pauliH w →
-      U₂.1 * pauliH w * U₂.1ᴴ = t • pauliH u →
-      (U₂ * U₁).1 * pauliH v * (U₂ * U₁).1ᴴ = (s * t) • pauliH u := by
+  have hcomp : ∀ {v w u : SymVec ι} {s t : ℂ}, U₁.val * pauliH v * U₁.valᴴ = s • pauliH w →
+      U₂.val * pauliH w * U₂.valᴴ = t • pauliH u →
+      (U₂ * U₁).val * pauliH v * (U₂ * U₁).valᴴ = (s * t) • pauliH u := by
     intro v w u s t ha hb
-    calc (U₂ * U₁).1 * pauliH v * (U₂ * U₁).1ᴴ
-        = U₂.1 * (U₁.1 * pauliH v * U₁.1ᴴ) * U₂.1ᴴ := by
+    calc (U₂ * U₁).val * pauliH v * (U₂ * U₁).valᴴ
+        = U₂.val * (U₁.val * pauliH v * U₁.valᴴ) * U₂.valᴴ := by
           simp only [Submonoid.coe_mul, conjTranspose_mul, Matrix.mul_assoc]
       _ = (s * t) • pauliH u := by
           rw [ha, Matrix.mul_smul, Matrix.smul_mul, hb, smul_smul]
@@ -546,16 +551,17 @@ private lemma cliffordPairRel_trans {v₁ v₂ w₁ w₂ u₁ u₂ : SymVec ι}
 private lemma cliffordPairRel_symm {v₁ v₂ w₁ w₂ : SymVec ι}
     (h : CliffordPairRel v₁ v₂ w₁ w₂) : CliffordPairRel w₁ w₂ v₁ v₂ := by
   obtain ⟨U, hU, ⟨s₁, hs₁, h₁⟩, ⟨s₂, hs₂, h₂⟩⟩ := h
-  have hU1 : U.1ᴴ * U.1 = 1 := by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+  have hU1 : U.valᴴ * U.val = 1 := by
+      simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   have hconj : ∀ {v w : SymVec ι} {s : ℂ}, s ^ 2 = 1 →
-      U.1 * pauliH v * U.1ᴴ = s • pauliH w → (U⁻¹).1 * pauliH w * (U⁻¹).1ᴴ = s • pauliH v :=
+      U.val * pauliH v * U.valᴴ = s • pauliH w → (U⁻¹).val * pauliH w * (U⁻¹).valᴴ = s • pauliH v :=
     fun {v w s} hs heq ↦ by
       rw [coe_unitaryGroup_inv, conjTranspose_conjTranspose]
-      have hmul := congrArg (fun M ↦ s • (U.1ᴴ * M * U.1)) heq
+      have hmul := congrArg (fun M ↦ s • (U.valᴴ * M * U.val)) heq
       simp only [Matrix.mul_smul, Matrix.smul_mul, smul_smul,
         show s * s = 1 from by rw [← sq]; exact hs, one_smul] at hmul
-      rw [show U.1ᴴ * (U.1 * pauliH v * U.1ᴴ) * U.1 = pauliH v by
-        calc _ = (U.1ᴴ * U.1) * pauliH v * (U.1ᴴ * U.1) := by simp only [Matrix.mul_assoc]
+      rw [show U.valᴴ * (U.val * pauliH v * U.valᴴ) * U.val = pauliH v by
+        calc _ = (U.valᴴ * U.val) * pauliH v * (U.valᴴ * U.val) := by simp only [Matrix.mul_assoc]
           _ = pauliH v := by rw [hU1, Matrix.one_mul, Matrix.mul_one]] at hmul
       exact hmul.symm
   exact ⟨U⁻¹, inv_mem hU, ⟨s₁, hs₁, hconj hs₁ h₁⟩, ⟨s₂, hs₂, hconj hs₂ h₂⟩⟩
@@ -564,7 +570,8 @@ private lemma cliffordPairRel_preserves_pairing {v₁ v₂ v₁' v₂' : SymVec 
     (h : CliffordPairRel v₁ v₂ v₁' v₂') :
     symplecticPairing v₁'.1 v₁'.2 v₂'.1 v₂'.2 = symplecticPairing v₁.1 v₁.2 v₂.1 v₂.2 := by
   obtain ⟨U, _, ⟨s₁, hs₁, h₁⟩, ⟨s₂, hs₂, h₂⟩⟩ := h
-  have hU1 : U.1ᴴ * U.1 = 1 := by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+  have hU1 : U.valᴴ * U.val = 1 := by
+      simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   have hcomm : ∀ a b : SymVec ι, pauliH a * pauliH b =
       (-1 : ℂ) ^ (symplecticPairing a.1 a.2 b.1 b.2).val • (pauliH b * pauliH a) := fun a b ↦ by
     dsimp [pauliH]; rw [pauliHermOp_eq_smul_pauliOp, pauliHermOp_eq_smul_pauliOp,
@@ -573,7 +580,7 @@ private lemma cliffordPairRel_preserves_pairing {v₁ v₂ v₁' v₂' : SymVec 
   have hl : (s₁ * s₂) • (pauliH v₁' * pauliH v₂') =
       (-1 : ℂ) ^ (symplecticPairing v₁.1 v₁.2 v₂.1 v₂.2).val •
         ((s₁ * s₂) • (pauliH v₂' * pauliH v₁')) := by
-    calc (s₁ * s₂) • (pauliH v₁' * pauliH v₂') = U.1 * (pauliH v₁ * pauliH v₂) * U.1ᴴ := by
+    calc (s₁ * s₂) • (pauliH v₁' * pauliH v₂') = U.val * (pauliH v₁ * pauliH v₂) * U.valᴴ := by
           rw [conj_mul_conj hU1, h₁, h₂, smul_mul_smul_comm]
       _ = (-1 : ℂ) ^ (symplecticPairing v₁.1 v₁.2 v₂.1 v₂.2).val •
             ((s₁ * s₂) • (pauliH v₂' * pauliH v₁')) := by
@@ -606,19 +613,20 @@ private lemma tripleCoeff_eq_of_cliffordPairRel
     {v₁ v₂ v₁' v₂' : SymVec ι} (hrel : CliffordPairRel v₁ v₂ v₁' v₂') :
     tripleCoeff A v₁' v₂' = tripleCoeff A v₁ v₂ := by
   obtain ⟨U, hU, ⟨s₁, hs₁, h₁⟩, ⟨s₂, hs₂, h₂⟩⟩ := hrel
-  have hU1 : U.1ᴴ * U.1 = 1 := by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
-  have h₃ : U.1 * pauliH (v₁ + v₂) * U.1ᴴ =
+  have hU1 : U.valᴴ * U.val = 1 := by
+      simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
+  have h₃ : U.val * pauliH (v₁ + v₂) * U.valᴴ =
       (s₁ * s₂ * hermMulPhase v₁' v₂' * (hermMulPhase v₁ v₂)⁻¹) • pauliH (v₁' + v₂') := by
-    have hprod : U.1 * (pauliH v₁ * pauliH v₂) * U.1ᴴ =
+    have hprod : U.val * (pauliH v₁ * pauliH v₂) * U.valᴴ =
         (s₁ * s₂ * hermMulPhase v₁' v₂') • pauliH (v₁' + v₂') := by
       rw [conj_mul_conj hU1, h₁, h₂, smul_mul_smul_comm, pauliH_mul, smul_smul]
     rw [pauliH_mul, Matrix.mul_smul, Matrix.smul_mul] at hprod
     have hinv := congrArg ((hermMulPhase v₁ v₂)⁻¹ • ·) hprod
     rw [smul_smul, inv_mul_cancel₀ (hermMulPhase_ne_zero v₁ v₂), one_smul, smul_smul] at hinv
     rw [hinv, mul_comm (hermMulPhase v₁ v₂)⁻¹]
-  have hUmem : U.1 ∈ cliffordFinset ι := by
+  have hUmem : U.val ∈ cliffordFinset ι := by
     rw [cliffordFinset_def, mem_subgroupFinset]; exact ⟨U, hU, rfl⟩
-  set UK := piKronecker (fun _ : Fin 3 ↦ U.1)
+  set UK := piKronecker (fun _ : Fin 3 ↦ U.val)
   have hUK : UKᴴ * UK = 1 := by
     dsimp [UK]; rw [piKronecker_conjTranspose, piKronecker_mul]; simp [hU1]
   have hconjT : UK * pauliTriple ![v₁, v₂, v₁ + v₂] * UKᴴ =
@@ -634,7 +642,7 @@ private lemma tripleCoeff_eq_of_cliffordPairRel
   rw [show (pauliTriple ![v₁, v₂, v₁ + v₂] * A).trace =
       (hermMulPhase v₁' v₂' * (hermMulPhase v₁ v₂)⁻¹) *
         (pauliTriple ![v₁', v₂', v₁' + v₂'] * A).trace by
-    rw [← trace_conj_eq hUK, conj_mul_conj hUK, hconjT, hA U.1 hUmem, Matrix.smul_mul,
+    rw [← trace_conj_eq hUK, conj_mul_conj hUK, hconjT, hA U.val hUmem, Matrix.smul_mul,
       trace_smul, smul_eq_mul]]
   field_simp [hermMulPhase_ne_zero v₁ v₂]
 
@@ -936,9 +944,9 @@ private lemma cliffordPairRel_symplectic_zero {i₀ i₁ : ι} (h01 : i₀ ≠ i
     CliffordPairRel v₁ v₂ (Pi.single i₀ 1, 0) (Pi.single i₁ 1, 0) := by
   obtain ⟨U₀, hU₀, _, ⟨s₁, hs₁, hU₀_v₁⟩⟩ := cliffordPairRel_reduce_single (i₀ := i₀) hv₁
   obtain ⟨s₂, a₂, b₂, hs₂, hU₀_v₂⟩ := cliffordGroup_conj_pauliHermOp hU₀ v₂.1 v₂.2
-  have hU₀_v₂' : U₀.1 * pauliH v₂ * U₀.1ᴴ = s₂ • pauliH (a₂, b₂) := hU₀_v₂
-  have hU1 : U₀.1ᴴ * U₀.1 = 1 := by
-    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U₀.2
+  have hU₀_v₂' : U₀.val * pauliH v₂ * U₀.valᴴ = s₂ • pauliH (a₂, b₂) := hU₀_v₂
+  have hU1 : U₀.valᴴ * U₀.val = 1 := by
+    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U₀.property
   let e₀ : SymVec ι := (Pi.single i₀ 1, 0); let S : Finset ι := Finset.univ.erase i₀
   have hrel0 : CliffordPairRel v₁ v₂ e₀ (a₂, b₂) :=
     ⟨U₀, hU₀, ⟨s₁, hs₁, hU₀_v₁⟩, ⟨s₂, hs₂, hU₀_v₂'⟩⟩
@@ -1127,7 +1135,7 @@ private lemma finrank_span_tensorPermMatrix_three_ge_five {d : Type*} [Fintype d
 private lemma finrank_span_tensorPermMatrix_three_ge_six {d : Type*} [Fintype d] [DecidableEq d]
     (hd : 3 ≤ Fintype.card d) :
     6 ≤ Module.finrank ℂ (Submodule.span ℂ (Set.range (tensorPermMatrix d 3))) := by
-  let x : Fin 3 → d := fun r ↦ (Fintype.equivFin d).symm ⟨r.1, by omega⟩
+  let x : Fin 3 → d := fun r ↦ (Fintype.equivFin d).symm ⟨r.val, by omega⟩
   have hx_inj : Function.Injective x := fun r₁ r₂ h ↦
     Fin.ext (by simpa [Fin.ext_iff] using (Fintype.equivFin d).symm.injective h)
   have hli : LinearIndependent ℂ (tensorPermMatrix d 3) := by
@@ -1214,7 +1222,7 @@ theorem commutant_clifford_three_le_span_tensorPermMatrix
     refine Submodule.eq_of_le_of_finrank_eq hle (le_antisymm (Submodule.finrank_mono hle) ?_)
     by_cases hc1 : Fintype.card ι = 1
     · have hcomm_le : Comm ≤
-          Submodule.span ℂ (Set.range fun m : {m : Fin 6 // m ≠ 4} ↦ orbitSum m.1) := by
+          Submodule.span ℂ (Set.range fun m : {m : Fin 6 // m ≠ 4} ↦ orbitSum m.val) := by
         intro M hM; obtain ⟨c, rfl⟩ := hdecomp M hM
         have h4 : orbitSum 4 = 0 := by
           dsimp [orbitSum]; rw [Finset.filter_eq_empty_iff.mpr fun p _ ↦
@@ -1251,20 +1259,20 @@ theorem isUnitaryDesign_three_cliffordFinset (ι : Type*) [Fintype ι] [Decidabl
   rw [cliffordFinset_def] at hU; obtain ⟨W, hW, rfl⟩ := (mem_subgroupFinset _ _ U).mp hU
   rw [empiricalTensorTwirl_def, cliffordFinset_def, Matrix.mul_smul, Matrix.smul_mul,
     Matrix.mul_sum, Matrix.sum_mul]; congr 1
-  refine Finset.sum_bij (fun V _ ↦ W.1 * V)
+  refine Finset.sum_bij (fun V _ ↦ W.val * V)
     (fun V hV ↦ by
       obtain ⟨V', hV', rfl⟩ := (mem_subgroupFinset _ _ V).mp hV
       exact (mem_subgroupFinset _ _ _).mpr ⟨W * V', mul_mem hW hV', rfl⟩)
     (fun V₁ _ V₂ _ heq ↦ by
-      have hW1 : W.1ᴴ * W.1 = 1 := by
-        simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp W.2
-      calc V₁ = W.1ᴴ * (W.1 * V₁) := by rw [← Matrix.mul_assoc, hW1, Matrix.one_mul]
+      have hW1 : W.valᴴ * W.val = 1 := by
+        simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp W.property
+      calc V₁ = W.valᴴ * (W.val * V₁) := by rw [← Matrix.mul_assoc, hW1, Matrix.one_mul]
         _ = V₂ := by rw [heq, ← Matrix.mul_assoc, hW1, Matrix.one_mul])
     (fun V hV ↦ by
       obtain ⟨V', hV', rfl⟩ := (mem_subgroupFinset _ _ V).mp hV
-      refine ⟨(W⁻¹ * V').1,
+      refine ⟨(W⁻¹ * V').val,
         (mem_subgroupFinset _ _ _).mpr ⟨W⁻¹ * V', mul_mem (inv_mem hW) hV', rfl⟩, ?_⟩
-      change W.1 * ((W⁻¹).1 * V'.1) = V'.1
+      change W.val * ((W⁻¹).val * V'.val) = V'.val
       rw [← Matrix.mul_assoc, ← Submonoid.coe_mul, mul_inv_cancel, Submonoid.coe_one,
         Matrix.one_mul])
     (fun V _ ↦ by

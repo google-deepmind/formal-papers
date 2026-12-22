@@ -41,6 +41,11 @@ strict trivialization of discrete fibrations over codiscrete groupoids.
   `CategoryTheory.exists_strict_iso_discrete_prod_codiscrete`: discrete fibration structure of
   `Prod.snd (Discrete X) C`, fiber transport, equicardinality, and strict trivialization over
   `Codiscrete A` and `ULiftHom.{w} (Codiscrete A)`, with `[Nontrivial]` witnesses.
+
+## References
+
+* Fabrizio Genovese, Fosco Loregian, Caterina Puca, *Fibrational linguistics: First concepts*,
+  arXiv:2201.01136 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -158,8 +163,8 @@ sending `X` to `{ e : E // p.obj e = X.unop }` and `u : X ⟶ Y` to unique-lift 
 noncomputable def fiberPresheaf : Cᵒᵖ ⥤ Type u₂ where
   obj X := { e : E // p.obj e = X.unop }
   map u := ↾fun s ↦
-    ⟨IsDiscreteFibration.liftObj p s.1 (u.unop ≫ eqToHom s.2.symm),
-     IsDiscreteFibration.liftObj_proj p s.1 (u.unop ≫ eqToHom s.2.symm)⟩
+    ⟨IsDiscreteFibration.liftObj p s.val (u.unop ≫ eqToHom s.property.symm),
+     IsDiscreteFibration.liftObj_proj p s.val (u.unop ≫ eqToHom s.property.symm)⟩
   map_id X := by rcases X with ⟨c⟩; ext ⟨e, he⟩; change p.obj e = c at he; subst he; simp
   map_comp {X _ _} u v := by
     rcases X with ⟨c⟩; ext ⟨e, he⟩; change p.obj e = c at he; subst he
@@ -169,8 +174,8 @@ lemma fiberPresheaf_def :
     p.fiberPresheaf =
       { obj := fun X ↦ { e : E // p.obj e = X.unop }
         map := fun u ↦ ↾fun s ↦
-          ⟨IsDiscreteFibration.liftObj p s.1 (u.unop ≫ eqToHom s.2.symm),
-           IsDiscreteFibration.liftObj_proj p s.1 (u.unop ≫ eqToHom s.2.symm)⟩
+          ⟨IsDiscreteFibration.liftObj p s.val (u.unop ≫ eqToHom s.property.symm),
+           IsDiscreteFibration.liftObj_proj p s.val (u.unop ≫ eqToHom s.property.symm)⟩
         map_id := p.fiberPresheaf.map_id, map_comp := p.fiberPresheaf.map_comp } := rfl
 
 @[simp, grind =] lemma fiberPresheaf_obj (X : Cᵒᵖ) :
@@ -178,23 +183,23 @@ lemma fiberPresheaf_def :
 
 @[simp, grind =] lemma fiberPresheaf_map_apply_val {X Y : Cᵒᵖ} (u : X ⟶ Y)
     (s : { e : E // p.obj e = X.unop }) :
-    (dsimp% p.fiberPresheaf.map u s).1 =
-      IsDiscreteFibration.liftObj p s.1 (u.unop ≫ eqToHom s.2.symm) := rfl
+    (dsimp% p.fiberPresheaf.map u s).val =
+      IsDiscreteFibration.liftObj p s.val (u.unop ≫ eqToHom s.property.symm) := rfl
 
 /-- Canonical bijection between `p.Fiber c` and `p.fiberPresheaf.obj (Opposite.op c)`. -/
 def fiberEquivFiberPresheafObj (c : C) : p.Fiber c ≃ p.fiberPresheaf.obj (Opposite.op c) :=
-  ⟨fun s ↦ ⟨s.1, s.2⟩, fun s ↦ ⟨s.1, s.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  ⟨fun s ↦ ⟨s.val, s.property⟩, fun s ↦ ⟨s.val, s.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 lemma fiberEquivFiberPresheafObj_def (c : C) :
     p.fiberEquivFiberPresheafObj c =
-      ⟨fun s ↦ ⟨s.1, s.2⟩, fun s ↦ ⟨s.1, s.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩ := rfl
+      ⟨fun s ↦ ⟨s.val, s.property⟩, fun s ↦ ⟨s.val, s.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩ := rfl
 
 @[simp, grind =] lemma fiberEquivFiberPresheafObj_apply_val (c : C) (s : p.Fiber c) :
-    (dsimp% p.fiberEquivFiberPresheafObj c s).1 = s.1 := rfl
+    (dsimp% p.fiberEquivFiberPresheafObj c s).val = s.val := rfl
 
 @[simp, grind =] lemma fiberEquivFiberPresheafObj_symm_apply_val (c : C)
     (s : { e : E // p.obj e = c }) :
-    (dsimp% (p.fiberEquivFiberPresheafObj c).symm s).1 = s.1 := rfl
+    (dsimp% (p.fiberEquivFiberPresheafObj c).symm s).val = s.val := rfl
 
 lemma fiberPresheaf_map_id_apply (X : Cᵒᵖ) (s : { e : E // p.obj e = X.unop }) :
     p.fiberPresheaf.map (𝟙 X) s = s := ConcreteCategory.congr_hom (p.fiberPresheaf.map_id X) s
@@ -235,7 +240,7 @@ p`). -/
 noncomputable def fiberPresheafMap {F : Type u₂} [Category.{v₃} F] {p : E ⥤ C} {q : F ⥤ C}
     [p.IsDiscreteFibration] [q.IsDiscreteFibration]
     (H : E ⥤ F) (hH : H ⋙ q = p) : p.fiberPresheaf ⟶ q.fiberPresheaf where
-  app _ := ↾fun s ↦ ⟨H.obj s.1, (Functor.congr_obj hH s.1).trans s.2⟩
+  app _ := ↾fun s ↦ ⟨H.obj s.val, (Functor.congr_obj hH s.val).trans s.property⟩
   naturality {X Y} u := by
     rcases X with ⟨c'⟩; ext ⟨e', he'⟩; change p.obj e' = c' at he'; subst he'
     let f : Y.unop ⟶ p.obj e' := u.unop
@@ -255,13 +260,13 @@ noncomputable def fiberPresheafMap {F : Type u₂} [Category.{v₃} F] {p : E �
 lemma fiberPresheafMap_def {F : Type u₂} [Category.{v₃} F] {p : E ⥤ C} {q : F ⥤ C}
     [p.IsDiscreteFibration] [q.IsDiscreteFibration] (H : E ⥤ F) (hH : H ⋙ q = p) :
     fiberPresheafMap H hH =
-      { app := fun _ ↦ ↾fun s ↦ ⟨H.obj s.1, (Functor.congr_obj hH s.1).trans s.2⟩
+      { app := fun _ ↦ ↾fun s ↦ ⟨H.obj s.val, (Functor.congr_obj hH s.val).trans s.property⟩
         naturality := (fiberPresheafMap H hH).naturality } := rfl
 
 @[simp, grind =] lemma fiberPresheafMap_app_apply_val {F : Type u₂} [Category.{v₃} F]
     {p : E ⥤ C} {q : F ⥤ C} [p.IsDiscreteFibration] [q.IsDiscreteFibration]
     (H : E ⥤ F) (hH : H ⋙ q = p) (X : Cᵒᵖ) (s : { e : E // p.obj e = X.unop }) :
-    (dsimp% (fiberPresheafMap H hH).app X s).1 = H.obj s.1 := rfl
+    (dsimp% (fiberPresheafMap H hH).app X s).val = H.obj s.val := rfl
 
 /-- Applying `Functor.fiberPresheafMap` to `𝟭 E` yields `𝟙 p.fiberPresheaf`. -/
 @[simp, grind =] theorem fiberPresheafMap_id (p : E ⥤ C) [p.IsDiscreteFibration]
@@ -325,8 +330,9 @@ lemma equivElementsOp_def :
 
 private lemma eval_fiberPresheaf_π_map {X Y : Cᵒᵖ} (u : X ⟶ Y)
     (s : { z : W.CoElements // z.pt = X.unop }) :
-    W.map (eqToHom ((π W).fiberPresheaf.map u s).2.symm).op ((π W).fiberPresheaf.map u s).1.val =
-      W.map u (W.map (eqToHom s.2.symm).op s.1.val) := by
+    W.map (eqToHom ((π W).fiberPresheaf.map u s).property.symm).op
+        ((π W).fiberPresheaf.map u s).val.val =
+      W.map u (W.map (eqToHom s.property.symm).op s.val.val) := by
   rcases X with ⟨c'⟩; rcases s with ⟨z, hz⟩; change z.pt = c' at hz; subst hz
   let f : Y.unop ⟶ z.pt := u.unop
   let φ : (⟨Y.unop, W.map f.op z.val⟩ : W.CoElements) ⟶ z := homMk f rfl
@@ -339,7 +345,7 @@ private lemma eval_fiberPresheaf_π_map {X Y : Cᵒᵖ} (u : X ⟶ Y)
 /-- Natural isomorphism `(π W).fiberPresheaf ≅ W ⋙ uliftFunctor.{u₁}` in arbitrary universes. -/
 noncomputable def fiberPresheafπIsoULift : (π W).fiberPresheaf ≅ W ⋙ uliftFunctor.{u₁} :=
   NatIso.ofComponents
-    (fun X ↦ Equiv.toIso ⟨fun s ↦ ULift.up (W.map (eqToHom s.2.symm).op s.1.val),
+    (fun X ↦ Equiv.toIso ⟨fun s ↦ ULift.up (W.map (eqToHom s.property.symm).op s.val.val),
       fun v ↦ ⟨⟨X.unop, v.down⟩, rfl⟩,
       fun ⟨⟨c', v⟩, hX⟩ ↦ by rcases X with ⟨c⟩; change c' = c at hX; subst hX; simp,
       fun ⟨v⟩ ↦ by simp⟩)
@@ -348,7 +354,7 @@ noncomputable def fiberPresheafπIsoULift : (π W).fiberPresheaf ≅ W ⋙ ulift
 @[simp, grind =] lemma fiberPresheafπIsoULift_hom_app_apply (X : Cᵒᵖ)
     (s : { z : W.CoElements // z.pt = X.unop }) :
     (dsimp% (fiberPresheafπIsoULift W).hom.app X s) =
-      ULift.up (W.map (eqToHom s.2.symm).op s.1.val) := rfl
+      ULift.up (W.map (eqToHom s.property.symm).op s.val.val) := rfl
 
 @[simp, grind =] lemma fiberPresheafπIsoULift_inv_app_apply (X : Cᵒᵖ) (v : ULift.{u₁} (W.obj X)) :
     (dsimp% (fiberPresheafπIsoULift W).inv.app X v) = ⟨⟨X.unop, v.down⟩, rfl⟩ := rfl
@@ -362,13 +368,14 @@ evaluation along `(eqToHom s.2.symm).op`. -/
 @[simps! hom_app inv_app]
 noncomputable def fiberPresheafπIso : (π W).fiberPresheaf ≅ W :=
   NatIso.ofComponents
-    (fun X ↦ Equiv.toIso ⟨fun s ↦ W.map (eqToHom s.2.symm).op s.1.val, fun v ↦ ⟨⟨X.unop, v⟩, rfl⟩,
+    (fun X ↦ Equiv.toIso ⟨fun s ↦ W.map
+        (eqToHom s.property.symm).op s.val.val, fun v ↦ ⟨⟨X.unop, v⟩, rfl⟩,
       fun ⟨⟨c', v⟩, hX⟩ ↦ by rcases X with ⟨c⟩; change c' = c at hX; subst hX; simp,
       fun _ ↦ by simp⟩)
     (fun u ↦ by ext s; exact eval_fiberPresheaf_π_map W u s)
 
 lemma fiberPresheafπIso_def (X : Cᵒᵖ) (s : { z : W.CoElements // z.pt = X.unop }) :
-    (dsimp% (fiberPresheafπIso W).hom.app X s) = W.map (eqToHom s.2.symm).op s.1.val := rfl
+    (dsimp% (fiberPresheafπIso W).hom.app X s) = W.map (eqToHom s.property.symm).op s.val.val := rfl
 
 @[grind =] lemma fiberPresheafπIso_hom_app_mk (X : Cᵒᵖ) (v : W.obj X) :
     (fiberPresheafπIso W).hom.app X ⟨⟨X.unop, v⟩, rfl⟩ = v := by simp
@@ -404,18 +411,18 @@ lemma toCoElementsFiberPresheaf_def : p.toCoElementsFiberPresheaf =
 private lemma map_liftHom_fromCoElements {z₁ z₂ : p.fiberPresheaf.CoElements} (f : z₁ ⟶ z₂) :
     p.map (eqToHom ((congrArg Subtype.val f.map_val).symm.trans
         (fiberPresheaf_map_apply_val p f.hom.op z₂.val)) ≫
-      IsDiscreteFibration.liftHom p z₂.val.1 (f.hom ≫ eqToHom z₂.val.2.symm)) =
-      eqToHom z₁.val.2 ≫ f.hom ≫ eqToHom z₂.val.2.symm := by
+      IsDiscreteFibration.liftHom p z₂.val.val (f.hom ≫ eqToHom z₂.val.property.symm)) =
+      eqToHom z₁.val.property ≫ f.hom ≫ eqToHom z₂.val.property.symm := by
   rw [p.map_comp, eqToHom_map, IsDiscreteFibration.map_liftHom]; simp
 
 /-- Strict inverse functor `Φ_p : p.fiberPresheaf.CoElements ⥤ E` over `C` for a discrete
 fibration `p : E ⥤ C`, sending `(c, ⟨e, he⟩)` to `e` and morphisms to unique `p`-lifts. -/
 @[simps, implicit_reducible]
 noncomputable def fromCoElementsFiberPresheaf : p.fiberPresheaf.CoElements ⥤ E where
-  obj z := z.val.1
+  obj z := z.val.val
   map {_ z₂} f := eqToHom ((congrArg Subtype.val f.map_val).symm.trans
     (fiberPresheaf_map_apply_val p f.hom.op z₂.val)) ≫
-    IsDiscreteFibration.liftHom p z₂.val.1 (f.hom ≫ eqToHom z₂.val.2.symm)
+    IsDiscreteFibration.liftHom p z₂.val.val (f.hom ≫ eqToHom z₂.val.property.symm)
   map_id z := (IsDiscreteFibration.faithful p).map_injective <| by
     rw [map_liftHom_fromCoElements p (𝟙 z), p.map_id]; simp
   map_comp f g := (IsDiscreteFibration.faithful p).map_injective <| by
@@ -423,10 +430,10 @@ noncomputable def fromCoElementsFiberPresheaf : p.fiberPresheaf.CoElements ⥤ E
       map_liftHom_fromCoElements p g]; simp
 
 lemma fromCoElementsFiberPresheaf_def : p.fromCoElementsFiberPresheaf =
-    { obj := fun z ↦ z.val.1
+    { obj := fun z ↦ z.val.val
       map := fun {_ z₂} f ↦ eqToHom ((congrArg Subtype.val f.map_val).symm.trans
         (fiberPresheaf_map_apply_val p f.hom.op z₂.val)) ≫
-        IsDiscreteFibration.liftHom p z₂.val.1 (f.hom ≫ eqToHom z₂.val.2.symm)
+        IsDiscreteFibration.liftHom p z₂.val.val (f.hom ≫ eqToHom z₂.val.property.symm)
       map_id := p.fromCoElementsFiberPresheaf.map_id
       map_comp := p.fromCoElementsFiberPresheaf.map_comp } := rfl
 
@@ -437,7 +444,7 @@ lemma fromCoElementsFiberPresheaf_def : p.fromCoElementsFiberPresheaf =
 /-- `fromCoElementsFiberPresheaf p` commutes strictly with the base projections (`p ∘ Φ_p = π`). -/
 @[simp, grind =] theorem fromCoElementsFiberPresheaf_comp :
     p.fromCoElementsFiberPresheaf ⋙ p = CoElements.π p.fiberPresheaf :=
-  Functor.ext (fun z ↦ z.val.2) (fun _ _ f ↦ map_liftHom_fromCoElements p f)
+  Functor.ext (fun z ↦ z.val.property) (fun _ _ f ↦ map_liftHom_fromCoElements p f)
 
 /-- `toCoElementsFiberPresheaf p` followed by `fromCoElementsFiberPresheaf p` equals `𝟭 E`. -/
 @[simp, grind =] theorem toCoElementsFiberPresheaf_comp_fromCoElementsFiberPresheaf :

@@ -54,6 +54,8 @@ explicit `m = 1` bound and a sharp threshold obstruction at `δ = 0` for all `1 
 * Y. Bilu, "Structure of sets with small sumset", *Astérisque* **258** (1999), 77–108.
 * B. Green and T. Tao, "Compressions, convex geometry and the Freiman–Bilu theorem",
   *Q. J. Math.* **57** (2006), no. 4, 495–504, Theorem 1.2.
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -537,31 +539,31 @@ theorem freiman_bilu_subspace_covering {d m : ℕ} {δ : ℝ} (hm1 : 1 ≤ m) (_
     (finrank_span_image_le T_large fun j ↦ Int.castRealVec (Q.step j)).trans hT_card
   let T_small : Finset (Fin Q.dim) := T_largeᶜ
   let boxSmall : Finset ({j : Fin Q.dim // j ∈ T_small} → ℤ) :=
-    Fintype.piFinset fun j ↦ Finset.Icc (-(Q.length j.1 : ℤ)) (Q.length j.1 : ℤ)
+    Fintype.piFinset fun j ↦ Finset.Icc (-(Q.length j.val : ℤ)) (Q.length j.val : ℤ)
   let S_trans : Finset (Fin d → ℝ) :=
     boxSmall.image fun c ↦
       Int.castRealVec x₀ +
-        ∑ j : {j : Fin Q.dim // j ∈ T_small}, (c j : ℝ) • Int.castRealVec (Q.step j.1)
+        ∑ j : {j : Fin Q.dim // j ∈ T_small}, (c j : ℝ) • Int.castRealVec (Q.step j.val)
   have hS_card : #S_trans ≤ K := by
-    have hbox_card : #boxSmall = ∏ j : {j : Fin Q.dim // j ∈ T_small}, (L j.1 + 1) := by
+    have hbox_card : #boxSmall = ∏ j : {j : Fin Q.dim // j ∈ T_small}, (L j.val + 1) := by
       dsimp only [boxSmall]
       rw [Fintype.card_piFinset]
       refine Finset.prod_congr rfl fun j _ ↦ ?_
       rw [Int.card_Icc]
       dsimp only [L]
       omega
-    have hsmall_le : ∀ j : {j : Fin Q.dim // j ∈ T_small}, L j.1 + 1 ≤ max 1 ⌈C_thresh⌉₊ := by
+    have hsmall_le : ∀ j : {j : Fin Q.dim // j ∈ T_small}, L j.val + 1 ≤ max 1 ⌈C_thresh⌉₊ := by
       intro j
-      have hj_not : ¬ C_thresh ≤ (L j.1 : ℝ) + 1 := by
-        have hmem : j.1 ∉ T_large := Finset.mem_compl.mp j.2
+      have hj_not : ¬ C_thresh ≤ (L j.val : ℝ) + 1 := by
+        have hmem : j.val ∉ T_large := Finset.mem_compl.mp j.property
         simpa [T_large] using hmem
-      have hj_lt : (L j.1 : ℝ) + 1 < C_thresh := lt_of_not_ge hj_not
-      have hj_nat : L j.1 + 1 ≤ ⌈C_thresh⌉₊ := by
+      have hj_lt : (L j.val : ℝ) + 1 < C_thresh := lt_of_not_ge hj_not
+      have hj_nat : L j.val + 1 ≤ ⌈C_thresh⌉₊ := by
         exact_mod_cast hj_lt.le.trans (Nat.le_ceil C_thresh)
       exact hj_nat.trans (le_max_right 1 _)
     calc
       #S_trans ≤ #boxSmall := Finset.card_image_le
-      _ = ∏ j : {j : Fin Q.dim // j ∈ T_small}, (L j.1 + 1) := hbox_card
+      _ = ∏ j : {j : Fin Q.dim // j ∈ T_small}, (L j.val + 1) := hbox_card
       _ ≤ ∏ _j : {j : Fin Q.dim // j ∈ T_small}, max 1 ⌈C_thresh⌉₊ :=
           Finset.prod_le_prod fun j _ ↦ hsmall_le j
       _ = (max 1 ⌈C_thresh⌉₊) ^ #T_small := by
@@ -580,13 +582,13 @@ theorem freiman_bilu_subspace_covering {d m : ℕ} {δ : ℝ} (hm1 : 1 ≤ m) (_
     rw [← hℓ_eval, AddCommGroup.CenteredProgression.eval_def, map_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [map_zsmul, Int.cast_smul_eq_zsmul]
-  let c : {j : Fin Q.dim // j ∈ T_small} → ℤ := fun j ↦ ℓ j.1
+  let c : {j : Fin Q.dim // j ∈ T_small} → ℤ := fun j ↦ ℓ j.val
   have hc_mem : c ∈ boxSmall := by
     refine Fintype.mem_piFinset.mpr fun j ↦ Finset.mem_Icc.mpr ?_
-    exact abs_le.mp (hℓ_abs j.1)
+    exact abs_le.mp (hℓ_abs j.val)
   let s : Fin d → ℝ :=
     Int.castRealVec x₀ +
-      ∑ j : {j : Fin Q.dim // j ∈ T_small}, (c j : ℝ) • Int.castRealVec (Q.step j.1)
+      ∑ j : {j : Fin Q.dim // j ∈ T_small}, (c j : ℝ) • Int.castRealVec (Q.step j.val)
   let w : Fin d → ℝ := ∑ j ∈ T_large, (ℓ j : ℝ) • Int.castRealVec (Q.step j)
   have hs_mem : s ∈ S_trans := Finset.mem_image_of_mem _ hc_mem
   have hw_mem : w ∈ W := by
@@ -604,7 +606,7 @@ theorem freiman_bilu_subspace_covering {d m : ℕ} {δ : ℝ} (hm1 : 1 ≤ m) (_
     have hdisj : Disjoint T_small T_large := disjoint_compl_left
     rw [← hunion, Finset.sum_union hdisj]
   have hsmall_eq :
-      ∑ j : {j : Fin Q.dim // j ∈ T_small}, (c j : ℝ) • Int.castRealVec (Q.step j.1) =
+      ∑ j : {j : Fin Q.dim // j ∈ T_small}, (c j : ℝ) • Int.castRealVec (Q.step j.val) =
         ∑ j ∈ T_small, (ℓ j : ℝ) • Int.castRealVec (Q.step j) :=
     Finset.sum_coe_sort T_small (fun j ↦ (ℓ j : ℝ) • Int.castRealVec (Q.step j))
   have ha_eq : Int.castRealVec a = Int.castRealVec x₀ + Int.castRealVec (a - x₀) := by

@@ -63,6 +63,11 @@ This file develops two foundational geometric measure theory tools for Hausdorff
   `MeasureTheory.hausdorffMeasure_one_horizontalSegment_Ioo`,
   `MeasureTheory.hausdorffMeasure_one_horizontalSegment_Icc`: 1D Hausdorff measure of vertical and
   horizontal subsets and segments in `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Shaghayegh Fazliani, *Hausdorff measure bound for the nodal sets of Neumann Laplace
+  eigenfunctions*, arXiv:2311.09686 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -9,6 +9,7 @@ public import PaperLib.Analysis.Complex.HardySpace.ModelSpace
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.CauchyIntegral
 
@@ -40,6 +41,11 @@ and model spaces, Cauchy integral representations for derivatives of
 - `TauCeti.HardySpace.iteratedDeriv_diskFunction_eq_circleIntegral`,
   `TauCeti.HardySpace.inner_genSzegoKernel_eq_intervalIntegral_of_continuousOn`:
   interior Cauchy circle-integral and boundary interval-integral representations.
+
+## References
+
+* Tran Duc-Anh, *Une note sur l'article de S. Takahashi*, arXiv:1412.0027 (2014) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -240,7 +246,7 @@ theorem genSzegoKernel_mem_modelSpace_poleTuple {N : ℕ} {α : Fin N → ℂ}
     exact card_filter_poleTuple α n (α p.1)
   have hk : (p.2 : ℕ) < (Finset.univ.filter
       (fun idx : Fin (∑ i : Fin N, n i) ↦ poleTuple α n idx = α p.1)).card :=
-    lt_of_lt_of_le p.2.2 hle
+    lt_of_lt_of_le p.2.isLt hle
   rw [hvan (α p.1) (hα_ball p.1) p.2 hk, mul_zero]
 
 /-- For distinct poles `α : Fin N → ℂ` in `Metric.ball (0 : ℂ) 1` and multiplicities
@@ -299,7 +305,7 @@ theorem modelSpace_poleTuple_eq_span {N : ℕ} {α : Fin N → ℂ}
           simpa using card_filter_poleTuple_apply hα_inj n i
         have hk : (r : ℕ) < (Finset.univ.filter
             (fun idx : Fin (∑ j : Fin N, n j) ↦ poleTuple α n idx = α i)).card :=
-          hcard.symm ▸ r.2
+          hcard.symm ▸ r.isLt
         rw [hvan (α i) (hα_ball i) r hk, mul_zero]
       | zero => simp
       | add _ _ _ _ hx hy => rw [inner_add_left, hx, hy, add_zero]
@@ -316,14 +322,14 @@ theorem linearIndependent_genSzegoKernel_poleTuple {N : ℕ} {α : Fin N → ℂ
   classical
   rw [Fintype.linearIndependent_iff]
   intro c hc ⟨i₀, r₀⟩
-  suffices ∀ d : ℕ, ∀ r : Fin (n i₀), n i₀ - 1 - r.1 = d → c ⟨i₀, r⟩ = 0 from
-    this (n i₀ - 1 - r₀.1) r₀ rfl
+  suffices ∀ d : ℕ, ∀ r : Fin (n i₀), n i₀ - 1 - r.val = d → c ⟨i₀, r⟩ = 0 from
+    this (n i₀ - 1 - r₀.val) r₀ rfl
   intro d
   induction d using Nat.strong_induction_on with
   | ind d ih =>
     intro r hr
     let Q : ℂ[X] := ∏ j ∈ Finset.univ.erase i₀, (Polynomial.X - Polynomial.C (α j)) ^ n j
-    let P : ℂ[X] := (Polynomial.X - Polynomial.C (α i₀)) ^ r.1 * Q
+    let P : ℂ[X] := (Polynomial.X - Polynomial.C (α i₀)) ^ r.val * Q
     have hinner : ⟪∑ p : (i : Fin N) × Fin (n i),
         c p • HardySpace.genSzegoKernel ⟨α p.1, hα_ball p.1⟩ p.2, polyToHardy P⟫_ℂ = 0 := by
       rw [hc, inner_zero_left]
@@ -341,18 +347,18 @@ theorem linearIndependent_genSzegoKernel_poleTuple {N : ℕ} {α : Fin N → ℂ
         dsimp only at hi
         subst hi
         rcases lt_or_gt_of_ne
-            (fun h : pr.1 = r.1 ↦ hp (congrArg (Sigma.mk pi) (Fin.ext h))) with hlt | hgt
-        · have hfn : (fun z : ℂ ↦ P.eval z) = fun z : ℂ ↦ (z - α pi) ^ r.1 * Q.eval z :=
+            (fun h : pr.val = r.val ↦ hp (congrArg (Sigma.mk pi) (Fin.ext h))) with hlt | hgt
+        · have hfn : (fun z : ℂ ↦ P.eval z) = fun z : ℂ ↦ (z - α pi) ^ r.val * Q.eval z :=
             funext fun z ↦ by simp [P]
           rw [hfn, iteratedDeriv_sub_pow_mul_lt (contDiffAt_poly_eval Q (α pi)) hlt,
             mul_zero, mul_zero]
         · have hcp0 : c ⟨pi, pr⟩ = 0 := by
-            have hlt_val : r.1 < pr.1 := Fin.lt_def.mp hgt
-            have hpr_lt : pr.1 < n pi := pr.2
-            exact ih (n pi - 1 - pr.1) (by omega) pr rfl
+            have hlt_val : r.val < pr.val := Fin.lt_def.mp hgt
+            have hpr_lt : pr.val < n pi := pr.isLt
+            exact ih (n pi - 1 - pr.val) (by omega) pr rfl
           rw [hcp0, map_zero, zero_mul]
       · have hmem : p.1 ∈ Finset.univ.erase i₀ := Finset.mem_erase.mpr ⟨hi, Finset.mem_univ _⟩
-        let Q' : ℂ[X] := (Polynomial.X - Polynomial.C (α i₀)) ^ r.1 *
+        let Q' : ℂ[X] := (Polynomial.X - Polynomial.C (α i₀)) ^ r.val *
           ∏ j ∈ (Finset.univ.erase i₀).erase p.1, (Polynomial.X - Polynomial.C (α j)) ^ n j
         have hfn : (fun z : ℂ ↦ P.eval z) = fun z : ℂ ↦ (z - α p.1) ^ n p.1 * Q'.eval z :=
           funext fun z ↦ by
@@ -360,15 +366,15 @@ theorem linearIndependent_genSzegoKernel_poleTuple {N : ℕ} {α : Fin N → ℂ
             rw [← Finset.mul_prod_erase _ _ hmem]
             simp [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_sub,
               Polynomial.eval_X, Polynomial.eval_C]; ring
-        rw [hfn, iteratedDeriv_sub_pow_mul_lt (contDiffAt_poly_eval Q' (α p.1)) p.2.2,
+        rw [hfn, iteratedDeriv_sub_pow_mul_lt (contDiffAt_poly_eval Q' (α p.1)) p.2.isLt,
           mul_zero, mul_zero]
     rw [Finset.sum_eq_single ⟨i₀, r⟩ (fun p _ hp ↦ hterm_zero p hp)
       (fun h ↦ absurd (Finset.mem_univ _) h), inner_smul_left,
       HardySpace.inner_genSzegoKernel, (hev_P (α i₀) (hα_ball i₀)).iteratedDeriv_eq] at hinner
-    have hfn : (fun z : ℂ ↦ P.eval z) = fun z : ℂ ↦ (z - α i₀) ^ r.1 * Q.eval z :=
+    have hfn : (fun z : ℂ ↦ P.eval z) = fun z : ℂ ↦ (z - α i₀) ^ r.val * Q.eval z :=
       funext fun z ↦ by simp [P]
-    have hrf : (r.1.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero r.1)
-    rw [hfn, iteratedDeriv_sub_pow_mul_self (contDiffAt_poly_eval Q (α i₀)) r.1] at hinner
+    have hrf : (r.val.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero r.val)
+    rw [hfn, iteratedDeriv_sub_pow_mul_self (contDiffAt_poly_eval Q (α i₀)) r.val] at hinner
     dsimp only at hinner
     rw [inv_mul_cancel_left₀ hrf] at hinner
     have hQ_ne : Q.eval (α i₀) ≠ 0 := by
@@ -464,11 +470,11 @@ theorem HardySpace.adjoint_toeplitz_genSzegoKernel
   refine ext_inner_right ℂ fun f ↦ ?_
   let A : ℂ → ℂ := (toeplitz a (hardyBasis 0)).diskFunction
   have hA : ContDiffAt ℂ m A w :=
-    (((toeplitz a (hardyBasis 0)).analyticOnNhd_diskFunction w w.2).contDiffAt).of_le le_top
+    (((toeplitz a (hardyBasis 0)).analyticOnNhd_diskFunction w w.property).contDiffAt).of_le le_top
   have hF : ContDiffAt ℂ m f.diskFunction w :=
-    ((f.analyticOnNhd_diskFunction w w.2).contDiffAt).of_le le_top
+    ((f.analyticOnNhd_diskFunction w w.property).contDiffAt).of_le le_top
   have hev : (toeplitz a f).diskFunction =ᶠ[𝓝 (w : ℂ)] fun z ↦ A z * f.diskFunction z :=
-    eventuallyEq_iff_exists_mem.mpr ⟨Metric.ball (0 : ℂ) 1, isOpen_ball.mem_nhds w.2,
+    eventuallyEq_iff_exists_mem.mpr ⟨Metric.ball (0 : ℂ) 1, isOpen_ball.mem_nhds w.property,
       fun z hz ↦ diskFunction_toeplitz_apply ha f (mem_ball_zero_iff.mp hz)⟩
   rw [ContinuousLinearMap.adjoint_inner_left, HardySpace.inner_genSzegoKernel,
     hev.iteratedDeriv_eq]
@@ -595,7 +601,7 @@ theorem HardySpace.inner_genSzegoKernel_eq_intervalIntegral_of_continuousOn
     have hζ_inv : ζ⁻¹ = Complex.exp (-Complex.I * θ) := by
       rw [← Complex.exp_neg]; congr 1; ring
     have hζ_neg_m : (ζ ^ m)⁻¹ = Complex.exp (-Complex.I * (m : ℂ) * θ) := by
-      rw [← inv_pow, hζ_inv, ← Complex.exp_nat_mul]
+      rw [← inv_pow, hζ_inv, ← Complex.exp_natCast_mul]
       congr 1; ring
     have hsub : ζ - α = ζ * (1 - α * Complex.exp (-Complex.I * θ)) := by
       rw [← hζ_inv]; field_simp [hζ_ne]
@@ -685,19 +691,20 @@ theorem inner_genSzegoKernel_zero_two_half_zero :
 the forward shift symbol $z$ at $w = 1/2$ and $m = 1$ recovers
 $S^* k_{1/2, 1} = k_{1/2, 0} + \frac{1}{2} k_{1/2, 1}$. -/
 theorem adjoint_toeplitz_fourierLp_one_genSzegoKernel_half_one :
-    ContinuousLinearMap.adjoint (toeplitz (fourierLp (T := 1) ∞ 1))
+    ContinuousLinearMap.adjoint (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1))
         (HardySpace.genSzegoKernel
           ⟨1 / 2, by norm_num [Metric.mem_ball, dist_zero_right]⟩ 1) =
       HardySpace.genSzegoKernel
           ⟨1 / 2, by norm_num [Metric.mem_ball, dist_zero_right]⟩ 0 +
         (1 / 2 : ℂ) • HardySpace.genSzegoKernel
           ⟨1 / 2, by norm_num [Metric.mem_ball, dist_zero_right]⟩ 1 := by
-  have ha : fourierLp (T := 1) ∞ 1 ∈ hardyMultiplierAlgebra :=
+  have ha : AddCircle.fourierLp (T := 1) ∞ 1 ∈ hardyMultiplierAlgebra :=
     (fourierLp_mem_hardyMultiplierAlgebra_iff 1).mpr zero_le_one
   rw [HardySpace.adjoint_toeplitz_genSzegoKernel ha
     ⟨1 / 2, by norm_num [Metric.mem_ball, dist_zero_right]⟩ 1,
     Finset.sum_range_succ, Finset.sum_range_one]
-  have hev : (toeplitz (fourierLp (T := 1) ∞ 1) (hardyBasis 0)).diskFunction =ᶠ[𝓝 (1 / 2 : ℂ)]
+  have hev : (toeplitz (AddCircle.fourierLp (T :=
+      1) ∞ 1) (hardyBasis 0)).diskFunction =ᶠ[𝓝 (1 / 2 : ℂ)]
       id :=
     eventuallyEq_iff_exists_mem.mpr ⟨Metric.ball (0 : ℂ) 1,
       isOpen_ball.mem_nhds (mem_ball_zero_and_half 1), fun z _ ↦ by

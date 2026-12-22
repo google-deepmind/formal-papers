@@ -30,6 +30,11 @@ quadrilateral genus theorem for $k$-dimensional grids with at least three odd pa
   `Combinatorics.Grid.admitsQuadrilateralEmbedding_gridGraph_of_three_odd`,
   `Combinatorics.Grid.graphGenus_gridGraph_of_three_odd`: White's Theorem 4 under standard Lean
   axioms.
+
+## References
+
+* Christian Millichap, Fabian Salinas, *Embedding Grid Graphs on Surfaces*, arXiv:2104.12270
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

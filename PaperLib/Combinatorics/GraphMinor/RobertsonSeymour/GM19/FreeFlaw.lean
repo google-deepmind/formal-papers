@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Combinatorics.GraphMinor.RobertsonSeymour.GM19.FreeShape
 public import PaperLib.Combinatorics.GraphMinor.RobertsonSeymour.GM19.S10r
+import TauCeti.Topology.Frontier
 
 /-!
 # The circuit of a freedom flaw
@@ -350,8 +351,7 @@ theorem touch_subsingleton {n : ℕ} (hn : n < D.rep) {F : Drawing Shat} (hF : D
   rw [hreg] at hpd
   have hd : Disjoint (cap.cuffDisc Θ) (D.ins F) := by
     refine disjoint_left.2 fun x hx hxi ↦ ?_
-    obtain ⟨z, hz, hzf⟩ := inter_frontier_of_preconnected hconn hi.2.2.1.isClosed ⟨x, hx, hxi⟩
-        ⟨p, hpd, hpi⟩
+    obtain ⟨z, hz, hzf⟩ := IsPreconnected.inter_frontier_nonempty hconn ⟨x, hx, hxi⟩ ⟨p, hpd, hpi⟩
     rw [hfr] at hzf
     exact disjoint_left.1 hdis hz hzf
   have hEF : ∀ {x}, x ∈ closure (cap.cuffDisc Θ) ∩ D.ins F → x ∈ F.U := by
@@ -404,8 +404,7 @@ theorem cuff_inter_ins_of_disjoint (D : TangleDatum cap χ) {C : Drawing Shat}
   rw [hreg] at hpd
   have hd : Disjoint (cap.cuffDisc Θ) (D.ins C) := by
     refine disjoint_left.2 fun y hy hyi ↦ ?_
-    obtain ⟨z, hz, hzf⟩ := inter_frontier_of_preconnected hconn hi.2.2.1.isClosed ⟨y, hy, hyi⟩
-        ⟨p, hpd, hpi⟩
+    obtain ⟨z, hz, hzf⟩ := IsPreconnected.inter_frontier_nonempty hconn ⟨y, hy, hyi⟩ ⟨p, hpd, hpi⟩
     rw [hfr] at hzf
     exact disjoint_left.1 hdis hz hzf
   rw [← hfr, frontier_eq_closure_inter_closure]

@@ -37,6 +37,8 @@ of Voutier's Corollary 2 lower bound for the Mahler measure.
   *Journal de Mathématiques Pures et Appliquées* **17** (1852), 366–390.
 - P. Voutier (1996), "An effective lower bound for the height of algebraic numbers",
   *Acta Arithmetica* **74** (1996), no. 1, 81–95, `doi:10.4064/aa-74-1-81-95`.
+* Richard Mandel, Alexander Ushakov, *The Diophantine problem for systems of algebraic equations
+  with exponents*, arXiv:2210.00086 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -633,7 +635,7 @@ private lemma psi_le_eight_of_le_five {x : ℝ} (hx : x ≤ 5) :
   have h60 : (60 : ℝ) ≤ Real.exp 5 := by
     have he : (2.7 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
     have hpow : (2.7 : ℝ) ^ 5 < (Real.exp 1) ^ 5 := by gcongr
-    rw [← Real.exp_nat_mul] at hpow
+    rw [← exp_natCast_mul] at hpow
     norm_num at hpow
     linarith
   have hlog := Real.log_le_log (by norm_num) h60
@@ -650,7 +652,7 @@ private lemma psi_le_two_of_le_three {x : ℝ} (hx : x ≤ 3) :
   have h6 : (6 : ℝ) ≤ Real.exp 2 := by
     have he : (2.7 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
     have hpow : (2.7 : ℝ) ^ 2 < (Real.exp 1) ^ 2 := by gcongr
-    rw [← Real.exp_nat_mul] at hpow
+    rw [← exp_natCast_mul] at hpow
     norm_num at hpow
     linarith
   have hlog := Real.log_le_log (by norm_num) h6

@@ -27,6 +27,11 @@ full `AffineEquiv` invariance, and preservation of all-evenness under admissible
 * **Admissible lifts**: `EuclideanGeometry.isLineAllEven_liftPointSet_iff` ($A \subset \mathbb{R}^2$
   is all-even iff its admissible spatial lift $\widetilde{A}_z \subset \mathbb{R}^3$ is
   line-all-even).
+
+## References
+
+* Daniel Kalmanovich, Gabriel Nivasch, *All-even sets in $\mathbb{R}^2$ and $\mathbb{R}^3$*,
+  arXiv:2610.38864 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -590,7 +595,7 @@ private theorem isHeightRigid_map_affineEquiv_aux
     IsHeightRigid (A.map φ.toEquiv.toEmbedding) := by
   rw [isHeightRigid_iff] at hA ⊢
   intro z' hz'
-  let z : A → ℝ := fun a ↦ z' ⟨φ a.1, Finset.mem_map.mpr ⟨a.1, a.2, rfl⟩⟩
+  let z : A → ℝ := fun a ↦ z' ⟨φ a.val, Finset.mem_map.mpr ⟨a.val, a.property, rfl⟩⟩
   have hφ_sub : ∀ x y : EuclideanSpace ℝ (Fin 2), φ y - φ x = φ.linear (y - x) := by
     intro x y
     rw [← vsub_eq_sub, ← vsub_eq_sub]
@@ -598,12 +603,12 @@ private theorem isHeightRigid_map_affineEquiv_aux
   have hz : IsAdmissibleHeight A z := by
     rw [isAdmissibleHeight_iff] at hz' ⊢
     intro p q r s c hc hvec
-    have hvec' : φ q.1 - φ p.1 = c • (φ s.1 - φ r.1) := by
-      rw [hφ_sub p.1 q.1, hφ_sub r.1 s.1, hvec, map_smul]
-    exact hz' ⟨φ p.1, Finset.mem_map.mpr ⟨p.1, p.2, rfl⟩⟩
-      ⟨φ q.1, Finset.mem_map.mpr ⟨q.1, q.2, rfl⟩⟩
-      ⟨φ r.1, Finset.mem_map.mpr ⟨r.1, r.2, rfl⟩⟩
-      ⟨φ s.1, Finset.mem_map.mpr ⟨s.1, s.2, rfl⟩⟩ c hc hvec'
+    have hvec' : φ q.val - φ p.val = c • (φ s.val - φ r.val) := by
+      rw [hφ_sub p.val q.val, hφ_sub r.val s.val, hvec, map_smul]
+    exact hz' ⟨φ p.val, Finset.mem_map.mpr ⟨p.val, p.property, rfl⟩⟩
+      ⟨φ q.val, Finset.mem_map.mpr ⟨q.val, q.property, rfl⟩⟩
+      ⟨φ r.val, Finset.mem_map.mpr ⟨r.val, r.property, rfl⟩⟩
+      ⟨φ s.val, Finset.mem_map.mpr ⟨s.val, s.property, rfl⟩⟩ c hc hvec'
   obtain ⟨f, hf⟩ := hA z hz
   refine ⟨f.comp φ.symm.toAffineMap, fun ⟨x', hx'⟩ ↦ ?_⟩
   rcases Finset.mem_map.mp hx' with ⟨x, hx, rfl⟩

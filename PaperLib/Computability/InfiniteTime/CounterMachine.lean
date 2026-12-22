@@ -125,7 +125,7 @@ end WallAndScratchEncoding
 section LimitOrdinalHelpers
 private lemma bool_limsup_Iio_eq_true_iff_of_lt {L α₀ : Ordinal.{0}}
     (hL : Order.IsSuccLimit L) (hα₀ : α₀ < L) (g : Ordinal.{0} → Bool) :
-    Filter.limsup (fun γ : Set.Iio L ↦ g γ.1) Filter.atTop = true ↔
+    Filter.limsup (fun γ : Set.Iio L ↦ g γ.val) Filter.atTop = true ↔
       ∀ β, α₀ ≤ β → β < L → ∃ γ, β ≤ γ ∧ γ < L ∧ g γ = true := by
   have : Nonempty (Set.Iio L) := ⟨⟨0, hL.bot_lt⟩⟩
   rw [bool_limsup_atTop_eq_true_iff]
@@ -136,7 +136,7 @@ private lemma bool_limsup_Iio_eq_true_iff_of_lt {L α₀ : Ordinal.{0}}
 private lemma bool_limsup_Iio_of_eventually_eq {L : Ordinal.{0}}
     (hL : Order.IsSuccLimit L) (g : Ordinal.{0} → Bool) {v : Bool}
     (hev : ∃ α₀ < L, ∀ β, α₀ ≤ β → β < L → g β = v) :
-    Filter.limsup (fun γ : Set.Iio L ↦ g γ.1) Filter.atTop = v := by
+    Filter.limsup (fun γ : Set.Iio L ↦ g γ.val) Filter.atTop = v := by
   have : Nonempty (Set.Iio L) := ⟨⟨0, hL.bot_lt⟩⟩
   obtain ⟨α₀, hα₀, hg⟩ := hev
   exact bool_limsup_eq_of_eventually_eq

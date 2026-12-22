@@ -145,7 +145,7 @@ instance instProjectiveAsModuleTprodLeft (ρ : Representation k G V) (σ : Repre
     have hiρ : (free k G ρ.asModule).asModuleEquiv.symm (iρ v) =
         eFree (sρ (ρ.asModuleEquiv.symm v)) :=
       (free k G ρ.asModule).asModuleEquiv.symm_apply_apply _
-    rw [hiρ, LinearMap.comp_apply, LinearEquiv.coe_coe, eFree.symm_apply_apply]
+    rw [hiρ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, eFree.symm_apply_apply]
     exact (congrArg ρ.asModuleEquiv hv).trans (ρ.asModuleEquiv.apply_symm_apply v)
   let iR := IntertwiningMap.rTensor σ iρ
   let pR := IntertwiningMap.rTensor σ pρ

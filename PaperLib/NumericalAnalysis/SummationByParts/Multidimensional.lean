@@ -3,7 +3,10 @@ module
 public import PaperLib.Analysis.ConvexPolyhedronSobolev.FacetStratification
 public import PaperLib.NumericalAnalysis.Quadrature.SimplexPrism
 public import Mathlib.Algebra.MvPolynomial.PDeriv
-public import TauCeti.Analysis.BoundedVariation.ReducedBoundary
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Ball
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Support
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 
 import PaperLib.Analysis.ConvexPolyhedronSobolev.FacetGaussGreen
@@ -44,6 +47,12 @@ rank, SBP exactness/existence theorems, and 2D unit-triangle benchmarks.
   `isExactMvQuadrature_triangleStroud`, `exists_diag_isMultidimSBPOperator_triangleStroud`,
   `exists_diag_isMultidimSBPOperator_triangleStroud_one`,
   `not_isMultidimSBPOperator_zero_of_pos`, `not_isMultidimSBPOperator_unitTriangle_zero`.
+
+## References
+
+* Ge Yan, Sharanjeet Kaur, Jeffery W. Banks, Jason E. Hicken, *Entropy-stable discontinuous
+  Galerkin difference methods for hyperbolic conservation laws*, arXiv:2103.03826 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -323,7 +332,7 @@ private lemma integrable_boundaryNormal_of_isBounded {d : ℕ}
       (TauCeti.variationMeasure volume (⊤ : Opens (EuclideanSpace ℝ (Fin d)))
         (Ω.indicator 1)) := by
     refine Measure.integrableOn_of_bounded hK.measure_lt_top.ne
-      ((hg.comp continuous_subtype_val).aestronglyMeasurable.mul hmeas_nu) (M := max 0 M) ?_
+      ((hg.comp continuous_subtypeVal).aestronglyMeasurable.mul hmeas_nu) (M := max 0 M) ?_
     filter_upwards [ae_restrict_mem hK.measurableSet,
       ae_restrict_of_ae TauCeti.ae_mem_reducedBoundary] with y hyK hy_rb
     rw [Real.norm_eq_abs, abs_mul]
@@ -671,17 +680,17 @@ end IsExactMvQuadrature
 def mvVandermonde {d n_q : ℕ} {ι : Type*} {p : ℕ}
     (b : Module.Basis ι ℝ (MvPolynomial.restrictTotalDegree (Fin d) ℝ p))
     (X : Fin n_q → EuclideanSpace ℝ (Fin d)) : Matrix (Fin n_q) ι ℝ :=
-  Matrix.of fun q i ↦ evalMvPoly (b i).1 (X q)
+  Matrix.of fun q i ↦ evalMvPoly (b i).val (X q)
 
 theorem mvVandermonde_def {d n_q : ℕ} {ι : Type*} {p : ℕ}
     (b : Module.Basis ι ℝ (MvPolynomial.restrictTotalDegree (Fin d) ℝ p))
     (X : Fin n_q → EuclideanSpace ℝ (Fin d)) :
-    mvVandermonde b X = Matrix.of fun q i ↦ evalMvPoly (b i).1 (X q) := rfl
+    mvVandermonde b X = Matrix.of fun q i ↦ evalMvPoly (b i).val (X q) := rfl
 
 @[simp, grind =] theorem mvVandermonde_apply {d n_q : ℕ} {ι : Type*} {p : ℕ}
     (b : Module.Basis ι ℝ (MvPolynomial.restrictTotalDegree (Fin d) ℝ p))
     (X : Fin n_q → EuclideanSpace ℝ (Fin d)) (q : Fin n_q) (i : ι) :
-    mvVandermonde b X q i = evalMvPoly (b i).1 (X q) := rfl
+    mvVandermonde b X q i = evalMvPoly (b i).val (X q) := rfl
 
 theorem mulVec_mvVandermonde_injective {d n_q : ℕ} {ι : Type*} [Fintype ι] {p : ℕ}
     {Ω : Set (EuclideanSpace ℝ (Fin d))} (hm : MeasurableSet Ω)
@@ -696,7 +705,7 @@ theorem mulVec_mvVandermonde_injective {d n_q : ℕ} {ι : Type*} [Fintype ι] {
     ext q; simp only [mvNodalEval_apply, P, Submodule.coe_sum, SetLike.val_smul, evalMvPoly_sum,
       evalMvPoly_smul]; simpa [Matrix.mulVec, dotProduct, mul_comm] using congr_fun hv q
   exact funext ((Fintype.linearIndependent_iff.1 b.linearIndependent) v
-    (Subtype.ext (hq.eq_zero_of_mvNodalEval_eq_zero hm hbdd hint P.2 hnodal)))
+    (Subtype.ext (hq.eq_zero_of_mvNodalEval_eq_zero hm hbdd hint P.property hnodal)))
 
 /-- The Vandermonde Gram matrix `Vᵀ V` is symmetric positive-definite for any exact degree-`2p`
 positive-weight quadrature rule on a bounded measurable domain with nonempty interior. -/
@@ -815,9 +824,9 @@ end IsMultidimSBPOperator
 private lemma span_exact_deriv_of_basis {d n_q : ℕ} {ι : Type*} (μ : Fin d)
     {p : ℕ} {X : Fin n_q → EuclideanSpace ℝ (Fin d)} {D : Matrix (Fin n_q) (Fin n_q) ℝ}
     (b : Module.Basis ι ℝ (MvPolynomial.restrictTotalDegree (Fin d) ℝ p))
-    (hD : ∀ i : ι, D *ᵥ mvNodalEval X (b i).1 = mvNodalEval X (MvPolynomial.pderiv μ (b i).1))
+    (hD : ∀ i : ι, D *ᵥ mvNodalEval X (b i).val = mvNodalEval X (MvPolynomial.pderiv μ (b i).val))
     (P : MvPolynomial.restrictTotalDegree (Fin d) ℝ p) :
-    D *ᵥ mvNodalEval X P.1 = mvNodalEval X (MvPolynomial.pderiv μ P.1) := by
+    D *ᵥ mvNodalEval X P.val = mvNodalEval X (MvPolynomial.pderiv μ P.val) := by
   have hspan : P ∈ Submodule.span ℝ (Set.range b) := by rw [b.span_eq]; exact Submodule.mem_top
   induction hspan using Submodule.span_induction with
   | mem _ hx => obtain ⟨i, rfl⟩ := hx; exact hD i
@@ -834,9 +843,9 @@ private lemma span_linear_boundary {d : ℕ} {ι : Type*}
     {Ω : Set (EuclideanSpace ℝ (Fin d))} (hbdd : Bornology.IsBounded Ω) (μ : Fin d) {p : ℕ}
     (b : Module.Basis ι ℝ (MvPolynomial.restrictTotalDegree (Fin d) ℝ p))
     (L : MvPolynomial.restrictTotalDegree (Fin d) ℝ p →ₗ[ℝ] ℝ) (A : MvPolynomial (Fin d) ℝ)
-    (hL : ∀ i : ι, L (b i) = boundaryNormalIntegral Ω μ (fun x ↦ evalMvPoly ((b i).1 * A) x))
+    (hL : ∀ i : ι, L (b i) = boundaryNormalIntegral Ω μ (fun x ↦ evalMvPoly ((b i).val * A) x))
     (P : MvPolynomial.restrictTotalDegree (Fin d) ℝ p) :
-    L P = boundaryNormalIntegral Ω μ (fun x ↦ evalMvPoly (P.1 * A) x) := by
+    L P = boundaryNormalIntegral Ω μ (fun x ↦ evalMvPoly (P.val * A) x) := by
   have hspan : P ∈ Submodule.span ℝ (Set.range b) := by rw [b.span_eq]; exact Submodule.mem_top
   induction hspan using Submodule.span_induction with
   | mem _ hx => obtain ⟨i, rfl⟩ := hx; exact hL i
@@ -853,23 +862,23 @@ private lemma span_boundary_exact_of_basis {d n_q : ℕ} {ι : Type*}
     {Ω : Set (EuclideanSpace ℝ (Fin d))} (hbdd : Bornology.IsBounded Ω) (μ : Fin d)
     {p : ℕ} {X : Fin n_q → EuclideanSpace ℝ (Fin d)} {E : Matrix (Fin n_q) (Fin n_q) ℝ}
     (b : Module.Basis ι ℝ (MvPolynomial.restrictTotalDegree (Fin d) ℝ p))
-    (hEb : ∀ i j : ι, mvNodalEval X (b i).1 ⬝ᵥ (E *ᵥ mvNodalEval X (b j).1) =
-      boundaryNormalIntegral Ω μ (fun x ↦ evalMvPoly ((b i).1 * (b j).1) x))
+    (hEb : ∀ i j : ι, mvNodalEval X (b i).val ⬝ᵥ (E *ᵥ mvNodalEval X (b j).val) =
+      boundaryNormalIntegral Ω μ (fun x ↦ evalMvPoly ((b i).val * (b j).val) x))
     (P R : MvPolynomial.restrictTotalDegree (Fin d) ℝ p) :
-    mvNodalEval X P.1 ⬝ᵥ (E *ᵥ mvNodalEval X R.1) =
-      boundaryNormalIntegral Ω μ (fun x ↦ evalMvPoly (P.1 * R.1) x) := by
-  have hleft : ∀ j : ι, mvNodalEval X P.1 ⬝ᵥ (E *ᵥ mvNodalEval X (b j).1) =
-      boundaryNormalIntegral Ω μ (fun x ↦ evalMvPoly (P.1 * (b j).1) x) := fun j ↦
+    mvNodalEval X P.val ⬝ᵥ (E *ᵥ mvNodalEval X R.val) =
+      boundaryNormalIntegral Ω μ (fun x ↦ evalMvPoly (P.val * R.val) x) := by
+  have hleft : ∀ j : ι, mvNodalEval X P.val ⬝ᵥ (E *ᵥ mvNodalEval X (b j).val) =
+      boundaryNormalIntegral Ω μ (fun x ↦ evalMvPoly (P.val * (b j).val) x) := fun j ↦
     span_linear_boundary hbdd μ b
-      { toFun := fun Q ↦ mvNodalEval X Q.1 ⬝ᵥ (E *ᵥ mvNodalEval X (b j).1)
+      { toFun := fun Q ↦ mvNodalEval X Q.val ⬝ᵥ (E *ᵥ mvNodalEval X (b j).val)
         map_add' := fun _ _ ↦ by simp [add_dotProduct]
-        map_smul' := fun _ _ ↦ by simp [smul_dotProduct] } (b j).1 (fun i ↦ hEb i j) P
+        map_smul' := fun _ _ ↦ by simp [smul_dotProduct] } (b j).val (fun i ↦ hEb i j) P
   have hL' := span_linear_boundary hbdd μ b
-    { toFun := fun Q ↦ mvNodalEval X P.1 ⬝ᵥ (E *ᵥ mvNodalEval X Q.1)
+    { toFun := fun Q ↦ mvNodalEval X P.val ⬝ᵥ (E *ᵥ mvNodalEval X Q.val)
       map_add' := fun _ _ ↦ by simp [Matrix.mulVec_add, dotProduct_add]
-      map_smul' := fun _ _ ↦ by simp [Matrix.mulVec_smul, dotProduct_smul] } P.1
-    (fun j ↦ by simpa [mul_comm (b j).1 P.1] using hleft j) R
-  simpa [mul_comm R.1 P.1] using hL'
+      map_smul' := fun _ _ ↦ by simp [Matrix.mulVec_smul, dotProduct_smul] } P.val
+    (fun j ↦ by simpa [mul_comm (b j).val P.val] using hleft j) R
+  simpa [mul_comm R.val P.val] using hL'
 
 /-- Basis characterization of `IsMultidimSBPOperator` on bounded domains. -/
 theorem isMultidimSBPOperator_iff_basis {d n_q : ℕ} {ι : Type*}
@@ -877,12 +886,13 @@ theorem isMultidimSBPOperator_iff_basis {d n_q : ℕ} {ι : Type*}
     (X : Fin n_q → EuclideanSpace ℝ (Fin d)) (H Q S E D : Matrix (Fin n_q) (Fin n_q) ℝ)
     (b : Module.Basis ι ℝ (MvPolynomial.restrictTotalDegree (Fin d) ℝ p)) :
     IsMultidimSBPOperator Ω p μ X H Q S E D ↔ (∀ q, X q ∈ closure Ω) ∧
-      (∀ i : ι, D *ᵥ mvNodalEval X (b i).1 = mvNodalEval X (MvPolynomial.pderiv μ (b i).1)) ∧
+      (∀ i : ι, D *ᵥ mvNodalEval X (b i).val = mvNodalEval X (MvPolynomial.pderiv μ (b i).val)) ∧
       H.PosDef ∧ D = H⁻¹ * Q ∧ Q = S + (2⁻¹ : ℝ) • E ∧ Sᵀ = -S ∧ Eᵀ = E ∧
-      (∀ i j : ι, mvNodalEval X (b i).1 ⬝ᵥ (E *ᵥ mvNodalEval X (b j).1) =
-        boundaryNormalIntegral Ω μ (fun x ↦ evalMvPoly ((b i).1 * (b j).1) x)) :=
-  ⟨fun h ↦ ⟨h.1, fun i ↦ h.2.1 (b i).1 (b i).2, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1,
-    h.2.2.2.2.2.1, h.2.2.2.2.2.2.1, fun i j ↦ h.2.2.2.2.2.2.2 (b i).1 (b i).2 (b j).1 (b j).2⟩,
+      (∀ i j : ι, mvNodalEval X (b i).val ⬝ᵥ (E *ᵥ mvNodalEval X (b j).val) =
+        boundaryNormalIntegral Ω μ (fun x ↦ evalMvPoly ((b i).val * (b j).val) x)) :=
+  ⟨fun h ↦ ⟨h.1, fun i ↦ h.2.1 (b i).val (b i).property, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1,
+    h.2.2.2.2.2.1, h.2.2.2.2.2.2.1, fun i j ↦ h.2.2.2.2.2.2.2 (b i).val (b i).property (b j).val
+        (b j).property⟩,
   fun ⟨hnodes, hD, hH, hDQ, hQ, hS, hE, hEb⟩ ↦
     ⟨hnodes, fun P hP ↦ span_exact_deriv_of_basis μ b hD ⟨P, hP⟩, hH, hDQ, hQ, hS, hE,
       fun P hP R hR ↦ span_boundary_exact_of_basis hbdd μ b hEb ⟨P, hP⟩ ⟨R, hR⟩⟩⟩
@@ -975,10 +985,10 @@ theorem isExactMvQuadrature_of_diag_isMultidimSBPOperator {d n_q : ℕ}
 
 private lemma finite_degree_le (d p : ℕ) : Finite {s : Fin d →₀ ℕ // s.degree ≤ p} := by
   let S := (Finset.range (p + 1)).biUnion ((Finset.univ : Finset (Fin d)).finsuppAntidiag ·)
-  let f : {s : Fin d →₀ ℕ // s.degree ≤ p} → S := fun s ↦ ⟨s.1, by
+  let f : {s : Fin d →₀ ℕ // s.degree ≤ p} → S := fun s ↦ ⟨s.val, by
     simp only [S, Finset.mem_biUnion, Finset.mem_range, Finset.mem_finsuppAntidiag,
       ← Finsupp.degree_eq_sum]
-    exact ⟨s.1.degree, Nat.lt_succ_of_le s.2, rfl, fun i _ ↦ Finset.mem_univ i⟩⟩
+    exact ⟨s.val.degree, Nat.lt_succ_of_le s.property, rfl, fun i _ ↦ Finset.mem_univ i⟩⟩
   exact Finite.of_injective f fun a b h ↦ Subtype.ext (by simpa [f] using congrArg Subtype.val h)
 
 private lemma pderiv_mul_mem_restrictTotalDegree {d p : ℕ} (μ : Fin d)
@@ -1020,12 +1030,12 @@ theorem exists_diag_isMultidimSBPOperator_of_isExactMvQuadrature {d n_q : ℕ}
   have hG_mul : G * G⁻¹ = 1 := Matrix.mul_nonsing_inv G hG_det
   have hGinv_mul : G⁻¹ * G = 1 := Matrix.nonsing_inv_mul G hG_det
   let Ehat : Matrix _ _ ℝ := Matrix.of fun i j ↦
-    boundaryNormalIntegral Ω μ (fun x ↦ evalMvPoly ((b i).1 * (b j).1) x)
+    boundaryNormalIntegral Ω μ (fun x ↦ evalMvPoly ((b i).val * (b j).val) x)
   have hEhat_symm : Ehatᵀ = Ehat := by
-    ext i j; simp only [Matrix.transpose_apply, Ehat, Matrix.of_apply, mul_comm (b j).1 (b i).1]
+    ext i j; simp only [Matrix.transpose_apply, Ehat, Matrix.of_apply, mul_comm (b j).val (b i).val]
   let E := V * G⁻¹ * Ehat * G⁻¹ * Vᵀ
   let H := Matrix.diagonal w
-  let Mderiv := Matrix.of fun q i ↦ evalMvPoly (MvPolynomial.pderiv μ (b i).1) (X q)
+  let Mderiv := Matrix.of fun q i ↦ evalMvPoly (MvPolynomial.pderiv μ (b i).val) (X q)
   let W := H * Mderiv
   let Y := W - (2⁻¹ : ℝ) • (E * V)
   let S := Y * G⁻¹ * Vᵀ - V * G⁻¹ * Yᵀ - V * G⁻¹ * (Vᵀ * Y) * G⁻¹ * Vᵀ
@@ -1043,13 +1053,13 @@ theorem exists_diag_isMultidimSBPOperator_of_isExactMvQuadrature {d n_q : ℕ}
   have hVtW_symm : Vᵀ * W + (Vᵀ * W)ᵀ = Ehat := by
     ext i j
     have hlhs : (Vᵀ * W + (Vᵀ * W)ᵀ) i j =
-        ∑ q : Fin n_q, w q * evalMvPoly (MvPolynomial.pderiv μ ((b i).1 * (b j).1)) (X q) := by
+        ∑ q : Fin n_q, w q * evalMvPoly (MvPolynomial.pderiv μ ((b i).val * (b j).val)) (X q) := by
       simp only [Matrix.add_apply, Matrix.transpose_apply, Matrix.mul_apply, hW_entry, V, Mderiv,
         mvVandermonde_apply, Matrix.of_apply, MvPolynomial.pderiv_mul, evalMvPoly_add,
         evalMvPoly_mul, ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun q _ ↦ by ring
-    rw [hlhs, hq.exact (pderiv_mul_mem_restrictTotalDegree μ (b i).2 (b j).2),
-      integral_evalMvPoly_pderiv_eq_boundaryNormalIntegral hΩ μ ((b i).1 * (b j).1)]
+    rw [hlhs, hq.exact (pderiv_mul_mem_restrictTotalDegree μ (b i).property (b j).property),
+      integral_evalMvPoly_pderiv_eq_boundaryNormalIntegral hΩ μ ((b i).val * (b j).val)]
     rfl
   have hVtY_skew : (Vᵀ * Y)ᵀ = -(Vᵀ * Y) := by
     have h1 : Vᵀ * Y = Vᵀ * W - (2⁻¹ : ℝ) • Ehat := by

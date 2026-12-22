@@ -64,6 +64,12 @@ for nonnegative submodular set functions:
 * `PaperLib.Optimization.exists_bfns_subsampling_tight_fin_two`,
   `PaperLib.Optimization.exists_not_isSubmodular_bfns_subsampling_fail_fin_two`,
   `PaperLib.Optimization.exists_not_nonneg_bfns_subsampling_fail_fin_two`.
+
+## References
+
+* Mohamad H. Kazma, Ahmad F. Taha, *Multilinear Extensions in Submodular Optimization for
+  Optimal Sensor Scheduling in Nonlinear Networks*, arXiv:2408.03833 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

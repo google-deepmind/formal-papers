@@ -80,20 +80,20 @@ theorem seifertLoopsFinEquiv_def {n : ℕ} (w : BraidWord n) : w.seifertLoopsFin
 
 /-- Under `toLex`, `w.seifertLoopsFinEquiv` is strictly monotone on `Fin #w.seifertLoops`. -/
 theorem strictMono_toLex_seifertLoopsFinEquiv {n : ℕ} (w : BraidWord n) :
-    StrictMono (fun k : Fin #w.seifertLoops ↦ toLex (w.seifertLoopsFinEquiv k).1) :=
+    StrictMono (fun k : Fin #w.seifertLoops ↦ toLex (w.seifertLoopsFinEquiv k).val) :=
   fun _ _ hab ↦
     ((w.seifertLoops.map toLex.toEmbedding).orderIsoOfFin (Finset.card_map _)).strictMono hab
 
 /-- Order-preserving strict comparison for `w.seifertLoopsFinEquiv` under `toLex`. -/
 @[simp, grind =] theorem toLex_seifertLoopsFinEquiv_lt_iff {n : ℕ} (w : BraidWord n)
     {a b : Fin #w.seifertLoops} :
-    toLex (w.seifertLoopsFinEquiv a).1 < toLex (w.seifertLoopsFinEquiv b).1 ↔ a < b :=
+    toLex (w.seifertLoopsFinEquiv a).val < toLex (w.seifertLoopsFinEquiv b).val ↔ a < b :=
   (strictMono_toLex_seifertLoopsFinEquiv w).lt_iff_lt
 
 /-- Order-preserving non-strict comparison for `w.seifertLoopsFinEquiv` under `toLex`. -/
 @[simp, grind =] theorem toLex_seifertLoopsFinEquiv_le_iff {n : ℕ} (w : BraidWord n)
     {a b : Fin #w.seifertLoops} :
-    toLex (w.seifertLoopsFinEquiv a).1 ≤ toLex (w.seifertLoopsFinEquiv b).1 ↔ a ≤ b :=
+    toLex (w.seifertLoopsFinEquiv a).val ≤ toLex (w.seifertLoopsFinEquiv b).val ↔ a ≤ b :=
   (strictMono_toLex_seifertLoopsFinEquiv w).le_iff_le
 
 /-- The canonical integral square Seifert matrix `⟨#w.seifertLoops, Ṽ(w)⟩` of `w : BraidWord n`,
@@ -228,9 +228,10 @@ Seifert basis loops plus the number of used generator levels equals `w.length`. 
 theorem card_seifertLoops_add_card_usedLevels {n : ℕ} (w : BraidWord n) :
     #w.seifertLoops + #w.usedLevels = w.length := by
   let loopEmb : w.seifertLoops ↪ Fin w.length :=
-    ⟨fun a ↦ ⟨a.1.1, ((w.mem_seifertLoops).mp a.2).fst_lt_length⟩,
+    ⟨fun a ↦ ⟨a.val.1, ((w.mem_seifertLoops).mp a.property).fst_lt_length⟩,
      fun a b h ↦ Subtype.ext <|
-       ((w.mem_seifertLoops).mp a.2).eq_of_fst_eq ((w.mem_seifertLoops).mp b.2) (Fin.ext_iff.mp h)⟩
+       ((w.mem_seifertLoops).mp a.property).eq_of_fst_eq ((w.mem_seifertLoops).mp b.property)
+           (Fin.ext_iff.mp h)⟩
   let lastPos (i : Fin (n - 1)) : ℕ :=
     Nat.findGreatest (fun j ↦ w.levelAt j = some (i : ℕ)) w.length
   have hlast_spec {i : Fin (n - 1)} (hi : i ∈ w.usedLevels) :
@@ -245,39 +246,39 @@ theorem card_seifertLoops_add_card_usedLevels {n : ℕ} (w : BraidWord n) :
     exact Nat.findGreatest_is_greatest hj ((w.levelAt_ne_none_iff).mp (by simp [hjl])).le hjl
   let S₁ : Finset (Fin w.length) := Finset.univ.map loopEmb
   let S₂ : Finset (Fin w.length) :=
-    w.usedLevels.attach.image fun i ↦ ⟨lastPos i.1, (hlast_spec i.2).1⟩
+    w.usedLevels.attach.image fun i ↦ ⟨lastPos i.val, (hlast_spec i.property).1⟩
   have hcard1 : #S₁ = #w.seifertLoops := by rw [Finset.card_map, Finset.card_univ, Fintype.card_coe]
   have hcard2 : #S₂ = #w.usedLevels := by
     rw [Finset.card_image_of_injective, Finset.card_attach]; intro a b hab
-    have hab' : lastPos a.1 = lastPos b.1 := Fin.ext_iff.mp hab
-    have ha := (hlast_spec a.2).2.1; have hb := (hlast_spec b.2).2.1; rw [hab'] at ha
+    have hab' : lastPos a.val = lastPos b.val := Fin.ext_iff.mp hab
+    have ha := (hlast_spec a.property).2.1; have hb := (hlast_spec b.property).2.1; rw [hab'] at ha
     exact Subtype.ext (Fin.ext (Option.some_inj.mp (ha.symm.trans hb)))
   have hdisj : Disjoint S₁ S₂ := Finset.disjoint_left.mpr fun t ht1 ht2 ↦ by
     obtain ⟨a, -, rfl⟩ := Finset.mem_map.mp ht1; obtain ⟨i, -, hi⟩ := Finset.mem_image.mp ht2
-    have ha := (w.mem_seifertLoops).mp a.2; have hspec := hlast_spec i.2
-    have heq : a.1.1 = lastPos i.1 := (Fin.ext_iff.mp hi).symm
-    have hl : w.levelAt a.1.2 = some (i.1 : ℕ) := by
+    have ha := (w.mem_seifertLoops).mp a.property; have hspec := hlast_spec i.property
+    have heq : a.val.1 = lastPos i.val := (Fin.ext_iff.mp hi).symm
+    have hl : w.levelAt a.val.2 = some (i.val : ℕ) := by
       rw [(w.isSeifertLoop_iff.mp ha).2.2.1, heq, hspec.2.1]
-    exact hspec.2.2 a.1.2 (heq ▸ ha.fst_lt_snd) hl
+    exact hspec.2.2 a.val.2 (heq ▸ ha.fst_lt_snd) hl
   have hunion : S₁ ∪ S₂ = Finset.univ := by
     ext t; simp only [Finset.mem_union, Finset.mem_univ, iff_true]
-    let i : Fin (n - 1) := w[t.1].1
-    have hi : i ∈ w.usedLevels := mem_usedLevels.mpr ⟨w[t.1], List.getElem_mem t.isLt, rfl⟩
+    let i : Fin (n - 1) := w[t.val].1
+    have hi : i ∈ w.usedLevels := mem_usedLevels.mpr ⟨w[t.val], List.getElem_mem t.isLt, rfl⟩
     have hspec := hlast_spec hi
-    have htle : t.1 ≤ lastPos i := by_contra fun hlt ↦
-      hspec.2.2 t.1 (not_le.mp hlt) (w.levelAt_of_lt t.isLt)
+    have htle : t.val ≤ lastPos i := by_contra fun hlt ↦
+      hspec.2.2 t.val (not_le.mp hlt) (w.levelAt_of_lt t.isLt)
     rcases eq_or_lt_of_le htle with heq | hlt
     · exact Or.inr (Finset.mem_image.mpr ⟨⟨i, hi⟩, Finset.mem_attach _ _, Fin.ext heq.symm⟩)
     · refine Or.inl ?_
-      have hex : ∃ k, t.1 < k ∧ w.levelAt k = some (i : ℕ) := ⟨lastPos i, hlt, hspec.2.1⟩
+      have hex : ∃ k, t.val < k ∧ w.levelAt k = some (i : ℕ) := ⟨lastPos i, hlt, hspec.2.1⟩
       classical
-      have hq : t.1 < Nat.find hex ∧ w.levelAt (Nat.find hex) = some (i : ℕ) := Nat.find_spec hex
-      have hloop : w.IsSeifertLoop (t.1, Nat.find hex) := (w.isSeifertLoop_iff).mpr
+      have hq : t.val < Nat.find hex ∧ w.levelAt (Nat.find hex) = some (i : ℕ) := Nat.find_spec hex
+      have hloop : w.IsSeifertLoop (t.val, Nat.find hex) := (w.isSeifertLoop_iff).mpr
         ⟨hq.1, (w.levelAt_ne_none_iff).mp (by simp [hq.2]),
           hq.2.trans (w.levelAt_of_lt t.isLt).symm,
           fun k hk1 hk2 hkl ↦ Nat.find_min hex hk1 ⟨hk2, hkl.trans (w.levelAt_of_lt t.isLt)⟩⟩
       exact Finset.mem_map.mpr
-        ⟨⟨(t.1, Nat.find hex), (w.mem_seifertLoops).mpr hloop⟩, Finset.mem_univ _, rfl⟩
+        ⟨⟨(t.val, Nat.find hex), (w.mem_seifertLoops).mpr hloop⟩, Finset.mem_univ _, rfl⟩
   calc #w.seifertLoops + #w.usedLevels
       = #S₁ + #S₂ := by rw [hcard1, hcard2]
     _ = #(S₁ ∪ S₂) := (Finset.card_union_of_disjoint hdisj).symm

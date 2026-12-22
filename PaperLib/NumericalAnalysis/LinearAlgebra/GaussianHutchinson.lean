@@ -5,7 +5,9 @@ public import PaperLib.Analysis.Matrix.OrthogonalProcrustes
 public import PaperLib.Probability.Concentration.HansonWright.Hutchinson
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Analysis.Matrix.Frobenius
-public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm
+public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
+public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Law
+public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Moments
 
 import PaperLib.Probability.Concentration.GaussianQuadraticForm
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -48,6 +50,11 @@ multi-sample Gaussian Hutchinson stochastic trace estimation
   (plus `0 < ε ≤ 5` specializations `..._of_le_five`).
 - `ProbabilityTheory.measureReal_inner_toEuclideanLin_gt_five_sq_mul_trace_stdGaussian_le`,
   `ProbabilityTheory.measureReal_inner_diagonal_kronecker_gt_stdGaussian_le`.
+
+## References
+
+* Jennifer Zvonek, Andrew Horning, Alex Townsend, *ContHutch++: Stochastic trace estimation for
+  implicit integral operators*, arXiv:2311.07035 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

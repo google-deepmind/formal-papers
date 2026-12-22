@@ -28,6 +28,11 @@ non-uniqueness obstructions whenever `G.induce Sᶜ` is isomorphic to a nonempty
   `SimpleGraph.exists_ne_coloring_of_iso_cycleGraph`.
 - **Witnesses**: `SimpleGraph.exists_ne_coloring_cycleGraph_four_clue_zero`,
   `SimpleGraph.exists_ne_coloring_cycleGraph_four_empty_clues`.
+
+## References
+
+* Manju S Nair, Aparna Lakshmanan S, S Arumugam, *The k-Sudoku Number of Graphs*,
+  arXiv:2505.04920 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,8 +86,8 @@ theorem self_mem_availableColors {G : SimpleGraph V} [DecidableRel G.Adj] {C : F
 theorem respectsList_comap_induce_availableColors {G : SimpleGraph V} [DecidableRel G.Adj]
     {C : Finset α} (S : Set V) [DecidablePred (· ∈ S)] {c : G.Coloring α} (hc : ∀ u, c u ∈ C) :
     (c.comap (Embedding.induce Sᶜ).toHom).RespectsList
-      (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.1) :=
-  Coloring.respectsList_iff.mpr fun x ↦ self_mem_availableColors S hc x.1
+      (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.val) :=
+  Coloring.respectsList_iff.mpr fun x ↦ self_mem_availableColors S hc x.val
 
 /-- Exact cardinality formula for `G.availableColors C S c v` when `c` takes values in `C` on all
 `S`-neighbors of `v`. -/
@@ -111,7 +116,7 @@ theorem card_availableColors_ge (G : SimpleGraph V) [DecidableRel G.Adj] (C : Fi
 `G.induce Sᶜ` to form a proper coloring of `G`. -/
 def glueAvailableColors (G : SimpleGraph V) [DecidableRel G.Adj] {C : Finset α}
     (S : Set V) [DecidablePred (· ∈ S)] (c : G.Coloring α) (c' : (G.induce Sᶜ).Coloring α)
-    (hc' : c'.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.1)) :
+    (hc' : c'.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.val)) :
     G.Coloring α :=
   Coloring.mk (fun v ↦ if hv : v ∈ S then c v else c' ⟨v, hv⟩) fun {u v} huv ↦ by
     by_cases hu : u ∈ S <;> by_cases hv : v ∈ S <;> simp only [hu, hv, ↓reduceDIte]
@@ -124,7 +129,7 @@ def glueAvailableColors (G : SimpleGraph V) [DecidableRel G.Adj] {C : Finset α}
 /-- Definitional expansion of `SimpleGraph.glueAvailableColors`. -/
 lemma glueAvailableColors_def (G : SimpleGraph V) [DecidableRel G.Adj] {C : Finset α}
     (S : Set V) [DecidablePred (· ∈ S)] (c : G.Coloring α) (c' : (G.induce Sᶜ).Coloring α)
-    (hc' : c'.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.1)) (v : V) :
+    (hc' : c'.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.val)) (v : V) :
     G.glueAvailableColors S c c' hc' v = if hv : v ∈ S then c v else c' ⟨v, hv⟩ := by
   unfold glueAvailableColors; rfl
 
@@ -132,7 +137,7 @@ lemma glueAvailableColors_def (G : SimpleGraph V) [DecidableRel G.Adj] {C : Fins
 @[simp, grind =]
 theorem glueAvailableColors_apply_of_mem (G : SimpleGraph V) [DecidableRel G.Adj] {C : Finset α}
     (S : Set V) [DecidablePred (· ∈ S)] (c : G.Coloring α) (c' : (G.induce Sᶜ).Coloring α)
-    (hc' : c'.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.1))
+    (hc' : c'.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.val))
     {v : V} (hv : v ∈ S) :
     G.glueAvailableColors S c c' hc' v = c v := by
   rw [glueAvailableColors_def]; simp only [hv, ↓reduceDIte]
@@ -141,7 +146,7 @@ theorem glueAvailableColors_apply_of_mem (G : SimpleGraph V) [DecidableRel G.Adj
 @[simp, grind =]
 theorem glueAvailableColors_apply_of_notMem (G : SimpleGraph V) [DecidableRel G.Adj] {C : Finset α}
     (S : Set V) [DecidablePred (· ∈ S)] (c : G.Coloring α) (c' : (G.induce Sᶜ).Coloring α)
-    (hc' : c'.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.1))
+    (hc' : c'.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.val))
     {v : V} (hv : v ∉ S) :
     G.glueAvailableColors S c c' hc' v = c' ⟨v, hv⟩ := by
   rw [glueAvailableColors_def]; simp only [hv, ↓reduceDIte]
@@ -151,7 +156,7 @@ at every vertex. -/
 theorem glueAvailableColors_mem (G : SimpleGraph V) [DecidableRel G.Adj] {C : Finset α}
     (S : Set V) [DecidablePred (· ∈ S)] {c : G.Coloring α} (hc : ∀ v, c v ∈ C)
     (c' : (G.induce Sᶜ).Coloring α)
-    (hc' : c'.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.1)) (v : V) :
+    (hc' : c'.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.val)) (v : V) :
     G.glueAvailableColors S c c' hc' v ∈ C := by
   by_cases hv : v ∈ S
   · rw [G.glueAvailableColors_apply_of_mem S c c' hc' hv]; exact hc v
@@ -162,7 +167,7 @@ theorem glueAvailableColors_mem (G : SimpleGraph V) [DecidableRel G.Adj] {C : Fi
 glued coloring `G.glueAvailableColors S c c' hc'` differs from `c`. -/
 theorem glueAvailableColors_ne_self (G : SimpleGraph V) [DecidableRel G.Adj] {C : Finset α}
     (S : Set V) [DecidablePred (· ∈ S)] (c : G.Coloring α) (c' : (G.induce Sᶜ).Coloring α)
-    (hc' : c'.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.1))
+    (hc' : c'.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.val))
     (hne : c' ≠ c.comap (Embedding.induce Sᶜ).toHom) :
     G.glueAvailableColors S c c' hc' ≠ c := by
   intro heq; apply hne
@@ -177,12 +182,12 @@ then there exists a proper coloring `c₂ : G.Coloring α` with `c₂ ≠ c`, `�
 theorem exists_ne_coloring_of_induce_compl {G : SimpleGraph V} [DecidableRel G.Adj] {C : Finset α}
     (S : Set V) [DecidablePred (· ∈ S)] {c : G.Coloring α} (hc : ∀ v, c v ∈ C)
     {c' : (G.induce Sᶜ).Coloring α}
-    (hc' : c'.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.1))
+    (hc' : c'.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.val))
     (hne : c' ≠ c.comap (Embedding.induce Sᶜ).toHom) :
-    ∃ c₂ : G.Coloring α, c₂ ≠ c ∧ (∀ v, c₂ v ∈ C) ∧ ∀ x : S, c₂ x.1 = c x.1 :=
+    ∃ c₂ : G.Coloring α, c₂ ≠ c ∧ (∀ v, c₂ v ∈ C) ∧ ∀ x : S, c₂ x.val = c x.val :=
   ⟨G.glueAvailableColors S c c' hc', G.glueAvailableColors_ne_self S c c' hc' hne,
     G.glueAvailableColors_mem S hc c' hc',
-    fun x ↦ G.glueAvailableColors_apply_of_mem S c c' hc' x.2⟩
+    fun x ↦ G.glueAvailableColors_apply_of_mem S c c' hc' x.property⟩
 
 /-- Residual path obstruction: if `c : G.Coloring α` takes values in `C`, the uncolored subgraph
 `G.induce Sᶜ` is isomorphic to a nonempty path `pathGraph m` (`1 ≤ m`), and every vertex in `Sᶜ`
@@ -191,16 +196,16 @@ has at least `2` available colors in `C`, then `c` is not uniquely determined by
 theorem exists_ne_coloring_of_iso_pathGraph {G : SimpleGraph V} [DecidableRel G.Adj] {C : Finset α}
     {S : Set V} [DecidablePred (· ∈ S)] {c : G.Coloring α} (hc : ∀ v, c v ∈ C)
     {m : ℕ} (hm : 1 ≤ m) (e : G.induce Sᶜ ≃g pathGraph m)
-    (hcard : ∀ x : (Sᶜ : Set V), 2 ≤ (G.availableColors C S c x.1).card) :
-    ∃ c₂ : G.Coloring α, c₂ ≠ c ∧ (∀ v, c₂ v ∈ C) ∧ ∀ x : S, c₂ x.1 = c x.1 := by
+    (hcard : ∀ x : (Sᶜ : Set V), 2 ≤ (G.availableColors C S c x.val).card) :
+    ∃ c₂ : G.Coloring α, c₂ ≠ c ∧ (∀ v, c₂ v ∈ C) ∧ ∀ x : S, c₂ x.val = c x.val := by
   let c₀ : (G.induce Sᶜ).Coloring α := c.comap (Embedding.induce Sᶜ).toHom
-  have hc₀ : c₀.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.1) :=
+  have hc₀ : c₀.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.val) :=
     respectsList_comap_induce_availableColors S hc
   let d₀ : (pathGraph m).Coloring α := c₀.comap e.symm.toHom
   obtain ⟨d', hd'_ne, hd'_resp⟩ :=
     exists_ne_respectsList_pathGraph hm (fun i ↦ hcard (e.symm i)) d₀ (hc₀.comap_iso e)
   let c' : (G.induce Sᶜ).Coloring α := d'.comap e.toHom
-  have hc'_resp : c'.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.1) :=
+  have hc'_resp : c'.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.val) :=
     Coloring.respectsList_iff.mpr fun x ↦ by
       simpa [c'] using Coloring.respectsList_iff.mp hd'_resp (e x)
   have hc'_ne : c' ≠ c₀ := fun heq ↦ hd'_ne (RelHom.ext fun i ↦ by
@@ -215,17 +220,17 @@ theorem exists_ne_coloring_of_iso_cycleGraph {G : SimpleGraph V} [DecidableRel G
     {C : Finset α} (hC : C.card ≤ 3) {S : Set V} [DecidablePred (· ∈ S)]
     {c : G.Coloring α} (hc : ∀ v, c v ∈ C)
     {m : ℕ} (hm : 1 ≤ m) (e : G.induce Sᶜ ≃g cycleGraph m)
-    (hcard : ∀ x : (Sᶜ : Set V), 2 ≤ (G.availableColors C S c x.1).card) :
-    ∃ c₂ : G.Coloring α, c₂ ≠ c ∧ (∀ v, c₂ v ∈ C) ∧ ∀ x : S, c₂ x.1 = c x.1 := by
+    (hcard : ∀ x : (Sᶜ : Set V), 2 ≤ (G.availableColors C S c x.val).card) :
+    ∃ c₂ : G.Coloring α, c₂ ≠ c ∧ (∀ v, c₂ v ∈ C) ∧ ∀ x : S, c₂ x.val = c x.val := by
   let c₀ : (G.induce Sᶜ).Coloring α := c.comap (Embedding.induce Sᶜ).toHom
-  have hc₀ : c₀.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.1) :=
+  have hc₀ : c₀.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.val) :=
     respectsList_comap_induce_availableColors S hc
   let d₀ : (cycleGraph m).Coloring α := c₀.comap e.symm.toHom
   obtain ⟨d', hd'_ne, hd'_resp⟩ :=
     exists_ne_respectsList_cycleGraph_of_subset hm hC (fun i ↦ hcard (e.symm i))
-      (fun i ↦ G.availableColors_subset C S c (e.symm i).1) d₀ (hc₀.comap_iso e)
+      (fun i ↦ G.availableColors_subset C S c (e.symm i).val) d₀ (hc₀.comap_iso e)
   let c' : (G.induce Sᶜ).Coloring α := d'.comap e.toHom
-  have hc'_resp : c'.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.1) :=
+  have hc'_resp : c'.RespectsList (fun x : (Sᶜ : Set V) ↦ G.availableColors C S c x.val) :=
     Coloring.respectsList_iff.mpr fun x ↦ by
       simpa [c'] using Coloring.respectsList_iff.mp hd'_resp (e x)
   have hc'_ne : c' ≠ c₀ := fun heq ↦ hd'_ne (RelHom.ext fun i ↦ by
@@ -252,10 +257,10 @@ theorem exists_ne_coloring_cycleGraph_four_clue_zero :
   let c : (cycleGraph 4).Coloring (Fin 3) :=
     Coloring.mk (fun i ↦ if i.val % 2 = 0 then 0 else 1) fun {u v} huv ↦ hvalid u v huv
   let toPath : ({(0 : Fin 4)}ᶜ : Set (Fin 4)) ≃ Fin 3 :=
-    { toFun := fun x ↦ ⟨x.1.val - 1, by
-        have hx : x.1 ≠ 0 := x.2
-        have hlt : x.1.val < 4 := x.1.isLt
-        have hpos : 0 < x.1.val := Nat.pos_of_ne_zero fun h ↦ hx (Fin.ext h)
+    { toFun := fun x ↦ ⟨x.val.val - 1, by
+        have hx : x.val ≠ 0 := x.property
+        have hlt : x.val.val < 4 := x.val.isLt
+        have hpos : 0 < x.val.val := Nat.pos_of_ne_zero fun h ↦ hx (Fin.ext h)
         omega⟩
       invFun := fun j ↦ ⟨⟨j.val + 1, by omega⟩, by
         change (⟨j.val + 1, _⟩ : Fin 4) ≠ 0
@@ -273,7 +278,7 @@ theorem exists_ne_coloring_cycleGraph_four_clue_zero :
         fin_cases j₁ <;> fin_cases j₂ <;> decide }
   let e : (cycleGraph 4).induce ({(0 : Fin 4)}ᶜ : Set (Fin 4)) ≃g pathGraph 3 := e_symm.symm
   have hcard : ∀ x : ({(0 : Fin 4)}ᶜ : Set (Fin 4)),
-      2 ≤ ((cycleGraph 4).availableColors Finset.univ {(0 : Fin 4)} c x.1).card := by
+      2 ≤ ((cycleGraph 4).availableColors Finset.univ {(0 : Fin 4)} c x.val).card := by
     rintro ⟨v, hv⟩
     have hge := (cycleGraph 4).card_availableColors_ge Finset.univ {(0 : Fin 4)} c v
     have hsub : ((cycleGraph 4).neighborFinset v).filter (· ∈ ({(0 : Fin 4)} : Set (Fin 4))) ⊆
@@ -302,13 +307,13 @@ theorem exists_ne_coloring_cycleGraph_four_empty_clues :
   let c : (cycleGraph 4).Coloring (Fin 3) :=
     Coloring.mk (fun i ↦ if i.val % 2 = 0 then 0 else 1) fun {u v} huv ↦ hvalid u v huv
   let e : (cycleGraph 4).induce ((∅ : Set (Fin 4))ᶜ) ≃g cycleGraph 4 :=
-    { toFun := fun x ↦ x.1
+    { toFun := fun x ↦ x.val
       invFun := fun i ↦ ⟨i, Set.notMem_empty i⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
   have hcard : ∀ x : ((∅ : Set (Fin 4))ᶜ : Set (Fin 4)),
-      2 ≤ ((cycleGraph 4).availableColors Finset.univ ∅ c x.1).card := by
+      2 ≤ ((cycleGraph 4).availableColors Finset.univ ∅ c x.val).card := by
     rintro ⟨v, _⟩
     have hge := (cycleGraph 4).card_availableColors_ge Finset.univ ∅ c v
     have hempty : ((cycleGraph 4).neighborFinset v).filter (· ∈ (∅ : Set (Fin 4))) = ∅ := by simp

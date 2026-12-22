@@ -167,8 +167,8 @@ private lemma unitBall_spherical_proj {d : ℕ} (hd : 2 ≤ d)
     {u : EuclideanSpace ℝ (Fin d) → ℝ} (hcont_u : ContinuousOn u (closedBall 0 1)) :
     let S := sphere (0 : EuclideanSpace ℝ (Fin d)) 1
     let ν := uniformSphereMeasure (EuclideanSpace ℝ (Fin d))
-    let g : C(S, ℝ) := ⟨fun y ↦ u y.1,
-      hcont_u.comp_continuous continuous_subtype_val fun y ↦ sphere_subset_closedBall y.2⟩
+    let g : C(S, ℝ) := ⟨fun y ↦ u y.val,
+      hcont_u.comp_continuous continuous_subtypeVal fun y ↦ sphere_subset_closedBall y.property⟩
     let gLp : Lp ℝ 2 ν := ContinuousMap.toLp 2 ν ℝ g
     ∃ (P : ℕ → MvPolynomial (Fin d) ℝ)
       (Y : ∀ k, sphericalHarmonicSubmodule (Fin d) k)
@@ -182,8 +182,8 @@ private lemma unitBall_spherical_proj {d : ℕ} (hd : 2 ≤ d)
   have : Nonempty (Fin d) := ⟨⟨0, hd1⟩⟩
   let S := sphere (0 : EuclideanSpace ℝ (Fin d)) 1
   let ν := uniformSphereMeasure (EuclideanSpace ℝ (Fin d))
-  let g : C(S, ℝ) := ⟨fun y ↦ u y.1,
-    hcont_u.comp_continuous continuous_subtype_val fun y ↦ sphere_subset_closedBall y.2⟩
+  let g : C(S, ℝ) := ⟨fun y ↦ u y.val,
+    hcont_u.comp_continuous continuous_subtypeVal fun y ↦ sphere_subset_closedBall y.property⟩
   let gLp : Lp ℝ 2 ν := ContinuousMap.toLp 2 ν ℝ g
   let B := sphericalHarmonicHilbertBasis (σ := Fin d)
   let projLp (k : ℕ) : sphericalHarmonicLpSubmodule (Fin d) k :=
@@ -194,7 +194,7 @@ private lemma unitBall_spherical_proj {d : ℕ} (hd : 2 ≤ d)
     (sphericalHarmonicEquivLp k).symm (projLp k)
   have hP_ex : ∀ k, ∃ p ∈ harmonicSubmodule (Fin d) ℝ k,
       sphereEval p = (Y k : C(S, ℝ)) := fun k ↦
-    mem_sphericalHarmonicSubmodule_iff.mp (Y k).2
+    mem_sphericalHarmonicSubmodule_iff.mp (Y k).property
   choose P hP_mem hP_eval using hP_ex
   have hproj_norm : ∀ k, ‖(projLp k : Lp ℝ 2 ν)‖ ≤ ‖gLp‖ := fun k ↦ by
     have hnorm_sq : ‖projLp k‖ ^ 2 = ∑ j, ⟪(B ⟨k, j⟩ : Lp ℝ 2 ν), gLp⟫_ℝ ^ 2 :=
@@ -257,9 +257,9 @@ private lemma unitBall_spherical_pointwise_hasSum {d : ℕ} (hd : 2 ≤ d)
     (hL2_tendsto : Tendsto (fun N ↦ ∑ k ∈ Finset.range N,
         (projLp k : Lp ℝ 2 (uniformSphereMeasure (EuclideanSpace ℝ (Fin d))))) atTop
       (𝓝 (ContinuousMap.toLp 2 (uniformSphereMeasure (EuclideanSpace ℝ (Fin d))) ℝ
-        ⟨fun y : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ u y.1,
-          hu.continuousOn.comp_continuous continuous_subtype_val
-            fun y ↦ sphere_subset_closedBall y.2⟩)))
+        ⟨fun y : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ u y.val,
+          hu.continuousOn.comp_continuous continuous_subtypeVal
+            fun y ↦ sphere_subset_closedBall y.property⟩)))
     {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ ball (0 : EuclideanSpace ℝ (Fin d)) 1) :
     HasSum (fun k : ℕ ↦ eval (fun i ↦ x i) (P k)) (u x) := by
   have hd1 : 1 ≤ d := by omega
@@ -267,10 +267,10 @@ private lemma unitBall_spherical_pointwise_hasSum {d : ℕ} (hd : 2 ≤ d)
   let S := sphere (0 : EuclideanSpace ℝ (Fin d)) 1
   let ν := uniformSphereMeasure (EuclideanSpace ℝ (Fin d))
   have hcont_u : ContinuousOn u (closedBall 0 1) := hu.continuousOn
-  let g : C(S, ℝ) := ⟨fun y ↦ u y.1,
-    hcont_u.comp_continuous continuous_subtype_val fun y ↦ sphere_subset_closedBall y.2⟩
+  let g : C(S, ℝ) := ⟨fun y ↦ u y.val,
+    hcont_u.comp_continuous continuous_subtypeVal fun y ↦ sphere_subset_closedBall y.property⟩
   let gLp : Lp ℝ 2 ν := ContinuousMap.toLp 2 ν ℝ g
-  have hux : u x = ballPoissonIntegral (fun y : S ↦ u y.1) x :=
+  have hux : u x = ballPoissonIntegral (fun y : S ↦ u y.val) x :=
     eqOn_ballPoissonIntegral_of_harmonicOnNhd (by omega) hcont_u
       (hu.mono ball_subset_closedBall) hx
   have hQN : ∀ N, ∑ k ∈ Finset.range N, eval (fun i ↦ x i) (P k) =
@@ -313,7 +313,7 @@ private lemma unitBall_spherical_pointwise_hasSum {d : ℕ} (hd : 2 ≤ d)
       positivity
     have hnorm_diff : ∀ N,
         |ballPoissonIntegral (fun y : S ↦ ∑ k ∈ Finset.range N, sphereEval (P k) y) x -
-          ballPoissonIntegral (fun y : S ↦ u y.1) x| ≤
+          ballPoissonIntegral (fun y : S ↦ u y.val) x| ≤
         CK * (volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere.real univ *
           ‖(∑ k ∈ Finset.range N, (projLp k : Lp ℝ 2 ν)) - gLp‖ := by
       intro N
@@ -328,7 +328,7 @@ private lemma unitBall_spherical_pointwise_hasSum {d : ℕ} (hd : 2 ≤ d)
         rw [← coe_sphericalHarmonicEquivLp_apply, hY_Lp k]
       have hdiff_int :
           ballPoissonIntegral (fun y : S ↦ ∑ k ∈ Finset.range N, sphereEval (P k) y) x -
-            ballPoissonIntegral (fun y : S ↦ u y.1) x =
+            ballPoissonIntegral (fun y : S ↦ u y.val) x =
           ∫ y : S, ballPoissonKernel d x y * (fN y - g y) ∂volume.toSphere := by
         simp_rw [ballPoissonIntegral_def, ← hfN_eval]
         have hi1 := integrable_ballPoissonKernel_mul (x := x)
@@ -450,8 +450,9 @@ private lemma unitBall_spherical_pointwise_hasSum {d : ℕ} (hd : 2 ≤ d)
         rw [h0, norm_zero]
         positivity
     · have hhom := (mem_harmonicSubmodule_iff.mp (hP_mem k)).1
-      rw [hhom.eval_eq_norm_pow_mul_sphereEval hx0, norm_mul,
-        Real.norm_of_nonneg (pow_nonneg (norm_nonneg x) k)]
+      have heval := hhom.eval_algebraMap_eq_norm_pow_smul_sphereEval hx0
+      simp only [Algebra.algebraMap_self, RingHom.id_apply, smul_eq_mul] at heval
+      rw [heval, norm_mul, Real.norm_of_nonneg (pow_nonneg (norm_nonneg x) k)]
       calc ‖x‖ ^ k * ‖sphereEval (P k) _‖
           ≤ ‖x‖ ^ k * ‖(sphereEval (P k) : C(S, ℝ))‖ :=
             mul_le_mul_of_nonneg_left (ContinuousMap.norm_coe_le_norm _ _)
@@ -505,7 +506,7 @@ private lemma unitBall_spherical_radial_hasSum {d : ℕ}
       symm
       change eval (t • fun i ↦ (θ : EuclideanSpace ℝ (Fin d)) i) (P k) = f k t
       rw [hhom.eval_smul]
-      simp only [f, sphereEval_apply]
+      simp only [f, sphereEval_apply, Algebra.algebraMap_self, RingHom.id_apply]
     have hderiv_term : ∀ k t, HasDerivAt (f k) (f' k t) t := fun k t ↦ by
       cases k with
       | zero => simp [f, f', hasDerivAt_const]
@@ -589,7 +590,9 @@ private lemma unitBall_spherical_radial_hasSum {d : ℕ}
     | zero => simp [f']
     | succ k' =>
       have hhom := (mem_harmonicSubmodule_iff.mp (hP_mem (k' + 1))).1
-      rw [hhom.eval_eq_norm_pow_mul_sphereEval hx0]
+      have heval := hhom.eval_algebraMap_eq_norm_pow_smul_sphereEval hx0
+      simp only [Algebra.algebraMap_self, RingHom.id_apply, smul_eq_mul] at heval
+      rw [heval]
       dsimp only [f', θ]
       rw [Nat.add_sub_cancel, pow_succ]
       ring
@@ -686,7 +689,7 @@ private lemma unitBall_parseval_general {d : ℕ} (hd : 2 ≤ d)
       have hhom := (mem_harmonicSubmodule_iff.mp (hP_mem (k + 1))).1
       change c (k + 1) * eval (s • fun i ↦ (θ : EuclideanSpace ℝ (Fin d)) i) (P (k + 1)) = _
       rw [hhom.eval_smul]
-      simp only [sphereEval_apply, mul_assoc]
+      simp only [sphereEval_apply, Algebra.algebraMap_self, RingHom.id_apply, mul_assoc]
     simp_rw [hterm_eq]
     let μS := (volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere
     let fn : ℕ → C(S, ℝ) := fun k ↦ (c (k + 1) * s ^ (k + 1)) • sphereEval (P (k + 1))
@@ -713,7 +716,7 @@ private lemma unitBall_parseval_general {d : ℕ} (hd : 2 ≤ d)
         filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (μ := μS) (𝕜 := ℝ) (fn j),
           ContinuousMap.coeFn_toLp (p := 2) (μ := μS) (𝕜 := ℝ) (fn k)] with θ hj hk
         rw [hj, hk]
-        simp only [fn, ContinuousMap.smul_apply, smul_eq_mul, RCLike.inner_apply,
+        simp only [fn, smul_apply, smul_eq_mul, RCLike.inner_apply,
           starRingEnd_apply, star_trivial]
         ring
       rw [integral_congr_ae hae, integral_const_mul,
@@ -748,7 +751,7 @@ private lemma unitBall_parseval_general {d : ℕ} (hd : 2 ≤ d)
         filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (μ := μS) (𝕜 := ℝ) (fn k)]
           with θ hθ
         rw [hθ]
-        simp only [fn, ContinuousMap.smul_apply, smul_eq_mul, RCLike.inner_apply,
+        simp only [fn, smul_apply, smul_eq_mul, RCLike.inner_apply,
           starRingEnd_apply, star_trivial]
         rw [pow_mul]
         ring
@@ -869,8 +872,9 @@ private lemma unitBall_parseval_general {d : ℕ} (hd : 2 ≤ d)
           simpa [zero_pow (Nat.succ_ne_zero k)] using this
         rw [h0, abs_zero, mul_zero]; positivity
       · have hhom := (mem_harmonicSubmodule_iff.mp (hP_mem (k + 1))).1
-        rw [hhom.eval_eq_norm_pow_mul_sphereEval hx0, abs_mul,
-          abs_of_nonneg (pow_nonneg (norm_nonneg x) _)]
+        have heval := hhom.eval_algebraMap_eq_norm_pow_smul_sphereEval hx0
+        simp only [Algebra.algebraMap_self, RingHom.id_apply, smul_eq_mul] at heval
+        rw [heval, abs_mul, abs_of_nonneg (pow_nonneg (norm_nonneg x) _)]
         have hxt : ‖x‖ ≤ t := mem_closedBall_zero_iff.mp hx
         have hpow : ‖x‖ ^ (k + 1) ≤ t ^ (k + 1) := pow_le_pow_left₀ (norm_nonneg x) hxt _
         have hsp := ContinuousMap.norm_coe_le_norm (sphereEval (P (k + 1)))

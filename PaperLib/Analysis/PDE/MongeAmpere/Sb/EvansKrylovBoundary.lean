@@ -129,12 +129,13 @@ private lemma norm_le_on_closure_of_eq_on_open {E F : Type*} [MetricSpace E]
     [NormedAddCommGroup F] {Ω : Set E} {f : E → F} {M : ℝ}
     (hf_cont : ContinuousOn f (closure Ω)) (hf_bnd : ∀ x ∈ Ω, ‖f x‖ ≤ M) :
     ∀ x ∈ closure Ω, ‖f x‖ ≤ M := by
-  have hcl : IsClosed {z : closure Ω | ‖f z.1‖ ≤ M} :=
+  have hcl : IsClosed {z : closure Ω | ‖f z.val‖ ≤ M} :=
     isClosed_le (continuous_norm.comp (continuousOn_iff_continuous_domRestrict.1 hf_cont))
       continuous_const
   intro x hx
-  have hsub : {z : closure Ω | z.1 ∈ Ω} ⊆ {z : closure Ω | ‖f z.1‖ ≤ M} := fun z hz ↦ hf_bnd z.1 hz
-  have hdense : Dense {z : closure Ω | z.1 ∈ Ω} := by
+  have hsub : {z : closure Ω | z.val ∈ Ω} ⊆ {z : closure Ω | ‖f z.val‖ ≤ M} :=
+      fun z hz ↦ hf_bnd z.val hz
+  have hdense : Dense {z : closure Ω | z.val ∈ Ω} := by
     intro ⟨w, hw⟩
     rw [_root_.mem_closure_iff]
     intro U hU hwU
@@ -264,8 +265,8 @@ theorem exists_mongeAmpere_c2gamma_bound_succ {m : ℕ}
     frontier_nonempty_of_bounded_open_nonempty hΩ_open hΩ_bdd hΩ_ne
   have hfr_cpt : IsCompact (frontier Ω) :=
     hΩ.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
-  let chart : (p : frontier Ω) → GraphBoundaryChart m 5 Ω p.1 := fun p ↦
-    Classical.choice (exists_graphBoundaryChart hΩ (by norm_num) (by decide) p.2)
+  let chart : (p : frontier Ω) → GraphBoundaryChart m 5 Ω p.val := fun p ↦
+    Classical.choice (exists_graphBoundaryChart hΩ (by norm_num) (by decide) p.property)
   have hex_chart : ∀ p : frontier Ω,
       ∃ ρ γp Cp : ℝ, 0 < ρ ∧ 0 < γp ∧ γp < 1 ∧ 0 < Cp ∧
         ∀ {u φ g : EuclideanSpace ℝ (Fin (m + 1)) → ℝ}
@@ -287,15 +288,15 @@ theorem exists_mongeAmpere_c2gamma_bound_succ {m : ℕ}
           (∀ x ∈ Ω, mongeAmpereDet u x = g x) →
           UniformlyEllipticOn Ω (mongeAmpereHessian u) lam_H Lam_H →
           EqOn u φ (frontier Ω) →
-          ∀ x ∈ ball p.1 (2 * ρ), x ∈ closure Ω →
-            ∀ x_b ∈ ball p.1 (2 * ρ), x_b ∈ frontier Ω →
+          ∀ x ∈ ball p.val (2 * ρ), x ∈ closure Ω →
+            ∀ x_b ∈ ball p.val (2 * ρ), x_b ∈ frontier Ω →
               ‖D2u x - D2u x_b‖ ≤ Cp * (dist x x_b) ^ γp := fun p ↦
     exists_chart_ambient_boundary_holder hΩ_open hΩ_conv (chart p) hc_g hCg hKg hM₂_pos.le hMφ
       hlamH hLamH
   choose ρ γp Cp hρ_pos hγp_pos hγp_lt1 hCp_pos hChart using hex_chart
-  have hcov : frontier Ω ⊆ ⋃ p : frontier Ω, ball p.1 (ρ p) := fun x hx ↦
+  have hcov : frontier Ω ⊆ ⋃ p : frontier Ω, ball p.val (ρ p) := fun x hx ↦
     mem_iUnion.2 ⟨⟨x, hx⟩, mem_ball_self (hρ_pos ⟨x, hx⟩)⟩
-  obtain ⟨s, hs_cov⟩ := hfr_cpt.elim_finite_subcover (fun p : frontier Ω ↦ ball p.1 (ρ p))
+  obtain ⟨s, hs_cov⟩ := hfr_cpt.elim_finite_subcover (fun p : frontier Ω ↦ ball p.val (ρ p))
     (fun _ ↦ isOpen_ball) hcov
   have hs_ne : s.Nonempty := by
     obtain ⟨z₀, hz₀⟩ := hfr_ne
@@ -380,11 +381,11 @@ theorem exists_mongeAmpere_c2gamma_bound_succ {m : ℕ}
       ‖D2u x - D2u x_b‖ ≤ C_bd * (dist x x_b) ^ γ_bd := by
     intro x hx x_b hxb hdist
     obtain ⟨p, hps, hxb_p⟩ := mem_iUnion₂.1 (hs_cov hxb)
-    have hxb_2p : x_b ∈ ball p.1 (2 * ρ p) :=
+    have hxb_2p : x_b ∈ ball p.val (2 * ρ p) :=
       ball_subset_ball (by linarith only [hρ_pos p]) hxb_p
-    have hx_2p : x ∈ ball p.1 (2 * ρ p) := by
+    have hx_2p : x ∈ ball p.val (2 * ρ p) := by
       rw [mem_ball] at hxb_p ⊢
-      calc dist x p.1 ≤ dist x x_b + dist x_b p.1 := dist_triangle x x_b p.1
+      calc dist x p.val ≤ dist x x_b + dist x_b p.val := dist_triangle x x_b p.val
         _ < r_cap + ρ p := add_lt_add hdist hxb_p
         _ ≤ ρ p + ρ p := add_le_add (hr_cap_le_ρ p hps) le_rfl
         _ = 2 * ρ p := by ring

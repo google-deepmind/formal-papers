@@ -60,8 +60,8 @@ proved under standard Lean axioms:
 - J. H. Hubbard and
   B. H. West, *Differential Equations: A Dynamical Systems Approach*, Vol. 5 of *Texts in Applied
   Mathematics*, Springer-Verlag, New York, 1995, Ch. 1, §1.5 and Ch. 4, §4.6.
-- `\label{sec:ode-antifunnel}`: module overview.
-- `\label{def:ode-antifunnel-fences}`: `ODE.antifunnelInterval`, `ODE.antifunnelInterval_def`,
+- module overview.
+- `ODE.antifunnelInterval`, `ODE.antifunnelInterval_def`,
   `ODE.mem_antifunnelInterval_iff`, `ODE.antifunnelInterval_top`, `ODE.antifunnelInterval_coe`,
   `ODE.left_mem_antifunnelInterval`, `ODE.convex_antifunnelInterval`, `ODE.antifunnelFilter`,
   `ODE.antifunnelFilter_def`, `ODE.antifunnelFilter_top`, `ODE.antifunnelFilter_coe`,
@@ -78,14 +78,20 @@ proved under standard Lean axioms:
   `ODE.IsScalarODESolOn`, `ODE.isScalarODESolOn_def`, `ODE.isScalarODESolOn_iff`,
   `ODE.IsScalarODESolOn.mono`, `ODE.IsScalarODESolOn.continuousOn`,
   `ODE.IsScalarODESolOn.hasDerivAt`.
-- `\label{thm:ode-antifunnel-existence}`: `ODE.exists_antifunnel_solution`,
+- `ODE.exists_antifunnel_solution`,
   `ODE.exists_antifunnel_solution_of_contDiffOn`.
-- `\label{thm:ode-antifunnel-uniqueness}`: `ODE.eqOn_of_narrowing_antifunnel`,
+- `ODE.eqOn_of_narrowing_antifunnel`,
   `ODE.eqOn_of_narrowing_antifunnel_of_deriv_nonneg`,
   `ODE.existsUnique_narrowing_antifunnel_solution`.
-- `\label{cor:ode-antifunnel-ioi}`: `ODE.existsUnique_Ioi_antifunnel_solution`.
-- `\label{prop:ode-antifunnel-witnesses}`: `ODE.existsUnique_antifunnel_affine_witness`,
+- `ODE.existsUnique_Ioi_antifunnel_solution`.
+- `ODE.existsUnique_antifunnel_affine_witness`,
   `ODE.exists_narrowing_antifunnel_nonunique_counterexample`.
+
+## References
+
+* Kashvi Srivastava, Justin Eilertsen, Victoria Booth, Santiago Schnell, *Accuracy versus
+  Predominance: Reassessing the validity of the quasi-steady-state approximation*,
+  arXiv:2501.06406 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -643,11 +649,11 @@ private lemma isCompact_antifunnelRegion_Icc {a c : ℝ} {β α : ℝ → ℝ}
     let βext : ℝ → ℝ := fun x ↦ β (projIcc a c hac x)
     let αext : ℝ → ℝ := fun x ↦ α (projIcc a c hac x)
     have hβ_ext : Continuous βext :=
-      hβ.comp_continuous (continuous_subtype_val.comp (continuous_projIcc (h := hac)))
-        fun x ↦ (projIcc a c hac x).2
+      hβ.comp_continuous (continuous_subtypeVal.comp (continuous_projIcc (h := hac)))
+        fun x ↦ (projIcc a c hac x).property
     have hα_ext : Continuous αext :=
-      hα.comp_continuous (continuous_subtype_val.comp (continuous_projIcc (h := hac)))
-        fun x ↦ (projIcc a c hac x).2
+      hα.comp_continuous (continuous_subtypeVal.comp (continuous_projIcc (h := hac)))
+        fun x ↦ (projIcc a c hac x).property
     have hcl₁ : IsClosed {p : ℝ × ℝ | βext p.1 ≤ p.2} :=
       isClosed_le (hβ_ext.comp continuous_fst) continuous_snd
     have hcl₂ : IsClosed {p : ℝ × ℝ | p.2 ≤ αext p.1} :=
@@ -857,52 +863,52 @@ theorem existsUnique_Ioi_antifunnel_solution {f : ℝ → ℝ → ℝ} {a : ℝ}
       ∀ z : ℝ → ℝ, (∀ x ∈ Ioi a, HasDerivAt z (f x (z x)) x) →
         (∀ x ∈ Ioi a, β x ≤ z x ∧ z x ≤ α x) → EqOn z y (Ioi a) := by
   classical
-  have hex_ray : ∀ c : Ioi a, ∃ yc : ℝ → ℝ, IsScalarODESolOn f (Ici c.1) yc ∧
-      (∀ x ∈ Ici c.1, β x < yc x ∧ yc x < α x) ∧
-      ∀ z : ℝ → ℝ, IsScalarODESolOn f (Ici c.1) z →
-        (∀ x ∈ Ici c.1, β x ≤ z x ∧ z x ≤ α x) → EqOn z yc (Ici c.1) := fun c ↦ by
-    have hsub : Ici c.1 ⊆ Ioi a := fun x hx ↦ c.2.trans_le hx
-    have hα_ray : IsStrongLowerFenceOn f (antifunnelInterval c.1 ⊤) α := by
+  have hex_ray : ∀ c : Ioi a, ∃ yc : ℝ → ℝ, IsScalarODESolOn f (Ici c.val) yc ∧
+      (∀ x ∈ Ici c.val, β x < yc x ∧ yc x < α x) ∧
+      ∀ z : ℝ → ℝ, IsScalarODESolOn f (Ici c.val) z →
+        (∀ x ∈ Ici c.val, β x ≤ z x ∧ z x ≤ α x) → EqOn z yc (Ici c.val) := fun c ↦ by
+    have hsub : Ici c.val ⊆ Ioi a := fun x hx ↦ c.property.trans_le hx
+    have hα_ray : IsStrongLowerFenceOn f (antifunnelInterval c.val ⊤) α := by
       rw [antifunnelInterval_top]
-      refine IsStrongLowerFenceOn.of_hasDerivAt (hα_smooth.mono hsub) (uniqueDiffOn_Ici c.1)
+      refine IsStrongLowerFenceOn.of_hasDerivAt (hα_smooth.mono hsub) (uniqueDiffOn_Ici c.val)
         (fun x hx ↦ ((hα_smooth.differentiableOn one_ne_zero).differentiableAt
           (Ioi_mem_nhds (hsub hx))).hasDerivAt)
         (fun x hx ↦ hα_fence x (hsub hx))
-    have hβ_ray : IsStrongUpperFenceOn f (antifunnelInterval c.1 ⊤) β := by
+    have hβ_ray : IsStrongUpperFenceOn f (antifunnelInterval c.val ⊤) β := by
       rw [antifunnelInterval_top]
-      refine IsStrongUpperFenceOn.of_hasDerivAt (hβ_smooth.mono hsub) (uniqueDiffOn_Ici c.1)
+      refine IsStrongUpperFenceOn.of_hasDerivAt (hβ_smooth.mono hsub) (uniqueDiffOn_Ici c.val)
         (fun x hx ↦ ((hβ_smooth.differentiableOn one_ne_zero).differentiableAt
           (Ioi_mem_nhds (hsub hx))).hasDerivAt)
         (fun x hx ↦ hβ_fence x (hsub hx))
     simpa only [antifunnelInterval_top] using
-      existsUnique_narrowing_antifunnel_solution (WithTop.coe_lt_top c.1) hα_ray hβ_ray
+      existsUnique_narrowing_antifunnel_solution (WithTop.coe_lt_top c.val) hα_ray hβ_ray
         (fun x hx ↦ hβα x (hsub (by simpa using hx)))
         (by simpa using hnarrow) hU_open
         (fun p hp ↦ hU_sub ⟨hsub (by simpa using hp.1), hp.2⟩) hf_smooth
         (fun x hx y hy ↦ hf_deriv x (hsub (by simpa using hx)) y (Ioo_subset_Icc_self hy))
   choose yc hyc_sol hyc_strict hyc_uniq using hex_ray
-  have hagree : ∀ (c₁ c₂ : Ioi a) {x : ℝ}, c₁.1 ≤ x → c₂.1 ≤ x → yc c₁ x = yc c₂ x :=
+  have hagree : ∀ (c₁ c₂ : Ioi a) {x : ℝ}, c₁.val ≤ x → c₂.val ≤ x → yc c₁ x = yc c₂ x :=
     fun c₁ c₂ {x} hx₁ hx₂ ↦ by
-      let cm : Ioi a := ⟨max c₁.1 c₂.1, lt_max_of_lt_left c₁.2⟩
-      have hsub₁ : Ici cm.1 ⊆ Ici c₁.1 := Ici_subset_Ici.mpr (le_max_left _ _)
-      have hsub₂ : Ici cm.1 ⊆ Ici c₂.1 := Ici_subset_Ici.mpr (le_max_right _ _)
+      let cm : Ioi a := ⟨max c₁.val c₂.val, lt_max_of_lt_left c₁.property⟩
+      have hsub₁ : Ici cm.val ⊆ Ici c₁.val := Ici_subset_Ici.mpr (le_max_left _ _)
+      have hsub₂ : Ici cm.val ⊆ Ici c₂.val := Ici_subset_Ici.mpr (le_max_right _ _)
       have heq₁ := hyc_uniq cm (yc c₁) ((hyc_sol c₁).mono hsub₁)
         (fun s hs ↦ ⟨(hyc_strict c₁ s (hsub₁ hs)).1.le, (hyc_strict c₁ s (hsub₁ hs)).2.le⟩)
       have heq₂ := hyc_uniq cm (yc c₂) ((hyc_sol c₂).mono hsub₂)
         (fun s hs ↦ ⟨(hyc_strict c₂ s (hsub₂ hs)).1.le, (hyc_strict c₂ s (hsub₂ hs)).2.le⟩)
-      have hxm : x ∈ Ici cm.1 := max_le hx₁ hx₂
+      have hxm : x ∈ Ici cm.val := max_le hx₁ hx₂
       exact (heq₁ hxm).trans (heq₂ hxm).symm
   let y : ℝ → ℝ := fun x ↦ if hx : a < x then yc ⟨(a + x) / 2, mem_Ioi.mpr (by linarith)⟩ x else 0
-  have hy_eq : ∀ (c : Ioi a), EqOn y (yc c) (Ici c.1) := fun c x hx ↦ by
-    have hax : a < x := c.2.trans_le hx
+  have hy_eq : ∀ (c : Ioi a), EqOn y (yc c) (Ici c.val) := fun c x hx ↦ by
+    have hax : a < x := c.property.trans_le hx
     dsimp only [y]
     split_ifs
     exact hagree ⟨(a + x) / 2, mem_Ioi.mpr (by linarith)⟩ c (by linarith) hx
   refine ⟨y, fun x hx ↦ ?_, fun x hx ↦ ?_, fun z hz_deriv hz_mem x hx ↦ ?_⟩
   · have hax : a < x := mem_Ioi.mp hx
     let c : Ioi a := ⟨(a + x) / 2, mem_Ioi.mpr (by linarith)⟩
-    have hcx : c.1 < x := by dsimp [c]; linarith
-    have hx_int : x ∈ interior (Ici c.1) := by rwa [interior_Ici]
+    have hcx : c.val < x := by dsimp [c]; linarith
+    have hx_int : x ∈ interior (Ici c.val) := by rwa [interior_Ici]
     have hd : HasDerivAt (yc c) (f x (yc c x)) x := (hyc_sol c).hasDerivAt hx_int
     have hev : y =ᶠ[𝓝 x] yc c :=
       Filter.eventuallyEq_of_mem (Ici_mem_nhds hcx) (hy_eq c)
@@ -910,15 +916,15 @@ theorem existsUnique_Ioi_antifunnel_solution {f : ℝ → ℝ → ℝ} {a : ℝ}
     exact hd.congr_of_eventuallyEq hev
   · have hax : a < x := mem_Ioi.mp hx
     let c : Ioi a := ⟨(a + x) / 2, mem_Ioi.mpr (by linarith)⟩
-    have hcx : x ∈ Ici c.1 := mem_Ici.mpr (by dsimp [c]; linarith)
+    have hcx : x ∈ Ici c.val := mem_Ici.mpr (by dsimp [c]; linarith)
     rw [hy_eq c hcx]
     exact hyc_strict c x hcx
   · have hax : a < x := mem_Ioi.mp hx
     let c : Ioi a := ⟨(a + x) / 2, mem_Ioi.mpr (by linarith)⟩
-    have hcx : x ∈ Ici c.1 := mem_Ici.mpr (by dsimp [c]; linarith)
-    have hz_sol : IsScalarODESolOn f (Ici c.1) z :=
-      fun s hs ↦ (hz_deriv s (c.2.trans_le hs)).hasDerivWithinAt
-    have hz_eq := hyc_uniq c z hz_sol (fun s hs ↦ hz_mem s (c.2.trans_le hs)) hcx
+    have hcx : x ∈ Ici c.val := mem_Ici.mpr (by dsimp [c]; linarith)
+    have hz_sol : IsScalarODESolOn f (Ici c.val) z :=
+      fun s hs ↦ (hz_deriv s (c.property.trans_le hs)).hasDerivWithinAt
+    have hz_eq := hyc_uniq c z hz_sol (fun s hs ↦ hz_mem s (c.property.trans_le hs)) hcx
     exact hz_eq.trans (hy_eq c hcx).symm
 
 /-! ## Concrete Positive and Sharpness Witnesses -/
@@ -1014,7 +1020,7 @@ theorem exists_narrowing_antifunnel_nonunique_counterexample :
       y₀ 0 ≠ y₁ 0 := by
   intro f α β y₀ y₁
   have hexp_cube : ∀ x : ℝ, Real.exp (2 * x) * Real.exp (-x) ^ 3 = Real.exp (-x) := fun x ↦ by
-    rw [← Real.exp_nat_mul, ← Real.exp_add]
+    rw [← exp_natCast_mul, ← Real.exp_add]
     congr 1
     push_cast
     ring

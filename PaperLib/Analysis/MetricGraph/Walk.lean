@@ -200,11 +200,11 @@ theorem edgeBoundary_walk_toChain [Fintype BEdge] {u v : V} (p : G.Walk u v) :
     by_cases hx : w = x <;> simp [hx, CharTwo.add_self_eq_zero]
   | consFwd e hs ht p ih =>
     rw [Walk.toChain_consFwd, map_add, ih, edgeBoundary_singleChain, hs, ht]
-    ext x; simp only [Finsupp.add_apply]
+    ext x; simp only [add_apply]
     rw [add_comm, add_assoc, CharTwo.add_cancel_left]
   | consBwd e ht hs p ih =>
     rw [Walk.toChain_consBwd, map_add, ih, edgeBoundary_singleChain, ht, hs]
-    ext x; simp only [Finsupp.add_apply]
+    ext x; simp only [add_apply]
     rw [add_assoc, add_left_comm, CharTwo.add_cancel_left, add_comm]
 
 /-- Every closed combinatorial walk `p : G.Walk u u` induces a cycle in `G.cycleSpace`. -/
@@ -436,10 +436,10 @@ lemma Point.anchorVertex_def (x : G.Point) :
 noncomputable def Point.segWalkToAnchor : ∀ x : G.Point, G.SegWalk x (.vertex x.anchorVertex)
   | .vertex v => .nil (.vertex v)
   | .edge e t =>
-    (SegWalk.edgeSeg e t.1 0 (Set.mem_Icc.mpr ⟨t.2.1.le, t.2.2.le⟩)
+    (SegWalk.edgeSeg e t.val 0 (Set.mem_Icc.mpr ⟨t.property.1.le, t.property.2.le⟩)
       (Set.left_mem_Icc.mpr (G.edgeLen_nonneg e))
       (.nil _)).cast (G.edgeMap_coe_Ioo e t) (G.edgeMap_zero e)
-  | .ray r t => (SegWalk.raySeg r t.1 0 t.2.le le_rfl (.nil _)).cast
+  | .ray r t => (SegWalk.raySeg r t.val 0 t.property.le le_rfl (.nil _)).cast
       (G.rayMap_coe_Ioi r t) (G.rayMap_zero r)
 
 /-- The anchor segment walk from a vertex point `v` is the zero-step walk at `v`. -/
@@ -453,15 +453,15 @@ noncomputable def Point.segWalkToAnchor : ∀ x : G.Point, G.SegWalk x (.vertex 
 /-- The anchor segment walk from an interior edge point `(e, t)` has length `t`. -/
 @[grind =] lemma Point.length_segWalkToAnchor_edge (e : BEdge)
     (t : Set.Ioo (0 : ℝ) (G.edgeLen e)) :
-    (Point.edge (G := G) e t).segWalkToAnchor.length = t.1 := by
+    (Point.edge (G := G) e t).segWalkToAnchor.length = t.val := by
   dsimp only [Point.segWalkToAnchor]; erw [SegWalk.length_cast, SegWalk.length_edgeSeg]
-  simp [abs_of_pos t.2.1]
+  simp [abs_of_pos t.property.1]
 
 /-- The anchor segment walk from an interior ray point `(r, t)` has length `t`. -/
 @[grind =] lemma Point.length_segWalkToAnchor_ray (r : Ray) (t : Set.Ioi (0 : ℝ)) :
-    (Point.ray (G := G) r t).segWalkToAnchor.length = t.1 := by
+    (Point.ray (G := G) r t).segWalkToAnchor.length = t.val := by
   dsimp only [Point.segWalkToAnchor]; erw [SegWalk.length_cast, SegWalk.length_raySeg]
-  simp [abs_of_pos t.2]
+  simp [abs_of_pos t.property]
 
 /-- Any function `f : G.Point → ℝ` that is `1`-Lipschitz along each bounded edge and ray satisfies
 `|f y - f x| ≤ γ.length` along every piecewise segment walk `γ` from `x` to `y`. -/

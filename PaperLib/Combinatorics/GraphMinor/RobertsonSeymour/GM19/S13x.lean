@@ -55,10 +55,10 @@ theorem GraphWalk.edges_eq_of_ends {G : Drawing Shat} {a b : Shat} (K : GraphWal
 theorem IsLineWithEnds.isPreconnected' {T : Type} [TopologicalSpace T] {L : Set T} {u v : T}
     (h : IsLineWithEnds L u v) : IsPreconnected L := by
   obtain ⟨f, -, -⟩ := h
-  have hL : L = range fun t ↦ (f t).1 := Subset.antisymm (fun x hx ↦ ⟨f.symm ⟨x, hx⟩, by simp⟩)
-      (by rintro _ ⟨t, rfl⟩; exact (f t).2)
+  have hL : L = range fun t ↦ (f t).val := Subset.antisymm (fun x hx ↦ ⟨f.symm ⟨x, hx⟩, by simp⟩)
+      (by rintro _ ⟨t, rfl⟩; exact (f t).property)
   rw [hL]
-  exact isPreconnected_range (continuous_subtype_val.comp f.continuous)
+  exact isPreconnected_range (continuous_subtypeVal.comp f.continuous)
 
 namespace TangleDatum
 

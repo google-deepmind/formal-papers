@@ -28,6 +28,12 @@ perturbation bound.
   `QMC.sum_Icc_cexp_div_logSinHarmonicCoeff`, `QMC.exists_log_inv_sin_sq_eq_sum_cexp_erase_zero`,
   `QMC.exists_log_inv_sin_sq_eq_sum_cexp_logSinHarmonicCoeff`.
 - `QMC.abs_prod_sub_prod_le`, `QMC.exists_prod_eq_prod_add_perturbation`.
+
+## References
+
+* Peter Kritzer, Onyekachi Osisiogu, *On a reduced digit-by-digit component-by-component
+  construction of lattice point sets*, arXiv:2211.12237 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -350,7 +356,7 @@ private lemma re_logTaylor_neg_cexp (M : ℕ) (x : ℝ) :
       rw [hodd.neg_one_pow, neg_one_mul]
     have hw_pow : w ^ (k + 1) =
         Complex.exp (2 * Real.pi * Complex.I * ((((k + 1 : ℕ) : ℝ) * x : ℝ) : ℂ)) := by
-      simp only [w, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      simp only [w, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
     have hre_term : ((-1 : ℂ) ^ (k + 2) * (-w) ^ (k + 1) / ((k + 1 : ℕ) : ℂ)).re =
         -Real.cos (2 * Real.pi * ((k + 1 : ℕ) : ℝ) * x) / ((k + 1 : ℕ) : ℝ) := by
       rw [hsign, div_eq_mul_inv, ← Complex.ofReal_natCast, ← Complex.ofReal_inv,

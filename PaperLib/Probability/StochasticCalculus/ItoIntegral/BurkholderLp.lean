@@ -4,8 +4,8 @@ public import PaperLib.Probability.ParabolicSPDE.MartingaleBDG
 public import PaperLib.Probability.StochasticCalculus.MultiIto
 public import PaperLib.Probability.StochasticCalculus.QuadraticVariation.Bracket
 
-import PaperLib.Probability.HypoellipticDiffusion.WienerSpace
 import TauCeti.MeasureTheory.Measure.NNReal
+import TauCeti.Probability.BrownianMotion.Integral.Integrable
 import TauCeti.Probability.Process.Filtration.AmbientNullAugmentation
 
 /-!
@@ -31,6 +31,12 @@ fourth-moment bounds at `p = 4`), together with a nontrivial Wiener-space positi
 * `ProbabilityTheory.integral_pow_four_indepMultiIto_le`
 * `ProbabilityTheory.integral_sSup_pow_four_indepMultiIto_le`
 * `ProbabilityTheory.exists_indepMultiIto_pow_four_pos`
+
+## References
+
+* Shingyu Leung, *A Moment-Based Eulerian Method for Variance-Based Finite-Time Lyapunov
+  Exponent Computation in Stochastic Flows*, arXiv:2606.19681 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -53,13 +59,14 @@ private lemma martingale_ambientNullAugmentation_indicator {Ω : Type*} {mΩ : M
   have hN_comp (t : ℝ≥0) : MeasurableSet[ℱ' t] Nᶜ :=
     (ℱ.measurableSet_ambientNullAugmentation_of_null P t hN_meas hN_null).compl
   have hsa : StronglyAdapted ℱ' (fun t ω ↦ Nᶜ.indicator (X t) ω) := fun t ↦
-    (((hX.stronglyAdapted t).mono (ℱ.le_ambientNullAugmentation P t)).measurable.indicator
+    (((hX.stronglyAdapted t).mono
+      ((Filtration.ambientNullAugmentation P).le_closure ℱ t)).measurable.indicator
       (hN_comp t)).stronglyMeasurable
   have hae (t : ℝ≥0) : (fun ω ↦ Nᶜ.indicator (X t) ω) =ᵐ[P] X t :=
     Filter.Eventually.mono (compl_mem_ae_iff.mpr hN_null) fun ω hω ↦ indicator_of_mem hω _
   have hint (t : ℝ≥0) : Integrable (fun ω ↦ Nᶜ.indicator (X t) ω) P :=
     (hX.integrable t).congr (hae t).symm
-  refine ⟨hsa, fun s t hst ↦ ?_⟩
+  refine ⟨hsa, fun {s t} hst ↦ ?_⟩
   refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ'.le s) (hint t)
     (fun u _ _ ↦ (hint s).integrableOn) ?_
     ((hsa s).aestronglyMeasurable)).symm
@@ -110,7 +117,8 @@ theorem lintegral_enorm_sSup_rpow_le_of_ae_continuous_martingale_quadVar
       exact (not_not.mp fun h ↦ hω (hN_sub h)).2.1
     · simp only [M', indicator_of_notMem hω]
   have hA'_sa : StronglyAdapted ℱ' A' := fun t ↦
-    (((hA_sa t).mono (ℱ.le_ambientNullAugmentation P t)).measurable.indicator
+    (((hA_sa t).mono
+      ((Filtration.ambientNullAugmentation P).le_closure ℱ t)).measurable.indicator
       (ℱ.measurableSet_ambientNullAugmentation_of_null P t hN_meas hN_null).compl
       ).stronglyMeasurable
   have hA'_cont : ∀ ω, Continuous (fun t ↦ A' t ω) := fun ω ↦ by
@@ -252,7 +260,7 @@ theorem memLp_sSup_abs_indepMultiIto_of_integrable_quadVar_rpow
       (hB.memLp_indepMultiIto hc hH T)).aestronglyMeasurable
   have hp_ne0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp_pos).ne'
   have hp_neTop : ENNReal.ofReal p ≠ ⊤ := ENNReal.ofReal_ne_top
-  refine (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp_ne0 hp_neTop hS_sm).mpr ?_
+  refine (memLp_iff_lintegral_rpow_eNorm_lt_top hp_ne0 hp_neTop hS_sm).mpr ?_
   rw [ENNReal.toReal_ofReal hp_pos.le]
   exact (lintegral_enorm_sSup_abs_indepMultiIto_rpow_le hB hc hH T hp_pos).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (lintegral_ofReal_quadVar_rpow_lt_top H T hp_pos
@@ -272,7 +280,7 @@ theorem memLp_indepMultiIto_of_integrable_quadVar_rpow
     (hB.memLp_indepMultiIto hc hH T).aestronglyMeasurable
   have hp_ne0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp_pos).ne'
   have hp_neTop : ENNReal.ofReal p ≠ ⊤ := ENNReal.ofReal_ne_top
-  refine (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp_ne0 hp_neTop hM_sm).mpr ?_
+  refine (memLp_iff_lintegral_rpow_eNorm_lt_top hp_ne0 hp_neTop hM_sm).mpr ?_
   rw [ENNReal.toReal_ofReal hp_pos.le]
   exact (lintegral_enorm_indepMultiIto_rpow_le hB hc hH T hp_pos).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (lintegral_ofReal_quadVar_rpow_lt_top H T hp_pos
@@ -402,10 +410,10 @@ end MultiItoBDG
 
 /-! ### Section 3: Non-vacuity fourth-moment witness on Wiener space -/
 
-/-- **Non-vacuity witness for fourth-moment BDG**: on `SingleWienerSpace` (indexed by `Fin 1`),
-taking `H ≡ 1` yields a `BrownianIntegrable` integrand with `multiItoQuadVar H 1 ≡ 1`, strictly
-positive fourth moment `0 < ∫ ω, (indepMultiIto hB H 1 ω) ^ 4 ∂P`, and finite upper bound
-`≤ bdgConst 4`. -/
+/-- **Non-vacuity witness for fourth-moment BDG**: on the glued Wiener space
+`Fin 1 → ℕ → C(unitInterval, ℝ)`, taking `H ≡ 1` yields a `BrownianIntegrable` integrand with
+`multiItoQuadVar H 1 ≡ 1`, strictly positive fourth moment
+`0 < ∫ ω, (indepMultiIto hB H 1 ω) ^ 4 ∂P`, and finite upper bound `≤ bdgConst 4`. -/
 theorem exists_indepMultiIto_pow_four_pos :
     ∃ (Ω : Type) (mΩ : MeasurableSpace Ω) (P : @Measure Ω mΩ)
       (_ : @IsProbabilityMeasure Ω mΩ P) (ℱ : Filtration ℝ≥0 mΩ)
@@ -416,7 +424,7 @@ theorem exists_indepMultiIto_pow_four_pos :
       0 < ∫ ω, indepMultiIto hB H 1 ω ^ 4 ∂P ∧
       ∫ ω, indepMultiIto hB H 1 ω ^ 4 ∂P ≤
         bdgConst 4 * ∫ ω, multiItoQuadVar H 1 ω ^ 2 ∂P := by
-  let Ω := Fin 1 → SingleWienerSpace
+  let Ω := Fin 1 → ℕ → C(unitInterval, ℝ)
   let mΩ : MeasurableSpace Ω := inferInstance
   let P : Measure Ω := piGluedWienerMeasure (Fin 1)
   let ℱ : Filtration ℝ≥0 mΩ :=
@@ -433,7 +441,7 @@ theorem exists_indepMultiIto_pow_four_pos :
     fun i ω ↦ continuous_gluedWienerProcess (ω i)
   have hc_ae : ∀ i, ∀ᵐ ω ∂P, Continuous (fun t ↦ B i t ω) := fun i ↦ .of_forall (hc i)
   have hH : ∀ i, BrownianIntegrable ℱ P (H i) := fun _ ↦
-    brownianIntegrable_of_bound (K := 1) stronglyMeasurable_const fun _ _ ↦ by norm_num
+    brownianIntegrable_const_iff.mpr ⟨stronglyMeasurable_const, memLp_const 1⟩
   have hqv_eq : ∀ ω, multiItoQuadVar H 1 ω = 1 := fun ω ↦ by
     simp only [multiItoQuadVar_apply, Fin.sum_univ_one, itoQuadVar_apply, H, one_pow,
       setIntegral_const, smul_eq_mul, mul_one, measureReal_def, nnvolume_Ioc, tsub_zero,

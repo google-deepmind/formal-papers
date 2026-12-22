@@ -10,7 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 /-!
 # Weak Greedy Algorithms in Hilbert Spaces: The Temlyakov–Livshitz Characterization
 
-This module develops weak greedy algorithms with weakness sequence `τ : ℕ → ℝ` with respect to a
+This module develops weak greedy algorithms with weakness sequence `τ: ℕ → ℝ` with respect to a
 dictionary `D` in an inner product space `H` over `𝕜` (`[RCLike 𝕜]`), proving Temlyakov's
 sufficiency theorem and the Livshitz–Temlyakov necessity and characterization theorems under
 standard Lean axioms.
@@ -37,29 +37,35 @@ standard Lean axioms.
 following V. N. Temlyakov, *Adv. Comput. Math.* 12 (2000), 213–227; E. D. Livshitz and
 V. N. Temlyakov, *Proc. Steklov Inst. Math.* 232 (2001), 229–240; and V. N. Temlyakov,
 *Greedy Approximation*, Cambridge University Press, 2011, Section 2.1:
-* `\label{def:ips-wg-dictionary}`: `IsHilbertDictionary`, `isHilbertDictionary_def`,
+* `IsHilbertDictionary`, `isHilbertDictionary_def`,
   `isHilbertDictionary_iff`.
-* `\label{prop:ips-wg-dictionary-basic}`: `IsHilbertDictionary.norm_eq_one`,
+* `IsHilbertDictionary.norm_eq_one`,
   `IsHilbertDictionary.bddAbove_norm_inner`, `isHilbertDictionary_iff_forall_inner_eq_zero`,
   `HilbertBasis.isHilbertDictionary`.
-* `\label{def:ips-wg-realization}`: `weakGreedyResidual`, `weakGreedyResidual_def`,
+* `weakGreedyResidual`, `weakGreedyResidual_def`,
   `weakGreedyResidual_apply`, `IsWeakGreedyStep`, `isWeakGreedyStep_def`, `isWeakGreedyStep_iff`,
   `IsWeakGreedyRealization`, `isWeakGreedyRealization_def`, `isWeakGreedyRealization_iff`.
-* `\label{prop:ips-wg-energy}`: `inner_weakGreedyResidual_eq_zero`, `norm_weakGreedyResidual_sq`,
+* `inner_weakGreedyResidual_eq_zero`, `norm_weakGreedyResidual_sq`,
   `norm_weakGreedyResidual_le_norm_sub_smul`, `IsWeakGreedyStep.norm_inner_le_div`,
   `IsWeakGreedyRealization.sum_add_residual`,
   `IsWeakGreedyRealization.norm_sq_eq_sum_add_residual_sq`,
   `IsWeakGreedyRealization.antitone_norm`, `IsWeakGreedyRealization.summable_norm_inner_sq`,
   `IsWeakGreedyRealization.tendsto_sum_iff_tendsto_residual_zero`.
-* `\label{thm:ips-wg-temlyakov-sufficiency}`:
+*
   `IsWeakGreedyRealization.tendsto_zero_of_not_summable`,
   `IsWeakGreedyRealization.tendsto_sum_of_not_summable`.
-* `\label{thm:ips-wg-livshitz-temlyakov-necessity}`:
+*
   `exists_weakGreedy_not_tendsto_zero_of_summable`.
-* `\label{thm:ips-wg-characterization}`: `weakGreedy_tendsto_zero_iff_not_summable`,
+* `weakGreedy_tendsto_zero_iff_not_summable`,
   `weakGreedy_converges_iff_not_summable`.
-* `\label{cor:ips-wg-benchmarks}`: `IsWeakGreedyRealization.tendsto_zero_of_const`,
+* `IsWeakGreedyRealization.tendsto_zero_of_const`,
   `IsWeakGreedyRealization.tendsto_sum_of_const`, `exists_weakGreedy_not_tendsto_zero_inv_sq`.
+
+## References
+
+* Jorge Andres Rivero, Pierluigi Vellucci, *A Solution for the Greedy Approximation of a Step
+  Function with a Waveform Dictionary*, arXiv:2206.11158 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -607,7 +613,7 @@ private lemma exists_counterexample_lp_of_summable_sq (𝕜 : Type*) [RCLike �
       refine csSup_le ⟨‖⟪e 0, r n⟫_𝕜‖, ⟨e 0, ⟨0, rfl⟩, rfl⟩⟩ ?_
       rintro _ ⟨_, ⟨m, rfl⟩, rfl⟩; dsimp only; rw [hinner_e]
       cases m with
-      | zero => simp [r, rFn]
+      | zero => simp [r, H₀, rFn]
       | succ k =>
         change ‖if n ≤ k then (τ k : 𝕜) else 0‖ ≤ 1; split_ifs
         · rw [RCLike.norm_ofReal, abs_of_nonneg (hτ₀ k)]; exact hτ₁ k
@@ -641,7 +647,7 @@ private lemma exists_counterexample_lp_of_summable_sq (𝕜 : Type*) [RCLike �
     have hlt := hN₀ N₀ le_rfl
     rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)] at hlt
     have hcs := norm_inner_le_norm (𝕜 := 𝕜) (e 0) (r N₀)
-    rw [show ‖⟪e 0, r N₀⟫_𝕜‖ = 1 by rw [hinner_e]; simp [r, rFn],
+    rw [show ‖⟪e 0, r N₀⟫_𝕜‖ = 1 by rw [hinner_e]; simp [r, H₀, rFn],
       hD.norm_eq_one ⟨0, rfl⟩, one_mul] at hcs
     linarith
 

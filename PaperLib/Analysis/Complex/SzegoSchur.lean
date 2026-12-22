@@ -44,6 +44,11 @@ second factor.
 * **Witnesses and sharpness counterexamples**:
   `Polynomial.schurProduct_witness_quadratic`, `Polynomial.schurProduct_radius_sharp_linear`,
   `Polynomial.schurProduct_radius_sharp`, `Polynomial.schurProduct_degree_sharp`.
+
+## References
+
+* Alexander Barvinok, *Approximating permanents and hafnians*, arXiv:1601.07518 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -287,7 +292,7 @@ private lemma finIndicator_apply (n : ℕ) (S : Finset (Fin n)) (j : Fin n) :
   induction S using Finset.induction_on with
   | empty => simp
   | insert k S hk ih =>
-    rw [Finset.sum_insert hk, Finsupp.add_apply, ih]
+    rw [Finset.sum_insert hk, add_apply, ih]
     by_cases hjk : j = k
     · subst hjk; simp [hk]
     · simp [hjk]
@@ -344,10 +349,10 @@ private lemma exists_perm_image_eq_of_card_eq {n : ℕ} {S T : Finset (Fin n)}
     have hσ : σ i = (e₁ ⟨i, hi⟩ : Fin n) := by
       simp [σ, Equiv.sumCompl, hi]
     rw [hσ]
-    exact (e₁ ⟨i, hi⟩).2
+    exact (e₁ ⟨i, hi⟩).property
   · intro hj
-    refine ⟨(e₁.symm ⟨j, hj⟩ : Fin n), (e₁.symm ⟨j, hj⟩).2, ?_⟩
-    have hi := (e₁.symm ⟨j, hj⟩).2
+    refine ⟨(e₁.symm ⟨j, hj⟩ : Fin n), (e₁.symm ⟨j, hj⟩).property, ?_⟩
+    have hi := (e₁.symm ⟨j, hj⟩).property
     have hσ : σ (e₁.symm ⟨j, hj⟩ : Fin n) = (e₁ ⟨(e₁.symm ⟨j, hj⟩ : Fin n), hi⟩ : Fin n) := by
       simp [σ, Equiv.sumCompl, hi]
     rw [hσ]
@@ -363,12 +368,12 @@ private lemma eq_zero_of_isSymmetric_of_degreeOf_le_one_of_eval_diag {n : ℕ}
   let S₀ : ℕ → Finset (Fin n) := fun k ↦ Finset.univ.filter fun j : Fin n ↦ (j : ℕ) < k
   have hS₀_card : ∀ k ≤ n, (S₀ k).card = k := fun k hk ↦ by
     have hsub : S₀ k = (Finset.range k).attach.map
-        ⟨fun i ↦ ⟨i.1, lt_of_lt_of_le (Finset.mem_range.mp i.2) hk⟩,
+        ⟨fun i ↦ ⟨i.val, lt_of_lt_of_le (Finset.mem_range.mp i.property) hk⟩,
           fun a b h ↦ Subtype.ext (congrArg Fin.val h)⟩ := by
       ext j
       simp only [S₀, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
         Finset.mem_attach, Subtype.exists]
-      exact ⟨fun hj ↦ ⟨j.1, Finset.mem_range.mpr hj, rfl⟩,
+      exact ⟨fun hj ↦ ⟨j.val, Finset.mem_range.mpr hj, rfl⟩,
         fun ⟨i, hi, hij⟩ ↦ by subst hij; exact Finset.mem_range.mp hi⟩
     rw [hsub, Finset.card_map, Finset.card_attach, Finset.card_range]
   let c : ℕ → ℂ := fun k ↦ D.coeff (finIndicator n (S₀ k))
@@ -398,16 +403,17 @@ private lemma eq_zero_of_isSymmetric_of_degreeOf_le_one_of_eval_diag {n : ℕ}
       rw [← hm_eq, hcoeff_S S]
       have hterm : ∀ k ∈ Finset.range (n + 1),
           (∑ T ∈ (Finset.univ : Finset (Fin n)).powersetCard k,
-            if finIndicator n T = finIndicator n S then c k else 0) =
+            if finIndicator n S = finIndicator n T then c k else 0) =
           if k = S.card then c (S.card) else 0 := fun k _ ↦ by
         by_cases hk : k = S.card
         · subst hk
           have hcongr : ∀ T ∈ (Finset.univ : Finset (Fin n)).powersetCard S.card,
-              (if finIndicator n T = finIndicator n S then c S.card else 0) =
+              (if finIndicator n S = finIndicator n T then c S.card else 0) =
               if T = S then c S.card else 0 := fun T _ ↦ by
             by_cases hTS : T = S
             · subst hTS; simp
-            · have hne : finIndicator n T ≠ finIndicator n S := fun h ↦ hTS (finIndicator_inj h)
+            · have hne : finIndicator n S ≠ finIndicator n T :=
+                fun h ↦ hTS (finIndicator_inj h).symm
               simp [hne, hTS]
           rw [Finset.sum_congr rfl hcongr, Finset.sum_ite_eq',
             ite_eq_left (Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, rfl⟩), ite_eq_left rfl]
@@ -840,7 +846,7 @@ theorem schurProduct_eval_ne_zero_unit {n : ℕ} {f g : Polynomial ℂ}
         ∏ j ∈ Finset.univ.map ι_emb, (1 - C (u j) * X) := by
       rw [Finset.prod_map]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
-      have hi : (ι_emb i : ℕ) < m := i.2
+      have hi : (ι_emb i : ℕ) < m := i.isLt
       have hval : (⟨(ι_emb i : ℕ), hi⟩ : Fin m) = i := Fin.ext rfl
       simp only [u, dite_eq_left hi, hval]
     rw [h1, ← Finset.prod_mul_prod_compl (Finset.univ.map ι_emb) (fun j ↦ 1 - C (u j) * X)]

@@ -47,6 +47,11 @@ mean-variance recurrences with step-size stability thresholds.
   `ProbabilityTheory.tendsto_variance_eulerMaruyamaGrid_linear_uniform`,
   `ProbabilityTheory.tendsto_atTop_variance_eulerMaruyamaGrid_linear_uniform`,
   `ProbabilityTheory.bddAbove_variance_eulerMaruyamaGrid_linear_uniform_iff`.
+
+## References
+
+* Alexandre J. Chorin, Xuemin Tu, *Interpolation and Iteration for Nonlinear Filters*,
+  arXiv:0910.3241 (2009) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

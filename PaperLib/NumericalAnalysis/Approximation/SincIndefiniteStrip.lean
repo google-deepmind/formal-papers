@@ -47,6 +47,12 @@ along $\mathrm{Im}\,\zeta = \pm b$ for $b \in (0, d)$.
 Follows classical Sinc indefinite quadrature theory (F. Stenger, *Numerical Methods Based on Sinc
 and Analytic Functions*, Springer, 1993, Ch. 3; J. Lund and K. L. Bowers, *Sinc Methods for
 Quadrature and Differential Equations*, SIAM, 1992, Ch. 2).
+
+## References
+
+* Tomoaki Okayama, Ryota Hara, Shun'ichi Goto, *Error analyses of Sinc-collocation methods for
+  exponential decay initial value problems*, arXiv:2306.15175 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -717,7 +723,7 @@ private lemma norm_exp_neg_sq_ofReal (r : ℝ) :
 private lemma summable_exp_neg_nat : Summable (fun n : ℕ ↦ Real.exp (-(n : ℝ))) :=
   (summable_geometric_of_lt_one (Real.exp_pos (-1)).le
     (Real.exp_lt_one_iff.mpr (by norm_num))).congr fun n ↦ by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
 
 private lemma integrable_exp_neg_sq_horiz (y : ℝ) :
     Integrable (fun t : ℝ ↦ Complex.exp (-(((t : ℂ) + (y : ℂ) * Complex.I) ^ 2))) := by

@@ -19,6 +19,12 @@ $0 \le k < r \le n$, together with its codimension-one specialization $r = k + 1
 - `EuclideanSpace.AffineGrassmannian.measurable_lintegral_containedIn_infDist_mul`
 - `EuclideanSpace.AffineGrassmannian.lintegral_polar_blaschke_petkantschin`
 - `EuclideanSpace.AffineGrassmannian.lintegral_polar_blaschke_petkantschin_succ`
+
+## References
+
+* Emil Dare, Markus Kiderlen, Christoph Thäle, *A Blaschke–Petkantschin formula for linear and
+  affine subspaces with application to intersection probabilities*, arXiv:2404.14253 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,30 +59,31 @@ private lemma finrank_orth_eq {n : ℕ} (W : Submodule ℝ (EuclideanSpace ℝ (
 private def submoduleMapLinearIsometryEquiv {E F : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
     (U : E ≃ₗᵢ[ℝ] F) (M : Submodule ℝ E) : M ≃ₗᵢ[ℝ] M.map U.toLinearMap :=
-  ⟨LinearEquiv.submoduleMap U.toLinearEquiv M, fun x ↦ U.norm_map x.1⟩
+  ⟨LinearEquiv.submoduleMap U.toLinearEquiv M, fun x ↦ U.norm_map x.val⟩
 
 private def embedSubmoduleEquiv {n m p : ℕ} {M : Submodule ℝ (EuclideanSpace ℝ (Fin n))}
     (e : EuclideanSpace ℝ (Fin m) ≃ₗᵢ[ℝ] M) (W : Grassmannian m p) :
-    W.toSubmodule ≃ₗᵢ[ℝ] (Grassmannian.embedContainedIn e W).1.toSubmodule where
-  toFun x := ⟨(e x.1 : EuclideanSpace ℝ (Fin n)),
-    (Grassmannian.toSubmodule_embedContainedIn e W).symm ▸ Submodule.mem_map_of_mem x.2⟩
-  invFun y := ⟨e.symm ⟨y.1, (Grassmannian.embedContainedIn e W).2 y.2⟩, by
-    rcases Submodule.mem_map.mp ((Grassmannian.toSubmodule_embedContainedIn e W).le y.2) with
+    W.toSubmodule ≃ₗᵢ[ℝ] (Grassmannian.embedContainedIn e W).val.toSubmodule where
+  toFun x := ⟨(e x.val : EuclideanSpace ℝ (Fin n)),
+    (Grassmannian.toSubmodule_embedContainedIn e W).symm ▸ Submodule.mem_map_of_mem x.property⟩
+  invFun y := ⟨e.symm ⟨y.val, (Grassmannian.embedContainedIn e W).property y.property⟩, by
+    rcases Submodule.mem_map.mp ((Grassmannian.toSubmodule_embedContainedIn e W).le y.property) with
       ⟨v, hv, hv_eq⟩
-    simpa [← show e v = ⟨y.1, (Grassmannian.embedContainedIn e W).2 y.2⟩ from Subtype.ext hv_eq]
+    simpa [← show e v = ⟨y.val, (Grassmannian.embedContainedIn e W).property y.property⟩ from
+        Subtype.ext hv_eq]
       using hv⟩
   map_add' _ _ := Subtype.ext (by simp)
   map_smul' _ _ := Subtype.ext (by simp)
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
   right_inv y := Subtype.ext <| by
-    change (e (e.symm ⟨y.1, (Grassmannian.embedContainedIn e W).2 y.2⟩) :
-      EuclideanSpace ℝ (Fin n)) = y.1
+    change (e (e.symm ⟨y.val, (Grassmannian.embedContainedIn e W).property y.property⟩) :
+      EuclideanSpace ℝ (Fin n)) = y.val
     exact congrArg Subtype.val (e.apply_symm_apply _)
-  norm_map' x := e.norm_map x.1
+  norm_map' x := e.norm_map x.val
 
 private lemma coe_embedSubmoduleEquiv {n m p : ℕ} {M : Submodule ℝ (EuclideanSpace ℝ (Fin n))}
     (e : EuclideanSpace ℝ (Fin m) ≃ₗᵢ[ℝ] M) (W : Grassmannian m p) (x : W.toSubmodule) :
-    (embedSubmoduleEquiv e W x : EuclideanSpace ℝ (Fin n)) = (e x.1 : EuclideanSpace ℝ (Fin n)) :=
+    (embedSubmoduleEquiv e W x : EuclideanSpace ℝ (Fin n)) = (e x.val : EuclideanSpace ℝ (Fin n)) :=
   rfl
 
 private lemma sphere_isometry_measurePreserving {V₁ V₂ : Type*}
@@ -105,7 +112,7 @@ private lemma volume_closedBall_submodule {V : Type*} [NormedAddCommGroup V]
 private lemma measurable_lintegral_subspace_family {α : Type*} [MeasurableSpace α] {n d : ℕ}
     {W : α → Grassmannian n d} (hW : Measurable W) {F : α × EuclideanSpace ℝ (Fin n) → ℝ≥0∞}
     (hF : Measurable F) :
-    Measurable fun a : α ↦ ∫⁻ x : (W a).toSubmodule, F (a, x.1) ∂volume := by
+    Measurable fun a : α ↦ ∫⁻ x : (W a).toSubmodule, F (a, x.val) ∂volume := by
   let P : α × EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) :=
     fun p ↦ (W p.1).starProjection p.2
   have hP : Measurable P := ContinuousLinearMap.measurable_apply₂.comp
@@ -116,7 +123,7 @@ private lemma measurable_lintegral_subspace_family {α : Type*} [MeasurableSpace
     measurableSet_le (continuous_norm.measurable.comp (measurable_snd.sub hP)) measurable_const
   let G : α × EuclideanSpace ℝ (Fin n) → ℝ≥0∞ := A.indicator fun p ↦ F (p.1, P p)
   have hG : Measurable G := (hF.comp (measurable_fst.prodMk hP)).indicator hA
-  have heq : (fun a : α ↦ ∫⁻ x : (W a).toSubmodule, F (a, x.1) ∂volume) =
+  have heq : (fun a : α ↦ ∫⁻ x : (W a).toSubmodule, F (a, x.val) ∂volume) =
       fun a ↦ ENNReal.ofReal (unitBallVolume (n - d))⁻¹ *
         ∫⁻ z : EuclideanSpace ℝ (Fin n), G (a, z) ∂volume := by
     funext a; let L := W a
@@ -127,19 +134,19 @@ private lemma measurable_lintegral_subspace_family {α : Type*} [MeasurableSpace
       rw [← Measure.volume_eq_prod]
       exact (WithLp.volume_preserving_ofLp L.toSubmodule L.toSubmoduleᗮ).comp
         L.toSubmodule.orthogonalDecomposition.measurePreserving
-    let f1 : L.toSubmodule → ℝ≥0∞ := fun x ↦ F (a, x.1)
+    let f1 : L.toSubmodule → ℝ≥0∞ := fun x ↦ F (a, x.val)
     let f2 : L.toSubmoduleᗮ → ℝ≥0∞ := (Metric.closedBall (0 : L.toSubmoduleᗮ) 1).indicator 1
-    have hf1 : Measurable f1 := hF.comp (measurable_const.prodMk measurable_subtype_coe)
+    have hf1 : Measurable f1 := hF.comp (measurable_const.prodMk measurable_subtypeVal)
     have hf2 : Measurable f2 :=
       measurable_const.indicator Metric.isClosed_closedBall.measurableSet
     have hdec : ∀ z : EuclideanSpace ℝ (Fin n), G (a, z) = f1 (φ z).1 * f2 (φ z).2 := fun z ↦ by
-      have hz : z = (φ z).1.1 + (φ z).2.1 := by simp [φ]
-      have hpr : L.starProjection z = (φ z).1.1 := by
+      have hz : z = (φ z).1.val + (φ z).2.val := by simp [φ]
+      have hpr : L.starProjection z = (φ z).1.val := by
         conv_lhs => rw [hz]
         rw [Grassmannian.starProjection_def, map_add,
-          Submodule.starProjection_eq_self_iff.mpr (φ z).1.2,
-          starProjection_eq_zero_iff_mem_orth.mpr (φ z).2.2, add_zero]
-      have horth : z - L.starProjection z = (φ z).2.1 := by rw [hpr]; exact sub_eq_of_eq_add' hz
+          Submodule.starProjection_eq_self_iff.mpr (φ z).1.property,
+          starProjection_eq_zero_iff_mem_orth.mpr (φ z).2.property, add_zero]
+      have horth : z - L.starProjection z = (φ z).2.val := by rw [hpr]; exact sub_eq_of_eq_add' hz
       by_cases hmem : (φ z).2 ∈ Metric.closedBall (0 : L.toSubmoduleᗮ) 1
       · have hA_mem : (a, z) ∈ A := by
           change ‖z - L.starProjection z‖ ≤ 1; simpa [horth] using hmem
@@ -175,29 +182,29 @@ private lemma lintegral_polar_submodule {V : Type*} [NormedAddCommGroup V] [Inne
         (∫⁻ u in Metric.sphere (0 : V) 1, f (r • u) ∂μHE[m - 1]) := by
   have : Nontrivial V := Module.nontrivial_of_finrank_pos (hV.symm ▸ hm)
   have hm_prod : Measurable fun p : Metric.sphere (0 : V) 1 × ℝ ↦
-      ENNReal.ofReal (p.2 ^ (m - 1)) * f (p.2 • p.1.1) :=
+      ENNReal.ofReal (p.2 ^ (m - 1)) * f (p.2 • p.1.val) :=
     ((measurable_snd.pow_const _).ennreal_ofReal).mul
-      (hf.comp ((continuous_snd.smul (continuous_subtype_val.comp continuous_fst)).measurable))
+      (hf.comp ((continuous_snd.smul (continuous_subtypeVal.comp continuous_fst)).measurable))
   rw [TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi hf, hV,
     lintegral_lintegral_swap hm_prod.aemeasurable]
   refine setLIntegral_congr_fun measurableSet_Ioi fun r _ ↦ ?_
   have hres := TauCeti.euclideanHausdorffMeasure_restrict_sphere (E := V)
   rw [hV] at hres
   have h1 : (∫⁻ x : Metric.sphere (0 : V) 1,
-      ENNReal.ofReal (r ^ (m - 1)) * f (r • x.1) ∂(volume : Measure V).toSphere) =
+      ENNReal.ofReal (r ^ (m - 1)) * f (r • x.val) ∂(volume : Measure V).toSphere) =
       ENNReal.ofReal (r ^ (m - 1)) *
-        ∫⁻ x : Metric.sphere (0 : V) 1, f (r • x.1) ∂(volume : Measure V).toSphere :=
+        ∫⁻ x : Metric.sphere (0 : V) 1, f (r • x.val) ∂(volume : Measure V).toSphere :=
     lintegral_const_mul (ENNReal.ofReal (r ^ (m - 1)))
-      ((hf.comp (measurable_const_smul r)).comp measurable_subtype_coe)
+      ((hf.comp (measurable_const_smul r)).comp measurable_subtypeVal)
   rw [h1, hres]
   congr 1
-  exact (lintegral_map (hf.comp (measurable_const_smul r)) measurable_subtype_coe).symm
+  exact (lintegral_map (hf.comp (measurable_const_smul r)) measurable_subtypeVal).symm
 
 private lemma measurable_lintegral_sphere_family {α : Type*} [MeasurableSpace α] {n d : ℕ}
     (hd : 0 < d) {W : α → Grassmannian n d} (hW : Measurable W)
     {F : α × EuclideanSpace ℝ (Fin n) → ℝ≥0∞} (hF : Measurable F) :
     Measurable fun a : α ↦
-      ∫⁻ u in Metric.sphere (0 : (W a).toSubmodule) 1, F (a, u.1) ∂μHE[d - 1] := by
+      ∫⁻ u in Metric.sphere (0 : (W a).toSubmodule) 1, F (a, u.val) ∂μHE[d - 1] := by
   let S : Set (α × EuclideanSpace ℝ (Fin n)) := {p | 1 < ‖p.2‖ ∧ ‖p.2‖ < 2}
   have hnorm : Measurable fun p : α × EuclideanSpace ℝ (Fin n) ↦ ‖p.2‖ :=
     continuous_norm.measurable.comp measurable_snd
@@ -207,30 +214,31 @@ private lemma measurable_lintegral_sphere_family {α : Type*} [MeasurableSpace �
     ((hnorm.pow_const _).inv).ennreal_ofReal).indicator
     ((measurableSet_lt measurable_const hnorm).inter (measurableSet_lt hnorm measurable_const))
   have heq : (fun a : α ↦
-      ∫⁻ u in Metric.sphere (0 : (W a).toSubmodule) 1, F (a, u.1) ∂μHE[d - 1]) =
-      fun a ↦ ∫⁻ x : (W a).toSubmodule, H (a, x.1) ∂volume := by
+      ∫⁻ u in Metric.sphere (0 : (W a).toSubmodule) 1, F (a, u.val) ∂μHE[d - 1]) =
+      fun a ↦ ∫⁻ x : (W a).toSubmodule, H (a, x.val) ∂volume := by
     funext a; symm
-    rw [lintegral_polar_submodule (W a).finrank_eq hd (f := fun x : (W a).toSubmodule ↦ H (a, x.1))
-      (hH.comp (measurable_const.prodMk measurable_subtype_coe))]
+    rw [lintegral_polar_submodule (W a).finrank_eq hd
+        (f := fun x : (W a).toSubmodule ↦ H (a, x.val))
+      (hH.comp (measurable_const.prodMk measurable_subtypeVal))]
     have hstep : ∀ r ∈ Set.Ioi (0 : ℝ), ENNReal.ofReal (r ^ (d - 1)) *
-        (∫⁻ u in Metric.sphere (0 : (W a).toSubmodule) 1, H (a, (r • u).1) ∂μHE[d - 1]) =
+        (∫⁻ u in Metric.sphere (0 : (W a).toSubmodule) 1, H (a, (r • u).val) ∂μHE[d - 1]) =
         (Set.Ioo (1 : ℝ) 2).indicator
-          (fun _ ↦ ∫⁻ u in Metric.sphere (0 : (W a).toSubmodule) 1, F (a, u.1) ∂μHE[d - 1]) r :=
+          (fun _ ↦ ∫⁻ u in Metric.sphere (0 : (W a).toSubmodule) 1, F (a, u.val) ∂μHE[d - 1]) r :=
       fun r hr ↦ by
-        have hru : ∀ u ∈ Metric.sphere (0 : (W a).toSubmodule) 1, ‖(r • u).1‖ = r := fun u hu ↦ by
+        have hru : ∀ u ∈ Metric.sphere (0 : (W a).toSubmodule) 1, ‖(r • u).val‖ = r := fun u hu ↦ by
           rw [Metric.mem_sphere, dist_zero_right] at hu
           rw [Submodule.coe_smul, norm_smul, Real.norm_of_nonneg (le_of_lt hr),
-            show ‖u.1‖ = 1 from hu, mul_one]
+            show ‖u.val‖ = 1 from hu, mul_one]
         by_cases hr12 : r ∈ Set.Ioo (1 : ℝ) 2
         · rw [Set.indicator_of_mem hr12]
           have hcongr : ∀ u ∈ Metric.sphere (0 : (W a).toSubmodule) 1,
-              H (a, (r • u).1) = F (a, u.1) * ENNReal.ofReal (r ^ (d - 1))⁻¹ := fun u hu ↦ by
-            have hmem : (a, (r • u).1) ∈ S := by rw [Set.mem_ofPred_eq, hru u hu]; exact hr12
+              H (a, (r • u).val) = F (a, u.val) * ENNReal.ofReal (r ^ (d - 1))⁻¹ := fun u hu ↦ by
+            have hmem : (a, (r • u).val) ∈ S := by rw [Set.mem_ofPred_eq, hru u hu]; exact hr12
             dsimp only [H]; rw [Set.indicator_of_mem hmem, hru u hu,
               Submodule.coe_smul, smul_smul, inv_mul_cancel₀ (ne_of_gt hr), one_smul]
           rw [setLIntegral_congr_fun Metric.isClosed_sphere.measurableSet hcongr,
             lintegral_mul_const' (ENNReal.ofReal (r ^ (d - 1))⁻¹)
-              (fun x : (W a).toSubmodule ↦ F (a, x.1)) ENNReal.ofReal_ne_top,
+              (fun x : (W a).toSubmodule ↦ F (a, x.val)) ENNReal.ofReal_ne_top,
             mul_left_comm, ENNReal.ofReal_inv_of_pos (pow_pos hr _),
             ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.mpr (pow_pos hr _)).ne'
               ENNReal.ofReal_ne_top, mul_one]
@@ -344,19 +352,19 @@ private lemma lintegral_sphere_average_grassmannian {m s : ℕ} (hs : 0 < s) (hs
     {φ : EuclideanSpace ℝ (Fin m) → ℝ≥0∞} (hφ : Measurable φ) :
     ENNReal.ofReal (sphereArea m / sphereArea s) *
       ∫⁻ W : Grassmannian m s,
-        (∫⁻ u in Metric.sphere (0 : W.toSubmodule) 1, φ u.1 ∂μHE[s - 1])
+        (∫⁻ u in Metric.sphere (0 : W.toSubmodule) 1, φ u.val ∂μHE[s - 1])
         ∂Grassmannian.probMeasure m s hsm =
       ∫⁻ u in Metric.sphere (0 : EuclideanSpace ℝ (Fin m)) 1, φ u ∂μHE[m - 1] := by
   have hm : 0 < m := lt_of_lt_of_le hs hsm
   let W₀ := Grassmannian.stdCoord m s hsm
   let Φ : Matrix.orthogonalGroup (Fin m) ℝ × Metric.sphere (0 : W₀.toSubmodule) 1 →
       Metric.sphere (0 : EuclideanSpace ℝ (Fin m)) 1 :=
-    fun p ↦ ⟨MeasureTheory.orthToLinearIsometryEquiv p.1 p.2.1.1, by
-      have hp := p.2.2; rw [Metric.mem_sphere, dist_zero_right] at hp ⊢
+    fun p ↦ ⟨MeasureTheory.orthToLinearIsometryEquiv p.1 p.2.val.val, by
+      have hp := p.2.property; rw [Metric.mem_sphere, dist_zero_right] at hp ⊢
       rw [LinearIsometryEquiv.norm_map]; exact hp⟩
   have hΦ_cont : Continuous Φ :=
     (((MeasureTheory.continuous_orthToLinearIsometryEquiv m).comp continuous_fst).clm_apply
-      (continuous_subtype_val.comp (continuous_subtype_val.comp continuous_snd))).subtype_mk _
+      (continuous_subtypeVal.comp (continuous_subtypeVal.comp continuous_snd))).subtype_mk _
   let μ : Measure (Metric.sphere (0 : EuclideanSpace ℝ (Fin m)) 1) :=
     ENNReal.ofReal (sphereArea s)⁻¹ • ((MeasureTheory.orthogonalHaarProbMeasure m).prod
       (volume : Measure W₀.toSubmodule).toSphere).map Φ
@@ -377,13 +385,13 @@ private lemma lintegral_sphere_average_grassmannian {m s : ℕ} (hs : 0 < s) (hs
     let act : Matrix.orthogonalGroup (Fin m) ℝ →
         Metric.sphere (0 : EuclideanSpace ℝ (Fin m)) 1 →
         Metric.sphere (0 : EuclideanSpace ℝ (Fin m)) 1 := fun Q u ↦
-      ⟨MeasureTheory.orthToLinearIsometryEquiv Q u.1, by
-        have hu := u.2; rw [Metric.mem_sphere, dist_zero_right] at hu ⊢
+      ⟨MeasureTheory.orthToLinearIsometryEquiv Q u.val, by
+        have hu := u.property; rw [Metric.mem_sphere, dist_zero_right] at hu ⊢
         rw [LinearIsometryEquiv.norm_map]; exact hu⟩
     have hact_cont : Continuous fun p : Matrix.orthogonalGroup (Fin m) ℝ ×
         Metric.sphere (0 : EuclideanSpace ℝ (Fin m)) 1 ↦ act p.1 p.2 :=
       (((MeasureTheory.continuous_orthToLinearIsometryEquiv m).comp continuous_fst).clm_apply
-        (continuous_subtype_val.comp continuous_snd)).subtype_mk _
+        (continuous_subtypeVal.comp continuous_snd)).subtype_mk _
     have hact_trans : ∀ u v : Metric.sphere (0 : EuclideanSpace ℝ (Fin m)) 1,
         ∃ Q : Matrix.orthogonalGroup (Fin m) ℝ, act Q u = v := fun u v ↦ by
       let i₀ : Fin m := ⟨0, hm⟩
@@ -396,12 +404,12 @@ private lemma lintegral_sphere_average_grassmannian {m s : ℕ} (hs : 0 < s) (hs
         obtain ⟨b, hb⟩ := ho.exists_orthonormalBasis_extension_of_card_eq
           (by rw [finrank_euclideanSpace_fin, Fintype.card_fin])
         exact ⟨b, hb i₀ (Set.mem_singleton i₀)⟩
-      obtain ⟨b₁, hb₁⟩ := mkBasis u.1 (by simp); obtain ⟨b₂, hb₂⟩ := mkBasis v.1 (by simp)
+      obtain ⟨b₁, hb₁⟩ := mkBasis u.val (by simp); obtain ⟨b₂, hb₂⟩ := mkBasis v.val (by simp)
       obtain ⟨Q, hQ⟩ := MeasureTheory.orthToLinearIsometryEquiv_surjective m
         (b₁.repr.trans b₂.repr.symm)
       refine ⟨Q, Subtype.ext ?_⟩
-      change MeasureTheory.orthToLinearIsometryEquiv Q u.1 = v.1
-      rw [hQ]; change b₂.repr.symm (b₁.repr u.1) = v.1
+      change MeasureTheory.orthToLinearIsometryEquiv Q u.val = v.val
+      rw [hQ]; change b₂.repr.symm (b₁.repr u.val) = v.val
       rw [← hb₁, b₁.repr_self, b₂.repr_symm_single, hb₂]
     have hμ_inv : ∀ Q : Matrix.orthogonalGroup (Fin m) ℝ, μ.map (act Q) = μ := fun Q ↦ by
       have hmQ : Measurable (act Q) :=
@@ -421,15 +429,15 @@ private lemma lintegral_sphere_average_grassmannian {m s : ℕ} (hs : 0 < s) (hs
       · congr 1; ext t ht
         rw [Measure.map_apply hmQ ht,
           TauCeti.toSphere_volume_eq_comap_euclideanHausdorffMeasure,
-          (MeasurableEmbedding.subtype_coe Metric.isClosed_sphere.measurableSet).comap_apply,
-          (MeasurableEmbedding.subtype_coe Metric.isClosed_sphere.measurableSet).comap_apply]
+          (MeasurableEmbedding.subtypeVal Metric.isClosed_sphere.measurableSet).comap_apply,
+          (MeasurableEmbedding.subtypeVal Metric.isClosed_sphere.measurableSet).comap_apply]
         have himg : Subtype.val '' (act Q ⁻¹' t) =
             (MeasureTheory.orthToLinearIsometryEquiv Q).symm '' (Subtype.val '' t) := by
           ext x; simp only [Set.mem_image, Set.mem_preimage]
           refine ⟨?_, ?_⟩
           · rintro ⟨u, hu, rfl⟩
-            exact ⟨MeasureTheory.orthToLinearIsometryEquiv Q u.1, ⟨act Q u, hu, rfl⟩,
-              (MeasureTheory.orthToLinearIsometryEquiv Q).symm_apply_apply u.1⟩
+            exact ⟨MeasureTheory.orthToLinearIsometryEquiv Q u.val, ⟨act Q u, hu, rfl⟩,
+              (MeasureTheory.orthToLinearIsometryEquiv Q).symm_apply_apply u.val⟩
           · rintro ⟨_, ⟨v, hv, rfl⟩, rfl⟩
             exact ⟨act Q⁻¹ v, by rwa [show act Q (act Q⁻¹ v) = v by ext; simp [act]], by simp [act]⟩
         rw [himg, (MeasureTheory.orthToLinearIsometryEquiv
@@ -443,22 +451,22 @@ private lemma lintegral_sphere_average_grassmannian {m s : ℕ} (hs : 0 < s) (hs
         (fun x ↦ hact_trans u₀ x) hμ_inv).trans
       (isProbMeasure_orthogonal_orbit_eq act hact_cont.measurable hact_mul u₀
         (fun x ↦ hact_trans u₀ x) hν_inv).symm
-  have hlhs : ∫⁻ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin m)) 1, φ u.1 ∂ν =
+  have hlhs : ∫⁻ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin m)) 1, φ u.val ∂ν =
       ENNReal.ofReal (sphereArea m)⁻¹ *
         ∫⁻ u in Metric.sphere (0 : EuclideanSpace ℝ (Fin m)) 1, φ u ∂μHE[m - 1] := by
     have hres := TauCeti.euclideanHausdorffMeasure_restrict_sphere (E := EuclideanSpace ℝ (Fin m))
     rw [finrank_euclideanSpace_fin] at hres
-    rw [lintegral_smul_measure, smul_eq_mul, hres, lintegral_map hφ measurable_subtype_coe]
-  have hμ_int : ∫⁻ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin m)) 1, φ u.1 ∂μ =
+    rw [lintegral_smul_measure, smul_eq_mul, hres, lintegral_map hφ measurable_subtypeVal]
+  have hμ_int : ∫⁻ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin m)) 1, φ u.val ∂μ =
       ENNReal.ofReal (sphereArea s)⁻¹ *
         ∫⁻ W : Grassmannian m s,
-          (∫⁻ u in Metric.sphere (0 : W.toSubmodule) 1, φ u.1 ∂μHE[s - 1])
+          (∫⁻ u in Metric.sphere (0 : W.toSubmodule) 1, φ u.val ∂μHE[s - 1])
           ∂Grassmannian.probMeasure m s hsm := by
     let ψ : Grassmannian m s → ℝ≥0∞ := fun W ↦
-      ∫⁻ u in Metric.sphere (0 : W.toSubmodule) 1, φ u.1 ∂μHE[s - 1]
+      ∫⁻ u in Metric.sphere (0 : W.toSubmodule) 1, φ u.val ∂μHE[s - 1]
     have hpull : ∀ Q : Matrix.orthogonalGroup (Fin m) ℝ, ψ (Grassmannian.orthAct Q W₀) =
         ∫⁻ u : Metric.sphere (0 : W₀.toSubmodule) 1,
-          φ (Φ (Q, u)).1 ∂(volume : Measure W₀.toSubmodule).toSphere := fun Q ↦ by
+          φ (Φ (Q, u)).val ∂(volume : Measure W₀.toSubmodule).toSphere := fun Q ↦ by
       let e : W₀.toSubmodule ≃ₗᵢ[ℝ] (Grassmannian.orthAct Q W₀).toSubmodule :=
         (submoduleMapLinearIsometryEquiv (MeasureTheory.orthToLinearIsometryEquiv Q)
           W₀.toSubmodule).trans
@@ -467,11 +475,11 @@ private lemma lintegral_sphere_average_grassmannian {m s : ℕ} (hs : 0 < s) (hs
       rw [W₀.finrank_eq] at hres₀
       dsimp only [ψ]
       rw [← (sphere_isometry_measurePreserving (s - 1) e).map_eq,
-        lintegral_map (f := fun u : (Grassmannian.orthAct Q W₀).toSubmodule ↦ φ u.1)
-          (hφ.comp measurable_subtype_coe) e.continuous.measurable, hres₀,
-        lintegral_map (f := fun u : W₀.toSubmodule ↦ φ (e u).1)
-          ((hφ.comp measurable_subtype_coe).comp e.continuous.measurable)
-          measurable_subtype_coe]; rfl
+        lintegral_map (f := fun u : (Grassmannian.orthAct Q W₀).toSubmodule ↦ φ u.val)
+          (hφ.comp measurable_subtypeVal) e.continuous.measurable, hres₀,
+        lintegral_map (f := fun u : W₀.toSubmodule ↦ φ (e u).val)
+          ((hφ.comp measurable_subtypeVal).comp e.continuous.measurable)
+          measurable_subtypeVal]; rfl
     have hmeas_ψ : Measurable ψ :=
       measurable_lintegral_sphere_family hs measurable_id (hφ.comp measurable_snd)
     have hmG : Measurable fun Q : Matrix.orthogonalGroup (Fin m) ℝ ↦
@@ -480,14 +488,14 @@ private lemma lintegral_sphere_average_grassmannian {m s : ℕ} (hs : 0 < s) (hs
         (continuous_id.prodMk continuous_const)).measurable
     dsimp only [μ]
     rw [lintegral_smul_measure, smul_eq_mul,
-      lintegral_map (f := fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin m)) 1 ↦ φ u.1)
-        (hφ.comp measurable_subtype_coe) hΦ_cont.measurable,
-      lintegral_prod (fun p ↦ φ (Φ p).1)
-        ((hφ.comp measurable_subtype_coe).comp hΦ_cont.measurable).aemeasurable,
+      lintegral_map (f := fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin m)) 1 ↦ φ u.val)
+        (hφ.comp measurable_subtypeVal) hΦ_cont.measurable,
+      lintegral_prod (fun p ↦ φ (Φ p).val)
+        ((hφ.comp measurable_subtypeVal).comp hΦ_cont.measurable).aemeasurable,
       Grassmannian.probMeasure_eq_map_orthogonalHaarProbMeasure hsm W₀, lintegral_map hmeas_ψ hmG]
     congr 1; exact lintegral_congr fun Q ↦ (hpull Q).symm
   have heq_int := congrArg (fun ρ : Measure (Metric.sphere (0 : EuclideanSpace ℝ (Fin m)) 1) ↦
-    ∫⁻ u, φ u.1 ∂ρ) hμ_eq_ν
+    ∫⁻ u, φ u.val ∂ρ) hμ_eq_ν
   rw [hμ_int, hlhs] at heq_int
   have hpos_m := sphereArea_pos hm
   rw [div_eq_mul_inv, ENNReal.ofReal_mul hpos_m.le, mul_assoc, heq_int, ← mul_assoc,
@@ -498,11 +506,11 @@ private lemma lintegral_containedInProbMeasure_orthAct {n k r : ℕ} (hk : k ≤
     (L₀ : Grassmannian n r)
     (e_in : EuclideanSpace ℝ (Fin (Module.finrank ℝ L₀.toSubmodule)) ≃ₗᵢ[ℝ] L₀.toSubmodule)
     (Q : Matrix.orthogonalGroup (Fin n) ℝ) {g : Grassmannian n k → ℝ≥0∞} (hg : Measurable g) :
-    ∫⁻ M : Grassmannian.ContainedIn (Grassmannian.orthAct Q L₀).toSubmodule k, g M.1
+    ∫⁻ M : Grassmannian.ContainedIn (Grassmannian.orthAct Q L₀).toSubmodule k, g M.val
         ∂Grassmannian.containedInProbMeasure (Grassmannian.orthAct Q L₀).toSubmodule k
           (hk.trans_eq (Grassmannian.orthAct Q L₀).finrank_eq.symm) =
       ∫⁻ W : Grassmannian (Module.finrank ℝ L₀.toSubmodule) k,
-        g (Grassmannian.orthAct Q (Grassmannian.embedContainedIn e_in W).1)
+        g (Grassmannian.orthAct Q (Grassmannian.embedContainedIn e_in W).val)
         ∂Grassmannian.probMeasure (Module.finrank ℝ L₀.toSubmodule) k
           (hk.trans_eq L₀.finrank_eq.symm) := by
   let U := MeasureTheory.orthToLinearIsometryEquiv Q
@@ -511,17 +519,17 @@ private lemma lintegral_containedInProbMeasure_orthAct {n k r : ℕ} (hk : k ≤
     rw [LinearEquiv.finrank_map_eq, L₀.finrank_eq]; exact hk
   have hcongr_sub : ∀ (T : Submodule ℝ (EuclideanSpace ℝ (Fin n))),
       T = L₀.toSubmodule.map U.toLinearMap → ∀ hkT : k ≤ Module.finrank ℝ T,
-      ∫⁻ M : Grassmannian.ContainedIn T k, g M.1 ∂Grassmannian.containedInProbMeasure T k hkT =
-      ∫⁻ M : Grassmannian.ContainedIn (L₀.toSubmodule.map U.toLinearMap) k, g M.1
+      ∫⁻ M : Grassmannian.ContainedIn T k, g M.val ∂Grassmannian.containedInProbMeasure T k hkT =
+      ∫⁻ M : Grassmannian.ContainedIn (L₀.toSubmodule.map U.toLinearMap) k, g M.val
         ∂Grassmannian.containedInProbMeasure _ k hk_QL₀ := by rintro _ rfl _; rfl
   have hg_sub : Measurable fun M : Grassmannian.ContainedIn (L₀.toSubmodule.map U.toLinearMap) k ↦
-      g M.1 := hg.comp measurable_subtype_coe
+      g M.val := hg.comp measurable_subtypeVal
   rw [hcongr_sub _ (Grassmannian.toSubmodule_orthAct Q L₀) _,
     ← (Grassmannian.measurePreserving_mapContainedIn U hk_L₀ hk_QL₀).map_eq,
     lintegral_map hg_sub (Grassmannian.mapContainedIn U).continuous.measurable,
     Grassmannian.containedInProbMeasure_eq_map_embedContainedIn e_in hk_L₀ hk_L₀,
     lintegral_map (f := fun M : Grassmannian.ContainedIn L₀.toSubmodule k ↦
-        g (Grassmannian.mapContainedIn U M).1)
+        g (Grassmannian.mapContainedIn U M).val)
       (hg_sub.comp (Grassmannian.mapContainedIn U).continuous.measurable)
       (Grassmannian.embedContainedIn e_in).continuous.measurable]
   exact lintegral_congr fun W ↦
@@ -530,22 +538,22 @@ private lemma lintegral_containedInProbMeasure_orthAct {n k r : ℕ} (hk : k ≤
 private lemma measurable_flagContainedInKernel (n k r : ℕ) (hk : k ≤ r) (hr : r ≤ n) :
     Measurable fun L : Grassmannian n r ↦
       (Grassmannian.containedInProbMeasure L.toSubmodule k
-        (hk.trans_eq L.finrank_eq.symm)).map (fun M ↦ (M.1, L)) := by
+        (hk.trans_eq L.finrank_eq.symm)).map (fun M ↦ (M.val, L)) := by
   let κ : Grassmannian n r → Measure (Grassmannian n k × Grassmannian n r) := fun L ↦
     (Grassmannian.containedInProbMeasure L.toSubmodule k (hk.trans_eq L.finrank_eq.symm)).map
-      (fun M ↦ (M.1, L))
+      (fun M ↦ (M.val, L))
   have : ∀ L, IsProbabilityMeasure (κ L) := fun _ ↦
     (Measure.isProbabilityMeasure_map_iff
-      (measurable_subtype_coe.prodMk measurable_const).aemeasurable).2 inferInstance
+      (measurable_subtypeVal.prodMk measurable_const).aemeasurable).2 inferInstance
   let L₀ := Grassmannian.stdCoord n r hr
   let e_in := (stdOrthonormalBasis ℝ L₀.toSubmodule).repr.symm
   let Φ₁ : Matrix.orthogonalGroup (Fin n) ℝ →
       Grassmannian (Module.finrank ℝ L₀.toSubmodule) k → Grassmannian n k × Grassmannian n r :=
     fun Q W ↦
-      (Grassmannian.orthAct Q (Grassmannian.embedContainedIn e_in W).1, Grassmannian.orthAct Q L₀)
+      (Grassmannian.orthAct Q (Grassmannian.embedContainedIn e_in W).val, Grassmannian.orthAct Q L₀)
   have hΦ₁_cont : Continuous ↿Φ₁ :=
     ((Grassmannian.continuous_orthAct n k).comp
-      (continuous_fst.prodMk (continuous_subtype_val.comp
+      (continuous_fst.prodMk (continuous_subtypeVal.comp
         ((Grassmannian.embedContainedIn e_in).continuous.comp continuous_snd)))).prodMk
       ((Grassmannian.continuous_orthAct n r).comp (continuous_fst.prodMk continuous_const))
   have hgen : (Prod.instMeasurableSpace : MeasurableSpace (Grassmannian n k × Grassmannian n r)) =
@@ -558,7 +566,7 @@ private lemma measurable_flagContainedInKernel (n k r : ℕ) (hk : k ≤ r) (hr 
     measurable_open_of_quotient_dominated (μY := Grassmannian.probMeasure
       (Module.finrank ℝ L₀.toSubmodule) k (hk.trans_eq L₀.finrank_eq.symm))
       L₀ κ hU MeasurableSet.univ (by simp) Φ₁ hΦ₁_cont fun Q f hf _ ↦ ?_
-  rw [Measure.restrict_univ, lintegral_map hf (measurable_subtype_coe.prodMk measurable_const)]
+  rw [Measure.restrict_univ, lintegral_map hf (measurable_subtypeVal.prodMk measurable_const)]
   exact lintegral_containedInProbMeasure_orthAct hk hr L₀ e_in Q
     (hf.comp (measurable_id.prodMk measurable_const))
 
@@ -567,7 +575,7 @@ private lemma measurable_containing_lintegral {α : Type*} [MeasurableSpace α]
     (hk : k ≤ r) (hr : r ≤ n) {Φ : α × Grassmannian n k × Grassmannian n r → ℝ≥0∞}
     (hΦ : Measurable Φ) :
     Measurable fun p : α × Grassmannian n k ↦
-      ∫⁻ L₀ : Grassmannian.Containing p.2.toSubmodule r, Φ (p.1, p.2, L₀.1)
+      ∫⁻ L₀ : Grassmannian.Containing p.2.toSubmodule r, Φ (p.1, p.2, L₀.val)
         ∂Grassmannian.containingProbMeasure p.2.toSubmodule r (p.2.finrank_eq.trans_le hk) hr := by
   have hkn : k ≤ n := hk.trans hr
   let dualMap : Grassmannian n (n - r) × α × Grassmannian n (n - k) →
@@ -586,23 +594,23 @@ private lemma measurable_containing_lintegral {α : Type*} [MeasurableSpace α]
         (Grassmannian.containedInProbMeasure (Grassmannian.orthComplEquiv hkn M).toSubmodule
           (n - r) ((Nat.sub_le_sub_left hk n).trans_eq
             (Grassmannian.orthComplEquiv hkn M).finrank_eq.symm)).map
-          (fun K ↦ (K.1, Grassmannian.orthComplEquiv hkn M))) = κ₁ := funext fun M ↦ by
+          (fun K ↦ (K.val, Grassmannian.orthComplEquiv hkn M))) = κ₁ := funext fun M ↦ by
       have hnr : n - r ≤ Module.finrank ℝ M.toSubmoduleᗮ := by
         rw [finrank_orth_eq, M.finrank_eq]; omega
       have hcongr : ∀ (T : Submodule ℝ (EuclideanSpace ℝ (Fin n))), T = M.toSubmoduleᗮ →
           ∀ hTs : n - r ≤ Module.finrank ℝ T,
           (Grassmannian.containedInProbMeasure T (n - r) hTs).map
-            (fun K ↦ (K.1, Grassmannian.orthComplEquiv hkn M)) =
+            (fun K ↦ (K.val, Grassmannian.orthComplEquiv hkn M)) =
           (Grassmannian.containedInProbMeasure M.toSubmoduleᗮ (n - r) hnr).map
-            (fun K ↦ (K.1, Grassmannian.orthComplEquiv hkn M)) := by rintro _ rfl _; rfl
+            (fun K ↦ (K.val, Grassmannian.orthComplEquiv hkn M)) := by rintro _ rfl _; rfl
       dsimp only [Function.comp_apply, κ₁]
       rw [hcongr _ (Grassmannian.toSubmodule_orthComplEquiv hkn M) _,
-        Measure.map_map measurable_fst (measurable_subtype_coe.prodMk measurable_const)]; rfl
+        Measure.map_map measurable_fst (measurable_subtypeVal.prodMk measurable_const)]; rfl
     exact heq_κ₁ ▸ ((Measure.measurable_map Prod.fst measurable_fst).comp
       ((measurable_flagContainedInKernel n (n - r) (n - k) (Nat.sub_le_sub_left hk n)
         (Nat.sub_le n k)).comp (Grassmannian.orthComplEquiv hkn).continuous.measurable))
   have : ∀ M, IsProbabilityMeasure (κ₁ M) := fun _ ↦
-    (Measure.isProbabilityMeasure_map_iff measurable_subtype_coe.aemeasurable).2 inferInstance
+    (Measure.isProbabilityMeasure_map_iff measurable_subtypeVal.aemeasurable).2 inferInstance
   let κp : α × Grassmannian n k →
       Measure (Grassmannian n (n - r) × α × Grassmannian n (n - k)) := fun p ↦
     (κ₁ p.2).prod (Measure.dirac (p.1, Grassmannian.orthComplEquiv hkn p.2))
@@ -619,7 +627,7 @@ private lemma measurable_containing_lintegral {α : Type*} [MeasurableSpace α]
       ((measurable_const.indicator hB).comp (measurable_fst.prodMk
         ((Grassmannian.orthComplEquiv hkn).continuous.measurable.comp measurable_snd)))
   have heq : ((fun μ ↦ ∫⁻ q, (Φ ∘ dualMap) q ∂μ) ∘ κp) = fun p : α × Grassmannian n k ↦
-      ∫⁻ L₀ : Grassmannian.Containing p.2.toSubmodule r, Φ (p.1, p.2, L₀.1)
+      ∫⁻ L₀ : Grassmannian.Containing p.2.toSubmodule r, Φ (p.1, p.2, L₀.val)
         ∂Grassmannian.containingProbMeasure p.2.toSubmodule r (p.2.finrank_eq.trans_le hk) hr :=
     funext fun ⟨a, M⟩ ↦ by
       have hnr : n - r ≤ Module.finrank ℝ M.toSubmoduleᗮ := by
@@ -634,17 +642,17 @@ private lemma measurable_containing_lintegral {α : Type*} [MeasurableSpace α]
           (f := fun q : α × Grassmannian n (n - k) ↦ Φ (dualMap (K, q))) _
       rw [hdir, lintegral_map (f := fun K : Grassmannian n (n - r) ↦
             Φ (dualMap (K, a, Grassmannian.orthComplEquiv hkn M)))
-          ((hΦ.comp hdual_m).comp (measurable_id.prodMk measurable_const)) measurable_subtype_coe,
+          ((hΦ.comp hdual_m).comp (measurable_id.prodMk measurable_const)) measurable_subtypeVal,
         ← (Grassmannian.measurePreserving_orthComplContainingEquiv M.toSubmodule
           (M.finrank_eq.trans_le hk) hr hnr).map_eq,
         lintegral_map (f := fun K : Grassmannian.ContainedIn M.toSubmoduleᗮ (n - r) ↦
-            Φ (dualMap (K.1, a, Grassmannian.orthComplEquiv hkn M)))
-          ((hΦ.comp hdual_m).comp (measurable_subtype_coe.prodMk measurable_const))
+            Φ (dualMap (K.val, a, Grassmannian.orthComplEquiv hkn M)))
+          ((hΦ.comp hdual_m).comp (measurable_subtypeVal.prodMk measurable_const))
           (Grassmannian.orthComplContainingEquiv M.toSubmodule hr).continuous.measurable]
       refine lintegral_congr fun L₀ ↦ congrArg Φ (Prod.ext rfl (Prod.ext
         ((Grassmannian.orthComplEquiv hkn).symm_apply_apply M) ?_))
       change (Grassmannian.orthComplEquiv hr).symm
-        (Grassmannian.orthComplContainingEquiv M.toSubmodule hr L₀).1 = L₀.1
+        (Grassmannian.orthComplContainingEquiv M.toSubmodule hr L₀).val = L₀.val
       rw [Grassmannian.coe_orthComplContainingEquiv, Homeomorph.symm_apply_apply]
   exact heq ▸ ((Measure.measurable_lintegral (hΦ.comp hdual_m)).comp hκp_meas)
 
@@ -664,8 +672,8 @@ theorem measurable_lintegral_containedIn_infDist_mul {n k r : ℕ} (hk : k ≤ r
     {g : AffineGrassmannian n k → ℝ≥0∞} (hg : Measurable g) :
     Measurable fun L₀ : Grassmannian n r ↦
       ∫⁻ E : ContainedIn L₀ k,
-        ENNReal.ofReal (Metric.infDist (0 : EuclideanSpace ℝ (Fin n)) (E.1 : Set _) ^ (n - r)) *
-          g E.1 ∂containedInMeasure L₀ k hk := by
+        ENNReal.ofReal (Metric.infDist (0 : EuclideanSpace ℝ (Fin n)) (E.val : Set _) ^ (n - r)) *
+          g E.val ∂containedInMeasure L₀ k hk := by
   let L_std := Grassmannian.stdCoord n r hr
   let e_in : EuclideanSpace ℝ (Fin r) ≃ₗᵢ[ℝ] L_std.toSubmodule :=
     ((stdOrthonormalBasis ℝ L_std.toSubmodule).reindex (finCongr L_std.finrank_eq)).repr.symm
@@ -678,7 +686,7 @@ theorem measurable_lintegral_containedIn_infDist_mul {n k r : ℕ} (hk : k ≤ r
   have hκ_pull : ∀ (Q : Matrix.orthogonalGroup (Fin n) ℝ)
       {f : AffineGrassmannian n k → ℝ≥0∞} (hf : Measurable f),
       ∫⁻ E, f E ∂κ (Grassmannian.orthAct Q L_std) =
-        ∫⁻ F : AffineGrassmannian r k, f (orthAct Q (embedContainedIn e_in F).1)
+        ∫⁻ F : AffineGrassmannian r k, f (orthAct Q (embedContainedIn e_in F).val)
           ∂measure r k hk := fun Q f hf ↦ by
     let U := MeasureTheory.orthToLinearIsometryEquiv Q
     have hcongr : ∀ (T : Grassmannian n r), T = Grassmannian.mapLinearIsometryEquiv U L_std →
@@ -686,14 +694,14 @@ theorem measurable_lintegral_containedIn_infDist_mul {n k r : ℕ} (hk : k ≤ r
           ∫⁻ E, f E ∂((containedInMeasure (Grassmannian.mapLinearIsometryEquiv U L_std) k hk).map
             Subtype.val) := by rintro _ rfl; rfl
     dsimp only [κ]
-    rw [hcongr _ (Grassmannian.orthAct_def Q L_std), lintegral_map hf measurable_subtype_coe,
+    rw [hcongr _ (Grassmannian.orthAct_def Q L_std), lintegral_map hf measurable_subtypeVal,
       ← (measurePreserving_mapContainedIn (γ := k) U hk).map_eq,
-      lintegral_map (hf.comp measurable_subtype_coe) (mapContainedIn U).continuous.measurable
-        (f := fun E : ContainedIn (Grassmannian.mapLinearIsometryEquiv U L_std) k ↦ f E.1),
+      lintegral_map (hf.comp measurable_subtypeVal) (mapContainedIn U).continuous.measurable
+        (f := fun E : ContainedIn (Grassmannian.mapLinearIsometryEquiv U L_std) k ↦ f E.val),
       containedInMeasure_eq_map_embedContainedIn e_in hk,
-      lintegral_map ((hf.comp measurable_subtype_coe).comp
+      lintegral_map ((hf.comp measurable_subtypeVal).comp
         (mapContainedIn U).continuous.measurable) (embedContainedIn e_in).continuous.measurable
-        (f := fun E : ContainedIn L_std k ↦ f (mapContainedIn U E).1)]
+        (f := fun E : ContainedIn L_std k ↦ f (mapContainedIn U E).val)]
     exact lintegral_congr fun F ↦ congrArg f (by rw [coe_mapContainedIn, ← orthAct_def])
   let B : ℕ → Set (AffineGrassmannian n k) := fun m ↦ {E | ‖E.orthBasepoint‖ < (m : ℝ) + 1}
   let Br : ℕ → Set (AffineGrassmannian r k) := fun m ↦ {F | ‖F.orthBasepoint‖ < (m : ℝ) + 1}
@@ -701,29 +709,29 @@ theorem measurable_lintegral_containedIn_infDist_mul {n k r : ℕ} (hk : k ≤ r
     isOpen_lt (continuous_norm.comp (continuous_orthBasepoint n k)) continuous_const
   have hBr_open : ∀ m, IsOpen (Br m) := fun _ ↦
     isOpen_lt (continuous_norm.comp (continuous_orthBasepoint r k)) continuous_const
-  have hB_pre : ∀ m Q F, orthAct Q (embedContainedIn e_in F).1 ∈ B m ↔ F ∈ Br m := fun m Q F ↦ by
+  have hB_pre : ∀ m Q F, orthAct Q (embedContainedIn e_in F).val ∈ B m ↔ F ∈ Br m := fun m Q F ↦ by
     simp only [B, Br, Set.mem_ofPred_eq]
     rw [orthBasepoint_orthAct, LinearIsometryEquiv.norm_map, ← infDist_zero_eq_norm_orthBasepoint,
       infDist_zero_embedContainedIn, infDist_zero_eq_norm_orthBasepoint]
   have hBr_lt : ∀ m, measure r k hk (Br m) < ⊤ := fun m ↦ by
     let param : Matrix.orthogonalGroup (Fin r) ℝ ×
         (Grassmannian.stdCoord r k hk).toSubmoduleᗮ → AffineGrassmannian r k :=
-      fun p ↦ orthAct p.1 (mkOfPoint (Grassmannian.stdCoord r k hk) p.2.1)
+      fun p ↦ orthAct p.1 (mkOfPoint (Grassmannian.stdCoord r k hk) p.2.val)
     have hparam_cont : Continuous param := (continuous_orthAct r k).comp (continuous_fst.prodMk
       ((continuous_mkOfPoint r k).comp (continuous_const.prodMk
-        (continuous_subtype_val.comp continuous_snd))))
+        (continuous_subtypeVal.comp continuous_snd))))
     rw [measure_def, Measure.map_apply hparam_cont.measurable (hBr_open m).measurableSet]
     have hpre2 : param ⁻¹' Br m = Set.univ ×ˢ
         Metric.ball (0 : (Grassmannian.stdCoord r k hk).toSubmoduleᗮ) ((m : ℝ) + 1) := by
-      ext p; change ‖(orthAct p.1 (mkOfPoint _ p.2.1)).orthBasepoint‖ < _ ↔ _
+      ext p; change ‖(orthAct p.1 (mkOfPoint _ p.2.val)).orthBasepoint‖ < _ ↔ _
       rw [orthBasepoint_orthAct, LinearIsometryEquiv.norm_map, orthBasepoint_mkOfPoint,
-        Submodule.starProjection_eq_self_iff.mpr p.2.2]
+        Submodule.starProjection_eq_self_iff.mpr p.2.property]
       simp only [Set.mem_prod, Set.mem_univ, true_and, Metric.mem_ball, dist_zero_right]; rfl
     rw [hpre2, Measure.prod_prod, measure_univ, one_mul]; exact measure_ball_lt_top
   let Ψ : Matrix.orthogonalGroup (Fin n) ℝ → AffineGrassmannian r k → AffineGrassmannian n k :=
-    fun Q F ↦ orthAct Q (embedContainedIn e_in F).1
+    fun Q F ↦ orthAct Q (embedContainedIn e_in F).val
   have hΨ : Continuous ↿Ψ := (continuous_orthAct n k).comp
-    (continuous_fst.prodMk (continuous_subtype_val.comp
+    (continuous_fst.prodMk (continuous_subtypeVal.comp
       ((embedContainedIn e_in).continuous.comp continuous_snd)))
   have hκ_meas : ∀ {A : Set (AffineGrassmannian n k)}, MeasurableSet A →
       Measurable fun L₀ : Grassmannian n r ↦ κ L₀ A := fun {A} hA ↦ by
@@ -792,8 +800,8 @@ theorem measurable_lintegral_containedIn_infDist_mul {n k r : ℕ} (hk : k ≤ r
           fun L₀ ↦ ⨆ i, ∫⁻ E, f_n i E ∂κ L₀ from funext fun L₀ ↦ lintegral_iSup hf_n hmono]
       exact Measurable.iSup ih
   have heq_w :
-      (fun L₀ : Grassmannian n r ↦ ∫⁻ E : ContainedIn L₀ k, w E.1 ∂containedInMeasure L₀ k hk) =
-      fun L₀ ↦ ∫⁻ E, w E ∂κ L₀ := funext fun L₀ ↦ (lintegral_map hw measurable_subtype_coe).symm
+      (fun L₀ : Grassmannian n r ↦ ∫⁻ E : ContainedIn L₀ k, w E.val ∂containedInMeasure L₀ k hk) =
+      fun L₀ ↦ ∫⁻ E, w E ∂κ L₀ := funext fun L₀ ↦ (lintegral_map hw measurable_subtypeVal).symm
   rw [heq_w]; exact hκ_int hw
 
 private lemma finrank_inf_orth_eq {n k r : ℕ} {M : Grassmannian n k} {L₀ : Grassmannian n r}
@@ -890,17 +898,17 @@ private lemma measurable_orthComplementInFlag {n k r : ℕ} (hk : k ≤ r) (hr :
       EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) :=
     fun p ↦ p.2.starProjection - p.1.starProjection
   let f_on : S → Grassmannian n (r - k) := fun p ↦
-    (Grassmannian.homeomorphProjectionGrassmannian n (r - k)).symm ⟨P_sub p.1, by
-      change P_sub p.1 ∈ MeasureTheory.projectionGrassmannian (EuclideanSpace ℝ (Fin n)) (r - k)
-      rw [show P_sub p.1 = (p.1.2.toSubmodule ⊓ p.1.1.toSubmoduleᗮ).starProjection from
-        (starProjection_inf_orth_eq p.2).symm]
+    (Grassmannian.homeomorphProjectionGrassmannian n (r - k)).symm ⟨P_sub p.val, by
+      change P_sub p.val ∈ MeasureTheory.projectionGrassmannian (EuclideanSpace ℝ (Fin n)) (r - k)
+      rw [show P_sub p.val = (p.val.2.toSubmodule ⊓ p.val.1.toSubmoduleᗮ).starProjection from
+        (starProjection_inf_orth_eq p.property).symm]
       exact (Grassmannian.toProjectionGrassmannian
-        ⟨p.1.2.toSubmodule ⊓ p.1.1.toSubmoduleᗮ, finrank_inf_orth_eq p.2⟩).2⟩
+        ⟨p.val.2.toSubmodule ⊓ p.val.1.toSubmoduleᗮ, finrank_inf_orth_eq p.property⟩).property⟩
   have hf_on_cont : Continuous f_on :=
     (Grassmannian.homeomorphProjectionGrassmannian n (r - k)).symm.continuous.comp
       ((((((Grassmannian.continuous_starProjection n r).comp continuous_snd).sub
         ((Grassmannian.continuous_starProjection n k).comp continuous_fst)).comp
-          continuous_subtype_val).subtype_mk _))
+          continuous_subtypeVal).subtype_mk _))
   intro s hs; classical
   have hpre : orthComplementInFlag (n := n) (k := k) (r := r) hk hr ⁻¹' s =
       (Subtype.val '' (f_on ⁻¹' s)) ∪ ((Sᶜ : Set _) ∩
@@ -920,7 +928,7 @@ private lemma measurable_orthComplementInFlag {n k r : ℕ} (hk : k ≤ r) (hr :
       rw [hnot]; split_ifs with hs0 <;> simp [hp, hs0]
   rw [hpre]
   refine MeasurableSet.union ?_ (hS_closed.measurableSet.compl.inter (by split_ifs <;> simp))
-  exact (MeasurableEmbedding.subtype_coe hS_closed.measurableSet).measurableSet_image.mpr
+  exact (MeasurableEmbedding.subtypeVal hS_closed.measurableSet).measurableSet_image.mpr
     (hf_on_cont.measurable hs)
 
 private lemma polar_submodule_grassmannian_slice {m s : ℕ} (hs : 0 < s) (hsm : s ≤ m)
@@ -928,7 +936,7 @@ private lemma polar_submodule_grassmannian_slice {m s : ℕ} (hs : 0 < s) (hsm :
     ∫⁻ z : EuclideanSpace ℝ (Fin m), f z ∂volume =
       ENNReal.ofReal (sphereArea m / sphereArea s) *
         ∫⁻ W : Grassmannian m s,
-          (∫⁻ x : W.toSubmodule, ENNReal.ofReal (‖x‖ ^ (m - s)) * f x.1 ∂volume)
+          (∫⁻ x : W.toSubmodule, ENNReal.ofReal (‖x‖ ^ (m - s)) * f x.val ∂volume)
           ∂Grassmannian.probMeasure m s hsm := by
   have hm : 0 < m := lt_of_lt_of_le hs hsm
   rw [lintegral_polar_submodule finrank_euclideanSpace_fin hm hf]
@@ -939,7 +947,7 @@ private lemma polar_submodule_grassmannian_slice {m s : ℕ} (hs : 0 < s) (hsm :
         (ENNReal.ofReal (ρ ^ (s - 1)) *
           ∫⁻ W : Grassmannian m s,
             (∫⁻ u in Metric.sphere (0 : W.toSubmodule) 1,
-              ENNReal.ofReal (ρ ^ (m - s)) * f (ρ • u.1) ∂μHE[s - 1])
+              ENNReal.ofReal (ρ ^ (m - s)) * f (ρ • u.val) ∂μHE[s - 1])
             ∂Grassmannian.probMeasure m s hsm) := fun ρ hρ ↦ by
     have hρ_pos : 0 < ρ := hρ
     have havg := lintegral_sphere_average_grassmannian hs hsm (hf.comp (measurable_const_smul ρ))
@@ -948,22 +956,22 @@ private lemma polar_submodule_grassmannian_slice {m s : ℕ} (hs : 0 < s) (hsm :
     have hpow : ρ ^ (m - 1) = ρ ^ (s - 1) * ρ ^ (m - s) := by rw [← pow_add]; congr 1; omega
     have hW_eq : ∀ W : Grassmannian m s,
         (∫⁻ u in Metric.sphere (0 : W.toSubmodule) 1,
-          ENNReal.ofReal (ρ ^ (m - s)) * f (ρ • u.1) ∂μHE[s - 1]) =
+          ENNReal.ofReal (ρ ^ (m - s)) * f (ρ • u.val) ∂μHE[s - 1]) =
         ENNReal.ofReal (ρ ^ (m - s)) *
-          (∫⁻ u in Metric.sphere (0 : W.toSubmodule) 1, f (ρ • u.1) ∂μHE[s - 1]) :=
+          (∫⁻ u in Metric.sphere (0 : W.toSubmodule) 1, f (ρ • u.val) ∂μHE[s - 1]) :=
       fun W ↦ lintegral_const_mul _
-        ((hf.comp (measurable_const_smul ρ)).comp measurable_subtype_coe)
+        ((hf.comp (measurable_const_smul ρ)).comp measurable_subtypeVal)
     simp_rw [hW_eq]
     have hm_W : Measurable fun W : Grassmannian m s ↦
-        ∫⁻ u in Metric.sphere (0 : W.toSubmodule) 1, f (ρ • u.1) ∂μHE[s - 1] :=
+        ∫⁻ u in Metric.sphere (0 : W.toSubmodule) 1, f (ρ • u.val) ∂μHE[s - 1] :=
       measurable_lintegral_sphere_family hs measurable_id
         ((hf.comp (measurable_const_smul ρ)).comp measurable_snd)
     have hpull_W : (∫⁻ W : Grassmannian m s, ENNReal.ofReal (ρ ^ (m - s)) *
-          (∫⁻ u in Metric.sphere (0 : W.toSubmodule) 1, f (ρ • u.1) ∂μHE[s - 1])
+          (∫⁻ u in Metric.sphere (0 : W.toSubmodule) 1, f (ρ • u.val) ∂μHE[s - 1])
           ∂Grassmannian.probMeasure m s hsm) =
         ENNReal.ofReal (ρ ^ (m - s)) *
           ∫⁻ W : Grassmannian m s,
-            (∫⁻ u in Metric.sphere (0 : W.toSubmodule) 1, f (ρ • u.1) ∂μHE[s - 1])
+            (∫⁻ u in Metric.sphere (0 : W.toSubmodule) 1, f (ρ • u.val) ∂μHE[s - 1])
             ∂Grassmannian.probMeasure m s hsm :=
       lintegral_const_mul _ hm_W
     rw [hpull_W, hpow, ENNReal.ofReal_mul (pow_nonneg hρ_pos.le _)]
@@ -972,10 +980,10 @@ private lemma polar_submodule_grassmannian_slice {m s : ℕ} (hs : 0 < s) (hsm :
   let F_polar : Grassmannian m s × ℝ → ℝ≥0∞ := fun p ↦
     ENNReal.ofReal (p.2 ^ (s - 1)) *
       ∫⁻ u in Metric.sphere (0 : p.1.toSubmodule) 1,
-        ENNReal.ofReal (p.2 ^ (m - s)) * f (p.2 • u.1) ∂μHE[s - 1]
+        ENNReal.ofReal (p.2 ^ (m - s)) * f (p.2 • u.val) ∂μHE[s - 1]
   have hF_polar_in : Measurable fun p : Grassmannian m s × ℝ ↦
       ∫⁻ u in Metric.sphere (0 : p.1.toSubmodule) 1,
-        ENNReal.ofReal (p.2 ^ (m - s)) * f (p.2 • u.1) ∂μHE[s - 1] :=
+        ENNReal.ofReal (p.2 ^ (m - s)) * f (p.2 • u.val) ∂μHE[s - 1] :=
     measurable_lintegral_sphere_family hs measurable_fst
       (((measurable_snd.comp measurable_fst).pow_const _).ennreal_ofReal.mul
         (hf.comp ((measurable_snd.comp measurable_fst).smul measurable_snd)))
@@ -985,7 +993,7 @@ private lemma polar_submodule_grassmannian_slice {m s : ℕ} (hs : 0 < s) (hsm :
       (ENNReal.ofReal (ρ ^ (s - 1)) *
         ∫⁻ W : Grassmannian m s,
           (∫⁻ u in Metric.sphere (0 : W.toSubmodule) 1,
-            ENNReal.ofReal (ρ ^ (m - s)) * f (ρ • u.1) ∂μHE[s - 1])
+            ENNReal.ofReal (ρ ^ (m - s)) * f (ρ • u.val) ∂μHE[s - 1])
           ∂Grassmannian.probMeasure m s hsm)) =
       fun ρ : ℝ ↦ ENNReal.ofReal (sphereArea m / sphereArea s) *
         ∫⁻ W : Grassmannian m s, F_polar (W, ρ) ∂Grassmannian.probMeasure m s hsm :=
@@ -996,9 +1004,9 @@ private lemma polar_submodule_grassmannian_slice {m s : ℕ} (hs : 0 < s) (hsm :
   rw [lintegral_lintegral_swap (f := fun ρ W ↦ F_polar (W, ρ))
     (hF_polar.comp measurable_swap).aemeasurable]
   refine lintegral_congr fun W ↦ ?_
-  let fw : W.toSubmodule → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (‖x‖ ^ (m - s)) * f x.1
+  let fw : W.toSubmodule → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (‖x‖ ^ (m - s)) * f x.val
   have hfw : Measurable fw :=
-    ((continuous_norm.pow _).measurable.ennreal_ofReal).mul (hf.comp measurable_subtype_coe)
+    ((continuous_norm.pow _).measurable.ennreal_ofReal).mul (hf.comp measurable_subtypeVal)
   change _ = ∫⁻ x : W.toSubmodule, fw x ∂volume
   rw [lintegral_polar_submodule W.finrank_eq hs hfw]
   refine setLIntegral_congr_fun measurableSet_Ioi fun ρ hρ ↦
@@ -1012,34 +1020,34 @@ private lemma containedIn_orth_embed_lintegral {n k r : ℕ} (hkr : k < r) (hr :
     {w : AffineGrassmannian n k → ℝ≥0∞} (hw : Measurable w)
     (M : Grassmannian n k) (eM : EuclideanSpace ℝ (Fin (n - k)) ≃ₗᵢ[ℝ] M.toSubmoduleᗮ) :
     (∫⁻ K : Grassmannian.ContainedIn M.toSubmoduleᗮ (r - Module.finrank ℝ M.toSubmodule),
-        (∫⁻ y : K.1.toSubmodule, w (mkOfPoint M y.1) ∂volume)
+        (∫⁻ y : K.val.toSubmodule, w (mkOfPoint M y.val) ∂volume)
         ∂Grassmannian.containedInProbMeasure M.toSubmoduleᗮ (r - Module.finrank ℝ M.toSubmodule)
           (by rw [finrank_orth_eq, M.finrank_eq]; omega)) =
       ∫⁻ W : Grassmannian (n - k) (r - k),
-        (∫⁻ x : W.toSubmodule, w (mkOfPoint M (eM x.1).1) ∂volume)
+        (∫⁻ x : W.toSubmodule, w (mkOfPoint M (eM x.val).val) ∂volume)
         ∂Grassmannian.probMeasure (n - k) (r - k) (by omega) := by
   have hm_orth : Module.finrank ℝ M.toSubmoduleᗮ = n - k := by rw [finrank_orth_eq, M.finrank_eq]
   have hrk_le : r - k ≤ n - k := by omega
   have hcongr_k : ∀ (d : ℕ), d = r - k → (hle : d ≤ Module.finrank ℝ M.toSubmoduleᗮ) →
       (∫⁻ K : Grassmannian.ContainedIn M.toSubmoduleᗮ d,
-          (∫⁻ y : K.1.toSubmodule, w (mkOfPoint M y.1) ∂volume)
+          (∫⁻ y : K.val.toSubmodule, w (mkOfPoint M y.val) ∂volume)
           ∂Grassmannian.containedInProbMeasure M.toSubmoduleᗮ d hle) =
         ∫⁻ W : Grassmannian (n - k) (r - k),
-          (∫⁻ x : W.toSubmodule, w (mkOfPoint M (eM x.1).1) ∂volume)
+          (∫⁻ x : W.toSubmodule, w (mkOfPoint M (eM x.val).val) ∂volume)
           ∂Grassmannian.probMeasure (n - k) (r - k) hrk_le := by
     rintro _ rfl hle
     have hm_K2 : Measurable fun K : Grassmannian.ContainedIn M.toSubmoduleᗮ (r - k) ↦
-        ∫⁻ y : K.1.toSubmodule, w (mkOfPoint M y.1) ∂volume :=
-      measurable_lintegral_subspace_family measurable_subtype_coe
+        ∫⁻ y : K.val.toSubmodule, w (mkOfPoint M y.val) ∂volume :=
+      measurable_lintegral_subspace_family measurable_subtypeVal
         (hw.comp ((continuous_mkOfPoint n k).comp
           (continuous_const.prodMk continuous_snd)).measurable)
     rw [Grassmannian.containedInProbMeasure_eq_map_embedContainedIn eM hrk_le hle,
       lintegral_map hm_K2 (Grassmannian.embedContainedIn eM).continuous.measurable]
     refine lintegral_congr fun W ↦ ?_
-    have hm_sub : Measurable fun y : (Grassmannian.embedContainedIn eM W).1.toSubmodule ↦
-        w (mkOfPoint M y.1) :=
+    have hm_sub : Measurable fun y : (Grassmannian.embedContainedIn eM W).val.toSubmodule ↦
+        w (mkOfPoint M y.val) :=
       hw.comp ((continuous_mkOfPoint n k).comp
-        (continuous_const.prodMk continuous_subtype_val)).measurable
+        (continuous_const.prodMk continuous_subtypeVal)).measurable
     rw [← (embedSubmoduleEquiv eM W).measurePreserving.map_eq,
       lintegral_map hm_sub (embedSubmoduleEquiv eM W).continuous.measurable]
     refine lintegral_congr fun x ↦ congrArg (fun z ↦ w (mkOfPoint M z)) ?_
@@ -1048,7 +1056,7 @@ private lemma containedIn_orth_embed_lintegral {n k r : ℕ} (hkr : k < r) (hr :
 
 private noncomputable def polarFlagWeight {n k r : ℕ} (w : AffineGrassmannian n k → ℝ≥0∞)
     (hk : k ≤ r) (hr : r ≤ n) (p : Grassmannian n k × Grassmannian n r) : ℝ≥0∞ :=
-  ∫⁻ y : (orthComplementInFlag hk hr p).toSubmodule, w (mkOfPoint p.1 y.1) ∂volume
+  ∫⁻ y : (orthComplementInFlag hk hr p).toSubmodule, w (mkOfPoint p.1 y.val) ∂volume
 
 private lemma measurable_polarFlagWeight {n k r : ℕ} {w : AffineGrassmannian n k → ℝ≥0∞}
     (hw : Measurable w) (hk : k ≤ r) (hr : r ≤ n) :
@@ -1060,24 +1068,24 @@ private lemma measurable_polarFlagWeight {n k r : ℕ} {w : AffineGrassmannian n
 private lemma polarFlagWeight_eq {n k r : ℕ} {w : AffineGrassmannian n k → ℝ≥0∞}
     (hk : k ≤ r) (hr : r ≤ n) (M : Grassmannian n k)
     (L₀ : Grassmannian.Containing M.toSubmodule r) :
-    (∫⁻ y : ↥(L₀.1.toSubmodule ⊓ M.toSubmoduleᗮ), w (mkOfPoint M y.1) ∂volume) =
-      polarFlagWeight w hk hr (M, L₀.1) := by
-  have hsub : (orthComplementInFlag hk hr (M, L₀.1)).toSubmodule =
-      L₀.1.toSubmodule ⊓ M.toSubmoduleᗮ := by
-    rw [orthComplementInFlag_of_le hk hr L₀.2]
+    (∫⁻ y : ↥(L₀.val.toSubmodule ⊓ M.toSubmoduleᗮ), w (mkOfPoint M y.val) ∂volume) =
+      polarFlagWeight w hk hr (M, L₀.val) := by
+  have hsub : (orthComplementInFlag hk hr (M, L₀.val)).toSubmodule =
+      L₀.val.toSubmodule ⊓ M.toSubmoduleᗮ := by
+    rw [orthComplementInFlag_of_le hk hr L₀.property]
   have hcongr_vol : ∀ (S₁ S₂ : Submodule ℝ (EuclideanSpace ℝ (Fin n))), S₁ = S₂ →
-      (∫⁻ y : S₁, w (mkOfPoint M y.1) ∂volume) =
-        ∫⁻ y : S₂, w (mkOfPoint M y.1) ∂volume := by rintro _ _ rfl; rfl
+      (∫⁻ y : S₁, w (mkOfPoint M y.val) ∂volume) =
+        ∫⁻ y : S₂, w (mkOfPoint M y.val) ∂volume := by rintro _ _ rfl; rfl
   exact (hcongr_vol _ _ hsub).symm
 
 private lemma polar_blaschke_petkantschin_inner_M {n k r : ℕ} (hkr : k < r) (hr : r ≤ n)
     {g : AffineGrassmannian n k → ℝ≥0∞} (hg : Measurable g) (M : Grassmannian n k) :
     let w : AffineGrassmannian n k → ℝ≥0∞ := fun E ↦
       ENNReal.ofReal (Metric.infDist (0 : EuclideanSpace ℝ (Fin n)) (E : Set _) ^ (n - r)) * g E
-    (∫⁻ x : M.toSubmoduleᗮ, g (mkOfPoint M x.1) ∂volume) =
+    (∫⁻ x : M.toSubmoduleᗮ, g (mkOfPoint M x.val) ∂volume) =
       ENNReal.ofReal (sphereArea (n - k) / sphereArea (r - k)) *
         ∫⁻ L₀ : Grassmannian.Containing M.toSubmodule r,
-          polarFlagWeight w hkr.le hr (M, L₀.1)
+          polarFlagWeight w hkr.le hr (M, L₀.val)
           ∂Grassmannian.containingProbMeasure M.toSubmodule r
             (M.finrank_eq.trans_le hkr.le) hr := by
   intro w
@@ -1088,17 +1096,17 @@ private lemma polar_blaschke_petkantschin_inner_M {n k r : ℕ} (hkr : k < r) (h
   have hm_orth : Module.finrank ℝ M.toSubmoduleᗮ = n - k := by rw [finrank_orth_eq, M.finrank_eq]
   let eM : EuclideanSpace ℝ (Fin (n - k)) ≃ₗᵢ[ℝ] M.toSubmoduleᗮ :=
     ((stdOrthonormalBasis ℝ M.toSubmoduleᗮ).reindex (finCongr hm_orth)).repr.symm
-  let gM : EuclideanSpace ℝ (Fin (n - k)) → ℝ≥0∞ := fun z ↦ g (mkOfPoint M (eM z).1)
+  let gM : EuclideanSpace ℝ (Fin (n - k)) → ℝ≥0∞ := fun z ↦ g (mkOfPoint M (eM z).val)
   have hgM : Measurable gM :=
     hg.comp ((continuous_mkOfPoint n k).comp (continuous_const.prodMk
-      (continuous_subtype_val.comp eM.continuous))).measurable
-  have hM_vol : (∫⁻ x : M.toSubmoduleᗮ, g (mkOfPoint M x.1) ∂volume) =
+      (continuous_subtypeVal.comp eM.continuous))).measurable
+  have hM_vol : (∫⁻ x : M.toSubmoduleᗮ, g (mkOfPoint M x.val) ∂volume) =
       ∫⁻ z : EuclideanSpace ℝ (Fin (n - k)), gM z ∂volume := by
-    have hm_M : Measurable fun x : M.toSubmoduleᗮ ↦ g (mkOfPoint M x.1) :=
+    have hm_M : Measurable fun x : M.toSubmoduleᗮ ↦ g (mkOfPoint M x.val) :=
       hg.comp ((continuous_mkOfPoint n k).comp
-        (continuous_const.prodMk continuous_subtype_val)).measurable
+        (continuous_const.prodMk continuous_subtypeVal)).measurable
     rw [← eM.measurePreserving.map_eq,
-      lintegral_map (f := fun x : M.toSubmoduleᗮ ↦ g (mkOfPoint M x.1))
+      lintegral_map (f := fun x : M.toSubmoduleᗮ ↦ g (mkOfPoint M x.val))
         hm_M eM.continuous.measurable]
   rw [hM_vol, polar_submodule_grassmannian_slice hrk_pos hrk_le hgM]
   have hdim_sub : n - k - (r - k) = n - r := by omega
@@ -1108,43 +1116,43 @@ private lemma polar_blaschke_petkantschin_inner_M {n k r : ℕ} (hkr : k < r) (h
   have hM_orth_le : r - Module.finrank ℝ M.toSubmodule ≤ Module.finrank ℝ M.toSubmoduleᗮ := by
     rw [hm_orth, M.finrank_eq]; omega
   have h_sub_eq :
-      (∫⁻ L₀ : Grassmannian.Containing M.toSubmodule r, polarFlagWeight w hkr.le hr (M, L₀.1)
+      (∫⁻ L₀ : Grassmannian.Containing M.toSubmodule r, polarFlagWeight w hkr.le hr (M, L₀.val)
         ∂Grassmannian.containingProbMeasure M.toSubmodule r hM_le hr) =
       ∫⁻ K : Grassmannian.ContainedIn M.toSubmoduleᗮ (r - Module.finrank ℝ M.toSubmodule),
-        (∫⁻ y : K.1.toSubmodule, w (mkOfPoint M y.1) ∂volume)
+        (∫⁻ y : K.val.toSubmodule, w (mkOfPoint M y.val) ∂volume)
         ∂Grassmannian.containedInProbMeasure M.toSubmoduleᗮ (r - Module.finrank ℝ M.toSubmodule)
           hM_orth_le := by
     have hm_K : Measurable fun L₀ : Grassmannian.Containing M.toSubmodule r ↦
-        polarFlagWeight w hkr.le hr (M, L₀.1) :=
+        polarFlagWeight w hkr.le hr (M, L₀.val) :=
       (measurable_polarFlagWeight hw hkr.le hr).comp
-        (measurable_const.prodMk measurable_subtype_coe)
+        (measurable_const.prodMk measurable_subtypeVal)
     rw [Grassmannian.lintegral_containingProbMeasure_eq_containedInProbMeasure M.toSubmodule
       hM_le hr hM_orth_le hm_K]
     refine lintegral_congr fun K ↦ ?_
-    have hsup_inf : (M.toSubmodule ⊔ K.1.toSubmodule) ⊓ M.toSubmoduleᗮ = K.1.toSubmodule := by
+    have hsup_inf : (M.toSubmodule ⊔ K.val.toSubmodule) ⊓ M.toSubmoduleᗮ = K.val.toSubmodule := by
       ext z; simp only [Submodule.mem_inf, Submodule.mem_sup]
       constructor
       · rintro ⟨⟨m, hm_m, v, hv_k, hmv⟩, hz_orth⟩
         have hm0 : m = 0 := by
           have hdiff : m = z - v := eq_sub_of_add_eq hmv
           exact (Submodule.mem_bot ℝ).mp (by
-            have := M.toSubmoduleᗮ.sub_mem hz_orth (K.2 hv_k)
+            have := M.toSubmoduleᗮ.sub_mem hz_orth (K.property hv_k)
             rw [← hdiff] at this
             exact inner_self_eq_zero.mp ((Submodule.mem_orthogonal _ _).mp this m hm_m))
         subst hm0; rw [zero_add] at hmv; exact hmv ▸ hv_k
-      · intro hz; exact ⟨⟨0, M.toSubmodule.zero_mem, z, hz, zero_add z⟩, K.2 hz⟩
+      · intro hz; exact ⟨⟨0, M.toSubmodule.zero_mem, z, hz, zero_add z⟩, K.property hz⟩
     have hcongr_vol : ∀ (S₁ S₂ : Submodule ℝ (EuclideanSpace ℝ (Fin n))), S₁ = S₂ →
-        (∫⁻ y : S₁, w (mkOfPoint M y.1) ∂volume) =
-          ∫⁻ y : S₂, w (mkOfPoint M y.1) ∂volume := by rintro _ _ rfl; rfl
+        (∫⁻ y : S₁, w (mkOfPoint M y.val) ∂volume) =
+          ∫⁻ y : S₂, w (mkOfPoint M y.val) ∂volume := by rintro _ _ rfl; rfl
     rw [← polarFlagWeight_eq hkr.le hr M ⟨_, le_sup_left⟩]
     exact hcongr_vol _ _ hsup_inf
   rw [h_sub_eq, containedIn_orth_embed_lintegral hkr hr hw M eM]
   refine lintegral_congr fun W ↦ lintegral_congr fun x ↦ ?_
   have hinf : Metric.infDist (0 : EuclideanSpace ℝ (Fin n))
-      ((mkOfPoint M (eM x.1).1 : AffineGrassmannian n k) : Set _) = ‖x‖ := by
+      ((mkOfPoint M (eM x.val).val : AffineGrassmannian n k) : Set _) = ‖x‖ := by
     rw [infDist_zero_eq_norm_orthBasepoint, orthBasepoint_mkOfPoint,
-      Submodule.starProjection_eq_self_iff.mpr (eM x.1).2]
-    exact (eM.norm_map x.1).trans rfl
+      Submodule.starProjection_eq_self_iff.mpr (eM x.val).property]
+    exact (eM.norm_map x.val).trans rfl
   dsimp only [w, gM]
   rw [← hinf]
 
@@ -1160,8 +1168,9 @@ theorem lintegral_polar_blaschke_petkantschin {n k r : ℕ} (hkr : k < r) (hr : 
       ENNReal.ofReal (sphereArea (n - k) / sphereArea (r - k)) *
         ∫⁻ L₀ : Grassmannian n r,
           (∫⁻ E : ContainedIn L₀ k,
-            ENNReal.ofReal (Metric.infDist (0 : EuclideanSpace ℝ (Fin n)) (E.1 : Set _) ^ (n - r)) *
-              g E.1 ∂containedInMeasure L₀ k hkr.le)
+            ENNReal.ofReal
+                (Metric.infDist (0 : EuclideanSpace ℝ (Fin n)) (E.val : Set _) ^ (n - r)) *
+              g E.val ∂containedInMeasure L₀ k hkr.le)
           ∂Grassmannian.probMeasure n r hr := by
   have hkn : k ≤ n := hkr.le.trans hr
   let w : AffineGrassmannian n k → ℝ≥0∞ := fun E ↦
@@ -1176,7 +1185,7 @@ theorem lintegral_polar_blaschke_petkantschin {n k r : ℕ} (hkr : k < r) (hr : 
     fun q ↦ polarFlagWeight w hkr.le hr q.2
   have hinner_meas : Measurable fun M : Grassmannian n k ↦
       ∫⁻ L₀ : Grassmannian.Containing M.toSubmodule r,
-        polarFlagWeight w hkr.le hr (M, L₀.1)
+        polarFlagWeight w hkr.le hr (M, L₀.val)
         ∂Grassmannian.containingProbMeasure M.toSubmodule r
           (M.finrank_eq.trans_le hkr.le) hr :=
     (measurable_containing_lintegral hkr.le hr (Φ := Φu)
@@ -1185,10 +1194,10 @@ theorem lintegral_polar_blaschke_petkantschin {n k r : ℕ} (hkr : k < r) (hr : 
     Grassmannian.lintegral_flag_probMeasure_swap hkr.le hr hΦ_meas]
   congr 1
   refine lintegral_congr fun L₀ ↦ ?_
-  change _ = ∫⁻ E : ContainedIn L₀ k, w E.1 ∂containedInMeasure L₀ k hkr.le
-  rw [lintegral_containedInMeasure L₀ hkr.le (f := fun E : ContainedIn L₀ k ↦ w E.1)
-    (hw.comp measurable_subtype_coe)]
-  refine lintegral_congr fun M ↦ (polarFlagWeight_eq hkr.le hr M.1 ⟨L₀, M.2⟩).symm
+  change _ = ∫⁻ E : ContainedIn L₀ k, w E.val ∂containedInMeasure L₀ k hkr.le
+  rw [lintegral_containedInMeasure L₀ hkr.le (f := fun E : ContainedIn L₀ k ↦ w E.val)
+    (hw.comp measurable_subtypeVal)]
+  refine lintegral_congr fun M ↦ (polarFlagWeight_eq hkr.le hr M.val ⟨L₀, M.property⟩).symm
 
 /-- Specialized `r = k + 1` form of Kiderlen's polar Blaschke–Petkantschin formula (`ω_1 = 2`). -/
 theorem lintegral_polar_blaschke_petkantschin_succ {n k : ℕ} (hkn : k + 1 ≤ n)
@@ -1197,9 +1206,9 @@ theorem lintegral_polar_blaschke_petkantschin_succ {n k : ℕ} (hkn : k + 1 ≤ 
       ENNReal.ofReal (sphereArea (n - k) / 2) *
         ∫⁻ L₀ : Grassmannian n (k + 1),
           (∫⁻ E : ContainedIn L₀ k,
-            ENNReal.ofReal (Metric.infDist (0 : EuclideanSpace ℝ (Fin n)) (E.1 : Set _) ^
+            ENNReal.ofReal (Metric.infDist (0 : EuclideanSpace ℝ (Fin n)) (E.val : Set _) ^
                 (n - (k + 1))) *
-              g E.1 ∂containedInMeasure L₀ k (Nat.le_succ k))
+              g E.val ∂containedInMeasure L₀ k (Nat.le_succ k))
           ∂Grassmannian.probMeasure n (k + 1) hkn := by
   simpa [Nat.add_sub_cancel_left, sphereArea_one] using
     lintegral_polar_blaschke_petkantschin (Nat.lt_succ_self k) hkn hg

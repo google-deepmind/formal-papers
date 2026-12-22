@@ -5,8 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import Cslib.Computability.Circuit.Composition
-public import CslibFrontier.Computability.Circuit.Arithmetic
+public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.InformationTheory.Hamming
 public import Mathlib.Probability.ProbabilityMassFunction.Basic
@@ -33,7 +32,7 @@ sublinear proof verification and local witness recovery:
 2. **Arithmetic-circuit linear encodings and tensor product codes**:
    `PaperLib.Coding.LinearEncodableCode` bundles an injective `F`-linear encoding map
    `(Fin k → F) →ₗ[F] (Fin ℓ → F)` with a value-coupled arithmetic circuit over
-   `Cslib.Circuits.arithSignature F` computing it. Given two such codes `E₁` and `E₂`,
+   `PaperLib.Coding.arithSignature F` computing it. Given two such codes `E₁` and `E₂`,
    `PaperLib.Coding.LinearEncodableCode.tensor` constructs their tensor-product linear code of
    block length `ℓ₁ * ℓ₂`, proving circuit-size bound `m₁ * E₂.circuit.size + ℓ₂ * E₁.circuit.size`
    and relative-distance product lower bound `encodingRelDist E₁ * encodingRelDist E₂`.
@@ -89,11 +88,324 @@ coding theory, relative Hamming distance, tensor codes, arithmetic circuits, rel
 
 public section
 
-open Cslib.Circuits
-
 namespace PaperLib.Coding
 
 universe u v
+
+/-! ### 0. Straight-Line Arithmetic Circuits and Composition -/
+
+section Circuits
+
+/-- An algebraic gate signature with operation symbols and finite arities. -/
+structure Signature where
+  /-- Gate operation symbols. -/
+  Op : Type u
+  /-- Arity of each gate operation. -/
+  arity : Op → ℕ
+
+/-- Semantic interpretation of a gate signature `σ` over a carrier type `U`. -/
+abbrev Interpretation (σ : Signature.{u}) (U : Type v) : Type (max u v) :=
+  (op : σ.Op) → (Fin (σ.arity op) → U) → U
+
+/-- Arithmetic gate operations over a commutative semiring `F`: constants, addition, and
+multiplication. -/
+inductive ArithOp (F : Type u) where
+  /-- Constant gate outputting `c : F`. -/
+  | const (c : F)
+  /-- Binary addition gate. -/
+  | add
+  /-- Binary multiplication gate. -/
+  | mul
+
+/-- Gate signature of arithmetic circuits over `F`. -/
+abbrev arithSignature (F : Type u) : Signature.{u} where
+  Op := ArithOp F
+  arity
+    | .const _ => 0
+    | .add => 2
+    | .mul => 2
+
+/-- Standard evaluation semantics of `arithSignature F` over a commutative semiring `F`. -/
+@[expose] def arithInterpretation (F : Type u) [CommSemiring F] :
+    Interpretation (arithSignature F) F
+  | .const c, _ => c
+  | .add, v => v 0 + v 1
+  | .mul, v => v 0 * v 1
+
+/-- A wire referencing either one of `n` circuit inputs or one of `s` preceding gates. -/
+inductive Wire (n s : ℕ) where
+  /-- Input wire `i : Fin n`. -/
+  | input (i : Fin n)
+  /-- Internal gate wire `j : Fin s`. -/
+  | gate (j : Fin s)
+
+/-- Embed a wire from `s` gates into `s + d` gates. -/
+@[expose] def Wire.castAdd {n s : ℕ} (d : ℕ) : Wire n s → Wire n (s + d)
+  | .input i => .input i
+  | .gate j => .gate (Fin.castAdd d j)
+
+/-- Remap input wires along `f : Fin n → Fin n'`. -/
+@[expose] def Wire.mapInputs {n n' s : ℕ} (f : Fin n → Fin n') : Wire n s → Wire n' s
+  | .input i => .input (f i)
+  | .gate j => .gate j
+
+/-- Relocate a wire from a stage with `n₂` inputs and `s₂` gates after a prefix of `s₁` gates. -/
+@[expose] def Wire.splice {n₁ n₂ s₁ s₂ : ℕ} (f : Fin n₂ → Wire n₁ s₁) :
+    Wire n₂ s₂ → Wire n₁ (s₁ + s₂)
+  | .input i => (f i).castAdd s₂
+  | .gate j => .gate (Fin.natAdd s₁ j)
+
+/-- A single gate of signature `σ` reading wires from `n` inputs and `s` preceding gates. -/
+structure Gate (σ : Signature.{u}) (n s : ℕ) where
+  /-- Operation applied by the gate. -/
+  op : σ.Op
+  /-- Input wires fed to the gate. -/
+  args : Fin (σ.arity op) → Wire n s
+
+/-- Straight-line gate program of size `s` on `n` inputs over signature `σ`. -/
+inductive Program (σ : Signature.{u}) (n : ℕ) : ℕ → Type u where
+  /-- Empty zero-gate program. -/
+  | empty : Program σ n 0
+  /-- Append a gate `g` after a size-`s` program `p`. -/
+  | gate {s : ℕ} (p : Program σ n s) (g : Gate σ n s) : Program σ n (s + 1)
+
+namespace Program
+
+/-- Evaluate gate wire `j` of a straight-line program `p` under interpretation `I` and input `x`. -/
+@[expose] def eval {σ : Signature.{u}} {U : Type*} (I : Interpretation σ U)
+    {n : ℕ} (x : Fin n → U) : {s : ℕ} → Program σ n s → Fin s → U
+  | _, .empty, j => j.elim0
+  | _, .gate p g, j =>
+    j.lastCases
+      (I g.op fun k ↦ match g.args k with | .input i => x i | .gate l => p.eval I x l)
+      (p.eval I x)
+
+/-- Evaluate an arbitrary wire (input or gate) of `p` under interpretation `I` and input `x`. -/
+@[expose] def trace {σ : Signature.{u}} {U : Type*} {n s : ℕ} (p : Program σ n s)
+    (I : Interpretation σ U) (x : Fin n → U) : Wire n s → U
+  | .input i => x i
+  | .gate l => p.eval I x l
+
+/-- Evaluating an input wire returns the corresponding input coordinate. -/
+@[simp] theorem trace_input {σ : Signature.{u}} {U : Type*} {n s : ℕ} (p : Program σ n s)
+    (I : Interpretation σ U) (x : Fin n → U) (i : Fin n) :
+    p.trace I x (.input i) = x i := rfl
+
+/-- Evaluating a gate wire delegates to `Program.eval`. -/
+@[simp] theorem trace_gate {σ : Signature.{u}} {U : Type*} {n s : ℕ} (p : Program σ n s)
+    (I : Interpretation σ U) (x : Fin n → U) (l : Fin s) :
+    p.trace I x (.gate l) = p.eval I x l := rfl
+
+/-- Evaluating the final gate of `p.gate g` applies `I g.op` to `p.trace I x ∘ g.args`. -/
+@[simp] theorem eval_gate_last {σ : Signature.{u}} {U : Type*} {n s : ℕ}
+    (p : Program σ n s) (g : Gate σ n s) (I : Interpretation σ U) (x : Fin n → U) :
+    (p.gate g).eval I x (Fin.last s) = I g.op (fun k ↦ p.trace I x (g.args k)) := by
+  simp only [eval, Fin.lastCases_last]
+  congr 1
+
+/-- Evaluating an earlier gate of `p.gate g` agrees with `p.eval`. -/
+@[simp] theorem eval_gate_castSucc {σ : Signature.{u}} {U : Type*} {n s : ℕ}
+    (p : Program σ n s) (g : Gate σ n s) (I : Interpretation σ U) (x : Fin n → U) (j : Fin s) :
+    (p.gate g).eval I x j.castSucc = p.eval I x j := by
+  simp [eval]
+
+/-- Remap input wires of a program along `f : Fin n → Fin n'`. -/
+@[expose] def mapInputs {σ : Signature.{u}} {n n' : ℕ} (f : Fin n → Fin n') :
+    {s : ℕ} → Program σ n s → Program σ n' s
+  | _, .empty => .empty
+  | _, .gate p g => .gate (p.mapInputs f) ⟨g.op, fun k ↦ (g.args k).mapInputs f⟩
+
+private theorem eval_mapInputs {σ : Signature.{u}} {U : Type*} (I : Interpretation σ U)
+    {n n' : ℕ} (f : Fin n → Fin n') (x : Fin n' → U) :
+    ∀ {s : ℕ} (p : Program σ n s) (j : Fin s),
+      (p.mapInputs f).eval I x j = p.eval I (x ∘ f) j
+  | _, .empty, j => j.elim0
+  | _, .gate p g, j => by
+    induction j using Fin.lastCases with
+    | last =>
+      rw [mapInputs, eval_gate_last, eval_gate_last]
+      congr 1; funext k
+      dsimp only
+      cases g.args k with
+      | input i => rfl
+      | gate l => exact eval_mapInputs I f x p l
+    | cast j₀ =>
+      rw [mapInputs, eval_gate_castSucc, eval_gate_castSucc]
+      exact eval_mapInputs I f x p j₀
+
+/-- Splice program `p₂` after `p₁`, wiring inputs of `p₂` via `f : Fin n₂ → Wire n₁ s₁`. -/
+@[expose] def concat {σ : Signature.{u}} {n₁ n₂ s₁ : ℕ} (p₁ : Program σ n₁ s₁)
+    (f : Fin n₂ → Wire n₁ s₁) : {s₂ : ℕ} → Program σ n₂ s₂ → Program σ n₁ (s₁ + s₂)
+  | _, .empty => p₁
+  | _, .gate p₂ g => .gate (p₁.concat f p₂) ⟨g.op, fun k ↦ (g.args k).splice f⟩
+
+private theorem eval_concat_castAdd {σ : Signature.{u}} {U : Type*} (I : Interpretation σ U)
+    {n₁ n₂ s₁ : ℕ} (p₁ : Program σ n₁ s₁) (f : Fin n₂ → Wire n₁ s₁) (x : Fin n₁ → U) :
+    ∀ {s₂ : ℕ} (p₂ : Program σ n₂ s₂) (j : Fin s₁),
+      (p₁.concat f p₂).eval I x (Fin.castAdd s₂ j) = p₁.eval I x j
+  | _, .empty, _ => rfl
+  | s₂ + 1, .gate p₂ _, j => by
+    have h : Fin.castAdd (s₂ + 1) j = (Fin.castAdd s₂ j).castSucc := by ext; simp
+    rw [concat, h, eval_gate_castSucc]
+    exact eval_concat_castAdd I p₁ f x p₂ j
+
+private theorem trace_concat_castAdd {σ : Signature.{u}} {U : Type*} (I : Interpretation σ U)
+    {n₁ n₂ s₁ s₂ : ℕ} (p₁ : Program σ n₁ s₁) (f : Fin n₂ → Wire n₁ s₁)
+    (p₂ : Program σ n₂ s₂) (x : Fin n₁ → U) (w : Wire n₁ s₁) :
+    (p₁.concat f p₂).trace I x (w.castAdd s₂) = p₁.trace I x w := by
+  cases w with
+  | input i => rfl
+  | gate j => exact eval_concat_castAdd I p₁ f x p₂ j
+
+private theorem eval_concat_natAdd {σ : Signature.{u}} {U : Type*} (I : Interpretation σ U)
+    {n₁ n₂ s₁ : ℕ} (p₁ : Program σ n₁ s₁) (f : Fin n₂ → Wire n₁ s₁) (x : Fin n₁ → U) :
+    ∀ {s₂ : ℕ} (p₂ : Program σ n₂ s₂) (j : Fin s₂),
+      (p₁.concat f p₂).eval I x (Fin.natAdd s₁ j) =
+        p₂.eval I (fun i ↦ p₁.trace I x (f i)) j
+  | _, .empty, j => j.elim0
+  | s₂ + 1, .gate p₂ g, j => by
+    induction j using Fin.lastCases with
+    | last =>
+      have h : Fin.natAdd s₁ (Fin.last s₂) = Fin.last (s₁ + s₂) := by ext; simp
+      rw [concat, h]
+      erw [eval_gate_last, eval_gate_last]
+      congr 1; funext k
+      dsimp only
+      cases g.args k with
+      | input i => exact trace_concat_castAdd I p₁ f p₂ x (f i)
+      | gate l => exact eval_concat_natAdd I p₁ f x p₂ l
+    | cast j₀ =>
+      have h : Fin.natAdd s₁ j₀.castSucc = (Fin.natAdd s₁ j₀).castSucc := by ext; simp
+      rw [concat, h]
+      erw [eval_gate_castSucc, eval_gate_castSucc]
+      exact eval_concat_natAdd I p₁ f x p₂ j₀
+
+private theorem trace_concat_splice {σ : Signature.{u}} {U : Type*} (I : Interpretation σ U)
+    {n₁ n₂ s₁ s₂ : ℕ} (p₁ : Program σ n₁ s₁) (f : Fin n₂ → Wire n₁ s₁)
+    (p₂ : Program σ n₂ s₂) (x : Fin n₁ → U) (w : Wire n₂ s₂) :
+    (p₁.concat f p₂).trace I x (w.splice f) = p₂.trace I (fun i ↦ p₁.trace I x (f i)) w := by
+  cases w with
+  | input i => exact trace_concat_castAdd I p₁ f p₂ x (f i)
+  | gate j => exact eval_concat_natAdd I p₁ f x p₂ j
+
+end Program
+
+/-- Multi-output straight-line circuit over signature `σ` with `n` inputs and `m` outputs. -/
+structure Circuit (σ : Signature.{u}) (n m : ℕ) where
+  /-- Number of internal gates. -/
+  size : ℕ
+  /-- Straight-line gate program. -/
+  program : Program σ n size
+  /-- Output wire selection. -/
+  outputs : Fin m → Wire n size
+
+namespace Circuit
+
+/-- Evaluate circuit `c` under interpretation `I` on input vector `x`. -/
+@[expose] def eval {σ : Signature.{u}} {U : Type*} {n m : ℕ} (c : Circuit σ n m)
+    (I : Interpretation σ U) (x : Fin n → U) (o : Fin m) : U :=
+  c.program.trace I x (c.outputs o)
+
+/-- Zero-gate wiring circuit routing output `o` directly to input `f o`. -/
+@[expose] def wiring (σ : Signature.{u}) {n m : ℕ} (f : Fin m → Fin n) : Circuit σ n m where
+  size := 0
+  program := .empty
+  outputs o := .input (f o)
+
+/-- Identity wiring circuit on `n` wires. -/
+abbrev id (σ : Signature.{u}) (n : ℕ) : Circuit σ n n :=
+  wiring σ _root_.id
+
+/-- Size of a pure wiring circuit is `0`. -/
+@[simp] theorem size_wiring {σ : Signature.{u}} {n m : ℕ} (f : Fin m → Fin n) :
+    (wiring σ f).size = 0 := rfl
+
+/-- Evaluation of a wiring circuit composes `x` with `f`. -/
+@[simp] theorem eval_wiring {σ : Signature.{u}} {U : Type*} {n m : ℕ} (f : Fin m → Fin n)
+    (I : Interpretation σ U) (x : Fin n → U) :
+    (wiring σ f).eval I x = x ∘ f := rfl
+
+/-- Reindex outputs of `c` via `f : Fin m' → Fin m`. -/
+@[expose] def comapOutputs {σ : Signature.{u}} {n m m' : ℕ} (f : Fin m' → Fin m)
+    (c : Circuit σ n m) : Circuit σ n m' where
+  size := c.size
+  program := c.program
+  outputs := c.outputs ∘ f
+
+/-- `comapOutputs` preserves circuit size. -/
+@[simp] theorem comapOutputs_size {σ : Signature.{u}} {n m m' : ℕ} (f : Fin m' → Fin m)
+    (c : Circuit σ n m) : (c.comapOutputs f).size = c.size := rfl
+
+/-- Evaluation of `comapOutputs` composes `c.eval I x` with `f`. -/
+@[simp] theorem eval_comapOutputs {σ : Signature.{u}} {U : Type*} {n m m' : ℕ}
+    (f : Fin m' → Fin m) (c : Circuit σ n m) (I : Interpretation σ U) (x : Fin n → U) :
+    (c.comapOutputs f).eval I x = c.eval I x ∘ f := rfl
+
+/-- Reindex inputs of `c` along `f : Fin n → Fin n'`. -/
+@[expose] def mapInputs {σ : Signature.{u}} {n n' m : ℕ} (c : Circuit σ n m)
+    (f : Fin n → Fin n') : Circuit σ n' m where
+  size := c.size
+  program := c.program.mapInputs f
+  outputs o := (c.outputs o).mapInputs f
+
+/-- `mapInputs` preserves circuit size. -/
+@[simp] theorem mapInputs_size {σ : Signature.{u}} {n n' m : ℕ} (c : Circuit σ n m)
+    (f : Fin n → Fin n') : (c.mapInputs f).size = c.size := rfl
+
+/-- Evaluation of `mapInputs` precomposes input `x` with `f`. -/
+@[simp] theorem eval_mapInputs {σ : Signature.{u}} {U : Type*} {n n' m : ℕ}
+    (c : Circuit σ n m) (f : Fin n → Fin n') (I : Interpretation σ U) (x : Fin n' → U) :
+    (c.mapInputs f).eval I x = c.eval I (x ∘ f) := by
+  funext o
+  simp only [eval, mapInputs]
+  cases c.outputs o with
+  | input i => rfl
+  | gate j => exact Program.eval_mapInputs I f x c.program j
+
+/-- Parallel juxtaposition of two circuits sharing `n` inputs, yielding `m₁ + m₂` outputs. -/
+@[expose] def append {σ : Signature.{u}} {n m₁ m₂ : ℕ} (c₁ : Circuit σ n m₁)
+    (c₂ : Circuit σ n m₂) : Circuit σ n (m₁ + m₂) where
+  size := c₁.size + c₂.size
+  program := c₁.program.concat .input c₂.program
+  outputs := Fin.append (fun o ↦ (c₁.outputs o).castAdd c₂.size)
+    (fun o ↦ (c₂.outputs o).splice .input)
+
+/-- Size of `c₁.append c₂` is `c₁.size + c₂.size`. -/
+@[simp] theorem size_append {σ : Signature.{u}} {n m₁ m₂ : ℕ} (c₁ : Circuit σ n m₁)
+    (c₂ : Circuit σ n m₂) : (c₁.append c₂).size = c₁.size + c₂.size := rfl
+
+/-- Evaluation of `c₁.append c₂` appends the output vectors of `c₁` and `c₂`. -/
+@[simp] theorem eval_append {σ : Signature.{u}} {U : Type*} {n m₁ m₂ : ℕ}
+    (c₁ : Circuit σ n m₁) (c₂ : Circuit σ n m₂) (I : Interpretation σ U) (x : Fin n → U) :
+    (c₁.append c₂).eval I x = Fin.append (c₁.eval I x) (c₂.eval I x) := by
+  funext o
+  refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) o
+  · simp only [eval, append, Fin.append_left]
+    exact Program.trace_concat_castAdd I c₁.program .input c₂.program x (c₁.outputs i)
+  · simp only [eval, append, Fin.append_right]
+    exact Program.trace_concat_splice I c₁.program .input c₂.program x (c₂.outputs j)
+
+/-- Sequential composition `c₂ ∘ c₁` feeding the `k` outputs of `c₁` into `c₂`. -/
+@[expose] def comp {σ : Signature.{u}} {n k m : ℕ} (c₂ : Circuit σ k m)
+    (c₁ : Circuit σ n k) : Circuit σ n m where
+  size := c₁.size + c₂.size
+  program := c₁.program.concat c₁.outputs c₂.program
+  outputs o := (c₂.outputs o).splice c₁.outputs
+
+/-- Size of `c₂.comp c₁` is `c₁.size + c₂.size`. -/
+@[simp] theorem size_comp {σ : Signature.{u}} {n k m : ℕ} (c₂ : Circuit σ k m)
+    (c₁ : Circuit σ n k) : (c₂.comp c₁).size = c₁.size + c₂.size := rfl
+
+/-- Evaluation of `c₂.comp c₁` composes the functions computed by `c₂` and `c₁`. -/
+@[simp] theorem eval_comp {σ : Signature.{u}} {U : Type*} {n k m : ℕ}
+    (c₂ : Circuit σ k m) (c₁ : Circuit σ n k) (I : Interpretation σ U) (x : Fin n → U) :
+    (c₂.comp c₁).eval I x = c₂.eval I (c₁.eval I x) := by
+  funext o
+  exact Program.trace_concat_splice I c₁.program c₁.outputs c₂.program x (c₂.outputs o)
+
+end Circuit
+
+end Circuits
 
 /-! ### 1. Relative Hamming Distance and Unique Decoding -/
 
@@ -381,7 +693,7 @@ end Distance
 section LinearEncodable
 
 /-- An injective `F`-linear encoding `(Fin k → F) →ₗ[F] (Fin ℓ → F)` value-coupled to an explicit
-arithmetic circuit over `Cslib.Circuits.arithSignature F` that computes it. -/
+arithmetic circuit over `PaperLib.Coding.arithSignature F` that computes it. -/
 @[ext]
 structure LinearEncodableCode (F : Type u) [CommSemiring F] (k ℓ : ℕ) where
   /-- Underlying `F`-linear encoding map. -/

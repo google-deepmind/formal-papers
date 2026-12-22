@@ -4,15 +4,34 @@ public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Analysis.Matrix.Resolvent.RankBound
 public import TauCeti.Analysis.Matrix.SpectralMeasure.RankPerturbation
 public import TauCeti.Probability.McDiarmid.Independent
-public import TauCeti.Probability.RandomMatrix.Wigner
+public import TauCeti.Probability.RandomMatrix.Wigner.Basic
+public import TauCeti.Probability.RandomMatrix.Wigner.Centering.Basic
+public import TauCeti.Probability.RandomMatrix.Wigner.Centering.SpectralMeasure
+public import TauCeti.Probability.RandomMatrix.Wigner.Concentration
+public import TauCeti.Probability.RandomMatrix.Wigner.Corner.Maximum
+public import TauCeti.Probability.RandomMatrix.Wigner.Diagonal.OperatorNorm
+public import TauCeti.Probability.RandomMatrix.Wigner.Diagonal.SpectralMeasure
+public import TauCeti.Probability.RandomMatrix.Wigner.Edge.Limit
+public import TauCeti.Probability.RandomMatrix.Wigner.Lindeberg.Basic
+public import TauCeti.Probability.RandomMatrix.Wigner.Lindeberg.Semicircle
+public import TauCeti.Probability.RandomMatrix.Wigner.Resolvent
+public import TauCeti.Probability.RandomMatrix.Wigner.SemicircleLaw
+public import TauCeti.Probability.RandomMatrix.Wigner.Trace.Bound
+public import TauCeti.Probability.RandomMatrix.Wigner.Trace.Integrability
+public import TauCeti.Probability.RandomMatrix.Wigner.Trace.Word
+public import TauCeti.Probability.RandomMatrix.Wigner.Truncation.Basic
+public import TauCeti.Probability.RandomMatrix.Wigner.Truncation.HardThreshold
+public import TauCeti.Probability.RandomMatrix.Wigner.Truncation.OperatorNorm
+public import TauCeti.Probability.RandomMatrix.Wigner.Truncation.RowCount
+public import TauCeti.Probability.RandomMatrix.Wigner.Truncation.SpectralMeasure
 
 import TauCeti.Algebra.Order.BigOperators.BoundedDifferences
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.MeasurableSpace
-import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.Analysis.Matrix.Resolvent.NormalizedTrace
 import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.Probability.Concentration.EfronStein
-import TauCeti.Probability.Moments.Azuma
+import TauCeti.Probability.McDiarmid.Basic
 
 /-!
 # Bounded-Differences Concentration of Wigner Spectral Distributions and Stieltjes Transforms
@@ -22,8 +41,7 @@ CDFs and Stieltjes transforms of Wigner random matrices with mutually independen
 
 ## Main declarations
 
-* `ProbabilityTheory.iIndepFun.finsets_comp`, `hasSubgaussianMGF_of_bounded_differences_pi`,
-  `iIndepFun.variance_le_of_bounded_differences`.
+* `ProbabilityTheory.iIndepFun.finsets_comp`, `iIndepFun.variance_le_of_bounded_differences`.
 * `Matrix.rank_le_two_of_eq_zero_of_ne`, `TauCeti.wignerSliceFinset`, `TauCeti.wignerOfSlices`,
   `TauCeti.rank_wignerOfSlices_sub_le_two`.
 * `hasSubgaussianMGF_spectralMeasure_wignerMatrix_Iic`,
@@ -49,7 +67,7 @@ an almost-everywhere measurable tuple into `(k : S) → β k.1`. -/
 theorem iIndepFun.aemeasurable_finset_comp {Ω κ : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {β : κ → Type*} [∀ k, MeasurableSpace (β k)] {Z : (k : κ) → Ω → β k}
     (hZ : ∀ k, AEMeasurable (Z k) P) (S : Finset κ) :
-    AEMeasurable (fun ω (k : S) ↦ Z k.1 ω) P := aemeasurable_pi_iff.2 fun k ↦ hZ k.1
+    AEMeasurable (fun ω (k : S) ↦ Z k.val ω) P := aemeasurable_pi_iff.2 fun k ↦ hZ k.val
 
 /-- Grouping a mutually independent family `Z` of almost-everywhere measurable random variables into
 pairwise-disjoint finite index blocks `S j` preserves mutual independence. -/
@@ -57,11 +75,11 @@ theorem iIndepFun.finsets_comp {Ω κ ι : Type*} [MeasurableSpace Ω] {P : Meas
     [IsProbabilityMeasure P] {β : κ → Type*} [∀ k, MeasurableSpace (β k)]
     {Z : (k : κ) → Ω → β k} (hZ : ∀ k, AEMeasurable (Z k) P) (hindep : iIndepFun Z P)
     (S : ι → Finset κ) (hdisj : Pairwise (Disjoint on S)) :
-    iIndepFun (fun (j : ι) ω (k : S j) ↦ Z k.1 ω) P := by
+    iIndepFun (fun (j : ι) ω (k : S j) ↦ Z k.val ω) P := by
   classical
-  let W' (j : ι) (ω : Ω) (k : S j) : β k.1 := (hZ k.1).mk (Z k.1) ω
-  have hWW' (j : ι) : (fun ω (k : S j) ↦ Z k.1 ω) =ᵐ[P] W' j :=
-    (Filter.eventually_all.2 fun k : S j ↦ (hZ k.1).ae_eq_mk).mono fun _ hω ↦ funext hω
+  let W' (j : ι) (ω : Ω) (k : S j) : β k.val := (hZ k.val).mk (Z k.val) ω
+  have hWW' (j : ι) : (fun ω (k : S j) ↦ Z k.val ω) =ᵐ[P] W' j :=
+    (Filter.eventually_all.2 fun k : S j ↦ (hZ k.val).ae_eq_mk).mono fun _ hω ↦ funext hω
   have hindep' := hindep.congr fun k ↦ (hZ k).ae_eq_mk
   refine (iIndepFun_iff_measure_inter_preimage_eq_mul.2 fun F sets hsets ↦ ?_).congr
     fun j ↦ (hWW' j).symm
@@ -72,14 +90,14 @@ theorem iIndepFun.finsets_comp {Ω κ ι : Type*} [MeasurableSpace Ω] {P : Meas
       rw [Finset.disjoint_biUnion_right]; exact fun j hj ↦ hdisj fun h ↦ hj₀ (h ▸ hj)
     have hind_two := hindep'.indepFun_finset (S j₀) (F'.biUnion S) hdisj_union
       fun k ↦ (hZ k).measurable_mk
-    let Φ : ((k : F'.biUnion S) → β k.1) → ((j : F') → (k : S j.1) → β k.1) :=
-      fun u j k ↦ u ⟨k.1, Finset.mem_biUnion.2 ⟨j.1, j.2, k.2⟩⟩
+    let Φ : ((k : F'.biUnion S) → β k.val) → ((j : F') → (k : S j.val) → β k.val) :=
+      fun u j k ↦ u ⟨k.val, Finset.mem_biUnion.2 ⟨j.val, j.property, k.property⟩⟩
     have hΦ : Measurable Φ :=
       measurable_pi_iff.2 fun _ ↦ measurable_pi_iff.2 fun _ ↦ measurable_pi_apply _
-    let E : Set ((j : F') → (k : S j.1) → β k.1) := Set.univ.pi fun j : F' ↦ sets j.1
+    let E : Set ((j : F') → (k : S j.val) → β k.val) := Set.univ.pi fun j : F' ↦ sets j.val
     have hmul := (hind_two.comp measurable_id hΦ).measure_inter_preimage_eq_mul (sets j₀) E
       (hsets j₀ (Finset.mem_insert_self j₀ F'))
-      (.univ_pi fun j ↦ hsets j.1 (Finset.mem_insert_of_mem j.2))
+      (.univ_pi fun j ↦ hsets j.val (Finset.mem_insert_of_mem j.property))
     rw [Function.id_comp, show (Φ ∘ _) ⁻¹' E = ⋂ j ∈ F', W' j ⁻¹' sets j by ext; simp [E, Φ, W']]
       at hmul
     rw [Finset.set_biInter_insert, hmul, Finset.prod_insert hj₀,
@@ -92,128 +110,11 @@ private theorem abs_le_sum_add_abs_of_bounded_differences_pi {ι : Type*} [Finty
   linarith [TauCeti.abs_sub_le_of_bounded_differences c f hbd x x₀,
     abs_sub_abs_le_abs_sub (f x) (f x₀)]
 
-private theorem integrable_exp_mul_sub_of_bounded_differences_pi {ι : Type*} [Finite ι]
-    {α : ι → Type*} [∀ i, MeasurableSpace (α i)] [∀ i, Nonempty (α i)]
-    {μ : Measure (∀ i, α i)} [IsFiniteMeasure μ] (c : ι → ℝ) {f : (∀ i, α i) → ℝ}
-    (hf : AEMeasurable f μ)
-    (hbd : ∀ (i : ι) (x x' : ∀ j, α j), (∀ l, l ≠ i → x l = x' l) → |f x - f x'| ≤ c i)
-    (I t : ℝ) : Integrable (fun x ↦ Real.exp (t * (f x - I))) μ := by
-  let _ : Fintype ι := Fintype.ofFinite ι
-  let x₀ : ∀ i, α i := fun i ↦ Classical.arbitrary (α i)
-  let K : ℝ := (∑ i, c i) + |f x₀| + |I|
-  refine ProbabilityTheory.integrable_exp_mul_of_mem_Icc (a := -K) (b := K) (hf.sub_const I)
-    (ae_of_all _ fun x ↦ abs_le.mp ((abs_sub (f x) I).trans ?_))
-  linarith [abs_le_sum_add_abs_of_bounded_differences_pi c f hbd x₀ x]
-
 private theorem two_sided_measureReal_of_hasSubgaussianMGF {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {Y : Ω → ℝ} {σ : ℝ≥0} (hsub : HasSubgaussianMGF Y σ P) {ε : ℝ} (hε : 0 ≤ ε) :
     P.real {ω | ε ≤ |Y ω|} ≤ 2 * Real.exp (-ε ^ 2 / (2 * (σ : ℝ))) :=
   TauCeti.measureReal_le_abs_le_add.trans
     ((add_le_add (hsub.measure_ge_le hε) (hsub.neg.measure_ge_le hε)).trans_eq (by ring))
-
-private theorem integral_exp_mul_centered_le_pi_fin_dep :
-    ∀ {n : ℕ} {α : Fin n → Type*} [∀ i, MeasurableSpace (α i)]
-      (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (μ i)]
-      (f : (∀ i, α i) → ℝ), Measurable f → ∀ (c : Fin n → ℝ),
-      (∀ (i : Fin n) (x x' : ∀ j, α j), (∀ l, l ≠ i → x l = x' l) → |f x - f x'| ≤ c i) →
-      ∀ (t : ℝ), ∫ x, Real.exp (t * (f x - ∫ x', f x' ∂Measure.pi μ)) ∂Measure.pi μ ≤
-        Real.exp ((∑ i, (c i / 2) ^ 2) * t ^ 2 / 2)
-  | 0, α, _, μ, _, f, _, _, _, t => by
-    have hsub : Subsingleton (∀ i : Fin 0, α i) := ⟨fun a b ↦ funext fun i ↦ i.elim0⟩
-    have hInt (x : ∀ i, α i) : (∫ x', f x' ∂Measure.pi μ) = f x := by
-      rw [show (fun x' ↦ f x') = fun _ ↦ f x from
-        funext fun y ↦ congrArg f (Subsingleton.elim y x)]; simp
-    rw [show (fun x : ∀ i, α i ↦ Real.exp (t * (f x - ∫ x', f x' ∂Measure.pi μ))) = fun _ ↦ 1 from
-      funext fun x ↦ by rw [hInt x]; simp]; simp
-  | n + 1, α, _, μ, _, f, hf, c, hbd, t => by
-    have hne : ∀ i, Nonempty (α i) := fun i ↦ nonempty_of_isProbabilityMeasure (μ i)
-    let e := MeasurableEquiv.piFinSuccAbove α 0
-    let μ' : ∀ j : Fin n, Measure (α (Fin.succAbove 0 j)) := fun j ↦ μ (Fin.succAbove 0 j)
-    let I : ℝ := ∫ x', f x' ∂Measure.pi μ
-    let M : ℝ := (∑ i, c i) + |f fun i ↦ Classical.arbitrary (α i)|
-    have hMf : ∀ x, |f x| ≤ M := abs_le_sum_add_abs_of_bounded_differences_pi c f hbd _
-    have hf_int : Integrable f (Measure.pi μ) :=
-      (integrable_const M).mono' hf.aestronglyMeasurable (ae_of_all _ fun x ↦ by simpa using hMf x)
-    let F : α 0 × (∀ j : Fin n, α (Fin.succAbove 0 j)) → ℝ := fun p ↦ f (e.symm p)
-    have hFm : Measurable F := hf.comp e.symm.measurable
-    have hslice_meas (w) : Measurable (fun a : α 0 ↦ F (a, w)) :=
-      hFm.comp (measurable_id.prodMk measurable_const)
-    have hslice_int (w) : Integrable (fun a : α 0 ↦ F (a, w)) (μ 0) :=
-      (integrable_const M).mono' (hslice_meas w).aestronglyMeasurable
-        (ae_of_all _ fun a ↦ by simpa [F] using hMf (e.symm (a, w)))
-    let g : (∀ j : Fin n, α (Fin.succAbove 0 j)) → ℝ := fun w ↦ ∫ a, F (a, w) ∂μ 0
-    have hg_meas : Measurable g := hFm.stronglyMeasurable.integral_prod_left.measurable
-    have hg_bd (i : Fin n) (w w') (hww' : ∀ l, l ≠ i → w l = w' l) : |g w - g w'| ≤ c i.succ := by
-      rw [← integral_sub (hslice_int w) (hslice_int w')]
-      refine (norm_integral_le_of_norm_le_const (ae_of_all (μ 0) fun a ↦
-        (Real.norm_eq_abs _).trans_le (hbd i.succ _ _ fun j hj ↦ ?_))).trans_eq (by simp)
-      rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨l, rfl⟩
-      · change Fin.insertNth 0 a w 0 = Fin.insertNth 0 a w' 0; simp
-      change Fin.insertNth 0 a w ((0 : Fin (n + 1)).succAbove l) =
-        Fin.insertNth 0 a w' ((0 : Fin (n + 1)).succAbove l)
-      rw [Fin.insertNth_apply_succAbove, Fin.insertNth_apply_succAbove]
-      exact hww' l fun h ↦ hj (congrArg Fin.succ h)
-    have hgf : I = ∫ w, g w ∂Measure.pi μ' := by
-      change (∫ x', f x' ∂Measure.pi μ) = _; rw [TauCeti.integral_pi_succ μ f,
-        integral_prod_symm _ (TauCeti.integrable_pi_succ μ hf_int)]
-    have hexp_int : Integrable (fun x ↦ Real.exp (t * (f x - I))) (Measure.pi μ) :=
-      integrable_exp_mul_sub_of_bounded_differences_pi c hf.aemeasurable hbd I t
-    rw [show (∫ x', f x' ∂Measure.pi μ) = I from rfl, TauCeti.integral_pi_succ μ,
-      integral_prod_symm _ (TauCeti.integrable_pi_succ μ hexp_int)]
-    have hpoint (w) : ∫ a, Real.exp (t * (F (a, w) - I)) ∂μ 0 ≤
-        Real.exp ((c 0 / 2) ^ 2 * t ^ 2 / 2) * Real.exp (t * (g w - I)) := by
-      have hHoeff := (μ 0).integral_exp_mul_sub_integral_le_of_abs_sub_le
-        (hslice_meas w).aemeasurable (C := c 0) (fun a a' ↦ hbd 0 _ _ fun l hl ↦ by
-          rcases Fin.eq_zero_or_eq_succ l with rfl | ⟨m, rfl⟩; · exact absurd rfl hl
-          change Fin.insertNth 0 a w ((0 : Fin (n + 1)).succAbove m) =
-            Fin.insertNth 0 a' w ((0 : Fin (n + 1)).succAbove m)
-          rw [Fin.insertNth_apply_succAbove, Fin.insertNth_apply_succAbove]) t
-      rw [show (fun a ↦ Real.exp (t * (F (a, w) - I))) =
-          fun a ↦ Real.exp (t * (F (a, w) - g w)) * Real.exp (t * (g w - I)) from
-        funext fun a ↦ by rw [← Real.exp_add]; congr 1; ring, integral_mul_const]
-      exact mul_le_mul_of_nonneg_right hHoeff (Real.exp_nonneg _)
-    have hR_int : Integrable (fun w ↦ Real.exp ((c 0 / 2) ^ 2 * t ^ 2 / 2) *
-        Real.exp (t * (g w - I))) (Measure.pi μ') :=
-      (integrable_exp_mul_sub_of_bounded_differences_pi (fun i ↦ c i.succ)
-        hg_meas.aemeasurable hg_bd I t).const_mul _
-    have hrec : ∫ w, Real.exp (t * (g w - I)) ∂Measure.pi μ' ≤
-        Real.exp ((∑ i : Fin n, (c i.succ / 2) ^ 2) * t ^ 2 / 2) :=
-      hgf ▸ integral_exp_mul_centered_le_pi_fin_dep μ' g hg_meas (fun i ↦ c i.succ) hg_bd t
-    refine (integral_mono (TauCeti.integrable_pi_succ μ hexp_int).swap.integral_prod_left
-      hR_int hpoint).trans ?_
-    rw [integral_const_mul]; refine (mul_le_mul_of_nonneg_left hrec (Real.exp_nonneg _)).trans_eq ?_
-    rw [← Real.exp_add, Fin.sum_univ_succ]; congr 1; ring
-
-/-- **Heterogeneous McDiarmid bounded-differences inequality on a dependent product measure.**
-For probability measures `(μ i)_{i ∈ ι}` and measurable `f : (∀ i, α i) → ℝ` with coordinatewise
-bounded differences `c i`, `f - ∫ f d(Measure.pi μ)` has sub-Gaussian variance proxy
-`∑ i, (c i).toNNReal ^ 2 / 4`. -/
-theorem hasSubgaussianMGF_of_bounded_differences_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
-    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (μ i)]
-    (f : (∀ i, α i) → ℝ) (hf : Measurable f) (c : ι → ℝ)
-    (hbd : ∀ (i : ι) (x x' : ∀ j, α j), (∀ l, l ≠ i → x l = x' l) → |f x - f x'| ≤ c i) :
-    HasSubgaussianMGF (fun x ↦ f x - ∫ y, f y ∂Measure.pi μ)
-      (∑ i, (c i).toNNReal ^ 2 / 4) (Measure.pi μ) := by
-  have hne : ∀ i, Nonempty (α i) := fun i ↦ nonempty_of_isProbabilityMeasure (μ i)
-  let x₀ : ∀ i, α i := fun i ↦ Classical.arbitrary (α i)
-  have hc : ∀ i, 0 ≤ c i := fun i ↦ by simpa using hbd i x₀ x₀ (fun _ _ ↦ rfl)
-  set I : ℝ := ∫ y, f y ∂Measure.pi μ
-  refine ⟨fun t ↦ integrable_exp_mul_sub_of_bounded_differences_pi c hf.aemeasurable hbd I t,
-    fun t ↦ ?_⟩
-  let e : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
-  let Φ := MeasurableEquiv.piCongrLeft α e
-  have mp := measurePreserving_piCongrLeft μ e
-  have hbdF (i : Fin (Fintype.card ι)) (w w' : ∀ k, α (e k))
-      (hww' : ∀ l, l ≠ i → w l = w' l) : |f (Φ w) - f (Φ w')| ≤ c (e i) := by
-    refine hbd (e i) _ _ fun l hl ↦ ?_
-    simp only [Φ, MeasurableEquiv.piCongrLeft, MeasurableEquiv.coe_mk, Equiv.piCongrLeft_apply]
-    rw [hww' (e.symm l) fun h ↦ hl (by rw [← h, e.apply_symm_apply])]
-  have key := integral_exp_mul_centered_le_pi_fin_dep (fun k ↦ μ (e k)) (fun w ↦ f (Φ w))
-    (hf.comp Φ.measurable) (fun k ↦ c (e k)) hbdF t
-  rw [mgf, TauCeti.Probability.coe_sum_toNNReal_sq_div_four hc,
-    ← mp.integral_comp' (fun x ↦ Real.exp (t * (f x - I))),
-    show I = ∫ w', f (Φ w') ∂Measure.pi (fun k ↦ μ (e k)) from (mp.integral_comp' f).symm]
-  rwa [e.sum_comp (fun i ↦ (c i / 2) ^ 2)] at key
 
 /-- On a probability space, coordinatewise bounded differences force `0 ≤ c i` for every `i`. -/
 theorem nonneg_of_bounded_differences {Ω ι : Type*} [MeasurableSpace Ω] (P : Measure Ω)
@@ -334,7 +235,7 @@ theorem exists_nontrivial_bounded_differences_concentration :
       show f (fun _ ↦ false) = -3 by norm_num [f]]
   exact ⟨μ, f, c, fun _ ↦ hν, hf, hbd, hvar_pos,
     variance_le_of_bounded_differences_pi μ f hf c hbd,
-    hasSubgaussianMGF_of_bounded_differences_pi μ f hf c hbd⟩
+    TauCeti.Probability.hasSubgaussianMGF_of_bounded_differences μ f hf c hbd⟩
 
 end ProbabilityTheory
 
@@ -344,7 +245,7 @@ namespace Matrix
 
 /-- **Rank-two bound for cross-shaped matrices.** Over a field `K`, any square matrix
 `D : Matrix ι ι K` whose entries vanish whenever `i ≠ k` and `j ≠ k` has rank at most `2`. -/
-theorem rank_le_two_of_eq_zero_of_ne {ι K : Type*} [Fintype ι] [Field K]
+theorem rank_le_two_of_eq_zero_of_ne {ι K : Type*} [Finite ι] [Field K]
     (D : Matrix ι ι K) (k : ι) (hD : ∀ i j, i ≠ k → j ≠ k → D i j = 0) : D.rank ≤ 2 := by
   classical
   let e_k : ι → K := fun i ↦ if i = k then 1 else 0
@@ -387,10 +288,10 @@ theorem wignerSliceFinset_def (k : ℕ) : wignerSliceFinset k =
 `ij.1.2 = k`. -/
 @[simp, grind =]
 theorem inl_mem_wignerSliceFinset_iff {k : ℕ} {ij : StrictUpper} :
-    Sum.inl ij ∈ wignerSliceFinset k ↔ ij.1.2 = k := by
+    Sum.inl ij ∈ wignerSliceFinset k ↔ ij.val.2 = k := by
   simp only [wignerSliceFinset, Finset.inl_mem_disjSum, Finset.mem_subtype, Finset.mem_product,
     Finset.mem_range, Finset.mem_singleton]
-  exact ⟨fun h ↦ h.2, fun h ↦ ⟨h ▸ ij.2, h⟩⟩
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨h ▸ ij.property, h⟩⟩
 
 /-- Membership of a diagonal index `Sum.inr i` in `wignerSliceFinset k` holds iff `i = k`. -/
 @[simp, grind =]
@@ -470,7 +371,7 @@ theorem isHermitian_wignerOfSlices (n : ℕ) (s : ∀ k : Fin n, wignerSliceFins
 theorem wignerOfSlices_comp_eq_wignerMatrix {Ω : Type*} (ξ : StrictUpper → Ω → ℂ)
     (η : ℕ → Ω → ℝ) (n : ℕ) (ω : Ω) :
     wignerOfSlices n (fun (k : Fin n) (u : wignerSliceFinset k.val) ↦
-      Sum.elim ξ (fun i ω' ↦ (η i ω' : ℂ)) u.1 ω) = wignerMatrix ξ η n ω := by
+      Sum.elim ξ (fun i ω' ↦ (η i ω' : ℂ)) u.val ω) = wignerMatrix ξ η n ω := by
   ext i j; rcases lt_trichotomy i.val j.val with h | h | h
   · simp [wignerOfSlices_apply_of_lt _ h, wignerMatrix_apply_of_lt _ _ _ h]
   · obtain rfl := Fin.ext h; simp [wignerOfSlices_apply_self, wignerMatrix_apply_self]
@@ -525,7 +426,7 @@ namespace TauCeti.Probability
 
 private def wignerSliceSample {Ω : Type*} (ξ : StrictUpper → Ω → ℂ) (η : ℕ → Ω → ℝ) (n : ℕ)
     (k : Fin (n + 1)) (ω : Ω) : wignerSliceFinset k.val → ℂ :=
-  fun u ↦ Sum.elim ξ (fun i ω' ↦ (η i ω' : ℂ)) u.1 ω
+  fun u ↦ Sum.elim ξ (fun i ω' ↦ (η i ω' : ℂ)) u.val ω
 
 private abbrev wignerStieltjes {Ω : Type*} (ξ : StrictUpper → Ω → ℂ) (η : ℕ → Ω → ℝ) (n : ℕ)
     (z : ℂ) (ω : Ω) : ℂ :=
@@ -567,7 +468,7 @@ private theorem measurable_spectralMeasure_wignerOfSlices_Iic (n : ℕ) (t : ℝ
   let H : (∀ k : Fin (n + 1), wignerSliceFinset k.val → ℂ) →
       {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ // A.IsHermitian} :=
     fun s ↦ ⟨wignerOfSlices (n + 1) s, isHermitian_wignerOfSlices (n + 1) s⟩
-  exact hm_eval.comp (Matrix.measurable_spectralMeasure.subtype_val.comp
+  exact hm_eval.comp (Matrix.measurable_spectralMeasure.subtypeVal.comp
     ((measurable_wignerOfSlices (n + 1)).subtype_mk : Measurable H))
 
 private theorem measurable_resolventTransform_wignerOfSlices (n : ℕ) {z : ℂ} (hz : z.im ≠ 0) :
@@ -578,8 +479,8 @@ private theorem measurable_resolventTransform_wignerOfSlices (n : ℕ) {z : ℂ}
       resolventTransform ((wignerOfSlices (n + 1) s).spectralMeasure
         (isHermitian_wignerOfSlices (n + 1) s) : Measure ℝ) z) =
       fun s ↦ (((n + 1 : ℕ) : ℂ)⁻¹ * (wignerOfSlices (n + 1) s - z • 1)⁻¹.trace) := by
-    ext1 s; simpa using resolventTransform_spectralMeasure (wignerOfSlices (n + 1) s)
-      (isHermitian_wignerOfSlices (n + 1) s)
+    ext1 s; simpa [Matrix.normalizedResolventTrace_def] using resolventTransform_spectralMeasure
+      (wignerOfSlices (n + 1) s) (isHermitian_wignerOfSlices (n + 1) s)
       ((isHermitian_wignerOfSlices (n + 1) s).notMem_spectrum_of_im_ne_zero hz)
   rw [hfun]
   have hm_sub : Measurable (fun s : ∀ k : Fin (n + 1), wignerSliceFinset k.val → ℂ ↦
@@ -709,7 +610,8 @@ theorem memLp_resolventTransform_spectralMeasure_wignerMatrix [IsFiniteMeasure P
   refine MemLp.of_bound hm.aestronglyMeasurable |z.im|⁻¹ (ae_of_all _ fun ω ↦ ?_)
   rw [resolventTransform_spectralMeasure (wignerMatrix ξ η (n + 1) ω)
     (wignerMatrix_isHermitian ξ η ω (n + 1))
-    ((wignerMatrix_isHermitian ξ η ω (n + 1)).notMem_spectrum_of_im_ne_zero hz)]
+    ((wignerMatrix_isHermitian ξ η ω (n + 1)).notMem_spectrum_of_im_ne_zero hz),
+    Matrix.normalizedResolventTrace_def]
   open scoped Matrix.Norms.L2Operator in
   exact (Matrix.norm_normalized_trace_le_l2_opNorm _).trans
     ((wignerMatrix_isHermitian ξ η ω (n + 1)).l2_opNorm_inv_sub_smul_one_le hz)
@@ -860,7 +762,7 @@ theorem ae_tendsto_resolventTransform_spectralMeasure_wignerMatrix_sub_mean
         hξ hη hindep n hz hε.le
       rw [show 4 * Real.exp (-(n + 1 : ℝ) * z.im ^ 2 * ε ^ 2 / 4) =
           4 * Real.exp (-α) * (Real.exp (-α)) ^ n by
-        rw [← Real.exp_nat_mul, mul_assoc 4, ← Real.exp_add]; congr 2; dsimp only [α]; ring]
+        rw [← Real.exp_natCast_mul, mul_assoc 4, ← Real.exp_add]; congr 2; dsimp only [α]; ring]
         at hreal
       rw [← ofReal_measureReal (s := {ω | ε ≤ Δ n ω})]
       exact ENNReal.ofReal_le_ofReal hreal

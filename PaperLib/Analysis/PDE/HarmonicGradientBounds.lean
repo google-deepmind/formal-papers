@@ -52,6 +52,11 @@ of the Laplacian of the logarithm of a positive harmonic function:
 * `InnerProductSpace.HarmonicOnNhd.norm_iteratedFDeriv_three_le_div_mul`
 * `InnerProductSpace.HarmonicOnNhd.laplacian_log_eq`
 * `InnerProductSpace.HarmonicOnNhd.norm_fderiv_laplacian_log_le`
+
+## References
+
+* José G. Llorente, Artur Nicolau, *The Law of the iterated logaritm for smooth functions*,
+  arXiv:2605.20018 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -456,7 +461,7 @@ theorem HarmonicOnNhd.norm_iteratedFDeriv_three_le_div_mul {v : E → ℝ} {z₀
     refine ContDiffAt.sum fun i _ ↦ ?_
     have hi : ContDiffAt ℝ 2 (fun y ↦ fderiv ℝ v y (b i)) z₀ :=
       ((hv.fderiv_apply (b i)) z₀ (mem_closedBall_self hr.le)).1
-    exact ((ContinuousLinearMap.smulRightL ℝ E ℝ
+    exact ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E ℝ
       (toDual ℝ E (b i) : E →L[ℝ] ℝ)).contDiff.contDiffAt).comp z₀ hi
   have hdiff2 : DifferentiableAt ℝ (iteratedFDeriv ℝ 2 v) z₀ := by
     have hv_c3 : ContDiffAt ℝ (2 + 1 : ℕ) v z₀ :=

@@ -60,6 +60,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Providence, RI, 2001, `doi:10.1090/gsm/014`.
 * G. B. Folland, *A Course in Abstract Harmonic Analysis*, 2nd ed., CRC Press, 2015,
   `doi:10.1201/b19172`, ISBN 978-1-4987-2713-6.
+* Tiantian Zhou, Yutian Lei, *Reversed inequality of the Herbst-type and the related
+  Euler-Lagrange system*, arXiv:2607.05928 (2026) (source licensed under CC0 1.0).
 
 ## Tags
 

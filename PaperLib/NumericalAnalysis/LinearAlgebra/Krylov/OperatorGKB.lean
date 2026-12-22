@@ -42,6 +42,11 @@ finite-dimensional real inner product spaces, proved under standard Lean axioms:
   `LinearMap.gkbVOrthonormalBasis`, `LinearMap.gkbUOrthonormalBasis`,
   `LinearMap.exists_gkbGamma_mul_gkbDelta_eq_zero`, `LinearMap.gkbTerminateStep`,
   `LinearMap.gkbTerminateStep_eq_zero_iff`, `LinearMap.exists_gkb_orthonormal_fin_two`.
+
+## References
+
+* Haibo Li, *Krylov iterative methods for linear least squares problems with linear equality
+  constraints*, arXiv:2501.01655 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

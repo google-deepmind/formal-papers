@@ -93,6 +93,8 @@ Gaussian concentration, Poincaré, and covariance-interpolation inequalities on
   doi:10.1007/978-3-319-03886-5.
 * M. Ledoux, *The Concentration of Measure Phenomenon*, American Mathematical Society, 2005,
   doi:10.1090/surv/089.
+* Christian Houdré, *A covariance representation and an elementary proof of the Gaussian
+  concentration inequality*, arXiv:2410.06937 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -117,15 +117,16 @@ lemma div_chainExt_eq_zero_of_ker_gridBound1 {R : Type*} [Ring R] {M N : ℕ}
       (if (e.1.succ, e.2) = (p.1, p.2) then horizChainExt c e else 0) -
         (if (e.1.castSucc, e.2) = (p.1, p.2) then horizChainExt c e else 0)
     have hH : ∑ e : gridHorizAdj A,
-        ((if (e.1.1.succ, e.1.2) = p then c (Sum.inl e) else 0) -
-         (if (e.1.1.castSucc, e.1.2) = p then c (Sum.inl e) else 0)) =
+        ((if (e.val.1.succ, e.val.2) = p then c (Sum.inl e) else 0) -
+         (if (e.val.1.castSucc, e.val.2) = p then c (Sum.inl e) else 0)) =
         ∑ a : Fin M, ((if a.succ = p.1 then horizChainExt c (a, p.2) else 0) -
           (if a.castSucc = p.1 then horizChainExt c (a, p.2) else 0)) := by
       have hcongr : ∑ e : gridHorizAdj A,
-          ((if (e.1.1.succ, e.1.2) = p then c (Sum.inl e) else 0) -
-           (if (e.1.1.castSucc, e.1.2) = p then c (Sum.inl e) else 0)) =
-          ∑ e : gridHorizAdj A, gH e.1 :=
-        Finset.sum_congr rfl fun e _ ↦ by dsimp [gH]; rw [Prod.mk.eta, horizChainExt_of_mem c e.2]
+          ((if (e.val.1.succ, e.val.2) = p then c (Sum.inl e) else 0) -
+           (if (e.val.1.castSucc, e.val.2) = p then c (Sum.inl e) else 0)) =
+          ∑ e : gridHorizAdj A, gH e.val :=
+        Finset.sum_congr rfl fun e _ ↦ by dsimp [gH]; rw [Prod.mk.eta, horizChainExt_of_mem c
+            e.property]
       rw [hcongr, sum_subtype_finset_eq_univ (gridHorizAdj A) gH fun e he ↦ by
         simp [gH, horizChainExt_of_notMem c he]]
       dsimp [gH]
@@ -137,15 +138,16 @@ lemma div_chainExt_eq_zero_of_ker_gridBound1 {R : Type*} [Ring R] {M N : ℕ}
       (if (e.1, e.2.succ) = (p.1, p.2) then vertChainExt c e else 0) -
         (if (e.1, e.2.castSucc) = (p.1, p.2) then vertChainExt c e else 0)
     have hV : ∑ e : gridVertAdj A,
-        ((if (e.1.1, e.1.2.succ) = p then c (Sum.inr e) else 0) -
-         (if (e.1.1, e.1.2.castSucc) = p then c (Sum.inr e) else 0)) =
+        ((if (e.val.1, e.val.2.succ) = p then c (Sum.inr e) else 0) -
+         (if (e.val.1, e.val.2.castSucc) = p then c (Sum.inr e) else 0)) =
         ∑ b : Fin N, ((if b.succ = p.2 then vertChainExt c (p.1, b) else 0) -
           (if b.castSucc = p.2 then vertChainExt c (p.1, b) else 0)) := by
       have hcongr : ∑ e : gridVertAdj A,
-          ((if (e.1.1, e.1.2.succ) = p then c (Sum.inr e) else 0) -
-           (if (e.1.1, e.1.2.castSucc) = p then c (Sum.inr e) else 0)) =
-          ∑ e : gridVertAdj A, gV e.1 :=
-        Finset.sum_congr rfl fun e _ ↦ by dsimp [gV]; rw [Prod.mk.eta, vertChainExt_of_mem c e.2]
+          ((if (e.val.1, e.val.2.succ) = p then c (Sum.inr e) else 0) -
+           (if (e.val.1, e.val.2.castSucc) = p then c (Sum.inr e) else 0)) =
+          ∑ e : gridVertAdj A, gV e.val :=
+        Finset.sum_congr rfl fun e _ ↦ by dsimp [gV]; rw [Prod.mk.eta, vertChainExt_of_mem c
+            e.property]
       rw [hcongr, sum_subtype_finset_eq_univ (gridVertAdj A) gV fun e he ↦ by
         simp [gV, vertChainExt_of_notMem c he]]
       dsimp [gV]
@@ -364,7 +366,7 @@ lemma fullGridPotential_eq_of_notMem {R : Type*} [Ring R] {M N : ℕ} (hN : 0 < 
 -/
 lemma fullGridPotential_eq_zero_of_notMem_gridSquares {R : Type*} [Ring R] {M N : ℕ}
     (hM : 0 < M) (hN : 0 < N) {A : Finset (Fin (M + 1) × Fin (N + 1))}
-    (hBorder : ∀ p ∈ A, 0 < p.1.1 ∧ p.1.1 < M ∧ 0 < p.2.1 ∧ p.2.1 < N)
+    (hBorder : ∀ p ∈ A, 0 < p.1.val ∧ p.1.val < M ∧ 0 < p.2.val ∧ p.2.val < N)
     (hConnCompl : ∀ p ∉ A,
       Relation.ReflTransGen (fun u v ↦ u ∉ A ∧ v ∉ A ∧ IsGridAdj4 u v) (0, 0) p)
     {c : gridHorizAdj A ⊕ gridVertAdj A → R} (hc : gridBound1 R A c = 0)
@@ -397,44 +399,44 @@ lemma fullGridPotential_eq_zero_of_notMem_gridSquares {R : Type*} [Ring R] {M N 
 `ker ∂₁ ≤ range ∂₂` over any ring `R`. -/
 lemma ker_gridBound1_le_range_gridBound2 (R : Type*) [Ring R] {M N : ℕ}
     (hM : 0 < M) (hN : 0 < N) {A : Finset (Fin (M + 1) × Fin (N + 1))}
-    (hBorder : ∀ p ∈ A, 0 < p.1.1 ∧ p.1.1 < M ∧ 0 < p.2.1 ∧ p.2.1 < N)
+    (hBorder : ∀ p ∈ A, 0 < p.1.val ∧ p.1.val < M ∧ 0 < p.2.val ∧ p.2.val < N)
     (hConnCompl : ∀ p ∉ A,
       Relation.ReflTransGen (fun u v ↦ u ∉ A ∧ v ∉ A ∧ IsGridAdj4 u v) (0, 0) p) :
     LinearMap.ker (gridBound1 R A) ≤ LinearMap.range (gridBound2 R A) := by
   intro c hc
   rw [LinearMap.mem_ker] at hc
-  refine ⟨fun q ↦ fullGridPotential c q.1, ?_⟩
+  refine ⟨fun q ↦ fullGridPotential c q.val, ?_⟩
   ext (e | e)
   · rw [gridBound2_apply_inl]
     let g₁ : Fin M × Fin N → R := fun q ↦
-      (if (q.1, q.2.castSucc) = (e.1.1, e.1.2) then fullGridPotential c q else 0) -
-        (if (q.1, q.2.succ) = (e.1.1, e.1.2) then fullGridPotential c q else 0)
+      (if (q.1, q.2.castSucc) = (e.val.1, e.val.2) then fullGridPotential c q else 0) -
+        (if (q.1, q.2.succ) = (e.val.1, e.val.2) then fullGridPotential c q else 0)
     have hcongr : ∑ q : gridSquares A,
-        ((if (q.1.1, q.1.2.castSucc) = e.1 then fullGridPotential c q.1 else 0) -
-         (if (q.1.1, q.1.2.succ) = e.1 then fullGridPotential c q.1 else 0)) =
-        ∑ q : gridSquares A, g₁ q.1 := Finset.sum_congr rfl fun _ _ ↦ rfl
+        ((if (q.val.1, q.val.2.castSucc) = e.val then fullGridPotential c q.val else 0) -
+         (if (q.val.1, q.val.2.succ) = e.val then fullGridPotential c q.val else 0)) =
+        ∑ q : gridSquares A, g₁ q.val := Finset.sum_congr rfl fun _ _ ↦ rfl
     rw [hcongr, sum_subtype_finset_eq_univ (gridSquares A) g₁ fun q hq ↦ by
       simp [g₁, fullGridPotential_eq_zero_of_notMem_gridSquares hM hN hBorder hConnCompl hc hq]]
     dsimp [g₁]
-    rw [Fintype.sum_prod_type, Finset.sum_eq_single e.1.1]
+    rw [Fintype.sum_prod_type, Finset.sum_eq_single e.val.1]
     · simp only [Prod.ext_iff, true_and]
-      rw [sum_castSucc_sub_succ_fullGridPotential hN hc e.1, horizChainExt_of_mem c e.2]
+      rw [sum_castSucc_sub_succ_fullGridPotential hN hc e.val, horizChainExt_of_mem c e.property]
     · intro a _ hne; exact Finset.sum_eq_zero fun b _ ↦ by simp [Prod.ext_iff, hne]
     · simp
   · rw [gridBound2_apply_inr]
     let g₂ : Fin M × Fin N → R := fun q ↦
-      (if (q.1.succ, q.2) = (e.1.1, e.1.2) then fullGridPotential c q else 0) -
-        (if (q.1.castSucc, q.2) = (e.1.1, e.1.2) then fullGridPotential c q else 0)
+      (if (q.1.succ, q.2) = (e.val.1, e.val.2) then fullGridPotential c q else 0) -
+        (if (q.1.castSucc, q.2) = (e.val.1, e.val.2) then fullGridPotential c q else 0)
     have hcongr : ∑ q : gridSquares A,
-        ((if (q.1.1.succ, q.1.2) = e.1 then fullGridPotential c q.1 else 0) -
-         (if (q.1.1.castSucc, q.1.2) = e.1 then fullGridPotential c q.1 else 0)) =
-        ∑ q : gridSquares A, g₂ q.1 := Finset.sum_congr rfl fun _ _ ↦ rfl
+        ((if (q.val.1.succ, q.val.2) = e.val then fullGridPotential c q.val else 0) -
+         (if (q.val.1.castSucc, q.val.2) = e.val then fullGridPotential c q.val else 0)) =
+        ∑ q : gridSquares A, g₂ q.val := Finset.sum_congr rfl fun _ _ ↦ rfl
     rw [hcongr, sum_subtype_finset_eq_univ (gridSquares A) g₂ fun q hq ↦ by
       simp [g₂, fullGridPotential_eq_zero_of_notMem_gridSquares hM hN hBorder hConnCompl hc hq]]
     dsimp [g₂]
-    rw [Fintype.sum_prod_type, Finset.sum_comm, Finset.sum_eq_single e.1.2]
+    rw [Fintype.sum_prod_type, Finset.sum_comm, Finset.sum_eq_single e.val.2]
     · simp only [Prod.ext_iff, and_true]
-      rw [sum_succ_sub_castSucc_fullGridPotential hc e.1, vertChainExt_of_mem c e.2]
+      rw [sum_succ_sub_castSucc_fullGridPotential hc e.val, vertChainExt_of_mem c e.property]
     · intro b _ hne; exact Finset.sum_eq_zero fun a _ ↦ by simp [Prod.ext_iff, hne]
     · simp
 
@@ -442,7 +444,7 @@ lemma ker_gridBound1_le_range_gridBound2 (R : Type*) [Ring R] {M N : ℕ}
 border and `Aᶜ` is four-connected from `(0, 0)`. -/
 theorem ker_gridBound1_eq_range_gridBound2 (R : Type*) [Ring R] {M N : ℕ}
     (hM : 0 < M) (hN : 0 < N) {A : Finset (Fin (M + 1) × Fin (N + 1))}
-    (hBorder : ∀ p ∈ A, 0 < p.1.1 ∧ p.1.1 < M ∧ 0 < p.2.1 ∧ p.2.1 < N)
+    (hBorder : ∀ p ∈ A, 0 < p.1.val ∧ p.1.val < M ∧ 0 < p.2.val ∧ p.2.val < N)
     (hConnCompl : ∀ p ∉ A,
       Relation.ReflTransGen (fun u v ↦ u ∉ A ∧ v ∉ A ∧ IsGridAdj4 u v) (0, 0) p) :
     LinearMap.ker (gridBound1 R A) = LinearMap.range (gridBound2 R A) :=
@@ -454,7 +456,7 @@ theorem ker_gridBound1_eq_range_gridBound2 (R : Type*) [Ring R] {M N : ℕ}
 four-connected from `(0, 0)`. -/
 theorem exact_gridBound2_gridBound1 (R : Type*) [Ring R] {M N : ℕ}
     (hM : 0 < M) (hN : 0 < N) {A : Finset (Fin (M + 1) × Fin (N + 1))}
-    (hBorder : ∀ p ∈ A, 0 < p.1.1 ∧ p.1.1 < M ∧ 0 < p.2.1 ∧ p.2.1 < N)
+    (hBorder : ∀ p ∈ A, 0 < p.1.val ∧ p.1.val < M ∧ 0 < p.2.val ∧ p.2.val < N)
     (hConnCompl : ∀ p ∉ A,
       Relation.ReflTransGen (fun u v ↦ u ∉ A ∧ v ∉ A ∧ IsGridAdj4 u v) (0, 0) p) :
     Function.Exact (gridBound2 R A) (gridBound1 R A) :=
@@ -465,7 +467,7 @@ the outer grid border and `Aᶜ` is four-connected from `(0, 0)`. -/
 theorem ker_gridCurl_eq_range_gridGrad (K : Type*) [Field K] [LinearOrder K]
     [IsStrictOrderedRing K] {M N : ℕ} (hM : 0 < M) (hN : 0 < N)
     {A : Finset (Fin (M + 1) × Fin (N + 1))}
-    (hBorder : ∀ p ∈ A, 0 < p.1.1 ∧ p.1.1 < M ∧ 0 < p.2.1 ∧ p.2.1 < N)
+    (hBorder : ∀ p ∈ A, 0 < p.1.val ∧ p.1.val < M ∧ 0 < p.2.val ∧ p.2.val < N)
     (hConnCompl : ∀ p ∉ A,
       Relation.ReflTransGen (fun u v ↦ u ∉ A ∧ v ∉ A ∧ IsGridAdj4 u v) (0, 0) p) :
     LinearMap.ker (gridCurl K A) = LinearMap.range (gridGrad K A) := by
@@ -483,7 +485,7 @@ theorem ker_gridCurl_eq_range_gridGrad (K : Type*) [Field K] [LinearOrder K]
 border and `Aᶜ` is four-connected from `(0, 0)`. -/
 theorem exact_gridGrad_gridCurl (K : Type*) [Field K] [LinearOrder K] [IsStrictOrderedRing K]
     {M N : ℕ} (hM : 0 < M) (hN : 0 < N) {A : Finset (Fin (M + 1) × Fin (N + 1))}
-    (hBorder : ∀ p ∈ A, 0 < p.1.1 ∧ p.1.1 < M ∧ 0 < p.2.1 ∧ p.2.1 < N)
+    (hBorder : ∀ p ∈ A, 0 < p.1.val ∧ p.1.val < M ∧ 0 < p.2.val ∧ p.2.val < N)
     (hConnCompl : ∀ p ∉ A,
       Relation.ReflTransGen (fun u v ↦ u ∉ A ∧ v ∉ A ∧ IsGridAdj4 u v) (0, 0) p) :
     Function.Exact (gridGrad K A) (gridCurl K A) :=
@@ -500,7 +502,7 @@ border whose complement `Aᶜ` is four-connected from `(0, 0)`,
 theorem grid_euler_characteristic {M N : ℕ} (hM : 0 < M) (hN : 0 < N)
     {A : Finset (Fin (M + 1) × Fin (N + 1))}
     {p₀ : Fin (M + 1) × Fin (N + 1)} (hp₀ : p₀ ∈ A)
-    (hBorder : ∀ p ∈ A, 0 < p.1.1 ∧ p.1.1 < M ∧ 0 < p.2.1 ∧ p.2.1 < N)
+    (hBorder : ∀ p ∈ A, 0 < p.1.val ∧ p.1.val < M ∧ 0 < p.2.val ∧ p.2.val < N)
     (hConn : ∀ p ∈ A, Relation.ReflTransGen (fun u v ↦ u ∈ A ∧ v ∈ A ∧ IsGridAdj4 u v) p₀ p)
     (hConnCompl : ∀ p ∉ A,
       Relation.ReflTransGen (fun u v ↦ u ∉ A ∧ v ∉ A ∧ IsGridAdj4 u v) (0, 0) p) :
@@ -529,7 +531,7 @@ inside the outer border with four-connected complement from `(0, 0)`,
 theorem intCast_grid_euler_characteristic {M N : ℕ} (hM : 0 < M) (hN : 0 < N)
     {A : Finset (Fin (M + 1) × Fin (N + 1))}
     {p₀ : Fin (M + 1) × Fin (N + 1)} (hp₀ : p₀ ∈ A)
-    (hBorder : ∀ p ∈ A, 0 < p.1.1 ∧ p.1.1 < M ∧ 0 < p.2.1 ∧ p.2.1 < N)
+    (hBorder : ∀ p ∈ A, 0 < p.1.val ∧ p.1.val < M ∧ 0 < p.2.val ∧ p.2.val < N)
     (hConn : ∀ p ∈ A, Relation.ReflTransGen (fun u v ↦ u ∈ A ∧ v ∈ A ∧ IsGridAdj4 u v) p₀ p)
     (hConnCompl : ∀ p ∉ A,
       Relation.ReflTransGen (fun u v ↦ u ∉ A ∧ v ∉ A ∧ IsGridAdj4 u v) (0, 0) p) :
@@ -557,7 +559,7 @@ lemma one_one_mem_interiorSquare2x2 : ((1 : Fin 4), (1 : Fin 4)) ∈ interiorSqu
 /-- Every cell of `Combinatorics.Grid.interiorSquare2x2` lies strictly inside the outer border of
 `Fin 4 × Fin 4`. -/
 lemma interiorSquare2x2_border :
-    ∀ p ∈ interiorSquare2x2, 0 < p.1.1 ∧ p.1.1 < 3 ∧ 0 < p.2.1 ∧ p.2.1 < 3 := by decide
+    ∀ p ∈ interiorSquare2x2, 0 < p.1.val ∧ p.1.val < 3 ∧ 0 < p.2.val ∧ p.2.val < 3 := by decide
 
 /-- `Combinatorics.Grid.interiorSquare2x2` is four-connected from `(1, 1)`. -/
 lemma interiorSquare2x2_connected :
@@ -622,7 +624,7 @@ lemma card_gridVertAdj_interiorSquare2x2 : (gridVertAdj interiorSquare2x2).card 
 theorem exists_nontrivial_hole_free_grid_config :
     ∃ (A : Finset (Fin 4 × Fin 4)) (p₀ : Fin 4 × Fin 4),
       Nontrivial A ∧ p₀ ∈ A ∧
-        (∀ p ∈ A, 0 < p.1.1 ∧ p.1.1 < 3 ∧ 0 < p.2.1 ∧ p.2.1 < 3) ∧
+        (∀ p ∈ A, 0 < p.1.val ∧ p.1.val < 3 ∧ 0 < p.2.val ∧ p.2.val < 3) ∧
         (∀ p ∈ A, Relation.ReflTransGen (fun u v ↦ u ∈ A ∧ v ∈ A ∧ IsGridAdj4 u v) p₀ p) ∧
         (∀ p ∉ A, Relation.ReflTransGen (fun u v ↦ u ∉ A ∧ v ∉ A ∧ IsGridAdj4 u v) (0, 0) p) ∧
         (gridSquares A).Nonempty :=
@@ -636,7 +638,7 @@ theorem exists_nontrivial_hole_free_grid_config :
 `Combinatorics.Grid.interiorSquare2x2` is nonzero. -/
 lemma exists_gridGrad_ne_zero :
     ∃ f : interiorSquare2x2 → ℤ, gridGrad ℤ interiorSquare2x2 f ≠ 0 := by
-  let f : interiorSquare2x2 → ℤ := fun p ↦ if p.1 = (1, 1) then 1 else 0
+  let f : interiorSquare2x2 → ℤ := fun p ↦ if p.val = (1, 1) then 1 else 0
   refine ⟨f, fun h ↦ ?_⟩
   have he : ((1 : Fin 3), (1 : Fin 4)) ∈ gridHorizAdj interiorSquare2x2 := by decide
   have h0 := congrFun h (Sum.inl ⟨(1, 1), he⟩)
@@ -675,7 +677,7 @@ lemma one_one_mem_puncturedRing3x3 : ((1 : Fin 5), (1 : Fin 5)) ∈ puncturedRin
 /-- Every cell of `Combinatorics.Grid.puncturedRing3x3` lies strictly inside the outer border of
 `Fin 5 × Fin 5`. -/
 lemma puncturedRing3x3_border :
-    ∀ p ∈ puncturedRing3x3, 0 < p.1.1 ∧ p.1.1 < 4 ∧ 0 < p.2.1 ∧ p.2.1 < 4 := by decide
+    ∀ p ∈ puncturedRing3x3, 0 < p.1.val ∧ p.1.val < 4 ∧ 0 < p.2.val ∧ p.2.val < 4 := by decide
 
 /-- `Combinatorics.Grid.puncturedRing3x3` is four-connected from `(1, 1)`. -/
 lemma puncturedRing3x3_connected :

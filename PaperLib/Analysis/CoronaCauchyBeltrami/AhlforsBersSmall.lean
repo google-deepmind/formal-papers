@@ -266,26 +266,27 @@ theorem exists_subseq_tendstoUniformlyOn_closedBall {R : ℝ} (f : ℕ → ℂ �
   let K : Set ℂ := closedBall (0 : ℂ) R
   let F : ℕ → (K →ᵇ ℂ) := fun n ↦
     BoundedContinuousFunction.mkOfBound
-      ⟨fun x : K ↦ f n x.1, (hf_cont n).comp continuous_subtype_val⟩
+      ⟨fun x : K ↦ f n x.val, (hf_cont n).comp continuous_subtypeVal⟩
       (2 * M) (fun x y ↦ by
-        change dist (f n x.1) (f n y.1) ≤ 2 * M
+        change dist (f n x.val) (f n y.val) ≤ 2 * M
         rw [dist_eq_norm]
-        linarith [norm_sub_le (f n x.1) (f n y.1), hbound n x.1 x.2, hbound n y.1 y.2])
+        linarith [norm_sub_le (f n x.val)
+            (f n y.val), hbound n x.val x.property, hbound n y.val y.property])
   let A : Set (K →ᵇ ℂ) := range F
   have hcomp : IsCompact (closure A) := by
     refine BoundedContinuousFunction.arzela_ascoli (closedBall (0 : ℂ) M)
       (isCompact_closedBall 0 M) A ?_ ?_
     · rintro _ x ⟨n, rfl⟩
-      simpa [F, mem_closedBall, dist_zero_right] using hbound n x.1 x.2
+      simpa [F, mem_closedBall, dist_zero_right] using hbound n x.val x.property
     · intro x₀
       rw [Metric.equicontinuousAt_iff]
       intro ε hε
       obtain ⟨δ, hδ, hmod⟩ := hequicont ε hε
       refine ⟨δ, hδ, fun x hx ⟨_, n, rfl⟩ ↦ ?_⟩
-      have hdist : ‖x₀.1 - x.1‖ < δ := by
+      have hdist : ‖x₀.val - x.val‖ < δ := by
         rw [← dist_eq_norm, dist_comm]
         exact hx
-      simpa [F, dist_eq_norm] using hmod n x₀.1 x₀.2 x.1 x.2 hdist
+      simpa [F, dist_eq_norm] using hmod n x₀.val x₀.property x.val x.property hdist
   obtain ⟨g₀, _, φ, hφ, hlim⟩ := hcomp.tendsto_subseq fun n ↦ subset_closure ⟨n, rfl⟩
   have hunif : TendstoUniformly (fun k ↦ (F (φ k) : K → ℂ)) (g₀ : K → ℂ) atTop :=
     BoundedContinuousFunction.tendsto_iff_tendstoUniformly.1 hlim
@@ -330,17 +331,17 @@ theorem exists_subseq_tendstoUniformlyOn_compact (f : ℕ → ℂ → ℂ)
         (Classical.choose_spec (Classical.choose_spec h)).1,
         (Classical.choose_spec (Classical.choose_spec h)).2⟩)
       (fun N prev ↦
-        let h := hextract (N + 1) prev.1.1
-        ⟨(prev.1.1 ∘ Classical.choose h, Classical.choose (Classical.choose_spec h)),
-         prev.2.1.comp (Classical.choose_spec (Classical.choose_spec h)).1,
+        let h := hextract (N + 1) prev.val.1
+        ⟨(prev.val.1 ∘ Classical.choose h, Classical.choose (Classical.choose_spec h)),
+         prev.property.1.comp (Classical.choose_spec (Classical.choose_spec h)).1,
          (Classical.choose_spec (Classical.choose_spec h)).2⟩)
-  let ψ : ℕ → ℕ → ℕ := fun N ↦ (data N).1.1
-  let gN : ℕ → ℂ → ℂ := fun N ↦ (data N).1.2
-  have hψ_mono : ∀ N, StrictMono (ψ N) := fun N ↦ (data N).2.1
+  let ψ : ℕ → ℕ → ℕ := fun N ↦ (data N).val.1
+  let gN : ℕ → ℂ → ℂ := fun N ↦ (data N).val.2
+  have hψ_mono : ∀ N, StrictMono (ψ N) := fun N ↦ (data N).property.1
   have hψ_lim : ∀ N, TendstoUniformlyOn (fun k ↦ f (ψ N k)) (gN N) atTop
-      (closedBall (0 : ℂ) ((N : ℝ) + 1)) := fun N ↦ (data N).2.2
+      (closedBall (0 : ℂ) ((N : ℝ) + 1)) := fun N ↦ (data N).property.2
   have hψ_step : ∀ N, ∃ σ : ℕ → ℕ, StrictMono σ ∧ ∀ k, ψ (N + 1) k = ψ N (σ k) := fun N ↦ by
-    let h := hextract (N + 1) (data N).1.1
+    let h := hextract (N + 1) (data N).val.1
     exact ⟨Classical.choose h, (Classical.choose_spec (Classical.choose_spec h)).1, fun k ↦ rfl⟩
   -- Step 2: Diagonal sequence `φ n := ψ n n`.
   let φ : ℕ → ℕ := fun n ↦ ψ n n

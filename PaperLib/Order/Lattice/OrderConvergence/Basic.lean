@@ -853,21 +853,22 @@ private lemma isJoinInfiniteDistrib_of_isUOOrderContinuous {L : Type u} [Lattice
   · subst hS_empty
     refine ⟨by rintro _ ⟨_, hmem, _⟩; exact False.elim hmem, fun w _ ↦ ?_⟩
     exact inf_le_right.trans (hS.2 fun _ hmem ↦ False.elim hmem)
-  · obtain ⟨a₀, ha₀⟩ := Set.nonempty_iff_ne_empty.mpr hS_empty
+  · obtain ⟨a₀, ha₀⟩ := Set.ne_empty_iff_nonempty.mp hS_empty
     let Γ := {B : Finset L // B.Nonempty ∧ (B : Set L) ⊆ S}
-    let _ : Preorder Γ := Preorder.lift (fun B : Γ ↦ B.1)
+    let _ : Preorder Γ := Preorder.lift (fun B : Γ ↦ B.val)
     let _ : Nonempty Γ := ⟨⟨{a₀}, Finset.singleton_nonempty a₀, by simpa using ha₀⟩⟩
     let _ : IsDirectedOrder Γ :=
-      ⟨fun B₁ B₂ ↦ ⟨⟨B₁.1 ∪ B₂.1, B₁.2.1.mono Finset.subset_union_left,
-        by simp only [Finset.coe_union, Set.union_subset_iff]; exact ⟨B₁.2.2, B₂.2.2⟩⟩,
+      ⟨fun B₁ B₂ ↦ ⟨⟨B₁.val ∪ B₂.val, B₁.property.1.mono Finset.subset_union_left,
+        by simp only [Finset.coe_union, Set.union_subset_iff]; exact ⟨B₁.property.2,
+            B₂.property.2⟩⟩,
         Finset.subset_union_left, Finset.subset_union_right⟩⟩
-    let x : Γ → L := fun B ↦ B.1.sup' B.2.1 id
+    let x : Γ → L := fun B ↦ B.val.sup' B.property.1 id
     have hx_mono : Monotone x := fun B₁ B₂ hle ↦
-      Finset.sup'_le B₁.2.1 id fun b hb ↦ Finset.le_sup' id (hle hb)
+      Finset.sup'_le B₁.property.1 id fun b hb ↦ Finset.le_sup' id (hle hb)
     have hx_lub : IsLUB (Set.range x) u := by
       refine ⟨?_, fun w hw ↦ ?_⟩
       · rintro _ ⟨B, rfl⟩
-        exact Finset.sup'_le B.2.1 id fun b hb ↦ hS.1 (B.2.2 hb)
+        exact Finset.sup'_le B.property.1 id fun b hb ↦ hS.1 (B.property.2 hb)
       · refine hS.2 fun s hs ↦ ?_
         have hmem : x ⟨{s}, Finset.singleton_nonempty s, by simpa using hs⟩ ≤ w :=
           hw ⟨⟨{s}, Finset.singleton_nonempty s, by simpa using hs⟩, rfl⟩
@@ -901,7 +902,7 @@ private lemma isJoinInfiniteDistrib_of_isUOOrderContinuous {L : Type u} [Lattice
         refine sup_le (hw ⟨a, hFS (Finset.mem_cons_self a s), rfl⟩) ?_
         rw [inf_comm]
         exact ih (fun z hz ↦ hFS (Finset.mem_cons_of_mem hz))
-    exact hfin_sup B.1 B.2.1 B.2.2
+    exact hfin_sup B.val B.property.1 B.property.2
 
 /-- A distributive lattice `L` is infinitely distributive if and only if unbounded order
 convergence is order continuous on `L`. -/

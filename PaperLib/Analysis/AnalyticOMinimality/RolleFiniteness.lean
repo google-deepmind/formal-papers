@@ -766,13 +766,13 @@ private lemma isClosed_connectedComponentIn_inter_leaves {m n k : ℕ} {V : Set 
   let Z : Set (Fin m → ℝ) := {u ∈ V | ∀ j : Fin k, Ψ u ∈ L j}
   have hZ_cl : IsClosed (((↑) : V → Fin m → ℝ) ⁻¹' Z) := by
     have hEq : ((↑) : V → Fin m → ℝ) ⁻¹' Z =
-        ⋂ j : Fin k, (fun x : V ↦ (⟨Ψ x.1, hmaps j x.2⟩ : U j)) ⁻¹'
+        ⋂ j : Fin k, (fun x : V ↦ (⟨Ψ x.val, hmaps j x.property⟩ : U j)) ⁻¹'
           (((↑) : U j → Fin n → ℝ) ⁻¹' L j) := by
       ext ⟨u, hu⟩; simp [Z]
     rw [hEq]
     refine isClosed_iInter fun j ↦ ?_
-    have hcont_j : Continuous (fun x : V ↦ (⟨Ψ x.1, hmaps j x.2⟩ : U j)) :=
-      (continuousOn_iff_continuous_domRestrict.mp hΨ).subtype_mk fun x ↦ hmaps j x.2
+    have hcont_j : Continuous (fun x : V ↦ (⟨Ψ x.val, hmaps j x.property⟩ : U j)) :=
+      (continuousOn_iff_continuous_domRestrict.mp hΨ).subtype_mk fun x ↦ hmaps j x.property
     exact (hL j).2.2.1.preimage hcont_j
   by_cases hp₀ : p₀ ∈ Z
   · have hcc_cl : IsClosed (((↑) : Z → Fin m → ℝ) ⁻¹' connectedComponentIn Z p₀) := by
@@ -799,7 +799,7 @@ private lemma isClosed_connectedComponentIn_inter_leaves {m n k : ℕ} {V : Set 
         rw [hF_eq] at hmem
         exact hmem
     rw [hEq]
-    exact hZ_cl.inter (hF_cl.preimage continuous_subtype_val)
+    exact hZ_cl.inter (hF_cl.preimage continuous_subtypeVal)
   · have hEq : ((↑) : V → Fin m → ℝ) ⁻¹' connectedComponentIn Z p₀ = ∅ := by
       rw [connectedComponentIn_eq_empty hp₀, preimage_empty]
     rw [hEq]
@@ -934,10 +934,10 @@ private lemma kh_of_cells_split {D : OMinimalStructure} {m k p n : ℕ}
         hU_def hU_open ha_def ha_cd ha_nz hL hmaps
     · exact hfull τ C hτ hCA heq
   choose Nfun hNfun using hcell_bound
-  refine ⟨∑ C ∈ 𝒟A.attach, Nfun C.1 C.2, fun w ↦ ?_⟩
+  refine ⟨∑ C ∈ 𝒟A.attach, Nfun C.val C.property, fun w ↦ ?_⟩
   have hEq : {u : Fin m → ℝ | Fin.append w u ∈ A ∧ ∀ j : Fin k, Ψ (Fin.append w u) ∈ L j} =
       ⋃ C ∈ 𝒟A.attach,
-        {u : Fin m → ℝ | Fin.append w u ∈ C.1 ∧ ∀ j : Fin k, Ψ (Fin.append w u) ∈ L j} := by
+        {u : Fin m → ℝ | Fin.append w u ∈ C.val ∧ ∀ j : Fin k, Ψ (Fin.append w u) ∈ L j} := by
     ext u
     constructor
     · rintro ⟨huA, huL⟩
@@ -949,9 +949,9 @@ private lemma kh_of_cells_split {D : OMinimalStructure} {m k p n : ℕ}
         huC, huL⟩
     · intro hu
       obtain ⟨C, -, huC, huL⟩ := Set.mem_iUnion₂.mp hu
-      exact ⟨(Finset.mem_filter.mp C.2).2 huC, huL⟩
+      exact ⟨(Finset.mem_filter.mp C.property).2 huC, huL⟩
   rw [hEq]
-  exact HasBoundedComponents.biUnion_finset 𝒟A.attach fun C _ ↦ hNfun C.1 C.2 w
+  exact HasBoundedComponents.biUnion_finset 𝒟A.attach fun C _ ↦ hNfun C.val C.property w
 
 /-- Proof of `KH D m k` by strong induction on `m` and `k`. -/
 private lemma kh_all (D : OMinimalStructure) : ∀ m k, KH D m k := by
@@ -1008,10 +1008,11 @@ private lemma kh_all (D : OMinimalStructure) : ∀ m k, KH D m k := by
                 Fin s → Fin (m' + 1) → ℝ :=
               fun j ↦ b (Fin.castLE hs j) z
             let S_dep_r : Fin (k' + 1) → Set (Fin (p + (m' + 1)) → ℝ) := fun r ↦
-              {z ∈ S | gramDet (pref r.1 r.2.le z) ≠ 0 ∧ gramDet (pref (r.1 + 1) r.2 z) = 0}
+              {z ∈ S | gramDet (pref r.val r.isLt.le z) ≠ 0 ∧
+                  gramDet (pref (r.val + 1) r.isLt z) = 0}
             have hSdepr_def : ∀ r : Fin (k' + 1), D.IsDefinable (S_dep_r r) := fun r ↦ by
-              have h1 := isDefinableFun_gramDet hV_def fun j i ↦ hb_def (Fin.castLE r.2.le j) i
-              have h2 := isDefinableFun_gramDet hV_def fun j i ↦ hb_def (Fin.castLE r.2 j) i
+              have h1 := isDefinableFun_gramDet hV_def fun j i ↦ hb_def (Fin.castLE r.isLt.le j) i
+              have h2 := isDefinableFun_gramDet hV_def fun j i ↦ hb_def (Fin.castLE r.isLt j) i
               have heq1 := IsDefinable.eq_fun h1 (IsDefinableFun.const hV_def 0)
               have heq2 := IsDefinable.eq_fun h2 (IsDefinableFun.const hV_def 0)
               exact ((hS_def.inter heq1.compl).inter heq2).of_eq (by
@@ -1041,30 +1042,31 @@ private lemma kh_all (D : OMinimalStructure) : ∀ m k, KH D m k := by
               let Cw := {u : Fin (m' + 1) → ℝ | Fin.append w u ∈ C}
               let Ψw : (Fin (m' + 1) → ℝ) → Fin n → ℝ := fun u ↦ Ψ (Fin.append w u)
               let A : Set (Fin (m' + 1) → ℝ) :=
-                {u | ∀ j : Fin (k' + 1), r.1 < j.1 → Ψw u ∈ L j}
+                {u | ∀ j : Fin (k' + 1), r.val < j.val → Ψw u ∈ L j}
               let Zfull : Set (Fin (m' + 1) → ℝ) :=
                 {u ∈ Cw | ∀ j : Fin (k' + 1), Ψw u ∈ L j}
               let Zdrop : Set (Fin (m' + 1) → ℝ) :=
                 {u ∈ Cw | ∀ j : Fin k', Ψw u ∈ L' j}
               have hsub_ZD : Zfull ⊆ Zdrop := fun u ⟨huC, huL⟩ ↦ ⟨huC, fun j ↦ huL (r.succAbove j)⟩
               have hZfull_eq : Zfull =
-                  {u ∈ Cw | (∀ j : Fin r.1, Ψw u ∈ L (Fin.castLE r.2.le j)) ∧ Ψw u ∈ L r} ∩ A := by
+                  {u ∈ Cw | (∀ j : Fin r.val, Ψw u ∈ L (Fin.castLE r.isLt.le j)) ∧
+                      Ψw u ∈ L r} ∩ A := by
                 ext u; simp only [Zfull, A, mem_inter_iff, mem_ofPred_eq]
                 constructor
                 · rintro ⟨huC, huL⟩; exact ⟨⟨huC, fun j ↦ huL _, huL r⟩, fun j _ ↦ huL j⟩
                 · rintro ⟨⟨huC, hlt, heq⟩, hgt⟩
                   refine ⟨huC, fun j ↦ ?_⟩
-                  rcases lt_trichotomy j.1 r.1 with hjlt | hjeq | hjgt
-                  · exact hlt ⟨j.1, hjlt⟩
+                  rcases lt_trichotomy j.val r.val with hjlt | hjeq | hjgt
+                  · exact hlt ⟨j.val, hjlt⟩
                   · have : j = r := Fin.ext hjeq; exact this ▸ heq
                   · exact hgt j hjgt
               have hZdrop_eq : Zdrop =
-                  {u ∈ Cw | ∀ j : Fin r.1, Ψw u ∈ L (Fin.castLE r.2.le j)} ∩ A := by
+                  {u ∈ Cw | ∀ j : Fin r.val, Ψw u ∈ L (Fin.castLE r.isLt.le j)} ∩ A := by
                 ext u; simp only [Zdrop, A, L', mem_inter_iff, mem_ofPred_eq]
                 constructor
                 · rintro ⟨huC, huL⟩
                   refine ⟨⟨huC, fun j ↦ ?_⟩, fun j hj ↦ ?_⟩
-                  · have hne : Fin.castLE r.2.le j ≠ r := fun h ↦ by
+                  · have hne : Fin.castLE r.isLt.le j ≠ r := fun h ↦ by
                       have := congrArg Fin.val h; simp at this; omega
                     obtain ⟨j', hj'⟩ := Fin.exists_succAbove_eq hne; exact hj' ▸ huL j'
                   · have hne : j ≠ r := fun h ↦ by subst h; exact lt_irrefl _ hj
@@ -1073,37 +1075,38 @@ private lemma kh_all (D : OMinimalStructure) : ∀ m k, KH D m k := by
                   refine ⟨huC, fun j ↦ ?_⟩
                   have hne : r.succAbove j ≠ r := Fin.succAbove_ne r j
                   rcases lt_or_gt_of_ne (fun h ↦ hne (Fin.ext h)) with hjlt | hjgt
-                  · exact hlt ⟨(r.succAbove j).1, hjlt⟩
+                  · exact hlt ⟨(r.succAbove j).val, hjlt⟩
                   · exact hgt (r.succAbove j) hjgt
               refine (hN w).of_connectedComponentIn_eq hsub_ZD fun p₀ hp₀ ↦ ?_
               have hlin : ∀ u ∈ Cw, LinearIndependent ℝ
-                  (fun j : Fin r.1 ↦ pullbackForm Ψw (a (Fin.castLE r.2.le j)) u) := fun u hu ↦ by
-                have hpf : (fun j : Fin r.1 ↦ pullbackForm Ψw (a (Fin.castLE r.2.le j)) u) =
-                    pref r.1 r.2.le (Fin.append w u) := funext fun j ↦ by simp [pref, b, Ψw]
+                  (fun j : Fin r.val ↦ pullbackForm Ψw (a (Fin.castLE r.isLt.le j)) u) :=
+                      fun u hu ↦ by
+                have hpf : (fun j : Fin r.val ↦ pullbackForm Ψw (a (Fin.castLE r.isLt.le j)) u) =
+                    pref r.val r.isLt.le (Fin.append w u) := funext fun j ↦ by simp [pref, b, Ψw]
                 rw [hpf]
                 exact (linearIndependent_iff_gramDet_ne_zero _).mpr (hCr hu).2.1
               have hspan : ∀ u ∈ Cw, pullbackForm Ψw (a r) u ∈
-                  Submodule.span ℝ (Set.range fun j : Fin r.1 ↦
-                    pullbackForm Ψw (a (Fin.castLE r.2.le j)) u) := fun u hu ↦ by
+                  Submodule.span ℝ (Set.range fun j : Fin r.val ↦
+                    pullbackForm Ψw (a (Fin.castLE r.isLt.le j)) u) := fun u hu ↦ by
                 rw [mem_span_iff_gramDet_snoc_eq_zero (hlin u hu)]
                 have hsnoc : Fin.snoc
-                    (fun j : Fin r.1 ↦ pullbackForm Ψw (a (Fin.castLE r.2.le j)) u)
-                    (pullbackForm Ψw (a r) u) = pref (r.1 + 1) r.2 (Fin.append w u) := by
+                    (fun j : Fin r.val ↦ pullbackForm Ψw (a (Fin.castLE r.isLt.le j)) u)
+                    (pullbackForm Ψw (a r) u) = pref (r.val + 1) r.isLt (Fin.append w u) := by
                   funext j
                   refine Fin.lastCases ?_ (fun i ↦ ?_) j
                   · simp only [Fin.snoc_last, pref, b, Ψw, splitLeft_append, splitRight_append]
-                    rw [show Fin.castLE r.2 (Fin.last r.1) = r from Fin.ext rfl]
+                    rw [show Fin.castLE r.isLt (Fin.last r.val) = r from Fin.ext rfl]
                   · simp only [Fin.snoc_castSucc, pref, b, Ψw, splitLeft_append, splitRight_append]
-                    rw [show Fin.castLE r.2 i.castSucc = Fin.castLE r.2.le i from Fin.ext rfl]
+                    rw [show Fin.castLE r.isLt i.castSucc = Fin.castLE r.isLt.le i from Fin.ext rfl]
                 rw [hsnoc]
                 exact (hCr hu).2.2
-              have hp₀' : p₀ ∈ {u ∈ Cw | (∀ j : Fin r.1, Ψw u ∈ L (Fin.castLE r.2.le j)) ∧
+              have hp₀' : p₀ ∈ {u ∈ Cw | (∀ j : Fin r.val, Ψw u ∈ L (Fin.castLE r.isLt.le j)) ∧
                   Ψw u ∈ L r} ∩ A := hZfull_eq ▸ hp₀
               change connectedComponentIn Zfull p₀ = connectedComponentIn Zdrop p₀
               rw [hZfull_eq, hZdrop_eq]
               exact connectedComponentIn_inter_eq_of_mem_span_pullbackForm
                 (hC_open w) (((hΨ_cd w).of_le (by norm_num)).mono fun _ hu ↦ hCV hu)
-                (fun j ↦ hL (Fin.castLE r.2.le j)) (hU_open r)
+                (fun j ↦ hL (Fin.castLE r.isLt.le j)) (hU_open r)
                 (fun u hu ↦ hmaps r _ (hCV hu)) (ha_cd r) (ha_nz r) (hL r)
                 hlin hspan A hp₀'.1.1 hp₀'.1.2.1 hp₀'.1.2.2 hp₀'.2
             choose Nr hNr using hbound_r
@@ -1129,19 +1132,19 @@ private lemma kh_all (D : OMinimalStructure) : ∀ m k, KH D m k := by
                   subst hs0
                   exact one_ne_zero ((gramDet_fin_zero _).symm.trans hs₀_zero)
                 let r : Fin (k' + 1) := ⟨s₀ - 1, by omega⟩
-                have hr_prev : gramDet (pref r.1 r.2.le (Fin.append w u)) ≠ 0 :=
-                  fun h0 ↦ hs₀_min r.1 (by dsimp [r]; omega) ⟨r.2.le, h0⟩
-                have hr_eq : r.1 + 1 = s₀ := by dsimp [r]; omega
-                have hr_zero : gramDet (pref (r.1 + 1) r.2 (Fin.append w u)) = 0 := by
+                have hr_prev : gramDet (pref r.val r.isLt.le (Fin.append w u)) ≠ 0 :=
+                  fun h0 ↦ hs₀_min r.val (by dsimp [r]; omega) ⟨r.isLt.le, h0⟩
+                have hr_eq : r.val + 1 = s₀ := by dsimp [r]; omega
+                have hr_zero : gramDet (pref (r.val + 1) r.isLt (Fin.append w u)) = 0 := by
                   rw [← hs₀_zero]
-                  have hmat : gramMatrix (pref (r.1 + 1) r.2 (Fin.append w u)) =
+                  have hmat : gramMatrix (pref (r.val + 1) r.isLt (Fin.append w u)) =
                       Matrix.reindex (finCongr hr_eq.symm) (finCongr hr_eq.symm)
                         (gramMatrix (pref s₀ hs₀_le (Fin.append w u))) := by
                     ext a₁ b₁
                     simp only [Matrix.reindex_apply, Matrix.submatrix_apply, gramMatrix_apply, pref]
-                    have ha₁ : Fin.castLE r.2 a₁ =
+                    have ha₁ : Fin.castLE r.isLt a₁ =
                         Fin.castLE hs₀_le ((finCongr hr_eq.symm).symm a₁) := Fin.ext rfl
-                    have hb₁ : Fin.castLE r.2 b₁ =
+                    have hb₁ : Fin.castLE r.isLt b₁ =
                         Fin.castLE hs₀_le ((finCongr hr_eq.symm).symm b₁) := Fin.ext rfl
                     rw [ha₁, hb₁]
                   rw [gramDet, gramDet, hmat, Matrix.det_reindex_self]
@@ -1150,8 +1153,8 @@ private lemma kh_all (D : OMinimalStructure) : ∀ m k, KH D m k := by
                 refine ⟨⟨huS, ?_⟩, huL⟩
                 rw [← not_ne_iff, ← linearIndependent_iff_gramDet_ne_zero]
                 intro hli
-                have hli_sub : LinearIndependent ℝ (pref (r.1 + 1) r.2 (Fin.append w u)) :=
-                  hli.comp (Fin.castLE r.2) (Fin.castLE_injective r.2)
+                have hli_sub : LinearIndependent ℝ (pref (r.val + 1) r.isLt (Fin.append w u)) :=
+                  hli.comp (Fin.castLE r.isLt) (Fin.castLE_injective r.isLt)
                 exact (linearIndependent_iff_gramDet_ne_zero _).mp hli_sub hzero
             rw [hEq]
             exact HasBoundedComponents.iUnion_fin fun r ↦ hNr r w

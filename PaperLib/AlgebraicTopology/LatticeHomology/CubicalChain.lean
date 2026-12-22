@@ -4,6 +4,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Homology.HomologicalComplex
 public import TauCeti.LowDimTopology.Plumbing.Cube.Orientation
 
+import Mathlib.Data.Int.Interval
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Data.Finset.Basic
 
@@ -39,6 +40,11 @@ characteristic covectors, and quadratic Riemann–Roch plumbing weights, togethe
   `TauCeti.PlumbingCube.plumbingCubeWeight_intersectionMatrix`,
   `TauCeti.PlumbingCube.plumbingCubeWeight_intersectionMatrix_eq`: bridges to
   `TauCeti.PlumbingGraph`.
+
+## References
+
+* Itai Benjamini, Elad Tzalik, *On the Number of Shortest Paths in Graphs*, arXiv:2311.10014
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -529,17 +535,17 @@ theorem cubeChainSingle_apply_of_not_mem [DecidableEq V] (D : Set (V → ℤ)) (
 noncomputable def cubeBoundary [LinearOrder V] (D : Set (V → ℤ)) (q : ℕ) :
     CubeChain D q →ₗ[ℤ] CubeChain D (q - 1) :=
   Finsupp.linearCombination ℤ fun c ↦
-    ∑ j ∈ c.1.directions,
-      (cubeChainSingle D (q - 1) (c.1.frontFace j) (faceSign c.1.directions j) -
-        cubeChainSingle D (q - 1) (c.1.eraseDirection j) (faceSign c.1.directions j))
+    ∑ j ∈ c.val.directions,
+      (cubeChainSingle D (q - 1) (c.val.frontFace j) (faceSign c.val.directions j) -
+        cubeChainSingle D (q - 1) (c.val.eraseDirection j) (faceSign c.val.directions j))
 
 /-- Defining formula for `TauCeti.cubeBoundary`. -/
 theorem cubeBoundary_def [LinearOrder V] (D : Set (V → ℤ)) (q : ℕ) :
     cubeBoundary D q =
       Finsupp.linearCombination ℤ fun c ↦
-        ∑ j ∈ c.1.directions,
-          (cubeChainSingle D (q - 1) (c.1.frontFace j) (faceSign c.1.directions j) -
-            cubeChainSingle D (q - 1) (c.1.eraseDirection j) (faceSign c.1.directions j)) := rfl
+        ∑ j ∈ c.val.directions,
+          (cubeChainSingle D (q - 1) (c.val.frontFace j) (faceSign c.val.directions j) -
+            cubeChainSingle D (q - 1) (c.val.eraseDirection j) (faceSign c.val.directions j)) := rfl
 
 /-- Action of `TauCeti.cubeBoundary` on a single cube generator `TauCeti.cubeChainSingle`. -/
 theorem cubeBoundary_cubeChainSingle [LinearOrder V] (D : Set (V → ℤ)) (q : ℕ)

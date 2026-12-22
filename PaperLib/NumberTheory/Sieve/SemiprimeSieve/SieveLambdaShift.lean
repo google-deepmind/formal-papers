@@ -31,6 +31,11 @@ This module provides the exact algebraic identities for Sono's multidimensional 
 - `PaperLib.SemiprimeSieve.selbergTupleLambda_insertNth_one_coprime`
 - `PaperLib.SemiprimeSieve.selbergS2LinearForm_eq_nonsymm`
 - `PaperLib.SemiprimeSieve.abs_sum_piFinset_nonSqfree_le`
+
+## References
+
+* Genheng Zhao, *A note on large clusters of $E_2$-numbers*, arXiv:2609.35548 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

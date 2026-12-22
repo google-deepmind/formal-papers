@@ -1,8 +1,8 @@
 module
 
-public import Cslib.Foundations.Relation.RelatesInSteps
-public import Cslib.Foundations.Relation.Termination
 public import Mathlib.Data.ENat.Lattice
+public import Mathlib.Logic.Relation
+import Mathlib.Data.Nat.Cast.Order.Basic
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Order.CompleteLattice.Finset
 
@@ -11,19 +11,19 @@ import Mathlib.Order.CompleteLattice.Finset
 
 This module develops the general theory of derivation height and size-indexed worst-case
 complexity functions for abstract binary reduction relations `r : α → α → Prop` under
-standard Lean axioms, building on `Relation.RelatesInSteps`, `Relation.Normal`,
-`Relation.SN`, and `Relation.Terminating` from `Cslib.Foundations.Relation`.
+standard Lean axioms, using `RelatesInSteps`, `Normal`, `SN`, and `Terminating`
+defined in `PaperLib.TermRewriting`.
 
 Evaluating derivation heights and complexity functions in `ℕ∞` (`ENat`) avoids totalized
 `ℕ`-supremum collapse: unbounded derivation lengths evaluate to `⊤` rather than `0`, every
 finite derivation height `m : ℕ` is witnessed by an explicit `m`-step reduction sequence,
 and König's lemma characterizes finite derivation height on finitely branching relations by
-strong normalization `Relation.SN`.
+strong normalization `SN`.
 
 ## Main definitions
 
 * `PaperLib.TermRewriting.derivationHeight`: the supremum in `ℕ∞` of lengths `n : ℕ` of
-  reduction sequences `Relation.RelatesInSteps r a b n` starting at `a`.
+  reduction sequences `RelatesInSteps r a b n` starting at `a`.
 * `PaperLib.TermRewriting.complexity`: the worst-case derivation height `⨆` in `ℕ∞` over all
   initial states `s ∈ T` of size `size s ≤ n`.
 
@@ -32,11 +32,11 @@ strong normalization `Relation.SN`.
 * `PaperLib.TermRewriting.exists_relatesInSteps_of_derivationHeight_eq_coe`: every finite
   derivation height `(m : ℕ∞)` is attained by an explicit `m`-step reduction sequence.
 * `PaperLib.TermRewriting.derivationHeight_eq_zero_iff`: `derivationHeight r a = 0` if and
-  only if `a` is a `Relation.Normal` form.
+  only if `a` is a `Normal` form.
 * `PaperLib.TermRewriting.derivationHeight_eq_iSup_succ`: dynamic-programming Bellman
-  equation `derivationHeight r a = ⨆ b ∈ Relation.successors r a, (derivationHeight r b + 1)`.
+  equation `derivationHeight r a = ⨆ b ∈ successors r a, (derivationHeight r b + 1)`.
 * `PaperLib.TermRewriting.derivationHeight_lt_top_iff_sn`: König's lemma for finitely
-  branching reduction relations (`derivationHeight r a < ⊤ ↔ Relation.SN r a`).
+  branching reduction relations (`derivationHeight r a < ⊤ ↔ SN r a`).
 * `PaperLib.TermRewriting.terminating_of_wellFounded_measure`,
   `PaperLib.TermRewriting.derivationHeight_le_of_step_measure`, and
   `PaperLib.TermRewriting.complexity_le_of_step_measure`: termination from well-founded measures
@@ -71,15 +71,92 @@ section DerivationHeight
 
 variable {α : Type u}
 
+/-- `RelatesInSteps r a b n` holds if `b` is reachable from `a` in exactly `n` steps of `r`. -/
+inductive RelatesInSteps (r : α → α → Prop) : α → α → ℕ → Prop
+  | refl (a : α) : RelatesInSteps r a a 0
+  | tail {a : α} (b c : α) (n : ℕ) : RelatesInSteps r a b n → r b c → RelatesInSteps r a c (n + 1)
+
+namespace RelatesInSteps
+
+/-- A single `r`-step gives a 1-step derivation. -/
+theorem single {r : α → α → Prop} {a b : α} (h : r a b) : RelatesInSteps r a b 1 :=
+  .tail a b 0 (.refl a) h
+
+/-- Prepending a single `r`-step to an `n`-step derivation yields an `(n + 1)`-step derivation. -/
+theorem head {r : α → α → Prop} (a b c : α) (n : ℕ)
+    (hab : r a b) (hbc : RelatesInSteps r b c n) : RelatesInSteps r a c (n + 1) := by
+  induction hbc with
+  | refl => exact .single hab
+  | tail d e m _ hde ih => exact .tail d e (m + 1) ih hde
+
+/-- Every `(n + 1)`-step derivation splits into a first step followed by an `n`-step derivation. -/
+theorem succ' {r : α → α → Prop} {a c : α} {n : ℕ} (h : RelatesInSteps r a c (n + 1)) :
+    ∃ b, r a b ∧ RelatesInSteps r b c n := by
+  generalize hm : n + 1 = m at h
+  induction h generalizing n with
+  | refl => cases hm
+  | tail d e k h1 h2 ih =>
+    cases hm
+    cases k with
+    | zero =>
+      cases h1
+      exact ⟨e, h2, .refl e⟩
+    | succ k' =>
+      obtain ⟨b, hab, hbd⟩ := ih rfl
+      exact ⟨b, hab, .tail d e k' hbd h2⟩
+
+/-- Functorial transport of `RelatesInSteps` along a relation-preserving map. -/
+theorem map {β : Type v} {r₁ : α → α → Prop} {r₂ : β → β → Prop} {a b : α} {n : ℕ}
+    (h : RelatesInSteps r₁ a b n) (f : α → β) (hf : ∀ x y, r₁ x y → r₂ (f x) (f y)) :
+    RelatesInSteps r₂ (f a) (f b) n := by
+  induction h with
+  | refl => exact .refl (f a)
+  | tail d e k _ hde ih => exact .tail (f d) (f e) k ih (hf d e hde)
+
+/-- Any `n`-step derivation yields `Relation.ReflTransGen`. -/
+theorem reflTransGen {r : α → α → Prop} {a b : α} {n : ℕ} (h : RelatesInSteps r a b n) :
+    Relation.ReflTransGen r a b := by
+  induction h with
+  | refl => exact .refl
+  | tail _ _ _ _ h2 ih => exact .tail ih h2
+
+end RelatesInSteps
+
+/-- An element `a` is a normal form of `r` if it has no `r`-successor. -/
+@[expose]
+def Normal (r : α → α → Prop) (a : α) : Prop :=
+  ¬ ∃ b, r a b
+
+/-- The set of one-step `r`-successors of `a`. -/
+@[expose]
+def successors (r : α → α → Prop) (a : α) : Set α :=
+  { b | r a b }
+
+/-- Strong normalization at `a`: accessibility under the reverse relation `fun y x ↦ r x y`. -/
+abbrev SN (r : α → α → Prop) (a : α) : Prop :=
+  Acc (fun y x ↦ r x y) a
+
+/-- Introduction principle for `SN`. -/
+theorem SN.intro {r : α → α → Prop} {a : α} (h : ∀ b, r a b → SN r b) : SN r a :=
+  Acc.intro a h
+
+/-- Every normal form is strongly normalizing. -/
+theorem SN.of_normal {r : α → α → Prop} {a : α} (hn : Normal r a) : SN r a :=
+  Acc.intro a fun b hab ↦ False.elim (hn ⟨b, hab⟩)
+
+/-- Termination of a reduction relation `r`: well-foundedness of its reverse `fun y x ↦ r x y`. -/
+abbrev Terminating (r : α → α → Prop) : Prop :=
+  WellFounded (fun y x ↦ r x y)
+
 /-- The derivation height of an element `a : α` with respect to a reduction relation
 `r : α → α → Prop`, valued in `ℕ∞`: the supremum of all step counts `n : ℕ` for which
-there exists `b : α` with `Relation.RelatesInSteps r a b n`. -/
+there exists `b : α` with `RelatesInSteps r a b n`. -/
 noncomputable def derivationHeight (r : α → α → Prop) (a : α) : ℕ∞ :=
-  ⨆ (n : ℕ) (_ : ∃ b, Relation.RelatesInSteps r a b n), (n : ℕ∞)
+  ⨆ (n : ℕ) (_ : ∃ b, RelatesInSteps r a b n), (n : ℕ∞)
 
 /-- Any `n`-step reduction sequence from `a` to `b` witnesses `(n : ℕ∞) ≤ derivationHeight r a`. -/
 theorem le_derivationHeight_of_relatesInSteps {r : α → α → Prop} {a b : α} {n : ℕ}
-    (h : Relation.RelatesInSteps r a b n) :
+    (h : RelatesInSteps r a b n) :
     (n : ℕ∞) ≤ derivationHeight r a :=
   le_iSup₂_of_le n ⟨b, h⟩ le_rfl
 
@@ -87,14 +164,14 @@ theorem le_derivationHeight_of_relatesInSteps {r : α → α → Prop} {a b : α
 only if every `n`-step reduction sequence starting at `a` satisfies `(n : ℕ∞) ≤ k`. -/
 theorem derivationHeight_le_iff {r : α → α → Prop} {a : α} {k : ℕ∞} :
     derivationHeight r a ≤ k ↔
-      ∀ (n : ℕ) (b : α), Relation.RelatesInSteps r a b n → (n : ℕ∞) ≤ k := by
+      ∀ (n : ℕ) (b : α), RelatesInSteps r a b n → (n : ℕ∞) ≤ k := by
   simp only [derivationHeight, iSup_le_iff, forall_exists_index]
 
 /-- Every finite value `(m : ℕ∞)` of `derivationHeight r a` is attained by an explicit `m`-step
 reduction sequence starting at `a`. -/
 theorem exists_relatesInSteps_of_derivationHeight_eq_coe {r : α → α → Prop} {a : α} {m : ℕ}
     (h : derivationHeight r a = (m : ℕ∞)) :
-    ∃ b, Relation.RelatesInSteps r a b m := by
+    ∃ b, RelatesInSteps r a b m := by
   rcases eq_or_ne m 0 with rfl | hm
   · exact ⟨a, .refl a⟩
   · by_contra hnot
@@ -110,7 +187,7 @@ theorem exists_relatesInSteps_of_derivationHeight_eq_coe {r : α → α → Prop
 
 /-- If `a` is in `r`-normal form, then `derivationHeight r a = 0`. -/
 theorem derivationHeight_eq_zero_of_normal {r : α → α → Prop} {a : α}
-    (hn : Relation.Normal r a) :
+    (hn : Normal r a) :
     derivationHeight r a = 0 := by
   apply le_antisymm _ bot_le
   rw [derivationHeight_le_iff]
@@ -123,7 +200,7 @@ theorem derivationHeight_eq_zero_of_normal {r : α → α → Prop} {a : α}
 
 /-- `derivationHeight r a = 0` if and only if `a` is a normal form of `r`. -/
 theorem derivationHeight_eq_zero_iff {r : α → α → Prop} {a : α} :
-    derivationHeight r a = 0 ↔ Relation.Normal r a := by
+    derivationHeight r a = 0 ↔ Normal r a := by
   refine ⟨fun h ⟨b, hab⟩ ↦ ?_, derivationHeight_eq_zero_of_normal⟩
   have h1 : (1 : ℕ∞) ≤ derivationHeight r a :=
     le_derivationHeight_of_relatesInSteps (.single hab)
@@ -143,7 +220,7 @@ theorem add_one_le_derivationHeight_of_rel {r : α → α → Prop} {a b : α} (
       have hle : derivationHeight r b ≤ (m : ℕ∞) := by
         rw [derivationHeight_le_iff]
         intro n c hbc
-        have hstep : Relation.RelatesInSteps r a c (n + 1) := .head a b c n hab hbc
+        have hstep : RelatesInSteps r a c (n + 1) := .head a b c n hab hbc
         have h1 : ((n + 1 : ℕ) : ℕ∞) ≤ (m : ℕ∞) :=
           ha ▸ le_derivationHeight_of_relatesInSteps hstep
         exact Nat.cast_le.mpr (Nat.le_of_succ_le (Nat.cast_le.mp h1))
@@ -157,7 +234,7 @@ theorem add_one_le_derivationHeight_of_rel {r : α → α → Prop} {a b : α} (
 supremum of `derivationHeight r b + 1` over all one-step successors `b` of `a`. -/
 theorem derivationHeight_eq_iSup_succ (r : α → α → Prop) (a : α) :
     derivationHeight r a =
-      ⨆ (b : α) (_ : b ∈ Relation.successors r a), (derivationHeight r b + 1) := by
+      ⨆ (b : α) (_ : b ∈ successors r a), (derivationHeight r b + 1) := by
   apply le_antisymm
   · rw [derivationHeight_le_iff]
     intro n c hac
@@ -187,9 +264,9 @@ theorem derivationHeight_le_map {β : Type v} {r₁ : α → α → Prop} {r₂ 
   exact le_derivationHeight_of_relatesInSteps (hnb.map f hf)
 
 /-- König's lemma (forward direction): if `r` is finitely branching and `a` is strongly
-normalizing (`Relation.SN r a`), then `derivationHeight r a < ⊤`. -/
+normalizing (`SN r a`), then `derivationHeight r a < ⊤`. -/
 theorem derivationHeight_lt_top_of_sn {r : α → α → Prop}
-    (hfb : ∀ x, (Relation.successors r x).Finite) {a : α} (hsn : Relation.SN r a) :
+    (hfb : ∀ x, (successors r x).Finite) {a : α} (hsn : SN r a) :
     derivationHeight r a < ⊤ := by
   classical
   induction hsn with
@@ -197,7 +274,7 @@ theorem derivationHeight_lt_top_of_sn {r : α → α → Prop}
     rw [derivationHeight_eq_iSup_succ]
     have hfin := hfb x
     let S : Finset α := hfin.toFinset
-    have hle : (⨆ (b : α) (_ : b ∈ Relation.successors r x), (derivationHeight r b + 1)) ≤
+    have hle : (⨆ (b : α) (_ : b ∈ successors r x), (derivationHeight r b + 1)) ≤
         S.sup (fun b ↦ if r x b then derivationHeight r b + 1 else 0) := by
       refine iSup₂_le fun b hxb ↦ ?_
       have hbS : b ∈ S := hfin.mem_toFinset.mpr hxb
@@ -219,11 +296,11 @@ theorem derivationHeight_lt_top_of_sn {r : α → α → Prop}
         exact ENat.natCast_lt_top (m + 1)
     · exact ENat.natCast_lt_top 0
 
-/-- Finite derivation height implies strong normalization (`Relation.SN r a`), without any
+/-- Finite derivation height implies strong normalization (`SN r a`), without any
 branching hypothesis. -/
 theorem sn_of_derivationHeight_lt_top {r : α → α → Prop} {a : α}
     (h : derivationHeight r a < ⊤) :
-    Relation.SN r a := by
+    SN r a := by
   cases hm : derivationHeight r a with
   | top =>
     rw [hm] at h
@@ -234,9 +311,9 @@ theorem sn_of_derivationHeight_lt_top {r : α → α → Prop} {a : α}
     induction m generalizing a with
     | zero =>
       have h0 : derivationHeight r a = 0 := le_antisymm hle bot_le
-      exact Relation.SN.of_normal (derivationHeight_eq_zero_iff.mp h0)
+      exact SN.of_normal (derivationHeight_eq_zero_iff.mp h0)
     | succ k ih =>
-      refine Relation.SN.intro fun b hab ↦ ?_
+      refine SN.intro fun b hab ↦ ?_
       have hstep := (add_one_le_derivationHeight_of_rel hab).trans hle
       cases hdh : derivationHeight r b with
       | top =>
@@ -250,10 +327,10 @@ theorem sn_of_derivationHeight_lt_top {r : α → α → Prop} {a : α}
         exact Nat.cast_le.mpr hnk
 
 /-- König's lemma for finitely branching reduction relations: `derivationHeight r a < ⊤` holds
-if and only if `a` is strongly normalizing (`Relation.SN r a`). -/
+if and only if `a` is strongly normalizing (`SN r a`). -/
 theorem derivationHeight_lt_top_iff_sn {r : α → α → Prop}
-    (hfb : ∀ x, (Relation.successors r x).Finite) {a : α} :
-    derivationHeight r a < ⊤ ↔ Relation.SN r a :=
+    (hfb : ∀ x, (successors r x).Finite) {a : α} :
+    derivationHeight r a < ⊤ ↔ SN r a :=
   ⟨sn_of_derivationHeight_lt_top, derivationHeight_lt_top_of_sn hfb⟩
 
 /-- Quantitative step-measure bound: if `Φ : α → ℕ` strictly decreases along every `r`-step
@@ -272,10 +349,10 @@ theorem derivationHeight_le_of_step_measure {r : α → α → Prop} (Φ : α �
     omega
 
 /-- Embedding a reduction relation `r` into a terminating order `gt : β → β → Prop` via
-`Φ : α → β` establishes `Relation.Terminating r`. -/
+`Φ : α → β` establishes `Terminating r`. -/
 theorem terminating_of_wellFounded_measure {β : Type v} {r : α → α → Prop} {gt : β → β → Prop}
-    (hgt : Relation.Terminating gt) (Φ : α → β) (hstep : ∀ x y, r x y → gt (Φ x) (Φ y)) :
-    Relation.Terminating r :=
+    (hgt : Terminating gt) (Φ : α → β) (hstep : ∀ x y, r x y → gt (Φ x) (Φ y)) :
+    Terminating r :=
   Subrelation.wf (fun {y x} hxy ↦ hstep x y hxy) (InvImage.wf Φ hgt)
 
 end DerivationHeight
@@ -305,7 +382,7 @@ theorem complexity_le_iff {size : α → ℕ} {r : α → α → Prop} {T : Set 
 /-- Every `m`-step derivation starting from `s ∈ T` with `size s ≤ n` satisfies
 `(m : ℕ∞) ≤ complexity size r T n`. -/
 theorem le_complexity_of_relatesInSteps {size : α → ℕ} {r : α → α → Prop} {T : Set α}
-    {s t : α} {n m : ℕ} (hs : s ∈ T) (hsz : size s ≤ n) (h : Relation.RelatesInSteps r s t m) :
+    {s t : α} {n m : ℕ} (hs : s ∈ T) (hsz : size s ≤ n) (h : RelatesInSteps r s t m) :
     (m : ℕ∞) ≤ complexity size r T n :=
   (le_derivationHeight_of_relatesInSteps h).trans (derivationHeight_le_complexity hs hsz)
 
@@ -358,7 +435,7 @@ theorem complexity_le_of_step_measure {size : α → ℕ} {r : α → α → Pro
 /-- Under König's hypotheses (finitely branching `r`, every `s ∈ T` strongly normalizing, and
 finitely many `s ∈ T` of size `≤ n`), `complexity size r T n < ⊤`. -/
 theorem complexity_lt_top_of_finite {size : α → ℕ} {r : α → α → Prop} {T : Set α}
-    (hfb : ∀ x, (Relation.successors r x).Finite) (hsn : ∀ s ∈ T, Relation.SN r s)
+    (hfb : ∀ x, (successors r x).Finite) (hsn : ∀ s ∈ T, SN r s)
     {n : ℕ} (hfin : { s ∈ T | size s ≤ n }.Finite) :
     complexity size r T n < ⊤ := by
   classical
@@ -390,7 +467,7 @@ private theorem derivationHeight_pred_nat (k : ℕ) :
     derivationHeight (fun x y : ℕ ↦ x = y + 1) k = (k : ℕ∞) := by
   apply le_antisymm
   · exact derivationHeight_le_of_step_measure (fun n ↦ n) fun _ _ _ hxy ↦ by omega
-  · suffices hsteps : Relation.RelatesInSteps (fun x y : ℕ ↦ x = y + 1) k 0 k from
+  · suffices hsteps : RelatesInSteps (fun x y : ℕ ↦ x = y + 1) k 0 k from
       le_derivationHeight_of_relatesInSteps hsteps
     induction k with
     | zero => exact .refl 0
@@ -401,27 +478,27 @@ private theorem derivationHeight_pred_nat (k : ℕ) :
 yet has `derivationHeight = ⊤`. -/
 private theorem exists_sn_derivationHeight_eq_top_of_infinitelyBranching :
     ∃ (r : Option ℕ → Option ℕ → Prop),
-      Relation.SN r none ∧ derivationHeight r none = ⊤ := by
+      SN r none ∧ derivationHeight r none = ⊤ := by
   let r : Option ℕ → Option ℕ → Prop := fun x y ↦
     match x, y with
     | none, some _ => True
     | some (m + 1), some j => m = j
     | _, _ => False
-  have hsn_some : ∀ k : ℕ, Relation.SN r (some k) := by
+  have hsn_some : ∀ k : ℕ, SN r (some k) := by
     intro k
     induction k with
     | zero =>
-      refine Relation.SN.intro fun z hz ↦ ?_
+      refine SN.intro fun z hz ↦ ?_
       cases z <;> cases hz
     | succ m ih =>
-      refine Relation.SN.intro fun z hz ↦ ?_
+      refine SN.intro fun z hz ↦ ?_
       cases z with
       | none => cases hz
       | some j =>
         cases hz
         exact ih
   refine ⟨r, ?_, ?_⟩
-  · refine Relation.SN.intro fun y hy ↦ ?_
+  · refine SN.intro fun y hy ↦ ?_
     cases y with
     | none => cases hy
     | some k => exact hsn_some k
@@ -430,12 +507,12 @@ private theorem exists_sn_derivationHeight_eq_top_of_infinitelyBranching :
     cases c with
     | top => exact absurd hc (lt_irrefl ⊤)
     | coe m =>
-      have hchain : ∀ k : ℕ, Relation.RelatesInSteps r (some k) (some 0) k := by
+      have hchain : ∀ k : ℕ, RelatesInSteps r (some k) (some 0) k := by
         intro k
         induction k with
         | zero => exact .refl (some 0)
         | succ j ih => exact .head (some (j + 1)) (some j) (some 0) j rfl ih
-      have hstep : Relation.RelatesInSteps r none (some 0) (m + 1) :=
+      have hstep : RelatesInSteps r none (some 0) (m + 1) :=
         .head none (some m) (some 0) m trivial (hchain m)
       exact lt_of_lt_of_le (Nat.cast_lt.mpr (Nat.lt_succ_self m))
         (le_derivationHeight_of_relatesInSteps hstep)

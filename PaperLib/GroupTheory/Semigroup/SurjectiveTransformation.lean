@@ -60,6 +60,11 @@ This module develops two general pieces of semigroup infrastructure on canonical
   `Semigroup.surjectiveEndOp.isMinimalIdeal_nonFullFiberCard_eq_zero`,
   `Semigroup.surjectiveEndOp.kernel_eq`: non-full fibers, ideal classification, and kernel of
   $\Omega(X)$, plus concrete `[Nontrivial]` witnesses on `ℕ`.
+
+## References
+
+* Mosarof Sarkar, Shubh N. Singh, *On certain semigroups of transformations with an invariant
+  set*, arXiv:2107.00726 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -231,12 +236,12 @@ lemma surjectiveEndOp_def (X : Type*) :
 
 /-- Extensionality for elements of `Semigroup.surjectiveEndOp X`. -/
 @[ext] theorem surjectiveEndOp_ext {X : Type*} {α β : surjectiveEndOp X}
-    (h : ∀ x : X, α.1.unop x = β.1.unop x) : α = β :=
+    (h : ∀ x : X, α.val.unop x = β.val.unop x) : α = β :=
   Subtype.ext (MulOpposite.unop_injective (funext h))
 
 /-- Every element of `Semigroup.surjectiveEndOp X` has a surjective underlying self-map. -/
 theorem surjectiveEndOp.surjective {X : Type*} (α : surjectiveEndOp X) :
-    Function.Surjective α.1.unop := α.2
+    Function.Surjective α.val.unop := α.property
 
 /-- Underlying action of the identity element of `Semigroup.surjectiveEndOp X`. -/
 @[grind =] theorem surjectiveEndOp_unop_one {X : Type*} (x : X) :
@@ -244,7 +249,7 @@ theorem surjectiveEndOp.surjective {X : Type*} (α : surjectiveEndOp X) :
 
 /-- Underlying action of a product in `Semigroup.surjectiveEndOp X` in diagram order. -/
 @[grind =] theorem surjectiveEndOp_unop_mul {X : Type*} (α β : surjectiveEndOp X) (x : X) :
-    ((α * β : surjectiveEndOp X) : (Function.End X)ᵐᵒᵖ).unop x = β.1.unop (α.1.unop x) := rfl
+    ((α * β : surjectiveEndOp X) : (Function.End X)ᵐᵒᵖ).unop x = β.val.unop (α.val.unop x) := rfl
 
 /-- Constructs an element of `Semigroup.surjectiveEndOp X` from a surjective map `f : X → X`. -/
 @[expose]
@@ -258,16 +263,16 @@ lemma mkSurjectiveEndOp_def {X : Type*} (f : X → X) (hf : Function.Surjective 
 /-- Pointwise evaluation of `Semigroup.mkSurjectiveEndOp`. -/
 @[simp, grind =] theorem mkSurjectiveEndOp_unop {X : Type*} (f : X → X)
     (hf : Function.Surjective f) (x : X) :
-    (mkSurjectiveEndOp f hf).1.unop x = f x := rfl
+    (mkSurjectiveEndOp f hf).val.unop x = f x := rfl
 
 /-- An element of `Semigroup.surjectiveEndOp X` is a unit iff its underlying map is bijective. -/
 theorem isUnit_surjectiveEndOp_iff_bijective {X : Type*} {α : surjectiveEndOp X} :
-    IsUnit α ↔ Function.Bijective α.1.unop := by
+    IsUnit α ↔ Function.Bijective α.val.unop := by
   refine ⟨fun hunit ↦ ?_, fun hbij ↦ ?_⟩
   · have hu : IsUnit (α : (Function.End X)ᵐᵒᵖ) := hunit.map (surjectiveEndOp X).subtype
     rw [← MulOpposite.op_unop (α : (Function.End X)ᵐᵒᵖ)] at hu
     exact isUnit_endOp_iff_bijective.mp hu
-  · let e : X ≃ X := Equiv.ofBijective α.1.unop hbij
+  · let e : X ≃ X := Equiv.ofBijective α.val.unop hbij
     refine ⟨{ val := α
               inv := mkSurjectiveEndOp e.symm e.symm.surjective
               val_inv := surjectiveEndOp_ext e.symm_apply_apply
@@ -286,17 +291,17 @@ theorem surjectiveEndOp_eq_isUnit_submonoid_of_finite (X : Type*) [Finite X] :
 (equivalently, its underlying map is bijective). -/
 theorem isVonNeumannRegularElem_surjectiveEndOp_iff {X : Type*} {α : surjectiveEndOp X} :
     IsVonNeumannRegularElem α ↔ IsUnit α := by
-  refine ⟨fun ⟨β, hβ⟩ ↦ isUnit_surjectiveEndOp_iff_bijective.mpr ⟨fun x₁ x₂ hx ↦ ?_, α.2⟩,
+  refine ⟨fun ⟨β, hβ⟩ ↦ isUnit_surjectiveEndOp_iff_bijective.mpr ⟨fun x₁ x₂ hx ↦ ?_, α.property⟩,
     fun hu ↦ hu.isVonNeumannRegularElem⟩
-  let αf : X → X := α.1.unop
-  let βf : X → X := β.1.unop
-  have hcomp : Function.Surjective (βf ∘ αf) := β.2.comp α.2
+  let αf : X → X := α.val.unop
+  let βf : X → X := β.val.unop
+  have hcomp : Function.Surjective (βf ∘ αf) := β.property.comp α.property
   obtain ⟨z₁, hz₁⟩ := hcomp x₁
   obtain ⟨z₂, hz₂⟩ := hcomp x₂
   have h1 : αf (βf (αf z₁)) = αf z₁ :=
-    congrArg (fun γ : surjectiveEndOp X ↦ γ.1.unop z₁) hβ.eq
+    congrArg (fun γ : surjectiveEndOp X ↦ γ.val.unop z₁) hβ.eq
   have h2 : αf (βf (αf z₂)) = αf z₂ :=
-    congrArg (fun γ : surjectiveEndOp X ↦ γ.1.unop z₂) hβ.eq
+    congrArg (fun γ : surjectiveEndOp X ↦ γ.val.unop z₂) hβ.eq
   have hx₁ : βf (αf z₁) = x₁ := hz₁
   have hx₂ : βf (αf z₂) = x₂ := hz₂
   have hz : αf z₁ = αf z₂ := by
@@ -342,7 +347,8 @@ theorem isRegular_surjectiveEndOp_iff_finite {X : Type*} :
       simp only [f, hmem0, hmem1, ↓reduceDIte, hc0, hc1]
     exact Nat.zero_ne_one (ι.injective (hbij.1 h01))
   · exact isVonNeumannRegularElem_surjectiveEndOp_iff.mpr
-      (isUnit_surjectiveEndOp_iff_bijective.mpr ⟨Finite.injective_iff_surjective.mpr α.2, α.2⟩)
+      (isUnit_surjectiveEndOp_iff_bijective.mpr ⟨Finite.injective_iff_surjective.mpr α.property,
+          α.property⟩)
 
 end SurjectiveEndOp
 
@@ -423,36 +429,37 @@ private lemma nonempty_fiber_of_surjective {X : Type*} {f : X → X} (hf : Funct
 /-- **Konieczny's $\le_{\mathcal{L}}$-characterization**: in `surjectiveEndOp X`, `GreenLLE α β`
 holds iff every fiber of `α` has cardinality at least that of the corresponding fiber of `β`. -/
 theorem surjectiveEndOp_greenLLE_iff {X : Type*} {α β : surjectiveEndOp X} :
-    GreenLLE α β ↔ ∀ y : X, Cardinal.mk ↑(β.1.unop ⁻¹' {y}) ≤ Cardinal.mk ↑(α.1.unop ⁻¹' {y}) := by
+    GreenLLE α β ↔
+        ∀ y : X, Cardinal.mk ↑(β.val.unop ⁻¹' {y}) ≤ Cardinal.mk ↑(α.val.unop ⁻¹' {y}) := by
   classical
   rw [greenLLE_monoid_iff]
-  let αf : X → X := α.1.unop
-  let βf : X → X := β.1.unop
+  let αf : X → X := α.val.unop
+  let βf : X → X := β.val.unop
   refine ⟨?_, fun hcard ↦ ?_⟩
   · rintro ⟨γ, hγ⟩ y
-    let γf : X → X := γ.1.unop
+    let γf : X → X := γ.val.unop
     have hpre : αf ⁻¹' {y} = γf ⁻¹' (βf ⁻¹' {y}) := by
       ext x
       have hx : βf (γf x) = αf x :=
-        congrArg (fun η : surjectiveEndOp X ↦ η.1.unop x) hγ
+        congrArg (fun η : surjectiveEndOp X ↦ η.val.unop x) hγ
       simp only [Set.mem_preimage, Set.mem_singleton_iff, hx]
     let φ : ↑(αf ⁻¹' {y}) → ↑(βf ⁻¹' {y}) := fun ⟨x, hx⟩ ↦
       ⟨γf x, by
         have hx' : x ∈ γf ⁻¹' (βf ⁻¹' {y}) := hpre ▸ hx
         exact hx'⟩
     refine Cardinal.mk_le_of_surjective (f := φ) fun ⟨z, hz⟩ ↦ ?_
-    obtain ⟨x, rfl⟩ := γ.2 z
+    obtain ⟨x, rfl⟩ := γ.property z
     exact ⟨⟨x, hpre.symm ▸ hz⟩, rfl⟩
   · have hφ : ∀ y : X,
         ∃ φ : ↑(αf ⁻¹' {y}) → ↑(βf ⁻¹' {y}), Function.Surjective φ := fun y ↦
-      surjective_of_nonempty_of_mk_le (nonempty_fiber_of_surjective β.2 y) (hcard y)
+      surjective_of_nonempty_of_mk_le (nonempty_fiber_of_surjective β.property y) (hcard y)
     choose φ hφ_surj using hφ
-    let h : X → X := fun x ↦ (φ (αf x) ⟨x, rfl⟩).1
+    let h : X → X := fun x ↦ (φ (αf x) ⟨x, rfl⟩).val
     have hh_comp : ∀ x : X, βf (h x) = αf x := fun x ↦
-      (φ (αf x) ⟨x, rfl⟩).2
+      (φ (αf x) ⟨x, rfl⟩).property
     have hh_surj : Function.Surjective h := fun z ↦ by
       obtain ⟨⟨x, hx⟩, hxz⟩ := hφ_surj (βf z) ⟨z, rfl⟩
-      have hfn : ∀ (y : X) (hy : αf x = y), h x = (φ y ⟨x, hy⟩).1 := fun y hy ↦ by
+      have hfn : ∀ (y : X) (hy : αf x = y), h x = (φ y ⟨x, hy⟩).val := fun y hy ↦ by
         cases hy
         rfl
       exact ⟨x, (hfn (βf z) hx).trans (congrArg Subtype.val hxz)⟩
@@ -461,35 +468,36 @@ theorem surjectiveEndOp_greenLLE_iff {X : Type*} {α β : surjectiveEndOp X} :
 /-- **Konieczny ($\mathcal{L}$)**: in `surjectiveEndOp X`, `GreenL α β` holds iff `α` and `β` have
 equipotent fibers at every point of `X`. -/
 theorem surjectiveEndOp_greenL_iff {X : Type*} {α β : surjectiveEndOp X} :
-    GreenL α β ↔ ∀ y : X, Cardinal.mk ↑(α.1.unop ⁻¹' {y}) = Cardinal.mk ↑(β.1.unop ⁻¹' {y}) := by
+    GreenL α β ↔ ∀ y : X, Cardinal.mk ↑(α.val.unop ⁻¹' {y}) =
+        Cardinal.mk ↑(β.val.unop ⁻¹' {y}) := by
   rw [greenL_iff, surjectiveEndOp_greenLLE_iff, surjectiveEndOp_greenLLE_iff]
   exact ⟨fun ⟨h₁, h₂⟩ y ↦ le_antisymm (h₂ y) (h₁ y), fun h ↦ ⟨fun y ↦ (h y).ge, fun y ↦ (h y).le⟩⟩
 
 /-- **Konieczny ($\le_{\mathcal{R}}$)**: in `surjectiveEndOp X`, `GreenRLE α β` holds iff
 `Setoid.ker β.1.unop ≤ Setoid.ker α.1.unop`. -/
 theorem surjectiveEndOp_greenRLE_iff {X : Type*} {α β : surjectiveEndOp X} :
-    GreenRLE α β ↔ Setoid.ker β.1.unop ≤ Setoid.ker α.1.unop := by
+    GreenRLE α β ↔ Setoid.ker β.val.unop ≤ Setoid.ker α.val.unop := by
   rw [greenRLE_monoid_iff]
   refine ⟨fun ⟨γ, hγ⟩ x y hxy ↦ ?_, fun hker ↦ ?_⟩
-  · have hx : γ.1.unop (β.1.unop x) = α.1.unop x :=
-      congrArg (fun η : surjectiveEndOp X ↦ η.1.unop x) hγ
-    have hy : γ.1.unop (β.1.unop y) = α.1.unop y :=
-      congrArg (fun η : surjectiveEndOp X ↦ η.1.unop y) hγ
-    change α.1.unop x = α.1.unop y
-    rw [← hx, ← hy, show β.1.unop x = β.1.unop y from hxy]
+  · have hx : γ.val.unop (β.val.unop x) = α.val.unop x :=
+      congrArg (fun η : surjectiveEndOp X ↦ η.val.unop x) hγ
+    have hy : γ.val.unop (β.val.unop y) = α.val.unop y :=
+      congrArg (fun η : surjectiveEndOp X ↦ η.val.unop y) hγ
+    change α.val.unop x = α.val.unop y
+    rw [← hx, ← hy, show β.val.unop x = β.val.unop y from hxy]
   · obtain ⟨u, hu⟩ := greenRLE_monoid_iff.mp
-      (endOp_greenRLE_iff_ker_le.mpr (show Setoid.ker β.1.unop ≤ Setoid.ker α.1.unop from hker))
+      (endOp_greenRLE_iff_ker_le.mpr (show Setoid.ker β.val.unop ≤ Setoid.ker α.val.unop from hker))
     have hu_surj : Function.Surjective u.unop := fun y ↦ by
-      obtain ⟨x, hx⟩ := α.2 y
-      have hcomp : u.unop (β.1.unop x) = α.1.unop x :=
+      obtain ⟨x, hx⟩ := α.property y
+      have hcomp : u.unop (β.val.unop x) = α.val.unop x :=
         congrArg (fun γ : (Function.End X)ᵐᵒᵖ ↦ γ.unop x) hu
-      exact ⟨β.1.unop x, hcomp.trans hx⟩
+      exact ⟨β.val.unop x, hcomp.trans hx⟩
     refine ⟨⟨u, hu_surj⟩, Subtype.ext hu⟩
 
 /-- **Konieczny ($\mathcal{R}$)**: in `surjectiveEndOp X`, `GreenR α β` holds iff
 `Setoid.ker α.1.unop = Setoid.ker β.1.unop`. -/
 theorem surjectiveEndOp_greenR_iff {X : Type*} {α β : surjectiveEndOp X} :
-    GreenR α β ↔ Setoid.ker α.1.unop = Setoid.ker β.1.unop := by
+    GreenR α β ↔ Setoid.ker α.val.unop = Setoid.ker β.val.unop := by
   rw [greenR_iff, surjectiveEndOp_greenRLE_iff, surjectiveEndOp_greenRLE_iff, le_antisymm_iff,
     and_comm]
 
@@ -497,8 +505,8 @@ theorem surjectiveEndOp_greenR_iff {X : Type*} {α β : surjectiveEndOp X} :
 equipotent fibers at every point and equal kernels. -/
 theorem surjectiveEndOp_greenH_iff {X : Type*} {α β : surjectiveEndOp X} :
     GreenH α β ↔
-      (∀ y : X, Cardinal.mk ↑(α.1.unop ⁻¹' {y}) = Cardinal.mk ↑(β.1.unop ⁻¹' {y})) ∧
-        Setoid.ker α.1.unop = Setoid.ker β.1.unop := by
+      (∀ y : X, Cardinal.mk ↑(α.val.unop ⁻¹' {y}) = Cardinal.mk ↑(β.val.unop ⁻¹' {y})) ∧
+        Setoid.ker α.val.unop = Setoid.ker β.val.unop := by
   rw [greenH_iff, surjectiveEndOp_greenL_iff, surjectiveEndOp_greenR_iff]
 
 /-- **Konieczny's $\mathcal{D}$-characterization**: in `surjectiveEndOp X`, `GreenD α β` holds iff
@@ -506,44 +514,49 @@ there exists a permutation `π : Equiv.Perm X` matching fiber cardinalities of `
 theorem surjectiveEndOp_greenD_iff {X : Type*} {α β : surjectiveEndOp X} :
     GreenD α β ↔
       ∃ π : Equiv.Perm X,
-        ∀ y : X, Cardinal.mk ↑(α.1.unop ⁻¹' {y}) = Cardinal.mk ↑(β.1.unop ⁻¹' {π y}) := by
+        ∀ y : X, Cardinal.mk ↑(α.val.unop ⁻¹' {y}) = Cardinal.mk ↑(β.val.unop ⁻¹' {π y}) := by
   classical
-  let βf : X → X := β.1.unop
+  let βf : X → X := β.val.unop
   refine ⟨?_, ?_⟩
   · rintro ⟨γ, hL, hR⟩
-    let γf : X → X := γ.1.unop
+    let γf : X → X := γ.val.unop
     have hker : Setoid.ker γf = Setoid.ker βf := surjectiveEndOp_greenR_iff.mp hR
-    let toF : X → X := fun y ↦ βf (Classical.choose (γ.2 y))
-    let invF : X → X := fun z ↦ γf (Classical.choose (β.2 z))
+    let toF : X → X := fun y ↦ βf (Classical.choose (γ.property y))
+    let invF : X → X := fun z ↦ γf (Classical.choose (β.property z))
     have hleft : ∀ y : X, invF (toF y) = y := fun y ↦ by
-      have h1 : βf (Classical.choose (β.2 (toF y))) = βf (Classical.choose (γ.2 y)) :=
-        Classical.choose_spec (β.2 (toF y))
-      have hker1 : Setoid.ker βf (Classical.choose (β.2 (toF y))) (Classical.choose (γ.2 y)) := h1
-      have hker2 : Setoid.ker γf (Classical.choose (β.2 (toF y))) (Classical.choose (γ.2 y)) :=
+      have h1 : βf (Classical.choose (β.property (toF y))) = βf (Classical.choose (γ.property y)) :=
+        Classical.choose_spec (β.property (toF y))
+      have hker1 : Setoid.ker βf (Classical.choose (β.property (toF y))) (Classical.choose
+          (γ.property y)) := h1
+      have hker2 : Setoid.ker γf (Classical.choose (β.property (toF y))) (Classical.choose
+          (γ.property y)) :=
         hker ▸ hker1
-      exact hker2.trans (Classical.choose_spec (γ.2 y))
+      exact hker2.trans (Classical.choose_spec (γ.property y))
     have hright : ∀ z : X, toF (invF z) = z := fun z ↦ by
-      have h1 : γf (Classical.choose (γ.2 (invF z))) = γf (Classical.choose (β.2 z)) :=
-        Classical.choose_spec (γ.2 (invF z))
-      have hker1 : Setoid.ker γf (Classical.choose (γ.2 (invF z))) (Classical.choose (β.2 z)) := h1
-      have hker2 : Setoid.ker βf (Classical.choose (γ.2 (invF z))) (Classical.choose (β.2 z)) :=
+      have h1 : γf (Classical.choose (γ.property (invF z))) =
+          γf (Classical.choose (β.property z)) :=
+        Classical.choose_spec (γ.property (invF z))
+      have hker1 : Setoid.ker γf (Classical.choose (γ.property (invF z))) (Classical.choose
+          (β.property z)) := h1
+      have hker2 : Setoid.ker βf (Classical.choose (γ.property (invF z))) (Classical.choose
+          (β.property z)) :=
         hker.symm ▸ hker1
-      exact hker2.trans (Classical.choose_spec (β.2 z))
+      exact hker2.trans (Classical.choose_spec (β.property z))
     let π : Equiv.Perm X := ⟨toF, invF, hleft, hright⟩
     refine ⟨π, fun y ↦ (surjectiveEndOp_greenL_iff.mp hL y).trans (congrArg Cardinal.mk ?_)⟩
     have hpre : γf ⁻¹' {y} = βf ⁻¹' {π y} := by
       ext x
       simp only [Set.mem_preimage, Set.mem_singleton_iff]
       refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-      · exact (Setoid.ext_iff.mp hker x (Classical.choose (γ.2 y))).mp
-          (hx.trans (Classical.choose_spec (γ.2 y)).symm)
-      · exact ((Setoid.ext_iff.mp hker x (Classical.choose (γ.2 y))).mpr hx).trans
-          (Classical.choose_spec (γ.2 y))
+      · exact (Setoid.ext_iff.mp hker x (Classical.choose (γ.property y))).mp
+          (hx.trans (Classical.choose_spec (γ.property y)).symm)
+      · exact ((Setoid.ext_iff.mp hker x (Classical.choose (γ.property y))).mpr hx).trans
+          (Classical.choose_spec (γ.property y))
     rw [hpre]
   · rintro ⟨π, hπ⟩
-    let γ : surjectiveEndOp X := mkSurjectiveEndOp (π.symm ∘ βf) (π.symm.surjective.comp β.2)
+    let γ : surjectiveEndOp X := mkSurjectiveEndOp (π.symm ∘ βf) (π.symm.surjective.comp β.property)
     refine ⟨γ, surjectiveEndOp_greenL_iff.mpr fun y ↦ ?_, surjectiveEndOp_greenR_iff.mpr ?_⟩
-    · have hpre : γ.1.unop ⁻¹' {y} = βf ⁻¹' {π y} := by
+    · have hpre : γ.val.unop ⁻¹' {y} = βf ⁻¹' {π y} := by
         ext x
         change π.symm (βf x) = y ↔ βf x = π y
         exact Equiv.symm_apply_eq π
@@ -554,31 +567,31 @@ theorem surjectiveEndOp_greenD_iff {X : Type*} {α β : surjectiveEndOp X} :
       exact π.symm.injective.eq_iff
 
 private lemma card_fiber_of_comp_surjective {X : Type*} (γ : surjectiveEndOp X) (s : Set X) :
-    Cardinal.mk s ≤ Cardinal.mk ↑(γ.1.unop ⁻¹' s) := by
-  let γf : X → X := γ.1.unop
+    Cardinal.mk s ≤ Cardinal.mk ↑(γ.val.unop ⁻¹' s) := by
+  let γf : X → X := γ.val.unop
   let φ : ↑(γf ⁻¹' s) → s := fun ⟨x, hx⟩ ↦ ⟨γf x, hx⟩
   refine Cardinal.mk_le_of_surjective (f := φ) fun ⟨y, hy⟩ ↦ ?_
-  obtain ⟨x, hx⟩ := γ.2 y
+  obtain ⟨x, hx⟩ := γ.property y
   have hx' : γf x = y := hx
   exact ⟨⟨x, (hx'.symm ▸ hy : γf x ∈ s)⟩, Subtype.ext hx'⟩
 
 private lemma card_preimage_singleton_sum {X : Type*} (β : X → X) (S : Set X) :
-    Cardinal.mk ↑(β ⁻¹' S) = Cardinal.sum (fun w : S ↦ Cardinal.mk ↑(β ⁻¹' {w.1})) := by
-  have hdisj : Pairwise (fun w₁ w₂ : S ↦ Disjoint (β ⁻¹' {w₁.1}) (β ⁻¹' {w₂.1})) :=
+    Cardinal.mk ↑(β ⁻¹' S) = Cardinal.sum (fun w : S ↦ Cardinal.mk ↑(β ⁻¹' {w.val})) := by
+  have hdisj : Pairwise (fun w₁ w₂ : S ↦ Disjoint (β ⁻¹' {w₁.val}) (β ⁻¹' {w₂.val})) :=
     fun w₁ w₂ hne ↦ Set.disjoint_left.mpr fun x h₁ h₂ ↦ hne (Subtype.ext (h₁.symm.trans h₂))
-  have hunion : (⋃ w : S, β ⁻¹' {w.1}) = β ⁻¹' S := by
+  have hunion : (⋃ w : S, β ⁻¹' {w.val}) = β ⁻¹' S := by
     ext x
     simp only [Set.mem_iUnion, Set.mem_preimage, Set.mem_singleton_iff, Subtype.exists]
     exact ⟨fun ⟨_, ha, h⟩ ↦ h ▸ ha, fun hx ↦ ⟨β x, hx, rfl⟩⟩
   rw [← hunion, Cardinal.mk_iUnion_eq_sum_mk hdisj]
 
 private lemma cardinal_sum_singleton {X : Type*} (f : X → Cardinal) (y : X) :
-    Cardinal.sum (fun w : ({y} : Set X) ↦ f w.1) = f y := by
-  have h1 : Cardinal.sum (fun w : ({y} : Set X) ↦ f w.1) =
-      Cardinal.mk (Σ w : ({y} : Set X), Quotient.out (f w.1)) := by
+    Cardinal.sum (fun w : ({y} : Set X) ↦ f w.val) = f y := by
+  have h1 : Cardinal.sum (fun w : ({y} : Set X) ↦ f w.val) =
+      Cardinal.mk (Σ w : ({y} : Set X), Quotient.out (f w.val)) := by
     rw [Cardinal.mk_sigma]
-    exact congrArg Cardinal.sum (funext fun w ↦ (Cardinal.mk_out (f w.1)).symm)
-  let eqv : (Σ w : ({y} : Set X), Quotient.out (f w.1)) ≃ Quotient.out (f y) :=
+    exact congrArg Cardinal.sum (funext fun w ↦ (Cardinal.mk_out (f w.val)).symm)
+  let eqv : (Σ w : ({y} : Set X), Quotient.out (f w.val)) ≃ Quotient.out (f y) :=
     { toFun := fun ⟨⟨w, hw⟩, z⟩ ↦ (Set.mem_singleton_iff.mp hw) ▸ z
       invFun := fun z ↦ ⟨⟨y, rfl⟩, z⟩
       left_inv := fun ⟨⟨w, hw⟩, z⟩ ↦ by
@@ -593,23 +606,23 @@ holds iff there is an $X$-indexed partition `P` of $X$ such that for all `y : X`
 theorem surjectiveEndOp_greenJLE_iff {X : Type*} {α β : surjectiveEndOp X} :
     GreenJLE α β ↔
       ∃ P : X → Set X, IsIndexedPartition P ∧
-        ∀ y : X, Cardinal.sum (fun w : P y ↦ Cardinal.mk ↑(β.1.unop ⁻¹' {w.1})) ≤
-          Cardinal.mk ↑(α.1.unop ⁻¹' {y}) := by
+        ∀ y : X, Cardinal.sum (fun w : P y ↦ Cardinal.mk ↑(β.val.unop ⁻¹' {w.val})) ≤
+          Cardinal.mk ↑(α.val.unop ⁻¹' {y}) := by
   rw [greenJLE_monoid_iff]
-  let αf : X → X := α.1.unop
-  let βf : X → X := β.1.unop
+  let αf : X → X := α.val.unop
+  let βf : X → X := β.val.unop
   refine ⟨?_, ?_⟩
   · rintro ⟨γ, δ, hcomp⟩
-    let γf : X → X := γ.1.unop
-    let δf : X → X := δ.1.unop
-    refine ⟨fun y ↦ δf ⁻¹' {y}, isIndexedPartition_preimage_of_surjective δ.2, fun y ↦ ?_⟩
+    let γf : X → X := γ.val.unop
+    let δf : X → X := δ.val.unop
+    refine ⟨fun y ↦ δf ⁻¹' {y}, isIndexedPartition_preimage_of_surjective δ.property, fun y ↦ ?_⟩
     have hpre : αf ⁻¹' {y} = γf ⁻¹' (βf ⁻¹' (δf ⁻¹' {y})) := by
       ext x
       have hx : δf (βf (γf x)) = αf x :=
-        congrArg (fun η : surjectiveEndOp X ↦ η.1.unop x) hcomp
+        congrArg (fun η : surjectiveEndOp X ↦ η.val.unop x) hcomp
       change αf x = y ↔ δf (βf (γf x)) = y
       rw [hx]
-    change Cardinal.sum (fun w : (δf ⁻¹' {y}) ↦ Cardinal.mk ↑(βf ⁻¹' {w.1})) ≤
+    change Cardinal.sum (fun w : (δf ⁻¹' {y}) ↦ Cardinal.mk ↑(βf ⁻¹' {w.val})) ≤
       Cardinal.mk ↑(αf ⁻¹' {y})
     rw [hpre, ← card_preimage_singleton_sum βf (δf ⁻¹' {y})]
     exact card_fiber_of_comp_surjective γ (βf ⁻¹' (δf ⁻¹' {y}))
@@ -617,11 +630,11 @@ theorem surjectiveEndOp_greenJLE_iff {X : Type*} {α β : surjectiveEndOp X} :
     obtain ⟨δ_fun, hδ_surj, hδ_pre⟩ := hP.surjective_selector
     let δ : surjectiveEndOp X := mkSurjectiveEndOp δ_fun hδ_surj
     have hle : GreenLLE α (β * δ) := surjectiveEndOp_greenLLE_iff.mpr fun y ↦ by
-      have hpre : ((β * δ : surjectiveEndOp X).1.unop : X → X) ⁻¹' {y} = βf ⁻¹' (P y) := by
+      have hpre : ((β * δ : surjectiveEndOp X).val.unop : X → X) ⁻¹' {y} = βf ⁻¹' (P y) := by
         ext x
         change δ_fun (βf x) = y ↔ βf x ∈ P y
         rw [← hδ_pre y, Set.mem_preimage, Set.mem_singleton_iff]
-      change Cardinal.mk ↑(((β * δ : surjectiveEndOp X).1.unop : X → X) ⁻¹' {y}) ≤
+      change Cardinal.mk ↑(((β * δ : surjectiveEndOp X).val.unop : X → X) ⁻¹' {y}) ≤
         Cardinal.mk ↑(αf ⁻¹' {y})
       rw [hpre, card_preimage_singleton_sum βf (P y)]
       exact hsum y
@@ -633,11 +646,11 @@ $X$-indexed partitions `P` and `Q` satisfying both fiber-sum inequalities. -/
 theorem surjectiveEndOp_greenJ_iff {X : Type*} {α β : surjectiveEndOp X} :
     GreenJ α β ↔
       (∃ P : X → Set X, IsIndexedPartition P ∧
-        ∀ y : X, Cardinal.sum (fun w : P y ↦ Cardinal.mk ↑(β.1.unop ⁻¹' {w.1})) ≤
-          Cardinal.mk ↑(α.1.unop ⁻¹' {y})) ∧
+        ∀ y : X, Cardinal.sum (fun w : P y ↦ Cardinal.mk ↑(β.val.unop ⁻¹' {w.val})) ≤
+          Cardinal.mk ↑(α.val.unop ⁻¹' {y})) ∧
       (∃ Q : X → Set X, IsIndexedPartition Q ∧
-        ∀ y : X, Cardinal.sum (fun w : Q y ↦ Cardinal.mk ↑(α.1.unop ⁻¹' {w.1})) ≤
-          Cardinal.mk ↑(β.1.unop ⁻¹' {y})) := by
+        ∀ y : X, Cardinal.sum (fun w : Q y ↦ Cardinal.mk ↑(α.val.unop ⁻¹' {w.val})) ≤
+          Cardinal.mk ↑(β.val.unop ⁻¹' {y})) := by
   rw [greenJ_iff, surjectiveEndOp_greenJLE_iff, surjectiveEndOp_greenJLE_iff]
 
 /-- Helper splitting an infinite type $Y$ into three sets $A, B, C$ each of cardinality `#Y`. -/
@@ -660,14 +673,14 @@ private lemma infinite_split_three {Y : Type*} [Infinite Y] :
     exact absurd (h0.symm.trans h1) (by decide)
   have eA : Y ≃ A :=
     { toFun := fun y ↦ ⟨e.symm (y, ⟨0⟩), by simp [A]⟩
-      invFun := fun y ↦ (e y.1).1
+      invFun := fun y ↦ (e y.val).1
       left_inv := fun y ↦ by simp
       right_inv := fun ⟨y, hy⟩ ↦ Subtype.ext (by
         have hy' : (e y).2 = ⟨0⟩ := congrArg ULift.up hy
         simpa only [← hy'] using e.symm_apply_apply y) }
   have eB : Y ≃ B :=
     { toFun := fun y ↦ ⟨e.symm (y, ⟨1⟩), by simp [B]⟩
-      invFun := fun y ↦ (e y.1).1
+      invFun := fun y ↦ (e y.val).1
       left_inv := fun y ↦ by simp
       right_inv := fun ⟨y, hy⟩ ↦ Subtype.ext (by
         have hy' : (e y).2 = ⟨1⟩ := congrArg ULift.up hy
@@ -677,7 +690,7 @@ private lemma infinite_split_three {Y : Type*} [Infinite Y] :
         simp only [Set.mem_compl_iff, Set.mem_union, A, B, Set.mem_ofPred_eq,
           Equiv.apply_symm_apply]
         decide⟩
-      invFun := fun y ↦ (e y.1).1
+      invFun := fun y ↦ (e y.val).1
       left_inv := fun y ↦ by simp
       right_inv := fun ⟨y, hy⟩ ↦ Subtype.ext (by
         have hy' : (e y).2 = ⟨2⟩ := by
@@ -704,35 +717,35 @@ theorem exists_greenJ_and_not_greenD_surjectiveEndOp {X : Type*} [Infinite X] :
   obtain ⟨epq⟩ := Cardinal.eq.mp hCpq_card
   obtain ⟨ep⟩ := Cardinal.eq.mp hCp_card
   let fFun : X → X := fun x ↦
-    if x ∈ A then p else if x ∈ B then q else if hC : x ∈ (A ∪ B)ᶜ then (epq ⟨x, hC⟩).1 else p
+    if x ∈ A then p else if x ∈ B then q else if hC : x ∈ (A ∪ B)ᶜ then (epq ⟨x, hC⟩).val else p
   let gFun : X → X := fun x ↦
-    if x ∈ A ∪ B then p else if hC : x ∈ (A ∪ B)ᶜ then (ep ⟨x, hC⟩).1 else p
+    if x ∈ A ∪ B then p else if hC : x ∈ (A ∪ B)ᶜ then (ep ⟨x, hC⟩).val else p
   have hf_surj : Function.Surjective fFun := fun y ↦ by
     by_cases hyp : y = p
     · subst hyp
       refine ⟨eA y, ?_⟩
-      simp only [fFun, (eA y).2, ↓reduceIte]
+      simp only [fFun, (eA y).property, ↓reduceIte]
     · by_cases hyq : y = q
       · subst hyq
         refine ⟨eB y, ?_⟩
-        have hnotA : (eB y).1 ∉ A := Set.disjoint_right.mp hAB (eB y).2
-        simp only [fFun, hnotA, ↓reduceIte, (eB y).2]
+        have hnotA : (eB y).val ∉ A := Set.disjoint_right.mp hAB (eB y).property
+        simp only [fFun, hnotA, ↓reduceIte, (eB y).property]
       · have hyc : y ∈ ({p, q}ᶜ : Set X) := by simp [hyp, hyq]
-        refine ⟨(epq.symm ⟨y, hyc⟩).1, ?_⟩
-        have hmem : (epq.symm ⟨y, hyc⟩).1 ∈ (A ∪ B)ᶜ := (epq.symm ⟨y, hyc⟩).2
-        have hnotA : (epq.symm ⟨y, hyc⟩).1 ∉ A := fun hA ↦ hmem (Or.inl hA)
-        have hnotB : (epq.symm ⟨y, hyc⟩).1 ∉ B := fun hB ↦ hmem (Or.inr hB)
+        refine ⟨(epq.symm ⟨y, hyc⟩).val, ?_⟩
+        have hmem : (epq.symm ⟨y, hyc⟩).val ∈ (A ∪ B)ᶜ := (epq.symm ⟨y, hyc⟩).property
+        have hnotA : (epq.symm ⟨y, hyc⟩).val ∉ A := fun hA ↦ hmem (Or.inl hA)
+        have hnotB : (epq.symm ⟨y, hyc⟩).val ∉ B := fun hB ↦ hmem (Or.inr hB)
         simp only [fFun, hnotA, hnotB, ↓reduceIte, dite_eq_left hmem, Subtype.coe_eta,
           Equiv.apply_symm_apply]
   have hg_surj : Function.Surjective gFun := fun y ↦ by
     by_cases hyp : y = p
     · subst hyp
       refine ⟨eA y, ?_⟩
-      simp only [gFun, Set.mem_union, (eA y).2, true_or, ↓reduceIte]
+      simp only [gFun, Set.mem_union, (eA y).property, true_or, ↓reduceIte]
     · have hyc : y ∈ ({p}ᶜ : Set X) := by simp [hyp]
-      refine ⟨(ep.symm ⟨y, hyc⟩).1, ?_⟩
-      have hmem : (ep.symm ⟨y, hyc⟩).1 ∈ (A ∪ B)ᶜ := (ep.symm ⟨y, hyc⟩).2
-      have hnotAB : (ep.symm ⟨y, hyc⟩).1 ∉ A ∪ B := hmem
+      refine ⟨(ep.symm ⟨y, hyc⟩).val, ?_⟩
+      have hmem : (ep.symm ⟨y, hyc⟩).val ∈ (A ∪ B)ᶜ := (ep.symm ⟨y, hyc⟩).property
+      have hnotAB : (ep.symm ⟨y, hyc⟩).val ∉ A ∪ B := hmem
       simp only [gFun, hnotAB, ↓reduceIte, dite_eq_left hmem, Subtype.coe_eta,
         Equiv.apply_symm_apply]
   let α : surjectiveEndOp X := mkSurjectiveEndOp fFun hf_surj
@@ -745,7 +758,7 @@ theorem exists_greenJ_and_not_greenD_surjectiveEndOp {X : Type*} [Infinite X] :
     · by_cases hxB : x ∈ B
       · simp [hxA, hxB, hpq.symm]
       · have hxC : x ∈ (A ∪ B)ᶜ := fun h ↦ h.elim hxA hxB
-        have hnp : (epq ⟨x, hxC⟩).1 ≠ p := fun hp ↦ (epq ⟨x, hxC⟩).2 (Or.inl hp)
+        have hnp : (epq ⟨x, hxC⟩).val ≠ p := fun hp ↦ (epq ⟨x, hxC⟩).property (Or.inl hp)
         simp [hxA, hxB, hnp]
   have hf_pre_q : fFun ⁻¹' {q} = B := by
     ext x
@@ -756,29 +769,29 @@ theorem exists_greenJ_and_not_greenD_surjectiveEndOp {X : Type*} [Infinite X] :
     · by_cases hxB : x ∈ B
       · simp [hxA, hxB]
       · have hxC : x ∈ (A ∪ B)ᶜ := fun h ↦ h.elim hxA hxB
-        have hnq : (epq ⟨x, hxC⟩).1 ≠ q := fun hq ↦ (epq ⟨x, hxC⟩).2 (Or.inr hq)
+        have hnq : (epq ⟨x, hxC⟩).val ≠ q := fun hq ↦ (epq ⟨x, hxC⟩).property (Or.inr hq)
         simp [hxA, hxB, hnq]
   have hf_pre_other : ∀ y : X, y ≠ p → y ≠ q → ∃ x : X, fFun ⁻¹' {y} = {x} := fun y hyp hyq ↦ by
     have hyc : y ∈ ({p, q}ᶜ : Set X) := by simp [hyp, hyq]
     let x₀ := epq.symm ⟨y, hyc⟩
-    refine ⟨x₀.1, Set.ext fun x ↦ ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩⟩
+    refine ⟨x₀.val, Set.ext fun x ↦ ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩⟩
     · simp only [Set.mem_preimage, Set.mem_singleton_iff] at hx ⊢
       by_cases hxA : x ∈ A
       · simp only [fFun, hxA, ↓reduceIte] at hx; exact (hyp hx.symm).elim
       · by_cases hxB : x ∈ B
         · simp only [fFun, hxA, hxB, ↓reduceIte] at hx; exact (hyq hx.symm).elim
         · have hxC : x ∈ (A ∪ B)ᶜ := fun h ↦ h.elim hxA hxB
-          have hfeq : fFun x = (epq ⟨x, hxC⟩).1 := by
+          have hfeq : fFun x = (epq ⟨x, hxC⟩).val := by
             simp only [fFun, hxA, hxB, ↓reduceIte, dite_eq_left hxC]
-          have heq' : (epq ⟨x, hxC⟩).1 = (epq x₀).1 := by
+          have heq' : (epq ⟨x, hxC⟩).val = (epq x₀).val := by
             rw [← hfeq, hx]
             simp [x₀]
           have : (⟨x, hxC⟩ : ↑((A ∪ B)ᶜ : Set X)) = x₀ := epq.injective (Subtype.ext heq')
           exact congrArg Subtype.val this
     · rw [Set.mem_singleton_iff.mp hx]
-      have hmem : x₀.1 ∈ (A ∪ B)ᶜ := x₀.2
-      have hnotA : x₀.1 ∉ A := fun hA ↦ hmem (Or.inl hA)
-      have hnotB : x₀.1 ∉ B := fun hB ↦ hmem (Or.inr hB)
+      have hmem : x₀.val ∈ (A ∪ B)ᶜ := x₀.property
+      have hnotA : x₀.val ∉ A := fun hA ↦ hmem (Or.inl hA)
+      have hnotB : x₀.val ∉ B := fun hB ↦ hmem (Or.inr hB)
       simp only [Set.mem_preimage, Set.mem_singleton_iff, fFun, hnotA, hnotB, ↓reduceIte,
         dite_eq_left hmem, Subtype.coe_eta, Equiv.apply_symm_apply, x₀]
   have hg_pre_p : gFun ⁻¹' {p} = A ∪ B := by
@@ -788,46 +801,46 @@ theorem exists_greenJ_and_not_greenD_surjectiveEndOp {X : Type*} [Infinite X] :
     · have hgx : gFun x = p := by simp only [gFun, hxAB, ↓reduceIte]
       simp [hgx, hxAB]
     · have hxC : x ∈ (A ∪ B)ᶜ := hxAB
-      have hgx : gFun x = (ep ⟨x, hxC⟩).1 := by
+      have hgx : gFun x = (ep ⟨x, hxC⟩).val := by
         simp only [gFun, hxAB, ↓reduceIte, dite_eq_left hxC]
-      have hnp : (ep ⟨x, hxC⟩).1 ≠ p := fun hp ↦ (ep ⟨x, hxC⟩).2 hp
+      have hnp : (ep ⟨x, hxC⟩).val ≠ p := fun hp ↦ (ep ⟨x, hxC⟩).property hp
       rw [hgx]
       exact ⟨fun h ↦ (hnp h).elim, fun h ↦ (hxAB h).elim⟩
   have hg_pre_other : ∀ y : X, y ≠ p → ∃ x : X, gFun ⁻¹' {y} = {x} := fun y hyp ↦ by
     have hyc : y ∈ ({p}ᶜ : Set X) := by simp [hyp]
     let x₀ := ep.symm ⟨y, hyc⟩
-    refine ⟨x₀.1, Set.ext fun x ↦ ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩⟩
+    refine ⟨x₀.val, Set.ext fun x ↦ ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩⟩
     · simp only [Set.mem_preimage, Set.mem_singleton_iff] at hx ⊢
       by_cases hxAB : x ∈ A ∪ B
       · simp only [gFun, hxAB, ↓reduceIte] at hx; exact (hyp hx.symm).elim
       · have hxC : x ∈ (A ∪ B)ᶜ := hxAB
-        have hgeq : gFun x = (ep ⟨x, hxC⟩).1 := by
+        have hgeq : gFun x = (ep ⟨x, hxC⟩).val := by
           simp only [gFun, hxAB, ↓reduceIte, dite_eq_left hxC]
-        have heq' : (ep ⟨x, hxC⟩).1 = (ep x₀).1 := by
+        have heq' : (ep ⟨x, hxC⟩).val = (ep x₀).val := by
           rw [← hgeq, hx]
           simp [x₀]
         have : (⟨x, hxC⟩ : ↑((A ∪ B)ᶜ : Set X)) = x₀ := ep.injective (Subtype.ext heq')
         exact congrArg Subtype.val this
     · rw [Set.mem_singleton_iff.mp hx]
-      have hmem : x₀.1 ∈ (A ∪ B)ᶜ := x₀.2
-      have hnotAB : x₀.1 ∉ A ∪ B := hmem
+      have hmem : x₀.val ∈ (A ∪ B)ᶜ := x₀.property
+      have hnotAB : x₀.val ∉ A ∪ B := hmem
       simp only [Set.mem_preimage, Set.mem_singleton_iff, gFun, hnotAB, ↓reduceIte,
         dite_eq_left hmem, Subtype.coe_eta, Equiv.apply_symm_apply, x₀]
-  have hα_card_p : Cardinal.mk ↑(α.1.unop ⁻¹' {p}) = Cardinal.mk X := by
+  have hα_card_p : Cardinal.mk ↑(α.val.unop ⁻¹' {p}) = Cardinal.mk X := by
     change Cardinal.mk ↑(fFun ⁻¹' {p}) = Cardinal.mk X
     rw [hf_pre_p]
     exact (Cardinal.mk_congr eA).symm
-  have hα_card_q : Cardinal.mk ↑(α.1.unop ⁻¹' {q}) = Cardinal.mk X := by
+  have hα_card_q : Cardinal.mk ↑(α.val.unop ⁻¹' {q}) = Cardinal.mk X := by
     change Cardinal.mk ↑(fFun ⁻¹' {q}) = Cardinal.mk X
     rw [hf_pre_q]
     exact (Cardinal.mk_congr eB).symm
-  have hα_card_other : ∀ y : X, y ≠ p → y ≠ q → Cardinal.mk ↑(α.1.unop ⁻¹' {y}) = 1 :=
+  have hα_card_other : ∀ y : X, y ≠ p → y ≠ q → Cardinal.mk ↑(α.val.unop ⁻¹' {y}) = 1 :=
     fun y hyp hyq ↦ by
       obtain ⟨x, hx⟩ := hf_pre_other y hyp hyq
       change Cardinal.mk ↑(fFun ⁻¹' {y}) = 1
       rw [hx]
       exact Cardinal.mk_singleton x
-  have hβ_card_p : Cardinal.mk ↑(β.1.unop ⁻¹' {p}) = Cardinal.mk X := by
+  have hβ_card_p : Cardinal.mk ↑(β.val.unop ⁻¹' {p}) = Cardinal.mk X := by
     change Cardinal.mk ↑(gFun ⁻¹' {p}) = Cardinal.mk X
     rw [hg_pre_p]
     have hsum : Cardinal.mk ↑(A ∪ B) = Cardinal.mk A + Cardinal.mk B := by
@@ -835,42 +848,42 @@ theorem exists_greenJ_and_not_greenD_surjectiveEndOp {X : Type*} [Infinite X] :
         Cardinal.lift_id]
     rw [hsum, ← Cardinal.mk_congr eA, ← Cardinal.mk_congr eB]
     exact Cardinal.add_eq_self (Cardinal.aleph0_le_mk X)
-  have hβ_card_other : ∀ y : X, y ≠ p → Cardinal.mk ↑(β.1.unop ⁻¹' {y}) = 1 := fun y hyp ↦ by
+  have hβ_card_other : ∀ y : X, y ≠ p → Cardinal.mk ↑(β.val.unop ⁻¹' {y}) = 1 := fun y hyp ↦ by
     obtain ⟨x, hx⟩ := hg_pre_other y hyp
     change Cardinal.mk ↑(gFun ⁻¹' {y}) = 1
     rw [hx]
     exact Cardinal.mk_singleton x
-  let fCard : X → Cardinal := fun w ↦ Cardinal.mk ↑((α.1.unop : X → X) ⁻¹' {w})
-  let gCard : X → Cardinal := fun w ↦ Cardinal.mk ↑((β.1.unop : X → X) ⁻¹' {w})
+  let fCard : X → Cardinal := fun w ↦ Cardinal.mk ↑((α.val.unop : X → X) ⁻¹' {w})
+  let gCard : X → Cardinal := fun w ↦ Cardinal.mk ↑((β.val.unop : X → X) ⁻¹' {w})
   refine ⟨α, β, surjectiveEndOp_greenJ_iff.mpr ⟨?_, ?_⟩, fun hD ↦ ?_⟩
   · refine ⟨fun y ↦ {y}, isIndexedPartition_singleton X, fun y ↦ ?_⟩
-    change Cardinal.sum (fun w : ({y} : Set X) ↦ gCard w.1) ≤ fCard y
+    change Cardinal.sum (fun w : ({y} : Set X) ↦ gCard w.val) ≤ fCard y
     rw [cardinal_sum_singleton]
     dsimp only [fCard, gCard]
     by_cases hyp : y = p
     · rw [hyp, hβ_card_p, hα_card_p]
     · rw [hβ_card_other y hyp]
-      have := nonempty_fiber_of_surjective α.2 y
+      have := nonempty_fiber_of_surjective α.property y
       exact Cardinal.one_le_iff_ne_zero.mpr (Cardinal.mk_ne_zero _)
   · have hXpq_card : Cardinal.mk ↑(({p, q}ᶜ : Set X)) = Cardinal.mk ↑(({p}ᶜ : Set X)) := by
       rw [Cardinal.mk_compl_of_infinite {p, q} (lt_of_lt_of_le (by simp) (Cardinal.aleph0_le_mk X)),
         Cardinal.mk_compl_of_infinite {p} (lt_of_lt_of_le (by simp) (Cardinal.aleph0_le_mk X))]
     obtain ⟨θ⟩ := Cardinal.eq.mp hXpq_card
-    let Q : X → Set X := fun y ↦ if hy : y = p then {p, q} else {(θ.symm ⟨y, hy⟩).1}
+    let Q : X → Set X := fun y ↦ if hy : y = p then {p, q} else {(θ.symm ⟨y, hy⟩).val}
     have hQ : IsIndexedPartition Q := by
       refine ⟨fun y ↦ ?_, fun y₁ y₂ hne ↦ ?_, Set.eq_univ_of_forall fun w ↦ ?_⟩
       · by_cases hy : y = p
         · exact ⟨p, by simp [Q, hy]⟩
-        · exact ⟨(θ.symm ⟨y, hy⟩).1, by simp [Q, hy]⟩
+        · exact ⟨(θ.symm ⟨y, hy⟩).val, by simp [Q, hy]⟩
       · refine Set.disjoint_left.mpr fun w hw₁ hw₂ ↦ ?_
         by_cases h₁ : y₁ = p <;> by_cases h₂ : y₂ = p
         · exact hne (h₁.trans h₂.symm)
         · simp only [Q, h₁, ↓reduceDIte, h₂, Set.mem_singleton_iff] at hw₁ hw₂
-          have hmem := (θ.symm ⟨y₂, h₂⟩).2
+          have hmem := (θ.symm ⟨y₂, h₂⟩).property
           rw [← hw₂] at hmem
           exact hmem hw₁
         · simp only [Q, h₁, ↓reduceDIte, h₂, Set.mem_singleton_iff] at hw₁ hw₂
-          have hmem := (θ.symm ⟨y₁, h₁⟩).2
+          have hmem := (θ.symm ⟨y₁, h₁⟩).property
           rw [← hw₁] at hmem
           exact hmem hw₂
         · simp only [Q, h₁, ↓reduceDIte, h₂, Set.mem_singleton_iff] at hw₁ hw₂
@@ -883,8 +896,8 @@ theorem exists_greenJ_and_not_greenD_surjectiveEndOp {X : Type*} [Infinite X] :
         · by_cases hwq : w = q
           · exact Set.mem_iUnion.mpr ⟨p, by simp [Q, hwq]⟩
           · have hwc : w ∈ ({p, q}ᶜ : Set X) := by simp [hwp, hwq]
-            let y := (θ ⟨w, hwc⟩).1
-            have hyp : y ≠ p := (θ ⟨w, hwc⟩).2
+            let y := (θ ⟨w, hwc⟩).val
+            have hyp : y ≠ p := (θ ⟨w, hwc⟩).property
             refine Set.mem_iUnion.mpr ⟨y, ?_⟩
             simp only [Q, hyp, ↓reduceDIte, Set.mem_singleton_iff]
             have heq : θ.symm ⟨y, hyp⟩ = ⟨w, hwc⟩ := by
@@ -894,13 +907,14 @@ theorem exists_greenJ_and_not_greenD_surjectiveEndOp {X : Type*} [Infinite X] :
     refine ⟨Q, hQ, fun y ↦ ?_⟩
     by_cases hyp : y = p
     · have hQy : Q y = {p, q} := by simp [Q, hyp]
-      change Cardinal.sum (fun w : Q y ↦ fCard w.1) ≤ gCard y
+      change Cardinal.sum (fun w : Q y ↦ fCard w.val) ≤ gCard y
       rw [hQy]
       dsimp only [fCard, gCard]
       rw [hyp, hβ_card_p]
-      have hsub : ∀ w : ({p, q} : Set X), Cardinal.mk ↑(α.1.unop ⁻¹' {w.1}) ≤ Cardinal.mk X :=
+      have hsub : ∀ w : ({p, q} : Set X), Cardinal.mk ↑(α.val.unop ⁻¹' {w.val}) ≤ Cardinal.mk X :=
         fun w ↦ Cardinal.mk_subtype_le _
-      have hsum_le : Cardinal.sum (fun w : ({p, q} : Set X) ↦ Cardinal.mk ↑(α.1.unop ⁻¹' {w.1})) ≤
+      have hsum_le : Cardinal.sum (fun w :
+          ({p, q} : Set X) ↦ Cardinal.mk ↑(α.val.unop ⁻¹' {w.val})) ≤
           Cardinal.mk ↑(({p, q} : Set X)) * Cardinal.mk X :=
         (Cardinal.sum_le_sum _ (fun _ ↦ Cardinal.mk X) hsub).trans (by
           rw [Cardinal.sum_const'])
@@ -911,18 +925,18 @@ theorem exists_greenJ_and_not_greenD_surjectiveEndOp {X : Type*} [Infinite X] :
       rw [hfin2]
       exact Cardinal.mul_le_of_le (Cardinal.aleph0_le_mk X)
         (Cardinal.natCast_lt_aleph0.le.trans (Cardinal.aleph0_le_mk X)) le_rfl
-    · have hQy : Q y = {(θ.symm ⟨y, hyp⟩).1} := by simp [Q, hyp]
-      change Cardinal.sum (fun w : Q y ↦ fCard w.1) ≤ gCard y
+    · have hQy : Q y = {(θ.symm ⟨y, hyp⟩).val} := by simp [Q, hyp]
+      change Cardinal.sum (fun w : Q y ↦ fCard w.val) ≤ gCard y
       rw [hQy, cardinal_sum_singleton]
       dsimp only [fCard, gCard]
-      have hmem := (θ.symm ⟨y, hyp⟩).2
-      have h1 : (θ.symm ⟨y, hyp⟩).1 ≠ p := fun h ↦ hmem (Or.inl h)
-      have h2 : (θ.symm ⟨y, hyp⟩).1 ≠ q := fun h ↦ hmem (Or.inr h)
+      have hmem := (θ.symm ⟨y, hyp⟩).property
+      have h1 : (θ.symm ⟨y, hyp⟩).val ≠ p := fun h ↦ hmem (Or.inl h)
+      have h2 : (θ.symm ⟨y, hyp⟩).val ≠ q := fun h ↦ hmem (Or.inr h)
       rw [hα_card_other _ h1 h2, hβ_card_other y hyp]
   · obtain ⟨π, hπ⟩ := surjectiveEndOp_greenD_iff.mp hD
     have hinf_X : Cardinal.aleph0 ≤ Cardinal.mk X := Cardinal.aleph0_le_mk X
-    have h1 : Cardinal.mk ↑(α.1.unop ⁻¹' {p}) = Cardinal.mk ↑(β.1.unop ⁻¹' {π p}) := hπ p
-    have h2 : Cardinal.mk ↑(α.1.unop ⁻¹' {q}) = Cardinal.mk ↑(β.1.unop ⁻¹' {π q}) := hπ q
+    have h1 : Cardinal.mk ↑(α.val.unop ⁻¹' {p}) = Cardinal.mk ↑(β.val.unop ⁻¹' {π p}) := hπ p
+    have h2 : Cardinal.mk ↑(α.val.unop ⁻¹' {q}) = Cardinal.mk ↑(β.val.unop ⁻¹' {π q}) := hπ q
     rw [hα_card_p] at h1
     rw [hα_card_q] at h2
     have hπp : π p = p := by
@@ -946,10 +960,10 @@ theorem surjectiveEndOp_greenD_iff_greenJ_iff_finite {X : Type*} :
     exact hnD ((hDJ α β).mpr hJ)
   · rw [surjectiveEndOp_greenD_iff]
     refine ⟨Equiv.refl X, fun y ↦ ?_⟩
-    let αf : X → X := α.1.unop
-    let βf : X → X := β.1.unop
-    have hα : Function.Bijective αf := ⟨Finite.injective_iff_surjective.mpr α.2, α.2⟩
-    have hβ : Function.Bijective βf := ⟨Finite.injective_iff_surjective.mpr β.2, β.2⟩
+    let αf : X → X := α.val.unop
+    let βf : X → X := β.val.unop
+    have hα : Function.Bijective αf := ⟨Finite.injective_iff_surjective.mpr α.property, α.property⟩
+    have hβ : Function.Bijective βf := ⟨Finite.injective_iff_surjective.mpr β.property, β.property⟩
     let eα := Equiv.ofBijective αf hα
     let eβ := Equiv.ofBijective βf hβ
     have ha1 : αf ⁻¹' {y} = {eα.symm y} := by
@@ -998,26 +1012,27 @@ theorem nonFullFiberCard_le {X : Type*} (α : Function.End X) :
 /-- **Sub-multiplicativity of non-full fiber count**: for `α β : surjectiveEndOp X`,
 `nonFullFiberCard (α * β).1.unop ≤ min (nonFullFiberCard α.1.unop) (nonFullFiberCard β.1.unop)`. -/
 theorem nonFullFiberCard_comp_le_min {X : Type*} (α β : surjectiveEndOp X) :
-    nonFullFiberCard (α * β : surjectiveEndOp X).1.unop ≤
-      min (nonFullFiberCard α.1.unop) (nonFullFiberCard β.1.unop) := by
+    nonFullFiberCard (α * β : surjectiveEndOp X).val.unop ≤
+      min (nonFullFiberCard α.val.unop) (nonFullFiberCard β.val.unop) := by
   refine le_min ?_ ?_
-  · have hsub : nonFullFiberSet (α * β : surjectiveEndOp X).1.unop ⊆
-        β.1.unop '' nonFullFiberSet α.1.unop := fun y hy ↦ by
-      obtain ⟨x, hx⟩ := β.2 y
+  · have hsub : nonFullFiberSet (α * β : surjectiveEndOp X).val.unop ⊆
+        β.val.unop '' nonFullFiberSet α.val.unop := fun y hy ↦ by
+      obtain ⟨x, hx⟩ := β.property y
       refine ⟨x, ?_, hx⟩
-      have hsub_pre : α.1.unop ⁻¹' {x} ⊆ (α * β : surjectiveEndOp X).1.unop ⁻¹' {y} := fun z hz ↦ by
-        change β.1.unop (α.1.unop z) = y
+      have hsub_pre : α.val.unop ⁻¹' {x} ⊆ (α * β : surjectiveEndOp X).val.unop ⁻¹' {y} :=
+          fun z hz ↦ by
+        change β.val.unop (α.val.unop z) = y
         rw [hz, hx]
       exact (Cardinal.mk_le_mk_of_subset hsub_pre).trans_lt hy
     exact (Cardinal.mk_le_mk_of_subset hsub).trans Cardinal.mk_image_le
-  · have hsub : nonFullFiberSet (α * β : surjectiveEndOp X).1.unop ⊆
-        nonFullFiberSet β.1.unop := fun y hy ↦ by
-      have hcard_le : Cardinal.mk ↑(β.1.unop ⁻¹' {y}) ≤
-          Cardinal.mk ↑((α * β : surjectiveEndOp X).1.unop ⁻¹' {y}) := by
-        let φ : ↑((α * β : surjectiveEndOp X).1.unop ⁻¹' {y}) → ↑(β.1.unop ⁻¹' {y}) :=
-          fun ⟨z, hz⟩ ↦ ⟨α.1.unop z, hz⟩
+  · have hsub : nonFullFiberSet (α * β : surjectiveEndOp X).val.unop ⊆
+        nonFullFiberSet β.val.unop := fun y hy ↦ by
+      have hcard_le : Cardinal.mk ↑(β.val.unop ⁻¹' {y}) ≤
+          Cardinal.mk ↑((α * β : surjectiveEndOp X).val.unop ⁻¹' {y}) := by
+        let φ : ↑((α * β : surjectiveEndOp X).val.unop ⁻¹' {y}) → ↑(β.val.unop ⁻¹' {y}) :=
+          fun ⟨z, hz⟩ ↦ ⟨α.val.unop z, hz⟩
         refine Cardinal.mk_le_of_surjective (f := φ) fun ⟨w, hw⟩ ↦ ?_
-        obtain ⟨z, rfl⟩ := α.2 w
+        obtain ⟨z, rfl⟩ := α.property w
         exact ⟨⟨z, hw⟩, rfl⟩
       exact hcard_le.trans_lt hy
     exact Cardinal.mk_le_mk_of_subset hsub
@@ -1025,7 +1040,7 @@ theorem nonFullFiberCard_comp_le_min {X : Type*} (α β : surjectiveEndOp X) :
 /-- Every infinite type $X$ admits a surjective transformation $\alpha \in \Omega(X)$ all of whose
 fibers have full cardinality $\lvert X \rvert$ (so `nonFullFiberCard α.1.unop = 0`). -/
 theorem exists_surjectiveEndOp_forall_mk_fiber_eq {X : Type*} [Infinite X] :
-    ∃ α : surjectiveEndOp X, ∀ y : X, Cardinal.mk ↑(α.1.unop ⁻¹' {y}) = Cardinal.mk X := by
+    ∃ α : surjectiveEndOp X, ∀ y : X, Cardinal.mk ↑(α.val.unop ⁻¹' {y}) = Cardinal.mk X := by
   have hcard : Cardinal.mk X = Cardinal.mk (X × X) := by
     rw [Cardinal.mk_prod, Cardinal.lift_id]
     exact (Cardinal.mul_eq_self (Cardinal.aleph0_le_mk X)).symm
@@ -1035,7 +1050,7 @@ theorem exists_surjectiveEndOp_forall_mk_fiber_eq {X : Type*} [Infinite X] :
     ⟨e.symm (y, y), by simp [f]⟩
   refine ⟨mkSurjectiveEndOp f hf_surj, fun y ↦ ?_⟩
   let eqv : ↑(f ⁻¹' {y}) ≃ X :=
-    { toFun := fun x ↦ (e x.1).2
+    { toFun := fun x ↦ (e x.val).2
       invFun := fun z ↦ ⟨e.symm (y, z), by simp [f]⟩
       left_inv := fun ⟨x, hx⟩ ↦ Subtype.ext (by
         have hx' : (e x).1 = y := hx
@@ -1058,8 +1073,8 @@ theorem surjectiveEndOp.mem_idealGen_iff {X : Type*} {F : Set (surjectiveEndOp X
     {α : surjectiveEndOp X} :
     α ∈ surjectiveEndOp.idealGen F ↔
       ∃ β ∈ F, ∃ P : X → Set X, IsIndexedPartition P ∧
-        ∀ y : X, Cardinal.sum (fun w : P y ↦ Cardinal.mk ↑(β.1.unop ⁻¹' {w.1})) ≤
-          Cardinal.mk ↑(α.1.unop ⁻¹' {y}) := by
+        ∀ y : X, Cardinal.sum (fun w : P y ↦ Cardinal.mk ↑(β.val.unop ⁻¹' {w.val})) ≤
+          Cardinal.mk ↑(α.val.unop ⁻¹' {y}) := by
   simp only [surjectiveEndOp.idealGen_def, Set.mem_ofPred_eq, surjectiveEndOp_greenJLE_iff]
 
 /-- For every subset $F \subseteq \Omega(X)$, `surjectiveEndOp.idealGen F` is a two-sided ideal. -/
@@ -1084,38 +1099,38 @@ transformations whose every fiber has cardinality $\lvert X \rvert$
 (`nonFullFiberCard α.1.unop = 0`) is the unique minimal ideal of `surjectiveEndOp X`. -/
 theorem surjectiveEndOp.isMinimalIdeal_nonFullFiberCard_eq_zero (X : Type*) [Infinite X] :
     IsMinimalIdeal (surjectiveEndOp X)
-      {α : surjectiveEndOp X | nonFullFiberCard α.1.unop = 0} := by
-  let K : Set (surjectiveEndOp X) := {α : surjectiveEndOp X | nonFullFiberCard α.1.unop = 0}
+      {α : surjectiveEndOp X | nonFullFiberCard α.val.unop = 0} := by
+  let K : Set (surjectiveEndOp X) := {α : surjectiveEndOp X | nonFullFiberCard α.val.unop = 0}
   obtain ⟨α₀, hα₀⟩ := exists_surjectiveEndOp_forall_mk_fiber_eq (X := X)
   have hK_ne : K.Nonempty := ⟨α₀, by
-    change nonFullFiberCard α₀.1.unop = 0
+    change nonFullFiberCard α₀.val.unop = 0
     rw [nonFullFiberCard_def, Cardinal.mk_eq_zero_iff]
     refine ⟨fun ⟨y, hy⟩ ↦ ?_⟩
-    have hy' : Cardinal.mk ↑(α₀.1.unop ⁻¹' {y}) < Cardinal.mk X := hy
+    have hy' : Cardinal.mk ↑(α₀.val.unop ⁻¹' {y}) < Cardinal.mk X := hy
     rw [hα₀ y] at hy'
     exact lt_irrefl _ hy'⟩
   have hK_ideal : IsTwoSidedIdeal K := by
     refine ⟨fun s α hα ↦ ?_, fun α s hα ↦ ?_⟩
-    · change nonFullFiberCard (s * α).1.unop = 0
+    · change nonFullFiberCard (s * α).val.unop = 0
       exact le_antisymm ((nonFullFiberCard_comp_le_min s α).trans ((min_le_right _ _).trans hα.le))
         zero_le
-    · change nonFullFiberCard (α * s).1.unop = 0
+    · change nonFullFiberCard (α * s).val.unop = 0
       exact le_antisymm ((nonFullFiberCard_comp_le_min α s).trans ((min_le_left _ _).trans hα.le))
         zero_le
   refine isMinimalIdeal_iff_forall_subset.mpr ⟨hK_ne, hK_ideal, fun J hJ_ne hJ α hα ↦ ?_⟩
   obtain ⟨β, hβ⟩ := hJ_ne
-  have hα_full : ∀ y : X, Cardinal.mk ↑(α.1.unop ⁻¹' {y}) = Cardinal.mk X := fun y ↦ by
+  have hα_full : ∀ y : X, Cardinal.mk ↑(α.val.unop ⁻¹' {y}) = Cardinal.mk X := fun y ↦ by
     refine le_antisymm (Cardinal.mk_subtype_le _) ?_
     by_contra hlt
     push Not at hlt
-    have hy_mem : y ∈ nonFullFiberSet α.1.unop := hlt
-    have heq0 : Cardinal.mk ↑(nonFullFiberSet α.1.unop) = 0 := hα
+    have hy_mem : y ∈ nonFullFiberSet α.val.unop := hlt
+    have heq0 : Cardinal.mk ↑(nonFullFiberSet α.val.unop) = 0 := hα
     rw [Cardinal.mk_eq_zero_iff] at heq0
     exact heq0.false ⟨y, hy_mem⟩
-  let fβ : X → Cardinal := fun w ↦ Cardinal.mk ↑((β.1.unop : X → X) ⁻¹' {w})
+  let fβ : X → Cardinal := fun w ↦ Cardinal.mk ↑((β.val.unop : X → X) ⁻¹' {w})
   have hle : GreenJLE α β := surjectiveEndOp_greenJLE_iff.mpr
     ⟨fun y ↦ {y}, isIndexedPartition_singleton X, fun y ↦ by
-      change Cardinal.sum (fun w : ({y} : Set X) ↦ fβ w.1) ≤ Cardinal.mk ↑(α.1.unop ⁻¹' {y})
+      change Cardinal.sum (fun w : ({y} : Set X) ↦ fβ w.val) ≤ Cardinal.mk ↑(α.val.unop ⁻¹' {y})
       rw [cardinal_sum_singleton]
       dsimp only [fβ]
       rw [hα_full y]
@@ -1126,7 +1141,7 @@ theorem surjectiveEndOp.isMinimalIdeal_nonFullFiberCard_eq_zero (X : Type*) [Inf
 /-- When `X` is infinite, `Semigroup.kernel (surjectiveEndOp X)` equals
 `{α : surjectiveEndOp X | nonFullFiberCard α.1.unop = 0}`. -/
 theorem surjectiveEndOp.kernel_eq (X : Type*) [Infinite X] :
-    kernel (surjectiveEndOp X) = {α : surjectiveEndOp X | nonFullFiberCard α.1.unop = 0} :=
+    kernel (surjectiveEndOp X) = {α : surjectiveEndOp X | nonFullFiberCard α.val.unop = 0} :=
   kernel_eq_of_isMinimalIdeal (surjectiveEndOp.isMinimalIdeal_nonFullFiberCard_eq_zero X)
 
 end NonFullFibersAndKernel
@@ -1159,7 +1174,7 @@ theorem natUnpairFst_mem_kernel_surjectiveEndOp :
   refine ⟨fun ⟨m, hm⟩ ↦ ?_⟩
   have hcard : Cardinal.mk ↑(fFun ⁻¹' {m}) = Cardinal.mk ℕ := by
     let eqv : ↑(fFun ⁻¹' {m}) ≃ ℕ :=
-      { toFun := fun n ↦ (Nat.unpair n.1).2
+      { toFun := fun n ↦ (Nat.unpair n.val).2
         invFun := fun k ↦ ⟨Nat.pair m k, by
           simp only [fFun, Set.mem_preimage, Set.mem_singleton_iff, Nat.unpair_pair]⟩
         left_inv := fun ⟨n, hn⟩ ↦ Subtype.ext (by

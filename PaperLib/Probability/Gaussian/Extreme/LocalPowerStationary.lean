@@ -66,6 +66,8 @@ locally stationary and non-stationary Gaussian processes under standard Lean axi
   Math. Soc. **145** (1969), 51–73, doi:10.1090/S0002-9947-1969-0250367-X.
 * V. I. Piterbarg, *Asymptotic Methods in the Theory of Gaussian Processes and Fields*,
   Translations of Mathematical Monographs, Vol. 148, Amer. Math. Soc., 1996, ISBN 0-8218-0423-5.
+* Krzysztof Bisewski, Grigori Jasnovidov, *On the speed of convergence of Piterbarg constants*,
+  arXiv:2209.13972 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

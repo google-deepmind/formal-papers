@@ -34,6 +34,12 @@ characterizations, total variation bounds, and finite-space formulas.
   `InformationTheory.etvDist_sq_le_chiSqDiv`: $L^1$ representation of total variation and sharp
   Le Cam / Kraft / Cauchy–Schwarz bounds.
 * `InformationTheory.hellingerIntegral_fintype`: singleton-mass formula on finite spaces.
+
+## References
+
+* Seyyed Ali Hashemi, Marco Mondelli, Arman Fazeli, Alexander Vardy, John Cioffi, et al.,
+  *Parallelism versus Latency in Simplified Successive-Cancellation Decoding of Polar Codes*,
+  arXiv:2012.13378 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -770,7 +776,7 @@ theorem etvDist_sq_le_four_mul_one_sub_ehellingerAffinity_sq {μ ν : Measure X}
       rw [hFG]
       exact ENNReal.lintegral_mul_norm_pow_le (by fun_prop) (by fun_prop)
         (by positivity) (by positivity) (by norm_num)
-    refine (pow_le_pow_left' hCS 2).trans_eq ?_
+    refine (pow_le_pow_left hCS 2).trans_eq ?_
     rw [mul_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
       ← ENNReal.rpow_mul]; norm_num
   set a := ehellingerAffinity μ ν
@@ -852,7 +858,7 @@ theorem etvDist_sq_le_chiSqDiv {μ ν : Measure X}
           ENNReal.lintegral_mul_norm_pow_le (by fun_prop) aemeasurable_const
             (by positivity) (by positivity) (by norm_num)
       _ = (∫⁻ x, ENNReal.ofReal (((μ.rnDeriv ν x).toReal - 1) ^ 2) ∂ν) ^ (1 / 2 : ℝ) := by simp
-  refine (pow_le_pow_left' (hetv_le.trans hCS) 2).trans_eq ?_
+  refine (pow_le_pow_left (hetv_le.trans hCS) 2).trans_eq ?_
   rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
 
 end TVAndChiSqBounds

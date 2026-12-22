@@ -36,6 +36,11 @@ graph unions.
   `SimpleGraph.intervalThickness_iSup_le_of_pairwise_disjoint_support`:
   pendant-edge insertion, interval colorability of all nonempty finite forests, the arboricity bound
   `G.intervalThickness ≤ arboricity G`, and closure under vertex-disjoint graph unions.
+
+## References
+
+* Maria Axenovich, Michael Zheng, *Interval colorings of graphs -- coordinated and unstable
+  no-wait schedules*, arXiv:2205.05947 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -123,20 +128,22 @@ private lemma exists_intervalColorable_edgePartition_card_edgeFinset [Fintype V]
   classical
   let eqv : Fin #G.edgeFinset ≃ G.edgeFinset :=
     (Fintype.equivFinOfCardEq (Fintype.card_coe G.edgeFinset)).symm
-  let H : Fin #G.edgeFinset → SimpleGraph V := fun i ↦ fromEdgeSet {(eqv i).1}
-  have hedge : ∀ i, (H i).edgeSet = {(eqv i).1} := fun i ↦
-    edgeSet_fromEdgeSet_of_subset (Set.singleton_subset_iff.mpr (mem_edgeFinset.mp (eqv i).2))
-  refine ⟨H, fun i ↦ isIntervalColorable_fromEdgeSet_of_mem_edgeSet (mem_edgeFinset.mp (eqv i).2),
+  let H : Fin #G.edgeFinset → SimpleGraph V := fun i ↦ fromEdgeSet {(eqv i).val}
+  have hedge : ∀ i, (H i).edgeSet = {(eqv i).val} := fun i ↦
+    edgeSet_fromEdgeSet_of_subset (Set.singleton_subset_iff.mpr (mem_edgeFinset.mp
+        (eqv i).property))
+  refine ⟨H, fun i ↦ isIntervalColorable_fromEdgeSet_of_mem_edgeSet (mem_edgeFinset.mp
+      (eqv i).property),
     fun i u v huv ↦ ?_, ?_, fun i j hij ↦ ?_⟩
   · have he : s(u, v) ∈ (H i).edgeSet := huv
     rw [hedge i, Set.mem_singleton_iff] at he
-    exact G.mem_edgeSet.mp (he ▸ mem_edgeFinset.mp (eqv i).2)
+    exact G.mem_edgeSet.mp (he ▸ mem_edgeFinset.mp (eqv i).property)
   · ext u v
     rw [iSup_adj]
     refine ⟨fun ⟨i, hi⟩ ↦ ?_, fun huv ↦ ?_⟩
     · have he : s(u, v) ∈ (H i).edgeSet := hi
       rw [hedge i, Set.mem_singleton_iff] at he
-      exact G.mem_edgeSet.mp (he ▸ mem_edgeFinset.mp (eqv i).2)
+      exact G.mem_edgeSet.mp (he ▸ mem_edgeFinset.mp (eqv i).property)
     · refine ⟨eqv.symm ⟨s(u, v), mem_edgeFinset.mpr huv⟩, ?_⟩
       rw [← mem_edgeSet, hedge, eqv.apply_symm_apply]
       exact Set.mem_singleton _
@@ -166,16 +173,16 @@ theorem intervalThickness_le_of_finite_partition_or_bot [Finite V] [Finite ι]
   let _ : Fintype ι := Fintype.ofFinite ι
   let S : Finset ι := Finset.univ.filter fun i ↦ H i ≠ ⊥
   let e : Fin #S ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
-  let H' : Fin #S → SimpleGraph V := fun k ↦ H (e k).1
+  let H' : Fin #S → SimpleGraph V := fun k ↦ H (e k).val
   have hInf : G.intervalThickness ≤ #S := Nat.sInf_le ⟨H',
-    fun k ↦ (hcol (e k).1).resolve_left (Finset.mem_filter.mp (e k).2).2,
-    fun k ↦ hLe (e k).1, ?_, fun k₁ k₂ hne ↦ hDisj (fun h ↦ hne (e.injective (Subtype.ext h)))⟩
+    fun k ↦ (hcol (e k).val).resolve_left (Finset.mem_filter.mp (e k).property).2,
+    fun k ↦ hLe (e k).val, ?_, fun k₁ k₂ hne ↦ hDisj (fun h ↦ hne (e.injective (Subtype.ext h)))⟩
   · refine hInf.trans ?_
     rw [Nat.card_eq_fintype_card]
     exact Finset.card_le_univ S
   · ext u v
     rw [iSup_adj, ← hSup, iSup_adj]
-    refine ⟨fun ⟨k, hk⟩ ↦ ⟨(e k).1, hk⟩, fun ⟨i, hi⟩ ↦ ?_⟩
+    refine ⟨fun ⟨k, hk⟩ ↦ ⟨(e k).val, hk⟩, fun ⟨i, hi⟩ ↦ ?_⟩
     have hne : H i ≠ ⊥ := fun hbot ↦ by simp [hbot] at hi
     exact ⟨e.symm ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hne⟩⟩, by simpa [H'] using hi⟩
 

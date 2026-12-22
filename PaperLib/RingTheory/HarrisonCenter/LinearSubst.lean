@@ -52,7 +52,7 @@ higher-degree forms (`MvPolynomial σ R`):
 - `HarrisonCenter.isUnit_factorial_iff_ringChar`,
   `MvPolynomial.ringChar_mvPolynomial`, `MvPolynomial.ringChar_fractionRing`
 - `MvPolynomial.linearSubst_C`, `MvPolynomial.linearSubst_apply_linearForm`,
-  `MvPolynomial.linearSubst_rename_equiv`, `MvPolynomial.totalDegree_linearSubst_le`,
+  `MvPolynomial.linearSubst_rename_equiv`,
   `MvPolynomial.linearSubstGLEquiv`, `MvPolynomial.linearSubstGLEquiv_def`,
   `MvPolynomial.linearSubstGLEquiv_apply`, `MvPolynomial.linearSubstGLEquiv_symm_apply`,
   `MvPolynomial.linearSubstGLEquiv_one`, `MvPolynomial.linearSubstGLEquiv_mul`,
@@ -73,6 +73,11 @@ higher-degree forms (`MvPolynomial σ R`):
 - `MvPolynomial.isNondegenerateForm_sum_C_mul_X_pow`,
   `MvPolynomial.not_isNondegenerateForm_add_X_pow_fin_two`,
   `MvPolynomial.not_isNondegenerateForm_add_X_fin_two`
+
+## References
+
+* Hua-Lin Huang, Lili Liao, Huajun Lu, Chi Zhang, *Harrison center and products of sums of
+  powers*, arXiv:2210.03401 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -151,26 +156,6 @@ theorem linearSubst_rename_equiv [Fintype σ] [Fintype τ] (e : σ ≃ τ) (B : 
     Matrix.submatrix_apply]
   exact (Equiv.sum_comp e fun k ↦ C (B (e i) k) * X k).symm
 
-/-- A linear change of variables never increases the total degree of a polynomial. -/
-theorem totalDegree_linearSubst_le [Fintype σ] (A : Matrix σ σ R) (f : MvPolynomial σ R) :
-    (linearSubst A f).totalDegree ≤ f.totalDegree := by
-  classical
-  conv_lhs => rw [f.as_sum, map_sum]
-  refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun s hs ↦ ?_)
-  have hlin (i : σ) : (∑ j, C (A i j) * X j).totalDegree ≤ 1 :=
-    (totalDegree_finsetSum _ _).trans (Finset.sup_le fun j _ ↦
-      (isHomogeneous_C_mul_X (A i j) j).totalDegree_le)
-  rw [linearSubst_eq_aeval, aeval_monomial, algebraMap_eq]
-  refine (totalDegree_mul _ _).trans ?_
-  rw [totalDegree_C, zero_add]
-  refine (totalDegree_finsetProd _ _).trans ?_
-  refine (Finset.sum_le_sum (f := fun i ↦ ((∑ j, C (A i j) * X j) ^ s i).totalDegree)
-    fun i _ ↦ totalDegree_pow _ _).trans ?_
-  calc ∑ i ∈ s.support, s i * (∑ j, C (A i j) * X j).totalDegree
-      ≤ ∑ i ∈ s.support, s i * 1 := Finset.sum_le_sum fun i _ ↦ Nat.mul_le_mul_left _ (hlin i)
-    _ = s.sum fun _ e ↦ e := by simp [Finsupp.sum]
-    _ ≤ f.totalDegree := le_totalDegree hs
-
 end LinearSubstSemiring
 
 section LinearSubstGLEquiv
@@ -182,24 +167,24 @@ variable {σ R : Type*} [CommSemiring R] [Fintype σ] [DecidableEq σ]
 `linearSubst (P⁻¹).1`. -/
 noncomputable def linearSubstGLEquiv (P : Matrix.GeneralLinearGroup σ R) :
     MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R :=
-  AlgEquiv.ofAlgHom (linearSubst P.1) (linearSubst (P⁻¹).1)
+  AlgEquiv.ofAlgHom (linearSubst P.val) (linearSubst (P⁻¹).val)
     (by rw [← linearSubst_mul, Units.inv_mul, linearSubst_one])
     (by rw [← linearSubst_mul, Units.mul_inv, linearSubst_one])
 
 /-- Definitional expansion of `MvPolynomial.linearSubstGLEquiv`. -/
 theorem linearSubstGLEquiv_def (P : Matrix.GeneralLinearGroup σ R) :
     linearSubstGLEquiv P =
-      AlgEquiv.ofAlgHom (linearSubst P.1) (linearSubst (P⁻¹).1)
+      AlgEquiv.ofAlgHom (linearSubst P.val) (linearSubst (P⁻¹).val)
         (by rw [← linearSubst_mul, Units.inv_mul, linearSubst_one])
         (by rw [← linearSubst_mul, Units.mul_inv, linearSubst_one]) := rfl
 
 @[simp, grind =]
 theorem linearSubstGLEquiv_apply (P : Matrix.GeneralLinearGroup σ R) (f : MvPolynomial σ R) :
-    linearSubstGLEquiv P f = linearSubst P.1 f := rfl
+    linearSubstGLEquiv P f = linearSubst P.val f := rfl
 
 @[simp, grind =]
 theorem linearSubstGLEquiv_symm_apply (P : Matrix.GeneralLinearGroup σ R) (f : MvPolynomial σ R) :
-    (linearSubstGLEquiv P).symm f = linearSubst (P⁻¹).1 f := rfl
+    (linearSubstGLEquiv P).symm f = linearSubst (P⁻¹).val f := rfl
 
 @[simp, grind =]
 theorem linearSubstGLEquiv_one :
@@ -224,8 +209,8 @@ theorem linearSubstGLEquiv_inv (P : Matrix.GeneralLinearGroup σ R) :
 theorem isHomogeneous_linearSubstGLEquiv_iff (P : Matrix.GeneralLinearGroup σ R)
     {f : MvPolynomial σ R} {d : ℕ} :
     (linearSubstGLEquiv P f).IsHomogeneous d ↔ f.IsHomogeneous d := by
-  refine ⟨fun h ↦ ?_, fun hf ↦ hf.linearSubst P.1⟩
-  have hback := h.linearSubst (P⁻¹).1
+  refine ⟨fun h ↦ ?_, fun hf ↦ hf.linearSubst P.val⟩
+  have hback := h.linearSubst (P⁻¹).val
   rwa [← linearSubstGLEquiv_symm_apply, AlgEquiv.symm_apply_apply] at hback
 
 /-- An invertible linear change of variables preserves `totalDegree`. -/
@@ -233,8 +218,8 @@ theorem isHomogeneous_linearSubstGLEquiv_iff (P : Matrix.GeneralLinearGroup σ R
 theorem totalDegree_linearSubstGLEquiv (P : Matrix.GeneralLinearGroup σ R)
     (f : MvPolynomial σ R) :
     (linearSubstGLEquiv P f).totalDegree = f.totalDegree := by
-  refine le_antisymm (totalDegree_linearSubst_le P.1 f) ?_
-  have hback := totalDegree_linearSubst_le (P⁻¹).1 (linearSubstGLEquiv P f)
+  refine le_antisymm (totalDegree_linearSubst_le P.val f) ?_
+  have hback := totalDegree_linearSubst_le (P⁻¹).val (linearSubstGLEquiv P f)
   rwa [← linearSubstGLEquiv_symm_apply, AlgEquiv.symm_apply_apply] at hback
 
 end LinearSubstGLEquiv
@@ -295,7 +280,7 @@ theorem det_hessian_pderiv_linearSubstGLEquiv_ne_zero_iff [Fintype σ] [Decidabl
     (TauCeti.hessian pderiv (linearSubstGLEquiv P f)).det ≠ 0 ↔
       (TauCeti.hessian pderiv f).det ≠ 0 := by
   rw [linearSubstGLEquiv_apply, det_hessian_pderiv_linearSubst]
-  have hu : IsUnit (C (P.1.det ^ 2) : MvPolynomial σ R) :=
+  have hu : IsUnit (C (P.val.det ^ 2) : MvPolynomial σ R) :=
     (P.det.isUnit.pow 2).map C
   rw [ne_eq, hu.mul_right_eq_zero, ← linearSubstGLEquiv_apply,
     map_eq_zero_iff _ (linearSubstGLEquiv P).injective]
@@ -327,17 +312,17 @@ variable {σ τ R : Type*} [CommRing R] [Fintype σ] [DecidableEq σ]
 an invertible linear change of coordinates) if every coordinate `i : σ` belongs to
 `(linearSubst P.1 f).vars` for every `P : Matrix.GeneralLinearGroup σ R`. -/
 def IsNondegenerateForm (f : MvPolynomial σ R) : Prop :=
-  ∀ (P : Matrix.GeneralLinearGroup σ R) (i : σ), i ∈ (linearSubst P.1 f).vars
+  ∀ (P : Matrix.GeneralLinearGroup σ R) (i : σ), i ∈ (linearSubst P.val f).vars
 
 /-- Definitional expansion of `MvPolynomial.IsNondegenerateForm`. -/
 theorem isNondegenerateForm_def (f : MvPolynomial σ R) :
     f.IsNondegenerateForm =
-      ∀ (P : Matrix.GeneralLinearGroup σ R) (i : σ), i ∈ (linearSubst P.1 f).vars := rfl
+      ∀ (P : Matrix.GeneralLinearGroup σ R) (i : σ), i ∈ (linearSubst P.val f).vars := rfl
 
 @[simp, grind =]
 theorem isNondegenerateForm_iff {f : MvPolynomial σ R} :
     f.IsNondegenerateForm ↔
-      ∀ (P : Matrix.GeneralLinearGroup σ R) (i : σ), i ∈ (linearSubst P.1 f).vars := Iff.rfl
+      ∀ (P : Matrix.GeneralLinearGroup σ R) (i : σ), i ∈ (linearSubst P.val f).vars := Iff.rfl
 
 /-- Every coordinate `i : σ` appears in `f.vars` whenever `f` is nondegenerate. -/
 theorem IsNondegenerateForm.mem_vars {f : MvPolynomial σ R} (hf : f.IsNondegenerateForm)
@@ -375,25 +360,25 @@ private lemma isNondegenerateForm_rename_of_equiv [Fintype τ] [DecidableEq τ] 
     (rename e f).IsNondegenerateForm := by
   intro Q j
   let P : Matrix.GeneralLinearGroup σ R :=
-    { val := Q.1.submatrix e e
-      inv := (Q⁻¹).1.submatrix e e
+    { val := Q.val.submatrix e e
+      inv := (Q⁻¹).val.submatrix e e
       val_inv := by
         refine Matrix.ext fun r s ↦ ?_
         simp only [Matrix.mul_apply, Matrix.submatrix_apply]
-        rw [Equiv.sum_comp e fun t ↦ Q.1 (e r) t * (Q⁻¹).1 t (e s),
+        rw [Equiv.sum_comp e fun t ↦ Q.val (e r) t * (Q⁻¹).val t (e s),
           ← Matrix.mul_apply, Units.mul_inv]
         simp [Matrix.one_apply, e.injective.eq_iff]
       inv_val := by
         refine Matrix.ext fun r s ↦ ?_
         simp only [Matrix.mul_apply, Matrix.submatrix_apply]
-        rw [Equiv.sum_comp e fun t ↦ (Q⁻¹).1 (e r) t * Q.1 t (e s),
+        rw [Equiv.sum_comp e fun t ↦ (Q⁻¹).val (e r) t * Q.val t (e s),
           ← Matrix.mul_apply, Units.inv_mul]
         simp [Matrix.one_apply, e.injective.eq_iff] }
-  rw [linearSubst_rename_equiv e Q.1 f]
-  have hi : e.symm j ∈ (linearSubst P.1 f).vars := hf P (e.symm j)
-  have hback : e.symm j ∈ (rename e.symm (rename e (linearSubst P.1 f))).vars := by
+  rw [linearSubst_rename_equiv e Q.val f]
+  have hi : e.symm j ∈ (linearSubst P.val f).vars := hf P (e.symm j)
+  have hback : e.symm j ∈ (rename e.symm (rename e (linearSubst P.val f))).vars := by
     rwa [rename_rename, e.symm_comp_self, rename_id, AlgHom.id_apply]
-  obtain ⟨j', hj', heq⟩ := mem_vars_rename e.symm (rename e (linearSubst P.1 f)) hback
+  obtain ⟨j', hj', heq⟩ := mem_vars_rename e.symm (rename e (linearSubst P.val f)) hback
   have hj_eq : j' = j := by
     simpa using congrArg e heq
   exact hj_eq ▸ hj'
@@ -412,8 +397,8 @@ theorem isNondegenerateForm_of_det_hessian_pderiv_ne_zero {f : MvPolynomial σ R
     (hdet : (TauCeti.hessian pderiv f).det ≠ 0) : f.IsNondegenerateForm := by
   intro P i
   by_contra hi
-  have hp0 : pderiv i (linearSubst P.1 f) = 0 := pderiv_eq_zero_of_notMem_vars hi
-  have hcol : ∀ r : σ, TauCeti.hessian pderiv (linearSubst P.1 f) r i = 0 := fun r ↦ by
+  have hp0 : pderiv i (linearSubst P.val f) = 0 := pderiv_eq_zero_of_notMem_vars hi
+  have hcol : ∀ r : σ, TauCeti.hessian pderiv (linearSubst P.val f) r i = 0 := fun r ↦ by
     rw [TauCeti.hessian_apply, hp0, map_zero]
   have hdetP : (TauCeti.hessian pderiv (linearSubstGLEquiv P f)).det = 0 :=
     Matrix.det_eq_zero_of_column_eq_zero i hcol
@@ -456,7 +441,7 @@ theorem mem_vars_iff_pderiv_ne_zero_of_isHomogeneous {d : ℕ}
   have hpd_coeff : (pderiv i f).coeff β ≠ 0 := by
     rw [coeff_pderiv, hβα, ← Nat.cast_add_one, hβi]
     exact mul_ne_zero hcoeff hcast_ne
-  rw [hp0, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hpd_coeff
+  rw [hp0, AddMonoidAlgebra.coeff_zero, zero_apply] at hpd_coeff
   exact hpd_coeff rfl
 
 /-- Construct an invertible matrix in `GL(σ, k)` whose `j₀`-th column equals a given vector
@@ -522,11 +507,11 @@ theorem isNondegenerateForm_iff_linearIndependent_pderiv [Fintype σ] [Decidable
     (hchar : ringChar k = 0 ∨ d < ringChar k) {f : MvPolynomial σ k} (hf : f.IsHomogeneous d) :
     f.IsNondegenerateForm ↔ LinearIndependent k (fun i : σ ↦ pderiv i f) := by
   have hchain (P : Matrix.GeneralLinearGroup σ k) (j : σ) :
-      j ∈ (linearSubst P.1 f).vars ↔ ∑ i : σ, P.1 i j • pderiv i f ≠ 0 := by
-    rw [mem_vars_iff_pderiv_ne_zero_of_isHomogeneous hchar (hf.linearSubst P.1) j,
+      j ∈ (linearSubst P.val f).vars ↔ ∑ i : σ, P.val i j • pderiv i f ≠ 0 := by
+    rw [mem_vars_iff_pderiv_ne_zero_of_isHomogeneous hchar (hf.linearSubst P.val) j,
       pderiv_linearSubst]
-    have hsum : ∑ i : σ, C (P.1 i j) * linearSubst P.1 (pderiv i f) =
-        linearSubstGLEquiv P (∑ i : σ, P.1 i j • pderiv i f) := by
+    have hsum : ∑ i : σ, C (P.val i j) * linearSubst P.val (pderiv i f) =
+        linearSubstGLEquiv P (∑ i : σ, P.val i j • pderiv i f) := by
       rw [map_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [map_smul, smul_eq_C_mul, linearSubstGLEquiv_apply]
@@ -535,9 +520,9 @@ theorem isNondegenerateForm_iff_linearIndependent_pderiv [Fintype σ] [Decidable
   refine ⟨fun h c hc j₀ ↦ ?_, fun hli P j hsum ↦ ?_⟩
   · by_contra hcj₀
     let P := colPivotGL c j₀ hcj₀
-    have hPcol : ∀ i : σ, P.1 i j₀ = c i := fun i ↦ by simp [P, colPivotGL]
+    have hPcol : ∀ i : σ, P.val i j₀ = c i := fun i ↦ by simp [P, colPivotGL]
     exact h P j₀ (by simpa only [hPcol] using hc)
-  · have hcol : ∀ i : σ, P.1 i j = 0 := hli (fun i ↦ P.1 i j) hsum
+  · have hcol : ∀ i : σ, P.val i j = 0 := hli (fun i ↦ P.val i j) hsum
     have hmul := congrArg (fun M : Matrix σ σ k ↦ M j j) (Units.inv_mul P)
     simp only [Matrix.mul_apply, hcol, mul_zero, Finset.sum_const_zero, Matrix.one_apply_eq] at hmul
     exact zero_ne_one hmul
@@ -571,13 +556,13 @@ theorem isNondegenerateForm_sum_C_mul_X_pow {σ k : Type*} [Field k] [Fintype σ
   intro a ha j
   simp_rw [hpd, smul_monomial, smul_eq_mul] at ha
   have hcoeff := congrArg (fun p : MvPolynomial σ k ↦ p.coeff (Finsupp.single j (d - 1))) ha
-  rw [coeff_sum, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, Finset.sum_eq_single j] at hcoeff
+  rw [coeff_sum, AddMonoidAlgebra.coeff_zero, zero_apply, Finset.sum_eq_single j] at hcoeff
   · rw [coeff_monomial, ite_eq_left rfl] at hcoeff
     exact (mul_eq_zero.mp hcoeff).resolve_right (mul_ne_zero (hc j) hd_ne)
   · intro i _ hij
     have hne : Finsupp.single i (d - 1) ≠ Finsupp.single j (d - 1) := fun heq ↦
       hij ((Finsupp.single_left_inj (by omega : d - 1 ≠ 0)).mp heq)
-    rw [coeff_monomial, ite_eq_right hne]
+    rw [coeff_monomial, ite_eq_right hne.symm]
   · exact fun hj ↦ False.elim (hj (Finset.mem_univ j))
 
 /-- **Concrete degenerate cubic benchmark**: `(X 0 + X 1 : MvPolynomial (Fin 2) ℚ) ^ 3` is

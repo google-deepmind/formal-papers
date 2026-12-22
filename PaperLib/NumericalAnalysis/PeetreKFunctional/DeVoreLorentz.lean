@@ -131,7 +131,7 @@ theorem peetreK2Functional_le_of_contDiff (f : C(unitInterval, ℝ)) {δ A B : �
   · rw [ContinuousMap.norm_le _ hB]
     intro x
     rw [restrictUnitInterval_apply, Real.norm_eq_abs,
-      iteratedDerivWithin_eq_iteratedDeriv hu hG.contDiffAt x.2,
+      iteratedDerivWithin_eq_iteratedDeriv hu hG.contDiffAt x.property,
       iteratedDeriv_succ, iteratedDeriv_one]
     exact hG2 x
 
@@ -151,7 +151,7 @@ theorem abs_sub_taylor_one_le_secondDeriv_norm {g : ℝ → ℝ}
     (hg.continuousOn_iteratedDerivWithin le_rfl hu)
   let I : Set ℝ := Set.uIcc (x : ℝ) (t : ℝ)
   have hI_conv : Convex ℝ I := convex_uIcc (x : ℝ) (t : ℝ)
-  have hI_sub : I ⊆ unitInterval := Set.uIcc_subset_Icc x.2 t.2
+  have hI_sub : I ⊆ unitInterval := Set.uIcc_subset_Icc x.property t.property
   have hg_diff : DifferentiableOn ℝ g unitInterval := hg.differentiableOn (by norm_num)
   have hg₁_diff : DifferentiableOn ℝ g₁ unitInterval := by
     have hd := hg.differentiableOn_iteratedDerivWithin (m := 1) (by norm_num) hu
@@ -379,7 +379,7 @@ private lemma abs_hestenesExt_secondDiff_self_le (f : C(unitInterval, ℝ))
     {h : ℝ} (hh : 0 < h) (hh4 : h ≤ 1 / 4) (x : unitInterval) :
     |hestenesExt f ((x : ℝ) + h) - 2 * hestenesExt f (x : ℝ) + hestenesExt f ((x : ℝ) - h)| ≤
       6 * f.secondModulusOfContinuity h :=
-  abs_hestenesExt_secondDiff_le f x.2 (abs_of_pos hh).le hh4
+  abs_hestenesExt_secondDiff_le f x.property (abs_of_pos hh).le hh4
 
 private noncomputable def steklov1 (φ : ℝ → ℝ) (h x : ℝ) : ℝ :=
   (1 / h) * ∫ u in (x - h / 2)..(x + h / 2), φ u
@@ -459,7 +459,7 @@ private lemma abs_steklov2_hestenesExt_sub_le (f : C(unitInterval, ℝ))
       3 * f.secondModulusOfContinuity h := by
   let F := hestenesExt f
   have hF : Continuous F := continuous_hestenesExt f
-  have hFx : F (x : ℝ) = f x := hestenesExt_of_mem f x.2
+  have hFx : F (x : ℝ) = f x := hestenesExt_of_mem f x.property
   let a : ℝ := h / 2
   have ha : 0 < a := by dsimp [a]; positivity
   have hlen : |a - (-a)| = h := by
@@ -540,7 +540,7 @@ private lemma abs_steklov2_hestenesExt_sub_le (f : C(unitInterval, ℝ))
       have hyz : |y + z| ≤ h := by
         rw [abs_le]; dsimp [a] at hy hz
         exact ⟨by linarith [hy.1, hz.1], by linarith [hy.2, hz.2]⟩
-      exact abs_hestenesExt_secondDiff_le f x.2 hyz hh4
+      exact abs_hestenesExt_secondDiff_le f x.property hyz hh4
     have hint := intervalIntegral.norm_integral_le_of_norm_le_const hz_bound
     rw [hlen] at hint
     calc
@@ -579,9 +579,9 @@ private lemma norm_sub_chord_le_secondModulus (f : C(unitInterval, ℝ)) :
   have hnorm_le : ‖g‖ ≤ f.secondModulusOfContinuity (1 / 2) := by
     rw [← hmax, Real.norm_eq_abs, ← hmod]
     rcases le_or_gt (x₀ : ℝ) (1 / 2) with hle | hgt
-    · have hx2 : (0 : ℝ) + 2 * (x₀ : ℝ) ∈ unitInterval := ⟨by linarith [x₀.2.1], by linarith⟩
+    · have hx2 : (0 : ℝ) + 2 * (x₀ : ℝ) ∈ unitInterval := ⟨by linarith [x₀.property.1], by linarith⟩
       have hx1 : (0 : ℝ) + (x₀ : ℝ) ∈ unitInterval := by simp
-      have hb := g.abs_secondDiff_le_secondModulusOfContinuity x₀.2.1 hle
+      have hb := g.abs_secondDiff_le_secondModulusOfContinuity x₀.property.1 hle
         (Set.left_mem_Icc.mpr zero_le_one) hx1 hx2
       rw [show (⟨0 + (x₀ : ℝ), hx1⟩ : unitInterval) = x₀ from Subtype.ext (by ring),
         hg0, add_zero, abs_sub_comm] at hb
@@ -591,7 +591,7 @@ private lemma norm_sub_chord_le_secondModulus (f : C(unitInterval, ℝ)) :
       rw [abs_mul, abs_of_nonneg zero_le_two] at htri
       linarith
     · let u : ℝ := 1 - (x₀ : ℝ)
-      have hu0 : 0 ≤ u := sub_nonneg.mpr x₀.2.2
+      have hu0 : 0 ≤ u := sub_nonneg.mpr x₀.property.2
       have hu_le : u ≤ 1 / 2 := by dsimp [u]; linarith
       have hy0 : 1 - 2 * u ∈ unitInterval := ⟨by linarith, by linarith⟩
       have hy1 : (1 - 2 * u) + u ∈ unitInterval := ⟨by linarith, by linarith⟩
@@ -611,7 +611,7 @@ private lemma norm_sub_chord_le_secondModulus (f : C(unitInterval, ℝ)) :
   intro x
   have hx_le : |g x| ≤ ‖g‖ := by simpa [Real.norm_eq_abs] using g.norm_coe_le_norm x
   have hgx : g x = f x - ((1 - (x : ℝ)) * f₀ + (x : ℝ) * f₁) := by
-    simp only [g, L, ContinuousMap.sub_apply, ContinuousMap.coe_mk]; ring
+    simp only [g, L, sub_apply, ContinuousMap.coe_mk]; ring
   rw [← hgx]
   exact hx_le.trans hnorm_le
 

@@ -191,30 +191,30 @@ to continuous maps `C(MappingCone f, W)`. -/
 def pushoutEquiv (f : C(X, Y)) (W : Type w) [TopologicalSpace W] :
     {p : C(Y, W) × C(TopCone X, W) // p.2.comp (TopCone.incl X) = p.1.comp f} ≃
       C(MappingCone f, W) where
-  toFun p := descPushout p.1.1 p.1.2 p.2
+  toFun p := descPushout p.val.1 p.val.2 p.property
   invFun Φ := ⟨(Φ.comp (mkBase f), Φ.comp (fromTopCone f)), by
     rw [ContinuousMap.comp_assoc, fromTopCone_comp_incl, ← ContinuousMap.comp_assoc]⟩
   left_inv p := Subtype.ext <| Prod.ext
-    (descPushout_comp_mkBase p.1.1 p.1.2 p.2)
-    (descPushout_comp_fromTopCone p.1.1 p.1.2 p.2)
+    (descPushout_comp_mkBase p.val.1 p.val.2 p.property)
+    (descPushout_comp_fromTopCone p.val.1 p.val.2 p.property)
   right_inv Φ := (descPushout_unique _ rfl rfl).symm
 
 /-- Definitional expansion of the pushout equivalence `MappingCone.pushoutEquiv f W`. -/
 lemma pushoutEquiv_def (f : C(X, Y)) (W : Type w) [TopologicalSpace W] :
     pushoutEquiv f W =
-      { toFun := fun p ↦ descPushout p.1.1 p.1.2 p.2
+      { toFun := fun p ↦ descPushout p.val.1 p.val.2 p.property
         invFun := fun Φ ↦ ⟨(Φ.comp (mkBase f), Φ.comp (fromTopCone f)), by
           rw [ContinuousMap.comp_assoc, fromTopCone_comp_incl, ← ContinuousMap.comp_assoc]⟩
         left_inv := fun p ↦ Subtype.ext <| Prod.ext
-          (descPushout_comp_mkBase p.1.1 p.1.2 p.2)
-          (descPushout_comp_fromTopCone p.1.1 p.1.2 p.2)
+          (descPushout_comp_mkBase p.val.1 p.val.2 p.property)
+          (descPushout_comp_fromTopCone p.val.1 p.val.2 p.property)
         right_inv := fun Φ ↦ (descPushout_unique _ rfl rfl).symm } := (rfl)
 
 /-- Applying `MappingCone.pushoutEquiv f W` to a compatible pair `p` yields
 `MappingCone.descPushout p.1.1 p.1.2 p.2`. -/
 @[simp, grind =] lemma pushoutEquiv_apply (f : C(X, Y)) {W : Type w} [TopologicalSpace W]
     (p : {p : C(Y, W) × C(TopCone X, W) // p.2.comp (TopCone.incl X) = p.1.comp f}) :
-    pushoutEquiv f W p = descPushout p.1.1 p.1.2 p.2 := (rfl)
+    pushoutEquiv f W p = descPushout p.val.1 p.val.2 p.property := (rfl)
 
 /-- The first component of `(MappingCone.pushoutEquiv f W).symm Φ` is
 `Φ.comp (MappingCone.mkBase f)`. -/
@@ -279,7 +279,7 @@ private lemma isSimplyConnected_upperConeSet : IsSimplyConnected (upperConeSet f
   obtain ⟨r, -, ⟨H⟩⟩ := exists_strong_deformation_retraction_upperConeSet f
   let a₀ : upperConeSet f := ⟨apex f, apex_mem_upperConeSet f⟩
   have hr : (ContinuousMap.subtypeVal _).comp r = ContinuousMap.const (upperConeSet f) a₀ :=
-    ContinuousMap.ext fun z ↦ Set.mem_singleton_iff.mp (r z).2
+    ContinuousMap.ext fun z ↦ Set.mem_singleton_iff.mp (r z).property
   let _ : ContractibleSpace (upperConeSet f) :=
     (contractible_iff_id_nullhomotopic _).mpr ⟨a₀, ⟨hr ▸ H.toHomotopy⟩⟩
   exact SimplyConnectedSpace.ofContractible (upperConeSet f)
@@ -287,20 +287,20 @@ private lemma isSimplyConnected_upperConeSet : IsSimplyConnected (upperConeSet f
 private abbrev posInterval : Set I := {s : I | s ≠ 0}
 
 private def puncturedQuotMap (f : C(X, Y)) : C(posInterval × X ⊕ Y, puncturedCone f) where
-  toFun := Sum.elim (fun q ↦ ⟨mkCyl f (q.1.1, q.2), mkCyl_eq_apex_iff.not.mpr q.1.2⟩)
+  toFun := Sum.elim (fun q ↦ ⟨mkCyl f (q.1.val, q.2), mkCyl_eq_apex_iff.not.mpr q.1.property⟩)
     (fun y ↦ ⟨mkBase f y, mkBase_ne_apex y⟩)
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
     refine continuous_sum_dom.mpr ⟨?_, (mkBase f).continuous⟩
     exact (mkCyl f).continuous.comp
-      ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
+      ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
 
 private lemma isQuotientMap_puncturedQuotMap : IsQuotientMap (puncturedQuotMap f) := by
   let Q : Unit ⊕ (I × X ⊕ Y) → MappingCone f :=
     Sum.elim (fun _ ↦ apex f) (Sum.elim (⇑(mkCyl f)) (⇑(mkBase f)))
   have hQ : IsQuotientMap ((puncturedCone f).restrictPreimage Q) :=
     isQuotientMap_sumElim.restrictPreimage_isOpen isOpen_puncturedCone
-  let j0 : posInterval × X → I × X := fun q ↦ (q.1.1, q.2)
+  let j0 : posInterval × X → I × X := fun q ↦ (q.1.val, q.2)
   have hj0 : IsOpenEmbedding j0 :=
     isClosed_singleton.isOpen_compl.isOpenEmbedding_subtypeVal.prodMap IsOpenEmbedding.id
   let j : posInterval × X ⊕ Y → Unit ⊕ (I × X ⊕ Y) := Sum.inr ∘ Sum.map j0 id
@@ -327,9 +327,9 @@ private def baseToPunctured (f : C(X, Y)) : C(Y, puncturedCone f) :=
 
 private lemma convexComb_ne_zero_of_ne_zero {s : I} (hs : s ≠ 0) (t : I) :
     Set.Icc.convexComb s 1 t ≠ 0 := by
-  have hspos : 0 < (s : ℝ) := lt_of_le_of_ne s.2.1 (Ne.symm (Subtype.ext_iff.not.mp hs))
+  have hspos : 0 < (s : ℝ) := lt_of_le_of_ne s.property.1 (Ne.symm (Subtype.ext_iff.not.mp hs))
   have hle : (s : ℝ) ≤ (Set.Icc.convexComb s 1 t : ℝ) :=
-    Subtype.coe_le_coe.mpr (Set.Icc.le_convexComb s.2.2 t)
+    Subtype.coe_le_coe.mpr (Set.Icc.le_convexComb s.property.2 t)
   exact Subtype.ext_iff.not.mpr (ne_of_gt (lt_of_lt_of_le hspos hle))
 
 private def puncturedToBase (f : C(X, Y)) : C(puncturedCone f, Y) :=
@@ -337,7 +337,8 @@ private def puncturedToBase (f : C(X, Y)) : C(puncturedCone f, Y) :=
     ⟨Sum.elim (fun q : posInterval × X ↦ f q.2) id,
       continuous_sum_dom.mpr ⟨f.continuous.comp continuous_snd, continuous_id⟩⟩
     fun a b hab ↦ by
-      have hab1 : (puncturedQuotMap f a).1 = (puncturedQuotMap f b).1 := congrArg Subtype.val hab
+      have hab1 : (puncturedQuotMap f a).val = (puncturedQuotMap f b).val :=
+          congrArg Subtype.val hab
       rcases a with ⟨⟨s, hs⟩, x⟩ | y <;> rcases b with ⟨⟨_, _⟩, x'⟩ | y'
       · rcases mkCyl_eq_mkCyl_iff.mp hab1 with ⟨-, rfl⟩ | ⟨rfl, -⟩ | ⟨-, -, hfx⟩
         exacts [rfl, (hs rfl).elim, hfx]
@@ -358,18 +359,18 @@ private def baseHomotopyEquivPunctured (f : C(X, Y)) :
     ContinuousMap.HomotopyEquiv Y (puncturedCone f) := by
   let raw : I × (posInterval × X ⊕ Y) → puncturedCone f := fun p ↦
     match p.2 with
-    | .inl q => ⟨mkCyl f (Set.Icc.convexComb q.1.1 1 p.1, q.2),
-        mkCyl_eq_apex_iff.not.mpr (convexComb_ne_zero_of_ne_zero q.1.2 p.1)⟩
+    | .inl q => ⟨mkCyl f (Set.Icc.convexComb q.1.val 1 p.1, q.2),
+        mkCyl_eq_apex_iff.not.mpr (convexComb_ne_zero_of_ne_zero q.1.property p.1)⟩
     | .inr y => baseToPunctured f y
   have hraw_cont : Continuous raw := by
     rw [← Homeomorph.prodSumDistrib.symm.comp_continuous_iff', continuous_sum_dom]
     refine ⟨Continuous.subtype_mk ?_ _, (baseToPunctured f).continuous.comp continuous_snd⟩
     exact (mkCyl f).continuous.comp ((Set.Icc.continuous_convexComb_prod.comp
-      ((continuous_subtype_val.comp (continuous_fst.comp continuous_snd)).prodMk
+      ((continuous_subtypeVal.comp (continuous_fst.comp continuous_snd)).prodMk
         (continuous_const.prodMk continuous_fst))).prodMk (continuous_snd.comp continuous_snd))
   have hraw_eq (t : I) (a b : posInterval × X ⊕ Y)
       (hab : puncturedQuotMap f a = puncturedQuotMap f b) : raw (t, a) = raw (t, b) := by
-    have hab1 : (puncturedQuotMap f a).1 = (puncturedQuotMap f b).1 := congrArg Subtype.val hab
+    have hab1 : (puncturedQuotMap f a).val = (puncturedQuotMap f b).val := congrArg Subtype.val hab
     apply Subtype.ext
     rcases a with ⟨⟨s, hs⟩, x⟩ | y <;> rcases b with ⟨⟨s', _⟩, x'⟩ | y'
     · rcases mkCyl_eq_mkCyl_iff.mp hab1 with ⟨rfl, rfl⟩ | ⟨rfl, -⟩ | ⟨rfl, rfl, hfx⟩
@@ -420,10 +421,10 @@ private lemma oneQuarter_mem_openCollarInterval : oneQuarter ∈ openCollarInter
   constructor <;> change (_ : ℝ) < (_ : ℝ) <;> norm_num [oneQuarter, oneHalf]
 
 private def collarMap (f : C(X, Y)) : openCollarInterval × X → MappingCone f :=
-  fun q ↦ mkCyl f (q.1.1, q.2)
+  fun q ↦ mkCyl f (q.1.val, q.2)
 
 private lemma isOpenEmbedding_collarMap : IsOpenEmbedding (collarMap f) := by
-  have hsub : IsOpenEmbedding (fun q : openCollarInterval × X ↦ (q.1.1, q.2)) :=
+  have hsub : IsOpenEmbedding (fun q : openCollarInterval × X ↦ (q.1.val, q.2)) :=
     isOpen_Ioo.isOpenEmbedding_subtypeVal.prodMap IsOpenEmbedding.id
   refine .of_continuous_injective_isOpenMap ((mkCyl f).continuous.comp hsub.continuous)
     (fun ⟨⟨s, hs0, hs1⟩, x⟩ ⟨⟨t, _, _⟩, x'⟩ heq ↦ ?_) (fun O hO ↦ ?_)
@@ -435,7 +436,7 @@ private lemma isOpenEmbedding_collarMap : IsOpenEmbedding (collarMap f) := by
     · exact (hs1' rfl).elim
   · refine isOpen_iff_preimages.mpr ⟨?_, ?_⟩
     · have hpre : mkCyl f ⁻¹' (collarMap f '' O) =
-          (fun q : openCollarInterval × X ↦ (q.1.1, q.2)) '' O := by
+          (fun q : openCollarInterval × X ↦ (q.1.val, q.2)) '' O := by
         ext ⟨s, x⟩
         refine ⟨?_, fun ⟨w, hw, hw_eq⟩ ↦ ⟨w, hw, congrArg (mkCyl f) hw_eq⟩⟩
         rintro ⟨⟨⟨t, ht0, ht1⟩, x'⟩, hO', heq⟩
@@ -448,7 +449,7 @@ private lemma isOpenEmbedding_collarMap : IsOpenEmbedding (collarMap f) := by
       exact hpre ▸ hsub.isOpenMap O hO
     · convert isOpen_empty using 1; ext y; constructor
       · rintro ⟨w, -, hw⟩
-        have hlt : (w.1.1 : ℝ) < 1 / 2 := w.1.2.2
+        have hlt : (w.1.val : ℝ) < 1 / 2 := w.1.property.2
         rw [(mkCyl_eq_mkBase_iff.mp hw).1] at hlt; norm_num at hlt
       · exact False.elim
 
@@ -463,26 +464,26 @@ private lemma range_collarMap : Set.range (collarMap f) = upperConeSet f ∩ pun
       rcases q with ⟨s, x⟩
       have hs0 : s ≠ 0 := mkCyl_eq_apex_iff.not.mp hpunc
       have hs1 : (s : ℝ) < 1 / 2 := (mkCyl_mem_upperConeSet_iff f).mp hcap
-      exact ⟨(⟨s, lt_of_le_of_ne s.2.1 (Ne.symm hs0), hs1⟩, x), rfl⟩
+      exact ⟨(⟨s, lt_of_le_of_ne s.property.1 (Ne.symm hs0), hs1⟩, x), rfl⟩
     | hbase y => exact (mkBase_notMem_upperConeSet f y hcap).elim
 
 private def midSliceEquivOverlap (f : C(X, Y)) :
     ContinuousMap.HomotopyEquiv X ↥(upperConeSet f ∩ puncturedCone f) :=
   have hmem (q : I × (openCollarInterval × X)) :
-      Set.Icc.convexComb oneQuarter q.2.1.1 q.1 ∈ openCollarInterval := by
-    have hs0 : 0 < (q.2.1.1 : ℝ) := q.2.1.2.1
-    have hs1 : (q.2.1.1 : ℝ) < 1 / 2 := q.2.1.2.2
+      Set.Icc.convexComb oneQuarter q.2.1.val q.1 ∈ openCollarInterval := by
+    have hs0 : 0 < (q.2.1.val : ℝ) := q.2.1.property.1
+    have hs1 : (q.2.1.val : ℝ) < 1 / 2 := q.2.1.property.2
     constructor <;> change (_ : ℝ) < (_ : ℝ) <;>
       simp only [Set.Icc.coe_convexComb, Set.Icc.coe_zero, oneQuarter, oneHalf] <;>
-      nlinarith [q.1.2.1, q.1.2.2, hs0, hs1]
+      nlinarith [q.1.property.1, q.1.property.2, hs0, hs1]
   ({ toFun := ⟨fun x ↦ (⟨oneQuarter, oneQuarter_mem_openCollarInterval⟩, x),
         continuous_const.prodMk continuous_id⟩
      invFun := ContinuousMap.snd
      left_inv := ContinuousMap.Homotopic.refl _
      right_inv := ⟨{
-       toFun := fun q ↦ (⟨Set.Icc.convexComb oneQuarter q.2.1.1 q.1, hmem q⟩, q.2.2)
+       toFun := fun q ↦ (⟨Set.Icc.convexComb oneQuarter q.2.1.val q.1, hmem q⟩, q.2.2)
        continuous_toFun := ((Set.Icc.continuous_convexComb_prod.comp
-         (continuous_const.prodMk ((continuous_subtype_val.comp
+         (continuous_const.prodMk ((continuous_subtypeVal.comp
            (continuous_fst.comp continuous_snd)).prodMk continuous_fst))).subtype_mk hmem).prodMk
          (continuous_snd.comp continuous_snd)
        map_zero_left := fun p ↦ Prod.ext (Subtype.ext (Set.Icc.convexComb_zero _ _)) rfl
@@ -688,8 +689,8 @@ theorem simplyConnectedSpace_iff [PathConnectedSpace X] [PathConnectedSpace Y]
   · rw [← ker_map_mkBase f x₀, MonoidHom.mem_ker]; exact Subsingleton.elim _ 1
   · let N := Subgroup.normalClosure (Set.range (FundamentalGroup.map f x₀))
     have _ : Subsingleton (FundamentalGroup Y (f x₀) ⧸ N) := ⟨fun a b ↦ by
-      induction a using Quotient.inductionOn' with | _ a =>
-      induction b using Quotient.inductionOn' with | _ b =>
+      induction a using Quotient.inductionOn with | _ a =>
+      induction b using Quotient.inductionOn with | _ b =>
       have hN : N = ⊤ := htop
       exact ((QuotientGroup.eq_one_iff a).mpr (hN.symm ▸ Subgroup.mem_top a)).trans
         ((QuotientGroup.eq_one_iff b).mpr (hN.symm ▸ Subgroup.mem_top b)).symm⟩

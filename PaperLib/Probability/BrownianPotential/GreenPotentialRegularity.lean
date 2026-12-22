@@ -50,6 +50,11 @@ standard Lean axioms.
   `ProbabilityTheory.radialSchrodingerEigenfun_counterexample_unitBall_three`: exterior-sphere
   barrier regularity of Euclidean balls ($d \ge 3$) and the smooth 3D radial eigenfunction showing
   failure of Schrödinger Dirichlet uniqueness for resonant positive Kato potentials.
+
+## References
+
+* Lucian Beznea, Alexandra Teodor, *Positive solutions to semilinear Dirichlet problems with
+  general boundary data*, arXiv:2312.00126 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1145,7 +1150,7 @@ theorem laplacian_radialSchrodingerEigenfun (x : EuclideanSpace ℝ (Fin 3)) :
       (Real.pi ^ 2 / 2) * radialSchrodingerEigenfun x = 0 := by
   rw [funext radialSchrodingerEigenfun_eq_profile]
   dsimp only
-  rw [(contDiff_radialEigenProfile.of_le (by simp)).laplacian_comp_norm_sq x,
+  rw [(contDiff_radialEigenProfile.of_le (by simp)).contDiffAt.laplacian_comp_norm_sq (x := x),
     finrank_euclideanSpace_fin]
   have hode := radialEigenProfile_ode_of_nonneg (sq_nonneg ‖x‖)
   linarith

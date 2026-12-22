@@ -450,7 +450,7 @@ end SeparationAPI
 `IsLossSeparated ℓ (Φ δ) θ₀ θ₁`. -/
 theorem isLossSeparated_of_two_mul_le_dist [PseudoMetricSpace Y] {ℓ : Θ → Y → ℝ≥0∞}
     {ψ : Θ → Y} {Φ : ℝ≥0 → ℝ≥0∞} (hΦ : Monotone Φ)
-    (hℓ : ∀ θ y, Φ (nndist (ψ θ) y) ≤ ℓ θ y) {δ : ℝ≥0} {θ₀ θ₁ : Θ}
+    (hℓ : ∀ θ y, Φ (nnDist (ψ θ) y) ≤ ℓ θ y) {δ : ℝ≥0} {θ₀ θ₁ : Θ}
     (hδ : 2 * (δ : ℝ) ≤ dist (ψ θ₀) (ψ θ₁)) : IsLossSeparated ℓ (Φ δ) θ₀ θ₁ := fun y ↦ by
   have htri := hδ.trans (dist_triangle_right (ψ θ₀) (ψ θ₁) y)
   have hor : (δ : ℝ) ≤ dist (ψ θ₀) y ∨ (δ : ℝ) ≤ dist (ψ θ₁) y := by by_contra! h; linarith
@@ -462,7 +462,7 @@ theorem isLossSeparated_of_two_mul_le_dist [PseudoMetricSpace Y] {ℓ : Θ → Y
 distance at least `2 * δ`, then `S` is `(Φ δ)`-loss-separated under `ℓ`. -/
 theorem isPairwiseLossSeparated_of_two_mul_le_dist [PseudoMetricSpace Y] {ℓ : Θ → Y → ℝ≥0∞}
     {ψ : Θ → Y} {Φ : ℝ≥0 → ℝ≥0∞} (hΦ : Monotone Φ)
-    (hℓ : ∀ θ y, Φ (nndist (ψ θ) y) ≤ ℓ θ y) {δ : ℝ≥0} {S : Set Θ}
+    (hℓ : ∀ θ y, Φ (nnDist (ψ θ) y) ≤ ℓ θ y) {δ : ℝ≥0} {S : Set Θ}
     (hS : S.Pairwise fun θ₀ θ₁ ↦ 2 * (δ : ℝ) ≤ dist (ψ θ₀) (ψ θ₁)) :
     IsPairwiseLossSeparated ℓ (Φ δ) S :=
   fun _ h0 _ h1 hne ↦ isLossSeparated_of_two_mul_le_dist hΦ hℓ (hS h0 h1 hne)

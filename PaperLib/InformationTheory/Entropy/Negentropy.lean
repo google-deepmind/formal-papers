@@ -54,6 +54,11 @@ superadditivity, conditional fiber Markov bounds, and quantitative quadratic equ
   `InformationTheory.exists_fin_three_pmfNegentropyReal_strict_interior`,
   `InformationTheory.exists_fin_two_bool_subsetNegentropyRVReal_strict`,
   `InformationTheory.exists_fin_three_negentropyReal_not_small_equidist`.
+
+## References
+
+* Thomas Karam, *On the expressive power of mod-$p$ linear forms on the Boolean cube*,
+  arXiv:2309.14229 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -407,7 +412,7 @@ theorem subsetNegentropyRVReal_eq_sum_log_sub {Ω I : Type*} [MeasurableSpace Ω
 theorem subsetNegentropyRVReal_eq_negentropyRVReal {Ω I : Type*} [MeasurableSpace Ω]
     [DecidableEq I] {X : I → Type*} [∀ i, Fintype (X i)] [∀ i, Nonempty (X i)]
     [∀ i, MeasurableSpace (X i)] (U : ∀ i : I, Ω → X i) (P : Measure Ω) (S : Finset I) :
-    subsetNegentropyRVReal U P S = negentropyRVReal (fun ω (i : S) ↦ U i.1 ω) P := by
+    subsetNegentropyRVReal U P S = negentropyRVReal (fun ω (i : S) ↦ U i.val ω) P := by
   rw [subsetNegentropyRVReal_eq_sum_log_sub, negentropyRVReal_def, negentropyReal_def,
     ← shannonEntropyRVReal_def, ← subsetEntropyRVReal_eq_shannonEntropyRVReal,
     Fintype.card_pi, Finset.prod_coe_sort S fun i ↦ Fintype.card (X i),
@@ -1058,16 +1063,16 @@ theorem exists_fin_two_bool_subsetNegentropyRVReal_strict :
         fun f ↦ by ext ⟨j, hj⟩; obtain rfl := Finset.mem_singleton.mp hj; rfl,
         fun _ ↦ rfl⟩, Measurable.of_discrete, Measurable.of_discrete⟩
     rw [subsetNegentropyRVReal_eq_negentropyRVReal]
-    have hae : AEMeasurable (fun ω (j : ({i} : Finset (Fin 2))) ↦ U j.1 ω) P :=
-      AEMeasurable.of_eval fun j ↦ (hU_meas j.1).aemeasurable
-    have heq : negentropyRVReal (fun ω (j : ({i} : Finset (Fin 2))) ↦ U j.1 ω) P =
-        negentropyRVReal (e ∘ fun ω (j : ({i} : Finset (Fin 2))) ↦ U j.1 ω) P :=
+    have hae : AEMeasurable (fun ω (j : ({i} : Finset (Fin 2))) ↦ U j.val ω) P :=
+      AEMeasurable.of_eval fun j ↦ (hU_meas j.val).aemeasurable
+    have heq : negentropyRVReal (fun ω (j : ({i} : Finset (Fin 2))) ↦ U j.val ω) P =
+        negentropyRVReal (e ∘ fun ω (j : ({i} : Finset (Fin 2))) ↦ U j.val ω) P :=
       (negentropyRVReal_comp_equiv e hae).symm
     rw [heq, negentropyRVReal_def]
-    have hmap : P.map (e ∘ fun ω (j : ({i} : Finset (Fin 2))) ↦ U j.1 ω) =
+    have hmap : P.map (e ∘ fun ω (j : ({i} : Finset (Fin 2))) ↦ U j.val ω) =
         (PMF.uniformFintype Bool).toMeasure := by
       rw [Measure.map_map Measurable.of_discrete hg_meas]
-      have hcomp : (e ∘ fun ω (j : ({i} : Finset (Fin 2))) ↦ U j.1 ω) ∘ g = id := by
+      have hcomp : (e ∘ fun ω (j : ({i} : Finset (Fin 2))) ↦ U j.val ω) ∘ g = id := by
         funext b; simp [e, U, g]
       rw [hcomp, Measure.map_id]
     rw [hmap, negentropyReal_uniformFintype]

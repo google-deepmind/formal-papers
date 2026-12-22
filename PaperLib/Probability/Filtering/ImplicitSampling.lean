@@ -42,6 +42,11 @@ weighting on `EuclideanSpace ℝ (Fin m)`, and unbiased inverse-CDF resampling.
   `ProbabilityTheory.exists_quadForm_completion_fails_of_singular_prior`,
   `ProbabilityTheory.exists_quadForm_completion_fails_of_indefinite_prior`,
   `ProbabilityTheory.exists_quadForm_completion_fails_of_singular_meas`.
+
+## References
+
+* Alexandre J. Chorin, Xuemin Tu, *Interpolation and Iteration for Nonlinear Filters*,
+  arXiv:0910.3241 (2009) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -725,7 +730,7 @@ theorem integral_affine_stdGaussian_eq {m : ℕ} (μ : EuclideanSpace ℝ (Fin m
     have hnorm : (1 / 2 : ℝ) * ‖ξ‖ ^ 2 = (1 / 2 : ℝ) * dotProduct ξ.ofLp ξ.ofLp := by
       rw [EuclideanSpace.real_norm_sq_eq]; simp only [dotProduct, sq]
     have hx : (ψ ξ).ofLp = μ.ofLp + L *ᵥ ξ.ofLp := by
-      simp only [ψ, ofLp_add, Matrix.ofLp_toLpLin, Matrix.toLin'_apply]
+      simp only [ψ, ofLp_add, Matrix.ofLp_toLpLin]
     have hq := quadForm_factor_solve hL hfac hx
     dsimp [V]; linarith
   have hres := integral_pushforward_stdGaussian_mul_implicitExactWeight MeasurableSet.univ
@@ -744,16 +749,16 @@ section InverseCDFResampling
 $w : \mathrm{Fin}\,M \to \mathbb{R}$. -/
 @[expose]
 def resamplingCumWeight {M : ℕ} (w : Fin M → ℝ) (i : ℕ) : ℝ :=
-  ∑ j : Fin M with j.1 < i, w j
+  ∑ j : Fin M with j.val < i, w j
 
 /-- Definitional unfolding of `resamplingCumWeight w`. -/
 lemma resamplingCumWeight_def {M : ℕ} (w : Fin M → ℝ) :
-    resamplingCumWeight w = fun i ↦ ∑ j : Fin M with j.1 < i, w j := rfl
+    resamplingCumWeight w = fun i ↦ ∑ j : Fin M with j.val < i, w j := rfl
 
 /-- Pointwise evaluation of `resamplingCumWeight w i`. -/
 @[simp, grind =]
 lemma resamplingCumWeight_apply {M : ℕ} (w : Fin M → ℝ) (i : ℕ) :
-    resamplingCumWeight w i = ∑ j : Fin M with j.1 < i, w j := rfl
+    resamplingCumWeight w i = ∑ j : Fin M with j.val < i, w j := rfl
 
 /-- At `i = 0`, the cumulative weight vanishes. -/
 lemma resamplingCumWeight_zero {M : ℕ} (w : Fin M → ℝ) : resamplingCumWeight w 0 = 0 := by
@@ -763,8 +768,8 @@ lemma resamplingCumWeight_zero {M : ℕ} (w : Fin M → ℝ) : resamplingCumWeig
 lemma resamplingCumWeight_succ {M : ℕ} (w : Fin M → ℝ) {i : ℕ} (hi : i < M) :
     resamplingCumWeight w (i + 1) = resamplingCumWeight w i + w ⟨i, hi⟩ := by
   rw [resamplingCumWeight_apply, resamplingCumWeight_apply]
-  have hset : (Finset.univ.filter fun j : Fin M ↦ j.1 < i + 1) =
-      insert ⟨i, hi⟩ (Finset.univ.filter fun j : Fin M ↦ j.1 < i) := by
+  have hset : (Finset.univ.filter fun j : Fin M ↦ j.val < i + 1) =
+      insert ⟨i, hi⟩ (Finset.univ.filter fun j : Fin M ↦ j.val < i) := by
     ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
     omega
   rw [hset, Finset.sum_insert (by simp), add_comm]
@@ -773,9 +778,9 @@ lemma resamplingCumWeight_succ {M : ℕ} (w : Fin M → ℝ) {i : ℕ} (hi : i <
 lemma resamplingCumWeight_eq_sum_of_le {M : ℕ} (w : Fin M → ℝ) {i : ℕ} (hi : M ≤ i) :
     resamplingCumWeight w i = ∑ j : Fin M, w j := by
   rw [resamplingCumWeight_apply]
-  have hset : (Finset.univ.filter fun j : Fin M ↦ j.1 < i) = Finset.univ := by
+  have hset : (Finset.univ.filter fun j : Fin M ↦ j.val < i) = Finset.univ := by
     ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-    exact lt_of_lt_of_le j.2 hi
+    exact lt_of_lt_of_le j.isLt hi
   rw [hset]
 
 /-- Monotonicity of `resamplingCumWeight w` when all weights are nonnegative. -/
@@ -806,20 +811,23 @@ $C_i(w) < \theta \le C_{i+1}(w)$, defaulting to $0$ outside the weight range. -/
 @[expose]
 noncomputable def resamplingIndex {M : ℕ} [NeZero M] (w : Fin M → ℝ) (θ : ℝ) : Fin M := by
   classical
-  exact if h : ∃ i : Fin M, resamplingCumWeight w i.1 < θ ∧ θ ≤ resamplingCumWeight w (i.1 + 1)
-    then Fin.find (fun i ↦ resamplingCumWeight w i.1 < θ ∧ θ ≤ resamplingCumWeight w (i.1 + 1)) h
+  exact if h : ∃ i : Fin M, resamplingCumWeight w i.val < θ ∧ θ ≤ resamplingCumWeight w (i.val + 1)
+    then Fin.find (fun i ↦ resamplingCumWeight w i.val < θ ∧
+        θ ≤ resamplingCumWeight w (i.val + 1)) h
     else 0
 
 /-- Definitional unfolding of `resamplingIndex w`. -/
 lemma resamplingIndex_def {M : ℕ} [NeZero M] (w : Fin M → ℝ) : resamplingIndex w = fun θ ↦ by
     classical
-    exact if h : ∃ i : Fin M, resamplingCumWeight w i.1 < θ ∧ θ ≤ resamplingCumWeight w (i.1 + 1)
-      then Fin.find (fun i ↦ resamplingCumWeight w i.1 < θ ∧ θ ≤ resamplingCumWeight w (i.1 + 1)) h
+    exact if h : ∃ i : Fin M, resamplingCumWeight w i.val < θ ∧
+        θ ≤ resamplingCumWeight w (i.val + 1)
+      then Fin.find (fun i ↦ resamplingCumWeight w i.val < θ ∧
+          θ ≤ resamplingCumWeight w (i.val + 1)) h
       else 0 := rfl
 
 private lemma exists_resamplingInterval_of_mem_Ioc {M : ℕ} {w : Fin M → ℝ}
     (hw : IsProbDist w) {θ : ℝ} (hθ : θ ∈ Set.Ioc (0 : ℝ) 1) :
-    ∃ i : Fin M, resamplingCumWeight w i.1 < θ ∧ θ ≤ resamplingCumWeight w (i.1 + 1) := by
+    ∃ i : Fin M, resamplingCumWeight w i.val < θ ∧ θ ≤ resamplingCumWeight w (i.val + 1) := by
   classical
   have hM_exists : ∃ k : ℕ, k ≤ M ∧ θ ≤ resamplingCumWeight w k :=
     ⟨M, le_rfl, hw.resamplingCumWeight_eq_one ▸ hθ.2⟩
@@ -836,8 +844,8 @@ private lemma exists_resamplingInterval_of_mem_Ioc {M : ℕ} {w : Fin M → ℝ}
 
 private lemma unique_resamplingInterval {M : ℕ} {w : Fin M → ℝ} (hw : ∀ j, 0 ≤ w j) {θ : ℝ}
     {i₁ i₂ : Fin M}
-    (h1 : resamplingCumWeight w i₁.1 < θ ∧ θ ≤ resamplingCumWeight w (i₁.1 + 1))
-    (h2 : resamplingCumWeight w i₂.1 < θ ∧ θ ≤ resamplingCumWeight w (i₂.1 + 1)) : i₁ = i₂ := by
+    (h1 : resamplingCumWeight w i₁.val < θ ∧ θ ≤ resamplingCumWeight w (i₁.val + 1))
+    (h2 : resamplingCumWeight w i₂.val < θ ∧ θ ≤ resamplingCumWeight w (i₂.val + 1)) : i₁ = i₂ := by
   rcases lt_trichotomy i₁ i₂ with hlt | rfl | hgt
   · linarith [resamplingCumWeight_mono hw (Nat.succ_le_of_lt hlt), h1.2, h2.1]
   · rfl
@@ -846,8 +854,8 @@ private lemma unique_resamplingInterval {M : ℕ} {w : Fin M → ℝ} (hw : ∀ 
 /-- For nonnegative weights $w$, if $C_i(w) < \theta \le C_{i+1}(w)$ then
 `resamplingIndex w θ = i`. -/
 lemma resamplingIndex_eq_of_mem_Ioc {M : ℕ} [NeZero M] {w : Fin M → ℝ} (hw : ∀ j, 0 ≤ w j)
-    {θ : ℝ} {i : Fin M} (hlo : resamplingCumWeight w i.1 < θ)
-    (hhi : θ ≤ resamplingCumWeight w (i.1 + 1)) : resamplingIndex w θ = i := by
+    {θ : ℝ} {i : Fin M} (hlo : resamplingCumWeight w i.val < θ)
+    (hhi : θ ≤ resamplingCumWeight w (i.val + 1)) : resamplingIndex w θ = i := by
   classical
   rw [resamplingIndex_def]; dsimp only; split_ifs with h
   · exact unique_resamplingInterval hw (by convert Fin.find_spec h) ⟨hlo, hhi⟩
@@ -858,7 +866,7 @@ lemma resamplingIndex_eq_of_mem_Ioc {M : ℕ} [NeZero M] {w : Fin M → ℝ} (hw
 lemma resamplingIndex_eq_iff_of_isProbDist {M : ℕ} [NeZero M] {w : Fin M → ℝ} (hw : IsProbDist w)
     {θ : ℝ} (hθ : θ ∈ Set.Ioc (0 : ℝ) 1) (i : Fin M) :
     resamplingIndex w θ = i ↔
-      resamplingCumWeight w i.1 < θ ∧ θ ≤ resamplingCumWeight w (i.1 + 1) := by
+      resamplingCumWeight w i.val < θ ∧ θ ≤ resamplingCumWeight w (i.val + 1) := by
   refine ⟨fun hi ↦ ?_, fun hmem ↦ resamplingIndex_eq_of_mem_Ioc hw.nonneg hmem.1 hmem.2⟩
   classical
   rw [resamplingIndex_def] at hi; dsimp only at hi; split_ifs at hi with hex
@@ -873,7 +881,7 @@ theorem measurable_resamplingIndex {M : ℕ} [NeZero M] (w : Fin M → ℝ) :
   classical
   refine measurable_to_countable' fun i ↦ ?_
   let J : Fin M → Set ℝ := fun j ↦
-    Set.Ioc (resamplingCumWeight w j.1) (resamplingCumWeight w (j.1 + 1))
+    Set.Ioc (resamplingCumWeight w j.val) (resamplingCumWeight w (j.val + 1))
   have hIoc : ∀ j : Fin M, MeasurableSet (J j) := fun _ ↦ measurableSet_Ioc
   have hex_meas : MeasurableSet {θ : ℝ | ∃ j : Fin M, θ ∈ J j} := by
     rw [show {θ : ℝ | ∃ j : Fin M, θ ∈ J j} = ⋃ j : Fin M, J j by ext θ; simp]
@@ -882,8 +890,8 @@ theorem measurable_resamplingIndex {M : ℕ} [NeZero M] (w : Fin M → ℝ) :
       ((∃ j : Fin M, θ ∈ J j) ∧ θ ∈ J i ∧ ∀ j < i, θ ∉ J j) ∨
         (¬ (∃ j : Fin M, θ ∈ J j) ∧ i = 0) := by
     intro θ; rw [resamplingIndex_def]; dsimp only; split_ifs with hex
-    · have heq : Fin.find (fun k ↦ resamplingCumWeight w k.1 < θ ∧
-          θ ≤ resamplingCumWeight w (k.1 + 1)) hex = i ↔ θ ∈ J i ∧ ∀ j < i, θ ∉ J j := by
+    · have heq : Fin.find (fun k ↦ resamplingCumWeight w k.val < θ ∧
+          θ ≤ resamplingCumWeight w (k.val + 1)) hex = i ↔ θ ∈ J i ∧ ∀ j < i, θ ∉ J j := by
         convert Fin.find_eq_iff hex (i := i) <;> simp only [J, Set.mem_Ioc]
       rw [heq]; simp only [J, Set.mem_Ioc] at hex ⊢
       simp only [hex, true_and, not_true_eq_false, false_and, or_false]
@@ -907,16 +915,16 @@ theorem uniformMeasure_resamplingIndex_eq {M : ℕ} [NeZero M] {w : Fin M → �
     TauCeti.Probability.uniformMeasure 0 1 {θ | resamplingIndex w θ = i} =
       ENNReal.ofReal (w i) := by
   have hinter : {θ | resamplingIndex w θ = i} ∩ Set.Ioc (0 : ℝ) 1 =
-      Set.Ioc (resamplingCumWeight w i.1) (resamplingCumWeight w (i.1 + 1)) := by
+      Set.Ioc (resamplingCumWeight w i.val) (resamplingCumWeight w (i.val + 1)) := by
     ext θ; simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_Ioc]
     constructor
     · rintro ⟨hidx, h0, h1⟩; exact (resamplingIndex_eq_iff_of_isProbDist hw ⟨h0, h1⟩ i).mp hidx
     · rintro ⟨hlo, hhi⟩
-      have h0 : 0 < θ := lt_of_le_of_lt (resamplingCumWeight_nonneg hw.nonneg i.1) hlo
-      have h1 : θ ≤ 1 := hhi.trans (hw.resamplingCumWeight_le_one (i.1 + 1))
+      have h0 : 0 < θ := lt_of_le_of_lt (resamplingCumWeight_nonneg hw.nonneg i.val) hlo
+      have h1 : θ ≤ 1 := hhi.trans (hw.resamplingCumWeight_le_one (i.val + 1))
       exact ⟨(resamplingIndex_eq_iff_of_isProbDist hw ⟨h0, h1⟩ i).mpr ⟨hlo, hhi⟩, h0, h1⟩
   rw [TauCeti.Probability.uniformMeasure_apply, hinter, Real.volume_Ioc, sub_zero,
-    ENNReal.ofReal_one, inv_one, one_mul, resamplingCumWeight_succ w i.2, add_sub_cancel_left]
+    ENNReal.ofReal_one, inv_one, one_mul, resamplingCumWeight_succ w i.isLt, add_sub_cancel_left]
 
 private lemma resampling_comp_eq_sum_indicator {M : ℕ} [NeZero M] {X : Type*} (w : Fin M → ℝ)
     (x : Fin M → X) (φ : X → ℝ) : (fun θ ↦ φ (x (resamplingIndex w θ))) = fun θ ↦

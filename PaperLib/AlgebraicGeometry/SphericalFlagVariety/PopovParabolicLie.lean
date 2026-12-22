@@ -124,13 +124,14 @@ noncomputable def adjointLieEquiv (g : D.points K) :
   let conjImg : lieImage D K ≃ₗ⁅K⁆ lieImage D K :=
     { toFun := fun M ↦
         ⟨((g : Matrix.GeneralLinearGroup (Fin D.dim) K) : Matrix (Fin D.dim) (Fin D.dim) K) *
-          M.1 * ((g⁻¹ : Matrix.GeneralLinearGroup (Fin D.dim) K) :
+          M.val * ((g⁻¹ : Matrix.GeneralLinearGroup (Fin D.dim) K) :
             Matrix (Fin D.dim) (Fin D.dim) K),
-          conj_mem_lieImage D K g M.2⟩
+          conj_mem_lieImage D K g M.property⟩
       invFun := fun M ↦
         ⟨((g⁻¹ : Matrix.GeneralLinearGroup (Fin D.dim) K) : Matrix (Fin D.dim) (Fin D.dim) K) *
-          M.1 * ((g : Matrix.GeneralLinearGroup (Fin D.dim) K) : Matrix (Fin D.dim) (Fin D.dim) K),
-          by simpa only [Subgroup.coe_inv, inv_inv] using conj_mem_lieImage D K g⁻¹ M.2⟩
+          M.val * ((g : Matrix.GeneralLinearGroup (Fin D.dim) K) : Matrix (Fin D.dim)
+              (Fin D.dim) K),
+          by simpa only [Subgroup.coe_inv, inv_inv] using conj_mem_lieImage D K g⁻¹ M.property⟩
       left_inv := fun M ↦ Subtype.ext (by simp [Matrix.mul_assoc])
       right_inv := fun M ↦ Subtype.ext (by simp [Matrix.mul_assoc])
       map_add' := fun M N ↦ Subtype.ext (by simp [mul_add, add_mul])
@@ -147,9 +148,9 @@ theorem lieRepMatrix_adjointLieEquiv (g : D.points K) (x : K ⊗[ℚ] t.lieAlgeb
         ((g⁻¹ : Matrix.GeneralLinearGroup (Fin D.dim) K) :
           Matrix (Fin D.dim) (Fin D.dim) K) := by
   rw [← coe_lieImageEquiv_apply D K]
-  change ((lieImageEquiv D K) ((lieImageEquiv D K).symm _)).1 = _
+  change ((lieImageEquiv D K) ((lieImageEquiv D K).symm _)).val = _
   rw [LieEquiv.apply_symm_apply]
-  change _ * (lieImageEquiv D K x).1 * _ = _
+  change _ * (lieImageEquiv D K x).val * _ = _
   rw [coe_lieImageEquiv_apply]
 
 /-- The adjoint action `Ad_D : D.points K →* GL(K ⊗[ℚ] t.lieAlgebra ht)`. -/
@@ -272,7 +273,7 @@ private theorem coe_torusPoints_eq_diagonal (s : Fin t.rank → Kˣ) :
     ((D.torusPoints K s : Matrix.GeneralLinearGroup (Fin D.dim) K) :
       Matrix (Fin D.dim) (Fin D.dim) K) =
       Matrix.diagonal (fun a ↦ ∏ j : Fin t.rank, (s j : K) ^ (D.coordinateWeight a j)) := by
-  rw [D.coe_torusPoints, kostantTorusMatrix_apply, TauCeti.diagGL_coe]
+  rw [D.coe_torusPoints, kostantTorusMatrix_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply]
   ext a b
   simp only [Matrix.diagonal_apply, torusCharacter_def, ← Units.coeHom_apply, map_prod, map_zpow]
 
@@ -612,8 +613,9 @@ theorem mem_parabolicLieSubalgebra_iff (J : Set (Fin t.rank))
       | tmul c y =>
         rw [LieHom.coe_baseChange, LinearMap.baseChange_tmul, LieHom.coe_toLinearMap,
           LieSubalgebra.coe_incl]
-        have hy : y.1 ∈ Submodule.span ℚ
-            (Set.range (t.lieBasis ht).h ∪ (t.chevalleySystem ht '' parabolicRoots t ht J)) := y.2
+        have hy : y.val ∈ Submodule.span ℚ
+            (Set.range (t.lieBasis ht).h ∪ (t.chevalleySystem ht '' parabolicRoots t ht J)) :=
+                y.property
         refine Submodule.span_induction (p := fun a _ ↦ c ⊗ₜ[ℚ] a ∈ _) ?_ ?_ ?_ ?_ hy
         · rintro _ (⟨i, rfl⟩ | ⟨γ, hγ, rfl⟩)
           · have h1 : c ⊗ₜ[ℚ] (t.lieBasis ht).h i = c • b (.inl i) := by
@@ -734,15 +736,17 @@ theorem mem_parabolicLieSubalgebra_of_normalizes (J : Set (Fin t.rank))
       TensorProduct.tmul_smul,
       ← algebraMap_smul K ((((t.simplyConnectedRootDatum ht).root δ j : ℤ) : ℚ)),
       map_intCast, smul_comm]
-  rw [hbr_eval, map_sum, Finsupp.coe_finsetSum, Finset.sum_apply] at hcoord0
+  rw [hbr_eval, map_sum, FunLike.coe_sum, Finset.sum_apply] at hcoord0
   have hterm (δ : Fin t.numRoots) :
       b.repr ((((t.simplyConnectedRootDatum ht).root δ j : ℤ) : K) •
         (b.repr x (.inr δ) • b (.inr δ))) (.inr γ) =
       if δ = γ then (((t.simplyConnectedRootDatum ht).root δ j : ℤ) : K) * b.repr x (.inr δ)
       else 0 := by
-    rw [map_smul, map_smul, Finsupp.smul_apply, Finsupp.smul_apply, b.repr_self,
+    rw [map_smul, map_smul, smul_apply, smul_apply, b.repr_self,
       Finsupp.single_apply, smul_eq_mul, smul_eq_mul]
-    by_cases hδ : δ = γ <;> simp [hδ]
+    by_cases hδ : δ = γ
+    · simp [hδ]
+    · simp [hδ, Ne.symm hδ]
   simp_rw [hterm] at hcoord0
   simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, mul_eq_zero] at hcoord0
   exact hcoord0.resolve_left (Int.cast_ne_zero.mpr hj)
@@ -921,7 +925,7 @@ theorem map_tangentLieEquivMatrix_parabolicHopfIdeal (D : ChevalleyDatum t ht)
       refine ⟨HopfIdeal.quotientLieHom (D.chevalleyHopfIdeal K) dP, ?_,
         GeneralLinear.tangentLieEquivMatrix_apply D.dim _⟩
       rw [← HopfIdeal.quotientLieEquiv_apply_coe]
-      exact (HopfIdeal.quotientLieEquiv (B := K) (D.chevalleyHopfIdeal K) dP).2
+      exact (HopfIdeal.quotientLieEquiv (B := K) (D.chevalleyHopfIdeal K) dP).property
     obtain ⟨x, hx⟩ := hX_G
     change GeneralLinear.tangentMatrix D.dim
       (HopfIdeal.quotientLieHom (D.chevalleyHopfIdeal K) dP) ∈ _
@@ -1008,7 +1012,7 @@ theorem map_tangentLieEquivMatrix_parabolicHopfIdeal (D : ChevalleyDatum t ht)
           (lieRepMatrix D K (adjointLieEquiv D K g⁻¹ z))
         refine ⟨w, ?_, ?_⟩
         · rw [SetLike.mem_coe, Submodule.mem_comap]
-          simp only [w, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+          simp only [w, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
           exact ⟨_, adjointLieEquiv_mem_parabolicLieSubalgebra t ht
             ((D.standardParabolic K J).inv_mem hg_mem) hz, rfl⟩
         · apply GeneralLinear.cotangentDualMatrixEquiv.injective
@@ -1029,7 +1033,7 @@ theorem map_tangentLieEquivMatrix_parabolicHopfIdeal (D : ChevalleyDatum t ht)
     let v : Vadj := GeneralLinear.cotangentDualMatrixEquiv.symm (lieRepMatrix D K y)
     have hv : v ∈ Pcot := by
       rw [Submodule.mem_comap]
-      simp only [v, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+      simp only [v, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
       exact ⟨y, hy, rfl⟩
     have hdv := hdiff v hv
     have hbr : Comodule.differential (R := K) (H := P) (M := Vadj) dQ v =
@@ -1066,13 +1070,13 @@ theorem map_tangentLieEquivMatrix_parabolicHopfIdeal (D : ChevalleyDatum t ht)
       rw [GeneralLinear.cotangentDualMatrixEquiv_lie, hXeq]
       dsimp only [v]
       rw [LinearEquiv.apply_symm_apply, LieHom.map_lie, LieRing.of_associative_ring_bracket]
-    rw [LinearEquiv.coe_coe, hlie_eq] at hdv
+    rw [LinearEquiv.coe_toLinearMap, hlie_eq] at hdv
     obtain ⟨w, hw, hweq⟩ := hdv
     exact (lieRepMatrix_injective D K hweq.symm) ▸ hw
   · -- Lower bound `(𝔭_{J, K}).map (lieRepMatrix D K) ≤ L_P`.
     have hgen_root (γ : Fin t.numRoots)
         (hker : (D.parabolicHopfIdeal K J).toIdeal ≤
-          RingHom.ker (D.rootSubgroupBaseChangeMap K γ).hom) :
+          RingHom.ker (D.rootSubgroupBaseChangeMap K γ).hom.toAlgHom.toRingHom) :
         lieRepMatrix D K (1 ⊗ₜ[ℚ] t.chevalleySystem ht γ) ∈ L_P := by
       let d1 := (AdditiveGroup.gaTangentLinearEquiv (R := K) (B := K)).symm 1
       let dP := derivationComp (B := K) (D.rootSubgroupBaseChangeMap K γ).hom d1
@@ -1098,7 +1102,7 @@ theorem map_tangentLieEquivMatrix_parabolicHopfIdeal (D : ChevalleyDatum t ht)
               (D.weightLatticeBasis k : Fin t.rank → ℤ) j)
           map_one' := by simp
           map_mul' := fun a b ↦ by
-            simp only [toAdd_mul, Finsupp.add_apply, add_mul, Finset.sum_add_distrib, ofAdd_add] }
+            simp only [toAdd_mul, add_apply, add_mul, Finset.sum_add_distrib, ofAdd_add] }
       let d1 : Derivation K (LaurentPolynomial K)
           (Bialgebra.CounitAlgebra K (LaurentPolynomial K) K) :=
         (MultiplicativeGroup.tangentLinearEquiv (R := K) (B := K)).symm 1
@@ -1106,7 +1110,7 @@ theorem map_tangentLieEquivMatrix_parabolicHopfIdeal (D : ChevalleyDatum t ht)
       have hdP : dP ∈ (D.parabolicHopfIdeal K J).lieSubalgebra (B := K) := by
         rw [HopfIdeal.mem_lieSubalgebra_iff]
         intro a ha
-        have hker : (D.parabolicHopfIdeal K J).toIdeal ≤ RingHom.ker πT :=
+        have hker : (D.parabolicHopfIdeal K J).toIdeal ≤ RingHom.ker πT.toAlgHom.toRingHom :=
           D.parabolicHopfIdeal_toIdeal_le_ker K J (Sum.inl ())
         have hfa : πT a = 0 := hker ha
         apply (Bialgebra.CounitAlgebra.algEquivSelf K _ K).injective

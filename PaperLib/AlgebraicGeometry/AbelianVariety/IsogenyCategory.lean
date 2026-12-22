@@ -11,7 +11,9 @@ public import PaperLib.AlgebraicGeometry.AbelianVariety.IsogenyDegree
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.CategoryTheory.Linear.Conj
 
-import TauCeti.CategoryTheory.Limits.Shapes.Biproduct
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Elementary
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Opposite
 
 /-!
 # The Isogeny Category and Endomorphism `ℚ`-Algebras of Abelian Varieties
@@ -30,10 +32,11 @@ prove common denominators (`exists_nat_pos_smul_eq_toRatHom`), the torsion kerne
 inverse `(degree f : ℚ)⁻¹ • toRatHom hf.dual` (`IsIsogeny.toIsogenyCategoryIso`) and induced
 `ℚ`-algebra conjugation isomorphism (`IsIsogeny.ratEndAlgEquiv`), and the converse `mulBy`
 factorisation (`exists_comp_eq_mulBy_of_isIso_map_toIsogenyCategory`). In characteristic zero, we
-extend `tangentMap` uniquely to `ratTangentMap`, `ratTangentFunctor`, and `RatEnd.tangentAlgHom`,
-deducing tangent linear equivalence and Krull dimension invariance across `IsogenyCategory K`
-isomorphisms. Finally, we prove `ℤ`-torsion-freeness of `End W.toAbelianVariety` for elliptic
-Weierstrass curves `W`, injectivity of `toRatEnd`, and `[Nontrivial]` witnesses over `ℚ`.
+extend `tangentSpaceMap` uniquely to `ratTangentMap`, `ratTangentFunctor`, and
+`RatEnd.tangentAlgHom`, deducing tangent linear equivalence and Krull dimension invariance across
+`IsogenyCategory K` isomorphisms. Finally, we prove `ℤ`-torsion-freeness of `End W.toAbelianVariety`
+for elliptic Weierstrass curves `W`, injectivity of `toRatEnd`, and `[Nontrivial]` witnesses over
+`ℚ`.
 
 ## Main declarations
 
@@ -351,11 +354,11 @@ private lemma ratEndLinearEquivRatHom_mul (A : AbelianVariety K) (x y : RatEnd A
       simp [ratEndLinearEquivRatHom, endLinearEquivHomAdd, RatHom.comp_tmul, mul_comm q r]
     · intro u v hu hv
       have hm : (q ⊗ₜ[ℤ] a) * (u + v) = (q ⊗ₜ[ℤ] a) * u + (q ⊗ₜ[ℤ] a) * v :=
-        NonUnitalNonAssocSemiring.left_distrib (q ⊗ₜ[ℤ] a) u v
+        mul_add (q ⊗ₜ[ℤ] a) u v
       rw [hm, map_add, map_add, map_add, LinearMap.add_apply, hu, hv]
   · intro u v hu hv
     have hm : (u + v) * y = u * y + v * y :=
-      NonUnitalNonAssocSemiring.right_distrib u v y
+      add_mul u v y
     rw [hm, map_add, map_add, map_add, hu, hv]
 
 /-- Canonical `ℚ`-algebra isomorphism identifying `RatEnd A = ℚ ⊗[ℤ] End A` with the categorical
@@ -368,14 +371,9 @@ def ratEndAlgEquivEnd (A : AbelianVariety K) :
       { toFun := fun φ ↦ CategoryTheory.End.of φ
         invFun := fun ψ ↦ ψ.asHom
         left_inv := fun _ ↦ rfl
-        right_inv := fun ψ ↦ CategoryTheory.End.ext rfl
+        right_inv := fun _ ↦ CategoryTheory.End.ext rfl
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl })
-    (by
-      apply CategoryTheory.End.ext
-      change ratEndLinearEquivRatHom A ((1 : ℚ) ⊗ₜ[ℤ] (1 : AbelianVariety.End A)) =
-        toRatHom (𝟙 A)
-      simp [toRatHom_def])
     (fun x y ↦ CategoryTheory.End.ext (ratEndLinearEquivRatHom_mul A x y))
 
 @[simp, grind =]
@@ -499,15 +497,15 @@ be written over a positive integer denominator as `φ = (n : ℚ)⁻¹ • toRat
 `(n : ℚ) • φ = toRatHom f`) for some `n > 0` and genuine homomorphism `f : A ⟶ B`. -/
 theorem exists_nat_pos_smul_eq_toRatHom (φ : RatHom A B) :
     ∃ (n : ℕ) (f : A ⟶ B), 0 < n ∧ φ = (n : ℚ)⁻¹ • toRatHom f := by
-  obtain ⟨⟨m, hm⟩, g, hg⟩ :=
-    IsLocalizedModule.exists_integer_multiple (Submonoid.pos ℤ)
+  obtain ⟨⟨g, ⟨m, hm⟩⟩, hg⟩ :=
+    IsLocalizedModule.surj (Submonoid.pos ℤ)
       (TensorProduct.mk ℤ ℚ (Additive (A ⟶ B)) 1) φ
   lift m to ℕ using le_of_lt (Submonoid.mem_pos.mp hm)
   have hm_pos : 0 < m := Int.natCast_pos.mp (Submonoid.mem_pos.mp hm)
   refine ⟨m, Additive.toMul g, hm_pos, ?_⟩
   have hg' : (m : ℚ) • φ = (1 : ℚ) ⊗ₜ[ℤ] g := by
     rw [Nat.cast_smul_eq_nsmul]
-    simpa [natCast_zsmul] using hg.symm
+    simpa [natCast_zsmul] using hg
   rw [toRatHom_def, ofMul_toMul, ← hg', inv_smul_smul₀ (Nat.cast_ne_zero.mpr hm_pos.ne')]
 
 /-- Positive integer multiple form of `exists_nat_pos_smul_eq_toRatHom`. -/
@@ -684,17 +682,17 @@ scoped instance instModuleRatTangentSpace (A : AbelianVariety K) : Module ℚ A.
 private def tangentMapIntLinear (A B : AbelianVariety K) :
     Additive (A ⟶ B) →ₗ[ℤ] (A.TangentSpace →ₗ[K] B.TangentSpace) :=
   AddMonoidHom.toIntLinearMap
-    { toFun := fun f ↦ tangentMap (Additive.toMul f)
+    { toFun := fun f ↦ tangentSpaceMap (Additive.toMul f)
       map_zero' := by
-        change tangentMap (1 : A ⟶ B) = 0
-        exact tangentMap_one A B
+        change tangentSpaceMap (1 : A ⟶ B) = 0
+        exact tangentSpaceMap_one A B
       map_add' := fun f g ↦ by
-        change tangentMap (Additive.toMul f * Additive.toMul g) = _
-        exact tangentMap_mul _ _ }
+        change tangentSpaceMap (Additive.toMul f * Additive.toMul g) = _
+        exact tangentSpaceMap_mul _ _ }
 
 /-- In characteristic zero, the tangent differential extends to a `ℚ`-linear map
 `RatHom A B →ₗ[ℚ] (A.TangentSpace →ₗ[K] B.TangentSpace)` sending `q ⊗ₜ f` to
-`(q : K) • tangentMap f`. -/
+`(q : K) • tangentSpaceMap f`. -/
 def ratTangentMap (A B : AbelianVariety K) :
     RatHom A B →ₗ[ℚ] (A.TangentSpace →ₗ[K] B.TangentSpace) :=
   TensorProduct.AlgebraTensorModule.lift
@@ -707,12 +705,12 @@ def ratTangentMap (A B : AbelianVariety K) :
 
 @[simp, grind =]
 theorem ratTangentMap_tmul (A B : AbelianVariety K) (q : ℚ) (f : A ⟶ B) :
-    ratTangentMap A B (q ⊗ₜ[ℤ] Additive.ofMul f) = (q : K) • tangentMap f := by
+    ratTangentMap A B (q ⊗ₜ[ℤ] Additive.ofMul f) = (q : K) • tangentSpaceMap f := by
   rw [ratTangentMap, Rat.cast_smul_eq_qsmul K]; rfl
 
 @[simp, grind =]
 theorem ratTangentMap_toRatHom {A B : AbelianVariety K} (f : A ⟶ B) :
-    ratTangentMap A B (toRatHom f) = tangentMap f := by
+    ratTangentMap A B (toRatHom f) = tangentSpaceMap f := by
   simp [toRatHom_def]
 
 /-- `ratTangentMap` sends `toRatHom (𝟙 A)` to `LinearMap.id`. -/
@@ -732,17 +730,17 @@ theorem ratTangentMap_comp {A B C : AbelianVariety K} (φ : RatHom A B) (ψ : Ra
       rw [← ofMul_toMul f, ← ofMul_toMul g, RatHom.comp_tmul, ratTangentMap_tmul,
         ratTangentMap_tmul, ratTangentMap_tmul]
       ext v
-      simp [tangentMap_comp, mul_comm q r, mul_smul]
+      simp [tangentSpaceMap_comp, mul_comm q r, mul_smul]
     · intro x y hx hy
       rw [map_add, map_add, map_add, LinearMap.add_comp, hx, hy]
   · intro x y hx hy
     rw [map_add, LinearMap.add_apply, map_add, map_add, LinearMap.comp_add, hx, hy]
 
 /-- Uniqueness of the `ℚ`-linear extension `ratTangentMap`: any `ℚ`-linear map out of `RatHom A B`
-that agrees with `tangentMap` on `toRatHom f` equals `ratTangentMap A B`. -/
+that agrees with `tangentSpaceMap` on `toRatHom f` equals `ratTangentMap A B`. -/
 theorem ratTangentMap_unique {A B : AbelianVariety K}
     (L : RatHom A B →ₗ[ℚ] (A.TangentSpace →ₗ[K] B.TangentSpace))
-    (hL : ∀ f : A ⟶ B, L (toRatHom f) = tangentMap f) :
+    (hL : ∀ f : A ⟶ B, L (toRatHom f) = tangentSpaceMap f) :
     L = ratTangentMap A B := by
   apply LinearMap.ext
   intro φ
@@ -786,22 +784,23 @@ instance instLinearRatTangentFunctor : (ratTangentFunctor K).Linear ℚ where
 def RatEnd.tangentAlgHom (A : AbelianVariety K) :
     RatEnd A →ₐ[ℚ] Module.End K A.TangentSpace :=
   Algebra.TensorProduct.lift (Algebra.ofId ℚ (Module.End K A.TangentSpace))
-    (End.tangentRingHom A).toIntAlgHom
+    (End.tangentSpaceRingHom A).toIntAlgHom
     (fun q _ ↦ Algebra.commutes q _)
 
 @[simp, grind =]
 theorem RatEnd.tangentAlgHom_tmul (A : AbelianVariety K) (q : ℚ) (x : AbelianVariety.End A) :
-    RatEnd.tangentAlgHom A (q ⊗ₜ[ℤ] x) = (q : K) • tangentMap x.toHom := by
+    RatEnd.tangentAlgHom A (q ⊗ₜ[ℤ] x) = (q : K) • tangentSpaceMap x.toHom := by
   have h :
       RatEnd.tangentAlgHom A (q ⊗ₜ[ℤ] x) =
-        Algebra.ofId ℚ (Module.End K A.TangentSpace) q * (End.tangentRingHom A).toIntAlgHom x :=
+        Algebra.ofId ℚ (Module.End K A.TangentSpace) q *
+          (End.tangentSpaceRingHom A).toIntAlgHom x :=
     rfl
-  rw [h, Algebra.ofId_apply, RingHom.toIntAlgHom_coe, End.tangentRingHom_apply,
+  rw [h, Algebra.ofId_apply, RingHom.toIntAlgHom_coe, End.tangentSpaceRingHom_apply,
     Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, Rat.cast_smul_eq_qsmul K]
 
-/-- `RatEnd.tangentAlgHom A` extends `End.tangentRingHom A` along `toRatEnd A`. -/
+/-- `RatEnd.tangentAlgHom A` extends `End.tangentSpaceRingHom A` along `toRatEnd A`. -/
 theorem RatEnd.tangentAlgHom_toRatEnd (A : AbelianVariety K) (x : AbelianVariety.End A) :
-    RatEnd.tangentAlgHom A (toRatEnd A x) = tangentMap x.toHom := by
+    RatEnd.tangentAlgHom A (toRatEnd A x) = tangentSpaceMap x.toHom := by
   simp
 
 /-- `RatEnd.tangentAlgHom A` agrees with `ratTangentMap A A` along `ratEndLinearEquivRatHom A`. -/
@@ -855,15 +854,15 @@ theorem dim_eq_of_isogenyCategory_iso {X Y : IsogenyCategory K} (e : X ≅ Y) :
     (isogenyCategoryIsoTangentLinearEquiv e).finrank_eq]
 
 /-- In characteristic zero, if `Q_K(f)` is an isomorphism in `IsogenyCategory K`, then `A` and `B`
-have equal dimension and `tangentMap f : A.TangentSpace →ₗ[K] B.TangentSpace` is bijective. -/
+have equal dimension and `tangentSpaceMap f : A.TangentSpace →ₗ[K] B.TangentSpace` is bijective. -/
 theorem bijective_tangentMap_of_isIso_map_toIsogenyCategory {A B : AbelianVariety K}
     (f : A ⟶ B) [IsIso ((toIsogenyCategory K).map f)] :
-    A.dim = B.dim ∧ Function.Bijective (tangentMap f) := by
+    A.dim = B.dim ∧ Function.Bijective (tangentSpaceMap f) := by
   let iso := asIso ((toIsogenyCategory K).map f)
   refine ⟨dim_eq_of_isogenyCategory_iso iso, ?_⟩
   let e : A.TangentSpace ≃ₗ[K] B.TangentSpace := isogenyCategoryIsoTangentLinearEquiv iso
-  have he : e.toLinearMap = tangentMap f := by
-    change ratTangentMap A B (asIso ((toIsogenyCategory K).map f)).hom = tangentMap f
+  have he : e.toLinearMap = tangentSpaceMap f := by
+    change ratTangentMap A B (asIso ((toIsogenyCategory K).map f)).hom = tangentSpaceMap f
     have hhom : ((asIso ((toIsogenyCategory K).map f)).hom : RatHom A B) = toRatHom f := rfl
     rw [hhom, ratTangentMap_toRatHom]
   rw [← he]

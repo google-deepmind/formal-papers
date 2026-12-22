@@ -66,6 +66,9 @@ Erdős–Selfridge odd covering problem (`Ideal.ErdosSelfridgeOddCoveringConject
   **181** (2015), no. 1, 361–382, `doi:10.4007/annals.2015.181.1.6`.
 - A. Schinzel, *Reducibility of polynomials and covering systems of congruences*, Acta Arith.
   **13** (1967), no. 1, 91–101, `doi:10.4064/aa-13-1-91-101`.
+* Ibrahim Mian, Shayaan Siddique, *Kernel-Checked Exclusions for the Erdős-Selfridge Odd
+  Covering Problem: Any Odd Covering of $\mathbb{Z}$ Has lcm Exceeding 10000*, arXiv:2607.25628
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

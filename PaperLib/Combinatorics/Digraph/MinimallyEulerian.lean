@@ -47,6 +47,11 @@ and `PaperLib.Combinatorics.Digraph.Connectivity`:
   `Digraph.isMinimallyEulerian_directedCycle_fin3`,
   `Digraph.not_isMinimallyEulerian_top_loopless_fin3`,
   `Digraph.not_isMinimallyEulerian_bot_fin3`
+
+## References
+
+* Enrico Celestino Colón, John Urschel, *Hamilton Powers of Eulerian Digraphs*, arXiv:2210.10259
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -334,7 +339,7 @@ private lemma isDirectedCycle_of_arrowWalk_isCycle {D : Digraph V} {v : V}
     have hq_ne : q'.vertices ≠ [] := @Quiver.Path.vertices_ne_nil V ⟨D.AdjHom⟩ v u q'
     have hq_head : q'.vertices.head? = some v := @Quiver.Path.vertices_head? V ⟨D.AdjHom⟩ v u q'
     have hq_last : q'.vertices.getLast? = some u := q'.vertices_getLast?
-    have hq_chain : q'.vertices.IsChain D.Adj := by simpa using q'.isChain_vertices
+    have hq_chain : q'.vertices.IsChain D.Adj := Digraph.isChain_vertices q'
     have hq_nd : q'.vertices.Nodup := by
       have hvc : (TauCeti.ArrowWalk.cons q' e').vertices = q'.vertices ++ [v] := by
         rw [TauCeti.ArrowWalk.vertices_cons, List.concat_eq_append]
@@ -625,8 +630,8 @@ theorem exists_isMinimallyEulerian_le [Fintype V] {D : Digraph V}
 
 private lemma arrowWalk_lift_cycle {D E : Digraph V} (hED : E ≤ D) {U : Set V} {r : U}
     (c : TauCeti.ArrowWalk (E.induce U).AdjHom r r) (hc : c.IsCycle) :
-    ∃ cD : TauCeti.ArrowWalk D.AdjHom r.1 r.1, cD.IsCycle ∧
-      ∀ a ∈ cD.arrows, ∃ a' ∈ c.arrows, a.1 = a'.1.1 ∧ a.2.1 = a'.2.1.1 := by
+    ∃ cD : TauCeti.ArrowWalk D.AdjHom r.val r.val, cD.IsCycle ∧
+      ∀ a ∈ cD.arrows, ∃ a' ∈ c.arrows, a.1 = a'.1.val ∧ a.2.1 = a'.2.1.val := by
   let φ : (E.induce U).Hom D := ⟨Subtype.val, fun h ↦ hED (induce_adj.mp h)⟩
   let cD := φ.mapArrowWalk c
   have hcD_vert : cD.vertices = c.vertices.map Subtype.val := φ.vertices_mapArrowWalk c
@@ -652,7 +657,7 @@ theorem IsMinimallyEulerian.induce_isMinimallyEulerian [Fintype V] {D E : Digrap
   refine ⟨hUconn, hUbal, fun r c hc hdel_conn ↦ ?_⟩
   obtain ⟨cD, hcD_cyc, hcD_mem⟩ := arrowWalk_lift_cycle hED c hc
   have hD_del := (isMinimallyEulerian_iff_forall_isCycle_not_connected.mp hD).2.2
-  apply hD_del r.1 cD hcD_cyc
+  apply hD_del r.val cD hcD_cyc
   refine { preconnected := fun x y ↦ ?_, nonempty := hD.nonempty }
   obtain ⟨w⟩ := hD.connected.preconnected x y
   induction w with
@@ -664,37 +669,39 @@ theorem IsMinimallyEulerian.induce_isMinimallyEulerian [Fintype V] {D E : Digrap
         (∃ e : D.AdjHom b a, ⟨b, a, e⟩ ∈ cD.arrows)
     · have haU : a ∈ U := by
         rcases hused with ⟨e, he⟩ | ⟨e, he⟩
-        · obtain ⟨a', -, h1, -⟩ := hcD_mem _ he; rw [show a = a'.1.1 from h1]; exact a'.1.2
-        · obtain ⟨a', -, -, h2⟩ := hcD_mem _ he; rw [show a = a'.2.1.1 from h2]; exact a'.2.1.2
+        · obtain ⟨a', -, h1, -⟩ := hcD_mem _ he; rw [show a = a'.1.val from h1]; exact a'.1.property
+        · obtain ⟨a', -, -, h2⟩ :=
+            hcD_mem _ he; rw [show a = a'.2.1.val from h2]; exact a'.2.1.property
       have hbU : b ∈ U := by
         rcases hused with ⟨e, he⟩ | ⟨e, he⟩
-        · obtain ⟨a', -, -, h2⟩ := hcD_mem _ he; rw [show b = a'.2.1.1 from h2]; exact a'.2.1.2
-        · obtain ⟨a', -, h1, -⟩ := hcD_mem _ he; rw [show b = a'.1.1 from h1]; exact a'.1.2
+        · obtain ⟨a', -, -, h2⟩ :=
+            hcD_mem _ he; rw [show b = a'.2.1.val from h2]; exact a'.2.1.property
+        · obtain ⟨a', -, h1, -⟩ := hcD_mem _ he; rw [show b = a'.1.val from h1]; exact a'.1.property
       have hU_reach : ∀ {u v : U},
           ((E.induce U).deleteArrows {a | a ∈ c.arrows}).toSimpleGraphInclusive.Reachable u v →
-          (D.deleteArrows {a | a ∈ cD.arrows}).toSimpleGraphInclusive.Reachable u.1 v.1 := by
+          (D.deleteArrows {a | a ∈ cD.arrows}).toSimpleGraphInclusive.Reachable u.val v.val := by
         intro u v huv
         obtain ⟨wU⟩ := huv
         induction wU with
         | nil => exact .refl _
         | @cons u₁ u₂ _ hu₁₂ _ ihU =>
           refine SimpleGraph.Reachable.trans (SimpleGraph.Adj.reachable ?_) ihU
-          have hu_ne : u₁.1 ≠ u₂.1 := fun hEq ↦ hu₁₂.1 (Subtype.ext hEq)
+          have hu_ne : u₁.val ≠ u₂.val := fun hEq ↦ hu₁₂.1 (Subtype.ext hEq)
           refine ⟨hu_ne, ?_⟩
           rcases hu₁₂.2 with hfwd | hrev
           · obtain ⟨e, he⟩ := deleteArrows_adj.mp hfwd
             refine .inl (deleteArrows_adj.mpr ⟨⟨hED (induce_adj.mp e.down)⟩, fun hmem ↦ he ?_⟩)
             obtain ⟨a', ha', h1, h2⟩ := hcD_mem _ hmem
             rcases a' with ⟨⟨x', hx'⟩, ⟨y', hy'⟩, e'⟩
-            obtain rfl : x' = u₁.1 := h1.symm
-            obtain rfl : y' = u₂.1 := h2.symm
+            obtain rfl : x' = u₁.val := h1.symm
+            obtain rfl : y' = u₂.val := h2.symm
             simpa [Subsingleton.elim e' e] using ha'
           · obtain ⟨e, he⟩ := deleteArrows_adj.mp hrev
             refine .inr (deleteArrows_adj.mpr ⟨⟨hED (induce_adj.mp e.down)⟩, fun hmem ↦ he ?_⟩)
             obtain ⟨a', ha', h1, h2⟩ := hcD_mem _ hmem
             rcases a' with ⟨⟨x', hx'⟩, ⟨y', hy'⟩, e'⟩
-            obtain rfl : x' = u₂.1 := h1.symm
-            obtain rfl : y' = u₁.1 := h2.symm
+            obtain rfl : x' = u₂.val := h1.symm
+            obtain rfl : y' = u₁.val := h2.symm
             simpa [Subsingleton.elim e' e] using ha'
       exact hU_reach (hdel_conn.preconnected ⟨a, haU⟩ ⟨b, hbU⟩)
     · refine SimpleGraph.Adj.reachable ⟨hab.1, ?_⟩

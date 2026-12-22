@@ -10,7 +10,8 @@ import PaperLib.Probability.Combinatorics.BinomialRandomGraph.Ramsey
 import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Data.Nat.Choose.Central
 import Mathlib.Data.Sym.Card
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Random Graph Edge Process, Prefix Conditioning, and Edge-Flip Concentration
@@ -84,6 +85,11 @@ falling-ratio bounds, and edge-flip McDiarmid concentration for `G(V, p)`:
   `SimpleGraph.binomialRandom_real_abs_edgeSet_ncard_sub_ge_le`,
   `SimpleGraph.binomialRandom_half_real_abs_edgeSet_ncard_sub_ge_le`.
 - `SimpleGraph.exists_nontrivial_edgeProcess_fin_three_witness`.
+
+## References
+
+* Domagoj Bradač, Micha Christoph, *Unique subgraphs are rare*, arXiv:2410.16233 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -303,22 +309,22 @@ section EdgeProcess
 containing precisely the first `m` edges `(σ i).1` with `i.1 < m`. -/
 def edgeProcessGraph {V : Type*} [Fintype V] (σ : EdgeOrder V) (m : ℕ) : SimpleGraph V :=
   SimpleGraph.fromEdgeSet
-    {e : Sym2 V | ∃ i : Fin ((Fintype.card V).choose 2), i.1 < m ∧ (σ i).1 = e}
+    {e : Sym2 V | ∃ i : Fin ((Fintype.card V).choose 2), i.val < m ∧ (σ i).val = e}
 
 /-- Definitional unfolding of `SimpleGraph.edgeProcessGraph`. -/
 theorem edgeProcessGraph_def {V : Type*} [Fintype V] (σ : EdgeOrder V) (m : ℕ) :
     edgeProcessGraph σ m = SimpleGraph.fromEdgeSet
-      {e : Sym2 V | ∃ i : Fin ((Fintype.card V).choose 2), i.1 < m ∧ (σ i).1 = e} := rfl
+      {e : Sym2 V | ∃ i : Fin ((Fintype.card V).choose 2), i.val < m ∧ (σ i).val = e} := rfl
 
 /-- Edge-set membership characterization for `edgeProcessGraph σ m`. -/
 @[simp, grind =]
 theorem mem_edgeSet_edgeProcessGraph_iff {V : Type*} [Fintype V] (σ : EdgeOrder V) (m : ℕ)
     (e : Sym2 V) :
     e ∈ (edgeProcessGraph σ m).edgeSet ↔
-      ∃ i : Fin ((Fintype.card V).choose 2), i.1 < m ∧ (σ i).1 = e := by
+      ∃ i : Fin ((Fintype.card V).choose 2), i.val < m ∧ (σ i).val = e := by
   rw [edgeProcessGraph_def, edgeSet_fromEdgeSet, Set.mem_sdiff, Set.mem_ofPred_eq,
     Sym2.mem_diagSet]
-  exact ⟨fun h ↦ h.1, fun ⟨i, hi, he⟩ ↦ ⟨⟨i, hi, he⟩, he ▸ (σ i).2⟩⟩
+  exact ⟨fun h ↦ h.1, fun ⟨i, hi, he⟩ ↦ ⟨⟨i, hi, he⟩, he ▸ (σ i).property⟩⟩
 
 /-- At step `m = 0`, the random graph process starts at the edgeless graph `⊥`. -/
 @[simp, grind =]
@@ -332,9 +338,9 @@ theorem edgeProcessGraph_eq_top_of_ge {V : Type*} [Fintype V] (σ : EdgeOrder V)
     edgeProcessGraph σ m = ⊤ := by
   rw [← edgeSet_inj]; ext e
   simp only [mem_edgeSet_edgeProcessGraph_iff, edgeSet_top, Set.mem_compl_iff, Sym2.mem_diagSet]
-  refine ⟨fun ⟨i, _, he⟩ ↦ he ▸ (σ i).2, fun hnd ↦ ?_⟩
+  refine ⟨fun ⟨i, _, he⟩ ↦ he ▸ (σ i).property, fun hnd ↦ ?_⟩
   obtain ⟨i, hi⟩ := EquivLike.surjective σ ⟨e, hnd⟩
-  exact ⟨i, lt_of_lt_of_le i.2 hm, congrArg Subtype.val hi⟩
+  exact ⟨i, lt_of_lt_of_le i.isLt hm, congrArg Subtype.val hi⟩
 
 /-- At step `m = (Fintype.card V).choose 2`, `edgeProcessGraph σ m` is the complete graph `⊤`. -/
 @[simp, grind =]
@@ -353,14 +359,14 @@ theorem edgeProcessGraph_mono {V : Type*} [Fintype V] (σ : EdgeOrder V) {m₁ m
 /-- For every `m ≤ (Fintype.card V).choose 2`, `edgeProcessGraph σ m` has exactly `m` edges. -/
 theorem edgeSet_ncard_edgeProcessGraph {V : Type*} [Fintype V] (σ : EdgeOrder V) {m : ℕ}
     (hm : m ≤ (Fintype.card V).choose 2) : (edgeProcessGraph σ m).edgeSet.ncard = m := by
-  let f : Fin m → Sym2 V := fun j ↦ (σ ⟨j.1, lt_of_lt_of_le j.2 hm⟩).1
+  let f : Fin m → Sym2 V := fun j ↦ (σ ⟨j.val, lt_of_lt_of_le j.isLt hm⟩).val
   have hf_inj : Function.Injective f := fun j₁ j₂ h ↦
     Fin.ext (Fin.mk.inj (EquivLike.injective σ (Subtype.ext h)))
   have hrange : (edgeProcessGraph σ m).edgeSet = Set.range f := by
     ext e
     simp only [mem_edgeSet_edgeProcessGraph_iff, Set.mem_range, f]
-    exact ⟨fun ⟨i, hi, he⟩ ↦ ⟨⟨i.1, hi⟩, he⟩,
-      fun ⟨j, hj⟩ ↦ ⟨⟨j.1, lt_of_lt_of_le j.2 hm⟩, j.2, hj⟩⟩
+    exact ⟨fun ⟨i, hi, he⟩ ↦ ⟨⟨i.val, hi⟩, he⟩,
+      fun ⟨j, hj⟩ ↦ ⟨⟨j.val, lt_of_lt_of_le j.isLt hm⟩, j.isLt, hj⟩⟩
   rw [hrange, Set.ncard_range_of_injective hf_inj, Nat.card_eq_fintype_card, Fintype.card_fin]
 
 /-- For every `m : ℕ`, the process evaluation map `σ ↦ edgeProcessGraph σ m` is measurable. -/
@@ -373,14 +379,14 @@ theorem measurable_edgeProcessGraph {V : Type*} [Fintype V] (m : ℕ) :
 depends only on the first `m` entries `(σ i)` with `i.1 < m`. -/
 def IsPrefixEvent {V : Type*} [Fintype V] (m : ℕ) (F : Set (EdgeOrder V)) : Prop :=
   ∀ σ τ : EdgeOrder V,
-    (∀ i : Fin ((Fintype.card V).choose 2), i.1 < m → σ i = τ i) → (σ ∈ F ↔ τ ∈ F)
+    (∀ i : Fin ((Fintype.card V).choose 2), i.val < m → σ i = τ i) → (σ ∈ F ↔ τ ∈ F)
 
 /-- Unfolding characterization of `SimpleGraph.IsPrefixEvent`. -/
 @[simp, grind =]
 theorem isPrefixEvent_iff {V : Type*} [Fintype V] {m : ℕ} {F : Set (EdgeOrder V)} :
     IsPrefixEvent m F ↔
       ∀ σ τ : EdgeOrder V,
-        (∀ i : Fin ((Fintype.card V).choose 2), i.1 < m → σ i = τ i) → (σ ∈ F ↔ τ ∈ F) :=
+        (∀ i : Fin ((Fintype.card V).choose 2), i.val < m → σ i = τ i) → (σ ∈ F ↔ τ ∈ F) :=
   Iff.rfl
 
 /-- The universal event `Set.univ` is `m`-prefix-determined for every `m`. -/
@@ -435,12 +441,12 @@ section StrongMarkov
 
 private def prefixOf {V : Type*} [Fintype V] {m : ℕ} (hm : m ≤ (Fintype.card V).choose 2)
     (σ : EdgeOrder V) : Fin m ↪ {e : Sym2 V // ¬ e.IsDiag} where
-  toFun j := σ ⟨j.1, lt_of_lt_of_le j.2 hm⟩
+  toFun j := σ ⟨j.val, lt_of_lt_of_le j.isLt hm⟩
   inj' _ _ h := Fin.ext (Fin.mk.inj (EquivLike.injective σ h))
 
 private lemma prefixOf_apply {V : Type*} [Fintype V] {m : ℕ} (hm : m ≤ (Fintype.card V).choose 2)
     (σ : EdgeOrder V) (j : Fin m) :
-    prefixOf hm σ j = σ ⟨j.1, lt_of_lt_of_le j.2 hm⟩ := rfl
+    prefixOf hm σ j = σ ⟨j.val, lt_of_lt_of_le j.isLt hm⟩ := rfl
 
 private lemma ncard_biUnion_const {α β : Type*} [Finite α] [Finite β]
     (s : Set α) (f : α → Set β) (c : ℕ)
@@ -490,33 +496,33 @@ private lemma ncard_prefix_fiber {V : Type*} [Fintype V] {m : ℕ}
     rw [Fintype.card_fin, Sym2.card_subtype_not_diag]
   let toRest : {σ : EdgeOrder V // prefixOf hm σ = p} → (Fin (N - m) ≃ R) := fun ⟨σ, hσ⟩ ↦
     let g : Fin (N - m) → R := fun k ↦
-      ⟨σ ⟨m + k.1, by omega⟩, by
+      ⟨σ ⟨m + k.val, by omega⟩, by
         rintro ⟨j, hj⟩
-        have h1 : σ ⟨j.1, lt_of_lt_of_le j.2 hm⟩ = σ ⟨m + k.1, by omega⟩ := by
+        have h1 : σ ⟨j.val, lt_of_lt_of_le j.isLt hm⟩ = σ ⟨m + k.val, by omega⟩ := by
           rw [← prefixOf_apply hm σ j, hσ]; exact hj
-        have h2 : j.1 = m + k.1 := congrArg Fin.val (EquivLike.injective σ h1)
+        have h2 : j.val = m + k.val := congrArg Fin.val (EquivLike.injective σ h1)
         omega⟩
     Equiv.ofBijective g ((Fintype.bijective_iff_injective_and_card g).mpr
       ⟨fun k₁ k₂ hk ↦ Fin.ext (by
-        have h2 : m + k₁.1 = m + k₂.1 :=
+        have h2 : m + k₁.val = m + k₂.val :=
           congrArg Fin.val (EquivLike.injective σ (congrArg Subtype.val hk))
         omega), by rw [Fintype.card_fin, hcardR]⟩)
   let ofRest : (Fin (N - m) ≃ R) → {σ : EdgeOrder V // prefixOf hm σ = p} := fun q ↦
     let f : Fin N → {e : Sym2 V // ¬ e.IsDiag} := fun i ↦
-      if hi : i.1 < m then p ⟨i.1, hi⟩ else (q ⟨i.1 - m, by omega⟩).1
+      if hi : i.val < m then p ⟨i.val, hi⟩ else (q ⟨i.val - m, by omega⟩).val
     have hf_inj : Function.Injective f := fun i₁ i₂ h ↦ by
       dsimp only [f] at h
       split_ifs at h with h₁ h₂ h₂
       · exact Fin.ext (Fin.mk.inj (p.injective h))
-      · exact absurd ⟨⟨i₁.1, h₁⟩, h⟩ (q ⟨i₂.1 - m, by omega⟩).2
-      · exact absurd ⟨⟨i₂.1, h₂⟩, h.symm⟩ (q ⟨i₁.1 - m, by omega⟩).2
-      · have hval : i₁.1 - m = i₂.1 - m := congrArg Fin.val (q.injective (Subtype.ext h))
+      · exact absurd ⟨⟨i₁.val, h₁⟩, h⟩ (q ⟨i₂.val - m, by omega⟩).property
+      · exact absurd ⟨⟨i₂.val, h₂⟩, h.symm⟩ (q ⟨i₁.val - m, by omega⟩).property
+      · have hval : i₁.val - m = i₂.val - m := congrArg Fin.val (q.injective (Subtype.ext h))
         exact Fin.ext (by omega)
     ⟨EdgeOrder.ofEquiv (Equiv.ofBijective f
       ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hf_inj, hcard_eq⟩)), by
         ext j
         simp only [prefixOf_apply, EdgeOrder.ofEquiv_apply,
-          Equiv.ofBijective_apply, f, dite_eq_left j.2]⟩
+          Equiv.ofBijective_apply, f, dite_eq_left j.isLt]⟩
   let e : {σ : EdgeOrder V // prefixOf hm σ = p} ≃ (Fin (N - m) ≃ R) :=
     { toFun := toRest
       invFun := ofRest
@@ -527,8 +533,8 @@ private lemma ncard_prefix_fiber {V : Type*} [Fintype V] {m : ℕ}
         · congr 1; apply Fin.ext; dsimp; omega
       right_inv := fun q ↦ Equiv.ext fun k ↦ Subtype.ext <| by
         simp only [toRest, ofRest, Equiv.ofBijective_apply, EdgeOrder.ofEquiv_apply,
-          dite_eq_right (show ¬ (m + k.1 < m) by omega)]
-        exact congrArg (fun j ↦ (q j).1) (Fin.ext (by dsimp; omega)) }
+          dite_eq_right (show ¬ (m + k.val < m) by omega)]
+        exact congrArg (fun j ↦ (q j).val) (Fin.ext (by dsimp; omega)) }
   change Nat.card {σ : EdgeOrder V // prefixOf hm σ = p} = (N - m).factorial
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, card_fin_equiv_of_card_eq hcardR]
 
@@ -536,7 +542,7 @@ private lemma ncard_prefix_subfiber {V : Type*} [Fintype V] {m₁ m₂ : ℕ}
     (hm₁₂ : m₁ ≤ m₂) (hm₂ : m₂ ≤ (Fintype.card V).choose 2)
     {G₁ G₂ : SimpleGraph V} (hG₁₂ : G₁ ≤ G₂) (hcard₂ : G₂.edgeSet.ncard = m₂)
     (p : Fin m₁ ↪ {e : Sym2 V // ¬ e.IsDiag})
-    (hpG₁ : ∀ u : {e : Sym2 V // ¬ e.IsDiag}, u ∈ Set.range p ↔ u.1 ∈ G₁.edgeSet) :
+    (hpG₁ : ∀ u : {e : Sym2 V // ¬ e.IsDiag}, u ∈ Set.range p ↔ u.val ∈ G₁.edgeSet) :
     {σ : EdgeOrder V | prefixOf (le_trans hm₁₂ hm₂) σ = p ∧ edgeProcessGraph σ m₂ = G₂}.ncard =
       (m₂ - m₁).factorial * ((Fintype.card V).choose 2 - m₂).factorial := by
   classical
@@ -544,7 +550,7 @@ private lemma ncard_prefix_subfiber {V : Type*} [Fintype V] {m₁ m₂ : ℕ}
   have hm₁ : m₁ ≤ N := le_trans hm₁₂ hm₂
   let U := {e : Sym2 V // ¬ e.IsDiag}
   let S₁ : Set U := Set.range p
-  let S₂ : Set U := {u : U | u.1 ∈ G₂.edgeSet}
+  let S₂ : Set U := {u : U | u.val ∈ G₂.edgeSet}
   let D₁₂ : Set U := S₂ \ S₁
   let D₂ : Set U := S₂ᶜ
   have hS₁₂ : S₁ ⊆ S₂ := fun u hu ↦ G₁.edgeSet_subset_edgeSet.mpr hG₁₂ ((hpG₁ u).mp hu)
@@ -552,7 +558,7 @@ private lemma ncard_prefix_subfiber {V : Type*} [Fintype V] {m₁ m₂ : ℕ}
     rw [Set.ncard_range_of_injective p.injective, Nat.card_eq_fintype_card, Fintype.card_fin]
   have hS₂_card : S₂.ncard = m₂ := by
     let φ : S₂ ≃ G₂.edgeSet :=
-      { toFun := fun ⟨u, hu⟩ ↦ ⟨u.1, hu⟩
+      { toFun := fun ⟨u, hu⟩ ↦ ⟨u.val, hu⟩
         invFun := fun ⟨e, he⟩ ↦ ⟨⟨e, G₂.not_isDiag_of_mem_edgeSet he⟩, he⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
@@ -570,106 +576,110 @@ private lemma ncard_prefix_subfiber {V : Type*} [Fintype V] {m₁ m₂ : ℕ}
   let toPair : {σ : EdgeOrder V // prefixOf hm₁ σ = p ∧ edgeProcessGraph σ m₂ = G₂} →
       (Fin (m₂ - m₁) ≃ D₁₂) × (Fin (N - m₂) ≃ D₂) := fun ⟨σ, hσp, hσG₂⟩ ↦
     let g₁ : Fin (m₂ - m₁) → D₁₂ := fun k ↦
-      ⟨σ ⟨m₁ + k.1, by omega⟩, ⟨by
-        have hmem : (σ ⟨m₁ + k.1, by omega⟩).1 ∈ (edgeProcessGraph σ m₂).edgeSet :=
+      ⟨σ ⟨m₁ + k.val, by omega⟩, ⟨by
+        have hmem : (σ ⟨m₁ + k.val, by omega⟩).val ∈ (edgeProcessGraph σ m₂).edgeSet :=
           (mem_edgeSet_edgeProcessGraph_iff σ m₂ _).mpr
-            ⟨⟨m₁ + k.1, by omega⟩, by dsimp; omega, rfl⟩
-        change (σ ⟨m₁ + k.1, by omega⟩).1 ∈ G₂.edgeSet
+            ⟨⟨m₁ + k.val, by omega⟩, by dsimp; omega, rfl⟩
+        change (σ ⟨m₁ + k.val, by omega⟩).val ∈ G₂.edgeSet
         exact hσG₂ ▸ hmem, by
         rintro ⟨j, hj⟩
-        have h1 : σ ⟨j.1, lt_of_lt_of_le j.2 hm₁⟩ = σ ⟨m₁ + k.1, by omega⟩ := by
+        have h1 : σ ⟨j.val, lt_of_lt_of_le j.isLt hm₁⟩ = σ ⟨m₁ + k.val, by omega⟩ := by
           rw [← prefixOf_apply hm₁ σ j, hσp]; exact hj
-        have h2 : j.1 = m₁ + k.1 := congrArg Fin.val (EquivLike.injective σ h1)
+        have h2 : j.val = m₁ + k.val := congrArg Fin.val (EquivLike.injective σ h1)
         omega⟩⟩
     let g₂ : Fin (N - m₂) → D₂ := fun l ↦
-      ⟨σ ⟨m₂ + l.1, by omega⟩, fun hmem ↦ by
-        have hmem' : (σ ⟨m₂ + l.1, by omega⟩).1 ∈ (edgeProcessGraph σ m₂).edgeSet :=
+      ⟨σ ⟨m₂ + l.val, by omega⟩, fun hmem ↦ by
+        have hmem' : (σ ⟨m₂ + l.val, by omega⟩).val ∈ (edgeProcessGraph σ m₂).edgeSet :=
           hσG₂.symm ▸ hmem
         obtain ⟨i, hi, heq⟩ := (mem_edgeSet_edgeProcessGraph_iff σ m₂ _).mp hmem'
-        have h2 : i.1 = m₂ + l.1 := congrArg Fin.val (EquivLike.injective σ (Subtype.ext heq))
+        have h2 : i.val = m₂ + l.val := congrArg Fin.val (EquivLike.injective σ (Subtype.ext heq))
         omega⟩
     (Equiv.ofBijective g₁ ((Fintype.bijective_iff_injective_and_card g₁).mpr
         ⟨fun k₁ k₂ hk ↦ Fin.ext (by
-          have h2 : m₁ + k₁.1 = m₁ + k₂.1 :=
+          have h2 : m₁ + k₁.val = m₁ + k₂.val :=
             congrArg Fin.val (EquivLike.injective σ (congrArg Subtype.val hk))
           omega), by rw [Fintype.card_fin, hD₁₂_card]⟩),
       Equiv.ofBijective g₂ ((Fintype.bijective_iff_injective_and_card g₂).mpr
         ⟨fun l₁ l₂ hl ↦ Fin.ext (by
-          have h2 : m₂ + l₁.1 = m₂ + l₂.1 :=
+          have h2 : m₂ + l₁.val = m₂ + l₂.val :=
             congrArg Fin.val (EquivLike.injective σ (congrArg Subtype.val hl))
           omega), by rw [Fintype.card_fin, hD₂_card]⟩))
   let ofPair : (Fin (m₂ - m₁) ≃ D₁₂) × (Fin (N - m₂) ≃ D₂) →
       {σ : EdgeOrder V // prefixOf hm₁ σ = p ∧ edgeProcessGraph σ m₂ = G₂} := fun ⟨q₁, q₂⟩ ↦
     let f : Fin N → U := fun i ↦
-      if h₁ : i.1 < m₁ then p ⟨i.1, h₁⟩
-      else if h₂ : i.1 < m₂ then (q₁ ⟨i.1 - m₁, by omega⟩).1
-      else (q₂ ⟨i.1 - m₂, by omega⟩).1
+      if h₁ : i.val < m₁ then p ⟨i.val, h₁⟩
+      else if h₂ : i.val < m₂ then (q₁ ⟨i.val - m₁, by omega⟩).val
+      else (q₂ ⟨i.val - m₂, by omega⟩).val
     have hf_inj : Function.Injective f := fun i₁ i₂ h ↦ by
       dsimp only [f] at h
-      by_cases h₁₁ : i₁.1 < m₁
+      by_cases h₁₁ : i₁.val < m₁
       · rw [dite_eq_left h₁₁] at h
-        by_cases h₂₁ : i₂.1 < m₁
+        by_cases h₂₁ : i₂.val < m₁
         · rw [dite_eq_left h₂₁] at h
           exact Fin.ext (Fin.mk.inj (p.injective h))
         · rw [dite_eq_right h₂₁] at h
-          by_cases h₂₂ : i₂.1 < m₂
+          by_cases h₂₂ : i₂.val < m₂
           · rw [dite_eq_left h₂₂] at h
-            exact absurd ⟨⟨i₁.1, h₁₁⟩, h⟩ (q₁ ⟨i₂.1 - m₁, by omega⟩).2.2
+            exact absurd ⟨⟨i₁.val, h₁₁⟩, h⟩ (q₁ ⟨i₂.val - m₁, by omega⟩).property.2
           · rw [dite_eq_right h₂₂] at h
-            exact absurd (hS₁₂ ⟨⟨i₁.1, h₁₁⟩, h⟩) (q₂ ⟨i₂.1 - m₂, by omega⟩).2
+            exact absurd (hS₁₂ ⟨⟨i₁.val, h₁₁⟩, h⟩) (q₂ ⟨i₂.val - m₂, by omega⟩).property
       · rw [dite_eq_right h₁₁] at h
-        by_cases h₁₂ : i₁.1 < m₂
+        by_cases h₁₂ : i₁.val < m₂
         · rw [dite_eq_left h₁₂] at h
-          by_cases h₂₁ : i₂.1 < m₁
+          by_cases h₂₁ : i₂.val < m₁
           · rw [dite_eq_left h₂₁] at h
-            exact absurd ⟨⟨i₂.1, h₂₁⟩, h.symm⟩ (q₁ ⟨i₁.1 - m₁, by omega⟩).2.2
+            exact absurd ⟨⟨i₂.val, h₂₁⟩, h.symm⟩ (q₁ ⟨i₁.val - m₁, by omega⟩).property.2
           · rw [dite_eq_right h₂₁] at h
-            by_cases h₂₂ : i₂.1 < m₂
+            by_cases h₂₂ : i₂.val < m₂
             · rw [dite_eq_left h₂₂] at h
-              have hval : i₁.1 - m₁ = i₂.1 - m₁ := congrArg Fin.val (q₁.injective (Subtype.ext h))
+              have hval : i₁.val - m₁ = i₂.val - m₁ :=
+                  congrArg Fin.val (q₁.injective (Subtype.ext h))
               exact Fin.ext (by omega)
             · rw [dite_eq_right h₂₂] at h
-              exact absurd (h ▸ (q₁ ⟨i₁.1 - m₁, by omega⟩).2.1) (q₂ ⟨i₂.1 - m₂, by omega⟩).2
+              exact absurd (h ▸ (q₁ ⟨i₁.val - m₁, by omega⟩).property.1) (q₂ ⟨i₂.val -
+                  m₂, by omega⟩).property
         · rw [dite_eq_right h₁₂] at h
-          by_cases h₂₁ : i₂.1 < m₁
+          by_cases h₂₁ : i₂.val < m₁
           · rw [dite_eq_left h₂₁] at h
-            exact absurd (hS₁₂ ⟨⟨i₂.1, h₂₁⟩, h.symm⟩) (q₂ ⟨i₁.1 - m₂, by omega⟩).2
+            exact absurd (hS₁₂ ⟨⟨i₂.val, h₂₁⟩, h.symm⟩) (q₂ ⟨i₁.val - m₂, by omega⟩).property
           · rw [dite_eq_right h₂₁] at h
-            by_cases h₂₂ : i₂.1 < m₂
+            by_cases h₂₂ : i₂.val < m₂
             · rw [dite_eq_left h₂₂] at h
-              exact absurd (h.symm ▸ (q₁ ⟨i₂.1 - m₁, by omega⟩).2.1) (q₂ ⟨i₁.1 - m₂, by omega⟩).2
+              exact absurd (h.symm ▸ (q₁ ⟨i₂.val - m₁, by omega⟩).property.1) (q₂ ⟨i₁.val -
+                  m₂, by omega⟩).property
             · rw [dite_eq_right h₂₂] at h
-              have hval : i₁.1 - m₂ = i₂.1 - m₂ := congrArg Fin.val (q₂.injective (Subtype.ext h))
+              have hval : i₁.val - m₂ = i₂.val - m₂ :=
+                  congrArg Fin.val (q₂.injective (Subtype.ext h))
               exact Fin.ext (by omega)
     let σ : EdgeOrder V := EdgeOrder.ofEquiv (Equiv.ofBijective f
       ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hf_inj, hcard_eq⟩))
     ⟨σ, by
       ext j
       simp only [prefixOf, Function.Embedding.coeFn_mk, σ, EdgeOrder.ofEquiv_apply,
-        Equiv.ofBijective_apply, f, dite_eq_left j.2], by
+        Equiv.ofBijective_apply, f, dite_eq_left j.isLt], by
       rw [← edgeSet_inj]; ext e; rw [mem_edgeSet_edgeProcessGraph_iff]
       refine ⟨fun ⟨i, hi, he⟩ ↦ ?_, fun he ↦ ?_⟩
       · subst he
-        change (f i).1 ∈ G₂.edgeSet
+        change (f i).val ∈ G₂.edgeSet
         dsimp only [f]
         split_ifs with h₁
-        · exact G₁.edgeSet_subset_edgeSet.mpr hG₁₂ ((hpG₁ _).mp ⟨⟨i.1, h₁⟩, rfl⟩)
-        · exact (q₁ ⟨i.1 - m₁, by omega⟩).2.1
+        · exact G₁.edgeSet_subset_edgeSet.mpr hG₁₂ ((hpG₁ _).mp ⟨⟨i.val, h₁⟩, rfl⟩)
+        · exact (q₁ ⟨i.val - m₁, by omega⟩).property.1
       · let u : U := ⟨e, G₂.not_isDiag_of_mem_edgeSet he⟩
         by_cases hu : u ∈ S₁
         · obtain ⟨j, hj⟩ := hu
-          refine ⟨⟨j.1, lt_of_lt_of_le j.2 hm₁⟩, lt_of_lt_of_le j.2 hm₁₂, ?_⟩
-          change (f ⟨j.1, lt_of_lt_of_le j.2 hm₁⟩).1 = e
-          simp only [f, dite_eq_left j.2, hj, u]
+          refine ⟨⟨j.val, lt_of_lt_of_le j.isLt hm₁⟩, lt_of_lt_of_le j.isLt hm₁₂, ?_⟩
+          change (f ⟨j.val, lt_of_lt_of_le j.isLt hm₁⟩).val = e
+          simp only [f, dite_eq_left j.isLt, hj, u]
         · let k : Fin (m₂ - m₁) := q₁.symm ⟨u, ⟨he, hu⟩⟩
-          refine ⟨⟨m₁ + k.1, by omega⟩, by dsimp; omega, ?_⟩
-          change (f ⟨m₁ + k.1, by omega⟩).1 = e
-          simp only [f, dite_eq_right (show ¬ (m₁ + k.1 < m₁) by omega),
-            dite_eq_left (show m₁ + k.1 < m₂ by omega)]
-          have hk : (⟨m₁ + k.1 - m₁, by omega⟩ : Fin (m₂ - m₁)) = k := by
+          refine ⟨⟨m₁ + k.val, by omega⟩, by dsimp; omega, ?_⟩
+          change (f ⟨m₁ + k.val, by omega⟩).val = e
+          simp only [f, dite_eq_right (show ¬ (m₁ + k.val < m₁) by omega),
+            dite_eq_left (show m₁ + k.val < m₂ by omega)]
+          have hk : (⟨m₁ + k.val - m₁, by omega⟩ : Fin (m₂ - m₁)) = k := by
             apply Fin.ext; dsimp; omega
           rw [hk]
-          exact congrArg (fun x : D₁₂ ↦ x.1.1) (q₁.apply_symm_apply ⟨u, ⟨he, hu⟩⟩)⟩
+          exact congrArg (fun x : D₁₂ ↦ x.val.val) (q₁.apply_symm_apply ⟨u, ⟨he, hu⟩⟩)⟩
   let eEquiv : {σ : EdgeOrder V // prefixOf hm₁ σ = p ∧ edgeProcessGraph σ m₂ = G₂} ≃
       (Fin (m₂ - m₁) ≃ D₁₂) × (Fin (N - m₂) ≃ D₂) :=
     { toFun := toPair
@@ -683,14 +693,14 @@ private lemma ncard_prefix_subfiber {V : Type*} [Fintype V] {m₁ m₂ : ℕ}
       right_inv := fun ⟨q₁, q₂⟩ ↦ Prod.ext
         (Equiv.ext fun k ↦ Subtype.ext <| by
           simp only [toPair, ofPair, Equiv.ofBijective_apply, EdgeOrder.ofEquiv_apply,
-            dite_eq_right (show ¬ (m₁ + k.1 < m₁) by omega),
-            dite_eq_left (show m₁ + k.1 < m₂ by omega)]
-          exact congrArg (fun j ↦ (q₁ j).1) (Fin.ext (by dsimp; omega)))
+            dite_eq_right (show ¬ (m₁ + k.val < m₁) by omega),
+            dite_eq_left (show m₁ + k.val < m₂ by omega)]
+          exact congrArg (fun j ↦ (q₁ j).val) (Fin.ext (by dsimp; omega)))
         (Equiv.ext fun l ↦ Subtype.ext <| by
           simp only [toPair, ofPair, Equiv.ofBijective_apply, EdgeOrder.ofEquiv_apply,
-            dite_eq_right (show ¬ (m₂ + l.1 < m₁) by omega),
-            dite_eq_right (show ¬ (m₂ + l.1 < m₂) by omega)]
-          exact congrArg (fun j ↦ (q₂ j).1) (Fin.ext (by dsimp; omega))) }
+            dite_eq_right (show ¬ (m₂ + l.val < m₁) by omega),
+            dite_eq_right (show ¬ (m₂ + l.val < m₂) by omega)]
+          exact congrArg (fun j ↦ (q₂ j).val) (Fin.ext (by dsimp; omega))) }
   change Nat.card {σ : EdgeOrder V // prefixOf hm₁ σ = p ∧ edgeProcessGraph σ m₂ = G₂} = _
   rw [Nat.card_congr eEquiv, Nat.card_eq_fintype_card, Fintype.card_prod,
     card_fin_equiv_of_card_eq hD₁₂_card, card_fin_equiv_of_card_eq hD₂_card]
@@ -715,7 +725,7 @@ theorem cond_edgeOrderMeasure_edgeProcessGraph_mem_of_isPrefixEvent {V : Type*} 
   have hmemF : ∀ σ : EdgeOrder V, σ ∈ F ↔ prefixOf hm₁ σ ∈ P := fun σ ↦
     ⟨fun hσ ↦ ⟨σ, hσ, rfl⟩, fun ⟨τ, hτ, hEq⟩ ↦
       (hF_pref σ τ fun i hi ↦ by
-        have h := congrFun (congrArg DFunLike.coe hEq) ⟨i.1, hi⟩
+        have h := congrFun (congrArg DFunLike.coe hEq) ⟨i.val, hi⟩
         simpa only [prefixOf_apply] using h.symm).mpr hτ⟩
   have hF_ncard : F.ncard = P.ncard * (N - m₁).factorial := by
     have hF_part : F = ⋃ p ∈ P, {σ : EdgeOrder V | prefixOf hm₁ σ = p} := by
@@ -728,11 +738,11 @@ theorem cond_edgeOrderMeasure_edgeProcessGraph_mem_of_isPrefixEvent {V : Type*} 
       (fun _ _ _ _ hne ↦ Set.disjoint_left.mpr fun _ h₁ h₂ ↦ hne (h₁.symm.trans h₂))
       (fun p _ ↦ ncard_prefix_fiber hm₁ p)
   have hP_graph : ∀ p ∈ P, ∀ u : {e : Sym2 V // ¬ e.IsDiag},
-      u ∈ Set.range p ↔ u.1 ∈ G₁.edgeSet := by
+      u ∈ Set.range p ↔ u.val ∈ G₁.edgeSet := by
     rintro p ⟨τ, hτ, rfl⟩ u
     rw [← hF_eq τ hτ, mem_edgeSet_edgeProcessGraph_iff]
-    exact ⟨fun ⟨j, hj⟩ ↦ ⟨⟨j.1, lt_of_lt_of_le j.2 hm₁⟩, j.2, congrArg Subtype.val hj⟩,
-      fun ⟨i, hi, he⟩ ↦ ⟨⟨i.1, hi⟩, Subtype.ext he⟩⟩
+    exact ⟨fun ⟨j, hj⟩ ↦ ⟨⟨j.val, lt_of_lt_of_le j.isLt hm₁⟩, j.isLt, congrArg Subtype.val hj⟩,
+      fun ⟨i, hi, he⟩ ↦ ⟨⟨i.val, hi⟩, Subtype.ext he⟩⟩
   have hFB_part : F ∩ {σ : EdgeOrder V | edgeProcessGraph σ m₂ ∈ A} =
       ⋃ q ∈ (P ×ˢ S), {σ : EdgeOrder V | prefixOf hm₁ σ = q.1 ∧ edgeProcessGraph σ m₂ = q.2} := by
     ext σ
@@ -1074,9 +1084,9 @@ theorem mem_edgeSet_ofEdgeIndicators_iff {V : Type*} (x : {e : Sym2 V // ¬ e.Is
 @[grind =]
 theorem mem_edgeSet_ofEdgeIndicators_subtype {V : Type*} (x : {e : Sym2 V // ¬ e.IsDiag} → Bool)
     (e : {e : Sym2 V // ¬ e.IsDiag}) :
-    e.1 ∈ (ofEdgeIndicators x).edgeSet ↔ x e = true := by
+    e.val ∈ (ofEdgeIndicators x).edgeSet ↔ x e = true := by
   rw [mem_edgeSet_ofEdgeIndicators_iff]
-  exact ⟨fun ⟨_, hx⟩ ↦ hx, fun hx ↦ ⟨e.2, hx⟩⟩
+  exact ⟨fun ⟨_, hx⟩ ↦ hx, fun hx ↦ ⟨e.property, hx⟩⟩
 
 /-- `ofEdgeIndicators` is injective on Boolean edge-indicator vectors. -/
 theorem ofEdgeIndicators_injective (V : Type*) :
@@ -1092,7 +1102,7 @@ theorem ofEdgeIndicators_surjective (V : Type*) :
     Function.Surjective (ofEdgeIndicators (V := V)) := by
   classical
   intro G
-  refine ⟨fun e ↦ decide (e.1 ∈ G.edgeSet), ?_⟩
+  refine ⟨fun e ↦ decide (e.val ∈ G.edgeSet), ?_⟩
   rw [← edgeSet_inj]; ext e; rw [mem_edgeSet_ofEdgeIndicators_iff]
   exact ⟨fun ⟨_, h⟩ ↦ of_decide_eq_true h,
     fun he ↦ ⟨G.not_isDiag_of_mem_edgeSet he, decide_eq_true he⟩⟩
@@ -1129,7 +1139,7 @@ theorem binomialRandom_eq_map_pi_bernoulli (V : Type*) [Fintype V] [DecidableEq 
     Measure.pi fun _ : {e : Sym2 V // ¬ e.IsDiag} ↦
       ProbabilityTheory.bernoulliMeasure true false p
   have hsing : ∀ G : SimpleGraph V, G(V, p) {G} = (μ.map ofEdgeIndicators) {G} := fun G ↦ by
-    let xG : {e : Sym2 V // ¬ e.IsDiag} → Bool := fun e ↦ decide (e.1 ∈ G.edgeSet)
+    let xG : {e : Sym2 V // ¬ e.IsDiag} → Bool := fun e ↦ decide (e.val ∈ G.edgeSet)
     have hxG : ofEdgeIndicators xG = G := by
       rw [← edgeSet_inj]; ext e; rw [mem_edgeSet_ofEdgeIndicators_iff]
       exact ⟨fun ⟨_, h⟩ ↦ of_decide_eq_true h,
@@ -1148,30 +1158,30 @@ theorem binomialRandom_eq_map_pi_bernoulli (V : Type*) [Fintype V] [DecidableEq 
             (unitInterval.toNNReal (unitInterval.symm p) : ℝ≥0∞) ^
               ((Fintype.card V).choose 2 - G.edgeSet.ncard) := by
       rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ
-        (fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ e.1 ∈ G.edgeSet)]
+        (fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ e.val ∈ G.edgeSet)]
       have h1 :
-          ∏ e ∈ Finset.univ.filter (fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ e.1 ∈ G.edgeSet),
+          ∏ e ∈ Finset.univ.filter (fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ e.val ∈ G.edgeSet),
               ProbabilityTheory.bernoulliMeasure true false p {xG e} =
-            ∏ _ ∈ Finset.univ.filter (fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ e.1 ∈ G.edgeSet),
+            ∏ _ ∈ Finset.univ.filter (fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ e.val ∈ G.edgeSet),
               (unitInterval.toNNReal p : ℝ≥0∞) :=
         Finset.prod_congr rfl fun e he ↦ by
           simp only [xG, decide_eq_true (Finset.mem_filter.mp he).2]
           exact ProbabilityTheory.bernoulliMeasure_apply_of_mem_of_notMem p
             (measurableSet_singleton true) rfl (by simp)
       have h2 :
-          ∏ e ∈ Finset.univ.filter (fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ ¬ e.1 ∈ G.edgeSet),
+          ∏ e ∈ Finset.univ.filter (fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ ¬ e.val ∈ G.edgeSet),
               ProbabilityTheory.bernoulliMeasure true false p {xG e} =
-            ∏ _ ∈ Finset.univ.filter (fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ ¬ e.1 ∈ G.edgeSet),
+            ∏ _ ∈ Finset.univ.filter (fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ ¬ e.val ∈ G.edgeSet),
               (unitInterval.toNNReal (unitInterval.symm p) : ℝ≥0∞) :=
         Finset.prod_congr rfl fun e he ↦ by
           simp only [xG, decide_eq_false (Finset.mem_filter.mp he).2]
           exact ProbabilityTheory.bernoulliMeasure_apply_of_notMem_of_mem p
             (measurableSet_singleton false) (by simp) rfl
       have hcard1 :
-          #(Finset.univ.filter (fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ e.1 ∈ G.edgeSet)) =
+          #(Finset.univ.filter (fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ e.val ∈ G.edgeSet)) =
             G.edgeSet.ncard := by
-        let φ : {e : {e : Sym2 V // ¬ e.IsDiag} // e.1 ∈ G.edgeSet} ≃ G.edgeSet :=
-          { toFun := fun ⟨e, he⟩ ↦ ⟨e.1, he⟩
+        let φ : {e : {e : Sym2 V // ¬ e.IsDiag} // e.val ∈ G.edgeSet} ≃ G.edgeSet :=
+          { toFun := fun ⟨e, he⟩ ↦ ⟨e.val, he⟩
             invFun := fun ⟨e, he⟩ ↦ ⟨⟨e, G.not_isDiag_of_mem_edgeSet he⟩, he⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
@@ -1179,10 +1189,10 @@ theorem binomialRandom_eq_map_pi_bernoulli (V : Type*) [Fintype V] [DecidableEq 
           (Finset.mem_univ e))), ← Nat.card_eq_fintype_card, Nat.card_congr φ,
           Nat.card_coe_set_eq]
       have hcard2 :
-          #(Finset.univ.filter (fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ ¬ e.1 ∈ G.edgeSet)) =
+          #(Finset.univ.filter (fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ ¬ e.val ∈ G.edgeSet)) =
             (Fintype.card V).choose 2 - G.edgeSet.ncard := by
         have htot := Finset.card_filter_add_card_filter_not (s := Finset.univ)
-          (p := fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ e.1 ∈ G.edgeSet)
+          (p := fun e : {e : Sym2 V // ¬ e.IsDiag} ↦ e.val ∈ G.edgeSet)
         rw [Finset.card_univ, Sym2.card_subtype_not_diag, hcard1] at htot
         omega
       rw [h1, h2, Finset.prod_const, Finset.prod_const, hcard1, hcard2]
@@ -1199,7 +1209,7 @@ a single non-diagonal edge `e` changes `f` by at most `b e`. -/
 def HasEdgeBoundedDifferences {V : Type*} (f : SimpleGraph V → ℝ)
     (b : {e : Sym2 V // ¬ e.IsDiag} → ℝ) : Prop :=
   ∀ (e : {e : Sym2 V // ¬ e.IsDiag}) (G G' : SimpleGraph V),
-    (∀ e' : Sym2 V, e' ≠ e.1 → (e' ∈ G.edgeSet ↔ e' ∈ G'.edgeSet)) → |f G - f G'| ≤ b e
+    (∀ e' : Sym2 V, e' ≠ e.val → (e' ∈ G.edgeSet ↔ e' ∈ G'.edgeSet)) → |f G - f G'| ≤ b e
 
 /-- Unfolding characterization of `SimpleGraph.HasEdgeBoundedDifferences`. -/
 @[simp, grind =]
@@ -1207,7 +1217,7 @@ theorem hasEdgeBoundedDifferences_iff {V : Type*} {f : SimpleGraph V → ℝ}
     {b : {e : Sym2 V // ¬ e.IsDiag} → ℝ} :
     HasEdgeBoundedDifferences f b ↔
       ∀ (e : {e : Sym2 V // ¬ e.IsDiag}) (G G' : SimpleGraph V),
-        (∀ e' : Sym2 V, e' ≠ e.1 → (e' ∈ G.edgeSet ↔ e' ∈ G'.edgeSet)) → |f G - f G'| ≤ b e :=
+        (∀ e' : Sym2 V, e' ≠ e.val → (e' ∈ G.edgeSet ↔ e' ∈ G'.edgeSet)) → |f G - f G'| ≤ b e :=
   Iff.rfl
 
 /-- Negating an observable preserves `HasEdgeBoundedDifferences` with the same constants. -/
@@ -1312,12 +1322,12 @@ theorem hasEdgeBoundedDifferences_edgeSet_ncard (V : Type*) [Finite V] :
     HasEdgeBoundedDifferences (fun G : SimpleGraph V ↦ (G.edgeSet.ncard : ℝ)) (fun _ ↦ 1) := by
   classical
   intro e G G' hagree
-  have hsdiff : G.edgeSet \ {e.1} = G'.edgeSet \ {e.1} := by
+  have hsdiff : G.edgeSet \ {e.val} = G'.edgeSet \ {e.val} := by
     ext e'; simp only [Set.mem_sdiff, Set.mem_singleton_iff]
     exact and_congr_left fun hne ↦ hagree e' hne
   change |(G.edgeSet.ncard : ℝ) - (G'.edgeSet.ncard : ℝ)| ≤ 1
-  rw [ncard_eq_sdiff_singleton_add_ite G.edgeSet e.1,
-    ncard_eq_sdiff_singleton_add_ite G'.edgeSet e.1, hsdiff]
+  rw [ncard_eq_sdiff_singleton_add_ite G.edgeSet e.val,
+    ncard_eq_sdiff_singleton_add_ite G'.edgeSet e.val, hsdiff]
   split_ifs <;> norm_num
 
 /-- **Two-sided Hoeffding / McDiarmid edge-count concentration for `G(V, p)`**: for any finite

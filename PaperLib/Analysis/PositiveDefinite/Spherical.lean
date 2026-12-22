@@ -54,6 +54,11 @@ concrete sharpness witnesses on $\mathbb{S}^2$.
   `InnerProductSpace.not_posSemidef_neg_two_add_inner_sphere`,
   `InnerProductSpace.not_isStrictlyPosDef_neg_three_add_exp_inner_sphere`: positive and negative
   witnesses on $\mathbb{S}^2$.
+
+## References
+
+* Martin Buhmann, Yuan Xu, *Positive definite functions on a regular domain*, arXiv:2204.05696
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,7 +79,8 @@ private lemma inner_sphere_mem_Icc {E : Type*} [SeminormedAddCommGroup E] [Inner
   change -1 ≤ ⟪(ξ : E), (η : E)⟫ ∧ ⟪(ξ : E), (η : E)⟫ ≤ 1
   rw [← abs_le]
   calc |⟪(ξ : E), (η : E)⟫| ≤ ‖(ξ : E)‖ * ‖(η : E)‖ := abs_real_inner_le_norm _ _
-    _ = 1 := by rw [mem_sphere_zero_iff_norm.mp ξ.2, mem_sphere_zero_iff_norm.mp η.2, mul_one]
+    _ = 1 := by rw [mem_sphere_zero_iff_norm.mp ξ.property, mem_sphere_zero_iff_norm.mp
+        η.property, mul_one]
 
 /-- **Schoenberg atom positivity**: for `2 ≤ d` and `n : ℕ`, `(ξ, η) ↦ C_n^{(d-1)/2}(⟪ξ, η⟫)` is
 positive semidefinite on $\mathbb{S}^d$. -/
@@ -90,7 +96,7 @@ theorem posSemidef_gegenbauerPoly_sphere {d : ℕ} (hd : 2 ≤ d) (n : ℕ) :
   refine TauCeti.posSemidef_iff_finite_sum.{_, _, 0}.mpr ⟨fun _ _ ↦ by simp [real_inner_comm],
     fun {ι} _ v x ↦ ?_⟩
   have hq := sum_sphericalGegenbauerPoly_nonneg hD n Finset.univ x (fun i ↦ (v i : E))
-    fun i _ ↦ mem_sphere_zero_iff_norm.mp (v i).2
+    fun i _ ↦ mem_sphere_zero_iff_norm.mp (v i).property
   rw [finrank_euclideanSpace_fin,
     Polynomial.sphericalGegenbauerPoly_eq_C_mul_gegenbauerPoly ℝ (by omega) n,
     show (((d + 1 : ℕ) : ℝ) - 2) / 2 = lam by dsimp only [lam]; push_cast; ring] at hq
@@ -117,8 +123,8 @@ theorem gegenbauerCoeff_nonneg_of_posSemidef_zonal {d : ℕ} (hd : 2 ≤ d) {f :
   let H : S → S → ℝ := fun ξ η ↦
     f ⟪(ξ : E), (η : E)⟫ * (Polynomial.gegenbauerPoly ℝ lam n).eval ⟪(ξ : E), (η : E)⟫
   have hcont_inner : Continuous (fun p : S × S ↦ ⟪(p.1 : E), (p.2 : E)⟫) :=
-    continuous_inner.comp ((continuous_subtype_val.comp continuous_fst).prodMk
-      (continuous_subtype_val.comp continuous_snd))
+    continuous_inner.comp ((continuous_subtypeVal.comp continuous_fst).prodMk
+      (continuous_subtypeVal.comp continuous_snd))
   have hH_cont : Continuous (Function.uncurry H) :=
     (hf.comp_continuous hcont_inner fun p ↦ inner_sphere_mem_Icc p.1 p.2).mul
       ((Polynomial.gegenbauerPoly ℝ lam n).continuous.comp hcont_inner)
@@ -423,32 +429,32 @@ theorem sum_gegenbauerPoly_eq_zero_iff_forall_harmonicSubmodule {d N : ℕ} (hd 
   let Z : MvPolynomial.sphericalHarmonicLpSubmodule (Fin (d + 1)) n :=
     ∑ i : Fin N, c i • MvPolynomial.sphericalHarmonicEquivLp n (MvPolynomial.zonalHarmonic n (ξ i))
   have hinner_Y (Y : MvPolynomial.sphericalHarmonicSubmodule (Fin (d + 1)) n) :
-      ⟪Z, MvPolynomial.sphericalHarmonicEquivLp n Y⟫ = ∑ j : Fin N, c j * Y.1 (ξ j) := by
+      ⟪Z, MvPolynomial.sphericalHarmonicEquivLp n Y⟫ = ∑ j : Fin N, c j * Y.val (ξ j) := by
     simp only [Z, sum_inner, inner_smul_left, RCLike.conj_to_real]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [MvPolynomial.inner_sphericalHarmonicEquivLp_zonalHarmonic]
   have hnorm_Z : ⟪Z, Z⟫ = κ * ∑ i : Fin N, ∑ j : Fin N, c i * c j *
-      (Polynomial.gegenbauerPoly ℝ (((d : ℝ) - 1) / 2) n).eval ⟪(ξ i).1, (ξ j).1⟫ := by
+      (Polynomial.gegenbauerPoly ℝ (((d : ℝ) - 1) / 2) n).eval ⟪(ξ i).val, (ξ j).val⟫ := by
     simp only [Z, inner_sum]
     calc ∑ j : Fin N, ⟪∑ i : Fin N, c i • MvPolynomial.sphericalHarmonicEquivLp n
             (MvPolynomial.zonalHarmonic n (ξ i)),
             c j • MvPolynomial.sphericalHarmonicEquivLp n (MvPolynomial.zonalHarmonic n (ξ j))⟫
         = ∑ j : Fin N, c j * (∑ i : Fin N, c i *
-            (MvPolynomial.zonalHarmonic n (ξ j)).1 (ξ i)) := by
+            (MvPolynomial.zonalHarmonic n (ξ j)).val (ξ i)) := by
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           rw [inner_smul_right, hinner_Y]
-      _ = ∑ j : Fin N, ∑ i : Fin N, c j * (c i * (MvPolynomial.zonalHarmonic n (ξ j)).1 (ξ i)) :=
+      _ = ∑ j : Fin N, ∑ i : Fin N, c j * (c i * (MvPolynomial.zonalHarmonic n (ξ j)).val (ξ i)) :=
           Finset.sum_congr rfl fun j _ ↦ Finset.mul_sum _ _ _
-      _ = ∑ i : Fin N, ∑ j : Fin N, c j * (c i * (MvPolynomial.zonalHarmonic n (ξ j)).1 (ξ i)) :=
+      _ = ∑ i : Fin N, ∑ j : Fin N, c j * (c i * (MvPolynomial.zonalHarmonic n (ξ j)).val (ξ i)) :=
           Finset.sum_comm
       _ = κ * ∑ i : Fin N, ∑ j : Fin N, c i * c j *
-            (Polynomial.gegenbauerPoly ℝ (((d : ℝ) - 1) / 2) n).eval ⟪(ξ i).1, (ξ j).1⟫ := by
+            (Polynomial.gegenbauerPoly ℝ (((d : ℝ) - 1) / 2) n).eval ⟪(ξ i).val, (ξ j).val⟫ := by
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           rw [MvPolynomial.zonalHarmonic_fin_succ_apply hd n (ξ j) (ξ i),
-            real_inner_comm (ξ j).1 (ξ i).1]
+            real_inner_comm (ξ j).val (ξ i).val]
           dsimp only [κ]; ring
   constructor
   · intro hsum Q hQ
@@ -462,12 +468,13 @@ theorem sum_gegenbauerPoly_eq_zero_iff_forall_harmonicSubmodule {d N : ℕ} (hd 
     have hZ0 : Z = 0 := by
       refine (inner_self_eq_zero (𝕜 := ℝ)).mp ?_
       obtain ⟨Y, hY⟩ := (MvPolynomial.sphericalHarmonicEquivLp (σ := Fin (d + 1)) n).surjective Z
-      obtain ⟨Q, hQ, hYQ⟩ := MvPolynomial.mem_sphericalHarmonicSubmodule_iff.mp Y.2
+      obtain ⟨Q, hQ, hYQ⟩ := MvPolynomial.mem_sphericalHarmonicSubmodule_iff.mp Y.property
       calc ⟪Z, Z⟫ = ⟪Z, MvPolynomial.sphericalHarmonicEquivLp n Y⟫ := by rw [hY]
-        _ = ∑ j : Fin N, c j * Y.1 (ξ j) := hinner_Y Y
+        _ = ∑ j : Fin N, c j * Y.val (ξ j) := hinner_Y Y
         _ = ∑ j : Fin N, c j * MvPolynomial.eval (ξ j : EuclideanSpace ℝ (Fin (d + 1))) Q := by
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [← hYQ, MvPolynomial.sphereEval_apply]
+          simp only [← hYQ, MvPolynomial.sphereEval_apply, Algebra.algebraMap_self,
+            RingHom.id_apply]
         _ = 0 := hvan Q hQ
     rw [hZ0, inner_zero_left] at hnorm_Z
     exact (mul_eq_zero.mp hnorm_Z.symm).resolve_left hκ_pos.ne'
@@ -476,16 +483,16 @@ private lemma exists_decay_bound_of_pole {d N : ℕ} (hd : 2 ≤ d)
     (e : sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1)
     (ξ : Fin N → sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1) (c : Fin N → ℝ) :
     ∃ R : ℕ → ℝ, Tendsto R atTop (𝓝 0) ∧
-      ((∀ j : Fin N, (ξ j).1 ≠ e.1 → (ξ j).1 ≠ -e.1 → c j = 0) → ∀ n : ℕ, R n = 0) ∧
+      ((∀ j : Fin N, (ξ j).val ≠ e.val → (ξ j).val ≠ -e.val → c j = 0) → ∀ n : ℕ, R n = 0) ∧
       ∀ n : ℕ,
         (∀ Q ∈ MvPolynomial.harmonicSubmodule (Fin (d + 1)) ℝ n,
-          ∑ j : Fin N, c j * MvPolynomial.eval (ξ j).1 Q = 0) →
-        |(∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ (ξ j).1 = e.1), c j) +
-            (-1 : ℝ) ^ n * (∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ (ξ j).1 = -e.1), c j)| ≤
+          ∑ j : Fin N, c j * MvPolynomial.eval (ξ j).val Q = 0) →
+        |(∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ (ξ j).val = e.val), c j) +
+            (-1 : ℝ) ^ n * (∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ (ξ j).val = -e.val), c j)| ≤
           R n := by
   classical
   set E := EuclideanSpace ℝ (Fin (d + 1))
-  have he_norm : ‖(e : E)‖ = 1 := mem_sphere_zero_iff_norm.mp e.2
+  have he_norm : ‖(e : E)‖ = 1 := mem_sphere_zero_iff_norm.mp e.property
   have he_ne_zero : (e : E) ≠ 0 := fun h0 ↦ by simp [h0] at he_norm
   set W : Submodule ℝ E := (ℝ ∙ (e : E))ᗮ
   have hfinW : 2 ≤ Module.finrank ℝ W := by
@@ -501,9 +508,9 @@ private lemma exists_decay_bound_of_pole {d N : ℕ} (hd : 2 ≤ d)
   have hb₁₂ : ⟪b₁, b₂⟫ = 0 :=
     ob.orthonormal.2 (show (⟨0, by omega⟩ : Fin (Module.finrank ℝ W)) ≠ ⟨1, by omega⟩ by simp)
   have heb₁ : ⟪(e : E), b₁⟫ = 0 :=
-    Submodule.mem_orthogonal_singleton_iff_inner_right.mp (ob ⟨0, by omega⟩).2
+    Submodule.mem_orthogonal_singleton_iff_inner_right.mp (ob ⟨0, by omega⟩).property
   have heb₂ : ⟪(e : E), b₂⟫ = 0 :=
-    Submodule.mem_orthogonal_singleton_iff_inner_right.mp (ob ⟨1, by omega⟩).2
+    Submodule.mem_orthogonal_singleton_iff_inner_right.mp (ob ⟨1, by omega⟩).property
   let Frest : Finset (Fin N) :=
     Finset.univ.filter fun j : Fin N ↦ (ξ j : E) ≠ (e : E) ∧ (ξ j : E) ≠ -(e : E)
   let w (j : Fin N) : E := (ξ j : E) - ⟪(e : E), (ξ j : E)⟫ • (e : E)
@@ -513,7 +520,7 @@ private lemma exists_decay_bound_of_pole {d N : ℕ} (hd : 2 ≤ d)
     have hξ_eq : (ξ j : E) = ⟪(e : E), (ξ j : E)⟫ • (e : E) := sub_eq_zero.mp hw0
     have hnorm1 : |⟪(e : E), (ξ j : E)⟫| = 1 := by
       have h := (congrArg norm hξ_eq).symm
-      rwa [mem_sphere_zero_iff_norm.mp (ξ j).2, norm_smul, he_norm, mul_one,
+      rwa [mem_sphere_zero_iff_norm.mp (ξ j).property, norm_smul, he_norm, mul_one,
         Real.norm_eq_abs] at h
     rcases abs_eq (by norm_num : (0 : ℝ) ≤ 1) |>.mp hnorm1 with h1 | hm1
     · exact hne1 (by rw [hξ_eq, h1, one_smul])
@@ -615,7 +622,7 @@ private lemma exists_decay_bound_of_pole {d N : ℕ} (hd : 2 ≤ d)
         rw [norm_sub_sq_real, inner_smul_right, real_inner_comm (ξ j : E) (e : E), norm_smul,
           he_norm, mul_one, Real.norm_eq_abs, sq_abs]
         ring
-      _ = 1 := by rw [mem_sphere_zero_iff_norm.mp (ξ j).2, one_pow]
+      _ = 1 := by rw [mem_sphere_zero_iff_norm.mp (ξ j).property, one_pow]
     have hcsq : ‖z j‖ ^ 2 = ⟪(e : E), (ξ j : E)⟫ ^ 2 + ⟪v, w j⟫ ^ 2 := by
       rw [← Complex.normSq_eq_norm_sq]; simp [z, hvw, Complex.normSq_apply, sq]
     have hlt_sq : ⟪v, w j⟫ ^ 2 < ‖w j‖ ^ 2 := by
@@ -685,10 +692,10 @@ private lemma gegenbauerCoeff_vanish_of_quadForm_eq_zero {d N : ℕ} (hd : 2 ≤
     (hf : ContinuousOn f (Icc (-1 : ℝ) 1))
     (hnn : ∀ n : ℕ, 0 ≤ Polynomial.gegenbauerCoeff (((d : ℝ) - 1) / 2) f n)
     (ξ : Fin N → sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1) (c : Fin N → ℝ)
-    (hquad : ∑ i : Fin N, ∑ j : Fin N, c i * f ⟪(ξ i).1, (ξ j).1⟫ * c j = 0)
+    (hquad : ∑ i : Fin N, ∑ j : Fin N, c i * f ⟪(ξ i).val, (ξ j).val⟫ * c j = 0)
     {n : ℕ} (hn_pos : 0 < Polynomial.gegenbauerCoeff (((d : ℝ) - 1) / 2) f n) :
     ∀ Q ∈ MvPolynomial.harmonicSubmodule (Fin (d + 1)) ℝ n,
-      ∑ j : Fin N, c j * MvPolynomial.eval (ξ j).1 Q = 0 := by
+      ∑ j : Fin N, c j * MvPolynomial.eval (ξ j).val Q = 0 := by
   set lam : ℝ := ((d : ℝ) - 1) / 2
   have hd_cast : (2 : ℝ) ≤ d := by exact_mod_cast hd
   have hlam : 0 < lam := by dsimp only [lam]; linarith
@@ -697,20 +704,20 @@ private lemma gegenbauerCoeff_vanish_of_quadForm_eq_zero {d N : ℕ} (hd : 2 ≤
     (Polynomial.summable_gegenbauerCoeff_mul_eval_one hlam hf hnn).congr fun k ↦ by
       rw [abs_of_nonneg (hnn k)]
   let q (k : ℕ) : ℝ := ∑ i : Fin N, ∑ j : Fin N,
-    c i * c j * (Polynomial.gegenbauerPoly ℝ lam k).eval ⟪(ξ i).1, (ξ j).1⟫
+    c i * c j * (Polynomial.gegenbauerPoly ℝ lam k).eval ⟪(ξ i).val, (ξ j).val⟫
   have hq_nn (k : ℕ) : 0 ≤ q k :=
     ((TauCeti.posSemidef_iff_finite_sum.mp (posSemidef_gegenbauerPoly_sphere hd k)).2 ξ c).trans_eq
       (Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
         simp only [star_trivial]; ring)
   have hhas_quad : HasSum (fun k : ℕ ↦ Polynomial.gegenbauerCoeff lam f k * q k)
-      (∑ i : Fin N, ∑ j : Fin N, c i * f ⟪(ξ i).1, (ξ j).1⟫ * c j) := by
+      (∑ i : Fin N, ∑ j : Fin N, c i * f ⟪(ξ i).val, (ξ j).val⟫ * c j) := by
     have hfin := hasSum_sum fun i (_ : i ∈ Finset.univ) ↦
       hasSum_sum fun j (_ : j ∈ Finset.univ) ↦ by
         simpa [mul_assoc, mul_left_comm, mul_comm] using
           (Polynomial.hasSum_gegenbauerCoeff_mul_gegenbauerPoly hlam hf habs
             (inner_sphere_mem_Icc (ξ i) (ξ j))).mul_left (c i * c j)
-    have hsum_eq : (∑ i : Fin N, ∑ j : Fin N, c i * (c j * f ⟪(ξ i).1, (ξ j).1⟫)) =
-        ∑ i : Fin N, ∑ j : Fin N, c i * f ⟪(ξ i).1, (ξ j).1⟫ * c j :=
+    have hsum_eq : (∑ i : Fin N, ∑ j : Fin N, c i * (c j * f ⟪(ξ i).val, (ξ j).val⟫)) =
+        ∑ i : Fin N, ∑ j : Fin N, c i * f ⟪(ξ i).val, (ξ j).val⟫ * c j :=
       Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
     rw [hsum_eq] at hfin
     refine hfin.congr_fun fun k ↦ ?_
@@ -737,8 +744,8 @@ private lemma eq_zero_of_abs_le_tendsto_zero {α : ℝ} {R : ℕ → ℝ} {S : S
 private lemma sum_filter_eq_pole {d N : ℕ}
     {ξ : Fin N → sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1} (hξ : Function.Injective ξ)
     (c : Fin N → ℝ) (i₀ : Fin N) :
-    (∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ (ξ j).1 = (ξ i₀).1), c j) = c i₀ := by
-  have hfilt : Finset.univ.filter (fun j : Fin N ↦ (ξ j).1 = (ξ i₀).1) = {i₀} := by
+    (∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ (ξ j).val = (ξ i₀).val), c j) = c i₀ := by
+  have hfilt : Finset.univ.filter (fun j : Fin N ↦ (ξ j).val = (ξ i₀).val) = {i₀} := by
     ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
     exact ⟨fun h ↦ hξ (Subtype.ext h), fun h ↦ by subst h; rfl⟩
   rw [hfilt, Finset.sum_singleton]
@@ -748,8 +755,8 @@ private lemma posDef_zonal_of_quadForm_imp_zero {d N : ℕ} {f : ℝ → ℝ}
       f ⟪(ξ : EuclideanSpace ℝ (Fin (d + 1))), (η : EuclideanSpace ℝ (Fin (d + 1)))⟫))
     (ξ : Fin N → sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1)
     (himp : ∀ c : Fin N → ℝ,
-      (∑ i : Fin N, ∑ j : Fin N, c i * f ⟪(ξ i).1, (ξ j).1⟫ * c j = 0) → c = 0) :
-    (Matrix.of fun i j : Fin N ↦ f ⟪(ξ i).1, (ξ j).1⟫).PosDef := by
+      (∑ i : Fin N, ∑ j : Fin N, c i * f ⟪(ξ i).val, (ξ j).val⟫ * c j = 0) → c = 0) :
+    (Matrix.of fun i j : Fin N ↦ f ⟪(ξ i).val, (ξ j).val⟫).PosDef := by
   rw [Matrix.posDef_iff_dotProduct_mulVec]
   refine ⟨by ext i j; simp [real_inner_comm], fun c hc ↦ ?_⟩
   refine lt_of_le_of_ne ((hpsd.submatrix ξ).dotProduct_mulVec_nonneg c) fun h0 ↦ hc (himp c ?_)
@@ -765,13 +772,13 @@ theorem posDef_zonal_submatrix_of_antipodeFree {d N : ℕ} (hd : 2 ≤ d) {f : �
     (hnn : ∀ n : ℕ, 0 ≤ Polynomial.gegenbauerCoeff (((d : ℝ) - 1) / 2) f n)
     (hinf : {n : ℕ | 0 < Polynomial.gegenbauerCoeff (((d : ℝ) - 1) / 2) f n}.Infinite)
     {ξ : Fin N → sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1} (hξ : Function.Injective ξ)
-    (hanti : ∀ i j : Fin N, (ξ i).1 ≠ -(ξ j).1) :
-    (Matrix.of fun i j : Fin N ↦ f ⟪(ξ i).1, (ξ j).1⟫).PosDef := by
+    (hanti : ∀ i j : Fin N, (ξ i).val ≠ -(ξ j).val) :
+    (Matrix.of fun i j : Fin N ↦ f ⟪(ξ i).val, (ξ j).val⟫).PosDef := by
   refine posDef_zonal_of_quadForm_imp_zero ((posSemidef_zonal_sphere_iff hd hf).mpr hnn) ξ
     fun c hquad ↦ ?_
   funext i₀
   obtain ⟨R, hR_tend, -, hR_bound⟩ := exists_decay_bound_of_pole hd (ξ i₀) ξ c
-  have hneg0 : (∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ (ξ j).1 = -(ξ i₀).1), c j) = 0 :=
+  have hneg0 : (∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ (ξ j).val = -(ξ i₀).val), c j) = 0 :=
     Finset.sum_eq_zero fun j hj ↦ False.elim (hanti j i₀ (Finset.mem_filter.mp hj).2)
   refine eq_zero_of_abs_le_tendsto_zero hR_tend hinf fun n hn ↦ ?_
   have hle := hR_bound n (gegenbauerCoeff_vanish_of_quadForm_eq_zero hd hf hnn ξ c hquad hn)
@@ -790,13 +797,13 @@ theorem posDef_zonal_submatrix_of_atMostOneAntipodalPair {d N : ℕ} (hd : 2 ≤
     (hodd : ∃ n : ℕ, Odd n ∧ 0 < Polynomial.gegenbauerCoeff (((d : ℝ) - 1) / 2) f n)
     (e : sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1)
     {ξ : Fin N → sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1} (hξ : Function.Injective ξ)
-    (hanti : ∀ i j : Fin N, (ξ i).1 = -(ξ j).1 → (ξ i).1 = e.1 ∨ (ξ i).1 = -e.1) :
-    (Matrix.of fun i j : Fin N ↦ f ⟪(ξ i).1, (ξ j).1⟫).PosDef := by
+    (hanti : ∀ i j : Fin N, (ξ i).val = -(ξ j).val → (ξ i).val = e.val ∨ (ξ i).val = -e.val) :
+    (Matrix.of fun i j : Fin N ↦ f ⟪(ξ i).val, (ξ j).val⟫).PosDef := by
   refine posDef_zonal_of_quadForm_imp_zero ((posSemidef_zonal_sphere_iff hd hf).mpr hnn) ξ
     fun c hquad ↦ ?_
-  have hrest_zero (j : Fin N) (hj1 : (ξ j).1 ≠ e.1) (hj2 : (ξ j).1 ≠ -e.1) : c j = 0 := by
+  have hrest_zero (j : Fin N) (hj1 : (ξ j).val ≠ e.val) (hj2 : (ξ j).val ≠ -e.val) : c j = 0 := by
     obtain ⟨R, hR_tend, -, hR_bound⟩ := exists_decay_bound_of_pole hd (ξ j) ξ c
-    have hneg0 : (∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ (ξ k).1 = -(ξ j).1), c k) = 0 :=
+    have hneg0 : (∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ (ξ k).val = -(ξ j).val), c k) = 0 :=
       Finset.sum_eq_zero fun k hk ↦ False.elim <| (hanti j k
         (by rw [(Finset.mem_filter.mp hk).2, neg_neg])).elim hj1 hj2
     refine eq_zero_of_abs_le_tendsto_zero hR_tend hinf fun n hn ↦ ?_
@@ -810,12 +817,14 @@ theorem posDef_zonal_submatrix_of_atMostOneAntipodalPair {d N : ℕ} (hd : 2 ≤
   rw [hR_zero hrest_zero ne, hne_ev.neg_one_pow, one_mul, abs_nonpos_iff] at hle_e
   rw [hR_zero hrest_zero no, hno_od.neg_one_pow, neg_one_mul, ← sub_eq_add_neg, abs_nonpos_iff]
     at hle_o
-  have hc_pos : (∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ (ξ k).1 = e.1), c k) = 0 := by linarith
-  have hc_neg : (∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ (ξ k).1 = -e.1), c k) = 0 := by linarith
+  have hc_pos : (∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ (ξ k).val = e.val), c k) = 0 := by
+      linarith
+  have hc_neg : (∑ k ∈ Finset.univ.filter (fun k : Fin N ↦ (ξ k).val = -e.val), c k) = 0 := by
+      linarith
   funext j
-  by_cases hj1 : (ξ j).1 = e.1
+  by_cases hj1 : (ξ j).val = e.val
   · rw [← hj1, sum_filter_eq_pole hξ c j] at hc_pos; exact hc_pos
-  · by_cases hj2 : (ξ j).1 = -e.1
+  · by_cases hj2 : (ξ j).val = -e.val
     · rw [← hj2, sum_filter_eq_pole hξ c j] at hc_neg; exact hc_neg
     · exact hrest_zero j hj1 hj2
 
@@ -829,14 +838,14 @@ theorem not_isStrictlyPosDef_zonal_poly_of_infinite {D : ℕ}
   classical
   intro hspd
   have : Infinite s := hs.to_subtype
-  let Idx := Σ k : Fin (P.natDegree + 1), (Fin k.1 → Fin D)
+  let Idx := Σ k : Fin (P.natDegree + 1), (Fin k.val → Fin D)
   set R : ℕ := Fintype.card Idx
-  let x : Fin (R + 1) → s := fun i ↦ Infinite.natEmbedding s i.1
+  let x : Fin (R + 1) → s := fun i ↦ Infinite.natEmbedding s i.val
   have hx_inj : Function.Injective x :=
     (Infinite.natEmbedding s).injective.comp Fin.val_injective
-  let Φ (y : EuclideanSpace ℝ (Fin D)) (idx : Idx) : ℝ := ∏ t : Fin idx.1.1, y (idx.2 t)
+  let Φ (y : EuclideanSpace ℝ (Fin D)) (idx : Idx) : ℝ := ∏ t : Fin idx.1.val, y (idx.2 t)
   let L : (Fin (R + 1) → ℝ) →ₗ[ℝ] (Idx → ℝ) :=
-    { toFun := fun c idx ↦ ∑ j : Fin (R + 1), c j * Φ (x j).1 idx
+    { toFun := fun c idx ↦ ∑ j : Fin (R + 1), c j * Φ (x j).val idx
       map_add' := fun c₁ c₂ ↦ by ext idx; simp [add_mul, Finset.sum_add_distrib]
       map_smul' := fun r c ↦ by ext idx; simp [Finset.mul_sum, mul_assoc] }
   have hker_pos : 0 < Module.finrank ℝ (LinearMap.ker L) := by
@@ -848,11 +857,11 @@ theorem not_isStrictlyPosDef_zonal_poly_of_infinite {D : ℕ}
   have hpos := (Matrix.isStrictlyPosDef_iff_sum_pos.mp hspd).2 (R + 1) x hx_inj c
     fun h ↦ hc_ne (Subtype.ext h)
   have heval (u v : EuclideanSpace ℝ (Fin D)) :
-      P.eval ⟪u, v⟫ = ∑ idx : Idx, P.coeff idx.1.1 * Φ u idx * Φ v idx := by
+      P.eval ⟪u, v⟫ = ∑ idx : Idx, P.coeff idx.1.val * Φ u idx * Φ v idx := by
     rw [Polynomial.eval_eq_sum_range, ← Fin.sum_univ_eq_sum_range
       (fun k ↦ P.coeff k * ⟪u, v⟫ ^ k) (P.natDegree + 1), Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hpow : ⟪u, v⟫ ^ k.1 = ∑ α : Fin k.1 → Fin D, (∏ t, u (α t)) * (∏ t, v (α t)) := by
+    have hpow : ⟪u, v⟫ ^ k.val = ∑ α : Fin k.val → Fin D, (∏ t, u (α t)) * (∏ t, v (α t)) := by
       rw [show ⟪u, v⟫ = ∑ r : Fin D, u r * v r by
         simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, mul_comm],
         Finset.sum_pow', Fintype.piFinset_univ]
@@ -860,26 +869,26 @@ theorem not_isStrictlyPosDef_zonal_poly_of_infinite {D : ℕ}
     rw [hpow, Finset.mul_sum]
     exact Finset.sum_congr rfl fun α _ ↦ by dsimp only [Φ]; ring
   have hzero : ∑ i : Fin (R + 1), ∑ j : Fin (R + 1),
-      star (c i) * P.eval ⟪(x i).1, (x j).1⟫ * c j = 0 := by
+      star (c i) * P.eval ⟪(x i).val, (x j).val⟫ * c j = 0 := by
     simp only [star_trivial]
-    calc ∑ i : Fin (R + 1), ∑ j : Fin (R + 1), c i * P.eval ⟪(x i).1, (x j).1⟫ * c j
+    calc ∑ i : Fin (R + 1), ∑ j : Fin (R + 1), c i * P.eval ⟪(x i).val, (x j).val⟫ * c j
         = ∑ i : Fin (R + 1), ∑ j : Fin (R + 1), ∑ idx : Idx,
-            c i * (P.coeff idx.1.1 * Φ (x i).1 idx * Φ (x j).1 idx) * c j := by
+            c i * (P.coeff idx.1.val * Φ (x i).val idx * Φ (x j).val idx) * c j := by
           refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
           rw [heval, Finset.mul_sum, Finset.sum_mul]
       _ = ∑ i : Fin (R + 1), ∑ idx : Idx, ∑ j : Fin (R + 1),
-            c i * (P.coeff idx.1.1 * Φ (x i).1 idx * Φ (x j).1 idx) * c j :=
+            c i * (P.coeff idx.1.val * Φ (x i).val idx * Φ (x j).val idx) * c j :=
           Finset.sum_congr rfl fun i _ ↦ Finset.sum_comm
       _ = ∑ idx : Idx, ∑ i : Fin (R + 1), ∑ j : Fin (R + 1),
-            c i * (P.coeff idx.1.1 * Φ (x i).1 idx * Φ (x j).1 idx) * c j :=
+            c i * (P.coeff idx.1.val * Φ (x i).val idx * Φ (x j).val idx) * c j :=
           Finset.sum_comm
       _ = ∑ idx : Idx, 0 := by
           have hL0 := LinearMap.mem_ker.mp hc_ker
           refine Finset.sum_congr rfl fun idx _ ↦ ?_
           have hidx : L c idx = 0 := congrFun hL0 idx
           have hinner (i : Fin (R + 1)) : ∑ j : Fin (R + 1),
-              c i * (P.coeff idx.1.1 * Φ (x i).1 idx * Φ (x j).1 idx) * c j =
-                (P.coeff idx.1.1 * (c i * Φ (x i).1 idx)) * L c idx := by
+              c i * (P.coeff idx.1.val * Φ (x i).val idx * Φ (x j).val idx) * c j =
+                (P.coeff idx.1.val * (c i * Φ (x i).val idx)) * L c idx := by
             dsimp only [L, LinearMap.coe_mk, AddHom.coe_mk]
             rw [Finset.mul_sum]
             refine Finset.sum_congr rfl fun j _ ↦ by ring
@@ -912,27 +921,27 @@ def equatorCircle {d : ℕ} (hd : 1 ≤ d) (θ : ℝ) :
 
 /-- Definitional unfolding of `InnerProductSpace.equatorCircle`. -/
 theorem equatorCircle_def {d : ℕ} (hd : 1 ≤ d) (θ : ℝ) :
-    (equatorCircle hd θ).1 =
+    (equatorCircle hd θ).val =
       Real.cos θ • EuclideanSpace.single ⟨0, by omega⟩ 1 +
         Real.sin θ • EuclideanSpace.single ⟨1, by omega⟩ 1 := rfl
 
 /-- First coordinate (`0`) of `equatorCircle hd θ` equals `Real.cos θ`. -/
 @[simp, grind =]
 theorem equatorCircle_apply_zero {d : ℕ} (hd : 1 ≤ d) (θ : ℝ) :
-    (equatorCircle hd θ).1 0 = Real.cos θ := by
+    (equatorCircle hd θ).val 0 = Real.cos θ := by
   simp [equatorCircle_def]
 
 /-- Second coordinate (`1`) of `equatorCircle hd θ` equals `Real.sin θ`. -/
 @[simp, grind =]
 theorem equatorCircle_apply_one {d : ℕ} (hd : 1 ≤ d) (θ : ℝ) :
-    (equatorCircle hd θ).1 ⟨1, by omega⟩ = Real.sin θ := by
+    (equatorCircle hd θ).val ⟨1, by omega⟩ = Real.sin θ := by
   simp [equatorCircle_def]
 
 /-- Coordinates of index `2 ≤ i` vanish on `equatorCircle hd θ`. -/
 @[simp, grind =]
 theorem equatorCircle_apply_of_two_le {d : ℕ} (hd : 1 ≤ d) (θ : ℝ) {i : Fin (d + 1)}
-    (hi : 2 ≤ i.1) :
-    (equatorCircle hd θ).1 i = 0 := by
+    (hi : 2 ≤ i.val) :
+    (equatorCircle hd θ).val i = 0 := by
   have h0 : i ≠ ⟨0, by omega⟩ := fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega
   have h1 : i ≠ ⟨1, by omega⟩ := fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega
   rw [equatorCircle_def, PiLp.add_apply, PiLp.smul_apply, PiLp.smul_apply,
@@ -941,7 +950,7 @@ theorem equatorCircle_apply_of_two_le {d : ℕ} (hd : 1 ≤ d) (θ : ℝ) {i : F
 
 /-- Shifting the angle by `Real.pi` sends `equatorCircle hd θ` to its antipode. -/
 theorem equatorCircle_add_pi {d : ℕ} (hd : 1 ≤ d) (θ : ℝ) :
-    (equatorCircle hd (θ + Real.pi)).1 = -(equatorCircle hd θ).1 := by
+    (equatorCircle hd (θ + Real.pi)).val = -(equatorCircle hd θ).val := by
   ext i; simp [equatorCircle_def, Real.cos_add_pi, Real.sin_add_pi]; ring
 
 /-- **Equator-circle parity-infinitude necessity**: for `2 ≤ d` and `f` continuous on `[-1, 1]`
@@ -954,7 +963,7 @@ theorem infinite_even_and_odd_gegenbauerCoeff_of_isStrictlyPosDef_on_equator {d 
     {s : Set (sphere (0 : EuclideanSpace ℝ (Fin (d + 1))) 1)}
     (heq_mem : ∀ θ : ℝ, equatorCircle (by omega : 1 ≤ d) θ ∈ s)
     (hspd : Matrix.IsStrictlyPosDef (fun ξ η : s ↦
-      f ⟪(ξ.1 : EuclideanSpace ℝ (Fin (d + 1))), (η.1 : EuclideanSpace ℝ (Fin (d + 1)))⟫)) :
+      f ⟪(ξ.val : EuclideanSpace ℝ (Fin (d + 1))), (η.val : EuclideanSpace ℝ (Fin (d + 1)))⟫)) :
     {n : ℕ | Even n ∧ 0 < Polynomial.gegenbauerCoeff (((d : ℝ) - 1) / 2) f n}.Infinite ∧
       {n : ℕ | Odd n ∧ 0 < Polynomial.gegenbauerCoeff (((d : ℝ) - 1) / 2) f n}.Infinite := by
   classical
@@ -966,22 +975,23 @@ theorem infinite_even_and_odd_gegenbauerCoeff_of_isStrictlyPosDef_on_equator {d 
       |Polynomial.gegenbauerCoeff lam f n| * (Polynomial.gegenbauerPoly ℝ lam n).eval 1) :=
     (Polynomial.summable_gegenbauerCoeff_mul_eval_one hlam hf hnn).congr fun n ↦ by
       rw [abs_of_nonneg (hnn n)]
-  let U : Set E := {v : E | ∃ θ ∈ Ioo (0 : ℝ) Real.pi, v = (equatorCircle (by omega : 1 ≤ d) θ).1}
+  let U : Set E := {v : E | ∃ θ ∈ Ioo (0 : ℝ) Real.pi, v = (equatorCircle (by omega : 1 ≤ d) θ).val}
   have hU_inf : U.Infinite := by
     have : Infinite (Ioo (-1 : ℝ) 1) := (Ioo_infinite (by norm_num)).to_subtype
     refine Set.infinite_coe_iff.mp (Infinite.of_surjective (f := fun v : U ↦
       (⟨(v : E) 0, ?_⟩ : Ioo (-1 : ℝ) 1)) fun t ↦ ?_)
-    · obtain ⟨θ, hθ, hv⟩ := v.2
+    · obtain ⟨θ, hθ, hv⟩ := v.property
       rw [hv, equatorCircle_apply_zero]
       exact ⟨by linarith [Real.strictAntiOn_cos ⟨hθ.1.le, hθ.2.le⟩ ⟨Real.pi_pos.le, le_rfl⟩ hθ.2,
           Real.cos_pi],
         by linarith [Real.strictAntiOn_cos ⟨le_rfl, Real.pi_pos.le⟩ ⟨hθ.1.le, hθ.2.le⟩ hθ.1,
           Real.cos_zero]⟩
-    · refine ⟨⟨(equatorCircle (by omega : 1 ≤ d) (Real.arccos t.1)).1,
-        ⟨Real.arccos t.1, ⟨Real.arccos_pos.mpr t.2.2, Real.arccos_lt_pi.mpr t.2.1⟩, rfl⟩⟩, ?_⟩
+    · refine ⟨⟨(equatorCircle (by omega : 1 ≤ d) (Real.arccos t.val)).val,
+        ⟨Real.arccos t.val, ⟨Real.arccos_pos.mpr t.property.2, Real.arccos_lt_pi.mpr
+            t.property.1⟩, rfl⟩⟩, ?_⟩
       apply Subtype.ext
-      change (equatorCircle (by omega : 1 ≤ d) (Real.arccos t.1)).1 0 = t.1
-      rw [equatorCircle_apply_zero, Real.cos_arccos t.2.1.le t.2.2.le]
+      change (equatorCircle (by omega : 1 ≤ d) (Real.arccos t.val)).val 0 = t.val
+      rw [equatorCircle_apply_zero, Real.cos_arccos t.property.1.le t.property.2.le]
   have hparity (p : ℕ → Prop) (sgn : ℝ) (hsgn_sq : sgn ^ 2 = 1)
       (hp_iff : ∀ n : ℕ, (p n ∧ (-1 : ℝ) ^ n = sgn) ∨ (¬ p n ∧ (-1 : ℝ) ^ n = -sgn)) :
       {n : ℕ | p n ∧ 0 < Polynomial.gegenbauerCoeff lam f n}.Infinite := by
@@ -1027,32 +1037,32 @@ theorem infinite_even_and_odd_gegenbauerCoeff_of_isStrictlyPosDef_on_equator {d 
     push Not at hnot
     obtain ⟨M, x, hx_inj, w, hw_ne, hw_le⟩ :=
       hnot (fun _ _ ↦ by simp [real_inner_comm])
-    choose θ hθ_Ioo hθ_eq using fun r : Fin M ↦ (x r).2
+    choose θ hθ_Ioo hθ_eq using fun r : Fin M ↦ (x r).property
     let ysum : Fin M ⊕ Fin M → s := Sum.elim
       (fun r ↦ ⟨equatorCircle (by omega : 1 ≤ d) (θ r), heq_mem (θ r)⟩)
       (fun r ↦ ⟨equatorCircle (by omega : 1 ≤ d) (θ r + Real.pi), heq_mem (θ r + Real.pi)⟩)
     have hysum_inj : Function.Injective ysum := by
       rintro (r₁ | r₁) (r₂ | r₂) h
       · exact congrArg Sum.inl (hx_inj (Subtype.ext (by
-          rw [hθ_eq r₁, hθ_eq r₂]; exact congrArg (fun q : s ↦ (q.1 : E)) h)))
+          rw [hθ_eq r₁, hθ_eq r₂]; exact congrArg (fun q : s ↦ (q.val : E)) h)))
       · exfalso
-        have hv := congrArg (fun q : s ↦ (q.1 : E) ⟨1, by omega⟩) h
+        have hv := congrArg (fun q : s ↦ (q.val : E) ⟨1, by omega⟩) h
         simp only [ysum, Sum.elim_inl, Sum.elim_inr, equatorCircle_add_pi,
           equatorCircle_apply_one] at hv
-        change Real.sin (θ r₁) = -(equatorCircle (by omega : 1 ≤ d) (θ r₂)).1 ⟨1, by omega⟩ at hv
+        change Real.sin (θ r₁) = -(equatorCircle (by omega : 1 ≤ d) (θ r₂)).val ⟨1, by omega⟩ at hv
         rw [equatorCircle_apply_one] at hv
         linarith [Real.sin_pos_of_pos_of_lt_pi (hθ_Ioo r₁).1 (hθ_Ioo r₁).2,
           Real.sin_pos_of_pos_of_lt_pi (hθ_Ioo r₂).1 (hθ_Ioo r₂).2]
       · exfalso
-        have hv := congrArg (fun q : s ↦ (q.1 : E) ⟨1, by omega⟩) h
+        have hv := congrArg (fun q : s ↦ (q.val : E) ⟨1, by omega⟩) h
         simp only [ysum, Sum.elim_inl, Sum.elim_inr, equatorCircle_add_pi,
           equatorCircle_apply_one] at hv
-        change -(equatorCircle (by omega : 1 ≤ d) (θ r₁)).1 ⟨1, by omega⟩ = Real.sin (θ r₂) at hv
+        change -(equatorCircle (by omega : 1 ≤ d) (θ r₁)).val ⟨1, by omega⟩ = Real.sin (θ r₂) at hv
         rw [equatorCircle_apply_one] at hv
         linarith [Real.sin_pos_of_pos_of_lt_pi (hθ_Ioo r₁).1 (hθ_Ioo r₁).2,
           Real.sin_pos_of_pos_of_lt_pi (hθ_Ioo r₂).1 (hθ_Ioo r₂).2]
       · have hv : -(x r₁ : E) = -(x r₂ : E) := by
-          simpa [ysum, equatorCircle_add_pi, ← hθ_eq] using congrArg (fun q : s ↦ (q.1 : E)) h
+          simpa [ysum, equatorCircle_add_pi, ← hθ_eq] using congrArg (fun q : s ↦ (q.val : E)) h
         exact congrArg Sum.inr (hx_inj (Subtype.ext (neg_inj.mp hv)))
     let eqv : Fin (M + M) ≃ Fin M ⊕ Fin M := finSumFinEquiv.symm
     let y : Fin (M + M) → s := ysum ∘ eqv
@@ -1063,13 +1073,13 @@ theorem infinite_even_and_odd_gegenbauerCoeff_of_isStrictlyPosDef_on_equator {d 
     have hpos := (Matrix.isStrictlyPosDef_iff_sum_pos.mp hspd).2 (M + M) y
       (hysum_inj.comp eqv.injective) c hc_ne
     have hquad_eq : ∑ i : Fin (M + M), ∑ j : Fin (M + M),
-        c i * f ⟪((y i).1 : E), ((y j).1 : E)⟫ * c j =
+        c i * f ⟪((y i).val : E), ((y j).val : E)⟫ * c j =
         4 * ∑ r : Fin M, ∑ q : Fin M, w r * P.eval ⟪(x r : E), (x q : E)⟫ * w q := by
       have hsub1 : (∑ i : Fin (M + M), ∑ j : Fin (M + M),
-            c i * f ⟪((y i).1 : E), ((y j).1 : E)⟫ * c j) =
+            c i * f ⟪((y i).val : E), ((y j).val : E)⟫ * c j) =
           ∑ a : Fin M ⊕ Fin M, ∑ b : Fin M ⊕ Fin M,
             Sum.elim w (fun r ↦ sgn * w r) a *
-              f ⟪((ysum a).1 : E), ((ysum b).1 : E)⟫ * Sum.elim w (fun r ↦ sgn * w r) b :=
+              f ⟪((ysum a).val : E), ((ysum b).val : E)⟫ * Sum.elim w (fun r ↦ sgn * w r) b :=
         Fintype.sum_equiv eqv _ _ fun i ↦ Fintype.sum_equiv eqv _ _ fun j ↦ rfl
       rw [hsub1]
       simp only [Fintype.sum_sum_type, ysum, Sum.elim_inl, Sum.elim_inr, equatorCircle_add_pi,
@@ -1110,7 +1120,7 @@ theorem isStrictlyPosDef_zonal_sphere_of_posSemidef_iff {d : ℕ} (hd : 2 ≤ d)
       posDef_zonal_of_quadForm_imp_zero hK ξ fun c hquad ↦ ?_⟩
     funext i₀
     obtain ⟨R, hR_tend, -, hR_bound⟩ := exists_decay_bound_of_pole hd (ξ i₀) ξ c
-    set cm : ℝ := ∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ (ξ j).1 = -(ξ i₀).1), c j
+    set cm : ℝ := ∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ (ξ j).val = -(ξ i₀).val), c j
     have hev0 : c i₀ + cm = 0 := eq_zero_of_abs_le_tendsto_zero hR_tend hev_inf fun n ⟨hev, hp⟩ ↦ by
       have hle := hR_bound n (gegenbauerCoeff_vanish_of_quadForm_eq_zero hd hf hnn ξ c hquad hp)
       rwa [sum_filter_eq_pole hξ c i₀, hev.neg_one_pow, one_mul] at hle
@@ -1237,7 +1247,7 @@ semidefinite on $\mathbb{S}^2$. -/
 theorem InnerProductSpace.posSemidef_cosh_inner_sphere :
     Matrix.PosSemidef (fun ξ η : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
       Real.cosh ⟪(ξ : EuclideanSpace ℝ (Fin 3)), (η : EuclideanSpace ℝ (Fin 3))⟫) :=
-  (TauCeti.posSemidef_gram ℝ Subtype.val).real_cosh
+  (Matrix.posSemidef_gram ℝ Subtype.val).real_cosh
 
 /-- `Real.cosh` has infinitely many strictly positive even Fourier--Gegenbauer coefficients at
 `lam = 1 / 2`. -/
@@ -1355,7 +1365,7 @@ theorem InnerProductSpace.not_isStrictlyPosDef_neg_three_add_exp_inner_sphere :
   · intro hspd
     let e₀ : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := ⟨EuclideanSpace.single 0 1, by simp⟩
     have hdiag := hspd.diag_pos e₀
-    rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp e₀.2, one_pow] at hdiag
+    rw [real_inner_self_eq_norm_sq, mem_sphere_zero_iff_norm.mp e₀.property, one_pow] at hdiag
     linarith [Real.exp_one_lt_three]
 
 end Witnesses

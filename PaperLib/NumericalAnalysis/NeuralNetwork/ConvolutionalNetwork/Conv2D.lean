@@ -74,6 +74,8 @@ finite-difference Laplacian stencil and weight-sharing separation benchmarks:
   SIAM Review (2019), `doi:10.1137/18m1165748`.
 - E. Haber and L. Ruthotto, *Stable architectures for deep neural networks*, Inverse Problems
   (2017), `doi:10.1088/1361-6420/aa9a90`.
+* Ali Vaziri, Huazhen Fang, *Optimal Inferential Control of Convolutional Neural Networks*,
+  arXiv:2410.09663 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -399,8 +401,9 @@ section Benchmarks
 neighbors `1 / h ^ 2`, and zero corners. -/
 noncomputable def laplacianStencil2D (h : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of fun u v ↦
-    if u.1 = 1 ∧ v.1 = 1 then -4 / h ^ 2
-    else if (u.1 = 1 ∧ (v.1 = 0 ∨ v.1 = 2)) ∨ (v.1 = 1 ∧ (u.1 = 0 ∨ u.1 = 2)) then 1 / h ^ 2
+    if u.val = 1 ∧ v.val = 1 then -4 / h ^ 2
+    else if (u.val = 1 ∧ (v.val = 0 ∨ v.val = 2)) ∨
+        (v.val = 1 ∧ (u.val = 0 ∨ u.val = 2)) then 1 / h ^ 2
     else 0
 
 /-- Same-padded unit-stride `3 × 3` strided convolutional layer realizing the `C`-channel 2D
@@ -417,37 +420,38 @@ lemma paramCount_laplacianConv2DLayer (C H W : ℕ) (h : ℝ) :
   simp [laplacianConv2DLayer, Nat.mul_assoc]
 
 private lemma intZeroPad2D_eq_of_val {H W : ℕ} (M : Matrix (Fin H) (Fin W) ℝ)
-    (r c : ℤ) (i : Fin H) (j : Fin W) (hr : r = (i.1 : ℤ)) (hc : c = (j.1 : ℤ)) :
+    (r c : ℤ) (i : Fin H) (j : Fin W) (hr : r = (i.val : ℤ)) (hc : c = (j.val : ℤ)) :
     intZeroPad2D M r c = M i j := by
   rw [hr, hc, intZeroPad2D_natCast]
 
-/-- At every interior grid node `(i, j)` (`1 ≤ i.1`, `i.1 + 1 < H`, `1 ≤ j.1`, `j.1 + 1 < W`),
-evaluating `laplacianConv2DLayer C H W h` reproduces the exact five-point finite-difference
-Laplacian `(x_{i-1,j} + x_{i+1,j} + x_{i,j-1} + x_{i,j+1} - 4 x_{i,j}) / h ^ 2`. -/
+/-- At every interior grid node `(i, j)` (`1 ≤ i.val`, `i.val + 1 < H`, `1 ≤ j.val`,
+`j.val + 1 < W`), evaluating `laplacianConv2DLayer C H W h` reproduces the exact five-point
+finite-difference Laplacian
+`(x_{i-1,j} + x_{i+1,j} + x_{i,j-1} + x_{i,j+1} - 4 x_{i,j}) / h ^ 2`. -/
 theorem eval_laplacianConv2DLayer_interior {C H W : ℕ} (h : ℝ)
     (x : Fin C → Matrix (Fin H) (Fin W) ℝ) (c : Fin C) {i : Fin H} {j : Fin W}
-    (hi₁ : 1 ≤ i.1) (hi₂ : i.1 + 1 < H) (hj₁ : 1 ≤ j.1) (hj₂ : j.1 + 1 < W) :
+    (hi₁ : 1 ≤ i.val) (hi₂ : i.val + 1 < H) (hj₁ : 1 ≤ j.val) (hj₂ : j.val + 1 < W) :
     (laplacianConv2DLayer C H W h).eval x c i j =
-      (x c ⟨i.1 - 1, by omega⟩ j + x c ⟨i.1 + 1, hi₂⟩ j +
-        x c i ⟨j.1 - 1, by omega⟩ + x c i ⟨j.1 + 1, hj₂⟩ - 4 * x c i j) / h ^ 2 := by
+      (x c ⟨i.val - 1, by omega⟩ j + x c ⟨i.val + 1, hi₂⟩ j +
+        x c i ⟨j.val - 1, by omega⟩ + x c i ⟨j.val + 1, hj₂⟩ - 4 * x c i j) / h ^ 2 := by
   rw [StridedConv2DLayer.eval_apply]
   simp only [laplacianConv2DLayer, Pi.zero_apply, add_zero]
   rw [Fintype.sum_eq_single c fun c' hc' ↦ by simp [hc'.symm]]
   simp only [↓reduceIte, Fin.sum_univ_three, laplacianStencil2D, Matrix.of_apply,
     Fin.val_zero, Fin.val_one, Fin.val_two, Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat, one_mul]
-  have h01 : intZeroPad2D (x c) ((i.1 : ℤ) + 0 - 1) ((j.1 : ℤ) + 1 - 1) =
-      x c ⟨i.1 - 1, by omega⟩ j :=
+  have h01 : intZeroPad2D (x c) ((i.val : ℤ) + 0 - 1) ((j.val : ℤ) + 1 - 1) =
+      x c ⟨i.val - 1, by omega⟩ j :=
     intZeroPad2D_eq_of_val _ _ _ _ _ (by dsimp; omega) (by omega)
-  have h10 : intZeroPad2D (x c) ((i.1 : ℤ) + 1 - 1) ((j.1 : ℤ) + 0 - 1) =
-      x c i ⟨j.1 - 1, by omega⟩ :=
+  have h10 : intZeroPad2D (x c) ((i.val : ℤ) + 1 - 1) ((j.val : ℤ) + 0 - 1) =
+      x c i ⟨j.val - 1, by omega⟩ :=
     intZeroPad2D_eq_of_val _ _ _ _ _ (by omega) (by dsimp; omega)
-  have h11 : intZeroPad2D (x c) ((i.1 : ℤ) + 1 - 1) ((j.1 : ℤ) + 1 - 1) = x c i j :=
+  have h11 : intZeroPad2D (x c) ((i.val : ℤ) + 1 - 1) ((j.val : ℤ) + 1 - 1) = x c i j :=
     intZeroPad2D_eq_of_val _ _ _ _ _ (by omega) (by omega)
-  have h12 : intZeroPad2D (x c) ((i.1 : ℤ) + 1 - 1) ((j.1 : ℤ) + 2 - 1) =
-      x c i ⟨j.1 + 1, hj₂⟩ :=
+  have h12 : intZeroPad2D (x c) ((i.val : ℤ) + 1 - 1) ((j.val : ℤ) + 2 - 1) =
+      x c i ⟨j.val + 1, hj₂⟩ :=
     intZeroPad2D_eq_of_val _ _ _ _ _ (by omega) (by dsimp; omega)
-  have h21 : intZeroPad2D (x c) ((i.1 : ℤ) + 2 - 1) ((j.1 : ℤ) + 1 - 1) =
-      x c ⟨i.1 + 1, hi₂⟩ j :=
+  have h21 : intZeroPad2D (x c) ((i.val : ℤ) + 2 - 1) ((j.val : ℤ) + 1 - 1) =
+      x c ⟨i.val + 1, hi₂⟩ j :=
     intZeroPad2D_eq_of_val _ _ _ _ _ (by dsimp; omega) (by omega)
   rw [h01, h10, h11, h12, h21]
   norm_num
@@ -457,7 +461,7 @@ theorem eval_laplacianConv2DLayer_interior {C H W : ℕ} (h : ℝ)
 at all interior grid nodes. -/
 theorem eval_laplacianConv2DLayer_constFeature2D {C H W : ℕ} (h : ℝ)
     (val : Fin C → ℝ) (c : Fin C) {i : Fin H} {j : Fin W}
-    (hi₁ : 1 ≤ i.1) (hi₂ : i.1 + 1 < H) (hj₁ : 1 ≤ j.1) (hj₂ : j.1 + 1 < W) :
+    (hi₁ : 1 ≤ i.val) (hi₂ : i.val + 1 < H) (hj₁ : 1 ≤ j.val) (hj₂ : j.val + 1 < W) :
     (laplacianConv2DLayer C H W h).eval (constFeature2D H W val) c i j = 0 := by
   rw [eval_laplacianConv2DLayer_interior h _ c hi₁ hi₂ hj₁ hj₂]
   simp only [constFeature2D_apply]
@@ -468,11 +472,11 @@ quadratic grid potential `α₀ + α₁ (i h) + α₂ (j h) + (β₁ / 2) (i h)^
 interior node `(i, j)` recovers the exact continuous Laplacian `β₁ + β₂`. -/
 theorem eval_laplacianConv2DLayer_quadratic {C H W : ℕ} {h : ℝ} (hh : 0 < h)
     (α₀ α₁ α₂ β₁ β₂ : ℝ) (c : Fin C) {i : Fin H} {j : Fin W}
-    (hi₁ : 1 ≤ i.1) (hi₂ : i.1 + 1 < H) (hj₁ : 1 ≤ j.1) (hj₂ : j.1 + 1 < W) :
+    (hi₁ : 1 ≤ i.val) (hi₂ : i.val + 1 < H) (hj₁ : 1 ≤ j.val) (hj₂ : j.val + 1 < W) :
     (laplacianConv2DLayer C H W h).eval
       (fun _ ↦ Matrix.of fun r s ↦
-        α₀ + α₁ * ((r.1 : ℝ) * h) + α₂ * ((s.1 : ℝ) * h) +
-          (β₁ / 2) * ((r.1 : ℝ) * h) ^ 2 + (β₂ / 2) * ((s.1 : ℝ) * h) ^ 2) c i j =
+        α₀ + α₁ * ((r.val : ℝ) * h) + α₂ * ((s.val : ℝ) * h) +
+          (β₁ / 2) * ((r.val : ℝ) * h) ^ 2 + (β₂ / 2) * ((s.val : ℝ) * h) ^ 2) c i j =
       β₁ + β₂ := by
   rw [eval_laplacianConv2DLayer_interior h _ c hi₁ hi₂ hj₁ hj₂]
   simp only [Matrix.of_apply, Nat.cast_sub hi₁, Nat.cast_sub hj₁, Nat.cast_add, Nat.cast_one]
@@ -483,7 +487,7 @@ theorem eval_laplacianConv2DLayer_quadratic {C H W : ℕ} {h : ℝ} (hh : 0 < h)
 /-- Center-impulse `3 × 3` two-channel convolutional layer on a `3 × 3` spatial grid used as the
 building block of `benchmarkConv2DChain`. -/
 def benchmarkConv2DLayer : StridedConv2DLayer 2 2 3 3 3 3 1 1 1 1 3 3 where
-  weight o c := Matrix.of fun u v ↦ if o = c ∧ u.1 = 1 ∧ v.1 = 1 then 1 else 0
+  weight o c := Matrix.of fun u v ↦ if o = c ∧ u.val = 1 ∧ v.val = 1 then 1 else 0
   bias := 0
 
 private lemma eval_benchmarkConv2DLayer (x : Fin 2 → Matrix (Fin 3) (Fin 3) ℝ) :
@@ -495,14 +499,14 @@ private lemma eval_benchmarkConv2DLayer (x : Fin 2 → Matrix (Fin 3) (Fin 3) �
     Finset.sum_eq_zero fun u _ ↦ Finset.sum_eq_zero fun v _ ↦ by simp [hc.symm]]
   rw [Fintype.sum_eq_single (1 : Fin 3) fun u hu ↦
     Finset.sum_eq_zero fun v _ ↦ by
-      have hu1 : u.1 ≠ 1 := fun h ↦ hu (Fin.ext h)
+      have hu1 : u.val ≠ 1 := fun h ↦ hu (Fin.ext h)
       simp [hu1]]
   rw [Fintype.sum_eq_single (1 : Fin 3) fun v hv ↦ by
-    have hv1 : v.1 ≠ 1 := fun h ↦ hv (Fin.ext h)
+    have hv1 : v.val ≠ 1 := fun h ↦ hv (Fin.ext h)
     simp [hv1]]
   simp only [Fin.val_one, and_self, ↓reduceIte, one_mul, Nat.cast_one]
-  have hi : (i.1 : ℤ) + 1 - 1 = (i.1 : ℤ) := by omega
-  have hj : (j.1 : ℤ) + 1 - 1 = (j.1 : ℤ) := by omega
+  have hi : (i.val : ℤ) + 1 - 1 = (i.val : ℤ) := by omega
+  have hj : (j.val : ℤ) + 1 - 1 = (j.val : ℤ) := by omega
   rw [hi, hj, intZeroPad2D_natCast]
 
 /-- Concrete depth-`2` multi-channel `3 × 3` convolutional chain on a `2`-channel `3 × 3` grid. -/

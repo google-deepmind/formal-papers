@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The PaperLib contributors
 -/
 module
-
 public import PaperLib.Algebra.Homology.CategoryFactorization
 public import PaperLib.AlgebraicTopology.SimplexCategory.CyclicDihedral
 public import PaperLib.RepresentationTheory.WreathProduct.Hyperoctahedral.Basic
@@ -34,18 +33,18 @@ of non-commutative sets `NonCommSetCat` (`F(as)`), based non-commutative sets
   `CategoryTheory.InvolutiveNonCommSetCat`: categories `F(as)`, `Γ(as)`, and `IF(as)` with
   ordered fiber lists `InvolutiveNonCommSetCat.fiberList` and unique factorizations
   `fasFactorization : F(as) = Δ ∘ S` and `ifasFactorization : IF(as) = Δ ∘ H`.
--/
+## References
+* Daniel Graves, *Pirashvili--Richter-type theorems for the reflexive and dihedral
+  homology theories*, arXiv:2401.12884 (2024) (CC BY 4.0). -/
 
 public section
 
 namespace CategoryTheory
-
 open Opposite Simplicial PaperLib
 
 /-! ### 1. Basepoint-Fixing Subgroups and Skeletal Groupoids -/
 
 section Groupoids
-
 /-- The subgroup `Σ⁺_{n+1} ≤ Equiv.Perm (Fin (n + 1))` of permutations fixing `0`. -/
 def SymmetricPosSubgroup (n : ℕ) : Subgroup (Equiv.Perm (Fin (n + 1))) where
   carrier := { σ | σ 0 = 0 }
@@ -526,19 +525,20 @@ structure Hom (X Y : NonCommSetCat) : Type where
 
 /-- Strict total order relation within each fiber. -/
 abbrev Hom.lt {X Y : NonCommSetCat} (f : Hom X Y) :
-    Fin (X.len + 1) → Fin (X.len + 1) → Prop := f.fiberOrder.1
+    Fin (X.len + 1) → Fin (X.len + 1) → Prop := f.fiberOrder.val
 
 theorem Hom.lt_same {X Y : NonCommSetCat} (f : Hom X Y) {j₁ j₂} (h : f.lt j₁ j₂) :
-    f.toFun j₁ = f.toFun j₂ := f.fiberOrder.2.1 h
+    f.toFun j₁ = f.toFun j₂ := f.fiberOrder.property.1 h
 
-theorem Hom.lt_irrefl {X Y : NonCommSetCat} (f : Hom X Y) (j) : ¬ f.lt j j := f.fiberOrder.2.2.1 j
+theorem Hom.lt_irrefl {X Y : NonCommSetCat} (f : Hom X Y) (j) : ¬ f.lt j j :=
+    f.fiberOrder.property.2.1 j
 
 theorem Hom.lt_trans {X Y : NonCommSetCat} (f : Hom X Y) {j₁ j₂ j₃}
-    (h₁ : f.lt j₁ j₂) (h₂ : f.lt j₂ j₃) : f.lt j₁ j₃ := f.fiberOrder.2.2.2.1 h₁ h₂
+    (h₁ : f.lt j₁ j₂) (h₂ : f.lt j₂ j₃) : f.lt j₁ j₃ := f.fiberOrder.property.2.2.1 h₁ h₂
 
 theorem Hom.lt_total {X Y : NonCommSetCat} (f : Hom X Y) {j₁ j₂}
     (h : f.toFun j₁ = f.toFun j₂) (hne : j₁ ≠ j₂) : f.lt j₁ j₂ ∨ f.lt j₂ j₁ :=
-  f.fiberOrder.2.2.2.2 h hne
+  f.fiberOrder.property.2.2.2 h hne
 
 @[ext] theorem hom_ext {X Y : NonCommSetCat} {f g : Hom X Y}
     (hf : f.toFun = g.toFun) (hlt : ∀ j₁ j₂, f.lt j₁ j₂ ↔ g.lt j₁ j₂) : f = g := by
@@ -836,7 +836,7 @@ private lemma fas_invFun_eq {n m : ℕ} (σ : Equiv.Perm (Fin (n + 1))) (φ : �
   rw [eqToHom_symmToNonComm_map σ h1 h2, eqToHom_toNonComm_map φ h3 h4]
 
 /-- Morphism factorization equivalence for `F(as) = Δ ∘ S`. -/
-noncomputable def fasFactorHomEquiv (X Y : NonCommSetCat) :
+@[expose] noncomputable def fasFactorHomEquiv (X Y : NonCommSetCat) :
     (X ⟶ Y) ≃ Σ Z : NonCommSetCat,
       (SymmetricGroupoid.mk X.len ⟶ SymmetricGroupoid.mk Z.len) × (⦋Z.len⦌ ⟶ ⦋Y.len⦌) where
   toFun f := ⟨X, (SymmetricGroupoid.mkHom (fasPerm f), fasSimplex f)⟩
@@ -861,7 +861,7 @@ noncomputable def fasFactorHomEquiv (X Y : NonCommSetCat) :
     · exact (congrArg fasSimplex (fas_invFun_eq σ a _ _ _ _)).trans (fasSimplex_of_factor σ a)
 
 /-- Unique category factorization `F(as) = Δ ∘ S`. -/
-noncomputable def fasFactorization :
+@[expose] noncomputable def fasFactorization :
     FunctorHomology.CategoryFactorization toNonComm symmToNonComm where
   toA := ⟨fun X => ⦋X.len⦌, fun a => mk a.len, fun _ => rfl, fun _ => rfl⟩
   toB := ⟨fun X => SymmetricGroupoid.mk X.len, fun B => mk B.len, fun _ => rfl, fun _ => rfl⟩
@@ -978,20 +978,20 @@ structure Hom (X Y : InvolutiveNonCommSetCat) : Type where
 
 /-- Strict total order relation within each fiber. -/
 abbrev Hom.lt {X Y : InvolutiveNonCommSetCat} (f : Hom X Y) :
-    Fin (X.len + 1) → Fin (X.len + 1) → Prop := f.fiberOrder.1
+    Fin (X.len + 1) → Fin (X.len + 1) → Prop := f.fiberOrder.val
 
 theorem Hom.lt_same {X Y : InvolutiveNonCommSetCat} (f : Hom X Y) {j₁ j₂} (h : f.lt j₁ j₂) :
-    f.toFun j₁ = f.toFun j₂ := f.fiberOrder.2.1 h
+    f.toFun j₁ = f.toFun j₂ := f.fiberOrder.property.1 h
 
 theorem Hom.lt_irrefl {X Y : InvolutiveNonCommSetCat} (f : Hom X Y) (j) : ¬ f.lt j j :=
-  f.fiberOrder.2.2.1 j
+  f.fiberOrder.property.2.1 j
 
 theorem Hom.lt_trans {X Y : InvolutiveNonCommSetCat} (f : Hom X Y) {j₁ j₂ j₃}
-    (h₁ : f.lt j₁ j₂) (h₂ : f.lt j₂ j₃) : f.lt j₁ j₃ := f.fiberOrder.2.2.2.1 h₁ h₂
+    (h₁ : f.lt j₁ j₂) (h₂ : f.lt j₂ j₃) : f.lt j₁ j₃ := f.fiberOrder.property.2.2.1 h₁ h₂
 
 theorem Hom.lt_total {X Y : InvolutiveNonCommSetCat} (f : Hom X Y) {j₁ j₂}
     (h : f.toFun j₁ = f.toFun j₂) (hne : j₁ ≠ j₂) : f.lt j₁ j₂ ∨ f.lt j₂ j₁ :=
-  f.fiberOrder.2.2.2.2 h hne
+  f.fiberOrder.property.2.2.2 h hne
 
 @[ext] theorem hom_ext {X Y : InvolutiveNonCommSetCat} {f g : Hom X Y}
     (hf : f.toFun = g.toFun) (hs : f.sign = g.sign)
@@ -1385,7 +1385,7 @@ private lemma ifas_invFun_eq {n m : ℕ} (g : Hyperoctahedral (n + 1)) (φ : ⦋
   rw [eqToHom_hypToInvolutiveNonComm_map g h1 h2, eqToHom_toInvolutiveNonComm_map φ h3 h4]
 
 /-- Morphism factorization equivalence for `IF(as) = Δ ∘ H`. -/
-noncomputable def ifasFactorHomEquiv (X Y : InvolutiveNonCommSetCat) :
+@[expose] noncomputable def ifasFactorHomEquiv (X Y : InvolutiveNonCommSetCat) :
     (X ⟶ Y) ≃ Σ Z : InvolutiveNonCommSetCat,
       (HyperoctahedralGroupoid.mk X.len ⟶ HyperoctahedralGroupoid.mk Z.len) ×
         (⦋Z.len⦌ ⟶ ⦋Y.len⦌) where
@@ -1411,7 +1411,7 @@ noncomputable def ifasFactorHomEquiv (X Y : InvolutiveNonCommSetCat) :
     · exact (congrArg ifasSimplex (ifas_invFun_eq g a _ _ _ _)).trans (ifasSimplex_of_factor g a)
 
 /-- Unique category factorization `IF(as) = Δ ∘ H`. -/
-noncomputable def ifasFactorization :
+@[expose] noncomputable def ifasFactorization :
     FunctorHomology.CategoryFactorization toInvolutiveNonComm hypToInvolutiveNonComm where
   toA := ⟨fun X => ⦋X.len⦌, fun a => mk a.len, fun _ => rfl, fun _ => rfl⟩
   toB := ⟨fun X => HyperoctahedralGroupoid.mk X.len, fun B => mk B.len, fun _ => rfl, fun _ => rfl⟩

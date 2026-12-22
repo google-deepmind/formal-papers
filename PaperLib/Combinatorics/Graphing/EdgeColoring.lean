@@ -42,6 +42,11 @@ and Kun–Tóth.
   `SimpleGraph.Graphing.cycleFourGraphing`,
   `SimpleGraph.Graphing.isProperEdgeColoring_cycleFourEdgeColoring`:
   finite-graph witnesses on `K₂`, `K₃`, and `K₂,₂`.
+
+## References
+
+* Gábor Kun, László Márton Tóth, *Graphings with few circulations*, arXiv:2512.17071 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -272,12 +277,13 @@ theorem isPerfectMatching_matchingOfColor {G : Graphing J} {d : ℕ} (hreg : G.I
   let S := (G.finite_neighborSet x).toFinset
   have hScard : S.card = d := by
     rw [← Set.ncard_coe_finset, (G.finite_neighborSet x).coe_toFinset, ← G.deg_def, hxdeg]
-  let f : S → Fin d := fun y ↦ c.get x y.1 ((G.finite_neighborSet x).mem_toFinset.mp y.2)
-  have hf_inj : Function.Injective f := fun y₁ y₂ h ↦ Subtype.ext (hxprop y₁.1 y₂.1 _ _ h)
+  let f : S → Fin d := fun y ↦ c.get x y.val ((G.finite_neighborSet x).mem_toFinset.mp y.property)
+  have hf_inj : Function.Injective f := fun y₁ y₂ h ↦ Subtype.ext (hxprop y₁.val y₂.val _ _ h)
   have hbij : Function.Bijective f := (Fintype.bijective_iff_injective_and_card f).mpr
     ⟨hf_inj, by rw [Fintype.card_coe, hScard, Fintype.card_fin]⟩
   obtain ⟨y₀, hy₀⟩ := hbij.2 j
-  refine ⟨y₀.1, ⟨(G.finite_neighborSet x).mem_toFinset.mp y₀.2, hy₀⟩, fun y ⟨hy, hycol⟩ ↦ ?_⟩
+  refine ⟨y₀.val, ⟨(G.finite_neighborSet x).mem_toFinset.mp y₀.property, hy₀⟩,
+    fun y ⟨hy, hycol⟩ ↦ ?_⟩
   have hyS : y ∈ S := (G.finite_neighborSet x).mem_toFinset.mpr hy
   exact congrArg Subtype.val (hf_inj (hycol.trans hy₀.symm) : (⟨y, hyS⟩ : S) = y₀)
 
@@ -1045,7 +1051,7 @@ theorem isBipartite_cycleFourGraphing :
   fun e ↦ Sym2.lift ⟨fun x y ↦ match x, y with
     | Sum.inl a, Sum.inr b => a + b
     | Sum.inr b, Sum.inl a => a + b
-    | _, _ => 0, fun x y ↦ by cases x <;> cases y <;> rfl⟩ e.1
+    | _, _ => 0, fun x y ↦ by cases x <;> cases y <;> rfl⟩ e.val
 
 /-- Unfolding lemma for `SimpleGraph.Graphing.cycleFourEdgeColoring`. -/
 lemma cycleFourEdgeColoring_def :
@@ -1053,7 +1059,7 @@ lemma cycleFourEdgeColoring_def :
       Sym2.lift ⟨fun x y ↦ match x, y with
         | Sum.inl a, Sum.inr b => a + b
         | Sum.inr b, Sum.inl a => a + b
-        | _, _ => 0, fun x y ↦ by cases x <;> cases y <;> rfl⟩ e.1) := rfl
+        | _, _ => 0, fun x y ↦ by cases x <;> cases y <;> rfl⟩ e.val) := rfl
 
 /-- Positive witness: `cycleFourEdgeColoring` is a proper measurable `2`-edge-coloring of
 `cycleFourGraphing` (`K₂,₂`). -/

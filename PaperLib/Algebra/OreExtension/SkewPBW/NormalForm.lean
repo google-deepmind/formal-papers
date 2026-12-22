@@ -28,6 +28,11 @@ extensions `SkewPBWExtension R A n`, formalized under standard Lean axioms.
   of monomial products.
 - `SkewPBWExtension.ofNormalForm`: Gallego–Lezama converse theorem constructing a
   `SkewPBWExtension R A n` from a free left-monomial basis and normal-form conditions.
+
+## References
+
+* Karol Herrera, Sebastián Higuera, Andrés Rubiano, *On the annihilator condition for skew PBW
+  extensions*, arXiv:2509.09220 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -709,7 +714,7 @@ theorem coeff_four_mul_of_le (E : SkewPBWExtension R A n) (a b : R) {α' β' γ 
         Nat.add_le_add (E.degree_toRingHom_mul_le _ _) (E.degree_monomial_le β')
       _ < totalDeg α' + totalDeg β' := Nat.add_lt_add_right hsdeg _
       _ ≤ totalDeg γ := by rw [← totalDeg_add]; exact hle
-  rw [coeff_add, coeff_add, Finsupp.add_apply, Finsupp.add_apply, hp_m0, hsum0, add_zero, add_zero,
+  rw [coeff_add, coeff_add, add_apply, add_apply, hp_m0, hsum0, add_zero, add_zero,
     coeff_toRingHom_mul_monomial]
   split_ifs with h
   · subst h; simp

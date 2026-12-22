@@ -57,6 +57,11 @@ non-vacuity separation witnesses on `Bool`, `Set.Icc (0 : ℝ) 1`, and
   `QuantumLogic.SubSequentialEffectAlgebra.bot_lt_leftBranchSubalgebra`,
   `QuantumLogic.SubSequentialEffectAlgebra.leftBranchSubalgebra_lt_top`: non-vacuity and strict
   separation witnesses.
+
+## References
+
+* Shen Jun, Wu Junde, *Remarks on the sequential effect algebras*, arXiv:0903.5116 (2009)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -185,11 +190,10 @@ private lemma pmap_mk_eq_some_iff {F : SubSequentialEffectAlgebra E}
 
 /-- Induced effect algebra structure on a sub-sequential effect algebra subtype. -/
 instance instEffectAlgebraCoe (F : SubSequentialEffectAlgebra E) : EffectAlgebra F :=
-  EffectAlgebra.ofCoreWithOrder
-    (fun x y ↦ Option.pmap Subtype.mk (EffectAlgebra.oadd x.1 y.1)
-      (fun _ h ↦ F.oadd_mem x.2 y.2 h))
-    (fun x ↦ ⟨EffectAlgebra.ocompl x.1, F.ocompl_mem x.2⟩)
-    (by exact fun h ↦ EffectAlgebra.zero_ne_one (congrArg Subtype.val h))
+  Order.EffectAlgebra.ofAxioms
+    (fun x y ↦ Option.pmap Subtype.mk (EffectAlgebra.oadd x.val y.val)
+      (fun _ h ↦ F.oadd_mem x.property y.property h))
+    (fun x ↦ ⟨EffectAlgebra.ocompl x.val, F.ocompl_mem x.property⟩)
     (by
       intro a b
       refine Option.ext fun z ↦ ?_
@@ -202,36 +206,26 @@ instance instEffectAlgebraCoe (F : SubSequentialEffectAlgebra E) : EffectAlgebra
       constructor
       · rintro ⟨ab, hab, habc⟩
         obtain ⟨bc, hbc, habc'⟩ := EffectAlgebra.oadd_assoc_exists hab habc
-        exact ⟨⟨bc, F.oadd_mem b.2 c.2 hbc⟩, hbc, habc'⟩
+        exact ⟨⟨bc, F.oadd_mem b.property c.property hbc⟩, hbc, habc'⟩
       · rintro ⟨bc, hbc, habc⟩
         obtain ⟨ab, hab, habc'⟩ := EffectAlgebra.oadd_assoc_exists' hbc habc
-        exact ⟨⟨ab, F.oadd_mem a.2 b.2 hab⟩, hab, habc'⟩)
-    (by exact fun a ↦ pmap_mk_eq_some_iff.mpr (EffectAlgebra.oadd_ocompl a.1))
-    (by
-      intro a b h
-      exact Subtype.ext (EffectAlgebra.eq_ocompl_of_oadd_eq_one (pmap_mk_eq_some_iff.mp h)))
-    (by
-      intro a h
-      obtain ⟨z, hz⟩ := Option.isSome_iff_exists.mp h
-      exact Subtype.ext
-        (EffectAlgebra.oadd_one_eq_some_iff.mp (pmap_mk_eq_some_iff.mp hz)).1)
+        exact ⟨⟨ab, F.oadd_mem a.property b.property hab⟩, hab, habc'⟩)
     (by
       intro a b
-      refine ⟨fun hab ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
-      · have hle : a.1 ≤ b.1 := Subtype.coe_le_coe.mpr hab
-        have horth : EffectAlgebra.Orth a.1 (EffectAlgebra.ocompl b.1) :=
-          EffectAlgebra.orth_iff_le_ocompl.mpr
-            (by simpa only [EffectAlgebra.ocompl_ocompl] using hle)
-        have hsum_mem : EffectAlgebra.osum a.1 (EffectAlgebra.ocompl b.1) ∈ F :=
-          F.oadd_mem a.2 (F.ocompl_mem b.2) (EffectAlgebra.oadd_eq_some_osum horth)
-        have hdiff_mem : EffectAlgebra.odiff b.1 a.1 ∈ F := by
-          rw [EffectAlgebra.odiff_def]
-          exact F.ocompl_mem hsum_mem
-        exact ⟨⟨EffectAlgebra.odiff b.1 a.1, hdiff_mem⟩,
-          pmap_mk_eq_some_iff.mpr (EffectAlgebra.oadd_odiff hle)⟩
-      · exact Subtype.coe_le_coe.mp
-          ((EffectAlgebra.le_iff_exists_oadd a.1 b.1).mpr
-            ⟨c.1, (pmap_mk_eq_some_iff (z := b)).mp hc⟩))
+      refine ⟨fun h ↦ Subtype.ext (EffectAlgebra.eq_ocompl_of_oadd_eq_one
+        (pmap_mk_eq_some_iff.mp h)), fun h ↦ ?_⟩
+      subst h
+      exact pmap_mk_eq_some_iff.mpr (EffectAlgebra.oadd_ocompl a.val))
+    (by
+      intro a
+      constructor
+      · intro h
+        obtain ⟨z, hz⟩ := Option.isSome_iff_exists.mp h
+        exact Subtype.ext
+          (EffectAlgebra.oadd_one_eq_some_iff.mp (pmap_mk_eq_some_iff.mp hz)).1
+      · rintro rfl
+        exact Option.isSome_iff_exists.mpr
+          ⟨1, pmap_mk_eq_some_iff.mpr (EffectAlgebra.zero_oadd 1)⟩)
 
 /-- Characterization of `EffectAlgebra.oadd` in a sub-sequential effect algebra subtype. -/
 @[simp]
@@ -245,39 +239,60 @@ theorem coe_ocompl {F : SubSequentialEffectAlgebra E} (x : F) :
     ((EffectAlgebra.ocompl x : F) : E) = EffectAlgebra.ocompl (x : E) :=
   rfl
 
-/-- Coercion from a sub-sequential effect algebra subtype preserves and reflects `≤`. -/
+/-- Coercion from a sub-sequential effect algebra subtype preserves and reflects the subtype
+order (`Subtype.instLE`). See `effectOrder_le_iff` for compatibility with the induced
+effect-algebra order `Order.GeneralizedEffectAlgebra.instPartialOrder`. -/
 @[norm_cast]
 theorem coe_le_coe {F : SubSequentialEffectAlgebra E} {x y : F} :
     (x : E) ≤ (y : E) ↔ x ≤ y :=
   Subtype.coe_le_coe
 
+/-- Compatibility between the induced effect-algebra partial order
+(`Order.GeneralizedEffectAlgebra.instPartialOrder`) on a sub-sequential effect algebra subtype
+`F` and the ambient order on `E` (equivalently `Subtype.instLE` on `F`). -/
+theorem effectOrder_le_iff {F : SubSequentialEffectAlgebra E} {x y : F} :
+    @LE.le F Order.GeneralizedEffectAlgebra.instPartialOrder.toLE x y ↔ (x : E) ≤ (y : E) := by
+  constructor
+  · rintro ⟨z, hz⟩
+    exact (EffectAlgebra.le_iff_exists_oadd (a := (x : E)) (b := (y : E))).mpr
+      ⟨(z : E), oadd_coe_eq_some_iff.mp hz⟩
+  · intro hxy
+    have hmem : EffectAlgebra.odiff (y : E) (x : E) ∈ F := by
+      rw [EffectAlgebra.odiff_def]
+      apply F.ocompl_mem
+      have horth : EffectAlgebra.Orth (x : E) (EffectAlgebra.ocompl (y : E)) :=
+        EffectAlgebra.orth_iff_le_ocompl.mpr (by rwa [EffectAlgebra.ocompl_ocompl])
+      exact F.oadd_mem x.property (F.ocompl_mem y.property) (EffectAlgebra.oadd_eq_some_osum horth)
+    refine ⟨⟨EffectAlgebra.odiff (y : E) (x : E), hmem⟩, ?_⟩
+    exact oadd_coe_eq_some_iff.mpr (EffectAlgebra.oadd_odiff hxy)
+
 /-- Induced sequential effect algebra structure on a sub-sequential effect algebra subtype. -/
 instance instSequentialEffectAlgebraCoe (F : SubSequentialEffectAlgebra E) :
     SequentialEffectAlgebra F where
-  sprod x y := ⟨SequentialEffectAlgebra.sprod x.1 y.1, F.sprod_mem x.2 y.2⟩
+  sprod x y := ⟨SequentialEffectAlgebra.sprod x.val y.val, F.sprod_mem x.property y.property⟩
   oadd_sprod {a b c d} h := by
     rw [oadd_coe_eq_some_iff] at h ⊢
     exact SequentialEffectAlgebra.oadd_sprod h
-  one_sprod a := Subtype.ext (SequentialEffectAlgebra.one_sprod a.1)
+  one_sprod a := Subtype.ext (SequentialEffectAlgebra.one_sprod a.val)
   sprod_comm_of_eq_zero {a b} h := Subtype.ext
     (SequentialEffectAlgebra.sprod_comm_of_eq_zero (congrArg Subtype.val h))
   seqIndep_ocompl {a b} h := Subtype.ext
     (SequentialEffectAlgebra.seqIndep_ocompl (congrArg Subtype.val h))
   sprod_assoc_of_seqIndep {a b} c h := Subtype.ext
-    (SequentialEffectAlgebra.sprod_assoc_of_seqIndep c.1 (congrArg Subtype.val h))
+    (SequentialEffectAlgebra.sprod_assoc_of_seqIndep c.val (congrArg Subtype.val h))
   seqIndep_sprod {a b c} hca hcb := Subtype.ext
     (SequentialEffectAlgebra.seqIndep_sprod (congrArg Subtype.val hca) (congrArg Subtype.val hcb))
   seqIndep_osum {a b c} hab hca hcb := by
-    have horth : EffectAlgebra.Orth a.1 b.1 := by
+    have horth : EffectAlgebra.Orth a.val b.val := by
       obtain ⟨w, hw⟩ := EffectAlgebra.orth_iff_exists.mp hab
-      exact EffectAlgebra.orth_iff_exists.mpr ⟨w.1, oadd_coe_eq_some_iff.mp hw⟩
-    have hosum : ((EffectAlgebra.osum a b : F) : E) = EffectAlgebra.osum a.1 b.1 := by
+      exact EffectAlgebra.orth_iff_exists.mpr ⟨w.val, oadd_coe_eq_some_iff.mp hw⟩
+    have hosum : ((EffectAlgebra.osum a b : F) : E) = EffectAlgebra.osum a.val b.val := by
       have hw := EffectAlgebra.oadd_eq_some_osum hab
       rw [oadd_coe_eq_some_iff] at hw
       exact (EffectAlgebra.osum_of_oadd_eq_some hw).symm
     exact Subtype.ext (by
-      change SequentialEffectAlgebra.sprod c.1 ((EffectAlgebra.osum a b : F) : E) =
-        SequentialEffectAlgebra.sprod ((EffectAlgebra.osum a b : F) : E) c.1
+      change SequentialEffectAlgebra.sprod c.val ((EffectAlgebra.osum a b : F) : E) =
+        SequentialEffectAlgebra.sprod ((EffectAlgebra.osum a b : F) : E) c.val
       rw [hosum]
       exact SequentialEffectAlgebra.seqIndep_osum horth
         (congrArg Subtype.val hca) (congrArg Subtype.val hcb))
@@ -510,6 +525,7 @@ theorem closure_empty : closure (∅ : Set E) = ⊥ :=
   le_antisymm (closure_le.mpr (Set.empty_subset _)) bot_le
 
 /-- Galois insertion between `closure` and coercion to `Set E`. -/
+@[expose]
 def gi : GaloisInsertion (@closure E _) SetLike.coe where
   choice s hs :=
     { carrier := s
@@ -810,8 +826,11 @@ noncomputable def leftBranchSubalgebra :
     SubSequentialEffectAlgebra (HorizontalSumEA (Set.Icc (0 : R) 1) (Set.Icc (0 : R) 1)) where
   carrier := Set.range HorizontalSumEA.ofLeft
   zero_mem' := ⟨0, HorizontalSumEA.ofLeft_zero⟩
-  one_mem' := ⟨1, HorizontalSumEA.ofLeft_one⟩
+  one_mem' := by
+    have : Nontrivial (Set.Icc (0 : R) 1) := EffectAlgebra.nontrivial_icc
+    exact ⟨1, HorizontalSumEA.ofLeft_one⟩
   ocompl_mem' := by
+    have : Nontrivial (Set.Icc (0 : R) 1) := EffectAlgebra.nontrivial_icc
     rintro _ ⟨x, rfl⟩
     exact ⟨EffectAlgebra.ocompl x, (HorizontalSumEA.ocompl_ofLeft x).symm⟩
   sprod_mem' := by
@@ -846,8 +865,8 @@ theorem seqIndep_leftBranchSubalgebra
     (a b : (leftBranchSubalgebra :
       SubSequentialEffectAlgebra (HorizontalSumEA (Set.Icc (0 : R) 1) (Set.Icc (0 : R) 1)))) :
     SequentialEffectAlgebra.SeqIndep a b := by
-  obtain ⟨x, hx⟩ := mem_leftBranchSubalgebra_iff.mp a.2
-  obtain ⟨y, hy⟩ := mem_leftBranchSubalgebra_iff.mp b.2
+  obtain ⟨x, hx⟩ := mem_leftBranchSubalgebra_iff.mp a.property
+  obtain ⟨y, hy⟩ := mem_leftBranchSubalgebra_iff.mp b.property
   rw [seqIndep_coe_iff, ← hx, ← hy, SequentialEffectAlgebra.seqIndep_iff,
     HorizontalSumEA.sprod_ofLeft_ofLeft, HorizontalSumEA.sprod_ofLeft_ofLeft]
   exact congrArg HorizontalSumEA.ofLeft (Subtype.ext (mul_comm (x : R) y))
@@ -878,6 +897,7 @@ theorem bot_lt_leftBranchSubalgebra :
     (⊥ : SubSequentialEffectAlgebra
         (HorizontalSumEA (Set.Icc (0 : R) 1) (Set.Icc (0 : R) 1))) <
       leftBranchSubalgebra := by
+  have : Nontrivial (Set.Icc (0 : R) 1) := EffectAlgebra.nontrivial_icc
   let half : Set.Icc (0 : R) 1 :=
     ⟨1 / 2, div_nonneg zero_le_one zero_le_two, div_le_one_of_le₀ one_le_two zero_le_two⟩
   have hh_not_bot :
@@ -900,6 +920,7 @@ theorem leftBranchSubalgebra_lt_top :
     (leftBranchSubalgebra :
         SubSequentialEffectAlgebra (HorizontalSumEA (Set.Icc (0 : R) 1) (Set.Icc (0 : R) 1))) <
       ⊤ := by
+  have : Nontrivial (Set.Icc (0 : R) 1) := EffectAlgebra.nontrivial_icc
   refine lt_of_le_of_ne le_top fun h ↦ ?_
   let half : Set.Icc (0 : R) 1 :=
     ⟨1 / 2, div_nonneg zero_le_one zero_le_two, div_le_one_of_le₀ one_le_two zero_le_two⟩

@@ -60,6 +60,11 @@ upper bounds (Katona–Tarján and De Bonis–Katona) and modular two-layer lowe
   `Finset.thanh_lower_le_forkFreeEx`,
   `Finset.exists_isForkFree_two_not_isAntichain_and_not_isForkFree_fin_three`:
   Graham–Sloane and Thanh lower bounds and `Fin 3` witnesses.
+
+## References
+
+* Yiyan Zhan, Mei Lu, Xiamiao Zhao, *The second-order term for the largest $r$-fork-free
+  families*, arXiv:2609.30336 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -298,11 +303,12 @@ theorem isForkFree_iff {r : ℕ} {α : Type*} [PartialOrder α] [DecidableLT α]
     by_contra hge
     have hle : r ≤ #(ℱ.filter (F < ·)) := Nat.le_of_not_lt hge
     let e := (ℱ.filter (F < ·)).equivFin.symm
-    let f : Fin r → α := fun i ↦ (e (Fin.castLE hle i)).1
+    let f : Fin r → α := fun i ↦ (e (Fin.castLE hle i)).val
     have hf_inj : Function.Injective f :=
       Subtype.val_injective.comp (e.injective.comp (Fin.castLE_injective hle))
-    refine h ⟨F, f, hF, fun i ↦ (mem_filter.mp (e (Fin.castLE hle i)).2).1, hf_inj, fun i ↦ ?_⟩
-    have hlt : F < f i := (mem_filter.mp (e (Fin.castLE hle i)).2).2
+    refine h ⟨F, f, hF, fun i ↦ (mem_filter.mp (e
+        (Fin.castLE hle i)).property).1, hf_inj, fun i ↦ ?_⟩
+    have hlt : F < f i := (mem_filter.mp (e (Fin.castLE hle i)).property).2
     exact ⟨hlt.ne, hlt.le⟩
   · rintro h ⟨F, f, hF, hf_mem, hf_inj, hf_le⟩
     have hsub : univ.map ⟨f, hf_inj⟩ ⊆ ℱ.filter (F < ·) := by
@@ -524,14 +530,14 @@ private lemma exists_equiv_image_eq {α β : Type*} [Fintype α] [Fintype β] [D
   refine ⟨e, eq_of_subset_of_card_le (fun y hy ↦ ?_)
     (by rw [card_image_of_injective A e.injective, hAB])⟩
   obtain ⟨x, hx, rfl⟩ := mem_image.mp hy
-  have heq : e x = (e₁ ⟨x, hx⟩).1 := by simp [e, hx]
-  exact heq ▸ (e₁ ⟨x, hx⟩).2
+  have heq : e x = (e₁ ⟨x, hx⟩).val := by simp [e, hx]
+  exact heq ▸ (e₁ ⟨x, hx⟩).property
 
 private lemma exists_perm_image_pair_eq {n : ℕ} {A₁ B₁ A₂ B₂ : Finset (Fin n)}
     (hsub₁ : A₁ ⊆ B₁) (hsub₂ : A₂ ⊆ B₂) (hA : #A₁ = #A₂) (hB : #B₁ = #B₂) :
     ∃ π : Equiv.Perm (Fin n), A₁.image π = A₂ ∧ B₁.image π = B₂ := by
-  let S₁ : Finset {x // x ∈ B₁} := univ.filter fun x ↦ x.1 ∈ A₁
-  let S₂ : Finset {y // y ∈ B₂} := univ.filter fun y ↦ y.1 ∈ A₂
+  let S₁ : Finset {x // x ∈ B₁} := univ.filter fun x ↦ x.val ∈ A₁
+  let S₂ : Finset {y // y ∈ B₂} := univ.filter fun y ↦ y.val ∈ A₂
   have hS₁ : #S₁ = #A₁ := by
     have himg : S₁.image Subtype.val = A₁ := by
       ext x; simp only [S₁, mem_image, mem_filter, mem_univ, true_and, Subtype.exists]
@@ -558,12 +564,12 @@ private lemma exists_perm_image_pair_eq {n : ℕ} {A₁ B₁ A₂ B₂ : Finset 
     obtain ⟨x, hxA, rfl⟩ := mem_image.mp hy
     have hxB : x ∈ B₁ := hsub₁ hxA
     have hyS : eB ⟨x, hxB⟩ ∈ S₂ := heB ▸ mem_image_of_mem eB (mem_filter.mpr ⟨mem_univ _, hxA⟩)
-    have heq : π x = (eB ⟨x, hxB⟩).1 := by simp [π, hxB]
+    have heq : π x = (eB ⟨x, hxB⟩).val := by simp [π, hxB]
     exact heq ▸ (mem_filter.mp hyS).2
   · intro y hy
     obtain ⟨x, hxB, rfl⟩ := mem_image.mp hy
-    have heq : π x = (eB ⟨x, hxB⟩).1 := by simp [π, hxB]
-    exact heq ▸ (eB ⟨x, hxB⟩).2
+    have heq : π x = (eB ⟨x, hxB⟩).val := by simp [π, hxB]
+    exact heq ▸ (eB ⟨x, hxB⟩).property
 
 /-- Orbit-stabilizer identity for maximal chains containing $A \subseteq \mathrm{Fin}\,n$:
 $|\{\sigma \in \mathrm{Perm}(\mathrm{Fin}\,n) : A \in C(\sigma)\}| \cdot \binom{n}{|A|} = n!$. -/
@@ -796,8 +802,8 @@ private lemma sum_permChain_weight_le {n : ℕ} {ℱ : Finset (Finset (Fin n))} 
       obtain ⟨hXℱ, hXchain⟩ := mem_filter.mp hX𝒞
       obtain ⟨hX₀ℱ, hX₀chain⟩ := mem_filter.mp hX₀
       have hWX : W X ≤ W X₀ := hmax X hX𝒞
-      have hX_pos : 1 ≤ #X := card_pos.mpr (nonempty_iff_ne_empty.mpr fun h ↦ hempty (h ▸ hXℱ))
-      have hX₀_pos : 1 ≤ #X₀ := card_pos.mpr (nonempty_iff_ne_empty.mpr fun h ↦ hempty (h ▸ hX₀ℱ))
+      have hX_pos : 1 ≤ #X := card_pos.mpr (ne_empty_iff_nonempty.mp fun h ↦ hempty (h ▸ hXℱ))
+      have hX₀_pos : 1 ≤ #X₀ := card_pos.mpr (ne_empty_iff_nonempty.mp fun h ↦ hempty (h ▸ hX₀ℱ))
       have hcard_ne : #X ≠ #X₀ := fun hce ↦
         hne (by rw [← mem_permChain_iff.mp hXchain, hce, mem_permChain_iff.mp hX₀chain])
       by_cases hlt : #X < #X₀
@@ -1229,14 +1235,14 @@ theorem isForkFree_thanhFamily (n : ℕ) {r : ℕ} (hr : 2 ≤ r) (a h : ℕ) :
               · rwa [sum_insert hx₀A] at hs
             exact (Nat.ModEq.trans hsum_x hsum_x₀.symm).add_right_cancel' _
           let quotMap : {x // x ∈ S} → Fin (r - 1) := fun x ↦
-            ⟨x.1.val / q, Nat.div_lt_of_lt_mul (x.1.isLt.trans_le hn_le)⟩
+            ⟨x.val.val / q, Nat.div_lt_of_lt_mul (x.val.isLt.trans_le hn_le)⟩
           have hquot_inj : Function.Injective quotMap := by
             intro x y hxy
-            have hdiv_eq : x.1.val / q = y.1.val / q := congrArg Fin.val hxy
-            have hm_eq : x.1.val % q = y.1.val % q :=
-              (hmod_eq x.1 x.2).trans (hmod_eq y.1 y.2).symm
+            have hdiv_eq : x.val.val / q = y.val.val / q := congrArg Fin.val hxy
+            have hm_eq : x.val.val % q = y.val.val % q :=
+              (hmod_eq x.val x.property).trans (hmod_eq y.val y.property).symm
             apply Subtype.ext; apply Fin.ext
-            rw [← Nat.div_add_mod x.1.val q, ← Nat.div_add_mod y.1.val q, hdiv_eq, hm_eq]
+            rw [← Nat.div_add_mod x.val.val q, ← Nat.div_add_mod y.val.val q, hdiv_eq, hm_eq]
           have hcardS : #S ≤ r - 1 := by
             simpa [Fintype.card_coe] using Fintype.card_le_of_injective quotMap hquot_inj
           omega

@@ -52,6 +52,11 @@ and `(bidualLeftAction 𝕜 A φ f) a = φ (dualRightAction 𝕜 A f a)` (${}_\v
   `BanachAlgebra.IsAnnihilatorBanachAlgebra`: left and right annihilator ideals and the Rickart
   annihilator Banach algebra predicate, together with invariance under continuous algebra
   equivalences and concrete witnesses on `ℂ`.
+
+## References
+
+* Ved Prakash Gupta, Lav Kumar Singh, *On strong Arens irregularity of projective tensor product
+  of Hilbert-Schmidt space*, arXiv:2108.13946 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -409,9 +414,7 @@ theorem tendsto_eval_arensMul_of_tendsto_weakDual {l : Filter ι} {x : ι → A}
     (ψ : StrongDual 𝕜 (StrongDual 𝕜 A)) (f : StrongDual 𝕜 A) :
     Tendsto (fun i ↦ ψ (dualRightAction 𝕜 A f (x i))) l (𝓝 (TauCeti.arensMul 𝕜 A φ ψ f)) := by
   rw [arensMul_apply_eq_bidualLeftAction]
-  have hev := ((WeakDual.eval_continuous (bidualLeftAction 𝕜 A ψ f)).tendsto
-    (StrongDual.toWeakDual φ)).comp hφ
-  simpa [Function.comp_def] using hev
+  simpa using (WeakDual.tendsto_iff_forall_eval_tendsto.mp hφ) (bidualLeftAction 𝕜 A ψ f)
 
 /-- If `J (x i) → φ` weak* in $A^{**}$ along a filter `l` and `dualRightAction 𝕜 A f (x i) → g`
 weak* in $A^*$, then `bidualRightAction 𝕜 A f φ = g`. -/
@@ -425,12 +428,10 @@ theorem bidualRightAction_eq_of_tendsto_weakDual {l : Filter ι} [l.NeBot] {x : 
     bidualRightAction 𝕜 A f φ = g := by
   ext a
   have h1 : Tendsto (fun i ↦ f (x i * a)) l (𝓝 (bidualRightAction 𝕜 A f φ a)) := by
-    have hev := ((WeakDual.eval_continuous (dualLeftAction 𝕜 A a f)).tendsto
-      (StrongDual.toWeakDual φ)).comp hφ
-    simpa [Function.comp_def, bidualRightAction_apply] using hev
+    simpa [bidualRightAction_apply] using
+      (WeakDual.tendsto_iff_forall_eval_tendsto.mp hφ) (dualLeftAction 𝕜 A a f)
   have h2 : Tendsto (fun i ↦ f (x i * a)) l (𝓝 (g a)) := by
-    have hev := ((WeakDual.eval_continuous a).tendsto (StrongDual.toWeakDual g)).comp hg
-    simpa [Function.comp_def] using hev
+    simpa using (WeakDual.tendsto_iff_forall_eval_tendsto.mp hg) a
   exact tendsto_nhds_unique h1 h2
 
 /-- Second Arens product formula from weak*-convergence of `J (x i) → φ` and
@@ -454,9 +455,7 @@ theorem tendsto_eval_arensMulRev_right_of_tendsto_weakDual {l : Filter ι} {x : 
     (ψ : StrongDual 𝕜 (StrongDual 𝕜 A)) (f : StrongDual 𝕜 A) :
     Tendsto (fun i ↦ ψ (dualLeftAction 𝕜 A (x i) f)) l (𝓝 (TauCeti.arensMulRev 𝕜 A ψ φ f)) := by
   rw [arensMulRev_apply_eq_bidualRightAction]
-  have hev := ((WeakDual.eval_continuous (bidualRightAction 𝕜 A f ψ)).tendsto
-    (StrongDual.toWeakDual φ)).comp hφ
-  simpa [Function.comp_def] using hev
+  simpa using (WeakDual.tendsto_iff_forall_eval_tendsto.mp hφ) (bidualRightAction 𝕜 A f ψ)
 
 /-- Symmetric formula for `bidualLeftAction`: if `J (x i) → φ` weak* in $A^{**}$ and
 `dualLeftAction 𝕜 A (x i) f → g` weak* in $A^*$ along `l`, then `bidualLeftAction 𝕜 A φ f = g`. -/
@@ -470,12 +469,10 @@ theorem bidualLeftAction_eq_of_tendsto_weakDual {l : Filter ι} [l.NeBot] {x : �
     bidualLeftAction 𝕜 A φ f = g := by
   ext a
   have h1 : Tendsto (fun i ↦ f (a * x i)) l (𝓝 (bidualLeftAction 𝕜 A φ f a)) := by
-    have hev := ((WeakDual.eval_continuous (dualRightAction 𝕜 A f a)).tendsto
-      (StrongDual.toWeakDual φ)).comp hφ
-    simpa [Function.comp_def, bidualLeftAction_apply] using hev
+    simpa [bidualLeftAction_apply] using
+      (WeakDual.tendsto_iff_forall_eval_tendsto.mp hφ) (dualRightAction 𝕜 A f a)
   have h2 : Tendsto (fun i ↦ f (a * x i)) l (𝓝 (g a)) := by
-    have hev := ((WeakDual.eval_continuous a).tendsto (StrongDual.toWeakDual g)).comp hg
-    simpa [Function.comp_def] using hev
+    simpa using (WeakDual.tendsto_iff_forall_eval_tendsto.mp hg) a
   exact tendsto_nhds_unique h1 h2
 
 /-- Symmetric first Arens product formula on the right: if `J (x i) → φ` weak* in $A^{**}$ and

@@ -25,6 +25,11 @@ finite-dimensional subcube `c`.
   `CubicalComplex.range_cubicalBoundary_zero_cube_eq_ker_augmentation`,
   `CubicalComplex.cubicalHomologyZeroCubeEquiv`: exactness and acyclicity of closed cubes over any
   associative unital ring.
+
+## References
+
+* Hehui Wu, Ningyuan Yang, *A Chain-Level Borsuk--Ulam Obstruction Proof of Norine's
+  Antipodal-Coloring Conjecture*, arXiv:2607.19276 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -275,7 +280,7 @@ theorem cubicalBoundary_comp_prismHomotopy_zero (R : Type v) [Ring R] {c : Subcu
         (freeFinset_prismExtend e.isFiniteDim i).trans (by rw [hempty]; rfl)
       have hi_mem : i ∈ e'.isFiniteDim.freeFinset := hff ▸ Finset.mem_singleton_self i
       rw [Finset.sum_eq_single ⟨i, hi_mem⟩
-        (fun x _ hne ↦ (hne (Subtype.ext (Finset.mem_singleton.mp (hff ▸ x.2)))).elim)
+        (fun x _ hne ↦ (hne (Subtype.ext (Finset.mem_singleton.mp (hff ▸ x.property)))).elim)
         (fun h ↦ (h (Finset.mem_attach _ _)).elim)]
       dsimp only
       rw [show coordPos e'.isFiniteDim.freeFinset i = 0 by rw [hff, coordPos_singleton_self],
@@ -318,7 +323,7 @@ theorem cubicalBoundary_comp_prismHomotopy_succ (R : Type v) [Ring R] {c : Subcu
         smul_smul, ← pow_add, ← two_mul, Even.neg_one_pow (even_two_mul _), one_smul]
       exact congrArg (Finsupp.single · 1) (DimCell.ext
         (Subcube.prismExtend_facet_self_of_mem_freeSet (Subcube.mem_freeSet_iff.mpr hei) true))
-    · intro j _ hji; have hjne : j.1 ≠ i := fun h ↦ hji (Subtype.ext h)
+    · intro j _ hji; have hjne : j.val ≠ i := fun h ↦ hji (Subtype.ext h)
       simp only [map_zsmul, map_sub]
       rw [prismHomotopy_single_of_eq_none R hc hi _
           ((Subcube.facet_apply_of_ne hjne.symm true).trans hei),
@@ -334,8 +339,9 @@ theorem cubicalBoundary_comp_prismHomotopy_succ (R : Type v) [Ring R] {c : Subcu
           DimCell.ext (Subcube.facet_eq_self_of_apply_eq_some hei),
         sub_self, cubicalBoundary_single, one_smul, cubicalBoundaryCell_def, map_sum]
       refine Finset.sum_eq_zero fun j _ ↦ ?_
-      have hjne : j.1 ≠ i := fun h ↦ by
-        have hm := (Subcube.mem_freeFinset_iff e.isFiniteDim).mp j.2; rw [h, hei] at hm; cases hm
+      have hjne : j.val ≠ i := fun h ↦ by
+        have hm := (Subcube.mem_freeFinset_iff e.isFiniteDim).mp j.property; rw [h, hei] at hm;
+            cases hm
       simp only [map_zsmul, map_sub]
       rw [prismHomotopy_single_of_eq_some_false R hc hi _
           ((Subcube.facet_apply_of_ne hjne.symm true).trans hei),
@@ -370,55 +376,55 @@ theorem cubicalBoundary_comp_prismHomotopy_succ (R : Type v) [Ring R] {c : Subcu
       rw [hterm_i, add_assoc]
       suffices hcancel :
           ((-1 : ℤ) ^ coordPos S i) • ∑ x ∈ e'.isFiniteDim.freeFinset.attach.erase ⟨i, hi_mem'⟩,
-            ((-1 : ℤ) ^ coordPos e'.isFiniteDim.freeFinset x.1) •
-              (Finsupp.single (facetDimCell e' x.2 true) (1 : R) -
-                Finsupp.single (facetDimCell e' x.2 false) (1 : R)) +
+            ((-1 : ℤ) ^ coordPos e'.isFiniteDim.freeFinset x.val) •
+              (Finsupp.single (facetDimCell e' x.property true) (1 : R) -
+                Finsupp.single (facetDimCell e' x.property false) (1 : R)) +
           prismHomotopy R hc hi n ((cube c hc).cubicalBoundaryCell R e) = 0 by
         rw [hcancel, add_zero]
       rw [Finset.smul_sum, cubicalBoundaryCell_def (cube c hc) R e, map_sum]
-      have hj_mem' (j : {a // a ∈ S}) : j.1 ∈ e'.isFiniteDim.freeFinset := by
-        rw [hff']; exact Finset.mem_insert_of_mem j.2
+      have hj_mem' (j : {a // a ∈ S}) : j.val ∈ e'.isFiniteDim.freeFinset := by
+        rw [hff']; exact Finset.mem_insert_of_mem j.property
       have hsum_erase :
           (∑ x ∈ e'.isFiniteDim.freeFinset.attach.erase ⟨i, hi_mem'⟩, ((-1 : ℤ) ^ coordPos S i) •
-            (((-1 : ℤ) ^ coordPos e'.isFiniteDim.freeFinset x.1) •
-              (Finsupp.single (facetDimCell e' x.2 true) (1 : R) -
-                Finsupp.single (facetDimCell e' x.2 false) (1 : R)))) =
-          ∑ j ∈ S.attach, ((-1 : ℤ) ^ (coordPos S i + coordPos (insert i S) j.1)) •
+            (((-1 : ℤ) ^ coordPos e'.isFiniteDim.freeFinset x.val) •
+              (Finsupp.single (facetDimCell e' x.property true) (1 : R) -
+                Finsupp.single (facetDimCell e' x.property false) (1 : R)))) =
+          ∑ j ∈ S.attach, ((-1 : ℤ) ^ (coordPos S i + coordPos (insert i S) j.val)) •
             (Finsupp.single (facetDimCell e' (hj_mem' j) true) (1 : R) -
               Finsupp.single (facetDimCell e' (hj_mem' j) false) (1 : R)) := by
         refine Finset.sum_bij
-          (fun x hx ↦ (⟨x.1, by
-            have hm : x.1 ∈ insert i S := by rw [← hff']; exact x.2
+          (fun x hx ↦ (⟨x.val, by
+            have hm : x.val ∈ insert i S := by rw [← hff']; exact x.property
             exact (Finset.mem_insert.mp hm).resolve_left fun h ↦
               (Finset.mem_erase.mp hx).1 (Subtype.ext h)⟩ : {a // a ∈ S}))
           (fun _ _ ↦ Finset.mem_attach _ _)
-          (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun z : {a // a ∈ S} ↦ z.1) h))
-          (fun (j : {a // a ∈ S}) _ ↦ ⟨⟨j.1, hj_mem' j⟩,
+          (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun z : {a // a ∈ S} ↦ z.val) h))
+          (fun (j : {a // a ∈ S}) _ ↦ ⟨⟨j.val, hj_mem' j⟩,
             Finset.mem_erase.mpr ⟨fun h ↦ by
-              have hji : j.1 = i := congrArg Subtype.val h
-              exact hniS (hji ▸ j.2), Finset.mem_attach _ _⟩, rfl⟩)
+              have hji : j.val = i := congrArg Subtype.val h
+              exact hniS (hji ▸ j.property), Finset.mem_attach _ _⟩, rfl⟩)
           (fun x _ ↦ by
-            dsimp only; rw [congrArg (coordPos · x.1) hff', smul_smul, ← pow_add])
+            dsimp only; rw [congrArg (coordPos · x.val) hff', smul_smul, ← pow_add])
       rw [hsum_erase, ← Finset.sum_add_distrib]
       refine Finset.sum_eq_zero fun j _ ↦ ?_
-      have hjne : j.1 ≠ i := fun h ↦ hniS (h ▸ j.2)
+      have hjne : j.val ≠ i := fun h ↦ hniS (h ▸ j.property)
       simp only [map_zsmul, map_sub]
-      have hjt : ((facetDimCell e j.2 true : Subcube ι) i) = some true :=
+      have hjt : ((facetDimCell e j.property true : Subcube ι) i) = some true :=
         (Subcube.facet_apply_of_ne hjne.symm true).trans hei
-      have hjf : ((facetDimCell e j.2 false : Subcube ι) i) = some true :=
+      have hjf : ((facetDimCell e j.property false : Subcube ι) i) = some true :=
         (Subcube.facet_apply_of_ne hjne.symm false).trans hei
-      have hpt : coordPos (facetDimCell e j.2 true).isFiniteDim.freeFinset i =
-          coordPos (S.erase j.1) i :=
-        congrArg (coordPos · i) (freeFinset_facet e.isFiniteDim j.1 true)
-      have hpf : coordPos (facetDimCell e j.2 false).isFiniteDim.freeFinset i =
-          coordPos (S.erase j.1) i :=
-        congrArg (coordPos · i) (freeFinset_facet e.isFiniteDim j.1 false)
+      have hpt : coordPos (facetDimCell e j.property true).isFiniteDim.freeFinset i =
+          coordPos (S.erase j.val) i :=
+        congrArg (coordPos · i) (freeFinset_facet e.isFiniteDim j.val true)
+      have hpf : coordPos (facetDimCell e j.property false).isFiniteDim.freeFinset i =
+          coordPos (S.erase j.val) i :=
+        congrArg (coordPos · i) (freeFinset_facet e.isFiniteDim j.val false)
       rw [prismHomotopy_single_of_eq_some_true R hc hi _ hjt,
         prismHomotopy_single_of_eq_some_true R hc hi _ hjf, one_smul, one_smul, hpt, hpf,
-        show prismExtendDimCell hc hi (facetDimCell e j.2 true) hjt =
+        show prismExtendDimCell hc hi (facetDimCell e j.property true) hjt =
           facetDimCell e' (hj_mem' j) true from
           DimCell.ext (Subcube.prismExtend_facet_comm hjne true),
-        show prismExtendDimCell hc hi (facetDimCell e j.2 false) hjf =
+        show prismExtendDimCell hc hi (facetDimCell e j.property false) hjf =
           facetDimCell e' (hj_mem' j) false from
           DimCell.ext (Subcube.prismExtend_facet_comm hjne false)]
       have hpull (a b d : ℤ) (x y : (cube c hc).CubicalChain R (n + 1)) :
@@ -426,10 +432,10 @@ theorem cubicalBoundary_comp_prismHomotopy_succ (R : Type v) [Ring R] {c : Subcu
         rw [← smul_sub d x y, smul_smul, add_zsmul]
       rw [hpull, ← pow_add]
       suffices hpow :
-          (-1 : ℤ) ^ (coordPos S i + coordPos (insert i S) j.1) +
-            (-1 : ℤ) ^ (coordPos S j.1 + coordPos (S.erase j.1) i) = 0 by rw [hpow, zero_smul]
+          (-1 : ℤ) ^ (coordPos S i + coordPos (insert i S) j.val) +
+            (-1 : ℤ) ^ (coordPos S j.val + coordPos (S.erase j.val) i) = 0 by rw [hpow, zero_smul]
       rcases lt_or_gt_of_ne hjne with hlt | hgt
-      · rw [coordPos_insert_gt S hlt, ← coordPos_erase_lt j.2 hlt, pow_add, pow_add, pow_add,
+      · rw [coordPos_insert_gt S hlt, ← coordPos_erase_lt j.property hlt, pow_add, pow_add, pow_add,
           pow_one, mul_neg_one, neg_mul, mul_comm ((-1 : ℤ) ^ _), neg_add_cancel]
       · rw [coordPos_insert_lt hniS hgt, coordPos_erase_gt S hgt, pow_add, pow_add, pow_add,
           pow_one, mul_neg_one, mul_neg, mul_comm ((-1 : ℤ) ^ _), neg_add_cancel]

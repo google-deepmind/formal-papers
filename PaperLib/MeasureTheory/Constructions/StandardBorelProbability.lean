@@ -38,6 +38,11 @@ constructions on Borel spaces:
 - `standardBorelSpace_probabilityMeasure_natFunReal`, `standardBorelSpace_sigma_finFunReal`,
   `exists_measurableEquiv_probabilityMeasure_unitInterval_subset`: concrete infinite-dimensional
   standard Borel witnesses.
+
+## References
+
+* Julian Gerstenberg, *Exchangeable Laws in Borel Data Structures*, arXiv:2208.10667 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

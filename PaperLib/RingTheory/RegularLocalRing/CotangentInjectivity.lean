@@ -81,7 +81,7 @@ theorem mapCotangent_injective_iff {A R S : Type*} [CommRing A] [CommRing R] [Is
     obtain ⟨x, rfl⟩ := (maximalIdeal R).toCotangent_surjective v
     rw [Ideal.mapCotangent_toCotangent, Ideal.toCotangent_eq_zero] at hv
     rw [Ideal.toCotangent_eq_zero]
-    exact hpre x.1 x.2 hv
+    exact hpre x.val x.property hv
 
 private lemma exists_mem_maximalIdeal_notMem_sq_of_spanFinrank_pos {R : Type*} [CommRing R]
     [IsLocalRing R] [IsNoetherianRing R] (hpos : 0 < (maximalIdeal R).spanFinrank) :
@@ -90,7 +90,7 @@ private lemma exists_mem_maximalIdeal_notMem_sq_of_spanFinrank_pos {R : Type*} [
     have hbot : maximalIdeal R = ⊥ := isField_iff_maximalIdeal_eq.mp hf
     rw [hbot, Submodule.spanFinrank_bot] at hpos
     exact lt_irrefl 0 hpos
-  exact IsConcreteLE.not_le_iff_exists.mp
+  exact not_le_iff_exists_mem_notMem.mp
     ((IsLocalRing.maximalIdeal_sq_lt_maximalIdeal R).mpr hnotfield).not_ge
 
 private lemma isLocalHom_quotientMap {R S : Type*} [CommRing R]
@@ -310,7 +310,7 @@ private lemma surjective_residueField_localRingHom {k A C : Type*} [Field k]
   let fLoc : R →+* S := Localization.localRingHom mA mC f.toRingHom hcomap
   obtain ⟨s, rfl⟩ := IsLocalRing.residue_surjective z
   obtain ⟨c, u, rfl⟩ := IsLocalization.exists_mk'_eq mC.primeCompl s
-  have hpu : p u ≠ 0 := u.2
+  have hpu : p u ≠ 0 := u.property
   let t : k := p c * (p u)⁻¹
   refine ⟨IsLocalRing.residue R (algebraMap A R (algebraMap k A t)), ?_⟩
   rw [IsLocalRing.ResidueField.map_residue]
@@ -357,7 +357,7 @@ private lemma preimage_maximalIdeal_sq_localRingHom {k A C : Type*} [Field k]
   have hfa_sq : f a ∈ mC ^ 2 := by
     rw [Localization.localRingHom_mk'] at hfx
     have hfu_mem : f u ∈ mC.primeCompl :=
-      Localization.le_comap_primeCompl_iff.mpr hcomap.ge u.2
+      Localization.le_comap_primeCompl_iff.mpr hcomap.ge u.property
     have hmul_mem : algebraMap C S (f a) ∈ IsLocalRing.maximalIdeal S ^ 2 := by
       have hmk : IsLocalization.mk' S (f a) (⟨f u, hfu_mem⟩ : mC.primeCompl) *
           algebraMap C S (f u) = algebraMap C S (f a) :=
@@ -447,12 +447,12 @@ private noncomputable def cotangentFunctionalDerivation {k A M_A : Type*} [Field
       change mA.toCotangent _ = 0
       rw [Ideal.toCotangent_eq_zero]
       have heq : ((⟨x * y - algebraMap k A (q (x * y)), hsub_mem (x * y)⟩ -
-          (q x • uy + q y • ux) : mA) : A) = ux.1 * uy.1 := by
-        change x * y - algebraMap k A (q (x * y)) - (q x • uy.1 + q y • ux.1) = ux.1 * uy.1
+          (q x • uy + q y • ux) : mA) : A) = ux.val * uy.val := by
+        change x * y - algebraMap k A (q (x * y)) - (q x • uy.val + q y • ux.val) = ux.val * uy.val
         simp only [Algebra.smul_def, map_mul, ux, uy]
         ring
       rw [heq, pow_two]
-      exact Ideal.mul_mem_mul ux.2 uy.2
+      exact Ideal.mul_mem_mul ux.property uy.property
     have hcot_eq : toCotK ⟨x * y - algebraMap k A (q (x * y)), hsub_mem (x * y)⟩ =
         q x • toCotK uy + q y • toCotK ux := by
       rw [← sub_eq_zero, ← map_smul, ← map_smul, ← map_add, ← map_sub]

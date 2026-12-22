@@ -45,6 +45,12 @@ identities linking fractional and integral ratios.
   identities.
 * `EuclideanGeometry.segmentRatio_witness_sbtw`,
   `EuclideanGeometry.segmentRatio_witness_external`: concrete two-dimensional witnesses.
+
+## References
+
+* Mathew Miltonhardy, *The One-Seventh Area Triangle in the Complex Plane: Proving the
+  Proportionality Using Features of the Complex Number System*, arXiv:2510.15918 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -460,10 +466,10 @@ $\{\lambda \in \mathbb{R} \mid \lambda \ne -1\}$ via $x \mapsto (x - x_A) / (x_B
 $x_A \ne x_B$. -/
 theorem segmentFractionalRatio_bijective_real {xA xB : ℝ} (hxAB : xA ≠ xB) :
     Function.Bijective (fun x : {x : ℝ // x ≠ xB} ↦
-      (⟨(x.1 - xA) / (xB - x.1), by
+      (⟨(x.val - xA) / (xB - x.val), by
         intro h
-        have hx : xB - x.1 ≠ 0 := sub_ne_zero.mpr x.2.symm
-        have heq : x.1 - xA = -(xB - x.1) := by
+        have hx : xB - x.val ≠ 0 := sub_ne_zero.mpr x.property.symm
+        have heq : x.val - xA = -(xB - x.val) := by
           simpa using (div_eq_iff hx).mp h
         exact hxAB (by linarith)⟩ : {lam : ℝ // lam ≠ -1})) := by
   constructor

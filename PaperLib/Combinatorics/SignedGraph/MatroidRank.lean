@@ -30,6 +30,11 @@ of a loopless-links signed bidirected graph `SignedBidirectedGraph V E` under st
 2. **Signed circuits, balanced circles, and handcuffs**: `signedMatroid_isCircuit_iff`,
    `biasMatroid_isCircuit_iff`, `isSignedCircuit_iff_isBalancedCircle_or_isHandcuff`, and
    `signedMatroid_dep_iff_exists_isSignedCircuit`.
+
+## References
+
+* Eleon Bach, Matthias Beck, Sophie Rehberg, *Acyclotopes and Tocyclotopes*, arXiv:2409.15227
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,14 +68,14 @@ private lemma mem_figureVertexSet_iff {V E : Type*} (Γ : SignedBidirectedGraph 
 private lemma biasMatroid_indep_eq {V E : Type*} [DecidableEq V] (Γ : SignedBidirectedGraph V E)
     (τ : E → Bool) (F : Set E) :
     (Γ.biasMatroid τ).Indep F ↔
-      LinearIndependent ℚ (fun e : F ↦ fun v : V ↦ (Γ.incidenceCol τ e.1 v : ℚ)) :=
+      LinearIndependent ℚ (fun e : F ↦ fun v : V ↦ (Γ.incidenceCol τ e.val v : ℚ)) :=
   (Matroid.vectorMatroid_indep_iff (K := ℚ) (v := fun e v ↦ (Γ.incidenceCol τ e v : ℚ))
     (E := Set.univ) (I := F)).trans (and_iff_right (Set.subset_univ F))
 
 private lemma signedMatroid_indep_eq {V E : Type*} [DecidableEq V] (Γ : SignedBidirectedGraph V E)
     (F : Set E) :
     Γ.signedMatroid.Indep F ↔
-      LinearIndependent ℚ (fun e : F ↦ fun v : V ↦ (Γ.incidenceCol (fun _ ↦ true) e.1 v : ℚ)) :=
+      LinearIndependent ℚ (fun e : F ↦ fun v : V ↦ (Γ.incidenceCol (fun _ ↦ true) e.val v : ℚ)) :=
   biasMatroid_indep_eq Γ (fun _ ↦ true) F
 
 private def mapEdgeSpec {V₁ V₂ : Type*} (fV : V₁ → V₂) :
@@ -98,25 +103,25 @@ private lemma mapEdgeSpec_isIncident_iff {V₁ V₂ : Type*} {fV : V₁ → V₂
 
 private lemma induceComponent_mapEdgeSpec {V E : Type*} (Γ : SignedBidirectedGraph V E)
     (K : Γ.toLinkGraph.ConnectedComponent) (e : Γ.compEdges K) :
-    mapEdgeSpec Subtype.val ((Γ.induceComponent K).edge e) = Γ.edge e.1 := by
-  change mapEdgeSpec Subtype.val (match h : Γ.edge e.1 with
-    | .posLink u v => .posLink ⟨u, e.2 u (by rw [h]; exact Or.inl rfl)⟩
-        ⟨v, e.2 v (by rw [h]; exact Or.inr rfl)⟩
-    | .negLink u v => .negLink ⟨u, e.2 u (by rw [h]; exact Or.inl rfl)⟩
-        ⟨v, e.2 v (by rw [h]; exact Or.inr rfl)⟩
-    | .negLoop v => .negLoop ⟨v, e.2 v (by rw [h]; rfl)⟩
-    | .halfedge v => .halfedge ⟨v, e.2 v (by rw [h]; rfl)⟩) = Γ.edge e.1
+    mapEdgeSpec Subtype.val ((Γ.induceComponent K).edge e) = Γ.edge e.val := by
+  change mapEdgeSpec Subtype.val (match h : Γ.edge e.val with
+    | .posLink u v => .posLink ⟨u, e.property u (by rw [h]; exact Or.inl rfl)⟩
+        ⟨v, e.property v (by rw [h]; exact Or.inr rfl)⟩
+    | .negLink u v => .negLink ⟨u, e.property u (by rw [h]; exact Or.inl rfl)⟩
+        ⟨v, e.property v (by rw [h]; exact Or.inr rfl)⟩
+    | .negLoop v => .negLoop ⟨v, e.property v (by rw [h]; rfl)⟩
+    | .halfedge v => .halfedge ⟨v, e.property v (by rw [h]; rfl)⟩) = Γ.edge e.val
   split <;> rename_i h <;> simp [mapEdgeSpec, h]
 
 private lemma restrictEdges_mapEdgeSpec {V E : Type*} (Γ : SignedBidirectedGraph V E)
-    (F : Set E) (e : F) : mapEdgeSpec id ((Γ.restrictEdges F).edge e) = Γ.edge e.1 := by
-  rw [restrictEdges_edge]; cases Γ.edge e.1 <;> rfl
+    (F : Set E) (e : F) : mapEdgeSpec id ((Γ.restrictEdges F).edge e) = Γ.edge e.val := by
+  rw [restrictEdges_edge]; cases Γ.edge e.val <;> rfl
 
 private lemma induceComponent_restrictEdges_mapEdgeSpec {V E : Type*}
     (Γ : SignedBidirectedGraph V E) (F : Set E)
     (K : (Γ.restrictEdges F).toLinkGraph.ConnectedComponent) (e : (Γ.restrictEdges F).compEdges K) :
-    mapEdgeSpec Subtype.val (((Γ.restrictEdges F).induceComponent K).edge e) = Γ.edge e.1.1 :=
-  (induceComponent_mapEdgeSpec _ K e).trans (restrictEdges_edge Γ F e.1)
+    mapEdgeSpec Subtype.val (((Γ.restrictEdges F).induceComponent K).edge e) = Γ.edge e.val.val :=
+  (induceComponent_mapEdgeSpec _ K e).trans (restrictEdges_edge Γ F e.val)
 
 private lemma isIncident_of_toLinkGraph_isLink {V E : Type*} (Γ : SignedBidirectedGraph V E)
     {e : E} {x y : V} (h : Γ.toLinkGraph.IsLink e x y) :
@@ -294,7 +299,7 @@ private lemma isSignedPseudoForest_of_mapEdgeSpec {V₁ V₂ E₁ E₂ : Type*}
   rw [isSignedPseudoForest_def] at hPF ⊢; intro K₁; obtain ⟨v₀, hv₀⟩ := K₁.property.nonempty
   let K₂ := Γ₂.toLinkGraph.connectedComponentOf (fV v₀) (Set.mem_univ _)
   let hl := fun e x y (h : Γ₁.toLinkGraph.IsLink e x y) ↦ mapEdgeSpec_isLink_imp hedge h
-  have hVmap : ∀ x ∈ V(K₁.1), fV x ∈ V(K₂.1) := fun x hx ↦ by
+  have hVmap : ∀ x ∈ V(K₁.val), fV x ∈ V(K₂.val) := fun x hx ↦ by
     rw [Graph.mem_vertexSet_connectedComponentOf_iff (Set.mem_univ _)]
     obtain ⟨_, ⟨p⟩⟩ := Graph.reachable_def.mp (K₁.property.connected.reachable hv₀ hx)
     exact (mapWalk fV fE hl (p.mapLe K₁.property.le)).reachable (Set.mem_univ _)
@@ -303,15 +308,15 @@ private lemma isSignedPseudoForest_of_mapEdgeSpec {V₁ V₂ E₁ E₂ : Type*}
     have hi : (mapEdgeSpec fV (Γ₁.edge e)).incVertex = fV (Γ₁.edge e).incVertex := by
       cases Γ₁.edge e <;> rfl
     rw [← hedge e, hi]; exact hVmap _ he
-  let gV : V(K₁.1) → V(K₂.1) := fun x ↦ ⟨fV x.1, hVmap x.1 x.2⟩
-  let gE : Γ₁.compEdges K₁ → Γ₂.compEdges K₂ := fun e ↦ ⟨fE e.1, hEmap e.1 e.2⟩
+  let gV : V(K₁.val) → V(K₂.val) := fun x ↦ ⟨fV x.val, hVmap x.val x.property⟩
+  let gE : Γ₁.compEdges K₁ → Γ₂.compEdges K₂ := fun e ↦ ⟨fE e.val, hEmap e.val e.property⟩
   have hgV : Injective gV := fun _ _ h ↦ Subtype.ext (hfV (congrArg Subtype.val h))
   have hgE : Injective gE := fun _ _ h ↦ Subtype.ext (hfE (congrArg Subtype.val h))
   have hg_edge : ∀ e, mapEdgeSpec gV ((Γ₁.induceComponent K₁).edge e) =
       (Γ₂.induceComponent K₂).edge (gE e) := fun e ↦ mapEdgeSpec_inj Subtype.val_injective (by
     have hm : ∀ s, mapEdgeSpec Subtype.val (mapEdgeSpec gV s) =
         mapEdgeSpec fV (mapEdgeSpec Subtype.val s) := fun s ↦ by cases s <;> rfl
-    rw [hm, induceComponent_mapEdgeSpec, hedge e.1, ← induceComponent_mapEdgeSpec Γ₂ K₂ (gE e)])
+    rw [hm, induceComponent_mapEdgeSpec, hedge e.val, ← induceComponent_mapEdgeSpec Γ₂ K₂ (gE e)])
   have hfor_nl : (Γ₂.induceComponent K₂).toLinkGraph.IsForest →
       {e | ((Γ₂.induceComponent K₂).edge e).isLink = false}.Subsingleton → _ :=
     fun hfor hsub ↦ component_pseudoForest_of_cases Γ₁ K₁ (.inl ⟨mapEdgeSpec_isForest_of hgV hgE
@@ -353,7 +358,7 @@ private lemma isSignedPseudoForest_restrictEdges_mono {V E : Type*}
     (hPF : (Γ.restrictEdges F₂).IsSignedPseudoForest) :
     (Γ.restrictEdges F₁).IsSignedPseudoForest :=
   isSignedPseudoForest_of_mapEdgeSpec injective_id (Set.inclusion_injective hsub)
-    (fun e ↦ by rw [restrictEdges_edge, restrictEdges_edge]; cases Γ.edge e.1 <;> rfl) hPF
+    (fun e ↦ by rw [restrictEdges_edge, restrictEdges_edge]; cases Γ.edge e.val <;> rfl) hPF
 
 private lemma incidenceCol_eq_of_mapEdgeSpec {V₁ V₂ E₁ E₂ : Type*} [DecidableEq V₁] [DecidableEq V₂]
     {Γ₁ : SignedBidirectedGraph V₁ E₁} {Γ₂ : SignedBidirectedGraph V₂ E₂}
@@ -380,14 +385,14 @@ private lemma isIncident_iff_mem_edgeVerts {V E : Type*} [DecidableEq V]
 private lemma linearIndependent_of_isSignedPseudoForest_finset {V E : Type*} [DecidableEq V]
     (Γ : SignedBidirectedGraph V E) [IsLooplessLinks Γ] (τ : E → Bool) (F₀ : Finset E)
     (hPF : (Γ.restrictEdges (F₀ : Set E)).IsSignedPseudoForest) :
-    LinearIndependent ℚ (fun e : F₀ ↦ fun v : V ↦ (Γ.incidenceCol τ e.1 v : ℚ)) ∧
-      LinearIndependent ℝ (fun e : F₀ ↦ fun v : V ↦ (Γ.incidenceCol τ e.1 v : ℝ)) := by
+    LinearIndependent ℚ (fun e : F₀ ↦ fun v : V ↦ (Γ.incidenceCol τ e.val v : ℚ)) ∧
+      LinearIndependent ℝ (fun e : F₀ ↦ fun v : V ↦ (Γ.incidenceCol τ e.val v : ℝ)) := by
   classical
   let V₀ : Finset V := F₀.biUnion (edgeVerts Γ)
-  have hv : ∀ (e : F₀) v, (Γ.edge e.1).IsIncident v → v ∈ V₀ := fun e v h ↦
-    Finset.mem_biUnion.mpr ⟨e.1, e.2, (isIncident_iff_mem_edgeVerts Γ e.1 v).mp h⟩
+  have hv : ∀ (e : F₀) v, (Γ.edge e.val).IsIncident v → v ∈ V₀ := fun e v h ↦
+    Finset.mem_biUnion.mpr ⟨e.val, e.property, (isIncident_iff_mem_edgeVerts Γ e.val v).mp h⟩
   let Γ₀ : SignedBidirectedGraph ↥(V₀ : Set V) ↥(F₀ : Set E) :=
-    { edge := fun e ↦ match h : Γ.edge e.1 with
+    { edge := fun e ↦ match h : Γ.edge e.val with
         | .posLink u v => .posLink ⟨u, hv e u (by rw [h]; exact .inl rfl)⟩
             ⟨v, hv e v (by rw [h]; exact .inr rfl)⟩
         | .negLink u v => .negLink ⟨u, hv e u (by rw [h]; exact .inl rfl)⟩
@@ -404,28 +409,28 @@ private lemma linearIndependent_of_isSignedPseudoForest_finset {V E : Type*} [De
       Γ.ne_of_negLink hm.symm (congrArg Subtype.val heq)]⟩
   have hres := Γ₀.pseudoForest_minorGcd_natAbs Finset.univ
     (isSignedPseudoForest_of_mapEdgeSpec Subtype.val_injective Subtype.val_injective
-      (fun e ↦ by rw [restrictEdges_edge]; exact hedge₀ e.1) hPF) (fun e ↦ τ e.1)
+      (fun e ↦ by rw [restrictEdges_edge]; exact hedge₀ e.val) hPF) (fun e ↦ τ e.val)
   have hcol : ∀ (e : ↥(F₀ : Set E)) (v : ↥(V₀ : Set V)),
-      Γ₀.incidenceCol (fun x ↦ τ x.1) e v = Γ.incidenceCol τ e.1 v.1 := fun e v ↦
+      Γ₀.incidenceCol (fun x ↦ τ x.val) e v = Γ.incidenceCol τ e.val v.val := fun e v ↦
     incidenceCol_eq_of_mapEdgeSpec Subtype.val_injective
       ((hedge₀ e).trans (restrictEdges_edge Γ (F₀ : Set E) e)) rfl v
   let eU : ↥(F₀ : Set E) ≃ ↥((Finset.univ : Finset ↥(F₀ : Set E)) : Set ↥(F₀ : Set E)) :=
     ⟨fun x ↦ ⟨x, by simp⟩, Subtype.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
-  exact ⟨(show LinearIndependent ℚ (fun e : F₀ ↦ fun v : V₀ ↦ (Γ.incidenceCol τ e.1 v.1 : ℚ))
+  exact ⟨(show LinearIndependent ℚ (fun e : F₀ ↦ fun v : V₀ ↦ (Γ.incidenceCol τ e.val v.val : ℚ))
       from by convert hres.2.1.comp eU eU.injective using 1; ext e v
               exact congrArg Int.cast (hcol e v).symm).of_comp (LinearMap.funLeft ℚ ℚ Subtype.val),
-    (show LinearIndependent ℝ (fun e : F₀ ↦ fun v : V₀ ↦ (Γ.incidenceCol τ e.1 v.1 : ℝ))
+    (show LinearIndependent ℝ (fun e : F₀ ↦ fun v : V₀ ↦ (Γ.incidenceCol τ e.val v.val : ℝ))
       from by convert hres.2.2.comp eU eU.injective using 1; ext e v
               exact congrArg Int.cast (hcol e v).symm).of_comp (LinearMap.funLeft ℝ ℝ Subtype.val)⟩
 
 private lemma not_linearIndependent_of_support_card_lt {V E : Type*} [DecidableEq V]
     (Γ : SignedBidirectedGraph V E) (τ : E → Bool) (s : Finset E) (V₀ : Finset V)
     (hsupp : ∀ e ∈ s, ∀ v : V, (Γ.edge e).IsIncident v → v ∈ V₀) (hcard : V₀.card < s.card) :
-    ¬ LinearIndependent ℚ (fun e : s ↦ fun v : V ↦ (Γ.incidenceCol τ e.1 v : ℚ)) := by
+    ¬ LinearIndependent ℚ (fun e : s ↦ fun v : V ↦ (Γ.incidenceCol τ e.val v : ℚ)) := by
   classical
   intro hli
   let f : (s → ℚ) →ₗ[ℚ] (V₀ → ℚ) :=
-    { toFun := fun c v ↦ ∑ e : s, c e * (Γ.incidenceCol τ e.1 v.1 : ℚ)
+    { toFun := fun c v ↦ ∑ e : s, c e * (Γ.incidenceCol τ e.val v.val : ℚ)
       map_add' := fun _ _ ↦ by ext v; simp [add_mul, Finset.sum_add_distrib]
       map_smul' := fun _ _ ↦ by ext v; simp [Finset.mul_sum, mul_assoc] }
   obtain ⟨c, hc_ne, hfc⟩ : ∃ c : s → ℚ, c ≠ 0 ∧ f c = 0 := by
@@ -434,12 +439,12 @@ private lemma not_linearIndependent_of_support_card_lt {V E : Type*} [DecidableE
       rw [Module.finrank_pi, Module.finrank_pi, Fintype.card_coe, Fintype.card_coe]; exact hcard
     exact absurd (LinearMap.finrank_le_finrank_of_injective ((injective_iff_map_eq_zero f).mpr
       fun c hc ↦ by_contra fun hne ↦ hn c hne hc)) (not_le_of_gt hlt)
-  have hsum : ∑ e ∈ s.attach, c e • (fun v : V ↦ (Γ.incidenceCol τ e.1 v : ℚ)) = 0 := by
+  have hsum : ∑ e ∈ s.attach, c e • (fun v : V ↦ (Γ.incidenceCol τ e.val v : ℚ)) = 0 := by
     ext v; simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
     by_cases hv : v ∈ V₀
     · simpa [f] using congrFun hfc ⟨v, hv⟩
     · exact Finset.sum_eq_zero fun e _ ↦ by
-        simp [Γ.incidenceCol_eq_zero_of_not_isIncident τ fun hi ↦ hv (hsupp e.1 e.2 v hi)]
+        simp [Γ.incidenceCol_eq_zero_of_not_isIncident τ fun hi ↦ hv (hsupp e.val e.property v hi)]
   exact hc_ne (funext fun e ↦
     (linearIndependent_iff'.mp hli) Finset.univ c (by simpa using hsum) e (Finset.mem_univ e))
 
@@ -484,10 +489,10 @@ private lemma exists_trail_posFlow {V E : Type*} [DecidableEq V] [DecidableEq E]
 private lemma not_linearIndependent_of_isBalancedCircle {V E : Type*} [DecidableEq V]
     (Γ : SignedBidirectedGraph V E) [IsLooplessLinks Γ] (τ : E → Bool) {C : Set E}
     (hC : Γ.IsBalancedCircle C) :
-    ¬ LinearIndependent ℚ (fun e : C ↦ fun v : V ↦ (Γ.incidenceCol τ e.1 v : ℚ)) := by
+    ¬ LinearIndependent ℚ (fun e : C ↦ fun v : V ↦ (Γ.incidenceCol τ e.val v : ℚ)) := by
   classical
   have hbal_C : (Γ.restrictEdges C).IsBalanced := by
-    have hlink : ∀ e : C, (Γ.edge e.1).isLink = true := fun ⟨e, he⟩ ↦ by
+    have hlink : ∀ e : C, (Γ.edge e.val).isLink = true := fun ⟨e, he⟩ ↦ by
       have hl := hC.1.subset_edgeSet he; rwa [edgeSet_toLinkGraph, Set.mem_ofPred_eq] at hl
     rw [isBalanced_def]
     refine ⟨fun ⟨e, hed⟩ ↦ Bool.noConfusion ((hlink e).symm.trans (isLink_false_of_isHalfedge hed)),
@@ -506,13 +511,13 @@ private lemma not_linearIndependent_of_isBalancedCircle {V E : Type*} [Decidable
   obtain ⟨e₀, he₀⟩ := List.exists_mem_of_ne_nil p.edges (by simp [hp.not_nil])
   have hnot_indep' : ¬ (Γ'.biasMatroid (fun _ ↦ true)).Indep C := fun hind ↦ by
     rw [biasMatroid_indep_eq, linearIndependent_iff'] at hind
-    have hsum' : ∑ e ∈ p.edges.toFinset.subtype (· ∈ C), c e.1 •
-        (fun v : V ↦ (Γ'.incidenceCol (fun _ ↦ true) e.1 v : ℚ)) = 0 := by
+    have hsum' : ∑ e ∈ p.edges.toFinset.subtype (· ∈ C), c e.val •
+        (fun v : V ↦ (Γ'.incidenceCol (fun _ ↦ true) e.val v : ℚ)) = 0 := by
       convert hsum using 1
-      exact Finset.sum_bij (fun e _ ↦ e.1) (fun _ he ↦ by simpa using he)
+      exact Finset.sum_bij (fun e _ ↦ e.val) (fun _ he ↦ by simpa using he)
         (fun _ _ _ _ h ↦ Subtype.ext h) (fun b hb ↦ ⟨⟨b, hpeq ▸ by simpa using hb⟩,
           by simpa using hb, rfl⟩) (fun _ _ ↦ rfl)
-    exact hc_ne e₀ he₀ (hind (p.edges.toFinset.subtype (· ∈ C)) (fun e ↦ c e.1) hsum'
+    exact hc_ne e₀ he₀ (hind (p.edges.toFinset.subtype (· ∈ C)) (fun e ↦ c e.val) hsum'
       ⟨e₀, hpeq ▸ he₀⟩ (by simpa [hpeq] using he₀))
   rw [biasMatroid_switchVertices, biasMatroid_eq_signedMatroid,
     ← biasMatroid_eq_signedMatroid Γ τ] at hnot_indep'
@@ -819,7 +824,7 @@ private lemma figureVertexSet_ncard_eq_of_isUnbalancedFigure {V E : Type*}
 private lemma not_linearIndependent_of_isHandcuff {V E : Type*} [DecidableEq V]
     (Γ : SignedBidirectedGraph V E) (τ : E → Bool) {C : Set E}
     (hC : Γ.IsHandcuff C) :
-    ¬ LinearIndependent ℚ (fun e : C ↦ fun v : V ↦ (Γ.incidenceCol τ e.1 v : ℚ)) := by
+    ¬ LinearIndependent ℚ (fun e : C ↦ fun v : V ↦ (Γ.incidenceCol τ e.val v : ℚ)) := by
   classical
   obtain ⟨F₁, F₂, u, v, p, hF₁, hF₂, hdisj, hu, hv, _, hp, hdisj_p, _, hCeq⟩ := hC
   obtain ⟨hF₁f, hV₁f, hc₁⟩ := figureVertexSet_ncard_eq_of_isUnbalancedFigure Γ hF₁
@@ -876,7 +881,7 @@ private lemma not_linearIndependent_of_isHandcuff {V E : Type*} [DecidableEq V]
           (Nat.add_le_add_right (Finset.card_union_le V₁ V₂) VP.card)
       omega
   exact fun hli ↦ not_linearIndependent_of_support_card_lt Γ τ s V₀ hsupp hVcard
-    (hli.comp (fun x : s ↦ (⟨x.1, hs_sub x.2⟩ : C))
+    (hli.comp (fun x : s ↦ (⟨x.val, hs_sub x.property⟩ : C))
       fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : C → E) h))
 
 private lemma mapEdgeSpec_isIncident_exists {V₁ V₂ : Type*} {fV : V₁ → V₂}
@@ -938,7 +943,7 @@ private lemma mapEdgeSpec_isHandcuff {V₁ V₂ E₁ E₂ : Type*}
 private lemma isSignedPseudoForest_sdiff_mem_of_isBalancedCircle {V E : Type*}
     {Γ : SignedBidirectedGraph V E} {B : Set E} (hB : Γ.IsBalancedCircle B) {e : E} (he : e ∈ B) :
     (Γ.restrictEdges (B \ {e})).IsSignedPseudoForest := by
-  intro K; let ΓD := Γ.restrictEdges (B \ {e}); let gE : ΓD.compEdges K → E := fun f ↦ f.1.1
+  intro K; let ΓD := Γ.restrictEdges (B \ {e}); let gE : ΓD.compEdges K → E := fun f ↦ f.val.val
   have hgE : Function.Injective gE := Subtype.val_injective.comp Subtype.val_injective
   have hedge := induceComponent_restrictEdges_mapEdgeSpec Γ (B \ {e}) K
   refine component_pseudoForest_of_cases ΓD K (.inl ⟨Graph.isForest_def.mpr fun u p hp ↦ ?_,
@@ -946,9 +951,10 @@ private lemma isSignedPseudoForest_sdiff_mem_of_isBalancedCircle {V E : Type*}
   · have hC := mapEdgeSpec_isCircle Subtype.val_injective hgE hedge
       (Graph.isCircle_iff_exists_isCycle.mpr ⟨u, Set.mem_univ _, p, hp, rfl⟩)
     obtain ⟨f, _, hfe⟩ := (show e ∈ gE '' {f | f ∈ p.edges} from
-      (hC.eq_of_subset hB.1 (by rintro _ ⟨f, _, rfl⟩; exact f.1.2.1)).symm ▸ he)
-    exact f.1.2.2 hfe
-  · have hl := hB.1.subset_edgeSet f₁.1.2.1; rw [edgeSet_toLinkGraph, Set.mem_ofPred_eq] at hl
+      (hC.eq_of_subset hB.1 (by rintro _ ⟨f, _, rfl⟩; exact f.val.property.1)).symm ▸ he)
+    exact f.val.property.2 hfe
+  · have hl := hB.1.subset_edgeSet f₁.val.property.1; rw [edgeSet_toLinkGraph, Set.mem_ofPred_eq]
+      at hl
     have hfl := (mapEdgeSpec_flags Subtype.val ((ΓD.induceComponent K).edge f₁)).2.2.1
     rw [hedge f₁, hl] at hfl
     exact absurd (hfl.trans (hf₁ : ((ΓD.induceComponent K).edge f₁).isLink = false))
@@ -972,12 +978,12 @@ private lemma isSignedPseudoForest_component_of_subset_figure_union {V E : Type*
     (hsub : (Γ.figureVertexSet F₀ ∩ Γ.figureVertexSet R).Subsingleton)
     (hR_link : ∀ f ∈ R, (Γ.edge f).isLink = true)
     (hR_noCirc : ∀ B, Γ.toLinkGraph.IsCircle B → ¬ B ⊆ R)
-    (hK_sub : ∀ e : (Γ.restrictEdges D).compEdges K, e.1.1 ∈ F₀ ∪ R) :
+    (hK_sub : ∀ e : (Γ.restrictEdges D).compEdges K, e.val.val ∈ F₀ ∪ R) :
     ((Γ.restrictEdges D).induceComponent K).IsSignedTree ∨
       ((Γ.restrictEdges D).induceComponent K).IsHalfedgeTree ∨
       ((Γ.restrictEdges D).induceComponent K).IsLoopTree ∨
       ((Γ.restrictEdges D).induceComponent K).IsSignedPseudoTree := by
-  let ΓD := Γ.restrictEdges D; let gE : ΓD.compEdges K → E := fun e ↦ e.1.1
+  let ΓD := Γ.restrictEdges D; let gE : ΓD.compEdges K → E := fun e ↦ e.val.val
   have hgE : Function.Injective gE := Subtype.val_injective.comp Subtype.val_injective
   have hedge := induceComponent_restrictEdges_mapEdgeSpec Γ D K
   have hB_sub : ∀ {B}, (ΓD.induceComponent K).toLinkGraph.IsCircle B → gE '' B ⊆ F₀ := fun hB ↦ by
@@ -1148,8 +1154,8 @@ private lemma isSignedPseudoForest_sdiff_mem_of_isHandcuff {V E : Type*}
     let ΓD := Γ.restrictEdges ((F₁ ∪ F₂ ∪ {f | f ∈ p.edges}) \ {e})
     have hcomp_in : ∀ {B₁ B₂ : Set E}, (F₁ ∪ F₂ ∪ {f | f ∈ p.edges}) \ {e} ⊆ B₁ ∪ B₂ →
         Disjoint (Γ.figureVertexSet B₁) (Γ.figureVertexSet B₂) → ∀ K (v₀ : V),
-        v₀ ∈ V(K.1) → v₀ ∉ Γ.figureVertexSet B₂ → ∀ f : ΓD.compEdges K, f.1.1 ∈ B₁ :=
-      fun hB hdj K v₀ hv₀ hnot f ↦ (hB f.1.2).resolve_right fun h2 ↦ hnot <| by
+        v₀ ∈ V(K.val) → v₀ ∉ Γ.figureVertexSet B₂ → ∀ f : ΓD.compEdges K, f.val.val ∈ B₁ :=
+      fun hB hdj K v₀ hv₀ hnot f ↦ (hB f.val.property).resolve_right fun h2 ↦ hnot <| by
         have hstay : ∀ {a b : V}, ΓD.toLinkGraph.Walk a b →
             a ∈ Γ.figureVertexSet _ → b ∈ Γ.figureVertexSet _ := fun w ha ↦ by
           induction w with
@@ -1157,17 +1163,17 @@ private lemma isSignedPseudoForest_sdiff_mem_of_isHandcuff {V E : Type*}
           | @cons a c _ g hg _ ih =>
             apply ih; have hgi := isIncident_of_toLinkGraph_isLink Γ
               ((Γ.toLinkGraph_restrictEdges_isLink _ g a c).mp hg)
-            exact (hB g.2).elim
-              (fun h1 ↦ absurd ⟨g.1, h1, hgi.1⟩ (Set.disjoint_left.mp hdj.symm ha))
-              (fun h2 ↦ ⟨g.1, h2, hgi.2⟩)
+            exact (hB g.property).elim
+              (fun h1 ↦ absurd ⟨g.val, h1, hgi.1⟩ (Set.disjoint_left.mp hdj.symm ha))
+              (fun h2 ↦ ⟨g.val, h2, hgi.2⟩)
         obtain ⟨_, ⟨w⟩⟩ := Graph.reachable_def.mp (K.property.connected.reachable
-          ((ΓD.mem_compEdges_iff_incVertex_mem K f.1).mp f.2) hv₀)
-        exact hstay (w.mapLe K.property.le) ⟨f.1.1, h2, (Γ.edge f.1.1).incVertex_isIncident⟩
+          ((ΓD.mem_compEdges_iff_incVertex_mem K f.val).mp f.property) hv₀)
+        exact hstay (w.mapLe K.property.le) ⟨f.val.val, h2, (Γ.edge f.val.val).incVertex_isIncident⟩
     intro K; obtain ⟨v₀, hv₀⟩ := K.property.nonempty
     have hside : ∀ {G' : Set E} {a' b' : V} (q' : Γ.toLinkGraph.Walk a' b'),
         Γ.IsUnbalancedFigure G' → q'.IsPath →
         (∀ w ∈ q'.support, w ≠ a' → w ∉ Γ.figureVertexSet G') →
-        (∀ f : ΓD.compEdges K, f.1.1 ∈ G' ∪ {f | f ∈ q'.edges}) →
+        (∀ f : ΓD.compEdges K, f.val.val ∈ G' ∪ {f | f ∈ q'.edges}) →
         ((ΓD.induceComponent K).IsSignedTree ∨ (ΓD.induceComponent K).IsHalfedgeTree ∨
           (ΓD.induceComponent K).IsLoopTree ∨ (ΓD.induceComponent K).IsSignedPseudoTree) :=
       fun {G' a' b'} q' hG' hq' hno' hsub ↦
@@ -1203,7 +1209,7 @@ private lemma exists_isBalancedCircle_or_isHandcuff_of_not_isSignedPseudoForest 
   let ΓF := Γ.restrictEdges F; rw [isSignedPseudoForest_def] at hnot; push Not at hnot
   obtain ⟨K, hnotT, hnotH, hnotL, hnotP⟩ := hnot
   let ΓK := ΓF.induceComponent K; have hconn := ΓF.induceComponent_toLinkGraph_connected K
-  let gE : ΓF.compEdges K → E := fun e ↦ e.1.1
+  let gE : ΓF.compEdges K → E := fun e ↦ e.val.val
   have hgE : Function.Injective gE := fun _ _ h ↦ Subtype.ext (Subtype.ext h)
   have hedge := induceComponent_restrictEdges_mapEdgeSpec Γ F K
   have sub_nl : ∀ (e₁ : ΓF.compEdges K) {S : Set (ΓF.compEdges K)}, (ΓK.edge e₁).isLink = false →
@@ -1220,11 +1226,11 @@ private lemma exists_isBalancedCircle_or_isHandcuff_of_not_isSignedPseudoForest 
       ∃ C ⊆ F, Γ.IsBalancedCircle C ∨ Γ.IsHandcuff C := fun h1 h2 hdj hsb ha hb ↦ by
     obtain ⟨_, _, _, hp⟩ := exists_isHandcuff_of_two_unbalancedFigures ΓK h1 h2 hdj hsb ha hb
       (hconn.reachable (Set.mem_univ _) (Set.mem_univ _))
-    exact ⟨gE '' _, by rintro _ ⟨e, _, rfl⟩; exact e.1.2,
+    exact ⟨gE '' _, by rintro _ ⟨e, _, rfl⟩; exact e.val.property,
       .inr (mapEdgeSpec_isHandcuff Subtype.val_injective hgE hedge hp)⟩
   by_cases hbalB : ∃ B : Set (ΓF.compEdges K), ΓK.IsBalancedCircle B
   · obtain ⟨B, hB⟩ := hbalB
-    exact ⟨gE '' B, by rintro _ ⟨e, _, rfl⟩; exact e.1.2,
+    exact ⟨gE '' B, by rintro _ ⟨e, _, rfl⟩; exact e.val.property,
       .inl (mapEdgeSpec_isBalancedCircle Subtype.val_injective hgE hedge hB)⟩
   push Not at hbalB
   by_cases hfor : ΓK.toLinkGraph.IsForest
@@ -1282,14 +1288,14 @@ private lemma exists_isBalancedCircle_or_isHandcuff_of_not_isSignedPseudoForest 
 private lemma linearIndependent_of_isSignedPseudoForest_fin {V E : Type*} [DecidableEq V]
     (Γ : SignedBidirectedGraph V E) [IsLooplessLinks Γ] (τ : E → Bool) {F : Set E}
     (hPF : (Γ.restrictEdges F).IsSignedPseudoForest) (s : Finset F) :
-    LinearIndependent ℚ (fun e : s ↦ fun v : V ↦ (Γ.incidenceCol τ e.1.1 v : ℚ)) ∧
-      LinearIndependent ℝ (fun e : s ↦ fun v : V ↦ (Γ.incidenceCol τ e.1.1 v : ℝ)) := by
+    LinearIndependent ℚ (fun e : s ↦ fun v : V ↦ (Γ.incidenceCol τ e.val.val v : ℚ)) ∧
+      LinearIndependent ℝ (fun e : s ↦ fun v : V ↦ (Γ.incidenceCol τ e.val.val v : ℝ)) := by
   classical
   let s₀ : Finset E := s.image Subtype.val
   have hli := linearIndependent_of_isSignedPseudoForest_finset Γ τ s₀
     ((by simp [s₀] : (s₀ : Set E) = Subtype.val '' (s : Set F)) ▸
       isSignedPseudoForest_restrictEdges_mono (Subtype.coe_image_subset F s) hPF)
-  let f : s → s₀ := fun x ↦ ⟨x.1.1, Finset.mem_image_of_mem _ x.2⟩
+  let f : s → s₀ := fun x ↦ ⟨x.val.val, Finset.mem_image_of_mem _ x.property⟩
   have hf : Injective f :=
     fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (Subtype.val : s₀ → E) h))
   exact ⟨hli.1.comp f hf, hli.2.comp f hf⟩
@@ -1308,11 +1314,11 @@ theorem signedMatroid_indep_iff (Γ : SignedBidirectedGraph V E) [IsLooplessLink
     Γ.signedMatroid.Indep F ↔ (Γ.restrictEdges F).IsSignedPseudoForest := by
   refine ⟨fun hind ↦ by_contra fun hnot ↦ ?_,
     fun hPF ↦ (signedMatroid_indep_eq Γ F).mpr
-      (linearIndependent_iff_finset_linearIndependent.mpr fun s ↦
+      (linearIndependent_iff_linearIndepOn_finset.mpr fun s ↦
         (linearIndependent_of_isSignedPseudoForest_fin Γ (fun _ ↦ true) hPF s).1)⟩
   rw [signedMatroid_indep_eq] at hind
   obtain ⟨C, hCF, hC⟩ := exists_isBalancedCircle_or_isHandcuff_of_not_isSignedPseudoForest Γ hnot
-  have hliC := hind.comp (fun x : C ↦ (⟨x.1, hCF x.2⟩ : F))
+  have hliC := hind.comp (fun x : C ↦ (⟨x.val, hCF x.property⟩ : F))
     fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : F → E) h)
   exact hC.elim (fun hB ↦ not_linearIndependent_of_isBalancedCircle Γ (fun _ ↦ true) hB hliC)
     (fun hH ↦ not_linearIndependent_of_isHandcuff Γ (fun _ ↦ true) hH hliC)
@@ -1327,7 +1333,7 @@ theorem biasMatroid_indep_iff (Γ : SignedBidirectedGraph V E) [IsLooplessLinks 
 pseudo-forests. -/
 theorem linearIndependent_incidenceCol_rat_iff (Γ : SignedBidirectedGraph V E) [IsLooplessLinks Γ]
     (τ : E → Bool) (F : Set E) :
-    LinearIndependent ℚ (fun e : F ↦ fun v : V ↦ (Γ.incidenceCol τ e.1 v : ℚ)) ↔
+    LinearIndependent ℚ (fun e : F ↦ fun v : V ↦ (Γ.incidenceCol τ e.val v : ℚ)) ↔
       (Γ.restrictEdges F).IsSignedPseudoForest := by
   rw [← Γ.biasMatroid_indep_iff τ F, biasMatroid_indep_eq]
 
@@ -1335,13 +1341,13 @@ theorem linearIndependent_incidenceCol_rat_iff (Γ : SignedBidirectedGraph V E) 
 `Γ.signedMatroid`, equivalently `(Γ.restrictEdges F).IsSignedPseudoForest`. -/
 theorem linearIndependent_incidenceCol_real_iff (Γ : SignedBidirectedGraph V E)
     [IsLooplessLinks Γ] (τ : E → Bool) (F : Set E) :
-    LinearIndependent ℝ (fun e : F ↦ fun v : V ↦ (Γ.incidenceCol τ e.1 v : ℝ)) ↔
+    LinearIndependent ℝ (fun e : F ↦ fun v : V ↦ (Γ.incidenceCol τ e.val v : ℝ)) ↔
       (Γ.restrictEdges F).IsSignedPseudoForest := by
   refine ⟨fun hR ↦ (Γ.linearIndependent_incidenceCol_rat_iff τ F).mp ?_,
-    fun hPF ↦ linearIndependent_iff_finset_linearIndependent.mpr fun s ↦
+    fun hPF ↦ linearIndependent_iff_linearIndepOn_finset.mpr fun s ↦
       (linearIndependent_of_isSignedPseudoForest_fin Γ τ hPF s).2⟩
   rw [linearIndependent_iff'] at hR ⊢; intro s g hsum i hi
-  have hsumR : ∑ j ∈ s, (g j : ℝ) • (fun v : V ↦ (Γ.incidenceCol τ j.1 v : ℝ)) = 0 := by
+  have hsumR : ∑ j ∈ s, (g j : ℝ) • (fun v : V ↦ (Γ.incidenceCol τ j.val v : ℝ)) = 0 := by
     ext v; simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using
       congrArg (Rat.cast (K := ℝ)) (congrFun hsum v)
   exact Rat.cast_injective ((hR s (fun j ↦ (g j : ℝ)) hsumR i hi).trans Rat.cast_zero.symm)

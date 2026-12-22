@@ -7,9 +7,14 @@ module
 
 public import PaperLib.Algebra.NonAssociative.Division
 public import PaperLib.GroupTheory.PGroup.SemiExtraspecial
+public import Mathlib.Algebra.Algebra.Bilinear
 
 import PaperLib.GroupTheory.PGroup.Frattini
-import TauCeti.GroupTheory.Commutator
+import Mathlib.LinearAlgebra.SesquilinearForm.Basic
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
 
 /-!
 # Generalized Semifield Groups
@@ -34,9 +39,9 @@ $Z(G) = \{(0, 0, z) \mid z \in V\}$ is extraspecial, making $G(\alpha, \beta)$ a
 $p$-group of exponent $p$ and order $|V|^3$. Whenever $v_0 \in V \setminus \{0\}$ annihilates
 $\beta(v_0, \cdot)$, the centralizer of $(0, v_0, 0)$ is the subgroup
 $B = \{(0, y, z) \mid y, z \in V\}$ of order $|V|^2$, which is abelian when $\beta = 0$ and can be
-nonabelian when $\beta \ne 0$. Specializing $\alpha$ to multiplication in a finite nonassociative
-division ring (semifield) or Galois field $\mathbb{F}_{p^n}$ yields a broad family of ultraspecial
-$p$-groups.
+nonabelian when $\beta \ne 0$. Specializing $\alpha$ to multiplication (`LinearMap.mul`) in a
+finite nonassociative division ring (semifield) or Galois field $\mathbb{F}_{p^n}$ yields a broad
+family of ultraspecial $p$-groups.
 
 All results are proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
@@ -49,15 +54,12 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 * `Group.GeneralizedSemifieldGroup.zAxis`: canonical central $z$-axis subgroup
   $\{(0, 0, z) \mid z \in V\}$.
 * `Group.GeneralizedSemifieldGroup.subgroupB`: canonical subgroup $\{(0, y, z) \mid y, z \in V\}$.
-* `Group.GeneralizedSemifieldGroup.semifieldMulBilin`: multiplication of a nonassociative
-  $(\mathbb{Z}/p\mathbb{Z})$-algebra packaged as a $(\mathbb{Z}/p\mathbb{Z})$-bilinear map.
 
 ## Main results
 
 * `Group.GeneralizedSemifieldGroup.natCard_eq`, `Group.GeneralizedSemifieldGroup.pow_eq`,
-  `Group.GeneralizedSemifieldGroup.beta_swap`,
-  `Group.GeneralizedSemifieldGroup.commutatorElement_eq`: order $|V|^3$, power, alternation, and
-  commutator laws.
+  `Group.GeneralizedSemifieldGroup.commutatorElement_eq`: order $|V|^3$, power, and commutator
+  laws.
 * `Group.GeneralizedSemifieldGroup.zAxis_le_center`,
   `Group.GeneralizedSemifieldGroup.commutator_le_zAxis`,
   `Group.GeneralizedSemifieldGroup.natCard_zAxis`,
@@ -87,6 +89,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   `doi:10.1016/0021-8693(65)90018-9`.
 * L. Verardi, *Gruppi semiextraspeciali di esponente $p$*, Ann. Mat. Pura Appl. 148 (1987),
   131–171, `doi:10.1007/bf01774287`.
+* Mark L. Lewis, *A lower bound on the size of maximal abelian subgroups*, arXiv:2402.12221
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -244,13 +248,6 @@ theorem pow_eq (g : GeneralizedSemifieldGroup α β hβ) (k : ℕ) :
 @[simp, grind =] theorem pow_z (g : GeneralizedSemifieldGroup α β hβ) (k : ℕ) :
     (g ^ k).z = k • g.z + (k.choose 2) • α g.x g.y := by rw [pow_eq]
 
-/-- Any bilinear map `β` satisfying `β y y = 0` for all `y` is alternating: `β v u = -β u v`. -/
-theorem beta_swap (hβ : ∀ y : V, β y y = 0) (u v : V) : β v u = -β u v := by
-  have hsum : β (u + v) (u + v) = 0 := hβ (u + v)
-  simp only [map_add, LinearMap.add_apply, hβ u, hβ v] at hsum
-  rw [zero_add, add_zero] at hsum
-  exact eq_neg_of_add_eq_zero_left hsum
-
 /-- Commutator formula in `GeneralizedSemifieldGroup α β hβ`:
 `⁅g₁, g₂⁆ = ⟨0, 0, α g₁.x g₂.y - α g₂.x g₁.y + (2 : ℕ) • β g₁.y g₂.y⟩`. -/
 theorem commutatorElement_eq (g₁ g₂ : GeneralizedSemifieldGroup α β hβ) :
@@ -317,7 +314,7 @@ theorem commutator_le_zAxis :
 /-- The $z$-axis `zAxis α β hβ` has cardinality `Nat.card V`. -/
 theorem natCard_zAxis : Nat.card ↥(zAxis α β hβ) = Nat.card V := by
   let e : ↥(zAxis α β hβ) ≃ V :=
-    { toFun := fun g ↦ g.1.z
+    { toFun := fun g ↦ g.val.z
       invFun := fun z ↦ ⟨⟨0, 0, z⟩, rfl, rfl⟩
       left_inv := fun ⟨g, hx, hy⟩ ↦
         Subtype.ext (GeneralizedSemifieldGroup.ext hx.symm hy.symm rfl)
@@ -341,7 +338,7 @@ theorem zAxis_le_subgroupB : zAxis α β hβ ≤ subgroupB α β hβ :=
 /-- The subgroup `subgroupB α β hβ` has cardinality `Nat.card V ^ 2`. -/
 theorem natCard_subgroupB : Nat.card ↥(subgroupB α β hβ) = Nat.card V ^ 2 := by
   let e : ↥(subgroupB α β hβ) ≃ V × V :=
-    { toFun := fun g ↦ (g.1.y, g.1.z)
+    { toFun := fun g ↦ (g.val.y, g.val.z)
       invFun := fun t ↦ ⟨⟨0, t.1, t.2⟩, rfl⟩
       left_inv := fun ⟨g, hx⟩ ↦ Subtype.ext (GeneralizedSemifieldGroup.ext hx.symm rfl rfl)
       right_inv := fun _ ↦ rfl }
@@ -351,8 +348,8 @@ theorem natCard_subgroupB : Nat.card ↥(subgroupB α β hβ) = Nat.card V ^ 2 :
 theorem isMulCommutative_subgroupB_zero :
     IsMulCommutative ↥(subgroupB α (0 : V →ₗ[R] V →ₗ[R] V) fun _ ↦ rfl) := by
   refine ⟨⟨fun a b ↦ Subtype.ext ?_⟩⟩
-  have ha : a.1.x = 0 := a.2
-  have hb : b.1.x = 0 := b.2
+  have ha : a.val.x = 0 := a.property
+  have hb : b.val.x = 0 := b.property
   ext <;> simp [ha, hb, add_comm]
 
 end Subgroups
@@ -414,7 +411,7 @@ theorem centralizer_zero_left
   rw [Subgroup.mem_centralizer_singleton_iff, commute_iff_eq, mem_subgroupB_iff,
     commutatorElement_eq_one_iff_mul_comm.symm, GeneralizedSemifieldGroup.ext_iff]
   have hβswap : β g.y v₀ = 0 := by
-    rw [beta_swap hβ v₀ g.y, hβ₀ g.y, neg_zero]
+    rw [← LinearMap.IsAlt.neg hβ v₀ g.y, hβ₀ g.y, neg_zero]
   simp only [commutatorElement_x, one_x, commutatorElement_y, one_y, commutatorElement_z,
     map_zero, LinearMap.zero_apply, sub_zero, hβswap, smul_zero, add_zero, one_z, true_and]
   refine ⟨fun h ↦ (hαR v₀ hv₀).1 ?_, fun hgx ↦ by simp [hgx]⟩
@@ -557,7 +554,7 @@ theorem isSemiExtraspecialPGroup (hp2 : p ≠ 2)
     have hrange : φ.range = Subgroup.center (G ⧸ N') := by
       rw [hZQ]
       ext q
-      exact ⟨fun ⟨z, hz⟩ ↦ ⟨z.1, z.2, hz⟩, fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x, hx⟩, hxy⟩⟩
+      exact ⟨fun ⟨z, hz⟩ ↦ ⟨z.val, z.property, hz⟩, fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x, hx⟩, hxy⟩⟩
     have hNidx : N.index = p :=
       ((hGP.to_subgroup (Subgroup.center G)).normal_and_index_eq_prime_of_isCoatom hN).2
     rw [← hrange, ← Nat.card_congr (QuotientGroup.quotientKerEquivRange φ).toEquiv,
@@ -584,52 +581,34 @@ end PGroupAndUltraspecial
 
 section DivisionRingAndGaloisField
 
-/-- Multiplication in a nonassociative `(ZMod p)`-algebra `F` packaged as a `(ZMod p)`-bilinear
-map `F →ₗ[ZMod p] F →ₗ[ZMod p] F`. -/
-@[expose]
-def semifieldMulBilin (p : ℕ) (F : Type*) [NonUnitalNonAssocRing F] [Module (ZMod p) F]
-    [IsScalarTower (ZMod p) F F] [SMulCommClass (ZMod p) F F] :
-    F →ₗ[ZMod p] F →ₗ[ZMod p] F :=
-  LinearMap.mk₂ (ZMod p) (· * ·) add_mul smul_mul_assoc mul_add mul_smul_comm
-
-/-- Definitional formula for `semifieldMulBilin`. -/
-theorem semifieldMulBilin_def (p : ℕ) (F : Type*) [NonUnitalNonAssocRing F] [Module (ZMod p) F]
-    [IsScalarTower (ZMod p) F F] [SMulCommClass (ZMod p) F F] :
-    semifieldMulBilin p F =
-      LinearMap.mk₂ (ZMod p) (· * ·) add_mul smul_mul_assoc mul_add mul_smul_comm := rfl
-
-@[simp, grind =] theorem semifieldMulBilin_apply {p : ℕ} {F : Type*} [NonUnitalNonAssocRing F]
-    [Module (ZMod p) F] [IsScalarTower (ZMod p) F F] [SMulCommClass (ZMod p) F F] (x y : F) :
-    semifieldMulBilin p F x y = x * y := rfl
-
 /-- For an odd prime $p$ and any finite nonassociative division ring (semifield) `F` over
-$\mathbb{Z}/p$, `GeneralizedSemifieldGroup (semifieldMulBilin p F) β hβ` is an ultraspecial
+$\mathbb{Z}/p$, `GeneralizedSemifieldGroup (LinearMap.mul (ZMod p) F) β hβ` is an ultraspecial
 $p$-group. -/
 theorem isUltraspecialPGroup_of_isDivisionRing {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2)
     {F : Type*} [NonUnitalNonAssocRing F] [NonAssocRing.IsDivisionRing F] [Finite F]
     [Module (ZMod p) F] [IsScalarTower (ZMod p) F F] [SMulCommClass (ZMod p) F F]
     (β : F →ₗ[ZMod p] F →ₗ[ZMod p] F) (hβ : ∀ y : F, β y y = 0) :
-    IsUltraspecialPGroup p (GeneralizedSemifieldGroup (semifieldMulBilin p F) β hβ) := by
+    IsUltraspecialPGroup p (GeneralizedSemifieldGroup (LinearMap.mul (ZMod p) F) β hβ) := by
   refine isUltraspecialPGroup hp2 ?_ ?_
   · intro u hu
-    have hfn : ⇑(semifieldMulBilin p F u) = (u * ·) := rfl
+    have hfn : ⇑(LinearMap.mul (ZMod p) F u) = (u * ·) := rfl
     rw [hfn]
     exact NonAssocRing.IsLeftDivisionRing.bijective_mul_left u hu
   · intro v hv
-    have hfn : ⇑((semifieldMulBilin p F).flip v) = (· * v) := rfl
+    have hfn : ⇑((LinearMap.mul (ZMod p) F).flip v) = (· * v) := rfl
     rw [hfn]
     exact NonAssocRing.IsRightDivisionRing.bijective_mul_right v hv
 
 /-- For an odd prime $p$, $n \ge 1$, and any alternating $(\mathbb{Z}/p)$-bilinear map `β` on
-`GaloisField p n`, `GeneralizedSemifieldGroup (semifieldMulBilin p (GaloisField p n)) β hβ` is
+`GaloisField p n`, `GeneralizedSemifieldGroup (LinearMap.mul (ZMod p) (GaloisField p n)) β hβ` is
 an ultraspecial $p$-group of order $p^{3n}$. -/
 theorem isUltraspecialPGroup_galoisField {p n : ℕ} [Fact p.Prime] (hp2 : p ≠ 2)
     (hn : 1 ≤ n)
     (β : GaloisField p n →ₗ[ZMod p] GaloisField p n →ₗ[ZMod p] GaloisField p n)
     (hβ : ∀ y : GaloisField p n, β y y = 0) :
     IsUltraspecialPGroup p
-      (GeneralizedSemifieldGroup (semifieldMulBilin p (GaloisField p n)) β hβ) ∧
-      Nat.card (GeneralizedSemifieldGroup (semifieldMulBilin p (GaloisField p n)) β hβ) =
+      (GeneralizedSemifieldGroup (LinearMap.mul (ZMod p) (GaloisField p n)) β hβ) ∧
+      Nat.card (GeneralizedSemifieldGroup (LinearMap.mul (ZMod p) (GaloisField p n)) β hβ) =
         p ^ (3 * n) := by
   refine ⟨isUltraspecialPGroup_of_isDivisionRing hp2 β hβ, ?_⟩
   rw [natCard_eq, GaloisField.card p n (by omega), ← pow_mul, mul_comm]
@@ -642,8 +621,9 @@ section Witnesses
 $3$-group of order $27$. -/
 theorem isUltraspecialPGroup_semifieldGroup_zmod_three :
     IsUltraspecialPGroup 3
-      (GeneralizedSemifieldGroup (semifieldMulBilin 3 (ZMod 3)) 0 fun _ ↦ rfl) ∧
-      Nat.card (GeneralizedSemifieldGroup (semifieldMulBilin 3 (ZMod 3)) 0 fun _ ↦ rfl) = 27 := by
+      (GeneralizedSemifieldGroup (LinearMap.mul (ZMod 3) (ZMod 3)) 0 fun _ ↦ rfl) ∧
+      Nat.card (GeneralizedSemifieldGroup (LinearMap.mul (ZMod 3) (ZMod 3)) 0 fun _ ↦ rfl) =
+        27 := by
   have _ : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   refine ⟨isUltraspecialPGroup_of_isDivisionRing (p := 3) (by decide) 0 fun _ ↦ rfl, ?_⟩
   rw [natCard_eq, Nat.card_zmod]
@@ -657,16 +637,16 @@ theorem exists_ultraspecial_galoisField_three_three_alt :
     ∃ (β : GaloisField 3 3 →ₗ[ZMod 3] GaloisField 3 3 →ₗ[ZMod 3] GaloisField 3 3)
       (hβ : ∀ y, β y y = 0), β ≠ 0 ∧
       IsUltraspecialPGroup 3
-        (GeneralizedSemifieldGroup (semifieldMulBilin 3 (GaloisField 3 3)) β hβ) ∧
-      Nat.card (GeneralizedSemifieldGroup (semifieldMulBilin 3 (GaloisField 3 3)) β hβ) =
+        (GeneralizedSemifieldGroup (LinearMap.mul (ZMod 3) (GaloisField 3 3)) β hβ) ∧
+      Nat.card (GeneralizedSemifieldGroup (LinearMap.mul (ZMod 3) (GaloisField 3 3)) β hβ) =
         3 ^ 9 ∧
       ∃ v₀ : GaloisField 3 3, v₀ ≠ 0 ∧ (∀ w, β v₀ w = 0) ∧
         Subgroup.centralizer
           ({⟨0, v₀, 0⟩} :
-            Set (GeneralizedSemifieldGroup (semifieldMulBilin 3 (GaloisField 3 3)) β hβ)) =
-          subgroupB (semifieldMulBilin 3 (GaloisField 3 3)) β hβ ∧
+            Set (GeneralizedSemifieldGroup (LinearMap.mul (ZMod 3) (GaloisField 3 3)) β hβ)) =
+          subgroupB (LinearMap.mul (ZMod 3) (GaloisField 3 3)) β hβ ∧
         ¬ IsMulCommutative
-          ↥(subgroupB (semifieldMulBilin 3 (GaloisField 3 3)) β hβ) := by
+          ↥(subgroupB (LinearMap.mul (ZMod 3) (GaloisField 3 3)) β hβ) := by
   -- Step 1: Construct a nonzero alternating (ZMod 3)-bilinear form β on F = GF(3³).
   have _ : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   let F := GaloisField 3 3
@@ -683,7 +663,7 @@ theorem exists_ultraspecial_galoisField_three_three_alt :
     change (b.coord 1 y * b.coord 2 y - b.coord 2 y * b.coord 1 y) • b 0 = 0
     rw [mul_comm (b.coord 2 y), sub_self, zero_smul]
   have hbcoord : ∀ i j : Fin 3, b.coord i (b j) = if i = j then 1 else 0 := fun i j ↦ by
-    simp [b.coord_apply, b.repr_self, Finsupp.single_apply, eq_comm]
+    simp [b.coord_apply, b.repr_self, Finsupp.single_apply]
   have hβ12 : β (b 1) (b 2) = b 0 := by
     change (b.coord 1 (b 1) * b.coord 2 (b 2) - b.coord 2 (b 1) * b.coord 1 (b 2)) • b 0 = b 0
     simp [hbcoord]
@@ -694,19 +674,19 @@ theorem exists_ultraspecial_galoisField_three_three_alt :
   obtain ⟨hU, hcard⟩ := isUltraspecialPGroup_galoisField (p := 3) (n := 3) (by decide)
     (by decide) β hβ
   -- Step 3: Verify centralizer C_G(0, b 0, 0) = subgroupB.
-  have hαR : ∀ v : F, v ≠ 0 → Function.Bijective ((semifieldMulBilin 3 F).flip v) :=
+  have hαR : ∀ v : F, v ≠ 0 → Function.Bijective ((LinearMap.mul (ZMod 3) F).flip v) :=
     fun v hv ↦ NonAssocRing.IsRightDivisionRing.bijective_mul_right v hv
   have hv₀ : ∀ w : F, β (b 0) w = 0 := fun w ↦ by
     change (b.coord 1 (b 0) * b.coord 2 w - b.coord 2 (b 0) * b.coord 1 w) • b 0 = 0
     simp [hbcoord]
-  have hcent := centralizer_zero_left (α := semifieldMulBilin 3 F) (β := β) (hβ := hβ)
+  have hcent := centralizer_zero_left (α := LinearMap.mul (ZMod 3) F) (β := β) (hβ := hβ)
     hαR (b.ne_zero 0) hv₀
   -- Step 4: Verify subgroupB is nonabelian via [(0, b 1, 0), (0, b 2, 0)] = (0, 0, 2 • b 0) ≠ 1.
-  have hnc : ¬ IsMulCommutative ↥(subgroupB (semifieldMulBilin 3 F) β hβ) := by
+  have hnc : ¬ IsMulCommutative ↥(subgroupB (LinearMap.mul (ZMod 3) F) β hβ) := by
     intro hcomm
-    let g₁ : ↥(subgroupB (semifieldMulBilin 3 F) β hβ) := ⟨⟨0, b 1, 0⟩, rfl⟩
-    let g₂ : ↥(subgroupB (semifieldMulBilin 3 F) β hβ) := ⟨⟨0, b 2, 0⟩, rfl⟩
-    have hcomm1 : ⁅g₁.1, g₂.1⁆ = 1 :=
+    let g₁ : ↥(subgroupB (LinearMap.mul (ZMod 3) F) β hβ) := ⟨⟨0, b 1, 0⟩, rfl⟩
+    let g₂ : ↥(subgroupB (LinearMap.mul (ZMod 3) F) β hβ) := ⟨⟨0, b 2, 0⟩, rfl⟩
+    have hcomm1 : ⁅g₁.val, g₂.val⁆ = 1 :=
       commutatorElement_eq_one_iff_mul_comm.mpr (congrArg Subtype.val (mul_comm' g₁ g₂))
     have hz := congrArg GeneralizedSemifieldGroup.z hcomm1
     simp only [commutatorElement_z, g₁, g₂, map_zero, LinearMap.zero_apply, sub_zero, zero_add,
@@ -720,12 +700,12 @@ theorem exists_ultraspecial_galoisField_three_three_alt :
 /-- Sharpness witness for `pow_prime_eq_one`: at `p = 2`, the semifield group over `ZMod 2`
 contains elements of order exceeding $2$. -/
 theorem exists_pow_two_ne_one_semifieldGroup_zmod_two :
-    ∃ g : GeneralizedSemifieldGroup (semifieldMulBilin 2 (ZMod 2)) 0 fun _ ↦ rfl,
+    ∃ g : GeneralizedSemifieldGroup (LinearMap.mul (ZMod 2) (ZMod 2)) 0 fun _ ↦ rfl,
       g ^ 2 ≠ 1 := by
   refine ⟨⟨1, 1, 0⟩, fun h ↦ ?_⟩
   have hz := congrArg z h
   simp only [pow_z, nsmul_zero, show Nat.choose 2 2 = 1 by decide, zero_add,
-    semifieldMulBilin_apply, mul_one, one_smul, one_z] at hz
+    LinearMap.mul_apply', mul_one, one_smul, one_z] at hz
   exact one_ne_zero hz
 
 end Witnesses

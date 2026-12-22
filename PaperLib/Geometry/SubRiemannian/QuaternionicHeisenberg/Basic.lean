@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Geometry.SubRiemannian.KoranyiGauge
 public import Mathlib.Analysis.Quaternion
 public import Mathlib.Topology.MetricSpace.Polish
 public import Mathlib.Topology.MetricSpace.ProperSpace
@@ -35,6 +36,11 @@ resulting complete, proper, locally compact topological group metric space.
   `QuaternionicHeisenberg.instIsTopologicalGroup`, `QuaternionicHeisenberg.instProperSpace`:
   Korányi–Cygan gauge, Cygan's exact triangle inequality, left-invariant proper metric space,
   global coordinate homeomorphism, and topological group structure.
+
+## References
+
+* A. O. Ariyo, M. E. Egwe, *Equivalence of Quaternionic Heisenberg Homogeneous Quasi-norms*,
+  arXiv:2509.06961 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -424,48 +430,42 @@ variable {n : ℕ}
 /-- The **Korányi–Cygan homogeneous norm**
 `‖(q, t)‖_K = (‖q‖ ^ 4 + ‖t‖ ^ 2) ^ (1 / 4)` on `QuaternionicHeisenberg n`. -/
 noncomputable def koranyiNorm (p : QuaternionicHeisenberg n) : ℝ :=
-  Real.sqrt (Real.sqrt (‖p.horiz‖ ^ 4 + ‖p.vert‖ ^ 2))
+  PaperLib.koranyiGauge (‖p.horiz‖ ^ 2) ‖p.vert‖
 
 /-- Definitional unfolding of `QuaternionicHeisenberg.koranyiNorm`. -/
 theorem koranyiNorm_def (p : QuaternionicHeisenberg n) :
-    koranyiNorm p = Real.sqrt (Real.sqrt (‖p.horiz‖ ^ 4 + ‖p.vert‖ ^ 2)) := by rfl
+    koranyiNorm p = Real.sqrt (Real.sqrt (‖p.horiz‖ ^ 4 + ‖p.vert‖ ^ 2)) := by
+  rw [koranyiNorm, PaperLib.koranyiGauge_def, ← pow_mul]
 
 /-- Quarter-power formula `koranyiNorm p = (‖p.horiz‖ ^ 4 + ‖p.vert‖ ^ 2) ^ (1 / 4)`. -/
 theorem koranyiNorm_eq_rpow (p : QuaternionicHeisenberg n) :
     koranyiNorm p = (‖p.horiz‖ ^ 4 + ‖p.vert‖ ^ 2) ^ ((1 : ℝ) / 4) := by
-  rw [koranyiNorm_def, Real.sqrt_eq_rpow, Real.sqrt_eq_rpow, ← Real.rpow_mul (by positivity)]
-  norm_num
+  rw [koranyiNorm, PaperLib.koranyiGauge_eq_rpow, ← pow_mul]
 
 /-- Nonnegativity of `koranyiNorm`. -/
 theorem koranyiNorm_nonneg (p : QuaternionicHeisenberg n) : 0 ≤ koranyiNorm p :=
-  Real.sqrt_nonneg _
+  PaperLib.koranyiGauge_nonneg _ _
 
 /-- Square formula `koranyiNorm p ^ 2 = √(‖p.horiz‖ ^ 4 + ‖p.vert‖ ^ 2)`. -/
 theorem koranyiNorm_sq_eq (p : QuaternionicHeisenberg n) :
-    koranyiNorm p ^ 2 = Real.sqrt (‖p.horiz‖ ^ 4 + ‖p.vert‖ ^ 2) :=
-  Real.sq_sqrt (Real.sqrt_nonneg _)
+    koranyiNorm p ^ 2 = Real.sqrt (‖p.horiz‖ ^ 4 + ‖p.vert‖ ^ 2) := by
+  rw [koranyiNorm, PaperLib.koranyiGauge_sq_eq, ← pow_mul]
 
 /-- Fourth-power formula `koranyiNorm p ^ 4 = ‖p.horiz‖ ^ 4 + ‖p.vert‖ ^ 2`. -/
 theorem koranyiNorm_pow_four (p : QuaternionicHeisenberg n) :
     koranyiNorm p ^ 4 = ‖p.horiz‖ ^ 4 + ‖p.vert‖ ^ 2 := by
-  rw [show koranyiNorm p ^ 4 = (koranyiNorm p ^ 2) ^ 2 by ring, koranyiNorm_sq_eq,
-    Real.sq_sqrt (by positivity)]
+  rw [koranyiNorm, PaperLib.koranyiGauge_pow_four, ← pow_mul]
 
 @[simp, grind =] theorem koranyiNorm_one : koranyiNorm (1 : QuaternionicHeisenberg n) = 0 := by
-  simp [koranyiNorm_def]
+  simp [koranyiNorm, PaperLib.koranyiGauge_def]
 
 @[simp, grind =] theorem koranyiNorm_eq_zero_iff {p : QuaternionicHeisenberg n} :
     koranyiNorm p = 0 ↔ p = 1 := by
   refine ⟨fun h ↦ ?_, fun hp ↦ hp ▸ koranyiNorm_one⟩
-  have h4 : ‖p.horiz‖ ^ 4 + ‖p.vert‖ ^ 2 = 0 := by
-    rw [← koranyiNorm_pow_four, h]; norm_num
-  have hq : ‖p.horiz‖ ^ 4 = 0 := by
-    nlinarith [pow_nonneg (norm_nonneg p.horiz) 4, sq_nonneg ‖p.vert‖]
-  have ht : ‖p.vert‖ ^ 2 = 0 := by
-    nlinarith [pow_nonneg (norm_nonneg p.horiz) 4, sq_nonneg ‖p.vert‖]
+  obtain ⟨hh2, hv⟩ := (PaperLib.koranyiGauge_eq_zero_iff _ _).mp h
   exact QuaternionicHeisenberg.ext
-    (norm_eq_zero.mp ((pow_eq_zero_iff (by norm_num)).mp hq))
-    (norm_eq_zero.mp (sq_eq_zero_iff.mp ht))
+    (norm_eq_zero.mp (sq_eq_zero_iff.mp hh2))
+    (norm_eq_zero.mp hv)
 
 @[simp, grind =] theorem koranyiNorm_inv (p : QuaternionicHeisenberg n) :
     koranyiNorm p⁻¹ = koranyiNorm p := by
@@ -474,15 +474,8 @@ theorem koranyiNorm_pow_four (p : QuaternionicHeisenberg n) :
 /-- Degree-one homogeneity `koranyiNorm (dilation r p) = |r| * koranyiNorm p`. -/
 theorem koranyiNorm_dilation (r : ℝ) (p : QuaternionicHeisenberg n) :
     koranyiNorm (dilation r p) = |r| * koranyiNorm p := by
-  have h1 : ‖r • p.horiz‖ ^ 4 + ‖(r ^ 2) • p.vert‖ ^ 2 =
-      r ^ 4 * (‖p.horiz‖ ^ 4 + ‖p.vert‖ ^ 2) := by
-    simp only [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
-    rw [show |r| ^ 4 = (|r| ^ 2) ^ 2 by ring, sq_abs]
-    ring
-  rw [koranyiNorm_def, dilation_horiz, dilation_vert, h1, Real.sqrt_mul (by positivity),
-    show Real.sqrt (r ^ 4) = r ^ 2 by
-      rw [show r ^ 4 = (r ^ 2) ^ 2 by ring, Real.sqrt_sq (sq_nonneg r)],
-    Real.sqrt_mul (sq_nonneg r), Real.sqrt_sq_eq_abs, ← koranyiNorm_def]
+  rw [koranyiNorm, dilation_horiz, dilation_vert, norm_smul, norm_smul, Real.norm_eq_abs,
+    Real.norm_eq_abs, mul_pow, sq_abs, abs_pow, sq_abs, PaperLib.koranyiGauge_mul, koranyiNorm]
 
 /-- Horizontal norm bound `‖p.horiz‖ ≤ koranyiNorm p`. -/
 theorem norm_horiz_le_koranyiNorm (p : QuaternionicHeisenberg n) :

@@ -45,6 +45,11 @@ Ehrlich, and Easley (*Global Lorentzian Geometry*, Chapter 4):
   `Lorentzian.IsFutureCausalIsometry.curveELength_eq`,
   `Lorentzian.IsFutureCausalIsometry.dist_eq`
 * `Lorentzian.dist_minkowski2_vertical`, `Lorentzian.dist_minkowski2_spacelike`
+
+## References
+
+* A. Z. Ali, Yu. L. Sachkov, *Lorentzian anti-de Sitter plane*, arXiv:2407.07172 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -29,6 +29,12 @@ odd and even subscript vertex partitions (`Graph.Walk.oddSubscriptSet`,
   `Odd` 0-based indices along `p.support.dropLast`).
 - `Graph.exists_isAlternatingCycle_of_fin`, `Graph.Walk.IsAlternatingCycle.exists_rotate`:
   construction of alternating cycles from `Fin k`-indexed vertex/edge data and basepoint rotation.
+
+## References
+
+* Alejandro Contreras-Balbuena, Hortensia Galeana-Sánchez, Ilan A. Goldfeder, *Alternating
+  Hamiltonian cycles in $2$-edge-colored multigraphs*, arXiv:1810.04372 (2018) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

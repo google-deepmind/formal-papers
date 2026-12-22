@@ -462,7 +462,7 @@ theorem existsUnique_exp_mul_eq_of_euclideanParabolicOperatorL
         have ht0 : projIcc t₀ t₁ ht.le t₀ = ⟨t₀, left_mem_Icc.2 ht.le⟩ :=
           projIcc_of_mem ht.le (left_mem_Icc.2 ht.le)
         simp only [ht0, hg_eq x] at hx
-        rw [spatialTrace_apply]
+        rw [spatialTraceL_apply]
         exact mul_left_cancel₀ (Real.exp_pos _).ne' hx
     · rintro ⟨hPv, htrv⟩
       refine ⟨fun x t ↦ ?_, fun x ↦ ?_⟩
@@ -470,7 +470,7 @@ theorem existsUnique_exp_mul_eq_of_euclideanParabolicOperatorL
         exact congrArg (Real.exp (ℓ x) * ·) (congrArg (· (slabMk x t)) hPv)
       · have ht0 : projIcc t₀ t₁ ht.le t₀ = ⟨t₀, left_mem_Icc.2 ht.le⟩ :=
           projIcc_of_mem ht.le (left_mem_Icc.2 ht.le)
-        simp only [ht0, hg_eq x, ← spatialTrace_apply, htrv]
+        simp only [ht0, hg_eq x, ← spatialTraceL_apply, htrv]
   refine ⟨⟨e_w.symm (f_w, g_w), (hsol_iff _).2 rfl, fun v hv ↦ ((hsol_iff v).1 hv).symm⟩,
     fun v hv ↦ ?_⟩
   rw [← (hsol_iff v).1 hv]

@@ -133,36 +133,36 @@ theorem euclideanMetricOnOpen_inner {F : Type*} [NormedAddCommGroup F] [InnerPro
     ((riemannianMetricVectorSpace F).ofLE (le_top : (∞ : ℕ∞ω) ≤ ω)) U x v w
   have ev := tangentSpaceOpenEquiv_apply (I := 𝓘(ℝ, F)) x v
   have ew := tangentSpaceOpenEquiv_apply (I := 𝓘(ℝ, F)) x w
-  have hle : ((riemannianMetricVectorSpace F).ofLE (le_top : (∞ : ℕ∞ω) ≤ ω)).inner x.1 v w =
-      (riemannianMetricVectorSpace F).inner x.1 v w := by
+  have hle : ((riemannianMetricVectorSpace F).ofLE (le_top : (∞ : ℕ∞ω) ≤ ω)).inner x.val v w =
+      (riemannianMetricVectorSpace F).inner x.val v w := by
     have ht := Bundle.ContMDiffRiemannianMetric.toRiemannianMetric_ofLE
       (riemannianMetricVectorSpace F) (le_top : (∞ : ℕ∞ω) ≤ ω)
     exact DFunLike.congr_fun
-      (DFunLike.congr_fun (congrFun (congrArg Bundle.RiemannianMetric.inner ht) x.1) v) w
+      (DFunLike.congr_fun (congrFun (congrArg Bundle.RiemannianMetric.inner ht) x.val) v) w
   rw [euclideanMetricOnOpen_def, h, ev, ew, hle]
   rfl
 
 /-- Smoothness of `f ∘ Subtype.val` on an open domain `U ⊆ ℝ²` from `ContDiffOn ℝ ∞ f U`. -/
 theorem contMDiff_comp_subtype_val_of_contDiffOn {U : Opens E2} {f : E2 → ℝ}
     (hf : ContDiffOn ℝ ∞ f U) :
-    ContMDiff I2 𝓘(ℝ) ∞ (fun x : U ↦ f x.1) := fun x ↦
-  (hf.contDiffAt (U.isOpen.mem_nhds x.2)).contMDiffAt.comp x
-    contMDiff_subtype_val.contMDiffAt
+    ContMDiff I2 𝓘(ℝ) ∞ (fun x : U ↦ f x.val) := fun x ↦
+  (hf.contDiffAt (U.isOpen.mem_nhds x.property)).contMDiffAt.comp x
+    contMDiff_subtypeVal.contMDiffAt
 
 /-- The planar **isothermal Riemannian metric** `g = f (du² + dv²)` on an open domain
 `U ⊆ EuclideanSpace ℝ (Fin 2)` with smooth positive conformal factor `f`. -/
 def isothermalMetric (U : Opens E2) (f : E2 → ℝ) (hf : ContDiffOn ℝ ∞ f U)
     (hf_pos : ∀ x ∈ U, 0 < f x) :
     ContMDiffRiemannianMetric I2 ∞ E2 (fun x : U ↦ TangentSpace I2 x) :=
-  (euclideanMetricOnOpen U).rescale (fun x : U ↦ f x.1)
-    (contMDiff_comp_subtype_val_of_contDiffOn hf) (fun x ↦ hf_pos x.1 x.2)
+  (euclideanMetricOnOpen U).rescale (fun x : U ↦ f x.val)
+    (contMDiff_comp_subtype_val_of_contDiffOn hf) (fun x ↦ hf_pos x.val x.property)
 
 /-- Unfolding identity for `isothermalMetric`. -/
 theorem isothermalMetric_def (U : Opens E2) (f : E2 → ℝ) (hf : ContDiffOn ℝ ∞ f U)
     (hf_pos : ∀ x ∈ U, 0 < f x) :
     isothermalMetric U f hf hf_pos =
-      (euclideanMetricOnOpen U).rescale (fun x : U ↦ f x.1)
-        (contMDiff_comp_subtype_val_of_contDiffOn hf) (fun x ↦ hf_pos x.1 x.2) := by
+      (euclideanMetricOnOpen U).rescale (fun x : U ↦ f x.val)
+        (contMDiff_comp_subtype_val_of_contDiffOn hf) (fun x ↦ hf_pos x.val x.property) := by
   rfl
 
 /-- The fiberwise inner product of `isothermalMetric U f hf hf_pos` is `f x` times the Euclidean
@@ -171,7 +171,7 @@ inner product on `EuclideanSpace ℝ (Fin 2)`. -/
 theorem isothermalMetric_inner (U : Opens E2) (f : E2 → ℝ) (hf : ContDiffOn ℝ ∞ f U)
     (hf_pos : ∀ x ∈ U, 0 < f x) (x : U) (v w : TangentSpace I2 x) :
     (isothermalMetric U f hf hf_pos).inner x v w =
-      f x.1 * inner ℝ (tangentSpaceCastModel I2 x v) (tangentSpaceCastModel I2 x w) := by
+      f x.val * inner ℝ (tangentSpaceCastModel I2 x v) (tangentSpaceCastModel I2 x w) := by
   rw [isothermalMetric_def, Bundle.ContMDiffRiemannianMetric.rescale_inner,
     euclideanMetricOnOpen_inner]
 
@@ -181,7 +181,7 @@ theorem withMetric_isothermalMetric_inner {U : Opens E2} {f : E2 → ℝ} {hf : 
     {hf_pos : ∀ x ∈ U, 0 < f x} (x : WithMetric (isothermalMetric U f hf hf_pos))
     (v w : TangentSpace I2 x) :
     inner ℝ v w =
-      f x.ofWithMetric.1 *
+      f x.ofWithMetric.val *
         inner ℝ
           (tangentSpaceCastModel I2 x.ofWithMetric
             (mfderiv I2 I2 WithMetric.ofWithMetric x v))
@@ -195,10 +195,11 @@ theorem withMetric_isothermalMetric_inner {U : Opens E2} {f : E2 → ℝ} {hf : 
 theorem isothermalMetric_norm {U : Opens E2} {f : E2 → ℝ} {hf : ContDiffOn ℝ ∞ f U}
     {hf_pos : ∀ x ∈ U, 0 < f x} (x : WithMetric (isothermalMetric U f hf hf_pos))
     (v : TangentSpace I2 x) :
-    ‖v‖ = Real.sqrt (f x.ofWithMetric.1) *
+    ‖v‖ = Real.sqrt (f x.ofWithMetric.val) *
       ‖tangentSpaceCastModel I2 x.ofWithMetric (mfderiv I2 I2 WithMetric.ofWithMetric x v)‖ := by
   rw [norm_eq_sqrt_real_inner, withMetric_isothermalMetric_inner, real_inner_self_eq_norm_sq,
-    Real.sqrt_mul (hf_pos x.ofWithMetric.1 x.ofWithMetric.2).le, Real.sqrt_sq (norm_nonneg _)]
+    Real.sqrt_mul (hf_pos x.ofWithMetric.val x.ofWithMetric.property).le,
+    Real.sqrt_sq (norm_nonneg _)]
 
 /-- Two-dimensional chart volume density of `isothermalMetric`: in dimension `2`, the conformal
 rescaling factor `f ^ (2 / 2)` simplifies to `f`. -/
@@ -207,13 +208,13 @@ theorem isothermalMetric_volumeDensity (U : Opens E2) (f : E2 → ℝ) (hf : Con
     TauCeti.chartVolumeDensity (I := I2)
         (WithMetric.toWithMetric (isothermalMetric U f hf hf_pos) α)
         (WithMetric.toWithMetric (isothermalMetric U f hf hf_pos) x) =
-      f x.1 *
+      f x.val *
         TauCeti.chartVolumeDensity (I := I2)
           (WithMetric.toWithMetric (euclideanMetricOnOpen U) α)
           (WithMetric.toWithMetric (euclideanMetricOnOpen U) x) := by
   have h := WithMetric.chartVolumeDensity_rescale (g := euclideanMetricOnOpen U)
-    (f := fun y : U ↦ f y.1) (hf := contMDiff_comp_subtype_val_of_contDiffOn hf)
-    (hf_pos := fun y ↦ hf_pos y.1 y.2) α x
+    (f := fun y : U ↦ f y.val) (hf := contMDiff_comp_subtype_val_of_contDiffOn hf)
+    (hf_pos := fun y ↦ hf_pos y.val y.property) α x
   have hdim : (Module.finrank ℝ E2 : ℝ) / 2 = 1 := by
     rw [finrank_euclideanSpace_fin]
     norm_num
@@ -227,7 +228,7 @@ theorem isothermalMetric_coordVolumeDensity (U : Opens E2) (f : E2 → ℝ) (hf 
     let _ : RiemannianBundle (fun y : U ↦ TangentSpace I2 y) :=
       ⟨(isothermalMetric U f hf hf_pos).toRiemannianMetric⟩
     Real.sqrt (Matrix.gram ℝ ![(tangentSpaceCastModel I2 x).symm e0,
-      (tangentSpaceCastModel I2 x).symm e1]).det = f x.1 := by
+      (tangentSpaceCastModel I2 x).symm e1]).det = f x.val := by
   intro _
   have h00 : inner ℝ (E := E2) e0 e0 = 1 := by simp
   have h11 : inner ℝ (E := E2) e1 e1 = 1 := by simp
@@ -235,12 +236,12 @@ theorem isothermalMetric_coordVolumeDensity (U : Opens E2) (f : E2 → ℝ) (hf 
   have h10 : inner ℝ (E := E2) e1 e0 = 0 := by simp [EuclideanSpace.inner_single_left]
   have hdet :
       (Matrix.gram ℝ ![(tangentSpaceCastModel I2 x).symm e0,
-        (tangentSpaceCastModel I2 x).symm e1]).det = f x.1 ^ 2 := by
+        (tangentSpaceCastModel I2 x).symm e1]).det = f x.val ^ 2 := by
     simp only [Matrix.det_fin_two, Matrix.gram_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Bundle.ContMDiffRiemannianMetric.inner_riemannianBundle, isothermalMetric_inner,
       ContinuousLinearEquiv.apply_symm_apply, h00, h11, h01, h10]
     ring
-  rw [hdet, Real.sqrt_sq (hf_pos x.1 x.2).le]
+  rw [hdet, Real.sqrt_sq (hf_pos x.val x.property).le]
 
 end IsothermalMetric
 
@@ -454,10 +455,10 @@ private theorem sectionalCurvature_euclideanMetricOnOpen_eq_zero (U : Opens E2) 
 /-- The Laplace–Beltrami operator of `euclideanMetricOnOpen U` agrees with `euclidLaplacian2D`
 for any function `φ : E2 → ℝ` that is `C²` at `x ∈ U`. -/
 private theorem laplaceBeltrami_euclideanMetricOnOpen_eq (U : Opens E2) {φ : E2 → ℝ} {x : U}
-    (hφ : ContDiffAt ℝ 2 φ x.1) :
+    (hφ : ContDiffAt ℝ 2 φ x.val) :
     (let _ : RiemannianBundle (fun y : U ↦ TangentSpace I2 y) :=
         ⟨(euclideanMetricOnOpen U).toRiemannianMetric⟩;
-      laplaceBeltrami I2 (fun y : U ↦ φ y.1) x) = euclidLaplacian2D φ x.1 := by
+      laplaceBeltrami I2 (fun y : U ↦ φ y.val) x) = euclidLaplacian2D φ x.val := by
   let gE := (riemannianMetricVectorSpace E2).ofLE (le_top : (∞ : ℕ∞ω) ≤ ω)
   let _ : RiemannianBundle (fun y : U ↦ TangentSpace I2 y) :=
     ⟨(euclideanMetricOnOpen U).toRiemannianMetric⟩
@@ -468,7 +469,7 @@ private theorem laplaceBeltrami_euclideanMetricOnOpen_eq (U : Opens E2) {φ : E2
   have hlap :
       laplaceBeltrami I2 (φ ∘ (Subtype.val : U → E2)) x =
         (let _ : RiemannianBundle (fun y : E2 ↦ TangentSpace I2 y) := ⟨gE.toRiemannianMetric⟩;
-          laplaceBeltrami I2 φ x.1) := by
+          laplaceBeltrami I2 φ x.val) := by
     let _ : RiemannianBundle (fun y : E2 ↦ TangentSpace I2 y) := ⟨gE.toRiemannianMetric⟩
     let _ : IsContMDiffRiemannianBundle I2 ∞ E2 (fun y : E2 ↦ TangentSpace I2 y) :=
       Bundle.instIsContMDiffRiemannianBundle gE
@@ -477,25 +478,25 @@ private theorem laplaceBeltrami_euclideanMetricOnOpen_eq (U : Opens E2) {φ : E2
     have hι : IsLocalRiemannianIsometry I2 I2 (Subtype.val : U → E2) :=
       gE.isLocalRiemannianIsometry_restrictOpenTangentSpace U
     obtain ⟨e, he⟩ := hι.exists_linearIsometryEquiv_eq_mfderiv x
-    let b := stdOrthonormalBasis ℝ (TangentSpace I2 x.1)
+    let b := stdOrthonormalBasis ℝ (TangentSpace I2 x.val)
     rw [laplaceBeltrami_eq_sum_hessian I2 (φ ∘ (Subtype.val : U → E2)) x (b.map e.symm),
-      laplaceBeltrami_eq_sum_hessian I2 φ x.1 b]
+      laplaceBeltrami_eq_sum_hessian I2 φ x.val b]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [hι.hessian_comp hφ.contMDiffAt, OrthonormalBasis.map_apply, ← he, e.apply_symm_apply]
-  have hgrad : DifferentiableAt ℝ (∇ φ) x.1 :=
+  have hgrad : DifferentiableAt ℝ (∇ φ) x.val :=
     (hφ.gradient_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
   have hm := Bundle.ContMDiffRiemannianMetric.toRiemannianMetric_ofLE
     (riemannianMetricVectorSpace E2) (le_top : (∞ : ℕ∞ω) ≤ ω)
   have hflat :
       (let _ : RiemannianBundle (fun y : E2 ↦ TangentSpace I2 y) := ⟨gE.toRiemannianMetric⟩;
-        laplaceBeltrami I2 φ x.1) = Δ φ x.1 := by
+        laplaceBeltrami I2 φ x.val) = Δ φ x.val := by
     let _ : RiemannianBundle (fun y : E2 ↦ TangentSpace I2 y) := ⟨gE.toRiemannianMetric⟩
     let _ : IsContMDiffRiemannianBundle I2 ∞ E2 (fun y : E2 ↦ TangentSpace I2 y) :=
       Bundle.instIsContMDiffRiemannianBundle gE
     let _ : IsContMDiffRiemannianBundle I2 1 E2 (fun y : E2 ↦ TangentSpace I2 y) :=
       IsContMDiffRiemannianBundle.of_le (by simp : (1 : ℕ∞ω) ≤ (∞ : ℕ∞ω))
     exact laplaceBeltrami_eq_laplacian_of_eq hm hgrad
-  rw [show (fun y : U ↦ φ y.1) = φ ∘ (Subtype.val : U → E2) from rfl, hlap, hflat,
+  rw [show (fun y : U ↦ φ y.val) = φ ∘ (Subtype.val : U → E2) from rfl, hlap, hflat,
     ← euclidLaplacian2D_eq_laplacian]
 
 /-- **Exact Gaussian curvature of a planar isothermal metric.**
@@ -509,29 +510,31 @@ theorem sectionalCurvature_isothermalMetric (U : Opens E2) (f : E2 → ℝ) (hf 
         ⟨(isothermalMetric U f hf hf_pos).toRiemannianMetric⟩;
       (CovariantDerivative.leviCivitaConnection I2 U).sectionalCurvature
         (CovariantDerivative.isMetricCompatible_leviCivitaConnection I2) x u v) =
-      -(2 * f x.1)⁻¹ * euclidLaplacian2D (fun z ↦ Real.log (f z)) x.1 := by
+      -(2 * f x.val)⁻¹ * euclidLaplacian2D (fun z ↦ Real.log (f z)) x.val := by
   have hdim : Module.finrank ℝ E2 = 2 := by simp
-  have hfφ : ∀ y : U, f y.1 = Real.exp (2 * (2⁻¹ * Real.log (f y.1))) := fun y ↦ by
-    rw [← mul_assoc, mul_inv_cancel₀ (two_ne_zero' ℝ), one_mul, Real.exp_log (hf_pos y.1 y.2)]
+  have hfφ : ∀ y : U, f y.val = Real.exp (2 * (2⁻¹ * Real.log (f y.val))) := fun y ↦ by
+    rw [← mul_assoc, mul_inv_cancel₀ (two_ne_zero' ℝ), one_mul,
+      Real.exp_log (hf_pos y.val y.property)]
   have hconf :=
     (euclideanMetricOnOpen U).sectionalCurvature_leviCivitaConnection_rescale_of_finrank_eq_two
       hdim (contMDiff_comp_subtype_val_of_contDiffOn hf)
-      (fun y ↦ hf_pos y.1 y.2) hfφ x u v huv
+      (fun y ↦ hf_pos y.val y.property) hfφ x u v huv
   rw [isothermalMetric_def, hconf, sectionalCurvature_euclideanMetricOnOpen_eq_zero U x u v huv,
     zero_sub]
-  have hf2 : ContDiffAt ℝ 2 f x.1 := (hf.contDiffAt (U.isOpen.mem_nhds x.2)).of_le (by simp)
-  have hlog2 : ContDiffAt ℝ 2 (fun z ↦ Real.log (f z)) x.1 :=
-    (Real.contDiffAt_log.mpr (hf_pos x.1 x.2).ne').comp x.1 hf2
-  have hφ2 : ContDiffAt ℝ 2 (fun z ↦ (2 : ℝ)⁻¹ * Real.log (f z)) x.1 :=
+  have hf2 : ContDiffAt ℝ 2 f x.val :=
+    (hf.contDiffAt (U.isOpen.mem_nhds x.property)).of_le (by simp)
+  have hlog2 : ContDiffAt ℝ 2 (fun z ↦ Real.log (f z)) x.val :=
+    (Real.contDiffAt_log.mpr (hf_pos x.val x.property).ne').comp x.val hf2
+  have hφ2 : ContDiffAt ℝ 2 (fun z ↦ (2 : ℝ)⁻¹ * Real.log (f z)) x.val :=
     contDiffAt_const.mul hlog2
   rw [laplaceBeltrami_euclideanMetricOnOpen_eq U hφ2]
-  have hlap_smul : euclidLaplacian2D (fun z ↦ (2 : ℝ)⁻¹ * Real.log (f z)) x.1 =
-      (2 : ℝ)⁻¹ * euclidLaplacian2D (fun z ↦ Real.log (f z)) x.1 := by
+  have hlap_smul : euclidLaplacian2D (fun z ↦ (2 : ℝ)⁻¹ * Real.log (f z)) x.val =
+      (2 : ℝ)⁻¹ * euclidLaplacian2D (fun z ↦ Real.log (f z)) x.val := by
     rw [euclidLaplacian2D_eq_laplacian, euclidLaplacian2D_eq_laplacian]
     have hsm : (fun z ↦ (2 : ℝ)⁻¹ * Real.log (f z)) = (2 : ℝ)⁻¹ • (fun z ↦ Real.log (f z)) := rfl
     rw [hsm, InnerProductSpace.laplacian_smul (2 : ℝ)⁻¹ hlog2, smul_eq_mul]
   rw [hlap_smul]
-  have hfx : f x.1 ≠ 0 := (hf_pos x.1 x.2).ne'
+  have hfx : f x.val ≠ 0 := (hf_pos x.val x.property).ne'
   field_simp [hfx]
 
 /-- **Quotient form of the Gaussian curvature of a planar isothermal metric:**
@@ -543,12 +546,13 @@ theorem sectionalCurvature_isothermalMetric_quotient (U : Opens E2) (f : E2 → 
         ⟨(isothermalMetric U f hf hf_pos).toRiemannianMetric⟩;
       (CovariantDerivative.leviCivitaConnection I2 U).sectionalCurvature
         (CovariantDerivative.isMetricCompatible_leviCivitaConnection I2) x u v) =
-      -(f x.1 * euclidLaplacian2D f x.1 - (fderiv ℝ f x.1 e0 ^ 2 + fderiv ℝ f x.1 e1 ^ 2)) /
-        (2 * f x.1 ^ 3) := by
-  have hf2 : ContDiffAt ℝ 2 f x.1 := (hf.contDiffAt (U.isOpen.mem_nhds x.2)).of_le (by simp)
+      -(f x.val * euclidLaplacian2D f x.val - (fderiv ℝ f x.val e0 ^ 2 + fderiv ℝ f x.val e1 ^ 2)) /
+        (2 * f x.val ^ 3) := by
+  have hf2 : ContDiffAt ℝ 2 f x.val :=
+    (hf.contDiffAt (U.isOpen.mem_nhds x.property)).of_le (by simp)
   rw [sectionalCurvature_isothermalMetric U f hf hf_pos x u v huv,
-    euclidLaplacian2D_log hf2 (hf_pos x.1 x.2)]
-  have hfx : f x.1 ≠ 0 := (hf_pos x.1 x.2).ne'
+    euclidLaplacian2D_log hf2 (hf_pos x.val x.property)]
+  have hfx : f x.val ≠ 0 := (hf_pos x.val x.property).ne'
   field_simp [hfx]
 
 /-- **Constant-scaling law for planar isothermal Gaussian curvature:** multiplying the conformal
@@ -568,14 +572,14 @@ theorem sectionalCurvature_isothermalMetric_const_mul (U : Opens E2) (f : E2 →
             (CovariantDerivative.isMetricCompatible_leviCivitaConnection I2) x u v) := by
   rw [sectionalCurvature_isothermalMetric U (fun z ↦ c * f z) hcf hcf_pos x u v huv,
     sectionalCurvature_isothermalMetric U f hf hf_pos x u v huv]
-  have hev : (fun z ↦ Real.log (c * f z)) =ᶠ[𝓝 x.1] (fun z ↦ Real.log c + Real.log (f z)) := by
-    filter_upwards [U.isOpen.mem_nhds x.2] with z hz
+  have hev : (fun z ↦ Real.log (c * f z)) =ᶠ[𝓝 x.val] (fun z ↦ Real.log c + Real.log (f z)) := by
+    filter_upwards [U.isOpen.mem_nhds x.property] with z hz
     exact Real.log_mul hc.ne' (hf_pos z hz).ne'
-  have hlog2 : ContDiffAt ℝ 2 (fun z ↦ Real.log (f z)) x.1 :=
-    (Real.contDiffAt_log.mpr (hf_pos x.1 x.2).ne').comp x.1
-      ((hf.contDiffAt (U.isOpen.mem_nhds x.2)).of_le (by simp))
-  have hlap : euclidLaplacian2D (fun z ↦ Real.log (c * f z)) x.1 =
-      euclidLaplacian2D (fun z ↦ Real.log (f z)) x.1 := by
+  have hlog2 : ContDiffAt ℝ 2 (fun z ↦ Real.log (f z)) x.val :=
+    (Real.contDiffAt_log.mpr (hf_pos x.val x.property).ne').comp x.val
+      ((hf.contDiffAt (U.isOpen.mem_nhds x.property)).of_le (by simp))
+  have hlap : euclidLaplacian2D (fun z ↦ Real.log (c * f z)) x.val =
+      euclidLaplacian2D (fun z ↦ Real.log (f z)) x.val := by
     rw [euclidLaplacian2D_eq_laplacian, euclidLaplacian2D_eq_laplacian,
       (InnerProductSpace.laplacian_congr_nhds hev).eq_of_nhds]
     have hadd : (fun z ↦ Real.log c + Real.log (f z)) =
@@ -583,7 +587,7 @@ theorem sectionalCurvature_isothermalMetric_const_mul (U : Opens E2) (f : E2 →
     rw [hadd, (contDiffAt_const (c := Real.log c)).laplacian_add hlog2,
       ← euclidLaplacian2D_eq_laplacian, euclidLaplacian2D_const, zero_add]
   rw [hlap]
-  have hfx : f x.1 ≠ 0 := (hf_pos x.1 x.2).ne'
+  have hfx : f x.val ≠ 0 := (hf_pos x.val x.property).ne'
   have hc0 : c ≠ 0 := hc.ne'
   field_simp [hfx, hc0]
 
@@ -690,7 +694,7 @@ private theorem norm_curveVelocity_isothermal {U : Opens E2} {f : E2 → ℝ}
     {γ : ℝ → WithMetric (isothermalMetric U f hf hf_pos)} {t : ℝ}
     (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I2 γ t) :
     ‖curveVelocity I2 γ t‖ =
-      Real.sqrt (f (γ t).ofWithMetric.1) * ‖deriv (fun r ↦ (γ r).ofWithMetric.1) t‖ := by
+      Real.sqrt (f (γ t).ofWithMetric.val) * ‖deriv (fun r ↦ (γ r).ofWithMetric.val) t‖ := by
   rw [isothermalMetric_norm]
   congr 1
   have h1 : mfderiv I2 I2 WithMetric.ofWithMetric (γ t) (curveVelocity I2 γ t) =
@@ -701,16 +705,16 @@ private theorem norm_curveVelocity_isothermal {U : Opens E2} {f : E2 → ℝ}
   rw [h1]
   have h2 : mfderiv I2 I2 (Subtype.val : U → E2) (γ t).ofWithMetric
       (curveVelocity I2 (WithMetric.ofWithMetric ∘ γ) t) =
-      curveVelocity I2 (fun r ↦ (γ r).ofWithMetric.1) t := by
+      curveVelocity I2 (fun r ↦ (γ r).ofWithMetric.val) t := by
     rw [curveVelocity_apply, curveVelocity_apply]
     have hsub_mdiff : MDifferentiableAt I2 I2 (Subtype.val : U → E2) (γ t).ofWithMetric :=
-      (contMDiff_subtype_val (n := (∞ : ℕ∞ω)) (U := U)).mdifferentiableAt (by simp)
+      (contMDiff_subtypeVal (n := (∞ : ℕ∞ω)) (U := U)).mdifferentiableAt (by simp)
     have hc := mfderiv_comp t hsub_mdiff
       ((WithMetric.hasMFDerivAt_ofWithMetric (γ t)).mdifferentiableAt.comp t hγ)
     exact (DFunLike.congr_fun hc (1 : ℝ)).symm
   have h3 : tangentSpaceCastModel I2 (γ t).ofWithMetric
       (curveVelocity I2 (WithMetric.ofWithMetric ∘ γ) t) =
-      curveVelocity I2 (fun r ↦ (γ r).ofWithMetric.1) t := by
+      curveVelocity I2 (fun r ↦ (γ r).ofWithMetric.val) t := by
     have hval := mfderiv_subtype_val (I := I2) (γ t).ofWithMetric
     have hcongr := DFunLike.congr_fun hval (curveVelocity I2 (WithMetric.ofWithMetric ∘ γ) t)
     rw [h2, ContinuousLinearEquiv.coe_coe, tangentSpaceOpenEquiv_apply] at hcongr
@@ -725,8 +729,8 @@ theorem pathELength_eq_ofReal_integral_isothermal {U : Opens E2} {f : E2 → ℝ
     (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I2 1 γ (Icc a b)) :
     Manifold.pathELength I2 γ a b =
       ENNReal.ofReal
-        (∫ t in a..b, Real.sqrt (f (γ t).ofWithMetric.1) *
-          ‖deriv (fun r ↦ (γ r).ofWithMetric.1) t‖) := by
+        (∫ t in a..b, Real.sqrt (f (γ t).ofWithMetric.val) *
+          ‖deriv (fun r ↦ (γ r).ofWithMetric.val) t‖) := by
   rcases hab.eq_or_lt with rfl | hlt
   · simp
   rw [hγ.pathELength_eq_ofReal_integral_norm_curveVelocityWithin Subset.rfl]
@@ -745,16 +749,16 @@ theorem ofReal_abs_sub_le_pathELength_isothermal {U : Opens E2} {f S : E2 → �
     (hS : IsIsothermalEikonal (U : Set E2) f S)
     {γ : ℝ → WithMetric (isothermalMetric U f hf hf_pos)} {a b : ℝ} (hab : a ≤ b)
     (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I2 1 γ (Icc a b)) :
-    ENNReal.ofReal |S (γ b).ofWithMetric.1 - S (γ a).ofWithMetric.1| ≤
+    ENNReal.ofReal |S (γ b).ofWithMetric.val - S (γ a).ofWithMetric.val| ≤
       Manifold.pathELength I2 γ a b := by
   rw [pathELength_eq_ofReal_integral_isothermal hab hγ]
   refine ENNReal.ofReal_le_ofReal ?_
-  have hγ_eucl : ContDiffOn ℝ 1 (fun t ↦ (γ t).ofWithMetric.1) (Icc a b) := by
+  have hγ_eucl : ContDiffOn ℝ 1 (fun t ↦ (γ t).ofWithMetric.val) (Icc a b) := by
     rw [← contMDiffOn_iff_contDiffOn]
-    exact (contMDiff_subtype_val (U := U)).comp_contMDiffOn
+    exact (contMDiff_subtypeVal (U := U)).comp_contMDiffOn
       (WithMetric.contMDiff_ofWithMetric.comp_contMDiffOn hγ)
   exact abs_sub_le_isothermalLength_of_isIsothermalEikonal U.isOpen hf.continuousOn hS hab
-    (fun t _ ↦ (γ t).ofWithMetric.2) hγ_eucl
+    (fun t _ ↦ (γ t).ofWithMetric.property) hγ_eucl
 
 /-- Eikonal calibration lower bound on `Manifold.pathELength` for any piecewise `C¹` curve in
 `WithMetric (isothermalMetric U f hf hf_pos)`. -/
@@ -763,25 +767,25 @@ theorem ofReal_abs_sub_le_pathELength_isothermal_piecewise {U : Opens E2} {f S :
     (hS : IsIsothermalEikonal (U : Set E2) f S)
     {γ : ℝ → WithMetric (isothermalMetric U f hf hf_pos)} {a b : ℝ}
     (hγ : IsPiecewiseContMDiffOn I2 1 γ a b) :
-    ENNReal.ofReal |S (γ b).ofWithMetric.1 - S (γ a).ofWithMetric.1| ≤
+    ENNReal.ofReal |S (γ b).ofWithMetric.val - S (γ a).ofWithMetric.val| ≤
       Manifold.pathELength I2 γ a b := by
   refine hγ.induction_on (fun u v huv hpiece ↦
       ofReal_abs_sub_le_pathELength_isothermal hS huv.le hpiece)
     (fun u v w huv hvw h1 h2 ↦ ?_)
-  have htri : |S (γ w).ofWithMetric.1 - S (γ u).ofWithMetric.1| ≤
-      |S (γ v).ofWithMetric.1 - S (γ u).ofWithMetric.1| +
-        |S (γ w).ofWithMetric.1 - S (γ v).ofWithMetric.1| := by
-    have : S (γ w).ofWithMetric.1 - S (γ u).ofWithMetric.1 =
-        (S (γ v).ofWithMetric.1 - S (γ u).ofWithMetric.1) +
-          (S (γ w).ofWithMetric.1 - S (γ v).ofWithMetric.1) := by ring
+  have htri : |S (γ w).ofWithMetric.val - S (γ u).ofWithMetric.val| ≤
+      |S (γ v).ofWithMetric.val - S (γ u).ofWithMetric.val| +
+        |S (γ w).ofWithMetric.val - S (γ v).ofWithMetric.val| := by
+    have : S (γ w).ofWithMetric.val - S (γ u).ofWithMetric.val =
+        (S (γ v).ofWithMetric.val - S (γ u).ofWithMetric.val) +
+          (S (γ w).ofWithMetric.val - S (γ v).ofWithMetric.val) := by ring
     rw [this]
     exact abs_add_le _ _
-  calc ENNReal.ofReal |S (γ w).ofWithMetric.1 - S (γ u).ofWithMetric.1|
-      ≤ ENNReal.ofReal (|S (γ v).ofWithMetric.1 - S (γ u).ofWithMetric.1| +
-          |S (γ w).ofWithMetric.1 - S (γ v).ofWithMetric.1|) :=
+  calc ENNReal.ofReal |S (γ w).ofWithMetric.val - S (γ u).ofWithMetric.val|
+      ≤ ENNReal.ofReal (|S (γ v).ofWithMetric.val - S (γ u).ofWithMetric.val| +
+          |S (γ w).ofWithMetric.val - S (γ v).ofWithMetric.val|) :=
         ENNReal.ofReal_le_ofReal htri
-    _ = ENNReal.ofReal |S (γ v).ofWithMetric.1 - S (γ u).ofWithMetric.1| +
-          ENNReal.ofReal |S (γ w).ofWithMetric.1 - S (γ v).ofWithMetric.1| :=
+    _ = ENNReal.ofReal |S (γ v).ofWithMetric.val - S (γ u).ofWithMetric.val| +
+          ENNReal.ofReal |S (γ w).ofWithMetric.val - S (γ v).ofWithMetric.val| :=
         ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _)
     _ ≤ Manifold.pathELength I2 γ u v + Manifold.pathELength I2 γ v w := add_le_add h1 h2
     _ = Manifold.pathELength I2 γ u w := Manifold.pathELength_add huv.le hvw.le
@@ -794,7 +798,7 @@ theorem ofReal_abs_sub_le_riemannianEDist_isothermal {U : Opens E2} {f S : E2 �
     {hf : ContDiffOn ℝ ∞ f U} {hf_pos : ∀ x ∈ U, 0 < f x}
     (hS : IsIsothermalEikonal (U : Set E2) f S)
     (x y : WithMetric (isothermalMetric U f hf hf_pos)) :
-    ENNReal.ofReal |S y.ofWithMetric.1 - S x.ofWithMetric.1| ≤
+    ENNReal.ofReal |S y.ofWithMetric.val - S x.ofWithMetric.val| ≤
       Manifold.riemannianEDist I2 x y := by
   refine le_riemannianEDist_of_forall_le_pathELength fun γ h0 h1 hγ ↦ ?_
   rw [← h0, ← h1]
@@ -891,9 +895,9 @@ private theorem contMDiffOn_withMetric_of_isIsothermalGradientCurve {U : Opens E
     {hf : ContDiffOn ℝ ∞ f U} {hf_pos : ∀ x ∈ U, 0 < f x}
     (hS : IsIsothermalEikonal (U : Set E2) f S)
     {γ : ℝ → WithMetric (isothermalMetric U f hf hf_pos)} {a b : ℝ} (hab : a < b)
-    (hγ : IsIsothermalGradientCurve f S (fun t ↦ (γ t).ofWithMetric.1) (Icc a b)) :
+    (hγ : IsIsothermalGradientCurve f S (fun t ↦ (γ t).ofWithMetric.val) (Icc a b)) :
     ContMDiffOn 𝓘(ℝ, ℝ) I2 1 γ (Icc a b) := by
-  let γ0 : ℝ → E2 := fun t ↦ (γ t).ofWithMetric.1
+  let γ0 : ℝ → E2 := fun t ↦ (γ t).ofWithMetric.val
   have hcont_γ : ContinuousOn γ0 (Icc a b) := fun t ht ↦ (hγ t ht).continuousAt.continuousWithinAt
   have hcont_dS : ContinuousOn (fderiv ℝ S) U := hS.1.continuousOn_fderiv_of_isOpen U.isOpen le_rfl
   let V : E2 → E2 := fun z ↦ (f z)⁻¹ • (fderiv ℝ S z e0 • e0 + fderiv ℝ S z e1 • e1)
@@ -909,7 +913,7 @@ private theorem contMDiffOn_withMetric_of_isIsothermalGradientCurve {U : Opens E
     refine ⟨fun t ht ↦ (hγ t ht).differentiableAt.differentiableWithinAt, ?_⟩
     have heq : EqOn (derivWithin γ0 (Icc a b)) (V ∘ γ0) (Icc a b) := fun t ht ↦
       ((hγ t ht).hasDerivWithinAt).derivWithin (uniqueDiffOn_Icc hab t ht)
-    exact (hcont_V.comp hcont_γ (fun t _ ↦ (γ t).ofWithMetric.2)).congr heq
+    exact (hcont_V.comp hcont_γ (fun t _ ↦ (γ t).ofWithMetric.property)).congr heq
   have hsub : ContMDiffOn 𝓘(ℝ, ℝ) I2 1 (fun t ↦ (γ t).ofWithMetric) (Icc a b) := fun t ht ↦
     (ChartedSpace.liftPropWithinAt_subtypeVal_comp_iff ..).mp
       ((contMDiffOn_iff_contDiffOn.mpr hγ_c1_eucl) t ht)
@@ -923,16 +927,16 @@ theorem isLengthMinimizer_of_isIsothermalGradientCurve {U : Opens E2} {f S : E2 
     {hf : ContDiffOn ℝ ∞ f U} {hf_pos : ∀ x ∈ U, 0 < f x}
     (hS : IsIsothermalEikonal (U : Set E2) f S)
     {γ : ℝ → WithMetric (isothermalMetric U f hf hf_pos)} {a b : ℝ} (hab : a < b)
-    (hγ : IsIsothermalGradientCurve f S (fun t ↦ (γ t).ofWithMetric.1) (Icc a b)) :
+    (hγ : IsIsothermalGradientCurve f S (fun t ↦ (γ t).ofWithMetric.val) (Icc a b)) :
     IsLengthMinimizer I2 γ a b := by
   have hγ_c1 := contMDiffOn_withMetric_of_isIsothermalGradientCurve hS hab hγ
   have hlen : Manifold.pathELength I2 γ a b = ENNReal.ofReal (b - a) := by
     rw [pathELength_eq_ofReal_integral_isothermal hab.le hγ_c1,
       isothermalLength_eq_of_isIsothermalGradientCurve hf_pos hS hab.le
-        (fun t _ ↦ (γ t).ofWithMetric.2) hγ]
-  have hSsub : S (γ b).ofWithMetric.1 - S (γ a).ofWithMetric.1 = b - a :=
+        (fun t _ ↦ (γ t).ofWithMetric.property) hγ]
+  have hSsub : S (γ b).ofWithMetric.val - S (γ a).ofWithMetric.val = b - a :=
     sub_eq_of_isIsothermalGradientCurve U.isOpen hf_pos hS hab.le
-      (fun t _ ↦ (γ t).ofWithMetric.2) hγ
+      (fun t _ ↦ (γ t).ofWithMetric.property) hγ
   refine ⟨.of_contMDiffOn hab hγ_c1, fun σ hσ hσa hσb ↦ ?_⟩
   rw [hlen, ← abs_of_nonneg (sub_nonneg.mpr hab.le), ← hSsub, ← hσa, ← hσb]
   exact ofReal_abs_sub_le_pathELength_isothermal_piecewise hS hσ
@@ -945,7 +949,7 @@ theorem riemannianEDist_eq_of_isIsothermalGradientCurve {U : Opens E2} {f S : E2
     {hf : ContDiffOn ℝ ∞ f U} {hf_pos : ∀ x ∈ U, 0 < f x}
     (hS : IsIsothermalEikonal (U : Set E2) f S)
     {γ : ℝ → WithMetric (isothermalMetric U f hf hf_pos)} {a b : ℝ} (hab : a ≤ b)
-    (hγ : IsIsothermalGradientCurve f S (fun t ↦ (γ t).ofWithMetric.1) (Icc a b)) :
+    (hγ : IsIsothermalGradientCurve f S (fun t ↦ (γ t).ofWithMetric.val) (Icc a b)) :
     Manifold.riemannianEDist I2 (γ a) (γ b) = ENNReal.ofReal (b - a) := by
   rcases hab.eq_or_lt with rfl | hlt
   · simp [Manifold.riemannianEDist_self]
@@ -957,11 +961,11 @@ theorem riemannianEDist_eq_of_isIsothermalGradientCurve {U : Opens E2} {f S : E2
       _ = ENNReal.ofReal (b - a) := by
           rw [pathELength_eq_ofReal_integral_isothermal hlt.le hγ_c1,
             isothermalLength_eq_of_isIsothermalGradientCurve hf_pos hS hlt.le
-              (fun t _ ↦ (γ t).ofWithMetric.2) hγ]
+              (fun t _ ↦ (γ t).ofWithMetric.property) hγ]
   have hge : ENNReal.ofReal (b - a) ≤ Manifold.riemannianEDist I2 (γ a) (γ b) := by
-    have hSsub : S (γ b).ofWithMetric.1 - S (γ a).ofWithMetric.1 = b - a :=
+    have hSsub : S (γ b).ofWithMetric.val - S (γ a).ofWithMetric.val = b - a :=
       sub_eq_of_isIsothermalGradientCurve U.isOpen hf_pos hS hlt.le
-        (fun t _ ↦ (γ t).ofWithMetric.2) hγ
+        (fun t _ ↦ (γ t).ofWithMetric.property) hγ
     rw [← abs_of_nonneg (sub_nonneg.mpr hlt.le), ← hSsub]
     exact ofReal_abs_sub_le_riemannianEDist_isothermal hS (γ a) (γ b)
   exact le_antisymm hle hge
@@ -1205,30 +1209,31 @@ theorem sectionalCurvature_isothermalMetric_poincareHalfPlane (x : poincareRight
         (CovariantDerivative.isMetricCompatible_leviCivitaConnection I2) x u v) = -1 := by
   rw [sectionalCurvature_isothermalMetric poincareRightHalfPlane (fun z ↦ (z 0 ^ 2)⁻¹)
     contDiffOn_poincareHalfPlane_factor (fun _ hz ↦ poincareHalfPlane_factor_pos hz) x u v huv]
-  have hx0 : 0 < x.1 0 := mem_poincareRightHalfPlane.mp x.2
-  have hlog_eq : (fun z : E2 ↦ Real.log ((z 0 ^ 2)⁻¹)) =ᶠ[𝓝 x.1]
+  have hx0 : 0 < x.val 0 := mem_poincareRightHalfPlane.mp x.property
+  have hlog_eq : (fun z : E2 ↦ Real.log ((z 0 ^ 2)⁻¹)) =ᶠ[𝓝 x.val]
       (fun z : E2 ↦ (-2 : ℝ) * Real.log (z 0)) := by
-    filter_upwards [poincareRightHalfPlane.isOpen.mem_nhds x.2] with z hz
+    filter_upwards [poincareRightHalfPlane.isOpen.mem_nhds x.property] with z hz
     have hz0 : 0 < z 0 := mem_poincareRightHalfPlane.mp hz
     rw [Real.log_inv, Real.log_pow]
     push_cast
     ring
-  have hlap : euclidLaplacian2D (fun z : E2 ↦ Real.log ((z 0 ^ 2)⁻¹)) x.1 = 2 * (x.1 0 ^ 2)⁻¹ := by
+  have hlap : euclidLaplacian2D (fun z : E2 ↦ Real.log ((z 0 ^ 2)⁻¹)) x.val =
+      2 * (x.val 0 ^ 2)⁻¹ := by
     rw [euclidLaplacian2D_eq_laplacian,
       (InnerProductSpace.laplacian_congr_nhds hlog_eq).eq_of_nhds,
       ← euclidLaplacian2D_eq_laplacian,
       euclidLaplacian2D_coord0 (contDiffAt_const.mul (Real.contDiffAt_log.mpr hx0.ne'))]
-    have hd1 : deriv (fun t : ℝ ↦ (-2 : ℝ) * Real.log t) =ᶠ[𝓝 (x.1 0)]
+    have hd1 : deriv (fun t : ℝ ↦ (-2 : ℝ) * Real.log t) =ᶠ[𝓝 (x.val 0)]
         (fun t : ℝ ↦ (-2 : ℝ) * t⁻¹) := by
       filter_upwards [Ioi_mem_nhds hx0] with t ht
       exact ((Real.hasDerivAt_log (Set.mem_Ioi.mp ht).ne').const_mul (-2)).deriv
     rw [hd1.deriv_eq]
-    have hd2 : HasDerivAt (fun t : ℝ ↦ (-2 : ℝ) * t⁻¹) ((-2 : ℝ) * (-(x.1 0 ^ 2)⁻¹)) (x.1 0) :=
+    have hd2 : HasDerivAt (fun t : ℝ ↦ (-2 : ℝ) * t⁻¹) ((-2 : ℝ) * (-(x.val 0 ^ 2)⁻¹)) (x.val 0) :=
       (hasDerivAt_inv hx0.ne').const_mul (-2)
     rw [hd2.deriv]
     ring
   rw [hlap]
-  have hne : x.1 0 ≠ 0 := hx0.ne'
+  have hne : x.val 0 ≠ 0 := hx0.ne'
   field_simp [hne]
 
 /-- **Poincaré half-plane eikonal witness:** `S(x) = log (x 0)` solves the isothermal eikonal

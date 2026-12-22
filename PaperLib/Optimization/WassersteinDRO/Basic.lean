@@ -54,6 +54,12 @@ optimization (OT-DRO):
 - `Optimization.diam_limit_interval_witness`,
   `Optimization.pareto_tail_saturation_and_overshoot_witness`,
   `Optimization.nearestSubset_fin4_witness`.
+
+## References
+
+* Liviu Aolaritei, Boubacar Bangoura, Saverio Bolognani, Nicolas Lanzetti, Florian Dörfler,
+  *Hedging against Black Swans in Day-Ahead Energy Markets*, arXiv:2510.14328 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

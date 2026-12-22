@@ -2,14 +2,17 @@ module
 
 public import PaperLib.NumericalAnalysis.Quadrature.LagrangeInterpolation
 public import PaperLib.NumericalAnalysis.TimeIntegration.DeferredCorrection
+public import PaperLib.NumericalAnalysis.TimeIntegration.RadauCollocationExt
 
 /-!
 # Radau Runge–Kutta Methods, Stability at Infinity, and Symplectic-Dual Adjoint Tableaus
 Develops the stability limit at infinity $R_T(\infty)$, the inverse-weight vector
 $b^- = b^\top A^{-1}$, the symplectic-dual (adjoint) Butcher tableau
 $\bar{T} = (\bar{A}, b, \bar{c})$, Butcher's simplifying assumption $D(r)$, duality between $C(q)$
-and $D(r)$ under the adjoint tableau, and explicit verified 3-stage 5th-order Radau IIA and
-Radau IA Butcher tableaus together with the companion 3-point Radau IIA unit quadrature rule.
+and $D(r)$ under the adjoint tableau, and explicit verified 3-stage 5th-order Radau IIA (factored
+onto `ButcherTableau.radauCollocation 2` from `RadauCollocationExt`) and Radau IA Butcher tableaus
+together with the companion 3-point Radau IIA unit quadrature rule
+(`Quadrature.radauRightUnitRule 2`).
 
 ## Main declarations
 - Stability at infinity and inverse weights:
@@ -35,9 +38,14 @@ Radau IA Butcher tableaus together with the companion 3-point Radau IIA unit qua
   accuracy, `R(∞) = 0`, inverse weights `![0, 0, 1]`, sharp $B(5)$, $C(3)/D(2)$ (Radau IIA) and
   $C(2)/D(3)$ (Radau IA) simplifying-assumption certificates, classical order 3, and degree-4
   quadrature exactness.
+
+## References
+
+* Radoslaw Pytlak, Damian Suski, *Numerical procedure for optimal control of hybrid systems with
+  sliding modes, Part II*, arXiv:2101.07861 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Matrix
 
@@ -50,7 +58,7 @@ variable {s : ℕ}
 
 /-- The linear stability limit at infinity $R_T(\infty) = 1 - b^\top A^{-1} \mathbf{1}$ of an
 `s`-stage Butcher tableau `T` (with Mathlib's totalized matrix inverse `T.matrix⁻¹`). -/
-noncomputable def stabilityAtInfinity (T : ButcherTableau s) : ℝ :=
+@[expose] noncomputable def stabilityAtInfinity (T : ButcherTableau s) : ℝ :=
   1 - dotProduct T.weights (T.matrix⁻¹ *ᵥ 1)
 
 lemma stabilityAtInfinity_def (T : ButcherTableau s) :
@@ -67,7 +75,8 @@ theorem stabilityAtInfinity_eq_of_mulVec_eq_one (T : ButcherTableau s) (hA : IsU
 
 /-- The inverse-weight vector $b^- = b^\top A^{-1}$ of an `s`-stage Butcher tableau `T`, with
 components $b^-_i = \sum_j b_j (A^{-1})_{ji}$. -/
-noncomputable def invWeights (T : ButcherTableau s) : Fin s → ℝ := T.weights ᵥ* T.matrix⁻¹
+@[expose] noncomputable def invWeights (T : ButcherTableau s) : Fin s → ℝ :=
+  T.weights ᵥ* T.matrix⁻¹
 
 lemma invWeights_def (T : ButcherTableau s) : T.invWeights = T.weights ᵥ* T.matrix⁻¹ := rfl
 
@@ -112,7 +121,7 @@ variable {s : ℕ}
 /-- The adjoint (symplectic-dual) Butcher tableau $\bar{T} = (\bar{A}, b, \bar{c})$ associated with
 `T`, defined by $\bar{a}_{ij} = a_{ji} b_j / b_i$, $\bar{b}_i = b_i$, and
 $\bar{c}_i = 1 - c_i$. -/
-noncomputable def adjointTableau (T : ButcherTableau s) : ButcherTableau s where
+@[expose] noncomputable def adjointTableau (T : ButcherTableau s) : ButcherTableau s where
   matrix := Matrix.of fun i j ↦ T.matrix j i * T.weights j / T.weights i
   weights := T.weights
   nodes i := 1 - T.nodes i
@@ -230,7 +239,7 @@ theorem adjointTableau_stabilityAtInfinity (T : ButcherTableau s) (hA : IsUnit T
 /-- Butcher simplifying assumption $D(r)$ (adjoint order $r$):
 $\sum_i b_i c_i^{k - 1} a_{ij} = \frac{b_j}{k}(1 - c_j^k)$ for every stage $j$ and
 $1 \le k \le r$. -/
-def HasAdjointOrder (T : ButcherTableau s) (r : ℕ) : Prop :=
+@[expose] def HasAdjointOrder (T : ButcherTableau s) (r : ℕ) : Prop :=
   ∀ j : Fin s, ∀ k : ℕ, 1 ≤ k → k ≤ r →
     (∑ i : Fin s, T.weights i * T.nodes i ^ (k - 1) * T.matrix i j) =
       T.weights j / k * (1 - T.nodes j ^ k)
@@ -241,7 +250,7 @@ lemma hasAdjointOrder_def (T : ButcherTableau s) (r : ℕ) :
         (∑ i : Fin s, T.weights i * T.nodes i ^ (k - 1) * T.matrix i j) =
           T.weights j / k * (1 - T.nodes j ^ k) := rfl
 
-@[simp, grind =] lemma hasAdjointOrder_iff {T : ButcherTableau s} {r : ℕ} :
+@[grind =] lemma hasAdjointOrder_iff {T : ButcherTableau s} {r : ℕ} :
     T.HasAdjointOrder r ↔
       ∀ j : Fin s, ∀ k : ℕ, 1 ≤ k → k ≤ r →
         (∑ i : Fin s, T.weights i * T.nodes i ^ (k - 1) * T.matrix i j) =
@@ -445,9 +454,6 @@ private lemma cube_sqrt_six : Real.sqrt 6 ^ 3 = 6 * Real.sqrt 6 := by
 private lemma pow_four_sqrt_six : Real.sqrt 6 ^ 4 = 36 := by
   rw [show Real.sqrt 6 ^ 4 = (Real.sqrt 6 ^ 2) ^ 2 by ring, sq_sqrt_six]; norm_num
 
-private lemma pow_six_sqrt_six : Real.sqrt 6 ^ 6 = 216 := by
-  rw [show Real.sqrt 6 ^ 6 = (Real.sqrt 6 ^ 2) ^ 3 by ring, sq_sqrt_six]; norm_num
-
 private lemma sqrt_six_lt_three : Real.sqrt 6 < 3 := by
   rw [Real.sqrt_lt' (by norm_num)]; norm_num
 
@@ -456,15 +462,7 @@ private lemma sqrt_six_pos : 0 < Real.sqrt 6 := by positivity
 /-- The 3-stage, 5th-order stiffly accurate Radau IIA Runge–Kutta Butcher tableau with nodes
 $c = \bigl(\frac{4 - \sqrt{6}}{10}, \frac{4 + \sqrt{6}}{10}, 1\bigr)$ and weights
 $b = \bigl(\frac{16 - \sqrt{6}}{36}, \frac{16 + \sqrt{6}}{36}, \frac{1}{9}\bigr)$. -/
-noncomputable def radauIIA3Tableau : ButcherTableau 3 where
-  matrix := Matrix.of
-    ![![(88 - 7 * Real.sqrt 6) / 360, (296 - 169 * Real.sqrt 6) / 1800,
-        (-2 + 3 * Real.sqrt 6) / 225],
-      ![(296 + 169 * Real.sqrt 6) / 1800, (88 + 7 * Real.sqrt 6) / 360,
-        (-2 - 3 * Real.sqrt 6) / 225],
-      ![(16 - Real.sqrt 6) / 36, (16 + Real.sqrt 6) / 36, 1 / 9]]
-  weights := ![(16 - Real.sqrt 6) / 36, (16 + Real.sqrt 6) / 36, 1 / 9]
-  nodes := ![(4 - Real.sqrt 6) / 10, (4 + Real.sqrt 6) / 10, 1]
+@[expose] noncomputable def radauIIA3Tableau : ButcherTableau 3 := radauCollocation 2
 
 lemma radauIIA3Tableau_def :
     radauIIA3Tableau =
@@ -475,58 +473,69 @@ lemma radauIIA3Tableau_def :
               (-2 - 3 * Real.sqrt 6) / 225],
             ![(16 - Real.sqrt 6) / 36, (16 + Real.sqrt 6) / 36, 1 / 9]],
         ![(16 - Real.sqrt 6) / 36, (16 + Real.sqrt 6) / 36, 1 / 9],
-        ![(4 - Real.sqrt 6) / 10, (4 + Real.sqrt 6) / 10, 1]⟩ := rfl
+        ![(4 - Real.sqrt 6) / 10, (4 + Real.sqrt 6) / 10, 1]⟩ :=
+  radauCollocation_two_eq
 
 @[simp, grind =] lemma radauIIA3Tableau_matrix_zero_zero :
-    radauIIA3Tableau.matrix 0 0 = (88 - 7 * Real.sqrt 6) / 360 := rfl
+    radauIIA3Tableau.matrix 0 0 = (88 - 7 * Real.sqrt 6) / 360 := by
+  rw [radauIIA3Tableau_def]; rfl
 
 @[simp, grind =] lemma radauIIA3Tableau_matrix_zero_one :
-    radauIIA3Tableau.matrix 0 1 = (296 - 169 * Real.sqrt 6) / 1800 := rfl
+    radauIIA3Tableau.matrix 0 1 = (296 - 169 * Real.sqrt 6) / 1800 := by
+  rw [radauIIA3Tableau_def]; rfl
 
 @[simp, grind =] lemma radauIIA3Tableau_matrix_zero_two :
-    radauIIA3Tableau.matrix 0 2 = (-2 + 3 * Real.sqrt 6) / 225 := rfl
+    radauIIA3Tableau.matrix 0 2 = (-2 + 3 * Real.sqrt 6) / 225 := by
+  rw [radauIIA3Tableau_def]; rfl
 
 @[simp, grind =] lemma radauIIA3Tableau_matrix_one_zero :
-    radauIIA3Tableau.matrix 1 0 = (296 + 169 * Real.sqrt 6) / 1800 := rfl
+    radauIIA3Tableau.matrix 1 0 = (296 + 169 * Real.sqrt 6) / 1800 := by
+  rw [radauIIA3Tableau_def]; rfl
 
 @[simp, grind =] lemma radauIIA3Tableau_matrix_one_one :
-    radauIIA3Tableau.matrix 1 1 = (88 + 7 * Real.sqrt 6) / 360 := rfl
+    radauIIA3Tableau.matrix 1 1 = (88 + 7 * Real.sqrt 6) / 360 := by
+  rw [radauIIA3Tableau_def]; rfl
 
 @[simp, grind =] lemma radauIIA3Tableau_matrix_one_two :
-    radauIIA3Tableau.matrix 1 2 = (-2 - 3 * Real.sqrt 6) / 225 := rfl
+    radauIIA3Tableau.matrix 1 2 = (-2 - 3 * Real.sqrt 6) / 225 := by
+  rw [radauIIA3Tableau_def]; rfl
 
 @[simp, grind =] lemma radauIIA3Tableau_matrix_two_zero :
-    radauIIA3Tableau.matrix 2 0 = (16 - Real.sqrt 6) / 36 := rfl
+    radauIIA3Tableau.matrix 2 0 = (16 - Real.sqrt 6) / 36 := by
+  rw [radauIIA3Tableau_def]; rfl
 
 @[simp, grind =] lemma radauIIA3Tableau_matrix_two_one :
-    radauIIA3Tableau.matrix 2 1 = (16 + Real.sqrt 6) / 36 := rfl
+    radauIIA3Tableau.matrix 2 1 = (16 + Real.sqrt 6) / 36 := by
+  rw [radauIIA3Tableau_def]; rfl
 
-@[simp, grind =] lemma radauIIA3Tableau_matrix_two_two : radauIIA3Tableau.matrix 2 2 = 1 / 9 := rfl
+@[simp, grind =] lemma radauIIA3Tableau_matrix_two_two : radauIIA3Tableau.matrix 2 2 = 1 / 9 := by
+  rw [radauIIA3Tableau_def]; rfl
 
 @[simp, grind =] lemma radauIIA3Tableau_weights_zero :
-    radauIIA3Tableau.weights 0 = (16 - Real.sqrt 6) / 36 := rfl
+    radauIIA3Tableau.weights 0 = (16 - Real.sqrt 6) / 36 := by
+  rw [radauIIA3Tableau_def]; rfl
 
 @[simp, grind =] lemma radauIIA3Tableau_weights_one :
-    radauIIA3Tableau.weights 1 = (16 + Real.sqrt 6) / 36 := rfl
+    radauIIA3Tableau.weights 1 = (16 + Real.sqrt 6) / 36 := by
+  rw [radauIIA3Tableau_def]; rfl
 
-@[simp, grind =] lemma radauIIA3Tableau_weights_two : radauIIA3Tableau.weights 2 = 1 / 9 := rfl
+@[simp, grind =] lemma radauIIA3Tableau_weights_two : radauIIA3Tableau.weights 2 = 1 / 9 := by
+  rw [radauIIA3Tableau_def]; rfl
 
 @[simp, grind =] lemma radauIIA3Tableau_nodes_zero :
-    radauIIA3Tableau.nodes 0 = (4 - Real.sqrt 6) / 10 := rfl
+    radauIIA3Tableau.nodes 0 = (4 - Real.sqrt 6) / 10 := by
+  rw [radauIIA3Tableau_def]; rfl
 
 @[simp, grind =] lemma radauIIA3Tableau_nodes_one :
-    radauIIA3Tableau.nodes 1 = (4 + Real.sqrt 6) / 10 := rfl
+    radauIIA3Tableau.nodes 1 = (4 + Real.sqrt 6) / 10 := by
+  rw [radauIIA3Tableau_def]; rfl
 
-@[simp, grind =] lemma radauIIA3Tableau_nodes_two : radauIIA3Tableau.nodes 2 = 1 := rfl
+@[simp, grind =] lemma radauIIA3Tableau_nodes_two : radauIIA3Tableau.nodes 2 = 1 := by
+  rw [radauIIA3Tableau_def]; rfl
 
 /-- Every quadrature weight of `radauIIA3Tableau` is strictly positive. -/
-theorem radauIIA3Tableau_weights_pos (i : Fin 3) : 0 < radauIIA3Tableau.weights i := by
-  fin_cases i
-  · simp only [Fin.zero_eta, Fin.isValue, radauIIA3Tableau_weights_zero]
-    linarith [sqrt_six_lt_three]
-  · simp only [Fin.mk_one, Fin.isValue, radauIIA3Tableau_weights_one]
-    linarith [sqrt_six_pos]
-  · norm_num
+theorem radauIIA3Tableau_weights_pos (i : Fin 3) : 0 < radauIIA3Tableau.weights i :=
+  radauCollocation_weights_pos 2 i
 
 private lemma radauIIA3Tableau_weights_ne_zero (i : Fin 3) : radauIIA3Tableau.weights i ≠ 0 :=
   (radauIIA3Tableau_weights_pos i).ne'
@@ -538,13 +547,8 @@ theorem radauIIA3Tableau_sum_weights : (∑ i : Fin 3, radauIIA3Tableau.weights 
 
 /-- Every stage node of `radauIIA3Tableau` lies in the unit interval `[0, 1]`. -/
 theorem radauIIA3Tableau_nodes_mem_Icc (i : Fin 3) :
-    radauIIA3Tableau.nodes i ∈ Set.Icc (0 : ℝ) 1 := by
-  fin_cases i
-  · simp only [Fin.zero_eta, Fin.isValue, radauIIA3Tableau_nodes_zero, Set.mem_Icc]
-    constructor <;> linarith [sqrt_six_lt_three, sqrt_six_pos]
-  · simp only [Fin.mk_one, Fin.isValue, radauIIA3Tableau_nodes_one, Set.mem_Icc]
-    constructor <;> linarith [sqrt_six_lt_three, sqrt_six_pos]
-  · simp
+    radauIIA3Tableau.nodes i ∈ Set.Icc (0 : ℝ) 1 :=
+  Quadrature.radauRightUnitNodes_mem_Icc 2 i
 
 /-- The determinant of the 3-stage Radau IIA matrix equals `1 / 60`. -/
 theorem radauIIA3Tableau_det : radauIIA3Tableau.matrix.det = 1 / 60 := by
@@ -562,7 +566,8 @@ theorem radauIIA3Tableau_isUnit_det : IsUnit radauIIA3Tableau.matrix.det := by
 
 /-- The 3-stage Radau IIA tableau is stiffly accurate: its last row equals its weight vector. -/
 theorem radauIIA3Tableau_stifflyAccurate :
-    radauIIA3Tableau.matrix 2 = radauIIA3Tableau.weights := by ext j; fin_cases j <;> rfl
+    radauIIA3Tableau.matrix 2 = radauIIA3Tableau.weights :=
+  radauCollocation_last_row_eq_weights 2
 
 /-- The inverse-weight vector of `radauIIA3Tableau` is `![0, 0, 1]`. -/
 theorem radauIIA3Tableau_invWeights : radauIIA3Tableau.invWeights = ![0, 0, 1] := by
@@ -575,47 +580,17 @@ theorem radauIIA3Tableau_stabilityAtInfinity : radauIIA3Tableau.stabilityAtInfin
     ⟨2, radauIIA3Tableau_stifflyAccurate⟩
 
 /-- `radauIIA3Tableau` satisfies Butcher's quadrature simplifying assumption $B(5)$. -/
-theorem radauIIA3Tableau_hasQuadratureOrder_five : radauIIA3Tableau.HasQuadratureOrder 5 := by
-  rw [hasQuadratureOrder_iff]; intro k hk1 hk5
-  interval_cases k <;>
-    simp only [Fin.sum_univ_three, radauIIA3Tableau_weights_zero, radauIIA3Tableau_weights_one,
-      radauIIA3Tableau_weights_two, radauIIA3Tableau_nodes_zero, radauIIA3Tableau_nodes_one,
-      radauIIA3Tableau_nodes_two] <;> norm_num <;> ring_nf
-  · rw [sq_sqrt_six]; ring
-  · rw [sq_sqrt_six]; ring
-  · rw [pow_four_sqrt_six, sq_sqrt_six]; ring
-  · rw [pow_four_sqrt_six, sq_sqrt_six]; ring
+theorem radauIIA3Tableau_hasQuadratureOrder_five : radauIIA3Tableau.HasQuadratureOrder 5 :=
+  radauCollocation_hasQuadratureOrder 2
 
 /-- Sharpness of $B(5)$: `radauIIA3Tableau` does not satisfy $B(6)$. -/
 theorem not_radauIIA3Tableau_hasQuadratureOrder_six :
-    ¬ radauIIA3Tableau.HasQuadratureOrder 6 := by
-  intro h; have h6 := h 6 (by omega) le_rfl
-  simp only [Fin.sum_univ_three, radauIIA3Tableau_weights_zero, radauIIA3Tableau_weights_one,
-    radauIIA3Tableau_weights_two, radauIIA3Tableau_nodes_zero, radauIIA3Tableau_nodes_one,
-    radauIIA3Tableau_nodes_two] at h6
-  have hdiff :
-      (16 - Real.sqrt 6) / 36 * ((4 - Real.sqrt 6) / 10) ^ 5 +
-        (16 + Real.sqrt 6) / 36 * ((4 + Real.sqrt 6) / 10) ^ 5 + 1 / 9 - (6 : ℝ)⁻¹ =
-        1 / 600 := by ring_nf; rw [pow_six_sqrt_six, pow_four_sqrt_six, sq_sqrt_six]; ring
-  norm_num at h6; linarith
+    ¬ radauIIA3Tableau.HasQuadratureOrder 6 :=
+  not_radauCollocation_hasQuadratureOrder 2
 
 /-- `radauIIA3Tableau` satisfies Butcher's stage-order simplifying assumption $C(3)$. -/
-theorem radauIIA3Tableau_hasStageOrder_three : radauIIA3Tableau.HasStageOrder 3 := by
-  rw [hasStageOrder_iff]; intro i k hk1 hk3
-  fin_cases i <;> interval_cases k <;>
-    simp only [Fin.sum_univ_three, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
-      radauIIA3Tableau_matrix_zero_zero, radauIIA3Tableau_matrix_zero_one,
-      radauIIA3Tableau_matrix_zero_two, radauIIA3Tableau_matrix_one_zero,
-      radauIIA3Tableau_matrix_one_one, radauIIA3Tableau_matrix_one_two,
-      radauIIA3Tableau_matrix_two_zero, radauIIA3Tableau_matrix_two_one,
-      radauIIA3Tableau_matrix_two_two, radauIIA3Tableau_nodes_zero, radauIIA3Tableau_nodes_one,
-      radauIIA3Tableau_nodes_two] <;> norm_num <;> ring_nf
-  · rw [sq_sqrt_six]; ring
-  · rw [cube_sqrt_six, sq_sqrt_six]; ring
-  · rw [sq_sqrt_six]; ring
-  · rw [cube_sqrt_six, sq_sqrt_six]; ring
-  · rw [sq_sqrt_six]; ring
-  · rw [sq_sqrt_six]; ring
+theorem radauIIA3Tableau_hasStageOrder_three : radauIIA3Tableau.HasStageOrder 3 :=
+  radauCollocation_hasStageOrder 2
 
 /-- Sharpness of $C(3)$: `radauIIA3Tableau` does not satisfy $C(4)$. -/
 theorem not_radauIIA3Tableau_hasStageOrder_four : ¬ radauIIA3Tableau.HasStageOrder 4 := by
@@ -668,17 +643,15 @@ theorem not_radauIIA3Tableau_hasAdjointOrder_three : ¬ radauIIA3Tableau.HasAdjo
 
 /-- `radauIIA3Tableau` is node-consistent (`c_i = ∑_j a_{ij}`). -/
 theorem radauIIA3Tableau_isNodeConsistent : radauIIA3Tableau.IsNodeConsistent :=
-  radauIIA3Tableau_hasStageOrder_three.isNodeConsistent (by omega)
+  radauCollocation_isNodeConsistent 2
 
 /-- `radauIIA3Tableau` satisfies the classical order-3 Butcher conditions. -/
 theorem radauIIA3Tableau_isOrderThree : radauIIA3Tableau.IsOrderThree :=
-  isOrderThree_of_hasStageOrder_two
-    (radauIIA3Tableau_hasQuadratureOrder_five.mono (by omega))
-    (radauIIA3Tableau_hasStageOrder_three.mono (by omega))
+  radauCollocation_isOrderThree (M := 2) (by omega)
 
 /-- The 3-stage, 5th-order Radau IA Runge–Kutta Butcher tableau, defined as the symplectic-dual
 adjoint tableau `radauIIA3Tableau.adjointTableau`. -/
-noncomputable def radauIA3Tableau : ButcherTableau 3 := radauIIA3Tableau.adjointTableau
+@[expose] noncomputable def radauIA3Tableau : ButcherTableau 3 := radauIIA3Tableau.adjointTableau
 
 lemma radauIA3Tableau_def : radauIA3Tableau = radauIIA3Tableau.adjointTableau := rfl
 
@@ -687,14 +660,19 @@ lemma radauIA3Tableau_def : radauIA3Tableau = radauIIA3Tableau.adjointTableau :=
 theorem radauIA3Tableau_nodes :
     radauIA3Tableau.nodes = ![(6 + Real.sqrt 6) / 10, (6 - Real.sqrt 6) / 10, 0] := by
   ext i; fin_cases i
-  · change 1 - (4 - Real.sqrt 6) / 10 = (6 + Real.sqrt 6) / 10; ring
-  · change 1 - (4 + Real.sqrt 6) / 10 = (6 - Real.sqrt 6) / 10; ring
-  · change (1 : ℝ) - 1 = 0; ring
+  · change 1 - radauIIA3Tableau.nodes 0 = (6 + Real.sqrt 6) / 10
+    rw [radauIIA3Tableau_nodes_zero]; ring
+  · change 1 - radauIIA3Tableau.nodes 1 = (6 - Real.sqrt 6) / 10
+    rw [radauIIA3Tableau_nodes_one]; ring
+  · change 1 - radauIIA3Tableau.nodes 2 = 0
+    rw [radauIIA3Tableau_nodes_two]; ring
 
 /-- Explicit closed-form weights of `radauIA3Tableau`:
 `b̄ = ![(16 - √6) / 36, (16 + √6) / 36, 1 / 9]`. -/
 theorem radauIA3Tableau_weights :
-    radauIA3Tableau.weights = ![(16 - Real.sqrt 6) / 36, (16 + Real.sqrt 6) / 36, 1 / 9] := rfl
+    radauIA3Tableau.weights = ![(16 - Real.sqrt 6) / 36, (16 + Real.sqrt 6) / 36, 1 / 9] := by
+  change radauIIA3Tableau.weights = _
+  rw [radauIIA3Tableau_def]
 
 /-- Explicit closed-form matrix entries of `radauIA3Tableau`. -/
 theorem radauIA3Tableau_matrix :
@@ -706,23 +684,43 @@ theorem radauIA3Tableau_matrix :
   have hb1 : (16 + Real.sqrt 6) / 36 ≠ 0 := by linarith [sqrt_six_pos]
   have hb2 : (1 / 9 : ℝ) ≠ 0 := by norm_num
   ext i j; fin_cases i <;> fin_cases j
-  · exact mul_div_cancel_right₀ ((88 - 7 * Real.sqrt 6) / 360) hb0
-  · change (296 + 169 * Real.sqrt 6) / 1800 * ((16 + Real.sqrt 6) / 36) /
-      ((16 - Real.sqrt 6) / 36) = (88 + 43 * Real.sqrt 6) / 360
+  · simp only [Fin.zero_eta, Fin.isValue, adjointTableau_matrix_apply, radauIA3Tableau_def,
+      radauIIA3Tableau_matrix_zero_zero, radauIIA3Tableau_weights_zero]
+    exact mul_div_cancel_right₀ _ hb0
+  · simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue, adjointTableau_matrix_apply,
+      radauIA3Tableau_def, radauIIA3Tableau_matrix_one_zero, radauIIA3Tableau_weights_one,
+      radauIIA3Tableau_weights_zero, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
     rw [div_eq_iff hb0]; ring_nf; rw [sq_sqrt_six]; ring
-  · change (16 - Real.sqrt 6) / 36 * (1 / 9) / ((16 - Real.sqrt 6) / 36) = 1 / 9
+  · simp only [Fin.zero_eta, Fin.reduceFinMk, Fin.isValue, adjointTableau_matrix_apply,
+      radauIA3Tableau_def, radauIIA3Tableau_matrix_two_zero, radauIIA3Tableau_weights_two,
+      radauIIA3Tableau_weights_zero, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_two,
+      Matrix.tail_cons, Matrix.head_cons]
     rw [div_eq_iff hb0]; ring
-  · change (296 - 169 * Real.sqrt 6) / 1800 * ((16 - Real.sqrt 6) / 36) /
-      ((16 + Real.sqrt 6) / 36) = (88 - 43 * Real.sqrt 6) / 360
+  · simp only [Fin.mk_one, Fin.zero_eta, Fin.isValue, adjointTableau_matrix_apply,
+      radauIA3Tableau_def, radauIIA3Tableau_matrix_zero_one, radauIIA3Tableau_weights_zero,
+      radauIIA3Tableau_weights_one, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
     rw [div_eq_iff hb1]; ring_nf; rw [sq_sqrt_six]; ring
-  · exact mul_div_cancel_right₀ ((88 + 7 * Real.sqrt 6) / 360) hb1
-  · change (16 + Real.sqrt 6) / 36 * (1 / 9) / ((16 + Real.sqrt 6) / 36) = 1 / 9
+  · simp only [Fin.mk_one, Fin.isValue, adjointTableau_matrix_apply, radauIA3Tableau_def,
+      radauIIA3Tableau_matrix_one_one, radauIIA3Tableau_weights_one]
+    exact mul_div_cancel_right₀ _ hb1
+  · simp only [Fin.mk_one, Fin.reduceFinMk, Fin.isValue, adjointTableau_matrix_apply,
+      radauIA3Tableau_def, radauIIA3Tableau_matrix_two_one, radauIIA3Tableau_weights_two,
+      radauIIA3Tableau_weights_one, Matrix.of_apply, Matrix.cons_val_one, Matrix.cons_val_zero,
+      Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
     rw [div_eq_iff hb1]; ring
-  · change (-2 + 3 * Real.sqrt 6) / 225 * ((16 - Real.sqrt 6) / 36) / (1 / 9) =
-      (-1 + Real.sqrt 6) / 18; rw [div_eq_iff hb2]; ring_nf; rw [sq_sqrt_six]; ring
-  · change (-2 - 3 * Real.sqrt 6) / 225 * ((16 + Real.sqrt 6) / 36) / (1 / 9) =
-      (-1 - Real.sqrt 6) / 18; rw [div_eq_iff hb2]; ring_nf; rw [sq_sqrt_six]; ring
-  · exact mul_div_cancel_right₀ (1 / 9 : ℝ) hb2
+  · simp only [Fin.reduceFinMk, Fin.zero_eta, Fin.isValue, adjointTableau_matrix_apply,
+      radauIA3Tableau_def, radauIIA3Tableau_matrix_zero_two, radauIIA3Tableau_weights_zero,
+      radauIIA3Tableau_weights_two, Matrix.of_apply, Matrix.cons_val_two, Matrix.tail_cons,
+      Matrix.head_cons, Matrix.cons_val_zero]
+    rw [div_eq_iff hb2]; ring_nf; rw [sq_sqrt_six]; ring
+  · simp only [Fin.reduceFinMk, Fin.mk_one, Fin.isValue, adjointTableau_matrix_apply,
+      radauIA3Tableau_def, radauIIA3Tableau_matrix_one_two, radauIIA3Tableau_weights_one,
+      radauIIA3Tableau_weights_two, Matrix.of_apply, Matrix.cons_val_two, Matrix.tail_cons,
+      Matrix.head_cons, Matrix.cons_val_one, Matrix.cons_val_zero]
+    rw [div_eq_iff hb2]; ring_nf; rw [sq_sqrt_six]; ring
+  · simp only [Fin.reduceFinMk, Fin.isValue, adjointTableau_matrix_apply, radauIA3Tableau_def,
+      radauIIA3Tableau_matrix_two_two, radauIIA3Tableau_weights_two]
+    exact mul_div_cancel_right₀ _ hb2
 
 /-- Every quadrature weight of `radauIA3Tableau` is strictly positive. -/
 theorem radauIA3Tableau_weights_pos (i : Fin 3) : 0 < radauIA3Tableau.weights i :=
@@ -788,8 +786,8 @@ theorem radauIA3Tableau_isOrderThree : radauIA3Tableau.IsOrderThree :=
     (radauIA3Tableau_hasQuadratureOrder_five.mono (by omega)) radauIA3Tableau_hasStageOrder_two
 
 /-- The companion 3-point Radau IIA unit quadrature rule on `[0, 1]`. -/
-noncomputable def radauIIA3UnitRule : Quadrature.UnitRule 3 :=
-  ⟨radauIIA3Tableau.nodes, radauIIA3Tableau.weights⟩
+@[expose] noncomputable def radauIIA3UnitRule : Quadrature.UnitRule 3 :=
+  Quadrature.radauRightUnitRule 2
 
 lemma radauIIA3UnitRule_def :
     radauIIA3UnitRule = ⟨radauIIA3Tableau.nodes, radauIIA3Tableau.weights⟩ := rfl
@@ -801,25 +799,20 @@ lemma radauIIA3UnitRule_def :
     radauIIA3UnitRule.weights = radauIIA3Tableau.weights := rfl
 
 /-- `radauIIA3UnitRule` is exact for all polynomials of degree at most `4`. -/
-theorem radauIIA3UnitRule_isExactOfDegree_four : radauIIA3UnitRule.IsExactOfDegree 4 := by
-  rw [Quadrature.UnitRule.isExactOfDegree_iff_pow]; intro k hk
-  have hB := radauIIA3Tableau_hasQuadratureOrder_five (k + 1) (Nat.succ_pos k) (by omega)
-  simp only [add_tsub_cancel_right, Nat.cast_add, Nat.cast_one] at hB
-  simpa [Quadrature.UnitRule.eval_apply, smul_eq_mul] using hB
+theorem radauIIA3UnitRule_isExactOfDegree_four : radauIIA3UnitRule.IsExactOfDegree 4 :=
+  Quadrature.isExactOfDegree_radauRightUnitRule 2
 
 /-- Every weight of `radauIIA3UnitRule` is strictly positive. -/
-theorem radauIIA3UnitRule_isPositive : radauIIA3UnitRule.IsPositive := radauIIA3Tableau_weights_pos
+theorem radauIIA3UnitRule_isPositive : radauIIA3UnitRule.IsPositive :=
+  Quadrature.isPositive_radauRightUnitRule 2
 
 /-- Every node of `radauIIA3UnitRule` lies in `[0, 1]`. -/
 theorem radauIIA3UnitRule_isInUnitInterval : radauIIA3UnitRule.IsInUnitInterval :=
-  radauIIA3Tableau_nodes_mem_Icc
+  Quadrature.isInUnitInterval_radauRightUnitRule 2
 
 /-- The `ℓ¹` weight norm of `radauIIA3UnitRule` equals `1`. -/
-theorem radauIIA3UnitRule_weightNorm : radauIIA3UnitRule.weightNorm = 1 := by
-  rw [Quadrature.UnitRule.weightNorm_apply]
-  have habs : ∀ j : Fin 3, |radauIIA3UnitRule.weights j| = radauIIA3Tableau.weights j := fun j ↦
-    abs_of_pos (radauIIA3Tableau_weights_pos j)
-  simp_rw [habs]; exact radauIIA3Tableau_sum_weights
+theorem radauIIA3UnitRule_weightNorm : radauIIA3UnitRule.weightNorm = 1 :=
+  Quadrature.weightNorm_radauRightUnitRule 2
 
 end RadauThreeStage
 end ButcherTableau

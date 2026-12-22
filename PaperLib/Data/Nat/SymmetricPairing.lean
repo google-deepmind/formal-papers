@@ -65,6 +65,8 @@ All definitions and theorems in this module are proved under standard Lean axiom
   doi:10.1007/978-3-662-02460-7.
 * Ronald L. Graham, Donald E. Knuth, and Oren Patashnik, *Concrete Mathematics: A Foundation for
   Computer Science*, 2nd ed., Addison-Wesley, 1994, ISBN 978-0-201-55802-9.
+* Jianrui Xie, *On Symmetric Invertible Binary Pairing Functions*, arXiv:2105.10752 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -340,21 +342,21 @@ def symmUnpair (z : ℕ) : {p : ℕ × ℕ // p.2 ≤ p.1} :=
 
 /-- Definitional formula for `Nat.symmUnpair`. -/
 theorem symmUnpair_def (z : ℕ) :
-    (symmUnpair z).1 =
+    (symmUnpair z).val =
       (symmDiag z - (z - quarterSq (symmDiag z + 1)), z - quarterSq (symmDiag z + 1)) :=
   rfl
 
 /-- Base value `(symmUnpair 0).1 = (0, 0)`. -/
 @[simp, grind =]
-theorem symmUnpair_zero : (symmUnpair 0).1 = (0, 0) := by
+theorem symmUnpair_zero : (symmUnpair 0).val = (0, 0) := by
   decide
 
 /-- The coordinates of `symmUnpair z` sum to `symmDiag z`. -/
 @[simp, grind =]
 theorem symmUnpair_fst_add_snd (z : ℕ) :
-    (symmUnpair z).1.1 + (symmUnpair z).1.2 = symmDiag z := by
+    (symmUnpair z).val.1 + (symmUnpair z).val.2 = symmDiag z := by
   have hle : z - quarterSq (symmDiag z + 1) ≤ symmDiag z := by
-    have := (symmUnpair z).2
+    have := (symmUnpair z).property
     change z - quarterSq (symmDiag z + 1) ≤ symmDiag z - (z - quarterSq (symmDiag z + 1)) at this
     omega
   rw [symmUnpair_def]
@@ -364,7 +366,7 @@ theorem symmUnpair_fst_add_snd (z : ℕ) :
 /-- `symmUnpair (symmPair m n)` recovers the sorted pair `(max m n, min m n)`. -/
 @[simp, grind =]
 theorem symmUnpair_symmPair (m n : ℕ) :
-    (symmUnpair (symmPair m n)).1 = (max m n, min m n) := by
+    (symmUnpair (symmPair m n)).val = (max m n, min m n) := by
   rw [symmUnpair_def, symmDiag_symmPair, symmPair_def, Nat.add_sub_cancel_left]
   exact Prod.ext (by dsimp; omega) rfl
 
@@ -378,10 +380,10 @@ theorem symmUnpair_symmPair_of_le {m n : ℕ} (h : n ≤ m) :
 /-- Right-inverse law: `symmPair (symmUnpair z).1.1 (symmUnpair z).1.2 = z`. -/
 @[simp, grind =]
 theorem symmPair_symmUnpair (z : ℕ) :
-    symmPair (symmUnpair z).1.1 (symmUnpair z).1.2 = z := by
+    symmPair (symmUnpair z).val.1 (symmUnpair z).val.2 = z := by
   have hle := quarterSq_symmDiag_succ_le z
-  have hmin : min (symmUnpair z).1.1 (symmUnpair z).1.2 = (symmUnpair z).1.2 :=
-    min_eq_right (symmUnpair z).2
+  have hmin : min (symmUnpair z).val.1 (symmUnpair z).val.2 = (symmUnpair z).val.2 :=
+    min_eq_right (symmUnpair z).property
   rw [symmPair_def, symmUnpair_fst_add_snd, hmin, symmUnpair_def]
   dsimp
   omega
@@ -389,21 +391,21 @@ theorem symmPair_symmUnpair (z : ℕ) :
 /-- Explicit bijection `{p : ℕ × ℕ // p.2 ≤ p.1} ≃ ℕ` given by `symmPair` and `symmUnpair`. -/
 @[expose]
 def symmOrderedEquiv : {p : ℕ × ℕ // p.2 ≤ p.1} ≃ ℕ where
-  toFun p := symmPair p.1.1 p.1.2
+  toFun p := symmPair p.val.1 p.val.2
   invFun := symmUnpair
-  left_inv p := symmUnpair_symmPair_of_le p.2
+  left_inv p := symmUnpair_symmPair_of_le p.property
   right_inv := symmPair_symmUnpair
 
 /-- Definitional formula for `Nat.symmOrderedEquiv`. -/
 theorem symmOrderedEquiv_def :
     symmOrderedEquiv =
-      ⟨fun p ↦ symmPair p.1.1 p.1.2, symmUnpair, fun p ↦ symmUnpair_symmPair_of_le p.2,
+      ⟨fun p ↦ symmPair p.val.1 p.val.2, symmUnpair, fun p ↦ symmUnpair_symmPair_of_le p.property,
         symmPair_symmUnpair⟩ :=
   rfl
 
 @[simp, grind =]
 theorem symmOrderedEquiv_apply (p : {p : ℕ × ℕ // p.2 ≤ p.1}) :
-    symmOrderedEquiv p = symmPair p.1.1 p.1.2 :=
+    symmOrderedEquiv p = symmPair p.val.1 p.val.2 :=
   rfl
 
 @[simp, grind =]
@@ -418,7 +420,7 @@ theorem symmPair_eq_iff {x₁ y₁ x₂ y₂ : ℕ} :
     symmPair x₁ y₁ = symmPair x₂ y₂ ↔ s(x₁, y₁) = s(x₂, y₂) := by
   constructor
   · intro h
-    have hunp : (symmUnpair (symmPair x₁ y₁)).1 = (symmUnpair (symmPair x₂ y₂)).1 := by
+    have hunp : (symmUnpair (symmPair x₁ y₁)).val = (symmUnpair (symmPair x₂ y₂)).val := by
       rw [h]
     rw [symmUnpair_symmPair, symmUnpair_symmPair] at hunp
     rcases Prod.ext_iff.mp hunp with ⟨hmax, hmin⟩
@@ -458,7 +460,7 @@ theorem not_injective_uncurry_symmPair : ¬ Injective (uncurry symmPair) := by
 @[expose]
 def symmPairEquiv : Sym2 ℕ ≃ ℕ where
   toFun := Sym2.lift ⟨symmPair, symmPair_comm⟩
-  invFun z := s((symmUnpair z).1.1, (symmUnpair z).1.2)
+  invFun z := s((symmUnpair z).val.1, (symmUnpair z).val.2)
   left_inv s := by
     induction s using Sym2.ind with | _ a b
     exact symmPair_eq_iff.mp (symmPair_symmUnpair (symmPair a b))
@@ -470,12 +472,12 @@ theorem symmPairEquiv_mk (m n : ℕ) : symmPairEquiv s(m, n) = symmPair m n :=
 
 @[simp, grind =]
 theorem symmPairEquiv_symm_apply (z : ℕ) :
-    symmPairEquiv.symm z = s((symmUnpair z).1.1, (symmUnpair z).1.2) :=
+    symmPairEquiv.symm z = s((symmUnpair z).val.1, (symmUnpair z).val.2) :=
   rfl
 
 /-- Compatibility of `Nat.symmPairEquiv` with `Nat.symmOrderedEquiv` on ordered pairs. -/
 theorem symmPairEquiv_mk_eq_symmOrderedEquiv (p : {p : ℕ × ℕ // p.2 ≤ p.1}) :
-    symmPairEquiv s(p.1.1, p.1.2) = symmOrderedEquiv p :=
+    symmPairEquiv s(p.val.1, p.val.2) = symmOrderedEquiv p :=
   rfl
 
 /-- Compatibility alias for `Nat.symmPairEquiv`. -/
@@ -488,7 +490,7 @@ theorem symmEquiv_mk (m n : ℕ) : symmEquiv s(m, n) = symmPair m n :=
 
 /-- Compatibility alias for `Nat.symmPairEquiv_symm_apply`. -/
 theorem symmEquiv_symm_apply (z : ℕ) :
-    symmEquiv.symm z = s((symmUnpair z).1.1, (symmUnpair z).1.2) :=
+    symmEquiv.symm z = s((symmUnpair z).val.1, (symmUnpair z).val.2) :=
   symmPairEquiv_symm_apply z
 
 /-- `symmPair` maps the upper-half antidiagonal `{p ∈ Finset.antidiagonal d | p.2 ≤ p.1}`
@@ -503,8 +505,8 @@ theorem image_symmPair_antidiagonal (d : ℕ) :
   · rintro ⟨x, y, ⟨rfl, _⟩, rfl⟩
     exact ⟨quarterSq_add_succ_le_symmPair x y, symmPair_lt_quarterSq_add_two x y⟩
   · intro hz
-    refine ⟨(symmUnpair z).1.1, (symmUnpair z).1.2,
-      ⟨?_, (symmUnpair z).2⟩, symmPair_symmUnpair z⟩
+    refine ⟨(symmUnpair z).val.1, (symmUnpair z).val.2,
+      ⟨?_, (symmUnpair z).property⟩, symmPair_symmUnpair z⟩
     rw [symmUnpair_fst_add_snd]
     exact symmDiag_eq_iff.mpr hz
 
@@ -605,17 +607,17 @@ theorem symmPair_one_one : symmPair 1 1 = 1 := by
 @[expose, pp_nodot]
 def symmUnpair (c : ℕ+) : {p : ℕ+ × ℕ+ // p.2 ≤ p.1} :=
   let q := Nat.symmUnpair ((c : ℕ) - 1)
-  ⟨(⟨q.1.1 + 1, Nat.succ_pos _⟩, ⟨q.1.2 + 1, Nat.succ_pos _⟩), Nat.succ_le_succ q.2⟩
+  ⟨(⟨q.val.1 + 1, Nat.succ_pos _⟩, ⟨q.val.2 + 1, Nat.succ_pos _⟩), Nat.succ_le_succ q.property⟩
 
 /-- Explicit coercion of `(PNat.symmUnpair c).1` to `ℕ × ℕ`. -/
 theorem coe_symmUnpair (c : ℕ+) :
-    (((symmUnpair c).1.1 : ℕ), ((symmUnpair c).1.2 : ℕ)) =
-      ((Nat.symmUnpair ((c : ℕ) - 1)).1.1 + 1, (Nat.symmUnpair ((c : ℕ) - 1)).1.2 + 1) :=
+    (((symmUnpair c).val.1 : ℕ), ((symmUnpair c).val.2 : ℕ)) =
+      ((Nat.symmUnpair ((c : ℕ) - 1)).val.1 + 1, (Nat.symmUnpair ((c : ℕ) - 1)).val.2 + 1) :=
   rfl
 
 /-- Base value `(PNat.symmUnpair 1).1 = (1, 1)`. -/
 @[simp, grind =]
-theorem symmUnpair_one : (symmUnpair 1).1 = (1, 1) := by
+theorem symmUnpair_one : (symmUnpair 1).val = (1, 1) := by
   apply Prod.ext <;> apply PNat.eq <;> simp [symmUnpair]
 
 /-- Left-inverse law on ordered positive pairs `n ≤ m`. -/
@@ -627,12 +629,12 @@ theorem symmUnpair_symmPair_of_le {m n : ℕ+} (h : n ≤ m) :
   apply Subtype.ext
   apply Prod.ext <;> apply PNat.eq
   · have hcoe : (symmPair m n : ℕ) - 1 = Nat.symmPair ((m : ℕ) - 1) ((n : ℕ) - 1) := rfl
-    change (Nat.symmUnpair ((symmPair m n : ℕ) - 1)).1.1 + 1 = (m : ℕ)
+    change (Nat.symmUnpair ((symmPair m n : ℕ) - 1)).val.1 + 1 = (m : ℕ)
     rw [hcoe, Nat.symmUnpair_symmPair_of_le hle]
     dsimp
     omega
   · have hcoe : (symmPair m n : ℕ) - 1 = Nat.symmPair ((m : ℕ) - 1) ((n : ℕ) - 1) := rfl
-    change (Nat.symmUnpair ((symmPair m n : ℕ) - 1)).1.2 + 1 = (n : ℕ)
+    change (Nat.symmUnpair ((symmPair m n : ℕ) - 1)).val.2 + 1 = (n : ℕ)
     rw [hcoe, Nat.symmUnpair_symmPair_of_le hle]
     dsimp
     omega
@@ -640,27 +642,27 @@ theorem symmUnpair_symmPair_of_le {m n : ℕ+} (h : n ≤ m) :
 /-- Right-inverse law: `PNat.symmPair (symmUnpair c).1.1 (symmUnpair c).1.2 = c`. -/
 @[simp, grind =]
 theorem symmPair_symmUnpair (c : ℕ+) :
-    symmPair (symmUnpair c).1.1 (symmUnpair c).1.2 = c := by
+    symmPair (symmUnpair c).val.1 (symmUnpair c).val.2 = c := by
   apply PNat.eq
   have hc : 1 ≤ (c : ℕ) := c.pos
-  change Nat.symmPair (((symmUnpair c).1.1 : ℕ) - 1) (((symmUnpair c).1.2 : ℕ) - 1) + 1 =
+  change Nat.symmPair (((symmUnpair c).val.1 : ℕ) - 1) (((symmUnpair c).val.2 : ℕ) - 1) + 1 =
     (c : ℕ)
-  have hfst : ((symmUnpair c).1.1 : ℕ) = (Nat.symmUnpair ((c : ℕ) - 1)).1.1 + 1 := rfl
-  have hsnd : ((symmUnpair c).1.2 : ℕ) = (Nat.symmUnpair ((c : ℕ) - 1)).1.2 + 1 := rfl
+  have hfst : ((symmUnpair c).val.1 : ℕ) = (Nat.symmUnpair ((c : ℕ) - 1)).val.1 + 1 := rfl
+  have hsnd : ((symmUnpair c).val.2 : ℕ) = (Nat.symmUnpair ((c : ℕ) - 1)).val.2 + 1 := rfl
   rw [hfst, hsnd, Nat.add_sub_cancel, Nat.add_sub_cancel, Nat.symmPair_symmUnpair]
   omega
 
 /-- Explicit bijection `{p : ℕ+ × ℕ+ // p.2 ≤ p.1} ≃ ℕ+`. -/
 @[expose]
 def symmOrderedEquiv : {p : ℕ+ × ℕ+ // p.2 ≤ p.1} ≃ ℕ+ where
-  toFun p := symmPair p.1.1 p.1.2
+  toFun p := symmPair p.val.1 p.val.2
   invFun := symmUnpair
-  left_inv p := symmUnpair_symmPair_of_le p.2
+  left_inv p := symmUnpair_symmPair_of_le p.property
   right_inv := symmPair_symmUnpair
 
 @[simp, grind =]
 theorem symmOrderedEquiv_apply (p : {p : ℕ+ × ℕ+ // p.2 ≤ p.1}) :
-    symmOrderedEquiv p = symmPair p.1.1 p.1.2 :=
+    symmOrderedEquiv p = symmPair p.val.1 p.val.2 :=
   rfl
 
 @[simp, grind =]
@@ -698,7 +700,7 @@ theorem symmPair_eq_iff {x₁ y₁ x₂ y₂ : ℕ+} :
 @[expose]
 def symmPairEquiv : Sym2 ℕ+ ≃ ℕ+ where
   toFun := Sym2.lift ⟨symmPair, symmPair_comm⟩
-  invFun c := s((symmUnpair c).1.1, (symmUnpair c).1.2)
+  invFun c := s((symmUnpair c).val.1, (symmUnpair c).val.2)
   left_inv s := by
     induction s using Sym2.ind with | _ a b
     exact symmPair_eq_iff.mp (symmPair_symmUnpair (symmPair a b))
@@ -710,7 +712,7 @@ theorem symmPairEquiv_mk (m n : ℕ+) : symmPairEquiv s(m, n) = symmPair m n :=
 
 @[simp, grind =]
 theorem symmPairEquiv_symm_apply (c : ℕ+) :
-    symmPairEquiv.symm c = s((symmUnpair c).1.1, (symmUnpair c).1.2) :=
+    symmPairEquiv.symm c = s((symmUnpair c).val.1, (symmUnpair c).val.2) :=
   rfl
 
 /-- Shift bridge relating `PNat.symmPairEquiv` to `Nat.symmPairEquiv`. -/
@@ -729,7 +731,7 @@ theorem symmEquiv_mk (m n : ℕ+) : symmEquiv s(m, n) = symmPair m n :=
 
 /-- Compatibility alias for `PNat.symmPairEquiv_symm_apply`. -/
 theorem symmEquiv_symm_apply (c : ℕ+) :
-    symmEquiv.symm c = s((symmUnpair c).1.1, (symmUnpair c).1.2) :=
+    symmEquiv.symm c = s((symmUnpair c).val.1, (symmUnpair c).val.2) :=
   symmPairEquiv_symm_apply c
 
 /-- Antidiagonal-lexicographic order characterization on ordered positive pairs

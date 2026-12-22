@@ -53,6 +53,11 @@ expectations with respect to a sub-σ-algebra, proved unconditionally under stan
 * `MeasureTheory.Lp.not_condExp_contractiveProjection_L2_fin_three`:
   `p = 2` sharpness witness on `Lp ℝ 2 (Measure.count : Measure (Fin 3))` showing that `p ≠ 2` is
   necessary in Ando's theorem.
+
+## References
+
+* Arian Bërdëllima, Gabriele Steidl, *On $α$-Firmly Nonexpansive Operators in $r$-Uniformly
+  Convex Spaces*, arXiv:2104.05304 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1099,7 +1104,7 @@ theorem ando_contractive_projection_eq_condExp
         rcases hf_range with ⟨a, ha⟩
         rcases hg_range with ⟨b, hb⟩
         exact ⟨a + b, by rw [map_add, ha, hb]⟩
-      · exact hQ.isClosed_range.preimage continuous_subtype_val
+      · exact hQ.isClosed_range.preimage continuous_subtypeVal
   have hcond_ae : ∀ f : Lp ℝ p μ, (Q f : α → ℝ) =ᵐ[μ] μ[(f : α → ℝ) | m] := by
     intro f
     have : SigmaFinite (μ.trim hm) := (isFiniteMeasure_trim hm).toSigmaFinite

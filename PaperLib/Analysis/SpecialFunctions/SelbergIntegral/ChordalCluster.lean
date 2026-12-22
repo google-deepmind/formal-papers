@@ -33,6 +33,11 @@ Forrester--Warnaar pole and coupling conditions via the three-pole partition and
   `Complex.measurable_chordalDFKernel`: spherical chordal kernel and basic properties.
 * `Complex.integrable_chordalDFKernel`: integrability of `Complex.chordalDFKernel` on
   $\mathbb{C}^n$ for `0 < n`, `0 < α₀, α₁, α₂`, `-1 / n < θ`, and `0 < αᵢ + (n - 1) * θ`.
+
+## References
+
+* Yury A. Neretin, *On the Dotsenko-Fateev complex twin of the Selberg integral and its
+  extensions*, arXiv:2212.09112 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

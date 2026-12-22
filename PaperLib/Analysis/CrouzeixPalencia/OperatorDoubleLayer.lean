@@ -4,6 +4,7 @@ public import PaperLib.Analysis.CrouzeixPalencia.ConjugateCauchy
 
 import TauCeti.Analysis.Contour.Cycle.Fubini
 import TauCeti.Analysis.Contour.StarConvex
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.StarConvex
 
 /-!
 # Positive Operator Double-Layer Kernel and Symmetrized Cauchy Bound
@@ -482,8 +483,8 @@ private theorem radial_resolvent_integral_eq_evalOnOpen {A : H →L[ℂ] H}
   have hγ_c1 : ContDiff ℝ 1 γ :=
     contDiff_const.add (contDiff_const.mul
       ((B.contDiff_param.of_le (m := 1) (by decide)).sub contDiff_const))
-  have hγ_pw : TauCeti.IsPiecewiseC1On γ 0 B.arcLength :=
-    TauCeti.IsPiecewiseC1On.of_contDiffOn hγ_c1.contDiffOn
+  have hγ_ac : AbsolutelyContinuousOnInterval γ 0 B.arcLength :=
+    hγ_c1.contDiffOn.absolutelyContinuousOnInterval
   have hγ_deriv : ∀ s : ℝ, deriv γ s = (r : ℂ) * deriv B.param s := by
     intro s
     have hd : HasDerivAt γ ((r : ℂ) * deriv B.param s) s := by
@@ -538,7 +539,7 @@ private theorem radial_resolvent_integral_eq_evalOnOpen {A : H →L[ℂ] H}
     simp_rw [hker]
     rw [B.winding_integral_eq w_z hw_Ω, inv_mul_cancel₀ Complex.two_pi_I_ne_zero]
   let Γ : TauCeti.Contour.Cycle :=
-    FreeAbelianGroup.of (TauCeti.Contour.PiecewiseC1ClosedCurve.of γ hγ_pw hγ_closed)
+    FreeAddCommGroup.of (TauCeti.Contour.AbsolutelyContinuousClosedCurve.of γ hγ_ac hγ_closed)
   have hΓ_in : Γ.IsIn (Ω \ spectrum ℂ A) := by
     rw [TauCeti.Contour.Cycle.isIn_of_raw_iff]
     intro s _
@@ -546,17 +547,17 @@ private theorem radial_resolvent_integral_eq_evalOnOpen {A : H →L[ℂ] H}
       hγ_avoid (γ s) (A.spectrum_subset_closure_numericalRange hs_sp) s rfl⟩
   have hΓ_nh : Γ.IsNullHomologous Ω := by
     rw [TauCeti.Contour.Cycle.isNullHomologous_of_raw_iff]
-    exact TauCeti.Contour.isNullHomologous_of_starConvex (B.convex_domain.starConvex hz₀)
-      hγ_pw hγ_closed fun s _ ↦ hγ_in_Ω s
+    exact AbsolutelyContinuousOnInterval.isNullHomologous_of_starConvex hγ_ac
+      (B.convex_domain.starConvex hz₀) hγ_closed fun s _ ↦ hγ_in_Ω s
   have hΓ_wind : ∀ z ∈ spectrum ℂ A, TauCeti.Contour.Cycle.windingNumber z Γ = 1 := by
     intro z hz
-    rw [TauCeti.Contour.Cycle.windingNumber_of_raw γ hγ_pw hγ_closed z]
+    rw [TauCeti.Contour.Cycle.windingNumber_of_raw γ hγ_ac hγ_closed z]
     exact hγ_wind z hz
   rw [A.evalOnOpen_def,
     TauCeti.holomorphicCalculusOn_eq_integral A ⟨Ω, B.isOpen_domain⟩
       (A.spectrum_subset_closure_numericalRange.trans hA)
       (TauCeti.HolomorphicFunctions.of ⟨Ω, B.isOpen_domain⟩ f hf) Γ hΓ_in hΓ_nh hΓ_wind,
-    TauCeti.Contour.Cycle.integral_of_raw γ hγ_pw hγ_closed]
+    TauCeti.Contour.Cycle.integral_of_raw γ hγ_ac hγ_closed]
   congr 1
   refine intervalIntegral.integral_congr fun s _ ↦ ?_
   have hext : TauCeti.HolomorphicFunctions.extend
@@ -811,8 +812,8 @@ theorem operatorCauchy_conj_eq_evalOnOpen_conjugateCauchyExtension {A : H →L[�
   have hγ_c1 : ContDiff ℝ 1 γ :=
     contDiff_const.add (contDiff_const.mul
       ((B.contDiff_param.of_le (m := 1) (by decide)).sub contDiff_const))
-  have hγ_pw : TauCeti.IsPiecewiseC1On γ 0 B.arcLength :=
-    TauCeti.IsPiecewiseC1On.of_contDiffOn hγ_c1.contDiffOn
+  have hγ_ac : AbsolutelyContinuousOnInterval γ 0 B.arcLength :=
+    hγ_c1.contDiffOn.absolutelyContinuousOnInterval
   have hγ_closed : γ 0 = γ B.arcLength := by
     dsimp only [γ]; have hp := B.periodic_param 0; rw [zero_add] at hp; rw [hp]
   have hγ_deriv : ∀ t : ℝ, deriv γ t = (r : ℂ) * deriv B.param t := by
@@ -821,14 +822,14 @@ theorem operatorCauchy_conj_eq_evalOnOpen_conjugateCauchyExtension {A : H →L[�
       change HasDerivAt (fun u ↦ z₀ + (r : ℂ) * (B.param u - z₀)) _ t
       exact (((B.differentiable_param t).hasDerivAt.sub_const z₀).const_mul (r : ℂ)).const_add z₀
     exact hd.deriv
-  have hB_pw : TauCeti.IsPiecewiseC1On B.param 0 B.arcLength :=
-    TauCeti.IsPiecewiseC1On.of_contDiffOn (B.contDiff_param.of_le (m := 1) (by decide)).contDiffOn
+  have hB_ac : AbsolutelyContinuousOnInterval B.param 0 B.arcLength :=
+    (B.contDiff_param.of_le (m := 1) (by decide)).contDiffOn.absolutelyContinuousOnInterval
   have hB_closed : B.param 0 = B.param B.arcLength := by
     have hp := B.periodic_param 0; rw [zero_add] at hp; exact hp.symm
   let C_bdry : TauCeti.Contour.Cycle :=
-    FreeAbelianGroup.of (TauCeti.Contour.PiecewiseC1ClosedCurve.of B.param hB_pw hB_closed)
+    FreeAddCommGroup.of (TauCeti.Contour.AbsolutelyContinuousClosedCurve.of B.param hB_ac hB_closed)
   let D_rad : TauCeti.Contour.Cycle :=
-    FreeAbelianGroup.of (TauCeti.Contour.PiecewiseC1ClosedCurve.of γ hγ_pw hγ_closed)
+    FreeAddCommGroup.of (TauCeti.Contour.AbsolutelyContinuousClosedCurve.of γ hγ_ac hγ_closed)
   have htrace_C : C_bdry.trace ⊆ frontier Ω := by
     rw [TauCeti.Contour.Cycle.trace_of_raw]
     rintro _ ⟨s, _, rfl⟩; exact B.param_mem_frontier s
@@ -875,7 +876,7 @@ theorem operatorCauchy_conj_eq_evalOnOpen_conjugateCauchyExtension {A : H →L[�
         ((2 * (Real.pi : ℂ) * Complex.I)⁻¹ •
           TauCeti.Contour.Cycle.integral
             (fun σ ↦ TauCeti.Contour.Cycle.integral (F σ) D_rad) C_bdry) := by
-    rw [TauCeti.Contour.Cycle.integral_of_raw B.param hB_pw hB_closed,
+    rw [TauCeti.Contour.Cycle.integral_of_raw B.param hB_ac hB_closed,
       ← intervalIntegral.integral_smul, operatorCauchy_def]
     congr 1
     refine intervalIntegral.integral_congr fun s _ ↦ ?_
@@ -888,7 +889,7 @@ theorem operatorCauchy_conj_eq_evalOnOpen_conjugateCauchyExtension {A : H →L[�
           sub_ne_zero.mpr (B.param_ne_of_mem hw s)
       rw [← B.evalOnOpen_inv_sub_eq_resolvent hA (B.param_notMem_domain s) hq_s,
         ← B.radial_resolvent_integral_eq_evalOnOpen hA hz₀ hr_pos hr_lt (hmargin r le_rfl hr_lt),
-        TauCeti.Contour.Cycle.integral_of_raw γ hγ_pw hγ_closed]
+        TauCeti.Contour.Cycle.integral_of_raw γ hγ_ac hγ_closed]
       congr 1
       refine intervalIntegral.integral_congr fun t _ ↦ ?_
       rw [hγ_deriv t, smul_smul, mul_comm ((B.param s - γ t)⁻¹)]
@@ -915,7 +916,7 @@ theorem operatorCauchy_conj_eq_evalOnOpen_conjugateCauchyExtension {A : H →L[�
     rw [← B.radial_resolvent_integral_eq_evalOnOpen hA hz₀ hr_pos hr_lt (hmargin r le_rfl hr_lt)
       (B.diffContOnCl_conjugateCauchyExtension hf).differentiableOn]
     congr 1
-    rw [TauCeti.Contour.Cycle.integral_of_raw γ hγ_pw hγ_closed, ← intervalIntegral.integral_smul]
+    rw [TauCeti.Contour.Cycle.integral_of_raw γ hγ_ac hγ_closed, ← intervalIntegral.integral_smul]
     refine intervalIntegral.integral_congr fun t _ ↦ ?_
     have hinner : TauCeti.Contour.Cycle.integral (fun σ ↦ F σ (γ t)) C_bdry =
         (2 * (Real.pi : ℂ) * Complex.I * B.conjugateCauchyExtension f (γ t)) •
@@ -923,7 +924,7 @@ theorem operatorCauchy_conj_eq_evalOnOpen_conjugateCauchyExtension {A : H →L[�
       rw [TauCeti.Contour.Cycle.integral_smul_const,
         B.conjugateCauchyExtension_of_mem (hγ_in_Ω t), B.cauchyTransform_def, ← mul_assoc,
         mul_inv_cancel₀ Complex.two_pi_I_ne_zero, one_mul,
-        TauCeti.Contour.Cycle.integral_of_raw B.param hB_pw hB_closed]
+        TauCeti.Contour.Cycle.integral_of_raw B.param hB_ac hB_closed]
       congr 1
       refine intervalIntegral.integral_congr fun s _ ↦ ?_
       rw [smul_eq_mul, Function.comp_apply]

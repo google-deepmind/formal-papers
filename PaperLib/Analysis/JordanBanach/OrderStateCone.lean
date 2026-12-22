@@ -144,12 +144,12 @@ theorem isPos_quadOp {A : Type*} [JBAlgebra A] (x : A) {a : A} (ha : IsPos a) :
 private lemma norm_smul_one_sub_eq_sup {A : Type*} [JBAlgebra A] [Nontrivial A]
     (a : A) (c : ℝ) :
     ‖c • (1 : A) - a‖ =
-      ‖(⟨fun t : CommJordan.jbSpectrum a ↦ c - t.1,
-          continuous_const.sub continuous_subtype_val⟩ :
+      ‖(⟨fun t : CommJordan.jbSpectrum a ↦ c - t.val,
+          continuous_const.sub continuous_subtypeVal⟩ :
         C(CommJordan.jbSpectrum a, ℝ))‖ := by
   let g : C(CommJordan.jbSpectrum a, ℝ) :=
-    ⟨fun t ↦ c - t.1, continuous_const.sub continuous_subtype_val⟩
-  have hg : g = c • 1 - ⟨Subtype.val, continuous_subtype_val⟩ := by
+    ⟨fun t ↦ c - t.val, continuous_const.sub continuous_subtypeVal⟩
+  have hg : g = c • 1 - ⟨Subtype.val, continuous_subtypeVal⟩ := by
     ext t
     simp [g]
   have heq : c • (1 : A) - a = CommJordan.jbCfcHom a g := by
@@ -166,9 +166,10 @@ theorem isPos_iff_norm_smul_sub_le {A : Type*} [JBAlgebra A] (a : A) :
   · rw [isPos_iff_jbSpectrum_subset_Ici, norm_smul_one_sub_eq_sup,
       ContinuousMap.norm_le _ (norm_nonneg a)]
     refine ⟨fun h t ↦ ?_, fun h r hr ↦ ?_⟩
-    · have ht0 : 0 ≤ t.1 := h t.2
-      have htle : t.1 ≤ ‖a‖ := (le_abs_self t.1).trans (CommJordan.mem_jbSpectrum_norm_le a t.2)
-      change |‖a‖ - t.1| ≤ ‖a‖
+    · have ht0 : 0 ≤ t.val := h t.property
+      have htle : t.val ≤ ‖a‖ :=
+          (le_abs_self t.val).trans (CommJordan.mem_jbSpectrum_norm_le a t.property)
+      change |‖a‖ - t.val| ≤ ‖a‖
       rw [abs_of_nonneg (by linarith)]
       linarith
     · have hle := h ⟨r, hr⟩
@@ -258,7 +259,7 @@ theorem norm_le_of_isPos_sub_of_isPos_add {A : Type*} [JBAlgebra A] {a : A} {r :
     exact hr
   · by_contra hlt_not
     have hgt : r < ‖a‖ := lt_of_not_ge hlt_not
-    let f : C(CommJordan.jbSpectrum a, ℝ) := ⟨Subtype.val, continuous_subtype_val⟩
+    let f : C(CommJordan.jbSpectrum a, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
     have hf_norm : ‖f‖ = ‖a‖ := by
       have hid := CommJordan.jbCfcHom_id a
       calc
@@ -266,10 +267,10 @@ theorem norm_le_of_isPos_sub_of_isPos_add {A : Type*} [JBAlgebra A] {a : A} {r :
         _ = ‖a‖ := congrArg norm hid
     obtain ⟨t₀, -, ht₀_max⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty
       (continuous_norm.comp f.continuous).continuousOn
-    have ht₀_abs : |t₀.1| = ‖a‖ := by
-      refine le_antisymm (CommJordan.mem_jbSpectrum_norm_le a t₀.2) ?_
+    have ht₀_abs : |t₀.val| = ‖a‖ := by
+      refine le_antisymm (CommJordan.mem_jbSpectrum_norm_le a t₀.property) ?_
       rw [← hf_norm]
-      exact ContinuousMap.norm_le _ (abs_nonneg t₀.1) |>.mpr fun s ↦ ht₀_max (Set.mem_univ s)
+      exact ContinuousMap.norm_le _ (abs_nonneg t₀.val) |>.mpr fun s ↦ ht₀_max (Set.mem_univ s)
     have hsp_sub : CommJordan.jbSpectrum (r • (1 : A) - a) =
         (fun x : ℝ ↦ r - x) '' CommJordan.jbSpectrum a := by
       have heq : r • (1 : A) - a = CommJordan.jbCfc a (fun x : ℝ ↦ r - x) := by
@@ -303,15 +304,15 @@ theorem norm_le_of_isPos_sub_of_isPos_add {A : Type*} [JBAlgebra A] {a : A} {r :
         rw [hfn, hadd_cfc, hc, CommJordan.jbCfc_id]
       rw [heq]
       exact CommJordan.jbSpectrum_jbCfc a (continuousOn_const.add continuousOn_id)
-    have hge1 : 0 ≤ r - t₀.1 := by
+    have hge1 : 0 ≤ r - t₀.val := by
       have hsp := (isPos_iff_jbSpectrum_subset_Ici _).mp hsub
       rw [hsp_sub] at hsp
-      exact hsp ⟨t₀.1, t₀.2, rfl⟩
-    have hge2 : 0 ≤ r + t₀.1 := by
+      exact hsp ⟨t₀.val, t₀.property, rfl⟩
+    have hge2 : 0 ≤ r + t₀.val := by
       have hsp := (isPos_iff_jbSpectrum_subset_Ici _).mp hadd
       rw [hsp_add] at hsp
-      exact hsp ⟨t₀.1, t₀.2, rfl⟩
-    have habs_le : |t₀.1| ≤ r := abs_le.mpr ⟨by linarith, by linarith⟩
+      exact hsp ⟨t₀.val, t₀.property, rfl⟩
+    have habs_le : |t₀.val| ≤ r := abs_le.mpr ⟨by linarith, by linarith⟩
     linarith
 
 /-- The set of nonnegative order-unit radii bounding `a : A`:
@@ -476,7 +477,7 @@ private lemma norm_jbCfc_sub_le_of_forall {A : Type*} [JBAlgebra A] [Nontrivial 
     CommJordan.jbCfc_apply_of_continuousOn a hg.continuousOn, ← map_sub,
     LinearIsometry.norm_map, ContinuousMap.norm_le _ hε]
   intro t
-  exact hbound t.1 t.2
+  exact hbound t.val t.property
 
 /-- **CFC intertwining theorem (Hanche-Olsen and Størmer, Proposition 3.2.5):** for any unital
 Jordan homomorphism `Φ : A →ⱼ[ℝ] B` between nontrivial unital JB-algebras and any globally
@@ -604,17 +605,17 @@ theorem isometry_iff_injective {A B : Type*} [JBAlgebra A] [JBAlgebra B] (Φ : A
     have hΦ_zero : Φ (CommJordan.jbCfc a f) = Φ 0 := by
       rw [map_jbCfc Φ a hf_cont, hzero_B, map_zero]
     have hcfcA_zero : CommJordan.jbCfc a f = 0 := hinj hΦ_zero
-    let idMap : C(CommJordan.jbSpectrum a, ℝ) := ⟨Subtype.val, continuous_subtype_val⟩
+    let idMap : C(CommJordan.jbSpectrum a, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
     have hid_norm : ‖idMap‖ = ‖a‖ := by
       calc
         ‖idMap‖ = ‖CommJordan.jbCfcHom a idMap‖ := (LinearIsometry.norm_map _ idMap).symm
         _ = ‖a‖ := congrArg norm (CommJordan.jbCfcHom_id a)
     obtain ⟨t₀, -, ht₀_max⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty
       (continuous_norm.comp idMap.continuous).continuousOn
-    have ht₀_abs : |t₀.1| = ‖a‖ := by
-      refine le_antisymm (CommJordan.mem_jbSpectrum_norm_le a t₀.2) ?_
+    have ht₀_abs : |t₀.val| = ‖a‖ := by
+      refine le_antisymm (CommJordan.mem_jbSpectrum_norm_le a t₀.property) ?_
       rw [← hid_norm]
-      exact ContinuousMap.norm_le _ (abs_nonneg t₀.1) |>.mpr fun s ↦ ht₀_max (Set.mem_univ s)
+      exact ContinuousMap.norm_le _ (abs_nonneg t₀.val) |>.mpr fun s ↦ ht₀_max (Set.mem_univ s)
     let fc : C(CommJordan.jbSpectrum a, ℝ) :=
       ⟨(CommJordan.jbSpectrum a).domRestrict f, hf_cont.continuousOn.domRestrict⟩
     have hfc_norm : ‖fc‖ = 0 := by
@@ -625,7 +626,7 @@ theorem isometry_iff_injective {A B : Type*} [JBAlgebra A] [JBAlgebra B] (Φ : A
         _ = 0 := by rw [hcfcA_zero, norm_zero]
     have hpt_le : |fc t₀| ≤ ‖fc‖ := ContinuousMap.norm_coe_le_norm fc t₀
     have hfc_t₀ : fc t₀ = ‖a‖ - ‖Φ a‖ := by
-      change max 0 (|t₀.1| - ‖Φ a‖) = ‖a‖ - ‖Φ a‖
+      change max 0 (|t₀.val| - ‖Φ a‖) = ‖a‖ - ‖Φ a‖
       rw [ht₀_abs]
       exact max_eq_right (by linarith)
     rw [hfc_t₀, hfc_norm, abs_of_pos (by linarith)] at hpt_le
@@ -809,9 +810,9 @@ theorem isClosed_jbStateSpace (A : Type*) [JBAlgebra A] :
     ext φ
     simp [jbStateSpace]
   rw [heq]
-  exact (isClosed_eq (WeakDual.eval_continuous 1) continuous_const).inter
+  exact (isClosed_eq (WeakDual.continuous_eval continuous_id 1) continuous_const).inter
     (isClosed_iInter fun a ↦ isClosed_iInter fun _ ↦
-      isClosed_le continuous_const (WeakDual.eval_continuous a))
+      isClosed_le continuous_const (WeakDual.continuous_eval continuous_id a))
 
 /-- **Banach–Alaoglu compactness of `jbStateSpace A`:** the weak-* state space of any unital
 JB-algebra is compact. -/
@@ -830,17 +831,17 @@ admits a `JB` state `φ : StrongDual ℝ A` and `s ∈ ({-1, 1} : Set ℝ)` with
 particular `|φ a| = ‖a‖`). -/
 theorem exists_isJBState_signed_eq_norm {A : Type*} [JBAlgebra A] [Nontrivial A] (a : A) :
     ∃ (φ : StrongDual ℝ A) (s : ℝ), IsJBState φ ∧ (s = 1 ∨ s = -1) ∧ s * φ a = ‖a‖ := by
-  let idMap : C(CommJordan.jbSpectrum a, ℝ) := ⟨Subtype.val, continuous_subtype_val⟩
+  let idMap : C(CommJordan.jbSpectrum a, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
   have hid_norm : ‖idMap‖ = ‖a‖ := by
     calc
       ‖idMap‖ = ‖CommJordan.jbCfcHom a idMap‖ := (LinearIsometry.norm_map _ idMap).symm
       _ = ‖a‖ := congrArg norm (CommJordan.jbCfcHom_id a)
   obtain ⟨t₀, -, ht₀_max⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty
     (continuous_norm.comp idMap.continuous).continuousOn
-  have ht₀_abs : |t₀.1| = ‖a‖ := by
-    refine le_antisymm (CommJordan.mem_jbSpectrum_norm_le a t₀.2) ?_
+  have ht₀_abs : |t₀.val| = ‖a‖ := by
+    refine le_antisymm (CommJordan.mem_jbSpectrum_norm_le a t₀.property) ?_
     rw [← hid_norm]
-    exact ContinuousMap.norm_le _ (abs_nonneg t₀.1) |>.mpr fun r ↦ ht₀_max (Set.mem_univ r)
+    exact ContinuousMap.norm_le _ (abs_nonneg t₀.val) |>.mpr fun r ↦ ht₀_max (Set.mem_univ r)
   let p : Subspace ℝ A := LinearMap.range (CommJordan.jbCfcHom a).toLinearMap
   let e := (CommJordan.jbCfcHom a).equivRange
   let evP : StrongDual ℝ p :=
@@ -862,15 +863,15 @@ theorem exists_isJBState_signed_eq_norm {A : Type*} [JBAlgebra A] [Nontrivial A]
     change (e.symm (e 1)) t₀ = 1
     rw [e.symm_apply_apply]
     rfl
-  have hφ_a : φ a = t₀.1 := by
+  have hφ_a : φ a = t₀.val := by
     have ha_eq : a = (e idMap : A) := (CommJordan.jbCfcHom_id a).symm
     conv_lhs => rw [ha_eq]
     rw [hφ_ext (e idMap)]
-    change (e.symm (e idMap)) t₀ = t₀.1
+    change (e.symm (e idMap)) t₀ = t₀.val
     rw [e.symm_apply_apply]
     rfl
   have hstate : IsJBState φ := (isJBState_iff_map_one_and_norm_le_one φ).mpr ⟨hφ_one, hφ_le1⟩
-  by_cases hnonneg : 0 ≤ t₀.1
+  by_cases hnonneg : 0 ≤ t₀.val
   · refine ⟨φ, 1, hstate, Or.inl rfl, ?_⟩
     rw [one_mul, hφ_a, ← ht₀_abs, abs_of_nonneg hnonneg]
   · refine ⟨φ, -1, hstate, Or.inr rfl, ?_⟩
@@ -897,7 +898,8 @@ theorem exists_mem_extremePoints_jbStateSpace_abs_eq_norm {A : Type*} [JBAlgebra
   have hF_ne : F.Nonempty := ⟨StrongDual.toWeakDual φ₀, hφ₀, hs_eq⟩
   have hF_closed : IsClosed F :=
     (isClosed_jbStateSpace A).inter
-      (isClosed_eq (continuous_const.mul (WeakDual.eval_continuous a)) continuous_const)
+      (isClosed_eq (continuous_const.mul (WeakDual.continuous_eval continuous_id a))
+        continuous_const)
   have hF_cpt : IsCompact F :=
     (isCompact_jbStateSpace A).of_isClosed_subset hF_closed fun _ h ↦ h.1
   have hF_extr : IsExtreme ℝ (jbStateSpace A) F := by

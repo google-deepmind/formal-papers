@@ -38,6 +38,11 @@ necessary at `k = 1`.
 - `Matrix.exists_isSymmetricRIP_one_lt_davenport`: explicit `1 × 1000` real matrix satisfying
   `IsSymmetricRIP 1` with `ripConst 1 = 1 / 2` while violating the un-doubled Davenport bound at
   `k = 1`.
+
+## References
+
+* Yahia Shabara, C. Emre Koksal, Eylem Ekici, *How Long to Estimate Sparse MIMO Channels*,
+  arXiv:2101.07287 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -220,17 +225,17 @@ private abbrev SignedKSubset (n k : ℕ) : Type :=
   { p : Finset (Fin n) × (Fin n → Bool) // p.1.card = k ∧ ∀ j, j ∉ p.1 → p.2 j = false }
 
 private def signedKSubsetEquiv (n k : ℕ) :
-    SignedKSubset n k ≃ Σ S : { S : Finset (Fin n) // S.card = k }, (S.1 → Bool) where
-  toFun p := ⟨⟨p.1.1, p.2.1⟩, fun j ↦ p.1.2 j.1⟩
-  invFun q := ⟨⟨q.1.1, fun j ↦ if hj : j ∈ q.1.1 then q.2 ⟨j, hj⟩ else false⟩,
-    q.1.2, fun _ hj ↦ dite_eq_right_iff.mpr fun h ↦ absurd h hj⟩
+    SignedKSubset n k ≃ Σ S : { S : Finset (Fin n) // S.card = k }, (S.val → Bool) where
+  toFun p := ⟨⟨p.val.1, p.property.1⟩, fun j ↦ p.val.2 j.val⟩
+  invFun q := ⟨⟨q.1.val, fun j ↦ if hj : j ∈ q.1.val then q.2 ⟨j, hj⟩ else false⟩,
+    q.1.property, fun _ hj ↦ dite_eq_right_iff.mpr fun h ↦ absurd h hj⟩
   left_inv p := by
     ext j
     · rfl
     · dsimp
       split_ifs with hj
       · rfl
-      · exact (p.2.2 j hj).symm
+      · exact (p.property.2 j hj).symm
   right_inv q := by
     rcases q with ⟨⟨S, hS⟩, f⟩
     ext
@@ -242,47 +247,48 @@ private lemma card_signedKSubset (n k : ℕ) :
   rw [Fintype.card_congr (signedKSubsetEquiv n k), Fintype.card_sigma]
   have hpow : { S : Finset (Fin n) // S.card = k } ≃
       (Finset.univ : Finset (Fin n)).powersetCard k :=
-    { toFun := fun S ↦ ⟨S.1, Finset.mem_powersetCard_univ.mpr S.2⟩
-      invFun := fun S ↦ ⟨S.1, Finset.mem_powersetCard_univ.mp S.2⟩
+    { toFun := fun S ↦ ⟨S.val, Finset.mem_powersetCard_univ.mpr S.property⟩
+      invFun := fun S ↦ ⟨S.val, Finset.mem_powersetCard_univ.mp S.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  have hterm : ∀ S : { S : Finset (Fin n) // S.card = k }, Fintype.card (S.1 → Bool) = 2 ^ k := by
+  have hterm : ∀ S : { S : Finset (Fin n) // S.card = k }, Fintype.card (S.val → Bool) = 2 ^ k := by
     intro S
-    rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_coe, S.2]
+    rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_coe, S.property]
   simp_rw [hterm, Finset.sum_const, Finset.card_univ, smul_eq_mul]
   rw [Fintype.card_congr hpow, Fintype.card_coe, Finset.card_powersetCard, Finset.card_univ,
     Fintype.card_fin]
 
 private noncomputable def signedVec {n k : ℕ} (p : SignedKSubset n k) : Fin n → ℝ :=
-  fun j ↦ if j ∈ p.1.1 then (if p.1.2 j then 1 / Real.sqrt k else -(1 / Real.sqrt k)) else 0
+  fun j ↦ if j ∈ p.val.1 then (if p.val.2 j then 1 / Real.sqrt k else -(1 / Real.sqrt k)) else 0
 
 private lemma support_signedVec_eq {n k : ℕ} (p : SignedKSubset n k) :
-    Function.support (signedVec p) = (p.1.1 : Set (Fin n)) := by
+    Function.support (signedVec p) = (p.val.1 : Set (Fin n)) := by
   by_cases hk0 : k = 0
-  · have hp0 : p.1.1 = ∅ := Finset.card_eq_zero.mp (p.2.1.trans hk0)
+  · have hp0 : p.val.1 = ∅ := Finset.card_eq_zero.mp (p.property.1.trans hk0)
     ext j
     simp [signedVec, hp0]
   · ext j
-    by_cases hj : j ∈ p.1.1
-    · cases hp : p.1.2 j <;> simp [signedVec, hj, hp, hk0]
+    by_cases hj : j ∈ p.val.1
+    · cases hp : p.val.2 j <;> simp [signedVec, hj, hp, hk0]
     · simp [signedVec, hj]
 
 private lemma norm_sq_signedVec {n k : ℕ} (hk : 1 ≤ k) (p : SignedKSubset n k) :
     (∑ j : Fin n, ‖signedVec p j‖ ^ 2) = 1 := by
   have hkpos : (0 : ℝ) < k := Nat.cast_pos.mpr hk
-  have hterm : ∀ j : Fin n, ‖signedVec p j‖ ^ 2 = if j ∈ p.1.1 then (1 : ℝ) / k else 0 := by
+  have hterm : ∀ j : Fin n, ‖signedVec p j‖ ^ 2 = if j ∈ p.val.1 then (1 : ℝ) / k else 0 := by
     intro j
-    by_cases hj : j ∈ p.1.1
-    · cases hp : p.1.2 j <;>
+    by_cases hj : j ∈ p.val.1
+    · cases hp : p.val.2 j <;>
         simp [signedVec, hj, hp, Real.norm_eq_abs, sq_abs, Real.sq_sqrt hkpos.le]
     · simp [signedVec, hj]
-  simp_rw [hterm, Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const, p.2.1, nsmul_eq_mul]
+  simp_rw [hterm, Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const, p.property.1,
+      nsmul_eq_mul]
   field_simp [hkpos.ne']
 
 private def agreeSet {n k : ℕ} (p q : SignedKSubset n k) : Finset (Fin n) :=
-  p.1.1.filter (fun j ↦ j ∈ q.1.1 ∧ p.1.2 j = q.1.2 j)
+  p.val.1.filter (fun j ↦ j ∈ q.val.1 ∧ p.val.2 j = q.val.2 j)
 
-private lemma agreeSet_refl {n k : ℕ} (p : SignedKSubset n k) : agreeSet p p = p.1.1 := by
+private lemma agreeSet_refl {n k : ℕ} (p : SignedKSubset n k) : agreeSet p p = p.val.1 := by
   ext j; simp [agreeSet]
 
 private lemma agreeSet_symm {n k : ℕ} (p q : SignedKSubset n k) :
@@ -293,9 +299,9 @@ private lemma norm_sq_signedVec_sub {n k : ℕ} (hk : 1 ≤ k) (p q : SignedKSub
     (2 * ((k : ℝ) - ((agreeSet p q).card : ℝ)) / (k : ℝ)) ≤
       ∑ j : Fin n, ‖signedVec p j - signedVec q j‖ ^ 2 := by
   have hkpos : (0 : ℝ) < k := Nat.cast_pos.mpr hk
-  let D1 : Finset (Fin n) := p.1.1 \ q.1.1
-  let D2 : Finset (Fin n) := q.1.1 \ p.1.1
-  let D3 : Finset (Fin n) := (p.1.1 ∩ q.1.1).filter (fun j ↦ p.1.2 j ≠ q.1.2 j)
+  let D1 : Finset (Fin n) := p.val.1 \ q.val.1
+  let D2 : Finset (Fin n) := q.val.1 \ p.val.1
+  let D3 : Finset (Fin n) := (p.val.1 ∩ q.val.1).filter (fun j ↦ p.val.2 j ≠ q.val.2 j)
   have h12 : Disjoint D1 D2 := Finset.disjoint_left.mpr fun j h1 h2 ↦
     (Finset.mem_sdiff.mp h2).2 (Finset.mem_sdiff.mp h1).1
   have h13 : Disjoint D1 D3 := Finset.disjoint_left.mpr fun j h1 h3 ↦
@@ -311,37 +317,37 @@ private lemma norm_sq_signedVec_sub {n k : ℕ} (hk : 1 ≤ k) (p q : SignedKSub
     rw [← nsmul_eq_mul, ← Finset.sum_const]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     obtain ⟨hjp, hjq⟩ := Finset.mem_sdiff.mp hj
-    cases hp : p.1.2 j <;>
+    cases hp : p.val.2 j <;>
       simp [signedVec, hjp, hjq, hp, Real.norm_eq_abs, sq_abs, Real.sq_sqrt hkpos.le]
   have hD2 : ∑ j ∈ D2, ‖signedVec p j - signedVec q j‖ ^ 2 = (D2.card : ℝ) * ((1 : ℝ) / k) := by
     rw [← nsmul_eq_mul, ← Finset.sum_const]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     obtain ⟨hjq, hjp⟩ := Finset.mem_sdiff.mp hj
-    cases hq : q.1.2 j <;>
+    cases hq : q.val.2 j <;>
       simp [signedVec, hjp, hjq, hq, Real.norm_eq_abs, sq_abs, Real.sq_sqrt hkpos.le]
   have hD3 : ∑ j ∈ D3, ‖signedVec p j - signedVec q j‖ ^ 2 = (D3.card : ℝ) * ((4 : ℝ) / k) := by
     rw [← nsmul_eq_mul, ← Finset.sum_const]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     obtain ⟨hinter, hne⟩ := Finset.mem_filter.mp hj
     obtain ⟨hjp, hjq⟩ := Finset.mem_inter.mp hinter
-    cases hp : p.1.2 j <;> cases hq : q.1.2 j
+    cases hp : p.val.2 j <;> cases hq : q.val.2 j
     · exact absurd (hp.trans hq.symm) hne
     · simp [signedVec, hjp, hjq, hp, hq, Real.norm_eq_abs, sq_abs]
       ring_nf; rw [inv_pow, Real.sq_sqrt hkpos.le]
     · simp [signedVec, hjp, hjq, hp, hq, Real.norm_eq_abs, sq_abs]
       ring_nf; rw [inv_pow, Real.sq_sqrt hkpos.le]
     · exact absurd (hp.trans hq.symm) hne
-  have hinter_eq : p.1.1 ∩ q.1.1 = agreeSet p q ∪ D3 := by
+  have hinter_eq : p.val.1 ∩ q.val.1 = agreeSet p q ∪ D3 := by
     ext j; simp only [agreeSet, D3, Finset.mem_inter, Finset.mem_union, Finset.mem_filter]; tauto
   have hdisj_a3 : Disjoint (agreeSet p q) D3 := Finset.disjoint_left.mpr fun j ha h3 ↦
     (Finset.mem_filter.mp h3).2 (Finset.mem_filter.mp ha).2.2
-  have hcard_inter : (p.1.1 ∩ q.1.1).card = (agreeSet p q).card + D3.card := by
+  have hcard_inter : (p.val.1 ∩ q.val.1).card = (agreeSet p q).card + D3.card := by
     rw [hinter_eq, Finset.card_union_of_disjoint hdisj_a3]
-  have hcard_D1 : D1.card + (p.1.1 ∩ q.1.1).card = k :=
-    (Finset.card_sdiff_add_card_inter p.1.1 q.1.1).trans p.2.1
-  have hcard_D2 : D2.card + (p.1.1 ∩ q.1.1).card = k := by
+  have hcard_D1 : D1.card + (p.val.1 ∩ q.val.1).card = k :=
+    (Finset.card_sdiff_add_card_inter p.val.1 q.val.1).trans p.property.1
+  have hcard_D2 : D2.card + (p.val.1 ∩ q.val.1).card = k := by
     rw [Finset.inter_comm]
-    exact (Finset.card_sdiff_add_card_inter q.1.1 p.1.1).trans q.2.1
+    exact (Finset.card_sdiff_add_card_inter q.val.1 p.val.1).trans q.property.1
   set a : ℝ := ((agreeSet p q).card : ℝ)
   set d : ℝ := (D3.card : ℝ)
   have hD1_real : (D1.card : ℝ) = (k : ℝ) - a - d := by
@@ -380,34 +386,34 @@ private lemma card_agreeSet_gt_le {n k : ℕ} (hk : 1 ≤ k) (hkn : 8 * k < n)
     Finset.univ.filter (fun q : SignedKSubset n k ↦ 7 * k < 9 * (agreeSet p q).card)
   let Fiber : Finset (Fin n) → Finset (SignedKSubset n k) :=
     fun A ↦ F.filter (fun q ↦ agreeSet p q = A)
-  have hF_eq : F = p.1.1.powerset.biUnion Fiber := by
+  have hF_eq : F = p.val.1.powerset.biUnion Fiber := by
     ext q
     simp only [F, Fiber, Finset.mem_biUnion, Finset.mem_powerset, Finset.mem_filter,
       Finset.mem_univ, true_and]
     exact ⟨fun hq ↦ ⟨agreeSet p q, Finset.filter_subset _ _, hq, rfl⟩,
       fun ⟨_, _, hq, _⟩ ↦ hq⟩
-  have hdisj : (p.1.1.powerset : Set (Finset (Fin n))).PairwiseDisjoint Fiber :=
+  have hdisj : (p.val.1.powerset : Set (Finset (Fin n))).PairwiseDisjoint Fiber :=
     fun _ _ _ _ hne ↦ Finset.disjoint_left.mpr fun _ h1 h2 ↦
       hne ((Finset.mem_filter.mp h1).2.symm.trans (Finset.mem_filter.mp h2).2)
-  have hcard_F : F.card = ∑ A ∈ p.1.1.powerset, (Fiber A).card := by
+  have hcard_F : F.card = ∑ A ∈ p.val.1.powerset, (Fiber A).card := by
     rw [hF_eq, Finset.card_biUnion hdisj]
-  have hfiber_nat : ∀ A ∈ p.1.1.powerset, 7 * k < 9 * A.card →
+  have hfiber_nat : ∀ A ∈ p.val.1.powerset, 7 * k < 9 * A.card →
       (Fiber A).card ≤ (n - A.card).choose (k - A.card) * 2 ^ (k - A.card) := by
     intro A _ _
     let SubT : Type :=
-      Σ B : { B : Finset (Fin n) // B ⊆ Finset.univ \ A ∧ B.card = k - A.card }, (B.1 → Bool)
+      Σ B : { B : Finset (Fin n) // B ⊆ Finset.univ \ A ∧ B.card = k - A.card }, (B.val → Bool)
     have hSubT_card :
         Fintype.card SubT = (n - A.card).choose (k - A.card) * 2 ^ (k - A.card) := by
       rw [Fintype.card_sigma]
       have hterm : ∀ B : { B : Finset (Fin n) // B ⊆ Finset.univ \ A ∧ B.card = k - A.card },
-          Fintype.card (B.1 → Bool) = 2 ^ (k - A.card) := by
+          Fintype.card (B.val → Bool) = 2 ^ (k - A.card) := by
         intro B
-        rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_coe, B.2.2]
+        rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_coe, B.property.2]
       simp_rw [hterm, Finset.sum_const, Finset.card_univ, smul_eq_mul]
       have hsub_eq : { B : Finset (Fin n) // B ⊆ Finset.univ \ A ∧ B.card = k - A.card } ≃
           (Finset.univ \ A).powersetCard (k - A.card) :=
-        { toFun := fun B ↦ ⟨B.1, Finset.mem_powersetCard.mpr B.2⟩
-          invFun := fun B ↦ ⟨B.1, Finset.mem_powersetCard.mp B.2⟩
+        { toFun := fun B ↦ ⟨B.val, Finset.mem_powersetCard.mpr B.property⟩
+          invFun := fun B ↦ ⟨B.val, Finset.mem_powersetCard.mp B.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       have hsdiff_card : (Finset.univ \ A).card = n - A.card := by
@@ -416,56 +422,56 @@ private lemma card_agreeSet_gt_le {n k : ℕ} (hk : 1 ≤ k) (hkn : 8 * k < n)
         omega
       rw [Fintype.card_congr hsub_eq, Fintype.card_coe, Finset.card_powersetCard, hsdiff_card]
     let φ : Fiber A → SubT := fun q ↦
-      have hagr : agreeSet p q.1 = A := (Finset.mem_filter.mp q.2).2
-      have hAq : A ⊆ q.1.1.1 := fun i hi ↦ by
+      have hagr : agreeSet p q.val = A := (Finset.mem_filter.mp q.property).2
+      have hAq : A ⊆ q.val.val.1 := fun i hi ↦ by
         rw [← hagr] at hi; exact (Finset.mem_filter.mp hi).2.1
-      have hBcard : (q.1.1.1 \ A).card = k - A.card := by
+      have hBcard : (q.val.val.1 \ A).card = k - A.card := by
         have h := Finset.card_sdiff_add_card_eq_card hAq
-        have hqcard := q.1.2.1
+        have hqcard := q.val.property.1
         omega
-      ⟨⟨q.1.1.1 \ A, Finset.sdiff_subset_sdiff (Finset.subset_univ _) le_rfl, hBcard⟩,
-        fun x ↦ q.1.1.2 x.1⟩
+      ⟨⟨q.val.val.1 \ A, Finset.sdiff_subset_sdiff (Finset.subset_univ _) le_rfl, hBcard⟩,
+        fun x ↦ q.val.val.2 x.val⟩
     have hφ_inj : Function.Injective φ := by
       intro q₁ q₂ hφ
-      have hagr₁ : agreeSet p q₁.1 = A := (Finset.mem_filter.mp q₁.2).2
-      have hagr₂ : agreeSet p q₂.1 = A := (Finset.mem_filter.mp q₂.2).2
-      have hAq₁ : A ⊆ q₁.1.1.1 := fun i hi ↦ by
+      have hagr₁ : agreeSet p q₁.val = A := (Finset.mem_filter.mp q₁.property).2
+      have hagr₂ : agreeSet p q₂.val = A := (Finset.mem_filter.mp q₂.property).2
+      have hAq₁ : A ⊆ q₁.val.val.1 := fun i hi ↦ by
         rw [← hagr₁] at hi; exact (Finset.mem_filter.mp hi).2.1
-      have hAq₂ : A ⊆ q₂.1.1.1 := fun i hi ↦ by
+      have hAq₂ : A ⊆ q₂.val.val.1 := fun i hi ↦ by
         rw [← hagr₂] at hi; exact (Finset.mem_filter.mp hi).2.1
-      have hB_eq : q₁.1.1.1 \ A = q₂.1.1.1 \ A := congrArg (fun s : SubT ↦ s.1.1) hφ
-      have hset : q₁.1.1.1 = q₂.1.1.1 := by
+      have hB_eq : q₁.val.val.1 \ A = q₂.val.val.1 \ A := congrArg (fun s : SubT ↦ s.1.val) hφ
+      have hset : q₁.val.val.1 = q₂.val.val.1 := by
         ext i
         by_cases hiA : i ∈ A
         · exact ⟨fun _ ↦ hAq₂ hiA, fun _ ↦ hAq₁ hiA⟩
         · have hmem := Finset.ext_iff.mp hB_eq i
           simpa [Finset.mem_sdiff, hiA] using hmem
-      have hfun : q₁.1.1.2 = q₂.1.1.2 := by
+      have hfun : q₁.val.val.2 = q₂.val.val.2 := by
         funext i
         by_cases hiA : i ∈ A
-        · have h1 : p.1.2 i = q₁.1.1.2 i := by
+        · have h1 : p.val.2 i = q₁.val.val.2 i := by
             rw [← hagr₁] at hiA; exact (Finset.mem_filter.mp hiA).2.2
-          have h2 : p.1.2 i = q₂.1.1.2 i := by
+          have h2 : p.val.2 i = q₂.val.val.2 i := by
             rw [← hagr₂] at hiA; exact (Finset.mem_filter.mp hiA).2.2
           exact h1.symm.trans h2
-        · by_cases hiq : i ∈ q₁.1.1.1
+        · by_cases hiq : i ∈ q₁.val.val.1
           · have heval := congrArg
-              (fun s : SubT ↦ if hi : i ∈ s.1.1 then s.2 ⟨i, hi⟩ else false) hφ
-            have hi₁ : i ∈ q₁.1.1.1 \ A := Finset.mem_sdiff.mpr ⟨hiq, hiA⟩
-            have hi₂ : i ∈ q₂.1.1.1 \ A := Finset.mem_sdiff.mpr ⟨hset ▸ hiq, hiA⟩
+              (fun s : SubT ↦ if hi : i ∈ s.1.val then s.2 ⟨i, hi⟩ else false) hφ
+            have hi₁ : i ∈ q₁.val.val.1 \ A := Finset.mem_sdiff.mpr ⟨hiq, hiA⟩
+            have hi₂ : i ∈ q₂.val.val.1 \ A := Finset.mem_sdiff.mpr ⟨hset ▸ hiq, hiA⟩
             simpa [φ, hi₁, hi₂] using heval
-          · have hiq₂ : i ∉ q₂.1.1.1 := hset ▸ hiq
-            rw [q₁.1.2.2 i hiq, q₂.1.2.2 i hiq₂]
+          · have hiq₂ : i ∉ q₂.val.val.1 := hset ▸ hiq
+            rw [q₁.val.property.2 i hiq, q₂.val.property.2 i hiq₂]
       exact Subtype.ext (Subtype.ext (Prod.ext hset hfun))
     rw [← Fintype.card_coe (Fiber A), ← hSubT_card]
     exact Fintype.card_le_of_injective φ hφ_inj
-  have hfiber_real : ∀ A ∈ p.1.1.powerset,
+  have hfiber_real : ∀ A ∈ p.val.1.powerset,
       ((Fiber A).card : ℝ) ≤
         ((n.choose k * 2 ^ k : ℕ) : ℝ) * ((k : ℝ) / (2 * (n : ℝ))) ^ ((7 * k : ℝ) / 9) := by
     intro A hApow
     by_cases hgt : 7 * k < 9 * A.card
     · set j := A.card
-      have hjk : j ≤ k := (Finset.card_le_card (Finset.mem_powerset.mp hApow)).trans p.2.1.le
+      have hjk : j ≤ k := (Finset.card_le_card (Finset.mem_powerset.mp hApow)).trans p.property.1.le
       have hnat_le := hfiber_nat A hApow hgt
       have hchoose : ((n - j).choose (k - j) : ℝ) * (n : ℝ) ^ j ≤
           (n.choose k : ℝ) * (k : ℝ) ^ j := by
@@ -509,13 +515,13 @@ private lemma card_agreeSet_gt_le {n k : ℕ} (hk : 1 ≤ k) (hkn : 8 * k < n)
       (2 : ℝ) ^ k * (((n.choose k * 2 ^ k : ℕ) : ℝ) *
         ((k : ℝ) / (2 * (n : ℝ))) ^ ((7 * k : ℝ) / 9)) := by
     rw [hcard_F, Nat.cast_sum]
-    calc ∑ A ∈ p.1.1.powerset, ((Fiber A).card : ℝ)
-        ≤ ∑ _A ∈ p.1.1.powerset, (((n.choose k * 2 ^ k : ℕ) : ℝ) *
+    calc ∑ A ∈ p.val.1.powerset, ((Fiber A).card : ℝ)
+        ≤ ∑ _A ∈ p.val.1.powerset, (((n.choose k * 2 ^ k : ℕ) : ℝ) *
             ((k : ℝ) / (2 * (n : ℝ))) ^ ((7 * k : ℝ) / 9)) :=
           Finset.sum_le_sum hfiber_real
       _ = (2 : ℝ) ^ k * (((n.choose k * 2 ^ k : ℕ) : ℝ) *
             ((k : ℝ) / (2 * (n : ℝ))) ^ ((7 * k : ℝ) / 9)) := by
-          rw [Finset.sum_const, Finset.card_powerset, p.2.1, nsmul_eq_mul, Nat.cast_pow,
+          rw [Finset.sum_const, Finset.card_powerset, p.property.1, nsmul_eq_mul, Nat.cast_pow,
             Nat.cast_ofNat]
   have hfactor : (2 : ℝ) ^ k * ((k : ℝ) / (2 * (n : ℝ))) ^ ((7 * k : ℝ) / 9) ≤
       ((2 * k : ℝ) / (n : ℝ)) ^ ((7 * k : ℝ) / 9) := by
@@ -548,24 +554,24 @@ private lemma signedVec_injective {n k : ℕ} (hk : 1 ≤ k) :
     Function.Injective (signedVec (n := n) (k := k)) := by
   intro p q hEq
   have hkpos : (0 : ℝ) < Real.sqrt k := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hk)
-  have hsupp : p.1.1 = q.1.1 := by
-    have hset : (p.1.1 : Set (Fin n)) = (q.1.1 : Set (Fin n)) := by
+  have hsupp : p.val.1 = q.val.1 := by
+    have hset : (p.val.1 : Set (Fin n)) = (q.val.1 : Set (Fin n)) := by
       rw [← support_signedVec_eq p, ← support_signedVec_eq q, hEq]
     exact Finset.coe_injective hset
-  have hfun : p.1.2 = q.1.2 := by
+  have hfun : p.val.2 = q.val.2 := by
     funext j
-    by_cases hj : j ∈ p.1.1
-    · have hjq : j ∈ q.1.1 := hsupp ▸ hj
+    by_cases hj : j ∈ p.val.1
+    · have hjq : j ∈ q.val.1 := hsupp ▸ hj
       have hval := congr_fun hEq j
-      cases hp : p.1.2 j <;> cases hq : q.1.2 j
+      cases hp : p.val.2 j <;> cases hq : q.val.2 j
       · rfl
       · simp [signedVec, hj, hjq, hp, hq] at hval
         linarith [inv_pos.mpr hkpos]
       · simp [signedVec, hj, hjq, hp, hq] at hval
         linarith [inv_pos.mpr hkpos]
       · rfl
-    · have hjq : j ∉ q.1.1 := hsupp ▸ hj
-      rw [p.2.2 j hj, q.2.2 j hjq]
+    · have hjq : j ∉ q.val.1 := hsupp ▸ hj
+      rw [p.property.2 j hj, q.property.2 j hjq]
   exact Subtype.ext (Prod.ext hsupp hfun)
 
 /-- **Signed sparse packing lemma**: for `1 ≤ k` and `8 * k < n`, there exists a finite subset
@@ -585,7 +591,7 @@ theorem exists_signed_sparse_packing {n k : ℕ} (hk : 1 ≤ k) (hkn : 8 * k < n
   let B : ℝ := ((n.choose k * 2 ^ k : ℕ) : ℝ) * ((2 * k : ℝ) / (n : ℝ)) ^ ((7 * k : ℝ) / 9)
   obtain ⟨P, hPsep, hPcard_raw⟩ := greedy_packing_finset
     (fun p q : SignedKSubset n k ↦ 7 * k < 9 * (agreeSet p q).card)
-    (fun p ↦ by rw [agreeSet_refl, p.2.1]; omega)
+    (fun p ↦ by rw [agreeSet_refl, p.property.1]; omega)
     (fun {p q} h ↦ by rwa [agreeSet_symm])
     B (card_agreeSet_gt_le hk hkn)
   have hN_pos : 0 < ((n.choose k * 2 ^ k : ℕ) : ℝ) := by
@@ -614,8 +620,8 @@ theorem exists_signed_sparse_packing {n k : ℕ} (hk : 1 ≤ k) (hkn : 8 * k < n
   · intro x hx
     obtain ⟨p, _, rfl⟩ := Finset.mem_image.mp hx
     refine ⟨?_, norm_sq_signedVec hk p, fun j ↦ ?_⟩
-    · rw [support_signedVec_eq, Set.ncard_coe_finset, p.2.1]
-    · by_cases hj : j ∈ p.1.1 <;> cases hp : p.1.2 j <;> simp [signedVec, hj, hp]
+    · rw [support_signedVec_eq, Set.ncard_coe_finset, p.property.1]
+    · by_cases hj : j ∈ p.val.1 <;> cases hp : p.val.2 j <;> simp [signedVec, hj, hp]
   · intro x hx y hy hxy
     obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hx
     obtain ⟨q, hq, rfl⟩ := Finset.mem_image.mp hy
@@ -1033,8 +1039,8 @@ theorem exists_isSymmetricRIP_one_lt_davenport :
         (1 : ℝ) < davenportConst (1 / 2) * 1 * Real.log ((1000 : ℝ) / 1) := by
   let G : Matrix (Fin 1) (Fin 1000) ℝ :=
     Matrix.of fun (_ : Fin 1) (j : Fin 1000) ↦
-      if j.1 = 0 then Real.sqrt (3 / 2)
-      else if j.1 = 1 then Real.sqrt (1 / 2)
+      if j.val = 0 then Real.sqrt (3 / 2)
+      else if j.val = 1 then Real.sqrt (1 / 2)
       else 1
   let eVec : Fin 1000 → (Fin 1000 → ℝ) := fun j₀ ↦ Pi.single j₀ (1 : ℝ)
   have hsingle_supp : ∀ j₀ : Fin 1000, (Function.support (eVec j₀)).ncard ≤ 1 := by

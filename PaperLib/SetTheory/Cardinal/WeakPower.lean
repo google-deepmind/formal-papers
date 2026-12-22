@@ -178,7 +178,7 @@ private lemma mk_ulift_fun_Iio_ord (o : Ordinal.{u}) (μ : Cardinal.{u}) :
 
 private lemma mk_Iio_cardinal_le (α : Cardinal.{u}) :
     #(Iio α) ≤ Cardinal.lift.{u + 1, u} α := by
-  let f : Iio α → Iio α.ord := fun μ ↦ ⟨μ.1.ord, ord_lt_ord.2 μ.2⟩
+  let f : Iio α → Iio α.ord := fun μ ↦ ⟨μ.val.ord, ord_lt_ord.2 μ.property⟩
   have hf : Injective f := fun a b h ↦ Subtype.ext (ord_injective (Subtype.ext_iff.1 h))
   refine (mk_le_of_injective hf).trans_eq ?_
   rw [Ordinal.cardinalMk_Iio, card_ord]
@@ -209,7 +209,7 @@ theorem powerlt_power_le {γ δ μ : Cardinal.{u}} (hδ : δ.IsRegular) (hμ : �
     have hδ_le : δ ≤ γ ^< δ :=
       le_of_forall_lt fun ν hν ↦
         (cantor ν).trans_le ((power_le_power_right hγ2).trans (le_powerlt γ hν))
-    have hex : ∀ ξ : Iio (γ ^< δ).ord, ∃ ν : Iio δ, ξ.1 < (γ ^ ν.1).ord := by
+    have hex : ∀ ξ : Iio (γ ^< δ).ord, ∃ ν : Iio δ, ξ.val < (γ ^ ν.val).ord := by
       intro ⟨ξ, hξ⟩
       have hcard : ξ.card < γ ^< δ := lt_ord.1 hξ
       by_contra! hall
@@ -217,23 +217,23 @@ theorem powerlt_power_le {γ δ μ : Cardinal.{u}} (hδ : δ.IsRegular) (hμ : �
         (powerlt_le.2 fun ν hν ↦ le_of_not_gt (mt lt_ord.2 (not_lt.2 (hall ⟨ν, hν⟩))))
     choose νf hνf using hex
     let F : (ULift.{u + 1} μ.out → Iio (γ ^< δ).ord) →
-        Σ ν : Iio δ, (ULift.{u + 1} μ.out → Iio (γ ^ ν.1).ord) := fun f ↦
-      let s : Cardinal.{u} := ⨆ i : μ.out, (νf (f ⟨i⟩)).1
+        Σ ν : Iio δ, (ULift.{u + 1} μ.out → Iio (γ ^ ν.val).ord) := fun f ↦
+      let s : Cardinal.{u} := ⨆ i : μ.out, (νf (f ⟨i⟩)).val
       have hs : s < δ := by
-        refine iSup_lt_of_lt_cof_ord ?_ fun i ↦ (νf (f ⟨i⟩)).2
+        refine iSup_lt_of_lt_cof_ord ?_ fun i ↦ (νf (f ⟨i⟩)).property
         rw [mk_out, hδ.cof_ord]
         exact hμ
-      ⟨⟨s, hs⟩, fun i ↦ ⟨(f i).1, (hνf (f i)).trans_le (ord_le_ord.2
+      ⟨⟨s, hs⟩, fun i ↦ ⟨(f i).val, (hνf (f i)).trans_le (ord_le_ord.2
         (power_le_power_left hγ (le_ciSup Cardinal.bddAbove_of_small i.down)))⟩⟩
     have hF : Injective F := by
       intro f g hfg
       ext i
       exact congr_arg
-        (fun p : Σ ν : Iio δ, (ULift.{u + 1} μ.out → Iio (γ ^ ν.1).ord) ↦ (p.2 i).1) hfg
+        (fun p : Σ ν : Iio δ, (ULift.{u + 1} μ.out → Iio (γ ^ ν.val).ord) ↦ (p.2 i).val) hfg
     rw [← Cardinal.lift_le.{u + 1}, ← card_ord (γ ^< δ), ← mk_ulift_fun_Iio_ord, card_ord]
     refine (mk_le_of_injective hF).trans ?_
     rw [mk_sigma]
-    have hsum : (sum fun ν : Iio δ ↦ #(ULift.{u + 1} μ.out → Iio (γ ^ ν.1).ord)) ≤
+    have hsum : (sum fun ν : Iio δ ↦ #(ULift.{u + 1} μ.out → Iio (γ ^ ν.val).ord)) ≤
         sum fun _ : Iio δ ↦ Cardinal.lift.{u + 1, u} (γ ^< δ) := by
       refine sum_le_sum _ _ fun ⟨ν, hν⟩ ↦ ?_
       rw [mk_ulift_fun_Iio_ord, card_ord, Cardinal.lift_le.{u + 1}, ← power_mul]
@@ -260,9 +260,9 @@ private lemma mk_setOf_card_lt_le_mul (X : Type u) (κ : Cardinal.{u}) :
     #{S : Set X | #S < κ} ≤ κ * (#X ^< κ) := by
   rw [← Cardinal.lift_le.{u + 1}, ← mk_uLift]
   let F : ULift.{u + 1} {S : Set X | #S < κ} →
-      Σ μ : Iio κ, (ULift.{u + 1} μ.1.out → ULift.{u + 1} X) :=
+      Σ μ : Iio κ, (ULift.{u + 1} μ.val.out → ULift.{u + 1} X) :=
     fun ⟨⟨S, hS⟩⟩ ↦ ⟨⟨#S, hS⟩,
-      fun x ↦ ⟨((Classical.choice (Cardinal.eq.1 (mk_out #S))) x.down).1⟩⟩
+      fun x ↦ ⟨((Classical.choice (Cardinal.eq.1 (mk_out #S))) x.down).val⟩⟩
   have hr : ∀ (S : Set X) (hS : #S < κ),
       ULift.down '' range (F ⟨⟨S, hS⟩⟩).2 = S := by
     intro S hS
@@ -271,7 +271,7 @@ private lemma mk_setOf_card_lt_le_mul (X : Type u) (κ : Cardinal.{u}) :
     let e : (#S).out ≃ S := Classical.choice (Cardinal.eq.1 (mk_out #S))
     refine ⟨?_, fun hx ↦ ⟨⟨x⟩, ⟨⟨e.symm ⟨x, hx⟩⟩, congr_arg ULift.up (by simp [e])⟩, rfl⟩⟩
     rintro ⟨_, ⟨y, rfl⟩, rfl⟩
-    exact (e y.down).2
+    exact (e y.down).property
   have hF : Injective F := by
     rintro ⟨⟨S₁, hS₁⟩⟩ ⟨⟨S₂, hS₂⟩⟩ heq
     have hrange : ULift.down '' range (F ⟨⟨S₁, hS₁⟩⟩).2 =
@@ -280,7 +280,7 @@ private lemma mk_setOf_card_lt_le_mul (X : Type u) (κ : Cardinal.{u}) :
     exact congr_arg ULift.up (Subtype.ext hrange)
   refine (mk_le_of_injective hF).trans ?_
   rw [mk_sigma]
-  have hsum : (sum fun μ : Iio κ ↦ #(ULift.{u + 1} μ.1.out → ULift.{u + 1} X)) ≤
+  have hsum : (sum fun μ : Iio κ ↦ #(ULift.{u + 1} μ.val.out → ULift.{u + 1} X)) ≤
       sum fun _ : Iio κ ↦ Cardinal.lift.{u + 1, u} (#X ^< κ) := by
     refine sum_le_sum _ _ fun ⟨μ, hμ⟩ ↦ ?_
     rw [← power_def, mk_uLift, mk_uLift, mk_out, ← Cardinal.lift_power, Cardinal.lift_le.{u + 1}]
@@ -336,7 +336,7 @@ theorem mk_bounded_subset_eq_two_powerlt {α : Type u} [LinearOrder α] [WellFou
     #{S : Set α | ∃ a : α, S ⊆ Iio a} = (2 : Cardinal.{u}) ^< #α := by
   apply le_antisymm
   · let φ : (Σ a : α, Set (Iio a)) → {S : Set α | ∃ a : α, S ⊆ Iio a} :=
-      fun p ↦ ⟨Subtype.val '' p.2, p.1, by rintro _ ⟨x, _, rfl⟩; exact x.2⟩
+      fun p ↦ ⟨Subtype.val '' p.2, p.1, by rintro _ ⟨x, _, rfl⟩; exact x.property⟩
     have hsurj : Surjective φ := by
       rintro ⟨S, a, ha⟩
       refine ⟨⟨a, Subtype.val ⁻¹' S⟩, Subtype.ext ?_⟩
@@ -365,7 +365,7 @@ theorem mk_bounded_subset_eq_two_powerlt {α : Type u} [LinearOrder α] [WellFou
       rfl
     rw [← hcard, ← mk_set]
     let ψ : Set (Iio a) → {S : Set α | ∃ b : α, S ⊆ Iio b} :=
-      fun s ↦ ⟨Subtype.val '' s, a, by rintro _ ⟨x, _, rfl⟩; exact x.2⟩
+      fun s ↦ ⟨Subtype.val '' s, a, by rintro _ ⟨x, _, rfl⟩; exact x.property⟩
     have hinj : Injective ψ := fun s t hst ↦
       Subtype.val_injective.image_injective (congr_arg Subtype.val hst)
     exact mk_le_of_injective hinj
@@ -386,7 +386,7 @@ theorem IsRegular.powerlt_self_eq_two_powerlt {κ : Cardinal.{u}} (hκ : κ.IsRe
     fun f ↦ ⟨a f, fun b ↦ ⟨f b, ha f b⟩⟩
   have hinj : Injective Φ := fun f g hfg ↦
     funext fun b ↦ congr_arg
-      (fun p : Σ x : κ.ord.ToType, μ.ord.ToType → Iio x ↦ (p.2 b).1) hfg
+      (fun p : Σ x : κ.ord.ToType, μ.ord.ToType → Iio x ↦ (p.2 b).val) hfg
   have hpiece : ∀ x : κ.ord.ToType, #(μ.ord.ToType → Iio x) ≤ (2 : Cardinal.{u}) ^< κ := by
     intro x
     rw [mk_arrow, Cardinal.lift_id, Cardinal.lift_id, mk_ord_toType]
@@ -512,28 +512,28 @@ theorem cof_ord_two_powerlt_le_of_not_eventuallyConst {κ : Cardinal.{u}}
   let e := (equivShrink.{u} (Iio κ)).symm
   have hcard : #(Shrink.{u} (Iio κ)) ≤ κ := by
     have htype : ∀ x : Shrink.{u} (Iio κ),
-        (e x).1.ord < Ordinal.type (· < · : κ.ord.ToType → κ.ord.ToType → Prop) := by
+        (e x).val.ord < Ordinal.type (· < · : κ.ord.ToType → κ.ord.ToType → Prop) := by
       intro x
       rw [Ordinal.type_toType]
-      exact ord_lt_ord.mpr (e x).2
+      exact ord_lt_ord.mpr (e x).property
     choose g hg using fun x ↦
       Ordinal.typein_surj (· < · : κ.ord.ToType → κ.ord.ToType → Prop) (htype x)
     have hinj : Injective g := by
       intro x y hxy
-      have h1 : (e x).1.ord = (e y).1.ord := by rw [← hg x, ← hg y, hxy]
+      have h1 : (e x).val.ord = (e y).val.ord := by rw [← hg x, ← hg y, hxy]
       exact e.injective (Subtype.ext (ord_injective h1))
     calc #(Shrink.{u} (Iio κ)) ≤ #κ.ord.ToType := mk_le_of_injective hinj
       _ = κ := by rw [mk_toType, card_ord]
   have hlt_sup : (⨆ x : Shrink.{u} (Iio κ),
-      (2 : Cardinal.{u}) ^ ((e x).1 : Cardinal.{u})) < (2 : Cardinal.{u}) ^< κ :=
+      (2 : Cardinal.{u}) ^ ((e x).val : Cardinal.{u})) < (2 : Cardinal.{u}) ^< κ :=
     iSup_lt_of_lt_cof_ord (hcard.trans_lt hlt)
-      fun x ↦ two_power_lt_two_powerlt_of_not_eventuallyConst hnot (e x).2
+      fun x ↦ two_power_lt_two_powerlt_of_not_eventuallyConst hnot (e x).property
   have hle_sup : (2 : Cardinal.{u}) ^< κ ≤
-      ⨆ x : Shrink.{u} (Iio κ), (2 : Cardinal.{u}) ^ ((e x).1 : Cardinal.{u}) := by
+      ⨆ x : Shrink.{u} (Iio κ), (2 : Cardinal.{u}) ^ ((e x).val : Cardinal.{u}) := by
     rw [powerlt_le]
     intro θ hθ
     have h1 := le_ciSup
-      (f := fun x : Shrink.{u} (Iio κ) ↦ (2 : Cardinal.{u}) ^ ((e x).1 : Cardinal.{u}))
+      (f := fun x : Shrink.{u} (Iio κ) ↦ (2 : Cardinal.{u}) ^ ((e x).val : Cardinal.{u}))
       bddAbove_of_small (e.symm ⟨θ, hθ⟩)
     simpa only [Equiv.apply_symm_apply] using h1
   exact hlt_sup.not_ge hle_sup
@@ -559,7 +559,7 @@ end JechAndInaccessible
 section SingularCardinalsHypothesis
 
 private lemma exists_cofinal_toType_card_eq_cof_ord {μ : Cardinal.{u}} (hμ : ℵ₀ ≤ μ) :
-    ∃ C : Set μ.ord.ToType, (∀ a : μ.ord.ToType, ∃ x : C, a < x.1) ∧ #C = μ.ord.cof := by
+    ∃ C : Set μ.ord.ToType, (∀ a : μ.ord.ToType, ∃ x : C, a < x.val) ∧ #C = μ.ord.cof := by
   have : NoMaxOrder μ.ord.ToType := by
     rw [← Ordinal.isSuccPrelimit_type_lt_iff, Ordinal.type_toType]
     exact (isSuccLimit_ord hμ).isSuccPrelimit
@@ -580,20 +580,20 @@ theorem two_power_eq_two_powerlt_power_cof_ord {μ : Cardinal.{u}} (hμ : ℵ₀
     (2 : Cardinal.{u}) ^ μ = ((2 : Cardinal.{u}) ^< μ) ^ μ.ord.cof := by
   apply le_antisymm
   · obtain ⟨C, hC_gt, hC_mk⟩ := exists_cofinal_toType_card_eq_cof_ord hμ
-    let φ : Set μ.ord.ToType → ∀ x : C, Set (Iio x.1) := fun X x ↦ Subtype.val ⁻¹' X
+    let φ : Set μ.ord.ToType → ∀ x : C, Set (Iio x.val) := fun X x ↦ Subtype.val ⁻¹' X
     have hφ : Injective φ := by
       intro X Y hXY
       ext a
       obtain ⟨x, hax⟩ := hC_gt a
       exact Set.ext_iff.mp (congr_fun hXY x) ⟨a, hax⟩
-    have hpiece : ∀ x : C, #(Set (Iio x.1)) ≤ (2 : Cardinal.{u}) ^< μ := fun x ↦ by
+    have hpiece : ∀ x : C, #(Set (Iio x.val)) ≤ (2 : Cardinal.{u}) ^< μ := fun x ↦ by
       rw [mk_set]
       exact le_powerlt 2
-        ((Cardinal.mk_Iio_lt x.1 (by rw [mk_ord_toType, Ordinal.type_toType])).trans_eq
+        ((Cardinal.mk_Iio_lt x.val (by rw [mk_ord_toType, Ordinal.type_toType])).trans_eq
           (mk_ord_toType μ))
     calc (2 : Cardinal.{u}) ^ μ = #(Set μ.ord.ToType) := by rw [mk_set, mk_ord_toType]
-      _ ≤ #(∀ x : C, Set (Iio x.1)) := mk_le_of_injective hφ
-      _ = prod (fun x : C ↦ #(Set (Iio x.1))) := mk_pi _
+      _ ≤ #(∀ x : C, Set (Iio x.val)) := mk_le_of_injective hφ
+      _ = prod (fun x : C ↦ #(Set (Iio x.val))) := mk_pi _
       _ ≤ prod (fun _ : C ↦ (2 : Cardinal.{u}) ^< μ) := prod_le_prod _ _ hpiece
       _ = ((2 : Cardinal.{u}) ^< μ) ^ μ.ord.cof := by
           simp only [prod_const, Cardinal.lift_id, hC_mk]
@@ -731,7 +731,7 @@ private lemma sbh_aux (hSCH : SingularCardinalsHypothesis.{u}) {lam : Cardinal.{
       fun f ↦ ⟨a f, fun b ↦ ⟨f b, ha f b⟩⟩
     have hinj : Injective Φ := fun f g hfg ↦
       funext fun b ↦ congr_arg
-        (fun p : Σ x : κ.ord.ToType, lam.ord.ToType → Iio x ↦ (p.2 b).1) hfg
+        (fun p : Σ x : κ.ord.ToType, lam.ord.ToType → Iio x ↦ (p.2 b).val) hfg
     have hpiece : ∀ x : κ.ord.ToType, #(lam.ord.ToType → Iio x) ≤ κ := fun x ↦ by
       rw [mk_arrow, Cardinal.lift_id, Cardinal.lift_id, mk_ord_toType]
       exact hsub #(Iio x)
@@ -754,17 +754,17 @@ private lemma sbh_aux (hSCH : SingularCardinalsHypothesis.{u}) {lam : Cardinal.{
     refine le_antisymm ?_ (hκθ ▸ power_le_power_left hκ_ne hcof)
     obtain ⟨C, hC_gt, hC_mk⟩ := exists_cofinal_toType_card_eq_cof_ord hκ_inf
     choose c hc using hC_gt
-    let ι : κ.ord.ToType → Σ x : C, Iio x.1 := fun a ↦ ⟨c a, ⟨a, hc a⟩⟩
+    let ι : κ.ord.ToType → Σ x : C, Iio x.val := fun a ↦ ⟨c a, ⟨a, hc a⟩⟩
     have hι : Injective ι := fun a b hab ↦
-      congr_arg (fun p : Σ x : C, Iio x.1 ↦ p.2.1) hab
-    let ν : C → Cardinal.{u} := fun x ↦ Order.succ #(Iio x.1)
+      congr_arg (fun p : Σ x : C, Iio x.val ↦ p.2.val) hab
+    let ν : C → Cardinal.{u} := fun x ↦ Order.succ #(Iio x.val)
     have hκ_le_prod : κ ≤ prod ν := by
-      have hle_sum : κ ≤ sum (fun x : C ↦ #(Iio x.1)) :=
+      have hle_sum : κ ≤ sum (fun x : C ↦ #(Iio x.val)) :=
         (mk_ord_toType κ).symm.trans_le ((mk_le_of_injective hι).trans_eq (mk_sigma _))
       exact hle_sum.trans (sum_lt_prod _ _ fun x ↦ Order.lt_succ _).le
     have hν_lt : ∀ x : C, ν x < κ := fun x ↦
       hκ_sing.isSuccLimit.succ_lt
-        ((Cardinal.mk_Iio_lt x.1 (by rw [mk_ord_toType, Ordinal.type_toType])).trans_eq
+        ((Cardinal.mk_Iio_lt x.val (by rw [mk_ord_toType, Ordinal.type_toType])).trans_eq
           (mk_ord_toType κ))
     let e : (lam.out → ∀ x : C, (ν x).out) ≃ (∀ x : C, lam.out → (ν x).out) :=
       ⟨fun f x b ↦ f b x, fun g b x ↦ g x b, fun _ ↦ rfl, fun _ ↦ rfl⟩

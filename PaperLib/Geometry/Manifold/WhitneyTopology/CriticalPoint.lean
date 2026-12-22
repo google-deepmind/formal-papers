@@ -5,6 +5,7 @@ public import TauCeti.Geometry.Manifold.RegularValue.Rank
 public import TauCeti.Geometry.Manifold.Submersion.Split
 
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Topologically Critical Points, Submersion Openness, and Nice Dimensions
@@ -42,7 +43,7 @@ multiplicity, and Mather's nice dimensions.
 - `Manifold.IsSubmersionAtOfComplement.exists_isOpenMap_restrict`,
   `Manifold.IsSubmersionAt.exists_isOpenMap_restrict`,
   `Manifold.IsSubmersionAtOfComplement.not_isTopologicallyCriticalPoint`,
-  `Manifold.IsSubmersionAt.not_isTopologicallyCriticalPoint`, `Manifold.IsSubmersion.isOpenMap`,
+  `Manifold.IsSubmersionAt.not_isTopologicallyCriticalPoint`,
   `Manifold.IsTopologicallyCriticalPoint.not_isRegularPoint`,
   `Manifold.IsTopologicallyCriticalPoint.mfderivRank_lt`.
 - `Manifold.HasDistinctTopCriticalFiber`, `Manifold.HasDistinctCriticalFiber`, their `_def`,
@@ -52,6 +53,11 @@ multiplicity, and Mather's nice dimensions.
   `Manifold.instDecidableIsNiceDimension`, `Manifold.isNiceDimension_iff_rat`,
   `Manifold.isNiceDimension_zero_left`, `Manifold.isNiceDimension_zero_right`, and nontrivial
   boundary witnesses.
+
+## References
+
+* Shunsuke Ichiki, *Non-density of $C^0$-stable mappings on non-compact manifolds*,
+  arXiv:2301.01553 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,10 +90,10 @@ private theorem isOpenMap_domRestrict_iff {f : M → N} {U : Set M} (hU : IsOpen
   · intro h W hW hWU
     have himg : U.domRestrict f '' ((Subtype.val : U → M) ⁻¹' W) = f '' W := by
       rw [image_domRestrict, inter_eq_left.mpr hWU]
-    rw [← himg]; exact h _ (hW.preimage continuous_subtype_val)
+    rw [← himg]; exact h _ (hW.preimage continuous_subtypeVal)
   · intro h V hV
     rw [domRestrict_eq, image_comp]
-    exact h _ (hU.isOpenMap_subtype_val _ hV) (by rintro _ ⟨x, -, rfl⟩; exact x.2)
+    exact h _ (hU.isOpenMap_subtypeVal _ hV) (by rintro _ ⟨x, -, rfl⟩; exact x.property)
 
 /-- `q` is topologically critical iff every open neighborhood `U ∋ q` contains an open `W ⊆ U`
 with `f '' W` not open. -/
@@ -108,7 +114,7 @@ theorem not_isTopologicallyCriticalPoint_iff {f : M → N} {q : M} :
 theorem not_isTopologicallyCriticalPoint_of_isOpenMap {f : M → N} (hf : IsOpenMap f) (q : M) :
     ¬ IsTopologicallyCriticalPoint f q :=
   not_isTopologicallyCriticalPoint_iff.mpr
-    ⟨univ, isOpen_univ, mem_univ q, hf.comp isOpen_univ.isOpenMap_subtype_val⟩
+    ⟨univ, isOpen_univ, mem_univ q, hf.comp isOpen_univ.isOpenMap_subtypeVal⟩
 
 /-- Being a topologically critical point depends only on the germ of `f` at `q`. -/
 theorem IsTopologicallyCriticalPoint.congr_of_eventuallyEq {f g : M → N} {q : M}
@@ -419,16 +425,6 @@ theorem IsSubmersionAt.not_isTopologicallyCriticalPoint [I.Boundaryless]
     (h : IsSubmersionAt I J n f q) : ¬ IsTopologicallyCriticalPoint f q :=
   not_isTopologicallyCriticalPoint_iff.mpr h.exists_isOpenMap_restrict
 
-/-- **Every submersion from a boundaryless manifold is an open map.** -/
-theorem IsSubmersion.isOpenMap [I.Boundaryless] (h : IsSubmersion I J n f) : IsOpenMap f := by
-  intro W hW
-  rw [isOpen_iff_mem_nhds]
-  rintro y ⟨x, hxW, rfl⟩
-  obtain ⟨U, hU, hxU, hopen⟩ := (h.isSubmersionAt x).exists_isOpenMap_restrict
-  have hWU_open := (isOpenMap_domRestrict_iff hU).mp hopen _ (hW.inter hU) inter_subset_right
-  exact Filter.mem_of_superset (hWU_open.mem_nhds (mem_image_of_mem f ⟨hxW, hxU⟩))
-    (image_mono inter_subset_left)
-
 end SubmersionOpen
 
 section RegularComparison
@@ -482,7 +478,7 @@ private theorem exists_fin_injective_iff_exists_finset {α : Type*} (P : α → 
   · rintro ⟨s, hs_card, hsP⟩
     let e : s ≃ Fin d := s.equivFinOfCardEq hs_card
     exact ⟨fun i ↦ (e.symm i : α), Subtype.val_injective.comp e.symm.injective,
-      fun i ↦ hsP _ (e.symm i).2⟩
+      fun i ↦ hsP _ (e.symm i).property⟩
 
 private theorem exists_fiber_post_equiv_iff {α β γ : Type*} (e : β ≃ γ) {f : α → β}
     {P Q : α → Prop} (hPQ : ∀ x, Q x ↔ P x) (d : ℕ) :
@@ -619,7 +615,8 @@ private theorem isRegularPoint_diffeomorph_comp_iff
 private theorem isRegularPoint_comp_diffeomorph_iff
     (Φ : M' ≃ₘ^n⟮I', I⟯ M) (hn : n ≠ 0) (f : M → N) (x : M') :
     TauCeti.IsRegularPoint I' J (f ∘ Φ) x ↔ TauCeti.IsRegularPoint I J f (Φ x) := by
-  rw [TauCeti.isRegularPoint_iff, TauCeti.isRegularPoint_iff, Φ.mfderiv_comp_diffeomorph hn]
+  rw [TauCeti.isRegularPoint_iff, TauCeti.isRegularPoint_iff,
+    (Φ.isLocalDiffeomorph x).mfderiv_comp hn]
   exact Surjective.of_comp_iff _ (Φ.isInvertible_mfderiv hn).surjective
 
 @[simp]

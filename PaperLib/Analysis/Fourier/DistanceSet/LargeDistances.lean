@@ -60,6 +60,11 @@ $d = 1$) is witnessed by $\mathbb{Z} + (-1/4, 1/4) \subseteq \mathbb{R}^1$ via
   `MeasureTheory.realizesAllLargeDistances_zLatticeVec_add_ball_one_tenth_two`,
   `MeasureTheory.realizesAllLargeDistances_zLatticeVec_add_ball_one_fourth_three`,
   `MeasureTheory.exists_hasPositiveUpperBallDensity_not_realizesAllLargeDistances_dim_one`.
+
+## References
+
+* Mihail N. Kolountzakis, *Fuglede's conjecture on orthogonal bases of exponentials*,
+  arXiv:2509.05782 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -234,7 +239,7 @@ theorem integral_norm_fourier_indicator_sq_mul_sphereMeasureFourier_re_eq_zero {
       Complex.continuous_ofReal.comp (((hcont_fourier.comp continuous_snd).norm).pow 2)
     have h2 : Continuous fun p : Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ×
         EuclideanSpace ℝ (Fin d) ↦ ⟪t • (p.1 : EuclideanSpace ℝ (Fin d)), p.2⟫_ℝ :=
-      Continuous.inner ((continuous_subtype_val.comp continuous_fst).const_smul t) continuous_snd
+      Continuous.inner ((continuous_subtypeVal.comp continuous_fst).const_smul t) continuous_snd
     exact h1.mul (Complex.continuous_exp.comp
       (continuous_const.mul (Complex.continuous_ofReal.comp h2)))
   have hF_int : Integrable (Function.uncurry F) (σ.prod volume) := by

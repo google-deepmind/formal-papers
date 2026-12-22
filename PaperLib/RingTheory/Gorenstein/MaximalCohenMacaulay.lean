@@ -457,7 +457,7 @@ theorem exists_linearEquiv_of_isMinimalFreeCover
 theorem IsMinimalFreeCover.map_coverLinearEquiv_ker
     (h₁ : IsMinimalFreeCover π₁) (h₂ : IsMinimalFreeCover π₂) :
     Submodule.map (h₁.coverLinearEquiv h₂ : F₁ →ₗ[R] F₂) (LinearMap.ker π₁) = LinearMap.ker π₂ := by
-  ext y; simp only [Submodule.mem_map, LinearMap.mem_ker, LinearEquiv.coe_coe]
+  ext y; simp only [Submodule.mem_map, LinearMap.mem_ker, LinearEquiv.coe_toLinearMap]
   exact ⟨fun ⟨x, hx, hxy⟩ ↦ hxy ▸ (h₁.apply_coverLinearEquiv h₂ x).trans hx,
     fun hy ↦ ⟨(h₁.coverLinearEquiv h₂).symm y, (h₁.apply_coverLinearEquiv_symm h₂ y).trans hy,
       (h₁.coverLinearEquiv h₂).apply_symm_apply y⟩⟩
@@ -836,8 +836,8 @@ theorem not_free_zmod4_quot_span_two :
       Ideal.Quotient.eq_zero_iff_mem]
     exact Ideal.mem_span_singleton.mpr ⟨r, rfl⟩
   have hcoord := congrArg (fun q ↦ b.repr q i₀) h20
-  rw [map_smul, map_zero, Finsupp.smul_apply, b.repr_self, Finsupp.single_eq_same,
-    Finsupp.zero_apply, smul_eq_mul, mul_one] at hcoord
+  rw [map_smul, map_zero, smul_apply, b.repr_self, Finsupp.single_eq_same,
+    zero_apply, smul_eq_mul, mul_one] at hcoord
   exact absurd hcoord (by decide)
 
 /-- Over `ZMod 4`, the canonical minimal first syzygy of `ZMod 4 ⧸ Ideal.span {(2 : ZMod 4)}` is

@@ -39,6 +39,12 @@ matrices on $[a, b]$ admits globally continuous eigenvalue branches on $[a, b]$.
 * `Matrix.katoCrossingMatrix`, `Matrix.continuous_katoCrossingMatrix`,
   `Matrix.charpoly_katoCrossingMatrix`: the canonical $2 \times 2$ eigenvalue-crossing family
   $\begin{pmatrix} 0 & t \\ 1 & 0 \end{pmatrix}$ with characteristic polynomial $X^2 - t$.
+
+## References
+
+* Cheng Guo, Shanhui Fan, *Winding number criterion for the origin to belong to the numerical
+  range of a matrix on a loop of matrices*, arXiv:2311.00849 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -401,17 +407,17 @@ private lemma exists_local_factorization {a b : ℝ} {n : ℕ} (hn : 2 ≤ n) {Q
           ∀ i : Fin n, ‖zPick t₁ i - w i‖ < ρ :=
       (hc_cont t₁ ht₁.2).eventually hev1
     have hev_sub : ∀ᶠ x : ↥(Metric.ball t₀ δ ∩ Set.Icc a b) in nhds ⟨t₁, ht₁⟩,
-        ∃ w : Fin n → ℂ, Sym.ofFn w = (Sym.coeffEquiv ℂ n).symm (lowerCoeffs n (Q x.1)) ∧
+        ∃ w : Fin n → ℂ, Sym.ofFn w = (Sym.coeffEquiv ℂ n).symm (lowerCoeffs n (Q x.val)) ∧
           ∀ i : Fin n, ‖zPick t₁ i - w i‖ < ρ := by
       have hev_comap : ∀ᶠ x : ↥(Metric.ball t₀ δ ∩ Set.Icc a b) in
           Filter.comap Subtype.val (nhds t₁),
-          x.1 ∈ Set.Icc a b →
-            ∃ w : Fin n → ℂ, Sym.ofFn w = (Sym.coeffEquiv ℂ n).symm (lowerCoeffs n (Q x.1)) ∧
+          x.val ∈ Set.Icc a b →
+            ∃ w : Fin n → ℂ, Sym.ofFn w = (Sym.coeffEquiv ℂ n).symm (lowerCoeffs n (Q x.val)) ∧
               ∀ i : Fin n, ‖zPick t₁ i - w i‖ < ρ :=
         (eventually_nhdsWithin_iff.mp hev1').comap Subtype.val
       rw [nhds_subtype_eq_comap]
       filter_upwards [hev_comap] with x hx
-      exact hx x.2.2
+      exact hx x.property.2
     filter_upwards [hev_sub] with ⟨t, ht⟩ ⟨w, hw_sym, hw_dist⟩
     have hw_prod : Q t = ∏ i : Fin n, (X - C (w i)) :=
       eq_prod_of_sym_ofFn_eq_coeffEquiv_symm (hmonic t ht.2) (hdeg t ht.2) hw_sym
@@ -473,17 +479,17 @@ private lemma exists_local_factorization {a b : ℝ} {n : ℕ} (hn : 2 ≤ n) {Q
           ∀ i : Fin n, ‖zPick t₁ i - w i‖ < ρ :=
       (hc_cont t₁ ht₁.2).eventually hev1
     have hev_sub : ∀ᶠ x : ↥(Metric.ball t₀ δ ∩ Set.Icc a b) in nhds ⟨t₁, ht₁⟩,
-        ∃ w : Fin n → ℂ, Sym.ofFn w = (Sym.coeffEquiv ℂ n).symm (lowerCoeffs n (Q x.1)) ∧
+        ∃ w : Fin n → ℂ, Sym.ofFn w = (Sym.coeffEquiv ℂ n).symm (lowerCoeffs n (Q x.val)) ∧
           ∀ i : Fin n, ‖zPick t₁ i - w i‖ < ρ := by
       have hev_comap : ∀ᶠ x : ↥(Metric.ball t₀ δ ∩ Set.Icc a b) in
           Filter.comap Subtype.val (nhds t₁),
-          x.1 ∈ Set.Icc a b →
-            ∃ w : Fin n → ℂ, Sym.ofFn w = (Sym.coeffEquiv ℂ n).symm (lowerCoeffs n (Q x.1)) ∧
+          x.val ∈ Set.Icc a b →
+            ∃ w : Fin n → ℂ, Sym.ofFn w = (Sym.coeffEquiv ℂ n).symm (lowerCoeffs n (Q x.val)) ∧
               ∀ i : Fin n, ‖zPick t₁ i - w i‖ < ρ :=
         (eventually_nhdsWithin_iff.mp hev1').comap Subtype.val
       rw [nhds_subtype_eq_comap]
       filter_upwards [hev_comap] with x hx
-      exact hx x.2.2
+      exact hx x.property.2
     filter_upwards [hev_sub] with ⟨t, ht⟩ ⟨w, hw_sym, hw_dist⟩
     have hw_prod : Q t = ∏ i : Fin n, (X - C (w i)) :=
       eq_prod_of_sym_ofFn_eq_coeffEquiv_symm (hmonic t ht.2) (hdeg t ht.2) hw_sym
@@ -625,7 +631,8 @@ private lemma exists_continuous_roots_of_Icc_subset {a b u v : ℝ} {n : ℕ} (h
         exact (Fintype.prod_sum_type fun s : Fin k ⊕ Fin (n - k) ↦
           Sum.elim (fun i ↦ X - C (r₁ i t)) (fun i ↦ X - C (r₂ i t)) s).symm
     choose δ_fn hδ_pos hδ_roots using hloc
-    have hcover : Set.Icc u v ⊆ ⋃ t₀ : ↥(Set.Icc u v), Metric.ball t₀.1 (δ_fn t₀.1 t₀.2) := by
+    have hcover : Set.Icc u v ⊆ ⋃ t₀ : ↥(Set.Icc u v), Metric.ball t₀.val
+        (δ_fn t₀.val t₀.property) := by
       intro t ht
       exact Set.mem_iUnion.mpr ⟨⟨t, ht⟩, Metric.mem_ball_self (hδ_pos t ht)⟩
     obtain ⟨η, hη_pos, hleb⟩ := lebesgue_number_lemma_of_metric isCompact_Icc
@@ -752,16 +759,16 @@ private lemma exists_continuous_roots_of_component {a b : ℝ} {n : ℕ} (hn : 2
   let seq : ℕ → { p : ℝ × ℝ // p.1 ∈ S ∧ p.2 ∈ S ∧ p.1 ≤ p.2 } :=
     Nat.rec (motive := fun _ ↦ { p : ℝ × ℝ // p.1 ∈ S ∧ p.2 ∈ S ∧ p.1 ≤ p.2 })
       ⟨(t₀, t₀), ht₀, ht₀, le_rfl⟩ fun m prev ↦
-      let u' := (hex_left m prev.1.1 prev.2.1).choose
-      let hu' := (hex_left m prev.1.1 prev.2.1).choose_spec
-      let v' := (hex_right m prev.1.2 prev.2.2.1).choose
-      let hv' := (hex_right m prev.1.2 prev.2.2.1).choose_spec
-      ⟨(u', v'), hu'.1, hv'.1, hu'.2.1.trans (prev.2.2.2.trans hv'.2.1)⟩
-  let u : ℕ → ℝ := fun m ↦ (seq m).1.1
-  let v : ℕ → ℝ := fun m ↦ (seq m).1.2
-  have hu_mem : ∀ m, u m ∈ S := fun m ↦ (seq m).2.1
-  have hv_mem : ∀ m, v m ∈ S := fun m ↦ (seq m).2.2.1
-  have huv_le : ∀ m, u m ≤ v m := fun m ↦ (seq m).2.2.2
+      let u' := (hex_left m prev.val.1 prev.property.1).choose
+      let hu' := (hex_left m prev.val.1 prev.property.1).choose_spec
+      let v' := (hex_right m prev.val.2 prev.property.2.1).choose
+      let hv' := (hex_right m prev.val.2 prev.property.2.1).choose_spec
+      ⟨(u', v'), hu'.1, hv'.1, hu'.2.1.trans (prev.property.2.2.trans hv'.2.1)⟩
+  let u : ℕ → ℝ := fun m ↦ (seq m).val.1
+  let v : ℕ → ℝ := fun m ↦ (seq m).val.2
+  have hu_mem : ∀ m, u m ∈ S := fun m ↦ (seq m).property.1
+  have hv_mem : ∀ m, v m ∈ S := fun m ↦ (seq m).property.2.1
+  have huv_le : ∀ m, u m ≤ v m := fun m ↦ (seq m).property.2.2
   have hu_anti : Antitone u := antitone_nat_of_succ_le fun m ↦
     ((hex_left m (u m) (hu_mem m)).choose_spec).2.1
   have hv_mono : Monotone v := monotone_nat_of_le_succ fun m ↦
@@ -899,14 +906,14 @@ private lemma exists_continuous_roots_of_component {a b : ℝ} {n : ℕ} (hn : 2
         have htt₀ : t = t₀ := le_antisymm ht.2 ht.1
         subst htt₀
         exact hQt₀_prod⟩ fun m prev ↦
-      ⟨(hstep_ext m prev.1 prev.2.1 prev.2.2).choose,
-        (hstep_ext m prev.1 prev.2.1 prev.2.2).choose_spec.1,
-        (hstep_ext m prev.1 prev.2.1 prev.2.2).choose_spec.2.1⟩
+      ⟨(hstep_ext m prev.val prev.property.1 prev.property.2).choose,
+        (hstep_ext m prev.val prev.property.1 prev.property.2).choose_spec.1,
+        (hstep_ext m prev.val prev.property.1 prev.property.2).choose_spec.2.1⟩
   have hrSeq_agree_succ : ∀ (m : ℕ) (j : Fin n) (t : ℝ), t ∈ Set.Icc (u m) (v m) →
-      (rSeq (m + 1)).1 j t = (rSeq m).1 j t := fun m j t ht ↦
-    ((hstep_ext m (rSeq m).1 (rSeq m).2.1 (rSeq m).2.2).choose_spec.2.2) j t ht
+      (rSeq (m + 1)).val j t = (rSeq m).val j t := fun m j t ht ↦
+    ((hstep_ext m (rSeq m).val (rSeq m).property.1 (rSeq m).property.2).choose_spec.2.2) j t ht
   have hrSeq_agree : ∀ {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂) (j : Fin n) (t : ℝ),
-      t ∈ Set.Icc (u m₁) (v m₁) → (rSeq m₂).1 j t = (rSeq m₁).1 j t := by
+      t ∈ Set.Icc (u m₁) (v m₁) → (rSeq m₂).val j t = (rSeq m₁).val j t := by
     intro m₁ m₂ hm j t ht
     induction hm with
     | refl => rfl
@@ -924,22 +931,22 @@ private lemma exists_continuous_roots_of_component {a b : ℝ} {n : ℕ} (hn : 2
     dsimp only [idxOf]
     split_ifs
     exact Nat.find_spec (hex_idx t ht)
-  let rS : Fin n → ℝ → ℂ := fun j t ↦ (rSeq (idxOf t)).1 j t
+  let rS : Fin n → ℝ → ℂ := fun j t ↦ (rSeq (idxOf t)).val j t
   refine ⟨rS, fun j ↦ ?_, fun t ht ↦ ?_⟩
   · intro t ht
     obtain ⟨M, hM⟩ := hnhds_S t ht
-    have heq_on : Set.EqOn (rS j) ((rSeq M).1 j) (Set.Icc (u M) (v M)) := by
+    have heq_on : Set.EqOn (rS j) ((rSeq M).val j) (Set.Icc (u M) (v M)) := by
       intro y hy
       have hyS : y ∈ S := hIcc_sub_S M hy
       have hy_idx : y ∈ Set.Icc (u (idxOf y)) (v (idxOf y)) := hmem_idxOf y hyS
       rcases le_total (idxOf y) M with hle | hle
       · exact (hrSeq_agree hle j y hy_idx).symm
       · exact hrSeq_agree hle j y hy
-    have hcont_S : ContinuousWithinAt ((rSeq M).1 j) S t :=
-      ((rSeq M).2.1 j t (mem_of_mem_nhdsWithin ht hM)).mono_of_mem_nhdsWithin hM
+    have hcont_S : ContinuousWithinAt ((rSeq M).val j) S t :=
+      ((rSeq M).property.1 j t (mem_of_mem_nhdsWithin ht hM)).mono_of_mem_nhdsWithin hM
     exact hcont_S.congr_of_eventuallyEq
       (Filter.eventuallyEq_of_mem hM heq_on) (heq_on (mem_of_mem_nhdsWithin ht hM))
-  · exact (rSeq (idxOf t)).2.2 t (hmem_idxOf t ht)
+  · exact (rSeq (idxOf t)).property.2 t (hmem_idxOf t ht)
 
 end ComponentExhaustion
 
@@ -1155,9 +1162,9 @@ theorem exists_continuous_roots_unitInterval {n : ℕ} {P : unitInterval → ℂ
     (fun t _ ↦ hmonic (proj t))
     (fun t _ ↦ hdeg (proj t))
     (fun k hk ↦ ((hcont k hk).comp continuous_projIcc).continuousOn)
-  refine ⟨fun j t ↦ r' j t.1, fun j ↦ (hr'_cont j).domRestrict, fun t ↦ ?_⟩
-  have hproj_t : proj t.1 = t := Set.projIcc_val zero_le_one t
-  simpa [P', hproj_t] using hr'_prod t.1 t.2
+  refine ⟨fun j t ↦ r' j t.val, fun j ↦ (hr'_cont j).domRestrict, fun t ↦ ?_⟩
+  have hproj_t : proj t.val = t := Set.projIcc_val zero_le_one t
+  simpa [P', hproj_t] using hr'_prod t.val t.property
 
 end MainTheorems
 
@@ -1193,18 +1200,18 @@ theorem exists_continuous_eigenvalues_Icc {n : Type*} [Fintype n] [DecidableEq n
     simp_rw [hform]
     rw [continuousOn_iff_continuous_domRestrict]
     have hterm : ∀ σ : Equiv.Perm n, Continuous fun x : ↥(Set.Icc a b) ↦
-        (Equiv.Perm.sign σ : ℂ) * (∏ i : n, charmatrix (A x.1) (σ i) i).coeff k := by
+        (Equiv.Perm.sign σ : ℂ) * (∏ i : n, charmatrix (A x.val) (σ i) i).coeff k := by
       intro σ
       rw [continuous_iff_continuousAt]
       rintro ⟨t₀, ht₀⟩
       refine ContinuousAt.mul continuousAt_const ?_
       refine Polynomial.continuousAt_coeff_prod (f := fun i (x : ↥(Set.Icc a b)) ↦
-        charmatrix (A x.1) (σ i) i) Finset.univ fun i _ j _ ↦ ?_
-      have hentry : Continuous fun x : ↥(Set.Icc a b) ↦ A x.1 (σ i) i :=
+        charmatrix (A x.val) (σ i) i) Finset.univ fun i _ j _ ↦ ?_
+      have hentry : Continuous fun x : ↥(Set.Icc a b) ↦ A x.val (σ i) i :=
         ((continuous_apply_apply (σ i) i).comp_continuousOn hA).domRestrict
       by_cases hij : σ i = i
-      · have hdiag : ∀ x : ↥(Set.Icc a b), (charmatrix (A x.1) (σ i) i).coeff j =
-            (if 1 = j then (1 : ℂ) else 0) - (if j = 0 then A x.1 (σ i) i else 0) := by
+      · have hdiag : ∀ x : ↥(Set.Icc a b), (charmatrix (A x.val) (σ i) i).coeff j =
+            (if j = 1 then (1 : ℂ) else 0) - (if j = 0 then A x.val (σ i) i else 0) := by
           intro x
           rw [hij, charmatrix_apply_eq, coeff_sub, coeff_X, coeff_C]
         simp_rw [hdiag]
@@ -1213,8 +1220,8 @@ theorem exists_continuous_eigenvalues_Icc {n : Type*} [Fintype n] [DecidableEq n
         · exact continuousAt_const.sub continuousAt_const
         · exact continuousAt_const.sub hentry.continuousAt
         · exact continuousAt_const.sub continuousAt_const
-      · have hoff : ∀ x : ↥(Set.Icc a b), (charmatrix (A x.1) (σ i) i).coeff j =
-            -(if j = 0 then A x.1 (σ i) i else 0) := by
+      · have hoff : ∀ x : ↥(Set.Icc a b), (charmatrix (A x.val) (σ i) i).coeff j =
+            -(if j = 0 then A x.val (σ i) i else 0) := by
           intro x
           rw [charmatrix_apply_ne _ _ _ hij, coeff_neg, coeff_C]
         simp_rw [hoff]
@@ -1222,18 +1229,18 @@ theorem exists_continuous_eigenvalues_Icc {n : Type*} [Fintype n] [DecidableEq n
         · exact hentry.continuousAt.neg
         · exact continuousAt_const
     have hsum : ∀ s : Finset (Equiv.Perm n), Continuous fun x : ↥(Set.Icc a b) ↦
-        ∑ σ ∈ s, (Equiv.Perm.sign σ : ℂ) * (∏ i : n, charmatrix (A x.1) (σ i) i).coeff k := by
+        ∑ σ ∈ s, (Equiv.Perm.sign σ : ℂ) * (∏ i : n, charmatrix (A x.val) (σ i) i).coeff k := by
       intro s
       induction s using Finset.induction_on with
       | empty => simpa using continuous_const
       | @insert σ₀ s hσ₀ ih =>
         have hfn : (fun x : ↥(Set.Icc a b) ↦
               ∑ σ ∈ insert σ₀ s,
-                (Equiv.Perm.sign σ : ℂ) * (∏ i : n, charmatrix (A x.1) (σ i) i).coeff k) =
+                (Equiv.Perm.sign σ : ℂ) * (∏ i : n, charmatrix (A x.val) (σ i) i).coeff k) =
             fun x : ↥(Set.Icc a b) ↦
-              (Equiv.Perm.sign σ₀ : ℂ) * (∏ i : n, charmatrix (A x.1) (σ₀ i) i).coeff k +
+              (Equiv.Perm.sign σ₀ : ℂ) * (∏ i : n, charmatrix (A x.val) (σ₀ i) i).coeff k +
                 ∑ σ ∈ s,
-                  (Equiv.Perm.sign σ : ℂ) * (∏ i : n, charmatrix (A x.1) (σ i) i).coeff k := by
+                  (Equiv.Perm.sign σ : ℂ) * (∏ i : n, charmatrix (A x.val) (σ i) i).coeff k := by
           ext x
           exact Finset.sum_insert hσ₀
         rw [hfn]
@@ -1259,9 +1266,9 @@ theorem exists_continuous_eigenvalues_unitInterval {n : Type*} [Fintype n] [Deci
   let A' : ℝ → Matrix n n ℂ := fun t ↦ A (proj t)
   obtain ⟨lam', hlam'_cont, hlam'_prod⟩ := exists_continuous_eigenvalues_Icc (a := 0) (b := 1)
     ((hA.comp (continuous_projIcc (h := zero_le_one))).continuousOn)
-  refine ⟨fun j t ↦ lam' j t.1, fun j ↦ (hlam'_cont j).domRestrict, fun t ↦ ?_⟩
-  have hproj_t : proj t.1 = t := Set.projIcc_val zero_le_one t
-  simpa [A', hproj_t] using hlam'_prod t.1 t.2
+  refine ⟨fun j t ↦ lam' j t.val, fun j ↦ (hlam'_cont j).domRestrict, fun t ↦ ?_⟩
+  have hproj_t : proj t.val = t := Set.projIcc_val zero_le_one t
+  simpa [A', hproj_t] using hlam'_prod t.val t.property
 
 /-- The canonical $2 \times 2$ eigenvalue-crossing matrix family
 `!![0, (t : ℂ); 1, 0]`, whose eigenvalues collide at `t = 0` without analyticity across `0`

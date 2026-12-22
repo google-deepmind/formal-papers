@@ -6,6 +6,7 @@ import PaperLib.Probability.StochasticCalculus.ItoIntegral.DoobMaximal
 import PaperLib.Probability.StochasticCalculus.LocalIntegral.Localization
 import PaperLib.Probability.StochasticCalculus.LocalIntegral.Stopping
 import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Topology.Algebra.Order.Floor
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.UniformLimit
@@ -45,6 +46,12 @@ general raw filtrations, under standard Lean axioms:
   `ProbabilityTheory.existsUnique_isStrongSDESolution_of_lipschitz`
 * `ProbabilityTheory.exists_isStrongSDESolution_geometricBrownian`,
   `ProbabilityTheory.exists_not_isStrongSDESolution_wrong_drift`
+
+## References
+
+* Parul Tiwari, Malavika Smitha, Hammed Olawale Fatoyinbo, *Stochastic Modelling and Analysis of
+  Within-Farm Highly Pathogenic Avian Influenza Dynamics in Dairy Cattle*, arXiv:2512.15118
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,7 +75,7 @@ private lemma isStronglyPredictable_comp_coord {Ω ι : Type*} [Finite ι] {mΩ 
 
 private lemma comap_volume_restrict_Ioc_eq_timeMeasure (T : ℝ≥0) :
     (volume.restrict (Ioc 0 (T : ℝ))).comap ((↑) : ℝ≥0 → ℝ) = timeMeasure T := by
-  rw [NNReal.comap_volume_restrict_Ioc T, timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, timeMeasure_def]
 
 private lemma timeMeasure_eq_restrict_nnvolume (T : ℝ≥0) :
     timeMeasure T = nnvolume.restrict (Ioc 0 T) := by rw [timeMeasure_def, nnvolume_def]
@@ -195,7 +202,7 @@ private lemma aestronglyMeasurable_uncurry_of_isStronglyProgressive {Ω E : Type
       (@Prod.instMeasurableSpace (Iic T) Ω inferInstance (ℱ T)) clip :=
     @Measurable.prodMk (ℝ≥0 × Ω) inferInstance (Iic T) Ω inferInstance (ℱ T) _ _
       ((measurable_fst.min measurable_const).subtype_mk) (measurable_snd.mono le_rfl (ℱ.le T))
-  have hsm : StronglyMeasurable (fun p : ℝ≥0 × Ω ↦ U (clip p).1.1 (clip p).2) :=
+  have hsm : StronglyMeasurable (fun p : ℝ≥0 × Ω ↦ U (clip p).1.val (clip p).2) :=
     (hprog T).comp_measurable hclip
   refine hsm.aestronglyMeasurable.congr ((ae_prod_timeMeasure_le P T).mono fun p hp ↦ ?_)
   dsimp only [clip, Function.uncurry]; rw [min_eq_left hp]
@@ -298,14 +305,15 @@ private lemma aestronglyMeasurable_sSup_Icc {Ω : Type*} {mΩ : MeasurableSpace 
   obtain ⟨d0, _, hd0⟩ := hD_dense.inter_open_nonempty univ isOpen_univ
     ⟨⟨0, ⟨le_rfl, zero_le⟩⟩, trivial⟩
   let _ : Nonempty D := ⟨⟨d0, hd0⟩⟩
-  refine (Measurable.iSup fun d : D ↦ hf_m d.1.1).stronglyMeasurable.aestronglyMeasurable.congr
+  refine (Measurable.iSup fun d : D ↦
+      hf_m d.val.val).stronglyMeasurable.aestronglyMeasurable.congr
     (hf_c.mono fun ω hc ↦ ?_)
-  have hc_sub : Continuous (fun x : Icc (0 : ℝ≥0) T ↦ f x.1 ω) := hc.comp continuous_subtype_val
+  have hc_sub : Continuous (fun x : Icc (0 : ℝ≥0) T ↦ f x.val ω) := hc.comp continuous_subtypeVal
   have hbdd : BddAbove ((fun t ↦ f t ω) '' Icc 0 T) := (isCompact_Icc.image hc).bddAbove
-  have hbdd_D : BddAbove (range fun d : D ↦ f d.1.1 ω) :=
+  have hbdd_D : BddAbove (range fun d : D ↦ f d.val.val ω) :=
     ⟨sSup ((fun t ↦ f t ω) '' Icc 0 T),
-      by rintro _ ⟨d, rfl⟩; exact le_csSup hbdd ⟨d.1.1, d.1.2, rfl⟩⟩
-  refine le_antisymm (ciSup_le fun d ↦ le_csSup hbdd ⟨d.1.1, d.1.2, rfl⟩)
+      by rintro _ ⟨d, rfl⟩; exact le_csSup hbdd ⟨d.val.val, d.val.property, rfl⟩⟩
+  refine le_antisymm (ciSup_le fun d ↦ le_csSup hbdd ⟨d.val.val, d.val.property, rfl⟩)
     (csSup_le ⟨f 0 ω, 0, ⟨le_rfl, zero_le⟩, rfl⟩ ?_)
   rintro _ ⟨t, ht, rfl⟩; refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
   obtain ⟨x, hx_gt, hxD⟩ := hD_dense.inter_open_nonempty _

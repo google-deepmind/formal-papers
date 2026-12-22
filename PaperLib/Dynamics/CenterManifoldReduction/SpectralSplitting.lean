@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Algebra.Polynomial.Semiconj
 import TauCeti.Analysis.Normed.Algebra.Exponential
@@ -39,6 +40,11 @@ calculus on product spaces $E_c \times E_h$.
   `Dynamics.isIntegralCurveOn_reducedVectorField_of_mem_centerGraph`,
   `Dynamics.invarianceDefect_eq_zero_of_hasDerivAt_mem_centerGraph`: lifting, projection, and
   pointwise PDE necessity for integral curves.
+
+## References
+
+* Heinrich Freistuhler, *Non-Existence and Existence of Shock Profiles in the
+  Bemfica-Disconzi-Noronha Model*, arXiv:2103.16661 (2021) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 open Polynomial NormedSpace Filter Set Topology
@@ -633,17 +639,17 @@ theorem isClosed_centerGraph [T2Space Eh] {φ : Ec → Eh} (hφ : Continuous φ)
 /-- Homeomorphism `Ec ≃ₜ centerGraph φ` between the center base space and the graph of a continuous
 map `φ : Ec → Eh`, with inverse given by first-coordinate projection. -/
 def centerGraphHomeomorph {φ : Ec → Eh} (hφ : Continuous φ) : Ec ≃ₜ centerGraph φ :=
-  { toFun := fun x ↦ ⟨(x, φ x), rfl⟩, invFun := fun z ↦ z.1.1, left_inv := fun _ ↦ rfl
-    right_inv := fun z ↦ Subtype.ext (Prod.ext rfl z.2.symm)
+  { toFun := fun x ↦ ⟨(x, φ x), rfl⟩, invFun := fun z ↦ z.val.1, left_inv := fun _ ↦ rfl
+    right_inv := fun z ↦ Subtype.ext (Prod.ext rfl z.property.symm)
     continuous_toFun := (continuous_id.prodMk hφ).subtype_mk fun _ ↦ rfl
-    continuous_invFun := continuous_fst.comp continuous_subtype_val }
+    continuous_invFun := continuous_fst.comp continuous_subtypeVal }
 
 /-- Definitional expansion of `Dynamics.centerGraphHomeomorph`. -/
 lemma centerGraphHomeomorph_def {φ : Ec → Eh} (hφ : Continuous φ) : centerGraphHomeomorph hφ =
-    { toFun := fun x ↦ ⟨(x, φ x), rfl⟩, invFun := fun z ↦ z.1.1, left_inv := fun _ ↦ rfl
-      right_inv := fun z ↦ Subtype.ext (Prod.ext rfl z.2.symm)
+    { toFun := fun x ↦ ⟨(x, φ x), rfl⟩, invFun := fun z ↦ z.val.1, left_inv := fun _ ↦ rfl
+      right_inv := fun z ↦ Subtype.ext (Prod.ext rfl z.property.symm)
       continuous_toFun := (continuous_id.prodMk hφ).subtype_mk fun _ ↦ rfl
-      continuous_invFun := continuous_fst.comp continuous_subtype_val } := rfl
+      continuous_invFun := continuous_fst.comp continuous_subtypeVal } := rfl
 
 /-- Underlying pair evaluation of `Dynamics.centerGraphHomeomorph`. -/
 @[simp, grind =] lemma coe_centerGraphHomeomorph_apply {φ : Ec → Eh} (hφ : Continuous φ) (x : Ec) :
@@ -651,7 +657,7 @@ lemma centerGraphHomeomorph_def {φ : Ec → Eh} (hφ : Continuous φ) : centerG
 
 /-- Inverse evaluation of `Dynamics.centerGraphHomeomorph`. -/
 @[simp, grind =] lemma centerGraphHomeomorph_symm_apply {φ : Ec → Eh} (hφ : Continuous φ)
-    (z : centerGraph φ) : (centerGraphHomeomorph hφ).symm z = z.1.1 := rfl
+    (z : centerGraph φ) : (centerGraphHomeomorph hφ).symm z = z.val.1 := rfl
 
 /-- **Graph-straightening ambient homeomorphism** `(x, y) ↦ (x, y - φ x)` on `Ec × Eh`, mapping
 `centerGraph φ` onto the zero section `Ec × {0}`. -/

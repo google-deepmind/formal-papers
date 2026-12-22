@@ -291,7 +291,7 @@ private def liftTailPerm (m : ℕ) (ρ : Equiv.Perm (Fin (2 * m))) :
   Equiv.Perm.ofSubtype
     ((Equiv.permCongr
       { toFun := fun i : Fin (2 * m) ↦ ⟨⟨i.val + 2, by omega⟩, show 2 ≤ i.val + 2 by omega⟩
-        invFun := fun x : {x : Fin (2 * (m + 1)) // 2 ≤ x.val} ↦ ⟨x.1.val - 2, by omega⟩
+        invFun := fun x : {x : Fin (2 * (m + 1)) // 2 ≤ x.val} ↦ ⟨x.val.val - 2, by omega⟩
         left_inv := fun i ↦ Fin.ext (by simp)
         right_inv := fun ⟨x, hx⟩ ↦ Subtype.ext (Fin.ext (by dsimp; omega)) }) ρ)
 

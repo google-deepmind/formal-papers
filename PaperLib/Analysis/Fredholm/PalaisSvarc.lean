@@ -74,6 +74,8 @@ with Neumann-ball, determinant, and sharpness results:
   271–279.
 * A. S. Švarc, *On the homotopic topology of Banach spaces*, Dokl. Akad. Nauk SSSR 154 (1964),
   61–63.
+* Ahmad Reza Haj Saeedi Sadegh, Jody Trout, *Fredholm $Δ$-Filtrations of Fredholm Groups*,
+  arXiv:2608.15823 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -199,8 +201,8 @@ private lemma smul_mem_openUnitOffset [CompleteSpace E] {P : NormedPerturbationC
     ((t : ℝ) : 𝕜) • K ∈ P.openUnitOffset := by
   rw [NormedPerturbationClass.mem_openUnitOffset_iff]
   refine isUnit_one_add_of_norm_lt ?_
-  rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg t.2.1]
-  calc (t : ℝ) * ‖K‖ ≤ 1 * ‖K‖ := mul_le_mul_of_nonneg_right t.2.2 (norm_nonneg K)
+  rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg t.property.1]
+  calc (t : ℝ) * ‖K‖ ≤ 1 * ‖K‖ := mul_le_mul_of_nonneg_right t.property.2 (norm_nonneg K)
     _ = ‖K‖ := one_mul _
     _ < smallBallRadius P := hK
 
@@ -214,8 +216,9 @@ private lemma norm_toOffset_scaleBallOp_lt [CompleteSpace E] (P : NormedPerturba
     (t : I) (T : P.FredholmGroup) (hT : ‖T.toOffset‖ < smallBallRadius P) :
     ‖(scaleBallOp P t T hT).toOffset‖ < smallBallRadius P := by
   rw [scaleBallOp, NormedPerturbationClass.FredholmGroup.toOffset_ofOffset,
-    norm_smul, RCLike.norm_ofReal, abs_of_nonneg t.2.1]
-  calc (t : ℝ) * ‖T.toOffset‖ ≤ 1 * ‖T.toOffset‖ := mul_le_mul_of_nonneg_right t.2.2 (norm_nonneg _)
+    norm_smul, RCLike.norm_ofReal, abs_of_nonneg t.property.1]
+  calc (t : ℝ) * ‖T.toOffset‖
+      ≤ 1 * ‖T.toOffset‖ := mul_le_mul_of_nonneg_right t.property.2 (norm_nonneg _)
     _ = ‖T.toOffset‖ := one_mul _
     _ < smallBallRadius P := hT
 
@@ -244,25 +247,26 @@ private lemma scaleBallOp_one [CompleteSpace E] (P : NormedPerturbationClass �
 
 private lemma continuous_scaleBallOp [CompleteSpace E] (P : NormedPerturbationClass 𝕜 E) :
     Continuous (fun p : I × {T : P.FredholmGroup | ‖T.toOffset‖ < smallBallRadius P} ↦
-      (⟨scaleBallOp P p.1 p.2.1 p.2.2, norm_toOffset_scaleBallOp_lt P p.1 p.2.1 p.2.2⟩ :
+      (⟨scaleBallOp P p.1 p.2.val p.2.property,
+        norm_toOffset_scaleBallOp_lt P p.1 p.2.val p.2.property⟩ :
         {T : P.FredholmGroup | ‖T.toOffset‖ < smallBallRadius P})) := by
   refine Continuous.subtype_mk ?_ _
   rw [(NormedPerturbationClass.FredholmGroup.isOpenEmbedding_toOffset P).isInducing.continuous_iff]
   have hcomp :
       NormedPerturbationClass.FredholmGroup.toOffset ∘
           (fun p : I × {T : P.FredholmGroup | ‖T.toOffset‖ < smallBallRadius P} ↦
-            scaleBallOp P p.1 p.2.1 p.2.2) =
-        fun p ↦ ((p.1 : ℝ) : 𝕜) • p.2.1.toOffset := by
+            scaleBallOp P p.1 p.2.val p.2.property) =
+        fun p ↦ ((p.1 : ℝ) : 𝕜) • p.2.val.toOffset := by
     funext p
     simp [scaleBallOp]
   rw [hcomp]
   have ht : Continuous (fun p : I × {T : P.FredholmGroup | ‖T.toOffset‖ < smallBallRadius P} ↦
       ((p.1 : ℝ) : 𝕜)) :=
-    RCLike.continuous_ofReal.comp (continuous_subtype_val.comp continuous_fst)
+    RCLike.continuous_ofReal.comp (continuous_subtypeVal.comp continuous_fst)
   have hK : Continuous (fun p : I × {T : P.FredholmGroup | ‖T.toOffset‖ < smallBallRadius P} ↦
-      p.2.1.toOffset) :=
+      p.2.val.toOffset) :=
     (NormedPerturbationClass.FredholmGroup.continuous_toOffset P).comp
-      (continuous_subtype_val.comp continuous_snd)
+      (continuous_subtypeVal.comp continuous_snd)
   exact ht.smul hK
 
 /-- **Unconditional Neumann-ball base case (under standard Lean axioms).**
@@ -295,13 +299,13 @@ theorem finiteGLInf_unitBall_homotopyEquiv [CompleteSpace E]
     Topology.InductiveLimitUnion.ofStep S 1 ⟨1, h1_step⟩
   let inv : C(U, Topology.InductiveLimitUnion S) := ContinuousMap.const U oneInf
   let hU_hom : ContinuousMap.Homotopy (inc.comp inv) (ContinuousMap.id U) :=
-    { toFun := fun p ↦ ⟨scaleBallOp P p.1 p.2.1 p.2.2,
-        norm_toOffset_scaleBallOp_lt P p.1 p.2.1 p.2.2⟩
+    { toFun := fun p ↦ ⟨scaleBallOp P p.1 p.2.val p.2.property,
+        norm_toOffset_scaleBallOp_lt P p.1 p.2.val p.2.property⟩
       continuous_toFun := continuous_scaleBallOp P
       map_zero_left := fun x ↦ Subtype.ext
-        ((scaleBallOp_zero P x.1 x.2).trans
+        ((scaleBallOp_zero P x.val x.property).trans
           (Topology.InductiveLimitUnion.ofStep_val (S := S) 1 ⟨1, h1_step⟩).symm)
-      map_one_left := fun x ↦ Subtype.ext (scaleBallOp_one P x.1 x.2) }
+      map_one_left := fun x ↦ Subtype.ext (scaleBallOp_one P x.val x.property) }
   have hInf_val : ∀ (t : I) (x : Topology.InductiveLimitUnion S),
       scaleBallOp P t x.val (by obtain ⟨n, hn⟩ := Set.mem_iUnion.1 x.mem; exact hn.2) ∈
         ⋃ n : ℕ+, S n := by
@@ -328,7 +332,7 @@ theorem finiteGLInf_unitBall_homotopyEquiv [CompleteSpace E]
       refine Continuous.subtype_mk ?_ _
       have hcont := (continuous_scaleBallOp P).comp
         (continuous_id.prodMk (continuous_const (y := (⟨x.val, hxU⟩ : U))))
-      exact continuous_subtype_val.comp hcont⟩
+      exact continuous_subtypeVal.comp hcont⟩
   have hphi_cont : Continuous phi := by
     rw [Topology.InductiveLimitUnion.continuous_iff]
     intro n
@@ -337,13 +341,13 @@ theorem finiteGLInf_unitBall_homotopyEquiv [CompleteSpace E]
     have hcomp :
         (Function.uncurry fun x y ↦ ((phi ∘ Topology.InductiveLimitUnion.ofStep S n) x) y) =
         Topology.InductiveLimitUnion.ofStep S n ∘ fun p : S n × I ↦
-          (⟨scaleBallOp P p.2 p.1.1 p.1.2.2,
-            scaleBallOp_mem_finiteGLSubgroup F P n p.2 p.1.2.1 p.1.2.2,
-            norm_toOffset_scaleBallOp_lt P p.2 p.1.1 p.1.2.2⟩ : S n) := by
+          (⟨scaleBallOp P p.2 p.1.val p.1.property.2,
+            scaleBallOp_mem_finiteGLSubgroup F P n p.2 p.1.property.1 p.1.property.2,
+            norm_toOffset_scaleBallOp_lt P p.2 p.1.val p.1.property.2⟩ : S n) := by
       funext p
       refine Topology.InductiveLimitUnion.ext
         (NormedPerturbationClass.FredholmGroup.toOffset_injective ?_)
-      have hval : (Topology.InductiveLimitUnion.ofStep S n p.1).val = p.1.1 :=
+      have hval : (Topology.InductiveLimitUnion.ofStep S n p.1).val = p.1.val :=
         Topology.InductiveLimitUnion.ofStep_val n p.1
       have hL :
           (Function.uncurry
@@ -356,25 +360,25 @@ theorem finiteGLInf_unitBall_homotopyEquiv [CompleteSpace E]
         rfl
       have hR :
           ((Topology.InductiveLimitUnion.ofStep S n ∘ fun p : S n × I ↦
-              (⟨scaleBallOp P p.2 p.1.1 p.1.2.2,
-                scaleBallOp_mem_finiteGLSubgroup F P n p.2 p.1.2.1 p.1.2.2,
-                norm_toOffset_scaleBallOp_lt P p.2 p.1.1 p.1.2.2⟩ : S n)) p).val =
-            scaleBallOp P p.2 p.1.1 p.1.2.2 :=
+              (⟨scaleBallOp P p.2 p.1.val p.1.property.2,
+                scaleBallOp_mem_finiteGLSubgroup F P n p.2 p.1.property.1 p.1.property.2,
+                norm_toOffset_scaleBallOp_lt P p.2 p.1.val p.1.property.2⟩ : S n)) p).val =
+            scaleBallOp P p.2 p.1.val p.1.property.2 :=
         Topology.InductiveLimitUnion.ofStep_val n _
       have hOff : ∀ t T hT, (scaleBallOp P t T hT).toOffset = ((t : ℝ) : 𝕜) • T.toOffset :=
         fun _ _ _ ↦ NormedPerturbationClass.FredholmGroup.toOffset_ofOffset _
       rw [hL, hR]
       exact (hOff p.2 _ _).trans
         ((congrArg (fun T : P.FredholmGroup ↦ ((p.2 : ℝ) : 𝕜) • T.toOffset) hval).trans
-          (hOff p.2 p.1.1 p.1.2.2).symm)
+          (hOff p.2 p.1.val p.1.property.2).symm)
     rw [hcomp]
     refine (Topology.InductiveLimitUnion.continuous_ofStep S n).comp ?_
     refine Continuous.subtype_mk ?_ _
     have hcont := (continuous_scaleBallOp P).comp
       (continuous_snd.prodMk
-        ((continuous_subtype_val.comp continuous_fst).subtype_mk
-          fun p : S n × I ↦ (Set.mem_inter_iff _ _ _).1 p.1.2 |>.2))
-    exact continuous_subtype_val.comp hcont
+        ((continuous_subtypeVal.comp continuous_fst).subtype_mk
+          fun p : S n × I ↦ (Set.mem_inter_iff _ _ _).1 p.1.property |>.2))
+    exact continuous_subtypeVal.comp hcont
   let phiC : C(Topology.InductiveLimitUnion S, C(I, Topology.InductiveLimitUnion S)) :=
     ⟨phi, hphi_cont⟩
   have hInf_cont : Continuous (fun p : I × Topology.InductiveLimitUnion S ↦ phiC p.2 p.1) :=
@@ -407,7 +411,7 @@ private def restrictSubspaceEnd (F : DeltaFlag 𝕜 E Δ) (P : NormedPerturbatio
 
 private lemma restrictSubspaceEnd_apply (F : DeltaFlag 𝕜 E Δ) (P : NormedPerturbationClass 𝕜 E)
     (n : ℕ+) (T : P.FredholmGroup) (hT : T ∈ F.finiteGLSubgroup P n) (x : F.subspace n) :
-    (restrictSubspaceEnd F P n T hT x : E) = (T.toUnit : E →L[𝕜] E) x.1 := by
+    (restrictSubspaceEnd F P n T hT x : E) = (T.toUnit : E →L[𝕜] E) x.val := by
   simp [restrictSubspaceEnd, NormedPerturbationClass.FredholmGroup.toCLM_toOffset]
 
 private lemma det_restrictSubspaceEnd_eq_of_le (F : DeltaFlag 𝕜 E Δ)
@@ -438,22 +442,22 @@ private lemma det_restrictSubspaceEnd_eq_of_le (F : DeltaFlag 𝕜 E Δ)
       ext
       simp
   let e1 : Em ≃ₗ[𝕜] Em.comap En.subtype :=
-    { toFun := fun x ↦ ⟨⟨x.1, F.subspace_mono hmn x.2⟩, x.2⟩
+    { toFun := fun x ↦ ⟨⟨x.val, F.subspace_mono hmn x.property⟩, x.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
-      invFun := fun x ↦ ⟨x.1.1, x.2⟩
+      invFun := fun x ↦ ⟨x.val.val, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let e2 := Submodule.prodEquivOfIsCompl (Em.comap En.subtype) (C.comap En.subtype) hCompl
   let e := (e1.prodCongr (LinearEquiv.refl 𝕜 (C.comap En.subtype))).trans e2
   let fM := restrictSubspaceEnd F P m T hTm
   let fN := restrictSubspaceEnd F P n T (F.finiteGLSubgroup_mono_of_le P hmn hTm)
-  have he_apply : ∀ p : Em × C.comap En.subtype, (e p : E) = p.1.1 + p.2.1.1 := fun p ↦ rfl
+  have he_apply : ∀ p : Em × C.comap En.subtype, (e p : E) = p.1.val + p.2.val.val := fun p ↦ rfl
   have hconj : e.symm.toLinearMap ∘ₗ fN ∘ₗ e.toLinearMap = fM.prodMap LinearMap.id := by
     apply LinearMap.ext
     rintro ⟨x, y⟩
-    have hy_compl : (T.toUnit : E →L[𝕜] E) y.1.1 = y.1.1 :=
-      ((F.mem_finiteGLSubgroup_iff_mapsTo_and_eq_on_compl P m).1 hTm).2 y.1.1 y.2.2
+    have hy_compl : (T.toUnit : E →L[𝕜] E) y.val.val = y.val.val :=
+      ((F.mem_finiteGLSubgroup_iff_mapsTo_and_eq_on_compl P m).1 hTm).2 y.val.val y.property.2
     apply e.injective
     change e (e.symm (fN (e (x, y)))) = e (fM x, y)
     rw [e.apply_symm_apply]
@@ -532,7 +536,7 @@ theorem stabilizedDet_ne_zero (F : DeltaFlag 𝕜 E Δ) (P : NormedPerturbationC
   have hinj : Function.Injective f := by
     intro u v huv
     rw [hf_eq] at huv
-    have hval : (x.val.toUnit : E →L[𝕜] E) u.1 = (x.val.toUnit : E →L[𝕜] E) v.1 := by
+    have hval : (x.val.toUnit : E →L[𝕜] E) u.val = (x.val.toUnit : E →L[𝕜] E) v.val := by
       simpa only [restrictSubspaceEnd_apply] using congrArg Subtype.val huv
     have hinv := congrArg (fun w ↦ ((x.val.toUnit⁻¹ : (E →L[𝕜] E)ˣ) : E →L[𝕜] E) w) hval
     have hleft : ∀ w : E,
@@ -562,18 +566,18 @@ theorem continuous_stabilizedDet (F : DeltaFlag 𝕜 E Δ) (P : NormedPerturbati
   have hfn :
       (F.stabilizedDet P ∘ Topology.InductiveLimitUnion.ofStep S n) =
       fun T : S n ↦
-        Matrix.det (LinearMap.toMatrix b b (restrictSubspaceEnd F P n T.1 T.2)) := by
+        Matrix.det (LinearMap.toMatrix b b (restrictSubspaceEnd F P n T.val T.property)) := by
     funext T
     have hmem : (Topology.InductiveLimitUnion.ofStep S n T).val ∈ F.finiteGLSubgroup P n := by
       rw [Topology.InductiveLimitUnion.ofStep_val]
-      exact T.2
+      exact T.property
     have hEq :
         (LinearMap.id + F.matrixSubmoduleEquiv P n
           ⟨(Topology.InductiveLimitUnion.ofStep S n T).val.toOffset,
             (F.mem_finiteGLSubgroup_iff P n).1 hmem⟩) =
-          restrictSubspaceEnd F P n T.1 T.2 := by
+          restrictSubspaceEnd F P n T.val T.property := by
       change restrictSubspaceEnd F P n (Topology.InductiveLimitUnion.ofStep S n T).val hmem =
-        restrictSubspaceEnd F P n T.1 T.2
+        restrictSubspaceEnd F P n T.val T.property
       apply LinearMap.ext
       intro v
       apply Subtype.ext
@@ -585,28 +589,28 @@ theorem continuous_stabilizedDet (F : DeltaFlag 𝕜 E Δ) (P : NormedPerturbati
   refine Continuous.matrix_det (continuous_matrix fun i j ↦ ?_)
   have htoOffset : Continuous (NormedPerturbationClass.FredholmGroup.toOffset (P := P)) :=
     continuous_induced_dom
-  have hclm : Continuous (fun T : S n ↦ (T.1.toUnit : E →L[𝕜] E) (b j : E)) := by
-    have hmap : (fun T : S n ↦ (T.1.toUnit : E →L[𝕜] E) (b j : E)) =
-        fun T ↦ (b j : E) + P.inclL T.1.toOffset (b j : E) := by
+  have hclm : Continuous (fun T : S n ↦ (T.val.toUnit : E →L[𝕜] E) (b j : E)) := by
+    have hmap : (fun T : S n ↦ (T.val.toUnit : E →L[𝕜] E) (b j : E)) =
+        fun T ↦ (b j : E) + P.inclL T.val.toOffset (b j : E) := by
       funext T
       simp [NormedPerturbationClass.inclL_apply,
         NormedPerturbationClass.FredholmGroup.toCLM_toOffset]
     rw [hmap]
     exact continuous_const.add ((ContinuousLinearMap.apply 𝕜 E (b j : E)).continuous.comp
-      (P.inclL.continuous.comp (htoOffset.comp continuous_subtype_val)))
+      (P.inclL.continuous.comp (htoOffset.comp continuous_subtypeVal)))
   have hsub : Continuous (fun T : S n ↦
-      (⟨(T.1.toUnit : E →L[𝕜] E) (b j : E),
-        ((F.mem_finiteGLSubgroup_iff_mapsTo_and_eq_on_compl P n).1 T.2).1
-          (b j : E) (b j).2⟩ : F.subspace n)) :=
+      (⟨(T.val.toUnit : E →L[𝕜] E) (b j : E),
+        ((F.mem_finiteGLSubgroup_iff_mapsTo_and_eq_on_compl P n).1 T.property).1
+          (b j : E) (b j).property⟩ : F.subspace n)) :=
     hclm.subtype_mk _
   let coord : F.subspace n → 𝕜 := fun v ↦ b.repr v i
   have hcoord : Continuous coord :=
-    LinearMap.continuous_of_finiteDimensional ((Finsupp.lapply i).comp b.repr.toLinearMap)
+    LinearMap.continuous_of_finiteDimensional (b.coord i)
   have hfin : (fun T : S n ↦
-      LinearMap.toMatrix b b (restrictSubspaceEnd F P n T.1 T.2) i j) =
-      fun T ↦ coord ⟨(T.1.toUnit : E →L[𝕜] E) (b j : E),
-        ((F.mem_finiteGLSubgroup_iff_mapsTo_and_eq_on_compl P n).1 T.2).1
-          (b j : E) (b j).2⟩ := by
+      LinearMap.toMatrix b b (restrictSubspaceEnd F P n T.val T.property) i j) =
+      fun T ↦ coord ⟨(T.val.toUnit : E →L[𝕜] E) (b j : E),
+        ((F.mem_finiteGLSubgroup_iff_mapsTo_and_eq_on_compl P n).1 T.property).1
+          (b j : E) (b j).property⟩ := by
     funext T
     rw [LinearMap.toMatrix_apply]
     simp only [coord, restrictSubspaceEnd]
@@ -739,7 +743,7 @@ theorem exists_stabilizedDet_eq_neg_one (F : DeltaFlag 𝕜 E Δ) (P : NormedPer
     LinearEquiv.toSpanNonzeroSingleton 𝕜 (F.subspace 2) v hv
   let e2 := Submodule.prodEquivOfIsCompl (Submodule.span 𝕜 {v}) (LinearMap.ker φ) hcompl_ker
   let e := (e1.prodCongr (LinearEquiv.refl 𝕜 _)).trans e2
-  have he_apply : ∀ (a : 𝕜) (u : LinearMap.ker φ), e (a, u) = a • v + u.1 := fun _ _ ↦ rfl
+  have he_apply : ∀ (a : 𝕜) (u : LinearMap.ker φ), e (a, u) = a • v + u.val := fun _ _ ↦ rfl
   have hconj :
       e.symm.toLinearMap ∘ₗ Rsub ∘ₗ e.toLinearMap =
         (LinearMap.mulLeft 𝕜 (-1 : 𝕜)).prodMap LinearMap.id := by
@@ -748,13 +752,13 @@ theorem exists_stabilizedDet_eq_neg_one (F : DeltaFlag 𝕜 E Δ) (P : NormedPer
     apply e.injective
     change e (e.symm (Rsub (e (c, w)))) = e (LinearMap.mulLeft 𝕜 (-1 : 𝕜) c, w)
     rw [e.apply_symm_apply]
-    have hw : φ w.1 = 0 := w.2
-    have hLHS : Rsub (e (c, w)) = (-c) • v + w.1 := by
+    have hw : φ w.val = 0 := w.property
+    have hLHS : Rsub (e (c, w)) = (-c) • v + w.val := by
       rw [he_apply]
-      change c • v + w.1 - (2 : 𝕜) • (φ (c • v + w.1) • v) = (-c) • v + w.1
+      change c • v + w.val - (2 : 𝕜) • (φ (c • v + w.val) • v) = (-c) • v + w.val
       rw [map_add, map_smul, hw, hφv, smul_eq_mul, mul_one, add_zero]
       module
-    have hRHS : e (LinearMap.mulLeft 𝕜 (-1 : 𝕜) c, w) = (-c) • v + w.1 := by
+    have hRHS : e (LinearMap.mulLeft 𝕜 (-1 : 𝕜) c, w) = (-c) • v + w.val := by
       rw [he_apply, LinearMap.mulLeft_apply, neg_one_mul]
     exact hLHS.trans hRHS.symm
   have hdet := congrArg LinearMap.det hconj
@@ -839,13 +843,13 @@ private noncomputable def l2QuarterRot : RealL2Seq →L[ℝ] RealL2Seq :=
         change (if n % 2 = 0 then -(x + y) (n + 1) else (x + y) (n - 1)) =
           (if n % 2 = 0 then -x (n + 1) else x (n - 1)) +
             (if n % 2 = 0 then -y (n + 1) else y (n - 1))
-        simp only [lp.coeFn_add, Pi.add_apply]
+        simp only [FunLike.coe_add, Pi.add_apply]
         split_ifs <;> ring
       map_smul' := fun c x ↦ by
         ext n
         change (if n % 2 = 0 then -(c • x) (n + 1) else (c • x) (n - 1)) =
           c * (if n % 2 = 0 then -x (n + 1) else x (n - 1))
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
         split_ifs <;> ring }
     1
     (fun x ↦ by
@@ -871,7 +875,7 @@ private lemma l2QuarterRot_apply (x : RealL2Seq) (n : ℕ) :
 
 private lemma l2QuarterRot_comp_self : l2QuarterRot.comp l2QuarterRot = -1 := by
   ext x n
-  rw [ContinuousLinearMap.comp_apply, neg_apply, one_apply_eq_self, lp.coeFn_neg, Pi.neg_apply,
+  rw [ContinuousLinearMap.comp_apply, neg_apply, one_apply_eq_self, FunLike.coe_neg, Pi.neg_apply,
     l2QuarterRot_apply, l2QuarterRot_apply, l2QuarterRot_apply]
   rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
   · have h1 : (2 * k) % 2 = 0 := by omega
@@ -895,12 +899,12 @@ private noncomputable def l2ShiftRight : RealL2Seq →L[ℝ] RealL2Seq :=
         ext n
         change (if n = 0 then 0 else (x + y) (n - 1)) =
           (if n = 0 then 0 else x (n - 1)) + (if n = 0 then 0 else y (n - 1))
-        simp only [lp.coeFn_add, Pi.add_apply]
+        simp only [FunLike.coe_add, Pi.add_apply]
         split_ifs <;> ring
       map_smul' := fun c x ↦ by
         ext n
         change (if n = 0 then 0 else (c • x) (n - 1)) = c * (if n = 0 then 0 else x (n - 1))
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
         split_ifs <;> ring }
     1
     (fun x ↦ by
@@ -1006,25 +1010,23 @@ private lemma l2RotTail_mul_neg (θ : ℝ) : l2RotTail θ * l2RotTail (-θ) = 1 
   have hP0_sq : P0.comp P0 = P0 := by
     ext x n
     rw [ContinuousLinearMap.comp_apply]
-    simp only [P0, sub_apply, one_apply_eq_self, lp.coeFn_sub, Pi.sub_apply,
-      l2ShiftRight_comp_l2ShiftLeft_apply]
+    simp only [P0, sub_apply, one_apply_eq_self, l2ShiftRight_comp_l2ShiftLeft_apply]
     cases n with
     | zero => simp
     | succ k => simp
   have hP0_right : P0.comp l2ShiftRight = 0 := by
     ext x n
-    rw [ContinuousLinearMap.comp_apply, zero_apply, lp.coeFn_zero, Pi.zero_apply]
-    simp only [P0, sub_apply, one_apply_eq_self, lp.coeFn_sub, Pi.sub_apply,
-      l2ShiftRight_comp_l2ShiftLeft_apply, l2ShiftRight_apply]
+    rw [ContinuousLinearMap.comp_apply, zero_apply, FunLike.coe_zero, Pi.zero_apply]
+    simp only [P0, sub_apply, one_apply_eq_self, l2ShiftRight_comp_l2ShiftLeft_apply,
+      l2ShiftRight_apply]
     cases n with
     | zero => simp
     | succ k => simp
   have hleft_P0 : l2ShiftLeft.comp P0 = 0 := by
     ext x n
-    rw [ContinuousLinearMap.comp_apply, zero_apply, lp.coeFn_zero, Pi.zero_apply,
+    rw [ContinuousLinearMap.comp_apply, zero_apply, FunLike.coe_zero, Pi.zero_apply,
       l2ShiftLeft_apply]
-    simp only [P0, sub_apply, one_apply_eq_self, lp.coeFn_sub, Pi.sub_apply,
-      l2ShiftRight_comp_l2ShiftLeft_apply]
+    simp only [P0, sub_apply, one_apply_eq_self, l2ShiftRight_comp_l2ShiftLeft_apply]
     simp
   have hprod : l2RotTail θ * l2RotTail (-θ) =
       P0 + l2ShiftRight.comp (((l2RotEven θ * l2RotEven (-θ))).comp l2ShiftLeft) := by
@@ -1090,7 +1092,7 @@ private lemma continuous_l2UnitLoop : Continuous l2UnitLoop := by
       ((ContinuousLinearMap.compL ℝ RealL2Seq RealL2Seq RealL2Seq).flip l2ShiftLeft).continuous
     exact hc1.comp (hc2.comp hRotEven)
   have hθ : Continuous (fun t : I ↦ (t : ℝ) * Real.pi) :=
-    continuous_subtype_val.mul continuous_const
+    continuous_subtypeVal.mul continuous_const
   exact (hRotEven.comp hθ).mul (hRotTail.comp hθ)
 
 private lemma l2UnitLoop_zero : l2UnitLoop 0 = 1 := by
@@ -1111,12 +1113,10 @@ private lemma l2UnitLoop_one_apply (x : RealL2Seq) (n : ℕ) :
     simp only [l2RotTail, hEven]
     ext y k
     simp only [add_apply, sub_apply, smul_apply, one_apply_eq_self, ContinuousLinearMap.comp_apply,
-      neg_apply, map_neg, lp.coeFn_add, lp.coeFn_sub, lp.coeFn_neg, lp.coeFn_smul,
-      Pi.add_apply, Pi.sub_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
+      neg_apply, map_neg, smul_eq_mul]
     ring
   rw [hEven, hTail, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
-  simp only [neg_apply, sub_apply, smul_apply, one_apply_eq_self, lp.coeFn_neg, lp.coeFn_sub,
-    lp.coeFn_smul, Pi.neg_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+  simp only [neg_apply, sub_apply, smul_apply, one_apply_eq_self, smul_eq_mul,
     l2ShiftRight_comp_l2ShiftLeft_apply]
   cases n with
   | zero => simp

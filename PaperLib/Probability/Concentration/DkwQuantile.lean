@@ -3,27 +3,30 @@ module
 public import PaperLib.Statistics.Nonparametric.EmpiricalCdf
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 
+import PaperLib.Probability.Concentration.DvoretzkyKieferWolfowitz
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Convex.Topology
-import TauCeti.Probability.Moments.Bernstein
+import Mathlib.MeasureTheory.Constructions.Pi
 
 /-!
-# Exact-Constant Quantile Concentration and Distribution-Free DKW Bounds
+# Exact-Constant Quantile Concentration and DKW Corollaries
 
-This module establishes two finite-sample concentration pillars for empirical distributions on `ℝ`:
+This module establishes exact-constant finite-sample quantile concentration for empirical
+distributions on `ℝ`, together with distribution-free Dvoretzky–Kiefer–Wolfowitz (DKW)
+corollaries derived from `PaperLib.Probability.Concentration.DvoretzkyKieferWolfowitz`:
 
 1. **Exact-Constant Finite-Sample Quantile Concentration (Hoeffding)**: for any Borel probability
    measure `Q` on `ℝ`, `β ∈ (0, 1)`, and two-sided quantile-slope bound `p_low > 0` around
    `q := Q.quantile β`, the empirical quantile deviates from `q` by more than `ε > 0` with
    probability at most `2 * exp (-2 * |κ| * ε ^ 2 * p_low ^ 2)` on `Measure.pi` and for i.i.d.
    samples, with mean-value slope helpers and confidence-level inversion.
-2. **Distribution-Free Dvoretzky–Kiefer–Wolfowitz (DKW) Exponential Concentration**: universal
-   constants `ProbabilityTheory.dkwConst` and `ProbabilityTheory.dkwRate` bounding
-   `P {ε ≤ D_KS(P̂, Q)} ≤ dkwConst * exp (-dkwRate * |κ| * ε ^ 2)` via dyadic chaining and
-   Bernstein's inequality on `Uniform(0, 1)`, transferred to arbitrary `Q` via
-   `Measure.measurePreserving_quantile` and `Measure.quantile_le_iff`.
-3. **Concrete `[Nontrivial]` Uniform `[0, 1]` Witnesses**: specialization of both bounds on
-   `volume.restrict (Set.Icc (0 : ℝ) 1)` (`p_low = 1`) and a non-vacuous `Fin 2` witness.
+2. **Distribution-Free Dvoretzky–Kiefer–Wolfowitz (DKW) Corollaries**: universal constants
+   `ProbabilityTheory.dkwConst` (`exp 16`) and `ProbabilityTheory.dkwRate` (`3 / 128`) bounding
+   `P {ε ≤ D_KS(P̂, Q)} ≤ dkwConst * exp (-dkwRate * |κ| * ε ^ 2)`, deduced directly from
+   Massart's tight DKW–Massart inequality `2 * exp (-2 * |κ| * ε ^ 2)` in
+   `PaperLib.Probability.Concentration.DvoretzkyKieferWolfowitz`.
+3. **Concrete Uniform `[0, 1]` Specialization**: quantile separation and Hoeffding concentration on
+   `volume.restrict (Set.Icc (0 : ℝ) 1)` (`p_low = 1`).
 
 ## Main declarations
 
@@ -38,18 +41,17 @@ This module establishes two finite-sample concentration pillars for empirical di
 - `ProbabilityTheory.dkwConst`, `ProbabilityTheory.dkwConst_def`,
   `ProbabilityTheory.dkwConst_pos`, `ProbabilityTheory.one_le_dkwConst`,
   `ProbabilityTheory.dkwRate`, `ProbabilityTheory.dkwRate_def`, `ProbabilityTheory.dkwRate_pos`
-- `ProbabilityTheory.measureReal_kolmogorovSmirnovDist_uniform_ge_le`,
+- `ProbabilityTheory.isProbabilityMeasure_volume_restrict_Icc_zero_one`,
+  `ProbabilityTheory.cdf_volume_restrict_Icc_zero_one`,
+  `ProbabilityTheory.measureReal_kolmogorovSmirnovDist_uniform_ge_le`,
   `ProbabilityTheory.measureReal_kolmogorovSmirnovDist_empiricalMeasureOfFintype_ge_le`,
   `ProbabilityTheory.measureReal_kolmogorovSmirnovDist_iid_ge_le`,
   `ProbabilityTheory.measureReal_kolmogorovSmirnovDist_iid_ge_sqrt_log_le`
-- `ProbabilityTheory.isProbabilityMeasure_volume_restrict_Icc_zero_one`,
-  `ProbabilityTheory.cdf_volume_restrict_Icc_zero_one`,
-  `ProbabilityTheory.continuous_cdf_volume_restrict_Icc_zero_one`,
+- `ProbabilityTheory.continuous_cdf_volume_restrict_Icc_zero_one`,
   `ProbabilityTheory.hasDerivAt_cdf_volume_restrict_Icc_zero_one`,
   `ProbabilityTheory.quantile_volume_restrict_Icc_zero_one`,
   `ProbabilityTheory.quantile_separation_volume_restrict_Icc_zero_one`,
-  `ProbabilityTheory.measureReal_abs_empiricalQuantile_uniform_sub_gt_le`,
-  `ProbabilityTheory.exists_nontrivial_dkw_quantile_witness`
+  `ProbabilityTheory.measureReal_abs_empiricalQuantile_uniform_sub_gt_le`
 
 ## References
 
@@ -57,9 +59,13 @@ This module establishes two finite-sample concentration pillars for empirical di
 - A. Dvoretzky, J. Kiefer, and J. Wolfowitz, *Asymptotic minimax character of the sample
   distribution function and of the classical multinomial estimator*, Ann. Math. Statist. 27
   (1956), 642–669.
+- P. Massart, *The tight constant in the Dvoretzky–Kiefer–Wolfowitz inequality*, Ann. Probab. 18
+  (1990), no. 3, 1269–1283.
+* Siyi Wang, Zifan Wang, Karl H. Johansson, *Risk-Averse Learning with Varying Risk Levels*,
+  arXiv:2512.22986 (2025) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -157,12 +163,12 @@ section HoeffdingQuantileConcentration
 /-- For any nonempty finite index type `κ` and interior level `β ∈ (0, 1)`, the empirical quantile
 `x ↦ (empiricalMeasureOfFintype x : Measure ℝ).quantile β` is Borel measurable on `κ → ℝ`. -/
 theorem measurable_empiricalQuantileOfFintype {κ : Type*} [Fintype κ] [Nonempty κ]
-    {β : ℝ} (hβ : β ∈ Set.Ioo (0 : ℝ) 1) :
+    {β : ℝ} (_hβ : β ∈ Set.Ioo (0 : ℝ) 1) :
     Measurable fun x : κ → ℝ ↦
       (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ).quantile β :=
-  (Measure.measurable_quantile_probabilityMeasure.comp
+  (Measure.measurable_uncurry_quantile_probabilityMeasure.comp
     (measurable_id.prodMk measurable_const :
-      Measurable fun P : ProbabilityMeasure ℝ ↦ (P, (⟨β, hβ⟩ : Set.Ioo (0 : ℝ) 1)))).comp
+      Measurable fun P : ProbabilityMeasure ℝ ↦ (P, β))).comp
     TauCeti.Probability.measurable_empiricalMeasureOfFintype
 
 private lemma measureReal_pi_sum_indicator_sub_cdf_ge_le
@@ -391,13 +397,13 @@ theorem measureReal_abs_empiricalQuantile_iid_sub_gt_sqrt_log_le
 
 end HoeffdingQuantileConcentration
 
-/-! ### 2. Distribution-Free DKW Exponential Concentration -/
+/-! ### 2. Distribution-Free DKW Exponential Concentration Corollaries -/
 
 section DkwConstants
 
-/-- Universal prefactor `exp 16` in the finite-sample Dvoretzky–Kiefer–Wolfowitz bound proved via
-dyadic chaining and Bernstein's inequality. -/
-def dkwConst : ℝ := Real.exp 16
+/-- Universal prefactor `exp 16` in the weakened Dvoretzky–Kiefer–Wolfowitz corollary bound
+(exceeding Massart's sharp prefactor `2`). -/
+@[expose] def dkwConst : ℝ := Real.exp 16
 
 /-- Unfolding identity for `ProbabilityTheory.dkwConst`. -/
 lemma dkwConst_def : dkwConst = Real.exp 16 := rfl
@@ -408,9 +414,9 @@ theorem dkwConst_pos : 0 < dkwConst := by rw [dkwConst_def]; exact Real.exp_pos 
 /-- `ProbabilityTheory.dkwConst` is at least `1`. -/
 theorem one_le_dkwConst : 1 ≤ dkwConst := by rw [dkwConst_def]; exact Real.one_le_exp (by norm_num)
 
-/-- Universal exponential rate `3 / 128` in the finite-sample Dvoretzky–Kiefer–Wolfowitz bound
-proved via dyadic chaining and Bernstein's inequality. -/
-def dkwRate : ℝ := 3 / 128
+/-- Universal exponential rate `3 / 128` in the weakened Dvoretzky–Kiefer–Wolfowitz corollary
+bound (below Massart's sharp rate `2`). -/
+@[expose] def dkwRate : ℝ := 3 / 128
 
 /-- Unfolding identity for `ProbabilityTheory.dkwRate`. -/
 lemma dkwRate_def : dkwRate = 3 / 128 := rfl
@@ -440,407 +446,19 @@ theorem cdf_volume_restrict_Icc_zero_one (t : ℝ) :
   · rw [ENNReal.toReal_ofReal h, max_eq_right h]
   · rw [ENNReal.ofReal_of_nonpos h, ENNReal.toReal_zero, max_eq_left h]
 
-private lemma ae_pi_mem_Ioo_zero_one {κ : Type*} [Fintype κ] :
-    ∀ᵐ u ∂(Measure.pi fun _ : κ ↦ volume.restrict (Set.Icc (0 : ℝ) 1)),
-      ∀ i : κ, u i ∈ Set.Ioo (0 : ℝ) 1 := by
-  have hnull : (volume.restrict (Set.Icc (0 : ℝ) 1)) (Set.Ioo (0 : ℝ) 1)ᶜ = 0 := by
-    rw [Measure.restrict_apply measurableSet_Ioo.compl]
-    refine measure_mono_null (fun x ⟨hx_not, hx0, hx1⟩ ↦ ?_)
-      ((Set.toFinite ({0, 1} : Set ℝ)).measure_zero volume)
-    rw [Set.mem_compl_iff, Set.mem_Ioo, not_and_or, not_lt, not_lt] at hx_not
-    exact hx_not.imp (fun h ↦ le_antisymm h hx0) (fun h ↦ le_antisymm hx1 h)
-  have hprob := isProbabilityMeasure_volume_restrict_Icc_zero_one
-  filter_upwards [ae_pi_eval_mem _ measurableSet_Ioo.compl hnull] with u hu i; simpa using hu i
+private lemma two_mul_exp_le_dkwConst_mul_exp {n ε : ℝ} (hn : 0 ≤ n) :
+    2 * Real.exp (-2 * n * ε ^ 2) ≤ dkwConst * Real.exp (-dkwRate * n * ε ^ 2) := by
+  have hconst : (2 : ℝ) ≤ dkwConst := by
+    rw [dkwConst_def]; linarith [Real.add_one_le_exp (16 : ℝ)]
+  have hrate : dkwRate ≤ 2 := by rw [dkwRate_def]; norm_num
+  have hexp : -2 * n * ε ^ 2 ≤ -dkwRate * n * ε ^ 2 := by
+    have hnn : 0 ≤ n * ε ^ 2 := mul_nonneg hn (sq_nonneg ε)
+    nlinarith
+  exact mul_le_mul hconst (Real.exp_le_exp.mpr hexp) (Real.exp_pos _).le dkwConst_pos.le
 
-private lemma dyadic_chaining_le (f : ℝ → ℝ) (hf0 : f 0 = 0) (hf1 : f 1 = 0)
-    (δ : ℕ → ℝ) (hδ : ∀ k, 0 ≤ δ k) :
-    ∀ K : ℕ, (∀ k < K, ∀ q < 2 ^ k,
-      |f (((2 * q + 1 : ℕ) : ℝ) / (2 : ℝ) ^ (k + 1)) - f ((q : ℝ) / (2 : ℝ) ^ k)| ≤ δ k) →
-      ∀ (j : ℕ), j ≤ 2 ^ K → |f ((j : ℝ) / (2 : ℝ) ^ K)| ≤ ∑ k ∈ Finset.range K, δ k := by
-  intro K; induction K with
-  | zero =>
-    intro _ j hj
-    rcases (by simp only [pow_zero] at hj; omega : j = 0 ∨ j = 1) with rfl | rfl <;>
-      simp [hf0, hf1]
-  | succ K ih =>
-    intro h j hj
-    let q : ℕ := j / 2
-    have hih := ih (fun k hk ↦ h k (Nat.lt_succ_of_lt hk)) q
-      (by dsimp only [q]; rw [pow_succ'] at hj; omega)
-    rw [Finset.sum_range_succ]
-    rcases Nat.mod_two_eq_zero_or_one j with hj_even | hj_odd
-    · have harg : (j : ℝ) / (2 : ℝ) ^ (K + 1) = (q : ℝ) / (2 : ℝ) ^ K := by
-        rw [show j = 2 * q by dsimp only [q]; omega, Nat.cast_mul, Nat.cast_ofNat, pow_succ']
-        field_simp [pow_ne_zero K (two_ne_zero : (2 : ℝ) ≠ 0)]
-      rw [harg]; exact hih.trans (le_add_of_nonneg_right (hδ K))
-    · have hstep := h K (Nat.lt_succ_self K) q (by dsimp only [q]; rw [pow_succ'] at hj; omega)
-      have h_ab := abs_sub_le (f (((2 * q + 1 : ℕ) : ℝ) / (2 : ℝ) ^ (K + 1)))
-        (f ((q : ℝ) / (2 : ℝ) ^ K)) 0
-      simp only [sub_zero] at h_ab; rw [show j = 2 * q + 1 by dsimp only [q]; omega]; linarith
-
-private lemma uniform_ks_le_of_dyadic_grid
-    {κ : Type*} [Fintype κ] [Nonempty κ]
-    {u : κ → ℝ} (hu : ∀ i : κ, u i ∈ Set.Ioo (0 : ℝ) 1) (K : ℕ) (δ : ℕ → ℝ) (hδ : ∀ k, 0 ≤ δ k)
-    (hgrid : ∀ k < K, ∀ q < 2 ^ k,
-      |(empiricalCdfOfFintype u (((2 * q + 1 : ℕ) : ℝ) / (2 : ℝ) ^ (k + 1)) -
-          cdf (volume.restrict (Set.Icc (0 : ℝ) 1))
-            (((2 * q + 1 : ℕ) : ℝ) / (2 : ℝ) ^ (k + 1))) -
-        (empiricalCdfOfFintype u ((q : ℝ) / (2 : ℝ) ^ k) -
-          cdf (volume.restrict (Set.Icc (0 : ℝ) 1)) ((q : ℝ) / (2 : ℝ) ^ k))| ≤ δ k) :
-    kolmogorovSmirnovDist (TauCeti.Probability.empiricalMeasureOfFintype u : Measure ℝ)
-        (volume.restrict (Set.Icc (0 : ℝ) 1)) ≤
-      ∑ k ∈ Finset.range K, δ k + (2 : ℝ)⁻¹ ^ K := by
-  let U : Measure ℝ := volume.restrict (Set.Icc (0 : ℝ) 1)
-  let D : ℝ → ℝ := fun t ↦ empiricalCdfOfFintype u t - cdf U t
-  have hcard_ne : (Fintype.card κ : ℝ) ≠ 0 := (Nat.cast_pos.mpr Fintype.card_pos).ne'
-  have hD_left : ∀ t : ℝ, t ≤ 0 → D t = 0 := fun t ht ↦ by
-    have hsum0 : ∑ i : κ, (Set.Iic t).indicator (1 : ℝ → ℝ) (u i) = 0 :=
-      (Finset.sum_congr rfl fun i _ ↦ Set.indicator_of_notMem
-        (Set.mem_Iic.not.mpr (not_le.mpr (ht.trans_lt (hu i).1))) _).trans (by simp)
-    dsimp only [D]; rw [empiricalCdfOfFintype_apply, hsum0, mul_zero,
-      cdf_volume_restrict_Icc_zero_one, min_eq_left (ht.trans zero_le_one), max_eq_left ht,
-      sub_zero]
-  have hD_right : ∀ t : ℝ, 1 ≤ t → D t = 0 := fun t ht ↦ by
-    have hsum1 : ∑ i : κ, (Set.Iic t).indicator (1 : ℝ → ℝ) (u i) = (Fintype.card κ : ℝ) :=
-      (Finset.sum_congr rfl fun i _ ↦
-        Set.indicator_of_mem (Set.mem_Iic.mpr ((hu i).2.le.trans ht)) _).trans (by simp)
-    dsimp only [D]; rw [empiricalCdfOfFintype_apply, hsum1, inv_mul_cancel₀ hcard_ne,
-      cdf_volume_restrict_Icc_zero_one, min_eq_right ht, max_eq_right zero_le_one, sub_self]
-  have hchain := dyadic_chaining_le D (hD_left 0 le_rfl) (hD_right 1 le_rfl) δ hδ K hgrid
-  rw [kolmogorovSmirnovDist_le_iff]; intro t
-  change |D t| ≤ ∑ k ∈ Finset.range K, δ k + (2 : ℝ)⁻¹ ^ K
-  rcases le_or_gt t 0 with ht0 | ht0
-  · rw [hD_left t ht0, abs_zero]
-    exact add_nonneg (Finset.sum_nonneg fun k _ ↦ hδ k) (by positivity)
-  · rcases le_or_gt 1 t with ht1 | ht1
-    · rw [hD_right t ht1, abs_zero]
-      exact add_nonneg (Finset.sum_nonneg fun k _ ↦ hδ k) (by positivity)
-    · let m : ℕ := Nat.floor (t * (2 : ℝ) ^ K)
-      have hpow_pos : (0 : ℝ) < (2 : ℝ) ^ K := pow_pos zero_lt_two K
-      have hm_le : (m : ℝ) ≤ t * (2 : ℝ) ^ K := Nat.floor_le (by positivity)
-      have hm_lt_pow : m < 2 ^ K := Nat.cast_lt (α := ℝ).mp <| hm_le.trans_lt (by
-        have hmul := mul_lt_of_lt_one_left hpow_pos ht1; exact_mod_cast hmul)
-      let a : ℝ := (m : ℝ) / (2 : ℝ) ^ K; let b : ℝ := ((m + 1 : ℕ) : ℝ) / (2 : ℝ) ^ K
-      have hat : a ≤ t := (div_le_iff₀ hpow_pos).mpr hm_le
-      have htb : t ≤ b := by
-        dsimp only [b]; push_cast; exact (le_div_iff₀ hpow_pos).mpr (Nat.lt_floor_add_one _).le
-      have hb1 : b ≤ 1 := by
-        dsimp only [b]; rw [div_le_one hpow_pos]; exact_mod_cast (by omega : m + 1 ≤ 2 ^ K)
-      have hba : cdf U b - cdf U a = (2 : ℝ)⁻¹ ^ K := by
-        have ha0 : 0 ≤ a := by dsimp only [a]; positivity
-        rw [cdf_volume_restrict_Icc_zero_one, min_eq_left hb1,
-          max_eq_right (ha0.trans (hat.trans htb)), cdf_volume_restrict_Icc_zero_one,
-          min_eq_left (hat.trans (htb.trans hb1)), max_eq_right ha0]
-        dsimp only [a, b]; push_cast; rw [inv_pow]; field_simp [hpow_pos.ne']; ring
-      have h1 := monotone_empiricalCdfOfFintype u htb; have h2 := monotone_cdf U hat
-      have h3 := monotone_empiricalCdfOfFintype u hat; have h4 := monotone_cdf U htb
-      have hDa := abs_le.mp (hchain m hm_lt_pow.le)
-      have hDb := abs_le.mp (hchain (m + 1) (by omega))
-      dsimp only [D] at hba hDa hDb ⊢; exact abs_le.mpr ⟨by linarith, by linarith⟩
-
-private lemma bernstein_dyadic_interval_tail_le {κ : Type*} [Fintype κ] [Nonempty κ]
-    {ε : ℝ} (hε : 0 < ε) {K k q : ℕ} (hk : k < K) (hq : q < 2 ^ k)
-    (hK_low : ε / 8 ≤ (2 : ℝ)⁻¹ ^ K) :
-    let U : Measure ℝ := volume.restrict (Set.Icc (0 : ℝ) 1)
-    let μ₀ : Measure (κ → ℝ) := Measure.pi (fun _ : κ ↦ U)
-    let l : ℝ := (q : ℝ) / (2 : ℝ) ^ k
-    let r : ℝ := ((2 * q + 1 : ℕ) : ℝ) / (2 : ℝ) ^ (k + 1)
-    let δk : ℝ := (3 / 16) * ε * (3 / 4 : ℝ) ^ k
-    μ₀.real {u : κ → ℝ | δk ≤ |(empiricalCdfOfFintype u r - cdf U r) -
-      (empiricalCdfOfFintype u l - cdf U l)|} ≤
-      2 * Real.exp (-dkwRate * (Fintype.card κ : ℝ) * ε ^ 2 * (9 / 8 : ℝ) ^ k) := by
-  intro U μ₀ l r δk
-  have hprob := isProbabilityMeasure_volume_restrict_Icc_zero_one
-  have hn_pos : (0 : ℝ) < Fintype.card κ := Nat.cast_pos.mpr Fintype.card_pos
-  have hl0 : 0 ≤ l := by dsimp only [l]; positivity
-  have hr_sub_l : r - l = (2 : ℝ)⁻¹ ^ (k + 1) := by
-    dsimp only [r, l]; push_cast; rw [pow_succ', inv_pow]
-    field_simp [pow_ne_zero k (two_ne_zero : (2 : ℝ) ≠ 0)]; ring
-  have hr_le1 : r ≤ 1 := by
-    dsimp only [r]; rw [div_le_one (pow_pos zero_lt_two _)]
-    exact_mod_cast (by rw [pow_succ']; omega : (2 * q + 1 : ℕ) ≤ 2 ^ (k + 1))
-  have hlr : l ≤ r := by rw [← sub_nonneg, hr_sub_l]; positivity
-  let p : ℝ := (2 : ℝ)⁻¹ ^ (k + 1)
-  have hp_pos : 0 < p := pow_pos (by norm_num) _
-  have hp_le1 : p ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
-  have hcdf_l : cdf U l = l := by
-    rw [cdf_volume_restrict_Icc_zero_one, min_eq_left (hlr.trans hr_le1), max_eq_right hl0]
-  have hcdf_r : cdf U r = r := by
-    rw [cdf_volume_restrict_Icc_zero_one, min_eq_left hr_le1, max_eq_right (hl0.trans hlr)]
-  let φ : ℝ → ℝ := fun z ↦ (Set.Ioc l r).indicator (1 : ℝ → ℝ) z - p
-  have hφ_meas : Measurable φ := (measurable_const.indicator measurableSet_Ioc).sub_const p
-  let W : κ → (κ → ℝ) → ℝ := fun i u ↦ φ (u i)
-  have hU_Ioc : U.real (Set.Ioc l r) = p := by
-    rw [measureReal_def, Measure.restrict_apply measurableSet_Ioc,
-      Set.inter_eq_left.mpr (Set.Ioc_subset_Icc_self.trans (Set.Icc_subset_Icc hl0 hr_le1)),
-      Real.volume_Ioc, ENNReal.toReal_ofReal (hr_sub_l ▸ hp_pos.le), hr_sub_l]
-  have hind_int : Integrable (fun z ↦ (Set.Ioc l r).indicator (1 : ℝ → ℝ) z) U :=
-    (integrable_const (1 : ℝ)).indicator measurableSet_Ioc
-  have hW_mean : ∀ i ∈ (Finset.univ : Finset κ), μ₀[W i] = 0 := fun i _ ↦ by
-    rw [show μ₀[W i] = ∫ z, φ z ∂U by rw [← (measurePreserving_eval (fun _ : κ ↦ U) i).map_eq,
-      integral_map (measurable_pi_apply i).aemeasurable hφ_meas.aestronglyMeasurable]]
-    dsimp only [φ]; rw [integral_sub hind_int (integrable_const p),
-      integral_indicator_one measurableSet_Ioc, integral_const, probReal_univ, smul_eq_mul,
-      one_mul, hU_Ioc, sub_self]
-  have hW_bdd : ∀ i ∈ (Finset.univ : Finset κ), ∀ᵐ u ∂μ₀, |W i u| ≤ 1 := fun i _ ↦
-    ae_of_all μ₀ fun u ↦ by
-      dsimp only [W, φ]; by_cases hu : u i ∈ Set.Ioc l r
-      · simp only [Set.indicator_of_mem hu, Pi.one_apply]
-        exact abs_le.mpr ⟨by linarith, by linarith⟩
-      · simp only [Set.indicator_of_notMem hu, zero_sub, abs_neg, abs_of_pos hp_pos]; exact hp_le1
-  have hW_var : ∀ i : κ, ∫ u, W i u ^ 2 ∂μ₀ ≤ p := fun i ↦ by
-    rw [show (∫ u, W i u ^ 2 ∂μ₀) = ∫ z, φ z ^ 2 ∂U by
-      rw [← (measurePreserving_eval (fun _ : κ ↦ U) i).map_eq,
-        integral_map (measurable_pi_apply i).aemeasurable
-          (hφ_meas.pow_const 2).aestronglyMeasurable]]
-    have hsq : (fun z : ℝ ↦ φ z ^ 2) =
-        fun z ↦ (1 - 2 * p) * (Set.Ioc l r).indicator (1 : ℝ → ℝ) z + p ^ 2 := by
-      ext z; dsimp only [φ]; by_cases hz : z ∈ Set.Ioc l r
-      · simp [hz]; ring
-      · simp [hz]
-    rw [hsq, integral_add (hind_int.const_mul _) (integrable_const _), integral_const_mul,
-      integral_indicator_one measurableSet_Ioc, integral_const, probReal_univ, smul_eq_mul,
-      one_mul, hU_Ioc]; nlinarith [sq_nonneg p]
-  have hδk_nn : 0 ≤ δk := by dsimp only [δk]; positivity
-  have hbern := (iIndepFun_pi (fun _ ↦ hφ_meas.aemeasurable)).measureReal_abs_sum_ge_le_of_abs_le
-    (s := Finset.univ) (b := 1) (ε := (Fintype.card κ : ℝ) * δk)
-    (fun i _ ↦ (hφ_meas.comp (measurable_pi_apply i)).aemeasurable) hW_mean hW_bdd
-    (mul_nonneg hn_pos.le hδk_nn)
-  have hset_eq : {u : κ → ℝ | δk ≤ |(empiricalCdfOfFintype u r - cdf U r) -
-      (empiricalCdfOfFintype u l - cdf U l)|} =
-      {u : κ → ℝ | (Fintype.card κ : ℝ) * δk ≤ |∑ i : κ, W i u|} := by
-    ext u; simp only [Set.mem_ofPred_eq]
-    have hdiff : (empiricalCdfOfFintype u r - cdf U r) - (empiricalCdfOfFintype u l - cdf U l) =
-        (Fintype.card κ : ℝ)⁻¹ * ∑ i : κ, W i u := by
-      rw [empiricalCdfOfFintype_apply, empiricalCdfOfFintype_apply, hcdf_r, hcdf_l]
-      have hind_sub : ∀ i : κ, (Set.Iic r).indicator (1 : ℝ → ℝ) (u i) -
-          (Set.Iic l).indicator (1 : ℝ → ℝ) (u i) = (Set.Ioc l r).indicator (1 : ℝ → ℝ) (u i) := by
-        intro i; by_cases h1 : u i ≤ l
-        · simp [h1, h1.trans hlr]
-        · by_cases h2 : u i ≤ r <;> simp [h1, h2, lt_of_not_ge h1]
-      simp_rw [W, φ, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-        ← hind_sub, Finset.sum_sub_distrib]
-      rw [show p = r - l from hr_sub_l.symm]; field_simp [hn_pos.ne']; ring
-    rw [hdiff, abs_mul, abs_of_pos (inv_pos.mpr hn_pos)]; exact le_inv_mul_iff₀ hn_pos
-  rw [hset_eq]; refine hbern.trans ?_; gcongr
-  have hv_le : ∑ i : κ, ∫ u, W i u ^ 2 ∂μ₀ ≤ (Fintype.card κ : ℝ) * p :=
-    (Finset.sum_le_sum fun i _ ↦ hW_var i).trans_eq
-      (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul])
-  have hp_low : ε / 8 ≤ p :=
-    hK_low.trans (pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega))
-  have hδk_le : δk ≤ (3 / 16) * ε :=
-    mul_le_of_le_one_right (by positivity) (pow_le_one₀ (by norm_num) (by norm_num))
-  have hδ_div3 : 1 * ((Fintype.card κ : ℝ) * δk) / 3 ≤ (Fintype.card κ : ℝ) * (p / 2) :=
-    (show 1 * ((Fintype.card κ : ℝ) * δk) / 3 = (Fintype.card κ : ℝ) * (δk / 3) by ring).trans_le
-      (mul_le_mul_of_nonneg_left (by linarith) hn_pos.le)
-  have hdenom_pos : 0 < 2 * ((∑ i : κ, ∫ u, W i u ^ 2 ∂μ₀) +
-      1 * ((Fintype.card κ : ℝ) * δk) / 3) := by
-    have hsum_nn : 0 ≤ ∑ i : κ, ∫ u, W i u ^ 2 ∂μ₀ :=
-      Finset.sum_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _
-    have hδk_pos : 0 < δk := by dsimp only [δk]; positivity
-    positivity
-  refine (show -((Fintype.card κ : ℝ) * δk) ^ 2 / (2 * ((∑ i : κ, ∫ u, W i u ^ 2 ∂μ₀) +
-      1 * ((Fintype.card κ : ℝ) * δk) / 3)) ≤
-      -((Fintype.card κ : ℝ) * δk) ^ 2 / (3 * (Fintype.card κ : ℝ) * p) by
-    rw [neg_div, neg_div, neg_le_neg_iff]
-    exact div_le_div_of_nonneg_left (sq_nonneg _) hdenom_pos (by linarith)).trans_eq ?_
-  rw [dkwRate_def]; dsimp only [δk, p]; rw [pow_succ', inv_pow]
-  field_simp [hn_pos.ne', pow_ne_zero k (two_ne_zero : (2 : ℝ) ≠ 0)]
-  rw [show ((3 / 4 : ℝ) ^ k) ^ 2 * 2 ^ (k + 1) = (9 / 8 : ℝ) ^ k * 2 by
-    rw [sq, pow_succ]; calc (3 / 4 : ℝ) ^ k * (3 / 4 : ℝ) ^ k * (2 ^ k * 2)
-        = ((3 / 4 : ℝ) * (3 / 4) * 2) ^ k * 2 := by simp only [mul_pow]; ring
-      _ = (9 / 8 : ℝ) ^ k * 2 := by norm_num]; ring
-
-private lemma uniform_dkw_large_regime {κ : Type*} [Fintype κ] [Nonempty κ]
-    {ε : ℝ} (hε : 0 ≤ ε) (hε1 : ε ≤ 1) (hx : 16 ≤ dkwRate * (Fintype.card κ : ℝ) * ε ^ 2) :
-    (Measure.pi fun _ : κ ↦ volume.restrict (Set.Icc (0 : ℝ) 1)).real
-      {u : κ → ℝ | ε ≤ kolmogorovSmirnovDist
-        (TauCeti.Probability.empiricalMeasureOfFintype u : Measure ℝ)
-        (volume.restrict (Set.Icc (0 : ℝ) 1))} ≤
-      dkwConst * Real.exp (-dkwRate * (Fintype.card κ : ℝ) * ε ^ 2) := by
-  let U : Measure ℝ := volume.restrict (Set.Icc (0 : ℝ) 1)
-  let μ₀ : Measure (κ → ℝ) := Measure.pi (fun _ : κ ↦ U)
-  have hε_pos : 0 < ε := hε.lt_of_ne' fun h0 ↦ by rw [h0] at hx; norm_num at hx
-  have hexists_K : ∃ k : ℕ, (2 : ℝ)⁻¹ ^ k < ε / 4 :=
-    exists_pow_lt_of_lt_one (div_pos hε_pos (by norm_num)) (by norm_num)
-  classical
-  let K : ℕ := Nat.find hexists_K
-  have hK_lt : (2 : ℝ)⁻¹ ^ K < ε / 4 := Nat.find_spec hexists_K
-  have hK_pos : 0 < K := by
-    by_contra! h0; rw [Nat.eq_zero_of_le_zero h0, pow_zero] at hK_lt; linarith
-  have hK_low : ε / 8 ≤ (2 : ℝ)⁻¹ ^ K := by
-    have hprev : ε / 4 ≤ (2 : ℝ)⁻¹ ^ (K - 1) := by
-      simpa [K] using Nat.find_min hexists_K (Nat.sub_lt hK_pos zero_lt_one)
-    calc ε / 8 = (2 : ℝ)⁻¹ * (ε / 4) := by ring
-      _ ≤ (2 : ℝ)⁻¹ * (2 : ℝ)⁻¹ ^ (K - 1) := by gcongr
-      _ = (2 : ℝ)⁻¹ ^ K := by rw [← pow_succ', Nat.sub_add_cancel hK_pos]
-  let δ : ℕ → ℝ := fun k ↦ (3 / 16) * ε * (3 / 4 : ℝ) ^ k
-  have hδ_nn : ∀ k, 0 ≤ δ k := fun k ↦ by dsimp only [δ]; positivity
-  have hδ_sum : ∑ k ∈ Finset.range K, δ k < (3 / 4) * ε := by
-    have hgeom : ∑ k ∈ Finset.range K, (3 / 4 : ℝ) ^ k = 4 * (1 - (3 / 4 : ℝ) ^ K) := by
-      rw [geom_sum_eq (by norm_num : (3 / 4 : ℝ) ≠ 1)]; ring
-    rw [show ∑ k ∈ Finset.range K, δ k = (3 / 16) * ε * ∑ k ∈ Finset.range K, (3 / 4 : ℝ) ^ k by
-      dsimp only [δ]; rw [← Finset.mul_sum], hgeom]
-    nlinarith [pow_pos (by norm_num : (0 : ℝ) < 3 / 4) K]
-  let badIoo : Set (κ → ℝ) := {u : κ → ℝ | ¬ ∀ i : κ, u i ∈ Set.Ioo (0 : ℝ) 1}
-  let badGrid (k q : ℕ) : Set (κ → ℝ) := {u : κ → ℝ |
-    δ k ≤ |(empiricalCdfOfFintype u (((2 * q + 1 : ℕ) : ℝ) / (2 : ℝ) ^ (k + 1)) -
-        cdf U (((2 * q + 1 : ℕ) : ℝ) / (2 : ℝ) ^ (k + 1))) -
-      (empiricalCdfOfFintype u ((q : ℝ) / (2 : ℝ) ^ k) - cdf U ((q : ℝ) / (2 : ℝ) ^ k))|}
-  have hsubset : {u : κ → ℝ | ε ≤ kolmogorovSmirnovDist
-      (TauCeti.Probability.empiricalMeasureOfFintype u : Measure ℝ) U} ⊆
-      badIoo ∪ ⋃ k ∈ Finset.range K, ⋃ q ∈ Finset.range (2 ^ k), badGrid k q := by
-    intro u hu; by_cases hu_mem : ∀ i : κ, u i ∈ Set.Ioo (0 : ℝ) 1
-    · right; by_contra hu_good
-      simp only [Set.mem_iUnion, Finset.mem_range, exists_prop, not_exists, not_and] at hu_good
-      exact not_lt.mpr (hu.trans (uniform_ks_le_of_dyadic_grid hu_mem K δ hδ_nn fun k hk q hq ↦
-        (not_le.mp (hu_good k hk q hq)).le)) (by linarith)
-    · exact Or.inl hu_mem
-  let x : ℝ := dkwRate * (Fintype.card κ : ℝ) * ε ^ 2
-  have hexp2 : (3 : ℝ) ≤ Real.exp 2 := by linarith [Real.add_one_le_exp (2 : ℝ)]
-  have hlevel : ∀ k ∈ Finset.range K,
-      ∑ q ∈ Finset.range (2 ^ k), μ₀.real (badGrid k q) ≤ 2 * Real.exp (-x) * (2 / 3 : ℝ) ^ k := by
-    intro k hk
-    have hterm : ∀ q ∈ Finset.range (2 ^ k),
-        μ₀.real (badGrid k q) ≤ 2 * Real.exp (-x) * (Real.exp (-2)) ^ k := fun q hq ↦ by
-      have hb := bernstein_dyadic_interval_tail_le (κ := κ) hε_pos (Finset.mem_range.mp hk)
-        (Finset.mem_range.mp hq) hK_low
-      have h98 : 1 + (k : ℝ) * (1 / 8 : ℝ) ≤ (9 / 8 : ℝ) ^ k := by
-        convert one_add_mul_le_pow (by norm_num : (-2 : ℝ) ≤ 1 / 8) k using 2; norm_num
-      have hbern_exp : -x * (9 / 8 : ℝ) ^ k ≤ -x - 2 * (k : ℝ) := by
-        have hx_nn : 0 ≤ x := by positivity
-        nlinarith
-      refine hb.trans ?_
-      calc 2 * Real.exp (-dkwRate * (Fintype.card κ : ℝ) * ε ^ 2 * (9 / 8 : ℝ) ^ k)
-          = 2 * Real.exp (-x * (9 / 8 : ℝ) ^ k) := by dsimp only [x]; ring_nf
-        _ ≤ 2 * Real.exp (-x - 2 * (k : ℝ)) := by gcongr
-        _ = 2 * Real.exp (-x) * (Real.exp (-2)) ^ k := by
-            rw [sub_eq_add_neg, Real.exp_add, ← Real.exp_nat_mul]; ring_nf
-    have h2exp : 2 * Real.exp (-2) ≤ 2 / 3 := by
-      rw [Real.exp_neg]; linarith [inv_anti₀ (by norm_num : (0 : ℝ) < 3) hexp2]
-    calc ∑ q ∈ Finset.range (2 ^ k), μ₀.real (badGrid k q)
-        ≤ ∑ _q ∈ Finset.range (2 ^ k), 2 * Real.exp (-x) * (Real.exp (-2)) ^ k :=
-            Finset.sum_le_sum hterm
-      _ = 2 * Real.exp (-x) * (2 * Real.exp (-2)) ^ k := by
-            rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat,
-              mul_pow]; ring
-      _ ≤ 2 * Real.exp (-x) * (2 / 3 : ℝ) ^ k := by gcongr
-  have hgeom_sum : ∑ k ∈ Finset.range K, (2 / 3 : ℝ) ^ k ≤ 3 := by
-    rw [geom_sum_eq (by norm_num : (2 / 3 : ℝ) ≠ 1),
-      show ((2 / 3 : ℝ) ^ K - 1) / (2 / 3 - 1) = 3 * (1 - (2 / 3 : ℝ) ^ K) by ring]
-    linarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 2 / 3) K]
-  have hconst6 : (6 : ℝ) ≤ dkwConst := by
-    rw [dkwConst_def]; linarith [(pow_le_pow_left₀ (by norm_num) hexp2 8).trans_eq
-      (by rw [← Real.exp_nat_mul]; norm_num : (Real.exp 2) ^ 8 = Real.exp 16)]
-  have hbadIoo_null : μ₀.real badIoo = 0 := by
-    rw [measureReal_eq_zero_iff]; exact ae_iff.mp ae_pi_mem_Ioo_zero_one
-  calc μ₀.real {u : κ → ℝ | ε ≤ kolmogorovSmirnovDist
-        (TauCeti.Probability.empiricalMeasureOfFintype u : Measure ℝ) U}
-      ≤ 0 + ∑ k ∈ Finset.range K, μ₀.real (⋃ q ∈ Finset.range (2 ^ k), badGrid k q) := by
-          refine ((measureReal_mono hsubset).trans (measureReal_union_le _ _)).trans ?_
-          rw [hbadIoo_null]; gcongr; exact measureReal_biUnion_finset_le _ _
-    _ ≤ ∑ k ∈ Finset.range K, 2 * Real.exp (-x) * (2 / 3 : ℝ) ^ k := by
-          rw [zero_add]; exact Finset.sum_le_sum fun k hk ↦
-            (measureReal_biUnion_finset_le _ _).trans (hlevel k hk)
-    _ ≤ 6 * Real.exp (-x) := by
-          rw [← Finset.mul_sum]; nlinarith [Real.exp_pos (-x)]
-    _ ≤ dkwConst * Real.exp (-dkwRate * (Fintype.card κ : ℝ) * ε ^ 2) := by
-          dsimp only [x]; rw [show -dkwRate * (Fintype.card κ : ℝ) * ε ^ 2 =
-            -(dkwRate * (Fintype.card κ : ℝ) * ε ^ 2) by ring]; gcongr
-
-/-- **Uniform `(0, 1)` DKW inequality**: for any nonempty finite index type `κ` and `ε ≥ 0`,
-under the product uniform measure on `[0, 1]^κ`,
-`P {u | ε ≤ D_KS(P̂_u, U_{[0,1]})} ≤ dkwConst * exp (-dkwRate * |κ| * ε ^ 2)`. -/
-theorem measureReal_kolmogorovSmirnovDist_uniform_ge_le
-    {κ : Type*} [Fintype κ] [Nonempty κ] {ε : ℝ} (hε : 0 ≤ ε) :
-    (Measure.pi fun _ : κ ↦ volume.restrict (Set.Icc (0 : ℝ) 1)).real
-      {u : κ → ℝ | ε ≤ kolmogorovSmirnovDist
-        (TauCeti.Probability.empiricalMeasureOfFintype u : Measure ℝ)
-        (volume.restrict (Set.Icc (0 : ℝ) 1))} ≤
-      dkwConst * Real.exp (-dkwRate * (Fintype.card κ : ℝ) * ε ^ 2) := by
-  have hprob := isProbabilityMeasure_volume_restrict_Icc_zero_one
-  by_cases hsmall : dkwRate * (Fintype.card κ : ℝ) * ε ^ 2 < 16
-  · exact measureReal_le_one.trans (by
-      rw [dkwConst_def, ← Real.exp_add]; exact Real.one_le_exp (by linarith))
-  · by_cases hbig : 1 < ε
-    · have hempty : {u : κ → ℝ | ε ≤ kolmogorovSmirnovDist
-          (TauCeti.Probability.empiricalMeasureOfFintype u : Measure ℝ)
-          (volume.restrict (Set.Icc (0 : ℝ) 1))} = ∅ := by
-        ext u; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_le]
-        exact (kolmogorovSmirnovDist_le_one _ _).trans_lt hbig
-      rw [hempty, measureReal_empty]; positivity [dkwConst_pos]
-    · exact uniform_dkw_large_regime hε (not_lt.mp hbig) (not_lt.mp hsmall)
-
-private lemma kolmogorovSmirnovDist_quantile_le_uniform
-    {κ : Type*} [Fintype κ] [Nonempty κ] (Q : Measure ℝ)
-    {u : κ → ℝ} (hu : ∀ i : κ, u i ∈ Set.Ioo (0 : ℝ) 1) :
-    kolmogorovSmirnovDist
-        (TauCeti.Probability.empiricalMeasureOfFintype (fun i ↦ Q.quantile (u i)) : Measure ℝ) Q ≤
-      kolmogorovSmirnovDist
-        (TauCeti.Probability.empiricalMeasureOfFintype u : Measure ℝ)
-        (volume.restrict (Set.Icc (0 : ℝ) 1)) := by
-  rw [kolmogorovSmirnovDist_le_iff]; intro t
-  have hcdf_eq : cdf (TauCeti.Probability.empiricalMeasureOfFintype (fun i ↦ Q.quantile (u i)) :
-      Measure ℝ) t =
-      cdf (TauCeti.Probability.empiricalMeasureOfFintype u : Measure ℝ) (cdf Q t) := by
-    rw [← empiricalCdfOfFintype_def, ← empiricalCdfOfFintype_def,
-      empiricalCdfOfFintype_apply, empiricalCdfOfFintype_apply]
-    congr 1; refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hiff : Q.quantile (u i) ≤ t ↔ u i ≤ cdf Q t := Measure.quantile_le_iff Q (hu i).1 (hu i).2
-    by_cases h1 : Q.quantile (u i) ≤ t
-    · rw [Set.indicator_of_mem (Set.mem_Iic.mpr h1) _,
-        Set.indicator_of_mem (Set.mem_Iic.mpr (hiff.mp h1)) _]; rfl
-    · rw [Set.indicator_of_notMem (Set.mem_Iic.not.mpr h1) _,
-        Set.indicator_of_notMem (Set.mem_Iic.not.mpr (mt hiff.mpr h1)) _]
-  have hcdf_U : cdf (volume.restrict (Set.Icc (0 : ℝ) 1)) (cdf Q t) = cdf Q t := by
-    rw [cdf_volume_restrict_Icc_zero_one, min_eq_left (cdf_le_one Q t),
-      max_eq_right (cdf_nonneg Q t)]
-  calc |cdf (TauCeti.Probability.empiricalMeasureOfFintype (fun i ↦ Q.quantile (u i)) :
-        Measure ℝ) t - cdf Q t|
-      = |cdf (TauCeti.Probability.empiricalMeasureOfFintype u : Measure ℝ) (cdf Q t) -
-          cdf (volume.restrict (Set.Icc (0 : ℝ) 1)) (cdf Q t)| := by rw [hcdf_eq, hcdf_U]
-    _ ≤ kolmogorovSmirnovDist (TauCeti.Probability.empiricalMeasureOfFintype u : Measure ℝ)
-          (volume.restrict (Set.Icc (0 : ℝ) 1)) := abs_cdf_sub_le_kolmogorovSmirnovDist _ _ _
-
-/-- **Distribution-free Dvoretzky–Kiefer–Wolfowitz (DKW) inequality on `Measure.pi`**:
-for ANY Borel probability measure `Q` on `ℝ`, any nonempty finite index type `κ`, and any `ε ≥ 0`,
-`Q^κ {x | ε ≤ D_KS(P̂_x, Q)} ≤ dkwConst * exp (-dkwRate * |κ| * ε ^ 2)`. -/
-theorem measureReal_kolmogorovSmirnovDist_empiricalMeasureOfFintype_ge_le
-    {κ : Type*} [Fintype κ] [Nonempty κ] (Q : Measure ℝ) [IsProbabilityMeasure Q]
-    {ε : ℝ} (hε : 0 ≤ ε) :
-    (Measure.pi fun _ : κ ↦ Q).real
-      {x : κ → ℝ | ε ≤ kolmogorovSmirnovDist
-        (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ) Q} ≤
-      dkwConst * Real.exp (-dkwRate * (Fintype.card κ : ℝ) * ε ^ 2) := by
-  let U_Ioo : Measure ℝ := volume.restrict (Set.Ioo (0 : ℝ) 1)
-  let U_Icc : Measure ℝ := volume.restrict (Set.Icc (0 : ℝ) 1)
-  have hmp_pi := measurePreserving_pi (fun _ : κ ↦ U_Ioo) (fun _ : κ ↦ Q)
-    (fun _ ↦ Q.measurePreserving_quantile)
-  have hmeas_S : MeasurableSet {x : κ → ℝ | ε ≤ kolmogorovSmirnovDist
-      (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ) Q} :=
-    measurableSet_le measurable_const (measurable_kolmogorovSmirnovDist_empiricalMeasureOfFintype Q)
-  rw [← hmp_pi.map_eq, map_measureReal_apply hmp_pi.measurable hmeas_S]
-  dsimp only [U_Ioo]; rw [Measure.restrict_congr_set Ioo_ae_eq_Icc]
-  have hprob : IsProbabilityMeasure U_Icc := isProbabilityMeasure_volume_restrict_Icc_zero_one
-  have hsub : (Measure.pi fun _ : κ ↦ U_Icc).real ((fun u (i : κ) ↦ Q.quantile (u i)) ⁻¹'
-      {x : κ → ℝ | ε ≤ kolmogorovSmirnovDist (TauCeti.Probability.empiricalMeasureOfFintype x :
-        Measure ℝ) Q}) ≤ (Measure.pi fun _ : κ ↦ U_Icc).real ({u : κ → ℝ | ¬ ∀ i : κ,
-      u i ∈ Set.Ioo (0 : ℝ) 1} ∪ {u : κ → ℝ | ε ≤ kolmogorovSmirnovDist
-      (TauCeti.Probability.empiricalMeasureOfFintype u : Measure ℝ) U_Icc}) := by
-    refine measureReal_mono fun u hu ↦ ?_
-    by_cases hmem : ∀ i : κ, u i ∈ Set.Ioo (0 : ℝ) 1
-    · right; simp only [Set.mem_preimage, Set.mem_ofPred_eq] at hu ⊢
-      exact hu.trans (kolmogorovSmirnovDist_quantile_le_uniform Q hmem)
-    · exact Or.inl hmem
-  have hnull : (Measure.pi fun _ : κ ↦ U_Icc).real
-      {u : κ → ℝ | ¬ ∀ i : κ, u i ∈ Set.Ioo (0 : ℝ) 1} = 0 := by
-    rw [measureReal_eq_zero_iff]; exact ae_iff.mp ae_pi_mem_Ioo_zero_one
-  exact (hsub.trans (measureReal_union_le _ _)).trans (by
-    rw [hnull, zero_add]; exact measureReal_kolmogorovSmirnovDist_uniform_ge_le hε)
-
-/-- **Distribution-free DKW inequality for general i.i.d. random variables**:
-for mutually independent measurable real random variables `X : κ → Ω → ℝ` with common law `Q` on
-`(Ω, P)` and any `ε ≥ 0`,
+/-- **Distribution-free DKW inequality for general i.i.d. random variables** (weakened corollary
+of `ProbabilityTheory.measureReal_kolmogorovSmirnovDist_ge_le`): for mutually independent
+measurable real random variables `X : κ → Ω → ℝ` with common law `Q` on `(Ω, P)` and any `ε ≥ 0`,
 `P {ω | ε ≤ D_KS(P̂_{X(ω)}, Q)} ≤ dkwConst * exp (-dkwRate * |κ| * ε ^ 2)`. -/
 theorem measureReal_kolmogorovSmirnovDist_iid_ge_le
     {Ω κ : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
@@ -850,15 +468,39 @@ theorem measureReal_kolmogorovSmirnovDist_iid_ge_le
     P.real {ω | ε ≤ kolmogorovSmirnovDist
       (TauCeti.Probability.empiricalMeasureOfFintype (fun i ↦ X i ω) : Measure ℝ) Q} ≤
       dkwConst * Real.exp (-dkwRate * (Fintype.card κ : ℝ) * ε ^ 2) := by
-  obtain ⟨hQ_prob, hpi⟩ := iid_map_pi_eq h_indep hX hmap
-  have hmeas_S : MeasurableSet {x : κ → ℝ | ε ≤ kolmogorovSmirnovDist
-      (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ) Q} :=
-    measurableSet_le measurable_const (measurable_kolmogorovSmirnovDist_empiricalMeasureOfFintype Q)
-  rw [← show (fun ω (i : κ) ↦ X i ω) ⁻¹' {x : κ → ℝ | ε ≤ kolmogorovSmirnovDist
-      (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ) Q} = {ω | ε ≤
-      kolmogorovSmirnovDist (TauCeti.Probability.empiricalMeasureOfFintype (fun i ↦ X i ω) :
-        Measure ℝ) Q} from rfl, ← map_measureReal_apply (measurable_pi_iff.mpr hX) hmeas_S, hpi]
-  exact measureReal_kolmogorovSmirnovDist_empiricalMeasureOfFintype_ge_le Q hε
+  obtain ⟨hQ_prob, _⟩ := iid_map_pi_eq h_indep hX hmap
+  exact (measureReal_kolmogorovSmirnovDist_ge_le hX hmap h_indep hε).trans
+    (two_mul_exp_le_dkwConst_mul_exp (Nat.cast_nonneg _))
+
+/-- **Distribution-free Dvoretzky–Kiefer–Wolfowitz (DKW) inequality on `Measure.pi`** (weakened
+corollary of `ProbabilityTheory.measureReal_kolmogorovSmirnovDist_ge_le`): for any Borel
+probability measure `Q` on `ℝ`, any nonempty finite index type `κ`, and any `ε ≥ 0`,
+`Q^κ {x | ε ≤ D_KS(P̂_x, Q)} ≤ dkwConst * exp (-dkwRate * |κ| * ε ^ 2)`. -/
+theorem measureReal_kolmogorovSmirnovDist_empiricalMeasureOfFintype_ge_le
+    {κ : Type*} [Fintype κ] [Nonempty κ] (Q : Measure ℝ) [IsProbabilityMeasure Q]
+    {ε : ℝ} (hε : 0 ≤ ε) :
+    (Measure.pi fun _ : κ ↦ Q).real
+      {x : κ → ℝ | ε ≤ kolmogorovSmirnovDist
+        (TauCeti.Probability.empiricalMeasureOfFintype x : Measure ℝ) Q} ≤
+      dkwConst * Real.exp (-dkwRate * (Fintype.card κ : ℝ) * ε ^ 2) :=
+  measureReal_kolmogorovSmirnovDist_iid_ge_le
+    (iIndepFun_pi fun _ ↦ aemeasurable_id) measurable_pi_apply
+    (fun i ↦ (measurePreserving_eval (fun _ : κ ↦ Q) i).map_eq) hε
+
+/-- **Uniform `[0, 1]` DKW inequality** (weakened corollary of
+`ProbabilityTheory.measureReal_kolmogorovSmirnovDist_ge_le`): for any nonempty finite index type
+`κ` and `ε ≥ 0`, under the product uniform measure on `[0, 1]^κ`,
+`P {u | ε ≤ D_KS(P̂_u, U_{[0,1]})} ≤ dkwConst * exp (-dkwRate * |κ| * ε ^ 2)`. -/
+theorem measureReal_kolmogorovSmirnovDist_uniform_ge_le
+    {κ : Type*} [Fintype κ] [Nonempty κ] {ε : ℝ} (hε : 0 ≤ ε) :
+    (Measure.pi fun _ : κ ↦ volume.restrict (Set.Icc (0 : ℝ) 1)).real
+      {u : κ → ℝ | ε ≤ kolmogorovSmirnovDist
+        (TauCeti.Probability.empiricalMeasureOfFintype u : Measure ℝ)
+        (volume.restrict (Set.Icc (0 : ℝ) 1))} ≤
+      dkwConst * Real.exp (-dkwRate * (Fintype.card κ : ℝ) * ε ^ 2) := by
+  have := isProbabilityMeasure_volume_restrict_Icc_zero_one
+  exact measureReal_kolmogorovSmirnovDist_empiricalMeasureOfFintype_ge_le _ hε
+
 
 /-- **Confidence-level DKW inequality for i.i.d. random variables**:
 for `0 < γ ≤ dkwConst`, setting `ε = √(log (dkwConst / γ) / (dkwRate * |κ|))` yields
@@ -954,7 +596,7 @@ on the nontrivial space `Fin 2 → ℝ` with product uniform `[0, 1]` law (`p_lo
 `ε = 1 / 4`), both tail events have strictly positive probability (`≥ 1 / 64 > 0`) and satisfy
 the exact Hoeffding quantile concentration bound `2 * exp (-1 / 4)` and the distribution-free
 DKW bound `dkwConst * exp (-dkwRate / 8)`. -/
-theorem exists_nontrivial_dkw_quantile_witness :
+private theorem exists_nontrivial_dkw_quantile_witness :
     Nontrivial ℝ ∧
       0 < (Measure.pi fun _ : Fin 2 ↦ volume.restrict (Set.Icc (0 : ℝ) 1)).real
         {x : Fin 2 → ℝ | (1 / 4 : ℝ) <

@@ -18,7 +18,10 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.ModelTransport.Diffeomorph
 import TauCeti.Geometry.Manifold.PullbackGroupoid
-import TauCeti.Geometry.Manifold.RegularValue.Level
+import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
+import TauCeti.Geometry.Manifold.RegularValue.Level.CylindricalGraph
+import TauCeti.Geometry.Manifold.RegularValue.Level.Graph
+import TauCeti.Geometry.Manifold.RegularValue.Level.Open
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.VariableBase
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.HopfRinow
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
@@ -259,15 +262,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
-/-- If $\mathrm{Hess}\,\varphi \equiv 0$, then $\nabla\varphi$ is parallel:
-$\nabla_v (\nabla\varphi) = 0$ everywhere. -/
-theorem leviCivitaConnection_mgradient_eq_zero_of_hessian_eq_zero {φ : M → ℝ}
-    (hH : ∀ (x : M) (u v : TangentSpace I x), hessian I φ x u v = 0)
-    (x : M) (v : TangentSpace I x) :
-    (leviCivitaConnection I M) (mgradient I φ) x v = 0 := by
-  have hself := hH x v ((leviCivitaConnection I M) (mgradient I φ) x v)
-  rw [hessian_def] at hself; exact inner_self_eq_zero.mp hself
-
 /-- On a preconnected $C^2$ Riemannian manifold, a $C^2$ function with vanishing Hessian has
 constant gradient norm. -/
 theorem norm_mgradient_eq_of_hessian_eq_zero [PreconnectedSpace M] {φ : M → ℝ}
@@ -283,7 +277,9 @@ theorem norm_mgradient_eq_of_hessian_eq_zero [PreconnectedSpace M] {φ : M → �
   have hg_diff : MDifferentiable I 𝓘(ℝ) g := hg_eq ▸
     (contMDiff_inner_mgradient (n := 1) (by rwa [one_add_one_eq_two])
       (by rwa [one_add_one_eq_two])).mdifferentiable one_ne_zero
-  have hpar := leviCivitaConnection_mgradient_eq_zero_of_hessian_eq_zero hH
+  have hpar : ∀ (z : M) (v : TangentSpace I z),
+      (leviCivitaConnection I M) (mgradient I φ) z v = 0 := fun z v ↦
+    leviCivitaConnection_mgradient_eq_zero_of_hessian_eq_zero z v (hH z v)
   have hmf : ∀ z : M, mfderiv I 𝓘(ℝ) g z = 0 := fun z ↦ by
     ext v
     have h0 := (isMetricCompatible_leviCivitaConnection (I := I) (M := M)).mvfderiv_inner_eq
@@ -497,7 +493,7 @@ private theorem exists_zeroLevelSlice_structure
       (_ : IsContMDiffRiemannianBundle (𝓡 n) ∞ (EuclideanSpace ℝ (Fin n))
         (fun y : N ↦ TangentSpace (𝓡 n) y))
       (ι : N → M) (e0 : {x : M // b x = 0} ≃ N),
-      (∀ y : N, ι y = (e0.symm y).1) ∧ ContMDiff (𝓡 n) I ∞ ι ∧
+      (∀ y : N, ι y = (e0.symm y).val) ∧ ContMDiff (𝓡 n) I ∞ ι ∧
       (∀ y : N, (mfderiv (𝓡 n) I ι y).range = (mfderiv I 𝓘(ℝ) b (ι y)).ker) ∧
       (∀ (y : N) (w₁ w₂ : TangentSpace (𝓡 n) y),
         inner ℝ w₁ w₂ = inner ℝ (mfderiv (𝓡 n) I ι y w₁) (mfderiv (𝓡 n) I ι y w₂)) ∧
@@ -511,28 +507,32 @@ private theorem exists_zeroLevelSlice_structure
   let L_euc : (Fin n → ℝ) ≃L[ℝ] EuclideanSpace ℝ (Fin n) := (EuclideanSpace.equiv (Fin n) ℝ).symm
   let Φ_euc : (Fin n → ℝ) ≃ₘ^∞⟮𝓘(ℝ, Fin n → ℝ), 𝓡 n⟯ EuclideanSpace ℝ (Fin n) := L_euc.toDiffeomorph
   let eWrap : ZeroLevelSlice b ≃ₜ N₀ := zeroLevelSliceHomeomorph b
-  let _ : ChartedSpace (EuclideanSpace ℝ (Fin n)) (ZeroLevelSlice b) :=
+  let csN₀ : ChartedSpace (EuclideanSpace ℝ (Fin n)) N₀ :=
     let _ := cs₀
-    let _ := Φ_euc.toHomeomorph.toOpenPartialHomeomorph.singletonChartedSpace (by simp)
-    let _ : ChartedSpace (EuclideanSpace ℝ (Fin n)) N₀ :=
-      ChartedSpace.comp (EuclideanSpace ℝ (Fin n)) (Fin n → ℝ) N₀
+    Φ_euc.toHomeomorph.chartedSpaceComp N₀
+  let _ : ChartedSpace (EuclideanSpace ℝ (Fin n)) (ZeroLevelSlice b) :=
+    let _ := csN₀
     eWrap.pullbackChartedSpace
   have hManN : IsManifold (𝓡 n) ∞ (ZeroLevelSlice b) := by
     let _ := cs₀; have _ : IsManifold 𝓘(ℝ, Fin n → ℝ) ∞ N₀ := him₀
-    let _ := Φ_euc.toHomeomorph.toOpenPartialHomeomorph.singletonChartedSpace (by simp)
-    let _ : ChartedSpace (EuclideanSpace ℝ (Fin n)) N₀ :=
-      ChartedSpace.comp (EuclideanSpace ℝ (Fin n)) (Fin n → ℝ) N₀
+    let _ := csN₀
     have _ : IsManifold (𝓡 n) ∞ N₀ := Φ_euc.isManifold_chartedSpaceComp N₀
     exact eWrap.pullback_isManifold (𝓡 n) ∞
   have hchart_lin : ∀ p : N₀, ∀ᶠ q in 𝓝 p,
       chartAt (EuclideanSpace ℝ (Fin n)) (eWrap.symm p) (eWrap.symm q) =
-        L_euc (@chartAt (Fin n → ℝ) _ N₀ _ cs₀ p q) := fun _ ↦ Eventually.of_forall fun _ ↦ rfl
+        L_euc (@chartAt (Fin n → ℝ) _ N₀ _ cs₀ p q) := fun p ↦ Eventually.of_forall fun q ↦ by
+    let _ := cs₀
+    let _ := csN₀
+    rw [Homeomorph.pullbackChartedSpace_chartAt]
+    simp only [Homeomorph.transOpenPartialHomeomorph_apply, eWrap.apply_symm_apply, csN₀,
+      Homeomorph.chartAt_chartedSpaceComp]
+    rfl
   let toSlice := let _ := cs₀; Homeomorph.toDiffeomorphOfChartAt eWrap.symm L_euc hchart_lin ∞
-  let ι : ZeroLevelSlice b → M := fun y ↦ y.toSubtype.1
+  let ι : ZeroLevelSlice b → M := fun y ↦ y.toSubtype.val
   have hι_eq : ι = (Subtype.val : N₀ → M) ∘ toSlice.symm := funext fun y ↦ by
     have hto : toSlice.toHomeomorph = eWrap.symm := by
       let _ := cs₀; exact eWrap.symm.toHomeomorph_toDiffeomorphOfChartAt L_euc hchart_lin ∞
-    change y.toSubtype.1 = (toSlice.toHomeomorph.symm y).1; rw [hto]; rfl
+    change y.toSubtype.val = (toSlice.toHomeomorph.symm y).val; rw [hto]; rfl
   have hι_sm : ContMDiff (𝓡 n) I ∞ ι := by
     let _ := cs₀; rw [hι_eq]
     exact (isSmoothEmbedding_coe_regularLevel (by simp) (fun x _ ↦ hb_sm x)
@@ -652,9 +652,9 @@ private theorem isometric_splitting_of_parallel_unit_gradient_no_ricci
     have h1 := hX_db x; rw [h0, zero_apply] at h1; norm_num at h1
   obtain ⟨N, _, _, hT2N, hManN, _, _, ι, e0, hι_val, hι_sm, hι_range, hinner_N, hlift⟩ :=
     exists_zeroLevelSlice_structure hdim hb_sm hreg
-  have hι_e0 : ∀ p : {x : M // b x = 0}, ι (e0 p) = p.1 := fun p ↦ by
+  have hι_e0 : ∀ p : {x : M // b x = 0}, ι (e0 p) = p.val := fun p ↦ by
     rw [hι_val, Equiv.symm_apply_apply]
-  have hb_ι : ∀ y : N, b (ι y) = 0 := fun y ↦ by rw [hι_val]; exact (e0.symm y).2
+  have hb_ι : ∀ y : N, b (ι y) = 0 := fun y ↦ by rw [hι_val]; exact (e0.symm y).property
   have hι_inj_val : ∀ {y₁ y₂ : N}, ι y₁ = ι y₂ → y₁ = y₂ := fun h ↦
     e0.symm.injective (Subtype.ext (by rwa [← hι_val, ← hι_val]))
   let proj : M → N := fun x ↦ e0 ⟨ψ (b x) x, by rw [hψ_b, sub_self]⟩
@@ -793,7 +793,9 @@ theorem isometric_splitting_of_hessian_eq_zero
     rw [hessian_smul I (-c⁻¹) (hshift_sm.of_le (by simp)),
       hessian_add I (hφ_sm.of_le (by simp)) contMDiff_const, hφ_hess, hessian_const, add_zero,
       mul_zero]
-  have hb_par := leviCivitaConnection_mgradient_eq_zero_of_hessian_eq_zero hb_hess
+  have hb_par : ∀ (x : M) (v : TangentSpace I x),
+      (leviCivitaConnection I M) (mgradient I b) x v = 0 := fun x v ↦
+    leviCivitaConnection_mgradient_eq_zero_of_hessian_eq_zero x v (hb_hess x v)
   obtain ⟨N, _, _, hT2N, hConnN, hManN, _, _, Φ, hcomp_N, hb_Φ⟩ :=
     isometric_splitting_of_parallel_unit_gradient_no_ricci hdim hcomp hb_sm hb_norm hb_par
   refine ⟨N, inferInstance, inferInstance, hT2N, hConnN, hManN, inferInstance, inferInstance,
@@ -892,7 +894,8 @@ theorem hessian_eq_zero_of_prod_isometry_affine
   intro p u' v'
   obtain ⟨u₀, rfl⟩ := Φ.isLocalRiemannianIsometry.mfderiv_surjective p u'
   obtain ⟨v₀, rfl⟩ := Φ.isLocalRiemannianIsometry.mfderiv_surjective p v'
-  rw [← Φ.isLocalRiemannianIsometry.hessian_comp (hφ (Φ p)) u₀ v₀, hessian_def, hcomp,
+  rw [← Φ.isLocalRiemannianIsometry.hessian_comp (hφ (Φ p)) u₀ v₀,
+    ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient, hcomp,
     show mgradient (𝓘(ℝ, ℝ).prod J) (fun q : ℝ × N ↦ a * q.1 + b) =
       prodVectorField (constRealField a) (0 : (y : N) → TangentSpace J y)
       from funext (mgradient_affine_fst a b),
@@ -999,7 +1002,7 @@ theorem contMDiff_of_affine_along_geodesics
     ContMDiff I 𝓘(ℝ) ∞ φ := by
   intro x
   let d : ℕ := Module.finrank ℝ E
-  let F : TangentBundle I M → M × M := fun z ↦ (z.proj, riemannianExp I M z.proj z.2)
+  let F : TangentBundle I M → M × M := fun z ↦ (z.proj, riemannianExp I M z.proj z.snd)
   have hF : IsLocalDiffeomorphAt I.tangent (I.prod I) ∞ F (zeroSection E (TangentSpace I) x) :=
     isLocalDiffeomorphAt_prodMk_proj_riemannianExp_zeroSection (I := I) (M := M) x
   let invF := hF.localInverse
@@ -1017,14 +1020,14 @@ theorem contMDiff_of_affine_along_geodesics
   have hxU : x ∈ U := ⟨hxV₁, hxV₂⟩
   have hUU : U ×ˢ U ⊆ invF.source := fun ⟨p, q⟩ ⟨hp, hq⟩ ↦ hU₁₂ ⟨hV₁U hp.1, hV₂U hq.2⟩
   have hexp_sm : ContMDiff I.tangent I ∞
-      (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.2) := by
-    have huniv : {z : TangentBundle I M | z.2 ∈ expDomain I M z.proj} = Set.univ :=
+      (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd) := by
+    have huniv : {z : TangentBundle I M | z.snd ∈ expDomain I M z.proj} = Set.univ :=
       Set.eq_univ_iff_forall.2 fun z ↦ by
-        change z.2 ∈ expDomain I M z.proj
+        change z.snd ∈ expDomain I M z.proj
         rw [expDomain_eq_univ_iff.2 (hcomp z.proj)]; trivial
     exact contMDiffOn_univ.1 (huniv ▸ contMDiffOn_riemannianExp_tangentBundle)
   let G : M → M → ℝ → M :=
-    fun p q s ↦ riemannianExp I M (invF (p, q)).proj (s • (invF (p, q)).2)
+    fun p q s ↦ riemannianExp I M (invF (p, q)).proj (s • (invF (p, q)).snd)
   have hG_sm (q : M) (hq : q ∈ U) :
       ContMDiffOn (I.prod 𝓘(ℝ)) I ∞ (fun ps : M × ℝ ↦ G ps.1 q ps.2) (U ×ˢ Set.univ) := by
     have hpair : ContMDiffOn (I.prod 𝓘(ℝ)) (I.prod I) ∞
@@ -1041,18 +1044,19 @@ theorem contMDiff_of_affine_along_geodesics
   have hG_aff {p q : M} (hp : p ∈ U) (hq : q ∈ U) (s : ℝ) :
       φ (G p q s) = (1 - s) * φ p + s * φ q := by
     have hright : F (invF (p, q)) = (p, q) := hF.localInverse_right_inv (hUU ⟨hp, hq⟩)
-    have hexp1 : riemannianExp I M (invF (p, q)).proj (invF (p, q)).2 = q :=
+    have hexp1 : riemannianExp I M (invF (p, q)).proj (invF (p, q)).snd = q :=
       congrArg Prod.snd hright
     let z := invF (p, q)
-    let γ : ℝ → M := maximalGeodesic I M z.proj z.2
-    have hdom : geodesicInterval I M z.proj z.2 = Set.univ := by
+    let γ : ℝ → M := maximalGeodesic I M z.proj z.snd
+    have hdom : geodesicInterval I M z.proj z.snd = Set.univ := by
       rw [geodesicInterval_eq_preimage_expDomain, expDomain_eq_univ_iff.2 (hcomp z.proj),
         Set.preimage_univ]
     have hgeo : IsGeodesicCurve I γ :=
-      isGeodesicCurveOn_univ.mp (hdom ▸ (isGeodesicCurveOnFrom_maximalGeodesic z.proj z.2).1)
+      isGeodesicCurveOn_univ.mp (hdom ▸
+          (isGeodesicCurveOnFrom_maximalGeodesic z.proj z.snd).isGeodesicCurveOn)
     have hγ_eq (r : ℝ) : G p q r = γ r := by
       dsimp only [G, γ, z]
-      have h1_mem : (1 : ℝ) ∈ geodesicInterval I M z.proj (r • z.2) := by
+      have h1_mem : (1 : ℝ) ∈ geodesicInterval I M z.proj (r • z.snd) := by
         rw [geodesicInterval_eq_preimage_expDomain, expDomain_eq_univ_iff.2 (hcomp z.proj)]
         trivial
       rw [riemannianExp_def, maximalGeodesic_smul h1_mem, mul_one]
@@ -1168,7 +1172,7 @@ theorem contMDiff_of_affine_along_geodesics
   have hΨ_coord (j : Fin d) (s : ℝ) (hs : riemannianExp I M x (s • (δ₀ • b j)) ∈ U) :
       ∀ k : ℕ, k ≤ d →
         Ψ k (s • Pi.single j (1 : ℝ)) =
-          if k ≤ j.1 then x else riemannianExp I M x (s • (δ₀ • b j)) := by
+          if k ≤ j.val then x else riemannianExp I M x (s • (δ₀ • b j)) := by
     intro k
     induction k with
     | zero => intro _; simp [Ψ]
@@ -1179,18 +1183,18 @@ theorem contMDiff_of_affine_along_geodesics
       change (if hk' : k < d then G (Ψ k (s • Pi.single j (1 : ℝ))) (p ⟨k, hk'⟩)
           ((s • Pi.single j (1 : ℝ)) ⟨k, hk'⟩) else Ψ k (s • Pi.single j (1 : ℝ))) = _
       simp only [hklt, ↓reduceDIte, hprev]
-      by_cases hkj : k + 1 ≤ j.1
-      · have hlt : k ≤ j.1 := by omega
+      by_cases hkj : k + 1 ≤ j.val
+      · have hlt : k ≤ j.val := by omega
         have hne : (⟨k, hklt⟩ : Fin d) ≠ j := fun h ↦ by
           have hv := congrArg Fin.val h; dsimp at hv; omega
         simp only [hlt, hkj, ↓reduceIte, Pi.smul_apply, Pi.single_eq_of_ne hne, smul_zero,
           hG_zero hxU (hpU ⟨k, hklt⟩)]
-      · by_cases heq : k = j.1
+      · by_cases heq : k = j.val
         · have hfin : (⟨k, hklt⟩ : Fin d) = j := Fin.ext heq
-          have hle : k ≤ j.1 := heq.le
+          have hle : k ≤ j.val := heq.le
           simp only [hle, hkj, ↓reduceIte, hfin, Pi.smul_apply, Pi.single_eq_same, smul_eq_mul,
             mul_one, hG_x j s]
-        · have hgt : ¬ k ≤ j.1 := by omega
+        · have hgt : ¬ k ≤ j.val := by omega
           have hne : (⟨k, hklt⟩ : Fin d) ≠ j := fun h ↦ heq (congrArg Fin.val h)
           simp only [hgt, hkj, ↓reduceIte, Pi.smul_apply, Pi.single_eq_of_ne hne, smul_zero,
             hG_zero hs (hpU ⟨k, hklt⟩)]
@@ -1235,7 +1239,7 @@ theorem contMDiff_of_affine_along_geodesics
       have h0U : riemannianExp I M x ((0 : ℝ) • (δ₀ • b j)) ∈ U := by
         simpa only [zero_smul, riemannianExp_zero] using hxU
       filter_upwards [hcont_j.preimage_mem_nhds (hU_open.mem_nhds h0U)] with s hs
-      simpa only [Function.comp_apply, line, e_j, Nat.not_le.2 j.2, ↓reduceIte] using
+      simpa only [Function.comp_apply, line, e_j, Nat.not_le.2 j.isLt, ↓reduceIte] using
         hΨ_coord j s hs d le_rfl
     have hcv := curveVelocity_riemannianExp_smul_zero (I := I) (M := M) x (δ₀ • b j)
     rw [← curveVelocityWithin_univ, curveVelocityWithin_apply, mfderivWithin_univ] at hcv
@@ -1351,7 +1355,8 @@ theorem hessian_id_real_eq_zero :
     apply ext_inner_right ℝ; intro w
     rw [inner_mgradient, mvfderiv_eq_fderiv, fderiv_id]
     simp [constRealField, inner_tangentSpace_vectorSpace, NormedSpace.fromTangentSpace]
-  rw [hessian_def, hgrad, leviCivitaConnection_constRealField, inner_zero_left]
+  rw [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient, hgrad,
+    leviCivitaConnection_constRealField, inner_zero_left]
 
 /-- Positive witness on `EuclideanSpace ℝ (Fin 2)`: the first coordinate projection is smooth,
 non-constant, and has vanishing Riemannian Hessian everywhere. -/
@@ -1373,7 +1378,7 @@ theorem hessian_euclidean_coord_zero_eq_zero :
     change (NormedSpace.fromTangentSpace p w : EuclideanSpace ℝ (Fin 2)) 0 =
       inner ℝ (e₀ : EuclideanSpace ℝ (Fin 2)) (tangentSpaceCastModel (𝓡 2) p w)
     rw [real_inner_comm, EuclideanSpace.inner_single_right]; simp [NormedSpace.fromTangentSpace]
-  rw [hessian_def, hgrad]
+  rw [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient, hgrad]
   have hcov : (leviCivitaConnection (𝓡 2) (EuclideanSpace ℝ (Fin 2)))
       (fun _ : EuclideanSpace ℝ (Fin 2) ↦ e₀) x u = 0 := by
     apply (tangentSpaceCastModel (𝓡 2) x).injective

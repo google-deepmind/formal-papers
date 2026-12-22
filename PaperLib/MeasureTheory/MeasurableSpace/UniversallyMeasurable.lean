@@ -85,6 +85,12 @@ on an arbitrary measurable space $(X, \mathcal{M})$, establishing:
   `MeasureTheory.borel_lt_universallyMeasurable_real`,
   `MeasureTheory.exists_nontrivial_strict_universallyMeasurable_hierarchy`: strict two-step
   separation $\mathcal{B}(\mathbb{R}) < \mathcal{B}(\mathbb{R})^{\mathrm{u}} < \top$.
+
+## References
+
+* Galit Ashkenazi-Golan, János Flesch, Arkadi Predtetchinski, Eilon Solan, *Approximations of
+  expectations under infinite product measures*, arXiv:2404.07028 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

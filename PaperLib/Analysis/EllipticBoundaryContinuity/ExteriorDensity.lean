@@ -529,8 +529,9 @@ private lemma exists_scale_hasExteriorMeasureDensity_of_forall_isLipschitzDomain
   have hnhds : ∀ x ∈ frontier Ω, U x ∈ 𝓝 x := fun x hx ↦ by
     simp only [U, hx, ↓reduceDIte]
     obtain ⟨ha, hb⟩ := hab_pos x hx
-    exact ((hchart x hx).mono_radii (half_pos ha) (half_pos hb)
-      (half_le_self ha.le) (half_le_self hb.le)).preimage_normalCylinder_mem_nhds (hex x hx)
+    have hsub := ((hchart x hx).mono_radii (half_pos ha) (half_pos hb)
+      (half_le_self ha.le) (half_le_self hb.le)).toIsLipschitzChart
+    exact hsub.preimage_normalCylinder_mem_nhds (hex x hx)
   have hK : IsCompact (frontier Ω) :=
     hbdd.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
   obtain ⟨t, ht_sub, hcover⟩ := hK.elim_nhds_subcover U hnhds
@@ -726,13 +727,13 @@ theorem exists_hasExteriorMeasureDensity_ball {ι : Type*} [Fintype ι] [Nonempt
   let i₀ : ι := Classical.arbitrary ι
   let E := EuclideanSpace ℝ {j : ι // j ≠ i₀}
   let g : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E) :=
-    { toFun := fun x ↦ WithLp.toLp 2 (x i₀, WithLp.toLp 2 fun j : {j : ι // j ≠ i₀} ↦ x j.1)
+    { toFun := fun x ↦ WithLp.toLp 2 (x i₀, WithLp.toLp 2 fun j : {j : ι // j ≠ i₀} ↦ x j.val)
       invFun := fun z ↦ WithLp.toLp 2 fun j : ι ↦ if h : j = i₀ then z.fst else z.snd ⟨j, h⟩
       left_inv := fun x ↦ by ext j; dsimp; split_ifs with h <;> simp [h]
       right_inv := fun z ↦ by
         apply WithLp.ofLp_injective
         refine Prod.ext (by simp) ?_
-        ext j; simp [j.2]
+        ext j; simp [j.property]
       map_add' := fun x y ↦ by
         apply WithLp.ofLp_injective
         refine Prod.ext (by simp) ?_

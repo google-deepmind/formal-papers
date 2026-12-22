@@ -41,6 +41,8 @@ reversal sweep over all affine vertices. All results hold under standard Lean ax
 - A. Björner, M. Las Vergnas, B. Sturmfels, N. White, G. M. Ziegler, *Oriented Matroids*, 2nd ed.,
   Encyclopedia of Mathematics and Its Applications, vol. 46, Cambridge University Press, 1999,
   Chapter 6, ISBN 978-0-521-77750-6.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,21 +76,21 @@ private lemma mid_I_mem_Ioo : (⟨1 / 2, by norm_num⟩ : I) ∈ Ioo (0 : I) 1 :
 private lemma mem_Ioo_of_notMem_curve {n : ℕ} (C : AntipodalCrosscut n) {i : Fin n} {t : I}
     (h : C.arc i t ∉ C.curve) : t ∈ Ioo (0 : I) 1 := by
   rw [C.arc_mem_curve_iff] at h; push Not at h
-  exact ⟨lt_of_le_of_ne t.2.1 (Ne.symm h.1), lt_of_le_of_ne t.2.2 h.2⟩
+  exact ⟨lt_of_le_of_ne t.property.1 (Ne.symm h.1), lt_of_le_of_ne t.property.2 h.2⟩
 
 private noncomputable def semiArc {n : ℕ} (C : AntipodalCrosscut n) (i : Fin n) (b : Bool) :
     Path (C.param (Circle.exp (C.angle i)) : ℂ) (C.param (-Circle.exp (C.angle i)) : ℂ) where
   toFun t := (C.param (Circle.exp (C.angle i + signOf b * (t : ℝ) * Real.pi)) : ℂ)
-  continuous_toFun := continuous_subtype_val.comp <| C.param.continuous.comp <|
+  continuous_toFun := continuous_subtypeVal.comp <| C.param.continuous.comp <|
     Circle.exp.continuous.comp <|
-      continuous_const.add ((continuous_const.mul continuous_subtype_val).mul continuous_const)
+      continuous_const.add ((continuous_const.mul continuous_subtypeVal).mul continuous_const)
   source' := by simp
   target' := by
     change (C.param (Circle.exp (C.angle i + signOf b * (1 : ℝ) * Real.pi)) : ℂ) = _
     rw [mul_one, circle_exp_add_sign_pi]
 
 private lemma semiArc_mem_curve {n : ℕ} (C : AntipodalCrosscut n) (i : Fin n) (b : Bool)
-    (t : I) : semiArc C i b t ∈ C.curve := (C.param _).2
+    (t : I) : semiArc C i b t ∈ C.curve := (C.param _).property
 
 private lemma semiArc_injective {n : ℕ} (C : AntipodalCrosscut n) (i : Fin n) (b : Bool) :
     Function.Injective (semiArc C i b) := by
@@ -98,11 +100,15 @@ private lemma semiArc_injective {n : ℕ} (C : AntipodalCrosscut n) (i : Fin n) 
     mul_right_cancel₀ Real.pi_ne_zero (by linarith)
   have hm0 : m = 0 := by
     cases b <;> simp only [signOf, Bool.false_eq_true, ↓reduceIte, one_mul, neg_one_mul] at hdiff
-    · have h1 : (-1 : ℤ) < m := by exact_mod_cast (by linarith [t₁.2.2, t₂.2.1] : (-1 : ℝ) < m)
-      have h2 : m < 1 := by exact_mod_cast (by linarith [t₁.2.1, t₂.2.2] : (m : ℝ) < 1)
+    · have h1 : (-1 : ℤ) < m := by
+        exact_mod_cast (by linarith [t₁.property.2, t₂.property.1] : (-1 : ℝ) < m)
+      have h2 : m < 1 := by
+          exact_mod_cast (by linarith [t₁.property.1, t₂.property.2] : (m : ℝ) < 1)
       omega
-    · have h1 : (-1 : ℤ) < m := by exact_mod_cast (by linarith [t₁.2.1, t₂.2.2] : (-1 : ℝ) < m)
-      have h2 : m < 1 := by exact_mod_cast (by linarith [t₁.2.2, t₂.2.1] : (m : ℝ) < 1)
+    · have h1 : (-1 : ℤ) < m := by
+        exact_mod_cast (by linarith [t₁.property.1, t₂.property.2] : (-1 : ℝ) < m)
+      have h2 : m < 1 := by
+          exact_mod_cast (by linarith [t₁.property.2, t₂.property.1] : (m : ℝ) < 1)
       omega
   subst hm0
   simp only [Int.cast_zero, mul_zero] at hdiff
@@ -120,14 +126,17 @@ private lemma range_semiArc_inter_opp {n : ℕ} (C : AntipodalCrosscut n) (i : F
     obtain ⟨m, hm⟩ := Circle.exp_eq_exp.mp (C.param.injective (Subtype.ext ht₂.symm))
     simp only [signOf, ↓reduceIte, Bool.false_eq_true, one_mul, neg_one_mul] at hm
     have hsum : (t₁ : ℝ) + t₂ = 2 * (m : ℝ) := mul_right_cancel₀ Real.pi_ne_zero (by linarith)
-    have hlo : (0 : ℤ) ≤ m := by exact_mod_cast (by linarith [t₁.2.1, t₂.2.1] : (0 : ℝ) ≤ m)
-    have hhi : m ≤ 1 := by exact_mod_cast (by linarith [t₁.2.2, t₂.2.2] : (m : ℝ) ≤ 1)
+    have hlo : (0 : ℤ) ≤ m := by
+        exact_mod_cast (by linarith [t₁.property.1, t₂.property.1] : (0 : ℝ) ≤ m)
+    have hhi : m ≤ 1 := by exact_mod_cast (by linarith [t₁.property.2, t₂.property.2] : (m : ℝ) ≤ 1)
     rcases (show m = 0 ∨ m = 1 by omega) with rfl | rfl
     · simp only [Int.cast_zero, mul_zero] at hsum
-      have ht₁ : t₁ = 0 := Subtype.ext (show (t₁ : ℝ) = 0 by linarith [t₁.2.1, t₂.2.1])
+      have ht₁ : t₁ = 0 :=
+          Subtype.ext (show (t₁ : ℝ) = 0 by linarith [t₁.property.1, t₂.property.1])
       exact Or.inl (by rw [ht₁, (semiArc C i true).source])
     · simp only [Int.cast_one, mul_one] at hsum
-      have ht₁ : t₁ = 1 := Subtype.ext (show (t₁ : ℝ) = 1 by linarith [t₁.2.2, t₂.2.2])
+      have ht₁ : t₁ = 1 :=
+          Subtype.ext (show (t₁ : ℝ) = 1 by linarith [t₁.property.2, t₂.property.2])
       exact Or.inr (by rw [ht₁, (semiArc C i true).target])
   · rintro (rfl | rfl)
     · exact ⟨⟨0, (semiArc C i true).source⟩, ⟨0, (semiArc C i false).source⟩⟩
@@ -253,11 +262,11 @@ private lemma endpoints_mem_closure_Ioo_I {a b : I} (hab : a < b) :
     ⟨min ((b : ℝ) - a) ε / 2, half_pos (lt_min (sub_pos.mpr hab') hε),
       by linarith [min_le_left ((b : ℝ) - a) ε], by linarith [min_le_right ((b : ℝ) - a) ε]⟩
   constructor <;> rw [Metric.mem_closure_iff] <;> intro ε hε <;> obtain ⟨δ, h0, h1, h2⟩ := hδ ε hε
-  · refine ⟨⟨(a : ℝ) + δ, by linarith [a.2.1], by linarith [b.2.2]⟩,
+  · refine ⟨⟨(a : ℝ) + δ, by linarith [a.property.1], by linarith [b.property.2]⟩,
       ⟨Subtype.mk_lt_mk.mpr (by linarith), Subtype.mk_lt_mk.mpr (by linarith)⟩, ?_⟩
     change |(a : ℝ) - ((a : ℝ) + δ)| < ε
     rw [show (a : ℝ) - ((a : ℝ) + δ) = -δ by ring, abs_neg, abs_of_pos h0]; exact h2
-  · refine ⟨⟨(b : ℝ) - δ, by linarith [a.2.1], by linarith [b.2.2]⟩,
+  · refine ⟨⟨(b : ℝ) - δ, by linarith [a.property.1], by linarith [b.property.2]⟩,
       ⟨Subtype.mk_lt_mk.mpr (by linarith), Subtype.mk_lt_mk.mpr (by linarith)⟩, ?_⟩
     change |(b : ℝ) - ((b : ℝ) - δ)| < ε
     rw [show (b : ℝ) - ((b : ℝ) - δ) = δ by ring, abs_of_pos h0]; exact h2
@@ -1082,7 +1091,7 @@ private lemma exists_wiringDiagram_sorted {n : ℕ} (C : AntipodalCrosscut n)
       (∀ (k : Fin n) {t₁ t₂ : Fin W.numEvents}, t₁ < t₂ → W.inEvent t₁ k → W.inEvent t₂ k →
         ∀ {s₁ s₂ : I}, C.arc k s₁ = evtVert t₁ → C.arc k s₂ = evtVert t₂ → s₁ < s₂) ∧
       (∀ (v : C.VertexIndex) (a : Fin (n + 1)),
-        C.MemVertex v a ↔ (W.vertexEquiv (eV v)).1 ∈ (W.lineEquiv a).1) := by
+        C.MemVertex v a ↔ (W.vertexEquiv (eV v)).val ∈ (W.lineEquiv a).val) := by
   classical
   obtain ⟨leftIdx, rightIdx, rightIdx_lt, lt_idx, evtVert, hevt_mem, hevt_inj, hevt_iff,
     hevt_param⟩ :=
@@ -1117,9 +1126,9 @@ private lemma exists_wiringDiagram_sorted {n : ℕ} (C : AntipodalCrosscut n)
   let eAff : ↥C.affineVertices ≃ Fin (Vaff C).card :=
     (Equiv.subtypeEquivRight fun z ↦ (mem_Vaff_iff C).symm).trans
       (Equiv.ofBijective evtFun hevt_bij).symm
-  have hevt_eAff : ∀ z : ↥C.affineVertices, evtVert (eAff z) = z.1 := fun z ↦
+  have hevt_eAff : ∀ z : ↥C.affineVertices, evtVert (eAff z) = z.val := fun z ↦
     congrArg Subtype.val ((Equiv.ofBijective evtFun hevt_bij).apply_symm_apply
-      ⟨z.1, (mem_Vaff_iff C).mpr z.2⟩)
+      ⟨z.val, (mem_Vaff_iff C).mpr z.property⟩)
   let W : WiringDiagram n :=
     { two_le := C.two_le, slope := slope, slope_antitone := hslope_anti,
       numEvents := (Vaff C).card, pos_numEvents := Finset.Nonempty.card_pos (Vaff_nonempty C),
@@ -1137,16 +1146,16 @@ private lemma exists_wiringDiagram_sorted {n : ℕ} (C : AntipodalCrosscut n)
           fun t ⟨hi, hj⟩ ↦ hevt_inj <| (hevt_eAff z₀).symm ▸
             crossPt_eq_of_mem C hang ((hevt_iff' t i).mpr hi) ((hevt_iff' t j).mpr hj)⟩ }
   let eSlopeFun : ↥(Set.range C.angle) → ↥(Set.range W.slope) :=
-    fun θ ↦ ⟨W.slope θ.2.choose, θ.2.choose, rfl⟩
+    fun θ ↦ ⟨W.slope θ.property.choose, θ.property.choose, rfl⟩
   have heSlope_apply : ∀ (θ : ↥(Set.range C.angle)) (i : Fin n),
-      C.angle i = θ.1 → (eSlopeFun θ).1 = W.slope i :=
-    fun θ i hi ↦ (hslope_eq_iff θ.2.choose i).mpr (θ.2.choose_spec.trans hi.symm)
+      C.angle i = θ.val → (eSlopeFun θ).val = W.slope i :=
+    fun θ i hi ↦ (hslope_eq_iff θ.property.choose i).mpr (θ.property.choose_spec.trans hi.symm)
   let eSlope : ↥(Set.range C.angle) ≃ ↥(Set.range W.slope) :=
     Equiv.ofBijective eSlopeFun
       ⟨fun θ₁ θ₂ h ↦ Subtype.ext <| by
-          rw [← θ₁.2.choose_spec, ← θ₂.2.choose_spec,
+          rw [← θ₁.property.choose_spec, ← θ₂.property.choose_spec,
             (hslope_eq_iff _ _).mp (congrArg Subtype.val h)],
-       fun s ↦ let ⟨i, hi⟩ := s.2
+       fun s ↦ let ⟨i, hi⟩ := s.property
          ⟨⟨C.angle i, i, rfl⟩, Subtype.ext ((heSlope_apply ⟨C.angle i, i, rfl⟩ i rfl).trans hi)⟩⟩
   let eV : C.VertexIndex ≃ W.VertexIndex := eAff.sumCongr eSlope
   refine ⟨W, eV, evtVert, fun t ↦ (mem_Vaff_iff C).mp (hevt_mem' t), hevt_inj,
@@ -1177,7 +1186,7 @@ private lemma exists_wiringDiagram_sorted {n : ℕ} (C : AntipodalCrosscut n)
       rintro (hlast | ⟨j, hj, hsl⟩)
       · exact False.elim ((Fin.castSucc_lt_last i).ne hlast)
       · rw [Fin.castSucc_injective n hj]
-        exact ((hslope_eq_iff j θ.2.choose).mp hsl).trans θ.2.choose_spec
+        exact ((hslope_eq_iff j θ.property.choose).mp hsl).trans θ.property.choose_spec
 
 /-- Every planar antipodal crosscut system `C : AntipodalCrosscut n` admits an ordered
 wiring-diagram sweep witness `C.SweepWitness`. -/
@@ -1213,7 +1222,7 @@ incidence-isomorphic projective wiring diagram `W : WiringDiagram n`. -/
 theorem AntipodalCrosscut.exists_wiringDiagram {n : ℕ} (C : AntipodalCrosscut n) :
     ∃ (W : WiringDiagram n) (eL : Fin (n + 1) ≃ Fin (n + 1)) (eV : C.VertexIndex ≃ W.VertexIndex),
       ∀ (v : C.VertexIndex) (a : Fin (n + 1)),
-        C.MemVertex v a ↔ (W.vertexEquiv (eV v)).1 ∈ (W.lineEquiv (eL a)).1 := by
+        C.MemVertex v a ↔ (W.vertexEquiv (eV v)).val ∈ (W.lineEquiv (eL a)).val := by
   obtain ⟨eSort, hsort⟩ := exists_sortEquiv C
   let C' : AntipodalCrosscut n := reindex C eSort
   obtain ⟨W, eV', -, -, -, -, -, -, -, -, hinc'⟩ := exists_wiringDiagram_sorted C' hsort
@@ -1243,17 +1252,17 @@ theorem AntipodalCrosscut.exists_wiringDiagram {n : ℕ} (C : AntipodalCrosscut 
   refine ⟨W, eL, eV0.trans eV', fun v a ↦ ?_⟩
   rw [Equiv.trans_apply, ← hinc' (eV0 v) (eL a)]
   rcases v with z | θ
-  · rw [show eV0 (.inl z) = .inl ⟨z.1, hAff_eq ▸ z.2⟩ from rfl]
+  · rw [show eV0 (.inl z) = .inl ⟨z.val, hAff_eq ▸ z.property⟩ from rfl]
     refine Fin.lastCases (by simp [eL, eLFun]) (fun i ↦ ?_) a
     rw [show eL i.castSucc = (eSort.symm i).castSucc by simp [eL, eLFun],
       AntipodalCrosscut.memVertex_inl_castSucc,
       AntipodalCrosscut.memVertex_inl_castSucc, harc_symm i]
-  · rw [show eV0 (.inr θ) = .inr ⟨θ.1, hRange_eq ▸ θ.2⟩ from rfl]
+  · rw [show eV0 (.inr θ) = .inr ⟨θ.val, hRange_eq ▸ θ.property⟩ from rfl]
     refine Fin.lastCases (by simp [eL, eLFun]) (fun i ↦ ?_) a
     rw [show eL i.castSucc = (eSort.symm i).castSucc by simp [eL, eLFun],
       AntipodalCrosscut.memVertex_inr_castSucc,
       AntipodalCrosscut.memVertex_inr_castSucc]
-    change C.angle i = θ.1 ↔ C.angle (eSort (eSort.symm i)) = θ.1
+    change C.angle i = θ.val ↔ C.angle (eSort (eSort.symm i)) = θ.val
     rw [eSort.apply_symm_apply]
 
 /-- Every finite non-pencil topological line arrangement in $\mathbb{P}_{\mathbb{R}}(\mathbb{R}^3)$

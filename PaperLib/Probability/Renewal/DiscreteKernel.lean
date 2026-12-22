@@ -171,16 +171,16 @@ private lemma isProbWeightSeq_toReal_pmf (p : PMF ℕ) :
 `ENNReal.ofReal` and `ENNReal.toReal`. -/
 noncomputable def probWeightSeqEquivPMF :
     {q : ℕ → ℝ // IsProbWeightSeq q} ≃ PMF ℕ where
-  toFun q := ⟨fun n ↦ ENNReal.ofReal (q.1 n), hasSum_ofReal_of_isProbWeightSeq q.2⟩
+  toFun q := ⟨fun n ↦ ENNReal.ofReal (q.val n), hasSum_ofReal_of_isProbWeightSeq q.property⟩
   invFun p := ⟨fun n ↦ (p n).toReal, isProbWeightSeq_toReal_pmf p⟩
   left_inv q := Subtype.ext <| funext fun n ↦
-    ENNReal.toReal_ofReal (q.2.isSubProbWeightSeq.nonneg n)
+    ENNReal.toReal_ofReal (q.property.isSubProbWeightSeq.nonneg n)
   right_inv p := PMF.ext fun n ↦ ENNReal.ofReal_toReal (p.apply_ne_top n)
 
 /-- Forward evaluation of `ProbabilityTheory.probWeightSeqEquivPMF`. -/
 @[simp, grind =] lemma probWeightSeqEquivPMF_apply
     (q : {q : ℕ → ℝ // IsProbWeightSeq q}) (n : ℕ) :
-    probWeightSeqEquivPMF q n = ENNReal.ofReal (q.1 n) := (rfl)
+    probWeightSeqEquivPMF q n = ENNReal.ofReal (q.val n) := (rfl)
 
 /-- Inverse evaluation of `ProbabilityTheory.probWeightSeqEquivPMF`. -/
 @[simp, grind =] lemma probWeightSeqEquivPMF_symm_apply (p : PMF ℕ) (n : ℕ) :
@@ -191,26 +191,26 @@ noncomputable def probWeightSeqEquivPMF :
 vanishing at $0$, given pointwise by `ENNReal.ofReal` and `ENNReal.toReal`. -/
 noncomputable def properDiscreteRenewalKernelEquivPMF :
     {p : ℕ → ℝ // IsProperDiscreteRenewalKernel p} ≃ {q : PMF ℕ // q 0 = 0} where
-  toFun p := ⟨probWeightSeqEquivPMF ⟨p.1, p.2.isProbWeightSeq⟩, by
-    rw [probWeightSeqEquivPMF_apply, p.2.zero_eq, ENNReal.ofReal_zero]⟩
-  invFun q := ⟨(probWeightSeqEquivPMF.symm q.1).1,
+  toFun p := ⟨probWeightSeqEquivPMF ⟨p.val, p.property.isProbWeightSeq⟩, by
+    rw [probWeightSeqEquivPMF_apply, p.property.zero_eq, ENNReal.ofReal_zero]⟩
+  invFun q := ⟨(probWeightSeqEquivPMF.symm q.val).val,
     isProperDiscreteRenewalKernel_iff_isProbWeightSeq.mpr
-      ⟨by rw [probWeightSeqEquivPMF_symm_apply, q.2, ENNReal.toReal_zero],
-        (probWeightSeqEquivPMF.symm q.1).2⟩⟩
+      ⟨by rw [probWeightSeqEquivPMF_symm_apply, q.property, ENNReal.toReal_zero],
+        (probWeightSeqEquivPMF.symm q.val).property⟩⟩
   left_inv p := Subtype.ext <|
     congrArg (Subtype.val (p := IsProbWeightSeq))
-      (probWeightSeqEquivPMF.symm_apply_apply ⟨p.1, p.2.isProbWeightSeq⟩)
-  right_inv q := Subtype.ext <| probWeightSeqEquivPMF.apply_symm_apply q.1
+      (probWeightSeqEquivPMF.symm_apply_apply ⟨p.val, p.property.isProbWeightSeq⟩)
+  right_inv q := Subtype.ext <| probWeightSeqEquivPMF.apply_symm_apply q.val
 
 /-- Forward evaluation of `ProbabilityTheory.properDiscreteRenewalKernelEquivPMF`. -/
 @[simp, grind =] lemma properDiscreteRenewalKernelEquivPMF_apply
     (p : {p : ℕ → ℝ // IsProperDiscreteRenewalKernel p}) (n : ℕ) :
-    (properDiscreteRenewalKernelEquivPMF p : PMF ℕ) n = ENNReal.ofReal (p.1 n) := (rfl)
+    (properDiscreteRenewalKernelEquivPMF p : PMF ℕ) n = ENNReal.ofReal (p.val n) := (rfl)
 
 /-- Inverse evaluation of `ProbabilityTheory.properDiscreteRenewalKernelEquivPMF`. -/
 @[simp, grind =] lemma properDiscreteRenewalKernelEquivPMF_symm_apply
     (q : {q : PMF ℕ // q 0 = 0}) (n : ℕ) :
-    (properDiscreteRenewalKernelEquivPMF.symm q : ℕ → ℝ) n = (q.1 n).toReal := (rfl)
+    (properDiscreteRenewalKernelEquivPMF.symm q : ℕ → ℝ) n = (q.val n).toReal := (rfl)
 
 /-- The $k$-fold discrete renewal convolution $p^{*k}(N)$ of $p : \mathbb{N} \to \mathbb{R}$,
 defined recursively by $p^{*0}(N) = \mathbf{1}_{\{N = 0\}}$ and

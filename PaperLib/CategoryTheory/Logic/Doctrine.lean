@@ -56,6 +56,11 @@ exposing canonical operations, complete `@[simp]` APIs, and bridges to `Semilatt
   `CategoryTheory.Doctrine.Hom.IsExistential`, `CategoryTheory.Doctrine.Hom.IsUniversal`:
   structure-preserving doctrine morphisms closed under identity and composition.
 - `CategoryTheory.Hyperdoctrine.toDoctrine`: forgetful bridge from Lawvere hyperdoctrines.
+
+## References
+
+* Francesca Guffanti, *Rich doctrines and Henkin's Theorem*, arXiv:2310.08374 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

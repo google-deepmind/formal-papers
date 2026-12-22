@@ -52,6 +52,12 @@ and uniform fixed-cardinality subset intersections:
   `ProbabilityTheory.integral_rpow_card_inter_le_exp`.
 * `ProbabilityTheory.exists_multinomialMeasure_neg_cov`,
   `ProbabilityTheory.exists_not_integral_prod_le_multinomialMeasure`.
+
+## References
+
+* Rong Jiang, Cong Ma, *The Adaptivity Barrier in Batched Nonparametric Bandits: Sharp
+  Characterization of the Price of Unknown Margin*, arXiv:2511.03708 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -90,23 +96,23 @@ theorem IsNegAssociated.integral_prod_le_prod_integral {P : Measure Ω} [IsProba
     have ht_mem : ∀ u ⊆ t, MemLp (fun ω ↦ ∏ i ∈ u, f i (X i ω)) 2 P :=
       fun u hu ↦ hf_mem u (hu.trans ht_sub)
     let pt : ({a} : Finset ι) := ⟨a, Finset.mem_singleton_self a⟩
-    let F : ((i : ({a} : Finset ι)) → α i.1) → ℝ := fun x ↦ f a (x pt)
-    let G : ((j : t) → α j.1) → ℝ := fun y ↦ ∏ j : t, f j.1 (y j)
-    have hFa : (fun ω ↦ F (fun i ↦ X i.1 ω)) = fun ω ↦ f a (X a ω) := rfl
-    have hGt : (fun ω ↦ G (fun j ↦ X j.1 ω)) = fun ω ↦ ∏ i ∈ t, f i (X i ω) := by
+    let F : ((i : ({a} : Finset ι)) → α i.val) → ℝ := fun x ↦ f a (x pt)
+    let G : ((j : t) → α j.val) → ℝ := fun y ↦ ∏ j : t, f j.val (y j)
+    have hFa : (fun ω ↦ F (fun i ↦ X i.val ω)) = fun ω ↦ f a (X a ω) := rfl
+    have hGt : (fun ω ↦ G (fun j ↦ X j.val ω)) = fun ω ↦ ∏ i ∈ t, f i (X i ω) := by
       ext ω; exact Finset.prod_attach t fun i ↦ f i (X i ω)
-    have hF2 : MemLp (fun ω ↦ F (fun i ↦ X i.1 ω)) 2 P := by
+    have hF2 : MemLp (fun ω ↦ F (fun i ↦ X i.val ω)) 2 P := by
       simpa [hFa] using hf_mem {a} (Finset.singleton_subset_iff.mpr ha_mem)
-    have hG2 : MemLp (fun ω ↦ G (fun j ↦ X j.1 ω)) 2 P := by
+    have hG2 : MemLp (fun ω ↦ G (fun j ↦ X j.val ω)) 2 P := by
       simpa [hGt] using hf_mem t ht_sub
     have hF_mono : Monotone F := fun _ _ hxy ↦ hf_mono a ha_mem (hxy pt)
     have hG_mono : Monotone G := fun x _ hxy ↦
-      Finset.prod_le_prod₀ (fun j _ ↦ ht_nn j.1 j.2 (x j))
-        (fun j _ ↦ ht_mono j.1 j.2 (hxy j))
+      Finset.prod_le_prod₀ (fun j _ ↦ ht_nn j.val j.property (x j))
+        (fun j _ ↦ ht_mono j.val j.property (hxy j))
     have hF_meas : Measurable F := (hf_meas a ha_mem).comp (measurable_pi_apply pt)
     have hG_meas : Measurable G :=
       Finset.measurable_prod Finset.univ fun j _ ↦
-        (ht_meas j.1 j.2).comp (measurable_pi_apply j)
+        (ht_meas j.val j.property).comp (measurable_pi_apply j)
     have hcov := hX.covariance_comp_disjoint_nonpos (Finset.disjoint_singleton_left.mpr hat)
       hF_mono hG_mono hF_meas hG_meas hF2 hG2
     rw [covariance_eq_sub hF2 hG2, hFa, hGt] at hcov
@@ -189,8 +195,8 @@ theorem isNegAssociated_multinomialMeasure_one {ι : Type*} [Fintype ι]
   have : IsProbabilityMeasure μ := isProbabilityMeasure_multinomialMeasure 1 p
   rw [isNegAssociated_iff]
   intro A B hAB f g hf hg _ _ hf2 hg2
-  let F : (ι → ℕ) → ℝ := fun k ↦ f fun i ↦ k i.1
-  let G : (ι → ℕ) → ℝ := fun k ↦ g fun j ↦ k j.1
+  let F : (ι → ℕ) → ℝ := fun k ↦ f fun i ↦ k i.val
+  let G : (ι → ℕ) → ℝ := fun k ↦ g fun j ↦ k j.val
   have hae_sum : ∀ᵐ k ∂μ, ∑ i, k i = 1 := by
     rw [ae_iff]
     have hm : MeasurableSet ({k : ι → ℕ | ∑ i, k i = 1} : Set (ι → ℕ)) :=
@@ -201,7 +207,7 @@ theorem isNegAssociated_multinomialMeasure_one {ι : Type*} [Fintype ι]
   have hae_zero : ∀ᵐ k ∂μ, (F k - F 0) * (G k - G 0) = 0 := by
     filter_upwards [hae_sum] with k hk
     by_cases hA : ∀ i ∈ A, k i = 0
-    · have hkA : (fun i : A ↦ k i.1) = 0 := funext fun i ↦ hA i.1 i.2
+    · have hkA : (fun i : A ↦ k i.val) = 0 := funext fun i ↦ hA i.val i.property
       have hFk : F k = F 0 := by dsimp [F]; rw [hkA]; rfl
       rw [hFk, sub_self, zero_mul]
     · push Not at hA
@@ -215,7 +221,7 @@ theorem isNegAssociated_multinomialMeasure_one {ι : Type*} [Fintype ι]
           exact Finset.sum_le_sum_of_subset (Finset.subset_univ _)
         have hge : 2 ≤ k i + k j := by omega
         omega
-      have hkB : (fun j : B ↦ k j.1) = 0 := funext fun j ↦ hB j.1 j.2
+      have hkB : (fun j : B ↦ k j.val) = 0 := funext fun j ↦ hB j.val j.property
       have hGk : G k = G 0 := by dsimp [G]; rw [hkB]; rfl
       rw [hGk, sub_self, mul_zero]
   have hint0 : ∫ k, (F k - F 0) * (G k - G 0) ∂μ = 0 := by
@@ -223,10 +229,10 @@ theorem isNegAssociated_multinomialMeasure_one {ι : Type*} [Fintype ι]
   have hid := integral_mul_sub_eq_covariance_add hf2 hg2 (0 : ι → ℕ)
   rw [hint0] at hid
   have hF_le : F 0 ≤ ∫ k, F k ∂μ := by
-    have hpt : ∀ k : ι → ℕ, F 0 ≤ F k := fun k ↦ hf fun i ↦ Nat.zero_le (k i.1)
+    have hpt : ∀ k : ι → ℕ, F 0 ≤ F k := fun k ↦ hf fun i ↦ Nat.zero_le (k i.val)
     simpa using integral_mono (integrable_const (F 0)) (hf2.integrable one_le_two) hpt
   have hG_le : G 0 ≤ ∫ k, G k ∂μ := by
-    have hpt : ∀ k : ι → ℕ, G 0 ≤ G k := fun k ↦ hg fun j ↦ Nat.zero_le (k j.1)
+    have hpt : ∀ k : ι → ℕ, G 0 ≤ G k := fun k ↦ hg fun j ↦ Nat.zero_le (k j.val)
     simpa using integral_mono (integrable_const (G 0)) (hg2.integrable one_le_two) hpt
   have hprod : 0 ≤ (∫ k, F k ∂μ - F 0) * (∫ k, G k ∂μ - G 0) :=
     mul_nonneg (sub_nonneg.mpr hF_le) (sub_nonneg.mpr hG_le)
@@ -307,7 +313,7 @@ theorem isProbabilityMeasure_uniformPowersetCardMeasure {z s : ℕ} (hs : s ≤ 
 theorem integrable_uniformPowersetCardMeasure {E : Type*} [SeminormedAddGroup E]
     (z s : ℕ) (f : Finset (Fin z) → E) :
     Integrable f (uniformPowersetCardMeasure z s) :=
-  Finset.integrable_uniformOn_finset _ f
+  Set.integrable_uniformOn _ f
 
 /-- Integration against `uniformPowersetCardMeasure z s` is the normalized sum over all
 `s`-element subsets of `Fin z`. -/
@@ -326,7 +332,7 @@ theorem hasLaw_card_inter_uniformPowersetCardMeasure_of_card {z s k : ℕ}
     {S : Finset (Fin z)} (hS : S.card = s) :
     HasLaw (fun S' ↦ (S ∩ S').card) (hypergeometricMeasure z s k)
       (uniformPowersetCardMeasure z k) := by
-  refine ⟨Finset.aemeasurable_uniformOn_finset _ _, ?_⟩
+  refine ⟨Set.aemeasurable_uniformOn _ _, ?_⟩
   have hmap := Finset.map_card_inter_uniformOn_powersetCard (Finset.univ : Finset (Fin z)) S k
   simp only [Finset.card_univ, Fintype.card_fin, Finset.univ_inter, hS] at hmap
   rw [uniformPowersetCardMeasure_def, ← hmap]

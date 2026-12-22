@@ -46,6 +46,12 @@ Burkholder–Davis–Gundy inequalities for $p \ge 2$:
   `MeasureTheory.eLpNorm_squareFunction_le_burkholder`,
   `MeasureTheory.eLpNorm_sum_le_burkholder_squareFunction`.
 * `MeasureTheory.exists_nontrivial_sharp_burkholder_witness`.
+
+## References
+
+* Konstantinos Konstantos, Pavlos Motakis, *Orthogonal factors of operators on the Rosenthal
+  X_{p,w} spaces and the Bourgain-Rosenthal-Schechtman R_ω^p space*, arXiv:2401.09583 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,7 +148,8 @@ private lemma integral_burkholderLpBellman_step {Ω : Type*} {m0 : MeasurableSpa
     set C := 2 * (burkholderAlpha p * p * (burkholderPStar p - 1))
     have hpow_lp : MemLp (fun ω ↦ (|X ω| + |Y ω|) ^ (p - 1))
         (ENNReal.ofReal (p / (p - 1))) μ := by
-      have h := (hX_lp.abs.add hY_lp.abs).norm_rpow_div (ENNReal.ofReal (p - 1))
+      have h := (hX_lp.abs.add hY_lp.abs).norm_rpow_div (q := ENNReal.ofReal (p - 1))
+        (Or.inl (ENNReal.ofReal_pos.mpr hp0).ne') ENNReal.ofReal_ne_top
       rw [ENNReal.toReal_ofReal hpm1.le, ← ENNReal.ofReal_div_of_pos hpm1] at h
       have heq : (fun ω ↦ ‖(|X| + |Y|) ω‖ ^ (p - 1)) = fun ω ↦ (|X ω| + |Y ω|) ^ (p - 1) := by
         ext ω; simp only [Pi.add_apply, Pi.abs_apply, Real.norm_eq_abs,
@@ -644,15 +651,15 @@ theorem memLp_squareFunction_of_memLp {Ω : Type*} {m0 : MeasurableSpace Ω}
 private lemma integrable_rademacher_expect {Ω : Type*} {m0 : MeasurableSpace Ω}
     {μ : Measure Ω} {p : ℝ} (hp : 0 < p) {N : ℕ} {d : ℕ → Ω → ℝ}
     (hd_lp : ∀ k < N, MemLp (d k) (ENNReal.ofReal p) μ) :
-    (∀ ε : Fin N → ℤˣ, Integrable (fun ω ↦ |∑ k : Fin N, ε k • d k.1 ω| ^ p) μ) ∧
-    Integrable (fun ω ↦ 𝔼 ε : Fin N → ℤˣ, |∑ k : Fin N, ε k • d k.1 ω| ^ p) μ ∧
-    (𝔼 ε : Fin N → ℤˣ, ∫ ω, |∑ k : Fin N, ε k • d k.1 ω| ^ p ∂μ) =
-      ∫ ω, (𝔼 ε : Fin N → ℤˣ, |∑ k : Fin N, ε k • d k.1 ω| ^ p) ∂μ := by
-  have hint : ∀ ε : Fin N → ℤˣ, Integrable (fun ω ↦ |∑ k : Fin N, ε k • d k.1 ω| ^ p) μ :=
+    (∀ ε : Fin N → ℤˣ, Integrable (fun ω ↦ |∑ k : Fin N, ε k • d k.val ω| ^ p) μ) ∧
+    Integrable (fun ω ↦ 𝔼 ε : Fin N → ℤˣ, |∑ k : Fin N, ε k • d k.val ω| ^ p) μ ∧
+    (𝔼 ε : Fin N → ℤˣ, ∫ ω, |∑ k : Fin N, ε k • d k.val ω| ^ p ∂μ) =
+      ∫ ω, (𝔼 ε : Fin N → ℤˣ, |∑ k : Fin N, ε k • d k.val ω| ^ p) ∂μ := by
+  have hint : ∀ ε : Fin N → ℤˣ, Integrable (fun ω ↦ |∑ k : Fin N, ε k • d k.val ω| ^ p) μ :=
     fun ε ↦ integrable_rpow_of_memLp hp <| memLp_finsetSum Finset.univ fun k _ ↦ by
-      have heq : (fun ω ↦ ε k • d k.1 ω) = fun ω ↦ ((ε k : ℤ) : ℝ) * d k.1 ω := by
+      have heq : (fun ω ↦ ε k • d k.val ω) = fun ω ↦ ((ε k : ℤ) : ℝ) * d k.val ω := by
         ext ω; simp [Units.smul_def, zsmul_eq_mul]
-      rw [heq]; exact (hd_lp k.1 k.2).const_mul _
+      rw [heq]; exact (hd_lp k.val k.isLt).const_mul _
   refine ⟨hint, ?_, ?_⟩
   · simp only [Fintype.expect_eq_sum_div_card]
     exact (integrable_finsetSum Finset.univ fun ε _ ↦ hint ε).div_const _
@@ -677,7 +684,7 @@ theorem eLpNorm_squareFunction_le_burkholder {Ω : Type*} {m0 : MeasurableSpace 
   obtain ⟨_, hint_exp, hswap⟩ := integrable_rademacher_expect hp0 hd_lp
   refine eLpNorm_le_of_integral_abs_rpow_le hp0 (by linarith) hS_lp hM_lp ?_
   have hsign_bound : ∀ ε : Fin N → ℤˣ,
-      ∫ ω, |∑ k : Fin N, ε k • d k.1 ω| ^ p ∂μ ≤
+      ∫ ω, |∑ k : Fin N, ε k • d k.val ω| ^ p ∂μ ≤
         (p - 1) ^ p * ∫ ω, |∑ k ∈ Finset.range N, d k ω| ^ p ∂μ := fun ε ↦ by
     set v : ℕ → ℝ := fun k ↦ if h : k < N then ((ε ⟨k, h⟩ : ℤ) : ℝ) else 0
     have hburk := integral_abs_sum_mul_rpow_le_burkholder hp1 zero_le_one hd_meas hd_lp hd_diff
@@ -685,18 +692,19 @@ theorem eLpNorm_squareFunction_le_burkholder {Ω : Type*} {m0 : MeasurableSpace 
         dsimp [v]; rw [dite_eq_left hk]
         rcases Int.units_eq_one_or (ε ⟨k, hk⟩) with h | h <;> simp [h]
     rw [burkholderPStar_eq_self_of_two_le hp, mul_one] at hburk
-    have hsum_eq : ∀ ω, ∑ k : Fin N, ε k • d k.1 ω = ∑ k ∈ Finset.range N, v k * d k ω := fun ω ↦ by
+    have hsum_eq : ∀ ω, ∑ k : Fin N, ε k • d k.val ω = ∑ k ∈ Finset.range N, v k * d k ω :=
+      fun ω ↦ by
       rw [← Fin.sum_univ_eq_sum_range]
-      exact Finset.sum_congr rfl fun k _ ↦ by simp [v, k.2, Units.smul_def, zsmul_eq_mul]
+      exact Finset.sum_congr rfl fun k _ ↦ by simp [v, k.isLt, Units.smul_def, zsmul_eq_mul]
     simpa only [hsum_eq] using hburk
-  have havg : ∫ ω, (𝔼 ε : Fin N → ℤˣ, |∑ k : Fin N, ε k • d k.1 ω| ^ p) ∂μ ≤
+  have havg : ∫ ω, (𝔼 ε : Fin N → ℤˣ, |∑ k : Fin N, ε k • d k.val ω| ^ p) ∂μ ≤
       (p - 1) ^ p * ∫ ω, |∑ k ∈ Finset.range N, d k ω| ^ p ∂μ := by
     rw [← hswap]
     exact (Finset.expect_le_expect fun ε _ ↦ hsign_bound ε).trans_eq
       (Finset.expect_const univ_nonempty _)
   have hpt : ∀ ω, |((∑ k ∈ Finset.range N, d k ω ^ 2) ^ (1 / 2 : ℝ))| ^ p ≤
-      𝔼 ε : Fin N → ℤˣ, |∑ k : Fin N, ε k • d k.1 ω| ^ p := fun ω ↦ by
-    set a : Fin N → ℝ := fun k ↦ d k.1 ω
+      𝔼 ε : Fin N → ℤˣ, |∑ k : Fin N, ε k • d k.val ω| ^ p := fun ω ↦ by
+    set a : Fin N → ℝ := fun k ↦ d k.val ω
     have hnn : 0 ≤ ∑ k ∈ Finset.range N, d k ω ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     rw [abs_of_nonneg (Real.rpow_nonneg hnn _)]
     have hR2 : (∑ k ∈ Finset.range N, d k ω ^ 2) ^ (1 / 2 : ℝ) =
@@ -734,7 +742,7 @@ theorem eLpNorm_sum_le_burkholder_squareFunction {Ω : Type*} {m0 : MeasurableSp
   refine eLpNorm_le_of_integral_abs_rpow_le hp0 (by nlinarith) hM_lp hS_lp ?_
   have hsign_bound : ∀ ε : Fin N → ℤˣ,
       ∫ ω, |∑ k ∈ Finset.range N, d k ω| ^ p ∂μ ≤
-        (p - 1) ^ p * ∫ ω, |∑ k : Fin N, ε k • d k.1 ω| ^ p ∂μ := fun ε ↦ by
+        (p - 1) ^ p * ∫ ω, |∑ k : Fin N, ε k • d k.val ω| ^ p ∂μ := fun ε ↦ by
     set v : ℕ → ℝ := fun k ↦ if h : k < N then ((ε ⟨k, h⟩ : ℤ) : ℝ) else 0
     set d' : ℕ → Ω → ℝ := fun k ω ↦ v k * d k ω
     have hv_sq : ∀ k < N, v k * v k = 1 := fun k hk ↦ by
@@ -754,25 +762,25 @@ theorem eLpNorm_sum_le_burkholder_squareFunction {Ω : Type*} {m0 : MeasurableSp
     have hlhs : ∀ ω, ∑ k ∈ Finset.range N, v k * (v k * d k ω) = ∑ k ∈ Finset.range N, d k ω :=
       fun ω ↦ Finset.sum_congr rfl fun k hk ↦ by
         rw [← mul_assoc, hv_sq k (mem_range.mp hk), one_mul]
-    have hrhs : ∀ ω, ∑ k ∈ Finset.range N, v k * d k ω = ∑ k : Fin N, ε k • d k.1 ω := fun ω ↦ by
+    have hrhs : ∀ ω, ∑ k ∈ Finset.range N, v k * d k ω = ∑ k : Fin N, ε k • d k.val ω := fun ω ↦ by
       rw [← Fin.sum_univ_eq_sum_range]
-      exact Finset.sum_congr rfl fun k _ ↦ by simp [v, k.2, Units.smul_def, zsmul_eq_mul]
+      exact Finset.sum_congr rfl fun k _ ↦ by simp [v, k.isLt, Units.smul_def, zsmul_eq_mul]
     have hburk' : ∫ ω, |∑ k ∈ Finset.range N, v k * (v k * d k ω)| ^ p ∂μ ≤
         (p - 1) ^ p * ∫ ω, |∑ k ∈ Finset.range N, v k * d k ω| ^ p ∂μ := hburk
     simpa only [hlhs, hrhs] using hburk'
   have havg : ∫ ω, |∑ k ∈ Finset.range N, d k ω| ^ p ∂μ ≤
-      (p - 1) ^ p * ∫ ω, (𝔼 ε : Fin N → ℤˣ, |∑ k : Fin N, ε k • d k.1 ω| ^ p) ∂μ := by
+      (p - 1) ^ p * ∫ ω, (𝔼 ε : Fin N → ℤˣ, |∑ k : Fin N, ε k • d k.val ω| ^ p) ∂μ := by
     rw [← hswap]
     calc ∫ ω, |∑ k ∈ Finset.range N, d k ω| ^ p ∂μ
         = 𝔼 _ε : Fin N → ℤˣ, ∫ ω, |∑ k ∈ Finset.range N, d k ω| ^ p ∂μ :=
           (Finset.expect_const Finset.univ_nonempty _).symm
-      _ ≤ 𝔼 ε : Fin N → ℤˣ, ((p - 1) ^ p * ∫ ω, |∑ k : Fin N, ε k • d k.1 ω| ^ p ∂μ) :=
+      _ ≤ 𝔼 ε : Fin N → ℤˣ, ((p - 1) ^ p * ∫ ω, |∑ k : Fin N, ε k • d k.val ω| ^ p ∂μ) :=
           Finset.expect_le_expect fun ε _ ↦ hsign_bound ε
-      _ = (p - 1) ^ p * 𝔼 ε : Fin N → ℤˣ, ∫ ω, |∑ k : Fin N, ε k • d k.1 ω| ^ p ∂μ := by
+      _ = (p - 1) ^ p * 𝔼 ε : Fin N → ℤˣ, ∫ ω, |∑ k : Fin N, ε k • d k.val ω| ^ p ∂μ := by
           rw [← Finset.mul_expect]
-  have hpt : ∀ ω, (𝔼 ε : Fin N → ℤˣ, |∑ k : Fin N, ε k • d k.1 ω| ^ p) ≤
+  have hpt : ∀ ω, (𝔼 ε : Fin N → ℤˣ, |∑ k : Fin N, ε k • d k.val ω| ^ p) ≤
       (p / 2) ^ p * |((∑ k ∈ Finset.range N, d k ω ^ 2) ^ (1 / 2 : ℝ))| ^ p := fun ω ↦ by
-    set a : Fin N → ℝ := fun k ↦ d k.1 ω
+    set a : Fin N → ℝ := fun k ↦ d k.val ω
     have hnn : 0 ≤ ∑ k ∈ Finset.range N, d k ω ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     rw [abs_of_nonneg (Real.rpow_nonneg hnn _)]
     have hkh := rademacherMoment_le_half_mul_sqrt_sum_sq hp a
@@ -781,13 +789,13 @@ theorem eLpNorm_sum_le_burkholder_squareFunction {Ω : Type*} {m0 : MeasurableSp
     rw [TauCeti.rademacherMoment_rpow_khintchine hp0.ne',
       Real.mul_rpow (by linarith) (Real.rpow_nonneg hnn _)] at hpow
     simpa only [Real.norm_eq_abs, a] using hpow
-  have hint_le : ∫ ω, (𝔼 ε : Fin N → ℤˣ, |∑ k : Fin N, ε k • d k.1 ω| ^ p) ∂μ ≤
+  have hint_le : ∫ ω, (𝔼 ε : Fin N → ℤˣ, |∑ k : Fin N, ε k • d k.val ω| ^ p) ∂μ ≤
       (p / 2) ^ p * ∫ ω, |((∑ k ∈ Finset.range N, d k ω ^ 2) ^ (1 / 2 : ℝ))| ^ p ∂μ := by
     rw [← integral_const_mul]
     exact integral_mono hint_exp ((integrable_rpow_of_memLp hp0 hS_lp).const_mul _) hpt
   rw [Real.mul_rpow (by linarith) (by linarith)]
   calc ∫ ω, |∑ k ∈ Finset.range N, d k ω| ^ p ∂μ
-      ≤ (p - 1) ^ p * ∫ ω, (𝔼 ε : Fin N → ℤˣ, |∑ k : Fin N, ε k • d k.1 ω| ^ p) ∂μ := havg
+      ≤ (p - 1) ^ p * ∫ ω, (𝔼 ε : Fin N → ℤˣ, |∑ k : Fin N, ε k • d k.val ω| ^ p) ∂μ := havg
     _ ≤ (p - 1) ^ p *
           ((p / 2) ^ p * ∫ ω, |((∑ k ∈ Finset.range N, d k ω ^ 2) ^ (1 / 2 : ℝ))| ^ p ∂μ) :=
         mul_le_mul_of_nonneg_left hint_le (Real.rpow_nonneg (by linarith) p)

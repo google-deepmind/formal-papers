@@ -38,27 +38,29 @@ Córdoba's planar $L^2$ Kakeya maximal inequality under standard Lean axioms.
 References: A. Córdoba, *Amer. J. Math.* **99** (1977), 1–22;
 P. Mattila, *Fourier Analysis and Hausdorff Dimension*, Cambridge Univ. Press, 2015, §22.1.
 
-Corresponds to `\label{pkm:sec-planar-kakeya-maximal}`:
-* `\label{pkm:def-directions-and-tubes}`: `MeasureTheory.unitVec2`, `MeasureTheory.perpVec2`,
+Corresponds to:
+* `MeasureTheory.unitVec2`, `MeasureTheory.perpVec2`,
   `MeasureTheory.planarKakeyaTube`.
-* `\label{pkm:lem-direction-identities}`: `MeasureTheory.perpVec2_perpVec2`,
+* `MeasureTheory.perpVec2_perpVec2`,
   `MeasureTheory.norm_unitVec2`, `MeasureTheory.norm_perpVec2`,
   `MeasureTheory.inner_self_perpVec2`, `MeasureTheory.inner_unitVec2`,
   `MeasureTheory.abs_inner_perpVec2_eq_dirSine`, `MeasureTheory.dirSine_unitVec2`,
   `MeasureTheory.norm_sub_unitVec2_eq`, `MeasureTheory.norm_sub_unitVec2_le`,
   `MeasureTheory.continuous_unitVec2`.
-* `\label{pkm:prop-tube-volume}`: `MeasureTheory.measurableSet_planarKakeyaTube`,
+* `MeasureTheory.measurableSet_planarKakeyaTube`,
   `MeasureTheory.isCompact_planarKakeyaTube`, `MeasureTheory.volume_planarKakeyaTube_eq`,
   `MeasureTheory.volumeReal_planarKakeyaTube_eq`, `MeasureTheory.volume_planarKakeyaTube_le`,
   `MeasureTheory.volume_inter_planarKakeyaTube_le`,
   `MeasureTheory.volume_inter_planarKakeyaTube_le_min`.
-* `\label{pkm:def-maximal-operator}`: `MeasureTheory.planarKakeyaMaximal`.
-* `\label{pkm:thm-cordoba-tubes-l2}`: `MeasureTheory.cordoba_kakeya_tubes_l2`,
+* `MeasureTheory.planarKakeyaMaximal`.
+* `MeasureTheory.cordoba_kakeya_tubes_l2`,
   `MeasureTheory.cordoba_kakeya_indicator_bound`.
-* `\label{pkm:thm-cordoba-maximal-l2}`: `MeasureTheory.integrableOn_sq_planarKakeyaMaximal`,
+* `MeasureTheory.integrableOn_sq_planarKakeyaMaximal`,
   `MeasureTheory.cordoba_kakeya_maximal_l2_le`, `MeasureTheory.cordoba_kakeya_maximal_l2`.
-* `\label{pkm:prop-closed-ball-benchmark}`:
+*
   `MeasureTheory.planarKakeyaMaximal_indicator_closedBall_eq_one`.
+* Pablo Shmerkin, Han Yu, *On sets containing a unit distance in every direction*,
+  arXiv:1912.01523 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -878,8 +880,8 @@ private lemma integral_quarter_sq_planarKakeyaMaximal_le {δ : ℝ} (hδ0 : 0 < 
     ∫ θ in Set.Icc A (A + Real.pi / 2), (planarKakeyaMaximal δ f (unitVec2 θ)) ^ 2 ≤
       4096 * Real.log (2 / δ) * ∫ y, f y ^ 2 := by
   set K : ℕ := ⌊(Real.pi / 2) / δ⌋₊ + 1
-  let θk : Fin K → ℝ := fun k ↦ A + ((k.1 : ℝ) + 1 / 2) * δ
-  let Ik : Fin K → Set ℝ := fun k ↦ Set.Icc (A + (k.1 : ℝ) * δ) (A + ((k.1 : ℝ) + 1) * δ)
+  let θk : Fin K → ℝ := fun k ↦ A + ((k.val : ℝ) + 1 / 2) * δ
+  let Ik : Fin K → Set ℝ := fun k ↦ Set.Icc (A + (k.val : ℝ) * δ) (A + ((k.val : ℝ) + 1) * δ)
   have hcov : Set.Icc A (A + Real.pi / 2) ⊆ ⋃ k : Fin K, Ik k := fun θ hθ ↦ by
     let m : ℕ := ⌊(θ - A) / δ⌋₊
     have hm_lt : m < K := Nat.lt_succ_of_le <| Nat.floor_mono <|
@@ -904,7 +906,7 @@ private lemma integral_quarter_sq_planarKakeyaMaximal_le {δ : ℝ} (hδ0 : 0 < 
       nlinarith [planarKakeyaMaximal_unitVec2_le_four_mul hδ0 hδ1 hf hdist,
         planarKakeyaMaximal_nonneg hδ0.le f (unitVec2 θ)]
     · rw [setIntegral_const, smul_eq_mul, Measure.real, Real.volume_Icc,
-        show A + ((k.1 : ℝ) + 1) * δ - (A + (k.1 : ℝ) * δ) = δ by ring,
+        show A + ((k.val : ℝ) + 1) * δ - (A + (k.val : ℝ) * δ) = δ by ring,
         ENNReal.toReal_ofReal hδ0.le]; ring
   have hchoose : ∀ k : Fin K, ∃ x : EuclideanSpace ℝ (Fin 2),
       (planarKakeyaMaximal δ f (unitVec2 (θk k))) ^ 2 ≤
@@ -923,19 +925,19 @@ private lemma integral_quarter_sq_planarKakeyaMaximal_le {δ : ℝ} (hδ0 : 0 < 
   have hsep : ∀ k₁ k₂ : Fin K, k₁ ≠ k₂ →
       δ / 2 ≤ ‖unitVec2 (θk k₁) - unitVec2 (θk k₂)‖ := fun k₁ k₂ hne ↦ by
     rw [norm_sub_unitVec2_eq]
-    have hdiff_eq : θk k₁ - θk k₂ = ((k₁.1 : ℝ) - (k₂.1 : ℝ)) * δ := by simp only [θk]; ring
-    have hk_ge1 : (1 : ℝ) ≤ |(k₁.1 : ℝ) - (k₂.1 : ℝ)| := by
-      have hne' : (k₁.1 : ℤ) ≠ k₂.1 := fun h ↦ hne (Fin.ext (Int.ofNat.inj h))
+    have hdiff_eq : θk k₁ - θk k₂ = ((k₁.val : ℝ) - (k₂.val : ℝ)) * δ := by simp only [θk]; ring
+    have hk_ge1 : (1 : ℝ) ≤ |(k₁.val : ℝ) - (k₂.val : ℝ)| := by
+      have hne' : (k₁.val : ℤ) ≠ k₂.val := fun h ↦ hne (Fin.ext (Int.ofNat.inj h))
       exact_mod_cast Int.one_le_abs (sub_ne_zero.mpr hne')
     have hlo : δ ≤ |θk k₁ - θk k₂| := by rw [hdiff_eq, abs_mul, abs_of_pos hδ0]; nlinarith
-    have hk_le : ∀ k : Fin K, (k.1 : ℝ) * δ ≤ Real.pi / 2 := fun k ↦
-      (le_div_iff₀ hδ0).mp ((Nat.cast_le.mpr (Nat.lt_succ_iff.mp k.2)).trans
+    have hk_le : ∀ k : Fin K, (k.val : ℝ) * δ ≤ Real.pi / 2 := fun k ↦
+      (le_div_iff₀ hδ0).mp ((Nat.cast_le.mpr (Nat.lt_succ_iff.mp k.isLt)).trans
         (Nat.floor_le (by positivity)))
     have hhi : |(θk k₁ - θk k₂) / 2| ≤ Real.pi / 2 := by
       rw [abs_div, show |(2 : ℝ)| = 2 by norm_num, hdiff_eq, sub_mul]
-      have habs : |(k₁.1 : ℝ) * δ - (k₂.1 : ℝ) * δ| ≤ Real.pi / 2 := abs_le.mpr
-        ⟨by linarith [hk_le k₂, mul_nonneg (Nat.cast_nonneg k₁.1) hδ0.le],
-         by linarith [hk_le k₁, mul_nonneg (Nat.cast_nonneg k₂.1) hδ0.le]⟩
+      have habs : |(k₁.val : ℝ) * δ - (k₂.val : ℝ) * δ| ≤ Real.pi / 2 := abs_le.mpr
+        ⟨by linarith [hk_le k₂, mul_nonneg (Nat.cast_nonneg k₁.val) hδ0.le],
+         by linarith [hk_le k₁, mul_nonneg (Nat.cast_nonneg k₂.val) hδ0.le]⟩
       linarith [Real.pi_pos]
     have hjord := half_abs_le_abs_sin hhi
     rw [abs_div, show |(2 : ℝ)| = 2 by norm_num] at hjord; linarith
@@ -957,7 +959,7 @@ theorem cordoba_kakeya_maximal_l2_le {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 1
     {f : EuclideanSpace ℝ (Fin 2) → ℝ} (hf : MemLp f 2 volume) :
     ∫ θ in Set.Ioo (0 : ℝ) (2 * Real.pi), (planarKakeyaMaximal δ f (unitVec2 θ)) ^ 2 ≤
       16384 * Real.log (2 / δ) * ∫ y, f y ^ 2 := by
-  let A : Fin 4 → ℝ := fun i ↦ (i.1 : ℝ) * (Real.pi / 2)
+  let A : Fin 4 → ℝ := fun i ↦ (i.val : ℝ) * (Real.pi / 2)
   have hcov : Set.Ioo (0 : ℝ) (2 * Real.pi) ⊆ ⋃ i : Fin 4, Set.Icc (A i) (A i + Real.pi / 2) := by
     intro θ hθ; have hq : 0 < Real.pi / 2 := by positivity
     let m : ℕ := ⌊θ / (Real.pi / 2)⌋₊

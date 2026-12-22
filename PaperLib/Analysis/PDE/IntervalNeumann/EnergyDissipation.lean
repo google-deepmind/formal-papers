@@ -41,6 +41,12 @@ Lean axioms.
 * `PaperLib.PDE.neumannEnergy_dissipation_and_arcLength`: continuity of `E(t)`, exact energy
   dissipation identity `E(t₂) - E(t₁) = -∫_{t₁}^{t₂} (R(t) + G(t)) dt`, `L²` arc-length bound, and
   monotone convergence of the modified Lyapunov functional `H(t)` to `E_inf`.
+
+## References
+
+* Subrata Dey, S Ghorai, Malay Banerjee, *Analytical detection of stationary and dynamic
+  patterns in a prey-predator model with reproductive Allee effect in prey growth*,
+  arXiv:2302.02582 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -508,7 +514,7 @@ private lemma modified_lyapunov_of_dissipation {L T₀ T₁ C_g μ c_bd : ℝ} (
           (intervalIntegrable_const (c := (C_g ^ 2 / 2) * Real.exp (-2 * μ * t)))) fun x hx ↦ by
             have hg2 : g x t ^ 2 ≤ C_g ^ 2 * Real.exp (-2 * μ * t) := by
               have h1 := pow_le_pow_left₀ (abs_nonneg _) (hg_decay t ht0.le x hx) 2
-              rw [sq_abs, mul_pow, ← Real.exp_nat_mul] at h1; exact h1.trans_eq (by congr 2; ring)
+              rw [sq_abs, mul_pow, ← exp_natCast_mul] at h1; exact h1.trans_eq (by congr 2; ring)
             nlinarith [sq_nonneg (A x t + g x t)]
         rw [intervalIntegral.integral_neg, integral_add hiA2 hiAg,
           integral_add (hiA2.const_mul _) intervalIntegrable_const,

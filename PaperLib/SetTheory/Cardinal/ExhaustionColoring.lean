@@ -63,13 +63,13 @@ there exists $i \in \iota$ such that every color $\gamma \in \alpha$ is attained
 $2$-element subset of $U_i$. -/
 def IsPairExhaustionColoring (c : {s : Finset α // s.card = 2} → α) (κ : Cardinal.{u}) : Prop :=
   ∀ (ι : Type u), #ι ≤ κ → ∀ U : ι → Set α, ⋃ i, U i = Set.univ →
-    ∃ i : ι, ∀ γ : α, ∃ s : {s : Finset α // s.card = 2}, (s.1 : Set α) ⊆ U i ∧ c s = γ
+    ∃ i : ι, ∀ γ : α, ∃ s : {s : Finset α // s.card = 2}, (s.val : Set α) ⊆ U i ∧ c s = γ
 
 /-- Definitional unfolding of `Set.IsPairExhaustionColoring`. -/
 theorem isPairExhaustionColoring_def (c : {s : Finset α // s.card = 2} → α) (κ : Cardinal.{u}) :
     IsPairExhaustionColoring c κ =
       (∀ (ι : Type u), #ι ≤ κ → ∀ U : ι → Set α, ⋃ i, U i = Set.univ →
-        ∃ i : ι, ∀ γ : α, ∃ s : {s : Finset α // s.card = 2}, (s.1 : Set α) ⊆ U i ∧ c s = γ) :=
+        ∃ i : ι, ∀ γ : α, ∃ s : {s : Finset α // s.card = 2}, (s.val : Set α) ⊆ U i ∧ c s = γ) :=
   rfl
 
 /-- Logical equivalence unfolding `Set.IsPairExhaustionColoring`. -/
@@ -77,7 +77,7 @@ theorem isPairExhaustionColoring_def (c : {s : Finset α // s.card = 2} → α) 
 theorem isPairExhaustionColoring_iff {c : {s : Finset α // s.card = 2} → α} {κ : Cardinal.{u}} :
     IsPairExhaustionColoring c κ ↔
       ∀ (ι : Type u), #ι ≤ κ → ∀ U : ι → Set α, ⋃ i, U i = Set.univ →
-        ∃ i : ι, ∀ γ : α, ∃ s : {s : Finset α // s.card = 2}, (s.1 : Set α) ⊆ U i ∧ c s = γ :=
+        ∃ i : ι, ∀ γ : α, ∃ s : {s : Finset α // s.card = 2}, (s.val : Set α) ⊆ U i ∧ c s = γ :=
   Iff.rfl
 
 /-- Under `[DecidableEq α]`, `Set.IsPairExhaustionColoring c κ` is equivalent to attaining every
@@ -163,7 +163,7 @@ private lemma isPairExhaustionColoring_congr {β : Type u} (e : α ≃ β)
     (hc : IsPairExhaustionColoring c κ) :
     IsPairExhaustionColoring
       (fun s : {s : Finset β // s.card = 2} ↦
-        e (c ⟨s.1.map e.symm.toEmbedding, by rw [Finset.card_map, s.2]⟩)) κ := by
+        e (c ⟨s.val.map e.symm.toEmbedding, by rw [Finset.card_map, s.property]⟩)) κ := by
   intro ι hι U hU
   let V : ι → Set α := fun i ↦ e ⁻¹' U i
   have hV : ⋃ i, V i = Set.univ := by
@@ -171,15 +171,16 @@ private lemma isPairExhaustionColoring_congr {β : Type u} (e : α ≃ β)
   obtain ⟨i, hi⟩ := hc ι hι V hV
   refine ⟨i, fun δ ↦ ?_⟩
   obtain ⟨s, hsV, hcs⟩ := hi (e.symm δ)
-  let t : {t : Finset β // t.card = 2} := ⟨s.1.map e.toEmbedding, by rw [Finset.card_map, s.2]⟩
+  let t : {t : Finset β // t.card = 2} :=
+    ⟨s.val.map e.toEmbedding, by rw [Finset.card_map, s.property]⟩
   refine ⟨t, ?_, ?_⟩
   · intro y hy
     rcases Finset.mem_map.mp (Finset.mem_coe.mp hy) with ⟨x, hx, rfl⟩
     exact hsV (Finset.mem_coe.mpr hx)
-  · have hback : t.1.map e.symm.toEmbedding = s.1 := by
+  · have hback : t.val.map e.symm.toEmbedding = s.val := by
       ext x
       simp [t]
-    have hsub : (⟨t.1.map e.symm.toEmbedding, by rw [Finset.card_map, t.2]⟩ :
+    have hsub : (⟨t.val.map e.symm.toEmbedding, by rw [Finset.card_map, t.property]⟩ :
         {r : Finset α // r.card = 2}) = s := Subtype.ext hback
     dsimp only
     rw [hsub, hcs, e.apply_symm_apply]
@@ -190,19 +191,19 @@ theorem isPairExhaustionColoring_congr_iff {β : Type u} (e : α ≃ β)
     (c : {s : Finset α // s.card = 2} → α) (κ : Cardinal.{u}) :
     IsPairExhaustionColoring
         (fun s : {s : Finset β // s.card = 2} ↦
-          e (c ⟨s.1.map e.symm.toEmbedding, by rw [Finset.card_map, s.2]⟩)) κ ↔
+          e (c ⟨s.val.map e.symm.toEmbedding, by rw [Finset.card_map, s.property]⟩)) κ ↔
       IsPairExhaustionColoring c κ := by
   refine ⟨fun h ↦ ?_, isPairExhaustionColoring_congr e⟩
   have hback := isPairExhaustionColoring_congr e.symm h
   have hfun : (fun s : {s : Finset α // s.card = 2} ↦
-      e.symm (e (c ⟨(s.1.map e.toEmbedding).map e.symm.toEmbedding,
-        by rw [Finset.card_map, Finset.card_map, s.2]⟩))) = c := by
+      e.symm (e (c ⟨(s.val.map e.toEmbedding).map e.symm.toEmbedding,
+        by rw [Finset.card_map, Finset.card_map, s.property]⟩))) = c := by
     funext s
-    have hmap : (s.1.map e.toEmbedding).map e.symm.toEmbedding = s.1 := by
+    have hmap : (s.val.map e.toEmbedding).map e.symm.toEmbedding = s.val := by
       ext x
       simp
-    have hsub : (⟨(s.1.map e.toEmbedding).map e.symm.toEmbedding,
-        by rw [Finset.card_map, Finset.card_map, s.2]⟩ :
+    have hsub : (⟨(s.val.map e.toEmbedding).map e.symm.toEmbedding,
+        by rw [Finset.card_map, Finset.card_map, s.property]⟩ :
         {r : Finset α // r.card = 2}) = s := Subtype.ext hmap
     rw [hsub, e.symm_apply_apply]
   exact hfun ▸ hback
@@ -217,7 +218,7 @@ section Witnesses
 of $\mathbb{N}$ yields a $1$-pair exhaustion coloring. -/
 theorem isPairExhaustionColoring_min_nat :
     IsPairExhaustionColoring
-      (fun s : {s : Finset ℕ // s.card = 2} ↦ s.1.min' (Finset.card_pos.mp (by omega))) 1 := by
+      (fun s : {s : Finset ℕ // s.card = 2} ↦ s.val.min' (Finset.card_pos.mp (by omega))) 1 := by
   rw [isPairExhaustionColoring_one_iff_surjective]
   intro n
   refine ⟨⟨{n, n + 1}, Finset.card_pair (by omega)⟩, ?_⟩
@@ -345,7 +346,7 @@ theorem exists_pairExhaustionColoring_of_power_eq {α : Type u} [Infinite α]
       rintro _ _ _ _ _ _ rfl rfl
       rfl
     let cX : {s : Finset X // s.card = 2} → X := fun s ↦
-      let hs := Finset.card_eq_two.mp s.2
+      let hs := Finset.card_eq_two.mp s.property
       ψX (pairColor hs.choose_spec.choose_spec.1)
     have hcX_pair : ∀ (f g : X) (hfg : f ≠ g),
         cX ⟨{f, g}, Finset.card_pair hfg⟩ = ψX (pairColor hfg) := by
@@ -430,7 +431,7 @@ theorem exists_pairExhaustionColoring_of_power_eq {α : Type u} [Infinite α]
         exact symmDiff_symmDiff_cancel_left (f i).1 (γ i)
       exact hγ i f hf_spec.1 h hi hfh_ne hcol
     let c : {s : Finset α // s.card = 2} → α := fun s ↦
-      Φ (cX ⟨s.1.map Φ.symm.toEmbedding, by rw [Finset.card_map, s.2]⟩)
+      Φ (cX ⟨s.val.map Φ.symm.toEmbedding, by rw [Finset.card_map, s.property]⟩)
     have hc : Set.IsPairExhaustionColoring c κ :=
       (Set.isPairExhaustionColoring_congr_iff Φ cX κ).mpr hcX
     exact ⟨c, hc, hc.surjective h1κ⟩

@@ -2,7 +2,17 @@ module
 
 public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.Topology.Compactification.OnePoint.Basic
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Affine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.FrobeniusEndomorphism
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.GeneralLinear
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Power
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Scaling
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Translation
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Power
 
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ClosedPoints
@@ -61,6 +71,11 @@ points over valuation rings:
   `coe_valuativeSectionEquiv_symm_comp`, `valuativeSectionEquivOfIsPullback`,
   `TauCeti.SymmetricAlgebra.projSectionsEquivProjectivization`,
   `TauCeti.AlgebraicGeometry.projectiveLine.sectionsEquivOnePoint`.
+
+## References
+
+* Sara Checcoli, Arno Fehm, *On Widmer's criteria for the Northcott property*, arXiv:2401.03730
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,7 +252,7 @@ noncomputable def projPointOfProjectivization :
         x ≫ projToSpec R M = Spec.map (CommRingCat.ofHom (algebraMap R L))} :=
   Projectivization.lift
     (fun v : {v : M →ₗ[R] L // v ≠ 0} ↦
-      ⟨projPointOfLinearMap v.1 v.2, projPointOfLinearMap_projToSpec v.1 v.2⟩)
+      ⟨projPointOfLinearMap v.val v.property, projPointOfLinearMap_projToSpec v.val v.property⟩)
     (by rintro ⟨_, ha⟩ ⟨b, hb⟩ t rfl; ext1
         exact projPointOfLinearMap_smul hb (by rintro rfl; simp at ha))
 
@@ -245,7 +260,7 @@ theorem projPointOfProjectivization_def (p : Projectivization L (M →ₗ[R] L))
     projPointOfProjectivization R M L p =
       Projectivization.lift
         (fun v : {v : M →ₗ[R] L // v ≠ 0} ↦
-          ⟨projPointOfLinearMap v.1 v.2, projPointOfLinearMap_projToSpec v.1 v.2⟩)
+          ⟨projPointOfLinearMap v.val v.property, projPointOfLinearMap_projToSpec v.val v.property⟩)
         (by rintro ⟨_, ha⟩ ⟨b, hb⟩ t rfl; ext1
             exact projPointOfLinearMap_smul hb (by rintro rfl; simp at ha)) p := by rfl
 
@@ -299,7 +314,7 @@ theorem projPointOfProjectivization_bijective :
         ψ (Away.mk _ hdeg₀ 1 (_root_.SymmetricAlgebra.ι R M c) (by simp)) = v c := by simp [v]
     have hv_m₀ : v m₀ = 1 := by
       rw [← hv_apply, show Away.mk _ hdeg₀ 1 (_root_.SymmetricAlgebra.ι R M m₀) (by simp) = 1 from
-        val_injective _ (by simp [Away.val_mk]), map_one]
+        val_injective _ (by simp), map_one]
     have hv : v ≠ 0 := fun hv0 ↦
       one_ne_zero (by rw [← hv_m₀, hv0, LinearMap.zero_apply] : (1 : L) = 0)
     have hvm₀_ne : v m₀ ≠ 0 := by rw [hv_m₀]; exact one_ne_zero
@@ -351,7 +366,7 @@ theorem mem_basicOpen_ι_iff_of_projPointsEquivProjectivization
     {v : M →ₗ[R] L} (hv : v ≠ 0)
     (hx : projPointsEquivProjectivization R M L x = Projectivization.mk L v hv)
     (m : M) (y : Spec (.of L)) :
-    x.1 y ∈ Proj.basicOpen (homogeneousSubmodule R M) (_root_.SymmetricAlgebra.ι R M m) ↔
+    x.val y ∈ Proj.basicOpen (homogeneousSubmodule R M) (_root_.SymmetricAlgebra.ι R M m) ↔
       v m ≠ 0 := by
   rw [(projPointsEquivProjectivization R M L).eq_symm_apply.mpr hx,
     projPointsEquivProjectivization_symm_mk, projPointOfLinearMap_apply_mem_basicOpen_ι_iff]
@@ -442,8 +457,8 @@ private noncomputable def finTwoProjectivizationEquivOnePoint (K : Type*) [Divis
   toFun p :=
     Projectivization.lift (α := OnePoint K)
       (fun u : {v : Fin 2 → K // v ≠ 0} ↦
-        have := Classical.propDecidable (u.1 0 = 0)
-        if u.1 0 = 0 then ∞ else (((u.1 0)⁻¹ * u.1 1 : K) : OnePoint K))
+        have := Classical.propDecidable (u.val 0 = 0)
+        if u.val 0 = 0 then ∞ else (((u.val 0)⁻¹ * u.val 1 : K) : OnePoint K))
       (by rintro ⟨_, hv⟩ ⟨w, _⟩ t rfl; classical
           have ht : t ≠ 0 := by rintro rfl; simp at hv
           by_cases h₀ : w 0 = 0 <;> simp [h₀, ht, mul_assoc]) p
@@ -478,7 +493,7 @@ private theorem specMap_aeval_polynomialChartι_eq_projPoint {R L : Type u} [Com
   congr 1; apply congrArg Spec.map; apply CommRingCat.hom_ext; ext z
   obtain ⟨n, a, ha, rfl⟩ := Away.mk_surjective _ (coord_mem R i) z
   simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingEquiv.toCommRingCatIso_hom,
-    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, RingHom.comp_apply,
+    RingHom.comp_apply, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
     awayEquivPolynomial_mk R i ha, Away.lift_mk]
   have hu_one : hvc_ne.isUnit.unit = 1 := by ext; simp [hlift_coord]
   rw [hu_one, one_pow, inv_one, Units.val_one, mul_one]
@@ -520,7 +535,7 @@ theorem pointsEquivOnePoint_symm_def (p : OnePoint L) :
 `polynomialChartι R 0`. -/
 @[simp, grind =]
 theorem coe_pointsEquivOnePoint_symm_coe (t : L) :
-    ((pointsEquivOnePoint R L).symm (t : OnePoint L)).1 =
+    ((pointsEquivOnePoint R L).symm (t : OnePoint L)).val =
       Spec.map (CommRingCat.ofHom (Polynomial.aeval (R := R) t).toRingHom) ≫
         polynomialChartι R 0 := by
   rw [pointsEquivOnePoint_symm_def, OnePoint.elim_some,
@@ -534,7 +549,7 @@ theorem coe_pointsEquivOnePoint_symm_coe (t : L) :
 `Spec.map (algebraMap R L) ≫ infinitySection R`. -/
 @[simp, grind =]
 theorem coe_pointsEquivOnePoint_symm_infty :
-    ((pointsEquivOnePoint R L).symm ∞).1 =
+    ((pointsEquivOnePoint R L).symm ∞).val =
       Spec.map (CommRingCat.ofHom (algebraMap R L)) ≫ infinitySection R := by
   rw [pointsEquivOnePoint_symm_def, OnePoint.elim_infty,
     SymmetricAlgebra.projPiPointsEquivProjectivization_symm_mk, infinitySection_def,
@@ -573,7 +588,7 @@ theorem mem_range_polynomialChartι_zero_iff
     (x : {x : Spec (.of L) ⟶ projectiveLine R //
       x ≫ (projectiveLine R ↘ Spec (.of R)) = Spec.map (CommRingCat.ofHom (algebraMap R L))})
     (y : Spec (.of L)) :
-    x.1 y ∈ Set.range (polynomialChartι R 0) ↔ pointsEquivOnePoint R L x ≠ ∞ := by
+    x.val y ∈ Set.range (polynomialChartι R 0) ↔ pointsEquivOnePoint R L x ≠ ∞ := by
   obtain ⟨p, rfl⟩ := (pointsEquivOnePoint R L).symm.surjective x
   rw [Equiv.apply_symm_apply]
   cases p with
@@ -603,19 +618,19 @@ an $R$-section $s$ of $f$ to $\mathrm{Spec}(\mathrm{algebraMap}\,R\,K) \gg s$. -
 noncomputable def restrictToFractionRing (K : Type u) [CommRing K] [Algebra R K] :
     {s : Spec (.of R) ⟶ X // s ≫ f = 𝟙 (Spec (.of R))} →
       {x : Spec (.of K) ⟶ X // x ≫ f = Spec.map (CommRingCat.ofHom (algebraMap R K))} :=
-  fun s ↦ ⟨Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫ s.1, by
-    rw [Category.assoc, s.2, Category.comp_id]⟩
+  fun s ↦ ⟨Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫ s.val, by
+    rw [Category.assoc, s.property, Category.comp_id]⟩
 
 theorem restrictToFractionRing_def (K : Type u) [CommRing K] [Algebra R K]
     (s : {s : Spec (.of R) ⟶ X // s ≫ f = 𝟙 (Spec (.of R))}) :
     f.restrictToFractionRing K s =
-      ⟨Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫ s.1, by
-        rw [Category.assoc, s.2, Category.comp_id]⟩ := by rfl
+      ⟨Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫ s.val, by
+        rw [Category.assoc, s.property, Category.comp_id]⟩ := by rfl
 
 @[simp, grind =]
 theorem coe_restrictToFractionRing (K : Type u) [CommRing K] [Algebra R K]
     (s : {s : Spec (.of R) ⟶ X // s ≫ f = 𝟙 (Spec (.of R))}) :
-    (f.restrictToFractionRing K s).1 = Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫ s.1 := by
+    (f.restrictToFractionRing K s).val = Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫ s.val := by
   rfl
 
 private noncomputable def pullbackGenericSectionEquiv {K : Type u} [CommRing K] [Algebra R K]
@@ -623,9 +638,10 @@ private noncomputable def pullbackGenericSectionEquiv {K : Type u} [CommRing K] 
     (hP : IsPullback g f_K f' (Spec.map (CommRingCat.ofHom (algebraMap R K)))) :
     {p : Spec (.of K) ⟶ X_K // p ≫ f_K = 𝟙 (Spec (.of K))} ≃
       {x : Spec (.of K) ⟶ X // x ≫ f' = Spec.map (CommRingCat.ofHom (algebraMap R K))} where
-  toFun p := ⟨p.1 ≫ g, by rw [Category.assoc, hP.w, ← Category.assoc, p.2, Category.id_comp]⟩
-  invFun x := ⟨hP.lift x.1 (𝟙 _) (by rw [x.2, Category.id_comp]), hP.lift_snd _ _ _⟩
-  left_inv p := Subtype.ext (hP.hom_ext (by simp) (by simp [p.2]))
+  toFun p := ⟨p.val ≫ g, by rw [Category.assoc, hP.w, ← Category.assoc, p.property,
+    Category.id_comp]⟩
+  invFun x := ⟨hP.lift x.val (𝟙 _) (by rw [x.property, Category.id_comp]), hP.lift_snd _ _ _⟩
+  left_inv p := Subtype.ext (hP.hom_ext (by simp) (by simp [p.property]))
   right_inv x := Subtype.ext (hP.lift_fst _ _ _)
 
 end RestrictionAndPullback
@@ -638,7 +654,8 @@ variable {R K : Type u} [CommRing R] [IsDomain R] [ValuationRing R]
 private noncomputable def valuativeCommSqOfPoint
     (x : {x : Spec (.of K) ⟶ X // x ≫ f = Spec.map (CommRingCat.ofHom (algebraMap R K))}) :
     ValuativeCommSq f where
-  R := R; K := K; i₁ := x.1; i₂ := 𝟙 (Spec (.of R)); commSq := ⟨by rw [x.2, Category.comp_id]⟩
+  R := R; K := K; i₁ := x.val; i₂ := 𝟙 (Spec (.of R)); commSq :=
+    ⟨by rw [x.property, Category.comp_id]⟩
 
 /-- **Valuative uniqueness on sections**: `f.restrictToFractionRing K` is injective under
 `ValuativeCriterion.Uniqueness f`. -/
@@ -647,8 +664,8 @@ theorem restrictToFractionRing_injective_of_uniqueness (hf : ValuativeCriterion.
   let S := valuativeCommSqOfPoint f (f.restrictToFractionRing K s₂)
   have : Subsingleton S.commSq.LiftStruct := hf S
   exact Subtype.ext (congrArg CommSq.LiftStruct.l
-    (Subsingleton.elim (⟨s₁.1, congrArg Subtype.val hs, s₁.2⟩ : S.commSq.LiftStruct)
-      ⟨s₂.1, rfl, s₂.2⟩))
+    (Subsingleton.elim (⟨s₁.val, congrArg Subtype.val hs, s₁.property⟩ : S.commSq.LiftStruct)
+      ⟨s₂.val, rfl, s₂.property⟩))
 
 /-- **Separated uniqueness on sections**: for separated $f \colon X \to \mathrm{Spec}\,R$ over a
 valuation ring $R$, two $R$-sections agreeing on $\mathrm{Spec}\,K$ are equal. -/
@@ -697,7 +714,7 @@ theorem valuativeSectionEquivOfValuativeCriterion_apply (hf : ValuativeCriterion
 theorem specMap_comp_valuativeSectionEquivOfValuativeCriterion_symm (hf : ValuativeCriterion f)
     (x : {x : Spec (.of K) ⟶ X // x ≫ f = Spec.map (CommRingCat.ofHom (algebraMap R K))}) :
     Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫
-      ((f.valuativeSectionEquivOfValuativeCriterion K hf).symm x).1 = x.1 :=
+      ((f.valuativeSectionEquivOfValuativeCriterion K hf).symm x).val = x.val :=
   congrArg Subtype.val ((f.valuativeSectionEquivOfValuativeCriterion K hf).apply_symm_apply x)
 
 variable (K) in
@@ -723,14 +740,15 @@ theorem valuativeSectionEquiv_apply [IsProper f]
 @[simp, grind =]
 theorem specMap_comp_valuativeSectionEquiv_symm [IsProper f]
     (x : {x : Spec (.of K) ⟶ X // x ≫ f = Spec.map (CommRingCat.ofHom (algebraMap R K))}) :
-    Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫ ((f.valuativeSectionEquiv K).symm x).1 = x.1 :=
+    Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫ ((f.valuativeSectionEquiv K).symm x).val =
+      x.val :=
   f.specMap_comp_valuativeSectionEquivOfValuativeCriterion_symm _ x
 
 theorem valuativeSectionEquiv_symm_eq_iff [IsProper f]
     (x : {x : Spec (.of K) ⟶ X // x ≫ f = Spec.map (CommRingCat.ofHom (algebraMap R K))})
     (s : {s : Spec (.of R) ⟶ X // s ≫ f = 𝟙 (Spec (.of R))}) :
     (f.valuativeSectionEquiv K).symm x = s ↔
-      Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫ s.1 = x.1 := by
+      Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫ s.val = x.val := by
   rw [Equiv.symm_apply_eq, Subtype.ext_iff, valuativeSectionEquiv_apply,
     coe_restrictToFractionRing, eq_comm]
 
@@ -739,11 +757,11 @@ $g \colon X \to Y$. -/
 theorem coe_valuativeSectionEquiv_symm_comp [IsProper f] {Y : Scheme.{u}}
     {fY : Y ⟶ Spec (.of R)} [IsProper fY] (g : X ⟶ Y) (hg : g ≫ fY = f)
     (x : {x : Spec (.of K) ⟶ X // x ≫ f = Spec.map (CommRingCat.ofHom (algebraMap R K))}) :
-    ((fY.valuativeSectionEquiv K).symm ⟨x.1 ≫ g, by rw [Category.assoc, hg, x.2]⟩).1 =
-      ((f.valuativeSectionEquiv K).symm x).1 ≫ g := by
+    ((fY.valuativeSectionEquiv K).symm ⟨x.val ≫ g, by rw [Category.assoc, hg, x.property]⟩).val =
+      ((f.valuativeSectionEquiv K).symm x).val ≫ g := by
   let sX := (f.valuativeSectionEquiv K).symm x
   exact congrArg Subtype.val ((fY.valuativeSectionEquiv_symm_eq_iff _
-    ⟨sX.1 ≫ g, by rw [Category.assoc, hg, sX.2]⟩).mpr
+    ⟨sX.val ≫ g, by rw [Category.assoc, hg, sX.property]⟩).mpr
       (by rw [← Category.assoc, specMap_comp_valuativeSectionEquiv_symm]))
 
 /-- **Proper generic-fiber section equivalence**: for proper $f \colon X \to \mathrm{Spec}\,R$ over
@@ -760,17 +778,17 @@ theorem valuativeSectionEquivOfIsPullback_def [IsProper f] {X_K : Scheme.{u}}
     {g : X_K ⟶ X} {f_K : X_K ⟶ Spec (.of K)}
     (hP : IsPullback g f_K f (Spec.map (CommRingCat.ofHom (algebraMap R K))))
     (s : {s : Spec (.of R) ⟶ X // s ≫ f = 𝟙 (Spec (.of R))}) :
-    (f.valuativeSectionEquivOfIsPullback hP s).1 =
-      hP.lift (Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫ s.1) (𝟙 _)
-        (by rw [Category.assoc, s.2, Category.comp_id, Category.id_comp]) := by rfl
+    (f.valuativeSectionEquivOfIsPullback hP s).val =
+      hP.lift (Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫ s.val) (𝟙 _)
+        (by rw [Category.assoc, s.property, Category.comp_id, Category.id_comp]) := by rfl
 
 @[simp, grind =]
 theorem valuativeSectionEquivOfIsPullback_comp [IsProper f] {X_K : Scheme.{u}}
     {g : X_K ⟶ X} {f_K : X_K ⟶ Spec (.of K)}
     (hP : IsPullback g f_K f (Spec.map (CommRingCat.ofHom (algebraMap R K))))
     (s : {s : Spec (.of R) ⟶ X // s ≫ f = 𝟙 (Spec (.of R))}) :
-    (f.valuativeSectionEquivOfIsPullback hP s).1 ≫ g =
-      Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫ s.1 :=
+    (f.valuativeSectionEquivOfIsPullback hP s).val ≫ g =
+      Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫ s.val :=
   hP.lift_fst _ _ _
 
 @[simp, grind =]
@@ -779,7 +797,7 @@ theorem specMap_comp_valuativeSectionEquivOfIsPullback_symm [IsProper f] {X_K : 
     (hP : IsPullback g f_K f (Spec.map (CommRingCat.ofHom (algebraMap R K))))
     (p : {p : Spec (.of K) ⟶ X_K // p ≫ f_K = 𝟙 (Spec (.of K))}) :
     Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫
-      ((f.valuativeSectionEquivOfIsPullback hP).symm p).1 = p.1 ≫ g :=
+      ((f.valuativeSectionEquivOfIsPullback hP).symm p).val = p.val ≫ g :=
   f.specMap_comp_valuativeSectionEquiv_symm (pullbackGenericSectionEquiv hP p)
 
 end ValuationRing
@@ -816,7 +834,7 @@ theorem projSectionsEquivProjectivization_apply
 @[simp, grind =]
 theorem specMap_comp_projSectionsEquivProjectivization_symm_mk (v : M →ₗ[R] K) (hv : v ≠ 0) :
     Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫
-      ((projSectionsEquivProjectivization R M K).symm (Projectivization.mk K v hv)).1 =
+      ((projSectionsEquivProjectivization R M K).symm (Projectivization.mk K v hv)).val =
       projPointOfLinearMap v hv :=
   (projToSpec R M).specMap_comp_valuativeSectionEquiv_symm
     ((projPointsEquivProjectivization R M K).symm (Projectivization.mk K v hv))
@@ -844,7 +862,7 @@ theorem sectionsEquivOnePoint_def :
 
 @[simp, grind =]
 theorem coe_sectionsEquivOnePoint_symm_infty :
-    ((sectionsEquivOnePoint R K).symm ∞).1 = infinitySection R :=
+    ((sectionsEquivOnePoint R K).symm ∞).val = infinitySection R :=
   congrArg Subtype.val (by
     rw [sectionsEquivOnePoint_def, Equiv.symm_trans_apply,
       Scheme.Hom.valuativeSectionEquiv_symm_eq_iff, coe_pointsEquivOnePoint_symm_infty] :
@@ -853,7 +871,7 @@ theorem coe_sectionsEquivOnePoint_symm_infty :
 @[simp, grind =]
 theorem specMap_comp_sectionsEquivOnePoint_symm_coe (t : K) :
     Spec.map (CommRingCat.ofHom (algebraMap R K)) ≫
-      ((sectionsEquivOnePoint R K).symm (t : OnePoint K)).1 =
+      ((sectionsEquivOnePoint R K).symm (t : OnePoint K)).val =
       Spec.map (CommRingCat.ofHom (Polynomial.aeval (R := R) t).toRingHom) ≫
         polynomialChartι R 0 := by
   rw [sectionsEquivOnePoint_def, Equiv.symm_trans_apply,
@@ -1009,8 +1027,8 @@ theorem not_surjective_restrictToFractionRing_affineLine_intLocTwo :
       have h1 := congrArg (algebraMap R₂ ℚ) hab
       rwa [map_mul, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply, hX,
         mul_comm] at h1
-    have hq : (b.1 : ℚ) = 2 * (a : ℚ) := by simp only [eq_intCast] at hmul; linarith
-    exact b.2 (Ideal.mem_span_singleton.mpr ⟨a, by exact_mod_cast hq⟩)
+    have hq : (b.val : ℚ) = 2 * (a : ℚ) := by simp only [eq_intCast] at hmul; linarith
+    exact b.property (Ideal.mem_span_singleton.mpr ⟨a, by exact_mod_cast hq⟩)
 
 end IntLocTwoWitnesses
 

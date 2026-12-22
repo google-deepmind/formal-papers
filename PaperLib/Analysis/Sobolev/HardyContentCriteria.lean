@@ -61,6 +61,8 @@ and critical-exponent sharpness benchmarks on the positive half-line:
   **79**(3) (2009), 757–779, Theorem 1.4.
 * J. Lehrbäck, *Weighted Hardy inequalities beyond Lipschitz domains*, Proc. Amer. Math. Soc.
   **142**(5) (2014), 1705–1715, Theorem 1.2.
+* H. Abbas, A. Azzouz, *Rectifiability of the straight visible boundary and the limits of
+  segment-based Hardy criteria*, arXiv:2609.22407 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

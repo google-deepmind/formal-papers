@@ -339,16 +339,16 @@ private lemma exists_radial_bound_mvPolynomial (p : MvPolynomial σ ℝ) :
 by a power of the radial weight $W(x) = 1 + \sum_i x_i^2$. -/
 private def mvPolyGrowthCont (K : Set (σ → ℝ)) : Submodule ℝ (K → ℝ) where
   carrier := {f | Continuous f ∧ ∃ (d : ℕ) (C : ℝ), 0 ≤ C ∧
-    ∀ x : K, |f x| ≤ C * (MvPolynomial.eval x.1 (radialPoly σ)) ^ d}
+    ∀ x : K, |f x| ≤ C * (MvPolynomial.eval x.val (radialPoly σ)) ^ d}
   zero_mem' := ⟨continuous_const, 0, 0, le_rfl, fun _ ↦ by simp⟩
   add_mem' {f g} hf hg := by
     rcases hf with ⟨hfc, df, Cf, hCf, hfb⟩
     rcases hg with ⟨hgc, dg, Cg, hCg, hgb⟩
     refine ⟨hfc.add hgc, max df dg, Cf + Cg, by positivity, fun x ↦ ?_⟩
     have h1 := (hfb x).trans (mul_le_mul_of_nonneg_left
-      (eval_radialPoly_pow_mono (le_max_left df dg) x.1) hCf)
+      (eval_radialPoly_pow_mono (le_max_left df dg) x.val) hCf)
     have h2 := (hgb x).trans (mul_le_mul_of_nonneg_left
-      (eval_radialPoly_pow_mono (le_max_right df dg) x.1) hCg)
+      (eval_radialPoly_pow_mono (le_max_right df dg) x.val) hCg)
     simp only [Pi.add_apply]; linarith [abs_add_le (f x) (g x)]
   smul_mem' c {f} hf := by
     rcases hf with ⟨hfc, d, Cf, hCf, hfb⟩
@@ -358,9 +358,9 @@ private def mvPolyGrowthCont (K : Set (σ → ℝ)) : Submodule ℝ (K → ℝ) 
 
 private noncomputable def mvPolyToGrowth (K : Set (σ → ℝ)) :
     MvPolynomial σ ℝ →ₗ[ℝ] mvPolyGrowthCont K where
-  toFun p := ⟨fun x : K ↦ MvPolynomial.eval x.1 p, p.continuous_eval.comp continuous_subtype_val,
+  toFun p := ⟨fun x : K ↦ MvPolynomial.eval x.val p, p.continuous_eval.comp continuous_subtypeVal,
     let ⟨d, C, hC, hb⟩ := exists_radial_bound_mvPolynomial p
-    ⟨d, C, hC, fun x ↦ hb x.1⟩⟩
+    ⟨d, C, hC, fun x ↦ hb x.val⟩⟩
   map_add' p q := by ext x; simp
   map_smul' c p := by rw [RingHom.id_apply]; ext x; simp
 
@@ -379,12 +379,12 @@ private lemma exists_positive_extension_mvPolyGrowthCont (K : Set (σ → ℝ))
     {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ} (hL : ∀ p ∈ MvPolynomial.posCone K, 0 ≤ L p) :
     ∃ Λ : mvPolyGrowthCont K →ₗ[ℝ] ℝ,
       (∀ p : MvPolynomial σ ℝ, Λ (mvPolyToGrowth K p) = L p) ∧
-        ∀ {f g : mvPolyGrowthCont K}, (∀ x : K, f.1 x ≤ g.1 x) → Λ f ≤ Λ g := by
+        ∀ {f g : mvPolyGrowthCont K}, (∀ x : K, f.val x ≤ g.val x) → Λ f ≤ Λ g := by
   let P : PointedCone ℝ (mvPolyGrowthCont K) :=
-    { carrier := {f | ∀ x : K, 0 ≤ f.1 x}
+    { carrier := {f | ∀ x : K, 0 ≤ f.val x}
       zero_mem' := fun _ ↦ le_rfl
       add_mem' := fun hf hg x ↦ add_nonneg (hf x) (hg x)
-      smul_mem' := fun c _ hf x ↦ mul_nonneg c.2 (hf x) }
+      smul_mem' := fun c _ hf x ↦ mul_nonneg c.val_nonneg (hf x) }
   have hker : LinearMap.ker (mvPolyToGrowth K) ≤ LinearMap.ker L := fun p hp ↦ by
     rw [LinearMap.mem_ker] at hp ⊢
     have h0 : ∀ x ∈ K, MvPolynomial.eval x p = 0 := fun x hx ↦ by
@@ -408,11 +408,12 @@ private lemma exists_positive_extension_mvPolyGrowthCont (K : Set (σ → ℝ))
     exact hL p fun u hu ↦ hx ⟨u, hu⟩
   have hf_dense : ∀ y : mvPolyGrowthCont K,
       ∃ x : f_pmap.domain, (x : mvPolyGrowthCont K) + y ∈ P := fun y ↦ by
-    rcases y.2.2 with ⟨d, C, _, hyb⟩
+    rcases y.property.2 with ⟨d, C, _, hyb⟩
     let q : MvPolynomial σ ℝ := MvPolynomial.C C * (radialPoly σ) ^ d
     refine ⟨⟨mvPolyToGrowth K q, LinearMap.mem_range_self _ q⟩, fun x ↦ ?_⟩
-    change 0 ≤ MvPolynomial.eval x.1 q + y.1 x
-    rw [show MvPolynomial.eval x.1 q = C * (MvPolynomial.eval x.1 (radialPoly σ)) ^ d by simp [q]]
+    change 0 ≤ MvPolynomial.eval x.val q + y.val x
+    rw [show MvPolynomial.eval x.val q =
+      C * (MvPolynomial.eval x.val (radialPoly σ)) ^ d by simp [q]]
     linarith [(abs_le.mp (hyb x)).1]
   obtain ⟨Λ, hΛ_eq, hΛ_pos⟩ := riesz_extension P f_pmap hf_nonneg hf_dense
   refine ⟨Λ, fun p ↦ (hΛ_eq ⟨mvPolyToGrowth K p, LinearMap.mem_range_self _ p⟩).trans
@@ -451,9 +452,9 @@ private lemma isCompact_sublevel_radialPoly (R : ℝ) :
 
 private noncomputable def radialCutoffPoly {K : Set (σ → ℝ)} (hK : IsClosed K)
     (n : ℕ) (p : MvPolynomial σ ℝ) : C_c(K, ℝ) :=
-  ⟨⟨fun x : K ↦ radialTent n x.1 * MvPolynomial.eval x.1 p,
-    ((continuous_radialTent n).comp continuous_subtype_val).mul
-      (p.continuous_eval.comp continuous_subtype_val)⟩, by
+  ⟨⟨fun x : K ↦ radialTent n x.val * MvPolynomial.eval x.val p,
+    ((continuous_radialTent n).comp continuous_subtypeVal).mul
+      (p.continuous_eval.comp continuous_subtypeVal)⟩, by
     let B : Set K := Subtype.val ⁻¹' {x : σ → ℝ | MvPolynomial.eval x (radialPoly σ) ≤ (n : ℝ) + 2}
     have hB : IsCompact B :=
       hK.isClosedEmbedding_subtypeVal.isCompact_preimage
@@ -525,7 +526,7 @@ theorem exists_isMvMomentMeasure_iff [Finite σ] {K : Set (σ → ℝ)} (hK : Is
       monotone' _ _ hle := hΛ_mono hle }
   let μK : Measure K := RealRMK.rieszMeasure Λ_cc
   have hW_int : ∀ d : ℕ,
-      Integrable (fun x : K ↦ (MvPolynomial.eval x.1 (radialPoly σ)) ^ d) μK := by
+      Integrable (fun x : K ↦ (MvPolynomial.eval x.val (radialPoly σ)) ^ d) μK := by
     intro d
     let q : MvPolynomial σ ℝ := (radialPoly σ) ^ d
     have hlint_n (n : ℕ) :
@@ -534,62 +535,63 @@ theorem exists_isMvMomentMeasure_iff [Finite σ] {K : Set (σ → ℝ)} (hK : Is
         (radialCutoffPoly hK n q).continuous.integrable_of_hasCompactSupport
           (radialCutoffPoly hK n q).hasCompactSupport
       rw [← ofReal_integral_eq_lintegral_ofReal hint_n (ae_of_all _ fun x ↦
-        mul_nonneg (radialTent_nonneg n x.1)
-          (by rw [map_pow]; exact pow_nonneg (eval_radialPoly_pos x.1).le d))]
+        mul_nonneg (radialTent_nonneg n x.val)
+          (by rw [map_pow]; exact pow_nonneg (eval_radialPoly_pos x.val).le d))]
       refine ENNReal.ofReal_le_ofReal ?_
       rw [RealRMK.integral_rieszMeasure Λ_cc (radialCutoffPoly hK n q)]
       refine (hΛ_mono (g := mvPolyToGrowth K q) fun x ↦ ?_).trans_eq (hΛ_poly q)
       exact mul_le_of_le_one_left
-        (by rw [map_pow]; exact pow_nonneg (eval_radialPoly_pos x.1).le d)
-        (radialTent_le_one n x.1)
-    have hliminf (x : K) : ENNReal.ofReal ((MvPolynomial.eval x.1 (radialPoly σ)) ^ d) =
+        (by rw [map_pow]; exact pow_nonneg (eval_radialPoly_pos x.val).le d)
+        (radialTent_le_one n x.val)
+    have hliminf (x : K) : ENNReal.ofReal ((MvPolynomial.eval x.val (radialPoly σ)) ^ d) =
         atTop.liminf fun n : ℕ ↦ ENNReal.ofReal (radialCutoffPoly hK n q x) :=
       (ENNReal.continuous_ofReal.continuousAt.tendsto.comp
         (by simpa [radialCutoffPoly, q] using
-          tendsto_radialTent_mul x.1 ((MvPolynomial.eval x.1 (radialPoly σ)) ^ d))).liminf_eq.symm
+          tendsto_radialTent_mul x.val ((MvPolynomial.eval x.val
+            (radialPoly σ)) ^ d))).liminf_eq.symm
     have hlint_le :
-        ∫⁻ x : K, ENNReal.ofReal ((MvPolynomial.eval x.1 (radialPoly σ)) ^ d) ∂μK ≤
+        ∫⁻ x : K, ENNReal.ofReal ((MvPolynomial.eval x.val (radialPoly σ)) ^ d) ∂μK ≤
           ENNReal.ofReal (L q) :=
       (lintegral_congr hliminf).trans_le
         ((lintegral_liminf_le fun n ↦
           (radialCutoffPoly hK n q).continuous.measurable.ennreal_ofReal).trans
           (liminf_le_of_frequently_le' (Frequently.of_forall hlint_n)))
     refine ⟨(((radialPoly σ).continuous_eval.comp
-      continuous_subtype_val).pow d).aestronglyMeasurable, ?_⟩
+      continuous_subtypeVal).pow d).aestronglyMeasurable, ?_⟩
     rw [hasFiniteIntegral_iff_eNorm,
-      show (fun x : K ↦ ‖(MvPolynomial.eval x.1 (radialPoly σ)) ^ d‖ₑ) =
-          fun x : K ↦ ENNReal.ofReal ((MvPolynomial.eval x.1 (radialPoly σ)) ^ d) from
-        funext fun x ↦ Real.eNorm_eq_ofReal (pow_nonneg (eval_radialPoly_pos x.1).le d)]
+      show (fun x : K ↦ ‖(MvPolynomial.eval x.val (radialPoly σ)) ^ d‖ₑ) =
+          fun x : K ↦ ENNReal.ofReal ((MvPolynomial.eval x.val (radialPoly σ)) ^ d) from
+        funext fun x ↦ Real.eNorm_eq_ofReal (pow_nonneg (eval_radialPoly_pos x.val).le d)]
     exact hlint_le.trans_lt ENNReal.ofReal_lt_top
   have hμK_fin : IsFiniteMeasure μK :=
     ⟨by have h := (hW_int 0).2; rw [hasFiniteIntegral_iff_eNorm] at h; simpa using h⟩
   have hμK_poly (p : MvPolynomial σ ℝ) :
-      Integrable (fun x : K ↦ MvPolynomial.eval x.1 p) μK ∧
-        L p = ∫ x : K, MvPolynomial.eval x.1 p ∂μK := by
+      Integrable (fun x : K ↦ MvPolynomial.eval x.val p) μK ∧
+        L p = ∫ x : K, MvPolynomial.eval x.val p ∂μK := by
     obtain ⟨d, C, hC, hb⟩ := exists_radial_bound_mvPolynomial p
-    have hint : Integrable (fun x : K ↦ MvPolynomial.eval x.1 p) μK :=
+    have hint : Integrable (fun x : K ↦ MvPolynomial.eval x.val p) μK :=
       ((hW_int d).const_mul C).mono'
-        (p.continuous_eval.comp continuous_subtype_val).aestronglyMeasurable
-        (ae_of_all _ fun x ↦ by rw [Real.norm_eq_abs]; exact hb x.1)
+        (p.continuous_eval.comp continuous_subtypeVal).aestronglyMeasurable
+        (ae_of_all _ fun x ↦ by rw [Real.norm_eq_abs]; exact hb x.val)
     refine ⟨hint, ?_⟩
     have htend_int : Tendsto (fun n : ℕ ↦ ∫ x : K, radialCutoffPoly hK n p x ∂μK) atTop
-        (𝓝 (∫ x : K, MvPolynomial.eval x.1 p ∂μK)) :=
-      tendsto_integral_of_dominated_convergence (fun x : K ↦ ‖MvPolynomial.eval x.1 p‖)
+        (𝓝 (∫ x : K, MvPolynomial.eval x.val p ∂μK)) :=
+      tendsto_integral_of_dominated_convergence (fun x : K ↦ ‖MvPolynomial.eval x.val p‖)
         (fun n ↦ (radialCutoffPoly hK n p).continuous.aestronglyMeasurable) hint.norm
         (fun n ↦ ae_of_all _ fun x ↦ by
-          change ‖radialTent n x.1 * MvPolynomial.eval x.1 p‖ ≤ ‖MvPolynomial.eval x.1 p‖
+          change ‖radialTent n x.val * MvPolynomial.eval x.val p‖ ≤ ‖MvPolynomial.eval x.val p‖
           rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul,
-            abs_of_nonneg (radialTent_nonneg n x.1)]
-          exact mul_le_of_le_one_left (abs_nonneg _) (radialTent_le_one n x.1))
-        (ae_of_all _ fun x ↦ tendsto_radialTent_mul x.1 (MvPolynomial.eval x.1 p))
+            abs_of_nonneg (radialTent_nonneg n x.val)]
+          exact mul_le_of_le_one_left (abs_nonneg _) (radialTent_le_one n x.val))
+        (ae_of_all _ fun x ↦ tendsto_radialTent_mul x.val (MvPolynomial.eval x.val p))
     have herr_bnd (n : ℕ) : |L p - ∫ x : K, radialCutoffPoly hK n p x ∂μK| ≤
         (C * L ((radialPoly σ) ^ (d + 1))) / ((n : ℝ) + 1) := by
       rw [RealRMK.integral_rieszMeasure Λ_cc (radialCutoffPoly hK n p)]
       let rem := mvPolyToGrowth K p - mvCompactToGrowth K (radialCutoffPoly hK n p)
       let maj := (C / ((n : ℝ) + 1)) • mvPolyToGrowth K ((radialPoly σ) ^ (d + 1))
-      have hbd (x : K) : |rem.1 x| ≤ maj.1 x := by
+      have hbd (x : K) : |rem.val x| ≤ maj.val x := by
         simpa [rem, maj, mvPolyToGrowth, mvCompactToGrowth, radialCutoffPoly] using
-          abs_sub_radialTent_mul_le n x.1 hC (hb x.1)
+          abs_sub_radialTent_mul_le n x.val hC (hb x.val)
       have hupper : Λ rem ≤ Λ maj := hΛ_mono fun x ↦ (le_abs_self _).trans (hbd x)
       have hlower : -Λ maj ≤ Λ rem := by
         rw [← map_neg]; exact hΛ_mono fun x ↦ neg_le_of_abs_le (hbd x)
@@ -610,14 +612,14 @@ theorem exists_isMvMomentMeasure_iff [Finite σ] {K : Set (σ → ℝ)} (hK : Is
     exact tendsto_nhds_unique htend_Lp htend_int
   let μ : Measure (σ → ℝ) := μK.map Subtype.val
   have : IsFiniteMeasure μ := Measure.isFiniteMeasure_map μK Subtype.val
-  have hμ_inner : μ.InnerRegular := Measure.InnerRegular.map_of_continuous continuous_subtype_val
+  have hμ_inner : μ.InnerRegular := Measure.InnerRegular.map_of_continuous continuous_subtypeVal
   have hμ_Kc : μ Kᶜ = 0 := by
-    rw [Measure.map_apply continuous_subtype_val.measurable hK.isOpen_compl.measurableSet]; simp
+    rw [Measure.map_apply continuous_subtypeVal.measurable hK.isOpen_compl.measurableSet]; simp
   refine ⟨μ, inferInstance, hμ_inner, inferInstance, hμ_Kc, fun p ↦ ?_⟩
   have hme := hK.isClosedEmbedding_subtypeVal.measurableEmbedding
   refine ⟨(hme.integrable_map_iff (g := fun x : σ → ℝ ↦ MvPolynomial.eval x p)).mpr
     (hμK_poly p).1, ?_⟩
-  rw [integral_map continuous_subtype_val.aemeasurable p.continuous_eval.aestronglyMeasurable]
+  rw [integral_map continuous_subtypeVal.aemeasurable p.continuous_eval.aestronglyMeasurable]
   exact (hμK_poly p).2
 
 end ClassicalHaviland
@@ -1038,16 +1040,16 @@ noncomputable def charRepresentingPushforward
   toFun μ := by
     let π : (A →ₐ[ℝ] ℝ) → (B →ₐ[ℝ] ℝ) := fun α ↦ α.comp φ
     have hπ : Continuous π := TauCeti.PointTopology.continuous_comap φ
-    refine ⟨μ.1.map π, ?_⟩
+    refine ⟨μ.val.map π, ?_⟩
     rw [mem_charRepresentingFiniteMeasureSet_iff]
     obtain ⟨_, hμ_inner, hμ_Kc, hμ_rep⟩ :=
-      (mem_charRepresentingFiniteMeasureSet_iff L K_A μ.1).mp μ.2
-    have : (μ.1 : Measure (A →ₐ[ℝ] ℝ)).InnerRegular := hμ_inner
-    have hinner_map : ((μ.1.map π : FiniteMeasure _) : Measure (B →ₐ[ℝ] ℝ)).InnerRegular :=
+      (mem_charRepresentingFiniteMeasureSet_iff L K_A μ.val).mp μ.property
+    have : (μ.val : Measure (A →ₐ[ℝ] ℝ)).InnerRegular := hμ_inner
+    have hinner_map : ((μ.val.map π : FiniteMeasure _) : Measure (B →ₐ[ℝ] ℝ)).InnerRegular :=
       Measure.InnerRegular.map_of_continuous hπ
     have hreg_map :
-        ((μ.1.map π : FiniteMeasure _) : Measure (B →ₐ[ℝ] ℝ)).Regular := inferInstance
-    have hKBc : ((μ.1.map π : FiniteMeasure _) : Measure (B →ₐ[ℝ] ℝ)) K_Bᶜ = 0 := by
+        ((μ.val.map π : FiniteMeasure _) : Measure (B →ₐ[ℝ] ℝ)).Regular := inferInstance
+    have hKBc : ((μ.val.map π : FiniteMeasure _) : Measure (B →ₐ[ℝ] ℝ)) K_Bᶜ = 0 := by
       rw [FiniteMeasure.toMeasure_map,
         Measure.map_apply hπ.measurable hKB.isOpen_compl.measurableSet]
       refine measure_mono_null (t := K_Aᶜ) (fun α hα hαKA ↦ hα (hmap ⟨α, hαKA, rfl⟩)) hμ_Kc
@@ -1055,7 +1057,7 @@ noncomputable def charRepresentingPushforward
     have hcont_b : Continuous (fun β : B →ₐ[ℝ] ℝ ↦ β b) :=
       TauCeti.PointTopology.continuous_eval b
     have hint_b : Integrable (fun β : B →ₐ[ℝ] ℝ ↦ β b)
-        ((μ.1.map π : FiniteMeasure _) : Measure (B →ₐ[ℝ] ℝ)) := by
+        ((μ.val.map π : FiniteMeasure _) : Measure (B →ₐ[ℝ] ℝ)) := by
       rw [FiniteMeasure.toMeasure_map, integrable_map_measure hcont_b.aestronglyMeasurable
         hπ.aemeasurable]
       exact (hμ_rep (φ b)).1
@@ -1065,7 +1067,7 @@ noncomputable def charRepresentingPushforward
     exact (hμ_rep (φ b)).2
   continuous_toFun :=
     (FiniteMeasure.continuous_map (TauCeti.PointTopology.continuous_comap φ)).comp
-      continuous_subtype_val |>.subtype_mk _
+      continuous_subtypeVal |>.subtype_mk _
 
 /-- The underlying finite measure of `charRepresentingPushforward` is the pushforward along
 precomposition with $\varphi$. -/
@@ -1078,7 +1080,7 @@ theorem coe_charRepresentingPushforward
     (hmap : (fun α : A →ₐ[ℝ] ℝ ↦ α.comp φ) '' K_A ⊆ K_B)
     (μ : charRepresentingFiniteMeasureSet L K_A) :
     (charRepresentingPushforward φ hKB hmap μ : FiniteMeasure (B →ₐ[ℝ] ℝ)) =
-      μ.1.map (fun α : A →ₐ[ℝ] ℝ ↦ α.comp φ) := rfl
+      μ.val.map (fun α : A →ₐ[ℝ] ℝ ↦ α.comp φ) := rfl
 
 end CompactnessAndFunctoriality
 

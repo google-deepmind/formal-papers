@@ -22,6 +22,11 @@ finite linearly ordered ground sets `V : Finset α`:
    `HigherBruhat.disjoint_fullPackets_suffixPackets_suffixPackets`.
 4. **Single-step inclusion partial order**: `HigherBruhat.SingleStepCov`,
    `HigherBruhat.SingleStepLE`, and `HigherBruhat.instPartialOrderRealizableSet`.
+
+## References
+
+* Daniel Hothem, *Extending higher Bruhat orders to non-longest words in $S_n$*,
+  arXiv:2105.15181 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1079,16 +1084,16 @@ theorem disjoint_fullPackets_suffixPackets_suffixPackets {J U' : Finset (Finset 
 
 /-- Single-step cover `U₁ ⊏ U₂` on `RealizableSet V m`: `U₂ = insert X U₁` with `X ∉ U₁`. -/
 @[expose] def SingleStepCov {V : Finset α} {m : ℕ} (U₁ U₂ : RealizableSet V m) : Prop :=
-  U₁.1 ⊆ U₂.1 ∧ U₂.1.card = U₁.1.card + 1
+  U₁.val ⊆ U₂.val ∧ U₂.val.card = U₁.val.card + 1
 
 theorem singleStepCov_iff {V : Finset α} {m : ℕ} {U₁ U₂ : RealizableSet V m} :
-    SingleStepCov U₁ U₂ ↔ ∃ X ∈ V.powersetCard m, X ∉ U₁.1 ∧ U₂.1 = insert X U₁.1 := by
+    SingleStepCov U₁ U₂ ↔ ∃ X ∈ V.powersetCard m, X ∉ U₁.val ∧ U₂.val = insert X U₁.val := by
   constructor
   · rintro ⟨hsub, hcard⟩
-    have hne : (U₂.1 \ U₁.1).Nonempty := Finset.sdiff_nonempty.mpr fun h ↦ by
+    have hne : (U₂.val \ U₁.val).Nonempty := Finset.sdiff_nonempty.mpr fun h ↦ by
       have := Finset.card_le_card h; omega
     obtain ⟨X, hX⟩ := hne; rw [Finset.mem_sdiff] at hX
-    refine ⟨X, U₂.2.1 hX.1, hX.2,
+    refine ⟨X, U₂.property.1 hX.1, hX.2,
       (Finset.eq_of_subset_of_card_le (Finset.insert_subset hX.1 hsub) ?_).symm⟩
     rw [Finset.card_insert_of_notMem hX.2, hcard]
   · rintro ⟨X, _, hnot, heq⟩
@@ -1108,7 +1113,7 @@ theorem singleStepLE_trans {V : Finset α} {m : ℕ} {U₁ U₂ U₃ : Realizabl
 
 /-- Single-step inclusion implies subset inclusion. -/
 theorem subset_of_singleStepLE {V : Finset α} {m : ℕ} {U₁ U₂ : RealizableSet V m}
-    (h : SingleStepLE U₁ U₂) : U₁.1 ⊆ U₂.1 := by
+    (h : SingleStepLE U₁ U₂) : U₁.val ⊆ U₂.val := by
   induction h with
   | refl => exact Finset.Subset.rfl
   | tail _ hstep ih => exact ih.trans hstep.1

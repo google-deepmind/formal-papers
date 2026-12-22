@@ -55,8 +55,7 @@ Riemann–Roch spaces, and componentwise star products of algebraic-geometry Gop
   `TauCeti.Divisor.exists_canonical_divisor_euclideanDual_goppaEvalCode`:
   normalized canonical Weil differentials and functional realization of `C_Ω(P, G)` and
   `C_L(P, G)^⊥`.
-- `TauCeti.Divisor.riemannRochSpace_mul_le`, `TauCeti.Divisor.riemannRochSpace_pow_le`,
-  `TauCeti.Divisor.riemannRochSpace_mul_eq_of_encard_rational_places`,
+- `TauCeti.Divisor.riemannRochSpace_mul_eq_of_encard_rational_places`,
   `TauCeti.Divisor.riemannRochSpace_mul_eq_of_two_mul_genus_le_degree`,
   `TauCeti.Divisor.riemannRochSpace_mul_eq_of_two_mul_genus_add_one_le_degree`,
   `TauCeti.Divisor.riemannRochSpace_mul_pow_eq_of_two_mul_genus_add_one_le_degree`,
@@ -87,6 +86,8 @@ Riemann–Roch spaces, and componentwise star products of algebraic-geometry Gop
 - A. Couvreur, I. Márquez-Corbella, and R. Pellikaan, *Cryptanalysis of McEliece cryptosystem
   based on algebraic geometry codes and their subcodes*, IEEE Trans. Inform. Theory 63 (2017),
   5404–5418.
+* Isabella Panaccione, *Attaining Sudan's decoding radius with no genus penalty for algebraic
+  geometry codes*, arXiv:2103.11188 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,23 +238,23 @@ theorem goppaDiffCode_eq_goppaEvalCode_of_weilDifferential (hF : IsFunctionField
   have hab : W - (G - goppaEvalDivisor P) = W + goppaEvalDivisor P - G := by abel
   let e := riemannRochSpaceEquivWeilDifferentialFiltration hF hex hgreat (G - goppaEvalDivisor P)
   have hcomp (f : riemannRochSpace (W + goppaEvalDivisor P - G)) :
-      goppaDiffLinearMap P G (e ⟨f.1, hab.symm ▸ f.2⟩) = goppaEvalLinearMap hP hWDG f := by
+      goppaDiffLinearMap P G (e ⟨f.val, hab.symm ▸ f.property⟩) = goppaEvalLinearMap hP hWDG f := by
     ext i
     rw [goppaDiffLinearMap_apply, riemannRochSpaceEquivWeilDifferentialFiltration_apply,
       repartitionDualComponent_repartitionDualMul, mul_one, goppaEvalLinearMap_apply]
     have hWi : W.coeff (P i) = -1 :=
       (coeff_weilDifferentialDivisor hF hex hωmem hω0 (P i)).trans (hW i)
     have heval := repartitionDualComponent_apply_eq_evalAtRational_mul' hgreat.1 (hP i) hWi
-      ⟨f.1, mem_integers_of_mem_riemannRochSpace (hWDG i) f.2⟩
+      ⟨f.val, mem_integers_of_mem_riemannRochSpace (hWDG i) f.property⟩
     rw [heval, hres i, mul_one]
   ext v
   rw [mem_goppaDiffCode_iff, mem_goppaEvalCode_iff]
   refine ⟨?_, ?_⟩
   · rintro ⟨η, rfl⟩
     obtain ⟨f₀, rfl⟩ := e.surjective η
-    exact ⟨⟨f₀.1, hab ▸ f₀.2⟩, (hcomp ⟨f₀.1, hab ▸ f₀.2⟩).symm⟩
+    exact ⟨⟨f₀.val, hab ▸ f₀.property⟩, (hcomp ⟨f₀.val, hab ▸ f₀.property⟩).symm⟩
   · rintro ⟨f, rfl⟩
-    exact ⟨e ⟨f.1, hab.symm ▸ f.2⟩, hcomp f⟩
+    exact ⟨e ⟨f.val, hab.symm ▸ f.property⟩, hcomp f⟩
 
 /-- **Euclidean dual of a functional Goppa code via a normalized canonical differential**: under a
 Weil differential `ω` with `v_{P_i}(ω) = -1` and `ω_{P_i}(1) = 1`, the Euclidean dual of
@@ -304,23 +305,6 @@ private lemma finiteDimensional_of_le_sub {M : Type*} [AddCommGroup M] [Module k
     {S T : Submodule k M} (h : S ≤ T) [FiniteDimensional k T] : FiniteDimensional k S :=
   Module.Finite.of_injective (Submodule.inclusion h) (Submodule.inclusion_injective h)
 
-/-- Multiplying sections of `L(A)` and `L(B)` lands in `L(A + B)`. -/
-theorem riemannRochSpace_mul_le (A B : Divisor k F) :
-    riemannRochSpace A * riemannRochSpace B ≤ riemannRochSpace (A + B) :=
-  Submodule.mul_le.mpr fun _ hf _ hg ↦ mul_mem_riemannRochSpace_add hf hg
-
-/-- The `m`-th power of `L(A)` is contained in `L(m • A)` for every `m : ℕ`. -/
-theorem riemannRochSpace_pow_le (A : Divisor k F) :
-    ∀ m : ℕ, riemannRochSpace A ^ m ≤ riemannRochSpace (m • A)
-  | 0 => by
-    rw [pow_zero, zero_nsmul, Submodule.one_eq_span, Submodule.span_le, Set.singleton_subset_iff]
-    exact one_mem_riemannRochSpace_iff.mpr le_rfl
-  | m + 1 => by
-    rw [pow_succ, succ_nsmul]
-    exact (Submodule.mul_le.mpr fun _ hx _ hy ↦
-      Submodule.mul_mem_mul (riemannRochSpace_pow_le A m hx) hy).trans
-        (riemannRochSpace_mul_le (m • A) A)
-
 /-- For any divisor `C` with `1 ≤ ℓ(C)`, at most `deg C` places fail to drop `ℓ(C)` when
 subtracted. -/
 private lemma exists_finset_card_le_degree_forall_dim_sub_lt (hF : IsFunctionField k F)
@@ -366,7 +350,7 @@ private lemma riemannRochSpace_mul_eq_step_left (hF : IsFunctionField k F)
       riemannRochSpace (A - WeilDivisor.ofPoint P + B)) :
     riemannRochSpace A * riemannRochSpace B = riemannRochSpace (A + B) := by
   have := finiteDimensional_riemannRochSpace hF (A + B)
-  have := finiteDimensional_of_le_sub (riemannRochSpace_mul_le A B)
+  have := finiteDimensional_of_le_sub (riemannRochSpace_mul_le_riemannRochSpace_add A B)
   obtain ⟨f, hfA, hf0, hford⟩ := (not_isBasepoint_iff_exists_ord_eq_neg_coeff).mp
     ((isBasepointFree_iff.mp (isBasepointFree_of_two_mul_genus_le_degree hF hex hA)) P)
   obtain ⟨b, hbB, hb0, hbord⟩ := (not_isBasepoint_iff_exists_ord_eq_neg_coeff).mp
@@ -390,14 +374,15 @@ private lemma riemannRochSpace_mul_eq_step_left (hF : IsFunctionField k F)
     Submodule.finrank_lt_finrank_of_lt (lt_of_le_of_ne hsub_le fun heq ↦ hfb_not (heq ▸ hfb_mem))
   have hle : Module.finrank k ↥(riemannRochSpace A * riemannRochSpace B) ≤
       Module.finrank k (riemannRochSpace (A + B)) :=
-    Submodule.finrank_mono (riemannRochSpace_mul_le A B)
+    Submodule.finrank_mono (riemannRochSpace_mul_le_riemannRochSpace_add A B)
   have hdim1 := dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree hF hex hAB
   have hAB_deg : (A + B - WeilDivisor.ofPoint P).degree = (A + B).degree - 1 := by
     rw [degree_sub, degree_ofPoint, hP, Nat.cast_one]
   have hdim2 := dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree hF hex
     (D := A + B) (by omega)
   rw [← dim_def] at hlt hle
-  exact Submodule.eq_of_le_of_finrank_eq (riemannRochSpace_mul_le A B) (by rw [← dim_def]; omega)
+  exact Submodule.eq_of_le_of_finrank_eq
+    (riemannRochSpace_mul_le_riemannRochSpace_add A B) (by rw [← dim_def]; omega)
 
 /-- Base case `g = 0`, `deg A = 0`, `deg B = 1` of Mumford's normal-generation theorem. -/
 private lemma riemannRochSpace_mul_eq_genus_zero (hF : IsFunctionField k F)
@@ -406,7 +391,7 @@ private lemma riemannRochSpace_mul_eq_genus_zero (hF : IsFunctionField k F)
     riemannRochSpace A * riemannRochSpace B = riemannRochSpace (A + B) := by
   have := finiteDimensional_riemannRochSpace hF B
   have := finiteDimensional_riemannRochSpace hF (A + B)
-  have := finiteDimensional_of_le_sub (riemannRochSpace_mul_le A B)
+  have := finiteDimensional_of_le_sub (riemannRochSpace_mul_le_riemannRochSpace_add A B)
   have hdimA := dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree hF hex
     (D := A) (by omega)
   have hdimB := dim_eq_degree_add_one_sub_genus_of_two_mul_genus_sub_one_le_degree hF hex
@@ -418,16 +403,17 @@ private lemma riemannRochSpace_mul_eq_genus_zero (hF : IsFunctionField k F)
     (one_le_dim_iff_riemannRochSpace_ne_bot hF A).mp (by omega)
   obtain ⟨f, hfA, hf0⟩ := (Submodule.ne_bot_iff _).mp hAne
   let φ : riemannRochSpace B →ₗ[k] ↥(riemannRochSpace A * riemannRochSpace B) :=
-    { toFun := fun b ↦ ⟨f * b.1, Submodule.mul_mem_mul hfA b.2⟩
-      map_add' := fun b₁ b₂ ↦ Subtype.ext (mul_add f b₁.1 b₂.1)
+    { toFun := fun b ↦ ⟨f * b.val, Submodule.mul_mem_mul hfA b.property⟩
+      map_add' := fun b₁ b₂ ↦ Subtype.ext (mul_add f b₁.val b₂.val)
       map_smul' := fun c b ↦ Subtype.ext (by simp [Algebra.smul_def, mul_left_comm]) }
   have hφinj : Function.Injective φ := fun b₁ b₂ h ↦ Subtype.ext <|
     mul_left_cancel₀ hf0 (congrArg Subtype.val h)
   have hle1 : B.dim ≤ Module.finrank k ↥(riemannRochSpace A * riemannRochSpace B) := by
     rw [dim_def]; exact LinearMap.finrank_le_finrank_of_injective hφinj
   have hle2 : Module.finrank k ↥(riemannRochSpace A * riemannRochSpace B) ≤ (A + B).dim := by
-    rw [dim_def]; exact Submodule.finrank_mono (riemannRochSpace_mul_le A B)
-  exact Submodule.eq_of_le_of_finrank_eq (riemannRochSpace_mul_le A B) (by rw [← dim_def]; omega)
+    rw [dim_def]; exact Submodule.finrank_mono (riemannRochSpace_mul_le_riemannRochSpace_add A B)
+  exact Submodule.eq_of_le_of_finrank_eq
+    (riemannRochSpace_mul_le_riemannRochSpace_add A B) (by rw [← dim_def]; omega)
 
 /-- General-position selection of `g` distinct rational places `Q_0, …, Q_{g-1}` for the base case
 `g ≥ 1`, `deg A = 2g`, `deg B = 2g + 1`. -/
@@ -478,14 +464,14 @@ private lemma exists_general_position_places (hF : IsFunctionField k F)
       obtain ⟨hTsub, hTlt⟩ := Finset.mem_filter.mp hT
       have := hTQ T (Finset.mem_powerset.mp hTsub) hTlt.le; omega
     choose S₃ hS₃card hS₃ using fun (T : ℱ) ↦
-      exists_finset_card_le_degree_forall_dim_sub_lt hF (hℱ_dim T.1 T.2)
+      exists_finset_card_le_degree_forall_dim_sub_lt hF (hℱ_dim T.val T.property)
     let Bad : Finset (Place k F) :=
       (Finset.range m).image Q ∪ S₁ ∪ S₂ ∪ ℱ.attach.biUnion S₃
     have hS₁le : S₁.card ≤ 2 * g := by rw [degree_sub, hKdeg, hEm_deg] at hS₁card; omega
     have hS₂le : S₂.card ≤ 2 * g := by rw [degree_sub, hAdeg, hEm_deg] at hS₂card; omega
     have hS₃le (T : ℱ) : (S₃ T).card ≤ 2 * g := by
       have h1 := hS₃card T
-      have hdegT : 0 ≤ Divisor.degree (∑ i ∈ T.1, WeilDivisor.ofPoint (Q i)) :=
+      have hdegT : 0 ≤ Divisor.degree (∑ i ∈ T.val, WeilDivisor.ofPoint (Q i)) :=
         degree_nonneg (Finset.sum_nonneg fun i _ ↦ WeilDivisor.ofPoint_nonneg _)
       rw [degree_sub, degree_add, degree_sub, hKdeg, hBdeg, hAdeg] at h1; omega
     have hℱcard : ℱ.attach.card ≤ 2 ^ g := by
@@ -570,7 +556,7 @@ private lemma riemannRochSpace_mul_eq_of_indexOfSpecialty_sub_eq_zero (hF : IsFu
     (hsub : riemannRochSpace (A + B - D) ≤ riemannRochSpace A * riemannRochSpace B) :
     riemannRochSpace A * riemannRochSpace B = riemannRochSpace (A + B) := by
   classical
-  refine le_antisymm (riemannRochSpace_mul_le A B) fun w hw ↦ ?_
+  refine le_antisymm (riemannRochSpace_mul_le_riemannRochSpace_add A B) fun w hw ↦ ?_
   have hsup : adeleFiltration (A - D) ⊔ diagonalRepartitions k F = repartitionSpace k F :=
     (weilDifferentialFiltration_eq_bot_iff hF (A - D)).mp
       ((weilDifferentialFiltration_eq_bot_iff_indexOfSpecialty_eq_zero hF hex (A - D)).mpr hiAD)
@@ -588,7 +574,7 @@ private lemma riemannRochSpace_mul_eq_of_indexOfSpecialty_sub_eq_zero (hF : IsFu
         ∀ Q : Place k F, u Q + f = (singleRepartition P (w / b P) : Place k F → F) Q := by
     have hmem : (singleRepartition P (w / b P) : Place k F → F) ∈
         adeleFiltration (A - D) ⊔ diagonalRepartitions k F := by
-      rw [hsup]; exact (singleRepartition P (w / b P)).2
+      rw [hsup]; exact (singleRepartition P (w / b P)).property
     obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp hmem
     obtain ⟨f, rfl⟩ := mem_diagonalRepartitions_iff.mp hv
     exact ⟨u, hu, f, fun Q ↦ congrFun huv Q⟩
@@ -651,7 +637,7 @@ private lemma riemannRochSpace_mul_eq_of_indexOfSpecialty_sub_eq_zero (hF : IsFu
       exact (Q.valuation.map_sub _ _).trans (max_le hhead hsum_le)
     · have hDQ : D.coeff Q = 0 := by rwa [WeilDivisor.mem_support_iff, not_not] at hQ
       have hwv : w - v ∈ riemannRochSpace (A + B) :=
-        sub_mem hw (riemannRochSpace_mul_le A B hv_mem)
+        sub_mem hw (riemannRochSpace_mul_le_riemannRochSpace_add A B hv_mem)
       have hval := mem_riemannRochSpace_iff.mp hwv Q
       rwa [WeilDivisor.coeff_sub, hDQ, sub_zero]
   have hw_eq : w = (w - v) + v := (sub_add_cancel w v).symm
@@ -754,7 +740,7 @@ private lemma riemannRochSpace_mul_eq_positive_genus_exact_degrees (hF : IsFunct
     have hEj_nonneg : 0 ≤ E - WeilDivisor.ofPoint (Q j) := by
       rw [hEj_eq]; exact Finset.sum_nonneg fun i _ ↦ WeilDivisor.ofPoint_nonneg _
     have hEj_coeff0 : (E - WeilDivisor.ofPoint (Q j)).coeff (Q j) = 0 := by
-      rw [hEj_eq, WeilDivisor.coeff, Finsupp.finsetSum_apply]
+      rw [hEj_eq, WeilDivisor.coeff, sum_apply]
       refine Finset.sum_eq_zero fun i hi ↦ WeilDivisor.coeff_ofPoint_of_ne ?_
       obtain ⟨hij, hi_mem⟩ := Finset.mem_erase.mp hi
       exact fun h ↦ hij (hQinj hj_mem hi_mem h).symm
@@ -773,14 +759,14 @@ private lemma riemannRochSpace_mul_eq_positive_genus_exact_degrees (hF : IsFunct
       rw [hABDE] at hw
       let e := riemannRochSpaceEquivSubPrincipal hF zs B
       let b0 := e.symm ⟨w, hw⟩
-      have hb0_eq : (zs : F) * b0.1 = w := by
-        calc (zs : F) * b0.1 = (e b0 : F) :=
+      have hb0_eq : (zs : F) * b0.val = w := by
+        calc (zs : F) * b0.val = (e b0 : F) :=
               (riemannRochSpaceEquivSubPrincipal_apply hF zs B b0).symm
           _ = w := congrArg Subtype.val (e.apply_symm_apply ⟨w, hw⟩)
       rw [← hb0_eq]
       exact Submodule.mul_mem_mul
         (riemannRochSpace_mono (sub_le_self A (Finset.sum_nonneg fun i _ ↦
-          WeilDivisor.ofPoint_nonneg _)) hsAE) b0.2
+          WeilDivisor.ofPoint_nonneg _)) hsAE) b0.property
     | succ m ihm =>
       set Dm := A + B - D - E + ∑ i ∈ Finset.range m, WeilDivisor.ofPoint (Q i)
       have hDm1 : A + B - D - E + ∑ i ∈ Finset.range (m + 1), WeilDivisor.ofPoint (Q i) =
@@ -805,13 +791,13 @@ private lemma riemannRochSpace_mul_eq_positive_genus_exact_degrees (hF : IsFunct
               add_le_add_left (add_le_add_right hle_sum _) _
       have hEm_coeff : E.coeff (Q m) = 1 := by
         dsimp only [E]
-        rw [WeilDivisor.coeff, Finsupp.finsetSum_apply, Finset.sum_eq_single m]
+        rw [WeilDivisor.coeff, sum_apply, Finset.sum_eq_single m]
         · exact WeilDivisor.coeff_ofPoint_self (Q m)
         · exact fun i hi him ↦ WeilDivisor.coeff_ofPoint_of_ne
             fun h ↦ him (hQinj hi (Finset.mem_range.mpr hm) h.symm)
         · exact fun h ↦ absurd (Finset.mem_range.mpr hm) h
       have hsum_m_coeff : (∑ i ∈ Finset.range m, WeilDivisor.ofPoint (Q i)).coeff (Q m) = 0 := by
-        rw [WeilDivisor.coeff, Finsupp.finsetSum_apply]
+        rw [WeilDivisor.coeff, sum_apply]
         refine Finset.sum_eq_zero fun i hi ↦ WeilDivisor.coeff_ofPoint_of_ne fun h ↦ ?_
         have hlt : i < m := Finset.mem_range.mp hi
         have him : m = i := hQinj (Finset.mem_range.mpr hm)
@@ -921,7 +907,7 @@ private lemma riemannRochSpace_mul_eq_of_conorm {k' F' : Type*} [Field k'] [Fiel
     riemannRochSpace A * riemannRochSpace B = riemannRochSpace (A + B) := by
   set V : Submodule k F := riemannRochSpace A * riemannRochSpace B
   have := finiteDimensional_riemannRochSpace hF (A + B)
-  have := finiteDimensional_of_le_sub (riemannRochSpace_mul_le A B)
+  have := finiteDimensional_of_le_sub (riemannRochSpace_mul_le_riemannRochSpace_add A B)
   have hle_span : riemannRochSpace (conorm k' F' (A + B)) ≤
       Submodule.span k' (algebraMap F F' '' (V : Set F)) := by
     rw [← hcon, riemannRochSpace_conorm_eq_span hex htop hF A,
@@ -943,7 +929,7 @@ private lemma riemannRochSpace_mul_eq_of_conorm {k' F' : Type*} [Field k'] [Fiel
         rw [Submodule.coe_smul, Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply,
           ← Algebra.smul_def]
         exact Submodule.smul_of_tower_mem _ c hx
-    · rintro _ ⟨i, rfl⟩; exact Submodule.subset_span ⟨(bV i).1, (bV i).2, rfl⟩
+    · rintro _ ⟨i, rfl⟩; exact Submodule.subset_span ⟨(bV i).val, (bV i).property, rfl⟩
   have hfin_span : Module.Finite k' (Submodule.span k' (algebraMap F F' '' (V : Set F))) := by
     rw [hspan_basis]; exact Module.Finite.span_of_finite k' (Set.finite_range _)
   have hdim_con := dim_conorm hex htop hF (A + B)
@@ -957,8 +943,9 @@ private lemma riemannRochSpace_mul_eq_of_conorm {k' F' : Type*} [Field k'] [Fiel
     exact (finrank_span_le_card _).trans <| by
       rw [Set.toFinset_range]; exact Finset.card_image_le.trans (by simp)
   have hle3 : Module.finrank k V ≤ (A + B).dim := by
-    rw [dim_def]; exact Submodule.finrank_mono (riemannRochSpace_mul_le A B)
-  exact Submodule.eq_of_le_of_finrank_eq (riemannRochSpace_mul_le A B) (by rw [← dim_def]; omega)
+    rw [dim_def]; exact Submodule.finrank_mono (riemannRochSpace_mul_le_riemannRochSpace_add A B)
+  exact Submodule.eq_of_le_of_finrank_eq
+    (riemannRochSpace_mul_le_riemannRochSpace_add A B) (by rw [← dim_def]; omega)
 
 /-- **Mumford's normal-generation theorem**: in any geometrically reduced algebraic function field
 `F / k` with exact constant field `k`, if `2 * g ≤ deg A` and `2 * g + 1 ≤ deg B`, then
@@ -1086,7 +1073,8 @@ theorem goppaEvalLinearMap_mul {P : ι → Place k F} (hP : ∀ i, (P i).degree 
     (hAB : ∀ i, (A + B).coeff (P i) = 0)
     (f : riemannRochSpace A) (b : riemannRochSpace B) :
     goppaEvalLinearMap hP hA f * goppaEvalLinearMap hP hB b =
-      goppaEvalLinearMap hP hAB ⟨f.1 * b.1, mul_mem_riemannRochSpace_add f.2 b.2⟩ := by
+      goppaEvalLinearMap hP hAB
+        ⟨f.val * b.val, mul_mem_riemannRochSpace_add f.property b.property⟩ := by
   ext i
   rw [Pi.mul_apply, goppaEvalLinearMap_apply, goppaEvalLinearMap_apply, goppaEvalLinearMap_apply,
     ← map_mul]

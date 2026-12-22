@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Algebra.Homology.CocyclicBicomplex
-public import TauCeti.Algebra.Homology.Embedding.UpNatAdd
+public import TauCeti.Algebra.Homology.Embedding.UpAdd
 public import TauCeti.Algebra.Homology.ModuleCat.Extend
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 
@@ -11,7 +11,7 @@ import TauCeti.Algebra.Homology.ModuleCat.Basic
 For an abstract cocyclic cochain complex `C` over a commutative ring `R`, the horizontal and
 vertical differentials of Connes' cyclic bicomplex depend only on the parity of the column index.
 Consequently, shifting a total cochain of degree `m` two columns to the right defines the
-periodicity cochain map `S : totalComplex.extend (ComplexShape.embeddingUpNatAdd 2) ⟶ totalComplex`
+periodicity cochain map `S : totalComplex.extend (ComplexShape.embeddingUpAdd 2) ⟶ totalComplex`
 and the induced periodicity operator `totalHomologyPeriodicity : H^m(Tot) ⟶ H^(m+2)(Tot)`.
 Projecting onto column zero gives `totalComplexToHochschild : C.totalComplex ⟶ C.hochschildComplex`
 and `I : H^m(Tot) ⟶ HH^m(C)`, whose restriction along `C.cyclicComplexToTotal` is the canonical
@@ -48,6 +48,11 @@ Whenever `q + 1` is a unit in `R` for every `q < m + 2` (and globally over any `
   `ExtraDegeneracy.exact_connesBMap_periodicity`,
   `ExtraDegeneracy.exact_periodicity_toHochschild`: periodicity `S` and the three SBI exactness
   junctions on cyclic and Hochschild cohomology.
+
+## References
+
+* Kylie Bennett, Elizabeth Heil, Jacob Laubacher, *Secondary Hochschild cohomology and
+  derivations*, arXiv:2302.11620 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,7 +90,7 @@ components in columns zero and one (rows `m + 2` and `m + 1`) vanish. -/
 theorem mem_range_totalPeriodicity_iff {m : ℕ} {x : C.totalCochains (m + 2)} :
     x ∈ LinearMap.range (C.totalPeriodicity m) ↔
       (x : ∀ q : ℕ, C.cochain q) (m + 1) = 0 ∧ (x : ∀ q : ℕ, C.cochain q) (m + 2) = 0 := by
-  refine ⟨?_, fun ⟨h₁, h₂⟩ ↦ ⟨⟨x.1, ?_⟩, rfl⟩⟩
+  refine ⟨?_, fun ⟨h₁, h₂⟩ ↦ ⟨⟨x.val, ?_⟩, rfl⟩⟩
   · rintro ⟨y, rfl⟩
     exact ⟨C.coe_totalCochains_apply_of_lt y (by omega),
       C.coe_totalCochains_apply_of_lt y (by omega)⟩
@@ -184,14 +189,14 @@ section Complex
 
 variable {R : Type u} [CommRing R] (C : CocyclicCochainComplex R)
 
-/-- The periodicity cochain map `totalComplex.extend (embeddingUpNatAdd 2) ⟶ totalComplex`. -/
+/-- The periodicity cochain map `totalComplex.extend (embeddingUpAdd 2) ⟶ totalComplex`. -/
 def totalComplexPeriodicity :
-    C.totalComplex.extend (ComplexShape.embeddingUpNatAdd 2) ⟶ C.totalComplex where
+    C.totalComplex.extend (ComplexShape.embeddingUpAdd 2) ⟶ C.totalComplex where
   f
     | 0 => 0
     | 1 => 0
     | m + 2 =>
-      (C.totalComplex.extendXIso _ (ComplexShape.embeddingUpNatAdd_f 2 m)).hom ≫
+      (C.totalComplex.extendXIso _ (ComplexShape.embeddingUpAdd_f 2 m)).hom ≫
         (C.totalComplexXIso m).hom ≫ ModuleCat.ofHom (C.totalPeriodicity m) ≫
           (C.totalComplexXIso (m + 2)).inv
   comm' := by
@@ -201,7 +206,7 @@ def totalComplexPeriodicity :
     | 1 => exact (HomologicalComplex.isZero_extend_X _ _ 1 fun _ ↦ by simp).eq_of_src _ _
     | m + 2 =>
       rw [Nat.add_right_comm m 2 1, HomologicalComplex.extend_d_eq _ _
-        (ComplexShape.embeddingUpNatAdd_f 2 m) (ComplexShape.embeddingUpNatAdd_f 2 (m + 1))]
+        (ComplexShape.embeddingUpAdd_f 2 m) (ComplexShape.embeddingUpAdd_f 2 (m + 1))]
       dsimp only
       refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
       apply (ModuleCat.mono_iff_injective (C.totalComplexXIso (m + 3)).hom).1 inferInstance
@@ -214,15 +219,15 @@ def totalComplexPeriodicity :
 @[reassoc, elementwise]
 theorem totalComplexPeriodicity_f (m : ℕ) :
     C.totalComplexPeriodicity.f (m + 2) ≫ (C.totalComplexXIso (m + 2)).hom =
-      (C.totalComplex.extendXIso _ (ComplexShape.embeddingUpNatAdd_f 2 m)).hom ≫
+      (C.totalComplex.extendXIso _ (ComplexShape.embeddingUpAdd_f 2 m)).hom ≫
         (C.totalComplexXIso m).hom ≫ ModuleCat.ofHom (C.totalPeriodicity m) := by
   simp [totalComplexPeriodicity]
 
 /-- The periodicity map `S : H^m(Tot) ⟶ H^(m+2)(Tot)` on the cohomology of the total complex. -/
 def totalHomologyPeriodicity (m : ℕ) :
     C.totalComplex.homology m ⟶ C.totalComplex.homology (m + 2) :=
-  (C.totalComplex.extendHomologyIso (ComplexShape.embeddingUpNatAdd 2)
-      (ComplexShape.embeddingUpNatAdd_f 2 m)).inv ≫
+  (C.totalComplex.extendHomologyIso (ComplexShape.embeddingUpAdd 2)
+      (ComplexShape.embeddingUpAdd_f 2 m)).inv ≫
     HomologicalComplex.homologyMap C.totalComplexPeriodicity (m + 2)
 
 /-- The cochain map `totalComplex ⟶ hochschildComplex` projecting onto column zero. -/
@@ -287,8 +292,8 @@ theorem totalHomologyPeriodicity_homologyπ (m : ℕ) (x : C.totalComplex.X m)
   rw [totalHomologyPeriodicity, ModuleCat.comp_apply,
     HomologicalComplex.extendHomologyIso_inv_homologyπ_moduleCatCyclesMk _ _ _ _ _ _ hx (m + 3)
       (CochainComplex.next ℕ (m + 2)) (by
-        rw [HomologicalComplex.extend_d_eq _ _ (ComplexShape.embeddingUpNatAdd_f 2 m)
-          (ComplexShape.embeddingUpNatAdd_f 2 (m + 1)), ModuleCat.comp_apply,
+        rw [HomologicalComplex.extend_d_eq _ _ (ComplexShape.embeddingUpAdd_f 2 m)
+          (ComplexShape.embeddingUpAdd_f 2 (m + 1)), ModuleCat.comp_apply,
           ModuleCat.comp_apply, Iso.inv_hom_id_apply, hx, map_zero]),
     HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk]
   congr 2; apply (ModuleCat.mono_iff_injective (C.totalComplexXIso (m + 2)).hom).1 inferInstance
@@ -300,11 +305,11 @@ its column-zero component. -/
 theorem homologyMap_totalComplexToHochschild_totalHomologyMk {m : ℕ}
     (x : LinearMap.ker (C.totalDifferential m)) :
     HomologicalComplex.homologyMap C.totalComplexToHochschild m (C.totalHomologyMk m x) =
-      hochschildCohomology.mk C m ⟨(x.1 : ∀ q : ℕ, C.cochain q) m,
+      hochschildCohomology.mk C m ⟨(x.val : ∀ q : ℕ, C.cochain q) m,
         mem_hochschildCocycles_iff.2 (by
           rw [← C.totalToHochschild_apply, ← C.totalToHochschild_totalDifferential,
-            LinearMap.mem_ker.1 x.2, map_zero])⟩ := by
-  have hx := (C.mem_ker_totalDifferential_iff m x.1).1 x.2
+            LinearMap.mem_ker.1 x.property, map_zero])⟩ := by
+  have hx := (C.mem_ker_totalDifferential_iff m x.val).1 x.property
   rw [C.totalHomologyMk_eq_homologyπ x
       (C.totalComplex.moduleCatCyclesMk _ (m + 1) (CochainComplex.next ℕ m) hx) (by simp),
     HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk]
@@ -317,10 +322,10 @@ theorem homologyMap_totalComplexToHochschild_totalHomologyMk {m : ℕ}
 theorem totalHomologyPeriodicity_totalHomologyMk {m : ℕ}
     (x : LinearMap.ker (C.totalDifferential m)) :
     C.totalHomologyPeriodicity m (C.totalHomologyMk m x) =
-      C.totalHomologyMk (m + 2) ⟨C.totalPeriodicity m x.1, by
+      C.totalHomologyMk (m + 2) ⟨C.totalPeriodicity m x.val, by
         rw [LinearMap.mem_ker, C.totalDifferential_totalPeriodicity,
-          LinearMap.mem_ker.1 x.2, map_zero]⟩ := by
-  have hx := (C.mem_ker_totalDifferential_iff m x.1).1 x.2
+          LinearMap.mem_ker.1 x.property, map_zero]⟩ := by
+  have hx := (C.mem_ker_totalDifferential_iff m x.val).1 x.property
   rw [C.totalHomologyMk_eq_homologyπ x
       (C.totalComplex.moduleCatCyclesMk _ (m + 1) (CochainComplex.next ℕ m) hx) (by simp),
     C.totalHomologyPeriodicity_homologyπ]
@@ -353,11 +358,11 @@ instance isIso_homologyMap_totalComplexToHochschild_zero :
       hochschildCohomology.mk_eq_zero_iff, hochschildCoboundaries_zero, Submodule.mem_bot] at hc
     rw [totalHomologyMk_zero_eq_zero_iff]
     exact Subtype.ext (Subtype.ext (funext fun q ↦
-      q.casesOn hc fun q ↦ C.coe_totalCochains_apply_of_lt x.1 q.succ_pos))
+      q.casesOn hc fun q ↦ C.coe_totalCochains_apply_of_lt x.val q.succ_pos))
   · obtain ⟨φ, rfl⟩ := hochschildCohomology.mk_surjective C 0 c
-    have hφ : φ.1 ∈ C.cyclicCochains 0 := by simp
+    have hφ : φ.val ∈ C.cyclicCochains 0 := by simp
     refine ⟨C.totalHomologyMk 0 ⟨_, C.cyclicCochainsToTotal_mem_ker
-      ⟨⟨φ, hφ⟩, mem_cyclicCocycles_iff.2 (mem_hochschildCocycles_iff.1 φ.2)⟩⟩, ?_⟩
+      ⟨⟨φ, hφ⟩, mem_cyclicCocycles_iff.2 (mem_hochschildCocycles_iff.1 φ.property)⟩⟩, ?_⟩
     rw [homologyMap_totalComplexToHochschild_totalHomologyMk]; congr 1; exact Subtype.ext (by simp)
 
 /-- In degree one, `I : H^1(Tot) ⟶ HH^1(C)` is injective. -/
@@ -372,7 +377,7 @@ theorem injective_homologyMap_totalComplexToHochschild_one :
   rw [totalHomologyMk_succ_eq_zero_iff]
   refine ⟨w, Subtype.ext (funext fun q ↦ ?_)⟩
   have hD := congrArg (fun z : C.totalCochains 2 ↦ (z : ∀ q : ℕ, C.cochain q) 0)
-    (LinearMap.mem_ker.1 x.2)
+    (LinearMap.mem_ker.1 x.property)
   simp only [totalDifferential_apply_zero, C.bicomplexHorizontal_of_odd odd_one,
     cyclicNorm_zero_eq_one, one_apply_eq_self] at hD
   obtain rfl | rfl | hq : q = 0 ∨ q = 1 ∨ 1 < q := by omega
@@ -522,9 +527,9 @@ theorem exact_totalHomologyPeriodicity_homologyMap_totalComplexToHochschild
     rw [homologyMap_totalComplexToHochschild_totalHomologyMk,
       hochschildCohomology.mk_eq_zero_iff, mem_hochschildCoboundaries_succ_iff] at hc
     obtain ⟨χ, hχ⟩ := hc
-    have hx : C.totalDifferential (m + 2) x.1 = 0 := LinearMap.mem_ker.1 x.2
-    obtain ⟨w, b, hwb⟩ := s.exists_eq_totalPeriodicity_add_totalDifferential x.1 hx χ hχ
-    have hSw : C.totalPeriodicity m w = x.1 - C.totalDifferential (m + 1) b :=
+    have hx : C.totalDifferential (m + 2) x.val = 0 := LinearMap.mem_ker.1 x.property
+    obtain ⟨w, b, hwb⟩ := s.exists_eq_totalPeriodicity_add_totalDifferential x.val hx χ hχ
+    have hSw : C.totalPeriodicity m w = x.val - C.totalDifferential (m + 1) b :=
       Subtype.ext (by rw [Submodule.coe_sub, hwb, add_sub_cancel_right])
     have hw : C.totalDifferential m w = 0 := by
       apply C.totalPeriodicity_injective (m + 1)
@@ -542,16 +547,16 @@ theorem totalHomologyMk_eq_zero_iff (s : C.ExtraDegeneracy) {m : ℕ}
     C.totalHomologyMk m x = 0 ↔ ∃ u : C.totalCochains (m + 1),
       (u : ∀ q : ℕ, C.cochain q) (m + 1) = 0 ∧
         (C.totalDifferential (m + 1) u : ∀ q : ℕ, C.cochain q) =
-          (x.1 : ∀ q : ℕ, C.cochain q) := by
+          (x.val : ∀ q : ℕ, C.cochain q) := by
   cases m with
   | zero =>
     rw [totalHomologyMk_zero_eq_zero_iff]
     refine ⟨fun hx ↦ ⟨0, by simp, by simp [hx]⟩, fun ⟨u, hu, hux⟩ ↦ ?_⟩
-    exact Subtype.ext (s.eq_zero_of_coe_eq_coe_totalDifferential x.1 u hu hux.symm)
+    exact Subtype.ext (s.eq_zero_of_coe_eq_coe_totalDifferential x.val u hu hux.symm)
   | succ n =>
     rw [totalHomologyMk_succ_eq_zero_iff]
     refine ⟨fun ⟨w, hw⟩ ↦ ⟨C.totalPeriodicity n w, ?_, ?_⟩, fun ⟨u, hu, hux⟩ ↦
-      s.exists_totalDifferential_eq_of_coe_eq_coe_totalDifferential x.1 u hu hux.symm⟩
+      s.exists_totalDifferential_eq_of_coe_eq_coe_totalDifferential x.val u hu hux.symm⟩
     · rw [coe_totalPeriodicity_apply]; exact C.coe_totalCochains_apply_of_lt w (by omega)
     · rw [totalDifferential_totalPeriodicity, coe_totalPeriodicity_apply, hw]
 
@@ -581,7 +586,8 @@ theorem totalHomologyConnesB_mk (s : C.ExtraDegeneracy) {m : ℕ}
     (φ : C.hochschildCocycles (m + 1)) :
     s.totalHomologyConnesB m (hochschildCohomology.mk C (m + 1) φ) =
       C.totalHomologyMk m ⟨_, C.cyclicCochainsToTotal_mem_ker
-        ⟨⟨s.connesB m φ, s.connesB_mem_cyclicCochains _⟩, s.connesB_mem_cyclicCocycles φ.2⟩⟩ := by
+        ⟨⟨s.connesB m φ, s.connesB_mem_cyclicCochains _⟩,
+          s.connesB_mem_cyclicCocycles φ.property⟩⟩ := by
   rw [totalHomologyConnesB_def, ModuleCat.comp_apply, connesBMap_mk,
     homologyMap_cyclicComplexToTotal_mk]
 
@@ -594,10 +600,10 @@ theorem exact_homologyMap_totalComplexToHochschild_totalHomologyConnesB
   · obtain ⟨φ, rfl⟩ := hochschildCohomology.mk_surjective C (m + 1) c
     rw [totalHomologyConnesB_mk, s.totalHomologyMk_eq_zero_iff] at hc
     obtain ⟨u, hu, hDu⟩ := hc
-    have hx : s.totalLift φ.1 - u ∈ LinearMap.ker (C.totalDifferential (m + 1)) := by
+    have hx : s.totalLift φ.val - u ∈ LinearMap.ker (C.totalDifferential (m + 1)) := by
       refine LinearMap.mem_ker.2 (Subtype.ext ?_)
       rw [map_sub, Submodule.coe_sub,
-        s.coe_totalDifferential_totalLift (mem_hochschildCocycles_iff.1 φ.2), hDu]
+        s.coe_totalDifferential_totalLift (mem_hochschildCocycles_iff.1 φ.property), hDu]
       simp
     refine ⟨C.totalHomologyMk (m + 1) ⟨_, hx⟩, ?_⟩
     rw [homologyMap_totalComplexToHochschild_totalHomologyMk]
@@ -606,10 +612,10 @@ theorem exact_homologyMap_totalComplexToHochschild_totalHomologyConnesB
     obtain ⟨x, rfl⟩ := C.totalHomologyMk_surjective (m + 1) c
     rw [homologyMap_totalComplexToHochschild_totalHomologyMk, totalHomologyConnesB_mk,
       s.totalHomologyMk_eq_zero_iff]
-    have hD : C.totalDifferential (m + 1) x.1 = 0 := LinearMap.mem_ker.1 x.2
-    have hφ : C.coboundary (m + 1) ((x.1 : ∀ q : ℕ, C.cochain q) (m + 1)) = 0 := by
+    have hD : C.totalDifferential (m + 1) x.val = 0 := LinearMap.mem_ker.1 x.property
+    have hφ : C.coboundary (m + 1) ((x.val : ∀ q : ℕ, C.cochain q) (m + 1)) = 0 := by
       rw [← C.totalToHochschild_apply, ← C.totalToHochschild_totalDifferential, hD, map_zero]
-    refine ⟨s.totalLift ((x.1 : ∀ q : ℕ, C.cochain q) (m + 1)) - x.1, ?_, ?_⟩
+    refine ⟨s.totalLift ((x.val : ∀ q : ℕ, C.cochain q) (m + 1)) - x.val, ?_, ?_⟩
     · rw [Submodule.coe_sub, Pi.sub_apply, s.totalLift_apply_column_zero, sub_self]
     · simp only [map_sub, hD, sub_zero, s.coe_totalDifferential_totalLift hφ]; simp
 
@@ -632,7 +638,7 @@ theorem exact_totalHomologyConnesB_totalHomologyPeriodicity (s : C.ExtraDegenera
     have hφ : C.coboundary (m + 1) ((y : ∀ q : ℕ, C.cochain q) (m + 1)) = 0 := by
       rw [← C.totalToHochschild_apply, ← C.totalToHochschild_totalDifferential,
         totalToHochschild_apply, hy, coe_totalPeriodicity_apply]
-      exact C.coe_totalCochains_apply_of_lt x.1 (by omega)
+      exact C.coe_totalCochains_apply_of_lt x.val (by omega)
     refine ⟨hochschildCohomology.mk C (m + 1) ⟨_, mem_hochschildCocycles_iff.2 hφ⟩, ?_⟩
     rw [← sub_eq_zero, totalHomologyConnesB_mk, ← map_sub, s.totalHomologyMk_eq_zero_iff]
     refine ⟨s.totalLift ((y : ∀ q : ℕ, C.cochain q) (m + 1)) - y,
@@ -642,8 +648,8 @@ theorem exact_totalHomologyConnesB_totalHomologyPeriodicity (s : C.ExtraDegenera
     obtain ⟨φ, rfl⟩ := hochschildCohomology.mk_surjective C (m + 1) c
     rw [totalHomologyConnesB_mk, totalHomologyPeriodicity_totalHomologyMk,
       totalHomologyMk_succ_eq_zero_iff]
-    refine ⟨s.totalLift φ.1, Subtype.ext ?_⟩
-    rw [s.coe_totalDifferential_totalLift (mem_hochschildCocycles_iff.1 φ.2)]; simp
+    refine ⟨s.totalLift φ.val, Subtype.ext ?_⟩
+    rw [s.coe_totalDifferential_totalLift (mem_hochschildCocycles_iff.1 φ.property)]; simp
 
 /-- The composite `S ∘ B : HH^(m+1)(C) ⟶ H^(m+2)(Tot)` vanishes. -/
 @[reassoc (attr := simp)]

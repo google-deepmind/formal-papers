@@ -104,12 +104,12 @@ private theorem continuousOn_unitize :
     ContinuousOn (fun z : ℂ ↦ if h : z = 0 then (1 : Circle) else unitize z h) {z : ℂ | z ≠ 0} := by
   rw [continuousOn_iff_continuous_domRestrict]
   refine Continuous.subtype_mk ?_ _
-  have hsub : Continuous (fun z : {z : ℂ | z ≠ 0} ↦ (‖z.1‖⁻¹ : ℝ) • z.1) :=
-    ((continuous_norm.comp continuous_subtype_val).inv₀ fun z ↦
-      norm_ne_zero_iff.2 z.2).smul continuous_subtype_val
+  have hsub : Continuous (fun z : {z : ℂ | z ≠ 0} ↦ (‖z.val‖⁻¹ : ℝ) • z.val) :=
+    ((continuous_norm.comp continuous_subtypeVal).inv₀ fun z ↦
+      norm_ne_zero_iff.2 z.property).smul continuous_subtypeVal
   refine hsub.congr fun z ↦ ?_
-  have hne : (if h : z.1 = 0 then (1 : Circle) else unitize z.1 h) = unitize z.1 z.2 :=
-    dite_eq_right z.2
+  have hne : (if h : z.val = 0 then (1 : Circle) else unitize z.val h) = unitize z.val z.property :=
+    dite_eq_right z.property
   exact (congrArg (Subtype.val : Circle → ℂ) hne).symm
 
 private theorem continuous_radialConeFun_prod {Y : Type*} [TopologicalSpace Y]
@@ -130,7 +130,7 @@ private theorem continuous_radialConeFun_prod {Y : Type*} [TopologicalSpace Y]
         (‖p.2‖ : ℂ) * (F (p.1, if h : p.2 = 0 then (1 : Circle) else unitize p.2 h) : ℂ))
         {p : Y × ℂ | p.2 ≠ 0} :=
       (Complex.continuous_ofReal.comp (continuous_norm.comp continuous_snd)).continuousOn.mul
-        ((continuous_subtype_val.comp hF).comp_continuousOn
+        ((continuous_subtypeVal.comp hF).comp_continuousOn
           (continuous_fst.continuousOn.prodMk (continuousOn_unitize.comp continuous_snd.continuousOn
             fun _ hp ↦ hp)))
     refine (hcont_on.continuousAt (hopen.mem_nhds hz)).congr ?_
@@ -173,7 +173,7 @@ private theorem vectorFieldIndex_complex_eq_localIndex (g : C(ℂ, ℂ)) {z : �
   have he_base : e.baseSet = univ := rfl
   have he_snd : ∀ (x : ℂ) (w : TangentSpace 𝓘(ℝ, ℂ) x), (e (TotalSpace.mk' ℂ x w)).2 = w := by
     intro x w
-    rw [TangentBundle.trivializationAt_apply_tangentCoordChange, tangentCoordChange_def,
+    rw [TangentBundle.trivializationAt_snd_eq_tangentCoordChange, tangentCoordChange_def,
       ModelWithCorners.range_eq_univ, fderivWithin_univ]
     have hcomp : (extChartAt 𝓘(ℝ, ℂ) (0 : ℂ) ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) = id := rfl
     rw [hcomp, fderiv_id]; rfl
@@ -191,8 +191,9 @@ private theorem vectorFieldIndex_complex_eq_localIndex (g : C(ℂ, ℂ)) {z : �
     intro f x₀ hfx₀ W hW hx₀ hWx₀
     have hsec := oM.toVectorBundleOrientation.localHomologyMap_eq_sectionIndex_smul hC oH
       (continuous_totalSpaceMk_model f.continuous) e hW hx₀ hWx₀ (by simp [he_base])
-      (fun x hx ↦ ho_eq x (by simp [he_base])) (f.restrict W) (fun x ↦ (he_snd x.1 (f x.1)).symm)
-      (fun x hx ↦ Subtype.ext (hWx₀ x.1 x.2 (by simpa using hx)))
+      (fun x hx ↦ ho_eq x (by simp [he_base])) (f.restrict W) (fun x ↦ (he_snd x.val
+          (f x.val)).symm)
+      (fun x hx ↦ Subtype.ext (hWx₀ x.val x.property (by simpa using hx)))
     have hloc := oH.localHomologyMap_restrict_localOrientationEquiv_symm oH f hfx₀ hW hx₀ hWx₀
     rw [vectorFieldIndex_eq_sectionIndex hC oM (continuous_totalSpaceMk_model f.continuous) x₀]
     exact hsec.symm.trans hloc
@@ -248,8 +249,8 @@ private theorem degree_radialCone_zpow (d : ℤ) :
       isProperMap_prod_of_linear_growth H.continuous zero_lt_one fun ⟨t, z⟩ hz ↦ by
         rw [one_mul]
         have hz0 : z ≠ 0 := norm_ne_zero_iff.1 (by linarith)
-        have ht0 : 0 ≤ (t : ℝ) := t.2.1
-        have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.2 t.2.2
+        have ht0 : 0 ≤ (t : ℝ) := t.property.1
+        have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.2 t.property.2
         have hrc : radialCone (Circle.zpowContinuousMap ((k + 1 : ℕ) : ℤ)) z =
             (‖z‖ : ℂ) * ((unitize z hz0 : ℂ) ^ (k + 1)) := by
           simp only [radialCone, ContinuousMap.coe_mk, radialConeFun, dite_eq_right hz0,
@@ -270,7 +271,7 @@ private theorem degree_radialCone_zpow (d : ℤ) :
         nlinarith
     rw [oH.degree_eq_of_homotopy oH hC hC H hH_proper]
     let roots : Finset ℂ :=
-      Finset.univ.image fun j : Fin (k + 1) ↦ (Circle.exp ((j.1 : ℝ) * (2 * π) / (k + 1)) : ℂ)
+      Finset.univ.image fun j : Fin (k + 1) ↦ (Circle.exp ((j.val : ℝ) * (2 * π) / (k + 1)) : ℂ)
     have hroots_eq : p ⁻¹' {1} = (roots : Set ℂ) := by
       ext z
       simp only [mem_preimage, mem_singleton_iff, Finset.mem_coe, Finset.mem_image,
@@ -316,8 +317,8 @@ private theorem degree_radialCone_zpow (d : ℤ) :
       · rintro ⟨j, rfl⟩
         rw [← Circle.coe_pow, ← Circle.exp_natCast_mul]
         have hk0 : ((k + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-        have hmul : ((k + 1 : ℕ) : ℝ) * ((j.1 : ℝ) * (2 * π) / (k + 1)) =
-            (j.1 : ℤ) * (2 * π) := by push_cast; field_simp [hk0]
+        have hmul : ((k + 1 : ℕ) : ℝ) * ((j.val : ℝ) * (2 * π) / (k + 1)) =
+            (j.val : ℤ) * (2 * π) := by push_cast; field_simp [hk0]
         rw [hmul, Circle.exp_int_mul_two_pi, Circle.coe_one]
     have hcard : roots.card = k + 1 := by
       rw [Finset.card_image_of_injective]
@@ -326,14 +327,14 @@ private theorem degree_radialCone_zpow (d : ℤ) :
         obtain ⟨m, hm⟩ := Circle.exp_eq_exp.1 (Subtype.ext hij)
         have hk0 : (k + 1 : ℝ) ≠ 0 := by positivity
         have hpi : (2 * π : ℝ) ≠ 0 := by positivity
-        have h1 : ((i.1 : ℝ) - (j.1 : ℝ)) / (k + 1) * (2 * π) = (m : ℝ) * (2 * π) := by
-          linarith [show ((i.1 : ℝ) - (j.1 : ℝ)) / (k + 1) * (2 * π) =
-            (i.1 : ℝ) * (2 * π) / (k + 1) - (j.1 : ℝ) * (2 * π) / (k + 1) by ring]
-        have h2 : (i.1 : ℝ) - (j.1 : ℝ) = (m : ℝ) * (k + 1 : ℝ) :=
+        have h1 : ((i.val : ℝ) - (j.val : ℝ)) / (k + 1) * (2 * π) = (m : ℝ) * (2 * π) := by
+          linarith [show ((i.val : ℝ) - (j.val : ℝ)) / (k + 1) * (2 * π) =
+            (i.val : ℝ) * (2 * π) / (k + 1) - (j.val : ℝ) * (2 * π) / (k + 1) by ring]
+        have h2 : (i.val : ℝ) - (j.val : ℝ) = (m : ℝ) * (k + 1 : ℝ) :=
           (div_eq_iff hk0).1 (mul_right_cancel₀ hpi h1)
-        have hdiffZ : (i.1 : ℤ) - (j.1 : ℤ) = m * (k + 1 : ℤ) := by exact_mod_cast h2
-        have hi : (i.1 : ℤ) < k + 1 := by exact_mod_cast i.2
-        have hj : (j.1 : ℤ) < k + 1 := by exact_mod_cast j.2
+        have hdiffZ : (i.val : ℤ) - (j.val : ℤ) = m * (k + 1 : ℤ) := by exact_mod_cast h2
+        have hi : (i.val : ℤ) < k + 1 := by exact_mod_cast i.isLt
+        have hj : (j.val : ℤ) < k + 1 := by exact_mod_cast j.isLt
         have hm0 : m = 0 := by
           by_contra hmne
           rcases lt_or_gt_of_ne hmne with hmlt | hmgt
@@ -430,7 +431,7 @@ theorem circleDegree_eq_sum_vectorFieldIndex {g : ℂ → ℂ} (hg : Continuous 
     linarith [hZball w ((hZ w).2 h0), Circle.norm_coe w]
   have hcomp_circle : IsCompact (univ : Set Circle) := isCompact_univ
   obtain ⟨w₀, -, hw₀⟩ := hcomp_circle.exists_isMinOn (Set.univ_nonempty (α := Circle))
-    (continuous_norm.comp (hg.comp continuous_subtype_val)).continuousOn
+    (continuous_norm.comp (hg.comp continuous_subtypeVal)).continuousOn
   set m : ℝ := ‖g w₀‖
   have hm : 0 < m := norm_pos_iff.2 (hg_ne_sphere w₀)
   have hm_le : ∀ w : Circle, m ≤ ‖g w‖ := fun w ↦ hw₀ (mem_univ w)
@@ -522,8 +523,8 @@ theorem circleDegree_eq_sum_vectorFieldIndex {g : ℂ → ℂ} (hg : Continuous 
         rw [hgExt_z, hrc_z, Complex.real_smul, Complex.real_smul, Complex.real_smul]
         push_cast; ring
       have hcoeff_nn : 0 ≤ (1 - (t : ℝ)) + (t : ℝ) * ‖g w‖⁻¹ := by
-        have ht0 : 0 ≤ (t : ℝ) := t.2.1
-        have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.2 t.2.2
+        have ht0 : 0 ≤ (t : ℝ) := t.property.1
+        have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.2 t.property.2
         positivity
       change min m 1 * ‖z‖ ≤ ‖H₁ (t, z)‖
       rw [hcomb, norm_mul, Complex.norm_real,
@@ -533,8 +534,8 @@ theorem circleDegree_eq_sum_vectorFieldIndex {g : ℂ → ℂ} (hg : Continuous 
           ((1 - (t : ℝ)) * ‖g w‖ + (t : ℝ)) * ‖z‖ := by field_simp [ne_of_gt hgw_pos]
       rw [hsimp]
       have hlb : min m 1 ≤ (1 - (t : ℝ)) * ‖g w‖ + (t : ℝ) := by
-        have ht0 : 0 ≤ (t : ℝ) := t.2.1
-        have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.2 t.2.2
+        have ht0 : 0 ≤ (t : ℝ) := t.property.1
+        have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.2 t.property.2
         have hm1 : min m 1 ≤ ‖g w‖ := le_trans (min_le_left _ _) (hm_le w)
         have h11 : min m 1 ≤ 1 := min_le_right _ _
         nlinarith
@@ -608,7 +609,7 @@ theorem exists_continuousOn_ne_zero_extension_closedBall {g : ℂ → ℂ} (hg :
       (Circle.exp (‖z‖ * θ (unitize z hz)) : ℂ))
   have hcomp_circle : IsCompact (univ : Set Circle) := isCompact_univ
   obtain ⟨M₁, hM₁⟩ := (hcomp_circle.image (continuous_norm.comp
-    (hg.comp continuous_subtype_val))).isBounded.subset_closedBall 0
+    (hg.comp continuous_subtypeVal))).isBounded.subset_closedBall 0
   obtain ⟨M₂, hM₂⟩ := (hcomp_circle.image θ.continuous).isBounded.subset_closedBall 0
   have hM₁_le : ∀ w : Circle, ‖g w‖ ≤ M₁ := fun w ↦ by
     have h := hM₁ (mem_image_of_mem _ (mem_univ w))
@@ -665,7 +666,7 @@ theorem exists_continuousOn_ne_zero_extension_closedBall {g : ℂ → ℂ} (hg :
             _ < (ε / (max M₂ 0 + 1)) * (max M₂ 0 + 1) := mul_lt_mul_of_pos_right hw hM₂_pos
             _ = ε := div_mul_cancel₀ ε (ne_of_gt hM₂_pos)
       have hprod := (Complex.continuous_ofReal.continuousAt.tendsto.comp hamp).mul
-        ((continuous_subtype_val.comp Circle.exp.continuous).continuousAt.tendsto.comp hang)
+        ((continuous_subtypeVal.comp Circle.exp.continuous).continuousAt.tendsto.comp hang)
       have hlim : (1 : ℂ) * (Circle.exp 0 : ℂ) = gTilde 0 := by simp [gTilde]
       rw [ContinuousAt, ← hlim]
       refine hprod.congr fun w ↦ ?_
@@ -681,11 +682,11 @@ theorem exists_continuousOn_ne_zero_extension_closedBall {g : ℂ → ℂ} (hg :
         Complex.continuous_ofReal.comp_continuousOn <|
           (continuousOn_const.sub continuous_norm.continuousOn).add
             (continuous_norm.continuousOn.mul
-              ((continuous_norm.comp (hg.comp continuous_subtype_val)).comp_continuousOn
+              ((continuous_norm.comp (hg.comp continuous_subtypeVal)).comp_continuousOn
                 continuousOn_unitize))
       have hcont_ang : ContinuousOn (fun w : ℂ ↦ (Circle.exp (‖w‖ * θ (ufun w)) : ℂ))
           {w : ℂ | w ≠ 0} :=
-        (continuous_subtype_val.comp Circle.exp.continuous).comp_continuousOn <|
+        (continuous_subtypeVal.comp Circle.exp.continuous).comp_continuousOn <|
           continuous_norm.continuousOn.mul (θ.continuous.comp_continuousOn continuousOn_unitize)
       refine ((hcont_amp.mul hcont_ang).continuousAt (isOpen_ne.mem_nhds hz)).congr ?_
       filter_upwards [isOpen_ne.mem_nhds hz] with w hw
@@ -698,7 +699,7 @@ theorem exists_continuousOn_ne_zero_extension_closedBall {g : ℂ → ℂ} (hg :
       refine ⟨ne_of_gt ?_, Circle.coe_ne_zero _⟩
       have h1 : 0 ≤ 1 - ‖z‖ := sub_nonneg.2 hz
       have h2 : 0 < ‖z‖ * ‖g (unitize z hz0)‖ :=
-        mul_pos (norm_pos_iff.2 hz0) (norm_pos_iff.2 (hgsphere _ (unitize z hz0).2))
+        mul_pos (norm_pos_iff.2 hz0) (norm_pos_iff.2 (hgsphere _ (unitize z hz0).property))
       linarith
   · rw [mem_sphere_zero_iff_norm] at hz
     have hz0 : z ≠ 0 := norm_ne_zero_iff.1 (by linarith)

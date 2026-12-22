@@ -232,26 +232,26 @@ variable {m n : ℕ}
 /-- The conjugate tuple `c* : Fin m → ℕ` of `c : Fin n → ℕ`, whose `i`-th entry counts the
 coordinates of `c` strictly exceeding `i`. -/
 def conjugateTuple (m : ℕ) (c : Fin n → ℕ) : Fin m → ℕ :=
-  fun i ↦ (univ.filter fun j : Fin n ↦ i.1 < c j).card
+  fun i ↦ (univ.filter fun j : Fin n ↦ i.val < c j).card
 
 lemma conjugateTuple_def (m : ℕ) (c : Fin n → ℕ) :
-    conjugateTuple m c = fun i ↦ (univ.filter fun j : Fin n ↦ i.1 < c j).card := rfl
+    conjugateTuple m c = fun i ↦ (univ.filter fun j : Fin n ↦ i.val < c j).card := rfl
 
 @[simp, grind =]
 lemma conjugateTuple_apply (m : ℕ) (c : Fin n → ℕ) (i : Fin m) :
-    conjugateTuple m c i = (univ.filter fun j : Fin n ↦ i.1 < c j).card := rfl
+    conjugateTuple m c i = (univ.filter fun j : Fin n ↦ i.val < c j).card := rfl
 
 /-- The canonical `m × n` `{0, 1}`-valued Ferrers matrix with `1` in the top `c j` rows of each
 column `j`. -/
 def ferrersMatrix (m : ℕ) (c : Fin n → ℕ) : Matrix (Fin m) (Fin n) ℕ :=
-  Matrix.of fun i j ↦ if i.1 < c j then 1 else 0
+  Matrix.of fun i j ↦ if i.val < c j then 1 else 0
 
 lemma ferrersMatrix_def (m : ℕ) (c : Fin n → ℕ) :
-    ferrersMatrix m c = Matrix.of fun i j ↦ if i.1 < c j then 1 else 0 := rfl
+    ferrersMatrix m c = Matrix.of fun i j ↦ if i.val < c j then 1 else 0 := rfl
 
 @[simp, grind =]
 lemma ferrersMatrix_apply (m : ℕ) (c : Fin n → ℕ) (i : Fin m) (j : Fin n) :
-    ferrersMatrix m c i j = if i.1 < c j then 1 else 0 := rfl
+    ferrersMatrix m c i j = if i.val < c j then 1 else 0 := rfl
 
 /-- The conjugate tuple `conjugateTuple m c` is always antitone (nonincreasing). -/
 theorem antitone_conjugateTuple (m : ℕ) (c : Fin n → ℕ) : Antitone (conjugateTuple m c) := by
@@ -263,7 +263,7 @@ theorem antitone_conjugateTuple (m : ℕ) (c : Fin n → ℕ) : Antitone (conjug
 /-- Every entry of `conjugateTuple m c` is at most the length `n` of `c`. -/
 theorem conjugateTuple_le (m : ℕ) (c : Fin n → ℕ) (i : Fin m) : conjugateTuple m c i ≤ n := by
   simpa only [conjugateTuple_apply, Fintype.card_fin] using
-    card_le_univ (univ.filter fun j : Fin n ↦ i.1 < c j)
+    card_le_univ (univ.filter fun j : Fin n ↦ i.val < c j)
 
 /-- The conjugate tuple is invariant under permutations of `c`. -/
 @[simp, grind =]
@@ -287,13 +287,13 @@ theorem rowSum_ferrersMatrix (m : ℕ) (c : Fin n → ℕ) :
   simp [rowSum_apply, ferrersMatrix_apply, conjugateTuple_apply]
 
 private lemma card_filter_fin_lt (m k : ℕ) :
-    (univ.filter fun i : Fin m ↦ i.1 < k).card = min m k := by
-  have hbij : (univ.filter fun i : Fin m ↦ i.1 < k) =
+    (univ.filter fun i : Fin m ↦ i.val < k).card = min m k := by
+  have hbij : (univ.filter fun i : Fin m ↦ i.val < k) =
       univ.map (Fin.castLEEmb (min_le_left m k)) := by
     ext i
     simp only [mem_filter, mem_univ, true_and, mem_map, Fin.castLEEmb_apply]
-    exact ⟨fun hi ↦ ⟨⟨i.1, Nat.lt_min.mpr ⟨i.2, hi⟩⟩, rfl⟩,
-      fun ⟨j, hj⟩ ↦ hj ▸ (Nat.lt_min.mp j.2).2⟩
+    exact ⟨fun hi ↦ ⟨⟨i.val, Nat.lt_min.mpr ⟨i.isLt, hi⟩⟩, rfl⟩,
+      fun ⟨j, hj⟩ ↦ hj ▸ (Nat.lt_min.mp j.isLt).2⟩
   rw [hbij, card_map, card_fin]
 
 /-- The `j`-th column sum of `ferrersMatrix m c` equals `min m (c j)`. -/
@@ -318,22 +318,22 @@ theorem sum_conjugateTuple {c : Fin n → ℕ} (hc : ∀ j, c j ≤ m) :
 theorem prefixSum_conjugateTuple_eq_sum_min (c : Fin n → ℕ) {k : ℕ} (hk : k ≤ m) :
     TauCeti.prefixSum k (conjugateTuple m c) = ∑ j : Fin n, min k (c j) := by
   rw [TauCeti.prefixSum_def]
-  have hrow : ∀ i : Fin m, conjugateTuple m c i = ∑ j : Fin n, if i.1 < c j then 1 else 0 := by
+  have hrow : ∀ i : Fin m, conjugateTuple m c i = ∑ j : Fin n, if i.val < c j then 1 else 0 := by
     intro i; simp [conjugateTuple_apply]
   simp_rw [hrow]
   rw [Finset.sum_comm]
   refine sum_congr rfl fun j _ ↦ ?_
   rw [sum_boole, Nat.cast_id, filter_filter]
-  have hset : (univ.filter fun i : Fin m ↦ i.1 < k ∧ i.1 < c j) =
-      univ.filter fun i : Fin m ↦ i.1 < min k (c j) := by
+  have hset : (univ.filter fun i : Fin m ↦ i.val < k ∧ i.val < c j) =
+      univ.filter fun i : Fin m ↦ i.val < min k (c j) := by
     ext i; simp
   rw [hset, card_filter_fin_lt, min_eq_right ((min_le_left k (c j)).trans hk)]
 
 /-- Peeling off the last coordinate of `c : Fin (n + 1) → ℕ` in `conjugateTuple`. -/
 theorem conjugateTuple_succ (m : ℕ) (c : Fin (n + 1) → ℕ) (i : Fin m) :
     conjugateTuple m c i =
-      conjugateTuple m (Fin.init c) i + if i.1 < c (Fin.last n) then 1 else 0 := by
-  have hsum : conjugateTuple m c i = ∑ j : Fin (n + 1), if i.1 < c j then 1 else 0 := by
+      conjugateTuple m (Fin.init c) i + if i.val < c (Fin.last n) then 1 else 0 := by
+  have hsum : conjugateTuple m c i = ∑ j : Fin (n + 1), if i.val < c j then 1 else 0 := by
     simp [conjugateTuple_apply]
   rw [hsum, Fin.sum_univ_castSucc]
   simp [conjugateTuple_apply, Fin.init_def]
@@ -351,8 +351,8 @@ theorem conjugateTuple_conjugateTuple {c : Fin n → ℕ} (hc_anti : Antitone c)
     (hc_le : ∀ j, c j ≤ m) : conjugateTuple n (conjugateTuple m c) = c := by
   ext j
   rw [conjugateTuple_apply]
-  have hfilt : (univ.filter fun i : Fin m ↦ j.1 < conjugateTuple m c i) =
-      univ.filter fun i : Fin m ↦ i.1 < c j := by
+  have hfilt : (univ.filter fun i : Fin m ↦ j.val < conjugateTuple m c i) =
+      univ.filter fun i : Fin m ↦ i.val < c j := by
     ext i
     simp only [mem_filter, mem_univ, true_and]
     rw [conjugateTuple_apply]
@@ -487,7 +487,7 @@ theorem IsZeroOneValued.natMajorizedBy_conjugateTuple {A : Matrix (Fin m) (Fin n
   refine ⟨fun k hk ↦ ?_, ?_⟩
   · rw [hsort_c]
     let I : Finset (Fin m) :=
-      (univ.filter fun i : Fin m ↦ i.1 < k).map (Tuple.sortDesc A.rowSum).toEmbedding
+      (univ.filter fun i : Fin m ↦ i.val < k).map (Tuple.sortDesc A.rowSum).toEmbedding
     have hIcard : I.card = k := by
       simp [I, card_filter_fin_lt, min_eq_right hk]
     have hIsum : ∑ i ∈ I, A.rowSum i =
@@ -506,7 +506,7 @@ section Witnesses
 /-- Positive witness: there exists a `{0, 1}`-valued `2 × 2` matrix with monotone line sums. -/
 theorem exists_isMonotoneLineSum_fin2 :
     ∃ A : Matrix (Fin 2) (Fin 2) ℕ, A.IsZeroOneValued ∧ A.IsMonotoneLineSum := by
-  refine ⟨Matrix.of fun i j ↦ if i.1 = 0 ∨ j.1 = 0 then 1 else 0, ?_, ?_⟩
+  refine ⟨Matrix.of fun i j ↦ if i.val = 0 ∨ j.val = 0 then 1 else 0, ?_, ?_⟩
   · intro i j; simp only [of_apply]; split_ifs <;> simp
   · refine ⟨fun i₁ i₂ h ↦ ?_, fun j₁ j₂ h ↦ ?_⟩
     · fin_cases i₁ <;> fin_cases i₂ <;> simp_all [rowSum_apply]
@@ -516,11 +516,11 @@ theorem exists_isMonotoneLineSum_fin2 :
 monotone. -/
 theorem exists_not_isMonotoneLineSum_fin2 :
     ∃ A : Matrix (Fin 2) (Fin 2) ℕ, A.IsZeroOneValued ∧ ¬ A.IsMonotoneLineSum := by
-  refine ⟨Matrix.of fun i j ↦ if i.1 = 1 ∧ j.1 = 1 then 1 else 0, ?_, ?_⟩
+  refine ⟨Matrix.of fun i j ↦ if i.val = 1 ∧ j.val = 1 then 1 else 0, ?_, ?_⟩
   · intro i j; simp only [of_apply]; split_ifs <;> simp
   · intro h
-    have h01 : (Matrix.of fun i j : Fin 2 ↦ if i.1 = 1 ∧ j.1 = 1 then 1 else 0).rowSum 1 ≤
-        (Matrix.of fun i j : Fin 2 ↦ if i.1 = 1 ∧ j.1 = 1 then 1 else 0).rowSum 0 :=
+    have h01 : (Matrix.of fun i j : Fin 2 ↦ if i.val = 1 ∧ j.val = 1 then 1 else 0).rowSum 1 ≤
+        (Matrix.of fun i j : Fin 2 ↦ if i.val = 1 ∧ j.val = 1 then 1 else 0).rowSum 0 :=
       h.1 (Fin.zero_le 1)
     simp [rowSum_apply] at h01
 

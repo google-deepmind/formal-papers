@@ -27,6 +27,11 @@ explicit positive, mixed, and negative witnesses on `EuclideanSpace ℂ (Fin 3)`
 * `ContinuousLinearMap.exists_complementary_projections_fin_three`,
   `ContinuousLinearMap.exists_overlapping_spanning_projections_fin_three`,
   `ContinuousLinearMap.exists_nonspanning_projections_fin_three`.
+
+## References
+
+* Wenhua Qian, Dandan Xiao, Tanghong Tao, Wenming Wu, Xin Yi, *Joint spectrum shrinking maps on
+  projections*, arXiv:2212.12895 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

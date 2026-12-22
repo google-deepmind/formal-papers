@@ -12,7 +12,12 @@ public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import PaperLib.NumberTheory.ColossallyAbundant.ZetaZeroOrdinates
 public import PaperLib.NumberTheory.LSeries.ChebyshevPsi1
-public import TauCeti.NumberTheory.Mertens
+public import TauCeti.NumberTheory.Mertens.Basic
+public import TauCeti.NumberTheory.Mertens.CofinalCutoff
+public import TauCeti.NumberTheory.Mertens.EulerProductBound
+public import TauCeti.NumberTheory.Mertens.Rescaling
+public import TauCeti.NumberTheory.Mertens.ThetaTransfer
+public import TauCeti.NumberTheory.Mertens.Totient
 
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -752,7 +757,7 @@ private lemma zetaZeroVal_zetaZeroConj_symm (i : Complex.ZetaZeroIdx) :
 /-- Equivalence pairing `Complex.ZetaZeroIdx` with two copies of `Complex.UpperHalfZetaZeroIdx`. -/
 private noncomputable def zetaZeroIdxEquivUpperHalfSum :
     Complex.UpperHalfZetaZeroIdx ⊕ Complex.UpperHalfZetaZeroIdx ≃ Complex.ZetaZeroIdx where
-  toFun := Sum.elim Subtype.val (fun u ↦ Complex.zetaZeroConj u.1)
+  toFun := Sum.elim Subtype.val (fun u ↦ Complex.zetaZeroConj u.val)
   invFun := fun i ↦
     if h : 0 < (Complex.zetaZeroVal i).im then Sum.inl ⟨i, h⟩
     else Sum.inr ⟨Complex.zetaZeroConj.symm i, by
@@ -762,14 +767,14 @@ private noncomputable def zetaZeroIdxEquivUpperHalfSum :
       linarith [lt_of_le_of_ne hle hne]⟩
   left_inv := fun s ↦ by
     rcases s with u | u
-    · simp [u.2]
-    · have hneg : ¬ 0 < (Complex.zetaZeroVal (Complex.zetaZeroConj u.1)).im := by
+    · simp [u.property]
+    · have hneg : ¬ 0 < (Complex.zetaZeroVal (Complex.zetaZeroConj u.val)).im := by
         rw [Complex.zetaZeroVal_zetaZeroConj, Complex.conj_im]
-        linarith [u.2]
+        linarith [u.property]
       dsimp only [Sum.elim_inr]
       rw [dite_eq_right hneg]
       congr 1
-      exact Subtype.ext (Equiv.symm_apply_apply Complex.zetaZeroConj u.1)
+      exact Subtype.ext (Equiv.symm_apply_apply Complex.zetaZeroConj u.val)
   right_inv := fun i ↦ by
     by_cases h : 0 < (Complex.zetaZeroVal i).im
     · simp [h]
@@ -781,11 +786,11 @@ private noncomputable def zetaZeroIdxEquivUpperHalfSum :
 conjugates. -/
 private lemma tsum_zetaZeroIdx_eq_tsum_upperHalf {f : Complex.ZetaZeroIdx → ℂ} (hf : Summable f) :
     ∑' i : Complex.ZetaZeroIdx, f i =
-      ∑' u : Complex.UpperHalfZetaZeroIdx, (f u.1 + f (Complex.zetaZeroConj u.1)) := by
+      ∑' u : Complex.UpperHalfZetaZeroIdx, (f u.val + f (Complex.zetaZeroConj u.val)) := by
   rw [← zetaZeroIdxEquivUpperHalfSum.tsum_eq]
-  have hf1 : Summable (fun u : Complex.UpperHalfZetaZeroIdx ↦ f u.1) :=
+  have hf1 : Summable (fun u : Complex.UpperHalfZetaZeroIdx ↦ f u.val) :=
     hf.comp_injective Subtype.val_injective
-  have hf2 : Summable (fun u : Complex.UpperHalfZetaZeroIdx ↦ f (Complex.zetaZeroConj u.1)) :=
+  have hf2 : Summable (fun u : Complex.UpperHalfZetaZeroIdx ↦ f (Complex.zetaZeroConj u.val)) :=
     hf.comp_injective (Complex.zetaZeroConj.injective.comp Subtype.val_injective)
   have hsum := Summable.tsum_sum (f := f ∘ zetaZeroIdxEquivUpperHalfSum) hf1 hf2
   simpa [zetaZeroIdxEquivUpperHalfSum] using hsum.trans (hf1.tsum_add hf2).symm

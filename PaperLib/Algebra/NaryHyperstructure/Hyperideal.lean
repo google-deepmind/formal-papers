@@ -33,6 +33,11 @@ This module develops foundational hyperideal theory for commutative Krasner `(m,
 - `NaryHyper.NaryHyperideal.instCompleteLattice`, `NaryHyper.NaryHyperideal.span`,
   `NaryHyper.NaryHyperideal.spanSingleton`, `NaryHyper.NaryHyperideal.mem_spanSingleton`,
   `NaryHyper.NaryHyperideal.mem_sup_iff`, `NaryHyper.NaryHyperideal.mem_sSup_of_directedOn`
+
+## References
+
+* Mahdi Anbarloei, *Merging N-hyperideals and J-hyperideals in one frame*, arXiv:2405.01294
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

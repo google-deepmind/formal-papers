@@ -63,7 +63,7 @@ private lemma complexToBall_left_inv (z : ℂ) : ballToComplex (complexToBall z)
 private lemma complexToBall_right_inv (w : ball (0 : ℂ) 1) :
     complexToBall (ballToComplex w) = w := by
   apply Subtype.ext
-  have hw : ‖(w : ℂ)‖ < 1 := mem_ball_zero_iff.mp w.2
+  have hw : ‖(w : ℂ)‖ < 1 := mem_ball_zero_iff.mp w.property
   have hpos : 0 < 1 - ‖(w : ℂ)‖ := by linarith
   have hnorm : ‖ballToComplex w‖ = ‖(w : ℂ)‖ / (1 - ‖(w : ℂ)‖) := by
     unfold ballToComplex
@@ -91,10 +91,10 @@ private def complexBallHomeo : ℂ ≃ₜ ball (0 : ℂ) 1 where
       (continuous_const.div (continuous_const.add continuous_norm) hne)).mul continuous_id
   continuous_invFun := by
     have hne : ∀ w : ball (0 : ℂ) 1, 1 - ‖(w : ℂ)‖ ≠ 0 := fun w ↦ by
-      have := mem_ball_zero_iff.mp w.2; linarith
+      have := mem_ball_zero_iff.mp w.property; linarith
     exact (Complex.continuous_ofReal.comp
-      (continuous_const.div (continuous_const.sub continuous_subtype_val.norm) hne)).mul
-      continuous_subtype_val
+      (continuous_const.div (continuous_const.sub continuous_subtypeVal.norm) hne)).mul
+      continuous_subtypeVal
 
 /-- Every compact topological 2-manifold admits a finite cover by planar open embeddings
 `φ i : ℂ → S` whose unit disks `φ i '' ball 0 1` cover `S`. -/
@@ -138,7 +138,7 @@ theorem exists_finite_openEmbedding_cover_complex
           dsimp [g_emb]; ring
         rw [hsub, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr_pos.le]
         have hlt : ‖(complexBallHomeo z : ℂ)‖ < 1 :=
-          mem_ball_zero_iff.mp (complexBallHomeo z).2
+          mem_ball_zero_iff.mp (complexBallHomeo z).property
         nlinarith
       obtain ⟨y, hy, hyL⟩ := hr_sub hz_ball
       have : L.symm (g_emb z) = y := by rw [← hyL, L.symm_apply_apply]
@@ -150,12 +150,12 @@ theorem exists_finite_openEmbedding_cover_complex
       have hcomp : IsOpenEmbedding (Subtype.val ∘ ψ_tgt) := by
         change IsOpenEmbedding (L.symm ∘ g_emb)
         exact L.symm.isOpenEmbedding.comp hg_open
-      refine ⟨⟨Topology.IsInducing.of_comp hψ_cont continuous_subtype_val hcomp.isInducing,
+      refine ⟨⟨Topology.IsInducing.of_comp hψ_cont continuous_subtypeVal hcomp.isInducing,
         fun a b h ↦ hcomp.injective (congrArg Subtype.val h)⟩, ?_⟩
       have hrng : range ψ_tgt = Subtype.val ⁻¹' range (Subtype.val ∘ ψ_tgt) := by
         ext ⟨y, hy⟩; simp [Function.comp, Subtype.ext_iff]
       rw [hrng]
-      exact hcomp.isOpen_range.preimage continuous_subtype_val
+      exact hcomp.isOpen_range.preimage continuous_subtypeVal
     let φ : ℂ → S := fun z ↦ e.symm (L.symm (g_emb z))
     have hφ_eq : φ = Subtype.val ∘ e.toHomeomorphSourceTarget.symm ∘ ψ_tgt := by
       ext z; rfl
@@ -179,7 +179,7 @@ theorem exists_finite_openEmbedding_cover_complex
     isCompact_univ.elim_finite_subcover (fun x : S ↦ φ_all x '' ball (0 : ℂ) 1)
     (fun x ↦ (hφ_open x).isOpenMap _ isOpen_ball) hcov
   let eF : Fin F.card ≃ F := F.equivFin.symm
-  refine ⟨F.card, fun i ↦ φ_all (eF i).1, fun i ↦ hφ_open (eF i).1, ?_⟩
+  refine ⟨F.card, fun i ↦ φ_all (eF i).val, fun i ↦ hφ_open (eF i).val, ?_⟩
   ext x
   simp only [mem_iUnion, mem_univ, iff_true]
   obtain ⟨y, hyF, hxy⟩ := mem_iUnion₂.mp (hF (mem_univ x))
@@ -297,13 +297,13 @@ private lemma subdivide_arc_by_finset {S : Type*} [TopologicalSpace S]
   let eT : Fin T.card ≃o T := T.orderIsoOfFin rfl
   let m : ℕ := T.card - 1
   have hm : m + 1 = T.card := Nat.sub_add_cancel (by omega)
-  let pt : Fin (m + 1) → I := fun j ↦ (eT ⟨j.val, by omega⟩).1
+  let pt : Fin (m + 1) → I := fun j ↦ (eT ⟨j.val, by omega⟩).val
   have hpt_strict : StrictMono pt := fun i j hij ↦ eT.strictMono hij
   have hpt_mem : ∀ j, γ (pt j) ∈ V := fun j ↦
-    Finset.mem_coe.mp (hpre_fin.mem_toFinset.mp (eT ⟨j.val, by omega⟩).2)
+    Finset.mem_coe.mp (hpre_fin.mem_toFinset.mp (eT ⟨j.val, by omega⟩).property)
   have hpt0 : pt ⟨0, by omega⟩ = 0 := by
     apply Subtype.ext
-    refine le_antisymm ?_ (pt ⟨0, by omega⟩).2.1
+    refine le_antisymm ?_ (pt ⟨0, by omega⟩).property.1
     let idx := eT.symm ⟨0, h0T⟩
     have hle : (⟨0, by omega⟩ : Fin T.card) ≤ idx := Nat.zero_le _
     have hmono : ((eT ⟨0, by omega⟩ : T) : I) ≤ ((eT idx : T) : I) := eT.monotone hle
@@ -312,7 +312,7 @@ private lemma subdivide_arc_by_finset {S : Type*} [TopologicalSpace S]
     exact hmono
   have hptm : pt ⟨m, by omega⟩ = 1 := by
     apply Subtype.ext
-    refine le_antisymm (pt ⟨m, by omega⟩).2.2 ?_
+    refine le_antisymm (pt ⟨m, by omega⟩).property.2 ?_
     let idx := eT.symm ⟨1, h1T⟩
     have hle : idx ≤ (⟨m, by omega⟩ : Fin T.card) := by
       change idx.val ≤ m; omega
@@ -323,11 +323,11 @@ private lemma subdivide_arc_by_finset {S : Type*} [TopologicalSpace S]
   let seg : Fin m → C(I, I) := fun j ↦
     ⟨fun t ↦ ⟨(1 - (t : ℝ)) * (pt ⟨j.val, by omega⟩ : ℝ) +
         (t : ℝ) * (pt ⟨j.val + 1, by omega⟩ : ℝ), by
-      have ha := (pt ⟨j.val, by omega⟩).2
-      have hb := (pt ⟨j.val + 1, by omega⟩).2
-      constructor <;> nlinarith [t.2.1, t.2.2, ha.1, ha.2, hb.1, hb.2]⟩,
-      ((continuous_const.sub continuous_subtype_val).mul continuous_const |>.add
-        (continuous_subtype_val.mul continuous_const)).subtype_mk _⟩
+      have ha := (pt ⟨j.val, by omega⟩).property
+      have hb := (pt ⟨j.val + 1, by omega⟩).property
+      constructor <;> nlinarith [t.property.1, t.property.2, ha.1, ha.2, hb.1, hb.2]⟩,
+      ((continuous_const.sub continuous_subtypeVal).mul continuous_const |>.add
+        (continuous_subtypeVal.mul continuous_const)).subtype_mk _⟩
   have hseg_lt : ∀ j : Fin m,
       (pt ⟨j.val, by omega⟩ : ℝ) < (pt ⟨j.val + 1, by omega⟩ : ℝ) :=
     fun j ↦ hpt_strict (by change j.val < j.val + 1; omega)
@@ -349,7 +349,7 @@ private lemma subdivide_arc_by_finset {S : Type*} [TopologicalSpace S]
       (seg j t : ℝ) ≤ (pt ⟨j.val + 1, by omega⟩ : ℝ) := fun j t ↦ by
     dsimp [seg]
     have hlt := hseg_lt j
-    constructor <;> nlinarith [t.2.1, t.2.2]
+    constructor <;> nlinarith [t.property.1, t.property.2]
   refine ⟨m, fun j ↦ γ.comp (seg j), fun j ↦ hγ.comp (hseg_inj j), ?_, ?_, ?_, ?_, ?_⟩
   · intro j
     have h0' : seg j 0 = pt ⟨j.val, by omega⟩ := Subtype.ext (by simp [seg])
@@ -387,8 +387,8 @@ private lemma subdivide_arc_by_finset {S : Type*} [TopologicalSpace S]
       linarith [ho₁.1, hc₂.2]
   · intro j t ht
     have ho := hseg_open j t ht
-    have h0le : (0 : ℝ) ≤ (pt ⟨j.val, by omega⟩ : ℝ) := (pt ⟨j.val, by omega⟩).2.1
-    have hle1 : (pt ⟨j.val + 1, by omega⟩ : ℝ) ≤ 1 := (pt ⟨j.val + 1, by omega⟩).2.2
+    have h0le : (0 : ℝ) ≤ (pt ⟨j.val, by omega⟩ : ℝ) := (pt ⟨j.val, by omega⟩).property.1
+    have hle1 : (pt ⟨j.val + 1, by omega⟩ : ℝ) ≤ 1 := (pt ⟨j.val + 1, by omega⟩).property.2
     exact ⟨seg j t, ⟨lt_of_le_of_lt h0le ho.1, lt_of_lt_of_le ho.2 hle1⟩, rfl⟩
   · ext x
     simp only [mem_iUnion, mem_range]
@@ -398,11 +398,11 @@ private lemma subdivide_arc_by_finset {S : Type*} [TopologicalSpace S]
       let S_le : Finset (Fin (m + 1)) := Finset.univ.filter fun j ↦ pt j ≤ s
       have h0le : (⟨0, by omega⟩ : Fin (m + 1)) ∈ S_le := by
         simp only [S_le, Finset.mem_filter, Finset.mem_univ, true_and, hpt0]
-        exact s.2.1
+        exact s.property.1
       let jmax := S_le.max' ⟨_, h0le⟩
       have hjmax_le : pt jmax ≤ s := (Finset.mem_filter.mp (S_le.max'_mem _)).2
       by_cases hlast : jmax.val = m
-      · have hs1 : s = 1 := le_antisymm s.2.2 (by
+      · have hs1 : s = 1 := le_antisymm s.property.2 (by
           have : jmax = ⟨m, by omega⟩ := Fin.ext hlast
           rw [this, hptm] at hjmax_le; exact hjmax_le)
         have hm_pos : 0 < m := by omega
@@ -453,7 +453,7 @@ private lemma subdivide_jordanCurve_by_finset {S : Type*} [TopologicalSpace S]
   obtain ⟨e, heS, -, -⟩ := hΓ.exists_homeomorph_image_sphere
   let circToS : Circle → S := fun c ↦ φ (e (c : ℂ))
   have hcirc_cont : Continuous circToS :=
-    hφ.continuous.comp (e.continuous.comp continuous_subtype_val)
+    hφ.continuous.comp (e.continuous.comp continuous_subtypeVal)
   have hcirc_inj : Function.Injective circToS := fun c₁ c₂ h ↦
     Subtype.ext (e.injective (hφ.injective h))
   have hcirc_rng : range circToS = φ '' Γ := by
@@ -483,10 +483,10 @@ private lemma subdivide_jordanCurve_by_finset {S : Type*} [TopologicalSpace S]
     · rw [Circle.exp_add, Circle.exp_arg, Circle.exp_two_pi, mul_one]
   have hang_inj : Function.Injective ang := fun c₁ c₂ h ↦ by
     rw [← hang_exp c₁, ← hang_exp c₂, h]
-  have hv_ex : ∀ v : V, ∃ c : Circle, circToS c = v.1 := fun v ↦
-    mem_range.mp (hcirc_rng ▸ hV_sub v.2)
+  have hv_ex : ∀ v : V, ∃ c : Circle, circToS c = v.val := fun v ↦
+    mem_range.mp (hcirc_rng ▸ hV_sub v.property)
   let cOfV : V → Circle := fun v ↦ (hv_ex v).choose
-  have hcOfV : ∀ v : V, circToS (cOfV v) = v.1 := fun v ↦ (hv_ex v).choose_spec
+  have hcOfV : ∀ v : V, circToS (cOfV v) = v.val := fun v ↦ (hv_ex v).choose_spec
   have hcOfV_inj : Function.Injective cOfV := fun v₁ v₂ h ↦
     Subtype.ext (by rw [← hcOfV v₁, ← hcOfV v₂, h])
   let Θ : Finset ℝ := V.attach.image fun v ↦ ang (cOfV v)
@@ -499,7 +499,7 @@ private lemma subdivide_jordanCurve_by_finset {S : Type*} [TopologicalSpace S]
   let θ : ℕ → ℝ := fun j ↦
     if h : j < m then (eΘ ⟨j, h⟩ : ℝ) else (eΘ ⟨0, by omega⟩ : ℝ) + 2 * π
   have hθ_mem : ∀ j : Fin m, θ j.val ∈ Ico (0 : ℝ) (2 * π) := fun j ↦ by
-    have hmem : (eΘ j : ℝ) ∈ Θ := (eΘ j).2
+    have hmem : (eΘ j : ℝ) ∈ Θ := (eΘ j).property
     obtain ⟨v, -, hv⟩ := Finset.mem_image.mp hmem
     have : θ j.val = (eΘ j : ℝ) := by simp [θ, j.isLt]
     rw [this, ← hv]; exact hang_mem _
@@ -527,22 +527,22 @@ private lemma subdivide_jordanCurve_by_finset {S : Type*} [TopologicalSpace S]
       linarith
   have hθ_V : ∀ j : ℕ, j ≤ m → circToS (Circle.exp (θ j)) ∈ V := fun j hjm ↦ by
     by_cases hj : j < m
-    · have hmem : θ j ∈ Θ := by simp [θ, hj, (eΘ ⟨j, hj⟩).2]
+    · have hmem : θ j ∈ Θ := by simp [θ, hj, (eΘ ⟨j, hj⟩).property]
       obtain ⟨v, -, hv⟩ := Finset.mem_image.mp hmem
-      rw [← hv, hang_exp, hcOfV]; exact v.2
+      rw [← hv, hang_exp, hcOfV]; exact v.property
     · have hjeq : j = m := by omega
       have h0 : θ j = θ 0 + 2 * π := by simp [θ, hjeq, show 0 < m by omega]
       rw [h0, Circle.exp_add, Circle.exp_two_pi, mul_one]
-      have hmem : θ 0 ∈ Θ := by simp [θ, show 0 < m by omega, (eΘ ⟨0, by omega⟩).2]
+      have hmem : θ 0 ∈ Θ := by simp [θ, show 0 < m by omega, (eΘ ⟨0, by omega⟩).property]
       obtain ⟨v, -, hv⟩ := Finset.mem_image.mp hmem
-      rw [← hv, hang_exp, hcOfV]; exact v.2
+      rw [← hv, hang_exp, hcOfV]; exact v.property
   let lin : Fin m → I → ℝ := fun j t ↦
     (1 - (t : ℝ)) * θ j.val + (t : ℝ) * θ (j.val + 1)
   let arcs : Fin m → C(I, S) := fun j ↦
     ⟨fun t ↦ circToS (Circle.exp (lin j t)),
       hcirc_cont.comp (Circle.exp.continuous.comp
-        ((continuous_const.sub continuous_subtype_val).mul continuous_const |>.add
-          (continuous_subtype_val.mul continuous_const)))⟩
+        ((continuous_const.sub continuous_subtypeVal).mul continuous_const |>.add
+          (continuous_subtypeVal.mul continuous_const)))⟩
   have hlin_open : ∀ (j : Fin m) (t : I), t ∈ Ioo (0 : I) 1 →
       θ j.val < lin j t ∧ lin j t < θ (j.val + 1) := fun j t ht ↦ by
     have hlt := hθ_strict j.val (j.val + 1) (by omega) (by omega)
@@ -552,7 +552,7 @@ private lemma subdivide_jordanCurve_by_finset {S : Type*} [TopologicalSpace S]
   have hlin_closed : ∀ (j : Fin m) (t : I),
       θ j.val ≤ lin j t ∧ lin j t ≤ θ (j.val + 1) := fun j t ↦ by
     have hlt := hθ_strict j.val (j.val + 1) (by omega) (by omega)
-    dsimp [lin]; constructor <;> nlinarith [t.2.1, t.2.2]
+    dsimp [lin]; constructor <;> nlinarith [t.property.1, t.property.2]
   have hlin_range : ∀ (j : Fin m) (t : I),
       θ 0 ≤ lin j t ∧ lin j t ≤ θ 0 + 2 * π := fun j t ↦ by
     have hc := hlin_closed j t
@@ -578,7 +578,8 @@ private lemma subdivide_jordanCurve_by_finset {S : Type*} [TopologicalSpace S]
         sub_pos.mpr (hθ_strict j.val (j.val + 1) (by omega) (by omega))
       rw [abs_of_pos hpos]
       have hst_le : |(s : ℝ) - (t : ℝ)| ≤ 1 := by
-        rw [abs_le]; constructor <;> linarith [s.2.1, s.2.2, t.2.1, t.2.2]
+        rw [abs_le]; constructor <;> linarith [s.property.1, s.property.2, t.property.1,
+            t.property.2]
       nlinarith [hθ_step_lt j]
     have hlin_eq := circle_exp_eq_of_abs_sub_lt hdiff hexp
     have hpos : 0 < θ (j.val + 1) - θ j.val :=

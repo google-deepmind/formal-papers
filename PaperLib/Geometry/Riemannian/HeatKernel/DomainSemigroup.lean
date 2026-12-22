@@ -13,13 +13,17 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Diagonal
+import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
 /-!
@@ -32,6 +36,12 @@ the spectral `L²(Ω)` Dirichlet heat semigroup `P_t^Ω` (Euler exponential form
 independence, positivity, sub-Markovianity, order and domain monotonicity, self-adjointness,
 semigroup law, contraction, strong continuity at `0⁺`, Laplace transform, `H¹₀(Ω)` lifting, and
 time-derivative dissipation identity), under standard Lean axioms.
+
+## References
+
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,7 +79,7 @@ private lemma le_of_ae_le_on_open {Ω : Opens M} {f g : M → ℝ}
   have hpos : 0 < riemannianVolume I M U := hU_open.measure_pos (riemannianVolume I M) ⟨x, hx, hlt⟩
   have hnull : riemannianVolume I M U = 0 := by
     have hle' : (riemannianVolume I M).restrict (Ω : Set M) {y | ¬ f y ≤ g y} = 0 := by
-      simpa only [Filter.EventuallyLE, ae_iff] using hle
+      simpa only [Filter.EventuallyLE, MeasureTheory.ae_iff] using hle
     rw [Measure.restrict_apply' Ω.isOpen.measurableSet] at hle'
     exact measure_mono_null (show U ⊆ {y | ¬ f y ≤ g y} ∩ (Ω : Set M) from
       fun y hy ↦ ⟨not_le.mpr hy.2, hy.1⟩) hle'
@@ -393,13 +403,13 @@ private lemma w1p0_weak_eq_of_testFunction {n : ℕ}
     rw [heq]; exact (energyFormH1L hcoeff wW).continuous
   have hRHS : Continuous (fun u : W1p volume B 2 ↦ ∫ ξ in (B : Set _), g ξ * W1p.value u ξ) := by
     have heq : (fun u : W1p volume B 2 ↦ ∫ ξ in (B : Set _), g ξ * W1p.value u ξ) =
-        fun u ↦ ⟪hg.toLp g, W1p.valueL u⟫_ℝ := funext fun u ↦ by
+        fun u ↦ ⟪hg.toLp g, W1p.value u⟫_ℝ := funext fun u ↦ by
       rw [L2.inner_def]
       refine integral_congr_ae ?_
       filter_upwards [hg.coeFn_toLp] with ξ hξ
-      rw [W1p.valueL_apply, hξ, RCLike.inner_apply, conj_trivial, mul_comm]
-    rw [heq]; exact continuous_const.inner W1p.valueL.continuous
-  exact w1p0Submodule_subset_of_isClosed (isClosed_eq hLHS hRHS) htest v.2
+      rw [hξ, RCLike.inner_apply, conj_trivial, mul_comm]
+    rw [heq]; exact continuous_const.inner W1p.value.continuous
+  exact w1p0Submodule_subset_of_isClosed (isClosed_eq hLHS hRHS) htest v.property
 
 private lemma local_weak_eq_ofTestFunction_of_domainH10 {n : ℕ}
     (hdim : Module.finrank ℝ E = n + 1) {Ω : Opens M} (w : DomainH10 I Ω) (c : ℝ)
@@ -719,117 +729,30 @@ theorem exists_smooth_dirichletResolvent_one
 
 end EllipticBridge
 
-/-! ### Section 2: Bounded Spectral Multiplier Operators on a Hilbert Basis -/
+/-! ### Section 2: Bounded Spectral Multiplier Helpers on a Hilbert Basis -/
 
 section SpectralDiag
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+private def lpInftyOfBdd (m : ℕ → ℝ) {M : ℝ} (hm : ∀ k, |m k| ≤ M) : lp (fun _ : ℕ ↦ ℝ) ⊤ :=
+  ⟨m, memℓp_infty_iff.mpr ⟨M, by rintro _ ⟨k, rfl⟩; simpa only [Real.norm_eq_abs] using hm k⟩⟩
 
-private lemma l2_summable_sq (x : lp (fun _ : ℕ ↦ ℝ) 2) : Summable (fun k ↦ (x k) ^ 2) := by
-  have h2 : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
-  simpa only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs] using
-    (memℓp_gen_iff h2).mp x.2
+private lemma lpInftyOfBdd_apply (m : ℕ → ℝ) {M : ℝ} (hm : ∀ k, |m k| ≤ M) (k : ℕ) :
+    lpInftyOfBdd m hm k = m k := rfl
 
-private lemma l2_norm_sq_eq_tsum (x : lp (fun _ : ℕ ↦ ℝ) 2) : ‖x‖ ^ 2 = ∑' k, (x k) ^ 2 := by
-  have h2 : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
-  simpa only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs] using
-    lp.norm_rpow_eq_tsum h2 x
+private lemma norm_lpInftyOfBdd_le (m : ℕ → ℝ) {M : ℝ} (hM : 0 ≤ M) (hm : ∀ k, |m k| ≤ M) :
+    ‖lpInftyOfBdd m hm‖ ≤ M :=
+  lp.norm_le_of_forall_le hM fun k ↦ by
+    simpa only [lpInftyOfBdd_apply, Real.norm_eq_abs] using hm k
 
-private lemma memℓp_mul_of_bdd (m : ℕ → ℝ) {M : ℝ} (hm : ∀ k, |m k| ≤ M)
-    (x : lp (fun _ : ℕ ↦ ℝ) 2) : Memℓp (fun k ↦ m k * x k) 2 := by
-  have h2 : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
-  rw [memℓp_gen_iff h2]
-  refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun k ↦ ?_)
-    (((memℓp_gen_iff h2).mp x.2).mul_left (M ^ 2))
-  simp only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, abs_mul, mul_pow]
-  exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) (hm k) 2) (sq_nonneg _)
+private lemma inner_basis_diagonal {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    (b : HilbertBasis ℕ ℝ H) (m : lp (fun _ : ℕ ↦ ℝ) ⊤) (f : H) (k : ℕ) :
+    ⟪b k, b.diagonal m f⟫_ℝ = m k * ⟪b k, f⟫_ℝ := by
+  rw [← b.repr_apply_apply, b.repr_diagonal, b.repr_apply_apply]
 
-private lemma norm_l2Mul_le (m : ℕ → ℝ) {M : ℝ} (hM : 0 ≤ M) (hm : ∀ k, |m k| ≤ M)
-    (x : lp (fun _ : ℕ ↦ ℝ) 2) :
-    ‖(⟨fun k ↦ m k * x k, memℓp_mul_of_bdd m hm x⟩ : lp (fun _ : ℕ ↦ ℝ) 2)‖ ≤ M * ‖x‖ := by
-  rw [← sq_le_sq₀ (norm_nonneg _) (mul_nonneg hM (norm_nonneg _)), mul_pow,
-    l2_norm_sq_eq_tsum, l2_norm_sq_eq_tsum, ← tsum_mul_left]
-  refine Summable.tsum_le_tsum (fun k ↦ ?_)
-    (l2_summable_sq ⟨fun k ↦ m k * x k, memℓp_mul_of_bdd m hm x⟩)
-    ((l2_summable_sq x).mul_left (M ^ 2))
-  change (m k * x k) ^ 2 ≤ M ^ 2 * (x k) ^ 2
-  rw [mul_pow]
-  exact mul_le_mul_of_nonneg_right
-    (by rw [← sq_abs (m k)]; exact pow_le_pow_left₀ (abs_nonneg _) (hm k) 2) (sq_nonneg _)
-
-private def spectralDiag (b : HilbertBasis ℕ ℝ H) (m : ℕ → ℝ) {M : ℝ} (hM : 0 ≤ M)
-    (hm : ∀ k, |m k| ≤ M) : H →L[ℝ] H :=
-  LinearMap.mkContinuous
-    { toFun := fun f ↦ b.repr.symm ⟨fun k ↦ m k * b.repr f k, memℓp_mul_of_bdd m hm (b.repr f)⟩
-      map_add' := fun f g ↦ by
-        rw [← map_add]; congr 1; ext k; simp only [lp.coeFn_add, Pi.add_apply, map_add]; ring
-      map_smul' := fun c f ↦ by
-        simp only [RingHom.id_apply, ← map_smul]; congr 1; ext k
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, map_smul]; ring }
-    M fun f ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearIsometryEquiv.norm_map]
-      exact (norm_l2Mul_le m hM hm (b.repr f)).trans_eq (by rw [b.repr.norm_map])
-
-private lemma spectralDiag_repr (b : HilbertBasis ℕ ℝ H) (m : ℕ → ℝ) {M : ℝ} (hM : 0 ≤ M)
-    (hm : ∀ k, |m k| ≤ M) (f : H) (k : ℕ) :
-    b.repr (spectralDiag b m hM hm f) k = m k * b.repr f k := by
-  change b.repr (b.repr.symm ⟨fun j ↦ m j * b.repr f j, _⟩) k = m k * b.repr f k
-  rw [LinearIsometryEquiv.apply_symm_apply]
-
-private lemma inner_basis_spectralDiag (b : HilbertBasis ℕ ℝ H) (m : ℕ → ℝ) {M : ℝ} (hM : 0 ≤ M)
-    (hm : ∀ k, |m k| ≤ M) (f : H) (k : ℕ) :
-    ⟪b k, spectralDiag b m hM hm f⟫_ℝ = m k * ⟪b k, f⟫_ℝ := by
-  rw [← b.repr_apply_apply, ← b.repr_apply_apply, spectralDiag_repr]
-
-private lemma norm_spectralDiag_le (b : HilbertBasis ℕ ℝ H) (m : ℕ → ℝ) {M : ℝ} (hM : 0 ≤ M)
-    (hm : ∀ k, |m k| ≤ M) : ‖spectralDiag b m hM hm‖ ≤ M :=
-  LinearMap.mkContinuous_norm_le _ hM _
-
-private lemma spectralDiag_ext (b : HilbertBasis ℕ ℝ H) {f g : H}
+private lemma eq_of_forall_inner_basis_eq {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] (b : HilbertBasis ℕ ℝ H) {f g : H}
     (h : ∀ k, ⟪b k, f⟫_ℝ = ⟪b k, g⟫_ℝ) : f = g := by
   apply b.repr.injective; ext k; rw [b.repr_apply_apply, b.repr_apply_apply, h k]
-
-private lemma spectralDiag_symm (b : HilbertBasis ℕ ℝ H) (m : ℕ → ℝ)
-    {M : ℝ} (hM : 0 ≤ M) (hm : ∀ k, |m k| ≤ M) (f g : H) :
-    ⟪spectralDiag b m hM hm f, g⟫_ℝ = ⟪f, spectralDiag b m hM hm g⟫_ℝ := by
-  have h1 := b.hasSum_inner_mul_inner (spectralDiag b m hM hm f) g
-  have h2 := b.hasSum_inner_mul_inner f (spectralDiag b m hM hm g)
-  have heq : (fun k ↦ ⟪spectralDiag b m hM hm f, b k⟫_ℝ * ⟪b k, g⟫_ℝ) =
-      fun k ↦ ⟪f, b k⟫_ℝ * ⟪b k, spectralDiag b m hM hm g⟫_ℝ := funext fun k ↦ by
-    rw [real_inner_comm (b k) (spectralDiag b m hM hm f), inner_basis_spectralDiag,
-      inner_basis_spectralDiag, real_inner_comm (b k) f]; ring
-  rw [heq] at h1; exact h1.unique h2
-
-private lemma summable_sq_repr (b : HilbertBasis ℕ ℝ H) (f : H) :
-    Summable (fun k ↦ (b.repr f k) ^ 2) := l2_summable_sq (b.repr f)
-
-private lemma tendsto_spectralDiag {α : Type*} {l : Filter α} (b : HilbertBasis ℕ ℝ H)
-    (m : α → ℕ → ℝ) (m₀ : ℕ → ℝ) {M : ℝ} (hM : 0 ≤ M)
-    (hm : ∀ a k, |m a k| ≤ M) (hm₀ : ∀ k, |m₀ k| ≤ M)
-    (htend : ∀ k, Tendsto (fun a ↦ m a k) l (𝓝 (m₀ k))) (f : H) :
-    Tendsto (fun a ↦ spectralDiag b (m a) hM (hm a) f) l (𝓝 (spectralDiag b m₀ hM hm₀ f)) := by
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hsq : Tendsto (fun a ↦ ‖spectralDiag b (m a) hM (hm a) f - spectralDiag b m₀ hM hm₀ f‖ ^ 2)
-      l (𝓝 0) := by
-    have hfun : (fun a ↦ ‖spectralDiag b (m a) hM (hm a) f - spectralDiag b m₀ hM hm₀ f‖ ^ 2) =
-        fun a ↦ ∑' k, ((m a k - m₀ k) * b.repr f k) ^ 2 := funext fun a ↦ by
-      rw [← b.repr.norm_map, l2_norm_sq_eq_tsum]
-      congr 1; ext k
-      rw [map_sub, lp.coeFn_sub, Pi.sub_apply, spectralDiag_repr, spectralDiag_repr, sub_mul]
-    rw [hfun, show (0 : ℝ) = ∑' _ : ℕ, (0 : ℝ) from tsum_zero.symm]
-    refine tendsto_tsum_of_dominated_convergence
-      ((summable_sq_repr b f).mul_left ((2 * M) ^ 2)) (fun k ↦ ?_)
-      (Eventually.of_forall fun a k ↦ ?_)
-    · have h1 : Tendsto (fun a ↦ ((m a k - m₀ k) * b.repr f k) ^ 2) l
-          (𝓝 (((m₀ k - m₀ k) * b.repr f k) ^ 2)) :=
-        (((htend k).sub tendsto_const_nhds).mul tendsto_const_nhds).pow 2
-      simpa using h1
-    · rw [Real.norm_of_nonneg (sq_nonneg _), mul_pow]
-      refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-      rw [← sq_abs (m a k - m₀ k)]
-      exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (by linarith [hm a k, hm₀ k])) 2
-  simpa only [Function.comp_def, Real.sqrt_sq (norm_nonneg _), Real.sqrt_zero] using
-    Real.continuous_sqrt.continuousAt.tendsto.comp hsq
 
 end SpectralDiag
 
@@ -882,16 +805,17 @@ def dirichletHeatSemigroup (hdim : 1 ≤ Module.finrank ℝ E) (Ω : Opens M)
     (hne : (Ω : Set M).Nonempty) (hΩ : IsCompact (closure (Ω : Set M))) (t : ℝ) :
     Lp ℝ 2 ((riemannianVolume I M).restrict (Ω : Set M)) →L[ℝ]
       Lp ℝ 2 ((riemannianVolume I M).restrict (Ω : Set M)) :=
-  spectralDiag (chosenBasis I hdim Ω hne hΩ)
-    (fun k ↦ Real.exp (-chosenEig I hdim Ω hne hΩ k * max t 0))
-    zero_le_one fun k ↦ abs_exp_neg_mul_max_le_one (chosenEig_nonneg I hdim Ω hne hΩ k) t
+  (chosenBasis I hdim Ω hne hΩ).diagonal <|
+    lpInftyOfBdd (fun k ↦ Real.exp (-chosenEig I hdim Ω hne hΩ k * max t 0))
+      fun k ↦ abs_exp_neg_mul_max_le_one (chosenEig_nonneg I hdim Ω hne hΩ k) t
 
 /-- At `t = 0`, `dirichletHeatSemigroup` is the identity operator. -/
 @[simp] theorem dirichletHeatSemigroup_zero (hdim : 1 ≤ Module.finrank ℝ E) (Ω : Opens M)
     (hne : (Ω : Set M).Nonempty) (hΩ : IsCompact (closure (Ω : Set M))) :
     dirichletHeatSemigroup I hdim Ω hne hΩ 0 = ContinuousLinearMap.id ℝ _ := by
-  refine ContinuousLinearMap.ext fun f ↦ spectralDiag_ext (chosenBasis I hdim Ω hne hΩ) fun k ↦ ?_
-  rw [dirichletHeatSemigroup, inner_basis_spectralDiag]; simp
+  refine ContinuousLinearMap.ext fun f ↦
+    eq_of_forall_inner_basis_eq (chosenBasis I hdim Ω hne hΩ) fun k ↦ ?_
+  rw [dirichletHeatSemigroup, inner_basis_diagonal, lpInftyOfBdd_apply]; simp
 
 /-- Self-adjointness of the Dirichlet heat semigroup `P_t^Ω` in `L²(Ω)`. -/
 theorem dirichletHeatSemigroup_symm (hdim : 1 ≤ Module.finrank ℝ E) (Ω : Opens M)
@@ -899,7 +823,9 @@ theorem dirichletHeatSemigroup_symm (hdim : 1 ≤ Module.finrank ℝ E) (Ω : Op
     (f g : Lp ℝ 2 ((riemannianVolume I M).restrict (Ω : Set M))) :
     ⟪dirichletHeatSemigroup I hdim Ω hne hΩ t f, g⟫_ℝ =
       ⟪f, dirichletHeatSemigroup I hdim Ω hne hΩ t g⟫_ℝ :=
-  spectralDiag_symm _ _ _ _ f g
+  (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp
+    ((chosenBasis I hdim Ω hne hΩ).isSelfAdjoint_diagonal
+      (lp.ext <| funext fun _ ↦ by simp))) f g
 
 /-- Semigroup property `P_{s + t}^Ω f = P_s^Ω (P_t^Ω f)` for `s, t ≥ 0`. -/
 theorem dirichletHeatSemigroup_add (hdim : 1 ≤ Module.finrank ℝ E) (Ω : Opens M)
@@ -908,15 +834,16 @@ theorem dirichletHeatSemigroup_add (hdim : 1 ≤ Module.finrank ℝ E) (Ω : Ope
     (f : Lp ℝ 2 ((riemannianVolume I M).restrict (Ω : Set M))) :
     dirichletHeatSemigroup I hdim Ω hne hΩ (s + t) f =
       dirichletHeatSemigroup I hdim Ω hne hΩ s (dirichletHeatSemigroup I hdim Ω hne hΩ t f) := by
-  refine spectralDiag_ext (chosenBasis I hdim Ω hne hΩ) fun k ↦ ?_
-  simp only [dirichletHeatSemigroup, inner_basis_spectralDiag, max_eq_left hs, max_eq_left ht,
-    max_eq_left (add_nonneg hs ht), mul_add, Real.exp_add, mul_assoc]
+  refine eq_of_forall_inner_basis_eq (chosenBasis I hdim Ω hne hΩ) fun k ↦ ?_
+  simp only [dirichletHeatSemigroup, inner_basis_diagonal, lpInftyOfBdd_apply, max_eq_left hs,
+    max_eq_left ht, max_eq_left (add_nonneg hs ht), mul_add, Real.exp_add, mul_assoc]
 
 /-- Contraction bound `‖P_t^Ω‖ ≤ 1` in `L²(Ω)`. -/
 theorem norm_dirichletHeatSemigroup_le_one (hdim : 1 ≤ Module.finrank ℝ E) (Ω : Opens M)
     (hne : (Ω : Set M).Nonempty) (hΩ : IsCompact (closure (Ω : Set M))) (t : ℝ) :
-    ‖dirichletHeatSemigroup I hdim Ω hne hΩ t‖ ≤ 1 :=
-  norm_spectralDiag_le _ _ _ _
+    ‖dirichletHeatSemigroup I hdim Ω hne hΩ t‖ ≤ 1 := by
+  rw [dirichletHeatSemigroup, HilbertBasis.norm_diagonal]
+  exact norm_lpInftyOfBdd_le _ zero_le_one _
 
 /-- Strong continuity of `P_t^Ω` at `t = 0⁺`: `P_t^Ω f → f` in `L²(Ω)` as `t → 0⁺`. -/
 theorem tendsto_dirichletHeatSemigroup_zero (hdim : 1 ≤ Module.finrank ℝ E) (Ω : Opens M)
@@ -925,10 +852,12 @@ theorem tendsto_dirichletHeatSemigroup_zero (hdim : 1 ≤ Module.finrank ℝ E) 
     Tendsto (fun t ↦ dirichletHeatSemigroup I hdim Ω hne hΩ t f) (𝓝[≥] 0) (𝓝 f) := by
   have h1 : Tendsto (fun t ↦ dirichletHeatSemigroup I hdim Ω hne hΩ t f) (𝓝[≥] 0)
       (𝓝 (dirichletHeatSemigroup I hdim Ω hne hΩ 0 f)) :=
-    tendsto_spectralDiag (chosenBasis I hdim Ω hne hΩ) _ _ zero_le_one _ _ (fun _ ↦
-      (Real.continuous_exp.comp
-        (continuous_const.mul (continuous_id.max continuous_const))).continuousAt.tendsto.mono_left
-        nhdsWithin_le_nhds) f
+    (chosenBasis I hdim Ω hne hΩ).tendsto_diagonal_apply
+      (Eventually.of_forall fun t ↦ norm_lpInftyOfBdd_le _ zero_le_one _)
+      (fun _ ↦
+        ((Real.continuous_exp.comp
+          (continuous_const.mul (continuous_id.max continuous_const))).continuousAt.tendsto
+          ).mono_left nhdsWithin_le_nhds) f
   simpa only [dirichletHeatSemigroup_zero, ContinuousLinearMap.id_apply] using h1
 
 private lemma tendsto_euler_scalar (x : ℝ) :
@@ -973,11 +902,12 @@ theorem tendsto_eulerResolvent_dirichletHeatSemigroup (hdim : 1 ≤ Module.finra
     have hinv_nn : 0 ≤ (1 + eig k * t / ((m : ℝ) + 1))⁻¹ := inv_nonneg.mpr (by linarith)
     rw [abs_of_nonneg (pow_nonneg hinv_nn _)]
     exact pow_le_one₀ hinv_nn (inv_le_one_of_one_le₀ hge)
+  let mSeq : ℕ → lp (fun _ : ℕ ↦ ℝ) ⊤ := fun m ↦
+    lpInftyOfBdd (fun k ↦ ((1 + eig k * t / ((m : ℝ) + 1))⁻¹) ^ (m + 1)) (hmul m)
   have hiter_eq : ∀ m : ℕ,
       ((((m + 1 : ℝ) / t) •
         dirichletResolventL2 I Ω (by positivity : 0 < (m + 1 : ℝ) / t))^[m + 1]) f =
-        spectralDiag b (fun k ↦ ((1 + eig k * t / ((m : ℝ) + 1))⁻¹) ^ (m + 1))
-          zero_le_one (hmul m) f := fun m ↦ by
+        b.diagonal (mSeq m) f := fun m ↦ by
     let lam : ℝ := ((m : ℝ) + 1) / t
     have hlam : 0 < lam := by positivity
     let A := lam • dirichletResolventL2 I Ω hlam
@@ -995,14 +925,15 @@ theorem tendsto_eulerResolvent_dirichletHeatSemigroup (hdim : 1 ≤ Module.finra
         intro k
         rw [Function.iterate_succ_apply', ← hA_symm, hA_bk k, real_inner_smul_left, ih k, pow_succ']
         ring
-    refine spectralDiag_ext b fun k ↦ ?_
-    rw [inner_basis_spectralDiag]; exact hiter_inner (m + 1) k
+    refine eq_of_forall_inner_basis_eq b fun k ↦ ?_
+    rw [inner_basis_diagonal, lpInftyOfBdd_apply]; exact hiter_inner (m + 1) k
   simp_rw [hiter_eq]
-  exact tendsto_spectralDiag b
-    (fun (m : ℕ) k ↦ ((1 + eig k * t / ((m : ℝ) + 1))⁻¹) ^ (m + 1))
-    (fun k ↦ Real.exp (-eig k * max t 0))
-    zero_le_one hmul (fun k ↦ abs_exp_neg_mul_max_le_one (chosenEig_nonneg I hdim Ω hne hΩ k) t)
-    (fun k ↦ by rw [max_eq_left ht.le, neg_mul]; exact tendsto_euler_scalar (eig k * t)) f
+  exact b.tendsto_diagonal_apply
+    (Eventually.of_forall fun m ↦ norm_lpInftyOfBdd_le _ zero_le_one (hmul m))
+    (fun k ↦ by
+      change Tendsto (fun m : ℕ ↦ ((1 + eig k * t / ((m : ℝ) + 1))⁻¹) ^ (m + 1)) atTop
+        (𝓝 (Real.exp (-eig k * max t 0)))
+      rw [max_eq_left ht.le, neg_mul]; exact tendsto_euler_scalar (eig k * t)) f
 
 /-- **Eigenbasis action and independence**: for ANY Dirichlet eigenbasis `(b, eig)` of `Ω` and any
 `t ≥ 0`, `P_t^Ω (b k) = exp (-eig k * t) • b k`. -/
@@ -1239,7 +1170,7 @@ theorem integral_exp_mul_inner_dirichletHeatSemigroup (hdim : 1 ≤ Module.finra
     congr 1; ext k
     have hP : ⟪dirichletHeatSemigroup I hdim Ω hne hΩ t f, b k⟫_ℝ =
         Real.exp (-eig k * t) * b.repr f k := by
-      rw [real_inner_comm, dirichletHeatSemigroup, inner_basis_spectralDiag,
+      rw [real_inner_comm, dirichletHeatSemigroup, inner_basis_diagonal, lpInftyOfBdd_apply,
         max_eq_left ht.le, b.repr_apply_apply]
     rw [hP, ← b.repr_apply_apply g k]
     have hexp : Real.exp (-lam * t) * Real.exp (-eig k * t) = Real.exp (-(eig k + lam) * t) := by
@@ -1248,10 +1179,8 @@ theorem integral_exp_mul_inner_dirichletHeatSemigroup (hdim : 1 ≤ Module.finra
         = (Real.exp (-lam * t) * Real.exp (-eig k * t)) * (b.repr f k * b.repr g k) := by ring
       _ = Real.exp (-(eig k + lam) * t) * (b.repr f k * b.repr g k) := by rw [hexp]
   have hsum_abs_prod : Summable (fun k ↦ |b.repr f k * b.repr g k|) := by
-    refine Summable.of_nonneg_of_le (fun _ ↦ abs_nonneg _) (fun k ↦ ?_)
-      (((summable_sq_repr b f).add (summable_sq_repr b g)).mul_left (1 / 2 : ℝ))
-    have h := sq_nonneg (|b.repr f k| - |b.repr g k|)
-    rw [abs_mul]; nlinarith [sq_abs (b.repr f k), sq_abs (b.repr g k)]
+    simpa only [Real.norm_eq_abs, real_inner_comm f, b.repr_apply_apply] using
+      b.summable_norm_inner_mul_inner f g
   have hint_k : ∀ k : ℕ, IntegrableOn
       (fun t : ℝ ↦ Real.exp (-(eig k + lam) * t) * (b.repr f k * b.repr g k)) (Ioi 0) := fun k ↦
     (integrableOn_exp_mul_Ioi
@@ -1334,9 +1263,10 @@ private def dirichletHeatSemigroupDerivOp (hdim : 1 ≤ Module.finrank ℝ E) (�
     (t : ℝ) (ht : 0 < t) :
     Lp ℝ 2 ((riemannianVolume I M).restrict (Ω : Set M)) →L[ℝ]
       Lp ℝ 2 ((riemannianVolume I M).restrict (Ω : Set M)) :=
-  spectralDiag (chosenBasis I hdim Ω hne hΩ)
-    (fun k ↦ -chosenEig I hdim Ω hne hΩ k * Real.exp (-chosenEig I hdim Ω hne hΩ k * t))
-    (inv_nonneg.mpr ht.le) fun k ↦ abs_neg_mul_exp_le (chosenEig_nonneg I hdim Ω hne hΩ k) ht
+  (chosenBasis I hdim Ω hne hΩ).diagonal <|
+    lpInftyOfBdd
+      (fun k ↦ -chosenEig I hdim Ω hne hΩ k * Real.exp (-chosenEig I hdim Ω hne hΩ k * t))
+      fun k ↦ abs_neg_mul_exp_le (chosenEig_nonneg I hdim Ω hne hΩ k) ht
 
 /-- **`H¹₀(Ω)` lifting of the Dirichlet heat semigroup** for `t > 0`:
 defined as `R_1^Ω (P_t^Ω f - (d/dt) P_t^Ω f) ∈ DomainH10 I Ω`. -/
@@ -1354,11 +1284,12 @@ def dirichletHeatSemigroupH10 (hdim : 1 ≤ Module.finrank ℝ E) (Ω : Opens M)
     {t : ℝ} (ht : 0 < t) (f : Lp ℝ 2 ((riemannianVolume I M).restrict (Ω : Set M))) :
     DomainH10.toLpRestrict I Ω (dirichletHeatSemigroupH10 I hdim Ω hne hΩ t ht f) =
       dirichletHeatSemigroup I hdim Ω hne hΩ t f := by
-  refine spectralDiag_ext (chosenBasis I hdim Ω hne hΩ) fun k ↦ ?_
+  refine eq_of_forall_inner_basis_eq (chosenBasis I hdim Ω hne hΩ) fun k ↦ ?_
   rw [dirichletHeatSemigroupH10, ContinuousLinearMap.comp_apply, ← dirichletResolventL2_apply,
     ← dirichletResolventL2_symm, chosenRes_eq I hdim Ω hne hΩ k one_pos, real_inner_smul_left,
     sub_apply, inner_sub_right, dirichletHeatSemigroup, dirichletHeatSemigroupDerivOp,
-    inner_basis_spectralDiag, inner_basis_spectralDiag, max_eq_left ht.le]
+    inner_basis_diagonal, inner_basis_diagonal, lpInftyOfBdd_apply, lpInftyOfBdd_apply,
+    max_eq_left ht.le]
   have hpos : (chosenEig I hdim Ω hne hΩ k + 1 : ℝ) ≠ 0 := by
     linarith [chosenEig_nonneg I hdim Ω hne hΩ k]
   field_simp [hpos]; ring
@@ -1391,22 +1322,21 @@ private lemma hasDerivAt_dirichletHeatSemigroup_derivOp (hdim : 1 ≤ Module.fin
       dsimp only [m]; split_ifs with hc
       · simp only [smul_eq_mul, inv_mul_eq_div]
       · exact (hc ⟨hle, hne0⟩).elim
-  have htend := tendsto_spectralDiag b m (fun k ↦ -eig k * Real.exp (-eig k * t))
-    hM₀ hm_bd hm₀_bd hm_tend f
-  rw [show spectralDiag b (fun k ↦ -eig k * Real.exp (-eig k * t)) hM₀ hm₀_bd f =
-      dirichletHeatSemigroupDerivOp I hdim Ω hne hΩ t ht f from
-    spectralDiag_ext (chosenBasis I hdim Ω hne hΩ) fun k ↦ by
-      dsimp only [b, eig, dirichletHeatSemigroupDerivOp]
-      rw [inner_basis_spectralDiag, inner_basis_spectralDiag]] at htend
+  have htend : Tendsto (fun h ↦ b.diagonal (lpInftyOfBdd (m h) (hm_bd h)) f) (𝓝[≠] 0)
+      (𝓝 (dirichletHeatSemigroupDerivOp I hdim Ω hne hΩ t ht f)) :=
+    b.tendsto_diagonal_apply
+      (m₀ := lpInftyOfBdd (fun k ↦ -eig k * Real.exp (-eig k * t))
+        fun k ↦ abs_neg_mul_exp_le (chosenEig_nonneg I hdim Ω hne hΩ k) ht)
+      (Eventually.of_forall fun h ↦ norm_lpInftyOfBdd_le _ hM₀ (hm_bd h)) hm_tend f
   refine htend.congr' ?_
   filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds 0 (half_pos ht)),
     self_mem_nhdsWithin] with h hab hne0
   have hle : |h| ≤ t / 2 := by rw [Metric.mem_ball, Real.dist_eq, sub_zero] at hab; exact hab.le
   have hne0' : h ≠ 0 := hne0
-  refine spectralDiag_ext (chosenBasis I hdim Ω hne hΩ) fun k ↦ ?_
+  refine eq_of_forall_inner_basis_eq (chosenBasis I hdim Ω hne hΩ) fun k ↦ ?_
   dsimp only [b, eig, dirichletHeatSemigroup]
-  rw [inner_basis_spectralDiag, inner_smul_right, inner_sub_right,
-    inner_basis_spectralDiag, inner_basis_spectralDiag,
+  rw [inner_basis_diagonal, lpInftyOfBdd_apply, inner_smul_right, inner_sub_right,
+    inner_basis_diagonal, inner_basis_diagonal, lpInftyOfBdd_apply, lpInftyOfBdd_apply,
     max_eq_left (by linarith [(abs_le.mp hle).1] : 0 ≤ t + h), max_eq_left ht.le]
   dsimp only [m, eig]; split_ifs with hc
   · field_simp [hne0']

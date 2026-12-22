@@ -90,6 +90,12 @@ arbitrary measure spaces `(α, μ)` and seminormed groups `E`:
   `MeasureTheory.eLpNorm_brezisLiebBubbleSeq_top`,
   `MeasureTheory.memLp_brezisLiebBubbleSeq_top`,
   `MeasureTheory.not_tendsto_eLpNorm_brezisLiebBubbleSeq_sub_top`.
+
+## References
+
+* Sekhar Ghosh, Vishvesh Kumar, Michael Ruzhansky, *Best constants in subelliptic fractional
+  Sobolev and Gagliardo-Nirenberg inequalities and ground states on stratified Lie groups*,
+  arXiv:2306.07657 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -280,9 +286,9 @@ private lemma eLpNorm_norm_seminorm (hf : AEStronglyMeasurable f μ) :
     rw [Real.eNorm_of_nonneg (norm_nonneg _), ofReal_norm]
 
 private lemma memLp_norm_seminorm (hf : MemLp f p μ) :
-    MemLp (fun x ↦ ‖f x‖) p μ := by
-  rw [memLp_iff, eLpNorm_norm_seminorm hf.aestronglyMeasurable]
-  exact hf
+    MemLp (fun x ↦ ‖f x‖) p μ :=
+  memLp_iff.mpr <| (inhmgELpNorm_mono_eNorm hf.aestronglyMeasurable.norm fun _ ↦ by
+    rw [Real.eNorm_of_nonneg (norm_nonneg _), ofReal_norm]).trans_lt (memLp_iff.mp hf)
 
 private lemma eLpNorm_neg_seminorm (f : α → E) (p : ℝ≥0∞) :
     eLpNorm (-f) p μ = eLpNorm f p μ := by
@@ -298,9 +304,9 @@ private lemma eLpNorm_sub_le_seminorm (f g : α → E) (p : ℝ≥0∞) :
 private lemma memLp_sub_seminorm (hf : MemLp f p μ) (hg : MemLp g p μ) :
     MemLp (f - g) p μ := by
   rw [sub_eq_add_neg]
-  refine hf.add ?_
-  rw [memLp_iff, eLpNorm_neg_seminorm]
-  exact hg
+  refine hf.add (memLp_iff.mpr ?_)
+  exact (inhmgELpNorm_mono_eNorm hg.aestronglyMeasurable.neg fun _ ↦ by simp).trans_lt
+    (memLp_iff.mp hg)
 
 /-- For a seminormed-group-valued function `f ∈ Lᵖ(μ)` with `0 < p < ∞`, the real norm power
 `x ↦ ‖f x‖ ^ p.toReal` is Bochner integrable with respect to `μ`. -/
@@ -335,11 +341,12 @@ variable {α ι E : Type*} [MeasurableSpace α] {μ : Measure α} [SeminormedAdd
   {l : Filter ι} {f : ι → α → E} {g : α → E} {p : ℝ≥0∞}
 
 /-- If `eLpNorm (f i) p μ` is eventually bounded by a finite extended-nonnegative constant `M < ∞`
-along `l`, then `f i` eventually belongs to `Lᵖ(μ)`. -/
-theorem eventually_memLp_of_eventually_eLpNorm_le
+along `l` for `p ≠ 0`, then `f i` eventually belongs to `Lᵖ(μ)`. -/
+theorem eventually_memLp_of_eventually_eLpNorm_le (hp₀ : p ≠ 0)
     (hbdd : ∃ M < ∞, ∀ᶠ i in l, eLpNorm (f i) p μ ≤ M) :
     ∀ᶠ i in l, MemLp (f i) p μ :=
-  let ⟨_, hM, hle⟩ := hbdd; hle.mono fun _ hi ↦ hi.trans_lt hM
+  let ⟨_, hM, hle⟩ := hbdd
+  hle.mono fun _ hi ↦ (memLp_iff_eLpNorm_of_ne_zero hp₀).2 (hi.trans_lt hM)
 
 /-- Under an eventual finite `Lᵖ(μ)` bound (`0 < p < ∞`), `x ↦ ‖f i x‖ ^ p.toReal` is eventually
 Bochner integrable along `l`. -/
@@ -347,7 +354,7 @@ theorem eventually_integrable_norm_rpow_of_eLpNorm_le
     (hp₀ : p ≠ 0) (hp_top : p ≠ ∞)
     (hbdd : ∃ M < ∞, ∀ᶠ i in l, eLpNorm (f i) p μ ≤ M) :
     ∀ᶠ i in l, Integrable (fun x ↦ ‖f i x‖ ^ p.toReal) μ :=
-  (eventually_memLp_of_eventually_eLpNorm_le hbdd).mono fun _ hfi ↦
+  (eventually_memLp_of_eventually_eLpNorm_le hp₀ hbdd).mono fun _ hfi ↦
     integrable_norm_rpow_of_memLp hfi hp₀ hp_top
 
 /-- Under `g ∈ Lᵖ(μ)` and an eventual finite `Lᵖ(μ)` bound on `f i` (`0 < p < ∞`), the difference
@@ -356,7 +363,7 @@ theorem eventually_integrable_norm_sub_rpow_of_eLpNorm_le
     (hp₀ : p ≠ 0) (hp_top : p ≠ ∞) (hg : MemLp g p μ)
     (hbdd : ∃ M < ∞, ∀ᶠ i in l, eLpNorm (f i) p μ ≤ M) :
     ∀ᶠ i in l, Integrable (fun x ↦ ‖f i x - g x‖ ^ p.toReal) μ :=
-  (eventually_memLp_of_eventually_eLpNorm_le hbdd).mono fun _ hfi ↦ by
+  (eventually_memLp_of_eventually_eLpNorm_le hp₀ hbdd).mono fun _ hfi ↦ by
     simpa only [Pi.sub_apply] using
       integrable_norm_rpow_of_memLp (memLp_sub_seminorm hfi hg) hp₀ hp_top
 
@@ -389,7 +396,8 @@ theorem tendsto_integral_abs_norm_rpow_sub [l.IsCountablyGenerated]
   · exact tendsto_bot
   have hpos : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp_top
   rcases hbdd with ⟨M, hM, hle⟩
-  have hfi_lp : ∀ᶠ i in l, MemLp (f i) p μ := hle.mono fun _ hi ↦ hi.trans_lt hM
+  have hfi_lp : ∀ᶠ i in l, MemLp (f i) p μ :=
+    hle.mono fun _ hi ↦ (memLp_iff_eLpNorm_of_ne_zero hp₀).2 (hi.trans_lt hM)
   set K : ℝ≥0∞ := p.LpAddConst * (M + eLpNorm g p μ)
   have hK_lt : K < ∞ :=
     ENNReal.mul_lt_top (ENNReal.LpAddConst_lt_top p) (ENNReal.add_lt_top.2 ⟨hM, hg.eLpNorm_lt_top⟩)
@@ -532,7 +540,7 @@ theorem tendsto_eLpNorm_toReal_rpow_sub [l.IsCountablyGenerated]
   have hint := tendsto_integral_norm_rpow_sub hp₀ hp_top hf_meas hg hae hbdd
   rw [integral_norm_rpow_eq_eLpNorm_toReal_rpow hg hp₀ hp_top] at hint
   refine hint.congr' ?_
-  filter_upwards [eventually_memLp_of_eventually_eLpNorm_le hbdd] with i hfi
+  filter_upwards [eventually_memLp_of_eventually_eLpNorm_le hp₀ hbdd] with i hfi
   have h1 := integral_norm_rpow_eq_eLpNorm_toReal_rpow hfi hp₀ hp_top
   have h2 := integral_norm_rpow_eq_eLpNorm_toReal_rpow (memLp_sub_seminorm hfi hg) hp₀ hp_top
   simp only [Pi.sub_apply] at h2
@@ -880,7 +888,7 @@ theorem eLpNorm_brezisLiebBubbleBase_top :
 /-- `brezisLiebBubbleBase` belongs to `L^∞(ℝ, volume)`. -/
 theorem memLp_brezisLiebBubbleBase_top :
     MemLp brezisLiebBubbleBase ∞ volume := by
-  rw [memLp_iff, eLpNorm_brezisLiebBubbleBase_top]
+  rw [memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero, eLpNorm_brezisLiebBubbleBase_top]
   exact ENNReal.one_lt_top
 
 /-- At `p = ∞`, `‖brezisLiebBubbleSeq n - brezisLiebBubbleBase‖_{L^∞(ℝ)} = 1` for every `n : ℕ`. -/
@@ -914,7 +922,7 @@ theorem eLpNorm_brezisLiebBubbleSeq_top (n : ℕ) :
 /-- `brezisLiebBubbleSeq n` belongs to `L^∞(ℝ, volume)` for every `n : ℕ`. -/
 theorem memLp_brezisLiebBubbleSeq_top (n : ℕ) :
     MemLp (brezisLiebBubbleSeq n) ∞ volume := by
-  rw [memLp_iff, eLpNorm_brezisLiebBubbleSeq_top]
+  rw [memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero, eLpNorm_brezisLiebBubbleSeq_top]
   exact ENNReal.one_lt_top
 
 /-- **Sharpness at `p = ∞`:** although `brezisLiebBubbleSeq n → brezisLiebBubbleBase` pointwise

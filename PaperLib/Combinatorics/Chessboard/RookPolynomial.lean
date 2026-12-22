@@ -55,6 +55,11 @@ Fibonacci rook polynomials (OEIS A011973):
   `Polynomial.eval_one_fibonacciRookPoly`, `Combinatorics.staircaseO`,
   `Combinatorics.staircaseOT`, `Combinatorics.staircaseE`, `Combinatorics.staircaseET`,
   `Combinatorics.IsStaircaseBoard`, `Combinatorics.rookPoly_staircase_eq_fibonacciRookPoly`.
+
+## References
+
+* Peter Kagey, *Ranking and Unranking Restricted Permutations*, arXiv:2210.17021 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -209,18 +214,18 @@ theorem rookPoly_ne_zero (R : Type*) [Semiring R] [Nontrivial R] (B : Finset (�
 polynomials. -/
 theorem rookPoly_eq_of_equiv (R : Type*) [Semiring R] {B₁ B₂ : Finset (ℕ × ℕ)}
     (e : {ρ // ρ ∈ rookPlacements B₁} ≃ {ρ // ρ ∈ rookPlacements B₂})
-    (hcard : ∀ x, (e x).1.card = x.1.card) :
+    (hcard : ∀ x, (e x).val.card = x.val.card) :
     rookPoly R B₁ = rookPoly R B₂ := by
   rw [rookPoly_def, rookPoly_def, ← Finset.sum_coe_sort (rookPlacements B₁),
     ← Finset.sum_coe_sort (rookPlacements B₂)]
-  exact Fintype.sum_equiv e (fun x ↦ Polynomial.X ^ x.1.card) (fun x ↦ Polynomial.X ^ x.1.card)
+  exact Fintype.sum_equiv e (fun x ↦ Polynomial.X ^ x.val.card) (fun x ↦ Polynomial.X ^ x.val.card)
     fun x ↦ by rw [hcard x]
 
 /-- A cardinality-preserving equivalence between classical rook placements yields equal rook
 numbers. -/
 theorem rookNumber_eq_of_equiv {B₁ B₂ : Finset (ℕ × ℕ)}
     (e : {ρ // ρ ∈ rookPlacements B₁} ≃ {ρ // ρ ∈ rookPlacements B₂})
-    (hcard : ∀ x, (e x).1.card = x.1.card) (k : ℕ) :
+    (hcard : ∀ x, (e x).val.card = x.val.card) (k : ℕ) :
     rookNumber B₁ k = rookNumber B₂ k := by
   have h := congrArg (fun p : ℕ[X] ↦ p.coeff k) (rookPoly_eq_of_equiv ℕ e hcard)
   rw [coeff_rookPoly, coeff_rookPoly] at h
@@ -325,22 +330,22 @@ def rookPlacementsUnionEquivProd {B₁ B₂ : Finset (ℕ × ℕ)} (h : AreDisjo
     {ρ // ρ ∈ rookPlacements (B₁ ∪ B₂)} ≃
       {ρ₁ // ρ₁ ∈ rookPlacements B₁} × {ρ₂ // ρ₂ ∈ rookPlacements B₂} where
   toFun ρ :=
-    (⟨ρ.1 ∩ B₁, by
-        have hρ := isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp ρ.2)
+    (⟨ρ.val ∩ B₁, by
+        have hρ := isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp ρ.property)
         exact mem_rookPlacements.mpr (isNonAttackingRookPlacement_iff.mpr
           ⟨Finset.inter_subset_right, fun c₁ hc₁ c₂ hc₂ hne ↦
             hρ.2 c₁ (Finset.mem_of_mem_inter_left hc₁)
               c₂ (Finset.mem_of_mem_inter_left hc₂) hne⟩)⟩,
-      ⟨ρ.1 ∩ B₂, by
-        have hρ := isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp ρ.2)
+      ⟨ρ.val ∩ B₂, by
+        have hρ := isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp ρ.property)
         exact mem_rookPlacements.mpr (isNonAttackingRookPlacement_iff.mpr
           ⟨Finset.inter_subset_right, fun c₁ hc₁ c₂ hc₂ hne ↦
             hρ.2 c₁ (Finset.mem_of_mem_inter_left hc₁)
               c₂ (Finset.mem_of_mem_inter_left hc₂) hne⟩)⟩)
   invFun p :=
-    ⟨p.1.1 ∪ p.2.1, by
-      have h₁ := isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp p.1.2)
-      have h₂ := isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp p.2.2)
+    ⟨p.1.val ∪ p.2.val, by
+      have h₁ := isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp p.1.property)
+      have h₂ := isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp p.2.property)
       refine mem_rookPlacements.mpr (isNonAttackingRookPlacement_iff.mpr
         ⟨Finset.union_subset_union h₁.1 h₂.1, fun c₁ hc₁ c₂ hc₂ hne ↦ ?_⟩)
       rcases Finset.mem_union.mp hc₁ with h1 | h1 <;> rcases Finset.mem_union.mp hc₂ with h2 | h2
@@ -351,11 +356,11 @@ def rookPlacementsUnionEquivProd {B₁ B₂ : Finset (ℕ × ℕ)} (h : AreDisjo
   left_inv ρ := Subtype.ext <| by
     dsimp only; rw [← Finset.inter_union_distrib_left]
     exact Finset.inter_eq_left.mpr
-      (isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp ρ.2)).1
+      (isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp ρ.property)).1
   right_inv p := by
     have hdisj : Disjoint B₁ B₂ := h.disjoint
-    have h₁ := (isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp p.1.2)).1
-    have h₂ := (isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp p.2.2)).1
+    have h₁ := (isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp p.1.property)).1
+    have h₂ := (isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp p.2.property)).1
     refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
     · dsimp only; rw [Finset.union_inter_distrib_right, Finset.inter_eq_left.mpr h₁,
         Finset.disjoint_iff_inter_eq_empty.mp (hdisj.symm.mono_left h₂), Finset.union_empty]
@@ -365,15 +370,15 @@ def rookPlacementsUnionEquivProd {B₁ B₂ : Finset (ℕ × ℕ)} (h : AreDisjo
 @[simp]
 theorem rookPlacementsUnionEquivProd_apply {B₁ B₂ : Finset (ℕ × ℕ)}
     (h : AreDisjointBoards B₁ B₂) (ρ : {ρ // ρ ∈ rookPlacements (B₁ ∪ B₂)}) :
-    ((rookPlacementsUnionEquivProd h ρ).1.1, (rookPlacementsUnionEquivProd h ρ).2.1) =
-      (ρ.1 ∩ B₁, ρ.1 ∩ B₂) :=
+    ((rookPlacementsUnionEquivProd h ρ).1.val, (rookPlacementsUnionEquivProd h ρ).2.val) =
+      (ρ.val ∩ B₁, ρ.val ∩ B₂) :=
   rfl
 
 @[simp]
 theorem rookPlacementsUnionEquivProd_symm_apply {B₁ B₂ : Finset (ℕ × ℕ)}
     (h : AreDisjointBoards B₁ B₂)
     (p : {ρ₁ // ρ₁ ∈ rookPlacements B₁} × {ρ₂ // ρ₂ ∈ rookPlacements B₂}) :
-    ((rookPlacementsUnionEquivProd h).symm p).1 = p.1.1 ∪ p.2.1 :=
+    ((rookPlacementsUnionEquivProd h).symm p).val = p.1.val ∪ p.2.val :=
   rfl
 
 /-- **Disjoint board factorization**: if no cell of `B₁` shares a row or column with any cell of
@@ -388,8 +393,8 @@ theorem rookPoly_union_eq_mul_of_areDisjointBoards (R : Type*) [Semiring R]
     ← Finset.sum_coe_sort (rookPlacements B₂),
     Fintype.sum_mul_sum, ← Fintype.sum_prod_type']
   refine Fintype.sum_equiv (rookPlacementsUnionEquivProd h) _ _ fun ρ ↦ ?_
-  have hsub := (isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp ρ.2)).1
-  have hcard : ρ.1.card = (ρ.1 ∩ B₁).card + (ρ.1 ∩ B₂).card := by
+  have hsub := (isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp ρ.property)).1
+  have hcard : ρ.val.card = (ρ.val ∩ B₁).card + (ρ.val ∩ B₂).card := by
     rw [← Finset.card_union_of_disjoint
         (hdisj.mono Finset.inter_subset_right Finset.inter_subset_right),
       ← Finset.inter_union_distrib_left, Finset.inter_eq_left.mpr hsub]
@@ -429,8 +434,8 @@ def rookPlacementsProdMapEquiv {B : Finset (ℕ × ℕ)} {f g : ℕ → ℕ}
     (hf : Set.InjOn f (B.image Prod.fst)) (hg : Set.InjOn g (B.image Prod.snd)) :
     {ρ // ρ ∈ rookPlacements B} ≃ {ρ // ρ ∈ rookPlacements (B.image (Prod.map f g))} where
   toFun ρ :=
-    ⟨ρ.1.image (Prod.map f g), by
-      have hρ := isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp ρ.2)
+    ⟨ρ.val.image (Prod.map f g), by
+      have hρ := isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp ρ.property)
       refine mem_rookPlacements.mpr (isNonAttackingRookPlacement_iff.mpr
         ⟨Finset.image_subset_image hρ.1, fun d₁ hd₁ d₂ hd₂ hne ↦ ?_⟩)
       obtain ⟨c₁, hc₁, rfl⟩ := Finset.mem_image.mp hd₁
@@ -441,8 +446,8 @@ def rookPlacementsProdMapEquiv {B : Finset (ℕ × ℕ)} {f g : ℕ → ℕ}
         fun h2 ↦ hrc.2 (hg (Finset.mem_image_of_mem Prod.snd (hρ.1 hc₁))
           (Finset.mem_image_of_mem Prod.snd (hρ.1 hc₂)) h2)⟩⟩
   invFun τ :=
-    ⟨B.filter fun c ↦ Prod.map f g c ∈ τ.1, by
-      have hτ := isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp τ.2)
+    ⟨B.filter fun c ↦ Prod.map f g c ∈ τ.val, by
+      have hτ := isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp τ.property)
       refine mem_rookPlacements.mpr (isNonAttackingRookPlacement_iff.mpr
         ⟨Finset.filter_subset _ _, fun c₁ hc₁ c₂ hc₂ hne ↦ ?_⟩)
       have hf1 := Finset.mem_filter.mp hc₁
@@ -452,12 +457,12 @@ def rookPlacementsProdMapEquiv {B : Finset (ℕ × ℕ)} {f g : ℕ → ℕ}
       have hrc := hτ.2 _ hf1.2 _ hf2.2 hne'
       exact ⟨fun h1 ↦ hrc.1 (congrArg f h1), fun h2 ↦ hrc.2 (congrArg g h2)⟩⟩
   left_inv ρ := Subtype.ext <| by
-    have hsub := (isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp ρ.2)).1
+    have hsub := (isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp ρ.property)).1
     ext c; simp only [Finset.mem_filter, Finset.mem_image]
     exact ⟨fun ⟨hcB, d, hdρ, hd⟩ ↦ (injOn_prodMap_of_injOn hf hg (hsub hdρ) hcB hd) ▸ hdρ,
       fun hcρ ↦ ⟨hsub hcρ, c, hcρ, rfl⟩⟩
   right_inv τ := Subtype.ext <| by
-    have hsub := (isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp τ.2)).1
+    have hsub := (isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp τ.property)).1
     ext d; simp only [Finset.mem_image, Finset.mem_filter]
     exact ⟨fun ⟨c, ⟨_, hfc⟩, hc⟩ ↦ hc ▸ hfc, fun hdτ ↦ by
       obtain ⟨c, hcB, hc⟩ := Finset.mem_image.mp (hsub hdτ)
@@ -467,7 +472,7 @@ def rookPlacementsProdMapEquiv {B : Finset (ℕ × ℕ)} {f g : ℕ → ℕ}
 theorem rookPlacementsProdMapEquiv_apply {B : Finset (ℕ × ℕ)} {f g : ℕ → ℕ}
     (hf : Set.InjOn f (B.image Prod.fst)) (hg : Set.InjOn g (B.image Prod.snd))
     (ρ : {ρ // ρ ∈ rookPlacements B}) :
-    (rookPlacementsProdMapEquiv hf hg ρ).1 = ρ.1.image (Prod.map f g) :=
+    (rookPlacementsProdMapEquiv hf hg ρ).val = ρ.val.image (Prod.map f g) :=
   rfl
 
 /-- Applying arbitrary row-injective and column-injective maps `f, g : ℕ → ℕ` preserves the rook
@@ -477,15 +482,15 @@ theorem rookPoly_image_prodMap (R : Type*) [Semiring R] {B : Finset (ℕ × ℕ)
     rookPoly R (B.image (Prod.map f g)) = rookPoly R B := by
   symm
   refine rookPoly_eq_of_equiv R (rookPlacementsProdMapEquiv hf hg) fun ρ ↦ ?_
-  have hsub := (isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp ρ.2)).1
+  have hsub := (isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp ρ.property)).1
   exact Finset.card_image_of_injOn ((injOn_prodMap_of_injOn hf hg).mono hsub)
 
 /-- Bijection between classical rook placements on `B` and on `transposeBoard B`. -/
 def rookPlacementsTransposeEquiv (B : Finset (ℕ × ℕ)) :
     {ρ // ρ ∈ rookPlacements B} ≃ {ρ // ρ ∈ rookPlacements (transposeBoard B)} where
   toFun ρ :=
-    ⟨transposeBoard ρ.1, by
-      have hρ := isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp ρ.2)
+    ⟨transposeBoard ρ.val, by
+      have hρ := isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp ρ.property)
       refine mem_rookPlacements.mpr (isNonAttackingRookPlacement_iff.mpr
         ⟨fun c hc ↦ mem_transposeBoard.mpr (hρ.1 (mem_transposeBoard.mp hc)),
           fun c₁ hc₁ c₂ hc₂ hne ↦ ?_⟩)
@@ -493,33 +498,33 @@ def rookPlacementsTransposeEquiv (B : Finset (ℕ × ℕ)) :
         (fun h ↦ hne (Prod.swap_injective h))
       exact ⟨hrc.2, hrc.1⟩⟩
   invFun τ :=
-    ⟨transposeBoard τ.1, by
-      have hτ := isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp τ.2)
+    ⟨transposeBoard τ.val, by
+      have hτ := isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp τ.property)
       refine mem_rookPlacements.mpr (isNonAttackingRookPlacement_iff.mpr
         ⟨fun c hc ↦ by simpa using hτ.1 (mem_transposeBoard.mp hc),
           fun c₁ hc₁ c₂ hc₂ hne ↦ ?_⟩)
       have hrc := hτ.2 c₁.swap (mem_transposeBoard.mp hc₁) c₂.swap (mem_transposeBoard.mp hc₂)
         (fun h ↦ hne (Prod.swap_injective h))
       exact ⟨hrc.2, hrc.1⟩⟩
-  left_inv ρ := Subtype.ext (transposeBoard_transposeBoard ρ.1)
-  right_inv τ := Subtype.ext (transposeBoard_transposeBoard τ.1)
+  left_inv ρ := Subtype.ext (transposeBoard_transposeBoard ρ.val)
+  right_inv τ := Subtype.ext (transposeBoard_transposeBoard τ.val)
 
 @[simp]
 theorem rookPlacementsTransposeEquiv_apply (B : Finset (ℕ × ℕ)) (ρ : {ρ // ρ ∈ rookPlacements B}) :
-    (rookPlacementsTransposeEquiv B ρ).1 = transposeBoard ρ.1 :=
+    (rookPlacementsTransposeEquiv B ρ).val = transposeBoard ρ.val :=
   rfl
 
 @[simp]
 theorem rookPlacementsTransposeEquiv_symm_apply (B : Finset (ℕ × ℕ))
     (τ : {τ // τ ∈ rookPlacements (transposeBoard B)}) :
-    ((rookPlacementsTransposeEquiv B).symm τ).1 = transposeBoard τ.1 :=
+    ((rookPlacementsTransposeEquiv B).symm τ).val = transposeBoard τ.val :=
   rfl
 
 /-- Transposing a board preserves its rook polynomial. -/
 @[simp]
 theorem rookPoly_transposeBoard (R : Type*) [Semiring R] (B : Finset (ℕ × ℕ)) :
     rookPoly R (transposeBoard B) = rookPoly R B :=
-  (rookPoly_eq_of_equiv R (rookPlacementsTransposeEquiv B) fun ρ ↦ card_transposeBoard ρ.1).symm
+  (rookPoly_eq_of_equiv R (rookPlacementsTransposeEquiv B) fun ρ ↦ card_transposeBoard ρ.val).symm
 
 /-- Shifting a board by `(dr, dc)` preserves its rook polynomial. -/
 @[simp]
@@ -678,28 +683,29 @@ theorem card_squareGrid (n : ℕ) : (squareGrid n).card = n * n := by
 /-- The `(0, 1)`-indicator matrix of a board `B : Finset (ℕ × ℕ)` inside `Fin n × Fin n`. -/
 def boardMatrix (R : Type*) [Semiring R] (n : ℕ) (B : Finset (ℕ × ℕ)) :
     Matrix (Fin n) (Fin n) R :=
-  Matrix.of fun i j ↦ if (i.1, j.1) ∈ B then 1 else 0
+  Matrix.of fun i j ↦ if (i.val, j.val) ∈ B then 1 else 0
 
 /-- Definitional unfolding of `Combinatorics.boardMatrix`. -/
 theorem boardMatrix_def (R : Type*) [Semiring R] (n : ℕ) (B : Finset (ℕ × ℕ)) :
-    boardMatrix R n B = Matrix.of fun i j ↦ if (i.1, j.1) ∈ B then 1 else 0 :=
+    boardMatrix R n B = Matrix.of fun i j ↦ if (i.val, j.val) ∈ B then 1 else 0 :=
   rfl
 
 @[simp]
 theorem boardMatrix_apply (R : Type*) [Semiring R] (n : ℕ) (B : Finset (ℕ × ℕ)) (i j : Fin n) :
-    boardMatrix R n B i j = if (i.1, j.1) ∈ B then 1 else 0 :=
+    boardMatrix R n B i j = if (i.val, j.val) ∈ B then 1 else 0 :=
   rfl
 
 private theorem mem_permImage {n : ℕ} {σ : Equiv.Perm (Fin n)} {c : ℕ × ℕ} :
-    c ∈ Finset.univ.image (fun i : Fin n ↦ ((σ i).1, i.1)) ↔ ∃ i : Fin n, ((σ i).1, i.1) = c :=
+    c ∈ Finset.univ.image (fun i : Fin n ↦ ((σ i).val, i.val)) ↔
+        ∃ i : Fin n, ((σ i).val, i.val) = c :=
   Finset.mem_image.trans ⟨fun ⟨i, _, hi⟩ ↦ ⟨i, hi⟩, fun ⟨i, hi⟩ ↦ ⟨i, Finset.mem_univ i, hi⟩⟩
 
 private theorem isNonAttackingRookPlacement_permImage {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     IsNonAttackingRookPlacement (squareGrid n)
-      (Finset.univ.image fun i : Fin n ↦ ((σ i).1, i.1)) := by
+      (Finset.univ.image fun i : Fin n ↦ ((σ i).val, i.val)) := by
   refine isNonAttackingRookPlacement_iff.mpr ⟨fun c hc ↦ ?_, fun c₁ hc₁ c₂ hc₂ hne ↦ ?_⟩
   · obtain ⟨i, rfl⟩ := mem_permImage.mp hc
-    exact mem_squareGrid_iff.mpr ⟨(σ i).2, i.2⟩
+    exact mem_squareGrid_iff.mpr ⟨(σ i).isLt, i.isLt⟩
   · obtain ⟨i₁, rfl⟩ := mem_permImage.mp hc₁
     obtain ⟨i₂, rfl⟩ := mem_permImage.mp hc₂
     have hi : i₁ ≠ i₂ := fun h ↦ hne (by subst h; rfl)
@@ -710,11 +716,11 @@ on `squareGrid n`. -/
 noncomputable def permEquivRookPlacementsSquare (n : ℕ) :
     Equiv.Perm (Fin n) ≃ {ρ // ρ ∈ (rookPlacements (squareGrid n)).filter fun ρ ↦ ρ.card = n} :=
   Equiv.ofBijective
-    (fun σ ↦ ⟨Finset.univ.image fun i : Fin n ↦ ((σ i).1, i.1), Finset.mem_filter.mpr
+    (fun σ ↦ ⟨Finset.univ.image fun i : Fin n ↦ ((σ i).val, i.val), Finset.mem_filter.mpr
       ⟨mem_rookPlacements.mpr (isNonAttackingRookPlacement_iff.mpr
         ⟨fun c hc ↦ by
           obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hc
-          exact mem_squareGrid_iff.mpr ⟨(σ i).2, i.2⟩,
+          exact mem_squareGrid_iff.mpr ⟨(σ i).isLt, i.isLt⟩,
           fun c₁ hc₁ c₂ hc₂ hne ↦ by
             obtain ⟨i₁, _, rfl⟩ := Finset.mem_image.mp hc₁
             obtain ⟨i₂, _, rfl⟩ := Finset.mem_image.mp hc₂
@@ -725,7 +731,8 @@ noncomputable def permEquivRookPlacementsSquare (n : ℕ) :
     ⟨fun σ₁ σ₂ h ↦ Equiv.ext fun i ↦ by
         have heq := congrArg Subtype.val h
         dsimp only at heq
-        have hmem : ((σ₁ i).1, i.1) ∈ Finset.univ.image (fun j : Fin n ↦ ((σ₂ j).1, j.1)) := by
+        have hmem : ((σ₁ i).val, i.val) ∈ Finset.univ.image (fun j : Fin n ↦
+            ((σ₂ j).val, j.val)) := by
           rw [← heq]; exact Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩
         obtain ⟨j, _, hj⟩ := Finset.mem_image.mp hmem
         have hij : j = i := Fin.ext (Prod.mk.inj hj).2
@@ -743,8 +750,8 @@ noncomputable def permEquivRookPlacementsSquare (n : ℕ) :
           · rw [Finset.card_range, ← hcard]
             refine (Finset.card_image_of_injOn fun c₁ hc₁ c₂ hc₂ h2 ↦ ?_).ge
             exact by_contra fun hne ↦ (hna c₁ hc₁ c₂ hc₂ hne).2 h2
-        have hcol_ex : ∀ i : Fin n, ∃ c ∈ ρ, c.2 = i.1 := fun i ↦
-          Finset.mem_image.mp (hcols ▸ Finset.mem_range.mpr i.2)
+        have hcol_ex : ∀ i : Fin n, ∃ c ∈ ρ, c.2 = i.val := fun i ↦
+          Finset.mem_image.mp (hcols ▸ Finset.mem_range.mpr i.isLt)
         choose f hf_mem hf_snd using hcol_ex
         have hf_inj : Function.Injective (fun i : Fin n ↦
             (⟨(f i).1, (mem_squareGrid_iff.mp (hsub (hf_mem i))).1⟩ : Fin n)) := by
@@ -759,19 +766,20 @@ noncomputable def permEquivRookPlacementsSquare (n : ℕ) :
         rw [Finset.mem_image]
         constructor
         · rintro ⟨i, _, hi⟩
-          have hfi : ((σ i).1, i.1) = f i := Prod.ext rfl (hf_snd i).symm
+          have hfi : ((σ i).val, i.val) = f i := Prod.ext rfl (hf_snd i).symm
           rw [← hi, hfi]; exact hf_mem i
         · intro hmem
           have hb : b < n := (mem_squareGrid_iff.mp (hsub hmem)).2
           refine ⟨⟨b, hb⟩, Finset.mem_univ _, ?_⟩
           have hfeq : f ⟨b, hb⟩ = (a, b) := by_contra fun hne ↦
             (hna (f ⟨b, hb⟩) (hf_mem ⟨b, hb⟩) (a, b) hmem hne).2 (hf_snd ⟨b, hb⟩)
-          have hσb : (σ ⟨b, hb⟩).1 = (f ⟨b, hb⟩).1 := rfl
+          have hσb : (σ ⟨b, hb⟩).val = (f ⟨b, hb⟩).1 := rfl
           exact Prod.ext (hσb.trans (congrArg Prod.fst hfeq)) rfl⟩
 
 @[simp]
 theorem permEquivRookPlacementsSquare_apply (n : ℕ) (σ : Equiv.Perm (Fin n)) :
-    (permEquivRookPlacementsSquare n σ).1 = Finset.univ.image fun i : Fin n ↦ ((σ i).1, i.1) :=
+    (permEquivRookPlacementsSquare n σ).val =
+        Finset.univ.image fun i : Fin n ↦ ((σ i).val, i.val) :=
   rfl
 
 /-- **Permanent bridge**: for any board `B ⊆ squareGrid n`, the `n`-th rook number `rookNumber B n`
@@ -791,9 +799,9 @@ theorem rookNumber_eq_permanent_boardMatrix {n : ℕ} {B : Finset (ℕ × ℕ)} 
   symm
   refine Fintype.sum_equiv (permEquivRookPlacementsSquare n) _ _ fun σ ↦ ?_
   rw [permEquivRookPlacementsSquare_apply]
-  have hsub : (Finset.univ.image fun i : Fin n ↦ ((σ i).1, i.1)) ⊆ B ↔
-      ∀ i : Fin n, ((σ i).1, i.1) ∈ B := by simp [Finset.subset_iff]
-  by_cases h : ∀ i : Fin n, ((σ i).1, i.1) ∈ B
+  have hsub : (Finset.univ.image fun i : Fin n ↦ ((σ i).val, i.val)) ⊆ B ↔
+      ∀ i : Fin n, ((σ i).val, i.val) ∈ B := by simp [Finset.subset_iff]
+  by_cases h : ∀ i : Fin n, ((σ i).val, i.val) ∈ B
   · rw [ite_eq_left_iff.mpr fun hnot ↦ (hnot (hsub.mpr h)).elim]
     exact Finset.prod_eq_one fun i _ ↦ by simp [h i]
   · rw [ite_eq_right_iff.mpr fun hs ↦ (h (hsub.mp hs)).elim]
@@ -828,117 +836,118 @@ private lemma card_le_of_mem_rookPlacements_squareGrid {n : ℕ} {τ : Finset (�
 private theorem card_perm_containing {n : ℕ} {τ : Finset (ℕ × ℕ)}
     (hτ : τ ∈ rookPlacements (squareGrid n)) :
     (Finset.univ.filter fun σ : Equiv.Perm (Fin n) ↦
-      τ ⊆ Finset.univ.image fun i : Fin n ↦ ((σ i).1, i.1)).card = (n - τ.card).factorial := by
+      τ ⊆ Finset.univ.image fun i : Fin n ↦ ((σ i).val, i.val)).card = (n - τ.card).factorial := by
   classical
   have hna := isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp hτ)
-  let cols : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ ∃ a, (a, i.1) ∈ τ
-  let rows : Finset (Fin n) := Finset.univ.filter fun a : Fin n ↦ ∃ i, (a.1, i) ∈ τ
-  have hcol_ex : ∀ i ∈ cols, ∃ a, (a, i.1) ∈ τ := fun _ hi ↦ (Finset.mem_filter.mp hi).2
-  have hrow_ex : ∀ a ∈ rows, ∃ j, (a.1, j) ∈ τ := fun _ ha ↦ (Finset.mem_filter.mp ha).2
+  let cols : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ ∃ a, (a, i.val) ∈ τ
+  let rows : Finset (Fin n) := Finset.univ.filter fun a : Fin n ↦ ∃ i, (a.val, i) ∈ τ
+  have hcol_ex : ∀ i ∈ cols, ∃ a, (a, i.val) ∈ τ := fun _ hi ↦ (Finset.mem_filter.mp hi).2
+  have hrow_ex : ∀ a ∈ rows, ∃ j, (a.val, j) ∈ τ := fun _ ha ↦ (Finset.mem_filter.mp ha).2
   have hcols_card : cols.card = τ.card := by
-    refine Finset.card_bij (fun i hi ↦ ((hcol_ex i hi).choose, i.1))
+    refine Finset.card_bij (fun i hi ↦ ((hcol_ex i hi).choose, i.val))
       (fun i hi ↦ (hcol_ex i hi).choose_spec) (fun _ _ _ _ h ↦ Fin.ext (Prod.mk.inj h).2)
       fun c hc ↦ ?_
     have hi : ⟨c.2, (mem_squareGrid_iff.mp (hna.1 hc)).2⟩ ∈ cols :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, c.1, hc⟩
     exact ⟨_, hi, by_contra fun hne ↦ (hna.2 _ (hcol_ex _ hi).choose_spec c hc hne).2 rfl⟩
   have hrows_card : rows.card = τ.card := by
-    refine Finset.card_bij (fun a ha ↦ (a.1, (hrow_ex a ha).choose))
+    refine Finset.card_bij (fun a ha ↦ (a.val, (hrow_ex a ha).choose))
       (fun a ha ↦ (hrow_ex a ha).choose_spec) (fun _ _ _ _ h ↦ Fin.ext (Prod.mk.inj h).1)
       fun c hc ↦ ?_
     have ha : ⟨c.1, (mem_squareGrid_iff.mp (hna.1 hc)).1⟩ ∈ rows :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, c.2, hc⟩
     exact ⟨_, ha, by_contra fun hne ↦ (hna.2 _ (hrow_ex _ ha).choose_spec c hc hne).1 rfl⟩
   let fCol : ↥cols → ↥rows := fun i ↦
-    ⟨⟨(hcol_ex i.1 i.2).choose,
-        (mem_squareGrid_iff.mp (hna.1 (hcol_ex i.1 i.2).choose_spec)).1⟩,
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.1.1, (hcol_ex i.1 i.2).choose_spec⟩⟩
+    ⟨⟨(hcol_ex i.val i.property).choose,
+        (mem_squareGrid_iff.mp (hna.1 (hcol_ex i.val i.property).choose_spec)).1⟩,
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.val.val, (hcol_ex i.val i.property).choose_spec⟩⟩
   let fRow : ↥rows → ↥cols := fun a ↦
-    ⟨⟨(hrow_ex a.1 a.2).choose,
-        (mem_squareGrid_iff.mp (hna.1 (hrow_ex a.1 a.2).choose_spec)).2⟩,
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.1.1, (hrow_ex a.1 a.2).choose_spec⟩⟩
+    ⟨⟨(hrow_ex a.val a.property).choose,
+        (mem_squareGrid_iff.mp (hna.1 (hrow_ex a.val a.property).choose_spec)).2⟩,
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.val.val, (hrow_ex a.val a.property).choose_spec⟩⟩
   let eτ : ↥cols ≃ ↥rows :=
     { toFun := fCol
       invFun := fRow
       left_inv := fun i ↦ Subtype.ext <| Fin.ext <| by_contra fun hne ↦ by
-        have h1 := (hrow_ex (fCol i).1 (fCol i).2).choose_spec
-        have h2 := (hcol_ex i.1 i.2).choose_spec
-        have hc1 : (fCol i).1.1 = (hcol_ex i.1 i.2).choose := rfl
-        have hc2 : (fRow (fCol i)).1.1 = (hrow_ex (fCol i).1 (fCol i).2).choose := rfl
+        have h1 := (hrow_ex (fCol i).val (fCol i).property).choose_spec
+        have h2 := (hcol_ex i.val i.property).choose_spec
+        have hc1 : (fCol i).val.val = (hcol_ex i.val i.property).choose := rfl
+        have hc2 : (fRow (fCol i)).val.val = (hrow_ex (fCol i).val (fCol i).property).choose := rfl
         exact (hna.2 _ h1 _ h2 fun h ↦ hne (hc2.trans (Prod.mk.inj h).2)).1 hc1.symm
       right_inv := fun a ↦ Subtype.ext <| Fin.ext <| by_contra fun hne ↦ by
-        have h1 := (hcol_ex (fRow a).1 (fRow a).2).choose_spec
-        have h2 := (hrow_ex a.1 a.2).choose_spec
-        have hc1 : (fRow a).1.1 = (hrow_ex a.1 a.2).choose := rfl
-        have hc2 : (fCol (fRow a)).1.1 = (hcol_ex (fRow a).1 (fRow a).2).choose := rfl
+        have h1 := (hcol_ex (fRow a).val (fRow a).property).choose_spec
+        have h2 := (hrow_ex a.val a.property).choose_spec
+        have hc1 : (fRow a).val.val = (hrow_ex a.val a.property).choose := rfl
+        have hc2 : (fCol (fRow a)).val.val = (hcol_ex (fRow a).val (fRow a).property).choose := rfl
         exact (hna.2 _ h1 _ h2 fun h ↦ hne (hc2.trans (Prod.mk.inj h).1)).2 hc1.symm }
-  have heτ_mem : ∀ i : ↥cols, ((eτ i).1.1, i.1.1) ∈ τ :=
-    fun i ↦ (hcol_ex i.1 i.2).choose_spec
+  have heτ_mem : ∀ i : ↥cols, ((eτ i).val.val, i.val.val) ∈ τ :=
+    fun i ↦ (hcol_ex i.val i.property).choose_spec
   have heq_cond : ∀ σ : Equiv.Perm (Fin n),
-      (τ ⊆ Finset.univ.image fun i : Fin n ↦ ((σ i).1, i.1)) ↔
-        ∀ i : ↥cols, σ i.1 = (eτ i).1 := by
+      (τ ⊆ Finset.univ.image fun i : Fin n ↦ ((σ i).val, i.val)) ↔
+        ∀ i : ↥cols, σ i.val = (eτ i).val := by
     intro σ
     refine ⟨fun hsub i ↦ ?_, fun hσ c hc ↦ ?_⟩
     · obtain ⟨j, hj⟩ := mem_permImage.mp (hsub (heτ_mem i))
-      have hij : j = i.1 := Fin.ext (Prod.mk.inj hj).2
+      have hij : j = i.val := Fin.ext (Prod.mk.inj hj).2
       subst hij; exact Fin.ext (Prod.mk.inj hj).1
     · have hc2 : c.2 < n := (mem_squareGrid_iff.mp (hna.1 hc)).2
       have hi : ⟨c.2, hc2⟩ ∈ cols := Finset.mem_filter.mpr ⟨Finset.mem_univ _, c.1, hc⟩
-      have hce : ((eτ ⟨⟨c.2, hc2⟩, hi⟩).1.1, c.2) = c := by_contra fun hne ↦
+      have hce : ((eτ ⟨⟨c.2, hc2⟩, hi⟩).val.val, c.2) = c := by_contra fun hne ↦
         (hna.2 _ (heτ_mem ⟨⟨c.2, hc2⟩, hi⟩) c hc hne).2 rfl
       refine mem_permImage.mpr ⟨⟨c.2, hc2⟩, ?_⟩
       rw [hσ ⟨⟨c.2, hc2⟩, hi⟩]; exact hce
-  let ePerm : {σ : Equiv.Perm (Fin n) // ∀ i : ↥cols, σ i.1 = (eτ i).1} ≃
+  let ePerm : {σ : Equiv.Perm (Fin n) // ∀ i : ↥cols, σ i.val = (eτ i).val} ≃
       (↥(colsᶜ) ≃ ↥(rowsᶜ)) :=
     { toFun := fun ⟨σ, hσ⟩ ↦
-        { toFun := fun x ↦ ⟨σ x.1, Finset.mem_compl.mpr fun hx ↦ by
-            have hxi : σ (eτ.symm ⟨σ x.1, hx⟩).1 = σ x.1 :=
-              (hσ _).trans (congrArg (fun a : ↥rows ↦ a.1) (eτ.apply_symm_apply ⟨σ x.1, hx⟩))
-            exact (Finset.mem_compl.mp x.2) (σ.injective hxi ▸ (eτ.symm ⟨σ x.1, hx⟩).2)⟩
-          invFun := fun y ↦ ⟨σ.symm y.1, Finset.mem_compl.mpr fun hy ↦
-            (Finset.mem_compl.mp y.2) (((σ.apply_symm_apply y.1).symm.trans
-              (hσ ⟨σ.symm y.1, hy⟩)) ▸ (eτ ⟨σ.symm y.1, hy⟩).2)⟩
-          left_inv := fun x ↦ Subtype.ext (σ.symm_apply_apply x.1)
-          right_inv := fun y ↦ Subtype.ext (σ.apply_symm_apply y.1) }
+        { toFun := fun x ↦ ⟨σ x.val, Finset.mem_compl.mpr fun hx ↦ by
+            have hxi : σ (eτ.symm ⟨σ x.val, hx⟩).val = σ x.val :=
+              (hσ _).trans (congrArg (fun a : ↥rows ↦ a.val) (eτ.apply_symm_apply ⟨σ x.val, hx⟩))
+            exact (Finset.mem_compl.mp x.property) (σ.injective hxi ▸
+                (eτ.symm ⟨σ x.val, hx⟩).property)⟩
+          invFun := fun y ↦ ⟨σ.symm y.val, Finset.mem_compl.mpr fun hy ↦
+            (Finset.mem_compl.mp y.property) (((σ.apply_symm_apply y.val).symm.trans
+              (hσ ⟨σ.symm y.val, hy⟩)) ▸ (eτ ⟨σ.symm y.val, hy⟩).property)⟩
+          left_inv := fun x ↦ Subtype.ext (σ.symm_apply_apply x.val)
+          right_inv := fun y ↦ Subtype.ext (σ.apply_symm_apply y.val) }
       invFun := fun g ↦
         ⟨{
             toFun := fun x ↦
-              if hx : x ∈ cols then (eτ ⟨x, hx⟩).1 else (g ⟨x, Finset.mem_compl.mpr hx⟩).1
+              if hx : x ∈ cols then (eτ ⟨x, hx⟩).val else (g ⟨x, Finset.mem_compl.mpr hx⟩).val
             invFun := fun y ↦
-              if hy : y ∈ rows then (eτ.symm ⟨y, hy⟩).1
-              else (g.symm ⟨y, Finset.mem_compl.mpr hy⟩).1
+              if hy : y ∈ rows then (eτ.symm ⟨y, hy⟩).val
+              else (g.symm ⟨y, Finset.mem_compl.mpr hy⟩).val
             left_inv := fun x ↦ by
               dsimp only
               split_ifs with hx hy hy
-              · exact congrArg (fun i : ↥cols ↦ i.1) (eτ.symm_apply_apply ⟨x, hx⟩)
-              · exact absurd (eτ ⟨x, hx⟩).2 hy
-              · exact absurd hy (Finset.mem_compl.mp (g ⟨x, Finset.mem_compl.mpr hx⟩).2)
-              · exact congrArg (fun u : ↥(colsᶜ) ↦ u.1)
+              · exact congrArg (fun i : ↥cols ↦ i.val) (eτ.symm_apply_apply ⟨x, hx⟩)
+              · exact absurd (eτ ⟨x, hx⟩).property hy
+              · exact absurd hy (Finset.mem_compl.mp (g ⟨x, Finset.mem_compl.mpr hx⟩).property)
+              · exact congrArg (fun u : ↥(colsᶜ) ↦ u.val)
                   (g.symm_apply_apply ⟨x, Finset.mem_compl.mpr hx⟩)
             right_inv := fun y ↦ by
               dsimp only
               split_ifs with hy hx hx
-              · exact congrArg (fun a : ↥rows ↦ a.1) (eτ.apply_symm_apply ⟨y, hy⟩)
-              · exact absurd (eτ.symm ⟨y, hy⟩).2 hx
-              · exact absurd hx (Finset.mem_compl.mp (g.symm ⟨y, Finset.mem_compl.mpr hy⟩).2)
-              · exact congrArg (fun v : ↥(rowsᶜ) ↦ v.1)
+              · exact congrArg (fun a : ↥rows ↦ a.val) (eτ.apply_symm_apply ⟨y, hy⟩)
+              · exact absurd (eτ.symm ⟨y, hy⟩).property hx
+              · exact absurd hx (Finset.mem_compl.mp (g.symm ⟨y, Finset.mem_compl.mpr hy⟩).property)
+              · exact congrArg (fun v : ↥(rowsᶜ) ↦ v.val)
                   (g.apply_symm_apply ⟨y, Finset.mem_compl.mpr hy⟩) },
           fun i ↦ by
-            change (if hx : i.1 ∈ cols then (eτ ⟨i.1, hx⟩).1
-              else (g ⟨i.1, Finset.mem_compl.mpr hx⟩).1) = (eτ i).1
+            change (if hx : i.val ∈ cols then (eτ ⟨i.val, hx⟩).val
+              else (g ⟨i.val, Finset.mem_compl.mpr hx⟩).val) = (eτ i).val
             split_ifs with hi
             · rfl
-            · exact absurd i.2 hi⟩
+            · exact absurd i.property hi⟩
       left_inv := fun ⟨σ, hσ⟩ ↦ Subtype.ext <| Equiv.ext fun x ↦ by
-        change (if hx : x ∈ cols then (eτ ⟨x, hx⟩).1 else σ x) = σ x
+        change (if hx : x ∈ cols then (eτ ⟨x, hx⟩).val else σ x) = σ x
         split_ifs with hx
         · exact (hσ ⟨x, hx⟩).symm
         · rfl
       right_inv := fun g ↦ Equiv.ext fun x ↦ Subtype.ext <| by
-        change (if hx : x.1 ∈ cols then (eτ ⟨x.1, hx⟩).1
-          else (g ⟨x.1, Finset.mem_compl.mpr hx⟩).1) = (g x).1
+        change (if hx : x.val ∈ cols then (eτ ⟨x.val, hx⟩).val
+          else (g ⟨x.val, Finset.mem_compl.mpr hx⟩).val) = (g x).val
         split_ifs with hx
-        · exact absurd hx (Finset.mem_compl.mp x.2)
+        · exact absurd hx (Finset.mem_compl.mp x.property)
         · rfl }
   have hcard_compl : Fintype.card ↥(colsᶜ) = n - τ.card ∧ Fintype.card ↥(rowsᶜ) = n - τ.card := by
     simp only [Fintype.card_coe, Finset.card_compl, Fintype.card_fin, hcols_card, hrows_card,
@@ -946,8 +955,8 @@ private theorem card_perm_containing {n : ℕ} {τ : Finset (ℕ × ℕ)}
   let eqv : ↥(colsᶜ) ≃ ↥(rowsᶜ) := Fintype.equivOfCardEq (hcard_compl.1.trans hcard_compl.2.symm)
   calc
     (Finset.univ.filter fun σ : Equiv.Perm (Fin n) ↦
-        τ ⊆ Finset.univ.image fun i : Fin n ↦ ((σ i).1, i.1)).card
-      = Fintype.card {σ : Equiv.Perm (Fin n) // ∀ i : ↥cols, σ i.1 = (eτ i).1} := by
+        τ ⊆ Finset.univ.image fun i : Fin n ↦ ((σ i).val, i.val)).card
+      = Fintype.card {σ : Equiv.Perm (Fin n) // ∀ i : ↥cols, σ i.val = (eτ i).val} := by
         rw [← Fintype.card_subtype]; exact Fintype.card_congr (Equiv.subtypeEquivRight heq_cond)
     _ = Fintype.card (↥(colsᶜ) ≃ ↥(rowsᶜ)) := Fintype.card_congr ePerm
     _ = Fintype.card (Equiv.Perm ↥(colsᶜ)) :=
@@ -972,21 +981,21 @@ theorem rookNumber_eq_sum_neg_one_pow_mul_coeff_compl {n : ℕ} {B : Finset (ℕ
       (rookNumber B n : ℤ) =
         ∑ σ : Equiv.Perm (Fin n),
           ∑ s : Finset (Fin n),
-            (-1 : ℤ) ^ s.card * (if ∀ i ∈ s, ((σ i).1, i.1) ∈ Bc then 1 else 0) := by
+            (-1 : ℤ) ^ s.card * (if ∀ i ∈ s, ((σ i).val, i.val) ∈ Bc then 1 else 0) := by
     rw [hperm]
     refine Finset.sum_congr rfl fun σ _ ↦ ?_
     have hprod :
         (∏ i : Fin n, (boardMatrix ℕ n B (σ i) i : ℤ)) =
-          ∏ i : Fin n, (-(if ((σ i).1, i.1) ∈ Bc then (1 : ℤ) else 0) + 1) := by
+          ∏ i : Fin n, (-(if ((σ i).val, i.val) ∈ Bc then (1 : ℤ) else 0) + 1) := by
       refine Finset.prod_congr rfl fun i _ ↦ ?_
-      have hgrid : ((σ i).1, i.1) ∈ squareGrid n := mem_squareGrid_iff.mpr ⟨(σ i).2, i.2⟩
+      have hgrid : ((σ i).val, i.val) ∈ squareGrid n := mem_squareGrid_iff.mpr ⟨(σ i).isLt, i.isLt⟩
       simp only [boardMatrix_apply, Bc, Finset.mem_sdiff, hgrid, true_and]
       split_ifs <;> norm_num
     rw [hprod, Finset.prod_add, Finset.powerset_univ]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     rw [Finset.prod_const_one, mul_one, Finset.prod_neg]
     congr 1
-    by_cases hs : ∀ i ∈ s, ((σ i).1, i.1) ∈ Bc
+    by_cases hs : ∀ i ∈ s, ((σ i).val, i.val) ∈ Bc
     · rw [ite_eq_left_iff.mpr fun hnot ↦ (hnot hs).elim]
       exact Finset.prod_eq_one fun i hi ↦ ite_eq_left_iff.mpr fun hnot ↦ (hnot (hs i hi)).elim
     · rw [ite_eq_right_iff.mpr fun h ↦ (hs h).elim]
@@ -995,20 +1004,20 @@ theorem rookNumber_eq_sum_neg_one_pow_mul_coeff_compl {n : ℕ} {B : Finset (ℕ
       exact Finset.prod_eq_zero hi (ite_eq_right_iff.mpr fun h ↦ (hnot h).elim)
   have hstep2 (σ : Equiv.Perm (Fin n)) :
       ∑ s : Finset (Fin n),
-        (-1 : ℤ) ^ s.card * (if ∀ i ∈ s, ((σ i).1, i.1) ∈ Bc then 1 else 0) =
+        (-1 : ℤ) ^ s.card * (if ∀ i ∈ s, ((σ i).val, i.val) ∈ Bc then 1 else 0) =
         ∑ τ ∈ (rookPlacements Bc).filter
-          (fun τ ↦ τ ⊆ Finset.univ.image fun i : Fin n ↦ ((σ i).1, i.1)),
+          (fun τ ↦ τ ⊆ Finset.univ.image fun i : Fin n ↦ ((σ i).val, i.val)),
           (-1 : ℤ) ^ τ.card := by
     have hfilt :
         (∑ s : Finset (Fin n),
-          (-1 : ℤ) ^ s.card * (if ∀ i ∈ s, ((σ i).1, i.1) ∈ Bc then 1 else 0)) =
-          ∑ s ∈ Finset.univ.filter (fun s : Finset (Fin n) ↦ ∀ i ∈ s, ((σ i).1, i.1) ∈ Bc),
+          (-1 : ℤ) ^ s.card * (if ∀ i ∈ s, ((σ i).val, i.val) ∈ Bc then 1 else 0)) =
+          ∑ s ∈ Finset.univ.filter (fun s : Finset (Fin n) ↦ ∀ i ∈ s, ((σ i).val, i.val) ∈ Bc),
             (-1 : ℤ) ^ s.card := by
       rw [Finset.sum_filter]; refine Finset.sum_congr rfl fun s _ ↦ ?_; split_ifs <;> ring
     rw [hfilt]
-    have hf_inj : Function.Injective (fun i : Fin n ↦ ((σ i).1, i.1)) :=
+    have hf_inj : Function.Injective (fun i : Fin n ↦ ((σ i).val, i.val)) :=
       fun i₁ i₂ h ↦ Fin.ext (Prod.mk.inj h).2
-    refine Finset.sum_bij (fun s _ ↦ s.image fun i : Fin n ↦ ((σ i).1, i.1)) ?_ ?_ ?_ ?_
+    refine Finset.sum_bij (fun s _ ↦ s.image fun i : Fin n ↦ ((σ i).val, i.val)) ?_ ?_ ?_ ?_
     · intro s hs
       have hs' := (Finset.mem_filter.mp hs).2
       refine Finset.mem_filter.mpr ⟨mem_rookPlacements.mpr ?_,
@@ -1020,7 +1029,7 @@ theorem rookNumber_eq_sum_neg_one_pow_mul_coeff_compl {n : ℕ} {B : Finset (ℕ
     · intro τ hτ
       have hτf := Finset.mem_filter.mp hτ
       have hsub_Bc := (isNonAttackingRookPlacement_iff.mp (mem_rookPlacements.mp hτf.1)).1
-      refine ⟨Finset.univ.filter (fun i : Fin n ↦ ((σ i).1, i.1) ∈ τ),
+      refine ⟨Finset.univ.filter (fun i : Fin n ↦ ((σ i).val, i.val) ∈ τ),
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i hi ↦
           hsub_Bc (Finset.mem_filter.mp hi).2⟩, ?_⟩
       ext c; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]

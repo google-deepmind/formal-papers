@@ -55,6 +55,9 @@ $\mathbb{R}_{\ge 0} \times \mathbb{R}_{\ge 0}$ satisfying Choudhury and Dutta's 
   Cambridge University Press, ISBN 9780521802505, doi:10.1017/cbo9780511543005.
 - V. Berinde, *Iterative Approximation of Fixed Points* (2007), Springer, ISBN 9783540722335,
   doi:10.1007/978-3-540-72234-2.
+* Babu G. V. R., Alemayehu G. Negash, Meaza F. Bogale, *Common Fixed Points for Weakly
+  Compatible Mappings via Bivariate Auxiliary Functions*, arXiv:2508.08260 (2025) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

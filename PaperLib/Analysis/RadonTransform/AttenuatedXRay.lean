@@ -23,6 +23,12 @@ Real-valued attenuated X-ray transform and backward transport primitives on
   convex boundary reductions, plus integrating-factor FTC (`integral_mul_exp_neg_integral_eq`),
   a priori bound (`transportBackward_le_div`), sharpness (`transportBackward_const`), and
   unit-ball witnesses.
+
+## References
+
+* Tommi Heikkilä, Tapio Helin, Sean Holman, Shubham R. Jathar, Jesse Railo, *Singular Stability
+  Estimates for Passive Gamma Emission Tomography of Spent Nuclear Fuel*, arXiv:2610.26276
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -669,7 +675,7 @@ theorem attenuatedXRayTransform_zero_neg (f : EuclideanSpace ℝ (Fin n) → ℝ
 recovers `MeasureTheory.realRadonTransform`. -/
 theorem attenuatedXRayTransform_zero_two_eq_realRadonTransform (f : EuclideanSpace ℝ (Fin 2) → ℝ)
     (ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) (s : ℝ) :
-    attenuatedXRayTransform 0 f (s • ω.1) (perpUnit2 ω.1) = realRadonTransform f ω s := by
+    attenuatedXRayTransform 0 f (s • ω.val) (perpUnit2 ω.val) = realRadonTransform f ω s := by
   rw [attenuatedXRayTransform_zero, realRadonTransform_apply]
 
 end ZeroAttenuationAndRadon
@@ -798,41 +804,41 @@ the origin, verifying both attenuated and zero-attenuation values. -/
 theorem attenuatedXRayTransform_indicator_ball_two
     (ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :
     beamTransform (Set.indicator (Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1) (fun _ ↦ (1 : ℝ)))
-        0 (perpUnit2 ω.1) = 1 ∧
+        0 (perpUnit2 ω.val) = 1 ∧
       attenuatedXRayTransform
         (Set.indicator (Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1) (fun _ ↦ (1 : ℝ)))
         (Set.indicator (Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1) (fun _ ↦ (1 : ℝ)))
-        0 (perpUnit2 ω.1) = 1 - Real.exp (-2) ∧
+        0 (perpUnit2 ω.val) = 1 - Real.exp (-2) ∧
       attenuatedXRayTransform 0
         (Set.indicator (Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1) (fun _ ↦ (1 : ℝ)))
-        0 (perpUnit2 ω.1) = 2 := by
-  have hperp : ‖perpUnit2 ω.1‖ = 1 := by simp
+        0 (perpUnit2 ω.val) = 2 := by
+  have hperp : ‖perpUnit2 ω.val‖ = 1 := by simp
   refine ⟨beamTransform_indicator_ball_center hperp,
     attenuatedXRayTransform_indicator_ball_center hperp, ?_⟩
   let χ : EuclideanSpace ℝ (Fin 2) → ℝ :=
     Set.indicator (Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1) (fun _ ↦ (1 : ℝ))
-  rw [show attenuatedXRayTransform 0 χ 0 (perpUnit2 ω.1) =
-      attenuatedXRayTransform 0 χ ((0 : ℝ) • ω.1) (perpUnit2 ω.1) by simp,
+  rw [show attenuatedXRayTransform 0 χ 0 (perpUnit2 ω.val) =
+      attenuatedXRayTransform 0 χ ((0 : ℝ) • ω.val) (perpUnit2 ω.val) by simp,
     attenuatedXRayTransform_zero_two_eq_realRadonTransform,
     realRadonTransform_eq_re_radonTransform,
     show (fun x : EuclideanSpace ℝ (Fin 2) ↦ (χ x : ℂ)) =
       Set.indicator (Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1) (fun _ ↦ (1 : ℂ)) by
         ext x; dsimp only [χ]
         by_cases hx : x ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1 <;> simp [hx],
-    radonTransform_indicator_unitBall_two_of_abs_le ω.1 (by simp) (s := 0) (by norm_num)]
+    radonTransform_indicator_unitBall_two_of_abs_le ω.val (by simp) (s := 0) (by norm_num)]
   norm_num
 
 /-- Convex boundary witness on $B(0, 1) \subset \mathbb{R}^2$ at
 $x = \theta = \mathrm{unitCircleMap}(0) \in \partial B(0, 1)$: the forward ray exits immediately,
 and $R_\chi \chi(x, x) = u(x, x) = 1 - e^{-2}$. -/
 theorem attenuatedXRayTransform_indicator_ball_frontier_two :
-    let θ := (unitCircleMap 0).1
+    let θ := (unitCircleMap 0).val
     let χ : EuclideanSpace ℝ (Fin 2) → ℝ :=
       Set.indicator (Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1) (fun _ ↦ (1 : ℝ))
     attenuatedXRayTransform χ χ θ θ = transportBackward χ χ θ θ ∧
       attenuatedXRayTransform χ χ θ θ = 1 - Real.exp (-2) := by
   dsimp only
-  let θ := (unitCircleMap 0).1
+  let θ := (unitCircleMap 0).val
   let χ : EuclideanSpace ℝ (Fin 2) → ℝ :=
     Set.indicator (Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) 1) (fun _ ↦ (1 : ℝ))
   have hθ : ‖θ‖ = 1 := by simp [θ]

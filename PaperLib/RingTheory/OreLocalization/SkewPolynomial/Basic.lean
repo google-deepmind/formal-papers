@@ -42,6 +42,11 @@ extension predicates, building directly on `TauCeti.SigmaDerivation` and
   `SkewPolynomial.adSkewDerivation_ne_zero_iff_of_eq_id`,
   `SkewPolynomial.exists_isEndomorphismType_and_not_isDerivationType_intProd`,
   `SkewPolynomial.exists_isDerivationType_and_not_isEndomorphismType_matrix`
+
+## References
+
+* Masood Aryapoor, *Skew analysis over quaternions. I*, arXiv:2211.07006 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -344,7 +349,7 @@ private lemma coeff_X_mul_succ (p : SkewPolynomial R) (k : ℕ) :
 private lemma coeff_X_add_C_pow_of_lt (a : R) {m k : ℕ} (h : m < k) :
     ((X + C a : SkewPolynomial R) ^ m).coeff k = 0 := by
   induction m generalizing k with
-  | zero => rw [pow_zero, coeff_one, ite_eq_right (Nat.ne_of_lt h)]
+  | zero => rw [pow_zero, coeff_one, ite_eq_right (Nat.ne_of_gt h)]
   | succ m ih =>
     obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, (Nat.succ_pred_eq_of_pos (by omega)).symm⟩
     rw [pow_succ', add_mul, coeff_add, coeff_X_mul_succ, coeff_C_mul,
@@ -510,7 +515,7 @@ theorem bijective_skewMonomialEval_cRingHom_X_add_C (a : R) :
     have hM := Finset.max'_mem f.support hne
     have hcoeff : (E f).coeff (f.support.max' hne) = f (f.support.max' hne) := by
       rw [← toFinsuppLinearEquiv_apply, skewMonomialEval_apply, Finsupp.sum, map_sum,
-        Finsupp.finsetSum_apply, Finset.sum_eq_single (f.support.max' hne)]
+        sum_apply, Finset.sum_eq_single (f.support.max' hne)]
       · rw [toFinsuppLinearEquiv_apply, CRingHom_eq_C, coeff_C_mul,
           coeff_X_add_C_pow_self, mul_one]
       · intro m hm hmM
@@ -530,7 +535,7 @@ theorem bijective_skewMonomialEval_cRingHom_X_add_C (a : R) :
           rw [skewMonomialEval_single, CRingHom_eq_C, coeff_sub, coeff_C_mul, coeff_monomial]
           rcases eq_or_lt_of_le (Nat.le_of_not_lt hge) with rfl | hlt
           · rw [ite_eq_left rfl, coeff_X_add_C_pow_self, mul_one, sub_self]
-          · rw [ite_eq_right (Nat.ne_of_lt hlt), coeff_X_add_C_pow_of_lt a hlt,
+          · rw [ite_eq_right (Nat.ne_of_gt hlt), coeff_X_add_C_pow_of_lt a hlt,
               mul_zero, sub_zero]
         have hq_eq : ∑ m ∈ q.support, monomial m (q.coeff m) = q := by
           rw [← sum_eq_of_subset _ (fun _ ↦ monomial_zero_right _) (Finset.Subset.refl _),

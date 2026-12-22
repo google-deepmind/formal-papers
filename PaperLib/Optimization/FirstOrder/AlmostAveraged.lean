@@ -38,6 +38,12 @@ Springer, 2014).
   `Optimization.isSetValuedAveragedOn_metricProjSet_planarHorizontalAxis`,
   `Optimization.exists_linear_convergence_planarHorizontalAxis`,
   `Optimization.not_isSetValuedAveragedOn_planarDoubleMap`: planar Euclidean benchmarks.
+
+## References
+
+* Nguyen Hieu Thao, Oleg Soloviev, Russell Luke, Michel Verhaegen, *Projection methods for high
+  numerical aperture phase retrieval*, arXiv:2107.10062 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

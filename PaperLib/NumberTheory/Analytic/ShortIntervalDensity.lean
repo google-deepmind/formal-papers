@@ -39,6 +39,11 @@ forward-interval prime-sum bridges under standard Lean axioms:
 - `Nat.exists_card_primes_Ioc_add_rpow_ge_of_hasDensity`,
   `Nat.exists_sum_log_primes_Ioc_add_rpow_ge_of_hasDensity`,
   `Nat.exists_prime_gt_and_le_add_rpow_of_hasDensity`
+
+## References
+
+* I. Bochkov, R. Romanov, *On zeroes and poles of Helson zeta functions*, arXiv:2106.15949
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -358,32 +358,33 @@ theorem mem_range_exp_of_isPreconnected {B : Type*} [NormedCommRing B] [NormedAl
     {Φ : X → B} (hΦc : ContinuousOn Φ s) (hΦu : ∀ t ∈ s, IsUnit (Φ t))
     {t₀ t₁ : X} (ht₀ : t₀ ∈ s) (ht₁ : t₁ ∈ s) (hΦ₁ : Φ t₁ ∈ Set.range (exp : B → B)) :
     Φ t₀ ∈ Set.range (exp : B → B) := by
-  let u : ↥s → Bˣ := fun p ↦ (hΦu p.1 p.2).unit
+  let u : ↥s → Bˣ := fun p ↦ (hΦu p.val p.property).unit
   have hu_cont : Continuous u := by
     rw [Units.continuous_iff]
     refine ⟨?_, ?_⟩
     · exact continuousOn_iff_continuous_domRestrict.mp hΦc
     · rw [continuous_iff_continuousAt]
       intro p
-      have hinv : ContinuousAt (fun b : B ↦ Ring.inverse b) (Φ p.1) :=
-        (hΦu p.1 p.2).unit_spec ▸ NormedRing.inverse_continuousAt (hΦu p.1 p.2).unit
-      have hΦp : ContinuousAt (fun q : ↥s ↦ Φ q.1) p :=
+      have hinv : ContinuousAt (fun b : B ↦ Ring.inverse b) (Φ p.val) :=
+        (hΦu p.val p.property).unit_spec ▸ NormedRing.inverse_continuousAt
+            (hΦu p.val p.property).unit
+      have hΦp : ContinuousAt (fun q : ↥s ↦ Φ q.val) p :=
         (continuousOn_iff_continuous_domRestrict.mp hΦc).continuousAt
-      have heq : (fun q : ↥s ↦ ((u q)⁻¹ : Bˣ).val) = fun q : ↥s ↦ Ring.inverse (Φ q.1) := by
+      have heq : (fun q : ↥s ↦ ((u q)⁻¹ : Bˣ).val) = fun q : ↥s ↦ Ring.inverse (Φ q.val) := by
         ext q
         rw [← Ring.inverse_unit (u q), IsUnit.unit_spec]
       change ContinuousAt (fun q : ↥s ↦ ((u q)⁻¹ : Bˣ).val) p
       rw [heq]
-      exact ContinuousAt.comp (f := fun q : ↥s ↦ Φ q.1) (g := Ring.inverse) hinv hΦp
-  have hclopen : IsClopen {p : ↥s | Φ p.1 ∈ Set.range (exp : B → B)} := by
-    have hpre : {p : ↥s | Φ p.1 ∈ Set.range (exp : B → B)} =
+      exact ContinuousAt.comp (f := fun q : ↥s ↦ Φ q.val) (g := Ring.inverse) hinv hΦp
+  have hclopen : IsClopen {p : ↥s | Φ p.val ∈ Set.range (exp : B → B)} := by
+    have hpre : {p : ↥s | Φ p.val ∈ Set.range (exp : B → B)} =
         u ⁻¹' {v : Bˣ | (v : B) ∈ Set.range (exp : B → B)} := by
       ext p
       simp [u]
     rw [hpre]
     exact isClopen_preimage_coe_range_exp.preimage hu_cont
   have : PreconnectedSpace ↥s := isPreconnected_iff_preconnectedSpace.mp hs
-  have huniv : {p : ↥s | Φ p.1 ∈ Set.range (exp : B → B)} = Set.univ :=
+  have huniv : {p : ↥s | Φ p.val ∈ Set.range (exp : B → B)} = Set.univ :=
     hclopen.eq_univ ⟨⟨t₁, ht₁⟩, hΦ₁⟩
   exact (Set.eq_univ_iff_forall.mp huniv) ⟨t₀, ht₀⟩
 
@@ -398,55 +399,55 @@ theorem mem_range_exp_of_isPreconnected_of_isometry {A B : Type*} [NormedRing A]
     {Φ : X → B} (hΦc : ContinuousOn Φ s) (hΦu : ∀ t ∈ s, IsUnit (f (Φ t)))
     {t₀ t₁ : X} (ht₀ : t₀ ∈ s) (ht₁ : t₁ ∈ s) (hΦ₁ : Φ t₁ ∈ Set.range (exp : B → B)) :
     Φ t₀ ∈ Set.range (exp : B → B) := by
-  let E : Set ↥s := {p : ↥s | Φ p.1 ∈ Set.range (exp : B → B)}
-  have hΦ_res : Continuous (fun p : ↥s ↦ Φ p.1) := continuousOn_iff_continuous_domRestrict.mp hΦc
+  let E : Set ↥s := {p : ↥s | Φ p.val ∈ Set.range (exp : B → B)}
+  have hΦ_res : Continuous (fun p : ↥s ↦ Φ p.val) := continuousOn_iff_continuous_domRestrict.mp hΦc
   have hE_open : IsOpen E := isOpen_range_exp.preimage hΦ_res
   have hE_closed : IsClosed E := by
     rw [← closure_subset_iff_isClosed]
     intro p hp
-    have hu := hΦu p.1 p.2
+    have hu := hΦu p.val p.property
     let u : Aˣ := hu.unit
     let M : ℝ := ‖((u⁻¹ : Aˣ) : A)‖ + 1
     have hM_pos : 0 < M := add_pos_of_nonneg_of_pos (norm_nonneg _) zero_lt_one
-    have hnorm_u : ‖Ring.inverse (f (Φ p.1))‖ < M := by
+    have hnorm_u : ‖Ring.inverse (f (Φ p.val))‖ < M := by
       rw [← hu.unit_spec, Ring.inverse_unit]
       exact lt_add_one _
-    have hinv_cont : ContinuousAt (fun q : ↥s ↦ Ring.inverse (f (Φ q.1))) p := by
-      have h1 : ContinuousAt (fun a : A ↦ Ring.inverse a) (f (Φ p.1)) :=
+    have hinv_cont : ContinuousAt (fun q : ↥s ↦ Ring.inverse (f (Φ q.val))) p := by
+      have h1 : ContinuousAt (fun a : A ↦ Ring.inverse a) (f (Φ p.val)) :=
         hu.unit_spec ▸ NormedRing.inverse_continuousAt u
-      have hfΦ : ContinuousAt (fun q : ↥s ↦ f (Φ q.1)) p :=
+      have hfΦ : ContinuousAt (fun q : ↥s ↦ f (Φ q.val)) p :=
         (hf.continuous.comp hΦ_res).continuousAt
-      exact ContinuousAt.comp (f := fun q : ↥s ↦ f (Φ q.1)) (g := Ring.inverse) h1 hfΦ
-    have hnhds1 : {q : ↥s | ‖Ring.inverse (f (Φ q.1))‖ < M} ∈ 𝓝 p :=
+      exact ContinuousAt.comp (f := fun q : ↥s ↦ f (Φ q.val)) (g := Ring.inverse) h1 hfΦ
+    have hnhds1 : {q : ↥s | ‖Ring.inverse (f (Φ q.val))‖ < M} ∈ 𝓝 p :=
       hinv_cont.norm.eventually (gt_mem_nhds hnorm_u)
-    have hnhds2 : {q : ↥s | ‖Φ p.1 - Φ q.1‖ < 1 / M} ∈ 𝓝 p := by
-      have hsub : ContinuousAt (fun q : ↥s ↦ ‖Φ p.1 - Φ q.1‖) p :=
+    have hnhds2 : {q : ↥s | ‖Φ p.val - Φ q.val‖ < 1 / M} ∈ 𝓝 p := by
+      have hsub : ContinuousAt (fun q : ↥s ↦ ‖Φ p.val - Φ q.val‖) p :=
         (continuousAt_const.sub hΦ_res.continuousAt).norm
       refine hsub.eventually (gt_mem_nhds ?_)
       simpa using one_div_pos.mpr hM_pos
     obtain ⟨q, ⟨hqM, hq_dist⟩, hqE⟩ := mem_closure_iff_nhds.mp hp _ (inter_mem hnhds1 hnhds2)
     obtain ⟨h, hh⟩ := hqE
-    have hinv_q : Ring.inverse (f (Φ q.1)) = f (exp (-h)) := by
-      have hmul1 : f (Φ q.1) * f (exp (-h)) = 1 := by
+    have hinv_q : Ring.inverse (f (Φ q.val)) = f (exp (-h)) := by
+      have hmul1 : f (Φ q.val) * f (exp (-h)) = 1 := by
         rw [← hh, ← map_mul, ← exp_add, add_neg_cancel, exp_zero, map_one]
-      have hmul2 : f (exp (-h)) * f (Φ q.1) = 1 := by
+      have hmul2 : f (exp (-h)) * f (Φ q.val) = 1 := by
         rw [← hh, ← map_mul, ← exp_add, neg_add_cancel, exp_zero, map_one]
-      exact Ring.inverse_unit ⟨f (Φ q.1), f (exp (-h)), hmul1, hmul2⟩
+      exact Ring.inverse_unit ⟨f (Φ q.val), f (exp (-h)), hmul1, hmul2⟩
     have hnorm_exp_neg : ‖exp (-h)‖ < M := by
       have heq : ‖f (exp (-h))‖ = ‖exp (-h)‖ := hf.norm_map_of_map_zero (map_zero f) (exp (-h))
       rw [← heq, ← hinv_q]
       exact hqM
-    have hball : exp (-h) * Φ p.1 ∈ ball (1 : B) 1 := by
+    have hball : exp (-h) * Φ p.val ∈ ball (1 : B) 1 := by
       rw [mem_ball_iff_norm]
-      have hid : exp (-h) * Φ p.1 - 1 = exp (-h) * (Φ p.1 - Φ q.1) := by
+      have hid : exp (-h) * Φ p.val - 1 = exp (-h) * (Φ p.val - Φ q.val) := by
         rw [mul_sub, ← hh, ← exp_add, neg_add_cancel, exp_zero]
       rw [hid]
       calc
-        ‖exp (-h) * (Φ p.1 - Φ q.1)‖ ≤ ‖exp (-h)‖ * ‖Φ p.1 - Φ q.1‖ := norm_mul_le _ _
+        ‖exp (-h) * (Φ p.val - Φ q.val)‖ ≤ ‖exp (-h)‖ * ‖Φ p.val - Φ q.val‖ := norm_mul_le _ _
         _ < M * (1 / M) :=
           mul_lt_mul_of_le_of_lt_of_nonneg_of_pos hnorm_exp_neg.le hq_dist (norm_nonneg _) hM_pos
         _ = 1 := mul_one_div_cancel hM_pos.ne'
-    refine ⟨h + log (exp (-h) * Φ p.1), ?_⟩
+    refine ⟨h + log (exp (-h) * Φ p.val), ?_⟩
     rw [exp_add, exp_log_of_mem_ball hball, ← mul_assoc, ← exp_add, add_neg_cancel, exp_zero,
       one_mul]
   have : PreconnectedSpace ↥s := isPreconnected_iff_preconnectedSpace.mp hs
@@ -479,7 +480,7 @@ theorem mem_range_exp_of_notMem_filledHull_spectrum_via_component {A : Type*} [N
     have hC_disj : C ⊆ (spectrum ℂ aB)ᶜ := by
       intro w hwC hwB
       have hbdd : Bornology.IsBounded (connectedComponentIn (spectrum ℂ a)ᶜ w) :=
-        Subalgebra.spectrum_isBounded_connectedComponentIn B aB hwB
+        Subalgebra.isBounded_connectedComponentIn_spectrum_compl B aB hwB
       rw [← connectedComponentIn_eq hwC] at hbdd
       exact hC_unbdd hbdd
     have hC_sub : C ⊆ connectedComponentIn (spectrum ℂ aB)ᶜ 0 :=
@@ -489,7 +490,7 @@ theorem mem_range_exp_of_notMem_filledHull_spectrum_via_component {A : Type*} [N
     exact hC_unbdd ((TauCeti.mem_filledHull_iff.mp hmem).subset hC_sub)
   obtain ⟨φ, hφc, hφ0, hφK, hφ_lim⟩ :=
     Complex.exists_continuousOn_Ico_ray_avoiding_of_notMem_filledHull
-      (spectrum.isClosed aB) (spectrum.isBounded aB) haB_hull
+      (spectrum.isClosed ℂ aB) (spectrum.isBounded ℂ aB) haB_hull
   let Φ : ℝ → B := fun t ↦ aB - φ t • (1 : B)
   have hΦ_cont : ContinuousOn Φ (Ico 0 1) :=
     continuousOn_const.sub (hφc.smul continuousOn_const)
@@ -497,22 +498,23 @@ theorem mem_range_exp_of_notMem_filledHull_spectrum_via_component {A : Type*} [N
     have hnot := (spectrum.notMem_iff (R := ℂ)).mp (hφK t ht)
     rw [Algebra.algebraMap_eq_smul_one, ← IsUnit.neg_iff, neg_sub] at hnot
     exact hnot
-  let u : ↥(Ico (0 : ℝ) 1) → Bˣ := fun p ↦ (hΦ_unit p.1 p.2).unit
+  let u : ↥(Ico (0 : ℝ) 1) → Bˣ := fun p ↦ (hΦ_unit p.val p.property).unit
   have hu_cont : Continuous u := by
     rw [Units.continuous_iff]
     refine ⟨continuousOn_iff_continuous_domRestrict.mp hΦ_cont,
       continuous_iff_continuousAt.mpr fun p ↦ ?_⟩
-    have hinv : ContinuousAt (fun b : B ↦ Ring.inverse b) (Φ p.1) :=
-      (hΦ_unit p.1 p.2).unit_spec ▸ NormedRing.inverse_continuousAt (hΦ_unit p.1 p.2).unit
-    have hΦp : ContinuousAt (fun q : ↥(Ico (0 : ℝ) 1) ↦ Φ q.1) p :=
+    have hinv : ContinuousAt (fun b : B ↦ Ring.inverse b) (Φ p.val) :=
+      (hΦ_unit p.val p.property).unit_spec ▸ NormedRing.inverse_continuousAt
+          (hΦ_unit p.val p.property).unit
+    have hΦp : ContinuousAt (fun q : ↥(Ico (0 : ℝ) 1) ↦ Φ q.val) p :=
       (continuousOn_iff_continuous_domRestrict.mp hΦ_cont).continuousAt
     have heq : (fun q : ↥(Ico (0 : ℝ) 1) ↦ ((u q)⁻¹ : Bˣ).val) =
-        fun q ↦ Ring.inverse (Φ q.1) := by
+        fun q ↦ Ring.inverse (Φ q.val) := by
       ext q
       rw [← Ring.inverse_unit (u q), IsUnit.unit_spec]
     change ContinuousAt (fun q : ↥(Ico (0 : ℝ) 1) ↦ ((u q)⁻¹ : Bˣ).val) p
     rw [heq]
-    exact ContinuousAt.comp (f := fun q : ↥(Ico (0 : ℝ) 1) ↦ Φ q.1) (g := Ring.inverse) hinv hΦp
+    exact ContinuousAt.comp (f := fun q : ↥(Ico (0 : ℝ) 1) ↦ Φ q.val) (g := Ring.inverse) hinv hΦp
   rw [← tendsto_norm_atTop_iff_cobounded] at hφ_lim
   obtain ⟨t₁, ht₁_norm, ht₁_mem⟩ :=
     (hφ_lim.eventually_gt_atTop ‖aB‖).and (Ico_mem_nhdsLT zero_lt_one) |>.exists
@@ -532,7 +534,7 @@ theorem mem_range_exp_of_notMem_filledHull_spectrum_via_component {A : Type*} [N
   rw [connectedComponent_one_eq_preimage_range_exp] at hu₀_comp
   obtain ⟨b, hb⟩ := hu₀_comp
   refine ⟨(b : A), ?_⟩
-  have hmap : ((exp b : B) : A) = exp (b : A) := map_exp B.val continuous_subtype_val b
+  have hmap : ((exp b : B) : A) = exp (b : A) := map_exp B.val continuous_subtypeVal b
   have hval : (Φ 0 : A) = a := by simp [Φ, hφ0, aB]
   rw [← hval, ← hmap]
   exact congrArg Subtype.val hb
@@ -552,7 +554,7 @@ theorem mem_range_exp_of_notMem_filledHull_spectrum_via_clopen {A : Type*} [Norm
   let aB : B := ⟨a, Algebra.elemental.self_mem ℂ a⟩
   obtain ⟨φ, hφc, hφ0, hφK, hφ_lim⟩ :=
     Complex.exists_continuousOn_Ico_ray_avoiding_of_notMem_filledHull
-      (spectrum.isClosed a) (spectrum.isBounded a) ha
+      (spectrum.isClosed ℂ a) (spectrum.isBounded ℂ a) ha
   let Φ : ℝ → B := fun t ↦ aB - φ t • (1 : B)
   have hΦ_cont : ContinuousOn Φ (Ico 0 1) :=
     continuousOn_const.sub (hφc.smul continuousOn_const)
@@ -565,11 +567,11 @@ theorem mem_range_exp_of_notMem_filledHull_spectrum_via_clopen {A : Type*} [Norm
     (hφ_lim.eventually_gt_atTop ‖aB‖).and (Ico_mem_nhdsLT zero_lt_one) |>.exists
   have hΦ₁ : Φ t₁ ∈ Set.range (exp : B → B) := sub_smul_one_mem_range_exp ht₁_norm
   have hΦ₀ : Φ 0 ∈ Set.range (exp : B → B) :=
-    mem_range_exp_of_isPreconnected_of_isometry isometry_subtype_coe isPreconnected_Ico
+    mem_range_exp_of_isPreconnected_of_isometry isometry_subtypeVal isPreconnected_Ico
       hΦ_cont hΦ_unit ⟨le_rfl, zero_lt_one⟩ ht₁_mem hΦ₁
   obtain ⟨b, hb⟩ := hΦ₀
   refine ⟨(b : A), ?_⟩
-  have hmap : ((exp b : B) : A) = exp (b : A) := map_exp B.val continuous_subtype_val b
+  have hmap : ((exp b : B) : A) = exp (b : A) := map_exp B.val continuous_subtypeVal b
   have hval : (Φ 0 : A) = a := by simp [Φ, hφ0, aB]
   rw [← hval, ← hmap]
   exact congrArg Subtype.val hb
@@ -668,11 +670,11 @@ theorem sq_mem_range_exp_of_notMem_filledHull_realSymmSpectrum {R : Type*} [Norm
       (eventually_ge_atTop (0 : ℝ))).exists
   have hΦ₁ : Φ t₁ ∈ Set.range (exp : B → B) := realQuadPoly_mem_range_exp_of_norm_gt xB ht₁_norm
   have hΦ₀ : Φ 0 ∈ Set.range (exp : B → B) :=
-    mem_range_exp_of_isPreconnected_of_isometry isometry_subtype_coe isPreconnected_Ici
+    mem_range_exp_of_isPreconnected_of_isometry isometry_subtypeVal isPreconnected_Ici
       hΦ_cont hΦ_unit self_mem_Ici ht₁_ge hΦ₁
   obtain ⟨b, hb⟩ := hΦ₀
   refine ⟨(b : R), ?_⟩
-  have hmap : ((exp b : B) : R) = exp (b : R) := map_exp B.val continuous_subtype_val b
+  have hmap : ((exp b : B) : R) = exp (b : R) := map_exp B.val continuous_subtypeVal b
   have hval : (Φ 0 : R) = x ^ 2 := by
     simp [Φ, hφ0, realQuadPoly_zero, xB]
   rw [← hval, ← hmap]
@@ -701,11 +703,11 @@ theorem mem_range_exp_of_forall_nonpos_notMem_realSymmSpectrum {R : Type*} [Norm
   have hΦ₁ : Φ t₁ ∈ Set.range (exp : B → B) :=
     add_smul_one_mem_range_exp (lt_add_one ‖xB‖)
   have hΦ₀ : Φ 0 ∈ Set.range (exp : B → B) :=
-    mem_range_exp_of_isPreconnected_of_isometry isometry_subtype_coe isPreconnected_Ici
+    mem_range_exp_of_isPreconnected_of_isometry isometry_subtypeVal isPreconnected_Ici
       hΦ_cont hΦ_unit self_mem_Ici ht₁_mem hΦ₁
   obtain ⟨b, hb⟩ := hΦ₀
   refine ⟨(b : R), ?_⟩
-  have hmap : ((exp b : B) : R) = exp (b : R) := map_exp B.val continuous_subtype_val b
+  have hmap : ((exp b : B) : R) = exp (b : R) := map_exp B.val continuous_subtypeVal b
   have hval : (Φ 0 : R) = x := by simp [Φ, xB]
   rw [← hval, ← hmap]
   exact congrArg Subtype.val hb

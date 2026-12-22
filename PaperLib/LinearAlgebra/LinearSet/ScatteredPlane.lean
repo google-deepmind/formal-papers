@@ -84,6 +84,8 @@ None.
 * S. Lia, G. Longobardi, G. Marino, and R. Trombetti, *Short rank-metric codes and scattered
   subspaces*, *SIAM J. Discrete Math.* 38 (2024), no. 4, 2578–2598, Theorem 3.5,
   doi:10.1137/23M1574749.
+* Yang Xu, Haibin Kan, Guangyue Han, *$r$-Minimal Codes with Respect to Rank Metric*,
+  arXiv:2408.15592 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,8 +131,8 @@ private lemma mul_finrank_le_of_isHScattered_one {F E : Type*} [Field F] [Field 
   let w₁ : E := (w 1 : E)
   let Wn : Submodule F (Fin n → E) := Submodule.pi Set.univ fun _ ↦ W
   let eWn : (Fin n → W) ≃ₗ[F] Wn :=
-    { toFun := fun f ↦ ⟨fun i ↦ (f i : E), fun i _ ↦ (f i).2⟩
-      invFun := fun g i ↦ ⟨(g : Fin n → E) i, g.2 i (Set.mem_univ i)⟩
+    { toFun := fun f ↦ ⟨fun i ↦ (f i : E), fun i _ ↦ (f i).property⟩
+      invFun := fun g i ↦ ⟨(g : Fin n → E) i, g.property i (Set.mem_univ i)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ Subtype.ext rfl
       map_add' := fun _ _ ↦ rfl
@@ -158,8 +160,8 @@ private lemma mul_finrank_le_of_isHScattered_one {F E : Type*} [Field F] [Field 
     simpa only [c₀, c₁, w₀, w₁, Algebra.smul_def] using hsum.symm
   let u₀ : Fin 3 → E := ∑ i : Fin n, c₀ i • (b i : Fin 3 → E)
   let u₁ : Fin 3 → E := ∑ i : Fin n, c₁ i • (b i : Fin 3 → E)
-  have hu₀U : u₀ ∈ U := U.sum_mem fun i _ ↦ U.smul_mem (c₀ i) (b i).2
-  have hu₁U : u₁ ∈ U := U.sum_mem fun i _ ↦ U.smul_mem (c₁ i) (b i).2
+  have hu₀U : u₀ ∈ U := U.sum_mem fun i _ ↦ U.smul_mem (c₀ i) (b i).property
+  have hu₁U : u₁ ∈ U := U.sum_mem fun i _ ↦ U.smul_mem (c₁ i) (b i).property
   have hw_eq : w₀ • u₀ + w₁ • u₁ = 0 := by
     have hGx : G x = 0 := hxK
     have hcalc : G x = w₀ • u₀ + w₁ • u₁ := by

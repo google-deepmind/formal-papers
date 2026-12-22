@@ -74,6 +74,11 @@ Mendez):
   `SimpleGraph.not_hasBoundedDepthTreewidth_completeGraph_fin3_two`,
   `SimpleGraph.not_hasBoundedDepthTreewidth_completeGraph_fin3_depth_two`,
   `SimpleGraph.hasBoundedDepthTreewidth_completeGraph_fin3_three`.
+
+## References
+
+* Isolde Adler, Eva Fluck, *Monotonicity of the cops and robber game for bounded depth
+  treewidth*, arXiv:2402.09139 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -627,7 +632,7 @@ theorem hasBoundedDepthTreewidth_pathGraph_three :
       change (T.induce {t : Fin 3 | (1 : Fin 3) ∈ X t}).Preconnected
       rw [hfib]
       intro a b
-      obtain ⟨p⟩ := hT.connected a.1 b.1
+      obtain ⟨p⟩ := hT.connected a.val b.val
       exact ⟨p.induce Set.univ fun _ _ ↦ trivial⟩
     · have hfib : {t : Fin 3 | (2 : Fin 3) ∈ X t} = {2} := by
         ext t; fin_cases t <;> simp [X]

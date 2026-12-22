@@ -151,7 +151,7 @@ orthogonal matrix `Q ∈ Matrix.orthogonalGroup (Fin n) ℝ`. -/
 def orthToLinearIsometryEquiv {n : ℕ} :
     Matrix.orthogonalGroup (Fin n) ℝ →*
       (EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)) :=
-  Matrix.UnitaryGroup.toLinearIsometryEquiv
+  Matrix.UnitaryGroup.toLinearIsometryEquiv.toMonoidHom
 
 /-- Definitional unfolding of `MeasureTheory.orthToLinearIsometryEquiv`. -/
 theorem orthToLinearIsometryEquiv_def {n : ℕ} (Q : Matrix.orthogonalGroup (Fin n) ℝ) :
@@ -174,20 +174,21 @@ theorem orthToLinearIsometryEquiv_single {n : ℕ} (Q : Matrix.orthogonalGroup (
 /-- Injectivity of `orthToLinearIsometryEquiv`. -/
 theorem orthToLinearIsometryEquiv_injective (n : ℕ) :
     Function.Injective (orthToLinearIsometryEquiv (n := n)) :=
-  Matrix.UnitaryGroup.toLinearIsometryEquiv_injective
+  Matrix.UnitaryGroup.toLinearIsometryEquiv.injective
 
 /-- Every linear isometry equivalence of `EuclideanSpace ℝ (Fin n)` arises from an orthogonal
 matrix. -/
 theorem orthToLinearIsometryEquiv_surjective (n : ℕ) :
     Function.Surjective (orthToLinearIsometryEquiv (n := n)) :=
-  Matrix.UnitaryGroup.toLinearIsometryEquiv_surjective
+  Matrix.UnitaryGroup.toLinearIsometryEquiv.surjective
 
 /-- Operator-norm continuity of `Q ↦ (orthToLinearIsometryEquiv Q).toContinuousLinearMap`. -/
 @[continuity, fun_prop]
 theorem continuous_orthToLinearIsometryEquiv (n : ℕ) :
     Continuous fun Q : Matrix.orthogonalGroup (Fin n) ℝ ↦
       (orthToLinearIsometryEquiv Q).toContinuousLinearMap :=
-  Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv
+  Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv.congr fun _ ↦
+    ContinuousLinearMap.ext fun _ ↦ rfl
 
 end OrthogonalHaar
 
@@ -233,23 +234,23 @@ def orthConjProj {n k : ℕ} (Q : Matrix.orthogonalGroup (Fin n) ℝ)
     (P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) k) :
     projectionGrassmannian (EuclideanSpace ℝ (Fin n)) k :=
   ⟨(orthToLinearIsometryEquiv Q).toContinuousLinearMap.comp
-      (P.1.comp (orthToLinearIsometryEquiv Q).symm.toContinuousLinearMap),
-    orthConj_mem_projectionGrassmannian Q P.2⟩
+      (P.val.comp (orthToLinearIsometryEquiv Q).symm.toContinuousLinearMap),
+    orthConj_mem_projectionGrassmannian Q P.property⟩
 
 /-- Underlying continuous linear endomorphism of `orthConjProj Q P`. -/
 theorem coe_orthConjProj {n k : ℕ} (Q : Matrix.orthogonalGroup (Fin n) ℝ)
     (P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) k) :
     (orthConjProj Q P : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)) =
       (orthToLinearIsometryEquiv Q).toContinuousLinearMap.comp
-        (P.1.comp (orthToLinearIsometryEquiv Q).symm.toContinuousLinearMap) := rfl
+        (P.val.comp (orthToLinearIsometryEquiv Q).symm.toContinuousLinearMap) := rfl
 
 /-- Pointwise evaluation of `orthConjProj Q P`. -/
 @[simp, grind =]
 theorem orthConjProj_apply {n k : ℕ} (Q : Matrix.orthogonalGroup (Fin n) ℝ)
     (P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) k)
     (x : EuclideanSpace ℝ (Fin n)) :
-    (orthConjProj Q P).1 x =
-      orthToLinearIsometryEquiv Q (P.1 ((orthToLinearIsometryEquiv Q).symm x)) := rfl
+    (orthConjProj Q P).val x =
+      orthToLinearIsometryEquiv Q (P.val ((orthToLinearIsometryEquiv Q).symm x)) := rfl
 
 /-- The identity matrix acts trivially under `orthConjProj`. -/
 @[simp, grind =]
@@ -293,12 +294,12 @@ instance instMulActionOrthogonalGroupProjectionGrassmannian (n k : ℕ) :
 /-- Range formula for `orthConjProj Q P`: its image is `(range P).map U.toLinearMap`. -/
 theorem range_orthConjProj {n k : ℕ} (Q : Matrix.orthogonalGroup (Fin n) ℝ)
     (P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) k) :
-    LinearMap.range (orthConjProj Q P).1.toLinearMap =
-      (LinearMap.range P.1.toLinearMap).map (orthToLinearIsometryEquiv Q).toLinearMap := by
+    LinearMap.range (orthConjProj Q P).val.toLinearMap =
+      (LinearMap.range P.val.toLinearMap).map (orthToLinearIsometryEquiv Q).toLinearMap := by
   ext v
   simp only [LinearMap.mem_range, Submodule.mem_map, ContinuousLinearMap.coe_coe,
     orthConjProj_apply]
-  refine ⟨fun ⟨x, hx⟩ ↦ ⟨P.1 ((orthToLinearIsometryEquiv Q).symm x),
+  refine ⟨fun ⟨x, hx⟩ ↦ ⟨P.val ((orthToLinearIsometryEquiv Q).symm x),
       ⟨(orthToLinearIsometryEquiv Q).symm x, rfl⟩, hx⟩, ?_⟩
   rintro ⟨_, ⟨x, rfl⟩, rfl⟩
   exact ⟨orthToLinearIsometryEquiv Q x, by rw [LinearIsometryEquiv.symm_apply_apply]; rfl⟩
@@ -312,15 +313,15 @@ theorem continuous_orthConjProj (n k : ℕ) :
   have h1 := (continuous_orthToLinearIsometryEquiv n).comp
     (continuous_fst (X := Matrix.orthogonalGroup (Fin n) ℝ)
       (Y := projectionGrassmannian (EuclideanSpace ℝ (Fin n)) k))
-  have h2 := continuous_subtype_val.comp
+  have h2 := continuous_subtypeVal.comp
     (continuous_snd (X := Matrix.orthogonalGroup (Fin n) ℝ)
       (Y := projectionGrassmannian (EuclideanSpace ℝ (Fin n)) k))
   have h3 := (continuous_orthToLinearIsometryEquiv n).comp
     (continuous_inv.comp (continuous_fst (X := Matrix.orthogonalGroup (Fin n) ℝ)
       (Y := projectionGrassmannian (EuclideanSpace ℝ (Fin n)) k)))
   refine (h1.mul (h2.mul h3)).congr fun p ↦ ContinuousLinearMap.ext fun x ↦ ?_
-  change (orthToLinearIsometryEquiv p.1) (p.2.1 ((orthToLinearIsometryEquiv p.1⁻¹) x)) =
-    (orthToLinearIsometryEquiv p.1) (p.2.1 ((orthToLinearIsometryEquiv p.1).symm x))
+  change (orthToLinearIsometryEquiv p.1) (p.2.val ((orthToLinearIsometryEquiv p.1⁻¹) x)) =
+    (orthToLinearIsometryEquiv p.1) (p.2.val ((orthToLinearIsometryEquiv p.1).symm x))
   rw [map_inv, LinearIsometryEquiv.coe_inv]
 
 /-- Continuity of `P ↦ orthConjProj Q P` for fixed `Q ∈ O(n)`. -/
@@ -386,13 +387,13 @@ theorem coe_stdCoordProj (n k : ℕ) (hk : k ≤ n) :
 /-- The range of `stdCoordProj n k hk` is `stdCoordSubspace n k hk`. -/
 @[simp]
 theorem range_stdCoordProj (n k : ℕ) (hk : k ≤ n) :
-    LinearMap.range (stdCoordProj n k hk).1.toLinearMap = stdCoordSubspace n k hk :=
+    LinearMap.range (stdCoordProj n k hk).val.toLinearMap = stdCoordSubspace n k hk :=
   Submodule.range_starProjection (stdCoordSubspace n k hk)
 
 /-- Coordinatewise formula for `stdCoordProj n k hk`: keeps indices `i < k` and zeroes `k ≤ i`. -/
 theorem stdCoordProj_apply_ofLp (n k : ℕ) (hk : k ≤ n)
     (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) :
-    ((stdCoordProj n k hk).1 x).ofLp i = if i.val < k then x.ofLp i else 0 := by
+    ((stdCoordProj n k hk).val x).ofLp i = if i.val < k then x.ofLp i else 0 := by
   let y : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 fun j : Fin n ↦
     if j.val < k then x.ofLp j else 0
   have hy_mem : y ∈ stdCoordSubspace n k hk := by
@@ -443,15 +444,16 @@ private lemma orthonormalBasis_split {n k : ℕ} (hk : k ≤ n)
     · rcases x with i | j; exacts [bW.orthonormal.1 i, bO.orthonormal.1 j]
     · rcases x with i₁ | j₁ <;> rcases y with i₂ | j₂
       · exact bW.orthonormal.2 fun h ↦ hne (congrArg Sum.inl h)
-      · exact (Submodule.mem_orthogonal W _).mp (bO j₂).2 (bW i₁) (bW i₁).2
-      · rw [real_inner_comm]; exact (Submodule.mem_orthogonal W _).mp (bO j₁).2 (bW i₂) (bW i₂).2
+      · exact (Submodule.mem_orthogonal W _).mp (bO j₂).property (bW i₁) (bW i₁).property
+      · rw [real_inner_comm]; exact (Submodule.mem_orthogonal W _).mp (bO j₁).property (bW i₂)
+          (bW i₂).property
       · exact bO.orthonormal.2 fun h ↦ hne (congrArg Sum.inr h)
   have hspan_top : ⊤ ≤ Submodule.span ℝ (Set.range v) := by
     refine (Submodule.eq_top_of_finrank_eq ?_).ge
     rw [finrank_span_eq_card hv.linearIndependent, Fintype.card_sum, Fintype.card_fin,
       Fintype.card_fin, finrank_euclideanSpace_fin]; omega
   refine ⟨OrthonormalBasis.mk hv hspan_top, fun i ↦ ?_⟩
-  rw [OrthonormalBasis.coe_mk]; exact (bW i).2
+  rw [OrthonormalBasis.coe_mk]; exact (bW i).property
 
 /-- **Transitivity of $O(n)$ on the projection Grassmannian**: for any two rank-`k` orthogonal
 projections `P₁, P₂`, there exists `Q ∈ Matrix.orthogonalGroup (Fin n) ℝ` such that
@@ -460,11 +462,11 @@ theorem exists_orthConjProj_eq {n k : ℕ}
     (P₁ P₂ : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) k) :
     ∃ Q : Matrix.orthogonalGroup (Fin n) ℝ, orthConjProj Q P₁ = P₂ := by
   have hk : k ≤ n := by
-    simpa [finrank_euclideanSpace_fin] using le_finrank_of_mem_projectionGrassmannian P₁.2
-  let W₁ := LinearMap.range P₁.1.toLinearMap
-  let W₂ := LinearMap.range P₂.1.toLinearMap
-  have hW₁ : Module.finrank ℝ W₁ = k := finrank_range_of_mem_projectionGrassmannian P₁.2
-  have hW₂ : Module.finrank ℝ W₂ = k := finrank_range_of_mem_projectionGrassmannian P₂.2
+    simpa [finrank_euclideanSpace_fin] using le_finrank_of_mem_projectionGrassmannian P₁.property
+  let W₁ := LinearMap.range P₁.val.toLinearMap
+  let W₂ := LinearMap.range P₂.val.toLinearMap
+  have hW₁ : Module.finrank ℝ W₁ = k := finrank_range_of_mem_projectionGrassmannian P₁.property
+  have hW₂ : Module.finrank ℝ W₂ = k := finrank_range_of_mem_projectionGrassmannian P₂.property
   obtain ⟨B₁, hB₁⟩ := orthonormalBasis_split hk W₁ hW₁
   obtain ⟨B₂, hB₂⟩ := orthonormalBasis_split hk W₂ hW₂
   let U := B₁.equiv B₂ (Equiv.refl _)
@@ -482,11 +484,12 @@ theorem exists_orthConjProj_eq {n k : ℕ}
     rw [← hspan W₁ hW₁ B₁ hB₁, ← hspan W₂ hW₂ B₂ hB₂, Submodule.map_span, ← Set.range_comp]
     rw [show (⇑U.toLinearMap ∘ fun i : Fin k ↦ B₁ (Sum.inl i)) =
       fun i : Fin k ↦ B₂ (Sum.inl i) from funext fun i ↦ by simp [U]]
-  have hrange : LinearMap.range (orthConjProj Q P₁).1.toLinearMap = W₂ := by
+  have hrange : LinearMap.range (orthConjProj Q P₁).val.toLinearMap = W₂ := by
     rw [range_orthConjProj, hQ]; exact hmap
   refine ⟨Q, Subtype.ext ?_⟩
-  rw [← starProjection_range_eq_self_of_mem_projectionGrassmannian (orthConjProj Q P₁).2,
-    starProjection_congr hrange, starProjection_range_eq_self_of_mem_projectionGrassmannian P₂.2]
+  rw [← starProjection_range_eq_self_of_mem_projectionGrassmannian (orthConjProj Q P₁).property,
+    starProjection_congr hrange, starProjection_range_eq_self_of_mem_projectionGrassmannian
+        P₂.property]
 
 end OrthAction
 
@@ -571,22 +574,22 @@ theorem eq_grassmannianMeasure_of_orthInvariant (n k : ℕ) (hk : k ≤ n)
 def orthComplProjEquiv (n k : ℕ) (hk : k ≤ n) :
     projectionGrassmannian (EuclideanSpace ℝ (Fin n)) k ≃ₜ
       projectionGrassmannian (EuclideanSpace ℝ (Fin n)) (n - k) where
-  toFun P := ⟨P.1.orthCompl, by
-    simpa [finrank_euclideanSpace_fin] using orthCompl_mem_projectionGrassmannian P.2⟩
-  invFun P := ⟨P.1.orthCompl, by
+  toFun P := ⟨P.val.orthCompl, by
+    simpa [finrank_euclideanSpace_fin] using orthCompl_mem_projectionGrassmannian P.property⟩
+  invFun P := ⟨P.val.orthCompl, by
     simpa [finrank_euclideanSpace_fin, Nat.sub_sub_self hk] using
-      orthCompl_mem_projectionGrassmannian P.2⟩
-  left_inv P := Subtype.ext P.1.orthCompl_orthCompl
-  right_inv P := Subtype.ext P.1.orthCompl_orthCompl
-  continuous_toFun := continuous_induced_rng.2 (continuous_const.sub continuous_subtype_val)
-  continuous_invFun := continuous_induced_rng.2 (continuous_const.sub continuous_subtype_val)
+      orthCompl_mem_projectionGrassmannian P.property⟩
+  left_inv P := Subtype.ext P.val.orthCompl_orthCompl
+  right_inv P := Subtype.ext P.val.orthCompl_orthCompl
+  continuous_toFun := continuous_induced_rng.2 (continuous_const.sub continuous_subtypeVal)
+  continuous_invFun := continuous_induced_rng.2 (continuous_const.sub continuous_subtypeVal)
 
 /-- Underlying operator of `orthComplProjEquiv n k hk P`. -/
 @[simp, grind =]
 theorem coe_orthComplProjEquiv (n k : ℕ) (hk : k ≤ n)
     (P : projectionGrassmannian (EuclideanSpace ℝ (Fin n)) k) :
     (orthComplProjEquiv n k hk P : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)) =
-      P.1.orthCompl := rfl
+      P.val.orthCompl := rfl
 
 /-- $O(n)$-equivariance of orthogonal complementation on the projection Grassmannian. -/
 theorem orthComplProjEquiv_orthConjProj (n k : ℕ) (hk : k ≤ n)
@@ -595,9 +598,9 @@ theorem orthComplProjEquiv_orthConjProj (n k : ℕ) (hk : k ≤ n)
     orthComplProjEquiv n k hk (orthConjProj Q P) =
       orthConjProj Q (orthComplProjEquiv n k hk P) := by
   apply Subtype.ext; refine ContinuousLinearMap.ext fun x ↦ ?_
-  change x - orthToLinearIsometryEquiv Q (P.1 ((orthToLinearIsometryEquiv Q).symm x)) =
+  change x - orthToLinearIsometryEquiv Q (P.val ((orthToLinearIsometryEquiv Q).symm x)) =
     orthToLinearIsometryEquiv Q
-      ((orthToLinearIsometryEquiv Q).symm x - P.1 ((orthToLinearIsometryEquiv Q).symm x))
+      ((orthToLinearIsometryEquiv Q).symm x - P.val ((orthToLinearIsometryEquiv Q).symm x))
   rw [map_sub, LinearIsometryEquiv.apply_symm_apply]
 
 /-- Orthogonal complementation `orthComplProjEquiv n k hk` preserves the canonical Grassmannian
@@ -733,7 +736,7 @@ theorem measurePreserving_mul_stdGaussianMatrixMeasure (n k : ℕ)
       (0 : Matrix (Fin n) (Fin k) ℝ) Matrix.PosSemidef.one Matrix.PosSemidef.one
       (Q : Matrix (Fin n) (Fin n) ℝ) (1 : Matrix (Fin k) (Fin k) ℝ) 0
     have hQQ : (Q : Matrix (Fin n) (Fin n) ℝ) * (Q : Matrix (Fin n) (Fin n) ℝ)ᵀ = 1 :=
-      (Matrix.mem_orthogonalGroup_iff _ _).1 Q.2
+      (Matrix.mem_orthogonalGroup_iff _ _).1 Q.property
     simpa [hQQ] using hmap
 
 /-- For `k ≤ n`, `stdGaussianMatrixMeasure n k`-almost every matrix `G` has nonzero leading
@@ -767,7 +770,7 @@ private lemma finrank_range_mulVecLin_eq_rank {n k : ℕ} (G : Matrix (Fin n) (F
     Module.finrank ℝ
       (LinearMap.range ((EuclideanSpace.equiv (Fin n) ℝ).symm.toLinearMap ∘ₗ G.mulVecLin)) =
       G.rank := by
-  rw [LinearMap.range_comp, LinearEquiv.finrank_map_eq]; rfl
+  rw [LinearMap.range_comp, LinearEquiv.finrank_map_eq, Matrix.finrank_range_mulVecLin]
 
 /-- For `k ≤ n`, `stdGaussianMatrixMeasure n k`-almost every matrix `G` has column-span dimension
 equal to `k`. -/
@@ -822,7 +825,8 @@ private lemma rank_eq_iff_det_transpose_mul_ne_zero {n k : ℕ} (G : Matrix (Fin
       rw [← LinearMap.ker_eq_bot, ← Submodule.finrank_eq_zero]
       have hrn := LinearMap.finrank_range_add_finrank_ker G.mulVecLin
       have hcard : Module.finrank ℝ (Fin k → ℝ) = k := by simp
-      have hrg : Module.finrank ℝ (LinearMap.range G.mulVecLin) = k := hrank
+      have hrg : Module.finrank ℝ (LinearMap.range G.mulVecLin) = k :=
+        (Matrix.finrank_range_mulVecLin G).trans hrank
       omega
     have hGtinj : Function.Injective (Gᵀ * G).mulVec := by
       change Function.Injective (Gᵀ * G).mulVecLin
@@ -897,7 +901,7 @@ theorem measurable_rangeProjOrStd (n k : ℕ) (hk : k ≤ n) :
   have hval : (fun G ↦ (rangeProjOrStd n k hk G :
       EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))) =
       fun G ↦ if G ∈ S then Matrix.toEuclideanCLM (𝕜 := ℝ) (G * (Gᵀ * G)⁻¹ * Gᵀ)
-        else (stdCoordProj n k hk).1 := by
+        else (stdCoordProj n k hk).val := by
     funext G
     by_cases h : G ∈ S
     · have hrank : Module.finrank ℝ
@@ -941,7 +945,7 @@ theorem rangeProjOrStd_mul_of_finrank_eq {n k : ℕ} (hk : k ≤ n)
       (LinearMap.range ((EuclideanSpace.equiv (Fin n) ℝ).symm.toLinearMap ∘ₗ
         ((Q : Matrix (Fin n) (Fin n) ℝ) * G).mulVecLin)) = k := by
     rw [hrange, LinearEquiv.finrank_map_eq, hG]
-  have hrange2 : LinearMap.range (orthConjProj Q (rangeProjOrStd n k hk G)).1.toLinearMap =
+  have hrange2 : LinearMap.range (orthConjProj Q (rangeProjOrStd n k hk G)).val.toLinearMap =
       LinearMap.range ((EuclideanSpace.equiv (Fin n) ℝ).symm.toLinearMap ∘ₗ
         ((Q : Matrix (Fin n) (Fin n) ℝ) * G).mulVecLin) := by
     rw [range_orthConjProj, coe_rangeProjOrStd_of_finrank_eq hk hG, Submodule.range_starProjection,
@@ -949,7 +953,7 @@ theorem rangeProjOrStd_mul_of_finrank_eq {n k : ℕ} (hk : k ≤ n)
   apply Subtype.ext
   rw [coe_rangeProjOrStd_of_finrank_eq hk hQG,
     ← starProjection_range_eq_self_of_mem_projectionGrassmannian
-      (orthConjProj Q (rangeProjOrStd n k hk G)).2,
+      (orthConjProj Q (rangeProjOrStd n k hk G)).property,
     starProjection_congr hrange2]
 
 /-- **Gaussian column-span pushforward theorem**: for `k ≤ n`, the orthogonal projection onto the
@@ -1027,7 +1031,7 @@ theorem orthComplProjEquiv_planarVerticalProj :
       orthComplProjEquiv 2 1 (by decide) (stdCoordProj 2 1 (by decide)) :=
     Subtype.ext orthComplProjEquiv_stdCoordProj_two_one.symm
   rw [hP]
-  exact Subtype.ext (stdCoordProj 2 1 (by decide)).1.orthCompl_orthCompl
+  exact Subtype.ext (stdCoordProj 2 1 (by decide)).val.orthCompl_orthCompl
 
 /-- Non-triviality witness: `projectionGrassmannian (EuclideanSpace ℝ (Fin 2)) 1` contains two
 distinct projections (horizontal and vertical lines). -/
@@ -1037,9 +1041,9 @@ theorem nontrivial_projectionGrassmannian_fin_two_one :
     orthComplProjEquiv 2 1 (by decide) (stdCoordProj 2 1 (by decide)), ?_⟩⟩
   intro heq
   have hv := congrArg (fun P : projectionGrassmannian (EuclideanSpace ℝ (Fin 2)) 1 ↦
-    (P.1 (EuclideanSpace.single 0 (1 : ℝ))).ofLp 0) heq
+    (P.val (EuclideanSpace.single 0 (1 : ℝ))).ofLp 0) heq
   rw [stdCoordProj_apply_ofLp] at hv
-  have hvert : ((orthComplProjEquiv 2 1 (by decide) (stdCoordProj 2 1 (by decide))).1
+  have hvert : ((orthComplProjEquiv 2 1 (by decide) (stdCoordProj 2 1 (by decide))).val
       (EuclideanSpace.single 0 (1 : ℝ))).ofLp 0 = 0 := by
     rw [coe_orthComplProjEquiv, ContinuousLinearMap.orthCompl_apply, WithLp.ofLp_sub,
       Pi.sub_apply, stdCoordProj_apply_ofLp]; simp

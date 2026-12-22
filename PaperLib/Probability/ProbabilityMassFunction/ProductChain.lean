@@ -297,7 +297,7 @@ theorem distProb_coord_and_inv_piWeight {ι S : Type*} [Fintype ι] [DecidableEq
     simp [distProb_def]
   obtain ⟨s₀⟩ := hS_ne
   have hprod_split : ∀ (s : S) (r : {k : ι // k ≠ i} → S),
-      piWeight w (e (s, r)) = w i s * ∏ k : {k : ι // k ≠ i}, w k.1 (r k) := by
+      piWeight w (e (s, r)) = w i s * ∏ k : {k : ι // k ≠ i}, w k.val (r k) := by
     intro s r
     rw [piWeight_def]
     have hsplit : (∏ k : ι, w k (e (s, r) k)) =
@@ -308,17 +308,17 @@ theorem distProb_coord_and_inv_piWeight {ι S : Type*} [Fintype ι] [DecidableEq
     rw [hi_eq]
     congr 1
     let emb : {k : ι // k ≠ i} ≃ {k : ι // k ∈ Finset.univ.erase i} :=
-      { toFun := fun k ↦ ⟨k.1, Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ k.1⟩⟩
-        invFun := fun k ↦ ⟨k.1, (Finset.mem_erase.mp k.2).1⟩
+      { toFun := fun k ↦ ⟨k.val, Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ k.val⟩⟩
+        invFun := fun k ↦ ⟨k.val, (Finset.mem_erase.mp k.property).1⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [← Finset.prod_coe_sort (Finset.univ.erase i)]
     refine Fintype.prod_equiv emb.symm _ _ fun k ↦ ?_
-    have hk_ne : k.1 ≠ i := (Finset.mem_erase.mp k.2).1
+    have hk_ne : k.val ≠ i := (Finset.mem_erase.mp k.property).1
     simp [e, emb, hk_ne]
   have hlhs : distProb (piWeight w) (fun ω ↦ A (ω i) ∧ Q ω) =
       distProb (w i) A * ∑ r : {k : ι // k ≠ i} → S,
-        if Q (e (s₀, r)) then ∏ k : {k : ι // k ≠ i}, w k.1 (r k) else 0 := by
+        if Q (e (s₀, r)) then ∏ k : {k : ι // k ≠ i}, w k.val (r k) else 0 := by
     rw [distProb_def, ← Equiv.sum_comp e, Fintype.sum_prod_type, distProb_def, Finset.sum_mul]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     rw [Finset.mul_sum]
@@ -329,12 +329,12 @@ theorem distProb_coord_and_inv_piWeight {ι S : Type*} [Fintype ι] [DecidableEq
     by_cases hA : A s <;> by_cases hQ : Q (e (s₀, r)) <;> simp [hA, hQ, hQr]
   have hrhs : distProb (piWeight w) Q =
       ∑ r : {k : ι // k ≠ i} → S,
-        if Q (e (s₀, r)) then ∏ k : {k : ι // k ≠ i}, w k.1 (r k) else 0 := by
+        if Q (e (s₀, r)) then ∏ k : {k : ι // k ≠ i}, w k.val (r k) else 0 := by
     rw [distProb_def, ← Equiv.sum_comp e, Fintype.sum_prod_type]
     calc (∑ s : S, ∑ r : {k : ι // k ≠ i} → S,
             if Q (e (s, r)) then piWeight w (e (s, r)) else 0)
         = ∑ s : S, w i s * ∑ r : {k : ι // k ≠ i} → S,
-            if Q (e (s₀, r)) then ∏ k : {k : ι // k ≠ i}, w k.1 (r k) else 0 := by
+            if Q (e (s₀, r)) then ∏ k : {k : ι // k ≠ i}, w k.val (r k) else 0 := by
           refine Finset.sum_congr rfl fun s _ ↦ ?_
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun r _ ↦ ?_
@@ -342,7 +342,7 @@ theorem distProb_coord_and_inv_piWeight {ι S : Type*} [Fintype ι] [DecidableEq
           have hQr := hQ_indep r s s₀
           by_cases hQ : Q (e (s₀, r)) <;> simp [hQ, hQr]
       _ = ∑ r : {k : ι // k ≠ i} → S,
-            if Q (e (s₀, r)) then ∏ k : {k : ι // k ≠ i}, w k.1 (r k) else 0 := by
+            if Q (e (s₀, r)) then ∏ k : {k : ι // k ≠ i}, w k.val (r k) else 0 := by
           rw [← Finset.sum_mul, (hw i).sum_eq_one, one_mul]
   rw [hlhs, hrhs]
 
@@ -503,7 +503,7 @@ theorem IsProbDist.le_distProb_exists_mem_of_piWeight {ι S : Type*} [Fintype ι
   · subst hJ
     simp only [Finset.card_empty, Nat.cast_zero, mul_zero, zero_div]
     exact IsProbDist.distProb_nonneg (isProbDist_piWeight hw) _
-  have hJ_pos : 1 ≤ #J := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hJ)
+  have hJ_pos : 1 ≤ #J := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hJ)
   have hJ_real : (1 : ℝ) ≤ (#J : ℝ) := by exact_mod_cast hJ_pos
   have hp1 : p ≤ 1 := by nlinarith
   have hcompl : distProb (piWeight w) (fun ω ↦ ∃ i ∈ J, A i (ω i)) =
@@ -986,15 +986,15 @@ step retention `p`: state `0` has weight `1 - q`, state `r` (`1 ≤ r ≤ T`) ha
 correspondence `m < r.1` (`0 ≤ m ≤ T`), an outcome `r : Fin (T + 2)` encodes membership in a
 nested sequence of subsets `A₀ ⊇ A₁ ⊇ ⋯ ⊇ A_T`. -/
 @[expose] noncomputable def nestedChainWeight (T : ℕ) (q p : ℝ) (r : Fin (T + 2)) : ℝ :=
-  if r.1 = 0 then 1 - q
-  else if r.1 ≤ T then q * p ^ (r.1 - 1) * (1 - p)
+  if r.val = 0 then 1 - q
+  else if r.val ≤ T then q * p ^ (r.val - 1) * (1 - p)
   else q * p ^ T
 
 /-- Definitional expansion of `PaperLib.ProbabilityTheory.nestedChainWeight`. -/
 theorem nestedChainWeight_def (T : ℕ) (q p : ℝ) (r : Fin (T + 2)) :
     nestedChainWeight T q p r =
-      if r.1 = 0 then 1 - q
-      else if r.1 ≤ T then q * p ^ (r.1 - 1) * (1 - p)
+      if r.val = 0 then 1 - q
+      else if r.val ≤ T then q * p ^ (r.val - 1) * (1 - p)
       else q * p ^ T := rfl
 
 /-- Evaluation of `PaperLib.ProbabilityTheory.nestedChainWeight` at state `0`. -/
@@ -1005,21 +1005,21 @@ theorem nestedChainWeight_zero (T : ℕ) (q p : ℝ) :
 /-- Exact tail probability `distProb (nestedChainWeight T q p) (fun r ↦ m < r.1) = q * p ^ m`
 for all `m ≤ T`. -/
 theorem distProb_nestedChainWeight_gt (T : ℕ) (q p : ℝ) {m : ℕ} (hm : m ≤ T) :
-    distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ m < r.1) = q * p ^ m := by
+    distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ m < r.val) = q * p ^ m := by
   have hind : ∀ k ≤ T,
-      distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ T - k < r.1) =
+      distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ T - k < r.val) =
         q * p ^ (T - k) := by
     intro k hk
     induction k with
     | zero =>
       let top : Fin (T + 2) := ⟨T + 1, by omega⟩
       rw [Nat.sub_zero, distProb_def, Finset.sum_eq_single top]
-      · have hgt : T < top.1 := by dsimp [top]; omega
-        have hn0 : top.1 ≠ 0 := by dsimp [top]; omega
-        have hnle : ¬ top.1 ≤ T := by dsimp [top]; omega
+      · have hgt : T < top.val := by dsimp [top]; omega
+        have hn0 : top.val ≠ 0 := by dsimp [top]; omega
+        have hnle : ¬ top.val ≤ T := by dsimp [top]; omega
         rw [ite_eq_left hgt, nestedChainWeight_def, ite_eq_right hn0, ite_eq_right hnle]
       · intro r _ hr
-        have hnot : ¬ T < r.1 := fun hlt ↦ hr (Fin.ext (by dsimp [top]; omega))
+        have hnot : ¬ T < r.val := fun hlt ↦ hr (Fin.ext (by dsimp [top]; omega))
         exact ite_eq_right hnot
       · intro htop
         exact absurd (Finset.mem_univ top) htop
@@ -1029,29 +1029,29 @@ theorem distProb_nestedChainWeight_gt (T : ℕ) (q p : ℝ) {m : ℕ} (hm : m �
       have hsub_succ : T - k = (T - (k + 1)) + 1 := by omega
       let mid : Fin (T + 2) := ⟨T - k, by omega⟩
       have hsplit_sum :
-          distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ T - (k + 1) < r.1) =
+          distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ T - (k + 1) < r.val) =
             (∑ r : Fin (T + 2), if r = mid then nestedChainWeight T q p mid else 0) +
-              distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ T - k < r.1) := by
+              distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ T - k < r.val) := by
         rw [distProb_def, distProb_def, ← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun r _ ↦ ?_
         by_cases hrmid : r = mid
         · subst hrmid
-          have h1 : T - (k + 1) < mid.1 := by dsimp [mid]; omega
-          have h2 : ¬ T - k < mid.1 := by dsimp [mid]; omega
+          have h1 : T - (k + 1) < mid.val := by dsimp [mid]; omega
+          have h2 : ¬ T - k < mid.val := by dsimp [mid]; omega
           rw [ite_eq_left h1, ite_eq_left rfl, ite_eq_right h2, add_zero]
-        · have hval_ne : r.1 ≠ T - k := fun heq ↦ hrmid (Fin.ext heq)
+        · have hval_ne : r.val ≠ T - k := fun heq ↦ hrmid (Fin.ext heq)
           rw [ite_eq_right hrmid, zero_add]
-          by_cases hgt : T - k < r.1
-          · have hgt' : T - (k + 1) < r.1 := by omega
+          by_cases hgt : T - k < r.val
+          · have hgt' : T - (k + 1) < r.val := by omega
             rw [ite_eq_left hgt', ite_eq_left hgt]
-          · have hnot' : ¬ T - (k + 1) < r.1 := by omega
+          · have hnot' : ¬ T - (k + 1) < r.val := by omega
             rw [ite_eq_right hnot', ite_eq_right hgt]
       rw [hsplit_sum, Finset.sum_ite_eq' Finset.univ mid]
       simp only [Finset.mem_univ, ↓reduceIte]
       rw [ihk]
-      have hmid_ne0 : mid.1 ≠ 0 := by dsimp [mid]; omega
-      have hmid_leT : mid.1 ≤ T := by dsimp [mid]; omega
-      have hmid_sub : mid.1 - 1 = T - (k + 1) := by dsimp [mid]; omega
+      have hmid_ne0 : mid.val ≠ 0 := by dsimp [mid]; omega
+      have hmid_leT : mid.val ≤ T := by dsimp [mid]; omega
+      have hmid_sub : mid.val - 1 = T - (k + 1) := by dsimp [mid]; omega
       have hmid_val : nestedChainWeight T q p mid = q * p ^ (T - (k + 1)) * (1 - p) := by
         rw [nestedChainWeight_def, ite_eq_right hmid_ne0, ite_eq_left hmid_leT, hmid_sub]
       rw [hmid_val, hsub_succ, pow_succ]
@@ -1065,19 +1065,19 @@ private lemma sum_nestedChainWeight (T : ℕ) (q p : ℝ) :
   let z : Fin (T + 2) := ⟨0, by omega⟩
   have hsum_split :
       ∑ r : Fin (T + 2), nestedChainWeight T q p r =
-        (1 - q) + distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ 0 < r.1) := by
+        (1 - q) + distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ 0 < r.val) := by
     rw [distProb_def, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ z)]
     have hz_val : nestedChainWeight T q p z = 1 - q := by
-      have hz0 : z.1 = 0 := rfl
+      have hz0 : z.val = 0 := rfl
       rw [nestedChainWeight_def, ite_eq_left hz0]
     rw [hz_val]
     congr 1
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ z)]
-    rw [ite_eq_right (by dsimp [z]; omega : ¬ 0 < z.1), zero_add]
+    rw [ite_eq_right (by dsimp [z]; omega : ¬ 0 < z.val), zero_add]
     refine Finset.sum_congr rfl fun r hr ↦ ?_
     have hrz : r ≠ z := (Finset.mem_erase.mp hr).1
-    have hpos : 0 < r.1 := by
-      have : r.1 ≠ 0 := fun h0 ↦ hrz (Fin.ext h0)
+    have hpos : 0 < r.val := by
+      have : r.val ≠ 0 := fun h0 ↦ hrz (Fin.ext h0)
       omega
     exact (ite_eq_left hpos).symm
   rw [hsum_split, distProb_nestedChainWeight_gt T q p (Nat.zero_le T)]
@@ -1099,13 +1099,13 @@ theorem isProbDist_nestedChainWeight {T : ℕ} {q p : ℝ} (hq0 : 0 ≤ q) (hq1 
 /-- Exact complementary tail probability
 `distProb (nestedChainWeight T q p) (fun r ↦ ¬ m < r.1) = 1 - q * p ^ m` for all `m ≤ T`. -/
 theorem distProb_nestedChainWeight_not_gt (T : ℕ) (q p : ℝ) {m : ℕ} (hm : m ≤ T) :
-    distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ ¬ m < r.1) = 1 - q * p ^ m := by
-  have hsum : distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ ¬ m < r.1) +
-      distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ m < r.1) =
+    distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ ¬ m < r.val) = 1 - q * p ^ m := by
+  have hsum : distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ ¬ m < r.val) +
+      distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ m < r.val) =
       ∑ r : Fin (T + 2), nestedChainWeight T q p r := by
     rw [distProb_def, distProb_def, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
-    by_cases hr : m < r.1 <;> simp [hr]
+    by_cases hr : m < r.val <;> simp [hr]
   rw [sum_nestedChainWeight, distProb_nestedChainWeight_gt T q p hm] at hsum
   linarith
 
@@ -1113,24 +1113,25 @@ theorem distProb_nestedChainWeight_not_gt (T : ℕ) (q p : ℝ) {m : ℕ} (hm : 
 `distProb (nestedChainWeight T q p) (fun r ↦ decide (m < r.1) = b)` for all `m ≤ T` and
 `b : Bool`. -/
 theorem distProb_nestedChainWeight_decide (T : ℕ) (q p : ℝ) {m : ℕ} (hm : m ≤ T) (b : Bool) :
-    distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ decide (m < r.1) = b) =
+    distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ decide (m < r.val) = b) =
       if b then q * p ^ m else 1 - q * p ^ m := by
   cases b with
   | true =>
-    have heq : distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ decide (m < r.1) = true) =
-        distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ m < r.1) := by
+    have heq : distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ decide (m < r.val) =
+        true) =
+        distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ m < r.val) := by
       simp only [distProb_def]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
-      by_cases hr : m < r.1 <;> simp [hr]
+      by_cases hr : m < r.val <;> simp [hr]
     rw [heq, distProb_nestedChainWeight_gt T q p hm]
     rfl
   | false =>
     have heq : distProb (nestedChainWeight T q p)
-          (fun r : Fin (T + 2) ↦ decide (m < r.1) = false) =
-        distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ ¬ m < r.1) := by
+          (fun r : Fin (T + 2) ↦ decide (m < r.val) = false) =
+        distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ ¬ m < r.val) := by
       simp only [distProb_def]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
-      by_cases hr : m < r.1 <;> simp [hr]
+      by_cases hr : m < r.val <;> simp [hr]
     rw [heq, distProb_nestedChainWeight_not_gt T q p hm]
     rfl
 
@@ -1139,14 +1140,14 @@ theorem distProb_nestedChainWeight_decide (T : ℕ) (q p : ℝ) {m : ℕ} (hm : 
 for all `i ≤ j ≤ T`. -/
 theorem distProb_nestedChainWeight_gt_and_not_gt (T : ℕ) (q p : ℝ) {i j : ℕ}
     (hij : i ≤ j) (hjT : j ≤ T) :
-    distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ i < r.1 ∧ ¬ j < r.1) =
+    distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ i < r.val ∧ ¬ j < r.val) =
       q * (p ^ i - p ^ j) := by
-  have hdiff : distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ i < r.1 ∧ ¬ j < r.1) +
-      distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ j < r.1) =
-      distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ i < r.1) := by
+  have hdiff : distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ i < r.val ∧ ¬ j < r.val) +
+      distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ j < r.val) =
+      distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ i < r.val) := by
     rw [distProb_def, distProb_def, distProb_def, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
-    by_cases hi : i < r.1 <;> by_cases hj : j < r.1
+    by_cases hi : i < r.val <;> by_cases hj : j < r.val
     · simp [hi, hj]
     · simp [hi, hj]
     · omega
@@ -1161,46 +1162,46 @@ for all `i ≤ j ≤ T` and `b₁ b₂ : Bool`. -/
 theorem distProb_nestedChainWeight_pair (T : ℕ) (q p : ℝ) {i j : ℕ} (hij : i ≤ j) (hjT : j ≤ T)
     (b₁ b₂ : Bool) :
     distProb (nestedChainWeight T q p)
-        (fun r : Fin (T + 2) ↦ decide (i < r.1) = b₁ ∧ decide (j < r.1) = b₂) =
+        (fun r : Fin (T + 2) ↦ decide (i < r.val) = b₁ ∧ decide (j < r.val) = b₂) =
       if b₁ then (if b₂ then q * p ^ j else q * (p ^ i - p ^ j))
       else if b₂ then 0 else 1 - q * p ^ i := by
   cases b₁ <;> cases b₂
   · have heq : distProb (nestedChainWeight T q p)
-          (fun r : Fin (T + 2) ↦ decide (i < r.1) = false ∧ decide (j < r.1) = false) =
-        distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ ¬ i < r.1) := by
+          (fun r : Fin (T + 2) ↦ decide (i < r.val) = false ∧ decide (j < r.val) = false) =
+        distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ ¬ i < r.val) := by
       simp only [distProb_def]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
-      by_cases hi : i < r.1
+      by_cases hi : i < r.val
       · simp [hi]
-      · have hj : ¬ j < r.1 := by omega
+      · have hj : ¬ j < r.val := by omega
         simp [hi, hj]
     rw [heq, distProb_nestedChainWeight_not_gt T q p (hij.trans hjT)]
     rfl
   · have heq : distProb (nestedChainWeight T q p)
-          (fun r : Fin (T + 2) ↦ decide (i < r.1) = false ∧ decide (j < r.1) = true) = 0 := by
+          (fun r : Fin (T + 2) ↦ decide (i < r.val) = false ∧ decide (j < r.val) = true) = 0 := by
       rw [distProb_def]
       refine Finset.sum_eq_zero fun r _ ↦ ?_
-      by_cases hi : i < r.1
+      by_cases hi : i < r.val
       · simp [hi]
-      · have hj : ¬ j < r.1 := by omega
+      · have hj : ¬ j < r.val := by omega
         simp [hi, hj]
     rw [heq]
     rfl
   · have heq : distProb (nestedChainWeight T q p)
-          (fun r : Fin (T + 2) ↦ decide (i < r.1) = true ∧ decide (j < r.1) = false) =
-        distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ i < r.1 ∧ ¬ j < r.1) := by
+          (fun r : Fin (T + 2) ↦ decide (i < r.val) = true ∧ decide (j < r.val) = false) =
+        distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ i < r.val ∧ ¬ j < r.val) := by
       simp only [distProb_def]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
-      by_cases hi : i < r.1 <;> by_cases hj : j < r.1 <;> simp [hi, hj]
+      by_cases hi : i < r.val <;> by_cases hj : j < r.val <;> simp [hi, hj]
     rw [heq, distProb_nestedChainWeight_gt_and_not_gt T q p hij hjT]
     rfl
   · have heq : distProb (nestedChainWeight T q p)
-          (fun r : Fin (T + 2) ↦ decide (i < r.1) = true ∧ decide (j < r.1) = true) =
-        distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ j < r.1) := by
+          (fun r : Fin (T + 2) ↦ decide (i < r.val) = true ∧ decide (j < r.val) = true) =
+        distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ j < r.val) := by
       simp only [distProb_def]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
-      by_cases hj : j < r.1
-      · have hi : i < r.1 := by omega
+      by_cases hj : j < r.val
+      · have hi : i < r.val := by omega
         simp [hi, hj]
       · simp [hj]
     rw [heq, distProb_nestedChainWeight_gt T q p hjT]
@@ -1211,42 +1212,43 @@ theorem distProb_nestedChainWeight_pair (T : ℕ) (q p : ℝ) {i j : ℕ} (hij :
 theorem condProb_nestedChainWeight_gt_given_decide {T : ℕ} {q p : ℝ} {i j : ℕ} (hij : i ≤ j)
     (hjT : j ≤ T) (b : Bool)
     (hpos : 0 < distProb (nestedChainWeight T q p)
-      (fun r : Fin (T + 2) ↦ decide (j < r.1) = b)) :
-    distProb (condCoordWeight (nestedChainWeight T q p) (fun r ↦ decide (j < r.1) = b))
-        (fun r ↦ i < r.1) =
+      (fun r : Fin (T + 2) ↦ decide (j < r.val) = b)) :
+    distProb (condCoordWeight (nestedChainWeight T q p) (fun r ↦ decide (j < r.val) = b))
+        (fun r ↦ i < r.val) =
       if b then 1 else q * (p ^ i - p ^ j) / (1 - q * p ^ j) := by
   cases b with
   | true =>
     have hnum_eq : distProb (condCoordWeight (nestedChainWeight T q p)
-          (fun r ↦ decide (j < r.1) = true)) (fun r ↦ i < r.1) =
-        distProb (nestedChainWeight T q p) (fun r ↦ decide (j < r.1) = true) /
-          distProb (nestedChainWeight T q p) (fun r ↦ decide (j < r.1) = true) := by
+          (fun r ↦ decide (j < r.val) = true)) (fun r ↦ i < r.val) =
+        distProb (nestedChainWeight T q p) (fun r ↦ decide (j < r.val) = true) /
+          distProb (nestedChainWeight T q p) (fun r ↦ decide (j < r.val) = true) := by
       rw [distProb_def]
       conv_rhs => arg 1; rw [distProb_def]
       rw [Finset.sum_div]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       simp only [condCoordWeight_def]
-      by_cases hj : j < r.1
-      · have hi : i < r.1 := by omega
+      by_cases hj : j < r.val
+      · have hi : i < r.val := by omega
         simp [hi, hj]
       · simp [hj]
     rw [hnum_eq, div_self hpos.ne']
     rfl
   | false =>
-    have hZ : distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ decide (j < r.1) = false) =
+    have hZ : distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ decide (j < r.val) =
+        false) =
         1 - q * p ^ j := by
       simpa only [Bool.false_eq_true, ↓reduceIte] using
         distProb_nestedChainWeight_decide T q p hjT false
     have hnum_eq : distProb (condCoordWeight (nestedChainWeight T q p)
-          (fun r ↦ decide (j < r.1) = false)) (fun r ↦ i < r.1) =
-        distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ i < r.1 ∧ ¬ j < r.1) /
-          distProb (nestedChainWeight T q p) (fun r ↦ decide (j < r.1) = false) := by
+          (fun r ↦ decide (j < r.val) = false)) (fun r ↦ i < r.val) =
+        distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ i < r.val ∧ ¬ j < r.val) /
+          distProb (nestedChainWeight T q p) (fun r ↦ decide (j < r.val) = false) := by
       rw [distProb_def]
       conv_rhs => arg 1; rw [distProb_def]
       rw [Finset.sum_div]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       simp only [condCoordWeight_def]
-      by_cases hi : i < r.1 <;> by_cases hj : j < r.1 <;> simp [hi, hj]
+      by_cases hi : i < r.val <;> by_cases hj : j < r.val <;> simp [hi, hj]
     rw [hnum_eq, distProb_nestedChainWeight_gt_and_not_gt T q p hij hjT, hZ]
     rfl
 
@@ -1255,39 +1257,39 @@ for `i < j ≤ T` whenever the conditioned event has positive probability. -/
 theorem condProb_nestedChainWeight_pred_gt_given_pair {T : ℕ} {q p : ℝ} {i j : ℕ} (hij : i < j)
     (hjT : j ≤ T) (b₂ : Bool)
     (hpos : 0 < distProb (nestedChainWeight T q p)
-      (fun r : Fin (T + 2) ↦ i < r.1 ∧ decide (j < r.1) = b₂)) :
+      (fun r : Fin (T + 2) ↦ i < r.val ∧ decide (j < r.val) = b₂)) :
     distProb (condCoordWeight (nestedChainWeight T q p)
-          (fun r ↦ i < r.1 ∧ decide (j < r.1) = b₂))
-        (fun r ↦ j - 1 < r.1) =
+          (fun r ↦ i < r.val ∧ decide (j < r.val) = b₂))
+        (fun r ↦ j - 1 < r.val) =
       if b₂ then 1 else ((1 - p) * p ^ (j - i - 1)) / (1 - p ^ (j - i)) := by
   cases b₂ with
   | true =>
     have hnum_eq : distProb (condCoordWeight (nestedChainWeight T q p)
-          (fun r ↦ i < r.1 ∧ decide (j < r.1) = true)) (fun r ↦ j - 1 < r.1) =
-        distProb (nestedChainWeight T q p) (fun r ↦ i < r.1 ∧ decide (j < r.1) = true) /
-          distProb (nestedChainWeight T q p) (fun r ↦ i < r.1 ∧ decide (j < r.1) = true) := by
+          (fun r ↦ i < r.val ∧ decide (j < r.val) = true)) (fun r ↦ j - 1 < r.val) =
+        distProb (nestedChainWeight T q p) (fun r ↦ i < r.val ∧ decide (j < r.val) = true) /
+          distProb (nestedChainWeight T q p) (fun r ↦ i < r.val ∧ decide (j < r.val) = true) := by
       rw [distProb_def]
       conv_rhs => arg 1; rw [distProb_def]
       rw [Finset.sum_div]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       simp only [condCoordWeight_def]
-      by_cases hj : j < r.1
-      · have hjm1 : j - 1 < r.1 := by omega
-        have hi : i < r.1 := by omega
+      by_cases hj : j < r.val
+      · have hjm1 : j - 1 < r.val := by omega
+        have hi : i < r.val := by omega
         simp [hjm1, hi, hj]
       · simp [hj]
     rw [hnum_eq, div_self hpos.ne']
     rfl
   | false =>
     have hZ_eq : distProb (nestedChainWeight T q p)
-          (fun r : Fin (T + 2) ↦ i < r.1 ∧ decide (j < r.1) = false) =
+          (fun r : Fin (T + 2) ↦ i < r.val ∧ decide (j < r.val) = false) =
         q * (p ^ i - p ^ j) := by
       have heq : distProb (nestedChainWeight T q p)
-            (fun r : Fin (T + 2) ↦ i < r.1 ∧ decide (j < r.1) = false) =
-          distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ i < r.1 ∧ ¬ j < r.1) := by
+            (fun r : Fin (T + 2) ↦ i < r.val ∧ decide (j < r.val) = false) =
+          distProb (nestedChainWeight T q p) (fun r : Fin (T + 2) ↦ i < r.val ∧ ¬ j < r.val) := by
         simp only [distProb_def]
         refine Finset.sum_congr rfl fun r _ ↦ ?_
-        by_cases hi : i < r.1 <;> by_cases hj : j < r.1 <;> simp [hi, hj]
+        by_cases hi : i < r.val <;> by_cases hj : j < r.val <;> simp [hi, hj]
       rw [heq, distProb_nestedChainWeight_gt_and_not_gt T q p hij.le hjT]
     have hpow_split : p ^ j = p ^ i * p ^ (j - i) := by
       rw [← pow_add, Nat.add_sub_of_le hij.le]
@@ -1302,12 +1304,12 @@ theorem condProb_nestedChainWeight_pred_gt_given_pair {T : ℕ} {q p : ℝ} {i j
     have h1mp_ne : 1 - p ^ (j - i) ≠ 0 := fun h10 ↦ hZ_ne (by simp [h10])
     let target : Fin (T + 2) := ⟨j, by omega⟩
     rw [distProb_def, Finset.sum_eq_single target]
-    · have h1 : j - 1 < target.1 := by dsimp [target]; omega
-      have h2 : i < target.1 := by dsimp [target]; omega
-      have h3 : ¬ j < target.1 := by dsimp [target]; omega
-      have hj_ne0 : target.1 ≠ 0 := by dsimp [target]; omega
-      have hj_leT : target.1 ≤ T := by dsimp [target]; omega
-      have hj_sub : target.1 - 1 = j - 1 := rfl
+    · have h1 : j - 1 < target.val := by dsimp [target]; omega
+      have h2 : i < target.val := by dsimp [target]; omega
+      have h3 : ¬ j < target.val := by dsimp [target]; omega
+      have hj_ne0 : target.val ≠ 0 := by dsimp [target]; omega
+      have hj_leT : target.val ≤ T := by dsimp [target]; omega
+      have hj_sub : target.val - 1 = j - 1 := rfl
       rw [ite_eq_left h1, condCoordWeight_def,
         ite_eq_left ⟨h2, by simp [h3]⟩,
         nestedChainWeight_def, ite_eq_right hj_ne0, ite_eq_left hj_leT, hj_sub,
@@ -1320,9 +1322,9 @@ theorem condProb_nestedChainWeight_pred_gt_given_pair {T : ℕ} {q p : ℝ} {i j
       simp only [Bool.false_eq_true, ↓reduceIte]
       field_simp [hq_ne, hpi_ne, h1mp_ne]
     · intro r _ hrt
-      have hne_j : r.1 ≠ j := fun h ↦ hrt (Fin.ext h)
-      by_cases hjm1 : j - 1 < r.1
-      · have hj : j < r.1 := by omega
+      have hne_j : r.val ≠ j := fun h ↦ hrt (Fin.ext h)
+      by_cases hjm1 : j - 1 < r.val
+      · have hj : j < r.val := by omega
         rw [ite_eq_left hjm1, condCoordWeight_def,
           ite_eq_right (fun h ↦ by simp [hj] at h)]
       · exact ite_eq_right hjm1
@@ -1335,10 +1337,10 @@ probability. -/
 theorem condProb_nestedChainWeight_not_succ_given_pair {T : ℕ} {q p : ℝ} {i j : ℕ} (hij : i < j)
     (hjT : j < T) {b₁ b₂ : Bool}
     (hpos : 0 < distProb (nestedChainWeight T q p)
-      (fun r : Fin (T + 2) ↦ decide (i < r.1) = b₁ ∧ decide (j < r.1) = b₂)) :
+      (fun r : Fin (T + 2) ↦ decide (i < r.val) = b₁ ∧ decide (j < r.val) = b₂)) :
     distProb (condCoordWeight (nestedChainWeight T q p)
-          (fun r ↦ decide (i < r.1) = b₁ ∧ decide (j < r.1) = b₂))
-        (fun r ↦ ¬ (j + 1 < r.1)) =
+          (fun r ↦ decide (i < r.val) = b₁ ∧ decide (j < r.val) = b₂))
+        (fun r ↦ ¬ (j + 1 < r.val)) =
       if b₂ then 1 - p else 1 := by
   cases b₂ with
   | true =>
@@ -1349,7 +1351,7 @@ theorem condProb_nestedChainWeight_not_succ_given_pair {T : ℕ} {q p : ℝ} {i 
       linarith
     | true =>
       have hZ_eq : distProb (nestedChainWeight T q p)
-            (fun r : Fin (T + 2) ↦ decide (i < r.1) = true ∧ decide (j < r.1) = true) =
+            (fun r : Fin (T + 2) ↦ decide (i < r.val) = true ∧ decide (j < r.val) = true) =
           q * p ^ j := by
         simpa only [↓reduceIte] using
           distProb_nestedChainWeight_pair T q p hij.le hjT.le true true
@@ -1360,42 +1362,42 @@ theorem condProb_nestedChainWeight_not_succ_given_pair {T : ℕ} {q p : ℝ} {i 
       have hpj_ne : p ^ j ≠ 0 := fun hpj0 ↦ hZ_ne (by simp [hpj0])
       let target : Fin (T + 2) := ⟨j + 1, by omega⟩
       rw [distProb_def, Finset.sum_eq_single target]
-      · have h1 : ¬ j + 1 < target.1 := by dsimp [target]; omega
-        have h2 : i < target.1 := by dsimp [target]; omega
-        have h3 : j < target.1 := by dsimp [target]; omega
-        have ht_ne0 : target.1 ≠ 0 := by dsimp [target]; omega
-        have ht_leT : target.1 ≤ T := by dsimp [target]; omega
-        have ht_sub : target.1 - 1 = j := rfl
+      · have h1 : ¬ j + 1 < target.val := by dsimp [target]; omega
+        have h2 : i < target.val := by dsimp [target]; omega
+        have h3 : j < target.val := by dsimp [target]; omega
+        have ht_ne0 : target.val ≠ 0 := by dsimp [target]; omega
+        have ht_leT : target.val ≤ T := by dsimp [target]; omega
+        have ht_sub : target.val - 1 = j := rfl
         rw [ite_eq_left h1, condCoordWeight_def,
           ite_eq_left ⟨by simp [h2], by simp [h3]⟩,
           nestedChainWeight_def, ite_eq_right ht_ne0, ite_eq_left ht_leT, ht_sub, hZ_eq]
         simp only [↓reduceIte]
         field_simp [hq_ne, hpj_ne]
       · intro r _ hrt
-        have hne : r.1 ≠ j + 1 := fun h ↦ hrt (Fin.ext h)
-        by_cases hjp1 : j + 1 < r.1
+        have hne : r.val ≠ j + 1 := fun h ↦ hrt (Fin.ext h)
+        by_cases hjp1 : j + 1 < r.val
         · exact ite_eq_right (not_not.mpr hjp1)
-        · have hj : ¬ j < r.1 := by omega
+        · have hj : ¬ j < r.val := by omega
           rw [ite_eq_left hjp1, condCoordWeight_def,
             ite_eq_right (fun h ↦ by simp [hj] at h)]
       · intro hmem
         exact absurd (Finset.mem_univ target) hmem
   | false =>
     have hnum_eq : distProb (condCoordWeight (nestedChainWeight T q p)
-          (fun r ↦ decide (i < r.1) = b₁ ∧ decide (j < r.1) = false))
-        (fun r ↦ ¬ (j + 1 < r.1)) =
+          (fun r ↦ decide (i < r.val) = b₁ ∧ decide (j < r.val) = false))
+        (fun r ↦ ¬ (j + 1 < r.val)) =
         distProb (nestedChainWeight T q p)
-            (fun r ↦ decide (i < r.1) = b₁ ∧ decide (j < r.1) = false) /
+            (fun r ↦ decide (i < r.val) = b₁ ∧ decide (j < r.val) = false) /
           distProb (nestedChainWeight T q p)
-            (fun r ↦ decide (i < r.1) = b₁ ∧ decide (j < r.1) = false) := by
+            (fun r ↦ decide (i < r.val) = b₁ ∧ decide (j < r.val) = false) := by
       rw [distProb_def]
       conv_rhs => arg 1; rw [distProb_def]
       rw [Finset.sum_div]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       rw [condCoordWeight_def]
-      by_cases hcond : decide (i < r.1) = b₁ ∧ decide (j < r.1) = false
-      · have hj : ¬ j < r.1 := by simpa using hcond.2
-        have hjp1 : ¬ j + 1 < r.1 := by omega
+      by_cases hcond : decide (i < r.val) = b₁ ∧ decide (j < r.val) = false
+      · have hj : ¬ j < r.val := by simpa using hcond.2
+        have hjp1 : ¬ j + 1 < r.val := by omega
         rw [ite_eq_left hjp1, ite_eq_left hcond, ite_eq_left hcond]
       · rw [ite_eq_right hcond, ite_eq_right hcond, zero_div, ite_self]
     rw [hnum_eq, div_self hpos.ne']

@@ -38,6 +38,11 @@ positive and negative witnesses separating the wave predicates.
   `Matroid.HasWaveCondition.subset_closure_diff_of_loops`,
   `Matroid.HasWaveCondition.isBase_contractTo_of_delete_loops`, and
   `Matroid.hasWaveCondition_dual_iff`.
+
+## References
+
+* Attila Joó, *Proof of Nash-Williams' Intersection Conjecture for countable matroids*,
+  arXiv:1912.13253 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -808,7 +813,8 @@ theorem exists_not_isWave_of_subset_ground :
   refine ⟨freeOn E, loopyOn E, {a}, rfl, singleton_nonempty a, haE, ?_⟩
   rintro ⟨-, -, B, hBM, hBN⟩
   rw [freeOn_restrict haE, freeOn_isBase_iff] at hBM
-  rw [hBM] at hBN; exact absurd (loopyOn_indep_iff.1 hBN.of_contractTo) (singleton_ne_empty a)
+  rw [hBM] at hBN
+  exact absurd (loopyOn_indep_iff.1 hBN.of_contractTo) (singleton_nonempty a).ne_empty
 
 /-- Positive witness for `HasStrongWaveCondition` on a nonempty two-element ground set over any
 `[Nontrivial α]`. -/

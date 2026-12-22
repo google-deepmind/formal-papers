@@ -119,13 +119,13 @@ lemma IsSortTyped.eq_sortOf {L : MSLanguage.{u, v, w} S} {W : Type w₁}
     {L : MSLanguage.{u, v, w} S} {W : Type w₁} [L.unifySorts.Structure W]
     (hW : IsSortTyped L W) : L.MSStructure (RecoverSort L W) where
   funMap {n σ s} f a :=
-    let hex := (hW.2.2 f).2 (fun i ↦ (a i).1) (fun i ↦ (a i).2)
+    let hex := (hW.2.2 f).2 (fun i ↦ (a i).val) (fun i ↦ (a i).property)
     ⟨hex.exists.choose, by
       have hfg := hex.exists.choose_spec
-      have htyp := ((hW.2.2 f).1 (Fin.snoc (fun i ↦ (a i).1) hex.exists.choose) hfg).2
+      have htyp := ((hW.2.2 f).1 (Fin.snoc (fun i ↦ (a i).val) hex.exists.choose) hfg).2
       simpa [Fin.snoc_last] using htyp⟩
   relMap {_ _} R :=
-    { a | FirstOrder.Language.Structure.RelMap (unifiedRel R) (fun i ↦ (a i).1) }
+    { a | FirstOrder.Language.Structure.RelMap (unifiedRel R) (fun i ↦ (a i).val) }
 
 /-- Relation membership in `hW.recoverMSStructure` reduces to `unifiedRel R` in `W`. -/
 @[grind =] lemma IsSortTyped.mem_recoverMSStructure_relMap
@@ -133,7 +133,7 @@ lemma IsSortTyped.eq_sortOf {L : MSLanguage.{u, v, w} S} {W : Type w₁}
     (hW : IsSortTyped L W) {k : ℕ} {σ : Fin k → S} (R : L.Relations k σ)
     (a : ∀ i : Fin k, RecoverSort L W (σ i)) :
     a ∈ @MSStructure.relMap S L (RecoverSort L W) hW.recoverMSStructure k σ R ↔
-      FirstOrder.Language.Structure.RelMap (unifiedRel R) (fun i ↦ (a i).1) := Iff.rfl
+      FirstOrder.Language.Structure.RelMap (unifiedRel R) (fun i ↦ (a i).val) := Iff.rfl
 
 /-- Function evaluation in `hW.recoverMSStructure` is characterized by `unifiedFunGraph f` in
 `W`. -/
@@ -143,11 +143,11 @@ lemma IsSortTyped.recoverMSStructure_funMap_eq_iff
     (a : ∀ i : Fin n, RecoverSort L W (σ i)) (y : RecoverSort L W s) :
     @MSStructure.funMap S L (RecoverSort L W) hW.recoverMSStructure n σ s f a = y ↔
       FirstOrder.Language.Structure.RelMap (unifiedFunGraph f)
-        (Fin.snoc (fun i ↦ (a i).1) y.1) := by
-  let hex := (hW.2.2 f).2 (fun i ↦ (a i).1) (fun i ↦ (a i).2)
+        (Fin.snoc (fun i ↦ (a i).val) y.val) := by
+  let hex := (hW.2.2 f).2 (fun i ↦ (a i).val) (fun i ↦ (a i).property)
   have hspec : FirstOrder.Language.Structure.RelMap (unifiedFunGraph f)
-      (Fin.snoc (fun i ↦ (a i).1)
-        (@MSStructure.funMap S L (RecoverSort L W) hW.recoverMSStructure n σ s f a).1) :=
+      (Fin.snoc (fun i ↦ (a i).val)
+        (@MSStructure.funMap S L (RecoverSort L W) hW.recoverMSStructure n σ s f a).val) :=
     hex.exists.choose_spec
   refine ⟨fun heq ↦ heq ▸ hspec, fun hy ↦ Subtype.ext ?_⟩
   exact hex.unique hspec hy
@@ -200,7 +200,7 @@ noncomputable def MSStructure.recoverUnifyEquiv (L : MSLanguage.{u, v, w} S)
   let _ : L.MSStructure (RecoverSort L (Σ s, M s)) :=
     (isSortTyped_unifySorts L M).recoverMSStructure
   { toEquiv := fun s ↦
-      { toFun := fun w ↦ w.2 ▸ w.1.2
+      { toFun := fun w ↦ w.property ▸ w.val.2
         invFun := fun a ↦ ⟨⟨s, a⟩, rfl⟩
         left_inv := fun ⟨⟨r, a⟩, hr⟩ ↦ by
           have hrs : r = s := hr
@@ -210,30 +210,30 @@ noncomputable def MSStructure.recoverUnifyEquiv (L : MSLanguage.{u, v, w} S)
     map_fun' := fun {n σ s} f x ↦ by
       have hf : @MSStructure.funMap S L (RecoverSort L (Σ r, M r))
           (isSortTyped_unifySorts L M).recoverMSStructure n σ s f x =
-          ⟨⟨s, MSStructure.funMap f (fun i ↦ (x i).2 ▸ (x i).1.2)⟩, rfl⟩ := by
+          ⟨⟨s, MSStructure.funMap f (fun i ↦ (x i).property ▸ (x i).val.2)⟩, rfl⟩ := by
         refine ((isSortTyped_unifySorts L M).recoverMSStructure_funMap_eq_iff f x _).mpr ?_
         rw [MSStructure.relMap_funGraph]
-        have hxi : ∀ i : Fin n, ((x i).1 : Σ r, M r) = ⟨σ i, (x i).2 ▸ (x i).1.2⟩ := by
+        have hxi : ∀ i : Fin n, ((x i).val : Σ r, M r) = ⟨σ i, (x i).property ▸ (x i).val.2⟩ := by
           intro i
           rcases x i with ⟨⟨r, m⟩, hr⟩
           have hrs : r = σ i := hr
           subst hrs
           rfl
-        exact ⟨fun i ↦ (x i).2 ▸ (x i).1.2, fun i ↦ by rw [Fin.snoc_castSucc]; exact hxi i,
+        exact ⟨fun i ↦ (x i).property ▸ (x i).val.2, fun i ↦ by rw [Fin.snoc_castSucc]; exact hxi i,
           by rw [Fin.snoc_last]⟩
       rw [hf]
       rfl
     map_rel' := fun {k σ} R x ↦ by
-      change (fun i ↦ (x i).2 ▸ (x i).1.2) ∈ MSStructure.relMap R ↔ _
+      change (fun i ↦ (x i).property ▸ (x i).val.2) ∈ MSStructure.relMap R ↔ _
       rw [(isSortTyped_unifySorts L M).mem_recoverMSStructure_relMap, MSStructure.relMap_rel]
-      have hx : ∀ i : Fin k, ((x i).1 : Σ r, M r) = ⟨σ i, (x i).2 ▸ (x i).1.2⟩ := by
+      have hx : ∀ i : Fin k, ((x i).val : Σ r, M r) = ⟨σ i, (x i).property ▸ (x i).val.2⟩ := by
         intro i
         rcases x i with ⟨⟨r, m⟩, hr⟩
         have hrs : r = σ i := hr
         subst hrs
         rfl
       refine ⟨fun h ↦ ⟨_, h, hx⟩, fun ⟨a, ha, hax⟩ ↦ ?_⟩
-      have heq : (fun i ↦ (x i).2 ▸ (x i).1.2) = a := funext fun i ↦ by
+      have heq : (fun i ↦ (x i).property ▸ (x i).val.2) = a := funext fun i ↦ by
         have hi := (hx i).symm.trans (hax i)
         exact eq_of_heq (Sigma.mk.inj hi).2
       rwa [heq] }
@@ -242,13 +242,13 @@ noncomputable def MSStructure.recoverUnifyEquiv (L : MSLanguage.{u, v, w} S)
 @[simp, grind =] lemma MSStructure.recoverUnifyEquiv_toEquiv_apply {L : MSLanguage.{u, v, w} S}
     {M : S → Type w₁} [L.MSStructure M] (s : S) (w : RecoverSort L (Σ r, M r) s) :
     (@Equiv.toEquiv S L _ M (isSortTyped_unifySorts L M).recoverMSStructure _
-      (MSStructure.recoverUnifyEquiv L M) s) w = w.2 ▸ w.1.2 := rfl
+      (MSStructure.recoverUnifyEquiv L M) s) w = w.property ▸ w.val.2 := rfl
 
 /-- Inverse evaluation of `MSStructure.recoverUnifyEquiv L M` on an element `a : M s`. -/
 @[simp, grind =] lemma MSStructure.recoverUnifyEquiv_toEquiv_symm_apply {L : MSLanguage.{u, v, w} S}
     {M : S → Type w₁} [L.MSStructure M] (s : S) (a : M s) :
     ((@Equiv.toEquiv S L _ M (isSortTyped_unifySorts L M).recoverMSStructure _
-      (MSStructure.recoverUnifyEquiv L M) s).symm a).1 = ⟨s, a⟩ := rfl
+      (MSStructure.recoverUnifyEquiv L M) s).symm a).val = ⟨s, a⟩ := rfl
 
 /-- Canonical single-sorted model-recovery isomorphism `(Σ s, RecoverSort L W s) ≃[L.unifySorts] W`
 sending `⟨s, ⟨w, hw⟩⟩` to `w`, valid over arbitrary (possibly infinite) sort sets `S` and arbitrary
@@ -259,7 +259,7 @@ noncomputable def IsSortTyped.recoverUnifyEquiv {L : MSLanguage.{u, v, w} S} {W 
       (@MSStructure.unifySorts S L (RecoverSort L W) hW.recoverMSStructure) _ :=
   let _ : L.MSStructure (RecoverSort L W) := hW.recoverMSStructure
   { toEquiv :=
-      { toFun := fun p ↦ p.2.1
+      { toFun := fun p ↦ p.2.val
         invFun := fun w ↦ ⟨hW.sortOf w, ⟨w, hW.sortOf_spec w⟩⟩
         left_inv := fun ⟨s, ⟨w, hw⟩⟩ ↦ by
           have hs : s = hW.sortOf w := hW.eq_sortOf hw
@@ -272,10 +272,10 @@ noncomputable def IsSortTyped.recoverUnifyEquiv {L : MSLanguage.{u, v, w} S} {W 
       | sortPred s =>
         rw [MSStructure.relMap_sortPred]
         rcases x0 : x 0 with ⟨r, ⟨w, hw⟩⟩
-        have hcomp : ((fun p : Σ t, RecoverSort L W t ↦ p.2.1) ∘ x) = ![w] := by
+        have hcomp : ((fun p : Σ t, RecoverSort L W t ↦ p.2.val) ∘ x) = ![w] := by
           funext i
           rcases i with ⟨_ | k, hk⟩
-          · change (x 0).2.1 = w; rw [x0]
+          · change (x 0).2.val = w; rw [x0]
           · omega
         change FirstOrder.Language.Structure.RelMap (sortPredRel (L := L) s) _ ↔ r = s
         rw [hcomp, hW.relMap_sortPred_iff, (hW.eq_sortOf hw).symm]
@@ -283,18 +283,18 @@ noncomputable def IsSortTyped.recoverUnifyEquiv {L : MSLanguage.{u, v, w} S} {W 
         rw [MSStructure.relMap_rel]
         refine ⟨fun hrel ↦ ?_, fun ⟨a, ha, hax⟩ ↦ ?_⟩
         · have htyp : ∀ i : Fin m,
-              FirstOrder.Language.Structure.RelMap (sortPredRel (L := L) (σ i)) ![(x i).2.1] :=
+              FirstOrder.Language.Structure.RelMap (sortPredRel (L := L) (σ i)) ![(x i).2.val] :=
             fun i ↦ hW.2.1 R _ hrel i
-          refine ⟨fun i ↦ ⟨(x i).2.1, htyp i⟩, hrel, fun i ↦ ?_⟩
+          refine ⟨fun i ↦ ⟨(x i).2.val, htyp i⟩, hrel, fun i ↦ ?_⟩
           have hi := htyp i
           rcases x_i : x i with ⟨r, ⟨w, hw⟩⟩
-          have hval : (x i).2.1 = w := by rw [x_i]
+          have hval : (x i).2.val = w := by rw [x_i]
           rw [hval] at hi
           have hr : r = σ i := (hW.eq_sortOf hw).trans (hW.eq_sortOf hi).symm
           subst hr
           exact congrArg (Sigma.mk (σ i)) (Subtype.ext hval.symm)
         · rw [hW.mem_recoverMSStructure_relMap] at ha
-          have hcomp : ((fun p : Σ t, RecoverSort L W t ↦ p.2.1) ∘ x) = fun i ↦ (a i).1 :=
+          have hcomp : ((fun p : Σ t, RecoverSort L W t ↦ p.2.val) ∘ x) = fun i ↦ (a i).val :=
             funext fun i ↦ by rw [Function.comp_apply, hax i]
           rwa [hcomp]
       | @funGraph n σ s f =>
@@ -302,10 +302,10 @@ noncomputable def IsSortTyped.recoverUnifyEquiv {L : MSLanguage.{u, v, w} S} {W 
         refine ⟨fun hfg ↦ ?_, fun ⟨a, hax, hay⟩ ↦ ?_⟩
         · have htyp := (hW.2.2 f).1 _ hfg
           let a : ∀ i : Fin n, RecoverSort L W (σ i) :=
-            fun i ↦ ⟨(x i.castSucc).2.1, htyp.1 i⟩
-          let y : RecoverSort L W s := ⟨(x (Fin.last n)).2.1, htyp.2⟩
-          have hsnoc : Fin.snoc (fun i ↦ (a i).1) y.1 =
-              ((fun p : Σ t, RecoverSort L W t ↦ p.2.1) ∘ x) := by
+            fun i ↦ ⟨(x i.castSucc).2.val, htyp.1 i⟩
+          let y : RecoverSort L W s := ⟨(x (Fin.last n)).2.val, htyp.2⟩
+          have hsnoc : Fin.snoc (fun i ↦ (a i).val) y.val =
+              ((fun p : Σ t, RecoverSort L W t ↦ p.2.val) ∘ x) := by
             funext j
             refine Fin.lastCases ?_ (fun i ↦ ?_) j
             · simp [y, Fin.snoc_last]
@@ -318,7 +318,7 @@ noncomputable def IsSortTyped.recoverUnifyEquiv {L : MSLanguage.{u, v, w} S} {W 
           · have hi := htyp.1 i
             dsimp only [Function.comp_apply] at hi
             rcases x_i : x i.castSucc with ⟨r, ⟨w, hw⟩⟩
-            have hval : (x i.castSucc).2.1 = w := by rw [x_i]
+            have hval : (x i.castSucc).2.val = w := by rw [x_i]
             rw [hval] at hi
             have hr : r = σ i := (hW.eq_sortOf hw).trans (hW.eq_sortOf hi).symm
             subst hr
@@ -327,14 +327,15 @@ noncomputable def IsSortTyped.recoverUnifyEquiv {L : MSLanguage.{u, v, w} S} {W 
             have hl := htyp.2
             dsimp only [Function.comp_apply] at hl
             rcases x_l : x (Fin.last n) with ⟨r, ⟨w, hw⟩⟩
-            have hval : (x (Fin.last n)).2.1 = w := by rw [x_l]
+            have hval : (x (Fin.last n)).2.val = w := by rw [x_l]
             rw [hval] at hl
             have hr : r = s := (hW.eq_sortOf hw).trans (hW.eq_sortOf hl).symm
             subst hr
             exact congrArg (Sigma.mk _) (Subtype.ext hval.symm)
-        · have hsnoc : ((fun p : Σ t, RecoverSort L W t ↦ p.2.1) ∘ x) =
-              Fin.snoc (fun i ↦ (a i).1)
-                (@MSStructure.funMap S L (RecoverSort L W) hW.recoverMSStructure n σ s f a).1 := by
+        · have hsnoc : ((fun p : Σ t, RecoverSort L W t ↦ p.2.val) ∘ x) =
+              Fin.snoc (fun i ↦ (a i).val)
+                (@MSStructure.funMap S L
+                    (RecoverSort L W) hW.recoverMSStructure n σ s f a).val := by
             funext j
             refine Fin.lastCases ?_ (fun i ↦ ?_) j
             · rw [Function.comp_apply, hay, Fin.snoc_last]
@@ -349,7 +350,7 @@ noncomputable def IsSortTyped.recoverUnifyEquiv {L : MSLanguage.{u, v, w} S} {W 
     (s : S) (w : RecoverSort L W s) :
     (@FirstOrder.Language.Equiv.toEquiv L.unifySorts (Σ r, RecoverSort L W r) W
       (@MSStructure.unifySorts S L (RecoverSort L W) hW.recoverMSStructure) _
-      hW.recoverUnifyEquiv) ⟨s, w⟩ = w.1 := rfl
+      hW.recoverUnifyEquiv) ⟨s, w⟩ = w.val := rfl
 
 /-- Inverse evaluation of `hW.recoverUnifyEquiv` places `w : W` into its unique sort fiber
 `hW.sortOf w`. -/

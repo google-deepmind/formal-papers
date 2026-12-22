@@ -25,6 +25,11 @@ type wrapper `TraceExtendedFilippov R n L f`) with an `(n + 1)`-ary `FilippovAlg
 - `Algebra.FilippovAlgebra.detAbelianProjTrace`,
   `Algebra.FilippovAlgebra.isBracketTrace_detAbelianProjTrace`,
   `Algebra.FilippovAlgebra.exists_traceExtended_bracket_ne_zero`
+
+## References
+
+* Shuai Hou, Yunhe Sheng, *Reynolds $n$-Lie algebras and NS-$n$-Lie algebras*, arXiv:2108.04407
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

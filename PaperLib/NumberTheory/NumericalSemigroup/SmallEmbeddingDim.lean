@@ -47,6 +47,11 @@ numerical semigroups `S : AddSubmonoid ℕ` (`S.IsNumericalSemigroup`) of embedd
   `AddSubmonoid.numericalType_closure_four_five_six_seven`,
   `AddSubmonoid.exists_embeddingDimension_four_two_lt_numericalType`: positive witnesses and
   sharpness counterexample at `e = 4`.
+
+## References
+
+* Marco D'Anna, Alessio Moscariello, *Bounds for invariants of numerical semigroups and Wilf's
+  Conjecture*, arXiv:2208.14090 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -182,7 +187,8 @@ theorem isSymmetricNumerical_iff_numericalType_eq_one {S : AddSubmonoid ℕ}
       constructor
       · intro hnS hsub
         have hsum : n + (S.numericalConductor - 1 - n) = S.numericalConductor - 1 := by omega
-        exact numericalConductor_sub_one_notMem hS htop (hsum ▸ S.add_mem hnS hsub)
+        exact numericalConductor_sub_one_notMem ((numericalConductor_eq_zero_iff hS).not.mpr htop)
+          (hsum ▸ S.add_mem hnS hsub)
       · intro hm_not
         set m : ℕ := S.numericalConductor - 1 - n
         let A : Set ℕ := {s ∈ S | m + s ∉ S}
@@ -242,7 +248,7 @@ private lemma mem_closure_three_iff {a b c w : ℕ} :
 
 private lemma mem_closure_pair_mul_iff {p r x : ℕ} :
     x ∈ closure ({p, r} : Set ℕ) ↔ ∃ u v : ℕ, u * p + v * r = x := by
-  simp [mem_closure_pair, smul_eq_mul]
+  simp [mem_closure_pair]
 
 private lemma isMinimalGenerator_of_mem_set {S : AddSubmonoid ℕ} {G : Set ℕ}
     (hmin : S.minimalGenerators = G) {x : ℕ} (hx : x ∈ G) : S.IsMinimalGenerator x :=

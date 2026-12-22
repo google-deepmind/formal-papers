@@ -43,6 +43,11 @@ $\mathbf{H}_{\mathbb{H}}^n$ and $\partial\mathbf{H}_{\mathbb{H}}^n$.
   $\mathbf{H}_{\mathbb{H}}^n$, on
   $\partial\mathbf{H}_{\mathbb{H}}^n \times \mathbf{H}_{\mathbb{H}}^n$,
   and on pairs of points in $\mathbf{H}_{\mathbb{H}}^n$ at equal Bergman distance.
+
+## References
+
+* Wensheng Cao, *Congruence classes of points in quaternionic hyperbolic spaces*,
+  arXiv:1505.01240 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,11 +97,11 @@ private lemma cases_zlm {n : ℕ} {P : Fin (n + 1) → Prop}
   · subst hi0; exact h0
   · by_cases hil : i = Fin.last n
     · subst hil; exact hl
-    · have hp : 0 < i.1 := Nat.pos_of_ne_zero fun h ↦ hi0 (Fin.ext h)
-      have ht : i.1 < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) fun h ↦ hil (Fin.ext h)
-      have hx : midIdx ⟨i.1 - 1, by omega⟩ = i :=
+    · have hp : 0 < i.val := Nat.pos_of_ne_zero fun h ↦ hi0 (Fin.ext h)
+      have ht : i.val < n := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) fun h ↦ hil (Fin.ext h)
+      have hx : midIdx ⟨i.val - 1, by omega⟩ = i :=
         Fin.ext ((val_midIdx _).trans (Nat.sub_add_cancel hp))
-      exact hx ▸ hm ⟨i.1 - 1, by omega⟩
+      exact hx ▸ hm ⟨i.val - 1, by omega⟩
 
 private lemma mat_eq_of_mulVec_eq {m : ℕ} {M N : Matrix (Fin m) (Fin m) ℍ[ℝ]}
     (h : ∀ z, M *ᵥ z = N *ᵥ z) : M = N :=
@@ -271,7 +276,7 @@ section KernelAndFaithfulness
 private lemma diagSp_sign_of_fix {n : ℕ} (hn : 1 ≤ n) (μ : ℍ[ℝ]) (hμ : μ ≠ 0)
     (A : unitary (Matrix (Fin (n - 1)) (Fin (n - 1)) ℍ[ℝ])) (h1 : ‖μ‖ = 1)
     (hcomm : ∀ q : ℍ[ℝ], q.re = 0 → μ * q * star μ = q)
-    (hmid : ∀ k j : Fin (n - 1), (A.1 *ᵥ Pi.single k (1 : ℍ[ℝ])) j * star μ =
+    (hmid : ∀ k j : Fin (n - 1), (A.val *ᵥ Pi.single k (1 : ℍ[ℝ])) j * star μ =
       (Pi.single k (1 : ℍ[ℝ]) : Fin (n - 1) → ℍ[ℝ]) j) :
     diagSp hn μ hμ A = 1 ∨ diagSp hn μ hμ A = -1 := by
   have hsm : star μ * μ = 1 := by rw [q_sm, h1, one_pow, Quaternion.coe_one]
@@ -309,7 +314,7 @@ private lemma diagSp_sign_of_fix {n : ℕ} (hn : 1 ≤ n) (μ : ℍ[ℝ]) (hμ :
     left; subst hμ1; subst hA1; exact diagSp_one hn
   · have hμn : μ = -1 := QuaternionAlgebra.ext hre_neg (by simp [himI]) (by simp [himJ])
       (by simp [himK])
-    have hAn : A.1 = -1 := Matrix.ext fun j k ↦ by
+    have hAn : A.val = -1 := Matrix.ext fun j k ↦ by
       have hjk := hmid k j
       rw [hμn, star_neg, star_one, mul_neg, mul_one, Matrix.mulVec_single, Pi.smul_apply,
         op_smul_eq_mul, Matrix.col_apply, mul_one] at hjk
@@ -331,7 +336,7 @@ theorem smul_eq_self_boundary_iff {n : ℕ} (hn : 1 ≤ n) {g : Sp n} :
     ⟨hfix (originPoint hn), hfix (inftyPoint hn)⟩
   have hfin : ∀ (v : Fin (n - 1) → ℍ[ℝ]) (τ : ℍ[ℝ]) (hτ : τ.re = 0),
       let z₀ : ℍ[ℝ] := -(((∑ k : Fin (n - 1), ‖v k‖ ^ 2) / 2 : ℝ) : ℍ[ℝ]) + τ
-      μ * z₀ * star μ = z₀ ∧ ∀ j : Fin (n - 1), (A.1 *ᵥ v) j * star μ = v j := by
+      μ * z₀ * star μ = z₀ ∧ ∀ j : Fin (n - 1), (A.val *ᵥ v) j * star μ = v j := by
     intro v τ hτ
     let p : Boundary n := heisenbergSp hn v τ hτ • originPoint hn
     have hp_ne : coeBoundary p ≠ coeBoundary (inftyPoint hn) := fun h ↦ by
@@ -366,7 +371,7 @@ theorem smul_eq_self_boundary_iff {n : ℕ} (hn : 1 ≤ n) {g : Sp n} :
 
 private def mkFinLift {n : ℕ} (a : ℍ[ℝ]) (v : Fin (n - 1) → ℍ[ℝ]) : Fin (n + 1) → ℍ[ℝ] :=
   fun i ↦ if i = 0 then a else if i = Fin.last n then 1
-    else if hi : 0 < i.1 ∧ i.1 < n then v ⟨i.1 - 1, by omega⟩ else 0
+    else if hi : 0 < i.val ∧ i.val < n then v ⟨i.val - 1, by omega⟩ else 0
 
 private lemma hermQuad_mkFinLift {n : ℕ} (hn : 1 ≤ n) (a : ℍ[ℝ]) (v : Fin (n - 1) → ℍ[ℝ]) :
     hermQuad (mkFinLift a v) = 2 * a.re + ∑ k : Fin (n - 1), ‖v k‖ ^ 2 := by
@@ -374,7 +379,7 @@ private lemma hermQuad_mkFinLift {n : ℕ} (hn : 1 ≤ n) (a : ℍ[ℝ]) (v : Fi
   have h0 : mkFinLift a v 0 = a := by simp [mkFinLift]
   have hl : mkFinLift a v (Fin.last n) = 1 := by simp [mkFinLift, flz hn]
   have hm : ∀ k, mkFinLift a v (midIdx k) = v k := fun k ↦ by
-    have hk : k.1 + 1 < n := by omega
+    have hk : k.val + 1 < n := by omega
     simp [mkFinLift, midIdx_ne_zero, midIdx_ne_last, val_midIdx, hk]
   simp only [h0, hl, hm, mul_one, Quaternion.re_star]
 
@@ -398,7 +403,7 @@ theorem smul_eq_self_space_iff {n : ℕ} (hn : 1 ≤ n) {g : Sp n} :
       simp only [Pi.add_apply, v₀, v₁, mkFinLift, flz hn, ↓reduceIte, ← Quaternion.coe_one,
         ← Quaternion.coe_add]; norm_num
     have hm : ∀ k, (v₀ + v₁) (midIdx k) = 0 := fun k ↦ by
-      have hk : k.1 + 1 < n := by omega
+      have hk : k.val + 1 < n := by omega
       simp [v₀, v₁, mkFinLift, midIdx_ne_zero, midIdx_ne_last, val_midIdx, hk]
     rw [h0, hl, Finset.sum_eq_zero fun k _ ↦ by rw [hm k, norm_zero, zero_pow two_ne_zero],
       Quaternion.star_coe, ← Quaternion.coe_mul, Quaternion.re_coe]; norm_num
@@ -438,7 +443,7 @@ theorem smul_eq_self_space_iff {n : ℕ} (hn : 1 ≤ n) {g : Sp n} :
         norm_num)
       (by simp [v₀, v₁, mkFinLift, flz hn])
       (fun k ↦ by
-        have hk : k.1 + 1 < n := by omega
+        have hk : k.val + 1 < n := by omega
         simp [v₀, v₁, mkFinLift, midIdx_ne_zero, midIdx_ne_last, val_midIdx, hk]))
     have hv : g.val *ᵥ originLift n = vecScale (originLift n) q₀ := by
       rw [ho, Matrix.mulVec_sub, Matrix.mulVec_add, hgv₀, hgv₁, hq01]
@@ -453,7 +458,7 @@ theorem smul_eq_self_space_iff {n : ℕ} (hn : 1 ≤ n) {g : Sp n} :
         norm_num)
       (by simp [v₀, v₁, mkFinLift, flz hn])
       (fun k ↦ by
-        have hk : k.1 + 1 < n := by omega
+        have hk : k.val + 1 < n := by omega
         simp [v₀, v₁, mkFinLift, midIdx_ne_zero, midIdx_ne_last, val_midIdx, hk]))
     have hv : g.val *ᵥ inftyLift n = vecScale (inftyLift n) q₀ := by
       rw [hi, Matrix.mulVec_sub, hgv₁, hgv₀, hq01]
@@ -464,7 +469,7 @@ theorem smul_eq_self_space_iff {n : ℕ} (hn : 1 ≤ n) {g : Sp n} :
   have h1 : ‖μ‖ = 1 := (diagSp_smul_basePoint_eq_iff hn μ hμ A).mp (hfix (basePoint hn))
   have hms : μ * star μ = 1 := by rw [q_ms, h1, one_pow, Quaternion.coe_one]
   have hff : ∀ (a : ℍ[ℝ]) (v : Fin (n - 1) → ℍ[ℝ]), 2 * a.re + ∑ k, ‖v k‖ ^ 2 < 0 →
-      μ * a * star μ = a ∧ ∀ j, (A.1 *ᵥ v) j * star μ = v j := fun a v hneg ↦ by
+      μ * a * star μ = a ∧ ∀ j, (A.val *ᵥ v) j * star μ = v j := fun a v hneg ↦ by
     have hz : IsNegative (mkFinLift a v) := by
       rw [isNegative_iff, hermQuad_mkFinLift hn]; exact hneg
     have hsz : stdLift hn (coeInterior (mkSpace (mkFinLift a v) hz)) = mkFinLift a v :=
@@ -475,10 +480,10 @@ theorem smul_eq_self_space_iff {n : ℕ} (hn : 1 ≤ n) {g : Sp n} :
     rw [stdLift_diagSp_smul hn μ hμ A (coeInterior_ne_coeBoundary _ _), hsz] at hstd
     refine ⟨by simpa [mkFinLift] using congrFun hstd 0, fun j ↦ ?_⟩
     have hm : (fun k ↦ mkFinLift a v (midIdx k)) = v := funext fun k ↦ by
-      have hk : k.1 + 1 < n := by omega
+      have hk : k.val + 1 < n := by omega
       simp [mkFinLift, midIdx_ne_zero, midIdx_ne_last, val_midIdx, hk]
     have hj := congrFun hstd (midIdx j); rw [vecScale_apply, diagSp_mulVec_midIdx, hm] at hj
-    have hjb : j.1 + 1 < n := by omega
+    have hjb : j.val + 1 < n := by omega
     simpa [mkFinLift, midIdx_ne_zero, midIdx_ne_last, val_midIdx, hjb] using hj
   refine diagSp_sign_of_fix hn μ hμ A h1 (fun q hq ↦ ?_) fun k j ↦ ?_
   · have h := (hff (-1 + q) 0 (by simp [hq])).1
@@ -709,7 +714,7 @@ private def ballJ (n : ℕ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℍ[ℝ] :=
 private def blkU {n : ℕ} (U : Matrix (Fin n) (Fin n) ℍ[ℝ]) :
     Matrix (Fin (n + 1)) (Fin (n + 1)) ℍ[ℝ] :=
   Matrix.of fun i j ↦
-    if hi : i.1 < n then if hj : j.1 < n then U ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0
+    if hi : i.val < n then if hj : j.val < n then U ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0
     else if j = Fin.last n then 1 else 0
 
 private lemma ballJ_cs {n : ℕ} (u : Fin (n + 1) → ℍ[ℝ]) (a : Fin n) :
@@ -813,9 +818,9 @@ private lemma cayleyM_ballJ {n : ℕ} (hn : 1 ≤ n) : cayleyM n * ballJ n * cay
       _ = z 0 := by rw [cayley_sq, one_mul]
 
 private lemma blkU_ballJ {n : ℕ} (U : unitary (Matrix (Fin n) (Fin n) ℍ[ℝ])) :
-    (blkU U.1)ᴴ * ballJ n * blkU U.1 = ballJ n := by
-  have hU : U.1ᴴ * U.1 = 1 := by simpa [Matrix.star_eq_conjTranspose] using U.2.1
-  have hct : (blkU U.1)ᴴ = blkU U.1ᴴ := Matrix.ext fun i j ↦ by
+    (blkU U.val)ᴴ * ballJ n * blkU U.val = ballJ n := by
+  have hU : U.valᴴ * U.val = 1 := by simpa [Matrix.star_eq_conjTranspose] using U.property.1
+  have hct : (blkU U.val)ᴴ = blkU U.valᴴ := Matrix.ext fun i j ↦ by
     refine Fin.lastCases ?_ (fun a ↦ ?_) i <;> refine Fin.lastCases ?_ (fun b ↦ ?_) j <;>
       simp [blkU, Matrix.conjTranspose_apply, Fin.val_castSucc, Fin.is_lt]
   rw [hct]; refine Matrix.ext fun i j ↦ ?_; rw [Matrix.mul_apply, Fin.sum_univ_castSucc]
@@ -830,15 +835,15 @@ private lemma blkU_ballJ {n : ℕ} (U : unitary (Matrix (Fin n) (Fin n) ℍ[ℝ]
 
 private noncomputable def cayleySp {n : ℕ} (hn : 1 ≤ n)
     (U : unitary (Matrix (Fin n) (Fin n) ℍ[ℝ])) : Sp n where
-  val := cayleyM n * blkU U.1 * cayleyM n
+  val := cayleyM n * blkU U.val * cayleyM n
   conjTranspose_mul_siegelJ_mul := by
     have hC := cayleyM_ct hn; have hC2 := cayleyM_sq hn; have hJ := cayleyM_ballJ hn
-    calc (cayleyM n * blkU U.1 * cayleyM n)ᴴ * siegelJ n * (cayleyM n * blkU U.1 * cayleyM n)
-      _ = cayleyM n * (blkU U.1)ᴴ * (cayleyM n * cayleyM n) * ballJ n *
-            (cayleyM n * cayleyM n) * blkU U.1 * cayleyM n := by
+    calc (cayleyM n * blkU U.val * cayleyM n)ᴴ * siegelJ n * (cayleyM n * blkU U.val * cayleyM n)
+      _ = cayleyM n * (blkU U.val)ᴴ * (cayleyM n * cayleyM n) * ballJ n *
+            (cayleyM n * cayleyM n) * blkU U.val * cayleyM n := by
           rw [← hJ, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul, hC]
           simp only [Matrix.mul_assoc]
-      _ = cayleyM n * ((blkU U.1)ᴴ * ballJ n * blkU U.1) * cayleyM n := by
+      _ = cayleyM n * ((blkU U.val)ᴴ * ballJ n * blkU U.val) * cayleyM n := by
           rw [hC2, Matrix.mul_one, Matrix.mul_one]; simp only [Matrix.mul_assoc]
       _ = siegelJ n := by rw [blkU_ballJ U, hJ]
 
@@ -919,7 +924,7 @@ private lemma cayley_pair_base_geodesic {n : ℕ} (hn : 1 ≤ n) (q : Space n) :
   have ht_pos : 0 < t := div_pos (by linarith) (by linarith)
   have hcosh_t : Real.cosh (d / 2) ^ 2 = (1 - t ^ 2)⁻¹ := by
     rw [Real.cosh_eq, Real.exp_neg]
-    have hsq : Real.exp (d / 2) ^ 2 = Real.exp d := by rw [← Real.exp_nat_mul]; congr 1; ring
+    have hsq : Real.exp (d / 2) ^ 2 = Real.exp d := by rw [← Real.exp_natCast_mul]; congr 1; ring
     have he1 : Real.exp (d / 2) ≠ 0 := (Real.exp_pos _).ne'
     have he2 : Real.exp d + 1 ≠ 0 := by linarith
     rw [show 1 - t ^ 2 = 4 * Real.exp d / (Real.exp d + 1) ^ 2 by
@@ -935,32 +940,33 @@ private lemma cayley_pair_base_geodesic {n : ℕ} (hn : 1 ≤ n) (q : Space n) :
       inv_mul_cancel₀ ht_pos.ne']
   obtain ⟨U₀, hU₀⟩ := TauCeti.exists_quaternionUnitaryIsometry_apply_single_eq idx0 hb0
   let U : unitary (Matrix (Fin n) (Fin n) ℍ[ℝ]) := U₀⁻¹
-  have hUb0 : U.1 *ᵥ WithLp.ofLp b0 = Pi.single idx0 1 := by
-    have h1 := congrArg (fun v ↦ U.1 *ᵥ WithLp.ofLp v) hU₀
+  have hUb0 : U.val *ᵥ WithLp.ofLp b0 = Pi.single idx0 1 := by
+    have h1 := congrArg (fun v ↦ U.val *ᵥ WithLp.ofLp v) hU₀
     rw [TauCeti.quaternionUnitaryIsometry_apply, WithLp.ofLp_toLp, WithLp.ofLp_toLp,
       Matrix.mulVec_mulVec] at h1
-    have hUU : U.1 * U₀.1 = 1 := congrArg Subtype.val (inv_mul_cancel U₀)
+    have hUU : U.val * U₀.val = 1 := congrArg Subtype.val (inv_mul_cancel U₀)
     rw [hUU, Matrix.one_mulVec] at h1; exact h1.symm
-  have hUb : U.1 *ᵥ b = Pi.single idx0 (t : ℍ[ℝ]) := by
+  have hUb : U.val *ᵥ b = Pi.single idx0 (t : ℍ[ℝ]) := by
     have hsm : b = t • WithLp.ofLp b0 := funext fun a ↦ by
       have ha : (WithLp.ofLp b0) a = t⁻¹ • b a := rfl
       rw [Pi.smul_apply, ha, smul_smul, mul_inv_cancel₀ ht_pos.ne', one_smul]
     rw [hsm, Matrix.mulVec_smul, hUb0]
     funext a; by_cases ha : a = idx0 <;> simp [ha, ← Quaternion.coe_mul_eq_smul]
-  have hUu : U.1 *ᵥ uPlus = fun a ↦ (Pi.single idx0 (t : ℍ[ℝ]) : Fin n → ℍ[ℝ]) a * xM := by
+  have hUu : U.val *ᵥ uPlus = fun a ↦ (Pi.single idx0 (t : ℍ[ℝ]) : Fin n → ℍ[ℝ]) a * xM := by
     have hup : uPlus = fun a ↦ b a * xM := funext fun a ↦ by simp [b, inv_mul_cancel_right₀ hx_ne]
-    rw [hup, show (U.1 *ᵥ fun a ↦ b a * xM) = fun a ↦ (U.1 *ᵥ b) a * xM from funext fun a ↦ by
+    rw [hup, show (U.val *ᵥ fun a ↦ b a * xM) = fun a ↦ (U.val *ᵥ b) a * xM from funext fun a ↦ by
       simp [mulVec, dotProduct, Finset.sum_mul, mul_assoc], hUb]
   let vt : Fin (n + 1) → ℍ[ℝ] := Pi.single 0 (t : ℍ[ℝ]) + originLift n
-  have hBu : blkU U.1 *ᵥ u = vecScale vt xM := by
+  have hBu : blkU U.val *ᵥ u = vecScale vt xM := by
     refine funext (Fin.lastCases ?_ fun a ↦ ?_)
     · rw [mulVec, dotProduct, Fin.sum_univ_castSucc, Finset.sum_eq_zero fun c _ ↦ by
         simp [blkU], zero_add]
       simp [blkU, vt, vecScale_apply, xM, flz hn]
     · rw [mulVec, dotProduct, Fin.sum_univ_castSucc]
-      have hm : ∑ c : Fin n, blkU U.1 a.castSucc c.castSucc * u c.castSucc = (U.1 *ᵥ uPlus) a := by
+      have hm : ∑ c : Fin n, blkU U.val a.castSucc c.castSucc * u c.castSucc =
+          (U.val *ᵥ uPlus) a := by
         simp [blkU, Fin.val_castSucc, Fin.is_lt, mulVec, dotProduct, uPlus]
-      have hl0 : blkU U.1 a.castSucc (Fin.last n) = 0 := by
+      have hl0 : blkU U.val a.castSucc (Fin.last n) = 0 := by
         simp [blkU, Fin.val_castSucc, Fin.is_lt]
       rw [hm, hUu, hl0, zero_mul, add_zero, vecScale_apply]; dsimp only; congr 1
       by_cases ha : a = idx0
@@ -995,18 +1001,18 @@ private lemma cayley_pair_base_geodesic {n : ℕ} (hn : 1 ≤ n) (q : Space n) :
     · rw [cayleyM_mvm]
       simp [vt, verticalGeodesicLift_def, midIdx_ne_zero, midIdx_ne_last]
   refine ⟨cayleySp hn U, coeInterior_injective n ?_, coeInterior_injective n ?_⟩
-  · have hB : blkU U.1 *ᵥ (cayleyM n *ᵥ baseLift n) = cayleyM n *ᵥ baseLift n := by
+  · have hB : blkU U.val *ᵥ (cayleyM n *ᵥ baseLift n) = cayleyM n *ᵥ baseLift n := by
       rw [cayleyM_base hn]
       refine funext (Fin.lastCases (by simp [Matrix.mulVec_single, blkU]) fun a ↦ by
         simp [Matrix.mulVec_single, blkU, Fin.val_castSucc, Fin.is_lt, Fin.castSucc_ne_last])
     have hv : (cayleySp hn U).val *ᵥ baseLift n = baseLift n := by
-      change (cayleyM n * blkU U.1 * cayleyM n) *ᵥ baseLift n = baseLift n
+      change (cayleyM n * blkU U.val * cayleyM n) *ᵥ baseLift n = baseLift n
       rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hB,
         Matrix.mulVec_mulVec, cayleyM_sq hn, Matrix.one_mulVec]
     have hl := (isLift_b hn).smul (cayleySp hn U); rw [← coeInterior_smul, hv] at hl
     exact hl.eq_point (isLift_b hn)
   · have hv : (cayleySp hn U).val *ᵥ w = vecScale (verticalGeodesicLift n d) (lam * xM) := by
-      change (cayleyM n * blkU U.1 * cayleyM n) *ᵥ w = _
+      change (cayleyM n * blkU U.val * cayleyM n) *ᵥ w = _
       rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hBu, mulVec_vecScale,
         hCvt, vecScale_mul]
     have hl := hw_lift.smul (cayleySp hn U); rw [← coeInterior_smul, hv] at hl

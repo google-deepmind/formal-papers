@@ -18,6 +18,11 @@ over characteristic-zero fields, and bordered rank-one determinant identities
 `(M + u vᵀ).det = M.det - (rankOneBorderedMatrix M u v 0).det`.
 
 All results are proved from standard Lean axioms.
+
+## References
+
+* Ioan Bucataru, Oana Constantinescu, Georgeta Cretu, *First integrals for Finsler metrics with
+  vanishing $\chi$-curvature*, arXiv:2204.05678 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

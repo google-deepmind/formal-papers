@@ -19,6 +19,11 @@ degree-improvement witnesses.
   Fejér–Szász coefficient bounds for nonnegative trigonometric and cosine polynomials.
 * `Real.fejer_szasz_cos_bound_sharp_one`, `Real.fejer_szasz_cos_bound_strict_one_lt_two`:
   sharpness at `n = 1` and strict degree-improvement witness at `n = 2`.
+
+## References
+
+* Dmitriy Dmitrishin, Daniel Gray, Alexander Stokolos, Iryna Tarasenko, *An extremal problem for
+  odd univalent polynomials*, arXiv:2208.02054 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

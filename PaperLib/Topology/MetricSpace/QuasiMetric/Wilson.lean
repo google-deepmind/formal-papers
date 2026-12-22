@@ -39,6 +39,11 @@ quasi-metrizable spaces on top of the canonical $T_0$-quasi-metric API (`Metric.
   `TopologicalSpace.not_isCompletelyQuasiMetrizable_top_bool`: forward Cauchy sequences, Smyth
   completeness in `Metric.Symmetrized d`, completely quasi-metrizable spaces, and `[Nontrivial]`
   positive and negative witnesses.
+
+## References
+
+* Hualin Miao, Xiaodong Jia, Ao Shen, Qingguo Li, *$\omega$-well-filtered spaces, revisited*,
+  arXiv:2409.01551 (2024) (source licensed under CC0 1.0).
 -/
 
 public section

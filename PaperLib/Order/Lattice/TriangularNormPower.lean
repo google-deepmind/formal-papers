@@ -32,6 +32,11 @@ divisors and nilpotent elements across the canonical triangular norms.
   `TNorm.coe_nary_hamacher_div`: the Hamacher product t-norm $T_{\mathrm{H}}$, its continuity,
   residuation, dominance bounds $T_{\mathrm{P}} \le T_{\mathrm{H}} \le T_{\mathrm{G}}$, and its
   reciprocal-sum and rational $n$-ary formulas.
+
+## References
+
+* Joseph McDonald, *Direct and ordinal products realized by triangular norm operators with no
+  zero divisors*, arXiv:2306.01145 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -338,7 +343,7 @@ theorem coe_nary_lukasiewicz {n : ℕ} (a : Fin n → unitInterval) :
   | succ n ih =>
     rw [nary_succ, coe_lukasiewicz, ih, Fin.sum_univ_castSucc, Nat.cast_succ]
     simp only [Function.comp_apply, max_def]
-    split_ifs <;> linarith [(a (Fin.last n)).2.1, (a (Fin.last n)).2.2]
+    split_ifs <;> linarith [(a (Fin.last n)).property.1, (a (Fin.last n)).property.2]
 
 /-! ### Zero-divisor and nilpotency classification -/
 
@@ -415,10 +420,10 @@ lemma hamacher_denom_pos {x y : unitInterval} (h : ¬ (x = 0 ∧ y = 0)) :
     0 < (x : ℝ) + (y : ℝ) - (x : ℝ) * (y : ℝ) := by
   rcases not_and_or.mp h with hx | hy
   · have hx0 : 0 < (x : ℝ) := coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hx)
-    have hy1 : 0 ≤ (y : ℝ) * (1 - (x : ℝ)) := mul_nonneg y.2.1 (sub_nonneg.mpr x.2.2)
+    have hy1 : 0 ≤ (y : ℝ) * (1 - (x : ℝ)) := mul_nonneg y.property.1 (sub_nonneg.mpr x.property.2)
     linarith
   · have hy0 : 0 < (y : ℝ) := coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hy)
-    have hx1 : 0 ≤ (x : ℝ) * (1 - (y : ℝ)) := mul_nonneg x.2.1 (sub_nonneg.mpr y.2.2)
+    have hx1 : 0 ≤ (x : ℝ) * (1 - (y : ℝ)) := mul_nonneg x.property.1 (sub_nonneg.mpr y.property.2)
     linarith
 
 private lemma hamacher_val_mem (x y : unitInterval) [Decidable (x = 0 ∧ y = 0)] :
@@ -427,8 +432,8 @@ private lemma hamacher_val_mem (x y : unitInterval) [Decidable (x = 0 ∧ y = 0)
   split_ifs with h
   · exact unitInterval.zero_mem
   · have hpos : 0 < (x : ℝ) + (y : ℝ) - (x : ℝ) * (y : ℝ) := hamacher_denom_pos h
-    exact unitInterval.div_mem (mul_nonneg x.2.1 y.2.1) hpos.le
-      (by nlinarith [x.2.1, x.2.2, y.2.1, y.2.2])
+    exact unitInterval.div_mem (mul_nonneg x.property.1 y.property.1) hpos.le
+      (by nlinarith [x.property.1, x.property.2, y.property.1, y.property.2])
 
 private noncomputable def hamacherFun (x y : unitInterval) : unitInterval := by
   classical exact ⟨if x = 0 ∧ y = 0 then 0 else
@@ -471,10 +476,10 @@ private lemma hamacherFun_ne_zero_of_ne_zero {x y : unitInterval} (hx : x ≠ 0)
   rw [← coe_ne_zero, coe_hamacherFun_of_ne_zero hx hy]
   have hx1 : 0 ≤ (x : ℝ)⁻¹ - 1 := by
     rw [sub_nonneg, one_le_inv₀ (coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hx))]
-    exact x.2.2
+    exact x.property.2
   have hy1 : 0 ≤ (y : ℝ)⁻¹ - 1 := by
     rw [sub_nonneg, one_le_inv₀ (coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hy))]
-    exact y.2.2
+    exact y.property.2
   exact inv_ne_zero (by linarith)
 
 private lemma hamacherFun_comm (x y : unitInterval) : hamacherFun x y = hamacherFun y x := by
@@ -529,10 +534,10 @@ private lemma hamacherFun_mono {x₁ x₂ y₁ y₂ : unitInterval} (hx : x₁ �
       have hy_inv : (y₂ : ℝ)⁻¹ ≤ (y₁ : ℝ)⁻¹ := inv_anti₀ (coe_pos.mpr hy₁_pos) hy
       have hx₂_ge : 0 ≤ (x₂ : ℝ)⁻¹ - 1 := by
         rw [sub_nonneg, one_le_inv₀ (coe_pos.mpr (hx₁_pos.trans_le hx))]
-        exact x₂.2.2
+        exact x₂.property.2
       have hy₂_ge : 0 ≤ (y₂ : ℝ)⁻¹ - 1 := by
         rw [sub_nonneg, one_le_inv₀ (coe_pos.mpr (hy₁_pos.trans_le hy))]
-        exact y₂.2.2
+        exact y₂.property.2
       exact inv_anti₀ (by linarith) (by linarith)
 
 /-- The Hamacher product triangular norm $T_{\mathrm{H}}(x, y)$ on $[0, 1]$, defined as $0$ if
@@ -597,8 +602,8 @@ theorem product_le_hamacher : product ≤ hamacher := by
   · have hpos : 0 < (x : ℝ) + (y : ℝ) - (x : ℝ) * (y : ℝ) := hamacher_denom_pos h
     rw [le_div_iff₀ hpos]
     have hden_le : (x : ℝ) + (y : ℝ) - (x : ℝ) * (y : ℝ) ≤ 1 := by
-      nlinarith [x.2.2, y.2.2]
-    nlinarith [mul_nonneg x.2.1 y.2.1]
+      nlinarith [x.property.2, y.property.2]
+    nlinarith [mul_nonneg x.property.1 y.property.1]
 
 /-- The Hamacher product t-norm is weaker than the Gödel t-norm:
 $T_{\mathrm{H}} \le T_{\mathrm{G}}$. -/
@@ -615,10 +620,10 @@ theorem continuous_hamacher :
     have h0 : (hamacher 0 0 : ℝ) = 0 := by rw [hamacher.zero_left]; rfl
     simp only [h0]
     refine squeeze_zero (g := fun q : unitInterval × unitInterval ↦ (min q.1 q.2 : ℝ))
-      (fun q ↦ (hamacher q.1 q.2).2.1)
+      (fun q ↦ (hamacher q.1 q.2).property.1)
       (fun q ↦ Subtype.coe_le_coe.mpr (hamacher.le_min q.1 q.2)) ?_
     have hcont : Continuous (fun q : unitInterval × unitInterval ↦ (min q.1 q.2 : ℝ)) :=
-      continuous_fst.subtype_val.min continuous_snd.subtype_val
+      continuous_fst.subtypeVal.min continuous_snd.subtypeVal
     have hlim : Filter.Tendsto (fun q : unitInterval × unitInterval ↦ (min q.1 q.2 : ℝ))
         (nhds ((0 : unitInterval), (0 : unitInterval)))
         (nhds (min (0 : unitInterval) (0 : unitInterval) : ℝ)) := hcont.continuousAt
@@ -630,9 +635,9 @@ theorem continuous_hamacher :
         (fun q : unitInterval × unitInterval ↦
           (q.1 : ℝ) * (q.2 : ℝ) / ((q.1 : ℝ) + (q.2 : ℝ) - (q.1 : ℝ) * (q.2 : ℝ))) p := by
       refine ContinuousAt.div ?_ ?_ hden_pos.ne'
-      · exact (continuous_fst.subtype_val.mul continuous_snd.subtype_val).continuousAt
-      · exact ((continuous_fst.subtype_val.add continuous_snd.subtype_val).sub
-          (continuous_fst.subtype_val.mul continuous_snd.subtype_val)).continuousAt
+      · exact (continuous_fst.subtypeVal.mul continuous_snd.subtypeVal).continuousAt
+      · exact ((continuous_fst.subtypeVal.add continuous_snd.subtypeVal).sub
+          (continuous_fst.subtypeVal.mul continuous_snd.subtypeVal)).continuousAt
     classical
     have hev : (fun q : unitInterval × unitInterval ↦
           (q.1 : ℝ) * (q.2 : ℝ) / ((q.1 : ℝ) + (q.2 : ℝ) - (q.1 : ℝ) * (q.2 : ℝ))) =ᶠ[nhds p]
@@ -662,7 +667,7 @@ theorem hamacher_nary_inv_denom_pos {n : ℕ} (hn : 0 < n) {a : Fin n → unitIn
     (ha : ∀ i, 0 < a i) : 0 < (∑ i : Fin n, ((a i : ℝ))⁻¹) - ((n : ℝ) - 1) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
   have h1 : ∀ i : Fin (k + 1), (1 : ℝ) ≤ ((a i : ℝ))⁻¹ := fun i ↦
-    (one_le_inv₀ (coe_pos.mpr (ha i))).mpr (a i).2.2
+    (one_le_inv₀ (coe_pos.mpr (ha i))).mpr (a i).property.2
   have hsum : ((k + 1 : ℕ) : ℝ) ≤ ∑ i : Fin (k + 1), ((a i : ℝ))⁻¹ := by
     calc
       ((k + 1 : ℕ) : ℝ) = ∑ _ : Fin (k + 1), (1 : ℝ) := by simp

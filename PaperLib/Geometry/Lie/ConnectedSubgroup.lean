@@ -59,6 +59,12 @@ conversely, maps remaining locally in the subgroup have right Maurer–Cartan di
   `LieSubalgebra.mapsTo_connectedSubgroup_of_rightHorizontal`,
   `LieSubalgebra.rightDeriv_mem_of_eventually_mem_connectedSubgroup`: characterization of maps
   into `connectedSubgroup` via the right Maurer–Cartan derivative.
+
+## References
+
+* Thiago Matheus Cavalheiro, Alexandre José Santana, Eduardo Celso Viscovini, *An accessibility
+  condition for discrete-time linear systems on Lie groups*, arXiv:2406.16237 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -182,7 +188,7 @@ theorem isPathConnected_connectedSubgroup (S : LieSubalgebra ℝ (GroupLieAlgebr
     have hcont : Continuous (fun t : ℝ ↦ mulInvariantExp (I := I) (t • X)) :=
       (contMDiff_mulInvariantExp_smul (I := I) (G := G) X).continuous
     exact ⟨⟨⟨fun t : unitInterval ↦ mulInvariantExp (I := I) ((t : ℝ) • X),
-        hcont.comp continuous_subtype_val⟩,
+        hcont.comp continuous_subtypeVal⟩,
       by simp [mulInvariantExp_zero], by simp⟩,
       fun t ↦ S.mulInvariantExp_smul_mem_connectedSubgroup (I := I) hX t⟩
   exact ⟨1, (S.connectedSubgroup (I := I)).one_mem, fun g hg ↦ hsub_J hg⟩
@@ -252,13 +258,13 @@ theorem tangentAd_mem_of_mem_connectedSubgroup (S : LieSubalgebra ℝ (GroupLieA
     obtain ⟨⟨W, hW⟩, hWq⟩ := (LinearMap.surjective_of_injective hinj) ⟨Z, hZ⟩
     have hWZ : tangentAd (I := I) k W = Z := congrArg Subtype.val hWq
     have hinv_eq : tangentAd (I := I) k⁻¹ Z = W := by
-      rw [tangentAd_inv, ← hWZ, LieEquiv.symm_apply_apply]
+      rw [map_inv, LieEquiv.inv_eq_symm, ← hWZ, LieEquiv.symm_apply_apply]
     exact hinv_eq ▸ hW
   let P : Subgroup G :=
     { carrier := {k : G | ∀ Z ∈ S, tangentAd (I := I) k Z ∈ S}
-      one_mem' := fun Z hZ ↦ by simpa using hZ
+      one_mem' := fun Z hZ ↦ by simpa [LieEquiv.one_eq_refl] using hZ
       mul_mem' := fun {a b} ha hb Z hZ ↦ by
-        rw [tangentAd_mul, LieEquiv.trans_apply]; exact ha _ (hb Z hZ)
+        rw [map_mul, LieEquiv.mul_eq_trans, LieEquiv.trans_apply]; exact ha _ (hb Z hZ)
       inv_mem' := hinv_mem _ }
   have hle : S.connectedSubgroup (I := I) ≤ P := by
     rw [connectedSubgroup_def, Subgroup.closure_le]
@@ -270,7 +276,7 @@ action. -/
 theorem tangentAd_symm_mem_of_mem_connectedSubgroup (S : LieSubalgebra ℝ (GroupLieAlgebra I G))
     {g : G} (hg : g ∈ S.connectedSubgroup (I := I)) {X : GroupLieAlgebra I G} (hX : X ∈ S) :
     (tangentAd (I := I) g).symm X ∈ S := by
-  rw [← tangentAd_inv]
+  rw [← LieEquiv.inv_eq_symm, ← map_inv]
   exact S.tangentAd_mem_of_mem_connectedSubgroup (I := I) (S.connectedSubgroup.inv_mem hg) hX
 
 /-- A continuous group homomorphism whose Lie-algebra differential maps `S` into `S'` sends
@@ -382,7 +388,7 @@ private lemma basisSubgroup_le_connectedSubgroup (S : LieSubalgebra ℝ (GroupLi
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   rw [basisSubgroup, Subgroup.closure_le]
   rintro _ ⟨⟨i, c⟩, rfl⟩
-  exact S.mulInvariantExp_smul_mem_connectedSubgroup (I := I) (b i).2 c
+  exact S.mulInvariantExp_smul_mem_connectedSubgroup (I := I) (b i).property c
 
 private noncomputable def wordStep (S : LieSubalgebra ℝ (GroupLieAlgebra I G))
     {r k : ℕ} (b : Module.Basis (Fin r) ℝ S) (ι : Fin k → Fin r)
@@ -493,10 +499,10 @@ private lemma mfderiv_wordExp_single (S : LieSubalgebra ℝ (GroupLieAlgebra I G
       (t₀ = 0 → g₂ = 1) := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   let _ : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  let d : ℕ := k - 1 - j.1
-  have hk_eq : j.1 + 1 + d = k := by omega
-  let L : G := rangeProd 0 j.1 (wordStep (I := I) S b ι) t₀
-  let R : G := rangeProd (j.1 + 1) d (wordStep (I := I) S b ι) t₀
+  let d : ℕ := k - 1 - j.val
+  have hk_eq : j.val + 1 + d = k := by omega
+  let L : G := rangeProd 0 j.val (wordStep (I := I) S b ι) t₀
+  let R : G := rangeProd (j.val + 1) d (wordStep (I := I) S b ι) t₀
   let X : GroupLieAlgebra I G := (b (ι j) : GroupLieAlgebra I G)
   have hR_mem : R ∈ basisSubgroup (I := I) S b := by
     refine rangeProd_mem _ fun m _ ↦ ?_
@@ -513,24 +519,24 @@ private lemma mfderiv_wordExp_single (S : LieSubalgebra ℝ (GroupLieAlgebra I G
   have hline : (fun s : ℝ ↦ wordExp (I := I) S b ι (t₀ + s • Pi.single j (1 : ℝ))) =
       fun s : ℝ ↦ (g₁ * mulInvariantExp (I := I) (s • X)) * R := by
     funext s
-    have hsp := rangeProd_split j.1 d (wordStep (I := I) S b ι) (t₀ + s • Pi.single j 1)
+    have hsp := rangeProd_split j.val d (wordStep (I := I) S b ι) (t₀ + s • Pi.single j 1)
     rw [hk_eq] at hsp
     rw [wordExp, hsp]
-    have hL : rangeProd 0 j.1 (wordStep (I := I) S b ι) (t₀ + s • Pi.single j 1) = L := by
+    have hL : rangeProd 0 j.val (wordStep (I := I) S b ι) (t₀ + s • Pi.single j 1) = L := by
       refine rangeProd_congr fun m hm ↦ ?_
       simp only [zero_add]
       have hmk : m < k := Nat.lt_trans hm j.isLt
       have hne : (⟨m, hmk⟩ : Fin k) ≠ j := fun h ↦ by
         have hv := congrArg Fin.val h; simp at hv; omega
       simp [wordStep, hmk, hne]
-    have hR : rangeProd (j.1 + 1) d (wordStep (I := I) S b ι) (t₀ + s • Pi.single j 1) = R := by
+    have hR : rangeProd (j.val + 1) d (wordStep (I := I) S b ι) (t₀ + s • Pi.single j 1) = R := by
       refine rangeProd_congr fun m _ ↦ ?_
-      by_cases hmk : j.1 + 1 + m < k
-      · have hne : (⟨j.1 + 1 + m, hmk⟩ : Fin k) ≠ j := fun h ↦ by
+      by_cases hmk : j.val + 1 + m < k
+      · have hne : (⟨j.val + 1 + m, hmk⟩ : Fin k) ≠ j := fun h ↦ by
           have hv := congrArg Fin.val h; simp at hv; omega
         simp [wordStep, hmk, hne]
       · simp [wordStep, hmk]
-    have hmid : wordStep (I := I) S b ι j.1 (t₀ + s • Pi.single j (1 : ℝ)) =
+    have hmid : wordStep (I := I) S b ι j.val (t₀ + s • Pi.single j (1 : ℝ)) =
         mulInvariantExp (I := I) (t₀ j • X) * mulInvariantExp (I := I) (s • X) := by
       dsimp only [wordStep]
       split_ifs with hjk
@@ -576,7 +582,8 @@ private lemma mfderiv_wordExp_single (S : LieSubalgebra ℝ (GroupLieAlgebra I G
   have h1 := DFunLike.congr_fun (hLHS.mfderiv.symm.trans hRHS.mfderiv) (1 : ℝ)
   have hR_eval : (mfderiv I I (fun y : G ↦ y * R) g₁) (mulInvariantVectorField X g₁) =
       mulInvariantVectorField ((tangentAd (I := I) R).symm X) (wordExp (I := I) S b ι t₀) := by
-    rw [mfderiv_mul_right_mulInvariantVectorField, hwt, ← tangentAd_apply, tangentAd_inv]
+    rw [mfderiv_mul_right_mulInvariantVectorField, hwt, ← tangentAd_apply, map_inv,
+      LieEquiv.inv_eq_symm]
   have hLHS_eval : ((mfderiv 𝓘(ℝ, Fin k → ℝ) I (wordExp (I := I) S b ι) t₀).comp
       ((ContinuousLinearMap.id ℝ ℝ).smulRight ej)) (1 : ℝ) =
       mfderiv 𝓘(ℝ, Fin k → ℝ) I (wordExp (I := I) S b ι) t₀ (Pi.single j (1 : ℝ)) := by
@@ -589,7 +596,7 @@ private lemma mfderiv_wordExp_single (S : LieSubalgebra ℝ (GroupLieAlgebra I G
       ((mfderiv I I (fun y : G ↦ g₁ * y) 1) ((1 : ℝ) • X)) = _
     rw [one_smul]; exact hR_eval
   refine ⟨R, hR_mem, ?_, hR_zero⟩
-  simpa only [← tangentAd_inv] using hLHS_eval.symm.trans (h1.trans hRHS_eval)
+  simpa only [← LieEquiv.inv_eq_symm, ← map_inv] using hLHS_eval.symm.trans (h1.trans hRHS_eval)
 
 private lemma isHorizontalMap_wordExp (S : LieSubalgebra ℝ (GroupLieAlgebra I G))
     {r k : ℕ} (b : Module.Basis (Fin r) ℝ S) (ι : Fin k → Fin r) :
@@ -615,7 +622,7 @@ private lemma isHorizontalMap_wordExp (S : LieSubalgebra ℝ (GroupLieAlgebra I 
   exact TauCeti.mulInvariantVectorField_mem_mulInvariantDistribution
     (S.tangentAd_mem_of_mem_connectedSubgroup (I := I)
       ((S.connectedSubgroup (I := I)).inv_mem (basisSubgroup_le_connectedSubgroup S b hg₂))
-      (b (ι j)).2)
+      (b (ι j)).property)
     (wordExp (I := I) S b ι t₀)
 
 omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] in
@@ -690,7 +697,9 @@ private lemma eventually_sub_mem_on
     have hgf : mvfderiv J g y v =
         mfderiv I 𝓘(ℝ, E) p (f y) (mfderiv J I f y v) := by
       rw [mvfderiv_comp_apply y ((hp (f y) hy.2).mdifferentiableAt (hU.mem_nhds hy.2))
-        ((hfd y hy.1).mdifferentiableAt (hs.mem_nhds hy.1)) v, mvfderiv_apply_eq_mfderiv_apply]
+        ((hfd y hy.1).mdifferentiableAt (hs.mem_nhds hy.1)) v,
+        _root_.mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+        NormedSpace.fromTangentSpace_apply]
     rw [hgf]
     exact hDp (f y) hy.2 (Submodule.mem_map_of_mem (hf y hy.1 v))
   have hconst := MDifferentiableOn.eventuallyEq_const_of_mfderiv_eq_zero
@@ -700,6 +709,19 @@ private lemma eventually_sub_mem_on
   refine ⟨hyU.2, (hq_iff _).1 ?_⟩
   simp only [Function.comp_apply, g] at hy
   rw [map_sub, sub_eq_zero]; exact hy
+
+omit [FiniteDimensional ℝ E] [Group G] [LieGroup I ∞ G] in
+private lemma map_mvfderiv_eq_map_mfderiv {x : G} (S : Submodule ℝ (TangentSpace I x))
+    (f : G → E) :
+    S.map (mvfderiv I f x).toLinearMap = S.map (mfderiv I 𝓘(ℝ, E) f x).toLinearMap := by
+  have h : (mvfderiv I f x).toLinearMap =
+      ((mfderiv I 𝓘(ℝ, E) f x).toLinearMap : TangentSpace I x →ₗ[ℝ] E) := by
+    ext v
+    simp only [ContinuousLinearMap.coe_coe,
+      _root_.mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply]
+    rfl
+  exact congrArg S.map h
 
 private lemma exists_flatChart_slice_subset_mul_basisSubgroup
     (S : LieSubalgebra ℝ (GroupLieAlgebra I G)) {r : ℕ} (b : Module.Basis (Fin r) ℝ S)
@@ -736,8 +758,7 @@ private lemma exists_flatChart_slice_subset_mul_basisSubgroup
       (hF_smooth.mdifferentiable (by simp)).mdifferentiableOn isOpen_univ
       (hΦ_smooth.mdifferentiableOn one_ne_zero) hΦ_open W.isClosed_of_finiteDimensional
       (fun z hz ↦ (by
-        rw [(TauCeti.mulInvariantDistribution S.toSubmodule z).map_mvfderiv_eq_map_mfderiv
-          (I := I) (x := z) Φ]
+        rw [map_mvfderiv_eq_map_mfderiv]
         exact (hΦ_flat z hz).le))
       (Set.mem_univ (0 : Fin r → ℝ)) (by simpa [hF0] using hg)
     filter_upwards [h, hU₀_open.mem_nhds h0U₀] with t ht htU
@@ -757,7 +778,7 @@ private lemma exists_flatChart_slice_subset_mul_basisSubgroup
         mfderiv 𝓘(ℝ, Fin r → ℝ) I (wordExp S b id) 0 (Pi.single j (1 : ℝ)) =
           (b j : GroupLieAlgebra I G) := fun j ↦ by
       obtain ⟨g₂, _, hder, h1⟩ := mfderiv_wordExp_single S b id 0 j
-      rwa [h1 rfl, inv_one, tangentAd_one, LieEquiv.refl_apply, wordExp_zero,
+      rwa [h1 rfl, inv_one, map_one, LieEquiv.one_eq_refl, LieEquiv.refl_apply, wordExp_zero,
         mulInvariantVectorField_one] at hder
     have h_word_inj : Function.Injective (mfderiv 𝓘(ℝ, Fin r → ℝ) I (wordExp S b id) 0) := by
       rw [injective_iff_map_eq_zero]
@@ -815,7 +836,7 @@ private lemma exists_flatChart_slice_subset_mul_basisSubgroup
     let D₀ := mvfderiv I Φ (F 0)
     let L₀ := mfderiv 𝓘(ℝ, Fin r → ℝ) I F 0
     have hw (v : Fin r → ℝ) : D₀ (L₀ (cast0 v)) ∈ W := by
-      rw [← hΦ_flat (F 0) (by simpa [hF0] using hg), ← Submodule.map_mvfderiv_eq_map_mfderiv]
+      rw [← hΦ_flat (F 0) (by simpa [hF0] using hg), ← map_mvfderiv_eq_map_mfderiv]
       exact Submodule.mem_map_of_mem (hF_horiz.mfderiv_mem 0 _)
     have hsub_eq : D₀ (L₀ (cast0 v₁)) = D₀ (L₀ (cast0 v₂)) := by
       have hp1 : (p (D₀ (L₀ (cast0 v₁))) : E) = D₀ (L₀ (cast0 v₁)) :=
@@ -898,8 +919,9 @@ private lemma connectedSubgroup_eq_integralLeafSubgroup_and_basis
     refine TauCeti.Foliation.JoinedByTangentCurve.sameLeaf ?_
     rw [TauCeti.Foliation.joinedByTangentCurve_iff]
     let γ : ℝ → G := fun t ↦ mulInvariantExp (I := I) (t • X)
-    refine ⟨γ, (contMDiff_mulInvariantExp_smul (I := I) (G := G) X).contMDiffOn.of_le (by simp),
-      fun t ht ↦ ?_, by simp [γ, mulInvariantExp_zero], by simp [γ]⟩
+    refine ⟨γ, TauCeti.Foliation.isLeafwisePath_iff.mpr
+      ⟨(contMDiff_mulInvariantExp_smul (I := I) (G := G) X).contMDiffOn.of_le (by simp),
+        fun t ht ↦ ?_⟩, by simp [γ, mulInvariantExp_zero], by simp [γ]⟩
     have hvel := (hasMFDerivAt_mulInvariantExp_smul (I := I) (G := G) X t).hasMFDerivWithinAt
       (s := Icc 0 1)
     rw [TauCeti.Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt hvel
@@ -914,11 +936,12 @@ private lemma connectedSubgroup_eq_integralLeafSubgroup_and_basis
     have hj : (S'.mulInvariantFoliation (I := I)).JoinedByTangentCurve ≤ rRel := by
       intro x y hxy
       rw [TauCeti.Foliation.joinedByTangentCurve_iff] at hxy
-      obtain ⟨γ, hγ, htan, rfl, rfl⟩ := hxy
+      obtain ⟨γ, hγ_leaf, rfl, rfl⟩ := hxy
+      obtain ⟨hγ, htan⟩ := TauCeti.Foliation.isLeafwisePath_iff.mp hγ_leaf
       let _ : TopologicalSpace (G ⧸ basisSubgroup (I := I) S b) := ⊥
       let _ : DiscreteTopology (G ⧸ basisSubgroup (I := I) S b) := discreteTopology_bot _
       let q : Icc (0 : ℝ) 1 → G ⧸ basisSubgroup (I := I) S b :=
-        fun t ↦ QuotientGroup.mk (γ t.1)
+        fun t ↦ QuotientGroup.mk (γ t.val)
       have hq_loc : IsLocallyConstant q := by
         rw [IsLocallyConstant.iff_eventually_eq]
         rintro ⟨t₀, ht₀⟩
@@ -969,23 +992,23 @@ private lemma connectedSubgroup_eq_integralLeafSubgroup_and_basis
           have hqW_0 : mvfderiv I (qW ∘ Φ) (γ u)
               (TauCeti.Manifold.curveVelocityWithin I γ (Icc a b') u) = 0 := by
             rw [qW.mvfderiv_comp_apply hΦu, (hqW_iff _).mpr]
-            rw [← hΦ_flat (γ u) (hV_sub (hsub_V u hu')), ← Submodule.map_mvfderiv_eq_map_mfderiv]
+            rw [← hΦ_flat (γ u) (hV_sub (hsub_V u hu')), ← map_mvfderiv_eq_map_mfderiv]
             exact Submodule.mem_map_of_mem hvel_mem
           rw [hqW_0] at hder_w
           exact hder_w.derivWithin (uniqueDiffOn_Icc hab' u hu')
         have hconst_ab := constant_of_derivWithin_zero hqW_diff hqW_deriv
-        have hnhds_sub : ∀ᶠ t : Icc (0 : ℝ) 1 in 𝓝 ⟨t₀, ht₀⟩, t.1 ∈ Icc a b' := by
-          filter_upwards [(continuous_subtype_val.tendsto ⟨t₀, ht₀⟩).eventually
+        have hnhds_sub : ∀ᶠ t : Icc (0 : ℝ) 1 in 𝓝 ⟨t₀, ht₀⟩, t.val ∈ Icc a b' := by
+          filter_upwards [(continuous_subtypeVal.tendsto ⟨t₀, ht₀⟩).eventually
             (Metric.ball_mem_nhds t₀ (half_pos hδ))] with t ht
           rw [Real.dist_eq, abs_lt] at ht
-          exact ⟨max_le t.2.1 (by linarith), le_min t.2.2 (by linarith)⟩
+          exact ⟨max_le t.property.1 (by linarith), le_min t.property.2 (by linarith)⟩
         filter_upwards [hnhds_sub] with t ht_ab
-        have hqW_eq : qW (Φ (γ t.1) - Φ (γ t₀)) = 0 := by
+        have hqW_eq : qW (Φ (γ t.val) - Φ (γ t₀)) = 0 := by
           rw [map_sub, sub_eq_zero]
-          exact (hconst_ab t.1 ht_ab).trans (hconst_ab t₀ ht₀_mem).symm
-        have hmem_t₀ : (γ t₀)⁻¹ * γ t.1 ∈ basisSubgroup (I := I) S b :=
-          hV_slice (γ t.1) (hsub_V t.1 ht_ab) ((hqW_iff _).1 hqW_eq)
-        change QuotientGroup.mk (γ t.1) = QuotientGroup.mk (γ t₀)
+          exact (hconst_ab t.val ht_ab).trans (hconst_ab t₀ ht₀_mem).symm
+        have hmem_t₀ : (γ t₀)⁻¹ * γ t.val ∈ basisSubgroup (I := I) S b :=
+          hV_slice (γ t.val) (hsub_V t.val ht_ab) ((hqW_iff _).1 hqW_eq)
+        change QuotientGroup.mk (γ t.val) = QuotientGroup.mk (γ t₀)
         rw [QuotientGroup.eq]
         simpa [mul_inv_rev] using (basisSubgroup S b).inv_mem hmem_t₀
       have _ : PreconnectedSpace (Icc (0 : ℝ) 1) :=
@@ -1057,7 +1080,7 @@ theorem countable_quotientMk_connectedSubgroup_inter
   have hsub : W.mkQ '' (Φ '' (Φ.source ∩ (S.connectedSubgroup (I := I) : Set G))) ⊆
       ⋃ p : (k : ℕ) × (Fin k → Fin (Module.finrank ℝ S)),
         Set.range (fun t : ((wordExp (I := I) S b p.2) ⁻¹' Φ.source) ↦
-          W.mkQ (Φ (wordExp (I := I) S b p.2 t.1))) := by
+          W.mkQ (Φ (wordExp (I := I) S b p.2 t.val))) := by
     rintro _ ⟨y, ⟨z, ⟨hzΦ, hzH⟩, rfl⟩, rfl⟩
     rw [SetLike.mem_coe, hcb] at hzH
     obtain ⟨k, ι, t, rfl⟩ := basisSubgroup_subset_wordExp S b hzH
@@ -1065,7 +1088,7 @@ theorem countable_quotientMk_connectedSubgroup_inter
   refine Set.Countable.mono hsub (Set.countable_iUnion fun ⟨k, ι⟩ ↦ ?_)
   let U : Set (Fin k → ℝ) := (wordExp (I := I) S b ι) ⁻¹' Φ.source
   have hU_open : IsOpen U := hΦ_open.preimage (contMDiff_wordExp S b ι).continuous
-  let q : U → E ⧸ W := fun t ↦ W.mkQ (Φ (wordExp (I := I) S b ι t.1))
+  let q : U → E ⧸ W := fun t ↦ W.mkQ (Φ (wordExp (I := I) S b ι t.val))
   have hq_loc : IsLocallyConstant q := by
     rw [IsLocallyConstant.iff_eventually_eq]
     intro t₀
@@ -1073,10 +1096,10 @@ theorem countable_quotientMk_connectedSubgroup_inter
       ((contMDiff_wordExp S b ι).mdifferentiable (by simp)).mdifferentiableOn hU_open
       (fun y _ v ↦ (isHorizontalMap_wordExp S b ι).mfderiv_mem y v)
       (hΦ_smooth.mdifferentiableOn one_ne_zero) hΦ_open
-      (fun z hz ↦ (hΦ_flat z hz).le) t₀.2 t₀.2
-    filter_upwards [(continuous_subtype_val.tendsto t₀).eventually hev] with t ht
-    change W.mkQ (Φ (wordExp (I := I) S b ι t.1)) =
-      W.mkQ (Φ (wordExp (I := I) S b ι t₀.1))
+      (fun z hz ↦ (hΦ_flat z hz).le) t₀.property t₀.property
+    filter_upwards [(continuous_subtypeVal.tendsto t₀).eventually hev] with t ht
+    change W.mkQ (Φ (wordExp (I := I) S b ι t.val)) =
+      W.mkQ (Φ (wordExp (I := I) S b ι t₀.val))
     rw [← sub_eq_zero, ← map_sub]
     exact (Submodule.Quotient.mk_eq_zero W).2 ht.2
   simpa [q] using hq_loc.range_countable
@@ -1088,7 +1111,7 @@ theorem interior_connectedSubgroup_eq_empty
   let _ : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   by_contra hne
   change interior (S.connectedSubgroup (I := I) : Set G) ≠ ∅ at hne
-  rw [← Set.nonempty_iff_ne_empty] at hne
+  rw [Set.ne_empty_iff_nonempty] at hne
   obtain ⟨g, hg⟩ := hne
   obtain ⟨Φ, W, hΦ_open, hgΦ, _, hΦ_smooth, hΦ_flat, hΦ_inj⟩ :=
     exists_flatChart_mulInvariant S g
@@ -1271,26 +1294,26 @@ theorem mapsTo_rightCoset_of_rightHorizontal
       (S.neg_mem (hderiv x hx v)) _
   let _ : TopologicalSpace (G ⧸ S.connectedSubgroup (I := I)) := ⊥
   let _ : DiscreteTopology (G ⧸ S.connectedSubgroup (I := I)) := discreteTopology_bot _
-  let q : U → G ⧸ S.connectedSubgroup (I := I) := fun x ↦ QuotientGroup.mk (g x.1)
+  let q : U → G ⧸ S.connectedSubgroup (I := I) := fun x ↦ QuotientGroup.mk (g x.val)
   have hq_loc : IsLocallyConstant q := by
     rw [IsLocallyConstant.iff_eventually_eq]
     intro x
     obtain ⟨Φ, W, hΦ_open, hgΦ, hdim, hΦ_smooth, hΦ_flat, hΦ_inj⟩ :=
-      exists_flatChart_mulInvariant S (g x.1)
+      exists_flatChart_mulInvariant S (g x.val)
     obtain ⟨V, hV_open, hgV, _, hV_slice⟩ :=
       exists_flatChart_slice_subset_mul_connectedSubgroup S Φ W hΦ_open hgΦ hdim hΦ_smooth
         hΦ_flat hΦ_inj
     have hev_W := eventually_sub_mem_on hg_diff hUo hg_horiz
       (hΦ_smooth.mdifferentiableOn one_ne_zero) hΦ_open (fun z hz ↦ (hΦ_flat z hz).le)
-      x.2 hgΦ
-    have hev_V : ∀ᶠ y in 𝓝 x.1, g y ∈ V :=
-      ((hg_diff x.1 x.2).continuousWithinAt.continuousAt (hUo.mem_nhds x.2))
+      x.property hgΦ
+    have hev_V : ∀ᶠ y in 𝓝 x.val, g y ∈ V :=
+      ((hg_diff x.val x.property).continuousWithinAt.continuousAt (hUo.mem_nhds x.property))
         (hV_open.mem_nhds hgV)
-    filter_upwards [(continuous_subtype_val.tendsto x).eventually (hev_V.and hev_W)] with y hy
-    change QuotientGroup.mk (g y.1) = QuotientGroup.mk (g x.1)
+    filter_upwards [(continuous_subtypeVal.tendsto x).eventually (hev_V.and hev_W)] with y hy
+    change QuotientGroup.mk (g y.val) = QuotientGroup.mk (g x.val)
     rw [QuotientGroup.eq]
     simpa [mul_inv_rev] using
-      (S.connectedSubgroup (I := I)).inv_mem (hV_slice (g y.1) hy.1 hy.2.2)
+      (S.connectedSubgroup (I := I)).inv_mem (hV_slice (g y.val) hy.1 hy.2.2)
   have _ : PreconnectedSpace U := isPreconnected_iff_preconnectedSpace.mp hUc
   intro x hx
   have hEq := hq_loc.apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨x₀, hx₀⟩
@@ -1418,7 +1441,7 @@ theorem rightDeriv_mem_of_eventually_mem_connectedSubgroup
     (hqT_iff _).1
       (hq_deriv.unique ((hasDerivAt_const (0 : ℝ) (q 0)).congr_of_eventuallyEq hq_const))
   have hc_dist : mfderiv J I c x v ∈ TauCeti.mulInvariantDistribution S.toSubmodule (c x) := by
-    rw [← hΦ_flat (c x) hcΦ, ← Submodule.map_mvfderiv_eq_map_mfderiv, Submodule.mem_map] at hW_mem
+    rw [← hΦ_flat (c x) hcΦ, ← map_mvfderiv_eq_map_mfderiv, Submodule.mem_map] at hW_mem
     obtain ⟨w, hw, hweq⟩ := hW_mem
     rw [← (TauCeti.injective_mvfderiv_iff.mpr (hΦ_inj (c x) hcΦ)) hweq]; exact hw
   have hL_c : c = (fun y ↦ g₀⁻¹ * (f y)⁻¹) := by ext y; simp [c, mul_inv_rev]

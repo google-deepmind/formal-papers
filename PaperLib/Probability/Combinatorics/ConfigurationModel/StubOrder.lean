@@ -212,12 +212,12 @@ def minStub {V : Type*} [LinearOrder V] {d : V → ℕ} (S : Finset (Stub d)) (h
   have hF : F.Nonempty := by
     obtain ⟨s, hs, hsv⟩ := mem_image.mp hv_mem
     exact ⟨s, mem_filter.mpr ⟨hs, hsv⟩⟩
-  let i : ℕ := (F.image (fun s ↦ s.2.1)).min' (hF.image _)
-  have hi_mem : i ∈ F.image (fun s ↦ s.2.1) := min'_mem _ _
+  let i : ℕ := (F.image (fun s ↦ s.2.val)).min' (hF.image _)
+  have hi_mem : i ∈ F.image (fun s ↦ s.2.val) := min'_mem _ _
   have hi_lt : i < d v := by
     obtain ⟨s, hs, hsi⟩ := mem_image.mp hi_mem
     have hsv : s.1 = v := (mem_filter.mp hs).2
-    rw [← hsi, ← hsv]; exact s.2.2
+    rw [← hsi, ← hsv]; exact s.2.isLt
   ⟨v, ⟨i, hi_lt⟩⟩
 
 theorem minStub_mem {V : Type*} [LinearOrder V] {d : V → ℕ} (S : Finset (Stub d))
@@ -229,11 +229,11 @@ theorem minStub_mem {V : Type*} [LinearOrder V] {d : V → ℕ} (S : Finset (Stu
   have hF : F.Nonempty := by
     obtain ⟨s, hs, hsv⟩ := mem_image.mp hv_mem
     exact ⟨s, mem_filter.mpr ⟨hs, hsv⟩⟩
-  set i : ℕ := (F.image (fun s ↦ s.2.1)).min' (hF.image _)
-  have hi_mem : i ∈ F.image (fun s ↦ s.2.1) := min'_mem _ _
+  set i : ℕ := (F.image (fun s ↦ s.2.val)).min' (hF.image _)
+  have hi_mem : i ∈ F.image (fun s ↦ s.2.val) := min'_mem _ _
   obtain ⟨s, hsF, hsi⟩ := mem_image.mp hi_mem
   obtain ⟨hsS, hsv⟩ := mem_filter.mp hsF
-  have hi_lt : i < d v := by rw [← hsi, ← hsv]; exact s.2.2
+  have hi_lt : i < d v := by rw [← hsi, ← hsv]; exact s.2.isLt
   have heq : (⟨v, ⟨i, hi_lt⟩⟩ : Stub d) = s := by
     cases s with | mk u j =>
     dsimp only at hsv hsi; subst hsv
@@ -244,22 +244,22 @@ theorem minStub_mem {V : Type*} [LinearOrder V] {d : V → ℕ} (S : Finset (Stu
 /-- Number of degree-`j` vertices all of whose stubs have rank at least `r` under `ord`. -/
 def unpertVertCount {V : Type*} [Fintype V] {d : V → ℕ} {m : ℕ}
     (ord : StubOrder d m) (j r : ℕ) : ℕ :=
-  #(univ.filter fun v : V ↦ d v = j ∧ ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).1)
+  #(univ.filter fun v : V ↦ d v = j ∧ ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).val)
 
 theorem unpertVertCount_def {V : Type*} [Fintype V] {d : V → ℕ} {m : ℕ}
     (ord : StubOrder d m) (j r : ℕ) :
     unpertVertCount ord j r =
-      #(univ.filter fun v : V ↦ d v = j ∧ ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).1) := by rfl
+      #(univ.filter fun v : V ↦ d v = j ∧ ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).val) := by rfl
 
 /-- Total stub count of vertices all of whose stubs have rank at least `r` under `ord`. -/
 def unpertStubCount {V : Type*} [Fintype V] {d : V → ℕ} {m : ℕ}
     (ord : StubOrder d m) (r : ℕ) : ℕ :=
-  ∑ v : V, if ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).1 then d v else 0
+  ∑ v : V, if ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).val then d v else 0
 
 theorem unpertStubCount_def {V : Type*} [Fintype V] {d : V → ℕ} {m : ℕ}
     (ord : StubOrder d m) (r : ℕ) :
     unpertStubCount ord r =
-      ∑ v : V, if ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).1 then d v else 0 := by rfl
+      ∑ v : V, if ∀ i : Fin (d v), r ≤ (ord.symm ⟨v, i⟩).val then d v else 0 := by rfl
 
 theorem unpertVertCount_antitone {V : Type*} [Fintype V] {d : V → ℕ} {m : ℕ}
     (ord : StubOrder d m) (j : ℕ) {r₁ r₂ : ℕ} (h : r₁ ≤ r₂) :
@@ -287,7 +287,7 @@ theorem unpertStubCount_antitone {V : Type*} [Fintype V] {d : V → ℕ} {m : �
   refine sum_eq_zero fun v _ ↦ ?_
   split_ifs with h
   · by_contra hd0
-    have hlt := (ord.symm ⟨v, ⟨0, Nat.pos_of_ne_zero hd0⟩⟩).2
+    have hlt := (ord.symm ⟨v, ⟨0, Nat.pos_of_ne_zero hd0⟩⟩).isLt
     have hge := h ⟨0, Nat.pos_of_ne_zero hd0⟩
     omega
   · rfl

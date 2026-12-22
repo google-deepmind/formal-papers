@@ -34,6 +34,11 @@ product-dimension induction, together with measurability and integrability of
 * `ProbabilityTheory.integrable_exp_talagrandConvexDist_of_isCompact`
 * `ProbabilityTheory.talagrand_convexDist_exp_moment_isCompact`
 * `ProbabilityTheory.talagrand_exp_moment_finTwo_real_witness`
+
+## References
+
+* Sandeep Silwal, *A Concentration Inequality for the Facility Location Problem*,
+  arXiv:2012.04488 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,8 +152,8 @@ theorem measurable_talagrandConvexDist_of_isCompact
   classical
   let E : Finset ι → Set (∀ i, α i) := fun S ↦ {x | ∃ y ∈ K, ∀ i, i ∉ S → x i = y i}
   have hE_closed : ∀ S : Finset ι, IsClosed (E S) := fun S ↦ by
-    let proj : (∀ i, α i) → (∀ i : {i : ι // i ∉ S}, α i.1) := fun x i ↦ x i.1
-    have hcont : Continuous proj := continuous_pi fun i ↦ continuous_apply i.1
+    let proj : (∀ i, α i) → (∀ i : {i : ι // i ∉ S}, α i.val) := fun x i ↦ x i.val
+    have hcont : Continuous proj := continuous_pi fun i ↦ continuous_apply i.val
     have hEq : E S = proj ⁻¹' (proj '' K) := by
       ext x
       simp only [E, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_image, funext_iff, Subtype.forall]
@@ -159,7 +164,7 @@ theorem measurable_talagrandConvexDist_of_isCompact
   let Φ : (∀ i, α i) → Finset (Finset ι) := fun x ↦ Finset.univ.filter fun S ↦ x ∈ E S
   let ψ : Finset (Finset ι) → ℝ≥0∞ := fun F ↦
     ⨆ w : {w : ι → ℝ≥0 // ∑ i, w i ^ 2 ≤ 1},
-      sInf ((fun S : Finset ι ↦ ∑ i ∈ S, (w.1 i : ℝ≥0∞)) '' (F : Set (Finset ι)))
+      sInf ((fun S : Finset ι ↦ ∑ i ∈ S, (w.val i : ℝ≥0∞)) '' (F : Set (Finset ι)))
   have hfactor : ∀ x, talagrandConvexDist x K = ψ (Φ x) := fun x ↦ by
     rw [talagrandConvexDist_def]
     refine iSup_congr fun w ↦ le_antisymm (le_sInf ?_) (le_sInf ?_)
@@ -168,7 +173,7 @@ theorem measurable_talagrandConvexDist_of_isCompact
       obtain ⟨y, hyK, hy_eq⟩ := hxS
       refine (sInf_le (Set.mem_image_of_mem _ hyK)).trans ?_
       dsimp only
-      rw [show (∑ i ∈ S, (w.1 i : ℝ≥0∞)) = ∑ i : ι, if i ∈ S then (w.1 i : ℝ≥0∞) else 0 by
+      rw [show (∑ i ∈ S, (w.val i : ℝ≥0∞)) = ∑ i : ι, if i ∈ S then (w.val i : ℝ≥0∞) else 0 by
         rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]]
       refine Finset.sum_le_sum fun i _ ↦ ?_
       by_cases hi : i ∈ S
@@ -698,18 +703,18 @@ private lemma talagrandConvexDist_piCongrLeft
   rw [talagrandConvexDist_def, talagrandConvexDist_def]
   refine le_antisymm (iSup_le fun w ↦ ?_) (iSup_le fun w' ↦ ?_)
   · let w' : {w' : κ → ℝ≥0 // ∑ j, w' j ^ 2 ≤ 1} :=
-      ⟨fun j ↦ w.1 (e j), (e.sum_comp (fun i ↦ w.1 i ^ 2)).trans_le w.2⟩
+      ⟨fun j ↦ w.val (e j), (e.sum_comp (fun i ↦ w.val i ^ 2)).trans_le w.property⟩
     refine le_iSup_of_le w' (le_sInf ?_)
     rintro _ ⟨y', hy', rfl⟩
     have hφy' : φ y' ∈ K := hy'
-    refine (sInf_le (Set.mem_image_of_mem _ hφy')).trans_eq (hsum_eq w.1 y')
+    refine (sInf_le (Set.mem_image_of_mem _ hφy')).trans_eq (hsum_eq w.val y')
   · let w : {w : ι → ℝ≥0 // ∑ i, w i ^ 2 ≤ 1} :=
-      ⟨fun i ↦ w'.1 (e.symm i), (e.symm.sum_comp (fun j ↦ w'.1 j ^ 2)).trans_le w'.2⟩
+      ⟨fun i ↦ w'.val (e.symm i), (e.symm.sum_comp (fun j ↦ w'.val j ^ 2)).trans_le w'.property⟩
     refine le_iSup_of_le w (le_sInf ?_)
     rintro _ ⟨y, hy, rfl⟩
     have hy' : φ.symm y ∈ φ ⁻¹' K := by simpa [Set.mem_preimage] using hy
     refine (sInf_le (Set.mem_image_of_mem _ hy')).trans_eq ?_
-    have h1 := hsum_eq w.1 (φ.symm y)
+    have h1 := hsum_eq w.val (φ.symm y)
     simp only [φ, Equiv.apply_symm_apply, w, Equiv.symm_apply_apply] at h1
     exact h1.symm
 

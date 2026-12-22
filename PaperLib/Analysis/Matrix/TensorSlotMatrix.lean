@@ -66,6 +66,11 @@ provides a concrete doubly commuting tuple whose factors are not normal.
 * `Matrix.jordanTwoMatrix`, `Matrix.not_isStarNormal_jordanTwoMatrix`, `Matrix.jordanTensorPair`,
   `Matrix.isDoublyCommuting_jordanTensorPair`, `Matrix.not_isStarNormal_jordanTensorPair`: concrete
   non-normal doubly commuting $4 \times 4$ witness.
+
+## References
+
+* Priyanka Grover, Sushil Singla, *A distance formula for tuples of operators*, arXiv:2206.01503
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -525,28 +530,28 @@ theorem inner_tensorSlotMatrix_pureTensorVec {d : ℕ} (p : Fin d → ℕ)
   simpa using congrArg (⟪x j, Matrix.toEuclideanCLM (𝕜 := ℂ) (X j) (x j)⟫_ℂ * ·) hrest
 
 private def sliceIndexEquiv {d : ℕ} (p : Fin d → ℕ) (i : Fin d) :
-    (∀ r : {r : Fin d // r ≠ i}, Fin (p r.1)) × Fin (p i) ≃ ∀ j : Fin d, Fin (p j) where
+    (∀ r : {r : Fin d // r ≠ i}, Fin (p r.val)) × Fin (p i) ≃ ∀ j : Fin d, Fin (p j) where
   toFun w j := if h : j = i then w.2.cast (congrArg p h.symm) else w.1 ⟨j, h⟩
-  invFun α := (fun r ↦ α r.1, α i)
-  left_inv w := Prod.ext (funext fun r ↦ by simp [r.2]) (by simp)
+  invFun α := (fun r ↦ α r.val, α i)
+  left_inv w := Prod.ext (funext fun r ↦ by simp [r.property]) (by simp)
   right_inv α := funext fun j ↦ if h : j = i then by subst h; simp else by simp [h]
 
 /-- The **slice vector** of `x : EuclideanSpace ℂ (∀ j : Fin d, Fin (p j))` along coordinate
-`i : Fin d` at the complementary fiber `α' : ∀ r : {r : Fin d // r ≠ i}, Fin (p r.1)`. -/
+`i : Fin d` at the complementary fiber `α' : ∀ r : {r : Fin d // r ≠ i}, Fin (p r.val)`. -/
 def tensorSliceVec {d : ℕ} {p : Fin d → ℕ} (x : EuclideanSpace ℂ (∀ j : Fin d, Fin (p j)))
-    (i : Fin d) (α' : ∀ r : {r : Fin d // r ≠ i}, Fin (p r.1)) : EuclideanSpace ℂ (Fin (p i)) :=
+    (i : Fin d) (α' : ∀ r : {r : Fin d // r ≠ i}, Fin (p r.val)) : EuclideanSpace ℂ (Fin (p i)) :=
   WithLp.toLp 2 fun q ↦ x (fun j ↦ if h : j = i then q.cast (congrArg p h.symm) else α' ⟨j, h⟩)
 
 /-- Definitional unfolding of `Matrix.tensorSliceVec`. -/
 theorem tensorSliceVec_def {d : ℕ} {p : Fin d → ℕ} (x : EuclideanSpace ℂ (∀ j, Fin (p j)))
-    (i : Fin d) (α' : ∀ r : {r : Fin d // r ≠ i}, Fin (p r.1)) : tensorSliceVec x i α' =
+    (i : Fin d) (α' : ∀ r : {r : Fin d // r ≠ i}, Fin (p r.val)) : tensorSliceVec x i α' =
       WithLp.toLp 2 fun q ↦
         x (fun j ↦ if h : j = i then q.cast (congrArg p h.symm) else α' ⟨j, h⟩) := by rfl
 
 /-- Coordinate formula for `Matrix.tensorSliceVec`. -/
 @[simp, grind =] theorem tensorSliceVec_apply {d : ℕ} {p : Fin d → ℕ}
     (x : EuclideanSpace ℂ (∀ j, Fin (p j))) (i : Fin d)
-    (α' : ∀ r : {r : Fin d // r ≠ i}, Fin (p r.1)) (q : Fin (p i)) : tensorSliceVec x i α' q =
+    (α' : ∀ r : {r : Fin d // r ≠ i}, Fin (p r.val)) (q : Fin (p i)) : tensorSliceVec x i α' q =
       x (fun j ↦ if h : j = i then q.cast (congrArg p h.symm) else α' ⟨j, h⟩) := by rfl
 
 /-- Summing the inner products of all `i`-slices of `x` and `y` recovers `⟪x, y⟫_ℂ`. -/
@@ -568,7 +573,7 @@ theorem sum_norm_tensorSliceVec_sq {d : ℕ} {p : Fin d → ℕ}
 `(X i).toEuclideanCLM` to `tensorSliceVec x i α'`. -/
 theorem tensorSliceVec_toEuclideanCLM_tensorSlotMatrix {d : ℕ} (p : Fin d → ℕ)
     (X : ∀ j, Matrix (Fin (p j)) (Fin (p j)) ℂ) (x : EuclideanSpace ℂ (∀ j, Fin (p j)))
-    (i : Fin d) (α' : ∀ r : {r : Fin d // r ≠ i}, Fin (p r.1)) :
+    (i : Fin d) (α' : ∀ r : {r : Fin d // r ≠ i}, Fin (p r.val)) :
     tensorSliceVec (Matrix.toEuclideanCLM (𝕜 := ℂ) (tensorSlotMatrix p X i) x) i α' =
       Matrix.toEuclideanCLM (𝕜 := ℂ) (X i) (tensorSliceVec x i α') := by
   ext q
@@ -702,7 +707,7 @@ theorem norm_toEuclideanCLM_tensorSliceVec_eq_of_sum_sq_eq {d : ℕ} (p : Fin d 
     (X : ∀ j, Matrix (Fin (p j)) (Fin (p j)) ℂ) {x : EuclideanSpace ℂ (∀ j, Fin (p j))}
     (hsum : ∑ j : Fin d, ‖Matrix.toEuclideanCLM (𝕜 := ℂ) (tensorSlotMatrix p X j) x‖ ^ 2 =
       (∑ j : Fin d, ‖X j‖ ^ 2) * ‖x‖ ^ 2)
-    (i : Fin d) (α' : ∀ r : {r : Fin d // r ≠ i}, Fin (p r.1)) :
+    (i : Fin d) (α' : ∀ r : {r : Fin d // r ≠ i}, Fin (p r.val)) :
     ‖Matrix.toEuclideanCLM (𝕜 := ℂ) (X i) (tensorSliceVec x i α')‖ =
       ‖X i‖ * ‖tensorSliceVec x i α'‖ := by
   have hslot_le : ∀ j : Fin d,
@@ -717,7 +722,7 @@ theorem norm_toEuclideanCLM_tensorSliceVec_eq_of_sum_sq_eq {d : ℕ} (p : Fin d 
       ‖X i‖ ^ 2 * ‖x‖ ^ 2 :=
     (Finset.sum_eq_sum_iff_of_le fun j _ ↦ hslot_le j).mp
       (hsum.trans (Finset.sum_mul _ _ _)) i (Finset.mem_univ i)
-  have hslice_le : ∀ β' : (∀ r : {r : Fin d // r ≠ i}, Fin (p r.1)),
+  have hslice_le : ∀ β' : (∀ r : {r : Fin d // r ≠ i}, Fin (p r.val)),
       ‖Matrix.toEuclideanCLM (𝕜 := ℂ) (X i) (tensorSliceVec x i β')‖ ^ 2 ≤
         (‖X i‖ * ‖tensorSliceVec x i β'‖) ^ 2 := fun β' ↦ by
     have h1 := (Matrix.toEuclideanCLM (𝕜 := ℂ) (X i)).le_opNorm (tensorSliceVec x i β')

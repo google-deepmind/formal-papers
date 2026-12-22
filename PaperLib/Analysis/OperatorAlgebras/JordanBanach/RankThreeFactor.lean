@@ -637,15 +637,16 @@ private theorem rank3_embed_of_basis.{u} {A M : Type u} [JBAlgebra A] [JBAlgebra
     ext k
     fin_cases k <;> simp only [Pi.zero_apply] <;> assumption
   let evalLM : W →ₗ[ℝ] M :=
-    { toFun := fun v ↦ eval v.1
-      map_add' := fun u v ↦ heval_add u.1 v.1
-      map_smul' := fun r v ↦ heval_smul r v.1 }
+    { toFun := fun v ↦ eval v.val
+      map_add' := fun u v ↦ heval_add u.val v.val
+      map_smul' := fun r v ↦ heval_smul r v.val }
   have hevalLM_inj : Function.Injective evalLM := fun u v huv ↦ by
-    have hsub : eval (u.1 - v.1) = 0 := by
-      rw [sub_eq_add_neg, heval_add, ← neg_one_smul ℝ v.1, heval_smul, neg_one_smul,
+    have hsub : eval (u.val - v.val) = 0 := by
+      rw [sub_eq_add_neg, heval_add, ← neg_one_smul ℝ v.val, heval_smul, neg_one_smul,
         ← sub_eq_add_neg, sub_eq_zero]
       exact huv
-    exact Subtype.ext (sub_eq_zero.mp (heval_inj (u.1 - v.1) (W.sub_mem u.2 v.2) hsub))
+    exact Subtype.ext (sub_eq_zero.mp (heval_inj (u.val -
+        v.val) (W.sub_mem u.property v.property) hsub))
   let S_sub : Submodule ℝ M := LinearMap.range evalLM
   have hS_closed : IsClosed (S_sub : Set M) := S_sub.isClosed_of_finiteDimensional
   let S : ClosedJordanSubalgebra ℝ M :=
@@ -653,7 +654,8 @@ private theorem rank3_embed_of_basis.{u} {A M : Type u} [JBAlgebra A] [JBAlgebra
       ⟨⟨![1, 1, 1, 0, 0, 0, 0, 0, 0], hW_one⟩, heval_one⟩,
       by
         rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩
-        exact ⟨⟨jordanProd9 u.1 v.1, hW_mul u.1 u.2 v.1 v.2⟩, (heval_mul u.1 u.2 v.1 v.2).symm⟩,
+        exact ⟨⟨jordanProd9 u.val v.val, hW_mul u.val u.property v.val v.property⟩,
+            (heval_mul u.val u.property v.val v.property).symm⟩,
       hS_closed⟩
   have haM_mem : aM ∈ S := by
     refine ⟨⟨![r₀, r₁, r₂, 0, 0, 0, 0, 0, 0], fun _ ↦ ⟨rfl, rfl, rfl⟩⟩, ?_⟩
@@ -674,12 +676,12 @@ private theorem rank3_embed_of_basis.{u} {A M : Type u} [JBAlgebra A] [JBAlgebra
     · exact hbM_mem
   have hπ_mem : ∀ u : J, π u ∈ S := fun u ↦ hle_S (map_mem_adjoinTwo a b π u)
   let coordOf (u : J) : W := Classical.choose (hπ_mem u)
-  have hcoord_spec : ∀ u : J, eval (coordOf u).1 = π u := fun u ↦ Classical.choose_spec (hπ_mem u)
-  have hcoord_eq : ∀ {u : J} {w : W}, eval w.1 = π u → coordOf u = w := fun hw ↦
+  have hcoord_spec : ∀ u : J, eval (coordOf u).val = π u := fun u ↦ Classical.choose_spec (hπ_mem u)
+  have hcoord_eq : ∀ {u : J} {w : W}, eval w.val = π u → coordOf u = w := fun hw ↦
     hevalLM_inj ((hcoord_spec _).trans hw.symm)
   let ρ : J →ⱼ[ℝ] CStarAlgebra.selfAdjointSubalgebra B :=
     { toFun := fun u ↦
-        ⟨NormSymAlg.toNormSym ℝ (mat3ToOp.{u} (hermMat3 (coordOf u).1)),
+        ⟨NormSymAlg.toNormSym ℝ (mat3ToOp.{u} (hermMat3 (coordOf u).val)),
           CStarAlgebra.mem_selfAdjointSubalgebra.mpr (by
             rw [NormSymAlg.ofNormSym_toNormSym]
             exact mat3ToOp_isSelfAdjoint.{u} (hermMat3_conjTranspose _))⟩
@@ -717,11 +719,11 @@ private theorem rank3_embed_of_basis.{u} {A M : Type u} [JBAlgebra A] [JBAlgebra
       map_mul' := fun u₁ u₂ ↦ by
         ext1; apply NormSymAlg.ext
         have hm' : coordOf (u₁ * u₂) =
-            ⟨jordanProd9 (coordOf u₁).1 (coordOf u₂).1,
-              hW_mul _ (coordOf u₁).2 _ (coordOf u₂).2⟩ :=
+            ⟨jordanProd9 (coordOf u₁).val (coordOf u₂).val,
+              hW_mul _ (coordOf u₁).property _ (coordOf u₂).property⟩ :=
           hcoord_eq (by
             rw [map_mul, ← hcoord_spec u₁, ← hcoord_spec u₂]
-            exact (heval_mul _ (coordOf u₁).2 _ (coordOf u₂).2).symm)
+            exact (heval_mul _ (coordOf u₁).property _ (coordOf u₂).property).symm)
         change NormSymAlg.ofNormSym (NormSymAlg.toNormSym ℝ _) =
           NormSymAlg.ofNormSym (NormSymAlg.toNormSym ℝ _ * NormSymAlg.toNormSym ℝ _)
         rw [NormSymAlg.ofNormSym_mul, NormSymAlg.ofNormSym_toNormSym,
@@ -729,13 +731,14 @@ private theorem rank3_embed_of_basis.{u} {A M : Type u} [JBAlgebra A] [JBAlgebra
           hermMat3_jordanProd9, mat3ToOp_smul, mat3ToOp_add, mat3ToOp_mul, mat3ToOp_mul,
           invOf_eq_inv, one_div, Complex.coe_smul] }
   refine ⟨B, inferInstance, ρ, fun h0 ↦ hπx ?_⟩
-  have hmat0 : mat3ToOp.{u} (hermMat3 (coordOf x).1) = mat3ToOp.{u} (hermMat3 0) := by
-    have h1 := congrArg (fun z : CStarAlgebra.selfAdjointSubalgebra B ↦ NormSymAlg.ofNormSym z.1) h0
+  have hmat0 : mat3ToOp.{u} (hermMat3 (coordOf x).val) = mat3ToOp.{u} (hermMat3 0) := by
+    have h1 := congrArg (fun z : CStarAlgebra.selfAdjointSubalgebra B ↦ NormSymAlg.ofNormSym
+        z.val) h0
     change NormSymAlg.ofNormSym (NormSymAlg.toNormSym ℝ _) = NormSymAlg.ofNormSym 0 at h1
     rw [NormSymAlg.ofNormSym_toNormSym, NormSymAlg.ofNormSym_zero] at h1
     rw [hermMat3_zero, mat3ToOp_zero]
     exact h1
-  have hc0 : (coordOf x).1 = 0 := hermMat3_injective (mat3ToOp_injective.{u} hmat0)
+  have hc0 : (coordOf x).val = 0 := hermMat3_injective (mat3ToOp_injective.{u} hmat0)
   rw [← hcoord_spec x, hc0, heval_zero]
 
 private theorem rank3_imag_units {M : Type*} [JBAlgebra M]

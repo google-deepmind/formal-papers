@@ -166,7 +166,7 @@ theorem finite_fiber_placeComap (v : Place K) :
 -/
 theorem finsum_placeLocalDeg_div_eq_one (v : Place K) :
     ∑ᶠ u : {u : Place E // placeComap K E u = v},
-        ((placeLocalDeg K E u.1 : ℝ) / (Module.finrank K E : ℝ)) = 1 := by
+        ((placeLocalDeg K E u.val : ℝ) / (Module.finrank K E : ℝ)) = 1 := by
   classical
   have hKEpos : (0 : ℝ) < (Module.finrank K E : ℝ) := Nat.cast_pos.mpr Module.finrank_pos
   cases v with
@@ -179,9 +179,9 @@ theorem finsum_placeLocalDeg_div_eq_one (v : Place K) :
                 have h := Sum.inl.inj hw
                 rw [← h, HeightOneSpectrum.under_asIdeal]⟩⟩
           | ⟨Sum.inr w, hw⟩ => absurd hw (by simp [placeComap_inr])
-        invFun := fun w ↦ ⟨Sum.inl w.1, by
+        invFun := fun w ↦ ⟨Sum.inl w.val, by
           simp only [placeComap_inl, Sum.inl.injEq]
-          exact HeightOneSpectrum.asIdeal_injective w.2.over.symm⟩
+          exact HeightOneSpectrum.asIdeal_injective w.property.over.symm⟩
         left_inv := fun u ↦ match u with
           | ⟨Sum.inl w, _⟩ => rfl
           | ⟨Sum.inr w, hw⟩ => absurd hw (by simp [placeComap_inr])
@@ -190,24 +190,25 @@ theorem finsum_placeLocalDeg_div_eq_one (v : Place K) :
       Fintype.ofFinite _
     rw [← finsum_comp_equiv e.symm, finsum_eq_sum_of_fintype, ← Finset.sum_div]
     have hnum : (∑ w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver p.asIdeal},
-        (placeLocalDeg K E (e.symm w).1 : ℝ)) = (Module.finrank K E : ℝ) := by
+        (placeLocalDeg K E (e.symm w).val : ℝ)) = (Module.finrank K E : ℝ) := by
       have hnat : ∑ w : {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver p.asIdeal},
-          placeLocalDeg K E (e.symm w).1 = Module.finrank K E := by
+          placeLocalDeg K E (e.symm w).val = Module.finrank K E := by
         rw [← p.sum_finrank_adicCompletion_of_finite (K := K) (B := 𝓞 E) (L := E)]
         refine Finset.sum_congr rfl fun w _ ↦ ?_
-        have hunder : w.1.under (𝓞 K) = p := HeightOneSpectrum.asIdeal_injective w.2.over.symm
-        change placeLocalDeg K E (Sum.inl w.1) = _
-        have _ : w.1.asIdeal.LiesOver (w.1.under (𝓞 K)).asIdeal :=
-          ⟨HeightOneSpectrum.under_asIdeal _ w.1⟩
+        have hunder : w.val.under (𝓞 K) = p :=
+          HeightOneSpectrum.asIdeal_injective w.property.over.symm
+        change placeLocalDeg K E (Sum.inl w.val) = _
+        have _ : w.val.asIdeal.LiesOver (w.val.under (𝓞 K)).asIdeal :=
+          ⟨HeightOneSpectrum.under_asIdeal _ w.val⟩
         rw [placeLocalDeg_inl]
-        have hsub : ∀ q : HeightOneSpectrum (𝓞 K), (hq : w.1.under (𝓞 K) = q) →
-            ∀ (_ : w.1.asIdeal.LiesOver q.asIdeal),
-            Module.finrank ((w.1.under (𝓞 K)).adicCompletion K) (w.1.adicCompletion E) =
-              Module.finrank (q.adicCompletion K) (w.1.adicCompletion E) := by
+        have hsub : ∀ q : HeightOneSpectrum (𝓞 K), (hq : w.val.under (𝓞 K) = q) →
+            ∀ (_ : w.val.asIdeal.LiesOver q.asIdeal),
+            Module.finrank ((w.val.under (𝓞 K)).adicCompletion K) (w.val.adicCompletion E) =
+              Module.finrank (q.adicCompletion K) (w.val.adicCompletion E) := by
           intro q hq _
           cases hq
           rfl
-        exact hsub p hunder w.2
+        exact hsub p hunder w.property
       exact_mod_cast hnat
     rw [hnum, div_self hKEpos.ne']
   | inr w₀ =>
@@ -217,24 +218,24 @@ theorem finsum_placeLocalDeg_div_eq_one (v : Place K) :
           | ⟨Sum.inl w, hw⟩ => absurd hw (by simp [placeComap_inl])
           | ⟨Sum.inr w, hw⟩ =>
               ⟨w, InfinitePlace.liesOver_iff_comap_eq.mpr (Sum.inr.inj hw)⟩
-        invFun := fun w ↦ ⟨Sum.inr w.1, by
+        invFun := fun w ↦ ⟨Sum.inr w.val, by
           simp only [placeComap_inr, Sum.inr.injEq]
-          exact InfinitePlace.liesOver_iff_comap_eq.mp w.2⟩
+          exact InfinitePlace.liesOver_iff_comap_eq.mp w.property⟩
         left_inv := fun u ↦ match u with
           | ⟨Sum.inl w, hw⟩ => absurd hw (by simp [placeComap_inl])
           | ⟨Sum.inr w, _⟩ => rfl
         right_inv := fun _ ↦ rfl }
     rw [← finsum_comp_equiv e.symm, finsum_eq_sum_of_fintype, ← Finset.sum_div]
     have hnum : (∑ w : {w : InfinitePlace E // w.LiesOver w₀},
-        (placeLocalDeg K E (e.symm w).1 : ℝ)) = (Module.finrank K E : ℝ) := by
+        (placeLocalDeg K E (e.symm w).val : ℝ)) = (Module.finrank K E : ℝ) := by
       have hnat : ∑ w : {w : InfinitePlace E // w.LiesOver w₀},
-          placeLocalDeg K E (e.symm w).1 = Module.finrank K E := by
+          placeLocalDeg K E (e.symm w).val = Module.finrank K E := by
         calc ∑ w : {w : InfinitePlace E // w.LiesOver w₀},
-              placeLocalDeg K E (e.symm w).1
-            = ∑ w : {w : InfinitePlace E // w.LiesOver w₀}, w₀.inertiaDeg w.1 := by
+              placeLocalDeg K E (e.symm w).val
+            = ∑ w : {w : InfinitePlace E // w.LiesOver w₀}, w₀.inertiaDeg w.val := by
                 refine Finset.sum_congr rfl fun w _ ↦ ?_
-                have hcomap : w.1.comap (algebraMap K E) = w₀ :=
-                  InfinitePlace.liesOver_iff_comap_eq.mp w.2
+                have hcomap : w.val.comap (algebraMap K E) = w₀ :=
+                  InfinitePlace.liesOver_iff_comap_eq.mp w.property
                 simp only [e, Equiv.coe_fn_symm_mk, placeLocalDeg_inr, hcomap]
           _ = ∑ w ∈ w₀.placesOver E, w₀.inertiaDeg w := by
                 exact Finset.sum_set_coe (f := fun w ↦ w₀.inertiaDeg w) (w₀.placesOver E)
@@ -246,7 +247,7 @@ theorem finsum_placeLocalDeg_div_eq_one (v : Place K) :
 -/
 theorem finprod_rpow_placeLocalDeg_eq (v : Place K) {a : ℝ} (ha : 0 < a) :
     ∏ᶠ u : {u : Place E // placeComap K E u = v},
-        a ^ ((placeLocalDeg K E u.1 : ℝ) / (Module.finrank K E : ℝ)) = a := by
+        a ^ ((placeLocalDeg K E u.val : ℝ) / (Module.finrank K E : ℝ)) = a := by
   have hfin : Finite {u : Place E // placeComap K E u = v} :=
     Set.finite_coe_iff.mpr (finite_fiber_placeComap K E v)
   let _ : Fintype {u : Place E // placeComap K E u = v} := Fintype.ofFinite _
@@ -335,15 +336,15 @@ theorem deltaL_pullback {n : ℕ} {L : Place K → Fin n → Fin n → K}
     (Matrix.linearIndependent_row_iff_isUnit (A := Matrix.of (L v))).mp (hL v)
   have hdetv : (Matrix.of (L v)).det ≠ 0 := ((Matrix.isUnit_iff_isUnit_det _).mp hunitv).ne_zero
   have hcongr : ∀ u : {u : Place E // placeComap K E u = v},
-      normAbs u.1 (Matrix.of (pullbackForms K E L u.1)).det =
+      normAbs u.val (Matrix.of (pullbackForms K E L u.val)).det =
         normAbs v (Matrix.of (L v)).det ^
-          ((placeLocalDeg K E u.1 : ℝ) / (Module.finrank K E : ℝ)) := by
+          ((placeLocalDeg K E u.val : ℝ) / (Module.finrank K E : ℝ)) := by
     intro u
-    have hmat : Matrix.of (pullbackForms K E L u.1) =
+    have hmat : Matrix.of (pullbackForms K E L u.val) =
         (algebraMap K E).mapMatrix (Matrix.of (L v)) := by
       ext i j
-      simp [pullbackForms_def, u.2]
-    rw [hmat, ← RingHom.map_det, normAbs_algebraMap, u.2]
+      simp [pullbackForms_def, u.property]
+    rw [hmat, ← RingHom.map_det, normAbs_algebraMap, u.property]
   simp_rw [hcongr]
   exact finprod_rpow_placeLocalDeg_eq K E v (normAbs_pos v hdetv)
 
@@ -359,10 +360,10 @@ theorem finsum_pullbackWeights {n : ℕ} {c : Place K → Fin n → ℝ} (hc : H
     Set.finite_coe_iff.mpr (finite_fiber_placeComap K E v)
   let _ : Fintype {u : Place E // placeComap K E u = v} := Fintype.ofFinite _
   have hrew : ∀ u : {u : Place E // placeComap K E u = v},
-      (∑ i : Fin n, pullbackWeights K E c u.1 i) =
-        ((placeLocalDeg K E u.1 : ℝ) / (Module.finrank K E : ℝ)) * (∑ i : Fin n, c v i) := by
+      (∑ i : Fin n, pullbackWeights K E c u.val i) =
+        ((placeLocalDeg K E u.val : ℝ) / (Module.finrank K E : ℝ)) * (∑ i : Fin n, c v i) := by
     intro u
-    simp only [pullbackWeights_def, u.2, Finset.mul_sum]
+    simp only [pullbackWeights_def, u.property, Finset.mul_sum]
   simp_rw [hrew]
   rw [finsum_eq_sum_of_fintype, ← Finset.sum_mul, ← finsum_eq_sum_of_fintype,
     finsum_placeLocalDeg_div_eq_one K E v, one_mul]
@@ -379,11 +380,11 @@ theorem finsum_abs_pullbackWeights {n : ℕ} {c : Place K → Fin n → ℝ} (hc
     Set.finite_coe_iff.mpr (finite_fiber_placeComap K E v)
   let _ : Fintype {u : Place E // placeComap K E u = v} := Fintype.ofFinite _
   have hrew : ∀ u : {u : Place E // placeComap K E u = v},
-      (∑ i : Fin n, |pullbackWeights K E c u.1 i|) =
-        ((placeLocalDeg K E u.1 : ℝ) / (Module.finrank K E : ℝ)) * (∑ i : Fin n, |c v i|) := by
+      (∑ i : Fin n, |pullbackWeights K E c u.val i|) =
+        ((placeLocalDeg K E u.val : ℝ) / (Module.finrank K E : ℝ)) * (∑ i : Fin n, |c v i|) := by
     intro u
-    have hnn : 0 ≤ (placeLocalDeg K E u.1 : ℝ) / (Module.finrank K E : ℝ) := by positivity
-    simp only [pullbackWeights_def, u.2, abs_mul, abs_of_nonneg hnn, Finset.mul_sum]
+    have hnn : 0 ≤ (placeLocalDeg K E u.val : ℝ) / (Module.finrank K E : ℝ) := by positivity
+    simp only [pullbackWeights_def, u.property, abs_mul, abs_of_nonneg hnn, Finset.mul_sum]
   simp_rw [hrew]
   rw [finsum_eq_sum_of_fintype, ← Finset.sum_mul, ← finsum_eq_sum_of_fintype,
     finsum_placeLocalDeg_div_eq_one K E v, one_mul]
@@ -461,12 +462,12 @@ theorem twistedHeight_pullback {n : ℕ} {L : Place K → Fin n → Fin n → K}
       ← TauCeti.finprod_fiberwise (placeComap K E) _ hfinE]
     refine finprod_congr fun v ↦ ?_
     have hcongr : ∀ u : {u : Place E // placeComap K E u = v},
-        twistedLocalHeight (pullbackForms K E L) (pullbackWeights K E c) Q u.1
+        twistedLocalHeight (pullbackForms K E L) (pullbackWeights K E c) Q u.val
             (algebraMap K E ∘ x) =
           twistedLocalHeight L c Q v x ^
-            ((placeLocalDeg K E u.1 : ℝ) / (Module.finrank K E : ℝ)) := by
+            ((placeLocalDeg K E u.val : ℝ) / (Module.finrank K E : ℝ)) := by
       intro u
-      rw [twistedLocalHeight_pullback K E L c hQ u.1 x, u.2]
+      rw [twistedLocalHeight_pullback K E L c hQ u.val x, u.property]
     simp_rw [hcongr]
     exact finprod_rpow_placeLocalDeg_eq K E v (twistedLocalHeight_pos hQ (hL v) hx)
 
@@ -706,20 +707,20 @@ theorem twistedDelta_le_factorial_mul_prod_twistedHeight {n : ℕ}
         set α : ℝ := (w.mult : ℝ) / (Module.finrank ℚ K : ℝ)
         have hα : 0 < α := div_pos (Nat.cast_pos.mpr w.mult_pos) hKpos
         have hbound : ∀ σ : Equiv.Perm (Fin n),
-            ∏ j : Fin n, w.1 (M (σ j) j) ≤ B ^ α⁻¹ := by
+            ∏ j : Fin n, w.val (M (σ j) j) ≤ B ^ α⁻¹ := by
           intro σ
           rw [← map_prod]
           have h1 := Real.rpow_le_rpow (normAbs_nonneg _ _) (hperm σ) (inv_nonneg.mpr hα.le)
           rw [normAbs_inr, ← Real.rpow_mul (apply_nonneg w _),
             mul_inv_cancel₀ hα.ne', Real.rpow_one] at h1
           exact h1
-        have hdetw : w.1 M.det ≤ (n.factorial : ℝ) * B ^ α⁻¹ := by
+        have hdetw : w.val M.det ≤ (n.factorial : ℝ) * B ^ α⁻¹ := by
           simpa [Fintype.card_fin] using
-            Matrix.abv_det_le_factorial_mul_of_forall_perm M w.1 hbound
+            Matrix.abv_det_le_factorial_mul_of_forall_perm M w.val hbound
         rw [normAbs_inr]
-        calc (w.1 M.det) ^ α
+        calc (w.val M.det) ^ α
             ≤ ((n.factorial : ℝ) * B ^ α⁻¹) ^ α :=
-              Real.rpow_le_rpow (apply_nonneg w.1 _) hdetw hα.le
+              Real.rpow_le_rpow (apply_nonneg w.val _) hdetw hα.le
           _ = (n.factorial : ℝ) ^ α * (B ^ α⁻¹) ^ α :=
               Real.mul_rpow (Nat.cast_nonneg _) (Real.rpow_nonneg hB_nn _)
           _ = (n.factorial : ℝ) ^ α * B := by
@@ -941,7 +942,7 @@ theorem rationalSuccessiveInfimum_pullback_le {E : Type*} [Field E] [NumberField
       b.linearIndependent.map' WK.subtype WK.ker_subtype
     have hliE : LinearIndependent E (fun j : Fin d ↦ ιMap (b j : Fin n → K)) :=
       linearIndependent_comp_algebraMap hliK
-    have hmemE : ∀ j : Fin d, ιMap (b j : Fin n → K) ∈ WE := fun j ↦ hWK_sub (b j).2
+    have hmemE : ∀ j : Fin d, ιMap (b j : Fin n → K) ∈ WE := fun j ↦ hWK_sub (b j).property
     let vE : Fin d → WE := fun j ↦ ⟨ιMap (b j : Fin n → K), hmemE j⟩
     have hliWE : LinearIndependent E vE := by
       have hcomp : WE.subtype ∘ vE = fun j ↦ ιMap (b j : Fin n → K) := rfl
@@ -1098,12 +1099,12 @@ theorem absSuccessiveInf_mono {n : ℕ} (L : Place K → Fin n → Fin n → K)
 
 private theorem exists_linearIndependent_twistedHeight_le {n : ℕ}
     {L : Place K → Fin n → Fin n → K} {c : Place K → Fin n → ℝ} {Q : ℝ}
-    {r : Fin n → ℝ} (hr : ∀ j : Fin n, rationalSuccessiveInfimum L c Q (j.1 + 1) < r j) :
+    {r : Fin n → ℝ} (hr : ∀ j : Fin n, rationalSuccessiveInfimum L c Q (j.val + 1) < r j) :
     ∃ x : Fin n → Fin n → K, LinearIndependent K x ∧
       ∀ j : Fin n, twistedHeight L c Q (x j) ≤ r j := by
   have hbuild : ∀ k : ℕ, (hkn : k ≤ n) →
       ∃ x : Fin k → Fin n → K, LinearIndependent K x ∧
-        ∀ j : Fin k, twistedHeight L c Q (x j) ≤ r ⟨j.1, lt_of_lt_of_le j.2 hkn⟩ := by
+        ∀ j : Fin k, twistedHeight L c Q (x j) ≤ r ⟨j.val, lt_of_lt_of_le j.isLt hkn⟩ := by
     intro k
     induction k with
     | zero =>
@@ -1158,7 +1159,7 @@ theorem exists_extension_basis_twistedHeight_le {n : ℕ}
     {L : Place K → Fin n → Fin n → K} (hL : ∀ v, LinearIndependent K (L v))
     (hLfin : (Set.range L).Finite) {c : Place K → Fin n → ℝ} (hc : HasFiniteSupport c)
     {Q : ℝ} (hQ : 0 < Q) {r : Fin n → ℝ}
-    (hr : ∀ j : Fin n, absSuccessiveInf L c Q (j.1 + 1) < r j) :
+    (hr : ∀ j : Fin n, absSuccessiveInf L c Q (j.val + 1) < r j) :
     ∃ (E : IntermediateField K (AlgebraicClosure K)) (_ : FiniteDimensional K E),
       let _ : NumberField E := numberField_of_finiteDimensional (K := K) (E := E)
       ∃ x : Fin n → Fin n → E, LinearIndependent E x ∧
@@ -1168,10 +1169,10 @@ theorem exists_extension_basis_twistedHeight_le {n : ℕ}
   have hex : ∀ j : Fin n,
       ∃ (E : IntermediateField K (AlgebraicClosure K)) (_ : FiniteDimensional K E),
         let _ : NumberField E := numberField_of_finiteDimensional (K := K) (E := E)
-        rationalSuccessiveInfimum (pullbackForms K E L) (pullbackWeights K E c) Q (j.1 + 1) <
+        rationalSuccessiveInfimum (pullbackForms K E L) (pullbackWeights K E c) Q (j.val + 1) <
           r j := by
     intro j
-    obtain ⟨t, ht, htr⟩ := exists_lt_of_csInf_lt (absSuccessiveInf_set_nonempty L c Q (j.1 + 1))
+    obtain ⟨t, ht, htr⟩ := exists_lt_of_csInf_lt (absSuccessiveInf_set_nonempty L c Q (j.val + 1))
       (hr j)
     rcases ht with ⟨E, hfin, rfl⟩
     exact ⟨E, hfin, htr⟩
@@ -1193,7 +1194,7 @@ theorem exists_extension_basis_twistedHeight_le {n : ℕ}
   obtain ⟨E, hfinE, hleE⟩ := hcomp Finset.univ
   let _ : NumberField E := numberField_of_finiteDimensional (K := K) (E := E)
   have hratE : ∀ j : Fin n,
-      rationalSuccessiveInfimum (pullbackForms K E L) (pullbackWeights K E c) Q (j.1 + 1) <
+      rationalSuccessiveInfimum (pullbackForms K E L) (pullbackWeights K E c) Q (j.val + 1) <
         r j := by
     intro j
     have _ := hfinj j
@@ -1204,13 +1205,13 @@ theorem exists_extension_basis_twistedHeight_le {n : ℕ}
       change algebraMap K E x = incl (algebraMap K (Ej j) x)
       exact (incl.commutes x).symm
     have hmono :
-        rationalSuccessiveInfimum (pullbackForms K E L) (pullbackWeights K E c) Q (j.1 + 1) ≤
+        rationalSuccessiveInfimum (pullbackForms K E L) (pullbackWeights K E c) Q (j.val + 1) ≤
           rationalSuccessiveInfimum (pullbackForms K (Ej j) L) (pullbackWeights K (Ej j) c) Q
-            (j.1 + 1) := by
+            (j.val + 1) := by
       rw [← pullbackForms_trans K (Ej j) E L, ← pullbackWeights_trans K (Ej j) E c]
       exact rationalSuccessiveInfimum_pullback_le (linearIndependent_pullbackForms K (Ej j) hL)
         (finite_range_pullbackForms K (Ej j) hLfin)
-        (hasFiniteSupport_pullbackWeights K (Ej j) hc) hQ j.2
+        (hasFiniteSupport_pullbackWeights K (Ej j) hc) hQ j.isLt
     exact hmono.trans_lt (hltj j)
   obtain ⟨x, hxli, hxle⟩ := exists_linearIndependent_twistedHeight_le hratE
   exact ⟨E, hfinE, x, hxli, hxle⟩
@@ -1222,13 +1223,13 @@ theorem twistedDelta_le_factorial_mul_prod_absSuccessiveInf {n : ℕ}
     (hLfin : (Set.range L).Finite) {c : Place K → Fin n → ℝ} (hc : HasFiniteSupport c)
     {Q : ℝ} (hQ : 0 < Q) :
     twistedDelta L c Q ≤
-      (n.factorial : ℝ) * ∏ j : Fin n, absSuccessiveInf L c Q (j.1 + 1) := by
+      (n.factorial : ℝ) * ∏ j : Fin n, absSuccessiveInf L c Q (j.val + 1) := by
   have hε : ∀ ε : ℝ, 0 < ε →
       twistedDelta L c Q ≤
-        (n.factorial : ℝ) * ∏ j : Fin n, (absSuccessiveInf L c Q (j.1 + 1) + ε) := by
+        (n.factorial : ℝ) * ∏ j : Fin n, (absSuccessiveInf L c Q (j.val + 1) + ε) := by
     intro ε hε_pos
     obtain ⟨E, hfinE, x, hxli, hxle⟩ := exists_extension_basis_twistedHeight_le hL hLfin hc hQ
-      (r := fun j ↦ absSuccessiveInf L c Q (j.1 + 1) + ε) (fun j ↦ lt_add_of_pos_right _ hε_pos)
+      (r := fun j ↦ absSuccessiveInf L c Q (j.val + 1) + ε) (fun j ↦ lt_add_of_pos_right _ hε_pos)
     let _ : NumberField E := numberField_of_finiteDimensional (K := K) (E := E)
     have hdet := twistedDelta_le_factorial_mul_prod_twistedHeight
       (linearIndependent_pullbackForms K E hL) (finite_range_pullbackForms K E hLfin)
@@ -1239,11 +1240,12 @@ theorem twistedDelta_le_factorial_mul_prod_absSuccessiveInf {n : ℕ}
     exact Finset.prod_le_prod_of_nonneg_of_le
       (fun j _ ↦ twistedHeight_nonneg hQ.le _) (fun j _ ↦ hxle j)
   have hlim : Filter.Tendsto
-      (fun ε : ℝ ↦ (n.factorial : ℝ) * ∏ j : Fin n, (absSuccessiveInf L c Q (j.1 + 1) + ε))
+      (fun ε : ℝ ↦ (n.factorial : ℝ) * ∏ j : Fin n, (absSuccessiveInf L c Q (j.val + 1) + ε))
       (nhdsWithin 0 (Set.Ioi 0))
-      (nhds ((n.factorial : ℝ) * ∏ j : Fin n, absSuccessiveInf L c Q (j.1 + 1))) := by
+      (nhds ((n.factorial : ℝ) * ∏ j : Fin n, absSuccessiveInf L c Q (j.val + 1))) := by
     have hcont : Continuous
-        (fun ε : ℝ ↦ (n.factorial : ℝ) * ∏ j : Fin n, (absSuccessiveInf L c Q (j.1 + 1) + ε)) := by
+        (fun ε : ℝ ↦ (n.factorial : ℝ) * ∏ j : Fin n, (absSuccessiveInf L c Q (j.val + 1) +
+          ε)) := by
       fun_prop
     have ht := (hcont.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
     simpa only [add_zero] using ht
@@ -1259,7 +1261,7 @@ theorem absSuccessiveInf_pos {n : ℕ} {L : Place K → Fin n → Fin n → K}
   push Not at hle
   have h0 : absSuccessiveInf L c Q i = 0 :=
     le_antisymm hle (absSuccessiveInf_nonneg L c Q i)
-  have hprod0 : ∏ j : Fin n, absSuccessiveInf L c Q (j.1 + 1) = 0 := by
+  have hprod0 : ∏ j : Fin n, absSuccessiveInf L c Q (j.val + 1) = 0 := by
     refine Finset.prod_eq_zero (i := ⟨i - 1, by omega⟩) (Finset.mem_univ _) ?_
     have : i - 1 + 1 = i := by omega
     simpa [this] using h0

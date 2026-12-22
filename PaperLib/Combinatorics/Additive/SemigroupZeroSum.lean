@@ -36,6 +36,12 @@ nontrivial witnesses on `Additive (Semigroup.FinMonogenic 2 2)` and `ZMod 2`.
 - `AddCommSemigroup.IsArchimedean`, `AddCommSemigroup.IsArchimedean.subsingleton_idempotent`,
   `AddCommSemigroup.isArchimedean_iff_existsUnique_isIdempotentElem`,
   `AddCommSemigroup.isRegular_iff_forall_memSubgroup`.
+
+## References
+
+* Guoqing Wang, *Semigroup rings and algebraically independent sequences with respect to
+  idempotents in commutative semigroups*, arXiv:2509.18724 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -604,7 +610,8 @@ theorem schutzenbergerPermOpHom_surjective_of_stabIn_nonempty {a : S}
     cases hu1 : (u : WithOne (Multiplicative S)) with
     | one => rw [show u = 1 from Subtype.ext hu1, map_one] at hu; exact False.elim (hh_ne hu.symm)
     | coe s =>
-      refine ⟨Multiplicative.toAdd s, coe_ofAdd_mem_schutzenbergerStab_iff.mp (hu1 ▸ u.2), ?_⟩
+      refine ⟨Multiplicative.toAdd s, coe_ofAdd_mem_schutzenbergerStab_iff.mp
+          (hu1 ▸ u.property), ?_⟩
       rw [← hu]; congr 1; exact Subtype.ext hu1.symm
   by_cases hg : g = 1
   · subst hg; obtain ⟨c₀, hc₀⟩ := hSt
@@ -854,7 +861,7 @@ theorem isAddReducible_of_addCommMonoid_iff {M : Type*} [AddCommMonoid M] {n : �
       simpa [finsetSum_eq_sum] using h0⟩⟩⟩
 
 private lemma sdiff_nonempty_of_ne_univ {n : ℕ} {I : Finset (Fin n)} (h : I ≠ Finset.univ) :
-    (Finset.univ \ I).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun he ↦
+    (Finset.univ \ I).Nonempty := Finset.ne_empty_iff_nonempty.mp fun he ↦
   h (Finset.eq_univ_of_forall fun i ↦ (Finset.sdiff_eq_empty_iff_subset.mp he) (Finset.mem_univ i))
 
 /-- In any `AddCommGroup G`, `IsAddReducible T ↔ 0 < n ∧ ¬ AddCommMonoid.IsZeroSumFree T`. -/
@@ -911,7 +918,7 @@ theorem IsAddReducible.of_comp_injective {S : Type*} [AddCommSemigroup S] {m n :
     · simp only [hR, Finset.union_empty]; rw [hsum₁, hIeq, ← hsum₂]
       exact finsetSum_congr hI₂_ne (univ_nonempty_of_pos hn_pos)
         (by rw [← hunion₂, hR, Finset.union_empty]) fun _ _ ↦ rfl
-    · have hR_ne := Finset.nonempty_iff_ne_empty.mpr hR
+    · have hR_ne := Finset.ne_empty_iff_nonempty.mp hR
       rw [finsetSum_union_of_disjoint hI₁_ne hR_ne hdisj₁, hsum₁, hIeq, ← hsum₂,
         ← finsetSum_union_of_disjoint hI₂_ne hR_ne hdisj₂]
       exact finsetSum_congr _ (univ_nonempty_of_pos hn_pos) hunion₂ fun _ _ ↦ rfl
@@ -919,7 +926,7 @@ theorem IsAddReducible.of_comp_injective {S : Type*} [AddCommSemigroup S] {m n :
     · refine Or.inr ⟨z, hz, ?_⟩; rw [← hzeq, ← hsum₂]
       exact finsetSum_congr (univ_nonempty_of_pos hn_pos) hI₂_ne
         (by rw [← hunion₂, hR, Finset.union_empty]) fun _ _ ↦ rfl
-    · have hR_ne := Finset.nonempty_iff_ne_empty.mpr hR
+    · have hR_ne := Finset.ne_empty_iff_nonempty.mp hR
       have hR_ne_u : R ≠ Finset.univ := fun heq ↦
         (Finset.mem_sdiff.mp (heq ▸ Finset.mem_univ (f ⟨0, hm_pos⟩))).2
           (Finset.mem_map.mpr ⟨(⟨0, hm_pos⟩ : Fin m), Finset.mem_univ _, rfl⟩)
@@ -1043,7 +1050,7 @@ theorem davenportConstant_le_card_add_one (S : Type*) [AddCommSemigroup S] [Fini
     rw [show finsetSum A hAne T = finsetSum B hBne T from hjk_eq]
     exact finsetSum_congr hBne (univ_nonempty_of_pos hpos)
       (by rw [← hunionBR, hR, Finset.union_empty]) fun _ _ ↦ rfl
-  · have hRne := Finset.nonempty_iff_ne_empty.mpr hR
+  · have hRne := Finset.ne_empty_iff_nonempty.mp hR
     rw [finsetSum_union_of_disjoint hAne hRne hdisjAR,
       show finsetSum A hAne T = finsetSum B hBne T from hjk_eq,
       ← finsetSum_union_of_disjoint hBne hRne hdisjBR]
@@ -1318,11 +1325,11 @@ theorem finMonogenic_two_two_witness :
     refine (isArchimedean_iff_existsUnique_isIdempotentElem S).mpr ?_
     refine ⟨AddSemigroup.idemp hP x, AddSemigroup.isIdempotentElem_idemp hP x, fun e he ↦ ?_⟩
     have h2 : AddSemigroup.idemp hP x = x + x := by rw [AddSemigroup.idemp_def, hidExp]; rfl
-    have hid_val : (Additive.toMul (AddSemigroup.idemp hP x)).val.1 = 1 := by rw [h2]; decide
+    have hid_val : (Additive.toMul (AddSemigroup.idemp hP x)).val.val = 1 := by rw [h2]; decide
     rcases e with ⟨⟨i, hi⟩⟩
     have hi3 : i < 3 := by simpa using hi
-    have he_mul := congrArg (fun z : Semigroup.FinMonogenic 2 2 ↦ z.val.1) he
-    change ((⟨⟨i, hi⟩⟩ : Semigroup.FinMonogenic 2 2) * ⟨⟨i, hi⟩⟩).val.1 = i at he_mul
+    have he_mul := congrArg (fun z : Semigroup.FinMonogenic 2 2 ↦ z.val.val) he
+    change ((⟨⟨i, hi⟩⟩ : Semigroup.FinMonogenic 2 2) * ⟨⟨i, hi⟩⟩).val.val = i at he_mul
     rw [Semigroup.FinMonogenic.val_mul] at he_mul; dsimp only at he_mul
     rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2) with rfl | rfl | rfl
     · exact absurd he_mul (by decide)
@@ -1334,7 +1341,7 @@ theorem finMonogenic_two_two_witness :
       ).memSubgroup_iff_index_eq_one.mp hmem
     rw [hk] at h1; exact absurd h1 (by decide)
   have hFree1 : IsIdempotentSumFree (fun _ : Fin 1 ↦ x) :=
-    isIdempotentSumFree_one_iff.mpr fun h ↦ absurd (congrArg (fun z ↦ z.val.1) h) (by decide)
+    isIdempotentSumFree_one_iff.mpr fun h ↦ absurd (congrArg (fun z ↦ z.val.val) h) (by decide)
   have hNotFree2 : ¬ IsIdempotentSumFree (fun _ : Fin 2 ↦ x) := fun h ↦ by
     have h2 : IsIdempotentElem (Multiplicative.ofAdd (finsetSum Finset.univ
         Finset.univ_nonempty (fun _ : Fin 2 ↦ x))) := by

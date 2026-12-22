@@ -1,9 +1,11 @@
 module
 
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 public import PaperLib.Combinatorics.SimpleGraph.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
+public import TauCeti.Combinatorics.SimpleGraph.Charpoly.Sum
 
 /-!
 # Adjacency Eigenspaces, Bipartite Spectral Symmetry, and Bridge-Join Characteristic Polynomials
@@ -42,7 +44,7 @@ This module develops reusable spectral graph theory on top of
   `SimpleGraph.mem_spectrumMultiset_iff_exists_eigenvector`.
 - **Elementary characteristic polynomials**: `SimpleGraph.charpoly_adjMatrix_of_isEmpty`,
   `SimpleGraph.charpoly_adjMatrix_of_unique`, `SimpleGraph.charpoly_adjMatrix_pathGraph_two`,
-  `SimpleGraph.adjMatrix_sum`, `SimpleGraph.charpoly_adjMatrix_sum`.
+  `SimpleGraph.charpoly_adjMatrix_sum`.
 - **Bipartite spectral symmetry**: `SimpleGraph.Coloring.bipartiteSign`,
   `SimpleGraph.Coloring.bipartiteSignVec`, `SimpleGraph.Coloring.adjMatrix_mulVec_bipartiteSignVec`,
   `SimpleGraph.Coloring.bipartiteSignVec_mem_eigenspace_neg_iff`,
@@ -61,6 +63,11 @@ This module develops reusable spectral graph theory on top of
   `SimpleGraph.not_colorable_two_top_fin_three`, `SimpleGraph.charpoly_adjMatrix_top_fin_three`,
   `SimpleGraph.two_mem_spectrumMultiset_top_fin_three`,
   `SimpleGraph.neg_two_notMem_spectrumMultiset_top_fin_three`.
+
+## References
+
+* Ahmet Batal, *A characterization of always solvable trees in the Lights Out game using the
+  activation types of vertices*, arXiv:2008.08541 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -170,8 +177,8 @@ theorem Iso.mem_eigenspace_comp_iff (e : G ≃g H) (θ : ℝ) (v : W → ℝ) :
 `G.eigenspace θ ≃ₗ[ℝ] H.eigenspace θ` by transport along `e.symm`. -/
 noncomputable def Iso.eigenspaceLinearEquiv (e : G ≃g H) (θ : ℝ) :
     G.eigenspace θ ≃ₗ[ℝ] H.eigenspace θ where
-  toFun u := ⟨u.1 ∘ e.symm, (e.symm.mem_eigenspace_comp_iff θ u.1).mpr u.2⟩
-  invFun v := ⟨v.1 ∘ e, (e.mem_eigenspace_comp_iff θ v.1).mpr v.2⟩
+  toFun u := ⟨u.val ∘ e.symm, (e.symm.mem_eigenspace_comp_iff θ u.val).mpr u.property⟩
+  invFun v := ⟨v.val ∘ e, (e.mem_eigenspace_comp_iff θ v.val).mpr v.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv u := Subtype.ext (funext fun a ↦ by simp)
@@ -179,11 +186,11 @@ noncomputable def Iso.eigenspaceLinearEquiv (e : G ≃g H) (θ : ℝ) :
 
 @[simp, grind =]
 theorem Iso.eigenspaceLinearEquiv_apply (e : G ≃g H) (θ : ℝ) (u : G.eigenspace θ) (w : W) :
-    (e.eigenspaceLinearEquiv θ u : W → ℝ) w = u.1 (e.symm w) := by rfl
+    (e.eigenspaceLinearEquiv θ u : W → ℝ) w = u.val (e.symm w) := by rfl
 
 @[simp, grind =]
 theorem Iso.eigenspaceLinearEquiv_symm_apply (e : G ≃g H) (θ : ℝ) (v : H.eigenspace θ) (a : V) :
-    ((e.eigenspaceLinearEquiv θ).symm v : V → ℝ) a = v.1 (e a) := by rfl
+    ((e.eigenspaceLinearEquiv θ).symm v : V → ℝ) a = v.val (e a) := by rfl
 
 /-- Isomorphic finite simple graphs have equal real adjacency spectrum multisets. -/
 theorem Iso.spectrumMultiset_eq (e : G ≃g H) : G.spectrumMultiset = H.spectrumMultiset := by
@@ -200,13 +207,13 @@ private noncomputable def eigenspaceEquivEuclideanEigenspace (G : SimpleGraph V)
     [DecidableRel G.Adj] (θ : ℝ) :
     G.eigenspace θ ≃ₗ[ℝ]
       Module.End.eigenspace (Matrix.toEuclideanLin (G.adjMatrix ℝ)) θ where
-  toFun u := ⟨WithLp.toLp 2 u.1, by
+  toFun u := ⟨WithLp.toLp 2 u.val, by
     rw [Module.End.mem_eigenspace_iff]
-    have hu := (G.mem_eigenspace_iff θ u.1).mp u.2
+    have hu := (G.mem_eigenspace_iff θ u.val).mp u.property
     exact WithLp.ofLp_injective 2 (by simpa [Matrix.toEuclideanLin, Matrix.toLpLin_apply] using hu)⟩
-  invFun w := ⟨w.1.ofLp, by
+  invFun w := ⟨w.val.ofLp, by
     rw [mem_eigenspace_iff]
-    have hw := congrArg WithLp.ofLp (Module.End.mem_eigenspace_iff.mp w.2)
+    have hw := congrArg WithLp.ofLp (Module.End.mem_eigenspace_iff.mp w.property)
     simpa [Matrix.toEuclideanLin, Matrix.toLpLin_apply] using hw⟩
   map_add' _ _ := by ext; rfl
   map_smul' _ _ := by ext; rfl
@@ -269,29 +276,6 @@ theorem charpoly_adjMatrix_pathGraph_two (R : Type*) [CommRing R] :
   rw [charpoly_adjMatrix_pathGraph_add_two R 0, charpoly_adjMatrix_pathGraph_one,
     charpoly_adjMatrix_pathGraph_zero]
   ring
-
-/-- Decidability of adjacency in the disjoint sum `G ⊕g H`. -/
-instance instDecidableRelSumAdj {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    [DecidableRel G.Adj] [DecidableRel H.Adj] : DecidableRel (G ⊕g H).Adj
-  | .inl u, .inl v => decidable_of_iff (G.Adj u v) sum_adj_inl.symm
-  | .inr w, .inr z => decidable_of_iff (H.Adj w z) sum_adj_inr.symm
-  | .inl u, .inr w => isFalse (not_adj_sum_inl_inr u w)
-  | .inr w, .inl u => isFalse fun h ↦ not_adj_sum_inl_inr u w h.symm
-
-/-- Over any semiring `R`, the adjacency matrix of the disjoint sum `G ⊕g H` is the block-diagonal
-matrix `Matrix.fromBlocks (G.adjMatrix R) 0 0 (H.adjMatrix R)`. -/
-theorem adjMatrix_sum {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W) (R : Type*)
-    [Semiring R] [DecidableRel G.Adj] [DecidableRel H.Adj] :
-    (G ⊕g H).adjMatrix R = Matrix.fromBlocks (G.adjMatrix R) 0 0 (H.adjMatrix R) := by
-  ext (u | w) (v | z) <;> simp [adjMatrix_apply]
-
-/-- Over any commutative ring `R`, the monic adjacency characteristic polynomial of the disjoint
-sum `G ⊕g H` factors as `(G.adjMatrix R).charpoly * (H.adjMatrix R).charpoly`. -/
-theorem charpoly_adjMatrix_sum {V W : Type*} [Fintype V] [DecidableEq V] [Fintype W]
-    [DecidableEq W] (G : SimpleGraph V) (H : SimpleGraph W) (R : Type*) [CommRing R]
-    [DecidableRel G.Adj] [DecidableRel H.Adj] :
-    ((G ⊕g H).adjMatrix R).charpoly = (G.adjMatrix R).charpoly * (H.adjMatrix R).charpoly := by
-  rw [adjMatrix_sum, Matrix.charpoly_fromBlocks_zero₁₂]
 
 end ElementaryCharpoly
 
@@ -403,21 +387,22 @@ theorem bipartiteSignVec_mem_eigenspace_neg_iff (c : G.Coloring Bool) (θ : ℝ)
 `G.eigenspace θ ≃ₗ[ℝ] G.eigenspace (-θ)` via `c.bipartiteSignVec`. -/
 noncomputable def eigenspaceEquivNeg (c : G.Coloring Bool) (θ : ℝ) :
     G.eigenspace θ ≃ₗ[ℝ] G.eigenspace (-θ) where
-  toFun u := ⟨c.bipartiteSignVec u.1, (c.bipartiteSignVec_mem_eigenspace_neg_iff θ u.1).mpr u.2⟩
-  invFun w := ⟨c.bipartiteSignVec w.1, by
-    simpa using (c.bipartiteSignVec_mem_eigenspace_neg_iff (-θ) w.1).mpr (by simp [w.2])⟩
+  toFun u := ⟨c.bipartiteSignVec u.val,
+      (c.bipartiteSignVec_mem_eigenspace_neg_iff θ u.val).mpr u.property⟩
+  invFun w := ⟨c.bipartiteSignVec w.val, by
+    simpa using (c.bipartiteSignVec_mem_eigenspace_neg_iff (-θ) w.val).mpr (by simp [w.property])⟩
   map_add' _ _ := Subtype.ext (map_add c.bipartiteSignVec _ _)
-  map_smul' r u := Subtype.ext (map_smul c.bipartiteSignVec r u.1)
-  left_inv u := Subtype.ext (c.bipartiteSignVec_bipartiteSignVec u.1)
-  right_inv w := Subtype.ext (c.bipartiteSignVec_bipartiteSignVec w.1)
+  map_smul' r u := Subtype.ext (map_smul c.bipartiteSignVec r u.val)
+  left_inv u := Subtype.ext (c.bipartiteSignVec_bipartiteSignVec u.val)
+  right_inv w := Subtype.ext (c.bipartiteSignVec_bipartiteSignVec w.val)
 
 @[simp, grind =]
 theorem eigenspaceEquivNeg_apply (c : G.Coloring Bool) (θ : ℝ) (u : G.eigenspace θ) :
-    (c.eigenspaceEquivNeg θ u : V → ℝ) = c.bipartiteSignVec u.1 := by rfl
+    (c.eigenspaceEquivNeg θ u : V → ℝ) = c.bipartiteSignVec u.val := by rfl
 
 @[simp, grind =]
 theorem eigenspaceEquivNeg_symm_apply (c : G.Coloring Bool) (θ : ℝ) (w : G.eigenspace (-θ)) :
-    ((c.eigenspaceEquivNeg θ).symm w : V → ℝ) = c.bipartiteSignVec w.1 := by rfl
+    ((c.eigenspaceEquivNeg θ).symm w : V → ℝ) = c.bipartiteSignVec w.val := by rfl
 
 /-- Every `Bool`-colored finite simple graph has symmetric real adjacency eigenvalue
 multiplicities: `G.eigenvalueMultiplicity (-θ) = G.eigenvalueMultiplicity θ`. -/
@@ -691,11 +676,11 @@ private def equivUnitSumSubtypeNe {α : Type*} [DecidableEq α] (a : α) :
   toFun x := if h : x = a then .inl () else .inr ⟨x, h⟩
   invFun
     | .inl () => a
-    | .inr y => y.1
+    | .inr y => y.val
   left_inv x := by by_cases h : x = a <;> simp [h]
   right_inv
     | .inl () => by simp
-    | .inr y => by have hy : (y : α) ≠ a := y.2; simp [hy]
+    | .inr y => by have hy : (y : α) ≠ a := y.property; simp [hy]
 
 private lemma det_updateRow_single {α R : Type*} [Fintype α] [DecidableEq α] [CommRing R]
     (A : Matrix α α R) (a : α) (c : R) :
@@ -705,13 +690,13 @@ private lemma det_updateRow_single {α R : Type*} [Fintype α] [DecidableEq α] 
   have hreindex :
       Matrix.reindex e e (A.updateRow a (Pi.single a c)) =
         Matrix.fromBlocks (Matrix.of fun (_ _ : Unit) ↦ c) 0
-          (Matrix.of fun (i : ↑({x : α | x ≠ a} : Set α)) (_ : Unit) ↦ A i.1 a)
+          (Matrix.of fun (i : ↑({x : α | x ≠ a} : Set α)) (_ : Unit) ↦ A i.val a)
           (A.submatrix Subtype.val Subtype.val) := by
     ext (⟨⟩ | i) (⟨⟩ | j)
     · simp [e, equivUnitSumSubtypeNe]
-    · have hj : (j : α) ≠ a := j.2; simp [e, equivUnitSumSubtypeNe, hj]
-    · have hi : (i : α) ≠ a := i.2; simp [e, equivUnitSumSubtypeNe, hi]
-    · have hi : (i : α) ≠ a := i.2; simp [e, equivUnitSumSubtypeNe, hi]
+    · have hj : (j : α) ≠ a := j.property; simp [e, equivUnitSumSubtypeNe, hj]
+    · have hi : (i : α) ≠ a := i.property; simp [e, equivUnitSumSubtypeNe, hi]
+    · have hi : (i : α) ≠ a := i.property; simp [e, equivUnitSumSubtypeNe, hi]
   rw [← Matrix.det_reindex_self e, hreindex, Matrix.det_fromBlocks_zero₁₂, Matrix.det_unique]
   rfl
 

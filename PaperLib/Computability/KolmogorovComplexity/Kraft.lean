@@ -128,7 +128,7 @@ section SublevelCountingAndKraft
 
 private noncomputable def minPlainProgLt (y : List Bool) (r : ℕ)
     (x : {x : List Bool | plainComplexityCond x y < r}) : {σ : List Bool | σ.length < r} :=
-  ⟨minPlainProg x.1 y, by rw [Set.mem_ofPred_eq, length_minPlainProg]; exact x.2⟩
+  ⟨minPlainProg x.val y, by rw [Set.mem_ofPred_eq, length_minPlainProg]; exact x.property⟩
 
 private lemma minPlainProgLt_injective (y : List Bool) (r : ℕ) :
     Function.Injective (minPlainProgLt y r) :=
@@ -166,8 +166,8 @@ theorem card_plainComplexity_lt (r : ℕ) :
 private noncomputable def minPrefixProgLe (y : List Bool) (r : ℕ)
     (x : {x : List Bool | prefixComplexityCond x y ≤ r}) :
     {σ : List Bool | σ ∈ {p : List Bool | (univPrefixMachine p y).Dom} ∧ σ.length ≤ r} :=
-  ⟨minPrefixProg x.1 y, (mem_univPrefixMachine_minPrefixProg x.1 y).fst,
-    by rw [length_minPrefixProg]; exact x.2⟩
+  ⟨minPrefixProg x.val y, (mem_univPrefixMachine_minPrefixProg x.val y).fst,
+    by rw [length_minPrefixProg]; exact x.property⟩
 
 private lemma minPrefixProgLe_injective (y : List Bool) (r : ℕ) :
     Function.Injective (minPrefixProgLe y r) :=
@@ -215,7 +215,7 @@ private lemma minPrefixProgDom_injective (y : List Bool) :
   fun _ _ h ↦ minPrefixProg_injective y (Subtype.ext_iff.mp h)
 
 private lemma length_val_minPrefixProgDom (y x : List Bool) :
-    (minPrefixProgDom y x).1.length = prefixComplexityCond x y :=
+    (minPrefixProgDom y x).val.length = prefixComplexityCond x y :=
   length_minPrefixProg x y
 
 /-- Kraft's inequality in `ℝ≥0∞` for conditional prefix-free Kolmogorov complexity:
@@ -224,7 +224,7 @@ theorem tsum_two_inv_pow_prefixComplexityCond_le_one (y : List Bool) :
     (∑' x : List Bool, (2 : ℝ≥0∞)⁻¹ ^ prefixComplexityCond x y) ≤ 1 := by
   have hcomp : (fun x : List Bool ↦ (2 : ℝ≥0∞)⁻¹ ^ prefixComplexityCond x y) =
       (fun p : {p : List Bool | (univPrefixMachine p y).Dom} ↦
-        (2 : ℝ≥0∞)⁻¹ ^ p.1.length) ∘ minPrefixProgDom y := by
+        (2 : ℝ≥0∞)⁻¹ ^ p.val.length) ∘ minPrefixProgDom y := by
     ext x; simp only [Function.comp_apply, length_val_minPrefixProgDom]
   rw [hcomp]
   exact (tsum_comp_le_tsum_of_injective (minPrefixProgDom_injective y) _).trans
@@ -243,7 +243,7 @@ theorem summable_two_inv_pow_prefixComplexityCond (y : List Bool) :
     Summable (fun x : List Bool ↦ (2 : ℝ)⁻¹ ^ prefixComplexityCond x y) := by
   have hcomp : (fun x : List Bool ↦ (2 : ℝ)⁻¹ ^ prefixComplexityCond x y) =
       (fun p : {p : List Bool | (univPrefixMachine p y).Dom} ↦
-        (2 : ℝ)⁻¹ ^ p.1.length) ∘ minPrefixProgDom y := by
+        (2 : ℝ)⁻¹ ^ p.val.length) ∘ minPrefixProgDom y := by
     ext x; simp only [Function.comp_apply, length_val_minPrefixProgDom]
   rw [hcomp]
   exact (isPrefixFreeMachine_univPrefixMachine.isPrefixFree_dom
@@ -287,10 +287,10 @@ theorem exists_length_eq_and_le_plainComplexityCond (n : ℕ) (y : List Bool) :
     (finite_plainComplexityCond_lt y n).to_subtype
   let f : {x : List Bool // x ∈ stringsOfLength n} →
       {x : List Bool | plainComplexityCond x y < n} :=
-    fun x ↦ ⟨x.1, hlt x.1 (mem_stringsOfLength.mp x.2)⟩
+    fun x ↦ ⟨x.val, hlt x.val (mem_stringsOfLength.mp x.property)⟩
   have hinj : Function.Injective f := by
     intro x₁ x₂ hxy
-    have hval : (f x₁).1 = (f x₂).1 := congr_arg Subtype.val hxy
+    have hval : (f x₁).val = (f x₂).val := congr_arg Subtype.val hxy
     exact Subtype.ext hval
   have hle : Nat.card {x : List Bool // x ∈ stringsOfLength n} ≤ 2 ^ n - 1 :=
     (Nat.card_le_card_of_injective f hinj).trans (card_plainComplexityCond_lt y n)

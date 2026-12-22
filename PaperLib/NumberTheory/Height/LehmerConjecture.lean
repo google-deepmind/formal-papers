@@ -41,6 +41,11 @@ order.
 * `NumberField.lehmerConjectureOn_range_ratCast`, `NumberField.lehmerConjecture_rat`:
   unconditional proof of Lehmer's lower bound on rational elements in any characteristic-zero
   field `F` and for `F = ℚ`.
+
+## References
+
+* Anup B. Dixit, Sushant Kala, *A p-adic criterion for Lehmer's conjecture*, arXiv:2507.20141
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

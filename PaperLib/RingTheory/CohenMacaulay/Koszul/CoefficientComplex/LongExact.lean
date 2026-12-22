@@ -391,12 +391,12 @@ private def kerDifferentialZeroEquivKerLsmul (a : R) (N : Type w) [AddCommGroup 
         e₁ z ∈ LinearMap.ker (LinearMap.lsmul R N a) := fun z ↦ by
     rw [LinearMap.mem_ker, LinearMap.mem_ker, ← hcomm z, map_eq_zero_iff e₀ e₀.injective]
   exact
-    { toFun := fun z ↦ ⟨e₁ z.1, (hmem z.1).mp z.2⟩
-      invFun := fun y ↦ ⟨e₁.symm y.1, (hmem (e₁.symm y.1)).mpr (by simp)⟩
-      left_inv := fun z ↦ Subtype.ext (e₁.symm_apply_apply z.1)
-      right_inv := fun y ↦ Subtype.ext (e₁.apply_symm_apply y.1)
-      map_add' := fun z₁ z₂ ↦ Subtype.ext (map_add e₁ z₁.1 z₂.1)
-      map_smul' := fun r z ↦ Subtype.ext (map_smul e₁ r z.1) }
+    { toFun := fun z ↦ ⟨e₁ z.val, (hmem z.val).mp z.property⟩
+      invFun := fun y ↦ ⟨e₁.symm y.val, (hmem (e₁.symm y.val)).mpr (by simp)⟩
+      left_inv := fun z ↦ Subtype.ext (e₁.symm_apply_apply z.val)
+      right_inv := fun y ↦ Subtype.ext (e₁.apply_symm_apply y.val)
+      map_add' := fun z₁ z₂ ↦ Subtype.ext (map_add e₁ z₁.val z₂.val)
+      map_smul' := fun r z ↦ Subtype.ext (map_smul e₁ r z.val) }
 
 /-- For a single scalar `a : R`, the first Koszul homology of `LinearMap.toSpanSingleton R R a`
 with coefficients in `N` is canonically isomorphic to the `a`-torsion submodule
@@ -428,8 +428,8 @@ theorem subsingleton_homology_one_int_two :
       ((koszulModuleComplex (LinearMap.toSpanSingleton ℤ ℤ (2 : ℤ)) ℤ).homology 1) := by
   rw [(homologyOneToSpanSingletonEquiv (2 : ℤ) ℤ).toEquiv.subsingleton_congr]
   refine ⟨fun x y ↦ Subtype.ext ?_⟩
-  have hx : (2 : ℤ) • x.1 = 0 := LinearMap.mem_ker.mp x.2
-  have hy : (2 : ℤ) • y.1 = 0 := LinearMap.mem_ker.mp y.2
+  have hx : (2 : ℤ) • x.val = 0 := LinearMap.mem_ker.mp x.property
+  have hy : (2 : ℤ) • y.val = 0 := LinearMap.mem_ker.mp y.property
   rw [smul_eq_mul] at hx hy
   omega
 

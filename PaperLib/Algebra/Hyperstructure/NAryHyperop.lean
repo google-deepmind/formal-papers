@@ -36,6 +36,12 @@ heterogeneous binary hyperoperations between distinct source carriers:
   hyperoperation liftings, union-preserving reconstruction, and homogeneous specialization.
 - `Hyperop.exists_isGeneralNAryHyperop_ternary`, `Hyperop.exists_heteroHop_sum_nontrivial`:
   finite witnesses for ternary general and two-sorted heterogeneous hyperoperations.
+
+## References
+
+* Akbar Dehghan Nezhad, Mehdi Nadjafikhah, Seyed Mohammad Moosavi Nejad, *The algebraic
+  hyperstructure of elementary particles in physical theory*, arXiv:1008.0772 (2010) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -206,7 +212,7 @@ theorem isTotalNAry_iff_isGeneralNAryHyperop {H : Type*} {n : ℕ} [NeZero n]
     (f : (Fin n → H) → Set H) :
     IsTotalNAry f ↔
       IsGeneralNAryHyperop (fun _ : Fin n ↦ (Set.univ : Set H))
-        (fun x ↦ f (fun i ↦ (x i).1)) := by
+        (fun x ↦ f (fun i ↦ (x i).val)) := by
   simp only [isTotalNAry_iff, isGeneralNAryHyperop_iff, Set.iUnion_const, Set.subset_univ,
     and_true]
   exact ⟨fun h x ↦ h _, fun h x ↦ h (fun i ↦ ⟨x i, Set.mem_univ _⟩)⟩
@@ -217,11 +223,11 @@ theorem nAryHomogHopSet_eq_nAryHopSet {H : Type*} {n : ℕ} (f : (Fin n → H) �
     (A : Fin n → Set H) :
     nAryHomogHopSet f A =
       nAryHopSet (S := fun _ : Fin n ↦ (Set.univ : Set H))
-        (fun x ↦ f (fun i ↦ (x i).1)) A := by
+        (fun x ↦ f (fun i ↦ (x i).val)) A := by
   ext z
   simp only [mem_nAryHomogHopSet_iff, mem_nAryHopSet_iff]
   exact ⟨fun ⟨x, hx, hzx⟩ ↦ ⟨fun i ↦ ⟨x i, Set.mem_univ _⟩, hx, hzx⟩,
-    fun ⟨x, hx, hzx⟩ ↦ ⟨fun i ↦ (x i).1, hx, hzx⟩⟩
+    fun ⟨x, hx, hzx⟩ ↦ ⟨fun i ↦ (x i).val, hx, hzx⟩⟩
 
 end HomogeneousNAry
 
@@ -373,7 +379,7 @@ private def ternaryWitnessFamily : Fin 3 → Set (Fin 3)
   | 2 => {0, 2}
 
 private def ternaryWitnessOp (x : ∀ i : Fin 3, ternaryWitnessFamily i) : Set (Fin 3) :=
-  {(x 0).1, (x 1).1, (x 2).1}
+  {(x 0).val, (x 1).val, (x 2).val}
 
 /-- Nontrivial ternary general hyperoperation witness on `Fin 3` with genuinely multivalued
 outputs and strict subset inclusion `nAryHopSet f A ⊂ Set.univ` on proper coordinate subsets. -/
@@ -387,12 +393,12 @@ theorem exists_isGeneralNAryHyperop_ternary :
   refine ⟨ternaryWitnessFamily, ternaryWitnessOp, ?_, ?_,
     fun i ↦ if i = 0 then {0} else if i = 1 then {1} else {0}, ?_, ?_, ?_, ?_⟩
   · intro x
-    refine ⟨⟨(x 0).1, by simp [ternaryWitnessOp]⟩, fun z hz ↦ ?_⟩
+    refine ⟨⟨(x 0).val, by simp [ternaryWitnessOp]⟩, fun z hz ↦ ?_⟩
     simp only [ternaryWitnessOp, Set.mem_insert_iff, Set.mem_singleton_iff] at hz
     rcases hz with rfl | rfl | rfl
-    · exact Set.mem_iUnion.mpr ⟨0, (x 0).2⟩
-    · exact Set.mem_iUnion.mpr ⟨1, (x 1).2⟩
-    · exact Set.mem_iUnion.mpr ⟨2, (x 2).2⟩
+    · exact Set.mem_iUnion.mpr ⟨0, (x 0).property⟩
+    · exact Set.mem_iUnion.mpr ⟨1, (x 1).property⟩
+    · exact Set.mem_iUnion.mpr ⟨2, (x 2).property⟩
   · intro i
     fin_cases i <;> simp [ternaryWitnessFamily]
   · intro i
@@ -408,9 +414,9 @@ theorem exists_isGeneralNAryHyperop_ternary :
        by simp [ternaryWitnessOp]⟩⟩
   · intro hmem
     rcases mem_nAryHopSet_iff.mp hmem with ⟨x, hx, h2⟩
-    have hx0 : (x 0).1 = 0 := by simpa using hx 0
-    have hx1 : (x 1).1 = 1 := by simpa using hx 1
-    have hx2 : (x 2).1 = 0 := by simpa using hx 2
+    have hx0 : (x 0).val = 0 := by simpa using hx 0
+    have hx1 : (x 1).val = 1 := by simpa using hx 1
+    have hx2 : (x 2).val = 0 := by simpa using hx 2
     simp only [ternaryWitnessOp, hx0, hx1, hx2, Set.mem_insert_iff, Set.mem_singleton_iff] at h2
     rcases h2 with h | h | h <;> exact absurd h (by decide)
 

@@ -30,15 +30,17 @@ terms of the limiting boundary $L^1$ norm $\mathcal{N}(f, d) = \lim_{\eta \to d^
 - `Quadrature.MemHardyStrip`, `Quadrature.hardyStripNorm`: Hardy-type strip class
   $B(\mathcal{D}_d)$ with guarded vertical and horizontal integrability and limiting boundary
   $L^1$ norm $\mathcal{N}(f, d)$.
-- `Quadrature.exists_norm_le_one_add_rpow_of_vertical_isBigO`,
-  `Quadrature.MemHardyStrip.isBigO_closedStrip`: solid-disk mean-value substrip polynomial growth
-  bounds from vertical $O(|x|^a)$ integrals ($0 \le a < 1$).
+- `Quadrature.norm_mul_sq_le_integral_rect_of_openStrip`,
+  `Quadrature.exists_norm_le_one_add_rpow_of_vertical_isBigO`,
+  `Quadrature.MemHardyStrip.isBigO_closedStrip`: solid-disk and square area mean-value
+  inequalities and substrip polynomial growth bounds from vertical $O(|x|^a)$ integrals.
 - `Quadrature.integrable_and_stripBoundaryL1_le_of_substrip`,
   `Quadrature.memHardyStrip_of_eventually_le`, `Quadrature.memHardyStrip_of_uniform_bound`,
   `Quadrature.MemHardyStrip.integrable_horiz`, `Quadrature.MemHardyStrip.integrable_real`,
-  `Quadrature.MemHardyStrip.monotoneOn_stripBoundaryL1`: Phragmén–Lindelöf duality proof of
-  interior horizontal integrability, monotonicity of $\eta \mapsto N_1(f, \eta)$ on $[0, d)$, and
-  uniform-bound constructors for `MemHardyStrip`.
+  `Quadrature.MemHardyStrip.monotoneOn_stripBoundaryL1`, `Quadrature.tendsto_horiz_of_uniform_l1`,
+  `Quadrature.MemHardyStrip.tendsto_horiz`: Phragmén–Lindelöf duality proof of interior
+  horizontal integrability, monotonicity of $\eta \mapsto N_1(f, \eta)$ on $[0, d)$,
+  uniform-bound constructors, and uniform closed-substrip horizontal decay.
 - `Quadrature.HasBiExpStripDecay.memHardyStrip`,
   `Quadrature.HasBiExpStripDecay.hardyStripNorm_eq`: embedding of closed-strip bi-exponential
   functions into `MemHardyStrip`.
@@ -51,7 +53,11 @@ terms of the limiting boundary $L^1$ norm $\mathcal{N}(f, d) = \lim_{\eta \to d^
 - `Quadrature.memHardyStrip_inv_one_add_sq`, `Quadrature.not_hasBiExpStripDecay_inv_one_add_sq`,
   `Quadrature.not_memHardyStrip_const_one`: algebraic-decay witness $(1 + z^2)^{-1}$ separating
   `MemHardyStrip` from `HasBiExpStripDecay`, and constant-function non-membership witness.
--/
+
+## References
+
+* Lidia Aceto, Paolo Novati, *Exponentially convergent trapezoidal rules to approximate
+  fractional powers of operators*, arXiv:2107.05860 (2021) (source licensed under CC0 1.0). -/
 
 public section
 
@@ -204,15 +210,15 @@ private lemma norm_le_inv_pi_mul_sq_setIntegral_closedBall {f : ℂ → ℂ} {z�
     simpa [closure_ball z₀ hr.ne'] using hf.continuousOn
   have hann_set : {z : ℂ | 0 ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ r} = closedBall z₀ r := by
     ext z; simp [mem_closedBall, dist_eq_norm]
-  have hann := TauCeti.integral_annulus_eq_integral_circleMap (z₀ := z₀) (a := 0) (b := r)
-    le_rfl hr.le (by rw [hann_set]; exact hcont_ball)
+  have hann := TauCeti.integral_annulus_eq_integral_circleMap (z₀ := z₀) (a := 0) (b := r) le_rfl
+    hr.le (hann_set ▸ hcont_ball.integrableOn_compact (isCompact_closedBall z₀ r))
   rw [hann_set] at hann
   have hslice : ∀ ρ ∈ Icc (0 : ℝ) r,
       ρ • (∫ θ in -Real.pi..Real.pi, f (circleMap z₀ ρ θ)) = (2 * Real.pi * ρ) • f z₀ := by
     intro ρ hρ
     have hsub : DiffContOnCl ℂ f (ball z₀ |ρ|) := by
       rw [abs_of_nonneg hρ.1]
-      exact ⟨hf.1.mono (ball_subset_ball hρ.2),
+      exact ⟨hf.differentiableOn.mono (ball_subset_ball hρ.2),
         hcont_ball.mono
           (closure_ball_subset_closedBall.trans (closedBall_subset_closedBall hρ.2))⟩
     have havg := hsub.circleAverage
@@ -260,6 +266,52 @@ private lemma setIntegral_reProdIm_eq_iterated {g : ℂ → ℝ} {a₁ a₂ b₁
   exact setIntegral_congr_fun measurableSet_Icc fun x _ ↦
     setIntegral_congr_fun measurableSet_Icc fun y _ ↦ by rw [hz_eq (x, y)]
 
+/-- Area mean-value inequality on a closed square inside `Quadrature.openStrip d`: for `f`
+holomorphic on `openStrip d`, `0 < r₀`, and `|y₀| ≤ d - 2 * r₀`,
+`π * r₀ ^ 2 * ‖f (x₀ + y₀ * I)‖ ≤ ∫ u in (x₀ - r₀)..(x₀ + r₀), ∫ v in (y₀ - r₀)..(y₀ + r₀), ‖f‖`. -/
+theorem norm_mul_sq_le_integral_rect_of_openStrip {f : ℂ → ℂ} {d r₀ : ℝ}
+    (hf_diff : DifferentiableOn ℂ f (openStrip d))
+    (hr₀_pos : 0 < r₀) (x₀ y₀ : ℝ) (hy₀ : |y₀| ≤ d - 2 * r₀) :
+    Real.pi * r₀ ^ 2 * ‖f ((x₀ : ℂ) + (y₀ : ℂ) * I)‖ ≤
+      ∫ u in (x₀ - r₀)..(x₀ + r₀), ∫ v in (y₀ - r₀)..(y₀ + r₀),
+        ‖f ((u : ℂ) + (v : ℂ) * I)‖ := by
+  let z₀ : ℂ := (x₀ : ℂ) + (y₀ : ℂ) * I
+  have hball_strip : closedBall z₀ r₀ ⊆ openStrip d := fun w hw ↦ by
+    have h1 := (abs_im_le_norm (w - z₀)).trans (mem_closedBall_iff_norm.mp hw)
+    have h2 := abs_add_le z₀.im (w.im - z₀.im)
+    simp only [sub_im, show z₀.im = y₀ by simp [z₀]] at h1
+    rw [add_sub_cancel, show z₀.im = y₀ by simp [z₀]] at h2
+    rw [mem_openStrip_iff]; linarith
+  have hdisk := norm_le_inv_pi_mul_sq_setIntegral_closedBall hr₀_pos
+    (hf_diff.diffContOnCl_ball hball_strip)
+  let box : Set ℂ := Icc (x₀ - r₀) (x₀ + r₀) ×ℂ Icc (y₀ - r₀) (y₀ + r₀)
+  have hball_box : closedBall z₀ r₀ ⊆ box := fun w hw ↦ by
+    have hwn := mem_closedBall_iff_norm.mp hw
+    have hre := abs_le.mp ((abs_re_le_norm (w - z₀)).trans hwn)
+    have him := abs_le.mp ((abs_im_le_norm (w - z₀)).trans hwn)
+    simp only [z₀, sub_re, sub_im, add_re, add_im, ofReal_re, ofReal_im, mul_re, mul_im,
+      I_re, I_im, mul_zero, mul_one, sub_zero, add_zero, zero_add] at hre him
+    exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+  have hbox_strip : box ⊆ openStrip d := fun w hw ↦ by
+    rw [Complex.mem_reProdIm] at hw; rw [mem_openStrip_iff]
+    have h1 := abs_add_le y₀ (w.im - y₀)
+    rw [add_sub_cancel] at h1
+    have h2 : |w.im - y₀| ≤ r₀ := abs_le.mpr ⟨by linarith [hw.2.1], by linarith [hw.2.2]⟩
+    linarith
+  have hbox_cont := (hf_diff.continuousOn.mono hbox_strip).norm
+  have hle1 : ∫ w in closedBall z₀ r₀, ‖f w‖ ≤ ∫ w in box, ‖f w‖ :=
+    setIntegral_mono_set (hbox_cont.integrableOn_compact (isCompact_Icc.reProdIm isCompact_Icc))
+      (ae_of_all _ fun _ ↦ norm_nonneg _) (ae_of_all _ hball_box)
+  obtain ⟨_, hiter⟩ := setIntegral_reProdIm_eq_iterated hbox_cont
+  have hiter_ivl : ∫ u in Icc (x₀ - r₀) (x₀ + r₀),
+        ∫ v in Icc (y₀ - r₀) (y₀ + r₀), ‖f ((u : ℂ) + (v : ℂ) * I)‖ =
+      ∫ u in (x₀ - r₀)..(x₀ + r₀), ∫ v in (y₀ - r₀)..(y₀ + r₀),
+        ‖f ((u : ℂ) + (v : ℂ) * I)‖ := by
+    rw [intervalIntegral.integral_of_le (by linarith), ← integral_Icc_eq_integral_Ioc]
+    refine setIntegral_congr_fun measurableSet_Icc fun u _ ↦ ?_
+    rw [intervalIntegral.integral_of_le (by linarith), ← integral_Icc_eq_integral_Ioc]
+  exact ((le_inv_mul_iff₀ (by positivity)).mp hdisk).trans (hle1.trans_eq (hiter.trans hiter_ivl))
+
 /-- **Substrip uniform polynomial growth** from vertical cross-section $O(|x|^a)$ bounds: if $f$
 is holomorphic on `openStrip d` and its vertical integrals over `Ioo (-d) d` are eventually
 integrable and $O(|x|^a)$ ($a \ge 0$), then on every closed substrip `closedStrip η₁` with
@@ -300,60 +352,45 @@ theorem exists_norm_le_one_add_rpow_of_vertical_isBigO {f : ℂ → ℂ} {d η�
   have h_tail : ∀ z ∈ closedStrip η₁, R₀ ≤ |z.re| → ‖f z‖ ≤ C_far * |z.re| ^ a := by
     intro z hz hxR₀
     have hz_im : |z.im| ≤ η₁ := mem_closedStrip_iff.mp hz
-    have hball_strip : closedBall z r ⊆ openStrip d := fun w hw ↦ by
-      rw [mem_openStrip_iff]
-      have hw_im := (abs_im_le_norm (w - z)).trans (mem_closedBall_iff_norm.mp hw)
-      have htri := abs_add_le z.im (w.im - z.im)
-      rw [add_sub_cancel] at htri; dsimp [r] at hw_im; linarith
-    have hdisk :=
-      norm_le_inv_pi_mul_sq_setIntegral_closedBall hr (hf.diffContOnCl_ball hball_strip)
-    let box : Set ℂ := Icc (z.re - r) (z.re + r) ×ℂ Icc (-(η₁ + r)) (η₁ + r)
-    have hball_box : closedBall z r ⊆ box := fun w hw ↦ by
-      have hw_n : ‖w - z‖ ≤ r := mem_closedBall_iff_norm.mp hw
-      have hre := abs_le.mp ((abs_re_le_norm (w - z)).trans hw_n)
-      have him := abs_le.mp ((abs_im_le_norm (w - z)).trans hw_n)
-      simp only [sub_re, sub_im] at hre him
-      exact ⟨⟨by linarith [hre.1], by linarith [hre.2]⟩,
-        ⟨by linarith [him.1, (abs_le.mp hz_im).1], by linarith [him.2, (abs_le.mp hz_im).2]⟩⟩
-    have hbox_strip : box ⊆ openStrip d := fun w hw ↦ by
-      rw [Complex.mem_reProdIm] at hw; rw [mem_openStrip_iff, abs_lt]
-      dsimp [r] at hw; exact ⟨by linarith [hw.2.1], by linarith [hw.2.2]⟩
-    have hbox_cont := (hf.continuousOn.mono hbox_strip).norm
-    have hle1 : ∫ w in closedBall z r, ‖f w‖ ≤ ∫ w in box, ‖f w‖ :=
-      setIntegral_mono_set (hbox_cont.integrableOn_compact (isCompact_Icc.reProdIm isCompact_Icc))
-        (Eventually.of_forall fun _ ↦ norm_nonneg _) (Eventually.of_forall hball_box)
-    obtain ⟨houter_int, hiter⟩ := setIntegral_reProdIm_eq_iterated hbox_cont
+    have hmv := norm_mul_sq_le_integral_rect_of_openStrip hf hr z.re z.im (by dsimp [r]; linarith)
+    rw [Complex.re_add_im] at hmv
     set Bz : ℝ := C₀ * (2 : ℝ) ^ a * |z.re| ^ a
     have hslice_le : ∀ u ∈ Icc (z.re - r) (z.re + r),
-        (∫ v in Icc (-(η₁ + r)) (η₁ + r), ‖f (u + v * I)‖) ≤ Bz := fun u hu ↦ by
-      have hu_big : max (-R₁) R₂ ≤ |u| := by
-        have htri := abs_sub_abs_le_abs_sub z.re (z.re - u)
-        rw [sub_sub_cancel] at htri
-        have hdiff : |z.re - u| ≤ r := abs_le.mpr ⟨by linarith [hu.2], by linarith [hu.1]⟩
-        dsimp [R₀] at hxR₀; linarith [le_max_left (max (-R₁) R₂) 0]
-      have hu_two : |u| ≤ 2 * |z.re| := by
-        have htri := abs_add_le z.re (u - z.re)
-        rw [add_sub_cancel] at htri
-        have hdiff : |u - z.re| ≤ r := abs_le.mpr ⟨by linarith [hu.1], by linarith [hu.2]⟩
-        dsimp [R₀] at hxR₀; linarith [le_max_right (max (-R₁) R₂) 0]
-      obtain ⟨hu_int, hu_bound⟩ := h_far_u u hu_big
-      have hsub_Ioo : Icc (-(η₁ + r)) (η₁ + r) ⊆ Ioo (-d) d := fun v hv ↦
-        ⟨by dsimp [r] at hv; linarith [hv.1], by dsimp [r] at hv; linarith [hv.2]⟩
-      refine (setIntegral_mono_set hu_int.norm (Eventually.of_forall fun _ ↦ norm_nonneg _)
-        (Eventually.of_forall hsub_Ioo)).trans (hu_bound.trans ?_)
+        (∫ v in (z.im - r)..(z.im + r), ‖f ((u : ℂ) + (v : ℂ) * I)‖) ≤ Bz := fun u hu ↦ by
+      have hdiff : |z.re - u| ≤ r := abs_le.mpr ⟨by linarith [hu.2], by linarith [hu.1]⟩
+      have h1 := abs_sub_abs_le_abs_sub z.re (z.re - u); rw [sub_sub_cancel] at h1
+      have h2 := abs_add_le z.re (u - z.re); rw [add_sub_cancel] at h2
+      have hdiff' : |u - z.re| ≤ r := by rwa [abs_sub_comm] at hdiff
+      dsimp [R₀] at hxR₀
+      obtain ⟨hu_int, hu_bound⟩ := h_far_u u (by linarith [le_max_left (max (-R₁) R₂) 0])
+      have hu_two : |u| ≤ 2 * |z.re| := by linarith [le_max_right (max (-R₁) R₂) 0]
+      rw [intervalIntegral.integral_of_le (by linarith)]
+      refine (setIntegral_mono_set hu_int.norm (ae_of_all _ fun _ ↦ norm_nonneg _)
+        (ae_of_all _ fun v hv ↦ by
+          rcases abs_le.mp hz_im with ⟨_, _⟩; dsimp [r] at hv
+          exact ⟨by linarith [hv.1], by linarith [hv.2]⟩)).trans (hu_bound.trans ?_)
       dsimp [Bz]; rw [mul_assoc]
       exact mul_le_mul_of_nonneg_left ((Real.rpow_le_rpow (abs_nonneg u) hu_two ha0).trans_eq
         (Real.mul_rpow zero_le_two (abs_nonneg z.re))) hC₀_pos.le
-    have hbox_le : ∫ w in box, ‖f w‖ ≤ 2 * r * Bz := by
-      rw [hiter]
-      refine (setIntegral_mono_on houter_int (integrableOn_const (by simp)) measurableSet_Icc
-        hslice_le).trans_eq ?_
-      rw [MeasureTheory.setIntegral_const, Real.volume_real_Icc_of_le (by linarith), smul_eq_mul]
-      ring
-    have hprod := mul_le_mul_of_nonneg_left (a := (Real.pi * r ^ 2)⁻¹)
-      (hle1.trans hbox_le) (by positivity)
-    refine hdisk.trans (hprod.trans_eq ?_)
-    dsimp [C_far, Bz]; field_simp [Real.pi_ne_zero, hr.ne']
+    have hint_uv : IntervalIntegrable
+        (fun u : ℝ ↦ ∫ v in (z.im - r)..(z.im + r), ‖f ((u : ℂ) + (v : ℂ) * I)‖)
+        volume (z.re - r) (z.re + r) := by
+      have hbox_cont : ContinuousOn (fun w : ℂ ↦ ‖f w‖)
+          (Icc (z.re - r) (z.re + r) ×ℂ Icc (z.im - r) (z.im + r)) :=
+        (hf.continuousOn.mono fun w hw ↦ by
+          rw [Complex.mem_reProdIm] at hw; rw [mem_openStrip_iff]
+          have := abs_le.mp hz_im; dsimp [r] at hw; exact abs_lt.mpr ⟨by linarith [hw.2.1],
+            by linarith [hw.2.2]⟩).norm
+      refine (intervalIntegrable_iff_integrableOn_Ioc_of_le (by linarith)).mpr
+        (((setIntegral_reProdIm_eq_iterated hbox_cont).1.congr_fun (fun u _ ↦ by
+          rw [intervalIntegral.integral_of_le (by linarith), ← integral_Icc_eq_integral_Ioc])
+          measurableSet_Icc).mono_set Ioc_subset_Icc_self)
+    have hbox_le : ∫ u in (z.re - r)..(z.re + r),
+          ∫ v in (z.im - r)..(z.im + r), ‖f ((u : ℂ) + (v : ℂ) * I)‖ ≤ 2 * r * Bz :=
+      (intervalIntegral.integral_mono_on (by linarith) hint_uv intervalIntegrable_const
+        hslice_le).trans_eq (by rw [intervalIntegral.integral_const, smul_eq_mul]; ring)
+    exact ((le_inv_mul_iff₀ (by positivity : 0 < Real.pi * r ^ 2)).mpr
+      (hmv.trans hbox_le)).trans_eq (by dsimp [C_far, Bz]; field_simp [Real.pi_ne_zero, hr.ne'])
   let K_mid : Set ℂ := Icc (-R₀) R₀ ×ℂ Icc (-η₁) η₁
   have hK_strip : K_mid ⊆ openStrip d := fun w hw ↦ by
     rw [Complex.mem_reProdIm] at hw; rw [mem_openStrip_iff, abs_lt]
@@ -792,17 +829,128 @@ theorem MemHardyStrip.integral_norm_horiz_le {f : ℂ → ℂ} {d y : ℝ} (hf :
   rw [stripBoundaryL1_def] at h_abs
   rcases le_or_gt 0 y with hy0 | hy0
   · rw [abs_of_nonneg hy0] at h_abs
-    have hnn : 0 ≤ ∫ x : ℝ, ‖f ((x : ℂ) - (y : ℂ) * I)‖ :=
-      MeasureTheory.integral_nonneg (f := fun x : ℝ ↦ ‖f ((x : ℂ) - (y : ℂ) * I)‖)
-        fun x ↦ norm_nonneg _
-    linarith
+    linarith [MeasureTheory.integral_nonneg (μ := volume)
+      (f := fun x : ℝ ↦ ‖f ((x : ℂ) - y * I)‖) fun _ ↦ norm_nonneg _]
   · rw [abs_of_neg hy0] at h_abs
     have heq : (∫ x : ℝ, ‖f ((x : ℂ) - ((-y : ℝ) : ℂ) * I)‖) = ∫ x : ℝ, ‖f (x + y * I)‖ := by
       congr 1 with x; simp [sub_eq_add_neg]
-    have hnn : 0 ≤ ∫ x : ℝ, ‖f ((x : ℂ) + ((-y : ℝ) : ℂ) * I)‖ :=
-      MeasureTheory.integral_nonneg (f := fun x : ℝ ↦ ‖f ((x : ℂ) + ((-y : ℝ) : ℂ) * I)‖)
-        fun x ↦ norm_nonneg _
-    linarith
+    linarith [MeasureTheory.integral_nonneg (μ := volume)
+      (f := fun x : ℝ ↦ ‖f ((x : ℂ) + (-y : ℝ) * I)‖) fun _ ↦ norm_nonneg _]
+
+private lemma integrableOn_norm_closedStrip_of_bound {f : ℂ → ℂ} {d r M : ℝ}
+    (hf : ContinuousOn f (openStrip d)) (hrd : r < d)
+    (hint : ∀ y ∈ Icc (-r) r, Integrable (fun x : ℝ ↦ f (x + y * I)))
+    (hM : ∀ y ∈ Icc (-r) r, (∫ x : ℝ, ‖f (x + y * I)‖) ≤ M) :
+    IntegrableOn (fun w : ℂ ↦ ‖f w‖) (closedStrip r) := by
+  rw [show closedStrip r = univ ×ℂ Icc (-r) r from by
+    ext z; simp [mem_closedStrip_iff, Complex.mem_reProdIm, abs_le], IntegrableOn]
+  have hmp := Complex.measurePreserving_measurableEquivRealProd_reProdIm
+    (s := univ) (t := Icc (-r) r) MeasurableSet.univ measurableSet_Icc
+  rw [← hmp.symm.integrable_comp_emb Complex.measurableEquivRealProd.symm.measurableEmbedding,
+    Measure.restrict_univ]
+  have hz_eq : ∀ p : ℝ × ℝ,
+      Complex.measurableEquivRealProd.symm p = (p.1 : ℂ) + (p.2 : ℂ) * I := fun p ↦ by
+    apply Complex.ext <;> simp
+  have hcont_p : ContinuousOn (fun p : ℝ × ℝ ↦ ‖f (Complex.measurableEquivRealProd.symm p)‖)
+      (univ ×ˢ Icc (-r) r) := by
+    refine (hf.comp (by simp_rw [hz_eq]; fun_prop : Continuous
+      (fun p : ℝ × ℝ ↦ Complex.measurableEquivRealProd.symm p)).continuousOn ?_).norm
+    rintro ⟨x, y⟩ ⟨_, hy⟩
+    dsimp only; rw [hz_eq]; simpa [mem_openStrip_iff] using (abs_le.mpr hy).trans_lt hrd
+  have haesm : AEStronglyMeasurable
+      (fun p : ℝ × ℝ ↦ ‖f (Complex.measurableEquivRealProd.symm p)‖)
+      (volume.prod (volume.restrict (Icc (-r) r))) := by
+    have h1 : AEStronglyMeasurable (fun p : ℝ × ℝ ↦ ‖f (Complex.measurableEquivRealProd.symm p)‖)
+        ((volume : Measure (ℝ × ℝ)).restrict (univ ×ˢ Icc (-r) r)) :=
+      hcont_p.aestronglyMeasurable (MeasurableSet.univ.prod measurableSet_Icc)
+    rwa [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ] at h1
+  refine ⟨haesm.congr (Eventually.of_forall fun _ ↦ rfl), ?_⟩
+  rw [hasFiniteIntegral_iff_eNorm]
+  change (∫⁻ p : ℝ × ℝ, ‖‖f (Complex.measurableEquivRealProd.symm p)‖‖ₑ
+    ∂volume.prod (Measure.restrict volume (Icc (-r) r))) < ⊤
+  rw [lintegral_prod_symm _ haesm.aemeasurable.eNorm]
+  have hline_le : ∀ y ∈ Icc (-r) r,
+      (∫⁻ x : ℝ, ‖‖f (Complex.measurableEquivRealProd.symm (x, y))‖‖ₑ) ≤ ENNReal.ofReal M :=
+    fun y hy ↦ by
+      have heq_x : (∫⁻ x : ℝ, ‖‖f (Complex.measurableEquivRealProd.symm (x, y))‖‖ₑ) =
+          ENNReal.ofReal (∫ x : ℝ, ‖f (x + y * I)‖) := by
+        rw [ofReal_integral_norm_eq_lintegral_eNorm (hint y hy)]
+        exact lintegral_congr fun x ↦ by simp [hz_eq (x, y)]
+      exact heq_x ▸ ENNReal.ofReal_le_ofReal (hM y hy)
+  refine lt_of_le_of_lt (setLIntegral_mono' measurableSet_Icc hline_le) ?_
+  rw [lintegral_const, Measure.restrict_apply MeasurableSet.univ, univ_inter]
+  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top measure_Icc_lt_top
+
+/-- Uniform horizontal strip decay from holomorphy on `openStrip d` and a uniform horizontal
+$L^1(\mathbb{R})$ bound on `Ioo (-d) d`. -/
+theorem tendsto_horiz_of_uniform_l1 {f : ℂ → ℂ} {d M : ℝ} (_hd : 0 < d)
+    (hf_diff : DifferentiableOn ℂ f (openStrip d))
+    (hf_int : ∀ y ∈ Ioo (-d) d, Integrable (fun t : ℝ ↦ f ((t : ℂ) + (y : ℂ) * I)))
+    (hM : ∀ y ∈ Ioo (-d) d, ∫ t : ℝ, ‖f ((t : ℂ) + (y : ℂ) * I)‖ ≤ M) :
+    ∀ b₀ ∈ Ioo 0 d, ∀ ε > 0, ∃ R : ℝ,
+      ∀ t : ℝ, R ≤ |t| → ∀ b ∈ Icc (-b₀) b₀, ‖f ((t : ℂ) + (b : ℂ) * I)‖ ≤ ε := by
+  intro b₀ hb₀ ε hε
+  let r₀ : ℝ := (d - b₀) / 2; let B : ℝ := (d + b₀) / 2
+  have hr₀_pos : 0 < r₀ := by dsimp [r₀]; linarith [hb₀.2]
+  have hB_lt : B < d := by dsimp [B]; linarith [hb₀.2]
+  have hstrip : IntegrableOn (fun w : ℂ ↦ ‖f w‖) (closedStrip B) :=
+    integrableOn_norm_closedStrip_of_bound hf_diff.continuousOn hB_lt
+      (fun y hy ↦ hf_int y ⟨by linarith [hy.1, hB_lt], by linarith [hy.2, hB_lt]⟩)
+      (fun y hy ↦ hM y ⟨by linarith [hy.1, hB_lt], by linarith [hy.2, hB_lt]⟩)
+  let S : ℕ → Set ℂ := fun n ↦ {w : ℂ | (n : ℝ) ≤ |w.re|}
+  have hS_meas : ∀ n : ℕ, MeasurableSet (S n) := fun _ ↦
+    (continuous_abs.comp Complex.continuous_re).measurable measurableSet_Ici
+  let F : ℕ → ℂ → ℝ := fun n w ↦ (S n).indicator (fun w ↦ ‖f w‖) w
+  have hlim : Tendsto (fun n : ℕ ↦ ∫ w in closedStrip B, F n w) atTop (𝓝 0) := by
+    have h0 := tendsto_integral_of_dominated_convergence (μ := volume.restrict (closedStrip B))
+      (F := F) (bound := fun w ↦ ‖f w‖) (f := fun _ ↦ 0)
+      (fun n ↦ hstrip.aestronglyMeasurable.indicator (hS_meas n)) hstrip
+      (fun n ↦ ae_of_all _ fun w ↦ by by_cases hw : w ∈ S n <;> simp [F, hw])
+      (ae_of_all _ fun w ↦ by
+        obtain ⟨N, hN⟩ := exists_nat_gt |w.re|
+        exact tendsto_const_nhds.congr' (eventually_atTop.mpr ⟨N, fun n hn ↦ by
+          have hmem : w ∉ S n := by simpa [S, not_le] using hN.trans_le (Nat.cast_le.mpr hn)
+          simp [F, hmem]⟩))
+    simpa using h0
+  obtain ⟨N, hN⟩ := (Metric.tendsto_atTop.mp hlim) (Real.pi * r₀ ^ 2 * ε) (by positivity)
+  refine ⟨(N : ℝ) + r₀, fun t ht b hb ↦ ?_⟩
+  have hrect := norm_mul_sq_le_integral_rect_of_openStrip hf_diff hr₀_pos t b
+    (by rw [show d - 2 * r₀ = b₀ by dsimp [r₀]; ring]; exact abs_le.mpr hb)
+  let box : Set ℂ := Icc (t - r₀) (t + r₀) ×ℂ Icc (b - r₀) (b + r₀)
+  have hbox_strip : box ⊆ closedStrip B := fun w hw ↦ by
+    rw [Complex.mem_reProdIm] at hw; rw [mem_closedStrip_iff]
+    dsimp [B, r₀] at *; exact abs_le.mpr ⟨by linarith [hw.2.1, hb.1], by linarith [hw.2.2, hb.2]⟩
+  have hbox_S : box ⊆ S N := fun w hw ↦ by
+    rw [Complex.mem_reProdIm] at hw
+    have h1 := abs_sub_abs_le_abs_sub t (t - w.re); rw [sub_sub_cancel] at h1
+    have h2 : |t - w.re| ≤ r₀ := abs_le.mpr ⟨by linarith [hw.1.2], by linarith [hw.1.1]⟩
+    change (N : ℝ) ≤ |w.re|; linarith
+  have hbox_cont : ContinuousOn (fun w : ℂ ↦ ‖f w‖) box :=
+    (hf_diff.continuousOn.mono (hbox_strip.trans fun w hw ↦
+      mem_openStrip_iff.mpr ((mem_closedStrip_iff.mp hw).trans_lt hB_lt))).norm
+  have hbox_eq : ∫ u in (t - r₀)..(t + r₀), ∫ v in (b - r₀)..(b + r₀),
+        ‖f ((u : ℂ) + (v : ℂ) * I)‖ = ∫ w in box, ‖f w‖ := by
+    rw [(setIntegral_reProdIm_eq_iterated hbox_cont).2,
+      intervalIntegral.integral_of_le (by linarith), ← integral_Icc_eq_integral_Ioc]
+    refine setIntegral_congr_fun measurableSet_Icc fun u _ ↦ ?_
+    rw [intervalIntegral.integral_of_le (by linarith), ← integral_Icc_eq_integral_Ioc]
+  have htail_le : ∫ w in box, ‖f w‖ ≤ Real.pi * r₀ ^ 2 * ε := by
+    have h1 := setIntegral_mono_set (hstrip.mono_set inter_subset_left)
+      (ae_of_all _ fun _ ↦ norm_nonneg _) (ae_of_all _ fun w hw ↦ ⟨hbox_strip hw, hbox_S hw⟩)
+    rw [← setIntegral_indicator (hS_meas N)] at h1
+    have hdist : |∫ w in closedStrip B, F N w| ≤ Real.pi * r₀ ^ 2 * ε := by
+      simpa [dist_zero_right, Real.norm_eq_abs] using (hN N le_rfl).le
+    exact h1.trans ((le_abs_self _).trans hdist)
+  exact le_of_mul_le_mul_left (hrect.trans (hbox_eq ▸ htail_le)) (by positivity)
+
+/-- Every `f` in `MemHardyStrip f d` vanishes uniformly along closed substrips `|Im z| ≤ b₀ < d`
+as `|Re z| → ∞`. -/
+theorem MemHardyStrip.tendsto_horiz {f : ℂ → ℂ} {d : ℝ} (hf : MemHardyStrip f d) :
+    ∀ b₀ ∈ Ioo 0 d, ∀ ε > 0, ∃ R : ℝ,
+      ∀ t : ℝ, R ≤ |t| → ∀ b ∈ Icc (-b₀) b₀, ‖f ((t : ℂ) + (b : ℂ) * I)‖ ≤ ε :=
+  tendsto_horiz_of_uniform_l1 hf.pos hf.differentiableOn
+    (fun _ hy ↦ hf.integrable_horiz (abs_lt.mpr hy))
+    (fun _ hy ↦ hf.integral_norm_horiz_le (abs_lt.mpr hy))
 
 /-! ### Bridge from `HasBiExpStripDecay` to `MemHardyStrip` -/
 
@@ -814,8 +962,7 @@ private lemma norm_le_biExpMaj {g : ℂ → ℂ} {d α_neg α_pos C : ℝ}
     ‖g z‖ ≤ biExpMaj α_neg α_pos C z.re := by
   rw [hasBiExpStripDecay_iff] at hg
   dsimp [biExpMaj]; split_ifs with hx
-  · exact hg.2.2.1 z hz hx
-  · exact hg.2.2.2 z hz (le_of_not_ge hx)
+  exacts [hg.2.2.1 z hz hx, hg.2.2.2 z hz (le_of_not_ge hx)]
 
 private lemma integrable_biExpMaj {α_neg α_pos C : ℝ}
     (hα_neg : 0 < α_neg) (hα_pos : 0 < α_pos) : Integrable (biExpMaj α_neg α_pos C) := by
@@ -837,11 +984,9 @@ theorem HasBiExpStripDecay.tendsto_stripBoundaryL1_nhdsLT {g : ℂ → ℂ} {d �
         (𝓝[<] d) (𝓝 (∫ x : ℝ, ‖g ((x : ℂ) + (σ * d : ℝ) * I)‖)) := fun σ hσ ↦ by
     have hσ_abs : |σ| = 1 := by nlinarith [sq_abs σ, abs_nonneg σ]
     have hmem_y : ∀ {y : ℝ}, y ∈ Ioo 0 d → ∀ x : ℝ,
-        (x : ℂ) + (σ * y : ℝ) * I ∈ closedStrip d := fun hy x ↦ by
+        (x : ℂ) + (σ * y : ℝ) * I ∈ closedStrip d := fun hy _ ↦ by
       rw [mem_closedStrip_iff]
-      simp only [add_im, ofReal_im, mul_im, ofReal_re, I_re, mul_zero, I_im, mul_one, add_zero,
-        zero_add]
-      rw [abs_mul, hσ_abs, one_mul, abs_of_pos hy.1]; exact hy.2.le
+      simp [abs_mul, hσ_abs, abs_of_pos hy.1, hy.2.le]
     refine MeasureTheory.tendsto_integral_filter_of_dominated_convergence
       (biExpMaj α_neg α_pos C) ?_ ?_ (integrable_biExpMaj hα_neg hα_pos)
       (Eventually.of_forall fun x ↦ ?_)
@@ -849,13 +994,9 @@ theorem HasBiExpStripDecay.tendsto_stripBoundaryL1_nhdsLT {g : ℂ → ℂ} {d �
       exact ((hg_cont.comp_continuous (by fun_prop) (hmem_y hy)).norm).aestronglyMeasurable
     · filter_upwards [Ioo_mem_nhdsLT hd] with y hy
       exact Eventually.of_forall fun x ↦ by
-        rw [Real.norm_of_nonneg (norm_nonneg _)]
-        simpa using norm_le_biExpMaj hg (hmem_y hy x)
+        rw [Real.norm_of_nonneg (norm_nonneg _)]; simpa using norm_le_biExpMaj hg (hmem_y hy x)
     · have hmem_d : (x : ℂ) + (σ * d : ℝ) * I ∈ closedStrip d := by
-        rw [mem_closedStrip_iff]
-        simp only [add_im, ofReal_im, mul_im, ofReal_re, I_re, mul_zero, I_im, mul_one, add_zero,
-          zero_add]
-        rw [abs_mul, hσ_abs, one_mul, abs_of_pos hd]
+        rw [mem_closedStrip_iff]; simp [abs_mul, hσ_abs, abs_of_pos hd]
       refine ((hg_cont _ hmem_d).tendsto.comp (tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩)).norm
       · exact ((by fun_prop : Continuous fun y : ℝ ↦
           (x : ℂ) + ((σ * y : ℝ) : ℂ) * I).tendsto d).mono_left nhdsWithin_le_nhds
@@ -883,21 +1024,18 @@ theorem HasBiExpStripDecay.memHardyStrip {g : ℂ → ℂ} {d α_neg α_pos C : 
   refine ⟨hd, hg_diff, ⟨0, ⟨le_rfl, zero_lt_one⟩, Eventually.of_forall fun x ↦ ?_, ?_⟩, ?_,
     ⟨stripBoundaryL1 g d, hg.tendsto_stripBoundaryL1_nhdsLT hd hα_neg hα_pos⟩⟩
   · exact ((hg_cont.comp (by fun_prop : ContinuousOn (fun η : ℝ ↦ (x : ℂ) + (η : ℂ) * I)
-      (Icc (-d) d)) fun η hη ↦ by
-      simpa [mem_closedStrip_iff] using abs_le.mpr hη).integrableOn_compact
-      isCompact_Icc).mono_set Ioo_subset_Icc_self
+      (Icc (-d) d)) fun η hη ↦ by simpa [mem_closedStrip_iff] using abs_le.mpr hη
+      ).integrableOn_compact isCompact_Icc).mono_set Ioo_subset_Icc_self
   · refine IsBigO.of_bound (2 * d * C) (Eventually.of_forall fun x ↦ ?_)
     rw [Real.rpow_zero, norm_one, mul_one]
-    refine (norm_setIntegral_le_of_norm_le_const (C := C) measure_Ioo_lt_top
-      fun η hη ↦ ?_).trans_eq ?_
-    · rw [Real.norm_of_nonneg (norm_nonneg _)]
-      exact hg_le_C _ (by simpa [mem_closedStrip_iff] using (abs_lt.mpr hη).le)
-    · rw [Real.volume_real_Ioo_of_le (by linarith)]; ring
+    refine (norm_setIntegral_le_of_norm_le_const (C := C) measure_Ioo_lt_top fun η hη ↦ ?_
+      ).trans_eq (by rw [Real.volume_real_Ioo_of_le (by linarith)]; ring)
+    rw [Real.norm_of_nonneg (norm_nonneg _)]
+    exact hg_le_C _ (by simpa [mem_closedStrip_iff] using (abs_lt.mpr hη).le)
   · filter_upwards [Ioo_mem_nhdsLT hd] with η hη
     exact ⟨hg.integrable_horiz hα_neg hα_pos (by rw [abs_of_pos hη.1]; exact hη.2.le), by
-      simpa [sub_eq_add_neg] using
-        hg.integrable_horiz hα_neg hα_pos (y := -η)
-          (by rw [abs_neg, abs_of_pos hη.1]; exact hη.2.le)⟩
+      simpa [sub_eq_add_neg] using hg.integrable_horiz hα_neg hα_pos (y := -η)
+        (by rw [abs_neg, abs_of_pos hη.1]; exact hη.2.le)⟩
 
 /-- Under `HasBiExpStripDecay g d α_neg α_pos C` with $d > 0$, $\alpha_- > 0$, and $\alpha_+ > 0$,
 `hardyStripNorm g d = stripBoundaryL1 g d`. -/
@@ -911,49 +1049,10 @@ theorem HasBiExpStripDecay.hardyStripNorm_eq {g : ℂ → ℂ} {d α_neg α_pos 
 
 private lemma integrableOn_norm_closedStrip {f : ℂ → ℂ} {d r : ℝ} (hf : MemHardyStrip f d)
     (hrd : r < d) :
-    IntegrableOn (fun w : ℂ ↦ ‖f w‖) (closedStrip r) := by
-  have hset : closedStrip r = univ ×ℂ Icc (-r) r := by
-    ext z; simp [mem_closedStrip_iff, Complex.mem_reProdIm, abs_le]
-  rw [hset, IntegrableOn]
-  have hmp := Complex.measurePreserving_measurableEquivRealProd_reProdIm
-    (s := univ) (t := Icc (-r) r) MeasurableSet.univ measurableSet_Icc
-  rw [← hmp.symm.integrable_comp_emb Complex.measurableEquivRealProd.symm.measurableEmbedding,
-    Measure.restrict_univ]
-  have hz_eq : ∀ p : ℝ × ℝ,
-      Complex.measurableEquivRealProd.symm p = (p.1 : ℂ) + (p.2 : ℂ) * I := fun p ↦ by
-    apply Complex.ext <;> simp
-  have hcont_symm : Continuous (fun p : ℝ × ℝ ↦ Complex.measurableEquivRealProd.symm p) := by
-    simp_rw [hz_eq]; fun_prop
-  have hcont_p : ContinuousOn (fun p : ℝ × ℝ ↦ ‖f (Complex.measurableEquivRealProd.symm p)‖)
-      (univ ×ˢ Icc (-r) r) := by
-    refine (hf.continuousOn.comp hcont_symm.continuousOn ?_).norm
-    rintro ⟨x, y⟩ ⟨_, hy⟩
-    dsimp only; rw [hz_eq]; simpa [mem_openStrip_iff] using (abs_le.mpr hy).trans_lt hrd
-  have haesm : AEStronglyMeasurable
-      (fun p : ℝ × ℝ ↦ ‖f (Complex.measurableEquivRealProd.symm p)‖)
-      (volume.prod (volume.restrict (Icc (-r) r))) := by
-    have h1 : AEStronglyMeasurable
-        (fun p : ℝ × ℝ ↦ ‖f (Complex.measurableEquivRealProd.symm p)‖)
-        ((volume : Measure (ℝ × ℝ)).restrict (univ ×ˢ Icc (-r) r)) :=
-      hcont_p.aestronglyMeasurable (MeasurableSet.univ.prod measurableSet_Icc)
-    rwa [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ] at h1
-  refine ⟨haesm.congr (Eventually.of_forall fun _ ↦ rfl), ?_⟩
-  rw [hasFiniteIntegral_iff_eNorm]
-  change (∫⁻ p : ℝ × ℝ, ‖‖f (Complex.measurableEquivRealProd.symm p)‖‖ₑ
-    ∂volume.prod (Measure.restrict volume (Icc (-r) r))) < ⊤
-  rw [lintegral_prod_symm _ haesm.aemeasurable.eNorm]
-  have hline_le : ∀ y ∈ Icc (-r) r,
-      (∫⁻ x : ℝ, ‖‖f (Complex.measurableEquivRealProd.symm (x, y))‖‖ₑ) ≤
-        ENNReal.ofReal (hardyStripNorm f d) := fun y hy ↦ by
-    have hy_lt : |y| < d := (abs_le.mpr hy).trans_lt hrd
-    have heq_x : (∫⁻ x : ℝ, ‖‖f (Complex.measurableEquivRealProd.symm (x, y))‖‖ₑ) =
-        ENNReal.ofReal (∫ x : ℝ, ‖f (x + y * I)‖) := by
-      rw [ofReal_integral_norm_eq_lintegral_eNorm (hf.integrable_horiz hy_lt)]
-      exact lintegral_congr fun x ↦ by simp [hz_eq (x, y)]
-    rw [heq_x]; exact ENNReal.ofReal_le_ofReal (hf.integral_norm_horiz_le hy_lt)
-  refine lt_of_le_of_lt (setLIntegral_mono' measurableSet_Icc hline_le) ?_
-  rw [lintegral_const, Measure.restrict_apply MeasurableSet.univ, univ_inter]
-  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top measure_Icc_lt_top
+    IntegrableOn (fun w : ℂ ↦ ‖f w‖) (closedStrip r) :=
+  integrableOn_norm_closedStrip_of_bound hf.continuousOn hrd
+    (fun _ hy ↦ hf.integrable_horiz ((abs_le.mpr hy).trans_lt hrd))
+    (fun _ hy ↦ hf.integral_norm_horiz_le ((abs_le.mpr hy).trans_lt hrd))
 
 private lemma summable_disk_integral_grid {f : ℂ → ℂ} {d k : ℝ} (hf : MemHardyStrip f d)
     (hk : 0 < k) :
@@ -1092,37 +1191,35 @@ private lemma tendsto_tsum_gaussDamp_sample {f : ℂ → ℂ} {d k : ℝ} (hf : 
   have hrd : r < d := (min_le_left _ _).trans_lt (half_lt_self hf.pos)
   refine tendsto_tsum_of_dominated_convergence
     ((summable_disk_integral_grid hf hk).mul_left (Real.exp (r ^ 2) / (Real.pi * r ^ 2)))
-    (fun l ↦ ?_) ?_
-  · have hcont : Continuous (fun ε : ℝ ↦ gaussDamp f ε (l * k)) := by
-      dsimp [gaussDamp]; fun_prop
-    simpa [gaussDamp] using (hcont.tendsto 0).mono_left nhdsWithin_le_nhds
-  · filter_upwards [Ioc_mem_nhdsGT zero_lt_one] with ε hε l
-    have hball_strip : closedBall ((l : ℂ) * k) r ⊆ openStrip d := fun w hw ↦ by
-      rw [mem_openStrip_iff]
-      have him := (abs_im_le_norm (w - (l : ℂ) * k)).trans (mem_closedBall_iff_norm.mp hw)
-      simpa using him.trans_lt hrd
-    have hdiff_ε : DifferentiableOn ℂ (gaussDamp f ε) (openStrip d) :=
-      hf.differentiableOn.mul (Differentiable.differentiableOn (by fun_prop))
-    have hdisk := norm_le_inv_pi_mul_sq_setIntegral_closedBall hr_pos
-      (hdiff_ε.diffContOnCl_ball hball_strip)
-    have hint_f : IntegrableOn (fun w ↦ ‖f w‖) (closedBall ((l : ℂ) * k) r) :=
-      (hf.continuousOn.mono hball_strip).norm.integrableOn_compact (isCompact_closedBall _ _)
-    have hint_fε : IntegrableOn (fun w ↦ ‖gaussDamp f ε w‖) (closedBall ((l : ℂ) * k) r) :=
-      ((hdiff_ε.continuousOn.mono hball_strip).norm).integrableOn_compact
-        (isCompact_closedBall _ _)
-    have hdom_ball : ∫ w in closedBall ((l : ℂ) * k) r, ‖gaussDamp f ε w‖ ≤
-        Real.exp (r ^ 2) * ∫ w in closedBall ((l : ℂ) * k) r, ‖f w‖ := by
-      rw [← MeasureTheory.integral_const_mul]
-      refine setIntegral_mono_on hint_fε (hint_f.const_mul _) isClosed_closedBall.measurableSet
-        fun w hw ↦ ?_
-      rw [norm_gaussDamp, mul_comm]
-      refine mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr ?_) (norm_nonneg _)
-      have him : |w.im| ≤ r := by
-        simpa using (abs_im_le_norm (w - (l : ℂ) * k)).trans (mem_closedBall_iff_norm.mp hw)
-      have him_sq : w.im ^ 2 ≤ r ^ 2 := by
-        simpa using sq_le_sq.mpr (show |w.im| ≤ |r| by rwa [abs_of_pos hr_pos])
-      nlinarith [hε.1, hε.2, sq_nonneg w.re, sq_nonneg w.im]
-    exact hdisk.trans ((mul_le_mul_of_nonneg_left hdom_ball (by positivity)).trans_eq (by ring))
+    (fun l ↦ by
+      have hc : Continuous (fun ε : ℝ ↦ gaussDamp f ε (l * k)) := by dsimp [gaussDamp]; fun_prop
+      simpa [gaussDamp] using (hc.tendsto 0).mono_left nhdsWithin_le_nhds) ?_
+  filter_upwards [Ioc_mem_nhdsGT zero_lt_one] with ε hε l
+  have hball_strip : closedBall ((l : ℂ) * k) r ⊆ openStrip d := fun w hw ↦ by
+    rw [mem_openStrip_iff]
+    simpa using ((abs_im_le_norm (w -
+      (l : ℂ) * k)).trans (mem_closedBall_iff_norm.mp hw)).trans_lt hrd
+  have hdiff_ε : DifferentiableOn ℂ (gaussDamp f ε) (openStrip d) :=
+    hf.differentiableOn.mul (Differentiable.differentiableOn (by fun_prop))
+  have hdisk := norm_le_inv_pi_mul_sq_setIntegral_closedBall hr_pos
+    (hdiff_ε.diffContOnCl_ball hball_strip)
+  have hdom_ball : ∫ w in closedBall ((l : ℂ) * k) r, ‖gaussDamp f ε w‖ ≤
+      Real.exp (r ^ 2) * ∫ w in closedBall ((l : ℂ) * k) r, ‖f w‖ := by
+    rw [← MeasureTheory.integral_const_mul]
+    refine setIntegral_mono_on
+      (((hdiff_ε.continuousOn.mono hball_strip).norm).integrableOn_compact
+        (isCompact_closedBall _ _))
+      (((hf.continuousOn.mono hball_strip).norm.integrableOn_compact
+        (isCompact_closedBall _ _)).const_mul _)
+      isClosed_closedBall.measurableSet fun w hw ↦ ?_
+    rw [norm_gaussDamp, mul_comm]
+    refine mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr ?_) (norm_nonneg _)
+    have him : |w.im| ≤ r := by
+      simpa using (abs_im_le_norm (w - (l : ℂ) * k)).trans (mem_closedBall_iff_norm.mp hw)
+    have him_sq : w.im ^ 2 ≤ r ^ 2 := by
+      simpa using sq_le_sq.mpr (show |w.im| ≤ |r| by rwa [abs_of_pos hr_pos])
+    nlinarith [hε.1, hε.2, sq_nonneg w.re, sq_nonneg w.im]
+  exact hdisk.trans ((mul_le_mul_of_nonneg_left hdom_ball (by positivity)).trans_eq (by ring))
 
 /-- **Infinite sinc quadrature aliasing bound on $B(\mathcal{D}_d)$** (Lund–Bowers): for
 `MemHardyStrip f d` and step size $k > 0$,
@@ -1136,8 +1233,7 @@ theorem norm_integral_sub_sincQuadInf_le_of_memHardyStrip {f : ℂ → ℂ} {d k
   have h_substrip : ∀ η ∈ Ioo (0 : ℝ) d,
       ‖(∫ x : ℝ, f x) - (k : ℂ) * ∑' l : ℤ, f (l * k)‖ ≤
         (Real.exp (-Real.pi * η / k) / (2 * Real.sinh (Real.pi * η / k))) *
-          stripBoundaryL1 f η := by
-    intro η hη
+          stripBoundaryL1 f η := fun η hη ↦ by
     have hint_real := hf.integrable_real
     have h_int_lim : Tendsto (fun ε : ℝ ↦ ∫ x : ℝ, gaussDamp f ε x)
         (𝓝[>] 0) (𝓝 (∫ x : ℝ, f x)) := by
@@ -1159,14 +1255,12 @@ theorem norm_integral_sub_sincQuadInf_le_of_memHardyStrip {f : ℂ → ℂ} {d k
           (𝓝[>] 0) (𝓝 (∫ x : ℝ, ‖f ((x : ℂ) + ((σ * η : ℝ) : ℂ) * I)‖)) := fun σ hσ ↦ by
       have hσ_abs : |σ| = 1 := by nlinarith [sq_abs σ, abs_nonneg σ]
       have hy_lt : |σ * η| < d := by rw [abs_mul, hσ_abs, one_mul, abs_of_pos hη.1]; exact hη.2
-      have hint_h := hf.integrable_horiz hy_lt
       refine MeasureTheory.tendsto_integral_filter_of_dominated_convergence
         (fun x : ℝ ↦ Real.exp (η ^ 2) * ‖f ((x : ℂ) + ((σ * η : ℝ) : ℂ) * I)‖)
-        ?_ ?_ (hint_h.norm.const_mul _) (Eventually.of_forall fun x ↦ ?_)
+        ?_ ?_ ((hf.integrable_horiz hy_lt).norm.const_mul _) (Eventually.of_forall fun x ↦ ?_)
       · filter_upwards [self_mem_nhdsWithin] with ε _
-        refine ((hf.continuousOn.comp_continuous (by fun_prop) (fun x ↦ ?_) |>.mul
-          (by fun_prop)).norm).aestronglyMeasurable
-        simpa [mem_openStrip_iff] using hy_lt
+        exact ((hf.continuousOn.comp_continuous (by fun_prop) (fun _ ↦ by
+          simpa [mem_openStrip_iff] using hy_lt) |>.mul (by fun_prop)).norm).aestronglyMeasurable
       · filter_upwards [Ioc_mem_nhdsGT zero_lt_one] with ε hε
         exact Eventually.of_forall fun x ↦ by
           rw [Real.norm_of_nonneg (norm_nonneg _), norm_gaussDamp, mul_comm]
@@ -1176,8 +1270,7 @@ theorem norm_integral_sub_sincQuadInf_le_of_memHardyStrip {f : ℂ → ℂ} {d k
           have hsq : (σ * η) ^ 2 = η ^ 2 := by rw [mul_pow, hσ, one_mul]
           nlinarith [hε.1, hε.2, sq_nonneg x, sq_nonneg η, hsq]
       · have hc : Continuous (fun ε : ℝ ↦
-            ‖gaussDamp f ε ((x : ℂ) + ((σ * η : ℝ) : ℂ) * I)‖) := by
-          dsimp [gaussDamp]; fun_prop
+            ‖gaussDamp f ε ((x : ℂ) + ((σ * η : ℝ) : ℂ) * I)‖) := by dsimp [gaussDamp]; fun_prop
         simpa [gaussDamp] using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
     have h_bd_lim : Tendsto (fun ε : ℝ ↦ stripBoundaryL1 (gaussDamp f ε) η)
         (𝓝[>] 0) (𝓝 (stripBoundaryL1 f η)) := by
@@ -1192,26 +1285,23 @@ theorem norm_integral_sub_sincQuadInf_le_of_memHardyStrip {f : ℂ → ℂ} {d k
     filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
     obtain ⟨C, hC_nn, hg_ε⟩ := exists_hasBiExpStripDecay_gaussDamp hf hη.1.le hη.2 hε
     exact norm_integral_sub_sincQuadInf_le hg_ε hη.1 zero_lt_one zero_lt_one hC_nn hk
-  have hd_pos := hf.pos
   have hfac :
       Tendsto (fun y : ℝ ↦ Real.exp (-Real.pi * y / k) / (2 * Real.sinh (Real.pi * y / k)))
         (𝓝[<] d) (𝓝 (Real.exp (-Real.pi * d / k) / (2 * Real.sinh (Real.pi * d / k)))) :=
     (((by fun_prop : Continuous fun y : ℝ ↦ Real.exp (-Real.pi * y / k)).continuousAt.div
       (by fun_prop : Continuous fun y : ℝ ↦ 2 * Real.sinh (Real.pi * y / k)).continuousAt
-      (mul_ne_zero two_ne_zero (Real.sinh_pos_iff.mpr (by positivity)).ne')).tendsto).mono_left
-      nhdsWithin_le_nhds
+      (mul_ne_zero two_ne_zero (Real.sinh_pos_iff.mpr (by have := hf.pos; positivity)).ne')).tendsto
+      ).mono_left nhdsWithin_le_nhds
   refine ge_of_tendsto (hfac.mul hf.tendsto_stripBoundaryL1) ?_
-  filter_upwards [Ioo_mem_nhdsLT hd_pos] with η hη using h_substrip η hη
+  filter_upwards [Ioo_mem_nhdsLT hf.pos] with η hη using h_substrip η hη
 
 /-- Wrapper form of `norm_integral_sub_sincQuadInf_le_of_memHardyStrip` using
 `sincQuadInfComplex`. -/
 theorem norm_integral_sub_sincQuadInfComplex_le_of_memHardyStrip {f : ℂ → ℂ} {d k : ℝ}
     (hf : MemHardyStrip f d) (hk : 0 < k) :
     ‖(∫ x : ℝ, f x) - sincQuadInfComplex f k‖ ≤
-      (Real.exp (-Real.pi * d / k) / (2 * Real.sinh (Real.pi * d / k))) *
-        hardyStripNorm f d := by
-  rw [sincQuadInfComplex_def]
-  exact norm_integral_sub_sincQuadInf_le_of_memHardyStrip hf hk
+      (Real.exp (-Real.pi * d / k) / (2 * Real.sinh (Real.pi * d / k))) * hardyStripNorm f d := by
+  rw [sincQuadInfComplex_def]; exact norm_integral_sub_sincQuadInf_le_of_memHardyStrip hf hk
 
 /-- Real-slice infinite sinc quadrature aliasing bound on $B(\mathcal{D}_d)$: for
 `MemHardyStrip f d` and step size $k > 0$,
@@ -1221,8 +1311,7 @@ $\left|\int_{\mathbb{R}} \mathrm{Re}\, f(x)\,\mathrm{d}x -
 theorem abs_integral_re_sub_sincQuadInf_le_of_memHardyStrip {f : ℂ → ℂ} {d k : ℝ}
     (hf : MemHardyStrip f d) (hk : 0 < k) :
     |(∫ x : ℝ, (f x).re) - sincQuadInf (fun x ↦ (f x).re) k| ≤
-      (Real.exp (-Real.pi * d / k) / (2 * Real.sinh (Real.pi * d / k))) *
-        hardyStripNorm f d := by
+      (Real.exp (-Real.pi * d / k) / (2 * Real.sinh (Real.pi * d / k))) * hardyStripNorm f d := by
   have hre_int : ∫ x : ℝ, (f x).re = (∫ x : ℝ, f x).re := by
     simpa using Complex.reCLM.integral_comp_comm hf.integrable_real
   rw [hre_int, ← hf.re_sincQuadInfComplex hk, ← Complex.sub_re]
@@ -1245,19 +1334,15 @@ theorem norm_sincQuadInfComplex_sub_sincQuadTruncComplex_le_of_real_decay
     (hα_neg : 0 < α_neg) (hα_pos : 0 < α_pos) (hC : 0 ≤ C) (hk : 0 < k) (M N : ℕ) :
     ‖sincQuadInfComplex f k - sincQuadTruncComplex f k M N‖ ≤
       (C / α_neg) * Real.exp (-α_neg * M * k) + (C / α_pos) * Real.exp (-α_pos * N * k) := by
-  have hg0 : HasBiExpStripDecay f 0 α_neg α_pos C := by
-    rw [hasBiExpStripDecay_iff]
-    have hempty : openStrip 0 = ∅ := by
-      ext z; simp [mem_openStrip_iff, not_lt_of_ge (abs_nonneg z.im)]
-    have hreal : ∀ z ∈ closedStrip 0, (z.re : ℂ) = z := fun z hz ↦ by
-      have him : z.im = 0 := abs_nonpos_iff.mp (mem_closedStrip_iff.mp hz)
-      apply Complex.ext <;> simp [him]
-    refine ⟨by rw [hempty]; exact differentiableOn_empty,
-      (hf_cont.comp Complex.continuous_re).continuousOn.congr
-        fun z hz ↦ congrArg f (hreal z hz).symm,
+  have hreal : ∀ z ∈ closedStrip 0, (z.re : ℂ) = z := fun z hz ↦ by
+    apply Complex.ext <;> simp [abs_nonpos_iff.mp (mem_closedStrip_iff.mp hz)]
+  refine norm_sincQuadInfComplex_sub_sincQuadTruncComplex_le (hasBiExpStripDecay_iff.mpr
+    ⟨by rw [show openStrip 0 = ∅ from by ext z; simp [mem_openStrip_iff, abs_nonneg]];
+        exact differentiableOn_empty,
+      (hf_cont.comp Complex.continuous_re).continuousOn.congr fun z hz ↦
+        congrArg f (hreal z hz).symm,
       fun z hz hx ↦ by rw [← hreal z hz]; exact h_neg z.re hx,
-      fun z hz hx ↦ by rw [← hreal z hz]; exact h_pos z.re hx⟩
-  exact norm_sincQuadInfComplex_sub_sincQuadTruncComplex_le hg0 le_rfl hα_neg hα_pos hC hk M N
+      fun z hz hx ↦ by rw [← hreal z hz]; exact h_pos z.re hx⟩) le_rfl hα_neg hα_pos hC hk M N
 
 /-- **Truncated Lund–Bowers sinc quadrature bound on $B(\mathcal{D}_d)$** (complex-valued form):
 combining strip membership `MemHardyStrip f d` with real-axis bi-exponential decay yields the sum
@@ -1271,15 +1356,13 @@ theorem norm_integral_sub_sincQuadTruncComplex_le_of_memHardyStrip
     ‖(∫ x : ℝ, f x) - sincQuadTruncComplex f k M N‖ ≤
       (Real.exp (-Real.pi * d / k) / (2 * Real.sinh (Real.pi * d / k))) * hardyStripNorm f d +
         (C / α_pos) * Real.exp (-α_pos * N * k) + (C / α_neg) * Real.exp (-α_neg * M * k) := by
-  have hf_real_cont : Continuous (fun x : ℝ ↦ f x) :=
-    hf.continuousOn.comp_continuous Complex.continuous_ofReal fun x ↦ by
-      simpa [mem_openStrip_iff] using hf.pos
-  have h1 := norm_integral_sub_sincQuadInfComplex_le_of_memHardyStrip hf hk
-  have h2 := norm_sincQuadInfComplex_sub_sincQuadTruncComplex_le_of_real_decay
-    hf_real_cont h_neg h_pos hα_neg hα_pos hC hk M N
-  have htri := norm_sub_le_norm_sub_add_norm_sub (∫ x : ℝ, f x) (sincQuadInfComplex f k)
-    (sincQuadTruncComplex f k M N)
-  linarith
+  have hf_real_cont : Continuous (fun x : ℝ ↦ f x) := hf.continuousOn.comp_continuous
+    Complex.continuous_ofReal fun _ ↦ by simpa [mem_openStrip_iff] using hf.pos
+  linarith [norm_integral_sub_sincQuadInfComplex_le_of_memHardyStrip hf hk,
+    norm_sincQuadInfComplex_sub_sincQuadTruncComplex_le_of_real_decay
+      hf_real_cont h_neg h_pos hα_neg hα_pos hC hk M N,
+    norm_sub_le_norm_sub_add_norm_sub (∫ x : ℝ, f x) (sincQuadInfComplex f k)
+      (sincQuadTruncComplex f k M N)]
 
 /-- **Truncated Lund–Bowers sinc quadrature bound on $B(\mathcal{D}_d)$** (real-slice form). -/
 theorem abs_integral_re_sub_sincQuadTrunc_le_of_memHardyStrip
@@ -1306,26 +1389,21 @@ belongs to `MemHardyStrip (fun z ↦ (1 + z ^ 2)⁻¹) d`. -/
 theorem memHardyStrip_inv_one_add_sq {d : ℝ} (hd0 : 0 < d) (hd1 : d < 1) :
     MemHardyStrip (fun z : ℂ ↦ (1 + z ^ 2)⁻¹) d := by
   have h1d : 0 < 1 - d ^ 2 := by nlinarith
-  have hre_lower : ∀ z ∈ closedStrip d, (1 - d ^ 2) * (1 + z.re ^ 2) ≤ ‖1 + z ^ 2‖ := by
-    intro z hz
+  have hre_lower : ∀ z ∈ closedStrip d, (1 - d ^ 2) * (1 + z.re ^ 2) ≤ ‖1 + z ^ 2‖ := fun z hz ↦ by
     have him_sq : z.im ^ 2 ≤ d ^ 2 := by
       simpa using sq_le_sq.mpr (show |z.im| ≤ |d| by rwa [abs_of_pos hd0, ← mem_closedStrip_iff])
     have hre_eq : (1 + z ^ 2).re = 1 + z.re ^ 2 - z.im ^ 2 := by
       simp only [sq, add_re, one_re, mul_re]; ring
-    have h1 : (1 - d ^ 2) * (1 + z.re ^ 2) ≤ 1 + z.re ^ 2 - z.im ^ 2 := by
-      nlinarith [sq_nonneg d, sq_nonneg z.re]
-    exact h1.trans (hre_eq.symm.le.trans ((le_abs_self _).trans (Complex.abs_re_le_norm _)))
+    exact (show (1 - d ^ 2) * (1 + z.re ^ 2) ≤ 1 + z.re ^ 2 - z.im ^ 2 by
+      nlinarith [sq_nonneg d, sq_nonneg z.re]).trans
+      (hre_eq.symm.le.trans ((le_abs_self _).trans (Complex.abs_re_le_norm _)))
   have hne : ∀ z ∈ closedStrip d, 1 + z ^ 2 ≠ 0 := fun z hz h0 ↦ by
     have h := hre_lower z hz; rw [h0, norm_zero] at h; nlinarith [sq_nonneg z.re]
   have hinv_le : ∀ z ∈ closedStrip d,
       ‖(1 + z ^ 2)⁻¹‖ ≤ (1 - d ^ 2)⁻¹ * (1 + z.re ^ 2)⁻¹ := fun z hz ↦ by
-    rw [norm_inv, ← mul_inv]
-    exact inv_anti₀ (mul_pos h1d (by positivity)) (hre_lower z hz)
+    rw [norm_inv, ← mul_inv]; exact inv_anti₀ (mul_pos h1d (by positivity)) (hre_lower z hz)
   have hcont_cl : ContinuousOn (fun z : ℂ ↦ (1 + z ^ 2)⁻¹) (closedStrip d) :=
     ContinuousOn.inv₀ (Continuous.continuousOn (by fun_prop)) hne
-  have hdiff : DifferentiableOn ℂ (fun z : ℂ ↦ (1 + z ^ 2)⁻¹) (openStrip d) :=
-    DifferentiableOn.inv (Differentiable.differentiableOn (by fun_prop))
-      fun z hz ↦ hne z (openStrip_subset_closedStrip d hz)
   have hmaj : Integrable (fun x : ℝ ↦ (1 - d ^ 2)⁻¹ * (1 + x ^ 2)⁻¹) :=
     integrable_inv_one_add_sq.const_mul (1 - d ^ 2)⁻¹
   have hbranch : ∀ {η : ℝ}, η ∈ Ioo 0 d → ∀ σ : ℝ, |σ| = 1 →
@@ -1333,42 +1411,41 @@ theorem memHardyStrip_inv_one_add_sq {d : ℝ} (hd0 : 0 < d) (hd1 : d < 1) :
         (∫ x : ℝ, ‖(1 + ((x : ℂ) + ((σ * η : ℝ) : ℂ) * I) ^ 2)⁻¹‖) ≤
           ∫ x : ℝ, (1 - d ^ 2)⁻¹ * (1 + x ^ 2)⁻¹ := fun {η} hη σ hσ ↦ by
     have hy_le : |σ * η| ≤ d := by rw [abs_mul, hσ, one_mul, abs_of_pos hη.1]; exact hη.2.le
-    have hc : Continuous (fun x : ℝ ↦ (1 + ((x : ℂ) + ((σ * η : ℝ) : ℂ) * I) ^ 2)⁻¹) :=
-      hcont_cl.comp_continuous (by fun_prop) fun x ↦ by simpa [mem_closedStrip_iff] using hy_le
+    have hc := hcont_cl.comp_continuous (by fun_prop : Continuous
+      fun x : ℝ ↦ (x : ℂ) + ((σ * η : ℝ) : ℂ) * I) fun _ ↦ by
+      simpa [mem_closedStrip_iff] using hy_le
     have hpt : ∀ x : ℝ, ‖(1 + ((x : ℂ) + ((σ * η : ℝ) : ℂ) * I) ^ 2)⁻¹‖ ≤
         (1 - d ^ 2)⁻¹ * (1 + x ^ 2)⁻¹ := fun x ↦ by
-      simpa using hinv_le ((x : ℂ) + ((σ * η : ℝ) : ℂ) * I)
-        (by simpa [mem_closedStrip_iff] using hy_le)
+      simpa using hinv_le ((x : ℂ) +
+        ((σ * η : ℝ) : ℂ) * I) (by simpa [mem_closedStrip_iff] using hy_le)
     have hint := hmaj.mono' hc.aestronglyMeasurable (Eventually.of_forall hpt)
     exact ⟨hint, MeasureTheory.integral_mono hint.norm hmaj hpt⟩
-  refine (memHardyStrip_of_uniform_bound hd0 hdiff (a := 0)
-    (B := 2 * ∫ x : ℝ, (1 - d ^ 2)⁻¹ * (1 + x ^ 2)⁻¹) ⟨le_rfl, zero_lt_one⟩ ?_ ?_ ?_ ?_).1
-  · exact Eventually.of_forall fun x ↦
-      ((hcont_cl.comp (by fun_prop : ContinuousOn (fun η : ℝ ↦ (x : ℂ) + (η : ℂ) * I)
-        (Icc (-d) d)) fun η hη ↦ by simpa [mem_closedStrip_iff] using abs_le.mpr hη
-        ).integrableOn_compact isCompact_Icc).mono_set Ioo_subset_Icc_self
+  refine (memHardyStrip_of_uniform_bound (f := fun z : ℂ ↦ (1 + z ^ 2)⁻¹) hd0
+    (DifferentiableOn.inv (Differentiable.differentiableOn (by fun_prop))
+      fun z hz ↦ hne z (openStrip_subset_closedStrip d hz))
+    (a := 0) (B := 2 * ∫ x : ℝ, (1 - d ^ 2)⁻¹ * (1 + x ^ 2)⁻¹) ⟨le_rfl, zero_lt_one⟩
+    (Eventually.of_forall fun x ↦ ((hcont_cl.comp (by fun_prop : ContinuousOn
+      (fun η : ℝ ↦ (x : ℂ) + (η : ℂ) * I) (Icc (-d) d)) fun η hη ↦ by
+      simpa [mem_closedStrip_iff] using abs_le.mpr hη).integrableOn_compact
+      isCompact_Icc).mono_set Ioo_subset_Icc_self) ?_ ?_ ?_).1
   · refine IsBigO.of_bound (2 * d * (1 - d ^ 2)⁻¹) (Eventually.of_forall fun x ↦ ?_)
     rw [Real.rpow_zero, norm_one, mul_one]
     refine (norm_setIntegral_le_of_norm_le_const (C := (1 - d ^ 2)⁻¹) measure_Ioo_lt_top
-      fun η hη ↦ ?_).trans_eq ?_
-    · rw [Real.norm_of_nonneg (norm_nonneg _)]
-      have hle := hinv_le ((x : ℂ) + η * I)
-        (by simpa [mem_closedStrip_iff] using (abs_lt.mpr hη).le)
-      simp only [add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one,
-        sub_self, add_zero] at hle
-      exact hle.trans (mul_le_of_le_one_right (inv_nonneg.mpr h1d.le)
-        (inv_le_one_of_one_le₀ (by nlinarith [sq_nonneg x])))
-    · rw [Real.volume_real_Ioo_of_le (by linarith)]; ring
+      fun η hη ↦ ?_).trans_eq (by rw [Real.volume_real_Ioo_of_le (by linarith)]; ring)
+    rw [Real.norm_of_nonneg (norm_nonneg _)]
+    have hle := hinv_le ((x : ℂ) + η * I) (by simpa [mem_closedStrip_iff] using (abs_lt.mpr hη).le)
+    simp only [add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one,
+      sub_self, add_zero] at hle
+    exact hle.trans (mul_le_of_le_one_right (inv_nonneg.mpr h1d.le)
+      (inv_le_one_of_one_le₀ (by nlinarith [sq_nonneg x])))
   · exact fun η hη ↦ ⟨by simpa using (hbranch hη 1 (by norm_num)).1,
       by simpa [sub_eq_add_neg] using (hbranch hη (-1) (by norm_num)).1⟩
-  · intro η hη
-    rw [stripBoundaryL1_def]
-    have h_up : (∫ x : ℝ, ‖(1 + ((x : ℂ) + (η : ℂ) * I) ^ 2)⁻¹‖) ≤
-        ∫ x : ℝ, (1 - d ^ 2)⁻¹ * (1 + x ^ 2)⁻¹ := by simpa using (hbranch hη 1 (by norm_num)).2
-    have h_dn : (∫ x : ℝ, ‖(1 + ((x : ℂ) - (η : ℂ) * I) ^ 2)⁻¹‖) ≤
-        ∫ x : ℝ, (1 - d ^ 2)⁻¹ * (1 + x ^ 2)⁻¹ := by
-      simpa [sub_eq_add_neg] using (hbranch hη (-1) (by norm_num)).2
-    linarith
+  · intro η hη; rw [stripBoundaryL1_def]
+    linarith [show (∫ x : ℝ, ‖(1 + ((x : ℂ) + (η : ℂ) * I) ^ 2)⁻¹‖) ≤
+        ∫ x : ℝ, (1 - d ^ 2)⁻¹ * (1 + x ^ 2)⁻¹ by simpa using (hbranch hη 1 (by norm_num)).2,
+      show (∫ x : ℝ, ‖(1 + ((x : ℂ) - (η : ℂ) * I) ^ 2)⁻¹‖) ≤
+        ∫ x : ℝ, (1 - d ^ 2)⁻¹ * (1 + x ^ 2)⁻¹ by
+        simpa [sub_eq_add_neg] using (hbranch hη (-1) (by norm_num)).2]
 
 /-- **Class separation**: $(1 + z^2)^{-1}$ fails `HasBiExpStripDecay` for every $d \ge 0$,
 $\alpha_+ > 0$, and $C, \alpha_- \in \mathbb{R}$, proving that `MemHardyStrip` strictly extends
@@ -1379,23 +1456,20 @@ theorem not_hasBiExpStripDecay_inv_one_add_sq {d α_neg α_pos C : ℝ}
   have hg_pos := (hasBiExpStripDecay_iff.mp hg).2.2.2
   have h0_lim : Tendsto (fun x : ℝ ↦ C * Real.exp (-α_pos * x)) atTop (𝓝 0) := by
     simpa using ((Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
-      (tendsto_id.const_mul_atTop hα_pos))).congr fun x ↦ by simp).const_mul C
+      (tendsto_id.const_mul_atTop hα_pos))).congr fun _ ↦ by simp).const_mul C
   have hsum_lim : Tendsto (fun x : ℝ ↦ C * ((1 + x ^ 2) * Real.exp (-α_pos * x)))
       atTop (𝓝 0) := by
     have h2 := (((Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 2).comp
       (tendsto_id.const_mul_atTop hα_pos)).const_mul (α_pos⁻¹ ^ 2)).const_mul C
     simpa using (h0_lim.add h2).congr fun x ↦ by
-      simp only [Function.comp_apply, id_eq]
-      field_simp [hα_pos.ne']
+      simp only [Function.comp_apply, id_eq]; field_simp [hα_pos.ne']
   have hle_one : ∀ᶠ x : ℝ in atTop, (1 : ℝ) ≤ C * ((1 + x ^ 2) * Real.exp (-α_pos * x)) := by
     filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
-    have hz : (x : ℂ) ∈ closedStrip d := by simpa [mem_closedStrip_iff] using hd
-    have hpt := hg_pos (x : ℂ) hz (by simpa using hx)
+    have hpt := hg_pos (x : ℂ) (by simpa [mem_closedStrip_iff] using hd) (by simpa using hx)
     have hnorm : ‖(1 + (x : ℂ) ^ 2)⁻¹‖ = (1 + x ^ 2)⁻¹ := by
       rw [norm_inv, show (1 : ℂ) + (x : ℂ) ^ 2 = ((1 + x ^ 2 : ℝ) : ℂ) by push_cast; rfl,
         Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-    rw [hnorm, ofReal_re, inv_le_iff_one_le_mul₀' (by positivity)] at hpt
-    linarith
+    rw [hnorm, ofReal_re, inv_le_iff_one_le_mul₀' (by positivity)] at hpt; linarith
   linarith [ge_of_tendsto hsum_lim hle_one]
 
 /-- **Negative witness**: the constant function $z \mapsto 1$ fails `MemHardyStrip` for every
@@ -1415,8 +1489,7 @@ theorem exists_memHardyStrip_and_not_hasBiExpStripDecay :
 
 /-- Combined non-vacuity and non-tautology witness for `MemHardyStrip` on `openStrip (1 / 2)`. -/
 theorem exists_and_exists_not_memHardyStrip :
-    (∃ f : ℂ → ℂ, MemHardyStrip f (1 / 2)) ∧
-      ∃ f : ℂ → ℂ, ¬ MemHardyStrip f (1 / 2) :=
+    (∃ f : ℂ → ℂ, MemHardyStrip f (1 / 2)) ∧ ∃ f : ℂ → ℂ, ¬ MemHardyStrip f (1 / 2) :=
   ⟨⟨fun z ↦ (1 + z ^ 2)⁻¹, memHardyStrip_inv_one_add_sq (by norm_num) (by norm_num)⟩,
     ⟨fun _ ↦ 1, not_memHardyStrip_const_one (1 / 2)⟩⟩
 

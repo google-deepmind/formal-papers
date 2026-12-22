@@ -2,6 +2,7 @@ module
 
 public import TauCeti.RingTheory.CohenMacaulay.Ring
 
+import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.RingTheory.CohenMacaulay.Flat
@@ -37,6 +38,11 @@ regular rings and regular integral domains.
   `IsRegularRing.isCohenMacaulay_iff_projective_of_isTorsionFree`,
   `IsRegularRing.isCohenMacaulay_iff_flat_of_isTorsionFree`: global Hironaka projectivity and
   flatness criteria over regular rings and regular integral domains.
+
+## References
+
+* Tomohiro Okuma, Kei-ichi Watanabe, Ken-ichi Yoshida, *Gorensteinness for normal tangent cones
+  of elliptic ideals*, arXiv:2302.07991 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

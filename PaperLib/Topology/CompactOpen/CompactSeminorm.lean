@@ -111,7 +111,7 @@ theorem compactSeminorm_bot : compactSeminorm 𝕜 E (⊥ : Compacts X) = 0 := b
   ext f
   rw [compactSeminorm_apply, _root_.zero_apply]
   refine le_antisymm ?_ (norm_nonneg _)
-  exact (_root_.ContinuousMap.norm_le _ le_rfl).mpr fun x ↦ False.elim x.2
+  exact (_root_.ContinuousMap.norm_le _ le_rfl).mpr fun x ↦ False.elim x.property
 
 /-- Over a singleton `{x} : Compacts X`, `compactSeminorm` evaluates to the pointwise norm `‖f x‖`.
 -/
@@ -121,7 +121,7 @@ theorem compactSeminorm_singleton (x : X) (f : C(X, E)) :
   rw [compactSeminorm_apply]
   refine le_antisymm ?_ ?_
   · refine (_root_.ContinuousMap.norm_le _ (norm_nonneg (f x))).mpr fun y ↦ ?_
-    have hy : (y : X) = x := y.2
+    have hy : (y : X) = x := y.property
     simp [hy]
   · exact (f.restrict ({x} : Set X)).norm_coe_le_norm ⟨x, Set.mem_singleton x⟩
 
@@ -398,7 +398,7 @@ theorem compactSpace_of_exists_isVonNBounded_nhds_zero
     { toFun := fun x ↦ (algebraMap ℝ 𝕜 (1 - (u x : ℝ))) • v
       continuous_toFun :=
         (RCLike.continuous_ofReal.comp
-          (continuous_const.sub (continuous_subtype_val.comp huc))).smul continuous_const }
+          (continuous_const.sub (continuous_subtypeVal.comp huc))).smul continuous_const }
   have hgK : compactSeminorm 𝕜 E K g = 0 := by
     refine le_antisymm ?_ (apply_nonneg _ g)
     rw [compactSeminorm_le_iff le_rfl]

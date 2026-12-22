@@ -234,11 +234,11 @@ variable {G : Type*} [Monoid G] {X : Type*} {Y : Type*} [MulAction G X] [MulActi
 submonoid $S \le G$. -/
 def fixedPointsEquiv (S : Submonoid G) (e : X ≃[G] Y) :
     MulAction.fixedPoints S X ≃ MulAction.fixedPoints S Y where
-  toFun x := ⟨e x.1, e.toMulActionHom.map_mem_fixedPoints x.2⟩
-  invFun y := ⟨MulActionEquiv.symm e y.1,
-    (MulActionEquiv.symm e).toMulActionHom.map_mem_fixedPoints y.2⟩
-  left_inv x := Subtype.ext (symm_apply_apply e x.1)
-  right_inv y := Subtype.ext (apply_symm_apply e y.1)
+  toFun x := ⟨e x.val, e.toMulActionHom.map_mem_fixedPoints x.property⟩
+  invFun y := ⟨MulActionEquiv.symm e y.val,
+    (MulActionEquiv.symm e).toMulActionHom.map_mem_fixedPoints y.property⟩
+  left_inv x := Subtype.ext (symm_apply_apply e x.val)
+  right_inv y := Subtype.ext (apply_symm_apply e y.val)
 
 /-- The underlying value of `fixedPointsEquiv S e x` in `Y` is `e x`. -/
 @[simp, grind =]
@@ -691,9 +691,9 @@ noncomputable def fixedCardHom (S : Submonoid G) : FiniteGSetIso G →+* ℕ :=
     (fun X Y _ _ _ _ ↦ by
       have eFix : MulAction.fixedPoints S (X × Y) ≃
           MulAction.fixedPoints S X × MulAction.fixedPoints S Y :=
-        { toFun := fun z ↦ ⟨⟨z.1.1, fun s ↦ congrArg Prod.fst (z.2 s)⟩,
-            ⟨z.1.2, fun s ↦ congrArg Prod.snd (z.2 s)⟩⟩
-          invFun := fun z ↦ ⟨(z.1.1, z.2.1), fun s ↦ Prod.ext (z.1.2 s) (z.2.2 s)⟩
+        { toFun := fun z ↦ ⟨⟨z.val.1, fun s ↦ congrArg Prod.fst (z.property s)⟩,
+            ⟨z.val.2, fun s ↦ congrArg Prod.snd (z.property s)⟩⟩
+          invFun := fun z ↦ ⟨(z.1.val, z.2.val), fun s ↦ Prod.ext (z.1.property s) (z.2.property s)⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
       rw [Nat.card_congr eFix, Nat.card_prod])
 

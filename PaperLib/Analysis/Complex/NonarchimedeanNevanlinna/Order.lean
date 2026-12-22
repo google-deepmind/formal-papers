@@ -24,6 +24,11 @@ function with zero divisor order everywhere is a nonzero constant.
   with numerator and denominator orders in a common-zero-free representation.
 * `PaperLib.NonarchimedeanNevanlinna.exists_const_of_forall_divOrder_eq_zero`: a nonzero
   meromorphic function without zeros or poles in `K` is a nonzero constant.
+
+## References
+
+* Ta Thi Hoai An, Nguyen Viet Phuong, *Non-Archimedean second main theorem sharing small
+  functions*, arXiv:2111.08917 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,7 +187,7 @@ theorem divOrder_lift_wd [CompleteSpace K] (z : K) {h₁ h₂ : PowerSeries.IsEn
   classical
   obtain ⟨c, hmul⟩ := Localization.r_iff_exists.mp heq
   have hc0 : (c : PowerSeries.IsEntire.subring K) ≠ 0 :=
-    mem_nonZeroDivisors_iff_ne_zero.mp c.2
+    mem_nonZeroDivisors_iff_ne_zero.mp c.property
   have hmul' : h₁ * (g₂ : PowerSeries.IsEntire.subring K) =
       h₂ * (g₁ : PowerSeries.IsEntire.subring K) := by
     simpa [mul_comm] using mul_left_cancel₀ hc0 hmul
@@ -190,12 +195,12 @@ theorem divOrder_lift_wd [CompleteSpace K] (z : K) {h₁ h₂ : PowerSeries.IsEn
   · have hh₂ : h₂ = 0 := by
       subst hh₁
       rw [zero_mul, eq_comm, mul_eq_zero] at hmul'
-      exact hmul'.resolve_right (mem_nonZeroDivisors_iff_ne_zero.mp g₁.2)
+      exact hmul'.resolve_right (mem_nonZeroDivisors_iff_ne_zero.mp g₁.property)
     rw [divOrderPair_eq_zero hh₁, divOrderPair_eq_zero hh₂]
   · have hg₁ : (g₁ : PowerSeries.IsEntire.subring K) ≠ 0 :=
-      mem_nonZeroDivisors_iff_ne_zero.mp g₁.2
+      mem_nonZeroDivisors_iff_ne_zero.mp g₁.property
     have hg₂ : (g₂ : PowerSeries.IsEntire.subring K) ≠ 0 :=
-      mem_nonZeroDivisors_iff_ne_zero.mp g₂.2
+      mem_nonZeroDivisors_iff_ne_zero.mp g₂.property
     have hh₂ : h₂ ≠ 0 := by
       intro hh₂
       rw [hh₂, zero_mul, mul_eq_zero] at hmul'

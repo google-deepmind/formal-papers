@@ -197,7 +197,7 @@ theorem exists_subseq_tendstoUniformly {F : ℕ → X → Y} {K : Set X} {Q : Se
   let u : ℕ → K →ᵇ Y := fun n ↦
     BoundedContinuousFunction.mkOfCompact
       ⟨fun x : K ↦ F n x,
-        (heq.continuousOn n).comp_continuous continuous_subtype_val Subtype.prop⟩
+        (heq.continuousOn n).comp_continuous continuous_subtypeVal Subtype.prop⟩
   have heq_u : Equicontinuous (fun n (x : K) ↦ u n x) :=
     (equicontinuous_restrict_iff F).mpr heq
   have hA_eq : Equicontinuous ((↑) : range u → K → Y) := by
@@ -205,7 +205,7 @@ theorem exists_subseq_tendstoUniformly {F : ℕ → X → Y} {K : Set X} {Q : Se
     filter_upwards [heq_u x U hU] with y hy ⟨_, n, rfl⟩
     exact hy n
   have hA_in : ∀ (f : K →ᵇ Y) (x : K), f ∈ range u → f x ∈ Q := by
-    rintro f x ⟨n, rfl⟩; exact hmem n x x.2
+    rintro f x ⟨n, rfl⟩; exact hmem n x x.property
   have hcomp : IsCompact (closure (range u)) :=
     BoundedContinuousFunction.arzela_ascoli Q hQ (range u) hA_in hA_eq
   obtain ⟨g, _, φ, hφ_mono, hφ_tendsto⟩ :=
@@ -233,7 +233,7 @@ theorem exists_subseq_tendstoUniformlyOn_marked {ι : Type*}
     if hz : z ∈ K then g ⟨z, hz⟩
     else if hK_ne : K.Nonempty then g ⟨hK_ne.some, hK_ne.choose_spec⟩
     else F 0 z
-  have hh_eq (x : K) : h x = g x := by simp [h, x.2]
+  have hh_eq (x : K) : h x = g x := by simp [h, x.property]
   have hh_cont : ContinuousOn h K := by
     rw [continuousOn_iff_continuous_domRestrict, show K.domRestrict h = ⇑g from funext hh_eq]
     exact g.continuous

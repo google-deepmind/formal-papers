@@ -38,6 +38,11 @@ real `L²((0, 1), dr)` completeness for:
   `Real.orthogonal_span_diniBesselEnvelope_zero_real`,
   `Real.orthogonal_span_diniBesselEnvelope_real`: real `L²((0, 1), dr)` completeness of
   `Real.diniBesselEnvelope ν` for all `ν ≥ 0`.
+
+## References
+
+* Nikolay Filonov, Michael Levitin, Iosif Polterovich, David A. Sher, *P\'olya's conjecture for
+  Euclidean balls*, arXiv:2203.07696 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -694,7 +699,7 @@ theorem orthogonal_span_fourierBesselEnvelope_real {ν : ℝ} (hν : 0 ≤ ν) :
   rw [Submodule.mem_orthogonal] at hg
   refine b.repr.injective ?_
   ext i
-  rw [b.repr_apply_apply, map_zero, lp.coeFn_zero, Pi.zero_apply]
+  rw [b.repr_apply_apply, map_zero, FunLike.coe_zero, Pi.zero_apply]
   obtain ⟨hlam_pos, c, _, hbc, hae⟩ :=
     exists_eq_smul_sqrt_mul_besselJ_of_hasEigenvector hν le_rfl (hlam_ne i) (hlam_eig i)
   set a : ℝ := (√(lam i))⁻¹
@@ -734,7 +739,7 @@ theorem orthogonal_span_diniBesselEnvelope_pos_real {ν : ℝ} (hν : 0 < ν) :
   rw [Submodule.mem_orthogonal] at hg
   refine b.repr.injective ?_
   ext i
-  rw [b.repr_apply_apply, map_zero, lp.coeFn_zero, Pi.zero_apply]
+  rw [b.repr_apply_apply, map_zero, FunLike.coe_zero, Pi.zero_apply]
   obtain ⟨hlam_pos, c, _, hbc, hae⟩ :=
     exists_eq_smul_sqrt_mul_besselJ_of_hasEigenvector hν.le (inv_nonneg.mpr hν.le)
       (hlam_ne i) (hlam_eig i)

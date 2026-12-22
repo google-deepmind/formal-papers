@@ -52,6 +52,11 @@ acting on `B →₀ ℝ` via `cs.geometricRepresentation` and contragrediently o
 * `CoxeterMatrix.infiniteDihedral`, `CoxeterSystem.titsCone_eq_univ_permCoxeterSystem_three`,
   `CoxeterSystem.exists_infiniteDihedral_notMem_titsCone`: positive and negative non-vacuity
   witnesses.
+
+## References
+
+* David G. Radcliffe, *Rigidity of Right-Angled Coxeter Groups*, arXiv:math/9901049 (1999)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

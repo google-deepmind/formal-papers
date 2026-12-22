@@ -54,6 +54,11 @@ All declarations are proved strictly from standard Lean axioms (`propext`, `Clas
   `SimpleGraph.exists_adj_degree_le_seven_octahedronGraph`,
   `SimpleGraph.not_exists_adj_degree_le_seven_completeGraph_fin9`: positive triangulation,
   planar `4`-regular octahedron attainment, and non-planar sharpness witnesses.
+
+## References
+
+* Ákos Dúcz, Anna Gujgiczer, *Domination and packing in graphs*, arXiv:2602.18402 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -136,15 +141,15 @@ private lemma face_lower_bound_of_min_len (M : CombMap V D) (hiso : M.numIsolate
     refine Finset.sum_le_sum fun f _ ↦ ?_
     obtain ⟨d, rfl⟩ := Quotient.exists_rep f
     set m := Function.minimalPeriod M.φ d
-    have hinj : Function.Injective (fun i : Fin m ↦ (M.φ ^ i.1) d) := fun i j hij ↦
-      Fin.ext (Function.iterate_injOn_Iio_minimalPeriod i.2 j.2
+    have hinj : Function.Injective (fun i : Fin m ↦ (M.φ ^ i.val) d) := fun i j hij ↦
+      Fin.ext (Function.iterate_injOn_Iio_minimalPeriod i.isLt j.isLt
         (by simpa only [Perm.coe_pow] using hij))
-    let img : Finset D := Finset.univ.image (fun i : Fin m ↦ (M.φ ^ i.1) d)
+    let img : Finset D := Finset.univ.image (fun i : Fin m ↦ (M.φ ^ i.val) d)
     have hsub : img ⊆ Finset.univ.filter fun x : D ↦ M.faceOf x = M.faceOf d := by
       intro x hx
       rcases Finset.mem_image.mp hx with ⟨i, _, rfl⟩
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-        Quotient.sound (Perm.SameCycle.symm ⟨i.1, by rw [zpow_natCast]⟩)⟩
+        Quotient.sound (Perm.SameCycle.symm ⟨i.val, by rw [zpow_natCast]⟩)⟩
     have hcard_img : img.card = m := by
       rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
     exact (hlen d).trans (by change m ≤ _; rw [← hcard_img]; exact Finset.card_le_card hsub)
@@ -1035,18 +1040,18 @@ theorem IsTopologicallyPlanar.exists_adj_degree_le_seven_of_minDegree_four {V : 
     (ConnectedComponent.maximal_connected_induce_supp C).prop
   have hC_plan : (H.induce C.supp).IsTopologicallyPlanar := hplan.induce C.supp
   let H' := H.induce C.supp
-  have hdeg_eq : ∀ x : C.supp, H'.degree x = H.degree x.1 := fun x ↦ by
+  have hdeg_eq : ∀ x : C.supp, H'.degree x = H.degree x.val := fun x ↦ by
     rw [← H'.card_neighborFinset_eq_degree, ← H.card_neighborFinset_eq_degree]
-    refine Finset.card_bij (fun y _ ↦ y.1)
-      (fun y hy ↦ (H.mem_neighborFinset x.1 y.1).mpr ((H'.mem_neighborFinset x y).mp hy))
+    refine Finset.card_bij (fun y _ ↦ y.val)
+      (fun y hy ↦ (H.mem_neighborFinset x.val y.val).mpr ((H'.mem_neighborFinset x y).mp hy))
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun w hw ↦ ?_)
-    have hadj : H.Adj x.1 w := (H.mem_neighborFinset x.1 w).mp hw
+    have hadj : H.Adj x.val w := (H.mem_neighborFinset x.val w).mp hw
     have hwC : w ∈ C.supp := by
       change H.connectedComponentMk w = C
-      exact (ConnectedComponent.eq.mpr (Reachable.symm hadj.reachable)).trans x.2
+      exact (ConnectedComponent.eq.mpr (Reachable.symm hadj.reachable)).trans x.property
     exact ⟨⟨w, hwC⟩, (H'.mem_neighborFinset x ⟨w, hwC⟩).mpr hadj, rfl⟩
-  have hmin' : ∀ x : C.supp, 4 ≤ H'.degree x := fun x ↦ (hdeg_eq x).symm ▸ hmin x.1
+  have hmin' : ∀ x : C.supp, 4 ≤ H'.degree x := fun x ↦ (hdeg_eq x).symm ▸ hmin x.val
   have hcardC : 3 ≤ Fintype.card C.supp := by
     have hx0 : v₀ ∈ C.supp := rfl
     have hd := H'.degree_lt_card_verts ⟨v₀, hx0⟩
@@ -1054,8 +1059,8 @@ theorem IsTopologicallyPlanar.exists_adj_degree_le_seven_of_minDegree_four {V : 
     omega
   let I : Set C.supp := {x : C.supp | H'.degree x ≤ 7}
   have hI : H'.IsIndepSet I := fun x hx y hy _ hadj ↦ by
-    have h7 := hno x.1 y.1 hadj ((hdeg_eq x) ▸ hx)
-    have hy' : H.degree y.1 ≤ 7 := (hdeg_eq y) ▸ hy
+    have h7 := hno x.val y.val hadj ((hdeg_eq x) ▸ hx)
+    have hy' : H.degree y.val ≤ 7 := (hdeg_eq y) ▸ hy
     omega
   obtain ⟨k, M, hM_plan, hM_tri, hM_iso, hM_le, hM_deg, hM_noI⟩ :=
     exists_triangulated_planar_combMap_preserving_indepSet hC_conn hcardC hC_plan hI

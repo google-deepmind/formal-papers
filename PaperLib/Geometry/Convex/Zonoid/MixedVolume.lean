@@ -57,6 +57,12 @@ by `PaperLib.Geometry.Convex.MixedVolume.MixedAreaMeasure`.
 - `ConvexBody.volume_parallelogram_fin_two`, `ConvexBody.volume_regularHexagon_zonotope`,
   `ConvexBody.volume_parallelepiped_fin_three`,
   `ConvexBody.volume_fourGeneratorZonohedron_fin_three`: low-dimensional volume evaluations.
+
+## References
+
+* Gennadiy Averkov, Ivan Soprunov, *An Algebraic-Combinatorial Proof of a Bézout-Type Inequality
+  for Mixed Volumes of Three-Dimensional Zonoids*, arXiv:2409.18928 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -431,9 +437,9 @@ section ZonotopeVolume
 
 private lemma sum_subtype_eq_sum_filter {α : Type*} [Fintype α] (p : α → Prop) [DecidablePred p]
     (g : α → ℝ) :
-    (∑ x : {x : α // p x}, g x.1) = ∑ x ∈ Finset.univ.filter p, g x :=
-  Finset.sum_bij (fun x _ ↦ x.1)
-    (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩)
+    (∑ x : {x : α // p x}, g x.val) = ∑ x ∈ Finset.univ.filter p, g x :=
+  Finset.sum_bij (fun x _ ↦ x.val)
+    (fun x _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun x hx ↦ ⟨⟨x, (Finset.mem_filter.mp hx).2⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
@@ -579,8 +585,8 @@ theorem volume_zonotope {n : ℕ} {ι : Type*} [LinearOrder ι] (s : Finset ι)
     (v : ι → EuclideanSpace ℝ (Fin n)) :
     (volume : Measure (EuclideanSpace ℝ (Fin n))).real
         (zonotope s v : Set (EuclideanSpace ℝ (Fin n))) =
-      ∑ S : Set.powersetCard s n, |TauCeti.plucker (fun r (j : s) ↦ v j.1 r) S| := by
-  have heq : zonotope s v = zonotope (Finset.univ : Finset s) (fun j : s ↦ v j.1) := by
+      ∑ S : Set.powersetCard s n, |TauCeti.plucker (fun r (j : s) ↦ v j.val r) S| := by
+  have heq : zonotope s v = zonotope (Finset.univ : Finset s) (fun j : s ↦ v j.val) := by
     rw [zonotope_eq_sum_segment, zonotope_eq_sum_segment,
       ← Finset.sum_coe_sort s (fun x ↦ segment 0 (v x))]
   rw [heq, volume_zonotope_univ]
@@ -592,7 +598,7 @@ theorem volume_vadd_zonotope {n : ℕ} {ι : Type*} [LinearOrder ι]
     (volume : Measure (EuclideanSpace ℝ (Fin n))).real
         ((t +ᵥ zonotope s v : ConvexBody (EuclideanSpace ℝ (Fin n))) :
           Set (EuclideanSpace ℝ (Fin n))) =
-      ∑ S : Set.powersetCard s n, |TauCeti.plucker (fun r (j : s) ↦ v j.1 r) S| := by
+      ∑ S : Set.powersetCard s n, |TauCeti.plucker (fun r (j : s) ↦ v j.val r) S| := by
   rw [coe_vadd, Measure.real, measure_vadd, ← Measure.real, volume_zonotope]
 
 /-- Planar (`n = 2`) **Shephard–McMullen zonotope area formula** over ordered pairs `i < j` in
@@ -603,13 +609,13 @@ theorem volume_zonotope_fin_two {m : ℕ} (v : Fin m → EuclideanSpace ℝ (Fin
       ∑ i : Fin m, ∑ j ∈ Finset.univ.filter (i < ·), |(colMatrix ![v i, v j]).det| := by
   rw [volume_zonotope_fin]
   let ltPairEquiv : {p : Fin m × Fin m // p.1 < p.2} ≃ (Fin 2 ↪o Fin m) :=
-    { toFun := fun p ↦ OrderEmbedding.ofStrictMono ![p.1.1, p.1.2]
-        (Fin.strictMono_iff_lt_succ.2 fun a ↦ by fin_cases a; exact p.2)
+    { toFun := fun p ↦ OrderEmbedding.ofStrictMono ![p.val.1, p.val.2]
+        (Fin.strictMono_iff_lt_succ.2 fun a ↦ by fin_cases a; exact p.property)
       invFun := fun e ↦ ⟨(e 0, e 1), e.strictMono (by decide)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun e ↦ by ext a; fin_cases a <;> rfl }
   rw [← Fintype.sum_equiv (ltPairEquiv.trans Set.powersetCard.ofFinEmbEquiv)
-    (fun p ↦ |(colMatrix ![v p.1.1, v p.1.2]).det|)
+    (fun p ↦ |(colMatrix ![v p.val.1, v p.val.2]).det|)
     (fun S ↦ |TauCeti.plucker (fun r j ↦ v j r) S|) fun p ↦ by
       rw [plucker_eq_det_colMatrix, Equiv.trans_apply, Equiv.symm_apply_apply]
       congr 3; funext c; fin_cases c <;> rfl]
@@ -629,10 +635,10 @@ theorem volume_zonotope_fin_three {m : ℕ} (v : Fin m → EuclideanSpace ℝ (F
         |(colMatrix ![v i, v j, v k]).det| := by
   rw [volume_zonotope_fin]
   rw [← Fintype.sum_equiv Set.powersetCard.ofLtTriple
-    (fun t ↦ |(colMatrix ![v t.1.1, v t.1.2.1, v t.1.2.2]).det|)
+    (fun t ↦ |(colMatrix ![v t.val.1, v t.val.2.1, v t.val.2.2]).det|)
     (fun S ↦ |TauCeti.plucker (fun r j ↦ v j r) S|) fun t ↦ by
-      let e : Fin 3 ↪o Fin m := OrderEmbedding.ofStrictMono ![t.1.1, t.1.2.1, t.1.2.2]
-        (Fin.strictMono_iff_lt_succ.2 fun a ↦ by fin_cases a; exacts [t.2.1, t.2.2])
+      let e : Fin 3 ↪o Fin m := OrderEmbedding.ofStrictMono ![t.val.1, t.val.2.1, t.val.2.2]
+        (Fin.strictMono_iff_lt_succ.2 fun a ↦ by fin_cases a; exacts [t.property.1, t.property.2])
       have hS : Set.powersetCard.ofLtTriple t = Set.powersetCard.ofFinEmbEquiv e := by
         apply Subtype.ext; ext x
         rw [Set.powersetCard.val_ofLtTriple]
@@ -662,13 +668,14 @@ theorem volume_zonotope_eq_zero_of_card_lt {n : ℕ} {ι : Type*} {s : Finset ι
     (volume : Measure (EuclideanSpace ℝ (Fin n))).real
         (zonotope s v : Set (EuclideanSpace ℝ (Fin n))) = 0 := by
   let e : Fin s.card ≃ s := s.equivFin.symm
-  have heq : zonotope s v = zonotope Finset.univ (fun k : Fin s.card ↦ v (e k).1) := by
+  have heq : zonotope s v = zonotope Finset.univ (fun k : Fin s.card ↦ v (e k).val) := by
     rw [zonotope_eq_sum_segment, zonotope_eq_sum_segment,
       ← Finset.sum_coe_sort s (fun x ↦ segment 0 (v x))]
-    exact (Equiv.sum_comp e fun x : s ↦ segment 0 (v x.1)).symm
+    exact (Equiv.sum_comp e fun x : s ↦ segment 0 (v x.val)).symm
   rw [heq, volume_zonotope_fin]
   have hempty : IsEmpty (Set.powersetCard (Fin s.card) n) := by
-    rw [← not_nonempty_iff, Set.powersetCard.nonempty_iff, Fintype.card_fin]
+    rw [← not_nonempty_iff, Set.powersetCard.nonempty_iff, ENat.card_eq_coe_fintype_card,
+      Fintype.card_fin, Nat.cast_le]
     omega
   simp
 
@@ -685,11 +692,11 @@ theorem volume_zonotope_fin_self {n : ℕ} (v : Fin n → EuclideanSpace ℝ (Fi
     ext S
     simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]
     apply Subtype.ext
-    have hcardS : S.1.card = Fintype.card (Fin n) := by
+    have hcardS : S.val.card = Fintype.card (Fin n) := by
       rw [Set.powersetCard.card_eq, Fintype.card_fin]
-    have hcardS₀ : S₀.1.card = Fintype.card (Fin n) := by
+    have hcardS₀ : S₀.val.card = Fintype.card (Fin n) := by
       rw [Set.powersetCard.card_eq, Fintype.card_fin]
-    rw [Finset.eq_univ_of_card S.1 hcardS, Finset.eq_univ_of_card S₀.1 hcardS₀]
+    rw [Finset.eq_univ_of_card S.val hcardS, Finset.eq_univ_of_card S₀.val hcardS₀]
   rw [huniv, Finset.sum_singleton, plucker_eq_det_colMatrix,
     show S₀ = Set.powersetCard.ofFinEmbEquiv idEmb from rfl, Equiv.symm_apply_apply]
   rfl

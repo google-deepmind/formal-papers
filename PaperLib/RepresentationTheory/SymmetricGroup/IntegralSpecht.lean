@@ -4,13 +4,11 @@ public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Combinatorics.Enumerative.Partition.Basic
-public import TauCeti.Combinatorics.Young.Dominance
 public import TauCeti.Combinatorics.Young.StandardTableau.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.QuotSMulTop
-public import TauCeti.RepresentationTheory.Symmetric.Specht.Garnir
 public import TauCeti.RepresentationTheory.Symmetric.Specht.SelfDual
 public import TauCeti.RepresentationTheory.Symmetric.Vanishing
 
@@ -18,9 +16,7 @@ import Mathlib.Algebra.Algebra.Rat
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RepresentationTheory.Maschke
 import Mathlib.RingTheory.Ideal.Quotient.Operations
-import TauCeti.Algebra.BigOperators.Finset.Swap
-import TauCeti.Algebra.Order.BigOperators.Sum.LtSum
-import TauCeti.Combinatorics.Young.StandardTableau.Order
+import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.FDRep.Basic
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Symmetric.Dominance
@@ -28,6 +24,7 @@ import TauCeti.RepresentationTheory.Symmetric.Factorization
 import TauCeti.RepresentationTheory.Symmetric.Specht.AbsoluteIrreducibility
 import TauCeti.RepresentationTheory.Symmetric.Specht.SingletonSecondRow
 import TauCeti.RepresentationTheory.Symmetric.Specht.StandardBasis
+import TauCeti.RepresentationTheory.Symmetric.Specht.Straightening
 
 /-!
 # Integral Specht Modules, Arbitrary-Ring Standard Basis, Base Change, and Modular Submodule Theory
@@ -37,11 +34,11 @@ $S_R^\mu \subseteq M_R^\mu$ over any commutative ring $R$ and any field $k$ (inc
 characteristic $2$), following G. D. James, *The Representation Theory of the Symmetric Groups*,
 Chapters 4, 7, and 8:
 
-1. **Integral Garnir straightening and standard basis**: grouping the integral Garnir relation by
-   left cosets of $H = G_X \cap C(t)$ and cancelling $\lvert H \rvert > 0$ in $M_{\mathbb{Z}}^\mu$
-   yields $e_t = -\sum_{c \neq 1H} \mathrm{sgn}(\bar{c})\, e_{\bar{c} t}$ over $\mathbb{Z}$ and
-   every commutative ring $R$. Together with dominance-order triangularity, this produces an
-   explicit standard polytabloid $R$-basis of $S_R^\mu$, proving freeness and rank $f^\mu$.
+1. **Arbitrary-ring standard basis, freeness, and rank**: building on TauCeti's arbitrary-ring
+   straightening (`TauCeti.spechtSubrepresentation_eq_span_standard`) and linear independence
+   (`TauCeti.linearIndependent_polytabloid`), we package the explicit standard polytabloid
+   $R$-basis of $S_R^\mu$, proving freeness, finiteness, and rank $f^\mu$ over any commutative
+   ring $R$ (with `StrongRankCondition` for `finrank`).
 2. **Base change, quotient reduction, and characteristic-zero absolute simplicity**: for any
    commutative algebra $R \to S$, we construct canonical $\mathfrak{S}_n$-equivariant isomorphisms
    $S \otimes_R S_R^\mu \simeq S_S^\mu$ and
@@ -58,12 +55,9 @@ Chapters 4, 7, and 8:
 
 ## Main declarations (`namespace RepresentationTheory.SymmetricGroup`)
 
-* Garnir & basis: `asAlgebraHom_antisymmetrizerOn_polytabloid_int_eq_zero`,
-  `garnirCosetPolytabloid`, `sum_garnirCosetPolytabloid_eq_zero`,
-  `polytabloid_eq_neg_sum_garnirCoset`, `polytabloid_mem_span_polytabloid_standard_ring`,
-  `spechtSubrepresentation_eq_span_standard_ring`, `linearIndependent_polytabloid_ring`,
-  `standardPolytabloidBasisRing`, `spechtModuleStandardBasisRing`, `moduleFree_spechtModule`,
-  `finrank_spechtModule_ring`.
+* Arbitrary-ring basis & rank: `standardPolytabloidBasisRing`, `spechtModuleStandardBasisRing`,
+  `moduleFree_spechtSubrepresentation`, `moduleFree_spechtModule`, `moduleFinite_spechtModule`,
+  `finrank_spechtSubrepresentation_ring`, `finrank_spechtModule_ring`.
 * Base change & char-zero simplicity: `spechtSubrepresentationBaseChangeEquiv`,
   `spechtModuleBaseChangeRepEquiv`, `spechtModuleBaseChangeEquiv`, `spechtModuleBaseChangeFDRepIso`,
   `spechtModuleBalancedExtensionEquiv`, `spechtModuleQuotientRepEquiv`, `spechtModuleQuotientEquiv`,
@@ -77,6 +71,11 @@ Chapters 4, 7, and 8:
   `asAlgebraHom_columnAntisymmetrizer_apply_eq_zero_of_not_dominates_ring`,
   `finrank_spechtModule_two_one_int`, `finrank_spechtModule_two_one_zmodTwo`,
   `spechtModuleRadical_two_one_zmodTwo_ne_top`, `isSimpleModule_spechtHead_two_one_zmodTwo`.
+
+## References
+
+* Nate Harman, Christopher Ryba, *A Tensor-Cube Version of the Saxl Conjecture*,
+  arXiv:2206.13769 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,7 +95,7 @@ variable (R : Type u) (S : Type v) [CommRing R] [CommRing S] [Algebra R S]
 private theorem nsmul_right_injective_monoidAlgebra_int {X : Type*} {k : ℕ} (hk : k ≠ 0) :
     Function.Injective (fun w : MonoidAlgebra ℤ X ↦ k • w) := fun v w h ↦ by
   ext x; have hx := congrArg (fun u : MonoidAlgebra ℤ X ↦ u.coeff x) h
-  simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, nsmul_eq_mul] at hx
+  simp only [MonoidAlgebra.coeff_smul, smul_apply, nsmul_eq_mul] at hx
   exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr hk) hx
 
 private noncomputable def permModuleScalarMap {n : ℕ} (μ : n.Partition) :
@@ -151,449 +150,16 @@ private theorem permModuleScalarMap_asAlgebraHom_columnAntisymmetrizer {lam : Yo
 
 end Helpers
 
-/-! ### Part 1: Integral Garnir Relations, Straightening, and Arbitrary-Ring Standard Basis -/
-
-section IntegralGarnir
-variable {μ : YoungDiagram}
-
-/-- **Integral Garnir relation.** If every label of `X` lies in a column of `μ` of length at most
-`r` and `r < X.card`, then `antisymmetrizerOn ℤ X` annihilates `polytabloid (R := ℤ) t`. -/
-theorem asAlgebraHom_antisymmetrizerOn_polytabloid_int_eq_zero (t : YoungTableau μ)
-    {X : Finset (Fin μ.card)} {r : ℕ} (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r)
-    (hcard : r < X.card) :
-    (permutationModule (R := ℤ) (shapePartition μ)).ρ.asAlgebraHom (antisymmetrizerOn ℤ X)
-        (polytabloid (R := ℤ) t) = 0 := by
-  classical
-  rw [polytabloid_eq_sum, map_sum]
-  refine Finset.sum_eq_zero fun q _ ↦ ?_
-  rw [map_smul]
-  suffices h0 : (permutationModule (R := ℤ) (shapePartition μ)).ρ.asAlgebraHom
-      (antisymmetrizerOn ℤ X) (MonoidAlgebra.single (q.1 • tabloid t) (1 : ℤ)) = 0 by
-    rw [h0, smul_zero]
-  obtain ⟨x, hx, y, hy, hxy, hrow⟩ := exists_ne_rowIndex_relabel_eq t hX hcard q.2
-  refine asAlgebraHom_antisymmetrizerOn_apply_eq_zero
-    (nsmul_right_injective_monoidAlgebra_int two_ne_zero) _
-    (fun k hk ↦ Equiv.swap_apply_of_ne_of_ne (fun h ↦ hk (h ▸ hx)) fun h ↦ hk (h ▸ hy))
-    (Equiv.Perm.sign_swap hxy) ?_
-  rw [Representation.ofMulAction_single, ← tabloid_relabel]
-  exact congrArg (MonoidAlgebra.single · (1 : ℤ))
-    (smul_tabloid_eq_self_iff.mpr (swap_mem_rowSubgroup hrow))
-
-/-- **Integral Garnir relation as a signed sum of polytabloids.** -/
-theorem sum_sign_smul_polytabloid_relabel_int_eq_zero (t : YoungTableau μ)
-    {X : Finset (Fin μ.card)} {r : ℕ} (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r)
-    (hcard : r < X.card) [DecidablePred fun σ : Equiv.Perm (Fin μ.card) ↦ ∀ k ∉ X, σ k = k] :
-    ∑ σ ∈ ({σ : Equiv.Perm (Fin μ.card) | ∀ k ∉ X, σ k = k} : Finset (Equiv.Perm (Fin μ.card))),
-        (Equiv.Perm.sign σ : ℤ) • polytabloid (R := ℤ) (relabel σ t) = 0 := by
-  have h := asAlgebraHom_antisymmetrizerOn_polytabloid_int_eq_zero t hX hcard
-  rw [asAlgebraHom_antisymmetrizerOn_apply] at h; simpa only [polytabloid_relabel, Int.cast_id]
-
-/-- The subgroup of permutations of `Fin μ.card` supported on a subset `X`. -/
-abbrev garnirSupportSubgroup (X : Finset (Fin μ.card)) : Subgroup (Equiv.Perm (Fin μ.card)) :=
-  fixingSubgroup (Equiv.Perm (Fin μ.card)) ((X : Set (Fin μ.card))ᶜ)
-
-/-- The internal subgroup `H = G_X ∩ colSubgroup t` inside `garnirSupportSubgroup X`. -/
-abbrev garnirInternalSubgroup (t : YoungTableau μ) (X : Finset (Fin μ.card)) :
-    Subgroup (garnirSupportSubgroup X) :=
-  (colSubgroup t).subgroupOf (garnirSupportSubgroup X)
-
-/-- Signed polytabloid `sgn(σ) • e_{σ t}` descends to left cosets `G_X ⧸ (G_X ∩ C(t))`. -/
-noncomputable def garnirCosetPolytabloid (R : Type u) [CommRing R] (t : YoungTableau μ)
-    (X : Finset (Fin μ.card)) (c : garnirSupportSubgroup X ⧸ garnirInternalSubgroup t X) :
-    (permutationModule (R := R) (shapePartition μ)).V :=
-  Quotient.liftOn' c
-    (fun σ : garnirSupportSubgroup X ↦
-      ((Equiv.Perm.sign σ.1 : ℤ) : R) • polytabloid (R := R) (relabel σ.1 t))
-    (fun σ₁ σ₂ hrel ↦ by
-      have hmem : (σ₁⁻¹ * σ₂ : garnirSupportSubgroup X).1 ∈ colSubgroup t :=
-        Subgroup.mem_subgroupOf.mp (QuotientGroup.leftRel_apply.mp hrel)
-      set h : Equiv.Perm (Fin μ.card) := (σ₁⁻¹ * σ₂ : garnirSupportSubgroup X).1
-      have hσ₂ : σ₂.1 = σ₁.1 * h := by simp [h]
-      have hsq : ((Equiv.Perm.sign h : ℤ) : R) * ((Equiv.Perm.sign h : ℤ) : R) = 1 := by
-        rcases Int.units_eq_one_or (Equiv.Perm.sign h) with hs | hs <;> simp [hs]
-      rw [hσ₂, map_mul, Units.val_mul, Int.cast_mul]
-      conv_rhs =>
-        rw [polytabloid_relabel, map_mul, mul_apply_eq_comp, ← polytabloid_relabel,
-          polytabloid_relabel_of_mem_colSubgroup hmem, map_smul, ← polytabloid_relabel]
-      rw [smul_smul, mul_assoc, hsq, mul_one])
-
-/-- Evaluation of `garnirCosetPolytabloid` on a coset representative. -/
-@[simp]
-theorem garnirCosetPolytabloid_mk (R : Type u) [CommRing R] (t : YoungTableau μ)
-    (X : Finset (Fin μ.card)) (σ : garnirSupportSubgroup X) :
-    garnirCosetPolytabloid R t X (σ : garnirSupportSubgroup X ⧸ garnirInternalSubgroup t X) =
-      ((Equiv.Perm.sign σ.1 : ℤ) : R) • polytabloid (R := R) (relabel σ.1 t) :=
-  (rfl)
-
-/-- At the identity coset `1H`, `garnirCosetPolytabloid` evaluates to `polytabloid t`. -/
-theorem garnirCosetPolytabloid_one (R : Type u) [CommRing R] (t : YoungTableau μ)
-    (X : Finset (Fin μ.card)) :
-    garnirCosetPolytabloid R t X
-        ((1 : garnirSupportSubgroup X) : garnirSupportSubgroup X ⧸ garnirInternalSubgroup t X) =
-      polytabloid (R := R) t := by
-  rw [garnirCosetPolytabloid_mk]; simp
-
-private theorem sum_garnirCosetPolytabloid_int_eq_zero (t : YoungTableau μ)
-    {X : Finset (Fin μ.card)} {r : ℕ} (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r)
-    (hcard : r < X.card) [Fintype (garnirSupportSubgroup X ⧸ garnirInternalSubgroup t X)] :
-    ∑ c : garnirSupportSubgroup X ⧸ garnirInternalSubgroup t X,
-      garnirCosetPolytabloid ℤ t X c = 0 := by
-  classical
-  let G := garnirSupportSubgroup X; let H := garnirInternalSubgroup t X
-  let : Fintype G := Fintype.ofFinite _; let : Fintype H := Fintype.ofFinite _
-  let f : G → (permutationModule (R := ℤ) (shapePartition μ)).V := fun σ ↦
-    (Equiv.Perm.sign σ.1 : ℤ) • polytabloid (R := ℤ) (relabel σ.1 t)
-  have hsum_zero : ∑ σ : G, f σ = 0 :=
-    ((Finset.sum_subtype _ (p := (· ∈ G))
-      (fun σ ↦ by simp [G, garnirSupportSubgroup, mem_fixingSubgroup_iff])
-      (fun σ ↦ (Equiv.Perm.sign σ : ℤ) • polytabloid (R := ℤ) (relabel σ t))).symm).trans
-      (sum_sign_smul_polytabloid_relabel_int_eq_zero t hX hcard)
-  have hfib : ∑ σ : G, f σ =
-      ∑ c : G ⧸ H, ∑ σ ∈ Finset.univ.filter (fun σ : G ↦ (σ : G ⧸ H) = c), f σ := by
-    simpa using (Finset.sum_fiberwise_of_maps_to (s := (Finset.univ : Finset G))
-      (t := (Finset.univ : Finset (G ⧸ H))) (g := fun σ : G ↦ (σ : G ⧸ H))
-      (fun _ _ ↦ Finset.mem_univ _) f).symm
-  have hconst : ∀ c : G ⧸ H,
-      ∑ σ ∈ Finset.univ.filter (fun σ : G ↦ (σ : G ⧸ H) = c), f σ =
-        Fintype.card H • garnirCosetPolytabloid ℤ t X c := fun c ↦ by
-    have hterm : ∀ σ ∈ Finset.univ.filter (fun σ : G ↦ (σ : G ⧸ H) = c),
-        f σ = garnirCosetPolytabloid ℤ t X c := fun σ hσ ↦ by
-      rw [← (Finset.mem_filter.mp hσ).2, garnirCosetPolytabloid_mk]; simp [f]
-    rw [Finset.sum_congr rfl hterm, Finset.sum_const]; congr 1
-    obtain ⟨σ₀, rfl⟩ := QuotientGroup.mk_surjective c
-    exact Finset.card_bij
-      (fun σ hσ ↦ (⟨σ₀⁻¹ * σ, QuotientGroup.eq.mp (Finset.mem_filter.mp hσ).2.symm⟩ : H))
-      (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ mul_left_cancel (congrArg Subtype.val h))
-      (fun h _ ↦ ⟨σ₀ * h.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-        QuotientGroup.eq.mpr (by simp [h.2])⟩, by ext; simp⟩)
-  exact nsmul_right_injective_monoidAlgebra_int Fintype.card_pos.ne' <|
-    (by rw [Finset.smul_sum]; simpa only [← hconst, ← hfib] using hsum_zero :
-      Fintype.card H • ∑ c : G ⧸ H, garnirCosetPolytabloid ℤ t X c = 0).trans (smul_zero _).symm
-
-/-- **Arbitrary-ring Garnir element identity.** -/
-theorem sum_garnirCosetPolytabloid_eq_zero (R : Type u) [CommRing R] (t : YoungTableau μ)
-    {X : Finset (Fin μ.card)} {r : ℕ} (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r)
-    (hcard : r < X.card) [Fintype (garnirSupportSubgroup X ⧸ garnirInternalSubgroup t X)] :
-    ∑ c : garnirSupportSubgroup X ⧸ garnirInternalSubgroup t X,
-      garnirCosetPolytabloid R t X c = 0 := by
-  have hmap := congrArg (permModuleScalarMap ℤ R (shapePartition μ))
-    (sum_garnirCosetPolytabloid_int_eq_zero t hX hcard)
-  rw [map_sum, map_zero] at hmap; rw [← hmap]
-  refine Finset.sum_congr rfl fun c _ ↦ ?_
-  obtain ⟨σ, rfl⟩ := QuotientGroup.mk_surjective c
-  rw [garnirCosetPolytabloid_mk, garnirCosetPolytabloid_mk, map_smul,
-    permModuleScalarMap_polytabloid, ← Int.cast_smul_eq_zsmul R, Int.cast_id]
-
-/-- **Division-free Garnir rewriting formula over any commutative ring `R`.** -/
-theorem polytabloid_eq_neg_sum_garnirCoset (R : Type u) [CommRing R] (t : YoungTableau μ)
-    {X : Finset (Fin μ.card)} {r : ℕ} (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r)
-    (hcard : r < X.card) [Fintype (garnirSupportSubgroup X ⧸ garnirInternalSubgroup t X)]
-    [DecidableEq (garnirSupportSubgroup X ⧸ garnirInternalSubgroup t X)] :
-    polytabloid (R := R) t =
-      - ∑ c ∈ Finset.univ.erase
-          ((1 : garnirSupportSubgroup X) : garnirSupportSubgroup X ⧸ garnirInternalSubgroup t X),
-          garnirCosetPolytabloid R t X c := by
-  have hsum := sum_garnirCosetPolytabloid_eq_zero R t hX hcard
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ _), garnirCosetPolytabloid_one] at hsum
-  exact eq_neg_of_add_eq_zero_left hsum
-
-/-- **Abstract straightening step over any commutative ring `R`.** -/
-theorem polytabloid_mem_span_polytabloid_relabel_ring (R : Type u) [CommRing R] (t : YoungTableau μ)
-    {X : Finset (Fin μ.card)} {r : ℕ} (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r)
-    (hcard : r < X.card) :
-    polytabloid (R := R) t ∈ Submodule.span R
-      ((fun σ ↦ polytabloid (R := R) (relabel σ t)) ''
-        {σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ X, σ k = k) ∧ σ ∉ colSubgroup t}) := by
-  classical
-  let : Fintype (garnirSupportSubgroup X ⧸ garnirInternalSubgroup t X) := Fintype.ofFinite _
-  rw [polytabloid_eq_neg_sum_garnirCoset R t hX hcard]
-  refine neg_mem (Submodule.sum_mem _ fun c hc ↦ ?_)
-  obtain ⟨σ, rfl⟩ := QuotientGroup.mk_surjective c
-  rw [garnirCosetPolytabloid_mk]
-  refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨σ.1,
-    ⟨fun k hk ↦ (mem_fixingSubgroup_iff _).mp σ.2 k (by simpa using hk), fun hcol ↦
-      (Finset.mem_erase.mp hc).1 (QuotientGroup.eq.mpr <| by
-        change (σ⁻¹ * 1 : garnirSupportSubgroup X).1 ∈ colSubgroup t
-        simpa only [mul_one, Subgroup.coe_inv] using inv_mem hcol)⟩, rfl⟩)
-
-/-- **Garnir straightening step at a Garnir set over any commutative ring `R`.** -/
-theorem polytabloid_mem_span_polytabloid_relabel_garnirSet_ring (R : Type u) [CommRing R]
-    (t : YoungTableau μ) {i j : ℕ} (h : (i, j + 1) ∈ μ) :
-    polytabloid (R := R) t ∈ Submodule.span R
-      ((fun σ ↦ polytabloid (R := R) (relabel σ t)) ''
-        {σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ garnirSet t i j, σ k = k) ∧
-          (garnirSetLeft t i j).image σ ≠ garnirSetLeft t i j}) := by
-  have hindex : {σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ garnirSet t i j, σ k = k) ∧
-        σ ∉ colSubgroup t} =
-      {σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ garnirSet t i j, σ k = k) ∧
-        (garnirSetLeft t i j).image σ ≠ garnirSetLeft t i j} := by
-    ext σ; exact and_congr_right fun hσ ↦ not_congr (mem_colSubgroup_iff_image_garnirSetLeft_eq hσ)
-  rw [← hindex]
-  exact polytabloid_mem_span_polytabloid_relabel_ring R t
-    (fun _ hk ↦ colLen_colIndex_le_colLen_of_mem_garnirSet hk)
-    (by rw [card_garnirSet t h]; exact Nat.lt_succ_self _)
-
-/-! #### Straightening Measure and Induction -/
-
-private def colMoment (t : YoungTableau μ) : ℕ := ∑ k : Fin μ.card, colIndex t k * (k : ℕ)
-
-private def rowMoment (t : YoungTableau μ) : ℕ := ∑ k : Fin μ.card, rowIndex t k * (k : ℕ)
-
-private def straightWeight (t : YoungTableau μ) : ℕ := (μ.card ^ 3 + 1) * colMoment t + rowMoment t
-
-private def straightBound (μ : YoungDiagram) : ℕ := (μ.card ^ 3 + 1) * μ.card ^ 3 + μ.card ^ 3
-
-private theorem moment_le (f : Fin μ.card → ℕ) (hf : ∀ k, f k ≤ μ.card) :
-    ∑ k : Fin μ.card, f k * (k : ℕ) ≤ μ.card ^ 3 :=
-  calc ∑ k : Fin μ.card, f k * (k : ℕ) ≤ ∑ _k : Fin μ.card, μ.card * μ.card :=
-        Finset.sum_le_sum fun k _ ↦ Nat.mul_le_mul (hf k) (le_of_lt k.isLt)
-    _ = μ.card ^ 3 := by simp [pow_three]
-
-private theorem colMoment_le (t : YoungTableau μ) : colMoment t ≤ μ.card ^ 3 :=
-  moment_le _ fun k ↦ le_of_lt <| (colIndex_lt_rowLen t k).trans_le <| by
-    rw [YoungDiagram.rowLen_eq_card]; exact Finset.card_le_card (Finset.filter_subset ..)
-
-private theorem rowMoment_le (t : YoungTableau μ) : rowMoment t ≤ μ.card ^ 3 :=
-  moment_le _ fun k ↦ le_of_lt <| (rowIndex_lt_colLen_zero t k).trans_le <| by
-    rw [YoungDiagram.colLen_eq_card]; exact Finset.card_le_card (Finset.filter_subset ..)
-
-private theorem straightWeight_le (t : YoungTableau μ) : straightWeight t ≤ straightBound μ :=
-  Nat.add_le_add (Nat.mul_le_mul le_rfl (colMoment_le t)) (rowMoment_le t)
-
-private theorem moment_relabel (f : Fin μ.card → ℕ) (σ : Equiv.Perm (Fin μ.card)) :
-    ∑ k : Fin μ.card, f (σ⁻¹ k) * (k : ℕ) = ∑ k : Fin μ.card, f k * ((σ k : Fin μ.card) : ℕ) := by
-  rw [← Equiv.sum_comp σ fun k ↦ f (σ⁻¹ k) * (k : ℕ)]; simp
-
-private theorem straightWeight_lt_of_colMoment_lt {t t' : YoungTableau μ}
-    (h : colMoment t < colMoment t') : straightWeight t < straightWeight t' :=
-  calc straightWeight t < (μ.card ^ 3 + 1) * colMoment t + (μ.card ^ 3 + 1) :=
-        Nat.add_lt_add_left (Nat.lt_succ_of_le (rowMoment_le t)) _
-    _ = (μ.card ^ 3 + 1) * (colMoment t + 1) := (Nat.mul_succ _ _).symm
-    _ ≤ (μ.card ^ 3 + 1) * colMoment t' := Nat.mul_le_mul le_rfl h
-    _ ≤ straightWeight t' := Nat.le_add_right _ _
-
-private theorem straightWeight_lt_of_swap {t : YoungTableau μ} {x y : Fin μ.card}
-    (hcol : colIndex t x = colIndex t y) (hrow : rowIndex t x < rowIndex t y) (hyx : y < x) :
-    straightWeight t < straightWeight (relabel (Equiv.swap x y) t) := by
-  have hc := sum_swap_apply_add (fun k l ↦ colIndex t k * (l : ℕ)) (Finset.mem_univ x)
-    (Finset.mem_univ y)
-  have hr := sum_swap_apply_add (fun k l ↦ rowIndex t k * (l : ℕ)) (Finset.mem_univ x)
-    (Finset.mem_univ y)
-  rw [hcol] at hc
-  have hcol' : colMoment (relabel (Equiv.swap x y) t) = colMoment t := by
-    rw [colMoment, colMoment]; simp only [colIndex_relabel]; rw [moment_relabel]
-    exact Nat.add_right_cancel (m := colIndex t y * (x : ℕ) + colIndex t y * (y : ℕ))
-      (by rw [hc]; ring)
-  have hrow' : rowMoment t < rowMoment (relabel (Equiv.swap x y) t) := by
-    rw [rowMoment, rowMoment]; simp only [rowIndex_relabel]; rw [moment_relabel]
-    have hstep := Nat.add_lt_add_left (mul_add_mul_lt_mul_add_mul hrow (Fin.lt_def.mp hyx))
-      (rowMoment t)
-    rw [rowMoment, ← hr] at hstep; exact lt_of_add_lt_add_right hstep
-  rw [straightWeight, straightWeight, hcol']; exact Nat.add_lt_add_left hrow' _
-
-private theorem lt_of_mem_garnirSet {t : YoungTableau μ} {i j : ℕ} {x y : Fin μ.card}
-    (hinc : ∀ p q : Fin μ.card, colIndex t p = colIndex t q → rowIndex t p < rowIndex t q → p < q)
-    (hxr : rowIndex t x = i) (hxc : colIndex t x = j) (hyr : rowIndex t y = i)
-    (hyc : colIndex t y = j + 1) (hyx : y < x) {a b : Fin μ.card}
-    (ha : a ∈ garnirSetLeft t i j) (hb : b ∈ garnirSet t i j \ garnirSetLeft t i j) : b < a := by
-  obtain ⟨hac, hai⟩ := mem_garnirSetLeft.mp ha; obtain ⟨hbmem, hbnot⟩ := Finset.mem_sdiff.mp hb
-  have hbc := colIndex_eq_of_mem_garnirSet_of_notMem_garnirSetLeft hbmem hbnot
-  have hbi : rowIndex t b ≤ i := by rcases mem_garnirSet.mp hbmem with h | h <;> [omega; exact h.2]
-  have hxa : x ≤ a := (eq_or_lt_of_le hai).elim
-    (fun h ↦ le_of_eq (rowIndex_colIndex_injective t (Prod.ext (hxr.trans h) (hxc.trans hac.symm))))
-    (fun h ↦ le_of_lt (hinc x a (by rw [hxc, hac]) (by omega)))
-  have hby : b ≤ y := (eq_or_lt_of_le hbi).elim
-    (fun h ↦ le_of_eq <|
-      rowIndex_colIndex_injective t (Prod.ext (h.trans hyr.symm) (hbc.trans hyc.symm)))
-    (fun h ↦ le_of_lt (hinc b y (by rw [hbc, hyc]) (by omega)))
-  exact lt_of_le_of_lt hby (lt_of_lt_of_le hyx hxa)
-
-private theorem sum_colIndex_garnirSet (t : YoungTableau μ) (i j : ℕ) (g : Fin μ.card → ℕ) :
-    ∑ k ∈ garnirSet t i j, colIndex t k * g k =
-      j * (∑ k ∈ garnirSet t i j, g k) + ∑ k ∈ garnirSet t i j \ garnirSetLeft t i j, g k := by
-  classical
-  have hAX := garnirSetLeft_subset_garnirSet t i j
-  have hBc : ∀ k ∈ garnirSet t i j \ garnirSetLeft t i j, colIndex t k * g k = (j + 1) * g k :=
-    fun k hk ↦ by
-      obtain ⟨h1, h2⟩ := Finset.mem_sdiff.mp hk
-      rw [colIndex_eq_of_mem_garnirSet_of_notMem_garnirSetLeft h1 h2]
-  have hAc : ∀ k ∈ garnirSetLeft t i j, colIndex t k * g k = j * g k :=
-    fun k hk ↦ by rw [(mem_garnirSetLeft.mp hk).1]
-  rw [← Finset.sum_sdiff hAX, ← Finset.sum_sdiff (f := g) hAX, Finset.sum_congr rfl hBc,
-    Finset.sum_congr rfl hAc, ← Finset.mul_sum, ← Finset.mul_sum]; ring
-
-private theorem colMoment_lt_of_garnir {t : YoungTableau μ} {i j : ℕ} {σ : Equiv.Perm (Fin μ.card)}
-    (hfix : ∀ k ∉ garnirSet t i j, σ k = k)
-    (himg : (garnirSetLeft t i j).image σ ≠ garnirSetLeft t i j)
-    (hlt : ∀ a ∈ garnirSetLeft t i j, ∀ b ∈ garnirSet t i j \ garnirSetLeft t i j,
-      (b : ℕ) < (a : ℕ)) : colMoment t < colMoment (relabel σ t) := by
-  classical
-  have hAX := garnirSetLeft_subset_garnirSet t i j
-  have hXimg : (garnirSet t i j).image σ = garnirSet t i j :=
-    Finset.eq_of_subset_of_card_le (fun z hz ↦ by
-      obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hz
-      by_contra hnot; have heq := σ.injective (hfix _ hnot); rw [heq] at hnot; exact hnot hk)
-      (le_of_eq (Finset.card_image_of_injective _ σ.injective).symm)
-  have hout : ∀ k ∈ (garnirSet t i j)ᶜ,
-      colIndex t k * ((σ k : Fin μ.card) : ℕ) = colIndex t k * (k : ℕ) :=
-    fun k hk ↦ by rw [hfix k (Finset.mem_compl.mp hk)]
-  have hsum (g : Fin μ.card → ℕ) : ∑ k : Fin μ.card, colIndex t k * g k =
-      (∑ k ∈ garnirSet t i j, colIndex t k * g k) +
-        ∑ k ∈ (garnirSet t i j)ᶜ, colIndex t k * g k := (Finset.sum_add_sum_compl _ _).symm
-  have himage : ∑ k ∈ garnirSet t i j \ garnirSetLeft t i j, ((σ k : Fin μ.card) : ℕ) =
-      ∑ z ∈ (garnirSet t i j \ garnirSetLeft t i j).image σ, (z : ℕ) :=
-    (Finset.sum_image fun _ _ _ _ hxy ↦ σ.injective hxy).symm
-  have hfull : ∑ k ∈ garnirSet t i j, ((σ k : Fin μ.card) : ℕ) =
-      ∑ k ∈ garnirSet t i j, (k : ℕ) := by
-    have h := Finset.sum_image (f := fun z : Fin μ.card ↦ (z : ℕ)) (s := garnirSet t i j) (g := σ)
-      (fun _ _ _ _ hxy ↦ σ.injective hxy)
-    rw [hXimg] at h; exact h.symm
-  have hkey := sum_lt_sum_image_sdiff Fin.val hAX hXimg himg hlt
-  rw [colMoment, colMoment]; simp only [colIndex_relabel]
-  rw [moment_relabel, hsum fun k ↦ ((σ k : Fin μ.card) : ℕ), hsum fun k ↦ (k : ℕ),
-    Finset.sum_congr rfl hout, sum_colIndex_garnirSet t i j fun k ↦ ((σ k : Fin μ.card) : ℕ),
-    sum_colIndex_garnirSet t i j fun k ↦ (k : ℕ), hfull, himage]; omega
-
-private theorem exists_adjacent_row_inversion (t : YoungTableau μ) :
-    ∀ (n : ℕ) (x y : Fin μ.card), colIndex t y - colIndex t x ≤ n →
-      rowIndex t x = rowIndex t y → colIndex t x < colIndex t y → y < x →
-      ∃ u v : Fin μ.card,
-        rowIndex t u = rowIndex t v ∧ colIndex t v = colIndex t u + 1 ∧ v < u := by
-  intro n; induction n with
-  | zero => intro x y hn _ hcol _; omega
-  | succ n ih =>
-    intro x y hn hrow hcol hyx
-    by_cases hadj : colIndex t y = colIndex t x + 1
-    · exact ⟨x, y, hrow, hadj, hyx⟩
-    · have hle : colIndex t x + 1 ≤ colIndex t y := by omega
-      obtain ⟨z, hzr, hzc⟩ := exists_rowIndex_colIndex t
-        (μ.up_left_mem (le_refl (rowIndex t x)) hle (by rw [hrow]; exact rowIndex_colIndex_mem t y))
-      rcases lt_trichotomy z x with hzx | rfl | hzx
-      · exact ⟨x, z, hzr.symm, hzc, hzx⟩
-      · omega
-      · exact ih z y (by omega) (by rw [hzr, hrow]) (by omega) (hyx.trans hzx)
-
-private theorem polytabloid_mem_span_of_lt_ring (R : Type u) [CommRing R] (t : YoungTableau μ)
-    (hns : ¬ ((∀ x y : Fin μ.card,
-          colIndex t x = colIndex t y → rowIndex t x < rowIndex t y → x < y) ∧
-        ∀ x y : Fin μ.card, rowIndex t x = rowIndex t y → colIndex t x < colIndex t y → x < y)) :
-    polytabloid (R := R) t ∈ Submodule.span R
-      {v | ∃ t' : YoungTableau μ,
-        straightWeight t < straightWeight t' ∧ v = polytabloid (R := R) t'} := by
-  classical
-  by_cases hinc : ∀ x y : Fin μ.card,
-      colIndex t x = colIndex t y → rowIndex t x < rowIndex t y → x < y
-  · have hrowfail : ¬ ∀ x y : Fin μ.card,
-        rowIndex t x = rowIndex t y → colIndex t x < colIndex t y → x < y := fun h ↦ hns ⟨hinc, h⟩
-    push Not at hrowfail; obtain ⟨x, y, hrow, hcol, hyx⟩ := hrowfail
-    obtain ⟨u, v, huv, hadj, hvu⟩ := exists_adjacent_row_inversion t _ x y le_rfl hrow hcol
-      (lt_of_le_of_ne hyx fun h ↦ absurd (congrArg (colIndex t) h.symm) hcol.ne)
-    have hcell : (rowIndex t u, colIndex t u + 1) ∈ μ := by
-      have h := rowIndex_colIndex_mem t v; rwa [← huv, hadj] at h
-    refine (Submodule.span_le.mpr ?_)
-      (polytabloid_mem_span_polytabloid_relabel_garnirSet_ring R t hcell)
-    rintro _ ⟨σ, ⟨hfix, himg⟩, rfl⟩
-    exact Submodule.subset_span ⟨relabel σ t,
-      straightWeight_lt_of_colMoment_lt (colMoment_lt_of_garnir hfix himg fun a ha b hb ↦
-        Fin.lt_def.mp (lt_of_mem_garnirSet hinc rfl rfl huv.symm hadj hvu ha hb)), rfl⟩
-  · push Not at hinc; obtain ⟨x, y, hcol, hrow, hyx⟩ := hinc
-    have hne : x ≠ y := fun h ↦ absurd (congrArg (rowIndex t) h) hrow.ne
-    have hsign : polytabloid (R := R) (relabel (Equiv.swap x y) t) = -polytabloid (R := R) t := by
-      rw [polytabloid_relabel_of_mem_colSubgroup (swap_mem_colSubgroup hcol),
-        Equiv.Perm.sign_swap hne]; simp
-    have hmem := Submodule.subset_span (R := R)
-      (s := {v | ∃ t' : YoungTableau μ,
-        straightWeight t < straightWeight t' ∧ v = polytabloid (R := R) t'})
-      ⟨_, straightWeight_lt_of_swap hcol hrow (lt_of_le_of_ne hyx hne.symm), rfl⟩
-    rw [hsign] at hmem; simpa using neg_mem hmem
-
-/-- **Integral and arbitrary-ring straightening algorithm.** Every polytabloid lies in the
-`R`-linear span of the standard polytabloids. -/
-theorem polytabloid_mem_span_polytabloid_standard_ring (R : Type u) [CommRing R]
-    (t : YoungTableau μ) :
-    polytabloid (R := R) t ∈ Submodule.span R
-      (Set.range fun T : StandardYoungTableau μ ↦ polytabloid (R := R) T.toTableau) := by
-  classical
-  suffices H : ∀ (N : ℕ) (t : YoungTableau μ), straightBound μ - straightWeight t ≤ N →
-      polytabloid (R := R) t ∈ Submodule.span R
-        (Set.range fun T : StandardYoungTableau μ ↦ polytabloid (R := R) T.toTableau) from
-    H _ t le_rfl
-  intro N; induction N using Nat.strong_induction_on with | _ N ih =>
-  intro t ht
-  by_cases hstd : (∀ x y : Fin μ.card,
-        colIndex t x = colIndex t y → rowIndex t x < rowIndex t y → x < y) ∧
-      ∀ x y : Fin μ.card, rowIndex t x = rowIndex t y → colIndex t x < colIndex t y → x < y
-  · obtain ⟨T, rfl⟩ := (exists_standardYoungTableau_toTableau_eq_iff t).mpr hstd
-    exact Submodule.subset_span ⟨T, rfl⟩
-  · refine (Submodule.span_le.mpr ?_) (polytabloid_mem_span_of_lt_ring R t hstd)
-    rintro _ ⟨t', hlt, rfl⟩
-    exact ih (straightBound μ - straightWeight t')
-      (lt_of_lt_of_le (Nat.sub_lt_sub_left (lt_of_lt_of_le hlt (straightWeight_le t')) hlt) ht)
-      t' le_rfl
-
-end IntegralGarnir
-
-/-! ### Standard Basis, Freeness, Finiteness, and Rank over Any Commutative Ring -/
+/-! ### Part 1: Standard Basis, Freeness, Finiteness, and Rank over Any Commutative Ring -/
 
 section StandardBasisRing
 variable (R : Type u) [CommRing R]
 
-private theorem exists_maximal_tabloidDominates {μ : YoungDiagram}
-    (s : Finset (StandardYoungTableau μ)) (hs : s.Nonempty) :
-    ∃ T₀ ∈ s, ∀ T ∈ s, TabloidDominates T.toTableau T₀.toTableau → T = T₀ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact absurd hs Finset.not_nonempty_empty
-  | @insert a t ha ih =>
-    rcases t.eq_empty_or_nonempty with rfl | ht
-    · exact ⟨a, Finset.mem_singleton_self a, fun _ hT _ ↦ Finset.mem_singleton.mp hT⟩
-    · obtain ⟨m, hm, hmax⟩ := ih ht
-      by_cases ham : TabloidDominates a.toTableau m.toTableau
-      · refine ⟨a, Finset.mem_insert_self a t, fun T hT hTa ↦ (Finset.mem_insert.mp hT).elim id
-          fun hTt ↦ absurd (StandardYoungTableau.rowIndex_injective μ
-            (tabloid_eq_iff_rowIndex_eq.mp (ham.antisymm (hmax T hTt (hTa.trans ham) ▸ hTa))) ▸ hm)
-            ha⟩
-      · exact ⟨m, Finset.mem_insert_of_mem hm, fun T hT hTm ↦
-          (Finset.mem_insert.mp hT).elim (fun h ↦ absurd (h ▸ hTm) ham) (fun h ↦ hmax T h hTm)⟩
-
-/-- **Standard polytabloids span the Specht module over any commutative ring `R`.** -/
-theorem spechtSubrepresentation_eq_span_standard_ring (μ : YoungDiagram) :
-    (spechtSubrepresentation (R := R) μ).toSubmodule =
-      Submodule.span R
-        (Set.range fun T : StandardYoungTableau μ ↦ polytabloid (R := R) T.toTableau) := by
-  refine le_antisymm ?_ (Submodule.span_le.mpr fun _ ⟨T, hT⟩ ↦
-    hT ▸ polytabloid_mem_spechtSubrepresentation _)
-  rw [spechtSubrepresentation_toSubmodule, Submodule.span_le]
-  rintro _ ⟨t, rfl⟩; exact polytabloid_mem_span_polytabloid_standard_ring R t
-
-/-- **Standard polytabloids are `R`-linearly independent over any commutative ring `R`.** -/
-theorem linearIndependent_polytabloid_ring (μ : YoungDiagram) :
-    LinearIndependent R fun T : StandardYoungTableau μ ↦ polytabloid (R := R) T.toTableau := by
-  classical
-  rw [linearIndependent_iff']; intro s g hsum T₁ hT₁; by_contra hg
-  obtain ⟨T₀, hT₀, hmax⟩ := exists_maximal_tabloidDominates (s.filter fun T ↦ g T ≠ 0)
-    ⟨T₁, Finset.mem_filter.mpr ⟨hT₁, hg⟩⟩
-  obtain ⟨hT₀s, hg₀⟩ := Finset.mem_filter.mp hT₀
-  have hzero : ∀ T ∈ s, T ≠ T₀ →
-      (g T • polytabloid (R := R) T.toTableau).coeff (tabloid T₀.toTableau) = 0 := fun T hTs hTne ↦
-    (eq_or_ne (g T) 0).elim (fun h0 ↦ by simp [h0]) fun h0 ↦ by
-      simp [polytabloid_coeff_eq_zero_of_forall_ne (R := R) T.toTableau fun q hq hcontra ↦ hTne <|
-        hmax T (Finset.mem_filter.mpr ⟨hTs, h0⟩)
-          ((tabloidDominates_congr rfl (by rw [tabloid_relabel, hcontra])).mp
-            (tabloidDominates_relabel_of_mem_colSubgroup T hq))]
-  have hcoeff : (∑ T ∈ s, g T • polytabloid (R := R) T.toTableau).coeff
-      (tabloid T₀.toTableau) = 0 := by rw [hsum]; simp
-  rw [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
-    Finset.sum_eq_single_of_mem T₀ hT₀s hzero] at hcoeff
-  simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, polytabloid_coeff_tabloid,
-    smul_eq_mul, mul_one] at hcoeff
-  exact hg₀ hcoeff
-
 /-- **Standard polytabloid `R`-basis** of `spechtSubrepresentation (R := R) μ`. -/
 noncomputable def standardPolytabloidBasisRing (μ : YoungDiagram) :
     Module.Basis (StandardYoungTableau μ) R (spechtSubrepresentation (R := R) μ).toSubmodule :=
-  (Module.Basis.span (linearIndependent_polytabloid_ring R μ)).map
-    (LinearEquiv.ofEq _ _ (spechtSubrepresentation_eq_span_standard_ring R μ).symm)
+  (Module.Basis.span (linearIndependent_polytabloid (R := R) μ)).map
+    (LinearEquiv.ofEq _ _ (spechtSubrepresentation_eq_span_standard (R := R) μ).symm)
 
 /-- The basis element `standardPolytabloidBasisRing R μ T` is the polytabloid of `T`. -/
 @[simp]
@@ -683,7 +249,7 @@ private theorem spechtBaseChange_basis_compat (μ : YoungDiagram) :
       (1 ⊗ₜ[R] standardPolytabloidBasisRing R μ T) = standardPolytabloidBasisRing S μ T := by
     simpa only [b, Module.Basis.baseChange_apply, Equiv.refl_apply] using
       b.equiv_apply T (standardPolytabloidBasisRing S μ) (Equiv.refl _)
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, Module.Basis.baseChange_apply, h1,
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.Basis.baseChange_apply, h1,
     Submodule.coe_subtype, coe_standardPolytabloidBasisRing,
     _root_.Representation.IntertwiningMap.coe_toLinearMap, spechtBaseChangeAmbient_apply,
     LinearMap.baseChange_tmul, Submodule.coe_subtype, coe_standardPolytabloidBasisRing,
@@ -908,7 +474,7 @@ theorem spechtModuleBalancedExtensionEquiv_tmul_polytabloid {n : ℕ} (μ : n.Pa
 end BaseChange
 
 /-- Categorical `FDRep` base-change isomorphism `(baseChangeFDRep S).obj S_R^μ ≅ S_S^μ`. -/
-noncomputable def spechtModuleBaseChangeFDRepIso (R S : Type u) [CommRing R] [CommRing S]
+@[expose] noncomputable def spechtModuleBaseChangeFDRepIso (R S : Type u) [CommRing R] [CommRing S]
     [Algebra R S] {n : ℕ} (μ : n.Partition) :
     (baseChangeFDRep S).obj (spechtModule (R := R) μ) ≅ spechtModule (R := S) μ :=
   (spechtModuleBaseChangeRepEquiv R S μ).toLinearEquiv.toFDRepIso fun g x ↦ by
@@ -921,21 +487,14 @@ noncomputable def spechtModuleBaseChangeFDRepIso (R S : Type u) [CommRing R] [Co
 
 section QuotientReduction
 
-/-- The quotient representation of `S_n` on `S_R^μ ⧸ (I • ⊤)` for an ideal `I : Ideal R`. -/
-noncomputable def spechtModuleQuotientRep (R : Type u) [CommRing R] {n : ℕ} (μ : n.Partition)
-    (I : Ideal R) :
-    _root_.Representation R (Equiv.Perm (Fin n))
-      ((spechtModule (R := R) μ).V ⧸ (I • (⊤ : Submodule R (spechtModule (R := R) μ).V))) :=
-  _root_.Representation.quotient (spechtModule (R := R) μ).ρ (I • ⊤) fun g ↦
-    Submodule.smul_top_le_comap_smul_top I ((spechtModule (R := R) μ).ρ g)
-
 variable (R : Type u) (k : Type v) [CommRing R] [CommRing k] [Algebra R k]
 
 /-- **Quotient reduction isomorphism (`Representation.Equiv` form)**: when `algebraMap R k` is
 surjective with kernel `I`, `S_R^μ ⧸ (I • ⊤)` is equivariantly isomorphic to `S_k^μ`. -/
 noncomputable def spechtModuleQuotientRepEquiv {n : ℕ} (μ : n.Partition) (I : Ideal R)
     (hsurj : Function.Surjective (algebraMap R k)) (hker : RingHom.ker (algebraMap R k) = I) :
-    _root_.Representation.Equiv (spechtModuleQuotientRep R μ I)
+    _root_.Representation.Equiv
+      (_root_.Representation.quotientSMulTop (spechtModule (R := R) μ).ρ I)
       (_root_.Representation.restrictScalars R (spechtModule (R := k) μ).ρ) := by
   let V := (spechtModule (R := R) μ).V
   let eRk : (R ⧸ I) ≃ₐ[R] k := (Ideal.quotientEquivAlgOfEq R hker.symm).trans
@@ -954,11 +513,10 @@ noncomputable def spechtModuleQuotientRepEquiv {n : ℕ} (μ : n.Partition) (I :
   induction q using Submodule.Quotient.induction_on with | H x =>
   have h := LinearMap.congr_fun ((spechtModuleBaseChangeRepEquiv R k μ).isIntertwining' σ)
     (1 ⊗ₜ[R] x)
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     _root_.Representation.Equiv.coe_toLinearMap, _root_.Representation.baseChange_apply,
     LinearMap.baseChange_tmul, _root_.Representation.restrictScalars_apply,
-    LinearMap.restrictScalars_apply, spechtModuleQuotientRep,
-    _root_.Representation.quotient_apply, Submodule.mapQ_apply, he_mk] using h
+    LinearMap.restrictScalars_apply, _root_.Representation.quotientSMulTop_apply_mk, he_mk] using h
 
 /-- `spechtModuleQuotientRepEquiv` sends the class of `polytabloid_R t` to `polytabloid_k t`. -/
 @[simp]
@@ -979,27 +537,22 @@ theorem spechtModuleQuotientRepEquiv_mk_polytabloid {n : ℕ} (μ : n.Partition)
   exact (spechtModuleBaseChangeRepEquiv_tmul_polytabloid R k μ 1 t).trans (one_smul _ _)
 
 /-- **Quotient reduction isomorphism (`R[S_n]`-module form)**. -/
-noncomputable def spechtModuleQuotientEquiv {n : ℕ} (μ : n.Partition) (I : Ideal R)
+@[expose] noncomputable def spechtModuleQuotientEquiv {n : ℕ} (μ : n.Partition) (I : Ideal R)
     (hsurj : Function.Surjective (algebraMap R k)) (hker : RingHom.ker (algebraMap R k) = I) :
-    _root_.Representation.asModule (spechtModuleQuotientRep R μ I) ≃ₗ[R[Equiv.Perm (Fin n)]]
-      _root_.Representation.asModule
+    _root_.Representation.asModule
+        (_root_.Representation.quotientSMulTop (spechtModule (R := R) μ).ρ I)
+      ≃ₗ[R[Equiv.Perm (Fin n)]] _root_.Representation.asModule
         (_root_.Representation.restrictScalars R (spechtModule (R := k) μ).ρ) :=
   TauCeti.Representation.asModuleLinearEquivOfEquiv
     (spechtModuleQuotientRepEquiv R k μ I hsurj hker)
 
 /-- **Principal-ideal quotient reduction isomorphism** (`QuotSMulTop r`). -/
-noncomputable def spechtModuleQuotSMulTopEquiv {n : ℕ} (μ : n.Partition) {r : R}
+@[expose] noncomputable def spechtModuleQuotSMulTopEquiv {n : ℕ} (μ : n.Partition) {r : R}
     (hsurj : Function.Surjective (algebraMap R k))
     (hker : RingHom.ker (algebraMap R k) = Ideal.span {r}) :
     _root_.Representation.Equiv (_root_.Representation.quotSMulTop (spechtModule (R := R) μ).ρ r)
       (_root_.Representation.restrictScalars R (spechtModule (R := k) μ).ρ) :=
-  (_root_.Representation.Equiv.mk
-    (Submodule.quotEquivOfEq _ _ (Submodule.ideal_span_singleton_smul r ⊤).symm)
-    fun σ ↦ LinearMap.ext fun q ↦ by
-      induction q using Submodule.Quotient.induction_on with | H x =>
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
-        _root_.Representation.quotSMulTop_apply_mk, spechtModuleQuotientRep,
-        Submodule.quotEquivOfEq_mk]; rfl).trans
+  (_root_.Representation.quotientSMulTopSpanSingletonEquiv (spechtModule (R := R) μ).ρ r).symm.trans
     (spechtModuleQuotientRepEquiv R k μ (Ideal.span {r}) hsurj hker)
 
 end QuotientReduction
@@ -1216,8 +769,8 @@ theorem spechtModuleRadical_ne_top_iff_exists_tabloidForm_ne_zero {n : ℕ} (μ 
     rw [Subrepresentation.toSubmodule_top, eq_top_iff]; intro v _
     rw [Subrepresentation.mem_toSubmodule, mem_spechtModuleRadical_iff]; intro w
     rw [spechtModuleForm_apply]
-    exact hbilin w.1 (by rw [← spechtSubrepresentation_toSubmodule]; exact w.2) v.1
-      (by rw [← spechtSubrepresentation_toSubmodule]; exact v.2)
+    exact hbilin w.val (by rw [← spechtSubrepresentation_toSubmodule]; exact w.property) v.val
+      (by rw [← spechtSubrepresentation_toSubmodule]; exact v.property)
   · rintro ⟨t₁, t₂, hne⟩ htop
     have h0 := (mem_spechtModuleRadical_iff R μ
       ⟨polytabloid (R := R) t₂, polytabloid_mem_spechtSubrepresentation t₂⟩).mp
@@ -1315,12 +868,12 @@ theorem le_spechtModuleRadical_of_lt_top {n : ℕ} (μ : n.Partition)
   rcases spechtSubrepresentation_le_or_le_orthogonal_field k D Uamb with hle | horth
   · exfalso; apply hU.ne; apply Subrepresentation.toSubmodule_injective
     rw [Subrepresentation.toSubmodule_top, eq_top_iff]; intro x _
-    obtain ⟨u, hu, hux⟩ := Submodule.mem_map.mp (hle x.2); exact Subtype.ext hux ▸ hu
+    obtain ⟨u, hu, hux⟩ := Submodule.mem_map.mp (hle x.property); exact Subtype.ext hux ▸ hu
   · intro u hu; rw [mem_spechtModuleRadical_iff]; intro w
     have hu' := horth (Submodule.mem_map.mpr ⟨u, hu, rfl⟩)
     rw [← Subrepresentation.mem_toSubmodule, toSubmodule_orthogonalSubrepresentation,
       LinearMap.BilinForm.mem_orthogonal_iff] at hu'
-    rw [spechtModuleForm_apply]; exact hu' w.1 w.2
+    rw [spechtModuleForm_apply]; exact hu' w.val w.property
 
 /-- Whenever `rad(S_k^μ) ≠ S_k^μ`, the radical is a coatom of `spechtModule (R := k) μ`. -/
 theorem isCoatom_spechtModuleRadical_of_ne_top {n : ℕ} (μ : n.Partition)
@@ -1352,8 +905,8 @@ theorem isSimpleModule_spechtModule_quotient_radical {n : ℕ} (μ : n.Partition
   isSimpleModule_iff_isCoatom.mpr <|
     (Subrepresentation.subrepresentationSubmoduleOrderIso.isCoatom_iff _).mpr
       (isCoatom_spechtModuleRadical_of_ne_top k μ hne)
-
-private noncomputable def spechtHeadAsModuleEquivQuotient {n : ℕ} (μ : n.Partition) :
+/-- Module equivalence identifying `(spechtHead k μ).asModule` with the Specht quotient. -/
+@[expose] noncomputable def spechtHeadAsModuleEquivQuotient {n : ℕ} (μ : n.Partition) :
     _root_.Representation.asModule (spechtHead k μ) ≃ₗ[k[Equiv.Perm (Fin n)]]
       (_root_.Representation.asModule (spechtModule (R := k) μ).ρ ⧸
         (spechtModuleRadical k μ).asSubmodule) := by
@@ -1410,23 +963,6 @@ end ArbitraryCharJames
 
 section NonVacuity
 
-private theorem polytabloid_eq_single_sub_single_ring (R : Type u) [CommRing R] {μ : YoungDiagram}
-    (h1 : μ.rowLen 1 = 1) (h2 : μ.rowLen 2 = 0) (t : YoungTableau μ) :
-    polytabloid (R := R) t = MonoidAlgebra.single (tabloid t) (1 : R) -
-      MonoidAlgebra.single
-        (Equiv.swap (firstColumnLabel h1 t) (secondRowLabel h1 t) • tabloid t) (1 : R) := by
-  classical
-  set a := firstColumnLabel h1 t; set c := secondRowLabel h1 t
-  have hac : a ≠ c := (secondRowLabel_ne_firstColumnLabel h1 t).symm
-  have hswap : Equiv.swap a c ∈ colSubgroup t := (mem_colSubgroup_iff h1 h2 t).mpr (Or.inr rfl)
-  have hq1 : (⟨Equiv.swap a c, hswap⟩ : colSubgroup t) ≠ 1 := fun h ↦
-    hac.symm (by simpa using congrArg (fun p : colSubgroup t ↦ p.1 a) h)
-  have huniv : (Finset.univ : Finset (colSubgroup t)) = {1, ⟨Equiv.swap a c, hswap⟩} := by
-    ext q; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff,
-      Subtype.ext_iff]; exact (mem_colSubgroup_iff h1 h2 t).mp q.2
-  rw [polytabloid_eq_sum, huniv, Finset.sum_pair hq1.symm]
-  simp [Equiv.Perm.sign_swap hac, sub_eq_add_neg]
-
 /-- Concrete witness: the integral Specht module `S_ℤ^{(2,1)}` has rank `2`. -/
 theorem finrank_spechtModule_two_one_int :
     Module.finrank ℤ (spechtModule (R := ℤ) (TauCeti.Nat.Partition.singletonSecondRow 1)) = 2 := by
@@ -1472,11 +1008,12 @@ theorem spechtModuleRadical_two_one_zmodTwo_ne_top :
       secondRowLabel_relabel, secondRowLabel_relabel, secondRowLabel_relabel,
       Equiv.swap_apply_right, Equiv.swap_apply_right, Equiv.swap_apply_right]
   refine (spechtModuleRadical_ne_top_iff_exists_tabloidForm_ne_zero (ZMod 2) μ).mpr ⟨t, t', ?_⟩
-  rw [polytabloid_eq_single_sub_single_ring (ZMod 2) h1 h2 t,
-    polytabloid_eq_single_sub_single_ring (ZMod 2) h1 h2 t', hfc', hsr', ← ha_def, ← hc_def]
+  rw [polytabloid_eq_single_sub_single (R := ZMod 2) h1 h2 t,
+    polytabloid_eq_single_sub_single (R := ZMod 2) h1 h2 t', hfc', hsr', ← ha_def, ← hc_def]
   simp only [map_sub, LinearMap.sub_apply, tabloidForm, permutationForm_single_left,
-    MonoidAlgebra.coeff_single, Finsupp.single_apply, ite_eq_right hne1, ite_eq_right hne2,
-    ite_eq_right hne3, ite_eq_left heq4, mul_zero, mul_one, sub_zero, zero_sub, neg_neg]
+    MonoidAlgebra.coeff_single, Finsupp.single_apply, ite_eq_right hne1.symm,
+    ite_eq_right hne2.symm, ite_eq_right hne3.symm, ite_eq_left heq4.symm, mul_zero, mul_one,
+    sub_zero, zero_sub, neg_neg]
   decide
 
 /-- Concrete witness in characteristic `2`: `D_{ZMod 2}^{(2,1)}` is a simple
@@ -1489,5 +1026,4 @@ theorem isSimpleModule_spechtHead_two_one_zmodTwo :
     spechtModuleRadical_two_one_zmodTwo_ne_top
 
 end NonVacuity
-
 end RepresentationTheory.SymmetricGroup

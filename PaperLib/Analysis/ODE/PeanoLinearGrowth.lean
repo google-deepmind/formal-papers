@@ -8,7 +8,7 @@ public import PaperLib.Analysis.ODE.PeanoDissipative
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 import Mathlib.Analysis.Real.Pi.Bounds
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Topology.ContinuousMap.Ascoli
 
 /-!
@@ -71,6 +71,12 @@ spatial Lipschitz hypotheses:
   `ODE.not_isOneSidedLipschitzOn_three_mul_abs_rpow_two_thirds`,
   `ODE.dissipative_root_linearGrowthFlow_witness`,
   `ODE.not_exists_global_sq_add_one_witness`.
+
+## References
+
+* Natalia Czyżewska, Paweł M. Morkisz, Paweł Przybyłowicz, *Euler scheme for approximation of
+  solution of nonlinear ODEs under inexact information*, arXiv:2209.07482 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -202,7 +208,9 @@ theorem norm_le_linearGrowthBound_of_hasDerivWithinAt_of_continuousOn
     have hK_ta : K * (t - a) ≤ K * (b - a) :=
       mul_le_mul_of_nonneg_left (sub_le_sub_right ht.2 a) hK
     linarith
-  exact TauCeti.le_mul_exp_of_le_add_mul_integral hφ hK hint_le
+  intro t ht
+  exact TauCeti.le_mul_exp_of_le_add_mul_integral hφ.integrableOn_Icc hK
+    ((ae_restrict_mem measurableSet_Icc).mono fun s hs ↦ hint_le s hs) ht (hint_le t ht)
 
 /-- **A priori linear-growth Grönwall bound (`Icc` `HasDerivWithinAt` form)**: if `a ≤ b`,
 `0 ≤ K`, `HasDerivWithinAt z (g t (z t)) (Icc a b) t` and `‖g t (z t)‖ ≤ K * (1 + ‖z t‖)` for all
@@ -677,7 +685,7 @@ theorem tendsto_linearGrowthFlow_of_tendsto {g : ℝ → E → E} {a b K : ℝ} 
       hderiv
       (fun r hr ↦ (hg_bound r hr _).trans
         (mul_le_mul_of_nonneg_left (by linarith [hz_bound n r hr]) hK))
-      (convex_Icc a b) t.2 s.2
+      (convex_Icc a b) t.property s.property
     rw [Real.norm_eq_abs] at hmv
     exact hmv
   have hcompact_range : IsCompact (closure (Set.range γ)) := by
@@ -689,7 +697,7 @@ theorem tendsto_linearGrowthFlow_of_tendsto {g : ℝ → E → E} {a b K : ℝ} 
     exact ArzelaAscoli.isCompact_closure_range_of_equicontinuous hequi fun t ↦
       ⟨closedBall (0 : E) R, isCompact_closedBall 0 R, fun n ↦ by
         rw [mem_closedBall_zero_iff]
-        exact hz_bound n t t.2⟩
+        exact hz_bound n t t.property⟩
   have hγ_tendsto : Tendsto γ atTop (𝓝 γstar) := by
     by_contra hnot
     obtain ⟨ε, hε, φ, hφ_mono, hφ_dist⟩ := exists_strictMono_dist_ge_of_not_tendsto hnot
@@ -780,9 +788,9 @@ theorem tendsto_linearGrowthFlow_of_tendsto {g : ℝ → E → E} {a b K : ℝ} 
       let F : ℝ → E := fun s ↦ g (projIcc a b hab s) (w (projIcc a b hab s))
       have hF_cont : Continuous F :=
         hg_cont.comp_continuous
-          ((continuous_subtype_val.comp (continuous_projIcc (h := hab))).prodMk
-            (hw_cont.comp (continuous_subtype_val.comp (continuous_projIcc (h := hab)))))
-          fun s ↦ ⟨(projIcc a b hab s).2, mem_univ _⟩
+          ((continuous_subtypeVal.comp (continuous_projIcc (h := hab))).prodMk
+            (hw_cont.comp (continuous_subtypeVal.comp (continuous_projIcc (h := hab)))))
+          fun s ↦ ⟨(projIcc a b hab s).property, mem_univ _⟩
       have hprim : HasDerivAt (fun r ↦ ξ + ∫ s in a..r, F s) (g t (w t)) t := by
         simpa only [F, projIcc_of_mem hab ht] using
           (hF_cont.integral_hasStrictDerivAt a t).hasDerivAt.const_add ξ
@@ -798,7 +806,7 @@ theorem tendsto_linearGrowthFlow_of_tendsto {g : ℝ → E → E} {a b K : ℝ} 
       eqOn_linearGrowthFlow_of_hasDerivWithinAt hab hK hg_cont hg_bound hg_losl hwa hw_deriv
     have hγ_eq : γ_lim = γstar := by
       ext t
-      rw [← hw_eq t.1 t.2, heq_flow t.2]
+      rw [← hw_eq t.val t.property, heq_flow t.property]
       rfl
     rw [hγ_eq] at hlim'
     obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp hlim' ε hε

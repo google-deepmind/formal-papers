@@ -1,9 +1,9 @@
 module
 
 public import PaperLib.Analysis.OrthogonalPolynomials.AskeyWilson.Basic
+public import Mathlib.RingTheory.Polynomial.Chebyshev
 
 import Mathlib.Algebra.Polynomial.Sequence
-import Mathlib.RingTheory.Polynomial.Chebyshev
 import Mathlib.Tactic.ComputeDegree
 
 /-!
@@ -33,6 +33,11 @@ All declarations are proved under standard Lean axioms.
   `Polynomial.askeyWilsonForwardShift_askeyWilsonMonomial`,
   `Polynomial.askeyWilsonForwardShift_askeyWilsonPoly`: the half-step divided-difference operator
   $\mathcal{D}_{s^2}$ and its parameter-shifting forward-shift identities (KLS Eq. (14.1.9)).
+
+## References
+
+* Iván Area, *Bernstein-type bases on $q$-quadratic lattices and Askey--Wilson / $q$-Racah
+  connection coefficients*, arXiv:2608.04802 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -544,7 +549,7 @@ private lemma askeyWilsonMonomial_shift_diff_clean {K : Type*} [Field K] {a q z 
   have hL : (1 - a * z) * TauCeti.qPochhammer (a * (q * z)) q (m + 1) =
       TauCeti.qPochhammer (a * z) q m * (1 - a * z * q ^ m) * (1 - a * z * q ^ (m + 1)) := by
     rw [TauCeti.qPochhammer_succ, ← mul_assoc, show a * (q * z) = a * z * q by ring,
-      ← TauCeti.qPochhammer_succ_left, TauCeti.qPochhammer_succ,
+      ← TauCeti.qPochhammer_succ', TauCeti.qPochhammer_succ,
       mul_assoc (a * z) q (q ^ m), ← pow_succ']
   have hR : (1 - a * z) * TauCeti.qPochhammer (a * z) q (m + 1) =
       TauCeti.qPochhammer (a * z) q m * (1 - a * z) * (1 - a * z * q ^ m) := by
@@ -553,7 +558,7 @@ private lemma askeyWilsonMonomial_shift_diff_clean {K : Type*} [Field K] {a q z 
   have hinv_q : (q * z)⁻¹ = q⁻¹ * z⁻¹ := by rw [mul_inv_rev, mul_comm]
   have hQinv : TauCeti.qPochhammer (a * (q * z)⁻¹) q (m + 1) =
       (1 - a * q⁻¹ * z⁻¹) * TauCeti.qPochhammer (a * z⁻¹) q m := by
-    rw [hinv_q, ← mul_assoc, TauCeti.qPochhammer_succ_left,
+    rw [hinv_q, ← mul_assoc, TauCeti.qPochhammer_succ',
       show a * q⁻¹ * z⁻¹ * q = a * z⁻¹ by field_simp [hq]]
   have hQ : TauCeti.qPochhammer (a * z⁻¹) q (m + 1) =
       TauCeti.qPochhammer (a * z⁻¹) q m * (1 - a * z⁻¹ * q ^ m) :=
@@ -810,13 +815,13 @@ theorem askeyWilsonOp_askeyWilsonPoly {K : Type*} [Field K] [CharZero K]
     have hnk : n - k = (n - (k + 1)) + 1 := by omega
     have hshift_b : TauCeti.qPochhammer (a * b * q ^ k) q (n - k) =
         (1 - a * b * q ^ k) * TauCeti.qPochhammer (a * b * q ^ (k + 1)) q (n - (k + 1)) := by
-      rw [hnk, TauCeti.qPochhammer_succ_left, mul_assoc (a * b) (q ^ k) q, ← pow_succ]
+      rw [hnk, TauCeti.qPochhammer_succ', mul_assoc (a * b) (q ^ k) q, ← pow_succ]
     have hshift_c : TauCeti.qPochhammer (a * c * q ^ k) q (n - k) =
         (1 - a * c * q ^ k) * TauCeti.qPochhammer (a * c * q ^ (k + 1)) q (n - (k + 1)) := by
-      rw [hnk, TauCeti.qPochhammer_succ_left, mul_assoc (a * c) (q ^ k) q, ← pow_succ]
+      rw [hnk, TauCeti.qPochhammer_succ', mul_assoc (a * c) (q ^ k) q, ← pow_succ]
     have hshift_d : TauCeti.qPochhammer (a * d * q ^ k) q (n - k) =
         (1 - a * d * q ^ k) * TauCeti.qPochhammer (a * d * q ^ (k + 1)) q (n - (k + 1)) := by
-      rw [hnk, TauCeti.qPochhammer_succ_left, mul_assoc (a * d) (q ^ k) q, ← pow_succ]
+      rw [hnk, TauCeti.qPochhammer_succ', mul_assoc (a * d) (q ^ k) q, ← pow_succ]
     have hqq_succ : TauCeti.qPochhammer q q (k + 1) =
         TauCeti.qPochhammer q q k * (1 - q ^ (k + 1)) := by
       rw [TauCeti.qPochhammer_succ, ← pow_succ']
@@ -894,6 +899,13 @@ theorem askeyWilsonForwardShift_one {K : Type*} [Field K] [NeZero (2 : K)] (s : 
     simp [chebyshevTBasis_apply]
   rw [hT0, askeyWilsonForwardShift, Module.Basis.constr_basis]
   simp
+
+/-- Action of `Polynomial.askeyWilsonForwardShift` on Chebyshev polynomials `T_k`. -/
+theorem askeyWilsonForwardShift_T {K : Type*} [Field K] [NeZero (2 : K)] (s : K) (k : ℕ) :
+    askeyWilsonForwardShift s (Polynomial.Chebyshev.T K k) =
+      if k = 0 then 0 else ((s ^ (k : ℤ) - s ^ (-(k : ℤ))) / (s - s⁻¹)) •
+        Polynomial.Chebyshev.U K ((k : ℤ) - 1) := by
+  rw [askeyWilsonForwardShift, ← chebyshevTBasis_apply k, Module.Basis.constr_basis]
 
 private lemma eval_chebyshevU_sub_one_joukowsky {K : Type*} [Field K] [NeZero (2 : K)]
     (k : ℕ) {z : K} (hz : z ≠ 0) :
@@ -1034,12 +1046,12 @@ theorem askeyWilsonForwardShift_askeyWilsonMonomial {K : Type*} [Field K] [CharZ
       rw [← mul_assoc, TauCeti.qPochhammer_succ]
     have hp2 : TauCeti.qPochhammer (a * (s * z)⁻¹) (s ^ 2) (m + 1) =
         (1 - a * s⁻¹ * z⁻¹) * TauCeti.qPochhammer (a * s * z⁻¹) (s ^ 2) m := by
-      rw [mul_inv, ← mul_assoc, TauCeti.qPochhammer_succ_left,
+      rw [mul_inv, ← mul_assoc, TauCeti.qPochhammer_succ',
         show a * s⁻¹ * z⁻¹ * s ^ 2 = a * s * z⁻¹ by field_simp [hs]]
     have hm1 : TauCeti.qPochhammer (a * (z / s)) (s ^ 2) (m + 1) =
         (1 - a * s⁻¹ * z) * TauCeti.qPochhammer (a * s * z) (s ^ 2) m := by
       rw [show a * (z / s) = a * s⁻¹ * z by field_simp [hs],
-        TauCeti.qPochhammer_succ_left,
+        TauCeti.qPochhammer_succ',
         show a * s⁻¹ * z * s ^ 2 = a * s * z by field_simp [hs]]
     have hm2 : TauCeti.qPochhammer (a * (z / s)⁻¹) (s ^ 2) (m + 1) =
         TauCeti.qPochhammer (a * s * z⁻¹) (s ^ 2) m * (1 - a * s * z⁻¹ * (s ^ 2) ^ m) := by
@@ -1083,7 +1095,7 @@ theorem askeyWilsonForwardShift_askeyWilsonPoly {K : Type*} [Field K] [CharZero 
   congr 1
   have hqn : TauCeti.qPochhammer (q ^ (-((m + 1 : ℕ) : ℤ))) q (j + 1) =
       (1 - q ^ (-((m + 1 : ℕ) : ℤ))) * TauCeti.qPochhammer (q ^ (-(m : ℤ))) q j := by
-    rw [TauCeti.qPochhammer_succ_left]
+    rw [TauCeti.qPochhammer_succ']
     congr 2
     rw [← zpow_add_one₀ hq]
     congr 1; push_cast; ring
@@ -1091,7 +1103,7 @@ theorem askeyWilsonForwardShift_askeyWilsonPoly {K : Type*} [Field K] [CharZero 
       TauCeti.qPochhammer (a * b * c * d * q ^ (((m + 1 : ℕ) : ℤ) - 1)) q (j + 1) =
         (1 - a * b * c * d * q ^ (((m + 1 : ℕ) : ℤ) - 1)) *
           TauCeti.qPochhammer ((a * s) * (b * s) * (c * s) * (d * s) * q ^ ((m : ℤ) - 1)) q j := by
-    rw [TauCeti.qPochhammer_succ_left]
+    rw [TauCeti.qPochhammer_succ']
     congr 2
     have hm1 : (((m + 1 : ℕ) : ℤ) - 1) = (m : ℤ) := by push_cast; ring
     have hm0 : q ^ (m : ℤ) * q = q ^ (2 : ℕ) * q ^ ((m : ℤ) - 1) := by

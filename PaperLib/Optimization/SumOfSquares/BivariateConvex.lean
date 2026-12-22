@@ -53,6 +53,11 @@ convex forms vanishing at a nonzero point:
   `Optimization.SumOfSquares.isSumSq_of_convexOn_of_isHomogeneous_fin_three_of_eval_eq_zero`,
   `Optimization.SumOfSquares.ternary_convex_zero_quartic_witness`,
   `Optimization.SumOfSquares.ternary_degree_one_convex_zero_sharpness_witness`.
+
+## References
+
+* Amir Ali Ahmadi, Grigoriy Blekherman, Pablo A. Parrilo, *Convex Ternary Quartics Are
+  SOS-Convex*, arXiv:2404.14440 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

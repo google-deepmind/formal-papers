@@ -58,6 +58,11 @@ foundations over arbitrary commutative semirings and `ℝ`:
   `Optimization.SumOfSquares.isBihomogeneous_of_sum_sq`,
   `Optimization.SumOfSquares.isBidegreeSOS_iff_isBihomogeneous_and_isSumSq`,
   `Optimization.SumOfSquares.isWeightedHomogeneous_inr_of_sum_sq`.
+
+## References
+
+* Amir Ali Ahmadi, Grigoriy Blekherman, Pablo A. Parrilo, *Convex Ternary Quartics Are
+  SOS-Convex*, arXiv:2404.14440 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -692,17 +697,17 @@ variable (σ ρ)
 `bihomogeneousSubmodule σ ρ ℝ (2 * a) (2 * b)`. -/
 noncomputable def bidegreeSOSCone (a b : ℕ) :
     PointedCone ℝ (bihomogeneousSubmodule σ ρ ℝ (2 * a) (2 * b)) where
-  carrier := {F | IsBidegreeSOS a b F.1}
+  carrier := {F | IsBidegreeSOS a b F.val}
   zero_mem' := isBidegreeSOS_zero a b
   add_mem' hF hG := hF.add hG
-  smul_mem' c _ hF := hF.smul c.2
+  smul_mem' c _ hF := hF.smul c.val_nonneg
 
 variable {σ ρ}
 
 @[simp, grind =]
 theorem mem_bidegreeSOSCone_iff (a b : ℕ)
     (F : bihomogeneousSubmodule σ ρ ℝ (2 * a) (2 * b)) :
-    F ∈ bidegreeSOSCone σ ρ a b ↔ IsBidegreeSOS a b F.1 := Iff.rfl
+    F ∈ bidegreeSOSCone σ ρ a b ↔ IsBidegreeSOS a b F.val := Iff.rfl
 
 end BidegreeSOS
 
@@ -734,28 +739,15 @@ variable {σ ρ R}
 @[simp, grind =]
 theorem bihomMonomialBasis_repr (d₁ d₂ : ℕ) (F : bihomogeneousSubmodule σ ρ R d₁ d₂)
     (e : {e : σ ⊕ ρ →₀ ℕ // degLeft e = d₁ ∧ degRight e = d₂}) :
-    (bihomMonomialBasis σ ρ R d₁ d₂).repr F e = F.1.coeff e.1 := rfl
+    (bihomMonomialBasis σ ρ R d₁ d₂).repr F e = F.val.coeff e.val := rfl
 
 @[simp, grind =]
 theorem bihomMonomialBasis_apply (d₁ d₂ : ℕ)
     (e : {e : σ ⊕ ρ →₀ ℕ // degLeft e = d₁ ∧ degRight e = d₂}) :
     ((bihomMonomialBasis σ ρ R d₁ d₂ e : bihomogeneousSubmodule σ ρ R d₁ d₂) :
-      MvPolynomial (σ ⊕ ρ) R) = monomial e.1 1 := by
-  classical
-  ext d
-  by_cases hd : degLeft d = d₁ ∧ degRight d = d₂
-  · have h := bihomMonomialBasis_repr d₁ d₂ (bihomMonomialBasis σ ρ R d₁ d₂ e) ⟨d, hd⟩
-    rw [Module.Basis.repr_self, Finsupp.single_apply] at h
-    rw [← h, MvPolynomial.coeff_monomial]
-    by_cases hde : e.1 = d
-    · subst hde; simp
-    · simp [hde, Subtype.ext_iff]
-  · have h0 : ((bihomMonomialBasis σ ρ R d₁ d₂ e : bihomogeneousSubmodule σ ρ R d₁ d₂) :
-        MvPolynomial (σ ⊕ ρ) R).coeff d = 0 := by
-      by_contra hne
-      exact hd ((isBihomogeneous_iff_degLeft_degRight.mp (bihomMonomialBasis σ ρ R d₁ d₂ e).2)
-        hne)
-    simp [h0, MvPolynomial.coeff_monomial, show e.1 ≠ d from fun h ↦ hd (h ▸ e.2)]
+      MvPolynomial (σ ⊕ ρ) R) = monomial e.val 1 := by
+  rw [bihomMonomialBasis, Module.Basis.map_apply, LinearEquiv.coe_ofEq_apply,
+    MvPolynomial.basisRestrictSupport_apply_coe]
 
 instance instModuleFreeBihomogeneousSubmodule (d₁ d₂ : ℕ) :
     Module.Free R (bihomogeneousSubmodule σ ρ R d₁ d₂) :=
@@ -765,10 +757,10 @@ private noncomputable def bihomExpEquiv [Fintype σ] [Fintype ρ] (d₁ d₂ : �
     {e : σ ⊕ ρ →₀ ℕ // degLeft e = d₁ ∧ degRight e = d₂} ≃
       {a : σ →₀ ℕ // a.degree = d₁} × {b : ρ →₀ ℕ // b.degree = d₂} where
   toFun e :=
-    (⟨(Finsupp.sumFinsuppEquivProdFinsupp e.1).1, by
-        rw [Finsupp.degree_eq_sum]; simpa [degLeft_eq_sum] using e.2.1⟩,
-      ⟨(Finsupp.sumFinsuppEquivProdFinsupp e.1).2, by
-        rw [Finsupp.degree_eq_sum]; simpa [degRight_eq_sum] using e.2.2⟩)
+    (⟨(Finsupp.sumFinsuppEquivProdFinsupp e.val).1, by
+        rw [Finsupp.degree_eq_sum]; simpa [degLeft_eq_sum] using e.property.1⟩,
+      ⟨(Finsupp.sumFinsuppEquivProdFinsupp e.val).2, by
+        rw [Finsupp.degree_eq_sum]; simpa [degRight_eq_sum] using e.property.2⟩)
   invFun := fun ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ ↦
     ⟨Finsupp.sumFinsuppEquivProdFinsupp.symm (a, b),
       ⟨by rw [degLeft_eq_sum, ← ha, Finsupp.degree_eq_sum]; simp,
@@ -834,8 +826,8 @@ noncomputable def symBihomBasisElem (d : ℕ)
     (s : Sym2 {a : σ →₀ ℕ // a.degree = d}) : MvPolynomial (σ ⊕ σ) R :=
   Sym2.lift ⟨fun a b ↦ by
     classical
-    exact if a = b then monomial (a.1.sumElim a.1) 1
-    else monomial (a.1.sumElim b.1) 1 + monomial (b.1.sumElim a.1) 1,
+    exact if a = b then monomial (a.val.sumElim a.val) 1
+    else monomial (a.val.sumElim b.val) 1 + monomial (b.val.sumElim a.val) 1,
     fun a b ↦ by
       classical
       dsimp only
@@ -849,9 +841,9 @@ noncomputable def symBihomBasisElem (d : ℕ)
 theorem symBihomBasisElem_mem (d : ℕ) (s : Sym2 {a : σ →₀ ℕ // a.degree = d}) :
     symBihomBasisElem (R := R) d s ∈ symBihomogeneousSubmodule σ R d := by
   have hm : ∀ u v : {x : σ →₀ ℕ // x.degree = d},
-      IsBihomogeneous d d (monomial (u.1.sumElim v.1) (1 : R)) := fun u v ↦ by
-    have h := isBihomogeneous_monomial (σ := σ) (ρ := σ) (u.1.sumElim v.1) (1 : R)
-    rwa [degLeft_sumElim, degRight_sumElim, u.2, v.2] at h
+      IsBihomogeneous d d (monomial (u.val.sumElim v.val) (1 : R)) := fun u v ↦ by
+    have h := isBihomogeneous_monomial (σ := σ) (ρ := σ) (u.val.sumElim v.val) (1 : R)
+    rwa [degLeft_sumElim, degRight_sumElim, u.property, v.property] at h
   induction s using Sym2.ind with
   | _ a b =>
     dsimp [symBihomBasisElem]
@@ -866,11 +858,11 @@ theorem symBihomBasisElem_mem (d : ℕ) (s : Sym2 {a : σ →₀ ℕ // a.degree
 
 private lemma coeff_symBihomBasisElem [DecidableEq σ] (d : ℕ)
     (s : Sym2 {a : σ →₀ ℕ // a.degree = d}) (a b : {x : σ →₀ ℕ // x.degree = d}) :
-    (symBihomBasisElem (R := R) d s).coeff (a.1.sumElim b.1) =
+    (symBihomBasisElem (R := R) d s).coeff (a.val.sumElim b.val) =
       if s = s(a, b) then 1 else 0 := by
   classical
   have hinj : ∀ u₁ v₁ u₂ v₂ : {x : σ →₀ ℕ // x.degree = d},
-      u₁.1.sumElim v₁.1 = u₂.1.sumElim v₂.1 ↔ u₁ = u₂ ∧ v₁ = v₂ := fun u₁ v₁ u₂ v₂ ↦ by
+      u₁.val.sumElim v₁.val = u₂.val.sumElim v₂.val ↔ u₁ = u₂ ∧ v₁ = v₂ := fun u₁ v₁ u₂ v₂ ↦ by
     refine ⟨fun h ↦ ⟨Subtype.ext ?_, Subtype.ext ?_⟩, fun ⟨h1, h2⟩ ↦ by rw [h1, h2]⟩
     · ext i; simpa using congrFun (congrArg DFunLike.coe h) (Sum.inl i)
     · ext i; simpa using congrFun (congrArg DFunLike.coe h) (Sum.inr i)
@@ -891,16 +883,16 @@ private lemma coeff_symBihomBasisElem [DecidableEq σ] (d : ℕ)
     · rw [hadd, coeff_monomial, coeff_monomial]
       rw [Sym2.eq_iff] at hsab
       rcases hsab with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · simp [show ¬(v.1.sumElim u.1 = u.1.sumElim v.1) from fun h ↦
-          huv ((hinj _ _ _ _).mp h).1.symm]
-      · simp [show ¬(u.1.sumElim v.1 = v.1.sumElim u.1) from fun h ↦
+      · simp [show ¬(u.val.sumElim v.val = v.val.sumElim u.val) from fun h ↦
           huv ((hinj _ _ _ _).mp h).1]
+      · simp [show ¬(v.val.sumElim u.val = u.val.sumElim v.val) from fun h ↦
+          huv ((hinj _ _ _ _).mp h).1.symm]
     · rw [hadd, coeff_monomial, coeff_monomial]
       rw [Sym2.eq_iff] at hsab
-      simp [show ¬(u.1.sumElim v.1 = a.1.sumElim b.1) from fun h ↦
-        hsab (Or.inl ((hinj _ _ _ _).mp h)),
-        show ¬(v.1.sumElim u.1 = a.1.sumElim b.1) from fun h ↦
-          hsab (Or.inr ((hinj _ _ _ _).mp h).symm)]
+      simp [show ¬(a.val.sumElim b.val = u.val.sumElim v.val) from fun h ↦
+        hsab (Or.inl ((hinj _ _ _ _).mp h.symm)),
+        show ¬(a.val.sumElim b.val = v.val.sumElim u.val) from fun h ↦
+          hsab (Or.inr ((hinj _ _ _ _).mp h.symm).symm)]
 
 /-- Coefficients of a symmetric bihomogeneous form at `(a, b)` and `(b, a)` coincide. -/
 theorem coeff_sumElim_swap_of_mem {d : ℕ}
@@ -914,8 +906,8 @@ theorem coeff_sumElim_swap_of_mem {d : ℕ}
 `Sym2 {a : σ →₀ ℕ // a.degree = d}`. -/
 noncomputable def symBihomEquivFun [Finite σ] (d : ℕ) :
     symBihomogeneousSubmodule σ R d ≃ₗ[R] (Sym2 {a : σ →₀ ℕ // a.degree = d} → R) where
-  toFun F s := Sym2.lift ⟨fun a b ↦ F.1.coeff (a.1.sumElim b.1),
-    fun a b ↦ coeff_sumElim_swap_of_mem F.2 a.1 b.1⟩ s
+  toFun F s := Sym2.lift ⟨fun a b ↦ F.val.coeff (a.val.sumElim b.val),
+    fun a b ↦ coeff_sumElim_swap_of_mem F.property a.val b.val⟩ s
   map_add' F G := by ext s; induction s using Sym2.ind with | _ a b => simp
   map_smul' r F := by ext s; induction s using Sym2.ind with | _ a b => simp
   invFun c := ⟨∑ᶠ s : Sym2 {a : σ →₀ ℕ // a.degree = d}, c s • symBihomBasisElem d s, by
@@ -941,22 +933,23 @@ noncomputable def symBihomEquivFun [Finite σ] (d : ℕ) :
         ⟨e.comapDomain Sum.inr Sum.inr_injective.injOn, by
           rw [Finsupp.degree_eq_sum]
           simpa [degRight_eq_sum] using he.2⟩
-      have hab : a.1.sumElim b.1 = e := Finsupp.comapDomain_sumElim_comapDomain e
+      have hab : a.val.sumElim b.val = e := Finsupp.comapDomain_sumElim_comapDomain e
       rw [← hab]
-      simp only [coeff_sum, coeff_smul, smul_eq_mul, coeff_symBihomBasisElem]
+      simp only [coeff_sum, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul,
+        coeff_symBihomBasisElem]
       simp
     · have hmem : ∑ s : Sym2 {x : σ →₀ ℕ // x.degree = d},
-          (Sym2.lift ⟨fun u v ↦ F.1.coeff (u.1.sumElim v.1),
-            fun u v ↦ coeff_sumElim_swap_of_mem F.2 u.1 v.1⟩ s) •
+          (Sym2.lift ⟨fun u v ↦ F.val.coeff (u.val.sumElim v.val),
+            fun u v ↦ coeff_sumElim_swap_of_mem F.property u.val v.val⟩ s) •
               symBihomBasisElem (R := R) d s ∈ symBihomogeneousSubmodule σ R d :=
         Submodule.sum_mem _ fun s _ ↦ Submodule.smul_mem _ _ (symBihomBasisElem_mem d s)
       have h0L : (∑ s : Sym2 {x : σ →₀ ℕ // x.degree = d},
-          (Sym2.lift ⟨fun u v ↦ F.1.coeff (u.1.sumElim v.1),
-            fun u v ↦ coeff_sumElim_swap_of_mem F.2 u.1 v.1⟩ s) •
+          (Sym2.lift ⟨fun u v ↦ F.val.coeff (u.val.sumElim v.val),
+            fun u v ↦ coeff_sumElim_swap_of_mem F.property u.val v.val⟩ s) •
               symBihomBasisElem (R := R) d s).coeff e = 0 := by
         by_contra hne; exact he ((isBihomogeneous_iff_degLeft_degRight.mp hmem.1) hne)
-      have h0R : F.1.coeff e = 0 := by
-        by_contra hne; exact he ((isBihomogeneous_iff_degLeft_degRight.mp F.2.1) hne)
+      have h0R : F.val.coeff e = 0 := by
+        by_contra hne; exact he ((isBihomogeneous_iff_degLeft_degRight.mp F.property.1) hne)
       exact h0L.trans h0R.symm
   right_inv c := by
     classical
@@ -967,7 +960,8 @@ noncomputable def symBihomEquivFun [Finite σ] (d : ℕ) :
     | _ a b =>
       dsimp only [Sym2.lift_mk]
       rw [finsum_eq_sum_of_fintype]
-      simp only [coeff_sum, coeff_smul, smul_eq_mul, coeff_symBihomBasisElem]
+      simp only [coeff_sum, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul,
+        coeff_symBihomBasisElem]
       simp
 
 /-- The canonical monomial `R`-basis of `symBihomogeneousSubmodule σ R d`. -/
@@ -1116,7 +1110,7 @@ theorem isWeightedHomogeneous_of_sum_sq_ne_zero {w : ι → ℕ} {m r : ℕ}
     have hg0 : ∀ k, g k = 0 := fun k ↦ by
       rw [← support_eq_empty]
       by_contra hsupp
-      obtain ⟨d, hd⟩ := Finset.nonempty_iff_ne_empty.mpr hsupp
+      obtain ⟨d, hd⟩ := Finset.ne_empty_iff_nonempty.mp hsupp
       have hmem : Finsupp.weight w d ∈ S := Finset.mem_biUnion.mpr
         ⟨k, Finset.mem_univ k, Finset.mem_image_of_mem _ hd⟩
       simp [hSE] at hmem

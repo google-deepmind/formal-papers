@@ -26,6 +26,11 @@ quadruple hypergraph (`Nat.sidonQuadHypergraph`) and its subtype restrictions
 - `Nat.sidon_Icc_four_container_witness`: concrete container family on `Finset.Icc 1 4` of size `4`
   whose members all have cardinality at most `3` and cover every additive Sidon subset of
   `Finset.Icc 1 4`.
+
+## References
+
+* Oliver Roche-Newton, Audie Warren, *Additive and multiplicative Sidon sets*, arXiv:2103.13066
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,7 +104,7 @@ private lemma card_edges_induce_map_subtype {n : ℕ} {C : Finset (Fin n)} (C' :
     rcases TauCeti.UniformHypergraph.mem_induce_edges_iff.mp he with ⟨heH, heD⟩
     have heC : e ⊆ C := fun x hx ↦ by
       rcases Finset.mem_map.mp (heD hx) with ⟨y, _, rfl⟩
-      exact y.2
+      exact y.property
     have hmap : (e.subtype (· ∈ C)).map ⟨Subtype.val, Subtype.val_injective⟩ = e := by
       ext x
       simp only [Finset.mem_map, Finset.mem_subtype, Function.Embedding.coeFn_mk]
@@ -226,7 +231,7 @@ private lemma sidon_container_single_step
   have hK₃ : 1 ≤ K₃ := by dsimp only [K₃]; linarith [show 0 < 3072 / δ by positivity]
   have hτ_pos : 0 < τ := lt_of_lt_of_le (by positivity) (le_max_left _ _)
   have hne : (sidonQuadSubHypergraph n C).edges.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     have h1 := one_le_card_edges_sidonQuadSubHypergraph hn1 hC
     rw [hemp, Finset.card_empty, Nat.cast_zero] at h1
@@ -437,7 +442,7 @@ theorem exists_sidon_container_family :
     have hexp_t : B_step ^ t ≤
         Real.exp (K * max ((n : ℝ) / S) ((n : ℝ) ^ ((1 : ℝ) / 3)) * (Real.log n) ^ 2) := by
       dsimp only [B_step]
-      rw [← Real.exp_nat_mul, Real.exp_le_exp]
+      rw [← Real.exp_natCast_mul, Real.exp_le_exp]
       have harg_nn : 0 ≤ max K₁ K₃ * max ((n : ℝ) / S) ((n : ℝ) ^ ((1 : ℝ) / 3)) *
           Real.log (n : ℝ) / δ := by positivity
       calc (t : ℝ) * (max K₁ K₃ * max ((n : ℝ) / S) ((n : ℝ) ^ ((1 : ℝ) / 3)) *
@@ -468,14 +473,14 @@ theorem exists_sidon_container_family :
       have h1m : (1 - δ) ^ t ≤ Real.exp (-(δ * (t : ℝ))) := by
         calc (1 - δ) ^ t ≤ (Real.exp (-δ)) ^ t :=
               pow_le_pow_left₀ hδ1 (by linarith [Real.add_one_le_exp (-δ)]) t
-          _ = Real.exp ((t : ℝ) * (-δ)) := (Real.exp_nat_mul (-δ) t).symm
+          _ = Real.exp ((t : ℝ) * (-δ)) := (Real.exp_natCast_mul t (-δ)).symm
           _ = Real.exp (-(δ * (t : ℝ))) := by ring_nf
       have hexp_le : Real.exp (-(δ * (t : ℝ))) ≤ Real.exp (-(5 * Real.log (n : ℝ))) :=
         Real.exp_le_exp.mpr (by linarith)
       have hexp_eq : Real.exp (-(5 * Real.log (n : ℝ))) = ((n : ℝ) ^ 5)⁻¹ := by
         rw [Real.exp_neg,
           show (5 : ℝ) * Real.log (n : ℝ) = ((5 : ℕ) : ℝ) * Real.log (n : ℝ) by norm_num,
-          Real.exp_nat_mul, Real.exp_log hn_pos]
+          Real.exp_natCast_mul, Real.exp_log hn_pos]
       have hlt1 : (1 - δ) ^ t * (n : ℝ) ^ 4 < 1 := by
         have h1 : (1 - δ) ^ t * (n : ℝ) ^ 4 ≤ ((n : ℝ) ^ 5)⁻¹ * (n : ℝ) ^ 4 := by
           rw [← hexp_eq]

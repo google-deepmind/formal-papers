@@ -67,6 +67,11 @@ privacy and utility guarantees of the McSherry–Talwar exponential mechanism:
   `InformationTheory.optScore_le_iff`, `InformationTheory.expMechanism_suboptimalSet_sum_le`:
   positivity, Markov kernel validity, $\varepsilon$-pure differential privacy, optimal score
   supremum characterization, and utility tail bound for the McSherry–Talwar exponential mechanism.
+
+## References
+
+* Ziqi Zhou, Onur Günlü, Rafael G. L. D'Oliveira, Muriel Médard, Parastoo Sadeghi, et al.,
+  *Rainbow Differential Privacy*, arXiv:2202.03974 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

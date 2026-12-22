@@ -81,6 +81,12 @@ tensors `Matrix (Fin T) (Fin C) ℝ` equipped with the Frobenius inner product a
 - **Concrete witnesses**:
   `NeuralNetwork.exists_circularConv1D_shift_witness_fin4x2`,
   `NeuralNetwork.clipNorm_real_witness`.
+
+## References
+
+* Leonidas Mindrinos, Nikolaos Pallikarakis, Nikolaos L Tsitsas, *Inverse Electromagnetic
+  Scattering for Doubly-Connected Cylinders using Convolutional Neural Networks*,
+  arXiv:2511.20681 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -165,8 +171,8 @@ lemma reshapeChannels_symm_apply (C T : ℕ) (X : Matrix (Fin T) (Fin C) ℝ)
   simp [reshapeChannels, Equiv.piCongrLeft']
 
 lemma reshapeChannels_apply_val (C T : ℕ) (x : EuclideanSpace ℝ (Fin (C * T)))
-    (i : Fin T) (c : Fin C) (h : c.1 * T + i.1 < C * T) :
-    reshapeChannels C T x i c = x ⟨c.1 * T + i.1, h⟩ := by
+    (i : Fin T) (c : Fin C) (h : c.val * T + i.val < C * T) :
+    reshapeChannels C T x i c = x ⟨c.val * T + i.val, h⟩ := by
   rw [reshapeChannels_apply]
   exact congrArg (fun k ↦ x k)
     (Fin.ext (by simp [finProdFinEquiv, Nat.add_comm, Nat.mul_comm]))
@@ -242,11 +248,11 @@ theorem convOutLen_pos {T S : ℕ} (hT : 0 < T) (hS : 0 < S) : 0 < convOutLen T 
 the padded sequence index `i * S + k` is strictly less than `T + K - 1`. -/
 theorem convWindow_lt {T K S : ℕ} (hT : 0 < T) (hK : 0 < K) (hS : 0 < S)
     (i : Fin (convOutLen T S)) (k : Fin K) :
-    i.1 * S + k.1 < T + K - 1 := by
-  have hi : i.1 + 1 ≤ (T + S - 1) / S := i.2
-  have hmul : (i.1 + 1) * S ≤ T + S - 1 := (Nat.le_div_iff_mul_le hS).mp hi
-  have hS1 : (i.1 + 1) * S = i.1 * S + S := Nat.succ_mul i.1 S
-  have hk : k.1 ≤ K - 1 := Nat.le_pred_of_lt k.2
+    i.val * S + k.val < T + K - 1 := by
+  have hi : i.val + 1 ≤ (T + S - 1) / S := i.isLt
+  have hmul : (i.val + 1) * S ≤ T + S - 1 := (Nat.le_div_iff_mul_le hS).mp hi
+  have hS1 : (i.val + 1) * S = i.val * S + S := Nat.succ_mul i.val S
+  have hk : k.val ≤ K - 1 := Nat.le_pred_of_lt k.isLt
   omega
 
 /-- Modular wrap-around index `m mod T` in `Fin T` for `T > 0`. -/
@@ -272,7 +278,7 @@ lemma circularIndex_natCast {T : ℕ} (hT : 0 < T) (j : Fin T) :
     circularIndex hT (j : ℤ) = j := by
   ext
   rw [← Int.ofNat_inj, intCast_circularIndex]
-  exact Int.emod_eq_of_lt (Int.natCast_nonneg j.1) (Int.ofNat_lt.mpr j.2)
+  exact Int.emod_eq_of_lt (Int.natCast_nonneg j.val) (Int.ofNat_lt.mpr j.isLt)
 
 lemma circularIndex_add_nat {T : ℕ} (hT : 0 < T) (m : ℤ) :
     circularIndex hT (m + (T : ℤ)) = circularIndex hT m := by
@@ -291,17 +297,17 @@ for `T > 0`, wrapping entry `(j, c)` to `(j - leftPadWidth K) mod T`. -/
 def circularPad {T C : ℕ} (K : ℕ) (hT : 0 < T) (X : Matrix (Fin T) (Fin C) ℝ) :
     Matrix (Fin (T + K - 1)) (Fin C) ℝ :=
   Matrix.of fun (j : Fin (T + K - 1)) (c : Fin C) ↦
-    X (circularIndex hT ((j.1 : ℤ) - (leftPadWidth K : ℤ))) c
+    X (circularIndex hT ((j.val : ℤ) - (leftPadWidth K : ℤ))) c
 
 lemma circularPad_def {T C : ℕ} (K : ℕ) (hT : 0 < T) (X : Matrix (Fin T) (Fin C) ℝ) :
     circularPad K hT X =
       Matrix.of fun (j : Fin (T + K - 1)) (c : Fin C) ↦
-        X (circularIndex hT ((j.1 : ℤ) - (leftPadWidth K : ℤ))) c := rfl
+        X (circularIndex hT ((j.val : ℤ) - (leftPadWidth K : ℤ))) c := rfl
 
 @[simp, grind =]
 lemma circularPad_apply {T C : ℕ} (K : ℕ) (hT : 0 < T) (X : Matrix (Fin T) (Fin C) ℝ)
     (j : Fin (T + K - 1)) (c : Fin C) :
-    circularPad K hT X j c = X (circularIndex hT ((j.1 : ℤ) - (leftPadWidth K : ℤ))) c := rfl
+    circularPad K hT X j c = X (circularIndex hT ((j.val : ℤ) - (leftPadWidth K : ℤ))) c := rfl
 
 /-- For kernel width `K = 1` and `T > 0`, circular padding is the identity on
 `Matrix (Fin T) (Fin C) ℝ`. -/
@@ -349,14 +355,14 @@ def circShiftEquiv (T δ : ℕ) : Fin T ≃ Fin T where
     rw [← Int.ofNat_inj, intCast_circularIndex, intCast_circularIndex, Int.emod_add_emod]
     have hmod : ((i : ℤ) - (δ : ℤ) + (δ : ℤ)) % (T : ℤ) = (i : ℤ) := by
       rw [sub_add_cancel]
-      exact Int.emod_eq_of_lt (Int.natCast_nonneg i.1) (Int.ofNat_lt.mpr i.2)
+      exact Int.emod_eq_of_lt (Int.natCast_nonneg i.val) (Int.ofNat_lt.mpr i.isLt)
     exact hmod
   right_inv i := by
     ext
     rw [← Int.ofNat_inj, intCast_circularIndex, intCast_circularIndex, Int.emod_sub_emod]
     have hmod : ((i : ℤ) + (δ : ℤ) - (δ : ℤ)) % (T : ℤ) = (i : ℤ) := by
       rw [add_sub_cancel_right]
-      exact Int.emod_eq_of_lt (Int.natCast_nonneg i.1) (Int.ofNat_lt.mpr i.2)
+      exact Int.emod_eq_of_lt (Int.natCast_nonneg i.val) (Int.ofNat_lt.mpr i.isLt)
     exact hmod
 
 @[simp, grind =]
@@ -409,13 +415,13 @@ def conv1DRaw {K C N_f : ℕ} (T S : ℕ) (hT : 0 < T) (hK : 0 < K) (hS : 0 < S)
     Matrix (Fin (convOutLen T S)) (Fin N_f) ℝ :=
   Matrix.of fun i n ↦
     (∑ k : Fin K, ∑ c : Fin C,
-      W.weight n k c * Xpad ⟨i.1 * S + k.1, convWindow_lt hT hK hS i k⟩ c) + W.bias n
+      W.weight n k c * Xpad ⟨i.val * S + k.val, convWindow_lt hT hK hS i k⟩ c) + W.bias n
 
 lemma conv1DRaw_def {K C N_f : ℕ} (T S : ℕ) (hT : 0 < T) (hK : 0 < K) (hS : 0 < S)
     (W : ConvKernel N_f K C) (Xpad : Matrix (Fin (T + K - 1)) (Fin C) ℝ) :
     conv1DRaw T S hT hK hS W Xpad = Matrix.of fun i n ↦
       (∑ k : Fin K, ∑ c : Fin C,
-        W.weight n k c * Xpad ⟨i.1 * S + k.1, convWindow_lt hT hK hS i k⟩ c) +
+        W.weight n k c * Xpad ⟨i.val * S + k.val, convWindow_lt hT hK hS i k⟩ c) +
       W.bias n := rfl
 
 @[simp, grind =]
@@ -424,7 +430,7 @@ lemma conv1DRaw_apply {K C N_f : ℕ} (T S : ℕ) (hT : 0 < T) (hK : 0 < K) (hS 
     (i : Fin (convOutLen T S)) (n : Fin N_f) :
     conv1DRaw T S hT hK hS W Xpad i n =
       (∑ k : Fin K, ∑ c : Fin C,
-        W.weight n k c * Xpad ⟨i.1 * S + k.1, convWindow_lt hT hK hS i k⟩ c) + W.bias n := rfl
+        W.weight n k c * Xpad ⟨i.val * S + k.val, convWindow_lt hT hK hS i k⟩ c) + W.bias n := rfl
 
 /-- Raw strided 1D convolution `conv1DRaw` is `C^k` smooth for every order `k`. -/
 theorem contDiff_conv1DRaw {K C N_f : ℕ} (T S : ℕ) (hT : 0 < T) (hK : 0 < K) (hS : 0 < S)
@@ -433,7 +439,7 @@ theorem contDiff_conv1DRaw {K C N_f : ℕ} (T S : ℕ) (hT : 0 < T) (hK : 0 < K)
   refine contDiff_matrix fun i n ↦ ?_
   change ContDiff ℝ k fun Xpad : Matrix (Fin (T + K - 1)) (Fin C) ℝ ↦
     (∑ j : Fin K, ∑ c : Fin C,
-      W.weight n j c * Xpad ⟨i.1 * S + j.1, convWindow_lt hT hK hS i j⟩ c) + W.bias n
+      W.weight n j c * Xpad ⟨i.val * S + j.val, convWindow_lt hT hK hS i j⟩ c) + W.bias n
   exact (ContDiff.sum fun j _ ↦ ContDiff.sum fun c _ ↦
     contDiff_const.mul (contDiff_matrix_apply _ c)).add contDiff_const
 
@@ -513,28 +519,28 @@ theorem circularConv1D_circShiftSeq {T K C N_f : ℕ} (hT : 0 < T) (hK : 0 < K)
   congr 1
   have hsum : (∑ k : Fin K, ∑ c : Fin C,
       W.weight n k c * X (circularIndex
-        (circularIndex hT ((i.1 + k.1 : ℕ) - (leftPadWidth K : ℤ))).pos
-        ((circularIndex hT ((i.1 + k.1 : ℕ) - (leftPadWidth K : ℤ)) : ℤ) - (δ : ℤ))) c) =
+        (circularIndex hT ((i.val + k.val : ℕ) - (leftPadWidth K : ℤ))).pos
+        ((circularIndex hT ((i.val + k.val : ℕ) - (leftPadWidth K : ℤ)) : ℤ) - (δ : ℤ))) c) =
       ∑ k : Fin K, ∑ c : Fin C, W.weight n k c *
         X (circularIndex hT
-          (((circularIndex i.pos ((i : ℤ) - (δ : ℤ)) : ℕ) + k.1 : ℕ) -
+          (((circularIndex i.pos ((i : ℤ) - (δ : ℤ)) : ℕ) + k.val : ℕ) -
             (leftPadWidth K : ℤ))) c := by
     refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun c _ ↦ ?_
     congr 2
     ext
     rw [← Int.ofNat_inj, intCast_circularIndex, intCast_circularIndex, intCast_circularIndex]
     have hcard : ((convOutLen T 1 : ℕ) : ℤ) = (T : ℤ) := by rw [convOutLen_one]
-    have h1 : (((circularIndex i.pos ((i : ℤ) - (δ : ℤ)) : ℕ) + k.1 : ℕ) : ℤ) -
+    have h1 : (((circularIndex i.pos ((i : ℤ) - (δ : ℤ)) : ℕ) + k.val : ℕ) : ℤ) -
         (leftPadWidth K : ℤ) =
-        (((i : ℤ) - (δ : ℤ)) % (T : ℤ)) + (k.1 : ℤ) - (leftPadWidth K : ℤ) := by
+        (((i : ℤ) - (δ : ℤ)) % (T : ℤ)) + (k.val : ℤ) - (leftPadWidth K : ℤ) := by
       push_cast
       rw [intCast_circularIndex, hcard]
     rw [h1]
-    have hleft : (((i : ℤ) + (k.1 : ℤ) - (leftPadWidth K : ℤ)) % (T : ℤ) - (δ : ℤ)) % (T : ℤ) =
-        ((i : ℤ) + (k.1 : ℤ) - (leftPadWidth K : ℤ) - (δ : ℤ)) % (T : ℤ) :=
+    have hleft : (((i : ℤ) + (k.val : ℤ) - (leftPadWidth K : ℤ)) % (T : ℤ) - (δ : ℤ)) % (T : ℤ) =
+        ((i : ℤ) + (k.val : ℤ) - (leftPadWidth K : ℤ) - (δ : ℤ)) % (T : ℤ) :=
       Int.emod_sub_emod _ _ _
-    have hright : (((i : ℤ) - (δ : ℤ)) % (T : ℤ) + (k.1 : ℤ) - (leftPadWidth K : ℤ)) % (T : ℤ) =
-        ((i : ℤ) - (δ : ℤ) + (k.1 : ℤ) - (leftPadWidth K : ℤ)) % (T : ℤ) := by
+    have hright : (((i : ℤ) - (δ : ℤ)) % (T : ℤ) + (k.val : ℤ) - (leftPadWidth K : ℤ)) % (T : ℤ) =
+        ((i : ℤ) - (δ : ℤ) + (k.val : ℤ) - (leftPadWidth K : ℤ)) % (T : ℤ) := by
       rw [add_sub_assoc, Int.emod_add_emod, ← add_sub_assoc]
     push_cast
     rw [hleft, hright]

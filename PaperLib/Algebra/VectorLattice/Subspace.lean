@@ -40,6 +40,11 @@ Birkhoff/Jameson `⋁⋀` and `⋀⋁` normal forms and cofinality for `RieszSub
   `VectorLattice.principalOrderIdeal_le_sup_left`,
   `VectorLattice.principalOrderIdeal_le_sup_right`,
   `VectorLattice.bot_lt_principalOrderIdeal_fst_lt_top`
+
+## References
+
+* Anthony W. Wickstead, *Tensor Products of Archimedean Riesz Spaces: a Representational
+  Approach*, arXiv:2402.04934 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -316,7 +321,7 @@ instance instModuleRealCoe (S : RieszSubspace E) : Module ℝ S :=
 
 /-- Binary join on a Riesz subspace `S`, inherited from `E`. -/
 instance instMaxCoe (S : RieszSubspace E) : Max S where
-  max x y := ⟨(x : E) ⊔ (y : E), S.sup_mem x.2 y.2⟩
+  max x y := ⟨(x : E) ⊔ (y : E), S.sup_mem x.property y.property⟩
 
 /-- Coercion of `x ⊔ y : S` to `E` is `(x : E) ⊔ (y : E)`. -/
 @[simp, grind =] lemma coe_sup {S : RieszSubspace E} (x y : S) :
@@ -328,7 +333,7 @@ instance instMaxCoe (S : RieszSubspace E) : Max S where
 
 /-- Binary meet on a Riesz subspace `S` (under `[IsOrderedAddMonoid E]`), inherited from `E`. -/
 instance instMinCoe [IsOrderedAddMonoid E] (S : RieszSubspace E) : Min S where
-  min x y := ⟨(x : E) ⊓ (y : E), S.inf_mem x.2 y.2⟩
+  min x y := ⟨(x : E) ⊓ (y : E), S.inf_mem x.property y.property⟩
 
 /-- Coercion of `x ⊓ y : S` to `E` is `(x : E) ⊓ (y : E)`. -/
 @[simp, grind =] lemma coe_inf_val [IsOrderedAddMonoid E] {S : RieszSubspace E} (x y : S) :
@@ -795,7 +800,7 @@ subspace `principalOrderIdeal u`. -/
 theorem isStrongOrderUnit_principalOrderIdeal {u : E} (hu : 0 ≤ u) :
     Order.IsStrongOrderUnit (⟨u, mem_principalOrderIdeal_self u⟩ : principalOrderIdeal u) := by
   refine ⟨Subtype.coe_le_coe.mp hu, fun x ↦ ?_⟩
-  obtain ⟨c, hc, hxc⟩ := (mem_principalOrderIdeal_iff_of_nonneg hu).mp x.2
+  obtain ⟨c, hc, hxc⟩ := (mem_principalOrderIdeal_iff_of_nonneg hu).mp x.property
   obtain ⟨n, hn⟩ := exists_nat_ge c
   refine ⟨n, Subtype.coe_le_coe.mp ?_⟩
   change |(x : E)| ≤ n • u

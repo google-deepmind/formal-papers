@@ -38,6 +38,11 @@ standard Lean axioms). It also establishes the Garside conjugation-swap obstruct
   `pureArtinRep n`, injectivity of prefix strand inclusions, coherent combing bi-positive cones
   and bi-orderability of `pureSubgroup n` for every `n : ℕ`, and the sharp $n \le 2$
   bi-orderability characterization for `BraidGroup n`.
+
+## References
+
+* R. M. de A. Cruz, *Intermediate subgroups of braid groups are not bi-orderable*,
+  arXiv:2510.24947 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -488,11 +493,11 @@ theorem map_mem_magnusShortlexCone_of_conj_of {n : ℕ}
     simp [FreeMonoid.ext_iff]
   let Φ := substWordSeries δ hδ0
   let ΦUnit : MagnusUnitGroup (Fin n) →* MagnusUnitGroup (Fin n) :=
-    { toFun u := ⟨Units.map Φ.toMonoidHom u.1,
+    { toFun u := ⟨Units.map Φ.toMonoidHom u.val,
         mem_magnusUnitSubgroup_iff.mpr <| by
           simp [constantCoeff_substWordSeries, Φ]⟩
       map_one' := Subtype.ext (_root_.map_one _)
-      map_mul' u v := Subtype.ext (_root_.map_mul _ u.1 v.1) }
+      map_mul' u v := Subtype.ext (_root_.map_mul _ u.val v.val) }
   have hhom : (FreeGroup.magnusHom ℤ).comp φ = ΦUnit.comp (FreeGroup.magnusHom ℤ) := by
     refine FreeGroup.ext_hom _ _ fun k ↦ Subtype.ext (Units.ext ?_)
     change magnusSeries (φ (FreeGroup.of k)) = Φ (magnusSeries (FreeGroup.of k))
@@ -678,8 +683,8 @@ section FinitePureBraidBiOrderability
 theorem exists_conj_pureArtinRep_of (n : ℕ) (p : pureSubgroup n) (k : Fin n) :
     ∃ w : FreeGroup (Fin n),
       pureArtinRep n p (FreeGroup.of k) = w * FreeGroup.of k * w⁻¹ := by
-  obtain ⟨w, hw⟩ := exists_conj_artinRep_of n p.1 k
-  have hp : permHom n p.1 = 1 := mem_pureSubgroup.mp p.2
+  obtain ⟨w, hw⟩ := exists_conj_artinRep_of n p.val k
+  have hp : permHom n p.val = 1 := mem_pureSubgroup.mp p.property
   refine ⟨w, ?_⟩
   simpa [pureArtinRep_apply, hp] using hw
 
@@ -723,18 +728,19 @@ theorem exponentSum_prefixIncl {m n : ℕ} (h : m ≤ n) (b : BraidGroup m) :
 /-- Uniform strand inclusion restricted to pure braid subgroups
 `pureSubgroup n →* pureSubgroup (n + 1)`. -/
 def pureCastSuccHom (n : ℕ) : pureSubgroup n →* pureSubgroup (n + 1) where
-  toFun p := ⟨castSuccHom n p.1, (mem_pureSubgroup_castSuccHom_iff p.1).mpr p.2⟩
+  toFun p := ⟨castSuccHom n p.val, (mem_pureSubgroup_castSuccHom_iff p.val).mpr p.property⟩
   map_one' := Subtype.ext (map_one _)
-  map_mul' p q := Subtype.ext (map_mul _ p.1 q.1)
+  map_mul' p q := Subtype.ext (map_mul _ p.val q.val)
 
 /-- Definitional formula for `TauCeti.BraidGroup.pureCastSuccHom`. -/
 theorem pureCastSuccHom_def (n : ℕ) (p : pureSubgroup n) :
-    pureCastSuccHom n p = ⟨castSuccHom n p.1, (mem_pureSubgroup_castSuccHom_iff p.1).mpr p.2⟩ :=
+    pureCastSuccHom n p =
+        ⟨castSuccHom n p.val, (mem_pureSubgroup_castSuccHom_iff p.val).mpr p.property⟩ :=
   (rfl)
 
 /-- Coercing `pureCastSuccHom n p` to `BraidGroup (n + 1)` applies `castSuccHom n` to `p.1`. -/
 @[simp, grind =] theorem coe_pureCastSuccHom_apply {n : ℕ} (p : pureSubgroup n) :
-    (pureCastSuccHom n p : BraidGroup (n + 1)) = castSuccHom n p.1 := (rfl)
+    (pureCastSuccHom n p : BraidGroup (n + 1)) = castSuccHom n p.val := (rfl)
 
 /-- `pureCastSuccHom n` is injective for every `n : ℕ`. -/
 theorem pureCastSuccHom_injective (n : ℕ) : Function.Injective (pureCastSuccHom n) :=
@@ -753,26 +759,27 @@ theorem pureCastSuccHom_injective (n : ℕ) : Function.Injective (pureCastSuccHo
 /-- Prefix strand inclusion restricted to pure braid subgroups
 `pureSubgroup m →* pureSubgroup n` (`m ≤ n`). -/
 def purePrefixIncl (m n : ℕ) (h : m ≤ n) : pureSubgroup m →* pureSubgroup n where
-  toFun p := ⟨prefixIncl m n h p.1, prefixIncl_mem_pureSubgroup h p.2⟩
+  toFun p := ⟨prefixIncl m n h p.val, prefixIncl_mem_pureSubgroup h p.property⟩
   map_one' := Subtype.ext (map_one _)
-  map_mul' p q := Subtype.ext (map_mul _ p.1 q.1)
+  map_mul' p q := Subtype.ext (map_mul _ p.val q.val)
 
 /-- Definitional formula for `TauCeti.BraidGroup.purePrefixIncl`. -/
 theorem purePrefixIncl_def (m n : ℕ) (h : m ≤ n) (p : pureSubgroup m) :
-    purePrefixIncl m n h p = ⟨prefixIncl m n h p.1, prefixIncl_mem_pureSubgroup h p.2⟩ := (rfl)
+    purePrefixIncl m n h p =
+        ⟨prefixIncl m n h p.val, prefixIncl_mem_pureSubgroup h p.property⟩ := (rfl)
 
 /-- Coercing `purePrefixIncl m n h p` to `BraidGroup n` applies `prefixIncl m n h` to `p.1`. -/
 @[simp, grind =] theorem coe_purePrefixIncl_apply {m n : ℕ} (h : m ≤ n) (p : pureSubgroup m) :
-    (purePrefixIncl m n h p : BraidGroup n) = prefixIncl m n h p.1 := (rfl)
+    (purePrefixIncl m n h p : BraidGroup n) = prefixIncl m n h p.val := (rfl)
 
 /-- `purePrefixIncl n n le_rfl` is the identity on `pureSubgroup n`. -/
 @[simp, grind =] theorem purePrefixIncl_refl (n : ℕ) (p : pureSubgroup n) :
-    purePrefixIncl n n le_rfl p = p := Subtype.ext (prefixIncl_refl n p.1)
+    purePrefixIncl n n le_rfl p = p := Subtype.ext (prefixIncl_refl n p.val)
 
 /-- `purePrefixIncl` composes transitively across `l ≤ m ≤ n`. -/
 theorem purePrefixIncl_trans {l m n : ℕ} (hlm : l ≤ m) (hmn : m ≤ n) (p : pureSubgroup l) :
     purePrefixIncl m n hmn (purePrefixIncl l m hlm p) = purePrefixIncl l n (hlm.trans hmn) p :=
-  Subtype.ext (prefixIncl_trans hlm hmn p.1)
+  Subtype.ext (prefixIncl_trans hlm hmn p.val)
 
 /-- On consecutive strand counts, `purePrefixIncl m (m + 1)` coincides with `pureCastSuccHom m`.
 -/

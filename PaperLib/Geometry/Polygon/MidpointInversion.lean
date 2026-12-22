@@ -33,6 +33,11 @@ signed-area invariance.
   `Polygon.shoelace_eq_of_midpointPolygon_eq`, `Polygon.signedArea_eq_of_midpointPolygon_eq`.
 * **Witnesses**: `Polygon.rightTrianglePolygon`, `Polygon.unitSquareOutscribed₁`,
   `Polygon.unitSquareOutscribed₂`, `Polygon.unitTrapezoidPolygon`.
+
+## References
+
+* Maxim Arnold, Lael Costa, Serge Tabachnikov, *A family of maps and a vector field on plane
+  polygons*, arXiv:2402.15848 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -776,20 +781,20 @@ def outscribedFiberEquiv (hn : Even n) [NeZero n] {poly : Polygon P n}
     P ≃ {S : Polygon P n // S.midpointPolygon R = poly} where
   toFun s₀ :=
     ⟨poly.outscribedPolygonFrom R s₀, poly.midpointPolygon_outscribedPolygonFrom hn hsum s₀⟩
-  invFun S := S.1 0; left_inv s₀ := poly.outscribedPolygonFrom_zero s₀
+  invFun S := S.val 0; left_inv s₀ := poly.outscribedPolygonFrom_zero s₀
   right_inv S := Subtype.ext <|
-    ((poly.existsUnique_midpointPolygon_eq_and_apply_zero (R := R) hn hsum (S.1 0)).unique
-      ⟨poly.midpointPolygon_outscribedPolygonFrom hn hsum (S.1 0),
-        poly.outscribedPolygonFrom_zero (S.1 0)⟩ ⟨S.2, rfl⟩)
+    ((poly.existsUnique_midpointPolygon_eq_and_apply_zero (R := R) hn hsum (S.val 0)).unique
+      ⟨poly.midpointPolygon_outscribedPolygonFrom hn hsum (S.val 0),
+        poly.outscribedPolygonFrom_zero (S.val 0)⟩ ⟨S.property, rfl⟩)
 
 @[simp, grind =] theorem outscribedFiberEquiv_apply (hn : Even n) [NeZero n]
     {poly : Polygon P n} (hsum : poly.alternatingVertexSum = 0) (s₀ : P) :
-    (poly.outscribedFiberEquiv R hn hsum s₀).1 = poly.outscribedPolygonFrom R s₀ := by rfl
+    (poly.outscribedFiberEquiv R hn hsum s₀).val = poly.outscribedPolygonFrom R s₀ := by rfl
 
 @[simp, grind =] theorem outscribedFiberEquiv_symm_apply (hn : Even n) [NeZero n]
     {poly : Polygon P n} (hsum : poly.alternatingVertexSum = 0)
     (S : {S : Polygon P n // S.midpointPolygon R = poly}) :
-    (poly.outscribedFiberEquiv R hn hsum).symm S = S.1 0 := by rfl
+    (poly.outscribedFiberEquiv R hn hsum).symm S = S.val 0 := by rfl
 
 end EvenMidpointInversion
 

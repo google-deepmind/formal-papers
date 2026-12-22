@@ -38,6 +38,12 @@ programs over an arbitrary measurable decision space `X` and probability uncerta
   `PaperLib.Optimization.leaveOneOutSupport`, `PaperLib.Optimization.leaveOneOutSupport_comp_perm`.
 - `PaperLib.Optimization.campiGaratti_exact_beta_of_full_support`,
   `PaperLib.Optimization.campiGaratti_prob_violation_gt_eq_of_full_support`.
+
+## References
+
+* Qian Zhang, Apurv Shukla, Le Xie, *Efficient Scenario Generation for Chance-constrained
+  Economic Dispatch Considering Ambient Wind Conditions*, arXiv:2311.02250 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,7 +188,7 @@ private lemma exists_perm_removeCoord_comp {M : ℕ} (σ : Equiv.Perm (Fin M)) (
       rw [← range_removeCoordIndex i] at hne; obtain ⟨j, hj⟩ := hne
       exact ⟨j, by simpa [f₁] using congrArg σ hj⟩
   let eqRange : Set.range f₁ ≃ Set.range f₂ :=
-    { toFun := fun x ↦ ⟨x.1, hr ▸ x.2⟩, invFun := fun x ↦ ⟨x.1, hr.symm ▸ x.2⟩,
+    { toFun := fun x ↦ ⟨x.val, hr ▸ x.property⟩, invFun := fun x ↦ ⟨x.val, hr.symm ▸ x.property⟩,
       left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ Subtype.ext rfl }
   refine ⟨((Equiv.ofInjective f₁ (σ.injective.comp (removeCoordIndex_injective i))).trans
     eqRange).trans (Equiv.ofInjective f₂ (removeCoordIndex_injective (σ i))).symm, fun j ↦
@@ -296,20 +302,20 @@ private lemma measurePreserving_comp_injective {Ξ : Type*} [MeasurableSpace Ξ]
     rw [Finset.card_sdiff_of_subset (Finset.subset_univ I), Finset.card_univ,
       Fintype.card_fin, hI]
   let σFun : Fin M → Fin M := fun m ↦
-    if hm : m.1 < k then f ⟨m.1, hm⟩ else Ic.orderEmbOfFin hIc ⟨m.1 - k, by omega⟩
+    if hm : m.val < k then f ⟨m.val, hm⟩ else Ic.orderEmbOfFin hIc ⟨m.val - k, by omega⟩
   have hσInj : Function.Injective σFun := fun a b hab ↦ by
     dsimp only [σFun] at hab; split_ifs at hab with ha hb hb
     · ext; simpa using congrArg Fin.val (hf hab)
-    · exfalso; have h1 : f ⟨a.1, ha⟩ ∈ I := Finset.mem_image_of_mem f (Finset.mem_univ _)
+    · exfalso; have h1 : f ⟨a.val, ha⟩ ∈ I := Finset.mem_image_of_mem f (Finset.mem_univ _)
       rw [hab] at h1; exact (Finset.mem_sdiff.mp (Finset.orderEmbOfFin_mem Ic hIc _)).2 h1
-    · exfalso; have h2 : f ⟨b.1, hb⟩ ∈ I := Finset.mem_image_of_mem f (Finset.mem_univ _)
+    · exfalso; have h2 : f ⟨b.val, hb⟩ ∈ I := Finset.mem_image_of_mem f (Finset.mem_univ _)
       rw [← hab] at h2; exact (Finset.mem_sdiff.mp (Finset.orderEmbOfFin_mem Ic hIc _)).2 h2
-    · have hval : a.1 - k = b.1 - k := congrArg Fin.val ((Ic.orderEmbOfFin hIc).injective hab)
+    · have hval : a.val - k = b.val - k := congrArg Fin.val ((Ic.orderEmbOfFin hIc).injective hab)
       have _ha' := Nat.le_of_not_lt ha; have _hb' := Nat.le_of_not_lt hb; ext; omega
   let σ := Equiv.ofBijective σFun ((Fintype.bijective_iff_injective_and_card _).mpr ⟨hσInj, rfl⟩)
   rw [show (fun ω : Fin M → Ξ ↦ ω ∘ f) =
       (fun η : Fin M → Ξ ↦ fun j : Fin k ↦ η (Fin.castLE hk j)) ∘ (fun ω ↦ ω ∘ σ) by
-    funext ω j; dsimp [σ, σFun]; simp [j.2]]
+    funext ω j; dsimp [σ, σFun]; simp [j.isLt]]
   exact (measurePreserving_castLE hk).comp (measurePreserving_perm σ)
 
 private lemma measurePreserving_removeCoord {Ξ : Type*} [MeasurableSpace Ξ] {P : Measure Ξ}
@@ -536,12 +542,12 @@ private lemma prob_leaveOneOutSupport_subset_prefix {X Ξ : Type*} [MeasurableSp
       let σ : Equiv.Perm (Fin M) := Equiv.extendSubtype eJ
       have hσ_mem : ∀ i : Fin M, σ i ∈ J₁ ↔ i ∈ J₂ := fun i ↦ by
         refine ⟨fun hσi ↦ ?_, fun hi ↦ ?_⟩
-        · have hi₀ := (eJ.symm ⟨σ i, hσi⟩).2
-          have hσ_eq : σ (eJ.symm ⟨σ i, hσi⟩).1 = σ i := by
+        · have hi₀ := (eJ.symm ⟨σ i, hσi⟩).property
+          have hσ_eq : σ (eJ.symm ⟨σ i, hσi⟩).val = σ i := by
             rw [Equiv.extendSubtype_apply_of_mem eJ _ hi₀]
             exact congrArg Subtype.val (eJ.apply_symm_apply ⟨σ i, hσi⟩)
           exact σ.injective hσ_eq ▸ hi₀
-        · rw [Equiv.extendSubtype_apply_of_mem eJ i hi]; exact (eJ ⟨i, hi⟩).2
+        · rw [Equiv.extendSubtype_apply_of_mem eJ i hi]; exact (eJ ⟨i, hi⟩).property
       have hpre : {ω : Fin M → Ξ | leaveOneOutSupport sol M ω = J₁} =
           (fun ω ↦ ω ∘ σ) ⁻¹' {ω : Fin M → Ξ | leaveOneOutSupport sol M ω = J₂} := by
         ext ω; simp only [mem_ofPred_eq, mem_preimage, Finset.ext_iff,

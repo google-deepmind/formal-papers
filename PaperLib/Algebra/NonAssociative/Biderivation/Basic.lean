@@ -72,6 +72,8 @@ algebras, building on `NonAssocRing.commCenter`, `NonAssocRing.IsCentroidMap`, a
   2007, DOI: 10.1007/978-3-7643-7796-0.
 - M. Brešar, *Introduction to Noncommutative Algebra*, Springer, Cham, 2014,
   DOI: 10.1007/978-3-319-08693-4.
+* Hassan Oubba, *Local, 2-local derivations and biderivations on 3-parameter generalized
+  quaternion*, arXiv:2511.18026 (2025) (source licensed under CC0 1.0).
 
 ## Tags
 

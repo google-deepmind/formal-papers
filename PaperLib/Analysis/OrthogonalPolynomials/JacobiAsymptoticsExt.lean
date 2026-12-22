@@ -46,11 +46,16 @@ outer factor, two-sided exterior bounds, and a maximum-modulus upper bound on $[
 
 * Following G. Szegő, *Orthogonal Polynomials*, 4th ed.,
   AMS Colloquium Publications 23 (1975), Ch. VIII (§8.21), and Darboux's method:
-  - `\label{def:op-jacobi-outer-factor}`, `\label{prop:op-jacobi-outer-factor}`:
+  -:
     `Polynomial.jacobiOuterFactor` and its nonvanishing, holomorphicity, and limit at $+\infty$.
-  - `\label{thm:op-monic-jacobi-outer-asymptotic}`, `\label{cor:op-monic-jacobi-icc-le}`,
-    `\label{thm:op-jacobi-outer-asymptotic}`, `\label{prop:op-jacobi-asymptotic-witnesses}`:
+  -
+:
     exterior asymptotics with $O(n^{-1})$ rates, bound on $[-1, 1]$, and Chebyshev witnesses.
+
+## References
+
+* Roberto S. Costas-Santos, *On Polar Jacobi Polynomials*, arXiv:2409.04502 (2024) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -1033,8 +1038,8 @@ private lemma exists_norm_ring_choose_div_central_binom_sub_le (s : ℂ) :
   have hG2n_ne : Complex.Gamma (((2 * n : ℕ) : ℂ) + 1) ≠ 0 := by
     rw [Complex.Gamma_nat_eq_factorial]; exact Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (2 * n))
   have hcpow : ((2 * n : ℕ) : ℂ) ^ s = (2 : ℂ) ^ s * (n : ℂ) ^ s := by
-    rw [show ((2 * n : ℕ) : ℂ) = ((2 : ℝ) : ℂ) * ((n : ℝ) : ℂ) by push_cast; ring,
-      Complex.mul_cpow_ofReal_nonneg (by norm_num) (Nat.cast_nonneg n)]; norm_cast
+    rw [show ((2 * n : ℕ) : ℂ) = ((2 : ℝ) : ℂ) * (n : ℂ) by push_cast; ring,
+      Complex.ofReal_mul_cpow (by norm_num)]; norm_cast
   have hfac0 : (n.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
   have hns0 : (n : ℂ) ^ s ≠ 0 := Complex.cpow_ne_zero_iff.mpr (Or.inl hn0)
   have h2s0 : (2 : ℂ) ^ s ≠ 0 := Complex.cpow_ne_zero_iff.mpr (Or.inl two_ne_zero)

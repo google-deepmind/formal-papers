@@ -37,6 +37,12 @@ $r_k \ge r_* = 4036 / 10000$:
   `NumericalAnalysis.l21Caputo_inner_nonneg`, `NumericalAnalysis.sum_l21Caputo_mul_diff_nonneg`.
 - `NumericalAnalysis.l21Kernel_uniform_offdiag_lt_four_elevenths_diag`,
   `NumericalAnalysis.exists_l21Caputo_dissipation_strict`.
+
+## References
+
+* Bingyin Zhang, Hong Wang, Hongfei Fu, *High-order nonuniform time-stepping and MBP-preserving
+  linear schemes for the time-fractional Allen-Cahn equation*, arXiv:2508.19965 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

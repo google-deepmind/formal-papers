@@ -26,6 +26,11 @@ and compact uniform plaque contraction for two-sided expansive homeomorphisms.
   `Dynamics.IsTwoSidedExpansiveWith.localUnstableSet_subset_unstableSet`: unique local plaque
   intersection, finite-window separation, uniform plaque contraction, and inclusion of local
   plaques into global stable/unstable sets on compact spaces.
+
+## References
+
+* Mayara Antunes, Bernardo Carvalho, Margoth Tacuri, *Sensitivity, local stable/unstable sets
+  and shadowing*, arXiv:2012.08894 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Group.Subgroup.Finite
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.ZMod.QuotientRing
 import Mathlib.GroupTheory.FiniteAbelian.Basic
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.Nilpotent
 import Mathlib.Tactic.FinCases
 
@@ -56,6 +57,11 @@ subgroup product pigeonhole dichotomy for CLT groups:
   `Group.IsCLT`, `AddGroup.IsCLT`, `Group.isCLT_def`, `AddGroup.isCLT_def`,
   `CommGroup.isCLT`, `AddCommGroup.isCLT`, `Group.IsCLT.exists_subgroup_card_eq_div`,
   `Subgroup.IsComplement'.card_eq_div_and_inf_eq_bot`, `alternatingGroup.not_isCLT_fin_four`.
+
+## References
+
+* Ashwin Nayak, *Deterministic Algorithms for the Hidden Subgroup Problem*, arXiv:2104.14436
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -293,39 +299,39 @@ theorem exists_isGeneratingPair_zmod_prime_pow_prod {p k l : ℕ}
 
 private abbrev PrimePowSpec := {x : ℕ × ℕ // 1 ≤ x.1}
 
-private instance (x : PrimePowSpec) : NeZero (x.1.1 ^ x.1.2) :=
-  ⟨Nat.ne_of_gt (Nat.pow_pos x.2)⟩
+private instance (x : PrimePowSpec) : NeZero (x.val.1 ^ x.val.2) :=
+  ⟨Nat.ne_of_gt (Nat.pow_pos x.property)⟩
 
 private def AbelianProd : List PrimePowSpec → Type
   | [] => PUnit
-  | x :: rest => ZMod (x.1.1 ^ x.1.2) × AbelianProd rest
+  | x :: rest => ZMod (x.val.1 ^ x.val.2) × AbelianProd rest
 
 private instance instAddCommGroupAbelianProd : ∀ L : List PrimePowSpec, AddCommGroup (AbelianProd L)
   | [] => inferInstanceAs (AddCommGroup PUnit)
-  | x :: rest => @Prod.instAddCommGroup (ZMod (x.1.1 ^ x.1.2)) (AbelianProd rest) inferInstance
+  | x :: rest => @Prod.instAddCommGroup (ZMod (x.val.1 ^ x.val.2)) (AbelianProd rest) inferInstance
       (instAddCommGroupAbelianProd rest)
 
 private instance instFintypeAbelianProd : ∀ L : List PrimePowSpec, Fintype (AbelianProd L)
   | [] => inferInstanceAs (Fintype PUnit)
-  | x :: rest => @instFintypeProd (ZMod (x.1.1 ^ x.1.2)) (AbelianProd rest) inferInstance
+  | x :: rest => @instFintypeProd (ZMod (x.val.1 ^ x.val.2)) (AbelianProd rest) inferInstance
       (instFintypeAbelianProd rest)
 
 private lemma card_abelianProd :
     ∀ L : List PrimePowSpec,
-      Fintype.card (AbelianProd L) = (L.map fun y : PrimePowSpec ↦ y.1.1 ^ y.1.2).prod
+      Fintype.card (AbelianProd L) = (L.map fun y : PrimePowSpec ↦ y.val.1 ^ y.val.2).prod
   | [] => Fintype.card_punit
   | x :: rest => by simp [AbelianProd, Fintype.card_prod, ZMod.card, card_abelianProd rest]
 
 private lemma nat_coprime_pow_list_prod (p e : ℕ) (hp : p.Prime) :
-    ∀ rest : List PrimePowSpec, p ∉ rest.map (fun y ↦ y.1.1) →
-      (∀ y ∈ rest, y.1.1.Prime ∧ 1 ≤ y.1.2) →
-      Nat.Coprime (p ^ e) (rest.map fun y : PrimePowSpec ↦ y.1.1 ^ y.1.2).prod
+    ∀ rest : List PrimePowSpec, p ∉ rest.map (fun y ↦ y.val.1) →
+      (∀ y ∈ rest, y.val.1.Prime ∧ 1 ≤ y.val.2) →
+      Nat.Coprime (p ^ e) (rest.map fun y : PrimePowSpec ↦ y.val.1 ^ y.val.2).prod
   | [], _, _ => by simp
   | y :: tl, hnot, hrest => by
     rw [List.map_cons, List.mem_cons, not_or] at hnot
     have hy := hrest y List.mem_cons_self
     rw [List.map_cons, List.prod_cons]
-    exact (((Nat.coprime_primes hp hy.1).mpr hnot.1).pow e y.1.2).mul_right
+    exact (((Nat.coprime_primes hp hy.1).mpr hnot.1).pow e y.val.2).mul_right
       (nat_coprime_pow_list_prod p e hp tl hnot.2 (fun z hz ↦ hrest z (List.mem_cons_of_mem _ hz)))
 
 private noncomputable def zmodMulEquivOfCoprime {a b : ℕ}
@@ -340,8 +346,8 @@ private noncomputable def zmodMulEquivOfCoprime {a b : ℕ}
     right_inv := fun ⟨_, _⟩ ↦ rfl, map_add' := fun _ _ ↦ rfl })
 
 private lemma exists_zmod_equiv_abelianProd_of_nodup :
-    ∀ L : List PrimePowSpec, (L.map fun x ↦ x.1.1).Nodup →
-      (∀ x ∈ L, x.1.1.Prime ∧ 1 ≤ x.1.2) →
+    ∀ L : List PrimePowSpec, (L.map fun x ↦ x.val.1).Nodup →
+      (∀ x ∈ L, x.val.1.Prime ∧ 1 ≤ x.val.2) →
       ∃ N : ℕ, 1 ≤ N ∧ Fintype.card (AbelianProd L) = N ∧
         Nonempty (ZMod N ≃+ AbelianProd L)
   | [], _, _ => ⟨1, le_rfl, card_abelianProd [], ⟨{
@@ -350,31 +356,31 @@ private lemma exists_zmod_equiv_abelianProd_of_nodup :
       map_add' := fun _ _ ↦ rfl }⟩⟩
   | x :: rest, hnodup, hL => by
     rw [List.map_cons, List.nodup_cons] at hnodup
-    have hrest : ∀ y ∈ rest, y.1.1.Prime ∧ 1 ≤ y.1.2 :=
+    have hrest : ∀ y ∈ rest, y.val.1.Prime ∧ 1 ≤ y.val.2 :=
       fun y hy ↦ hL y (List.mem_cons_of_mem _ hy)
     obtain ⟨N', hN', hcard', ⟨eRest⟩⟩ :=
       exists_zmod_equiv_abelianProd_of_nodup rest hnodup.2 hrest
-    have hx : x.1.1.Prime ∧ 1 ≤ x.1.2 := hL x List.mem_cons_self
-    have hcop : Nat.Coprime (x.1.1 ^ x.1.2) N' :=
+    have hx : x.val.1.Prime ∧ 1 ≤ x.val.2 := hL x List.mem_cons_self
+    have hcop : Nat.Coprime (x.val.1 ^ x.val.2) N' :=
       (hcard'.symm.trans (card_abelianProd rest)) ▸
-        nat_coprime_pow_list_prod x.1.1 x.1.2 hx.1 rest hnodup.1 hrest
+        nat_coprime_pow_list_prod x.val.1 x.val.2 hx.1 rest hnodup.1 hrest
     let : NeZero N' := ⟨by omega⟩
-    exact ⟨x.1.1 ^ x.1.2 * N', Nat.mul_pos (Nat.pow_pos hx.1.pos) hN',
+    exact ⟨x.val.1 ^ x.val.2 * N', Nat.mul_pos (Nat.pow_pos hx.1.pos) hN',
       by simp [AbelianProd, Fintype.card_prod, ZMod.card, hcard'],
       ⟨(zmodMulEquivOfCoprime hcop).trans ((AddEquiv.refl _).prodCongr eRest)⟩⟩
 
 private def abelianProdRemoveEquiv :
     ∀ (r₁ : List PrimePowSpec) (x : PrimePowSpec) (r₂ : List PrimePowSpec),
-      AbelianProd (r₁ ++ x :: r₂) ≃+ ZMod (x.1.1 ^ x.1.2) × AbelianProd (r₁ ++ r₂)
+      AbelianProd (r₁ ++ x :: r₂) ≃+ ZMod (x.val.1 ^ x.val.2) × AbelianProd (r₁ ++ r₂)
   | [], _, _ => AddEquiv.refl _
   | y :: r₁, x, r₂ =>
-    ((AddEquiv.refl (ZMod (y.1.1 ^ y.1.2))).prodCongr (abelianProdRemoveEquiv r₁ x r₂)).trans
+    ((AddEquiv.refl (ZMod (y.val.1 ^ y.val.2))).prodCongr (abelianProdRemoveEquiv r₁ x r₂)).trans
       (AddEquiv.prodAssoc.symm.trans
         (((AddEquiv.prodComm).prodCongr
           (AddEquiv.refl (AbelianProd (r₁ ++ r₂)))).trans AddEquiv.prodAssoc))
 
 private lemma exists_remove_two_same_fst :
-    ∀ (L : List PrimePowSpec), ¬ (L.map fun x ↦ x.1.1).Nodup →
+    ∀ (L : List PrimePowSpec), ¬ (L.map fun x ↦ x.val.1).Nodup →
       ∃ (p k l : ℕ) (hp : 1 ≤ p) (L₂ : List PrimePowSpec),
         (⟨(p, k), hp⟩ : PrimePowSpec) ∈ L ∧ (⟨(p, l), hp⟩ : PrimePowSpec) ∈ L ∧
         L₂.length + 2 = L.length ∧ (∀ x ∈ L₂, x ∈ L) ∧
@@ -382,7 +388,7 @@ private lemma exists_remove_two_same_fst :
   | [], h => absurd List.nodup_nil h
   | ⟨(p, k), hp⟩ :: tl, h => by
     rw [List.map_cons, List.nodup_cons, not_and] at h
-    by_cases hp_mem : p ∈ tl.map (fun x ↦ x.1.1)
+    by_cases hp_mem : p ∈ tl.map (fun x ↦ x.val.1)
     · obtain ⟨⟨⟨q, l⟩, _⟩, hmem, hqp⟩ := List.mem_map.mp hp_mem
       dsimp only at hqp; subst hqp
       obtain ⟨r₁, r₂, rfl⟩ := List.mem_iff_append.mp hmem
@@ -439,7 +445,7 @@ private lemma exists_isGeneratingPair_of_prod_equiv
     nlinarith [Real.sqrt_nonneg (Fintype.card G₂)]
 
 private lemma exists_isGeneratingPair_abelianProd :
-    ∀ (m : ℕ) (L : List PrimePowSpec), L.length ≤ m → (∀ x ∈ L, x.1.1.Prime ∧ 1 ≤ x.1.2) →
+    ∀ (m : ℕ) (L : List PrimePowSpec), L.length ≤ m → (∀ x ∈ L, x.val.1.Prime ∧ 1 ≤ x.val.2) →
       ∃ S₁ S₂ : Finset (AbelianProd L), IsGeneratingPair S₁ S₂ ∧
         (S₁.card : ℝ) ≤ 2 * Real.sqrt (Fintype.card (AbelianProd L)) ∧
         (S₂.card : ℝ) ≤ 2 * Real.sqrt (Fintype.card (AbelianProd L))
@@ -449,7 +455,7 @@ private lemma exists_isGeneratingPair_abelianProd :
       · change ((1 : ℕ) : ℝ) ≤ 2 * Real.sqrt ((1 : ℕ) : ℝ); norm_num
   | 0, _ :: _, hlen, _ => absurd hlen (by simp)
   | m + 1, hd :: tl, hlen, hL => by
-    by_cases heven : ∃ x ∈ hd :: tl, Even x.1.2
+    by_cases heven : ∃ x ∈ hd :: tl, Even x.val.2
     · obtain ⟨⟨⟨p, e⟩, hp1⟩, hmem, ⟨s, rfl⟩⟩ := heven
       obtain ⟨hp, _⟩ := hL ⟨(p, s + s), hp1⟩ hmem
       let x : PrimePowSpec := ⟨(p, s + s), hp1⟩
@@ -458,7 +464,7 @@ private lemma exists_isGeneratingPair_abelianProd :
       have hlen' : (r₁ ++ r₂).length ≤ m := by
         have h1 : (r₁ ++ x :: r₂).length = (r₁ ++ r₂).length + 1 := by simp; omega
         rw [← hLeq] at h1; omega
-      have hL' : ∀ y ∈ r₁ ++ r₂, y.1.1.Prime ∧ 1 ≤ y.1.2 := fun y hy ↦ by
+      have hL' : ∀ y ∈ r₁ ++ r₂, y.val.1.Prime ∧ 1 ≤ y.val.2 := fun y hy ↦ by
         apply hL y; rw [hLeq]
         rcases List.mem_append.mp hy with hy₁ | hy₂
         · exact List.mem_append_left _ hy₁
@@ -472,17 +478,17 @@ private lemma exists_isGeneratingPair_abelianProd :
       rw [hLeq]
       exact exists_isGeneratingPair_of_prod_equiv (abelianProdRemoveEquiv r₁ x r₂) ha
         ⟨A₁, A₂, hA, hA₁, hA₂⟩ (exists_isGeneratingPair_abelianProd m (r₁ ++ r₂) hlen' hL')
-    · have hodd : ∀ x ∈ hd :: tl, Odd x.1.2 := fun x hx ↦
+    · have hodd : ∀ x ∈ hd :: tl, Odd x.val.2 := fun x hx ↦
         Nat.not_even_iff_odd.mp fun hev ↦ heven ⟨x, hx, hev⟩
-      by_cases hnodup : ((hd :: tl).map fun x ↦ x.1.1).Nodup
+      by_cases hnodup : ((hd :: tl).map fun x ↦ x.val.1).Nodup
       · obtain ⟨N, -, hcardN, ⟨e⟩⟩ := exists_zmod_equiv_abelianProd_of_nodup (hd :: tl) hnodup hL
         have hN2 : 2 ≤ N := by
-          have hp₀ : hd.1.1.Prime := (hL hd List.mem_cons_self).1
-          have hhd : 2 ≤ hd.1.1 ^ hd.1.2 := calc 2 ≤ hd.1.1 := hp₀.two_le
-            _ = hd.1.1 ^ 1 := (pow_one _).symm
-            _ ≤ hd.1.1 ^ hd.1.2 := Nat.pow_le_pow_right hp₀.pos (hL hd List.mem_cons_self).2
+          have hp₀ : hd.val.1.Prime := (hL hd List.mem_cons_self).1
+          have hhd : 2 ≤ hd.val.1 ^ hd.val.2 := calc 2 ≤ hd.val.1 := hp₀.two_le
+            _ = hd.val.1 ^ 1 := (pow_one _).symm
+            _ ≤ hd.val.1 ^ hd.val.2 := Nat.pow_le_pow_right hp₀.pos (hL hd List.mem_cons_self).2
           have hpos : 1 ≤ Fintype.card (AbelianProd tl) := Fintype.card_pos
-          have hprod : N = hd.1.1 ^ hd.1.2 * Fintype.card (AbelianProd tl) := by
+          have hprod : N = hd.val.1 ^ hd.val.2 * Fintype.card (AbelianProd tl) := by
             rw [← hcardN]; simp [AbelianProd, Fintype.card_prod, ZMod.card]
           nlinarith
         obtain ⟨S₁, S₂, hgen, h1, h2⟩ := exists_isGeneratingPair_zmod_le_two_mul_sqrt N hN2
@@ -510,7 +516,7 @@ private lemma exists_isGeneratingPair_abelianProd :
 
 private lemma exists_abelianProd_equiv_pi :
     ∀ (n : ℕ) (p e : Fin n → ℕ), (∀ i, (p i).Prime) →
-      ∃ L : List PrimePowSpec, (∀ x ∈ L, x.1.1.Prime ∧ 1 ≤ x.1.2) ∧
+      ∃ L : List PrimePowSpec, (∀ x ∈ L, x.val.1.Prime ∧ 1 ≤ x.val.2) ∧
         Nonempty ((∀ i : Fin n, ZMod (p i ^ e i)) ≃+ AbelianProd L)
   | 0, _, _, _ => ⟨[], fun _ hx ↦ by simp at hx, ⟨{
       toFun := fun _ ↦ PUnit.unit, invFun := fun _ i ↦ Fin.elim0 i
@@ -627,7 +633,7 @@ private lemma real_one_sub_div_pow_lt_inv (t n : ℕ) (ht : 1 ≤ t) (hn : 2 ≤
   have hpow : (1 - (t : ℝ) / n) ^ t < (Real.exp (-(t : ℝ) / n)) ^ t :=
     pow_lt_pow_left₀ h1 hnonneg (by omega)
   have hexp_le : (Real.exp (-(t : ℝ) / n)) ^ t ≤ 1 / (n : ℝ) := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     have hexp_arg : (t : ℝ) * (-(t : ℝ) / n) ≤ -Real.log n := by
       rw [neg_div, mul_neg, neg_le_neg_iff, ← mul_div_assoc, ← sq, le_div_iff₀ hn_pos]; linarith
     calc Real.exp ((t : ℝ) * (-(t : ℝ) / n)) ≤ Real.exp (-Real.log n) :=
@@ -777,7 +783,7 @@ theorem mul_eq_univ_or_card_inf_gt_one {G : Type*} [Group G] [Fintype G]
       ((Fintype.bijective_iff_injective_and_card φ).mpr
         ⟨hinj, le_antisymm (Fintype.card_le_of_injective φ hinj) hle_prod⟩).2
     rw [Set.eq_univ_iff_forall]
-    intro g; obtain ⟨⟨x, y⟩, rfl⟩ := hsurj g; exact ⟨x.1, x.2, y.1, y.2, rfl⟩
+    intro g; obtain ⟨⟨x, y⟩, rfl⟩ := hsurj g; exact ⟨x.val, x.property, y.val, y.property, rfl⟩
 
 /-- If `H` and `G₀` are subgroup complements in a finite group `G`, then
 `Fintype.card G₀ = Fintype.card G / Fintype.card H` and `G₀ ⊓ H = ⊥`. -/

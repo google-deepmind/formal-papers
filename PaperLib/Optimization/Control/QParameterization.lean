@@ -68,6 +68,12 @@ zero-indicator linearizations:
   `Matrix.closedLoopState_eq_qParam`, `Matrix.closedLoopInput_eq_qParam`.
 - `Matrix.matrixPolyhedron_subset_iff`, `Matrix.exists_matrixPolyhedron_subset_not_exists_lambda`.
 - `Matrix.indicator_zero_iff_exists_bigM`, `Matrix.exists_qParam_fin_two_witness`.
+
+## References
+
+* Antoine Aspeel, Kwesi Rutledge, Raphaël M. Jungers, Benoit Macq, Necmiye Özay, *Optimal
+  Control for Linear Networked Control Systems with Information Transmission Constraints*,
+  arXiv:2109.10666 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

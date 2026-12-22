@@ -45,6 +45,8 @@ domains, and Sen's value restriction theorem on top of `LinearOrdering` under st
   DOI: 10.2307/1909947.
 - P. C. Fishburn, *Acyclic sets of linear orders*, Social Choice and Welfare 14 (1996), 113–124,
   DOI: 10.1007/s003550050055.
+* Dominic Keehan, Arkadii Slinko, *A composition of Condorcet domains*, arXiv:2412.09852 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,7 +234,7 @@ theorem atTripleRank_map_iff (e : α ≃ β) (w : LinearOrdering α) (y a b c : 
 /-- Restriction of a linear ordering to `S` preserves `AtTripleRank` on `S`. -/
 theorem atTripleRank_restrict_iff (S : Set α) (w : LinearOrdering α) (x a b c : S)
     (k : RankPos) :
-    AtTripleRank (w.restrict S) x a b c k ↔ AtTripleRank w x.1 a.1 b.1 c.1 k :=
+    AtTripleRank (w.restrict S) x a b c k ↔ AtTripleRank w x.val a.val b.val c.val k :=
   (atTripleRank_of_emb Subtype.val_injective (fun u v ↦ by simp) x a b c k).symm
 
 private theorem mem_triple_three_distinct {a b c x u v z : α}
@@ -511,7 +513,7 @@ theorem isCondorcet_def (D : Set (LinearOrdering α)) :
 
 private theorem isTrans_strictMajority_of_equiv {ι₁ ι₂ : Type*}
     {s₁ : Finset ι₁} {s₂ : Finset ι₂} {P₁ : ι₁ → LinearOrdering α} {P₂ : ι₂ → LinearOrdering α}
-    (e : s₁ ≃ s₂) (hP : ∀ i : s₁, P₂ (e i).1 = P₁ i.1)
+    (e : s₁ ≃ s₂) (hP : ∀ i : s₁, P₂ (e i).val = P₁ i.val)
     (htrans : IsTrans α (strictMajorityRel s₂ P₂)) :
     IsTrans α (strictMajorityRel s₁ P₁) := by
   classical
@@ -520,12 +522,12 @@ private theorem isTrans_strictMajority_of_equiv {ι₁ ι₂ : Type*}
     rw [strictMajorityRel_iff, strictMajorityRel_iff, hcard]
     have hcf : (s₁.filter fun i ↦ (P₁ i).lt x y).card =
         (s₂.filter fun j ↦ (P₂ j).lt x y).card := by
-      refine Finset.card_bij (fun i hi ↦ (e ⟨i, (Finset.mem_filter.mp hi).1⟩).1) ?_ ?_ ?_
+      refine Finset.card_bij (fun i hi ↦ (e ⟨i, (Finset.mem_filter.mp hi).1⟩).val) ?_ ?_ ?_
       · intro i hi; rw [Finset.mem_filter] at hi
-        exact Finset.mem_filter.mpr ⟨(e ⟨i, hi.1⟩).2, by rw [hP]; exact hi.2⟩
+        exact Finset.mem_filter.mpr ⟨(e ⟨i, hi.1⟩).property, by rw [hP]; exact hi.2⟩
       · intro _ _ _ _ heq; exact congrArg Subtype.val (e.injective (Subtype.ext heq))
       · intro j hj; rw [Finset.mem_filter] at hj
-        refine ⟨(e.symm ⟨j, hj.1⟩).1, Finset.mem_filter.mpr ⟨(e.symm ⟨j, hj.1⟩).2, ?_⟩, ?_⟩
+        refine ⟨(e.symm ⟨j, hj.1⟩).val, Finset.mem_filter.mpr ⟨(e.symm ⟨j, hj.1⟩).property, ?_⟩, ?_⟩
         · have := hP (e.symm ⟨j, hj.1⟩); simp only [Equiv.apply_symm_apply] at this
           rw [← this]; exact hj.2
         · simp
@@ -542,13 +544,13 @@ theorem IsCondorcet.isTrans {D : Set (LinearOrdering α)} (hD : IsCondorcet D) {
   let e : s ≃ Fin s.card := s.equivFin
   let t : Finset ℕ := Finset.range s.card
   let Q : ℕ → LinearOrdering α := fun n ↦
-    if hn : n < s.card then P (e.symm ⟨n, hn⟩).1 else P hsne.choose
+    if hn : n < s.card then P (e.symm ⟨n, hn⟩).val else P hsne.choose
   have hQ_mem : ∀ n ∈ t, Q n ∈ D := fun n hn ↦ by
     have hlt : n < s.card := Finset.mem_range.mp hn
-    dsimp only [Q]; split_ifs; exact hP _ (e.symm ⟨n, hlt⟩).2
+    dsimp only [Q]; split_ifs; exact hP _ (e.symm ⟨n, hlt⟩).property
   let et : s ≃ t :=
-    { toFun := fun i ↦ ⟨(e i).1, Finset.mem_range.mpr (e i).isLt⟩
-      invFun := fun n ↦ e.symm ⟨n.1, Finset.mem_range.mp n.2⟩
+    { toFun := fun i ↦ ⟨(e i).val, Finset.mem_range.mpr (e i).isLt⟩
+      invFun := fun n ↦ e.symm ⟨n.val, Finset.mem_range.mp n.property⟩
       left_inv := fun i ↦ by simp
       right_inv := fun n ↦ by ext; simp }
   refine isTrans_strictMajority_of_equiv et (fun i ↦ ?_) (hD t Q (by simpa [t] using hs) hQ_mem)
@@ -567,9 +569,9 @@ theorem isCondorcet_iff_forall_finset (D : Set (LinearOrdering α)) :
   let s' : Finset (ULift.{v} ℕ) := s.map ⟨ULift.up, fun _ _ heq ↦ by cases heq; rfl⟩
   let P' : ULift.{v} ℕ → LinearOrdering α := fun x ↦ P x.down
   let e : s ≃ s' :=
-    { toFun := fun i ↦ ⟨ULift.up i.1, Finset.mem_map.mpr ⟨i.1, i.2, rfl⟩⟩
-      invFun := fun j ↦ ⟨j.1.down, by
-        obtain ⟨n, hn, hnq⟩ := Finset.mem_map.mp j.2
+    { toFun := fun i ↦ ⟨ULift.up i.val, Finset.mem_map.mpr ⟨i.val, i.property, rfl⟩⟩
+      invFun := fun j ↦ ⟨j.val.down, by
+        obtain ⟨n, hn, hnq⟩ := Finset.mem_map.mp j.property
         exact (congrArg ULift.down hnq) ▸ hn⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨_⟩, _⟩ ↦ rfl }
@@ -587,10 +589,10 @@ theorem isCondorcet_iff_forall_fin (D : Set (LinearOrdering α)) :
   refine ⟨fun hD m P hm hP ↦ hD.isTrans Finset.univ P (by simpa using hm) (fun i _ ↦ hP i), ?_⟩
   intro h s P hs hP
   let e : s ≃ (Finset.univ : Finset (Fin s.card)) :=
-    ⟨fun i ↦ ⟨s.equivFin i, Finset.mem_univ _⟩, fun k ↦ s.equivFin.symm k.1,
+    ⟨fun i ↦ ⟨s.equivFin i, Finset.mem_univ _⟩, fun k ↦ s.equivFin.symm k.val,
       fun i ↦ by simp, fun k ↦ by ext; simp⟩
   exact isTrans_strictMajority_of_equiv e (fun i ↦ by simp [e])
-    (h s.card (fun k ↦ P (s.equivFin.symm k).1) hs (fun k ↦ hP _ (s.equivFin.symm k).2))
+    (h s.card (fun k ↦ P (s.equivFin.symm k).val) hs (fun k ↦ hP _ (s.equivFin.symm k).property))
 
 private theorem condorcet_of_hasNever {D : Set (LinearOrdering α)}
     (hNever : ∀ a b c : α, a ≠ b → a ≠ c → b ≠ c → HasNeverCondition D a b c) :
@@ -799,9 +801,9 @@ theorem IsCondorcet.restrictSet {D : Set (LinearOrdering α)} (hD : IsCondorcet 
     IsCondorcet (restrictSet S D) := by
   rw [isCondorcet_iff_forall_hasNeverCondition] at hD ⊢
   intro a b c hab hac hbc
-  obtain ⟨x, hx, k, hk⟩ := hD a.1 b.1 c.1 (Subtype.coe_ne_coe.mpr hab)
+  obtain ⟨x, hx, k, hk⟩ := hD a.val b.val c.val (Subtype.coe_ne_coe.mpr hab)
     (Subtype.coe_ne_coe.mpr hac) (Subtype.coe_ne_coe.mpr hbc)
-  have hxS : ∃ x' ∈ ({a, b, c} : Set S), x'.1 = x := by
+  have hxS : ∃ x' ∈ ({a, b, c} : Set S), x'.val = x := by
     rcases hx with rfl | rfl | rfl <;> [exact ⟨a, by simp, rfl⟩; exact ⟨b, by simp, rfl⟩;
       exact ⟨c, by simp, rfl⟩]
   rcases hxS with ⟨x', hx', rfl⟩

@@ -43,6 +43,12 @@ systems of order $0 < q < 1$ on `EuclideanSpace ℝ ι`:
   `ODE.isCaputoLocallyAsymptoticallyStable_of_eigenvalues_neg`: negative-real-eigenvalue
   sufficient criteria for matrix Matignon stability ($0 < q < 2$) and local asymptotic stability
   ($0 < q < 1$).
+
+## References
+
+* Gheorghe Ivan, *A general method for stability controllability in the theory of
+  fractional-order differential systems*, arXiv:2210.12751 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -511,7 +517,7 @@ private lemma exists_mlKernel_norm_le_div_sq {q : ℝ} (hq0 : 0 < q) (hq1 : q < 
   refine ⟨C, hC, fun v hv ↦ ?_⟩
   have hvq : 0 < v ^ q := Real.rpow_pos_of_pos hv q
   have harg : r ≤ |(lam * ((v ^ q : ℝ) : ℂ)).arg| := by
-    rw [Complex.arg_mul_real hvq]
+    rw [Complex.arg_mul_ofReal lam hvq]
     dsimp only [r]; linarith [min_le_left |lam.arg| (π * q)]
   have hnorm : ‖lam * ((v ^ q : ℝ) : ℂ)‖ = ‖lam‖ * v ^ q := by
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hvq.le]
@@ -631,7 +637,7 @@ private lemma exists_mlResolvent_bounds {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1) {l
       exact mul_le_mul_of_nonneg_right (le_max_right CE 1) (norm_nonneg v)
     · have htq : 0 < t ^ q := Real.rpow_pos_of_pos hpos q
       have harg : r ≤ |(lam * ((t ^ q : ℝ) : ℂ)).arg| := by
-        rw [Complex.arg_mul_real htq]
+        rw [Complex.arg_mul_ofReal lam htq]
         dsimp only [r]; linarith [min_le_left |lam.arg| (π * q)]
       have hle : ‖Complex.mittagLeffler (q : ℂ) 1 (lam * ((t ^ q : ℝ) : ℂ))‖ ≤ CE := by
         have h1 : 1 ≤ 1 + ‖lam * ((t ^ q : ℝ) : ℂ)‖ := by
@@ -647,7 +653,7 @@ private lemma exists_mlResolvent_bounds {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1) {l
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
     have htq : 0 < t ^ q := Real.rpow_pos_of_pos ht q
     have harg : r ≤ |(lam * ((t ^ q : ℝ) : ℂ)).arg| := by
-      rw [Complex.arg_mul_real htq]
+      rw [Complex.arg_mul_ofReal lam htq]
       dsimp only [r]; linarith [min_le_left |lam.arg| (π * q)]
     have hnorm : ‖lam * ((t ^ q : ℝ) : ℂ)‖ = ‖lam‖ * t ^ q := by
       rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg htq.le]

@@ -33,6 +33,12 @@ Volterra integral equation, backward minimality, and measurability in time.
   `ProbabilityTheory.QMatrix.transProbENN_minimal_backward`,
   `ProbabilityTheory.QMatrix.measurable_transProbENN`,
   `ProbabilityTheory.QMatrix.measurable_transProb`.
+
+## References
+
+* R. Loeffen, P. Patie, J. Wang, *Fluctuation theory of continuous-time skip-free downward
+  Markov chains with applications to branching processes with immigration*, arXiv:2208.14425
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -342,26 +348,26 @@ private lemma markovChainLaw_dirac_map_replaceZero (p : ℝ≥0∞ × Option S) 
       Measure.map_dirac' hm_f]
   · intro n
     let fFin : (Fin (n + 1) → ℝ≥0∞ × Option S) → (Fin (n + 1) → ℝ≥0∞ × Option S) :=
-      fun w i ↦ if i.1 = 0 then (0, (w i).2) else w i
+      fun w i ↦ if i.val = 0 then (0, (w i).2) else w i
     have hfFin : Measurable fFin := by
       rw [measurable_pi_iff]
       intro i
-      by_cases hi : i.1 = 0
+      by_cases hi : i.val = 0
       · simp only [fFin, hi, ↓reduceIte]
         exact measurable_const.prodMk (measurable_snd.comp (measurable_pi_apply i))
       · simp only [fFin, hi, ↓reduceIte]
         exact measurable_pi_apply i
     have hstep_m : Measurable
-        (fun h : ℕ → ℝ≥0∞ × Option S ↦ (fun i : Fin (n + 1) ↦ h i.1, h (n + 1))) :=
-      (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1).prodMk (measurable_pi_apply _)
-    have hpref_m : Measurable (fun h : ℕ → ℝ≥0∞ × Option S ↦ fun i : Fin (n + 1) ↦ h i.1) :=
-      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+        (fun h : ℕ → ℝ≥0∞ × Option S ↦ (fun i : Fin (n + 1) ↦ h i.val, h (n + 1))) :=
+      (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val).prodMk (measurable_pi_apply _)
+    have hpref_m : Measurable (fun h : ℕ → ℝ≥0∞ × Option S ↦ fun i : Fin (n + 1) ↦ h i.val) :=
+      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
     refine Measure.ext_prod fun {A} {C} hA hC ↦ ?_
     have hcomp_step :
-        (fun h : ℕ → ℝ≥0∞ × Option S ↦ (fun i : Fin (n + 1) ↦ h i.1, h (n + 1))) ∘
+        (fun h : ℕ → ℝ≥0∞ × Option S ↦ (fun i : Fin (n + 1) ↦ h i.val, h (n + 1))) ∘
           replaceZeroFst 0 =
         (Prod.map fFin id) ∘
-          (fun h : ℕ → ℝ≥0∞ × Option S ↦ (fun i : Fin (n + 1) ↦ h i.1, h (n + 1))) := by
+          (fun h : ℕ → ℝ≥0∞ × Option S ↦ (fun i : Fin (n + 1) ↦ h i.val, h (n + 1))) := by
       funext h
       refine Prod.ext ?_ (by simp [replaceZeroFst])
       funext i
@@ -370,8 +376,8 @@ private lemma markovChainLaw_dirac_map_replaceZero (p : ℝ≥0∞ × Option S) 
       · simp [hi]
       · rfl
     have hcomp_pref :
-        (fun h : ℕ → ℝ≥0∞ × Option S ↦ fun i : Fin (n + 1) ↦ h i.1) ∘ replaceZeroFst 0 =
-        fFin ∘ (fun h : ℕ → ℝ≥0∞ × Option S ↦ fun i : Fin (n + 1) ↦ h i.1) := by
+        (fun h : ℕ → ℝ≥0∞ × Option S ↦ fun i : Fin (n + 1) ↦ h i.val) ∘ replaceZeroFst 0 =
+        fFin ∘ (fun h : ℕ → ℝ≥0∞ × Option S ↦ fun i : Fin (n + 1) ↦ h i.val) := by
       funext h i
       dsimp [fFin, replaceZeroFst]
       split_ifs with hi
@@ -382,12 +388,12 @@ private lemma markovChainLaw_dirac_map_replaceZero (p : ℝ≥0∞ × Option S) 
       ext q; simp
     have hLHS :
         ((P.map (replaceZeroFst 0)).map
-            (fun h ↦ (fun i : Fin (n + 1) ↦ h i.1, h (n + 1)))) (A ×ˢ C) =
+            (fun h ↦ (fun i : Fin (n + 1) ↦ h i.val, h (n + 1)))) (A ×ˢ C) =
           ∫⁻ w in fFin ⁻¹' A, Q.jumpHoldKernel (w (Fin.last n)) C
-            ∂(P.map fun h (i : Fin (n + 1)) ↦ h i.1) := by
+            ∂(P.map fun h (i : Fin (n + 1)) ↦ h i.val) := by
       have hmap_s : P.map ((Prod.map fFin (id : ℝ≥0∞ × Option S → ℝ≥0∞ × Option S)) ∘
-            fun h ↦ (fun i : Fin (n + 1) ↦ h i.1, h (n + 1))) =
-          (P.map fun h ↦ (fun i : Fin (n + 1) ↦ h i.1, h (n + 1))).map (Prod.map fFin id) :=
+            fun h ↦ (fun i : Fin (n + 1) ↦ h i.val, h (n + 1))) =
+          (P.map fun h ↦ (fun i : Fin (n + 1) ↦ h i.val, h (n + 1))).map (Prod.map fFin id) :=
         (Measure.map_map (hfFin.prodMap measurable_id) hstep_m).symm
       rw [Measure.map_map hstep_m (measurable_replaceZeroFst 0), hcomp_step, hmap_s,
         Measure.map_apply (hfFin.prodMap measurable_id) (hA.prod hC), hpreProd,
@@ -395,14 +401,14 @@ private lemma markovChainLaw_dirac_map_replaceZero (p : ℝ≥0∞ × Option S) 
         Measure.compProd_apply_prod (hA.preimage hfFin) hC]
       simp [P, Kernel.comap_apply]
     have hRHS :
-        (((P.map (replaceZeroFst 0)).map fun h (i : Fin (n + 1)) ↦ h i.1) ⊗ₘ
+        (((P.map (replaceZeroFst 0)).map fun h (i : Fin (n + 1)) ↦ h i.val) ⊗ₘ
             Q.jumpHoldKernel.comap
               (fun w : Fin (n + 1) → ℝ≥0∞ × Option S ↦ w (Fin.last n))
               (measurable_pi_apply (Fin.last n))) (A ×ˢ C) =
           ∫⁻ w in fFin ⁻¹' A, Q.jumpHoldKernel (w (Fin.last n)) C
-            ∂(P.map fun h (i : Fin (n + 1)) ↦ h i.1) := by
-      have hmap_p : P.map (fFin ∘ fun h : ℕ → ℝ≥0∞ × Option S ↦ fun i : Fin (n + 1) ↦ h i.1) =
-          (P.map fun h (i : Fin (n + 1)) ↦ h i.1).map fFin :=
+            ∂(P.map fun h (i : Fin (n + 1)) ↦ h i.val) := by
+      have hmap_p : P.map (fFin ∘ fun h : ℕ → ℝ≥0∞ × Option S ↦ fun i : Fin (n + 1) ↦ h i.val) =
+          (P.map fun h (i : Fin (n + 1)) ↦ h i.val).map fFin :=
         (Measure.map_map hfFin hpref_m).symm
       rw [Measure.compProd_apply_prod hA hC,
         Measure.map_map hpref_m (measurable_replaceZeroFst 0), hcomp_pref, hmap_p]
@@ -436,27 +442,27 @@ private lemma jumpSeqLaw_eval_one_shift_apply (x : S)
     fun q ↦ (q.1 (Fin.last 1), q.2)
   have hproj : Measurable proj :=
     ((measurable_pi_apply (Fin.last 1)).comp measurable_fst).prodMk measurable_snd
-  have hpref : Measurable (fun h : ℕ → ℝ≥0∞ × Option S ↦ fun i : Fin 2 ↦ h i.1) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+  have hpref : Measurable (fun h : ℕ → ℝ≥0∞ × Option S ↦ fun i : Fin 2 ↦ h i.val) :=
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   have hshift1 : Measurable (fun h : ℕ → ℝ≥0∞ × Option S ↦ fun k : ℕ ↦ h (k + 1)) :=
     measurable_pi_iff.mpr fun k ↦ measurable_pi_apply (k + 1)
   have hjoint : Measurable (fun h : ℕ → ℝ≥0∞ × Option S ↦
-      (fun i : Fin 2 ↦ h i.1, fun k ↦ h (k + 1))) :=
+      (fun i : Fin 2 ↦ h i.val, fun k ↦ h (k + 1))) :=
     hpref.prodMk hshift1
   have hpre : (fun h : ℕ → ℝ≥0∞ × Option S ↦ (h 1, fun k ↦ h (k + 1))) ⁻¹' B =
-      (fun h ↦ (fun i : Fin 2 ↦ h i.1, fun k ↦ h (k + 1))) ⁻¹' (proj ⁻¹' B) := by
+      (fun h ↦ (fun i : Fin 2 ↦ h i.val, fun k ↦ h (k + 1))) ⁻¹' (proj ⁻¹' B) := by
     ext h; rfl
   have hshift_eq : (fun h : ℕ → ℝ≥0∞ × Option S ↦ fun k : ℕ ↦ h (k + 1)) =
       (TauCeti.Probability.shift (ℝ≥0∞ × Option S))^[1] := by
     funext h k; simp [TauCeti.Probability.shift_apply]
   have hjoint_eq : (fun h : ℕ → ℝ≥0∞ × Option S ↦
-        (fun i : Fin 2 ↦ h i.1, fun k ↦ h (k + 1))) =
-      fun h ↦ (fun i : Fin 2 ↦ h i.1,
+        (fun i : Fin 2 ↦ h i.val, fun k ↦ h (k + 1))) =
+      fun h ↦ (fun i : Fin 2 ↦ h i.val,
         (TauCeti.Probability.shift (ℝ≥0∞ × Option S))^[1] h) := by
     funext h
     exact Prod.ext rfl (congrFun hshift_eq h)
-  have hmap : P.map (fun h ↦ (fun i : Fin 2 ↦ h i.1, fun k ↦ h (k + 1))) =
-      (P.map fun h (i : Fin 2) ↦ h i.1) ⊗ₘ
+  have hmap : P.map (fun h ↦ (fun i : Fin 2 ↦ h i.val, fun k ↦ h (k + 1))) =
+      (P.map fun h (i : Fin 2) ↦ h i.val) ⊗ₘ
         Q.jumpHoldKernel.markovChainKernel.comap (fun w : Fin 2 → _ ↦ w (Fin.last 1))
           (measurable_pi_apply (Fin.last 1)) := by
     rw [hjoint_eq]
@@ -466,7 +472,7 @@ private lemma jumpSeqLaw_eval_one_shift_apply (x : S)
       (Measure.dirac (0, some x)) Q.jumpHoldKernel 1
   rw [hpre, ← Measure.map_apply hjoint (hB.preimage hproj), hmap,
     Measure.compProd_apply (hB.preimage hproj)]
-  have hmap_last : (P.map fun h (i : Fin 2) ↦ h i.1).map (fun w ↦ w (Fin.last 1)) =
+  have hmap_last : (P.map fun h (i : Fin 2) ↦ h i.val).map (fun w ↦ w (Fin.last 1)) =
       (Q.holdMeasure (some x)).prod (Q.jumpStateMeasure (some x)) := by
     rw [Measure.map_map (measurable_pi_apply (Fin.last 1)) hpref]
     exact Q.jumpSeqLaw_step_one (some x)
@@ -479,7 +485,7 @@ private lemma jumpSeqLaw_eval_one_shift_apply (x : S)
     rw [Kernel.comap_apply]
     rfl
   rw [hint_eq]
-  have hl := lintegral_map (μ := P.map fun h (i : Fin 2) ↦ h i.1)
+  have hl := lintegral_map (μ := P.map fun h (i : Fin 2) ↦ h i.val)
     (Kernel.measurable_kernel_prodMk_left (κ := Q.jumpHoldKernel.markovChainKernel) hB)
     (measurable_pi_apply (Fin.last 1))
   rw [hmap_last] at hl
@@ -1265,7 +1271,7 @@ omit [MeasurableSpace S] [MeasurableSingletonClass S] in
 lemma measurable_transProbStep (n : ℕ) (x y : S) :
     Measurable (fun t : ℝ≥0 ↦ Q.transProbStep n t x y) := by
   have heq : (fun t : ℝ≥0 ↦ Q.transProbStep n t x y) =
-      (fun r : ℝ ↦ Q.transProbStep n r.toNNReal x y) ∘ (Subtype.val : ℝ≥0 → ℝ) := by
+      (fun r : ℝ ↦ Q.transProbStep n r.toNNReal x y) ∘ (fun t : ℝ≥0 ↦ (t : ℝ)) := by
     funext t
     exact congrArg (fun u ↦ Q.transProbStep n u x y) (Real.toNNReal_coe (r := t)).symm
   rw [heq]

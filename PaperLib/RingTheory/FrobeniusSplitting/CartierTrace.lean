@@ -140,7 +140,7 @@ theorem inverseCartier_eq_frobeniusTrace_mul {σ : Type*} [Finite σ] (γ : σ �
       ((Finsupp.equivFunOnFinite.symm fun _ ↦ p - 1) - γ.mapRange Fin.val (Fin.val_zero p)) +
         (p • d + γ.mapRange Fin.val (Fin.val_zero p)) := by
     ext i; have hlt := (γ i).isLt
-    simp only [Finsupp.coe_add, Finsupp.coe_tsub, Finsupp.coe_smul, Pi.add_apply, Pi.sub_apply,
+    simp only [FunLike.coe_add, Finsupp.coe_tsub, FunLike.coe_smul, Pi.add_apply, Pi.sub_apply,
       Pi.smul_apply, smul_eq_mul, Finsupp.coe_equivFunOnFinite_symm, Finsupp.mapRange_apply]
     omega
   rw [hsub, MvPolynomial.coeff_monomial_mul, one_mul]
@@ -232,7 +232,7 @@ noncomputable def frobeniusBasis {σ k : Type*} [CommRing k] {p : ℕ} [hp : Fac
           (PaperLib.toFrobeniusBase (MvPolynomial σ k) p
             (mvPolynomial_natCast_eq_zero σ k p)).surjective c
         ext γ
-        rw [PaperLib.toFrobeniusBase_smul_self, RingHom.id_apply, Finsupp.smul_apply, smul_eq_mul,
+        rw [PaperLib.toFrobeniusBase_smul_self, RingHom.id_apply, smul_apply, smul_eq_mul,
           Finsupp.coe_equivFunOnFinite_symm, Finsupp.coe_equivFunOnFinite_symm,
           inverseCartier_pow_mul, map_mul]
       invFun := fun w ↦
@@ -276,9 +276,9 @@ theorem frobeniusBasis_apply {σ k : Type*} [CommRing k] {p : ℕ} [hp : Fact p.
       (1 : MvPolynomial σ k) ^ p *
         MvPolynomial.monomial (γ.mapRange Fin.val (Fin.val_zero p)) 1 := by simp
   rw [h1, inverseCartier_pow_mul_monomial (k := k) (p := p)]
-  split_ifs with hγη
-  · subst hγη; simp
-  · rw [map_zero]
+  by_cases hγη : γ = η
+  · subst hγη; rw [ite_eq_left rfl, ite_eq_left rfl, map_one]
+  · rw [ite_eq_right (Ne.symm hγη), ite_eq_right hγη, map_zero]
 
 end FrobeniusBasis
 
@@ -442,7 +442,7 @@ theorem equivLinearMapFrobeniusBase_symm_apply [Fact p.Prime] (hp : (p : R) = 0)
 `p` is prime and `(p : R) = 0`, `{φ : FrobeniusEnd R p // φ 1 = 1} ≃ FrobeniusSplitting R p`. -/
 def splittingEquiv [Fact p.Prime] (hp : (p : R) = 0) :
     {φ : FrobeniusEnd R p // φ 1 = 1} ≃ FrobeniusSplitting R p where
-  toFun φ := ⟨hp, φ.1.toAddMonoidHom, φ.1.map_pow_mul, φ.2⟩
+  toFun φ := ⟨hp, φ.val.toAddMonoidHom, φ.val.map_pow_mul, φ.property⟩
   invFun σ := ⟨⟨σ.toAddMonoidHom, σ.map_pow_mul⟩, map_one σ⟩
   left_inv _ := Subtype.ext (ext fun _ ↦ rfl)
   right_inv _ := FrobeniusSplitting.ext fun _ ↦ rfl
@@ -451,7 +451,7 @@ def splittingEquiv [Fact p.Prime] (hp : (p : R) = 0) :
 @[simp, grind =]
 theorem splittingEquiv_apply [Fact p.Prime] (hp : (p : R) = 0)
     (φ : {φ : FrobeniusEnd R p // φ 1 = 1}) (r : R) :
-    splittingEquiv hp φ r = φ.1 r := rfl
+    splittingEquiv hp φ r = φ.val r := rfl
 
 /-- Inverse evaluation of `splittingEquiv hp` at `σ` and `r`. -/
 @[simp, grind =]
@@ -511,18 +511,10 @@ noncomputable def frobeniusTraceLinearEquiv :
     change MvPolynomial.frobeniusTrace σ k p ((a • h) * f) =
       MvPolynomial.frobeniusTrace σ k p (h * (a * f))
     rw [smul_eq_mul]; exact congrArg (MvPolynomial.frobeniusTrace σ k p) (by ring)
-  invFun φ :=
-    let _ := Fintype.ofFinite σ; let _ := Classical.decEq σ
-    TauCeti.MvPolynomial.frobeniusTraceDual p φ.toAddMonoidHom
-  left_inv h := by
-    classical
-    let _ := Fintype.ofFinite σ
-    exact MvPolynomial.frobeniusTraceDual_frobeniusTrace_comp_mulLeft h
-  right_inv φ := by
-    classical
-    let _ := Fintype.ofFinite σ
-    exact TauCeti.FrobeniusEnd.ext fun f ↦
-      MvPolynomial.frobeniusTrace_frobeniusTraceDual_mul (p := p) φ.map_pow_mul f
+  invFun φ := TauCeti.MvPolynomial.frobeniusTraceDual p φ.toAddMonoidHom
+  left_inv h := MvPolynomial.frobeniusTraceDual_frobeniusTrace_comp_mulLeft h
+  right_inv φ := TauCeti.FrobeniusEnd.ext fun f ↦
+    MvPolynomial.frobeniusTrace_frobeniusTraceDual_mul (p := p) φ.map_pow_mul f
 
 /-- Definitional unfolding of `frobeniusTraceLinearEquiv h` as a function
 `MvPolynomial σ k → MvPolynomial σ k`. -/
@@ -544,24 +536,20 @@ theorem frobeniusTrace_frobeniusTraceLinearEquiv_symm_mul
     MvPolynomial.frobeniusTrace σ k p (frobeniusTraceLinearEquiv.symm φ * f) = φ f := by
   rw [← frobeniusTraceLinearEquiv_apply, LinearEquiv.apply_symm_apply]
 
+/-- `frobeniusTraceLinearEquiv.symm φ` equals
+`TauCeti.MvPolynomial.frobeniusTraceDual p φ.toAddMonoidHom`. -/
+@[simp, grind =]
+theorem frobeniusTraceLinearEquiv_symm_apply
+    (φ : TauCeti.FrobeniusEnd (MvPolynomial σ k) p) :
+    (frobeniusTraceLinearEquiv (σ := σ) (k := k) (p := p)).symm φ =
+      TauCeti.MvPolynomial.frobeniusTraceDual p φ.toAddMonoidHom := rfl
+
 end FrobeniusTraceLinearEquiv
 
 section FrobeniusTraceLinearEquivFintype
 
 variable {τ k : Type*} [CommRing k] {p : ℕ} [ExpChar k p] [PerfectRing k p]
   [Fintype τ] [DecidableEq τ]
-
-/-- Over `[Fintype τ]` and `[DecidableEq τ]`, `frobeniusTraceLinearEquiv.symm φ` equals
-`TauCeti.MvPolynomial.frobeniusTraceDual p φ.toAddMonoidHom`. -/
-@[simp, grind =]
-theorem frobeniusTraceLinearEquiv_symm_apply
-    (φ : TauCeti.FrobeniusEnd (MvPolynomial τ k) p) :
-    (frobeniusTraceLinearEquiv (σ := τ) (k := k) (p := p)).symm φ =
-      TauCeti.MvPolynomial.frobeniusTraceDual p φ.toAddMonoidHom := by
-  refine TauCeti.MvPolynomial.eq_of_forall_frobeniusTrace_mul_eq (p := p) fun f ↦ ?_
-  rw [frobeniusTrace_frobeniusTraceLinearEquiv_symm_mul,
-    MvPolynomial.frobeniusTrace_frobeniusTraceDual_mul (p := p) φ.map_pow_mul]
-  rfl
 
 /-- **Explicit Cartier-dual sum formula for `frobeniusTraceLinearEquiv.symm`**: over `[Fintype τ]`
 and `[DecidableEq τ]` with `[NeZero p]`, `frobeniusTraceLinearEquiv.symm φ` expands explicitly as
@@ -639,19 +627,14 @@ theorem frobeniusSplittingOfTrace_apply {h : MvPolynomial σ k}
 noncomputable def frobeniusSplittingTraceEquiv :
     {h : MvPolynomial σ k // MvPolynomial.frobeniusTrace σ k p h = 1} ≃
       TauCeti.FrobeniusSplitting (MvPolynomial σ k) p where
-  toFun h := frobeniusSplittingOfTrace h.2
+  toFun h := frobeniusSplittingOfTrace h.property
   invFun φ :=
-    let _ := Fintype.ofFinite σ; let _ := Classical.decEq σ
     ⟨TauCeti.MvPolynomial.frobeniusTraceDual p φ.toAddMonoidHom, by
       simpa only [mul_one, TauCeti.FrobeniusSplitting.coe_toAddMonoidHom, map_one] using
         MvPolynomial.frobeniusTrace_frobeniusTraceDual_mul (p := p) φ.map_pow_mul 1⟩
   left_inv := fun ⟨h, _⟩ ↦ by
-    classical
-    let _ := Fintype.ofFinite σ
     ext1; exact MvPolynomial.frobeniusTraceDual_frobeniusTrace_comp_mulLeft h
   right_inv φ := by
-    classical
-    let _ := Fintype.ofFinite σ
     refine TauCeti.FrobeniusSplitting.ext fun f ↦ ?_
     rw [frobeniusSplittingOfTrace_apply]
     exact MvPolynomial.frobeniusTrace_frobeniusTraceDual_mul (p := p) φ.map_pow_mul f
@@ -659,44 +642,33 @@ noncomputable def frobeniusSplittingTraceEquiv :
 /-- Definitional unfolding of `frobeniusSplittingTraceEquiv h`. -/
 theorem frobeniusSplittingTraceEquiv_def
     (h : {h : MvPolynomial σ k // MvPolynomial.frobeniusTrace σ k p h = 1}) :
-    frobeniusSplittingTraceEquiv h = frobeniusSplittingOfTrace h.2 := rfl
+    frobeniusSplittingTraceEquiv h = frobeniusSplittingOfTrace h.property := rfl
 
 /-- Evaluation of `frobeniusSplittingTraceEquiv h` on `f : MvPolynomial σ k`. -/
 @[simp, grind =]
 theorem frobeniusSplittingTraceEquiv_apply
     (h : {h : MvPolynomial σ k // MvPolynomial.frobeniusTrace σ k p h = 1})
     (f : MvPolynomial σ k) :
-    frobeniusSplittingTraceEquiv h f = MvPolynomial.frobeniusTrace σ k p (h.1 * f) := rfl
+    frobeniusSplittingTraceEquiv h f = MvPolynomial.frobeniusTrace σ k p (h.val * f) := rfl
 
 /-- Pairing `(frobeniusSplittingTraceEquiv.symm φ).1` with `f` under `frobeniusTrace` recovers
 `φ f`. -/
 @[simp, grind =]
 theorem frobeniusTrace_frobeniusSplittingTraceEquiv_symm_mul
     (φ : TauCeti.FrobeniusSplitting (MvPolynomial σ k) p) (f : MvPolynomial σ k) :
-    MvPolynomial.frobeniusTrace σ k p ((frobeniusSplittingTraceEquiv.symm φ).1 * f) = φ f := by
+    MvPolynomial.frobeniusTrace σ k p ((frobeniusSplittingTraceEquiv.symm φ).val * f) = φ f := by
   change frobeniusSplittingTraceEquiv (frobeniusSplittingTraceEquiv.symm φ) f = φ f
   rw [Equiv.apply_symm_apply]
 
-end TraceClassification
-
-section TraceEquivFintype
-
-variable {τ k : Type*} [CommRing k] {p : ℕ} [Fact p.Prime] [ExpChar k p] [PerfectRing k p]
-  [Fintype τ] [DecidableEq τ]
-
-/-- Over `[Fintype τ]` and `[DecidableEq τ]`, the underlying polynomial of
-`frobeniusSplittingTraceEquiv.symm φ` equals `frobeniusTraceDual p φ.toAddMonoidHom`. -/
+/-- The underlying polynomial of `frobeniusSplittingTraceEquiv.symm φ` equals
+`TauCeti.MvPolynomial.frobeniusTraceDual p φ.toAddMonoidHom`. -/
 @[simp, grind =]
 theorem coe_frobeniusSplittingTraceEquiv_symm_apply
-    (φ : TauCeti.FrobeniusSplitting (MvPolynomial τ k) p) :
-    ((frobeniusSplittingTraceEquiv (σ := τ) (k := k) (p := p)).symm φ : MvPolynomial τ k) =
-      TauCeti.MvPolynomial.frobeniusTraceDual p φ.toAddMonoidHom := by
-  refine TauCeti.MvPolynomial.eq_of_forall_frobeniusTrace_mul_eq (p := p) fun f ↦ ?_
-  rw [frobeniusTrace_frobeniusSplittingTraceEquiv_symm_mul,
-    MvPolynomial.frobeniusTrace_frobeniusTraceDual_mul (p := p) φ.map_pow_mul]
-  rfl
+    (φ : TauCeti.FrobeniusSplitting (MvPolynomial σ k) p) :
+    ((frobeniusSplittingTraceEquiv (σ := σ) (k := k) (p := p)).symm φ : MvPolynomial σ k) =
+      TauCeti.MvPolynomial.frobeniusTraceDual p φ.toAddMonoidHom := rfl
 
-end TraceEquivFintype
+end TraceClassification
 
 section StandardSplitting
 
@@ -770,13 +742,13 @@ private lemma sum_finset_single_one_le_iff {T : Finset σ} {d : σ →₀ ℕ} :
     rw [Finset.sum_insert ha, Finset.forall_mem_insert]
     refine ⟨fun h ↦ ⟨?_, ih.mp fun i ↦ le_trans (Nat.le_add_left _ _) (h i)⟩,
       fun ⟨ha1, hs1⟩ i ↦ ?_⟩
-    · have ha_le := h a; rw [Finsupp.add_apply, Finsupp.single_eq_same] at ha_le
+    · have ha_le := h a; rw [add_apply, Finsupp.single_eq_same] at ha_le
       exact le_trans (Nat.le_add_right 1 _) ha_le
-    · rw [Finsupp.add_apply]
+    · rw [add_apply]
       by_cases hia : i = a
       · subst hia; rw [Finsupp.single_eq_same]
         have hs0 : (∑ j ∈ s, Finsupp.single j (1 : ℕ)) i = 0 := by
-          rw [← Finsupp.lapply_apply (R := ℕ) i, map_sum]
+          rw [sum_apply]
           exact Finset.sum_eq_zero fun j hj ↦
             Finsupp.single_eq_of_ne' (fun hja ↦ ha (hja ▸ hj))
         rwa [hs0, add_zero]
@@ -803,7 +775,7 @@ theorem isCompatible_standardFrobeniusSplitting_span_squarefree [Finite σ]
   refine ⟨∑ i ∈ T, Finsupp.single i 1, ⟨T, hT, rfl⟩,
     sum_finset_single_one_le_iff.mpr fun i hi ↦ ?_⟩
   have hpi : 1 ≤ p * d i := by
-    simpa [Finsupp.smul_apply, smul_eq_mul] using sum_finset_single_one_le_iff.mp hle i hi
+    simpa [smul_apply, smul_eq_mul] using sum_finset_single_one_le_iff.mp hle i hi
   by_contra! h0; rw [Nat.lt_one_iff.mp h0, mul_zero] at hpi; omega
 
 /-- Every quotient `MvPolynomial σ k ⧸ I` by a squarefree monomial ideal `I` over a `p`-perfect

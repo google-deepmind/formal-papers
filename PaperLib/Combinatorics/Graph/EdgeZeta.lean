@@ -45,6 +45,11 @@ proves the Stark--Terras two-term determinant formula relating the convergent Eu
   `TauCeti.SerreGraph.iharaZeta_starkTerras`: Stark--Terras two-term determinant identities.
 * `TauCeti.SerreGraph.isEmpty_primeCycle_segment`, `TauCeti.SerreGraph.segment_edgeZeta_witness`,
   `TauCeti.SerreGraph.rose_unit_edgeZeta_witness`: concrete witnesses on `segment` and `rose Unit`.
+
+## References
+
+* Mariia Vetluzhskikh, Dmitry Zakharov, *Critical groups in harmonic abelian quotients*,
+  arXiv:2409.04629 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,7 +94,7 @@ theorem cpow_metricLength_eq_edgeNorm {s : ℂ} (hs : s ≠ 0) (x : Γ.Edge → 
   induction P using PrimeCycle.ind with
   | _ C =>
     rw [PrimeCycle.metricLength_mk, PrimeCycle.edgeNorm_mk, RootedClosedWalk.edgeNorm_def]
-    induction (Finset.univ : Finset (Fin C.1.len)) using Finset.induction_on with
+    induction (Finset.univ : Finset (Fin C.val.len)) using Finset.induction_on with
     | empty => simp
     | @insert a s' ha ih =>
       rw [Finset.sum_insert ha, Finset.prod_insert ha, Complex.cpow_add _ _ hs, ih]
@@ -218,10 +223,10 @@ private lemma trace_hashimoto_pow_eq_sum_walks (Γ : SerreGraph.{u, v}) [Fintype
     [DecidableEq Γ.V] [DecidableEq Γ.E] (w : Γ.E → Γ.E → ℂ) (m : ℕ) :
     ((Γ.hashimotoMatrix w) ^ (m + 1)).trace = ∑ g : Fin (m + 1) → Γ.E,
       if (∀ i : Fin (m + 1),
-        Γ.tgt (g i) = Γ.src (g ⟨(i.1 + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩) ∧
-        g ⟨(i.1 + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ ≠ Γ.rev (g i))
+        Γ.tgt (g i) = Γ.src (g ⟨(i.val + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩) ∧
+        g ⟨(i.val + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ ≠ Γ.rev (g i))
       then ∏ i : Fin (m + 1),
-        w (g i) (g ⟨(i.1 + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩) else 0 := by
+        w (g i) (g ⟨(i.val + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩) else 0 := by
   change (∑ e : Γ.E, ((Γ.hashimotoMatrix w) ^ (m + 1)) e e) = _
   rw [Finset.sum_congr rfl fun e _ ↦ pow_succ_apply (Γ.hashimotoMatrix w) m e e, Finset.sum_comm]
   refine Finset.sum_congr rfl fun g _ ↦ ?_
@@ -229,19 +234,19 @@ private lemma trace_hashimoto_pow_eq_sum_walks (Γ : SerreGraph.{u, v}) [Fintype
   simp only [↓reduceIte, one_mul]
   have hprod : (∏ i : Fin m, Γ.hashimotoMatrix w (g i.castSucc) (g i.succ)) *
       Γ.hashimotoMatrix w (g (Fin.last m)) (g 0) = ∏ i : Fin (m + 1),
-        Γ.hashimotoMatrix w (g i) (g ⟨(i.1 + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩) := by
+        Γ.hashimotoMatrix w (g i) (g ⟨(i.val + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩) := by
     rw [Fin.prod_univ_castSucc]; congr 1
     · exact Finset.prod_congr rfl fun i _ ↦ by
-        rw [show (⟨(i.castSucc.1 + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ : Fin (m + 1)) =
-          i.succ from Fin.ext (Nat.mod_eq_of_lt i.succ.2)]
-    · rw [show (⟨((Fin.last m).1 + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ : Fin (m + 1)) =
+        rw [show (⟨(i.castSucc.val + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ : Fin (m + 1)) =
+          i.succ from Fin.ext (Nat.mod_eq_of_lt i.succ.isLt)]
+    · rw [show (⟨((Fin.last m).val + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ : Fin (m + 1)) =
         0 from Fin.ext (by simp [Fin.last])]
   rw [hprod]; split_ifs with hg
   · exact Finset.prod_congr rfl fun i _ ↦ by
       rw [hashimotoMatrix_apply]; exact ite_eq_left_iff.mpr fun h ↦ (h (hg i)).elim
   · obtain ⟨i₀, hi₀⟩ : ∃ i : Fin (m + 1),
-        ¬(Γ.tgt (g i) = Γ.src (g ⟨(i.1 + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩) ∧
-          g ⟨(i.1 + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ ≠ Γ.rev (g i)) := by
+        ¬(Γ.tgt (g i) = Γ.src (g ⟨(i.val + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩) ∧
+          g ⟨(i.val + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ ≠ Γ.rev (g i)) := by
       by_contra hall; exact hg fun i ↦ by_contra fun hi ↦ hall ⟨i, hi⟩
     exact Finset.prod_eq_zero (Finset.mem_univ i₀) <| by
       rw [hashimotoMatrix_apply]; exact ite_eq_right_iff.mpr fun h ↦ (hi₀ h).elim
@@ -398,52 +403,53 @@ private lemma primeCycleRep_mk {Γ : SerreGraph.{u, v}} (P : Γ.PrimeCycle) :
 private noncomputable def primeShiftRepeatEquiv (Γ : SerreGraph.{u, v}) :
     (Σ pc : Γ.PrimeCycle × ℕ, Fin pc.1.length) ≃
       (Σ m : ℕ, {g : Fin (m + 1) → Γ.E // ∀ i : Fin (m + 1),
-        Γ.tgt (g i) = Γ.src (g ⟨(i.1 + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩) ∧
-        g ⟨(i.1 + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ ≠ Γ.rev (g i)}) := by
+        Γ.tgt (g i) = Γ.src (g ⟨(i.val + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩) ∧
+        g ⟨(i.val + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ ≠ Γ.rev (g i)}) := by
   let toWalk : (Σ pc : Γ.PrimeCycle × ℕ, Fin pc.1.length) →
       {W : Γ.RootedClosedWalk // W.IsReducedClosedWalk} := fun ⟨⟨P, k⟩, r⟩ ↦
     let P₀ := primeCycleRep P
-    ⟨(P₀.1.rotate r.1).repeatWalk (k + 1) (Nat.succ_pos k),
+    ⟨(P₀.val.rotate r.val).repeatWalk (k + 1) (Nat.succ_pos k),
       (isReducedClosedWalk_repeatWalk_iff _ (Nat.succ_pos k)).mpr
-        (((isPrimitiveClosedWalk_iff _).mp P₀.2).1.rotate r.1)⟩
+        (((isPrimitiveClosedWalk_iff _).mp P₀.property).1.rotate r.val)⟩
   have hbij1 : Function.Bijective toWalk := ⟨fun ⟨⟨P₁, k₁⟩, r₁⟩ ⟨⟨P₂, k₂⟩, r₂⟩ heq ↦ by
     have hW := congrArg Subtype.val heq; dsimp [toWalk] at hW
-    have hC : ((primeCycleRep P₁).1.rotate r₁.1).repeatWalk (k₁ + 1) (Nat.succ_pos k₁)
+    have hC : ((primeCycleRep P₁).val.rotate r₁.val).repeatWalk (k₁ + 1) (Nat.succ_pos k₁)
         |>.IsReducedClosedWalk :=
       (isReducedClosedWalk_repeatWalk_iff _ (Nat.succ_pos k₁)).mpr
-        (((isPrimitiveClosedWalk_iff _).mp (primeCycleRep P₁).2).1.rotate _)
+        (((isPrimitiveClosedWalk_iff _).mp (primeCycleRep P₁).property).1.rotate _)
     have hu := (existsUnique_primitive_repeat hC).unique
-      (y₁ := (⟨(primeCycleRep P₁).1.rotate r₁.1, (primeCycleRep P₁).2.rotate r₁.1⟩,
+      (y₁ := (⟨(primeCycleRep P₁).val.rotate r₁.val, (primeCycleRep P₁).property.rotate r₁.val⟩,
         ⟨k₁ + 1, Nat.succ_le_succ (Nat.zero_le k₁)⟩))
-      (y₂ := (⟨(primeCycleRep P₂).1.rotate r₂.1, (primeCycleRep P₂).2.rotate r₂.1⟩,
+      (y₂ := (⟨(primeCycleRep P₂).val.rotate r₂.val, (primeCycleRep P₂).property.rotate r₂.val⟩,
         ⟨k₂ + 1, Nat.succ_le_succ (Nat.zero_le k₂)⟩)) rfl hW
-    have hP12 : (primeCycleRep P₁).1.rotate r₁.1 = (primeCycleRep P₂).1.rotate r₂.1 :=
-      congrArg (fun p ↦ p.1.1) hu
-    have hk12 : k₁ = k₂ := Nat.succ.inj (congrArg (fun p ↦ p.2.1) hu)
+    have hP12 : (primeCycleRep P₁).val.rotate r₁.val = (primeCycleRep P₂).val.rotate r₂.val :=
+      congrArg (fun p ↦ p.1.val) hu
+    have hk12 : k₁ = k₂ := Nat.succ.inj (congrArg (fun p ↦ p.2.val) hu)
     subst hk12
     have hPeq : P₁ = P₂ := by
       rw [← primeCycleRep_mk P₁, ← primeCycleRep_mk P₂, PrimeCycle.mk_eq_mk_iff]
-      refine ⟨r₁.1 + ((primeCycleRep P₂).1.len - r₂.1 % (primeCycleRep P₂).1.len), ?_⟩
-      have hsub : (r₂.1 + ((primeCycleRep P₂).1.len - r₂.1 % (primeCycleRep P₂).1.len)) %
-          (primeCycleRep P₂).1.len = 0 := by
-        have hdiv := Nat.div_add_mod r₂.1 (primeCycleRep P₂).1.len
-        have hlt := Nat.mod_lt r₂.1 (primeCycleRep P₂).1.len_pos
-        have h : r₂.1 + ((primeCycleRep P₂).1.len - r₂.1 % (primeCycleRep P₂).1.len) =
-            (primeCycleRep P₂).1.len * (r₂.1 / (primeCycleRep P₂).1.len + 1) := by
+      refine ⟨r₁.val + ((primeCycleRep P₂).val.len - r₂.val % (primeCycleRep P₂).val.len), ?_⟩
+      have hsub : (r₂.val + ((primeCycleRep P₂).val.len - r₂.val % (primeCycleRep P₂).val.len)) %
+          (primeCycleRep P₂).val.len = 0 := by
+        have hdiv := Nat.div_add_mod r₂.val (primeCycleRep P₂).val.len
+        have hlt := Nat.mod_lt r₂.val (primeCycleRep P₂).val.len_pos
+        have h : r₂.val + ((primeCycleRep P₂).val.len - r₂.val % (primeCycleRep P₂).val.len) =
+            (primeCycleRep P₂).val.len * (r₂.val / (primeCycleRep P₂).val.len + 1) := by
           rw [mul_add, mul_one]; omega
         rw [h, Nat.mul_mod_right]
       rw [← RootedClosedWalk.rotate_rotate, hP12, RootedClosedWalk.rotate_rotate,
-        ← RootedClosedWalk.rotate_mod_len _ (r₂.1 + _), hsub, RootedClosedWalk.rotate_zero]
+        ← RootedClosedWalk.rotate_mod_len _ (r₂.val + _), hsub, RootedClosedWalk.rotate_zero]
     subst hPeq
-    have hlen_rep : P₁.length = (primeCycleRep P₁).1.len := by
+    have hlen_rep : P₁.length = (primeCycleRep P₁).val.len := by
       simpa [primeCycleRep_mk] using PrimeCycle.length_mk (primeCycleRep P₁)
-    have hr1_lt : r₁.1 < (primeCycleRep P₁).1.len := hlen_rep ▸ r₁.2
-    have hr2_lt : r₂.1 < (primeCycleRep P₁).1.len := hlen_rep ▸ r₂.2
-    have hrot_diff : (primeCycleRep P₁).1.rotate (r₁.1 + ((primeCycleRep P₁).1.len - r₂.1)) =
-        (primeCycleRep P₁).1 := by
+    have hr1_lt : r₁.val < (primeCycleRep P₁).val.len := hlen_rep ▸ r₁.isLt
+    have hr2_lt : r₂.val < (primeCycleRep P₁).val.len := hlen_rep ▸ r₂.isLt
+    have hrot_diff : (primeCycleRep P₁).val.rotate (r₁.val +
+        ((primeCycleRep P₁).val.len - r₂.val)) =
+        (primeCycleRep P₁).val := by
       rw [← RootedClosedWalk.rotate_rotate, hP12, RootedClosedWalk.rotate_rotate,
         Nat.add_sub_of_le (le_of_lt hr2_lt), RootedClosedWalk.rotate_len]
-    obtain ⟨q, hq⟩ := ((primeCycleRep P₁).2.rotate_eq_iff _).mp hrot_diff
+    obtain ⟨q, hq⟩ := ((primeCycleRep P₁).property.rotate_eq_iff _).mp hrot_diff
     have hq1 : q = 1 := by
       rcases q with _ | _ | q'
       · omega
@@ -457,51 +463,51 @@ private noncomputable def primeShiftRepeatEquiv (Γ : SerreGraph.{u, v}) :
       let P : Γ.PrimeCycle := PrimeCycle.mk ⟨P₀, hP₀⟩
       obtain ⟨r, hr⟩ := (PrimeCycle.mk_eq_mk_iff (primeCycleRep P) ⟨P₀, hP₀⟩).mp
         (primeCycleRep_mk P)
-      have hlenP : P.length = (primeCycleRep P).1.len := by
+      have hlenP : P.length = (primeCycleRep P).val.len := by
         simpa [primeCycleRep_mk] using PrimeCycle.length_mk (primeCycleRep P)
       let rFin : Fin P.length := ⟨r % P.length, Nat.mod_lt _ P.length_pos⟩
       refine ⟨⟨⟨P, c - 1⟩, rFin⟩, Subtype.ext ?_⟩
       dsimp [toWalk]
-      have hr_mod : (primeCycleRep P).1.rotate rFin.1 = P₀ := by
+      have hr_mod : (primeCycleRep P).val.rotate rFin.val = P₀ := by
         dsimp [rFin]; rw [hlenP, RootedClosedWalk.rotate_mod_len, hr]
       have hc1 : c - 1 + 1 = c := Nat.sub_add_cancel hc
-      have hlen_eq : (((primeCycleRep P).1.rotate rFin.1).repeatWalk
+      have hlen_eq : (((primeCycleRep P).val.rotate rFin.val).repeatWalk
           (c - 1 + 1) (Nat.succ_pos (c - 1))).len = W.len := by
         rw [RootedClosedWalk.len_repeatWalk, hr_mod, hc1, hW_eq, RootedClosedWalk.len_repeatWalk]
       refine RootedClosedWalk.ext_of_len_eq hlen_eq fun j _ hj₂ ↦ ?_
       rw [RootedClosedWalk.darts_repeatWalk]
-      have hlen0 : ((primeCycleRep P).1.rotate rFin.1).len = P₀.len :=
+      have hlen0 : ((primeCycleRep P).val.rotate rFin.val).len = P₀.len :=
         congrArg RootedClosedWalk.len hr_mod
-      have hd1 := darts_eq_of_walk_eq' hr_mod (j % ((primeCycleRep P).1.rotate rFin.1).len)
-        (Nat.mod_lt _ ((primeCycleRep P).1.rotate rFin.1).len_pos)
+      have hd1 := darts_eq_of_walk_eq' hr_mod (j % ((primeCycleRep P).val.rotate rFin.val).len)
+        (Nat.mod_lt _ ((primeCycleRep P).val.rotate rFin.val).len_pos)
         (by rw [hlen0]; exact Nat.mod_lt _ P₀.len_pos)
       have hd2 := darts_eq_of_walk_eq' hW_eq.symm j (hW_eq ▸ hj₂) hj₂
       rw [RootedClosedWalk.darts_repeatWalk] at hd2
-      rw [hd1, show (⟨j % ((primeCycleRep P).1.rotate rFin.1).len,
+      rw [hd1, show (⟨j % ((primeCycleRep P).val.rotate rFin.val).len,
         by rw [hlen0]; exact Nat.mod_lt _ P₀.len_pos⟩ : Fin P₀.len) =
         ⟨j % P₀.len, Nat.mod_lt _ P₀.len_pos⟩ from Fin.ext (by dsimp; rw [hlen0]), hd2]⟩
   let eqv2 : {W : Γ.RootedClosedWalk // W.IsReducedClosedWalk} ≃
       (Σ m : ℕ, {g : Fin (m + 1) → Γ.E // ∀ i : Fin (m + 1),
-        Γ.tgt (g i) = Γ.src (g ⟨(i.1 + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩) ∧
-        g ⟨(i.1 + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ ≠ Γ.rev (g i)}) :=
+        Γ.tgt (g i) = Γ.src (g ⟨(i.val + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩) ∧
+        g ⟨(i.val + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ ≠ Γ.rev (g i)}) :=
     { toFun := fun ⟨W, hW⟩ ↦
         let hm : W.len - 1 + 1 = W.len := Nat.sub_add_cancel W.len_pos
-        ⟨W.len - 1, ⟨fun i ↦ W.darts ⟨i.1, Nat.lt_of_lt_of_eq i.2 hm⟩, fun i ↦ by
-          have h1 := W.contiguous ⟨i.1, Nat.lt_of_lt_of_eq i.2 hm⟩
-          have h2 := isReducedClosedWalk_iff W |>.mp hW ⟨i.1, Nat.lt_of_lt_of_eq i.2 hm⟩
-          have hidx : W.nextIdx ⟨i.1, Nat.lt_of_lt_of_eq i.2 hm⟩ =
-              ⟨(i.1 + 1) % (W.len - 1 + 1),
+        ⟨W.len - 1, ⟨fun i ↦ W.darts ⟨i.val, Nat.lt_of_lt_of_eq i.isLt hm⟩, fun i ↦ by
+          have h1 := W.contiguous ⟨i.val, Nat.lt_of_lt_of_eq i.isLt hm⟩
+          have h2 := isReducedClosedWalk_iff W |>.mp hW ⟨i.val, Nat.lt_of_lt_of_eq i.isLt hm⟩
+          have hidx : W.nextIdx ⟨i.val, Nat.lt_of_lt_of_eq i.isLt hm⟩ =
+              ⟨(i.val + 1) % (W.len - 1 + 1),
                 Nat.lt_of_lt_of_eq (Nat.mod_lt _ (Nat.succ_pos (W.len - 1))) hm⟩ :=
-            Fin.ext ((W.val_nextIdx _).trans (congrArg ((i.1 + 1) % ·) hm.symm))
-          have hidx' : (⟨(i.1 + 1) % W.len, Nat.mod_lt _ W.len_pos⟩ : Fin W.len) =
-              ⟨(i.1 + 1) % (W.len - 1 + 1),
+            Fin.ext ((W.val_nextIdx _).trans (congrArg ((i.val + 1) % ·) hm.symm))
+          have hidx' : (⟨(i.val + 1) % W.len, Nat.mod_lt _ W.len_pos⟩ : Fin W.len) =
+              ⟨(i.val + 1) % (W.len - 1 + 1),
                 Nat.lt_of_lt_of_eq (Nat.mod_lt _ (Nat.succ_pos (W.len - 1))) hm⟩ :=
-            Fin.ext (congrArg ((i.1 + 1) % ·) hm.symm)
+            Fin.ext (congrArg ((i.val + 1) % ·) hm.symm)
           rw [hidx'] at h1; rw [hidx] at h2; exact ⟨h1, h2⟩⟩⟩
       invFun := fun ⟨m, ⟨g, hg⟩⟩ ↦
         let W₀ : Γ.RootedClosedWalk := ⟨m + 1, Nat.succ_pos m, g, fun i ↦ (hg i).1⟩
         ⟨W₀, (isReducedClosedWalk_iff W₀).mpr fun i ↦ by
-          have hnext : W₀.nextIdx i = ⟨(i.1 + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ :=
+          have hnext : W₀.nextIdx i = ⟨(i.val + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ :=
             Fin.ext (W₀.val_nextIdx i)
           rw [hnext]; exact (hg i).2⟩
       left_inv := fun ⟨W, _⟩ ↦ Subtype.ext <|
@@ -522,7 +528,7 @@ theorem edgeZeta_starkTerras (Γ : SerreGraph.{u, v}) [Finite Γ.E]
   have hcardE : (Nat.card Γ.E : ℝ) = (Fintype.card Γ.E : ℝ) := by rw [Nat.card_eq_fintype_card]
   by_cases hEmpty : IsEmpty Γ.E
   · have _ : IsEmpty Γ.PrimeCycle :=
-      ⟨fun P ↦ PrimeCycle.ind (fun C ↦ hEmpty.false (C.1.darts ⟨0, C.1.len_pos⟩)) P⟩
+      ⟨fun P ↦ PrimeCycle.ind (fun C ↦ hEmpty.false (C.val.darts ⟨0, C.val.len_pos⟩)) P⟩
     have hinv : Γ.edgeZetaInv w = 1 := by rw [Γ.edgeZetaInv_eq]; simp
     exact ⟨multipliable_empty, by simp [edgeZeta], by simp [edgeZeta, hinv]⟩
   · rw [not_isEmpty_iff] at hEmpty
@@ -551,11 +557,11 @@ theorem edgeZeta_starkTerras (Γ : SerreGraph.{u, v}) [Finite Γ.E]
       induction P using PrimeCycle.ind with
       | _ C =>
         rw [PrimeCycle.edgeNorm_mk, RootedClosedWalk.edgeNorm_def, norm_prod]
-        have hle : ∏ i : Fin C.1.len, ‖w (C.1.darts i) (C.1.darts (C.1.nextIdx i))‖ ≤
-            M ^ C.1.len := by
-          calc _ ≤ ∏ _i : Fin C.1.len, M := by gcongr with i; exact hw_le_M _ _
-            _ = M ^ C.1.len := by simp
-        exact lt_of_le_of_lt hle (pow_lt_one₀ hM0 hM_lt1 C.1.len_pos.ne')
+        have hle : ∏ i : Fin C.val.len, ‖w (C.val.darts i) (C.val.darts (C.val.nextIdx i))‖ ≤
+            M ^ C.val.len := by
+          calc _ ≤ ∏ _i : Fin C.val.len, M := by gcongr with i; exact hw_le_M _ _
+            _ = M ^ C.val.len := by simp
+        exact lt_of_le_of_lt hle (pow_lt_one₀ hM0 hM_lt1 C.val.len_pos.ne')
     have hdet_exp : Γ.edgeZetaInv w =
         Complex.exp (-∑' m : ℕ, ((Γ.hashimotoMatrix w) ^ (m + 1)).trace / ((m + 1 : ℕ) : ℂ)) := by
       rw [Γ.edgeZetaInv_eq]
@@ -566,10 +572,11 @@ theorem edgeZeta_starkTerras (Γ : SerreGraph.{u, v}) [Finite Γ.E]
         _ = (Fintype.card Γ.E : ℝ) * M := by simp
         _ < 1 := by linarith
     let walkType := fun m : ℕ ↦ {g : Fin (m + 1) → Γ.E // ∀ i : Fin (m + 1),
-      Γ.tgt (g i) = Γ.src (g ⟨(i.1 + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩) ∧
-      g ⟨(i.1 + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ ≠ Γ.rev (g i)}
+      Γ.tgt (g i) = Γ.src (g ⟨(i.val + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩) ∧
+      g ⟨(i.val + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ ≠ Γ.rev (g i)}
     let walkVal : (Σ m : ℕ, walkType m) → ℂ := fun ⟨m, f⟩ ↦
-      (∏ i : Fin (m + 1), w (f.1 i) (f.1 ⟨(i.1 + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩)) /
+      (∏ i : Fin (m + 1), w (f.val i) (f.val ⟨(i.val + 1) % (m +
+          1), Nat.mod_lt _ (Nat.succ_pos m)⟩)) /
         ((m + 1 : ℕ) : ℂ)
     have hwalk_sum : Summable walkVal := Summable.of_norm <|
       (summable_sigma_of_nonneg fun _ ↦ norm_nonneg _).mpr ⟨fun _ ↦ Summable.of_finite,
@@ -599,28 +606,31 @@ theorem edgeZeta_starkTerras (Γ : SerreGraph.{u, v}) [Finite Γ.E]
       ext ⟨⟨P, k⟩, r⟩; dsimp [walkVal, primeShiftVal, primeShiftRepeatEquiv]
       let P₀ := primeCycleRep P
       have hP_eq : P = PrimeCycle.mk P₀ := (primeCycleRep_mk P).symm
-      have hlen_P₀ : P₀.1.len = P.length := by rw [← PrimeCycle.length_mk P₀, ← hP_eq]
-      let Wrep := (P₀.1.rotate r.1).repeatWalk (k + 1) (Nat.succ_pos k)
+      have hlen_P₀ : P₀.val.len = P.length := by rw [← PrimeCycle.length_mk P₀, ← hP_eq]
+      let Wrep := (P₀.val.rotate r.val).repeatWalk (k + 1) (Nat.succ_pos k)
       have hm : Wrep.len - 1 + 1 = Wrep.len := Nat.sub_add_cancel Wrep.len_pos
       have hlen_eq : Wrep.len - 1 + 1 = (k + 1) * P.length := by
         rw [hm, RootedClosedWalk.len_repeatWalk, RootedClosedWalk.len_rotate, hlen_P₀]
-      have hnum : (∏ i : Fin (Wrep.len - 1 + 1), w (Wrep.darts ⟨i.1, Nat.lt_of_lt_of_eq i.2 hm⟩)
-          (Wrep.darts ⟨(i.1 + 1) % (Wrep.len - 1 + 1),
+      have hnum : (∏ i : Fin (Wrep.len - 1 +
+          1), w (Wrep.darts ⟨i.val, Nat.lt_of_lt_of_eq i.isLt hm⟩)
+          (Wrep.darts ⟨(i.val + 1) % (Wrep.len - 1 + 1),
             Nat.lt_of_lt_of_eq (Nat.mod_lt _ (Nat.succ_pos (Wrep.len - 1))) hm⟩)) =
           (P.edgeNorm w) ^ (k + 1) := by
-        have h1 : (∏ i : Fin (Wrep.len - 1 + 1), w (Wrep.darts ⟨i.1, Nat.lt_of_lt_of_eq i.2 hm⟩)
-            (Wrep.darts ⟨(i.1 + 1) % (Wrep.len - 1 + 1),
+        have h1 : (∏ i : Fin (Wrep.len - 1 +
+            1), w (Wrep.darts ⟨i.val, Nat.lt_of_lt_of_eq i.isLt hm⟩)
+            (Wrep.darts ⟨(i.val + 1) % (Wrep.len - 1 + 1),
               Nat.lt_of_lt_of_eq (Nat.mod_lt _ (Nat.succ_pos (Wrep.len - 1))) hm⟩)) =
             Wrep.edgeNorm w := by
           rw [Wrep.edgeNorm_def]
           refine Fintype.prod_equiv (finCongr hm) _ _ fun i ↦ ?_
           congr 1
           exact congrArg Wrep.darts
-            (Fin.ext ((congrArg ((i.1 + 1) % ·) hm).trans (Wrep.val_nextIdx (finCongr hm i)).symm))
+            (Fin.ext ((congrArg ((i.val +
+                1) % ·) hm).trans (Wrep.val_nextIdx (finCongr hm i)).symm))
         rw [h1, RootedClosedWalk.edgeNorm_repeatWalk, RootedClosedWalk.edgeNorm_rotate, hP_eq,
           PrimeCycle.edgeNorm_mk]
-      change (∏ i : Fin (Wrep.len - 1 + 1), w (Wrep.darts ⟨i.1, _⟩)
-        (Wrep.darts ⟨(i.1 + 1) % (Wrep.len - 1 + 1), _⟩)) / ((Wrep.len - 1 + 1 : ℕ) : ℂ) = _
+      change (∏ i : Fin (Wrep.len - 1 + 1), w (Wrep.darts ⟨i.val, _⟩)
+        (Wrep.darts ⟨(i.val + 1) % (Wrep.len - 1 + 1), _⟩)) / ((Wrep.len - 1 + 1 : ℕ) : ℂ) = _
       rw [hnum, hlen_eq]
     have hps_sum : Summable primeShiftVal := by
       rw [← hbij_val, (primeShiftRepeatEquiv Γ).summable_iff]; exact hwalk_sum
@@ -648,7 +658,7 @@ theorem edgeZeta_starkTerras (Γ : SerreGraph.{u, v}) [Finite Γ.E]
               rw [tsum_fintype, trace_hashimoto_pow_eq_sum_walks]; dsimp [walkVal, walkType]
               rw [← Finset.sum_div, ← Finset.sum_filter]; congr 1
               exact (Finset.sum_subtype _ (fun _ ↦ by simp) (fun g : Fin (m + 1) → Γ.E ↦
-                ∏ i : Fin (m + 1), w (g i) (g ⟨(i.1 + 1) % (m + 1),
+                ∏ i : Fin (m + 1), w (g i) (g ⟨(i.val + 1) % (m + 1),
                   Nat.mod_lt _ (Nat.succ_pos m)⟩))).symm
     have hP_sum : Summable (fun P : Γ.PrimeCycle ↦ -Complex.log (1 - P.edgeNorm w)) :=
       hpc_sum.prod.congr fun P ↦ (Complex.hasSum_taylorSeries_neg_log' (hnorm_prime_lt1 P)).tsum_eq
@@ -733,11 +743,12 @@ private lemma segment_no_transition {e f : segment.E} (ht : segment.tgt e = segm
 /-- The single-edge tree `segment` has no prime cycles. -/
 theorem isEmpty_primeCycle_segment : IsEmpty segment.PrimeCycle :=
   ⟨fun P ↦ PrimeCycle.ind (fun C ↦ by
-    have hcont := C.1.contiguous ⟨0, C.1.len_pos⟩
+    have hcont := C.val.contiguous ⟨0, C.val.len_pos⟩
     have hred :=
-      isReducedClosedWalk_iff C.1 |>.mp ((isPrimitiveClosedWalk_iff C.1).mp C.2).1 ⟨0, C.1.len_pos⟩
-    have hidx : (⟨(0 + 1) % C.1.len, Nat.mod_lt _ C.1.len_pos⟩ : Fin C.1.len) =
-        C.1.nextIdx ⟨0, C.1.len_pos⟩ := Fin.ext (C.1.val_nextIdx ⟨0, C.1.len_pos⟩).symm
+      isReducedClosedWalk_iff C.val |>.mp
+          ((isPrimitiveClosedWalk_iff C.val).mp C.property).1 ⟨0, C.val.len_pos⟩
+    have hidx : (⟨(0 + 1) % C.val.len, Nat.mod_lt _ C.val.len_pos⟩ : Fin C.val.len) =
+        C.val.nextIdx ⟨0, C.val.len_pos⟩ := Fin.ext (C.val.val_nextIdx ⟨0, C.val.len_pos⟩).symm
     rw [hidx] at hcont
     exact segment_no_transition hcont hred) P⟩
 
@@ -768,7 +779,7 @@ theorem rose_unit_edgeZeta_witness (w : (rose Unit).E → (rose Unit).E → ℂ)
     Fintype.prod_bool, hnorm false, hnorm true, mul_comm], ?_⟩
   rw [(rose Unit).edgeZetaInv_eq]
   let eqv : Fin 2 ≃ (rose Unit).E :=
-    { toFun i := ((PUnit.unit, i.1 == 1) : (rose Unit).E), invFun e := if Prod.snd e then 1 else 0
+    { toFun i := ((PUnit.unit, i.val == 1) : (rose Unit).E), invFun e := if Prod.snd e then 1 else 0
       left_inv i := by fin_cases i <;> rfl
       right_inv e := by rcases e with ⟨⟨⟩, b⟩; cases b <;> rfl }
   have hdiag (i : Fin 2) : ((1 - (rose Unit).hashimotoMatrix w).submatrix eqv eqv) i i =

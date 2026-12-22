@@ -65,6 +65,11 @@ neighborhood sums:
   `Digraph.mem_walkOutSet_orientedPath_boxProd_bot_iff`,
   `Digraph.mem_walkOutSet_orientedPath_boxProd_orientedPath_iff`,
   `Digraph.orientedPath_three_boxProd_top_adjMatrix_sq_and_walkOutFinset`
+
+## References
+
+* John Stewart Fabila-Carrasco, Chao Tan, Javier Escudero, *Multivariate permutation entropy, a
+  Cartesian graph product approach*, arXiv:2203.00550 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -473,7 +478,7 @@ variable {V : Type*}
 
 private def arrowWalkLengthZeroEquiv (D : Digraph V) (u v : V) :
     {w : TauCeti.ArrowWalk D.AdjHom u v // w.length = 0} ≃ PLift (u = v) where
-  toFun w := ⟨@Quiver.Path.eq_of_length_zero V ⟨D.AdjHom⟩ u v w.1 w.2⟩
+  toFun w := ⟨@Quiver.Path.eq_of_length_zero V ⟨D.AdjHom⟩ u v w.val w.property⟩
   invFun h := ⟨h.down ▸ TauCeti.ArrowWalk.nil u, by cases h.down; rfl⟩
   left_inv := by
     let _ : Quiver V := ⟨D.AdjHom⟩
@@ -488,7 +493,7 @@ private def arrowWalkLengthZeroEquiv (D : Digraph V) (u v : V) :
 
 private def arrowWalkLengthSuccEquiv (D : Digraph V) (k : ℕ) (u v : V) :
     {w : TauCeti.ArrowWalk D.AdjHom u v // w.length = k + 1} ≃
-      Σ z : {z : V // D.Adj z v}, {p : TauCeti.ArrowWalk D.AdjHom u z.1 // p.length = k} where
+      Σ z : {z : V // D.Adj z v}, {p : TauCeti.ArrowWalk D.AdjHom u z.val // p.length = k} where
   toFun := fun ⟨w, hw⟩ ↦
     match w, hw with
     | @Quiver.Path.nil _ .(_) _, hw => nomatch hw
@@ -514,7 +519,7 @@ private lemma finite_arrowWalk_length_eq [Finite V] (D : Digraph V) (k : ℕ) :
     exact Finite.of_equiv (PLift (u = v)) (arrowWalkLengthZeroEquiv D u v).symm
   | succ k ih =>
     intro u v
-    have _ := fun z : {z : V // D.Adj z v} ↦ ih u z.1
+    have _ := fun z : {z : V // D.Adj z v} ↦ ih u z.val
     exact Finite.of_equiv _ (arrowWalkLengthSuccEquiv D k u v).symm
 
 section FintypeDecidableEq
@@ -543,18 +548,18 @@ private lemma adjMatrix_nat_pow_apply_eq_natCard (D : Digraph V) (k : ℕ) (u v 
       simp [huv]
   | succ k ih =>
     classical
-    have _ := fun z : {z : V // D.Adj z v} ↦ finite_arrowWalk_length_eq D k u z.1
+    have _ := fun z : {z : V // D.Adj z v} ↦ finite_arrowWalk_length_eq D k u z.val
     let _ : Fintype {z : V // D.Adj z v} := Subtype.fintype (fun z ↦ D.Adj z v)
     let f : V → ℕ := fun z ↦ (adjMatrix D ℕ ^ k) u z
     have hcard : Nat.card {w : TauCeti.ArrowWalk D.AdjHom u v // w.length = k + 1} =
         ∑ z : V, f z * adjMatrix D ℕ z v := by
       rw [Nat.card_congr (arrowWalkLengthSuccEquiv D k u v), Nat.card_sigma]
       simp_rw [← ih]
-      change ∑ x : {z : V // D.Adj z v}, f x.1 = ∑ z : V, f z * adjMatrix D ℕ z v
-      have hbij : ∑ x : {z : V // D.Adj z v}, f x.1 =
+      change ∑ x : {z : V // D.Adj z v}, f x.val = ∑ z : V, f z * adjMatrix D ℕ z v
+      have hbij : ∑ x : {z : V // D.Adj z v}, f x.val =
           ∑ z ∈ univ.filter (fun z : V ↦ D.Adj z v), f z :=
-        Finset.sum_bij (fun x _ ↦ x.1)
-          (fun x _ ↦ mem_filter.mpr ⟨mem_univ _, x.2⟩)
+        Finset.sum_bij (fun x _ ↦ x.val)
+          (fun x _ ↦ mem_filter.mpr ⟨mem_univ _, x.property⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun z hz ↦ ⟨⟨z, (mem_filter.mp hz).2⟩, mem_univ _, rfl⟩)
           (fun _ _ ↦ rfl)

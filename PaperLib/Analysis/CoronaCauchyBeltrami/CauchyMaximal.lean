@@ -132,9 +132,8 @@ theorem continuous_lipschitzCauchyOp {L₀ : ℝ≥0} {φ : ℝ → ℝ} (hφ : 
       continuous_const)).measurable measurable_const) measurable_const
       (measurable_const.div (continuous_abs.comp (continuous_id.sub continuous_const)).measurable)
   have hg_memLp : MemLp g 2 volume := by
-    rw [MemLp, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num)
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
       hg_meas.aestronglyMeasurable, ENNReal.toReal_ofNat]
-    refine ENNReal.rpow_lt_top_of_nonneg (by positivity) (ne_of_lt ?_)
     set S : Set ℝ := Metric.closedBall x₀ 2
     have hS : MeasurableSet S := isClosed_closedBall.measurableSet
     rw [← lintegral_add_compl _ hS]
@@ -516,7 +515,7 @@ theorem lipschitzCauchyMaxOp_le_cotlar {L₀ : ℝ≥0} {φ : ℝ → ℝ} (hφ 
           simp_rw [f₁, eNorm_indicator_eq_indicator_eNorm]
           exact lintegral_indicator hB3_meas _
       _ ≤ volume B3 * Mf :=
-          TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction (by positivity)
+          TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction
             (hvol ▸ ENNReal.ofReal_ne_top)
       _ = ENNReal.ofReal (6 * ε) * Mf := by rw [hvol]
   have hnear : ‖lipschitzCauchyOp φ ε f₁ x‖ₑ ≤ 6 * Mf := by
@@ -623,7 +622,7 @@ theorem lipschitzCauchyMaxOp_le_cotlar {L₀ : ℝ≥0} {φ : ℝ → ℝ} (hφ 
         have hvol : volume (Metric.ball x (2 ^ (k + 2) * r)) =
             ENNReal.ofReal (2 * (2 ^ (k + 2) * r)) := Real.volume_ball _ _
         have hball := TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction
-          (μ := volume) (f := f) (x := x) (r := 2 ^ (k + 2) * r) (by positivity)
+          (μ := volume) (f := f) (x := x) (r := 2 ^ (k + 2) * r)
           (hvol ▸ ENNReal.ofReal_ne_top)
         calc ENNReal.ofReal ((2 ^ (k + 1) * r) ^ (-2 : ℝ)) *
               ∫⁻ y in Metric.ball x (2 ^ (k + 2) * r), ‖f y‖ₑ
@@ -759,7 +758,7 @@ theorem lipschitzCauchyMaxOp_le_cotlar {L₀ : ℝ≥0} {φ : ℝ → ℝ} (hφ 
       Set.inter_eq_left.mpr fun _ (hz : _ ∈ S₂) ↦ hz.1]
   have hS₂ : volume S₂ ≤ ENNReal.ofReal (1 / 5) * volume B := by
     have hB_int : ∫⁻ z in B, ‖lipschitzCauchyOp φ ε₀ f z‖ₑ ≤ volume B * MTf :=
-      TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction (by positivity) hvolB_ne_top
+      TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction hvolB_ne_top
     by_cases hMTf0 : MTf = 0
     · have hzero : ∫⁻ z in B, ‖lipschitzCauchyOp φ ε₀ f z‖ₑ = 0 := by
         simpa [hMTf0] using hB_int
@@ -1000,7 +999,7 @@ theorem mul_volume_lt_lipschitzCauchyMaxOp_le {L₀ : ℝ≥0} {φ : ℝ → ℝ
   set G : (Fin 1 → ℝ) → ℂ := TauCeti.calderonZygmundGood F t
   set g : ℝ → ℂ := fun y ↦ G (e.symm y)
   set b : ℝ → ℂ := fun y ↦ f y - g y
-  set bq : 𝒬 → ℝ → ℂ := fun q y ↦ TauCeti.calderonZygmundBad F q.1 (e.symm y)
+  set bq : 𝒬 → ℝ → ℂ := fun q y ↦ TauCeti.calderonZygmundBad F q.val (e.symm y)
   have hG2 : MemLp G 2 volume := TauCeti.memLp_two_calderonZygmundGood hF1 ht0 ht_top
   have hg2 : MemLp g 2 volume := hG2.comp_measurePreserving hes
   have hb2 : MemLp b 2 volume := hf2.sub hg2
@@ -1059,7 +1058,7 @@ theorem mul_volume_lt_lipschitzCauchyMaxOp_le {L₀ : ℝ≥0} {φ : ℝ → ℝ
         (t / 2) * (ENNReal.ofReal (4 * M₂ ^ 2) * ∫⁻ x, ‖f x‖ₑ) := by
       calc (t / 2) ^ 2 * volume {x : ℝ | t / 2 < lipschitzCauchyMaxOp φ ε₀ g x}
           ≤ (ENNReal.ofReal M₂ * eLpNorm g 2 volume) ^ 2 :=
-            hcheb.trans (pow_le_pow_left' (eLpNorm_lipschitzCauchyMaxOp_le hφ hε₀ hg2) 2)
+            hcheb.trans (pow_le_pow_left (eLpNorm_lipschitzCauchyMaxOp_le hφ hε₀ hg2) 2)
         _ = ENNReal.ofReal (M₂ ^ 2) * eLpNorm g 2 volume ^ 2 := by
             rw [mul_pow, ← ENNReal.ofReal_pow hM₂_nn]
         _ ≤ ENNReal.ofReal (M₂ ^ 2) * (2 * t * ∫⁻ x, ‖f x‖ₑ) :=
@@ -1091,10 +1090,10 @@ theorem mul_volume_lt_lipschitzCauchyMaxOp_le {L₀ : ℝ≥0} {φ : ℝ → ℝ
       rw [← ENNReal.ofReal_ofNat (n := 2), ← ENNReal.ofReal_mul (by norm_num)]
       congr 1; ring
     calc t * volume Ω
-        ≤ t * ∑' q : 𝒬, volume (Metric.closedBall (cQ q.1) (2 * rQ q.1)) :=
+        ≤ t * ∑' q : 𝒬, volume (Metric.closedBall (cQ q.val) (2 * rQ q.val)) :=
           mul_le_mul_right (measure_biUnion_le _ (Set.to_countable 𝒬) _) t
-      _ = t * ∑' q : 𝒬, 2 * volume (TauCeti.dyadicCube q.1.1 q.1.2) := by
-          congr 1; exact tsum_congr fun q ↦ hvol_ball q.1
+      _ = t * ∑' q : 𝒬, 2 * volume (TauCeti.dyadicCube q.val.1 q.val.2) := by
+          congr 1; exact tsum_congr fun q ↦ hvol_ball q.val
       _ = 2 * (t * volume (⋃ q ∈ 𝒬, TauCeti.dyadicCube q.1 q.2)) := by
           rw [ENNReal.tsum_mul_left, measure_biUnion (Set.to_countable 𝒬)
             TauCeti.pairwiseDisjoint_calderonZygmundCubes
@@ -1120,22 +1119,23 @@ theorem mul_volume_lt_lipschitzCauchyMaxOp_le {L₀ : ℝ≥0} {φ : ℝ → ℝ
     have hdistLp := hS₀ S hS
     rw [dist_eq_norm] at hdistLp ⊢
     have hmem_bq : ∀ q : 𝒬, MemLp (bq q) 2 volume := fun q ↦
-      (TauCeti.memLp_calderonZygmundBad hF2 q.1).comp_measurePreserving hes
+      (TauCeti.memLp_calderonZygmundBad hF2 q.val).comp_measurePreserving hes
     rw [← lipschitzCauchyOp_finset_sum_of_memLp hφ hε S bq (fun q _ ↦ hmem_bq q) x,
       ← lipschitzCauchyOp_sub_of_memLp hφ hε (memLp_finsetSum S fun q _ ↦ hmem_bq q) hb2 x]
     have hbd := norm_lipschitzCauchyOp_le_mul_eLpNorm hφ hε
       ((memLp_finsetSum S fun q _ ↦ hmem_bq q).sub hb2) x
     set uS : Lp ℂ 2 (volume : Measure (Fin 1 → ℝ)) :=
-      (∑ q ∈ S, (TauCeti.memLp_calderonZygmundBad hF2 q.1).toLp _) - (hF2.sub hG2).toLp (F - G)
+      (∑ q ∈ S, (TauCeti.memLp_calderonZygmundBad hF2 q.val).toLp _) - (hF2.sub hG2).toLp (F - G)
     have heq_norm : (eLpNorm ((fun a : ℝ ↦ ∑ i ∈ S, bq i a) - b) 2 volume).toReal = ‖uS‖ := by
       have hae : ((fun a : ℝ ↦ ∑ i ∈ S, bq i a) - b) =ᵐ[volume]
           ((uS : (Fin 1 → ℝ) → ℂ) ∘ e.symm) := by
         have hLp_ae : (uS : (Fin 1 → ℝ) → ℂ) =ᵐ[volume]
-            fun z : Fin 1 → ℝ ↦ (∑ q ∈ S, TauCeti.calderonZygmundBad F q.1 z) - (F z - G z) := by
-          filter_upwards [Lp.coeFn_sub (∑ q ∈ S, (TauCeti.memLp_calderonZygmundBad hF2 q.1).toLp _)
+            fun z : Fin 1 → ℝ ↦ (∑ q ∈ S, TauCeti.calderonZygmundBad F q.val z) - (F z - G z) := by
+          filter_upwards [Lp.coeFn_sub (∑ q ∈ S,
+              (TauCeti.memLp_calderonZygmundBad hF2 q.val).toLp _)
               ((hF2.sub hG2).toLp (F - G)),
-            Lp.coeFn_finsetSum S fun q : 𝒬 ↦ (TauCeti.memLp_calderonZygmundBad hF2 q.1).toLp _,
-            ae_all_iff.mpr fun q : 𝒬 ↦ (TauCeti.memLp_calderonZygmundBad hF2 q.1).coeFn_toLp,
+            Lp.coeFn_finsetSum S fun q : 𝒬 ↦ (TauCeti.memLp_calderonZygmundBad hF2 q.val).toLp _,
+            ae_all_iff.mpr fun q : 𝒬 ↦ (TauCeti.memLp_calderonZygmundBad hF2 q.val).coeFn_toLp,
             (hF2.sub hG2).coeFn_toLp] with z hz1 hz2 hz3 hz4
           simp only [uS, Pi.sub_apply, hz1, hz2, Finset.sum_apply, hz3, hz4]
         filter_upwards [hes.quasiMeasurePreserving.ae_eq_comp hLp_ae] with y hy
@@ -1152,27 +1152,29 @@ theorem mul_volume_lt_lipschitzCauchyMaxOp_le {L₀ : ℝ≥0} {φ : ℝ → ℝ
       _ < 2 * (Real.sqrt ε)⁻¹ * (η / (2 * (Real.sqrt ε)⁻¹)) :=
           mul_lt_mul_of_pos_left hdistLp hC_pos
       _ = η := mul_div_cancel₀ η hC_pos.ne'
-  have hbq_pt : ∀ (q : 𝒬) (ε : ℝ), ε₀ ≤ ε → ∀ x : ℝ, x ∉ Metric.closedBall (cQ q.1) (2 * rQ q.1) →
+  have hbq_pt : ∀ (q : 𝒬) (ε : ℝ), ε₀ ≤ ε →
+      ∀ x : ℝ, x ∉ Metric.closedBall (cQ q.val) (2 * rQ q.val) →
       ‖lipschitzCauchyOp φ ε (bq q) x‖ₑ ≤
-        ENNReal.ofReal (6 * L₁ * rQ q.1 / |x - cQ q.1| ^ 2) * ∫⁻ y, ‖bq q y‖ₑ := by
+        ENNReal.ofReal (6 * L₁ * rQ q.val / |x - cQ q.val| ^ 2) * ∫⁻ y, ‖bq q y‖ₑ := by
     intro q ε hε₀ε x hx
     have hε : 0 < ε := hε₀.trans_le hε₀ε
-    have hx_gt : 2 * rQ q.1 < |x - cQ q.1| := by
+    have hx_gt : 2 * rQ q.val < |x - cQ q.val| := by
       simpa [Metric.mem_closedBall, Real.dist_eq] using hx
     have hbq_mem : MemLp (bq q) 2 volume :=
-      (TauCeti.memLp_calderonZygmundBad hF2 q.1).comp_measurePreserving hes
+      (TauCeti.memLp_calderonZygmundBad hF2 q.val).comp_measurePreserving hes
     have hbq_int : Integrable (bq q) volume :=
       hes.integrable_comp_emb e.symm.measurableEmbedding |>.mpr
-        (TauCeti.integrable_calderonZygmundBad hF1 q.1)
+        (TauCeti.integrable_calderonZygmundBad hF1 q.val)
     have hbq_mean : ∫ y : ℝ, bq q y = 0 := by
       rw [hes.integral_comp']
-      exact TauCeti.integral_calderonZygmundBad F q.1
+      exact TauCeti.integral_calderonZygmundBad F q.val
     have hsub_int : lipschitzCauchyOp φ ε (bq q) x =
         ∫ y : ℝ, (smoothCauchyKernel ε (lipschitzGraphPt φ y - lipschitzGraphPt φ x) -
-          smoothCauchyKernel ε (lipschitzGraphPt φ (cQ q.1) - lipschitzGraphPt φ x)) * bq q y := by
+          smoothCauchyKernel ε (lipschitzGraphPt φ (cQ q.val) -
+              lipschitzGraphPt φ x)) * bq q y := by
       rw [lipschitzCauchyOp_def]
       have hconst_int : ∫ y : ℝ,
-          smoothCauchyKernel ε (lipschitzGraphPt φ (cQ q.1) - lipschitzGraphPt φ x) *
+          smoothCauchyKernel ε (lipschitzGraphPt φ (cQ q.val) - lipschitzGraphPt φ x) *
             bq q y = 0 := by
         rw [integral_const_mul, hbq_mean, mul_zero]
       have hint1 : Integrable (fun y : ℝ ↦
@@ -1183,29 +1185,30 @@ theorem mul_volume_lt_lipschitzCauchyMaxOp_le {L₀ : ℝ≥0} {φ : ℝ → ℝ
       ring
     rw [hsub_int]
     calc ‖∫ y : ℝ, (smoothCauchyKernel ε (lipschitzGraphPt φ y - lipschitzGraphPt φ x) -
-            smoothCauchyKernel ε (lipschitzGraphPt φ (cQ q.1) - lipschitzGraphPt φ x)) * bq q y‖ₑ
+            smoothCauchyKernel ε (lipschitzGraphPt φ (cQ q.val) - lipschitzGraphPt φ x)) * bq q y‖ₑ
         ≤ ∫⁻ y : ℝ, ‖(smoothCauchyKernel ε (lipschitzGraphPt φ y - lipschitzGraphPt φ x) -
-            smoothCauchyKernel ε (lipschitzGraphPt φ (cQ q.1) - lipschitzGraphPt φ x)) * bq q y‖ₑ :=
+            smoothCauchyKernel ε (lipschitzGraphPt φ (cQ q.val) -
+                lipschitzGraphPt φ x)) * bq q y‖ₑ :=
           eNorm_integral_le_lintegral_eNorm _
-      _ ≤ ∫⁻ y : ℝ, ENNReal.ofReal (6 * L₁ * rQ q.1 / |x - cQ q.1| ^ 2) * ‖bq q y‖ₑ := by
+      _ ≤ ∫⁻ y : ℝ, ENNReal.ofReal (6 * L₁ * rQ q.val / |x - cQ q.val| ^ 2) * ‖bq q y‖ₑ := by
           refine lintegral_mono fun y ↦ ?_
-          by_cases hy : e.symm y ∈ TauCeti.dyadicCube q.1.1 q.1.2
-          · have hy_mem : (q.1.2 0 : ℝ) * (2 : ℝ) ^ q.1.1 ≤ y ∧
-                y < ((q.1.2 0 : ℝ) + 1) * (2 : ℝ) ^ q.1.1 := by
+          by_cases hy : e.symm y ∈ TauCeti.dyadicCube q.val.1 q.val.2
+          · have hy_mem : (q.val.2 0 : ℝ) * (2 : ℝ) ^ q.val.1 ≤ y ∧
+                y < ((q.val.2 0 : ℝ) + 1) * (2 : ℝ) ^ q.val.1 := by
               rw [TauCeti.mem_dyadicCube, funext_iff] at hy
               have h0 := hy 0
               rw [TauCeti.dyadicIndex_apply, Int.floor_eq_iff] at h0
-              have h2pos : (0 : ℝ) < (2 : ℝ) ^ q.1.1 := by positivity
+              have h2pos : (0 : ℝ) < (2 : ℝ) ^ q.val.1 := by positivity
               have hdiv : (e.symm y) 0 = y := rfl
               rw [hdiv] at h0
               constructor
               · exact (le_div_iff₀ h2pos).mp h0.1
               · exact (div_lt_iff₀ h2pos).mp h0.2
-            have hy_dist : |y - cQ q.1| ≤ rQ q.1 := by
+            have hy_dist : |y - cQ q.val| ≤ rQ q.val := by
               rw [abs_le]
               simp only [cQ, rQ]
               constructor <;> linarith
-            have h2dist : 2 * |y - cQ q.1| ≤ |x - cQ q.1| := by linarith
+            have h2dist : 2 * |y - cQ q.val| ≤ |x - cQ q.val| := by linarith
             rw [eNorm_mul]
             refine mul_le_mul_left ?_ _
             rw [← ofReal_norm]
@@ -1213,11 +1216,11 @@ theorem mul_volume_lt_lipschitzCauchyMaxOp_le {L₀ : ℝ≥0} {φ : ℝ → ℝ
             have hker := norm_smoothCauchyKernel_lipschitz_sub_left_le hφ hε h2dist
             exact hker.trans (by gcongr)
           · simp [bq, TauCeti.calderonZygmundBad_of_notMem hy]
-      _ = ENNReal.ofReal (6 * L₁ * rQ q.1 / |x - cQ q.1| ^ 2) * ∫⁻ y, ‖bq q y‖ₑ :=
+      _ = ENNReal.ofReal (6 * L₁ * rQ q.val / |x - cQ q.val| ^ 2) * ∫⁻ y, ‖bq q y‖ₑ :=
           lintegral_const_mul'' _ hbq_int.aestronglyMeasurable.eNorm
   have hbad_pt : ∀ x ∈ Ωᶜ, lipschitzCauchyMaxOp φ ε₀ b x ≤
-      ∑' q : 𝒬, (Metric.closedBall (cQ q.1) (2 * rQ q.1))ᶜ.indicator
-        (fun x ↦ ENNReal.ofReal (6 * L₁ * rQ q.1 / |x - cQ q.1| ^ 2) * ∫⁻ y, ‖bq q y‖ₑ) x := by
+      ∑' q : 𝒬, (Metric.closedBall (cQ q.val) (2 * rQ q.val))ᶜ.indicator
+        (fun x ↦ ENNReal.ofReal (6 * L₁ * rQ q.val / |x - cQ q.val| ^ 2) * ∫⁻ y, ‖bq q y‖ₑ) x := by
     intro x hxΩ
     rw [lipschitzCauchyMaxOp_def]
     refine iSup₂_le fun ε hε₀ε ↦ ?_
@@ -1226,19 +1229,19 @@ theorem mul_volume_lt_lipschitzCauchyMaxOp_le {L₀ : ℝ≥0} {φ : ℝ → ℝ
       rw [← (hbad_sum ε hε₀ε x).tsum_eq]
       exact eNorm_tsum_le_tsum_eNorm
     refine hsum_enorm.trans (tsum_le_tsum fun q ↦ ?_)
-    have hxq : x ∉ Metric.closedBall (cQ q.1) (2 * rQ q.1) := fun hmem ↦
-      hxΩ (Set.mem_biUnion q.2 hmem)
+    have hxq : x ∉ Metric.closedBall (cQ q.val) (2 * rQ q.val) := fun hmem ↦
+      hxΩ (Set.mem_biUnion q.property hmem)
     rw [Set.indicator_of_mem hxq]
     exact hbq_pt q ε hε₀ε x hxq
   have hbad_lint : ∫⁻ x in Ωᶜ, lipschitzCauchyMaxOp φ ε₀ b x ≤
       ENNReal.ofReal (12 * L₁) * ∫⁻ x, ‖f x‖ₑ := by
     have hq_tail_exact : ∀ q : 𝒬,
-        ∫⁻ x in (Metric.closedBall (cQ q.1) (2 * rQ q.1))ᶜ,
-          ENNReal.ofReal (6 * L₁ * rQ q.1 / |x - cQ q.1| ^ 2) =
+        ∫⁻ x in (Metric.closedBall (cQ q.val) (2 * rQ q.val))ᶜ,
+          ENNReal.ofReal (6 * L₁ * rQ q.val / |x - cQ q.val| ^ 2) =
         ENNReal.ofReal (6 * L₁) := by
       intro q
-      set c : ℝ := cQ q.1
-      set r : ℝ := rQ q.1
+      set c : ℝ := cQ q.val
+      set r : ℝ := rQ q.val
       have hr : 0 < r := by simp only [r, rQ]; positivity
       have hsplit : (Metric.closedBall c (2 * r))ᶜ = Ioi (c + 2 * r) ∪ Iio (c - 2 * r) := by
         ext x
@@ -1297,23 +1300,24 @@ theorem mul_volume_lt_lipschitzCauchyMaxOp_le {L₀ : ℝ≥0} {φ : ℝ → ℝ
       rw [hright, hleft, ← ENNReal.ofReal_add (by positivity) (by positivity)]
       congr 1; ring
     have hq_norm : ∀ q : 𝒬,
-        ∫⁻ y, ‖bq q y‖ₑ ≤ 2 * ∫⁻ z in TauCeti.dyadicCube q.1.1 q.1.2, ‖F z‖ₑ := by
+        ∫⁻ y, ‖bq q y‖ₑ ≤ 2 * ∫⁻ z in TauCeti.dyadicCube q.val.1 q.val.2, ‖F z‖ₑ := by
       intro q
       rw [hes.lintegral_comp_emb e.symm.measurableEmbedding
-        (fun z ↦ ‖TauCeti.calderonZygmundBad F q.1 z‖ₑ)]
-      exact TauCeti.lintegral_enorm_calderonZygmundBad_le F q.1
+        (fun z ↦ ‖TauCeti.calderonZygmundBad F q.val z‖ₑ)]
+      exact TauCeti.lintegral_enorm_calderonZygmundBad_le F q.val
     calc ∫⁻ x in Ωᶜ, lipschitzCauchyMaxOp φ ε₀ b x
-        ≤ ∫⁻ x in Ωᶜ, ∑' q : 𝒬, (Metric.closedBall (cQ q.1) (2 * rQ q.1))ᶜ.indicator
-            (fun x ↦ ENNReal.ofReal (6 * L₁ * rQ q.1 / |x - cQ q.1| ^ 2) * ∫⁻ y, ‖bq q y‖ₑ) x :=
+        ≤ ∫⁻ x in Ωᶜ, ∑' q : 𝒬, (Metric.closedBall (cQ q.val) (2 * rQ q.val))ᶜ.indicator
+            (fun x ↦ ENNReal.ofReal (6 * L₁ * rQ q.val / |x - cQ q.val| ^ 2) * ∫⁻ y, ‖bq q y‖ₑ) x :=
           setLIntegral_mono' hΩ_meas.compl hbad_pt
-      _ = ∑' q : 𝒬, ∫⁻ x in Ωᶜ, (Metric.closedBall (cQ q.1) (2 * rQ q.1))ᶜ.indicator
-            (fun x ↦ ENNReal.ofReal (6 * L₁ * rQ q.1 / |x - cQ q.1| ^ 2) * ∫⁻ y, ‖bq q y‖ₑ) x := by
+      _ = ∑' q : 𝒬, ∫⁻ x in Ωᶜ, (Metric.closedBall (cQ q.val) (2 * rQ q.val))ᶜ.indicator
+            (fun x ↦ ENNReal.ofReal (6 * L₁ * rQ q.val / |x -
+                cQ q.val| ^ 2) * ∫⁻ y, ‖bq q y‖ₑ) x := by
           refine lintegral_tsum fun q ↦ ?_
           exact ((by fun_prop : Measurable fun x : ℝ ↦
-            ENNReal.ofReal (6 * L₁ * rQ q.1 / |x - cQ q.1| ^ 2) * ∫⁻ y, ‖bq q y‖ₑ).indicator
+            ENNReal.ofReal (6 * L₁ * rQ q.val / |x - cQ q.val| ^ 2) * ∫⁻ y, ‖bq q y‖ₑ).indicator
             isClosed_closedBall.measurableSet.compl).aemeasurable
-      _ ≤ ∑' q : 𝒬, ∫⁻ x in (Metric.closedBall (cQ q.1) (2 * rQ q.1))ᶜ,
-            ENNReal.ofReal (6 * L₁ * rQ q.1 / |x - cQ q.1| ^ 2) * ∫⁻ y, ‖bq q y‖ₑ := by
+      _ ≤ ∑' q : 𝒬, ∫⁻ x in (Metric.closedBall (cQ q.val) (2 * rQ q.val))ᶜ,
+            ENNReal.ofReal (6 * L₁ * rQ q.val / |x - cQ q.val| ^ 2) * ∫⁻ y, ‖bq q y‖ₑ := by
           refine tsum_le_tsum fun q ↦ ?_
           rw [lintegral_indicator isClosed_closedBall.measurableSet.compl,
             Measure.restrict_restrict isClosed_closedBall.measurableSet.compl]
@@ -1322,12 +1326,13 @@ theorem mul_volume_lt_lipschitzCauchyMaxOp_le {L₀ : ℝ≥0} {φ : ℝ → ℝ
           refine tsum_congr fun q ↦ ?_
           rw [lintegral_mul_const'' _ (by fun_prop), hq_tail_exact q]
       _ ≤ ∑' q : 𝒬, ENNReal.ofReal (6 * L₁) *
-            (2 * ∫⁻ z in TauCeti.dyadicCube q.1.1 q.1.2, ‖F z‖ₑ) :=
+            (2 * ∫⁻ z in TauCeti.dyadicCube q.val.1 q.val.2, ‖F z‖ₑ) :=
           tsum_le_tsum fun q ↦ mul_le_mul_right (hq_norm q) _
-      _ = ENNReal.ofReal (12 * L₁) * ∑' q : 𝒬, ∫⁻ z in TauCeti.dyadicCube q.1.1 q.1.2, ‖F z‖ₑ := by
+      _ = ENNReal.ofReal (12 * L₁) *
+            ∑' q : 𝒬, ∫⁻ z in TauCeti.dyadicCube q.val.1 q.val.2, ‖F z‖ₑ := by
           have h12 : ∀ q : 𝒬, ENNReal.ofReal (6 * L₁) *
-              (2 * ∫⁻ z in TauCeti.dyadicCube q.1.1 q.1.2, ‖F z‖ₑ) =
-              ENNReal.ofReal (12 * L₁) * ∫⁻ z in TauCeti.dyadicCube q.1.1 q.1.2, ‖F z‖ₑ := by
+              (2 * ∫⁻ z in TauCeti.dyadicCube q.val.1 q.val.2, ‖F z‖ₑ) =
+              ENNReal.ofReal (12 * L₁) * ∫⁻ z in TauCeti.dyadicCube q.val.1 q.val.2, ‖F z‖ₑ := by
             intro q
             rw [← mul_assoc, mul_comm _ (2 : ℝ≥0∞), ← ENNReal.ofReal_ofNat (n := 2),
               ← ENNReal.ofReal_mul (by norm_num)]

@@ -68,6 +68,9 @@ synthesis:
 - M. C. de Oliveira, J. Bernussou, and J. C. Geromel, *A new discrete-time stability condition*,
   Systems & Control Letters **37** (1999), no. 4, 261–265,
   DOI `10.1016/S0167-6911(99)00035-3`.
+* Gerald Gebhardt, Hamideh Saadabadi, Herbert Werner, *Event-Triggered l2-Optimal Formation
+  Control with State-Estimation for Agents Modeled as LPV Systems*, arXiv:2209.01888 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

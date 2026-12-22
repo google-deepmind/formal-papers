@@ -1,15 +1,16 @@
 module
 
 public import PaperLib.GroupTheory.HyperbolicProjectionHierarchy.ProjectionComplex.QuasiTree
-public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Order.Interval.Finset.Nat
 
 /-!
 # BBF Projection Graph Connectivity and Distance Formula Lower Bounds
 
-For any Bestvina–Bromberg–Fujiwara projection system `Metric.IsBBFProjection θ π` on metric
+Given Bestvina–Bromberg–Fujiwara projection systems `Metric.IsBBFProjection θ π` on metric
 spaces $(X_i)_{i \in \iota}$, this module proves projection-graph connectivity via the canonical
-strict total order on $\mathcal{I}_{3\theta}(x, z)$ together with single-piece and summed
-distance-formula lower bounds on `Metric.QuasiTreeOfSpaces π K L`.
+strict total order on $\mathcal{I}_{3\theta}(x, z)$ together with graph-parameterized and
+specialized single-piece and summed distance-formula lower bounds on
+`Metric.GraphQuasiTreeOfSpaces G π L` and `Metric.QuasiTreeOfSpaces π K L`.
 
 ## Main declarations
 
@@ -19,14 +20,17 @@ distance-formula lower bounds on `Metric.QuasiTreeOfSpaces π K L`.
   $K \ge 5\theta$ and `Nonempty ι`, and the Manning bottleneck-walk criterion for singleton-valued
   strong-Behrstock BBF projection systems.
 - `Metric.projPoint`, `Metric.projPoint_same`, `Metric.projPoint_ne`,
+  `Metric.GraphQuasiTreeOfSpaces.dist_projPoint_le_dist_pieceIncl`,
   `Metric.QuasiTreeOfSpaces.dist_projPoint_le_dist_pieceIncl`: $1$-Lipschitz single-piece
-  projection lower bound for singleton-valued BBF projections when $K \le L$.
-- `Metric.QuasiTreeOfSpaces.sum_bbfDist_le_four_mul_dist`: distance-formula lower bound
-  $\sum_{y \in \mathcal{I}_{K + 4\theta}(x, z)} d_y^\pi(x, z) \le
-  4\,\mathrm{dist}(\iota_x(p), \iota_z(q))$ for $5\theta \le K \le L$.
+  projection lower bound for singleton-valued BBF projections.
+- `Metric.GraphQuasiTreeOfSpaces.sum_bbfDist_div_four_le_walkChain_cost`,
+  `Metric.GraphQuasiTreeOfSpaces.sum_bbfDist_le_four_mul_dist`,
+  `Metric.QuasiTreeOfSpaces.sum_bbfDist_le_four_mul_dist`: distance-formula lower bounds
+  $\sum_{y \in \mathcal{I}_{M + 4\theta}(x, z)} d_y^\pi(x, z) \le
+  4\,\mathrm{dist}(\iota_x(p), \iota_z(q))$ and their specialization for $5\theta \le K \le L$.
 -/
 
-@[expose] public section
+public section
 
 open Set
 
@@ -39,7 +43,7 @@ variable {θ : ℝ} {π : ∀ i : ι, ι → Set (X i)}
 
 /-- Strict BBF interval order relative to basepoint `x`: `w` precedes `y` if `w ≠ y` and
 `θ < d_w^π(x, y)`. -/
-def bbfLt (π : ∀ i : ι, ι → Set (X i)) (θ : ℝ) (x w y : ι) : Prop :=
+@[expose] def bbfLt (π : ∀ i : ι, ι → Set (X i)) (θ : ℝ) (x w y : ι) : Prop :=
   w ≠ y ∧ θ < bbfDist π w x y
 
 private lemma bbfLt_props (hBBF : IsBBFProjection θ π) {x z w y : ι}
@@ -478,7 +482,7 @@ private lemma exists_walk_le_two_of_gt_bbfDist (hBBF : IsBBFProjection θ π)
   · have hadj : (projectionGraph π K).Adj v_s y :=
       projectionGraph_adj_iff.mpr ⟨hv_s_ne_y, hem⟩
     exact ⟨SimpleGraph.Walk.cons hadj .nil, by simp⟩
-  · obtain ⟨w₀, hw₀⟩ := Set.nonempty_iff_ne_empty.mpr hem
+  · obtain ⟨w₀, hw₀⟩ := Set.ne_empty_iff_nonempty.mp hem
     have hadj1 : (projectionGraph π K).Adj v_s w₀ := by
       rw [projectionGraph_adj_iff_forall]
       refine ⟨hw₀.2.1.symm, fun u huv huw ↦ by_contra fun hnot ↦ ?_⟩
@@ -582,8 +586,8 @@ private lemma bbfDist_eq_dist_of_singleton {π : ∀ i : ι, ι → Set (X i)}
 
 /-- Projection of a disjoint-union point `⟨i, p⟩` onto piece `y` using singleton projections
 `p_proj`: identity on piece `y`, and `p_proj y i` on pieces `i ≠ y`. -/
-noncomputable def projPoint (p_proj : ∀ i : ι, ι → X i) (y : ι) (u : Σ i, X i) : X y := by
-  classical exact if h : u.1 = y then h ▸ u.2 else p_proj y u.1
+@[expose] noncomputable def projPoint (p_proj : ∀ i : ι, ι → X i) (y : ι) (u : Σ i, X i) : X y :=
+  by classical exact if h : u.1 = y then h ▸ u.2 else p_proj y u.1
 
 omit [∀ i, MetricSpace (X i)] in
 /-- On the target piece `y`, `Metric.projPoint` acts as the identity. -/
@@ -595,16 +599,16 @@ omit [∀ i, MetricSpace (X i)] in
 @[simp] theorem projPoint_ne (p_proj : ∀ i : ι, ι → X i) {y i : ι} (hi : i ≠ y) (p : X i) :
     projPoint p_proj y ⟨i, p⟩ = p_proj y i := by simp [projPoint, hi]
 
-/-- Single-piece projection lower bound for singleton-valued BBF projections: when `K ≤ L`,
-`⟨i, p⟩ ↦ projPoint p_proj y ⟨i, p⟩` is $1$-Lipschitz with respect to the distance on
-`Metric.QuasiTreeOfSpaces π K L`. -/
-theorem QuasiTreeOfSpaces.dist_projPoint_le_dist_pieceIncl {θ : ℝ}
+/-- Graph-parameterized single-piece projection lower bound for singleton-valued BBF projections:
+whenever every `G`-edge `{k, l}` satisfies `bbfDist π y k l ≤ M` for `y ∉ {k, l}` and `M ≤ L`,
+`⟨i, p⟩ ↦ projPoint p_proj y ⟨i, p⟩` is $1$-Lipschitz on `Metric.GraphQuasiTreeOfSpaces G π L`. -/
+theorem GraphQuasiTreeOfSpaces.dist_projPoint_le_dist_pieceIncl {G : SimpleGraph ι} {θ : ℝ}
     {π : ∀ i : ι, ι → Set (X i)} (hBBF : IsBBFProjection θ π) (p_proj : ∀ i : ι, ι → X i)
     (hπ_eq : ∀ ⦃i j : ι⦄, i ≠ j → π i j = {p_proj i j})
-    {K L : ℝ} (hK_le_L : K ≤ L) (hL_nn : 0 ≤ L) (hconn : (projectionGraph π K).Connected)
-    (y i j : ι) (p : X i) (q : X j) :
+    {M L : ℝ} (hadj_le : ∀ ⦃i j : ι⦄, G.Adj i j → ∀ ⦃y : ι⦄, y ≠ i → y ≠ j → bbfDist π y i j ≤ M)
+    (hM_le_L : M ≤ L) (hL_nn : 0 ≤ L) (hconn : G.Connected) (y i j : ι) (p : X i) (q : X j) :
     dist (projPoint p_proj y ⟨i, p⟩) (projPoint p_proj y ⟨j, q⟩) ≤
-      dist (pieceIncl π K L i p) (pieceIncl π K L j q) := by
+      dist (pieceIncl G π L i p) (pieceIncl G π L j q) := by
   refine le_dist_pieceIncl_of_triangle hBBF.nonempty_proj hconn
     (f := fun u v ↦ dist (projPoint p_proj y u) (projPoint p_proj y v))
     (fun u ↦ by simp) (fun u v w ↦ dist_triangle _ _ _) (fun k r r' ↦ ?_)
@@ -612,7 +616,7 @@ theorem QuasiTreeOfSpaces.dist_projPoint_le_dist_pieceIncl {θ : ℝ}
   · by_cases hk : k = y
     · subst hk; simp
     · simp [hk, dist_nonneg]
-  · have hkl : k ≠ l := hadj.1
+  · have hkl : k ≠ l := hadj.ne
     have hr' : r = p_proj k l := by simpa [hπ_eq hkl] using hr
     have hs' : s = p_proj l k := by simpa [hπ_eq hkl.symm] using hs
     subst hr'; subst hs'
@@ -622,93 +626,97 @@ theorem QuasiTreeOfSpaces.dist_projPoint_le_dist_pieceIncl {θ : ℝ}
       · subst hly; simp [hky, hL_nn]
       · simp only [projPoint_ne p_proj hky, projPoint_ne p_proj hly]
         rw [← bbfDist_eq_dist_of_singleton p_proj hπ_eq hky hly]
-        exact ((projectionGraph_adj_iff_forall.mp hadj).2 y
-          (Ne.symm hky) (Ne.symm hly)).trans hK_le_L
+        exact (hadj_le hadj (Ne.symm hky) (Ne.symm hly)).trans hM_le_L
 
 /-! #### Indexed View of `WalkChain` and Sub-Chain Bounds -/
 
-private def walkLen {π : ∀ i : ι, ι → Set (X i)} {K : ℝ} :
-    ∀ {u v : Σ i, X i}, QuasiTreeOfSpaces.WalkChain π K u v → ℕ
+private def walkLen {G : SimpleGraph ι} {π : ∀ i : ι, ι → Set (X i)} :
+    ∀ {u v : Σ i, X i}, GraphQuasiTreeOfSpaces.WalkChain G π u v → ℕ
   | _, _, .single _ _ => 0
   | _, _, .step _ _ _ _ rest => walkLen rest + 1
 
-private def walkPiece {π : ∀ i : ι, ι → Set (X i)} {K : ℝ} :
-    ∀ {u v : Σ i, X i}, QuasiTreeOfSpaces.WalkChain π K u v → ℕ → ι
+private def walkPiece {G : SimpleGraph ι} {π : ∀ i : ι, ι → Set (X i)} :
+    ∀ {u v : Σ i, X i}, GraphQuasiTreeOfSpaces.WalkChain G π u v → ℕ → ι
   | _, _, .single (i := i) _ _, _ => i
   | _, _, .step (i := i) _ _ _ _ _, 0 => i
   | _, _, .step _ _ _ _ rest, r + 1 => walkPiece rest r
 
-private def walkIntra {π : ∀ i : ι, ι → Set (X i)} {K : ℝ} :
-    ∀ {u v : Σ i, X i}, QuasiTreeOfSpaces.WalkChain π K u v → ℕ → ℝ
+private def walkIntra {G : SimpleGraph ι} {π : ∀ i : ι, ι → Set (X i)} :
+    ∀ {u v : Σ i, X i}, GraphQuasiTreeOfSpaces.WalkChain G π u v → ℕ → ℝ
   | _, _, .single p q, 0 => dist p q
   | _, _, .single _ _, _ + 1 => 0
   | _, _, .step p (a := a) _ _ _ _, 0 => dist p a
   | _, _, .step _ _ _ _ rest, r + 1 => walkIntra rest r
 
-private def walkEntry {π : ∀ i : ι, ι → Set (X i)} {K : ℝ} :
-    ∀ {u v : Σ i, X i}, QuasiTreeOfSpaces.WalkChain π K u v → ℕ → Σ i, X i
+private def walkEntry {G : SimpleGraph ι} {π : ∀ i : ι, ι → Set (X i)} :
+    ∀ {u v : Σ i, X i}, GraphQuasiTreeOfSpaces.WalkChain G π u v → ℕ → Σ i, X i
   | _, _, .single (i := i) p _, _ => ⟨i, p⟩
   | _, _, .step (i := i) p _ _ _ _, 0 => ⟨i, p⟩
   | _, _, .step _ _ _ _ rest, r + 1 => walkEntry rest r
 
-private def walkExit {π : ∀ i : ι, ι → Set (X i)} {K : ℝ} :
-    ∀ {u v : Σ i, X i}, QuasiTreeOfSpaces.WalkChain π K u v → ℕ → Σ i, X i
+private def walkExit {G : SimpleGraph ι} {π : ∀ i : ι, ι → Set (X i)} :
+    ∀ {u v : Σ i, X i}, GraphQuasiTreeOfSpaces.WalkChain G π u v → ℕ → Σ i, X i
   | _, _, .single (i := i) _ q, _ => ⟨i, q⟩
   | _, _, .step (i := i) _ (a := a) _ _ _ _, 0 => ⟨i, a⟩
   | _, _, .step _ _ _ _ rest, r + 1 => walkExit rest r
 
-private lemma walkPiece_zero {π : ∀ i : ι, ι → Set (X i)} {K : ℝ} {u v : Σ i, X i}
-    (w : QuasiTreeOfSpaces.WalkChain π K u v) : walkPiece w 0 = u.1 := by
+omit [∀ i, MetricSpace (X i)] in
+private lemma walkPiece_zero {G : SimpleGraph ι} {π : ∀ i : ι, ι → Set (X i)} {u v : Σ i, X i}
+    (w : GraphQuasiTreeOfSpaces.WalkChain G π u v) : walkPiece w 0 = u.1 := by
   cases w <;> rfl
 
-private lemma walkPiece_len {π : ∀ i : ι, ι → Set (X i)} {K : ℝ} {u v : Σ i, X i}
-    (w : QuasiTreeOfSpaces.WalkChain π K u v) : walkPiece w (walkLen w) = v.1 := by
+omit [∀ i, MetricSpace (X i)] in
+private lemma walkPiece_len {G : SimpleGraph ι} {π : ∀ i : ι, ι → Set (X i)} {u v : Σ i, X i}
+    (w : GraphQuasiTreeOfSpaces.WalkChain G π u v) : walkPiece w (walkLen w) = v.1 := by
   induction w with
   | single _ _ => rfl
-  | step _ _ _ _ rest ih => exact ih
+  | step _ _ _ _ _ ih => exact ih
 
-private lemma walkIntra_nonneg {π : ∀ i : ι, ι → Set (X i)} {K : ℝ} {u v : Σ i, X i}
-    (w : QuasiTreeOfSpaces.WalkChain π K u v) (r : ℕ) : 0 ≤ walkIntra w r := by
+private lemma walkIntra_nonneg {G : SimpleGraph ι} {π : ∀ i : ι, ι → Set (X i)} {u v : Σ i, X i}
+    (w : GraphQuasiTreeOfSpaces.WalkChain G π u v) (r : ℕ) : 0 ≤ walkIntra w r := by
   induction w generalizing r with
   | single p q => cases r <;> simp [walkIntra, dist_nonneg]
-  | step p _ _ _ rest ih => cases r <;> [exact dist_nonneg; exact ih _]
+  | step p _ _ _ _ ih => cases r <;> [exact dist_nonneg; exact ih _]
 
-private lemma walkCost_eq_sum {π : ∀ i : ι, ι → Set (X i)} {K : ℝ} (L : ℝ)
-    {u v : Σ i, X i} (w : QuasiTreeOfSpaces.WalkChain π K u v) :
+private lemma walkCost_eq_sum {G : SimpleGraph ι} {π : ∀ i : ι, ι → Set (X i)} (L : ℝ)
+    {u v : Σ i, X i} (w : GraphQuasiTreeOfSpaces.WalkChain G π u v) :
     w.cost L = (walkLen w : ℝ) * L + ∑ r ∈ Finset.range (walkLen w + 1), walkIntra w r := by
   induction w with
   | single p q => simp [walkLen, walkIntra]
   | step p ha hadj hb rest ih =>
-    simp only [QuasiTreeOfSpaces.WalkChain.cost_step, walkLen, ih, Nat.cast_add, Nat.cast_one]
+    simp only [GraphQuasiTreeOfSpaces.WalkChain.cost_step, walkLen, ih, Nat.cast_add, Nat.cast_one]
     rw [Finset.sum_range_succ' (fun r ↦ walkIntra (.step p ha hadj hb rest) r)]
     simp only [walkIntra]
     ring
 
-private lemma walkPiece_adj {π : ∀ i : ι, ι → Set (X i)} {K : ℝ} {u v : Σ i, X i}
-    (w : QuasiTreeOfSpaces.WalkChain π K u v) {r : ℕ} (hr : r < walkLen w) :
-    (projectionGraph π K).Adj (walkPiece w r) (walkPiece w (r + 1)) := by
+omit [∀ i, MetricSpace (X i)] in
+private lemma walkPiece_adj {G : SimpleGraph ι} {π : ∀ i : ι, ι → Set (X i)} {u v : Σ i, X i}
+    (w : GraphQuasiTreeOfSpaces.WalkChain G π u v) {r : ℕ} (hr : r < walkLen w) :
+    G.Adj (walkPiece w r) (walkPiece w (r + 1)) := by
   induction w generalizing r with
   | single _ _ => simp [walkLen] at hr
-  | @step i j p a ha hadj b hb v rest ih =>
+  | @step _ _ _ _ _ hadj _ _ _ _ ih =>
     cases r with
     | zero => simpa [walkPiece, walkPiece_zero] using hadj
-    | succ r' => exact ih (Nat.succ_lt_succ_iff.mp hr)
+    | succ _ => exact ih (Nat.succ_lt_succ_iff.mp hr)
 
-private lemma walkEntry_fst {π : ∀ i : ι, ι → Set (X i)} {K : ℝ} {u v : Σ i, X i}
-    (w : QuasiTreeOfSpaces.WalkChain π K u v) (r : ℕ) : (walkEntry w r).1 = walkPiece w r := by
+omit [∀ i, MetricSpace (X i)] in
+private lemma walkEntry_fst {G : SimpleGraph ι} {π : ∀ i : ι, ι → Set (X i)} {u v : Σ i, X i}
+    (w : GraphQuasiTreeOfSpaces.WalkChain G π u v) (r : ℕ) : (walkEntry w r).1 = walkPiece w r := by
   induction w generalizing r with
   | single _ _ => rfl
-  | step _ _ _ _ rest ih => cases r <;> [rfl; exact ih _]
+  | step _ _ _ _ _ ih => cases r <;> [rfl; exact ih _]
 
-private lemma walkExit_fst {π : ∀ i : ι, ι → Set (X i)} {K : ℝ} {u v : Σ i, X i}
-    (w : QuasiTreeOfSpaces.WalkChain π K u v) (r : ℕ) : (walkExit w r).1 = walkPiece w r := by
+omit [∀ i, MetricSpace (X i)] in
+private lemma walkExit_fst {G : SimpleGraph ι} {π : ∀ i : ι, ι → Set (X i)} {u v : Σ i, X i}
+    (w : GraphQuasiTreeOfSpaces.WalkChain G π u v) (r : ℕ) : (walkExit w r).1 = walkPiece w r := by
   induction w generalizing r with
   | single _ _ => rfl
-  | step _ _ _ _ rest ih => cases r <;> [rfl; exact ih _]
+  | step _ _ _ _ _ ih => cases r <;> [rfl; exact ih _]
 
-private lemma projPoint_intra_step {π : ∀ i : ι, ι → Set (X i)} {K : ℝ}
+private lemma projPoint_intra_step {G : SimpleGraph ι} {π : ∀ i : ι, ι → Set (X i)}
     (p_proj : ∀ i : ι, ι → X i) (y : ι) {u v : Σ i, X i}
-    (w : QuasiTreeOfSpaces.WalkChain π K u v) {r : ℕ} (hr : r ≤ walkLen w) :
+    (w : GraphQuasiTreeOfSpaces.WalkChain G π u v) {r : ℕ} (hr : r ≤ walkLen w) :
     dist (projPoint p_proj y (walkEntry w r)) (projPoint p_proj y (walkExit w r)) ≤
       walkIntra w r := by
   induction w generalizing r with
@@ -718,26 +726,27 @@ private lemma projPoint_intra_step {π : ∀ i : ι, ι → Set (X i)} {K : ℝ}
     by_cases hi : i = y
     · subst hi; simp [walkEntry, walkExit, walkIntra]
     · simp [walkEntry, walkExit, walkIntra, hi, dist_nonneg]
-  | @step i j p a ha hadj b hb v rest ih =>
+  | @step i _ _ _ _ _ _ _ _ _ ih =>
     cases r with
     | zero =>
       by_cases hi : i = y
       · subst hi; simp [walkEntry, walkExit, walkIntra]
       · simp [walkEntry, walkExit, walkIntra, hi, dist_nonneg]
-    | succ r' => exact ih (Nat.le_of_succ_le_succ hr)
+    | succ _ => exact ih (Nat.le_of_succ_le_succ hr)
 
-private lemma projPoint_jump_step {π : ∀ i : ι, ι → Set (X i)} {K L : ℝ}
+private lemma projPoint_jump_step {G : SimpleGraph ι} {π : ∀ i : ι, ι → Set (X i)} {M L : ℝ}
     (p_proj : ∀ i : ι, ι → X i)
     (hπ_eq : ∀ ⦃i j : ι⦄, i ≠ j → π i j = {p_proj i j})
-    (hK_le_L : K ≤ L) (hL_nn : 0 ≤ L) (y : ι) {u v : Σ i, X i}
-    (w : QuasiTreeOfSpaces.WalkChain π K u v) {r : ℕ} (hr : r < walkLen w) :
+    (hadj_le : ∀ ⦃i j : ι⦄, G.Adj i j → ∀ ⦃y : ι⦄, y ≠ i → y ≠ j → bbfDist π y i j ≤ M)
+    (hM_le_L : M ≤ L) (hL_nn : 0 ≤ L) (y : ι) {u v : Σ i, X i}
+    (w : GraphQuasiTreeOfSpaces.WalkChain G π u v) {r : ℕ} (hr : r < walkLen w) :
     dist (projPoint p_proj y (walkExit w r)) (projPoint p_proj y (walkEntry w (r + 1))) ≤ L := by
   induction w generalizing r with
   | single _ _ => simp [walkLen] at hr
   | @step i j p a ha hadj b hb v rest ih =>
     cases r with
     | zero =>
-      have hij : i ≠ j := hadj.1
+      have hij : i ≠ j := hadj.ne
       have ha' : a = p_proj i j := by simpa [hπ_eq hij] using ha
       have hb' : b = p_proj j i := by simpa [hπ_eq hij.symm] using hb
       have hentry : walkEntry rest 0 = ⟨j, b⟩ := by cases rest <;> rfl
@@ -748,21 +757,21 @@ private lemma projPoint_jump_step {π : ∀ i : ι, ι → Set (X i)} {K L : ℝ
         · subst hjy; simp [hiy, hL_nn]
         · simp only [projPoint_ne p_proj hiy, projPoint_ne p_proj hjy]
           rw [← bbfDist_eq_dist_of_singleton p_proj hπ_eq hiy hjy]
-          exact ((projectionGraph_adj_iff_forall.mp hadj).2 y
-            (Ne.symm hiy) (Ne.symm hjy)).trans hK_le_L
-    | succ r' => exact ih (Nat.succ_lt_succ_iff.mp hr)
+          exact (hadj_le hadj (Ne.symm hiy) (Ne.symm hjy)).trans hM_le_L
+    | succ _ => exact ih (Nat.succ_lt_succ_iff.mp hr)
 
-private lemma dist_projPoint_subchain_le {π : ∀ i : ι, ι → Set (X i)} {K L : ℝ}
-    (p_proj : ∀ i : ι, ι → X i)
+private lemma dist_projPoint_subchain_le {G : SimpleGraph ι} {π : ∀ i : ι, ι → Set (X i)}
+    {M L : ℝ} (p_proj : ∀ i : ι, ι → X i)
     (hπ_eq : ∀ ⦃i j : ι⦄, i ≠ j → π i j = {p_proj i j})
-    (hK_le_L : K ≤ L) (hL_nn : 0 ≤ L) (y : ι) {u v : Σ i, X i}
-    (w : QuasiTreeOfSpaces.WalkChain π K u v) {s t : ℕ} (hst : s < t) (ht : t ≤ walkLen w) :
+    (hadj_le : ∀ ⦃i j : ι⦄, G.Adj i j → ∀ ⦃y : ι⦄, y ≠ i → y ≠ j → bbfDist π y i j ≤ M)
+    (hM_le_L : M ≤ L) (hL_nn : 0 ≤ L) (y : ι) {u v : Σ i, X i}
+    (w : GraphQuasiTreeOfSpaces.WalkChain G π u v) {s t : ℕ} (hst : s < t) (ht : t ≤ walkLen w) :
     dist (projPoint p_proj y (walkExit w s)) (projPoint p_proj y (walkEntry w t)) ≤
       ((t - s : ℕ) : ℝ) * L + ∑ r ∈ Finset.Ioo s t, walkIntra w r := by
   obtain ⟨k, rfl⟩ : ∃ k, t = s + (k + 1) := ⟨t - s - 1, by omega⟩
   induction k with
   | zero =>
-    have h1 := projPoint_jump_step p_proj hπ_eq hK_le_L hL_nn y w (r := s) (by omega)
+    have h1 := projPoint_jump_step p_proj hπ_eq hadj_le hM_le_L hL_nn y w (r := s) (by omega)
     have hIoo : Finset.Ioo s (s + 1) = ∅ := by
       ext r; simp only [Finset.mem_Ioo, Finset.notMem_empty, iff_false]; omega
     simpa [Nat.add_sub_cancel_left, hIoo] using h1
@@ -770,7 +779,7 @@ private lemma dist_projPoint_subchain_le {π : ∀ i : ι, ι → Set (X i)} {K 
     have hprev := ih (by omega) (by omega)
     have hintra := projPoint_intra_step p_proj y w (r := s + (k + 1)) (by omega)
     have hjump :=
-      projPoint_jump_step p_proj hπ_eq hK_le_L hL_nn y w (r := s + (k + 1)) (by omega)
+      projPoint_jump_step p_proj hπ_eq hadj_le hM_le_L hL_nn y w (r := s + (k + 1)) (by omega)
     have hadd : s + (k + 1) + 1 = s + (k + 1 + 1) := by omega
     rw [hadd] at hjump
     have htri := dist_triangle4
@@ -788,15 +797,16 @@ private lemma dist_projPoint_subchain_le {π : ∀ i : ι, ι → Set (X i)} {K 
     rw [hsub1]
     linarith
 
-private lemma bbfDist_walkPiece_le_subcost {π : ∀ i : ι, ι → Set (X i)} {K L : ℝ}
-    (p_proj : ∀ i : ι, ι → X i)
+private lemma bbfDist_walkPiece_le_subcost {G : SimpleGraph ι} {π : ∀ i : ι, ι → Set (X i)}
+    {M L : ℝ} (p_proj : ∀ i : ι, ι → X i)
     (hπ_eq : ∀ ⦃i j : ι⦄, i ≠ j → π i j = {p_proj i j})
-    (hK_le_L : K ≤ L) (hL_nn : 0 ≤ L) (y : ι) {u v : Σ i, X i}
-    (w : QuasiTreeOfSpaces.WalkChain π K u v) {s t : ℕ} (hst : s < t) (ht : t ≤ walkLen w)
+    (hadj_le : ∀ ⦃i j : ι⦄, G.Adj i j → ∀ ⦃y : ι⦄, y ≠ i → y ≠ j → bbfDist π y i j ≤ M)
+    (hM_le_L : M ≤ L) (hL_nn : 0 ≤ L) (y : ι) {u v : Σ i, X i}
+    (w : GraphQuasiTreeOfSpaces.WalkChain G π u v) {s t : ℕ} (hst : s < t) (ht : t ≤ walkLen w)
     (hs_ne : walkPiece w s ≠ y) (ht_ne : walkPiece w t ≠ y) :
     bbfDist π y (walkPiece w s) (walkPiece w t) ≤
       ((t - s : ℕ) : ℝ) * L + ∑ r ∈ Finset.Ioo s t, walkIntra w r := by
-  have h1 := dist_projPoint_subchain_le p_proj hπ_eq hK_le_L hL_nn y w hst ht
+  have h1 := dist_projPoint_subchain_le p_proj hπ_eq hadj_le hM_le_L hL_nn y w hst ht
   have hs' : projPoint p_proj y (walkExit w s) = p_proj y (walkPiece w s) := by
     have hfst : (walkExit w s).1 = walkPiece w s := walkExit_fst w s
     rcases heq : walkExit w s with ⟨i, a⟩
@@ -810,32 +820,28 @@ private lemma bbfDist_walkPiece_le_subcost {π : ∀ i : ι, ι → Set (X i)} {
   rw [hs', ht', ← bbfDist_eq_dist_of_singleton p_proj hπ_eq hs_ne ht_ne] at h1
   exact h1
 
-/-- BBF distance-formula sum lower bound for singleton-valued BBF projections: when `5 * θ ≤ K`
-and `K ≤ L`, the sum of projection distances `bbfDist π y x z` over
-`y ∈ bbfInterval π (K + 4 * θ) x z` is bounded above by
-`4 * dist (pieceIncl π K L x p) (pieceIncl π K L z q)`. -/
-theorem QuasiTreeOfSpaces.sum_bbfDist_le_four_mul_dist {θ : ℝ}
+/-- Graph-parameterized walk-chain distance-formula lower bound: for any `WalkChain` in `G` from
+`⟨x, p⟩` to `⟨z, q⟩`, if every `G`-edge `{a, b}` satisfies `bbfDist π y a b ≤ M` for `y ∉ {a, b}`
+with `4 * θ ≤ M ≤ L`, then `(∑ y ∈ bbfInterval π (M + 4 * θ) x z, bbfDist π y x z) / 4 ≤ w.cost L`.
+-/
+theorem GraphQuasiTreeOfSpaces.sum_bbfDist_div_four_le_walkChain_cost {G : SimpleGraph ι} {θ : ℝ}
     {π : ∀ i : ι, ι → Set (X i)} (hBBF : IsBBFProjection θ π) (p_proj : ∀ i : ι, ι → X i)
     (hπ_eq : ∀ ⦃i j : ι⦄, i ≠ j → π i j = {p_proj i j})
-    {K L : ℝ} (hK : 5 * θ ≤ K) (hK_le_L : K ≤ L) (hconn : (projectionGraph π K).Connected)
-    (x z : ι) (p : X x) (q : X z) :
-    ∑ y ∈ (hBBF.finite_bbfInterval (by linarith [hBBF.theta_pos] : θ ≤ K + 4 * θ)
-        x z).toFinset, bbfDist π y x z ≤
-      4 * dist (pieceIncl π K L x p) (pieceIncl π K L z q) := by
+    {M L : ℝ} (hM : 4 * θ ≤ M)
+    (hadj_le : ∀ ⦃i j : ι⦄, G.Adj i j → ∀ ⦃y : ι⦄, y ≠ i → y ≠ j → bbfDist π y i j ≤ M)
+    (hM_le_L : M ≤ L) (x z : ι) (p : X x) (q : X z)
+    (w : WalkChain G π ⟨x, p⟩ ⟨z, q⟩) :
+    (∑ y ∈ (hBBF.finite_bbfInterval (by linarith [hBBF.theta_pos, hM] : θ ≤ M + 4 * θ)
+        x z).toFinset, bbfDist π y x z) / 4 ≤ w.cost L := by
   classical
   have hθ : 0 < θ := hBBF.theta_pos
   have hL_nn : 0 ≤ L := by linarith
   let F : Finset ι :=
-    (hBBF.finite_bbfInterval (by linarith : θ ≤ K + 4 * θ) x z).toFinset
-  have hmemF (y : ι) : y ∈ F ↔ y ∈ bbfInterval π (K + 4 * θ) x z := by simp [F]
+    (hBBF.finite_bbfInterval (by linarith : θ ≤ M + 4 * θ) x z).toFinset
+  have hmemF (y : ι) : y ∈ F ↔ y ∈ bbfInterval π (M + 4 * θ) x z := by simp [F]
   have hF_sub_3 (y : ι) (hy : y ∈ F) : y ∈ bbfInterval π (3 * θ) x z := by
     have hy' := (hmemF y).mp hy
     exact ⟨hy'.1, hy'.2.1, hy'.2.2.1, by linarith [hy'.2.2.2]⟩
-  suffices hwalk : ∀ w : WalkChain π K ⟨x, p⟩ ⟨z, q⟩,
-      (∑ y ∈ F, bbfDist π y x z) / 4 ≤ w.cost L by
-    have hle := le_dist_pieceIncl_of_walkChain hBBF.nonempty_proj hconn hwalk
-    linarith
-  intro w
   let S (y : ι) : Finset ℕ :=
     (Finset.range (walkLen w + 1)).filter
       fun r ↦ walkPiece w r ≠ y ∧ bbfDist π y x (walkPiece w r) ≤ 2 * θ
@@ -896,10 +902,9 @@ theorem QuasiTreeOfSpaces.sum_bbfDist_le_four_mul_dist {θ : ℝ}
     by_contra! hlt
     have heq : tIdx y = sIdx y + 1 := by have := hs_lt_t y hy; omega
     have hadj := walkPiece_adj w (r := sIdx y) (hs_lt_len y hy)
-    have hstep : bbfDist π y (walkPiece w (sIdx y)) (walkPiece w (tIdx y)) ≤ K := by
+    have hstep : bbfDist π y (walkPiece w (sIdx y)) (walkPiece w (tIdx y)) ≤ M := by
       rw [heq]
-      exact (projectionGraph_adj_iff_forall.mp hadj).2 y (Ne.symm (hs_ne y hy))
-        (Ne.symm (by rw [← heq]; exact ht_ne y hy))
+      exact hadj_le hadj (Ne.symm (hs_ne y hy)) (Ne.symm (by rw [← heq]; exact ht_ne y hy))
     have htri1 := hBBF.bbfDist_le_add hy'.2.1.symm (hs_ne y hy) hy'.2.2.1.symm
     have htri2 := hBBF.bbfDist_le_add (hs_ne y hy) (ht_ne y hy) hy'.2.2.1.symm
     linarith [hs_dist y hy, ht_dist y hy, hy'.2.2.2]
@@ -947,7 +952,7 @@ theorem QuasiTreeOfSpaces.sum_bbfDist_le_four_mul_dist {θ : ℝ}
         ((Finset.Ioo (sIdx y) (tIdx y)).card : ℝ) * L +
           ∑ r ∈ Finset.Ioo (sIdx y) (tIdx y), walkIntra w r := by
     have hy' := (hmemF y).mp hy
-    have hsub := bbfDist_walkPiece_le_subcost p_proj hπ_eq hK_le_L hL_nn y w
+    have hsub := bbfDist_walkPiece_le_subcost p_proj hπ_eq hadj_le hM_le_L hL_nn y w
       (hs_lt_t y hy) (ht_le_len y hy) (hs_ne y hy) (ht_ne y hy)
     have htri1 := hBBF.bbfDist_le_add hy'.2.1.symm (hs_ne y hy) hy'.2.2.1.symm
     have htri2 := hBBF.bbfDist_le_add (hs_ne y hy) (ht_ne y hy) hy'.2.2.1.symm
@@ -993,6 +998,61 @@ theorem QuasiTreeOfSpaces.sum_bbfDist_le_four_mul_dist {θ : ℝ}
     rw [← Finset.sum_biUnion hdisj]
     exact Finset.sum_le_sum_of_subset_of_nonneg hbi_sub_succ fun r _ _ ↦ walkIntra_nonneg w r
   rw [walkCost_eq_sum L w]
+  linarith
+
+/-- Graph-parameterized BBF distance-formula sum lower bound for singleton-valued BBF projections:
+when `4 * θ ≤ M ≤ L` and every `G`-edge `{a, b}` satisfies `bbfDist π y a b ≤ M` for `y ∉ {a, b}`,
+the sum of `bbfDist π y x z` over `y ∈ bbfInterval π (M + 4 * θ) x z` is bounded above by
+`4 * dist (pieceIncl G π L x p) (pieceIncl G π L z q)`. -/
+theorem GraphQuasiTreeOfSpaces.sum_bbfDist_le_four_mul_dist {G : SimpleGraph ι} {θ : ℝ}
+    {π : ∀ i : ι, ι → Set (X i)} (hBBF : IsBBFProjection θ π) (p_proj : ∀ i : ι, ι → X i)
+    (hπ_eq : ∀ ⦃i j : ι⦄, i ≠ j → π i j = {p_proj i j})
+    {M L : ℝ} (hM : 4 * θ ≤ M)
+    (hadj_le : ∀ ⦃i j : ι⦄, G.Adj i j → ∀ ⦃y : ι⦄, y ≠ i → y ≠ j → bbfDist π y i j ≤ M)
+    (hM_le_L : M ≤ L) (hconn : G.Connected) (x z : ι) (p : X x) (q : X z) :
+    ∑ y ∈ (hBBF.finite_bbfInterval (by linarith [hBBF.theta_pos, hM] : θ ≤ M + 4 * θ)
+        x z).toFinset, bbfDist π y x z ≤
+      4 * dist (pieceIncl G π L x p) (pieceIncl G π L z q) := by
+  have hle := le_dist_pieceIncl_of_walkChain hBBF.nonempty_proj hconn fun w ↦
+    sum_bbfDist_div_four_le_walkChain_cost hBBF p_proj hπ_eq hM hadj_le hM_le_L x z p q w
+  linarith
+
+/-- Single-piece projection lower bound for singleton-valued BBF projections: when `K ≤ L`,
+`⟨i, p⟩ ↦ projPoint p_proj y ⟨i, p⟩` is $1$-Lipschitz with respect to the distance on
+`Metric.QuasiTreeOfSpaces π K L`. -/
+theorem QuasiTreeOfSpaces.dist_projPoint_le_dist_pieceIncl {θ : ℝ}
+    {π : ∀ i : ι, ι → Set (X i)} (hBBF : IsBBFProjection θ π) (p_proj : ∀ i : ι, ι → X i)
+    (hπ_eq : ∀ ⦃i j : ι⦄, i ≠ j → π i j = {p_proj i j})
+    {K L : ℝ} (hK_le_L : K ≤ L) (hL_nn : 0 ≤ L) (hconn : (projectionGraph π K).Connected)
+    (y i j : ι) (p : X i) (q : X j) :
+    dist (projPoint p_proj y ⟨i, p⟩) (projPoint p_proj y ⟨j, q⟩) ≤
+      dist (pieceIncl π K L i p) (pieceIncl π K L j q) := by
+  by_contra! hlt
+  obtain ⟨w, hw⟩ := exists_walkChain_cost_lt hBBF.nonempty_proj hconn hlt
+  have hg := GraphQuasiTreeOfSpaces.dist_pieceIncl_le_walkChain_cost hL_nn
+    (G := projectionGraph π K) w
+  have hlb := GraphQuasiTreeOfSpaces.dist_projPoint_le_dist_pieceIncl hBBF p_proj hπ_eq
+    (fun _ _ hadj _ hyi hyj ↦ (projectionGraph_adj_iff_forall.mp hadj).2 _ hyi hyj)
+    hK_le_L hL_nn hconn y i j p q
+  linarith
+
+/-- BBF distance-formula sum lower bound for singleton-valued BBF projections: when `5 * θ ≤ K`
+and `K ≤ L`, the sum of projection distances `bbfDist π y x z` over
+`y ∈ bbfInterval π (K + 4 * θ) x z` is bounded above by
+`4 * dist (pieceIncl π K L x p) (pieceIncl π K L z q)`. -/
+theorem QuasiTreeOfSpaces.sum_bbfDist_le_four_mul_dist {θ : ℝ}
+    {π : ∀ i : ι, ι → Set (X i)} (hBBF : IsBBFProjection θ π) (p_proj : ∀ i : ι, ι → X i)
+    (hπ_eq : ∀ ⦃i j : ι⦄, i ≠ j → π i j = {p_proj i j})
+    {K L : ℝ} (hK : 5 * θ ≤ K) (hK_le_L : K ≤ L) (hconn : (projectionGraph π K).Connected)
+    (x z : ι) (p : X x) (q : X z) :
+    ∑ y ∈ (hBBF.finite_bbfInterval (by linarith [hBBF.theta_pos] : θ ≤ K + 4 * θ)
+        x z).toFinset, bbfDist π y x z ≤
+      4 * dist (pieceIncl π K L x p) (pieceIncl π K L z q) := by
+  have hle := le_dist_pieceIncl_of_walkChain hBBF.nonempty_proj hconn fun w ↦
+    GraphQuasiTreeOfSpaces.sum_bbfDist_div_four_le_walkChain_cost hBBF p_proj hπ_eq
+      (by linarith [hBBF.theta_pos])
+      (fun _ _ hadj _ hyi hyj ↦ (projectionGraph_adj_iff_forall.mp hadj).2 _ hyi hyj)
+      hK_le_L x z p q w
   linarith
 
 end SingletonLowerBounds

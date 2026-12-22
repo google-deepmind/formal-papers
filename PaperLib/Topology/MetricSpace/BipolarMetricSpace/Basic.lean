@@ -47,6 +47,12 @@ completeness:
   `PaperLib.BipolarMetric.isComplete_univ_dist_iff`, `PaperLib.BipolarMetric.IsComplete.of_finite`,
   `PaperLib.BipolarMetric.isComplete_asymBipolarDist`,
   `PaperLib.BipolarMetric.not_isComplete_Ioc_zero_one`.
+
+## References
+
+* Gopinath Janardhanan, Gunaseelan Mani, Nancy Delaila John Kennedy, Yaé Ulrich Gaba, *On Fixed
+  Point Theorems in Bipolar Metric Spaces Involving Polynomial-Type Contractions*,
+  arXiv:2508.05566 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -712,8 +718,8 @@ private lemma eventually_eq_of_finite_of_isCauchyBiseq [Finite X] {E P : Set X} 
     by_contra hnev
     exact absurd (hB hnev) (by omega)
   have hsub_inf : Infinite {n : ℕ // g n ≠ v} := hinf.to_subtype
-  rcases Finite.exists_infinite_fiber (fun s : {n : ℕ // g n ≠ v} ↦ g s.1) with ⟨u', hu'_inf⟩
-  have hu'_set : ((fun s : {n : ℕ // g n ≠ v} ↦ g s.1) ⁻¹' {u'}).Infinite :=
+  rcases Finite.exists_infinite_fiber (fun s : {n : ℕ // g n ≠ v} ↦ g s.val) with ⟨u', hu'_inf⟩
+  have hu'_set : ((fun s : {n : ℕ // g n ≠ v} ↦ g s.val) ⁻¹' {u'}).Infinite :=
     Set.infinite_coe_iff.mp hu'_inf
   rcases hu'_set.nonempty with ⟨⟨n₁, hn₁_ne⟩, hn₁_eq⟩
   have hu'_ne : u' ≠ v := by

@@ -51,6 +51,8 @@ Hellinger affinity `InformationTheory.ehellingerAffinity`:
   1996. DOI: `10.1007/978-1-4757-2545-2`.
 * A. B. Tsybakov, *Introduction to Nonparametric Estimation*, Springer, 2008.
   DOI: `10.1007/b13794`.
+* Alexis Derumigny, Johannes Schmidt-Hieber, *Lower bounds for the trade-off between bias and
+  mean absolute deviation*, arXiv:2303.11706 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -441,7 +443,7 @@ theorem exists_filtration_ehellingerAffinity_strict_and_tendsto :
   let b1 : Measure Bool := bernoulliMeasure true false q
   let P : Measure (ℕ → Bool) := Measure.infinitePi fun _ ↦ b0
   let Q : Measure (ℕ → Bool) := Measure.infinitePi fun _ ↦ b1
-  let proj (n : ℕ) (ω : ℕ → Bool) : Fin n → Bool := fun i ↦ ω i.1
+  let proj (n : ℕ) (ω : ℕ → Bool) : Fin n → Bool := fun i ↦ ω i.val
   let ℱ : Filtration ℕ inferInstance :=
     { seq n := MeasurableSpace.comap (proj n) inferInstance
       mono' m n hmn := by
@@ -452,7 +454,7 @@ theorem exists_filtration_ehellingerAffinity_strict_and_tendsto :
           MeasurableSpace.comap (proj n) inferInstance
         rw [hcomp, ← MeasurableSpace.comap_comp]
         exact MeasurableSpace.comap_mono hrest.comap_le
-      le' n := Measurable.comap_le (Measurable.of_eval fun i ↦ measurable_pi_apply i.1) }
+      le' n := Measurable.comap_le (Measurable.of_eval fun i ↦ measurable_pi_apply i.val) }
   have hgen : ⨆ n, ℱ n = (inferInstance : MeasurableSpace (ℕ → Bool)) := by
     refine le_antisymm (iSup_le ℱ.le) ?_
     have hpi : (inferInstance : MeasurableSpace (ℕ → Bool)) = MeasurableSpace.generateFrom
@@ -522,10 +524,10 @@ theorem exists_filtration_ehellingerAffinity_strict_and_tendsto :
         ENNReal.ofReal (c ^ n) := fun n ↦ by
     have hproj_meas : Measurable (proj n) := by fun_prop
     have hPmap : P.map (proj n) = Measure.pi fun _ : Fin n ↦ b0 :=
-      (Measure.map_infinitePi_infinitePi_of_inj (f := fun i : Fin n ↦ i.1)
+      (Measure.map_infinitePi_infinitePi_of_inj (f := fun i : Fin n ↦ i.val)
         Fin.val_injective).trans (Measure.infinitePi_eq_pi _)
     have hQmap : Q.map (proj n) = Measure.pi fun _ : Fin n ↦ b1 :=
-      (Measure.map_infinitePi_infinitePi_of_inj (f := fun i : Fin n ↦ i.1)
+      (Measure.map_infinitePi_infinitePi_of_inj (f := fun i : Fin n ↦ i.val)
         Fin.val_injective).trans (Measure.infinitePi_eq_pi _)
     have htrim := ehellingerAffinity_trim_eq_map hproj_meas P Q
     change @ehellingerAffinity (ℕ → Bool) (MeasurableSpace.comap (proj n) inferInstance)

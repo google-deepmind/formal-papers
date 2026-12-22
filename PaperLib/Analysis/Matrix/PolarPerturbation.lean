@@ -7,8 +7,9 @@ module
 
 public import PaperLib.NumericalAnalysis.LinearAlgebra.SketchedLeastSquares
 
+import PaperLib.Analysis.Matrix.MatrixSign.PolarFactor
+import PaperLib.Analysis.Matrix.PolarFrobeniusPerturbation
 import PaperLib.NumericalAnalysis.LinearAlgebra.Sparsity.Frobenius
-import TauCeti.Analysis.InnerProductSpace.Sylvester
 import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
@@ -24,21 +25,18 @@ perturbation bounds for the unitary polar factors of rectangular full-column-ran
    proves that whenever `Function.Injective B.mulVec` (in particular whenever
    `0 < B.minSingularValue`), `B.thinPolarModulus` is positive definite and a unit,
    `B.thinPolarFactor` has unitary columns (`Uᴴ * U = 1`), `B = U * H`, and `(U, H)` is the unique
-   such factorization.
+   such factorization, coinciding with `PaperLib.Matrix.polarFactor` on full-column-rank matrices.
 2. **Hermitian quadratic coercivity and Sylvester identity**: proves
    `H.minSingularValue * ‖v‖^2 ≤ RCLike.re ⟪H v, v⟫` for positive-semidefinite `H` and derives the
    exact Sylvester equation
    `H₂ * (U₂ᴴ * U₁ - 1) + (U₂ᴴ * U₁ - 1) * H₁ = U₂ᴴ * (B₁ - B₂) - (B₁ - B₂)ᴴ * U₁`.
-3. **Ren-Cang Li's polar factor perturbation bounds**: establishes the inner unitary-defect bound
-   `‖U₂ᴴ * U₁ - 1‖₂ ≤ (2 / (σ_min(B₁) + σ_min(B₂))) * ‖B₁ - B₂‖₂`, the square unitary bound,
-   the rectangular thin polar perturbation bound
-   `‖U₁ - U₂‖₂ ≤ (2 / (σ_min(B₁) + σ_min(B₂)) + 1 / σ_min(B₁)) * ‖B₁ - B₂‖₂`, the symmetric
-   `max` sharpening, and the `3 / σ_min(B₁)` simplified corollary, both for explicit factorizations
-   `Bᵢ = Uᵢ * Hᵢ` and for `Matrix.thinPolarFactor`.
+3. **Ren-Cang Li's polar factor perturbation bounds**: routes the inner unitary-defect bound, the
+   square unitary bound, the rectangular thin polar perturbation bound, the symmetric `max`
+   sharpening, and the `3 / σ_min(B₁)` simplified corollary through the canonical
+   `PaperLib.Matrix.polarFactor` / `PolarFrobeniusPerturbation` machinery.
 4. **Two-dimensional attainment and boundary witnesses**: constructs an exact `2 × 2` equality
-   witness for `2 / (σ_min(B₁) + σ_min(B₂))`, a non-vacuous rectangular `2 × 1` perturbation
-   witness, and a rank-deficient boundary witness showing the non-degeneracy condition cannot be
-   removed.
+   witness for `2 / (σ_min(B₁) + σ_min(B₂))` and a rank-deficient boundary witness showing the
+   non-degeneracy condition cannot be removed.
 
 ## Main declarations
 
@@ -59,8 +57,12 @@ perturbation bounds for the unitary polar factors of rectangular full-column-ran
   `Matrix.l2_opNorm_thinPolarFactor_sub_le`,
   `Matrix.l2_opNorm_thinPolarFactor_sub_le_three_div`.
 - `Matrix.polarPerturbation_square_sharp_fin_two`,
-  `Matrix.polarPerturbation_rect_witness_fin_two`,
   `Matrix.not_exists_thinPolar_zero_fin_two`.
+
+## References
+
+* Eleanor Jones, Yuji Nakatsukasa, *SubApSnap: Solving parameter-dependent linear systems with a
+  snapshot and subsampling*, arXiv:2510.04825 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,6 +220,14 @@ theorem mulVec_injective_of_minSingularValue_pos {B : Matrix n r 𝕜}
     WithLp.ofLp_injective 2 hxy
   exact congrArg WithLp.ofLp (hinj hlin)
 
+private lemma thinPolarFactor_eq_polarFactor_of_mulVec_injective {B : Matrix n r 𝕜}
+    (hB : Function.Injective B.mulVec) :
+    B.thinPolarFactor = PaperLib.Matrix.polarFactor B :=
+  (eq_thinPolarFactor_of_eq_mul
+    (PaperLib.Matrix.isUnitaryCols_polarFactor_of_mulVec_injective hB)
+    (B.posDef_thinPolarModulus_of_mulVec_injective hB)
+    (PaperLib.Matrix.polarFactor_mul_sqrt_conjTranspose_mul_self B).symm).symm
+
 end ThinPolarDefs
 
 /-! ### 2. Quadratic Coercivity and Sylvester Polar Identity -/
@@ -226,31 +236,6 @@ section SylvesterPolar
 
 variable {𝕜 n r : Type*} [RCLike 𝕜] [Fintype n] [Fintype r]
 
-private lemma l2_opNorm_isUnitaryCols_le_one [DecidableEq r] {U : Matrix n r 𝕜}
-    (hU : U.IsUnitaryCols) : ‖U‖ ≤ 1 := by
-  rw [l2_opNorm_def]
-  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ ?_
-  change ‖U.toEuclideanLin x‖ ≤ 1 * ‖x‖
-  rw [hU.norm_toEuclideanLin, one_mul]
-
-private lemma l2_opNorm_conjTranspose_isUnitaryCols_le_one [DecidableEq n] [DecidableEq r]
-    {U : Matrix n r 𝕜} (hU : U.IsUnitaryCols) : ‖Uᴴ‖ ≤ 1 := by
-  rw [l2_opNorm_conjTranspose]
-  exact l2_opNorm_isUnitaryCols_le_one hU
-
-private lemma l2_opNorm_one_sub_mul_conjTranspose_le_one [DecidableEq n] [DecidableEq r]
-    {U : Matrix n r 𝕜} (hU : U.IsUnitaryCols) : ‖(1 : Matrix n n 𝕜) - U * Uᴴ‖ ≤ 1 := by
-  rw [l2_opNorm_def]
-  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ ?_
-  have heq : ((1 : Matrix n n 𝕜) - U * Uᴴ).toEuclideanLin v =
-      v - U.toEuclideanLin (Uᴴ.toEuclideanLin v) := WithLp.ofLp_injective 2 <| by
-    simp [toLpLin_apply, mulVec_mulVec]
-  have hpyth := hU.norm_sq_eq_add_norm_sq_sub_proj v
-  have hsq : ‖((1 : Matrix n n 𝕜) - U * Uᴴ).toEuclideanLin v‖ ^ 2 ≤ (1 * ‖v‖) ^ 2 := by
-    rw [heq, one_mul, hpyth]
-    exact le_add_of_nonneg_left (sq_nonneg _)
-  exact (sq_le_sq₀ (norm_nonneg _) (mul_nonneg zero_le_one (norm_nonneg v))).mp hsq
-
 /-- **Positive-semidefinite Rayleigh coercivity via `minSingularValue`**: for every
 `H : Matrix r r 𝕜` with `H.PosSemidef` and every `v : EuclideanSpace 𝕜 r`,
 `H.minSingularValue * ‖v‖ ^ 2 ≤ RCLike.re ⟪H.toEuclideanLin v, v⟫_𝕜`. -/
@@ -258,33 +243,14 @@ theorem PosSemidef.minSingularValue_mul_norm_sq_le_re_inner [DecidableEq r] {H :
     (hH : H.PosSemidef) (v : EuclideanSpace 𝕜 r) :
     H.minSingularValue * ‖v‖ ^ 2 ≤ RCLike.re ⟪H.toEuclideanLin v, v⟫_𝕜 := by
   by_cases hr : Nonempty r
-  · have hT : H.toEuclideanLin.IsSymmetric := isSymmetric_toEuclideanLin_iff.mpr hH.isHermitian
-    let b := hT.eigenvectorBasis (finrank_euclideanSpace (𝕜 := 𝕜) (ι := r))
-    have hparseval : ∑ k : Fin (Fintype.card r), ‖b.repr v k‖ ^ 2 = ‖v‖ ^ 2 := by
-      simpa only [b.repr_apply_apply] using b.sum_sq_norm_inner_right v
-    have hmin_le (k : Fin (Fintype.card r)) :
-        H.minSingularValue ≤ hT.eigenvalues finrank_euclideanSpace k := by
-      have heig : H.toEuclideanLin (b k) =
-          ((hT.eigenvalues finrank_euclideanSpace k : ℝ) : 𝕜) • b k :=
-        hT.apply_eigenvectorBasis finrank_euclideanSpace k
-      have hlam_nn : 0 ≤ hT.eigenvalues finrank_euclideanSpace k := by
-        have hinner_nn : 0 ≤ RCLike.re ⟪b k, H.toEuclideanLin (b k)⟫_𝕜 := by
-          have hdot : ⟪b k, H.toEuclideanLin (b k)⟫_𝕜 =
-              star (b k).ofLp ⬝ᵥ (H *ᵥ (b k).ofLp) := by
-            simp only [PiLp.inner_apply, RCLike.inner_apply, toLpLin_apply, dotProduct,
-              ← RCLike.star_def]
-            exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-          rw [hdot]
-          exact (RCLike.nonneg_iff.mp (hH.dotProduct_mulVec_nonneg (b k).ofLp)).1
-        rw [heig, inner_smul_right, inner_self_eq_norm_sq_to_K, b.norm_eq_one] at hinner_nn
-        simpa only [one_pow, RCLike.ofReal_one, mul_one, RCLike.ofReal_re] using hinner_nn
-      have hcoerc := H.minSingularValue_mul_norm_le (b k)
-      rw [b.norm_eq_one, mul_one, heig, norm_smul, RCLike.norm_ofReal, abs_of_nonneg hlam_nn,
-        b.norm_eq_one, mul_one] at hcoerc
-      exact hcoerc
-    rw [hT.re_inner_apply_self_eq_sum_eigenvalues_mul_sq finrank_euclideanSpace v, ← hparseval,
-      Finset.mul_sum]
-    exact Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_right (hmin_le k) (sq_nonneg _)
+  · let lastIdx : Fin (Fintype.card r) :=
+      ⟨Fintype.card r - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩
+    have hmin : H.minSingularValue = hH.isHermitian.eigenvalues₀ lastIdx := by
+      rw [minSingularValue_def]
+      exact singularValues_toEuclideanLin_of_posSemidef hH lastIdx
+    rw [hmin]
+    exact hH.mul_norm_sq_le_re_inner_of_eigenvalues
+      hH.isHermitian.eigenvalues₀_last_le_eigenvalues v
   · have : IsEmpty r := not_nonempty_iff.mp hr
     have hv0 : v = 0 := Subsingleton.elim v 0
     simp [hv0]
@@ -329,53 +295,23 @@ theorem l2_opNorm_conjTranspose_mul_sub_one_le [DecidableEq r]
     (hB₁ : B₁ = U₁ * H₁) (hB₂ : B₂ = U₂ * H₂)
     (hσ : 0 < B₁.minSingularValue + B₂.minSingularValue) :
     ‖U₂ᴴ * U₁ - 1‖ ≤ (2 / (B₁.minSingularValue + B₂.minSingularValue)) * ‖B₁ - B₂‖ := by
-  classical
-  let A : EuclideanSpace 𝕜 r →L[𝕜] EuclideanSpace 𝕜 r := H₂.toEuclideanLin.toContinuousLinearMap
-  let C : EuclideanSpace 𝕜 r →L[𝕜] EuclideanSpace 𝕜 r := H₁.toEuclideanLin.toContinuousLinearMap
-  let X : EuclideanSpace 𝕜 r →L[𝕜] EuclideanSpace 𝕜 r :=
-    (U₂ᴴ * U₁ - 1).toEuclideanLin.toContinuousLinearMap
-  have hA : ∀ x : EuclideanSpace 𝕜 r,
-      B₂.minSingularValue * ‖x‖ ^ 2 ≤ RCLike.re ⟪A x, x⟫_𝕜 := fun x ↦ by
-    rw [← minSingularValue_eq_of_eq_mul hU₂ hB₂]
-    exact hH₂.minSingularValue_mul_norm_sq_le_re_inner x
-  have hC : ∀ y : EuclideanSpace 𝕜 r,
-      B₁.minSingularValue * ‖y‖ ^ 2 ≤ RCLike.re ⟪C y, y⟫_𝕜 := fun y ↦ by
-    rw [← minSingularValue_eq_of_eq_mul hU₁ hB₁]
-    exact hH₁.minSingularValue_mul_norm_sq_le_re_inner y
-  have hsyl : A ∘L X + X ∘L C =
-      (U₂ᴴ * (B₁ - B₂) - (B₁ - B₂)ᴴ * U₁).toEuclideanLin.toContinuousLinearMap := by
-    have hmat := polar_conjTranspose_mul_sub_one_sylvester_eq
-      hU₁ hU₂ hH₁.isHermitian hH₂.isHermitian hB₁ hB₂
-    refine ContinuousLinearMap.ext fun v ↦ WithLp.ofLp_injective 2 ?_
-    change H₂ *ᵥ ((U₂ᴴ * U₁ - 1) *ᵥ v.ofLp) + (U₂ᴴ * U₁ - 1) *ᵥ (H₁ *ᵥ v.ofLp) =
-      (U₂ᴴ * (B₁ - B₂) - (B₁ - B₂)ᴴ * U₁) *ᵥ v.ofLp
-    rw [mulVec_mulVec, mulVec_mulVec, ← add_mulVec, hmat]
-  have hbound : (B₂.minSingularValue + B₁.minSingularValue) * ‖X‖ ≤
-      ‖U₂ᴴ * (B₁ - B₂) - (B₁ - B₂)ᴴ * U₁‖ := by
-    calc (B₂.minSingularValue + B₁.minSingularValue) * ‖X‖
-        ≤ ‖A ∘L X + X ∘L C‖ :=
-          ContinuousLinearMap.add_mul_norm_le_norm_comp_add_comp hA hC X
-      _ = ‖U₂ᴴ * (B₁ - B₂) - (B₁ - B₂)ᴴ * U₁‖ := by rw [hsyl]; rfl
-  have hU₂_le : ‖U₂ᴴ‖ ≤ 1 := l2_opNorm_conjTranspose_isUnitaryCols_le_one hU₂
-  have hU₁_le : ‖U₁‖ ≤ 1 := l2_opNorm_isUnitaryCols_le_one hU₁
-  have hconj : ‖(B₁ - B₂)ᴴ‖ = ‖B₁ - B₂‖ := l2_opNorm_conjTranspose (B₁ - B₂)
-  have h1 : ‖U₂ᴴ * (B₁ - B₂)‖ ≤ ‖B₁ - B₂‖ := by
-    calc ‖U₂ᴴ * (B₁ - B₂)‖ ≤ ‖U₂ᴴ‖ * ‖B₁ - B₂‖ := l2_opNorm_mul _ _
-      _ ≤ 1 * ‖B₁ - B₂‖ := mul_le_mul_of_nonneg_right hU₂_le (norm_nonneg _)
-      _ = ‖B₁ - B₂‖ := one_mul _
-  have h2 : ‖(B₁ - B₂)ᴴ * U₁‖ ≤ ‖B₁ - B₂‖ := by
-    calc ‖(B₁ - B₂)ᴴ * U₁‖ ≤ ‖(B₁ - B₂)ᴴ‖ * ‖U₁‖ := l2_opNorm_mul _ _
-      _ ≤ ‖B₁ - B₂‖ * 1 := by rw [hconj]; exact mul_le_mul_of_nonneg_left hU₁_le (norm_nonneg _)
-      _ = ‖B₁ - B₂‖ := mul_one _
-  have hrhs : ‖U₂ᴴ * (B₁ - B₂) - (B₁ - B₂)ᴴ * U₁‖ ≤ 2 * ‖B₁ - B₂‖ := by
-    calc ‖U₂ᴴ * (B₁ - B₂) - (B₁ - B₂)ᴴ * U₁‖
-        ≤ ‖U₂ᴴ * (B₁ - B₂)‖ + ‖(B₁ - B₂)ᴴ * U₁‖ := norm_sub_le _ _
-      _ ≤ ‖B₁ - B₂‖ + ‖B₁ - B₂‖ := add_le_add h1 h2
-      _ = 2 * ‖B₁ - B₂‖ := by ring
-  change ‖X‖ ≤ (2 / (B₁.minSingularValue + B₂.minSingularValue)) * ‖B₁ - B₂‖
-  rw [div_mul_eq_mul_div, le_div_iff₀ hσ, mul_comm _ (B₁.minSingularValue + B₂.minSingularValue),
-    add_comm B₁.minSingularValue B₂.minSingularValue]
-  exact hbound.trans hrhs
+  have : Nonempty r := by
+    rcases lt_or_ge 0 B₁.minSingularValue with h1 | h1
+    · exact (mulVec_injective_of_minSingularValue_pos h1).1
+    · exact (mulVec_injective_of_minSingularValue_pos (by linarith)).1
+  let lastIdx : Fin (Fintype.card r) :=
+    ⟨Fintype.card r - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩
+  have hσ₁ : B₁.minSingularValue = hH₁.isHermitian.eigenvalues₀ lastIdx := by
+    rw [← minSingularValue_eq_of_eq_mul hU₁ hB₁, minSingularValue_def]
+    exact singularValues_toEuclideanLin_of_posSemidef hH₁ lastIdx
+  have hσ₂ : B₂.minSingularValue = hH₂.isHermitian.eigenvalues₀ lastIdx := by
+    rw [← minSingularValue_eq_of_eq_mul hU₂ hB₂, minSingularValue_def]
+    exact singularValues_toEuclideanLin_of_posSemidef hH₂ lastIdx
+  rw [hσ₁, hσ₂] at hσ ⊢
+  exact l2_opNorm_conjTranspose_mul_sub_one_le_of_polar_eigenvalues
+    hU₁ hU₂ hH₁ hH₂ hB₁ hB₂ hσ
+    hH₁.isHermitian.eigenvalues₀_last_le_eigenvalues
+    hH₂.isHermitian.eigenvalues₀_last_le_eigenvalues
 
 end SylvesterPolar
 
@@ -413,56 +349,22 @@ theorem l2_opNorm_sub_le_of_polar [DecidableEq r]
     (hσ₁ : 0 < B₁.minSingularValue) :
     ‖U₁ - U₂‖ ≤
       (2 / (B₁.minSingularValue + B₂.minSingularValue) + 1 / B₁.minSingularValue) * ‖B₁ - B₂‖ := by
-  classical
-  have hσ_sum : 0 < B₁.minSingularValue + B₂.minSingularValue :=
-    add_pos_of_pos_of_nonneg hσ₁ B₂.minSingularValue_nonneg
-  have hH₁_unit : IsUnit H₁ := hH₁.isUnit
-  have hH₁_det : IsUnit H₁.det := (isUnit_iff_isUnit_det H₁).mp hH₁_unit
-  have hσ_H₁ : 0 < H₁.minSingularValue := by
-    rwa [minSingularValue_eq_of_eq_mul hU₁ hB₁]
-  have hsplit : U₁ - U₂ = U₂ * (U₂ᴴ * U₁ - 1) + (1 - U₂ * U₂ᴴ) * (B₁ - B₂) * H₁⁻¹ := by
-    have hproj_U₂ : (1 - U₂ * U₂ᴴ) * B₂ = 0 := by
-      calc (1 - U₂ * U₂ᴴ) * B₂
-          = (U₂ - U₂ * (U₂ᴴ * U₂)) * H₂ := by
-              rw [hB₂, ← Matrix.mul_assoc, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_assoc U₂]
-        _ = 0 := by rw [isUnitaryCols_iff.mp hU₂, Matrix.mul_one, sub_self, Matrix.zero_mul]
-    have hproj_B₁ : (1 - U₂ * U₂ᴴ) * B₁ * H₁⁻¹ = (1 - U₂ * U₂ᴴ) * U₁ := by
-      calc (1 - U₂ * U₂ᴴ) * B₁ * H₁⁻¹
-          = (1 - U₂ * U₂ᴴ) * U₁ * (H₁ * H₁⁻¹) := by
-              rw [hB₁]; simp only [Matrix.mul_assoc]
-        _ = (1 - U₂ * U₂ᴴ) * U₁ := by rw [mul_nonsing_inv H₁ hH₁_det, Matrix.mul_one]
-    calc U₁ - U₂
-        = U₂ * (U₂ᴴ * U₁ - 1) + (1 - U₂ * U₂ᴴ) * U₁ := by
-            rw [Matrix.mul_sub, Matrix.mul_one, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_assoc U₂]
-            abel
-      _ = U₂ * (U₂ᴴ * U₁ - 1) + (1 - U₂ * U₂ᴴ) * B₁ * H₁⁻¹ := by rw [hproj_B₁]
-      _ = U₂ * (U₂ᴴ * U₁ - 1) + (1 - U₂ * U₂ᴴ) * (B₁ - B₂) * H₁⁻¹ := by
-            rw [Matrix.mul_sub (1 - U₂ * U₂ᴴ) B₁ B₂, hproj_U₂, sub_zero]
-  have hterm1 :
-      ‖U₂ * (U₂ᴴ * U₁ - 1)‖ ≤ (2 / (B₁.minSingularValue + B₂.minSingularValue)) * ‖B₁ - B₂‖ := by
-    rw [hU₂.l2_opNorm_mul]
-    exact l2_opNorm_conjTranspose_mul_sub_one_le hU₁ hU₂ hH₁.posSemidef hH₂ hB₁ hB₂ hσ_sum
-  have hterm2 : ‖(1 - U₂ * U₂ᴴ) * (B₁ - B₂) * H₁⁻¹‖ ≤ (1 / B₁.minSingularValue) * ‖B₁ - B₂‖ := by
-    have hH₁_inv : ‖H₁⁻¹‖ ≤ (B₁.minSingularValue)⁻¹ := by
-      rw [← minSingularValue_eq_of_eq_mul hU₁ hB₁]
-      exact opNorm_inv_le_inv_minSingularValue hH₁_unit hσ_H₁
-    calc ‖(1 - U₂ * U₂ᴴ) * (B₁ - B₂) * H₁⁻¹‖
-        ≤ ‖(1 - U₂ * U₂ᴴ) * (B₁ - B₂)‖ * ‖H₁⁻¹‖ := l2_opNorm_mul _ _
-      _ ≤ (‖(1 : Matrix n n 𝕜) - U₂ * U₂ᴴ‖ * ‖B₁ - B₂‖) * ‖H₁⁻¹‖ :=
-          mul_le_mul_of_nonneg_right (l2_opNorm_mul _ _) (norm_nonneg _)
-      _ ≤ (1 * ‖B₁ - B₂‖) * (B₁.minSingularValue)⁻¹ :=
-          mul_le_mul
-            (mul_le_mul_of_nonneg_right (l2_opNorm_one_sub_mul_conjTranspose_le_one hU₂)
-              (norm_nonneg _))
-            hH₁_inv (norm_nonneg _) (by positivity)
-      _ = (1 / B₁.minSingularValue) * ‖B₁ - B₂‖ := by rw [one_mul, one_div, mul_comm]
-  calc ‖U₁ - U₂‖
-      = ‖U₂ * (U₂ᴴ * U₁ - 1) + (1 - U₂ * U₂ᴴ) * (B₁ - B₂) * H₁⁻¹‖ := by rw [hsplit]
-    _ ≤ ‖U₂ * (U₂ᴴ * U₁ - 1)‖ + ‖(1 - U₂ * U₂ᴴ) * (B₁ - B₂) * H₁⁻¹‖ := norm_add_le _ _
-    _ ≤ (2 / (B₁.minSingularValue + B₂.minSingularValue)) * ‖B₁ - B₂‖ +
-          (1 / B₁.minSingularValue) * ‖B₁ - B₂‖ := add_le_add hterm1 hterm2
-    _ = (2 / (B₁.minSingularValue + B₂.minSingularValue) + 1 / B₁.minSingularValue) *
-          ‖B₁ - B₂‖ := by ring
+  obtain ⟨hn, _⟩ := mulVec_injective_of_minSingularValue_pos hσ₁
+  have : Nonempty r := hn
+  let lastIdx : Fin (Fintype.card r) :=
+    ⟨Fintype.card r - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩
+  have hσB₁ : B₁.minSingularValue = hH₁.isHermitian.eigenvalues₀ lastIdx := by
+    rw [← minSingularValue_eq_of_eq_mul hU₁ hB₁, minSingularValue_def]
+    exact singularValues_toEuclideanLin_of_posSemidef hH₁.posSemidef lastIdx
+  have hσB₂ : B₂.minSingularValue = hH₂.isHermitian.eigenvalues₀ lastIdx := by
+    rw [← minSingularValue_eq_of_eq_mul hU₂ hB₂, minSingularValue_def]
+    exact singularValues_toEuclideanLin_of_posSemidef hH₂ lastIdx
+  rw [hσB₁] at hσ₁
+  rw [hσB₁, hσB₂]
+  exact l2_opNorm_sub_le_of_polar_eigenvalues hU₁ hU₂ hH₁ hH₂ hB₁ hB₂
+    hσ₁ (by rw [← hσB₂]; exact B₂.minSingularValue_nonneg)
+    hH₁.isHermitian.eigenvalues₀_last_le_eigenvalues
+    hH₂.isHermitian.eigenvalues₀_last_le_eigenvalues
 
 /-- **Symmetric sharpening of Ren-Cang Li's thin polar bound**: when both `H₁` and `H₂` are
 positive definite (`0 < B₁.minSingularValue` and `0 < B₂.minSingularValue`),
@@ -513,16 +415,13 @@ theorem l2_opNorm_thinPolarFactor_sub_le [DecidableEq r]
     ‖B₁.thinPolarFactor - B₂.thinPolarFactor‖ ≤
       (2 / (B₁.minSingularValue + B₂.minSingularValue) + 1 / B₁.minSingularValue) *
         ‖B₁ - B₂‖ := by
-  have hinj₁ : Function.Injective B₁.mulVec := (mulVec_injective_of_minSingularValue_pos hσ₁).2
-  have hinj₂ : Function.Injective B₂.mulVec := (mulVec_injective_of_minSingularValue_pos hσ₂).2
-  exact l2_opNorm_sub_le_of_polar
-    (B₁.isUnitaryCols_thinPolarFactor_of_mulVec_injective hinj₁)
-    (B₂.isUnitaryCols_thinPolarFactor_of_mulVec_injective hinj₂)
-    (B₁.posDef_thinPolarModulus_of_mulVec_injective hinj₁)
-    (B₂.posSemidef_thinPolarModulus)
-    (B₁.thinPolarFactor_mul_thinPolarModulus_of_mulVec_injective hinj₁).symm
-    (B₂.thinPolarFactor_mul_thinPolarModulus_of_mulVec_injective hinj₂).symm
-    hσ₁
+  obtain ⟨hn, hinj₁⟩ := mulVec_injective_of_minSingularValue_pos hσ₁
+  have : Nonempty r := hn
+  obtain ⟨_, hinj₂⟩ := mulVec_injective_of_minSingularValue_pos hσ₂
+  rw [B₁.thinPolarFactor_eq_polarFactor_of_mulVec_injective hinj₁,
+    B₂.thinPolarFactor_eq_polarFactor_of_mulVec_injective hinj₂,
+    minSingularValue_def B₁, minSingularValue_def B₂]
+  exact PaperLib.Matrix.l2_opNorm_polarFactor_sub_le_of_singularValues hinj₁ hinj₂
 
 /-- **Canonical `3 / σ_min(B₁)` thin polar perturbation bound**: for full-column-rank matrices
 `B₁, B₂ : Matrix n r 𝕜` (`0 < B₁.minSingularValue` and `0 < B₂.minSingularValue`),
@@ -530,16 +429,17 @@ theorem l2_opNorm_thinPolarFactor_sub_le [DecidableEq r]
 theorem l2_opNorm_thinPolarFactor_sub_le_three_div [DecidableEq r]
     {B₁ B₂ : Matrix n r 𝕜} (hσ₁ : 0 < B₁.minSingularValue) (hσ₂ : 0 < B₂.minSingularValue) :
     ‖B₁.thinPolarFactor - B₂.thinPolarFactor‖ ≤ (3 / B₁.minSingularValue) * ‖B₁ - B₂‖ := by
-  have hinj₁ : Function.Injective B₁.mulVec := (mulVec_injective_of_minSingularValue_pos hσ₁).2
-  have hinj₂ : Function.Injective B₂.mulVec := (mulVec_injective_of_minSingularValue_pos hσ₂).2
-  exact l2_opNorm_sub_le_three_div_of_polar
-    (B₁.isUnitaryCols_thinPolarFactor_of_mulVec_injective hinj₁)
-    (B₂.isUnitaryCols_thinPolarFactor_of_mulVec_injective hinj₂)
-    (B₁.posDef_thinPolarModulus_of_mulVec_injective hinj₁)
-    (B₂.posSemidef_thinPolarModulus)
-    (B₁.thinPolarFactor_mul_thinPolarModulus_of_mulVec_injective hinj₁).symm
-    (B₂.thinPolarFactor_mul_thinPolarModulus_of_mulVec_injective hinj₂).symm
-    hσ₁
+  refine (l2_opNorm_thinPolarFactor_sub_le hσ₁ hσ₂).trans ?_
+  have hle : B₁.minSingularValue ≤ B₁.minSingularValue + B₂.minSingularValue :=
+    le_add_of_nonneg_right B₂.minSingularValue_nonneg
+  have hdiv : 2 / (B₁.minSingularValue + B₂.minSingularValue) ≤ 2 / B₁.minSingularValue :=
+    div_le_div_of_nonneg_left zero_le_two hσ₁ hle
+  have hcoeff :
+      2 / (B₁.minSingularValue + B₂.minSingularValue) + 1 / B₁.minSingularValue ≤
+        3 / B₁.minSingularValue := by
+    linarith [show 2 / B₁.minSingularValue + 1 / B₁.minSingularValue = 3 / B₁.minSingularValue by
+      ring]
+  exact mul_le_mul_of_nonneg_right hcoeff (norm_nonneg _)
 
 end LiPolarPerturbation
 
@@ -599,7 +499,7 @@ theorem polarPerturbation_square_sharp_fin_two :
 `0 < B₁.minSingularValue = s`, `0 < B₂.minSingularValue`, and the strict Li bound
 `‖B₁.thinPolarFactor - B₂.thinPolarFactor‖ ≤ (3 / B₁.minSingularValue) * ‖B₁ - B₂‖ = 3`
 while `B₁.thinPolarFactor ≠ B₂.thinPolarFactor`. -/
-theorem polarPerturbation_rect_witness_fin_two {s : ℝ} (hs : 0 < s) :
+private theorem polarPerturbation_rect_witness_fin_two {s : ℝ} (hs : 0 < s) :
     let B₁ : Matrix (Fin 2) (Fin 1) ℝ := Matrix.of fun i _ ↦ if i = 0 then s else 0
     let B₂ : Matrix (Fin 2) (Fin 1) ℝ := Matrix.of fun _ _ ↦ s
     0 < B₁.minSingularValue ∧ 0 < B₂.minSingularValue ∧

@@ -147,9 +147,9 @@ noncomputable def auxCoordPoly {n L₀ : ℕ} {Λ₀ : Submodule ℤ (Fin n → 
     (pCoeff : Fin L₀ × ΩFin → ℤ) : YuCoordRing K Λ₀ :=
   ∑ idx : Fin L₀ × ΩFin,
     (pCoeff idx : K) •
-      ((((feldmanPoly kF idx.1.1).map (algebraMap ℚ K)).map
+      ((((feldmanPoly kF idx.1.val).map (algebraMap ℚ K)).map
           (algebraMap K (AddMonoidAlgebra K Λ₀))) *
-        coordExp (⟨idx.2.1, hΩ idx.2.1 idx.2.2⟩ : Λ₀))
+        coordExp (⟨idx.2.val, hΩ idx.2.val idx.2.property⟩ : Λ₀))
 
 /-- `auxCoordPoly` belongs to the degree-one subspace `yuDegOneSubmodule K Λ₀ L₀ Ω`. -/
 theorem auxCoordPoly_mem_degOne {n L₀ : ℕ} {Λ₀ : Submodule ℤ (Fin n → ℤ)}
@@ -161,13 +161,14 @@ theorem auxCoordPoly_mem_degOne {n L₀ : ℕ} {Λ₀ : Submodule ℤ (Fin n →
   refine Submodule.sum_mem _ fun idx _ ↦ Submodule.smul_mem _ _ ?_
   rw [polyMap_mul_coordExp_eq_sum]
   refine Submodule.sum_mem _ fun j hj ↦ Submodule.smul_mem _ _ ?_
-  have hdeg : ((feldmanPoly kF idx.1.1).map (algebraMap ℚ K)).natDegree = idx.1.1 := by
+  have hdeg : ((feldmanPoly kF idx.1.val).map (algebraMap ℚ K)).natDegree = idx.1.val := by
     rw [Polynomial.natDegree_map_eq_of_injective (algebraMap ℚ K).injective, natDegree_feldmanPoly]
   have hj_lt : j < L₀ := by
     have := Finset.mem_range.mp hj
-    have := idx.1.2
+    have := idx.1.isLt
     omega
-  exact Submodule.subset_span ⟨j, hj_lt, ⟨idx.2.1, hΩ idx.2.1 idx.2.2⟩, hΩ_sub idx.2.1 idx.2.2, rfl⟩
+  exact Submodule.subset_span ⟨j, hj_lt, ⟨idx.2.val, hΩ idx.2.val idx.2.property⟩, hΩ_sub
+      idx.2.val idx.2.property, rfl⟩
 
 /-- Nonzero integer coefficients produce a nonzero element `auxCoordPoly ≠ 0`. -/
 theorem auxCoordPoly_ne_zero {n L₀ : ℕ} {Λ₀ : Submodule ℤ (Fin n → ℤ)}
@@ -182,29 +183,30 @@ theorem auxCoordPoly_ne_zero {n L₀ : ℕ} {Λ₀ : Submodule ℤ (Fin n → �
   obtain ⟨⟨ℓ₀, x₀⟩, hℓ₀⟩ := hex
   let S : Finset (Fin L₀) := Finset.univ.filter fun ℓ ↦ pCoeff (ℓ, x₀) ≠ 0
   have hS_ne : S.Nonempty := ⟨ℓ₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hℓ₀⟩⟩
-  obtain ⟨ℓ_max, hℓm_mem, hℓm_max⟩ := Finset.exists_max_image S (fun ℓ : Fin L₀ ↦ ℓ.1) hS_ne
+  obtain ⟨ℓ_max, hℓm_mem, hℓm_max⟩ := Finset.exists_max_image S (fun ℓ : Fin L₀ ↦ ℓ.val) hS_ne
   have hcoeff_ne :
-      ((auxCoordPoly (K := K) kF ΩFin hΩ pCoeff).coeff ℓ_max.1).coeff
-          ⟨x₀.1, hΩ x₀.1 x₀.2⟩ ≠ 0 := by
+      ((auxCoordPoly (K := K) kF ΩFin hΩ pCoeff).coeff ℓ_max.val).coeff
+          ⟨x₀.val, hΩ x₀.val x₀.property⟩ ≠ 0 := by
     have hterm_coeff : ∀ idx : Fin L₀ × ΩFin,
         ((((pCoeff idx : K) •
-          ((((feldmanPoly kF idx.1.1).map (algebraMap ℚ K)).map
+          ((((feldmanPoly kF idx.1.val).map (algebraMap ℚ K)).map
             (algebraMap K (AddMonoidAlgebra K Λ₀))) *
-          coordExp (⟨idx.2.1, hΩ idx.2.1 idx.2.2⟩ : Λ₀))).coeff ℓ_max.1).coeff
-            ⟨x₀.1, hΩ x₀.1 x₀.2⟩) =
+          coordExp (⟨idx.2.val, hΩ idx.2.val idx.2.property⟩ : Λ₀))).coeff ℓ_max.val).coeff
+            ⟨x₀.val, hΩ x₀.val x₀.property⟩) =
         if idx = (ℓ_max, x₀) then
-          (pCoeff (ℓ_max, x₀) : K) * algebraMap ℚ K (feldmanPoly kF ℓ_max.1).leadingCoeff
+          (pCoeff (ℓ_max, x₀) : K) * algebraMap ℚ K (feldmanPoly kF ℓ_max.val).leadingCoeff
         else 0 := by
       intro idx
-      have hce : (coordExp (⟨idx.2.1, hΩ idx.2.1 idx.2.2⟩ : Λ₀) : YuCoordRing K Λ₀) =
-          Polynomial.C (AddMonoidAlgebra.single ⟨idx.2.1, hΩ idx.2.1 idx.2.2⟩ 1) := rfl
-      rw [AddMonoidAlgebra.coeff_smul_apply, AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply,
+      have hce : (coordExp (⟨idx.2.val, hΩ idx.2.val idx.2.property⟩ : Λ₀) : YuCoordRing K Λ₀) =
+          Polynomial.C (AddMonoidAlgebra.single ⟨idx.2.val, hΩ idx.2.val idx.2.property⟩ 1) := rfl
+      rw [AddMonoidAlgebra.coeff_smul_apply, AddMonoidAlgebra.coeff_smul, smul_apply,
         smul_eq_mul, hce, Polynomial.coeff_mul_C, Polynomial.coeff_map,
         algebraMap_addMonoidAlgebra_eq_single, AddMonoidAlgebra.single_mul_single, zero_add,
         mul_one, AddMonoidAlgebra.coeff_single, Polynomial.coeff_map, Finsupp.single_apply]
       by_cases hx : idx.2 = x₀
-      · have hx_sub : (⟨idx.2.1, hΩ idx.2.1 idx.2.2⟩ : Λ₀) = ⟨x₀.1, hΩ x₀.1 x₀.2⟩ :=
-          Subtype.ext (congrArg (fun z : ΩFin ↦ z.1) hx)
+      · have hx_sub : (⟨idx.2.val, hΩ idx.2.val idx.2.property⟩ : Λ₀) =
+          ⟨x₀.val, hΩ x₀.val x₀.property⟩ :=
+          Subtype.ext (congrArg (fun z : ΩFin ↦ z.val) hx)
         simp only [hx_sub, ↓reduceIte]
         by_cases hℓ : idx.1 = ℓ_max
         · have hidx : idx = (ℓ_max, x₀) := Prod.ext hℓ hx
@@ -218,26 +220,27 @@ theorem auxCoordPoly_ne_zero {n L₀ : ℕ} {Λ₀ : Submodule ℤ (Fin n → �
               Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rwa [show (idx.1, x₀) = idx from
                 Prod.ext rfl hx.symm]⟩
             have hle := hℓm_max idx.1 hmem
-            have hlt : idx.1.1 < ℓ_max.1 := lt_of_le_of_ne hle (fun heq ↦ hℓ (Fin.ext heq))
-            have hdeg : (feldmanPoly kF idx.1.1).natDegree < ℓ_max.1 := by
+            have hlt : idx.1.val < ℓ_max.val := lt_of_le_of_ne hle (fun heq ↦ hℓ (Fin.ext heq))
+            have hdeg : (feldmanPoly kF idx.1.val).natDegree < ℓ_max.val := by
               rwa [natDegree_feldmanPoly]
             rw [Polynomial.coeff_eq_zero_of_natDegree_lt hdeg, map_zero, mul_zero]
-      · have hx_sub : (⟨idx.2.1, hΩ idx.2.1 idx.2.2⟩ : Λ₀) ≠ ⟨x₀.1, hΩ x₀.1 x₀.2⟩ :=
-          fun h ↦ hx (Subtype.ext (congrArg (fun z : Λ₀ ↦ z.1) h))
+      · have hx_sub : (⟨idx.2.val, hΩ idx.2.val idx.2.property⟩ : Λ₀) ≠ ⟨x₀.val, hΩ x₀.val
+          x₀.property⟩ :=
+          fun h ↦ hx (Subtype.ext (congrArg (fun z : Λ₀ ↦ z.val) h))
         have hidx : idx ≠ (ℓ_max, x₀) := fun h ↦ hx (congrArg Prod.snd h)
-        simp only [hx_sub, hidx, ↓reduceIte, mul_zero]
-    rw [auxCoordPoly, Polynomial.finsetSum_coeff, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+        simp only [hx_sub.symm, hidx, ↓reduceIte, mul_zero]
+    rw [auxCoordPoly, Polynomial.finsetSum_coeff, AddMonoidAlgebra.coeff_sum, sum_apply]
     simp_rw [hterm_coeff]
     rw [Finset.sum_ite_eq' Finset.univ (ℓ_max, x₀)]
     simp only [Finset.mem_univ, ↓reduceIte]
     have hp_m : pCoeff (ℓ_max, x₀) ≠ 0 := (Finset.mem_filter.mp hℓm_mem).2
-    have hlead : (feldmanPoly kF ℓ_max.1).leadingCoeff ≠ 0 :=
-      Polynomial.leadingCoeff_ne_zero.mpr (feldmanPoly_ne_zero kF ℓ_max.1)
+    have hlead : (feldmanPoly kF ℓ_max.val).leadingCoeff ≠ 0 :=
+      Polynomial.leadingCoeff_ne_zero.mpr (feldmanPoly_ne_zero kF ℓ_max.val)
     exact mul_ne_zero (Int.cast_ne_zero.mpr hp_m)
       (fun h0 ↦ hlead ((algebraMap ℚ K).injective (by simpa using h0)))
   intro h0
   apply hcoeff_ne
-  rw [h0, Polynomial.coeff_zero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  rw [h0, Polynomial.coeff_zero, AddMonoidAlgebra.coeff_zero, zero_apply]
 
 /-- Exact evaluation identity linking `auxCoordPoly` derivations at translate `s` to `auxPsi`. -/
 theorem yuEvalOrigin_coordTranslate_iterDeriv_auxCoordPoly {n m L₀ kF q : ℕ}
@@ -245,10 +248,10 @@ theorem yuEvalOrigin_coordTranslate_iterDeriv_auxCoordPoly {n m L₀ kF q : ℕ}
     {Λ₀ : Submodule ℤ (Fin n → ℤ)}
     (w : Fin m → (Fin n → ℤ) → ℤ)
     (w_hom : Fin m → (Λ₀ →+ K))
-    (hw_eq : ∀ (a : Fin m) (x : Λ₀), w_hom a x = (w a x.1 : K))
+    (hw_eq : ∀ (a : Fin m) (x : Λ₀), w_hom a x = (w a x.val : K))
     (χ : Multiplicative Λ₀ →* Kˣ)
     (hχ_eq : ∀ x : Λ₀, ((χ (Multiplicative.ofAdd x) : Kˣ) : K) =
-      ∏ j : Fin n, α j ^ ((q : ℤ) * x.1 j))
+      ∏ j : Fin n, α j ^ ((q : ℤ) * x.val j))
     (ΩFin : Finset (Fin n → ℤ)) (hΩ : ∀ x ∈ ΩFin, x ∈ Λ₀)
     (pCoeff : Fin L₀ × ΩFin → ℤ) (s : ℕ) (γ : Fin (m + 1) → ℕ) :
     yuEvalOrigin (coordTranslate χ (s : ℤ)
@@ -262,7 +265,7 @@ theorem yuEvalOrigin_coordTranslate_iterDeriv_auxCoordPoly {n m L₀ kF q : ℕ}
     pow_ne_zero _ (Nat.cast_ne_zero.mpr (Nat.lcmUpto_pos kF).ne')
   have hχ_pow : ∀ x : Λ₀,
       ((χ (Multiplicative.ofAdd x) ^ (s : ℤ) : Kˣ) : K) =
-        ∏ j : Fin n, α j ^ ((q * s : ℤ) * x.1 j) := fun x ↦ by
+        ∏ j : Fin n, α j ^ ((q * s : ℤ) * x.val j) := fun x ↦ by
     rw [Units.val_zpow_eq_zpow_val, hχ_eq x, ← Finset.prod_zpow]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
     rw [← zpow_mul]; congr 1; ring
@@ -288,29 +291,30 @@ theorem yuEvalOrigin_coordTranslate_iterDeriv_auxCoordPoly {n m L₀ kF q : ℕ}
   have hterm : ∀ idx : Fin L₀ × ΩFin,
       yuEvalOrigin (coordTranslate χ (s : ℤ) (iterDeriv (yuDerivs w_hom) γ
         ((pCoeff idx : K) •
-          ((((feldmanPoly kF idx.1.1).map (algebraMap ℚ K)).map
+          ((((feldmanPoly kF idx.1.val).map (algebraMap ℚ K)).map
               (algebraMap K (AddMonoidAlgebra K Λ₀))) *
-            coordExp (⟨idx.2.1, hΩ idx.2.1 idx.2.2⟩ : Λ₀))))) =
+            coordExp (⟨idx.2.val, hΩ idx.2.val idx.2.property⟩ : Λ₀))))) =
       ((γ 0).factorial : K) / ((dF : K) ^ (γ 0)) *
         ∑ κ ∈ Fintype.piFinset (fun a : Fin m ↦ Finset.Icc 0 (γ a.succ)),
           (∏ a : Fin m, (binomMulPowCoeff 0 (γ a.succ) (κ a) : K)) *
-            ((pCoeff idx : K) * (feldmanShiftInt kF idx.1.1 (s : ℤ) (γ 0) : K) *
-              (∏ a : Fin m, (intChoose (w a idx.2.1) (κ a) : K)) *
-              ∏ j : Fin n, α j ^ ((q * s : ℤ) * idx.2.1 j)) := fun idx ↦ by
+            ((pCoeff idx : K) * (feldmanShiftInt kF idx.1.val (s : ℤ) (γ 0) : K) *
+              (∏ a : Fin m, (intChoose (w a idx.2.val) (κ a) : K)) *
+              ∏ j : Fin n, α j ^ ((q * s : ℤ) * idx.2.val j)) := fun idx ↦ by
     rw [map_smul, map_smul, map_smul, iterDeriv_yuDerivs_polyMap_mul_coordExp, map_smul, map_smul,
       yuEvalOrigin_coordTranslate_polyMap_mul_coordExp, smul_eq_mul, smul_eq_mul,
-      Int.cast_natCast, heval_deriv idx.1.1, hχ_pow ⟨idx.2.1, hΩ idx.2.1 idx.2.2⟩]
+      Int.cast_natCast, heval_deriv idx.1.val, hχ_pow ⟨idx.2.val, hΩ idx.2.val idx.2.property⟩]
     have hpow_expand :
-        ∏ a : Fin m, (w_hom a ⟨idx.2.1, hΩ idx.2.1 idx.2.2⟩) ^ (γ a.succ) =
+        ∏ a : Fin m, (w_hom a ⟨idx.2.val, hΩ idx.2.val idx.2.property⟩) ^ (γ a.succ) =
           ∑ κ ∈ Fintype.piFinset (fun a : Fin m ↦ Finset.Icc 0 (γ a.succ)),
             (∏ a : Fin m, (binomMulPowCoeff 0 (γ a.succ) (κ a) : K)) *
-              (∏ a : Fin m, (intChoose (w a idx.2.1) (κ a) : K)) := by
+              (∏ a : Fin m, (intChoose (w a idx.2.val) (κ a) : K)) := by
       have hfac : ∀ a : Fin m,
-          (w_hom a ⟨idx.2.1, hΩ idx.2.1 idx.2.2⟩) ^ (γ a.succ) =
+          (w_hom a ⟨idx.2.val, hΩ idx.2.val idx.2.property⟩) ^ (γ a.succ) =
             ∑ k ∈ Finset.Icc 0 (γ a.succ),
-              (binomMulPowCoeff 0 (γ a.succ) k : K) * (intChoose (w a idx.2.1) k : K) := fun a ↦ by
-        rw [hw_eq a ⟨idx.2.1, hΩ idx.2.1 idx.2.2⟩]
-        have hz := congrArg (Int.cast (R := K)) (pow_mul_intChoose (w a idx.2.1) 0 (γ a.succ))
+              (binomMulPowCoeff 0 (γ a.succ) k : K) * (intChoose (w a idx.2.val) k : K) :=
+                  fun a ↦ by
+        rw [hw_eq a ⟨idx.2.val, hΩ idx.2.val idx.2.property⟩]
+        have hz := congrArg (Int.cast (R := K)) (pow_mul_intChoose (w a idx.2.val) 0 (γ a.succ))
         simp only [intChoose_zero, mul_one, zero_add, Int.cast_pow, Int.cast_sum, Int.cast_mul,
           Int.cast_natCast] at hz
         exact hz
@@ -376,7 +380,7 @@ theorem exists_det_ne_zero_of_ker_eq_span {n m : ℕ} {Λ₀ : Submodule ℤ (Fi
     have huD : (u : ℚ) * (D : ℚ) ≠ 0 := mul_ne_zero (Int.cast_ne_zero.mpr hu0) hD_ne
     ext k
     have hk := congrArg (fun y : Λ₀ ↦ e.repr y k) huc
-    simp only [map_zsmul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at hk
+    simp only [map_zsmul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at hk
     have hxk : e.repr x k = z k := by
       simp [x, map_sum, e.repr_self, Finsupp.single_apply]
     rw [hxk] at hk
@@ -539,10 +543,10 @@ theorem yu_baker_multiplicity_obstruction
   let eJ : Fin m ≃ J := (Fintype.equivFinOfCardEq hJm).symm
   let η : Fin m → v.adicCompletion K := fun a ↦ ηJ (eJ a)
   have hη : ∀ a : Fin m, OrderGe v (η a) (yuR p e : ℝ) := fun a ↦ hηJ_ord (eJ a)
-  let w : Fin m → (Fin n → ℤ) → ℤ := fun a x ↦ c i₀ * x (eJ a).1 - c (eJ a).1 * x i₀
+  let w : Fin m → (Fin n → ℤ) → ℤ := fun a x ↦ c i₀ * x (eJ a).val - c (eJ a).val * x i₀
   have hdecomp : ∀ x : Λ₀, padicLogLatticeHom v hp hv hα hΛ₀ x =
-      (∑ a : Fin m, (w a x.1 : v.adicCompletion K) * η a) +
-        (x.1 i₀ : v.adicCompletion K) * ε := fun x ↦ by
+      (∑ a : Fin m, (w a x.val : v.adicCompletion K) * η a) +
+        (x.val i₀ : v.adicCompletion K) * ε := fun x ↦ by
     rw [hdecompJ x]
     congr 1
     exact (Fintype.sum_equiv eJ _ _ fun a ↦ rfl).symm
@@ -626,13 +630,13 @@ theorem yu_baker_multiplicity_obstruction
       exact_mod_cast (hc_le j).trans (hB j)
     dsimp only [w, W]
     push_cast
-    calc |(c i₀ : ℝ) * (x (eJ a).1 : ℝ) - (c (eJ a).1 : ℝ) * (x i₀ : ℝ)|
-        ≤ |(c i₀ : ℝ) * (x (eJ a).1 : ℝ)| + |(c (eJ a).1 : ℝ) * (x i₀ : ℝ)| := abs_sub _ _
-      _ = |(c i₀ : ℝ)| * |(x (eJ a).1 : ℝ)| + |(c (eJ a).1 : ℝ)| * |(x i₀ : ℝ)| := by
+    calc |(c i₀ : ℝ) * (x (eJ a).val : ℝ) - (c (eJ a).val : ℝ) * (x i₀ : ℝ)|
+        ≤ |(c i₀ : ℝ) * (x (eJ a).val : ℝ)| + |(c (eJ a).val : ℝ) * (x i₀ : ℝ)| := abs_sub _ _
+      _ = |(c i₀ : ℝ)| * |(x (eJ a).val : ℝ)| + |(c (eJ a).val : ℝ)| * |(x i₀ : ℝ)| := by
           rw [abs_mul, abs_mul]
       _ ≤ (B : ℝ) * (U / δ) + (B : ℝ) * (U / δ) :=
-          add_le_add (mul_le_mul (hcB i₀) (hcoord (eJ a).1) (abs_nonneg _) (Nat.cast_nonneg B))
-            (mul_le_mul (hcB (eJ a).1) (hcoord i₀) (abs_nonneg _) (Nat.cast_nonneg B))
+          add_le_add (mul_le_mul (hcB i₀) (hcoord (eJ a).val) (abs_nonneg _) (Nat.cast_nonneg B))
+            (mul_le_mul (hcB (eJ a).val) (hcoord i₀) (abs_nonneg _) (Nat.cast_nonneg B))
       _ = 2 * (B : ℝ) * U / δ := by ring
   have hcount' : 2 * d * (S 0 * (T 0 + m + 1).choose (m + 1)) ≤ L₀ * ΩFin.card := by
     rwa [hΩ_card]
@@ -706,13 +710,13 @@ theorem yu_baker_multiplicity_obstruction
     intro h0
     have hc_zero : c = 0 := congrArg Subtype.val h0
     exact hb0 (by rw [hb_eq, hc_zero, smul_zero])
-  have hopt_c : ∀ K' : Submodule ℤ (Fin n → ℤ), K' ≤ Λ₀ → cΛ.1 ∈ K' →
+  have hopt_c : ∀ K' : Submodule ℤ (Fin n → ℤ), K' ≤ Λ₀ → cΛ.val ∈ K' →
       A ^ (Module.finrank ℤ Λ₀ - Module.finrank ℤ K') * latCovolume h Λ₀ ≤ latCovolume h K' :=
     fun K' hK' hcK' ↦ hopt K' hK' (by rw [hb_eq]; exact K'.smul_mem _ hcK')
-  have hprod_ne : ∀ x : Λ₀, (∏ j : Fin n, α j ^ ((q : ℤ) * x.1 j)) ≠ 0 := fun x ↦
+  have hprod_ne : ∀ x : Λ₀, (∏ j : Fin n, α j ^ ((q : ℤ) * x.val j)) ≠ 0 := fun x ↦
     Finset.prod_ne_zero_iff.mpr fun j _ ↦ zpow_ne_zero _ (hα j)
   let χ : Multiplicative Λ₀ →* Kˣ :=
-    { toFun := fun x ↦ Units.mk0 (∏ j : Fin n, α j ^ ((q : ℤ) * (Multiplicative.toAdd x).1 j))
+    { toFun := fun x ↦ Units.mk0 (∏ j : Fin n, α j ^ ((q : ℤ) * (Multiplicative.toAdd x).val j))
         (hprod_ne (Multiplicative.toAdd x))
       map_one' := by apply Units.ext; simp
       map_mul' := fun x y ↦ by
@@ -740,22 +744,22 @@ theorem yu_baker_multiplicity_obstruction
     have hqs : (q : ℤ) * s ≠ 0 := mul_ne_zero (Nat.cast_ne_zero.mpr (yuQ_pos hp).ne') hs
     exact zpow_ne_one_of_localOrder_sub_one_gt v hp hv (sub_ne_zero.mp hΞ) hlt hqs hprod_b
   let w_int : Fin m → (Λ₀ →+ ℤ) := fun a ↦
-    { toFun := fun x ↦ w a x.1
+    { toFun := fun x ↦ w a x.val
       map_zero' := by simp [w]
       map_add' := fun x y ↦ by simp only [w, Submodule.coe_add, Pi.add_apply]; ring }
   let w_hom : Fin m → (Λ₀ →+ K) := fun a ↦ (Int.castAddHom K).comp (w_int a)
   have hw_c : ∀ a : Fin m, w_hom a cΛ = 0 := fun a ↦ by
-    change ((c i₀ * c (eJ a).1 - c (eJ a).1 * c i₀ : ℤ) : K) = 0
-    have : c i₀ * c (eJ a).1 - c (eJ a).1 * c i₀ = 0 := by ring
+    change ((c i₀ * c (eJ a).val - c (eJ a).val * c i₀ : ℤ) : K) = 0
+    have : c i₀ * c (eJ a).val - c (eJ a).val * c i₀ = 0 := by ring
     rw [this, Int.cast_zero]
   have hw_ker : ∀ x : Λ₀, (∀ a : Fin m, w_int a x = 0) → ∃ u t : ℤ, u ≠ 0 ∧ u • x = t • cΛ := by
     intro x hx
-    have hJ0 : ∀ a : J, c i₀ * x.1 a.1 - c a.1 * x.1 i₀ = 0 := fun a ↦ by
+    have hJ0 : ∀ a : J, c i₀ * x.val a.val - c a.val * x.val i₀ = 0 := fun a ↦ by
       have := hx (eJ.symm a)
       simpa [w_int, w] using this
-    have hcol := (hker_delta x.1 x.2).mp hJ0
+    have hcol := (hker_delta x.val x.property).mp hJ0
     have hci₀_ne : c i₀ ≠ 0 := fun h0 ↦ hci₀_ndvd (by simp [h0])
-    exact ⟨c i₀, x.1 i₀, hci₀_ne, Subtype.ext hcol⟩
+    exact ⟨c i₀, x.val i₀, hci₀_ne, Subtype.ext hcol⟩
   have hw_det : ∃ x : Fin m → Λ₀, Matrix.det (fun i j : Fin m ↦ w_hom i (x j)) ≠ 0 :=
     exists_det_ne_zero_of_ker_eq_span hm cΛ w_int hw_ker
   let F : YuCoordRing K Λ₀ := auxCoordPoly kF ΩFin hΩ_mem pCoeff

@@ -237,7 +237,7 @@ private lemma map_xorMask_cantorUniformMeasure (mask : ℕ → Bool) :
     (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).mpr inferInstance
   refine MeasureTheory.measure_ext_of_wordCylinder fun w ↦ ?_
   rw [Measure.map_apply hm (PiNat.measurableSet_wordCylinder w)]
-  let w' : List Bool := List.ofFn fun i : Fin w.length ↦ xor (mask i.1) (w[i.1]'i.2)
+  let w' : List Bool := List.ofFn fun i : Fin w.length ↦ xor (mask i.val) (w[i.val]'i.isLt)
   have hpre : (fun ω : ℕ → Bool ↦ fun k ↦ xor (mask k) (ω k)) ⁻¹' PiNat.wordCylinder w =
       PiNat.wordCylinder w' := by
     ext ω
@@ -317,7 +317,7 @@ private lemma map_shift_add_cantorUniformMeasure (n : ℕ) :
   exact Measure.map_infinitePi_infinitePi_of_inj (add_left_injective n)
 
 private lemma indepFun_prefix_shift_cantorUniformMeasure (n : ℕ) :
-    IndepFun (fun ω : ℕ → Bool ↦ fun i : Fin n ↦ ω i.1)
+    IndepFun (fun ω : ℕ → Bool ↦ fun i : Fin n ↦ ω i.val)
       (fun ω : ℕ → Bool ↦ fun k : ℕ ↦ ω (k + n))
       MeasureTheory.cantorUniformMeasure := by
   rw [MeasureTheory.cantorUniformMeasure_def]
@@ -327,8 +327,8 @@ private lemma indepFun_prefix_shift_cantorUniformMeasure (n : ℕ) :
     simp only [S, T, Set.mem_ofPred_eq] at hk1 hk2; omega
   have hdom := TauCeti.Probability.indepFun_domRestrict_infinitePi
     (fun _ : ℕ ↦ MeasureTheory.uniformBoolPMF.toMeasure) hST
-  have hφ : Measurable (fun (x : S → Bool) (i : Fin n) ↦ x (⟨i.1, i.2⟩ : S)) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (⟨i.1, i.2⟩ : S)
+  have hφ : Measurable (fun (x : S → Bool) (i : Fin n) ↦ x (⟨i.val, i.isLt⟩ : S)) :=
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (⟨i.val, i.isLt⟩ : S)
   have hψ : Measurable (fun (y : T → Bool) (k : ℕ) ↦ y (⟨k + n, Nat.le_add_left n k⟩ : T)) :=
     measurable_pi_iff.mpr fun k ↦ measurable_pi_apply (⟨k + n, Nat.le_add_left n k⟩ : T)
   exact hdom.comp hφ hψ
@@ -525,14 +525,14 @@ theorem bernoulliConvolution_ac_or_mutuallySingular (c : ℝ) :
       let n := w.length
       rw [Measure.restrict_apply (PiNat.measurableSet_wordCylinder w), smul_apply, smul_eq_mul]
       have hw_pre : PiNat.wordCylinder w =
-          (fun ω : ℕ → Bool ↦ fun i : Fin n ↦ ω i.1) ⁻¹' {fun i : Fin n ↦ w[i.1]'i.2} := by
+          (fun ω : ℕ → Bool ↦ fun i : Fin n ↦ ω i.val) ⁻¹' {fun i : Fin n ↦ w[i.val]'i.isLt} := by
         ext ω
         dsimp only [n]
         simp [PiNat.mem_wordCylinder_iff, funext_iff, Fin.forall_iff]
       have hAtail_m : MeasurableSet (PiNat.prependWord (List.replicate n false) ⁻¹' A) :=
         hA_meas.preimage (PiNat.measurable_prependWord _)
       have hind := (indepFun_prefix_shift_cantorUniformMeasure n).measure_inter_preimage_eq_mul
-        {fun i : Fin n ↦ w[i.1]'i.2} (PiNat.prependWord (List.replicate n false) ⁻¹' A)
+        {fun i : Fin n ↦ w[i.val]'i.isLt} (PiNat.prependWord (List.replicate n false) ⁻¹' A)
         (measurableSet_singleton _) hAtail_m
       rw [← hw_pre, ← hA_shift n] at hind
       rw [hind, mul_comm]
@@ -649,8 +649,9 @@ theorem memLp_two_rnDeriv_bernoulliConvolution_half :
       (Eventually.of_forall fun x ↦ by
         by_cases hx : x ∈ Set.Ioc (-1 : ℝ) 1 <;> simp [g, hx])
   have hg_lp : MemLp g 2 volume :=
-    (eLpNorm_restrict_eq_of_support_subset hg_m.aestronglyMeasurable
-      Set.support_indicator_subset).symm.trans_lt hg_rest
+    (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).mpr
+      ((eLpNorm_restrict_eq_of_support_subset hg_m.aestronglyMeasurable
+        Set.support_indicator_subset).symm.trans_lt hg_rest.eLpNorm_lt_top)
   exact hg_lp.ae_eq hae.symm
 
 /-- Translating `bernoulliConvolutionSeries (1 / 3)` by `1 / 2` yields the canonical ternary
@@ -680,7 +681,7 @@ theorem map_bernoulliConvolution_one_third :
       TauCeti.cantorStieltjesFunction.measure := by
   let μC := TauCeti.cantorStieltjesFunction.measure
   have hemb : MeasurableEmbedding (Subtype.val : cantorSet → ℝ) :=
-    MeasurableEmbedding.subtype_coe isClosed_cantorSet.measurableSet
+    MeasurableEmbedding.subtypeVal isClosed_cantorSet.measurableSet
   let νC : Measure cantorSet := μC.comap Subtype.val
   have hνC_univ : νC Set.univ = 1 := by
     rw [hemb.comap_apply, Set.image_univ, Subtype.range_coe, MeasureTheory.cantorMeasure_cantorSet]
@@ -693,7 +694,7 @@ theorem map_bernoulliConvolution_one_third :
     refine MeasureTheory.measure_ext_of_wordCylinder fun w ↦ ?_
     rw [Measure.map_apply hhomeo (PiNat.measurableSet_wordCylinder w), hemb.comap_apply,
       MeasureTheory.cantorUniformMeasure_wordCylinder]
-    let wFin : Fin w.length → Bool := fun i ↦ w[i.1]'i.2
+    let wFin : Fin w.length → Bool := fun i ↦ w[i.val]'i.isLt
     have himg : Subtype.val '' (cantorSetHomeomorphNatToBool ⁻¹' PiNat.wordCylinder w) =
         cantorSet ∩ MeasureTheory.cantorCylinder wFin := by
       ext x
@@ -701,14 +702,14 @@ theorem map_bernoulliConvolution_one_third :
       · rintro ⟨⟨x, hx⟩, hmem, rfl⟩
         refine ⟨hx, (MeasureTheory.mem_cantorCylinder_iff_cantorSetEquivNatToBool hx).mpr ?_⟩
         intro i
-        exact (PiNat.mem_wordCylinder_iff.mp hmem) i.1 i.2
+        exact (PiNat.mem_wordCylinder_iff.mp hmem) i.val i.isLt
       · rintro ⟨hx, hcyl⟩
         refine ⟨⟨x, hx⟩, PiNat.mem_wordCylinder_iff.mpr fun i hi ↦ ?_, rfl⟩
         exact (MeasureTheory.mem_cantorCylinder_iff_cantorSetEquivNatToBool hx).mp hcyl ⟨i, hi⟩
     rw [himg, MeasureTheory.cantorMeasure_inter_cantorSet,
       MeasureTheory.cantorMeasure_cantorCylinder, ENNReal.inv_pow]
   have hsymm_m : Measurable (fun ω : ℕ → Bool ↦ (cantorSetEquivNatToBool.symm ω : ℝ)) :=
-    continuous_subtype_val.measurable.comp cantorSetHomeomorphNatToBool.symm.continuous.measurable
+    continuous_subtypeVal.measurable.comp cantorSetHomeomorphNatToBool.symm.continuous.measurable
   have hcomp : (fun x : ℝ ↦ x + 1 / 2) ∘ bernoulliConvolutionSeries (1 / 3) =
       fun ω : ℕ → Bool ↦ (cantorSetEquivNatToBool.symm ω : ℝ) :=
     funext bernoulliConvolutionSeries_one_third_add_half
@@ -743,7 +744,7 @@ end HalfAndThird
 section GeneralizedCantor
 
 private def generalizedCantorCenter (c : ℝ) {n : ℕ} (w : Fin n → Bool) : ℝ :=
-  ∑ i : Fin n, c ^ (i.1 + 1) * (if w i then (1 : ℝ) else -1)
+  ∑ i : Fin n, c ^ (i.val + 1) * (if w i then (1 : ℝ) else -1)
 
 private def generalizedCantorInterval (c : ℝ) {n : ℕ} (w : Fin n → Bool) : Set ℝ :=
   Set.Icc (generalizedCantorCenter c w - c ^ (n + 1) / (1 - c))
@@ -755,8 +756,9 @@ prefix cylinder intervals of radius $c^{n+1} / (1 - c)$, totalized to `{0}` outs
 def generalizedCantorSet (c : ℝ) : Set ℝ :=
   if 0 < c ∧ c < 1 then
     ⋂ n : ℕ, ⋃ w : Fin n → Bool,
-      Set.Icc ((∑ i : Fin n, c ^ (i.1 + 1) * (if w i then (1 : ℝ) else -1)) - c ^ (n + 1) / (1 - c))
-        ((∑ i : Fin n, c ^ (i.1 + 1) * (if w i then (1 : ℝ) else -1)) + c ^ (n + 1) / (1 - c))
+      Set.Icc ((∑ i : Fin n, c ^ (i.val + 1) * (if w i then (1 : ℝ) else -1)) - c ^ (n +
+          1) / (1 - c))
+        ((∑ i : Fin n, c ^ (i.val + 1) * (if w i then (1 : ℝ) else -1)) + c ^ (n + 1) / (1 - c))
   else {0}
 
 /-- Definitional formula for `ProbabilityTheory.generalizedCantorSet`. -/
@@ -765,8 +767,8 @@ theorem generalizedCantorSet_def (c : ℝ) :
       if 0 < c ∧ c < 1 then
         ⋂ n : ℕ, ⋃ w : Fin n → Bool,
           Set.Icc
-            ((∑ i : Fin n, c ^ (i.1 + 1) * (if w i then (1 : ℝ) else -1)) - c ^ (n + 1) / (1 - c))
-            ((∑ i : Fin n, c ^ (i.1 + 1) * (if w i then (1 : ℝ) else -1)) + c ^ (n + 1) / (1 - c))
+            ((∑ i : Fin n, c ^ (i.val + 1) * (if w i then (1 : ℝ) else -1)) - c ^ (n + 1) / (1 - c))
+            ((∑ i : Fin n, c ^ (i.val + 1) * (if w i then (1 : ℝ) else -1)) + c ^ (n + 1) / (1 - c))
       else {0} := by
   rfl
 
@@ -775,8 +777,8 @@ theorem generalizedCantorSet_of_mem_Ioo {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1) :
     generalizedCantorSet c =
       ⋂ n : ℕ, ⋃ w : Fin n → Bool,
         Set.Icc
-          ((∑ i : Fin n, c ^ (i.1 + 1) * (if w i then (1 : ℝ) else -1)) - c ^ (n + 1) / (1 - c))
-          ((∑ i : Fin n, c ^ (i.1 + 1) * (if w i then (1 : ℝ) else -1)) +
+          ((∑ i : Fin n, c ^ (i.val + 1) * (if w i then (1 : ℝ) else -1)) - c ^ (n + 1) / (1 - c))
+          ((∑ i : Fin n, c ^ (i.val + 1) * (if w i then (1 : ℝ) else -1)) +
             c ^ (n + 1) / (1 - c)) := by
   simp [generalizedCantorSet, hc0, hc1]
 
@@ -804,7 +806,7 @@ theorem bernoulliConvolutionSeries_mem_generalizedCantorSet {c : ℝ} (hc0 : 0 <
   have habs : |c| = c := abs_of_pos hc0
   have hc_abs : |c| < 1 := habs.trans_lt hc1
   rw [generalizedCantorSet_of_mem_Ioo hc0 hc1]
-  refine Set.mem_iInter.mpr fun n ↦ Set.mem_iUnion.mpr ⟨fun i : Fin n ↦ ω i.1, ?_⟩
+  refine Set.mem_iInter.mpr fun n ↦ Set.mem_iUnion.mpr ⟨fun i : Fin n ↦ ω i.val, ?_⟩
   rw [bernoulliConvolutionSeries_eq_sum_add_shift hc_abs n ω, ← Fin.sum_univ_eq_sum_range]
   have htail := abs_bernoulliConvolutionSeries_le hc_abs (fun k ↦ ω (k + n))
   rw [habs] at htail

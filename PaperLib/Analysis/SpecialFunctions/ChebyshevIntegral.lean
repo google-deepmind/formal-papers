@@ -69,6 +69,12 @@ orthogonal coefficient extraction identities for the Chebyshev polynomials of th
   `Polynomial.Chebyshev.integral_div_sqrt_mul_chebyshevSum_zero`,
   `Polynomial.Chebyshev.integral_eval_T_div_sqrt_mul_chebyshevSum_of_le`: Chebyshev orthogonality
   coefficient extraction for finite expansions.
+
+## References
+
+* Peter J. Baddoo, Nicholas J. Moore, Anand U. Oza, Darren G. Crowdy, *Generalization of
+  waving-plate theory to multiple interacting swimmers*, arXiv:2106.09167 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -558,7 +564,7 @@ theorem circleIntegral_eval_T_re_div_pow (k n : ℕ) :
       simp
     rw [deriv_circleMap, smul_eq_mul, hre, hT]
     simp only [circleMap, zero_add, ofReal_one, one_mul]
-    rw [← exp_nat_mul]
+    rw [← exp_natCast_mul]
     have hexp_mul :
         exp (θ * I) * ((Real.cos (k * θ) : ℂ) / exp ((n + 1 : ℕ) * (θ * I))) =
           (Real.cos (k * θ) : ℂ) * (exp (θ * I) * exp (-((n + 1 : ℕ) * (θ * I)))) := by

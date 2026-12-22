@@ -148,14 +148,15 @@ theorem mono_iff_injective {V W : StarModuleCat.{w} R} (f : V ⟶ W) :
     hom_ext <| LinearMap.ext fun x ↦ hf <| DFunLike.congr_fun (congrArg Hom.hom heq) x⟩⟩
   let K : Submodule R V := LinearMap.ker f.hom
   let _ : StarAddMonoid K :=
-    { star z := ⟨star z.1, LinearMap.mem_ker.mpr <|
-        (f.map_star' z.1).trans <| (congrArg star (LinearMap.mem_ker.mp z.2)).trans (star_zero _)⟩
-      star_involutive z := Subtype.ext (star_star z.1)
-      star_add z₁ z₂ := Subtype.ext (star_add z₁.1 z₂.1) }
-  let _ : StarModule R K := ⟨fun r z ↦ Subtype.ext (star_smul r z.1)⟩
+    { star z := ⟨star z.val, LinearMap.mem_ker.mpr <|
+        (f.map_star' z.val).trans <|
+          (congrArg star (LinearMap.mem_ker.mp z.property)).trans (star_zero _)⟩
+      star_involutive z := Subtype.ext (star_star z.val)
+      star_add z₁ z₂ := Subtype.ext (star_add z₁.val z₂.val) }
+  let _ : StarModule R K := ⟨fun r z ↦ Subtype.ext (star_smul r z.val)⟩
   let ι : of R K ⟶ V := ofHom K.subtype (fun _ ↦ rfl)
   have hι : ι = 0 := (cancel_mono f).mp <| (hom_ext <|
-    LinearMap.ext fun (z : K) ↦ LinearMap.mem_ker.mp z.2).trans (zero_comp (f := f)).symm
+    LinearMap.ext fun (z : K) ↦ LinearMap.mem_ker.mp z.property).trans (zero_comp (f := f)).symm
   exact sub_eq_zero.mp <| DFunLike.congr_fun (congrArg Hom.hom hι)
     ⟨x - y, LinearMap.mem_ker.mpr (by rw [map_sub, hxy, sub_self])⟩
 end Basic
@@ -182,13 +183,13 @@ theorem sectionsSubmodule_def : sectionsSubmodule F =
 
 /-- Coordinatewise `StarAddMonoid` structure on `sectionsSubmodule F` over a `⋆`-ring `R`. -/
 instance instStarAddMonoidSections : StarAddMonoid (sectionsSubmodule F) where
-  star s := ⟨star s.1, fun {_ _} u ↦ ((F.map u).map_star' _).trans (congrArg star (s.2 u))⟩
-  star_involutive s := Subtype.ext (star_star s.1)
-  star_add s₁ s₂ := Subtype.ext (star_add s₁.1 s₂.1)
+  star s := ⟨star s.val, fun {_ _} u ↦ ((F.map u).map_star' _).trans (congrArg star (s.property u))⟩
+  star_involutive s := Subtype.ext (star_star s.val)
+  star_add s₁ s₂ := Subtype.ext (star_add s₁.val s₂.val)
 
 /-- Coordinatewise `StarModule R` structure on `sectionsSubmodule F` over a `⋆`-ring `R`. -/
 instance instStarModuleSections : StarModule R (sectionsSubmodule F) :=
-  ⟨fun r s ↦ Subtype.ext <| funext fun j ↦ star_smul r (s.1 j)⟩
+  ⟨fun r s ↦ Subtype.ext <| funext fun j ↦ star_smul r (s.val j)⟩
 section SmallSections
 variable [Small.{w} (Functor.sections (F ⋙ forget (StarModuleCat.{w} R)))]
 /-- `w`-smallness of `sectionsSubmodule F` from `w`-smallness of `(F ⋙ forget _).sections`. -/
@@ -208,19 +209,19 @@ theorem sectionsStarModule_def :
   π :=
     { app j := ofHom (((LinearMap.proj j).comp (sectionsSubmodule F).subtype).comp
           (Shrink.linearEquiv R (sectionsSubmodule F)).toLinearMap) (fun x ↦ by
-        change ((equivShrink (sectionsSubmodule F)).symm (star x)).1 j =
-          star (((equivShrink (sectionsSubmodule F)).symm x).1 j)
+        change ((equivShrink (sectionsSubmodule F)).symm (star x)).val j =
+          star (((equivShrink (sectionsSubmodule F)).symm x).val j)
         rw [Shrink.equivShrink_symm_star]
         rfl)
       naturality _ _ u := hom_ext <| LinearMap.ext fun x ↦
-        (((equivShrink (sectionsSubmodule F)).symm x).2 u).symm }
+        (((equivShrink (sectionsSubmodule F)).symm x).property u).symm }
 
 /-- Cone-point formula for `TauCeti.StarModuleCat.limitCone F`. -/
 theorem limitCone_def : (limitCone F).pt = sectionsStarModule F := rfl
 
 /-- Evaluation of the `j`-th projection of `limitCone F` at `x`. -/
 @[simp] theorem limitCone_π_apply (j : J) (x : Shrink.{w} (sectionsSubmodule F)) :
-    dsimp% (limitCone F).π.app j x = ((equivShrink (sectionsSubmodule F)).symm x).1 j := rfl
+    dsimp% (limitCone F).π.app j x = ((equivShrink (sectionsSubmodule F)).symm x).val j := rfl
 
 private def liftToSections (s : Cone F) : s.pt →ₗ[R] sectionsSubmodule F :=
   { toFun v := ⟨fun j ↦ s.π.app j v, fun {_ _} u ↦ DFunLike.congr_fun (congrArg Hom.hom (s.w u)) v⟩
@@ -237,7 +238,7 @@ def limitConeIsLimit : IsLimit (limitCone F) where
       exact ((Equiv.symm_apply_apply _ _).trans <|
         Subtype.ext <| funext fun j ↦ (s.π.app j).map_star' v).trans
         (congrArg star (Equiv.symm_apply_apply _ _)).symm)
-  fac s j := hom_ext <| LinearMap.ext fun v ↦ congrArg (fun (u : sectionsSubmodule F) ↦ u.1 j)
+  fac s j := hom_ext <| LinearMap.ext fun v ↦ congrArg (fun (u : sectionsSubmodule F) ↦ u.val j)
     (Equiv.symm_apply_apply (equivShrink (sectionsSubmodule F)) (liftToSections F s v))
   uniq s m hm := hom_ext <| LinearMap.ext fun v ↦
     (equivShrink (sectionsSubmodule F)).symm.injective <|
@@ -253,9 +254,10 @@ instance instPreservesLimitForget : PreservesLimit F (forget (StarModuleCat.{w} 
     Nonempty.some <| (Types.isLimit_iff_bijective_sectionOfCone _).mpr
       ⟨fun _ _ hxy ↦ (equivShrink (sectionsSubmodule F)).symm.injective <|
           Subtype.ext <| funext fun j ↦ congrFun (congrArg Subtype.val hxy) j,
-        fun s ↦ ⟨equivShrink (sectionsSubmodule F) ⟨s.1, s.2⟩, Subtype.ext <| funext fun j ↦
-          congrArg (fun (u : sectionsSubmodule F) ↦ u.1 j)
-            (Equiv.symm_apply_apply (equivShrink (sectionsSubmodule F)) ⟨s.1, s.2⟩)⟩⟩
+        fun s ↦ ⟨equivShrink (sectionsSubmodule F) ⟨s.val, s.property⟩,
+          Subtype.ext <| funext fun j ↦
+          congrArg (fun (u : sectionsSubmodule F) ↦ u.val j)
+            (Equiv.symm_apply_apply (equivShrink (sectionsSubmodule F)) ⟨s.val, s.property⟩)⟩⟩
 
 /-- `forget₂ (StarModuleCat R) (ModuleCat R)` preserves the limit of `F`. -/
 instance instPreservesLimitForget₂ :

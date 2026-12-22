@@ -6,8 +6,7 @@ public import TauCeti.Analysis.Green.Orientation
 public import TauCeti.Analysis.Green.Winding
 public import TauCeti.LinearAlgebra.Trace.Complex
 
-import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
-import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Reparam
+import TauCeti.Analysis.Contour.Winding.Number.Reparam
 import TauCeti.Analysis.Convex.Segment
 import TauCeti.Analysis.Green.Examples.CurveArea.Basic
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Circle
@@ -45,6 +44,12 @@ This module extends `TauCeti.Analysis.Green` with:
   `PaperLib.Green.vectorCurl_conj`, `PaperLib.Green.integral_fluxFun_radial_circleMap`,
   `PaperLib.Green.integral_fluxFun_rotational_circleMap`,
   `PaperLib.Green.integral_vectorCirculationFun_conj_circleMap`
+
+## References
+
+* Michael I. Tribelsky, Boris Y. Rubinstein, *Nature of the Poynting Vector Field Singularities
+  in Resonant Light Scattering by Nanoparticles*, arXiv:2205.03482 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -334,10 +339,10 @@ theorem Contour.Cycle.green_flux_winding (C : Contour.Cycle) {U : Set ℂ}
     {X Y : ℂ → ℝ} (hU : IsOpen U) (htrace : Contour.Cycle.IsIn C U)
     (hX : ContDiffOn ℝ 1 X U) (hY : ContDiffOn ℝ 1 Y U)
     (hindex : Contour.Cycle.IsNullHomologous C U) :
-    (∀ γ ∈ FreeAbelianGroup.support C,
+    (∀ γ ∈ FreeAddCommGroup.support C,
       IntervalIntegrable (Green.fluxFun X Y γ) volume γ.a γ.b) ∧
       IntegrableOn (fun z ↦ C.windingWeight z * Green.planarDiv X Y z) U ∧
-      (∑ γ ∈ FreeAbelianGroup.support C, (FreeAbelianGroup.coeff γ C : ℝ) *
+      (∑ γ ∈ FreeAddCommGroup.support C, (FreeAddCommGroup.coeff γ C : ℝ) *
         ∫ t in γ.a..γ.b, Green.fluxFun X Y γ t) =
         ∫ z in U, C.windingWeight z * Green.planarDiv X Y z := by
   have h := C.green_winding hU htrace hY.neg hX hindex
@@ -599,61 +604,49 @@ theorem Contour.Cycle.green_winding_banach (C : Contour.Cycle) {U : Set ℂ}
     {P Q : ℂ → F} (hU : IsOpen U) (htrace : Contour.Cycle.IsIn C U)
     (hP : ContDiffOn ℝ 1 P U) (hQ : ContDiffOn ℝ 1 Q U)
     (hindex : Contour.Cycle.IsNullHomologous C U) :
-    (∀ γ ∈ FreeAbelianGroup.support C,
+    (∀ γ ∈ FreeAddCommGroup.support C,
       IntervalIntegrable (Green.vectorCirculationFun P Q γ) volume γ.a γ.b) ∧
       IntegrableOn (fun z ↦ C.windingWeight z • Green.vectorCurl P Q z) U ∧
-      (∑ γ ∈ FreeAbelianGroup.support C, (FreeAbelianGroup.coeff γ C : ℝ) •
+      (∑ γ ∈ FreeAddCommGroup.support C, (FreeAddCommGroup.coeff γ C : ℝ) •
         ∫ t in γ.a..γ.b, Green.vectorCirculationFun P Q γ t) =
         ∫ z in U, C.windingWeight z • Green.vectorCurl P Q z := by
   classical
-  let η : Contour.PiecewiseC1ClosedCurve → ℝ → ℂ := fun γ ↦ γ ∘ AffineMap.lineMap γ.a γ.b
-  have hac (γ : Contour.PiecewiseC1ClosedCurve) :=
-    γ.isPiecewiseC1On.absolutelyContinuousOnInterval
-  have himage (γ : Contour.PiecewiseC1ClosedCurve) :
+  let η : Contour.AbsolutelyContinuousClosedCurve → ℝ → ℂ := fun γ ↦ γ ∘ AffineMap.lineMap γ.a γ.b
+  have hac (γ : Contour.AbsolutelyContinuousClosedCurve) := γ.absolutelyContinuousOnInterval
+  have himage (γ : Contour.AbsolutelyContinuousClosedCurve) :
       η γ '' uIcc (0 : ℝ) 1 = γ '' uIcc γ.a γ.b := Set.image_comp_lineMap_uIcc_zero_one γ γ.a γ.b
-  have htr (γ : Contour.PiecewiseC1ClosedCurve) (hγ : γ ∈ FreeAbelianGroup.support C) :
+  have htr (γ : Contour.AbsolutelyContinuousClosedCurve) (hγ : γ ∈ FreeAddCommGroup.support C) :
       γ '' uIcc γ.a γ.b ⊆ U :=
     fun _ hz ↦ (Contour.Cycle.isIn_iff.mp htrace)
       (Contour.Cycle.mem_trace_iff.mpr ⟨γ, hγ, hz⟩)
-  have hidx : ∀ z ∉ U, ∑ γ ∈ FreeAbelianGroup.support C,
-      (FreeAbelianGroup.coeff γ C : ℂ) * Contour.windingNumber (η γ) 0 1 z = 0 := by
+  have hidx : ∀ z ∉ U, ∑ γ ∈ FreeAddCommGroup.support C,
+      (FreeAddCommGroup.coeff γ C : ℂ) * Contour.windingNumber (η γ) 0 1 z = 0 := by
     intro z hz
     have hh := Contour.Cycle.isNullHomologous_iff.mp hindex z hz
     rw [Contour.Cycle.windingNumber_eq_sum_support] at hh
     convert hh using 1
-    exact Finset.sum_congr rfl fun γ hγ ↦ by
-      rw [(hac γ).windingNumber_comp_lineMap (fun hm ↦ hz (htr γ hγ hm))]
-  have hcl (γ : Contour.PiecewiseC1ClosedCurve) : η γ 0 = η γ 1 := by
+    exact Finset.sum_congr rfl fun γ _ ↦ by
+      rw [Contour.windingNumber_comp_lineMap]
+  have hcl (γ : Contour.AbsolutelyContinuousClosedCurve) : η γ 0 = η γ 1 := by
     simpa only [η, Function.comp_apply, AffineMap.lineMap_apply_zero,
       AffineMap.lineMap_apply_one] using γ.source_eq_target
-  obtain ⟨_, hi, heq⟩ := Green.green_ac_winding_sum_banach (s := FreeAbelianGroup.support C)
-    (γ := η) (a := fun _ ↦ 0) (b := fun _ ↦ 1) (w := fun γ ↦ FreeAbelianGroup.coeff γ C)
+  obtain ⟨_, hi, heq⟩ := Green.green_ac_winding_sum_banach (s := FreeAddCommGroup.support C)
+    (γ := η) (a := fun _ ↦ 0) (b := fun _ ↦ 1) (w := fun γ ↦ FreeAddCommGroup.coeff γ C)
     (fun _ _ ↦ zero_lt_one) (fun γ _ ↦ absolutelyContinuousOnInterval_comp_lineMap_iff.2 (hac γ))
     (fun γ _ ↦ hcl γ)
     hU (fun γ hγ ↦ by rw [himage]; exact htr γ hγ) hP hQ hidx
-  have hnot : ∀ᵐ z ∂volume, z ∉ Contour.Cycle.trace C := by
-    rw [ae_iff]
-    simpa only [not_not, ofPred_mem_eq] using Contour.Cycle.addHaar_trace_eq_zero C volume
-  have hae : (fun z ↦ ∑ γ ∈ FreeAbelianGroup.support C,
-      (FreeAbelianGroup.coeff γ C : ℝ) * windingWeight (η γ) 0 1 z) =ᵐ[volume] C.windingWeight := by
-    filter_upwards [hnot] with z hz
-    rw [Contour.Cycle.windingWeight_eq_of_notMem C hz,
-      Contour.Cycle.windingNumber_eq_sum_support, Complex.re_sum]
-    refine Finset.sum_congr rfl fun γ hγ ↦ ?_
-    have hzγ : z ∉ γ '' uIcc γ.a γ.b := fun hm ↦ hz (Contour.Cycle.mem_trace_iff.mpr ⟨γ, hγ, hm⟩)
-    rw [windingWeight_eq_of_notMem (by rwa [himage]), (hac γ).windingNumber_comp_lineMap hzγ]
-    simp
-  have haeU : (fun z ↦ ∑ γ ∈ FreeAbelianGroup.support C,
-      (FreeAbelianGroup.coeff γ C : ℝ) * windingWeight (η γ) 0 1 z) =ᵐ[volume.restrict U]
-      C.windingWeight := hae.filter_mono ae_restrict_le
+  have haeU : (fun z ↦ ∑ γ ∈ FreeAddCommGroup.support C,
+      (FreeAddCommGroup.coeff γ C : ℝ) * windingWeight (η γ) 0 1 z) =ᵐ[volume.restrict U]
+      C.windingWeight :=
+    (sum_windingWeight_comp_lineMap_ae C).filter_mono ae_restrict_le
   refine ⟨fun γ hγ ↦ Green.intervalIntegrable_vectorCirculationFun (hac γ)
     (hP.continuousOn.mono (htr γ hγ)) (hQ.continuousOn.mono (htr γ hγ)), ?_, ?_⟩
   · exact hi.congr (haeU.mono fun z hz ↦ congrArg (· • Green.vectorCurl P Q z) hz)
-  · have hsum_eq : (∑ γ ∈ FreeAbelianGroup.support C, (FreeAbelianGroup.coeff γ C : ℝ) •
+  · have hsum_eq : (∑ γ ∈ FreeAddCommGroup.support C, (FreeAddCommGroup.coeff γ C : ℝ) •
           ∫ t in (0 : ℝ)..1, Green.vectorCirculationFun P Q (η γ) t) =
-        ∑ γ ∈ FreeAbelianGroup.support C, (FreeAbelianGroup.coeff γ C : ℝ) •
+        ∑ γ ∈ FreeAddCommGroup.support C, (FreeAddCommGroup.coeff γ C : ℝ) •
           ∫ t in γ.a..γ.b, Green.vectorCirculationFun P Q γ t :=
-      Finset.sum_congr rfl fun γ hγ ↦ congrArg ((FreeAbelianGroup.coeff γ C : ℝ) • ·) <|
+      Finset.sum_congr rfl fun γ hγ ↦ congrArg ((FreeAddCommGroup.coeff γ C : ℝ) • ·) <|
         Green.integral_vectorCirculationFun_comp_lineMap (hac γ)
           (hP.continuousOn.mono (htr γ hγ)) (hQ.continuousOn.mono (htr γ hγ))
     rw [hsum_eq] at heq

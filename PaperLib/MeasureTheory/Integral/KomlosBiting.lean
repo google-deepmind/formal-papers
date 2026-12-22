@@ -27,6 +27,11 @@ examples and a counterexample on $[0, 1]$.
   a subsequence.
 - `MeasureTheory.not_exists_subseq_cesaro_tendsto_ae_unbounded`: counterexample on $[0, 1]$
   showing $L^1$-boundedness is essential.
+
+## References
+
+* Jan Fischer, Jobst Ziebell, *Tikhonov Well-Posedness and Differentiability on Asymmetrically
+  Normed Spaces*, arXiv:2504.00675 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -408,7 +413,8 @@ private lemma ae_tendsto_cesaro_martingale_diff
     exact ((hZ_meas k).mono (𝒢.mono (hψ (Nat.lt_succ_self k)))).sub
       (stronglyMeasurable_condExp.mono (𝒢.mono (le_of_lt (hψ (Nat.lt_succ_self k)))))
   have hY_mem : ∀ k, MemLp (μ[Z k | 𝒢 (ψ k)]) 2 μ := fun k ↦
-    memLp_iff.mpr ((eLpNorm_condExp_le_eLpNorm (Z k) one_le_two).trans_lt (hZ_mem k))
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr
+      ((eLpNorm_condExp_le_eLpNorm (Z k) one_le_two).trans_lt (hZ_mem k).eLpNorm_lt_top)
   have hM_mem : ∀ k, MemLp (M k) 2 μ := fun k ↦ (hZ_mem k).sub (hY_mem k)
   have hM_int : ∀ k, Integrable (M k) μ := fun k ↦ (hZ_int k).sub integrable_condExp
   have hM_condExp_prev : ∀ k, μ[M k | 𝒢 (ψ k)] =ᵐ[μ] 0 := by
@@ -1271,7 +1277,8 @@ theorem exists_subseq_cesaro_tendsto_ae_of_eLpNorm_one_le
         Tendsto (fun N : ℕ ↦ ((N + 1 : ℝ))⁻¹ * ∑ k ∈ Finset.range (N + 1), f (φ (ψ k)) ω)
           atTop (𝓝 (g ω)) := by
   have hf : ∀ n, Integrable (f n) μ := fun n ↦
-    memLp_one_iff_integrable.mp (memLp_iff.mpr ((hM n).trans_lt ENNReal.coe_lt_top))
+    memLp_one_iff_integrable.mp
+      ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).mpr ((hM n).trans_lt ENNReal.coe_lt_top))
   have hM' : ∀ n, ∫ ω, |f n ω| ∂μ ≤ (M : ℝ) := by
     intro n
     have habs_norm : (fun ω ↦ |f n ω|) = fun ω ↦ ‖f n ω‖ := by

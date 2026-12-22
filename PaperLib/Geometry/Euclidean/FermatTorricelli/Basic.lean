@@ -1,19 +1,22 @@
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Affine
+public import PaperLib.Geometry.Euclidean.FermatTorricelli
+
+import Mathlib.Analysis.InnerProductSpace.Convex
 
 /-!
 # General Euclidean Fermat--Torricelli Optimality and Uniqueness
 
-This module establishes the general Hilbert/Euclidean theory of the Steiner--Fermat objective
-`Q ↦ dist A Q + dist B Q + dist C Q` for three points `A, B, C` in any real inner-product affine
-space:
+This module establishes the three-point specialization of
+`PaperLib.EuclideanGeometry.fermatObjective` (`EuclideanGeometry.fermatObj`) together with the
+strict Fermat--Torricelli predicate `EuclideanGeometry.IsStrictFermatPoint` (`P₀ ≠ A, B, C` and
+pairwise angles `2π / 3`) and vertex-angle criteria (`AllAnglesLeTwoPiDivThree`,
+`AllAnglesLtTwoPiDivThree`) in any real inner-product affine space:
 
-1. **Predicates and symmetries**: `EuclideanGeometry.fermatObj`,
-   `EuclideanGeometry.IsStrictFermatPoint` (`P₀ ≠ A, B, C` and pairwise angles `2π / 3`),
-   `EuclideanGeometry.AllAnglesLeTwoPiDivThree`, and `EuclideanGeometry.AllAnglesLtTwoPiDivThree`,
-   with permutation and isometry covariance.
+1. **Predicates and symmetries**: `EuclideanGeometry.fermatObj` (defined via
+   `PaperLib.EuclideanGeometry.fermatObjective` with `ι = Fin 3`),
+   `EuclideanGeometry.IsStrictFermatPoint`, `EuclideanGeometry.AllAnglesLeTwoPiDivThree`, and
+   `EuclideanGeometry.AllAnglesLtTwoPiDivThree`, with permutation and isometry covariance.
 2. **Global optimality and uniqueness**:
    - Any strict Fermat point `P₀` is the unique global minimizer of `fermatObj A B C`.
    - Whenever `A = B`, `A = C`, or `2π / 3 ≤ ∠ B A C`, the vertex `A` itself is the unique global
@@ -29,9 +32,14 @@ space:
   `EuclideanGeometry.eq_vertex_of_fermatObj_le_of_two_pi_div_three_le`,
   `EuclideanGeometry.not_isStrictFermatPoint_of_two_pi_div_three_le`,
   `EuclideanGeometry.not_isStrictFermatPoint_of_not_allAnglesLt`.
+
+## References
+
+* Jayadev S. Athreya, David Aulicino, Harry Richman, *Counting Tripods on the Torus*,
+  arXiv:2111.01891 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped EuclideanGeometry RealInnerProductSpace Real
 
@@ -40,21 +48,22 @@ namespace EuclideanGeometry
 section GeneralMetricAndInnerProduct
 
 /-- The Fermat--Torricelli objective `Q ↦ dist A Q + dist B Q + dist C Q` measuring total
-Euclidean distance from `Q` to the three points `A`, `B`, `C`. -/
+Euclidean distance from `Q` to the three points `A`, `B`, `C`, defined as the `Fin 3`
+specialization of `PaperLib.EuclideanGeometry.fermatObjective`. -/
 noncomputable def fermatObj {P : Type*} [PseudoMetricSpace P] (A B C Q : P) : ℝ :=
-  dist A Q + dist B Q + dist C Q
+  PaperLib.EuclideanGeometry.fermatObjective ![A, B, C] Q
 
 /-- Definitional unfolding of `EuclideanGeometry.fermatObj`. -/
-@[simp, grind =]
+@[grind =]
 theorem fermatObj_def {P : Type*} [PseudoMetricSpace P] (A B C Q : P) :
-    fermatObj A B C Q = dist A Q + dist B Q + dist C Q :=
-  rfl
+    fermatObj A B C Q = dist A Q + dist B Q + dist C Q := by
+  simp only [fermatObj, PaperLib.EuclideanGeometry.fermatObjective_def, Fin.sum_univ_three,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, dist_comm]
 
 /-- `fermatObj` is nonnegative. -/
 theorem fermatObj_nonneg {P : Type*} [PseudoMetricSpace P] (A B C Q : P) :
-    0 ≤ fermatObj A B C Q := by
-  simp only [fermatObj_def]
-  positivity
+    0 ≤ fermatObj A B C Q :=
+  PaperLib.EuclideanGeometry.fermatObjective_nonneg ![A, B, C] Q
 
 /-- Symmetry of `fermatObj` under swapping `A` and `B`. -/
 theorem fermatObj_swap_left {P : Type*} [PseudoMetricSpace P] (A B C Q : P) :
@@ -85,6 +94,7 @@ variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricS
 
 /-- A point `P₀` is a *strict Fermat point* of `(A, B, C)` if `P₀` is distinct from `A`, `B`, `C`
 and all three rays from `P₀` to `A`, `B`, `C` meet at pairwise angles `2π / 3`. -/
+@[expose]
 def IsStrictFermatPoint (A B C P₀ : P) : Prop :=
   P₀ ≠ A ∧ P₀ ≠ B ∧ P₀ ≠ C ∧
     ∠ A P₀ B = 2 * π / 3 ∧ ∠ B P₀ C = 2 * π / 3 ∧ ∠ C P₀ A = 2 * π / 3
@@ -97,11 +107,12 @@ theorem isStrictFermatPoint_def (A B C P₀ : P) :
   Iff.rfl
 
 /-- All three vertex angles of the triple `(A, B, C)` are at most `2π / 3`. -/
+@[expose]
 def AllAnglesLeTwoPiDivThree (A B C : P) : Prop :=
   ∠ B A C ≤ 2 * π / 3 ∧ ∠ A B C ≤ 2 * π / 3 ∧ ∠ A C B ≤ 2 * π / 3
 
 /-- Definitional unfolding of `EuclideanGeometry.AllAnglesLeTwoPiDivThree`. -/
-@[simp, grind =]
+@[grind =]
 theorem allAnglesLeTwoPiDivThree_def (A B C : P) :
     AllAnglesLeTwoPiDivThree A B C ↔
       ∠ B A C ≤ 2 * π / 3 ∧ ∠ A B C ≤ 2 * π / 3 ∧ ∠ A C B ≤ 2 * π / 3 :=
@@ -109,12 +120,13 @@ theorem allAnglesLeTwoPiDivThree_def (A B C : P) :
 
 /-- Strict non-degeneracy and angle condition: `A`, `B`, `C` are pairwise distinct and all three
 interior angles are strictly less than `2π / 3`. -/
+@[expose]
 def AllAnglesLtTwoPiDivThree (A B C : P) : Prop :=
   A ≠ B ∧ B ≠ C ∧ A ≠ C ∧
     ∠ B A C < 2 * π / 3 ∧ ∠ A B C < 2 * π / 3 ∧ ∠ A C B < 2 * π / 3
 
 /-- Definitional unfolding of `EuclideanGeometry.AllAnglesLtTwoPiDivThree`. -/
-@[simp, grind =]
+@[grind =]
 theorem allAnglesLtTwoPiDivThree_def (A B C : P) :
     AllAnglesLtTwoPiDivThree A B C ↔
       A ≠ B ∧ B ≠ C ∧ A ≠ C ∧
@@ -150,225 +162,228 @@ theorem IsStrictFermatPoint.cycle {A B C P₀ : P} (h : IsStrictFermatPoint A B 
 private lemma cos_two_pi_div_three : Real.cos (2 * π / 3) = -(1 / 2) := by
   rw [show (2 * π / 3 : ℝ) = π - π / 3 by ring, Real.cos_pi_sub, Real.cos_pi_div_three]
 
-private lemma norm_eq_real_inner_iff_smul {u v : V} (hu : ‖u‖ = 1) :
-    ⟪u, v⟫ = ‖v‖ ↔ v = ‖v‖ • u := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hsq : ‖v - ‖v‖ • u‖ ^ 2 = 0 := by
-      have hvu : ⟪v, u⟫ = ‖v‖ := by rw [real_inner_comm, h]
-      rw [norm_sub_sq_real, norm_smul, Real.norm_of_nonneg (norm_nonneg v), hu, mul_one,
-        real_inner_smul_right, hvu]
-      ring
-    exact sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hsq))
-  · conv_lhs => rw [h]
-    rw [real_inner_smul_right, real_inner_self_eq_norm_sq, hu, one_pow, mul_one]
-
-private lemma unitVec_inner_eq_neg_half {x y : V} (hx : x ≠ 0) (hy : y ≠ 0)
-    (hθ : InnerProductGeometry.angle x y = 2 * π / 3) :
-    ⟪‖x‖⁻¹ • x, ‖y‖⁻¹ • y⟫ = -(1 / 2) := by
-  have hx' : ‖x‖ ≠ 0 := norm_ne_zero_iff.mpr hx
-  have hy' : ‖y‖ ≠ 0 := norm_ne_zero_iff.mpr hy
-  rw [real_inner_smul_left, real_inner_smul_right,
-    ← InnerProductGeometry.cos_angle_mul_norm_mul_norm, hθ, cos_two_pi_div_three]
-  field_simp [hx', hy']
-
-private lemma unitVec_inner_le_neg_half {x y : V} (hx : x ≠ 0) (hy : y ≠ 0)
-    (hθ : 2 * π / 3 ≤ InnerProductGeometry.angle x y) :
-    ⟪‖x‖⁻¹ • x, ‖y‖⁻¹ • y⟫ ≤ -(1 / 2) := by
-  have hx' : ‖x‖ ≠ 0 := norm_ne_zero_iff.mpr hx
-  have hy' : ‖y‖ ≠ 0 := norm_ne_zero_iff.mpr hy
-  have hcos : Real.cos (InnerProductGeometry.angle x y) ≤ -(1 / 2) := by
-    rw [← cos_two_pi_div_three]
-    have h1 : 2 * π / 3 ∈ Set.Icc (0 : ℝ) π := ⟨by positivity, by linarith [Real.pi_pos]⟩
-    have h2 : InnerProductGeometry.angle x y ∈ Set.Icc (0 : ℝ) π :=
-      ⟨InnerProductGeometry.angle_nonneg x y, InnerProductGeometry.angle_le_pi x y⟩
-    exact Real.strictAntiOn_cos.antitoneOn h1 h2 hθ
-  rw [real_inner_smul_left, real_inner_smul_right,
-    ← InnerProductGeometry.cos_angle_mul_norm_mul_norm]
-  calc ‖x‖⁻¹ * (‖y‖⁻¹ * (Real.cos (InnerProductGeometry.angle x y) * (‖x‖ * ‖y‖)))
-      = Real.cos (InnerProductGeometry.angle x y) := by field_simp [hx', hy']
-    _ ≤ -(1 / 2) := hcos
-
-private lemma inner_unitVec_add_vsub_le (X P₀ Q : P) (hPX : P₀ ≠ X) :
-    dist X P₀ + ⟪‖X -ᵥ P₀‖⁻¹ • (X -ᵥ P₀), P₀ -ᵥ Q⟫ ≤ dist X Q ∧
-      (⟪‖X -ᵥ P₀‖⁻¹ • (X -ᵥ P₀), X -ᵥ Q⟫ =
-        dist X P₀ + ⟪‖X -ᵥ P₀‖⁻¹ • (X -ᵥ P₀), P₀ -ᵥ Q⟫) := by
-  have hvX : X -ᵥ P₀ ≠ 0 := vsub_ne_zero.mpr hPX.symm
-  let u : V := ‖X -ᵥ P₀‖⁻¹ • (X -ᵥ P₀)
-  have hu : ‖u‖ = 1 := norm_smul_inv_norm hvX
-  have hcs : ⟪u, X -ᵥ Q⟫ ≤ ‖X -ᵥ Q‖ := by simpa [hu] using real_inner_le_norm u (X -ᵥ Q)
-  have hsplit : ⟪u, X -ᵥ Q⟫ = dist X P₀ + ⟪u, P₀ -ᵥ Q⟫ := by
-    have hid : X -ᵥ Q = (X -ᵥ P₀) + (P₀ -ᵥ Q) := (vsub_add_vsub_cancel X P₀ Q).symm
-    rw [hid, inner_add_right, dist_eq_norm_vsub V X P₀]
-    congr 1
-    dsimp only [u]
-    rw [real_inner_smul_left, real_inner_self_eq_norm_sq, inv_mul_eq_div, sq,
-      mul_div_cancel_left₀ _ (norm_ne_zero_iff.mpr hvX)]
-  refine ⟨?_, hsplit⟩
-  rwa [dist_eq_norm_vsub V X Q, ← hsplit]
-
-private lemma vsub_eq_norm_sub_norm_smul {X P₀ Q : P} (hPX : P₀ ≠ X)
-    (heq : ⟪‖X -ᵥ P₀‖⁻¹ • (X -ᵥ P₀), X -ᵥ Q⟫ = ‖X -ᵥ Q‖) :
-    P₀ -ᵥ Q = (‖X -ᵥ Q‖ - ‖X -ᵥ P₀‖) • (‖X -ᵥ P₀‖⁻¹ • (X -ᵥ P₀)) := by
-  have hvX : X -ᵥ P₀ ≠ 0 := vsub_ne_zero.mpr hPX.symm
-  let u : V := ‖X -ᵥ P₀‖⁻¹ • (X -ᵥ P₀)
-  have hu : ‖u‖ = 1 := norm_smul_inv_norm hvX
-  have hcol : X -ᵥ Q = ‖X -ᵥ Q‖ • u := (norm_eq_real_inner_iff_smul hu).mp heq
-  have hXP : X -ᵥ P₀ = ‖X -ᵥ P₀‖ • u := (smul_inv_smul₀ (norm_ne_zero_iff.mpr hvX) _).symm
-  calc P₀ -ᵥ Q = (X -ᵥ Q) - (X -ᵥ P₀) := by simp
-    _ = ‖X -ᵥ Q‖ • u - ‖X -ᵥ P₀‖ • u := by conv_lhs => rw [hcol, hXP]
-    _ = (‖X -ᵥ Q‖ - ‖X -ᵥ P₀‖) • u := (sub_smul _ _ _).symm
-
-private lemma vsub_eq_norm_sub_norm_smul_rev {X A Q : P} (hAX : X ≠ A)
-    (heq : ⟪‖X -ᵥ A‖⁻¹ • (X -ᵥ A), X -ᵥ Q⟫ = ‖X -ᵥ Q‖) :
-    Q -ᵥ A = (‖X -ᵥ A‖ - ‖X -ᵥ Q‖) • (‖X -ᵥ A‖⁻¹ • (X -ᵥ A)) := by
-  have hvX : X -ᵥ A ≠ 0 := vsub_ne_zero.mpr hAX
-  let u : V := ‖X -ᵥ A‖⁻¹ • (X -ᵥ A)
-  have hu : ‖u‖ = 1 := norm_smul_inv_norm hvX
-  have hcol : X -ᵥ Q = ‖X -ᵥ Q‖ • u := (norm_eq_real_inner_iff_smul hu).mp heq
-  have hXA : X -ᵥ A = ‖X -ᵥ A‖ • u := (smul_inv_smul₀ (norm_ne_zero_iff.mpr hvX) _).symm
-  calc Q -ᵥ A = (X -ᵥ A) - (X -ᵥ Q) := by simp
-    _ = ‖X -ᵥ A‖ • u - ‖X -ᵥ Q‖ • u := by conv_lhs => rw [hXA, hcol]
-    _ = (‖X -ᵥ A‖ - ‖X -ᵥ Q‖) • u := (sub_smul _ _ _).symm
-
-private lemma unitVec_sum_eq_zero_of_inner {u₁ u₂ u₃ : V}
-    (h1 : ‖u₁‖ = 1) (h2 : ‖u₂‖ = 1) (h3 : ‖u₃‖ = 1)
-    (h12 : ⟪u₁, u₂⟫ = -(1 / 2)) (h23 : ⟪u₂, u₃⟫ = -(1 / 2))
-    (h31 : ⟪u₃, u₁⟫ = -(1 / 2)) :
-    u₁ + u₂ + u₃ = 0 := by
-  have h13 : ⟪u₁, u₃⟫ = -(1 / 2) := by rw [real_inner_comm, h31]
+private lemma sum_unitVec_eq_zero_of_isStrictFermatPoint {A B C P₀ : P}
+    (hP : IsStrictFermatPoint A B C P₀) :
+    (PaperLib.EuclideanGeometry.unitVec P₀ A : V) +
+      PaperLib.EuclideanGeometry.unitVec P₀ B +
+      PaperLib.EuclideanGeometry.unitVec P₀ C = 0 := by
+  rcases hP with ⟨hPA, hPB, hPC, hAPB, hBPC, hCPA⟩
+  let u₁ : V := PaperLib.EuclideanGeometry.unitVec P₀ A
+  let u₂ : V := PaperLib.EuclideanGeometry.unitVec P₀ B
+  let u₃ : V := PaperLib.EuclideanGeometry.unitVec P₀ C
+  have h1 : ‖u₁‖ = 1 := PaperLib.EuclideanGeometry.norm_unitVec hPA
+  have h2 : ‖u₂‖ = 1 := PaperLib.EuclideanGeometry.norm_unitVec hPB
+  have h3 : ‖u₃‖ = 1 := PaperLib.EuclideanGeometry.norm_unitVec hPC
+  have h12 : ⟪u₁, u₂⟫ = -(1 / 2) := by
+    rw [PaperLib.EuclideanGeometry.inner_unitVec_eq_cos_angle hPA hPB, hAPB, cos_two_pi_div_three]
+  have h23 : ⟪u₂, u₃⟫ = -(1 / 2) := by
+    rw [PaperLib.EuclideanGeometry.inner_unitVec_eq_cos_angle hPB hPC, hBPC, cos_two_pi_div_three]
+  have h13 : ⟪u₁, u₃⟫ = -(1 / 2) := by
+    rw [real_inner_comm, PaperLib.EuclideanGeometry.inner_unitVec_eq_cos_angle hPC hPA, hCPA,
+      cos_two_pi_div_three]
   have hsq : ‖u₁ + u₂ + u₃‖ ^ 2 = 0 := by
     rw [norm_add_sq_real, norm_add_sq_real, inner_add_left, h1, h2, h3, h12, h23, h13]
     ring
   exact norm_eq_zero.mp (sq_eq_zero_iff.mp hsq)
 
-private lemma linearIndependent_pair_of_abs_inner_lt_one {u₁ u₂ : V}
-    (h1 : ‖u₁‖ = 1) (h2 : ‖u₂‖ = 1) (habs : |⟪u₁, u₂⟫| < 1) :
-    LinearIndependent ℝ ![u₁, u₂] := by
-  rw [Fintype.linearIndependent_iff]
-  intro c hc
-  have hc' : c 0 • u₁ + c 1 • u₂ = 0 := by simpa [Fin.sum_univ_two] using hc
-  have hsq : ‖c 0 • u₁ + c 1 • u₂‖ ^ 2 = 0 := by rw [hc', norm_zero, sq, mul_zero]
-  rw [norm_add_sq_real, norm_smul, norm_smul, h1, h2, mul_one, mul_one,
+private lemma isFermatPoint_of_isStrictFermatPoint {A B C P₀ : P}
+    (hP : IsStrictFermatPoint A B C P₀) :
+    PaperLib.EuclideanGeometry.IsFermatPoint ![A, B, C] P₀ := by
+  have hx : P₀ ∉ Set.range ![A, B, C] := by
+    rintro ⟨i, hi⟩
+    fin_cases i
+    · exact hP.1 hi.symm
+    · exact hP.2.1 hi.symm
+    · exact hP.2.2.1 hi.symm
+  refine (PaperLib.EuclideanGeometry.isFermatPoint_iff_sum_unitVec_eq_zero (V := V) hx).mpr ?_
+  rw [Fin.sum_univ_three]
+  simpa only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] using
+    sum_unitVec_eq_zero_of_isStrictFermatPoint (V := V) hP
+
+private lemma not_collinear_of_isStrictFermatPoint {A B C P₀ : P}
+    (hP : IsStrictFermatPoint A B C P₀) :
+    ¬ Collinear ℝ (Set.range ![A, B, C]) := by
+  intro hcol
+  have hsum := sum_unitVec_eq_zero_of_isStrictFermatPoint (V := V) hP
+  rcases hP with ⟨hPA, hPB, hPC, hAPB, -, -⟩
+  have hAB : B ≠ A := by
+    rintro rfl
+    change InnerProductGeometry.angle (B -ᵥ P₀) (B -ᵥ P₀) = 2 * π / 3 at hAPB
+    rw [InnerProductGeometry.angle_self (vsub_ne_zero.mpr hPB.symm)] at hAPB
+    linarith [Real.pi_pos]
+  rw [collinear_iff_of_mem (Set.mem_range_self (0 : Fin 3))] at hcol
+  obtain ⟨v, hv⟩ := hcol
+  obtain ⟨r₁, hr₁⟩ := hv B (Set.mem_range_self (1 : Fin 3))
+  obtain ⟨r₂, hr₂⟩ := hv C (Set.mem_range_self (2 : Fin 3))
+  simp only [Matrix.cons_val_zero] at hr₁ hr₂
+  have hBA : B -ᵥ A = r₁ • v := by rw [hr₁, vadd_vsub]
+  have hCA : C -ᵥ A = r₂ • v := by rw [hr₂, vadd_vsub]
+  have hr₁_ne : r₁ ≠ 0 := by
+    intro h0
+    apply hAB
+    rw [← vsub_eq_zero_iff_eq, hBA, h0, zero_smul]
+  let c : ℝ := r₂ / r₁
+  have hCA_eq : C -ᵥ A = c • (B -ᵥ A) := by
+    rw [hBA, hCA, smul_smul, div_mul_cancel₀ _ hr₁_ne]
+  let u₁ : V := PaperLib.EuclideanGeometry.unitVec P₀ A
+  let u₂ : V := PaperLib.EuclideanGeometry.unitVec P₀ B
+  let u₃ : V := PaperLib.EuclideanGeometry.unitVec P₀ C
+  have hu₁ : ‖u₁‖ = 1 := PaperLib.EuclideanGeometry.norm_unitVec hPA
+  have hu₂ : ‖u₂‖ = 1 := PaperLib.EuclideanGeometry.norm_unitVec hPB
+  have h12 : ⟪u₁, u₂⟫ = -(1 / 2) := by
+    rw [PaperLib.EuclideanGeometry.inner_unitVec_eq_cos_angle hPA hPB, hAPB, cos_two_pi_div_three]
+  have hu₃ : u₃ = -(u₁ + u₂) := eq_neg_of_add_eq_zero_right hsum
+  have hvA : A -ᵥ P₀ = dist P₀ A • u₁ := by
+    dsimp only [u₁]
+    rw [PaperLib.EuclideanGeometry.unitVec_def, smul_smul,
+      mul_inv_cancel₀ (dist_pos.mpr hPA).ne', one_smul]
+  have hvB : B -ᵥ P₀ = dist P₀ B • u₂ := by
+    dsimp only [u₂]
+    rw [PaperLib.EuclideanGeometry.unitVec_def, smul_smul,
+      mul_inv_cancel₀ (dist_pos.mpr hPB).ne', one_smul]
+  have hvC : C -ᵥ P₀ = dist P₀ C • u₃ := by
+    dsimp only [u₃]
+    rw [PaperLib.EuclideanGeometry.unitVec_def, smul_smul,
+      mul_inv_cancel₀ (dist_pos.mpr hPC).ne', one_smul]
+  have hcomb : (-dist P₀ A - dist P₀ C + c * dist P₀ A) • u₁ +
+      (-dist P₀ C - c * dist P₀ B) • u₂ = 0 := by
+    have h1 : B -ᵥ A = dist P₀ B • u₂ - dist P₀ A • u₁ := by
+      rw [← vsub_sub_vsub_cancel_right B A P₀, hvB, hvA]
+    have h2 : C -ᵥ A = -(dist P₀ A + dist P₀ C) • u₁ - dist P₀ C • u₂ := by
+      rw [← vsub_sub_vsub_cancel_right C A P₀, hvC, hvA, hu₃]
+      module
+    have hzero : (C -ᵥ A) - c • (B -ᵥ A) = 0 := sub_eq_zero.mpr hCA_eq
+    rw [h2, h1] at hzero
+    calc (-dist P₀ A - dist P₀ C + c * dist P₀ A) • u₁ + (-dist P₀ C - c * dist P₀ B) • u₂
+        = (-(dist P₀ A + dist P₀ C) • u₁ - dist P₀ C • u₂) -
+            c • (dist P₀ B • u₂ - dist P₀ A • u₁) := by module
+      _ = 0 := hzero
+  set a : ℝ := -dist P₀ A - dist P₀ C + c * dist P₀ A
+  set b : ℝ := -dist P₀ C - c * dist P₀ B
+  have hsq : ‖a • u₁ + b • u₂‖ ^ 2 = 0 := by rw [hcomb, norm_zero, sq, mul_zero]
+  rw [norm_add_sq_real, norm_smul, norm_smul, hu₁, hu₂, mul_one, mul_one,
     Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs, real_inner_smul_left,
-    real_inner_smul_right] at hsq
-  have h2ab : 2 * |c 0 * c 1| ≤ c 0 ^ 2 + c 1 ^ 2 := by
-    rw [abs_mul]
-    nlinarith [sq_abs (c 0), sq_abs (c 1), sq_nonneg (|c 0| - |c 1|)]
-  have hcross : 2 * |c 0 * c 1 * ⟪u₁, u₂⟫| ≤ |⟪u₁, u₂⟫| * (c 0 ^ 2 + c 1 ^ 2) := by
-    calc 2 * |c 0 * c 1 * ⟪u₁, u₂⟫|
-        = |⟪u₁, u₂⟫| * (2 * |c 0 * c 1|) := by rw [abs_mul]; ring
-      _ ≤ |⟪u₁, u₂⟫| * (c 0 ^ 2 + c 1 ^ 2) := mul_le_mul_of_nonneg_left h2ab (abs_nonneg _)
-  have hle : (1 - |⟪u₁, u₂⟫|) * (c 0 ^ 2 + c 1 ^ 2) ≤ 0 := by
-    have htri : c 0 ^ 2 + c 1 ^ 2 - |⟪u₁, u₂⟫| * (c 0 ^ 2 + c 1 ^ 2) ≤ 0 := by
-      nlinarith [neg_abs_le (c 0 * c 1 * ⟪u₁, u₂⟫)]
-    linarith
-  have hsum0 : c 0 ^ 2 + c 1 ^ 2 ≤ 0 := nonpos_of_mul_nonpos_right hle (sub_pos.mpr habs)
-  have hc0 : c 0 = 0 :=
-    sq_eq_zero_iff.mp (le_antisymm (by linarith [sq_nonneg (c 1)]) (sq_nonneg _))
-  have hc1 : c 1 = 0 :=
-    sq_eq_zero_iff.mp (le_antisymm (by linarith [sq_nonneg (c 0)]) (sq_nonneg _))
-  intro i
-  fin_cases i <;> assumption
+    real_inner_smul_right, h12] at hsq
+  have hquad : (a - b / 2) ^ 2 + 3 / 4 * b ^ 2 = 0 := by linarith
+  have hb0 : b = 0 := by nlinarith [sq_nonneg (a - b / 2)]
+  have ha0 : a = 0 := by nlinarith [sq_nonneg (a - b / 2)]
+  have hdA : 0 < dist P₀ A := dist_pos.mpr hPA
+  have hdB : 0 < dist P₀ B := dist_pos.mpr hPB
+  have hdC : 0 < dist P₀ C := dist_pos.mpr hPC
+  rcases le_or_gt c 0 with hc | hc <;> nlinarith
+
+private lemma not_collinear_of_abs_inner_lt_one {A B C : P}
+    (hAB : A ≠ B) (hAC : A ≠ C)
+    (habs : |⟪(PaperLib.EuclideanGeometry.unitVec A B : V),
+      PaperLib.EuclideanGeometry.unitVec A C⟫| < 1) :
+    ¬ Collinear ℝ (Set.range ![A, B, C]) := by
+  intro hcol
+  rw [collinear_iff_of_mem (Set.mem_range_self (0 : Fin 3))] at hcol
+  obtain ⟨v, hv⟩ := hcol
+  obtain ⟨r₁, hr₁⟩ := hv B (Set.mem_range_self (1 : Fin 3))
+  obtain ⟨r₂, hr₂⟩ := hv C (Set.mem_range_self (2 : Fin 3))
+  simp only [Matrix.cons_val_zero] at hr₁ hr₂
+  have hBA : B -ᵥ A = r₁ • v := by rw [hr₁, vadd_vsub]
+  have hCA : C -ᵥ A = r₂ • v := by rw [hr₂, vadd_vsub]
+  have hr₁_ne : r₁ ≠ 0 := by
+    intro h0
+    apply hAB.symm
+    rw [← vsub_eq_zero_iff_eq, hBA, h0, zero_smul]
+  let c : ℝ := r₂ / r₁
+  have hCA_eq : C -ᵥ A = c • (B -ᵥ A) := by
+    rw [hBA, hCA, smul_smul, div_mul_cancel₀ _ hr₁_ne]
+  let u₁ : V := PaperLib.EuclideanGeometry.unitVec A B
+  let u₂ : V := PaperLib.EuclideanGeometry.unitVec A C
+  have hu₁ : ‖u₁‖ = 1 := PaperLib.EuclideanGeometry.norm_unitVec hAB
+  have hu₂ : ‖u₂‖ = 1 := PaperLib.EuclideanGeometry.norm_unitVec hAC
+  let k : ℝ := (dist A C)⁻¹ * (c * dist A B)
+  have hu₂_eq : u₂ = k • u₁ := by
+    change PaperLib.EuclideanGeometry.unitVec A C = k • PaperLib.EuclideanGeometry.unitVec A B
+    rw [PaperLib.EuclideanGeometry.unitVec_def, PaperLib.EuclideanGeometry.unitVec_def, hCA_eq,
+      smul_smul, smul_smul]
+    congr 1
+    have hdB_ne : dist A B ≠ 0 := (dist_pos.mpr hAB).ne'
+    dsimp only [k]
+    field_simp [hdB_ne]
+  have hk_abs : |k| = 1 := by
+    have hn := congrArg norm hu₂_eq
+    rwa [hu₂, norm_smul, Real.norm_eq_abs, hu₁, mul_one, eq_comm] at hn
+  have hinner_abs : |⟪u₁, u₂⟫| = 1 := by
+    rw [hu₂_eq, real_inner_smul_right, real_inner_self_eq_norm_sq, hu₁, one_pow, mul_one]
+    exact hk_abs
+  linarith
 
 /-- **Global optimality of a strict Fermat point**: in any real Euclidean affine space, any
 strict Fermat point `P₀` of `(A, B, C)` minimizes `fermatObj A B C`. -/
 theorem fermatObj_le_of_isStrictFermatPoint {A B C P₀ : P} (hP : IsStrictFermatPoint A B C P₀)
     (Q : P) :
-    fermatObj A B C P₀ ≤ fermatObj A B C Q := by
-  rcases hP with ⟨hPA, hPB, hPC, hAPB, hBPC, hCPA⟩
-  let u₁ : V := ‖A -ᵥ P₀‖⁻¹ • (A -ᵥ P₀)
-  let u₂ : V := ‖B -ᵥ P₀‖⁻¹ • (B -ᵥ P₀)
-  let u₃ : V := ‖C -ᵥ P₀‖⁻¹ • (C -ᵥ P₀)
-  have hsum : u₁ + u₂ + u₃ = 0 :=
-    unitVec_sum_eq_zero_of_inner
-      (norm_smul_inv_norm (vsub_ne_zero.mpr hPA.symm))
-      (norm_smul_inv_norm (vsub_ne_zero.mpr hPB.symm))
-      (norm_smul_inv_norm (vsub_ne_zero.mpr hPC.symm))
-      (unitVec_inner_eq_neg_half (vsub_ne_zero.mpr hPA.symm) (vsub_ne_zero.mpr hPB.symm) hAPB)
-      (unitVec_inner_eq_neg_half (vsub_ne_zero.mpr hPB.symm) (vsub_ne_zero.mpr hPC.symm) hBPC)
-      (unitVec_inner_eq_neg_half (vsub_ne_zero.mpr hPC.symm) (vsub_ne_zero.mpr hPA.symm) hCPA)
-  have hleA := (inner_unitVec_add_vsub_le A P₀ Q hPA).1
-  have hleB := (inner_unitVec_add_vsub_le B P₀ Q hPB).1
-  have hleC := (inner_unitVec_add_vsub_le C P₀ Q hPC).1
-  have hinner0 : ⟪u₁, P₀ -ᵥ Q⟫ + ⟪u₂, P₀ -ᵥ Q⟫ + ⟪u₃, P₀ -ᵥ Q⟫ = 0 := by
-    rw [← inner_add_left, ← inner_add_left, hsum, inner_zero_left]
-  simp only [fermatObj_def]
-  linarith
+    fermatObj A B C P₀ ≤ fermatObj A B C Q :=
+  (PaperLib.EuclideanGeometry.isFermatPoint_iff ![A, B, C] P₀).mp
+    (isFermatPoint_of_isStrictFermatPoint (V := V) hP) Q
 
 /-- **Uniqueness of the strict Fermat point**: any point `Q` achieving `fermatObj A B C Q ≤
 fermatObj A B C P₀` equals `P₀`. -/
 theorem eq_of_fermatObj_le_of_isStrictFermatPoint {A B C P₀ Q : P}
     (hP : IsStrictFermatPoint A B C P₀) (hQ : fermatObj A B C Q ≤ fermatObj A B C P₀) :
     Q = P₀ := by
-  rcases hP with ⟨hPA, hPB, hPC, hAPB, hBPC, hCPA⟩
-  have hvA : A -ᵥ P₀ ≠ 0 := vsub_ne_zero.mpr hPA.symm
-  have hvB : B -ᵥ P₀ ≠ 0 := vsub_ne_zero.mpr hPB.symm
-  have hvC : C -ᵥ P₀ ≠ 0 := vsub_ne_zero.mpr hPC.symm
-  let u₁ : V := ‖A -ᵥ P₀‖⁻¹ • (A -ᵥ P₀)
-  let u₂ : V := ‖B -ᵥ P₀‖⁻¹ • (B -ᵥ P₀)
-  let u₃ : V := ‖C -ᵥ P₀‖⁻¹ • (C -ᵥ P₀)
-  have hu₁ : ‖u₁‖ = 1 := norm_smul_inv_norm hvA
-  have hu₂ : ‖u₂‖ = 1 := norm_smul_inv_norm hvB
-  have h12 : ⟪u₁, u₂⟫ = -(1 / 2) := unitVec_inner_eq_neg_half hvA hvB hAPB
-  have hsum : u₁ + u₂ + u₃ = 0 :=
-    unitVec_sum_eq_zero_of_inner hu₁ hu₂ (norm_smul_inv_norm hvC) h12
-      (unitVec_inner_eq_neg_half hvB hvC hBPC) (unitVec_inner_eq_neg_half hvC hvA hCPA)
-  have hleA := inner_unitVec_add_vsub_le A P₀ Q hPA
-  have hleB := inner_unitVec_add_vsub_le B P₀ Q hPB
-  have hleC := inner_unitVec_add_vsub_le C P₀ Q hPC
-  have hinner0 : ⟪u₁, P₀ -ᵥ Q⟫ + ⟪u₂, P₀ -ᵥ Q⟫ + ⟪u₃, P₀ -ᵥ Q⟫ = 0 := by
-    rw [← inner_add_left, ← inner_add_left, hsum, inner_zero_left]
-  simp only [fermatObj_def] at hQ
-  have heqA : ⟪u₁, A -ᵥ Q⟫ = ‖A -ᵥ Q‖ := by
-    rw [← dist_eq_norm_vsub V A Q, hleA.2]
-    linarith [hleA.1, hleB.1, hleC.1]
-  have heqB : ⟪u₂, B -ᵥ Q⟫ = ‖B -ᵥ Q‖ := by
-    rw [← dist_eq_norm_vsub V B Q, hleB.2]
-    linarith [hleA.1, hleB.1, hleC.1]
-  have hdiffA := vsub_eq_norm_sub_norm_smul hPA heqA
-  have hdiffB := vsub_eq_norm_sub_norm_smul hPB heqB
-  have hlin := linearIndependent_pair_of_abs_inner_lt_one hu₁ hu₂ (by rw [h12]; norm_num)
-  have hcomb : (‖A -ᵥ Q‖ - ‖A -ᵥ P₀‖) • u₁ + (-(‖B -ᵥ Q‖ - ‖B -ᵥ P₀‖)) • u₂ = 0 := by
-    rw [neg_smul, ← hdiffA, ← hdiffB, add_neg_cancel]
-  have hc0 : ‖A -ᵥ Q‖ - ‖A -ᵥ P₀‖ = 0 :=
-    Fintype.linearIndependent_iff.mp hlin ![‖A -ᵥ Q‖ - ‖A -ᵥ P₀‖, -(‖B -ᵥ Q‖ - ‖B -ᵥ P₀‖)]
-      (by rw [Fin.sum_univ_two]; exact hcomb) 0
-  exact (vsub_eq_zero_iff_eq.mp (by rw [hdiffA, hc0, zero_smul])).symm
+  by_contra hne
+  have hlt := PaperLib.EuclideanGeometry.fermatObjective_lineMap_lt (V := V) (P := P)
+    ![A, B, C] (not_collinear_of_isStrictFermatPoint (V := V) hP) hne
+    (a := 1 / 2) (b := 1 / 2) (by norm_num) (by norm_num) (by norm_num)
+  have hmin : fermatObj A B C P₀ ≤ fermatObj A B C (AffineMap.lineMap Q P₀ (1 / 2 : ℝ)) :=
+    fermatObj_le_of_isStrictFermatPoint (V := V) hP _
+  change fermatObj A B C (AffineMap.lineMap Q P₀ (1 / 2 : ℝ)) <
+    1 / 2 * fermatObj A B C Q + 1 / 2 * fermatObj A B C P₀ at hlt
+  linarith
 
 /-- **Vertex optimality at large angle**: if `2π / 3 ≤ ∠ B A C` (or if `A = B` or `A = C`), then
 the vertex `A` minimizes `fermatObj A B C`. -/
 theorem fermatObj_le_vertex_of_two_pi_div_three_le {A B C : P}
     (h : A = B ∨ A = C ∨ 2 * π / 3 ≤ ∠ B A C) (Q : P) :
     fermatObj A B C A ≤ fermatObj A B C Q := by
+  change PaperLib.EuclideanGeometry.fermatObjective ![A, B, C] A ≤
+    PaperLib.EuclideanGeometry.fermatObjective ![A, B, C] Q
+  refine (PaperLib.EuclideanGeometry.isFermatPoint_iff ![A, B, C] A).mp
+    (PaperLib.EuclideanGeometry.isFermatPoint_of_norm_sum_unitVec_le_one (V := V) ![A, B, C]
+      0 ?_) Q
+  have herase : (Finset.univ : Finset (Fin 3)).erase 0 = {1, 2} := by decide
+  rw [herase, Finset.sum_pair (by decide)]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
   rcases h with rfl | rfl | hAng
-  · simp only [fermatObj_def, dist_self, zero_add]
-    linarith [dist_triangle A Q C, dist_comm A C, dist_comm Q C, dist_nonneg (x := A) (y := Q)]
-  · simp only [fermatObj_def, dist_self, add_zero]
-    linarith [dist_triangle A Q B, dist_comm A B, dist_comm Q B, dist_nonneg (x := A) (y := Q)]
-  · by_cases hAB : B = A
-    · subst hAB; simp only [fermatObj_def, dist_self, zero_add]
-      linarith [dist_triangle B Q C, dist_comm B C, dist_comm Q C, dist_nonneg (x := B) (y := Q)]
-    by_cases hAC : C = A
-    · subst hAC; simp only [fermatObj_def, dist_self, add_zero]
-      linarith [dist_triangle C Q B, dist_comm C B, dist_comm Q B, dist_nonneg (x := C) (y := Q)]
-    let u₁ : V := ‖B -ᵥ A‖⁻¹ • (B -ᵥ A)
-    let u₂ : V := ‖C -ᵥ A‖⁻¹ • (C -ᵥ A)
-    have hu₁ : ‖u₁‖ = 1 := norm_smul_inv_norm (vsub_ne_zero.mpr hAB)
-    have hu₂ : ‖u₂‖ = 1 := norm_smul_inv_norm (vsub_ne_zero.mpr hAC)
-    have h12 : ⟪u₁, u₂⟫ ≤ -(1 / 2) :=
-      unitVec_inner_le_neg_half (vsub_ne_zero.mpr hAB) (vsub_ne_zero.mpr hAC) hAng
-    have hnorm_sum : ‖u₁ + u₂‖ ≤ 1 := by
-      have hsq : ‖u₁ + u₂‖ ^ 2 ≤ 1 ^ 2 := by rw [norm_add_sq_real, hu₁, hu₂]; linarith
-      exact (sq_le_sq₀ (norm_nonneg _) zero_le_one).mp hsq
-    have hleB := (inner_unitVec_add_vsub_le B A Q (Ne.symm hAB)).1
-    have hleC := (inner_unitVec_add_vsub_le C A Q (Ne.symm hAC)).1
-    have hleA : ⟪u₁ + u₂, Q -ᵥ A⟫ ≤ dist A Q := by
-      rw [dist_comm, dist_eq_norm_vsub V Q A]
-      exact (real_inner_le_norm _ _).trans (mul_le_of_le_one_left (norm_nonneg _) hnorm_sum)
-    have hneg : ⟪u₁, A -ᵥ Q⟫ + ⟪u₂, A -ᵥ Q⟫ = -⟪u₁ + u₂, Q -ᵥ A⟫ := by
-      rw [← inner_add_left, ← neg_vsub_eq_vsub_rev Q A, inner_neg_right]
-    simp only [fermatObj_def, dist_self, zero_add]
-    linarith
+  · rw [PaperLib.EuclideanGeometry.unitVec_self, zero_add]
+    by_cases hAC : A = C
+    · subst hAC; simp
+    · rw [PaperLib.EuclideanGeometry.norm_unitVec hAC]
+  · rw [PaperLib.EuclideanGeometry.unitVec_self, add_zero]
+    by_cases hAB : A = B
+    · subst hAB; simp
+    · rw [PaperLib.EuclideanGeometry.norm_unitVec hAB]
+  · by_cases hAB : A = B
+    · subst hAB; rw [PaperLib.EuclideanGeometry.unitVec_self, zero_add]
+      by_cases hAC : A = C
+      · subst hAC; simp
+      · rw [PaperLib.EuclideanGeometry.norm_unitVec hAC]
+    by_cases hAC : A = C
+    · subst hAC; rw [PaperLib.EuclideanGeometry.unitVec_self, add_zero,
+        PaperLib.EuclideanGeometry.norm_unitVec hAB]
+    have h1 : ‖(PaperLib.EuclideanGeometry.unitVec A B : V)‖ = 1 :=
+      PaperLib.EuclideanGeometry.norm_unitVec hAB
+    have h2 : ‖(PaperLib.EuclideanGeometry.unitVec A C : V)‖ = 1 :=
+      PaperLib.EuclideanGeometry.norm_unitVec hAC
+    have hcos : Real.cos (∠ B A C) ≤ -(1 / 2) := by
+      rw [← cos_two_pi_div_three]
+      exact Real.strictAntiOn_cos.antitoneOn
+        ⟨by positivity, by linarith [Real.pi_pos]⟩
+        ⟨_root_.EuclideanGeometry.angle_nonneg _ _ _, _root_.EuclideanGeometry.angle_le_pi _ _ _⟩
+        hAng
+    have h12 : ⟪(PaperLib.EuclideanGeometry.unitVec A B : V),
+        PaperLib.EuclideanGeometry.unitVec A C⟫ ≤ -(1 / 2) := by
+      rwa [PaperLib.EuclideanGeometry.inner_unitVec_eq_cos_angle hAB hAC]
+    have hsq : ‖(PaperLib.EuclideanGeometry.unitVec A B : V) +
+        PaperLib.EuclideanGeometry.unitVec A C‖ ^ 2 ≤ 1 ^ 2 := by
+      rw [norm_add_sq_real, h1, h2]
+      linarith
+    exact (sq_le_sq₀ (norm_nonneg _) zero_le_one).mp hsq
 
 /-- **Uniqueness of the large-angle vertex minimizer**: if `A = B`, `A = C`, or `2π / 3 ≤ ∠ B A C`,
 and `fermatObj A B C Q ≤ fermatObj A B C A`, then `Q = A`. -/
@@ -384,56 +399,64 @@ theorem eq_vertex_of_fermatObj_le_of_two_pi_div_three_le {A B C Q : P}
     have hdist0 : dist A Q ≤ 0 := by
       linarith [dist_triangle A Q B, dist_comm A B, dist_comm Q B]
     exact (dist_eq_zero.mp (le_antisymm hdist0 dist_nonneg)).symm
-  · by_cases hAB : B = A
+  · by_cases hAB : A = B
     · subst hAB; simp only [fermatObj_def, dist_self, zero_add] at hQ
-      have hdist0 : dist B Q ≤ 0 := by
-        linarith [dist_triangle B Q C, dist_comm B C, dist_comm Q C]
+      have hdist0 : dist A Q ≤ 0 := by
+        linarith [dist_triangle A Q C, dist_comm A C, dist_comm Q C]
       exact (dist_eq_zero.mp (le_antisymm hdist0 dist_nonneg)).symm
-    by_cases hAC : C = A
+    by_cases hAC : A = C
     · subst hAC; simp only [fermatObj_def, dist_self, add_zero] at hQ
-      have hdist0 : dist C Q ≤ 0 := by
-        linarith [dist_triangle C Q B, dist_comm C B, dist_comm Q B]
+      have hdist0 : dist A Q ≤ 0 := by
+        linarith [dist_triangle A Q B, dist_comm A B, dist_comm Q B]
       exact (dist_eq_zero.mp (le_antisymm hdist0 dist_nonneg)).symm
-    let u₁ : V := ‖B -ᵥ A‖⁻¹ • (B -ᵥ A)
-    let u₂ : V := ‖C -ᵥ A‖⁻¹ • (C -ᵥ A)
-    have hu₁ : ‖u₁‖ = 1 := norm_smul_inv_norm (vsub_ne_zero.mpr hAB)
-    have hu₂ : ‖u₂‖ = 1 := norm_smul_inv_norm (vsub_ne_zero.mpr hAC)
-    have h12 : ⟪u₁, u₂⟫ ≤ -(1 / 2) :=
-      unitVec_inner_le_neg_half (vsub_ne_zero.mpr hAB) (vsub_ne_zero.mpr hAC) hAng
-    have hnorm_sum : ‖u₁ + u₂‖ ≤ 1 := by
-      have hsq : ‖u₁ + u₂‖ ^ 2 ≤ 1 ^ 2 := by rw [norm_add_sq_real, hu₁, hu₂]; linarith
-      exact (sq_le_sq₀ (norm_nonneg _) zero_le_one).mp hsq
-    have hleB := inner_unitVec_add_vsub_le B A Q (Ne.symm hAB)
-    have hleC := inner_unitVec_add_vsub_le C A Q (Ne.symm hAC)
-    have hleA : ⟪u₁ + u₂, Q -ᵥ A⟫ ≤ ‖Q -ᵥ A‖ :=
-      (real_inner_le_norm _ _).trans (mul_le_of_le_one_left (norm_nonneg _) hnorm_sum)
-    have hneg : ⟪u₁, A -ᵥ Q⟫ + ⟪u₂, A -ᵥ Q⟫ = -⟪u₁ + u₂, Q -ᵥ A⟫ := by
-      rw [← inner_add_left, ← neg_vsub_eq_vsub_rev Q A, inner_neg_right]
-    simp only [fermatObj_def, dist_self, zero_add] at hQ
+    let u₁ : V := PaperLib.EuclideanGeometry.unitVec A B
+    let u₂ : V := PaperLib.EuclideanGeometry.unitVec A C
+    have hu₁ : ‖u₁‖ = 1 := PaperLib.EuclideanGeometry.norm_unitVec hAB
+    have hu₂ : ‖u₂‖ = 1 := PaperLib.EuclideanGeometry.norm_unitVec hAC
     by_cases hsum0 : u₁ + u₂ = 0
-    · rw [hsum0, inner_zero_left, neg_zero] at hneg
-      rw [dist_comm A Q, dist_eq_norm_vsub V Q A] at hQ
-      have h0 : ‖Q -ᵥ A‖ = 0 := le_antisymm (by linarith [hleB.1, hleC.1]) (norm_nonneg _)
-      exact vsub_eq_zero_iff_eq.mp (norm_eq_zero.mp h0)
+    · have hu₂_neg : u₂ = -u₁ := eq_neg_of_add_eq_zero_right hsum0
+      have hvB : B -ᵥ A = dist A B • u₁ := by
+        dsimp only [u₁]
+        rw [PaperLib.EuclideanGeometry.unitVec_def, smul_smul,
+          mul_inv_cancel₀ (dist_pos.mpr hAB).ne', one_smul]
+      have hvC : C -ᵥ A = dist A C • (-u₁) := by
+        rw [← hu₂_neg]
+        dsimp only [u₂]
+        rw [PaperLib.EuclideanGeometry.unitVec_def, smul_smul,
+          mul_inv_cancel₀ (dist_pos.mpr hAC).ne', one_smul]
+      have hBC : dist B C = dist B A + dist C A := by
+        rw [dist_eq_norm_vsub V B C, ← vsub_sub_vsub_cancel_right B C A, hvB, hvC,
+          smul_neg, sub_neg_eq_add, ← add_smul, norm_smul,
+          Real.norm_of_nonneg (add_nonneg dist_nonneg dist_nonneg), hu₁, mul_one,
+          dist_comm B A, dist_comm C A]
+      simp only [fermatObj_def, dist_self, zero_add] at hQ
+      have htri : dist B C ≤ dist B Q + dist C Q := by
+        simpa [dist_comm Q C] using dist_triangle B Q C
+      have hdist0 : dist A Q ≤ 0 := by linarith
+      exact (dist_eq_zero.mp (le_antisymm hdist0 dist_nonneg)).symm
     · have hu_ne : ⟪u₁, u₂⟫ ≠ -1 := fun h1 ↦ hsum0 <| norm_eq_zero.mp <| sq_eq_zero_iff.mp <| by
         rw [norm_add_sq_real, hu₁, hu₂, h1]; ring
+      have hcos : Real.cos (∠ B A C) ≤ -(1 / 2) := by
+        rw [← cos_two_pi_div_three]
+        exact Real.strictAntiOn_cos.antitoneOn
+          ⟨by positivity, by linarith [Real.pi_pos]⟩
+          ⟨_root_.EuclideanGeometry.angle_nonneg _ _ _, _root_.EuclideanGeometry.angle_le_pi _ _ _⟩
+          hAng
+      have h12 : ⟪u₁, u₂⟫ ≤ -(1 / 2) := by
+        dsimp only [u₁, u₂]
+        rwa [PaperLib.EuclideanGeometry.inner_unitVec_eq_cos_angle hAB hAC]
       have hge1 : -1 < ⟪u₁, u₂⟫ := lt_of_le_of_ne
         (by simpa [hu₁, hu₂] using neg_le_of_abs_le (abs_real_inner_le_norm u₁ u₂)) hu_ne.symm
       have habs : |⟪u₁, u₂⟫| < 1 := abs_lt.mpr ⟨hge1, by linarith⟩
-      rw [dist_comm A Q, dist_eq_norm_vsub V Q A] at hQ
-      have heqB : ⟪u₁, B -ᵥ Q⟫ = ‖B -ᵥ Q‖ := by
-        rw [← dist_eq_norm_vsub V B Q, hleB.2]; linarith [hleB.1, hleC.1]
-      have heqC : ⟪u₂, C -ᵥ Q⟫ = ‖C -ᵥ Q‖ := by
-        rw [← dist_eq_norm_vsub V C Q, hleC.2]; linarith [hleB.1, hleC.1]
-      have hdiffB := vsub_eq_norm_sub_norm_smul_rev hAB heqB
-      have hdiffC := vsub_eq_norm_sub_norm_smul_rev hAC heqC
-      have hlin := linearIndependent_pair_of_abs_inner_lt_one hu₁ hu₂ habs
-      have hcomb : (‖B -ᵥ A‖ - ‖B -ᵥ Q‖) • u₁ + (-(‖C -ᵥ A‖ - ‖C -ᵥ Q‖)) • u₂ = 0 := by
-        rw [neg_smul, ← hdiffB, ← hdiffC, add_neg_cancel]
-      have hc0 : ‖B -ᵥ A‖ - ‖B -ᵥ Q‖ = 0 :=
-        Fintype.linearIndependent_iff.mp hlin ![‖B -ᵥ A‖ - ‖B -ᵥ Q‖, -(‖C -ᵥ A‖ - ‖C -ᵥ Q‖)]
-          (by rw [Fin.sum_univ_two]; exact hcomb) 0
-      exact vsub_eq_zero_iff_eq.mp (by rw [hdiffB, hc0, zero_smul])
+      by_contra hne
+      have hlt := PaperLib.EuclideanGeometry.fermatObjective_lineMap_lt (V := V) (P := P)
+        ![A, B, C] (not_collinear_of_abs_inner_lt_one (V := V) hAB hAC habs) hne
+        (a := 1 / 2) (b := 1 / 2) (by norm_num) (by norm_num) (by norm_num)
+      have hmin : fermatObj A B C A ≤ fermatObj A B C (AffineMap.lineMap Q A (1 / 2 : ℝ)) :=
+        fermatObj_le_vertex_of_two_pi_div_three_le (V := V) (Or.inr (Or.inr hAng)) _
+      change fermatObj A B C (AffineMap.lineMap Q A (1 / 2 : ℝ)) <
+        1 / 2 * fermatObj A B C Q + 1 / 2 * fermatObj A B C A at hlt
+      linarith
 
 /-- **Converse non-existence of strict Fermat points**: if `A = B`, `A = C`, or `2π / 3 ≤ ∠ B A C`,
 then `(A, B, C)` admits no strict Fermat point `P₀`. -/

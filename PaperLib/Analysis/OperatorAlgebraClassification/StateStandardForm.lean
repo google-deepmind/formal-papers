@@ -10,6 +10,7 @@ import PaperLib.Analysis.OperatorAlgebraClassification.StandardGNS
 import PaperLib.Analysis.OperatorAlgebraClassification.StandardHypertrace
 import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology.Compact
 import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
+import TauCeti.Analysis.VonNeumannAlgebra.Kaplansky
 
 /-!
 # Faithful Normal States and Cyclic-Separating Standard GNS Form
@@ -64,7 +65,7 @@ private lemma exists_dense_unit_seq [SeparableSpace H] [Nontrivial H] :
   have he₀ : ‖e₀‖ = 1 := by
     rw [norm_smul, norm_inv, Complex.norm_real, Real.norm_of_nonneg (norm_nonneg _)]
     exact inv_mul_cancel₀ (norm_ne_zero_iff.mpr hv₀)
-  let u : ℕ → H := fun n ↦ if (f n).1 = 0 then e₀ else (‖(f n).1‖⁻¹ : ℂ) • (f n).1
+  let u : ℕ → H := fun n ↦ if (f n).val = 0 then e₀ else (‖(f n).val‖⁻¹ : ℂ) • (f n).val
   refine ⟨u, fun n ↦ ?_, fun T hT ↦ ?_⟩
   · dsimp only [u]
     split_ifs with h0
@@ -80,7 +81,7 @@ private lemma exists_dense_unit_seq [SeparableSpace H] [Nontrivial H] :
       by_cases hd0 : d = 0
       · rw [hd0, map_zero]
       · obtain ⟨n, hn⟩ := hf ⟨d, hdD⟩
-        have hfn : (f n).1 = d := congrArg Subtype.val hn
+        have hfn : (f n).val = d := congrArg Subtype.val hn
         have hun : u n = (‖d‖⁻¹ : ℂ) • d := by
           dsimp only [u]; rw [hfn, ite_eq_right (fun h ↦ absurd h hd0)]
         have h1 := hT n
@@ -101,7 +102,7 @@ positive linear functional that is a norm limit of finite sums of diagonal vecto
 theorem exists_faithful_diag_state [SeparableSpace H] [Nontrivial H] (M : VonNeumannAlgebra H) :
     ∃ φ : M →ₚ[ℂ] ℂ, φ 1 = 1 ∧ φ.IsFaithful ∧
       (∀ ε : ℝ, 0 < ε → ∃ (N : ℕ) (η : Fin N → H),
-        ∀ x : M, ‖φ x - ∑ j : Fin N, ⟪η j, x.1 (η j)⟫_ℂ‖ ≤ ε * ‖x‖) ∧
+        ∀ x : M, ‖φ x - ∑ j : Fin N, ⟪η j, x.val (η j)⟫_ℂ‖ ≤ ε * ‖x‖) ∧
       IsUltraweakNormLimit φ := by
   obtain ⟨u, hu_norm, hu_sep⟩ := exists_dense_unit_seq (H := H)
   let w : ℕ → ℝ := fun n ↦ (2 : ℝ)⁻¹ ^ (n + 1)
@@ -112,29 +113,29 @@ theorem exists_faithful_diag_state [SeparableSpace H] [Nontrivial H] (M : VonNeu
     simp_rw [hw_eq, tsum_mul_right, tsum_geometric_two]; norm_num
   let φ : M →ₚ[ℂ] ℂ :=
     PositiveLinearMap.mk₀
-      { toFun := fun x ↦ ∑' n : ℕ, (w n : ℂ) * ⟪u n, x.1 (u n)⟫_ℂ
+      { toFun := fun x ↦ ∑' n : ℕ, (w n : ℂ) * ⟪u n, x.val (u n)⟫_ℂ
         map_add' := fun x y ↦ by
-          have hsx := summable_geom_inner u hu_norm x.1
-          have hsy := summable_geom_inner u hu_norm y.1
+          have hsx := summable_geom_inner u hu_norm x.val
+          have hsy := summable_geom_inner u hu_norm y.val
           simp_rw [AddMemClass.coe_add, add_apply, inner_add_right, mul_add]
           exact hsx.tsum_add hsy
         map_smul' := fun c x ↦ by
-          have hsx := summable_geom_inner u hu_norm x.1
+          have hsx := summable_geom_inner u hu_norm x.val
           simp_rw [SetLike.val_smul, smul_apply, inner_smul_right, RingHom.id_apply, smul_eq_mul]
-          have hmul : ∀ n : ℕ, (w n : ℂ) * (c * ⟪u n, x.1 (u n)⟫_ℂ) =
-              c * ((w n : ℂ) * ⟪u n, x.1 (u n)⟫_ℂ) := fun n ↦ by ring
+          have hmul : ∀ n : ℕ, (w n : ℂ) * (c * ⟪u n, x.val (u n)⟫_ℂ) =
+              c * ((w n : ℂ) * ⟪u n, x.val (u n)⟫_ℂ) := fun n ↦ by ring
           simp_rw [hmul]
           exact hsx.tsum_mul_left c }
       fun x hx ↦ by
-        have hxpos : x.1.IsPositive := ContinuousLinearMap.nonneg_iff_isPositive.mp hx
-        have hsx : Summable fun n ↦ (w n : ℂ) * ⟪u n, x.1 (u n)⟫_ℂ := by
-          simpa [w] using summable_geom_inner u hu_norm x.1
-        have hge : ∀ n : ℕ, 0 ≤ (w n : ℂ) * ⟪u n, x.1 (u n)⟫_ℂ := fun n ↦
+        have hxpos : x.val.IsPositive := ContinuousLinearMap.nonneg_iff_isPositive.mp hx
+        have hsx : Summable fun n ↦ (w n : ℂ) * ⟪u n, x.val (u n)⟫_ℂ := by
+          simpa [w] using summable_geom_inner u hu_norm x.val
+        have hge : ∀ n : ℕ, 0 ≤ (w n : ℂ) * ⟪u n, x.val (u n)⟫_ℂ := fun n ↦
           mul_nonneg (Complex.zero_le_real.mpr (hw_nn n)) (hxpos.inner_nonneg_right (u n))
-        have hre : 0 ≤ (∑' n : ℕ, (w n : ℂ) * ⟪u n, x.1 (u n)⟫_ℂ).re := by
+        have hre : 0 ≤ (∑' n : ℕ, (w n : ℂ) * ⟪u n, x.val (u n)⟫_ℂ).re := by
           rw [Complex.re_tsum hsx]
           exact tsum_nonneg fun n ↦ (Complex.nonneg_iff.mp (hge n)).1
-        have him : (∑' n : ℕ, (w n : ℂ) * ⟪u n, x.1 (u n)⟫_ℂ).im = 0 := by
+        have him : (∑' n : ℕ, (w n : ℂ) * ⟪u n, x.val (u n)⟫_ℂ).im = 0 := by
           rw [Complex.im_tsum hsx]
           simp only [fun n ↦ (Complex.nonneg_iff.mp (hge n)).2.symm, tsum_zero]
         exact Complex.nonneg_iff.mpr ⟨hre, him.symm⟩
@@ -144,65 +145,66 @@ theorem exists_faithful_diag_state [SeparableSpace H] [Nontrivial H] (M : VonNeu
       rw [one_apply_eq_self, inner_self_eq_norm_sq_to_K, hu_norm n]; simp
     simp_rw [hterm, ← Complex.ofReal_tsum, hw_tsum, Complex.ofReal_one]
   have hφ_fa : φ.IsFaithful := fun x hx ↦ by
-    have hnn : ∀ n : ℕ, 0 ≤ (w n : ℂ) * ⟪u n, (star x * x).1 (u n)⟫_ℂ := fun n ↦ by
-      have hxpos : (star x * x).1.IsPositive :=
-        ContinuousLinearMap.nonneg_iff_isPositive.mp (star_mul_self_nonneg x.1)
+    have hnn : ∀ n : ℕ, 0 ≤ (w n : ℂ) * ⟪u n, (star x * x).val (u n)⟫_ℂ := fun n ↦ by
+      have hxpos : (star x * x).val.IsPositive :=
+        ContinuousLinearMap.nonneg_iff_isPositive.mp (star_mul_self_nonneg x.val)
       exact mul_nonneg (Complex.zero_le_real.mpr (hw_nn n)) (hxpos.inner_nonneg_right (u n))
-    have hs : Summable fun n ↦ (w n : ℂ) * ⟪u n, (star x * x).1 (u n)⟫_ℂ := by
-      simpa [w] using summable_geom_inner u hu_norm (star x * x).1
-    have hre_sum : Summable fun n ↦ ((w n : ℂ) * ⟪u n, (star x * x).1 (u n)⟫_ℂ).re :=
+    have hs : Summable fun n ↦ (w n : ℂ) * ⟪u n, (star x * x).val (u n)⟫_ℂ := by
+      simpa [w] using summable_geom_inner u hu_norm (star x * x).val
+    have hre_sum : Summable fun n ↦ ((w n : ℂ) * ⟪u n, (star x * x).val (u n)⟫_ℂ).re :=
       Complex.reCLM.summable hs
-    have hre_tsum : ∑' n : ℕ, ((w n : ℂ) * ⟪u n, (star x * x).1 (u n)⟫_ℂ).re = 0 := by
+    have hre_tsum : ∑' n : ℕ, ((w n : ℂ) * ⟪u n, (star x * x).val (u n)⟫_ℂ).re = 0 := by
       rw [← Complex.re_tsum hs]
       exact congrArg Complex.re hx
-    have hzero : ∀ n : ℕ, (w n : ℂ) * ⟪u n, (star x * x).1 (u n)⟫_ℂ = 0 := fun n ↦ by
-      have hre0 : ((w n : ℂ) * ⟪u n, (star x * x).1 (u n)⟫_ℂ).re = 0 := by
+    have hzero : ∀ n : ℕ, (w n : ℂ) * ⟪u n, (star x * x).val (u n)⟫_ℂ = 0 := fun n ↦ by
+      have hre0 : ((w n : ℂ) * ⟪u n, (star x * x).val (u n)⟫_ℂ).re = 0 := by
         by_contra hne
-        have hpos : 0 < ((w n : ℂ) * ⟪u n, (star x * x).1 (u n)⟫_ℂ).re :=
+        have hpos : 0 < ((w n : ℂ) * ⟪u n, (star x * x).val (u n)⟫_ℂ).re :=
           lt_of_le_of_ne (Complex.nonneg_iff.mp (hnn n)).1 (Ne.symm hne)
-        have hle : ((w n : ℂ) * ⟪u n, (star x * x).1 (u n)⟫_ℂ).re ≤
-            ∑' k : ℕ, ((w k : ℂ) * ⟪u k, (star x * x).1 (u k)⟫_ℂ).re :=
+        have hle : ((w n : ℂ) * ⟪u n, (star x * x).val (u n)⟫_ℂ).re ≤
+            ∑' k : ℕ, ((w k : ℂ) * ⟪u k, (star x * x).val (u k)⟫_ℂ).re :=
           hre_sum.le_tsum n fun k _ ↦ (Complex.nonneg_iff.mp (hnn k)).1
         linarith [hle, hre_tsum]
       exact Complex.ext hre0 (Complex.nonneg_iff.mp (hnn n)).2.symm
-    refine Subtype.ext (hu_sep x.1 fun n ↦ ?_)
+    refine Subtype.ext (hu_sep x.val fun n ↦ ?_)
     have hw_ne : (w n : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by dsimp only [w]; positivity)
-    have hin : ⟪u n, (star x.1 * x.1) (u n)⟫_ℂ = 0 := (mul_eq_zero.mp (hzero n)).resolve_left hw_ne
-    have hself : ⟪x.1 (u n), x.1 (u n)⟫_ℂ = 0 := by
+    have hin : ⟪u n, (star x.val * x.val) (u n)⟫_ℂ = 0 :=
+        (mul_eq_zero.mp (hzero n)).resolve_left hw_ne
+    have hself : ⟪x.val (u n), x.val (u n)⟫_ℂ = 0 := by
       rwa [← ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.star_eq_adjoint,
         ← mul_apply_eq_comp]
     exact inner_self_eq_zero.mp hself
   have happrox : ∀ ε : ℝ, 0 < ε → ∃ (N : ℕ) (η : Fin N → H),
-      ∀ x : M, ‖φ x - ∑ j : Fin N, ⟪η j, x.1 (η j)⟫_ℂ‖ ≤ ε * ‖x‖ := fun ε hε ↦ by
+      ∀ x : M, ‖φ x - ∑ j : Fin N, ⟪η j, x.val (η j)⟫_ℂ‖ ≤ ε * ‖x‖ := fun ε hε ↦ by
     obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (2 : ℝ)⁻¹ < 1)
-    let η : Fin N → H := fun j ↦ (Real.sqrt (w j.1) : ℂ) • u j.1
+    let η : Fin N → H := fun j ↦ (Real.sqrt (w j.val) : ℂ) • u j.val
     refine ⟨N, η, fun x ↦ ?_⟩
-    have hs : Summable fun n ↦ (w n : ℂ) * ⟪u n, x.1 (u n)⟫_ℂ := by
-      simpa [w] using summable_geom_inner u hu_norm x.1
+    have hs : Summable fun n ↦ (w n : ℂ) * ⟪u n, x.val (u n)⟫_ℂ := by
+      simpa [w] using summable_geom_inner u hu_norm x.val
     have hsplit := hs.sum_add_tsum_nat_add N
-    have hsum_eq : ∑ j : Fin N, ⟪η j, x.1 (η j)⟫_ℂ =
-        ∑ j ∈ Finset.range N, (w j : ℂ) * ⟪u j, x.1 (u j)⟫_ℂ := by
-      rw [← Fin.sum_univ_eq_sum_range (fun j ↦ (w j : ℂ) * ⟪u j, x.1 (u j)⟫_ℂ) N]
+    have hsum_eq : ∑ j : Fin N, ⟪η j, x.val (η j)⟫_ℂ =
+        ∑ j ∈ Finset.range N, (w j : ℂ) * ⟪u j, x.val (u j)⟫_ℂ := by
+      rw [← Fin.sum_univ_eq_sum_range (fun j ↦ (w j : ℂ) * ⟪u j, x.val (u j)⟫_ℂ) N]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       dsimp only [η]
       rw [map_smul, inner_smul_left, inner_smul_right, Complex.conj_ofReal, ← mul_assoc,
-        ← Complex.ofReal_mul, Real.mul_self_sqrt (hw_nn j.1)]
-    have hdiff : φ x - ∑ j : Fin N, ⟪η j, x.1 (η j)⟫_ℂ =
-        ∑' k : ℕ, (w (k + N) : ℂ) * ⟪u (k + N), x.1 (u (k + N))⟫_ℂ := by
-      change (∑' n : ℕ, (w n : ℂ) * ⟪u n, x.1 (u n)⟫_ℂ) - ∑ j : Fin N, ⟪η j, x.1 (η j)⟫_ℂ = _
+        ← Complex.ofReal_mul, Real.mul_self_sqrt (hw_nn j.val)]
+    have hdiff : φ x - ∑ j : Fin N, ⟪η j, x.val (η j)⟫_ℂ =
+        ∑' k : ℕ, (w (k + N) : ℂ) * ⟪u (k + N), x.val (u (k + N))⟫_ℂ := by
+      change (∑' n : ℕ, (w n : ℂ) * ⟪u n, x.val (u n)⟫_ℂ) - ∑ j : Fin N, ⟪η j, x.val (η j)⟫_ℂ = _
       rw [hsum_eq, sub_eq_iff_eq_add']
       exact hsplit.symm
     rw [hdiff]
-    have htail_sum : Summable fun k : ℕ ↦ ‖(w (k + N) : ℂ) * ⟪u (k + N), x.1 (u (k + N))⟫_ℂ‖ :=
+    have htail_sum : Summable fun k : ℕ ↦ ‖(w (k + N) : ℂ) * ⟪u (k + N), x.val (u (k + N))⟫_ℂ‖ :=
       hs.norm.comp_injective (add_left_injective N)
-    have htail_bd : ∀ k : ℕ, ‖(w (k + N) : ℂ) * ⟪u (k + N), x.1 (u (k + N))⟫_ℂ‖ ≤
+    have htail_bd : ∀ k : ℕ, ‖(w (k + N) : ℂ) * ⟪u (k + N), x.val (u (k + N))⟫_ℂ‖ ≤
         w (k + N) * ‖x‖ := fun k ↦ by
       rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hw_nn _)]
       refine mul_le_mul_of_nonneg_left ?_ (hw_nn _)
-      calc ‖⟪u (k + N), x.1 (u (k + N))⟫_ℂ‖ ≤ ‖u (k + N)‖ * ‖x.1 (u (k + N))‖ :=
+      calc ‖⟪u (k + N), x.val (u (k + N))⟫_ℂ‖ ≤ ‖u (k + N)‖ * ‖x.val (u (k + N))‖ :=
             norm_inner_le_norm _ _
-        _ ≤ ‖u (k + N)‖ * (‖x.1‖ * ‖u (k + N)‖) :=
-            mul_le_mul_of_nonneg_left (x.1.le_opNorm _) (norm_nonneg _)
+        _ ≤ ‖u (k + N)‖ * (‖x.val‖ * ‖u (k + N)‖) :=
+            mul_le_mul_of_nonneg_left (x.val.le_opNorm _) (norm_nonneg _)
         _ = ‖x‖ := by rw [hu_norm (k + N)]; change 1 * (‖x‖ * 1) = ‖x‖; ring
     have hsum_w : Summable fun k : ℕ ↦ w (k + N) := by
       have hsw : Summable w :=
@@ -213,8 +215,8 @@ theorem exists_faithful_diag_state [SeparableSpace H] [Nontrivial H] (M : VonNeu
         dsimp only [w]; rw [show k + N + 1 = N + (k + 1) by omega, pow_add]
       simp_rw [h1]
       rw [tsum_mul_left, hw_tsum, mul_one]
-    calc ‖∑' k : ℕ, (w (k + N) : ℂ) * ⟪u (k + N), x.1 (u (k + N))⟫_ℂ‖
-        ≤ ∑' k : ℕ, ‖(w (k + N) : ℂ) * ⟪u (k + N), x.1 (u (k + N))⟫_ℂ‖ :=
+    calc ‖∑' k : ℕ, (w (k + N) : ℂ) * ⟪u (k + N), x.val (u (k + N))⟫_ℂ‖
+        ≤ ∑' k : ℕ, ‖(w (k + N) : ℂ) * ⟪u (k + N), x.val (u (k + N))⟫_ℂ‖ :=
           norm_tsum_le_tsum_norm htail_sum
       _ ≤ ∑' k : ℕ, w (k + N) * ‖x‖ :=
           htail_sum.tsum_le_tsum htail_bd (hsum_w.mul_right ‖x‖)
@@ -239,11 +241,11 @@ private lemma continuous_inner_gns_on_ball {M : VonNeumannAlgebra H} {φ : M →
     (happrox : ∀ ε : ℝ, 0 < ε → ∃ (N : ℕ) (η : Fin N → H),
       ∀ x : M, ‖φ x - ∑ j : Fin N, ⟪η j, (x : H →L[ℂ] H) (η j)⟫_ℂ‖ ≤ ε * ‖x‖)
     (U : Set (H →WOT[ℂ] H))
-    (hU_mem : ∀ T : U, ContinuousLinearMapWOT.toCLM T.1 ∈ M ∧
-      ‖ContinuousLinearMapWOT.toCLM T.1‖ ≤ 1)
+    (hU_mem : ∀ T : U, ContinuousLinearMapWOT.toCLM T.val ∈ M ∧
+      ‖ContinuousLinearMapWOT.toCLM T.val‖ ≤ 1)
     (g : U → (K →WOT[ℂ] K))
     (hg_def : ∀ T : U, ContinuousLinearMapWOT.toCLM (g T) =
-      L ⟨ContinuousLinearMapWOT.toCLM T.1, (hU_mem T).1⟩) :
+      L ⟨ContinuousLinearMapWOT.toCLM T.val, (hU_mem T).1⟩) :
     Continuous g := by
   rw [ContinuousLinearMapWOT.continuous_iff]
   intro ξ η
@@ -259,23 +261,24 @@ private lemma continuous_inner_gns_on_ball {M : VonNeumannAlgebra H} {φ : M →
   have hδ_pos : 0 < ε / (6 * (‖a‖ * ‖b‖ + 1)) := div_pos hε (by positivity)
   obtain ⟨n, v, hvw⟩ := happrox (ε / (6 * (‖a‖ * ‖b‖ + 1))) hδ_pos
   let f_wot : (H →WOT[ℂ] H) → ℂ := fun T ↦
-    ∑ i : Fin n, ⟪a.1 (v i), ContinuousLinearMapWOT.toCLM T (b.1 (v i))⟫_ℂ
+    ∑ i : Fin n, ⟪a.val (v i), ContinuousLinearMapWOT.toCLM T (b.val (v i))⟫_ℂ
   have hf_cont : Continuous f_wot := by
     have hterm : ∀ i : Fin n,
         Continuous (fun T : H →WOT[ℂ] H ↦
-          ⟪a.1 (v i), ContinuousLinearMapWOT.toCLM T (b.1 (v i))⟫_ℂ) :=
-      fun i ↦ ContinuousLinearMapWOT.continuous_inner_apply continuous_id (b.1 (v i)) (a.1 (v i))
+          ⟪a.val (v i), ContinuousLinearMapWOT.toCLM T (b.val (v i))⟫_ℂ) :=
+      fun i ↦ ContinuousLinearMapWOT.continuous_inner_apply continuous_id (b.val (v i)) (a.val
+          (v i))
     have hsum : ∀ s : Finset (Fin n),
         Continuous (fun T : H →WOT[ℂ] H ↦
-          ∑ i ∈ s, ⟪a.1 (v i), ContinuousLinearMapWOT.toCLM T (b.1 (v i))⟫_ℂ) := fun s ↦ by
+          ∑ i ∈ s, ⟪a.val (v i), ContinuousLinearMapWOT.toCLM T (b.val (v i))⟫_ℂ) := fun s ↦ by
       refine Finset.induction_on s (by simpa using continuous_const) fun i s' hi ih ↦ ?_
       convert (hterm i).add ih using 1
       ext T; exact Finset.sum_insert hi
     exact hsum Finset.univ
-  have happrox_wot : ∀ T : U, ‖⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - f_wot T.1‖ <
+  have happrox_wot : ∀ T : U, ‖⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - f_wot T.val‖ <
       ε / 3 := by
     intro T
-    let x : M := ⟨ContinuousLinearMapWOT.toCLM T.1, (hU_mem T).1⟩
+    let x : M := ⟨ContinuousLinearMapWOT.toCLM T.val, (hU_mem T).1⟩
     have hx_norm : ‖x‖ ≤ 1 := (hU_mem T).2
     have hL_le : ‖L x‖ ≤ 1 := (hL_norm x).le.trans hx_norm
     rw [hg_def T]
@@ -303,17 +306,17 @@ private lemma continuous_inner_gns_on_ball {M : VonNeumannAlgebra H} {φ : M →
               mul_lt_mul_of_pos_left hb2 (by positivity)
           _ = ε / 12 := by field_simp
       exact (norm_add_le _ _).trans_lt (by linarith)
-    have h2 : ‖⟪ι a, L x (ι b)⟫_ℂ - f_wot T.1‖ < ε / 6 := by
+    have h2 : ‖⟪ι a, L x (ι b)⟫_ℂ - f_wot T.val‖ < ε / 6 := by
       have hinner' : ⟪ι a, L x (ι b)⟫_ℂ = φ (star a * x * b) := by
         rw [hL_apply x b, hinner, mul_assoc]
-      have hfx : f_wot T.1 = ∑ i : Fin n, ⟪v i, (star a * x * b).1 (v i)⟫_ℂ := by
+      have hfx : f_wot T.val = ∑ i : Fin n, ⟪v i, (star a * x * b).val (v i)⟫_ℂ := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        change ⟪a.1 (v i), x.1 (b.1 (v i))⟫_ℂ =
-          ⟪v i, (star a.1 * x.1 * b.1) (v i)⟫_ℂ
+        change ⟪a.val (v i), x.val (b.val (v i))⟫_ℂ =
+          ⟪v i, (star a.val * x.val * b.val) (v i)⟫_ℂ
         rw [mul_assoc, mul_apply_eq_comp, mul_apply_eq_comp,
           ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
       rw [hinner', hfx]
-      calc ‖φ (star a * x * b) - ∑ i : Fin n, ⟪v i, (star a * x * b).1 (v i)⟫_ℂ‖
+      calc ‖φ (star a * x * b) - ∑ i : Fin n, ⟪v i, (star a * x * b).val (v i)⟫_ℂ‖
           ≤ (ε / (6 * (‖a‖ * ‖b‖ + 1))) * ‖star a * x * b‖ := hvw (star a * x * b)
         _ ≤ (ε / (6 * (‖a‖ * ‖b‖ + 1))) * (‖star a * x‖ * ‖b‖) := by
             gcongr; exact norm_mul_le _ _
@@ -326,38 +329,38 @@ private lemma continuous_inner_gns_on_ball {M : VonNeumannAlgebra H} {φ : M →
             exact mul_lt_mul_of_pos_left (by linarith) hδ_pos
         _ = ε / 6 := by field_simp
     have htri := norm_add_le (⟪η, L x ξ⟫_ℂ - ⟪ι a, L x (ι b)⟫_ℂ)
-      (⟪ι a, L x (ι b)⟫_ℂ - f_wot T.1)
+      (⟪ι a, L x (ι b)⟫_ℂ - f_wot T.val)
     rw [sub_add_sub_cancel] at htri
     exact htri.trans_lt (by linarith)
-  have hnbhd : {T : U | dist (f_wot T.1) (f_wot T₀.1) < ε / 3} ∈ 𝓝 T₀ := by
-    have hc : Continuous (fun T : U ↦ f_wot T.1) := hf_cont.comp continuous_subtype_val
+  have hnbhd : {T : U | dist (f_wot T.val) (f_wot T₀.val) < ε / 3} ∈ 𝓝 T₀ := by
+    have hc : Continuous (fun T : U ↦ f_wot T.val) := hf_cont.comp continuous_subtypeVal
     exact (Metric.tendsto_nhds.mp hc.continuousAt) (ε / 3) (by linarith)
-  have hsub : {T : U | dist (f_wot T.1) (f_wot T₀.1) < ε / 3} ⊆
+  have hsub : {T : U | dist (f_wot T.val) (f_wot T₀.val) < ε / 3} ⊆
       {T : U | dist ⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ
         ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ < ε} := fun T hT ↦ by
     have ha1 := happrox_wot T
     have ha0 := happrox_wot T₀
-    change dist (f_wot T.1) (f_wot T₀.1) < ε / 3 at hT
+    change dist (f_wot T.val) (f_wot T₀.val) < ε / 3 at hT
     change dist ⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ
       ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ < ε
     rw [dist_eq_norm] at hT ⊢
     have hsplit : ⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ -
           ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ =
-        (⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - f_wot T.1) +
-          (f_wot T.1 - f_wot T₀.1) +
-          (f_wot T₀.1 - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ) := by ring
+        (⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - f_wot T.val) +
+          (f_wot T.val - f_wot T₀.val) +
+          (f_wot T₀.val - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ) := by ring
     rw [hsplit]
-    have ha0' : ‖f_wot T₀.1 - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ‖ < ε / 3 := by
+    have ha0' : ‖f_wot T₀.val - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ‖ < ε / 3 := by
       rwa [norm_sub_rev]
-    calc ‖(⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - f_wot T.1) +
-            (f_wot T.1 - f_wot T₀.1) +
-            (f_wot T₀.1 - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ)‖
-        ≤ ‖(⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - f_wot T.1) +
-            (f_wot T.1 - f_wot T₀.1)‖ +
-            ‖f_wot T₀.1 - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ‖ := norm_add_le _ _
-      _ ≤ ‖⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - f_wot T.1‖ +
-            ‖f_wot T.1 - f_wot T₀.1‖ +
-            ‖f_wot T₀.1 - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ‖ := by
+    calc ‖(⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - f_wot T.val) +
+            (f_wot T.val - f_wot T₀.val) +
+            (f_wot T₀.val - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ)‖
+        ≤ ‖(⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - f_wot T.val) +
+            (f_wot T.val - f_wot T₀.val)‖ +
+            ‖f_wot T₀.val - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ‖ := norm_add_le _ _
+      _ ≤ ‖⟪η, ContinuousLinearMapWOT.toCLM (g T) ξ⟫_ℂ - f_wot T.val‖ +
+            ‖f_wot T.val - f_wot T₀.val‖ +
+            ‖f_wot T₀.val - ⟪η, ContinuousLinearMapWOT.toCLM (g T₀) ξ⟫_ℂ‖ := by
           gcongr; exact norm_add_le _ _
       _ < ε / 3 + ε / 3 + ε / 3 := by linarith
       _ = ε := by ring
@@ -376,12 +379,12 @@ private lemma range_cc_of_state_rep {M : VonNeumannAlgebra H} {φ : M →ₚ[ℂ
   let U : Set (H →WOT[ℂ] H) :=
     ContinuousLinearMapWOT.ofCLM '' ((M : Set (H →L[ℂ] H)) ∩ Metric.closedBall 0 1)
   have hU_cpt : IsCompact U := M.isCompact_image_ofCLM_inter_closedBall 0 1
-  have hU_mem : ∀ T : U, ContinuousLinearMapWOT.toCLM T.1 ∈ M ∧
-      ‖ContinuousLinearMapWOT.toCLM T.1‖ ≤ 1 := fun ⟨_, ⟨A, ⟨hAM, hAb⟩, rfl⟩⟩ ↦ by
+  have hU_mem : ∀ T : U, ContinuousLinearMapWOT.toCLM T.val ∈ M ∧
+      ‖ContinuousLinearMapWOT.toCLM T.val‖ ≤ 1 := fun ⟨_, ⟨A, ⟨hAM, hAb⟩, rfl⟩⟩ ↦ by
     rw [Metric.mem_closedBall, dist_zero_right] at hAb
     exact ⟨hAM, hAb⟩
   let g : U → (K →WOT[ℂ] K) := fun T ↦
-    ContinuousLinearMapWOT.ofCLM (L ⟨ContinuousLinearMapWOT.toCLM T.1, (hU_mem T).1⟩)
+    ContinuousLinearMapWOT.ofCLM (L ⟨ContinuousLinearMapWOT.toCLM T.val, (hU_mem T).1⟩)
   have hg_cont : Continuous g :=
     continuous_inner_gns_on_ball L ι hL_norm hL_apply hinner hdense happrox U hU_mem g fun _ ↦ rfl
   have _ : CompactSpace U := isCompact_iff_compactSpace.mp hU_cpt
@@ -391,7 +394,7 @@ private lemma range_cc_of_state_rep {M : VonNeumannAlgebra H} {φ : M →ₚ[ℂ
     ext W
     constructor
     · rintro ⟨T, rfl⟩
-      let x : M := ⟨ContinuousLinearMapWOT.toCLM T.1, (hU_mem T).1⟩
+      let x : M := ⟨ContinuousLinearMapWOT.toCLM T.val, (hU_mem T).1⟩
       refine ⟨L x, ⟨⟨x, rfl⟩, ?_⟩, rfl⟩
       rw [Metric.mem_closedBall, dist_zero_right, hL_norm x]
       exact (hU_mem T).2
@@ -399,16 +402,16 @@ private lemma range_cc_of_state_rep {M : VonNeumannAlgebra H} {φ : M →ₚ[ℂ
       rw [Metric.mem_closedBall, dist_zero_right] at hball
       change ‖L x‖ ≤ 1 at hball
       rw [hL_norm x] at hball
-      have hTU : ContinuousLinearMapWOT.ofCLM x.1 ∈ U :=
-        ⟨x.1, ⟨x.2, by rwa [Metric.mem_closedBall, dist_zero_right]⟩, rfl⟩
-      exact ⟨⟨ContinuousLinearMapWOT.ofCLM x.1, hTU⟩, rfl⟩
+      have hTU : ContinuousLinearMapWOT.ofCLM x.val ∈ U :=
+        ⟨x.val, ⟨x.property, by rwa [Metric.mem_closedBall, dist_zero_right]⟩, rfl⟩
+      exact ⟨⟨ContinuousLinearMapWOT.ofCLM x.val, hTU⟩, rfl⟩
   have hclosed_ball : IsClosed (ContinuousLinearMapWOT.ofCLM ''
       ((S : Set (K →L[ℂ] K)) ∩ Metric.closedBall 0 1)) :=
     himg ▸ hrange_cpt.isClosed
   have hball_eq :
       ((S : Set (K →L[ℂ] K)).centralizer.centralizer ∩ Metric.closedBall 0 1) =
         ((S : Set (K →L[ℂ] K)) ∩ Metric.closedBall 0 1) := by
-    have hcl := S.closure_image_ofCLM_inter_closedBall
+    have hcl := S.closure_image_ofCLM_inter_closedBall 1
     rw [hclosed_ball.closure_eq] at hcl
     exact (Set.image_injective.mpr ContinuousLinearMapWOT.ofCLM_injective) hcl.symm
   refine Set.Subset.antisymm ?_ Set.subset_centralizer_centralizer

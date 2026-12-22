@@ -26,6 +26,11 @@ three rank-two Steinberg commutator identities, and the exact subgroup isomorphi
 * `Matrix.GeneralLinearGroup.symplecticElemSubgroup`,
   `map_symplecticElemSubgroup_stdSymplecticEquivGLSymplecticFin`,
   `symplecticElemSubgroup_eq_stdSymplecticSubgroup_of_isLocalRing`, and integral witnesses.
+
+## References
+
+* Ruddarraju Amrutha, Pratyusha Chattopadhyay, *Equality of elementary symplectic group and
+  symplectic group*, arXiv:2412.10696 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -965,7 +970,8 @@ theorem symplecticElemSubgroup_eq_stdSymplecticSubgroup_of_isLocalRing
         (stdSymplecticEquivGLSymplecticFin m R).toMonoidHom :=
     htop.symm ▸ Subgroup.mem_top _
   obtain ⟨y, hy, hyx⟩ := Subgroup.mem_map.mp hmem
-  have hy' : y.1 = g := congrArg Subtype.val ((stdSymplecticEquivGLSymplecticFin m R).injective hyx)
+  have hy' : y.val = g :=
+      congrArg Subtype.val ((stdSymplecticEquivGLSymplecticFin m R).injective hyx)
   exact hy' ▸ hy
 
 /-! ### Integral and nontriviality witnesses -/

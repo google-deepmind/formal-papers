@@ -83,6 +83,11 @@ approximation.
   `Submodule.mem_metricProjSet_iff_exists_extremePoints_complex`
 * `NormedSpace.zeroSumPlaneSubmodule`, `NormedSpace.zeroSumPlane_singer_witness`,
   `NormedSpace.top_unitDualitySet_sharpness_witness`
+
+## References
+
+* Arpita Mal, *Min-max relations for tuples of operators in terms of component spaces*,
+  arXiv:2503.10128 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -243,7 +248,7 @@ theorem isCompact_toWeakDual_unitDualitySet {x : E} (hx : x ≠ 0) :
       exact ⟨WeakDual.toStrongDual φ, ⟨hφn, hφx⟩, rfl⟩
   rw [himg]
   exact (WeakDual.isCompact_closedBall (0 : StrongDual 𝕜 E) 1).inter_right
-    (isClosed_eq (WeakDual.eval_continuous x) continuous_const)
+    (isClosed_eq (WeakDual.continuous_eval continuous_id x) continuous_const)
 
 end Normed
 
@@ -550,7 +555,8 @@ theorem isLUB_re_apply_extremePoints_unitDualitySet {x : E} (hx : x ≠ 0) (y : 
               (mul_le_mul_of_nonneg_left hψ₂ hb)
         _ = c := by linear_combination c * hab
     have hhalf_closed : IsClosed half :=
-      isClosed_le (RCLike.continuous_re.comp (WeakDual.eval_continuous y)) continuous_const
+      isClosed_le (RCLike.continuous_re.comp (WeakDual.continuous_eval continuous_id y))
+        continuous_const
     have hext_sub : K.extremePoints ℝ ⊆ half := by
       rw [← extremePoints_toWeakDual_image (unitDualitySet 𝕜 x)]
       rintro _ ⟨f, hf, rfl⟩
@@ -672,7 +678,7 @@ theorem infDist_span_eq_opNorm_ker (f g : StrongDual 𝕜 E) :
   · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hh
     have hres : (f - c • g).comp K.subtypeL = f.comp K.subtypeL := by
       ext y
-      have hy : g y = 0 := y.2
+      have hy : g y = 0 := y.property
       simp [hy]
     rw [← hres, dist_eq_norm]
     calc ‖(f - c • g).comp K.subtypeL‖ ≤ ‖f - c • g‖ * ‖K.subtypeL‖ :=
@@ -707,7 +713,7 @@ theorem infDist_span_eq_sSup_ker (f g : StrongDual 𝕜 E) :
           rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, RCLike.norm_ofReal, abs_norm,
             inv_mul_cancel₀ hy_pos.ne']
         have hxg : g x = 0 := by
-          have hyK : g (y : E) = 0 := y.2
+          have hyK : g (y : E) = 0 := y.property
           simp [x, hyK]
         have hxS : ‖f x‖ ∈ S := ⟨x, ⟨hx_sph, hxg⟩, rfl⟩
         have hbdd : BddAbove S := by
@@ -752,7 +758,7 @@ theorem exists_norm_eq_infDist_span_ker
     ⟨toWeakSpace 𝕜 E 0, 0, ⟨K.zero_mem, by simp⟩, rfl⟩
   let φ : WeakSpace 𝕜 E → ℝ := fun w ↦ ‖f ((toWeakSpace 𝕜 E).symm w)‖
   have hφ_cont : Continuous φ :=
-    continuous_norm.comp (WeakBilin.eval_continuous ((topDualPairing 𝕜 E).flip) f)
+    continuous_norm.comp (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 E) f)
   obtain ⟨w₀, ⟨x₀, ⟨hx₀K, hx₀_ball⟩, rfl⟩, hmax⟩ :=
     hC_comp.exists_isMaxOn hC_ne hφ_cont.continuousOn
   have hfx₀_le : ‖f x₀‖ ≤ Metric.infDist f (Submodule.span 𝕜 ({g} : Set (StrongDual 𝕜 E))) := by
@@ -941,11 +947,11 @@ theorem exists_extremePoints_of_mem_metricProjSet_finrank (W : Submodule 𝕜 E)
       cont := by
         change Continuous fun w : W ↦ RCLike.re (ψ (w : E))
         exact RCLike.continuous_re.comp ((WeakDual.toStrongDual ψ).continuous.comp
-          continuous_subtype_val) }
+          continuous_subtypeVal) }
   have hR_cont : Continuous Rfun := by
     rw [← Φ.toHomeomorph.comp_continuous_iff]
     refine continuous_pi fun i ↦ ?_
-    exact RCLike.continuous_re.comp (WeakDual.eval_continuous (b i : E))
+    exact RCLike.continuous_re.comp (WeakDual.continuous_eval continuous_id (b i : E))
   let R_lin : WeakDual 𝕜 E →ₗ[ℝ] StrongDual ℝ W :=
     { toFun := Rfun
       map_add' := fun ψ₁ ψ₂ ↦ by
@@ -965,7 +971,7 @@ theorem exists_extremePoints_of_mem_metricProjSet_finrank (W : Submodule 𝕜 E)
     refine ⟨StrongDual.toWeakDual g₀, ⟨g₀, hg₀, rfl⟩, ?_⟩
     ext w
     change RCLike.re (g₀ (w : E)) = 0
-    rw [hg₀W w.1 w.2, map_zero]
+    rw [hg₀W w.val w.property, map_zero]
   obtain ⟨T_W, hTW_sub, hTW_card, h0_conv⟩ :=
     hKW_comp.exists_finset_subset_extremePoints_mem_convexHull hKW_conv h0_KW
   obtain ⟨ι, hι_fin, z, w, hz_sub, hz_aff, hw_pos, hw_sum1, hw_eq⟩ :=

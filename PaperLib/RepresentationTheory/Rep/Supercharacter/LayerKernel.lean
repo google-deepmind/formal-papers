@@ -11,7 +11,7 @@ import Mathlib.Data.Nat.Totient
 This module relates prime-order subgroups in the radical of an order-layer superclass on
 `C_n = Multiplicative (ZMod n)` to unit reduction kernels, establishes prime-power lifting
 congruences, and proves conditional automorphism-orbit and `Δ`-product reductions
-(`LayerKernel.tex`, `\label{subsec:rt-rep-sc-layer-kernel}`).
+(`LayerKernel.tex`, ).
 -/
 
 public section
@@ -106,8 +106,8 @@ theorem unitsMap_ker_card_eq_prime {d p : ℕ} [NeZero d] (hp : p.Prime) (hp2 : 
   have hx₀d : x₀ ∈ zmodOrderLayer d d := zmodLayerGen_mem_orderLayer (dvd_refl d)
   let K_ker := (ZMod.unitsMap (Nat.div_dvd_of_dvd hp_d)).ker
   let f : K_ker → zmodSubgroup d p := fun u ↦
-    ⟨x₀ ^ (u.1 : ZMod d).val * x₀⁻¹,
-     (pow_val_mul_inv_mem_prime_subgroup_iff hp hp_d hx₀d u.1).mpr u.2⟩
+    ⟨x₀ ^ (u.val : ZMod d).val * x₀⁻¹,
+     (pow_val_mul_inv_mem_prime_subgroup_iff hp hp_d hx₀d u.val).mpr u.property⟩
   have hf_bij : Function.Bijective f := by
     refine ⟨fun u₁ u₂ h ↦ Subtype.ext ?_, fun ⟨h, hh⟩ ↦ ?_⟩
     · have hmul := mul_right_cancel (congrArg Subtype.val h)

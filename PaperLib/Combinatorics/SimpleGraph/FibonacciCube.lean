@@ -55,6 +55,11 @@ properties:
   `SimpleGraph.mem_coordEdgeSet_iff`, `SimpleGraph.mem_coordEdgeSet`,
   `SimpleGraph.coordEdgeSet_subset_edgeSet`, `SimpleGraph.pairwiseDisjoint_coordEdgeSet`,
   `SimpleGraph.ncard_coordEdgeSet_fibonacciCube`, `SimpleGraph.ncard_coordEdgeSet_lucasCube`.
+
+## References
+
+* Sandi Klavžar, Elif Tan, *Edge general position sets in Fibonacci and Lucas cubes*,
+  arXiv:2304.10114 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -275,7 +280,7 @@ theorem fibonacciCube_def (n : ℕ) :
 /-- Adjacency characterization of `SimpleGraph.fibonacciCube n`. -/
 @[simp, grind =]
 theorem fibonacciCube_adj {n : ℕ} {x y : {x : Fin n → Bool // IsFibonacciString x}} :
-    (fibonacciCube n).Adj x y ↔ (hypercubeGraph n).Adj x.1 y.1 :=
+    (fibonacciCube n).Adj x y ↔ (hypercubeGraph n).Adj x.val y.val :=
   Iff.rfl
 
 /-- The *Lucas cube* $\Lambda_n$, defined as the subgraph of `SimpleGraph.hypercubeGraph n`
@@ -291,7 +296,7 @@ theorem lucasCube_def (n : ℕ) :
 /-- Adjacency characterization of `SimpleGraph.lucasCube n`. -/
 @[simp, grind =]
 theorem lucasCube_adj {n : ℕ} {x y : {x : Fin n → Bool // IsLucasString x}} :
-    (lucasCube n).Adj x y ↔ (hypercubeGraph n).Adj x.1 y.1 :=
+    (lucasCube n).Adj x y ↔ (hypercubeGraph n).Adj x.val y.val :=
   Iff.rfl
 
 private theorem isFibonacciString_and_left {n : ℕ} {x y : Fin n → Bool}
@@ -312,31 +317,32 @@ private theorem exists_walk_induce_hypercubeGraph {n : ℕ} (S : Set (Fin n → 
     (hstep : ∀ {a b : Fin n → Bool}, a ∈ S → b ∈ S → (∀ i, a i = true → b i = true) →
       ∀ (k : ℕ), (fun i : Fin n ↦ if i.val < k then b i else a i) ∈ S)
     (x y : S) :
-    ∃ p : ((hypercubeGraph n).induce S).Walk x y, p.length = hammingDist x.1 y.1 := by
-  let z : Fin n → Bool := fun i ↦ x.1 i && y.1 i
-  have hz : z ∈ S := hclosed x.2 y.2
-  have hprefix_walk : ∀ (u v : S) (huv : ∀ i, u.1 i = true → v.1 i = true) (k : ℕ) (hk : k ≤ n),
+    ∃ p : ((hypercubeGraph n).induce S).Walk x y, p.length = hammingDist x.val y.val := by
+  let z : Fin n → Bool := fun i ↦ x.val i && y.val i
+  have hz : z ∈ S := hclosed x.property y.property
+  have hprefix_walk : ∀ (u v : S) (huv : ∀ i, u.val i = true → v.val i = true) (k : ℕ) (hk : k ≤ n),
       ∃ p : ((hypercubeGraph n).induce S).Walk u
-        ⟨fun i : Fin n ↦ if i.val < k then v.1 i else u.1 i, hstep u.2 v.2 huv k⟩,
-        p.length = (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ u.1 i ≠ v.1 i).card := by
+        ⟨fun i : Fin n ↦ if i.val < k then v.val i else u.val i, hstep u.property v.property huv k⟩,
+        p.length = (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ u.val i ≠ v.val i).card := by
     intro u v huv k hk
     induction k with
     | zero =>
-      have heq : (fun i : Fin n ↦ if i.val < 0 then v.1 i else u.1 i) = u.1 := by
+      have heq : (fun i : Fin n ↦ if i.val < 0 then v.val i else u.val i) = u.val := by
         ext i; simp
       exact ⟨Walk.copy Walk.nil rfl (Subtype.ext heq.symm), by simp⟩
     | succ k ih =>
       obtain ⟨p, hp⟩ := ih (Nat.le_of_succ_le hk)
-      let w₀ : S := ⟨fun i : Fin n ↦ if i.val < k then v.1 i else u.1 i, hstep u.2 v.2 huv k⟩
-      let w₁ : S := ⟨fun i : Fin n ↦ if i.val < k + 1 then v.1 i else u.1 i,
-        hstep u.2 v.2 huv (k + 1)⟩
+      let w₀ : S := ⟨fun i : Fin n ↦ if i.val < k then v.val i else u.val i, hstep u.property
+          v.property huv k⟩
+      let w₁ : S := ⟨fun i : Fin n ↦ if i.val < k + 1 then v.val i else u.val i,
+        hstep u.property v.property huv (k + 1)⟩
       let idx : Fin n := ⟨k, hk⟩
-      have hfilt : (Finset.univ.filter fun i : Fin n ↦ i.val < k + 1 ∧ u.1 i ≠ v.1 i).card =
-          (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ u.1 i ≠ v.1 i).card +
-            (if u.1 idx ≠ v.1 idx then 1 else 0) := by
-        by_cases hne : u.1 idx ≠ v.1 idx
-        · have hset : (Finset.univ.filter fun i : Fin n ↦ i.val < k + 1 ∧ u.1 i ≠ v.1 i) =
-              insert idx (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ u.1 i ≠ v.1 i) := by
+      have hfilt : (Finset.univ.filter fun i : Fin n ↦ i.val < k + 1 ∧ u.val i ≠ v.val i).card =
+          (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ u.val i ≠ v.val i).card +
+            (if u.val idx ≠ v.val idx then 1 else 0) := by
+        by_cases hne : u.val idx ≠ v.val idx
+        · have hset : (Finset.univ.filter fun i : Fin n ↦ i.val < k + 1 ∧ u.val i ≠ v.val i) =
+              insert idx (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ u.val i ≠ v.val i) := by
             ext i
             simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
               Fin.ext_iff, idx]
@@ -348,12 +354,13 @@ private theorem exists_walk_induce_hypercubeGraph {n : ℕ} (S : Set (Fin n → 
             · rintro (rfl | ⟨hlt, hneq⟩)
               · exact ⟨by omega, hne⟩
               · exact ⟨by omega, hneq⟩
-          have hnotmem : idx ∉ (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ u.1 i ≠ v.1 i) := by
+          have hnotmem : idx ∉ (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧
+              u.val i ≠ v.val i) := by
             simp [idx]
           rw [hset, Finset.card_insert_of_notMem hnotmem, ite_eq_left]
           intro h; exact False.elim (hne h)
-        · have hset : (Finset.univ.filter fun i : Fin n ↦ i.val < k + 1 ∧ u.1 i ≠ v.1 i) =
-              (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ u.1 i ≠ v.1 i) := by
+        · have hset : (Finset.univ.filter fun i : Fin n ↦ i.val < k + 1 ∧ u.val i ≠ v.val i) =
+              (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ u.val i ≠ v.val i) := by
             ext i
             simp only [Finset.mem_filter, Finset.mem_univ, true_and]
             constructor
@@ -367,7 +374,7 @@ private theorem exists_walk_induce_hypercubeGraph {n : ℕ} (S : Set (Fin n → 
               exact ⟨by omega, hneq⟩
           rw [hset, ite_eq_right, Nat.add_zero]
           intro h; exact False.elim (hne h)
-      by_cases hbit : u.1 idx = v.1 idx
+      by_cases hbit : u.val idx = v.val idx
       · have hw_eq : w₀ = w₁ := by
           apply Subtype.ext; ext i; dsimp [w₀, w₁]
           by_cases hi : i.val < k
@@ -378,8 +385,8 @@ private theorem exists_walk_induce_hypercubeGraph {n : ℕ} (S : Set (Fin n → 
               subst hi_idx; simp [idx, hbit]
             · have : ¬(i.val < k + 1) := by omega
               simp [hi, this]
-        have hfilt0 : (Finset.univ.filter fun i : Fin n ↦ i.val < k + 1 ∧ u.1 i ≠ v.1 i).card =
-            (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ u.1 i ≠ v.1 i).card := by
+        have hfilt0 : (Finset.univ.filter fun i : Fin n ↦ i.val < k + 1 ∧ u.val i ≠ v.val i).card =
+            (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ u.val i ≠ v.val i).card := by
           rw [hfilt, ite_eq_right, Nat.add_zero]
           intro h; exact False.elim (h hbit)
         refine ⟨p.copy rfl hw_eq, ?_⟩
@@ -398,46 +405,46 @@ private theorem exists_walk_induce_hypercubeGraph {n : ℕ} (S : Set (Fin n → 
               simp [hjk, this]
             · have : ¬(j.val < k + 1) := by omega
               simp [hjk, this]
-        have hfilt1 : (Finset.univ.filter fun i : Fin n ↦ i.val < k + 1 ∧ u.1 i ≠ v.1 i).card =
-            (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ u.1 i ≠ v.1 i).card + 1 := by
+        have hfilt1 : (Finset.univ.filter fun i : Fin n ↦ i.val < k + 1 ∧ u.val i ≠ v.val i).card =
+            (Finset.univ.filter fun i : Fin n ↦ i.val < k ∧ u.val i ≠ v.val i).card + 1 := by
           rw [hfilt, ite_eq_left]
           intro h; exact False.elim (hbit h)
         refine ⟨p.concat hadj, ?_⟩
         rw [Walk.length_concat, hp, hfilt1]
-  have hxz : ∀ i, (⟨z, hz⟩ : S).1 i = true → x.1 i = true := fun i hi ↦
+  have hxz : ∀ i, (⟨z, hz⟩ : S).val i = true → x.val i = true := fun i hi ↦
     (Bool.and_eq_true_iff.mp hi).1
-  have hyz : ∀ i, (⟨z, hz⟩ : S).1 i = true → y.1 i = true := fun i hi ↦
+  have hyz : ∀ i, (⟨z, hz⟩ : S).val i = true → y.val i = true := fun i hi ↦
     (Bool.and_eq_true_iff.mp hi).2
   obtain ⟨p₁, hp₁⟩ := hprefix_walk ⟨z, hz⟩ x hxz n le_rfl
   obtain ⟨p₂, hp₂⟩ := hprefix_walk ⟨z, hz⟩ y hyz n le_rfl
-  have hend₁ : (⟨fun i : Fin n ↦ if i.val < n then x.1 i else z i,
-      hstep hz x.2 hxz n⟩ : S) = x := by
+  have hend₁ : (⟨fun i : Fin n ↦ if i.val < n then x.val i else z i,
+      hstep hz x.property hxz n⟩ : S) = x := by
     apply Subtype.ext; ext i; simp [i.isLt]
-  have hend₂ : (⟨fun i : Fin n ↦ if i.val < n then y.1 i else z i,
-      hstep hz y.2 hyz n⟩ : S) = y := by
+  have hend₂ : (⟨fun i : Fin n ↦ if i.val < n then y.val i else z i,
+      hstep hz y.property hyz n⟩ : S) = y := by
     apply Subtype.ext; ext i; simp [i.isLt]
   let q₁ : ((hypercubeGraph n).induce S).Walk x ⟨z, hz⟩ := (p₁.copy rfl hend₁).reverse
   let q₂ : ((hypercubeGraph n).induce S).Walk ⟨z, hz⟩ y := p₂.copy rfl hend₂
   refine ⟨q₁.append q₂, ?_⟩
   rw [Walk.length_append]
-  have hlen₁ : q₁.length = (Finset.univ.filter fun i : Fin n ↦ z i ≠ x.1 i).card := by
+  have hlen₁ : q₁.length = (Finset.univ.filter fun i : Fin n ↦ z i ≠ x.val i).card := by
     dsimp [q₁]; rw [Walk.length_reverse, Walk.length_copy, hp₁]; congr 1; ext i; simp
-  have hlen₂ : q₂.length = (Finset.univ.filter fun i : Fin n ↦ z i ≠ y.1 i).card := by
+  have hlen₂ : q₂.length = (Finset.univ.filter fun i : Fin n ↦ z i ≠ y.val i).card := by
     dsimp [q₂]; rw [Walk.length_copy, hp₂]; congr 1; ext i; simp
   rw [hlen₁, hlen₂, hammingDist]
-  have hpart : (Finset.univ.filter fun i : Fin n ↦ x.1 i ≠ y.1 i) =
-      (Finset.univ.filter fun i : Fin n ↦ z i ≠ x.1 i) ∪
-        (Finset.univ.filter fun i : Fin n ↦ z i ≠ y.1 i) := by
+  have hpart : (Finset.univ.filter fun i : Fin n ↦ x.val i ≠ y.val i) =
+      (Finset.univ.filter fun i : Fin n ↦ z i ≠ x.val i) ∪
+        (Finset.univ.filter fun i : Fin n ↦ z i ≠ y.val i) := by
     ext i; simp only [z, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-    cases hx_i : x.1 i <;> cases hy_i : y.1 i <;> simp
-  have hdisj : Disjoint (Finset.univ.filter fun i : Fin n ↦ z i ≠ x.1 i)
-      (Finset.univ.filter fun i : Fin n ↦ z i ≠ y.1 i) := by
+    cases hx_i : x.val i <;> cases hy_i : y.val i <;> simp
+  have hdisj : Disjoint (Finset.univ.filter fun i : Fin n ↦ z i ≠ x.val i)
+      (Finset.univ.filter fun i : Fin n ↦ z i ≠ y.val i) := by
     rw [Finset.disjoint_filter]; intro i _ h1 h2; simp only [z] at h1 h2
-    cases hx_i : x.1 i <;> cases hy_i : y.1 i <;> simp_all
+    cases hx_i : x.val i <;> cases hy_i : y.val i <;> simp_all
   rw [hpart, Finset.card_union_of_disjoint hdisj]
 
 private theorem fib_walk_exists {n : ℕ} (x y : {x : Fin n → Bool // IsFibonacciString x}) :
-    ∃ p : (fibonacciCube n).Walk x y, p.length = hammingDist x.1 y.1 :=
+    ∃ p : (fibonacciCube n).Walk x y, p.length = hammingDist x.val y.val :=
   exists_walk_induce_hypercubeGraph {x | IsFibonacciString x}
     (fun ha _ ↦ isFibonacciString_and_left ha)
     (fun {a b} _ hb hab k i hi ⟨h1, h2⟩ ↦ by
@@ -455,12 +462,12 @@ private theorem fib_walk_exists {n : ℕ} (x y : {x : Fin n → Bool // IsFibona
 /-- `SimpleGraph.fibonacciCube n` is an isometric subgraph of `SimpleGraph.hypercubeGraph n`:
 graph distance in $\Gamma_n$ agrees with hypercube/Hamming distance. -/
 theorem dist_fibonacciCube {n : ℕ} (x y : {x : Fin n → Bool // IsFibonacciString x}) :
-    (fibonacciCube n).dist x y = (hypercubeGraph n).dist x.1 y.1 := by
+    (fibonacciCube n).dist x y = (hypercubeGraph n).dist x.val y.val := by
   obtain ⟨p, hp⟩ := fib_walk_exists x y
-  have hle₁ : (hypercubeGraph n).dist x.1 y.1 ≤ (fibonacciCube n).dist x y :=
+  have hle₁ : (hypercubeGraph n).dist x.val y.val ≤ (fibonacciCube n).dist x y :=
     SimpleGraph.Hom.dist_le
       (⟨Subtype.val, fun h ↦ h⟩ : fibonacciCube n →g hypercubeGraph n) ⟨p⟩
-  have hle₂ : (fibonacciCube n).dist x y ≤ (hypercubeGraph n).dist x.1 y.1 := by
+  have hle₂ : (fibonacciCube n).dist x y ≤ (hypercubeGraph n).dist x.val y.val := by
     rw [dist_hypercubeGraph, ← hp]; exact dist_le p
   exact le_antisymm hle₂ hle₁
 
@@ -470,7 +477,7 @@ theorem connected_fibonacciCube (n : ℕ) : (fibonacciCube n).Connected where
   nonempty := ⟨⟨fun _ ↦ false, IsFibonacciString.allFalse n⟩⟩
 
 private theorem lucas_walk_exists {n : ℕ} (x y : {x : Fin n → Bool // IsLucasString x}) :
-    ∃ p : (lucasCube n).Walk x y, p.length = hammingDist x.1 y.1 :=
+    ∃ p : (lucasCube n).Walk x y, p.length = hammingDist x.val y.val :=
   exists_walk_induce_hypercubeGraph {x | IsLucasString x}
     (fun ha _ ↦ isLucasString_and_left ha)
     (fun {a b} _ hb hab k ↦ by
@@ -501,12 +508,12 @@ private theorem lucas_walk_exists {n : ℕ} (x y : {x : Fin n → Bool // IsLuca
 /-- `SimpleGraph.lucasCube n` is an isometric subgraph of `SimpleGraph.hypercubeGraph n`:
 graph distance in $\Lambda_n$ agrees with hypercube/Hamming distance. -/
 theorem dist_lucasCube {n : ℕ} (x y : {x : Fin n → Bool // IsLucasString x}) :
-    (lucasCube n).dist x y = (hypercubeGraph n).dist x.1 y.1 := by
+    (lucasCube n).dist x y = (hypercubeGraph n).dist x.val y.val := by
   obtain ⟨p, hp⟩ := lucas_walk_exists x y
-  have hle₁ : (hypercubeGraph n).dist x.1 y.1 ≤ (lucasCube n).dist x y :=
+  have hle₁ : (hypercubeGraph n).dist x.val y.val ≤ (lucasCube n).dist x y :=
     SimpleGraph.Hom.dist_le
       (⟨Subtype.val, fun h ↦ h⟩ : lucasCube n →g hypercubeGraph n) ⟨p⟩
-  have hle₂ : (lucasCube n).dist x y ≤ (hypercubeGraph n).dist x.1 y.1 := by
+  have hle₂ : (lucasCube n).dist x y ≤ (hypercubeGraph n).dist x.val y.val := by
     rw [dist_hypercubeGraph, ← hp]; exact dist_le p
   exact le_antisymm hle₂ hle₁
 
@@ -746,17 +753,17 @@ theorem card_lucasString {n : ℕ} (hn : 1 ≤ n) :
     refine ⟨⟨fun _ ↦ false, IsLucasString.allFalse 1⟩, fun b ↦ ?_⟩
     apply Subtype.ext; ext i
     have hi : i = 0 := Fin.ext (by have := i.isLt; omega); subst hi
-    cases hb : b.1 0
+    cases hb : b.val 0
     · rfl
-    · exact False.elim (b.2.2 ⟨Nat.zero_lt_one, hb, hb⟩)
+    · exact False.elim (b.property.2 ⟨Nat.zero_lt_one, hb, hb⟩)
   | succ m =>
     cases m with
     | zero =>
       have heq : {x : Fin 2 → Bool // IsLucasString x} ≃
           {x : Fin 2 → Bool // IsFibonacciString x} :=
-        { toFun := fun x ↦ ⟨x.1, x.2.1⟩
-          invFun := fun x ↦ ⟨x.1, ⟨x.2, by
-            rintro ⟨_, h0, h1⟩; exact x.2 0 (by omega) ⟨h0, h1⟩⟩⟩
+        { toFun := fun x ↦ ⟨x.val, x.property.1⟩
+          invFun := fun x ↦ ⟨x.val, ⟨x.property, by
+            rintro ⟨_, h0, h1⟩; exact x.property 0 (by omega) ⟨h0, h1⟩⟩⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       rw [Fintype.card_congr heq, card_fibonacciString, Nat.lucas_two]; rfl
@@ -890,8 +897,8 @@ private theorem ncard_coordEdgeSet_induce_hypercubeGraph {n : ℕ} (S : Set (Fin
     (hclear : ∀ {x : Fin n → Bool}, x ∈ S → Function.update x i false ∈ S) :
     (coordEdgeSet ((hypercubeGraph n).induce S) Subtype.val i).ncard =
       (Finset.univ.filter fun x : Fin n → Bool ↦ x ∈ S ∧ x i = true).card := by
-  let φ : {v : S // v.1 i = true} → Sym2 S :=
-    fun v ↦ s(v.1, ⟨Function.update v.1.1 i false, hclear v.1.2⟩)
+  let φ : {v : S // v.val i = true} → Sym2 S :=
+    fun v ↦ s(v.val, ⟨Function.update v.val.val i false, hclear v.val.property⟩)
   have hrange : Set.range φ = coordEdgeSet ((hypercubeGraph n).induce S) Subtype.val i := by
     ext e
     induction e using Sym2.ind with
@@ -902,28 +909,28 @@ private theorem ncard_coordEdgeSet_induce_hypercubeGraph {n : ℕ} (S : Set (Fin
         rw [Sym2.eq_iff] at hw
         rcases hw with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
         · refine ⟨⟨i, ?_, ?_⟩, ?_⟩
-          · simp [w.2]
+          · simp [w.property]
           · intro j hj; simp [Function.update_of_ne hj]
-          · simp [w.2]
+          · simp [w.property]
         · refine ⟨⟨i, ?_, ?_⟩, ?_⟩
-          · simp [w.2]
+          · simp [w.property]
           · intro j hj; simp [Function.update_of_ne hj]
-          · simp [w.2]
+          · simp [w.property]
       · rintro ⟨⟨k, hne, heq⟩, hnei⟩
         have hki : k = i := by
           by_contra hki; exact hnei (heq i (Ne.symm hki))
         subst hki
-        cases hu : u.1 k <;> cases hv : v.1 k
+        cases hu : u.val k <;> cases hv : v.val k
         · exact False.elim (hne (hu.trans hv.symm))
         · refine ⟨⟨v, hv⟩, ?_⟩
-          have hu_eq : u = ⟨Function.update v.1 k false, hclear v.2⟩ := by
+          have hu_eq : u = ⟨Function.update v.val k false, hclear v.property⟩ := by
             apply Subtype.ext; ext j
             by_cases hjk : j = k
             · subst hjk; simp [hu]
             · dsimp only; rw [Function.update_of_ne hjk]; exact heq j hjk
           rw [Sym2.eq_swap]; exact congrArg (Sym2.mk v) hu_eq.symm
         · refine ⟨⟨u, hu⟩, ?_⟩
-          have hv_eq : v = ⟨Function.update u.1 k false, hclear u.2⟩ := by
+          have hv_eq : v = ⟨Function.update u.val k false, hclear u.property⟩ := by
             apply Subtype.ext; ext j
             by_cases hjk : j = k
             · subst hjk; simp [hv]
@@ -935,13 +942,13 @@ private theorem ncard_coordEdgeSet_induce_hypercubeGraph {n : ℕ} (S : Set (Fin
     rw [Sym2.eq_iff] at hw
     rcases hw with ⟨h1, _⟩ | ⟨h1, _⟩
     · exact Subtype.ext h1
-    · have : w₁.1.1 i = false := by
-        have := congrArg (fun z ↦ z.1 i) h1; simpa using this
-      simp [w₁.2] at this
+    · have : w₁.val.val i = false := by
+        have := congrArg (fun z ↦ z.val i) h1; simpa using this
+      simp [w₁.property] at this
   rw [← hrange, Set.ncard_range_of_injective hinj, Nat.card_eq_fintype_card,
     ← Finset.card_univ]
-  refine Finset.card_bij (fun w _ ↦ w.1.1) ?_ ?_ ?_
-  · intro w _; simp [w.1.2, w.2]
+  refine Finset.card_bij (fun w _ ↦ w.val.val) ?_ ?_ ?_
+  · intro w _; simp [w.val.property, w.property]
   · intro w₁ _ w₂ _ h; exact Subtype.ext (Subtype.ext h)
   · intro x hx
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx

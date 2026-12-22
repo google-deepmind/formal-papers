@@ -39,6 +39,11 @@ minimum of a decidable filtered `Finset.range n` without classical choice.
   containment characterizations, cardinality lower bound, and translation/negation invariance.
 - `ZMod.cyclicMetric_six_witness`: concrete cyclic-distance and cyclic-span witnesses on the
   nontrivial residue ring `ZMod 6`.
+
+## References
+
+* Simon R. Blackburn, *Permutations that separate close elements*, arXiv:2207.09806 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

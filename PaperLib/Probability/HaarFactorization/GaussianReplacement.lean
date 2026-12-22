@@ -32,6 +32,11 @@ unitary/orthogonal invariance for i.i.d. real and complex Gaussian matrix laws.
   `ProbabilityTheory.map_prod_snd_mul_rowReplace_complex`,
   `ProbabilityTheory.map_prod_snd_mul_rowReplace_star_complex`: combined conditional Gaussian
   replacement followed by right or left measurable unitary transformation.
+
+## References
+
+* Yue M. Lu, *Householder Dice: A Matrix-Free Algorithm for Simulating Dynamics on Gaussian and
+  Random Orthogonal Ensembles*, arXiv:2101.07464 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

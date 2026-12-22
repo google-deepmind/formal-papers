@@ -29,6 +29,11 @@ of order $4p^2$ and line sum $2p$ when $p, 2p - 1$ are prime powers with $p \equ
 4. **Concrete witnesses and sharpness**: positive instantiation at $p = 3$ ($q = 5$, order $36$,
    line sum $6$) together with negative sharpness witnesses when $p \equiv 1 \pmod 4$ or
    $|F_q| \ne 2|F_p| - 1$.
+
+## References
+
+* Minjia Shi, Yaya Li, Wei Cheng, Dean Crnković, Denis Krotov, et al., *Self-dual Hadamard bent
+  sequences*, arXiv:2203.16439 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1270,11 +1275,11 @@ section Witnesses
 
 /-- Local primality witness `Fact (Nat.Prime 3)` used to synthesize `Field (ZMod 3)` in the
 witness section. -/
-local instance instFactPrimeThree : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
+private local instance instFactPrimeThree : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
 
 /-- Local primality witness `Fact (Nat.Prime 5)` used to synthesize `Field (ZMod 5)` in the
 witness section. -/
-local instance instFactPrimeFive : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
+local instance instFactPrimeFiveCrnkovicRegular : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
 
 /-- Positive witness at $p = 3$, $q = 5$: `crnkovicHadamard (ZMod 3) (ZMod 5)` is a regular
 Hadamard matrix of order $36$ with line sum $6$. -/

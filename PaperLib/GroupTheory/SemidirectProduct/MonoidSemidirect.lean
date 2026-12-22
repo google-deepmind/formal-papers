@@ -85,6 +85,11 @@ $\mathcal{J}$-relations on $L^\vee \rtimes_\varphi G$:
   `Monoid.SemidirectProduct.greenR_supMonoid_iff`,
   `Monoid.SemidirectProduct.greenJLE_supMonoid_iff`,
   `Monoid.SemidirectProduct.greenJ_supMonoid_iff`.
+
+## References
+
+* Célia Borlido, *On semidirect products of quantale enriched monoids*, arXiv:2405.06844 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -358,9 +363,10 @@ end IsMonoidAction
 def isMonoidActionEquivMonoidEndHom {Y X : Type*} [Monoid Y] [Monoid X] :
     { α : Y → X → X // IsMonoidAction α } ≃ (Y →* Monoid.End X) where
   toFun α :=
-    { toFun := fun y ↦ { toFun := α.1 y, map_one' := α.2.act_one y, map_mul' := α.2.act_mul y }
-      map_one' := by ext x; exact α.2.one_act x
-      map_mul' := fun y₁ y₂ ↦ by ext x; exact α.2.mul_act y₁ y₂ x }
+    { toFun := fun y ↦ { toFun := α.val y, map_one' := α.property.act_one y, map_mul' :=
+        α.property.act_mul y }
+      map_one' := by ext x; exact α.property.one_act x
+      map_mul' := fun y₁ y₂ ↦ by ext x; exact α.property.mul_act y₁ y₂ x }
   invFun φ := ⟨fun y x ↦ φ y x, ⟨fun x ↦ by change (φ 1) x = x; rw [map_one]; rfl,
     fun y₁ y₂ x ↦ by change (φ (y₁ * y₂)) x = (φ y₁) ((φ y₂) x); rw [map_mul]; rfl,
     fun y ↦ map_one (φ y), fun y x₁ x₂ ↦ map_mul (φ y) x₁ x₂⟩⟩
@@ -370,12 +376,12 @@ def isMonoidActionEquivMonoidEndHom {Y X : Type*} [Monoid Y] [Monoid X] :
 /-- Forward evaluation of `Monoid.isMonoidActionEquivMonoidEndHom`. -/
 @[simp, grind =] lemma isMonoidActionEquivMonoidEndHom_apply {Y X : Type*} [Monoid Y] [Monoid X]
     (α : { α : Y → X → X // IsMonoidAction α }) (y : Y) (x : X) :
-    isMonoidActionEquivMonoidEndHom α y x = α.1 y x := rfl
+    isMonoidActionEquivMonoidEndHom α y x = α.val y x := rfl
 
 /-- Inverse evaluation of `Monoid.isMonoidActionEquivMonoidEndHom`. -/
 @[simp, grind =] lemma isMonoidActionEquivMonoidEndHom_symm_apply {Y X : Type*} [Monoid Y]
     [Monoid X] (φ : Y →* Monoid.End X) (y : Y) (x : X) :
-    (isMonoidActionEquivMonoidEndHom.symm φ).1 y x = φ y x := rfl
+    (isMonoidActionEquivMonoidEndHom.symm φ).val y x = φ y x := rfl
 
 /-- Raw twisted multiplication `(x₁, y₁) * (x₂, y₂) = (x₁ * α y₁ x₂, y₁ * y₂)` on `X × Y`. -/
 def twistMul {Y X : Type*} [Mul X] [Mul Y] (α : Y → X → X) (p q : X × Y) : X × Y :=
@@ -905,30 +911,30 @@ def restrictAction {N : Submonoid (P ⋊ₘ[φ] G)}
     (hG : MonoidHom.mrange (inr : G →* P ⋊ₘ[φ] G) ≤ N) :
     G →* Monoid.End (leftSubmonoid N) where
   toFun g :=
-    { toFun := fun p ↦ ⟨φ g p.1, smul_mem_leftSubmonoid hG g p.2⟩
+    { toFun := fun p ↦ ⟨φ g p.val, smul_mem_leftSubmonoid hG g p.property⟩
       map_one' := Subtype.ext (map_one (φ g))
-      map_mul' := fun p₁ p₂ ↦ Subtype.ext (map_mul (φ g) p₁.1 p₂.1) }
-  map_one' := MonoidHom.ext fun p ↦ Subtype.ext (by change φ 1 p.1 = p.1; rw [map_one]; rfl)
+      map_mul' := fun p₁ p₂ ↦ Subtype.ext (map_mul (φ g) p₁.val p₂.val) }
+  map_one' := MonoidHom.ext fun p ↦ Subtype.ext (by change φ 1 p.val = p.val; rw [map_one]; rfl)
   map_mul' g₁ g₂ := MonoidHom.ext fun p ↦ Subtype.ext
-    (by change φ (g₁ * g₂) p.1 = φ g₁ (φ g₂ p.1); rw [map_mul]; rfl)
+    (by change φ (g₁ * g₂) p.val = φ g₁ (φ g₂ p.val); rw [map_mul]; rfl)
 
 /-- Definitional unfolding of `Monoid.SemidirectProduct.restrictAction`. -/
 lemma restrictAction_def {N : Submonoid (P ⋊ₘ[φ] G)}
     (hG : MonoidHom.mrange (inr : G →* P ⋊ₘ[φ] G) ≤ N) (g : G) (p : leftSubmonoid N) :
-    restrictAction hG g p = ⟨φ g p.1, smul_mem_leftSubmonoid hG g p.2⟩ := rfl
+    restrictAction hG g p = ⟨φ g p.val, smul_mem_leftSubmonoid hG g p.property⟩ := rfl
 
 /-- Underlying $P$-value of `Monoid.SemidirectProduct.restrictAction`. -/
 @[simp, grind =] theorem coe_restrictAction_apply {N : Submonoid (P ⋊ₘ[φ] G)}
     (hG : MonoidHom.mrange (inr : G →* P ⋊ₘ[φ] G) ≤ N) (g : G) (p : leftSubmonoid N) :
-    ((restrictAction hG g p : leftSubmonoid N) : P) = φ g p.1 := rfl
+    ((restrictAction hG g p : leftSubmonoid N) : P) = φ g p.val := rfl
 
 /-- Monoid isomorphism $(P^N) \rtimes_{\varphi|_{P^N}} G \simeq^* N$ for any submonoid
 $N \le P \rtimes_\varphi G$ containing $\mathrm{im}(\iota_2)$. -/
 def submonoidSemidirectEquiv {N : Submonoid (P ⋊ₘ[φ] G)}
     (hG : MonoidHom.mrange (inr : G →* P ⋊ₘ[φ] G) ≤ N) :
     (leftSubmonoid N) ⋊ₘ[restrictAction hG] G ≃* N where
-  toFun x := ⟨⟨x.left.1, x.right⟩, (mem_iff_left_mem hG).mpr x.left.2⟩
-  invFun y := ⟨⟨y.1.left, (mem_iff_left_mem hG).mp y.2⟩, y.1.right⟩
+  toFun x := ⟨⟨x.left.val, x.right⟩, (mem_iff_left_mem hG).mpr x.left.property⟩
+  invFun y := ⟨⟨y.val.left, (mem_iff_left_mem hG).mp y.property⟩, y.val.right⟩
   left_inv _ := by ext <;> rfl
   right_inv _ := by ext <;> rfl
   map_mul' _ _ := by ext <;> rfl
@@ -938,20 +944,20 @@ lemma submonoidSemidirectEquiv_def {N : Submonoid (P ⋊ₘ[φ] G)}
     (hG : MonoidHom.mrange (inr : G →* P ⋊ₘ[φ] G) ≤ N)
     (x : (leftSubmonoid N) ⋊ₘ[restrictAction hG] G) :
     submonoidSemidirectEquiv hG x =
-      ⟨⟨x.left.1, x.right⟩, (mem_iff_left_mem hG).mpr x.left.2⟩ := rfl
+      ⟨⟨x.left.val, x.right⟩, (mem_iff_left_mem hG).mpr x.left.property⟩ := rfl
 
 /-- Forward evaluation of `Monoid.SemidirectProduct.submonoidSemidirectEquiv`. -/
 @[simp, grind =] theorem submonoidSemidirectEquiv_apply {N : Submonoid (P ⋊ₘ[φ] G)}
     (hG : MonoidHom.mrange (inr : G →* P ⋊ₘ[φ] G) ≤ N)
     (x : (leftSubmonoid N) ⋊ₘ[restrictAction hG] G) :
     submonoidSemidirectEquiv hG x =
-      ⟨⟨x.left.1, x.right⟩, (mem_iff_left_mem hG).mpr x.left.2⟩ := rfl
+      ⟨⟨x.left.val, x.right⟩, (mem_iff_left_mem hG).mpr x.left.property⟩ := rfl
 
 /-- Inverse evaluation of `Monoid.SemidirectProduct.submonoidSemidirectEquiv`. -/
 @[simp, grind =] theorem submonoidSemidirectEquiv_symm_apply {N : Submonoid (P ⋊ₘ[φ] G)}
     (hG : MonoidHom.mrange (inr : G →* P ⋊ₘ[φ] G) ≤ N) (y : N) :
     (submonoidSemidirectEquiv hG).symm y =
-      ⟨⟨y.1.left, (mem_iff_left_mem hG).mp y.2⟩, y.1.right⟩ := rfl
+      ⟨⟨y.val.left, (mem_iff_left_mem hG).mp y.property⟩, y.val.right⟩ := rfl
 
 /-- Every element $x = (p, g) \in P \rtimes_\varphi G$ is $\mathcal{R}$-related to
 $\iota_1(p) = (p, 1)$. -/
@@ -1037,10 +1043,10 @@ instance instInverseMonoid [Semigroup.IsIdempotentMonoid P] : InverseMonoid (P �
 def submonoidInverseMonoid [Semigroup.IsIdempotentMonoid P] {N : Submonoid (P ⋊ₘ[φ] G)}
     (hG : MonoidHom.mrange (inr : G →* P ⋊ₘ[φ] G) ≤ N) : InverseMonoid N where
   toMonoid := inferInstance
-  star x := ⟨star x.1, star_mem_of_mrange_inr_le hG x.2⟩
-  star_involutive x := Subtype.ext (star_star x.1)
-  star_mul x y := Subtype.ext (star_mul x.1 y.1)
-  mul_star_mul_self x := Subtype.ext (InverseSemigroup.mul_star_mul_self x.1)
+  star x := ⟨star x.val, star_mem_of_mrange_inr_le hG x.property⟩
+  star_involutive x := Subtype.ext (star_star x.val)
+  star_mul x y := Subtype.ext (star_mul x.val y.val)
+  mul_star_mul_self x := Subtype.ext (InverseSemigroup.mul_star_mul_self x.val)
   comm_of_idempotent {_ _} he hf :=
     Subtype.ext (InverseSemigroup.comm_of_idempotent
       (congrArg Subtype.val he) (congrArg Subtype.val hf))

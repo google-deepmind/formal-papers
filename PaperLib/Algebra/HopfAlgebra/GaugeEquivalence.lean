@@ -48,6 +48,11 @@ Kashina–Montgomery–Ng and Ng–Schauenburg under standard Lean axioms:
 ## Formalization notes
 
 None.
+
+## References
+
+* Zhihua Wang, Gongxiang Liu, Libin Li, *Invariants from the Sweedler power maps on integrals*,
+  arXiv:2201.10710 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -344,10 +349,11 @@ private noncomputable def endOpConjPreimageAlgEquiv [FiniteDimensional k A']
         E.functor.map (E.functor.preimage (φ.inv ≫ x₁.unop.asHom ≫ φ.hom) +
           E.functor.preimage (φ.inv ≫ x₂.unop.asHom ≫ φ.hom))
       simp [Preadditive.comp_add, Preadditive.add_comp]
-  commutes' c := MulOpposite.unop_injective <| CategoryTheory.End.ext <|
+  map_smul' c x := MulOpposite.unop_injective <| CategoryTheory.End.ext <|
     E.functor.map_injective <| by
-      change E.functor.map (E.functor.preimage (φ.inv ≫ (c • 𝟙 _) ≫ φ.hom)) =
-        E.functor.map (c • 𝟙 _); simp [Linear.comp_smul, Linear.smul_comp]
+      change E.functor.map (E.functor.preimage (φ.inv ≫ (c • x.unop.asHom) ≫ φ.hom)) =
+        E.functor.map (c • E.functor.preimage (φ.inv ≫ x.unop.asHom ≫ φ.hom))
+      simp [Linear.comp_smul, Linear.smul_comp]
 
 private noncomputable def sigmaAlgEquivOfIso [FiniteDimensional k A']
     (E : FDModCat k A ≌ FDModCat k A') [E.functor.Linear k]
@@ -529,7 +535,7 @@ private lemma congr_ulift_tensorPairAction_regular (t : A ⊗[k] A)
       (f := e₂.toLinearMap ∘ₗ TauCeti.BialgebraModule.tensorPairAction k (FDModCat.regular k A)
         (FDModCat.regular k A) (a ⊗ₜ[k] b))
       (g := LinearMap.mulLeft k (a ⊗ₜ[k] b) ∘ₗ e₂.toLinearMap) (fun _ _ ↦ by
-        simp only [e₂, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [e₂, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           TauCeti.BialgebraModule.tensorPairAction_tmul, TensorProduct.congr_tmul,
           LinearMap.mulLeft_apply, Algebra.TensorProduct.tmul_mul_tmul]; rfl) z
 
@@ -623,7 +629,7 @@ private lemma exists_twist_of_coreMonoidal_comapAlgEquiv (σ₀ : A' ≃ₐ[k] A
             one₂ := by
           rw [TensorProduct.map_tmul]; change v ⊗ₜ[k] w = ((1 : A) • v) ⊗ₜ[k] ((1 : A) • w)
           rw [one_smul, one_smul]
-        rw [LinearEquiv.coe_coe, hvw, hτ_nat]
+        rw [LinearEquiv.coe_toLinearMap, hvw, hτ_nat]
         simpa only [hvw] using regular_map_ulift_tmul V W v w (τ R₀ R₀ one₂)) z
   have hτ_symm_eq : ∀ (V W : FDModCat k A) (z : ↑V ⊗[k] ↑W),
       (τ V W).symm z = TauCeti.BialgebraModule.tensorPairAction k V W J_inv z := fun V W z ↦
@@ -641,7 +647,7 @@ private lemma exists_twist_of_coreMonoidal_comapAlgEquiv (σ₀ : A' ≃ₐ[k] A
             (fw.hom.restrictScalars k) one₂ := by
           rw [TensorProduct.map_tmul]; change v ⊗ₜ[k] w = ((1 : A) • v) ⊗ₜ[k] ((1 : A) • w)
           rw [one_smul, one_smul]
-        rw [LinearEquiv.coe_coe, hvw, hsymm_nat]
+        rw [LinearEquiv.coe_toLinearMap, hvw, hsymm_nat]
         simpa only [hvw] using regular_map_ulift_tmul V W v w ((τ R₀ R₀).symm one₂)) z
   have hμ_val : ∀ (V W : FDModCat k A) (v : V) (w : W),
       cObj (V ⊗ W) ((M₀.μIso V W).hom.hom (FDModCat.tmul ((cObj V).symm v) ((cObj W).symm w))) =

@@ -62,6 +62,11 @@ triangle witnesses.
   `SignedGraph.not_isBalanced_balancedTriangle_boxProd_weaklyNeg`,
   `SignedGraph.not_isBalanced_weaklyNegTriangle_boxProd_balanced`,
   `SignedGraph.isClusterable_allNegTriangle_boxProd`.
+
+## References
+
+* Ebode Atangana Pie Desire, *Circular chromatic number of Cartesian product of signed graphs*,
+  arXiv:2404.06360 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -282,52 +287,54 @@ variable {α₃ : Type u₃} {β₃ : Type v₃} {α₄ : Type u₄} {β₄ : Ty
 /-- The left-factor layer homomorphism `G → G.boxProd H` at `x ∈ V(H)`. -/
 def boxProdLayerLeftHom (G : Graph α₁ β₁) (H : Graph α₂ β₂) (x : V(H)) :
     G.Hom (G.boxProd H) where
-  vertexFun u := ⟨(u.1, x.1), ⟨u.2, x.2⟩⟩
-  edgeFun e := ⟨.inl (e.1, x.1), (mem_edgeSet_boxProd_inl G H e.1 x.1).mpr ⟨e.2, x.2⟩⟩
-  map_isLink _ _ _ h := ⟨rfl, rfl, x.2, h⟩
+  vertexFun u := ⟨(u.val, x.val), ⟨u.property, x.property⟩⟩
+  edgeFun e := ⟨.inl (e.val, x.val),
+      (mem_edgeSet_boxProd_inl G H e.val x.val).mpr ⟨e.property, x.property⟩⟩
+  map_isLink _ _ _ h := ⟨rfl, rfl, x.property, h⟩
 
 /-- Vertex action of `Graph.boxProdLayerLeftHom`. -/
 @[simp]
 theorem boxProdLayerLeftHom_vertexFun (G : Graph α₁ β₁) (H : Graph α₂ β₂) (x : V(H))
-    (u : V(G)) : ((G.boxProdLayerLeftHom H x).vertexFun u : α₁ × α₂) = (u.1, x.1) := rfl
+    (u : V(G)) : ((G.boxProdLayerLeftHom H x).vertexFun u : α₁ × α₂) = (u.val, x.val) := rfl
 
 /-- Edge action of `Graph.boxProdLayerLeftHom`. -/
 @[simp]
 theorem boxProdLayerLeftHom_edgeFun (G : Graph α₁ β₁) (H : Graph α₂ β₂) (x : V(H))
     (e : E(G)) : ((G.boxProdLayerLeftHom H x).edgeFun e : (β₁ × α₂) ⊕ (α₁ × β₂)) =
-      .inl (e.1, x.1) := rfl
+      .inl (e.val, x.val) := rfl
 
 /-- The right-factor layer homomorphism `H → G.boxProd H` at `u ∈ V(G)`. -/
 def boxProdLayerRightHom (G : Graph α₁ β₁) (H : Graph α₂ β₂) (u : V(G)) :
     H.Hom (G.boxProd H) where
-  vertexFun x := ⟨(u.1, x.1), ⟨u.2, x.2⟩⟩
-  edgeFun e := ⟨.inr (u.1, e.1), (mem_edgeSet_boxProd_inr G H u.1 e.1).mpr ⟨u.2, e.2⟩⟩
-  map_isLink _ _ _ h := ⟨rfl, rfl, u.2, h⟩
+  vertexFun x := ⟨(u.val, x.val), ⟨u.property, x.property⟩⟩
+  edgeFun e := ⟨.inr (u.val, e.val),
+      (mem_edgeSet_boxProd_inr G H u.val e.val).mpr ⟨u.property, e.property⟩⟩
+  map_isLink _ _ _ h := ⟨rfl, rfl, u.property, h⟩
 
 /-- Vertex action of `Graph.boxProdLayerRightHom`. -/
 @[simp]
 theorem boxProdLayerRightHom_vertexFun (G : Graph α₁ β₁) (H : Graph α₂ β₂) (u : V(G))
-    (x : V(H)) : ((G.boxProdLayerRightHom H u).vertexFun x : α₁ × α₂) = (u.1, x.1) := rfl
+    (x : V(H)) : ((G.boxProdLayerRightHom H u).vertexFun x : α₁ × α₂) = (u.val, x.val) := rfl
 
 /-- Edge action of `Graph.boxProdLayerRightHom`. -/
 @[simp]
 theorem boxProdLayerRightHom_edgeFun (G : Graph α₁ β₁) (H : Graph α₂ β₂) (u : V(G))
     (e : E(H)) : ((G.boxProdLayerRightHom H u).edgeFun e : (β₁ × α₂) ⊕ (α₁ × β₂)) =
-      .inr (u.1, e.1) := rfl
+      .inr (u.val, e.val) := rfl
 
 /-- When `H` is loopless, `G` is isomorphic to the induced layer `(G.boxProd H)[V(G) ×ˢ {x}]`. -/
 def boxProdLayerLeftIso (G : Graph α₁ β₁) (H : Graph α₂ β₂) [H.Loopless] (x : V(H)) :
-    G.Iso ((G.boxProd H).induce (V(G) ×ˢ {x.1})) where
+    G.Iso ((G.boxProd H).induce (V(G) ×ˢ {x.val})) where
   vertexEquiv :=
-    { toFun u := ⟨(u.1, x.1), ⟨u.2, rfl⟩⟩
-      invFun p := ⟨p.1.1, p.2.1⟩
+    { toFun u := ⟨(u.val, x.val), ⟨u.property, rfl⟩⟩
+      invFun p := ⟨p.val.1, p.property.1⟩
       left_inv _ := rfl
-      right_inv p := Subtype.ext (Prod.ext rfl p.2.2.symm) }
+      right_inv p := Subtype.ext (Prod.ext rfl p.property.2.symm) }
   edgeEquiv :=
     { toFun e :=
-        ⟨.inl (e.1, x.1), by
-          obtain ⟨a, b, hab⟩ := G.exists_isLink_of_mem_edgeSet e.2
-          exact ⟨(a, x.1), (b, x.1), ⟨rfl, rfl, x.2, hab⟩,
+        ⟨.inl (e.val, x.val), by
+          obtain ⟨a, b, hab⟩ := G.exists_isLink_of_mem_edgeSet e.property
+          exact ⟨(a, x.val), (b, x.val), ⟨rfl, rfl, x.property, hab⟩,
             ⟨hab.left_mem, rfl⟩, ⟨hab.right_mem, rfl⟩⟩⟩
       invFun f :=
         match f with
@@ -338,17 +345,17 @@ def boxProdLayerLeftIso (G : Graph α₁ β₁) (H : Graph α₂ β₂) [H.Loopl
             obtain ⟨_, _, ⟨-, -, -, hpq⟩, ⟨-, hp2⟩, ⟨-, hq2⟩⟩ := hf
             rw [mem_singleton_iff] at hp2 hq2
             rw [hp2, hq2] at hpq
-            exact H.not_isLoopAt e₂ x.1 hpq)
+            exact H.not_isLoopAt e₂ x.val hpq)
       left_inv _ := rfl
       right_inv := by
         rintro ⟨⟨e₁, y⟩ | ⟨_, e₂⟩, hf⟩
         · obtain ⟨_, _, ⟨hp2, -, -, _⟩, ⟨-, hpx⟩, -⟩ := hf
-          obtain rfl : y = x.1 := hp2.symm.trans hpx
+          obtain rfl : y = x.val := hp2.symm.trans hpx
           rfl
         · obtain ⟨_, _, ⟨-, -, -, hpq⟩, ⟨-, hp2⟩, ⟨-, hq2⟩⟩ := hf
           rw [mem_singleton_iff] at hp2 hq2
           rw [hp2, hq2] at hpq
-          exact (H.not_isLoopAt e₂ x.1 hpq).elim }
+          exact (H.not_isLoopAt e₂ x.val hpq).elim }
   map_isLink_iff e u v := by
     simp [induce_isLink]
 
@@ -356,27 +363,27 @@ def boxProdLayerLeftIso (G : Graph α₁ β₁) (H : Graph α₂ β₂) [H.Loopl
 @[simp]
 theorem boxProdLayerLeftIso_vertexEquiv_apply (G : Graph α₁ β₁) (H : Graph α₂ β₂) [H.Loopless]
     (x : V(H)) (u : V(G)) :
-    ((G.boxProdLayerLeftIso H x).vertexEquiv u : α₁ × α₂) = (u.1, x.1) := rfl
+    ((G.boxProdLayerLeftIso H x).vertexEquiv u : α₁ × α₂) = (u.val, x.val) := rfl
 
 /-- Edge action of `Graph.boxProdLayerLeftIso`. -/
 @[simp]
 theorem boxProdLayerLeftIso_edgeEquiv_apply (G : Graph α₁ β₁) (H : Graph α₂ β₂) [H.Loopless]
     (x : V(H)) (e : E(G)) :
-    ((G.boxProdLayerLeftIso H x).edgeEquiv e : (β₁ × α₂) ⊕ (α₁ × β₂)) = .inl (e.1, x.1) := rfl
+    ((G.boxProdLayerLeftIso H x).edgeEquiv e : (β₁ × α₂) ⊕ (α₁ × β₂)) = .inl (e.val, x.val) := rfl
 
 /-- When `G` is loopless, `H` is isomorphic to the induced layer `(G.boxProd H)[{u} ×ˢ V(H)]`. -/
 def boxProdLayerRightIso (G : Graph α₁ β₁) (H : Graph α₂ β₂) [G.Loopless] (u : V(G)) :
-    H.Iso ((G.boxProd H).induce ({u.1} ×ˢ V(H))) where
+    H.Iso ((G.boxProd H).induce ({u.val} ×ˢ V(H))) where
   vertexEquiv :=
-    { toFun x := ⟨(u.1, x.1), ⟨rfl, x.2⟩⟩
-      invFun p := ⟨p.1.2, p.2.2⟩
+    { toFun x := ⟨(u.val, x.val), ⟨rfl, x.property⟩⟩
+      invFun p := ⟨p.val.2, p.property.2⟩
       left_inv _ := rfl
-      right_inv p := Subtype.ext (Prod.ext p.2.1.symm rfl) }
+      right_inv p := Subtype.ext (Prod.ext p.property.1.symm rfl) }
   edgeEquiv :=
     { toFun e :=
-        ⟨.inr (u.1, e.1), by
-          obtain ⟨a, b, hab⟩ := H.exists_isLink_of_mem_edgeSet e.2
-          exact ⟨(u.1, a), (u.1, b), ⟨rfl, rfl, u.2, hab⟩,
+        ⟨.inr (u.val, e.val), by
+          obtain ⟨a, b, hab⟩ := H.exists_isLink_of_mem_edgeSet e.property
+          exact ⟨(u.val, a), (u.val, b), ⟨rfl, rfl, u.property, hab⟩,
             ⟨rfl, hab.left_mem⟩, ⟨rfl, hab.right_mem⟩⟩⟩
       invFun f :=
         match f with
@@ -385,7 +392,7 @@ def boxProdLayerRightIso (G : Graph α₁ β₁) (H : Graph α₂ β₂) [G.Loop
             obtain ⟨_, _, ⟨-, -, -, hpq⟩, ⟨hp1, -⟩, ⟨hq1, -⟩⟩ := hf
             rw [mem_singleton_iff] at hp1 hq1
             rw [hp1, hq1] at hpq
-            exact G.not_isLoopAt e₁ u.1 hpq)
+            exact G.not_isLoopAt e₁ u.val hpq)
         | ⟨.inr (_, e₂), hf⟩ =>
           ⟨e₂, by obtain ⟨_, _, ⟨-, -, -, hpq⟩, -, -⟩ := hf; exact hpq.edge_mem⟩
       left_inv _ := rfl
@@ -394,9 +401,9 @@ def boxProdLayerRightIso (G : Graph α₁ β₁) (H : Graph α₂ β₂) [G.Loop
         · obtain ⟨_, _, ⟨-, -, -, hpq⟩, ⟨hp1, -⟩, ⟨hq1, -⟩⟩ := hf
           rw [mem_singleton_iff] at hp1 hq1
           rw [hp1, hq1] at hpq
-          exact (G.not_isLoopAt e₁ u.1 hpq).elim
+          exact (G.not_isLoopAt e₁ u.val hpq).elim
         · obtain ⟨_, _, ⟨hp1, -, -, _⟩, ⟨hpu, -⟩, -⟩ := hf
-          obtain rfl : w = u.1 := hp1.symm.trans hpu
+          obtain rfl : w = u.val := hp1.symm.trans hpu
           rfl }
   map_isLink_iff e x y := by
     simp [induce_isLink]
@@ -405,20 +412,20 @@ def boxProdLayerRightIso (G : Graph α₁ β₁) (H : Graph α₂ β₂) [G.Loop
 @[simp]
 theorem boxProdLayerRightIso_vertexEquiv_apply (G : Graph α₁ β₁) (H : Graph α₂ β₂) [G.Loopless]
     (u : V(G)) (x : V(H)) :
-    ((G.boxProdLayerRightIso H u).vertexEquiv x : α₁ × α₂) = (u.1, x.1) := rfl
+    ((G.boxProdLayerRightIso H u).vertexEquiv x : α₁ × α₂) = (u.val, x.val) := rfl
 
 /-- Edge action of `Graph.boxProdLayerRightIso`. -/
 @[simp]
 theorem boxProdLayerRightIso_edgeEquiv_apply (G : Graph α₁ β₁) (H : Graph α₂ β₂) [G.Loopless]
     (u : V(G)) (e : E(H)) :
-    ((G.boxProdLayerRightIso H u).edgeEquiv e : (β₁ × α₂) ⊕ (α₁ × β₂)) = .inr (u.1, e.1) := rfl
+    ((G.boxProdLayerRightIso H u).edgeEquiv e : (β₁ × α₂) ⊕ (α₁ × β₂)) = .inr (u.val, e.val) := rfl
 
 /-- Coordinate-swap commutativity isomorphism `(G.boxProd H).Iso (H.boxProd G)`. -/
 def boxProdCommIso (G : Graph α₁ β₁) (H : Graph α₂ β₂) :
     (G.boxProd H).Iso (H.boxProd G) where
   vertexEquiv :=
-    { toFun p := ⟨(p.1.2, p.1.1), ⟨p.2.2, p.2.1⟩⟩
-      invFun p := ⟨(p.1.2, p.1.1), ⟨p.2.2, p.2.1⟩⟩
+    { toFun p := ⟨(p.val.2, p.val.1), ⟨p.property.2, p.property.1⟩⟩
+      invFun p := ⟨(p.val.2, p.val.1), ⟨p.property.2, p.property.1⟩⟩
       left_inv _ := rfl
       right_inv _ := rfl }
   edgeEquiv :=
@@ -450,7 +457,7 @@ def boxProdCommIso (G : Graph α₁ β₁) (H : Graph α₂ β₂) :
 /-- Vertex action of `Graph.boxProdCommIso`. -/
 theorem boxProdCommIso_vertexEquiv_apply (G : Graph α₁ β₁) (H : Graph α₂ β₂)
     (p : V(G.boxProd H)) :
-    ((G.boxProdCommIso H).vertexEquiv p : α₂ × α₁) = (p.1.2, p.1.1) := rfl
+    ((G.boxProdCommIso H).vertexEquiv p : α₂ × α₁) = (p.val.2, p.val.1) := rfl
 
 /-- Left-edge action of `Graph.boxProdCommIso`. -/
 @[simp]
@@ -471,30 +478,31 @@ multigraph homomorphisms. -/
 def Hom.boxProd {G₁ : Graph α₁ β₁} {G₂ : Graph α₂ β₂} {H₁ : Graph α₃ β₃} {H₂ : Graph α₄ β₄}
     (φ : G₁.Hom G₂) (ψ : H₁.Hom H₂) : (G₁.boxProd H₁).Hom (G₂.boxProd H₂) where
   vertexFun p :=
-    ⟨((φ.vertexFun ⟨p.1.1, p.2.1⟩).1, (ψ.vertexFun ⟨p.1.2, p.2.2⟩).1),
-      ⟨(φ.vertexFun ⟨p.1.1, p.2.1⟩).2, (ψ.vertexFun ⟨p.1.2, p.2.2⟩).2⟩⟩
+    ⟨((φ.vertexFun ⟨p.val.1, p.property.1⟩).val, (ψ.vertexFun ⟨p.val.2, p.property.2⟩).val),
+      ⟨(φ.vertexFun ⟨p.val.1, p.property.1⟩).property,
+          (ψ.vertexFun ⟨p.val.2, p.property.2⟩).property⟩⟩
   edgeFun f :=
     match f with
     | ⟨.inl (e₁, x), hf⟩ =>
       have hf' := (mem_edgeSet_boxProd_inl G₁ H₁ e₁ x).mp hf
-      ⟨.inl ((φ.edgeFun ⟨e₁, hf'.1⟩).1, (ψ.vertexFun ⟨x, hf'.2⟩).1),
+      ⟨.inl ((φ.edgeFun ⟨e₁, hf'.1⟩).val, (ψ.vertexFun ⟨x, hf'.2⟩).val),
         (mem_edgeSet_boxProd_inl G₂ H₂ _ _).mpr
-          ⟨(φ.edgeFun ⟨e₁, hf'.1⟩).2, (ψ.vertexFun ⟨x, hf'.2⟩).2⟩⟩
+          ⟨(φ.edgeFun ⟨e₁, hf'.1⟩).property, (ψ.vertexFun ⟨x, hf'.2⟩).property⟩⟩
     | ⟨.inr (u, e₂), hf⟩ =>
       have hf' := (mem_edgeSet_boxProd_inr G₁ H₁ u e₂).mp hf
-      ⟨.inr ((φ.vertexFun ⟨u, hf'.1⟩).1, (ψ.edgeFun ⟨e₂, hf'.2⟩).1),
+      ⟨.inr ((φ.vertexFun ⟨u, hf'.1⟩).val, (ψ.edgeFun ⟨e₂, hf'.2⟩).val),
         (mem_edgeSet_boxProd_inr G₂ H₂ _ _).mpr
-          ⟨(φ.vertexFun ⟨u, hf'.1⟩).2, (ψ.edgeFun ⟨e₂, hf'.2⟩).2⟩⟩
+          ⟨(φ.vertexFun ⟨u, hf'.1⟩).property, (ψ.edgeFun ⟨e₂, hf'.2⟩).property⟩⟩
   map_isLink := by
     rintro (⟨e₁, x⟩ | ⟨u, e₂⟩) p q h
     · rcases h with ⟨hp2, hq2, hx, hpq⟩
-      refine ⟨?_, ?_, (ψ.vertexFun ⟨x, hx⟩).2, φ.map_isLink hpq⟩
-      · exact congrArg (fun z : V(H₁) ↦ (ψ.vertexFun z).1) (Subtype.ext hp2)
-      · exact congrArg (fun z : V(H₁) ↦ (ψ.vertexFun z).1) (Subtype.ext hq2)
+      refine ⟨?_, ?_, (ψ.vertexFun ⟨x, hx⟩).property, φ.map_isLink hpq⟩
+      · exact congrArg (fun z : V(H₁) ↦ (ψ.vertexFun z).val) (Subtype.ext hp2)
+      · exact congrArg (fun z : V(H₁) ↦ (ψ.vertexFun z).val) (Subtype.ext hq2)
     · rcases h with ⟨hp1, hq1, hu, hpq⟩
-      refine ⟨?_, ?_, (φ.vertexFun ⟨u, hu⟩).2, ψ.map_isLink hpq⟩
-      · exact congrArg (fun z : V(G₁) ↦ (φ.vertexFun z).1) (Subtype.ext hp1)
-      · exact congrArg (fun z : V(G₁) ↦ (φ.vertexFun z).1) (Subtype.ext hq1)
+      refine ⟨?_, ?_, (φ.vertexFun ⟨u, hu⟩).property, ψ.map_isLink hpq⟩
+      · exact congrArg (fun z : V(G₁) ↦ (φ.vertexFun z).val) (Subtype.ext hp1)
+      · exact congrArg (fun z : V(G₁) ↦ (φ.vertexFun z).val) (Subtype.ext hq1)
 
 /-- Vertex action of `Graph.Hom.boxProd`. -/
 @[simp]
@@ -502,7 +510,7 @@ theorem Hom.boxProd_vertexFun {G₁ : Graph α₁ β₁} {G₂ : Graph α₂ β�
     {H₁ : Graph α₃ β₃} {H₂ : Graph α₄ β₄} (φ : G₁.Hom G₂) (ψ : H₁.Hom H₂)
     (p : V(G₁.boxProd H₁)) :
     ((φ.boxProd ψ).vertexFun p : α₂ × α₄) =
-      ((φ.vertexFun ⟨p.1.1, p.2.1⟩).1, (ψ.vertexFun ⟨p.1.2, p.2.2⟩).1) := rfl
+      ((φ.vertexFun ⟨p.val.1, p.property.1⟩).val, (ψ.vertexFun ⟨p.val.2, p.property.2⟩).val) := rfl
 
 /-- Left-edge action of `Graph.Hom.boxProd`. -/
 @[simp]
@@ -510,8 +518,8 @@ theorem Hom.boxProd_edgeFun_inl {G₁ : Graph α₁ β₁} {G₂ : Graph α₂ �
     {H₁ : Graph α₃ β₃} {H₂ : Graph α₄ β₄} (φ : G₁.Hom G₂) (ψ : H₁.Hom H₂)
     {e₁ : β₁} {x : α₃} (he : Sum.inl (e₁, x) ∈ E(G₁.boxProd H₁)) :
     ((φ.boxProd ψ).edgeFun ⟨.inl (e₁, x), he⟩ : (β₂ × α₄) ⊕ (α₂ × β₄)) =
-      .inl ((φ.edgeFun ⟨e₁, ((mem_edgeSet_boxProd_inl G₁ H₁ e₁ x).mp he).1⟩).1,
-        (ψ.vertexFun ⟨x, ((mem_edgeSet_boxProd_inl G₁ H₁ e₁ x).mp he).2⟩).1) := rfl
+      .inl ((φ.edgeFun ⟨e₁, ((mem_edgeSet_boxProd_inl G₁ H₁ e₁ x).mp he).1⟩).val,
+        (ψ.vertexFun ⟨x, ((mem_edgeSet_boxProd_inl G₁ H₁ e₁ x).mp he).2⟩).val) := rfl
 
 /-- Right-edge action of `Graph.Hom.boxProd`. -/
 @[simp]
@@ -519,8 +527,8 @@ theorem Hom.boxProd_edgeFun_inr {G₁ : Graph α₁ β₁} {G₂ : Graph α₂ �
     {H₁ : Graph α₃ β₃} {H₂ : Graph α₄ β₄} (φ : G₁.Hom G₂) (ψ : H₁.Hom H₂)
     {u : α₁} {e₂ : β₃} (he : Sum.inr (u, e₂) ∈ E(G₁.boxProd H₁)) :
     ((φ.boxProd ψ).edgeFun ⟨.inr (u, e₂), he⟩ : (β₂ × α₄) ⊕ (α₂ × β₄)) =
-      .inr ((φ.vertexFun ⟨u, ((mem_edgeSet_boxProd_inr G₁ H₁ u e₂).mp he).1⟩).1,
-        (ψ.edgeFun ⟨e₂, ((mem_edgeSet_boxProd_inr G₁ H₁ u e₂).mp he).2⟩).1) := rfl
+      .inr ((φ.vertexFun ⟨u, ((mem_edgeSet_boxProd_inr G₁ H₁ u e₂).mp he).1⟩).val,
+        (ψ.edgeFun ⟨e₂, ((mem_edgeSet_boxProd_inr G₁ H₁ u e₂).mp he).2⟩).val) := rfl
 
 /-- Functorial Cartesian product `Φ.boxProd Ψ : (G₁.boxProd H₁).Iso (G₂.boxProd H₂)` of two
 multigraph isomorphisms. -/
@@ -528,46 +536,49 @@ def Iso.boxProd {G₁ : Graph α₁ β₁} {G₂ : Graph α₂ β₂} {H₁ : Gr
     (Φ : G₁.Iso G₂) (Ψ : H₁.Iso H₂) : (G₁.boxProd H₁).Iso (G₂.boxProd H₂) where
   vertexEquiv :=
     { toFun p :=
-        ⟨((Φ.vertexEquiv ⟨p.1.1, p.2.1⟩).1, (Ψ.vertexEquiv ⟨p.1.2, p.2.2⟩).1),
-          ⟨(Φ.vertexEquiv ⟨p.1.1, p.2.1⟩).2, (Ψ.vertexEquiv ⟨p.1.2, p.2.2⟩).2⟩⟩
+        ⟨((Φ.vertexEquiv ⟨p.val.1, p.property.1⟩).val, (Ψ.vertexEquiv ⟨p.val.2, p.property.2⟩).val),
+          ⟨(Φ.vertexEquiv ⟨p.val.1, p.property.1⟩).property,
+              (Ψ.vertexEquiv ⟨p.val.2, p.property.2⟩).property⟩⟩
       invFun p :=
-        ⟨((Φ.vertexEquiv.symm ⟨p.1.1, p.2.1⟩).1, (Ψ.vertexEquiv.symm ⟨p.1.2, p.2.2⟩).1),
-          ⟨(Φ.vertexEquiv.symm ⟨p.1.1, p.2.1⟩).2, (Ψ.vertexEquiv.symm ⟨p.1.2, p.2.2⟩).2⟩⟩
+        ⟨((Φ.vertexEquiv.symm ⟨p.val.1, p.property.1⟩).val,
+            (Ψ.vertexEquiv.symm ⟨p.val.2, p.property.2⟩).val),
+          ⟨(Φ.vertexEquiv.symm ⟨p.val.1, p.property.1⟩).property,
+              (Ψ.vertexEquiv.symm ⟨p.val.2, p.property.2⟩).property⟩⟩
       left_inv p := by
         apply Subtype.ext
         exact Prod.ext
-          (congrArg Subtype.val (Φ.vertexEquiv.symm_apply_apply ⟨p.1.1, p.2.1⟩))
-          (congrArg Subtype.val (Ψ.vertexEquiv.symm_apply_apply ⟨p.1.2, p.2.2⟩))
+          (congrArg Subtype.val (Φ.vertexEquiv.symm_apply_apply ⟨p.val.1, p.property.1⟩))
+          (congrArg Subtype.val (Ψ.vertexEquiv.symm_apply_apply ⟨p.val.2, p.property.2⟩))
       right_inv p := by
         apply Subtype.ext
         exact Prod.ext
-          (congrArg Subtype.val (Φ.vertexEquiv.apply_symm_apply ⟨p.1.1, p.2.1⟩))
-          (congrArg Subtype.val (Ψ.vertexEquiv.apply_symm_apply ⟨p.1.2, p.2.2⟩)) }
+          (congrArg Subtype.val (Φ.vertexEquiv.apply_symm_apply ⟨p.val.1, p.property.1⟩))
+          (congrArg Subtype.val (Ψ.vertexEquiv.apply_symm_apply ⟨p.val.2, p.property.2⟩)) }
   edgeEquiv :=
     { toFun f :=
         match f with
         | ⟨.inl (e₁, x), hf⟩ =>
           have hf' := (mem_edgeSet_boxProd_inl G₁ H₁ e₁ x).mp hf
-          ⟨.inl ((Φ.edgeEquiv ⟨e₁, hf'.1⟩).1, (Ψ.vertexEquiv ⟨x, hf'.2⟩).1),
+          ⟨.inl ((Φ.edgeEquiv ⟨e₁, hf'.1⟩).val, (Ψ.vertexEquiv ⟨x, hf'.2⟩).val),
             (mem_edgeSet_boxProd_inl G₂ H₂ _ _).mpr
-              ⟨(Φ.edgeEquiv ⟨e₁, hf'.1⟩).2, (Ψ.vertexEquiv ⟨x, hf'.2⟩).2⟩⟩
+              ⟨(Φ.edgeEquiv ⟨e₁, hf'.1⟩).property, (Ψ.vertexEquiv ⟨x, hf'.2⟩).property⟩⟩
         | ⟨.inr (u, e₂), hf⟩ =>
           have hf' := (mem_edgeSet_boxProd_inr G₁ H₁ u e₂).mp hf
-          ⟨.inr ((Φ.vertexEquiv ⟨u, hf'.1⟩).1, (Ψ.edgeEquiv ⟨e₂, hf'.2⟩).1),
+          ⟨.inr ((Φ.vertexEquiv ⟨u, hf'.1⟩).val, (Ψ.edgeEquiv ⟨e₂, hf'.2⟩).val),
             (mem_edgeSet_boxProd_inr G₂ H₂ _ _).mpr
-              ⟨(Φ.vertexEquiv ⟨u, hf'.1⟩).2, (Ψ.edgeEquiv ⟨e₂, hf'.2⟩).2⟩⟩
+              ⟨(Φ.vertexEquiv ⟨u, hf'.1⟩).property, (Ψ.edgeEquiv ⟨e₂, hf'.2⟩).property⟩⟩
       invFun f :=
         match f with
         | ⟨.inl (e₂, x), hf⟩ =>
           have hf' := (mem_edgeSet_boxProd_inl G₂ H₂ e₂ x).mp hf
-          ⟨.inl ((Φ.edgeEquiv.symm ⟨e₂, hf'.1⟩).1, (Ψ.vertexEquiv.symm ⟨x, hf'.2⟩).1),
+          ⟨.inl ((Φ.edgeEquiv.symm ⟨e₂, hf'.1⟩).val, (Ψ.vertexEquiv.symm ⟨x, hf'.2⟩).val),
             (mem_edgeSet_boxProd_inl G₁ H₁ _ _).mpr
-              ⟨(Φ.edgeEquiv.symm ⟨e₂, hf'.1⟩).2, (Ψ.vertexEquiv.symm ⟨x, hf'.2⟩).2⟩⟩
+              ⟨(Φ.edgeEquiv.symm ⟨e₂, hf'.1⟩).property, (Ψ.vertexEquiv.symm ⟨x, hf'.2⟩).property⟩⟩
         | ⟨.inr (u, e₄), hf⟩ =>
           have hf' := (mem_edgeSet_boxProd_inr G₂ H₂ u e₄).mp hf
-          ⟨.inr ((Φ.vertexEquiv.symm ⟨u, hf'.1⟩).1, (Ψ.edgeEquiv.symm ⟨e₄, hf'.2⟩).1),
+          ⟨.inr ((Φ.vertexEquiv.symm ⟨u, hf'.1⟩).val, (Ψ.edgeEquiv.symm ⟨e₄, hf'.2⟩).val),
             (mem_edgeSet_boxProd_inr G₁ H₁ _ _).mpr
-              ⟨(Φ.vertexEquiv.symm ⟨u, hf'.1⟩).2, (Ψ.edgeEquiv.symm ⟨e₄, hf'.2⟩).2⟩⟩
+              ⟨(Φ.vertexEquiv.symm ⟨u, hf'.1⟩).property, (Ψ.edgeEquiv.symm ⟨e₄, hf'.2⟩).property⟩⟩
       left_inv := by
         rintro ⟨⟨e₁, x⟩ | ⟨u, e₂⟩, hf⟩
         · apply Subtype.ext
@@ -593,36 +604,37 @@ def Iso.boxProd {G₁ : Graph α₁ β₁} {G₂ : Graph α₂ β₂} {H₁ : Gr
     · have hf' := (mem_edgeSet_boxProd_inl G₁ H₁ e₁ x).mp hf
       simp only [Equiv.coe_fn_mk, boxProd_isLink_inl]
       refine ⟨fun ⟨hp2, hq2, _, hpq⟩ ↦ ?_, fun ⟨hp2, hq2, _, hpq⟩ ↦ ?_⟩
-      · have hp2' : p.1.2 = x :=
+      · have hp2' : p.val.2 = x :=
           congrArg Subtype.val (Ψ.vertexEquiv.injective (Subtype.ext hp2))
-        have hq2' : q.1.2 = x :=
+        have hq2' : q.val.2 = x :=
           congrArg Subtype.val (Ψ.vertexEquiv.injective (Subtype.ext hq2))
         exact ⟨hp2', hq2', hf'.2,
-          (Φ.map_isLink_iff ⟨e₁, hf'.1⟩ ⟨p.1.1, p.2.1⟩ ⟨q.1.1, q.2.1⟩).mp hpq⟩
-      · refine ⟨congrArg (fun z : V(H₁) ↦ (Ψ.vertexEquiv z).1) (Subtype.ext hp2),
-          congrArg (fun z : V(H₁) ↦ (Ψ.vertexEquiv z).1) (Subtype.ext hq2),
-          (Ψ.vertexEquiv ⟨x, hf'.2⟩).2, ?_⟩
-        exact (Φ.map_isLink_iff ⟨e₁, hf'.1⟩ ⟨p.1.1, p.2.1⟩ ⟨q.1.1, q.2.1⟩).mpr hpq
+          (Φ.map_isLink_iff ⟨e₁, hf'.1⟩ ⟨p.val.1, p.property.1⟩ ⟨q.val.1, q.property.1⟩).mp hpq⟩
+      · refine ⟨congrArg (fun z : V(H₁) ↦ (Ψ.vertexEquiv z).val) (Subtype.ext hp2),
+          congrArg (fun z : V(H₁) ↦ (Ψ.vertexEquiv z).val) (Subtype.ext hq2),
+          (Ψ.vertexEquiv ⟨x, hf'.2⟩).property, ?_⟩
+        exact (Φ.map_isLink_iff ⟨e₁, hf'.1⟩ ⟨p.val.1, p.property.1⟩ ⟨q.val.1, q.property.1⟩).mpr hpq
     · have hf' := (mem_edgeSet_boxProd_inr G₁ H₁ u e₂).mp hf
       simp only [Equiv.coe_fn_mk, boxProd_isLink_inr]
       refine ⟨fun ⟨hp1, hq1, _, hpq⟩ ↦ ?_, fun ⟨hp1, hq1, _, hpq⟩ ↦ ?_⟩
-      · have hp1' : p.1.1 = u :=
+      · have hp1' : p.val.1 = u :=
           congrArg Subtype.val (Φ.vertexEquiv.injective (Subtype.ext hp1))
-        have hq1' : q.1.1 = u :=
+        have hq1' : q.val.1 = u :=
           congrArg Subtype.val (Φ.vertexEquiv.injective (Subtype.ext hq1))
         exact ⟨hp1', hq1', hf'.1,
-          (Ψ.map_isLink_iff ⟨e₂, hf'.2⟩ ⟨p.1.2, p.2.2⟩ ⟨q.1.2, q.2.2⟩).mp hpq⟩
-      · refine ⟨congrArg (fun z : V(G₁) ↦ (Φ.vertexEquiv z).1) (Subtype.ext hp1),
-          congrArg (fun z : V(G₁) ↦ (Φ.vertexEquiv z).1) (Subtype.ext hq1),
-          (Φ.vertexEquiv ⟨u, hf'.1⟩).2, ?_⟩
-        exact (Ψ.map_isLink_iff ⟨e₂, hf'.2⟩ ⟨p.1.2, p.2.2⟩ ⟨q.1.2, q.2.2⟩).mpr hpq
+          (Ψ.map_isLink_iff ⟨e₂, hf'.2⟩ ⟨p.val.2, p.property.2⟩ ⟨q.val.2, q.property.2⟩).mp hpq⟩
+      · refine ⟨congrArg (fun z : V(G₁) ↦ (Φ.vertexEquiv z).val) (Subtype.ext hp1),
+          congrArg (fun z : V(G₁) ↦ (Φ.vertexEquiv z).val) (Subtype.ext hq1),
+          (Φ.vertexEquiv ⟨u, hf'.1⟩).property, ?_⟩
+        exact (Ψ.map_isLink_iff ⟨e₂, hf'.2⟩ ⟨p.val.2, p.property.2⟩ ⟨q.val.2, q.property.2⟩).mpr hpq
 
 /-- Vertex action of `Graph.Iso.boxProd`. -/
 theorem Iso.boxProd_vertexEquiv_apply {G₁ : Graph α₁ β₁} {G₂ : Graph α₂ β₂}
     {H₁ : Graph α₃ β₃} {H₂ : Graph α₄ β₄} (Φ : G₁.Iso G₂) (Ψ : H₁.Iso H₂)
     (p : V(G₁.boxProd H₁)) :
     ((Φ.boxProd Ψ).vertexEquiv p : α₂ × α₄) =
-      ((Φ.vertexEquiv ⟨p.1.1, p.2.1⟩).1, (Ψ.vertexEquiv ⟨p.1.2, p.2.2⟩).1) := rfl
+      ((Φ.vertexEquiv ⟨p.val.1, p.property.1⟩).val,
+          (Ψ.vertexEquiv ⟨p.val.2, p.property.2⟩).val) := rfl
 
 /-- Left-edge action of `Graph.Iso.boxProd`. -/
 @[simp]
@@ -630,8 +642,8 @@ theorem Iso.boxProd_edgeEquiv_apply_inl {G₁ : Graph α₁ β₁} {G₂ : Graph
     {H₁ : Graph α₃ β₃} {H₂ : Graph α₄ β₄} (Φ : G₁.Iso G₂) (Ψ : H₁.Iso H₂)
     {e₁ : β₁} {x : α₃} (he : Sum.inl (e₁, x) ∈ E(G₁.boxProd H₁)) :
     ((Φ.boxProd Ψ).edgeEquiv ⟨.inl (e₁, x), he⟩ : (β₂ × α₄) ⊕ (α₂ × β₄)) =
-      .inl ((Φ.edgeEquiv ⟨e₁, ((mem_edgeSet_boxProd_inl G₁ H₁ e₁ x).mp he).1⟩).1,
-        (Ψ.vertexEquiv ⟨x, ((mem_edgeSet_boxProd_inl G₁ H₁ e₁ x).mp he).2⟩).1) := rfl
+      .inl ((Φ.edgeEquiv ⟨e₁, ((mem_edgeSet_boxProd_inl G₁ H₁ e₁ x).mp he).1⟩).val,
+        (Ψ.vertexEquiv ⟨x, ((mem_edgeSet_boxProd_inl G₁ H₁ e₁ x).mp he).2⟩).val) := rfl
 
 /-- Right-edge action of `Graph.Iso.boxProd`. -/
 @[simp]
@@ -639,8 +651,8 @@ theorem Iso.boxProd_edgeEquiv_apply_inr {G₁ : Graph α₁ β₁} {G₂ : Graph
     {H₁ : Graph α₃ β₃} {H₂ : Graph α₄ β₄} (Φ : G₁.Iso G₂) (Ψ : H₁.Iso H₂)
     {u : α₁} {e₂ : β₃} (he : Sum.inr (u, e₂) ∈ E(G₁.boxProd H₁)) :
     ((Φ.boxProd Ψ).edgeEquiv ⟨.inr (u, e₂), he⟩ : (β₂ × α₄) ⊕ (α₂ × β₄)) =
-      .inr ((Φ.vertexEquiv ⟨u, ((mem_edgeSet_boxProd_inr G₁ H₁ u e₂).mp he).1⟩).1,
-        (Ψ.edgeEquiv ⟨e₂, ((mem_edgeSet_boxProd_inr G₁ H₁ u e₂).mp he).2⟩).1) := rfl
+      .inr ((Φ.vertexEquiv ⟨u, ((mem_edgeSet_boxProd_inr G₁ H₁ u e₂).mp he).1⟩).val,
+        (Ψ.edgeEquiv ⟨e₂, ((mem_edgeSet_boxProd_inr G₁ H₁ u e₂).mp he).2⟩).val) := rfl
 
 end LayersAndFunctoriality
 
@@ -677,8 +689,8 @@ noncomputable def ofSimpleGraphBoxProdIso (G : SimpleGraph α₁) (H : SimpleGra
           exact SimpleGraph.boxProd_adj_right.mpr he₂⟩
   have hlink : ∀ (f : E((Graph.ofSimpleGraph G).boxProd (Graph.ofSimpleGraph H)))
       (p q : V((Graph.ofSimpleGraph G).boxProd (Graph.ofSimpleGraph H))),
-      (Graph.ofSimpleGraph (G □ H)).IsLink (toFun f).1 p.1 q.1 ↔
-        ((Graph.ofSimpleGraph G).boxProd (Graph.ofSimpleGraph H)).IsLink f.1 p.1 q.1 := by
+      (Graph.ofSimpleGraph (G □ H)).IsLink (toFun f).val p.val q.val ↔
+        ((Graph.ofSimpleGraph G).boxProd (Graph.ofSimpleGraph H)).IsLink f.val p.val q.val := by
     rintro ⟨⟨e₁, x⟩ | ⟨u, e₂⟩, hf⟩ p q
     · have he₁ : e₁ ∈ G.edgeSet := ((mem_edgeSet_boxProd_inl _ _ e₁ x).mp hf).1
       induction e₁ using Sym2.ind with
@@ -721,11 +733,12 @@ noncomputable def ofSimpleGraphBoxProdIso (G : SimpleGraph α₁) (H : SimpleGra
       boxProd_simple _ _
     refine ⟨fun f₁ f₂ hfeq ↦ ?_, fun e ↦ ?_⟩
     · obtain ⟨p, q, hpq⟩ :=
-        ((Graph.ofSimpleGraph G).boxProd (Graph.ofSimpleGraph H)).exists_isLink_of_mem_edgeSet f₁.2
-      have h1 : (Graph.ofSimpleGraph (G □ H)).IsLink (toFun f₁).1 p q :=
+        ((Graph.ofSimpleGraph G).boxProd
+            (Graph.ofSimpleGraph H)).exists_isLink_of_mem_edgeSet f₁.property
+      have h1 : (Graph.ofSimpleGraph (G □ H)).IsLink (toFun f₁).val p q :=
         (hlink f₁ ⟨p, hpq.left_mem⟩ ⟨q, hpq.right_mem⟩).mpr hpq
       rw [hfeq] at h1
-      have h2 : ((Graph.ofSimpleGraph G).boxProd (Graph.ofSimpleGraph H)).IsLink f₂.1 p q :=
+      have h2 : ((Graph.ofSimpleGraph G).boxProd (Graph.ofSimpleGraph H)).IsLink f₂.val p q :=
         (hlink f₂ ⟨p, hpq.left_mem⟩ ⟨q, hpq.right_mem⟩).mp h1
       exact Subtype.ext (hpq.eq h2)
     · rcases e with ⟨e, he⟩
@@ -740,8 +753,8 @@ noncomputable def ofSimpleGraphBoxProdIso (G : SimpleGraph α₁) (H : SimpleGra
           dsimp only [toFun, Sym2.map]
           exact congrArg (fun z ↦ s(p, (z, q.2))) h1
   { vertexEquiv :=
-      { toFun p := ⟨p.1, Set.mem_univ _⟩
-        invFun p := ⟨p.1, ⟨Set.mem_univ _, Set.mem_univ _⟩⟩
+      { toFun p := ⟨p.val, Set.mem_univ _⟩
+        invFun p := ⟨p.val, ⟨Set.mem_univ _, Set.mem_univ _⟩⟩
         left_inv _ := rfl
         right_inv _ := rfl }
     edgeEquiv := Equiv.ofBijective toFun hbij
@@ -882,7 +895,7 @@ def boxProdLayerRightHom (Sg₁ : SignedGraph α₁ β₁) (Sg₂ : SignedGraph 
 `(Sg₁.boxProd Sg₂).induce (V(Sg₁.graph) ×ˢ {x})`. -/
 def boxProdLayerLeftIso (Sg₁ : SignedGraph α₁ β₁) (Sg₂ : SignedGraph α₂ β₂)
     [Sg₂.graph.Loopless] (x : V(Sg₂.graph)) :
-    Sg₁.Iso ((Sg₁.boxProd Sg₂).induce (V(Sg₁.graph) ×ˢ {x.1})) where
+    Sg₁.Iso ((Sg₁.boxProd Sg₂).induce (V(Sg₁.graph) ×ˢ {x.val})) where
   toGraphIso := Sg₁.graph.boxProdLayerLeftIso Sg₂.graph x
   map_sign _ := rfl
 
@@ -890,7 +903,7 @@ def boxProdLayerLeftIso (Sg₁ : SignedGraph α₁ β₁) (Sg₂ : SignedGraph �
 `(Sg₁.boxProd Sg₂).induce ({u} ×ˢ V(Sg₂.graph))`. -/
 def boxProdLayerRightIso (Sg₁ : SignedGraph α₁ β₁) (Sg₂ : SignedGraph α₂ β₂)
     [Sg₁.graph.Loopless] (u : V(Sg₁.graph)) :
-    Sg₂.Iso ((Sg₁.boxProd Sg₂).induce ({u.1} ×ˢ V(Sg₂.graph))) where
+    Sg₂.Iso ((Sg₁.boxProd Sg₂).induce ({u.val} ×ˢ V(Sg₂.graph))) where
   toGraphIso := Sg₁.graph.boxProdLayerRightIso Sg₂.graph u
   map_sign _ := rfl
 
@@ -1002,8 +1015,8 @@ theorem digonGraphBoxProdIso_comp_homDigonGraph_map_sign
     (e : E((Sg₁.boxProd Sg₂).graph)) :
     (digonGraph (Sg₁.graph.boxProd Sg₂.graph)).sign
       (((digonGraphBoxProdIso Sg₁.graph Sg₂.graph).toHom.comp
-        (Sg₁.homDigonGraph.boxProd Sg₂.homDigonGraph)).toGraphHom.edgeFun e).1 =
-      (Sg₁.boxProd Sg₂).sign e.1 :=
+        (Sg₁.homDigonGraph.boxProd Sg₂.homDigonGraph)).toGraphHom.edgeFun e).val =
+      (Sg₁.boxProd Sg₂).sign e.val :=
   ((digonGraphBoxProdIso Sg₁.graph Sg₂.graph).toHom.comp
     (Sg₁.homDigonGraph.boxProd Sg₂.homDigonGraph)).map_sign e
 

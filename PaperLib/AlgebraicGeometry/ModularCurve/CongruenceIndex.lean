@@ -4,6 +4,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Manifold
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Map
 public import TauCeti.Analysis.Complex.RiemannSurface.Degree
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Degree
@@ -207,10 +208,6 @@ end Nat
 
 namespace CongruenceSubgroup
 
-/-- The principal congruence subgroup $\Gamma(N)$ is normal in $\mathrm{SL}_2(\mathbb{Z})$. -/
-instance instNormalGamma (N : ℕ) : (Gamma N).Normal :=
-  Gamma_normal N
-
 /-- The congruence subgroup $\Gamma_1(N)$ is normal as a subgroup of $\Gamma_0(N)$. -/
 instance instNormalGamma1SubgroupOfGamma0 (N : ℕ) :
     ((Gamma1 N).subgroupOf (Gamma0 N)).Normal :=
@@ -230,7 +227,7 @@ instance instNormalGammaSubgroupOfGamma0 (N : ℕ) :
 $0 \in \mathbb{N}$). -/
 @[simp]
 theorem Gamma1_zero_index : (Gamma1 0).index = 0 := by
-  have h0 := Subgroup.relIndex_mul_index (Gamma1_in_Gamma0 0)
+  have h0 := Subgroup.relIndex_mul_index (Gamma1_le_Gamma0 0)
   simpa [Gamma0_zero_index] using h0.symm
 
 /-- At level $1$, $\Gamma_1(1)$ is the full modular group $\mathrm{SL}_2(\mathbb{Z})$. -/
@@ -314,11 +311,11 @@ $\tau_N : \Gamma_1(N) \to \mathrm{Multiplicative}(\mathbb{Z} / N\mathbb{Z})$ sen
 $\gamma \in \Gamma_1(N)$ to $\gamma_{0, 1} \bmod N$. Because $\gamma_{0, 0} \equiv \gamma_{1, 1}
 \equiv 1 \pmod{N}$ on $\Gamma_1(N)$, matrix multiplication adds upper-right entries modulo $N$. -/
 def gamma1UpperRightHom (N : ℕ) : ↥(Gamma1 N) →* Multiplicative (ZMod N) where
-  toFun γ := Multiplicative.ofAdd ((γ.1 0 1 : ℤ) : ZMod N)
+  toFun γ := Multiplicative.ofAdd ((γ.val 0 1 : ℤ) : ZMod N)
   map_one' := by simp
   map_mul' γ δ := by
-    obtain ⟨hγ00, -, -⟩ := (Gamma1_mem N γ.1).mp γ.2
-    obtain ⟨-, hδ11, -⟩ := (Gamma1_mem N δ.1).mp δ.2
+    obtain ⟨hγ00, -, -⟩ := (Gamma1_mem N γ.val).mp γ.property
+    obtain ⟨-, hδ11, -⟩ := (Gamma1_mem N δ.val).mp δ.property
     rw [← ofAdd_add]
     congr 1
     simp only [Subgroup.coe_mul, coe_mul, Matrix.mul_apply, Fin.sum_univ_two,
@@ -327,14 +324,14 @@ def gamma1UpperRightHom (N : ℕ) : ↥(Gamma1 N) →* Multiplicative (ZMod N) w
 
 /-- Unfolded evaluation of `CongruenceSubgroup.gamma1UpperRightHom`. -/
 theorem gamma1UpperRightHom_def (N : ℕ) (γ : ↥(Gamma1 N)) :
-    gamma1UpperRightHom N γ = Multiplicative.ofAdd ((γ.1 0 1 : ℤ) : ZMod N) := by
+    gamma1UpperRightHom N γ = Multiplicative.ofAdd ((γ.val 0 1 : ℤ) : ZMod N) := by
   rfl
 
 /-- Viewing `gamma1UpperRightHom N γ` additively gives the upper-right entry $\gamma_{0, 1}
 \bmod N$. -/
 @[simp, grind =]
 theorem toAdd_gamma1UpperRightHom_apply (N : ℕ) (γ : ↥(Gamma1 N)) :
-    Multiplicative.toAdd (gamma1UpperRightHom N γ) = ((γ.1 0 1 : ℤ) : ZMod N) := by
+    Multiplicative.toAdd (gamma1UpperRightHom N γ) = ((γ.val 0 1 : ℤ) : ZMod N) := by
   rfl
 
 /-- Evaluating `gamma1UpperRightHom N` on a translation power $T^b$ gives `ofAdd (b : ZMod N)`. -/
@@ -412,7 +409,7 @@ $N \varphi(N)$. -/
 theorem Gamma_relIndex_Gamma0 (N : ℕ) [NeZero N] :
     (Gamma N).relIndex (Gamma0 N) = N * Nat.totient N := by
   rw [← Subgroup.relIndex_mul_relIndex (Gamma N) (Gamma1 N) (Gamma0 N)
-    (Gamma_le_Gamma1 N) (Gamma1_in_Gamma0 N), Gamma_relIndex_Gamma1, Gamma1_relIndex_Gamma0]
+    (Gamma_le_Gamma1 N) (Gamma1_le_Gamma0 N), Gamma_relIndex_Gamma1, Gamma1_relIndex_Gamma0]
 
 /-- Closed index formula $[\mathrm{SL}_2(\mathbb{Z}) : \Gamma_1(N)] = \varphi(N)\psi(N)$, valid at
 every natural number $N$ (at $N = 0$ both sides vanish). -/
@@ -421,7 +418,7 @@ theorem Gamma1_index_congruence_index (N : ℕ) :
   rcases eq_or_ne N 0 with rfl | hN
   · simp
   · have : NeZero N := ⟨hN⟩
-    rw [← Subgroup.relIndex_mul_index (Gamma1_in_Gamma0 N), Gamma1_relIndex_Gamma0,
+    rw [← Subgroup.relIndex_mul_index (Gamma1_le_Gamma0 N), Gamma1_relIndex_Gamma0,
       ← Nat.dedekindPsi_def]
 
 /-- Closed index formula $[\mathrm{SL}_2(\mathbb{Z}) : \Gamma(N)] = N \varphi(N)\psi(N)$, valid at
@@ -486,13 +483,6 @@ theorem Gamma_index_mul_of_coprime {a b : ℕ} (hab : a.Coprime b) :
     Nat.dedekindPsi_mul_of_coprime hab]
   ring
 
-/-- At any prime $p$, $[\mathrm{SL}_2(\mathbb{Z}) : \Gamma_1(p)] = p^2 - 1$. -/
-theorem Gamma1_prime_index {p : ℕ} (hp : p.Prime) :
-    (Gamma1 p).index = p ^ 2 - 1 := by
-  rw [Gamma1_index_congruence_index, Nat.totient_prime hp, Nat.dedekindPsi_prime hp, mul_comm,
-    ← Nat.sq_sub_sq,
-    one_pow]
-
 /-- At any prime power $p^k$ ($p$ prime, $0 < k$),
 $[\mathrm{SL}_2(\mathbb{Z}) : \Gamma_1(p^k)] = p^{2k - 2}(p^2 - 1)$. -/
 theorem Gamma1_prime_power_index {p k : ℕ} (hp : p.Prime) (hk : 0 < k) :
@@ -508,7 +498,7 @@ theorem Gamma1_prime_power_index {p k : ℕ} (hp : p.Prime) (hk : 0 < k) :
 theorem Gamma_prime_index {p : ℕ} (hp : p.Prime) :
     (Gamma p).index = p * (p ^ 2 - 1) := by
   rw [← Subgroup.relIndex_mul_index (Gamma_le_Gamma1 p), Gamma_relIndex_Gamma1,
-    Gamma1_prime_index hp]
+    Gamma1_prime_index p hp, mul_comm (p - 1), ← Nat.sq_sub_sq, one_pow]
 
 /-- At any prime power $p^k$ ($p$ prime, $0 < k$),
 $[\mathrm{SL}_2(\mathbb{Z}) : \Gamma(p^k)] = p^{3k - 2}(p^2 - 1)$. -/
@@ -562,7 +552,7 @@ at $N = 0$ and unmodified by $-I \in \Gamma_1(N)$ at $N \in \{1, 2\}$). -/
 theorem Gamma1_withCenter_index_of_le_two {N : ℕ} (hN : N ≤ 2) :
     (Gamma1 N).withCenter.index = Nat.totient N * N.dedekindPsi := by
   interval_cases N
-  · have h0 := Subgroup.relIndex_mul_index (withCenter_le_Gamma0 (Gamma1_in_Gamma0 0))
+  · have h0 := Subgroup.relIndex_mul_index (withCenter_le_Gamma0 (Gamma1_le_Gamma0 0))
     simpa [Gamma0_zero_index] using h0.symm
   · rw [Subgroup.withCenter_eq_self_iff.mpr (center_le_Gamma1_iff.mpr (one_dvd 2)),
     Gamma1_index_congruence_index]
@@ -682,12 +672,12 @@ $X_1(N) \to X_0(N)$ has analytic degree $1$. -/
 theorem degree_compactifiedQuotientMap_Gamma1_to_Gamma0_of_le_two
     {N : ℕ} [NeZero N] (hN : N ≤ 2) :
     degree (Subgroup.compactifiedQuotientMap
-      (Subgroup.map_mono (Gamma1_in_Gamma0 N) :
+      (Subgroup.map_mono (Gamma1_le_Gamma0 N) :
         (Gamma1 N).map sl2zToPSL2R ≤ (Gamma0 N).map sl2zToPSL2R)) = 1 := by
   have hpos : 0 < N.dedekindPsi := Nat.dedekindPsi_pos (NeZero.pos N)
   refine Nat.eq_of_mul_eq_mul_right hpos ?_
   rw [← Gamma0_withCenter_index N,
-    Subgroup.degree_compactifiedQuotientMap_mul_withCenter_index (Gamma1_in_Gamma0 N),
+    Subgroup.degree_compactifiedQuotientMap_mul_withCenter_index (Gamma1_le_Gamma0 N),
     Gamma1_withCenter_index_of_le_two hN, Gamma0_withCenter_index N,
     totient_eq_one_of_pos_of_le_two (NeZero.pos N) hN]
 
@@ -696,12 +686,12 @@ $\varphi(N)$. -/
 theorem two_mul_degree_compactifiedQuotientMap_Gamma1_to_Gamma0
     {N : ℕ} [NeZero N] (hN : 3 ≤ N) :
     2 * degree (Subgroup.compactifiedQuotientMap
-      (Subgroup.map_mono (Gamma1_in_Gamma0 N) :
+      (Subgroup.map_mono (Gamma1_le_Gamma0 N) :
         (Gamma1 N).map sl2zToPSL2R ≤ (Gamma0 N).map sl2zToPSL2R)) = Nat.totient N := by
   have hpos : 0 < N.dedekindPsi := Nat.dedekindPsi_pos (NeZero.pos N)
   refine Nat.eq_of_mul_eq_mul_right hpos ?_
   rw [mul_assoc, ← Gamma0_withCenter_index N,
-    Subgroup.degree_compactifiedQuotientMap_mul_withCenter_index (Gamma1_in_Gamma0 N),
+    Subgroup.degree_compactifiedQuotientMap_mul_withCenter_index (Gamma1_le_Gamma0 N),
     two_mul_Gamma1_withCenter_index hN, Gamma0_withCenter_index N]
 
 /-- For $N \ge 3$, the holomorphic covering $X_1(N) \to X_0(N)$ has analytic degree
@@ -709,7 +699,7 @@ $\varphi(N) / 2$. -/
 theorem degree_compactifiedQuotientMap_Gamma1_to_Gamma0_of_three_le
     {N : ℕ} [NeZero N] (hN : 3 ≤ N) :
     degree (Subgroup.compactifiedQuotientMap
-      (Subgroup.map_mono (Gamma1_in_Gamma0 N) :
+      (Subgroup.map_mono (Gamma1_le_Gamma0 N) :
         (Gamma1 N).map sl2zToPSL2R ≤ (Gamma0 N).map sl2zToPSL2R)) = Nat.totient N / 2 :=
   Nat.eq_div_of_mul_eq_right two_ne_zero
     (two_mul_degree_compactifiedQuotientMap_Gamma1_to_Gamma0 hN)
@@ -718,7 +708,7 @@ theorem degree_compactifiedQuotientMap_Gamma1_to_Gamma0_of_three_le
 $1$ for $N \le 2$ and $\varphi(N) / 2$ for $N \ge 3$. -/
 theorem degree_compactifiedQuotientMap_Gamma1_to_Gamma0 (N : ℕ) [NeZero N] :
     degree (Subgroup.compactifiedQuotientMap
-      (Subgroup.map_mono (Gamma1_in_Gamma0 N) :
+      (Subgroup.map_mono (Gamma1_le_Gamma0 N) :
         (Gamma1 N).map sl2zToPSL2R ≤ (Gamma0 N).map sl2zToPSL2R)) =
       if N ≤ 2 then 1 else Nat.totient N / 2 := by
   split_ifs with hN
@@ -912,7 +902,7 @@ theorem neg_one_mem_Gamma_two_and_notMem_Gamma_three :
 /-- Concrete covering-degree evaluation $\deg(X_1(5) \to X_0(5)) = 2$. -/
 theorem degree_compactifiedQuotientMap_Gamma1_to_Gamma0_five :
     degree (Subgroup.compactifiedQuotientMap
-      (Subgroup.map_mono (Gamma1_in_Gamma0 5) :
+      (Subgroup.map_mono (Gamma1_le_Gamma0 5) :
         (Gamma1 5).map sl2zToPSL2R ≤ (Gamma0 5).map sl2zToPSL2R)) = 2 := by
   rw [degree_compactifiedQuotientMap_Gamma1_to_Gamma0_of_three_le (by decide),
     Nat.totient_prime (by decide)]

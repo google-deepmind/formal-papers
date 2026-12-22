@@ -5,7 +5,9 @@ public import PaperLib.Analysis.SeveralComplexVariables.Reinhardt
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # Cartan's Uniqueness and Linearity Theorems, Rigidity, and Poincaré's Theorem
@@ -651,28 +653,22 @@ variable {E E₁ E₂ : Type*}
   [NormedAddCommGroup E₁] [NormedSpace ℂ E₁]
   [NormedAddCommGroup E₂] [NormedSpace ℂ E₂]
 
-private lemma norm_le_of_mapsTo_ball (T : E₁ →L[ℂ] E₂)
-    (hmaps : MapsTo T (ball (0 : E₁) 1) (ball (0 : E₂) 1)) (x : E₁) : ‖T x‖ ≤ ‖x‖ := by
-  refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
-  let t : ℝ := ‖x‖ + ε / 2
-  have ht_pos : 0 < t := add_pos_of_nonneg_of_pos (norm_nonneg x) (half_pos hε)
-  have hxt : ((t : ℂ)⁻¹ • x) ∈ ball (0 : E₁) 1 := by
-    rw [mem_ball_zero_iff, norm_smul, norm_inv, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_pos ht_pos, inv_mul_lt_iff₀ ht_pos, mul_one]
-    dsimp only [t]; linarith
-  have hTxt : T ((t : ℂ)⁻¹ • x) ∈ ball (0 : E₂) 1 := hmaps hxt
-  rw [mem_ball_zero_iff, map_smul, norm_smul, norm_inv, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_pos ht_pos, inv_mul_lt_iff₀ ht_pos, mul_one] at hTxt
-  dsimp only [t] at hTxt; linarith
-
 /-- Continuous `ℂ`-linear equivalences mapping `ball 0 1` bijectively onto `ball 0 1` preserve
 norms everywhere. -/
 theorem norm_eq_of_bijOn_ball (L : E₁ ≃L[ℂ] E₂)
     (hbij : BijOn L (ball (0 : E₁) 1) (ball (0 : E₂) 1)) (v : E₁) : ‖L v‖ = ‖v‖ := by
-  refine le_antisymm (norm_le_of_mapsTo_ball L.toContinuousLinearMap hbij.mapsTo v) ?_
-  have hsymm_maps : MapsTo L.symm (ball (0 : E₂) 1) (ball (0 : E₁) 1) := fun w hw ↦ by
-    obtain ⟨u, hu, rfl⟩ := hbij.surjOn hw; simpa only [L.symm_apply_apply] using hu
-  have h2 := norm_le_of_mapsTo_ball L.symm.toContinuousLinearMap hsymm_maps (L v)
+  have h1 : ‖L v‖ ≤ ‖v‖ :=
+    (L.toContinuousLinearMap.le_of_opNorm_le
+      (L.toContinuousLinearMap.opNorm_le_one_of_mapsTo_ball zero_lt_one hbij.mapsTo) v).trans_eq
+      (one_mul _)
+  refine le_antisymm h1 ?_
+  have hsymm_maps : MapsTo L.symm.toContinuousLinearMap (ball (0 : E₂) 1) (ball (0 : E₁) 1) :=
+    fun w hw ↦ by
+      obtain ⟨u, hu, rfl⟩ := hbij.surjOn hw
+      simpa only [ContinuousLinearEquiv.coe_coe, L.symm_apply_apply] using hu
+  have h2 := (L.symm.toContinuousLinearMap.le_of_opNorm_le
+    (L.symm.toContinuousLinearMap.opNorm_le_one_of_mapsTo_ball zero_lt_one hsymm_maps)
+    (L v)).trans_eq (one_mul _)
   simpa only [ContinuousLinearEquiv.coe_coe, L.symm_apply_apply] using h2
 
 /-- **Jet Rigidity of Partial Biholomorphisms** on complex Banach spaces: if `e₁, e₂` are partial

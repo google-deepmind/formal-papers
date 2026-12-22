@@ -11,7 +11,9 @@ import Mathlib.Analysis.Calculus.Deriv.Linear
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.Calculus.Bilinear
-import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 
 /-!
 # The Frobenius Euclidean Space of Real Symmetric Endomorphisms
@@ -36,7 +38,7 @@ finite-dimensional real Euclidean space in which:
   and annihilating operators supported in the kernel of a target symmetric endomorphism;
 * the Frobenius inner product of two positive semidefinite operators is nonnegative (Fejér's trace
   theorem);
-* along any differentiable curve $M : \mathbb{R} \to (A \to_L A)$ of positive operators, the
+* along any differentiable curve $M: \mathbb{R} \to (A \to_L A)$ of positive operators, the
   compression of the derivative $M'(t)$ to $\ker M(t)$ vanishes identically.
 
 ## Main declarations
@@ -70,23 +72,23 @@ finite-dimensional real Euclidean space in which:
 
 ## Source correspondence
 
-* `\label{sec:symfrob-overview}`: module scope (cf. R. Bhatia, *Matrix Analysis*, Springer, 1997;
+* module scope (cf. R. Bhatia, *Matrix Analysis*, Springer, 1997;
   R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge Univ. Press, 2013).
-* `\label{def:symfrob-space}`: `InnerProductSpace.SymmetricFrobenius`,
+* `InnerProductSpace.SymmetricFrobenius`,
   `InnerProductSpace.SymmetricFrobenius.isSelfAdjoint_toCLM`,
   `InnerProductSpace.SymmetricFrobenius.ofIsSelfAdjoint`,
   `InnerProductSpace.SymmetricFrobenius.toCLMLinear`,
   `InnerProductSpace.SymmetricFrobenius.id`,
   `InnerProductSpace.SymmetricFrobenius.IsPositive`.
-* `\label{thm:symfrob-euclidean}`: `InnerProductSpace.SymmetricFrobenius.inner_def`,
+* `InnerProductSpace.SymmetricFrobenius.inner_def`,
   `InnerProductSpace.SymmetricFrobenius.inner_eq_sum_orthonormalBasis`,
   `InnerProductSpace.SymmetricFrobenius.norm_sq_eq_sum_orthonormalBasis`.
-* `\label{def:symfrob-operators}`: `InnerProductSpace.SymmetricFrobenius.toCLMCLM`,
+* `InnerProductSpace.SymmetricFrobenius.toCLMCLM`,
   `InnerProductSpace.SymmetricFrobenius.symmPartCLM`,
   `InnerProductSpace.SymmetricFrobenius.rankOneSelf`,
   `InnerProductSpace.SymmetricFrobenius.traceCLM`,
   `InnerProductSpace.SymmetricFrobenius.conjCLM`.
-* `\label{prop:symfrob-rankone-trace}`:
+*
   `InnerProductSpace.SymmetricFrobenius.symmPartCLM_of_isSelfAdjoint`,
   `InnerProductSpace.SymmetricFrobenius.isPositive_rankOneSelf`,
   `InnerProductSpace.SymmetricFrobenius.contDiff_rankOneSelf`,
@@ -95,7 +97,7 @@ finite-dimensional real Euclidean space in which:
   `InnerProductSpace.SymmetricFrobenius.norm_rankOneSelf`,
   `InnerProductSpace.SymmetricFrobenius.traceCLM_apply`,
   `InnerProductSpace.SymmetricFrobenius.traceCLM_rankOneSelf`.
-* `\label{thm:symfrob-congruence-fejer}`:
+*
   `InnerProductSpace.SymmetricFrobenius.adjoint_conjCLM`,
   `InnerProductSpace.SymmetricFrobenius.conjCLM_comp`,
   `InnerProductSpace.SymmetricFrobenius.conjCLM_adjoint_rankOneSelf`,
@@ -104,13 +106,19 @@ finite-dimensional real Euclidean space in which:
   `Submodule.adjoint_orthogonalProjection_eq_subtypeL`,
   `InnerProductSpace.SymmetricFrobenius.traceCLM_conjCLM_orthogonalProjection`,
   `InnerProductSpace.SymmetricFrobenius.inner_conjCLM_orthogonalProjection_eq_zero_of_le_ker`.
-* `\label{thm:symfrob-loewner-kernel-deriv}`:
+*
   `ContinuousLinearMap.inner_deriv_eq_zero_of_isPositive_of_mem_ker`,
   `ContinuousLinearMap.orthogonalProjection_comp_deriv_comp_subtypeL_eq_zero`.
-* `\label{prop:symfrob-fin-two-benchmarks}`:
+*
   `ContinuousLinearMap.exists_indefinite_curve_kernel_compression_deriv_ne_zero_finTwo`,
   `InnerProductSpace.SymmetricFrobenius.inner_rankOneSelf_finTwo_benchmark`,
   `InnerProductSpace.SymmetricFrobenius.exists_inner_neg_of_not_isPositive_finTwo`.
+
+## References
+
+* Raphaël Berthier, *The Multiple Timescales of Gradient Descent on the Edge of Stability: A
+  Perturbative Derivation of the Central Flow*, arXiv:2609.01034 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -705,7 +713,7 @@ theorem inner_conjCLM_orthogonalProjection_eq_zero_of_le_ker {T : SymmetricFrobe
     U.adjoint_orthogonalProjectionOnto]
   have hzero : conjCLM U.subtypeL T = 0 := by
     ext u
-    have hu : T.toCLM u = 0 := hU u.2
+    have hu : T.toCLM u = 0 := hU u.property
     simp [hu]
   rw [hzero, inner_zero_right]
 
@@ -776,7 +784,7 @@ theorem orthogonalProjection_comp_deriv_comp_subtypeL_eq_zero {A : Type u} [Norm
   rw [zero_apply, inner_zero_left, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, K.inner_orthogonalProjectionOnto_eq_of_mem_right,
     Submodule.subtypeL_apply]
-  exact inner_deriv_eq_zero_of_isPositive_of_mem_ker hpos hderiv u.2 v.2
+  exact inner_deriv_eq_zero_of_isPositive_of_mem_ker hpos hderiv u.property v.property
 
 end LoewnerKernelDeriv
 

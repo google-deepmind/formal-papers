@@ -39,6 +39,11 @@ English–Gordon–Graber–Methuku–Sullivan (2019), and non-vacuity witnesses
   `bergeFamilySaturationConjecture_iff_forall_finite`,
   `BergeFamilySaturationConjecture.single_isBigO`.
 - **Non-vacuity witnesses**: `exists_nontrivial_bergeFamily_witnesses`.
+
+## References
+
+* Tianying Xie, *A linear upper bound for Berge saturation numbers*, arXiv:2610.11409 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,7 +139,7 @@ lemma ContainsBergeFamily.mono_edges {H H' : UniformHypergraph k V} {F : ∀ i, 
 
 /-- Berge family containment is preserved under pushing `H` forward along a vertex embedding. -/
 lemma ContainsBergeFamily.mapEmb {H : UniformHypergraph k V} {F : ∀ i, SimpleGraph (W i)}
-    (h : H.ContainsBergeFamily F) (f : V ↪ V') : (H.mapEmb f).ContainsBergeFamily F :=
+    (h : H.ContainsBergeFamily F) (f : V ↪ V') : (H.map f).ContainsBergeFamily F :=
   let ⟨i, hi⟩ := h; ⟨i, hi.mapEmb f⟩
 
 /-- `ContainsBergeFamily` is invariant under family index reindexing, member graph isomorphisms,

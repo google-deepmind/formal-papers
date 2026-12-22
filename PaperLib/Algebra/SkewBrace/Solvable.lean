@@ -55,6 +55,11 @@ characterization, closure properties, and minimal ideals:
   `SkewLeftBrace.IsSimple.prime_natCard_of_isSolvable`,
   `SkewLeftBrace.exists_nontrivial_isSolvable_not_isCentrallyNilpotent`: minimal ideals of soluble
   skew braces, finite simple soluble skew braces, and nontrivial separation witness.
+
+## References
+
+* Marco Damele, Vicent Pérez Calabuig, *On a Cauchy theorem for finite skew braces*,
+  arXiv:2602.22080 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -183,7 +188,7 @@ variable (A) in
 /-- Logical characterization of `SkewLeftBrace.IsSolvable`. -/
 @[simp, grind =]
 theorem isSolvable_iff : IsSolvable A ↔ ∃ n : ℕ, derivedSeries A n = ⊥ :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_derivedSeries_eq_bot, fun h ↦ ⟨h⟩⟩
 
 private lemma isAbelian_of_surjective (hA : IsAbelian A) (f : SkewLeftBraceHom A B)
     (hf : Function.Surjective f) : IsAbelian B := by
@@ -214,7 +219,8 @@ theorem isAbelian_factorQuotient_iff_idealCommutator_le {J K : Ideal A} (hJK : J
     addCommSubgroup_le_iff]
   constructor
   · intro h
-    have hrel : ∀ (x y : K), star x.1 y.1 ∈ J ∧ x.1 + y.1 - x.1 - y.1 ∈ J := fun x y ↦ by
+    have hrel : ∀ (x y : K), star x.val y.val ∈ J ∧ x.val + y.val - x.val - y.val ∈ J :=
+        fun x y ↦ by
       have hsoc := mem_socle_iff_star_eq_zero.mp (h (Ideal.mem_top (q x)))
       have hs : q (star x y) = 0 := by rw [q.map_star]; exact hsoc.1 (q y)
       have hc : q (x + y - x - y) = 0 := by
@@ -230,13 +236,13 @@ theorem isAbelian_factorQuotient_iff_idealCommutator_le {J K : Ideal A} (hJK : J
     refine ⟨fun w ↦ ?_, fun w ↦ ?_⟩
     · obtain ⟨y, rfl⟩ := hq_surj w
       rw [← q.map_star, Ideal.Quotient.mk_eq_zero_iff]
-      exact hstar x.1 x.2 y.1 y.2
+      exact hstar x.val x.property y.val y.property
     · obtain ⟨y, rfl⟩ := hq_surj w
       rw [← q.map_add, ← q.map_sub, ← q.map_sub, Ideal.Quotient.mk_eq_zero_iff]
-      exact hcomm x.1 x.2 y.1 y.2
+      exact hcomm x.val x.property y.val y.property
 
 private def subbraceEquivTop : SkewLeftBraceEquiv (⊤ : Ideal A) A where
-  toFun x := x.1
+  toFun x := x.val
   invFun a := ⟨a, Ideal.mem_top a⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -282,16 +288,16 @@ theorem isSolvable_iff_exists_idealChain :
   rw [isSolvable_iff]
   constructor
   · rintro ⟨n, hn⟩
-    refine ⟨n, fun j ↦ derivedSeries A (n - j.1), ?_, ?_, ?_, ?_⟩
+    refine ⟨n, fun j ↦ derivedSeries A (n - j.val), ?_, ?_, ?_, ?_⟩
     · simp [hn]
     · simp
     · intro i j hij
       exact derivedSeries_antitone (Nat.sub_le_sub_left hij n)
     · intro k
-      have hk_le : derivedSeries A (n - k.castSucc.1) ≤ derivedSeries A (n - k.succ.1) :=
-        derivedSeries_antitone (Nat.sub_le_sub_left (Nat.le_succ k.1) n)
+      have hk_le : derivedSeries A (n - k.castSucc.val) ≤ derivedSeries A (n - k.succ.val) :=
+        derivedSeries_antitone (Nat.sub_le_sub_left (Nat.le_succ k.val) n)
       rw [isAbelian_factorQuotient_iff_idealCommutator_le hk_le]
-      have hidx : n - k.castSucc.1 = n - (k.1 + 1) + 1 := by
+      have hidx : n - k.castSucc.val = n - (k.val + 1) + 1 := by
         rw [Fin.val_castSucc]
         omega
       rw [hidx, derivedSeries_succ]
@@ -545,8 +551,8 @@ theorem Ideal.IsMinimal.exists_prime_pow_of_isSolvable [Finite A] [IsSolvable A]
   have hcard_gt : 1 < Nat.card M := Finite.one_lt_card_iff_nontrivial.mpr hntM
   obtain ⟨q, hq_prime, hq_dvd⟩ := Nat.exists_prime_and_dvd hcard_gt.ne'
   have hpow_eq : ∀ u : M, u ^ q = q • u := fun u ↦ pow_eq_nsmul_of_isTrivial htriv u q
-  have hval_pow : ∀ u : M, (u ^ q : M).1 = u.1 ^ q := fun u ↦ M.subtype.toMonoidHom.map_pow u q
-  have hval_nsmul : ∀ u : M, (q • u : M).1 = q • u.1 := fun u ↦
+  have hval_pow : ∀ u : M, (u ^ q : M).val = u.val ^ q := fun u ↦ M.subtype.toMonoidHom.map_pow u q
+  have hval_nsmul : ∀ u : M, (q • u : M).val = q • u.val := fun u ↦
     map_nsmul M.subtype.toAddMonoidHom q u
   have hM_pow_eq_nsmul : ∀ a ∈ M, a ^ q = q • a := fun a ha ↦ by
     rw [← hval_pow ⟨a, ha⟩, hpow_eq ⟨a, ha⟩, hval_nsmul ⟨a, ha⟩]
@@ -595,12 +601,12 @@ theorem Ideal.IsMinimal.exists_prime_pow_of_isSolvable [Finite A] [IsSolvable A]
     have hu_q : q • (u : A) = 0 := by
       have h1 : q • u = 0 := hu ▸ addOrderOf_nsmul_eq_zero u
       exact (hval_nsmul u).symm.trans (congrArg Subtype.val h1)
-    have huK : (u : A) ∈ K := ⟨u.2, hu_q⟩
+    have huK : (u : A) ∈ K := ⟨u.property, hu_q⟩
     intro hKbot
     exact hu_ne (Ideal.mem_bot.mp (hKbot ▸ huK))
   have hKM_eq : K = M := (hM.eq_bot_or_eq_self hKM).resolve_left hK_ne_bot
   have hq_tors : ∀ x : M, q • x = 0 := fun x ↦ by
-    have hxK : (x : A) ∈ K := hKM_eq.symm ▸ x.2
+    have hxK : (x : A) ∈ K := hKM_eq.symm ▸ x.property
     exact Subtype.ext ((hval_nsmul x).trans hxK.2)
   have hq_pow_one : ∀ x : M, x ^ q = 1 := fun x ↦ by
     rw [hpow_eq x, hq_tors x, one_eq_zero]

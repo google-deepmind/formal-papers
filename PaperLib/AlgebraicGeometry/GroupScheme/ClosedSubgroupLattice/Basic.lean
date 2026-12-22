@@ -128,31 +128,31 @@ noncomputable instance instOrderBot [IsSeparated G.X.hom] : OrderBot (ClosedSubg
 arbitrary homomorphism `f : G ⟶ H` in `Grp (Over S)`. -/
 @[expose]
 noncomputable def comap (f : G ⟶ H) (Q : ClosedSubgroupScheme H) : ClosedSubgroupScheme G :=
-  ⟨(Subobject.pullback f).obj Q.1,
-    MorphismProperty.of_isPullback (Subobject.isPullback f Q.1) Q.2⟩
+  ⟨(Subobject.pullback f).obj Q.val,
+    MorphismProperty.of_isPullback (Subobject.isPullback f Q.val) Q.property⟩
 
 /-- Explicit `Subobject.pullback` formula for `ClosedSubgroupScheme.comap`. -/
 theorem comap_def (f : G ⟶ H) (Q : ClosedSubgroupScheme H) :
-    comap f Q = ⟨(Subobject.pullback f).obj Q.1,
-      MorphismProperty.of_isPullback (Subobject.isPullback f Q.1) Q.2⟩ := rfl
+    comap f Q = ⟨(Subobject.pullback f).obj Q.val,
+      MorphismProperty.of_isPullback (Subobject.isPullback f Q.val) Q.property⟩ := rfl
 
 /-- The underlying subobject of `comap f Q` is `(Subobject.pullback f).obj Q.1`. -/
 @[simp, grind =]
 theorem coe_comap (f : G ⟶ H) (Q : ClosedSubgroupScheme H) :
-    (comap f Q).1 = (Subobject.pullback f).obj Q.1 := rfl
+    (comap f Q).val = (Subobject.pullback f).obj Q.val := rfl
 
 /-- Pullback preimage along the identity homomorphism `𝟙 G` is the identity on
 `ClosedSubgroupScheme G`. -/
 @[simp, grind =]
 theorem comap_id (P : ClosedSubgroupScheme G) : comap (𝟙 G) P = P :=
-  Subtype.ext (Subobject.pullback_id P.1)
+  Subtype.ext (Subobject.pullback_id P.val)
 
 /-- Contravariant composition law `comap (f ≫ g) R = comap f (comap g R)` for closed subgroup
 schemes. -/
 @[simp, grind =]
 theorem comap_comp (f : G ⟶ H) (g : H ⟶ L) (R : ClosedSubgroupScheme L) :
     comap (f ≫ g) R = comap f (comap g R) :=
-  Subtype.ext (Subobject.pullback_comp f g R.1)
+  Subtype.ext (Subobject.pullback_comp f g R.val)
 
 /-- Pullback preimage `comap f` preserves the top closed subgroup scheme `⊤`. -/
 @[simp, grind =]
@@ -184,42 +184,42 @@ theorem comap_mk (f : G ⟶ H) {K : Grp (Over S)} (i : K ⟶ H) [IsClosedImmersi
 `Q`. -/
 @[grind =]
 theorem factors_comap_iff {T : Grp (Over S)} (f : G ⟶ H) (Q : ClosedSubgroupScheme H)
-    (u : T ⟶ G) : (comap f Q).1.Factors u ↔ Q.1.Factors (u ≫ f) :=
-  Limits.pullback_factors_iff f Q.1 u
+    (u : T ⟶ G) : (comap f Q).val.Factors u ↔ Q.val.Factors (u ≫ f) :=
+  Limits.pullback_factors_iff f Q.val u
 
 /-- Functor-of-points characterization of `comap f Q`: for any `Z : Over S`, a `Z`-valued point
 `x : Z ⟶ G.X` factors through `comap f Q` iff `x ≫ f.hom.hom` factors through `Q`. -/
 theorem exists_comp_arrow_comap_iff {Z : Over S} (f : G ⟶ H) (Q : ClosedSubgroupScheme H)
     (x : Z ⟶ G.X) :
-    (∃ y : Z ⟶ ((comap f Q).1 : Grp (Over S)).X, y ≫ (comap f Q).1.arrow.hom.hom = x) ↔
-      ∃ z : Z ⟶ (Q.1 : Grp (Over S)).X, z ≫ Q.1.arrow.hom.hom = x ≫ f.hom.hom := by
-  have hp := (Subobject.isPullback f Q.1).map (Grp.forget (Over S))
-  let pπ : ((comap f Q).1 : Grp (Over S)).X ⟶ (Q.1 : Grp (Over S)).X :=
-    (Subobject.pullbackπ f Q.1).hom.hom
-  have hcomm : pπ ≫ Q.1.arrow.hom.hom = ((comap f Q).1).arrow.hom.hom ≫ f.hom.hom := hp.w
+    (∃ y : Z ⟶ ((comap f Q).val : Grp (Over S)).X, y ≫ (comap f Q).val.arrow.hom.hom = x) ↔
+      ∃ z : Z ⟶ (Q.val : Grp (Over S)).X, z ≫ Q.val.arrow.hom.hom = x ≫ f.hom.hom := by
+  have hp := (Subobject.isPullback f Q.val).map (Grp.forget (Over S))
+  let pπ : ((comap f Q).val : Grp (Over S)).X ⟶ (Q.val : Grp (Over S)).X :=
+    (Subobject.pullbackπ f Q.val).hom.hom
+  have hcomm : pπ ≫ Q.val.arrow.hom.hom = ((comap f Q).val).arrow.hom.hom ≫ f.hom.hom := hp.w
   refine ⟨fun ⟨y, hy⟩ ↦ ⟨y ≫ pπ, ?_⟩, fun ⟨z, hz⟩ ↦ ⟨hp.lift z x hz, hp.lift_snd z x hz⟩⟩
-  exact (Category.assoc y pπ Q.1.arrow.hom.hom).trans
+  exact (Category.assoc y pπ Q.val.arrow.hom.hom).trans
     ((congrArg (y ≫ ·) hcomm).trans
-      ((Category.assoc y ((comap f Q).1).arrow.hom.hom f.hom.hom).symm.trans
+      ((Category.assoc y ((comap f Q).val).arrow.hom.hom f.hom.hom).symm.trans
         (congrArg (· ≫ f.hom.hom) hy)))
 
 /-- Scheme-theoretic intersection `P₁ ⊓ P₂` of two closed subgroup schemes of `G`. -/
 noncomputable instance instInf : Min (ClosedSubgroupScheme G) where
-  min P₁ P₂ := ⟨P₁.1 ⊓ P₂.1, by
+  min P₁ P₂ := ⟨P₁.val ⊓ P₂.val, by
     rw [Subobject.inf_eq_map_pullback]
     have hpull : closedSubgroupMorphismProperty S
-        ((Subobject.pullback P₁.1.arrow).obj P₂.1).arrow :=
-      MorphismProperty.of_isPullback (Subobject.isPullback P₁.1.arrow P₂.1) P₂.2
-    let Q := ((Subobject.pullback P₁.1.arrow).obj P₂.1).arrow
-    rw [← Subobject.mk_arrow ((Subobject.pullback P₁.1.arrow).obj P₂.1),
-      Subobject.map_mk, ← Subobject.underlyingIso_hom_comp_eq_mk (Q ≫ P₁.1.arrow),
+        ((Subobject.pullback P₁.val.arrow).obj P₂.val).arrow :=
+      MorphismProperty.of_isPullback (Subobject.isPullback P₁.val.arrow P₂.val) P₂.property
+    let Q := ((Subobject.pullback P₁.val.arrow).obj P₂.val).arrow
+    rw [← Subobject.mk_arrow ((Subobject.pullback P₁.val.arrow).obj P₂.val),
+      Subobject.map_mk, ← Subobject.underlyingIso_hom_comp_eq_mk (Q ≫ P₁.val.arrow),
       (closedSubgroupMorphismProperty S).cancel_left_of_respectsIso]
-    exact (closedSubgroupMorphismProperty S).comp_mem Q P₁.1.arrow hpull P₁.2⟩
+    exact (closedSubgroupMorphismProperty S).comp_mem Q P₁.val.arrow hpull P₁.property⟩
 
 /-- The underlying subobject of `P₁ ⊓ P₂` in `ClosedSubgroupScheme G` is `P₁.1 ⊓ P₂.1`. -/
 @[simp, grind =]
 theorem coe_inf (P₁ P₂ : ClosedSubgroupScheme G) :
-    ((P₁ ⊓ P₂ : ClosedSubgroupScheme G) : Subobject G) = P₁.1 ⊓ P₂.1 := rfl
+    ((P₁ ⊓ P₂ : ClosedSubgroupScheme G) : Subobject G) = P₁.val ⊓ P₂.val := rfl
 
 /-- `ClosedSubgroupScheme G` forms a meet-semilattice under scheme-theoretic intersection. -/
 noncomputable instance instSemilatticeInf : SemilatticeInf (ClosedSubgroupScheme G) where
@@ -239,32 +239,32 @@ noncomputable instance instBoundedOrder [IsSeparated G.X.hom] :
 @[simp, grind =]
 theorem comap_inf (f : G ⟶ H) (Q₁ Q₂ : ClosedSubgroupScheme H) :
     comap f (Q₁ ⊓ Q₂) = comap f Q₁ ⊓ comap f Q₂ :=
-  Subtype.ext (Subobject.inf_pullback f Q₁.1 Q₂.1)
+  Subtype.ext (Subobject.inf_pullback f Q₁.val Q₂.val)
 
 /-- Functor-of-points characterization of `P₁ ⊓ P₂`: for every `Z : Over S`, a `Z`-point
 `x : Z ⟶ G.X` factors through `P₁ ⊓ P₂` iff `x` factors through `P₁` and through `P₂`. -/
 theorem exists_comp_arrow_inf_iff {Z : Over S} (P₁ P₂ : ClosedSubgroupScheme G) (x : Z ⟶ G.X) :
-    (∃ y : Z ⟶ ((P₁ ⊓ P₂ : ClosedSubgroupScheme G).1 : Grp (Over S)).X,
-        y ≫ (P₁ ⊓ P₂ : ClosedSubgroupScheme G).1.arrow.hom.hom = x) ↔
-      (∃ y₁ : Z ⟶ (P₁.1 : Grp (Over S)).X, y₁ ≫ P₁.1.arrow.hom.hom = x) ∧
-      (∃ y₂ : Z ⟶ (P₂.1 : Grp (Over S)).X, y₂ ≫ P₂.1.arrow.hom.hom = x) := by
-  have hp := (Subobject.inf_isPullback P₁.1 P₂.1).map (Grp.forget (Over S))
-  let i₁ : ((P₁.1 ⊓ P₂.1 : Subobject G) : Grp (Over S)).X ⟶ (P₁.1 : Grp (Over S)).X :=
-    (Subobject.ofLE (P₁.1 ⊓ P₂.1) P₁.1 (by simp)).hom.hom
-  let i₂ : ((P₁.1 ⊓ P₂.1 : Subobject G) : Grp (Over S)).X ⟶ (P₂.1 : Grp (Over S)).X :=
-    (Subobject.ofLE (P₁.1 ⊓ P₂.1) P₂.1 (by simp)).hom.hom
-  have h1 : i₁ ≫ P₁.1.arrow.hom.hom = (P₁.1 ⊓ P₂.1).arrow.hom.hom :=
-    congrArg (fun g ↦ g.hom.hom) (Subobject.ofLE_arrow (Subobject.inf_le_left P₁.1 P₂.1))
-  have h2 : i₂ ≫ P₂.1.arrow.hom.hom = (P₁.1 ⊓ P₂.1).arrow.hom.hom :=
-    congrArg (fun g ↦ g.hom.hom) (Subobject.ofLE_arrow (Subobject.inf_le_right P₁.1 P₂.1))
+    (∃ y : Z ⟶ ((P₁ ⊓ P₂ : ClosedSubgroupScheme G).val : Grp (Over S)).X,
+        y ≫ (P₁ ⊓ P₂ : ClosedSubgroupScheme G).val.arrow.hom.hom = x) ↔
+      (∃ y₁ : Z ⟶ (P₁.val : Grp (Over S)).X, y₁ ≫ P₁.val.arrow.hom.hom = x) ∧
+      (∃ y₂ : Z ⟶ (P₂.val : Grp (Over S)).X, y₂ ≫ P₂.val.arrow.hom.hom = x) := by
+  have hp := (Subobject.inf_isPullback P₁.val P₂.val).map (Grp.forget (Over S))
+  let i₁ : ((P₁.val ⊓ P₂.val : Subobject G) : Grp (Over S)).X ⟶ (P₁.val : Grp (Over S)).X :=
+    (Subobject.ofLE (P₁.val ⊓ P₂.val) P₁.val (by simp)).hom.hom
+  let i₂ : ((P₁.val ⊓ P₂.val : Subobject G) : Grp (Over S)).X ⟶ (P₂.val : Grp (Over S)).X :=
+    (Subobject.ofLE (P₁.val ⊓ P₂.val) P₂.val (by simp)).hom.hom
+  have h1 : i₁ ≫ P₁.val.arrow.hom.hom = (P₁.val ⊓ P₂.val).arrow.hom.hom :=
+    congrArg (fun g ↦ g.hom.hom) (Subobject.ofLE_arrow (Subobject.inf_le_left P₁.val P₂.val))
+  have h2 : i₂ ≫ P₂.val.arrow.hom.hom = (P₁.val ⊓ P₂.val).arrow.hom.hom :=
+    congrArg (fun g ↦ g.hom.hom) (Subobject.ofLE_arrow (Subobject.inf_le_right P₁.val P₂.val))
   refine ⟨fun ⟨y, hy⟩ ↦ ⟨⟨y ≫ i₁, ?_⟩, ⟨y ≫ i₂, ?_⟩⟩,
     fun ⟨⟨y₁, hy₁⟩, ⟨y₂, hy₂⟩⟩ ↦ ⟨hp.lift y₁ y₂ (hy₁.trans hy₂.symm), ?_⟩⟩
   · exact (Category.assoc y i₁ _).trans (h1.symm ▸ hy)
   · exact (Category.assoc y i₂ _).trans (h2.symm ▸ hy)
-  · change hp.lift y₁ y₂ (hy₁.trans hy₂.symm) ≫ (P₁.1 ⊓ P₂.1).arrow.hom.hom = x
+  · change hp.lift y₁ y₂ (hy₁.trans hy₂.symm) ≫ (P₁.val ⊓ P₂.val).arrow.hom.hom = x
     rw [← h1]
     exact (Category.assoc (hp.lift y₁ y₂ (hy₁.trans hy₂.symm)) i₁ _).symm.trans
-      ((congrArg (· ≫ P₁.1.arrow.hom.hom) (hp.lift_fst y₁ y₂ _)).trans hy₁)
+      ((congrArg (· ≫ P₁.val.arrow.hom.hom) (hp.lift_fst y₁ y₂ _)).trans hy₁)
 
 private lemma subobject_eq_of_factors_iff {C : Type*} [Category* C] {X : C} {A B : Subobject X}
     (h : ∀ {W : C} (u : W ⟶ X), A.Factors u ↔ B.Factors u) : A = B := by
@@ -296,7 +296,7 @@ theorem ker_def (f : G ⟶ H) [IsSeparated H.X.hom] : ker f = mk (kernel.ι f) :
 
 /-- The underlying subobject of `ker f` is `kernelSubobject f`. -/
 @[simp, grind =]
-theorem coe_ker (f : G ⟶ H) [IsSeparated H.X.hom] : (ker f).1 = kernelSubobject f :=
+theorem coe_ker (f : G ⟶ H) [IsSeparated H.X.hom] : (ker f).val = kernelSubobject f :=
   coe_mk (kernel.ι f)
 
 /-- When `H` is separated over `S`, the closed kernel `ker f` equals `comap f ⊥`. -/
@@ -308,12 +308,12 @@ theorem ker_eq_comap_bot (f : G ⟶ H) [IsSeparated H.X.hom] : ker f = comap f �
 /-- Functor-of-points characterization of `ker f`: for every `Z : Over S`, a `Z`-valued point
 `x : Z ⟶ G.X` factors through `ker f` if and only if `x ≫ f.hom.hom = 1`. -/
 theorem exists_comp_arrow_ker_iff {Z : Over S} (f : G ⟶ H) [IsSeparated H.X.hom] (x : Z ⟶ G.X) :
-    (∃ y : Z ⟶ ((ker f).1 : Grp (Over S)).X, y ≫ (ker f).1.arrow.hom.hom = x) ↔
+    (∃ y : Z ⟶ ((ker f).val : Grp (Over S)).X, y ≫ (ker f).val.arrow.hom.hom = x) ↔
       x ≫ f.hom.hom = 1 := by
-  let e : ((ker f).1 : Grp (Over S)) ≅ kernel f := mkIso (kernel.ι f)
-  have hsub : e.inv.hom.hom ≫ (ker f).1.arrow.hom.hom = (kernel.ι f).hom.hom :=
+  let e : ((ker f).val : Grp (Over S)) ≅ kernel f := mkIso (kernel.ι f)
+  have hsub : e.inv.hom.hom ≫ (ker f).val.arrow.hom.hom = (kernel.ι f).hom.hom :=
     congrArg (fun k ↦ k.hom.hom) (mkIso_inv_comp_arrow (kernel.ι f))
-  have hsub_hom : e.hom.hom.hom ≫ (kernel.ι f).hom.hom = (ker f).1.arrow.hom.hom := by
+  have hsub_hom : e.hom.hom.hom ≫ (kernel.ι f).hom.hom = (ker f).val.arrow.hom.hom := by
     rw [← hsub, ← Category.assoc]
     have hid : e.hom.hom.hom ≫ e.inv.hom.hom = 𝟙 _ :=
       congrArg (fun k ↦ k.hom.hom) e.hom_inv_id
@@ -412,21 +412,21 @@ theorem eqLocus_def (f g : G ⟶ H) [IsSeparated H.X.hom] : eqLocus f g = mk (eq
 /-- The underlying subobject of `eqLocus f g` is `equalizerSubobject f g`. -/
 @[simp, grind =]
 theorem coe_eqLocus (f g : G ⟶ H) [IsSeparated H.X.hom] :
-    (eqLocus f g).1 = equalizerSubobject f g :=
+    (eqLocus f g).val = equalizerSubobject f g :=
   coe_mk (equalizer.ι f g)
 
 /-- Functor-of-points characterization of `eqLocus f g`: for every `Z : Over S`, a `Z`-valued point
 `x : Z ⟶ G.X` factors through `eqLocus f g` if and only if `x ≫ f.hom.hom = x ≫ g.hom.hom`. -/
 theorem exists_comp_arrow_eqLocus_iff {Z : Over S} (f g : G ⟶ H) [IsSeparated H.X.hom]
     (x : Z ⟶ G.X) :
-    (∃ y : Z ⟶ ((eqLocus f g).1 : Grp (Over S)).X, y ≫ (eqLocus f g).1.arrow.hom.hom = x) ↔
+    (∃ y : Z ⟶ ((eqLocus f g).val : Grp (Over S)).X, y ≫ (eqLocus f g).val.arrow.hom.hom = x) ↔
       x ≫ f.hom.hom = x ≫ g.hom.hom := by
-  let e : ((eqLocus f g).1 : Grp (Over S)) ≅ equalizer f g := mkIso (equalizer.ι f g)
+  let e : ((eqLocus f g).val : Grp (Over S)) ≅ equalizer f g := mkIso (equalizer.ι f g)
   let isoOver : (equalizer f g).X ≅ equalizer f.hom.hom g.hom.hom :=
     PreservesEqualizer.iso (Grp.forget (Over S)) f g
-  have hsub : e.inv.hom.hom ≫ (eqLocus f g).1.arrow.hom.hom = (equalizer.ι f g).hom.hom :=
+  have hsub : e.inv.hom.hom ≫ (eqLocus f g).val.arrow.hom.hom = (equalizer.ι f g).hom.hom :=
     congrArg (fun k ↦ k.hom.hom) (mkIso_inv_comp_arrow (equalizer.ι f g))
-  have hsub_hom : e.hom.hom.hom ≫ (equalizer.ι f g).hom.hom = (eqLocus f g).1.arrow.hom.hom := by
+  have hsub_hom : e.hom.hom.hom ≫ (equalizer.ι f g).hom.hom = (eqLocus f g).val.arrow.hom.hom := by
     rw [← hsub, ← Category.assoc]
     have hid : e.hom.hom.hom ≫ e.inv.hom.hom = 𝟙 _ :=
       congrArg (fun k ↦ k.hom.hom) e.hom_inv_id
@@ -445,8 +445,9 @@ theorem exists_comp_arrow_eqLocus_iff {Z : Over S} (f g : G ⟶ H) [IsSeparated 
       _ = (y ≫ (e.hom.hom.hom ≫ (equalizer.ι f g).hom.hom)) ≫ g.hom.hom := by
           simp only [Category.assoc]
       _ = x ≫ g.hom.hom := by rw [hsub_hom, hy]
-  · calc (equalizer.lift x hx ≫ isoOver.inv ≫ e.inv.hom.hom) ≫ (eqLocus f g).1.arrow.hom.hom
-      _ = equalizer.lift x hx ≫ isoOver.inv ≫ (e.inv.hom.hom ≫ (eqLocus f g).1.arrow.hom.hom) := by
+  · calc (equalizer.lift x hx ≫ isoOver.inv ≫ e.inv.hom.hom) ≫ (eqLocus f g).val.arrow.hom.hom
+      _ = equalizer.lift x hx ≫ isoOver.inv ≫ (e.inv.hom.hom ≫
+          (eqLocus f g).val.arrow.hom.hom) := by
           simp only [Category.assoc]
       _ = equalizer.lift x hx ≫ equalizer.ι f.hom.hom g.hom.hom := by rw [hsub, hiso]
       _ = x := equalizer.lift_ι x hx

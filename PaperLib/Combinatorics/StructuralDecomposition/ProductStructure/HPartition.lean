@@ -53,6 +53,8 @@ on standard Lean axioms.
 
 * V. Dujmović, G. Joret, P. Micek, P. Morin, T. Ueckerdt, and D. R. Wood (2020),
   *Planar graphs have bounded queue-number*, Journal of the ACM 67(4), Article 22.
+* Sergey Pupyrev, *A Gap in the 42-Queue Layout Algorithm for Planar Graphs*, arXiv:2608.05508
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

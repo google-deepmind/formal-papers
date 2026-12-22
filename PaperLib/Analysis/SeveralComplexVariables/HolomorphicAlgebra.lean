@@ -107,26 +107,27 @@ theorem completeSpace_hInftyAlg {G : Set V} (hG : IsOpen G) : CompleteSpace (HIn
 /-- Construct an element of `Complex.HInftyAlg G` from an ambient bounded holomorphic function. -/
 noncomputable def HInftyAlg.of (G : Set V) {g : V → ℂ} (hg : DifferentiableOn ℂ g G) {C : ℝ}
     (hC : ∀ z ∈ G, ‖g z‖ ≤ C) : HInftyAlg G :=
-  ⟨ofNormedAddCommGroup (fun z : G ↦ g z.1)
-    (hg.continuousOn.comp_continuous continuous_subtype_val fun z ↦ z.2) C (fun z ↦ hC z.1 z.2),
+  ⟨ofNormedAddCommGroup (fun z : G ↦ g z.val)
+    (hg.continuousOn.comp_continuous continuous_subtypeVal fun z ↦ z.property) C
+        (fun z ↦ hC z.val z.property),
     hg.congr fun z hz ↦ by rw [bcfZeroExtendOn_of_mem G _ hz]; rfl⟩
 
 @[simp, grind =] lemma HInftyAlg.of_apply (G : Set V) {g : V → ℂ} (hg : DifferentiableOn ℂ g G)
-    {C : ℝ} (hC : ∀ z ∈ G, ‖g z‖ ≤ C) (z : G) : (HInftyAlg.of G hg hC).1 z = g z.1 := rfl
+    {C : ℝ} (hC : ∀ z ∈ G, ‖g z‖ ≤ C) (z : G) : (HInftyAlg.of G hg hC).val z = g z.val := rfl
 
 /-- Point-evaluation Gelfand character $\delta_z \in \mathfrak{M}(H^\infty(G))$ at `z : G`. -/
 noncomputable def HInftyAlg.evalCharacter {G : Set V} (z : G) :
     characterSpace ℂ (HInftyAlg G) where
-  val := ⟨⟨⟨fun f ↦ f.1 z, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩,
-    (evalCLM ℂ z).continuous.comp continuous_subtype_val⟩
+  val := ⟨⟨⟨fun f ↦ f.val z, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩,
+    (evalCLM ℂ z).continuous.comp continuous_subtypeVal⟩
   property := by rw [CharacterSpace.eq_set_map_one_map_mul]; exact ⟨rfl, fun _ _ ↦ rfl⟩
 
 /-- Explicit formula for `Complex.HInftyAlg.evalCharacter`. -/
 lemma HInftyAlg.evalCharacter_def {G : Set V} (z : G) :
-    (HInftyAlg.evalCharacter z : HInftyAlg G → ℂ) = fun f ↦ f.1 z := rfl
+    (HInftyAlg.evalCharacter z : HInftyAlg G → ℂ) = fun f ↦ f.val z := rfl
 
 @[simp, grind =] lemma HInftyAlg.evalCharacter_apply {G : Set V} (z : G) (f : HInftyAlg G) :
-    HInftyAlg.evalCharacter z f = f.1 z := rfl
+    HInftyAlg.evalCharacter z f = f.val z := rfl
 
 /-- The `j`-th coordinate function $z \mapsto z_j$ in `Complex.HInftyAlg G` on bounded `G`. -/
 noncomputable def HInftyAlg.coord {G : Set (ι → ℂ)} (hG : Bornology.IsBounded G) (j : ι) :
@@ -137,7 +138,7 @@ noncomputable def HInftyAlg.coord {G : Set (ι → ℂ)} (hG : Bornology.IsBound
       (norm_le_pi_norm z j).trans ((isBounded_iff_forall_norm_le.mp hG).choose_spec z hz)
 
 @[simp, grind =] lemma HInftyAlg.coord_apply {G : Set (ι → ℂ)} (hG : Bornology.IsBounded G) (j : ι)
-    (z : G) : (HInftyAlg.coord hG j).1 z = z.1 j := rfl
+    (z : G) : (HInftyAlg.coord hG j).val z = z.val j := rfl
 
 /-- Point-evaluation Gelfand characters on `HInftyAlg G` separate points of bounded `G ⊆ ι → ℂ`. -/
 theorem HInftyAlg.evalCharacter_injective {G : Set (ι → ℂ)} (hG : Bornology.IsBounded G) :
@@ -148,19 +149,19 @@ theorem HInftyAlg.evalCharacter_injective {G : Set (ι → ℂ)} (hG : Bornology
 /-- Canonical isometric $\mathbb{C}$-algebra equivalence `HInftyAlg Ω ≃ₐ[ℂ] HInftyBanachAlg Ω`. -/
 noncomputable def hInftyAlgEquivHInftyBanachAlg (Ω : Set ℂ) :
     HInftyAlg Ω ≃ₐ[ℂ] HInftyBanachAlg Ω where
-  toFun f := ⟨f.1, f.2⟩
-  invFun f := ⟨f.1, f.2⟩
+  toFun f := ⟨f.val, f.property⟩
+  invFun f := ⟨f.val, f.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 @[simp, grind =] lemma hInftyAlgEquivHInftyBanachAlg_apply (Ω : Set ℂ) (f : HInftyAlg Ω) :
-    (hInftyAlgEquivHInftyBanachAlg Ω f).1 = f.1 := rfl
+    (hInftyAlgEquivHInftyBanachAlg Ω f).val = f.val := rfl
 
 @[simp, grind =] lemma hInftyAlgEquivHInftyBanachAlg_symm_apply (Ω : Set ℂ)
-    (f : HInftyBanachAlg Ω) : ((hInftyAlgEquivHInftyBanachAlg Ω).symm f).1 = f.1 := rfl
+    (f : HInftyBanachAlg Ω) : ((hInftyAlgEquivHInftyBanachAlg Ω).symm f).val = f.val := rfl
 
 /-- `Complex.hInftyAlgEquivHInftyBanachAlg` preserves the supremum norm. -/
 theorem norm_hInftyAlgEquivHInftyBanachAlg (Ω : Set ℂ) (f : HInftyAlg Ω) :
@@ -205,22 +206,23 @@ theorem completeSpace_domainAlg {G : Set V} (hG : IsOpen G) : CompleteSpace (Dom
 `closure G` that is holomorphic on `G`. -/
 noncomputable def DomainAlg.of (G : Set V) {g : V → ℂ} (hgc : ContinuousOn g (closure G))
     (hgd : DifferentiableOn ℂ g G) {C : ℝ} (hC : ∀ z ∈ closure G, ‖g z‖ ≤ C) : DomainAlg G :=
-  ⟨ofNormedAddCommGroup (fun z : closure G ↦ g z.1)
-    (hgc.comp_continuous continuous_subtype_val fun z ↦ z.2) C (fun z ↦ hC z.1 z.2),
+  ⟨ofNormedAddCommGroup (fun z : closure G ↦ g z.val)
+    (hgc.comp_continuous continuous_subtypeVal fun z ↦ z.property) C (fun z ↦ hC z.val z.property),
     hgd.congr fun z hz ↦ by rw [bcfZeroExtendOn_of_mem (closure G) _ (subset_closure hz)]; rfl⟩
 
 @[simp, grind =] lemma DomainAlg.of_apply (G : Set V) {g : V → ℂ} (hgc : ContinuousOn g (closure G))
     (hgd : DifferentiableOn ℂ g G) {C : ℝ} (hC : ∀ z ∈ closure G, ‖g z‖ ≤ C) (z : closure G) :
-    (DomainAlg.of G hgc hgd hC).1 z = g z.1 := rfl
+    (DomainAlg.of G hgc hgd hC).val z = g z.val := rfl
 
 /-- Canonical restriction homomorphism $A(G) \hookrightarrow H^\infty(G)$. -/
 noncomputable def DomainAlg.toHInftyAlg (G : Set V) : DomainAlg G →ₐ[ℂ] HInftyAlg G where
   toFun f :=
-    ⟨ofNormedAddCommGroup (fun z : G ↦ f.1 ⟨z.1, subset_closure z.2⟩)
-      (f.1.continuous.comp (continuous_subtype_val.subtype_mk fun z : G ↦ subset_closure z.2))
-      ‖f‖ (fun _ ↦ norm_coe_le_norm f.1 _),
-      f.2.congr fun z hz ↦ by
-        rw [bcfZeroExtendOn_of_mem G _ hz, bcfZeroExtendOn_of_mem (closure G) f.1
+    ⟨ofNormedAddCommGroup (fun z : G ↦ f.val ⟨z.val, subset_closure z.property⟩)
+      (f.val.continuous.comp
+          (continuous_subtypeVal.subtype_mk fun z : G ↦ subset_closure z.property))
+      ‖f‖ (fun _ ↦ norm_coe_le_norm f.val _),
+      f.property.congr fun z hz ↦ by
+        rw [bcfZeroExtendOn_of_mem G _ hz, bcfZeroExtendOn_of_mem (closure G) f.val
           (subset_closure hz)]; rfl⟩
   map_one' := rfl
   map_mul' _ _ := rfl
@@ -229,18 +231,18 @@ noncomputable def DomainAlg.toHInftyAlg (G : Set V) : DomainAlg G →ₐ[ℂ] HI
   commutes' c := by apply Subtype.ext; ext z; simp [Algebra.algebraMap_eq_smul_one]
 
 @[simp, grind =] lemma DomainAlg.toHInftyAlg_apply (G : Set V) (f : DomainAlg G) (z : G) :
-    (DomainAlg.toHInftyAlg G f).1 z = f.1 ⟨z.1, subset_closure z.2⟩ := rfl
+    (DomainAlg.toHInftyAlg G f).val z = f.val ⟨z.val, subset_closure z.property⟩ := rfl
 
 /-- Restriction `Complex.DomainAlg.toHInftyAlg` preserves the supremum norm. -/
 theorem DomainAlg.norm_toHInftyAlg_eq (G : Set V) (f : DomainAlg G) :
     ‖DomainAlg.toHInftyAlg G f‖ = ‖f‖ :=
   le_antisymm ((BoundedContinuousFunction.norm_le (norm_nonneg f)).mpr fun z ↦
-      norm_coe_le_norm f.1 ⟨z.1, subset_closure z.2⟩)
+      norm_coe_le_norm f.val ⟨z.val, subset_closure z.property⟩)
     ((BoundedContinuousFunction.norm_le (norm_nonneg _)).mpr fun z ↦ by
-      obtain ⟨u, hu_mem, hu_lim⟩ := mem_closure_iff_seq_limit.mp z.2
-      exact le_of_tendsto ((continuous_norm.comp f.1.continuous).continuousAt.tendsto.comp
+      obtain ⟨u, hu_mem, hu_lim⟩ := mem_closure_iff_seq_limit.mp z.property
+      exact le_of_tendsto ((continuous_norm.comp f.val.continuous).continuousAt.tendsto.comp
         (tendsto_subtype_rng.mpr hu_lim)) (Eventually.of_forall fun k ↦
-          norm_coe_le_norm (DomainAlg.toHInftyAlg G f).1 ⟨u k, hu_mem k⟩))
+          norm_coe_le_norm (DomainAlg.toHInftyAlg G f).val ⟨u k, hu_mem k⟩))
 
 /-- The canonical restriction $A(G) \hookrightarrow H^\infty(G)$ is an isometry. -/
 theorem DomainAlg.isometry_toHInftyAlg (G : Set V) : Isometry (DomainAlg.toHInftyAlg G) :=
@@ -267,7 +269,7 @@ noncomputable def DomainAlg.coord {G : Set (ι → ℂ)} (hG : Bornology.IsBound
       (norm_le_pi_norm z j).trans ((isBounded_iff_forall_norm_le.mp hG.closure).choose_spec z hz)
 
 @[simp, grind =] lemma DomainAlg.coord_apply {G : Set (ι → ℂ)} (hG : Bornology.IsBounded G) (j : ι)
-    (z : closure G) : (DomainAlg.coord hG j).1 z = z.1 j := rfl
+    (z : closure G) : (DomainAlg.coord hG j).val z = z.val j := rfl
 
 @[simp, grind =] lemma DomainAlg.toHInftyAlg_coord {G : Set (ι → ℂ)} (hG : Bornology.IsBounded G)
     (j : ι) : DomainAlg.toHInftyAlg G (DomainAlg.coord hG j) = HInftyAlg.coord hG j := rfl
@@ -275,16 +277,16 @@ noncomputable def DomainAlg.coord {G : Set (ι → ℂ)} (hG : Bornology.IsBound
 /-- Point-evaluation Gelfand character $\delta_z \in \mathfrak{M}(A(G))$ at `z : closure G`. -/
 noncomputable def DomainAlg.evalCharacter {G : Set V} (z : closure G) :
     characterSpace ℂ (DomainAlg G) where
-  val := ⟨⟨⟨fun f ↦ f.1 z, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩,
-    (evalCLM ℂ z).continuous.comp continuous_subtype_val⟩
+  val := ⟨⟨⟨fun f ↦ f.val z, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩,
+    (evalCLM ℂ z).continuous.comp continuous_subtypeVal⟩
   property := by rw [CharacterSpace.eq_set_map_one_map_mul]; exact ⟨rfl, fun _ _ ↦ rfl⟩
 
 /-- Explicit formula for `Complex.DomainAlg.evalCharacter`. -/
 lemma DomainAlg.evalCharacter_def {G : Set V} (z : closure G) :
-    (DomainAlg.evalCharacter z : DomainAlg G → ℂ) = fun f ↦ f.1 z := rfl
+    (DomainAlg.evalCharacter z : DomainAlg G → ℂ) = fun f ↦ f.val z := rfl
 
 @[simp, grind =] lemma DomainAlg.evalCharacter_apply {G : Set V} (z : closure G) (f : DomainAlg G) :
-    DomainAlg.evalCharacter z f = f.1 z := rfl
+    DomainAlg.evalCharacter z f = f.val z := rfl
 
 /-- Point-evaluation characters on `DomainAlg G` separate points of `closure G` for bounded `G`. -/
 theorem DomainAlg.evalCharacter_injective {G : Set (ι → ℂ)} (hG : Bornology.IsBounded G) :
@@ -295,13 +297,13 @@ theorem DomainAlg.evalCharacter_injective {G : Set (ι → ℂ)} (hG : Bornology
 /-- Point evaluation `z ↦ DomainAlg.evalCharacter z` is weak-$*$ continuous on `closure G`. -/
 theorem DomainAlg.continuous_evalCharacter {G : Set V} :
     Continuous (DomainAlg.evalCharacter (G := G)) :=
-  Continuous.subtype_mk (WeakDual.continuous_of_continuous_eval fun f ↦ f.1.continuous) _
+  Continuous.subtype_mk (WeakDual.continuous_of_continuous_eval fun f ↦ f.val.continuous) _
 
 /-- Adjoint spectral map $\mathfrak{M}(H^\infty(G)) \to \mathfrak{M}(A(G))$. -/
 noncomputable def DomainAlg.adjointSpectralMap (G : Set V)
     (φ : characterSpace ℂ (HInftyAlg G)) : characterSpace ℂ (DomainAlg G) where
   val := ⟨⟨⟨fun f ↦ φ (DomainAlg.toHInftyAlg G f), fun _ _ ↦ by simp⟩, fun _ _ ↦ by simp⟩,
-    φ.1.continuous.comp (DomainAlg.isometry_toHInftyAlg G).continuous⟩
+    φ.val.continuous.comp (DomainAlg.isometry_toHInftyAlg G).continuous⟩
   property := by
     rw [CharacterSpace.eq_set_map_one_map_mul]
     exact ⟨by change φ (DomainAlg.toHInftyAlg G 1) = 1; rw [map_one, map_one], fun f g ↦ by
@@ -317,11 +319,11 @@ noncomputable def DomainAlg.adjointSpectralMap (G : Set V)
 theorem DomainAlg.continuous_adjointSpectralMap (G : Set V) :
     Continuous (DomainAlg.adjointSpectralMap G) :=
   Continuous.subtype_mk (WeakDual.continuous_of_continuous_eval fun f ↦
-    (WeakDual.eval_continuous (DomainAlg.toHInftyAlg G f)).comp continuous_subtype_val) _
+    WeakDual.continuous_eval continuous_subtypeVal (DomainAlg.toHInftyAlg G f)) _
 
 @[simp, grind =] lemma DomainAlg.adjointSpectralMap_evalCharacter {G : Set V} (z : G) :
     DomainAlg.adjointSpectralMap G (HInftyAlg.evalCharacter z) =
-      DomainAlg.evalCharacter ⟨z.1, subset_closure z.2⟩ :=
+      DomainAlg.evalCharacter ⟨z.val, subset_closure z.property⟩ :=
   Subtype.ext (ContinuousLinearMap.ext fun _ ↦ rfl)
 
 end DomainAlg
@@ -346,14 +348,15 @@ noncomputable def DomainAlg.dilate
     (r : ℝ) (hr : r ∈ Ico (0 : ℝ) 1) : DomainAlg G →ₐ[ℂ] DomainAlg G where
   toFun f :=
     ⟨ofNormedAddCommGroup
-      (fun z : closure G ↦ f.1 ⟨(r : ℂ) • z.1, subset_closure (hrad r hr z.1 z.2)⟩)
-      (f.1.continuous.comp (((continuous_const (y := (r : ℂ))).smul
-        continuous_subtype_val).subtype_mk fun z : closure G ↦ subset_closure (hrad r hr z.1 z.2)))
-      ‖f‖ (fun _ ↦ norm_coe_le_norm f.1 _),
-      (f.2.comp (differentiableOn_id.const_smul (r : ℂ)) fun z hz ↦
+      (fun z : closure G ↦ f.val ⟨(r : ℂ) • z.val, subset_closure (hrad r hr z.val z.property)⟩)
+      (f.val.continuous.comp (((continuous_const (y := (r : ℂ))).smul
+        continuous_subtypeVal).subtype_mk fun z : closure G ↦ subset_closure
+            (hrad r hr z.val z.property)))
+      ‖f‖ (fun _ ↦ norm_coe_le_norm f.val _),
+      (f.property.comp (differentiableOn_id.const_smul (r : ℂ)) fun z hz ↦
         hrad r hr z (subset_closure hz)).congr fun z hz ↦ by
         rw [bcfZeroExtendOn_of_mem (closure G) _ (subset_closure hz)]
-        exact (bcfZeroExtendOn_of_mem (closure G) f.1
+        exact (bcfZeroExtendOn_of_mem (closure G) f.val
           (subset_closure (hrad r hr z (subset_closure hz)))).symm⟩
   map_one' := rfl
   map_mul' _ _ := rfl
@@ -364,8 +367,8 @@ noncomputable def DomainAlg.dilate
 @[simp, grind =] lemma DomainAlg.dilate_apply
     (hrad : ∀ r ∈ Ico (0 : ℝ) 1, ∀ z ∈ closure G, (r : ℂ) • z ∈ G)
     (r : ℝ) (hr : r ∈ Ico (0 : ℝ) 1) (f : DomainAlg G) (z : closure G) :
-    (DomainAlg.dilate hrad r hr f).1 z =
-      f.1 ⟨(r : ℂ) • z.1, subset_closure (hrad r hr z.1 z.2)⟩ := rfl
+    (DomainAlg.dilate hrad r hr f).val z =
+      f.val ⟨(r : ℂ) • z.val, subset_closure (hrad r hr z.val z.property)⟩ := rfl
 
 /-- Uniform convergence of radial dilations in `DomainAlg G`: $f_r \to f$ in norm as $r \to 1^-$. -/
 theorem DomainAlg.tendsto_dilate (hGb : Bornology.IsBounded G)
@@ -373,9 +376,9 @@ theorem DomainAlg.tendsto_dilate (hGb : Bornology.IsBounded G)
     Tendsto (fun r : ℝ ↦ if hr : r ∈ Ico (0 : ℝ) 1 then DomainAlg.dilate hrad r hr f else f)
       (𝓝[<] (1 : ℝ)) (𝓝 f) := by
   rw [Metric.tendsto_nhds]; intro ε hε
-  have hcont : ContinuousOn (bcfZeroExtendOn (closure G) f.1) (closure G) :=
+  have hcont : ContinuousOn (bcfZeroExtendOn (closure G) f.val) (closure G) :=
     continuousOn_iff_continuous_domRestrict.mpr
-      (f.1.continuous.congr fun z ↦ (bcfZeroExtendOn_of_mem (closure G) f.1 z.2).symm)
+      (f.val.continuous.congr fun z ↦ (bcfZeroExtendOn_of_mem (closure G) f.val z.property).symm)
   obtain ⟨δ, hδ_pos, hδ⟩ := Metric.uniformContinuousOn_iff.mp
     ((isCompact_of_isClosed_isBounded isClosed_closure
       hGb.closure).uniformContinuousOn_of_continuous hcont) (ε / 2) (half_pos hε)
@@ -388,22 +391,23 @@ theorem DomainAlg.tendsto_dilate (hGb : Bornology.IsBounded G)
   simp only [hr_mem, ↓reduceDIte, dist_eq_norm]
   refine ((BoundedContinuousFunction.norm_le (half_pos hε).le).mpr fun z ↦ ?_).trans_lt
     (half_lt_self hε)
-  have hrz : (r : ℂ) • z.1 ∈ closure G := subset_closure (hrad r hr_mem z.1 z.2)
-  have hb := hδ ((r : ℂ) • z.1) hrz z.1 z.2 (dist_real_smul_self_lt hr_hi hM'_pos
-    ((hM z.1 z.2).trans (le_max_left M 1))
+  have hrz : (r : ℂ) • z.val ∈ closure G := subset_closure (hrad r hr_mem z.val z.property)
+  have hb := hδ ((r : ℂ) • z.val) hrz z.val z.property (dist_real_smul_self_lt hr_hi hM'_pos
+    ((hM z.val z.property).trans (le_max_left M 1))
     (sub_lt_comm.mp ((le_max_right (0 : ℝ) (1 - δ / M')).trans_lt hr_lo)))
-  rw [bcfZeroExtendOn_of_mem (closure G) f.1 hrz, bcfZeroExtendOn_of_mem (closure G) f.1 z.2,
+  rw [bcfZeroExtendOn_of_mem (closure G) f.val hrz, bcfZeroExtendOn_of_mem
+      (closure G) f.val z.property,
     dist_eq_norm] at hb
   exact hb.le
 
 private lemma aeval_coord_apply (hGb : Bornology.IsBounded G) (p : MvPolynomial (Fin n) ℂ)
     (z : closure G) :
-    (MvPolynomial.aeval (R := ℂ) (DomainAlg.coord hGb) p).1 z = MvPolynomial.eval z.1 p := by
+    (MvPolynomial.aeval (R := ℂ) (DomainAlg.coord hGb) p).val z = MvPolynomial.eval z.val p := by
   let ev : DomainAlg G →ₐ[ℂ] ℂ :=
-    { toFun := fun f ↦ f.1 z, map_one' := rfl, map_mul' := fun _ _ ↦ rfl,
+    { toFun := fun f ↦ f.val z, map_one' := rfl, map_mul' := fun _ _ ↦ rfl,
       map_zero' := rfl, map_add' := fun _ _ ↦ rfl,
       commutes' := fun c ↦ by simp [Algebra.algebraMap_eq_smul_one] }
-  change ev (MvPolynomial.aeval (R := ℂ) (DomainAlg.coord hGb) p) = MvPolynomial.eval z.1 p
+  change ev (MvPolynomial.aeval (R := ℂ) (DomainAlg.coord hGb) p) = MvPolynomial.eval z.val p
   rw [MvPolynomial.comp_aeval_apply, MvPolynomial.aeval_eq_eval]; rfl
 
 private lemma exists_mvPolynomial_norm_sub_dilate_lt (hG : IsOpen G) (hGb : Bornology.IsBounded G)
@@ -413,7 +417,7 @@ private lemma exists_mvPolynomial_norm_sub_dilate_lt (hG : IsOpen G) (hGb : Born
     ∃ p : MvPolynomial (Fin n) ℂ,
       ‖MvPolynomial.aeval (R := ℂ) (DomainAlg.coord hGb) p - DomainAlg.dilate hrad r hr f‖ < ε := by
   classical
-  let c := holomorphicTaylorCoeff (bcfZeroExtendOn (closure G) f.1) 0
+  let c := holomorphicTaylorCoeff (bcfZeroExtendOn (closure G) f.val) 0
   let K : Set (Fin n → ℂ) := (fun z : Fin n → ℂ ↦ (r : ℂ) • z) '' closure G
   have hK_sub : K ⊆ G := by rintro _ ⟨z, hz, rfl⟩; exact hrad r hr z hz
   choose ρ hρ_mem hρ_unif using fun w (hwK : w ∈ K) ↦
@@ -424,7 +428,7 @@ private lemma exists_mvPolynomial_norm_sub_dilate_lt (hG : IsOpen G) (hGb : Born
         (univ.pi fun j ↦ ball 0 (ρ j)) from by
     obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp isOpen_interior w
       (monomialConvDomain_eq_interior_monomialBoundedSet c ▸
-        logReinhardtHull_subset_monomialConvDomain hG hGc f.2
+        logReinhardtHull_subset_monomialConvDomain hG hGc f.property
           (subset_logReinhardtHull hG hGc.isReinhardt (hK_sub hwK)))
     let u : Fin n → ℂ := fun j ↦
       if w j = 0 then ((δ / 2 : ℝ) : ℂ) else (((‖w j‖ + δ / 2) / ‖w j‖ : ℝ) : ℂ) * w j
@@ -448,39 +452,39 @@ private lemma exists_mvPolynomial_norm_sub_dilate_lt (hG : IsOpen G) (hGb : Born
         (fun j ↦ by rw [hu_norm j]; linarith)).mono (pi_mono fun _ _ ↦ ball_subset_closedBall)⟩
   obtain ⟨T, hT⟩ := ((isCompact_of_isClosed_isBounded isClosed_closure hGb.closure).image
       ((continuous_const (y := (r : ℂ))).smul continuous_id)).elim_finite_subcover
-    (fun w : K ↦ univ.pi fun j ↦ ball (0 : ℂ) (ρ w.1 w.2 j))
+    (fun w : K ↦ univ.pi fun j ↦ ball (0 : ℂ) (ρ w.val w.property j))
     (fun _ ↦ isOpen_set_pi finite_univ fun _ _ ↦ isOpen_ball)
     fun w hw ↦ mem_iUnion.mpr ⟨⟨w, hw⟩, hρ_mem w hw⟩
   choose A₀ hA₀ using fun w : K ↦ show ∃ A₀ : Finset (Fin n → ℕ), ∀ A, A₀ ⊆ A →
-      ∀ y ∈ univ.pi (fun j ↦ ball (0 : ℂ) (ρ w.1 w.2 j)),
+      ∀ y ∈ univ.pi (fun j ↦ ball (0 : ℂ) (ρ w.val w.property j)),
         dist (∑ α ∈ A, (∏ j, y j ^ α j) • c α)
           (∑' α : Fin n → ℕ, (∏ j, y j ^ α j) • c α) < ε / 2 from by
     obtain ⟨A₀, hA₀⟩ := eventually_atTop.mp
-      (Metric.tendstoUniformlyOn_iff.mp (hρ_unif w.1 w.2) (ε / 2) (half_pos hε))
+      (Metric.tendstoUniformlyOn_iff.mp (hρ_unif w.val w.property) (ε / 2) (half_pos hε))
     exact ⟨A₀, fun A hAA y hy ↦ by rw [dist_comm]; exact hA₀ A hAA y hy⟩
   let A : Finset (Fin n → ℕ) := T.biUnion A₀
   let p : MvPolynomial (Fin n) ℂ :=
     ∑ α ∈ A, MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm α) (c α * (r : ℂ) ^ (∑ j, α j))
   refine ⟨p, ((BoundedContinuousFunction.norm_le (half_pos hε).le).mpr fun z ↦ ?_).trans_lt
     (half_lt_self hε)⟩
-  have hzK : (r : ℂ) • z.1 ∈ K := ⟨z.1, z.2, rfl⟩
+  have hzK : (r : ℂ) • z.val ∈ K := ⟨z.val, z.property, rfl⟩
   obtain ⟨w, hwT, hzw⟩ := mem_iUnion₂.mp (hT hzK)
-  have htsum : (∑' α : Fin n → ℕ, (∏ j, ((r : ℂ) • z.1) j ^ α j) • c α) =
-      (DomainAlg.dilate hrad r hr f).1 z :=
-    (eqOn_tsum_holomorphicTaylorCoeff_of_isCompleteReinhardt hG hGc f.2 (hK_sub hzK)).trans
-      (bcfZeroExtendOn_of_mem (closure G) f.1 (subset_closure (hK_sub hzK)))
-  have hp_eval : (MvPolynomial.aeval (R := ℂ) (DomainAlg.coord hGb) p).1 z =
-      ∑ α ∈ A, (∏ j, ((r : ℂ) • z.1) j ^ α j) • c α := by
+  have htsum : (∑' α : Fin n → ℕ, (∏ j, ((r : ℂ) • z.val) j ^ α j) • c α) =
+      (DomainAlg.dilate hrad r hr f).val z :=
+    (eqOn_tsum_holomorphicTaylorCoeff_of_isCompleteReinhardt hG hGc f.property (hK_sub hzK)).trans
+      (bcfZeroExtendOn_of_mem (closure G) f.val (subset_closure (hK_sub hzK)))
+  have hp_eval : (MvPolynomial.aeval (R := ℂ) (DomainAlg.coord hGb) p).val z =
+      ∑ α ∈ A, (∏ j, ((r : ℂ) • z.val) j ^ α j) • c α := by
     rw [aeval_coord_apply]; simp only [p, map_sum, MvPolynomial.eval_monomial, smul_eq_mul]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
     rw [Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
     simp only [Pi.smul_apply, smul_eq_mul, mul_pow, Finset.prod_mul_distrib,
       Finset.prod_pow_eq_pow_sum]
-    change (c α * (r : ℂ) ^ ∑ j, α j) * ∏ x, z.1 x ^ α x = _; ring
-  change ‖(MvPolynomial.aeval (R := ℂ) (DomainAlg.coord hGb) p).1 z -
-    (DomainAlg.dilate hrad r hr f).1 z‖ ≤ ε / 2
+    change (c α * (r : ℂ) ^ ∑ j, α j) * ∏ x, z.val x ^ α x = _; ring
+  change ‖(MvPolynomial.aeval (R := ℂ) (DomainAlg.coord hGb) p).val z -
+    (DomainAlg.dilate hrad r hr f).val z‖ ≤ ε / 2
   rw [hp_eval, ← htsum, ← dist_eq_norm]
-  exact (hA₀ w A (Finset.subset_biUnion_of_mem A₀ hwT) ((r : ℂ) • z.1) hzw).le
+  exact (hA₀ w A (Finset.subset_biUnion_of_mem A₀ hwT) ((r : ℂ) • z.val) hzw).le
 
 /-- **Multivariate polynomial density on complete Reinhardt domains** with radial contraction. -/
 theorem DomainAlg.denseRange_mvPolynomial_of_isCompleteReinhardt (hG : IsOpen G)
@@ -559,15 +563,10 @@ theorem denseRange_mvPolynomial_domainAlg_euclideanBall (n : ℕ) :
     (isBounded_euclideanBall 0 1) (isCompleteReinhardt_euclideanBall_zero_one n)
     (rad_euclideanBall n)
 
-private lemma norm_character_apply_le_domainAlg (hG : IsOpen G) (hne : (closure G).Nonempty)
-    (φ : characterSpace ℂ (DomainAlg G)) (f : DomainAlg G) : ‖φ f‖ ≤ ‖f‖ := by
+private lemma norm_character_apply_le_domainAlg (hG : IsOpen G)
+    (φ : characterSpace ℂ (DomainAlg G)) (f : DomainAlg G) : ‖φ f‖ ≤ ‖f‖ :=
   have := completeSpace_domainAlg hG
-  have h1 : ‖(1 : DomainAlg G)‖ = 1 := le_antisymm
-    ((BoundedContinuousFunction.norm_le zero_le_one).mpr fun _ ↦ by simp)
-    (let ⟨z₀, hz₀⟩ := hne; calc (1 : ℝ) = ‖(1 : DomainAlg G).1 ⟨z₀, hz₀⟩‖ := by simp
-      _ ≤ ‖(1 : DomainAlg G)‖ := norm_coe_le_norm _ _)
-  have h := spectrum.norm_le_norm_mul_of_mem (CharacterSpace.apply_mem_spectrum φ f)
-  rwa [h1, mul_one] at h
+  spectrum.norm_le_norm_of_mem (CharacterSpace.apply_mem_spectrum φ f)
 
 private lemma evalCharacter_eq_of_denseRange_mvPolynomial (hGb : Bornology.IsBounded G)
     (hdense : DenseRange (MvPolynomial.aeval (R := ℂ) (DomainAlg.coord hGb)))
@@ -575,9 +574,10 @@ private lemma evalCharacter_eq_of_denseRange_mvPolynomial (hGb : Bornology.IsBou
     (hz : (fun j ↦ φ (DomainAlg.coord hGb j)) ∈ closure G) :
     DomainAlg.evalCharacter ⟨fun j ↦ φ (DomainAlg.coord hGb j), hz⟩ = φ := by
   apply Subtype.ext; apply ContinuousLinearMap.ext
-  refine congrFun (hdense.equalizer (DomainAlg.evalCharacter ⟨_, hz⟩).1.continuous φ.1.continuous
+  refine congrFun (hdense.equalizer
+      (DomainAlg.evalCharacter ⟨_, hz⟩).val.continuous φ.val.continuous
     (funext fun p ↦ ?_))
-  change (MvPolynomial.aeval (R := ℂ) (DomainAlg.coord hGb) p).1 ⟨_, hz⟩ =
+  change (MvPolynomial.aeval (R := ℂ) (DomainAlg.coord hGb) p).val ⟨_, hz⟩ =
     φ (MvPolynomial.aeval (R := ℂ) (DomainAlg.coord hGb) p)
   rw [aeval_coord_apply]
   let φ_alg : DomainAlg G →ₐ[ℂ] ℂ := CharacterSpace.toAlgHom φ
@@ -593,11 +593,10 @@ theorem DomainAlg.evalCharacter_surjective_polydisc (n : ℕ) :
   have hz : z ∈ closure (ball (0 : Fin n → ℂ) 1) := by
     rw [closure_ball (0 : Fin n → ℂ) one_ne_zero, mem_closedBall_zero_iff,
       pi_norm_le_iff_of_nonneg zero_le_one]
-    exact fun j ↦ (norm_character_apply_le_domainAlg isOpen_ball
-      ⟨0, subset_closure (mem_ball_self zero_lt_one)⟩ φ _).trans
+    exact fun j ↦ (norm_character_apply_le_domainAlg isOpen_ball φ _).trans
       ((BoundedContinuousFunction.norm_le zero_le_one).mpr fun w ↦
-        (norm_le_pi_norm w.1 j).trans (mem_closedBall_zero_iff.mp
-          (closure_minimal ball_subset_closedBall isClosed_closedBall w.2)))
+        (norm_le_pi_norm w.val j).trans (mem_closedBall_zero_iff.mp
+          (closure_minimal ball_subset_closedBall isClosed_closedBall w.property)))
   exact ⟨⟨z, hz⟩, evalCharacter_eq_of_denseRange_mvPolynomial hGb
     (denseRange_mvPolynomial_domainAlg_polydisc n) φ hz⟩
 
@@ -638,20 +637,19 @@ theorem DomainAlg.evalCharacter_surjective_euclideanBall (n : ℕ) :
         rw [Complex.star_def, Complex.conj_mul']
       have hL_le : ‖L‖ ≤ Real.sqrt S :=
         (BoundedContinuousFunction.norm_le (Real.sqrt_nonneg S)).mpr fun w ↦ by
-          have hw : ∑ j : Fin n, ‖w.1 j‖ ^ 2 ≤ 1 := by
-            simpa only [closure_euclideanBall_zero_one, mem_ofPred_eq] using w.2
-          have hsq : (∑ j : Fin n, ‖z j‖ * ‖w.1 j‖) ^ 2 ≤ Real.sqrt S ^ 2 := by
+          have hw : ∑ j : Fin n, ‖w.val j‖ ^ 2 ≤ 1 := by
+            simpa only [closure_euclideanBall_zero_one, mem_ofPred_eq] using w.property
+          have hsq : (∑ j : Fin n, ‖z j‖ * ‖w.val j‖) ^ 2 ≤ Real.sqrt S ^ 2 := by
             rw [Real.sq_sqrt hS0]
             exact (Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun j ↦ ‖z j‖)
-              (fun j ↦ ‖w.1 j‖)).trans (mul_le_of_le_one_right hS0 hw)
-          calc ‖L.1 w‖ = ‖∑ j : Fin n, star (z j) * w.1 j‖ := by simp [L, smul_eq_mul]
-            _ ≤ ∑ j : Fin n, ‖star (z j) * w.1 j‖ := norm_sum_le _ _
-            _ = ∑ j : Fin n, ‖z j‖ * ‖w.1 j‖ := by simp only [norm_mul, norm_star]
+              (fun j ↦ ‖w.val j‖)).trans (mul_le_of_le_one_right hS0 hw)
+          calc ‖L.val w‖ = ‖∑ j : Fin n, star (z j) * w.val j‖ := by simp [L, smul_eq_mul]
+            _ ≤ ∑ j : Fin n, ‖star (z j) * w.val j‖ := norm_sum_le _ _
+            _ = ∑ j : Fin n, ‖z j‖ * ‖w.val j‖ := by simp only [norm_mul, norm_star]
             _ ≤ Real.sqrt S := le_of_sq_le_sq hsq (Real.sqrt_nonneg S)
       have hS_le : S ≤ Real.sqrt S :=
         ((Complex.norm_of_nonneg hS0).symm.trans (congrArg norm hφL.symm)).le.trans
-          ((norm_character_apply_le_domainAlg (isOpen_euclideanBall 0 1)
-            ⟨0, subset_closure (by simp [euclideanBall_def])⟩ φ L).trans hL_le)
+          ((norm_character_apply_le_domainAlg (isOpen_euclideanBall 0 1) φ L).trans hL_le)
       have hS2 : S * S ≤ Real.sqrt S * Real.sqrt S :=
         mul_le_mul hS_le hS_le hS0 (Real.sqrt_nonneg S)
       change S ≤ 1; nlinarith [Real.mul_self_sqrt hS0]
@@ -710,19 +708,19 @@ lemma domainBergmanSpace_def (G : Set (Fin n → ℂ)) :
 
 /-- Every bounded holomorphic function on a bounded open set `G ⊆ Fin n → ℂ` lies in $L^2(G)$. -/
 theorem HInftyAlg.memLp_bcfZeroExtendOn (hG : IsOpen G) (hGb : Bornology.IsBounded G)
-    (f : HInftyAlg G) : MemLp (bcfZeroExtendOn G f.1) 2 (volume.restrict G) :=
+    (f : HInftyAlg G) : MemLp (bcfZeroExtendOn G f.val) 2 (volume.restrict G) :=
   have : IsFiniteMeasure (volume.restrict G) :=
     ⟨by simpa only [Measure.restrict_apply_univ] using hGb.measure_lt_top⟩
-  MemLp.of_bound (f.2.continuousOn.aestronglyMeasurable hG.measurableSet) ‖f‖
-    (Eventually.of_forall (norm_bcfZeroExtendOn_le G f.1))
+  MemLp.of_bound (f.property.continuousOn.aestronglyMeasurable hG.measurableSet) ‖f‖
+    (Eventually.of_forall (norm_bcfZeroExtendOn_le G f.val))
 
 /-- Continuous linear embedding $H^\infty(G) \hookrightarrow B(G)$ on bounded open `G`. -/
 noncomputable def HInftyAlg.toBergman (hG : IsOpen G) (hGb : Bornology.IsBounded G) :
     HInftyAlg G →L[ℂ] domainBergmanSpace G := by
   let m (f : HInftyAlg G) := HInftyAlg.memLp_bcfZeroExtendOn hG hGb f
   let T : HInftyAlg G →ₗ[ℂ] domainBergmanSpace G :=
-    { toFun := fun f ↦ ⟨(m f).toLp (bcfZeroExtendOn G f.1),
-        ⟨bcfZeroExtendOn G f.1, f.2, (m f).coeFn_toLp⟩⟩
+    { toFun := fun f ↦ ⟨(m f).toLp (bcfZeroExtendOn G f.val),
+        ⟨bcfZeroExtendOn G f.val, f.property, (m f).coeFn_toLp⟩⟩
       map_add' := fun f g ↦ by
         apply Subtype.ext; rw [Submodule.coe_add]; apply Lp.ext
         filter_upwards [(m (f + g)).coeFn_toLp, Lp.coeFn_add ((m f).toLp _) ((m g).toLp _),
@@ -735,33 +733,33 @@ noncomputable def HInftyAlg.toBergman (hG : IsOpen G) (hGb : Bornology.IsBounded
           ae_restrict_mem hG.measurableSet] with z hcf hs hf hz
         rw [hcf, hs, Pi.smul_apply, hf]; simp [hz] }
   refine T.mkContinuous ((volume G) ^ (1 / 2 : ℝ)).toReal fun f ↦ ?_
-  have hbound : eLpNorm (bcfZeroExtendOn G f.1) 2 (volume.restrict G) ≤
-      (volume G) ^ (1 / 2 : ℝ) * ENNReal.ofReal ‖f.1‖ := by
+  have hbound : eLpNorm (bcfZeroExtendOn G f.val) 2 (volume.restrict G) ≤
+      (volume G) ^ (1 / 2 : ℝ) * ENNReal.ofReal ‖f.val‖ := by
     simpa only [Measure.restrict_apply_univ, ENNReal.toReal_ofNat, one_div] using
       eLpNorm_le_of_ae_bound (p := 2) (μ := volume.restrict G)
-        (f.2.continuousOn.aestronglyMeasurable hG.measurableSet)
-        (Eventually.of_forall (norm_bcfZeroExtendOn_le G f.1))
-  change ‖(m f).toLp (bcfZeroExtendOn G f.1)‖ ≤ _; rw [Lp.norm_toLp]
+        (f.property.continuousOn.aestronglyMeasurable hG.measurableSet)
+        (Eventually.of_forall (norm_bcfZeroExtendOn_le G f.val))
+  change ‖(m f).toLp (bcfZeroExtendOn G f.val)‖ ≤ _; rw [Lp.norm_toLp]
   exact (ENNReal.toReal_mono (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity)
     hGb.measure_lt_top.ne) ENNReal.ofReal_ne_top) hbound).trans_eq
-    (by rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (norm_nonneg f.1)]; rfl)
+    (by rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (norm_nonneg f.val)]; rfl)
 
 /-- `HInftyAlg.toBergman f` equals `bcfZeroExtendOn G f.1` almost everywhere on `G`. -/
 theorem HInftyAlg.coeFn_toBergman (hG : IsOpen G) (hGb : Bornology.IsBounded G) (f : HInftyAlg G) :
     ((HInftyAlg.toBergman hG hGb f : domainBergmanSpace G) : Lp ℂ 2 (volume.restrict G))
-      =ᵐ[volume.restrict G] bcfZeroExtendOn G f.1 :=
+      =ᵐ[volume.restrict G] bcfZeroExtendOn G f.val :=
   (HInftyAlg.memLp_bcfZeroExtendOn hG hGb f).coeFn_toLp
 
 /-- `HInftyAlg.toBergman` is injective on any bounded open set `G ⊆ Fin n → ℂ`. -/
 theorem HInftyAlg.toBergman_injective (hG : IsOpen G) (hGb : Bornology.IsBounded G) :
     Function.Injective (HInftyAlg.toBergman hG hGb) := fun f g hfg ↦ by
-  have hae : bcfZeroExtendOn G f.1 =ᵐ[volume.restrict G] bcfZeroExtendOn G g.1 :=
+  have hae : bcfZeroExtendOn G f.val =ᵐ[volume.restrict G] bcfZeroExtendOn G g.val :=
     (HInftyAlg.coeFn_toBergman hG hGb f).symm.trans
       ((congrArg (fun u : domainBergmanSpace G ↦ (u : Lp ℂ 2 (volume.restrict G))) hfg) ▸
         HInftyAlg.coeFn_toBergman hG hGb g)
   apply Subtype.ext; ext z
-  simpa only [bcfZeroExtendOn_of_mem G _ z.2] using
-    Measure.eqOn_open_of_ae_eq hae hG f.2.continuousOn g.2.continuousOn z.2
+  simpa only [bcfZeroExtendOn_of_mem G _ z.property] using
+    Measure.eqOn_open_of_ae_eq hae hG f.property.continuousOn g.property.continuousOn z.property
 
 /-- Continuous linear embedding $A(G) \hookrightarrow B(G)$ factoring through $H^\infty(G)$. -/
 noncomputable def DomainAlg.toBergman (hG : IsOpen G) (hGb : Bornology.IsBounded G) :
@@ -819,8 +817,8 @@ theorem DomainAlg.denseRange_toBergman (hG : IsOpen G) (hGb : Bornology.IsBounde
     (hrad : ∀ r ∈ Ico (0 : ℝ) 1, ∀ z ∈ closure G, (r : ℂ) • z ∈ G) :
     DenseRange (DomainAlg.toBergman hG hGb) := by
   rw [Metric.denseRange_iff]; intro u ε hε
-  obtain ⟨f, hf_hol, hu_ae⟩ := mem_domainBergmanSpace_iff.mp u.2
-  have hf_memLp : MemLp f 2 (volume.restrict G) := (Lp.memLp u.1).ae_eq hu_ae
+  obtain ⟨f, hf_hol, hu_ae⟩ := mem_domainBergmanSpace_iff.mp u.property
+  have hf_memLp : MemLp f 2 (volume.restrict G) := (Lp.memLp u.val).ae_eq hu_ae
   obtain ⟨φ, hφ_supp, hφ_close, hφ_cont, _⟩ :=
     ((memLp_indicator_iff_restrict hG.measurableSet.nullMeasurableSet).mpr
       hf_memLp).exists_hasCompactSupport_eLpNorm_sub_le ENNReal.ofNat_ne_top
@@ -861,9 +859,10 @@ theorem DomainAlg.denseRange_toBergman (hG : IsOpen G) (hGb : Bornology.IsBounde
       hrad r hr_ico z (subset_closure hz)) hC
   refine ⟨g_r, ?_⟩
   have hae_diff :
-      ((u.1 - (DomainAlg.toBergman hG hGb g_r).1 : Lp ℂ 2 (volume.restrict G)) : (Fin n → ℂ) → ℂ)
+      ((u.val - (DomainAlg.toBergman hG hGb g_r).val : Lp ℂ 2 (volume.restrict G)) : (Fin n →
+          ℂ) → ℂ)
         =ᵐ[volume.restrict G] fun z ↦ f z - f ((r : ℂ) • z) := by
-    filter_upwards [Lp.coeFn_sub u.1 (DomainAlg.toBergman hG hGb g_r).1, hu_ae,
+    filter_upwards [Lp.coeFn_sub u.val (DomainAlg.toBergman hG hGb g_r).val, hu_ae,
       HInftyAlg.coeFn_toBergman hG hGb (DomainAlg.toHInftyAlg G g_r),
       ae_restrict_mem hG.measurableSet] with z hsub h1 h2 hz
     rw [hsub, Pi.sub_apply, h1, DomainAlg.toBergman_eq_comp, h2, bcfZeroExtendOn_of_mem G _ hz]; rfl
@@ -912,7 +911,7 @@ theorem DomainAlg.denseRange_toBergman (hG : IsOpen G) (hGb : Bornology.IsBounde
       (μ := volume.restrict G) one_le_two) le_rfl)).trans ((add_le_add (add_le_add hφ_sub hterm2)
       hterm3).trans_eq (by rw [← ENNReal.ofReal_add (by positivity) (by positivity),
         ← ENNReal.ofReal_add (by positivity) (by positivity)]; congr 1; ring))
-  change dist u.1 (DomainAlg.toBergman hG hGb g_r).1 < ε
+  change dist u.val (DomainAlg.toBergman hG hGb g_r).val < ε
   rw [dist_eq_norm, Lp.norm_def, eLpNorm_congr_ae hae_diff]
   exact ((ENNReal.toReal_mono ENNReal.ofReal_ne_top htot).trans_eq
     (ENNReal.toReal_ofReal (by positivity))).trans_lt (by linarith)
@@ -978,7 +977,7 @@ theorem exists_nonzero_domainAlg_and_bergman_polydisc (n : ℕ) :
   intro hGb
   have hne : DomainAlg.coord hGb 0 ≠ 0 := fun h0 ↦ by
     have hval := congrArg (fun f : DomainAlg (ball (0 : Fin (n + 1) → ℂ) 1) ↦
-      f.1 ⟨fun _ ↦ (1 / 2 : ℂ), subset_closure (by
+      f.val ⟨fun _ ↦ (1 / 2 : ℂ), subset_closure (by
         rw [mem_ball_zero_iff, pi_norm_lt_iff zero_lt_one]; intro _; norm_num)⟩) h0
     norm_num at hval
   exact ⟨hne, fun h0 ↦ hne (DomainAlg.toBergman_injective isOpen_ball hGb
@@ -990,10 +989,10 @@ theorem exists_notMem_domainAlg_polydisc (n : ℕ) :
     ∃ f : closure (ball (0 : Fin (n + 1) → ℂ) 1) →ᵇ ℂ,
       f ∉ DomainAlg (ball (0 : Fin (n + 1) → ℂ) 1) :=
   let f : closure (ball (0 : Fin (n + 1) → ℂ) 1) →ᵇ ℂ :=
-    ofNormedAddCommGroup (fun z ↦ star (z.1 0))
-      (continuous_star.comp ((continuous_apply 0).comp continuous_subtype_val)) 1 fun z ↦ by
-        rw [norm_star]; exact (norm_le_pi_norm z.1 0).trans (mem_closedBall_zero_iff.mp
-          (closure_minimal ball_subset_closedBall isClosed_closedBall z.2))
+    ofNormedAddCommGroup (fun z ↦ star (z.val 0))
+      (continuous_star.comp ((continuous_apply 0).comp continuous_subtypeVal)) 1 fun z ↦ by
+        rw [norm_star]; exact (norm_le_pi_norm z.val 0).trans (mem_closedBall_zero_iff.mp
+          (closure_minimal ball_subset_closedBall isClosed_closedBall z.property))
   ⟨f, fun hf ↦ not_differentiableOn_conj_coord n
     (hf.congr fun z hz ↦ (bcfZeroExtendOn_of_mem _ f (subset_closure hz)).symm)⟩
 

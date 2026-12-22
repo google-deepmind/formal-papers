@@ -41,6 +41,11 @@ generalizations and a concrete `[Nontrivial]` sharpness construction:
   theorem and generalizations.
 - `Finset.exists_isOrderedSkewBollobas_card_eq_prod_choose_fin_five`: `[Nontrivial]` sharpness
   witness.
+
+## References
+
+* Erfei Yue, Benjian Lv, Péter Sziklai, Kaishun Wang, *A Bollob\'ass-type theorem on singular
+  linear spaces*, arXiv:2408.05630 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,11 +212,11 @@ private lemma det_vandermonde_append_ne_zero
     (eA : Fin a ≃ ↥A) (eB : Fin b ≃ ↥B) :
     (Pi.basisFun ℚ (Fin (a + b))).det
       (Fin.append
-        (fun t ↦ TauCeti.vandermondeVec (a + b) (tU ⟨(eA t).1, hAU (eA t).2⟩))
-        (fun t ↦ TauCeti.vandermondeVec (a + b) (tU ⟨(eB t).1, hBU (eB t).2⟩))) ≠ 0 := by
+        (fun t ↦ TauCeti.vandermondeVec (a + b) (tU ⟨(eA t).val, hAU (eA t).property⟩))
+        (fun t ↦ TauCeti.vandermondeVec (a + b) (tU ⟨(eB t).val, hBU (eB t).property⟩))) ≠ 0 := by
   let sTuple : Fin (a + b) → ℚ := Fin.append
-    (fun t ↦ tU ⟨(eA t).1, hAU (eA t).2⟩)
-    (fun t ↦ tU ⟨(eB t).1, hBU (eB t).2⟩)
+    (fun t ↦ tU ⟨(eA t).val, hAU (eA t).property⟩)
+    (fun t ↦ tU ⟨(eB t).val, hBU (eB t).property⟩)
   have hs_inj : Function.Injective sTuple := by
     intro t₁ t₂ ht
     revert ht
@@ -222,17 +227,18 @@ private lemma det_vandermonde_append_ne_zero
       exact congrArg (Fin.castAdd b) (eA.injective (Subtype.ext hval))
     · simp only [sTuple, Fin.append_left, Fin.append_right] at ht
       have hval : (eA r₁ : α) = (eB r₂ : α) := congrArg (Subtype.val : ↥U → α) (htU ht)
-      exact False.elim (Finset.disjoint_left.1 hdisj (eA r₁).2 (hval ▸ (eB r₂).2))
+      exact False.elim (Finset.disjoint_left.1 hdisj (eA r₁).property (hval ▸ (eB r₂).property))
     · simp only [sTuple, Fin.append_left, Fin.append_right] at ht
       have hval : (eB r₁ : α) = (eA r₂ : α) := congrArg (Subtype.val : ↥U → α) (htU ht)
-      exact False.elim (Finset.disjoint_left.1 hdisj (eA r₂).2 (hval.symm ▸ (eB r₁).2))
+      exact False.elim (Finset.disjoint_left.1 hdisj (eA r₂).property (hval.symm ▸
+          (eB r₁).property))
     · simp only [sTuple, Fin.append_right] at ht
       have hval : (eB r₁ : α) = (eB r₂ : α) := congrArg (Subtype.val : ↥U → α) (htU ht)
       exact congrArg (Fin.natAdd a) (eB.injective (Subtype.ext hval))
   have hvand_eq : (fun t ↦ TauCeti.vandermondeVec (a + b) (sTuple t)) =
       Fin.append
-        (fun t ↦ TauCeti.vandermondeVec (a + b) (tU ⟨(eA t).1, hAU (eA t).2⟩))
-        (fun t ↦ TauCeti.vandermondeVec (a + b) (tU ⟨(eB t).1, hBU (eB t).2⟩)) := by
+        (fun t ↦ TauCeti.vandermondeVec (a + b) (tU ⟨(eA t).val, hAU (eA t).property⟩))
+        (fun t ↦ TauCeti.vandermondeVec (a + b) (tU ⟨(eB t).val, hBU (eB t).property⟩)) := by
     ext t
     exact Fin.addCases (fun _ ↦ by simp [sTuple]) (fun _ ↦ by simp [sTuple]) t
   have hli := hvand_eq ▸ TauCeti.linearIndependent_vandermondeVec hs_inj
@@ -304,9 +310,9 @@ theorem card_le_prod_choose_of_isOrderedSkewBollobas_sigma
   let enumB : ∀ i k, Fin (b k) ≃ ↥(Bblk i k) :=
     fun i k ↦ (finCongr (hB i k)).symm.trans (Bblk i k).equivFin.symm
   let xVec : ∀ i k, Fin (a k) → Fin (N k) → ℚ := fun i k t ↦
-    TauCeti.vandermondeVec (N k) (tk k ⟨(enumA i k t).1, hsubA i k (enumA i k t).2⟩)
+    TauCeti.vandermondeVec (N k) (tk k ⟨(enumA i k t).val, hsubA i k (enumA i k t).property⟩)
   let yVec : ∀ i k, Fin (b k) → Fin (N k) → ℚ := fun i k t ↦
-    TauCeti.vandermondeVec (N k) (tk k ⟨(enumB i k t).1, hsubB i k (enumB i k t).2⟩)
+    TauCeti.vandermondeVec (N k) (tk k ⟨(enumB i k t).val, hsubB i k (enumB i k t).property⟩)
   let pVec : ∀ i k, Fin (a k) → V := fun i k t ↦ ιk k (xVec i k t)
   let qVec : ∀ i k, Fin (b k) → V := fun i k t ↦ ιk k (yVec i k t)
   let U : Fin m → ExteriorAlgebra ℚ V := fun i ↦
@@ -363,8 +369,8 @@ theorem card_le_prod_choose_of_isOrderedSkewBollobas_sigma
       let k₀ : Fin r := p.1
       let t₁ : Fin (a k₀) := (enumA i k₀).symm ⟨p, Finset.mem_filter.2 ⟨hpA, rfl⟩⟩
       let t₂ : Fin (b k₀) := (enumB j k₀).symm ⟨p, Finset.mem_filter.2 ⟨hpB, rfl⟩⟩
-      have ht₁ : (enumA i k₀ t₁).1 = p := congrArg Subtype.val ((enumA i k₀).apply_symm_apply _)
-      have ht₂ : (enumB j k₀ t₂).1 = p := congrArg Subtype.val ((enumB j k₀).apply_symm_apply _)
+      have ht₁ : (enumA i k₀ t₁).val = p := congrArg Subtype.val ((enumA i k₀).apply_symm_apply _)
+      have ht₂ : (enumB j k₀ t₂).val = p := congrArg Subtype.val ((enumB j k₀).apply_symm_apply _)
       have hzero_k₀ :
           ExteriorAlgebra.ιMulti ℚ (a k₀) (pVec i k₀) *
             ExteriorAlgebra.ιMulti ℚ (b k₀) (qVec j k₀) = 0 := by
@@ -437,13 +443,13 @@ theorem card_le_prod_choose_of_isOrderedSkewBollobas
     m ≤ ∏ k : Fin r, (a k + b k).choose (a k) := by
   let U : Finset α := Finset.univ.biUnion X
   have hbij : Function.Bijective (fun p : Σ k : Fin r, ↥(X k) ↦
-      (⟨p.2.1, Finset.mem_biUnion.2 ⟨p.1, Finset.mem_univ _, p.2.2⟩⟩ : ↥U)) := by
+      (⟨p.2.val, Finset.mem_biUnion.2 ⟨p.1, Finset.mem_univ _, p.2.property⟩⟩ : ↥U)) := by
     refine ⟨fun ⟨k₁, x₁⟩ ⟨k₂, x₂⟩ heq ↦ ?_, fun ⟨x, hxU⟩ ↦ ?_⟩
-    · have hval : x₁.1 = x₂.1 := congrArg Subtype.val heq
+    · have hval : x₁.val = x₂.val := congrArg Subtype.val heq
       by_cases hk : k₁ = k₂
       · subst hk
         exact congrArg (Sigma.mk k₁) (Subtype.ext hval)
-      · exact False.elim (Finset.disjoint_left.1 (hX hk) x₁.2 (hval ▸ x₂.2))
+      · exact False.elim (Finset.disjoint_left.1 (hX hk) x₁.property (hval ▸ x₂.property))
     · obtain ⟨k, _, hxk⟩ := Finset.mem_biUnion.1 hxU
       exact ⟨⟨k, ⟨x, hxk⟩⟩, rfl⟩
   let e : (Σ k : Fin r, ↥(X k)) ≃ ↥U := Equiv.ofBijective _ hbij
@@ -468,24 +474,24 @@ theorem card_le_prod_choose_of_isOrderedSkewBollobas
       #(((S.subtype (· ∈ U)).map e.symm.toEmbedding).filter fun p ↦ p.1 = k) = #(S ∩ X k) := by
     let fk : ↥(S ∩ X k) →
         ↥(((S.subtype (· ∈ U)).map e.symm.toEmbedding).filter fun p ↦ p.1 = k) :=
-      fun x ↦ ⟨⟨k, ⟨x.1, (Finset.mem_inter.1 x.2).2⟩⟩, by
-        refine Finset.mem_filter.2 ⟨Finset.mem_map.2 ⟨⟨x.1, Finset.mem_biUnion.2
-          ⟨k, Finset.mem_univ k, (Finset.mem_inter.1 x.2).2⟩⟩,
-          Finset.mem_subtype.2 (Finset.mem_inter.1 x.2).1, ?_⟩, rfl⟩
+      fun x ↦ ⟨⟨k, ⟨x.val, (Finset.mem_inter.1 x.property).2⟩⟩, by
+        refine Finset.mem_filter.2 ⟨Finset.mem_map.2 ⟨⟨x.val, Finset.mem_biUnion.2
+          ⟨k, Finset.mem_univ k, (Finset.mem_inter.1 x.property).2⟩⟩,
+          Finset.mem_subtype.2 (Finset.mem_inter.1 x.property).1, ?_⟩, rfl⟩
         exact e.symm_apply_eq.2 rfl⟩
     rw [← Fintype.card_coe, ← Fintype.card_coe]
     symm
     refine Fintype.card_congr (Equiv.ofBijective fk ⟨fun x₁ x₂ hx ↦ ?_, fun ⟨p, hp⟩ ↦ ?_⟩)
-    · have hval := congrArg (fun q ↦ (q.1.2 : α)) hx
+    · have hval := congrArg (fun q ↦ (q.val.2 : α)) hx
       exact Subtype.ext hval
     · rcases p with ⟨k', xk'⟩
       obtain ⟨hp_map, rfl⟩ := Finset.mem_filter.1 hp
       obtain ⟨u, huS, hue⟩ := Finset.mem_map.1 hp_map
       have heu : e ⟨k', xk'⟩ = u := e.eq_symm_apply.1 hue.symm
-      have hxS : xk'.1 ∈ S := by
-        have hval : xk'.1 = u.1 := congrArg Subtype.val heu
+      have hxS : xk'.val ∈ S := by
+        have hval : xk'.val = u.val := congrArg Subtype.val heu
         exact hval ▸ Finset.mem_subtype.1 huS
-      refine ⟨⟨xk'.1, Finset.mem_inter.2 ⟨hxS, xk'.2⟩⟩, ?_⟩
+      refine ⟨⟨xk'.val, Finset.mem_inter.2 ⟨hxS, xk'.property⟩⟩, ?_⟩
       apply Subtype.ext
       rfl
   exact card_le_prod_choose_of_isOrderedSkewBollobas_sigma hskew_sig
@@ -605,7 +611,7 @@ theorem fintypeCard_le_prod_choose_of_isOrderedSkewBollobas
     Fintype.card ι ≤ ∏ k : Fin r, (a k + b k).choose (a k) := by
   let e : Fin (Fintype.card ι) ≃o ↥(Finset.univ : Finset ι) :=
     (Finset.univ : Finset ι).orderIsoOfFin (Finset.card_univ)
-  let g : Fin (Fintype.card ι) → ι := fun k ↦ (e k).1
+  let g : Fin (Fintype.card ι) → ι := fun k ↦ (e k).val
   have hg : StrictMono g := fun _ _ hlt ↦ Subtype.mk_lt_mk.1 (e.strictMono hlt)
   exact card_le_prod_choose_of_isOrderedSkewBollobas_of_le
     (fun k ↦ hAX (g k)) (hskew.comp_strictMono hg)

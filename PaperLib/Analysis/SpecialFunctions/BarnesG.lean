@@ -38,6 +38,12 @@ $-1 / (240 z^2) + O(z^{-4})$ and its shifted forms for $\log G(z + a)$.
 * `Real.isBigO_log_barnesG_add_one_sub`, `Real.tendsto_log_barnesG_add_one_sub`,
   `Real.tendsto_sum_log_factorial_sub`, `Real.isBigO_log_barnesG_add_sub`: NIST 5.17.5 asymptotic
   expansion, Euler--Maclaurin/Stirling limit, and shifted expansions.
+
+## References
+
+* Robert Reynolds, Allan Stauffer, *Double integral of logarithm and exponential function
+  expressed in terms of the Lerch function*, arXiv:2106.03551 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -409,8 +415,8 @@ private lemma complex_barnesG_add_one {u : ℂ} (hu : u ≠ 0) :
         · by_cases hzre : 0 < z.re
           · refine (joinedIn_segment fun t ↦ hre_pos ?_).symm
             simp only [Complex.add_re, Complex.smul_re, smul_eq_mul, Complex.one_re]
-            have ht0 : 0 ≤ (t : ℝ) := t.2.1
-            have ht1 : (t : ℝ) ≤ 1 := t.2.2
+            have ht0 : 0 ≤ (t : ℝ) := t.property.1
+            have ht1 : (t : ℝ) ≤ 1 := t.property.2
             rcases eq_or_lt_of_le ht1 with ht1' | ht1'
             · simp [ht1']
             · nlinarith
@@ -420,7 +426,7 @@ private lemma complex_barnesG_add_one {u : ℂ} (hu : u ≠ 0) :
               joinedIn_segment fun t ↦ him_ne (by simp [hzim])
             have h3 : JoinedIn S (z + Complex.I) z := by
               refine joinedIn_segment fun t ↦ ?_
-              rcases eq_or_lt_of_le t.2.2 with ht1 | ht1
+              rcases eq_or_lt_of_le t.property.2 with ht1 | ht1
               · have hpt : (1 - (t : ℝ)) • (z + Complex.I) + (t : ℝ) • z = z := by
                   simp [ht1]
                 rwa [hpt]
@@ -829,7 +835,7 @@ private lemma abs_binetMu_sub_one_twelfth_le {u : ℝ} (hu : 0 < u) :
   simp only [Finset.sum_range_one, mul_zero, zero_add, Nat.reduceMul,
     bernoulli_two, Nat.reduceAdd, pow_succ] at hlt
   have hb4 : bernoulli 4 = -1 / 30 := by
-    rw [bernoulli_eq_bernoulli'_of_ne_one (by decide), bernoulli'_four]
+    rw [bernoulli_four]; norm_num
   rw [hb4] at hlt; norm_num at hlt
   rw [show (1 / 6 : ℝ) / (2 * u) = 1 / (12 * u) by ring,
     show (1 / 30 : ℝ) / (12 * (u * u * u)) = 1 / (360 * u ^ 3) by ring] at hlt
@@ -859,13 +865,13 @@ private lemma abs_binetMu_sub_two_terms_le {u : ℝ} (hu : 0 < u) :
       |(bernoulli 6 : ℝ)| / (30 * u ^ 5) := by
   have hlt := abs_binetMu_sub_sum_lt hu 2
   have hb4 : bernoulli 4 = -1 / 30 := by
-    rw [bernoulli_eq_bernoulli'_of_ne_one (by decide), bernoulli'_four]
+    rw [bernoulli_four]; norm_num
   simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
     mul_zero, mul_one, Nat.reduceAdd, Nat.reduceMul, pow_one, bernoulli_two, hb4] at hlt
   norm_num at hlt
   rw [show (1 / 6 : ℝ) / (2 * u) + -(1 / 30) / (12 * u ^ 3) =
     1 / (12 * u) - 1 / (360 * u ^ 3) by ring] at hlt
-  exact hlt.le
+  exact hlt.le.trans_eq (by rw [bernoulli_six]; norm_num)
 
 private lemma integral_binetMu_Ioc_split {x : ℝ} (hx : 0 < x) :
     (∫ u in Ioi (1 : ℝ), (binetMu u - 1 / (12 * u))) -

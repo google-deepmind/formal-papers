@@ -47,6 +47,12 @@ witnesses.
 * `MeasureTheory.exists_not_tendsto_eLpNorm_top_condExp`: $L^\infty$-sharpness witness on
   $\mathbb{N}$ with geometric probability measure showing failure of $L^\infty$ convergence for
   bounded observables.
+
+## References
+
+* Jack M. Buckingham, Sebastian Rojas Gonzalez, Juergen Branke, *Knowledge Gradient for
+  Multi-Objective Bayesian Optimization with Decoupled Evaluations*, arXiv:2302.01310 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -390,10 +396,10 @@ private noncomputable def truncNatFiltration :
 
 private lemma iSup_truncNatFiltration : (⨆ n, truncNatFiltration n) = ⊤ := by
   refine le_antisymm le_top fun s _ ↦ ?_
-  have hs_eq : s = ⋃ k : s, ({k.1} : Set ℕ) := by ext m; simp
+  have hs_eq : s = ⋃ k : s, ({k.val} : Set ℕ) := by ext m; simp
   rw [hs_eq]
   refine MeasurableSet.iUnion fun k ↦ ?_
-  refine le_iSup (fun n ↦ truncNatFiltration n) (k.1 + 1) _ ⟨{k.1}, trivial, ?_⟩
+  refine le_iSup (fun n ↦ truncNatFiltration n) (k.val + 1) _ ⟨{k.val}, trivial, ?_⟩
   ext m
   simp only [Set.mem_preimage, Set.mem_singleton_iff]
   omega

@@ -1,7 +1,9 @@
 module
 
 public import PaperLib.Analysis.MetricMeasure.DoublingMeasure
-public import TauCeti.MeasureTheory.Integral.RieszPotential
+public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+public import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
+public import TauCeti.MeasureTheory.Integral.RieszPotential.FiniteMeasure
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 
 import TauCeti.MeasureTheory.Integral.Average
@@ -267,16 +269,17 @@ theorem fractionalMaximalFunction_eq_iSup_rat (μ : Measure X) (α : ℝ) (f : X
     exact ENNReal.mul_lt_of_lt_div hSr
   obtain ⟨u, hu_lo, hu_hi⟩ := exists_between hdiv
   let I := {q : ℚ // 0 < q ∧ (q : ℝ) < r}
-  have hball : ball x r = ⋃ q : I, ball x (q.1 : ℝ) := by
+  have hball : ball x r = ⋃ q : I, ball x (q.val : ℝ) := by
     ext y; simp only [mem_ball, mem_iUnion]
-    refine ⟨fun hy ↦ ?_, fun ⟨q, hq⟩ ↦ hq.trans q.2.2⟩
+    refine ⟨fun hy ↦ ?_, fun ⟨q, hq⟩ ↦ hq.trans q.property.2⟩
     obtain ⟨q, hq_lo, hq_hi⟩ := exists_rat_btwn (max_lt hr hy)
     exact ⟨⟨q, Rat.cast_pos.mp ((le_max_left 0 _).trans_lt hq_lo), hq_hi⟩,
       (le_max_right 0 _).trans_lt hq_lo⟩
-  have hdir : Directed (· ⊆ ·) (fun q : I ↦ ball x (q.1 : ℝ)) := fun q₁ q₂ ↦
-    ⟨⟨max q₁.1 q₂.1, lt_max_of_lt_left q₁.2.1, by rw [Rat.cast_max]; exact max_lt q₁.2.2 q₂.2.2⟩,
-      ball_subset_ball (by exact_mod_cast le_max_left q₁.1 q₂.1),
-      ball_subset_ball (by exact_mod_cast le_max_right q₁.1 q₂.1)⟩
+  have hdir : Directed (· ⊆ ·) (fun q : I ↦ ball x (q.val : ℝ)) := fun q₁ q₂ ↦
+    ⟨⟨max q₁.val q₂.val, lt_max_of_lt_left q₁.property.1,
+        (by rw [Rat.cast_max]; exact max_lt q₁.property.2 q₂.property.2)⟩,
+      ball_subset_ball (by exact_mod_cast le_max_left q₁.val q₂.val),
+      ball_subset_ball (by exact_mod_cast le_max_right q₁.val q₂.val)⟩
   obtain ⟨q₀, hq₀_int⟩ := lt_iSup_iff.mp <|
     hu_hi.trans_eq (by rw [hball, setLIntegral_iUnion_of_directed _ hdir])
   have hmul_u : S * μ (ball x r) < ENNReal.ofReal (r ^ α) * u := by
@@ -288,9 +291,9 @@ theorem fractionalMaximalFunction_eq_iSup_rat (μ : Measure X) (α : ℝ) (f : X
       (ContinuousAt.tendsto (Real.continuousAt_rpow_const r α (.inl hr.ne')))) (.inl hrα_ne0)
   obtain ⟨δ, hδr, hδ_prop⟩ := (nhdsLT_basis r).eventually_iff.mp <|
     (hcont.mono_left nhdsWithin_le_nhds).eventually ((isOpen_lt' _).mem_nhds hmul_u)
-  obtain ⟨q, hq_lo, hq_hi⟩ := exists_rat_btwn (max_lt hδr q₀.2.2)
+  obtain ⟨q, hq_lo, hq_hi⟩ := exists_rat_btwn (max_lt hδr q₀.property.2)
   have hq_pos : 0 < q :=
-    Rat.cast_pos.mp ((Rat.cast_pos.mpr q₀.2.1).trans ((le_max_right δ _).trans_lt hq_lo))
+    Rat.cast_pos.mp ((Rat.cast_pos.mpr q₀.property.1).trans ((le_max_right δ _).trans_lt hq_lo))
   have hsub_q : ball x (q : ℝ) ⊆ ball x r := ball_subset_ball hq_hi.le
   have hμq_top : μ (ball x (q : ℝ)) ≠ ∞ := ne_top_of_le_ne_top hμr_top (measure_mono hsub_q)
   have hmul_q : S * μ (ball x (q : ℝ)) <

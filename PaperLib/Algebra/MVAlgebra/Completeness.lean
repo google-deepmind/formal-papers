@@ -39,6 +39,11 @@ Develops:
   `forall_eval_eq_iff_realUnitIntervalPseudoMV`, `forall_eval_eq_iff_ratUnitInterval`,
   `forall_eval_eq_iff_ratUnitIntervalPseudoMV`, `forall_eval_add_neg_eq_one`,
   `not_forall_eval_add_self_eq_var`.
+
+## References
+
+* Lei Cai, Wenjuan Chen, *Strong quasi-MV* algebras and their logics*, arXiv:2503.13887 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -613,19 +618,19 @@ private lemma sum_sub {G : Type*} [AddCommGroup G] {m : ℕ} (a b : Fin m → �
 private lemma exists_linear_cone_of_eval {V G : Type*} [AddCommGroup G] [LinearOrder G]
     [IsOrderedAddMonoid G] {u : G} [Fact (0 ≤ u)] (vs : List V) (v : V → Set.Icc (0 : G) u)
     (r : MVTerm V) (hr : ∀ a ∈ vars r, a ∈ vs) :
-    let x : Fin (vs.length + 1) → G := Fin.cons u fun i ↦ (v (vs.get i)).1
+    let x : Fin (vs.length + 1) → G := Fin.cons u fun i ↦ (v (vs.get i)).val
     ∃ (c : Fin (vs.length + 1) → ℤ) (ges gts : List (Fin (vs.length + 1) → ℤ)),
-      ∑ i, c i • x i = (r.eval v).1 ∧
+      ∑ i, c i • x i = (r.eval v).val ∧
       (∀ b ∈ ges, 0 ≤ ∑ i, b i • x i) ∧ (∀ d ∈ gts, 0 < ∑ i, d i • x i) ∧
       ∀ (q : Fin (vs.length + 1) → ℚ) (w : V → Set.Icc (0 : ℚ) 1),
-        q 0 = 1 → (∀ i : Fin vs.length, (w (vs.get i)).1 = q i.succ) →
+        q 0 = 1 → (∀ i : Fin vs.length, (w (vs.get i)).val = q i.succ) →
         (∀ b ∈ ges, 0 ≤ ∑ i, b i • q i) → (∀ d ∈ gts, 0 < ∑ i, d i • q i) →
-        (r.eval w).1 = ∑ i, c i • q i := by
+        (r.eval w).val = ∑ i, c i • q i := by
   intro x
   induction r with
   | var a =>
     obtain ⟨i, hi⟩ := List.mem_iff_get.mp (hr a (by simp [vars]))
-    exact ⟨basisVec i.succ, [], [], by rw [sum_basisVec]; exact congrArg (fun a ↦ (v a).1) hi,
+    exact ⟨basisVec i.succ, [], [], by rw [sum_basisVec]; exact congrArg (fun a ↦ (v a).val) hi,
       by simp, by simp, fun q w _ hw _ _ ↦ by rw [sum_basisVec, eval_var, ← hi, hw i]⟩
   | zero => exact ⟨0, [], [], by simp, by simp, by simp, fun _ _ _ _ _ _ ↦ by simp⟩
   | neg a ih =>
@@ -636,7 +641,7 @@ private lemma exists_linear_cone_of_eval {V G : Type*} [AddCommGroup G] [LinearO
   | add a b iha ihb =>
     obtain ⟨ca, gea, gta, hca, hgea, hgta, hqa⟩ := iha fun _ hz ↦ hr _ (mem_append_left _ hz)
     obtain ⟨cb, geb, gtb, hcb, hgeb, hgtb, hqb⟩ := ihb fun _ hz ↦ hr _ (mem_append_right _ hz)
-    by_cases hle : (a.eval v).1 + (b.eval v).1 ≤ u
+    by_cases hle : (a.eval v).val + (b.eval v).val ≤ u
     · refine ⟨ca + cb, (basisVec 0 - ca - cb) :: (gea ++ geb), gta ++ gtb,
         by rw [sum_add, hca, hcb, eval_add, coe_mvAdd_icc, inf_eq_left.mpr hle],
         fun d hd ↦ (mem_cons.mp hd).elim
@@ -648,11 +653,11 @@ private lemma exists_linear_cone_of_eval {V G : Type*} [AddCommGroup G] [LinearO
         (fun d hd ↦ hgt d (mem_append_left _ hd))
       have hwb := hqb q w hq0 hw (fun d hd ↦ hge d (mem_cons_of_mem _ (mem_append_right _ hd)))
         (fun d hd ↦ hgt d (mem_append_right _ hd))
-      have hsum_le : (a.eval w).1 + (b.eval w).1 ≤ 1 := by
+      have hsum_le : (a.eval w).val + (b.eval w).val ≤ 1 := by
         have hb := hge _ mem_cons_self
         rw [sum_sub, sum_sub, sum_basisVec, hq0, ← hwa, ← hwb] at hb; linarith
       rw [eval_add, coe_mvAdd_icc, inf_eq_left.mpr hsum_le, sum_add, hwa, hwb]
-    · have hlt : u < (a.eval v).1 + (b.eval v).1 := lt_of_not_ge hle
+    · have hlt : u < (a.eval v).val + (b.eval v).val := lt_of_not_ge hle
       refine ⟨basisVec 0, gea ++ geb, (ca + cb - basisVec 0) :: (gta ++ gtb),
         by rw [sum_basisVec, eval_add, coe_mvAdd_icc, inf_eq_right.mpr hlt.le]; rfl,
         fun d hd ↦ (mem_append.mp hd).elim (hgea d) (hgeb d),
@@ -663,7 +668,7 @@ private lemma exists_linear_cone_of_eval {V G : Type*} [AddCommGroup G] [LinearO
         (fun d hd ↦ hgt d (mem_cons_of_mem _ (mem_append_left _ hd)))
       have hwb := hqb q w hq0 hw (fun d hd ↦ hge d (mem_append_right _ hd))
         (fun d hd ↦ hgt d (mem_cons_of_mem _ (mem_append_right _ hd)))
-      have hsum_ge : 1 ≤ (a.eval w).1 + (b.eval w).1 := by
+      have hsum_ge : 1 ≤ (a.eval w).val + (b.eval w).val := by
         have hb := hgt _ mem_cons_self
         rw [sum_sub, sum_add, sum_basisVec, hq0, ← hwa, ← hwb] at hb; linarith
       rw [eval_add, coe_mvAdd_icc, inf_eq_right.mpr hsum_ge, sum_basisVec, hq0]
@@ -679,9 +684,9 @@ private lemma exists_rat_icc_ne_of_orderedGroup_ne {V G : Type*}
     exists_linear_cone_of_eval vs v t fun _ ha ↦ mem_dedup.mpr (mem_append_left _ ha)
   obtain ⟨cs, ges_, gts_, hcs, hges_, hgts_, hqs⟩ :=
     exists_linear_cone_of_eval vs v s fun _ ha ↦ mem_dedup.mpr (mem_append_right _ ha)
-  let x : Fin (vs.length + 1) → G := Fin.cons u fun i ↦ (v (vs.get i)).1
-  have hne_val : (t.eval v).1 ≠ (s.eval v).1 := fun h ↦ hne (Subtype.ext h)
-  let sep := if (s.eval v).1 < (t.eval v).1 then ct - cs else cs - ct
+  let x : Fin (vs.length + 1) → G := Fin.cons u fun i ↦ (v (vs.get i)).val
+  have hne_val : (t.eval v).val ≠ (s.eval v).val := fun h ↦ hne (Subtype.ext h)
+  let sep := if (s.eval v).val < (t.eval v).val then ct - cs else cs - ct
   let bndLo := List.ofFn (fun i : Fin vs.length ↦ basisVec i.succ)
   let bndHi := List.ofFn (fun i : Fin vs.length ↦ basisVec 0 - basisVec i.succ)
   obtain ⟨q, hq0, _, hq_ge, hq_gt⟩ :=
@@ -689,9 +694,9 @@ private lemma exists_rat_icc_ne_of_orderedGroup_ne {V G : Type*}
       [] (bndLo ++ bndHi ++ get ++ ges_) (sep :: (gtt ++ gts_))
       ⟨x, hu, by simp, fun b hb ↦ by
           simp only [mem_append] at hb; rcases hb with ((h | h) | h) | h
-          · obtain ⟨_, rfl⟩ := mem_ofFn.mp h; rw [sum_basisVec]; exact (v _).2.1
+          · obtain ⟨_, rfl⟩ := mem_ofFn.mp h; rw [sum_basisVec]; exact (v _).property.1
           · obtain ⟨_, rfl⟩ := mem_ofFn.mp h
-            rw [sum_sub, sum_basisVec, sum_basisVec]; exact sub_nonneg.mpr (v _).2.2
+            rw [sum_sub, sum_basisVec, sum_basisVec]; exact sub_nonneg.mpr (v _).property.2
           · exact hget b h
           · exact hges_ b h,
         fun d hd ↦ (mem_cons.mp hd).elim (fun h ↦ by
@@ -709,7 +714,7 @@ private lemma exists_rat_icc_ne_of_orderedGroup_ne {V G : Type*}
   let w : V → Set.Icc (0 : ℚ) 1 := fun a ↦
     if h : ∃ i : Fin vs.length, vs.get i = a then ⟨q (Classical.choose h).succ, hlo _, hhi _⟩
     else MVAlgebra.mvZero
-  have hw (i : Fin vs.length) : (w (vs.get i)).1 = q i.succ := by
+  have hw (i : Fin vs.length) : (w (vs.get i)).val = q i.succ := by
     have hex : ∃ j : Fin vs.length, vs.get j = vs.get i := ⟨i, rfl⟩
     dsimp only [w]; simp only [hex, ↓reduceDIte]
     rw [hnd.get_inj_iff.mp (Classical.choose_spec hex)]
@@ -718,7 +723,7 @@ private lemma exists_rat_icc_ne_of_orderedGroup_ne {V G : Type*}
   have hws := hqs q w hq0 hw (fun b hb ↦ hq_ge b (by simp [hb]))
     (fun d hd ↦ hq_gt d (mem_cons_of_mem _ (mem_append_right _ hd)))
   refine ⟨w, fun heq ↦ ?_⟩
-  have hcoe : (t.eval w).1 = (s.eval w).1 := congrArg Subtype.val heq
+  have hcoe : (t.eval w).val = (s.eval w).val := congrArg Subtype.val heq
   rw [hwt, hws] at hcoe
   have hsep := hq_gt sep mem_cons_self; dsimp only [sep] at hsep
   split_ifs at hsep <;> (rw [sum_sub] at hsep; linarith)
@@ -730,11 +735,11 @@ open UnitIntervalPseudoMV PseudoMVAlgebra
 universe u
 
 private def ratIccToRealIcc : MVHom (Set.Icc (0 : ℚ) 1) (Set.Icc (0 : ℝ) 1) where
-  toFun x := ⟨(x.1 : ℝ), by exact_mod_cast x.2.1, by exact_mod_cast x.2.2⟩
+  toFun x := ⟨(x.val : ℝ), by exact_mod_cast x.property.1, by exact_mod_cast x.property.2⟩
   map_mvZero' := Subtype.ext (by simp)
   map_mvNeg' _ := Subtype.ext (by simp)
   map_mvAdd' x y := Subtype.ext (by
-    change ((((x.1 + y.1) ⊓ 1 : ℚ) : ℝ)) = ((x.1 : ℝ) + (y.1 : ℝ)) ⊓ 1; simp [Rat.cast_min])
+    change ((((x.val + y.val) ⊓ 1 : ℚ) : ℝ)) = ((x.val : ℝ) + (y.val : ℝ)) ⊓ 1; simp [Rat.cast_min])
 
 private lemma isMVChain_realIcc : MVAlgebra.IsMVChain (Set.Icc (0 : ℝ) 1) := by
   rw [MVAlgebra.isMVChain_iff]
@@ -784,32 +789,34 @@ theorem eval_eq_tfae {V : Type*} (t s : MVTerm V) :
       (primeNormalQuotientPi A).injective_iff_ker_eq_bot.mpr
         (by rw [ker_primeNormalQuotientPi]; exact MVAlgebra.isRepresentablePseudoMV A)
     have hnot : ¬ ∀ P : {P : PseudoMVIdeal A // P.IsPrime ∧ P.IsNormal},
-        P.1.quotientMk (t.eval v) = P.1.quotientMk (s.eval v) := fun hall ↦ hne (hinj (funext hall))
+        P.val.quotientMk (t.eval v) = P.val.quotientMk (s.eval v) :=
+            fun hall ↦ hne (hinj (funext hall))
     push Not at hnot; obtain ⟨P, hP_ne⟩ := hnot
-    have hcommC : ∀ x y : P.1.Quotient, x + y = y + x := fun x y ↦ by
-      obtain ⟨a, rfl⟩ := P.1.quotientMk_surjective x
-      obtain ⟨b, rfl⟩ := P.1.quotientMk_surjective y
-      rw [← P.1.quotientMk_add, ← P.1.quotientMk_add]
-      exact congrArg P.1.quotientMk (MVAlgebra.mvAdd_comm a b)
-    let instC : MVAlgebra P.1.Quotient := toMVAlgebraOfAddComm P.1.Quotient hcommC
-    have hchainC : @MVAlgebra.IsMVChain P.1.Quotient instC := by
+    have hcommC : ∀ x y : P.val.Quotient, x + y = y + x := fun x y ↦ by
+      obtain ⟨a, rfl⟩ := P.val.quotientMk_surjective x
+      obtain ⟨b, rfl⟩ := P.val.quotientMk_surjective y
+      rw [← P.val.quotientMk_add, ← P.val.quotientMk_add]
+      exact congrArg P.val.quotientMk (MVAlgebra.mvAdd_comm a b)
+    let instC : MVAlgebra P.val.Quotient := toMVAlgebraOfAddComm P.val.Quotient hcommC
+    have hchainC : @MVAlgebra.IsMVChain P.val.Quotient instC := by
       have hpc := isPseudoMVChain_primeNormalQuotient P; rw [MVAlgebra.isMVChain_iff]
       exact ⟨hpc.nontrivial, fun x y ↦ (hpc.le_total x y).imp
         (le_iff_pNegL_add_eq_one x y).mp (le_iff_pNegL_add_eq_one y x).mp⟩
-    let qHom : @MVHom A P.1.Quotient _ instC := ⟨P.1.quotientMk, rfl, fun _ ↦ rfl, fun _ _ ↦ rfl⟩
-    have hneC : @eval V P.1.Quotient instC (qHom ∘ v) t ≠
-        @eval V P.1.Quotient instC (qHom ∘ v) s := by
-      rwa [← @MVHom.map_eval V A P.1.Quotient _ instC qHom v t,
-        ← @MVHom.map_eval V A P.1.Quotient _ instC qHom v s]
+    let qHom : @MVHom A P.val.Quotient _ instC :=
+        ⟨P.val.quotientMk, rfl, fun _ ↦ rfl, fun _ _ ↦ rfl⟩
+    have hneC : @eval V P.val.Quotient instC (qHom ∘ v) t ≠
+        @eval V P.val.Quotient instC (qHom ∘ v) s := by
+      rwa [← @MVHom.map_eval V A P.val.Quotient _ instC qHom v t,
+        ← @MVHom.map_eval V A P.val.Quotient _ instC qHom v s]
     obtain ⟨G, iA, iL, iO, u, hf, hu, e, h0, hneg, hadd⟩ :=
-      @MVAlgebra.exists_totalAddCommGroup_iccEquiv P.1.Quotient instC hchainC
+      @MVAlgebra.exists_totalAddCommGroup_iccEquiv P.val.Quotient instC hchainC
     let : AddCommGroup G := iA; let : LinearOrder G := iL; let : IsOrderedAddMonoid G := iO
     let : Fact (0 ≤ u) := hf
-    let eHom : @MVHom P.1.Quotient (Set.Icc (0 : G) u) instC _ := ⟨e, h0, hneg, hadd⟩
+    let eHom : @MVHom P.val.Quotient (Set.Icc (0 : G) u) instC _ := ⟨e, h0, hneg, hadd⟩
     have hneG : t.eval (eHom ∘ qHom ∘ v) ≠ s.eval (eHom ∘ qHom ∘ v) := fun heq ↦ hneC <|
       e.injective (by
-        rwa [← @MVHom.map_eval V P.1.Quotient (Set.Icc (0 : G) u) instC _ eHom (qHom ∘ v) t,
-          ← @MVHom.map_eval V P.1.Quotient (Set.Icc (0 : G) u) instC _ eHom (qHom ∘ v) s] at heq)
+        rwa [← @MVHom.map_eval V P.val.Quotient (Set.Icc (0 : G) u) instC _ eHom (qHom ∘ v) t,
+          ← @MVHom.map_eval V P.val.Quotient (Set.Icc (0 : G) u) instC _ eHom (qHom ∘ v) s] at heq)
     obtain ⟨w, hw⟩ := exists_rat_icc_ne_of_orderedGroup_ne hu hneG; exact hw (hQ w)
   tfae_finish
 

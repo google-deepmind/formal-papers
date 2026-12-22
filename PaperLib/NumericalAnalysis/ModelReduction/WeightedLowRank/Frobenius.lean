@@ -29,6 +29,12 @@ positivity, positive definiteness and polarization, non-degeneracy, reduction un
   `Matrix.weightedFrobeniusInner_reaction_diffusion`,
   `Matrix.weightedFrobeniusInner_reaction_diffusion_nonpos`: reduction under `Q`-orthonormal
   factors and reaction-diffusion dissipation.
+
+## References
+
+* Joy Saha, Jun Yang, Peimeng Yin, *Low-cost non-iterative Sylvester solvers for dynamical
+  low-rank approximation of reaction-diffusion equations*, arXiv:2610.18419 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

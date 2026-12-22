@@ -63,6 +63,11 @@ at arbitrary positive integer cycle lengths `1 ≤ m`:
   `Optimization.csdBenchFin2_convergesStrictlyRLinearlyTo`,
   `Optimization.csdBenchFin2_not_convergesRSuperlinearlyTo`,
   `Optimization.fin2_csd_nonterminating_witness`.
+
+## References
+
+* Yu Li, Qihang Wang, *Counterexamples to $R$-superlinear convergence of cyclic steepest
+  descent*, arXiv:2610.00939 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

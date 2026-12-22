@@ -49,6 +49,11 @@ specializations (`z = 1 → |x| ≤ M`), exact disjunctive convex hull character
   `Optimization.isMinOn_binarySelectionSum_of_lpRelax`.
 - **Non-vacuity & sharpness witnesses**: single-state and coupled two-state hull points,
   empty-box collapse, and a strict LP-to-IP minimum gap on coupled conditional-box systems.
+
+## References
+
+* Mohammadreza Iranpour, Mohammad Rasoul Narimani, *Designing Sparse AC False Data Injection
+  Attack*, arXiv:2409.18331 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

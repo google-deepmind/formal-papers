@@ -45,6 +45,11 @@ tensor formula, and the Matsumoto slope metric $F = \alpha^2 / (\alpha - \beta)$
     `isSmoothFinslerMetric_minkowskiMatsumoto3_quarter`,
     `not_isMinkowskiNorm_minkowskiMatsumotoNorm_half`,
     `minkowskiMatsumotoNorm_quarter_ne_norm`, `minkowskiMatsumotoNorm_quarter_nonreversible`.
+
+## References
+
+* Alexandru Oana, *Ricci identities of the Liouville d-vector fields z^(1)alpha and z^(2)alpha*,
+  arXiv:1207.6510 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

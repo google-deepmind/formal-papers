@@ -109,8 +109,8 @@ private lemma module_free_of_isEmpty [IsEmpty σ] :
       map_add' := fun x y ↦ Finsupp.ext fun i ↦ by simp [Finsupp.mapRange_apply]
       map_smul' := fun p x ↦ Finsupp.ext fun i ↦ by
         rw [heqC p, ← algebraMap_eq, algebraMap_smul, map_smul, RingHom.id_apply,
-          Finsupp.smul_apply, smul_eq_mul, Finsupp.mapRange_apply, Finsupp.mapRange_apply,
-          Finsupp.smul_apply, smul_eq_mul, ← map_mul, algebraMap_eq] }
+          _root_.smul_apply, smul_eq_mul, Finsupp.mapRange_apply, Finsupp.mapRange_apply,
+          _root_.smul_apply, smul_eq_mul, ← map_mul, algebraMap_eq] }
   have hbij : Function.Bijective reprS := by
     refine ⟨fun x y hxy ↦ bK.repr.injective ?_, fun c ↦ ?_⟩
     · ext i
@@ -381,7 +381,7 @@ theorem stanleyDepth_coordVarIdeal_quotient [Finite σ] (A : Set σ) :
       exists_monomial_of_decompose_stanleyEval_ne_zero (ℳ := 𝒬) ha_m hstan_ne
     have ha_nonpos : ∀ j : σ, a j ≤ 0 := fun j ↦ by
       have hj := congrArg (fun g : σ →₀ ℤ ↦ g j) hβ_deg
-      simp only [Finsupp.add_apply, natToIntMultigrade_apply] at hj
+      simp only [_root_.add_apply, natToIntMultigrade_apply] at hj
       have h0 : (0 : σ →₀ ℤ) j = 0 := rfl
       omega
     have ha_nonneg : ∀ j : σ, 0 ≤ a j := fun j ↦ by

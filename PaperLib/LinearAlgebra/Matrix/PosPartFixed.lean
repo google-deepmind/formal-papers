@@ -40,6 +40,12 @@ comparison, monotonicity, and global convexity of the positive-part affine fixed
   `Matrix.le_posPartFixedSol_of_le`,
   `Matrix.monotone_posPartFixedSol`,
   `Matrix.convexOn_posPartFixedSol`.
+
+## References
+
+* Yuri Kabanov, Arthur Sidorenko, *An Axiomatic Viewpoint on the Rogers--Veraart and
+  Suzuki--Elsinger Models of Systemic Risk*, arXiv:2212.13188 (2022) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -224,16 +230,16 @@ private lemma exists_eq_posPart_add_mulVec {B : Matrix ι ι ℝ} (hB : B.IsEntr
   have hFactK : Fact ((0 : ι → ℝ) ≤ K) := ⟨hK0⟩
   let step : Set.Icc (0 : ι → ℝ) K →o Set.Icc (0 : ι → ℝ) K :=
     { toFun := fun v ↦
-        ⟨fun i ↦ max (y i + (B *ᵥ v.1) i) 0,
+        ⟨fun i ↦ max (y i + (B *ᵥ v.val) i) 0,
           fun i ↦ le_max_right _ 0,
           fun i ↦ max_le (by
-            have hBv : (B *ᵥ v.1) i ≤ (B *ᵥ K) i := mulVec_mono hB v.2.2 i
+            have hBv : (B *ᵥ v.val) i ≤ (B *ᵥ K) i := mulVec_mono hB v.property.2 i
             have hKi := congrFun hKe i
             simp only [Pi.add_apply] at hKi
             linarith [le_max_left (y i) 0]) (hK0 i)⟩
       monotone' := fun v₁ v₂ hv i ↦
         max_le_max_right 0 (add_le_add le_rfl (mulVec_mono hB hv i)) }
-  refine ⟨(OrderHom.lfp step).1, fun i ↦ ?_⟩
+  refine ⟨(OrderHom.lfp step).val, fun i ↦ ?_⟩
   exact (congrFun (congrArg Subtype.val step.map_lfp) i).symm
 
 /-- Existence and uniqueness of the fixed point `v = (y + B *ᵥ v)⁺` when `0 ≤ B` and

@@ -65,6 +65,11 @@ P-matrix uniqueness, and Banach contraction existence:
 - `Complementarity.exists_isLCPSolution_active_inactive_fin_two`,
   `Complementarity.exists_ne_isLCPSolution_not_isPMatrix_fin_two`,
   `Complementarity.exists_ne_isLCPSolution_swap_fin_two`.
+
+## References
+
+* Maolin Che, Liqun Qi, Yimin Wei, *Positive Definite Tensors to Nonlinear Complementarity
+  Problems*, arXiv:1501.02546 (2015) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

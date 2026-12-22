@@ -37,6 +37,11 @@ Foundational definitions and basic properties of the **Chermak–Delgado measure
   `Subgroup.IsChermakDelgado.map_equiv`, `Subgroup.IsChermakDelgado.conj`,
   `Subgroup.chermakDelgadoMeasure_le_centralizer`,
   `Subgroup.chermakDelgadoMeasure_centralizer_eq_iff`.
+
+## References
+
+* Georgiana Fasolă, Marius Tărnăuceanu, *Finite groups with large Chermak-Delgado lattices*,
+  arXiv:2209.00705 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

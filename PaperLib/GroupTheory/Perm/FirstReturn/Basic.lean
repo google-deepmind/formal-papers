@@ -123,15 +123,15 @@ theorem isCycleOn_permOrbit (σ : Perm α) (x₀ : α) :
 
 /-- For $x \in \mathrm{supp}(\sigma)$, `Equiv.Perm.permOrbit` at $x$ equals the support of
 `Equiv.Perm.cycleOf` at $x$. -/
-theorem permOrbit_eq_support_cycleOf {σ : Perm α} {x : α} (hx : x ∈ σ.support) :
-    σ.permOrbit x = (σ.cycleOf x).support := by
+theorem permOrbit_eq_support_cycleOf {σ : Perm α} {x : α} (hx : x ∈ σ.supportFinset) :
+    σ.permOrbit x = (σ.cycleOf x).supportFinset := by
   ext y
-  rw [mem_permOrbit, (mem_support_cycleOf_iff' (mem_support.mp hx)).symm]
+  rw [mem_permOrbit, (mem_supportFinset_cycleOf_iff' (mem_supportFinset_iff.mp hx)).symm]
 
 /-- For $x \notin \mathrm{supp}(\sigma)$, `Equiv.Perm.permOrbit` at $x$ is the singleton $\{x\}$. -/
-theorem permOrbit_eq_singleton_of_notMem_support {σ : Perm α} {x : α} (hx : x ∉ σ.support) :
+theorem permOrbit_eq_singleton_of_notMem_support {σ : Perm α} {x : α} (hx : x ∉ σ.supportFinset) :
     σ.permOrbit x = {x} := by
-  have hfix : Function.IsFixedPt σ x := notMem_support.mp hx
+  have hfix : Function.IsFixedPt σ x := notMem_supportFinset_iff.mp hx
   ext y
   simp only [mem_permOrbit, Finset.mem_singleton]
   exact ⟨fun ⟨k, hk⟩ ↦ hk.symm.trans (hfix.perm_zpow k), fun h ↦ h ▸ SameCycle.refl σ y⟩
@@ -178,7 +178,7 @@ theorem card_orbitsFinset (σ : Perm α) :
   classical
   rw [TauCeti.orbitCount_def, Nat.card_eq_fintype_card, ← Fintype.card_coe]
   refine Fintype.card_of_bijective (f := fun (O : σ.orbitsFinset) ↦
-    Quotient.mk (SameCycle.setoid σ) (mem_orbitsFinset.mp O.2).choose) ⟨?_, ?_⟩
+    Quotient.mk (SameCycle.setoid σ) (mem_orbitsFinset.mp O.property).choose) ⟨?_, ?_⟩
   · rintro ⟨O₁, hO₁⟩ ⟨O₂, hO₂⟩ hEq
     have h₁ := (mem_orbitsFinset.mp hO₁).choose_spec
     have h₂ := (mem_orbitsFinset.mp hO₂).choose_spec
@@ -199,9 +199,9 @@ variable {α : Type*} [Finite α]
 /-- On a finite type $\alpha$, every element $x$ satisfying a predicate $p$ returns to $p$ under
 some strictly positive power of any permutation $\sigma \in \mathrm{Perm}(\alpha)$. -/
 lemma exists_pos_pow_apply_prop (σ : Perm α) (p : α → Prop) (x : {a : α // p a}) :
-    ∃ n : ℕ, 0 < n ∧ p ((σ ^ n) x.1) := by
-  obtain ⟨n, hn, _, hpow⟩ := (SameCycle.refl σ x.1).exists_pow_eq''
-  exact ⟨n, hn, hpow.symm ▸ x.2⟩
+    ∃ n : ℕ, 0 < n ∧ p ((σ ^ n) x.val) := by
+  obtain ⟨n, hn, _, hpow⟩ := (SameCycle.refl σ x.val).exists_pow_eq''
+  exact ⟨n, hn, hpow.symm ▸ x.property⟩
 
 /-- The first-return time $r_{\sigma, p}(x) \ge 1$ of $x \in \{a : \alpha \mid p(a)\}$ to the
 predicate $p$ under positive iterates of $\sigma \in \mathrm{Perm}(\alpha)$, defined as the least
@@ -226,34 +226,34 @@ lemma one_le_firstReturnTime (σ : Perm α) (p : α → Prop) [DecidablePred p]
 
 /-- Iterating $\sigma$ by `Equiv.Perm.firstReturnTime` lands back in $p$. -/
 lemma pow_firstReturnTime_apply_prop (σ : Perm α) (p : α → Prop) [DecidablePred p]
-    (x : {a : α // p a}) : p ((σ ^ σ.firstReturnTime p x) x.1) :=
+    (x : {a : α // p a}) : p ((σ ^ σ.firstReturnTime p x) x.val) :=
   (Nat.find_spec (σ.exists_pos_pow_apply_prop p x)).2
 
 /-- No intermediate positive iterate $0 < k < r_{\sigma, p}(x)$ satisfies $p$. -/
 lemma not_prop_pow_apply_of_lt_firstReturnTime (σ : Perm α) (p : α → Prop) [DecidablePred p]
     (x : {a : α // p a}) {k : ℕ} (hk₀ : 0 < k) (hk : k < σ.firstReturnTime p x) :
-    ¬ p ((σ ^ k) x.1) := by
+    ¬ p ((σ ^ k) x.val) := by
   intro hp
   exact Nat.find_min (σ.exists_pos_pow_apply_prop p x) hk ⟨hk₀, hp⟩
 
 /-- Any positive exponent $n > 0$ returning $x$ to $p$ is bounded below by
 `Equiv.Perm.firstReturnTime`. -/
 lemma firstReturnTime_le_of_pow_apply_prop (σ : Perm α) (p : α → Prop) [DecidablePred p]
-    (x : {a : α // p a}) {n : ℕ} (hn₀ : 0 < n) (hn : p ((σ ^ n) x.1)) :
+    (x : {a : α // p a}) {n : ℕ} (hn₀ : 0 < n) (hn : p ((σ ^ n) x.val)) :
     σ.firstReturnTime p x ≤ n :=
   Nat.find_min' (σ.exists_pos_pow_apply_prop p x) ⟨hn₀, hn⟩
 
 /-- Bridge from `Equiv.Perm.firstReturnTime` to `Equiv.Perm.IsFirstReturnTime` on `{a | p a}`. -/
 theorem isFirstReturnTime_firstReturnTime (σ : Perm α) (p : α → Prop) [DecidablePred p]
     (x : {a : α // p a}) :
-    σ.IsFirstReturnTime {a : α | p a} x.1 (σ.firstReturnTime p x) :=
+    σ.IsFirstReturnTime {a : α | p a} x.val (σ.firstReturnTime p x) :=
   ⟨σ.firstReturnTime_pos p x, σ.pow_firstReturnTime_apply_prop p x,
     fun _ hm₀ hm ↦ σ.not_prop_pow_apply_of_lt_firstReturnTime p x hm₀ hm⟩
 
 /-- Equivalence between `σ.firstReturnTime p x = n` and `σ.IsFirstReturnTime {a | p a} x.1 n`. -/
 theorem firstReturnTime_eq_iff_isFirstReturnTime (σ : Perm α) (p : α → Prop) [DecidablePred p]
     (x : {a : α // p a}) {n : ℕ} :
-    σ.firstReturnTime p x = n ↔ σ.IsFirstReturnTime {a : α | p a} x.1 n :=
+    σ.firstReturnTime p x = n ↔ σ.IsFirstReturnTime {a : α | p a} x.val n :=
   ⟨fun h ↦ h ▸ σ.isFirstReturnTime_firstReturnTime p x,
     fun h ↦ (σ.isFirstReturnTime_firstReturnTime p x).unique h⟩
 
@@ -261,7 +261,7 @@ theorem firstReturnTime_eq_iff_isFirstReturnTime (σ : Perm α) (p : α → Prop
 lemma firstReturnTime_eq_iff (σ : Perm α) (p : α → Prop) [DecidablePred p]
     (x : {a : α // p a}) {n : ℕ} :
     σ.firstReturnTime p x = n ↔
-      0 < n ∧ p ((σ ^ n) x.1) ∧ ∀ k, 0 < k → k < n → ¬ p ((σ ^ k) x.1) := by
+      0 < n ∧ p ((σ ^ n) x.val) ∧ ∀ k, 0 < k → k < n → ¬ p ((σ ^ k) x.val) := by
   rw [firstReturnTime_eq_iff_isFirstReturnTime, isFirstReturnTime_iff]
   rfl
 
@@ -269,30 +269,30 @@ lemma firstReturnTime_eq_iff (σ : Perm α) (p : α → Prop) [DecidablePred p]
 $\sigma^j(x)$ and $\sigma^k(y)$ cannot coincide. -/
 lemma not_pow_eq_pow_of_lt_firstReturnTime (σ : Perm α) (p : α → Prop) [DecidablePred p]
     {x y : {a : α // p a}} {j k : ℕ} (hjk : j < k) (hk : k < σ.firstReturnTime p y)
-    (hEq : (σ ^ j) x.1 = (σ ^ k) y.1) : False := by
-  have hsub : (σ ^ (k - j)) y.1 = x.1 :=
+    (hEq : (σ ^ j) x.val = (σ ^ k) y.val) : False := by
+  have hsub : (σ ^ (k - j)) y.val = x.val :=
     (σ ^ j).injective (by rw [← mul_apply, pow_mul_pow_sub σ hjk.le, hEq])
   exact σ.not_prop_pow_apply_of_lt_firstReturnTime p y (Nat.sub_pos_of_lt hjk)
-    (lt_of_le_of_lt (Nat.sub_le k j) hk) (hsub.symm ▸ x.2)
+    (lt_of_le_of_lt (Nat.sub_le k j) hk) (hsub.symm ▸ x.property)
 
 /-- Underlying forward map of `Equiv.Perm.firstReturn`, sending $x \in \{a : \alpha \mid p(a)\}$
 to $\sigma^{r_{\sigma, p}(x)}(x)$. -/
 def firstReturnFun (σ : Perm α) (p : α → Prop) [DecidablePred p]
     (x : {a : α // p a}) : {a : α // p a} :=
-  ⟨(σ ^ σ.firstReturnTime p x) x.1, σ.pow_firstReturnTime_apply_prop p x⟩
+  ⟨(σ ^ σ.firstReturnTime p x) x.val, σ.pow_firstReturnTime_apply_prop p x⟩
 
 /-- Definitional unfolding of `Equiv.Perm.firstReturnFun`. -/
 lemma firstReturnFun_def (σ : Perm α) (p : α → Prop) [DecidablePred p]
     (x : {a : α // p a}) :
     σ.firstReturnFun p x =
-      ⟨(σ ^ σ.firstReturnTime p x) x.1, σ.pow_firstReturnTime_apply_prop p x⟩ :=
+      ⟨(σ ^ σ.firstReturnTime p x) x.val, σ.pow_firstReturnTime_apply_prop p x⟩ :=
   rfl
 
 /-- Underlying value of `Equiv.Perm.firstReturnFun` as $\sigma^{r_{\sigma, p}(x)}(x)$. -/
 @[simp, grind =]
 lemma coe_firstReturnFun_apply (σ : Perm α) (p : α → Prop) [DecidablePred p]
     (x : {a : α // p a}) :
-    ((σ.firstReturnFun p x : {a : α // p a}) : α) = (σ ^ σ.firstReturnTime p x) x.1 :=
+    ((σ.firstReturnFun p x : {a : α // p a}) : α) = (σ ^ σ.firstReturnTime p x) x.val :=
   rfl
 
 private lemma firstReturnTime_symm_firstReturnFun (σ : Perm α) (p : α → Prop) [DecidablePred p]
@@ -301,7 +301,7 @@ private lemma firstReturnTime_symm_firstReturnFun (σ : Perm α) (p : α → Pro
   rw [firstReturnTime_eq_iff]
   refine ⟨σ.firstReturnTime_pos p x, ?_, fun k hk₀ hk ↦ ?_⟩
   · rw [coe_firstReturnFun_apply, ← Perm.inv_def, ← mul_apply, inv_pow, inv_mul_cancel, one_apply]
-    exact x.2
+    exact x.property
   · rw [coe_firstReturnFun_apply, ← Perm.inv_def, ← mul_apply, ← pow_mul_pow_sub σ hk.le, inv_pow,
       inv_mul_cancel_left]
     exact σ.not_prop_pow_apply_of_lt_firstReturnTime p x (Nat.sub_pos_of_lt hk)
@@ -336,13 +336,13 @@ lemma firstReturn_def (σ : Perm α) (p : α → Prop) [DecidablePred p] :
 @[simp, grind =]
 lemma coe_firstReturn_apply (σ : Perm α) (p : α → Prop) [DecidablePred p]
     (x : {a : α // p a}) :
-    ((σ.firstReturn p x : {a : α // p a}) : α) = (σ ^ σ.firstReturnTime p x) x.1 :=
+    ((σ.firstReturn p x : {a : α // p a}) : α) = (σ ^ σ.firstReturnTime p x) x.val :=
   rfl
 
 /-- Subtype unfolding of `Equiv.Perm.firstReturn` at $x$. -/
 lemma firstReturn_apply (σ : Perm α) (p : α → Prop) [DecidablePred p] (x : {a : α // p a}) :
     σ.firstReturn p x =
-      ⟨(σ ^ σ.firstReturnTime p x) x.1, σ.pow_firstReturnTime_apply_prop p x⟩ :=
+      ⟨(σ ^ σ.firstReturnTime p x) x.val, σ.pow_firstReturnTime_apply_prop p x⟩ :=
   rfl
 
 /-- The inverse equivalence of `Equiv.Perm.firstReturn` for $\sigma$ is the first-return
@@ -371,7 +371,7 @@ lemma firstReturnTime_symm_firstReturn (σ : Perm α) (p : α → Prop) [Decidab
 lemma firstReturnTime_one (p : α → Prop) [DecidablePred p] (x : {a : α // p a}) :
     (1 : Perm α).firstReturnTime p x = 1 := by
   rw [firstReturnTime_eq_iff]
-  refine ⟨Nat.zero_lt_one, by simp [x.2], fun k hk₀ hk ↦ by omega⟩
+  refine ⟨Nat.zero_lt_one, by simp [x.property], fun k hk₀ hk ↦ by omega⟩
 
 /-- The first-return permutation of the identity permutation is the identity. -/
 @[simp, grind =]
@@ -383,29 +383,29 @@ lemma firstReturn_one (p : α → Prop) [DecidablePred p] :
 /-- The first-return time $r_{\sigma, p}(x)$ equals $1$ if and only if $p(\sigma(x))$ holds. -/
 lemma firstReturnTime_eq_one_iff (σ : Perm α) (p : α → Prop) [DecidablePred p]
     (x : {a : α // p a}) :
-    σ.firstReturnTime p x = 1 ↔ p (σ x.1) := by
+    σ.firstReturnTime p x = 1 ↔ p (σ x.val) := by
   rw [firstReturnTime_eq_iff]
   exact ⟨fun ⟨_, hp, _⟩ ↦ by simpa using hp,
     fun hp ↦ ⟨Nat.zero_lt_one, by simpa using hp, fun k hk₀ hk ↦ by omega⟩⟩
 
 /-- If $p(\sigma(x))$ holds, then `Equiv.Perm.firstReturnTime` at $x$ equals $1$. -/
 lemma firstReturnTime_eq_one_of_apply (σ : Perm α) (p : α → Prop) [DecidablePred p]
-    {x : {a : α // p a}} (hx : p (σ x.1)) :
+    {x : {a : α // p a}} (hx : p (σ x.val)) :
     σ.firstReturnTime p x = 1 :=
   (σ.firstReturnTime_eq_one_iff p x).mpr hx
 
 /-- When $\sigma(x)$ already satisfies $p$, `Equiv.Perm.firstReturn` acts directly as $\sigma$
 at $x$. -/
 lemma firstReturn_apply_of_apply (σ : Perm α) (p : α → Prop) [DecidablePred p]
-    {x : {a : α // p a}} (hx : p (σ x.1)) :
-    σ.firstReturn p x = ⟨σ x.1, hx⟩ :=
+    {x : {a : α // p a}} (hx : p (σ x.val)) :
+    σ.firstReturn p x = ⟨σ x.val, hx⟩ :=
   Subtype.ext (by simp [σ.firstReturnTime_eq_one_of_apply p hx])
 
 /-- The orbit evaluation $k \mapsto \sigma^k(x)$ is injective on
 `Finset.range` of `Equiv.Perm.firstReturnTime`. -/
 lemma injOn_pow_range_firstReturnTime (σ : Perm α) (p : α → Prop) [DecidablePred p]
     (x : {a : α // p a}) :
-    _root_.Set.InjOn (fun k : ℕ ↦ (σ ^ k) x.1) (Finset.range (σ.firstReturnTime p x)) := by
+    _root_.Set.InjOn (fun k : ℕ ↦ (σ ^ k) x.val) (Finset.range (σ.firstReturnTime p x)) := by
   intro j hj k hk hjk
   dsimp only at hjk
   simp only [Finset.coe_range, _root_.Set.mem_Iio] at hj hk
@@ -439,7 +439,7 @@ lemma firstReturnTimeSum_succ (σ : Perm α) (p : α → Prop) [DecidablePred p]
 lemma coe_pow_firstReturn_apply (σ : Perm α) (p : α → Prop) [DecidablePred p]
     (x : {a : α // p a}) (m : ℕ) :
     (((σ.firstReturn p ^ m) x : {a : α // p a}) : α) =
-      (σ ^ σ.firstReturnTimeSum p x m) x.1 := by
+      (σ ^ σ.firstReturnTimeSum p x m) x.val := by
   induction m generalizing x with
   | zero => simp
   | succ m ih =>
@@ -470,7 +470,7 @@ lemma firstReturnTimeSum_pos (σ : Perm α) (p : α → Prop) [DecidablePred p]
 /-- Every non-negative iterate returning $x$ to $p$ arises as `Equiv.Perm.firstReturnTimeSum` at
 some step $m \in \mathbb{N}$. -/
 lemma exists_firstReturnTimeSum_eq_of_pow_apply_prop (σ : Perm α) (p : α → Prop)
-    [DecidablePred p] (x : {a : α // p a}) {n : ℕ} (hn : p ((σ ^ n) x.1)) :
+    [DecidablePred p] (x : {a : α // p a}) {n : ℕ} (hn : p ((σ ^ n) x.val)) :
     ∃ m : ℕ, σ.firstReturnTimeSum p x m = n := by
   induction n using Nat.strong_induction_on generalizing x with
   | ind n ih =>
@@ -479,7 +479,7 @@ lemma exists_firstReturnTimeSum_eq_of_pow_apply_prop (σ : Perm α) (p : α → 
     · set r := σ.firstReturnTime p x
       have hr_pos : 0 < r := σ.firstReturnTime_pos p x
       have hr_le : r ≤ n := σ.firstReturnTime_le_of_pow_apply_prop p x hn₀ hn
-      have hshift : (σ ^ (n - r)) (σ.firstReturn p x).1 = (σ ^ n) x.1 := by
+      have hshift : (σ ^ (n - r)) (σ.firstReturn p x).val = (σ ^ n) x.val := by
         rw [coe_firstReturn_apply, ← mul_apply, ← pow_add, Nat.sub_add_cancel hr_le]
       obtain ⟨m, hm⟩ := ih (n - r) (Nat.sub_lt hn₀ hr_pos) (σ.firstReturn p x) (hshift ▸ hn)
       exact ⟨m + 1, by rw [firstReturnTimeSum_succ, hm, Nat.add_sub_of_le hr_le]⟩
@@ -489,12 +489,12 @@ permutation $\sigma_p$ if and only if their underlying elements lie in the same 
 $\sigma$. -/
 theorem sameCycle_firstReturn_iff (σ : Perm α) (p : α → Prop) [DecidablePred p]
     {x y : {a : α // p a}} :
-    (σ.firstReturn p).SameCycle x y ↔ σ.SameCycle x.1 y.1 := by
+    (σ.firstReturn p).SameCycle x y ↔ σ.SameCycle x.val y.val := by
   refine ⟨fun hxy ↦ ?_, fun hxy ↦ ?_⟩
   · obtain ⟨m, hm⟩ := hxy.exists_nat_pow_eq
     exact ⟨σ.firstReturnTimeSum p x m, by rw [zpow_natCast, ← coe_pow_firstReturn_apply, hm]⟩
   · obtain ⟨n, hn⟩ := hxy.exists_nat_pow_eq
-    obtain ⟨m, hm⟩ := σ.exists_firstReturnTimeSum_eq_of_pow_apply_prop p x (hn.symm ▸ y.2)
+    obtain ⟨m, hm⟩ := σ.exists_firstReturnTimeSum_eq_of_pow_apply_prop p x (hn.symm ▸ y.property)
     exact ⟨m, Subtype.ext (by rw [zpow_natCast, coe_pow_firstReturn_apply, hm, hn])⟩
 
 /-- Tower identity for iterated first-return times: the first-return time of $z$ to a secondary
@@ -504,21 +504,21 @@ theorem firstReturnTime_subtype_exists (σ : Perm α) (p : α → Prop) [Decidab
     (q : {a : α // p a} → Prop) [DecidablePred q] (z : {x : {a : α // p a} // q x}) :
     σ.firstReturnTime (fun a ↦ ∃ h : p a, q ⟨a, h⟩)
         (Equiv.subtypeSubtypeEquivSubtypeExists p q z) =
-      σ.firstReturnTimeSum p z.1 ((σ.firstReturn p).firstReturnTime q z) := by
+      σ.firstReturnTimeSum p z.val ((σ.firstReturn p).firstReturnTime q z) := by
   rw [firstReturnTime_eq_iff]
   set k := (σ.firstReturn p).firstReturnTime q z
   have hk_pos : 0 < k := (σ.firstReturn p).firstReturnTime_pos q z
-  refine ⟨σ.firstReturnTimeSum_pos p z.1 hk_pos, ?_, fun n hn₀ hn ↦ ?_⟩
-  · rw [Equiv.subtypeSubtypeEquivSubtypeExists_apply_coe, ← σ.coe_pow_firstReturn_apply p z.1 k]
-    exact ⟨((σ.firstReturn p ^ k) z.1).2,
+  refine ⟨σ.firstReturnTimeSum_pos p z.val hk_pos, ?_, fun n hn₀ hn ↦ ?_⟩
+  · rw [Equiv.subtypeSubtypeEquivSubtypeExists_apply_coe, ← σ.coe_pow_firstReturn_apply p z.val k]
+    exact ⟨((σ.firstReturn p ^ k) z.val).property,
       (σ.firstReturn p).pow_firstReturnTime_apply_prop q z⟩
   · rw [Equiv.subtypeSubtypeEquivSubtypeExists_apply_coe]
     rintro ⟨hp, hq⟩
-    obtain ⟨m, rfl⟩ := σ.exists_firstReturnTimeSum_eq_of_pow_apply_prop p z.1 hp
+    obtain ⟨m, rfl⟩ := σ.exists_firstReturnTimeSum_eq_of_pow_apply_prop p z.val hp
     have hm_pos : 0 < m := Nat.pos_of_ne_zero fun hm0 ↦ hn₀.ne' (by simp [hm0])
-    have hm_lt : m < k := (σ.firstReturnTimeSum_strictMono p z.1).lt_iff_lt.mp hn
-    have hcoe : (⟨(σ ^ σ.firstReturnTimeSum p z.1 m) z.1.1, hp⟩ : {a : α // p a}) =
-        (σ.firstReturn p ^ m) z.1 := Subtype.ext (σ.coe_pow_firstReturn_apply p z.1 m).symm
+    have hm_lt : m < k := (σ.firstReturnTimeSum_strictMono p z.val).lt_iff_lt.mp hn
+    have hcoe : (⟨(σ ^ σ.firstReturnTimeSum p z.val m) z.val.val, hp⟩ : {a : α // p a}) =
+        (σ.firstReturn p ^ m) z.val := Subtype.ext (σ.coe_pow_firstReturn_apply p z.val m).symm
     rw [hcoe] at hq
     exact (σ.firstReturn p).not_prop_pow_apply_of_lt_firstReturnTime q z hm_pos hm_lt hq
 
@@ -533,7 +533,7 @@ theorem permCongr_firstReturn_firstReturn (σ : Perm α) (p : α → Prop) [Deci
   obtain ⟨z, rfl⟩ := (Equiv.subtypeSubtypeEquivSubtypeExists p q).surjective a
   simp only [Equiv.permCongr_apply, Equiv.symm_apply_apply,
     Equiv.subtypeSubtypeEquivSubtypeExists_apply_coe, coe_firstReturn_apply,
-    σ.firstReturnTime_subtype_exists p q z, σ.coe_pow_firstReturn_apply p z.1]
+    σ.firstReturnTime_subtype_exists p q z, σ.coe_pow_firstReturn_apply p z.val]
 
 /-- Iterated tower law for nested predicates `q ≤ p`: transporting
 `(σ.firstReturn p).firstReturn (fun x ↦ q x.1)` along `Equiv.subtypeSubtypeEquivSubtype` yields
@@ -541,16 +541,16 @@ theorem permCongr_firstReturn_firstReturn (σ : Perm α) (p : α → Prop) [Deci
 theorem permCongr_firstReturn_firstReturn_of_le (σ : Perm α) {p q : α → Prop}
     [DecidablePred p] [DecidablePred q] (hqp : q ≤ p) :
     (Equiv.subtypeSubtypeEquivSubtype (p := p) (q := q) (fun {a} ha ↦ hqp a ha)).permCongr
-        ((σ.firstReturn p).firstReturn (fun x ↦ q x.1)) =
+        ((σ.firstReturn p).firstReturn (fun x ↦ q x.val)) =
       σ.firstReturn q := by
   let e := Equiv.subtypeSubtypeEquivSubtype (p := p) (q := q) (fun {a} ha ↦ hqp a ha)
   ext a
   obtain ⟨z, rfl⟩ := e.surjective a
   simp only [e, Equiv.permCongr_apply, Equiv.symm_apply_apply,
     Equiv.subtypeSubtypeEquivSubtype_apply_coe, coe_firstReturn_apply]
-  have htime := σ.firstReturnTime_subtype_exists p (fun x ↦ q x.1) z
+  have htime := σ.firstReturnTime_subtype_exists p (fun x ↦ q x.val) z
   have htime2 : σ.firstReturnTime (fun b ↦ ∃ _ : p b, q b)
-      (Equiv.subtypeSubtypeEquivSubtypeExists p (fun x ↦ q x.1) z) =
+      (Equiv.subtypeSubtypeEquivSubtypeExists p (fun x ↦ q x.val) z) =
       σ.firstReturnTime q (e z) := by
     rw [firstReturnTime_eq_iff]
     refine ⟨σ.firstReturnTime_pos q (e z), ?_, fun k hk₀ hk ↦ ?_⟩
@@ -558,7 +558,7 @@ theorem permCongr_firstReturn_firstReturn_of_le (σ : Perm α) {p q : α → Pro
         σ.pow_firstReturnTime_apply_prop q (e z)⟩
     · rintro ⟨_, hqk⟩
       exact σ.not_prop_pow_apply_of_lt_firstReturnTime q (e z) hk₀ hk hqk
-  rw [← htime2, htime, σ.coe_pow_firstReturn_apply p z.1]
+  rw [← htime2, htime, σ.coe_pow_firstReturn_apply p z.val]
 
 private lemma permCongr_pow_apply {γ δ : Type*} (φ : γ ≃ δ) (τ : Perm γ) (k : ℕ) (c : γ) :
     ((φ.permCongr τ) ^ k) (φ c) = φ ((τ ^ k) c) := by

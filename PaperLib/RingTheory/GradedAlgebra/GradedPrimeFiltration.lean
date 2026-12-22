@@ -50,6 +50,8 @@ All proofs rely only on standard Lean axioms.
 * W. Bruns and J. Herzog, *Cohen–Macaulay Rings*, Section 1.5, Proposition 1.5.6 and
   Corollary 1.5.7.
 * H. Matsumura, *Commutative Ring Theory*, Section 6.
+* Aldo Conca, *A note on the 𝑉-invariant*, arXiv:2401.00022 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -87,7 +89,8 @@ private theorem coe_decompose_smul_eq_sum {ι σA σM R M : Type*} [DecidableEq 
   conv_lhs => rw [hr, Finset.sum_smul]
   rw [coe_decompose_sum]
   refine Finset.sum_congr rfl fun i _ ↦
-    coe_decompose_of_mem_eq_ite ℳ (SetLike.GradedSMul.smul_mem (DirectSum.decompose 𝒜 r i).2 hx)
+    coe_decompose_of_mem_eq_ite ℳ (SetLike.GradedSMul.smul_mem
+      (DirectSum.decompose 𝒜 r i).property hx)
 
 namespace Ideal.IsHomogeneous
 
@@ -141,7 +144,8 @@ theorem isPrime_of_homogeneous {ι σ R : Type*} [AddCommMonoid ι] [LinearOrder
     conv_lhs => rw [hx_sum, hy_sum, Finset.sum_mul_sum, ← Finset.sum_product']
     rw [coe_decompose_sum]
     refine Finset.sum_congr rfl fun p _ ↦ coe_decompose_of_mem_eq_ite 𝒜
-      (SetLike.GradedMul.mul_mem (DirectSum.decompose 𝒜 x p.1).2 (DirectSum.decompose 𝒜 y p.2).2)
+      (SetLike.GradedMul.mul_mem (DirectSum.decompose 𝒜 x p.1).property
+        (DirectSum.decompose 𝒜 y p.2).property)
   have hsplit : (DirectSum.decompose 𝒜 (x * y) (i₀ + j₀) : R) =
       (DirectSum.decompose 𝒜 x i₀ : R) * (DirectSum.decompose 𝒜 y j₀ : R) +
       ∑ p ∈ Sprod.erase (i₀, j₀), if p.1 + p.2 = i₀ + j₀ then
@@ -170,7 +174,8 @@ theorem isPrime_of_homogeneous {ι σ R : Type*} [AddCommMonoid ι] [LinearOrder
     have hsub := P.sub_mem hcomp_mem hrest_mem
     rw [hsplit, add_sub_cancel_right] at hsub
     exact hsub
-  rcases hhom (DirectSum.decompose 𝒜 x i₀).2 (DirectSum.decompose 𝒜 y j₀).2 hprod_mem with h1 | h2
+  rcases hhom (DirectSum.decompose 𝒜 x i₀).property
+    (DirectSum.decompose 𝒜 y j₀).property hprod_mem with h1 | h2
   · exact hi₀_not h1
   · exact hj₀_not h2
 
@@ -255,7 +260,7 @@ theorem exists_homogeneous_colon_isPrime {ι σA σM R M : Type*} [AddCommMonoid
       simpa [DFinsupp.sum] using (DirectSum.sum_support_decompose ℳ y).symm
     rw [hy_sum]
     exact Submodule.sum_mem N fun d _ ↦ hall_hom d (DirectSum.decompose ℳ y d : M)
-      (DirectSum.decompose ℳ y d).2
+      (DirectSum.decompose ℳ y d).property
   let S : Set (Ideal R) := {I | ∃ d : ι, ∃ x ∈ ℳ d, x ∉ N ∧ I = N.colon {x}}
   have hS_ne : S.Nonempty := by
     rcases hx₀ with ⟨d, x, hxd, hxN⟩
@@ -416,7 +421,7 @@ theorem exists_ne_zero_in_grade_iff_of_filtration {ι σA σM R M : Type*}
     rcases hex with ⟨m, _, hm_not⟩
     by_cases hmd : m + d j = n
     · simp only [hmd, ↓reduceIte] at hm_not
-      refine ⟨j, m, hmd, (DirectSum.decompose 𝒜 s m : R), (DirectSum.decompose 𝒜 s m).2, ?_⟩
+      refine ⟨j, m, hmd, (DirectSum.decompose 𝒜 s m : R), (DirectSum.decompose 𝒜 s m).property, ?_⟩
       rw [hP j, Submodule.mem_colon_singleton]
       exact hm_not
     · simp [hmd] at hm_not
@@ -443,8 +448,8 @@ private theorem associatedPrimes_quotient_step_subset {R₀ R M : Type*}
     rw [Submodule.colon_singleton_zero, Ideal.radical_top] at hq_prime
     exact hq_prime.ne_top rfl
   obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ u
-  have hv_not : (v.1 : M) ∉ N₁ := fun hv1 ↦ hu_ne ((Submodule.Quotient.mk_eq_zero _).mpr hv1)
-  have hv2 : (v.1 : M) ∈ N₂ := v.2
+  have hv_not : (v.val : M) ∉ N₁ := fun hv1 ↦ hu_ne ((Submodule.Quotient.mk_eq_zero _).mpr hv1)
+  have hv2 : (v.val : M) ∈ N₂ := v.property
   rw [hstep, Submodule.mem_sup] at hv2
   rcases hv2 with ⟨z, hz, w, hw, hvw⟩
   rw [Submodule.mem_span_singleton] at hw
@@ -458,7 +463,7 @@ private theorem associatedPrimes_quotient_step_subset {R₀ R M : Type*}
     ext a
     rw [Submodule.mem_colon_singleton, Submodule.mem_bot, ← Submodule.Quotient.mk_smul,
       Submodule.Quotient.mk_eq_zero, Ideal.mem_comap]
-    change a • (v.1 : M) ∈ N₁ ↔ algebraMap R₀ R a ∈ P
+    change a • (v.val : M) ∈ N₁ ↔ algebraMap R₀ R a ∈ P
     rw [← hvw, smul_add, ← algebraMap_smul R a z, ← algebraMap_smul R a (s • x), ← mul_smul]
     rw [N₁.add_mem_iff_right (N₁.smul_mem _ hz), ← Submodule.mem_colon_singleton, ← hP]
     exact ⟨fun h ↦ (hPprime.mem_or_mem h).resolve_right hs_not, fun h ↦ P.mul_mem_right s h⟩
@@ -485,7 +490,7 @@ theorem associatedPrimes_grade_subset_of_filtration {ι R₀ R M : Type*}
     exact Submodule.mem_sup_left hu
   have hbound : ∀ m : ℕ, (hm : m ≤ k) →
       associatedPrimes R₀ (L ⟨m, Nat.lt_succ_of_le hm⟩) ⊆
-        {q | ∃ j : Fin k, j.1 < m ∧ q = (P j).comap (algebraMap R₀ R)} := by
+        {q | ∃ j : Fin k, j.val < m ∧ q = (P j).comap (algebraMap R₀ R)} := by
     intro m
     induction m with
     | zero =>
@@ -510,7 +515,7 @@ theorem associatedPrimes_grade_subset_of_filtration {ι R₀ R M : Type*}
         ext v
         simp only [f, g, Submodule.ker_mkQ, Submodule.mem_comap, Submodule.coe_subtype,
           LinearMap.mem_range]
-        exact ⟨fun hv ↦ ⟨⟨v.1, hv⟩, rfl⟩, by rintro ⟨u, rfl⟩; exact u.2⟩
+        exact ⟨fun hv ↦ ⟨⟨v.val, hv⟩, rfl⟩, by rintro ⟨u, rfl⟩; exact u.property⟩
       intro q hq
       rcases associatedPrimes.subset_union_of_exact hf hfg hq with hleft | hright
       · rw [← hcast] at hleft

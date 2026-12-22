@@ -69,6 +69,11 @@ non-integrality and explicit sign-bracket bounds for `a = 1`.
   `a = 1` bounds on `charlierLargestZero 1 n`.
 * `Polynomial.charlierZeros_witness_one`, `Polynomial.charlierZeros_witness_two`: concrete
   non-vacuity witnesses.
+
+## References
+
+* Patrick Solé, *The covering radius of permutation designs*, arXiv:2108.04275 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

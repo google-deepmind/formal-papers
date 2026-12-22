@@ -45,6 +45,8 @@ of characteristic zero needed for the Kaygorodov–Popov invertible Leibniz-deri
   233–244.
 * I. Kaygorodov and Yu. Popov, *A characterization of nilpotent nonassociative algebras by
   invertible Leibniz-derivations*, J. Algebra 456 (2016), 323–347.
+* Zeyu Hao, Liangyun Chen, *Local derivations is a Lie algebra*, arXiv:2609.09198 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -115,20 +117,20 @@ theorem MalcevIdeal.sagleInnerEnd_mem_of_left (I : MalcevIdeal K M) {a : M}
 /-- Bracket on a `SubMalcev` inherited from `M`. -/
 instance instBracketSubMalcev {B : SubMalcev K M} :
     Bracket B.toSubmodule B.toSubmodule where
-  bracket x y := ⟨⁅x.1, y.1⁆, B.lie_mem x.1 x.2 y.1 y.2⟩
+  bracket x y := ⟨⁅x.val, y.val⁆, B.lie_mem x.val x.property y.val y.property⟩
 
 /-- `MalcevRing` structure on a `SubMalcev`. -/
 instance instMalcevRingSubMalcev {B : SubMalcev K M} : MalcevRing B.toSubmodule where
-  add_lie x y z := Subtype.ext (MalcevRing.add_lie x.1 y.1 z.1)
-  lie_add x y z := Subtype.ext (MalcevRing.lie_add x.1 y.1 z.1)
-  lie_self x := Subtype.ext (MalcevRing.lie_self x.1)
-  malcev_jacobi x y z := Subtype.ext (MalcevRing.malcev_jacobi x.1 y.1 z.1)
+  add_lie x y z := Subtype.ext (MalcevRing.add_lie x.val y.val z.val)
+  lie_add x y z := Subtype.ext (MalcevRing.lie_add x.val y.val z.val)
+  lie_self x := Subtype.ext (MalcevRing.lie_self x.val)
+  malcev_jacobi x y z := Subtype.ext (MalcevRing.malcev_jacobi x.val y.val z.val)
 
 /-- `MalcevAlgebra` structure on a `SubMalcev`. -/
 instance instMalcevAlgebraSubMalcev {B : SubMalcev K M} :
     MalcevAlgebra K B.toSubmodule where
-  smul_lie r x y := Subtype.ext (MalcevAlgebra.smul_lie r x.1 y.1)
-  lie_smul r x y := Subtype.ext (MalcevAlgebra.lie_smul r x.1 y.1)
+  smul_lie r x y := Subtype.ext (MalcevAlgebra.smul_lie r x.val y.val)
+  lie_smul r x y := Subtype.ext (MalcevAlgebra.lie_smul r x.val y.val)
 
 /-- Induced bilinear bracket on the quotient module `M ⧸ I.toSubmodule`. -/
 def MalcevIdeal.quotBracket (I : MalcevIdeal K M) :
@@ -751,8 +753,8 @@ private theorem idealCenter_ne_bot_of_isNilpotent {K M : Type*} [Field K] [Malce
   obtain ⟨m, hm1, hm_ne, hm1_eq⟩ := hex
   obtain ⟨z, hz_mem, hz_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hm_ne
   intro hbot
-  have hz_center : (MalcevBracketRing.toMalcev z).1 ∈ idealCenter I := by
-    refine ⟨(MalcevBracketRing.toMalcev z).2, fun x hx ↦ ?_⟩
+  have hz_center : (MalcevBracketRing.toMalcev z).val ∈ idealCenter I := by
+    refine ⟨(MalcevBracketRing.toMalcev z).property, fun x hx ↦ ?_⟩
     have hprod_mem : z * MalcevBracketRing.of (⟨x, hx⟩ : B) ∈
         NonAssocAlgebra.lowerPower K (MalcevBracketRing B) (m + 1) := by
       have hm2 : 2 ≤ m + 1 := by omega
@@ -963,8 +965,8 @@ theorem hasAbelianIdealChain_of_nilpotent_ideal {K : Type*} [Field K] [CharZero 
         let φ : MalcevBracketRing I.toSubMalcev.toSubmodule →ₗ[K]
             MalcevBracketRing Iq.toSubMalcev.toSubmodule :=
           { toFun := fun x ↦ MalcevBracketRing.of
-              ⟨q (MalcevBracketRing.toMalcev x).1,
-                Submodule.mem_map_of_mem (MalcevBracketRing.toMalcev x).2⟩
+              ⟨q (MalcevBracketRing.toMalcev x).val,
+                Submodule.mem_map_of_mem (MalcevBracketRing.toMalcev x).property⟩
             map_add' := fun x y ↦ by
               apply congrArg MalcevBracketRing.of; apply Subtype.ext; exact map_add q _ _
             map_smul' := fun r x ↦ by
@@ -975,7 +977,7 @@ theorem hasAbelianIdealChain_of_nilpotent_ideal {K : Type*} [Field K] [CharZero 
           exact (MalcevQuot.mkQLin_lie A _ _).symm
         have hsurj : Function.Surjective φ := by
           intro y
-          obtain ⟨x, hx, hxy⟩ := Submodule.mem_map.mp (MalcevBracketRing.toMalcev y).2
+          obtain ⟨x, hx, hxy⟩ := Submodule.mem_map.mp (MalcevBracketRing.toMalcev y).property
           refine ⟨MalcevBracketRing.of ⟨x, hx⟩, ?_⟩
           apply congrArg MalcevBracketRing.of
           apply Subtype.ext
@@ -1081,8 +1083,8 @@ def idealMulLieIdeal {K M : Type*} [Field K] [CharZero K] [MalcevRing M]
   toSubmodule := (idealMulSubmodule I).comap (mulLieAlg K M).toSubmodule.subtype
   lie_mem := by
     intro T U hU
-    change ⁅T.1, U.1⁆ ∈ idealMulSubmodule I
-    obtain ⟨b, D, hD, hTeq⟩ := exists_mulL_add_innerDer K M T.2
+    change ⁅T.val, U.val⁆ ∈ idealMulSubmodule I
+    obtain ⟨b, D, hD, hTeq⟩ := exists_mulL_add_innerDer K M T.property
     have hD_der := isDer_of_mem_innerDerSubmodule K M hD
     have hD_pres : ∀ x ∈ I.toSubmodule, D x ∈ I.toSubmodule := by
       intro x hx
@@ -1092,7 +1094,7 @@ def idealMulLieIdeal {K M : Type*} [Field K] [CharZero K] [MalcevRing M]
       · intro f g _ _ hf hg; exact I.toSubmodule.add_mem hf hg
       · intro r f _ hf; exact I.toSubmodule.smul_mem r hf
     rw [hTeq, add_lie]
-    have hU' : U.1 ∈ idealMulSubmodule I := hU
+    have hU' : U.val ∈ idealMulSubmodule I := hU
     rw [idealMulSubmodule, Submodule.mem_sup] at hU'
     obtain ⟨U₁, hU₁, U₂, hU₂, hUeq⟩ := hU'
     rw [← hUeq, lie_add, lie_add]
@@ -1135,14 +1137,14 @@ theorem isSolvable_idealMulLieIdeal_step {K M : Type*} [Field K] [CharZero K]
   let IB := idealMulLieIdeal B
   have hle : IA ≤ IB := by
     intro T hT
-    change T.1 ∈ idealMulSubmodule B
+    change T.val ∈ idealMulSubmodule B
     have h1 : idealMulSubmodule A ≤ idealMulSubmodule B :=
       sup_le_sup (Submodule.map_mono hAB)
         (Submodule.span_mono fun _ ⟨a, ha, m, hm⟩ ↦ ⟨a, hAB ha, m, hm⟩)
     exact h1 hT
   let IA_in_IB : LieIdeal K IB :=
     { toSubmodule := IA.toSubmodule.comap IB.toSubmodule.subtype
-      lie_mem := fun {x y} hy ↦ IA.lie_mem (x := x.1) hy }
+      lie_mem := fun {x y} hy ↦ IA.lie_mem (x := x.val) hy }
   have hD_bm_b' : ∀ {b : M}, b ∈ B.toSubmodule → ∀ m : M, ∀ {b' : M}, b' ∈ B.toSubmodule →
       innerD K M b m b' ∈ A.toSubmodule := by
     intro b hb m b' hb'
@@ -1240,7 +1242,7 @@ theorem isSolvable_idealMulLieIdeal_step {K M : Type*} [Field K] [CharZero K]
     rw [LieSubmodule.lie_le_iff]
     intro X hX Y hY
     let M₁ : LieIdeal ℤ (IB ⧸ IA_in_IB) :=
-      { carrier := {Z | ∃ T : IB, IA_in_IB.mkQ T = Z ∧ T.1.1 ∈ DBB ⊔ idealMulSubmodule A}
+      { carrier := {Z | ∃ T : IB, IA_in_IB.mkQ T = Z ∧ T.val.val ∈ DBB ⊔ idealMulSubmodule A}
         zero_mem' := ⟨0, map_zero _, zero_mem _⟩
         add_mem' := by
           rintro _ _ ⟨t₁, rfl, ht₁⟩ ⟨t₂, rfl, ht₂⟩
@@ -1248,34 +1250,34 @@ theorem isSolvable_idealMulLieIdeal_step {K M : Type*} [Field K] [CharZero K]
         smul_mem' := by
           rintro n _ ⟨t, rfl, ht⟩
           refine ⟨n • t, map_zsmul _ _ _, ?_⟩
-          change n • t.1.1 ∈ DBB ⊔ idealMulSubmodule A
+          change n • t.val.val ∈ DBB ⊔ idealMulSubmodule A
           exact zsmul_mem ht n
         lie_mem := by
           rintro u _ ⟨t, rfl, _⟩
           obtain ⟨u₀, rfl⟩ := IA_in_IB.surjective_mkQ u
-          exact ⟨⁅u₀, t⁆, rfl, hbr1 u₀.1.1 u₀.2 t.1.1 t.2⟩ }
+          exact ⟨⁅u₀, t⁆, rfl, hbr1 u₀.val.val u₀.property t.val.val t.property⟩ }
     have hD1_le : ⁅(⊤ : LieIdeal ℤ (IB ⧸ IA_in_IB)), (⊤ : LieIdeal ℤ (IB ⧸ IA_in_IB))⁆ ≤ M₁ := by
       rw [LieSubmodule.lie_le_iff]
       intro u _ v _
       obtain ⟨u₀, rfl⟩ := IA_in_IB.surjective_mkQ u
       obtain ⟨v₀, rfl⟩ := IA_in_IB.surjective_mkQ v
-      exact ⟨⁅u₀, v₀⁆, rfl, hbr1 u₀.1.1 u₀.2 v₀.1.1 v₀.2⟩
+      exact ⟨⁅u₀, v₀⁆, rfl, hbr1 u₀.val.val u₀.property v₀.val.val v₀.property⟩
     obtain ⟨T₁, rfl, hT₁⟩ := hD1_le hX
     obtain ⟨T₂, rfl, hT₂⟩ := hD1_le hY
     rw [LieSubmodule.mem_bot, ← LieHom.map_lie, LieIdeal.mkQ_eq_zero]
-    change ⁅T₁.1.1, T₂.1.1⁆ ∈ idealMulSubmodule A
+    change ⁅T₁.val.val, T₂.val.val⁆ ∈ idealMulSubmodule A
     rw [Submodule.mem_sup] at hT₁
     obtain ⟨D₁, hD₁, A₁, hA₁, h1eq⟩ := hT₁
     rw [← h1eq, add_lie]
-    refine add_mem (hbr2 D₁ hD₁ T₂.1.1 T₂.2) ?_
+    refine add_mem (hbr2 D₁ hD₁ T₂.val.val T₂.property) ?_
     have hA₁_mem : (⟨A₁, idealMulSubmodule_le_mulLieAlg A hA₁⟩ : mulLieAlg K M) ∈ IA := hA₁
-    have hlie : ⁅T₂.1.1, A₁⁆ ∈ idealMulSubmodule A := IA.lie_mem (x := T₂.1) hA₁_mem
-    rw [← lie_skew A₁ T₂.1.1]
+    have hlie : ⁅T₂.val.val, A₁⁆ ∈ idealMulSubmodule A := IA.lie_mem (x := T₂.val) hA₁_mem
+    rw [← lie_skew A₁ T₂.val.val]
     exact neg_mem hlie
   have hIA_solv : LieAlgebra.IsSolvable IA_in_IB := by
     let e : IA_in_IB ≃ₗ⁅K⁆ IA :=
-      { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-        invFun := fun x ↦ ⟨⟨x.1, hle x.2⟩, x.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+        invFun := fun x ↦ ⟨⟨x.val, hle x.property⟩, x.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_add' := fun _ _ ↦ rfl
@@ -1296,9 +1298,9 @@ theorem isSolvable_idealMulLieIdeal_of_chain {K M : Type*} [Field K] [CharZero K
     induction k with
     | zero =>
       intro _
-      have hzero : ∀ z : idealMulLieIdeal (B 0), z.1.1 = 0 := by
+      have hzero : ∀ z : idealMulLieIdeal (B 0), z.val.val = 0 := by
         intro z
-        have hz : z.1.1 ∈ idealMulSubmodule (B 0) := z.2
+        have hz : z.val.val ∈ idealMulSubmodule (B 0) := z.property
         rw [idealMulSubmodule, hB0, Submodule.map_bot, bot_sup_eq] at hz
         refine Submodule.span_induction ?_ ?_ ?_ ?_ hz
         · rintro _ ⟨a, ha, m, rfl⟩
@@ -1318,7 +1320,7 @@ theorem isSolvable_idealMulLieIdeal_of_chain {K M : Type*} [Field K] [CharZero K
         (ih (by omega))
   have hEq : idealMulLieIdeal (B (Fin.last r)) = idealMulLieIdeal I := by
     ext T
-    change T.1 ∈ idealMulSubmodule (B (Fin.last r)) ↔ T.1 ∈ idealMulSubmodule I
+    change T.val ∈ idealMulSubmodule (B (Fin.last r)) ↔ T.val ∈ idealMulSubmodule I
     simp only [idealMulSubmodule, hBr]
   have hlast := hstep r le_rfl
   rwa [show (⟨r, by omega⟩ : Fin (r + 1)) = Fin.last r from rfl, hEq] at hlast
@@ -1332,8 +1334,8 @@ theorem isSolvable_mulLieAlg_of_chain {K M : Type*} [Field K] [CharZero K]
   have htop : idealMulLieIdeal I = ⊤ := by
     rw [eq_top_iff]
     intro T _
-    change T.1 ∈ idealMulSubmodule I
-    obtain ⟨a, D, hD, hTeq⟩ := exists_mulL_add_innerDer K M T.2
+    change T.val ∈ idealMulSubmodule I
+    obtain ⟨a, D, hD, hTeq⟩ := exists_mulL_add_innerDer K M T.property
     rw [hTeq]
     refine Submodule.add_mem _ ?_ ?_
     · exact Submodule.mem_sup_left ⟨a, hItop ▸ Submodule.mem_top, rfl⟩
@@ -1345,7 +1347,7 @@ theorem isSolvable_mulLieAlg_of_chain {K M : Type*} [Field K] [CharZero K]
       · intro u v _ _ hu hv; exact Submodule.add_mem _ hu hv
       · intro r u _ hu; exact Submodule.smul_mem _ r hu
   let e : idealMulLieIdeal I ≃ₗ⁅K⁆ mulLieAlg K M :=
-    { toFun := fun x ↦ x.1
+    { toFun := fun x ↦ x.val
       invFun := fun x ↦ ⟨x, htop ▸ LieSubmodule.mem_top x⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl

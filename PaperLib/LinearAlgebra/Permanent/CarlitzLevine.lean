@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import CslibFrontier.Foundations.Data.Matrix.Permanent
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Permanent
@@ -13,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.Rank
 
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Matrix.Permanent.Basic
 
 /-!
 # Borchardt's Determinant-Permanent Identity and the Carlitz–Levine Theorem
@@ -79,8 +79,9 @@ section RankTwo
 /-- Every matrix of rank at most `2` over a field decomposes as a sum
 `vecMulVec u v + vecMulVec w x` of two rank-at-most-`1` outer products. -/
 theorem exists_vecMulVec_add_vecMulVec_of_rank_le_two {F m n : Type*} [Field F]
-    [Fintype n] {M : Matrix m n F} (hM : M.rank ≤ 2) :
+    [Finite n] {M : Matrix m n F} (hM : M.rank ≤ 2) :
     ∃ (u w : m → F) (v x : n → F), M = vecMulVec u v + vecMulVec w x := by
+  have := Fintype.ofFinite n
   obtain ⟨L, R, hLR⟩ := exists_eq_mul_of_rank_le M hM
   refine ⟨fun i ↦ L i 0, fun i ↦ L i 1, fun j ↦ R 0 j, fun j ↦ R 1 j, ?_⟩
   ext i j
@@ -90,6 +91,14 @@ theorem exists_vecMulVec_add_vecMulVec_of_rank_le_two {F m n : Type*} [Field F]
 end RankTwo
 
 /-! ### 3. Borchardt's Identity for Cauchy Matrices -/
+
+private lemma permanent_succ_row_zero_aux {n : ℕ} {R : Type*} [CommSemiring R]
+    (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
+    A.permanent = ∑ j : Fin (n + 1), A 0 j * (A.submatrix Fin.succ j.succAbove).permanent := by
+  rw [← Matrix.permanent_transpose A, Matrix.permanent_succ_column A.transpose 0]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← Matrix.permanent_transpose]
+  rfl
 
 section Borchardt
 
@@ -217,7 +226,7 @@ theorem det_cauchyNegTwo_eq_det_mul_permanent {F : Type*} [Field F] :
           simp only [C, Matrix.of_apply]
           ring
         have hR_at_a0 : R.eval (a 0) = D.eval (a 0) * C.permanent := by
-          rw [Matrix.permanent_succ_row_zero C, Finset.mul_sum]
+          rw [permanent_succ_row_zero_aux C, Finset.mul_sum]
           dsimp [R]
           rw [hEvalSum]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -381,7 +390,7 @@ theorem det_entrywiseNegTwo_eq_det_mul_permanent_of_rank_le_two {F ι : Type*} [
     rwa [hdet2, hdet1, hperm_sub] at hfin
   clear hrank hne
   rcases Nat.eq_zero_or_pos (Fintype.card ι) with hc0 | hcpos
-  · have : IsEmpty (Fin (Fintype.card ι)) := ⟨fun i ↦ absurd i.2 (by omega)⟩
+  · have : IsEmpty (Fin (Fintype.card ι)) := ⟨fun i ↦ absurd i.isLt (by omega)⟩
     simp [Matrix.det_isEmpty, Matrix.permanent_isEmpty]
   · obtain ⟨u, w, v, x, hdecomp⟩ := exists_vecMulVec_add_vecMulVec_of_rank_le_two hrank'
     let i₀ : Fin (Fintype.card ι) := ⟨0, hcpos⟩
@@ -496,7 +505,7 @@ section Witnesses
 private lemma permanent_fin_two_aux {R : Type*} [CommSemiring R]
     (A : Matrix (Fin 2) (Fin 2) R) :
     A.permanent = A 0 0 * A 1 1 + A 0 1 * A 1 0 := by
-  rw [Matrix.permanent_succ_row_zero, Fin.sum_univ_two]
+  rw [permanent_succ_row_zero_aux, Fin.sum_univ_two]
   simp [Matrix.permanent_unique]
 
 private lemma permanent_fin_three_aux {R : Type*} [CommSemiring R]
@@ -505,7 +514,7 @@ private lemma permanent_fin_three_aux {R : Type*} [CommSemiring R]
       A 0 0 * (A 1 1 * A 2 2 + A 1 2 * A 2 1) +
       A 0 1 * (A 1 0 * A 2 2 + A 1 2 * A 2 0) +
       A 0 2 * (A 1 0 * A 2 1 + A 1 1 * A 2 0) := by
-  rw [Matrix.permanent_succ_row_zero, Fin.sum_univ_three]
+  rw [permanent_succ_row_zero_aux, Fin.sum_univ_three]
   simp only [permanent_fin_two_aux, Matrix.submatrix_apply, Fin.succ_zero_eq_one,
     Fin.succ_one_eq_two, Fin.succAbove]
   norm_num
@@ -516,7 +525,7 @@ the matrix with rows `(1, 2)` and `(3, 5)` has rank `2` and no zero entries, and
 theorem det_entrywiseNegTwo_fin_two_witness :
     let M : Matrix (Fin 2) (Fin 2) ℚ :=
       Matrix.of fun i j ↦
-        match i.1, j.1 with
+        match i.val, j.val with
         | 0, 0 => 1
         | 0, 1 => 2
         | 1, 0 => 3
@@ -537,7 +546,7 @@ theorem det_entrywiseNegTwo_fin_two_witness :
 Carlitz–Levine theorem. -/
 theorem det_entrywiseNegTwo_fin_three_rank_two_witness :
     let M : Matrix (Fin 3) (Fin 3) ℚ :=
-      Matrix.of fun i j ↦ (i.1 + j.1 + 1 : ℚ)
+      Matrix.of fun i j ↦ (i.val + j.val + 1 : ℚ)
     M.rank = 2 ∧ (∀ i j, M i j ≠ 0) ∧
       (Matrix.of fun i j ↦ (M i j) ^ (-2 : ℤ)).det =
         (Matrix.of fun i j ↦ (M i j) ^ (-1 : ℤ)).det *
@@ -546,8 +555,8 @@ theorem det_entrywiseNegTwo_fin_three_rank_two_witness :
   have hne : ∀ i j, M i j ≠ 0 := fun i j ↦ by fin_cases i <;> fin_cases j <;> norm_num [M]
   have hrank_le : M.rank ≤ 2 := by
     rw [rank_le_iff_exists_eq_mul]
-    refine ⟨Matrix.of fun (i : Fin 3) (k : Fin 2) ↦ if k.1 = 0 then (i.1 + 1 : ℚ) else 1,
-      Matrix.of fun (k : Fin 2) (j : Fin 3) ↦ if k.1 = 0 then 1 else (j.1 : ℚ), ?_⟩
+    refine ⟨Matrix.of fun (i : Fin 3) (k : Fin 2) ↦ if k.val = 0 then (i.val + 1 : ℚ) else 1,
+      Matrix.of fun (k : Fin 2) (j : Fin 3) ↦ if k.val = 0 then 1 else (j.val : ℚ), ?_⟩
     ext i j
     fin_cases i <;> fin_cases j <;> norm_num [M, Matrix.mul_apply]
   have hrank_ge : 2 ≤ M.rank := by
@@ -568,7 +577,7 @@ theorem det_entrywiseNegTwo_fin_three_rank_two_witness :
 theorem not_det_entrywiseNegTwo_rank_three_sharpness :
     let M : Matrix (Fin 3) (Fin 3) ℚ :=
       Matrix.of fun i j ↦
-        match i.1, j.1 with
+        match i.val, j.val with
         | 0, _ => 1
         | 1, 0 => 1
         | 1, 1 => 2
@@ -596,7 +605,7 @@ the `3 × 3` rank-`2` matrix with rows `(0, 1, 1)`, `(1, 1, 2)`, and `(1, 2, 3)`
 theorem not_det_entrywiseNegTwo_zero_entry_sharpness :
     let M : Matrix (Fin 3) (Fin 3) ℚ :=
       Matrix.of fun i j ↦
-        match i.1, j.1 with
+        match i.val, j.val with
         | 0, 0 => 0
         | 0, _ => 1
         | 1, 0 => 1
@@ -613,9 +622,9 @@ theorem not_det_entrywiseNegTwo_zero_entry_sharpness :
   have hrank_le : M.rank ≤ 2 := by
     rw [rank_le_iff_exists_eq_mul]
     refine ⟨Matrix.of fun (i : Fin 3) (k : Fin 2) ↦
-        if k.1 = 0 then (if i.1 = 0 then 0 else 1) else (if i.1 = 2 then 2 else 1),
+        if k.val = 0 then (if i.val = 0 then 0 else 1) else (if i.val = 2 then 2 else 1),
       Matrix.of fun (k : Fin 2) (j : Fin 3) ↦
-        if k.1 = 0 then (if j.1 = 1 then 0 else 1) else (if j.1 = 0 then 0 else 1), ?_⟩
+        if k.val = 0 then (if j.val = 1 then 0 else 1) else (if j.val = 0 then 0 else 1), ?_⟩
     ext i j
     fin_cases i <;> fin_cases j <;> norm_num [M, Matrix.mul_apply]
   have hrank_ge : 2 ≤ M.rank := by

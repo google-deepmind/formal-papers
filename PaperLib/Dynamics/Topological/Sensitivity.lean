@@ -62,6 +62,11 @@ witnesses on `Bool` and `ℕ → Bool`.
   `Dynamics.isCofinitelySensitiveWith_mul_two_real`,
   `Dynamics.isCofinitelySensitive_mul_two_real`:
   concrete `[Nontrivial]` separation witnesses on `Bool`, `ℕ → Bool`, and the unbounded space `ℝ`.
+
+## References
+
+* Alonso Castillo-Ramirez, Luguis De Los Santos Baños, *Topological Dynamics of Pullback Maps on
+  Full Shifts*, arXiv:2607.06423 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

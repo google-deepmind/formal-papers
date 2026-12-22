@@ -44,6 +44,11 @@ intervals.
   `ProbabilityTheory.exists_vcDim_zero_pos_discreteEmpiricalSupDiscrepancy`: VC dimension $2 \ell$
   and exact shattering sharpness for $\ell$-interval unions, together with $d = 0$ sharpness of the
   $1 \le d$ hypothesis in the log-free $\sqrt{d / |\kappa|}$ discrepancy bound.
+
+## References
+
+* Luc Devroye, Tommy Reddad, *Discrete minimax estimation with trees*, arXiv:1812.06063 (2018)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -128,12 +133,12 @@ private lemma coveringNumber_toEmpiricalL2_indicatorClass_le_of_trace_cover [Fin
       ((Fintype.card κ : ℕ) : ℝ)⁻¹ * ((symmDiff t s).card : ℝ) ≤ (ε : ℝ) ^ 2) :
     Metric.coveringNumber ε (toEmpiricalL2 x '' indicatorClass 𝒞) ≤ (S.card : ℕ∞) := by
   classical
-  let rep : {s // s ∈ tupleTrace 𝒞 x} → Set α := fun s ↦ (mem_tupleTrace_iff.mp s.2).choose
-  have hrep_mem : ∀ s, rep s ∈ 𝒞 := fun s ↦ (mem_tupleTrace_iff.mp s.2).choose_spec.1
-  have hrep_iff : ∀ s i, i ∈ s.1 ↔ x i ∈ rep s :=
-    fun s ↦ (mem_tupleTrace_iff.mp s.2).choose_spec.2
+  let rep : {s // s ∈ tupleTrace 𝒞 x} → Set α := fun s ↦ (mem_tupleTrace_iff.mp s.property).choose
+  have hrep_mem : ∀ s, rep s ∈ 𝒞 := fun s ↦ (mem_tupleTrace_iff.mp s.property).choose_spec.1
+  have hrep_iff : ∀ s i, i ∈ s.val ↔ x i ∈ rep s :=
+    fun s ↦ (mem_tupleTrace_iff.mp s.property).choose_spec.2
   let N_fin : Finset (EmpiricalL2 x) :=
-    S.attach.image fun s ↦ toEmpiricalL2 x ((rep ⟨s.1, hST s.2⟩).indicator (1 : α → ℝ))
+    S.attach.image fun s ↦ toEmpiricalL2 x ((rep ⟨s.val, hST s.property⟩).indicator (1 : α → ℝ))
   have hN_sub : (N_fin : Set (EmpiricalL2 x)) ⊆ toEmpiricalL2 x '' indicatorClass 𝒞 := fun w hw ↦ by
     obtain ⟨s, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hw)
     exact Set.mem_image_of_mem _ (indicator_mem_indicatorClass (hrep_mem _))
@@ -209,12 +214,12 @@ private lemma card_bad_tuples_eq [Fintype κ] [DecidableEq κ] (D : Finset κ) (
       (Fintype.card κ - D.card) ^ m := by
   let A : Finset κ := Finset.univ \ D
   let emb : (Fin m → {i : κ // i ∈ A}) ↪ (Fin m → κ) :=
-    ⟨fun v j ↦ (v j).1, fun v₁ v₂ h ↦ funext fun j ↦ Subtype.ext (congrFun h j)⟩
+    ⟨fun v j ↦ (v j).val, fun v₁ v₂ h ↦ funext fun j ↦ Subtype.ext (congrFun h j)⟩
   have heq : (Finset.univ.filter fun u : Fin m → κ ↦ ∀ j : Fin m, u j ∉ D) =
       (Finset.univ : Finset (Fin m → {i : κ // i ∈ A})).map emb := by
     ext u; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
     exact ⟨fun hu ↦ ⟨fun j ↦ ⟨u j, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hu j⟩⟩, rfl⟩,
-      fun ⟨v, hv⟩ j ↦ hv ▸ (Finset.mem_sdiff.mp (v j).2).2⟩
+      fun ⟨v, hv⟩ j ↦ hv ▸ (Finset.mem_sdiff.mp (v j).property).2⟩
   rw [heq, Finset.card_map, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_coe]
   congr 1; simp [A, Finset.card_sdiff]
 
@@ -251,7 +256,7 @@ private lemma exists_separating_tuple_of_separated [Fintype κ] [Nonempty κ] [D
       (pow_le_pow_left₀ hbase_nn hbase_le m).trans
         (pow_le_pow_left₀ (hbase_nn.trans hbase_le) hexp_one m)
     have hexp_lt : (Real.exp (-δ ^ 2)) ^ m < ((M : ℝ) ^ 2)⁻¹ := by
-      rw [← Real.exp_nat_mul, show (m : ℝ) * -δ ^ 2 = -(m : ℝ) * δ ^ 2 by ring]
+      rw [← exp_natCast_mul, show (m : ℝ) * -δ ^ 2 = -(m : ℝ) * δ ^ 2 by ring]
       have hlog_inv : -2 * Real.log (M : ℝ) = Real.log (((M : ℝ) ^ 2)⁻¹) := by
         rw [Real.log_inv, Real.log_pow]; ring
       have hlt := Real.exp_lt_exp.mpr
@@ -514,15 +519,15 @@ theorem HasVCDimLe.absEmpiricalRademacherComplexity_indicatorClass_le_sqrt_div
   have h_empty_mem : (∅ : Finset κ) ∈ T₀ :=
     mem_tupleTrace_iff.mpr ⟨∅, Set.mem_insert ∅ 𝒞, fun _ ↦ by simp⟩
   let rep₀ : {s // s ∈ T₀} → Set α :=
-    fun s ↦ if s.1 = ∅ then ∅ else (mem_tupleTrace_iff.mp s.2).choose
+    fun s ↦ if s.val = ∅ then ∅ else (mem_tupleTrace_iff.mp s.property).choose
   have hrep₀_mem : ∀ s, rep₀ s ∈ 𝒞₀ := fun s ↦ by
-    by_cases hs : s.1 = ∅
+    by_cases hs : s.val = ∅
     · simp only [rep₀, hs, ↓reduceIte]; exact Set.mem_insert ∅ 𝒞
-    · simp only [rep₀, hs, ↓reduceIte]; exact (mem_tupleTrace_iff.mp s.2).choose_spec.1
-  have hrep₀_iff : ∀ s i, i ∈ s.1 ↔ x i ∈ rep₀ s := fun s i ↦ by
-    by_cases hs : s.1 = ∅
+    · simp only [rep₀, hs, ↓reduceIte]; exact (mem_tupleTrace_iff.mp s.property).choose_spec.1
+  have hrep₀_iff : ∀ s i, i ∈ s.val ↔ x i ∈ rep₀ s := fun s i ↦ by
+    by_cases hs : s.val = ∅
     · simp [rep₀, hs]
-    · simp only [rep₀, hs, ↓reduceIte]; exact (mem_tupleTrace_iff.mp s.2).choose_spec.2 i
+    · simp only [rep₀, hs, ↓reduceIte]; exact (mem_tupleTrace_iff.mp s.property).choose_spec.2 i
   let 𝒟₀ : Finset (Set α) := T₀.attach.image rep₀
   have h𝒟₀_sub : (𝒟₀ : Set (Set α)) ⊆ 𝒞₀ := fun D hD ↦ by
     obtain ⟨s, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hD); exact hrep₀_mem s
@@ -1125,7 +1130,7 @@ theorem hasVCDimLe_ordConnectedUnionClass (α : Type*) [LinearOrder α] (ℓ : �
     rintro _ ⟨j, rfl⟩; exact Finset.mem_coe.mpr (U.orderEmbOfFin_mem hU (evenIdx j))
   obtain ⟨A, hA_mem, hUA⟩ := shattersSet_iff.mp hshat hT_sub
   obtain ⟨S, hScard, hOrd, rfl⟩ := mem_ordConnectedUnionClass_iff.mp hA_mem
-  have hex_comp : ∀ j : Fin (ℓ + 1), ∃ I : {I // I ∈ S}, e (evenIdx j) ∈ I.1 := fun j ↦ by
+  have hex_comp : ∀ j : Fin (ℓ + 1), ∃ I : {I // I ∈ S}, e (evenIdx j) ∈ I.val := fun j ↦ by
     have hmem : e (evenIdx j) ∈ (U : Set α) ∩ ⋃ I ∈ S, I := hUA.symm ▸ ⟨j, rfl⟩
     obtain ⟨I, hIS, hxI⟩ := Set.mem_iUnion₂.mp hmem.2
     exact ⟨⟨I, hIS⟩, hxI⟩
@@ -1138,10 +1143,11 @@ theorem hasVCDimLe_ordConnectedUnionClass (α : Type*) [LinearOrder α] (ℓ : �
     let mid : Fin (2 * ℓ + 1) := ⟨2 * a.val + 1, by have := b.isLt; omega⟩
     have hle1 : e (evenIdx a) ≤ e mid := e.monotone (Fin.mk_le_mk.mpr (by omega))
     have hle2 : e mid ≤ e (evenIdx b) := e.monotone (Fin.mk_le_mk.mpr (by omega))
-    have hmid_I : e mid ∈ (comp a).1 :=
-      (hOrd (comp a).1 (comp a).2).out (hcomp a) (heq ▸ hcomp b) ⟨hle1, hle2⟩
+    have hmid_I : e mid ∈ (comp a).val :=
+      (hOrd (comp a).val (comp a).property).out (hcomp a) (heq ▸ hcomp b) ⟨hle1, hle2⟩
     have hmid_U : e mid ∈ (U : Set α) := Finset.mem_coe.mpr (U.orderEmbOfFin_mem hU mid)
-    have hmid_T : e mid ∈ T := hUA ▸ ⟨hmid_U, Set.mem_iUnion₂.mpr ⟨(comp a).1, (comp a).2, hmid_I⟩⟩
+    have hmid_T : e mid ∈ T :=
+        hUA ▸ ⟨hmid_U, Set.mem_iUnion₂.mpr ⟨(comp a).val, (comp a).property, hmid_I⟩⟩
     obtain ⟨k, hk⟩ := hmid_T
     have hval_eq : 2 * k.val = 2 * a.val + 1 := congrArg Fin.val (e.injective hk)
     omega
@@ -1229,12 +1235,12 @@ private lemma card_filter_lt_fin {k m : ℕ} (hmk : m ≤ k) :
     (Finset.univ.filter fun x : Fin k ↦ x.val < m).card = m := by
   have heq : (Finset.univ.filter fun x : Fin k ↦ x.val < m) =
       (Finset.range m).attach.map
-        ⟨fun i ↦ ⟨i.1, (Finset.mem_range.mp i.2).trans_le hmk⟩,
+        ⟨fun i ↦ ⟨i.val, (Finset.mem_range.mp i.property).trans_le hmk⟩,
          fun _ _ h ↦ Subtype.ext (Fin.mk.inj h)⟩ := by
     ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
       Finset.mem_attach]
     exact ⟨fun hx ↦ ⟨⟨x.val, Finset.mem_range.mpr hx⟩, rfl⟩,
-      fun ⟨i, hi⟩ ↦ hi ▸ Finset.mem_range.mp i.2⟩
+      fun ⟨i, hi⟩ ↦ hi ▸ Finset.mem_range.mp i.property⟩
   rw [heq, Finset.card_map, Finset.card_attach, Finset.card_range]
 
 /-- **Exact shattering sharpness on `Fin k`**: whenever $2 \ell \le k$, the initial $2 \ell$-point

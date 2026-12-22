@@ -64,6 +64,11 @@ Brzeziński's equivalence between braceable trusses and two-sided braces.
   `PaperLib.Subtruss.zero_notMem_oneAddTwoZMod4Subtruss`,
   `PaperLib.Subtruss.isBraceable_oneAddTwoZMod4Subtruss`: concrete separation witnesses in
   $\mathbb{Z}$ and $\mathbb{Z}/4\mathbb{Z}$.
+
+## References
+
+* Simion Breaz, Cristian Rafiliu, *Decompositions of matrices by using commutators*,
+  arXiv:2209.03195 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -845,15 +850,16 @@ def gi : GaloisInsertion (closure : Set T → Subtruss T) SetLike.coe :=
 
 /-- Induced truss structure on a bundled subtruss $S \subseteq T$. -/
 instance instTruss (S : Subtruss T) : Truss S where
-  heapOp x y z := ⟨AbelianHeap.heapOp x.1 y.1 z.1, S.heapOp_mem x.2 y.2 z.2⟩
-  mul x y := ⟨x.1 * y.1, S.mul_mem x.2 y.2⟩
-  heapOp_assoc x y z u v := Subtype.ext (AbelianHeap.heapOp_assoc x.1 y.1 z.1 u.1 v.1)
-  heapOp_self_left x y := Subtype.ext (AbelianHeap.heapOp_self_left x.1 y.1)
-  heapOp_self_right x y := Subtype.ext (AbelianHeap.heapOp_self_right x.1 y.1)
-  heapOp_comm x y z := Subtype.ext (AbelianHeap.heapOp_comm x.1 y.1 z.1)
-  mul_assoc x y z := Subtype.ext (mul_assoc x.1 y.1 z.1)
-  mul_heapOp a x y z := Subtype.ext (Truss.mul_heapOp a.1 x.1 y.1 z.1)
-  heapOp_mul x y z a := Subtype.ext (Truss.heapOp_mul x.1 y.1 z.1 a.1)
+  heapOp x y z :=
+    ⟨AbelianHeap.heapOp x.val y.val z.val, S.heapOp_mem x.property y.property z.property⟩
+  mul x y := ⟨x.val * y.val, S.mul_mem x.property y.property⟩
+  heapOp_assoc x y z u v := Subtype.ext (AbelianHeap.heapOp_assoc x.val y.val z.val u.val v.val)
+  heapOp_self_left x y := Subtype.ext (AbelianHeap.heapOp_self_left x.val y.val)
+  heapOp_self_right x y := Subtype.ext (AbelianHeap.heapOp_self_right x.val y.val)
+  heapOp_comm x y z := Subtype.ext (AbelianHeap.heapOp_comm x.val y.val z.val)
+  mul_assoc x y z := Subtype.ext (mul_assoc x.val y.val z.val)
+  mul_heapOp a x y z := Subtype.ext (Truss.mul_heapOp a.val x.val y.val z.val)
+  heapOp_mul x y z a := Subtype.ext (Truss.heapOp_mul x.val y.val z.val a.val)
 
 @[simp, norm_cast, grind =] theorem coe_heapOp (S : Subtruss T) (x y z : S) :
     ((AbelianHeap.heapOp x y z : S) : T) = AbelianHeap.heapOp (x : T) (y : T) (z : T) := rfl
@@ -925,15 +931,15 @@ theorem gc_map_comap (f : TrussHom T U) : GaloisConnection (map f) (comap f) :=
 isomorphism $S \simeq e(S)$. -/
 @[expose]
 def equivMap (e : TrussEquiv T U) (S : Subtruss T) : TrussEquiv S (S.map e.toTrussHom) where
-  toFun x := ⟨e x.1, ⟨x.1, x.2, rfl⟩⟩
-  invFun y := ⟨e.symm y.1, by
-    rcases y.2 with ⟨x, hx, hxe⟩
+  toFun x := ⟨e x.val, ⟨x.val, x.property, rfl⟩⟩
+  invFun y := ⟨e.symm y.val, by
+    rcases y.property with ⟨x, hx, hxe⟩
     rw [← hxe, TrussEquiv.toTrussHom_apply, e.symm_apply_apply]
     exact hx⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
-  map_heapOp' x y z := Subtype.ext (e.map_heapOp x.1 y.1 z.1)
-  map_mul' x y := Subtype.ext (map_mul e x.1 y.1)
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
+  map_heapOp' x y z := Subtype.ext (e.map_heapOp x.val y.val z.val)
+  map_mul' x y := Subtype.ext (map_mul e x.val y.val)
 
 @[simp, grind =] theorem coe_equivMap_apply (e : TrussEquiv T U) (S : Subtruss T) (x : S) :
     ((S.equivMap e x : S.map e.toTrussHom) : U) = e x := rfl

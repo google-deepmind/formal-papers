@@ -9,7 +9,7 @@ import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 # The Step-Two Chen Group, Multiplicative Increments, and the Geometric Locus
 
 This module develops the step-two Chen group law on a direct-sum product $V \times W$ associated
-with a bilinear map $B : V \to_R V \to_R W$, Chen-multiplicative two-parameter maps and their
+with a bilinear map $B: V \to_R V \to_R W$, Chen-multiplicative two-parameter maps and their
 basepoint-pinned single-parameter characterizations, the geometric step-two shuffle locus
 $\{p \in V \times W \mid p_2 + \sigma(p_2) = B(p_1, p_1)\}$, and the central fiber action of
 $\sigma$-antisymmetric area elements $\{a \in W \mid a + \sigma(a) = 0\}$.
@@ -23,14 +23,14 @@ $\sigma$-antisymmetric area elements $\{a \in W \mid a + \sigma(a) = 0\}$.
   (`RoughPath.continuous_chenMul`, `RoughPath.continuous_chenInv`,
   `RoughPath.continuous_chenMul_clm`, `RoughPath.continuous_chenInv_clm`).
 - `RoughPath.IsChenMultiplicativeOn`, `RoughPath.IsChenMultiplicative`: Chen-multiplicativity of a
-  two-parameter map $Z : T \times T \to V \times W$ on $S \subseteq T$ or globally on $T$, with
+  two-parameter map $Z: T \times T \to V \times W$ on $S \subseteq T$ or globally on $T$, with
   automatic diagonal vanishing (`RoughPath.IsChenMultiplicativeOn.diag_eq_zero`), time-reversal
   inversion (`RoughPath.IsChenMultiplicativeOn.swap_eq_chenInv`), and first-level Chasles
   additivity (`RoughPath.IsChenMultiplicativeOn.fst_add`).
 - `RoughPath.chenIncrement`, `RoughPath.isChenMultiplicativeOn_iff_eq_chenIncrement`,
   `RoughPath.isChenMultiplicative_iff_eq_chenIncrement`: the pinned increment
   $(\delta_B \gamma)(s, t) = \gamma(s)^{-1_B} \star_B \gamma(t)$ of a single-parameter curve
-  $\gamma : T \to V \times W$ and the equivalence between Chen-multiplicativity and representation
+  $\gamma: T \to V \times W$ and the equivalence between Chen-multiplicativity and representation
   as $\delta_B(Z(t_0, \cdot))$.
 - `RoughPath.IsGeometricStepTwo`, `RoughPath.IsAntisymmetricStepTwo`: the step-two shuffle relation
   $p_2 + \sigma(p_2) = B(p_1, p_1)$ and the $\sigma$-antisymmetric area relation
@@ -49,7 +49,7 @@ $\sigma$-antisymmetric area elements $\{a \in W \mid a + \sigma(a) = 0\}$.
 
 ## Source correspondence
 
-- `\label{sec:chen_group_and_geometric_locus}`:
+-
   `RoughPath.chenMul`,
   `RoughPath.chenInv`,
   `RoughPath.IsChenMultiplicativeOn`,
@@ -57,7 +57,7 @@ $\sigma$-antisymmetric area elements $\{a \in W \mid a + \sigma(a) = 0\}$.
   `RoughPath.chenIncrement`,
   `RoughPath.IsGeometricStepTwo`,
   `RoughPath.IsAntisymmetricStepTwo`
-- `\label{def:chen_step_two_group_and_multiplicative}`:
+-
   `RoughPath.chenMul`,
   `RoughPath.chenMul_def`,
   `RoughPath.fst_chenMul`,
@@ -78,7 +78,7 @@ $\sigma$-antisymmetric area elements $\{a \in W \mid a + \sigma(a) = 0\}$.
   `RoughPath.chenIncrement`,
   `RoughPath.chenIncrement_def`,
   `RoughPath.chenIncrement_apply`
-- `\label{thm:chen_group_laws_and_pinned_bijection}`:
+-
   `RoughPath.chenMul_assoc`,
   `RoughPath.zero_chenMul`,
   `RoughPath.chenMul_zero`,
@@ -111,7 +111,7 @@ $\sigma$-antisymmetric area elements $\{a \in W \mid a + \sigma(a) = 0\}$.
   `RoughPath.isChenMultiplicativeOn_chenIncrement`,
   `RoughPath.isChenMultiplicativeOn_iff_eq_chenIncrement`,
   `RoughPath.isChenMultiplicative_iff_eq_chenIncrement`
-- `\label{def:geometric_step_two_and_antisymmetric}`:
+-
   `RoughPath.IsGeometricStepTwo`,
   `RoughPath.isGeometricStepTwo_def`,
   `RoughPath.isGeometricStepTwo_iff`,
@@ -123,7 +123,7 @@ $\sigma$-antisymmetric area elements $\{a \in W \mid a + \sigma(a) = 0\}$.
   `RoughPath.IsAntisymmetricStepTwo.neg`,
   `RoughPath.IsAntisymmetricStepTwo.add`,
   `RoughPath.IsAntisymmetricStepTwo.sub`
-- `\label{thm:geometric_locus_closure_and_fibers}`:
+-
   `RoughPath.IsGeometricStepTwo.chenMul`,
   `RoughPath.IsGeometricStepTwo.chenInv`,
   `RoughPath.isGeometricStepTwo_chenInv_iff`,

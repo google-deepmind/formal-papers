@@ -35,6 +35,12 @@ normal form on finite products $\prod_{i=1}^n \mathbb{Z}/d_i\mathbb{Z}$.
 * `AddGroup.nontrivial_harr2_zmod_two_two`, `AddGroup.subsingleton_harr2_zmod_two_three`,
   `AddGroup.exists_pointedSymmTwoCochain_not_mem_harrisonTwoCocycles`,
   `AddGroup.exists_not_mem_harrisonThreeCochains`.
+
+## References
+
+* Jorge A. Guccione, Juan J. Guccione, Christian Valqui, *Cohomology of linear cycle sets when
+  the adjoint group is finite abelian*, arXiv:2506.12341 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -87,9 +93,9 @@ variable (H I : Type*) [AddCommMonoid H] [AddCommGroup I]
 \beta(l, m) - \beta(h + l, m) + \beta(h, l + m) - \beta(h, l)$. -/
 def harrisonCoboundary₂ : pointedSymmTwoCochains H I →+ harrisonThreeCochains H I where
   toFun β :=
-    ⟨fun p ↦ β.1 (p.2.1, p.2.2) - β.1 (p.1 + p.2.1, p.2.2) +
-        β.1 (p.1, p.2.1 + p.2.2) - β.1 (p.1, p.2.1), by
-      have hβ := mem_pointedSymmTwoCochains_iff.mp β.2
+    ⟨fun p ↦ β.val (p.2.1, p.2.2) - β.val (p.1 + p.2.1, p.2.2) +
+        β.val (p.1, p.2.1 + p.2.2) - β.val (p.1, p.2.1), by
+      have hβ := mem_pointedSymmTwoCochains_iff.mp β.property
       refine ⟨fun x y ↦ ⟨by simp [(hβ.1 (x + y)).1, (hβ.1 x).1],
         by simp [(hβ.1 y).1, (hβ.1 x).2], by simp [(hβ.1 y).2, (hβ.1 (x + y)).2]⟩,
         fun h l m ↦ ⟨?_, ?_⟩⟩
@@ -97,10 +103,10 @@ def harrisonCoboundary₂ : pointedSymmTwoCochains H I →+ harrisonThreeCochain
       · dsimp only; rw [add_comm m l, add_comm m h, hβ.2 m l, hβ.2 m h, hβ.2 m (h + l)]; abel⟩
   map_zero' := Subtype.ext <| funext fun _ ↦ by simp
   map_add' β₁ β₂ := Subtype.ext <| funext fun ⟨h, l, m⟩ ↦ by
-    change (β₁.1 (l, m) + β₂.1 (l, m)) - (β₁.1 (h + l, m) + β₂.1 (h + l, m)) +
-        (β₁.1 (h, l + m) + β₂.1 (h, l + m)) - (β₁.1 (h, l) + β₂.1 (h, l)) =
-      (β₁.1 (l, m) - β₁.1 (h + l, m) + β₁.1 (h, l + m) - β₁.1 (h, l)) +
-        (β₂.1 (l, m) - β₂.1 (h + l, m) + β₂.1 (h, l + m) - β₂.1 (h, l)); abel
+    change (β₁.val (l, m) + β₂.val (l, m)) - (β₁.val (h + l, m) + β₂.val (h + l, m)) +
+        (β₁.val (h, l + m) + β₂.val (h, l + m)) - (β₁.val (h, l) + β₂.val (h, l)) =
+      (β₁.val (l, m) - β₁.val (h + l, m) + β₁.val (h, l + m) - β₁.val (h, l)) +
+        (β₂.val (l, m) - β₂.val (h + l, m) + β₂.val (h, l + m) - β₂.val (h, l)); abel
 
 /-- Cochain-complex identity $\partial_{\mathrm{v}}^{03} \circ \partial_{\mathrm{v}}^{02} = 0$. -/
 theorem harrisonCoboundary₂_comp_trivialCoboundary₁ToSymm :
@@ -117,7 +123,7 @@ variable {H I}
 @[simp, grind =]
 theorem harrisonCoboundary₂_apply (β : pointedSymmTwoCochains H I) (h l m : H) :
     (harrisonCoboundary₂ H I β : H × H × H → I) (h, l, m) =
-      β.1 (l, m) - β.1 (h + l, m) + β.1 (h, l + m) - β.1 (h, l) := rfl
+      β.val (l, m) - β.val (h + l, m) + β.val (h, l + m) - β.val (h, l) := rfl
 
 @[simp, grind =]
 theorem harrisonCoboundary₂_trivialCoboundary₁ToSymm (t : pointedOneCochains H I) :
@@ -140,19 +146,20 @@ theorem harr1_def : Harr1 H I = (trivialCoboundary₁ToSymm H I).ker := rfl
 
 /-- Canonical isomorphism $\mathrm{Harr}^1(H, I) \simeq_+ \mathrm{Hom}(H, I)$. -/
 def harr1EquivAddMonoidHom : Harr1 H I ≃+ (H →+ I) where
-  toFun t := kerTrivialCoboundary₁AddEquiv H I ⟨t.1, by
-    rw [← ker_trivialCoboundary₁ToSymm_eq]; exact t.2⟩
-  invFun φ := ⟨((kerTrivialCoboundary₁AddEquiv H I).symm φ).1, by
-    change ((kerTrivialCoboundary₁AddEquiv H I).symm φ).1 ∈ (trivialCoboundary₁ToSymm H I).ker
-    rw [ker_trivialCoboundary₁ToSymm_eq]; exact ((kerTrivialCoboundary₁AddEquiv H I).symm φ).2⟩
+  toFun t := kerTrivialCoboundary₁AddEquiv H I ⟨t.val, by
+    rw [← ker_trivialCoboundary₁ToSymm_eq]; exact t.property⟩
+  invFun φ := ⟨((kerTrivialCoboundary₁AddEquiv H I).symm φ).val, by
+    change ((kerTrivialCoboundary₁AddEquiv H I).symm φ).val ∈ (trivialCoboundary₁ToSymm H I).ker
+    rw [ker_trivialCoboundary₁ToSymm_eq]; exact
+        ((kerTrivialCoboundary₁AddEquiv H I).symm φ).property⟩
   left_inv t := Subtype.ext <| by
     have h := congrArg Subtype.val ((kerTrivialCoboundary₁AddEquiv H I).left_inv
-      ⟨t.1, by rw [← ker_trivialCoboundary₁ToSymm_eq]; exact t.2⟩)
+      ⟨t.val, by rw [← ker_trivialCoboundary₁ToSymm_eq]; exact t.property⟩)
     exact h
   right_inv φ := (kerTrivialCoboundary₁AddEquiv H I).right_inv φ
   map_add' t₁ t₂ := (kerTrivialCoboundary₁AddEquiv H I).map_add
-    ⟨t₁.1, by rw [← ker_trivialCoboundary₁ToSymm_eq]; exact t₁.2⟩
-    ⟨t₂.1, by rw [← ker_trivialCoboundary₁ToSymm_eq]; exact t₂.2⟩
+    ⟨t₁.val, by rw [← ker_trivialCoboundary₁ToSymm_eq]; exact t₁.property⟩
+    ⟨t₂.val, by rw [← ker_trivialCoboundary₁ToSymm_eq]; exact t₂.property⟩
 
 variable {H I}
 
@@ -162,11 +169,11 @@ theorem mem_harr1_iff {t : pointedOneCochains H I} :
 
 @[simp, grind =]
 theorem harr1EquivAddMonoidHom_apply (t : Harr1 H I) (x : H) :
-    harr1EquivAddMonoidHom H I t x = t.1.1 x := kerTrivialCoboundary₁AddEquiv_apply _ x
+    harr1EquivAddMonoidHom H I t x = t.val.val x := kerTrivialCoboundary₁AddEquiv_apply _ x
 
 @[simp, grind =]
 theorem harr1EquivAddMonoidHom_symm_apply (φ : H →+ I) (x : H) :
-    ((harr1EquivAddMonoidHom H I).symm φ : pointedOneCochains H I).1 x = φ x :=
+    ((harr1EquivAddMonoidHom H I).symm φ : pointedOneCochains H I).val x = φ x :=
   kerTrivialCoboundary₁AddEquiv_symm_apply φ x
 
 end Harr1Section
@@ -195,19 +202,19 @@ variable {H₁ H₂ I}
 
 @[simp, grind =]
 theorem harr1ProdEquiv_apply_fst (t : Harr1 (H₁ × H₂) I) (h₁ : H₁) :
-    ((harr1ProdEquiv H₁ H₂ I t).1 : pointedOneCochains H₁ I).1 h₁ = t.1.1 (h₁, 0) := by
-  change ((harr1EquivAddMonoidHom H₁ I).symm _ : pointedOneCochains H₁ I).1 h₁ = _; simp
+    ((harr1ProdEquiv H₁ H₂ I t).1 : pointedOneCochains H₁ I).val h₁ = t.val.val (h₁, 0) := by
+  change ((harr1EquivAddMonoidHom H₁ I).symm _ : pointedOneCochains H₁ I).val h₁ = _; simp
 
 @[simp, grind =]
 theorem harr1ProdEquiv_apply_snd (t : Harr1 (H₁ × H₂) I) (h₂ : H₂) :
-    ((harr1ProdEquiv H₁ H₂ I t).2 : pointedOneCochains H₂ I).1 h₂ = t.1.1 (0, h₂) := by
-  change ((harr1EquivAddMonoidHom H₂ I).symm _ : pointedOneCochains H₂ I).1 h₂ = _; simp
+    ((harr1ProdEquiv H₁ H₂ I t).2 : pointedOneCochains H₂ I).val h₂ = t.val.val (0, h₂) := by
+  change ((harr1EquivAddMonoidHom H₂ I).symm _ : pointedOneCochains H₂ I).val h₂ = _; simp
 
 @[simp, grind =]
 theorem harr1ProdEquiv_symm_apply (p : Harr1 H₁ I × Harr1 H₂ I) (h₁ : H₁) (h₂ : H₂) :
-    ((harr1ProdEquiv H₁ H₂ I).symm p : pointedOneCochains (H₁ × H₂) I).1 (h₁, h₂) =
-      p.1.1.1 h₁ + p.2.1.1 h₂ := by
-  change ((harr1EquivAddMonoidHom (H₁ × H₂) I).symm _ : pointedOneCochains (H₁ × H₂) I).1
+    ((harr1ProdEquiv H₁ H₂ I).symm p : pointedOneCochains (H₁ × H₂) I).val (h₁, h₂) =
+      p.1.val.val h₁ + p.2.val.val h₂ := by
+  change ((harr1EquivAddMonoidHom (H₁ × H₂) I).symm _ : pointedOneCochains (H₁ × H₂) I).val
     (h₁, h₂) = _; simp
 
 end Harr1Prod
@@ -263,21 +270,21 @@ theorem Harr2.mk_surjective : Function.Surjective (Harr2.mk (H := H) (I := I)) :
 @[simp, grind =]
 theorem mem_harrisonTwoCocycles_iff {β : pointedSymmTwoCochains H I} :
     β ∈ harrisonTwoCocycles H I ↔
-      ∀ h l m, β.1 (l, m) - β.1 (h + l, m) + β.1 (h, l + m) - β.1 (h, l) = 0 := by
+      ∀ h l m, β.val (l, m) - β.val (h + l, m) + β.val (h, l + m) - β.val (h, l) = 0 := by
   change harrisonCoboundary₂ H I β = 0 ↔ _
   simp only [Subtype.ext_iff, funext_iff, Prod.forall, harrisonCoboundary₂_apply]; rfl
 
 @[simp, grind =]
 theorem mem_harrisonTwoCoboundaries_iff {β : harrisonTwoCocycles H I} :
-    β ∈ harrisonTwoCoboundaries H I ↔ β.1 ∈ (trivialCoboundary₁ToSymm H I).range := Iff.rfl
+    β ∈ harrisonTwoCoboundaries H I ↔ β.val ∈ (trivialCoboundary₁ToSymm H I).range := Iff.rfl
 
 @[simp, grind =]
 theorem Harr2.mk_eq_zero_iff (β : harrisonTwoCocycles H I) :
-    Harr2.mk β = 0 ↔ β.1 ∈ (trivialCoboundary₁ToSymm H I).range := QuotientAddGroup.eq_zero_iff β
+    Harr2.mk β = 0 ↔ β.val ∈ (trivialCoboundary₁ToSymm H I).range := QuotientAddGroup.eq_zero_iff β
 
 @[simp, grind =]
 theorem Harr2.mk_eq_mk_iff (β₁ β₂ : harrisonTwoCocycles H I) :
-    Harr2.mk β₁ = Harr2.mk β₂ ↔ β₁.1 - β₂.1 ∈ (trivialCoboundary₁ToSymm H I).range := by
+    Harr2.mk β₁ = Harr2.mk β₂ ↔ β₁.val - β₂.val ∈ (trivialCoboundary₁ToSymm H I).range := by
   rw [← sub_eq_zero, ← map_sub, Harr2.mk_eq_zero_iff, AddSubgroup.coe_sub]
 
 end Harr2Section
@@ -293,20 +300,20 @@ variable {H₁ H₂ H₃ I : Type*} [AddCommMonoid H₁] [AddCommMonoid H₂] [A
 def harrisonTwoCocyclesComap (φ : H₁ →+ H₂) :
     harrisonTwoCocycles H₂ I →+ harrisonTwoCocycles H₁ I where
   toFun β :=
-    ⟨⟨fun p ↦ β.1.1 (φ p.1, φ p.2), by
-      have hβ := mem_pointedSymmTwoCochains_iff.mp β.1.2
+    ⟨⟨fun p ↦ β.val.val (φ p.1, φ p.2), by
+      have hβ := mem_pointedSymmTwoCochains_iff.mp β.val.property
       exact ⟨fun x ↦ ⟨by simpa only [map_zero] using (hβ.1 (φ x)).1,
         by simpa only [map_zero] using (hβ.1 (φ x)).2⟩, fun x y ↦ hβ.2 (φ x) (φ y)⟩⟩, by
       rw [mem_harrisonTwoCocycles_iff]; intro h l m
-      change β.1.1 (φ l, φ m) - β.1.1 (φ (h + l), φ m) + β.1.1 (φ h, φ (l + m)) -
-        β.1.1 (φ h, φ l) = 0
-      simpa only [map_add] using (mem_harrisonTwoCocycles_iff.mp β.2) (φ h) (φ l) (φ m)⟩
+      change β.val.val (φ l, φ m) - β.val.val (φ (h + l), φ m) + β.val.val (φ h, φ (l + m)) -
+        β.val.val (φ h, φ l) = 0
+      simpa only [map_add] using (mem_harrisonTwoCocycles_iff.mp β.property) (φ h) (φ l) (φ m)⟩
   map_zero' := Subtype.ext <| Subtype.ext <| funext fun _ ↦ rfl
   map_add' _ _ := Subtype.ext <| Subtype.ext <| funext fun _ ↦ rfl
 
 @[simp, grind =]
 theorem harrisonTwoCocyclesComap_apply (φ : H₁ →+ H₂) (β : harrisonTwoCocycles H₂ I) (x y : H₁) :
-    (harrisonTwoCocyclesComap φ β).1.1 (x, y) = β.1.1 (φ x, φ y) := rfl
+    (harrisonTwoCocyclesComap φ β).val.val (x, y) = β.val.val (φ x, φ y) := rfl
 
 /-- Contravariant functorial pullback $\varphi^* : \mathrm{Harr}^2(H_2, I) \to_+
 \mathrm{Harr}^2(H_1, I)$. -/
@@ -315,8 +322,9 @@ def harr2Comap (φ : H₁ →+ H₂) : Harr2 H₂ I →+ Harr2 H₁ I :=
     (Harr2.mk.comp (harrisonTwoCocyclesComap φ)) fun β hβ ↦ by
       rcases mem_harrisonTwoCoboundaries_iff.mp hβ with ⟨t, ht⟩
       change Harr2.mk (harrisonTwoCocyclesComap φ β) = 0; rw [Harr2.mk_eq_zero_iff]
-      refine ⟨⟨fun x ↦ t.1 (φ x), by
-        rw [mem_pointedOneCochains_iff, map_zero]; exact mem_pointedOneCochains_iff.mp t.2⟩, ?_⟩
+      refine ⟨⟨fun x ↦ t.val (φ x), by
+        rw [mem_pointedOneCochains_iff, map_zero]; exact mem_pointedOneCochains_iff.mp
+            t.property⟩, ?_⟩
       ext ⟨x, y⟩
       simpa only [trivialCoboundary₁ToSymm_apply, harrisonTwoCocyclesComap_apply, map_add] using
         congrFun (congrArg Subtype.val ht) (φ x, φ y)
@@ -338,7 +346,7 @@ theorem harr2Comap_comp (ψ : H₂ →+ H₃) (φ : H₁ →+ H₂) :
 theorem harr2Comap_zero : harr2Comap (I := I) (0 : H₁ →+ H₂) = 0 := by
   ext x; obtain ⟨β, rfl⟩ := Harr2.mk_surjective x
   simp only [harr2Comap_mk, AddMonoidHom.zero_apply, Harr2.mk_eq_zero_iff]
-  refine ⟨0, ?_⟩; ext ⟨_, _⟩; simp [((mem_pointedSymmTwoCochains_iff.mp β.1.2).1 0).1]
+  refine ⟨0, ?_⟩; ext ⟨_, _⟩; simp [((mem_pointedSymmTwoCochains_iff.mp β.val.property).1 0).1]
 
 end Functoriality
 
@@ -357,24 +365,25 @@ def harr2ProdEquiv : Harr2 (H₁ × H₂) I ≃+ Harr2 H₁ I × Harr2 H₂ I wh
   left_inv x := by
     obtain ⟨β, rfl⟩ := Harr2.mk_surjective x; dsimp only
     simp only [harr2Comap_mk, ← map_add, Harr2.mk_eq_mk_iff]
-    refine ⟨⟨fun h ↦ β.1.1 ((h.1, 0), (0, h.2)),
-      ((mem_pointedSymmTwoCochains_iff.mp β.1.2).1 0).1⟩, ?_⟩
+    refine ⟨⟨fun h ↦ β.val.val ((h.1, 0), (0, h.2)),
+      ((mem_pointedSymmTwoCochains_iff.mp β.val.property).1 0).1⟩, ?_⟩
     ext ⟨⟨h₁, h₂⟩, ⟨l₁, l₂⟩⟩
-    have hcoc := mem_harrisonTwoCocycles_iff.mp β.2
-    have hsym := (mem_pointedSymmTwoCochains_iff.mp β.1.2).2
+    have hcoc := mem_harrisonTwoCocycles_iff.mp β.property
+    have hsym := (mem_pointedSymmTwoCochains_iff.mp β.val.property).2
     have hc1 := hcoc (h₁, 0) (0, h₂) (l₁, l₂); have hc2 := hcoc (h₁, 0) (l₁, 0) (0, h₂ + l₂)
     have hc3 := hcoc (0, h₂) (0, l₂) (l₁, 0)
     simp only [Prod.mk_add_mk, add_zero, zero_add] at hc1 hc2 hc3
-    have hcomb : (β.1.1 ((0, h₂), (l₁, l₂)) - β.1.1 ((h₁, h₂), (l₁, l₂)) +
-          β.1.1 ((h₁, 0), (l₁, h₂ + l₂)) - β.1.1 ((h₁, 0), (0, h₂))) -
-        (β.1.1 ((l₁, 0), (0, h₂ + l₂)) - β.1.1 ((h₁ + l₁, 0), (0, h₂ + l₂)) +
-          β.1.1 ((h₁, 0), (l₁, h₂ + l₂)) - β.1.1 ((h₁, 0), (l₁, 0))) -
-        (β.1.1 ((0, l₂), (l₁, 0)) - β.1.1 ((0, h₂ + l₂), (l₁, 0)) +
-          β.1.1 ((0, h₂), (l₁, l₂)) - β.1.1 ((0, h₂), (0, l₂))) = 0 := by rw [hc1, hc2, hc3]; abel
+    have hcomb : (β.val.val ((0, h₂), (l₁, l₂)) - β.val.val ((h₁, h₂), (l₁, l₂)) +
+          β.val.val ((h₁, 0), (l₁, h₂ + l₂)) - β.val.val ((h₁, 0), (0, h₂))) -
+        (β.val.val ((l₁, 0), (0, h₂ + l₂)) - β.val.val ((h₁ + l₁, 0), (0, h₂ + l₂)) +
+          β.val.val ((h₁, 0), (l₁, h₂ + l₂)) - β.val.val ((h₁, 0), (l₁, 0))) -
+        (β.val.val ((0, l₂), (l₁, 0)) - β.val.val ((0, h₂ + l₂), (l₁, 0)) +
+          β.val.val ((0, h₂), (l₁, l₂)) - β.val.val ((0, h₂), (0, l₂))) = 0 := by
+              rw [hc1, hc2, hc3]; abel
     rw [hsym (0, l₂) (l₁, 0), hsym (0, h₂ + l₂) (l₁, 0)] at hcomb
-    change β.1.1 ((l₁, 0), (0, l₂)) - β.1.1 ((h₁ + l₁, 0), (0, h₂ + l₂)) +
-        β.1.1 ((h₁, 0), (0, h₂)) =
-      β.1.1 ((h₁, 0), (l₁, 0)) + β.1.1 ((0, h₂), (0, l₂)) - β.1.1 ((h₁, h₂), (l₁, l₂))
+    change β.val.val ((l₁, 0), (0, l₂)) - β.val.val ((h₁ + l₁, 0), (0, h₂ + l₂)) +
+        β.val.val ((h₁, 0), (0, h₂)) =
+      β.val.val ((h₁, 0), (l₁, 0)) + β.val.val ((0, h₂), (0, l₂)) - β.val.val ((h₁, h₂), (l₁, l₂))
     apply sub_eq_zero.mp; rw [← neg_zero, ← hcomb]; abel
   right_inv p := by
     refine Prod.ext ?_ ?_ <;>
@@ -551,23 +560,23 @@ private lemma sum_range_diff_periodic_left {I : Type*} [AddCommGroup I] {d : ℕ
 ($d \neq 0$) in terms of the values $\beta(1, k)$. -/
 theorem mem_harrisonTwoCocycles_zmod_iff {d : ℕ} [NeZero d] {I : Type*} [AddCommGroup I]
     {β : pointedSymmTwoCochains (ZMod d) I} : β ∈ harrisonTwoCocycles (ZMod d) I ↔
-      ∀ i j : ℕ, 1 ≤ i → i < d → 1 ≤ j → j < d → β.1 ((i : ZMod d), (j : ZMod d)) =
-        (∑ k ∈ Finset.Ico j (i + j), β.1 (1, (k : ZMod d))) -
-          (∑ k ∈ Finset.Ico 1 i, β.1 (1, (k : ZMod d))) := by
-  let f : ℕ → I := fun k ↦ β.1 (1, (k : ZMod d))
-  have hβ0 := (mem_pointedSymmTwoCochains_iff.mp β.2).1
+      ∀ i j : ℕ, 1 ≤ i → i < d → 1 ≤ j → j < d → β.val ((i : ZMod d), (j : ZMod d)) =
+        (∑ k ∈ Finset.Ico j (i + j), β.val (1, (k : ZMod d))) -
+          (∑ k ∈ Finset.Ico 1 i, β.val (1, (k : ZMod d))) := by
+  let f : ℕ → I := fun k ↦ β.val (1, (k : ZMod d))
+  have hβ0 := (mem_pointedSymmTwoCochains_iff.mp β.property).1
   have hf0 : f 0 = 0 := by simpa [f] using (hβ0 1).2
   have hper : ∀ k, f (k + d) = f k := fun k ↦ by simp [f]
   constructor
   · intro hcoc
-    have hrec : ∀ i j : ℕ, β.1 ((i : ZMod d), (j : ZMod d)) = (∑ k ∈ Finset.range (i + j), f k) -
+    have hrec : ∀ i j : ℕ, β.val ((i : ZMod d), (j : ZMod d)) = (∑ k ∈ Finset.range (i + j), f k) -
         (∑ k ∈ Finset.range i, f k) - (∑ k ∈ Finset.range j, f k) := by
       intro i; induction i with
       | zero => intro j; simp [(hβ0 (j : ZMod d)).1]
       | succ i ih =>
         intro j; have hc := (mem_harrisonTwoCocycles_iff.mp hcoc) 1 (i : ZMod d) (j : ZMod d)
-        have hstep : β.1 (((i + 1 : ℕ) : ZMod d), (j : ZMod d)) =
-            β.1 ((i : ZMod d), (j : ZMod d)) + f (i + j) - f i := by
+        have hstep : β.val (((i + 1 : ℕ) : ZMod d), (j : ZMod d)) =
+            β.val ((i : ZMod d), (j : ZMod d)) + f (i + j) - f i := by
           rw [show (1 : ZMod d) + (i : ZMod d) = ((i + 1 : ℕ) : ZMod d) by push_cast; rw [add_comm],
             show (i : ZMod d) + (j : ZMod d) = ((i + j : ℕ) : ZMod d) by push_cast; rfl] at hc
           apply sub_eq_zero.mp; rw [← neg_zero, ← hc]; simp only [f]; abel
@@ -575,7 +584,7 @@ theorem mem_harrisonTwoCocycles_zmod_iff {d : ℕ} [NeZero d] {I : Type*} [AddCo
           Finset.sum_range_succ f (i + j), Finset.sum_range_succ f i]; abel
     intro i j _ _ _ _; rw [hrec i j, sum_Ico_eq_range_sub f hf0 i j]
   · intro hform
-    have hlt : ∀ i j : ℕ, i < d → j < d → β.1 ((i : ZMod d), (j : ZMod d)) =
+    have hlt : ∀ i j : ℕ, i < d → j < d → β.val ((i : ZMod d), (j : ZMod d)) =
         (∑ k ∈ Finset.range (i + j), f k) - (∑ k ∈ Finset.range i, f k) -
           (∑ k ∈ Finset.range j, f k) := fun i j hi hj ↦ by
       rcases eq_or_ne i 0 with rfl | hi0
@@ -584,7 +593,7 @@ theorem mem_harrisonTwoCocycles_zmod_iff {d : ℕ} [NeZero d] {I : Type*} [AddCo
         · simp [(hβ0 (i : ZMod d)).2]
         · rw [hform i j (Nat.pos_of_ne_zero hi0) hi (Nat.pos_of_ne_zero hj0) hj,
             sum_Ico_eq_range_sub f hf0 i j]
-    have hall : ∀ i j : ℕ, β.1 ((i : ZMod d), (j : ZMod d)) = (∑ k ∈ Finset.range (i + j), f k) -
+    have hall : ∀ i j : ℕ, β.val ((i : ZMod d), (j : ZMod d)) = (∑ k ∈ Finset.range (i + j), f k) -
         (∑ k ∈ Finset.range i, f k) - (∑ k ∈ Finset.range j, f k) := fun i j ↦ by
       rw [show ((i : ZMod d), (j : ZMod d)) = (((i % d : ℕ) : ZMod d), ((j % d : ℕ) : ZMod d))
           by simp [ZMod.natCast_mod],
@@ -606,23 +615,28 @@ theorem mem_harrisonTwoCocycles_zmod_iff {d : ℕ} [NeZero d] {I : Type*} [AddCo
 ($d \neq 0$) agreeing on $(1, k)$ for all $1 \le k < d$ are equal. -/
 theorem harrisonTwoCocycles_zmod_ext {d : ℕ} [NeZero d] {I : Type*} [AddCommGroup I]
     {α β : harrisonTwoCocycles (ZMod d) I}
-    (h : ∀ k : ℕ, 1 ≤ k → k < d → α.1.1 (1, (k : ZMod d)) = β.1.1 (1, (k : ZMod d))) : α = β := by
-  have hall1 : ∀ k : ℕ, α.1.1 (1, (k : ZMod d)) = β.1.1 (1, (k : ZMod d)) := fun k ↦ by
+    (h : ∀ k : ℕ, 1 ≤ k → k < d →
+        α.val.val (1, (k : ZMod d)) = β.val.val (1, (k : ZMod d))) : α = β := by
+  have hall1 : ∀ k : ℕ, α.val.val (1, (k : ZMod d)) = β.val.val (1, (k : ZMod d)) := fun k ↦ by
     rw [← ZMod.natCast_mod k d]
     rcases eq_or_ne (k % d) 0 with hk0 | hk0
-    · rw [hk0, Nat.cast_zero]; exact ((mem_pointedSymmTwoCochains_iff.mp α.1.2).1 1).2.trans
-        ((mem_pointedSymmTwoCochains_iff.mp β.1.2).1 1).2.symm
+    · rw [hk0, Nat.cast_zero]; exact
+        ((mem_pointedSymmTwoCochains_iff.mp α.val.property).1 1).2.trans
+        ((mem_pointedSymmTwoCochains_iff.mp β.val.property).1 1).2.symm
     · exact h (k % d) (Nat.pos_of_ne_zero hk0) (Nat.mod_lt k (NeZero.pos d))
   ext ⟨x, y⟩; rw [← ZMod.natCast_zmod_val x, ← ZMod.natCast_zmod_val y]
   rcases eq_or_ne x.val 0 with hx0 | hx0
-  · rw [hx0, Nat.cast_zero]; exact ((mem_pointedSymmTwoCochains_iff.mp α.1.2).1 _).1.trans
-      ((mem_pointedSymmTwoCochains_iff.mp β.1.2).1 _).1.symm
+  · rw [hx0, Nat.cast_zero]; exact ((mem_pointedSymmTwoCochains_iff.mp α.val.property).1 _).1.trans
+      ((mem_pointedSymmTwoCochains_iff.mp β.val.property).1 _).1.symm
   · rcases eq_or_ne y.val 0 with hy0 | hy0
-    · rw [hy0, Nat.cast_zero]; exact ((mem_pointedSymmTwoCochains_iff.mp α.1.2).1 _).2.trans
-        ((mem_pointedSymmTwoCochains_iff.mp β.1.2).1 _).2.symm
-    · rw [(mem_harrisonTwoCocycles_zmod_iff.mp α.2) x.val y.val (Nat.pos_of_ne_zero hx0) x.val_lt
+    · rw [hy0, Nat.cast_zero]; exact
+        ((mem_pointedSymmTwoCochains_iff.mp α.val.property).1 _).2.trans
+        ((mem_pointedSymmTwoCochains_iff.mp β.val.property).1 _).2.symm
+    · rw [(mem_harrisonTwoCocycles_zmod_iff.mp α.property) x.val y.val
+        (Nat.pos_of_ne_zero hx0) x.val_lt
           (Nat.pos_of_ne_zero hy0) y.val_lt,
-        (mem_harrisonTwoCocycles_zmod_iff.mp β.2) x.val y.val (Nat.pos_of_ne_zero hx0) x.val_lt
+        (mem_harrisonTwoCocycles_zmod_iff.mp β.property) x.val y.val
+            (Nat.pos_of_ne_zero hx0) x.val_lt
           (Nat.pos_of_ne_zero hy0) y.val_lt]; simp [hall1]
 
 /-- Canonical cyclic Harrison $2$-cocycle generator $\beta_{k, d}(\gamma)$ on
@@ -649,7 +663,8 @@ def betaGen (d k : ℕ) (hd : 2 ≤ d) (hk1 : 1 ≤ k) (hkd : k < d) {I : Type*}
       have hFmul : ∀ a q, F (a + d * q) = F a + q • γ := fun a q ↦ by
         simp only [F, Nat.add_mul_mod_self_left, Nat.add_mul_div_left _ _ (by omega : 0 < d),
           add_nsmul]; abel
-      have hβF : ∀ x y : ZMod d, βp.1 (x, y) = F (x.val + y.val) - F x.val - F y.val := fun x y ↦ by
+      have hβF : ∀ x y : ZMod d, βp.val (x, y) = F (x.val + y.val) - F x.val - F y.val :=
+          fun x y ↦ by
         have hx := x.val_lt; have hy := y.val_lt
         have hFxy : F (x.val + y.val) =
             (if k < x.val + y.val then γ else 0) + (if k + d < x.val + y.val then γ else 0) := by
@@ -728,14 +743,14 @@ def betaGen (d k : ℕ) (hd : 2 ≤ d) (hk1 : 1 ≤ k) (hkd : k < d) {I : Type*}
 @[simp, grind =]
 theorem betaGen_apply {d k : ℕ} (hd : 2 ≤ d) (hk1 : 1 ≤ k) (hkd : k < d)
     {I : Type*} [AddCommGroup I] (γ : I) (h l : ZMod d) :
-    (betaGen d k hd hk1 hkd γ).1.1 (h, l) =
+    (betaGen d k hd hk1 hkd γ).val.val (h, l) =
       if 0 < h.val ∧ h.val ≤ k ∧ 0 < l.val ∧ l.val ≤ k ∧ k < h.val + l.val then γ
       else if k < h.val ∧ k < l.val ∧ h.val + l.val ≤ k + d then -γ else 0 := rfl
 
 /-- Evaluation of `betaGen d k` at `(1, j)`: it equals `γ` if `j.val = k` and `0` otherwise. -/
 theorem betaGen_apply_one {d k : ℕ} (hd : 2 ≤ d) (hk1 : 1 ≤ k) (hkd : k < d)
     {I : Type*} [AddCommGroup I] (γ : I) (j : ZMod d) :
-    (betaGen d k hd hk1 hkd γ).1.1 (1, j) = if j.val = k then γ else 0 := by
+    (betaGen d k hd hk1 hkd γ).val.val (1, j) = if j.val = k then γ else 0 := by
   have h1val : (1 : ZMod d).val = 1 := by
     rw [← Nat.cast_one, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)]
   rw [betaGen_apply, h1val]
@@ -744,26 +759,28 @@ theorem betaGen_apply_one {d k : ℕ} (hd : 2 ≤ d) (hk1 : 1 ≤ k) (hkd : k < 
 
 private lemma coe_sum_harrisonTwoCocycles_apply {H I ι : Type*} [AddCommMonoid H]
     [AddCommGroup I] (s : Finset ι) (f : ι → harrisonTwoCocycles H I) (p : H × H) :
-    (∑ i ∈ s, f i).1.1 p = ∑ i ∈ s, (f i).1.1 p := by
+    (∑ i ∈ s, f i).val.val p = ∑ i ∈ s, (f i).val.val p := by
   classical
   induction s using Finset.induction with
   | empty => rfl
   | @insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha]; exact congrArg ((f a).1.1 p + ·) ih
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]; exact congrArg ((f a).val.val p + ·) ih
 
 private lemma sum_attach_betaGen_apply_one {d j : ℕ} (hd : 2 ≤ d) (hj1 : 1 ≤ j) (hjd : j < d)
     {I : Type*} [AddCommGroup I] (c : ℕ → I) :
     (∑ k ∈ (Finset.Ico 1 d).attach,
-      (betaGen d k.1 hd (Finset.mem_Ico.mp k.2).1 (Finset.mem_Ico.mp k.2).2 (c k.1)).1.1
+      (betaGen d k.val hd (Finset.mem_Ico.mp k.property).1 (Finset.mem_Ico.mp k.property).2
+          (c k.val)).val.val
         (1, (j : ZMod d))) = c j := by
   have hjval : ((j : ZMod d)).val = j := by rw [ZMod.val_natCast, Nat.mod_eq_of_lt hjd]
   have hterm : ∀ k ∈ (Finset.Ico 1 d).attach,
-      (betaGen d k.1 hd (Finset.mem_Ico.mp k.2).1 (Finset.mem_Ico.mp k.2).2 (c k.1)).1.1
+      (betaGen d k.val hd (Finset.mem_Ico.mp k.property).1 (Finset.mem_Ico.mp k.property).2
+          (c k.val)).val.val
         (1, (j : ZMod d)) = if k = ⟨j, Finset.mem_Ico.mpr ⟨hj1, hjd⟩⟩ then c j else 0 := by
     intro k _; rw [betaGen_apply_one, hjval]
     by_cases hkj : k = ⟨j, Finset.mem_Ico.mpr ⟨hj1, hjd⟩⟩
     · subst hkj; simp
-    · simp [hkj, show j ≠ k.1 from fun h ↦ hkj (Subtype.ext h.symm)]
+    · simp [hkj, show j ≠ k.val from fun h ↦ hkj (Subtype.ext h.symm)]
   rw [Finset.sum_congr rfl hterm]; simp
 
 /-- Every Harrison $2$-cocycle on $\mathbb{Z}/d\mathbb{Z}$ ($2 \le d$) expands uniquely as a sum
@@ -771,12 +788,12 @@ of the canonical generators `betaGen d k`. -/
 theorem harrisonTwoCocycles_zmod_eq_sum_betaGen {d : ℕ} (hd : 2 ≤ d)
     {I : Type*} [AddCommGroup I] (β : harrisonTwoCocycles (ZMod d) I) :
     β = ∑ k ∈ (Finset.Ico 1 d).attach,
-      betaGen d k.1 hd (Finset.mem_Ico.mp k.2).1 (Finset.mem_Ico.mp k.2).2
-        (β.1.1 (1, (k.1 : ZMod d))) := by
+      betaGen d k.val hd (Finset.mem_Ico.mp k.property).1 (Finset.mem_Ico.mp k.property).2
+        (β.val.val (1, (k.val : ZMod d))) := by
   have : NeZero d := ⟨by omega⟩
   apply harrisonTwoCocycles_zmod_ext; intro j hj1 hjd
   rw [coe_sum_harrisonTwoCocycles_apply,
-    sum_attach_betaGen_apply_one hd hj1 hjd (fun m ↦ β.1.1 (1, (m : ZMod d)))]
+    sum_attach_betaGen_apply_one hd hj1 hjd (fun m ↦ β.val.val (1, (m : ZMod d)))]
 
 /-- Canonical pointed $1$-cochain generator $\chi_k(\gamma) \in C^1_*(\mathbb{Z}/d\mathbb{Z}, I)$
 supported at $k \in \mathbb{Z}/d\mathbb{Z}$ ($1 \le k < d$). -/
@@ -815,27 +832,29 @@ $\partial_{\mathrm{v}}^{02}(\chi_1(\gamma)) = 2 \beta_{1, d}(\gamma) +
 theorem trivialCoboundary₁ToSymm_chiGen_one {d : ℕ} [NeZero d] (hd : 2 ≤ d)
     {I : Type*} [AddCommGroup I] (γ : I) :
     trivialCoboundary₁ToSymm (ZMod d) I (chiGen d 1 (le_refl 1) (by omega) γ) =
-      (betaGen d 1 hd (le_refl 1) (by omega) γ).1 +
+      (betaGen d 1 hd (le_refl 1) (by omega) γ).val +
         ∑ k ∈ (Finset.Ico 1 d).attach,
-          (betaGen d k.1 hd (Finset.mem_Ico.mp k.2).1 (Finset.mem_Ico.mp k.2).2 γ).1 := by
+          (betaGen d k.val hd (Finset.mem_Ico.mp k.property).1
+              (Finset.mem_Ico.mp k.property).2 γ).val := by
   let lhs : harrisonTwoCocycles (ZMod d) I :=
     ⟨trivialCoboundary₁ToSymm (ZMod d) I (chiGen d 1 (le_refl 1) (by omega) γ),
       trivialCoboundary₁ToSymm_mem_harrisonTwoCocycles _ _ _⟩
   let rhs : harrisonTwoCocycles (ZMod d) I := betaGen d 1 hd (le_refl 1) (by omega) γ +
     ∑ k ∈ (Finset.Ico 1 d).attach,
-      betaGen d k.1 hd (Finset.mem_Ico.mp k.2).1 (Finset.mem_Ico.mp k.2).2 γ
+      betaGen d k.val hd (Finset.mem_Ico.mp k.property).1 (Finset.mem_Ico.mp k.property).2 γ
   suffices h : lhs = rhs by simpa [lhs, rhs, Subtype.ext_iff] using congrArg Subtype.val h
   apply harrisonTwoCocycles_zmod_ext; intro j hj1 hjd
   have hjval : ((j : ZMod d)).val = j := by rw [ZMod.val_natCast, Nat.mod_eq_of_lt hjd]
   have h1j : (1 : ZMod d) + (j : ZMod d) ≠ (1 : ZMod d) := fun h ↦ by
     have hj0 : (j : ZMod d) = (0 : ZMod d) := by simpa using congrArg (· - (1 : ZMod d)) h
     rw [← Nat.cast_zero, zmod_natCast_eq_iff hjd (by omega)] at hj0; omega
-  change (chiGen d 1 (le_refl 1) (by omega) γ).1 (j : ZMod d) -
-      (chiGen d 1 (le_refl 1) (by omega) γ).1 (1 + (j : ZMod d)) +
-      (chiGen d 1 (le_refl 1) (by omega) γ).1 1 =
-    (betaGen d 1 hd (le_refl 1) (by omega) γ).1.1 (1, (j : ZMod d)) +
+  change (chiGen d 1 (le_refl 1) (by omega) γ).val (j : ZMod d) -
+      (chiGen d 1 (le_refl 1) (by omega) γ).val (1 + (j : ZMod d)) +
+      (chiGen d 1 (le_refl 1) (by omega) γ).val 1 =
+    (betaGen d 1 hd (le_refl 1) (by omega) γ).val.val (1, (j : ZMod d)) +
       (∑ k ∈ (Finset.Ico 1 d).attach,
-        betaGen d k.1 hd (Finset.mem_Ico.mp k.2).1 (Finset.mem_Ico.mp k.2).2 γ).1.1
+        betaGen d k.val hd (Finset.mem_Ico.mp k.property).1
+            (Finset.mem_Ico.mp k.property).2 γ).val.val
         (1, (j : ZMod d))
   rw [chiGen_apply, chiGen_apply, chiGen_apply, Nat.cast_one, betaGen_apply_one, hjval,
     coe_sum_harrisonTwoCocycles_apply, sum_attach_betaGen_apply_one hd hj1 hjd (fun _ ↦ γ)]
@@ -847,8 +866,8 @@ $\partial_{\mathrm{v}}^{02}(\chi_k(\gamma)) = \beta_{k, d}(\gamma) - \beta_{k - 
 theorem trivialCoboundary₁ToSymm_chiGen_of_one_lt {d k : ℕ} [NeZero d] (hd : 2 ≤ d)
     (hk1 : 1 < k) (hkd : k < d) {I : Type*} [AddCommGroup I] (γ : I) :
     trivialCoboundary₁ToSymm (ZMod d) I (chiGen d k (by omega) hkd γ) =
-      (betaGen d k hd (by omega) hkd γ).1 -
-        (betaGen d (k - 1) hd (by omega) (by omega) γ).1 := by
+      (betaGen d k hd (by omega) hkd γ).val -
+        (betaGen d (k - 1) hd (by omega) (by omega) γ).val := by
   let lhs : harrisonTwoCocycles (ZMod d) I :=
     ⟨trivialCoboundary₁ToSymm (ZMod d) I (chiGen d k (by omega) hkd γ),
       trivialCoboundary₁ToSymm_mem_harrisonTwoCocycles _ _ _⟩
@@ -864,11 +883,11 @@ theorem trivialCoboundary₁ToSymm_chiGen_of_one_lt {d k : ℕ} [NeZero d] (hd :
       rw [Nat.cast_sub (by omega), Nat.cast_one]
     exact ⟨fun h ↦ (zmod_natCast_eq_iff hjd (by omega)).mp (by rw [← hsub, ← h]; abel),
       fun h ↦ by rw [h, ← hsub]; abel⟩
-  change (chiGen d k (by omega) hkd γ).1 (j : ZMod d) -
-      (chiGen d k (by omega) hkd γ).1 (1 + (j : ZMod d)) +
-      (chiGen d k (by omega) hkd γ).1 1 =
-    (betaGen d k hd (by omega) hkd γ).1.1 (1, (j : ZMod d)) -
-      (betaGen d (k - 1) hd (by omega) (by omega) γ).1.1 (1, (j : ZMod d))
+  change (chiGen d k (by omega) hkd γ).val (j : ZMod d) -
+      (chiGen d k (by omega) hkd γ).val (1 + (j : ZMod d)) +
+      (chiGen d k (by omega) hkd γ).val 1 =
+    (betaGen d k hd (by omega) hkd γ).val.val (1, (j : ZMod d)) -
+      (betaGen d (k - 1) hd (by omega) (by omega) γ).val.val (1, (j : ZMod d))
   rw [chiGen_apply, chiGen_apply, chiGen_apply, betaGen_apply_one, betaGen_apply_one, hjval]
   simp only [zmod_natCast_eq_iff hjd hkd, h1j, h1ne, ↓reduceIte, add_zero]
 
@@ -886,13 +905,13 @@ def alphaCyclic (d : ℕ) (hd : 2 ≤ d) {I : Type*} [AddCommGroup I] :
           by simp [ZMod.val_zero, show ¬ d ≤ x.val by have := x.val_lt; omega]⟩,
           fun _ _ ↦ by simp [add_comm]⟩⟩
     ⟨βp, by
-      have heq : βp = (betaGen d (d - 1) hd (by omega) (by omega) γ).1 := by
+      have heq : βp = (betaGen d (d - 1) hd (by omega) (by omega) γ).val := by
         ext ⟨h, l⟩; change (if d ≤ h.val + l.val then γ else 0) = _; rw [betaGen_apply]
         have hh := h.val_lt; have hl := l.val_lt
         simp only [show (0 < h.val ∧ h.val ≤ d - 1 ∧ 0 < l.val ∧ l.val ≤ d - 1 ∧
             d - 1 < h.val + l.val) ↔ d ≤ h.val + l.val by omega,
           show ¬ (d - 1 < h.val ∧ d - 1 < l.val ∧ h.val + l.val ≤ d - 1 + d) by omega, ↓reduceIte]
-      rw [heq]; exact (betaGen d (d - 1) hd (by omega) (by omega) γ).2⟩
+      rw [heq]; exact (betaGen d (d - 1) hd (by omega) (by omega) γ).property⟩
   map_zero' := by ext ⟨_, _⟩; simp
   map_add' γ₁ γ₂ := by
     ext ⟨h, l⟩; change (if d ≤ h.val + l.val then γ₁ + γ₂ else 0) =
@@ -902,7 +921,7 @@ def alphaCyclic (d : ℕ) (hd : 2 ≤ d) {I : Type*} [AddCommGroup I] :
 @[simp, grind =]
 theorem alphaCyclic_apply {d : ℕ} (hd : 2 ≤ d) {I : Type*} [AddCommGroup I]
     (γ : I) (h l : ZMod d) :
-    (alphaCyclic d hd γ).1.1 (h, l) = if d ≤ h.val + l.val then γ else 0 := rfl
+    (alphaCyclic d hd γ).val.val (h, l) = if d ≤ h.val + l.val then γ else 0 := rfl
 
 /-- `alphaCyclic d hd` coincides with the top canonical generator `betaGen d (d - 1)`. -/
 theorem alphaCyclic_eq_betaGen (d : ℕ) (hd : 2 ≤ d) {I : Type*} [AddCommGroup I] :
@@ -960,56 +979,59 @@ def harr2ZModEquiv (d : ℕ) (hd : 2 ≤ d) (I : Type*) [AddCommGroup I] :
   let toFunHom : Harr2 (ZMod d) I →+ (I ⧸ (nsmulAddMonoidHom (α := I) d).range) :=
     QuotientAddGroup.lift (harrisonTwoCoboundaries (ZMod d) I)
       ((QuotientAddGroup.mk' (nsmulAddMonoidHom (α := I) d).range).comp
-        { toFun := fun β ↦ ∑ k ∈ Finset.Ico 1 d, β.1.1 (1, (k : ZMod d))
+        { toFun := fun β ↦ ∑ k ∈ Finset.Ico 1 d, β.val.val (1, (k : ZMod d))
           map_zero' := by simp, map_add' := fun _ _ ↦ by simp [Finset.sum_add_distrib] })
       fun β hβ ↦ by
         have : NeZero d := ⟨by omega⟩
         rcases mem_harrisonTwoCoboundaries_iff.mp hβ with ⟨t, ht⟩
-        change QuotientAddGroup.mk (∑ k ∈ Finset.Ico 1 d, β.1.1 (1, (k : ZMod d))) = 0
+        change QuotientAddGroup.mk (∑ k ∈ Finset.Ico 1 d, β.val.val (1, (k : ZMod d))) = 0
         rw [QuotientAddGroup.eq_zero_iff]
-        have hβ0 : β.1.1 (1, 0) = 0 := ((mem_pointedSymmTwoCochains_iff.mp β.1.2).1 1).2
-        have hsum_eq : ∑ k ∈ Finset.Ico 1 d, β.1.1 (1, (k : ZMod d)) =
-            ∑ x : ZMod d, β.1.1 (1, x) := by
-          have hrange : ∑ k ∈ Finset.range d, β.1.1 (1, (k : ZMod d)) =
-              ∑ x : ZMod d, β.1.1 (1, x) := by
-            rw [← Fin.sum_univ_eq_sum_range (fun k ↦ β.1.1 (1, (k : ZMod d))) d]
+        have hβ0 : β.val.val (1, 0) = 0 :=
+            ((mem_pointedSymmTwoCochains_iff.mp β.val.property).1 1).2
+        have hsum_eq : ∑ k ∈ Finset.Ico 1 d, β.val.val (1, (k : ZMod d)) =
+            ∑ x : ZMod d, β.val.val (1, x) := by
+          have hrange : ∑ k ∈ Finset.range d, β.val.val (1, (k : ZMod d)) =
+              ∑ x : ZMod d, β.val.val (1, x) := by
+            rw [← Fin.sum_univ_eq_sum_range (fun k ↦ β.val.val (1, (k : ZMod d))) d]
             exact Fintype.sum_equiv (ZMod.finEquiv d).toEquiv _ _ fun k ↦ by
-              have hk : ((ZMod.finEquiv d).toEquiv k : ZMod d) = (k.1 : ZMod d) := by
-                apply ZMod.val_injective; rw [ZMod.val_natCast, Nat.mod_eq_of_lt k.2]
+              have hk : ((ZMod.finEquiv d).toEquiv k : ZMod d) = (k.val : ZMod d) := by
+                apply ZMod.val_injective; rw [ZMod.val_natCast, Nat.mod_eq_of_lt k.isLt]
                 cases d with | zero => exact absurd rfl (NeZero.ne 0) | succ _ => rfl
               rw [hk]
           rw [← hrange, ← Nat.Ico_zero_eq_range, ← Finset.sum_Ico_consecutive
-            (fun k ↦ β.1.1 (1, (k : ZMod d))) (Nat.zero_le 1) (by omega)]; simp [hβ0]
+            (fun k ↦ β.val.val (1, (k : ZMod d))) (Nat.zero_le 1) (by omega)]; simp [hβ0]
         rw [hsum_eq]
-        have hval : ∀ x : ZMod d, β.1.1 (1, x) = t.1 x - t.1 (1 + x) + t.1 1 := fun x ↦ by
+        have hval : ∀ x : ZMod d, β.val.val (1, x) = t.val x - t.val (1 + x) + t.val 1 := fun x ↦ by
           simpa [trivialCoboundary₁ToSymm_apply] using
             (congrFun (congrArg Subtype.val ht) (1, x)).symm
         simp_rw [hval]
-        have hshift : ∑ x : ZMod d, t.1 (1 + x) = ∑ x : ZMod d, t.1 x :=
-          Fintype.sum_equiv (Equiv.addLeft (1 : ZMod d)) (fun x ↦ t.1 (1 + x)) (fun x ↦ t.1 x)
+        have hshift : ∑ x : ZMod d, t.val (1 + x) = ∑ x : ZMod d, t.val x :=
+          Fintype.sum_equiv (Equiv.addLeft (1 : ZMod d)) (fun x ↦ t.val (1 + x)) (fun x ↦ t.val x)
             fun _ ↦ rfl
         rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, hshift,
           sub_self, zero_add, Finset.sum_const, Finset.card_univ, ZMod.card]
-        exact ⟨t.1 1, rfl⟩
+        exact ⟨t.val 1, rfl⟩
   { toFun := toFunHom
     invFun := QuotientAddGroup.lift (nsmulAddMonoidHom (α := I) d).range
       (Harr2.mk.comp (alphaCyclic d hd)) fun _ ⟨γ, hγ⟩ ↦ hγ ▸ harr2_mk_alphaCyclic_nsmul hd γ
     left_inv := fun x ↦ by
       obtain ⟨β, rfl⟩ := Harr2.mk_surjective x
-      change Harr2.mk (alphaCyclic d hd (∑ k ∈ Finset.Ico 1 d, β.1.1 (1, (k : ZMod d)))) =
+      change Harr2.mk (alphaCyclic d hd (∑ k ∈ Finset.Ico 1 d, β.val.val (1, (k : ZMod d)))) =
         Harr2.mk β
       conv_rhs => rw [harrisonTwoCocycles_zmod_eq_sum_betaGen hd β]
       rw [map_sum, map_sum, map_sum, ← Finset.sum_attach (Finset.Ico 1 d)]
       exact Finset.sum_congr rfl fun k _ ↦ (harr2_mk_betaGen_eq_alphaCyclic hd
-        (Finset.mem_Ico.mp k.2).1 (Finset.mem_Ico.mp k.2).2 (β.1.1 (1, (k.1 : ZMod d)))).symm
+        (Finset.mem_Ico.mp k.property).1 (Finset.mem_Ico.mp k.property).2 (β.val.val (1,
+            (k.val : ZMod d)))).symm
     right_inv := fun q ↦ by
       obtain ⟨γ, rfl⟩ := QuotientAddGroup.mk_surjective q
       change QuotientAddGroup.mk (∑ k ∈ Finset.Ico 1 d,
-        (alphaCyclic d hd γ).1.1 (1, (k : ZMod d))) = QuotientAddGroup.mk γ
+        (alphaCyclic d hd γ).val.val (1, (k : ZMod d))) = QuotientAddGroup.mk γ
       have h1val : (1 : ZMod d).val = 1 := by
         rw [← Nat.cast_one, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega)]
       have hterm : ∀ k ∈ Finset.Ico 1 d,
-          (alphaCyclic d hd γ).1.1 (1, (k : ZMod d)) = if k = d - 1 then γ else 0 := fun k hk ↦ by
+          (alphaCyclic d hd γ).val.val (1, (k : ZMod d)) = if k = d - 1 then γ else 0 :=
+              fun k hk ↦ by
         have hk1 := (Finset.mem_Ico.mp hk).1; have hkd := (Finset.mem_Ico.mp hk).2
         rw [alphaCyclic_apply, h1val, ZMod.val_natCast, Nat.mod_eq_of_lt hkd]
         simp only [show d ≤ 1 + k ↔ k = d - 1 by omega]
@@ -1021,7 +1043,7 @@ def harr2ZModEquiv (d : ℕ) (hd : 2 ≤ d) (I : Type*) [AddCommGroup I] :
 @[simp, grind =]
 theorem harr2ZModEquiv_mk {d : ℕ} (hd : 2 ≤ d) {I : Type*} [AddCommGroup I]
     (β : harrisonTwoCocycles (ZMod d) I) : harr2ZModEquiv d hd I (Harr2.mk β) =
-      QuotientAddGroup.mk (∑ k ∈ Finset.Ico 1 d, β.1.1 (1, (k : ZMod d))) := rfl
+      QuotientAddGroup.mk (∑ k ∈ Finset.Ico 1 d, β.val.val (1, (k : ZMod d))) := rfl
 
 @[simp, grind =]
 theorem harr2ZModEquiv_symm_mk {d : ℕ} (hd : 2 ≤ d) {I : Type*} [AddCommGroup I] (γ : I) :
@@ -1052,17 +1074,17 @@ def stdSymmCocycle {n : ℕ} (d : Fin n → ℕ) (hd : ∀ i, 2 ≤ d i) {I : Ty
 @[simp, grind =]
 theorem stdSymmCocycle_apply {n : ℕ} (d : Fin n → ℕ) (hd : ∀ i, 2 ≤ d i)
     {I : Type*} [AddCommGroup I] (γ : Fin n → I) (h l : ∀ i, ZMod (d i)) :
-    (stdSymmCocycle d hd γ).1.1 (h, l) =
+    (stdSymmCocycle d hd γ).val.val (h, l) =
       ∑ i : Fin n, if d i ≤ (h i).val + (l i).val then γ i else 0 := by
   change (∑ i : Fin n,
     harrisonTwoCocyclesComap (Pi.evalAddMonoidHom (fun j ↦ ZMod (d j)) i)
-      (alphaCyclic (d i) (hd i) (γ i))).1.1 (h, l) = _
+      (alphaCyclic (d i) (hd i) (γ i))).val.val (h, l) = _
   rw [coe_sum_harrisonTwoCocycles_apply]; exact Finset.sum_congr rfl fun i _ ↦ by simp
 
 /-- Evaluation of `stdSymmCocycle` on two elements supported in the same coordinate `i`. -/
 theorem stdSymmCocycle_apply_single {n : ℕ} (d : Fin n → ℕ) (hd : ∀ i, 2 ≤ d i)
     {I : Type*} [AddCommGroup I] (γ : Fin n → I) (i : Fin n) (a b : ZMod (d i)) :
-    (stdSymmCocycle d hd γ).1.1
+    (stdSymmCocycle d hd γ).val.val
         (Pi.single (M := fun j ↦ ZMod (d j)) i a, Pi.single (M := fun j ↦ ZMod (d j)) i b) =
       if d i ≤ a.val + b.val then γ i else 0 := by
   rw [stdSymmCocycle_apply]
@@ -1080,14 +1102,14 @@ theorem stdSymmCocycle_apply_single {n : ℕ} (d : Fin n → ℕ) (hd : ∀ i, 2
 theorem stdSymmCocycle_apply_single_of_lt {n : ℕ} (d : Fin n → ℕ) (hd : ∀ i, 2 ≤ d i)
     {I : Type*} [AddCommGroup I] (γ : Fin n → I) (i : Fin n) {a b : ZMod (d i)}
     (hab : a.val + b.val < d i) :
-    (stdSymmCocycle d hd γ).1.1
+    (stdSymmCocycle d hd γ).val.val
       (Pi.single (M := fun j ↦ ZMod (d j)) i a, Pi.single (M := fun j ↦ ZMod (d j)) i b) = 0 := by
   rw [stdSymmCocycle_apply_single]; simp only [show ¬ d i ≤ a.val + b.val by omega, ↓reduceIte]
 
 /-- `stdSymmCocycle` evaluates to `γ i` on `(e_i, (d i - 1) • e_i)`. -/
 theorem stdSymmCocycle_apply_single_pred {n : ℕ} (d : Fin n → ℕ) (hd : ∀ i, 2 ≤ d i)
     {I : Type*} [AddCommGroup I] (γ : Fin n → I) (i : Fin n) :
-    (stdSymmCocycle d hd γ).1.1
+    (stdSymmCocycle d hd γ).val.val
       (Pi.single (M := fun j ↦ ZMod (d j)) i (1 : ZMod (d i)),
         Pi.single (M := fun j ↦ ZMod (d j)) i ((d i - 1 : ℕ) : ZMod (d i))) = γ i := by
   have hdi := hd i
@@ -1102,7 +1124,7 @@ theorem stdSymmCocycle_apply_single_pred {n : ℕ} (d : Fin n → ℕ) (hd : ∀
 theorem stdSymmCocycle_apply_disjoint {n : ℕ} (d : Fin n → ℕ) (hd : ∀ i, 2 ≤ d i)
     {I : Type*} [AddCommGroup I] (γ : Fin n → I) {h l : ∀ i, ZMod (d i)}
     (hdisj : ∀ i, h i = 0 ∨ l i = 0) :
-    (stdSymmCocycle d hd γ).1.1 (h, l) = 0 := by
+    (stdSymmCocycle d hd γ).val.val (h, l) = 0 := by
   rw [stdSymmCocycle_apply]; refine Finset.sum_eq_zero fun i _ ↦ ?_
   have : NeZero (d i) := ⟨by have := hd i; omega⟩
   rcases hdisj i with hi | hi
@@ -1158,7 +1180,7 @@ trivial-action $1$-coboundary. -/
 theorem exists_stdSymmCocycle_add_coboundary {n : ℕ} (d : Fin n → ℕ) (hd : ∀ i, 2 ≤ d i)
     {I : Type*} [AddCommGroup I] (β : harrisonTwoCocycles (∀ i, ZMod (d i)) I) :
     ∃ (γ : Fin n → I) (t : pointedOneCochains (∀ i, ZMod (d i)) I),
-      β.1 = (stdSymmCocycle d hd γ).1 + trivialCoboundary₁ToSymm _ _ t := by
+      β.val = (stdSymmCocycle d hd γ).val + trivialCoboundary₁ToSymm _ _ t := by
   obtain ⟨γ, hγ⟩ := surjective_harr2_mk_stdSymmCocycle d hd (Harr2.mk β)
   rcases (Harr2.mk_eq_mk_iff β (stdSymmCocycle d hd γ)).mp hγ.symm with ⟨t, ht⟩
   exact ⟨γ, t, eq_add_of_sub_eq' ht.symm⟩

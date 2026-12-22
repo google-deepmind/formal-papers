@@ -26,6 +26,11 @@ space `V` with `2 ≤ finrank F V`, and `S ⊆ V` of size `q ^ (finrank F V - 1)
 direction, let `e` be maximal such that `p ^ e` divides all affine-line counts along
 `affineDirectionSet F S`. When `2 < p ^ e`, `S` is a `K`-affine subspace for a subfield
 `K : Subfield F` of size `p ^ e` (Storme–Sziklai 2001, Corollary 10; Ball 2008).
+
+## References
+
+* Olga Polverino, Paolo Santonastaso, John Sheekey, Ferdinando Zullo, *Divisible linear rank
+  metric codes*, arXiv:2211.08180 (2022) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 open scoped LinearAlgebra.Projectivization
@@ -47,13 +52,13 @@ def scalarStabilizerSubfield (F : Type u) [Field F] [Finite F] {V : Type v} [Add
     by_cases ha0 : a = 0
     · rw [ha0, inv_zero, zero_smul]
       exact H.zero_mem
-    · let mulMap : H → H := fun u ↦ ⟨a • u.1, ha u.1 u.2⟩
+    · let mulMap : H → H := fun u ↦ ⟨a • u.val, ha u.val u.property⟩
       have hInj : Function.Injective mulMap := fun u₁ u₂ h ↦
         Subtype.ext (smul_right_injective V ha0 (congrArg Subtype.val h))
       obtain ⟨y, hy⟩ := (Finite.injective_iff_bijective.mp hInj).2 ⟨x, hx⟩
-      have hay : a • y.1 = x := congrArg Subtype.val hy
+      have hay : a • y.val = x := congrArg Subtype.val hy
       rw [← hay, inv_smul_smul₀ ha0]
-      exact y.2
+      exact y.property
 
 /-- Membership criterion for `scalarStabilizerSubfield F H`. -/
 @[scoped simp]
@@ -68,7 +73,7 @@ def submoduleOfScalarStabilizer (F : Type u) [Field F] [Finite F] {V : Type v} [
   carrier := H
   add_mem' := H.add_mem'
   zero_mem' := H.zero_mem'
-  smul_mem' c x hx := c.2 x hx
+  smul_mem' c x hx := c.property x hx
 
 /-- Membership in `submoduleOfScalarStabilizer F H` agrees with membership in `H`. -/
 @[scoped simp]
@@ -193,13 +198,13 @@ theorem exists_slice_controlling_scalar_homogeneity {F : Type u} {M : Type v} [F
     dsimp only [α]
     rw [← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun j _ ↦ by
-      rw [map_add, Finsupp.add_apply, add_pow_char_pow, mul_add]
+      rw [map_add, add_apply, add_pow_char_pow, mul_add]
   have hα_smul : ∀ (k : Fin r) (c : F) (m : M), α k (c • m) = c ^ (p ^ (k : ℕ)) * α k m :=
     fun k c m ↦ by
       dsimp only [α]
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [map_smul, Finsupp.smul_apply, smul_eq_mul, mul_pow]
+      rw [map_smul, smul_apply, smul_eq_mul, mul_pow]
       ring
   let Ksub : Fin r → Submodule F M := fun k ↦
     { carrier := {m : M | α k m = 0},
@@ -292,7 +297,7 @@ theorem exists_notMem_affineDirectionSet_of_dvd {F : Type u} {V : Type v} [Field
   classical
   have hfinV : Finite V := Module.finite_of_finite F
   have hfinP : Finite (ℙ F V) :=
-    Finite.of_surjective (fun u : {v : V // v ≠ 0} ↦ Projectivization.mk F u.1 u.2)
+    Finite.of_surjective (fun u : {v : V // v ≠ 0} ↦ Projectivization.mk F u.val u.property)
       fun P ↦ ⟨⟨P.rep, P.rep_ne_zero⟩, P.mk_rep⟩
   set p := ringChar F
   set q := Nat.card F
@@ -306,7 +311,7 @@ theorem exists_notMem_affineDirectionSet_of_dvd {F : Type u} {V : Type v} [Field
   have hT_card : T.ncard = q ^ (n - 1) - 1 := by
     rw [Set.ncard_sdiff (Set.singleton_subset_iff.mpr hs₀), Set.ncard_singleton, hS]
   let projMap : T → ℙ F V := fun x ↦
-    Projectivization.mk F (x.1 - s₀) (sub_ne_zero.mpr (by simpa [T] using x.2.2))
+    Projectivization.mk F (x.val - s₀) (sub_ne_zero.mpr (by simpa [T] using x.property.2))
   have hproj_surj : Function.Surjective projMap := fun P ↦ by
     have hs₀_in : s₀ ∈ S ∩ {w : V | w - s₀ ∈ P.submodule} :=
       ⟨hs₀, show s₀ - s₀ ∈ P.submodule from (sub_self s₀).symm ▸ P.submodule.zero_mem⟩
@@ -539,7 +544,8 @@ private theorem isCompl_span_singleton_eq_iff {F : Type u} {V : Type v} [Field F
   have hsub : (c₁ - c₂) • u₀ = (w₂ : V) - (w₁ : V) := (sub_smul c₁ c₂ u₀).trans
     (sub_eq_sub_iff_add_eq_add.mpr (by rw [add_comm (c₁ • u₀), h, add_comm]))
   have hmem_inf : (c₁ - c₂) • u₀ ∈ (Submodule.span F {u₀}) ⊓ W :=
-    ⟨Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self u₀), hsub ▸ W.sub_mem w₂.2 w₁.2⟩
+    ⟨Submodule.smul_mem _ _
+        (Submodule.mem_span_singleton_self u₀), hsub ▸ W.sub_mem w₂.property w₁.property⟩
   rw [hCompl.inf_eq_bot, Submodule.mem_bot] at hmem_inf
   have hc_eq : c₁ = c₂ := sub_eq_zero.mp ((smul_eq_zero.mp hmem_inf).resolve_right hu₀)
   subst hc_eq
@@ -561,23 +567,23 @@ private theorem exists_graph_of_notMem_affineDirectionSet {F : Type u} {V : Type
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hy
     exact ⟨⟨w, hw⟩, c, by rw [add_comm, hyw]⟩
   choose wOf cOf hwc using hex_decomp
-  let πS : S → W := fun s ↦ wOf s.1
+  let πS : S → W := fun s ↦ wOf s.val
   have hπS_inj : Function.Injective πS := fun s₁ s₂ h ↦ by
     apply Subtype.ext
     by_contra hne
-    have h1 : (πS s₂ : V) + cOf s₁.1 • u₀ = s₁.1 := h ▸ hwc s₁.1
-    have h2 : (πS s₂ : V) + cOf s₂.1 • u₀ = s₂.1 := hwc s₂.1
-    have hdiff : s₁.1 - s₂.1 = (cOf s₁.1 - cOf s₂.1) • u₀ := by
-      calc s₁.1 - s₂.1 = ((πS s₂ : V) + cOf s₁.1 • u₀) - ((πS s₂ : V) + cOf s₂.1 • u₀) :=
+    have h1 : (πS s₂ : V) + cOf s₁.val • u₀ = s₁.val := h ▸ hwc s₁.val
+    have h2 : (πS s₂ : V) + cOf s₂.val • u₀ = s₂.val := hwc s₂.val
+    have hdiff : s₁.val - s₂.val = (cOf s₁.val - cOf s₂.val) • u₀ := by
+      calc s₁.val - s₂.val = ((πS s₂ : V) + cOf s₁.val • u₀) - ((πS s₂ : V) + cOf s₂.val • u₀) :=
             congrArg₂ Sub.sub h1.symm h2.symm
-        _ = (cOf s₁.1 - cOf s₂.1) • u₀ := by
+        _ = (cOf s₁.val - cOf s₂.val) • u₀ := by
             rw [sub_smul]
             abel
-    have hsub_ne : s₁.1 - s₂.1 ≠ 0 := sub_ne_zero.mpr hne
-    have hc_ne : cOf s₁.1 - cOf s₂.1 ≠ 0 := fun hc0 ↦ hsub_ne (by rw [hdiff, hc0, zero_smul])
-    exact hP₀ ⟨s₁.1, s₁.2, s₂.1, s₂.2, hsub_ne,
-      (Projectivization.mk_eq_mk_iff F (s₁.1 - s₂.1) u₀ hsub_ne hu₀).mpr
-        ⟨Units.mk0 (cOf s₁.1 - cOf s₂.1) hc_ne, by simpa [Units.smul_def] using hdiff.symm⟩⟩
+    have hsub_ne : s₁.val - s₂.val ≠ 0 := sub_ne_zero.mpr hne
+    have hc_ne : cOf s₁.val - cOf s₂.val ≠ 0 := fun hc0 ↦ hsub_ne (by rw [hdiff, hc0, zero_smul])
+    exact hP₀ ⟨s₁.val, s₁.property, s₂.val, s₂.property, hsub_ne,
+      (Projectivization.mk_eq_mk_iff F (s₁.val - s₂.val) u₀ hsub_ne hu₀).mpr
+        ⟨Units.mk0 (cOf s₁.val - cOf s₂.val) hc_ne, by simpa [Units.smul_def] using hdiff.symm⟩⟩
   have hdim_W : Module.finrank F W = Module.finrank F V - 1 := by
     have hsum := Submodule.finrank_add_eq_of_isCompl hCompl
     have h1 : Module.finrank F (Submodule.span F {u₀}) = 1 := finrank_span_singleton hu₀
@@ -589,19 +595,19 @@ private theorem exists_graph_of_notMem_affineDirectionSet {F : Type u} {V : Type
       Module.natCard_eq_pow_finrank (K := F) (V := W), hdim_W]
   let eSW : S ≃ W := Equiv.ofBijective πS
     ((Fintype.bijective_iff_injective_and_card πS).mpr ⟨hπS_inj, hcard_eq⟩)
-  let g : W → F := fun w ↦ cOf (eSW.symm w).1
+  let g : W → F := fun w ↦ cOf (eSW.symm w).val
   have hg_mem : ∀ w : W, (w : V) + g w • u₀ ∈ S := fun w ↦ by
     set s := eSW.symm w
     have hws : πS s = w := eSW.apply_symm_apply w
-    have h1 : (πS s : V) + g w • u₀ = s.1 := hwc s.1
-    exact (hws ▸ h1) ▸ s.2
+    have h1 : (πS s : V) + g w • u₀ = s.val := hwc s.val
+    exact (hws ▸ h1) ▸ s.property
   have hiff : ∀ x : V, x ∈ S ↔ ∃ w : W, (w : V) + g w • u₀ = x := fun x ↦ by
     refine ⟨fun hx ↦ ?_, fun ⟨w, hw⟩ ↦ hw ▸ hg_mem w⟩
     set s : S := ⟨x, hx⟩
     have hs_eq : eSW.symm (πS s) = s := eSW.symm_apply_apply s
     refine ⟨πS s, ?_⟩
     dsimp only [g]
-    exact hs_eq.symm ▸ hwc s.1
+    exact hs_eq.symm ▸ hwc s.val
   have hg0 : g 0 = 0 := by
     obtain ⟨w, hw⟩ := (hiff 0).mp h0
     have hz : (w : V) + g w • u₀ = ((0 : W) : V) + (0 : F) • u₀ := by simpa using hw
@@ -882,7 +888,7 @@ theorem exists_addSubgroup_stabilizer_of_zero_mem {F : Type u} {V : Type v} [Fie
         { carrier := S ∩ (P.submodule : Set V), zero_mem' := ⟨h0, P.submodule.zero_mem⟩,
           add_mem' := fun {y₁ y₂} hy₁ hy₂ ↦
             ⟨H.add_mem hy₁.1 hy₂.1, P.submodule.add_mem hy₁.2 hy₂.2⟩,
-          smul_mem' := fun c y hy ↦ ⟨c.2 y hy.1, P.submodule.smul_mem c.1 hy.2⟩ }
+          smul_mem' := fun c y hy ↦ ⟨c.property y hy.1, P.submodule.smul_mem c.val hy.2⟩ }
       have hbij : (S ∩ {w : V | w - v ∈ P.submodule}).ncard = (IP : Set V).ncard := by
         refine Set.ncard_congr (fun w _ ↦ w - x₀) ?_ (fun _ _ _ _ h ↦ sub_left_injective h) ?_
         · rintro w ⟨hwS, hwP⟩
@@ -921,9 +927,9 @@ theorem exists_addSubgroup_stabilizer_of_zero_mem {F : Type u} {V : Type v} [Fie
     slice_subfield_linear_of_graph hu₀ hCompl hgS hdvd hs2 0 w₀ hw₀_ne
   have hK'_le_L : K' ≤ L := fun c hc ↦
     (hmem_L_iff c).mpr (hctrl c fun x ↦ by simpa [gHom, hg0] using hK'lin.2 c hc x)
-  let incl : K' → L := fun x ↦ ⟨x.1, hK'_le_L x.2⟩
+  let incl : K' → L := fun x ↦ ⟨x.val, hK'_le_L x.property⟩
   have hK'_le_L_card : Nat.card K' ≤ Nat.card L :=
-    Nat.card_le_card_of_injective incl fun _ _ h ↦ Subtype.ext (congrArg (fun z : L ↦ z.1) h)
+    Nat.card_le_card_of_injective incl fun _ _ h ↦ Subtype.ext (congrArg (fun z : L ↦ z.val) h)
   rw [hK'card, hcardL_rc] at hK'_le_L_card
   have he'_le_t : e' ≤ t := (Nat.pow_le_pow_iff_right hp.one_lt).mp hK'_le_L_card
   exact ⟨H, rfl, (le_antisymm ht_le_e (le_trans he_le_e' he'_le_t)) ▸ hcardL_rc⟩

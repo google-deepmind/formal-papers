@@ -35,7 +35,7 @@ classical chromatic-number reductions for Cayley graphs:
    (`Digraph.properChromaticNumber_addCayley_eq_iSup_finite_symm`,
    `Digraph.exists_finite_symm_subset_properChromaticNumber_eq`).
 
-### Boundary regimes (`\label{rem:digraph_add_cayley_boundaries}`)
+### Boundary regimes
 Whenever `0 ∈ S`, `Digraph.addCayley G S` has a self-loop at every vertex and hence
 `properChromaticNumber = ⊤`; this holds symmetrically for the subgroup closure `⟨S⟩` and for
 every finite subset `R ⊆ S` containing `0`. On `S = ∅` and nonempty `G`, `addCayley G ∅ = ⊥`
@@ -54,6 +54,11 @@ has `properChromaticNumber = 1`.
   `Digraph.properColorable_addCayley_iff_forall_finite_symm`,
   `Digraph.properChromaticNumber_addCayley_eq_iSup_finite_symm`,
   `Digraph.exists_finite_symm_subset_properChromaticNumber_eq`
+
+## References
+
+* Jonathan Cervantes, Mike Krebs, *Chromatic numbers of Cayley graphs of abelian groups: A
+  matrix method*, arXiv:2303.06262 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -270,7 +275,7 @@ theorem properColorable_addCayley_iff_forall_finite (G : Type*) [AddGroup G] (S 
   rw [induce_adj, addCayley_adj] at hxy
   rw [addCayley_adj]
   simp only [Finset.coe_filter, Finset.mem_image, Finset.mem_product, Set.mem_ofPred_eq, R]
-  exact ⟨⟨(x.1, y.1), ⟨x.2, y.2⟩, rfl⟩, hxy⟩
+  exact ⟨⟨(x.val, y.val), ⟨x.property, y.property⟩, rfl⟩, hxy⟩
 
 /-- De Bruijn–Erdős finite symmetric reduction: when `S` is symmetric (`∀ s ∈ S, -s ∈ S`),
 `addCayley G S` is properly `k`-colorable if and only if `addCayley G R` is properly `k`-colorable
@@ -308,7 +313,7 @@ theorem properChromaticNumber_addCayley_eq_iSup_finite_symm (G : Type*) [AddGrou
     (addCayley G S).properChromaticNumber =
       ⨆ R : {R : Finset G // (R : Set G) ⊆ S ∧ ∀ r ∈ R, -r ∈ R},
         (addCayley G (R : Set G)).properChromaticNumber := by
-  refine le_antisymm ?_ (iSup_le fun R ↦ properChromaticNumber_mono (addCayley_mono R.2.1))
+  refine le_antisymm ?_ (iSup_le fun R ↦ properChromaticNumber_mono (addCayley_mono R.property.1))
   by_cases htop : (⨆ R : {R : Finset G // (R : Set G) ⊆ S ∧ ∀ r ∈ R, -r ∈ R},
       (addCayley G (R : Set G)).properChromaticNumber) = ⊤
   · simp [htop]

@@ -105,7 +105,7 @@ private lemma isBijective_subgraph {V : Type*} [AddCommGroup V] [Module ℝ V]
     (L : V →ₗ[ℝ] V) (S : Submodule ℝ (V × V)) (hS : ∀ w : V × V, w ∈ S ↔ w.2 = L w.1) :
     Nonempty (V ≃ₗ[ℝ] S) :=
   ⟨LinearEquiv.ofBijective ((LinearMap.id.prod L).codRestrict S fun _ ↦ (hS _).mpr rfl)
-    ⟨fun _ _ h ↦ congrArg (fun u ↦ u.1.1) h,
+    ⟨fun _ _ h ↦ congrArg (fun u ↦ u.val.1) h,
       fun ⟨w, hw⟩ ↦ ⟨w.1, Subtype.ext (Prod.ext rfl ((hS w).mp hw).symm)⟩⟩⟩
 
 /-- A bounded linear operator `A` on a finite-dimensional real normed space is **spectrally
@@ -574,7 +574,7 @@ theorem IsSpectrallyHyperbolic.satisfiesShapiroLopatinskii_tfae {A : E →L[ℝ]
       let ⟨v, ⟨hv, hvg⟩, huniq⟩ := hex g
       ⟨⟨v, hv⟩, hvg, fun ⟨w, hw⟩ hwg ↦ Subtype.ext (huniq w ⟨hw, hwg⟩)⟩⟩
   tfae_have 1 → 3 := fun ⟨_, hbij⟩ ↦
-    ⟨fun g ↦ let ⟨u, hu⟩ := hbij.2 g; ⟨u.1, hu⟩,
+    ⟨fun g ↦ let ⟨u, hu⟩ := hbij.2 g; ⟨u.val, hu⟩,
       (LinearEquiv.ofBijective (B.domRestrict A.stableSubspace).toLinearMap hbij).finrank_eq,
       (Submodule.eq_bot_iff _).mpr fun v ⟨hv, hBv⟩ ↦ congrArg Subtype.val <| hbij.1
         (show (B.domRestrict A.stableSubspace) ⟨v, hv⟩ = (B.domRestrict A.stableSubspace) 0 by
@@ -590,16 +590,17 @@ theorem IsSpectrallyHyperbolic.satisfiesShapiroLopatinskii_tfae {A : E →L[ℝ]
     have hsurj_res := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin).mp hinj
     refine ⟨hsurj, disjoint_iff.mpr hinf, codisjoint_iff.mpr (eq_top_iff.mpr fun x _ ↦ ?_)⟩
     obtain ⟨u, hu⟩ := hsurj_res (B x)
-    have hker : x - u.1 ∈ LinearMap.ker B.toLinearMap := by
-      change B (x - u.1) = 0; rw [map_sub, show B u.1 = B x from hu, sub_self]
-    exact add_sub_cancel u.1 x ▸ Submodule.add_mem_sup u.2 hker
+    have hker : x - u.val ∈ LinearMap.ker B.toLinearMap := by
+      change B (x - u.val) = 0; rw [map_sub, show B u.val = B x from hu, sub_self]
+    exact add_sub_cancel u.val x ▸ Submodule.add_mem_sup u.property hker
   tfae_have 4 → 1 := by
     rintro ⟨hsurj, hcompl⟩
     refine ⟨hA, fun u₁ u₂ hB ↦ ?_, fun g ↦ ?_⟩
     · ext
       have hsub : (u₁ : E) - u₂ ∈ A.stableSubspace ⊓ LinearMap.ker B.toLinearMap :=
-        ⟨sub_mem u₁.2 u₂.2, LinearMap.mem_ker.mpr
-          (show B (u₁.1 - u₂.1) = 0 by rw [map_sub, show B u₁.1 = B u₂.1 from hB, sub_self])⟩
+        ⟨sub_mem u₁.property u₂.property, LinearMap.mem_ker.mpr
+          (show B (u₁.val - u₂.val) = 0 by rw [map_sub, show B u₁.val =
+            B u₂.val from hB, sub_self])⟩
       rw [hcompl.inf_eq_bot, Submodule.mem_bot] at hsub; exact sub_eq_zero.mp hsub
     · obtain ⟨x, rfl⟩ := hsurj g
       obtain ⟨v, hv, k, hk, rfl⟩ := Submodule.mem_sup.mp
@@ -692,13 +693,13 @@ theorem companionRootEquiv_symm_apply_apply {R : V →L[ℝ] V}
 private noncomputable def companionBlockEquiv {R : V →L[ℝ] V}
     (hR : ∀ z : ℂ, aeval z (R : V →ₗ[ℝ] V).charpoly = 0 → 0 < z.re) : (V × V) ≃L[ℝ] (V × V) :=
   let Rinv := (companionRootEquiv hR).symm.toContinuousLinearMap
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     ((ContinuousLinearMap.fst ℝ V V + ContinuousLinearMap.snd ℝ V V).prod
       (-(R ∘L ContinuousLinearMap.fst ℝ V V) + R ∘L ContinuousLinearMap.snd ℝ V V))
     (((2⁻¹ : ℝ) • (ContinuousLinearMap.fst ℝ V V - Rinv ∘L ContinuousLinearMap.snd ℝ V V)).prod
       ((2⁻¹ : ℝ) • (ContinuousLinearMap.fst ℝ V V + Rinv ∘L ContinuousLinearMap.snd ℝ V V)))
-    (fun p ↦ by ext <;> simp [Rinv, map_add, map_neg] <;> module)
-    (fun u ↦ by ext <;> simp [Rinv, map_smul, map_sub, map_add] <;> module)
+    (ContinuousLinearMap.ext fun u ↦ by ext <;> simp [Rinv, map_smul, map_sub, map_add] <;> module)
+    (ContinuousLinearMap.ext fun p ↦ by ext <;> simp [Rinv, map_add, map_neg] <;> module)
 
 private lemma companionBlockEquiv_apply {R : V →L[ℝ] V}
     (hR : ∀ z : ℂ, aeval z (R : V →ₗ[ℝ] V).charpoly = 0 → 0 < z.re) (p : V × V) :
@@ -784,8 +785,9 @@ theorem mem_unstableSubspace_companionOp_iff {R : V →L[ℝ] V}
     w ∈ (companionOp R).unstableSubspace ↔ w.2 = R w.1 := by
   let s : (V × V) →L[ℝ] (V × V) :=
     (ContinuousLinearMap.id ℝ V).prodMap (-ContinuousLinearMap.id ℝ V)
-  let σ : (V × V) ≃L[ℝ] (V × V) := ContinuousLinearEquiv.equivOfInverse s s
-    (fun p ↦ by ext <;> simp [s]) (fun p ↦ by ext <;> simp [s])
+  let σ : (V × V) ≃L[ℝ] (V × V) := ContinuousLinearEquiv.ofContinuousLinearMap s s
+    (ContinuousLinearMap.ext fun p ↦ by ext <;> simp [s])
+    (ContinuousLinearMap.ext fun p ↦ by ext <;> simp [s])
   have hneg : -(companionOp R) =
       σ.toContinuousLinearMap ∘L companionOp R ∘L σ.symm.toContinuousLinearMap := by
     ext <;> simp [σ, s]
@@ -939,7 +941,7 @@ private lemma finrank_stableSubspace_diracHalfPlaneOp {ξ : ℝ} (hξ : ξ ≠ 0
       LinearEquiv.ofBijective
         ((LinearMap.inr ℝ ℝ ℝ).codRestrict (diracHalfPlaneOp ξ).stableSubspace
           fun _ ↦ (mem_stableSubspace_diracHalfPlaneOp_of_neg hlt).mpr rfl)
-        ⟨fun _ _ h ↦ congrArg (fun u ↦ u.1.2) h,
+        ⟨fun _ _ h ↦ congrArg (fun u ↦ u.val.2) h,
           fun ⟨p, hp⟩ ↦ ⟨p.2, Subtype.ext (Prod.ext
             ((mem_stableSubspace_diracHalfPlaneOp_of_neg hlt).mp hp).symm rfl)⟩⟩
     exact e.symm.finrank_eq.trans (Module.finrank_self ℝ)

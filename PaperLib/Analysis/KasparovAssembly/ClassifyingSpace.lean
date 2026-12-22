@@ -295,8 +295,8 @@ theorem not_isVirtuallyCyclicGroup_multiplicative_int_prod :
   obtain ⟨d₁, hd₁, h₁⟩ := hmem (Multiplicative.ofAdd ((1 : ℤ), (0 : ℤ)))
   obtain ⟨d₂, hd₂, h₂⟩ := hmem (Multiplicative.ofAdd ((0 : ℤ), (1 : ℤ)))
   obtain ⟨k₁, hk₁⟩ := hg ⟨_, h₁⟩; obtain ⟨k₂, hk₂⟩ := hg ⟨_, h₂⟩
-  have e₁ := congrArg (fun x : C ↦ Multiplicative.toAdd x.1) hk₁
-  have e₂ := congrArg (fun x : C ↦ Multiplicative.toAdd x.1) hk₂
+  have e₁ := congrArg (fun x : C ↦ Multiplicative.toAdd x.val) hk₁
+  have e₂ := congrArg (fun x : C ↦ Multiplicative.toAdd x.val) hk₂
   simp only [SubgroupClass.coe_zpow, toAdd_zpow, toAdd_ofAdd] at e₁ e₂
   have hk₁_ne : k₁ ≠ 0 := fun h0 ↦ hd₁ (by simpa [h0] using (Prod.ext_iff.mp e₁).1.symm)
   have hg₂ : (Multiplicative.toAdd (g : Multiplicative (ℤ × ℤ))).2 = 0 :=
@@ -336,7 +336,7 @@ theorem isCyclic_of_isMulTorsionFree_isVirtuallyCyclic (V : Type*) [Group V] [Is
       exact mem_centralizer_of_commute_zpow htval ((Commute.refl (t : V)).zpow_left a)
     have : K.FiniteIndex := Subgroup.finiteIndex_of_le hNK
     have hNZK : N.subgroupOf K ≤ Subgroup.center K := fun x hx ↦
-      Subgroup.mem_center_iff.mpr fun y ↦ Subtype.ext (y.2 x.1 hx).symm
+      Subgroup.mem_center_iff.mpr fun y ↦ Subtype.ext (y.property x.val hx).symm
     have : (Subgroup.center K).FiniteIndex := Subgroup.finiteIndex_of_le hNZK
     have hKcomm : ∀ x y : K, x * y = y * x := fun x y ↦ by
       have hKinj : Function.Injective (MonoidHom.transferCenterPow K) := by
@@ -344,7 +344,7 @@ theorem isCyclic_of_isMulTorsionFree_isVirtuallyCyclic (V : Type*) [Group V] [Is
         exact fun z hz ↦ Subtype.ext (pow_eq_one_of_torsionFree Subgroup.index_ne_zero_of_finite
           (congrArg (fun w : Subgroup.center K ↦ (w : V)) hz))
       refine hKinj ?_; rw [map_mul, map_mul]
-      exact Subtype.ext ((Subgroup.mem_center_iff.mp (MonoidHom.transferCenterPow K y).2) _)
+      exact Subtype.ext ((Subgroup.mem_center_iff.mp (MonoidHom.transferCenterPow K y).property) _)
     let m : ℕ := (N.subgroupOf K).index
     let φ : K →* N :=
       { toFun := fun x ↦ ⟨(x : V) ^ m, (N.subgroupOf K).pow_index_mem x⟩
@@ -355,8 +355,8 @@ theorem isCyclic_of_isMulTorsionFree_isVirtuallyCyclic (V : Type*) [Group V] [Is
       exact fun x hx ↦ Subtype.ext
         (pow_eq_one_of_torsionFree Subgroup.index_ne_zero_of_finite (congrArg Subtype.val hx))
     have hVK : K = ⊤ := eq_top_iff.mpr fun s _ ↦ by
-      obtain ⟨a, ha⟩ := htval _ (hNnorm.conj_mem t.1 t.2 s)
-      obtain ⟨b, hb⟩ := htval _ (by simpa using hNnorm.conj_mem t.1 t.2 s⁻¹)
+      obtain ⟨a, ha⟩ := htval _ (hNnorm.conj_mem t.val t.property s)
+      obtain ⟨b, hb⟩ := htval _ (by simpa using hNnorm.conj_mem t.val t.property s⁻¹)
       have hab : (t : V) ^ (a * b - 1) = 1 := by
         rw [zpow_sub, zpow_one, mul_comm a b, zpow_mul, hb]
         have hconj : (s⁻¹ * (t : V) * s) ^ a = s⁻¹ * (t : V) ^ a * s := by
@@ -378,7 +378,7 @@ theorem isCyclic_of_isMulTorsionFree_isVirtuallyCyclic (V : Type*) [Group V] [Is
           rw [Commute, SemiconjBy, sq]
           calc s * s * (t : V) = (s * (s * (t : V) * s⁻¹) * s⁻¹) * (s * s) := by group
             _ = (t : V) * (s * s) := by rw [hst, hst2]
-        obtain ⟨c, htc⟩ := htval (φ ⟨s ^ 2, hs2⟩).1 (φ ⟨s ^ 2, hs2⟩).2
+        obtain ⟨c, htc⟩ := htval (φ ⟨s ^ 2, hs2⟩).val (φ ⟨s ^ 2, hs2⟩).property
         have htc' : (t : V) ^ c = (s ^ 2) ^ m := htc
         have h2c : (t : V) ^ (c + c) = 1 := by
           have h1 : (t : V) ^ c = (t : V) ^ (-c) := by
@@ -567,7 +567,7 @@ theorem isProperClassifyingGSpace_real_int :
       { toFun := Subtype.val
         invFun := fun x ↦ ⟨x, fun ⟨g, hg⟩ ↦ by rw [Subgroup.mem_bot] at hg; subst hg; simp⟩
         left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ rfl
-        continuous_toFun := continuous_subtype_val
+        continuous_toFun := continuous_subtypeVal
         continuous_invFun := continuous_id.subtype_mk _ }
     exact e.toHomotopyEquiv.contractibleSpace_iff.mpr inferInstance
   · rw [mem_trivialSubgroupFamily_iff] at hH
@@ -665,13 +665,13 @@ private lemma not_finiteDimensional_ell2_real :
     classical
     induction s using Finset.induction_on with
     | empty => simp
-    | insert a s ha ih => rw [Finset.sum_insert ha, lp.coeFn_add, Pi.add_apply, ih,
+    | insert a s ha ih => rw [Finset.sum_insert ha, FunLike.coe_add, Pi.add_apply, ih,
         Finset.sum_insert ha]
   have hli : LinearIndependent ℝ (fun n : ℕ ↦ lp.single 2 n (1 : ℝ)) :=
     linearIndependent_iff'.mpr fun s c hc i hi ↦ by
       classical
       have h0 := congrArg (fun f : lp (fun _ : ℕ ↦ ℝ) 2 ↦ f i) hc
-      rw [hsum, lp.coeFn_zero, Pi.zero_apply] at h0
+      rw [hsum, FunLike.coe_zero, Pi.zero_apply] at h0
       simpa [lp.single_apply, Pi.single_apply, hi] using h0
   exact Infinite.not_finite hli.finite
 
@@ -1039,7 +1039,7 @@ private lemma not_discreteTopology_gl_of_pos (F : Type) [NontriviallyNormedField
       (MulOpposite.continuous_op.continuousAt.tendsto.comp
         (hdiag _ (by simpa using h1c.inv₀ one_ne_zero)))
   obtain ⟨k, hk⟩ := (hseq.eventually (by rw [nhds_discrete]; exact Filter.mem_pure.mpr rfl)).exists
-  have h00 := congrArg (fun u : Matrix.GeneralLinearGroup (Fin n) F ↦ u.1 ⟨0, hn⟩ ⟨0, hn⟩) hk
+  have h00 := congrArg (fun u : Matrix.GeneralLinearGroup (Fin n) F ↦ u.val ⟨0, hn⟩ ⟨0, hn⟩) hk
   simp only [seq, Units.val_one, Matrix.diagonal_apply_eq, Matrix.one_apply_eq] at h00
   exact pow_ne_zero (k + 1) (norm_pos_iff.mp hc0)
     (add_left_cancel ((add_zero (1 : F)).trans h00)).symm
@@ -1053,7 +1053,7 @@ private lemma eq_one_of_normal_unipotent_gl {K : Type} [Field K] {n : ℕ}
     {u : Matrix.GeneralLinearGroup (Fin n) K} (hu : u ∈ U) : u = 1 := by
   classical
   by_contra hne
-  set N : Matrix (Fin n) (Fin n) K := u.1 - 1
+  set N : Matrix (Fin n) (Fin n) K := u.val - 1
   have hN0 : N ≠ 0 := fun h ↦ hne (Units.ext (sub_eq_zero.mp h))
   have hNn : N ^ n = 0 := hunip u hu
   have hex : ∃ m : ℕ, N ^ (m + 1) = 0 := by
@@ -1078,9 +1078,9 @@ private lemma eq_one_of_normal_unipotent_gl {K : Type} [Field K] {n : ℕ}
     rw [Matrix.mulVec_mulVec, ← pow_succ', hm1, Matrix.zero_mulVec]
   have hNv : N.mulVec v = w := by
     rw [Matrix.mulVec_mulVec, ← pow_succ', Nat.sub_add_cancel hm_pos]
-  have huw : u.1.mulVec w = w := by
+  have huw : u.val.mulVec w = w := by
     have := congrArg (· + w) hNw; simpa [N, Matrix.sub_mulVec] using this
-  have huv : u.1.mulVec v = v + w := by
+  have huv : u.val.mulVec v = v + w := by
     have := congrArg (· + v) hNv; simpa [N, Matrix.sub_mulVec, add_comm] using this
   have hind : ∀ a b : K, a • w + b • v = 0 → a = 0 ∧ b = 0 := fun a b hab ↦ by
     have hb : b • w = 0 := by
@@ -1129,24 +1129,24 @@ private lemma eq_one_of_normal_unipotent_gl {K : Type} [Field K] {n : ℕ}
   have hGsq : Gmat * Gmat = 1 := by
     rw [← LinearMap.toMatrix'_comp, hGsq_lin, LinearMap.toMatrix'_id]
   let g : Matrix.GeneralLinearGroup (Fin n) K := ⟨Gmat, Gmat, hGsq, hGsq⟩
-  have hgmw : g.1.mulVec w = v := by simpa [g, Gmat] using hGw
-  have hgmv : g.1.mulVec v = w := by simpa [g, Gmat] using hGv
+  have hgmw : g.val.mulVec w = v := by simpa [g, Gmat] using hGw
+  have hgmv : g.val.mulVec v = w := by simpa [g, Gmat] using hGv
   let h : Matrix.GeneralLinearGroup (Fin n) K := u * (g * u * g⁻¹)
   have hhU : h ∈ U := U.mul_mem hu (hnorm g u hu)
-  have hhw : (h.1 - 1).mulVec w = w + v := by
-    have : h.1.mulVec w = u.1.mulVec (g.1.mulVec (u.1.mulVec (g.1.mulVec w))) := by
-      change (u.1 * (Gmat * u.1 * Gmat)).mulVec w = _
+  have hhw : (h.val - 1).mulVec w = w + v := by
+    have : h.val.mulVec w = u.val.mulVec (g.val.mulVec (u.val.mulVec (g.val.mulVec w))) := by
+      change (u.val * (Gmat * u.val * Gmat)).mulVec w = _
       simp only [← Matrix.mulVec_mulVec, g, Gmat]
     rw [Matrix.sub_mulVec, Matrix.one_mulVec, this, hgmw, huv, Matrix.mulVec_add, hgmv, hgmw,
       Matrix.mulVec_add, huw, huv]
     ext i; simp only [Pi.add_apply, Pi.sub_apply]; ring
-  have hhv : (h.1 - 1).mulVec v = w := by
-    have : h.1.mulVec v = u.1.mulVec (g.1.mulVec (u.1.mulVec (g.1.mulVec v))) := by
-      change (u.1 * (Gmat * u.1 * Gmat)).mulVec v = _
+  have hhv : (h.val - 1).mulVec v = w := by
+    have : h.val.mulVec v = u.val.mulVec (g.val.mulVec (u.val.mulVec (g.val.mulVec v))) := by
+      change (u.val * (Gmat * u.val * Gmat)).mulVec v = _
       simp only [← Matrix.mulVec_mulVec, g, Gmat]
     rw [Matrix.sub_mulVec, Matrix.one_mulVec, this, hgmv, huw, hgmw, huv]
     ext i; simp only [Pi.add_apply, Pi.sub_apply]; ring
-  have hpow : ∀ k : ℕ, ∃ a b : K, (a ≠ 0 ∨ b ≠ 0) ∧ ((h.1 - 1) ^ k).mulVec w = a • w + b • v := by
+  have hpow : ∀ k : ℕ, ∃ a b : K, (a ≠ 0 ∨ b ≠ 0) ∧ ((h.val - 1) ^ k).mulVec w = a • w + b • v := by
     intro k; induction k with
     | zero => exact ⟨1, 0, Or.inl one_ne_zero, by simp⟩
     | succ k ih =>
@@ -1199,7 +1199,7 @@ theorem not_hasTrivialGeometricUnipotentRadical_unipotent2 (F : Type) [Field F] 
       mul_mem' := fun ha hb ↦ hgrp.2.1 _ ha _ hb
       inv_mem' := fun ha ↦ hgrp.2.2 _ ha }
   have hmem : ∀ A : Matrix.GeneralLinearGroup (Fin 2) K,
-      A ∈ U ↔ A.1 0 0 = 1 ∧ A.1 1 1 = 1 ∧ A.1 1 0 = 0 := fun A ↦ by
+      A ∈ U ↔ A.val 0 0 = 1 ∧ A.val 1 1 = 1 ∧ A.val 1 0 = 0 := fun A ↦ by
     simp only [U, Subgroup.mem_mk, glZeroLocus, S, Set.mem_insert_iff,
       Set.mem_singleton_iff, forall_eq_or_imp, forall_eq, map_sub, map_one,
       MvPolynomial.map_X, MvPolynomial.eval_X, sub_eq_zero]
@@ -1231,11 +1231,11 @@ theorem not_hasTrivialGeometricUnipotentRadical_unipotent2 (F : Type) [Field F] 
   refine hno ⟨U, fun _ h ↦ h, fun g hg u hu ↦ U.mul_mem (U.mul_mem hg hu) (U.inv_mem hg),
     fun u hu ↦ ?_, φ, fun t ↦ (hmem _).mpr ⟨by simp [hφ], by simp [hφ], by simp [hφ]⟩,
     fun i j ↦ ?_, fun h1 ↦ by
-      have := congrArg (fun u : Matrix.GeneralLinearGroup (Fin 2) K ↦ u.1 0 1) h1
+      have := congrArg (fun u : Matrix.GeneralLinearGroup (Fin 2) K ↦ u.val 0 1) h1
       simp [hφ] at this⟩
   · obtain ⟨h00, h11, h10⟩ := (hmem u).mp hu
     have hN : (u : Matrix (Fin 2) (Fin 2) K) - 1 =
-        Matrix.single (0 : Fin 2) (1 : Fin 2) (u.1 0 1) := by
+        Matrix.single (0 : Fin 2) (1 : Fin 2) (u.val 0 1) := by
       ext i j; fin_cases i <;> fin_cases j <;> simp [h00, h11, h10]
     rw [hN, sq, hsq0]
   · fin_cases i <;> fin_cases j
@@ -1255,7 +1255,7 @@ theorem not_isReductiveLocalFieldGroup_sl3_int :
         simp [Matrix.det_fin_three]⟩
     have : Infinite (Matrix.SpecialLinearGroup (Fin 3) ℤ) :=
       Infinite.of_injective f fun a b hab ↦ by
-        simpa [f] using congrArg (fun M : Matrix.SpecialLinearGroup (Fin 3) ℤ ↦ M.1 0 1) hab
+        simpa [f] using congrArg (fun M : Matrix.SpecialLinearGroup (Fin 3) ℤ ↦ M.val 0 1) hab
     exact not_finite (Matrix.SpecialLinearGroup (Fin 3) ℤ)
   · exact hndisc inferInstance
 

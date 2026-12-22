@@ -54,6 +54,9 @@ unconditionally under standard Lean axioms.
   DOI `10.1017/cbo9780511810817`.
 * V. Simoncini, "Computational Methods for Linear Matrix Equations", *SIAM Rev.* **58** (2016),
   no. 3, 377–441, DOI `10.1137/130912839`.
+* Xin Du, M. Monir Uddin, A. Mostakim Fony, Md. Tanzim Hossain, Mohammaed Sahadat-Hossain,
+  *Frequency Limited $\mathcal{H}_2$ Optimal Model Reduction of Large-Scale Sparse Dynamical
+  Systems*, arXiv:2101.04566 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -232,10 +235,10 @@ variable {n : Type*} {r : ℕ} {R : Type*} [Fintype n] [DecidableEq n] [CommRing
   | j =>
     (A + S j j • E)⁻¹ *ᵥ
       (-F.col j - E *ᵥ ∑ i ∈ (Finset.univ.filter (fun i : Fin r ↦ i < j)).attach,
-        S i.1 j • semiGenSylvesterTriCol A E S F i.1)
+        S i.val j • semiGenSylvesterTriCol A E S F i.val)
 termination_by j => j.val
 decreasing_by
-  exact (Finset.mem_filter.mp i.2).2
+  exact (Finset.mem_filter.mp i.property).2
 
 /-- Definitional recurrence equation for `Matrix.semiGenSylvesterTriCol`. -/
 theorem semiGenSylvesterTriCol_eq (A E : Matrix n n R) (S : Matrix (Fin r) (Fin r) R)
@@ -245,6 +248,7 @@ theorem semiGenSylvesterTriCol_eq (A E : Matrix n n R) (S : Matrix (Fin r) (Fin 
         (-F.col j - E *ᵥ ∑ i : Fin r with i < j,
           S i j • semiGenSylvesterTriCol A E S F i) := by
   rw [semiGenSylvesterTriCol]
+  dsimp only
   congr 3
   exact Finset.sum_attach _ (fun i : Fin r ↦ S i j • semiGenSylvesterTriCol A E S F i)
 

@@ -67,6 +67,8 @@ $2$-normality, and bridges to $C$-normality (`PaperLib.Analysis.OperatorTheory.C
   Cambridge University Press (2016), DOI: `10.1017/cbo9781316258231`.
 - J. B. Conway, *A Course in Functional Analysis*, Graduate Texts in Mathematics,
   Springer (1985), DOI: `10.1007/978-1-4757-3828-5`.
+* Messaoud Guesba, Ismail Lakehal, Sid Ahmed Ould Ahmed Mahmoud, *Structural properties of
+  2-C-normal operators*, arXiv:2510.06883 (2025) (source licensed under CC0 1.0).
 -/
 
 public section

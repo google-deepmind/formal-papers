@@ -561,7 +561,7 @@ theorem IsIIDSample.pow_one_sub_le_exp_of_le {X : ℕ → Ω → E} {ν : Measur
   calc (1 - p) ^ r
     _ ≤ (Real.exp (-p)) ^ r := pow_le_pow_left₀ (by linarith) hexp r
     _ = Real.exp (-(r : ℝ) * p) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         exact congrArg Real.exp (by ring)
 
 /-- Exponential upper bound on the `r`-sample miss probability under `p ≤ ν.real U`:
@@ -916,9 +916,9 @@ theorem IsIIDSample.blockSample_of_nonoverlapping {X : ℕ → Ω → E} {ν : M
   intro r₁ r₂ hne
   refine Set.disjoint_left.mpr ?_
   rintro _ ⟨j₁, rfl⟩ ⟨j₂, hj₂⟩
-  have hj₂' : s r₂ + j₂.1 = s r₁ + j₁.1 := hj₂
-  have hj₁_lt : j₁.1 < L := j₁.2
-  have hj₂_lt : j₂.1 < L := j₂.2
+  have hj₂' : s r₂ + j₂.val = s r₁ + j₁.val := hj₂
+  have hj₁_lt : j₁.val < L := j₁.isLt
+  have hj₂_lt : j₂.val < L := j₂.isLt
   rcases lt_or_gt_of_ne hne with hlt | hgt
   · have hle := hs r₁ r₂ hlt
     omega

@@ -46,6 +46,11 @@ proves deterministic polynomial-time search-to-decision self-reducibility for `C
   `Computability.inP_cliqueLanguage_iff_eq`.
 - **Search-to-decision self-reducibility**:
   `Computability.exists_polyTime_clique_finder_of_pEqNP`.
+
+## References
+
+* Amir Ali Ahmadi, Georgina Hall, *On Approximate Computation of Critical Points*,
+  arXiv:2601.21917 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -207,7 +212,7 @@ theorem zero_mem_cliqueLanguage (G : SimpleGraph.FinGraph) : (G, 0) ∈ cliqueLa
 `k = 2` (witnessed by `{0, 1}`). -/
 def yesWitnessClique : CliqueInstance :=
   (⟨3,
-    { Adj := fun u v ↦ (u.1 = 0 ∧ v.1 = 1) ∨ (u.1 = 1 ∧ v.1 = 0)
+    { Adj := fun u v ↦ (u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 0)
       symm := ⟨fun _ _ h ↦ h.elim (fun ⟨h0, h1⟩ ↦ Or.inr ⟨h1, h0⟩)
         (fun ⟨h1, h0⟩ ↦ Or.inl ⟨h0, h1⟩)⟩
       loopless := ⟨fun _ h ↦ by rcases h with ⟨h0, h1⟩ | ⟨h1, h0⟩ <;> omega⟩ }⟩, 2)
@@ -257,11 +262,11 @@ private lemma getElem?_flatMap_const {α β : Type*} {f : α → List β} {m : �
     exact getElem?_flatMap_const hf as k j hj
 
 private lemma encodeFinGraph_getD_entry (G : SimpleGraph.FinGraph) (i j : Fin G.1) :
-    (SimpleGraph.encodeFinGraph G).getD (i.1 * G.1 + j.1) false =
+    (SimpleGraph.encodeFinGraph G).getD (i.val * G.1 + j.val) false =
       let _ := Classical.decRel G.2.Adj; decide (G.2.Adj i j) := by
   rw [List.getD_eq_getElem?_getD, SimpleGraph.encodeFinGraph_def]
-  rw [getElem?_flatMap_const (m := G.1) (fun _ ↦ by simp) _ i.1 j.1 j.2]
-  simp [i.2, j.2]
+  rw [getElem?_flatMap_const (m := G.1) (fun _ ↦ by simp) _ i.val j.val j.isLt]
+  simp [i.isLt, j.isLt]
 
 private lemma count_range_finset_filter (n : ℕ) (p : Fin n → Bool) :
     ((List.range n).filter (fun u ↦ if h : u < n then p ⟨u, h⟩ else false)).length =
@@ -272,15 +277,15 @@ private lemma count_range_finset_filter (n : ℕ) (p : Fin n → Bool) :
     congr 1; ext x; simp
   rw [← hlen, show List.range n = (List.finRange n).map Fin.val from
     List.ext_getElem (by simp) fun _ _ _ ↦ by simp, List.filter_map, List.length_map]
-  congr 1; exact List.filter_congr fun u _ ↦ by simp [u.2]
+  congr 1; exact List.filter_congr fun u _ ↦ by simp [u.isLt]
 
 private lemma count_range_getD_eq_filter_card (n : ℕ) (w : List Bool) :
     ((List.range n).filter (fun u ↦ w.getD u false)).length =
-      ((Finset.univ : Finset (Fin n)).filter (fun v : Fin n ↦ w.getD v.1 false = true)).card := by
+      ((Finset.univ : Finset (Fin n)).filter (fun v : Fin n ↦ w.getD v.val false = true)).card := by
   rw [show (List.range n).filter (fun u ↦ w.getD u false) = (List.range n).filter
-      (fun u ↦ if h : u < n then w.getD (⟨u, h⟩ : Fin n).1 false else false) from
+      (fun u ↦ if h : u < n then w.getD (⟨u, h⟩ : Fin n).val false else false) from
     List.filter_congr fun u hu ↦ by simp [List.mem_range.mp hu]]
-  exact count_range_finset_filter n (fun v ↦ w.getD v.1 false)
+  exact count_range_finset_filter n (fun v ↦ w.getD v.val false)
 
 section CliqueMaskVerifiers
 
@@ -288,7 +293,7 @@ private lemma poly_decide_isClique_mask :
     ComputableInPolyTime (encodeProdList encodeClique (id : List Bool → List Bool)) encodeBool
       (fun p : CliqueInstance × List Bool ↦
         @decide (p.1.1.2.IsClique
-          ↑(Finset.univ.filter fun v : Fin p.1.1.1 ↦ p.2.getD v.1 false = true))
+          ↑(Finset.univ.filter fun v : Fin p.1.1.1 ↦ p.2.getD v.val false = true))
           (Classical.propDecidable _)) := by
   classical
   let enc := encodeProdList encodeClique (id : List Bool → List Bool)
@@ -314,8 +319,8 @@ private lemma poly_decide_isClique_mask :
   refine ⟨fun hall u hu v hv hne ↦ ?_, fun hcl u hu v hv ↦ ?_⟩
   · simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hu hv
     have hbit := encodeFinGraph_getD_entry I.1 u v
-    change (SimpleGraph.encodeFinGraph I.1).getD (u.1 * I.1.1 + v.1) false = _ at hbit
-    rcases hall u.1 u.2 v.1 v.2 with ((h | h) | h) | h
+    change (SimpleGraph.encodeFinGraph I.1).getD (u.val * I.1.1 + v.val) false = _ at hbit
+    rcases hall u.val u.isLt v.val v.isLt with ((h | h) | h) | h
     · exact Bool.noConfusion (h.symm.trans hu)
     · exact Bool.noConfusion (h.symm.trans hv)
     · exact (hne (Fin.ext h)).elim
@@ -341,7 +346,7 @@ theorem computableInPolyTime_decide_isNClique_mask :
     ComputableInPolyTime (encodeProdList encodeClique (id : List Bool → List Bool)) encodeBool
       (fun p : CliqueInstance × List Bool ↦
         @decide (p.1.1.2.IsNClique p.1.2
-          (Finset.univ.filter fun v : Fin p.1.1.1 ↦ p.2.getD v.1 false = true))
+          (Finset.univ.filter fun v : Fin p.1.1.1 ↦ p.2.getD v.val false = true))
           (Classical.propDecidable _)) := by
   have hn :=
     (pfst (eb := (id : List Bool → List Bool))).comp computableInPolyTime_numVertices_clique
@@ -357,8 +362,8 @@ theorem computableInPolyTime_decide_isClique_ge_mask :
     ComputableInPolyTime (encodeProdList encodeClique (id : List Bool → List Bool)) encodeBool
       (fun p : CliqueInstance × List Bool ↦
         @decide (p.1.1.2.IsClique
-            ↑(Finset.univ.filter fun v : Fin p.1.1.1 ↦ p.2.getD v.1 false = true) ∧
-          p.1.2 ≤ (Finset.univ.filter fun v : Fin p.1.1.1 ↦ p.2.getD v.1 false = true).card)
+            ↑(Finset.univ.filter fun v : Fin p.1.1.1 ↦ p.2.getD v.val false = true) ∧
+          p.1.2 ≤ (Finset.univ.filter fun v : Fin p.1.1.1 ↦ p.2.getD v.val false = true).card)
           (Classical.propDecidable _)) := by
   have hn :=
     (pfst (eb := (id : List Bool → List Bool))).comp computableInPolyTime_numVertices_clique
@@ -378,7 +383,7 @@ theorem cliqueLanguage_inNP : InNP encodeClique cliqueLanguage := by
   have hw_len : w.length ≤ (encodeClique I).length := by
     rw [List.length_map, List.length_finRange, length_encodeClique]
     have := Nat.le_mul_self I.1.1; omega
-  have hset : (Finset.univ.filter fun v : Fin I.1.1 ↦ w.getD v.1 false = true) = s := by
+  have hset : (Finset.univ.filter fun v : Fin I.1.1 ↦ w.getD v.val false = true) = s := by
     ext v; simp [w, List.getD_eq_getElem?_getD]
   exact ⟨w, hw_len, hset.symm ▸ hs⟩
 
@@ -429,14 +434,14 @@ theorem independentSetToClique_mem_iff (I : IndependentSetInstance) :
   rcases I with ⟨⟨_, _⟩, _⟩; simp [mem_cliqueLanguage_iff, mem_independentSetLanguage_iff]
 
 private lemma flatMap_finRange_eq_range {β : Type*} (n : ℕ) (f : Fin n → List β) (g : ℕ → List β)
-    (h : ∀ i : Fin n, f i = g i.1) :
+    (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).flatMap f = (List.range n).flatMap g := by
   rw [← show (List.finRange n).map Fin.val = List.range n from
     List.ext_getElem (by simp) fun _ _ _ ↦ by simp, List.flatMap_map]
   exact List.flatMap_congr fun i _ ↦ h i
 
 private lemma map_finRange_eq_range {β : Type*} (n : ℕ) (f : Fin n → β) (g : ℕ → β)
-    (h : ∀ i : Fin n, f i = g i.1) :
+    (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).map f = (List.range n).map g := by
   rw [← show (List.finRange n).map Fin.val = List.range n from
     List.ext_getElem (by simp) fun _ _ _ ↦ by simp, List.map_map]
@@ -459,7 +464,7 @@ private lemma computableInPolyTime_complFinGraph :
   rw [SimpleGraph.encodeFinGraph_def]; dsimp only
   refine flatMap_finRange_eq_range n _ _ fun i ↦ map_finRange_eq_range n _ _ fun j ↦ ?_
   have hbit := encodeFinGraph_getD_entry ⟨n, G⟩ i j
-  change (SimpleGraph.encodeFinGraph ⟨n, G⟩).getD (i.1 * n + j.1) false = _ at hbit
+  change (SimpleGraph.encodeFinGraph ⟨n, G⟩).getD (i.val * n + j.val) false = _ at hbit
   rw [hbit]; classical exact Bool.eq_iff_iff.mpr (by simp [SimpleGraph.compl_adj, Fin.ext_iff])
 
 /-- `cliqueToIndependentSet` is computable in polynomial time. -/
@@ -523,7 +528,7 @@ private def restrictFinGraph (G : SimpleGraph.FinGraph) (alive : List Bool) :
     SimpleGraph.FinGraph :=
   ⟨G.1,
     { Adj := fun u w ↦
-        G.2.Adj u w ∧ alive.getD u.1 false = true ∧ alive.getD w.1 false = true
+        G.2.Adj u w ∧ alive.getD u.val false = true ∧ alive.getD w.val false = true
       symm := ⟨fun _ _ ⟨hadj, hu, hw⟩ ↦ ⟨hadj.symm, hw, hu⟩⟩
       loopless := ⟨fun _ h ↦ G.2.ne_of_adj h.1 rfl⟩ }⟩
 
@@ -531,7 +536,7 @@ private lemma isNClique_restrictFinGraph_iff {G : SimpleGraph.FinGraph} {alive :
     {k : ℕ} (hk : 2 ≤ k) (s : Finset (Fin G.1)) :
     (restrictFinGraph G alive).2.IsNClique k s ↔
       G.2.IsNClique k s ∧
-        s ⊆ Finset.univ.filter (fun v : Fin G.1 ↦ alive.getD v.1 false = true) := by
+        s ⊆ Finset.univ.filter (fun v : Fin G.1 ↦ alive.getD v.val false = true) := by
   constructor
   · intro hs
     have hsubG : (restrictFinGraph G alive).2 ≤ G.2 := fun _ _ h ↦ h.1
@@ -618,7 +623,7 @@ private lemma computableInPolyTime_restrictFinGraph :
   rw [SimpleGraph.encodeFinGraph_def]; dsimp only [restrictFinGraph]
   refine flatMap_finRange_eq_range G.1 _ _ fun i ↦ map_finRange_eq_range G.1 _ _ fun j ↦ ?_
   have hbit := encodeFinGraph_getD_entry G i j
-  change (SimpleGraph.encodeFinGraph G).getD (i.1 * G.1 + j.1) false = _ at hbit
+  change (SimpleGraph.encodeFinGraph G).getD (i.val * G.1 + j.val) false = _ at hbit
   rw [hbit]; classical exact Bool.eq_iff_iff.mpr (by simp [and_assoc])
 
 /-- **Deterministic Polynomial-Time Search-to-Decision Self-Reducibility for `Clique`**: under
@@ -631,7 +636,7 @@ theorem exists_polyTime_clique_finder_of_pEqNP (h : PEqNP) :
       ∀ I : CliqueInstance, I ∈ cliqueLanguage →
         (finder I).length = I.1.1 ∧
         I.1.2.IsNClique I.2
-          (Finset.univ.filter fun v : Fin I.1.1 ↦ (finder I).getD v.1 false = true) := by
+          (Finset.univ.filter fun v : Fin I.1.1 ↦ (finder I).getD v.val false = true) := by
   obtain ⟨d, hdL, hdP⟩ :=
     inP_iff.mp (h _ _ cliqueLanguage_inNP)
   let finder : CliqueInstance → List Bool := fun I ↦
@@ -670,7 +675,7 @@ theorem exists_polyTime_clique_finder_of_pEqNP (h : PEqNP) :
   · have hfn : finder I = List.replicate I.1.1 false := by simp [finder, hk0]
     rw [hfn, hk0]; refine ⟨List.length_replicate, ?_⟩
     have hempty : (Finset.univ.filter fun v : Fin I.1.1 ↦
-        (List.replicate I.1.1 false).getD v.1 false = true) = ∅ := by
+        (List.replicate I.1.1 false).getD v.val false = true) = ∅ := by
       ext v; simp [List.getD_eq_getElem?_getD]
     rw [hempty]; simp
   · by_cases hk1 : I.2 = 1
@@ -681,7 +686,7 @@ theorem exists_polyTime_clique_finder_of_pEqNP (h : PEqNP) :
         simp [finder, hk1, show I.1.1 ≠ 0 by omega]
       rw [hfn, hk1]; refine ⟨by simp; omega, ?_⟩
       have hsing : (Finset.univ.filter fun v : Fin I.1.1 ↦
-          (true :: List.replicate (I.1.1 - 1) false).getD v.1 false = true) = {⟨0, hn_pos⟩} := by
+          (true :: List.replicate (I.1.1 - 1) false).getD v.val false = true) = {⟨0, hn_pos⟩} := by
         ext ⟨v, hv⟩; cases v with
         | zero => simp
         | succ m => simp [List.getD_eq_getElem?_getD, show m < I.1.1 - 1 by omega]
@@ -696,15 +701,15 @@ theorem exists_polyTime_clique_finder_of_pEqNP (h : PEqNP) :
         (isNClique_restrictFinGraph_iff (G := I.1)
           (alive := iterUnary (aliveStep d) aliveInit I I.1.1) hk2 s).mp hs
       have hset_eq : s = (Finset.univ.filter fun v : Fin I.1.1 ↦
-          (iterUnary (aliveStep d) aliveInit I I.1.1).getD v.1 false = true) := by
+          (iterUnary (aliveStep d) aliveInit I I.1.1).getD v.val false = true) := by
         refine Finset.Subset.antisymm hs_sub fun v hv ↦ ?_
         by_contra hv_not_mem
-        have hv_succ : (iterUnary (aliveStep d) aliveInit I (v.1 + 1)).getD v.1 false = true :=
-          getD_iterUnary_aliveStep_mono d I v.2 (Finset.mem_filter.mp hv).2
-        let cand := (iterUnary (aliveStep d) aliveInit I v.1).set v.1 false
-        have hcand_false : cand.getD v.1 false = false := by
-          have hlen : v.1 < (iterUnary (aliveStep d) aliveInit I v.1).length := by
-            rw [length_iterUnary_aliveStep]; exact v.2
+        have hv_succ : (iterUnary (aliveStep d) aliveInit I (v.val + 1)).getD v.val false = true :=
+          getD_iterUnary_aliveStep_mono d I v.isLt (Finset.mem_filter.mp hv).2
+        let cand := (iterUnary (aliveStep d) aliveInit I v.val).set v.val false
+        have hcand_false : cand.getD v.val false = false := by
+          have hlen : v.val < (iterUnary (aliveStep d) aliveInit I v.val).length := by
+            rw [length_iterUnary_aliveStep]; exact v.isLt
           simp [cand, List.getD_eq_getElem?_getD, hlen]
         have hd_false : d (restrictFinGraph I.1 cand, I.2) = false := by
           cases hd_val : d (restrictFinGraph I.1 cand, I.2) with
@@ -718,11 +723,11 @@ theorem exists_polyTime_clique_finder_of_pEqNP (h : PEqNP) :
         refine hnot_mem (mem_cliqueLanguage_iff.mpr
           ⟨s, (isNClique_restrictFinGraph_iff (G := I.1) (alive := cand) hk2 s).mpr
             ⟨hs_clq, fun u hu ↦ ?_⟩⟩)
-        have hune : u.1 ≠ v.1 := fun heq ↦ hv_not_mem (Fin.ext heq ▸ hu)
-        have hu_v : (iterUnary (aliveStep d) aliveInit I v.1).getD u.1 false = true :=
-          getD_iterUnary_aliveStep_mono d I v.2.le (Finset.mem_filter.mp (hs_sub hu)).2
+        have hune : u.val ≠ v.val := fun heq ↦ hv_not_mem (Fin.ext heq ▸ hu)
+        have hu_v : (iterUnary (aliveStep d) aliveInit I v.val).getD u.val false = true :=
+          getD_iterUnary_aliveStep_mono d I v.isLt.le (Finset.mem_filter.mp (hs_sub hu)).2
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, cand, List.getD_eq_getElem?_getD,
-          List.getElem?_set, show ¬(v.1 = u.1) from hune.symm, ↓reduceIte]
+          List.getElem?_set, show ¬(v.val = u.val) from hune.symm, ↓reduceIte]
         rwa [← List.getD_eq_getElem?_getD]
       rwa [← hset_eq]
 

@@ -79,6 +79,8 @@ This module develops the arithmetic and group-law infrastructure for $E_N$:
   Springer, New York, 1986. DOI: 10.1007/978-1-4757-1920-8.
 * J. B. Tunnell, *A classical Diophantine problem and modular forms of weight 3/2*,
   Inventiones Mathematicae 72 (1983), no. 2, 323–334. DOI: 10.1007/BF01389327.
+* David Goldberg, *Triangle Sides for Congruent Numbers less than 10,000*, arXiv:2106.07373
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

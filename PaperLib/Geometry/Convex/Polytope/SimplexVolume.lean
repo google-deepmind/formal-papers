@@ -43,6 +43,11 @@ stdEuclideanSimplex, orientationDet}` and `Convex.{IsPolytope, IsFacet, normalCo
   strictHalfspace_convexHull_iff_det_sign, isFacet_convexHull_iff_det_sign,
   isFacet_convexHull_iff_det_sign_of_extremePoints, isFacet_convexHull_finset_iff_det_sign,
   isFacet_convexHull_range_iff_det_sign}`
+
+## References
+
+* Felix Lotter, Rosa Preiß, *Cyclic polytopes through the lens of iterated integrals*,
+  arXiv:2412.11283 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -255,11 +260,11 @@ private lemma affineIndependent_snoc_iff {d : ℕ}
   · refine AffineIndependent.affineIndependent_of_notMem_span (i := Fin.last d) ?_ ?_
     · let e : Fin d ≃ {j : Fin (d + 1) // j ≠ Fin.last d} :=
         { toFun := fun k ↦ ⟨k.castSucc, Fin.castSucc_ne_last k⟩
-          invFun := fun j ↦ j.1.castPred j.2
+          invFun := fun j ↦ j.val.castPred j.property
           left_inv := fun k ↦ by simp
           right_inv := fun j ↦ Subtype.ext (by simp) }
       have hcomp : (fun k : Fin d ↦
-          (Fin.snoc x y : Fin (d + 1) → EuclideanSpace ℝ (Fin d)) (e k).1) = x := by
+          (Fin.snoc x y : Fin (d + 1) → EuclideanSpace ℝ (Fin d)) (e k).val) = x := by
         funext k; change (Fin.snoc x y : Fin (d + 1) → _) k.castSucc = x k
         exact Fin.snoc_castSucc (α := fun _ ↦ EuclideanSpace ℝ (Fin d)) y x k
       rw [← affineIndependent_equiv e]; simpa [Function.comp_def, hcomp] using hx
@@ -479,11 +484,11 @@ theorem affineIndependent_coneVertexPoints {d : ℕ} (hd : 1 ≤ d)
   refine AffineIndependent.affineIndependent_of_notMem_span (i := (0 : Fin (d + 1))) ?_ ?_
   · let e : Fin (d - 1 + 1) ≃ {j : Fin (d + 1) // j ≠ 0} :=
       { toFun := fun k ↦ ⟨(Fin.cast (by omega) k).succ, Fin.succ_ne_zero _⟩
-        invFun := fun j ↦ Fin.cast (by omega) (j.1.pred j.2)
+        invFun := fun j ↦ Fin.cast (by omega) (j.val.pred j.property)
         left_inv := fun k ↦ by ext; simp
         right_inv := fun j ↦ Subtype.ext (by simp) }
     rw [← affineIndependent_equiv e]
-    have hcomp : (fun k : Fin (d - 1 + 1) ↦ coneVertexPoints hd x₀ f (e k).1) = f.points := by
+    have hcomp : (fun k : Fin (d - 1 + 1) ↦ coneVertexPoints hd x₀ f (e k).val) = f.points := by
       ext k; simp [e]
     simpa [Function.comp_def, hcomp] using f.independent
   · simpa [himg] using hx₀_notMem
@@ -568,15 +573,15 @@ private lemma exists_facet_cone_mem {d : ℕ}
   have hq_eq : ⟪q, u Q₀⟫ = c Q₀ := by
     dsimp [q, t₀, tRatio]
     rw [inner_add_left, real_inner_smul_left, div_mul_cancel₀ _ hQ₀_dir.ne']; ring
-  have hqQ₀ : q ∈ Q₀.1 := by
+  have hqQ₀ : q ∈ Q₀.val := by
     rw [(huc Q₀).2.2.1, mem_supportFaceSet_iff]
     exact ⟨hqP, fun z hzP ↦ by linarith [hmem_le z hzP Q₀]⟩
-  have hx₀_not_Q₀ : x₀ ∉ Q₀.1 := fun hx₀Q₀ ↦ by
+  have hx₀_not_Q₀ : x₀ ∉ Q₀.val := fun hx₀Q₀ ↦ by
     have hx₀_eq : ⟪x₀, u Q₀⟫ = c Q₀ := (huc Q₀).2.2.2 x₀ hx₀Q₀
     have hmul : t₀ * ⟪y - x₀, u Q₀⟫ = c Q₀ - ⟪x₀, u Q₀⟫ := by
       dsimp [t₀, tRatio]; rw [div_mul_cancel₀ _ hQ₀_dir.ne']
     linarith [mul_pos (by linarith : 0 < t₀) hQ₀_dir]
-  exact ⟨Q₀.1, Q₀.2, hx₀_not_Q₀, t₀, ht₀_ge, hqQ₀⟩
+  exact ⟨Q₀.val, Q₀.property, hx₀_not_Q₀, t₀, ht₀_ge, hqQ₀⟩
 
 /-- **Cone-pulling cover**: the closed cone simplices `(coneSimplex ... k).closedSimplex`
 cover `P`. -/
@@ -710,8 +715,8 @@ theorem volume_inter_coneSimplex_eq_zero {d : ℕ} (hd : 1 ≤ d)
       rw [Finset.centerMass, hwk_sum, inv_one, one_smul, hqk_eq]
     have hzP : convexHull ℝ ((F k).points '' (Finset.univ : Finset (Fin (d - 1 + 1)))) ⊆ P := by
       simpa [Affine.Simplex.closedSimplex_def] using (hF k).1.isFace.subset
-    exact (hF l).1.isFace.isExtreme.mem_of_centerMass_mem (fun r _ ↦ hwk_pos r) hzP
-      (hcm ▸ hqeq ▸ hql_mem) (Finset.mem_univ r)
+    exact (hF l).1.isFace.isExtreme.mem_of_centerMass_mem (fun r _ ↦ (hwk_pos r).le) hzP
+      (hcm ▸ hqeq ▸ hql_mem) (Finset.mem_univ r) (hwk_pos r)
   obtain ⟨ul, -, hul_norm, hul_mem, hul_supp, -⟩ := facet_normal_halfspace hP hPint (hF l).1
   have hsupp_k := (hP.normalCone_eq_ray_and_supportFaceSet_of_isFacet hPint (hF k).1 hul_norm
     (normalCone_antitone P hFk_sub hul_mem)).1

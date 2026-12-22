@@ -277,7 +277,7 @@ theorem contractSetFn_def [Sub K] (f : Finset E → K) (T S : Finset E) :
 
 /-- Evaluating `contractSetFn f T` at `T` itself yields `0`. -/
 @[simp, grind =] theorem contractSetFn_self [AddCommGroup K] (f : Finset E → K) (T : Finset E) :
-    contractSetFn f T T = 0 := by rw [contractSetFn_def, Finset.union_idempotent, sub_self]
+    contractSetFn f T T = 0 := by rw [contractSetFn_def, Finset.union_self, sub_self]
 
 /-- Contracting by `T` vanishes on every subset `S ⊆ T`. -/
 theorem contractSetFn_of_subset [AddCommGroup K] (f : Finset E → K) {T S : Finset E}

@@ -61,6 +61,8 @@ by the integer sentinels $\rho_{m+1} = -1$ and $\gamma_0 = -1$ yields:
   DOI: `10.1017/cbo9780511609589`.
 - S. V. Kerov, *Anisotropic Young diagrams and Jack symmetric functions*, Funct. Anal. Appl.
   **34** (2000), 41–51. DOI: `10.1007/bf02467066`.
+* Kyla Pohl, Ben Young, *Jack combinatorics of the equivariant edge measure*, arXiv:2410.03912
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,7 +92,6 @@ theorem laurentMonomial_add (i₁ i₂ j₁ j₂ : ℤ) :
 @[simp, grind =] theorem coeff_laurentMonomial (i j a b : ℤ) :
     (laurentMonomial i j).coeff (a, b) = if (a, b) = (i, j) then 1 else 0 := by
   rw [laurentMonomial_def, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-  by_cases h : (i, j) = (a, b) <;> simp [h, Ne.symm]
 
 /-- Automorphism $\sigma : \mathbb{Z}[r^{\pm 1}, s^{\pm 1}] \to \mathbb{Z}[r^{\pm 1}, s^{\pm 1}]$
 swapping $r \leftrightarrow s$. -/
@@ -333,7 +334,7 @@ theorem cornerCount_pos_iff {μ : YoungDiagram} : 0 < cornerCount μ ↔ 0 < μ.
     cornerCount μ = 0 ↔ μ = ⊥ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ cornerCount_bot⟩; by_contra hne
   have := cornerCount_pos_iff.mpr (Finset.card_pos.mpr
-    (Finset.nonempty_iff_ne_empty.mpr fun hemp ↦ hne (YoungDiagram.ext hemp))); omega
+    (Finset.ne_empty_iff_nonempty.mp fun hemp ↦ hne (YoungDiagram.ext hemp))); omega
 
 /-- Projecting `μ.corners` to column coordinates preserves cardinality `cornerCount μ`. -/
 theorem card_image_snd_corners (μ : YoungDiagram) :
@@ -440,7 +441,7 @@ theorem orderedCornerEquiv_def (μ : YoungDiagram) :
 
 /-- `orderedCorner` evaluated at `(orderedCornerEquiv μ).symm c` recovers `c`. -/
 @[simp, grind =] theorem orderedCorner_orderedCornerEquiv_symm (μ : YoungDiagram) (c : μ.corners) :
-    orderedCorner μ ((orderedCornerEquiv μ).symm c) = c.1 :=
+    orderedCorner μ ((orderedCornerEquiv μ).symm c) = c.val :=
   congrArg Subtype.val ((orderedCornerEquiv μ).apply_symm_apply c)
 
 /-- 1-indexed integer row coordinate $\rho_k(\mu)$ for $1 \le k \le m$, and $-1$ otherwise. -/
@@ -585,7 +586,7 @@ theorem prod_corners_eq_prod_Icc {M : Type*} [CommMonoid M]
       mk_toNat_cornerRowZ_cornerColZ (μ := μ) hk₂1 hk₂2] at h
     have hinj := congrArg Fin.val ((orderedCorner μ).injective h); dsimp only at hinj; omega
   · obtain ⟨i, rfl⟩ := mem_corners_iff_exists_orderedCorner.mp hc
-    exact ⟨i.1 + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩,
+    exact ⟨i.val + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩,
       by rw [mk_toNat_cornerRowZ_cornerColZ (μ := μ) (by omega) (by omega)]; congr 1⟩
 
 end OrderedCorners
@@ -621,18 +622,18 @@ theorem colLen_eq_of_cornerColZ_lt_of_le {μ : YoungDiagram} {k j : ℕ}
   by_contra hgt
   obtain ⟨r, hd1, hd2⟩ := exists_orderedCorner_ge (mem_iff_lt_colLen.mpr (Nat.lt_of_not_ge hgt))
   dsimp only at hd1 hd2; have hr_lt := r.isLt
-  have hfin : (⟨r.1 + 1 - 1, by omega⟩ : Fin (cornerCount μ)) = r := by ext; simp
-  have hrow_lt : cornerRowZ μ k < cornerRowZ μ (r.1 + 1) := by
+  have hfin : (⟨r.val + 1 - 1, by omega⟩ : Fin (cornerCount μ)) = r := by ext; simp
+  have hrow_lt : cornerRowZ μ k < cornerRowZ μ (r.val + 1) := by
     have := toNat_cornerRowZ_cast (μ := μ) hk1 hk2
     have hrr := cornerRowZ_of_le (μ := μ) (k :=
-      r.1 + 1) (by omega) (by omega); rw [hfin] at hrr; omega
-  have hrk : r.1 + 1 < k := by
+      r.val + 1) (by omega) (by omega); rw [hfin] at hrr; omega
+  have hrk : r.val + 1 < k := by
     by_contra hge
     have := cornerRowZ_le_cornerRowZ (μ := μ) (k₁ := k) (k₂ :=
-      r.1 + 1) hk1 (by omega) (by omega); omega
-  have := cornerColZ_le_cornerColZ (μ := μ) (show r.1 + 1 ≤ k - 1 by omega) (by omega)
+      r.val + 1) hk1 (by omega) (by omega); omega
+  have := cornerColZ_le_cornerColZ (μ := μ) (show r.val + 1 ≤ k - 1 by omega) (by omega)
   have hrc := cornerColZ_of_le (μ := μ) (k :=
-    r.1 + 1) (by omega) (by omega); rw [hfin] at hrc; omega
+    r.val + 1) (by omega) (by omega); rw [hfin] at hrc; omega
 
 /-- **Column-length plateau (`ℤ` form)**: for $1 \le k \le m$ and $\gamma_{k-1} < j \le \gamma_k$,
 `(μ.colLen j : ℤ) = cornerRowZ μ k + 1`. -/
@@ -655,18 +656,18 @@ theorem rowLen_eq_of_cornerRowZ_lt_of_le {μ : YoungDiagram} {k i : ℕ}
   by_contra hgt
   obtain ⟨r, hd1, hd2⟩ := exists_orderedCorner_ge (mem_iff_lt_rowLen.mpr (Nat.lt_of_not_ge hgt))
   dsimp only at hd1 hd2; have hr_lt := r.isLt
-  have hfin : (⟨r.1 + 1 - 1, by omega⟩ : Fin (cornerCount μ)) = r := by ext; simp
-  have hcol_lt : cornerColZ μ k < cornerColZ μ (r.1 + 1) := by
+  have hfin : (⟨r.val + 1 - 1, by omega⟩ : Fin (cornerCount μ)) = r := by ext; simp
+  have hcol_lt : cornerColZ μ k < cornerColZ μ (r.val + 1) := by
     have := toNat_cornerColZ_cast (μ := μ) hk1 hk2
     have hrc := cornerColZ_of_le (μ := μ) (k :=
-      r.1 + 1) (by omega) (by omega); rw [hfin] at hrc; omega
-  have hkr : k < r.1 + 1 := by
+      r.val + 1) (by omega) (by omega); rw [hfin] at hrc; omega
+  have hkr : k < r.val + 1 := by
     by_contra hge
-    have := cornerColZ_le_cornerColZ (μ := μ) (show r.1 + 1 ≤ k by omega) hk2; omega
-  have := cornerRowZ_le_cornerRowZ (μ := μ) (k₁ := k + 1) (k₂ := r.1 + 1)
+    have := cornerColZ_le_cornerColZ (μ := μ) (show r.val + 1 ≤ k by omega) hk2; omega
+  have := cornerRowZ_le_cornerRowZ (μ := μ) (k₁ := k + 1) (k₂ := r.val + 1)
     (by omega) (by omega) (by omega)
   have hrr := cornerRowZ_of_le (μ := μ) (k :=
-    r.1 + 1) (by omega) (by omega); rw [hfin] at hrr; omega
+    r.val + 1) (by omega) (by omega); rw [hfin] at hrr; omega
 
 /-- **Row-length plateau (`ℤ` form)**: for $1 \le k \le m$ and $\rho_{k+1} < i \le \rho_k$,
 `(μ.rowLen i : ℤ) = cornerColZ μ k + 1`. -/
@@ -728,7 +729,7 @@ theorem isAddable_outsideCornerAt {μ : YoungDiagram} {k : ℕ}
         rw [Int.toNat_of_nonneg (by have := cornerRowZ_ge_neg_one μ 1; omega),
           natCast_colLen_zero_eq_cornerRowZ_one_add_one μ]
       rw [show (cornerColZ μ (1 - 1) + 1).toNat = 0 by simp, hcol0]
-      refine ⟨(rowLen_eq_zero_of_colLen_le le_rfl).symm, fun i' hi' ↦ ?_⟩
+      refine ⟨(rowLen_eq_zero_iff.mpr le_rfl).symm, fun i' hi' ↦ ?_⟩
       have hi'_eq : i' = (cornerRowZ μ 1).toNat := by
         have := cornerRowZ_nonneg (μ := μ) le_rfl (by omega)
         have := natCast_colLen_zero_eq_cornerRowZ_one_add_one μ; omega
@@ -790,12 +791,12 @@ theorem injOn_outsideCornerAt (μ : YoungDiagram) :
         by rw [mem_iff_lt_rowLen]; dsimp only; omega⟩
     obtain ⟨r, hr⟩ := mem_corners_iff_exists_orderedCorner.mp (mem_corners.mpr hc)
     have hr_lt := r.isLt
-    have hmem_k : r.1 + 1 ∈ Finset.Icc 1 (cornerCount μ + 1) :=
+    have hmem_k : r.val + 1 ∈ Finset.Icc 1 (cornerCount μ + 1) :=
       Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-    refine ⟨r.1 + 1, hmem_k, (isAddable_outsideCornerAt (μ := μ) hmem_k).eq_of_fst_eq ha
+    refine ⟨r.val + 1, hmem_k, (isAddable_outsideCornerAt (μ := μ) hmem_k).eq_of_fst_eq ha
       (Nat.cast_injective (R := ℤ) ?_)⟩
     rw [fst_outsideCornerAt_cast μ, cornerRowZ_of_le (μ := μ) (by omega) (by omega),
-      show (⟨r.1 + 1 - 1, by omega⟩ : Fin (cornerCount μ)) = r by ext; simp, congrArg Prod.fst hr]
+      show (⟨r.val + 1 - 1, by omega⟩ : Fin (cornerCount μ)) = r by ext; simp, congrArg Prod.fst hr]
     dsimp only; push_cast; rfl
 
 /-- Every Young diagram `μ` has `cornerCount μ + 1` outside (addable) corners. -/
@@ -1061,7 +1062,7 @@ theorem laurentInvolution_cornerPoly (μ : YoungDiagram) :
 /-- Coefficient evaluation of `boxPoly μ` at `(a, b) : ℤ × ℤ`. -/
 @[simp, grind =] theorem coeff_boxPoly (μ : YoungDiagram) (a b : ℤ) :
     (boxPoly μ).coeff (a, b) = if 0 ≤ a ∧ 0 ≤ b ∧ (a.toNat, b.toNat) ∈ μ then 1 else 0 := by
-  rw [boxPoly_def, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+  rw [boxPoly_def, AddMonoidAlgebra.coeff_sum, sum_apply]
   simp only [coeff_laurentMonomial]
   split_ifs with h
   · obtain ⟨ha, hb, hmem⟩ := h
@@ -1092,7 +1093,7 @@ theorem coeff_cornerPoly (μ : YoungDiagram) (a b : ℤ) :
     rw [laurentMonomial_def, AddMonoidAlgebra.coeff_single_mul_apply, one_mul, Prod.neg_mk,
       Prod.mk_add_mk, show -di + a = a - di by ring, show -dj + b = b - dj by ring]
   rw [halg, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_sub, AddMonoidAlgebra.coeff_sub,
-    Finsupp.add_apply, Finsupp.sub_apply, Finsupp.sub_apply, hshift 1 0, hshift 0 1, hshift 1 1,
+    add_apply, sub_apply, sub_apply, hshift 1 0, hshift 0 1, hshift 1 1,
     sub_zero, sub_zero]
 
 /-- Every coefficient of `cornerPoly μ` belongs to `{-1, 0, 1}`. -/
@@ -1141,10 +1142,10 @@ private lemma sum_range_colLen_zero_eq_sum_plateaus {M : Type*} [AddCommMonoid M
     refine ⟨fun hi ↦ ?_, fun ⟨k, hk, hi⟩ ↦ ?_⟩
     · obtain ⟨r, hd1, _⟩ := exists_orderedCorner_ge (mem_iff_lt_colLen.mpr hi)
       obtain ⟨k, hkS, hkmax⟩ := ((Finset.Icc 1 (cornerCount μ)).filter
-        fun k ↦ (i : ℤ) ≤ cornerRowZ μ k).exists_max_image id ⟨r.1 + 1, Finset.mem_filter.mpr
+        fun k ↦ (i : ℤ) ≤ cornerRowZ μ k).exists_max_image id ⟨r.val + 1, Finset.mem_filter.mpr
         ⟨Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by
           rw [cornerRowZ_of_le (μ := μ) (by omega) (by omega),
-            show (⟨r.1 + 1 - 1, by omega⟩ : Fin (cornerCount μ)) = r by ext; simp]
+            show (⟨r.val + 1 - 1, by omega⟩ : Fin (cornerCount μ)) = r by ext; simp]
           exact Int.ofNat_le.mpr hd1⟩⟩
       obtain ⟨hk_mem, hi_le⟩ := Finset.mem_filter.mp hkS
       obtain ⟨hk1, hk2⟩ := Finset.mem_Icc.mp hk_mem
@@ -1440,13 +1441,13 @@ theorem cornerCount_ofRowLens_three_two :
   rw [cornerCount_def, corners_ofRowLens_three_two]; decide
 
 private lemma orderedCorner_three_two (i : Fin (cornerCount (ofRowLens [3, 2] (by decide)))) :
-    orderedCorner (ofRowLens [3, 2] (by decide)) i = if i.1 = 0 then (1, 1) else (0, 2) :=
+    orderedCorner (ofRowLens [3, 2] (by decide)) i = if i.val = 0 then (1, 1) else (0, 2) :=
   (congrFun (orderedCorner_unique_of_strictAnti (μ := ofRowLens [3, 2] (by decide))
-    (fun i ↦ if i.1 = 0 then (1, 1) else (0, 2))
+    (fun i ↦ if i.val = 0 then (1, 1) else (0, 2))
     (fun i ↦ by rw [corners_ofRowLens_three_two]; split_ifs <;> simp)
     (fun a b hab ↦ by
       have := cornerCount_ofRowLens_three_two; have := a.isLt; have := b.isLt
-      have : a.1 < b.1 := hab; dsimp only; split_ifs <;> omega)) i).symm
+      have : a.val < b.val := hab; dsimp only; split_ifs <;> omega)) i).symm
 
 /-- On $\mu = (3, 2)$, $(\rho_1, \gamma_1) = (1, 1)$. -/
 theorem cornerRowZ_cornerColZ_one_ofRowLens_three_two :

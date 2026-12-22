@@ -50,6 +50,11 @@ Thorin–Bernstein representations, and establishes $\mathcal{TBF} \subsetneq \m
   `TauCeti.not_isCompleteBernsteinFunction_ite_one_sub_exp_neg`: cone closure, logarithmic
   examples, and strictness witnesses for $\mathcal{TBF} \subsetneq \mathcal{CBF} \subsetneq
   \mathcal{BF}$.
+
+## References
+
+* Christian Berg, *A complete Bernstein function related to the fractal dimension of Pascal's
+  pyramid modulo a prime*, arXiv:2402.08378 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

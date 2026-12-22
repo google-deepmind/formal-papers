@@ -240,10 +240,10 @@ theorem forall_ncard_monoComponent_le_two_iff_isMatching [Finite V] (G : SimpleG
 
 private lemma ncard_neighborSet_induce_color_eq (G : SimpleGraph V) (c : V → Bool)
     {b : Bool} (v : c ⁻¹' {b}) :
-    ((G.induce (c ⁻¹' {b})).neighborSet v).ncard = ((monoGraph G c).neighborSet v.1).ncard := by
-  have hv : c v.1 = b := v.2
+    ((G.induce (c ⁻¹' {b})).neighborSet v).ncard = ((monoGraph G c).neighborSet v.val).ncard := by
+  have hv : c v.val = b := v.property
   have himg : Subtype.val '' (G.induce (c ⁻¹' {b})).neighborSet v =
-      (monoGraph G c).neighborSet v.1 := by
+      (monoGraph G c).neighborSet v.val := by
     ext w
     simp only [Set.mem_image, mem_neighborSet, induce_adj, Subtype.exists, Set.mem_preimage,
       Set.mem_singleton_iff, exists_and_right, exists_eq_right, monoGraph_adj]
@@ -265,8 +265,8 @@ theorem forall_ncard_monoComponent_le_two_iff_induce [Finite V] (G : SimpleGraph
   constructor
   · intro h
     refine ⟨fun v ↦ ?_, fun v ↦ ?_⟩
-    · rw [ncard_neighborSet_induce_color_eq]; exact h v.1
-    · rw [ncard_neighborSet_induce_color_eq]; exact h v.1
+    · rw [ncard_neighborSet_induce_color_eq]; exact h v.val
+    · rw [ncard_neighborSet_induce_color_eq]; exact h v.val
   · rintro ⟨ht, hf⟩ v
     cases hcv : c v
     · rw [← ncard_neighborSet_induce_color_eq G c ⟨v, hcv⟩]; exact hf ⟨v, hcv⟩

@@ -33,6 +33,10 @@ mutual commutativity of the Gaudin Hamiltonians over `MultiSl2UEA ℂ ι`:
 * `GaudinModel.commute_gaudinOp`, `GaudinModel.sum_gaudinOp`, `GaudinModel.commute_transferMatrix`:
   pairwise commutativity $[\mathcal{T}_j, \mathcal{T}_k] = 0$, global sum identity, and
   transfer-matrix commutativity $[t(u), t(v)] = 0$.
+
+## References
+
+* Jon Links, *The Yang-Baxter paradox*, arXiv:2105.02437 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,7 +187,7 @@ $\mathcal{T}(u) = \begin{pmatrix} T_{11}(u) & T_{21}(u) \\ T_{12}(u) & T_{22}(u)
 over `MultiSl2UEA ℂ ι`. -/
 noncomputable def laxMatrix (α β : ℂ) (ε : ι → ℂ) (u : ℂ) :
     Matrix (Fin 2) (Fin 2) (MultiSl2UEA ℂ ι) :=
-  Matrix.of fun i j ↦ match i.1, j.1 with
+  Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 0 => laxT11 α ε u
     | 0, 1 => laxT21 β ε u
     | 1, 0 => laxT12 β ε u
@@ -191,7 +195,7 @@ noncomputable def laxMatrix (α β : ℂ) (ε : ι → ℂ) (u : ℂ) :
 
 /-- Definitional equality for `GaudinModel.laxMatrix`. -/
 theorem laxMatrix_def (α β : ℂ) (ε : ι → ℂ) (u : ℂ) :
-    laxMatrix α β ε u = Matrix.of fun i j ↦ match i.1, j.1 with
+    laxMatrix α β ε u = Matrix.of fun i j ↦ match i.val, j.val with
       | 0, 0 => laxT11 α ε u
       | 0, 1 => laxT21 β ε u
       | 1, 0 => laxT12 β ε u
@@ -213,7 +217,7 @@ end LaxDefs
 
 private noncomputable def siteLaxGen {A : Type*} [Ring A] [Algebra ℂ A]
     (sz sp sm : A) (u e : ℂ) : Matrix (Fin 2) (Fin 2) A :=
-  Matrix.of fun i j ↦ match i.1, j.1 with
+  Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 0 => (2 * u ^ 2 / (u ^ 2 - e ^ 2)) • sz
     | 0, 1 => (2 * u * e / (u ^ 2 - e ^ 2)) • sm
     | 1, 0 => (2 * u * e / (u ^ 2 - e ^ 2)) • sp

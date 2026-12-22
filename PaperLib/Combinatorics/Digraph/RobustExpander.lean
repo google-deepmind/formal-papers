@@ -599,7 +599,7 @@ private lemma card_compl_add_card (W : Finset V) [Fintype ↑((W : Set V)ᶜ)] :
   classical
   have hcard : Fintype.card ↑((W : Set V)ᶜ) = #(univ \ W) := by
     rw [← card_univ]
-    refine Finset.card_bij (fun x _ ↦ x.1) (fun x _ ↦ mem_sdiff.mpr ⟨mem_univ x.1, x.2⟩)
+    refine Finset.card_bij (fun x _ ↦ x.val) (fun x _ ↦ mem_sdiff.mpr ⟨mem_univ x.val, x.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun v hv ↦ ⟨⟨v, (mem_sdiff.mp hv).2⟩, mem_univ _, rfl⟩)
   rw [hcard, card_sdiff_of_subset (subset_univ W), card_univ]
   exact Nat.sub_add_cancel (card_le_univ W)
@@ -608,32 +608,32 @@ private lemma card_compl_add_card (W : Finset V) [Fintype ↑((W : Set V)ᶜ)] :
 -/
 theorem outDegree_le_outDegree_induce_compl_add (D : Digraph V) (W : Finset V)
     [Fintype ↑((W : Set V)ᶜ)] (v : ↑((W : Set V)ᶜ)) :
-    D.outDegree v.1 ≤ (D.induce (W : Set V)ᶜ).outDegree v + #W := by
+    D.outDegree v.val ≤ (D.induce (W : Set V)ᶜ).outDegree v + #W := by
   classical
   rw [outDegree_def, outDegree_def]
   have hind : ((D.induce (W : Set V)ᶜ).outNeighborSet v).ncard =
-      (D.outNeighborSet v.1 ∩ (W : Set V)ᶜ).ncard := by
+      (D.outNeighborSet v.val ∩ (W : Set V)ᶜ).ncard := by
     rw [← Set.ncard_image_of_injective _ Subtype.val_injective]; congr 1; ext u
     simp only [Set.mem_image, mem_outNeighborSet_iff, induce_adj, Set.mem_inter_iff,
       Set.mem_compl_iff, mem_coe]
-    exact ⟨fun ⟨x, hx, hxu⟩ ↦ hxu ▸ ⟨hx, x.2⟩, fun ⟨hu, huW⟩ ↦ ⟨⟨u, huW⟩, hu, rfl⟩⟩
-  have hsplit : D.outNeighborSet v.1 =
-      (D.outNeighborSet v.1 ∩ (W : Set V)ᶜ) ∪ (D.outNeighborSet v.1 ∩ (W : Set V)) := by
+    exact ⟨fun ⟨x, hx, hxu⟩ ↦ hxu ▸ ⟨hx, x.property⟩, fun ⟨hu, huW⟩ ↦ ⟨⟨u, huW⟩, hu, rfl⟩⟩
+  have hsplit : D.outNeighborSet v.val =
+      (D.outNeighborSet v.val ∩ (W : Set V)ᶜ) ∪ (D.outNeighborSet v.val ∩ (W : Set V)) := by
     ext u; by_cases hu : u ∈ W <;> simp [hu]
-  have hsubW : (D.outNeighborSet v.1 ∩ (W : Set V)).ncard ≤ #W :=
+  have hsubW : (D.outNeighborSet v.val ∩ (W : Set V)).ncard ≤ #W :=
     (Set.ncard_le_ncard Set.inter_subset_right (Set.toFinite _)).trans_eq (Set.ncard_coe_finset W)
-  calc (D.outNeighborSet v.1).ncard
-      = ((D.outNeighborSet v.1 ∩ (W : Set V)ᶜ) ∪
-          (D.outNeighborSet v.1 ∩ (W : Set V))).ncard := by rw [← hsplit]
-    _ ≤ (D.outNeighborSet v.1 ∩ (W : Set V)ᶜ).ncard +
-          (D.outNeighborSet v.1 ∩ (W : Set V)).ncard := Set.ncard_union_le _ _
+  calc (D.outNeighborSet v.val).ncard
+      = ((D.outNeighborSet v.val ∩ (W : Set V)ᶜ) ∪
+          (D.outNeighborSet v.val ∩ (W : Set V))).ncard := by rw [← hsplit]
+    _ ≤ (D.outNeighborSet v.val ∩ (W : Set V)ᶜ).ncard +
+          (D.outNeighborSet v.val ∩ (W : Set V)).ncard := Set.ncard_union_le _ _
     _ ≤ ((D.induce (W : Set V)ᶜ).outNeighborSet v).ncard + #W := by
           rw [hind]; exact Nat.add_le_add_left hsubW _
 
 /-- Deleting a vertex subset `W` decreases the indegree of any surviving vertex by at most `#W`. -/
 theorem inDegree_le_inDegree_induce_compl_add (D : Digraph V) (W : Finset V)
     [Fintype ↑((W : Set V)ᶜ)] (v : ↑((W : Set V)ᶜ)) :
-    D.inDegree v.1 ≤ (D.induce (W : Set V)ᶜ).inDegree v + #W := by
+    D.inDegree v.val ≤ (D.induce (W : Set V)ᶜ).inDegree v + #W := by
   simpa [← reverse_induce, outDegree_reverse] using
     outDegree_le_outDegree_induce_compl_add D.reverse W v
 
@@ -641,10 +641,10 @@ theorem inDegree_le_inDegree_induce_compl_add (D : Digraph V) (W : Finset V)
 `d^+_{D - W}(v) ≥ (γ - ε) * |V|`. -/
 theorem sub_mul_card_le_outDegree_induce_compl {D : Digraph V} {W : Finset V}
     [Fintype ↑((W : Set V)ᶜ)] {γ ε : ℝ} {v : ↑((W : Set V)ᶜ)}
-    (hdeg : γ * (Fintype.card V : ℝ) ≤ (D.outDegree v.1 : ℝ))
+    (hdeg : γ * (Fintype.card V : ℝ) ≤ (D.outDegree v.val : ℝ))
     (hW : (#W : ℝ) ≤ ε * (Fintype.card V : ℝ)) :
     (γ - ε) * (Fintype.card V : ℝ) ≤ ((D.induce (W : Set V)ᶜ).outDegree v : ℝ) := by
-  have hle : (D.outDegree v.1 : ℝ) ≤ ((D.induce (W : Set V)ᶜ).outDegree v : ℝ) + (#W : ℝ) := by
+  have hle : (D.outDegree v.val : ℝ) ≤ ((D.induce (W : Set V)ᶜ).outDegree v : ℝ) + (#W : ℝ) := by
     exact_mod_cast outDegree_le_outDegree_induce_compl_add D W v
   linarith
 
@@ -652,10 +652,10 @@ theorem sub_mul_card_le_outDegree_induce_compl {D : Digraph V} {W : Finset V}
 `d^-_{D - W}(v) ≥ (γ - ε) * |V|`. -/
 theorem sub_mul_card_le_inDegree_induce_compl {D : Digraph V} {W : Finset V}
     [Fintype ↑((W : Set V)ᶜ)] {γ ε : ℝ} {v : ↑((W : Set V)ᶜ)}
-    (hdeg : γ * (Fintype.card V : ℝ) ≤ (D.inDegree v.1 : ℝ))
+    (hdeg : γ * (Fintype.card V : ℝ) ≤ (D.inDegree v.val : ℝ))
     (hW : (#W : ℝ) ≤ ε * (Fintype.card V : ℝ)) :
     (γ - ε) * (Fintype.card V : ℝ) ≤ ((D.induce (W : Set V)ᶜ).inDegree v : ℝ) := by
-  have hle : (D.inDegree v.1 : ℝ) ≤ ((D.induce (W : Set V)ᶜ).inDegree v : ℝ) + (#W : ℝ) := by
+  have hle : (D.inDegree v.val : ℝ) ≤ ((D.induce (W : Set V)ᶜ).inDegree v : ℝ) + (#W : ℝ) := by
     exact_mod_cast inDegree_le_inDegree_induce_compl_add D W v
   linarith
 
@@ -669,9 +669,9 @@ theorem sub_mul_card_le_minSemidegree_induce_compl {D : Digraph V} {W : Finset V
   have : Nonempty ↑((W : Set V)ᶜ) := hW_ne.to_subtype
   rw [real_le_minSemidegree_iff]; intro v
   exact ⟨sub_mul_card_le_outDegree_induce_compl
-      (hdeg.trans (Nat.cast_le.mpr (D.minSemidegree_le_outDegree v.1))) hW,
+      (hdeg.trans (Nat.cast_le.mpr (D.minSemidegree_le_outDegree v.val))) hW,
     sub_mul_card_le_inDegree_induce_compl
-      (hdeg.trans (Nat.cast_le.mpr (D.minSemidegree_le_inDegree v.1))) hW⟩
+      (hdeg.trans (Nat.cast_le.mpr (D.minSemidegree_le_inDegree v.val))) hW⟩
 
 /-- Vertex-deletion minimum semidegree lower bound in terms of `|V \ W|`: if `δ^0(D) ≥ γ * |V|`,
 `|W| ≤ ε * |V|`, and `ε ≤ γ` with `V \ W` nonempty, then `δ^0(D - W) ≥ (γ - ε) * |V \ W|`. -/
@@ -723,7 +723,7 @@ theorem IsRobustParamOutExpander.induce_compl {D : Digraph V} {W : Finset V}
   let R' : Finset ↑((W : Set V)ᶜ) := (D.induce (W : Set V)ᶜ).robustOutNeighborhood (ν - ε) S'
   have hnc_eq : ∀ v : ↑((W : Set V)ᶜ),
       ((D.induce (W : Set V)ᶜ).inNeighborSet v ∩ (S' : Set _)).ncard =
-        (D.inNeighborSet v.1 ∩ (S : Set V)).ncard := by
+        (D.inNeighborSet v.val ∩ (S : Set V)).ncard := by
     intro v
     rw [← Set.ncard_image_of_injective _ Subtype.val_injective]; congr 1; ext u
     simp only [Set.mem_image, Set.mem_inter_iff, mem_inNeighborSet_iff, induce_adj, mem_coe,

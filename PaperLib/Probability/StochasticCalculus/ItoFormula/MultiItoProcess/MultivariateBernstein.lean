@@ -19,6 +19,11 @@ derivatives `coordPartial i`, and all second coordinate partial derivatives
 ## Main declarations
 
 * `ProbabilityTheory.exists_mvPolynomial_approx_contDiff_two`.
+
+## References
+
+* Gabriel Stoltz, *Error estimates and variance reduction for nonequilibrium stochastic
+  dynamics*, arXiv:2211.10717 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -113,7 +118,7 @@ private lemma bernsteinPolynomial_eval_eq_bernstein (n k : ℕ) {t : ℝ}
 private lemma sum_range_bernsteinPolynomial_eval (n : ℕ) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
     ∑ k ∈ Finset.range (n + 1), (bernsteinPolynomial ℝ n k).eval t = 1 := by
   rw [← Fin.sum_univ_eq_sum_range]
-  simp_rw [fun k : Fin (n + 1) ↦ bernsteinPolynomial_eval_eq_bernstein n k.1 ht]
+  simp_rw [fun k : Fin (n + 1) ↦ bernsteinPolynomial_eval_eq_bernstein n k.val ht]
   exact bernstein.probability n ⟨t, ht⟩
 
 private lemma sum_piFinset_splitAt {ι M : Type*} [Fintype ι] [DecidableEq ι] [AddCommMonoid M]
@@ -190,7 +195,7 @@ private lemma sum_piFinset_bernstein_variance_le {ι : Type*} [Fintype ι] [Deci
   have hvar : ∑ k ∈ t r₀, (u r₀ - (k : ℝ) / d r₀) ^ 2 * b r₀ k = u r₀ * (1 - u r₀) / d r₀ := by
     rw [← Fin.sum_univ_eq_sum_range]
     refine (Finset.sum_congr rfl fun k _ ↦ ?_).trans (bernstein.variance (hd r₀) ⟨u r₀, hu r₀⟩)
-    dsimp only [b]; rw [bernsteinPolynomial_eval_eq_bernstein (d r₀) k.1 (hu r₀)]; rfl
+    dsimp only [b]; rw [bernsteinPolynomial_eval_eq_bernstein (d r₀) k.val (hu r₀)]; rfl
   rw [heq, hprod_one, mul_one, hvar]
   exact div_le_div_of_nonneg_right (by have h1 := (hu r₀).1; have h2 := (hu r₀).2; nlinarith)
     (Nat.cast_nonneg _)

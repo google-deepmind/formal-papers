@@ -171,9 +171,10 @@ private lemma locallyBrownianIntegrable_mul_of_ae_bdd {Ω : Type*} {mΩ : Measur
   refine ⟨hg_pred.mul hσ.isStronglyPredictable, ?_⟩
   filter_upwards [hg_bdd, hσ.ae_memLp] with ω hgb hm T
   obtain ⟨C, hC⟩ := hgb T
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
   have hm' : MemLp (fun s ↦ σ s ω) 2 (nnvolume.restrict (Ioc 0 T)) := by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hm T
+    simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
+      using hm T
   refine (hm'.const_mul (max C 0)).mono
     ((((hg_pred.mul hσ.isStronglyPredictable).mono ℱ.predictable_le_prod).measurable.comp
       (measurable_id.prodMk measurable_const)).aestronglyMeasurable)
@@ -469,26 +470,15 @@ private lemma exists_joint_subseq_tendsto_ae {Ω : Type*} [MeasurableSpace Ω] {
 
 private lemma abs_le_of_le_hittingAfter {Ω : Type*} {Y : ℝ≥0 → Ω → ℝ} {L : ℝ} {R : ℕ} {ω : Ω}
     (hc : Continuous (fun s ↦ |Y s ω|)) (h0 : |Y 0 ω| ≤ L) {s : ℝ≥0}
-    (hs : (s : WithTop ℝ≥0) ≤ hittingAfter (fun r ω' ↦ |Y r ω'|) (Ici (R : ℝ)) 0 ω) :
+    (hs : (s : WithTop ℝ≥0) ≤ Function.hittingAfter (fun r ↦ |Y r ω|) (Ici (R : ℝ)) 0) :
     |Y s ω| ≤ max (R : ℝ) L := by
-  by_cases hs0 : s = 0
-  · rw [hs0]; exact h0.trans (le_max_right _ _)
-  · have hs_pos : 0 < s := pos_iff_ne_zero.mpr hs0
-    by_contra hgt
-    have hgtR : (R : ℝ) < |Y s ω| := lt_of_le_of_lt (le_max_left _ _) (lt_of_not_ge hgt)
-    obtain ⟨δ, hδ_pos, hball⟩ :=
-      Metric.eventually_nhds_iff.mp ((hc.tendsto s).eventually (Ioi_mem_nhds hgtR))
-    let m : ℝ := min (δ / 2) ((s : ℝ) / 2)
-    have hm_pos : 0 < m := lt_min (half_pos hδ_pos) (half_pos (NNReal.coe_pos.mpr hs_pos))
-    let v : ℝ≥0 := ((s : ℝ) - m).toNNReal
-    have hv_coe : (v : ℝ) = (s : ℝ) - m :=
-      Real.coe_toNNReal _ (by linarith [min_le_right (δ / 2) ((s : ℝ) / 2), s.coe_nonneg])
-    have hv_dist : dist v s < δ := by
-      rw [NNReal.dist_eq, hv_coe, show (s : ℝ) - m - s = -m by ring, abs_neg, abs_of_pos hm_pos]
-      linarith [min_le_left (δ / 2) ((s : ℝ) / 2)]
-    have hv_lt : (v : WithTop ℝ≥0) < (s : WithTop ℝ≥0) :=
-      WithTop.coe_lt_coe.mpr (by rw [← NNReal.coe_lt_coe, hv_coe]; linarith)
-    exact hv_lt.not_ge (hs.trans (hittingAfter_le_of_mem zero_le (hball hv_dist).le))
+  by_cases h0R : |Y 0 ω| ≤ (R : ℝ)
+  · exact (hc.le_of_le_hittingAfter_Ici (X := fun r ω' ↦ |Y r ω'|) zero_le h0R hs).trans
+      (le_max_left _ _)
+  · have hle0 : (s : WithTop ℝ≥0) ≤ ((0 : ℝ≥0) : WithTop ℝ≥0) :=
+      hs.trans (Function.hittingAfter_le_of_mem le_rfl (le_of_not_ge h0R))
+    have hs0 : s = 0 := le_antisymm (WithTop.coe_le_coe.mp hle0) zero_le
+    rw [hs0]; exact h0.trans (le_max_right _ _)
 
 end PrivateHelpers
 
@@ -597,7 +587,7 @@ private lemma ito_multi_general_of_bdd
       ξn n ω + (∫ r in Ioc 0 s, an n r ω ∂nnvolume) +
         ∑ k : κ, simpleGains (τm k (ψ n)) (nm k (ψ n)) (cm k (ψ n)) (multiWienerCoord k) s ω
     let τR (n R : ℕ) : MultiWienerSpace κ → WithTop ℝ≥0 :=
-      hittingAfter (fun s ω ↦ |Yn n s ω|) (Ici (R : ℝ)) 0
+      fun ω ↦ Function.hittingAfter (fun s ↦ |Yn n s ω|) (Ici (R : ℝ)) 0
     have han_pred (n : ℕ) : IsStronglyPredictable ℱ (an n) :=
       (hcl_cont n).comp_stronglyMeasurable hαp
     have han_int (n : ℕ) (ω : MultiWienerSpace κ) (T : ℝ≥0) :
@@ -679,7 +669,8 @@ private lemma ito_multi_general_of_bdd
         by_cases hle : (s : WithTop ℝ≥0) ≤ τR n R ω
         · rw [stoppedProcess_eq_of_le hle]; exact abs_le_of_le_hittingAfter (habs_cont ω) h0 hle
         · have hlt := lt_of_not_ge hle
-          obtain ⟨u, hu_eq, _, _⟩ := isClosed_Ici.exists_hittingAfter_eq (habs_cont ω) hlt.ne_top
+          obtain ⟨u, hu_eq, _, _⟩ := isClosed_Ici.exists_hittingAfter_eq_of_isRightContinuous
+            (X := fun s ω ↦ |Yn n s ω|) (habs_cont ω).isRightContinuous hlt.ne_top
           have hu_eq' : τR n R ω = u := hu_eq
           rw [stoppedProcess_eq_of_ge hlt.le, show (τR n R ω).untopA = u by rw [hu_eq']; rfl]
           exact abs_le_of_le_hittingAfter (habs_cont ω) h0 hu_eq'.symm.le
@@ -737,7 +728,8 @@ private lemma ito_multi_general_of_bdd
       have hR : (t : WithTop ℝ≥0) < τR n R ω := by
         by_contra hle
         obtain ⟨u, hu_mem, hu_hit⟩ :=
-          (isClosed_Ici.hittingAfter_le_iff habs_cont).mp (le_of_not_gt hle)
+          (isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous (X := fun s ω ↦ |Yn n s ω|)
+            habs_cont.isRightContinuous).mp (le_of_not_gt hle)
         have hu_le : |Yn n u ω| ≤ B := by
           simpa [Real.norm_eq_abs, abs_of_nonneg (abs_nonneg _)] using hB u hu_mem
         change (R : ℝ) ≤ |Yn n u ω| at hu_hit; linarith

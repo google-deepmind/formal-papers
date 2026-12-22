@@ -6,8 +6,6 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.PairStability.SigmaAut
 
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
-
 /-!
 # Bipartite Double Cover Decomposition, Odd Cycles, and Asymmetric Witness
 
@@ -45,6 +43,11 @@ when the left factor is bipartite and stable.
   concrete witness `(bipartite18Asymmetric, fin12Circulant)` certifying a nontrivially unstable
   coprime regular pair whose left factor is bipartite and stable while its right factor is
   vertex-transitive and non-bipartite and every `fin12Circulant`-automorphism is diagonal.
+
+## References
+
+* Yan-Li Qin, Binzhou Xia, Sanming Zhou, *Stability of graph pairs involving vertex-transitive
+  graphs*, arXiv:2210.06777 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -358,7 +361,7 @@ section CycleStability
 /-- Every even cycle `cycleGraph m` (`3 ≤ m`, so `m ≥ 4`) is unstable. -/
 theorem not_isStable_cycleGraph_even {m : ℕ} (hm : 3 ≤ m) (heven : Even m) :
     ¬ (cycleGraph m).IsStable := fun hstab ↦ by
-  have hbip : (cycleGraph m).IsBipartite := (isBipartite_cycleGraph_iff hm).mpr heven
+  have hbip : (cycleGraph m).IsBipartite := isBipartite_cycleGraph_iff.mpr (Or.inl heven)
   have hsub : Subsingleton (cycleGraph m ≃g cycleGraph m) :=
     subsingleton_aut_of_isStable_of_isBipartite hbip hstab
   exact not_subsingleton_iff_nontrivial.mpr (nontrivial_aut_cycleGraph hm) hsub
@@ -528,7 +531,7 @@ theorem isStable_cycleGraph_odd {m : ℕ} (hm : 3 ≤ m) (hodd : Odd m) :
     obtain ⟨n, rfl⟩ : ∃ n, m = n + 2 := ⟨m - 2, by omega⟩
     have hconn : (cycleGraph (n + 2)).Connected := connected_cycleGraph_add_one
     have hnb : ¬ (cycleGraph (n + 2)).IsBipartite := fun hb ↦
-      Nat.not_even_iff_odd.mpr hodd ((isBipartite_cycleGraph_iff hm).mp hb)
+      (isBipartite_cycleGraph_iff.mp hb).elim (Nat.not_even_iff_odd.mpr hodd) (by omega)
     by_contra hns
     obtain ⟨g₁, g₂, hne, hp⟩ := (not_isStable_iff_exists_pairAut hconn hnb).mp hns
     have hiso : ∃ ψ : cycleGraph (n + 2) ≃g cycleGraph (n + 2), ψ.toEquiv = g₁ := by

@@ -38,6 +38,11 @@ proved theorems rely only on standard Lean axioms.
   `QuantumLatinSquareOn.existsNonclassicalMOQLS_one_four`,
   `QuantumLatinSquareOn.one_le_maxNonclassicalMOQLS_four`: order-`n` existence predicates,
   Musto--Vicary bound, `M(n)`, and the order-`4` Hadamard-block witness.
+
+## References
+
+* Simeon Ball, Robin Simoens, *Large sets of mutually orthogonal quantum Latin squares*,
+  arXiv:2607.12933 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -377,7 +382,7 @@ lemma vecWeight_eq_zero_iff {v : EuclideanSpace ℂ α} : vecWeight v = 0 ↔ v 
 
 lemma vecSupport_nonempty_of_ne_zero {v : EuclideanSpace ℂ α} (hv : v ≠ 0) :
     (vecSupport v).Nonempty :=
-  Finset.nonempty_iff_ne_empty.mpr (vecSupport_eq_empty_iff.not.mpr hv)
+  Finset.ne_empty_iff_nonempty.mp (vecSupport_eq_empty_iff.not.mpr hv)
 
 lemma vecSupport_nonempty_of_norm_eq_one {v : EuclideanSpace ℂ α} (hv : ‖v‖ = 1) :
     (vecSupport v).Nonempty :=
@@ -683,7 +688,7 @@ theorem bddAbove_existsNonclassicalMOQLS (n : ℕ) :
 /-- Musto--Vicary upper bound on `M(n)`: `maxNonclassicalMOQLS n ≤ n - 1` for every `n : ℕ`. -/
 theorem maxNonclassicalMOQLS_le_sub_one (n : ℕ) : maxNonclassicalMOQLS n ≤ n - 1 := by
   rcases Set.eq_empty_or_nonempty {t : ℕ | ExistsNonclassicalMOQLS t n} with he | hne
-  · rw [maxNonclassicalMOQLS_def, he, csSup_empty]; exact Nat.zero_le _
+  · rw [maxNonclassicalMOQLS_def, he, sSup_empty]; exact Nat.zero_le _
   · refine csSup_le hne fun t ⟨F, hF, hnc⟩ ↦ ?_
     by_cases hn : n ≤ 1
     · exact (not_existsNonclassicalMOQLS_of_le_one hn t ⟨F, hF, hnc⟩).elim
@@ -712,7 +717,7 @@ theorem maxNonclassicalMOQLS_le_of_forall_classical {n k : ℕ}
       AreMutuallyOrthogonal F → IsClassicalFamily F) :
     maxNonclassicalMOQLS n ≤ k := by
   rcases Set.eq_empty_or_nonempty {t : ℕ | ExistsNonclassicalMOQLS t n} with he | hne
-  · rw [maxNonclassicalMOQLS_def, he, csSup_empty]; exact Nat.zero_le _
+  · rw [maxNonclassicalMOQLS_def, he, sSup_empty]; exact Nat.zero_le _
   · refine csSup_le hne fun t ⟨F, hF, hnc⟩ ↦ ?_
     by_contra hlt; exact hnc (h t (Nat.lt_of_not_le hlt) F hF)
 
@@ -726,7 +731,7 @@ theorem existsNonclassicalMOQLS_maxNonclassicalMOQLS {n : ℕ}
   have hne : {t : ℕ | ExistsNonclassicalMOQLS t n}.Nonempty := by
     by_contra he
     rw [Set.not_nonempty_iff_eq_empty] at he
-    rw [maxNonclassicalMOQLS_def, he, csSup_empty, Nat.bot_eq_zero] at h
+    rw [maxNonclassicalMOQLS_def, he, sSup_empty, Nat.bot_eq_zero] at h
     omega
   exact Nat.sSup_mem hne (bddAbove_existsNonclassicalMOQLS n)
 

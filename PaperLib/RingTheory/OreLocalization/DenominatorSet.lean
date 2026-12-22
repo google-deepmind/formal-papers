@@ -68,6 +68,12 @@ is semisimple).
   `OreLocalization.not_isLeftDenominatorSet_top_int`,
   `OreLocalization.not_isLeftDenominatorSet_powers_matrix`: concrete `[Nontrivial]` positive,
   nonzero-torsion, and negative witnesses.
+
+## References
+
+* V. V. Bavula, *Affirmative answer to the Question of Leroy and Matczuk on injectivity of
+  endomorphisms of semiprime left Noetherian rings with large images*, arXiv:2411.08004 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -128,14 +134,16 @@ lemma mem_rightTorsionSet_iff {S : Submonoid R} {r : R} :
 /-- Opposite duality between left torsion for $S^{\mathrm{op}}$ and right torsion for $S$. -/
 lemma mem_leftTorsionSet_op_iff {S : Submonoid R} {r : Rᵐᵒᵖ} :
     r ∈ leftTorsionSet S.op ↔ r.unop ∈ rightTorsionSet S := by
-  refine ⟨fun ⟨s, hs⟩ ↦ ⟨⟨s.1.unop, s.2⟩, ?_⟩, fun ⟨s, hs⟩ ↦ ⟨⟨MulOpposite.op s.1, s.2⟩, ?_⟩⟩
+  refine ⟨fun ⟨s, hs⟩ ↦ ⟨⟨s.val.unop, s.property⟩, ?_⟩, fun ⟨s, hs⟩ ↦ ⟨⟨MulOpposite.op s.val,
+      s.property⟩, ?_⟩⟩
   · simpa using congr_arg MulOpposite.unop hs
   · exact MulOpposite.unop_injective (by simpa using hs)
 
 /-- Opposite duality between right torsion for $S^{\mathrm{op}}$ and left torsion for $S$. -/
 lemma mem_rightTorsionSet_op_iff {S : Submonoid R} {r : Rᵐᵒᵖ} :
     r ∈ rightTorsionSet S.op ↔ r.unop ∈ leftTorsionSet S := by
-  refine ⟨fun ⟨s, hs⟩ ↦ ⟨⟨s.1.unop, s.2⟩, ?_⟩, fun ⟨s, hs⟩ ↦ ⟨⟨MulOpposite.op s.1, s.2⟩, ?_⟩⟩
+  refine ⟨fun ⟨s, hs⟩ ↦ ⟨⟨s.val.unop, s.property⟩, ?_⟩, fun ⟨s, hs⟩ ↦ ⟨⟨MulOpposite.op s.val,
+      s.property⟩, ?_⟩⟩
   · simpa using congr_arg MulOpposite.unop hs
   · exact MulOpposite.unop_injective (by simpa using hs)
 
@@ -151,11 +159,11 @@ theorem satisfiesRightOre_iff_satisfiesLeftOre_op {S : Submonoid R} :
     SatisfiesRightOre S ↔ SatisfiesLeftOre S.op := by
   rw [satisfiesRightOre_iff, satisfiesLeftOre_iff]
   refine ⟨fun h a s ↦ ?_, fun h a s ↦ ?_⟩
-  · obtain ⟨a', s', heq⟩ := h a.unop ⟨s.1.unop, s.2⟩
-    exact ⟨MulOpposite.op a', ⟨MulOpposite.op s'.1, s'.2⟩,
+  · obtain ⟨a', s', heq⟩ := h a.unop ⟨s.val.unop, s.property⟩
+    exact ⟨MulOpposite.op a', ⟨MulOpposite.op s'.val, s'.property⟩,
       MulOpposite.unop_injective (by simpa using heq)⟩
-  · obtain ⟨a', s', heq⟩ := h (MulOpposite.op a) ⟨MulOpposite.op s.1, s.2⟩
-    exact ⟨a'.unop, ⟨s'.1.unop, s'.2⟩, by simpa using congr_arg MulOpposite.unop heq⟩
+  · obtain ⟨a', s', heq⟩ := h (MulOpposite.op a) ⟨MulOpposite.op s.val, s.property⟩
+    exact ⟨a'.unop, ⟨s'.val.unop, s'.property⟩, by simpa using congr_arg MulOpposite.unop heq⟩
 
 /-- The associated left torsion two-sided ideal
 $\mathrm{ass}_l(S) = \{r \in R \mid \exists s \in S,\; s r = 0\}$ of a submonoid $S \subseteq R$
@@ -450,7 +458,7 @@ include hST hunit
 /-- Denominator-set enlargement preserves left torsion: if $S \le T$ and every $t \in T$ becomes a
 unit in $R[S^{-1}]$, then $\mathrm{leftTorsionSet}(T) = \mathrm{leftTorsionSet}(S)$. -/
 theorem leftTorsionSet_eq_of_le_of_isUnit : leftTorsionSet T = leftTorsionSet S := by
-  refine Set.Subset.antisymm (fun r ⟨t, htr⟩ ↦ ?_) (fun r ⟨s, hsr⟩ ↦ ⟨⟨s.1, hST s.2⟩, hsr⟩)
+  refine Set.Subset.antisymm (fun r ⟨t, htr⟩ ↦ ?_) (fun r ⟨s, hsr⟩ ↦ ⟨⟨s.val, hST s.property⟩, hsr⟩)
   have hmul : numeratorRingHom (S := S) (t : R) * numeratorRingHom (S := S) r = 0 := by
     rw [← map_mul, htr, map_zero]
   exact numeratorRingHom_eq_zero_iff.mp ((hunit t).mul_right_eq_zero.mp hmul)
@@ -471,7 +479,7 @@ theorem satisfiesLeftOre_of_le_of_isUnit : SatisfiesLeftOre T := by
     exact hmul
   obtain ⟨s', hs'⟩ := numeratorRingHom_eq_zero_iff.mp heq
   rw [mul_sub, sub_eq_zero, ← mul_assoc, ← mul_assoc] at hs'
-  exact ⟨(s' : R) * r, ⟨(s' * s : S), hST (s' * s).2⟩, hs'⟩
+  exact ⟨(s' : R) * r, ⟨(s' * s : S), hST (s' * s).property⟩, hs'⟩
 
 /-- If $S \le T$ and every element of $T$ maps to a unit in $R[S^{-1}]$, then $T$ admits an
 `OreLocalization.OreSet` structure. -/
@@ -522,7 +530,7 @@ noncomputable def ringEquivOfLeOfIsUnit : R[T⁻¹] ≃+* R[S⁻¹] :=
     fun t ↦ (hunit t).unit_spec.symm
   let φ : R[T⁻¹] →+* R[S⁻¹] := universalHom (numeratorRingHom (S := S)) fT hfT
   let fS : S →* (R[T⁻¹])ˣ :=
-    { toFun := fun s ↦ numeratorUnit (S := T) ⟨s.1, hST s.2⟩
+    { toFun := fun s ↦ numeratorUnit (S := T) ⟨s.val, hST s.property⟩
       map_one' := Units.ext (by change ((1 : R) /ₒ (1 : T)) = 1; rw [OreLocalization.one_def])
       map_mul' := fun s₁ s₂ ↦ Units.ext (by
         change (((s₁ : R) * (s₂ : R)) /ₒ (1 : T)) = ((s₁ : R) /ₒ 1) * ((s₂ : R) /ₒ 1)
@@ -548,12 +556,12 @@ noncomputable def ringEquivOfLeOfIsUnit : R[T⁻¹] ≃+* R[S⁻¹] :=
         _ = numeratorRingHom (S := T) (t : R) * (r /ₒ t) :=
               (OreLocalization.mul_cancel (r := r) (s := t) (t := 1)).symm
     right_inv := OreLocalization.ind fun r s ↦ by
-      have hψ : ψ (r /ₒ s) = r /ₒ ⟨s.1, hST s.2⟩ := by
-        change ((1 : R) /ₒ ⟨s.1, hST s.2⟩) * (r /ₒ 1) = r /ₒ ⟨s.1, hST s.2⟩
+      have hψ : ψ (r /ₒ s) = r /ₒ ⟨s.val, hST s.property⟩ := by
+        change ((1 : R) /ₒ ⟨s.val, hST s.property⟩) * (r /ₒ 1) = r /ₒ ⟨s.val, hST s.property⟩
         rw [mul_div_one, one_mul]
-      let u : (R[S⁻¹])ˣ := (hunit ⟨s.1, hST s.2⟩).unit
+      let u : (R[S⁻¹])ˣ := (hunit ⟨s.val, hST s.property⟩).unit
       have hu : (u : R[S⁻¹]) = numeratorRingHom (S := S) (s : R) :=
-        (hunit ⟨s.1, hST s.2⟩).unit_spec
+        (hunit ⟨s.val, hST s.property⟩).unit_spec
       rw [hψ]
       refine u.isUnit.mul_left_cancel ?_
       change (u : R[S⁻¹]) * (↑u⁻¹ * numeratorRingHom (S := S) r) = (u : R[S⁻¹]) * (r /ₒ s)
@@ -594,8 +602,8 @@ theorem ringEquivOfLeOfIsUnit_numeratorRingHom (r : R) :
 /-- Evaluating the inverse of `ringEquivOfLeOfIsUnit` on $r /_{\mathrm{o}} s \in R[S^{-1}]$. -/
 @[simp, grind =]
 theorem ringEquivOfLeOfIsUnit_symm_oreDiv (r : R) (s : S) :
-    (ringEquivOfLeOfIsUnit hST hunit).symm (r /ₒ s) = r /ₒ ⟨s.1, hST s.2⟩ := by
-  change ((1 : R) /ₒ ⟨s.1, hST s.2⟩) * (r /ₒ 1) = r /ₒ ⟨s.1, hST s.2⟩
+    (ringEquivOfLeOfIsUnit hST hunit).symm (r /ₒ s) = r /ₒ ⟨s.val, hST s.property⟩ := by
+  change ((1 : R) /ₒ ⟨s.val, hST s.property⟩) * (r /ₒ 1) = r /ₒ ⟨s.val, hST s.property⟩
   rw [mul_div_one, one_mul]
 
 /-- The inverse of `ringEquivOfLeOfIsUnit` intertwines the canonical numerator ring homomorphisms
@@ -670,7 +678,7 @@ theorem isUnit_numeratorRingHom_of_mem_nonZeroDivisors_of_isArtinianRing
     [IsArtinianRing R[S⁻¹]] (h0 : leftTorsionSet S = {0}) (c : R⁰) :
     IsUnit (numeratorRingHom (S := S) (c : R)) :=
   isUnit_numeratorRingHom_of_mem_nonZeroDivisorsRight_of_isArtinianRing h0
-    ((mem_nonZeroDivisorsRight_iff R).mpr (mem_nonZeroDivisors_iff.mp c.2).2)
+    ((mem_nonZeroDivisorsRight_iff R).mpr (mem_nonZeroDivisors_iff.mp c.property).2)
 
 /-- If $R[S^{-1}]$ is left Artinian and $\mathrm{leftTorsionSet}(S) = \{0\}$, then the regular
 submonoid $R^0$ satisfies the left Ore condition. -/
@@ -734,7 +742,7 @@ theorem goldieQuotientRingEquivOfIsArtinianRing_numeratorRingHom (r : R) :
 @[simp, grind =]
 theorem goldieQuotientRingEquivOfIsArtinianRing_symm_oreDiv (r : R) (s : S) :
     (goldieQuotientRingEquivOfIsArtinianRing h0).symm (r /ₒ s) =
-      r /ₒ ⟨s.1, le_nonZeroDivisors_of_leftTorsionSet_eq_zero h0 s.2⟩ :=
+      r /ₒ ⟨s.val, le_nonZeroDivisors_of_leftTorsionSet_eq_zero h0 s.property⟩ :=
   ringEquivOfLeOfIsUnit_symm_oreDiv _ _ r s
 
 /-- The inverse of `goldieQuotientRingEquivOfIsArtinianRing` intertwines numerator homomorphisms. -/
@@ -803,7 +811,7 @@ theorem goldieQuotientRingEquivOfIsSemisimpleRing_numeratorRingHom (r : R) :
 @[simp, grind =]
 theorem goldieQuotientRingEquivOfIsSemisimpleRing_symm_oreDiv (r : R) (s : S) :
     (goldieQuotientRingEquivOfIsSemisimpleRing h0).symm (r /ₒ s) =
-      r /ₒ ⟨s.1, le_nonZeroDivisors_of_leftTorsionSet_eq_zero h0 s.2⟩ :=
+      r /ₒ ⟨s.val, le_nonZeroDivisors_of_leftTorsionSet_eq_zero h0 s.property⟩ :=
   ringEquivOfLeOfIsUnit_symm_oreDiv _ _ r s
 
 /-- The inverse of `goldieQuotientRingEquivOfIsSemisimpleRing` intertwines numerator homs. -/
@@ -838,7 +846,7 @@ theorem isLeftDenominatorSetWith_nonZeroDivisors_int :
   refine ⟨⟨fun h0 ↦ one_ne_zero ((mem_nonZeroDivisors_iff.mp h0).1 1 (zero_mul 1)),
     satisfiesLeftOre_int, fun r ⟨s, hrs⟩ ↦ ⟨s, by rwa [mul_comm]⟩⟩, fun r ↦ ?_⟩
   rw [TwoSidedIdeal.mem_bot, mem_leftTorsionSet_iff]
-  refine ⟨fun hr ↦ ⟨1, by simp [hr]⟩, fun ⟨s, hs⟩ ↦ (mem_nonZeroDivisors_iff.mp s.2).1 r hs⟩
+  refine ⟨fun hr ↦ ⟨1, by simp [hr]⟩, fun ⟨s, hs⟩ ↦ (mem_nonZeroDivisors_iff.mp s.property).1 r hs⟩
 
 /-- Positive witness: $\mathbb{Z}^0 \subseteq \mathbb{Z}$ is a two-sided denominator set. -/
 theorem isDenominatorSet_nonZeroDivisors_int : IsDenominatorSet (nonZeroDivisors ℤ) :=
@@ -892,7 +900,7 @@ theorem exists_isLeftDenominatorSetWith_ne_bot :
   let e : ℤ × ℤ := (1, 0)
   have hnt : Nontrivial ↥(Submonoid.powers e) :=
     ⟨⟨⟨1, 0, pow_zero e⟩, ⟨e, 1, pow_one e⟩, fun h ↦
-      one_ne_zero (congr_arg (fun x : Submonoid.powers e ↦ x.1.2) h)⟩⟩
+      one_ne_zero (congr_arg (fun x : Submonoid.powers e ↦ x.val.2) h)⟩⟩
   have hne : TwoSidedIdeal.span {((0, 1) : ℤ × ℤ)} ≠ ⊥ := fun hbot ↦ by
     have hmem : ((0, 1) : ℤ × ℤ) ∈ (⊥ : TwoSidedIdeal (ℤ × ℤ)) :=
       hbot ▸ TwoSidedIdeal.subset_span (Set.mem_singleton _)

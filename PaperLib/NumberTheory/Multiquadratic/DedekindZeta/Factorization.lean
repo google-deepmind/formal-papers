@@ -8,8 +8,10 @@ public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Subfield
 public import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 
 import PaperLib.NumberTheory.Multiquadratic.DedekindZeta.DirichletConvolution
+import TauCeti.NumberTheory.DirichletCharacter.ArithmeticFunction
 import TauCeti.NumberTheory.LFunctions.DedekindZeta.Quadratic
-import TauCeti.NumberTheory.LSeries.CompletedRiemannZeta
+import TauCeti.NumberTheory.LSeries.Convolution
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 import TauCeti.NumberTheory.Multiquadratic.Galois.Exponent
 import TauCeti.NumberTheory.Multiquadratic.Subfield.Classification
 
@@ -35,7 +37,6 @@ convolution identity for `normCoeff K 1` to:
   factorizations on $\mathrm{Re}(s) > 1$.
 - `TauCeti.Multiquadratic.dedekindZetaC_eventuallyEq_riemannZeta_mul_prod_LFunction`,
   `TauCeti.Multiquadratic.dedekindZetaC_eq_riemannZeta_mul_prod_LFunction`,
-  `TauCeti.Multiquadratic.dedekindZetaC_eq_dedekindZeta_of_one_lt_re`,
   `TauCeti.Multiquadratic.dedekindZetaC_mul_riemannZeta_pow_eq_riemannZeta_mul_prod`,
   `TauCeti.Multiquadratic.dedekindZetaC_mul_riemannZeta_pow_sub_one_eq_prod`,
   `TauCeti.Multiquadratic.dedekindZetaC_mul_riemannZeta_pow_sub_one_eventuallyEq_prod`: meromorphic
@@ -65,38 +66,6 @@ namespace TauCeti.Multiquadratic
 
 section AnalyticFactorization
 
-private lemma LSeries_prod_and_summable {ι : Type*} (s : Finset ι)
-    {f : ι → ArithmeticFunction ℂ} {z : ℂ} (hf : ∀ i ∈ s, LSeriesSummable (f i) z) :
-    LSeries (↑(∏ i ∈ s, f i)) z = (∏ i ∈ s, LSeries (f i) z) ∧
-      LSeriesSummable (↑(∏ i ∈ s, f i)) z := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-      simp only [Finset.prod_empty, ArithmeticFunction.one_eq_delta]
-      refine ⟨by rw [LSeries_delta, Pi.one_apply], ?_⟩
-      refine summable_of_ne_finset_zero (s := {1}) fun n hn ↦ ?_
-      simp only [Finset.mem_singleton] at hn
-      simp [LSeries.term_delta, hn]
-  | insert a s ha ih =>
-      have ha' := hf a (Finset.mem_insert_self a s)
-      obtain ⟨ih_eq, ih_sum⟩ := ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
-      rw [Finset.prod_insert ha, Finset.prod_insert ha]
-      exact ⟨(ArithmeticFunction.LSeries_mul' ha' ih_sum).trans (by rw [ih_eq]),
-        ArithmeticFunction.LSeriesSummable_mul ha' ih_sum⟩
-
-private lemma LSeriesSummable_toArithmeticFunction_dirichletChar {N : ℕ}
-    (χ : DirichletCharacter ℂ N) {s : ℂ} (hs : 1 < s.re) :
-    LSeriesSummable (toArithmeticFunction (χ ·)) s := by
-  refine LSeriesSummable_of_bounded_of_one_lt_re (m := 1) (fun n hn ↦ ?_) hs
-  simpa only [toArithmeticFunction, ArithmeticFunction.coe_mk, hn, ↓reduceIte]
-    using DirichletCharacter.norm_le_one χ _
-
-private lemma LSeries_toArithmeticFunction_dirichletChar {N : ℕ} [NeZero N]
-    (χ : DirichletCharacter ℂ N) {s : ℂ} (hs : 1 < s.re) :
-    LSeries (toArithmeticFunction (χ ·)) s = χ.LFunction s := by
-  rw [χ.LFunction_eq_LSeries hs]
-  exact LSeries_congr (fun {n} hn ↦ by simp [toArithmeticFunction, hn]) s
-
 variable {K : Type*} [Field K] [NumberField K] [IsGalois ℚ K]
 
 /-- **Analytic factorization of the Dedekind zeta function of an exponent-two Galois number field.**
@@ -106,23 +75,21 @@ theorem dedekindZeta_eq_riemannZeta_mul_prod_LFunction
     (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2) {s : ℂ} (hs : 1 < s.re) :
     dedekindZeta K s = riemannZeta s *
       ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2},
-        DirichletCharacter.LFunction (quadFieldChar F.2) s := by
+        DirichletCharacter.LFunction (quadFieldChar F.property) s := by
   let Φ := {F : IntermediateField ℚ K // finrank ℚ F = 2}
-  have hprod := LSeries_prod_and_summable (Finset.univ : Finset Φ)
-    (f := fun F : Φ ↦ toArithmeticFunction (quadFieldChar F.2 ·)) (z := s)
-    (fun F _ ↦ LSeriesSummable_toArithmeticFunction_dirichletChar (quadFieldChar F.2) hs)
+  have hprod := ArithmeticFunction.LSeriesHasSum_prod (t := (Finset.univ : Finset Φ))
+    (f := fun F : Φ ↦ toArithmeticFunction (quadFieldChar F.property ·))
+    (a := fun F : Φ ↦ DirichletCharacter.LFunction (quadFieldChar F.property) s) (s := s)
+    (fun F _ ↦ (quadFieldChar F.property).LSeriesHasSum_toArithmeticFunction hs)
   have hmul := ArithmeticFunction.LSeries_mul'
     (f := (ArithmeticFunction.zeta : ArithmeticFunction ℂ))
-    (g := ∏ F : Φ, toArithmeticFunction (quadFieldChar F.2 ·))
-    (ArithmeticFunction.LSeriesSummable_zeta_iff.mpr hs) hprod.2
+    (g := ∏ F : Φ, toArithmeticFunction (quadFieldChar F.property ·))
+    (ArithmeticFunction.LSeriesSummable_zeta_iff.mpr hs) hprod.LSeriesSummable
   have hzeta : LSeries (⇑(ArithmeticFunction.zeta : ArithmeticFunction ℂ)) s = riemannZeta s := by
     simp_rw [← ArithmeticFunction.LSeries_zeta_eq_riemannZeta hs,
       ← ArithmeticFunction.natCoe_apply]
   rw [TauCeti.dedekindZeta_eq_LSeries_normCoeff_one,
-    normCoeff_one_eq_zeta_mul_prod_quadFieldChar hexp, hmul, hzeta, hprod.1]
-  congr 1
-  refine Finset.prod_congr rfl fun F _ ↦ ?_
-  exact LSeries_toArithmeticFunction_dirichletChar (quadFieldChar F.2) hs
+    normCoeff_one_eq_zeta_mul_prod_quadFieldChar hexp, hmul, hzeta, hprod.LSeries_eq]
 
 /-- **Unconditional subfield Dedekind zeta relation on `1 < s.re`.** For any exponent-two Galois
 number field `K / ℚ` (including `K = ℚ`, where the product over quadratic subfields is empty),
@@ -132,7 +99,7 @@ theorem dedekindZeta_mul_riemannZeta_pow_eq_riemannZeta_mul_prod
     dedekindZeta K s *
         riemannZeta s ^ Nat.card {F : IntermediateField ℚ K // finrank ℚ F = 2} =
       riemannZeta s *
-        ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2}, dedekindZeta F.1 s := by
+        ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2}, dedekindZeta F.val s := by
   let Φ := {F : IntermediateField ℚ K // finrank ℚ F = 2}
   have hcard : Nat.card Φ = (Finset.univ : Finset Φ).card := by
     rw [Nat.card_eq_fintype_card, Finset.card_univ]
@@ -141,8 +108,8 @@ theorem dedekindZeta_mul_riemannZeta_pow_eq_riemannZeta_mul_prod
   congr 1
   rw [mul_comm, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun F _ ↦ ?_
-  rw [TauCeti.NumberField.dedekindZeta_eq_riemannZeta_mul_LFunction F.2 hs,
-    ← quadFieldChar_def F.2]
+  rw [TauCeti.NumberField.dedekindZeta_eq_riemannZeta_mul_LFunction F.property hs,
+    ← quadFieldChar_def F.property]
 
 /-- **Brauer–Kuroda subfield Dedekind zeta relation for nontrivial multiquadratic fields.** When
 `1 < [K : ℚ]`, cancelling one factor of `ζ(s)` yields
@@ -152,7 +119,7 @@ theorem dedekindZeta_mul_riemannZeta_pow_sub_one_eq_prod
     {s : ℂ} (hs : 1 < s.re) :
     dedekindZeta K s *
         riemannZeta s ^ (Nat.card {F : IntermediateField ℚ K // finrank ℚ F = 2} - 1) =
-      ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2}, dedekindZeta F.1 s := by
+      ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2}, dedekindZeta F.val s := by
   have hcard_pos : 1 ≤ Nat.card {F : IntermediateField ℚ K // finrank ℚ F = 2} := by
     rw [card_quadraticSubfield hexp]
     omega
@@ -167,7 +134,7 @@ theorem dedekindZeta_mul_riemannZeta_pow_sub_one_eq_prod
           riemannZeta s ^ Nat.card {F : IntermediateField ℚ K // finrank ℚ F = 2} := by
         rw [← pow_succ, Nat.sub_add_cancel hcard_pos]
     _ = riemannZeta s *
-          ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2}, dedekindZeta F.1 s :=
+          ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2}, dedekindZeta F.val s :=
         dedekindZeta_mul_riemannZeta_pow_eq_riemannZeta_mul_prod hexp hs
 
 /-! ### Meromorphic continuation of `ζ_K` across `ℂ` -/
@@ -175,35 +142,36 @@ theorem dedekindZeta_mul_riemannZeta_pow_sub_one_eq_prod
 private lemma differentiable_prod_LFunction :
     Differentiable ℂ fun z : ℂ ↦
       ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2},
-        DirichletCharacter.LFunction (quadFieldChar F.2) z :=
+        DirichletCharacter.LFunction (quadFieldChar F.property) z :=
   Differentiable.fun_finsetProd fun F _ ↦
-    DirichletCharacter.differentiable_LFunction (quadFieldChar_ne_one F.2)
+    DirichletCharacter.differentiable_LFunction (quadFieldChar_ne_one F.property)
 
 private lemma analyticAt_riemannZeta_mul_prod_LFunction {s : ℂ} (hs : s ≠ 1) :
     AnalyticAt ℂ (fun z ↦ riemannZeta z *
       ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2},
-        DirichletCharacter.LFunction (quadFieldChar F.2) z) s :=
+        DirichletCharacter.LFunction (quadFieldChar F.property) z) s :=
   (analyticOn_riemannZeta s hs).mul
     ((differentiable_prod_LFunction (K := K)).analyticAt s)
 
 private lemma meromorphic_riemannZeta_mul_prod_LFunction :
     Meromorphic fun z ↦ riemannZeta z *
       ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2},
-        DirichletCharacter.LFunction (quadFieldChar F.2) z := fun z ↦
+        DirichletCharacter.LFunction (quadFieldChar F.property) z := fun z ↦
   (TauCeti.meromorphic_riemannZeta z).mul
     ((differentiable_prod_LFunction (K := K)).analyticAt z).meromorphicAt
 
 private lemma analyticOnNhd_riemannZeta_mul_prod_LFunction :
     AnalyticOnNhd ℂ (fun z ↦ riemannZeta z *
       ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2},
-        DirichletCharacter.LFunction (quadFieldChar F.2) z) {s | 1 < s.re} := fun s hs ↦
+        DirichletCharacter.LFunction (quadFieldChar F.property) z) {s | 1 < s.re} := fun s hs ↦
   analyticAt_riemannZeta_mul_prod_LFunction fun h ↦ by simp [h] at hs
 
 private lemma eqOn_riemannZeta_mul_prod_LFunction
     (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2) :
     Set.EqOn (fun z ↦ riemannZeta z *
       ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2},
-        DirichletCharacter.LFunction (quadFieldChar F.2) z) (dedekindZeta K) {s | 1 < s.re} :=
+        DirichletCharacter.LFunction (quadFieldChar F.property) z)
+            (dedekindZeta K) {s | 1 < s.re} :=
   fun _ hs ↦ (dedekindZeta_eq_riemannZeta_mul_prod_LFunction hexp hs).symm
 
 /-- **Meromorphic germ factorization of the continued Dedekind zeta function.** At every `s : ℂ`
@@ -213,7 +181,7 @@ theorem dedekindZetaC_eventuallyEq_riemannZeta_mul_prod_LFunction
     (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2) (s : ℂ) :
     dedekindZetaC K =ᶠ[𝓝[≠] s] fun z ↦ riemannZeta z *
       ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2},
-        DirichletCharacter.LFunction (quadFieldChar F.2) z := by
+        DirichletCharacter.LFunction (quadFieldChar F.property) z := by
   rw [dedekindZetaC_def]
   exact TauCeti.meromorphicContinuation_eventuallyEq
     meromorphic_riemannZeta_mul_prod_LFunction
@@ -226,21 +194,13 @@ theorem dedekindZetaC_eq_riemannZeta_mul_prod_LFunction
     (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2) {s : ℂ} (hs : s ≠ 1) :
     dedekindZetaC K s = riemannZeta s *
       ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2},
-        DirichletCharacter.LFunction (quadFieldChar F.2) s := by
+        DirichletCharacter.LFunction (quadFieldChar F.property) s := by
   rw [dedekindZetaC_def]
   exact TauCeti.meromorphicContinuation_apply
     meromorphic_riemannZeta_mul_prod_LFunction
     analyticOnNhd_riemannZeta_mul_prod_LFunction
     (eqOn_riemannZeta_mul_prod_LFunction hexp)
     (analyticAt_riemannZeta_mul_prod_LFunction hs)
-
-/-- `dedekindZetaC K` agrees with `dedekindZeta K` on the half-plane `1 < s.re`. -/
-theorem dedekindZetaC_eq_dedekindZeta_of_one_lt_re
-    (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2) {s : ℂ} (hs : 1 < s.re) :
-    dedekindZetaC K s = dedekindZeta K s := by
-  have hs1 : s ≠ 1 := fun h ↦ by simp [h] at hs
-  rw [dedekindZetaC_eq_riemannZeta_mul_prod_LFunction hexp hs1,
-    dedekindZeta_eq_riemannZeta_mul_prod_LFunction hexp hs]
 
 /-- **Continued subfield Dedekind zeta relation away from `s = 1`.** For every `s ≠ 1`,
 `dedekindZetaC K s * ζ(s)^{#Φ} = ζ(s) * ∏_F dedekindZetaC F.1 s`. -/
@@ -249,7 +209,7 @@ theorem dedekindZetaC_mul_riemannZeta_pow_eq_riemannZeta_mul_prod
     dedekindZetaC K s *
         riemannZeta s ^ Nat.card {F : IntermediateField ℚ K // finrank ℚ F = 2} =
       riemannZeta s *
-        ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2}, dedekindZetaC F.1 s := by
+        ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2}, dedekindZetaC F.val s := by
   let Φ := {F : IntermediateField ℚ K // finrank ℚ F = 2}
   have hcard : Nat.card Φ = (Finset.univ : Finset Φ).card := by
     rw [Nat.card_eq_fintype_card, Finset.card_univ]
@@ -258,8 +218,8 @@ theorem dedekindZetaC_mul_riemannZeta_pow_eq_riemannZeta_mul_prod
   congr 1
   rw [mul_comm, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun F _ ↦ ?_
-  rw [TauCeti.LFunctions.dedekindZetaC_eq_riemannZeta_mul_LFunction F.2 hs,
-    ← quadFieldChar_def F.2]
+  rw [TauCeti.LFunctions.dedekindZetaC_eq_riemannZeta_mul_LFunction F.property hs,
+    ← quadFieldChar_def F.property]
 
 /-- **Continued subfield Dedekind zeta relation for nontrivial multiquadratic fields away from
 `s = 1` (including all zeros of `ζ`).** When `1 < [K : ℚ]` and `s ≠ 1`,
@@ -269,20 +229,20 @@ theorem dedekindZetaC_mul_riemannZeta_pow_sub_one_eq_prod
     {s : ℂ} (hs : s ≠ 1) :
     dedekindZetaC K s *
         riemannZeta s ^ (Nat.card {F : IntermediateField ℚ K // finrank ℚ F = 2} - 1) =
-      ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2}, dedekindZetaC F.1 s := by
+      ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2}, dedekindZetaC F.val s := by
   let Φ := {F : IntermediateField ℚ K // finrank ℚ F = 2}
   have hcard_pos : 1 ≤ Nat.card Φ := by
     rw [card_quadraticSubfield hexp]
     omega
   have hcard : Nat.card Φ = (Finset.univ : Finset Φ).card := by
     rw [Nat.card_eq_fintype_card, Finset.card_univ]
-  have hrhs : (∏ F : Φ, dedekindZetaC F.1 s) =
+  have hrhs : (∏ F : Φ, dedekindZetaC F.val s) =
       riemannZeta s ^ Nat.card Φ *
-        ∏ F : Φ, DirichletCharacter.LFunction (quadFieldChar F.2) s := by
+        ∏ F : Φ, DirichletCharacter.LFunction (quadFieldChar F.property) s := by
     rw [hcard, ← Finset.prod_const, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun F _ ↦ ?_
-    rw [TauCeti.LFunctions.dedekindZetaC_eq_riemannZeta_mul_LFunction F.2 hs,
-      ← quadFieldChar_def F.2]
+    rw [TauCeti.LFunctions.dedekindZetaC_eq_riemannZeta_mul_LFunction F.property hs,
+      ← quadFieldChar_def F.property]
   rw [dedekindZetaC_eq_riemannZeta_mul_prod_LFunction hexp hs, hrhs]
   have hpow : riemannZeta s ^ Nat.card Φ = riemannZeta s * riemannZeta s ^ (Nat.card Φ - 1) := by
     conv_lhs => rw [← Nat.sub_add_cancel hcard_pos, pow_succ']
@@ -297,7 +257,7 @@ theorem dedekindZetaC_mul_riemannZeta_pow_sub_one_eventuallyEq_prod
     (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2) (hK : 1 < finrank ℚ K) (s : ℂ) :
     (fun z ↦ dedekindZetaC K z *
         riemannZeta z ^ (Nat.card {F : IntermediateField ℚ K // finrank ℚ F = 2} - 1)) =ᶠ[𝓝[≠] s]
-      fun z ↦ ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2}, dedekindZetaC F.1 z := by
+      fun z ↦ ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2}, dedekindZetaC F.val z := by
   have hev : ∀ᶠ z : ℂ in 𝓝[≠] s, z ≠ 1 := by
     by_cases hs : s = 1
     · subst hs
@@ -313,16 +273,16 @@ theorem dedekindZeta_residue_eq_prod_LFunction_one
     (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2) :
     (dedekindZeta_residue K : ℂ) =
       ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2},
-        DirichletCharacter.LFunction (quadFieldChar F.2) 1 := by
+        DirichletCharacter.LFunction (quadFieldChar F.property) 1 := by
   set L1 : ℂ := ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2},
-    DirichletCharacter.LFunction (quadFieldChar F.2) 1
+    DirichletCharacter.LFunction (quadFieldChar F.property) 1
   have hζ : Tendsto (fun s : ℝ ↦ ((s : ℂ) - 1) * riemannZeta s) (𝓝[>] 1) (𝓝 1) :=
     riemannZeta_residue_one.comp <| tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
       ((Complex.continuous_ofReal.tendsto' 1 1 Complex.ofReal_one).mono_left nhdsWithin_le_nhds)
       (eventually_nhdsWithin_of_forall fun s hs ↦ by simpa using (Set.mem_Ioi.mp hs).ne')
   have hL : Tendsto (fun s : ℝ ↦
       ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2},
-        DirichletCharacter.LFunction (quadFieldChar F.2) s) (𝓝[>] 1) (𝓝 L1) :=
+        DirichletCharacter.LFunction (quadFieldChar F.property) s) (𝓝[>] 1) (𝓝 L1) :=
     (((differentiable_prod_LFunction (K := K)).continuous.comp
       Complex.continuous_ofReal).tendsto' 1 L1 (by simp [L1])).mono_left nhdsWithin_le_nhds
   have hF : Tendsto (fun s : ℝ ↦ ((s : ℂ) - 1) * dedekindZeta K s) (𝓝[>] 1) (𝓝 L1) := by
@@ -340,11 +300,12 @@ theorem dedekindZeta_residue_eq_prod_dedekindZeta_residue
     (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2) :
     dedekindZeta_residue K =
       ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2},
-        dedekindZeta_residue F.1 := by
+        dedekindZeta_residue F.val := by
   apply Complex.ofReal_injective
   rw [dedekindZeta_residue_eq_prod_LFunction_one hexp, Complex.ofReal_prod]
   refine Finset.prod_congr rfl fun F _ ↦ ?_
-  rw [TauCeti.NumberField.dedekindZeta_residue_eq_LFunction_one F.2, ← quadFieldChar_def F.2]
+  rw [TauCeti.NumberField.dedekindZeta_residue_eq_LFunction_one F.property, ← quadFieldChar_def
+      F.property]
 
 end AnalyticFactorization
 
@@ -360,7 +321,7 @@ theorem dedekindZeta_mul_riemannZeta_sq_eq_prod_of_finrank_eq_four
     (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2) (hK : finrank ℚ K = 4)
     {s : ℂ} (hs : 1 < s.re) :
     dedekindZeta K s * riemannZeta s ^ 2 =
-      ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2}, dedekindZeta F.1 s := by
+      ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2}, dedekindZeta F.val s := by
   have h := dedekindZeta_mul_riemannZeta_pow_sub_one_eq_prod hexp (by omega) hs
   rwa [card_quadraticSubfield hexp, hK] at h
 
@@ -371,7 +332,7 @@ theorem dedekindZetaC_mul_riemannZeta_cube_eq_riemannZeta_mul_prod_of_finrank_eq
     {s : ℂ} (hs : s ≠ 1) :
     dedekindZetaC K s * riemannZeta s ^ 3 =
       riemannZeta s *
-        ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2}, dedekindZetaC F.1 s := by
+        ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2}, dedekindZetaC F.val s := by
   have h := dedekindZetaC_mul_riemannZeta_pow_eq_riemannZeta_mul_prod hexp hs
   rwa [card_quadraticSubfield hexp, hK] at h
 
@@ -381,7 +342,7 @@ theorem dedekindZetaC_mul_riemannZeta_sq_eq_prod_of_finrank_eq_four
     (hexp : Monoid.exponent (K ≃ₐ[ℚ] K) ∣ 2) (hK : finrank ℚ K = 4)
     {s : ℂ} (hs : s ≠ 1) :
     dedekindZetaC K s * riemannZeta s ^ 2 =
-      ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2}, dedekindZetaC F.1 s := by
+      ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2}, dedekindZetaC F.val s := by
   have h := dedekindZetaC_mul_riemannZeta_pow_sub_one_eq_prod hexp (by omega) hs
   rwa [card_quadraticSubfield hexp, hK] at h
 
@@ -398,14 +359,14 @@ theorem dedekindZeta_adjoin_range_eq_riemannZeta_mul_prod_nonemptyFinset
     dedekindZeta (adjoin ℚ (Set.range root)) s =
       riemannZeta s * ∏ S : {S : Finset ι // S.Nonempty},
         DirichletCharacter.LFunction
-          (quadFieldChar (quadraticSubfieldOfFinset hroot hindep S).2) s := by
+          (quadFieldChar (quadraticSubfieldOfFinset hroot hindep S).property) s := by
   let _ : IsGalois ℚ (adjoin ℚ (Set.range root)) := isGalois hroot
   have hmain := dedekindZeta_eq_riemannZeta_mul_prod_LFunction
     (K := adjoin ℚ (Set.range root)) (aut_exponent_dvd_two hroot) hs
   rw [hmain]
   congr 1
   exact ((nonemptyFinsetEquivQuadraticSubfield hroot hindep).prod_comp
-    (fun F ↦ DirichletCharacter.LFunction (quadFieldChar F.2) s)).symm
+    (fun F ↦ DirichletCharacter.LFunction (quadFieldChar F.property) s)).symm
 
 /-- **Real residue factorization for radical composita `ℚ(√d₁, …, √dₙ)`** indexed by nonempty
 subsets `{S : Finset ι // S.Nonempty}`. -/
@@ -416,13 +377,13 @@ theorem dedekindZeta_residue_adjoin_range_eq_prod_nonemptyFinset
     (hindep : ∀ S : Finset ι, S.Nonempty → ¬ IsSquare (∏ i ∈ S, d i)) :
     dedekindZeta_residue (adjoin ℚ (Set.range root)) =
       ∏ S : {S : Finset ι // S.Nonempty},
-        dedekindZeta_residue (quadraticSubfieldOfFinset hroot hindep S).1 := by
+        dedekindZeta_residue (quadraticSubfieldOfFinset hroot hindep S).val := by
   let _ : IsGalois ℚ (adjoin ℚ (Set.range root)) := isGalois hroot
   have hmain := dedekindZeta_residue_eq_prod_dedekindZeta_residue
     (K := adjoin ℚ (Set.range root)) (aut_exponent_dvd_two hroot)
   rw [hmain]
   exact ((nonemptyFinsetEquivQuadraticSubfield hroot hindep).prod_comp
-    (fun F ↦ dedekindZeta_residue F.1)).symm
+    (fun F ↦ dedekindZeta_residue F.val)).symm
 
 /-- The biquadratic CM genus field `ℚ(i, √5)` is Galois over `ℚ`. -/
 scoped instance instIsGaloisAdjoinISqrtFive :
@@ -450,10 +411,10 @@ theorem biquadratic_adjoin_I_sqrt_five_dedekindZeta_witness :
       (∀ s : ℂ, 1 < s.re →
         dedekindZeta (adjoin ℚ ({Complex.I, (Real.sqrt 5 : ℂ)} : Set ℂ)) s * riemannZeta s ^ 2 =
           ∏ F : {F : IntermediateField ℚ (adjoin ℚ ({Complex.I, (Real.sqrt 5 : ℂ)} : Set ℂ)) //
-            finrank ℚ F = 2}, dedekindZeta F.1 s) ∧
+            finrank ℚ F = 2}, dedekindZeta F.val s) ∧
       dedekindZeta_residue (adjoin ℚ ({Complex.I, (Real.sqrt 5 : ℂ)} : Set ℂ)) =
         ∏ F : {F : IntermediateField ℚ (adjoin ℚ ({Complex.I, (Real.sqrt 5 : ℂ)} : Set ℂ)) //
-          finrank ℚ F = 2}, dedekindZeta_residue F.1 := by
+          finrank ℚ F = 2}, dedekindZeta_residue F.val := by
   have hrange : ({Complex.I, (Real.sqrt 5 : ℂ)} : Set ℂ) = Set.range (cmRoot ![5]) := by
     ext z
     simp [range_cmRoot]

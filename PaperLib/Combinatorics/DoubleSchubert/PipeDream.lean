@@ -26,6 +26,11 @@ of columns $0, \dots, n - 1$.
   `PipeDream.mem_inversionFinset_wirePerm_iff_odd`,
   `PipeDream.isReduced_iff_card_eq_coxeterLength`, `PipeDream.isReduced_iff_length_readingWord`,
   `reducedPipeDreams`.
+
+## References
+
+* Dora Woodruff, *Single-SEM Schubert Polynomials*, arXiv:2503.03903 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -53,16 +58,16 @@ namespace PipeDream
 def equivUpperFinset (n : ℕ) :
     PipeDream n ≃ {S : Finset (Fin n × Fin n) // ∀ p ∈ S, p.1.val + p.2.val + 1 < n} where
   toFun D := ⟨D.crossings, D.mem_upper⟩
-  invFun S := ⟨S.1, S.2⟩
+  invFun S := ⟨S.val, S.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp, grind =] theorem equivUpperFinset_apply_val {n : ℕ} (D : PipeDream n) :
-    (equivUpperFinset n D).1 = D.crossings := rfl
+    (equivUpperFinset n D).val = D.crossings := rfl
 
 @[simp, grind =] theorem equivUpperFinset_symm_apply_crossings {n : ℕ}
     (S : {S : Finset (Fin n × Fin n) // ∀ p ∈ S, p.1.val + p.2.val + 1 < n}) :
-    ((equivUpperFinset n).symm S).crossings = S.1 := rfl
+    ((equivUpperFinset n).symm S).crossings = S.val := rfl
 
 /-- Finiteness of `PipeDream n`. -/
 instance instFintypePipeDream (n : ℕ) : Fintype (PipeDream n) :=
@@ -128,8 +133,9 @@ theorem rowWeight_eq_sum_single {n : ℕ} (D : PipeDream n) :
     D.rowWeight = ∑ p ∈ D.crossings, Finsupp.single p.1.val 1 := by
   ext i
   rw [rowWeight_apply, show (∑ p ∈ D.crossings, Finsupp.single p.1.val 1) i =
-    ∑ p ∈ D.crossings, Finsupp.single p.1.val 1 i from map_sum (Finsupp.applyAddHom i) _ _]
-  simp_rw [Finsupp.single_apply, Finset.sum_boole, Nat.cast_id]
+    ∑ p ∈ D.crossings, Finsupp.single p.1.val 1 i from
+      map_sum (FunLike.evalAddMonoidHom (ℕ →₀ ℕ) i) _ _]
+  simp_rw [Finsupp.single_apply, eq_comm (a := i), Finset.sum_boole, Nat.cast_id]
 
 /-- The monomial weight $\mathrm{wt}(D) = \prod_{(r,c) \in D} x_r \in R[x_0, x_1, \dots]$. -/
 noncomputable def weight {n : ℕ} (D : PipeDream n) (R : Type*) [CommSemiring R] :

@@ -50,6 +50,8 @@ Moerdijk, Bruguières–Virelizier, and Bruguières–Lack–Virelizier:
 * A. Bruguières and A. Virelizier, *Hopf monads*, Adv. Math. 215 (2007), 679–733.
 * A. Bruguières, S. Lack, and A. Virelizier, *Hopf monads on monoidal categories*,
   Adv. Math. 227 (2011), 745–800.
+* Masahito Hasegawa, Jean-Simon Pacaud Lemay, *Traced Monads and Hopf Monads*, arXiv:2208.06529
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

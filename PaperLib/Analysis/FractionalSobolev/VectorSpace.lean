@@ -2,17 +2,19 @@ module
 
 public import PaperLib.Analysis.FractionalSobolev.WeightedSpace
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
+public import TauCeti.Analysis.InnerProductSpace.GelfandTriple
+public import TauCeti.MeasureTheory.Function.Lp.PiLp
 
 import PaperLib.Analysis.FractionalSobolev.Truncation
-import PaperLib.Analysis.Variational.DirectMethod
 import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Lp
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
-import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.Analysis.Normed.Operator.Compact.Adjoint
+import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
 import TauCeti.MeasureTheory.Function.Lp.Subtype
 import TauCeti.MeasureTheory.Measure.Subtype
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Vector-Valued Fractional Sobolev Spaces, Gelfand Triples, and Global Rellich--Poincaré Theory
@@ -26,10 +28,9 @@ unconditional fractional Poincaré inequalities for **all** `0 < s` on bounded d
 
 ## Main declarations
 
-* `FractionalSobolev.lpEuclideanEquivLpPi`, `FractionalSobolev.restrictL2CLM`,
-  `FractionalSobolev.extendZeroL2CLM`, `FractionalSobolev.VecFracSobolev`,
-  `FractionalSobolev.VecFracSobolev.coordₗᵢ`, `FractionalSobolev.VecFracSobolev.toLp`,
-  `FractionalSobolev.VecFracSobolev.toLpCLM`, `FractionalSobolev.VecFracSobolev.fracDirichletForm`,
+* `FractionalSobolev.VecFracSobolev`, `FractionalSobolev.VecFracSobolev.coordₗᵢ`,
+  `FractionalSobolev.VecFracSobolev.toLp`, `FractionalSobolev.VecFracSobolev.toLpCLM`,
+  `FractionalSobolev.VecFracSobolev.fracDirichletForm`,
   `FractionalSobolev.VecFracSobolev.fracDirichletFormCLM`,
   `FractionalSobolev.VecFracSobolev.fracSeminormSq`,
   `FractionalSobolev.VecFracSobolev.fracSeminorm`, `FractionalSobolev.VecFracSobolev.inner_eq`,
@@ -41,15 +42,21 @@ unconditional fractional Poincaré inequalities for **all** `0 < s` on bounded d
   `FractionalSobolev.VecFracSobolev.zeroOutsideInclusionCLM`,
   `FractionalSobolev.VecFracSobolev.toL2DomainCLM`,
   `FractionalSobolev.VecFracSobolev.denseRange_toL2DomainCLM`,
-  `FractionalSobolev.VecFracSobolev.l2ToDualCLM`,
-  `FractionalSobolev.VecFracSobolev.injective_l2ToDualCLM`,
+  `FractionalSobolev.VecFracSobolev.norm_gelfandDual_toL2DomainCLM_le`,
+  `FractionalSobolev.VecFracSobolev.injective_gelfandDual_toL2DomainCLM`,
   `FractionalSobolev.VecFracSobolev.isCompactOperator_toL2DomainCLM`,
-  `FractionalSobolev.VecFracSobolev.isCompactOperator_l2ToDualCLM`,
+  `FractionalSobolev.VecFracSobolev.isCompactOperator_gelfandDual_toL2DomainCLM`,
   `FractionalSobolev.VecFracSobolev.exists_toLp_norm_sq_le_fracSeminormSq_on_zeroOutside`,
   `FractionalSobolev.VecFracSobolev.exists_norm_sq_le_fracSeminormSq_on_zeroOutside`,
   `FractionalSobolev.VecFracSobolev.exists_nonzero_mem_zeroOutsideSubmodule`,
   `FractionalSobolev.VecFracSobolev.exists_not_mem_zeroOutsideSubmodule_ball`,
   `FractionalSobolev.VecFracSobolev.not_exists_poincare_on_univ`.
+
+## References
+
+* Mauro Bonafini, Van Phu Cuong Le, Riccardo Molinarolo, *On fractional semilinear wave
+  equations in non-cylindrical domains*, arXiv:2601.18355 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -60,168 +67,14 @@ open PaperLib (RealFracSobolev)
 open PaperLib.RealFracSobolev
 open scoped Distributions ENNReal InnerProductSpace NNReal Real Topology
 
-section LpEuclidean
-variable {E : Type*} [MeasurableSpace E] {μ : Measure E} {m : ℕ}
-private abbrev euclProjCLM (i : Fin m) : EuclideanSpace ℝ (Fin m) →L[ℝ] ℝ :=
+private abbrev euclProjCLM {m : ℕ} (i : Fin m) : EuclideanSpace ℝ (Fin m) →L[ℝ] ℝ :=
   EuclideanSpace.proj (𝕜 := ℝ) i
 
-private abbrev euclSingleCLM (i : Fin m) : ℝ →L[ℝ] EuclideanSpace ℝ (Fin m) :=
-  ContinuousLinearMap.toSpanSingleton ℝ (EuclideanSpace.single i (1 : ℝ))
-
-private theorem lp_norm_sq_eq_integral {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    (f : Lp F 2 μ) : ‖f‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂μ := by
+private theorem lp_norm_sq_eq_integral {E F : Type*} [MeasurableSpace E] {μ : Measure E}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] (f : Lp F 2 μ) :
+    ‖f‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂μ := by
   rw [← real_inner_self_eq_norm_sq, L2.inner_def]
   exact integral_congr_ae (.of_forall fun x ↦ real_inner_self_eq_norm_sq (f x))
-
-private theorem lp_coeFn_finset_sum {F : Type*} [NormedAddCommGroup F] {ι : Type*}
-    (s : Finset ι) (g : ι → Lp F 2 μ) :
-    ((∑ i ∈ s, g i : Lp F 2 μ) : E → F) =ᵐ[μ] fun x ↦ ∑ i ∈ s, g i x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    rw [Finset.sum_empty]; filter_upwards [Lp.coeFn_zero F 2 μ] with x hx
-    simpa only [Finset.sum_empty, Pi.zero_apply] using hx
-  | insert a s ha ih =>
-    filter_upwards [Lp.coeFn_add (g a) (∑ i ∈ s, g i), ih] with x hadd hsum
-    rw [Finset.sum_insert ha, hadd, Pi.add_apply, hsum, Finset.sum_insert ha]
-
-private def lpEuclideanAssemble (g : PiLp 2 (fun _ : Fin m ↦ Lp ℝ 2 μ)) :
-    Lp (EuclideanSpace ℝ (Fin m)) 2 μ := ∑ i : Fin m, (euclSingleCLM i).compLpL 2 μ (g i)
-
-private theorem lpEuclideanAssemble_ae (g : PiLp 2 (fun _ : Fin m ↦ Lp ℝ 2 μ)) :
-    (lpEuclideanAssemble g : E → EuclideanSpace ℝ (Fin m)) =ᵐ[μ]
-      fun x ↦ WithLp.toLp 2 (fun i : Fin m ↦ g i x) := by
-  have hall : ∀ᵐ x ∂μ, ∀ i : Fin m,
-      ((euclSingleCLM i).compLpL 2 μ (g i) : E → EuclideanSpace ℝ (Fin m)) x =
-        g i x • EuclideanSpace.single i (1 : ℝ) :=
-    ae_all_iff.mpr fun i ↦ (euclSingleCLM i).coeFn_compLpL (g i)
-  filter_upwards [lp_coeFn_finset_sum Finset.univ (fun i : Fin m ↦
-    (euclSingleCLM i).compLpL 2 μ (g i)), hall] with x hsum hi
-  rw [lpEuclideanAssemble, hsum]; refine PiLp.ext fun j ↦ ?_
-  have hcoord : ∀ s : Finset (Fin m), (∑ i ∈ s, ((euclSingleCLM i).compLpL 2 μ (g i)) x) j =
-      ∑ i ∈ s, if i = j then g i x else 0 := fun s ↦ by
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.sum_insert ha, PiLp.add_apply, ih, hi a, PiLp.smul_apply,
-        PiLp.single_apply, smul_eq_mul, Finset.sum_insert ha]
-      if haj : a = j then subst haj; simp else simp [haj, Ne.symm haj]
-  rw [hcoord Finset.univ, Finset.sum_ite_eq' Finset.univ j]; simp
-
-variable (E μ m) in
-/-- Canonical linear isometric equivalence between vector-valued `Lp (EuclideanSpace ℝ (Fin m)) 2 μ`
-and `PiLp 2 (fun _ : Fin m ↦ Lp ℝ 2 μ)`. -/
-def lpEuclideanEquivLpPi :
-    Lp (EuclideanSpace ℝ (Fin m)) 2 μ ≃ₗᵢ[ℝ] PiLp 2 (fun _ : Fin m ↦ Lp ℝ 2 μ) where
-  toFun f := WithLp.toLp 2 (fun i : Fin m ↦ (euclProjCLM i).compLp f)
-  invFun := lpEuclideanAssemble
-  map_add' f₁ f₂ := PiLp.ext fun i ↦ map_add ((euclProjCLM i).compLpL 2 μ) f₁ f₂
-  map_smul' c f := PiLp.ext fun i ↦ map_smul ((euclProjCLM i).compLpL 2 μ) c f
-  left_inv f := Lp.ext <| by
-    filter_upwards [lpEuclideanAssemble_ae
-      (WithLp.toLp 2 (fun i : Fin m ↦ (euclProjCLM i).compLp f)),
-      ae_all_iff.mpr fun i : Fin m ↦ (euclProjCLM i).coeFn_compLp f] with x ha hx
-    exact ha.trans (PiLp.ext fun i ↦ hx i)
-  right_inv g := PiLp.ext fun i ↦ Lp.ext <| by
-    filter_upwards [(euclProjCLM i).coeFn_compLp (lpEuclideanAssemble g),
-      lpEuclideanAssemble_ae g] with x hp ha
-    rw [PiLp.toLp_apply, hp, ha, EuclideanSpace.coe_proj, PiLp.toLp_apply]
-  norm_map' f := by
-    have hsq : ‖WithLp.toLp 2 (fun i : Fin m ↦ (euclProjCLM i).compLp f)‖ ^ 2 = ‖f‖ ^ 2 := by
-      rw [PiLp.norm_sq_eq_of_L2, lp_norm_sq_eq_integral]
-      have hterm : ∀ i : Fin m, ‖(euclProjCLM i).compLp f‖ ^ 2 = ∫ x, (f x i) ^ 2 ∂μ := fun i ↦ by
-        rw [lp_norm_sq_eq_integral]; refine integral_congr_ae ?_
-        filter_upwards [(euclProjCLM i).coeFn_compLp f] with x hx
-        rw [hx, EuclideanSpace.coe_proj, Real.norm_eq_abs, sq_abs]
-      have hint : ∀ i : Fin m, Integrable (fun x ↦ (f x i) ^ 2) μ := fun i ↦ by
-        refine ((Lp.memLp ((euclProjCLM i).compLp f)).integrable_sq).congr ?_
-        filter_upwards [(euclProjCLM i).coeFn_compLp f] with x hx; rw [hx, EuclideanSpace.coe_proj]
-      simp_rw [hterm]; rw [← integral_finsetSum Finset.univ fun i _ ↦ hint i]
-      exact integral_congr_ae (.of_forall fun x ↦ (EuclideanSpace.real_norm_sq_eq (f x)).symm)
-    exact le_antisymm (le_of_sq_le_sq hsq.le (norm_nonneg f))
-      (le_of_sq_le_sq hsq.ge (norm_nonneg _))
-
-@[simp, grind =] theorem lpEuclideanEquivLpPi_apply
-    (f : Lp (EuclideanSpace ℝ (Fin m)) 2 μ) (i : Fin m) :
-    lpEuclideanEquivLpPi E μ m f i = (EuclideanSpace.proj (𝕜 := ℝ) i).compLp f := by rfl
-
-/-- Almost-everywhere coordinate evaluation `(f x) i =ᵐ[μ] (lpEuclideanEquivLpPi E μ m f i) x`. -/
-theorem lpEuclideanEquivLpPi_ae (f : Lp (EuclideanSpace ℝ (Fin m)) 2 μ) (i : Fin m) :
-    (fun x ↦ (f x) i) =ᵐ[μ] fun x ↦ (lpEuclideanEquivLpPi E μ m f i) x := by
-  exact ((euclProjCLM i).coeFn_compLp' f).symm
-
-/-- Almost-everywhere coordinate evaluation of `(lpEuclideanEquivLpPi E μ m).symm`. -/
-theorem lpEuclideanEquivLpPi_symm_ae (g : PiLp 2 (fun _ : Fin m ↦ Lp ℝ 2 μ)) (i : Fin m) :
-    (fun x ↦ ((lpEuclideanEquivLpPi E μ m).symm g x) i) =ᵐ[μ] fun x ↦ g i x := by
-  simpa only [LinearIsometryEquiv.apply_symm_apply] using
-    lpEuclideanEquivLpPi_ae ((lpEuclideanEquivLpPi E μ m).symm g) i
-end LpEuclidean
-
-section DomainL2Helpers
-variable {E : Type*} [MeasureSpace E] {m : ℕ}
-
-variable (E m) in
-/-- Contractive continuous linear restriction of `L²(Ω₂; ℝ^m)` to `L²(Ω₁; ℝ^m)` when `Ω₁ ⊆ Ω₂`. -/
-def restrictL2CLM {Ω₁ Ω₂ : Set E} (hsub : Ω₁ ⊆ Ω₂) :
-    Lp (EuclideanSpace ℝ (Fin m)) 2 (volume.restrict Ω₂) →L[ℝ]
-      Lp (EuclideanSpace ℝ (Fin m)) 2 (volume.restrict Ω₁) :=
-  (castLpₗᵢ (𝕜 := ℝ)
-    (Measure.restrict_restrict_of_subset hsub)).toLinearIsometry.toContinuousLinearMap.comp
-      (LpToLpRestrictCLM E (EuclideanSpace ℝ (Fin m)) ℝ (volume.restrict Ω₂) 2 Ω₁)
-
-/-- Almost-everywhere evaluation of `restrictL2CLM` on `volume.restrict Ω₁`. -/
-theorem restrictL2CLM_ae {Ω₁ Ω₂ : Set E} (hsub : Ω₁ ⊆ Ω₂)
-    (f : Lp (EuclideanSpace ℝ (Fin m)) 2 (volume.restrict Ω₂)) :
-    (restrictL2CLM E m hsub f : E → EuclideanSpace ℝ (Fin m)) =ᵐ[volume.restrict Ω₁] f := by
-  let g := LpToLpRestrictCLM E (EuclideanSpace ℝ (Fin m)) ℝ (volume.restrict Ω₂) 2 Ω₁ f
-  let S : Set E := {x | ¬ (g : E → EuclideanSpace ℝ (Fin m)) x = f x}
-  have hsub_eq := Measure.restrict_restrict_of_subset (μ := (volume : Measure E)) hsub
-  have h1 : (volume.restrict Ω₁) S = 0 := (congrFun (congrArg DFunLike.coe hsub_eq.symm) S).trans
-    (ae_iff.mp (LpToLpRestrictCLM_coeFn ℝ Ω₁ f))
-  refine ae_iff.mpr (Eq.trans ?_ h1)
-  congr 1; ext x; exact not_congr (Eq.congr_left (coeFn_castLpₗᵢ hsub_eq g x))
-
-/-- Norm contraction `‖restrictL2CLM E m hsub f‖ ≤ ‖f‖`. -/
-theorem norm_restrictL2CLM_le {Ω₁ Ω₂ : Set E} (hsub : Ω₁ ⊆ Ω₂)
-    (f : Lp (EuclideanSpace ℝ (Fin m)) 2 (volume.restrict Ω₂)) :
-    ‖restrictL2CLM E m hsub f‖ ≤ ‖f‖ := by
-  change ‖castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_restrict_of_subset hsub)
-    (LpToLpRestrictCLM E (EuclideanSpace ℝ (Fin m)) ℝ (volume.restrict Ω₂) 2 Ω₁ f)‖ ≤ ‖f‖
-  rw [LinearIsometryEquiv.norm_map]; exact norm_Lp_toLp_restrict_le Ω₁ f
-
-variable (E m) in
-/-- Isometric continuous linear extension by zero from `L²(Ω₁; ℝ^m)` to `L²(Ω₂; ℝ^m)` when
-`MeasurableSet Ω₁` and `Ω₁ ⊆ Ω₂`. -/
-def extendZeroL2CLM {Ω₁ Ω₂ : Set E} (hΩ₁ : MeasurableSet Ω₁) (hsub : Ω₁ ⊆ Ω₂) :
-    Lp (EuclideanSpace ℝ (Fin m)) 2 (volume.restrict Ω₁) →L[ℝ]
-      Lp (EuclideanSpace ℝ (Fin m)) 2 (volume.restrict Ω₂) :=
-  (extendByZeroLpₗᵢ ℝ (volume : Measure E) hΩ₁.nullMeasurableSet hsub).toContinuousLinearMap
-
-/-- Almost-everywhere indicator formula for `extendZeroL2CLM` on `volume.restrict Ω₂`. -/
-theorem extendZeroL2CLM_ae {Ω₁ Ω₂ : Set E} (hΩ₁ : MeasurableSet Ω₁) (hsub : Ω₁ ⊆ Ω₂)
-    (f : Lp (EuclideanSpace ℝ (Fin m)) 2 (volume.restrict Ω₁)) :
-    (extendZeroL2CLM E m hΩ₁ hsub f : E → EuclideanSpace ℝ (Fin m)) =ᵐ[volume.restrict Ω₂]
-      Ω₁.indicator f := coeFn_extendByZeroLpₗᵢ ℝ hΩ₁.nullMeasurableSet hsub f
-
-/-- `extendZeroL2CLM` preserves the `L²` norm identically. -/
-@[simp, grind =] theorem norm_extendZeroL2CLM {Ω₁ Ω₂ : Set E} (hΩ₁ : MeasurableSet Ω₁)
-    (hsub : Ω₁ ⊆ Ω₂) (f : Lp (EuclideanSpace ℝ (Fin m)) 2 (volume.restrict Ω₁)) :
-    ‖extendZeroL2CLM E m hΩ₁ hsub f‖ = ‖f‖ :=
-  (extendByZeroLpₗᵢ ℝ (volume : Measure E) hΩ₁.nullMeasurableSet hsub).norm_map f
-
-/-- `extendZeroL2CLM` preserves `L²` inner products identically. -/
-@[simp, grind =] theorem inner_extendZeroL2CLM {Ω₁ Ω₂ : Set E} (hΩ₁ : MeasurableSet Ω₁)
-    (hsub : Ω₁ ⊆ Ω₂) (f g : Lp (EuclideanSpace ℝ (Fin m)) 2 (volume.restrict Ω₁)) :
-    ⟪extendZeroL2CLM E m hΩ₁ hsub f, extendZeroL2CLM E m hΩ₁ hsub g⟫_ℝ = ⟪f, g⟫_ℝ :=
-  (extendByZeroLpₗᵢ ℝ (volume : Measure E) hΩ₁.nullMeasurableSet hsub).inner_map_map f g
-
-/-- Restricting a zero-extended `L²(Ω₁; ℝ^m)` element back to `Ω₁` recovers it. -/
-@[simp, grind =] theorem restrictL2CLM_extendZeroL2CLM {Ω₁ Ω₂ : Set E} (hΩ₁ : MeasurableSet Ω₁)
-    (hsub : Ω₁ ⊆ Ω₂) (f : Lp (EuclideanSpace ℝ (Fin m)) 2 (volume.restrict Ω₁)) :
-    restrictL2CLM E m hsub (extendZeroL2CLM E m hΩ₁ hsub f) = f :=
-  Lp.ext <| (restrictL2CLM_ae hsub _).trans
-    (coeFn_extendByZeroLpₗᵢ_restrict ℝ hΩ₁.nullMeasurableSet hsub f)
-end DomainL2Helpers
 
 /-- The vector-valued real fractional Sobolev Hilbert space `H^s(E; ℝ^m)` of order `s : ℝ` and
 target dimension `m : ℕ`, consisting of `ℓ²`-tuples of scalar `RealFracSobolev E s` components. -/
@@ -328,12 +181,12 @@ instance instCompleteSpace : CompleteSpace (VecFracSobolev E m s) := by
 
 /-- The underlying vector-valued `L²` function in `Lp (EuclideanSpace ℝ (Fin m)) 2 volume`. -/
 def toLp (u : VecFracSobolev E m s) : Lp (EuclideanSpace ℝ (Fin m)) 2 (volume : Measure E) :=
-  (lpEuclideanEquivLpPi E (volume : Measure E) m).symm
+  (Lp.piLpEquiv 2 ℝ (fun _ : Fin m ↦ ℝ) (volume : Measure E)).symm
     (WithLp.toLp 2 (fun i : Fin m ↦ (u.coord i).toLp))
 
 /-- Definitional formula for `VecFracSobolev.toLp`. -/
 theorem toLp_def (u : VecFracSobolev E m s) :
-    u.toLp = (lpEuclideanEquivLpPi E (volume : Measure E) m).symm
+    u.toLp = (Lp.piLpEquiv 2 ℝ (fun _ : Fin m ↦ ℝ) (volume : Measure E)).symm
       (WithLp.toLp 2 (fun i : Fin m ↦ (u.coord i).toLp)) := by rfl
 
 @[simp, grind =] theorem toLp_zero : (0 : VecFracSobolev E m s).toLp = 0 := by
@@ -359,12 +212,15 @@ theorem toLp_def (u : VecFracSobolev E m s) :
 theorem toLp_injective : Function.Injective (toLp (E := E) (m := m) (s := s)) := fun _ _ h ↦
   VecFracSobolev.ext <| PiLp.ext fun i ↦ RealFracSobolev.toLp_injective <| by
     simpa only [toLp_def, LinearIsometryEquiv.apply_symm_apply, PiLp.toLp_apply] using
-      congrArg (fun f ↦ lpEuclideanEquivLpPi E (volume : Measure E) m f i) h
+      congrArg (fun f ↦ Lp.piLpEquiv 2 ℝ (fun _ : Fin m ↦ ℝ) (volume : Measure E) f i) h
 
 /-- Almost-everywhere coordinate evaluation `(u.toLp x) i =ᵐ[volume] (u.coord i).toLp x`. -/
 theorem toLp_coord_ae (u : VecFracSobolev E m s) (i : Fin m) :
     (fun x : E ↦ (u.toLp x) i) =ᵐ[volume] fun x : E ↦ (u.coord i).toLp x := by
-  rw [toLp_def]; exact lpEuclideanEquivLpPi_symm_ae _ i
+  rw [toLp_def]
+  filter_upwards [Lp.coeFn_piLpEquiv_symm (p := 2) (𝕜 := ℝ) (E := fun _ : Fin m ↦ ℝ)
+    (μ := (volume : Measure E)) (WithLp.toLp 2 (fun j : Fin m ↦ (u.coord j).toLp))] with x hx
+  simp [hx]
 
 /-- Squared `L²` norm identity `‖u.toLp‖ ^ 2 = ∑ i : Fin m, ‖(u.coord i).toLp‖ ^ 2`. -/
 theorem norm_toLp_sq (u : VecFracSobolev E m s) :
@@ -654,7 +510,7 @@ def zeroOutsideInclusionCLM {m : ℕ} {s : ℝ} {Ω₁ Ω₂ : Set E} (hsub : Ω
 
 @[simp, grind =] theorem zeroOutsideInclusionCLM_apply_coe {m : ℕ} {s : ℝ} {Ω₁ Ω₂ : Set E}
     (hsub : Ω₁ ⊆ Ω₂) (u : zeroOutsideSubmodule E m s Ω₁) :
-    (zeroOutsideInclusionCLM hsub u : VecFracSobolev E m s) = u.1 := by rfl
+    (zeroOutsideInclusionCLM hsub u : VecFracSobolev E m s) = u.val := by rfl
 
 /-- `zeroOutsideInclusionCLM` is a linear isometry: `‖zeroOutsideInclusionCLM hsub u‖ = ‖u‖`. -/
 @[grind =] theorem norm_zeroOutsideInclusionCLM_apply {m : ℕ} {s : ℝ} {Ω : Set E} {Ω₂ : Set E}
@@ -677,25 +533,25 @@ def toL2DomainCLM (m : ℕ) (s : ℝ) (Ω : Set E) :
 
 /-- Almost-everywhere evaluation of `toL2DomainCLM E m s Ω u` on `volume.restrict Ω`. -/
 theorem toL2DomainCLM_ae {m : ℕ} {s : ℝ} {Ω : Set E} (u : zeroOutsideSubmodule E m s Ω) :
-    (toL2DomainCLM E m s Ω u : E → EuclideanSpace ℝ (Fin m)) =ᵐ[volume.restrict Ω] u.1.toLp :=
-  LpToLpRestrictCLM_coeFn ℝ Ω u.1.toLp
+    (toL2DomainCLM E m s Ω u : E → EuclideanSpace ℝ (Fin m)) =ᵐ[volume.restrict Ω] u.val.toLp :=
+  LpToLpRestrictCLM_coeFn ℝ Ω u.val.toLp
 
 private theorem toL2DomainCLM_coord_ae {m : ℕ} {s : ℝ} {Ω : Set E}
     (u : zeroOutsideSubmodule E m s Ω) (i : Fin m) :
     (fun x : E ↦ (toL2DomainCLM E m s Ω u x) i) =ᵐ[volume.restrict Ω]
-      fun x : E ↦ (u.1.coord i).toLp x := by
-  filter_upwards [toL2DomainCLM_ae u, ae_restrict_of_ae (toLp_coord_ae u.1 i)] with _ h1 h2
+      fun x : E ↦ (u.val.coord i).toLp x := by
+  filter_upwards [toL2DomainCLM_ae u, ae_restrict_of_ae (toLp_coord_ae u.val i)] with _ h1 h2
   exact (congrArg (fun v : EuclideanSpace ℝ (Fin m) ↦ v i) h1).trans h2
 
 /-- `L²` norm bound `‖toL2DomainCLM E m s Ω u‖ ≤ ‖u.1.toLp‖`. -/
 theorem norm_toL2DomainCLM_le {m : ℕ} {s : ℝ} {Ω : Set E} (u : zeroOutsideSubmodule E m s Ω) :
-    ‖toL2DomainCLM E m s Ω u‖ ≤ ‖u.1.toLp‖ := norm_Lp_toLp_restrict_le Ω u.1.toLp
+    ‖toL2DomainCLM E m s Ω u‖ ≤ ‖u.val.toLp‖ := norm_Lp_toLp_restrict_le Ω u.val.toLp
 
 /-- When `MeasurableSet Ω`, `‖toL2DomainCLM E m s Ω u‖ = ‖u.1.toLp‖`. -/
 theorem norm_toL2DomainCLM_eq {m : ℕ} {s : ℝ} {Ω : Set E} (hΩ : MeasurableSet Ω)
-    (u : zeroOutsideSubmodule E m s Ω) : ‖toL2DomainCLM E m s Ω u‖ = ‖u.1.toLp‖ := by
-  have hind : Ω.indicator (u.1.toLp : E → EuclideanSpace ℝ (Fin m)) =ᵐ[volume] u.1.toLp := by
-    filter_upwards [mem_zeroOutsideSubmodule_iff.mp u.2] with x hx
+    (u : zeroOutsideSubmodule E m s Ω) : ‖toL2DomainCLM E m s Ω u‖ = ‖u.val.toLp‖ := by
+  have hind : Ω.indicator (u.val.toLp : E → EuclideanSpace ℝ (Fin m)) =ᵐ[volume] u.val.toLp := by
+    filter_upwards [mem_zeroOutsideSubmodule_iff.mp u.property] with x hx
     by_cases hxΩ : x ∈ Ω
     · exact indicator_of_mem hxΩ _
     · rw [indicator_of_notMem hxΩ, hx hxΩ]
@@ -706,7 +562,7 @@ theorem norm_toL2DomainCLM_eq {m : ℕ} {s : ℝ} {Ω : Set E} (hΩ : Measurable
 theorem injective_toL2DomainCLM {m : ℕ} {s : ℝ} {Ω : Set E} (hΩ : MeasurableSet Ω) :
     Function.Injective (toL2DomainCLM E m s Ω) := by
   rw [injective_iff_map_eq_zero]; intro u hu
-  have hnorm : ‖u.1.toLp‖ = 0 := by rw [← norm_toL2DomainCLM_eq hΩ u, hu, norm_zero]
+  have hnorm : ‖u.val.toLp‖ = 0 := by rw [← norm_toL2DomainCLM_eq hΩ u, hu, norm_zero]
   exact Subtype.ext (toLp_injective ((norm_eq_zero.mp hnorm).trans toLp_zero.symm))
 
 /-- On any open set `Ω ⊆ E`, `toL2DomainCLM E m s Ω` has dense range in `L²(Ω; ℝ^m)`. -/
@@ -736,75 +592,42 @@ theorem denseRange_toL2DomainCLM {m : ℕ} {s : ℝ} {Ω : Set E} (hΩ : IsOpen 
     ae_restrict_of_ae (ofCompactSupport_toLp_ae (s := s) φ.contDiff φ.hasCompactSupport),
     hsub_ae] with _ h1 h2 h3; exact (h1.trans h2).trans h3.symm
 
-variable (E) in
-/-- The dual Gelfand embedding `L²(Ω; ℝ^m) →L[ℝ] StrongDual ℝ (zeroOutsideSubmodule E m s Ω)`
-sending `f` to `u ↦ ⟪f, toL2DomainCLM E m s Ω u⟫_ℝ`. -/
-def l2ToDualCLM (m : ℕ) (s : ℝ) (Ω : Set E) :
-    Lp (EuclideanSpace ℝ (Fin m)) 2 (volume.restrict Ω) →L[ℝ]
-      StrongDual ℝ (zeroOutsideSubmodule E m s Ω) :=
-  (ContinuousLinearMap.precomp ℝ (toL2DomainCLM E m s Ω)).comp (innerSL ℝ)
-
-@[simp, grind =] theorem l2ToDualCLM_apply {m : ℕ} {s : ℝ} {Ω : Set E}
-    (f : Lp (EuclideanSpace ℝ (Fin m)) 2 (volume.restrict Ω)) (u : zeroOutsideSubmodule E m s Ω) :
-    (l2ToDualCLM E m s Ω f) u = ⟪f, toL2DomainCLM E m s Ω u⟫_ℝ := by rfl
-
-/-- Contractive dual-norm bound `‖l2ToDualCLM E m s Ω f‖ ≤ ‖f‖`. -/
-theorem norm_l2ToDualCLM_le {m : ℕ} {s : ℝ} {Ω : Set E}
-    (f : Lp (EuclideanSpace ℝ (Fin m)) 2 (volume.restrict Ω)) : ‖l2ToDualCLM E m s Ω f‖ ≤ ‖f‖ :=
+/-- Contractive dual-norm bound `‖(toL2DomainCLM E m s Ω).gelfandDual f‖ ≤ ‖f‖`. -/
+theorem norm_gelfandDual_toL2DomainCLM_le {m : ℕ} {s : ℝ} {Ω : Set E}
+    (f : Lp (EuclideanSpace ℝ (Fin m)) 2 (volume.restrict Ω)) :
+    ‖(toL2DomainCLM E m s Ω).gelfandDual f‖ ≤ ‖f‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg f) fun u ↦ by
-    rw [Real.norm_eq_abs, l2ToDualCLM_apply]; exact (abs_real_inner_le_norm f _).trans
-      (mul_le_mul_of_nonneg_left ((norm_toL2DomainCLM_le u).trans (norm_toLp_le u.1))
+    rw [Real.norm_eq_abs, ContinuousLinearMap.gelfandDual_apply]
+    exact (abs_real_inner_le_norm f _).trans
+      (mul_le_mul_of_nonneg_left ((norm_toL2DomainCLM_le u).trans (norm_toLp_le u.val))
         (norm_nonneg f))
 
-/-- On any open set `Ω ⊆ E`, `l2ToDualCLM E m s Ω` is injective. -/
-theorem injective_l2ToDualCLM {m : ℕ} {s : ℝ} {Ω : Set E} (hΩ : IsOpen Ω) :
-    Function.Injective (l2ToDualCLM E m s Ω) := by
-  rw [injective_iff_map_eq_zero]; intro f hf
-  have hzero := (denseRange_toL2DomainCLM (E := E) (m := m) (s := s) hΩ).equalizer
-    (innerSL ℝ f).continuous continuous_const (funext fun u ↦ DFunLike.congr_fun hf u)
-  exact inner_self_eq_zero.mp (congrFun hzero f)
+/-- On any open set `Ω ⊆ E`, `(toL2DomainCLM E m s Ω).gelfandDual` is injective. -/
+theorem injective_gelfandDual_toL2DomainCLM {m : ℕ} {s : ℝ} {Ω : Set E} (hΩ : IsOpen Ω) :
+    Function.Injective (toL2DomainCLM E m s Ω).gelfandDual :=
+  (toL2DomainCLM E m s Ω).gelfandDual_injective (denseRange_toL2DomainCLM hΩ)
 end ZeroOutsideAndGelfand
 
 section RellichAndPoincare
-private theorem exists_weak_subseq_closedBall {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] [CompleteSpace H] {r : ℝ} {u : ℕ → H}
-    (hu : ∀ n, u n ∈ closedBall (0 : H) r) : ∃ (u₀ : H) (φ : ℕ → ℕ), StrictMono φ ∧
-      Tendsto (fun n ↦ toWeakSpace ℝ H (u (φ n))) atTop (𝓝 (toWeakSpace ℝ H u₀)) := by
-  obtain ⟨_, ⟨u₀, _, rfl⟩, φ, hφ, hlim⟩ := isSeqCompact_toWeakSpace_of_isCompact
-    (isCompact_toWeakSpace_closedBall surjective_inclusionInDoubleDual_of_innerProductSpace 0 r)
-    (x := fun n ↦ toWeakSpace ℝ H (u n)) (fun n ↦ ⟨u n, hu n, rfl⟩); exact ⟨u₀, φ, hφ, hlim⟩
-
 private theorem isCompactOperator_of_weak_to_strong {H F : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [NormedAddCommGroup F]
     [NormedSpace ℝ F] {J : H →L[ℝ] F} (hJ : ∀ {u : ℕ → H} {u₀ : H},
       Tendsto (fun n ↦ toWeakSpace ℝ H (u n)) atTop (𝓝 (toWeakSpace ℝ H u₀)) →
       Tendsto (fun n ↦ J (u n)) atTop (𝓝 (J u₀))) : IsCompactOperator J := by
-  refine (isCompactOperator_iff_isCompact_closure_image_closedBall J.toLinearMap zero_lt_one).mpr ?_
-  have hw_closed : IsClosed (toWeakSpace ℝ H '' closedBall (0 : H) 1) := by
-    have hc := (convex_closedBall (0 : H) 1).toWeakSpace_closure ℝ
-    rw [isClosed_closedBall.closure_eq] at hc; rw [hc]; exact isClosed_closure
-  have hclosed : IsClosed ((J : _ → _) '' closedBall 0 1) := IsSeqClosed.isClosed fun y y₀ hy hl ↦
-    by
-      choose u hu_ball huy using hy
-      obtain ⟨u₀, φ, hφ, hu_weak⟩ := exists_weak_subseq_closedBall hu_ball
-      have heq := tendsto_nhds_unique (hJ hu_weak)
-        ((hl.comp hφ.tendsto_atTop).congr fun k ↦ (huy (φ k)).symm)
-      obtain ⟨_, hw_mem, hw_eq⟩ := hw_closed.mem_of_tendsto hu_weak
-        (.of_forall fun k ↦ mem_image_of_mem _ (hu_ball (φ k)))
-      exact ⟨u₀, ((toWeakSpace ℝ _).injective hw_eq) ▸ hw_mem, heq⟩
-  change IsCompact (closure ((J : _ → _) '' closedBall 0 1))
-  rw [hclosed.closure_eq]; refine IsSeqCompact.isCompact fun y hy ↦ ?_
-  have hy' := hy; choose u hu_ball huy using hy'
-  obtain ⟨u₀, φ, hφ, hu_weak⟩ := exists_weak_subseq_closedBall hu_ball
-  have hJu : Tendsto (fun k ↦ y (φ k)) atTop (𝓝 (J u₀)) := (hJ hu_weak).congr fun k ↦ huy (φ k)
-  exact ⟨J u₀, hclosed.mem_of_tendsto hJu (.of_forall fun k ↦ hy (φ k)), φ, hφ, hJu⟩
+  have hDP : J.IsDunfordPettis :=
+    ContinuousLinearMap.isDunfordPettis_iff_seqContinuous.mpr fun _ _ hw ↦ hJ hw
+  have hc : IsCompact (J '' closedBall (0 : H) 1) :=
+    (ContinuousLinearMap.isDunfordPettis_iff_forall_isCompact_image.mp hDP) (closedBall 0 1)
+      (isCompact_toWeakSpace_closedBall surjective_inclusionInDoubleDual_of_innerProductSpace 0 1)
+  exact (isCompactOperator_iff_isCompact_closure_image_closedBall J.toLinearMap zero_lt_one).mpr
+    (by simpa [hc.isClosed.closure_eq] using hc)
 
 private theorem tendsto_coord_weak_of_zeroOutside {m : ℕ} {s : ℝ} {Ω : Set E}
     {u : ℕ → zeroOutsideSubmodule E m s Ω} {u₀ : zeroOutsideSubmodule E m s Ω}
     (hw : Tendsto (fun n ↦ toWeakSpace ℝ (zeroOutsideSubmodule E m s Ω) (u n)) atTop
       (𝓝 (toWeakSpace ℝ (zeroOutsideSubmodule E m s Ω) u₀))) (i : Fin m) :
-    Tendsto (fun n ↦ toWeakSpace ℝ (RealFracSobolev E s) ((u n).1.coord i)) atTop
-      (𝓝 (toWeakSpace ℝ (RealFracSobolev E s) (u₀.1.coord i))) := by
+    Tendsto (fun n ↦ toWeakSpace ℝ (RealFracSobolev E s) ((u n).val.coord i)) atTop
+      (𝓝 (toWeakSpace ℝ (RealFracSobolev E s) (u₀.val.coord i))) := by
   let πi := (PiLp.proj 2 (fun _ : Fin m ↦ RealFracSobolev E s) i).comp
     ((coordₗᵢ (E := E) (m := m) (s := s)).toLinearIsometry.toContinuousLinearMap.comp
       (zeroOutsideSubmodule E m s Ω).subtypeL)
@@ -819,30 +642,33 @@ private theorem tendsto_toL2DomainCLM_of_weak {m : ℕ} {s : ℝ} (hs : 0 < s)
     Tendsto (fun n ↦ toL2DomainCLM E m s Ω (u n)) atTop (𝓝 (toL2DomainCLM E m s Ω u₀)) := by
   obtain ⟨R, hR⟩ := hΩ.subset_ball (0 : E)
   have hsum_lim : Tendsto (fun n ↦ ∑ i : Fin m, ∫ x in ball (0 : E) R,
-      (((u n).1.coord i).toLp x - (u₀.1.coord i).toLp x) ^ 2) atTop (𝓝 0) := by
+      (((u n).val.coord i).toLp x - (u₀.val.coord i).toLp x) ^ 2) atTop (𝓝 0) := by
     simpa only [Finset.sum_const_zero] using tendsto_finsetSum Finset.univ fun i _ ↦
       RealFracSobolev.tendsto_setIntegral_sq_sub_zero_of_weak hs R
         (tendsto_coord_weak_of_zeroOutside hw i)
   have hsq_le : ∀ n : ℕ, ‖toL2DomainCLM E m s Ω (u n - u₀)‖ ^ 2 ≤
       ∑ i : Fin m, ∫ x in ball (0 : E) R,
-        (((u n).1.coord i).toLp x - (u₀.1.coord i).toLp x) ^ 2 := fun n ↦ by
+        (((u n).val.coord i).toLp x - (u₀.val.coord i).toLp x) ^ 2 := fun n ↦ by
     set w := u n - u₀
-    rw [← (lpEuclideanEquivLpPi E (volume.restrict Ω) m).norm_map (toL2DomainCLM E m s Ω w),
-      PiLp.norm_sq_eq_of_L2]; refine Finset.sum_le_sum fun i _ ↦ ?_
+    rw [← (Lp.piLpEquiv 2 ℝ (fun _ : Fin m ↦ ℝ) (volume.restrict Ω)).norm_map
+        (toL2DomainCLM E m s Ω w), PiLp.norm_sq_eq_of_L2]
+    refine Finset.sum_le_sum fun i _ ↦ ?_
     rw [lp_norm_sq_eq_integral, integral_congr_ae (show (fun x : E ↦
-        ‖lpEuclideanEquivLpPi E (volume.restrict Ω) m (toL2DomainCLM E m s Ω w) i x‖ ^ 2) =ᵐ[
-          volume.restrict Ω] fun x : E ↦ (((u n).1.coord i).toLp x - (u₀.1.coord i).toLp x) ^ 2 by
-      filter_upwards [(lpEuclideanEquivLpPi_ae (toL2DomainCLM E m s Ω w) i).symm,
+        ‖Lp.piLpEquiv 2 ℝ (fun _ : Fin m ↦ ℝ) (volume.restrict Ω)
+          (toL2DomainCLM E m s Ω w) i x‖ ^ 2) =ᵐ[volume.restrict Ω]
+        fun x : E ↦ (((u n).val.coord i).toLp x - (u₀.val.coord i).toLp x) ^ 2 by
+      filter_upwards [Lp.coeFn_piLpEquiv_apply (p := 2) (𝕜 := ℝ) (E := fun _ : Fin m ↦ ℝ)
+          (μ := volume.restrict Ω) (toL2DomainCLM E m s Ω w) i,
         toL2DomainCLM_coord_ae w i,
-        ae_restrict_of_ae (Lp.coeFn_sub ((u n).1.coord i).toLp (u₀.1.coord i).toLp)]
+        ae_restrict_of_ae (Lp.coeFn_sub ((u n).val.coord i).toLp (u₀.val.coord i).toLp)]
         with x h1 h2 h3
-      have hw_sub : (w.1.coord i).toLp = ((u n).1.coord i).toLp - (u₀.1.coord i).toLp := by
-        change (((u n).1 - u₀.1).coord i).toLp = _
+      have hw_sub : (w.val.coord i).toLp = ((u n).val.coord i).toLp - (u₀.val.coord i).toLp := by
+        change (((u n).val - u₀.val).coord i).toLp = _
         rw [coord_sub, PiLp.sub_apply, RealFracSobolev.toLp_sub]
       rw [h1, h2, hw_sub, h3, Pi.sub_apply, Real.norm_eq_abs, sq_abs])]
-    have hint : Integrable (fun x : E ↦ (((u n).1.coord i).toLp x - (u₀.1.coord i).toLp x) ^ 2)
+    have hint : Integrable (fun x : E ↦ (((u n).val.coord i).toLp x - (u₀.val.coord i).toLp x) ^ 2)
         volume := by simpa only [Pi.sub_apply] using
-      (((Lp.memLp ((u n).1.coord i).toLp).sub (Lp.memLp (u₀.1.coord i).toLp)).integrable_sq)
+      (((Lp.memLp ((u n).val.coord i).toLp).sub (Lp.memLp (u₀.val.coord i).toLp)).integrable_sq)
     exact setIntegral_mono_set hint.integrableOn (.of_forall fun _ ↦ sq_nonneg _)
       (.of_forall fun _ hx ↦ hR hx)
   rw [tendsto_iff_norm_sub_tendsto_zero]
@@ -856,10 +682,15 @@ theorem isCompactOperator_toL2DomainCLM {m : ℕ} {s : ℝ} (hs : 0 < s) {Ω : S
     (hΩ : Bornology.IsBounded Ω) : IsCompactOperator (toL2DomainCLM E m s Ω) :=
   isCompactOperator_of_weak_to_strong fun hw ↦ tendsto_toL2DomainCLM_of_weak hs hΩ hw
 
-/-- **Global Rellich compactness of `l2ToDualCLM`** for **all** `0 < s` and bounded `Ω ⊆ E`. -/
-theorem isCompactOperator_l2ToDualCLM {m : ℕ} {s : ℝ} (hs : 0 < s) {Ω : Set E}
-    (hΩ : Bornology.IsBounded Ω) : IsCompactOperator (l2ToDualCLM E m s Ω) :=
-  (isCompactOperator_toL2DomainCLM (E := E) (m := m) hs hΩ).precomp.comp_clm (innerSL ℝ)
+/-- **Global Rellich compactness of `(toL2DomainCLM E m s Ω).gelfandDual`** for **all** `0 < s`
+and bounded `Ω ⊆ E`. -/
+theorem isCompactOperator_gelfandDual_toL2DomainCLM {m : ℕ} {s : ℝ} (hs : 0 < s) {Ω : Set E}
+    (hΩ : Bornology.IsBounded Ω) : IsCompactOperator (toL2DomainCLM E m s Ω).gelfandDual := by
+  have heq : (toL2DomainCLM E m s Ω).gelfandDual =
+      (ContinuousLinearMap.precomp ℝ (toL2DomainCLM E m s Ω)).comp (innerSL ℝ) := by
+    ext f u; rw [ContinuousLinearMap.gelfandDual_apply]; rfl
+  rw [heq]
+  exact (isCompactOperator_toL2DomainCLM (E := E) (m := m) hs hΩ).precomp.comp_clm (innerSL ℝ)
 
 /-- **Unconditional vector-valued `L²` fractional Poincaré inequality on bounded sets** for **all**
 `0 < s` (including `s ≥ 1` and `2 * s ≥ dim E`), bounded `Ω ⊆ E`, and `m : ℕ`. -/
@@ -868,68 +699,71 @@ theorem exists_toLp_norm_sq_le_fracSeminormSq_on_zeroOutside [Nontrivial E] {s :
     ∃ C > 0, ∀ u ∈ zeroOutsideSubmodule E m s Ω, ‖u.toLp‖ ^ 2 ≤ C * u.fracSeminormSq := by
   obtain ⟨R, hR⟩ := hΩ_bdd.subset_ball (0 : E); set B : Set E := ball (0 : E) R
   suffices hB : ∃ C > 0, ∀ v : zeroOutsideSubmodule E m s B,
-      ‖v.1.toLp‖ ^ 2 ≤ C * v.1.fracSeminormSq by
+      ‖v.val.toLp‖ ^ 2 ≤ C * v.val.fracSeminormSq by
     obtain ⟨C, hC_pos, hC⟩ := hB
     exact ⟨C, hC_pos, fun u hu ↦ hC ⟨u, zeroOutsideSubmodule_mono hR hu⟩⟩
   by_contra hnot
   have hseq : ∀ n : ℕ, ∃ v : zeroOutsideSubmodule E m s B,
-      ((n : ℝ) + 1) * v.1.fracSeminormSq < ‖v.1.toLp‖ ^ 2 := fun n ↦ by
+      ((n : ℝ) + 1) * v.val.fracSeminormSq < ‖v.val.toLp‖ ^ 2 := fun n ↦ by
     by_contra hn; push Not at hn; exact hnot ⟨(n : ℝ) + 1, by positivity, hn⟩
   choose v hv using hseq
-  have hv_pos : ∀ n : ℕ, 0 < ‖(v n).1.toLp‖ := fun n ↦ by
+  have hv_pos : ∀ n : ℕ, 0 < ‖(v n).val.toLp‖ := fun n ↦ by
     have hsq := lt_of_le_of_lt (mul_nonneg (by positivity) (fracSeminormSq_nonneg _)) (hv n)
-    nlinarith [norm_nonneg (v n).1.toLp]
-  let w : ℕ → zeroOutsideSubmodule E m s B := fun n ↦ (‖(v n).1.toLp‖⁻¹ : ℝ) • v n
-  have hw_L2 : ∀ n : ℕ, ‖(w n).1.toLp‖ = 1 := fun n ↦ by
-    have hcoe : (w n).1 = ‖(v n).1.toLp‖⁻¹ • (v n).1 := rfl
+    nlinarith [norm_nonneg (v n).val.toLp]
+  let w : ℕ → zeroOutsideSubmodule E m s B := fun n ↦ (‖(v n).val.toLp‖⁻¹ : ℝ) • v n
+  have hw_L2 : ∀ n : ℕ, ‖(w n).val.toLp‖ = 1 := fun n ↦ by
+    have hcoe : (w n).val = ‖(v n).val.toLp‖⁻¹ • (v n).val := rfl
     rw [hcoe, toLp_smul, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (norm_nonneg _)),
       inv_mul_cancel₀ (hv_pos n).ne']
-  have hw_sem_lt : ∀ n : ℕ, (w n).1.fracSeminormSq < ((n : ℝ) + 1)⁻¹ := fun n ↦ by
-    have hcoe : (w n).1 = ‖(v n).1.toLp‖⁻¹ • (v n).1 := rfl
+  have hw_sem_lt : ∀ n : ℕ, (w n).val.fracSeminormSq < ((n : ℝ) + 1)⁻¹ := fun n ↦ by
+    have hcoe : (w n).val = ‖(v n).val.toLp‖⁻¹ • (v n).val := rfl
     rw [hcoe, fracSeminormSq_smul, inv_pow, inv_mul_lt_iff₀ (sq_pos_of_pos (hv_pos n))]
     exact (lt_mul_inv_iff₀ (by positivity : (0 : ℝ) < (n : ℝ) + 1)).mpr (by linarith [hv n])
   have hw_ball : ∀ n : ℕ, w n ∈ closedBall (0 : zeroOutsideSubmodule E m s B) 2 := fun n ↦ by
     rw [mem_closedBall_zero_iff]
-    have h1 : (w n).1.fracSeminormSq < 1 :=
+    have h1 : (w n).val.fracSeminormSq < 1 :=
       (hw_sem_lt n).trans_le (inv_le_one_of_one_le₀ (by linarith [Nat.cast_nonneg' (α := ℝ) n]))
-    exact le_of_sq_le_sq (by change ‖(w n).1‖ ^ 2 ≤ 2 ^ 2; rw [norm_sq_eq, hw_L2 n]; linarith)
+    exact le_of_sq_le_sq (by change ‖(w n).val‖ ^ 2 ≤ 2 ^ 2; rw [norm_sq_eq, hw_L2 n]; linarith)
       zero_le_two
-  obtain ⟨w₀, φ, hφ, hw_weak⟩ := exists_weak_subseq_closedBall hw_ball
+  obtain ⟨w₀, φ, hφ, hw_weak⟩ := tendsto_subseq_toWeakSpace_of_isBounded
+    (surjective_inclusionInDoubleDual_of_innerProductSpace (𝕜 := ℝ))
+    (isBounded_closedBall.subset (range_subset_iff.mpr hw_ball))
   have hnorm_lim : Tendsto (fun k ↦ ‖toL2DomainCLM E m s B (w (φ k))‖) atTop
       (𝓝 ‖toL2DomainCLM E m s B w₀‖) :=
     (continuous_norm.tendsto _).comp (tendsto_toL2DomainCLM_of_weak hs isBounded_ball hw_weak)
-  have hw₀_L2 : ‖w₀.1.toLp‖ = 1 := by
+  have hw₀_L2 : ‖w₀.val.toLp‖ = 1 := by
     rw [← norm_toL2DomainCLM_eq isOpen_ball.measurableSet w₀]
     exact tendsto_nhds_unique hnorm_lim (tendsto_const_nhds.congr fun k ↦
       ((norm_toL2DomainCLM_eq isOpen_ball.measurableSet (w (φ k))).trans (hw_L2 (φ k))).symm)
-  have hsem_zero_seq : Tendsto (fun k ↦ (w (φ k)).1.fracSeminormSq) atTop (𝓝 0) :=
+  have hsem_zero_seq : Tendsto (fun k ↦ (w (φ k)).val.fracSeminormSq) atTop (𝓝 0) :=
     squeeze_zero (fun _ ↦ fracSeminormSq_nonneg _) (fun k ↦ (hw_sem_lt (φ k)).le)
       ((tendsto_inv_atTop_zero.comp
         (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)).comp hφ.tendsto_atTop)
-  have hw₀_sem0 : w₀.1.fracSeminormSq = 0 := by
+  have hw₀_sem0 : w₀.val.fracSeminormSq = 0 := by
     rw [fracSeminormSq_def]; refine Finset.sum_eq_zero fun i _ ↦ ?_
-    have hdir_lim : Tendsto (fun k ↦ ((w (φ k)).1.coord i).fracDirichletForm (w₀.1.coord i)) atTop
-        (𝓝 ((w₀.1.coord i).fracSeminormSq)) := by
+    have hdir_lim : Tendsto (fun k ↦ ((w (φ k)).val.coord i).fracDirichletForm
+        (w₀.val.coord i)) atTop
+        (𝓝 ((w₀.val.coord i).fracSeminormSq)) := by
       rw [RealFracSobolev.fracSeminormSq_def]
       exact RealFracSobolev.tendsto_fracDirichletForm_of_weak
-        (tendsto_coord_weak_of_zeroOutside hw_weak i) (w₀.1.coord i)
-    have hcoord_zero : Tendsto (fun k ↦ Real.sqrt (((w (φ k)).1.coord i).fracSeminormSq))
+        (tendsto_coord_weak_of_zeroOutside hw_weak i) (w₀.val.coord i)
+    have hcoord_zero : Tendsto (fun k ↦ Real.sqrt (((w (φ k)).val.coord i).fracSeminormSq))
         atTop (𝓝 0) := by
       have hsq0 := squeeze_zero (fun _ ↦ RealFracSobolev.fracSeminormSq_nonneg _) (fun _ ↦ by
         rw [fracSeminormSq_def]; exact Finset.single_le_sum
           (fun _ _ ↦ RealFracSobolev.fracSeminormSq_nonneg _) (Finset.mem_univ i)) hsem_zero_seq
       simpa only [Function.comp_def, Real.sqrt_zero] using
         (Real.continuous_sqrt.tendsto 0).comp hsq0
-    have hbd : ∀ k : ℕ, ‖((w (φ k)).1.coord i).fracDirichletForm (w₀.1.coord i)‖ ≤
-        Real.sqrt ((w (φ k)).1.coord i).fracSeminormSq *
-          Real.sqrt (w₀.1.coord i).fracSeminormSq := fun _ ↦ by
+    have hbd : ∀ k : ℕ, ‖((w (φ k)).val.coord i).fracDirichletForm (w₀.val.coord i)‖ ≤
+        Real.sqrt ((w (φ k)).val.coord i).fracSeminormSq *
+          Real.sqrt (w₀.val.coord i).fracSeminormSq := fun _ ↦ by
       rw [Real.norm_eq_abs]; exact RealFracSobolev.abs_fracDirichletForm_le _ _
-    have hmul0 : Tendsto (fun k ↦ Real.sqrt ((w (φ k)).1.coord i).fracSeminormSq *
-        Real.sqrt (w₀.1.coord i).fracSeminormSq) atTop (𝓝 0) := by
-      simpa only [zero_mul] using hcoord_zero.mul_const (Real.sqrt (w₀.1.coord i).fracSeminormSq)
+    have hmul0 : Tendsto (fun k ↦ Real.sqrt ((w (φ k)).val.coord i).fracSeminormSq *
+        Real.sqrt (w₀.val.coord i).fracSeminormSq) atTop (𝓝 0) := by
+      simpa only [zero_mul] using hcoord_zero.mul_const (Real.sqrt (w₀.val.coord i).fracSeminormSq)
     exact tendsto_nhds_unique hdir_lim <| tendsto_zero_iff_norm_tendsto_zero.mpr <|
       squeeze_zero (fun _ ↦ norm_nonneg _) hbd hmul0
-  have hw₀_zero : w₀.1 = 0 := (fracSeminormSq_eq_zero_iff hs.le w₀.1).mp hw₀_sem0
+  have hw₀_zero : w₀.val = 0 := (fracSeminormSq_eq_zero_iff hs.le w₀.val).mp hw₀_sem0
   rw [hw₀_zero, toLp_zero, norm_zero] at hw₀_L2; norm_num at hw₀_L2
 
 /-- **Unconditional full `H^s`-norm fractional Poincaré inequality on bounded sets** for **all**

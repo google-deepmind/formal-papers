@@ -72,6 +72,8 @@ results are proved under standard Lean axioms (`propext`, `Classical.choice`, `Q
   Supersequences*, J. Combin. Theory Ser. A (2001), doi:10.1006/jcta.2000.3081.
 * M. Mitzenmacher, *A survey of results for deletion channels and related synchronization
   channels*, Probab. Surv. (2009), doi:10.1214/08-ps141.
+* Roni Con, *Anonymous Shamir's Secret Sharing via Reed-Solomon Codes Against Permutations,
+  Insertions, and Deletions*, arXiv:2412.17003 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -949,8 +951,8 @@ theorem half_singleton_bound {F : Type*} [Field F] {n t : ℕ} (C : LinearCode F
     have hm_add_two_le : m + 2 ≤ 2 * k := by omega
     have hn_le_m_add_t : n ≤ m + t := by omega
     let φ : (C × C) →ₗ[F] (Fin m → F) :=
-      { toFun := fun p r ↦ p.1.1 (Fin.castLE hm_succ_le r.castSucc) -
-          p.2.1 (Fin.castLE hm_succ_le r.succ)
+      { toFun := fun p r ↦ p.1.val (Fin.castLE hm_succ_le r.castSucc) -
+          p.2.val (Fin.castLE hm_succ_le r.succ)
         map_add' := fun p q ↦ by ext r; simp; ring
         map_smul' := fun a p ↦ by ext r; simp; ring }
     let W : Submodule F (C × C) := LinearMap.ker φ
@@ -964,7 +966,7 @@ theorem half_singleton_bound {F : Type*} [Field F] {n t : ℕ} (C : LinearCode F
     by_cases hdiff : ∃ p ∈ W, p.1 ≠ p.2
     · obtain ⟨⟨c, c'⟩, hpW, hne⟩ := hdiff
       have hmatch : ∀ r : Fin m,
-          c.1 (Fin.castLE hm_succ_le r.castSucc) = c'.1 (Fin.castLE hm_succ_le r.succ) :=
+          c.val (Fin.castLE hm_succ_le r.castSucc) = c'.val (Fin.castLE hm_succ_le r.succ) :=
         fun r ↦ sub_eq_zero.mp (congrFun (LinearMap.mem_ker.mp hpW) r)
       let f₁ : Fin m ↪o Fin n := OrderEmbedding.ofStrictMono
         (fun r : Fin m ↦ Fin.castLE hm_succ_le r.castSucc)
@@ -972,28 +974,31 @@ theorem half_singleton_bound {F : Type*} [Field F] {n t : ℕ} (C : LinearCode F
       let f₂ : Fin m ↪o Fin n := OrderEmbedding.ofStrictMono
         (fun r : Fin m ↦ Fin.castLE hm_succ_le r.succ)
         fun _ _ h ↦ Fin.lt_def.mpr (Nat.succ_lt_succ (Fin.lt_def.mp h))
-      let w : _root_.List F := _root_.List.ofFn (c.1 ∘ f₁)
-      have hw2_eq : w = _root_.List.ofFn (c'.1 ∘ f₂) :=
+      let w : _root_.List F := _root_.List.ofFn (c.val ∘ f₁)
+      have hw2_eq : w = _root_.List.ofFn (c'.val ∘ f₂) :=
         _root_.List.ext_getElem (by simp [w]) fun i hi₁ _ ↦ by
           rw [_root_.List.getElem_ofFn, _root_.List.getElem_ofFn]
           exact hmatch ⟨i, by simpa [w] using hi₁⟩
-      have hw2 : w <+ _root_.List.ofFn c'.1 := hw2_eq ▸ ofFn_comp_orderEmbedding_sublist c'.1 f₂
-      have hm_le : m ≤ _root_.List.lcsLength (_root_.List.ofFn c.1) (_root_.List.ofFn c'.1) := by
+      have hw2 : w <+ _root_.List.ofFn c'.val := hw2_eq ▸ ofFn_comp_orderEmbedding_sublist c'.val f₂
+      have hm_le : m ≤
+          _root_.List.lcsLength (_root_.List.ofFn c.val) (_root_.List.ofFn c'.val) := by
         simpa [w] using _root_.List.length_le_lcsLength_of_sublist
-          (ofFn_comp_orderEmbedding_sublist c.1 f₁) hw2
-      have hlcs := (PaperLib.Set.isInsdelCorrecting_iff_lcsLength.mp hC) c.1 c.2 c'.1 c'.2
+          (ofFn_comp_orderEmbedding_sublist c.val f₁) hw2
+      have hlcs := (PaperLib.Set.isInsdelCorrecting_iff_lcsLength.mp hC) c.val c.property c'.val
+          c'.property
         (fun h ↦ hne (Subtype.ext h))
       omega
     · push Not at hdiff
       let π : W →ₗ[F] (Fin n → F) := C.subtype.comp ((LinearMap.fst F C C).domRestrict W)
       have hπ_inj : Function.Injective π := fun p q hpq ↦ by
-        have h1 : p.1.1 = q.1.1 := Subtype.ext hpq
-        exact Subtype.ext (Prod.ext h1 ((hdiff p.1 p.2).symm.trans (h1.trans (hdiff q.1 q.2))))
+        have h1 : p.val.1 = q.val.1 := Subtype.ext hpq
+        exact Subtype.ext (Prod.ext h1 ((hdiff p.val p.property).symm.trans (h1.trans
+            (hdiff q.val q.property))))
       let U : Submodule F (Fin n → F) := LinearMap.range π
       have hU_dim : 2 ≤ Module.finrank F U := by
         rw [LinearMap.finrank_range_of_inj hπ_inj]; exact hW_dim
       let ev₀ : U →ₗ[F] (Fin 1 → F) :=
-        { toFun := fun u _ ↦ u.1 ⟨0, hn1⟩
+        { toFun := fun u _ ↦ u.val ⟨0, hn1⟩
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl }
       have hev_rn := LinearMap.finrank_range_add_finrank_ker ev₀
@@ -1004,17 +1009,17 @@ theorem half_singleton_bound {F : Type*} [Field F] {n t : ℕ} (C : LinearCode F
         have h0 : Module.finrank F (LinearMap.ker ev₀) = 0 := by { rw [hbot, finrank_bot] }
         omega
       obtain ⟨u, hu_ker, hu_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
-      obtain ⟨p, hp⟩ := LinearMap.mem_range.mp u.2
-      let c : C := p.1.1
-      have hc_eq : c.1 = u.1 := hp
-      have hx0 : (c.1 : Fin n → F) ≠ 0 := fun h ↦ hu_ne (Subtype.ext (hc_eq.symm.trans h))
+      obtain ⟨p, hp⟩ := LinearMap.mem_range.mp u.property
+      let c : C := p.val.1
+      have hc_eq : c.val = u.val := hp
+      have hx0 : (c.val : Fin n → F) ≠ 0 := fun h ↦ hu_ne (Subtype.ext (hc_eq.symm.trans h))
       have hcc_ker : (c, c) ∈ W :=
-        (Prod.ext rfl ((hdiff p.1 p.2).symm) : p.1 = (c, c)) ▸ p.2
+        (Prod.ext rfl ((hdiff p.val p.property).symm) : p.val = (c, c)) ▸ p.property
       have hmatch : ∀ r : Fin m,
-          c.1 (Fin.castLE hm_succ_le r.castSucc) = c.1 (Fin.castLE hm_succ_le r.succ) :=
+          c.val (Fin.castLE hm_succ_le r.castSucc) = c.val (Fin.castLE hm_succ_le r.succ) :=
         fun r ↦ sub_eq_zero.mp (congrFun (LinearMap.mem_ker.mp hcc_ker) r)
       have hzero_prefix : ∀ j : ℕ, ∀ hj : j < m + 1,
-          c.1 ⟨j, Nat.lt_of_lt_of_le hj hm_succ_le⟩ = 0 := fun j ↦ by
+          c.val ⟨j, Nat.lt_of_lt_of_le hj hm_succ_le⟩ = 0 := fun j ↦ by
         induction j with
         | zero => intro _; rw [hc_eq]; exact congrFun (LinearMap.mem_ker.mp hu_ker) 0
         | succ j ih =>
@@ -1023,7 +1028,7 @@ theorem half_singleton_bound {F : Type*} [Field F] {n t : ℕ} (C : LinearCode F
             (hmatch ⟨j, by omega⟩).symm.trans (ih (by omega))
       let f_emb : Fin (m + 1) ↪o Fin n := Fin.castLEOrderEmb hm_succ_le
       let w : _root_.List F := _root_.List.replicate (m + 1) (0 : F)
-      have hw_eq_x : w = _root_.List.ofFn (c.1 ∘ f_emb) :=
+      have hw_eq_x : w = _root_.List.ofFn (c.val ∘ f_emb) :=
         _root_.List.ext_getElem (by simp [w]) fun i hi₁ _ ↦ by
           rw [_root_.List.getElem_replicate, _root_.List.getElem_ofFn]
           exact (hzero_prefix i (by simpa [w] using hi₁)).symm
@@ -1032,10 +1037,10 @@ theorem half_singleton_bound {F : Type*} [Field F] {n t : ℕ} (C : LinearCode F
           rw [_root_.List.getElem_replicate, _root_.List.getElem_ofFn]; rfl
       have hm1_le := _root_.List.length_le_lcsLength_of_sublist
         (hw_eq_zero ▸ ofFn_comp_orderEmbedding_sublist (0 : Fin n → F) f_emb)
-        (hw_eq_x ▸ ofFn_comp_orderEmbedding_sublist c.1 f_emb)
+        (hw_eq_x ▸ ofFn_comp_orderEmbedding_sublist c.val f_emb)
       simp only [w, _root_.List.length_replicate] at hm1_le
       have hlcs :=
-        (PaperLib.Set.isInsdelCorrecting_iff_lcsLength.mp hC) 0 C.zero_mem c.1 c.2 hx0.symm
+        (PaperLib.Set.isInsdelCorrecting_iff_lcsLength.mp hC) 0 C.zero_mem c.val c.property hx0.symm
       omega
 
 /-- Subtracted form of the half-Singleton bound: when $2 \dim_F C - 1 \le n$ and $\dim_F C \ge 1$,

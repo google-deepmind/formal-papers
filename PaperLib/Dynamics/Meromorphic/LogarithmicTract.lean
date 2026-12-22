@@ -65,6 +65,12 @@ growth and Koebe distortion bounds required for escaping-set dimension estimates
   `Dynamics.norm_sub_bounds_on_ball_of_injOn`, `Dynamics.norm_deriv_le_of_two_pi_I_disjoint`,
   `Dynamics.re_le_add_log_of_norm_deriv_le`, `Dynamics.re_le_add_log_of_two_pi_I_disjoint`,
   `Dynamics.exists_logarithmicTract_coordinates`
+
+## References
+
+* Volker Mayer, Mariusz Urbański, *The exact value of Hausdorff dimension of escaping sets of
+  class $\mathcal{B}$ meromorphic functions*, arXiv:2103.02254 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -740,7 +746,7 @@ theorem exists_injOn_halfPlane_tract_parametrization {f : ℂ → ℂ}
     have hψ_spec : ∀ u ∈ Metric.ball (0 : ℂ) r₁ \ {0},
         poleMultiplicity h (ψ u) = 0 ∧ meroEval h (ψ u) = (u ^ m)⁻¹ := fun u hu ↦ by
       obtain ⟨hnp, hmeq⟩ := hφ_spec _ (hH₁_sub (hψ_H₁ u hu))
-      exact ⟨hnp, hmeq.trans (by rw [neg_mul, Complex.exp_neg, Complex.exp_nat_mul,
+      exact ⟨hnp, hmeq.trans (by rw [neg_mul, Complex.exp_neg, Complex.exp_natCast_mul,
         Complex.exp_log hu.2])⟩
     have hψ_dist : ∀ u ∈ Metric.ball (0 : ℂ) r₁ \ {0}, δ ≤ ‖ψ u - z_ref‖ := fun u hu ↦ by
       have hW : ψ u ∈ meroExteriorPreimage h R₁ := by

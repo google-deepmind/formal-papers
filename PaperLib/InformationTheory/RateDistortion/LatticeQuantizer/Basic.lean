@@ -47,6 +47,11 @@ Builds on `PaperLib.InformationTheory.RateDistortion.LatticeQuantizer.Defs` to e
   `PaperLib.InformationTheory.floorQuantizer`,
   `PaperLib.InformationTheory.isLatticeQuantizer_floorQuantizer`,
   `PaperLib.InformationTheory.voronoiNSM_lt_quantizerNSM_floorQuantizer_one`
+
+## References
+
+* Erik Agrell, Bruce Allen, *On the best lattice quantizers*, arXiv:2202.09605 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,10 +95,10 @@ theorem IsMinDistQuantizer.quantizerESecondMoment_le {L : Submodule ℤ E}
   have himg_eq : ∀ g : L, ((fun x : E ↦ x - (g : E)) '' A g) = B g := fun g ↦ Set.ext fun y ↦ by
     simp only [A, B, Set.mem_image, Set.mem_inter_iff, Set.mem_preimage, Set.mem_singleton_iff,
       mem_quantizerRegion_iff]
-    exact ⟨fun ⟨x, ⟨hxQ, hxQ₀⟩, hy⟩ ↦ hy ▸ ⟨by rw [hQ₀.map_sub_mem x g.2, hxQ₀, sub_self],
-        by rw [hQ.map_sub_mem x g.2, hxQ, zero_sub]⟩,
-      fun ⟨hyQ₀, hyQ⟩ ↦ ⟨y + (g : E), ⟨by rw [hQ.map_add_mem y g.2, hyQ, neg_add_cancel],
-        by rw [hQ₀.map_add_mem y g.2, hyQ₀, zero_add]⟩, add_sub_cancel_right y (g : E)⟩⟩
+    exact ⟨fun ⟨x, ⟨hxQ, hxQ₀⟩, hy⟩ ↦ hy ▸ ⟨by rw [hQ₀.map_sub_mem x g.property, hxQ₀, sub_self],
+        by rw [hQ.map_sub_mem x g.property, hxQ, zero_sub]⟩,
+      fun ⟨hyQ₀, hyQ⟩ ↦ ⟨y + (g : E), ⟨by rw [hQ.map_add_mem y g.property, hyQ, neg_add_cancel],
+        by rw [hQ₀.map_add_mem y g.property, hyQ₀, zero_add]⟩, add_sub_cancel_right y (g : E)⟩⟩
   calc ∫⁻ x in quantizerRegion Q₀, ENNReal.ofReal (‖x‖ ^ 2)
       = ∑' g : L, ∫⁻ y in B g, ENNReal.ofReal (‖y‖ ^ 2) := by
           rw [← hB_union, lintegral_iUnion hB_meas hB_disj]
@@ -321,7 +326,7 @@ theorem covolume_map_continuousLinearEquiv [FiniteDimensional ℝ E] [Measurable
       |LinearMap.det (e : E →ₗ[ℝ] E)| * ZLattice.covolume L μ := by
   rw [map_continuousLinearEquiv_eq_comap, ZLattice.covolume_comap_continuousLinearEquiv L e.symm μ]
   have hdet : LinearMap.det (e.symm : E →ₗ[ℝ] E) = (LinearMap.det (e : E →ₗ[ℝ] E))⁻¹ := by
-    simpa [LinearEquiv.coe_coe] using LinearEquiv.det_coe_symm (e : E ≃ₗ[ℝ] E)
+    simpa [LinearEquiv.coe_toLinearMap] using LinearEquiv.det_coe_symm (e : E ≃ₗ[ℝ] E)
   rw [hdet, abs_inv, inv_inv]
 
 end LatticeMapHelpers

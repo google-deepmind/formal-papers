@@ -62,6 +62,11 @@ This module builds the reusable matrix-level foundation for Jordan normal form o
   `Matrix.inv_jordanBlockDirectSum`, `Matrix.jordanBlockDirectSum_singleton`.
 * `Matrix.jordanFormBlock_fin_three_rat_witness`,
   `Matrix.jordanBlockDirectSum_rat_minpoly_ne_witness`.
+
+## References
+
+* Krishnendu Gongopadhyay, Rahul Mondal, *Conjugate reversibility in complex special linear
+  groups*, arXiv:2506.15336 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -236,7 +241,7 @@ theorem isUnit_jordanFormBlock_iff {μ : R} {m : ℕ} (hm : 0 < m) :
     IsUnit (jordanFormBlock μ m) ↔ IsUnit μ := by
   refine ⟨fun h ↦ ?_, fun hμ ↦ isUnit_jordanFormBlock_of_isUnit hμ m⟩
   obtain ⟨U, hU⟩ := h
-  let V : Matrix (Fin m) (Fin m) R := (U⁻¹ : (Matrix (Fin m) (Fin m) R)ˣ).1
+  let V : Matrix (Fin m) (Fin m) R := (U⁻¹ : (Matrix (Fin m) (Fin m) R)ˣ).val
   have hUV : jordanFormBlock μ m * V = 1 := by
     rw [← hU]
     exact Units.mul_inv U
@@ -353,14 +358,14 @@ section JordanPartitionBlock
 /-- Over a commutative ring, `toLin' (jordanFormBlock μ m - μ • 1)` is nilpotent. -/
 theorem isNilpotent_toLin'_jordanFormBlock_sub_smul {R : Type*} [CommRing R] (μ : R) (m : ℕ) :
     IsNilpotent (toLin' (jordanFormBlock μ m - μ • (1 : Matrix (Fin m) (Fin m) R))) :=
-  (isNilpotent_toLin'_iff _).mpr (isNilpotent_jordanFormBlock_sub_smul μ m)
+  (isNilpotent_mulVecLin_iff _).mpr (isNilpotent_jordanFormBlock_sub_smul μ m)
 
 variable {K : Type*} [Field K]
 
 private lemma mem_ker_toLin'_superdiagonalShift_pow_iff (m k : ℕ) (v : Fin m → K) :
     v ∈ LinearMap.ker ((toLin' (TauCeti.superdiagonalShift m : Matrix (Fin m) (Fin m) K)) ^ k) ↔
       ∀ j : Fin m, k ≤ (j : ℕ) → v j = 0 := by
-  rw [← Matrix.toLin'_pow, LinearMap.mem_ker, toLin'_apply]
+  rw [Matrix.toLin'_apply', ← Matrix.mulVecLin_pow, LinearMap.mem_ker, Matrix.mulVecLin_apply]
   constructor
   · intro hv j hj
     have hi : (j : ℕ) - k < m := by omega
@@ -388,9 +393,9 @@ theorem finrank_ker_pow_jordanFormBlock_sub_smul (μ : K) (m k : ℕ) :
   rw [jordanFormBlock_sub_smul]
   let T : Matrix (Fin m) (Fin m) K := TauCeti.superdiagonalShift m
   let e : LinearMap.ker ((toLin' T) ^ k) ≃ₗ[K] (Fin (min k m) → K) :=
-    { toFun := fun ⟨v, _⟩ i ↦ v ⟨i.1, lt_of_lt_of_le i.isLt (min_le_right k m)⟩
+    { toFun := fun ⟨v, _⟩ i ↦ v ⟨i.val, lt_of_lt_of_le i.isLt (min_le_right k m)⟩
       invFun := fun w ↦
-        ⟨fun j ↦ if h : (j : ℕ) < min k m then w ⟨j.1, h⟩ else 0, by
+        ⟨fun j ↦ if h : (j : ℕ) < min k m then w ⟨j.val, h⟩ else 0, by
           rw [mem_ker_toLin'_superdiagonalShift_pow_iff]
           intro j hj
           have hnot : ¬ (j : ℕ) < min k m := by omega
@@ -481,7 +486,7 @@ private lemma inv_jordanFormBlock_sub_smul_inv_eq {μ : K} (hμ : μ ≠ 0) (m :
 theorem isNilpotent_inv_jordanFormBlock_sub_smul_inv {μ : K} (hμ : μ ≠ 0) (m : ℕ) :
     IsNilpotent (toLin' ((jordanFormBlock μ m)⁻¹ - μ⁻¹ • (1 : Matrix (Fin m) (Fin m) K))) := by
   obtain ⟨U, -, hcomm, heq⟩ := inv_jordanFormBlock_sub_smul_inv_eq hμ m
-  refine (isNilpotent_toLin'_iff _).mpr ⟨m, ?_⟩
+  refine (isNilpotent_mulVecLin_iff _).mpr ⟨m, ?_⟩
   rw [heq, hcomm.mul_pow, PaperLib.Matrix.superdiagonalShift_pow_self_eq_zero, mul_zero]
 
 /-- For `μ ≠ 0`, `(toLin' ((jordanFormBlock μ m)⁻¹ - μ⁻¹ • 1)) ^ k` has kernel equal to that of
@@ -497,8 +502,8 @@ theorem finrank_ker_pow_inv_jordanFormBlock_sub_smul_inv {μ : K} (hμ : μ ≠ 
           ((toLin' ((jordanFormBlock μ m)⁻¹ - μ⁻¹ • (1 : Matrix (Fin m) (Fin m) K))) ^ k) =
         LinearMap.ker
           ((toLin' (jordanFormBlock μ m - μ • (1 : Matrix (Fin m) (Fin m) K))) ^ k) := by
-    rw [heq, jordanFormBlock_sub_smul, ← Matrix.toLin'_pow, ← Matrix.toLin'_pow, hcomm.mul_pow,
-      Matrix.toLin'_mul]
+    rw [heq, jordanFormBlock_sub_smul, Matrix.toLin'_apply', Matrix.toLin'_apply',
+      ← Matrix.mulVecLin_pow, ← Matrix.mulVecLin_pow, hcomm.mul_pow, Matrix.mulVecLin_mul]
     exact LinearMap.ker_comp_of_ker_eq_bot _
       (LinearMap.ker_eq_bot_of_injective (Matrix.mulVec_injective_iff_isUnit.mpr (hU.pow k)))
   rw [hker]
@@ -546,7 +551,7 @@ theorem jordanListEquiv_def {R : Type*} (blocks : List (R × ℕ))
 theorem jordanListEquiv_apply {R : Type*} (blocks : List (R × ℕ))
     (p : Σ k : Fin blocks.length, Fin (blocks[k]).2) :
     (jordanListEquiv blocks p : ℕ) =
-      ∑ i : Fin p.1, (blocks[Fin.castLE p.1.2.le i]).2 + p.2 := by
+      ∑ i : Fin p.1, (blocks[Fin.castLE p.1.isLt.le i]).2 + p.2 := by
   rw [jordanListEquiv_def blocks (sum_fin_length_snd blocks), Equiv.trans_apply, finCongr_apply,
     Fin.val_cast, finSigmaFinEquiv_apply]
 
@@ -581,7 +586,7 @@ private lemma jordanListEquiv_map {R S : Type*} (f : R → S) (blocks : List (R 
     finCongr (by simp [Function.comp_def] :
         ((blocks.map fun b ↦ (f b.1, b.2)).map Prod.snd).sum = (blocks.map Prod.snd).sum)
       (jordanListEquiv (blocks.map fun b ↦ (f b.1, b.2))
-        ⟨⟨k.1, by simp⟩, Fin.cast (by simp) a⟩) =
+        ⟨⟨k.val, by simp⟩, Fin.cast (by simp) a⟩) =
       jordanListEquiv blocks ⟨k, a⟩ := by
   ext
   simp only [finCongr_apply, Fin.val_cast, jordanListEquiv_apply]
@@ -611,8 +616,8 @@ private lemma jordanBlockDirectSum_map_of {R S : Type*} [Semiring R] [Semiring S
   · subst hk
     simp only [Matrix.blockDiagonal'_apply_eq, jordanFormBlock_apply, Fin.ext_iff, Fin.val_cast]
     split_ifs <;> simp [hf0, hf1]
-  · have hne : (⟨k₁.1, by simp⟩ : Fin (blocks.map fun b ↦ (f b.1, b.2)).length) ≠
-        ⟨k₂.1, by simp⟩ := fun h ↦ hk (Fin.ext (Fin.mk.inj h))
+  · have hne : (⟨k₁.val, by simp⟩ : Fin (blocks.map fun b ↦ (f b.1, b.2)).length) ≠
+        ⟨k₂.val, by simp⟩ := fun h ↦ hk (Fin.ext (Fin.mk.inj h))
     rw [Matrix.blockDiagonal'_apply_ne _ _ _ hk, Matrix.blockDiagonal'_apply_ne _ _ _ hne, hf0]
 
 /-- Entrywise application of a `0`- and `1`-preserving map commutes with

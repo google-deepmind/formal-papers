@@ -2,8 +2,8 @@ module
 
 public import PaperLib.Combinatorics.Design.AffineBlocking.Defs
 
-import PaperLib.Combinatorics.LasonNullstellensatz
 import Mathlib.Algebra.MvPolynomial.CommRing
+import Mathlib.Combinatorics.Nullstellensatz
 
 /-!
 # The Jamison–Brouwer–Schrijver Theorem on `1`-Blocking Sets
@@ -71,6 +71,8 @@ dimension `1 ≤ n`, originally proved independently by Jamison (1977) and Brouw
   `doi:10.1017/cbo9781316257449`.
 - J. W. P. Hirschfeld, *Projective Geometries over Finite Fields*, Oxford Univ. Press, 1998,
   `doi:10.1093/oso/9780198502951.001.0001`.
+* Benedek Kovács, *A superlinear improvement on line-free sets in $\mathbb{F}_p^3$*,
+  arXiv:2605.23437 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -407,32 +409,32 @@ private lemma finsupp_sum_apply {α σ : Type*} (s : Finset α) (f : α → σ �
   induction s using Finset.induction_on with
   | empty => simp
   | @insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finsupp.add_apply, ih, Finset.sum_insert ha]
+    rw [Finset.sum_insert ha, add_apply, ih, Finset.sum_insert ha]
 
 private lemma coeff_prod_one_sub_X_pow_eq_zero_of_notMem {n m : ℕ} {R : Type*} [CommRing R]
     {s : Finset (Fin n)} {u : Fin n →₀ ℕ} {j : Fin n} (hj : j ∉ s) (huj : u j ≠ 0) :
     (∏ i ∈ s, (1 - MvPolynomial.X i ^ m : MvPolynomial (Fin n) R)).coeff u = 0 := by
   induction s using Finset.induction_on generalizing u with
   | empty =>
-    have hu0 : (0 : Fin n →₀ ℕ) ≠ u := fun h0 ↦ huj (by simp [← h0])
+    have hu0 : u ≠ (0 : Fin n →₀ ℕ) := fun h0 ↦ huj (by simp [h0])
     rw [Finset.prod_empty, MvPolynomial.coeff_one, ite_eq_right hu0]
   | @insert a s ha ih =>
     have hja : j ≠ a := fun hEq ↦ hj (hEq ▸ Finset.mem_insert_self a s)
     have hjs : j ∉ s := fun hmem ↦ hj (Finset.mem_insert_of_mem hmem)
-    rw [Finset.prod_insert ha, sub_mul, one_mul, MvPolynomial.coeff_sub, ih hjs huj, zero_sub,
-      neg_eq_zero, MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_mul]
+    rw [Finset.prod_insert ha, sub_mul, one_mul, AddMonoidAlgebra.coeff_sub, sub_apply,
+      ih hjs huj, zero_sub, neg_eq_zero, MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_mul]
     refine Finset.sum_eq_zero fun p hp ↦ ?_
     rw [Finset.mem_antidiagonal] at hp
     by_cases hp1 : p.1 = Finsupp.single a m
     · have hp2j : p.2 j ≠ 0 := by
         intro hp20
         apply huj
-        rw [← hp, Finsupp.add_apply, hp1, Finsupp.single_eq_of_ne hja, zero_add, hp20]
+        rw [← hp, add_apply, hp1, Finsupp.single_eq_of_ne hja, zero_add, hp20]
       rw [ih hjs hp2j, mul_zero]
     · have hc1 :
           (MvPolynomial.monomial (Finsupp.single a m) (1 : R)).coeff p.1 = 0 := by
         rw [MvPolynomial.coeff_monomial]
-        exact ite_eq_right (Ne.symm hp1)
+        exact ite_eq_right hp1
       rw [hc1, zero_mul]
 
 private lemma coeff_prod_one_sub_X_pow {n m : ℕ} (hm : 1 ≤ m) {R : Type*} [CommRing R]
@@ -452,10 +454,11 @@ private lemma coeff_prod_one_sub_X_pow {n m : ℕ} (hm : 1 ≤ m) {R : Type*} [C
         (∑ i ∈ insert a s, Finsupp.single i m) = Finsupp.single a m + ts :=
       Finset.sum_insert ha
     have hta : (Finsupp.single a m + ts) a ≠ 0 := by
-      rw [Finsupp.add_apply, Finsupp.single_eq_same, hts_a, add_zero]
+      rw [add_apply, Finsupp.single_eq_same, hts_a, add_zero]
       omega
     rw [hsum, Finset.prod_insert ha, Finset.card_insert_of_notMem ha, sub_mul, one_mul,
-      MvPolynomial.coeff_sub, coeff_prod_one_sub_X_pow_eq_zero_of_notMem ha hta, zero_sub,
+      AddMonoidAlgebra.coeff_sub, sub_apply,
+      coeff_prod_one_sub_X_pow_eq_zero_of_notMem ha hta, zero_sub,
       MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_monomial_mul, one_mul, ih, pow_succ']
     ring
 
@@ -501,15 +504,13 @@ theorem mul_card_sub_one_le_of_forall_ne_zero_exists_dot_eq_one {n : ℕ} {F : T
   have hR_coeff : R.coeff t = (-1 : F) ^ n :=
     (coeff_prod_one_sub_X_pow hm (Finset.univ : Finset (Fin n))).trans (by simp)
   have hQR_coeff : (Q - R).coeff t ≠ 0 := by
-    rw [MvPolynomial.coeff_sub, hQ_coeff, hR_coeff, zero_sub, neg_ne_zero]
+    rw [AddMonoidAlgebra.coeff_sub, sub_apply, hQ_coeff, hR_coeff, zero_sub, neg_ne_zero]
     exact pow_ne_zero n (neg_ne_zero.mpr one_ne_zero)
   have hQR_deg : (Q - R).totalDegree = t.degree := by
     apply le_antisymm
     · rw [ht_deg]
       exact (MvPolynomial.totalDegree_sub Q R).trans (max_le (by omega) hR_deg)
     · exact MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hQR_coeff)
-  have hmax : (Q - R).IsMaximalMonomial t :=
-    MvPolynomial.isMaximalMonomial_of_totalDegree_eq hQR_coeff hQR_deg
   have ht_grid : ∀ i : Fin n, t i < (Finset.univ : Finset F).card := fun i ↦ by
     rw [ht_apply i, Finset.card_univ]
     omega
@@ -542,8 +543,10 @@ theorem mul_card_sub_one_le_of_forall_ne_zero_exists_dot_eq_one {n : ℕ} {F : T
         rw [show q = Fintype.card F from rfl, FiniteField.pow_card_sub_one_eq_one (b i₀) hi₀',
           sub_self]
       rw [hQb, hRb, sub_self]
-  exact MvPolynomial.not_isMaximalMonomial_of_eval_eq_zero
-    (fun _ ↦ (Finset.univ : Finset F)) ht_grid heval_zero hmax
+  obtain ⟨b, hb_mem, hb_ne⟩ :=
+    MvPolynomial.combinatorial_nullstellensatz_exists_eval_ne_zero
+      (Q - R) t hQR_coeff hQR_deg (fun _ ↦ (Finset.univ : Finset F)) ht_grid
+  exact hb_ne (heval_zero b hb_mem)
 
 /-- **Jamison–Brouwer–Schrijver lower bound.**
 In positive dimension `1 ≤ n` over a finite field `F`, every finite `1`-blocking set

@@ -148,15 +148,15 @@ theorem sum_modENorm_le_two_mul_modENorm_sum {R : ℕ} (hR : 1 ≤ R)
         exact ⟨r₀, Finset.mem_filter.2 ⟨hr₀I, ⟨j₀, Finset.mem_filter.2 ⟨hj₀, hj₀, rfl⟩⟩⟩⟩
       let k := I'.card
       let eqv : Fin k ≃ I' := (Fintype.equivFinOfCardEq (by simp [k])).symm
-      let E' : Fin k → Finset ℕ := fun i ↦ E (eqv i).1
-      let g' : Fin k → ℕ → ℝ := fun i ↦ Tsirelson.restrict (E' i) (f' (eqv i).1)
+      let E' : Fin k → Finset ℕ := fun i ↦ E (eqv i).val
+      let g' : Fin k → ℕ → ℝ := fun i ↦ Tsirelson.restrict (E' i) (f' (eqv i).val)
       have hk_le_R : k ≤ R := by simpa [k] using Finset.card_le_univ I'
-      have hE'_sub (i : Fin k) : E' i ⊆ S' (eqv i).1 := fun j hj ↦ by
+      have hE'_sub (i : Fin k) : E' i ⊆ S' (eqv i).val := fun j hj ↦ by
         obtain ⟨hjU, hjU', hpeq⟩ := Finset.mem_filter.1 hj
         have := (Finset.mem_filter.1 (hpick_spec j hjU').1).2
         rwa [hpeq] at this
       have hE'_adm : IsModAdmissible E' := by
-        refine ⟨Finset.Nonempty.card_pos hI'_ne, fun i ↦ (Finset.mem_filter.1 (eqv i).2).2,
+        refine ⟨Finset.Nonempty.card_pos hI'_ne, fun i ↦ (Finset.mem_filter.1 (eqv i).property).2,
           fun i j hj ↦ hk_le_R.trans (Finset.mem_filter.1 (Finset.mem_inter.1 (hE'_sub i hj)).2).2,
           fun i₁ i₂ hine ↦ ?_⟩
         dsimp only; rw [Finset.disjoint_left]; intro j h1 h2
@@ -164,11 +164,11 @@ theorem sum_modENorm_le_two_mul_modENorm_sum {R : ℕ} (hR : 1 ≤ R)
         obtain ⟨_, hjU2, hp2⟩ := Finset.mem_filter.1 h2
         exact hine (eqv.injective (Subtype.ext (hp1.symm.trans hp2)))
       have hg'_M (i : Fin k) : MPlus (g' i) (E' i) := by
-        have hM : MPlus (f' (eqv i).1) (S' (eqv i).1) :=
-          (hf (eqv i).1).restrict (Finset.mem_filter.1 (Finset.mem_filter.1 (eqv i).2).1).2
-        have hEq : S' (eqv i).1 ∩ E' i = E' i := Finset.inter_eq_right.2 (hE'_sub i)
-        have hne : (S' (eqv i).1 ∩ E' i).Nonempty := by
-          rw [hEq]; exact (Finset.mem_filter.1 (eqv i).2).2
+        have hM : MPlus (f' (eqv i).val) (S' (eqv i).val) :=
+          (hf (eqv i).val).restrict (Finset.mem_filter.1 (Finset.mem_filter.1 (eqv i).property).1).2
+        have hEq : S' (eqv i).val ∩ E' i = E' i := Finset.inter_eq_right.2 (hE'_sub i)
+        have hne : (S' (eqv i).val ∩ E' i).Nonempty := by
+          rw [hEq]; exact (Finset.mem_filter.1 (eqv i).property).2
         have hres := hM.restrict hne
         rw [hEq] at hres
         exact hres

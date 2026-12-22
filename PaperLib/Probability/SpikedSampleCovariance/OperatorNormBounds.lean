@@ -126,7 +126,7 @@ theorem l2_opNorm_companionSampleCovariance_sub_le {p n : ℕ}
     ‖A‖ * ‖(Real.sqrt (n : ℝ))⁻¹ • (Z₁ - Z₂)‖ * (‖Y₁‖ + ‖Y₂‖)
   rw [hdiff, show (Real.sqrt (n : ℝ))⁻¹ • (Z₁ - Z₂) = Y₁ - Y₂ by simp [Y₁, Y₂, smul_sub]]
   have hT : ∀ M : Matrix (Fin p) (Fin n) ℝ, ‖Mᵀ‖ = ‖M‖ := fun M ↦ by
-    simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using Matrix.l2_opNorm_conjTranspose M
+    simp
   have h1 : ‖(Y₁ - Y₂)ᵀ * A * Y₁‖ ≤ ‖A‖ * ‖Y₁ - Y₂‖ * ‖Y₁‖ := by
     calc ‖(Y₁ - Y₂)ᵀ * A * Y₁‖
         ≤ ‖(Y₁ - Y₂)ᵀ * A‖ * ‖Y₁‖ := Matrix.l2_opNorm_mul _ _
@@ -176,7 +176,7 @@ theorem l2_opNorm_anisotropicSampleCovariance_sub_le {p n : ℕ}
     ‖A‖ * ‖(Real.sqrt (n : ℝ))⁻¹ • (Z₁ - Z₂)‖ * (‖Y₁‖ + ‖Y₂‖)
   rw [hdiff, show (Real.sqrt (n : ℝ))⁻¹ • (Z₁ - Z₂) = Y₁ - Y₂ by simp [Y₁, Y₂, smul_sub]]
   have hT : ∀ M : Matrix (Fin p) (Fin n) ℝ, ‖Mᵀ‖ = ‖M‖ := fun M ↦ by
-    simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using Matrix.l2_opNorm_conjTranspose M
+    simp
   have h1 : ‖S * (Y₁ - Y₂) * Y₁ᵀ * S‖ ≤ ‖A‖ * ‖Y₁ - Y₂‖ * ‖Y₁‖ := by
     calc ‖S * (Y₁ - Y₂) * Y₁ᵀ * S‖
         ≤ ‖S * (Y₁ - Y₂) * Y₁ᵀ‖ * ‖S‖ := Matrix.l2_opNorm_mul _ _
@@ -258,7 +258,7 @@ theorem integral_trace_sampleCovariance_pow_le {Ω : Type*} [MeasurableSpace Ω]
     let mult (e : Fin p × Fin n) : ℕ :=
       (Finset.univ.filter (fun s : Fin (2 * m) ↦ walkEdge hm ij s = e)).card
     have hgroup : ∀ ω, (∏ s : Fin (2 * m), W ω (walkEdge hm ij s).1 (walkEdge hm ij s).2) =
-        ∏ e : E, (W ω e.1.1 e.1.2) ^ mult e.1 := fun ω ↦ by
+        ∏ e : E, (W ω e.val.1 e.val.2) ^ mult e.val := fun ω ↦ by
       rw [Finset.prod_coe_sort E (fun e ↦ (W ω e.1 e.2) ^ mult e)]
       symm
       calc ∏ e ∈ E, (W ω e.1 e.2) ^ mult e
@@ -272,10 +272,11 @@ theorem integral_trace_sampleCovariance_pow_le {Ω : Type*} [MeasurableSpace Ω]
             rw [← Finset.prod_fiberwise_of_maps_to (g := walkEdge hm ij) (t := E)
               (fun s _ ↦ Finset.mem_image_of_mem _ (Finset.mem_univ s))]
     simp_rw [hgroup]
-    have hind_E : iIndepFun (fun e : E ↦ fun ω ↦ (W ω e.1.1 e.1.2) ^ mult e.1) P :=
-      (hind.precomp Subtype.val_injective).comp (fun e x ↦ x ^ mult e.1)
+    have hind_E : iIndepFun (fun e : E ↦ fun ω ↦ (W ω e.val.1 e.val.2) ^ mult e.val) P :=
+      (hind.precomp Subtype.val_injective).comp (fun e x ↦ x ^ mult e.val)
         (fun e ↦ (continuous_pow _).measurable)
-    rw [hind_E.integral_fun_prod_eq_prod_integral (fun e ↦ (hmeas e.1.1 e.1.2).pow (mult e.1))]
+    rw [hind_E.integral_fun_prod_eq_prod_integral (fun e ↦ (hmeas e.val.1 e.val.2).pow
+        (mult e.val))]
     exact Finset.prod_coe_sort E (fun e ↦ ∫ ω, (W ω e.1 e.2) ^ mult e ∂P)
   let Valid := Finset.univ.filter (fun ij : (Fin m → Fin p) × (Fin m → Fin n) ↦
     isValidWalk hm ij)
@@ -367,7 +368,7 @@ theorem integral_trace_sampleCovariance_pow_le {Ω : Type*} [MeasurableSpace Ω]
       have hmult : isValidWalk hm ij := (Finset.mem_filter.mp hij).2
       refine Finset.mem_biUnion.mpr ⟨(canonicalizeWalk hm ij hmult).1,
         Finset.mem_Icc.mpr ⟨canonicalizeWalk_v_pos hm ij hmult,
-          (canonicalizeWalk hm ij hmult).2.2⟩,
+          (canonicalizeWalk hm ij hmult).2.property⟩,
         Finset.mem_filter.mpr ⟨hij, by simp [hmult]⟩⟩
     calc (∑ ij ∈ Valid,
             ∫ ω, ∏ s : Fin (2 * m), W ω (walkEdge hm ij s).1 (walkEdge hm ij s).2 ∂P)
@@ -423,7 +424,7 @@ theorem integral_trace_sampleCovariance_pow_le {Ω : Type*} [MeasurableSpace Ω]
               have hmult : isValidWalk hm ij := (Finset.mem_filter.mp hijV).2
               have hv_eq : (canonicalizeWalk hm ij hmult).1 = v := by
                 simpa [hmult] using (Finset.mem_filter.mp hij).2
-              let cw0 : CanonWalk m v := hv_eq ▸ (canonicalizeWalk hm ij hmult).2.1
+              let cw0 : CanonWalk m v := hv_eq ▸ (canonicalizeWalk hm ij hmult).2.val
               refine Finset.mem_biUnion.mpr ⟨cw0, by simp [S_cw], ?_⟩
               rw [@Finset.mem_filter _ _ (instDecidableHasCanonWalk hm cw0)]
               refine ⟨Finset.mem_univ _, ?_⟩
@@ -440,7 +441,7 @@ theorem integral_trace_sampleCovariance_pow_le {Ω : Type*} [MeasurableSpace Ω]
               _ = Nat.card (CanonWalk m v) * (K * n) ^ v := by
                   congr 1
                   rw [← Fintype.card_coe S_cw, ← Nat.card_eq_fintype_card]
-                  exact Nat.card_eq_of_bijective (fun x : S_cw ↦ x.1)
+                  exact Nat.card_eq_of_bijective (fun x : S_cw ↦ x.val)
                     ⟨fun _ _ h ↦ Subtype.ext h, fun x ↦ ⟨⟨x, by simp [S_cw]⟩, rfl⟩⟩
           have hbound_nat : (validOfV v).card ≤
               16 ^ m * (m + 1) ^ (4 * (m + 1 - v)) * (K * n) ^ v :=
@@ -553,7 +554,7 @@ theorem measure_l2_opNorm_sampleCovariance_gt_le {Ω : Type*} [MeasurableSpace �
         rw [← map_pow, Unitary.conjStarAlgAut_apply, Matrix.diagonal_pow] at hst
         simpa [RCLike.ofReal_real_eq_id, Function.comp_id] using hst
       rw [hpow_spec, Matrix.trace_mul_cycle,
-        Unitary.star_mul_self_of_mem hM_psd.isHermitian.eigenvectorUnitary.2, Matrix.one_mul,
+        Unitary.star_mul_self_of_mem hM_psd.isHermitian.eigenvectorUnitary.property, Matrix.one_mul,
         Matrix.trace_diagonal]
       simp only [Pi.pow_apply]
     rw [hspec]

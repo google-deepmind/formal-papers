@@ -49,6 +49,11 @@ polynomial and rational-function generating invariants:
   `AddSubmonoid.evalAt_iterate_derivation_algebraMap`:
   Apéry polynomial, rational-function decomposition, weighted and binomial gap moments, and
   iterated-derivative Stirling identities.
+
+## References
+
+* Feihu Liu, Guoce Xin, *A Combinatorial Approach to Frobenius Numbers of Some Special Sequences
+  (Complete Version)*, arXiv:2303.07149 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -96,7 +101,7 @@ theorem aperyMin_top_of_lt {d r : ℕ} (hr : r < d) :
 /-- Comparison between `IsNumericalSemigroup.aperySetEquivFin` inverse and `aperyMin`. -/
 theorem aperySetEquivFin_symm_eq_aperyMin {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
     {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) (r : Fin d) :
-    ((hS.aperySetEquivFin hd hd_pos).symm r : ℕ) = S.aperyMin d r.1 := by
+    ((hS.aperySetEquivFin hd hd_pos).symm r : ℕ) = S.aperyMin d r.val := by
   rw [IsNumericalSemigroup.aperySetEquivFin_symm_apply, aperyMin_def]
 
 /-- For a numerical semigroup `S`, `d ∈ S`, and `0 < d`, `(hS.finite_aperySet (n := d)).toFinset`

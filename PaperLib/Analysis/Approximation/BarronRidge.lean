@@ -47,6 +47,11 @@ product spaces via exponential-ridge Stone–Weierstrass, and non-vacuity/sharpn
 * Witnesses: `InnerProductSpace.maureyBarron_finTwo_sharp_witness`, `Real.reluInterp1D_sq_witness`,
   `Real.reluInterp1D_abs_sharp_witness`, `Real.not_exists_affine_abs_lt_half`,
   `Real.abs_eq_reluNet1D`.
+
+## References
+
+* Thiago Serra, Christian Tjandraatmadja, Srikumar Ramalingam, *Bounding and Counting Linear
+  Regions of Deep Neural Networks*, arXiv:1711.02114 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -830,7 +835,7 @@ theorem exists_reluRidgeNet_abs_sub_lt_of_isCompact {K : Set H} (hK : IsCompact 
     let a : Fin m → H := fun j ↦ (e j : H); let α : Fin m → ℝ := fun j ↦ coeff (a j)
     have hg_eq : ∀ x : K, g x = ∑ j : Fin m, α j * Real.exp ⟪a j, (x : H)⟫ := fun x ↦ by
       rw [show g x = (coeff.sum fun w r ↦ r • expRidgeAtom K w) x by rw [hcoeff],
-        Finsupp.sum, ContinuousMap.coe_sum, Finset.sum_apply, ← Finset.sum_coe_sort supp,
+        Finsupp.sum, FunLike.coe_sum, Finset.sum_apply, ← Finset.sum_coe_sort supp,
         show ∑ w : supp, (coeff w • expRidgeAtom K w) x =
           ∑ w : supp, coeff w * Real.exp ⟪(w : H), (x : H)⟫ from
           Finset.sum_congr rfl fun _ _ ↦ by simp [expRidgeAtom]]
@@ -866,7 +871,7 @@ theorem exists_reluRidgeNet_abs_sub_lt_of_isCompact {K : Set H} (hK : IsCompact 
     refine ⟨m * N, c, w, b, bias, fun x hx ↦ ?_⟩
     have h1 : |g ⟨x, hx⟩ - f x| < ε / 2 := by
       have h := (ContinuousMap.norm_lt_iff _ (half_pos hε)).mp hgf ⟨x, hx⟩
-      rwa [ContinuousMap.sub_apply, Real.norm_eq_abs] at h
+      rwa [sub_apply, Real.norm_eq_abs] at h
     have h2 : |g ⟨x, hx⟩ - reluRidgeNet c w b bias x| ≤ S / (N : ℝ) := by
       simpa [hg_eq ⟨x, hx⟩, φ, S] using hbd x hx
     have hSN : S / (N : ℝ) < ε / 2 := (div_lt_iff₀ (Nat.cast_pos.mpr hN)).mpr <| by

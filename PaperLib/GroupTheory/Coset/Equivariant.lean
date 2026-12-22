@@ -84,7 +84,7 @@ def quotientMap (f : G →* G') {H : Subgroup G} {K : Subgroup G'}
     (h : H ≤ K.comap f) : G ⧸ H →ₑ[f] G' ⧸ K where
   toFun := Quotient.map' f fun a b hab ↦ QuotientGroup.leftRel_apply.mpr <| by
     simpa only [mem_comap, map_mul, map_inv] using h (QuotientGroup.leftRel_apply.mp hab)
-  map_smul' x q := Quotient.inductionOn' q fun g ↦ by
+  map_smul' x q := Quotient.inductionOn q fun g ↦ by
     change QuotientGroup.mk (f (x * g)) = f x • QuotientGroup.mk (f g)
     rw [map_mul, MulAction.Quotient.smul_mk, smul_eq_mul]
 
@@ -108,7 +108,7 @@ theorem quotientMap_one (f : G →* G') {H : Subgroup G} {K : Subgroup G'} (h : 
 @[to_additive (attr := simp)]
 theorem quotientMap_id_apply {H : Subgroup G}
     (h : H ≤ H.comap (MonoidHom.id G) := (comap_id H).ge) (q : G ⧸ H) :
-    quotientMap (MonoidHom.id G) h q = q := Quotient.inductionOn' q fun _ ↦ rfl
+    quotientMap (MonoidHom.id G) h q = q := Quotient.inductionOn q fun _ ↦ rfl
 
 /-- Along `MonoidHom.id G`, `Subgroup.quotientMap` equals `MulActionHom.id G` up to `ofEq`. -/
 @[to_additive (attr := simp)]
@@ -130,7 +130,7 @@ theorem quotientMap_comp (f' : G' →* G'') (f : G →* G')
       hH.trans ((comap_mono hK).trans_eq (comap_comap L f' f))) :
     (quotientMap f' hK).comp (quotientMap f hH) (κ := ⟨(MonoidHom.coe_comp f' f).symm⟩) =
       quotientMap (f'.comp f) hHL :=
-  MulActionHom.ext fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl
+  MulActionHom.ext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
 
 @[to_additive (attr := simp)]
 theorem quotientMap_comp_apply (f' : G' →* G'') (f : G →* G')
@@ -139,21 +139,21 @@ theorem quotientMap_comp_apply (f' : G' →* G'') (f : G →* G')
     (hHL : H ≤ L.comap (f'.comp f) :=
       hH.trans ((comap_mono hK).trans_eq (comap_comap L f' f))) (q : G ⧸ H) :
     quotientMap f' hK (quotientMap f hH q) = quotientMap (f'.comp f) hHL q :=
-  Quotient.inductionOn' q fun _ ↦ rfl
+  Quotient.inductionOn q fun _ ↦ rfl
 
 /-- Specializing `Subgroup.quotientMap` to `MonoidHom.id G` recovers `Subgroup.quotientMapOfLE`. -/
 @[to_additive]
 theorem quotientMap_id_eq_quotientMapOfLE {H K : Subgroup G} (hHK : H ≤ K)
     (h : H ≤ K.comap (MonoidHom.id G) := hHK.trans_eq (comap_id K).symm) :
     (quotientMap (MonoidHom.id G) h : G ⧸ H → G ⧸ K) = quotientMapOfLE hHK :=
-  funext fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl
+  funext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
 
 /-- When `H` and `K` are normal, `Subgroup.quotientMap f h` agrees with `QuotientGroup.map`. -/
 @[to_additive]
 theorem coe_quotientMap_eq_quotientGroupMap (f : G →* G')
     {H : Subgroup G} {K : Subgroup G'} [H.Normal] [K.Normal] (h : H ≤ K.comap f) :
     (quotientMap f h : G ⧸ H → G' ⧸ K) = QuotientGroup.map H K f h :=
-  funext fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl
+  funext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
 
 end CovariantMap
 
@@ -172,7 +172,7 @@ theorem quotientMap_injective_iff (f : G →* G') {H : Subgroup G} {K : Subgroup
       rw [quotientMap_mk, quotientMap_mk, map_one, QuotientGroup.eq, mul_one, inv_mem_iff]
       exact hx
     simpa only [QuotientGroup.eq, inv_one, one_mul] using (hinj hmk).symm
-  · refine Quotient.inductionOn₂' q₁ q₂ fun x y hxy ↦ ?_
+  · refine Quotient.inductionOn₂ q₁ q₂ fun x y hxy ↦ ?_
     rw [quotientMap_mk, quotientMap_mk, QuotientGroup.eq, ← map_inv, ← map_mul, ← mem_comap,
       heq, ← QuotientGroup.eq] at hxy
     exact hxy
@@ -307,9 +307,9 @@ def quotientCongr (e : G ≃* G') {H : Subgroup G} {K : Subgroup G'}
     (he : H.map (e : G →* G') = K) : G ⧸ H ≃ G' ⧸ K where
   toFun := quotientMap (e : G →* G') (he ▸ H.le_comap_map (e : G →* G'))
   invFun := quotientMap (e.symm : G' →* G) (he ▸ (H.map_equiv_eq_comap_symm e).le)
-  left_inv q := Quotient.inductionOn' q fun g ↦ by
+  left_inv q := Quotient.inductionOn q fun g ↦ by
     change ((e.symm (e g) : G) : G ⧸ H) = (g : G ⧸ H); rw [e.symm_apply_apply]
-  right_inv q := Quotient.inductionOn' q fun y ↦ by
+  right_inv q := Quotient.inductionOn q fun y ↦ by
     change ((e (e.symm y) : G') : G' ⧸ K) = (y : G' ⧸ K); rw [e.apply_symm_apply]
 
 @[to_additive]
@@ -338,7 +338,7 @@ theorem quotientCongr_symm (e : G ≃* G') {H : Subgroup G} {K : Subgroup G'}
 theorem quotientCongr_refl {H : Subgroup G}
     (he : H.map (MulEquiv.refl G : G →* G) = H := map_id H) :
     quotientCongr (MulEquiv.refl G) he = Equiv.refl (G ⧸ H) :=
-  Equiv.ext fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl
+  Equiv.ext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
 
 /-- Transitivity of `Subgroup.quotientCongr` along a composite of group isomorphisms. -/
 @[to_additive]
@@ -348,7 +348,7 @@ theorem quotientCongr_trans (e : G ≃* G') (e' : G' ≃* G'')
     (hee' : H.map (e.trans e' : G →* G'') = L := by
       rw [← MulEquiv.coe_monoidHom_trans, ← map_map, he, he']) :
     (quotientCongr e he).trans (quotientCongr e' he') = quotientCongr (e.trans e') hee' :=
-  Equiv.ext fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl
+  Equiv.ext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
 
 /-- `Subgroup.quotientCongr e he` is `e`-equivariant for the left group actions. -/
 @[to_additive]
@@ -421,16 +421,17 @@ def equivariantQuotientHomEquivFixedPoints (H K : Subgroup G) :
     change h • φ ((1 : G) : G ⧸ H) = φ ((1 : G) : G ⧸ H)
     rw [← map_smul, hh1]⟩
   invFun q :=
-    { toFun := fun p ↦ Quotient.liftOn' p (fun g ↦ g • q.1) fun g₁ g₂ hg ↦ by
-        have hfix : (g₁⁻¹ * g₂) • q.1 = q.1 := q.2 ⟨g₁⁻¹ * g₂, QuotientGroup.leftRel_apply.mp hg⟩
+    { toFun := fun p ↦ Quotient.liftOn' p (fun g ↦ g • q.val) fun g₁ g₂ hg ↦ by
+        have hfix : (g₁⁻¹ * g₂) • q.val = q.val :=
+          q.property ⟨g₁⁻¹ * g₂, QuotientGroup.leftRel_apply.mp hg⟩
         calc
-          g₁ • q.1 = g₁ • ((g₁⁻¹ * g₂) • q.1) := by rw [hfix]
-          _ = g₂ • q.1 := by rw [← mul_smul, mul_inv_cancel_left]
-      map_smul' := fun x p ↦ Quotient.inductionOn' p fun g ↦ mul_smul x g q.1 }
-  left_inv φ := MulActionHom.ext fun p ↦ Quotient.inductionOn' p fun g ↦ by
+          g₁ • q.val = g₁ • ((g₁⁻¹ * g₂) • q.val) := by rw [hfix]
+          _ = g₂ • q.val := by rw [← mul_smul, mul_inv_cancel_left]
+      map_smul' := fun x p ↦ Quotient.inductionOn p fun g ↦ mul_smul x g q.val }
+  left_inv φ := MulActionHom.ext fun p ↦ Quotient.inductionOn p fun g ↦ by
     change g • φ ((1 : G) : G ⧸ H) = φ (g : G ⧸ H)
     rw [← map_smul]; change φ ((g * 1 : G) : G ⧸ H) = φ (g : G ⧸ H); rw [mul_one]
-  right_inv q := Subtype.ext (one_smul G q.1)
+  right_inv q := Subtype.ext (one_smul G q.val)
 
 @[to_additive (attr := simp)]
 theorem coe_equivariantQuotientHomEquivFixedPoints_apply (H K : Subgroup G)
@@ -482,7 +483,7 @@ theorem rightCosetEndo_injective_iff (H : Subgroup G) (a : G) (ha : ∀ h ∈ H,
   · have hmem := ha (a * h * a⁻¹) hh
     have hid : a⁻¹ * (a * h * a⁻¹) * a = h := by group
     exact hid ▸ hmem
-  · refine Quotient.inductionOn₂' q₁ q₂ fun g₁ g₂ h12 ↦ ?_
+  · refine Quotient.inductionOn₂ q₁ q₂ fun g₁ g₂ h12 ↦ ?_
     rw [rightCosetEndo_mk, rightCosetEndo_mk, QuotientGroup.eq] at h12
     rw [QuotientGroup.eq]
     have hconj : a * ((g₁ * a)⁻¹ * (g₂ * a)) * a⁻¹ = g₁⁻¹ * g₂ := by group
@@ -502,11 +503,11 @@ theorem bijective_of_equivariantEndo_of_finite {H : Subgroup G} [Finite H]
     (φ : G ⧸ H →[G] G ⧸ H) : Function.Bijective φ := by
   let q := equivariantQuotientHomEquivFixedPoints H H φ
   obtain ⟨a, ha_eq⟩ := QuotientGroup.mk_surjective (q : G ⧸ H)
-  have ha : ∀ h ∈ H, a⁻¹ * h * a ∈ H := mk_mem_fixedPoints_iff.mp (ha_eq.symm ▸ q.2)
+  have ha : ∀ h ∈ H, a⁻¹ * h * a ∈ H := mk_mem_fixedPoints_iff.mp (ha_eq.symm ▸ q.property)
   have hφ : φ = rightCosetEndo H a ha := (equivariantQuotientHomEquivFixedPoints H H).injective
     (Subtype.ext (by rw [rightCosetEndo_def, Equiv.apply_symm_apply]; exact ha_eq.symm))
   rw [hφ, rightCosetEndo_bijective_iff, mem_normalizer_iff]
-  let f : H → H := fun h ↦ ⟨a⁻¹ * (h : G) * a, ha (h : G) h.2⟩
+  let f : H → H := fun h ↦ ⟨a⁻¹ * (h : G) * a, ha (h : G) h.property⟩
   have hf_surj : Function.Surjective f := Finite.surjective_of_injective fun h₁ h₂ heq ↦
     Subtype.ext <| by
       have hval : a⁻¹ * (h₁ : G) * a = a⁻¹ * (h₂ : G) * a := congrArg Subtype.val heq
@@ -518,7 +519,7 @@ theorem bijective_of_equivariantEndo_of_finite {H : Subgroup G} [Finite H]
   · obtain ⟨k, hk⟩ := hf_surj ⟨h, hh⟩
     have hk_val : a⁻¹ * (k : G) * a = h := congrArg Subtype.val hk
     have h_eq : a * h * a⁻¹ = (k : G) := by rw [← hk_val]; group
-    exact h_eq ▸ k.2
+    exact h_eq ▸ k.property
   · have hmem := ha (a * h * a⁻¹) hh
     have hid : a⁻¹ * (a * h * a⁻¹) * a = h := by group
     exact hid ▸ hmem
@@ -536,21 +537,21 @@ private def normalizerPerm (H : Subgroup G) (n : normalizer (H : Set G)) : Equiv
     rw [QuotientGroup.leftRel_apply] at hg ⊢
     have hconj : (g₁ * (n : G)⁻¹)⁻¹ * (g₂ * (n : G)⁻¹) = (n : G) * (g₁⁻¹ * g₂) * (n : G)⁻¹ := by
       group
-    exact hconj ▸ (mem_normalizer_iff.mp n.2 (g₁⁻¹ * g₂)).mp hg
+    exact hconj ▸ (mem_normalizer_iff.mp n.property (g₁⁻¹ * g₂)).mp hg
   invFun := Quotient.map' (fun g ↦ g * (n : G)) fun g₁ g₂ hg ↦ by
     rw [QuotientGroup.leftRel_apply] at hg ⊢
     have hconj : (n : G) * ((g₁ * (n : G))⁻¹ * (g₂ * (n : G))) * (n : G)⁻¹ = g₁⁻¹ * g₂ := by group
-    exact (mem_normalizer_iff.mp n.2 _).mpr (hconj ▸ hg)
-  left_inv q := Quotient.inductionOn' q fun g ↦ by
+    exact (mem_normalizer_iff.mp n.property _).mpr (hconj ▸ hg)
+  left_inv q := Quotient.inductionOn q fun g ↦ by
     change ((g * (n : G)⁻¹ * (n : G) : G) : G ⧸ H) = (g : G ⧸ H); rw [inv_mul_cancel_right]
-  right_inv q := Quotient.inductionOn' q fun g ↦ by
+  right_inv q := Quotient.inductionOn q fun g ↦ by
     change ((g * (n : G) * (n : G)⁻¹ : G) : G ⧸ H) = (g : G ⧸ H); rw [mul_inv_cancel_right]
 
 private theorem normalizerPerm_mem_centralizer (H : Subgroup G) (n : normalizer (H : Set G)) :
     normalizerPerm H n ∈ centralizer (Set.range (MulAction.toPerm (α := G) (β := G ⧸ H))) := by
   rw [mem_centralizer_iff]
   rintro _ ⟨g, rfl⟩
-  ext q; refine Quotient.inductionOn' q fun x ↦ ?_
+  ext q; refine Quotient.inductionOn q fun x ↦ ?_
   change ((g * (x * (n : G)⁻¹) : G) : G ⧸ H) = ((g * x * (n : G)⁻¹ : G) : G ⧸ H); rw [mul_assoc]
 
 private def normalizerToCentralizerHom (H : Subgroup G) :
@@ -558,10 +559,10 @@ private def normalizerToCentralizerHom (H : Subgroup G) :
       centralizer (Set.range (MulAction.toPerm (α := G) (β := G ⧸ H))) where
   toFun n := ⟨normalizerPerm H n, normalizerPerm_mem_centralizer H n⟩
   map_one' := by
-    ext q; refine Quotient.inductionOn' q fun g ↦ ?_
+    ext q; refine Quotient.inductionOn q fun g ↦ ?_
     change ((g * (1 : G)⁻¹ : G) : G ⧸ H) = (g : G ⧸ H); rw [inv_one, mul_one]
   map_mul' n₁ n₂ := by
-    ext q; refine Quotient.inductionOn' q fun g ↦ ?_
+    ext q; refine Quotient.inductionOn q fun g ↦ ?_
     change ((g * ((n₁ : G) * (n₂ : G))⁻¹ : G) : G ⧸ H) =
       ((g * (n₂ : G)⁻¹ * (n₁ : G)⁻¹ : G) : G ⧸ H)
     rw [mul_inv_rev, mul_assoc]
@@ -574,7 +575,7 @@ private theorem ker_normalizerToCentralizerHom (H : Subgroup G) :
   · have h1 : normalizerPerm H n ((1 : G) : G ⧸ H) = ((1 : G) : G ⧸ H) := h ((1 : G) : G ⧸ H)
     change (((1 : G) * (n : G)⁻¹ : G) : G ⧸ H) = ((1 : G) : G ⧸ H) at h1
     rwa [one_mul, QuotientGroup.eq, inv_inv, mul_one] at h1
-  · refine Quotient.inductionOn' q fun g ↦ ?_
+  · refine Quotient.inductionOn q fun g ↦ ?_
     change ((g * (n : G)⁻¹ : G) : G ⧸ H) = (g : G ⧸ H)
     rw [QuotientGroup.eq]
     have hid : (g * (n : G)⁻¹)⁻¹ * g = (n : G) := by group
@@ -583,20 +584,20 @@ private theorem ker_normalizerToCentralizerHom (H : Subgroup G) :
 private def centralizerToEquivariantHom (H : Subgroup G)
     (σ : centralizer (Set.range (MulAction.toPerm (α := G) (β := G ⧸ H)))) : G ⧸ H →[G] G ⧸ H where
   toFun := (σ : Equiv.Perm (G ⧸ H))
-  map_smul' g q := (Equiv.Perm.ext_iff.mp (mem_centralizer_iff.mp σ.2 _ ⟨g, rfl⟩) q).symm
+  map_smul' g q := (Equiv.Perm.ext_iff.mp (mem_centralizer_iff.mp σ.property _ ⟨g, rfl⟩) q).symm
 
 private theorem surjective_normalizerToCentralizerHom (H : Subgroup G) :
     Function.Surjective (normalizerToCentralizerHom H) := fun σ ↦ by
   let φ : G ⧸ H →[G] G ⧸ H := centralizerToEquivariantHom H σ
   let q := equivariantQuotientHomEquivFixedPoints H H φ
   obtain ⟨a, ha_eq⟩ := QuotientGroup.mk_surjective (q : G ⧸ H)
-  have ha : ∀ h ∈ H, a⁻¹ * h * a ∈ H := mk_mem_fixedPoints_iff.mp (ha_eq.symm ▸ q.2)
+  have ha : ∀ h ∈ H, a⁻¹ * h * a ∈ H := mk_mem_fixedPoints_iff.mp (ha_eq.symm ▸ q.property)
   have hφ : φ = rightCosetEndo H a ha := (equivariantQuotientHomEquivFixedPoints H H).injective
     (Subtype.ext (by rw [rightCosetEndo_def, Equiv.apply_symm_apply]; exact ha_eq.symm))
   have ha_norm : a ∈ normalizer (H : Set G) :=
     (rightCosetEndo_bijective_iff H a ha).mp (hφ ▸ (σ : Equiv.Perm (G ⧸ H)).bijective)
   refine ⟨⟨a⁻¹, inv_mem ha_norm⟩, Subtype.ext <| Equiv.Perm.ext fun p ↦ ?_⟩
-  refine Quotient.inductionOn' p fun g ↦ ?_
+  refine Quotient.inductionOn p fun g ↦ ?_
   change ((g * (a⁻¹)⁻¹ : G) : G ⧸ H) = φ (g : G ⧸ H)
   rw [inv_inv, hφ, rightCosetEndo_mk]
 
@@ -675,7 +676,7 @@ noncomputable def piEquiv (H : ∀ i, Subgroup (G i)) :
     QuotientGroup.eq.mpr
       (((Subgroup.mem_pi Set.univ).mp (QuotientGroup.leftRel_apply.mp hxy)) i (Set.mem_univ i))
   invFun q := (((fun i ↦ (q i).out) : (i : ι) → G i) : ((i : ι) → G i) ⧸ Subgroup.pi Set.univ H)
-  left_inv p := Quotient.inductionOn' p fun g ↦ Quotient.sound' <| by
+  left_inv p := Quotient.inductionOn p fun g ↦ Quotient.sound' <| by
     rw [QuotientGroup.leftRel_apply, Subgroup.mem_pi]
     exact fun i _ ↦
       QuotientGroup.leftRel_apply.mp (Quotient.exact' (QuotientGroup.out_eq' (g i : G i ⧸ H i)))
@@ -712,7 +713,7 @@ theorem piEquiv_symm_apply_mk (H : ∀ i, Subgroup (G i)) (g : (i : ι) → G i)
 theorem piEquiv_smul (H : ∀ i, Subgroup (G i)) (x : (i : ι) → G i)
     (q : ((i : ι) → G i) ⧸ Subgroup.pi Set.univ H) :
     piEquiv H (x • q) = fun i ↦ x i • piEquiv H q i :=
-  Quotient.inductionOn' q fun _ ↦ rfl
+  Quotient.inductionOn q fun _ ↦ rfl
 
 /-- When each `H i` is normal in `G i`, coordinatewise projection gives a canonical group
 isomorphism `((i : ι) → G i) ⧸ Subgroup.pi Set.univ H ≃* ((i : ι) → G i ⧸ H i)`. -/
@@ -722,7 +723,7 @@ isomorphism `((i : ι) → G i) ⧸ AddSubgroup.pi Set.univ H ≃+ ((i : ι) →
 noncomputable def piMulEquiv (H : ∀ i, Subgroup (G i)) [∀ i, (H i).Normal] :
     ((i : ι) → G i) ⧸ Subgroup.pi Set.univ H ≃* ((i : ι) → G i ⧸ H i) where
   __ := piEquiv H
-  map_mul' q₁ q₂ := Quotient.inductionOn₂' q₁ q₂ fun _ _ ↦ rfl
+  map_mul' q₁ q₂ := Quotient.inductionOn₂ q₁ q₂ fun _ _ ↦ rfl
 
 @[to_additive]
 theorem piMulEquiv_def (H : ∀ i, Subgroup (G i)) [∀ i, (H i).Normal] :

@@ -21,6 +21,11 @@ membership characterization.
   `Convex.PlanarBand.BlocksRight`, `Convex.PlanarBand.blocksRight_iff`,
   `Convex.exists_left_blocker_of_mem_maximalBands`,
   `Convex.exists_right_blocker_of_mem_maximalBands`, `Convex.mem_maximalBands_of_blockers`.
+
+## References
+
+* Tim Gehrunger, *Linear crossing families via dual levels*, arXiv:2609.29449 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

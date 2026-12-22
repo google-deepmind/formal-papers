@@ -44,6 +44,11 @@ connectedness and frontier topology of nested Jordan annuli.
   `TauCeti.JordanStrictlyEncloses.isPathConnected_jordanAnnulus`,
   `TauCeti.JordanStrictlyEncloses.closure_jordanAnnulus`,
   `TauCeti.JordanStrictlyEncloses.frontier_jordanAnnulus`.
+
+## References
+
+* Fabio Nunes da Silva, Keti Tenenblat, *Soliton Solutions to the Curve Shortening Flow on the
+  2-dimensional hyperbolic plane*, arXiv:2101.07916 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -486,20 +491,21 @@ theorem IsJordanDomain.jordanInside_frontier {U : Set ℂ} (hU : IsJordanDomain 
 curves $C \subseteq \mathbb{C}$, sending $U \mapsto \partial U$ and $C \mapsto \mathrm{Int}(C)$. -/
 noncomputable def jordanDomainEquivJordanCurve :
     {U : Set ℂ // IsJordanDomain U} ≃ {C : Set ℂ // IsJordanCurve C} where
-  toFun U := ⟨frontier U.1, U.2.isJordanCurve_frontier⟩
-  invFun C := ⟨jordanInside C.1, C.2.isJordanDomain_jordanInside⟩
-  left_inv U := Subtype.ext U.2.jordanInside_frontier
-  right_inv C := Subtype.ext C.2.frontier_jordanInside
+  toFun U := ⟨frontier U.val, U.property.isJordanCurve_frontier⟩
+  invFun C := ⟨jordanInside C.val, C.property.isJordanDomain_jordanInside⟩
+  left_inv U := Subtype.ext U.property.jordanInside_frontier
+  right_inv C := Subtype.ext C.property.frontier_jordanInside
 
 /-- Forward evaluation of `TauCeti.jordanDomainEquivJordanCurve`. -/
 @[simp]
 theorem jordanDomainEquivJordanCurve_apply (U : {U : Set ℂ // IsJordanDomain U}) :
-    jordanDomainEquivJordanCurve U = ⟨frontier U.1, U.2.isJordanCurve_frontier⟩ := by rfl
+    jordanDomainEquivJordanCurve U = ⟨frontier U.val, U.property.isJordanCurve_frontier⟩ := by rfl
 
 /-- Inverse evaluation of `TauCeti.jordanDomainEquivJordanCurve`. -/
 @[simp]
 theorem jordanDomainEquivJordanCurve_symm_apply (C : {C : Set ℂ // IsJordanCurve C}) :
-    jordanDomainEquivJordanCurve.symm C = ⟨jordanInside C.1, C.2.isJordanDomain_jordanInside⟩ := by
+    jordanDomainEquivJordanCurve.symm C =
+      ⟨jordanInside C.val, C.property.isJordanDomain_jordanInside⟩ := by
   rfl
 
 end TripartitionAndJordanDomains

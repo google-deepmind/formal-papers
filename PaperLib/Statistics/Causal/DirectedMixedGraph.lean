@@ -47,6 +47,11 @@ graphs (`Statistics.DirectedMixedGraph V`) on arbitrary universe-polymorphic ver
   `Statistics.DirectedMixedGraph.bowADMGFinTwo`,
   `Statistics.DirectedMixedGraph.chainBidirectedADMGFinThree`,
   `Statistics.DirectedMixedGraph.directedCycleFinThree`
+
+## References
+
+* F. Richard Guo, Qingyuan Zhao, *Confounder selection via iterative graph expansion*,
+  arXiv:2309.06053 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -980,7 +985,7 @@ theorem district_eq_or_disjoint (G : DirectedMixedGraph V) (u v : V) :
     G₁.district v ⊆ G₂.district v := fun _ hu ↦ hu.mono hle
 
 theorem SameDistrict.of_induce {G : DirectedMixedGraph V} {S : Set V} {u v : S}
-    (h : (G.induce S).SameDistrict u v) : G.SameDistrict u.1 v.1 := by
+    (h : (G.induce S).SameDistrict u v) : G.SameDistrict u.val v.val := by
   induction h with
   | refl => exact ReflTransGen.refl
   | tail _ hxy ih => exact ReflTransGen.tail ih hxy
@@ -988,8 +993,8 @@ theorem SameDistrict.of_induce {G : DirectedMixedGraph V} {S : Set V} {u v : S}
 /-- For `S ⊆ V` and `v : S`, the image of `(G.induce S).district v` lies in
 `G.district v.1 ∩ S`. -/
 theorem image_val_district_induce_subset (G : DirectedMixedGraph V) (S : Set V) (v : S) :
-    Subtype.val '' ((G.induce S).district v) ⊆ G.district v.1 ∩ S := by
-  rintro _ ⟨u, hu, rfl⟩; exact ⟨(mem_district_iff.mp hu).of_induce, u.2⟩
+    Subtype.val '' ((G.induce S).district v) ⊆ G.district v.val ∩ S := by
+  rintro _ ⟨u, hu, rfl⟩; exact ⟨(mem_district_iff.mp hu).of_induce, u.property⟩
 
 theorem sameDistrict_of_bidirected_eq_bot {G : DirectedMixedGraph V} (hB : G.bidirected = ⊥)
     {u v : V} : G.SameDistrict u v ↔ u = v := by

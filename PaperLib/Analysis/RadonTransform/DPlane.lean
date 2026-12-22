@@ -45,6 +45,11 @@ $R_d f(\xi) = \int_\sigma f(y + x'')\,dy$ (`MeasureTheory.dPlaneTransform` and
 - `MeasureTheory.fourier_dPlaneTransformC`, `MeasureTheory.eq_zero_of_dPlaneTransform_eq_zero`,
   `MeasureTheory.exists_dPlaneTransform_ne_zero`: $d$-plane Fourier-slice identity, global
   injectivity for $0 < d < n$, and non-vacuity witness.
+
+## References
+
+* Divyansh Agrawal, Nisha Singhal, *d-plane transform: unique and non-unique continuation*,
+  arXiv:2502.07249 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -94,14 +99,14 @@ theorem AffineDPlane.offset_mem_carrier (ξ : AffineDPlane n d) :
 
 /-- Every translated direction vector $y + x''$ ($y \in \sigma$) lies in $\xi = \sigma + x''$. -/
 theorem AffineDPlane.add_offset_mem_carrier (ξ : AffineDPlane n d) (y : ↥ξ.dir) :
-    y.1 + ξ.offset ∈ ξ.carrier := by
+    y.val + ξ.offset ∈ ξ.carrier := by
   rw [AffineDPlane.mem_carrier_iff, add_sub_cancel_right]
-  exact y.2
+  exact y.property
 
 /-- Parametric characterization of `AffineDPlane.carrier`: $x \in \xi$ iff $x = y + x''$ for some
 $y \in \sigma$. -/
 theorem AffineDPlane.mem_carrier_iff_exists (ξ : AffineDPlane n d) (x : EuclideanSpace ℝ (Fin n)) :
-    x ∈ ξ.carrier ↔ ∃ y : ↥ξ.dir, x = y.1 + ξ.offset := by
+    x ∈ ξ.carrier ↔ ∃ y : ↥ξ.dir, x = y.val + ξ.offset := by
   refine ⟨fun hx ↦ ⟨⟨x - ξ.offset, (ξ.mem_carrier_iff x).mp hx⟩,
     (sub_add_cancel x ξ.offset).symm⟩, ?_⟩
   rintro ⟨y, rfl⟩
@@ -448,32 +453,32 @@ variable {n d : ℕ}
 $f \colon \mathbb{R}^n \to \mathbb{R}$ over an affine $d$-plane $\xi = \sigma + x''$. -/
 noncomputable def dPlaneTransform {n d : ℕ}
     (f : EuclideanSpace ℝ (Fin n) → ℝ) (ξ : AffineDPlane n d) : ℝ :=
-  ∫ y : ↥ξ.dir, f (y.1 + ξ.offset)
+  ∫ y : ↥ξ.dir, f (y.val + ξ.offset)
 
 /-- Function-level unfolding of `MeasureTheory.dPlaneTransform`. -/
 lemma dPlaneTransform_def (f : EuclideanSpace ℝ (Fin n) → ℝ) :
-    dPlaneTransform f = fun ξ : AffineDPlane n d ↦ ∫ y : ↥ξ.dir, f (y.1 + ξ.offset) := rfl
+    dPlaneTransform f = fun ξ : AffineDPlane n d ↦ ∫ y : ↥ξ.dir, f (y.val + ξ.offset) := rfl
 
 /-- Pointwise evaluation of `MeasureTheory.dPlaneTransform`. -/
 @[simp, grind =]
 theorem dPlaneTransform_apply (f : EuclideanSpace ℝ (Fin n) → ℝ) (ξ : AffineDPlane n d) :
-    dPlaneTransform f ξ = ∫ y : ↥ξ.dir, f (y.1 + ξ.offset) := by
+    dPlaneTransform f ξ = ∫ y : ↥ξ.dir, f (y.val + ξ.offset) := by
   simp [dPlaneTransform]
 
 /-- The complex $d$-plane Radon transform $R_d f(\xi) = \int_\sigma f(y + x'')\,dy$ of
 $f \colon \mathbb{R}^n \to \mathbb{C}$ over an affine $d$-plane $\xi = \sigma + x''$. -/
 noncomputable def dPlaneTransformC {n d : ℕ}
     (f : EuclideanSpace ℝ (Fin n) → ℂ) (ξ : AffineDPlane n d) : ℂ :=
-  ∫ y : ↥ξ.dir, f (y.1 + ξ.offset)
+  ∫ y : ↥ξ.dir, f (y.val + ξ.offset)
 
 /-- Function-level unfolding of `MeasureTheory.dPlaneTransformC`. -/
 lemma dPlaneTransformC_def (f : EuclideanSpace ℝ (Fin n) → ℂ) :
-    dPlaneTransformC f = fun ξ : AffineDPlane n d ↦ ∫ y : ↥ξ.dir, f (y.1 + ξ.offset) := rfl
+    dPlaneTransformC f = fun ξ : AffineDPlane n d ↦ ∫ y : ↥ξ.dir, f (y.val + ξ.offset) := rfl
 
 /-- Pointwise evaluation of `MeasureTheory.dPlaneTransformC`. -/
 @[simp, grind =]
 theorem dPlaneTransformC_apply (f : EuclideanSpace ℝ (Fin n) → ℂ) (ξ : AffineDPlane n d) :
-    dPlaneTransformC f ξ = ∫ y : ↥ξ.dir, f (y.1 + ξ.offset) := by
+    dPlaneTransformC f ξ = ∫ y : ↥ξ.dir, f (y.val + ξ.offset) := by
   simp [dPlaneTransformC]
 
 /-- Compatibility of `dPlaneTransform` and `dPlaneTransformC` under complexification
@@ -489,8 +494,8 @@ theorem integrable_dPlane_of_continuous_hasCompactSupport
     {E : Type*} [NormedAddCommGroup E]
     {f : EuclideanSpace ℝ (Fin n) → E} (hf_cont : Continuous f) (hf_cpt : HasCompactSupport f)
     (ξ : AffineDPlane n d) :
-    Integrable (fun y : ↥ξ.dir ↦ f (y.1 + ξ.offset)) volume := by
-  let ι : ↥ξ.dir → EuclideanSpace ℝ (Fin n) := fun y ↦ y.1 + ξ.offset
+    Integrable (fun y : ↥ξ.dir ↦ f (y.val + ξ.offset)) volume := by
+  let ι : ↥ξ.dir → EuclideanSpace ℝ (Fin n) := fun y ↦ y.val + ξ.offset
   have hι : Topology.IsClosedEmbedding ι :=
     (Homeomorph.addRight ξ.offset).isClosedEmbedding.comp
       ξ.dir.isClosed_of_finiteDimensional.isClosedEmbedding_subtypeVal
@@ -505,8 +510,8 @@ theorem dPlaneTransform_zero (ξ : AffineDPlane n d) :
 /-- Additivity $R_d(f + g)(\xi) = R_d f(\xi) + R_d g(\xi)$ for real functions Bochner integrable
 along $\xi$. -/
 theorem dPlaneTransform_add {f g : EuclideanSpace ℝ (Fin n) → ℝ} (ξ : AffineDPlane n d)
-    (hf : Integrable (fun y : ↥ξ.dir ↦ f (y.1 + ξ.offset)) volume)
-    (hg : Integrable (fun y : ↥ξ.dir ↦ g (y.1 + ξ.offset)) volume) :
+    (hf : Integrable (fun y : ↥ξ.dir ↦ f (y.val + ξ.offset)) volume)
+    (hg : Integrable (fun y : ↥ξ.dir ↦ g (y.val + ξ.offset)) volume) :
     dPlaneTransform (f + g) ξ = dPlaneTransform f ξ + dPlaneTransform g ξ := by
   simp only [dPlaneTransform_apply, Pi.add_apply]
   exact integral_add hf hg
@@ -524,8 +529,8 @@ theorem dPlaneTransformC_zero (ξ : AffineDPlane n d) :
 /-- Additivity $R_d(f + g)(\xi) = R_d f(\xi) + R_d g(\xi)$ for complex functions Bochner integrable
 along $\xi$. -/
 theorem dPlaneTransformC_add {f g : EuclideanSpace ℝ (Fin n) → ℂ} (ξ : AffineDPlane n d)
-    (hf : Integrable (fun y : ↥ξ.dir ↦ f (y.1 + ξ.offset)) volume)
-    (hg : Integrable (fun y : ↥ξ.dir ↦ g (y.1 + ξ.offset)) volume) :
+    (hf : Integrable (fun y : ↥ξ.dir ↦ f (y.val + ξ.offset)) volume)
+    (hg : Integrable (fun y : ↥ξ.dir ↦ g (y.val + ξ.offset)) volume) :
     dPlaneTransformC (f + g) ξ = dPlaneTransformC f ξ + dPlaneTransformC g ξ := by
   simp only [dPlaneTransformC_apply, Pi.add_apply]
   exact integral_add hf hg
@@ -539,22 +544,22 @@ private noncomputable def subspaceMapIsometryEquiv
     (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
     (σ : Submodule ℝ (EuclideanSpace ℝ (Fin n))) :
     ↥σ ≃ₗᵢ[ℝ] ↥(σ.map A.toLinearEquiv.toLinearMap) where
-  toFun y := ⟨A y.1, Submodule.mem_map_of_mem y.2⟩
+  toFun y := ⟨A y.val, Submodule.mem_map_of_mem y.property⟩
   map_add' _ _ := Subtype.ext (A.map_add _ _)
   map_smul' c _ := Subtype.ext (A.map_smul c _)
-  invFun z := ⟨A.symm z.1, by
-    rcases Submodule.mem_map.mp z.2 with ⟨y, hy, hyz⟩
-    have h : A.symm (A y) = A.symm z.1 := congr_arg A.symm hyz
+  invFun z := ⟨A.symm z.val, by
+    rcases Submodule.mem_map.mp z.property with ⟨y, hy, hyz⟩
+    have h : A.symm (A y) = A.symm z.val := congr_arg A.symm hyz
     rw [A.symm_apply_apply] at h
     rwa [← h]⟩
-  left_inv y := Subtype.ext (A.symm_apply_apply y.1)
-  right_inv z := Subtype.ext (A.apply_symm_apply z.1)
-  norm_map' y := A.norm_map y.1
+  left_inv y := Subtype.ext (A.symm_apply_apply y.val)
+  right_inv z := Subtype.ext (A.apply_symm_apply z.val)
+  norm_map' y := A.norm_map y.val
 
 private lemma integral_subspace_eq_of_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {σ₁ σ₂ : Submodule ℝ (EuclideanSpace ℝ (Fin n))} (hσ : σ₁ = σ₂)
     (g : EuclideanSpace ℝ (Fin n) → E) :
-    (∫ y : ↥σ₁, g y.1) = ∫ y : ↥σ₂, g y.1 := by
+    (∫ y : ↥σ₁, g y.val) = ∫ y : ↥σ₂, g y.val := by
   subst hσ
   rfl
 
@@ -562,8 +567,8 @@ private theorem dPlaneTransformE_mapIsometry
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
     (f : EuclideanSpace ℝ (Fin n) → E) (ξ : AffineDPlane n d) :
-    (∫ z : ↥(ξ.mapIsometry A).dir, f (A.symm (z.1 + (ξ.mapIsometry A).offset))) =
-      ∫ y : ↥ξ.dir, f (y.1 + ξ.offset) := by
+    (∫ z : ↥(ξ.mapIsometry A).dir, f (A.symm (z.val + (ξ.mapIsometry A).offset))) =
+      ∫ y : ↥ξ.dir, f (y.val + ξ.offset) := by
   rw [integral_subspace_eq_of_eq (AffineDPlane.mapIsometry_dir A ξ)
     (fun z ↦ f (A.symm (z + (ξ.mapIsometry A).offset)))]
   let e := (subspaceMapIsometryEquiv A ξ.dir).toHomeomorph.toMeasurableEquiv
@@ -571,13 +576,13 @@ private theorem dPlaneTransformE_mapIsometry
     (subspaceMapIsometryEquiv A ξ.dir).measurePreserving
   rw [← hmp.integral_comp'
     (fun z : ↥(ξ.dir.map A.toLinearEquiv.toLinearMap) ↦
-      f (A.symm (z.1 + (ξ.mapIsometry A).offset)))]
+      f (A.symm (z.val + (ξ.mapIsometry A).offset)))]
   congr 1 with y
-  have hvec : (e y).1 + (ξ.mapIsometry A).offset = A (y.1 + ξ.offset) := by
+  have hvec : (e y).val + (ξ.mapIsometry A).offset = A (y.val + ξ.offset) := by
     rw [AffineDPlane.mapIsometry_offset]
-    change A y.1 + A ξ.offset = A (y.1 + ξ.offset)
-    exact (A.map_add y.1 ξ.offset).symm
-  change f (A.symm ((e y).1 + (ξ.mapIsometry A).offset)) = f (y.1 + ξ.offset)
+    change A y.val + A ξ.offset = A (y.val + ξ.offset)
+    exact (A.map_add y.val ξ.offset).symm
+  change f (A.symm ((e y).val + (ξ.mapIsometry A).offset)) = f (y.val + ξ.offset)
   rw [hvec, A.symm_apply_apply]
 
 /-- Orthogonal covariance of `dPlaneTransform`:
@@ -604,23 +609,23 @@ private theorem dPlaneTransformE_translate
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (v : EuclideanSpace ℝ (Fin n))
     (f : EuclideanSpace ℝ (Fin n) → E) (ξ : AffineDPlane n d) :
-    (∫ y : ↥(ξ.translate v).dir, f (y.1 + (ξ.translate v).offset)) =
-      ∫ y : ↥ξ.dir, f (y.1 + ξ.offset + v) := by
+    (∫ y : ↥(ξ.translate v).dir, f (y.val + (ξ.translate v).offset)) =
+      ∫ y : ↥ξ.dir, f (y.val + ξ.offset + v) := by
   rw [integral_subspace_eq_of_eq (AffineDPlane.translate_dir v ξ)
     (fun y ↦ f (y + (ξ.translate v).offset))]
   let y₀ : ↥ξ.dir :=
     ⟨-ξ.dir.starProjection v, ξ.dir.neg_mem (Submodule.starProjection_apply_mem ξ.dir v)⟩
   have hshift : ∀ y : ↥ξ.dir,
-      y.1 + (ξ.translate v).offset = (y + y₀).1 + ξ.offset + v := fun y ↦ by
+      y.val + (ξ.translate v).offset = (y + y₀).val + ξ.offset + v := fun y ↦ by
     rw [translate_offset_eq_add_starProjection]
-    change y.1 + (ξ.offset + ξ.dirᗮ.starProjection v) =
-      (y.1 + -ξ.dir.starProjection v) + ξ.offset + v
+    change y.val + (ξ.offset + ξ.dirᗮ.starProjection v) =
+      (y.val + -ξ.dir.starProjection v) + ξ.offset + v
     rw [← sub_starProjection_orthogonal_eq_starProjection ξ.dir v]
     abel
   simp_rw [hshift]
   have hmp : MeasurePreserving (MeasurableEquiv.addRight y₀) volume volume :=
     measurePreserving_add_right volume y₀
-  exact hmp.integral_comp' (fun y : ↥ξ.dir ↦ f (y.1 + ξ.offset + v))
+  exact hmp.integral_comp' (fun y : ↥ξ.dir ↦ f (y.val + ξ.offset + v))
 
 /-- Translation covariance of `dPlaneTransform`:
 $R_d f(\xi + v) = R_d(f(\cdot + v))(\xi)$. -/
@@ -642,18 +647,18 @@ private theorem dPlaneTransformE_scale
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {c : ℝ} (hc : c ≠ 0)
     (f : EuclideanSpace ℝ (Fin n) → E) (ξ : AffineDPlane n d) :
-    (∫ y : ↥(ξ.scale c).dir, f (y.1 + (ξ.scale c).offset)) =
-      (|c| ^ d) • ∫ y : ↥ξ.dir, f (c • (y.1 + ξ.offset)) := by
+    (∫ y : ↥(ξ.scale c).dir, f (y.val + (ξ.scale c).offset)) =
+      (|c| ^ d) • ∫ y : ↥ξ.dir, f (c • (y.val + ξ.offset)) := by
   rw [integral_subspace_eq_of_eq (AffineDPlane.scale_dir c ξ)
     (fun y ↦ f (y + (ξ.scale c).offset))]
   simp only [AffineDPlane.scale_offset]
   have hcomp := Measure.integral_comp_inv_smul (volume : Measure ↥ξ.dir)
-    (fun y : ↥ξ.dir ↦ f (c • (y.1 + ξ.offset))) c
+    (fun y : ↥ξ.dir ↦ f (c • (y.val + ξ.offset))) c
   rw [ξ.finrank_dir, abs_pow] at hcomp
   rw [← hcomp]
   congr 1 with y
-  have hy : c • ((c⁻¹ • y).1 + ξ.offset) = y.1 + c • ξ.offset := by
-    change c • (c⁻¹ • y.1 + ξ.offset) = y.1 + c • ξ.offset
+  have hy : c • ((c⁻¹ • y).val + ξ.offset) = y.val + c • ξ.offset := by
+    change c • (c⁻¹ • y.val + ξ.offset) = y.val + c • ξ.offset
     rw [smul_add, smul_inv_smul₀ hc]
   rw [hy]
 
@@ -685,7 +690,7 @@ theorem dPlaneTransformC_ofHyperplane
       (fun y ↦ f (y + (AffineDPlane.ofHyperplane ω hω s).offset))]
   simp only [AffineDPlane.ofHyperplane_offset]
   congr 1 with y
-  exact congr_arg f (add_comm y.1 (s • ω))
+  exact congr_arg f (add_comm y.val (s • ω))
 
 /-- Real hyperplane bridge ($d = n - 1$): complexifying `dPlaneTransform` along
 `AffineDPlane.ofHyperplane ω hω s` agrees with `MeasureTheory.radonTransform` of
@@ -728,7 +733,7 @@ $(y, z) \mapsto y + z$. -/
 noncomputable def orthogonalSubspaceSliceLinearEquiv
     (σ : Submodule ℝ (EuclideanSpace ℝ (Fin n))) :
     WithLp 2 (↥σ × ↥σᗮ) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n) where
-  toFun yz := (WithLp.ofLp yz).1.1 + (WithLp.ofLp yz).2.1
+  toFun yz := (WithLp.ofLp yz).1.val + (WithLp.ofLp yz).2.val
   map_add' p q := by
     simp only [WithLp.ofLp_add, Prod.fst_add, Prod.snd_add, Submodule.coe_add]
     abel
@@ -742,17 +747,18 @@ noncomputable def orthogonalSubspaceSliceLinearEquiv
     apply WithLp.ofLp_injective 2
     refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
     · dsimp only
-      rw [map_add, Submodule.starProjection_eq_self_iff.mpr (WithLp.ofLp yz).1.2,
-        starProjection_eq_zero_of_mem_orthogonal (WithLp.ofLp yz).2.2, add_zero]
+      rw [map_add, Submodule.starProjection_eq_self_iff.mpr (WithLp.ofLp yz).1.property,
+        starProjection_eq_zero_of_mem_orthogonal (WithLp.ofLp yz).2.property, add_zero]
     · dsimp only
-      rw [map_add, starProjection_orthogonal_eq_zero_of_mem (WithLp.ofLp yz).1.2,
-        Submodule.starProjection_eq_self_iff.mpr (WithLp.ofLp yz).2.2, zero_add]
+      rw [map_add, starProjection_orthogonal_eq_zero_of_mem (WithLp.ofLp yz).1.property,
+        Submodule.starProjection_eq_self_iff.mpr (WithLp.ofLp yz).2.property, zero_add]
   right_inv x := (DFunLike.congr_fun
     (Submodule.id_eq_sum_starProjection_self_orthogonalComplement (K := σ)) x).symm
   norm_map' yz := by
-    have horth : ⟪(WithLp.ofLp yz).1.1, (WithLp.ofLp yz).2.1⟫_ℝ = 0 :=
-      Submodule.inner_right_of_mem_orthogonal (WithLp.ofLp yz).1.2 (WithLp.ofLp yz).2.2
-    have h1 : ‖(WithLp.ofLp yz).1.1 + (WithLp.ofLp yz).2.1‖ ^ 2 =
+    have horth : ⟪(WithLp.ofLp yz).1.val, (WithLp.ofLp yz).2.val⟫_ℝ = 0 :=
+      Submodule.inner_right_of_mem_orthogonal (WithLp.ofLp yz).1.property
+          (WithLp.ofLp yz).2.property
+    have h1 : ‖(WithLp.ofLp yz).1.val + (WithLp.ofLp yz).2.val‖ ^ 2 =
         ‖(WithLp.ofLp yz).1‖ ^ 2 + ‖(WithLp.ofLp yz).2‖ ^ 2 := by
       rw [norm_add_sq_real, horth, mul_zero, add_zero, Submodule.norm_coe, Submodule.norm_coe]
     have h2 : ‖yz‖ ^ 2 = ‖(WithLp.ofLp yz).1‖ ^ 2 + ‖(WithLp.ofLp yz).2‖ ^ 2 := by
@@ -763,7 +769,7 @@ noncomputable def orthogonalSubspaceSliceLinearEquiv
 @[simp, grind =]
 theorem orthogonalSubspaceSliceLinearEquiv_apply
     (σ : Submodule ℝ (EuclideanSpace ℝ (Fin n))) (yz : WithLp 2 (↥σ × ↥σᗮ)) :
-    orthogonalSubspaceSliceLinearEquiv σ yz = (WithLp.ofLp yz).1.1 + (WithLp.ofLp yz).2.1 := by
+    orthogonalSubspaceSliceLinearEquiv σ yz = (WithLp.ofLp yz).1.val + (WithLp.ofLp yz).2.val := by
   simp [orthogonalSubspaceSliceLinearEquiv]
 
 /-- Measurable orthogonal subspace slice equivalence
@@ -778,7 +784,7 @@ noncomputable def orthogonalSubspaceSliceMeasurableEquiv
 @[simp, grind =]
 theorem orthogonalSubspaceSliceMeasurableEquiv_apply
     (σ : Submodule ℝ (EuclideanSpace ℝ (Fin n))) (yz : ↥σ × ↥σᗮ) :
-    orthogonalSubspaceSliceMeasurableEquiv σ yz = yz.1.1 + yz.2.1 := by
+    orthogonalSubspaceSliceMeasurableEquiv σ yz = yz.1.val + yz.2.val := by
   simp [orthogonalSubspaceSliceMeasurableEquiv]
 
 /-- The orthogonal subspace slice bijection $\sigma \times \sigma^\perp \simeq_m \mathbb{R}^n$
@@ -805,7 +811,7 @@ theorem integral_comp_orthogonalSubspaceSlice
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (σ : Submodule ℝ (EuclideanSpace ℝ (Fin n)))
     {f : EuclideanSpace ℝ (Fin n) → E} (hf : Integrable f volume) :
-    ∫ x, f x = ∫ z : ↥σᗮ, ∫ y : ↥σ, f (y.1 + z.1) := by
+    ∫ x, f x = ∫ z : ↥σᗮ, ∫ y : ↥σ, f (y.val + z.val) := by
   rw [← (measurePreserving_orthogonalSubspaceSliceMeasurableEquiv σ).integral_comp' f,
     integral_prod_symm _ (integrable_comp_orthogonalSubspaceSliceMeasurableEquiv σ hf)]
   simp only [orthogonalSubspaceSliceMeasurableEquiv_apply]
@@ -818,7 +824,7 @@ theorem fourier_dPlaneTransformC
     (σ : Submodule ℝ (EuclideanSpace ℝ (Fin n))) (hσ : Module.finrank ℝ σ = d)
     {f : EuclideanSpace ℝ (Fin n) → ℂ} (hf : Integrable f volume)
     {η : EuclideanSpace ℝ (Fin n)} (hη : η ∈ σᗮ) :
-    𝓕 f η = ∫ z : ↥σᗮ, 𝐞 (-⟪z.1, η⟫_ℝ) • dPlaneTransformC f ⟨σ, hσ, z.1, z.2⟩ := by
+    𝓕 f η = ∫ z : ↥σᗮ, 𝐞 (-⟪z.val, η⟫_ℝ) • dPlaneTransformC f ⟨σ, hσ, z.val, z.property⟩ := by
   have hint : Integrable (fun x : EuclideanSpace ℝ (Fin n) ↦ 𝐞 (-⟪x, η⟫_ℝ) • f x) volume := by
     have hcont : Continuous (fun x : EuclideanSpace ℝ (Fin n) ↦ (𝐞 (-⟪x, η⟫_ℝ) : ℂ)) := by
       fun_prop
@@ -830,10 +836,10 @@ theorem fourier_dPlaneTransformC
   rw [dPlaneTransformC_apply]
   dsimp only
   simp_rw [Circle.smul_def]
-  have hinner : ∀ y : ↥σ, ⟪y.1 + z.1, η⟫_ℝ = ⟪z.1, η⟫_ℝ := fun y ↦ by
-    rw [inner_add_left, Submodule.inner_right_of_mem_orthogonal y.2 hη, zero_add]
+  have hinner : ∀ y : ↥σ, ⟪y.val + z.val, η⟫_ℝ = ⟪z.val, η⟫_ℝ := fun y ↦ by
+    rw [inner_add_left, Submodule.inner_right_of_mem_orthogonal y.property hη, zero_add]
   simp_rw [hinner]
-  exact integral_const_mul (↑(𝐞 (-⟪z.1, η⟫_ℝ)) : ℂ) (fun y : ↥σ ↦ f (y.1 + z.1))
+  exact integral_const_mul (↑(𝐞 (-⟪z.val, η⟫_ℝ)) : ℂ) (fun y : ↥σ ↦ f (y.val + z.val))
 
 private lemma exists_submodule_le_finrank_eq
     (W : Submodule ℝ (EuclideanSpace ℝ (Fin n))) {k : ℕ} (hk : k ≤ Module.finrank ℝ W) :
@@ -919,10 +925,11 @@ theorem exists_dPlaneTransform_ne_zero (hd : d ≤ n) :
     exact hx (max_eq_right (by linarith))
   have hslice_pos : 0 < dPlaneTransform f ξ := by
     rw [dPlaneTransform_apply]
-    have hsub_cont : Continuous (fun y : ↥σ ↦ f (y.1 + (0 : EuclideanSpace ℝ (Fin n)))) :=
-      hf_cont.comp (continuous_subtype_val.add continuous_const)
-    have hsub_cpt : HasCompactSupport (fun y : ↥σ ↦ f (y.1 + (0 : EuclideanSpace ℝ (Fin n)))) := by
-      have hι : Topology.IsClosedEmbedding (fun y : ↥σ ↦ y.1 + (0 : EuclideanSpace ℝ (Fin n))) :=
+    have hsub_cont : Continuous (fun y : ↥σ ↦ f (y.val + (0 : EuclideanSpace ℝ (Fin n)))) :=
+      hf_cont.comp (continuous_subtypeVal.add continuous_const)
+    have hsub_cpt : HasCompactSupport (fun y : ↥σ ↦ f (y.val +
+        (0 : EuclideanSpace ℝ (Fin n)))) := by
+      have hι : Topology.IsClosedEmbedding (fun y : ↥σ ↦ y.val + (0 : EuclideanSpace ℝ (Fin n))) :=
         (Homeomorph.addRight (0 : EuclideanSpace ℝ (Fin n))).isClosedEmbedding.comp
           σ.isClosed_of_finiteDimensional.isClosedEmbedding_subtypeVal
       exact hf_cpt.comp_isClosedEmbedding hι

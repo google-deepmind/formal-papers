@@ -189,8 +189,8 @@ def fullOutArrowEquiv (Γ : BrauerConfiguration H) (U : Γ.Polygon) :
     (Σ v : Γ.FullQuiverVertex, (⟨U⟩ : Γ.FullQuiverVertex) ⟶ v) ≃ Γ.polygonAngles U :=
   ⟨fun x ↦ ⟨x.2.angle, (Γ.mem_polygonAngles_iff).mpr
       (congrArg FullQuiverVertex.polygon x.2.source_eq)⟩,
-    fun h ↦ ⟨Γ.fullVertex (Γ.σ h.1),
-      ⟨h.1, FullQuiverVertex.ext ((Γ.mem_polygonAngles_iff).mp h.2), rfl⟩⟩,
+    fun h ↦ ⟨Γ.fullVertex (Γ.σ h.val),
+      ⟨h.val, FullQuiverVertex.ext ((Γ.mem_polygonAngles_iff).mp h.property), rfl⟩⟩,
     by rintro ⟨v, ⟨h, hs, rfl⟩⟩; rfl, fun ⟨_, _⟩ ↦ rfl⟩
 
 /-- Coercing `Γ.fullOutArrowEquiv U x` to $H$ yields `x.2.angle`. -/
@@ -200,11 +200,11 @@ def fullOutArrowEquiv (Γ : BrauerConfiguration H) (U : Γ.Polygon) :
 
 /-- Target vertex of `(Γ.fullOutArrowEquiv U).symm h`. -/
 @[simp, grind =] lemma fullOutArrowEquiv_symm_fst (Γ : BrauerConfiguration H) (U : Γ.Polygon)
-    (h : Γ.polygonAngles U) : ((Γ.fullOutArrowEquiv U).symm h).1 = Γ.fullVertex (Γ.σ h.1) := rfl
+    (h : Γ.polygonAngles U) : ((Γ.fullOutArrowEquiv U).symm h).1 = Γ.fullVertex (Γ.σ h.val) := rfl
 
 /-- Underlying angle of `(Γ.fullOutArrowEquiv U).symm h`. -/
 @[simp, grind =] lemma fullOutArrowEquiv_symm_snd_angle (Γ : BrauerConfiguration H) (U : Γ.Polygon)
-    (h : Γ.polygonAngles U) : ((Γ.fullOutArrowEquiv U).symm h).2.angle = h.1 := rfl
+    (h : Γ.polygonAngles U) : ((Γ.fullOutArrowEquiv U).symm h).2.angle = h.val := rfl
 
 private lemma fullInArrowEquiv_leftInv (Γ : BrauerConfiguration H) (U : Γ.Polygon)
     (x : Σ u : Γ.FullQuiverVertex, u ⟶ (⟨U⟩ : Γ.FullQuiverVertex)) :
@@ -226,9 +226,9 @@ def fullInArrowEquiv (Γ : BrauerConfiguration H) (U : Γ.Polygon) :
     (Σ u : Γ.FullQuiverVertex, u ⟶ (⟨U⟩ : Γ.FullQuiverVertex)) ≃ Γ.polygonAngles U :=
   ⟨fun x ↦ ⟨Γ.σ x.2.angle,
       (Γ.mem_polygonAngles_iff).mpr (congrArg FullQuiverVertex.polygon x.2.target_eq)⟩,
-    fun h ↦ ⟨Γ.fullVertex (Γ.σ.symm h.1), ⟨Γ.σ.symm h.1, rfl, by
+    fun h ↦ ⟨Γ.fullVertex (Γ.σ.symm h.val), ⟨Γ.σ.symm h.val, rfl, by
       rw [Equiv.apply_symm_apply]
-      exact FullQuiverVertex.ext ((Γ.mem_polygonAngles_iff).mp h.2)⟩⟩,
+      exact FullQuiverVertex.ext ((Γ.mem_polygonAngles_iff).mp h.property)⟩⟩,
     by exact fullInArrowEquiv_leftInv Γ U,
     fun ⟨h, _⟩ ↦ Subtype.ext (Equiv.apply_symm_apply Γ.σ h)⟩
 
@@ -239,17 +239,18 @@ def fullInArrowEquiv (Γ : BrauerConfiguration H) (U : Γ.Polygon) :
 
 /-- Source vertex of `(Γ.fullInArrowEquiv U).symm h`. -/
 @[simp, grind =] lemma fullInArrowEquiv_symm_fst (Γ : BrauerConfiguration H) (U : Γ.Polygon)
-    (h : Γ.polygonAngles U) : ((Γ.fullInArrowEquiv U).symm h).1 = Γ.fullVertex (Γ.σ.symm h.1) := rfl
+    (h : Γ.polygonAngles U) : ((Γ.fullInArrowEquiv U).symm h).1 =
+        Γ.fullVertex (Γ.σ.symm h.val) := rfl
 
 /-- Underlying angle of `(Γ.fullInArrowEquiv U).symm h`. -/
 @[simp, grind =] lemma fullInArrowEquiv_symm_snd_angle (Γ : BrauerConfiguration H) (U : Γ.Polygon)
-    (h : Γ.polygonAngles U) : ((Γ.fullInArrowEquiv U).symm h).2.angle = Γ.σ.symm h.1 := rfl
+    (h : Γ.polygonAngles U) : ((Γ.fullInArrowEquiv U).symm h).2.angle = Γ.σ.symm h.val := rfl
 
 /-- The single-arrow `TotalPath` of `(Γ.fullInArrowEquiv U).symm h` agrees with
 `TotalPath.ofHom (Γ.fullArrowOfAngle (Γ.σ.symm h.1))`. -/
 lemma ofHom_fullInArrowEquiv_symm (Γ : BrauerConfiguration H) (U : Γ.Polygon)
     (h : Γ.polygonAngles U) : TotalPath.ofHom ((Γ.fullInArrowEquiv U).symm h).2 =
-      TotalPath.ofHom (Γ.fullArrowOfAngle (Γ.σ.symm h.1)) := Γ.ofHom_eq_ofHom_fullArrowOfAngle _
+      TotalPath.ofHom (Γ.fullArrowOfAngle (Γ.σ.symm h.val)) := Γ.ofHom_eq_ofHom_fullArrowOfAngle _
 
 /-- On finite $H$, the out-degree of polygon $U$ in $\widetilde{Q}_\Gamma$ equals `#U`. -/
 theorem card_fullOutArrow [Fintype H] (Γ : BrauerConfiguration H) (U : Γ.Polygon) :
@@ -377,7 +378,7 @@ lemma containsArrow_fullOrbitTotalPath_iff (Γ : BrauerConfiguration H) (h : H) 
     (τ : Quiver.Total Γ.FullQuiverVertex) :
     TotalPath.ContainsArrow τ (Γ.fullOrbitTotalPath h m) ↔ ∃ j < m, τ.hom.angle = (Γ.σ ^ j) h := by
   rw [TotalPath.containsArrow_iff_mem_toTotalList, toTotalList_fullOrbitTotalPath, List.mem_ofFn]
-  exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.1, i.2, (Γ.fullTotal_eq_iff_angle_eq.mp hi).symm⟩,
+  exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.val, i.isLt, (Γ.fullTotal_eq_iff_angle_eq.mp hi).symm⟩,
     fun ⟨j, hj, ha⟩ ↦ ⟨⟨j, hj⟩, Γ.fullTotal_eq_iff_angle_eq.mpr ha.symm⟩⟩
 
 /-- Uniqueness of positive-length unpruned orbit paths: if $m_1 \ge 1$ and
@@ -1026,7 +1027,7 @@ theorem not_fullBrauerIdeal_le_arrowIdeal_sq [Nontrivial k] (Γ : BrauerConfigur
       (Γ.fullSpecialCycleElem k h_tr - Γ.fullSpecialCycleElem k h_nt) x ≠ 0 := by
     rw [map_sub, fullSpecialCycleElem_def, Γ.fullSpecialCycleTotalPath_of_isTruncated htr,
       fullSpecialCycleElem_def, ofPath_eq_single, ofPath_eq_single, pathAlgebraBasis_repr_single,
-      pathAlgebraBasis_repr_single, Finsupp.sub_apply, Finsupp.single_eq_same,
+      pathAlgebraBasis_repr_single, sub_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne]
     · rw [sub_zero]; exact one_ne_zero
     · intro heq

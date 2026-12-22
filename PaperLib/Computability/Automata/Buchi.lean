@@ -43,6 +43,11 @@ on top of Mathlib's `NFA` and `DFA` and TauCeti's `TauCeti.DFAO` (Moore machines
   `TauCeti.DFAO.backwardReachCounted_fst_eq_backwardReachSet`,
   `TauCeti.DFAO.backwardReachCounted_snd_eq`, `TauCeti.DFAO.classifyByReachability`,
   `TauCeti.DFAO.classifyByBackwardReach`, `TauCeti.DFAO.classifyByBackwardReach_eq`.
+
+## References
+
+* Angelo Ferrando, Rafael C. Cardoso, *Towards Partial Monitoring: It is Always too Soon to Give
+  Up*, arXiv:2110.12585 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -230,11 +235,11 @@ theorem hasFiniteRun_of_isRunFrom {q : σ} {w : ℕ → α} {r : ℕ → σ}
     (hr : A.IsRunFrom q w r) (n : ℕ) :
     A.HasFiniteRun q (r n) (List.ofFn (fun i : Fin n => w i)) := by
   rw [hasFiniteRun_iff_exists_seq]
-  refine ⟨fun i => r i.1, ?_, ?_, ?_⟩
+  refine ⟨fun i => r i.val, ?_, ?_, ?_⟩
   · simpa using hr.1
   · simp
   · intro i
-    have hstep := hr.2 i.1
+    have hstep := hr.2 i.val
     simpa using hstep
 
 /-- Restricting an infinite run to `[m, n]` yields a finite run from `r m` to `r n`. -/
@@ -242,11 +247,11 @@ theorem hasFiniteRun_subsegment_of_isRunFrom {q : σ} {w : ℕ → α} {r : ℕ 
     (hr : A.IsRunFrom q w r) {m n : ℕ} (hmn : m ≤ n) :
     A.HasFiniteRun (r m) (r n) (List.ofFn (fun i : Fin (n - m) => w (m + i))) := by
   rw [hasFiniteRun_iff_exists_seq]
-  refine ⟨fun i => r (m + i.1), ?_, ?_, ?_⟩
+  refine ⟨fun i => r (m + i.val), ?_, ?_, ?_⟩
   · simp
   · simp [Nat.add_sub_cancel' hmn]
   · intro i
-    have hstep := hr.2 (m + i.1)
+    have hstep := hr.2 (m + i.val)
     simpa [Nat.add_assoc] using hstep
 
 /-- Build a lasso infinite run from a stem `x` (leading from `q` to `qf`) and a nonempty cycle `y`
@@ -606,26 +611,26 @@ theorem exists_evalFrom_length_lt_of_reachable [Fintype σ] (M : TauCeti.DFAO α
   refine ⟨w, ?_, hweval⟩
   by_contra hge
   have hle : Fintype.card σ ≤ w.length := by omega
-  let visit : Fin (w.length + 1) → σ := fun i => M.evalFrom q (w.take i.1)
+  let visit : Fin (w.length + 1) → σ := fun i => M.evalFrom q (w.take i.val)
   have hcard : Fintype.card σ < Fintype.card (Fin (w.length + 1)) := by
     simp only [Fintype.card_fin]
     omega
   obtain ⟨i, j, hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt visit hcard
   wlog hij : i < j generalizing i j
   · exact this j i hne.symm heq.symm (lt_of_le_of_ne (Nat.le_of_not_lt hij) hne.symm)
-  let w' := w.take i.1 ++ w.drop j.1
+  let w' := w.take i.val ++ w.drop j.val
   have hw'_len : w'.length < n := by
-    have hi : i.1 ≤ w.length := Nat.le_of_lt_succ i.2
-    have hj : j.1 ≤ w.length := Nat.le_of_lt_succ j.2
-    have hij' : i.1 < j.1 := hij
+    have hi : i.val ≤ w.length := Nat.le_of_lt_succ i.isLt
+    have hj : j.val ≤ w.length := Nat.le_of_lt_succ j.isLt
+    have hij' : i.val < j.val := hij
     simp only [w', List.length_append, List.length_take, List.length_drop,
       Nat.min_eq_left hi]
     omega
   have hw'_eval : M.evalFrom q w' = q' := by
-    rw [show w' = w.take i.1 ++ w.drop j.1 from rfl, M.evalFrom_append]
-    change M.evalFrom (visit i) (w.drop j.1) = q'
+    rw [show w' = w.take i.val ++ w.drop j.val from rfl, M.evalFrom_append]
+    change M.evalFrom (visit i) (w.drop j.val) = q'
     rw [heq]
-    change M.evalFrom (M.evalFrom q (w.take j.1)) (w.drop j.1) = q'
+    change M.evalFrom (M.evalFrom q (w.take j.val)) (w.drop j.val) = q'
     rw [← M.evalFrom_append, List.take_append_drop]
     exact hweval
   exact Nat.find_min hex hw'_len ⟨w', rfl, hw'_eval⟩

@@ -291,32 +291,14 @@ theorem isPoissonAlgHom_darbouxFourierEquiv_symm (R ι : Type*) [CommRing R] :
       (darbouxFourierEquiv R ι).symm.toAlgHom :=
   (isPoissonAlgHom_darbouxFourierEquiv R ι).symm_of_algEquiv
 
-private lemma eq_C_coeff_zero_of_forall_pderiv_eq_zero {R σ : Type*} [CommRing R]
-    (htors : ∀ ⦃n : ℕ⦄, 1 ≤ n → ∀ ⦃r : R⦄, n • r = 0 → r = 0)
-    {f : MvPolynomial σ R} (hf : ∀ i : σ, pderiv i f = 0) :
-    f = C (f.coeff 0) := by
-  classical
-  ext m
-  by_cases hm : m = 0
-  · subst hm; simp
-  · rw [coeff_C, ite_eq_right_iff.mpr fun h0 ↦ (hm h0.symm).elim]
-    obtain ⟨i, hi⟩ : ∃ i, m i ≠ 0 := by
-      by_contra! hall
-      exact hm (Finsupp.ext hall)
-    have h1 : 1 ≤ m i := Nat.one_le_iff_ne_zero.mpr hi
-    have hle : Finsupp.single i 1 ≤ m := Finsupp.single_le_iff.mpr h1
-    have hp : (pderiv i f).coeff (m - Finsupp.single i 1) = 0 := by rw [hf i]; rfl
-    rw [coeff_pderiv, tsub_add_cancel_of_le hle, Finsupp.coe_tsub, Pi.sub_apply,
-      Finsupp.single_eq_same, ← Nat.cast_add_one, Nat.sub_add_cancel h1, mul_comm,
-      ← nsmul_eq_mul] at hp
-    exact htors h1 hp
-
 /-- Over any commutative ring `R` with no additive torsion (`n ≥ 1` and `n • r = 0` imply
 `r = 0`), the Poisson center of `(MvPolynomial (ι ⊕ ι) R, darbouxBracket R ι)` equals the scalar
 subalgebra `⊥`. -/
 theorem darbouxBracket_poissonCenter_eq_bot_of_nsmul {R ι : Type*} [CommRing R]
     (htors : ∀ ⦃n : ℕ⦄, 1 ≤ n → ∀ ⦃r : R⦄, n • r = 0 → r = 0) :
     (isPoissonBracket_darbouxBracket R ι).poissonCenter = ⊥ := by
+  have : HasUniqueDiv R := ⟨fun n hn a b hab ↦
+    sub_eq_zero.mp (htors (Nat.one_le_iff_ne_zero.mpr hn) (by rwa [smul_sub, sub_eq_zero]))⟩
   refine le_antisymm (fun f hf ↦ ?_) bot_le
   have hmem := (isPoissonBracket_darbouxBracket R ι).mem_poissonCenter_iff.mp hf
   have hp : ∀ s : ι ⊕ ι, pderiv s f = 0 := fun s ↦ by
@@ -326,8 +308,8 @@ theorem darbouxBracket_poissonCenter_eq_bot_of_nsmul {R ι : Type*} [CommRing R]
       have h0 := hmem (X (Sum.inl i))
       rw [darbouxBracket_X_inl_right, neg_eq_zero] at h0
       exact h0
-  rw [eq_C_coeff_zero_of_forall_pderiv_eq_zero htors hp, Algebra.mem_bot]
-  exact ⟨f.coeff 0, DFunLike.congr_fun (algebraMap_eq R (ι ⊕ ι)) (f.coeff 0)⟩
+  rw [eq_C_constantCoeff_of_forall_pderiv_eq_zero hp, Algebra.mem_bot]
+  exact ⟨constantCoeff f, DFunLike.congr_fun (algebraMap_eq R (ι ⊕ ι)) (constantCoeff f)⟩
 
 /-- Under `[NoZeroSMulDivisors ℕ R]` (in particular when `[IsDomain R] [CharZero R]` or
 `[Field R] [CharZero R]`), the Poisson center of `darbouxBracket R ι` equals `⊥`. -/
@@ -347,10 +329,10 @@ noncomputable def darbouxPoissonCenterEquivOfNsmul {R ι : Type*} [CommRing R]
     (Algebra.ofId R (isPoissonBracket_darbouxBracket R ι).poissonCenter)
     (AlgHom.ext fun r ↦ by simp)
     (AlgHom.ext fun f ↦ Subtype.ext <| by
-      have hf : f.1 ∈ (⊥ : Subalgebra R (MvPolynomial (ι ⊕ ι) R)) :=
-        darbouxBracket_poissonCenter_eq_bot_of_nsmul htors ▸ f.2
+      have hf : f.val ∈ (⊥ : Subalgebra R (MvPolynomial (ι ⊕ ι) R)) :=
+        darbouxBracket_poissonCenter_eq_bot_of_nsmul htors ▸ f.property
       obtain ⟨r, hr⟩ := Algebra.mem_bot.mp hf
-      change algebraMap R (MvPolynomial (ι ⊕ ι) R) (aeval 0 f.1) = f.1
+      change algebraMap R (MvPolynomial (ι ⊕ ι) R) (aeval 0 f.val) = f.val
       rw [← hr]; simp)
 
 /-- Forward evaluation of `darbouxPoissonCenterEquivOfNsmul` returns `constantCoeff f`. -/
@@ -358,8 +340,8 @@ noncomputable def darbouxPoissonCenterEquivOfNsmul {R ι : Type*} [CommRing R]
 theorem darbouxPoissonCenterEquivOfNsmul_apply {R ι : Type*} [CommRing R]
     (htors : ∀ ⦃n : ℕ⦄, 1 ≤ n → ∀ ⦃r : R⦄, n • r = 0 → r = 0)
     (f : (isPoissonBracket_darbouxBracket R ι).poissonCenter) :
-    darbouxPoissonCenterEquivOfNsmul htors f = constantCoeff f.1 := by
-  change aeval 0 f.1 = constantCoeff f.1
+    darbouxPoissonCenterEquivOfNsmul htors f = constantCoeff f.val := by
+  change aeval 0 f.val = constantCoeff f.val
   simp [aeval_def]
 
 /-- Coercion of `(darbouxPoissonCenterEquivOfNsmul htors).symm r` to `MvPolynomial` is `C r`. -/
@@ -381,7 +363,7 @@ noncomputable def darbouxPoissonCenterEquiv (R ι : Type*) [CommRing R] [NoZeroS
 @[simp, grind =]
 theorem darbouxPoissonCenterEquiv_apply {R ι : Type*} [CommRing R] [NoZeroSMulDivisors ℕ R]
     (f : (isPoissonBracket_darbouxBracket R ι).poissonCenter) :
-    darbouxPoissonCenterEquiv R ι f = constantCoeff f.1 :=
+    darbouxPoissonCenterEquiv R ι f = constantCoeff f.val :=
   darbouxPoissonCenterEquivOfNsmul_apply _ f
 
 /-- Coercion of `(darbouxPoissonCenterEquiv R ι).symm r` to `MvPolynomial` is `C r`. -/
@@ -400,8 +382,6 @@ theorem isPoissonSimple_darbouxBracket (K ι : Type*) [Field K] [CharZero K] :
   refine ⟨inferInstance, fun I hI ↦ or_iff_not_imp_left.mpr fun hIne ↦ ?_⟩
   have hI' := (LinearMap.isPoissonIdeal_iff _ I).mp hI
   obtain ⟨f₀, hf₀I, hf₀0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hIne
-  have htors : ∀ ⦃n : ℕ⦄, 1 ≤ n → ∀ ⦃r : K⦄, n • r = 0 → r = 0 := fun _ hn _ hnr ↦
-    (smul_eq_zero.mp hnr).resolve_left (Nat.one_le_iff_ne_zero.mp hn)
   have hrec : ∀ (d : ℕ) (f : MvPolynomial (ι ⊕ ι) K),
       f.totalDegree = d → f ∈ I → f ≠ 0 → I = ⊤ := by
     intro d
@@ -409,10 +389,10 @@ theorem isPoissonSimple_darbouxBracket (K ι : Type*) [Field K] [CharZero K] :
     | _ d ih =>
       intro f hdeg hfI hf0
       by_cases hall : ∀ s : ι ⊕ ι, pderiv s f = 0
-      · have hC := eq_C_coeff_zero_of_forall_pderiv_eq_zero htors hall
-        have hc0 : f.coeff 0 ≠ 0 := fun hc ↦ hf0 (by rw [hC, hc, map_zero])
+      · have hC := eq_C_constantCoeff_of_forall_pderiv_eq_zero hall
+        have hc0 : constantCoeff f ≠ 0 := fun hc ↦ hf0 (by rw [hC, hc, map_zero])
         rw [hC] at hfI
-        exact Ideal.eq_top_of_isUnit_mem I hfI ((IsUnit.mk0 (f.coeff 0) hc0).map C)
+        exact Ideal.eq_top_of_isUnit_mem I hfI ((IsUnit.mk0 (constantCoeff f) hc0).map C)
       · push Not at hall
         obtain ⟨s, hs0⟩ := hall
         have hd_pos : 1 ≤ d := by

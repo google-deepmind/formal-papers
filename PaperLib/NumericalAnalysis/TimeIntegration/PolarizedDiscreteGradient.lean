@@ -67,6 +67,12 @@ finite-dimensional Euclidean spaces:
   `NumericalAnalysis.isPolarizedDiscreteGradient_sum`,
   `NumericalAnalysis.isSymmetricPolarizedDiscreteGradient_sum`,
   `NumericalAnalysis.exists_isPolarizedDiscreteGradient_not_symmetric_fin_two`.
+
+## References
+
+* Lu Li, *A new symmetric linearly implicit exponential integrator preserving polynomial
+  invariants or Lyapunov functions for conservative or dissipative systems*, arXiv:2104.12118
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,16 +89,16 @@ section CyclicShift
 /-- Cyclic left-shift of a `p`-tuple $(y_0, \dots, y_{p-1}) \mapsto (y_1, \dots, y_{p-1}, y_0)$. -/
 def cyclicShiftTuple {p : ℕ} {α : Type*} (ys : Fin p → α) : Fin p → α :=
   fun k ↦ if hp : p = 0 then ys k
-    else ys ⟨(k.1 + 1) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero hp)⟩
+    else ys ⟨(k.val + 1) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero hp)⟩
 
 /-- Definitional formula for `cyclicShiftTuple`. -/
 theorem cyclicShiftTuple_def {p : ℕ} {α : Type*} (ys : Fin p → α) :
     cyclicShiftTuple ys = fun k ↦ if hp : p = 0 then ys k
-      else ys ⟨(k.1 + 1) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero hp)⟩ := by rfl
+      else ys ⟨(k.val + 1) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero hp)⟩ := by rfl
 
 @[simp, grind =] theorem cyclicShiftTuple_apply {p : ℕ} {α : Type*} (ys : Fin p → α)
     (k : Fin p) : cyclicShiftTuple ys k = if hp : p = 0 then ys k
-      else ys ⟨(k.1 + 1) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero hp)⟩ := by rfl
+      else ys ⟨(k.val + 1) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero hp)⟩ := by rfl
 
 @[simp] theorem cyclicShiftTuple_const {p : ℕ} {α : Type*} (x : α) :
     cyclicShiftTuple (fun _ : Fin p ↦ x) = fun _ ↦ x := by
@@ -165,14 +171,14 @@ theorem IsPermutationFreePolarization.isMultiStepPolarization {p : ℕ} {U : (n 
   · subst hp; rw [show cyclicShiftTuple ys = ys from funext fun k ↦ Fin.elim0 k]
   · have hpos : 0 < p := Nat.pos_of_ne_zero hp
     let σ : Equiv.Perm (Fin p) :=
-      { toFun := fun k ↦ ⟨(k.1 + 1) % p, Nat.mod_lt _ hpos⟩
-        invFun := fun k ↦ ⟨(k.1 + (p - 1)) % p, Nat.mod_lt _ hpos⟩
+      { toFun := fun k ↦ ⟨(k.val + 1) % p, Nat.mod_lt _ hpos⟩
+        invFun := fun k ↦ ⟨(k.val + (p - 1)) % p, Nat.mod_lt _ hpos⟩
         left_inv := fun k ↦ Fin.ext <| by
-          dsimp only; rw [Nat.mod_add_mod, show k.1 + 1 + (p - 1) = k.1 + p by omega,
-            Nat.add_mod_right, Nat.mod_eq_of_lt k.2]
+          dsimp only; rw [Nat.mod_add_mod, show k.val + 1 + (p - 1) = k.val + p by omega,
+            Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt]
         right_inv := fun k ↦ Fin.ext <| by
-          dsimp only; rw [Nat.mod_add_mod, show k.1 + (p - 1) + 1 = k.1 + p by omega,
-            Nat.add_mod_right, Nat.mod_eq_of_lt k.2] }
+          dsimp only; rw [Nat.mod_add_mod, show k.val + (p - 1) + 1 = k.val + p by omega,
+            Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt] }
     rw [show cyclicShiftTuple ys = ys ∘ σ from
       funext fun k ↦ by simp [cyclicShiftTuple_apply, hp, σ]]
     exact h.2 σ ys

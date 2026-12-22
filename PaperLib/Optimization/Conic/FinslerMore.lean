@@ -62,6 +62,12 @@ matrix pencils:
   `Matrix.exists_isGlobalMin_inhomogQuad_witness_and_sharpness_fin_two`,
   `Matrix.exists_simultaneous_congruence_diag_of_pencil_posDef_witness_fin_two`: concrete `Fin 2`
   non-vacuity and hypothesis-sharpness witnesses.
+
+## References
+
+* Mengmeng Song, Hongying Liu, Yong Xia, *On Local Minimizers of Quadratically Constrained
+  Nonconvex Homogeneous Quadratic Optimization with at Most Two Constraints*, arXiv:2107.05816
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

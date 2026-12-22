@@ -33,6 +33,12 @@ finite-defect, and subcritical ($T = \pi < 2\pi$) sharpness witnesses.
   `exists_isRieszSequence_inghamDefectSeq_three_pi`,
   `not_isMinimalFamily_expIccZeroLp_pi_intCast`,
   `not_exists_isRieszSequence_expIccZeroLp_pi_intCast`.
+
+## References
+
+* Francisco J. Vielma-Leal, Ademir Pastor, *Exact Controllability and Stabilization for Linear
+  Dispersive PDE’s on the Two-Dimensional Torus*, arXiv:2210.09130 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public noncomputable section
@@ -413,15 +419,15 @@ theorem exists_isRieszSequence_expIccZeroLp {ι : Type*} {T : ℝ} (hT : 0 < T)
     (div_lt_iff₀ hc_pos).mpr (((div_lt_iff₀ hT).mp hc_gt).trans_eq (mul_comm _ _))
   have hind : ∀ (E : Finset ι) (T' : ℝ), T₀ < T' →
       ∃ A B : ℝ, InnerProductSpace.IsRieszSequence ℂ
-        (fun k : {k : ι // k ∉ S ∨ k ∈ E} ↦ expIccZeroLp T' (μ k.1)) A B := by
+        (fun k : {k : ι // k ∉ S ∨ k ∈ E} ↦ expIccZeroLp T' (μ k.val)) A B := by
     intro E; induction E using Finset.induction_on with
     | empty =>
       intro T' hT'
       obtain ⟨B, hr⟩ := exists_isRieszSequence_expIccZeroLp_explicit (hT₀_pos.trans hT')
         (ofReal_le_freqGap_iff.mp hS_gap.le) (by linarith [(div_lt_iff₀ hc_pos).mp hT'])
       let σ : {k : ι // k ∉ S ∨ k ∈ (∅ : Finset ι)} ≃ {k : ι // k ∉ S} :=
-        ⟨fun x ↦ ⟨x.1, x.2.resolve_right (Finset.notMem_empty _)⟩,
-          fun y ↦ ⟨y.1, Or.inl y.2⟩, fun _ ↦ Subtype.ext rfl, fun _ ↦ Subtype.ext rfl⟩
+        ⟨fun x ↦ ⟨x.val, x.property.resolve_right (Finset.notMem_empty _)⟩,
+          fun y ↦ ⟨y.val, Or.inl y.property⟩, fun _ ↦ Subtype.ext rfl, fun _ ↦ Subtype.ext rfl⟩
       exact ⟨_, B, (InnerProductSpace.isRieszSequence_comp_equiv_iff σ).mpr hr⟩
     | @insert a E ha ih =>
       intro T' hT'
@@ -429,16 +435,16 @@ theorem exists_isRieszSequence_expIccZeroLp {ι : Type*} {T : ℝ} (hT : 0 < T)
       · let K := {k : ι // k ∉ S ∨ k ∈ E}
         have haK : ¬ (a ∉ S ∨ a ∈ E) := by simp [haS, ha]
         have hnotMem := expIccZeroLp_notMem_topologicalClosure_of_riesz_gt hT₀_pos hT' hδ
-          (fun j k hjk ↦ hsep_all j.1 k.1 fun h ↦ hjk (Subtype.ext h))
-          (fun k ↦ hsep_all k.1 a fun h ↦ haK (h ▸ k.2)) ih
+          (fun j k hjk ↦ hsep_all j.val k.val fun h ↦ hjk (Subtype.ext h))
+          (fun k ↦ hsep_all k.val a fun h ↦ haK (h ▸ k.property)) ih
         obtain ⟨A₁, B₁, hr₁⟩ := ih T' hT'
         obtain ⟨A₂, B₂, hr₂⟩ :=
           exists_isRieszSequence_option_of_notMem_topologicalClosure hr₁ hnotMem
         let σ : {k : ι // k ∉ S ∨ k ∈ insert a E} ≃ Option K :=
-          { toFun := fun x ↦ if hxa : x.1 = a then none else
-              some ⟨x.1, x.2.imp id fun hm ↦ (Finset.mem_insert.mp hm).resolve_left hxa⟩
+          { toFun := fun x ↦ if hxa : x.val = a then none else
+              some ⟨x.val, x.property.imp id fun hm ↦ (Finset.mem_insert.mp hm).resolve_left hxa⟩
             invFun := fun o ↦ o.elim ⟨a, Or.inr (Finset.mem_insert_self a E)⟩
-              fun k ↦ ⟨k.1, k.2.imp id (Finset.mem_insert_of_mem ·)⟩
+              fun k ↦ ⟨k.val, k.property.imp id (Finset.mem_insert_of_mem ·)⟩
             left_inv := fun x ↦ by
               dsimp; split_ifs with hxa
               · exact Subtype.ext hxa.symm
@@ -446,10 +452,10 @@ theorem exists_isRieszSequence_expIccZeroLp {ι : Type*} {T : ℝ} (hT : 0 < T)
             right_inv := fun o ↦ by
               cases o with
               | none => simp
-              | some k => simp [show k.1 ≠ a from fun h ↦ haK (h ▸ k.2)] }
-        have hcomp : (fun x : {k : ι // k ∉ S ∨ k ∈ insert a E} ↦ expIccZeroLp T' (μ x.1)) =
+              | some k => simp [show k.val ≠ a from fun h ↦ haK (h ▸ k.property)] }
+        have hcomp : (fun x : {k : ι // k ∉ S ∨ k ∈ insert a E} ↦ expIccZeroLp T' (μ x.val)) =
             (fun o : Option K ↦ o.elim (expIccZeroLp T' (μ a))
-              (fun k : K ↦ expIccZeroLp T' (μ k.1))) ∘ σ := by
+              (fun k : K ↦ expIccZeroLp T' (μ k.val))) ∘ σ := by
           funext x; dsimp [σ]; split_ifs with hxa
           · rw [hxa]; rfl
           · rfl
@@ -457,13 +463,13 @@ theorem exists_isRieszSequence_expIccZeroLp {ι : Type*} {T : ℝ} (hT : 0 < T)
         exact ⟨A₂, B₂, (InnerProductSpace.isRieszSequence_comp_equiv_iff σ).mpr hr₂⟩
       · obtain ⟨A₁, B₁, hr₁⟩ := ih T' hT'
         let σ : {k : ι // k ∉ S ∨ k ∈ insert a E} ≃ {k : ι // k ∉ S ∨ k ∈ E} :=
-          { toFun := fun x ↦ ⟨x.1, by
-              rcases x.2 with hns | hmem
+          { toFun := fun x ↦ ⟨x.val, by
+              rcases x.property with hns | hmem
               · exact Or.inl hns
               · rcases Finset.mem_insert.mp hmem with hxa | hE
                 · left; rwa [hxa]
                 · exact Or.inr hE⟩
-            invFun := fun y ↦ ⟨y.1, y.2.imp id (Finset.mem_insert_of_mem ·)⟩
+            invFun := fun y ↦ ⟨y.val, y.property.imp id (Finset.mem_insert_of_mem ·)⟩
             left_inv := fun _ ↦ Subtype.ext rfl
             right_inv := fun _ ↦ Subtype.ext rfl }
         exact ⟨A₁, B₁, (InnerProductSpace.isRieszSequence_comp_equiv_iff σ).mpr hr₁⟩
@@ -526,7 +532,7 @@ private lemma isRieszBasis_expSpanFamily_of_isRieszSequence {ι : Type*} {T : �
       rw [← (expSpanSubmodule T μ).subtypeₗᵢ.norm_map, map_sum]; simp
     rw [hnorm]; exact hfin s c
   · rw [Metric.dense_iff]; intro y ε hε
-    obtain ⟨x, hx_span, hdist⟩ := Metric.mem_closure_iff.mp y.2 ε hε
+    obtain ⟨x, hx_span, hdist⟩ := Metric.mem_closure_iff.mp y.property ε hε
     obtain ⟨w, hw_span, hwx⟩ : ∃ w : expSpanSubmodule T μ,
         w ∈ Submodule.span ℂ (Set.range (expSpanFamily T μ)) ∧ (w : Lp ℂ 2 _) = x :=
       Submodule.span_induction
@@ -574,7 +580,7 @@ theorem biorthogonalExpBasis_mem {ι : Type*} {T : ℝ} (hT : 0 < T) {μ : ι �
     (hγ' : ENNReal.ofReal (2 * Real.pi) < asymptoticFreqGap μ * ENNReal.ofReal T) (i : ι) :
     biorthogonalExpBasis hT hγ hγ' i ∈ expSpanSubmodule T μ := by
   obtain ⟨_, _, hb, heq⟩ := biorthogonalExpBasis_eq_dual hT hγ hγ'
-  rw [heq i]; exact (hb.isHilbertFrame.dualFamily i).2
+  rw [heq i]; exact (hb.isHilbertFrame.dualFamily i).property
 
 /-- Biorthogonality inner-product relation
 `⟪biorthogonalExpBasis hT hγ hγ' k, expIccZeroLp T (μ j)⟫_ℂ = if j = k then 1 else 0`. -/
@@ -770,17 +776,17 @@ theorem asymptoticFreqGap_inghamDefectSeq : asymptoticFreqGap inghamDefectSeq = 
       linarith [abs_of_pos (show 0 < M + 1 by linarith)]
     have hne : (⟨M + 1, hnot2⟩ : {k : ℤ // k ∉ S}) ≠ ⟨M, hnot1⟩ := fun h ↦ by
       have := congrArg Subtype.val h; linarith
-    have hle := freqGap_le_of_ne (μ := fun i : {k : ℤ // k ∉ S} ↦ inghamDefectSeq i.1) hne
+    have hle := freqGap_le_of_ne (μ := fun i : {k : ℤ // k ∉ S} ↦ inghamDefectSeq i.val) hne
     have hval : |inghamDefectSeq (M + 1) - inghamDefectSeq M| = 1 := by
       simp only [inghamDefectSeq, show M + 1 ≠ 0 by linarith, hM_pos.ne', ↓reduceIte]
       rw [show ((M + 1 : ℤ) : ℝ) - (M : ℝ) = 1 by push_cast; ring, abs_one]
     simpa [hval] using hle
   · refine le_trans ?_ (le_iSup
-      (fun S : Finset ℤ ↦ freqGap (fun i : {k : ℤ // k ∉ S} ↦ inghamDefectSeq i.1)) {0})
+      (fun S : Finset ℤ ↦ freqGap (fun i : {k : ℤ // k ∉ S} ↦ inghamDefectSeq i.val)) {0})
     rw [← ENNReal.ofReal_one, ofReal_le_freqGap_iff]
     intro i j hij
-    have hi0 : i.1 ≠ 0 := by simpa using i.2
-    have hj0 : j.1 ≠ 0 := by simpa using j.2
+    have hi0 : i.val ≠ 0 := by simpa using i.property
+    have hj0 : j.val ≠ 0 := by simpa using j.property
     simp only [inghamDefectSeq, hi0, hj0, ↓reduceIte, ← Int.cast_sub, ← Int.cast_abs]
     exact_mod_cast Int.one_le_abs (sub_ne_zero.mpr fun h ↦ hij (Subtype.ext h))
 
@@ -815,19 +821,19 @@ theorem not_isMinimalFamily_expIccZeroLp_pi_intCast :
     rw [Submodule.eq_bot_iff]; intro f hf
     have hf_Ioc : MemLp (f : ℝ → ℂ) 2 (volume.restrict (Set.Ioc 0 Real.pi)) := by
       rw [Measure.restrict_congr_set Ioc_ae_eq_Icc]; exact Lp.memLp f
-    have hparseval := hasSum_sq_fourierCoeffOn hpi hf_Ioc
-    have hcoeff_zero : ∀ k : ℤ, fourierCoeffOn hpi (f : ℝ → ℂ) k = 0 := fun k ↦ by
+    have hparseval := AddCircle.hasSum_sq_fourierCoeffOn hpi hf_Ioc
+    have hcoeff_zero : ∀ k : ℤ, AddCircle.fourierCoeffOn hpi (f : ℝ → ℂ) k = 0 := fun k ↦ by
       have horth_k : ⟪expIccZeroLp Real.pi ((2 * (-k) : ℤ) : ℝ), f⟫_ℂ = 0 :=
         (Submodule.mem_orthogonal W f).mp hf _
           (Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨-k, rfl⟩))
-      rw [fourierCoeffOn_eq_integral, sub_zero, one_div, Complex.real_smul]
+      rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero, one_div, Complex.real_smul]
       rw [inner_left_expIccZeroLp hpi.le] at horth_k
       have hint_eq : (∫ x in (0 : ℝ)..Real.pi,
-          fourier (T := Real.pi) (-k) (x : AddCircle Real.pi) • (f : ℝ → ℂ) x) =
+          AddCircle.fourier (T := Real.pi) (-k) (x : AddCircle Real.pi) • (f : ℝ → ℂ) x) =
           ∫ t in (0 : ℝ)..Real.pi,
             Complex.exp (Complex.I * (((2 * (-k) : ℤ) : ℝ) : ℂ) * (t : ℂ)) * (f : ℝ → ℂ) t := by
         refine intervalIntegral.integral_congr fun t _ ↦ ?_
-        rw [fourier_coe_apply, smul_eq_mul]; congr 2
+        rw [AddCircle.fourier_coe_apply, smul_eq_mul]; congr 2
         have hpi0 : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hpi.ne'
         push_cast; field_simp [hpi0]
       rw [hint_eq, horth_k, mul_zero]

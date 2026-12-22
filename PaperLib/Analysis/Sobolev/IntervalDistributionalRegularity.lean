@@ -35,7 +35,8 @@ on bounded open intervals `(a, b)` (`a < b`):
 2. **Third-order distributional $H^3(a, b)$ regularity**: if `w, g ∈ L²(a, b)` satisfy
    `∫ x in Ioo a b, w x * iteratedDeriv 3 (φ : ℝ → ℝ) x = -∫ x in Ioo a b, g x * (φ : ℝ → ℝ) x`
    for all test functions `φ : 𝓓(⟨Ioo a b, isOpen_Ioo⟩, ℝ)`, then there exists
-   `u : IntervalH3 a b` with `Wkp.value 3 u = w` and `thirdDerivLpL a b u = g`
+   `u : IntervalH3 a b` with `Wkp.value 3 u = w` and
+   `Wkp.iteratedLineDerivZeroL 3 (fun _ ↦ (1 : ℝ)) u = g`
    (`exists_intervalH3_of_testFunction_pairing`).
 
 The third-order proof subtracts a triple interval primitive `G₃` of `g`, reducing to a function
@@ -48,6 +49,12 @@ du Bois--Reymond lemma.
 * `IntervalSobolev.exists_w1p_of_testFunction_pairing`: distributional `H¹(a, b)` constructor.
 * `IntervalSobolev.exists_intervalH3_of_testFunction_pairing`: distributional `H³(a, b)`
   constructor.
+
+## References
+
+* Victor Hugo Gonzalez Martinez, Juan Ricardo Muñoz, *Feedback boundary stabilization for the
+  Hirota-Satsuma system with time-delay*, arXiv:2408.15705 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -113,7 +120,7 @@ theorem exists_w1p_of_testFunction_pairing (hab : a < b)
       exact hG₁m.coeFn_toLp
     filter_upwards [W1p.value_add_const_ae uG c, huG_val, hc] with x hxadd hxG₁ hxw
     rw [hxadd, hxG₁, hxw, add_comm]
-  · rw [W1p.gradient_add, W1p.gradient_const, add_zero, W1p.gradient_mk]
+  · rw [map_add, W1p.gradient_const, add_zero, W1p.gradient_mk]
 
 private lemma contDiff_deriv_of_infty {ζ : ℝ → ℝ} (hζ : ContDiff ℝ ∞ ζ) :
     ContDiff ℝ ∞ (deriv ζ) :=
@@ -310,13 +317,15 @@ private lemma exists_c1_of_integral_deriv2_eq_zero (hab : a < b) {G : ℝ → �
 If `a < b` and `w, g ∈ L²(a, b)` satisfy
 `∫ x in Ioo a b, w x * iteratedDeriv 3 (φ : ℝ → ℝ) x = -∫ x in Ioo a b, g x * (φ : ℝ → ℝ) x`
 for every compactly supported smooth test function `φ : 𝓓(⟨Ioo a b, isOpen_Ioo⟩, ℝ)`, then there
-exists `u ∈ IntervalH3 a b` with `Wkp.value 3 u = w` and `thirdDerivLpL a b u = g`. -/
+exists `u ∈ IntervalH3 a b` with `Wkp.value 3 u = w` and
+`Wkp.iteratedLineDerivZeroL 3 (fun _ ↦ (1 : ℝ)) u = g`. -/
 theorem exists_intervalH3_of_testFunction_pairing (hab : a < b)
     (w g : Lp ℝ 2 (volume.restrict (Ioo a b)))
     (hpair : ∀ φ : 𝓓((⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ), ℝ),
       ∫ x in Ioo a b, w x * iteratedDeriv 3 (φ : ℝ → ℝ) x =
         -∫ x in Ioo a b, g x * (φ : ℝ → ℝ) x) :
-    ∃ u : IntervalH3 a b, Wkp.value 3 u = w ∧ thirdDerivLpL a b u = g := by
+    ∃ u : IntervalH3 a b,
+      Wkp.value 3 u = w ∧ Wkp.iteratedLineDerivZeroL 3 (fun _ ↦ (1 : ℝ)) u = g := by
   have : IsFiniteMeasure (volume.restrict
       ((⟨Ioo a b, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ)) := ⟨by simp⟩
   have hg_int : IntegrableOn (g : ℝ → ℝ) (Ioo a b) volume :=
@@ -357,16 +366,18 @@ theorem exists_intervalH3_of_testFunction_pairing (hab : a < b)
     intro φ
     obtain ⟨vφ, hvφ_w1p0, hvφ₀, -, -, hvφ₃, hd1a, hd1b, hd2a, hd2b⟩ :=
       exists_intervalH3_of_testFunction hab φ
-    have hibp := setIntegral_thirdDerivLpL_mul_value hab vφ uG
+    have hibp := setIntegral_iteratedLineDerivZeroL_mul_value hab vφ uG
     rw [valRepH3L_left_of_mem_w1p0 hab hvφ_w1p0, valRepH3L_right_of_mem_w1p0 hab hvφ_w1p0,
       hd1a, hd1b, hd2a, hd2b] at hibp
-    have hL : ∫ x in Ioo a b, thirdDerivLpL a b vφ x * Wkp.value 3 uG x =
-        ∫ x in Ioo a b, Wkp.value 3 uG x * iteratedDeriv 3 (φ : ℝ → ℝ) x := by
+    have hL :
+        ∫ x in Ioo a b, Wkp.iteratedLineDerivZeroL 3 (fun _ ↦ (1 : ℝ)) vφ x * Wkp.value 3 uG x =
+          ∫ x in Ioo a b, Wkp.value 3 uG x * iteratedDeriv 3 (φ : ℝ → ℝ) x := by
       refine integral_congr_ae ?_
       filter_upwards [hvφ₃] with x hx
       rw [hx, mul_comm]
-    have hR : ∫ x in Ioo a b, Wkp.value 3 vφ x * thirdDerivLpL a b uG x =
-        ∫ x in Ioo a b, g x * (φ : ℝ → ℝ) x := by
+    have hR :
+        ∫ x in Ioo a b, Wkp.value 3 vφ x * Wkp.iteratedLineDerivZeroL 3 (fun _ ↦ (1 : ℝ)) uG x =
+          ∫ x in Ioo a b, g x * (φ : ℝ → ℝ) x := by
       refine integral_congr_ae ?_
       filter_upwards [value_ae_eq_valRepH3L hab vφ, huG₃, ae_restrict_mem measurableSet_Ioo]
         with x hx1 hx2 hxI
@@ -463,7 +474,8 @@ theorem exists_intervalH3_of_testFunction_pairing (hab : a < b)
     linarith [hrc]
   · apply Lp.ext
     rw [map_add]
-    filter_upwards [Lp.coeFn_add (thirdDerivLpL a b uG) (thirdDerivLpL a b uP), huG₃, huP₃]
+    filter_upwards [Lp.coeFn_add (Wkp.iteratedLineDerivZeroL 3 (fun _ ↦ (1 : ℝ)) uG)
+      (Wkp.iteratedLineDerivZeroL 3 (fun _ ↦ (1 : ℝ)) uP), huG₃, huP₃]
       with x hadd hxG hxP
     rw [hadd, Pi.add_apply, hxG, hxP, hpoly3, Pi.zero_apply, add_zero]
 

@@ -68,7 +68,7 @@ private lemma exists_erase_eq_two_of_sum_eq_two {r : ℕ} {b : Fin r → ℤ}
   have hrest : ∑ i ∈ Finset.univ.erase j, b i * (b i + 1) + b j * (b j + 1) = 2 := by
     simpa [Finset.sum_erase_add _ _ (Finset.mem_univ j)] using hsum2
   have hnonneg : ∀ i : Fin r, 0 ≤ b i * (b i + 1) := fun i ↦ by
-    simpa using Int.zero_le_mul_sub_units (-1) (b i)
+    simpa using Int.zero_le_mul_sub_of_abs_le_one (δ := -1) (by decide) (b i)
   have hrest_nonneg : 0 ≤ ∑ i ∈ Finset.univ.erase j, b i * (b i + 1) :=
     Finset.sum_nonneg fun i _ ↦ hnonneg i
   have hjeq2 : b j * (b j + 1) = 2 := by omega
@@ -115,7 +115,8 @@ private lemma mem_sliceSupport_of_sum {r k : ℕ} {d c ε : ℤ} (hε : ε = -1 
       exact Finset.sum_congr rfl fun _ _ ↦ by ring, hb1, hb2]
     omega
   have hall := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
-    show 0 ≤ b i * (b i + 1) by simpa using Int.zero_le_mul_sub_units (-1) (b i)).mp hsum0
+    show 0 ≤ b i * (b i + 1) by
+      simpa using Int.zero_le_mul_sub_of_abs_le_one (δ := -1) (by decide) (b i)).mp hsum0
   let s : Finset (Fin r) := Finset.univ.filter fun i ↦ b i = -1
   have hb_eq : ∀ i : Fin r, b i = if i ∈ s then -1 else 0 := fun i ↦ by
     rcases (mul_add_one_eq_zero_iff (b i)).mp (hall i (Finset.mem_univ i)) with h0 | hm1 <;>
@@ -712,34 +713,34 @@ theorem isRegularOfDegree_delPezzoIncidenceGraph_six :
     (delPezzoIncidenceGraph 6).IsRegularOfDegree 10 := by
   intro u; classical
   rw [← SimpleGraph.card_neighborFinset_eq_degree]
-  have hu_mem : u.1 ∈ delPezzoMinusOneFinset 6 :=
-    (mem_delPezzoMinusOneFinset_iff (by decide)).mpr u.2
-  let S := ((delPezzoMinusOneFinset 6).erase u.1).filter fun v ↦ 0 < delPezzoForm 6 u.1 v
+  have hu_mem : u.val ∈ delPezzoMinusOneFinset 6 :=
+    (mem_delPezzoMinusOneFinset_iff (by decide)).mpr u.property
+  let S := ((delPezzoMinusOneFinset 6).erase u.val).filter fun v ↦ 0 < delPezzoForm 6 u.val v
   have hbij : ((delPezzoIncidenceGraph 6).neighborFinset u).card = S.card := by
-    refine Finset.card_bij (fun (v : delPezzoMinusOneSet 6) _ ↦ v.1) (fun v hv ↦ ?_)
+    refine Finset.card_bij (fun (v : delPezzoMinusOneSet 6) _ ↦ v.val) (fun v hv ↦ ?_)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun x hx ↦ ?_)
     · rw [SimpleGraph.mem_neighborFinset, delPezzoIncidenceGraph_adj] at hv
       exact Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr
         ⟨Subtype.coe_ne_coe.mpr hv.1.symm,
-          (mem_delPezzoMinusOneFinset_iff (by decide)).mpr v.2⟩, hv.2⟩
+          (mem_delPezzoMinusOneFinset_iff (by decide)).mpr v.property⟩, hv.2⟩
     · rcases Finset.mem_filter.mp hx with ⟨hx_er, hx_pos⟩
       rcases Finset.mem_erase.mp hx_er with ⟨hx_ne, hx_mem⟩
       refine ⟨⟨x, (mem_delPezzoMinusOneFinset_iff (by decide)).mp hx_mem⟩, ?_, rfl⟩
       rw [SimpleGraph.mem_neighborFinset, delPezzoIncidenceGraph_adj]
       exact ⟨fun h ↦ hx_ne (congrArg Subtype.val h).symm, hx_pos⟩
   rw [hbij]
-  have htot : ∑ v ∈ (delPezzoMinusOneFinset 6).erase u.1, delPezzoForm 6 u.1 v +
-      delPezzoForm 6 u.1 u.1 = delPezzoForm 6 u.1 (∑ v ∈ delPezzoMinusOneFinset 6, v) := by
+  have htot : ∑ v ∈ (delPezzoMinusOneFinset 6).erase u.val, delPezzoForm 6 u.val v +
+      delPezzoForm 6 u.val u.val = delPezzoForm 6 u.val (∑ v ∈ delPezzoMinusOneFinset 6, v) := by
     rw [map_sum, ← Finset.sum_erase_add _ _ hu_mem]
-  have hu_can : delPezzoForm 6 u.1 (delPezzoCanonical 6) = -1 := by
-    rw [delPezzoForm_comm]; exact u.2.2
-  rw [sum_delPezzoMinusOneFinset_six, map_smul, hu_can, u.2.1, smul_eq_mul] at htot
-  have hsum_card : ∑ v ∈ (delPezzoMinusOneFinset 6).erase u.1, delPezzoForm 6 u.1 v =
+  have hu_can : delPezzoForm 6 u.val (delPezzoCanonical 6) = -1 := by
+    rw [delPezzoForm_comm]; exact u.property.2
+  rw [sum_delPezzoMinusOneFinset_six, map_smul, hu_can, u.property.1, smul_eq_mul] at htot
+  have hsum_card : ∑ v ∈ (delPezzoMinusOneFinset 6).erase u.val, delPezzoForm 6 u.val v =
       (S.card : ℤ) := by
-    rw [Finset.sum_congr rfl fun v hv ↦ show delPezzoForm 6 u.1 v =
-        if 0 < delPezzoForm 6 u.1 v then 1 else 0 by
+    rw [Finset.sum_congr rfl fun v hv ↦ show delPezzoForm 6 u.val v =
+        if 0 < delPezzoForm 6 u.val v then 1 else 0 by
       rcases Finset.mem_erase.mp hv with ⟨hv_ne, hv_mem⟩
-      rcases delPezzoForm_eq_zero_or_one_of_mem_delPezzoMinusOneSet_six u.2
+      rcases delPezzoForm_eq_zero_or_one_of_mem_delPezzoMinusOneSet_six u.property
         ((mem_delPezzoMinusOneFinset_iff (by decide)).mp hv_mem) hv_ne.symm with h0 | h1 <;>
         simp [*], ← Finset.sum_filter]; simp [S]
   omega
@@ -831,7 +832,7 @@ theorem nontrivial_delPezzoMinusOneSet_six : Nontrivial (delPezzoMinusOneSet 6) 
   ⟨⟨⟨delPezzoExceptional 6 0, isDelPezzoMinusOne_exceptional 6 0⟩,
     ⟨delPezzoExceptional 6 1, isDelPezzoMinusOne_exceptional 6 1⟩,
     fun h ↦ by
-      have h0 := congr_fun (congrArg (fun x : delPezzoMinusOneSet 6 ↦ x.1.2) h) 0
+      have h0 := congr_fun (congrArg (fun x : delPezzoMinusOneSet 6 ↦ x.val.2) h) 0
       simp at h0⟩⟩
 
 /-- Non-vacuity witness: the set $\Phi(6)$ of $72$ $E_6$ primitive $(-2)$-roots is nontrivial
@@ -840,7 +841,7 @@ theorem nontrivial_delPezzoRootSet_six : Nontrivial (delPezzoRootSet 6) :=
   ⟨⟨⟨cremonaRoot 6 0 1 2, isDelPezzoRoot_cremonaRoot (by decide) (by decide) (by decide)⟩,
     ⟨cremonaRoot 6 0 1 3, isDelPezzoRoot_cremonaRoot (by decide) (by decide) (by decide)⟩,
     fun h ↦ by
-      have h2 := congr_fun (congrArg (fun x : delPezzoRootSet 6 ↦ x.1.2) h) 2
+      have h2 := congr_fun (congrArg (fun x : delPezzoRootSet 6 ↦ x.val.2) h) 2
       simp at h2⟩⟩
 
 end SchlafliAndEichler

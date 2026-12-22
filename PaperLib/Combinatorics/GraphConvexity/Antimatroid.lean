@@ -43,6 +43,11 @@ established under standard Lean axioms.
   `AffineSpace.convexHullSet`, `AffineSpace.isNontrivialConvexCombination_iff_erase`,
   `Set.pairClosureFin3`: poset, vector-space, and affine-space antimatroids, nontrivial convex
   combination characterization via deletion, and positive/negative benchmarks on `Fin 3`.
+
+## References
+
+* Darij Grinberg, *The Elser nuclei sum revisited*, arXiv:2009.11527 (2020) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -159,42 +164,42 @@ variable {E : Type*}
 `ClosureOperator (Set E)`. -/
 def quasiClosureOpEquivClosureOperator :
     {τ : Set E → Set E // IsQuasiClosureOp τ} ≃ ClosureOperator (Set E) where
-  toFun τ := τ.2.toClosureOperator
+  toFun τ := τ.property.toClosureOperator
   invFun c := ⟨c, c.isQuasiClosureOp⟩
-  left_inv τ := Subtype.ext (funext τ.2.toClosureOperator_apply)
+  left_inv τ := Subtype.ext (funext τ.property.toClosureOperator_apply)
   right_inv c := ClosureOperator.ext _ _ fun A ↦ c.isQuasiClosureOp.toClosureOperator_apply A
 
 @[simp, grind =]
 theorem quasiClosureOpEquivClosureOperator_apply
     (τ : {τ : Set E → Set E // IsQuasiClosureOp τ}) (A : Set E) :
-    quasiClosureOpEquivClosureOperator τ A = τ.1 A := τ.2.toClosureOperator_apply A
+    quasiClosureOpEquivClosureOperator τ A = τ.val A := τ.property.toClosureOperator_apply A
 
 @[simp, grind =]
 theorem quasiClosureOpEquivClosureOperator_symm_apply
     (c : ClosureOperator (Set E)) (A : Set E) :
-    (quasiClosureOpEquivClosureOperator.symm c).1 A = c A := Eq.symm rfl
+    (quasiClosureOpEquivClosureOperator.symm c).val A = c A := Eq.symm rfl
 
 /-- Canonical equivalence between grounded combinatorial closure operators on `Set E` and
 order-theoretic closure operators `c : ClosureOperator (Set E)` satisfying `c ∅ = ∅`. -/
 def closureOpEquivGroundedClosureOperator :
     {τ : Set E → Set E // IsClosureOp τ} ≃ {c : ClosureOperator (Set E) // c ∅ = ∅} where
-  toFun τ := ⟨τ.2.isQuasiClosureOp.toClosureOperator,
-    (τ.2.isQuasiClosureOp.toClosureOperator_apply ∅).trans τ.2.empty⟩
-  invFun c := ⟨c.1, c.1.isClosureOp_iff.mpr c.2⟩
-  left_inv τ := Subtype.ext (funext τ.2.isQuasiClosureOp.toClosureOperator_apply)
+  toFun τ := ⟨τ.property.isQuasiClosureOp.toClosureOperator,
+    (τ.property.isQuasiClosureOp.toClosureOperator_apply ∅).trans τ.property.empty⟩
+  invFun c := ⟨c.val, c.val.isClosureOp_iff.mpr c.property⟩
+  left_inv τ := Subtype.ext (funext τ.property.isQuasiClosureOp.toClosureOperator_apply)
   right_inv c := Subtype.ext (ClosureOperator.ext _ _ fun A ↦
-    c.1.isQuasiClosureOp.toClosureOperator_apply A)
+    c.val.isQuasiClosureOp.toClosureOperator_apply A)
 
 @[simp, grind =]
 theorem closureOpEquivGroundedClosureOperator_apply
     (τ : {τ : Set E → Set E // IsClosureOp τ}) (A : Set E) :
-    (closureOpEquivGroundedClosureOperator τ).1 A = τ.1 A :=
-  τ.2.isQuasiClosureOp.toClosureOperator_apply A
+    (closureOpEquivGroundedClosureOperator τ).val A = τ.val A :=
+  τ.property.isQuasiClosureOp.toClosureOperator_apply A
 
 @[simp, grind =]
 theorem closureOpEquivGroundedClosureOperator_symm_apply
     (c : {c : ClosureOperator (Set E) // c ∅ = ∅}) (A : Set E) :
-    (closureOpEquivGroundedClosureOperator.symm c).1 A = c.1 A := Eq.symm rfl
+    (closureOpEquivGroundedClosureOperator.symm c).val A = c.val A := Eq.symm rfl
 
 end ClosureOperatorBridge
 
@@ -290,7 +295,7 @@ theorem IsAntimatroidal.subtypeRestrict (ha : IsAntimatroidal τ) (S : Set E) :
     IsAntimatroidal (fun F : Set ↥S ↦ Subtype.val ⁻¹' τ (Subtype.val '' F)) := by
   intro F y z hy hz hne hzins
   simp only [mem_preimage, image_insert_eq] at hy hz hzins ⊢
-  exact ha (Subtype.val '' F) y.1 z.1 hy hz (Subtype.val_injective.ne hne) hzins
+  exact ha (Subtype.val '' F) y.val z.val hy hz (Subtype.val_injective.ne hne) hzins
 
 end Antimatroidal
 
@@ -300,7 +305,7 @@ variable {E : Type*}
 
 private lemma preimage_sdiff_eq_preimage (L B : Set E) :
     (Subtype.val : ↥(Lᶜ) → E) ⁻¹' (B \ L) = (Subtype.val : ↥(Lᶜ) → E) ⁻¹' B := by
-  ext x; exact ⟨fun hx ↦ hx.1, fun hx ↦ ⟨hx, x.2⟩⟩
+  ext x; exact ⟨fun hx ↦ hx.1, fun hx ↦ ⟨hx, x.property⟩⟩
 
 private lemma ghostRestrict_isClosureOp (L : Set E) {τ : Set E → Set E}
     (hτ : IsQuasiClosureOp τ) (h0 : τ ∅ = L) :
@@ -333,7 +338,7 @@ private lemma ghostExtend_isQuasiClosureOp (L : Set E) {σ : Set ↥(Lᶜ) → S
       intro G; ext y
       simp only [mem_preimage, mem_union, mem_image, Subtype.val_injective.eq_iff,
         exists_eq_right]
-      exact or_iff_left y.2
+      exact or_iff_left y.property
     rw [hpre, hσ.isQuasiClosureOp.idem]
 
 private lemma ghostExtend_isAntimatroidal (L : Set E) {σ : Set ↥(Lᶜ) → Set ↥(Lᶜ)}
@@ -396,69 +401,70 @@ private lemma ghostRestrict_ghostExtend (L : Set E) (σ : Set ↥(Lᶜ) → Set 
     ext z; simp
   rw [hpre]; ext y
   simp only [mem_preimage, mem_union, mem_image, Subtype.val_injective.eq_iff, exists_eq_right]
-  exact or_iff_left y.2
+  exact or_iff_left y.property
 
 /-- Ghost-element equivalence between quasi-closure operators `τ` on `Set E` with `τ ∅ = L` and
 grounded closure operators `σ` on `Set ↥(Lᶜ)`. -/
 def quasiClosureEquivClosureCompl (L : Set E) :
     {τ : Set E → Set E // IsQuasiClosureOp τ ∧ τ ∅ = L} ≃
       {σ : Set ↥(Lᶜ) → Set ↥(Lᶜ) // IsClosureOp σ} where
-  toFun τ := ⟨fun F ↦ Subtype.val ⁻¹' (τ.1 (Subtype.val '' F) \ L),
-    ghostRestrict_isClosureOp L τ.2.1 τ.2.2⟩
-  invFun σ := ⟨fun A ↦ (Subtype.val '' σ.1 (Subtype.val ⁻¹' A)) ∪ L,
-    ghostExtend_isQuasiClosureOp L σ.2⟩
-  left_inv τ := Subtype.ext (funext (ghostExtend_ghostRestrict L τ.2.1 τ.2.2))
-  right_inv σ := Subtype.ext (funext (ghostRestrict_ghostExtend L σ.1))
+  toFun τ := ⟨fun F ↦ Subtype.val ⁻¹' (τ.val (Subtype.val '' F) \ L),
+    ghostRestrict_isClosureOp L τ.property.1 τ.property.2⟩
+  invFun σ := ⟨fun A ↦ (Subtype.val '' σ.val (Subtype.val ⁻¹' A)) ∪ L,
+    ghostExtend_isQuasiClosureOp L σ.property⟩
+  left_inv τ := Subtype.ext (funext (ghostExtend_ghostRestrict L τ.property.1 τ.property.2))
+  right_inv σ := Subtype.ext (funext (ghostRestrict_ghostExtend L σ.val))
 
 /-- Underlying forward map of `Set.quasiClosureEquivClosureCompl`. -/
 theorem quasiClosureEquivClosureCompl_val_def (L : Set E)
     (τ : {τ : Set E → Set E // IsQuasiClosureOp τ ∧ τ ∅ = L}) :
-    (quasiClosureEquivClosureCompl L τ).1 =
-      fun F ↦ Subtype.val ⁻¹' (τ.1 (Subtype.val '' F) \ L) := Eq.symm rfl
+    (quasiClosureEquivClosureCompl L τ).val =
+      fun F ↦ Subtype.val ⁻¹' (τ.val (Subtype.val '' F) \ L) := Eq.symm rfl
 
 @[simp, grind =]
 theorem quasiClosureEquivClosureCompl_apply (L : Set E)
     (τ : {τ : Set E → Set E // IsQuasiClosureOp τ ∧ τ ∅ = L}) (F : Set ↥(Lᶜ)) :
-    (quasiClosureEquivClosureCompl L τ).1 F = Subtype.val ⁻¹' (τ.1 (Subtype.val '' F) \ L) :=
+    (quasiClosureEquivClosureCompl L τ).val F = Subtype.val ⁻¹' (τ.val (Subtype.val '' F) \ L) :=
   Eq.symm rfl
 
 @[simp, grind =]
 theorem quasiClosureEquivClosureCompl_symm_apply (L : Set E)
     (σ : {σ : Set ↥(Lᶜ) → Set ↥(Lᶜ) // IsClosureOp σ}) (A : Set E) :
-    ((quasiClosureEquivClosureCompl L).symm σ).1 A =
-      (Subtype.val '' σ.1 (Subtype.val ⁻¹' A)) ∪ L := Eq.symm rfl
+    ((quasiClosureEquivClosureCompl L).symm σ).val A =
+      (Subtype.val '' σ.val (Subtype.val ⁻¹' A)) ∪ L := Eq.symm rfl
 
 /-- Ghost-element equivalence between antimatroidal quasi-closure operators `τ` on `Set E` with
 `τ ∅ = L` and antimatroidal grounded closure operators `σ` on `Set ↥(Lᶜ)`. -/
 def antimatroidalQuasiClosureEquivClosureCompl (L : Set E) :
     {τ : Set E → Set E // IsQuasiClosureOp τ ∧ IsAntimatroidal τ ∧ τ ∅ = L} ≃
       {σ : Set ↥(Lᶜ) → Set ↥(Lᶜ) // IsClosureOp σ ∧ IsAntimatroidal σ} where
-  toFun τ := ⟨fun F ↦ Subtype.val ⁻¹' (τ.1 (Subtype.val '' F) \ L),
-    ghostRestrict_isClosureOp L τ.2.1 τ.2.2.2, ghostRestrict_isAntimatroidal L τ.2.2.1⟩
-  invFun σ := ⟨fun A ↦ (Subtype.val '' σ.1 (Subtype.val ⁻¹' A)) ∪ L,
-    (ghostExtend_isQuasiClosureOp L σ.2.1).1, ghostExtend_isAntimatroidal L σ.2.2,
-    (ghostExtend_isQuasiClosureOp L σ.2.1).2⟩
-  left_inv τ := Subtype.ext (funext (ghostExtend_ghostRestrict L τ.2.1 τ.2.2.2))
-  right_inv σ := Subtype.ext (funext (ghostRestrict_ghostExtend L σ.1))
+  toFun τ := ⟨fun F ↦ Subtype.val ⁻¹' (τ.val (Subtype.val '' F) \ L),
+    ghostRestrict_isClosureOp L τ.property.1 τ.property.2.2, ghostRestrict_isAntimatroidal L
+        τ.property.2.1⟩
+  invFun σ := ⟨fun A ↦ (Subtype.val '' σ.val (Subtype.val ⁻¹' A)) ∪ L,
+    (ghostExtend_isQuasiClosureOp L σ.property.1).1, ghostExtend_isAntimatroidal L σ.property.2,
+    (ghostExtend_isQuasiClosureOp L σ.property.1).2⟩
+  left_inv τ := Subtype.ext (funext (ghostExtend_ghostRestrict L τ.property.1 τ.property.2.2))
+  right_inv σ := Subtype.ext (funext (ghostRestrict_ghostExtend L σ.val))
 
 /-- Underlying forward map of `Set.antimatroidalQuasiClosureEquivClosureCompl`. -/
 theorem antimatroidalQuasiClosureEquivClosureCompl_val_def (L : Set E)
     (τ : {τ : Set E → Set E // IsQuasiClosureOp τ ∧ IsAntimatroidal τ ∧ τ ∅ = L}) :
-    (antimatroidalQuasiClosureEquivClosureCompl L τ).1 =
-      fun F ↦ Subtype.val ⁻¹' (τ.1 (Subtype.val '' F) \ L) := Eq.symm rfl
+    (antimatroidalQuasiClosureEquivClosureCompl L τ).val =
+      fun F ↦ Subtype.val ⁻¹' (τ.val (Subtype.val '' F) \ L) := Eq.symm rfl
 
 @[simp, grind =]
 theorem antimatroidalQuasiClosureEquivClosureCompl_apply (L : Set E)
     (τ : {τ : Set E → Set E // IsQuasiClosureOp τ ∧ IsAntimatroidal τ ∧ τ ∅ = L})
     (F : Set ↥(Lᶜ)) :
-    (antimatroidalQuasiClosureEquivClosureCompl L τ).1 F =
-      Subtype.val ⁻¹' (τ.1 (Subtype.val '' F) \ L) := Eq.symm rfl
+    (antimatroidalQuasiClosureEquivClosureCompl L τ).val F =
+      Subtype.val ⁻¹' (τ.val (Subtype.val '' F) \ L) := Eq.symm rfl
 
 @[simp, grind =]
 theorem antimatroidalQuasiClosureEquivClosureCompl_symm_apply (L : Set E)
     (σ : {σ : Set ↥(Lᶜ) → Set ↥(Lᶜ) // IsClosureOp σ ∧ IsAntimatroidal σ}) (A : Set E) :
-    ((antimatroidalQuasiClosureEquivClosureCompl L).symm σ).1 A =
-      (Subtype.val '' σ.1 (Subtype.val ⁻¹' A)) ∪ L := Eq.symm rfl
+    ((antimatroidalQuasiClosureEquivClosureCompl L).symm σ).val A =
+      (Subtype.val '' σ.val (Subtype.val ⁻¹' A)) ∪ L := Eq.symm rfl
 
 end GhostReduction
 
@@ -884,9 +890,9 @@ theorem isAntimatroidal_convexHullSet :
 convex-combination operator on `Set ↥E` satisfies `Set.IsClosureOp`. -/
 theorem isClosureOp_convexCombination_subtype (E : Set A) :
     Set.IsClosureOp (fun F : Set ↥E ↦
-      {e : ↥E | ∃ S : Finset A, (S : Set A) ⊆ Subtype.val '' F ∧ IsConvexCombination S e.1}) := by
+      {e : ↥E | ∃ S : Finset A, (S : Set A) ⊆ Subtype.val '' F ∧ IsConvexCombination S e.val}) := by
   have hEq : (fun F : Set ↥E ↦
-        {e : ↥E | ∃ S : Finset A, (S : Set A) ⊆ Subtype.val '' F ∧ IsConvexCombination S e.1}) =
+        {e : ↥E | ∃ S : Finset A, (S : Set A) ⊆ Subtype.val '' F ∧ IsConvexCombination S e.val}) =
       (fun F : Set ↥E ↦ Subtype.val ⁻¹' convexHullSet (Subtype.val '' F)) := by
     funext F; ext e; simp
   rw [hEq]; exact (isClosureOp_convexHullSet (A := A)).subtypeRestrict E
@@ -895,9 +901,9 @@ theorem isClosureOp_convexCombination_subtype (E : Set A) :
 convex-combination operator on `Set ↥E` satisfies `Set.IsAntimatroidal`. -/
 theorem isAntimatroidal_convexCombination_subtype (E : Set A) :
     Set.IsAntimatroidal (fun F : Set ↥E ↦
-      {e : ↥E | ∃ S : Finset A, (S : Set A) ⊆ Subtype.val '' F ∧ IsConvexCombination S e.1}) := by
+      {e : ↥E | ∃ S : Finset A, (S : Set A) ⊆ Subtype.val '' F ∧ IsConvexCombination S e.val}) := by
   have hEq : (fun F : Set ↥E ↦
-        {e : ↥E | ∃ S : Finset A, (S : Set A) ⊆ Subtype.val '' F ∧ IsConvexCombination S e.1}) =
+        {e : ↥E | ∃ S : Finset A, (S : Set A) ⊆ Subtype.val '' F ∧ IsConvexCombination S e.val}) =
       (fun F : Set ↥E ↦ Subtype.val ⁻¹' convexHullSet (Subtype.val '' F)) := by
     funext F; ext e; simp
   rw [hEq]; exact (isAntimatroidal_convexHullSet (A := A)).subtypeRestrict E
@@ -906,30 +912,30 @@ theorem isAntimatroidal_convexCombination_subtype (E : Set A) :
 combination operator on `Set ↥E` satisfies `Set.IsClosureOp`. -/
 theorem isClosureOp_convexCombination_toFinset_subtype {E : Set A} [Finite ↥E] :
     Set.IsClosureOp (fun F : Set ↥E ↦
-      {e : ↥E | IsConvexCombination (Subtype.val '' F).toFinite.toFinset e.1}) := by
+      {e : ↥E | IsConvexCombination (Subtype.val '' F).toFinite.toFinset e.val}) := by
   have hfun : (fun F : Set ↥E ↦
-        {e : ↥E | IsConvexCombination (Subtype.val '' F).toFinite.toFinset e.1}) =
+        {e : ↥E | IsConvexCombination (Subtype.val '' F).toFinite.toFinset e.val}) =
       (fun F : Set ↥E ↦ {e : ↥E | ∃ S : Finset A,
-        (S : Set A) ⊆ Subtype.val '' F ∧ IsConvexCombination S e.1}) := by
+        (S : Set A) ⊆ Subtype.val '' F ∧ IsConvexCombination S e.val}) := by
     funext F; ext e
     have hcoe := Set.Finite.coe_toFinset (Subtype.val '' F).toFinite
     simpa only [Set.mem_ofPred_eq, mem_convexHullSet_iff] using
-      (mem_convexHullSet_iff_of_coe_eq (x := e.1) hcoe).symm
+      (mem_convexHullSet_iff_of_coe_eq (x := e.val) hcoe).symm
   rw [hfun]; exact isClosureOp_convexCombination_subtype E
 
 /-- On a finite point configuration `E : Set A` (`[Finite ↥E]`), the single-finset convex
 combination operator on `Set ↥E` satisfies `Set.IsAntimatroidal`. -/
 theorem isAntimatroidal_convexCombination_toFinset_subtype {E : Set A} [Finite ↥E] :
     Set.IsAntimatroidal (fun F : Set ↥E ↦
-      {e : ↥E | IsConvexCombination (Subtype.val '' F).toFinite.toFinset e.1}) := by
+      {e : ↥E | IsConvexCombination (Subtype.val '' F).toFinite.toFinset e.val}) := by
   have hfun : (fun F : Set ↥E ↦
-        {e : ↥E | IsConvexCombination (Subtype.val '' F).toFinite.toFinset e.1}) =
+        {e : ↥E | IsConvexCombination (Subtype.val '' F).toFinite.toFinset e.val}) =
       (fun F : Set ↥E ↦ {e : ↥E | ∃ S : Finset A,
-        (S : Set A) ⊆ Subtype.val '' F ∧ IsConvexCombination S e.1}) := by
+        (S : Set A) ⊆ Subtype.val '' F ∧ IsConvexCombination S e.val}) := by
     funext F; ext e
     have hcoe := Set.Finite.coe_toFinset (Subtype.val '' F).toFinite
     simpa only [Set.mem_ofPred_eq, mem_convexHullSet_iff] using
-      (mem_convexHullSet_iff_of_coe_eq (x := e.1) hcoe).symm
+      (mem_convexHullSet_iff_of_coe_eq (x := e.val) hcoe).symm
   rw [hfun]; exact isAntimatroidal_convexCombination_subtype E
 
 private lemma eq_of_weight_ge_one {S : Finset A} {w : A → ℝ} {e s₀ : A}

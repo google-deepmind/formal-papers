@@ -50,6 +50,11 @@ benchmark witnesses.
   `PowerSeries.hasNonnegCoeffs_trinomial_mul_mk_one_and_not_coe`,
   `PowerSeries.not_hasNonnegCoeffs_one_sub_two_X_add_two_X_sq_mul_mk_one`: concrete positive and
   negative benchmark witnesses on `Polynomial ℤ` and `PowerSeries ℤ`.
+
+## References
+
+* Adrian Popescu, *An algorithm to compute the Hilbert depth*, arXiv:1307.6084 (2013) (source
+  licensed under CC-PDDC).
 -/
 
 @[expose] public section

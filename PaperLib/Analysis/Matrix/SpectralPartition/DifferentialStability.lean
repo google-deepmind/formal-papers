@@ -280,9 +280,9 @@ theorem coeff_realPartMvPoly (f : MvPolynomial ι ℂ) (m : ι →₀ ℕ) :
   classical
   rw [realPartMvPoly_def, coeff_sum]; simp only [coeff_monomial]
   by_cases hm : m ∈ f.support
-  · rw [Finset.sum_eq_single m (fun _ _ hne ↦ ite_eq_right hne) (fun h ↦ absurd hm h),
+  · rw [Finset.sum_eq_single m (fun _ _ hne ↦ ite_eq_right hne.symm) (fun h ↦ absurd hm h),
       ite_eq_left rfl]
-  · rw [Finset.sum_eq_zero fun s hs ↦ ite_eq_right fun (h : s = m) ↦ hm (h ▸ hs),
+  · rw [Finset.sum_eq_zero fun s hs ↦ ite_eq_right fun (h : m = s) ↦ hm (h.symm ▸ hs),
       notMem_support_iff.mp hm, Complex.zero_re]
 
 /-- `realPartMvPoly` sends `0` to `0`. -/

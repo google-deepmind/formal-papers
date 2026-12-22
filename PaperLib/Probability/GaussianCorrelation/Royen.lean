@@ -59,6 +59,11 @@ extension to general measurable convex origin-symmetric sets:
 - `ProbabilityTheory.royen_gaussianReal_witness` and
   `ProbabilityTheory.royen_not_centered_witness`: `[Nontrivial]` positive and sharpness witnesses
   (showing that centering is essential in dimension $\ge 2$).
+
+## References
+
+* Volker Betz, Steffen Polzer, *A functional central limit theorem for Polaron path measures*,
+  arXiv:2106.06447 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -250,18 +255,18 @@ private lemma stdGaussian_mul_le_inter_of_isClosed_convex_symmetric {E : Type*}
         rw [heq]
         exact isClosed_iInter fun j ↦ isClosed_le (continuous_abs.comp (ψ j).continuous)
           continuous_const
-      have hKn_anti : Antitone Kn := fun m n hmn x hx i ↦ hx ⟨i.1, lt_of_lt_of_le i.2 hmn⟩
-      have hLn_anti : Antitone Ln := fun m n hmn x hx j ↦ hx ⟨j.1, lt_of_lt_of_le j.2 hmn⟩
+      have hKn_anti : Antitone Kn := fun m n hmn x hx i ↦ hx ⟨i.val, lt_of_lt_of_le i.isLt hmn⟩
+      have hLn_anti : Antitone Ln := fun m n hmn x hx j ↦ hx ⟨j.val, lt_of_lt_of_le j.isLt hmn⟩
       have hKn_inter : ⋂ n, Kn n = K := by
         rw [hK_eq]
         ext x
         simp only [mem_iInter, Kn, mem_ofPred_eq]
-        exact ⟨fun h n ↦ h (n + 1) ⟨n, Nat.lt_succ_self n⟩, fun h n i ↦ h i.1⟩
+        exact ⟨fun h n ↦ h (n + 1) ⟨n, Nat.lt_succ_self n⟩, fun h n i ↦ h i.val⟩
       have hLn_inter : ⋂ n, Ln n = L := by
         rw [hL_eq]
         ext x
         simp only [mem_iInter, Ln, mem_ofPred_eq]
-        exact ⟨fun h n ↦ h (n + 1) ⟨n, Nat.lt_succ_self n⟩, fun h n j ↦ h j.1⟩
+        exact ⟨fun h n ↦ h (n + 1) ⟨n, Nat.lt_succ_self n⟩, fun h n j ↦ h j.val⟩
       have hKL_inter : ⋂ n, (Kn n ∩ Ln n) = K ∩ L := by
         rw [Set.iInter_inter_distrib, hKn_inter, hLn_inter]
       have htK : Tendsto (fun n ↦ stdGaussian E (Kn n)) atTop (𝓝 (stdGaussian E K)) := by

@@ -389,18 +389,18 @@ def stageLiftOfIsLocalHom {C : Type w} {D : Type u'} [Ring C] [Ring D]
   | 0 => ⟨f, hcomm⟩
   | n + 1 =>
     let prev := stageLiftOfIsLocalHom ϕ f g h hcomm n
-    have hunit : ∀ s ∈ stageInvSet ϕ n, IsUnit (prev.1 s) := fun s hs ↦ by
-      have hgs : g (prev.1 s) = h (stageToTarget ϕ n s) := DFunLike.congr_fun prev.2 s
-      have huD : IsUnit (g (prev.1 s)) := hgs ▸ hs.map h
-      exact (isUnit_map_iff g (prev.1 s)).mp huD
-    ⟨Inverting.lift prev.1 hunit, by
+    have hunit : ∀ s ∈ stageInvSet ϕ n, IsUnit (prev.val s) := fun s hs ↦ by
+      have hgs : g (prev.val s) = h (stageToTarget ϕ n s) := DFunLike.congr_fun prev.property s
+      have huD : IsUnit (g (prev.val s)) := hgs ▸ hs.map h
+      exact (isUnit_map_iff g (prev.val s)).mp huD
+    ⟨Inverting.lift prev.val hunit, by
       apply Inverting.hom_ext
       calc
-        (g.comp (Inverting.lift prev.1 hunit)).comp (stepHom ϕ n)
-            = g.comp ((Inverting.lift prev.1 hunit).comp (Inverting.of (stageInvSet ϕ n))) :=
+        (g.comp (Inverting.lift prev.val hunit)).comp (stepHom ϕ n)
+            = g.comp ((Inverting.lift prev.val hunit).comp (Inverting.of (stageInvSet ϕ n))) :=
               RingHom.comp_assoc _ _ _
-        _ = g.comp prev.1 := by rw [Inverting.lift_comp_of]
-        _ = h.comp (stageToTarget ϕ n) := prev.2
+        _ = g.comp prev.val := by rw [Inverting.lift_comp_of]
+        _ = h.comp (stageToTarget ϕ n) := prev.property
         _ = h.comp ((stageToTarget ϕ (n + 1)).comp (stepHom ϕ n)) := by
               rw [stageToTarget_comp_stepHom]
         _ = (h.comp (stageToTarget ϕ (n + 1))).comp (stepHom ϕ n) :=
@@ -410,8 +410,8 @@ def stageLiftOfIsLocalHom {C : Type w} {D : Type u'} [Ring C] [Ring D]
 theorem stageLiftOfIsLocalHom_comp_stepHom {C : Type w} {D : Type u'} [Ring C] [Ring D]
     (ϕ : A →+* B) (f : A →+* C) (g : C →+* D) [IsLocalHom g] (h : B →+* D)
     (hcomm : g.comp f = h.comp ϕ) (n : ℕ) :
-    ((stageLiftOfIsLocalHom ϕ f g h hcomm (n + 1)).1).comp (stepHom ϕ n) =
-      (stageLiftOfIsLocalHom ϕ f g h hcomm n).1 := by
+    ((stageLiftOfIsLocalHom ϕ f g h hcomm (n + 1)).val).comp (stepHom ϕ n) =
+      (stageLiftOfIsLocalHom ϕ f g h hcomm n).val := by
   dsimp only [stageLiftOfIsLocalHom, stepHom_def]
   exact Inverting.lift_comp_of _ _
 
@@ -419,8 +419,8 @@ theorem stageLiftOfIsLocalHom_comp_stepHom {C : Type w} {D : Type u'} [Ring C] [
 theorem stageLiftOfIsLocalHom_comp_stageHom {C : Type w} {D : Type u'} [Ring C] [Ring D]
     (ϕ : A →+* B) (f : A →+* C) (g : C →+* D) [IsLocalHom g] (h : B →+* D)
     (hcomm : g.comp f = h.comp ϕ) {m n : ℕ} (hmn : m ≤ n) :
-    ((stageLiftOfIsLocalHom ϕ f g h hcomm n).1).comp (stageHom ϕ hmn) =
-      (stageLiftOfIsLocalHom ϕ f g h hcomm m).1 := by
+    ((stageLiftOfIsLocalHom ϕ f g h hcomm n).val).comp (stageHom ϕ hmn) =
+      (stageLiftOfIsLocalHom ϕ f g h hcomm m).val := by
   induction n, hmn using Nat.le_induction with
   | base =>
     rw [stageHom_rfl, RingHom.comp_id]
@@ -436,7 +436,7 @@ def liftOfIsLocalHom {C : Type w} {D : Type u'} [Ring C] [Ring D]
     (hcomm : g.comp f = h.comp ϕ) :
     LocalFactorization ϕ →+* C :=
   DirectLimit.Ring.lift (Stage ϕ) (fun _ _ hmn ↦ stageHom ϕ hmn) C
-    (fun n ↦ (stageLiftOfIsLocalHom ϕ f g h hcomm n).1)
+    (fun n ↦ (stageLiftOfIsLocalHom ϕ f g h hcomm n).val)
     (fun _ _ hij x ↦
       DFunLike.congr_fun (stageLiftOfIsLocalHom_comp_stageHom ϕ f g h hcomm hij) x)
 
@@ -445,7 +445,7 @@ theorem liftOfIsLocalHom_def {C : Type w} {D : Type u'} [Ring C] [Ring D]
     (hcomm : g.comp f = h.comp ϕ) :
     liftOfIsLocalHom ϕ f g h hcomm =
       DirectLimit.Ring.lift (Stage ϕ) (fun _ _ hmn ↦ stageHom ϕ hmn) C
-        (fun n ↦ (stageLiftOfIsLocalHom ϕ f g h hcomm n).1)
+        (fun n ↦ (stageLiftOfIsLocalHom ϕ f g h hcomm n).val)
         (fun _ _ hij x ↦
           DFunLike.congr_fun (stageLiftOfIsLocalHom_comp_stageHom ϕ f g h hcomm hij) x) := by
   rfl
@@ -455,7 +455,7 @@ theorem liftOfIsLocalHom_ofStage {C : Type w} {D : Type u'} [Ring C] [Ring D]
     (ϕ : A →+* B) (f : A →+* C) (g : C →+* D) [IsLocalHom g] (h : B →+* D)
     (hcomm : g.comp f = h.comp ϕ) (n : ℕ) (x : Stage ϕ n) :
     liftOfIsLocalHom ϕ f g h hcomm (ofStage ϕ n x) =
-      (stageLiftOfIsLocalHom ϕ f g h hcomm n).1 x := by
+      (stageLiftOfIsLocalHom ϕ f g h hcomm n).val x := by
   rfl
 
 @[simp, grind =]

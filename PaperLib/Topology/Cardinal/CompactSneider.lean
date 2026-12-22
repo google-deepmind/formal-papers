@@ -176,20 +176,20 @@ private lemma topologicalWeight_le_max_aleph0_of_open_separating {K : Type u} [T
     [CompactSpace K] {𝒰 : Set (Set K)} (h𝒰open : ∀ U ∈ 𝒰, IsOpen U)
     (hsep : ∀ x y : K, x ≠ y → ∃ U ∈ 𝒰, x ∈ U ∧ y ∉ closure U) :
     topologicalWeight K ≤ max Cardinal.aleph0 #𝒰 := by
-  let f : List ↥𝒰 → Set K := fun l ↦ ⋂ U ∈ l, U.1
+  let f : List ↥𝒰 → Set K := fun l ↦ ⋂ U ∈ l, U.val
   have hB : IsTopologicalBasis (range f) := by
     refine isTopologicalBasis_of_isOpen_of_nhds ?_ ?_
     · rintro _ ⟨l, rfl⟩
-      have heq : f l = ⋂ U ∈ l.toFinset, U.1 := by
+      have heq : f l = ⋂ U ∈ l.toFinset, U.val := by
         ext x
         simp [f]
       rw [heq]
-      exact isOpen_biInter_finset fun U _ ↦ h𝒰open U.1 U.2
+      exact isOpen_biInter_finset fun U _ ↦ h𝒰open U.val U.property
     · intro x W hxW hWopen
       have hcomp : IsCompact (Wᶜ : Set K) := hWopen.isClosed_compl.isCompact
       have hcov : ∀ y ∈ Wᶜ, ∃ U ∈ 𝒰, x ∈ U ∧ y ∉ closure U := fun y hy ↦
         hsep x y fun hxy ↦ hy (hxy ▸ hxW)
-      choose U hU𝒰 hxU hyU using fun y : ↥(Wᶜ : Set K) ↦ hcov y.1 y.2
+      choose U hU𝒰 hxU hyU using fun y : ↥(Wᶜ : Set K) ↦ hcov y.val y.property
       have hopenV : ∀ y : ↥(Wᶜ : Set K), IsOpen (closure (U y))ᶜ := fun _ ↦
         isClosed_closure.isOpen_compl
       have hsubV : (Wᶜ : Set K) ⊆ ⋃ y : ↥(Wᶜ : Set K), (closure (U y))ᶜ := fun z hz ↦
@@ -215,9 +215,10 @@ theorem topologicalWeight_le_max_aleph0_networkWeight (K : Type u) [TopologicalS
     [CompactSpace K] [T2Space K] :
     topologicalWeight K ≤ max Cardinal.aleph0 (networkWeight K) := by
   obtain ⟨𝒩, h𝒩net, h𝒩card⟩ := exists_isTopologicalNetwork_card_le K
-  let P : Set (↥𝒩 × ↥𝒩) := {p | Disjoint (closure p.1.1) (closure p.2.1)}
+  let P : Set (↥𝒩 × ↥𝒩) := {p | Disjoint (closure p.1.val) (closure p.2.val)}
   choose U V hUo hVo hsubU hsubV hdisj using fun p : P ↦
-    normal_separation (isClosed_closure (s := p.1.1.1)) (isClosed_closure (s := p.1.2.1)) p.2
+    normal_separation (isClosed_closure (s := p.val.1.val)) (isClosed_closure (s :=
+        p.val.2.val)) p.property
   have hsep : ∀ x y : K, x ≠ y → ∃ W ∈ range U, x ∈ W ∧ y ∉ closure W := by
     intro x y hxy
     obtain ⟨W₁, W₂, hW₁o, hW₂o, hxW₁, hyW₂, hW₁₂⟩ := t2_separation hxy
@@ -270,12 +271,13 @@ theorem topologicalWeight_le_max_aleph0_diagonalDegree (K : Type u) [Topological
     topologicalWeight K ≤ max Cardinal.aleph0 (diagonalDegree K) := by
   obtain ⟨𝒢, h𝒢open, h𝒢inter, h𝒢card⟩ := exists_diagonal_family_card_eq K
   have hcovG : ∀ G : ↥𝒢, ∃ F : Finset (Set K),
-      (∀ O ∈ F, IsOpen O ∧ closure O ×ˢ closure O ⊆ G.1) ∧ ∀ x : K, ∃ O ∈ F, x ∈ O := by
+      (∀ O ∈ F, IsOpen O ∧ closure O ×ˢ closure O ⊆ G.val) ∧ ∀ x : K, ∃ O ∈ F, x ∈ O := by
     intro G
-    have hpt : ∀ x : K, ∃ O : Set K, IsOpen O ∧ x ∈ O ∧ closure O ×ˢ closure O ⊆ G.1 := by
+    have hpt : ∀ x : K, ∃ O : Set K, IsOpen O ∧ x ∈ O ∧ closure O ×ˢ closure O ⊆ G.val := by
       intro x
-      have hxx : (x, x) ∈ G.1 := mem_sInter.mp (h𝒢inter.symm ▸ rfl) G.1 G.2
-      obtain ⟨U₁, U₂, hU₁o, hU₂o, hxU₁, hxU₂, hU₁₂⟩ := isOpen_prod_iff.mp (h𝒢open G.1 G.2) x x hxx
+      have hxx : (x, x) ∈ G.val := mem_sInter.mp (h𝒢inter.symm ▸ rfl) G.val G.property
+      obtain ⟨U₁, U₂, hU₁o, hU₂o, hxU₁, hxU₂, hU₁₂⟩ :=
+          isOpen_prod_iff.mp (h𝒢open G.val G.property) x x hxx
       obtain ⟨O, ⟨hxO, hOo⟩, hclO⟩ :=
         (hasBasis_opens_closure x).mem_iff.mp ((hU₁o.inter hU₂o).mem_nhds ⟨hxU₁, hxU₂⟩)
       exact ⟨O, hOo, hxO,
@@ -324,8 +326,8 @@ theorem diagonalDegree_le_max_aleph0_topologicalWeight (X : Type u) [Topological
     [T3Space X] :
     diagonalDegree X ≤ max Cardinal.aleph0 (topologicalWeight X) := by
   obtain ⟨ℬ, hℬbasis, hℬcard⟩ := exists_isTopologicalBasis_card_eq_topologicalWeight X
-  let P : Set (↥ℬ × ↥ℬ) := {p | Disjoint (closure p.1.1) (closure p.2.1)}
-  let g : P → Set (X × X) := fun p ↦ (closure p.1.1.1 ×ˢ closure p.1.2.1)ᶜ
+  let P : Set (↥ℬ × ↥ℬ) := {p | Disjoint (closure p.1.val) (closure p.2.val)}
+  let g : P → Set (X × X) := fun p ↦ (closure p.val.1.val ×ˢ closure p.val.2.val)ᶜ
   have hgopen : ∀ G ∈ range g, IsOpen G := by
     rintro _ ⟨p, rfl⟩
     exact (isClosed_closure.prod isClosed_closure).isOpen_compl
@@ -341,7 +343,7 @@ theorem diagonalDegree_le_max_aleph0_topologicalWeight (X : Type u) [Topological
     · rintro _ ⟨p, rfl⟩ ⟨x, y⟩ hxy hmem
       have hxeq : x = y := hxy
       subst hxeq
-      exact p.2.le_bot hmem
+      exact p.property.le_bot hmem
   calc diagonalDegree X ≤ #(range g) := diagonalDegree_le_of_sInter_eq_diagonal hgopen hginter
     _ ≤ #P := mk_range_le
     _ ≤ #(↥ℬ × ↥ℬ) := mk_set_le P
@@ -356,7 +358,7 @@ theorem aleph0_le_diagonalDegree (K : Type u) [TopologicalSpace K] [CompactSpace
     Cardinal.aleph0 ≤ diagonalDegree K := by
   by_contra! hlt
   obtain ⟨𝒢, h𝒢open, h𝒢inter, h𝒢card⟩ := exists_diagonal_family_card_eq K
-  have hfin : 𝒢.Finite := Cardinal.lt_aleph0_iff_set_finite.mp (h𝒢card.trans_lt hlt)
+  have hfin : 𝒢.Finite := mk_set_lt_aleph0_iff.mp (h𝒢card.trans_lt hlt)
   have hdiagOpen : IsOpen (Set.diagonal K) := h𝒢inter ▸ hfin.isOpen_sInter h𝒢open
   have hdisc : DiscreteTopology K := by
     refine discreteTopology_iff_isOpen_singleton.mpr fun x ↦ ?_
@@ -414,7 +416,7 @@ theorem topologicalWeight_prod_self_eq (X : Type u) [TopologicalSpace X] [T1Spac
   obtain ⟨ℬ, hℬbasis, hℬcard⟩ := exists_isTopologicalBasis_card_eq_topologicalWeight X
   have hprod : IsTopologicalBasis (image2 (· ×ˢ ·) ℬ ℬ) := hℬbasis.prod hℬbasis
   have himg : #(image2 (· ×ˢ ·) ℬ ℬ) ≤ #↥ℬ * #↥ℬ := by
-    have heq : image2 (· ×ˢ ·) ℬ ℬ = range (fun p : ↥ℬ × ↥ℬ ↦ p.1.1 ×ˢ p.2.1) := by
+    have heq : image2 (· ×ˢ ·) ℬ ℬ = range (fun p : ↥ℬ × ↥ℬ ↦ p.1.val ×ˢ p.2.val) := by
       ext s
       simp [mem_image2]
     rw [heq]
@@ -430,11 +432,11 @@ theorem diagonalDegree_le_hereditaryLindelofDegree_prod_self (X : Type u) [Topol
   have hle : lindelofDegree ↥Y ≤ hereditaryLindelofDegree (X × X) :=
     le_csSup (bddAbove_hereditaryLindelofDegree_range (X × X)) ⟨Y, rfl⟩
   let ℱ : Set (Set (X × X)) := {U : Set (X × X) | IsOpen U ∧ Disjoint (closure U) (Set.diagonal X)}
-  let proj : ↥ℱ → Set ↥Y := fun U ↦ (Subtype.val : ↥Y → X × X) ⁻¹' U.1
+  let proj : ↥ℱ → Set ↥Y := fun U ↦ (Subtype.val : ↥Y → X × X) ⁻¹' U.val
   have hcov : (range proj).IsOpenCover := by
     refine ⟨?_, ?_⟩
     · rintro _ ⟨U, rfl⟩
-      exact U.2.1.preimage continuous_subtype_val
+      exact U.property.1.preimage continuous_subtypeVal
     · ext ⟨p, hp⟩
       simp only [mem_sUnion, mem_range, exists_exists_eq_and, mem_univ, iff_true, proj,
         mem_preimage]
@@ -442,8 +444,8 @@ theorem diagonalDegree_le_hereditaryLindelofDegree_prod_self (X : Type u) [Topol
       obtain ⟨U, ⟨hpU, hUo⟩, hclU⟩ := (hasBasis_opens_closure p).mem_iff.mp (hYo.mem_nhds hp)
       exact ⟨⟨U, hUo, subset_compl_iff_disjoint_right.mp hclU⟩, hpU⟩
   obtain ⟨𝒱, h𝒱sub, h𝒱card, h𝒱univ⟩ := lindelofDegree_spec hcov
-  choose pick hpick using fun V : ↥𝒱 ↦ h𝒱sub V.2
-  let 𝒢 : Set (Set (X × X)) := range fun V : ↥𝒱 ↦ (closure (pick V).1)ᶜ
+  choose pick hpick using fun V : ↥𝒱 ↦ h𝒱sub V.property
+  let 𝒢 : Set (Set (X × X)) := range fun V : ↥𝒱 ↦ (closure (pick V).val)ᶜ
   have h𝒢open : ∀ G ∈ 𝒢, IsOpen G := by
     rintro _ ⟨V, rfl⟩
     exact isClosed_closure.isOpen_compl
@@ -452,15 +454,15 @@ theorem diagonalDegree_le_hereditaryLindelofDegree_prod_self (X : Type u) [Topol
     · by_contra hpdiag
       have hmemY : (⟨p, hpdiag⟩ : ↥Y) ∈ ⋃₀ 𝒱 := h𝒱univ.symm ▸ mem_univ _
       obtain ⟨V, hV, hpV⟩ := mem_sUnion.mp hmemY
-      have hpU : p ∈ (pick ⟨V, hV⟩).1 := by
+      have hpU : p ∈ (pick ⟨V, hV⟩).val := by
         have hVeq : proj (pick ⟨V, hV⟩) = V := hpick ⟨V, hV⟩
         have : (⟨p, hpdiag⟩ : ↥Y) ∈ proj (pick ⟨V, hV⟩) := hVeq.symm ▸ hpV
         exact this
-      exact (mem_sInter.mp hp (closure (pick ⟨V, hV⟩).1)ᶜ
-        (mem_range_self (f := fun W : ↥𝒱 ↦ (closure (pick W).1)ᶜ) ⟨V, hV⟩))
+      exact (mem_sInter.mp hp (closure (pick ⟨V, hV⟩).val)ᶜ
+        (mem_range_self (f := fun W : ↥𝒱 ↦ (closure (pick W).val)ᶜ) ⟨V, hV⟩))
         (subset_closure hpU)
     · rintro _ ⟨V, rfl⟩
-      exact (pick V).2.2.subset_compl_left
+      exact (pick V).property.2.subset_compl_left
   exact (diagonalDegree_le_of_sInter_eq_diagonal h𝒢open h𝒢inter).trans
     (mk_range_le.trans (h𝒱card.trans hle))
 

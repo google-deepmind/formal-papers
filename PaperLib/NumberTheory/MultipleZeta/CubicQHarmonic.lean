@@ -28,6 +28,12 @@ expansions over `PowerSeries K`:
 
 - `MultipleZeta.cyclotomicQHarmonic_replicate_three`: exact closed form for
   $z_n(\{3\}^r; \zeta)$
+
+## References
+
+* Khodabakhsh Hessami Pilehrood, Tatiana Hessami Pilehrood, Roberto Tauraso, *On $3-2-1$ values
+  of finite multiple harmonic $q$-series at roots of unity*, arXiv:2101.03576 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -253,7 +259,7 @@ private lemma pSeries_succ_cube {K : Type*} [Field K] (r : ℕ) :
     (1 - PowerSeries.X : PowerSeries K) ^ 3 * pSeries K (r + 2) =
       -(PowerSeries.X ^ 2 * pSeries K (r + 1)) := by
   have hX : (Polynomial.X : K[X]).coeff (r + 2) = 0 := by
-    rw [Polynomial.coeff_X, ite_eq_right (by omega : 1 ≠ r + 2)]
+    rw [Polynomial.coeff_X, ite_eq_right (by omega : r + 2 ≠ 1)]
   ext n
   rw [coeff_one_sub_cube_mul, map_neg, PowerSeries.coeff_X_pow_mul' (pSeries K (r + 1)) 2 n]
   rcases n with _ | _ | _ | m
@@ -271,7 +277,7 @@ private lemma qSeries_succ_cube {K : Type*} [Field K] (r : ℕ) :
     (1 - PowerSeries.X : PowerSeries K) ^ 3 * qSeries K (r + 2) =
       PowerSeries.X * qSeries K (r + 1) := by
   have hX : (Polynomial.X : K[X]).coeff (r + 2) = 0 := by
-    rw [Polynomial.coeff_X, ite_eq_right (by omega : 1 ≠ r + 2)]
+    rw [Polynomial.coeff_X, ite_eq_right (by omega : r + 2 ≠ 1)]
   ext n; rw [coeff_one_sub_cube_mul, ← pow_one (PowerSeries.X : PowerSeries K),
     PowerSeries.coeff_X_pow_mul' (qSeries K (r + 1)) 1 n]
   rcases n with _ | _ | _ | m
@@ -284,8 +290,8 @@ private lemma qSeries_succ_cube {K : Type*} [Field K] (r : ℕ) :
       show (3 : K[X]) = Polynomial.C 3 by simp only [map_ofNat], Polynomial.coeff_C]
     rcases eq_or_ne r 0 with rfl | hr0
     · norm_num
-    · rw [ite_eq_right (by omega : r + 2 ≠ 2), ite_eq_right (by omega : 1 ≠ r + 2),
-        ite_eq_right (by omega : r + 2 ≠ 0), ite_eq_right (by omega : 1 ≠ r + 1),
+    · rw [ite_eq_right (by omega : r + 2 ≠ 2), ite_eq_right (by omega : r + 2 ≠ 1),
+        ite_eq_right (by omega : r + 2 ≠ 0), ite_eq_right (by omega : r + 1 ≠ 1),
         ite_eq_right (by omega : r + 1 ≠ 0)]; simp
   · simp only [qSeries, PowerSeries.coeff_mk, show 1 ≤ m + 3 by omega,
       show 2 ≤ m + 3 by omega, show 3 ≤ m + 3 by omega, ↓reduceIte,

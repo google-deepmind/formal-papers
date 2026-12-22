@@ -54,6 +54,13 @@ interval $(a, b)$ ($a < b$), built on `TauCeti.IsInH1Interval`, `TauCeti.IsInH1Z
   `IntervalLaplacian.isSelfAdjoint_neumannZeroMeanLaplacian1D`,
   `IntervalLaplacian.dense_neumannZeroMeanLaplacian1D_domain`,
   `IntervalLaplacian.zero_mem_resolventSet_neumannZeroMeanLaplacian1D`.
+
+## References
+
+* Fredy Maglorio Sobrado Suárez, Gilson Tumelero, Jackson Luchesi, Marieli Musial Tumelero,
+  Santos Richard Wieller Sanguino Bejarano, *Analyticity for Double Wall Carbon Nanotubes
+  Modeled as Timoshenko Beams with Kelvin-Voigt and Intermediate Damping*, arXiv:2510.09865
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -812,22 +819,22 @@ domain $H^2(a, b; \mathbb{C}) \cap H_0^1(a, b; \mathbb{C})$. -/
 def dirichletLaplacian1D (a b : ℝ) (hab : a < b) : intervalL2 a b →ₗ.[ℂ] intervalL2 a b where
   domain := dirichletLaplacian1DDomain a b hab
   toFun :=
-    { toFun := fun u ↦ toIntervalL2 (-deriv (deriv (dirichletDomainRep hab u.2)))
-        (dirichletDomainRep_isInH2DirichletOn hab u.2).1.isInL2Interval_deriv2.neg
+    { toFun := fun u ↦ toIntervalL2 (-deriv (deriv (dirichletDomainRep hab u.property)))
+        (dirichletDomainRep_isInH2DirichletOn hab u.property).1.isInL2Interval_deriv2.neg
       map_add' := fun u v ↦ toIntervalL2_neg_deriv2_add hab
-        (dirichletDomainRep_isInH2DirichletOn hab u.2).1
-        (dirichletDomainRep_isInH2DirichletOn hab v.2).1
-        (dirichletDomainRep_isInH2DirichletOn hab (u + v).2).1
+        (dirichletDomainRep_isInH2DirichletOn hab u.property).1
+        (dirichletDomainRep_isInH2DirichletOn hab v.property).1
+        (dirichletDomainRep_isInH2DirichletOn hab (u + v).property).1
         (continuousRepOnIcc_add hab _ _ _)
       map_smul' := fun c u ↦ toIntervalL2_neg_deriv2_smul hab c
-        (dirichletDomainRep_isInH2DirichletOn hab u.2).1
-        (dirichletDomainRep_isInH2DirichletOn hab (c • u).2).1
+        (dirichletDomainRep_isInH2DirichletOn hab u.property).1
+        (dirichletDomainRep_isInH2DirichletOn hab (c • u).property).1
         (continuousRepOnIcc_smul hab c _ _) }
 
 /-- Canonical continuous representative (zero-extended outside `[a, b]`) of an element
 `u : (dirichletLaplacian1D a b hab).domain`. -/
 def dirichletRep {a b : ℝ} (hab : a < b) (u : (dirichletLaplacian1D a b hab).domain) : ℝ → ℂ :=
-  dirichletDomainRep hab u.2
+  dirichletDomainRep hab u.property
 
 theorem dirichletRep_ae_eq {a b : ℝ} (hab : a < b) (u : (dirichletLaplacian1D a b hab).domain) :
     ((u : intervalL2 a b) : ℝ → ℂ) =ᵐ[volume.restrict (Ioo a b)] dirichletRep hab u :=
@@ -842,7 +849,7 @@ theorem dirichletRep_eqOn_of_ae_eq {a b : ℝ} (hab : a < b)
 /-- `dirichletRep hab u` satisfies `IsInH2DirichletOn a b`. -/
 theorem dirichletRep_isInH2DirichletOn {a b : ℝ} (hab : a < b)
     (u : (dirichletLaplacian1D a b hab).domain) : IsInH2DirichletOn a b (dirichletRep hab u) :=
-  dirichletDomainRep_isInH2DirichletOn hab u.2
+  dirichletDomainRep_isInH2DirichletOn hab u.property
 
 theorem dirichletLaplacian1D_domain (a b : ℝ) (hab : a < b) :
     (dirichletLaplacian1D a b hab).domain = dirichletLaplacian1DDomain a b hab := rfl
@@ -942,38 +949,41 @@ def neumannZeroMeanLaplacian1D (a b : ℝ) (hab : a < b) :
   domain := neumannZeroMeanLaplacian1DDomain a b hab
   toFun :=
     { toFun := fun v ↦
-        toIntervalZeroMeanL2 hab (-deriv (deriv (neumannZeroMeanDomainRep hab v.2)))
+        toIntervalZeroMeanL2 hab (-deriv (deriv (neumannZeroMeanDomainRep hab v.property)))
           ((neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab
-            v.2).isInZeroMeanL2Interval_neg_deriv2 hab)
+            v.property).isInZeroMeanL2Interval_neg_deriv2 hab)
       map_add' := fun u v ↦ Subtype.ext <| by
-        change toIntervalL2 (-deriv (deriv (neumannZeroMeanDomainRep hab (u + v).2)))
+        change toIntervalL2 (-deriv (deriv (neumannZeroMeanDomainRep hab (u + v).property)))
             (neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab
-              (u + v).2).1.isInL2Interval_deriv2.neg =
-          toIntervalL2 (-deriv (deriv (neumannZeroMeanDomainRep hab u.2)))
-            (neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab u.2).1.isInL2Interval_deriv2.neg +
-          toIntervalL2 (-deriv (deriv (neumannZeroMeanDomainRep hab v.2)))
-            (neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab v.2).1.isInL2Interval_deriv2.neg
+              (u + v).property).1.isInL2Interval_deriv2.neg =
+          toIntervalL2 (-deriv (deriv (neumannZeroMeanDomainRep hab u.property)))
+            (neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab
+                u.property).1.isInL2Interval_deriv2.neg +
+          toIntervalL2 (-deriv (deriv (neumannZeroMeanDomainRep hab v.property)))
+            (neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab
+                v.property).1.isInL2Interval_deriv2.neg
         exact toIntervalL2_neg_deriv2_add hab
-          (neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab u.2).1
-          (neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab v.2).1
-          (neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab (u + v).2).1
+          (neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab u.property).1
+          (neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab v.property).1
+          (neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab (u + v).property).1
           (continuousRepOnIcc_add hab _ _ _)
       map_smul' := fun c v ↦ Subtype.ext <| by
-        change toIntervalL2 (-deriv (deriv (neumannZeroMeanDomainRep hab (c • v).2)))
+        change toIntervalL2 (-deriv (deriv (neumannZeroMeanDomainRep hab (c • v).property)))
             (neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab
-              (c • v).2).1.isInL2Interval_deriv2.neg =
-          c • toIntervalL2 (-deriv (deriv (neumannZeroMeanDomainRep hab v.2)))
-            (neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab v.2).1.isInL2Interval_deriv2.neg
+              (c • v).property).1.isInL2Interval_deriv2.neg =
+          c • toIntervalL2 (-deriv (deriv (neumannZeroMeanDomainRep hab v.property)))
+            (neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab
+                v.property).1.isInL2Interval_deriv2.neg
         exact toIntervalL2_neg_deriv2_smul hab c
-          (neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab v.2).1
-          (neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab (c • v).2).1
+          (neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab v.property).1
+          (neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab (c • v).property).1
           (continuousRepOnIcc_smul hab c _ _) }
 
 /-- Canonical continuous representative (zero-extended outside `[a, b]`) of an element
 `v : (neumannZeroMeanLaplacian1D a b hab).domain`. -/
 def neumannZeroMeanRep {a b : ℝ} (hab : a < b)
     (v : (neumannZeroMeanLaplacian1D a b hab).domain) : ℝ → ℂ :=
-  neumannZeroMeanDomainRep hab v.2
+  neumannZeroMeanDomainRep hab v.property
 
 theorem neumannZeroMeanRep_ae_eq {a b : ℝ} (hab : a < b)
     (v : (neumannZeroMeanLaplacian1D a b hab).domain) :
@@ -992,7 +1002,7 @@ theorem neumannZeroMeanRep_eqOn_of_ae_eq {a b : ℝ} (hab : a < b)
 theorem neumannZeroMeanRep_isInH2ZeroMeanNeumannOn {a b : ℝ} (hab : a < b)
     (v : (neumannZeroMeanLaplacian1D a b hab).domain) :
     IsInH2ZeroMeanNeumannOn a b (neumannZeroMeanRep hab v) :=
-  neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab v.2
+  neumannZeroMeanDomainRep_isInH2ZeroMeanNeumannOn hab v.property
 
 theorem neumannZeroMeanLaplacian1D_domain (a b : ℝ) (hab : a < b) :
     (neumannZeroMeanLaplacian1D a b hab).domain = neumannZeroMeanLaplacian1DDomain a b hab := rfl
@@ -1212,7 +1222,7 @@ theorem surjective_neumannZeroMeanLaplacian1D (a b : ℝ) (hab : a < b) :
   intro y
   have hy : TauCeti.IsInL2Interval a b ((y : intervalL2 a b) : ℝ → ℂ) :=
     intervalL2_isInL2Interval (y : intervalL2 a b)
-  have hy_mean : ∫ t in a..b, ((y : intervalL2 a b) : ℝ → ℂ) t = 0 := y.2
+  have hy_mean : ∫ t in a..b, ((y : intervalL2 a b) : ℝ → ℂ) t = 0 := y.property
   obtain ⟨hF₁_h1, hF₁_deriv⟩ := isInH1Interval_primitive_left hab hy
   let g : ℝ → ℂ := fun t ↦ 0 - ∫ s in a..t, ((y : intervalL2 a b) : ℝ → ℂ) s
   have hg_h1 : TauCeti.IsInH1Interval a b g := (TauCeti.isInH1Interval_const a b 0).sub hF₁_h1
@@ -1324,9 +1334,9 @@ private lemma zero_mem_resolventSet_of_poincare {H : Type*} [NormedAddCommGroup 
     [InnerProductSpace ℂ H] [CompleteSpace H] {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     {a b : ℝ} (hab : a < b)
     (hpoinc : ∀ x : A.domain, ‖(x : H)‖ ^ 2 ≤ (b - a) ^ 2 * (RCLike.re ⟪(x : H), A x⟫_ℂ)) :
-    (0 : ℂ) ∈ A.resolventSet := by
+    (0 : ℂ) ∈ A.continuousResolventSet := by
   have hba : 0 < b - a := sub_pos.2 hab
-  refine hA.mem_resolventSet_of_norm_le (by positivity : 0 < ((b - a) ^ 2)⁻¹) fun x ↦ ?_
+  refine hA.mem_continuousResolventSet_of_norm_le (by positivity : 0 < ((b - a) ^ 2)⁻¹) fun x ↦ ?_
   rw [zero_smul, zero_sub, norm_neg]
   have hcs : RCLike.re ⟪(x : H), A x⟫_ℂ ≤ ‖(x : H)‖ * ‖A x‖ :=
     (RCLike.re_le_norm _).trans (norm_inner_le_norm _ _)
@@ -1340,7 +1350,7 @@ private lemma zero_mem_resolventSet_of_poincare {H : Type*} [NormedAddCommGroup 
 
 /-- `(0 : ℂ)` lies in the resolvent set of `dirichletLaplacian1D a b hab`. -/
 theorem zero_mem_resolventSet_dirichletLaplacian1D (a b : ℝ) (hab : a < b) :
-    (0 : ℂ) ∈ (dirichletLaplacian1D a b hab).resolventSet := by
+    (0 : ℂ) ∈ (dirichletLaplacian1D a b hab).continuousResolventSet := by
   refine zero_mem_resolventSet_of_poincare
     (isSelfAdjoint_dirichletLaplacian1D a b hab) hab fun u ↦ ?_
   have hu := dirichletRep_isInH2DirichletOn hab u
@@ -1363,7 +1373,7 @@ theorem zero_mem_resolventSet_dirichletLaplacian1D (a b : ℝ) (hab : a < b) :
 
 /-- `(0 : ℂ)` lies in the resolvent set of `neumannZeroMeanLaplacian1D a b hab`. -/
 theorem zero_mem_resolventSet_neumannZeroMeanLaplacian1D (a b : ℝ) (hab : a < b) :
-    (0 : ℂ) ∈ (neumannZeroMeanLaplacian1D a b hab).resolventSet := by
+    (0 : ℂ) ∈ (neumannZeroMeanLaplacian1D a b hab).continuousResolventSet := by
   have hba : 0 < b - a := sub_pos.2 hab
   refine zero_mem_resolventSet_of_poincare
     (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab) hab fun v ↦ ?_

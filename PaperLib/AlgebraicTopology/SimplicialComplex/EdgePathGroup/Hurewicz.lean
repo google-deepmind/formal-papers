@@ -32,6 +32,11 @@ For an abstract simplicial complex `K` on a vertex type `ι : Type u`, this modu
   isomorphism from
   `Additive (Group.Abelianization (FundamentalGroup (Realization K) (vertex K v₀)))`
   to singular `H₁(|K|; ULift.{u} ℤ)` for path-connected `Realization K`.
+
+## References
+
+* Mike Krebs, Maya Sankar, *Abelian groups without 3-chromatic Cayley graphs*, arXiv:2410.11028
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -204,11 +209,14 @@ private theorem boundary_cell_two (τ : RealizationCell K 2) :
     let x₀ := τ.vertexEmbedding 0
     let x₁ := τ.vertexEmbedding 1
     let x₂ := τ.vertexEmbedding 2
-    have hx₀₁ : K.IsEdge x₀ x₁ := K.isEdge_iff.mpr ⟨τ.1.1, τ.1.2, τ.vertexEmbedding_mem 0,
+    have hx₀₁ : K.IsEdge x₀ x₁ :=
+        K.isEdge_iff.mpr ⟨τ.val.val, τ.val.property, τ.vertexEmbedding_mem 0,
       τ.vertexEmbedding_mem 1⟩
-    have hx₁₂ : K.IsEdge x₁ x₂ := K.isEdge_iff.mpr ⟨τ.1.1, τ.1.2, τ.vertexEmbedding_mem 1,
+    have hx₁₂ : K.IsEdge x₁ x₂ :=
+        K.isEdge_iff.mpr ⟨τ.val.val, τ.val.property, τ.vertexEmbedding_mem 1,
       τ.vertexEmbedding_mem 2⟩
-    have hx₀₂ : K.IsEdge x₀ x₂ := K.isEdge_iff.mpr ⟨τ.1.1, τ.1.2, τ.vertexEmbedding_mem 0,
+    have hx₀₂ : K.IsEdge x₀ x₂ :=
+        K.isEdge_iff.mpr ⟨τ.val.val, τ.val.property, τ.vertexEmbedding_mem 0,
       τ.vertexEmbedding_mem 2⟩
     TauCeti.OrderedSimplicialChain.boundary (ULift.{u} ℤ) 1 (Finsupp.single τ 1) =
       K.edgeChain hx₁₂ - K.edgeChain hx₀₂ + K.edgeChain hx₀₁ := by
@@ -216,7 +224,7 @@ private theorem boundary_cell_two (τ : RealizationCell K 2) :
   have h01 : x₀ < x₁ := τ.strictMono_vertexEmbedding (by decide : (0 : Fin 3) < 1)
   have h12 : x₁ < x₂ := τ.strictMono_vertexEmbedding (by decide : (1 : Fin 3) < 2)
   have h02 : x₀ < x₂ := h01.trans h12
-  have hτ_set : τ.1.1 = {x₀, x₁, x₂} := by
+  have hτ_set : τ.val.val = {x₀, x₁, x₂} := by
     rw [← τ.image_vertexEmbedding]
     ext z
     simp only [Finset.mem_image, Finset.mem_univ, true_and, Fin.exists_fin_succ,
@@ -417,8 +425,9 @@ private def cycleHomologyMap :
           e₀.hom = _
         rw [hd]
         simp [e₁, e₀]
-      have hz0 : TauCeti.OrderedSimplicialChain.boundary (K := K) (ULift.{u} ℤ) 0 z.1 = 0 := z.2
-      change e₀.hom (C.d 1 0 (e₁.inv z.1)) = 0
+      have hz0 : TauCeti.OrderedSimplicialChain.boundary (K := K) (ULift.{u} ℤ) 0 z.val = 0 :=
+          z.property
+      change e₀.hom (C.d 1 0 (e₁.inv z.val)) = 0
       rw [← ModuleCat.comp_apply, ← ModuleCat.comp_apply, ← Category.assoc,
         show (e₁.inv ≫ C.d 1 0) ≫ e₀.hom = e₁.inv ≫ C.d 1 0 ≫ e₀.hom from Category.assoc _ _ _,
         hcomp, ModuleCat.ofHom_apply]
@@ -450,7 +459,8 @@ private theorem cycleHomologyMap_surjective :
 
 private theorem cycleHomologyMap_eq_zero_iff (z : CyclesOne K) :
     cycleHomologyMap K z = 0 ↔
-      z.1 ∈ LinearMap.range (TauCeti.OrderedSimplicialChain.boundary (K := K) (ULift.{u} ℤ) 1) := by
+      z.val ∈ LinearMap.range (TauCeti.OrderedSimplicialChain.boundary (K :=
+          K) (ULift.{u} ℤ) 1) := by
   let C := TauCeti.orderedSimplicialChainComplex K (ULift.{u} ℤ)
   let e₁ : C.X 1 ≅ ModuleCat.of (ULift.{u} ℤ)
       (TauCeti.OrderedSimplicialChain K (ULift.{u} ℤ) 1) :=
@@ -474,7 +484,7 @@ private theorem cycleHomologyMap_eq_zero_iff (z : CyclesOne K) :
   · rintro ⟨y, hy⟩
     refine ⟨e₂.hom y, ?_⟩
     rw [← h, hy]
-    exact Iso.inv_hom_id_apply e₁ z.1
+    exact Iso.inv_hom_id_apply e₁ z.val
   · rintro ⟨y', hy'⟩
     refine ⟨e₂.inv y', ?_⟩
     rw [← Iso.hom_inv_id_apply e₁ (C.d (1 + 1) 1 _), h, Iso.inv_hom_id_apply, hy']
@@ -540,7 +550,7 @@ def abelianizationEdgePathGroupAddEquivOrderedHomologyOne (v₀ : ι)
     (γ u).comp ((EdgePathClass.ofEdge h).comp (γ v).inv)
   let cellPath (c : RealizationCell K 1) : K.EdgePath v₀ v₀ :=
     have hc : K.IsEdge (c.vertexEmbedding 0) (c.vertexEmbedding 1) :=
-      K.isEdge_iff.mpr ⟨c.1.1, c.1.2, c.vertexEmbedding_mem 0, c.vertexEmbedding_mem 1⟩
+      K.isEdge_iff.mpr ⟨c.val.val, c.val.property, c.vertexEmbedding_mem 0, c.vertexEmbedding_mem 1⟩
     (rep (c.vertexEmbedding 0)).append
       ((EdgePath.single hc).append (rep (c.vertexEmbedding 1)).reverse)
   let βcell (c : RealizationCell K 1) : A :=
@@ -609,13 +619,16 @@ def abelianizationEdgePathGroupAddEquivOrderedHomologyOne (v₀ : ι)
       let x₀ := τ.vertexEmbedding 0
       let x₁ := τ.vertexEmbedding 1
       let x₂ := τ.vertexEmbedding 2
-      have hx₀₁ : K.IsEdge x₀ x₁ := K.isEdge_iff.mpr ⟨τ.1.1, τ.1.2, τ.vertexEmbedding_mem 0,
+      have hx₀₁ : K.IsEdge x₀ x₁ :=
+          K.isEdge_iff.mpr ⟨τ.val.val, τ.val.property, τ.vertexEmbedding_mem 0,
         τ.vertexEmbedding_mem 1⟩
-      have hx₁₂ : K.IsEdge x₁ x₂ := K.isEdge_iff.mpr ⟨τ.1.1, τ.1.2, τ.vertexEmbedding_mem 1,
+      have hx₁₂ : K.IsEdge x₁ x₂ :=
+          K.isEdge_iff.mpr ⟨τ.val.val, τ.val.property, τ.vertexEmbedding_mem 1,
         τ.vertexEmbedding_mem 2⟩
-      have hx₀₂ : K.IsEdge x₀ x₂ := K.isEdge_iff.mpr ⟨τ.1.1, τ.1.2, τ.vertexEmbedding_mem 0,
+      have hx₀₂ : K.IsEdge x₀ x₂ :=
+          K.isEdge_iff.mpr ⟨τ.val.val, τ.val.property, τ.vertexEmbedding_mem 0,
         τ.vertexEmbedding_mem 2⟩
-      have htri : K.IsTriangle x₀ x₁ x₂ := K.isTriangle_iff.mpr ⟨τ.1.1, τ.1.2,
+      have htri : K.IsTriangle x₀ x₁ x₂ := K.isTriangle_iff.mpr ⟨τ.val.val, τ.val.property,
         τ.vertexEmbedding_mem 0, τ.vertexEmbedding_mem 1, τ.vertexEmbedding_mem 2⟩
       have hprod : edgeLoop hx₀₁ * edgeLoop hx₁₂ = edgeLoop hx₀₂ := by
         change ((γ x₀).comp ((EdgePathClass.ofEdge hx₀₁).comp (γ x₁).inv)).comp
@@ -634,17 +647,17 @@ def abelianizationEdgePathGroupAddEquivOrderedHomologyOne (v₀ : ι)
       rw [hab_zero, smul_zero]
   have hsurj := cycleHomologyMap_surjective K
   let β_fun (h : (TauCeti.orderedSimplicialChainComplex K (ULift.{u} ℤ)).homology 1) : A :=
-    β₀ (hsurj h).choose.1
+    β₀ (hsurj h).choose.val
   have hβ_eq : ∀ (z : CyclesOne K)
       (h : (TauCeti.orderedSimplicialChainComplex K (ULift.{u} ℤ)).homology 1),
-      cycleHomologyMap K z = h → β_fun h = β₀ z.1 := by
+      cycleHomologyMap K z = h → β_fun h = β₀ z.val := by
     intro z h hzh
     dsimp only [β_fun]
     have hdiff : cycleHomologyMap K ((hsurj h).choose - z) = 0 := by
       rw [map_sub, (hsurj h).choose_spec, hzh, sub_self]
     obtain ⟨y, hy⟩ := (cycleHomologyMap_eq_zero_iff K _).mp hdiff
-    have hsub : β₀ ((hsurj h).choose.1 - z.1) = 0 := by
-      change β₀ (((hsurj h).choose - z).1) = 0
+    have hsub : β₀ ((hsurj h).choose.val - z.val) = 0 := by
+      change β₀ (((hsurj h).choose - z).val) = 0
       rw [← hy]
       exact hβ₀_boundary_two y
     exact sub_eq_zero.mp (by rwa [← map_sub])
@@ -655,8 +668,8 @@ def abelianizationEdgePathGroupAddEquivOrderedHomologyOne (v₀ : ι)
         obtain ⟨z₁, rfl⟩ := hsurj h₁
         obtain ⟨z₂, rfl⟩ := hsurj h₂
         rw [hβ_eq z₁ _ rfl, hβ_eq z₂ _ rfl, hβ_eq (z₁ + z₂) _ (map_add _ _ _)]
-        exact map_add β₀ z₁.1 z₂.1 }
-  have hβ_apply : ∀ z : CyclesOne K, β (cycleHomologyMap K z) = β₀ z.1 :=
+        exact map_add β₀ z₁.val z₂.val }
+  have hβ_apply : ∀ z : CyclesOne K, β (cycleHomologyMap K z) = β₀ z.val :=
     fun z ↦ hβ_eq z _ rfl
   have hβ₀_path : ∀ {u v : ι} (p : K.EdgePath u v),
       β₀ (K.edgePathChain p) =
@@ -720,7 +733,8 @@ def abelianizationEdgePathGroupAddEquivOrderedHomologyOne (v₀ : ι)
       have hlt_c : c.vertexEmbedding 0 < c.vertexEmbedding 1 :=
         c.strictMono_vertexEmbedding (by decide : (0 : Fin 2) < 1)
       have hc_edge : K.IsEdge (c.vertexEmbedding 0) (c.vertexEmbedding 1) :=
-        K.isEdge_iff.mpr ⟨c.1.1, c.1.2, c.vertexEmbedding_mem 0, c.vertexEmbedding_mem 1⟩
+        K.isEdge_iff.mpr ⟨c.val.val, c.val.property, c.vertexEmbedding_mem 0,
+            c.vertexEmbedding_mem 1⟩
       have hcell_eq_c : edgeCell K hc_edge hlt_c = c := by
         apply RealizationCell.ext
         rw [← c.image_vertexEmbedding]
@@ -795,12 +809,12 @@ def abelianizationEdgePathGroupAddEquivOrderedHomologyOne (v₀ : ι)
           apply Subtype.ext
           simp [map_add, hr]
         exact hlin.symm
-    rw [hα_β₀ z.1]
+    rw [hα_β₀ z.val]
     congr 1
     apply Subtype.ext
     dsimp only
-    have hz0 : TauCeti.OrderedSimplicialChain.boundary (ULift.{u} ℤ) 0 z.1 = 0 := z.2
-    have h_app := LinearMap.congr_fun hψ_id z.1
+    have hz0 : TauCeti.OrderedSimplicialChain.boundary (ULift.{u} ℤ) 0 z.val = 0 := z.property
+    have h_app := LinearMap.congr_fun hψ_id z.val
     simpa [hz0] using h_app
   exact
     { toFun := K.edgePathGroupToOrderedHomologyOne v₀

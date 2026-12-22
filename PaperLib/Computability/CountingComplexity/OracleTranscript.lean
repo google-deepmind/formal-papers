@@ -41,6 +41,12 @@ stream and simulates the atomic machine step-by-step against the transcript with
   `Computability.computableInPolyTime_extractTranscriptAns`,
   `Computability.computableInPolyTime_extractTranscriptQuery`,
   `Computability.exists_transcript_verifier`, `Computability.exists_bool_transcript_verifier`.
+
+## References
+
+* Christian Ikenmeyer, Igor Pak, Greta Panova, *Positivity of the Symmetric Group Characters Is
+  as Hard as the Polynomial Time Hierarchy*, arXiv:2207.05423 (2023) (source licensed under CC
+  BY 4.0).
 -/
 public section
 /-! ### Section 1: Atomic Normal Form and Halting Uniqueness (Shared Internal Infrastructure) -/
@@ -789,7 +795,7 @@ private def simProg {O : List Bool → Bool} {α αΓ : Type} {ea : α → List 
       (.branch (fun s ↦ s.2.2.2.2.isSome)
         (.load (fun s ↦ mkDrain s.2.2.2.1) (.goto fun _ ↦ .inr (.inr i)))
         (.load (fun s ↦ mkDrain s.2.2.2.1) (.goto fun _ ↦
-          if h : i.1 + 1 < cK then .inr (.inr ⟨i.1 + 1, h⟩) else .inr (.inl 8))))
+          if h : i.val + 1 < cK then .inr (.inr ⟨i.val + 1, h⟩) else .inr (.inl 8))))
 private def simStk {K αΓ : Type} {Γ : K → Type} (SA : ∀ k, List (Γ k))
     (s0 : List ((αΓ ⊕ Bool) ⊕ Bool)) (s1 : List αΓ) (s2 s3 s4 : List Bool) :
     ∀ k' : SimK K, List (simΓ Γ αΓ k')
@@ -853,12 +859,12 @@ private lemma simStep_drain (A : AtomicOracleTM O ea encodeBool f)
   have hone : ∀ (i : Fin cK) (S : ∀ k', List (simΓ A.tm.Γ αΓ k')),
       ∃ s ≤ (S (eK i)).length + 1, (flip bind (TM2.step p))^[s]
         (some ⟨some (.inr (.inr i)), mkD res, S⟩) =
-        some ⟨some (if h : i.1 + 1 < cK then .inr (.inr ⟨i.1 + 1, h⟩) else .inr (.inl 8)),
+        some ⟨some (if h : i.val + 1 < cK then .inr (.inr ⟨i.val + 1, h⟩) else .inr (.inl 8)),
           mkD res, Function.update S (eK i) []⟩ := fun i S ↦ by
     have hloop : ∀ (u : List (simΓ A.tm.Γ αΓ (eK i))), ∃ s ≤ u.length + 1,
         (flip bind (TM2.step p))^[s]
           (some ⟨some (.inr (.inr i)), mkD res, Function.update S (eK i) u⟩) =
-        some ⟨some (if h : i.1 + 1 < cK then .inr (.inr ⟨i.1 + 1, h⟩) else .inr (.inl 8)),
+        some ⟨some (if h : i.val + 1 < cK then .inr (.inr ⟨i.val + 1, h⟩) else .inr (.inl 8)),
           mkD res, Function.update S (eK i) []⟩ := fun u ↦ by
       induction u with
       | nil => exact exists_iterate_step (tm2_step_eq p _ _ _ <| by
@@ -869,8 +875,8 @@ private lemma simStep_drain (A : AtomicOracleTM O ea encodeBool f)
           simp [p, simProg, TM2.stepAux, mkD, Function.update_idem]) ih
     simpa [Function.update_eq_self] using hloop (S (eK i))
   have hall : ∀ (d k : ℕ), cK - k = d → k ≤ cK → ∀ (S : ∀ k', List (simΓ A.tm.Γ αΓ k')),
-      (∀ j : Fin cK, j.1 < k → S (eK j) = []) →
-      ∃ s ≤ (∑ j : Fin cK, if k ≤ j.1 then (S (eK j)).length else 0) + d,
+      (∀ j : Fin cK, j.val < k → S (eK j) = []) →
+      ∃ s ≤ (∑ j : Fin cK, if k ≤ j.val then (S (eK j)).length else 0) + d,
         (flip bind (TM2.step p))^[s] (some ⟨some (if h : k < cK then .inr (.inr ⟨k, h⟩)
           else .inr (.inl 8)), mkD res, S⟩) =
         some ⟨some (.inr (.inl 8)), mkD res, simStk (fun _ ↦ []) [] [] [] [] []⟩ := by
@@ -879,7 +885,7 @@ private lemma simStep_drain (A : AtomicOracleTM O ea encodeBool f)
       intro k hrem hk S hzero; have hkeq : k = cK := by omega
       have hSe : S = simStk (fun _ ↦ []) [] [] [] [] [] := funext fun a ↦ by
         have ha' : S a = [] := Eq.mp (congrArg (fun x ↦ S x = []) (eK.apply_symm_apply a))
-          (hzero (eK.symm a) (by rw [hkeq]; exact (eK.symm a).2))
+          (hzero (eK.symm a) (by rw [hkeq]; exact (eK.symm a).isLt))
         rcases a with _ | j; · simpa [simStk] using ha'
         · fin_cases j <;> simpa [simStk] using ha'
       exact ⟨0, Nat.zero_le _, by simp [hkeq, hSe]⟩
@@ -891,17 +897,17 @@ private lemma simStep_drain (A : AtomicOracleTM O ea encodeBool f)
         · rw [Function.update_of_ne (fun h ↦ hji (eK.injective h))]
           exact hzero j (lt_of_le_of_ne (Nat.le_of_lt_succ hj) (fun h ↦ hji (Fin.ext h)))
       have hsum : (S (eK i)).length + (∑ j : Fin cK,
-          if k + 1 ≤ j.1 then (Function.update S (eK i) [] (eK j)).length else 0) =
-          ∑ j : Fin cK, if k ≤ j.1 then (S (eK j)).length else 0 := by
-        have hterm : ∀ j : Fin cK, (if k ≤ j.1 then (S (eK j)).length else 0) =
+          if k + 1 ≤ j.val then (Function.update S (eK i) [] (eK j)).length else 0) =
+          ∑ j : Fin cK, if k ≤ j.val then (S (eK j)).length else 0 := by
+        have hterm : ∀ j : Fin cK, (if k ≤ j.val then (S (eK j)).length else 0) =
             (if j = i then (S (eK i)).length else 0) +
-              (if k + 1 ≤ j.1 then (Function.update S (eK i) [] (eK j)).length else 0) :=
+              (if k + 1 ≤ j.val then (Function.update S (eK i) [] (eK j)).length else 0) :=
           fun j ↦ by
             by_cases hji : j = i; · subst hji; simp [i]
-            · have hne : j.1 ≠ k := fun h ↦ hji (Fin.ext h)
+            · have hne : j.val ≠ k := fun h ↦ hji (Fin.ext h)
               simp only [hji, ↓reduceIte, zero_add,
                 Function.update_of_ne (fun h ↦ hji (eK.injective h))]
-              by_cases hle : k ≤ j.1 <;> simp [hle, show k + 1 ≤ j.1 ↔ k ≤ j.1 by omega]
+              by_cases hle : k ≤ j.val <;> simp [hle, show k + 1 ≤ j.val ↔ k ≤ j.val by omega]
         simp_rw [hterm]
         simp only [Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
       rcases hone i S with ⟨s₁, hs₁, hev₁⟩; rcases hih with ⟨s₂, hs₂, hev₂⟩

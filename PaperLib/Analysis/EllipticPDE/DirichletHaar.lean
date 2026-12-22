@@ -43,7 +43,7 @@ section SplitFirst
 private def splitFirstLinear {n : ℕ} (hn : 0 < n) :
     EuclideanSpace ℝ (Fin n) →ₗ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1))) where
   toFun x :=
-    WithLp.toLp 2 (x ⟨0, hn⟩, WithLp.toLp 2 fun i : Fin (n - 1) ↦ x ⟨i.1 + 1, by omega⟩)
+    WithLp.toLp 2 (x ⟨0, hn⟩, WithLp.toLp 2 fun i : Fin (n - 1) ↦ x ⟨i.val + 1, by omega⟩)
   map_add' x y := WithLp.ofLp_injective 2 (Prod.ext rfl (by ext i; rfl))
   map_smul' c x := WithLp.ofLp_injective 2 (Prod.ext rfl (by ext i; rfl))
 
@@ -52,13 +52,13 @@ private def splitFirstInvLinear {n : ℕ} (hn : 0 < n) :
     WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1))) →ₗ[ℝ] EuclideanSpace ℝ (Fin n) where
   toFun p :=
     WithLp.toLp 2 fun k : Fin n ↦
-      if h : k.1 = 0 then (WithLp.ofLp p).1 else (WithLp.ofLp p).2 ⟨k.1 - 1, by omega⟩
+      if h : k.val = 0 then (WithLp.ofLp p).1 else (WithLp.ofLp p).2 ⟨k.val - 1, by omega⟩
   map_add' p q := by
     ext k
-    by_cases h : k.1 = 0 <;> simp [h]
+    by_cases h : k.val = 0 <;> simp [h]
   map_smul' c p := by
     ext k
-    by_cases h : k.1 = 0 <;> simp [h]
+    by_cases h : k.val = 0 <;> simp [h]
 
 /-- Linear isometry equivalence `EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] WithLp 2 (ℝ × ℝ^{n-1})`
 splitting off the `0`-th coordinate. -/
@@ -74,11 +74,11 @@ def splitFirstEquiv {n : ℕ} (hn : 0 < n) :
         simp [splitFirstLinear, splitFirstInvLinear])
     (by
       ext x k
-      by_cases hk : k.1 = 0
+      by_cases hk : k.val = 0
       · have hkeq : k = ⟨0, hn⟩ := Fin.ext hk
         subst hkeq
         simp [splitFirstLinear, splitFirstInvLinear]
-      · have hkeq : (⟨k.1 - 1 + 1, by omega⟩ : Fin n) = k := Fin.ext (by dsimp; omega)
+      · have hkeq : (⟨k.val - 1 + 1, by omega⟩ : Fin n) = k := Fin.ext (by dsimp; omega)
         simp [splitFirstLinear, splitFirstInvLinear, hk, hkeq])
   norm_map' x := by
     obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'

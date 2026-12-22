@@ -75,24 +75,24 @@ private theorem isClosed_integralSL2Subgroup :
     IsClosed (TauCeti.Lie.integralSL2Subgroup : Set (SL(2, ℝ))) := by
   have heq : (TauCeti.Lie.integralSL2Subgroup : Set (SL(2, ℝ))) =
       ⋂ i : Fin 2, ⋂ j : Fin 2,
-        (fun g : SL(2, ℝ) ↦ g.1 i j) ⁻¹' Set.range (Int.cast : ℤ → ℝ) := by
+        (fun g : SL(2, ℝ) ↦ g.val i j) ⁻¹' Set.range (Int.cast : ℤ → ℝ) := by
     ext g
     simp only [SetLike.mem_coe, TauCeti.Lie.mem_integralSL2Subgroup, mem_iInter, mem_preimage,
       mem_range]
-    refine ⟨fun ⟨γ, hγ⟩ i j ↦ ⟨γ.1 i j, by rw [← hγ]; rfl⟩, fun h ↦ ?_⟩
+    refine ⟨fun ⟨γ, hγ⟩ i j ↦ ⟨γ.val i j, by rw [← hγ]; rfl⟩, fun h ↦ ?_⟩
     choose M hM using h
     have hdet : (Matrix.of M).det = 1 := by
       apply Int.cast_injective (α := ℝ)
       calc ((Matrix.of M).det : ℝ)
           = ((Int.castRingHom ℝ).mapMatrix (Matrix.of M)).det :=
             RingHom.map_det (Int.castRingHom ℝ) (Matrix.of M)
-        _ = g.1.det := congrArg Matrix.det (by ext i j; exact hM i j)
-        _ = ((1 : ℤ) : ℝ) := by rw [g.2, Int.cast_one]
+        _ = g.val.det := congrArg Matrix.det (by ext i j; exact hM i j)
+        _ = ((1 : ℤ) : ℝ) := by rw [g.property, Int.cast_one]
     exact ⟨⟨Matrix.of M, hdet⟩, Subtype.ext (by ext i j; exact hM i j)⟩
   rw [heq]
   refine isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ ?_
-  have hcont : Continuous (fun g : SL(2, ℝ) ↦ g.1 i j) :=
-    (continuous_apply_apply i j).comp continuous_subtype_val
+  have hcont : Continuous (fun g : SL(2, ℝ) ↦ g.val i j) :=
+    (continuous_apply_apply i j).comp continuous_subtypeVal
   exact Int.isClosedEmbedding_coe_real.isClosed_range.preimage hcont
 
 /-- The quotient measurable structure on `Dynamics.UnitAreaTorusStratum` coincides with the Borel
@@ -129,12 +129,12 @@ theorem sl2ColVec₁_def (g : SL(2, ℝ)) :
 
 /-- Coordinatewise evaluation of `Dynamics.sl2ColVec₀` gives the first column entries of `g`. -/
 @[simp, grind =]
-theorem sl2ColVec₀_apply (g : SL(2, ℝ)) (i : Fin 2) : (sl2ColVec₀ g).ofLp i = g.1 i 0 := by
+theorem sl2ColVec₀_apply (g : SL(2, ℝ)) (i : Fin 2) : (sl2ColVec₀ g).ofLp i = g.val i 0 := by
   rw [sl2ColVec₀_def, sl2PlanarAct_apply]; simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
 /-- Coordinatewise evaluation of `Dynamics.sl2ColVec₁` gives the second column entries of `g`. -/
 @[simp, grind =]
-theorem sl2ColVec₁_apply (g : SL(2, ℝ)) (i : Fin 2) : (sl2ColVec₁ g).ofLp i = g.1 i 1 := by
+theorem sl2ColVec₁_apply (g : SL(2, ℝ)) (i : Fin 2) : (sl2ColVec₁ g).ofLp i = g.val i 1 := by
   rw [sl2ColVec₁_def, sl2PlanarAct_apply]; simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
 /-- Left multiplication by `h ∈ SL(2, ℝ)` transforms `Dynamics.sl2ColVec₀` by `sl2PlanarAct h`. -/
@@ -153,7 +153,7 @@ positively oriented unit-area planar basis. -/
 theorem planarBasisDet_sl2ColVec (g : SL(2, ℝ)) :
     planarBasisDet (sl2ColVec₀ g) (sl2ColVec₁ g) = 1 := by
   rw [planarBasisDet_def, sl2ColVec₀_apply, sl2ColVec₀_apply, sl2ColVec₁_apply, sl2ColVec₁_apply]
-  have hdet := g.2; rw [Matrix.det_fin_two] at hdet; linarith
+  have hdet := g.property; rw [Matrix.det_fin_two] at hdet; linarith
 
 private theorem planarBasisDet_sl2ColVec_ne_zero (g : SL(2, ℝ)) :
     planarBasisDet (sl2ColVec₀ g) (sl2ColVec₁ g) ≠ 0 := by
@@ -165,9 +165,9 @@ private theorem sl2PlanarAct_eq_smul (g : SL(2, ℝ)) (v : EuclideanSpace ℝ (F
 
 private theorem sl2ColVec_mul_int (g : SL(2, ℝ)) (γ : SL(2, ℤ)) :
     sl2ColVec₀ (g * (γ : SL(2, ℝ))) =
-        planarLatticeVec (sl2ColVec₀ g) (sl2ColVec₁ g) (γ.1 0 0, γ.1 1 0) ∧
+        planarLatticeVec (sl2ColVec₀ g) (sl2ColVec₁ g) (γ.val 0 0, γ.val 1 0) ∧
       sl2ColVec₁ (g * (γ : SL(2, ℝ))) =
-        planarLatticeVec (sl2ColVec₀ g) (sl2ColVec₁ g) (γ.1 0 1, γ.1 1 1) := by
+        planarLatticeVec (sl2ColVec₀ g) (sl2ColVec₁ g) (γ.val 0 1, γ.val 1 1) := by
   constructor <;> (
     ext i
     rw [planarLatticeVec_def]
@@ -178,8 +178,8 @@ private theorem sl2ColVec_mul_int (g : SL(2, ℝ)) (γ : SL(2, ℤ)) :
     ring)
 
 private def intTransposeGL (γ : SL(2, ℤ)) : GL (Fin 2) ℤ :=
-  ((Matrix.isUnit_iff_isUnit_det γ.1ᵀ).mpr
-    (by rw [Matrix.det_transpose, γ.2]; exact isUnit_one)).unit
+  ((Matrix.isUnit_iff_isUnit_det γ.valᵀ).mpr
+    (by rw [Matrix.det_transpose, γ.property]; exact isUnit_one)).unit
 
 private theorem sl2_eq_mul_int_of_rel {a b : SL(2, ℝ)}
     (hab : (QuotientGroup.leftRel TauCeti.Lie.integralSL2Subgroup) a b) :
@@ -336,9 +336,9 @@ scoped instance instNontrivialUnitAreaTorusStratum : Nontrivial UnitAreaTorusStr
   have hmem : g₂ ∈ TauCeti.Lie.integralSL2Subgroup := by
     simpa using QuotientGroup.eq.mp heq
   obtain ⟨γ, hγ⟩ := (TauCeti.Lie.mem_integralSL2Subgroup _).mp hmem
-  have h11 : ((γ.1 1 1 : ℤ) : ℝ) = (2 : ℝ)⁻¹ := by
-    simpa [g₂] using congrArg (fun M : SL(2, ℝ) ↦ M.1 1 1) hγ
-  have h2 : (2 : ℤ) * γ.1 1 1 = 1 := by
+  have h11 : ((γ.val 1 1 : ℤ) : ℝ) = (2 : ℝ)⁻¹ := by
+    simpa [g₂] using congrArg (fun M : SL(2, ℝ) ↦ M.val 1 1) hγ
+  have h2 : (2 : ℤ) * γ.val 1 1 = 1 := by
     apply Int.cast_injective (α := ℝ); push_cast; rw [h11]; norm_num
   omega
 

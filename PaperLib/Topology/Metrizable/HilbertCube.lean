@@ -44,13 +44,13 @@ second-countable spaces.
 
 ## Source correspondence
 
-- `\label{sec:hilbert_cube_embedding}`:
+-
   `TopologicalSpace.HilbertCube`,
   `TopologicalSpace.urysohnHilbertCubeMap`,
   `TopologicalSpace.exists_isInducing_hilbertCube`,
   `TopologicalSpace.exists_isEmbedding_hilbertCube`,
   `TopologicalSpace.polishSpace_hilbertCube`
-- `\label{def:hilbert_cube_and_urysohn_map}`:
+-
   `TopologicalSpace.HilbertCube`,
   `TopologicalSpace.hilbertCubeZero`,
   `TopologicalSpace.hilbertCubeZero_def`,
@@ -71,7 +71,7 @@ second-countable spaces.
   `TopologicalSpace.urysohnHilbertCubeMap_def`,
   `TopologicalSpace.urysohnHilbertCubeMap_apply`,
   `TopologicalSpace.coe_urysohnHilbertCubeMap_apply`
-- `\label{thm:urysohn_hilbert_cube_embedding}`:
+-
   `TopologicalSpace.continuous_urysohnHilbertCubeMap`,
   `TopologicalSpace.isInducing_urysohnHilbertCubeMap`,
   `TopologicalSpace.injective_urysohnHilbertCubeMap`,

@@ -49,6 +49,12 @@ local flow conservation at every non-source state.
   residual and variance-loss characterization.
 - `ProbabilityTheory.diamondDAGFlowNetwork`: explicit non-bijective diamond DAG witness verifying
   flow consistency, visitation proportionality, and trajectory balance.
+
+## References
+
+* Si Zhang, Paul Mingzheng Tang, Hoong Chuin Lau, *A Nurse Staffing and Scheduling Problem with
+  Bounded Flexibility and Demand Uncertainty*, arXiv:2505.22124 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 open Finset
@@ -342,12 +348,12 @@ noncomputable def visitProb (G : DAGFlowNetwork S A) (edgeFlow : S → A → ℝ
   if s = G.source then 1
   else
     ∑ s' : S, ∑ a ∈ (G.validActions s').attach,
-      if _h : G.step s' a.1 = s then
-        forwardPolicy G edgeFlow reward s' a.1 * visitProb G edgeFlow reward s'
+      if _h : G.step s' a.val = s then
+        forwardPolicy G edgeFlow reward s' a.val * visitProb G edgeFlow reward s'
       else 0
 termination_by G.rank s
 decreasing_by
-  have hlt := G.rank_lt_step s' a.1 a.2
+  have hlt := G.rank_lt_step s' a.val a.property
   rw [_h] at hlt
   exact hlt
 
@@ -550,14 +556,14 @@ private theorem rank_lt_rank_followActions_take {G : DAGFlowNetwork S A} {s : S}
 private theorem length_lt_card_of_admissiblePath {G : DAGFlowNetwork S A} {s : S} {as : List A}
     (hval : AdmissiblePath G s as) :
     as.length < Fintype.card S := by
-  let visited : Fin (as.length + 1) → S := fun i => followActions G s (as.take i.1)
+  let visited : Fin (as.length + 1) → S := fun i => followActions G s (as.take i.val)
   have hinj : Function.Injective visited := by
     intro i j hij
-    rcases lt_trichotomy i.1 j.1 with hlt | heq | hgt
-    · have hr := rank_lt_rank_followActions_take hval hlt (Nat.le_of_lt_succ j.2)
+    rcases lt_trichotomy i.val j.val with hlt | heq | hgt
+    · have hr := rank_lt_rank_followActions_take hval hlt (Nat.le_of_lt_succ j.isLt)
       exact False.elim ((ne_of_lt hr) (congrArg G.rank hij))
     · exact Fin.ext heq
-    · have hr := rank_lt_rank_followActions_take hval hgt (Nat.le_of_lt_succ i.2)
+    · have hr := rank_lt_rank_followActions_take hval hgt (Nat.le_of_lt_succ i.isLt)
       exact False.elim ((ne_of_gt hr) (congrArg G.rank hij))
   have hcard : Fintype.card (Fin (as.length + 1)) ≤ Fintype.card S :=
     Fintype.card_le_of_injective visited hinj
@@ -609,7 +615,7 @@ instance instDecidableEqCompleteTrajectory (G : DAGFlowNetwork S A) :
 noncomputable instance instFintypeCompleteTrajectory (G : DAGFlowNetwork S A) :
     Fintype (CompleteTrajectory G) := by
   let enc : CompleteTrajectory G → (Fin (Fintype.card S) → Option A) :=
-    fun τ i => τ.actions[i.1]?
+    fun τ i => τ.actions[i.val]?
   have hinj : Function.Injective enc := by
     intro τ₁ τ₂ h
     have hget : ∀ n : ℕ, τ₁.actions[n]? = τ₂.actions[n]? := by

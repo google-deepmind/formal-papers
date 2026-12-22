@@ -32,6 +32,11 @@ exact-order moment convergence under convergence in distribution and $L^r$ unifo
 * `TauCeti.Probability.exists_wald_and_stoppedWalk_uniformIntegrable_witness`
 * `ProbabilityTheory.tendsto_integral_abs_rpow_of_tendstoInDistribution_of_uniformIntegrable`,
   `ProbabilityTheory.tendsto_integral_pow_of_tendstoInDistribution_of_uniformIntegrable`
+
+## References
+
+* Svante Janson, *On a central limit theorem in renewal theory*, arXiv:2305.13229 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,9 +135,9 @@ private lemma integrable_renewalCountNat_succ_rpow (hT : ∀ n, Measurable (T n)
       ENNReal.ofReal_ne_top).add (memLp_const (1 : ℝ))).ae_eq <|
       (ae_natCast_renewalCountNat hi hd hzero).mono fun _ hω ↦ by simp [← hω t]
   have hq_int : Integrable (fun ω ↦ (((renewalCountNat T t ω + 1 : ℕ) : ℝ)) ^ q) P := by
-    have h1 := hmem.norm_rpow_div (ENNReal.ofReal q)
-    rw [ENNReal.div_self (ENNReal.ofReal_pos.mpr (by linarith)).ne' ENNReal.ofReal_ne_top,
-      memLp_one_iff_integrable] at h1
+    have hq_ne : ENNReal.ofReal q ≠ 0 := (ENNReal.ofReal_pos.mpr (by linarith)).ne'
+    have h1 := hmem.norm_rpow_div (q := ENNReal.ofReal q) (Or.inl hq_ne) ENNReal.ofReal_ne_top
+    rw [ENNReal.div_self hq_ne ENNReal.ofReal_ne_top, memLp_one_iff_integrable] at h1
     exact h1.congr (ae_of_all _ fun ω ↦ by
       dsimp only; rw [Real.norm_of_nonneg (Nat.cast_nonneg _), ENNReal.toReal_ofReal (by linarith)])
   exact hq_int.mono'
@@ -681,7 +686,7 @@ private lemma exists_scaled_rosenthal {T : ℕ → Ω → ℝ≥0} (hT : ∀ n, 
   obtain ⟨C1, hC1, hC1_b⟩ := exists_lintegral_renewalCountNat_succ_div_rpow_le hT hiT hdT hzero
     (p := 1) le_rfl
   refine ⟨Bs * (Cs + C1 + 1), by positivity, fun {Z} hZ hZi hZd hZm hZs t ↦ ?_⟩
-  have ht1 : (1 : ℝ) ≤ (t : ℝ) := by exact_mod_cast t.2
+  have ht1 : (1 : ℝ) ≤ (t : ℝ) := by exact_mod_cast t.property
   have ht0 : (0 : ℝ) < (t : ℝ) := zero_lt_one.trans_le ht1
   obtain ⟨hS_int, hS_le⟩ := hros hT hZ hZi hZd hzero hZm hZs t
   have hdiv (ω : Ω) : |(∑ k ∈ Finset.range (renewalCountNat T t ω + 1), Z k ω) / √(t : ℝ)| ^ s =
@@ -691,13 +696,13 @@ private lemma exists_scaled_rosenthal {T : ℕ → Ω → ℝ≥0} (hT : ∀ n, 
         s / 2 by ring]
   simp_rw [hdiv]; refine ⟨hS_int.div_const _, ?_⟩; rw [integral_div]
   have hN_half := integral_renewalCountNat_succ_div_rpow_le hT hiT hdT hzero
-    (p := s / 2) (by linarith) hCs t.2 (hCs_b t t.2)
+    (p := s / 2) (by linarith) hCs t.property (hCs_b t t.property)
   have hN_one : (∫ ω, ((renewalCountNat T t ω + 1 : ℕ) : ℝ) ∂P) / (t : ℝ) ^ (s / 2) ≤ C1 :=
     (div_le_div_of_nonneg_left (integral_nonneg fun _ ↦ by positivity) ht0 (by
       simpa only [Real.rpow_one] using Real.rpow_le_rpow_of_exponent_le ht1
         (by linarith : (1 : ℝ) ≤ s / 2))).trans (by
       simpa only [Real.rpow_one] using integral_renewalCountNat_succ_div_rpow_le hT hiT hdT hzero
-        zero_le_one hC1 t.2 (hC1_b t t.2))
+        zero_le_one hC1 t.property (hC1_b t t.property))
   have hZ2 : Integrable (fun ω ↦ (Z 0 ω) ^ 2) P :=
     (integrable_norm_rpow_of_le (hZ 0).aestronglyMeasurable zero_le_two (by linarith) hs
       (by simpa only [Real.norm_eq_abs] using hZs)).congr
@@ -1063,7 +1068,7 @@ theorem tendsto_integral_abs_rpow_of_tendstoInDistribution_of_uniformIntegrable
   · simp only [Real.rpow_zero]; exact ⟨integrable_const 1, by simp⟩
   · let g : ℝ → ℝ≥0 := fun x ↦ ⟨|x| ^ p, Real.rpow_nonneg (abs_nonneg x) p⟩
     have hgc : Continuous g :=
-      Continuous.subtype_mk (continuous_abs.rpow_const fun _ ↦ Or.inr hp_pos.le) _
+      Continuous.nonnegMk (continuous_abs.rpow_const fun _ ↦ Or.inr hp_pos.le) _
     have h := tendsto_integral_nonneg_of_uniformIntegrable_rpow hp_pos hpr hXZ hUI hgc
       fun _ ↦ le_rfl
     exact ⟨h.1, h.2.2⟩
@@ -1085,9 +1090,9 @@ theorem tendsto_integral_pow_of_tendstoInDistribution_of_uniformIntegrable
   · have hp : 0 < (k : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hk)
     let gP : ℝ → ℝ≥0 := fun x ↦ ⟨max (x ^ k) 0, le_max_right _ _⟩
     let gN : ℝ → ℝ≥0 := fun x ↦ ⟨max (-(x ^ k)) 0, le_max_right _ _⟩
-    have hgP : Continuous gP := Continuous.subtype_mk ((continuous_pow k).max continuous_const) _
+    have hgP : Continuous gP := Continuous.nonnegMk ((continuous_pow k).max continuous_const) _
     have hgN : Continuous gN :=
-      Continuous.subtype_mk ((continuous_pow k).neg.max continuous_const) _
+      Continuous.nonnegMk ((continuous_pow k).neg.max continuous_const) _
     obtain ⟨hZP, hXP, hlP⟩ := tendsto_integral_nonneg_of_uniformIntegrable_rpow hp hkr hXZ hUI hgP
       fun x ↦ by
         dsimp only [gP]; rw [Real.rpow_natCast, ← abs_pow]

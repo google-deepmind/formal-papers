@@ -3,7 +3,8 @@ module
 public import PaperLib.Analysis.SpecialFunctions.Hypergeometric.ConfluentAsymptotics
 
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.EulerIntegral
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
@@ -17,8 +18,7 @@ complex parameters and develops the complex and real theory of Whittaker's funct
    `Complex.kummerU` across `a.re ≤ 0` on `{z : ℂ | 0 < z.re}` via iterated three-term recurrence,
    global contiguous relations, complex derivative, Kummer's ODE, positive-real asymptotics,
    reality on `ℝ`, and closed-form values at `b = a + 1`, `a = 0`, and `a = -1`.
-2. **Complex-parameter Kummer asymptotics and differential-contiguous relations**: denominator
-   recurrence for `Complex.regularizedHGFun {a} {b}`, complex Euler Beta integral, positive-real
+2. **Complex-parameter Kummer asymptotics and differential-contiguous relations**: positive-real
    asymptotics of `Complex.regularizedHGFun {a} {b}` and `Complex.kummerM a b` for `0 < a.re`,
    rising/falling differential-contiguous relations, reality on `ℝ`, and `kummerM (-1) b z`.
 3. **Whittaker functions `M_{κ, μ}` and `W_{κ, μ}`** (`Complex.whittakerM`, `Complex.whittakerW`,
@@ -33,9 +33,7 @@ complex parameters and develops the complex and real theory of Whittaker's funct
   `Complex.deriv_tricomiU`, `Complex.tricomiU_add_one_middle_sub`, `Complex.tricomiU_ode`,
   `Complex.tendsto_cpow_mul_tricomiU_ofReal_atTop`, `Complex.tricomiU_ofReal_isEquivalent_atTop`,
   `Complex.tricomiU_add_one_middle`, `Complex.tricomiU_zero_left`, `Complex.tricomiU_neg_one_left`.
-* `Complex.regularizedHGFun_singleton_recurrence_b`,
-  `Complex.regularizedHGFun_singleton_eq_euler_integral_complex`,
-  `Complex.tendsto_cexp_neg_mul_cpow_mul_regularizedHGFun`,
+* `Complex.tendsto_cexp_neg_mul_cpow_mul_regularizedHGFun`,
   `Complex.tendsto_kummerM_ofReal_div_asymptotic_complex`,
   `Complex.kummerM_ofReal_isEquivalent_atTop_complex`, `Complex.mul_deriv_kummerM_add_self`,
   `Complex.mul_deriv_kummerM_add`, `Complex.kummerM_neg_one_left`, `Complex.kummerM_ofReal_im`.
@@ -54,6 +52,11 @@ complex parameters and develops the complex and real theory of Whittaker's funct
   `Real.deriv_whittakerM`, `Real.hasDerivAt_whittakerW`, `Real.deriv_whittakerW`,
   `Real.whittakerM_ode`, `Real.whittakerW_ode`, `Real.whittakerM_one_half`,
   `Real.whittakerW_half_zero`, `Real.whittakerW_zero_half`.
+
+## References
+
+* Nam H Nguyen, Marek Kimmel, *Stochastic Models of Stem Cells and Their Descendants under
+  Different Criticality Assumptions*, arXiv:2204.11941 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -421,137 +424,6 @@ private lemma eval_ascPochhammer_succ_left_complex (n : ℕ) (a : ℂ) :
   have h1 : (X + 1 : ℂ[X]) = (X + 1 : ℕ[X]).map (algebraMap ℕ ℂ) := by simp
   rw [ascPochhammer_succ_left, eval_mul, eval_X, h1, ascPochhammer_eval_comp]; simp
 
-private lemma regularizedHGFunCoeff_singleton_eq (a b : ℂ) (n : ℕ) :
-    regularizedHGFunCoeff {a} {b} n = (ascPochhammer ℂ n).eval a / ((n ! : ℂ) * Gamma (b + n)) := by
-  simp [regularizedHGFunCoeff]
-
-/-- Denominator three-term recurrence for the regularized Kummer function: for all `a, b, z : ℂ`,
-`regularizedHGFun {a} {b} z = b * regularizedHGFun {a} {b + 1} z +
-a * z * regularizedHGFun {a + 1} {b + 2} z`. -/
-theorem regularizedHGFun_singleton_recurrence_b (a b z : ℂ) :
-    regularizedHGFun {a} {b} z =
-      b * regularizedHGFun {a} {b + 1} z + a * z * regularizedHGFun {a + 1} {b + 2} z := by
-  have hL := (hasSum_nat_add_iff' 1).mpr
-    (hasSum_regularizedHGFun (a := {a}) (b := {b}) (by simp) z)
-  have hR1 := (hasSum_nat_add_iff' 1).mpr
-    ((hasSum_regularizedHGFun (a := {a}) (b := {b + 1}) (by simp) z).mul_left b)
-  have hR2 := (hasSum_regularizedHGFun (a := {a + 1}) (b := {b + 2}) (by simp) z).mul_left (a * z)
-  simp only [Finset.range_one, Finset.sum_singleton, pow_zero, mul_one] at hL hR1
-  have h0 : regularizedHGFunCoeff {a} {b} 0 = b * regularizedHGFunCoeff {a} {b + 1} 0 := by
-    have hG := one_div_Gamma_eq_self_mul_one_div_Gamma_add_one b
-    rw [regularizedHGFunCoeff_singleton_eq, regularizedHGFunCoeff_singleton_eq]
-    simpa [ascPochhammer_zero] using hG
-  have htail : HasSum (fun k : ℕ ↦ regularizedHGFunCoeff {a} {b} (k + 1) * z ^ (k + 1))
-      ((b * regularizedHGFun {a} {b + 1} z - b * regularizedHGFunCoeff {a} {b + 1} 0) +
-        a * z * regularizedHGFun {a + 1} {b + 2} z) := by
-    refine (hR1.add hR2).congr_fun fun k ↦ ?_
-    have hk1 : ((k : ℂ) + 1) ≠ 0 := by norm_cast
-    have hG := one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (b + (k + 1 : ℕ))
-    rw [regularizedHGFunCoeff_singleton_eq, regularizedHGFunCoeff_singleton_eq,
-      regularizedHGFunCoeff_singleton_eq, eval_ascPochhammer_succ_left_complex k a,
-      Nat.factorial_succ, pow_succ]
-    push_cast
-    rw [show b + 1 + ((k : ℂ) + 1) = b + ((k : ℂ) + 1) + 1 by ring,
-      show b + 2 + (k : ℂ) = b + ((k : ℂ) + 1) + 1 by ring]
-    rw [Nat.cast_succ] at hG
-    symm
-    calc b * (a * (ascPochhammer ℂ k).eval (a + 1) /
-            (((k : ℂ) + 1) * (k ! : ℂ) * Gamma (b + ((k : ℂ) + 1) + 1)) * (z ^ k * z)) +
-          a * z * ((ascPochhammer ℂ k).eval (a + 1) /
-            ((k ! : ℂ) * Gamma (b + ((k : ℂ) + 1) + 1)) * z ^ k)
-        = (a * (ascPochhammer ℂ k).eval (a + 1) * (z ^ k * z)) * ((k ! : ℂ)⁻¹ *
-            (((k : ℂ) + 1)⁻¹ * ((b + ((k : ℂ) + 1)) *
-              (Gamma (b + ((k : ℂ) + 1) + 1))⁻¹))) := by field_simp [hk1]
-      _ = a * (ascPochhammer ℂ k).eval (a + 1) /
-            (((k : ℂ) + 1) * (k ! : ℂ) * Gamma (b + ((k : ℂ) + 1))) * (z ^ k * z) := by
-            rw [← hG]; simp only [div_eq_mul_inv, mul_inv]; ring
-  linear_combination hL.unique htail + h0
-
-/-- **Complex-parameter Euler Beta integral representation** for `Complex.regularizedHGFun {a} {b}`
-when `0 < a.re` and `0 < (b - a).re`. -/
-theorem regularizedHGFun_singleton_eq_euler_integral_complex {a b : ℂ} (ha : 0 < a.re)
-    (hba : 0 < (b - a).re) (z : ℂ) :
-    regularizedHGFun {a} {b} z =
-      (Gamma a * Gamma (b - a))⁻¹ *
-        ∫ t in (0 : ℝ)..1,
-          exp (z * t) * (t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (b - a - 1) := by
-  let q : ℂ := b - a
-  let w : ℝ → ℝ := fun t ↦ t ^ (a.re - 1) * (1 - t) ^ (q.re - 1)
-  have hw_int : IntervalIntegrable w volume 0 1 :=
-    TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hba ⟨le_rfl, zero_le_one⟩
-      ⟨zero_le_one, le_rfl⟩
-  let F : ℕ → ℝ → ℂ := fun n t ↦
-    (z * t) ^ n / (n ! : ℂ) * ((t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (q - 1))
-  let B : ℕ → ℝ → ℝ := fun n t ↦ (‖z‖ ^ n / (n ! : ℝ)) * w t
-  have h_ae : ∀ᵐ t ∂volume, t ∈ Ι (0 : ℝ) 1 → t ∈ Ioo (0 : ℝ) 1 := by
-    rw [uIoc_of_le zero_le_one]
-    filter_upwards [ae_iff.mpr (show volume {t : ℝ | ¬ t ≠ 1} = 0 by simp)] with t ht1 ht
-    exact ⟨ht.1, lt_of_le_of_ne ht.2 ht1⟩
-  have hk_meas : AEStronglyMeasurable
-      (fun t : ℝ ↦ (t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (q - 1))
-      (volume.restrict (Ι (0 : ℝ) 1)) := by
-    rw [uIoc_of_le zero_le_one]; exact (betaIntegral_convergent ha hba).1.aestronglyMeasurable
-  have hF_meas : ∀ n, AEStronglyMeasurable (F n) (volume.restrict (Ι (0 : ℝ) 1)) := fun n ↦
-    (Continuous.aestronglyMeasurable (by fun_prop)).mul hk_meas
-  have h_bound : ∀ n, ∀ᵐ t ∂volume, t ∈ Ι (0 : ℝ) 1 → ‖F n t‖ ≤ B n t := fun n ↦ by
-    filter_upwards [h_ae] with t ht hmem
-    obtain ⟨ht0, ht1⟩ := ht hmem
-    dsimp only [F, B, w]
-    rw [norm_mul, norm_div, norm_pow, norm_mul, Complex.norm_real, Real.norm_of_nonneg ht0.le,
-      Complex.norm_natCast, norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos ht0,
-      show (1 : ℂ) - (t : ℂ) = ((1 - t : ℝ) : ℂ) by push_cast; rfl,
-      Complex.norm_cpow_eq_rpow_re_of_pos (sub_pos.mpr ht1), sub_re, one_re, sub_re, one_re,
-      mul_pow]
-    gcongr
-    exact mul_le_of_le_one_right (by positivity) (pow_le_one₀ ht0.le ht1.le)
-  have hc_sum : Summable (fun n : ℕ ↦ ‖z‖ ^ n / (n ! : ℝ)) := Real.summable_pow_div_factorial ‖z‖
-  have h_sum_B : ∀ᵐ t ∂volume, t ∈ Ι (0 : ℝ) 1 → Summable (fun n ↦ B n t) :=
-    Eventually.of_forall fun t _ ↦ hc_sum.mul_right (w t)
-  have h_int_B : IntervalIntegrable (fun t ↦ ∑' n, B n t) volume 0 1 := by
-    rw [show (fun t ↦ ∑' n, B n t) = fun t ↦ (∑' n, ‖z‖ ^ n / (n ! : ℝ)) * w t from
-      funext fun _ ↦ tsum_mul_right]
-    exact hw_int.const_mul _
-  have h_lim : ∀ᵐ t ∂volume, t ∈ Ι (0 : ℝ) 1 →
-      HasSum (fun n ↦ F n t) (exp (z * t) * (t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (q - 1)) := by
-    filter_upwards [h_ae] with t _ _
-    have hexp : HasSum (fun n : ℕ ↦ (z * t) ^ n / (n ! : ℂ)) (exp (z * t)) := by
-      rw [exp_eq_exp_ℂ]
-      simpa only [div_eq_inv_mul, smul_eq_mul] using NormedSpace.expSeries_div_hasSum_exp (z * t)
-    simpa only [F, mul_assoc] using hexp.mul_right ((t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (q - 1))
-  have hint_sum := intervalIntegral.hasSum_integral_of_dominated_convergence B hF_meas h_bound
-    h_sum_B h_int_B h_lim
-  refine (hasSum_regularizedHGFun (a := {a}) (b := {b}) (by simp) z).unique
-    ((hint_sum.mul_left (Gamma a * Gamma q)⁻¹).congr_fun fun n ↦ ?_)
-  have han : 0 < (a + n).re := by
-    simp only [add_re, natCast_re]; linarith [Nat.cast_nonneg (α := ℝ) n]
-  have hbn : 0 < (b + n).re := by
-    have hsub : 0 < b.re - a.re := by simpa only [sub_re] using hba
-    simp only [add_re, natCast_re]; linarith [Nat.cast_nonneg (α := ℝ) n]
-  have hF_int : ∫ t in (0 : ℝ)..1, F n t = (z ^ n / (n ! : ℂ)) * betaIntegral (a + n) q := by
-    have hcongr : ∀ᵐ t ∂volume, t ∈ Ι (0 : ℝ) 1 → F n t =
-        (z ^ n / (n ! : ℂ)) * ((t : ℂ) ^ (a + n - 1) * (1 - (t : ℂ)) ^ (q - 1)) := by
-      filter_upwards [h_ae] with t ht hmem
-      obtain ⟨ht0, _⟩ := ht hmem; dsimp only [F]
-      rw [mul_pow, ← cpow_natCast (t : ℂ) n, div_eq_mul_inv]
-      have hp : (t : ℂ) ^ (n : ℂ) * (t : ℂ) ^ (a - 1) = (t : ℂ) ^ (a + n - 1) := by
-        rw [← cpow_add _ _ (ofReal_ne_zero.mpr ht0.ne')]; congr 1; ring
-      linear_combination z ^ n * (n ! : ℂ)⁻¹ * (1 - (t : ℂ)) ^ (q - 1) * hp
-    rw [intervalIntegral.integral_congr_ae hcongr, intervalIntegral.integral_const_mul,
-      betaIntegral]
-  have hbeta := Gamma_mul_Gamma_eq_betaIntegral han hba
-  rw [show a + ↑n + q = b + ↑n by dsimp [q]; ring] at hbeta
-  have hGa : Gamma a ≠ 0 := Gamma_ne_zero_of_re_pos ha
-  have hGq : Gamma q ≠ 0 := Gamma_ne_zero_of_re_pos hba
-  have hGbn : Gamma (b + n) ≠ 0 := Gamma_ne_zero_of_re_pos hbn
-  have hGan : Gamma (a + n) = (ascPochhammer ℂ n).eval a * Gamma a :=
-    (div_eq_iff hGa).mp (Gamma_add_nat_div_Gamma_eq a fun k hk ↦ by
-      have hre := congrArg Complex.re hk; simp at hre; linarith [Nat.cast_nonneg (α := ℝ) k])
-  have hbeta' : betaIntegral (a + n) q = (ascPochhammer ℂ n).eval a * Gamma a * Gamma q /
-      Gamma (b + n) := by
-    rw [eq_div_iff hGbn, mul_comm, ← hbeta, hGan]
-  rw [hF_int, hbeta', regularizedHGFunCoeff_singleton_eq]
-  field_simp [hGa, hGq, hGbn]
-
 private lemma rpow_sub_one_le_max_two (r : ℝ) {t : ℝ} (ht_half : 1 / 2 ≤ t) (ht1 : t ≤ 1) :
     t ^ (r - 1) ≤ max 1 ((2 : ℝ) ^ (1 - r)) := by
   have ht0 : 0 < t := lt_of_lt_of_le (by norm_num) ht_half
@@ -646,11 +518,11 @@ private lemma tendsto_euler_left_half {a q : ℂ} (hq : 0 < q.re) :
     have hexp_eq : -(x : ℂ) * ((u / x : ℝ) : ℂ) = -(u : ℂ) := by push_cast; field_simp [hx0]
     have hdiv_pow : ((u / x : ℝ) : ℂ) ^ (q - 1) =
         (u : ℂ) ^ (q - 1) * ((x⁻¹ : ℝ) : ℂ) ^ (q - 1) := by
-      rw [div_eq_mul_inv, ofReal_mul, mul_cpow_ofReal_nonneg hu.1.le (inv_pos.mpr hx).le]
+      rw [div_eq_mul_inv, ofReal_mul, ofReal_mul_cpow hu.1.le]
     have hx_q1 : (x : ℂ) ^ q * (x : ℂ)⁻¹ = (x : ℂ) ^ (q - 1) := by
       rw [← cpow_neg_one (x : ℂ), ← cpow_add _ _ hx0]; congr 1
     have hx_cancel : (x : ℂ) ^ (q - 1) * ((x⁻¹ : ℝ) : ℂ) ^ (q - 1) = 1 := by
-      rw [← mul_cpow_ofReal_nonneg hx.le (inv_pos.mpr hx).le, ← ofReal_mul,
+      rw [← ofReal_mul_cpow hx.le, ← ofReal_mul,
         mul_inv_cancel₀ hx.ne', ofReal_one, one_cpow]
     rw [hexp_eq, hdiv_pow, hx_q1]
     linear_combination
@@ -723,19 +595,13 @@ private lemma tendsto_cexp_neg_mul_cpow_mul_regularizedHGFun_of_re_pos {a b : �
     at hsum
   refine hsum.congr' ?_
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with x _
-  rw [regularizedHGFun_singleton_eq_euler_integral_complex ha hba (x : ℂ)]
-  have hsub : ∫ t in (0 : ℝ)..1,
-        exp ((x : ℂ) * t) * (t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (q - 1) =
-      exp (x : ℂ) * ∫ s in (0 : ℝ)..1,
-        exp (-(x : ℂ) * s) * (s : ℂ) ^ (q - 1) * (1 - (s : ℂ)) ^ (a - 1) := by
-    have hcomp := intervalIntegral.integral_comp_sub_left
-      (fun t : ℝ ↦ exp ((x : ℂ) * t) * (t : ℂ) ^ (a - 1) * (1 - (t : ℂ)) ^ (q - 1)) 1
-      (a := 0) (b := 1)
-    rw [sub_zero, sub_self] at hcomp; rw [← hcomp, ← intervalIntegral.integral_const_mul]
-    exact intervalIntegral.integral_congr fun s _ ↦ by
-      push_cast
-      rw [show (1 : ℂ) - ((1 : ℂ) - s) = s by ring,
-        show (x : ℂ) * ((1 : ℂ) - s) = (x : ℂ) + (-(x : ℂ) * s) by ring, exp_add]; ring
+  rw [regularizedHGFun_singleton_eq_exp_mul_integral ha (by simpa [sub_re, sub_pos] using hba)
+    (x : ℂ)]
+  have hsub : ∫ s in (0 : ℝ)..1,
+        (s : ℂ) ^ (q - 1) * (1 - (s : ℂ)) ^ (a - 1) * exp (-((x : ℂ) * s)) =
+      ∫ s in (0 : ℝ)..1,
+        exp (-(x : ℂ) * s) * (s : ℂ) ^ (q - 1) * (1 - (s : ℂ)) ^ (a - 1) :=
+    intervalIntegral.integral_congr fun s _ ↦ by rw [neg_mul]; ring
   have hf_int := integrableOn_euler_kernel ha hba x
   have hsplit : ∫ s in (0 : ℝ)..1,
         exp (-(x : ℂ) * s) * (s : ℂ) ^ (q - 1) * (1 - (s : ℂ)) ^ (a - 1) =
@@ -791,7 +657,7 @@ theorem tendsto_cexp_neg_mul_cpow_mul_regularizedHGFun {a : ℂ} (ha : 0 < a.re)
       rw [show b + 1 - a = (b - a) + 1 by ring, cpow_add _ _ hx0, cpow_one]
     have hpow2 : (x : ℂ) ^ (b + 2 - (a + 1)) = (x : ℂ) ^ (b - a) * (x : ℂ) := by
       rw [show b + 2 - (a + 1) = b + 1 - a by ring, hpow1]
-    rw [regularizedHGFun_singleton_recurrence_b a b (x : ℂ), hpow1, hpow2]
+    rw [eq_add_of_sub_eq' (regularizedHGFun_singleton_sub_mul a b (x : ℂ)), hpow1, hpow2]
     field_simp [hx0]
 
 /-- **Complex-parameter positive-real ratio asymptotic of `Complex.kummerM`**: for `0 < a.re` and
@@ -833,25 +699,8 @@ theorem kummerM_ofReal_isEquivalent_atTop_complex {a b : ℂ} (ha : 0 < a.re)
 private lemma mul_deriv_regularizedHGFun_singleton_add (a b z : ℂ) :
     z * deriv (regularizedHGFun {a} {b}) z + a * regularizedHGFun {a} {b} z =
       a * regularizedHGFun {a + 1} {b} z := by
-  let g : ℕ → ℂ := fun n ↦ (n : ℂ) * regularizedHGFunCoeff {a} {b} n * z ^ n
-  have hg : HasSum g (z * deriv (regularizedHGFun {a} {b}) z) := by
-    rw [← hasSum_nat_add_iff' 1]
-    simpa [g] using ((hasSum_deriv_regularizedHGFun (a := {a}) (b := {b}) (by simp) z).mul_left
-      z).congr_fun fun k ↦ by rw [pow_succ]; ring
-  have hf0 := (hasSum_regularizedHGFun (a := {a}) (b := {b}) (by simp) z).mul_left a
-  have hrhs := (hasSum_regularizedHGFun (a := {a + 1}) (b := {b}) (by simp) z).mul_left a
-  refine (hg.add hf0).unique (hrhs.congr_fun fun n ↦ ?_)
-  dsimp only [g]
-  rw [regularizedHGFunCoeff_singleton_eq, regularizedHGFunCoeff_singleton_eq]
-  have hpoch : ((n : ℂ) + a) * (ascPochhammer ℂ n).eval a =
-      a * (ascPochhammer ℂ n).eval (a + 1) := by
-    rw [add_comm, mul_comm, ← ascPochhammer_succ_eval, eval_ascPochhammer_succ_left_complex]
-  calc (n : ℂ) * ((ascPochhammer ℂ n).eval a / ((n ! : ℂ) * Gamma (b + ↑n))) * z ^ n +
-        a * ((ascPochhammer ℂ n).eval a / ((n ! : ℂ) * Gamma (b + ↑n)) * z ^ n)
-      = (((n : ℂ) + a) * (ascPochhammer ℂ n).eval a) / ((n ! : ℂ) * Gamma (b + ↑n)) * z ^ n := by
-        ring
-    _ = a * ((ascPochhammer ℂ n).eval (a + 1) / ((n ! : ℂ) * Gamma (b + ↑n)) * z ^ n) := by
-        rw [hpoch]; ring
+  rw [deriv_regularizedHGFun_singleton]
+  linear_combination -a * regularizedHGFun_add_one_singleton_sub a b z
 
 /-- Rising-`a` differential-contiguous relation for `Complex.kummerM`: when `b + n ≠ 0` for all
 `n : ℕ`, `z * deriv (kummerM a b) z + a * kummerM a b z = a * kummerM (a + 1) b z`. -/

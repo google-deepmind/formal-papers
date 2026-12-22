@@ -67,6 +67,8 @@ All declarations are proved under standard Lean axioms.
   International Conference on Learning Representations (ICLR) (2015).
 - Stephen P. Boyd and Lieven Vandenberghe, *Convex Optimization*, Cambridge University Press,
   ISBN 978-0-521-83378-3 (2004).
+* Congliang Chen, Li Shen, Haozhi Huang, Wei Liu, *Quantized Adam with Error Feedback*,
+  arXiv:2004.14180 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -284,7 +286,7 @@ theorem isQuantizer_ternaryQuantizer {d : ℕ} :
     {v | ∀ i : Fin d, v i = -1 ∨ v i = 0 ∨ v i = 1}
   have hMfin : M.Finite := by
     let f : (Fin d → ({-1, 0, 1} : Set ℝ)) → EuclideanSpace ℝ (Fin d) :=
-      fun g ↦ WithLp.toLp 2 fun i ↦ (g i).1
+      fun g ↦ WithLp.toLp 2 fun i ↦ (g i).val
     have hsub : M ⊆ Set.range f := by
       intro v hv
       refine ⟨fun i ↦ ⟨v i, ?_⟩, ?_⟩

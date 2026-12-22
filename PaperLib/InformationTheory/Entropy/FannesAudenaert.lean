@@ -64,6 +64,12 @@ terms of Kullback–Leibler divergence:
   `InformationTheory.exists_klDiv_le_abs_condEntropyReal_sub_le`.
 - `InformationTheory.exists_pmf_bool_fannesAudenaert_eq`,
   `InformationTheory.exists_measure_bool_klDiv_entropy_gap`.
+
+## References
+
+* Mar Gonzàlez I CatalÃ, Haitz Sáez de Ocáriz Borde, George D. Montañez, Pietro Liò, *The
+  Stepwise Informativeness Assumption: When Do Entropy Dynamics Track Reasoning Correctness in
+  LLMs?*, arXiv:2604.06192 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -52,6 +52,9 @@ both $(-, +, \dots, +)$ and $(+, -, \dots, -)$ signatures, and the closed $S^3$ 
 
 - B. O'Neill, *Semi-Riemannian Geometry With Applications to Relativity*, Academic Press, 1983,
   Ch. 7 (Propositions 35, 42, Corollary 43) and Ch. 12 (§3, Robertson–Walker spacetimes).
+* Williams Dhelonga-Biarufu, Dominique Lambert, *Exploring Weak measurements within the
+  Einstein-Dirac Cosmological framework*, arXiv:2405.02108 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -386,9 +389,9 @@ theorem flrwPlusMinusMetric_def (U : Opens ℝ) (f : U → ℝ) (hf : ContMDiff 
     (gF : ContMDiffRiemannianMetric JF ∞ EF (fun y : F ↦ TangentSpace JF y))
     (p : U × F) (v w : TangentSpace (𝓘(ℝ, ℝ).prod JF) p) :
     flrwPlusMinusMetric U f hf hf_pos gF p v w =
-      NormedSpace.fromTangentSpace p.1.1
+      NormedSpace.fromTangentSpace p.1.val
           (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 (tangentSpaceProdEquiv p v).1) *
-        NormedSpace.fromTangentSpace p.1.1
+        NormedSpace.fromTangentSpace p.1.val
           (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 (tangentSpaceProdEquiv p w).1) -
         f p.1 ^ 2 * gF.inner p.2 (tangentSpaceProdEquiv p v).2 (tangentSpaceProdEquiv p w).2 := by
   rw [flrwPlusMinusMetric_def, negNondegenerateMetric_apply, grwWarpedMetric_apply]; ring
@@ -416,7 +419,7 @@ theorem leviCivitaConnection_grwWarpedMetric_vertical {V : Π y : F, TangentSpac
       ((f p.1 * timeDeriv U f p.1 * gF.inner p.2 (tangentSpaceProdEquiv p u).2 (V p.2)) •
           openRealUnitField U p.1,
         gF.toNondegenerateMetric.leviCivitaConnection V p.2 (tangentSpaceProdEquiv p u).2 +
-          (timeDeriv U f p.1 / f p.1) • (NormedSpace.fromTangentSpace p.1.1
+          (timeDeriv U f p.1 / f p.1) • (NormedSpace.fromTangentSpace p.1.val
             (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 (tangentSpaceProdEquiv p u).1) • V p.2)) := by
   have hvert := leviCivitaConnection_warpedNondegenerateMetric_vertical (negTimeMetric U) hf
     (fun t ↦ (hf_pos t).ne') gF.toNondegenerateMetric hV u
@@ -451,7 +454,7 @@ omit [IsManifold JF ∞ F] in
 private lemma trace_grw_eq (p : U × F)
     (L : TangentSpace (𝓘(ℝ, ℝ).prod JF) p →ₗ[ℝ] TangentSpace (𝓘(ℝ, ℝ).prod JF) p) :
     trace ℝ (TangentSpace (𝓘(ℝ, ℝ).prod JF) p) L =
-      NormedSpace.fromTangentSpace p.1.1 (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1
+      NormedSpace.fromTangentSpace p.1.val (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1
         (tangentSpaceProdEquiv p (L (grwUnitTimeField (JF := JF) U F p))).1) +
       trace ℝ (TangentSpace JF p.2) (sndBlock U p L) := by
   have : FiniteDimensional ℝ (TangentSpace 𝓘(ℝ, ℝ) p.1) := inferInstance
@@ -459,11 +462,11 @@ private lemma trace_grw_eq (p : U × F)
   let e := (tangentSpaceProdEquiv (I := 𝓘(ℝ, ℝ)) (J := JF) p).toLinearEquiv
   rw [← trace_conj' L e, trace_prod_eq]; congr 1
   have h₁ : (fst ℝ _ _).comp ((e.conj L).comp (inl ℝ _ _)) =
-      NormedSpace.fromTangentSpace p.1.1 (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1
+      NormedSpace.fromTangentSpace p.1.val (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1
         (tangentSpaceProdEquiv p (L (grwUnitTimeField (JF := JF) U F p))).1) • LinearMap.id :=
     LinearMap.ext fun u₁ ↦ by
       have hu₁ : (tangentSpaceProdEquiv p).symm (u₁, 0) =
-          NormedSpace.fromTangentSpace p.1.1 (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 u₁) •
+          NormedSpace.fromTangentSpace p.1.val (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 u₁) •
             grwUnitTimeField (JF := JF) U F p :=
         (tangentSpaceProdEquiv p).injective (by
           rw [(tangentSpaceProdEquiv p).apply_symm_apply, map_smul,
@@ -480,7 +483,7 @@ private lemma trace_grw_eq (p : U × F)
 
 omit [FiniteDimensional ℝ EF] [IsManifold JF ∞ F] in
 private lemma eq_unitTime_add_vertical (p : U × F) (u : TangentSpace (𝓘(ℝ, ℝ).prod JF) p) :
-    u = NormedSpace.fromTangentSpace p.1.1
+    u = NormedSpace.fromTangentSpace p.1.val
           (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 (tangentSpaceProdEquiv p u).1) •
           grwUnitTimeField (JF := JF) U F p +
         (tangentSpaceProdEquiv p).symm (0, (tangentSpaceProdEquiv p u).2) :=
@@ -1097,28 +1100,28 @@ theorem exists_closedDeSitter_flrwPlusMinusMetric_einsteinOp :
       (∀ p (u : TangentSpace (𝓘(ℝ, ℝ).prod (𝓡 3)) p),
         einsteinOp g g.leviCivitaConnection p u = (3 : ℝ) • u) := by
   let R : (⊤ : Opens ℝ) → ℝ := Real.cosh ∘ Subtype.val
-  have hR : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ) ∞ R := Real.contDiff_cosh.contMDiff.comp contMDiff_subtype_val
-  have hR_pos : ∀ t : (⊤ : Opens ℝ), 0 < R t := fun t ↦ Real.cosh_pos t.1
+  have hR : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ) ∞ R := Real.contDiff_cosh.contMDiff.comp contMDiff_subtypeVal
+  have hR_pos : ∀ t : (⊤ : Opens ℝ), 0 < R t := fun t ↦ Real.cosh_pos t.val
   refine ⟨R, hR, hR_pos, fun p ↦ ?_, fun p u ↦ ?_⟩
   · rw [signature_flrwPlusMinusMetric, finrank_euclideanSpace_fin]
   · have hR' : timeDeriv (⊤ : Opens ℝ) R = Real.sinh ∘ Subtype.val := by
       funext t; rw [timeDeriv_comp_subtypeVal (⊤ : Opens ℝ)
-        (Real.hasDerivAt_cosh t.1).differentiableAt, Real.deriv_cosh]; rfl
+        (Real.hasDerivAt_cosh t.val).differentiableAt, Real.deriv_cosh]; rfl
     have hR'' : ∀ t : (⊤ : Opens ℝ),
-        timeDeriv (⊤ : Opens ℝ) (timeDeriv (⊤ : Opens ℝ) R) t = Real.cosh t.1 := fun t ↦ by
+        timeDeriv (⊤ : Opens ℝ) (timeDeriv (⊤ : Opens ℝ) R) t = Real.cosh t.val := fun t ↦ by
       rw [hR', timeDeriv_comp_subtypeVal (⊤ : Opens ℝ)
-        (Real.hasDerivAt_sinh t.1).differentiableAt, Real.deriv_sinh]
-    have hcosh0 : Real.cosh p.1.1 ≠ 0 := (Real.cosh_pos p.1.1).ne'
-    have hid : Real.sinh p.1.1 ^ 2 + 1 = Real.cosh p.1.1 ^ 2 := by
-      linarith [Real.cosh_sq_sub_sinh_sq p.1.1]
-    have h1 : timeDeriv (⊤ : Opens ℝ) R p.1 = Real.sinh p.1.1 := congr_fun hR' p.1
+        (Real.hasDerivAt_sinh t.val).differentiableAt, Real.deriv_sinh]
+    have hcosh0 : Real.cosh p.1.val ≠ 0 := (Real.cosh_pos p.1.val).ne'
+    have hid : Real.sinh p.1.val ^ 2 + 1 = Real.cosh p.1.val ^ 2 := by
+      linarith [Real.cosh_sq_sub_sinh_sq p.1.val]
+    have h1 : timeDeriv (⊤ : Opens ℝ) R p.1 = Real.sinh p.1.val := congr_fun hR' p.1
     have htemp : 3 * ((timeDeriv (⊤ : Opens ℝ) R p.1) ^ 2 + 1) / (R p.1) ^ 2 = 3 := by
-      change 3 * ((timeDeriv (⊤ : Opens ℝ) R p.1) ^ 2 + 1) / (Real.cosh p.1.1) ^ 2 = 3
+      change 3 * ((timeDeriv (⊤ : Opens ℝ) R p.1) ^ 2 + 1) / (Real.cosh p.1.val) ^ 2 = 3
       rw [h1, hid]; field_simp [hcosh0]
     have hspat : 2 * (timeDeriv (⊤ : Opens ℝ) (timeDeriv (⊤ : Opens ℝ) R) p.1 / R p.1) +
         ((timeDeriv (⊤ : Opens ℝ) R p.1) ^ 2 + 1) / (R p.1) ^ 2 = 3 := by
-      change 2 * (timeDeriv (⊤ : Opens ℝ) (timeDeriv (⊤ : Opens ℝ) R) p.1 / Real.cosh p.1.1) +
-        ((timeDeriv (⊤ : Opens ℝ) R p.1) ^ 2 + 1) / (Real.cosh p.1.1) ^ 2 = 3
+      change 2 * (timeDeriv (⊤ : Opens ℝ) (timeDeriv (⊤ : Opens ℝ) R) p.1 / Real.cosh p.1.val) +
+        ((timeDeriv (⊤ : Opens ℝ) R p.1) ^ 2 + 1) / (Real.cosh p.1.val) ^ 2 = 3
       rw [hR'', h1, hid]; field_simp [hcosh0]; norm_num
     conv_lhs => rw [eq_unitTime_add_vertical (⊤ : Opens ℝ) p u]
     rw [map_add, map_smul, einsteinOp_flrwPlusMinusMetric_sphere3_unitTime,

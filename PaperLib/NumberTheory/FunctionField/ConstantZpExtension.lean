@@ -60,6 +60,11 @@ constant $\mathbb{Z}_p$-tower inside `AlgebraicClosure F`, and its holomorphy ri
   `FunctionField.mem_constantZpExtensionIntegers_iff_exists_layer`,
   `FunctionField.mem_constantZpExtensionIntegers_iff_exists_layer_compl`,
   `FunctionField.algebraic_mem_constantZpExtension_iff`.
+
+## References
+
+* Anwesh Ray, *Diophantine equations of the form $Y^n=f(X)$ over function fields*,
+  arXiv:2207.03080 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -371,7 +376,7 @@ theorem constantZpExtensionLayer_eq_constantCompositum (p n : ℕ) :
   rw [constantZpExtensionLayer_def, constantCompositum_def]
   congr 1
   ext x
-  exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.2⟩
+  exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.property⟩
 
 /-- Natural `Algebra` structure making `constantZpExtensionLayer k F p n` an extension of
 `constantExtensionFiniteLayer k F p n` inside `AlgebraicClosure F`. -/
@@ -380,7 +385,7 @@ noncomputable instance instAlgebraConstantExtensionFiniteLayerZpLayer (p n : ℕ
   ((algebraMap (constantExtensionFiniteLayer k F p n) (AlgebraicClosure F)).codRestrict
     (constantZpExtensionLayer k F p n) fun c ↦
       (constantZpExtensionLayer_def k F p n).symm ▸
-        IntermediateField.subset_adjoin F _ c.2).toAlgebra
+        IntermediateField.subset_adjoin F _ c.property).toAlgebra
 
 /-- Coercion to `AlgebraicClosure F` intertwines `algebraMap` from
 `constantExtensionFiniteLayer k F p n` to `constantZpExtensionLayer k F p n`. -/
@@ -658,8 +663,8 @@ theorem mem_constantZpExtensionIntegers_iff_exists_layer (hF : IsFunctionField k
   constructor
   · intro hx
     rw [mem_constantZpExtensionIntegers_iff] at hx
-    obtain ⟨n, hxn⟩ := mem_constantZpExtension_iff.mp x.2
-    let y : constantZpExtensionLayer k F p n := ⟨x.1, hxn⟩
+    obtain ⟨n, hxn⟩ := mem_constantZpExtension_iff.mp x.property
+    let y : constantZpExtensionLayer k F p n := ⟨x.val, hxn⟩
     have hyx : layerToConstantZpAlgHom (k := k) (F := F) p n y = x := Subtype.ext rfl
     have hy_int : IsIntegral R y := by
       have hx' : IsIntegral R (layerToConstantZpAlgHom (k := k) (F := F) p n y) := by
@@ -739,8 +744,8 @@ theorem algebraic_mem_constantZpExtension_iff (hex : IsIntegrallyClosedIn k F)
       ∃ n : ℕ, (x : AlgebraicClosure F) ∈ constantExtensionFiniteLayer k F p n := by
   constructor
   · intro hx_alg
-    obtain ⟨n, hxn⟩ := mem_constantZpExtension_iff.mp x.2
-    let y : constantZpExtensionLayer k F p n := ⟨x.1, hxn⟩
+    obtain ⟨n, hxn⟩ := mem_constantZpExtension_iff.mp x.property
+    let y : constantZpExtensionLayer k F p n := ⟨x.val, hxn⟩
     have hy_alg_k : IsAlgebraic k y := by
       have hinj : Function.Injective
           (algebraMap (constantZpExtensionLayer k F p n) (AlgebraicClosure F)) :=
@@ -758,11 +763,11 @@ theorem algebraic_mem_constantZpExtension_iff (hex : IsIntegrallyClosedIn k F)
       have := congrArg Subtype.val hc
       simpa only [coe_algebraMap_constantExtensionFiniteLayer_constantZpExtensionLayer] using this
     rw [← hcx]
-    exact c.2
+    exact c.property
   · rintro ⟨n, hxn⟩
     have _ : FiniteDimensional k (constantExtensionFiniteLayer k F p n) :=
       finiteDimensional_constantExtensionFiniteLayer hp n
-    have hc_alg : IsAlgebraic k (⟨x.1, hxn⟩ : constantExtensionFiniteLayer k F p n) :=
+    have hc_alg : IsAlgebraic k (⟨x.val, hxn⟩ : constantExtensionFiniteLayer k F p n) :=
       Algebra.IsAlgebraic.isAlgebraic _
     exact hc_alg.algHom
       (IsScalarTower.toAlgHom k (constantExtensionFiniteLayer k F p n) (AlgebraicClosure F))

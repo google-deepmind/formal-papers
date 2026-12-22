@@ -71,6 +71,12 @@ Polyanskiy and Wu, *Information Theory: From Coding to Learning*, Cambridge Univ
   `InformationTheory.isLocalDPKernel_binaryRandomizedResponse_iff`,
   `InformationTheory.jeffreysDiv_comp_binaryRandomizedResponse_dirac_pos`,
   `InformationTheory.not_isLocalDPKernel_id`, `InformationTheory.jeffreysDiv_comp_id_dirac_bool`.
+
+## References
+
+* Raghav Bongole, Amirreza Zamani, Tobias J. Oechtering, Mikael Skoglund, *Lower bounds for
+  Bayesian CVaR in interactive problems with local differential privacy*, arXiv:2610.28153
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

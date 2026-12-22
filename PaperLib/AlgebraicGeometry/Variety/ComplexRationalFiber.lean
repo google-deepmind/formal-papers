@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import TauCeti.RingTheory.KrullDimension.FiniteType
+import TauCeti.Topology.Algebra.MvPolynomial.ZeroLocus
 
 /-!
 # Euclidean Non-Isolation of Complex Rational Fibers under Jacobian Rank Deficiency
@@ -25,7 +26,7 @@ regular point (`eval x den ≠ 0`), proved unconditionally under standard Lean a
    (`p` prime with `ringKrullDim (MvPolynomial σ ℂ ⧸ p) = 1`) is non-isolated in `σ → ℂ`
    (`MvPolynomial.exists_ne_norm_sub_lt_of_ringKrullDim_quotient_eq_one`).
 2. **Main theorem and `Fin 2` witnesses**:
-   Combining `MvPolynomial.exists_isPrime_lt_pointVanishingIdeal_ringKrullDim_eq_one` and
+   Combining `MvPolynomial.exists_isPrime_lt_vanishingIdeal_singleton_ringKrullDim_eq_one` and
    curve non-isolation yields non-isolation in the rational fiber at every regular point `x₀`
    (`MvPolynomial.exists_ne_norm_sub_lt_eval_div_eq_of_rank_rationalNumJacobiAt_lt`), illustrated
    on `![X 0 * X 1, C 0]` with `den = 1` and shown sharp on `![X 0, X 1]` with `den = 1`.
@@ -50,6 +51,8 @@ regular point (`eval x den ≠ 0`), proved unconditionally under standard Lean a
   9, 13, 33, doi:10.1017/cbo9781139171762, ISBN 9781139171762.
 * [D. Eisenbud, *Commutative algebra*][Eisenbud1995] (1995), Graduate Texts in Mathematics 150, Ch.
   13, doi:10.1007/978-1-4612-5350-1, ISBN 978-0-387-94268-1.
+* Antoine Legat, Julien M. Hendrickx, *Path-Based Conditions for Local Network Identifiability
+  -- Full Version*, arXiv:2110.00126 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -141,23 +144,23 @@ private lemma exists_mem_maximal_sub_one_mem_minimalPrimes
   let ι_min := {n : Ideal R // n ∈ (Ideal.span {t}).minimalPrimes}
   have : Finite ι_min := ((Ideal.span {t}).finite_minimalPrimes_of_isNoetherianRing).to_subtype
   let : Fintype ι_min := Fintype.ofFinite ι_min
-  have hmax_all : ∀ i : ι_min, i.1.IsMaximal := fun i ↦
-    (mem_minimalPrimes_and_isMaximal_of_krullDim_eq_one hdim ht i.2.1.1
-      (i.2.1.2 (Ideal.mem_span_singleton_self t))).2
-  have hpair : Pairwise fun i j : ι_min ↦ IsCoprime i.1 j.1 := by
+  have hmax_all : ∀ i : ι_min, i.val.IsMaximal := fun i ↦
+    (mem_minimalPrimes_and_isMaximal_of_krullDim_eq_one hdim ht i.property.1.1
+      (i.property.1.2 (Ideal.mem_span_singleton_self t))).2
+  have hpair : Pairwise fun i j : ι_min ↦ IsCoprime i.val j.val := by
     intro i j hij
     rw [Ideal.isCoprime_iff_sup_eq]
     by_contra hne_top
-    have hsup1 : i.1 = i.1 ⊔ j.1 := (hmax_all i).eq_of_le hne_top le_sup_left
-    have hj_le : j.1 ≤ i.1 := hsup1 ▸ le_sup_right
-    have hji : j.1 = i.1 := (hmax_all j).eq_of_le (hmax_all i).ne_top hj_le
+    have hsup1 : i.val = i.val ⊔ j.val := (hmax_all i).eq_of_le hne_top le_sup_left
+    have hj_le : j.val ≤ i.val := hsup1 ▸ le_sup_right
+    have hji : j.val = i.val := (hmax_all j).eq_of_le (hmax_all i).ne_top hj_le
     exact hij (Subtype.ext hji.symm)
-  let e := Ideal.quotientInfRingEquivPiQuotient (fun i : ι_min ↦ i.1) hpair
-  let target : ∀ i : ι_min, R ⧸ i.1 := fun i ↦ if i.1 = m then 0 else 1
+  let e := Ideal.quotientInfRingEquivPiQuotient (fun i : ι_min ↦ i.val) hpair
+  let target : ∀ i : ι_min, R ⧸ i.val := fun i ↦ if i.val = m then 0 else 1
   obtain ⟨w, hw⟩ := Ideal.Quotient.mk_surjective (e.symm target)
   have hm_min : m ∈ (Ideal.span {t}).minimalPrimes :=
     (mem_minimalPrimes_and_isMaximal_of_krullDim_eq_one hdim ht hm.isPrime htm).1
-  have hquot : ∀ i : ι_min, Ideal.Quotient.mk i.1 w = target i := fun i ↦ by
+  have hquot : ∀ i : ι_min, Ideal.Quotient.mk i.val w = target i := fun i ↦ by
     have h1 := congrFun (congrArg e hw) i
     rw [Ideal.quotientInfRingEquivPiQuotient_mk_apply, e.apply_symm_apply] at h1
     exact h1
@@ -244,7 +247,7 @@ private lemma exists_roots_tendsto_zero (F : Polynomial (Polynomial ℂ)) (hF : 
     have hcard : (Fk k).roots.card = F.natDegree := by
       rw [← hsp.natDegree_eq_card_roots, hFk_deg]
     have hne : (Fk k).roots.toFinset.Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro h0
       have hrc : (Fk k).roots = 0 := Multiset.toFinset_eq_empty.mp h0
       rw [hrc, Multiset.card_zero] at hcard
@@ -355,14 +358,14 @@ private lemma exists_point_eval_eq_of_minpoly {σ : Type*} [Finite σ]
     rw [← ht_eq]
     change algebraMap S₀ R (algebraMap (Polynomial ℂ) S₀ Polynomial.X -
         algebraMap ℂ S₀ c) ∈ Mk
-    rw [← Ideal.mem_comap, ← Ideal.under_def, ← hMk_over.1]
+    rw [← Ideal.mem_comap, ← Ideal.under_def, ← hMk_over.over]
     change ψ (algebraMap (Polynomial ℂ) S₀ Polynomial.X - algebraMap ℂ S₀ c) = 0
     rw [IsScalarTower.algebraMap_apply ℂ (Polynomial ℂ) S₀, RingHom.map_sub, hψ_poly, hψ_poly]
     simp
   · rw [hq]
     have hwS : w ∈ S₀ := Algebra.subset_adjoin (Set.mem_singleton w)
     change algebraMap S₀ R (⟨w, hwS⟩ - algebraMap ℂ S₀ ζ) ∈ Mk
-    rw [← Ideal.mem_comap, ← Ideal.under_def, ← hMk_over.1]
+    rw [← Ideal.mem_comap, ← Ideal.under_def, ← hMk_over.over]
     change ψ (⟨w, hwS⟩ - algebraMap ℂ S₀ ζ) = 0
     rw [IsScalarTower.algebraMap_apply ℂ (Polynomial ℂ) S₀, RingHom.map_sub, hψ_poly]
     have hrt : eqv_S₀ (AdjoinRoot.root F) = ⟨w, hwS⟩ := by
@@ -454,12 +457,12 @@ private lemma exists_closedBall_of_isIntegral_poly {σ : Type*} [Fintype σ]
   linarith
 
 /-- **Euclidean Non-Isolation on 1-Dimensional Complex Curves**:
-Given `[Fintype σ]`, `x₀ : σ → ℂ`, a prime ideal `p ≤ pointVanishingIdeal x₀` with
+Given `[Fintype σ]`, `x₀ : σ → ℂ`, a prime ideal `p ≤ vanishingIdeal ℂ {x₀}` with
 `ringKrullDim (MvPolynomial σ ℂ ⧸ p) = 1`, and `ε > 0`, there exists
 `x₁ ∈ MvPolynomial.zeroLocus ℂ p` such that `x₁ ≠ x₀` and `‖x₁ - x₀‖ < ε`. -/
 theorem exists_ne_norm_sub_lt_of_ringKrullDim_quotient_eq_one
     {σ : Type*} [Fintype σ] (x₀ : σ → ℂ) (p : Ideal (MvPolynomial σ ℂ)) [p.IsPrime]
-    (hp_le : p ≤ pointVanishingIdeal x₀)
+    (hp_le : p ≤ vanishingIdeal ℂ {x₀})
     (hp_dim : ringKrullDim (MvPolynomial σ ℂ ⧸ p) = 1) {ε : ℝ} (hε : 0 < ε) :
     ∃ x₁ ∈ MvPolynomial.zeroLocus ℂ p, x₁ ≠ x₀ ∧ ‖x₁ - x₀‖ < ε := by
   classical
@@ -469,7 +472,8 @@ theorem exists_ne_norm_sub_lt_of_ringKrullDim_quotient_eq_one
     Algebra.FiniteType.of_surjective (Ideal.Quotient.mkₐ ℂ p) Ideal.Quotient.mk_surjective
   have : IsNoetherianRing R := Algebra.FiniteType.isNoetherianRing ℂ R
   -- Step 1: Apply Noether normalization to obtain `t ∈ m` with `R` integral over `ℂ[t]`.
-  have hx₀_locus : x₀ ∈ MvPolynomial.zeroLocus ℂ p := mem_zeroLocus_iff.mpr fun _ hf ↦ hp_le hf
+  have hx₀_locus : x₀ ∈ MvPolynomial.zeroLocus ℂ p :=
+    le_zeroLocus_iff_le_vanishingIdeal.mpr hp_le rfl
   let evR : R →ₐ[ℂ] ℂ := evalQuot p hx₀_locus
   let m : Ideal R := RingHom.ker evR.toRingHom
   have hm_max : m.IsMaximal := RingHom.ker_isMaximal_of_surjective _ fun z ↦
@@ -585,7 +589,7 @@ theorem exists_ne_norm_sub_lt_eval_div_eq_of_rank_rationalNumJacobiAt_lt
   have hopen : IsOpen {x : σ → ℂ | eval x den ≠ 0} := isOpen_setOf_eval_ne_zero den
   obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp hopen x₀ hx₀
   obtain ⟨p, hp_prime, hp_lt, hp_dim, hp_den, hp_rel⟩ :=
-    exists_isPrime_lt_pointVanishingIdeal_ringKrullDim_eq_one num den hrk x₀ hx₀
+    exists_isPrime_lt_vanishingIdeal_singleton_ringKrullDim_eq_one num den hrk x₀ hx₀
   obtain ⟨x₁, hx₁_locus, hx₁_ne, hx₁_norm⟩ :=
     exists_ne_norm_sub_lt_of_ringKrullDim_quotient_eq_one x₀ p hp_lt.le hp_dim
       (lt_min hε hδ)
@@ -611,17 +615,19 @@ theorem complex_fiber_nonIsolation_fin_two_witness (x₀ : Fin 2 → ℂ) {ε : 
   have hrk : ∀ x : Fin 2 → ℂ, eval x den ≠ 0 →
       (rationalNumJacobiAt num den x).rank < Fintype.card (Fin 2) := fun x _ ↦ by
     let e₀ : Fin 2 → ℂ := ![1, 0]
-    have hrange : LinearMap.range (rationalNumJacobiAt num den x).mulVecLin ≤
+    have hrange : Submodule.span ℂ (Set.range (rationalNumJacobiAt num den x).col) ≤
         Submodule.span ℂ {e₀} := by
-      rintro _ ⟨v, rfl⟩
-      refine Submodule.mem_span_singleton.mpr ⟨(rationalNumJacobiAt num den x).mulVec v 0, ?_⟩
+      rw [Submodule.span_le]
+      rintro _ ⟨j, rfl⟩
+      refine Submodule.mem_span_singleton.mpr ⟨rationalNumJacobiAt num den x 0 j, ?_⟩
       ext i
       fin_cases i
       · simp [e₀]
-      · simp [e₀, Matrix.mulVec, dotProduct, num, den]
+      · simp [e₀, num, den]
     have hle : (rationalNumJacobiAt num den x).rank ≤
-        Module.finrank ℂ (Submodule.span ℂ ({e₀} : Set (Fin 2 → ℂ))) :=
-      Submodule.finrank_mono hrange
+        Module.finrank ℂ (Submodule.span ℂ ({e₀} : Set (Fin 2 → ℂ))) := by
+      rw [← Matrix.finrank_span_range_col]
+      exact Submodule.finrank_mono hrange
     have hcard : Module.finrank ℂ (Submodule.span ℂ ({e₀} : Set (Fin 2 → ℂ))) ≤ 1 :=
       (finrank_span_le_card ({e₀} : Set (Fin 2 → ℂ))).trans (by simp)
     have hlt : (rationalNumJacobiAt num den x).rank < 2 := (hle.trans hcard).trans_lt Nat.one_lt_two

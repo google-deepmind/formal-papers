@@ -25,6 +25,11 @@ establishes the minimax optimality and uniqueness of the monic Chebyshev polynom
 * `Polynomial.monicChebyshevT`, `Polynomial.norm_monicChebyshevT_le_of_monic`, and
   `Polynomial.norm_eq_norm_monicChebyshevT_iff`: the monic Chebyshev polynomial `2^{-(n-1)} T_n`
   and its unique minimax optimality among monic degree-`n` real polynomials on `[-1, 1]`.
+
+## References
+
+* Nathan A. Judd, Amedeo Roberto Esposito, *On the Impossibility of Estimating the Average
+  Mixing Time*, arXiv:2610.10860 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -225,7 +230,7 @@ private lemma card_filter_lt_eq {m : ℕ} (k : ℕ) (hk : k ≤ m) :
       Finset.univ.map (Fin.castLEEmb hk) := by
     ext q; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
       Fin.castLEEmb_apply]
-    exact ⟨fun hq ↦ ⟨⟨q.1, hq⟩, rfl⟩, by rintro ⟨i, rfl⟩; exact i.2⟩
+    exact ⟨fun hq ↦ ⟨⟨q.val, hq⟩, rfl⟩, by rintro ⟨i, rfl⟩; exact i.isLt⟩
   rw [heq, Finset.card_map, Finset.card_univ, Fintype.card_fin]
 
 private lemma sign_and_bound_prod_sep {m : ℕ} {σ δ x : ℝ} (hσ : σ = 1 ∨ σ = -1) (hδ : 0 < δ)
@@ -279,8 +284,8 @@ private lemma not_bestUniformError_of_sep_polynomial {a b : ℝ} {n m : ℕ} (hm
             |(f - p.toContinuousMapOn (Set.Icc a b)) t| ∧
           ∃ k : Fin (m + 1),
             0 < σ * (-1) ^ (k : ℕ) * (f - p.toContinuousMapOn (Set.Icc a b)) t ∧
-            (∀ q : Fin m, (q : ℕ) < (k : ℕ) → δ ≤ t.1 - z q) ∧
-            (∀ q : Fin m, (k : ℕ) ≤ (q : ℕ) → δ ≤ z q - t.1))) :
+            (∀ q : Fin m, (q : ℕ) < (k : ℕ) → δ ≤ t.val - z q) ∧
+            (∀ q : Fin m, (k : ℕ) ≤ (q : ℕ) → δ ≤ z q - t.val))) :
     ‖f - p.toContinuousMapOn (Set.Icc a b)‖ ≠ bestUniformError a b n f := by
   set r : C(Set.Icc a b, ℝ) := f - p.toContinuousMapOn (Set.Icc a b)
   set E : ℝ := ‖r‖
@@ -323,42 +328,42 @@ private lemma not_bestUniformError_of_sep_polynomial {a b : ℝ} {n m : ℕ} (hm
     rw [map_add, map_smul]; rfl
   have hp_new_norm : ‖f - p_new.toContinuousMapOn (Set.Icc a b)‖ ≤ B := by
     refine (ContinuousMap.norm_le _ hB_nonneg).mpr fun t ↦ ?_
-    have ht_eq : (f - p_new.toContinuousMapOn (Set.Icc a b)) t = r t - ε * s.eval t.1 := by
-      have hs_t : S_map t = s.eval t.1 := by simp [S_map]
+    have ht_eq : (f - p_new.toContinuousMapOn (Set.Icc a b)) t = r t - ε * s.eval t.val := by
+      have hs_t : S_map t = s.eval t.val := by simp [S_map]
       rw [hp_new_map]
-      simp only [r, ContinuousMap.sub_apply, ContinuousMap.add_apply, ContinuousMap.smul_apply,
+      simp only [r, sub_apply, add_apply, smul_apply,
         smul_eq_mul, hs_t]; ring
     rw [ht_eq, Real.norm_eq_abs]
-    have hs_le_norm : |s.eval t.1| ≤ ‖S_map‖ := by
+    have hs_le_norm : |s.eval t.val| ≤ ‖S_map‖ := by
       simpa [S_map, Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm S_map t
-    have hεs_le : ε * |s.eval t.1| ≤ ε * ‖S_map‖ := mul_le_mul_of_nonneg_left hs_le_norm hε_pos.le
+    have hεs_le : ε * |s.eval t.val| ≤ ε * ‖S_map‖ := mul_le_mul_of_nonneg_left hs_le_norm hε_pos.le
     rcases hcover t with hlow | ⟨hhigh, k, hr_sign, hlt, hgt⟩
-    · have htri : |r t - ε * s.eval t.1| ≤ |r t| + ε * |s.eval t.1| := by
-        simpa [abs_mul, abs_of_pos hε_pos] using abs_sub (r t) (ε * s.eval t.1)
-      exact (by linarith : |r t - ε * s.eval t.1| ≤ (E + M₀) / 2).trans (le_max_left _ _)
+    · have htri : |r t - ε * s.eval t.val| ≤ |r t| + ε * |s.eval t.val| := by
+        simpa [abs_mul, abs_of_pos hε_pos] using abs_sub (r t) (ε * s.eval t.val)
+      exact (by linarith : |r t - ε * s.eval t.val| ≤ (E + M₀) / 2).trans (le_max_left _ _)
     · obtain ⟨hs_sign, hs_low⟩ := sign_and_bound_prod_sep hσ hδ hlt hgt
-      rw [← hs_eval t.1] at hs_sign hs_low
+      rw [← hs_eval t.val] at hs_sign hs_low
       have hr_abs := sign_negOnePow_mul_eq_abs hσ k hr_sign
       have hs_abs := sign_negOnePow_mul_eq_abs hσ k hs_sign
-      have hdiff_sign : σ * (-1) ^ (k : ℕ) * (r t - ε * s.eval t.1) =
-          |r t| - ε * |s.eval t.1| := by
-        calc σ * (-1) ^ (k : ℕ) * (r t - ε * s.eval t.1)
-            = σ * (-1) ^ (k : ℕ) * r t - ε * (σ * (-1) ^ (k : ℕ) * s.eval t.1) := by ring
-          _ = |r t| - ε * |s.eval t.1| := by rw [hr_abs, hs_abs]
-      have habs_eq : |r t - ε * s.eval t.1| = |r t| - ε * |s.eval t.1| :=
+      have hdiff_sign : σ * (-1) ^ (k : ℕ) * (r t - ε * s.eval t.val) =
+          |r t| - ε * |s.eval t.val| := by
+        calc σ * (-1) ^ (k : ℕ) * (r t - ε * s.eval t.val)
+            = σ * (-1) ^ (k : ℕ) * r t - ε * (σ * (-1) ^ (k : ℕ) * s.eval t.val) := by ring
+          _ = |r t| - ε * |s.eval t.val| := by rw [hr_abs, hs_abs]
+      have habs_eq : |r t - ε * s.eval t.val| = |r t| - ε * |s.eval t.val| :=
         (sign_negOnePow_mul_eq_abs hσ k (by linarith)).symm.trans hdiff_sign
       have hr_le_E : |r t| ≤ E := by
         simpa [E, Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm r t
-      have hεc_le : ε * c₀ ≤ ε * |s.eval t.1| := mul_le_mul_of_nonneg_left hs_low hε_pos.le
-      exact (by linarith : |r t - ε * s.eval t.1| ≤ E - ε * c₀).trans (le_max_right _ _)
+      have hεc_le : ε * c₀ ≤ ε * |s.eval t.val| := mul_le_mul_of_nonneg_left hs_low hε_pos.le
+      exact (by linarith : |r t - ε * s.eval t.val| ≤ E - ε * c₀).trans (le_max_right _ _)
   intro hopt
   linarith [bestUniformError_le_of_mem_degreeLE f hp_new_deg]
 
 private lemma exists_uniform_mesh_osc {a b : ℝ} (hab : a < b) (r : C(Set.Icc a b, ℝ))
     (hE_pos : 0 < ‖r‖) :
     ∃ N : ℕ, 0 < N ∧ ∀ {j : ℕ} {u v : Set.Icc a b},
-      u.1 ∈ Set.Icc (a + (j : ℝ) / N * (b - a)) (a + ((j + 1 : ℕ) : ℝ) / N * (b - a)) →
-      v.1 ∈ Set.Icc (a + (j : ℝ) / N * (b - a)) (a + ((j + 1 : ℕ) : ℝ) / N * (b - a)) →
+      u.val ∈ Set.Icc (a + (j : ℝ) / N * (b - a)) (a + ((j + 1 : ℕ) : ℝ) / N * (b - a)) →
+      v.val ∈ Set.Icc (a + (j : ℝ) / N * (b - a)) (a + ((j + 1 : ℕ) : ℝ) / N * (b - a)) →
       |r u - r v| < ‖r‖ / 2 := by
   have hba : 0 < b - a := sub_pos.mpr hab
   obtain ⟨δ₀, hδ₀_pos, hδ₀⟩ := Metric.uniformContinuous_iff.mp
@@ -398,8 +403,8 @@ private lemma isEquioscillatingOn_of_norm_eq_bestUniformError_pos {a b : ℝ} (h
   let y : ℕ → ℝ := fun j ↦ a + (j : ℝ) / N * (b - a)
   let I_set : ℕ → Set ℝ := fun j ↦ Set.Icc (y j) (y (j + 1))
   have hy_mono : StrictMono y := strictMono_uniform_grid hab hN_pos
-  let posAtt : ℕ → Prop := fun j ↦ j < N ∧ ∃ u : Set.Icc a b, u.1 ∈ I_set j ∧ r u = E
-  let negAtt : ℕ → Prop := fun j ↦ j < N ∧ ∃ u : Set.Icc a b, u.1 ∈ I_set j ∧ r u = -E
+  let posAtt : ℕ → Prop := fun j ↦ j < N ∧ ∃ u : Set.Icc a b, u.val ∈ I_set j ∧ r u = E
+  let negAtt : ℕ → Prop := fun j ↦ j < N ∧ ∃ u : Set.Icc a b, u.val ∈ I_set j ∧ r u = -E
   have hnot_both : ∀ j, ¬ (posAtt j ∧ negAtt j) := by
     rintro j ⟨⟨_, u, hu, hru⟩, ⟨_, v, hv, hrv⟩⟩
     have hosc := hI_osc hu hv
@@ -412,7 +417,7 @@ private lemma isEquioscillatingOn_of_norm_eq_bestUniformError_pos {a b : ℝ} (h
       (by simpa [E, Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm r t₀)
       ((ContinuousMap.norm_le r (abs_nonneg (r t₀))).mpr fun t ↦ by
         simpa [Real.norm_eq_abs] using ht₀_max (Set.mem_univ t))
-    obtain ⟨j, hj, hj_mem⟩ := exists_subinterval_mem hab hN_pos t₀.2
+    obtain ⟨j, hj, hj_mem⟩ := exists_subinterval_mem hab hN_pos t₀.property
     refine ⟨j, hj, ?_⟩
     rcases abs_eq hE_pos.le |>.mp ht₀_abs with hpos | hneg
     · simp [τ, show posAtt j from ⟨hj, t₀, hj_mem, hpos⟩]
@@ -423,11 +428,11 @@ private lemma isEquioscillatingOn_of_norm_eq_bestUniformError_pos {a b : ℝ} (h
     have hj : j < N := Nat.lt_of_succ_lt hj1
     let mid : Set.Icc a b :=
       ⟨y (j + 1), subinterval_subset_Icc hab.le hj ⟨(hy_mono (Nat.lt_succ_self j)).le, le_rfl⟩⟩
-    have hmid_L : mid.1 ∈ I_set j := ⟨(hy_mono (Nat.lt_succ_self j)).le, le_rfl⟩
-    have hmid_R : mid.1 ∈ I_set (j + 1) := ⟨le_rfl, (hy_mono (Nat.lt_succ_self (j + 1))).le⟩
-    have hpm : ∀ {i}, mid.1 ∈ I_set i → posAtt i → 0 < r mid := fun hmid ⟨_, u, hu, hru⟩ ↦ by
+    have hmid_L : mid.val ∈ I_set j := ⟨(hy_mono (Nat.lt_succ_self j)).le, le_rfl⟩
+    have hmid_R : mid.val ∈ I_set (j + 1) := ⟨le_rfl, (hy_mono (Nat.lt_succ_self (j + 1))).le⟩
+    have hpm : ∀ {i}, mid.val ∈ I_set i → posAtt i → 0 < r mid := fun hmid ⟨_, u, hu, hru⟩ ↦ by
       have hosc := hI_osc hu hmid; rw [hru] at hosc; linarith [(abs_lt.mp hosc).2]
-    have hnm : ∀ {i}, mid.1 ∈ I_set i → negAtt i → r mid < 0 := fun hmid ⟨_, u, hu, hru⟩ ↦ by
+    have hnm : ∀ {i}, mid.val ∈ I_set i → negAtt i → r mid < 0 := fun hmid ⟨_, u, hu, hru⟩ ↦ by
       have hosc := hI_osc hu hmid; rw [hru] at hosc; linarith [(abs_lt.mp hosc).1]
     by_cases hp1 : posAtt j
     · by_cases hp2 : posAtt (j + 1); · simp [τ, hp1, hp2]
@@ -442,9 +447,9 @@ private lemma isEquioscillatingOn_of_norm_eq_bestUniformError_pos {a b : ℝ} (h
     τ (fun j _ ↦ by simp only [τ]; split_ifs <;> simp) hτ_ne hτ_adj
   by_cases hmn : n + 1 ≤ m
   · have hex_pt : ∀ k : Fin (n + 2),
-        ∃ u : Set.Icc a b, u.1 ∈ I_set (rep ⟨k.1, k.2.trans_le (Nat.succ_le_succ hmn)⟩) ∧
+        ∃ u : Set.Icc a b, u.val ∈ I_set (rep ⟨k.val, k.isLt.trans_le (Nat.succ_le_succ hmn)⟩) ∧
           r u = σ * (-1) ^ (k : ℕ) * E := fun k ↦ by
-      let k' : Fin (m + 1) := ⟨k.1, k.2.trans_le (Nat.succ_le_succ hmn)⟩
+      let k' : Fin (m + 1) := ⟨k.val, k.isLt.trans_le (Nat.succ_le_succ hmn)⟩
       have hτk := (hrep k').2
       rcases sign_mul_negOnePow_cases hσ k with h1 | hm1
       · have hτ1 : τ (rep k') = 1 := by simpa [k', h1] using hτk
@@ -457,27 +462,27 @@ private lemma isEquioscillatingOn_of_norm_eq_bestUniformError_pos {a b : ℝ} (h
           split_ifs at hτm1 <;> norm_num at hτm1
         obtain ⟨_, u, hu, hru⟩ := hnj; exact ⟨u, hu, by rw [hru, hm1, neg_one_mul]⟩
     choose u hu_mem hu_val using hex_pt
-    refine isEquioscillatingOn_iff.mpr ⟨hp, fun k ↦ (u k).1, fun k ↦ (u k).2, σ,
+    refine isEquioscillatingOn_iff.mpr ⟨hp, fun k ↦ (u k).val, fun k ↦ (u k).property, σ,
       Fin.strictMono_iff_lt_succ.mpr fun k ↦ ?_, hσ, fun k ↦ hu_val k⟩
-    let k0 : Fin (m + 1) := ⟨k.1, Nat.lt_of_lt_of_le k.2 (Nat.le_succ_of_le hmn)⟩
-    let k1 : Fin (m + 1) := ⟨k.1 + 1, Nat.succ_lt_succ (Nat.lt_of_lt_of_le k.2 hmn)⟩
-    have hlt_rep : rep k0 < rep k1 := hrep_mono (Fin.lt_def.mpr (Nat.lt_succ_self k.1))
+    let k0 : Fin (m + 1) := ⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.le_succ_of_le hmn)⟩
+    let k1 : Fin (m + 1) := ⟨k.val + 1, Nat.succ_lt_succ (Nat.lt_of_lt_of_le k.isLt hmn)⟩
+    have hlt_rep : rep k0 < rep k1 := hrep_mono (Fin.lt_def.mpr (Nat.lt_succ_self k.val))
     have hne_succ : rep k0 + 1 ≠ rep k1 := fun heq ↦ by
       have heq_τ := hτ_adj (rep k0) (heq ▸ (hrep k1).1)
         ((hrep k0).2 ▸ sign_mul_negOnePow_ne_zero hσ k0)
         (heq ▸ (hrep k1).2 ▸ sign_mul_negOnePow_ne_zero hσ k1)
       rw [heq, (hrep k0).2, (hrep k1).2] at heq_τ
-      change σ * (-1) ^ k.1 = σ * (-1) ^ (k.1 + 1) at heq_τ
-      rw [pow_succ] at heq_τ; exact sign_mul_negOnePow_ne_zero hσ k.1 (by linarith)
+      change σ * (-1) ^ k.val = σ * (-1) ^ (k.val + 1) at heq_τ
+      rw [pow_succ] at heq_τ; exact sign_mul_negOnePow_ne_zero hσ k.val (by linarith)
     exact ((hu_mem k.castSucc).2.trans_lt (hy_mono (lt_of_le_of_ne hlt_rep hne_succ))).trans_le
       (hu_mem k.succ).1
   · push Not at hmn
     let z : Fin m → ℝ := fun q ↦ (y (sep q + 1) + y (sep q + 2)) / 2
     let δ : ℝ := (b - a) / (2 * N)
     let K₀ : Set (Set.Icc a b) :=
-      ⋃ j ∈ Finset.filter (fun j ↦ τ j = 0) (Finset.range N), {t : Set.Icc a b | t.1 ∈ I_set j}
+      ⋃ j ∈ Finset.filter (fun j ↦ τ j = 0) (Finset.range N), {t : Set.Icc a b | t.val ∈ I_set j}
     have hK₀_closed : IsClosed K₀ :=
-      isClosed_biUnion_finset fun _ _ ↦ isClosed_Icc.preimage continuous_subtype_val
+      isClosed_biUnion_finset fun _ _ ↦ isClosed_Icc.preimage continuous_subtypeVal
     have hK₀_lt_E : ∀ t ∈ K₀, |r t| < E := by
       intro t ht; simp only [K₀, Set.mem_iUnion, Finset.mem_filter, Finset.mem_range] at ht
       rcases ht with ⟨j, ⟨hj, hτ0⟩, ht_mem⟩
@@ -497,7 +502,7 @@ private lemma isEquioscillatingOn_of_norm_eq_bestUniformError_pos {a b : ℝ} (h
         exact ⟨0, le_rfl, hE_pos, fun t ht ↦ False.elim (by simp [hK₀_ne] at ht)⟩
     refine False.elim (not_bestUniformError_of_sep_polynomial (Nat.lt_succ_iff.mp hmn) f hp hE_pos
       hσ (by positivity : 0 < δ) hM₀_nonneg hM₀_lt z (fun t ↦ ?_) hopt)
-    obtain ⟨j, hj, hj_mem⟩ := exists_subinterval_mem hab hN_pos t.2
+    obtain ⟨j, hj, hj_mem⟩ := exists_subinterval_mem hab hN_pos t.property
     by_cases hτj : τ j = 0
     · left; apply hM₀_bound
       simp only [K₀, Set.mem_iUnion, Finset.mem_filter, Finset.mem_range]
@@ -517,11 +522,11 @@ private lemma isEquioscillatingOn_of_norm_eq_bestUniformError_pos {a b : ℝ} (h
           exact ⟨by rw [abs_of_neg (by linarith)]; linarith,
             by rw [← hk_sign, neg_one_mul]; linarith⟩
       refine ⟨hr_bounds.1, k, hr_bounds.2, fun q hqk ↦ ?_, fun q hkq ↦ ?_⟩
-      · have hy_le : y (sep q + 2) ≤ t.1 := (hy_mono.monotone (hk_gt q hqk)).trans hj_mem.1
+      · have hy_le : y (sep q + 2) ≤ t.val := (hy_mono.monotone (hk_gt q hqk)).trans hj_mem.1
         have hz_diff : y (sep q + 2) - z q = δ := by
           simp only [z, δ, y, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat]; ring
         linarith
-      · have hy_ge : t.1 ≤ y (sep q + 1) :=
+      · have hy_ge : t.val ≤ y (sep q + 1) :=
           hj_mem.2.trans (hy_mono.monotone (Nat.succ_le_succ (hk_le q hkq)))
         have hz_diff : z q - y (sep q + 1) = δ := by
           simp only [z, δ, y, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat]; ring
@@ -586,7 +591,7 @@ theorem eq_of_norm_sub_eq_bestUniformError {a b : ℝ} (hab : a < b) {n : ℕ}
       change Polynomial.toContinuousMapOnAlgHom (Set.Icc a b) ((2⁻¹ : ℝ) • (p₁ + p₂)) = _
       rw [map_smul, map_add]; rfl
     ext t; rw [hp_mid_map]
-    simp only [ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.add_apply,
+    simp only [sub_apply, smul_apply, add_apply,
       smul_eq_mul]; ring
   have hmid_norm : ‖f - p_mid.toContinuousMapOn (Set.Icc a b)‖ = E := by
     refine le_antisymm ?_ (bestUniformError_le_of_mem_degreeLE f hp_mid)
@@ -630,7 +635,7 @@ theorem eq_of_norm_sub_eq_bestUniformError {a b : ℝ} (hab : a < b) {n : ℕ}
 theorem existsUnique_bestUniformApproximant {a b : ℝ} (hab : a < b) (n : ℕ)
     (f : C(Set.Icc a b, ℝ)) :
     ∃! p : Polynomial.degreeLE ℝ n,
-      ‖f - p.1.toContinuousMapOn (Set.Icc a b)‖ = bestUniformError a b n f := by
+      ‖f - p.val.toContinuousMapOn (Set.Icc a b)‖ = bestUniformError a b n f := by
   obtain ⟨p, hp, hopt⟩ := exists_bestUniformApproximant a b n f
   exact ⟨⟨p, hp⟩, hopt, fun ⟨q, hq⟩ hq_opt ↦
     Subtype.ext (eq_of_norm_sub_eq_bestUniformError hab hq hp hq_opt hopt)⟩
@@ -674,10 +679,10 @@ theorem norm_monicChebyshevT_Icc (n : ℕ) :
   have hc_pos : (0 : ℝ) < (2 : ℝ)⁻¹ ^ (n - 1) := by positivity
   refine le_antisymm ((ContinuousMap.norm_le _ hc_pos.le).mpr fun t ↦ ?_) ?_
   · have heval : ((monicChebyshevT n).toContinuousMapOn (Set.Icc (-1 : ℝ) 1)) t =
-        (monicChebyshevT n).eval t.1 := rfl
+        (monicChebyshevT n).eval t.val := rfl
     rw [heval, eval_monicChebyshevT, Real.norm_eq_abs, abs_mul, abs_of_pos hc_pos]
     exact mul_le_of_le_one_right hc_pos.le
-      (Polynomial.Chebyshev.abs_eval_T_real_le_one n (abs_le.mpr t.2))
+      (Polynomial.Chebyshev.abs_eval_T_real_le_one n (abs_le.mpr t.property))
   · have h1 : (1 : ℝ) ∈ Set.Icc (-1 : ℝ) 1 := by norm_num
     have hle := ContinuousMap.norm_coe_le_norm
       ((monicChebyshevT n).toContinuousMapOn (Set.Icc (-1 : ℝ) 1)) ⟨1, h1⟩
@@ -717,18 +722,18 @@ private lemma isEquioscillatingOn_X_pow_sub_monicChebyshevT {n : ℕ} (hn : 1 �
   have hp_deg :=
     mem_degreeLE_pred_of_monic_sub (monic_monicChebyshevT n) (natDegree_monicChebyshevT n)
   have hres_eq := toContinuousMapOn_X_pow_sub_sub n (monicChebyshevT n)
-  let x : Fin (n - 1 + 2) → ℝ := fun k ↦ Polynomial.Chebyshev.node n (n - k.1)
+  let x : Fin (n - 1 + 2) → ℝ := fun k ↦ Polynomial.Chebyshev.node n (n - k.val)
   have hx_mem : ∀ k : Fin (n - 1 + 2), x k ∈ Set.Icc (-1 : ℝ) 1 := fun _ ↦
     Polynomial.Chebyshev.node_mem_Icc
   have hx_mono : StrictMono x := fun i j hij ↦
-    Polynomial.Chebyshev.node_lt (Nat.sub_le n i.1) (by omega)
+    Polynomial.Chebyshev.node_lt (Nat.sub_le n i.val) (by omega)
   refine isEquioscillatingOn_iff.mpr
     ⟨hp_deg, x, hx_mem, (-1 : ℝ) ^ n, hx_mono, neg_one_pow_eq_or ℝ n, fun k ↦ ?_⟩
   rw [hres_eq, norm_monicChebyshevT_Icc]
   have heval_T := Polynomial.Chebyshev.eval_T_real_node
-    (Finset.mem_Iic.mpr (Nat.sub_le n k.1) : n - k.1 ∈ Finset.Iic n)
-  have hpow_eq : (-1 : ℝ) ^ (n - k.1) = (-1 : ℝ) ^ n * (-1 : ℝ) ^ (k : ℕ) := by
-    rw [← pow_add, show n + (k : ℕ) = 2 * (k : ℕ) + (n - k.1) by omega, pow_add, pow_mul]
+    (Finset.mem_Iic.mpr (Nat.sub_le n k.val) : n - k.val ∈ Finset.Iic n)
+  have hpow_eq : (-1 : ℝ) ^ (n - k.val) = (-1 : ℝ) ^ n * (-1 : ℝ) ^ (k : ℕ) := by
+    rw [← pow_add, show n + (k : ℕ) = 2 * (k : ℕ) + (n - k.val) by omega, pow_add, pow_mul]
     norm_num
   have hlhs : ((Polynomial.X ^ n : ℝ[X]).toContinuousMapOn (Set.Icc (-1 : ℝ) 1)) ⟨x k, hx_mem k⟩ -
       (Polynomial.X ^ n - monicChebyshevT n).eval (x k) = (monicChebyshevT n).eval (x k) := by

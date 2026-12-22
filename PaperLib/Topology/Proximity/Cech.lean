@@ -37,6 +37,11 @@ on $\mathbb{R}$.
   inducing closure-preserving maps and topological homeomorphisms.
 - `CechProximity.ofTopologicalSpace_ne_ofNormalSpace_real`,
   `CechProximity.ofTopologicalSpace_ne_discrete_real`: separation witnesses on $\mathbb{R}$.
+
+## References
+
+* Maram Almahariq, *Proximal and Descriptive Topological Rings: Structure and Properties*,
+  arXiv:2509.01466 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -337,7 +342,7 @@ def ofPseudoEMetricSpace (X : Type*) [PseudoEMetricSpace X] : EfremovicProximity
     · exact h.elim (fun hB ↦ nonpos_iff_eq_zero.mp ((min_le_left _ _).trans hB.le))
         fun hC ↦ nonpos_iff_eq_zero.mp ((min_le_right _ _).trans hC.le)
   nonempty_of_rel' _ _ h := by
-    rw [nonempty_iff_ne_empty, nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty, ← ne_empty_iff_nonempty]
     refine ⟨?_, ?_⟩ <;> rintro rfl <;> simp at h
   rel_of_inter_nonempty' _ _ := fun ⟨x, hxA, hxB⟩ ↦
     nonpos_iff_eq_zero.mp ((biInf_le _ hxA).trans ((biInf_le _ hxB).trans (by simp)))

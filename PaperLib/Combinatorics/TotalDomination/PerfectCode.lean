@@ -54,6 +54,11 @@ $|C| k = |V|$, and concrete positive and negative cycle and complete-graph bench
   `SimpleGraph.not_isTotalPerfectCode_cycleGraph_six`,
   `SimpleGraph.not_isTotalPerfectCode_top_odd`,
   `SimpleGraph.not_isTotalPerfectCode_top_fin_three`.
+
+## References
+
+* Liao Qianfen, Liu Weijun, *Generalized Cayley graphs and perfect code*, arXiv:2401.11180
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -149,8 +154,8 @@ theorem IsTotalPerfectCode.setNeighborSet_eq_univ {G : SimpleGraph V} {C : Set V
 /-- A total perfect code `C` partitions `V` into the sigma type of open neighborhoods `(c : C)`
 and `G.neighborSet c.1`. -/
 noncomputable def IsTotalPerfectCode.sigmaNeighborSetEquiv {G : SimpleGraph V} {C : Set V}
-    (h : G.IsTotalPerfectCode C) : ((c : C) × G.neighborSet c.1) ≃ V where
-  toFun p := p.2.1
+    (h : G.IsTotalPerfectCode C) : ((c : C) × G.neighborSet c.val) ≃ V where
+  toFun p := p.2.val
   invFun v :=
     ⟨⟨(h.existsUnique_neighborSet v).choose,
         (h.existsUnique_neighborSet v).choose_spec.1.1⟩,
@@ -166,8 +171,8 @@ noncomputable def IsTotalPerfectCode.sigmaNeighborSetEquiv {G : SimpleGraph V} {
 
 @[simp]
 theorem IsTotalPerfectCode.sigmaNeighborSetEquiv_apply {G : SimpleGraph V} {C : Set V}
-    (h : G.IsTotalPerfectCode C) (p : (c : C) × G.neighborSet c.1) :
-    h.sigmaNeighborSetEquiv p = p.2.1 := rfl
+    (h : G.IsTotalPerfectCode C) (p : (c : C) × G.neighborSet c.val) :
+    h.sigmaNeighborSetEquiv p = p.2.val := rfl
 
 /-- Graph isomorphisms preserve and reflect total perfect codes under direct images. -/
 theorem Iso.isTotalPerfectCode_image_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
@@ -266,8 +271,8 @@ private theorem even_natCard_of_finite_set {V : Type*} {G : SimpleGraph V} {C : 
   let H : SimpleGraph C := G.induce C
   have hdeg : ∀ x : C, H.degree x = 1 := fun x ↦ by
     rw [H.degree_eq_one_iff_existsUnique_adj]
-    obtain ⟨c, ⟨hc, hadj⟩, hcuniq⟩ := hC.existsUnique_adj x.1
-    exact ⟨⟨c, hc⟩, hadj, fun y hy ↦ Subtype.ext (hcuniq y.1 ⟨y.2, hy⟩)⟩
+    obtain ⟨c, ⟨hc, hadj⟩, hcuniq⟩ := hC.existsUnique_adj x.val
+    exact ⟨⟨c, hc⟩, hadj, fun y hy ↦ Subtype.ext (hcuniq y.val ⟨y.property, hy⟩)⟩
   have hhs := H.sum_degrees_eq_twice_card_edges
   simp_rw [hdeg, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one] at hhs
   refine ⟨H.edgeFinset.card, ?_⟩
@@ -292,24 +297,24 @@ theorem IsTotalPerfectCode.even_natCard {G : SimpleGraph V} {C : Set V}
 total perfect code `C` has cardinality at most that of any total dominating set `D` of `G`. -/
 theorem IsTotalPerfectCode.natCard_le_of_isTotalDominatingSet {G : SimpleGraph V} {C D : Set V}
     (hC : G.IsTotalPerfectCode C) (hD : IsTotalDominatingSet G D) : Nat.card C ≤ Nat.card D := by
-  have hex : ∀ c : C, ∃ d : D, d.1 ∈ G.neighborSet c.1 := fun ⟨c, _⟩ ↦ by
+  have hex : ∀ c : C, ∃ d : D, d.val ∈ G.neighborSet c.val := fun ⟨c, _⟩ ↦ by
     obtain ⟨d, hd, hadj⟩ := (isTotalDominatingSet_iff G D).mp hD c
     exact ⟨⟨d, hd⟩, hadj⟩
   choose f hf using hex
   refine Nat.card_le_card_of_injective f fun c₁ c₂ hEq ↦ Subtype.ext ?_
   by_contra hne
-  have hd₁ : (f c₁).1 ∈ G.neighborSet c₁.1 := hf c₁
-  have hd₂ : (f c₁).1 ∈ G.neighborSet c₂.1 := hEq ▸ hf c₂
-  exact Set.disjoint_left.mp (hC.pairwiseDisjoint_neighborSet c₁.2 c₂.2 hne) hd₁ hd₂
+  have hd₁ : (f c₁).val ∈ G.neighborSet c₁.val := hf c₁
+  have hd₂ : (f c₁).val ∈ G.neighborSet c₂.val := hEq ▸ hf c₂
+  exact Set.disjoint_left.mp (hC.pairwiseDisjoint_neighborSet c₁.property c₂.property hne) hd₁ hd₂
 
 /-- **Regular open-sphere-packing identity**: if `C` is a total perfect code of a finite
 `k`-regular graph `G`, then `|C| * k = |V|`. -/
 theorem IsTotalPerfectCode.natCard_mul_eq_of_isRegularOfDegree {G : SimpleGraph V}
     [G.LocallyFinite] {C : Set V} {k : ℕ} (hC : G.IsTotalPerfectCode C)
     (hreg : G.IsRegularOfDegree k) : Nat.card C * k = Nat.card V := by
-  let eFib : ∀ c : C, G.neighborSet c.1 ≃ Fin k := fun c ↦
+  let eFib : ∀ c : C, G.neighborSet c.val ≃ Fin k := fun c ↦
     Finite.equivFinOfCardEq (by
-      rw [Nat.card_eq_fintype_card, G.card_neighborSet_eq_degree, hreg.degree_eq c.1])
+      rw [Nat.card_eq_fintype_card, G.card_neighborSet_eq_degree, hreg.degree_eq c.val])
   have eProd : (C × Fin k) ≃ V :=
     (Equiv.sigmaEquivProd C (Fin k)).symm.trans
       ((Equiv.sigmaCongrRight fun c ↦ (eFib c).symm).trans hC.sigmaNeighborSetEquiv)

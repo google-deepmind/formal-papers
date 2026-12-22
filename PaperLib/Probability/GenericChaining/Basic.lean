@@ -53,6 +53,12 @@ volumetric / finite-set upper bounds for `γ_1`.
 - `ProbabilityTheory.ennrealGamma_pair_real_dist`,
   `ProbabilityTheory.gammaFunctional_pair_real_dist`:
   exact evaluation `γ_p({0, 1}, dist) = 1` on `ℝ` as a nontrivial non-vacuity witness.
+
+## References
+
+* Sara Fridovich-Keil, Fabrizio Valdivia, Gordon Wetzstein, Benjamin Recht, Mahdi
+  Soltanolkotabi, *Gradient Descent Provably Solves Nonlinear Tomographic Reconstruction*,
+  arXiv:2310.03956 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

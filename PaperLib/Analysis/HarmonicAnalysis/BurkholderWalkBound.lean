@@ -45,6 +45,8 @@ over a spatial measure space $(\alpha, \mu)$.
   Beurling–Ahlfors and Riesz transforms*, Duke Math. J. **80** (1995), 575–600.
 
 All results are verified under standard Lean axioms.
+* M. A. Perelmuter, *A short note on Meyers' theorem*, arXiv:2608.07030 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 noncomputable section

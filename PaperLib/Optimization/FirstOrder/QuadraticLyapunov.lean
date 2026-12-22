@@ -51,6 +51,13 @@ This module develops two general analytical components under standard Lean axiom
   `Optimization.pos_inf'_of_forall_pos`,
   `Optimization.strongConvexOn_le_hasLipschitzGrad_finset_avg`
 - `Optimization.quadLyapunov_contraction_witness`, `Optimization.finset_avg_quadratic_witness`
+
+## References
+
+* Ruochen Wu, Xu Du, Mohammadreza Doostmohammadian, Karl H. Johansson, Apostolos I. Rikos,
+  *Distributed Optimization with Nesterov Momentum and Finite-Time Quantized Averaging over
+  Directed Networks: Extended Version*, arXiv:2604.16906 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

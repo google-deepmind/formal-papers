@@ -56,6 +56,11 @@ realization, and the Gram-squared normal-equation characterization.
   `FiniteFrame.isScalable_iff_exists_starProjection_linearIsometry`,
   `FiniteFrame.sum_mul_norm_inner_sq_eq_norm_sq_of_isParseval_smul`,
   `FiniteFrame.isScalable_iff_exists_nonneg_gramSq_of_id_mem_span_rankOne`.
+
+## References
+
+* Peter G. Casazza, Laura De Carli, Tin T. Tran, *Piecewise scalable frames*, arXiv:2203.12678
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -540,20 +545,21 @@ private lemma sum_elim_isParseval_of_orthogonal (W : Submodule 𝕜 E) [W.HasOrt
     simp only [xW, xO, Submodule.coe_orthogonalProjectionOnto_apply]
     exact (add_sub_cancel (W.starProjection x) x).symm
   have horth : ⟪(xW : E), (xO : E)⟫_𝕜 = 0 :=
-    (Submodule.mem_orthogonal W (xO : E)).mp xO.2 (xW : E) xW.2
+    (Submodule.mem_orthogonal W (xO : E)).mp xO.property (xW : E) xW.property
   have hnorm_sq : ‖x‖ ^ 2 = ‖xW‖ ^ 2 + ‖xO‖ ^ 2 := by
     have h := norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero (xW : E) (xO : E) horth
     rw [← hdecomp, ← pow_two, ← pow_two, ← pow_two] at h
     simpa only [Submodule.norm_coe] using h
   have h1 : ∀ i : ι, ⟪(Φ i : E), x⟫_𝕜 = ⟪Φ i, xW⟫_𝕜 := fun i ↦ by
     conv_lhs => rw [hdecomp]
-    rw [inner_add_right, (Submodule.mem_orthogonal W (xO : E)).mp xO.2 (Φ i : E) (Φ i).2,
+    rw [inner_add_right, (Submodule.mem_orthogonal W (xO : E)).mp xO.property (Φ i : E)
+        (Φ i).property,
       add_zero]
     rfl
   have h2 : ∀ j : ι', ⟪(Ψ j : E), x⟫_𝕜 = ⟪Ψ j, xO⟫_𝕜 := fun j ↦ by
     conv_lhs => rw [hdecomp]
     have h0 : ⟪(Ψ j : E), (xW : E)⟫_𝕜 = 0 :=
-      (Submodule.mem_orthogonal' W (Ψ j : E)).mp (Ψ j).2 (xW : E) xW.2
+      (Submodule.mem_orthogonal' W (Ψ j : E)).mp (Ψ j).property (xW : E) xW.property
     rw [inner_add_right, h0, zero_add]
     rfl
   rw [Fintype.sum_sum_type]

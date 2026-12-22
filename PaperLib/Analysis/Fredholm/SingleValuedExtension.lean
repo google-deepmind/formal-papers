@@ -14,9 +14,11 @@ import Mathlib.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Complex.UniformLimit
 import TauCeti.Analysis.Fredholm.ClosedRange
 import TauCeti.Analysis.Fredholm.Transpose
+import TauCeti.Analysis.LocallyConvex.Transpose
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 import TauCeti.Analysis.Normed.Module.Dual.Quotient
 import TauCeti.Analysis.Normed.Module.Quotient
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 
 /-!
 # Single-Valued Extension Property, Transpose Duality, and Semi-Fredholm Index Bounds
@@ -47,6 +49,11 @@ $\ell^2(\mathbb{N} \times \mathbb{N}; \mathbb{C})$.
   `ContinuousLinearMap.HasClosedFiniteCoker.extendedIndex_le_zero_of_hasSVEPAt`,
   `ContinuousLinearMap.IsUpperSemiFredholm.zero_le_extendedIndex_of_hasSVEPAt_precomp`,
   `ContinuousLinearMap.HasClosedFiniteCoker.zero_le_extendedIndex_of_hasSVEPAt_precomp`
+
+## References
+
+* Zhang Shifang, Zhong Huaijie, Wu Junde, *Spectra of Upper-triangular Operator Matrix*,
+  arXiv:0906.5055 (2009) (source licensed under CC BY 3.0).
 -/
 
 open Filter Set Submodule Module.End Metric
@@ -216,7 +223,7 @@ theorem hasSVEPAt_of_notMem_spectrum [CompleteSpace E] {T : E →L[ℂ] E} {z₀
     T.HasSVEPAt z₀ := by
   refine hasSVEPAt_of_not_accPt_spectrum ?_
   rw [accPt_iff_frequently, Filter.not_frequently]
-  filter_upwards [(spectrum.isClosed T).isOpen_compl.mem_nhds hz₀] with _ hμ hpair
+  filter_upwards [(spectrum.isClosed ℂ T).isOpen_compl.mem_nhds hz₀] with _ hμ hpair
   exact hμ hpair.2
 
 /-- On a complex Banach space, the SVEP defect set is contained in the spectrum. -/
@@ -417,7 +424,7 @@ theorem HasClosedFiniteCoker.precomp_iff (T : E →L[𝕜] F) :
             fun θ hθ ↦ by
               obtain ⟨ψ, rfl⟩ := hθ
               simp [LinearMap.mem_ker, precomp_apply, comp_apply,
-                show T (x : E) = 0 from x.2]
+                show T (x : E) = 0 from x.property]
         map_add' := fun x y ↦ LinearMap.ext fun q ↦ by
           obtain ⟨θ, rfl⟩ := Submodule.Quotient.mk_surjective _ q; simp
         map_smul' := fun c x ↦ LinearMap.ext fun q ↦ by
@@ -650,7 +657,7 @@ theorem HasFiniteDescent.hasSVEPAt_iff_hasFiniteAscent [CompleteSpace E]
       exact hJ_inj ((Submodule.disjoint_def.mp
         (disjoint_ker_analyticCore_of_hasSVEPAt hSVEP) (J w₀) hJw_ker hJw_core).trans
           (map_zero J).symm)
-    refine ⟨d, le_antisymm (LinearMap.ker_pow_le_succ A.toLinearMap d) fun x hx ↦ ?_⟩
+    refine ⟨d, le_antisymm (A.toLinearMap.iterateKer.monotone (Nat.le_succ d)) fun x hx ↦ ?_⟩
     rw [LinearMap.mem_ker, ← toLinearMap_pow] at hx ⊢
     change (A ^ d) x = 0; change (A ^ (d + 1)) x = 0 at hx
     have hmkQ : φ (K.mkQ x) = 0 := by
@@ -895,9 +902,7 @@ private lemma hasFiniteAscent_of_hasClosedFiniteCoker_of_disjoint {A : E →L[�
   have hstab' : ∀ n ≥ d, A'.ker ⊓ (A' ^ n).range = A'.ker ⊓ (A' ^ d).range := fun n hdn ↦ by
     have hle : A'.ker ⊓ (A' ^ n).range ≤ A'.ker ⊓ (A' ^ d).range := by
       refine inf_le_inf_left _ ?_; rw [toLinearMap_pow, toLinearMap_pow]
-      exact antitone_nat_of_succ_le
-        (f := fun m ↦ LinearMap.range (A'.toLinearMap ^ m))
-        (LinearMap.range_pow_succ_le A'.toLinearMap) hdn
+      exact A'.toLinearMap.iterateRange.monotone hdn
     have : FiniteDimensional ℂ (A'.ker ⊓ (A' ^ d).range : Submodule ℂ (StrongDual ℂ E)) :=
       Submodule.finiteDimensional_inf_left _ _
     exact Submodule.eq_of_le_of_finrank_eq hle
@@ -905,7 +910,7 @@ private lemma hasFiniteAscent_of_hasClosedFiniteCoker_of_disjoint {A : E →L[�
   have hstab : ∀ n ≥ d, A.range ⊔ (A ^ n).ker = A.range ⊔ (A ^ d).ker := fun n hdn ↦ by
     refine le_antisymm ?_ (sup_le_sup_left (by
       rw [toLinearMap_pow, toLinearMap_pow]
-      exact monotone_nat_of_le_succ (LinearMap.ker_pow_le_succ A.toLinearMap) hdn) _)
+      exact A.toLinearMap.iterateKer.monotone hdn) _)
     let S₁ := A.range ⊔ (A ^ d).ker
     have : IsClosed (S₁ : Set E) := isClosed_sup_ker_of_cofg hA.finite_coker hA.isClosed_range d
     intro x hx; by_contra hx1
@@ -938,7 +943,7 @@ private lemma hasFiniteAscent_of_hasClosedFiniteCoker_of_disjoint {A : E →L[�
       _ = A.range ⊔ (A ^ d).ker := hstab (n + 1) (hdn.trans (Nat.le_succ n))
       _ ≤ A.range ⊔ (A ^ n).ker := sup_le_sup_left (by
           rw [toLinearMap_pow, toLinearMap_pow]
-          exact monotone_nat_of_le_succ (LinearMap.ker_pow_le_succ A.toLinearMap) hdn) _
+          exact A.toLinearMap.iterateKer.monotone hdn) _
   have hR_closed : IsClosed (A.hyperrange : Set E) := by
     rw [hyperrange_def, Submodule.coe_iInf]
     exact isClosed_iInter fun n ↦ by
@@ -973,8 +978,7 @@ private lemma hasFiniteAscent_of_hasClosedFiniteCoker_of_disjoint {A : E →L[�
           hr0, add_zero, hv]
     have hle_r {n : ℕ} (hnd : n < d) : (A ^ d).toLinearMap.range ≤ (A ^ n).toLinearMap.range := by
       rw [toLinearMap_pow, toLinearMap_pow]
-      exact antitone_nat_of_succ_le (f := fun m ↦ LinearMap.range (A.toLinearMap ^ m))
-        (LinearMap.range_pow_succ_le A.toLinearMap) hnd.le
+      exact A.toLinearMap.iterateRange.monotone hnd.le
     have hx₀_hr : x₀ ∈ A.hyperrange := mem_hyperrange_iff.mpr fun n ↦ by
       rcases le_or_gt d n with hdn | hnd
       · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hdn; exact hx₀_pow k
@@ -984,7 +988,7 @@ private lemma hasFiniteAscent_of_hasClosedFiniteCoker_of_disjoint {A : E →L[�
   have hR_le_core : A.hyperrange ≤ A.analyticCore := fun x hx ↦ by
     choose next hnext_eq hnext_norm using hpre
     let seq : ℕ → A.hyperrange := Nat.rec ⟨x, hx⟩ (fun _ prev ↦ next prev)
-    let u : ℕ → E := fun n ↦ (seq n).1
+    let u : ℕ → E := fun n ↦ (seq n).val
     refine mem_analyticCore_iff.mpr ⟨u, C, hC, rfl, fun n ↦ ?_, fun n ↦ ?_⟩
     · exact congrArg Subtype.val (hnext_eq (seq n))
     · induction n with
@@ -1018,15 +1022,14 @@ private lemma hasFiniteAscent_of_hasClosedFiniteCoker_of_disjoint {A : E →L[�
     · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hdn; obtain ⟨v, hv⟩ := hx_pow k; exact ⟨v, hv⟩
     · have hle_r : (A ^ d).toLinearMap.range ≤ (A ^ n).toLinearMap.range := by
         rw [toLinearMap_pow, toLinearMap_pow]
-        exact antitone_nat_of_succ_le (f := fun m ↦ LinearMap.range (A.toLinearMap ^ m))
-          (LinearMap.range_pow_succ_le A.toLinearMap) hnd.le
+        exact A.toLinearMap.iterateRange.monotone hnd.le
       obtain ⟨v, hv⟩ := hle_r hxran; exact ⟨v, hv⟩
   have hker_d_bot : A.ker ⊓ (A ^ d).range = ⊥ := by
     rw [eq_bot_iff]
     calc A.ker ⊓ (A ^ d).range ≤ A.ker ⊓ A.hyperrange := le_inf inf_le_left hker_d_le_hr
       _ ≤ A.ker ⊓ A.analyticCore := inf_le_inf (le_refl _) hR_le_core
       _ = ⊥ := hdisj.eq_bot
-  refine ⟨d, le_antisymm (LinearMap.ker_pow_le_succ A.toLinearMap d) fun x hx ↦ ?_⟩
+  refine ⟨d, le_antisymm (A.toLinearMap.iterateKer.monotone (Nat.le_succ d)) fun x hx ↦ ?_⟩
   rw [LinearMap.mem_ker, ← toLinearMap_pow] at hx ⊢
   have hmem : (A ^ d) x ∈ A.ker ⊓ (A ^ d).range :=
     ⟨by change A ((A ^ d) x) = 0; rwa [← comp_apply, ← ContinuousLinearMap.mul_def, ← pow_succ'],
@@ -1122,10 +1125,10 @@ private def lpGeomSeq (μ : ℂ) (hμ : ‖μ‖ < 1) : lp (fun _ : ℕ ↦ ℂ)
 private lemma lpGeomSeq_apply (μ : ℂ) (hμ : ‖μ‖ < 1) (n : ℕ) : lpGeomSeq μ hμ n = μ ^ n := rfl
 
 private lemma lp_smul_apply (a : ℂ) (c : lp (fun _ : ℕ ↦ ℂ) 2) (n : ℕ) :
-    (a • c) n = a * c n := by rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+    (a • c) n = a * c n := by rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
 
 private lemma lp_add_apply (c₁ c₂ : lp (fun _ : ℕ ↦ ℂ) 2) (n : ℕ) :
-    (c₁ + c₂) n = c₁ n + c₂ n := by rw [lp.coeFn_add, Pi.add_apply]
+    (c₁ + c₂) n = c₁ n + c₂ n := by rw [FunLike.coe_add, Pi.add_apply]
 
 private lemma lp_norm_geom_le (μ : ℂ) (c : lp (fun _ : ℕ ↦ ℂ) 2) (n : ℕ) :
     ‖μ ^ n * c n‖ ≤ ‖μ‖ ^ n * ‖c‖ := by
@@ -1174,7 +1177,7 @@ private lemma analyticOnNhd_lpGeomSeq {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
     have hμ1 : ‖μ‖ < 1 := hμr.trans hr1
     rw [dist_eq_norm]
     have hP_eval (n : ℕ) : P N μ n = if n < N then μ ^ n else 0 := by
-      simp only [P, lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply,
+      simp only [P, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
         lp.single_apply, smul_eq_mul]
       by_cases hn : n < N
       · rw [Finset.sum_eq_single n (fun m _ hm ↦ by simp [hm.symm])
@@ -1188,7 +1191,7 @@ private lemma analyticOnNhd_lpGeomSeq {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
       simp only [ENNReal.toReal_ofNat, Real.rpow_two, div_pow, Real.sq_sqrt (sub_pos.mpr hr2).le,
         ← pow_mul]
       have hsub_le (n : ℕ) : ‖(f μ - P N μ) n‖ ^ 2 ≤ if n < N then 0 else (r ^ 2) ^ n := by
-        rw [lp.coeFn_sub, Pi.sub_apply]
+        rw [FunLike.coe_sub, Pi.sub_apply]
         have hfμ : f μ n = μ ^ n := by simp [f, hμ1, lpGeomSeq_apply]
         by_cases hn : n < N
         · simp [hfμ, hP_eval n, hn]
@@ -1364,15 +1367,15 @@ theorem lpLeftShift_nonSVEP_witness :
         (L - μ • ContinuousLinearMap.id ℂ (lp (fun _ : ℕ ↦ ℂ) 2)) (f μ) = 0 := fun μ hμ ↦ by
       have hμ1 : ‖μ‖ < 1 := (mem_ball_zero_iff.mp (hV_sub_ρ hμ)).trans hρ1
       refine lp.ext (funext fun n ↦ ?_)
-      simp only [f, hμ1, ↓reduceDIte, sub_apply, smul_apply, id_apply, lp.coeFn_sub,
-        Pi.sub_apply, lp_smul_apply, lp.coeFn_zero, Pi.zero_apply]
+      simp only [f, hμ1, ↓reduceDIte, sub_apply, smul_apply, id_apply, FunLike.coe_zero,
+        Pi.zero_apply]
       rw [InnerProductSpace.lpLeftShift_apply, lpGeomSeq_apply, lpGeomSeq_apply, pow_succ',
-        sub_self]
+        smul_eq_mul, sub_self]
     have hf0 := hball V Metric.isOpen_ball (Metric.ball_subset_ball (min_le_left _ _))
       f ((analyticOnNhd_lpGeomSeq hρ0 hρ1).mono hV_sub_ρ) hf_ker z₀ (Metric.mem_ball_self hδ)
     have h0_eval := congrArg (fun x : lp (fun _ : ℕ ↦ ℂ) 2 ↦ x 0) hf0
     simp only [f, mem_ball_zero_iff.mp hz₀, ↓reduceDIte, lpGeomSeq_apply, pow_zero,
-      lp.coeFn_zero, Pi.zero_apply] at h0_eval
+      FunLike.coe_zero, Pi.zero_apply] at h0_eval
     exact one_ne_zero h0_eval
   have hsurj : Function.Surjective L := InnerProductSpace.surjective_lpLeftShift (𝕜 := ℂ) (E := ℂ)
   have hrange : L.range = ⊤ := LinearMap.range_eq_top.mpr hsurj
@@ -1462,16 +1465,16 @@ theorem hasSVEP_lpDoubleShift :
     · subst hμ; rw [zero_smul] at hf
       exact lp.ext <| funext fun ⟨i, j⟩ ↦ by
         have h := congrArg (fun x : lp (fun _ : ℕ × ℕ ↦ ℂ) 2 ↦ x (i, j + 1)) hf
-        simpa only [lpDoubleShift_apply_succ, lp.coeFn_zero, Pi.zero_apply] using h
+        simpa only [lpDoubleShift_apply_succ, FunLike.coe_zero, Pi.zero_apply] using h
     · refine lp.ext (funext fun ⟨i, j⟩ ↦ ?_)
       induction j with
       | zero =>
         have h0 := congrArg (fun x : lp (fun _ : ℕ × ℕ ↦ ℂ) 2 ↦ x (i, 0)) hf
-        rw [lpDoubleShift_apply_zero, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul] at h0
+        rw [lpDoubleShift_apply_zero, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at h0
         exact (mul_eq_zero.mp h0.symm).resolve_left hμ
       | succ j ih =>
         have h1 := congrArg (fun x : lp (fun _ : ℕ × ℕ ↦ ℂ) 2 ↦ x (i, j + 1)) hf
-        rw [lpDoubleShift_apply_succ, ih, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul] at h1
+        rw [lpDoubleShift_apply_succ, ih, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at h1
         exact (mul_eq_zero.mp h1.symm).resolve_left hμ
   exact ⟨hsvep, isUpperSemiFredholm_lpDoubleShift, extendedIndex_lpDoubleShift⟩
 

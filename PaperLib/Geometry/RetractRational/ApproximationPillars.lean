@@ -44,6 +44,11 @@ approximation on curves into rational varieties:
 - `MvPolynomial.IsRetractRational.exists_compact_nonsingular_compactification`
 - `MvPolynomial.hironaka_exists_rational_compactification_extension`
 - `MvPolynomial.bochnakKucharz_mem_closure_regularMap`
+
+## References
+
+* Juliusz Banecki, *Homotopy properties of regular mappings into real retract rational
+  varieties*, arXiv:2505.11203 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -296,7 +301,7 @@ theorem bochnakKucharz_rationalCurveApprox
   classical
   cases nonempty_fintype σ
   rcases X.eq_empty_or_nonempty with rfl | hXne
-  · exact ⟨fun x ↦ x.2.elim, fun _ x ↦ x.2.elim, fun x ↦ x.2.elim⟩
+  · exact ⟨fun x ↦ x.property.elim, fun _ x ↦ x.property.elim, fun x ↦ x.property.elim⟩
   open Filter Function Set Topology in
   have : CompactSpace X := isCompact_iff_compactSpace.mp hXcomp
   obtain ⟨hZ_alg, hZ_irr, n, U_Z, V, hUZ_open, hUZ_ne, hV_open, _, hUV_iso⟩ :=
@@ -309,13 +314,13 @@ theorem bochnakKucharz_rationalCurveApprox
   obtain ⟨W, h, hW_open, hXW, hh_an, hhZ, hh_dist, hh_meet⟩ :=
     hXns.exists_analyticOnNhd_approx_meeting_zariskiOpen hX hXcomp hZ_alg hZ_irr hZcomp hZns
       hUZ_open hUZ_ne g (half_pos hε)
-  have hhX_Z : ∀ x : X, h x.1 ∈ Z := fun x ↦ hhZ x.1 (hXW x.2)
-  have hS_fin_set : Set.Finite {x : X | h x.1 ∉ U_Z} :=
+  have hhX_Z : ∀ x : X, h x.val ∈ Z := fun x ↦ hhZ x.val (hXW x.property)
+  have hS_fin_set : Set.Finite {x : X | h x.val ∉ U_Z} :=
     finite_compl_preimage_zariskiOpen_curve hX hXcomp hXns hXdim hUZ_open hW_open hXW hh_an
       hhX_Z hh_meet
   let S_fin : Finset X := hS_fin_set.toFinset
-  have hmem_S_iff : ∀ x : X, x ∈ S_fin ↔ h x.1 ∉ U_Z := fun x ↦ hS_fin_set.mem_toFinset
-  have hUZ_pre_dense : Dense {x : X | h x.1 ∈ U_Z} :=
+  have hmem_S_iff : ∀ x : X, x ∈ S_fin ↔ h x.val ∉ U_Z := fun x ↦ hS_fin_set.mem_toFinset
+  have hUZ_pre_dense : Dense {x : X | h x.val ∈ U_Z} :=
     (isOpen_and_dense_preimage_zariskiOpen_curve hX hXns hXdim hUZ_open hW_open hXW hh_an
       hhX_Z hh_meet).2
   have hS_dim : ∀ p ∈ S_fin, localKrullDim ℝ X p = 1 := fun p hp ↦ by
@@ -350,16 +355,16 @@ theorem bochnakKucharz_rationalCurveApprox
       ∀ j : ρ, eval (f w) (H_A j) = h w j * eval (f w) H_B := fun w hzU ↦ by
     let u : U_Z := ⟨h w, hzU⟩
     have hf0 : f w 0 ≠ 0 := hD_ne u
-    have hdiv_eq : (fun i : Fin n ↦ f w i.succ / f w 0) = (φ_map u).1 :=
+    have hdiv_eq : (fun i : Fin n ↦ f w i.succ / f w 0) = (φ_map u).val :=
       funext fun i ↦ (hφ_eq u i).symm
-    have hφ_V : eval (φ_map u).1 P_V ≠ 0 := by
-      have hm : (φ_map u).1 ∈ {v ∈ (Set.univ : Set (Fin n → ℝ)) | eval v P_V ≠ 0} :=
-        hV_eq ▸ (φ_map u).2
+    have hφ_V : eval (φ_map u).val P_V ≠ 0 := by
+      have hm : (φ_map u).val ∈ {v ∈ (Set.univ : Set (Fin n → ℝ)) | eval v P_V ≠ 0} :=
+        hV_eq ▸ (φ_map u).property
       exact hm.2
     have hHV : eval (f w) H_V ≠ 0 := by
       rw [eval_homogenizeAtZero le_rfl hf0, hdiv_eq]
       exact mul_ne_zero (pow_ne_zero D_V hf0) hφ_V
-    have hHB_eq : eval (f w) H_B = f w 0 ^ D_deg * eval (φ_map u).1 B_den := by
+    have hHB_eq : eval (f w) H_B = f w 0 ^ D_deg * eval (φ_map u).val B_den := by
       rw [eval_homogenizeAtZero (le_max_left _ _) hf0, hdiv_eq]
     have hHB : eval (f w) H_B ≠ 0 := by
       rw [hHB_eq]
@@ -368,51 +373,51 @@ theorem bochnakKucharz_rationalCurveApprox
     have hdeg_Aj : (A_num j).totalDegree ≤ D_deg :=
       (Finset.le_sup (f := fun l : ρ ↦ (A_num l).totalDegree) (Finset.mem_univ j)).trans
         (le_max_right _ _)
-    have hHA_eq : eval (f w) (H_A j) = f w 0 ^ D_deg * eval (φ_map u).1 (A_num j) := by
+    have hHA_eq : eval (f w) (H_A j) = f w 0 ^ D_deg * eval (φ_map u).val (A_num j) := by
       rw [eval_homogenizeAtZero hdeg_Aj hf0, hdiv_eq]
-    have hψ_j : h w j = eval (φ_map u).1 (A_num j) / eval (φ_map u).1 B_den := by
+    have hψ_j : h w j = eval (φ_map u).val (A_num j) / eval (φ_map u).val B_den := by
       have h1 := hψ_eq (φ_map u) j
       rw [hψφ_pt u] at h1
       exact h1
     rw [hHA_eq, hHB_eq, hψ_j]
-    have hB_u : eval (φ_map u).1 B_den ≠ 0 := hB_ne (φ_map u)
+    have hB_u : eval (φ_map u).val B_den ≠ 0 := hB_ne (φ_map u)
     calc
-      f w 0 ^ D_deg * eval (φ_map u).1 (A_num j)
+      f w 0 ^ D_deg * eval (φ_map u).val (A_num j)
         = f w 0 ^ D_deg *
-            ((eval (φ_map u).1 (A_num j) / eval (φ_map u).1 B_den) *
-              eval (φ_map u).1 B_den) := by
+            ((eval (φ_map u).val (A_num j) / eval (φ_map u).val B_den) *
+              eval (φ_map u).val B_den) := by
           rw [div_mul_cancel₀ _ hB_u]
-      _ = eval (φ_map u).1 (A_num j) / eval (φ_map u).1 B_den *
-            (f w 0 ^ D_deg * eval (φ_map u).1 B_den) := by ring
-  have hh_cont_X : Continuous (fun x : X ↦ h x.1) :=
-    hh_an.continuousOn.comp_continuous continuous_subtype_val fun x ↦ hXW x.2
-  have hf_cont_X : Continuous (fun x : X ↦ f x.1) :=
-    hf_an.continuousOn.comp_continuous continuous_subtype_val fun x ↦ hXW x.2
-  have hf_rel_all : ∀ (x : X) (j : ρ), eval (f x.1) (H_A j) = h x.1 j * eval (f x.1) H_B :=
+      _ = eval (φ_map u).val (A_num j) / eval (φ_map u).val B_den *
+            (f w 0 ^ D_deg * eval (φ_map u).val B_den) := by ring
+  have hh_cont_X : Continuous (fun x : X ↦ h x.val) :=
+    hh_an.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ hXW x.property
+  have hf_cont_X : Continuous (fun x : X ↦ f x.val) :=
+    hf_an.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ hXW x.property
+  have hf_rel_all : ∀ (x : X) (j : ρ), eval (f x.val) (H_A j) = h x.val j * eval (f x.val) H_B :=
     fun x j ↦ by
-      let eqSet : Set X := {y : X | eval (f y.1) (H_A j) = h y.1 j * eval (f y.1) H_B}
+      let eqSet : Set X := {y : X | eval (f y.val) (H_A j) = h y.val j * eval (f y.val) H_B}
       have heq_closed : IsClosed eqSet :=
         isClosed_eq ((continuous_eval (H_A j)).comp hf_cont_X)
           (((continuous_apply j).comp hh_cont_X).mul ((continuous_eval H_B).comp hf_cont_X))
-      have hsub : {y : X | h y.1 ∈ U_Z} ⊆ eqSet := fun y hyU ↦ (hf_on_UZ y.1 hyU).2.2.2 j
+      have hsub : {y : X | h y.val ∈ U_Z} ⊆ eqSet := fun y hyU ↦ (hf_on_UZ y.val hyU).2.2.2 j
       have hcl := heq_closed.closure_subset_iff.mpr hsub
       rw [hUZ_pre_dense.closure_eq] at hcl
       exact hcl (Set.mem_univ x)
   choose r_p U_p α_p ψ_p u_p c_lo C_hi hr_pos hUp_open hp_Up hc_lo hC_hi hα_0
     hψ_an hψ_0 hψ_spec hψ_quad using fun p : S_fin ↦
-      (hXns p.1).exists_linear_uniformizer_curve_chart hX hW_open hXW (hS_dim p.1 p.2)
+      (hXns p.val).exists_linear_uniformizer_curve_chart hX hW_open hXW (hS_dim p.val p.property)
   have hex_isol : ∀ p : S_fin, ∃ r_is : ℝ,
       0 < r_is ∧ r_is ≤ r_p p ∧ ∀ s : ℝ, s ≠ 0 → |s| < r_is → h (ψ_p p s) ∈ U_Z := fun p ↦ by
-    let O_p : Set X := U_p p \ ↑(S_fin.erase p.1)
-    have hOp_open : IsOpen O_p := (hUp_open p).sdiff (S_fin.erase p.1).finite_toSet.isClosed
-    have hp_Op : p.1 ∈ O_p := ⟨hp_Up p, fun hm ↦ Finset.notMem_erase p.1 S_fin hm⟩
+    let O_p : Set X := U_p p \ ↑(S_fin.erase p.val)
+    have hOp_open : IsOpen O_p := (hUp_open p).sdiff (S_fin.erase p.val).finite_toSet.isClosed
+    have hp_Op : p.val ∈ O_p := ⟨hp_Up p, fun hm ↦ Finset.notMem_erase p.val S_fin hm⟩
     let O_pre : Set (Metric.ball (0 : ℝ) (r_p p)) :=
-      {s | (α_p p s).1 ∈ O_p}
+      {s | (α_p p s).val ∈ O_p}
     have hOpre_open : IsOpen O_pre :=
-      hOp_open.preimage (continuous_subtype_val.comp (α_p p).continuous)
+      hOp_open.preimage (continuous_subtypeVal.comp (α_p p).continuous)
     let zero_pt : Metric.ball (0 : ℝ) (r_p p) := ⟨0, Metric.mem_ball_self (hr_pos p)⟩
     have h0_Opre : zero_pt ∈ O_pre := by
-      change (α_p p zero_pt).1 ∈ O_p
+      change (α_p p zero_pt).val ∈ O_p
       rwa [hα_0 p]
     obtain ⟨r₀, hr₀_pos, hr₀_ball⟩ := Metric.isOpen_iff.mp hOpre_open zero_pt h0_Opre
     let r_is : ℝ := min (r_p p) r₀
@@ -425,21 +430,21 @@ theorem bochnakKucharz_rationalCurveApprox
       refine hr₀_ball (Metric.mem_ball.mpr ?_)
       rw [Subtype.dist_eq, Real.dist_eq, sub_zero]
       exact hs_lt.trans_le (min_le_right _ _)
-    have hy_not_er : (α_p p s_pt).1 ∉ S_fin.erase p.1 := hs_Opre.2
-    have hy_ne_p : (α_p p s_pt).1 ≠ p.1 := by
+    have hy_not_er : (α_p p s_pt).val ∉ S_fin.erase p.val := hs_Opre.2
+    have hy_ne_p : (α_p p s_pt).val ≠ p.val := by
       intro heq
       have hα_eq : α_p p s_pt = α_p p ⟨0, Metric.mem_ball_self (hr_pos p)⟩ :=
         Subtype.ext (heq.trans (hα_0 p).symm)
       exact hs_ne (congrArg Subtype.val ((α_p p).injective hα_eq))
-    have hy_not_S : (α_p p s_pt).1 ∉ S_fin := fun hm ↦
+    have hy_not_S : (α_p p s_pt).val ∉ S_fin := fun hm ↦
       hy_not_er (Finset.mem_erase.mpr ⟨hy_ne_p, hm⟩)
-    have hy_UZ : h (α_p p s_pt).1.1 ∈ U_Z := by
+    have hy_UZ : h (α_p p s_pt).val.val ∈ U_Z := by
       by_contra hnot
       exact hy_not_S ((hmem_S_iff _).mpr hnot)
     rwa [(hψ_spec p s_pt).1]
   choose r_isol hr_isol_pos hr_isol_le hr_isol_UZ using hex_isol
   have hfψ_an : ∀ p : S_fin, AnalyticAt ℝ (fun s ↦ f (ψ_p p s)) 0 := fun p ↦ by
-    have h0W : ψ_p p 0 ∈ W := (hψ_0 p).symm ▸ hXW p.1.2
+    have h0W : ψ_p p 0 ∈ W := (hψ_0 p).symm ▸ hXW p.val.property
     exact (hf_an (ψ_p p 0) h0W).comp (hψ_an p 0 (Metric.mem_ball_self (hr_pos p)))
   choose m_D _ r_D c_D hr_D_pos hr_D_le hc_D_pos hm_D_spec using fun p : S_fin ↦
     exists_pow_mul_unit_of_punctured_ne_zero
@@ -470,25 +475,25 @@ theorem bochnakKucharz_rationalCurveApprox
     omega
   let q_poly : (σ → ℝ) → MvPolynomial σ ℝ := fun z ↦
     ∑ i : σ, (MvPolynomial.X i - C (z i)) ^ 2
-  let Q_S : MvPolynomial σ ℝ := ∏ q ∈ S_fin, q_poly q.1 ^ M
+  let Q_S : MvPolynomial σ ℝ := ∏ q ∈ S_fin, q_poly q.val ^ M
   have hQS_nn : ∀ z : σ → ℝ, 0 ≤ eval z Q_S := fun z ↦ by
     simp only [Q_S, q_poly, map_prod, map_pow, map_sum, map_sub, eval_X, eval_C]
     exact Finset.prod_nonneg fun _ _ ↦ pow_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) M
   obtain ⟨Bf₀, hBf₀⟩ := hXcomp.exists_bound_of_continuousOn (hf_an.continuousOn.mono hXW)
   let B_f : ℝ := max 1 Bf₀
   have hBf_pos : 0 < B_f := lt_of_lt_of_le zero_lt_one (le_max_left 1 Bf₀)
-  have hBf_bound : ∀ (x : X) (k : Fin (n + 1)), |f x.1 k| ≤ B_f := fun x k ↦
-    (norm_le_pi_norm (f x.1) k).trans ((hBf₀ x.1 x.2).trans (le_max_right 1 Bf₀))
+  have hBf_bound : ∀ (x : X) (k : Fin (n + 1)), |f x.val k| ≤ B_f := fun x k ↦
+    (norm_le_pi_norm (f x.val) k).trans ((hBf₀ x.val x.property).trans (le_max_right 1 Bf₀))
   obtain ⟨Bh₀, hBh₀⟩ := hXcomp.exists_bound_of_continuousOn (hh_an.continuousOn.mono hXW)
   let B_h : ℝ := max 1 Bh₀
   have hBh_pos : 0 < B_h := lt_of_lt_of_le zero_lt_one (le_max_left 1 Bh₀)
-  have hBh_bound : ∀ (x : X) (j : ρ), |h x.1 j| ≤ B_h := fun x j ↦
-    (norm_le_pi_norm (h x.1) j).trans ((hBh₀ x.1 x.2).trans (le_max_right 1 Bh₀))
+  have hBh_bound : ∀ (x : X) (j : ρ), |h x.val j| ≤ B_h := fun x j ↦
+    (norm_le_pi_norm (h x.val) j).trans ((hBh₀ x.val x.property).trans (le_max_right 1 Bh₀))
   obtain ⟨BQS₀, hBQS₀⟩ := hXcomp.exists_bound_of_continuousOn (continuous_eval Q_S).continuousOn
   let B_QS : ℝ := max 1 BQS₀
   have hBQS_pos : 0 < B_QS := lt_of_lt_of_le zero_lt_one (le_max_left 1 BQS₀)
-  have hBQS_bound : ∀ x : X, eval x.1 Q_S ≤ B_QS := fun x ↦
-    (le_abs_self _).trans ((hBQS₀ x.1 x.2).trans (le_max_right 1 BQS₀))
+  have hBQS_bound : ∀ x : X, eval x.val Q_S ≤ B_QS := fun x ↦
+    (le_abs_self _).trans ((hBQS₀ x.val x.property).trans (le_max_right 1 BQS₀))
   let B_box : ℝ := B_f + B_QS
   have hBbox_nn : 0 ≤ B_box := add_nonneg hBf_pos.le hBQS_pos.le
   obtain ⟨L_V, hLV_nn, hLV_lip⟩ := exists_mvPolynomial_lipschitz_sum H_V hBbox_nn
@@ -565,7 +570,7 @@ theorem bochnakKucharz_rationalCurveApprox
     (hr_loc_rD p).trans ((hr_D_le p).trans (hr_isol_le p))
   have hex_CQS : ∀ p : S_fin, ∃ C_Q : ℝ, 0 < C_Q ∧
       ∀ s : ℝ, |s| < r_loc p → eval (ψ_p p s) Q_S ≤ C_Q * |s| ^ (2 * M) := fun p ↦ by
-    let Q_rest : MvPolynomial σ ℝ := ∏ l ∈ S_fin.erase p.1, q_poly l.1 ^ M
+    let Q_rest : MvPolynomial σ ℝ := ∏ l ∈ S_fin.erase p.val, q_poly l.val ^ M
     obtain ⟨Kr₀, hKr₀⟩ := hXcomp.exists_bound_of_continuousOn (continuous_eval Q_rest).continuousOn
     let K_rest : ℝ := max 1 Kr₀
     have hKr_pos : 0 < K_rest := lt_of_lt_of_le zero_lt_one (le_max_left 1 Kr₀)
@@ -573,13 +578,13 @@ theorem bochnakKucharz_rationalCurveApprox
     have hs_rp : s ∈ Metric.ball (0 : ℝ) (r_p p) := by
       rw [Metric.mem_ball, Real.dist_eq, sub_zero]
       exact hs.trans_le (hr_loc_rp p)
-    have hψ_X : ψ_p p s ∈ X := (hψ_spec p ⟨s, hs_rp⟩).1 ▸ ((α_p p ⟨s, hs_rp⟩).1.2)
+    have hψ_X : ψ_p p s ∈ X := (hψ_spec p ⟨s, hs_rp⟩).1 ▸ ((α_p p ⟨s, hs_rp⟩).val.property)
     have hKr_le : eval (ψ_p p s) Q_rest ≤ K_rest :=
       (le_abs_self _).trans ((hKr₀ (ψ_p p s) hψ_X).trans (le_max_right 1 Kr₀))
-    have hqp_le : eval (ψ_p p s) (q_poly p.1.1 ^ M) ≤ (C_hi p) ^ M * |s| ^ (2 * M) := by
-      have hq1 : eval (ψ_p p s) (q_poly p.1.1) ≤ C_hi p * s ^ 2 := by
+    have hqp_le : eval (ψ_p p s) (q_poly p.val.val ^ M) ≤ (C_hi p) ^ M * |s| ^ (2 * M) := by
+      have hq1 : eval (ψ_p p s) (q_poly p.val.val) ≤ C_hi p * s ^ 2 := by
         simpa [q_poly] using (hψ_quad p s hs_rp).2
-      have hq_nn : 0 ≤ eval (ψ_p p s) (q_poly p.1.1) := by
+      have hq_nn : 0 ≤ eval (ψ_p p s) (q_poly p.val.val) := by
         simp only [q_poly, map_sum, map_pow, map_sub, eval_X, eval_C]
         exact Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
       rw [map_pow]
@@ -587,30 +592,30 @@ theorem bochnakKucharz_rationalCurveApprox
       have hpow_eq : (s ^ 2) ^ M = |s| ^ (2 * M) := by rw [← sq_abs, ← pow_mul]
       simpa [mul_pow, hpow_eq] using hp1
     have hsplit : eval (ψ_p p s) Q_S =
-        eval (ψ_p p s) (q_poly p.1.1 ^ M) * eval (ψ_p p s) Q_rest := by
+        eval (ψ_p p s) (q_poly p.val.val ^ M) * eval (ψ_p p s) Q_rest := by
       simp only [Q_S, Q_rest, map_prod]
-      exact (Finset.mul_prod_erase S_fin _ p.2).symm
+      exact (Finset.mul_prod_erase S_fin _ p.property).symm
     have hQr_nn : 0 ≤ eval (ψ_p p s) Q_rest := by
       simp only [Q_rest, q_poly, map_prod, map_pow, map_sum, map_sub, eval_X, eval_C]
       exact Finset.prod_nonneg fun _ _ ↦ pow_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) M
     rw [hsplit]
     calc
-      eval (ψ_p p s) (q_poly p.1.1 ^ M) * eval (ψ_p p s) Q_rest
+      eval (ψ_p p s) (q_poly p.val.val ^ M) * eval (ψ_p p s) Q_rest
         ≤ ((C_hi p) ^ M * |s| ^ (2 * M)) * K_rest :=
           mul_le_mul hqp_le hKr_le hQr_nn
             (mul_nonneg (pow_nonneg (hC_hi p).le M) (pow_nonneg (abs_nonneg s) _))
       _ = ((C_hi p) ^ M * K_rest) * |s| ^ (2 * M) := by ring
   choose C_QS hC_QS_pos hC_QS_le using hex_CQS
   let U_loc : S_fin → Set X := fun p ↦
-    {y : X | y ∈ U_p p ∧ |eval y.1 (u_p p)| < r_loc p}
+    {y : X | y ∈ U_p p ∧ |eval y.val (u_p p)| < r_loc p}
   have hU_loc_open : ∀ p : S_fin, IsOpen (U_loc p) := fun p ↦
     (hUp_open p).inter
-      (isOpen_lt (continuous_abs.comp ((continuous_eval (u_p p)).comp continuous_subtype_val))
+      (isOpen_lt (continuous_abs.comp ((continuous_eval (u_p p)).comp continuous_subtypeVal))
         continuous_const)
-  have hp_U_loc : ∀ p : S_fin, p.1 ∈ U_loc p := fun p ↦ by
+  have hp_U_loc : ∀ p : S_fin, p.val ∈ U_loc p := fun p ↦ by
     refine ⟨hp_Up p, ?_⟩
     have h0_mem : (0 : ℝ) ∈ Metric.ball (0 : ℝ) (r_p p) := Metric.mem_ball_self (hr_pos p)
-    have hu0 : eval p.1.1 (u_p p) = 0 := by
+    have hu0 : eval p.val.val (u_p p) = 0 := by
       have h1 := (hψ_spec p ⟨0, h0_mem⟩).2.2
       rwa [hψ_0 p] at h1
     rw [hu0, abs_zero]
@@ -619,18 +624,18 @@ theorem bochnakKucharz_rationalCurveApprox
   have hK_far_comp : IsCompact K_far :=
     isCompact_univ.of_isClosed_subset
       (isClosed_univ.sdiff (isOpen_iUnion hU_loc_open)) (Set.subset_univ _)
-  have hK_far_UZ : ∀ y ∈ K_far, h y.1 ∈ U_Z := fun y hy ↦ by
+  have hK_far_UZ : ∀ y ∈ K_far, h y.val ∈ U_Z := fun y hy ↦ by
     by_contra hnot
     have hyS : y ∈ S_fin := (hmem_S_iff y).mpr hnot
     exact hy.2 (Set.mem_iUnion.mpr ⟨⟨y, hyS⟩, hp_U_loc ⟨y, hyS⟩⟩)
   let min3_far : X → ℝ := fun y ↦
-    min |f y.1 0| (min |eval (f y.1) H_V| |eval (f y.1) H_B|)
+    min |f y.val 0| (min |eval (f y.val) H_V| |eval (f y.val) H_B|)
   have hmin3_cont : Continuous min3_far :=
     (((continuous_apply 0).comp hf_cont_X).abs).min
       ((((continuous_eval H_V).comp hf_cont_X).abs).min
         (((continuous_eval H_B).comp hf_cont_X).abs))
   have hmin3_pos : ∀ y ∈ K_far, 0 < min3_far y := fun y hy ↦ by
-    obtain ⟨h1, h2, h3, _⟩ := hf_on_UZ y.1 (hK_far_UZ y hy)
+    obtain ⟨h1, h2, h3, _⟩ := hf_on_UZ y.val (hK_far_UZ y hy)
     exact lt_min (abs_pos.mpr h1) (lt_min (abs_pos.mpr h2) (abs_pos.mpr h3))
   have hex_cfar : ∃ c_far : ℝ, 0 < c_far ∧ ∀ y ∈ K_far, c_far ≤ min3_far y := by
     rcases K_far.eq_empty_or_nonempty with hemp | hkne
@@ -670,31 +675,31 @@ theorem bochnakKucharz_rationalCurveApprox
   choose P hP using fun k : Fin (n + 1) ↦
     IsNonsingular.exists_weighted_jet_polynomial hX hXcomp hW_open hXW S_fin
       (fun p _ ↦ hXns p) hS_dim (hf_coord_an k) hM_one hδ_pos
-  have hP_err : ∀ (x : X) (k : Fin (n + 1)), |eval x.1 (P k) - f x.1 k| ≤ eval x.1 Q_S * δ :=
+  have hP_err : ∀ (x : X) (k : Fin (n + 1)), |eval x.val (P k) - f x.val k| ≤ eval x.val Q_S * δ :=
     fun x k ↦ hP k x
-  have hP_box : ∀ (x : X) (k : Fin (n + 1)), |eval x.1 (P k)| ≤ B_box := fun x k ↦ by
-    have herr : |eval x.1 (P k) - f x.1 k| ≤ B_QS := by
+  have hP_box : ∀ (x : X) (k : Fin (n + 1)), |eval x.val (P k)| ≤ B_box := fun x k ↦ by
+    have herr : |eval x.val (P k) - f x.val k| ≤ B_QS := by
       calc
-        |eval x.1 (P k) - f x.1 k| ≤ eval x.1 Q_S * δ := hP_err x k
+        |eval x.val (P k) - f x.val k| ≤ eval x.val Q_S * δ := hP_err x k
         _ ≤ B_QS * 1 := mul_le_mul (hBQS_bound x) hδ_le1 hδ_pos.le hBQS_pos.le
         _ = B_QS := mul_one B_QS
-    have htri : |eval x.1 (P k)| ≤ |eval x.1 (P k) - f x.1 k| + |f x.1 k| := by
+    have htri : |eval x.val (P k)| ≤ |eval x.val (P k) - f x.val k| + |f x.val k| := by
       calc
-        |eval x.1 (P k)| = |(eval x.1 (P k) - f x.1 k) + f x.1 k| := by ring_nf
-        _ ≤ |eval x.1 (P k) - f x.1 k| + |f x.1 k| := abs_add_le _ _
+        |eval x.val (P k)| = |(eval x.val (P k) - f x.val k) + f x.val k| := by ring_nf
+        _ ≤ |eval x.val (P k) - f x.val k| + |f x.val k| := abs_add_le _ _
     have hfk := hBf_bound x k
     dsimp only [B_box]
     linarith
   let Φ_poly : ρ → MvPolynomial σ ℝ := fun j ↦ MvPolynomial.aeval P (H_A j)
   let Ψ_poly : MvPolynomial σ ℝ := MvPolynomial.aeval P H_B
   have hP_lip : ∀ x : X,
-      |eval x.1 (P 0) - f x.1 0| ≤ L_lip * (eval x.1 Q_S * δ) ∧
-      |eval (fun k ↦ eval x.1 (P k)) H_V - eval (f x.1) H_V| ≤ L_lip * (eval x.1 Q_S * δ) ∧
-      |eval x.1 Ψ_poly - eval (f x.1) H_B| ≤ L_lip * (eval x.1 Q_S * δ) ∧
-      ∀ j : ρ, |eval x.1 (Φ_poly j) - eval (f x.1) (H_A j)| ≤ L_lip * (eval x.1 Q_S * δ) :=
+      |eval x.val (P 0) - f x.val 0| ≤ L_lip * (eval x.val Q_S * δ) ∧
+      |eval (fun k ↦ eval x.val (P k)) H_V - eval (f x.val) H_V| ≤ L_lip * (eval x.val Q_S * δ) ∧
+      |eval x.val Ψ_poly - eval (f x.val) H_B| ≤ L_lip * (eval x.val Q_S * δ) ∧
+      ∀ j : ρ, |eval x.val (Φ_poly j) - eval (f x.val) (H_A j)| ≤ L_lip * (eval x.val Q_S * δ) :=
     fun x ↦ by
-      have hlip := hlip_all (fun k ↦ eval x.1 (P k)) (f x.1) (eval x.1 Q_S * δ)
-        (mul_nonneg (hQS_nn x.1) hδ_pos.le) (hP_box x)
+      have hlip := hlip_all (fun k ↦ eval x.val (P k)) (f x.val) (eval x.val Q_S * δ)
+        (mul_nonneg (hQS_nn x.val) hδ_pos.le) (hP_box x)
         (fun k ↦ (hBf_bound x k).trans (le_add_of_nonneg_right hBQS_pos.le)) (hP_err x)
       refine ⟨hlip.1, hlip.2.1, ?_, fun j ↦ ?_⟩
       · rw [eval_aeval_poly_vec]
@@ -702,41 +707,41 @@ theorem bochnakKucharz_rationalCurveApprox
       · rw [eval_aeval_poly_vec]
         exact hlip.2.2.2 j
   have hlocal_est : ∀ (p : S_fin) (y : X), y ∈ U_loc p → y ∉ S_fin →
-      eval y.1 (P 0) ≠ 0 ∧
-      (fun i : Fin n ↦ eval y.1 (P i.succ) / eval y.1 (P 0)) ∈ V ∧
-      eval y.1 Ψ_poly ≠ 0 ∧
-      ∀ j : ρ, |eval y.1 (Φ_poly j) / eval y.1 Ψ_poly - h y.1 j| ≤
-        (ε / 4) * |eval y.1 (u_p p)| := fun p y hyU hyS ↦ by
-    let s : ℝ := eval y.1 (u_p p)
+      eval y.val (P 0) ≠ 0 ∧
+      (fun i : Fin n ↦ eval y.val (P i.succ) / eval y.val (P 0)) ∈ V ∧
+      eval y.val Ψ_poly ≠ 0 ∧
+      ∀ j : ρ, |eval y.val (Φ_poly j) / eval y.val Ψ_poly - h y.val j| ≤
+        (ε / 4) * |eval y.val (u_p p)| := fun p y hyU hyS ↦ by
+    let s : ℝ := eval y.val (u_p p)
     have hs_loc : |s| < r_loc p := hyU.2
     have hs_rp : s ∈ Metric.ball (0 : ℝ) (r_p p) := by
       rw [Metric.mem_ball, Real.dist_eq, sub_zero]
       exact hs_loc.trans_le (hr_loc_rp p)
-    have hy_eq : (α_p p ⟨s, hs_rp⟩).1 = y := by
+    have hy_eq : (α_p p ⟨s, hs_rp⟩).val = y := by
       let t := (α_p p).symm ⟨y, hyU.1⟩
-      have ht_app : (α_p p t).1 = y := congrArg Subtype.val ((α_p p).apply_symm_apply _)
-      have ht_val : t.1 = s := by rw [← (hψ_spec p t).2.2, (hψ_spec p t).1, ht_app]
+      have ht_app : (α_p p t).val = y := congrArg Subtype.val ((α_p p).apply_symm_apply _)
+      have ht_val : t.val = s := by rw [← (hψ_spec p t).2.2, (hψ_spec p t).1, ht_app]
       have ht_eq : t = ⟨s, hs_rp⟩ := Subtype.ext ht_val
       rw [← ht_eq, ht_app]
-    have hψ_y : ψ_p p s = y.1 := by rw [(hψ_spec p ⟨s, hs_rp⟩).1, hy_eq]
+    have hψ_y : ψ_p p s = y.val := by rw [(hψ_spec p ⟨s, hs_rp⟩).1, hy_eq]
     have hs_ne : s ≠ 0 := by
       intro hs0
-      have hy_p : y = p.1 := by
+      have hy_p : y = p.val := by
         rw [← hy_eq]
         have h0_eq : (⟨s, hs_rp⟩ : Metric.ball (0 : ℝ) (r_p p)) =
             ⟨0, Metric.mem_ball_self (hr_pos p)⟩ := Subtype.ext hs0
         rw [h0_eq, hα_0 p]
-      exact hyS (hy_p ▸ p.2)
+      exact hyS (hy_p ▸ p.property)
     have hs_pos : 0 < |s| := abs_pos.mpr hs_ne
     have hs_le1 : |s| ≤ 1 := hs_loc.le.trans (hr_loc_le1 p)
     obtain ⟨hmD_le, hmV_le, hμB_lt⟩ := hm_orders p
     let Δ_s : ℝ := L_lip * C_QS p * δ * |s| ^ (2 * M)
-    have hQS_s : eval y.1 Q_S ≤ C_QS p * |s| ^ (2 * M) := by
+    have hQS_s : eval y.val Q_S ≤ C_QS p * |s| ^ (2 * M) := by
       rw [← hψ_y]
       exact hC_QS_le p s hs_loc
-    have herr_Δ : L_lip * (eval y.1 Q_S * δ) ≤ Δ_s := by
+    have herr_Δ : L_lip * (eval y.val Q_S * δ) ≤ Δ_s := by
       calc
-        L_lip * (eval y.1 Q_S * δ) = (L_lip * δ) * eval y.1 Q_S := by ring
+        L_lip * (eval y.val Q_S * δ) = (L_lip * δ) * eval y.val Q_S := by ring
         _ ≤ (L_lip * δ) * (C_QS p * |s| ^ (2 * M)) :=
           mul_le_mul_of_nonneg_left hQS_s (mul_nonneg hLlip_pos.le hδ_pos.le)
         _ = Δ_s := by ring
@@ -745,10 +750,10 @@ theorem bochnakKucharz_rationalCurveApprox
         (hδ_le_loc p).trans (min_le_left _ _)
       have hpos : 0 < L_lip * C_QS p := mul_pos hLlip_pos (hC_QS_pos p)
       exact (le_div_iff₀' hpos).mp h1
-    have hP0_ne : eval y.1 (P 0) ≠ 0 := by
+    have hP0_ne : eval y.val (P 0) ≠ 0 := by
       obtain ⟨hfD_eq, huD_lo⟩ := hm_D_spec p s (hs_loc.trans_le (hr_loc_rD p))
       dsimp only [Function.comp_apply, ContinuousLinearMap.proj_apply] at hfD_eq
-      have hf0_lo : c_D p * |s| ^ m_D p ≤ |f y.1 0| := by
+      have hf0_lo : c_D p * |s| ^ m_D p ≤ |f y.val 0| := by
         rw [← hψ_y, hfD_eq, abs_mul, abs_pow, mul_comm]
         exact mul_le_mul_of_nonneg_left huD_lo (pow_nonneg (abs_nonneg s) _)
       have hpow_le : |s| ^ (2 * M) ≤ |s| ^ m_D p :=
@@ -764,10 +769,10 @@ theorem bochnakKucharz_rationalCurveApprox
           _ = (c_D p * |s| ^ m_D p) / 2 := by ring
       exact (abs_ne_zero_of_approx (mul_pos (hc_D_pos p) (pow_pos hs_pos _))
         hf0_lo ((hP_lip y).1.trans herr_Δ) hΔ_le).2
-    have hHV_P_ne : eval (fun k ↦ eval y.1 (P k)) H_V ≠ 0 := by
+    have hHV_P_ne : eval (fun k ↦ eval y.val (P k)) H_V ≠ 0 := by
       obtain ⟨hfV_eq, huV_lo⟩ := hm_V_spec p s (hs_loc.trans_le (hr_loc_rV p))
       dsimp only [Function.comp_apply] at hfV_eq
-      have hfV_lo : c_V p * |s| ^ m_V p ≤ |eval (f y.1) H_V| := by
+      have hfV_lo : c_V p * |s| ^ m_V p ≤ |eval (f y.val) H_V| := by
         rw [← hψ_y, hfV_eq, abs_mul, abs_pow, mul_comm]
         exact mul_le_mul_of_nonneg_left huV_lo (pow_nonneg (abs_nonneg s) _)
       have hpow_le : |s| ^ (2 * M) ≤ |s| ^ m_V p :=
@@ -782,13 +787,13 @@ theorem bochnakKucharz_rationalCurveApprox
           _ = (c_V p * |s| ^ m_V p) / 2 := by ring
       exact (abs_ne_zero_of_approx (mul_pos (hc_V_pos p) (pow_pos hs_pos _))
         hfV_lo ((hP_lip y).2.1.trans herr_Δ) hΔ_le).2
-    have hw_in_V : (fun i : Fin n ↦ eval y.1 (P i.succ) / eval y.1 (P 0)) ∈ V := by
+    have hw_in_V : (fun i : Fin n ↦ eval y.val (P i.succ) / eval y.val (P 0)) ∈ V := by
       rw [hV_eq]
       refine ⟨Set.mem_univ _, fun h0 ↦ hHV_P_ne ?_⟩
       rw [eval_homogenizeAtZero le_rfl hP0_ne, h0, mul_zero]
     obtain ⟨hfB_eq, huB_lo⟩ := hμ_B_spec p s (hs_loc.trans_le (hr_loc_rB p))
     dsimp only [Function.comp_apply] at hfB_eq
-    have hfB_lo : c_B p * |s| ^ μ_B p ≤ |eval (f y.1) H_B| := by
+    have hfB_lo : c_B p * |s| ^ μ_B p ≤ |eval (f y.val) H_B| := by
       rw [← hψ_y, hfB_eq, abs_mul, abs_pow, mul_comm]
       exact mul_le_mul_of_nonneg_left huB_lo (pow_nonneg (abs_nonneg s) _)
     have hpow_B1 : |s| ^ (2 * M) ≤ |s| ^ (μ_B p + 1) :=
@@ -803,7 +808,7 @@ theorem bochnakKucharz_rationalCurveApprox
           mul_le_mul (hδ_cmin.trans hcmin_B) hpow_B (pow_nonneg (abs_nonneg s) _)
             (half_pos (hc_B_pos p)).le
         _ = (c_B p * |s| ^ μ_B p) / 2 := by ring
-    have hΨ_ne : eval y.1 Ψ_poly ≠ 0 :=
+    have hΨ_ne : eval y.val Ψ_poly ≠ 0 :=
       (abs_ne_zero_of_approx (mul_pos (hc_B_pos p) (pow_pos hs_pos _))
         hfB_lo ((hP_lip y).2.2.1.trans herr_Δ) hΔ_le_B).2
     refine ⟨hP0_ne, hw_in_V, hΨ_ne, fun j ↦ ?_⟩
@@ -819,7 +824,7 @@ theorem bochnakKucharz_rationalCurveApprox
     have hpow_ne : |s| ^ μ_B p ≠ 0 := pow_ne_zero _ hs_pos.ne'
     have hcB_half_pos : 0 < c_B p / 2 := half_pos (hc_B_pos p)
     calc
-      |eval y.1 (Φ_poly j) / eval y.1 Ψ_poly - h y.1 j|
+      |eval y.val (Φ_poly j) / eval y.val Ψ_poly - h y.val j|
         ≤ ((1 + B_h) * Δ_s) / ((c_B p * |s| ^ μ_B p) / 2) := hquot
       _ ≤ ((1 + B_h) * (L_lip * C_QS p * δ * |s| ^ (μ_B p + 1))) /
             ((c_B p / 2) * |s| ^ μ_B p) := by
@@ -837,34 +842,34 @@ theorem bochnakKucharz_rationalCurveApprox
           refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg s)
           exact (div_le_iff₀ hcB_half_pos).mpr hδ_eps_B
   have hfar_est : ∀ y ∈ K_far,
-      eval y.1 (P 0) ≠ 0 ∧
-      (fun i : Fin n ↦ eval y.1 (P i.succ) / eval y.1 (P 0)) ∈ V ∧
-      eval y.1 Ψ_poly ≠ 0 ∧
-      ∀ j : ρ, |eval y.1 (Φ_poly j) / eval y.1 Ψ_poly - h y.1 j| ≤ ε / 4 := fun y hyK ↦ by
+      eval y.val (P 0) ≠ 0 ∧
+      (fun i : Fin n ↦ eval y.val (P i.succ) / eval y.val (P 0)) ∈ V ∧
+      eval y.val Ψ_poly ≠ 0 ∧
+      ∀ j : ρ, |eval y.val (Φ_poly j) / eval y.val Ψ_poly - h y.val j| ≤ ε / 4 := fun y hyK ↦ by
     let Δ_f : ℝ := L_lip * B_QS * δ
-    have herr_Δ : L_lip * (eval y.1 Q_S * δ) ≤ Δ_f := by
+    have herr_Δ : L_lip * (eval y.val Q_S * δ) ≤ Δ_f := by
       calc
-        L_lip * (eval y.1 Q_S * δ) = (L_lip * δ) * eval y.1 Q_S := by ring
+        L_lip * (eval y.val Q_S * δ) = (L_lip * δ) * eval y.val Q_S := by ring
         _ ≤ (L_lip * δ) * B_QS :=
           mul_le_mul_of_nonneg_left (hBQS_bound y) (mul_nonneg hLlip_pos.le hδ_pos.le)
         _ = Δ_f := by ring
     have hΔ_cfar : Δ_f ≤ c_far / 2 :=
       (le_div_iff₀' (mul_pos hLlip_pos hBQS_pos)).mp hδ_le_far1
     have hm3 := hc_far_le y hyK
-    have hf0_lo : c_far ≤ |f y.1 0| := hm3.trans (min_le_left _ _)
-    have hfV_lo : c_far ≤ |eval (f y.1) H_V| :=
+    have hf0_lo : c_far ≤ |f y.val 0| := hm3.trans (min_le_left _ _)
+    have hfV_lo : c_far ≤ |eval (f y.val) H_V| :=
       hm3.trans ((min_le_right _ _).trans (min_le_left _ _))
-    have hfB_lo : c_far ≤ |eval (f y.1) H_B| :=
+    have hfB_lo : c_far ≤ |eval (f y.val) H_B| :=
       hm3.trans ((min_le_right _ _).trans (min_le_right _ _))
-    have hP0_ne : eval y.1 (P 0) ≠ 0 :=
+    have hP0_ne : eval y.val (P 0) ≠ 0 :=
       (abs_ne_zero_of_approx hc_far_pos hf0_lo ((hP_lip y).1.trans herr_Δ) hΔ_cfar).2
-    have hHV_ne : eval (fun k ↦ eval y.1 (P k)) H_V ≠ 0 :=
+    have hHV_ne : eval (fun k ↦ eval y.val (P k)) H_V ≠ 0 :=
       (abs_ne_zero_of_approx hc_far_pos hfV_lo ((hP_lip y).2.1.trans herr_Δ) hΔ_cfar).2
-    have hw_V : (fun i : Fin n ↦ eval y.1 (P i.succ) / eval y.1 (P 0)) ∈ V := by
+    have hw_V : (fun i : Fin n ↦ eval y.val (P i.succ) / eval y.val (P 0)) ∈ V := by
       rw [hV_eq]
       refine ⟨Set.mem_univ _, fun h0 ↦ hHV_ne ?_⟩
       rw [eval_homogenizeAtZero le_rfl hP0_ne, h0, mul_zero]
-    have hΨ_ne : eval y.1 Ψ_poly ≠ 0 :=
+    have hΨ_ne : eval y.val Ψ_poly ≠ 0 :=
       (abs_ne_zero_of_approx hc_far_pos hfB_lo ((hP_lip y).2.2.1.trans herr_Δ) hΔ_cfar).2
     refine ⟨hP0_ne, hw_V, hΨ_ne, fun j ↦ ?_⟩
     have hquot := abs_div_sub_of_approx hc_far_pos hBh_pos.le (hBh_bound y j) (hf_rel_all y j)
@@ -876,32 +881,32 @@ theorem bochnakKucharz_rationalCurveApprox
       linarith [show (1 + B_h) * Δ_f = ((1 + B_h) * L_lip * B_QS) * δ by ring]
     exact hquot.trans ((div_le_iff₀ (half_pos hc_far_pos)).mpr hδ_eps_f)
   have hoff_est : ∀ y : X, y ∉ S_fin →
-      eval y.1 (P 0) ≠ 0 ∧
-      (fun i : Fin n ↦ eval y.1 (P i.succ) / eval y.1 (P 0)) ∈ V ∧
-      eval y.1 Ψ_poly ≠ 0 ∧
-      ∀ j : ρ, |eval y.1 (Φ_poly j) / eval y.1 Ψ_poly - h y.1 j| < ε / 2 := fun y hyS ↦ by
+      eval y.val (P 0) ≠ 0 ∧
+      (fun i : Fin n ↦ eval y.val (P i.succ) / eval y.val (P 0)) ∈ V ∧
+      eval y.val Ψ_poly ≠ 0 ∧
+      ∀ j : ρ, |eval y.val (Φ_poly j) / eval y.val Ψ_poly - h y.val j| < ε / 2 := fun y hyS ↦ by
     by_cases hyU_union : y ∈ ⋃ p : S_fin, U_loc p
     · obtain ⟨p, hyp⟩ := Set.mem_iUnion.mp hyU_union
       obtain ⟨h1, h2, h3, h4⟩ := hlocal_est p y hyp hyS
       refine ⟨h1, h2, h3, fun j ↦ ?_⟩
-      have hs_le1 : |eval y.1 (u_p p)| ≤ 1 := hyp.2.le.trans (hr_loc_le1 p)
+      have hs_le1 : |eval y.val (u_p p)| ≤ 1 := hyp.2.le.trans (hr_loc_le1 p)
       calc
-        |eval y.1 (Φ_poly j) / eval y.1 Ψ_poly - h y.1 j|
-          ≤ (ε / 4) * |eval y.1 (u_p p)| := h4 j
+        |eval y.val (Φ_poly j) / eval y.val Ψ_poly - h y.val j|
+          ≤ (ε / 4) * |eval y.val (u_p p)| := h4 j
         _ ≤ (ε / 4) * 1 := mul_le_mul_of_nonneg_left hs_le1 (by positivity)
         _ < ε / 2 := by linarith
     · obtain ⟨h1, h2, h3, h4⟩ := hfar_est y ⟨Set.mem_univ y, hyU_union⟩
       exact ⟨h1, h2, h3, fun j ↦ (h4 j).trans_lt (by linarith)⟩
   let g'_val : X → (ρ → ℝ) := fun x ↦
-    if x ∈ S_fin then h x.1 else fun j ↦ eval x.1 (Φ_poly j) / eval x.1 Ψ_poly
+    if x ∈ S_fin then h x.val else fun j ↦ eval x.val (Φ_poly j) / eval x.val Ψ_poly
   have hg'_mem_Z : ∀ x : X, g'_val x ∈ Z := fun x ↦ by
     by_cases hxS : x ∈ S_fin
     · simp only [g'_val, hxS, ↓reduceIte]
       exact hhX_Z x
     · simp only [g'_val, hxS, ↓reduceIte]
       obtain ⟨hP0_ne, hw_V, _, _⟩ := hoff_est x hxS
-      let w_pt : V := ⟨fun i : Fin n ↦ eval x.1 (P i.succ) / eval x.1 (P 0), hw_V⟩
-      have heq_ψ : (fun j : ρ ↦ eval x.1 (Φ_poly j) / eval x.1 Ψ_poly) = (ψ_map w_pt).1 := by
+      let w_pt : V := ⟨fun i : Fin n ↦ eval x.val (P i.succ) / eval x.val (P 0), hw_V⟩
+      have heq_ψ : (fun j : ρ ↦ eval x.val (Φ_poly j) / eval x.val Ψ_poly) = (ψ_map w_pt).val := by
         ext j
         have hdeg_Aj : (A_num j).totalDegree ≤ D_deg :=
           (Finset.le_sup (f := fun l : ρ ↦ (A_num l).totalDegree) (Finset.mem_univ j)).trans
@@ -911,7 +916,7 @@ theorem bochnakKucharz_rationalCurveApprox
           eval_homogenizeAtZero hdeg_Aj hP0_ne, eval_homogenizeAtZero (le_max_left _ _) hP0_ne,
           mul_div_mul_left _ _ (pow_ne_zero D_deg hP0_ne), (hψ_eq w_pt j).symm]
       rw [heq_ψ]
-      exact hUZ_open.subset (ψ_map w_pt).2
+      exact hUZ_open.subset (ψ_map w_pt).property
   let g' : X → Z := fun x ↦ ⟨g'_val x, hg'_mem_Z x⟩
   have hg'_coord_cont : ∀ j : ρ, Continuous (fun x : X ↦ g'_val x j) := fun j ↦ by
     rw [continuous_iff_continuousAt]
@@ -920,15 +925,15 @@ theorem bochnakKucharz_rationalCurveApprox
     · let p : S_fin := ⟨x₀, hx₀⟩
       rw [Metric.continuousAt_iff]
       intro η hη
-      let maj : X → ℝ := fun y ↦ (ε / 4) * |eval y.1 (u_p p)| + |h y.1 j - h x₀.1 j|
+      let maj : X → ℝ := fun y ↦ (ε / 4) * |eval y.val (u_p p)| + |h y.val j - h x₀.val j|
       have hmaj_cont : ContinuousAt maj x₀ :=
         (continuousAt_const.mul (continuous_abs.continuousAt.comp
-          ((continuous_eval (u_p p)).continuousAt.comp continuous_subtype_val.continuousAt))).add
+          ((continuous_eval (u_p p)).continuousAt.comp continuous_subtypeVal.continuousAt))).add
           (continuous_abs.continuousAt.comp
             ((((continuous_apply j).comp hh_cont_X).continuousAt).sub continuousAt_const))
       have hmaj_0 : maj x₀ = 0 := by
         have h0_mem : (0 : ℝ) ∈ Metric.ball (0 : ℝ) (r_p p) := Metric.mem_ball_self (hr_pos p)
-        have hu0 : eval x₀.1 (u_p p) = 0 := by
+        have hu0 : eval x₀.val (u_p p) = 0 := by
           have h1 := (hψ_spec p ⟨0, h0_mem⟩).2.2
           rwa [hψ_0 p] at h1
         simp [maj, hu0]
@@ -941,63 +946,63 @@ theorem bochnakKucharz_rationalCurveApprox
       obtain ⟨δ_c, hδ_c_pos, hδ_c⟩ := Metric.eventually_nhds_iff.mp h_ev
       refine ⟨δ_c, hδ_c_pos, fun y hy ↦ ?_⟩
       obtain ⟨hy_U, hy_lt⟩ := hδ_c hy
-      have hgx₀ : g'_val x₀ j = h x₀.1 j := by simp [g'_val, hx₀]
+      have hgx₀ : g'_val x₀ j = h x₀.val j := by simp [g'_val, hx₀]
       rw [Real.dist_eq, hgx₀]
-      have hfirst : |g'_val y j - h y.1 j| ≤ (ε / 4) * |eval y.1 (u_p p)| := by
+      have hfirst : |g'_val y j - h y.val j| ≤ (ε / 4) * |eval y.val (u_p p)| := by
         by_cases hyS : y ∈ S_fin
         · simp only [g'_val, hyS, ↓reduceIte, sub_self, abs_zero]
           exact mul_nonneg (by positivity) (abs_nonneg _)
         · simp only [g'_val, hyS, ↓reduceIte]
           exact (hlocal_est p y hy_U hyS).2.2.2 j
       calc
-        |g'_val y j - h x₀.1 j|
-          ≤ |g'_val y j - h y.1 j| + |h y.1 j - h x₀.1 j| := abs_sub_le _ _ _
-        _ ≤ (ε / 4) * |eval y.1 (u_p p)| + |h y.1 j - h x₀.1 j| :=
+        |g'_val y j - h x₀.val j|
+          ≤ |g'_val y j - h y.val j| + |h y.val j - h x₀.val j| := abs_sub_le _ _ _
+        _ ≤ (ε / 4) * |eval y.val (u_p p)| + |h y.val j - h x₀.val j| :=
           add_le_add_left hfirst _
         _ < η := hy_lt
     · have hopen_compl : IsOpen {y : X | y ∉ S_fin} :=
         S_fin.finite_toSet.isClosed.isOpen_compl
       have hquot_cont : ContinuousAt
-          (fun y : X ↦ eval y.1 (Φ_poly j) / eval y.1 Ψ_poly) x₀ :=
-        (((continuous_eval (Φ_poly j)).continuousAt.comp continuous_subtype_val.continuousAt).div
-          ((continuous_eval Ψ_poly).continuousAt.comp continuous_subtype_val.continuousAt)
+          (fun y : X ↦ eval y.val (Φ_poly j) / eval y.val Ψ_poly) x₀ :=
+        (((continuous_eval (Φ_poly j)).continuousAt.comp continuous_subtypeVal.continuousAt).div
+          ((continuous_eval Ψ_poly).continuousAt.comp continuous_subtypeVal.continuousAt)
           (hoff_est x₀ hx₀).2.2.1)
       refine hquot_cont.congr (Filter.eventually_of_mem (hopen_compl.mem_nhds hx₀) fun y hy ↦ ?_)
       have hy_not : y ∉ S_fin := hy
       simp [g'_val, hy_not]
-  have hΨ_dense : Dense {x : X | eval x.1 Ψ_poly ≠ 0} :=
+  have hΨ_dense : Dense {x : X | eval x.val Ψ_poly ≠ 0} :=
     hUZ_pre_dense.mono fun x hxU ↦
       (hoff_est x (fun hxS ↦ (hmem_S_iff x).mp hxS hxU)).2.2.1
   have hg'_reg : IsRegularMap g' := fun j ↦ by
     refine hXns.isRegularFunction_of_eqOn_div_dense_curve hXdim (hg'_coord_cont j)
       (Φ_poly j) Ψ_poly hΨ_dense (fun x ↦ ?_)
-    let eqSet : Set X := {y : X | eval y.1 Ψ_poly * g'_val y j = eval y.1 (Φ_poly j)}
+    let eqSet : Set X := {y : X | eval y.val Ψ_poly * g'_val y j = eval y.val (Φ_poly j)}
     have heq_closed : IsClosed eqSet :=
       isClosed_eq
-        (((continuous_eval Ψ_poly).comp continuous_subtype_val).mul (hg'_coord_cont j))
-        ((continuous_eval (Φ_poly j)).comp continuous_subtype_val)
-    have hsub : {y : X | h y.1 ∈ U_Z} ⊆ eqSet := fun y hyU ↦ by
+        (((continuous_eval Ψ_poly).comp continuous_subtypeVal).mul (hg'_coord_cont j))
+        ((continuous_eval (Φ_poly j)).comp continuous_subtypeVal)
+    have hsub : {y : X | h y.val ∈ U_Z} ⊆ eqSet := fun y hyU ↦ by
       have hyS : y ∉ S_fin := fun hs ↦ (hmem_S_iff y).mp hs hyU
-      change eval y.1 Ψ_poly * g'_val y j = eval y.1 (Φ_poly j)
+      change eval y.val Ψ_poly * g'_val y j = eval y.val (Φ_poly j)
       simp only [g'_val, hyS, ↓reduceIte]
       exact mul_div_cancel₀ _ (hoff_est y hyS).2.2.1
     have hcl := heq_closed.closure_subset_iff.mpr hsub
     rw [hUZ_pre_dense.closure_eq] at hcl
     exact hcl (Set.mem_univ x)
   refine ⟨g', hg'_reg, fun x ↦ ?_⟩
-  have hdist_gh : dist (g' x).1 (h x.1) < ε / 2 := by
+  have hdist_gh : dist (g' x).val (h x.val) < ε / 2 := by
     by_cases hxS : x ∈ S_fin
-    · change dist (g'_val x) (h x.1) < ε / 2
+    · change dist (g'_val x) (h x.val) < ε / 2
       simp only [g'_val, hxS, ↓reduceIte, dist_self]
       exact half_pos hε
     · rw [dist_pi_lt_iff (half_pos hε)]
       intro j
-      change |g'_val x j - h x.1 j| < ε / 2
+      change |g'_val x j - h x.val j| < ε / 2
       simp only [g'_val, hxS, ↓reduceIte]
       exact (hoff_est x hxS).2.2.2 j
   calc
-    dist (g' x) (g x) = dist (g' x).1 (g x).1 := rfl
-    _ ≤ dist (g' x).1 (h x.1) + dist (h x.1) (g x).1 := dist_triangle _ _ _
+    dist (g' x) (g x) = dist (g' x).val (g x).val := rfl
+    _ ≤ dist (g' x).val (h x.val) + dist (h x.val) (g x).val := dist_triangle _ _ _
     _ < ε / 2 + ε / 2 := add_lt_add hdist_gh (hh_dist x)
     _ = ε := add_halves ε
 
@@ -1034,7 +1039,8 @@ theorem hironaka_exists_rational_compactification_extension
   obtain ⟨m, Z, W, hW, e, R, hZrat, hZcomp, hZns, he, he_symm, hR, hcomm⟩ :=
     hironaka_realRegularMapResolution hV hVne hYbar hYcomp hYns hr
   obtain ⟨v₀, hv₀⟩ := hVne
-  exact ⟨m, Z, W, hW, e, e.symm, R, hZrat, hZcomp, hZns, ⟨(e ⟨v₀, hv₀⟩).1, (e ⟨v₀, hv₀⟩).2⟩,
+  exact ⟨m, Z, W, hW, e, e.symm, R, hZrat, hZcomp, hZns, ⟨(e ⟨v₀, hv₀⟩).val,
+      (e ⟨v₀, hv₀⟩).property⟩,
     he, he_symm, funext e.symm_apply_apply, funext e.apply_symm_apply, hR, hcomm⟩
 
 /-- Compact-open closure formulation of the Bochnak–Kucharz rational curve approximation theorem. -/

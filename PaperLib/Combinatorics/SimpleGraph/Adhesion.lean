@@ -103,6 +103,10 @@ simultaneous deletion connectivity:
   `SimpleGraph.pathGraph_three_center_witness`, `SimpleGraph.pathGraph_three_endpoint_witness`,
   `SimpleGraph.top_fin_three_witness`, `SimpleGraph.bot_fin_two_witness`,
   `SimpleGraph.cycleGraph_four_adhesion_witness`, `SimpleGraph.diamond_fin_four_witness`
+
+## References
+
+* Jin Sun, *Some Ramsey-type results*, arXiv:2305.01909 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -273,12 +277,12 @@ theorem vertexAdhesion_bot [Finite V] (v : V) :
   refine Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨D, hD⟩ ↦ ?_⟩)
   obtain ⟨x, hx⟩ := D.exists_rep
   change ((⊥ : SimpleGraph V).induce ({v}ᶜ : Set V)).connectedComponentMk x = D at hx
-  have hx' : (⊥ : SimpleGraph V).Reachable x.1 v := by
+  have hx' : (⊥ : SimpleGraph V).Reachable x.val v := by
     apply ConnectedComponent.exact
     rw [← hD, ← hx, ConnectedComponent.map_mk]
     rfl
   rw [reachable_bot] at hx'
-  exact x.2 (Set.mem_singleton_iff.mpr hx')
+  exact x.property (Set.mem_singleton_iff.mpr hx')
 
 end VertexAdhesion
 
@@ -305,11 +309,11 @@ theorem vertexAdhesion_eq_zero_iff_isIsolated [Finite V] {G : SimpleGraph V} {v 
   · intro hiso D hD
     obtain ⟨x, hx⟩ := D.exists_rep
     change (G.induce ({v}ᶜ : Set V)).connectedComponentMk x = D at hx
-    have hreach : G.Reachable x.1 v := by
+    have hreach : G.Reachable x.val v := by
       apply ConnectedComponent.exact
       rw [← hD, ← hx, ConnectedComponent.map_mk]
       rfl
-    have hne : x.1 ≠ v := Set.mem_compl_singleton_iff.mp x.2
+    have hne : x.val ≠ v := Set.mem_compl_singleton_iff.mp x.property
     exact not_reachable_of_neighborSet_right_eq_empty hne hiso.neighborSet_eq_empty hreach
 
 /-- In a finite graph, a vertex has adhesion `0` if and only if its neighbor set is empty. -/
@@ -364,18 +368,18 @@ theorem two_le_vertexAdhesion_iff_isCutVertex [Finite V] {G : SimpleGraph V} {v 
     obtain ⟨w, hw⟩ := D₂.exists_rep
     change (G.induce ({v}ᶜ : Set V)).connectedComponentMk u = D₁ at hu
     change (G.induce ({v}ᶜ : Set V)).connectedComponentMk w = D₂ at hw
-    have huv : u.1 ≠ v := Set.mem_compl_singleton_iff.mp u.2
-    have hwv : w.1 ≠ v := Set.mem_compl_singleton_iff.mp w.2
-    have hur : G.Reachable u.1 v := by
+    have huv : u.val ≠ v := Set.mem_compl_singleton_iff.mp u.property
+    have hwv : w.val ≠ v := Set.mem_compl_singleton_iff.mp w.property
+    have hur : G.Reachable u.val v := by
       apply ConnectedComponent.exact
       rw [← hD₁, ← hu, ConnectedComponent.map_mk]
       rfl
-    have hwr : G.Reachable w.1 v := by
+    have hwr : G.Reachable w.val v := by
       apply ConnectedComponent.exact
       rw [← hD₂, ← hw, ConnectedComponent.map_mk]
       rfl
     rw [isCutVertex_iff_exists_forall_walk_mem_support]
-    refine ⟨u.1, w.1, huv, hwv, hur.trans hwr.symm, fun p ↦ ?_⟩
+    refine ⟨u.val, w.val, huv, hwv, hur.trans hwr.symm, fun p ↦ ?_⟩
     by_contra hvp
     have hD_eq : D₁ = D₂ := by
       rw [← hu, ← hw, ConnectedComponent.eq, reachable_induce_iff]
@@ -535,19 +539,19 @@ theorem vertexAdhesion_le_neighborComponentCount [Finite V] (G : SimpleGraph V) 
         (Embedding.induce ({v}ᶜ : Set V)).toHom = G.connectedComponentMk v} :=
     fun C ↦ ⟨C.map ιHom, C.ind fun u ↦ by
       simp only [ConnectedComponent.map_mk, ConnectedComponent.eq]
-      exact (u.2 : G.Adj v u.1).symm.reachable⟩
+      exact (u.property : G.Adj v u.val).symm.reachable⟩
   have hsurj : Function.Surjective ψ := by
     rintro ⟨D, hD⟩
     obtain ⟨x, hx⟩ := D.exists_rep
     change (G.induce ({v}ᶜ : Set V)).connectedComponentMk x = D at hx
-    have hreach : G.Reachable x.1 v := by
+    have hreach : G.Reachable x.val v := by
       apply ConnectedComponent.exact
       rw [← hD, ← hx, ConnectedComponent.map_mk]
       rfl
     obtain ⟨p⟩ := hreach
     let S : Set V := {y : V | ∃ hy : y ∈ ({v}ᶜ : Set V),
       (G.induce ({v}ᶜ : Set V)).connectedComponentMk ⟨y, hy⟩ = D}
-    have hxS : x.1 ∈ S := ⟨x.2, hx⟩
+    have hxS : x.val ∈ S := ⟨x.property, hx⟩
     have hvS : v ∉ S := fun ⟨hy, _⟩ ↦ hy rfl
     obtain ⟨d, -, hdS, hdnotS⟩ := p.exists_boundary_dart S hxS hvS
     have hdv : d.snd = v := by
@@ -1158,7 +1162,7 @@ theorem cycleGraph_four_adhesion_witness :
     obtain ⟨p⟩ := h13
     cases p with
     | @cons _ b _ hadj _ =>
-      have hGadj : G.Adj 1 b.1 := hadj
+      have hGadj : G.Adj 1 b.val := hadj
       rcases b with ⟨b, hb⟩
       have hn13 : ¬G.Adj 1 3 := by
         rw [cycleGraph_four_adj_decide]

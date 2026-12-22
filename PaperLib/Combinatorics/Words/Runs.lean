@@ -43,6 +43,11 @@ occurrences (`List.IsRun`, positional runs), primitive period prefix and suffix 
   `List.not_isMajorRun_of_isRun_witness`:
   concrete binary witnesses over `Fin 2` demonstrating non-vacuity, strict interior boundaries,
   non-maximality of proper subintervals, and sharpness of the major-run length threshold.
+
+## References
+
+* Shay Golan, Arseny M. Shur, *Expected Density of Random Minimizers*, arXiv:2410.16968 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

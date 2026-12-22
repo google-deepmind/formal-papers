@@ -2,7 +2,10 @@ module
 
 public import PaperLib.Combinatorics.Domination.Contraction
 public import PaperLib.Combinatorics.SimpleGraph.TreeGluing
-public import TauCeti.Combinatorics.SimpleGraph.PathGraph
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Domination Numbers and Leaf Bounds on Finite Trees
@@ -44,6 +47,11 @@ improvement under twin leaves.
   `SimpleGraph.dominationNumber_pathGraph_six`, `SimpleGraph.dominationNumber_clawGraph_three`,
   `SimpleGraph.three_mul_dominationNumber_lt_clawGraph_three`,
   `SimpleGraph.sum_degree_sub_two_quartetTree`.
+
+## References
+
+* Chang Liu, Jianping Li, *Sharp bounds on the zeroth-order general Randi\'c index of trees in
+  terms of domination number*, arXiv:2103.15288 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -132,7 +140,7 @@ theorem dominationNumber_clawGraph (n : ℕ) : (clawGraph n).dominationNumber = 
 private lemma card_closedNeighborFinset_pathGraph_le (n : ℕ) (v : Fin n) :
     ((pathGraph n).closedNeighborFinset v).card ≤ 3 := by
   have himg : ((pathGraph n).closedNeighborFinset v).image Fin.val ⊆
-      Finset.Icc (v.1 - 1) (v.1 + 1) := by
+      Finset.Icc (v.val - 1) (v.val + 1) := by
     intro k hk
     obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hk
     rw [mem_closedNeighborFinset, pathGraph_adj] at hw
@@ -142,7 +150,7 @@ private lemma card_closedNeighborFinset_pathGraph_le (n : ℕ) (v : Fin n) :
     ((pathGraph n).closedNeighborFinset v).card
         = (((pathGraph n).closedNeighborFinset v).image Fin.val).card :=
           (Finset.card_image_of_injective _ Fin.val_injective).symm
-    _ ≤ (Finset.Icc (v.1 - 1) (v.1 + 1)).card := Finset.card_le_card himg
+    _ ≤ (Finset.Icc (v.val - 1) (v.val + 1)).card := Finset.card_le_card himg
     _ ≤ 3 := by rw [Nat.card_Icc]; omega
 
 /-- The domination number of the `n`-vertex path graph is `(n + 2) / 3` (including `0` at
@@ -150,18 +158,18 @@ private lemma card_closedNeighborFinset_pathGraph_le (n : ℕ) (v : Fin n) :
 theorem dominationNumber_pathGraph (n : ℕ) : (pathGraph n).dominationNumber = (n + 2) / 3 := by
   refine le_antisymm ?_ ?_
   · let f : Fin ((n + 2) / 3) → Fin n := fun k ↦
-      ⟨min (3 * k.1 + 1) (n - 1), by have hk := k.2; omega⟩
+      ⟨min (3 * k.val + 1) (n - 1), by have hk := k.isLt; omega⟩
     let D : Finset (Fin n) := Finset.univ.image f
     have hD_dom : (pathGraph n).IsDominatingSet (D : Set (Fin n)) := by
       refine isDominatingSet_iff.mpr fun j ↦ or_iff_not_imp_left.mpr fun hj ↦ ?_
-      have hk_lt : j.1 / 3 < (n + 2) / 3 := by have hjlt := j.2; omega
-      let k : Fin ((n + 2) / 3) := ⟨j.1 / 3, hk_lt⟩
+      have hk_lt : j.val / 3 < (n + 2) / 3 := by have hjlt := j.isLt; omega
+      let k : Fin ((n + 2) / 3) := ⟨j.val / 3, hk_lt⟩
       have hfk_mem : f k ∈ D := Finset.mem_image_of_mem f (Finset.mem_univ k)
       have hne : f k ≠ j := fun heq ↦ hj (heq ▸ hfk_mem)
       refine ⟨f k, hfk_mem, pathGraph_adj.mpr ?_⟩
-      have hval_ne : (f k).1 ≠ j.1 := fun h ↦ hne (Fin.ext h)
+      have hval_ne : (f k).val ≠ j.val := fun h ↦ hne (Fin.ext h)
       dsimp only [f, k] at hval_ne ⊢
-      have hjlt := j.2
+      have hjlt := j.isLt
       omega
     have hD_card : D.card ≤ (n + 2) / 3 :=
       (Finset.card_image_le (s := Finset.univ)).trans_eq (by simp)
@@ -197,11 +205,11 @@ theorem card_leaves_pathGraph {n : ℕ} (hn : 2 ≤ n) : (pathGraph n).leaves.ca
     ext v; rw [mem_leaves_iff, Finset.mem_insert, Finset.mem_singleton]
     refine ⟨fun hv ↦ ?_, fun h ↦ h.elim (fun heq ↦ heq ▸ ha_deg) (fun heq ↦ heq ▸ hb_deg)⟩
     by_contra hnot; push Not at hnot
-    have hv0 : 0 < v.1 := Nat.pos_of_ne_zero fun h0 ↦ hnot.1 (Fin.ext h0)
-    have hvn : v.1 + 1 < n := by
-      have hvlt := v.2; have hvb : v.1 ≠ n - 1 := fun hb' ↦ hnot.2 (Fin.ext hb'); omega
-    let v₁ : Fin n := ⟨v.1 - 1, by omega⟩
-    let v₂ : Fin n := ⟨v.1 + 1, hvn⟩
+    have hv0 : 0 < v.val := Nat.pos_of_ne_zero fun h0 ↦ hnot.1 (Fin.ext h0)
+    have hvn : v.val + 1 < n := by
+      have hvlt := v.isLt; have hvb : v.val ≠ n - 1 := fun hb' ↦ hnot.2 (Fin.ext hb'); omega
+    let v₁ : Fin n := ⟨v.val - 1, by omega⟩
+    let v₂ : Fin n := ⟨v.val + 1, hvn⟩
     have h12 : v₁ ≠ v₂ := by simp [v₁, v₂, Fin.ext_iff]
     have hcard2 : 2 ≤ (pathGraph n).degree v := by
       rw [← (pathGraph n).card_neighborFinset_eq_degree]
@@ -232,8 +240,8 @@ theorem IsTree.isTree_deleteVertex_of_degree_eq_one {G : SimpleGraph V} (hT : G.
     [Fintype (G.neighborSet l)] (hl : G.degree l = 1) :
     (G.deleteVertex l).IsTree := by
   let iso : G.deleteVertex l ≃g G.induce ({l}ᶜ : Set V) :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
-      invFun := fun x ↦ ⟨x.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun x ↦ ⟨x.val, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := by
@@ -304,8 +312,9 @@ theorem card_leaves_deleteVertex_of_degree_eq_one [Fintype V] [DecidableEq V]
       if G.degree u = 2 then G.leaves.card else G.leaves.card - 1 := by
   let f : {v : V // v ≠ l} ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
   have hdeg_u := G.degree_deleteVertex_of_adj hadj
-  have hdeg_ne : ∀ (w : {v : V // v ≠ l}), w.1 ≠ u → (G.deleteVertex l).degree w = G.degree w.1 :=
-    fun w hwu ↦ (G.degree_deleteVertex_of_degree_eq_one hl hadj).2 w.1 w.2 hwu
+  have hdeg_ne : ∀ (w : {v : V // v ≠ l}), w.val ≠ u →
+      (G.deleteVertex l).degree w = G.degree w.val :=
+    fun w hwu ↦ (G.degree_deleteVertex_of_degree_eq_one hl hadj).2 w.val w.property hwu
   have hl_leaf : l ∈ G.leaves := mem_leaves_iff.mpr hl
   have hu_not_leaf : u ∉ G.leaves := by rw [mem_leaves_iff]; omega
   by_cases hu2 : G.degree u = 2
@@ -315,9 +324,9 @@ theorem card_leaves_deleteVertex_of_degree_eq_one [Fintype V] [DecidableEq V]
       simp only [Finset.mem_map, mem_leaves_iff, Finset.mem_insert, Finset.mem_erase, f,
         Function.Embedding.coeFn_mk]
       refine ⟨fun ⟨x, hx, hxw⟩ ↦ hxw ▸ ?_, ?_⟩
-      · by_cases hxu : x.1 = u
+      · by_cases hxu : x.val = u
         · exact Or.inl hxu
-        · exact Or.inr ⟨x.2, (hdeg_ne x hxu) ▸ hx⟩
+        · exact Or.inr ⟨x.property, (hdeg_ne x hxu) ▸ hx⟩
       · rintro (hwu | ⟨hwl, hdegw⟩)
         · exact ⟨⟨u, hadj.ne'⟩, by rw [hdeg_u, hu2], hwu.symm⟩
         · exact ⟨⟨w, hwl⟩, by rw [hdeg_ne ⟨w, hwl⟩ fun h ↦ hu_not_leaf
@@ -336,9 +345,9 @@ theorem card_leaves_deleteVertex_of_degree_eq_one [Fintype V] [DecidableEq V]
         Function.Embedding.coeFn_mk]
       refine ⟨fun ⟨x, hx, hxw⟩ ↦ hxw ▸ ?_, fun ⟨hwl, hdegw⟩ ↦ ⟨⟨w, hwl⟩, by
         rw [hdeg_ne ⟨w, hwl⟩ fun h ↦ hu_not_leaf (mem_leaves_iff.mpr (h ▸ hdegw)), hdegw], rfl⟩⟩
-      have hxu : x.1 ≠ u := fun h ↦ hu'_not_leaf ((Subtype.ext h : x = ⟨u, hadj.ne'⟩) ▸
+      have hxu : x.val ≠ u := fun h ↦ hu'_not_leaf ((Subtype.ext h : x = ⟨u, hadj.ne'⟩) ▸
         mem_leaves_iff.mpr hx)
-      exact ⟨x.2, (hdeg_ne x hxu) ▸ hx⟩
+      exact ⟨x.property, (hdeg_ne x hxu) ▸ hx⟩
     rw [← Finset.card_map f, himg, Finset.card_erase_of_mem hl_leaf]
 
 private lemma dominationNumber_le_add_one_of_emb {V W : Type*} [Fintype V] [Fintype W]
@@ -382,18 +391,18 @@ theorem dominationNumber_deleteVertex_le [Fintype V] (G : SimpleGraph V) {l : V}
   · by_cases huD : u ∈ D
     · have hD₀_dom : (G.deleteVertex l).IsDominatingSet (D₀ : Set {v : V // v ≠ l}) := by
         refine isDominatingSet_iff.mpr fun x ↦ or_iff_not_imp_left.mpr fun hx ↦ ?_
-        have hxD : x.1 ∉ D := fun h ↦ hx (Finset.mem_coe.mpr (Finset.mem_preimage.mpr h))
-        obtain ⟨v, hvD, hxv⟩ := (isDominatingSet_iff.mp hD_dom x.1).resolve_left hxD
-        have hvl : v ≠ l := fun h ↦ hxD ((huniq x.1 (h ▸ hxv).symm) ▸ huD)
+        have hxD : x.val ∉ D := fun h ↦ hx (Finset.mem_coe.mpr (Finset.mem_preimage.mpr h))
+        obtain ⟨v, hvD, hxv⟩ := (isDominatingSet_iff.mp hD_dom x.val).resolve_left hxD
+        have hvl : v ≠ l := fun h ↦ hxD ((huniq x.val (h ▸ hxv).symm) ▸ huD)
         exact ⟨⟨v, hvl⟩, Finset.mem_coe.mpr (Finset.mem_preimage.mpr hvD), hxv⟩
       exact ((G.deleteVertex l).dominationNumber_le_of_isDominatingSet hD₀_dom).trans hD₀_card
     · let D' : Finset {v : V // v ≠ l} := insert ⟨u, hadj.ne'⟩ D₀
       have hD'_dom : (G.deleteVertex l).IsDominatingSet (D' : Set {v : V // v ≠ l}) := by
         refine isDominatingSet_iff.mpr fun x ↦ or_iff_not_imp_left.mpr fun hx ↦ ?_
         rw [Finset.mem_coe, Finset.mem_insert, Finset.mem_preimage, not_or] at hx
-        have hxu : x.1 ≠ u := fun h ↦ hx.1 (Subtype.ext h)
-        obtain ⟨v, hvD, hxv⟩ := (isDominatingSet_iff.mp hD_dom x.1).resolve_left hx.2
-        have hvl : v ≠ l := fun h ↦ hxu (huniq x.1 (h ▸ hxv).symm)
+        have hxu : x.val ≠ u := fun h ↦ hx.1 (Subtype.ext h)
+        obtain ⟨v, hvD, hxv⟩ := (isDominatingSet_iff.mp hD_dom x.val).resolve_left hx.2
+        have hvl : v ≠ l := fun h ↦ hxu (huniq x.val (h ▸ hxv).symm)
         exact ⟨⟨v, hvl⟩,
           Finset.mem_coe.mpr (Finset.mem_insert_of_mem (Finset.mem_preimage.mpr hvD)), hxv⟩
       have hD'_card : D'.card ≤ D.card := by
@@ -401,7 +410,7 @@ theorem dominationNumber_deleteVertex_le [Fintype V] (G : SimpleGraph V) {l : V}
           ext v
           simp only [D₀, Finset.mem_map, Finset.mem_preimage, Finset.mem_erase, f,
             Function.Embedding.coeFn_mk]
-          exact ⟨fun ⟨x, hx, hxv⟩ ↦ hxv ▸ ⟨x.2, hx⟩, fun ⟨hvl, hvD⟩ ↦ ⟨⟨v, hvl⟩, hvD, rfl⟩⟩
+          exact ⟨fun ⟨x, hx, hxv⟩ ↦ hxv ▸ ⟨x.property, hx⟩, fun ⟨hvl, hvD⟩ ↦ ⟨⟨v, hvl⟩, hvD, rfl⟩⟩
         have hpre_card : D₀.card = D.card - 1 := by
           rw [← Finset.card_map f, hpre_sub, Finset.card_erase_of_mem hlD]
         have hu_not_pre : ⟨u, hadj.ne'⟩ ∉ D₀ := fun h ↦ huD (Finset.mem_preimage.mp h)
@@ -411,8 +420,8 @@ theorem dominationNumber_deleteVertex_le [Fintype V] (G : SimpleGraph V) {l : V}
       exact ((G.deleteVertex l).dominationNumber_le_of_isDominatingSet hD'_dom).trans hD'_card
   · have hD₀_dom : (G.deleteVertex l).IsDominatingSet (D₀ : Set {v : V // v ≠ l}) := by
       refine isDominatingSet_iff.mpr fun x ↦ or_iff_not_imp_left.mpr fun hx ↦ ?_
-      have hxD : x.1 ∉ D := fun h ↦ hx (Finset.mem_coe.mpr (Finset.mem_preimage.mpr h))
-      obtain ⟨v, hvD, hxv⟩ := (isDominatingSet_iff.mp hD_dom x.1).resolve_left hxD
+      have hxD : x.val ∉ D := fun h ↦ hx (Finset.mem_coe.mpr (Finset.mem_preimage.mpr h))
+      obtain ⟨v, hvD, hxv⟩ := (isDominatingSet_iff.mp hD_dom x.val).resolve_left hxD
       have hvl : v ≠ l := fun h ↦ hlD (h ▸ hvD)
       exact ⟨⟨v, hvl⟩, Finset.mem_coe.mpr (Finset.mem_preimage.mpr hvD), hxv⟩
     exact ((G.deleteVertex l).dominationNumber_le_of_isDominatingSet hD₀_dom).trans hD₀_card
@@ -449,12 +458,12 @@ theorem dominationNumber_eq_dominationNumber_deleteVertex_of_two_leaf_neighbors 
         exact ⟨u, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨⟨u, hu_ne⟩, huD', rfl⟩), hadj⟩
       · obtain ⟨y, hyD', hxy⟩ := (isDominatingSet_iff.mp hD'_dom ⟨x, hxl⟩).resolve_left
           fun h ↦ hxD (Finset.mem_map.mpr ⟨_, h, rfl⟩)
-        exact ⟨y.1, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨y, hyD', rfl⟩), hxy⟩
+        exact ⟨y.val, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨y, hyD', rfl⟩), hxy⟩
     exact (G.dominationNumber_le_of_isDominatingSet hD_dom).trans_eq (Finset.card_map f)
   · have hl'_mem : ⟨l', hl'_ne⟩ ∈ D' := by
       by_contra hl'_not
       obtain ⟨y, hyD', hly⟩ := (isDominatingSet_iff.mp hD'_dom ⟨l', hl'_ne⟩).resolve_left hl'_not
-      exact huD' (((Subtype.ext ((huniq' y.1 hly).trans (huniq' u hadj').symm) :
+      exact huD' (((Subtype.ext ((huniq' y.val hly).trans (huniq' u hadj').symm) :
         y = ⟨u, hu_ne⟩)) ▸ hyD')
     let D : Finset V := insert u ((D'.erase ⟨l', hl'_ne⟩).map f)
     have hD_dom : G.IsDominatingSet (D : Set V) :=
@@ -470,7 +479,7 @@ theorem dominationNumber_eq_dominationNumber_deleteVertex_of_two_leaf_neighbors 
           obtain ⟨y, hyD', hxy⟩ := (isDominatingSet_iff.mp hD'_dom ⟨x, hxl⟩).resolve_left hx'
           have hyl' : y ≠ ⟨l', hl'_ne⟩ := fun hy_eq ↦
             hx.1 ((huniq' x (hy_eq ▸ hxy).symm).trans (huniq' u hadj').symm)
-          exact ⟨y.1, Finset.mem_coe.mpr (Finset.mem_insert_of_mem
+          exact ⟨y.val, Finset.mem_coe.mpr (Finset.mem_insert_of_mem
             (Finset.mem_map.mpr ⟨y, Finset.mem_erase.mpr ⟨hyl', hyD'⟩, rfl⟩)), hxy⟩
     have hu_not_map : u ∉ (D'.erase ⟨l', hl'_ne⟩).map f := fun hmem ↦ by
       obtain ⟨y, hy, hyu⟩ := Finset.mem_map.mp hmem
@@ -812,7 +821,7 @@ theorem IsTree.three_mul_dominationNumber_le_card_add_card_leaves [Fintype V] [D
       have hcard₂ := card_subtype_ne_add_one v₂'
       have hdom_le2 : H.dominationNumber ≤ H₂.dominationNumber + 1 :=
         dominationNumber_le_add_one_of_emb v₂
-          ⟨fun x ↦ x.1.1, fun _ _ h ↦ Subtype.ext (Subtype.ext h)⟩ (fun _ _ h ↦ h) fun x hx ↦ by
+          ⟨fun x ↦ x.val.val, fun _ _ h ↦ Subtype.ext (Subtype.ext h)⟩ (fun _ _ h ↦ h) fun x hx ↦ by
             by_cases hxv₁ : x = v₁
             · exact Or.inr (hxv₁ ▸ hv₁₂)
             · exact Or.inl ⟨⟨⟨x, hxv₁⟩, fun h ↦ hx (congrArg Subtype.val h)⟩, rfl⟩
@@ -838,7 +847,7 @@ theorem IsTree.three_mul_dominationNumber_le_card_add_card_leaves [Fintype V] [D
         have hcard₃ := card_subtype_ne_add_one v₃''
         have hdom_le3 : H.dominationNumber ≤ H₃.dominationNumber + 1 :=
           dominationNumber_le_add_one_of_emb v₂
-            ⟨fun y ↦ y.1.1.1, fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.ext h))⟩
+            ⟨fun y ↦ y.val.val.val, fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.ext h))⟩
             (fun _ _ h ↦ h) fun x hx ↦ by
               by_cases hxv₁ : x = v₁
               · exact Or.inr (hxv₁ ▸ hv₁₂)
@@ -846,7 +855,8 @@ theorem IsTree.three_mul_dominationNumber_le_card_add_card_leaves [Fintype V] [D
                 · exact Or.inr (hxv₃ ▸ hv₂₃.symm)
                 · have hx' : (⟨x, hxv₁⟩ : {v : W // v ≠ v₁}) ≠ v₂' := fun h ↦
                     hx (congrArg Subtype.val h)
-                  exact Or.inl ⟨⟨⟨⟨x, hxv₁⟩, hx'⟩, fun h ↦ hxv₃ (congrArg (fun z ↦ z.1.1) h)⟩, rfl⟩
+                  exact Or.inl ⟨⟨⟨⟨x, hxv₁⟩, hx'⟩, fun h ↦ hxv₃ (congrArg
+                      (fun z ↦ z.val.val) h)⟩, rfl⟩
         by_cases hW₃_ge2 :
             2 ≤ Fintype.card {y : {x : {v : W // v ≠ v₁} // x ≠ v₂'} // y ≠ v₃''}
         · obtain ⟨v₄'', hv₃₄, _⟩ :=

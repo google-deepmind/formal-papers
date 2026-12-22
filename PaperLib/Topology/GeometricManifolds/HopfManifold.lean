@@ -354,10 +354,10 @@ namespace PuncturedNormed
 
 variable {V : Type*} [NormedAddCommGroup V]
 /-- Every element of `PuncturedNormed V` has strictly positive norm. -/
-theorem norm_pos (v : PuncturedNormed V) : 0 < ‖v.1‖ := norm_pos_iff.mpr v.2
+theorem norm_pos (v : PuncturedNormed V) : 0 < ‖v.val‖ := norm_pos_iff.mpr v.property
 
 /-- Every element of `PuncturedNormed V` has nonzero norm. -/
-theorem norm_ne_zero (v : PuncturedNormed V) : ‖v.1‖ ≠ 0 := (norm_pos v).ne'
+theorem norm_ne_zero (v : PuncturedNormed V) : ‖v.val‖ ≠ 0 := (norm_pos v).ne'
 
 /-- The subtype inclusion `PuncturedNormed V → V` is an open embedding with range `V \ {0}`. -/
 theorem isOpenEmbedding_val : IsOpenEmbedding (Subtype.val : PuncturedNormed V → V) :=
@@ -378,7 +378,7 @@ instance instChartedSpace : ChartedSpace V (PuncturedNormed V) where
   chart_mem_atlas x := ⟨x, rfl⟩
 
 /-- The canonical chart on `PuncturedNormed V` evaluates to subtype coercion. -/
-@[simp] theorem chartAt_apply (x y : PuncturedNormed V) : chartAt V x y = y.1 := rfl
+@[simp] theorem chartAt_apply (x y : PuncturedNormed V) : chartAt V x y = y.val := rfl
 
 /-- The source of the canonical chart on `PuncturedNormed V` is `Set.univ`. -/
 @[simp] theorem chartAt_source (x : PuncturedNormed V) : (chartAt V x).source = univ := rfl
@@ -389,7 +389,7 @@ theorem chartAt_target (x : PuncturedNormed V) :
   @IsOpenEmbedding.toOpenPartialHomeomorph_target _ _ _ _ _ isOpenEmbedding_val ⟨x⟩
 
 /-- The inverse canonical chart on `PuncturedNormed V` recovers `y` from `y.1`. -/
-theorem chartAt_symm_apply (x y : PuncturedNormed V) : (chartAt V x).symm y.1 = y :=
+theorem chartAt_symm_apply (x y : PuncturedNormed V) : (chartAt V x).symm y.val = y :=
   @IsOpenEmbedding.toOpenPartialHomeomorph_left_inv _ _ _ _ _ isOpenEmbedding_val ⟨x⟩ y
 
 end PuncturedNormed
@@ -398,24 +398,25 @@ variable (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ V]
 /-- Self-homeomorphism `v ↦ λ^n • v` of `PuncturedNormed V` (`1 < λ`, `n : ℤ`). -/
 def hopfDilationHomeomorph {lam : ℝ} (hlam : 1 < lam) (n : ℤ) :
     PuncturedNormed V ≃ₜ PuncturedNormed V where
-  toFun v := ⟨(lam ^ n) • v.1, smul_ne_zero (zpow_pos (zero_lt_one.trans hlam) n).ne' v.2⟩
-  invFun v := ⟨(lam ^ (-n)) • v.1, smul_ne_zero (zpow_pos (zero_lt_one.trans hlam) (-n)).ne' v.2⟩
+  toFun v := ⟨(lam ^ n) • v.val, smul_ne_zero (zpow_pos (zero_lt_one.trans hlam) n).ne' v.property⟩
+  invFun v := ⟨(lam ^ (-n)) • v.val, smul_ne_zero (zpow_pos (zero_lt_one.trans hlam)
+      (-n)).ne' v.property⟩
   left_inv v := Subtype.ext <| by
     dsimp; rw [smul_smul, ← zpow_add₀ (zero_lt_one.trans hlam).ne', neg_add_cancel, zpow_zero,
       one_smul]
   right_inv v := Subtype.ext <| by
     dsimp; rw [smul_smul, ← zpow_add₀ (zero_lt_one.trans hlam).ne', add_neg_cancel, zpow_zero,
       one_smul]
-  continuous_toFun := (continuous_const.smul continuous_subtype_val).subtype_mk _
-  continuous_invFun := (continuous_const.smul continuous_subtype_val).subtype_mk _
+  continuous_toFun := (continuous_const.smul continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (continuous_const.smul continuous_subtypeVal).subtype_mk _
 
 variable {V}
 /-- Coercion of `hopfDilationHomeomorph V hlam n v` to `V` is `(lam ^ n) • v.1`. -/
 @[simp, grind =] theorem hopfDilationHomeomorph_coe_apply {lam : ℝ} (hlam : 1 < lam) (n : ℤ)
-    (v : PuncturedNormed V) : (hopfDilationHomeomorph V hlam n v).1 = (lam ^ n) • v.1 := rfl
+    (v : PuncturedNormed V) : (hopfDilationHomeomorph V hlam n v).val = (lam ^ n) • v.val := rfl
 
 private lemma norm_hopfDilationHomeomorph {lam : ℝ} (hlam : 1 < lam) (n : ℤ)
-    (v : PuncturedNormed V) : ‖(hopfDilationHomeomorph V hlam n v).1‖ = lam ^ n * ‖v.1‖ := by
+    (v : PuncturedNormed V) : ‖(hopfDilationHomeomorph V hlam n v).val‖ = lam ^ n * ‖v.val‖ := by
   rw [hopfDilationHomeomorph_coe_apply, norm_smul,
     Real.norm_of_nonneg (zpow_pos (zero_lt_one.trans hlam) n).le]
 
@@ -438,7 +439,7 @@ variable (V) in
 def hopfDilationHom {lam : ℝ} (hlam : 1 < lam) :
     Multiplicative ℤ →* (PuncturedNormed V ≃ₜ PuncturedNormed V) :=
   ⟨⟨fun m ↦ hopfDilationHomeomorph V hlam m.toAdd, hopfDilationHomeomorph_zero hlam⟩, fun m₁ m₂ ↦ by
-    ext v; change (lam ^ (m₁.toAdd + m₂.toAdd)) • v.1 = _
+    ext v; change (lam ^ (m₁.toAdd + m₂.toAdd)) • v.val = _
     rw [zpow_add₀ (zero_lt_one.trans hlam).ne', ← smul_smul]; rfl⟩
 
 /-- Evaluation of `hopfDilationHom V hlam m`. -/
@@ -449,7 +450,7 @@ def hopfDilationHom {lam : ℝ} (hlam : 1 < lam) :
 theorem hopfDilationHom_injective [Nontrivial V] {lam : ℝ} (hlam : 1 < lam) :
     Injective (hopfDilationHom V hlam) := fun _ _ hm ↦ by
   obtain ⟨v₀⟩ := (inferInstance : Nonempty (PuncturedNormed V))
-  have hnorm := congrArg (fun v : PuncturedNormed V ↦ ‖v.1‖) (DFunLike.congr_fun hm v₀)
+  have hnorm := congrArg (fun v : PuncturedNormed V ↦ ‖v.val‖) (DFunLike.congr_fun hm v₀)
   simp only [hopfDilationHom_apply, norm_hopfDilationHomeomorph] at hnorm
   exact Multiplicative.toAdd.injective
     (zpow_right_injective₀ (zero_lt_one.trans hlam) hlam.ne'
@@ -512,7 +513,7 @@ theorem hopfProj_dilation {lam : ℝ} (hlam : 1 < lam) (n : ℤ) (v : PuncturedN
 
 /-- Orbit-fiber criterion `hopfProj V hlam v = hopfProj V hlam w ↔ ∃ n : ℤ, v.1 = (λ^n) • w.1`. -/
 @[simp, grind =] theorem hopfProj_eq_iff {lam : ℝ} (hlam : 1 < lam) {v w : PuncturedNormed V} :
-    hopfProj V hlam v = hopfProj V hlam w ↔ ∃ n : ℤ, v.1 = (lam ^ n) • w.1 := by
+    hopfProj V hlam v = hopfProj V hlam w ↔ ∃ n : ℤ, v.val = (lam ^ n) • w.val := by
   erw [Quotient.eq]; change (∃ g : hopfDilationSubgroup V hlam, g • w = v) ↔ _
   exact ⟨fun ⟨⟨_, m, rfl⟩, hgw⟩ ↦ ⟨m.toAdd, (congrArg Subtype.val hgw).symm⟩,
     fun ⟨n, hn⟩ ↦ ⟨⟨hopfDilationHomeomorph V hlam n, .ofAdd n, rfl⟩, Subtype.ext hn.symm⟩⟩
@@ -525,20 +526,20 @@ section FundamentalShellNormedGroup
 
 variable {V : Type*} [NormedAddCommGroup V]
 /-- Floor-logarithm exponent `k = ⌊log_λ ‖v‖⌋` for `v : PuncturedNormed V`. -/
-def hopfExponent (lam : ℝ) (v : PuncturedNormed V) : ℤ := ⌊Real.logb lam ‖v.1‖⌋
+def hopfExponent (lam : ℝ) (v : PuncturedNormed V) : ℤ := ⌊Real.logb lam ‖v.val‖⌋
 
 variable (V) in
 /-- The half-open fundamental spherical shell `A_λ(V) = {w ∈ V^\times | 1 ≤ ‖w‖ < λ}`. -/
 def hopfFundamentalShell (lam : ℝ) : Set (PuncturedNormed V) :=
-  {w | 1 ≤ ‖w.1‖ ∧ ‖w.1‖ < lam}
+  {w | 1 ≤ ‖w.val‖ ∧ ‖w.val‖ < lam}
 
 /-- Membership criterion for `hopfFundamentalShell V lam`. -/
 @[simp, grind =] theorem mem_hopfFundamentalShell_iff {lam : ℝ} {w : PuncturedNormed V} :
-    w ∈ hopfFundamentalShell V lam ↔ 1 ≤ ‖w.1‖ ∧ ‖w.1‖ < lam := Iff.rfl
+    w ∈ hopfFundamentalShell V lam ↔ 1 ≤ ‖w.val‖ ∧ ‖w.val‖ < lam := Iff.rfl
 
 /-- For `1 < λ`, `k = hopfExponent lam v` satisfies `λ^k ≤ ‖v‖ < λ^(k + 1)`. -/
 theorem hopfExponent_spec {lam : ℝ} (hlam : 1 < lam) (v : PuncturedNormed V) :
-    lam ^ hopfExponent lam v ≤ ‖v.1‖ ∧ ‖v.1‖ < lam ^ (hopfExponent lam v + 1) := by
+    lam ^ hopfExponent lam v ≤ ‖v.val‖ ∧ ‖v.val‖ < lam ^ (hopfExponent lam v + 1) := by
   have hlam0 := zero_lt_one.trans hlam
   have hv0 := PuncturedNormed.norm_pos v
   refine ⟨?_, ?_⟩
@@ -549,9 +550,9 @@ theorem hopfExponent_spec {lam : ℝ} (hlam : 1 < lam) (v : PuncturedNormed V) :
 
 /-- Uniqueness of the integer exponent `k` with `λ^k ≤ ‖v‖ < λ^(k + 1)`. -/
 theorem eq_hopfExponent_of_bounds {lam : ℝ} (hlam : 1 < lam) {v : PuncturedNormed V} {k : ℤ}
-    (h₁ : lam ^ k ≤ ‖v.1‖) (h₂ : ‖v.1‖ < lam ^ (k + 1)) : k = hopfExponent lam v := by
+    (h₁ : lam ^ k ≤ ‖v.val‖) (h₂ : ‖v.val‖ < lam ^ (k + 1)) : k = hopfExponent lam v := by
   have hlam0 : 0 < lam := zero_lt_one.trans hlam
-  have hv0 : 0 < ‖v.1‖ := PuncturedNormed.norm_pos v
+  have hv0 : 0 < ‖v.val‖ := PuncturedNormed.norm_pos v
   symm
   refine Int.floor_eq_iff.mpr ⟨?_, ?_⟩
   · rwa [← Real.rpow_le_rpow_left_iff hlam, Real.rpow_intCast, Real.rpow_logb hlam0 hlam.ne' hv0]
@@ -560,28 +561,28 @@ theorem eq_hopfExponent_of_bounds {lam : ℝ} (hlam : 1 < lam) {v : PuncturedNor
 
 /-- Every `v ∈ V \ {0}` lies in a unique radial shell `λ^k ≤ ‖v‖ < λ^(k + 1)`. -/
 theorem existsUnique_zpow_le_norm_lt {lam : ℝ} (hlam : 1 < lam) (v : PuncturedNormed V) :
-    ∃! k : ℤ, lam ^ k ≤ ‖v.1‖ ∧ ‖v.1‖ < lam ^ (k + 1) :=
+    ∃! k : ℤ, lam ^ k ≤ ‖v.val‖ ∧ ‖v.val‖ < lam ^ (k + 1) :=
   ⟨hopfExponent lam v, hopfExponent_spec hlam v,
     fun _ hk ↦ eq_hopfExponent_of_bounds hlam hk.1 hk.2⟩
 
 /-- Open shell `W_v = {w ∈ V^\times | λ^(-1/2) ‖v‖ < ‖w‖ < λ^(1/2) ‖v‖}` around `v`. -/
 def hopfOpenShell (lam : ℝ) (v : PuncturedNormed V) : Set (PuncturedNormed V) :=
-  {w | lam ^ (-(1 / 2 : ℝ)) * ‖v.1‖ < ‖w.1‖ ∧ ‖w.1‖ < lam ^ (1 / 2 : ℝ) * ‖v.1‖}
+  {w | lam ^ (-(1 / 2 : ℝ)) * ‖v.val‖ < ‖w.val‖ ∧ ‖w.val‖ < lam ^ (1 / 2 : ℝ) * ‖v.val‖}
 
 /-- Membership criterion for `hopfOpenShell lam v`. -/
 @[simp, grind =] theorem mem_hopfOpenShell_iff {lam : ℝ} {v w : PuncturedNormed V} :
     w ∈ hopfOpenShell lam v ↔
-      lam ^ (-(1 / 2 : ℝ)) * ‖v.1‖ < ‖w.1‖ ∧ ‖w.1‖ < lam ^ (1 / 2 : ℝ) * ‖v.1‖ := Iff.rfl
+      lam ^ (-(1 / 2 : ℝ)) * ‖v.val‖ < ‖w.val‖ ∧ ‖w.val‖ < lam ^ (1 / 2 : ℝ) * ‖v.val‖ := Iff.rfl
 
 /-- `hopfOpenShell lam v` is open in `PuncturedNormed V`. -/
 theorem isOpen_hopfOpenShell (lam : ℝ) (v : PuncturedNormed V) : IsOpen (hopfOpenShell lam v) :=
-  (isOpen_lt continuous_const continuous_subtype_val.norm).inter
-    (isOpen_lt continuous_subtype_val.norm continuous_const)
+  (isOpen_lt continuous_const continuous_subtypeVal.norm).inter
+    (isOpen_lt continuous_subtypeVal.norm continuous_const)
 
 /-- For `1 < λ`, every `v : PuncturedNormed V` belongs to its open shell `hopfOpenShell lam v`. -/
 theorem self_mem_hopfOpenShell {lam : ℝ} (hlam : 1 < lam) (v : PuncturedNormed V) :
     v ∈ hopfOpenShell lam v := by
-  have hv0 : 0 < ‖v.1‖ := PuncturedNormed.norm_pos v
+  have hv0 : 0 < ‖v.val‖ := PuncturedNormed.norm_pos v
   refine ⟨?_, ?_⟩
   · simpa using mul_lt_mul_of_pos_right
       (Real.rpow_lt_one_of_one_lt_of_neg hlam (by norm_num)) hv0
@@ -617,13 +618,13 @@ theorem eq_zero_of_hopfOpenShell_inter {lam : ℝ} (hlam : 1 < lam) {v u : Punct
     {n : ℤ} (hu : u ∈ hopfOpenShell lam v)
     (hnu : hopfDilationHomeomorph V hlam n u ∈ hopfOpenShell lam v) : n = 0 := by
   have hlam0 : 0 < lam := zero_lt_one.trans hlam
-  have hv0 : 0 < ‖v.1‖ := PuncturedNormed.norm_pos v
+  have hv0 : 0 < ‖v.val‖ := PuncturedNormed.norm_pos v
   have hpow : 0 < lam ^ n := zpow_pos hlam0 n
   have hnorm := norm_hopfDilationHomeomorph hlam n u
-  have hupper : lam ^ ((n : ℝ) - 1 / 2) * ‖v.1‖ < lam ^ (1 / 2 : ℝ) * ‖v.1‖ := by
+  have hupper : lam ^ ((n : ℝ) - 1 / 2) * ‖v.val‖ < lam ^ (1 / 2 : ℝ) * ‖v.val‖ := by
     rw [sub_eq_add_neg, Real.rpow_add hlam0, Real.rpow_intCast, mul_assoc]
     exact (mul_lt_mul_of_pos_left hu.1 hpow).trans (hnorm ▸ hnu.2)
-  have hlower : lam ^ (-(1 / 2 : ℝ)) * ‖v.1‖ < lam ^ ((n : ℝ) + 1 / 2) * ‖v.1‖ := by
+  have hlower : lam ^ (-(1 / 2 : ℝ)) * ‖v.val‖ < lam ^ ((n : ℝ) + 1 / 2) * ‖v.val‖ := by
     rw [Real.rpow_add hlam0, Real.rpow_intCast, mul_assoc]
     exact (hnorm ▸ hnu.1).trans (mul_lt_mul_of_pos_left hu.2 hpow)
   have hn_lt := (Real.rpow_lt_rpow_left_iff hlam).mp (lt_of_mul_lt_mul_right hupper hv0.le)
@@ -657,8 +658,8 @@ private theorem hasGroupoid_smulGroupoid_of_puncturedDeck {W : Type*} [NormedAdd
     {G : Type*} [Group G] [MulAction G W] [ContinuousConstSMul G W] {M : Type*} [TopologicalSpace M]
     {f : PuncturedNormed W → M} (hf : IsLocalHomeomorph f) {s : M → PuncturedNormed W}
     (hs : RightInverse s f) (hdeck : ∀ z w : PuncturedNormed W, f z = f w →
-      ∃ g : G, g • z.1 = w.1 ∧ ∀ y : PuncturedNormed W,
-        ∃ u : PuncturedNormed W, u.1 = g • y.1 ∧ f u = f y) :
+      ∃ g : G, g • z.val = w.val ∧ ∀ y : PuncturedNormed W,
+        ∃ u : PuncturedNormed W, u.val = g • y.val ∧ f u = f y) :
     let := hf.chartedSpaceOfRightInverse (H := W) hs
     HasGroupoid M (smulGroupoid G W) := by
   let _ := hf.chartedSpaceOfRightInverse (H := W) hs
@@ -671,7 +672,7 @@ private theorem hasGroupoid_smulGroupoid_of_puncturedDeck {W : Type*} [NormedAdd
   have hL1 := congrFun (hf.localInverseAt_symm (s p))
   have hL2 := congrFun (hf.localInverseAt_symm (s q))
   have hfzL2 : f z ∈ L2.source := by
-    have h1 : L1.symm ((chartAt W (s p)).symm z.1) ∈ L2.source := hx.2.1; rwa [hzE1, hL1] at h1
+    have h1 : L1.symm ((chartAt W (s p)).symm z.val) ∈ L2.source := hx.2.1; rwa [hzE1, hL1] at h1
   obtain ⟨g, hgz, hfg⟩ := hdeck z (L2 (f z)) (hf.apply_localInverseAt_of_mem hfzL2).symm
   have hU1 := PuncturedNormed.isOpenEmbedding_val.isOpenMap _ L1.open_target
   have hU2 := PuncturedNormed.isOpenEmbedding_val.isOpenMap _ L2.open_target
@@ -681,7 +682,7 @@ private theorem hasGroupoid_smulGroupoid_of_puncturedDeck {W : Type*} [NormedAdd
       (hU2.mem_nhds ⟨L2 (f z), L2.map_source hfzL2, hgz.symm⟩)] with y' hy1 hy2
   obtain ⟨y, _, rfl⟩ := hy1; obtain ⟨u', hu', heq⟩ := hy2; obtain ⟨u, hu_val, hfu⟩ := hfg y
   have hL2u : L2 (f u) = u := hL2 u ▸ L2.right_inv (Subtype.ext (hu_val.trans heq.symm) ▸ hu')
-  change chartAt W (s q) (L2 (L1.symm ((chartAt W (s p)).symm y.1))) = g • y.1
+  change chartAt W (s q) (L2 (L1.symm ((chartAt W (s p)).symm y.val))) = g • y.val
   rw [PuncturedNormed.chartAt_symm_apply, hL1, ← hfu, hL2u]; exact hu_val
 variable (V)
 /-- Canonical `V`-charted space structure on `HopfManifold V lam hlam`. -/
@@ -705,7 +706,7 @@ instance instHasGroupoidHopfManifoldPosHomothety (lam : ℝ) (hlam : 1 < lam) :
 instance instHasGroupoidHopfManifoldSimilarity (lam : ℝ) (hlam : 1 < lam) :
     HasGroupoid (HopfManifold V lam hlam) (smulGroupoid (SimilarityEquiv V) V) :=
   hasGroupoid_of_le (instHasGroupoidHopfManifoldPosHomothety V lam hlam)
-    (smulGroupoid_le fun g ↦ ⟨g.1, fun _ ↦ rfl⟩)
+    (smulGroupoid_le fun g ↦ ⟨g.val, fun _ ↦ rfl⟩)
 
 end CoveringAndAtlas
 
@@ -722,13 +723,14 @@ variable (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ V]
 /-- Polar homeomorphism `S(V) × ℝ ≃ₜ PuncturedNormed V`, `(u, t) ↦ λ^t • u`. -/
 def hopfPolarHomeomorph {lam : ℝ} (hlam : 1 < lam) :
     sphere (0 : V) 1 × ℝ ≃ₜ PuncturedNormed V where
-  toFun p := ⟨(lam ^ p.2) • p.1.1, smul_ne_zero
+  toFun p := ⟨(lam ^ p.2) • p.1.val, smul_ne_zero
     (Real.rpow_pos_of_pos (zero_lt_one.trans hlam) p.2).ne' (ne_zero_of_mem_unit_sphere p.1)⟩
-  invFun v := (⟨‖v.1‖⁻¹ • v.1, by exact inv_norm_smul_mem_sphere v.2⟩, Real.logb lam ‖v.1‖)
+  invFun v := (⟨‖v.val‖⁻¹ • v.val, by exact inv_norm_smul_mem_sphere v.property⟩, Real.logb lam
+      ‖v.val‖)
   left_inv p := by
     have hlam0 := zero_lt_one.trans hlam; have hpow := Real.rpow_pos_of_pos hlam0 p.2
-    have hnorm : ‖(lam ^ p.2) • p.1.1‖ = lam ^ p.2 := by
-      rw [norm_smul, Real.norm_of_nonneg hpow.le, mem_sphere_zero_iff_norm.mp p.1.2, mul_one]
+    have hnorm : ‖(lam ^ p.2) • p.1.val‖ = lam ^ p.2 := by
+      rw [norm_smul, Real.norm_of_nonneg hpow.le, mem_sphere_zero_iff_norm.mp p.1.property, mul_one]
     ext
     · simp only [hnorm]; rw [smul_smul, inv_mul_cancel₀ hpow.ne', one_smul]
     · simp only [hnorm]; exact Real.logb_rpow hlam0 hlam.ne'
@@ -738,29 +740,29 @@ def hopfPolarHomeomorph {lam : ℝ} (hlam : 1 < lam) :
       mul_inv_cancel₀ hv.ne', one_smul]
   continuous_toFun :=
     ((continuous_const.rpow continuous_snd (fun _ ↦ Or.inl (zero_lt_one.trans hlam).ne')).smul
-      (continuous_subtype_val.comp continuous_fst)).subtype_mk _
+      (continuous_subtypeVal.comp continuous_fst)).subtype_mk _
   continuous_invFun := by
-    refine (((continuous_subtype_val.norm.inv₀ fun v ↦ PuncturedNormed.norm_ne_zero v).smul
-      continuous_subtype_val).subtype_mk _).prodMk ?_
+    refine (((continuous_subtypeVal.norm.inv₀ fun v ↦ PuncturedNormed.norm_ne_zero v).smul
+      continuous_subtypeVal).subtype_mk _).prodMk ?_
     simp_rw [Real.logb]
-    exact (continuous_subtype_val.norm.log fun v ↦ PuncturedNormed.norm_ne_zero v).div_const _
+    exact (continuous_subtypeVal.norm.log fun v ↦ PuncturedNormed.norm_ne_zero v).div_const _
 
 variable {V}
 /-- Coercion of `hopfPolarHomeomorph V hlam (u, t)` to `V` is `(lam ^ t) • u.1`. -/
 @[simp, grind =]
 theorem hopfPolarHomeomorph_coe_apply {lam : ℝ} (hlam : 1 < lam) (u : sphere (0 : V) 1) (t : ℝ) :
-    (hopfPolarHomeomorph V hlam (u, t)).1 = (lam ^ t) • u.1 := rfl
+    (hopfPolarHomeomorph V hlam (u, t)).val = (lam ^ t) • u.val := rfl
 
 /-- The unit-sphere coordinate of `(hopfPolarHomeomorph V hlam).symm v` is `‖v.1‖⁻¹ • v.1`. -/
 @[simp, grind =]
 theorem hopfPolarHomeomorph_symm_fst_coe {lam : ℝ} (hlam : 1 < lam) (v : PuncturedNormed V) :
-    ((hopfPolarHomeomorph V hlam).symm v).1.1 = ‖v.1‖⁻¹ • v.1 := rfl
+    ((hopfPolarHomeomorph V hlam).symm v).1.val = ‖v.val‖⁻¹ • v.val := rfl
 
 /-- The logarithmic radial coordinate of `(hopfPolarHomeomorph V hlam).symm v` is
 `Real.logb lam ‖v.1‖`. -/
 @[simp, grind =]
 theorem hopfPolarHomeomorph_symm_snd {lam : ℝ} (hlam : 1 < lam) (v : PuncturedNormed V) :
-    ((hopfPolarHomeomorph V hlam).symm v).2 = Real.logb lam ‖v.1‖ := rfl
+    ((hopfPolarHomeomorph V hlam).symm v).2 = Real.logb lam ‖v.val‖ := rfl
 
 /-- `ℤ`-equivariance `hopfPolarHomeomorph V hlam (u, t + n) = λ^n • hopfPolarHomeomorph(u, t)`. -/
 theorem hopfPolarHomeomorph_add_intCast {lam : ℝ} (hlam : 1 < lam) (u : sphere (0 : V) 1)
@@ -768,7 +770,7 @@ theorem hopfPolarHomeomorph_add_intCast {lam : ℝ} (hlam : 1 < lam) (u : sphere
     hopfPolarHomeomorph V hlam (u, t + (n : ℝ)) =
       hopfDilationHomeomorph V hlam n (hopfPolarHomeomorph V hlam (u, t)) := by
   ext
-  change (lam ^ (t + (n : ℝ))) • u.1 = (lam ^ n) • ((lam ^ t) • u.1)
+  change (lam ^ (t + (n : ℝ))) • u.val = (lam ^ n) • ((lam ^ t) • u.val)
   rw [Real.rpow_add (zero_lt_one.trans hlam), mul_comm (lam ^ t), Real.rpow_intCast, smul_smul]
 
 variable (V) in
@@ -780,11 +782,11 @@ def hopfProdAddCircleHomeomorph {lam : ℝ} (hlam : 1 < lam) :
     subst hv; have hlam0 := zero_lt_one.trans hlam; have hv2 := PuncturedNormed.norm_pos v₂
     have hpow := zpow_pos hlam0 m.toAdd
     ext
-    · change ‖(lam ^ m.toAdd) • v₂.1‖⁻¹ • ((lam ^ m.toAdd) • v₂.1) = ‖v₂.1‖⁻¹ • v₂.1
+    · change ‖(lam ^ m.toAdd) • v₂.val‖⁻¹ • ((lam ^ m.toAdd) • v₂.val) = ‖v₂.val‖⁻¹ • v₂.val
       rw [smul_smul, norm_smul, Real.norm_of_nonneg hpow.le]
       congr 1; field_simp
-    · change (Real.logb lam ‖(lam ^ m.toAdd) • v₂.1‖ : AddCircle (1 : ℝ)) =
-        (Real.logb lam ‖v₂.1‖ : AddCircle (1 : ℝ))
+    · change (Real.logb lam ‖(lam ^ m.toAdd) • v₂.val‖ : AddCircle (1 : ℝ)) =
+        (Real.logb lam ‖v₂.val‖ : AddCircle (1 : ℝ))
       rw [norm_smul, Real.norm_of_nonneg hpow.le, Real.logb_mul hpow.ne' hv2.ne',
         ← Real.rpow_intCast lam m.toAdd, Real.logb_rpow hlam0 hlam.ne', add_comm,
         QuotientAddGroup.eq]
@@ -813,13 +815,13 @@ def hopfProdAddCircleHomeomorph {lam : ℝ} (hlam : 1 < lam) :
 /-- The unit-sphere coordinate of `hopfProdAddCircleHomeomorph V hlam (hopfProj V hlam v)`. -/
 @[simp, grind =] theorem hopfProdAddCircleHomeomorph_proj_fst_coe {lam : ℝ} (hlam : 1 < lam)
     (v : PuncturedNormed V) :
-    ((hopfProdAddCircleHomeomorph V hlam (hopfProj V hlam v)).1 : V) = ‖v.1‖⁻¹ • v.1 := rfl
+    ((hopfProdAddCircleHomeomorph V hlam (hopfProj V hlam v)).1 : V) = ‖v.val‖⁻¹ • v.val := rfl
 
 /-- The circle coordinate of `hopfProdAddCircleHomeomorph V hlam (hopfProj V hlam v)`. -/
 @[simp, grind =] theorem hopfProdAddCircleHomeomorph_proj_snd {lam : ℝ} (hlam : 1 < lam)
     (v : PuncturedNormed V) :
     (hopfProdAddCircleHomeomorph V hlam (hopfProj V hlam v)).2 =
-      (Real.logb lam ‖v.1‖ : AddCircle (1 : ℝ)) := rfl
+      (Real.logb lam ‖v.val‖ : AddCircle (1 : ℝ)) := rfl
 
 /-- Evaluating `(hopfProdAddCircleHomeomorph V hlam).symm` on `(u, t)`. -/
 @[simp, grind =] theorem hopfProdAddCircleHomeomorph_symm_mk {lam : ℝ} (hlam : 1 < lam)
@@ -860,25 +862,26 @@ theorem connectedSpace_hopfManifold {lam : ℝ} (hlam : 1 < lam)
 
 /-- Homeomorphism `sphere (0 : ℝ) 1 ≃ₜ Bool` (`false ↦ -1`, `true ↦ 1`). -/
 def sphereRealHomeomorphBool : sphere (0 : ℝ) 1 ≃ₜ Bool where
-  toFun u := decide (0 < u.1)
+  toFun u := decide (0 < u.val)
   invFun b := cond b ⟨1, by simp⟩ ⟨-1, by simp⟩
   left_inv u := Subtype.ext <| by
-    change (cond (decide ((0 : ℝ) < u.1)) (⟨1, by simp⟩ : sphere (0 : ℝ) 1) ⟨-1, by simp⟩).1 = u.1
+    change (cond (decide ((0 : ℝ) < u.val)) (⟨1, by simp⟩ : sphere
+        (0 : ℝ) 1) ⟨-1, by simp⟩).val = u.val
     rcases (abs_eq (zero_le_one' ℝ)).mp
-        (Real.norm_eq_abs u.1 ▸ mem_sphere_zero_iff_norm.mp u.2) with hu | hu
+        (Real.norm_eq_abs u.val ▸ mem_sphere_zero_iff_norm.mp u.property) with hu | hu
     · rw [decide_eq_true_eq.mpr (hu.symm ▸ one_pos), Bool.cond_true, hu]
     · rw [decide_eq_false_iff_not.mpr (by linarith), Bool.cond_false, hu]
   right_inv b := by
     cases b; exacts [decide_eq_false_iff_not.mpr (by norm_num), decide_eq_true_eq.mpr one_pos]
   continuous_toFun := by
     refine continuous_iff_continuousAt.mpr fun u ↦ ?_
-    rcases lt_trichotomy 0 u.1 with hpos | hzero | hneg
+    rcases lt_trichotomy 0 u.val with hpos | hzero | hneg
     · refine ContinuousAt.congr (f := fun _ : sphere (0 : ℝ) 1 ↦ true) continuousAt_const ?_
-      filter_upwards [(isOpen_lt continuous_const continuous_subtype_val).mem_nhds hpos] with w hw
+      filter_upwards [(isOpen_lt continuous_const continuous_subtypeVal).mem_nhds hpos] with w hw
       exact (decide_eq_true_eq.mpr hw).symm
     · exact (ne_zero_of_mem_unit_sphere u hzero.symm).elim
     · refine ContinuousAt.congr (f := fun _ : sphere (0 : ℝ) 1 ↦ false) continuousAt_const ?_
-      filter_upwards [(isOpen_lt continuous_subtype_val continuous_const).mem_nhds hneg] with w hw
+      filter_upwards [(isOpen_lt continuous_subtypeVal continuous_const).mem_nhds hneg] with w hw
       exact (decide_eq_false_iff_not.mpr hw.not_gt).symm
   continuous_invFun := continuous_of_discreteTopology
 
@@ -921,7 +924,7 @@ theorem compactSpace_sphere_iff_finiteDimensional :
   | inl _ => exact Set.Subsingleton.isCompact Set.subsingleton_of_subsingleton
   | inr _ =>
     have himg : closedBall (0 : V) 1 =
-        (fun p : Set.Icc (0 : ℝ) 1 × sphere (0 : V) 1 ↦ (p.1 : ℝ) • p.2.1) '' Set.univ := by
+        (fun p : Set.Icc (0 : ℝ) 1 × sphere (0 : V) 1 ↦ (p.1 : ℝ) • p.2.val) '' Set.univ := by
       ext x
       simp only [mem_closedBall_zero_iff, image_univ, mem_range, Prod.exists, Subtype.exists]
       refine ⟨fun hx ↦ ?_, fun ⟨r, ⟨hr0, hr1⟩, u, hu, hru⟩ ↦ ?_⟩
@@ -932,8 +935,8 @@ theorem compactSpace_sphere_iff_finiteDimensional :
             by rw [smul_smul, mul_inv_cancel₀ (norm_pos_iff.mpr hx0).ne', one_smul]⟩
       · subst hru; rwa [norm_smul, Real.norm_of_nonneg hr0, mem_sphere_zero_iff_norm.mp hu, mul_one]
     rw [himg]
-    exact isCompact_univ.image ((continuous_subtype_val.comp continuous_fst).smul
-      (continuous_subtype_val.comp continuous_snd))
+    exact isCompact_univ.image ((continuous_subtypeVal.comp continuous_fst).smul
+      (continuous_subtypeVal.comp continuous_snd))
 
 /-- `HopfManifold V lam hlam` is compact iff `sphere (0 : V) 1` is compact. -/
 theorem compactSpace_hopfManifold_iff_sphere {lam : ℝ} (hlam : 1 < lam) :
@@ -966,13 +969,13 @@ def hopfEuclideanHomeomorph (d : ℕ) {lam : ℝ} (hlam : 1 < lam) :
 @[simp, grind =] theorem hopfEuclideanHomeomorph_proj_fst_coe (d : ℕ) {lam : ℝ} (hlam : 1 < lam)
     (v : PuncturedNormed (EuclideanSpace ℝ (Fin d))) :
     ((hopfEuclideanHomeomorph d hlam (hopfProj _ hlam v)).1 : EuclideanSpace ℝ (Fin d)) =
-      ‖v.1‖⁻¹ • v.1 := rfl
+      ‖v.val‖⁻¹ • v.val := rfl
 
 /-- The circle coordinate of `hopfEuclideanHomeomorph d hlam (hopfProj _ hlam v)`. -/
 @[simp, grind =] theorem hopfEuclideanHomeomorph_proj_snd (d : ℕ) {lam : ℝ} (hlam : 1 < lam)
     (v : PuncturedNormed (EuclideanSpace ℝ (Fin d))) :
     (hopfEuclideanHomeomorph d hlam (hopfProj _ hlam v)).2 =
-      AddCircle.toCircle (Real.logb lam ‖v.1‖ : AddCircle (1 : ℝ)) := by
+      AddCircle.toCircle (Real.logb lam ‖v.val‖ : AddCircle (1 : ℝ)) := by
   simp [hopfEuclideanHomeomorph, AddCircle.homeomorphCircle_apply]
 
 end PolarAndTopology
@@ -988,15 +991,15 @@ def hopfDevelopingMap : PuncturedNormed W → W := Subtype.val
 
 /-- Evaluating `hopfDevelopingMap W` at `v` yields its subtype value `v.1`. -/
 @[simp, grind =]
-theorem hopfDevelopingMap_apply (v : PuncturedNormed W) : hopfDevelopingMap W v = v.1 := rfl
+theorem hopfDevelopingMap_apply (v : PuncturedNormed W) : hopfDevelopingMap W v = v.val := rfl
 
 /-- `hopfDevelopingMap W` is continuous. -/
 @[continuity, fun_prop]
-theorem continuous_hopfDevelopingMap : Continuous (hopfDevelopingMap W) := continuous_subtype_val
+theorem continuous_hopfDevelopingMap : Continuous (hopfDevelopingMap W) := continuous_subtypeVal
 
 /-- The origin `0 : W` is omitted from the range of `hopfDevelopingMap W`. -/
 theorem zero_notMem_range_hopfDevelopingMap : (0 : W) ∉ Set.range (hopfDevelopingMap W) :=
-  fun ⟨v, hv⟩ ↦ v.2 hv
+  fun ⟨v, hv⟩ ↦ v.property hv
 
 /-- `hopfDevelopingMap W` is never surjective onto `W`. -/
 theorem not_surjective_hopfDevelopingMap : ¬ Surjective (hopfDevelopingMap W) := fun hsurj ↦
@@ -1077,7 +1080,7 @@ theorem hopfDevelopingMap_eventuallyEq_chartAt_comp_hopfProj {lam : ℝ} (hlam :
   have hLy : L (hopfProj V hlam y) = hopfDilationHomeomorph V hlam (-n) y := by
     rw [← hopfProj_dilation hlam (-n) y, ← congrFun (hf.localInverseAt_symm _) _]
     exact L.right_inv hy
-  change y.1 = SimilarityEquiv.dilation _ (L (hopfProj V hlam y)).1
+  change y.val = SimilarityEquiv.dilation _ (L (hopfProj V hlam y)).val
   rw [hLy, hopfDilationHomeomorph_coe_apply, SimilarityEquiv.dilation_apply, smul_smul,
     ← zpow_add₀ (zero_lt_one.trans hlam).ne', add_neg_cancel, zpow_zero, one_smul]
 

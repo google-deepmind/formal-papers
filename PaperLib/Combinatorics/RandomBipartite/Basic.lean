@@ -89,6 +89,11 @@ configuration measure `ProbabilityTheory.kLeftRegularMeasure m n k hkn` and its 
   `SimpleGraph.nontrivial_kLeftRegularConfig_three_three_two`,
   `SimpleGraph.witnessUniformNoLeftMatchingConfig`,
   `SimpleGraph.not_hasLeftPerfectMatching_witnessUniformNoLeftMatchingConfig`.
+
+## References
+
+* Megha Khosla, Avishek Anand, *Revisiting the Auction Algorithm for Weighted Bipartite Perfect
+  Matchings*, arXiv:2101.07155 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -125,7 +130,7 @@ theorem KSubset.le {n k : ℕ} (S : KSubset n k) : k ≤ n := by
 /-- Finiteness of the type of $k$-element subsets of `Fin n`. -/
 instance instFintypeKSubset (n k : ℕ) : Fintype (KSubset n k) :=
   Fintype.ofEquiv {S : Finset (Fin n) // S.card = k}
-    ⟨fun S ↦ ⟨S.1, S.2⟩, fun S ↦ ⟨S.val, S.card_eq⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun S ↦ ⟨S.val, S.property⟩, fun S ↦ ⟨S.val, S.card_eq⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Decidable equality on $k$-element subsets of `Fin n`. -/
 instance instDecidableEqKSubset (n k : ℕ) : DecidableEq (KSubset n k) :=
@@ -144,9 +149,9 @@ instance instMeasurableSingletonClassKSubset (n k : ℕ) :
 
 /-- The canonical initial $k$-element subset `{0, ..., k - 1}` of `Fin n` when `k ≤ n`. -/
 def kSubsetIio {n k : ℕ} (hkn : k ≤ n) : KSubset n k :=
-  ⟨Finset.univ.filter fun i : Fin n ↦ i.1 < k, by
-    have hbij : (Finset.univ.filter fun i : Fin n ↦ i.1 < k).card = (Finset.range k).card := by
-      refine Finset.card_bij (fun i _ ↦ i.1) (fun i hi ↦ ?_) (fun i₁ _ i₂ _ h ↦ Fin.ext h)
+  ⟨Finset.univ.filter fun i : Fin n ↦ i.val < k, by
+    have hbij : (Finset.univ.filter fun i : Fin n ↦ i.val < k).card = (Finset.range k).card := by
+      refine Finset.card_bij (fun i _ ↦ i.val) (fun i hi ↦ ?_) (fun i₁ _ i₂ _ h ↦ Fin.ext h)
         (fun m hm ↦ ?_)
       · exact Finset.mem_range.mpr (Finset.mem_filter.mp hi).2
       · have hmk : m < k := Finset.mem_range.mp hm
@@ -157,7 +162,7 @@ def kSubsetIio {n k : ℕ} (hkn : k ≤ n) : KSubset n k :=
 /-- Membership characterization for `SimpleGraph.kSubsetIio`. -/
 @[simp]
 theorem mem_kSubsetIio {n k : ℕ} (hkn : k ≤ n) (i : Fin n) :
-    i ∈ (kSubsetIio hkn).val ↔ i.1 < k := by
+    i ∈ (kSubsetIio hkn).val ↔ i.val < k := by
   simp [kSubsetIio]
 
 /-- There exists a $k$-element subset of `Fin n` if and only if `k ≤ n`. -/
@@ -243,7 +248,7 @@ namespace Fintype
 /-- The number of $k$-element subsets of `Fin n` is `n.choose k`. -/
 theorem card_kSubset (n k : ℕ) : Fintype.card (SimpleGraph.KSubset n k) = n.choose k := by
   have e : SimpleGraph.KSubset n k ≃ {S : Finset (Fin n) // S.card = k} :=
-    ⟨fun S ↦ ⟨S.val, S.card_eq⟩, fun S ↦ ⟨S.1, S.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun S ↦ ⟨S.val, S.card_eq⟩, fun S ↦ ⟨S.val, S.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [Fintype.card_congr e, Fintype.card_finset_len, Fintype.card_fin]
 
 /-- The number of $k$-left-regular configurations on `Fin m ⊕ Fin n` is `(n.choose k) ^ m`. -/

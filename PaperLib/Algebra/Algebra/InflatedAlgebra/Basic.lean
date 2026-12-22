@@ -74,11 +74,13 @@ $X \cdot_P Y = X P Y$.
   1999, DOI `10.1007/978-1-4612-0525-8`.
 - W. S. Cheung, *Commuting maps of triangular algebras*, J. London Math. Soc. (2) **63** (2001),
   117–127, DOI `10.1112/s0024610700001642`.
+* Hongyu Jia, Zhankui Xiao, *Commuting maps of inflated algebras*, arXiv:2605.12849 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
 
-open scoped Matrix TensorProduct
+open scoped Matrix NonUnitalAlgEquiv TensorProduct
 
 namespace PaperLib
 
@@ -965,14 +967,15 @@ variable (R : Type*) [Zero R] [One R]
 /-- Rectangular `n × m` partial identity matrix over `R` with `1` on the first `r` diagonal entries
 (`i.1 = j.1 ∧ i.1 < r`) and `0` elsewhere. -/
 @[expose] def partialOne (n m r : ℕ) : _root_.Matrix (Fin n) (Fin m) R :=
-  _root_.Matrix.of fun i j ↦ if i.1 = j.1 ∧ i.1 < r then 1 else 0
+  _root_.Matrix.of fun i j ↦ if i.val = j.val ∧ i.val < r then 1 else 0
 
 /-- Definitional unfolding of `PaperLib.Matrix.partialOne`. -/
 theorem partialOne_def (n m r : ℕ) :
-    partialOne R n m r = _root_.Matrix.of fun i j ↦ if i.1 = j.1 ∧ i.1 < r then 1 else 0 := rfl
+    partialOne R n m r = _root_.Matrix.of fun i j ↦ if i.val = j.val ∧
+        i.val < r then 1 else 0 := rfl
 
 @[simp, grind =] theorem partialOne_apply {n m : ℕ} (r : ℕ) (i : Fin n) (j : Fin m) :
-    partialOne R n m r i j = if i.1 = j.1 ∧ i.1 < r then 1 else 0 := rfl
+    partialOne R n m r i j = if i.val = j.val ∧ i.val < r then 1 else 0 := rfl
 
 @[simp, grind =] theorem partialOne_zero (n m : ℕ) : partialOne R n m 0 = 0 := by ext; simp
 
@@ -980,7 +983,7 @@ theorem partialOne_def (n m r : ℕ) :
 matrix `1`. -/
 theorem partialOne_eq_one_of_le {n r : ℕ} (h : n ≤ r) : partialOne R n n r = 1 := by
   ext i j; simp only [partialOne_apply, _root_.Matrix.one_apply, Fin.ext_iff]
-  by_cases hij : i.1 = j.1 <;> simp [hij, j.2.trans_le h]
+  by_cases hij : i.val = j.val <;> simp [hij, j.isLt.trans_le h]
 
 @[simp, grind =] theorem partialOne_self (n : ℕ) : partialOne R n n n = 1 :=
   partialOne_eq_one_of_le R le_rfl
@@ -988,7 +991,7 @@ theorem partialOne_eq_one_of_le {n r : ℕ} (h : n ≤ r) : partialOne R n n r =
 @[simp, grind =] theorem transpose_partialOne (n m r : ℕ) :
     (partialOne R n m r)ᵀ = partialOne R m n r := by
   ext i j; simp only [transpose_apply, partialOne_apply]
-  by_cases hij : j.1 = i.1
+  by_cases hij : j.val = i.val
   · simp [hij]
   · simp [hij, Ne.symm hij]
 end PartialOne
@@ -1007,7 +1010,8 @@ theorem exists_isUnit_mul_eq_partialOne_rank {n m : ℕ} (P : _root_.Matrix (Fin
     ∃ (A : _root_.Matrix (Fin n) (Fin n) K) (B : _root_.Matrix (Fin m) (Fin m) K),
       IsUnit A ∧ IsUnit B ∧ A * P * B = partialOne K n m P.rank := by
   let f : (Fin m → K) →ₗ[K] (Fin n → K) := _root_.Matrix.toLin' P
-  have hrank : P.rank = _root_.Module.finrank K (_root_.LinearMap.range f) := rfl
+  have hrank : P.rank = _root_.Module.finrank K (_root_.LinearMap.range f) :=
+    (_root_.Matrix.finrank_range_mulVecLin P).symm
   set r := P.rank
   obtain ⟨C, hC⟩ := Submodule.exists_isCompl (_root_.LinearMap.ker f)
   obtain ⟨W, hW⟩ := Submodule.exists_isCompl (_root_.LinearMap.range f)
@@ -1021,7 +1025,7 @@ theorem exists_isUnit_mul_eq_partialOne_rank {n m : ℕ} (P : _root_.Matrix (Fin
     have hsum := Submodule.finrank_add_eq_of_isCompl hW
     rw [← hrank, _root_.Module.finrank_fin_fun] at hsum; omega
   let bC : _root_.Module.Basis (Fin r) K C :=
-    _root_.Module.finBasisOfFinrankEq K C (eCR.finrank_eq.trans rfl)
+    _root_.Module.finBasisOfFinrankEq K C (eCR.finrank_eq.trans hrank.symm)
   let bK : _root_.Module.Basis (Fin (m - r)) K (_root_.LinearMap.ker f) :=
     _root_.Module.finBasisOfFinrankEq K (_root_.LinearMap.ker f) hfinKer
   let bW : _root_.Module.Basis (Fin (n - r)) K W :=
@@ -1042,16 +1046,17 @@ theorem exists_isUnit_mul_eq_partialOne_rank {n m : ℕ} (P : _root_.Matrix (Fin
   have htoMat : _root_.LinearMap.toMatrix bDom bCod f = partialOne K n m r := by
     ext i j; rw [_root_.LinearMap.toMatrix_apply, partialOne_apply]
     obtain ⟨k | k, rfl⟩ := em.surjective j
-    · have hjk : (em (Sum.inl k)).1 = k.1 := by simp [em]
-      have hnk : (en (Sum.inl k)).1 = k.1 := by simp [en]
+    · have hjk : (em (Sum.inl k)).val = k.val := by simp [em]
+      have hnk : (en (Sum.inl k)).val = k.val := by simp [en]
       rw [hf_inl k, _root_.Module.Basis.repr_self, Finsupp.single_apply]
       by_cases hik : i = en (Sum.inl k)
-      · subst hik; simp [hnk, hjk, k.2]
-      · simp [eq_comm, hik, show i.1 ≠ (em (Sum.inl k)).1 by
+      · subst hik; simp [hnk, hjk, k.isLt]
+      · simp [hik, show i.val ≠ (em (Sum.inl k)).val by
           rw [hjk, ← hnk]; exact fun h ↦ hik (Fin.ext h)]
-    · have hjk : (em (Sum.inr k)).1 = r + k.1 := by simp [em]
-      rw [hf_inr k, map_zero, Finsupp.zero_apply]
-      rcases (show ¬ i.1 < r ∨ i.1 ≠ (em (Sum.inr k)).1 by rw [hjk]; omega) with h | h <;> simp [h]
+    · have hjk : (em (Sum.inr k)).val = r + k.val := by simp [em]
+      rw [hf_inr k, map_zero, zero_apply]
+      rcases (show ¬ i.val < r ∨ i.val ≠ (em (Sum.inr k)).val by rw [hjk]; omega) with h | h <;>
+        simp [h]
   let stdM := Pi.basisFun K (Fin m)
   let stdN := Pi.basisFun K (Fin n)
   refine ⟨bCod.toMatrix stdN, stdM.toMatrix bDom,
@@ -1071,27 +1076,27 @@ theorem exists_isUnit_mul_eq_partialOne_rank {n m : ℕ} (P : _root_.Matrix (Fin
   have hkm : k ≤ m := (min_le_right _ _).trans (min_le_right _ _)
   have heq : partialOne K n m r = partialOne K n m k := by
     ext i j; simp only [partialOne_apply]
-    have hij : (i.1 = j.1 ∧ i.1 < r) ↔ (i.1 = j.1 ∧ i.1 < k) :=
-      ⟨fun ⟨he, hlt⟩ ↦ ⟨he, lt_min hlt (lt_min i.2 (he ▸ j.2))⟩,
+    have hij : (i.val = j.val ∧ i.val < r) ↔ (i.val = j.val ∧ i.val < k) :=
+      ⟨fun ⟨he, hlt⟩ ↦ ⟨he, lt_min hlt (lt_min i.isLt (he ▸ j.isLt))⟩,
         fun ⟨he, hlt⟩ ↦ ⟨he, hlt.trans_le hkr⟩⟩
     simp [hij]
   rw [heq]; apply le_antisymm
   · refine (rank_le_card_of_support_subset _
-        (Finset.univ.filter fun i : Fin n ↦ i.1 < k) ?_).trans ?_
+        (Finset.univ.filter fun i : Fin n ↦ i.val < k) ?_).trans ?_
     · intro i hi
       simp only [Function.mem_support, ne_eq] at hi
       simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq]
       by_contra hge; exact hi (funext fun j ↦ by simp [_root_.Matrix.row_apply, hge])
-    · have hcard : (Finset.univ.filter fun i : Fin n ↦ i.1 < k) =
+    · have hcard : (Finset.univ.filter fun i : Fin n ↦ i.val < k) =
           Finset.map ⟨Fin.castLE hkn, Fin.castLE_injective hkn⟩ Finset.univ := by
         ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
           Function.Embedding.coeFn_mk]
-        exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨x, hx⟩ ↦ hx ▸ x.2⟩
+        exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨x, hx⟩ ↦ hx ▸ x.isLt⟩
       rw [hcard, Finset.card_map, Finset.card_fin]
   · have hsub : (partialOne K n m k).submatrix (Fin.castLE hkn) (Fin.castLE hkm) = 1 := by
       ext i j; simp only [submatrix_apply, partialOne_apply, Fin.val_castLE,
         _root_.Matrix.one_apply, Fin.ext_iff]
-      by_cases hij : i.1 = j.1 <;> simp [hij, i.2]
+      by_cases hij : i.val = j.val <;> simp [hij, i.isLt]
     have hle := rank_submatrix_le (partialOne K n m k) (Fin.castLE hkn) (Fin.castLE hkm)
     rwa [hsub, rank_one, Fintype.card_fin] at hle
 

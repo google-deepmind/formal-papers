@@ -57,7 +57,7 @@ theorem snd_triangularRot60_iterate_le (k : ℕ) (p : ℤ × ℤ) :
   omega
 
 theorem exists_fin6_snd_triangularRot60_eq (p : ℤ × ℤ) :
-    ∃ k : Fin 6, (triangularRot60^[k.1] p).2 = (hexNorm p : ℤ) := by
+    ∃ k : Fin 6, (triangularRot60^[k.val] p).2 = (hexNorm p : ℤ) := by
   rcases p with ⟨a, b⟩
   by_cases h0 : b = (hexNorm (a, b) : ℤ)
   · exact ⟨0, h0⟩
@@ -222,14 +222,14 @@ theorem rot60IsoPow_apply (k : ℕ) (p : ℤ × ℤ) :
 `hexRect (8 * m) m`. -/
 def stripIso (c : ℤ × ℤ) (m : ℕ) (k : Fin 6) :
     SimpleGraph.triangularLatticeGraph ≃g SimpleGraph.triangularLatticeGraph :=
-  ((triangularTransIso (-c)).trans (rot60IsoPow k.1)).trans
+  ((triangularTransIso (-c)).trans (rot60IsoPow k.val)).trans
     (triangularTransIso (3 * (m : ℤ), -2 * (m : ℤ)))
 
 theorem stripIso_apply (c : ℤ × ℤ) (m : ℕ) (k : Fin 6) (p : ℤ × ℤ) :
     stripIso c m k p =
-      ((triangularRot60^[k.1] (p - c)).1 + 3 * (m : ℤ),
-        (triangularRot60^[k.1] (p - c)).2 - 2 * (m : ℤ)) := by
-  change (rot60IsoPow k.1 (p + -c)) + (3 * (m : ℤ), -2 * (m : ℤ)) = _
+      ((triangularRot60^[k.val] (p - c)).1 + 3 * (m : ℤ),
+        (triangularRot60^[k.val] (p - c)).2 - 2 * (m : ℤ)) := by
+  change (rot60IsoPow k.val (p + -c)) + (3 * (m : ℤ), -2 * (m : ℤ)) = _
   rw [rot60IsoPow_apply, show p + -c = p - c by ext <;> dsimp <;> omega]
   ext <;> dsimp; omega
 
@@ -275,11 +275,11 @@ theorem stripIso_symm_mem_hexAnnulus (c : ℤ × ℤ) (m : ℕ) (k : Fin 6) {q :
   set p := (stripIso c m k).symm q
   have hqp : stripIso c m k p = q := (stripIso c m k).apply_symm_apply q
   rw [stripIso_apply] at hqp
-  set r := triangularRot60^[k.1] (p - c)
+  set r := triangularRot60^[k.val] (p - c)
   have hr1 : r.1 + 3 * (m : ℤ) = q.1 := congrArg Prod.fst hqp
   have hr2 : r.2 - 2 * (m : ℤ) = q.2 := congrArg Prod.snd hqp
   have hq_rect := mem_hexRect_iff.mp hq
-  have hr_norm : hexNorm (p - c) = hexNorm r := (hexNorm_triangularRot60_iterate k.1 (p - c)).symm
+  have hr_norm : hexNorm (p - c) = hexNorm r := (hexNorm_triangularRot60_iterate k.val (p - c)).symm
   rw [mem_hexAnnulus_iff, hr_norm]
   constructor
   · have hle := (hexNorm_le_iff (p := r) (n := hexNorm r)).mp le_rfl
@@ -292,11 +292,11 @@ theorem stripIso_symm_mem_hexAnnulus (c : ℤ × ℤ) (m : ℕ) (k : Fin 6) {q :
 maps into `hexRect (8 * m) m` under `stripIso c m k`. -/
 theorem stripIso_mem_hexRect (c : ℤ × ℤ) (m : ℕ) (k : Fin 6) {p : ℤ × ℤ}
     (hp : hexNorm (p - c) ≤ 4 * m)
-    (hlo : 2 * (m : ℤ) ≤ (triangularRot60^[k.1] (p - c)).2)
-    (hhi : (triangularRot60^[k.1] (p - c)).2 ≤ 4 * (m : ℤ)) :
+    (hlo : 2 * (m : ℤ) ≤ (triangularRot60^[k.val] (p - c)).2)
+    (hhi : (triangularRot60^[k.val] (p - c)).2 ≤ 4 * (m : ℤ)) :
     stripIso c m k p ∈ hexRect (8 * m) m := by
   rw [stripIso_apply, mem_hexRect_iff]
-  have hr : hexNorm (triangularRot60^[k.1] (p - c)) ≤ 4 * m := by
+  have hr : hexNorm (triangularRot60^[k.val] (p - c)) ≤ 4 * m := by
     rwa [hexNorm_triangularRot60_iterate]
   have hle := hexNorm_le_iff.mp hr
   push_cast at hle ⊢
@@ -354,7 +354,7 @@ theorem dependsOnlyOn_annulusCircuitEvent (c : ℤ × ℤ) (m : ℕ) :
   have h3 := dependsOnlyOn_inter (h 2) h4
   have h2 := dependsOnlyOn_inter (h 1) h3
   have h1 := dependsOnlyOn_inter (h 0) h2
-  exact dependsOnlyOn_mono (by simp only [Finset.union_idempotent]; exact Finset.Subset.rfl) h1
+  exact dependsOnlyOn_mono (by simp only [Finset.union_self]; exact Finset.Subset.rfl) h1
 
 theorem measurableSet_annulusCircuitEvent (c : ℤ × ℤ) (m : ℕ) :
     MeasurableSet (annulusCircuitEvent c m) :=
@@ -448,19 +448,19 @@ theorem not_false_arm_of_annulusCircuitEvent {c : ℤ × ℤ} {m : ℕ} (hm : 1 
     · exact hj₂_eq.le
   obtain ⟨k, hk_eq⟩ := exists_fin6_snd_triangularRot60_eq (w.support[j₂]'hj₂_lt - c)
   rw [hj₂_eq] at hk_eq
-  let b : ℤ × ℤ → ℤ := fun p ↦ (triangularRot60^[k.1] (p - c)).2
+  let b : ℤ × ℤ → ℤ := fun p ↦ (triangularRot60^[k.val] (p - c)).2
   have hb_step : ∀ {p q : ℤ × ℤ}, SimpleGraph.triangularLatticeGraph.Adj p q →
       |b q - b p| ≤ 1 := by
     intro p q hadj
     have hrot : SimpleGraph.triangularLatticeGraph.Adj
-        (triangularRot60^[k.1] (p - c)) (triangularRot60^[k.1] (q - c)) := by
+        (triangularRot60^[k.val] (p - c)) (triangularRot60^[k.val] (q - c)) := by
       rw [← rot60IsoPow_apply, ← rot60IsoPow_apply]
       have hadj' : SimpleGraph.triangularLatticeGraph.Adj (p - c) (q - c) := by
         have h := (triangularTransIso (-c)).map_rel_iff'.mpr hadj
         simpa only [triangularTransIso, RelIso.coe_fn_mk, Equiv.coe_fn_mk,
           show p + -c = p - c by ext <;> dsimp <;> omega,
           show q + -c = q - c by ext <;> dsimp <;> omega] using h
-      exact (rot60IsoPow k.1).map_rel_iff'.mpr hadj'
+      exact (rot60IsoPow k.val).map_rel_iff'.mpr hadj'
     have hn := hexNorm_sub_eq_one_of_adj hrot
     have hle := hexNorm_le_iff.mp hn.le
     simp only [Prod.snd_sub] at hle
@@ -471,8 +471,8 @@ theorem not_false_arm_of_annulusCircuitEvent {c : ℤ × ℤ} {m : ℕ} (hm : 1 
     simp only [S, Finset.mem_filter, Finset.mem_range]
     refine ⟨by omega, hlen, ?_⟩
     rw [hL0]
-    change (triangularRot60^[k.1] (u - c)).2 ≤ 2 * (m : ℤ)
-    have := snd_triangularRot60_iterate_le k.1 (u - c)
+    change (triangularRot60^[k.val] (u - c)).2 ≤ 2 * (m : ℤ)
+    have := snd_triangularRot60_iterate_le k.val (u - c)
     omega
   let j₁ := S.max' ⟨0, h0S⟩
   have hj₁S : j₁ ∈ S := Finset.max'_mem S ⟨0, h0S⟩
@@ -489,7 +489,7 @@ theorem not_false_arm_of_annulusCircuitEvent {c : ℤ × ℤ} {m : ℕ} (hm : 1 
     · exfalso
       have : b (w.support[j₂]'hj₂_lt) ≤ 2 * (m : ℤ) := by
         simpa only [heq] using hj₁_ble
-      change (triangularRot60^[k.1] (w.support[j₂]'hj₂_lt - c)).2 ≤ 2 * (m : ℤ) at this
+      change (triangularRot60^[k.val] (w.support[j₂]'hj₂_lt - c)).2 ≤ 2 * (m : ℤ) at this
       rw [hk_eq] at this
       push_cast at this; omega
   have hb_gt : ∀ t, j₁ < t → t ≤ j₂ → ∀ ht : t < w.support.length,
@@ -534,7 +534,7 @@ theorem not_false_arm_of_annulusCircuitEvent {c : ℤ × ℤ} {m : ℕ} (hm : 1 
         · exact hj₁_eq.ge
         · exact (hb_gt t hlt ht2 htl).le
       have hb_hi : b (w.support[t]'htl) ≤ 4 * (m : ℤ) := by
-        have h1 := snd_triangularRot60_iterate_le k.1 (w.support[t]'htl - c)
+        have h1 := snd_triangularRot60_iterate_le k.val (w.support[t]'htl - c)
         have h2 := hle_j₂ t ht2 htl
         exact le_trans h1 (by exact_mod_cast h2)
       refine ⟨stripIso_mem_hexRect c m k (hle_j₂ t ht2 htl) hb_lo hb_hi, ?_⟩

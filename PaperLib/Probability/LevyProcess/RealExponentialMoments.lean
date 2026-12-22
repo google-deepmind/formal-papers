@@ -37,7 +37,7 @@ function identities (Sato Theorems 25.3 and 25.17):
    `ProbabilityTheory.mgf_id_realLevyMeasure`, `ProbabilityTheory.cgf_id_realLevyMeasure`,
    `ProbabilityTheory.integrableOn_exp_mul_of_nonpos`): big-jump / small-jump factorization at
    threshold $1$, uniform second-moment approximation for bounded jumps via
-   `TauCeti.tendsto_lintegral_of_sq_bound`, and automatic positive exponential moments for
+   `TauCeti.tendsto_lintegral_of_rpow_bound`, and automatic positive exponential moments for
    spectrally negative laws.
 5. **Non-vacuity and sharpness witnesses**: Gaussian plus negative-Dirac positive witness, an
    affine Poisson witness, and the geometric-tail discrete measure
@@ -64,6 +64,11 @@ function identities (Sato Theorems 25.3 and 25.17):
   `ProbabilityTheory.mgf_id_realLevyMeasure`, `ProbabilityTheory.cgf_id_realLevyMeasure`,
   `ProbabilityTheory.integrableOn_exp_mul_of_nonpos`.
 * `ProbabilityTheory.posWitnessTriplet`, `ProbabilityTheory.sharpWitnessTriplet`.
+
+## References
+
+* E. M. Freeburg, *Hierarchical symmetry selects log-Poisson cascades: classification,
+  uniqueness, and stability*, arXiv:2604.01632 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -875,13 +880,13 @@ private lemma lintegral_exp_mul_realLevyMeasure_of_bounded (σ : RealLevyTriplet
   have hg_val : ∀ x : ℝ, (g x : ℝ) = Real.exp (p * x) := fun _ ↦ rfl
   have hC_val : (C : ℝ) = Real.exp (σ.drift * (2 * p) + σ.var * (2 * p) ^ 2 / 2 + K) := rfl
   have hg_cont : Continuous g :=
-    (by fun_prop : Continuous fun x : ℝ ↦ Real.exp (p * x)).subtype_mk _
+    continuous_induced_rng.mpr (by fun_prop : Continuous fun x : ℝ ↦ Real.exp (p * x))
   have hsq_bound : ∀ n : ℕ, ∫⁻ x, (g x : ℝ≥0∞) ^ 2 ∂(approxMeasure σ n) ≤ C := fun n ↦ by
     obtain ⟨hint_n, hmgf_n⟩ := mgf_id_approxMeasure σ hsupp n (2 * p)
     have hsq_eq : (fun x : ℝ ↦ (g x : ℝ≥0∞) ^ 2) = fun x ↦ ENNReal.ofReal (Real.exp (2 * p * x)) :=
       funext fun x ↦ by
         rw [← ENNReal.coe_pow, ← ENNReal.ofReal_coe_nnreal, NNReal.coe_pow, hg_val,
-          ← Real.exp_nat_mul]
+          ← Real.exp_natCast_mul]
         congr 2; ring
     rw [hsq_eq, ← ofReal_integral_eq_lintegral_ofReal hint_n
       (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)]
@@ -899,8 +904,11 @@ private lemma lintegral_exp_mul_realLevyMeasure_of_bounded (σ : RealLevyTriplet
         ∫ x in s, realLevyCumulantKernel (2 * p) x ∂σ.levyMeasure ≤
       σ.drift * (2 * p) + σ.var * (2 * p) ^ 2 / 2 + K
     linarith [hle_K]
-  have htend_lin := TauCeti.tendsto_lintegral_of_sq_bound hg_cont (tendsto_approxMeasure σ)
-    (.of_forall hsq_bound)
+  have htend_lin := TauCeti.tendsto_lintegral_of_rpow_bound hg_cont (tendsto_approxMeasure σ)
+    (p := (2 : ℝ)) one_lt_two (.of_forall fun n ↦ by
+      simpa only [ENNReal.rpow_two,
+        ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+        Measure.coe_toProbabilityMeasure] using hsq_bound n)
   have hlhs_eq : ∀ n : ℕ, ∫⁻ x, (g x : ℝ≥0∞) ∂(approxMeasure σ n) =
       ENNReal.ofReal (Real.exp (σ.drift * p + σ.var * p ^ 2 / 2 +
         ∫ x in {x : ℝ | (1 : ℝ) / ((n : ℝ) + 1) ≤ |x|},
@@ -1338,7 +1346,7 @@ theorem isLevyMeasure_sharpWitnessMeasure : IsLevyMeasure sharpWitnessMeasure :=
     calc ∑' n : ℕ, (2⁻¹ : ℝ≥0∞) ^ (n + 2)
         ≤ ∑' n : ℕ, (2⁻¹ : ℝ≥0∞) ^ n := tsum_le_tsum fun n ↦ by
           rw [pow_add]
-          exact mul_le_of_le_one_right bot_le (pow_le_one' (by norm_num) 2)
+          exact mul_le_of_le_one_right bot_le (pow_le_one (by norm_num) 2)
       _ = (1 - (2⁻¹ : ℝ≥0∞))⁻¹ := ENNReal.tsum_geometric (2⁻¹ : ℝ≥0∞)
       _ < ⊤ := ENNReal.inv_lt_top.mpr (by norm_num)⟩
   refine isLevyMeasure_of_isFiniteMeasure ?_
@@ -1391,13 +1399,13 @@ theorem sharpWitnessTriplet_exp_moments :
       congr 1
       have hr_coe : (r : ℝ) = Real.exp (1 / 2 : ℝ) * 2⁻¹ := by
         change Real.exp (1 / 2 : ℝ) / 2 = _; ring
-      rw [NNReal.coe_pow, hr_coe, mul_pow, mul_comm ((2⁻¹ : ℝ) ^ (n + 2)), ← Real.exp_nat_mul]
+      rw [NNReal.coe_pow, hr_coe, mul_pow, mul_comm ((2⁻¹ : ℝ) ^ (n + 2)), ← Real.exp_natCast_mul]
       congr 2; ring
     simp_rw [hterm]
     calc ∑' n : ℕ, (r : ℝ≥0∞) ^ (n + 2)
         ≤ ∑' n : ℕ, (r : ℝ≥0∞) ^ n := tsum_le_tsum fun n ↦ by
           rw [pow_add]
-          exact mul_le_of_le_one_right bot_le (pow_le_one' hr.le 2)
+          exact mul_le_of_le_one_right bot_le (pow_le_one hr.le 2)
       _ = (1 - (r : ℝ≥0∞))⁻¹ := ENNReal.tsum_geometric _
       _ < ⊤ := ENNReal.inv_lt_top.mpr (tsub_pos_of_lt hr)
   have hnot_on : ¬ IntegrableOn (fun x : ℝ ↦ Real.exp (1 * x))
@@ -1418,7 +1426,7 @@ theorem sharpWitnessTriplet_exp_moments :
           rw [ENNReal.ofReal_pow (by positivity)]; simp,
         smul_eq_mul, ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_one]
       refine ENNReal.ofReal_le_ofReal ?_
-      rw [one_mul, ← mul_one ((n + 2 : ℕ) : ℝ), Real.exp_nat_mul, ← mul_pow, ← div_eq_inv_mul]
+      rw [one_mul, ← mul_one ((n + 2 : ℕ) : ℝ), Real.exp_natCast_mul, ← mul_pow, ← div_eq_inv_mul]
       exact one_le_pow₀ (by linarith)
     have hrestrict : sharpWitnessMeasure.restrict {x : ℝ | 1 < |x|} =
         Measure.sum fun n : ℕ ↦

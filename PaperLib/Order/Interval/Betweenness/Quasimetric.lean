@@ -49,6 +49,12 @@ directed graphs (`Digraph`), and explicit descriptions of the path-graph between
   `SimpleGraph.not_isOuterTrans_metricBetweenness_cycleGraph_four`,
   `SimpleGraph.not_isPointSplit_metricBetweenness_cycleGraph_four`: explicit realizations on $P_n$
   and $C_4$.
+
+## References
+
+* Guillermo Gamboa Quintero, Martín Matamala, Juan Pablo Peña, *A characterization of locally
+  ordered ternary relations in terms of digraphs*, arXiv:2509.11956 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -65,6 +65,8 @@ distributed and pairwise independent samples.
   DOI: 10.1007/978-1-4757-2545-2.
 * O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer Nature Switzerland, 2021.
   DOI: 10.1007/978-3-030-61871-1.
+* Orion Ciftja, Adrien Guénard, Nefton Pali, *On the distribution of charges in a conducting
+  needle*, arXiv:2509.24029 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

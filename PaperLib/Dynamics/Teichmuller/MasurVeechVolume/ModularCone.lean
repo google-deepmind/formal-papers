@@ -107,13 +107,13 @@ theorem torusUnitConeDomain_subset_torusPeriodDomain :
 theorem torusRealMatAct_mem_periodDomain (g : Matrix.SpecialLinearGroup (Fin 2) ℝ) {z : ℂ × ℂ} :
     torusRealMatAct (g : Matrix (Fin 2) (Fin 2) ℝ) z ∈ torusPeriodDomain ↔
       z ∈ torusPeriodDomain := by
-  simp [torusPeriodArea_torusRealMatAct, g.2]
+  simp [torusPeriodArea_torusRealMatAct, g.property]
 
 /-- Every `g ∈ SL(2, ℝ)` preserves `torusUnitConeDomain`. -/
 theorem torusRealMatAct_mem_unitConeDomain (g : Matrix.SpecialLinearGroup (Fin 2) ℝ) {z : ℂ × ℂ} :
     torusRealMatAct (g : Matrix (Fin 2) (Fin 2) ℝ) z ∈ torusUnitConeDomain ↔
       z ∈ torusUnitConeDomain := by
-  simp [torusPeriodArea_torusRealMatAct, g.2]
+  simp [torusPeriodArea_torusRealMatAct, g.property]
 
 /-- Shortest nonzero lattice holonomy `inf {|m z₁ + n z₂| | (m, n) ∈ ℤ² \ {(0, 0)}}` of the
 planar period lattice `ℤ z₁ + ℤ z₂`. -/

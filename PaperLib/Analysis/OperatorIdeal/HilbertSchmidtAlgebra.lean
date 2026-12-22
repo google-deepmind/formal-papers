@@ -78,6 +78,8 @@ that canonical carrier (`HilbertSchmidtOp 𝕜 E F`) to:
   doi:10.4064/sm-28-3-355-360.
 
 All results are proved under standard Lean axioms.
+* Ved Prakash Gupta, Lav Kumar Singh, *On strong Arens irregularity of projective tensor product
+  of Hilbert-Schmidt space*, arXiv:2108.13946 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

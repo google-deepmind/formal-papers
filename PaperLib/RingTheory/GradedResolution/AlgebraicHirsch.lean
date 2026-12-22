@@ -74,6 +74,9 @@ connecting commutative algebra (`MvPolynomial.IsLinearlyPresented`,
   Springer, 2005, `doi:10.1007/b138602`.
 * I. Peeva, *Graded Syzygies*, Algebra Appl. 14, Springer, 2011,
   `doi:10.1007/978-0-85729-177-6`.
+* Giorgi Butbaia, Paul Orland, Coco Huang, Davide Passaro, Lucas Fagan, et al., *Hierarchical
+  Reinforcement Learning for Sparse-Reward Search in Commutative Algebra*, arXiv:2606.22922
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,35 +148,35 @@ theorem isSubsetLocallyConnected_iff_isPath (G : SimpleGraph U) (L : U → Finse
 `k`-element subsets of `V` to distinct vertices, and every pair `(u, v)` is connected by a walk
 whose labels contain `L u ∩ L v`. -/
 def inCalGPrime {k : ℕ} (G : SimpleGraph U) (L : U → {s : Finset V // s.card = k}) : Prop :=
-  G.Connected ∧ Function.Injective L ∧ G.IsInterLocallyConnected (fun u ↦ (L u).1)
+  G.Connected ∧ Function.Injective L ∧ G.IsInterLocallyConnected (fun u ↦ (L u).val)
 
 /-- Definitional formula for `SimpleGraph.inCalGPrime`. -/
 theorem inCalGPrime_def {k : ℕ} (G : SimpleGraph U) (L : U → {s : Finset V // s.card = k}) :
     inCalGPrime G L =
-      (G.Connected ∧ Function.Injective L ∧ G.IsInterLocallyConnected (fun u ↦ (L u).1)) := (rfl)
+      (G.Connected ∧ Function.Injective L ∧ G.IsInterLocallyConnected (fun u ↦ (L u).val)) := (rfl)
 
 /-- Characterization of `SimpleGraph.inCalGPrime`. -/
 @[simp, grind =]
 theorem inCalGPrime_iff {k : ℕ} (G : SimpleGraph U) (L : U → {s : Finset V // s.card = k}) :
     inCalGPrime G L ↔
-      G.Connected ∧ Function.Injective L ∧ G.IsInterLocallyConnected (fun u ↦ (L u).1) := Iff.rfl
+      G.Connected ∧ Function.Injective L ∧ G.IsInterLocallyConnected (fun u ↦ (L u).val) := Iff.rfl
 
 /-- Membership in the dual class $\mathcal{G}(d, n)$: `G` is connected, `L` assigns distinct
 `d`-element subsets of `V` to distinct vertices, and every pair `(u, v)` is connected by a walk
 whose labels lie inside `L u ∪ L v`. -/
 def inCalG {d : ℕ} (G : SimpleGraph U) (L : U → {s : Finset V // s.card = d}) : Prop :=
-  G.Connected ∧ Function.Injective L ∧ G.IsSubsetLocallyConnected (fun u ↦ (L u).1)
+  G.Connected ∧ Function.Injective L ∧ G.IsSubsetLocallyConnected (fun u ↦ (L u).val)
 
 /-- Definitional formula for `SimpleGraph.inCalG`. -/
 theorem inCalG_def {d : ℕ} (G : SimpleGraph U) (L : U → {s : Finset V // s.card = d}) :
     inCalG G L =
-      (G.Connected ∧ Function.Injective L ∧ G.IsSubsetLocallyConnected (fun u ↦ (L u).1)) := (rfl)
+      (G.Connected ∧ Function.Injective L ∧ G.IsSubsetLocallyConnected (fun u ↦ (L u).val)) := (rfl)
 
 /-- Characterization of `SimpleGraph.inCalG`. -/
 @[simp, grind =]
 theorem inCalG_iff {d : ℕ} (G : SimpleGraph U) (L : U → {s : Finset V // s.card = d}) :
     inCalG G L ↔
-      G.Connected ∧ Function.Injective L ∧ G.IsSubsetLocallyConnected (fun u ↦ (L u).1) := Iff.rfl
+      G.Connected ∧ Function.Injective L ∧ G.IsSubsetLocallyConnected (fun u ↦ (L u).val) := Iff.rfl
 
 end LocallyConnectedGraphs
 
@@ -185,22 +188,23 @@ variable {U V : Type*} [Fintype V] [DecidableEq V]
 cardinality `Fintype.card V - k`. -/
 def complLabel {k : ℕ} (L : U → {s : Finset V // s.card = k}) (u : U) :
     {s : Finset V // s.card = Fintype.card V - k} :=
-  ⟨Finset.univ \ (L u).1, by
-    rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, (L u).2]⟩
+  ⟨Finset.univ \ (L u).val, by
+    rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, (L u).property]⟩
 
 /-- Definitional formula for `SimpleGraph.complLabel`. -/
 theorem complLabel_def {k : ℕ} (L : U → {s : Finset V // s.card = k}) (u : U) :
-    complLabel L u = ⟨Finset.univ \ (L u).1, by
-      rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, (L u).2]⟩ := (rfl)
+    complLabel L u = ⟨Finset.univ \ (L u).val, by
+      rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ,
+          (L u).property]⟩ := (rfl)
 
 /-- Underlying finset of `SimpleGraph.complLabel L u`. -/
 @[simp, grind =]
 theorem complLabel_apply_val {k : ℕ} (L : U → {s : Finset V // s.card = k}) (u : U) :
-    (complLabel L u).1 = Finset.univ \ (L u).1 := (rfl)
+    (complLabel L u).val = Finset.univ \ (L u).val := (rfl)
 
 /-- Double complementation of `Finset.univ \ ·` restores the original label. -/
 theorem complLabel_complLabel_val {k : ℕ} (L : U → {s : Finset V // s.card = k}) (u : U) :
-    (complLabel (complLabel L) u).1 = (L u).1 := by
+    (complLabel (complLabel L) u).val = (L u).val := by
   ext x; simp
 
 /-- Complementation `complLabel` preserves and reflects injectivity of labelings. -/
@@ -275,18 +279,18 @@ theorem generatorGraph_def {d : ℕ} (S : Finset {s : Finset V // s.card = d}) :
 `d - 1` elements (`(u.1.1 ∩ v.1.1).card + 1 = d`). -/
 @[simp, grind =]
 theorem generatorGraph_adj {d : ℕ} (S : Finset {s : Finset V // s.card = d}) (u v : S) :
-    (generatorGraph S).Adj u v ↔ (u.1.1 ∩ v.1.1).card + 1 = d := Iff.rfl
+    (generatorGraph S).Adj u v ↔ (u.val.val ∩ v.val.val).card + 1 = d := Iff.rfl
 
 /-- Decidable adjacency on `SimpleGraph.generatorGraph S`. -/
 instance instDecidableRelGeneratorGraphAdj {d : ℕ}
     (S : Finset {s : Finset V // s.card = d}) : DecidableRel (generatorGraph S).Adj :=
-  fun u v ↦ inferInstanceAs (Decidable ((u.1.1 ∩ v.1.1).card + 1 = d))
+  fun u v ↦ inferInstanceAs (Decidable ((u.val.val ∩ v.val.val).card + 1 = d))
 
 /-- Equivalent union-cardinality characterization of adjacency in `SimpleGraph.generatorGraph S`. -/
 theorem generatorGraph_adj_iff_card_union {d : ℕ}
     (S : Finset {s : Finset V // s.card = d}) (u v : S) :
-    (generatorGraph S).Adj u v ↔ (u.1.1 ∪ v.1.1).card = d + 1 :=
-  johnsonGraph_adj_iff_card_union d u.1 v.1
+    (generatorGraph S).Adj u v ↔ (u.val.val ∪ v.val.val).card = d + 1 :=
+  johnsonGraph_adj_iff_card_union d u.val v.val
 
 /-- Canonical isomorphism between `generatorGraph S` and the generator graph of the complement
 family `Finset.univ \ ·`. -/
@@ -296,25 +300,25 @@ def generatorGraphComplIso [Fintype V] {d : ℕ} (hd : d ≤ Fintype.card V)
       generatorGraph (S.map ⟨(johnsonGraphComplIso hd).toEquiv,
         (johnsonGraphComplIso hd).injective⟩) where
   toEquiv :=
-    { toFun := fun u ↦ ⟨(johnsonGraphComplIso hd) u.1,
-        Finset.mem_map.mpr ⟨u.1, u.2, rfl⟩⟩
-      invFun := fun v ↦ ⟨(johnsonGraphComplIso hd).symm v.1, by
-        obtain ⟨u, hu, hu_eq⟩ := Finset.mem_map.mp v.2
-        have h : (johnsonGraphComplIso hd).symm v.1 = u :=
+    { toFun := fun u ↦ ⟨(johnsonGraphComplIso hd) u.val,
+        Finset.mem_map.mpr ⟨u.val, u.property, rfl⟩⟩
+      invFun := fun v ↦ ⟨(johnsonGraphComplIso hd).symm v.val, by
+        obtain ⟨u, hu, hu_eq⟩ := Finset.mem_map.mp v.property
+        have h : (johnsonGraphComplIso hd).symm v.val = u :=
           (johnsonGraphComplIso hd).symm_apply_eq.mpr hu_eq.symm
         exact h ▸ hu⟩
-      left_inv := fun u ↦ Subtype.ext ((johnsonGraphComplIso hd).symm_apply_apply u.1)
-      right_inv := fun v ↦ Subtype.ext ((johnsonGraphComplIso hd).apply_symm_apply v.1) }
+      left_inv := fun u ↦ Subtype.ext ((johnsonGraphComplIso hd).symm_apply_apply u.val)
+      right_inv := fun v ↦ Subtype.ext ((johnsonGraphComplIso hd).apply_symm_apply v.val) }
   map_rel_iff' {u v} := by
-    change (johnsonGraph V (Fintype.card V - d)).Adj (johnsonGraphComplIso hd u.1)
-        (johnsonGraphComplIso hd v.1) ↔ (johnsonGraph V d).Adj u.1 v.1
+    change (johnsonGraph V (Fintype.card V - d)).Adj (johnsonGraphComplIso hd u.val)
+        (johnsonGraphComplIso hd v.val) ↔ (johnsonGraph V d).Adj u.val v.val
     exact (johnsonGraphComplIso hd).map_rel_iff
 
 /-- Underlying complement finset of `SimpleGraph.generatorGraphComplIso hd S u`. -/
 @[grind =]
 theorem generatorGraphComplIso_apply_val [Fintype V] {d : ℕ} (hd : d ≤ Fintype.card V)
     (S : Finset {s : Finset V // s.card = d}) (u : S) :
-    ((generatorGraphComplIso hd S u).1).1 = (u.1.1)ᶜ := (rfl)
+    ((generatorGraphComplIso hd S u).val).val = (u.val.val)ᶜ := (rfl)
 
 /-- When `d ≤ 2`, any subset-locally connected generator graph `generatorGraph S` satisfies the
 Hirsch bound `(generatorGraph S).diam ≤ d`. -/
@@ -334,23 +338,23 @@ theorem diam_generatorGraph_le_of_inCalG {d : ℕ} (hd : d ≤ 2)
       by_contra! h0
       have hd0 : d = 0 := by omega
       subst hd0
-      exact huv (Subtype.ext (Subtype.ext ((Finset.card_eq_zero.mp u.1.2).trans
-        (Finset.card_eq_zero.mp v.1.2).symm)))
+      exact huv (Subtype.ext (Subtype.ext ((Finset.card_eq_zero.mp u.val.property).trans
+        (Finset.card_eq_zero.mp v.val.property).symm)))
     have hd1_eq : d = 1 := by omega
     subst hd1_eq
-    have hinter0 : (u.1.1 ∩ v.1.1).card = 0 := by
+    have hinter0 : (u.val.val ∩ v.val.val).card = 0 := by
       by_contra! hpos
       obtain ⟨x, hx⟩ := Finset.card_pos.mp (Nat.pos_of_ne_zero hpos)
-      have hu1 : u.1.1 = {x} := Finset.eq_singleton_iff_unique_mem.mpr
+      have hu1 : u.val.val = {x} := Finset.eq_singleton_iff_unique_mem.mpr
         ⟨(Finset.mem_inter.mp hx).1, fun y hy ↦ by
-          obtain ⟨z, hz⟩ := Finset.card_eq_one.mp u.1.2
+          obtain ⟨z, hz⟩ := Finset.card_eq_one.mp u.val.property
           rw [hz, Finset.mem_singleton] at hy
           have hx' := (Finset.mem_inter.mp hx).1
           rw [hz, Finset.mem_singleton] at hx'
           exact hy.trans hx'.symm⟩
-      have hv1 : v.1.1 = {x} := Finset.eq_singleton_iff_unique_mem.mpr
+      have hv1 : v.val.val = {x} := Finset.eq_singleton_iff_unique_mem.mpr
         ⟨(Finset.mem_inter.mp hx).2, fun y hy ↦ by
-          obtain ⟨z, hz⟩ := Finset.card_eq_one.mp v.1.2
+          obtain ⟨z, hz⟩ := Finset.card_eq_one.mp v.val.property
           rw [hz, Finset.mem_singleton] at hy
           have hx' := (Finset.mem_inter.mp hx).2
           rw [hz, Finset.mem_singleton] at hx'
@@ -359,36 +363,37 @@ theorem diam_generatorGraph_le_of_inCalG {d : ℕ} (hd : d ≤ 2)
     have hadj : (generatorGraph S).Adj u v := by rw [generatorGraph_adj, hinter0]
     exact (edist_le (Walk.cons hadj .nil)).trans (by simp)
   -- Step 2: For `d = 2`, distinct `u, v` share either `1` element (adjacent) or `0` elements.
-  · have hle : (u.1.1 ∩ v.1.1).card ≤ 1 := by
+  · have hle : (u.val.val ∩ v.val.val).card ≤ 1 := by
       by_contra! hge
-      have hge2 : (u.1.1 ∩ v.1.1).card = 2 := by
-        have h1 := Finset.card_le_card (Finset.inter_subset_left (s₁ := u.1.1) (s₂ := v.1.1))
-        rw [u.1.2] at h1
+      have hge2 : (u.val.val ∩ v.val.val).card = 2 := by
+        have h1 := Finset.card_le_card (Finset.inter_subset_left (s₁ := u.val.val) (s₂ :=
+            v.val.val))
+        rw [u.val.property] at h1
         omega
-      have hu_eq : u.1.1 ∩ v.1.1 = u.1.1 :=
-        Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by rw [hge2, u.1.2])
-      have hv_eq : u.1.1 ∩ v.1.1 = v.1.1 :=
-        Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by rw [hge2, v.1.2])
+      have hu_eq : u.val.val ∩ v.val.val = u.val.val :=
+        Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by rw [hge2, u.val.property])
+      have hv_eq : u.val.val ∩ v.val.val = v.val.val :=
+        Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by rw [hge2, v.val.property])
       exact huv (Subtype.ext (Subtype.ext (hu_eq.symm.trans hv_eq)))
     rcases Nat.eq_or_lt_of_le hle with hinter1 | hinter0
     · have hadj : (generatorGraph S).Adj u v := by rw [generatorGraph_adj, hinter1]
       exact (edist_le (Walk.cons hadj .nil)).trans (by simp)
     -- Step 3: When `u` and `v` are disjoint, the first neighbor `w` on a path is adjacent to `v`.
-    · have hinter_empty : (u.1.1 ∩ v.1.1).card = 0 := by omega
-      have hdisj : Disjoint u.1.1 v.1.1 :=
+    · have hinter_empty : (u.val.val ∩ v.val.val).card = 0 := by omega
+      have hdisj : Disjoint u.val.val v.val.val :=
         Finset.disjoint_iff_inter_eq_empty.mpr (Finset.card_eq_zero.mp hinter_empty)
       obtain ⟨p, _, hpsub⟩ := hsub u v (hconn.preconnected u v)
       cases p with
       | nil => exact (huv rfl).elim
       | @cons _ w _ hadj_uw q =>
         have hw_mem : w ∈ (Walk.cons hadj_uw q).support := by simp
-        have hw_sub : w.1.1 ⊆ u.1.1 ∪ v.1.1 := hpsub w hw_mem
-        have huw : (u.1.1 ∩ w.1.1).card = 1 := by
+        have hw_sub : w.val.val ⊆ u.val.val ∪ v.val.val := hpsub w hw_mem
+        have huw : (u.val.val ∩ w.val.val).card = 1 := by
           have := (generatorGraph_adj S u w).mp hadj_uw; omega
-        have hwu_sdiff : (w.1.1 \ u.1.1).card = 1 := by
-          have h := Finset.card_sdiff_add_card_inter w.1.1 u.1.1
-          rw [w.1.2, Finset.inter_comm, huw] at h; omega
-        have hinter_wv : w.1.1 ∩ v.1.1 = w.1.1 \ u.1.1 := by
+        have hwu_sdiff : (w.val.val \ u.val.val).card = 1 := by
+          have h := Finset.card_sdiff_add_card_inter w.val.val u.val.val
+          rw [w.val.property, Finset.inter_comm, huw] at h; omega
+        have hinter_wv : w.val.val ∩ v.val.val = w.val.val \ u.val.val := by
           ext x
           simp only [Finset.mem_inter, Finset.mem_sdiff]
           exact ⟨fun ⟨hxw, hxv⟩ ↦ ⟨hxw, fun hxu ↦
@@ -480,20 +485,20 @@ theorem kalaiAPHCConjecture_iff_inCalGPrime :
 
 private def liftWalkToSubset {V : Type*} [DecidableEq V] {d : ℕ}
     {S : Finset {s : Finset V // s.card = d}} (W : Finset V) :
-    ∀ {a b : S} (p : (generatorGraph S).Walk a b) (ha : a.1.1 ⊆ W) (hb : b.1.1 ⊆ W),
-      (∀ z ∈ p.support, z.1.1 ⊆ W) →
-      ((generatorGraph S).induce {w : S | w.1.1 ⊆ W}).Walk ⟨a, ha⟩ ⟨b, hb⟩
+    ∀ {a b : S} (p : (generatorGraph S).Walk a b) (ha : a.val.val ⊆ W) (hb : b.val.val ⊆ W),
+      (∀ z ∈ p.support, z.val.val ⊆ W) →
+      ((generatorGraph S).induce {w : S | w.val.val ⊆ W}).Walk ⟨a, ha⟩ ⟨b, hb⟩
   | _, _, .nil, _, _, _ => .nil
   | _, _, .cons (v := c) hadj q, _, hb, hmem =>
-    have hc : c.1.1 ⊆ W := hmem c (by simp)
+    have hc : c.val.val ⊆ W := hmem c (by simp)
     .cons (v := ⟨c, hc⟩) (SimpleGraph.induce_adj.mpr hadj)
       (liftWalkToSubset W q hc hb fun z hz ↦ hmem z (by simp [hz]))
 
 private lemma support_liftWalkToSubset {V : Type*} [DecidableEq V] {d : ℕ}
     {S : Finset {s : Finset V // s.card = d}} (W : Finset V) :
-    ∀ {a b : S} (p : (generatorGraph S).Walk a b) (ha : a.1.1 ⊆ W) (hb : b.1.1 ⊆ W)
-      (hmem : ∀ z ∈ p.support, z.1.1 ⊆ W),
-      ∀ z ∈ (liftWalkToSubset W p ha hb hmem).support, z.1 ∈ p.support
+    ∀ {a b : S} (p : (generatorGraph S).Walk a b) (ha : a.val.val ⊆ W) (hb : b.val.val ⊆ W)
+      (hmem : ∀ z ∈ p.support, z.val.val ⊆ W),
+      ∀ z ∈ (liftWalkToSubset W p ha hb hmem).support, z.val ∈ p.support
   | _, _, .nil, _, _, _, _, hz => by
     simp only [liftWalkToSubset, Walk.support_nil, List.mem_singleton] at hz
     subst hz
@@ -521,32 +526,34 @@ theorem diam_generatorGraph_le_poly_of_kalaiAPHC (hK : KalaiAPHCConjecture.{u}) 
   rw [SimpleGraph.diam]
   refine ENat.toNat_le_of_le_natCast (SimpleGraph.ediam_le_of_edist_le fun u v ↦ ?_)
   -- Step 1: Restrict `generatorGraph S` to vertices supported in `W := u ∪ v` (size `≤ 2 * d`).
-  let W : Finset V := u.1.1 ∪ v.1.1
+  let W : Finset V := u.val.val ∪ v.val.val
   let WType : Type u := {x : V // x ∈ W}
-  let U₀ : Type u := {w : S // w.1.1 ⊆ W}
-  let G₀ : SimpleGraph U₀ := (generatorGraph S).induce {w : S | w.1.1 ⊆ W}
+  let U₀ : Type u := {w : S // w.val.val ⊆ W}
+  let G₀ : SimpleGraph U₀ := (generatorGraph S).induce {w : S | w.val.val ⊆ W}
   let L₀ : U₀ → {s : Finset WType // s.card = d} := fun w ↦
-    ⟨w.1.1.1.subtype (· ∈ W), by
-      rw [Finset.card_subtype, Finset.filter_true_of_mem (fun x hx ↦ w.2 hx), w.1.1.2]⟩
+    ⟨w.val.val.val.subtype (· ∈ W), by
+      rw [Finset.card_subtype, Finset.filter_true_of_mem
+          (fun x hx ↦ w.property hx), w.val.val.property]⟩
   have hinj : Function.Injective L₀ := fun x y hxy ↦ by
-    have hval := congrArg (fun t : {s : Finset WType // s.card = d} ↦ t.1) hxy
+    have hval := congrArg (fun t : {s : Finset WType // s.card = d} ↦ t.val) hxy
     refine Subtype.ext (Subtype.ext (Subtype.ext (Finset.ext fun a ↦ ⟨fun ha ↦ ?_, fun ha ↦ ?_⟩)))
-    · have ha' : (⟨a, x.2 ha⟩ : WType) ∈ (L₀ x).1 := Finset.mem_subtype.mpr ha
+    · have ha' : (⟨a, x.property ha⟩ : WType) ∈ (L₀ x).val := Finset.mem_subtype.mpr ha
       rw [hval] at ha'
       exact Finset.mem_subtype.mp ha'
-    · have ha' : (⟨a, y.2 ha⟩ : WType) ∈ (L₀ y).1 := Finset.mem_subtype.mpr ha
+    · have ha' : (⟨a, y.property ha⟩ : WType) ∈ (L₀ y).val := Finset.mem_subtype.mpr ha
       rw [← hval] at ha'
       exact Finset.mem_subtype.mp ha'
   -- Step 2: Lift subset-local paths into `G₀` so `(G₀, L₀) ∈ \mathcal{G}(d, |W|)`.
   have hwalk_in_W : ∀ x y : U₀,
-      ∃ w : G₀.Walk x y, ∀ z ∈ w.support, (L₀ z).1 ⊆ (L₀ x).1 ∪ (L₀ y).1 :=
+      ∃ w : G₀.Walk x y, ∀ z ∈ w.support, (L₀ z).val ⊆ (L₀ x).val ∪ (L₀ y).val :=
     fun x y ↦ by
-      obtain ⟨p, hp⟩ := hsub x.1 y.1 (hconn.preconnected x.1 y.1)
-      have hmem : ∀ z ∈ p.support, z.1.1 ⊆ W := fun z hz ↦
-        (hp z hz).trans (Finset.union_subset x.2 y.2)
-      refine ⟨liftWalkToSubset W p x.2 y.2 hmem, fun z hz a ha ↦ ?_⟩
-      have ha_sub : a.1 ∈ z.1.1.1 := Finset.mem_subtype.mp ha
-      have ha_union := hp z.1 (support_liftWalkToSubset W p x.2 y.2 hmem z hz) ha_sub
+      obtain ⟨p, hp⟩ := hsub x.val y.val (hconn.preconnected x.val y.val)
+      have hmem : ∀ z ∈ p.support, z.val.val ⊆ W := fun z hz ↦
+        (hp z hz).trans (Finset.union_subset x.property y.property)
+      refine ⟨liftWalkToSubset W p x.property y.property hmem, fun z hz a ha ↦ ?_⟩
+      have ha_sub : a.val ∈ z.val.val.val := Finset.mem_subtype.mp ha
+      have ha_union :=
+          hp z.val (support_liftWalkToSubset W p x.property y.property hmem z hz) ha_sub
       rcases Finset.mem_union.mp ha_union with hax | hay
       · exact Finset.mem_union_left _ (Finset.mem_subtype.mpr hax)
       · exact Finset.mem_union_right _ (Finset.mem_subtype.mpr hay)
@@ -555,13 +562,14 @@ theorem diam_generatorGraph_le_poly_of_kalaiAPHC (hK : KalaiAPHCConjecture.{u}) 
   let v₀ : U₀ := ⟨v, Finset.subset_union_right⟩
   let _ : Nonempty U₀ := ⟨u₀⟩
   have hconn₀ : G₀.Connected := ⟨hpre₀⟩
-  have hsub₀ : G₀.IsSubsetLocallyConnected (fun w ↦ (L₀ w).1) := fun x y _ ↦ hwalk_in_W x y
+  have hsub₀ : G₀.IsSubsetLocallyConnected (fun w ↦ (L₀ w).val) := fun x y _ ↦ hwalk_in_W x y
   have hG₀_in : inCalG G₀ L₀ := ⟨hconn₀, hinj, hsub₀⟩
   -- Step 3: Apply Kalai's APHC to `(G₀, L₀)` and bound `edist u v` via `G₀.diam`.
   have hdiam₀ : G₀.diam ≤ P.eval ![d, Fintype.card WType] := hP WType d U₀ G₀ L₀ hG₀_in
   have hcardW : Fintype.card WType ≤ 2 * d := by
     rw [Fintype.card_coe]
-    exact (Finset.card_union_le u.1.1 v.1.1).trans (by rw [u.1.2, v.1.2]; omega)
+    exact (Finset.card_union_le u.val.val v.val.val).trans
+        (by rw [u.val.property, v.val.property]; omega)
   have hPmono : P.eval ![d, Fintype.card WType] ≤ P.eval ![d, 2 * d] :=
     poly_mono_eval₂ P le_rfl hcardW
   have hQeval :
@@ -617,7 +625,7 @@ theorem squarefreeMonomialIdeal_def {d : ℕ} (S : Finset {s : Finset V // s.car
 `squarefreeMonomialIdeal R S`. -/
 theorem squarefreeMonomial_mem_squarefreeMonomialIdeal {d : ℕ}
     {S : Finset {s : Finset V // s.card = d}} {s : {s : Finset V // s.card = d}} (hs : s ∈ S) :
-    squarefreeMonomial R s.1 ∈ squarefreeMonomialIdeal R S :=
+    squarefreeMonomial R s.val ∈ squarefreeMonomialIdeal R S :=
   Ideal.subset_span (Set.mem_image_of_mem _ (Set.mem_image_of_mem _ hs))
 
 /-- Every equigenerated squarefree monomial ideal is a squarefree monomial ideal. -/
@@ -657,7 +665,7 @@ private lemma squarefreeMonomialIdeal_eq_span_monomial {d : ℕ}
     (S : Finset {s : Finset V // s.card = d}) :
     squarefreeMonomialIdeal R S =
       Ideal.span ((fun α : V →₀ ℕ ↦ monomial α (1 : R)) ''
-        ((fun s : {s : Finset V // s.card = d} ↦ s.1.sum fun i ↦ Finsupp.single i 1) ''
+        ((fun s : {s : Finset V // s.card = d} ↦ s.val.sum fun i ↦ Finsupp.single i 1) ''
           (S : Set {s : Finset V // s.card = d}))) := by
   rw [squarefreeMonomialIdeal_def]
   congr 1
@@ -675,12 +683,12 @@ indicator vectors `s.1.sum (fun i ↦ Finsupp.single i 1)` for `s ∈ S`. -/
 theorem minimalMonomialExponents_squarefreeMonomialIdeal [Nontrivial R] {d : ℕ}
     (S : Finset {s : Finset V // s.card = d}) :
     minimalMonomialExponents (squarefreeMonomialIdeal R S) =
-      (fun s : {s : Finset V // s.card = d} ↦ s.1.sum fun i ↦ Finsupp.single i 1) ''
+      (fun s : {s : Finset V // s.card = d} ↦ s.val.sum fun i ↦ Finsupp.single i 1) ''
         (S : Set {s : Finset V // s.card = d}) := by
   refine minimalMonomialExponents_eq_of_span_same_degree (d := d)
     (squarefreeMonomialIdeal_eq_span_monomial R S) ?_
   rintro _ ⟨s, _, rfl⟩
-  rw [degree_sum_single_one, s.2]
+  rw [degree_sum_single_one, s.property]
 
 /-- Over `[Nontrivial R]`, `squarefreeMonomialIdeal R S` is generated in single degree `d`. -/
 theorem isGeneratedInSingleDegree_squarefreeMonomialIdeal [Nontrivial R] {d : ℕ}
@@ -689,13 +697,13 @@ theorem isGeneratedInSingleDegree_squarefreeMonomialIdeal [Nontrivial R] {d : �
   refine ⟨isMonomialIdeal_squarefreeMonomialIdeal R S, fun α hα ↦ ?_⟩
   rw [minimalMonomialExponents_squarefreeMonomialIdeal R S] at hα
   obtain ⟨s, _, rfl⟩ := hα
-  rw [degree_sum_single_one, s.2]
+  rw [degree_sum_single_one, s.property]
 
 /-- Over `[Nontrivial R]`, `squarefreeMonomial R t` lies in `squarefreeMonomialIdeal R S` iff some
 `s ∈ S` is a subset of `t`. -/
 theorem squarefreeMonomial_mem_squarefreeMonomialIdeal_iff_exists [Nontrivial R] {d : ℕ}
     {S : Finset {s : Finset V // s.card = d}} {t : Finset V} :
-    squarefreeMonomial R t ∈ squarefreeMonomialIdeal R S ↔ ∃ s ∈ S, s.1 ⊆ t := by
+    squarefreeMonomial R t ∈ squarefreeMonomialIdeal R S ↔ ∃ s ∈ S, s.val ⊆ t := by
   classical
   rw [squarefreeMonomialIdeal_eq_span_monomial R S, squarefreeMonomial_eq_monomial,
     mem_ideal_span_monomial_image]
@@ -713,11 +721,12 @@ theorem squarefreeMonomial_mem_squarefreeMonomialIdeal_iff_exists [Nontrivial R]
 @[simp]
 theorem squarefreeMonomial_card_mem_squarefreeMonomialIdeal_iff [Nontrivial R] {d : ℕ}
     {S : Finset {s : Finset V // s.card = d}} {t : {s : Finset V // s.card = d}} :
-    squarefreeMonomial R t.1 ∈ squarefreeMonomialIdeal R S ↔ t ∈ S := by
+    squarefreeMonomial R t.val ∈ squarefreeMonomialIdeal R S ↔ t ∈ S := by
   rw [squarefreeMonomial_mem_squarefreeMonomialIdeal_iff_exists]
   refine ⟨?_, fun ht ↦ ⟨t, ht, Finset.Subset.rfl⟩⟩
   rintro ⟨s, hs, hsub⟩
-  have heq : s = t := Subtype.ext (Finset.eq_of_subset_of_card_le hsub (by rw [s.2, t.2]))
+  have heq : s = t :=
+      Subtype.ext (Finset.eq_of_subset_of_card_le hsub (by rw [s.property, t.property]))
   exact heq ▸ hs
 
 /-- Over `[Nontrivial R]`, `S ↦ squarefreeMonomialIdeal R S` is injective. -/
@@ -768,7 +777,7 @@ theorem exists_finset_eq_squarefreeMonomialIdeal [Finite V] [Nontrivial R]
     exact hlin.symm
   -- Step 3: Build `S` from the supports of `minimalMonomialFinset I` and deduce uniqueness.
   let S : Finset {s : Finset V // s.card = d} :=
-    (minimalMonomialFinset I).attach.image fun α ↦ ⟨α.1.support, hcard α.1 α.2⟩
+    (minimalMonomialFinset I).attach.image fun α ↦ ⟨α.val.support, hcard α.val α.property⟩
   have hEq : I = squarefreeMonomialIdeal R S := by
     rw [hdeg.1.eq_span_minimalMonomialFinset, squarefreeMonomialIdeal_eq_span_monomial R S]
     congr 2
@@ -782,7 +791,7 @@ theorem exists_finset_eq_squarefreeMonomialIdeal [Finite V] [Nontrivial R]
       exact (hmin_eq α (mem_minimalMonomialFinset_iff.mp hα)).symm
     · rintro ⟨s₀, hs₀, rfl⟩
       obtain ⟨⟨α, hα⟩, -, hseq⟩ := Finset.mem_image.mp hs₀
-      have hsub : α.support = s₀.1 := congrArg Subtype.val hseq
+      have hsub : α.support = s₀.val := congrArg Subtype.val hseq
       rw [← hsub, ← hmin_eq α (mem_minimalMonomialFinset_iff.mp hα)]
       exact hα
   exact ⟨S, hEq, fun S' hS' ↦ (squarefreeMonomialIdeal_inj R).mp (hS'.symm.trans hEq)⟩
@@ -980,7 +989,7 @@ theorem witness_inCalG_generatorGraph_fin_four_two :
   have hwalk02 : (generatorGraph S).Walk v₀ v₂ :=
     Walk.cons hadj01 (Walk.cons hadj12 .nil)
   have hmem : ∀ v : S, v = v₀ ∨ v = v₁ ∨ v = v₂ := fun v ↦ by
-    have hv := v.2
+    have hv := v.property
     simp only [S, Finset.mem_insert, Finset.mem_singleton] at hv
     rcases hv with h | h | h
     · exact Or.inl (Subtype.ext h)
@@ -994,16 +1003,16 @@ theorem witness_inCalG_generatorGraph_fin_four_two :
       · exact ⟨hwalk02⟩
     exact (hto x).symm.trans (hto y)
   have hconn : (generatorGraph S).Connected := ⟨hpre⟩
-  have hsub : (generatorGraph S).IsSubsetLocallyConnected (fun v : S ↦ v.1.1) := fun x y _ ↦ by
+  have hsub : (generatorGraph S).IsSubsetLocallyConnected (fun v : S ↦ v.val.val) := fun x y _ ↦ by
     rcases hmem x with rfl | rfl | rfl <;> rcases hmem y with rfl | rfl | rfl
     · exact walk_nil_support_subset v₀
     · exact walk_edge_support_subset hadj01
-    · exact walk_two_edge_support_subset hadj01 hadj12 (by change s₁.1 ⊆ s₀.1 ∪ s₂.1; decide)
+    · exact walk_two_edge_support_subset hadj01 hadj12 (by change s₁.val ⊆ s₀.val ∪ s₂.val; decide)
     · exact walk_edge_support_subset hadj01.symm
     · exact walk_nil_support_subset v₁
     · exact walk_edge_support_subset hadj12
     · exact walk_two_edge_support_subset hadj12.symm hadj01.symm
-        (by change s₁.1 ⊆ s₂.1 ∪ s₀.1; decide)
+        (by change s₁.val ⊆ s₂.val ∪ s₀.val; decide)
     · exact walk_edge_support_subset hadj12.symm
     · exact walk_nil_support_subset v₂
   have hin : inCalG (generatorGraph S) Subtype.val :=
@@ -1016,7 +1025,7 @@ theorem witness_inCalG_generatorGraph_fin_four_two :
     have hd1 : (generatorGraph S).dist v₀ v₂ = 0 ∨ (generatorGraph S).dist v₀ v₂ = 1 := by omega
     rcases hd1 with h0 | h1
     · have heq := ((hconn.dist_eq_zero_iff).mp h0)
-      have hv02 : v₀.1.1 = v₂.1.1 := congrArg (fun v : S ↦ v.1.1) heq
+      have hv02 : v₀.val.val = v₂.val.val := congrArg (fun v : S ↦ v.val.val) heq
       revert hv02; decide
     · exact hnot_adj (dist_eq_one_iff_adj.mp h1)
   exact hge2.trans (SimpleGraph.dist_le_diam (SimpleGraph.connected_iff_ediam_ne_top.mp hconn))
@@ -1035,10 +1044,10 @@ theorem witness_not_inCalG_generatorGraph_fin_four_two :
   generalize hu : u₁ = u₁' at w
   cases w with
   | nil =>
-    have h01 : u₀.1.1 = u₁.1.1 := congrArg (fun x : T ↦ x.1.1) hu.symm
+    have h01 : u₀.val.val = u₁.val.val := congrArg (fun x : T ↦ x.val.val) hu.symm
     revert h01; decide
   | @cons _ v _ hadj _ =>
-    have hv := v.2
+    have hv := v.property
     simp only [T, Finset.mem_insert, Finset.mem_singleton] at hv
     rcases hv with hv | hv
     · have hself : u₀ = v := Subtype.ext hv.symm

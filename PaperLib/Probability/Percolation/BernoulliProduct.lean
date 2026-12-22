@@ -41,6 +41,12 @@ finite index types:
 - `ProbabilityTheory.bernoulliProdMeasure_eq_zero_or_one_of_setCoord_invariant`,
   `ProbabilityTheory.bernoulliProdMeasure_real_eq_zero_or_one_of_setCoord_invariant`:
   finite-modification zero–one law on arbitrary index sets.
+
+## References
+
+* Hesam Nikpey, Jungyeol Kim, Xingran Chen, Saswati Sarkar, Shirin Saeedi Bidokhti, *Group
+  Testing With Correlation Under Edge-Faulty Graphs*, arXiv:2202.02467 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -29,6 +29,11 @@ partial parity $(g', f')$-factor of $G$ is already a partial parity $(g, f)$-fac
 - `SimpleGraph.hasPartialParityFactor_clamped_top_fin_two`,
   `SimpleGraph.not_hasPartialParityFactor_clamped_bot_fin_two`: `[Nontrivial]` witnesses on
   `Fin 2`.
+
+## References
+
+* Yuping Gao, Songling Shan, Gexin Yu, *A sufficient condition for a hypergraph to have a
+  Berge-$k$-factor*, arXiv:2304.14172 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -107,26 +112,26 @@ variable {V : Type*} [Finite V]
 omit [Finite V] in
 private theorem deleteVerts_top_coe_adj' {G : SimpleGraph V} {S : Set V}
     {a b : ((⊤ : G.Subgraph).deleteVerts S).verts} :
-    ((⊤ : G.Subgraph).deleteVerts S).coe.Adj a b ↔ G.Adj a.1 b.1 := by
-  change ((⊤ : G.Subgraph).deleteVerts S).Adj a.1 b.1 ↔ G.Adj a.1 b.1
+    ((⊤ : G.Subgraph).deleteVerts S).coe.Adj a b ↔ G.Adj a.val b.val := by
+  change ((⊤ : G.Subgraph).deleteVerts S).Adj a.val b.val ↔ G.Adj a.val b.val
   rw [Subgraph.deleteVerts_adj]
   exact ⟨fun ⟨_, _, _, _, hadj⟩ ↦ hadj,
-    fun hadj ↦ ⟨Set.mem_univ _, a.2.2, Set.mem_univ _, b.2.2, hadj⟩⟩
+    fun hadj ↦ ⟨Set.mem_univ _, a.property.2, Set.mem_univ _, b.property.2, hadj⟩⟩
 
 omit [Finite V] in
 private theorem reachable_deleteVerts_mono {G : SimpleGraph V} {S T : Set V} (hST : S ⊆ T)
     {x y : ((⊤ : G.Subgraph).deleteVerts T).verts}
     (hr : ((⊤ : G.Subgraph).deleteVerts T).coe.Reachable x y) :
     ((⊤ : G.Subgraph).deleteVerts S).coe.Reachable
-      ⟨x.1, ⟨Set.mem_univ _, fun hx ↦ x.2.2 (hST hx)⟩⟩
-      ⟨y.1, ⟨Set.mem_univ _, fun hy ↦ y.2.2 (hST hy)⟩⟩ := by
+      ⟨x.val, ⟨Set.mem_univ _, fun hx ↦ x.property.2 (hST hx)⟩⟩
+      ⟨y.val, ⟨Set.mem_univ _, fun hy ↦ y.property.2 (hST hy)⟩⟩ := by
   obtain ⟨p⟩ := hr
   induction p with
   | nil => exact Reachable.refl _
   | @cons a m b hab _ ih =>
     have hadjS : ((⊤ : G.Subgraph).deleteVerts S).coe.Adj
-        ⟨a.1, ⟨Set.mem_univ _, fun ha ↦ a.2.2 (hST ha)⟩⟩
-        ⟨m.1, ⟨Set.mem_univ _, fun hm ↦ m.2.2 (hST hm)⟩⟩ :=
+        ⟨a.val, ⟨Set.mem_univ _, fun ha ↦ a.property.2 (hST ha)⟩⟩
+        ⟨m.val, ⟨Set.mem_univ _, fun hm ↦ m.property.2 (hST hm)⟩⟩ :=
       (deleteVerts_top_coe_adj' (S := S)).mpr ((deleteVerts_top_coe_adj' (S := T)).mp hab)
     exact hadjS.reachable.trans ih
 
@@ -159,21 +164,21 @@ private noncomputable def liftIsolatedVertexComp (G : SimpleGraph V) {S T : Set 
     ((⊤ : G.Subgraph).deleteVerts S).coe.ConnectedComponent :=
   let v := C.nonempty_supp.choose
   ((⊤ : G.Subgraph).deleteVerts S).coe.connectedComponentMk
-    ⟨v.1, ⟨Set.mem_univ _, fun hS ↦ v.2.2 (hST hS)⟩⟩
+    ⟨v.val, ⟨Set.mem_univ _, fun hS ↦ v.property.2 (hST hS)⟩⟩
 
 omit [Finite V] in
 private theorem mem_supp_liftIsolatedVertexComp_iff {G : SimpleGraph V} {S T : Set V}
     {u : V} (hT_eq : T = S ∪ {u})
     (C : ((⊤ : G.Subgraph).deleteVerts T).coe.ConnectedComponent)
-    (hno_adj : ∀ w ∈ C.supp, ¬ G.Adj w.1 u)
+    (hno_adj : ∀ w ∈ C.supp, ¬ G.Adj w.val u)
     (z : ((⊤ : G.Subgraph).deleteVerts S).verts) :
     z ∈ (liftIsolatedVertexComp G (by rw [hT_eq]; exact Set.subset_union_left) C).supp ↔
-      ∃ hz : z.1 ∈ ((⊤ : G.Subgraph).deleteVerts T).verts, ⟨z.1, hz⟩ ∈ C.supp := by
+      ∃ hz : z.val ∈ ((⊤ : G.Subgraph).deleteVerts T).verts, ⟨z.val, hz⟩ ∈ C.supp := by
   have hST : S ⊆ T := by rw [hT_eq]; exact Set.subset_union_left
   let v := C.nonempty_supp.choose
   have hvC : v ∈ C.supp := C.nonempty_supp.choose_spec
   let v' : ((⊤ : G.Subgraph).deleteVerts S).verts :=
-    ⟨v.1, ⟨Set.mem_univ _, fun hS ↦ v.2.2 (hST hS)⟩⟩
+    ⟨v.val, ⟨Set.mem_univ _, fun hS ↦ v.property.2 (hST hS)⟩⟩
   change z ∈ (((⊤ : G.Subgraph).deleteVerts S).coe.connectedComponentMk v').supp ↔ _
   rw [ConnectedComponent.mem_supp_iff, ConnectedComponent.eq]
   constructor
@@ -181,30 +186,30 @@ private theorem mem_supp_liftIsolatedVertexComp_iff {G : SimpleGraph V} {S T : S
     obtain ⟨p⟩ := hr
     have hwalk : ∀ {a b : ((⊤ : G.Subgraph).deleteVerts S).verts},
         ((⊤ : G.Subgraph).deleteVerts S).coe.Walk a b →
-        (∃ hb : b.1 ∈ ((⊤ : G.Subgraph).deleteVerts T).verts, ⟨b.1, hb⟩ ∈ C.supp) →
-        ∃ ha : a.1 ∈ ((⊤ : G.Subgraph).deleteVerts T).verts, ⟨a.1, ha⟩ ∈ C.supp := by
+        (∃ hb : b.val ∈ ((⊤ : G.Subgraph).deleteVerts T).verts, ⟨b.val, hb⟩ ∈ C.supp) →
+        ∃ ha : a.val ∈ ((⊤ : G.Subgraph).deleteVerts T).verts, ⟨a.val, ha⟩ ∈ C.supp := by
       intro a b w
       induction w with
       | nil => exact id
       | @cons a m b ham _ ih =>
         intro hb
         obtain ⟨hm_mem, hmC⟩ := ih hb
-        have hadj : G.Adj a.1 m.1 := deleteVerts_top_coe_adj'.mp ham
-        have ha_ne_u : a.1 ≠ u := fun heq ↦ hno_adj ⟨m.1, hm_mem⟩ hmC (heq ▸ hadj.symm)
-        have ha_mem : a.1 ∈ ((⊤ : G.Subgraph).deleteVerts T).verts :=
+        have hadj : G.Adj a.val m.val := deleteVerts_top_coe_adj'.mp ham
+        have ha_ne_u : a.val ≠ u := fun heq ↦ hno_adj ⟨m.val, hm_mem⟩ hmC (heq ▸ hadj.symm)
+        have ha_mem : a.val ∈ ((⊤ : G.Subgraph).deleteVerts T).verts :=
           ⟨Set.mem_univ _, fun hT ↦ by
             rw [hT_eq] at hT
             rcases hT with hS | rfl
-            · exact a.2.2 hS
+            · exact a.property.2 hS
             · exact ha_ne_u rfl⟩
         refine ⟨ha_mem, ?_⟩
         rw [ConnectedComponent.mem_supp_iff] at hmC ⊢
-        have hadjT : ((⊤ : G.Subgraph).deleteVerts T).coe.Adj ⟨a.1, ha_mem⟩ ⟨m.1, hm_mem⟩ :=
+        have hadjT : ((⊤ : G.Subgraph).deleteVerts T).coe.Adj ⟨a.val, ha_mem⟩ ⟨m.val, hm_mem⟩ :=
           deleteVerts_top_coe_adj'.mpr hadj
         exact (ConnectedComponent.sound hadjT.reachable).trans hmC
-    exact hwalk p ⟨v.2, hvC⟩
+    exact hwalk p ⟨v.property, hvC⟩
   · rintro ⟨hz, hzC⟩
-    have hrT : ((⊤ : G.Subgraph).deleteVerts T).coe.Reachable ⟨z.1, hz⟩ v := by
+    have hrT : ((⊤ : G.Subgraph).deleteVerts T).coe.Reachable ⟨z.val, hz⟩ v := by
       rw [ConnectedComponent.mem_supp_iff] at hzC hvC
       exact ConnectedComponent.eq.mp (hzC.trans hvC.symm)
     exact reachable_deleteVerts_mono hST hrT
@@ -249,9 +254,9 @@ private theorem partialParityOddComponentsCard_stepLower_eraseB [DecidableEq V]
     Finset.univ.filter fun C ↦
       G.IsPartialParityOddComponent W (partialParityStepLower W g u) f (A : Set V) (B : Set V) C
   let hitSet : Finset GT.ConnectedComponent :=
-    oddSet.filter fun C ↦ ∃ w ∈ C.supp, G.Adj w.1 u
+    oddSet.filter fun C ↦ ∃ w ∈ C.supp, G.Adj w.val u
   let missSet : Finset GT.ConnectedComponent :=
-    oddSet.filter fun C ↦ ¬ ∃ w ∈ C.supp, G.Adj w.1 u
+    oddSet.filter fun C ↦ ¬ ∃ w ∈ C.supp, G.Adj w.val u
   have hsplit : oddSet.card = hitSet.card + missSet.card :=
     (Finset.card_filter_add_card_filter_not _).symm
   have hcard_lhs : G.partialParityOddComponentsCard W (partialParityStepLower W g u) f
@@ -276,18 +281,18 @@ private theorem partialParityOddComponentsCard_stepLower_eraseB [DecidableEq V]
       · exact G.loopless.irrefl u (hwu ▸ hw.1)
       · exact hw.2 (Or.inr (Finset.mem_erase.mpr ⟨hwu, hB⟩))
   let compOfNu : {w // w ∈ Nu} → GT.ConnectedComponent :=
-    fun w ↦ GT.connectedComponentMk ⟨w.1, hw_verts w.1 w.2⟩
+    fun w ↦ GT.connectedComponentMk ⟨w.val, hw_verts w.val w.property⟩
   have hhit_sub : hitSet ⊆ Finset.univ.image compOfNu := by
     intro C hC
     obtain ⟨_, w, hwC, hadj⟩ := Finset.mem_filter.mp hC
-    have hwNu : w.1 ∈ Nu := by
+    have hwNu : w.val ∈ Nu := by
       rw [Finset.mem_sdiff, mem_neighborFinset, Finset.mem_union]
-      refine ⟨hadj.symm, fun h ↦ w.2.2 ?_⟩
+      refine ⟨hadj.symm, fun h ↦ w.property.2 ?_⟩
       rcases h with hA | hB'
       · exact Or.inl hA
       · exact Or.inr (Finset.mem_coe.mpr (Finset.mem_of_mem_erase hB'))
     rw [Finset.mem_image]
-    refine ⟨⟨w.1, hwNu⟩, Finset.mem_univ _, ?_⟩
+    refine ⟨⟨w.val, hwNu⟩, Finset.mem_univ _, ?_⟩
     exact (ConnectedComponent.mem_supp_iff C w).mp hwC
   have hhit_le : hitSet.card ≤ Nu.card := by
     calc hitSet.card ≤ (Finset.univ.image compOfNu).card := Finset.card_le_card hhit_sub
@@ -303,8 +308,8 @@ private theorem partialParityOddComponentsCard_stepLower_eraseB [DecidableEq V]
     refine ⟨Finset.mem_univ _, ?_, ?_⟩
     · intro z hz hzW
       obtain ⟨hz_mem, hzC⟩ := (mem_supp_liftIsolatedVertexComp_iff hT_eq C hno z).mp hz
-      have hzu : z.1 ≠ u := fun heq ↦ hz_mem.2 (Or.inr (heq ▸ huB))
-      have hgf' := hC_odd'.1 ⟨z.1, hz_mem⟩ hzC hzW
+      have hzu : z.val ≠ u := fun heq ↦ hz_mem.2 (Or.inr (heq ▸ huB))
+      have hgf' := hC_odd'.1 ⟨z.val, hz_mem⟩ hzC hzW
       rwa [partialParityStepLower_of_ne W g hzu] at hgf'
     · have hsupp_eq :
           (Set.toFinite (liftIsolatedVertexComp G hST C).supp).toFinset.image Subtype.val =
@@ -314,15 +319,16 @@ private theorem partialParityOddComponentsCard_stepLower_eraseB [DecidableEq V]
         constructor
         · rintro ⟨z, hz, rfl⟩
           obtain ⟨hz_mem, hzC⟩ := (mem_supp_liftIsolatedVertexComp_iff hT_eq C hno z).mp hz
-          exact ⟨⟨z.1, hz_mem⟩, hzC, rfl⟩
+          exact ⟨⟨z.val, hz_mem⟩, hzC, rfl⟩
         · rintro ⟨w, hwC, rfl⟩
-          have hwS : w.1 ∈ ((⊤ : G.Subgraph).deleteVerts S).verts :=
-            ⟨Set.mem_univ _, fun hS ↦ w.2.2 (hST hS)⟩
-          exact ⟨⟨w.1, hwS⟩,
-            (mem_supp_liftIsolatedVertexComp_iff hT_eq C hno ⟨w.1, hwS⟩).mpr ⟨w.2, hwC⟩, rfl⟩
+          have hwS : w.val ∈ ((⊤ : G.Subgraph).deleteVerts S).verts :=
+            ⟨Set.mem_univ _, fun hS ↦ w.property.2 (hST hS)⟩
+          exact ⟨⟨w.val, hwS⟩,
+            (mem_supp_liftIsolatedVertexComp_iff hT_eq C hno ⟨w.val, hwS⟩).mpr ⟨w.property, hwC⟩,
+                rfl⟩
       have hsum_f :
-          ∑ z ∈ (Set.toFinite (liftIsolatedVertexComp G hST C).supp).toFinset, f z.1 =
-          ∑ w ∈ (Set.toFinite C.supp).toFinset, f w.1 := by
+          ∑ z ∈ (Set.toFinite (liftIsolatedVertexComp G hST C).supp).toFinset, f z.val =
+          ∑ w ∈ (Set.toFinite C.supp).toFinset, f w.val := by
         rw [← Finset.sum_image (f := f) (fun _ _ _ _ h ↦ Subtype.ext h),
           ← Finset.sum_image (f := f) (fun _ _ _ _ h ↦ Subtype.ext h), hsupp_eq]
       have hcross_eq : G.crossEdgeCount
@@ -356,12 +362,12 @@ private theorem partialParityOddComponentsCard_stepLower_eraseB [DecidableEq V]
     push Not at hno₁ hno₂
     let v₁ := C₁.nonempty_supp.choose
     have hv₁ : v₁ ∈ C₁.supp := C₁.nonempty_supp.choose_spec
-    have hv₁S : v₁.1 ∈ ((⊤ : G.Subgraph).deleteVerts S).verts :=
-      ⟨Set.mem_univ _, fun hS ↦ v₁.2.2 (hST hS)⟩
-    have hin₁ : ⟨v₁.1, hv₁S⟩ ∈ (liftIsolatedVertexComp G hST C₁).supp :=
-      (mem_supp_liftIsolatedVertexComp_iff hT_eq C₁ hno₁ ⟨v₁.1, hv₁S⟩).mpr ⟨v₁.2, hv₁⟩
+    have hv₁S : v₁.val ∈ ((⊤ : G.Subgraph).deleteVerts S).verts :=
+      ⟨Set.mem_univ _, fun hS ↦ v₁.property.2 (hST hS)⟩
+    have hin₁ : ⟨v₁.val, hv₁S⟩ ∈ (liftIsolatedVertexComp G hST C₁).supp :=
+      (mem_supp_liftIsolatedVertexComp_iff hT_eq C₁ hno₁ ⟨v₁.val, hv₁S⟩).mpr ⟨v₁.property, hv₁⟩
     rw [heq] at hin₁
-    obtain ⟨_, hv₁C₂⟩ := (mem_supp_liftIsolatedVertexComp_iff hT_eq C₂ hno₂ ⟨v₁.1, hv₁S⟩).mp hin₁
+    obtain ⟨_, hv₁C₂⟩ := (mem_supp_liftIsolatedVertexComp_iff hT_eq C₂ hno₂ ⟨v₁.val, hv₁S⟩).mp hin₁
     exact ConnectedComponent.eq_of_common_vertex hv₁ hv₁C₂
   have hmiss_le : missSet.card ≤ oddSet'.card := by
     have hsub_img : missSet.image (liftIsolatedVertexComp G hST) ⊆ oddSet' := by
@@ -381,59 +387,60 @@ private theorem partialParityOddComponentsCard_stepLower_eraseB [DecidableEq V]
       · exact (Finset.notMem_erase u B) hB'
     let u' : ((⊤ : G.Subgraph).deleteVerts S).verts := ⟨u, hu_verts'⟩
     let Cu : GS.ConnectedComponent := GS.connectedComponentMk u'
-    have hCu_decomp : ∀ z ∈ Cu.supp, z.1 = u ∨
-        ∃ (w : {w // w ∈ Nu}) (hz : z.1 ∈ ((⊤ : G.Subgraph).deleteVerts T).verts),
-          ⟨z.1, hz⟩ ∈ (compOfNu w).supp := by
+    have hCu_decomp : ∀ z ∈ Cu.supp, z.val = u ∨
+        ∃ (w : {w // w ∈ Nu}) (hz : z.val ∈ ((⊤ : G.Subgraph).deleteVerts T).verts),
+          ⟨z.val, hz⟩ ∈ (compOfNu w).supp := by
       intro z hz
       have hr : GS.Reachable u' z :=
         ConnectedComponent.eq.mp ((ConnectedComponent.mem_supp_iff Cu z).mp hz).symm
       obtain ⟨p⟩ := hr
       have hwalk_u : ∀ {a b : ((⊤ : G.Subgraph).deleteVerts S).verts},
           GS.Walk a b →
-          (a.1 = u ∨ ∃ (w : {w // w ∈ Nu}) (ha : a.1 ∈ ((⊤ : G.Subgraph).deleteVerts T).verts),
-            ⟨a.1, ha⟩ ∈ (compOfNu w).supp) →
-          (b.1 = u ∨ ∃ (w : {w // w ∈ Nu}) (hb : b.1 ∈ ((⊤ : G.Subgraph).deleteVerts T).verts),
-            ⟨b.1, hb⟩ ∈ (compOfNu w).supp) := by
+          (a.val = u ∨ ∃ (w : {w // w ∈ Nu}) (ha : a.val ∈ ((⊤ : G.Subgraph).deleteVerts T).verts),
+            ⟨a.val, ha⟩ ∈ (compOfNu w).supp) →
+          (b.val = u ∨ ∃ (w : {w // w ∈ Nu}) (hb : b.val ∈ ((⊤ : G.Subgraph).deleteVerts T).verts),
+            ⟨b.val, hb⟩ ∈ (compOfNu w).supp) := by
         intro a b w_walk
         induction w_walk with
         | nil => exact id
         | @cons a m b ham _ ih =>
           intro ha_ih
           apply ih
-          by_cases hm_u : m.1 = u
+          by_cases hm_u : m.val = u
           · exact Or.inl hm_u
-          · have hadj : G.Adj a.1 m.1 := deleteVerts_top_coe_adj'.mp ham
-            have hm_verts : m.1 ∈ ((⊤ : G.Subgraph).deleteVerts T).verts := by
-              refine ⟨Set.mem_univ _, fun hAB ↦ m.2.2 ?_⟩
+          · have hadj : G.Adj a.val m.val := deleteVerts_top_coe_adj'.mp ham
+            have hm_verts : m.val ∈ ((⊤ : G.Subgraph).deleteVerts T).verts := by
+              refine ⟨Set.mem_univ _, fun hAB ↦ m.property.2 ?_⟩
               rcases hAB with hA | hB
               · exact Or.inl hA
               · exact Or.inr (Finset.mem_coe.mpr (Finset.mem_erase.mpr ⟨hm_u, hB⟩))
             rcases ha_ih with hau | ⟨w, ha_verts, ha_supp⟩
-            · have hmNu : m.1 ∈ Nu := by
+            · have hmNu : m.val ∈ Nu := by
                 rw [Finset.mem_sdiff, mem_neighborFinset, Finset.mem_union]
-                refine ⟨hau ▸ hadj, fun h ↦ m.2.2 ?_⟩
+                refine ⟨hau ▸ hadj, fun h ↦ m.property.2 ?_⟩
                 rcases h with hA | hB'
                 · exact Or.inl hA
                 · exact Or.inr (Finset.mem_coe.mpr hB')
-              exact Or.inr ⟨⟨m.1, hmNu⟩, hm_verts, (ConnectedComponent.mem_supp_iff _ _).mpr rfl⟩
+              exact Or.inr ⟨⟨m.val, hmNu⟩, hm_verts, (ConnectedComponent.mem_supp_iff _ _).mpr rfl⟩
             · refine Or.inr ⟨w, hm_verts, ?_⟩
               rw [ConnectedComponent.mem_supp_iff] at ha_supp ⊢
-              have hadjT : GT.Adj ⟨a.1, ha_verts⟩ ⟨m.1, hm_verts⟩ :=
+              have hadjT : GT.Adj ⟨a.val, ha_verts⟩ ⟨m.val, hm_verts⟩ :=
                 deleteVerts_top_coe_adj'.mpr hadj
               exact (ConnectedComponent.sound hadjT.reachable).symm.trans ha_supp
       exact hwalk_u p (Or.inl rfl)
     have hcomp_in_Cu : ∀ (w : {w // w ∈ Nu})
         (z : ((⊤ : G.Subgraph).deleteVerts T).verts),
         z ∈ (compOfNu w).supp →
-        (⟨z.1, ⟨Set.mem_univ _, fun h ↦ z.2.2 (hST h)⟩⟩ :
+        (⟨z.val, ⟨Set.mem_univ _, fun h ↦ z.property.2 (hST h)⟩⟩ :
           ((⊤ : G.Subgraph).deleteVerts S).verts) ∈ Cu.supp := by
       intro w z hz
-      have hr_wz : GT.Reachable ⟨w.1, hw_verts w.1 w.2⟩ z :=
+      have hr_wz : GT.Reachable ⟨w.val, hw_verts w.val w.property⟩ z :=
         ConnectedComponent.eq.mp ((ConnectedComponent.mem_supp_iff _ z).mp hz).symm
       have hr'_wz := reachable_deleteVerts_mono hST hr_wz
-      have hadj_uw : G.Adj u w.1 :=
-        (G.mem_neighborFinset u w.1).mp (Finset.mem_sdiff.mp w.2).1
-      have hadj'_uw : GS.Adj u' ⟨w.1, ⟨Set.mem_univ _, fun h ↦ (hw_verts w.1 w.2).2 (hST h)⟩⟩ :=
+      have hadj_uw : G.Adj u w.val :=
+        (G.mem_neighborFinset u w.val).mp (Finset.mem_sdiff.mp w.property).1
+      have hadj'_uw : GS.Adj u' ⟨w.val, ⟨Set.mem_univ _, fun h ↦ (hw_verts w.val w.property).2
+          (hST h)⟩⟩ :=
         deleteVerts_top_coe_adj'.mpr hadj_uw
       rw [ConnectedComponent.mem_supp_iff]
       exact ConnectedComponent.sound (hadj'_uw.reachable.trans hr'_wz).symm
@@ -446,8 +453,8 @@ private theorem partialParityOddComponentsCard_stepLower_eraseB [DecidableEq V]
         · have hCw_hit : compOfNu w ∈ hitSet := by
             rw [hhit_eq]; exact Finset.mem_image_of_mem _ (Finset.mem_univ _)
           have hCw_odd := (Finset.mem_filter.mp (Finset.mem_filter.mp hCw_hit).1).2
-          have hzu : z.1 ≠ u := fun heq ↦ hz_mem.2 (Or.inr (heq ▸ huB))
-          have hgf' := hCw_odd.1 ⟨z.1, hz_mem⟩ hz_supp hzW
+          have hzu : z.val ≠ u := fun heq ↦ hz_mem.2 (Or.inr (heq ▸ huB))
+          have hgf' := hCw_odd.1 ⟨z.val, hz_mem⟩ hz_supp hzW
           rwa [partialParityStepLower_of_ne W g hzu] at hgf'
       · let S_Cu := (Set.toFinite Cu.supp).toFinset.image Subtype.val
         let S_w (w : {w // w ∈ Nu}) : Finset V :=
@@ -460,16 +467,16 @@ private theorem partialParityOddComponentsCard_stepLower_eraseB [DecidableEq V]
           · rintro ⟨z, hz, rfl⟩
             obtain hzu | ⟨w, hz_mem, hz_supp⟩ := hCu_decomp z hz
             · exact Or.inl hzu
-            · exact Or.inr ⟨w, ⟨z.1, hz_mem⟩, hz_supp, rfl⟩
+            · exact Or.inr ⟨w, ⟨z.val, hz_mem⟩, hz_supp, rfl⟩
           · rintro (rfl | ⟨w, z, hz_supp, rfl⟩)
             · exact ⟨u', (ConnectedComponent.mem_supp_iff Cu u').mpr rfl, rfl⟩
-            · exact ⟨⟨z.1, ⟨Set.mem_univ _, fun h ↦ z.2.2 (hST h)⟩⟩,
+            · exact ⟨⟨z.val, ⟨Set.mem_univ _, fun h ↦ z.property.2 (hST h)⟩⟩,
                 hcomp_in_Cu w z hz_supp, rfl⟩
         have hu_not_bi : u ∉ Finset.univ.biUnion S_w := by
           simp only [S_w, Finset.mem_biUnion, Finset.mem_univ, true_and,
             Finset.mem_image, Set.Finite.mem_toFinset]
           rintro ⟨_, z, _, hzu⟩
-          exact z.2.2 (Or.inr (hzu ▸ huB))
+          exact z.property.2 (Or.inr (hzu ▸ huB))
         have hSw_disj : ∀ w₁ ∈ (Finset.univ : Finset {w // w ∈ Nu}),
             ∀ w₂ ∈ (Finset.univ : Finset {w // w ∈ Nu}),
             w₁ ≠ w₂ → Disjoint (S_w w₁) (S_w w₂) := by
@@ -486,7 +493,7 @@ private theorem partialParityOddComponentsCard_stepLower_eraseB [DecidableEq V]
             ∑ w : {w // w ∈ Nu},
               (∑ x ∈ S_w w, f x + (G.crossEdgeCount (S_w w) (B.erase u) : ℤ)) := by
           rw [partialParityCompWeight_eq]
-          have h1 : ∑ z ∈ (Set.toFinite Cu.supp).toFinset, f z.1 = ∑ x ∈ S_Cu, f x :=
+          have h1 : ∑ z ∈ (Set.toFinite Cu.supp).toFinset, f z.val = ∑ x ∈ S_Cu, f x :=
             (Finset.sum_image (fun _ _ _ _ h ↦ Subtype.ext h)).symm
           have hBe : (Set.toFinite ((B.erase u : Finset V) : Set V)).toFinset = B.erase u := by
             ext x; simp [Finset.mem_erase, and_comm]
@@ -531,31 +538,31 @@ private theorem partialParityOddComponentsCard_stepLower_eraseB [DecidableEq V]
             rw [crossEdgeCount_union_right G hdisj_uBe]
             congr 1
             rw [crossEdgeCount_comm, crossEdgeCount_eq_sum_neighborFinset, Finset.sum_singleton]
-            have hset_eq : G.neighborFinset u ∩ S_w w = {w.1} := by
+            have hset_eq : G.neighborFinset u ∩ S_w w = {w.val} := by
               ext x
               simp only [Finset.mem_inter, mem_neighborFinset, Finset.mem_singleton]
               constructor
               · rintro ⟨hadj, hxSw⟩
                 simp only [S_w, Finset.mem_image, Set.Finite.mem_toFinset] at hxSw
                 obtain ⟨z, hz, rfl⟩ := hxSw
-                have hzNu : z.1 ∈ Nu := by
+                have hzNu : z.val ∈ Nu := by
                   rw [Finset.mem_sdiff, mem_neighborFinset, Finset.mem_union]
-                  refine ⟨hadj, fun h ↦ z.2.2 ?_⟩
+                  refine ⟨hadj, fun h ↦ z.property.2 ?_⟩
                   rcases h with hA | hB'
                   · exact Or.inl hA
                   · exact Or.inr (Finset.mem_coe.mpr (Finset.mem_of_mem_erase hB'))
-                have hcomp_eq : compOfNu ⟨z.1, hzNu⟩ = compOfNu w :=
+                have hcomp_eq : compOfNu ⟨z.val, hzNu⟩ = compOfNu w :=
                   (ConnectedComponent.mem_supp_iff _ z).mp hz
                 exact congrArg Subtype.val (hinj_nu hcomp_eq)
               · rintro rfl
-                refine ⟨(G.mem_neighborFinset u w.1).mp (Finset.mem_sdiff.mp w.2).1, ?_⟩
+                refine ⟨(G.mem_neighborFinset u w.val).mp (Finset.mem_sdiff.mp w.property).1, ?_⟩
                 simp only [S_w, Finset.mem_image, Set.Finite.mem_toFinset]
-                exact ⟨⟨w.1, hw_verts w.1 w.2⟩,
+                exact ⟨⟨w.val, hw_verts w.val w.property⟩,
                   (ConnectedComponent.mem_supp_iff _ _).mpr rfl, rfl⟩
             rw [hset_eq, Finset.card_singleton]
           have hwt_w := hCw_odd.2
           rw [partialParityCompWeight_eq] at hwt_w
-          have h1 : ∑ z ∈ (Set.toFinite (compOfNu w).supp).toFinset, f z.1 = ∑ x ∈ S_w w, f x :=
+          have h1 : ∑ z ∈ (Set.toFinite (compOfNu w).supp).toFinset, f z.val = ∑ x ∈ S_w w, f x :=
             (Finset.sum_image (fun _ _ _ _ h ↦ Subtype.ext h)).symm
           have hB_fin : (Set.toFinite (B : Set V)).toFinset = B := by ext x; simp
           have hSw_cross :
@@ -673,7 +680,7 @@ theorem partialParityDelta_stepLower_nonneg (G : SimpleGraph V) [G.LocallyFinite
       congr 1; ext C
       simp only [mem_partialParityOddComponents_iff, isPartialParityOddComponent_iff]
       refine and_congr_left fun _ ↦ forall₂_congr fun z _ ↦ forall_congr' fun _ ↦ ?_
-      have hzu : z.1 ≠ u := fun heq ↦ z.2.2 (Or.inl (heq ▸ huA))
+      have hzu : z.val ≠ u := fun heq ↦ z.property.2 (Or.inl (heq ▸ huA))
       rw [partialParityStepLower_of_ne W g hzu]
     have heq : G.partialParityDelta W (partialParityStepLower W g u) f A B =
         G.partialParityDelta W g f A B := by
@@ -752,7 +759,7 @@ theorem partialParityDelta_stepLower_nonneg (G : SimpleGraph V) [G.LocallyFinite
           congr 1; ext C
           simp only [mem_partialParityOddComponents_iff, isPartialParityOddComponent_iff]
           refine and_congr_left fun _ ↦ forall₂_congr fun z _ ↦ forall_congr' fun hzW ↦ ?_
-          have hzu : z.1 ≠ u := fun heq ↦ hzW (heq ▸ huW)
+          have hzu : z.val ≠ u := fun heq ↦ hzW (heq ▸ huW)
           rw [partialParityStepLower_of_ne W g hzu]
         have heq : G.partialParityDelta W (partialParityStepLower W g u) f A B =
             G.partialParityDelta W g f A B := by
@@ -808,7 +815,7 @@ theorem partialParityDelta_stepLower_nonneg (G : SimpleGraph V) [G.LocallyFinite
               · subst hCCu; exact ⟨fun _ ↦ Or.inl rfl, fun _ ↦ hCu_g'⟩
               · simp only [hCCu, false_or, isPartialParityOddComponent_iff]
                 refine and_congr_left fun _ ↦ forall₂_congr fun z hz ↦ forall_congr' fun _ ↦ ?_
-                have hzu : z.1 ≠ u := fun heq ↦ hCCu <|
+                have hzu : z.val ≠ u := fun heq ↦ hCCu <|
                   ConnectedComponent.eq_of_common_vertex hz
                     (by
                       convert (ConnectedComponent.mem_supp_iff Cu u_ab).mpr rfl
@@ -853,7 +860,7 @@ theorem partialParityDelta_stepLower_nonneg (G : SimpleGraph V) [G.LocallyFinite
           -- Each C ∈ oddG has C ≠ Cu, so any v ∈ C.supp yields D in GT with
           -- liftIsolatedVertexComp G hST D = C.
           have hC_no_u : ∀ C : GS.ConnectedComponent, C ≠ Cu →
-              (∀ z ∈ C.supp, z.1 ≠ u) ∧ (∀ z ∈ C.supp, ¬ G.Adj z.1 u) := by
+              (∀ z ∈ C.supp, z.val ≠ u) ∧ (∀ z ∈ C.supp, ¬ G.Adj z.val u) := by
             intro C hne
             refine ⟨fun z hz hzu ↦ hne ?_, fun z hz hadj ↦ hne ?_⟩
             · exact ConnectedComponent.eq_of_common_vertex hz
@@ -865,11 +872,11 @@ theorem partialParityDelta_stepLower_nonneg (G : SimpleGraph V) [G.LocallyFinite
               exact hz.symm.trans (ConnectedComponent.sound hadj'.reachable)
           let oddInsOut : Finset GT.ConnectedComponent :=
             oddIns.filter fun D ↦
-              ∀ z ∈ D.supp, (⟨z.1, ⟨Set.mem_univ _, fun hS ↦ z.2.2 (hST hS)⟩⟩ :
+              ∀ z ∈ D.supp, (⟨z.val, ⟨Set.mem_univ _, fun hS ↦ z.property.2 (hST hS)⟩⟩ :
                 ((⊤ : G.Subgraph).deleteVerts S).verts) ∉ Cu.supp
           let oddInsIn : Finset GT.ConnectedComponent :=
             oddIns.filter fun D ↦
-              ¬ ∀ z ∈ D.supp, (⟨z.1, ⟨Set.mem_univ _, fun hS ↦ z.2.2 (hST hS)⟩⟩ :
+              ¬ ∀ z ∈ D.supp, (⟨z.val, ⟨Set.mem_univ _, fun hS ↦ z.property.2 (hST hS)⟩⟩ :
                 ((⊤ : G.Subgraph).deleteVerts S).verts) ∉ Cu.supp
           have hIns_split : oddIns.card = oddInsOut.card + oddInsIn.card :=
             (Finset.card_filter_add_card_filter_not _).symm
@@ -880,24 +887,24 @@ theorem partialParityDelta_stepLower_nonneg (G : SimpleGraph V) [G.LocallyFinite
               have hne : C ≠ Cu := fun heq ↦ hCu_not_g (heq ▸ hC_odd)
               let v := C.nonempty_supp.choose
               have hv : v ∈ C.supp := C.nonempty_supp.choose_spec
-              have hvT : v.1 ∈ ((⊤ : G.Subgraph).deleteVerts T).verts :=
+              have hvT : v.val ∈ ((⊤ : G.Subgraph).deleteVerts T).verts :=
                 ⟨Set.mem_univ _, fun hT ↦ by
                   rw [hT_eq] at hT
                   rcases hT with hS | hvu
-                  · exact v.2.2 hS
+                  · exact v.property.2 hS
                   · exact (hC_no_u C hne).1 v hv hvu⟩
-              let D : GT.ConnectedComponent := GT.connectedComponentMk ⟨v.1, hvT⟩
+              let D : GT.ConnectedComponent := GT.connectedComponentMk ⟨v.val, hvT⟩
               -- Every z ∈ D.supp lifts into C.supp!
               have hD_in_C : ∀ z ∈ D.supp,
-                  (⟨z.1, ⟨Set.mem_univ _, fun hS ↦ z.2.2 (hST hS)⟩⟩ :
+                  (⟨z.val, ⟨Set.mem_univ _, fun hS ↦ z.property.2 (hST hS)⟩⟩ :
                     ((⊤ : G.Subgraph).deleteVerts S).verts) ∈ C.supp := by
                 intro z hz
-                have hrT : GT.Reachable ⟨v.1, hvT⟩ z :=
+                have hrT : GT.Reachable ⟨v.val, hvT⟩ z :=
                   ConnectedComponent.eq.mp ((ConnectedComponent.mem_supp_iff D z).mp hz).symm
                 have hrS := reachable_deleteVerts_mono hST hrT
                 rw [ConnectedComponent.mem_supp_iff] at hv ⊢
                 exact (ConnectedComponent.sound hrS).symm.trans hv
-              have hD_no_u : ∀ z ∈ D.supp, ¬ G.Adj z.1 u := fun z hz ↦
+              have hD_no_u : ∀ z ∈ D.supp, ¬ G.Adj z.val u := fun z hz ↦
                 (hC_no_u C hne).2 _ (hD_in_C z hz)
               -- Hence liftIsolatedVertexComp G hST D = C!
               have hliftD : liftIsolatedVertexComp G hST D = C := by
@@ -916,7 +923,7 @@ theorem partialParityDelta_stepLower_nonneg (G : SimpleGraph V) [G.LocallyFinite
                   have hz' : z ∈ (liftIsolatedVertexComp G hST D).supp := hliftD ▸ hz
                   obtain ⟨hzT, hzD⟩ :=
                     (mem_supp_liftIsolatedVertexComp_iff hT_eq D hD_no_u z).mp hz'
-                  exact ⟨⟨z.1, hzT⟩, hzD, rfl⟩
+                  exact ⟨⟨z.val, hzT⟩, hzD, rfl⟩
               have hD_oddIns : D ∈ oddIns := by
                 rw [Finset.mem_filter]
                 refine ⟨Finset.mem_univ _, ?_, ?_⟩
@@ -926,8 +933,8 @@ theorem partialParityDelta_stepLower_nonneg (G : SimpleGraph V) [G.LocallyFinite
                       ((insert u A : Finset V) : Set V) (B : Set V) D =
                       G.partialParityCompWeight f (A : Set V) (B : Set V) C := by
                     rw [partialParityCompWeight_eq, partialParityCompWeight_eq]
-                    have h1 : ∑ z ∈ (Set.toFinite D.supp).toFinset, f z.1 =
-                        ∑ z ∈ (Set.toFinite C.supp).toFinset, f z.1 := by
+                    have h1 : ∑ z ∈ (Set.toFinite D.supp).toFinset, f z.val =
+                        ∑ z ∈ (Set.toFinite C.supp).toFinset, f z.val := by
                       rw [← Finset.sum_image (f := f) (fun _ _ _ _ h ↦ Subtype.ext h),
                         ← Finset.sum_image (f := f) (fun _ _ _ _ h ↦ Subtype.ext h), hsupp_eq]
                     rw [h1, hsupp_eq]
@@ -948,11 +955,11 @@ theorem partialParityDelta_stepLower_nonneg (G : SimpleGraph V) [G.LocallyFinite
             -- Consider all components D of GT whose lifted vertices lie in Cu.supp!
             let inCuComps : Finset GT.ConnectedComponent :=
               Finset.univ.filter fun D ↦
-                ∃ z ∈ D.supp, (⟨z.1, ⟨Set.mem_univ _, fun hS ↦ z.2.2 (hST hS)⟩⟩ :
+                ∃ z ∈ D.supp, (⟨z.val, ⟨Set.mem_univ _, fun hS ↦ z.property.2 (hST hS)⟩⟩ :
                   ((⊤ : G.Subgraph).deleteVerts S).verts) ∈ Cu.supp
             -- Note: if D ∈ inCuComps, then EVERY z ∈ D.supp lifts into Cu.supp!
             have hinCu_all : ∀ D ∈ inCuComps, ∀ z ∈ D.supp,
-                (⟨z.1, ⟨Set.mem_univ _, fun hS ↦ z.2.2 (hST hS)⟩⟩ :
+                (⟨z.val, ⟨Set.mem_univ _, fun hS ↦ z.property.2 (hST hS)⟩⟩ :
                   ((⊤ : G.Subgraph).deleteVerts S).verts) ∈ Cu.supp := by
               intro D hD z hz
               obtain ⟨ _, ⟨z₀, hz₀, hz₀Cu⟩⟩ := Finset.mem_filter.mp hD
@@ -973,21 +980,21 @@ theorem partialParityDelta_stepLower_nonneg (G : SimpleGraph V) [G.LocallyFinite
                 Finset.mem_insert, Finset.mem_biUnion]
               constructor
               · rintro ⟨z, hz, rfl⟩
-                by_cases hzu : z.1 = u
+                by_cases hzu : z.val = u
                 · exact Or.inl hzu
-                · have hzT : z.1 ∈ ((⊤ : G.Subgraph).deleteVerts T).verts :=
+                · have hzT : z.val ∈ ((⊤ : G.Subgraph).deleteVerts T).verts :=
                     ⟨Set.mem_univ _, fun hT ↦ by
                       rw [hT_eq] at hT
                       rcases hT with hS | hvu
-                      · exact z.2.2 hS
+                      · exact z.property.2 hS
                       · exact hzu hvu⟩
-                  let D := GT.connectedComponentMk ⟨z.1, hzT⟩
-                  have hzD : ⟨z.1, hzT⟩ ∈ D.supp :=
+                  let D := GT.connectedComponentMk ⟨z.val, hzT⟩
+                  have hzD : ⟨z.val, hzT⟩ ∈ D.supp :=
                     (ConnectedComponent.mem_supp_iff D _).mpr rfl
                   have hDin : D ∈ inCuComps := by
                     rw [Finset.mem_filter]
-                    exact ⟨Finset.mem_univ _, ⟨z.1, hzT⟩, hzD, hz⟩
-                  exact Or.inr ⟨D, hDin, ⟨z.1, hzT⟩, hzD, rfl⟩
+                    exact ⟨Finset.mem_univ _, ⟨z.val, hzT⟩, hzD, hz⟩
+                  exact Or.inr ⟨D, hDin, ⟨z.val, hzT⟩, hzD, rfl⟩
               · rintro (rfl | ⟨D, hDin, z, hzD, rfl⟩)
                 · exact ⟨u_ab, (ConnectedComponent.mem_supp_iff Cu u_ab).mpr rfl, rfl⟩
                 · exact ⟨_, hinCu_all D hDin z hzD, rfl⟩
@@ -995,7 +1002,7 @@ theorem partialParityDelta_stepLower_nonneg (G : SimpleGraph V) [G.LocallyFinite
               simp only [S_D, Finset.mem_biUnion, Finset.mem_image, Set.Finite.mem_toFinset]
               rintro ⟨_, _, z, _, hzu⟩
               have huT : u ∈ T := hT_eq ▸ Or.inr rfl
-              exact z.2.2 (hzu ▸ huT)
+              exact z.property.2 (hzu ▸ huT)
             have hSD_disj : ∀ D₁ ∈ inCuComps, ∀ D₂ ∈ inCuComps, D₁ ≠ D₂ →
                 Disjoint (S_D D₁) (S_D D₂) := by
               intro D₁ _ D₂ _ hne
@@ -1010,7 +1017,7 @@ theorem partialParityDelta_stepLower_nonneg (G : SimpleGraph V) [G.LocallyFinite
                 G.partialParityCompWeight f (A : Set V) (B : Set V) Cu := by
               have hB_fin : (Set.toFinite (B : Set V)).toFinset = B := by ext x; simp
               rw [partialParityCompWeight_eq]
-              have hCu_sum : ∑ z ∈ (Set.toFinite Cu.supp).toFinset, f z.1 = ∑ x ∈ S_Cu, f x :=
+              have hCu_sum : ∑ z ∈ (Set.toFinite Cu.supp).toFinset, f z.val = ∑ x ∈ S_Cu, f x :=
                 (Finset.sum_image (fun _ _ _ _ h ↦ Subtype.ext h)).symm
               have hCu_cross :
                   G.crossEdgeCount ((Set.toFinite Cu.supp).toFinset.image Subtype.val) B =
@@ -1030,7 +1037,7 @@ theorem partialParityDelta_stepLower_nonneg (G : SimpleGraph V) [G.LocallyFinite
               rw [← Finset.sum_add_distrib]
               refine Finset.sum_congr rfl fun D _ ↦ ?_
               rw [partialParityCompWeight_eq, hB_fin]
-              have hD_sum : ∑ z ∈ (Set.toFinite D.supp).toFinset, f z.1 = ∑ x ∈ S_D D, f x :=
+              have hD_sum : ∑ z ∈ (Set.toFinite D.supp).toFinset, f z.val = ∑ x ∈ S_D D, f x :=
                 (Finset.sum_image (fun _ _ _ _ h ↦ Subtype.ext h)).symm
               exact congrArg (· + (G.crossEdgeCount (S_D D) B : ℤ)) hD_sum
             have hex_odd_D : ∃ D ∈ inCuComps,
@@ -1075,8 +1082,8 @@ theorem partialParityDelta_stepLower_nonneg (G : SimpleGraph V) [G.LocallyFinite
                 have hzCu := hinCu_all D hDin z hz
                 have hu_in_ins : u ∈ ((insert u A : Finset V) : Set V) ∪ (B : Set V) :=
                   Or.inl (Finset.mem_coe.mpr (Finset.mem_insert_self u A))
-                have hzu : z.1 ≠ u := fun heq ↦ by
-                  have hz_not := z.2.2
+                have hzu : z.val ≠ u := fun heq ↦ by
+                  have hz_not := z.property.2
                   rw [heq] at hz_not
                   exact hz_not hu_in_ins
                 have hgf' := hCu_g'.1 _ hzCu hzW
@@ -1096,7 +1103,7 @@ theorem partialParityDelta_stepLower_nonneg (G : SimpleGraph V) [G.LocallyFinite
             · subst hCCu; exact ⟨fun h ↦ False.elim (hCu_g' h), fun h ↦ False.elim (hCu_not_g h)⟩
             · simp only [isPartialParityOddComponent_iff]
               refine and_congr_left fun _ ↦ forall₂_congr fun z hz ↦ forall_congr' fun _ ↦ ?_
-              have hzu : z.1 ≠ u := fun heq ↦ hCCu <|
+              have hzu : z.val ≠ u := fun heq ↦ hCCu <|
                 ConnectedComponent.eq_of_common_vertex hz
                   (by
                     convert (ConnectedComponent.mem_supp_iff Cu u_ab).mpr rfl

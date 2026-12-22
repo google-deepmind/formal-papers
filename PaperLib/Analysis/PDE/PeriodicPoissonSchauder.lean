@@ -28,6 +28,11 @@ Schauder estimates for the periodic Poisson inverse on the canonical $2\pi$-peri
 - **Divergence-form periodic Schauder estimates**:
   `PeriodicPDE.exists_periodic_schauder_pDeriv_div_complex`,
   `PeriodicPDE.exists_periodic_schauder_grad_div`.
+
+## References
+
+* Tao Tao, Liqun Zhang, *On The Continuous Periodic Weak Solutions Of Boussinesq Equations*,
+  arXiv:1511.03448 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section

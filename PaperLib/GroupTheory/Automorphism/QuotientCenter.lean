@@ -349,7 +349,7 @@ theorem orderOf_eq_card_sub_one_of_transitive [Finite V] {T : MulAut V} {v₀ : 
       exact eq_of_comm_of_transitive hv₀ htrans (map_one _) (map_one _)
         (hcomm_pow i) (hcomm_pow j) heq x
     have hmod : (i : ℕ) % orderOf T = (j : ℕ) % orderOf T := pow_inj_mod.mp hpow_eq
-    rw [Nat.mod_eq_of_lt i.2, Nat.mod_eq_of_lt j.2] at hmod
+    rw [Nat.mod_eq_of_lt i.isLt, Nat.mod_eq_of_lt j.isLt] at hmod
     exact Fin.ext hmod
   have horb_surj : Function.Surjective orb := by
     rintro ⟨y, hy⟩
@@ -365,29 +365,29 @@ theorem orderOf_eq_card_sub_one_of_transitive [Finite V] {T : MulAut V} {v₀ : 
 finite group `V`. -/
 def zpowersStabilizer [Finite V] (T : MulAut V) (K : Subgroup V) :
     Subgroup (Subgroup.zpowers T) where
-  carrier := {g : Subgroup.zpowers T | ∀ w ∈ K, g.1 w ∈ K}
+  carrier := {g : Subgroup.zpowers T | ∀ w ∈ K, g.val w ∈ K}
   one_mem' _ hw := hw
-  mul_mem' {g₁ g₂} hg₁ hg₂ w hw := hg₁ (g₂.1 w) (hg₂ w hw)
+  mul_mem' {g₁ g₂} hg₁ hg₂ w hw := hg₁ (g₂.val w) (hg₂ w hw)
   inv_mem' {g} hg := by
     let : Fintype K := Fintype.ofFinite K
-    let φ : K → K := fun w ↦ ⟨g.1 w.1, hg w.1 w.2⟩
+    let φ : K → K := fun w ↦ ⟨g.val w.val, hg w.val w.property⟩
     have hφ_inj : Function.Injective φ := fun w₁ w₂ h ↦
-      Subtype.ext (g.1.injective (Subtype.ext_iff.mp h))
+      Subtype.ext (g.val.injective (Subtype.ext_iff.mp h))
     have hφ_surj : Function.Surjective φ := Finite.injective_iff_surjective.mp hφ_inj
     intro w hw
     obtain ⟨u, hu⟩ := hφ_surj ⟨w, hw⟩
-    have hgu : g.1 u.1 = w := Subtype.ext_iff.mp hu
-    have hinv : g.1.symm w = u.1 := by rw [← hgu, g.1.symm_apply_apply]
-    exact hinv ▸ u.2
+    have hgu : g.val u.val = w := Subtype.ext_iff.mp hu
+    have hinv : g.val.symm w = u.val := by rw [← hgu, g.val.symm_apply_apply]
+    exact hinv ▸ u.property
 
 /-- Membership characterization for `MulAut.zpowersStabilizer`. -/
 @[simp, grind =]
 theorem mem_zpowersStabilizer_iff [Finite V] {T : MulAut V} {K : Subgroup V}
     {g : Subgroup.zpowers T} :
-    g ∈ zpowersStabilizer T K ↔ ∀ w ∈ K, g.1 w ∈ K := by rfl
+    g ∈ zpowersStabilizer T K ↔ ∀ w ∈ K, g.val w ∈ K := by rfl
 
 private theorem zpowers_apply_comm {T : MulAut V} (g : Subgroup.zpowers T) (y : V) :
-    g.1 (T y) = T (g.1 y) := by
+    g.val (T y) = T (g.val y) := by
   rcases g with ⟨_, m, rfl⟩
   exact DFunLike.congr_fun (Commute.zpow_self T m) y
 
@@ -435,15 +435,16 @@ noncomputable def zpowersStabilizerEquiv [Finite V]
     (htrans : ∀ x y : V, x ≠ 1 → y ≠ 1 → ∃ n : ℕ, (T ^ n) x = y) :
     zpowersStabilizer T K ≃ {x : evalCommEndSubgroup T K v₀ // x ≠ 1} where
   toFun u :=
-    ⟨⟨u.1.1 v₀, u.1.1.toMonoidHom, zpowers_apply_comm u.1, u.2, rfl⟩,
-      fun h1 ↦ hv₀ (u.1.1.injective ((congr_arg Subtype.val h1).trans (map_one u.1.1).symm))⟩
+    ⟨⟨u.val.val v₀, u.val.val.toMonoidHom, zpowers_apply_comm u.val, u.property, rfl⟩,
+      fun h1 ↦
+        hv₀ (u.val.val.injective ((congr_arg Subtype.val h1).trans (map_one u.val.val).symm))⟩
   invFun x :=
-    let hx2 : x.1.1 ≠ 1 := fun h1 ↦ x.2 (Subtype.ext h1)
-    let n := (htrans v₀ x.1.1 hv₀ hx2).choose
+    let hx2 : x.val.val ≠ 1 := fun h1 ↦ x.property (Subtype.ext h1)
+    let n := (htrans v₀ x.val.val hv₀ hx2).choose
     ⟨⟨T ^ n, n, zpow_natCast T n⟩, fun w hw ↦ by
-      rcases x.1.2 with ⟨f, hfT, hfK, hfv₀⟩
+      rcases x.val.property with ⟨f, hfT, hfK, hfv₀⟩
       have hn : (T ^ n) v₀ = f v₀ :=
-        (htrans v₀ x.1.1 hv₀ hx2).choose_spec.trans hfv₀.symm
+        (htrans v₀ x.val.val hv₀ hx2).choose_spec.trans hfv₀.symm
       have heq := eq_of_comm_of_transitive hv₀ htrans (map_one _) (map_one f)
         (zpowers_apply_comm ⟨T ^ n, n, zpow_natCast T n⟩) hfT hn w
       rw [heq]
@@ -451,17 +452,18 @@ noncomputable def zpowersStabilizerEquiv [Finite V]
   left_inv u := by
     ext y
     let x : {x : evalCommEndSubgroup T K v₀ // x ≠ 1} :=
-      ⟨⟨u.1.1 v₀, u.1.1.toMonoidHom, zpowers_apply_comm u.1, u.2, rfl⟩,
-        fun h1 ↦ hv₀ (u.1.1.injective ((congr_arg Subtype.val h1).trans (map_one u.1.1).symm))⟩
-    let hx2 : x.1.1 ≠ 1 := fun h1 ↦ x.2 (Subtype.ext h1)
-    let n := (htrans v₀ x.1.1 hv₀ hx2).choose
-    have hn : (T ^ n) v₀ = u.1.1 v₀ := (htrans v₀ x.1.1 hv₀ hx2).choose_spec
+      ⟨⟨u.val.val v₀, u.val.val.toMonoidHom, zpowers_apply_comm u.val, u.property, rfl⟩,
+        fun h1 ↦
+          hv₀ (u.val.val.injective ((congr_arg Subtype.val h1).trans (map_one u.val.val).symm))⟩
+    let hx2 : x.val.val ≠ 1 := fun h1 ↦ x.property (Subtype.ext h1)
+    let n := (htrans v₀ x.val.val hv₀ hx2).choose
+    have hn : (T ^ n) v₀ = u.val.val v₀ := (htrans v₀ x.val.val hv₀ hx2).choose_spec
     exact eq_of_comm_of_transitive hv₀ htrans (map_one _) (map_one _)
-      (zpowers_apply_comm ⟨T ^ n, n, zpow_natCast T n⟩) (zpowers_apply_comm u.1) hn y
+      (zpowers_apply_comm ⟨T ^ n, n, zpow_natCast T n⟩) (zpowers_apply_comm u.val) hn y
   right_inv x := by
     ext
-    let hx2 : x.1.1 ≠ 1 := fun h1 ↦ x.2 (Subtype.ext h1)
-    exact (htrans v₀ x.1.1 hv₀ hx2).choose_spec
+    let hx2 : x.val.val ≠ 1 := fun h1 ↦ x.property (Subtype.ext h1)
+    exact (htrans v₀ x.val.val hv₀ hx2).choose_spec
 
 /-- Evaluating `MulAut.zpowersStabilizerEquiv` on `u` applies `u` to the basepoint `v₀`. -/
 @[simp, grind =]
@@ -469,7 +471,8 @@ theorem zpowersStabilizerEquiv_apply_coe [Finite V]
     {T : MulAut V} {K : Subgroup V} {v₀ : V} (hv₀ : v₀ ≠ 1)
     (htrans : ∀ x y : V, x ≠ 1 → y ≠ 1 → ∃ n : ℕ, (T ^ n) x = y)
     (u : zpowersStabilizer T K) :
-    ((zpowersStabilizerEquiv hv₀ htrans u : evalCommEndSubgroup T K v₀) : V) = u.1.1 v₀ := by rfl
+    ((zpowersStabilizerEquiv hv₀ htrans u : evalCommEndSubgroup T K v₀) : V) = u.val.val v₀ := by
+      rfl
 
 /-- Applying the inverse of `MulAut.zpowersStabilizerEquiv` at `x` to `v₀` recovers `x`. -/
 @[simp, grind =]
@@ -477,8 +480,8 @@ theorem zpowersStabilizerEquiv_symm_apply_eval [Finite V]
     {T : MulAut V} {K : Subgroup V} {v₀ : V} (hv₀ : v₀ ≠ 1)
     (htrans : ∀ x y : V, x ≠ 1 → y ≠ 1 → ∃ n : ℕ, (T ^ n) x = y)
     (x : {x : evalCommEndSubgroup T K v₀ // x ≠ 1}) :
-    (((zpowersStabilizerEquiv hv₀ htrans).symm x).1.1 : MulAut V) v₀ = x.1.1 :=
-  congr_arg (fun y : {y : evalCommEndSubgroup T K v₀ // y ≠ 1} ↦ (y.1 : V))
+    (((zpowersStabilizerEquiv hv₀ htrans).symm x).val.val : MulAut V) v₀ = x.val.val :=
+  congr_arg (fun y : {y : evalCommEndSubgroup T K v₀ // y ≠ 1} ↦ (y.val : V))
     ((zpowersStabilizerEquiv hv₀ htrans).apply_symm_apply x)
 
 /-- Explicit power representation of `(MulAut.zpowersStabilizerEquiv hv₀ htrans).symm x`. -/
@@ -486,8 +489,8 @@ theorem zpowersStabilizerEquiv_symm_apply_coe [Finite V]
     {T : MulAut V} {K : Subgroup V} {v₀ : V} (hv₀ : v₀ ≠ 1)
     (htrans : ∀ x y : V, x ≠ 1 → y ≠ 1 → ∃ n : ℕ, (T ^ n) x = y)
     (x : {x : evalCommEndSubgroup T K v₀ // x ≠ 1}) :
-    (((zpowersStabilizerEquiv hv₀ htrans).symm x).1.1 : MulAut V) =
-      T ^ (htrans v₀ x.1.1 hv₀ (fun h1 ↦ x.2 (Subtype.ext h1))).choose := by rfl
+    (((zpowersStabilizerEquiv hv₀ htrans).symm x).val.val : MulAut V) =
+      T ^ (htrans v₀ x.val.val hv₀ (fun h1 ↦ x.property (Subtype.ext h1))).choose := by rfl
 
 end CommEvalSubgroup
 
@@ -592,8 +595,8 @@ theorem eq_top_of_pow_sub_one_invariant_of_transitive {p a : ℕ} [Fact p.Prime]
   have hord_T : orderOf T = p ^ (2 * a) - 1 := by
     rw [orderOf_eq_card_sub_one_of_transitive hv₀ htrans, hcard]
   have hord_S : orderOf S = p ^ a + 1 := by
-    have h1 : orderOf S = orderOf S.1 := Subgroup.orderOf_mk _ _
-    have h2 : orderOf S.1 = orderOf (T ^ (p ^ a - 1)) := Subgroup.orderOf_mk _ _
+    have h1 : orderOf S = orderOf S.val := Subgroup.orderOf_mk _ _
+    have h2 : orderOf S.val = orderOf (T ^ (p ^ a - 1)) := Subgroup.orderOf_mk _ _
     rw [h1, h2, orderOf_pow_sub_one_of_orderOf_eq hp.two_le ha hord_T]
   have hdvd : p ^ a + 1 ∣ p ^ k - 1 := hord_S ▸ hcard_stab ▸ orderOf_dvd_natCard S
   have hk_eq : k = 2 * a :=
@@ -647,7 +650,7 @@ theorem center_two_ne_top : Subgroup.center (QuaternionGroup 2) ≠ ⊤ := by
 theorem card_center_two : Nat.card (Subgroup.center (QuaternionGroup 2)) = 2 := by
   have hne : (a 2 : QuaternionGroup 2) ≠ a 0 := by decide
   refine (Nat.card_congr
-    { toFun := fun z ↦ if z.1 = a 0 then (0 : Fin 2) else 1
+    { toFun := fun z ↦ if z.val = a 0 then (0 : Fin 2) else 1
       invFun := fun i ↦ if i = 0 then ⟨a 0, (mem_center_two_iff _).mpr (Or.inl rfl)⟩
         else ⟨a 2, (mem_center_two_iff _).mpr (Or.inr rfl)⟩
       left_inv := fun ⟨x, hx⟩ ↦ by
@@ -786,7 +789,7 @@ theorem transitive_quotientCenter_threeCycleAut :
   have hp : p ≠ 1 := fun h1 ↦ hx (quotientCenterTwoMulEquiv.injective (h1.trans (map_one _).symm))
   have hq : q ≠ 1 := fun h1 ↦ hy (quotientCenterTwoMulEquiv.injective (h1.trans (map_one _).symm))
   obtain ⟨n, hn⟩ := hdec p q hp hq
-  refine ⟨n.1, quotientCenterTwoMulEquiv.injective ?_⟩
+  refine ⟨n.val, quotientCenterTwoMulEquiv.injective ?_⟩
   have hx_eq :
       x = (kleinFourCosetRep p : QuaternionGroup 2 ⧸ Subgroup.center (QuaternionGroup 2)) :=
     (quotientCenterTwoMulEquiv.symm_apply_apply x).symm

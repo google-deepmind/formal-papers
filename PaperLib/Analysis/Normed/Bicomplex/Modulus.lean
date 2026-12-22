@@ -52,6 +52,11 @@ This module bridges `PaperLib.Bicomplex ℝ`
   `PaperLib.Bicomplex.habs_hmod_sub_hmod_le`, `PaperLib.Bicomplex.idempotent_parallelogram`,
   `PaperLib.Bicomplex.norm_hmod`, `PaperLib.Bicomplex.peirceSpectralNorm_eq_idempMaxNorm_hmod`,
   `PaperLib.Bicomplex.lipschitz_hmod`, `PaperLib.Bicomplex.continuous_hmod`.
+
+## References
+
+* Akshay S. Rane, Mandar Thatte, *Zabreiko's Lemma with Bicomplex and hyperbolic scalars and its
+  applications*, arXiv:2402.06631 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

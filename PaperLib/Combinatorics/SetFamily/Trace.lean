@@ -47,6 +47,11 @@ family union (`𝒜 ∪ ℬ`), and pairwise intersection (`𝒜 ⊼ ℬ`).
   set-complement corollaries (`shatters_compls_iff`, `shatterer_compls`, `vcDim_compls`) and trace
   growth bounds for `𝒜 ∪ ℬ` and `𝒜 ⊼ ℬ` (`card_trace_union_le`, `card_trace_infs_le`,
   `card_trace_infs_le_mul_sum_vcDim`).
+
+## References
+
+* Zilin Jiang, Amir Yehudayoff, *An isoperimetric inequality for Hamming balls and local
+  expansion in hypercubes*, arXiv:1807.00626 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -557,7 +562,7 @@ theorem not_stronglyShatters_strongShatterSepFamily {x₀ x₁ x₂ : α} (h01 :
     simpa only [union_empty] using hC Subset.rfl
   simp only [strongShatterSepFamily, mem_insert, mem_singleton] at hSmem
   rcases hSmem with h | h | h | h
-  · exact insert_ne_empty _ _ h
+  · exact (insert_nonempty _ _).ne_empty h
   · have hx₁ : x₁ ∈ ({x₀} : Finset α) := h ▸ by simp
     exact h01 (mem_singleton.1 hx₁).symm
   · have hx₀ : x₀ ∈ ({x₁} : Finset α) := h ▸ by simp
@@ -634,7 +639,7 @@ theorem vcDim_empty : (∅ : Finset (Finset α)).vcDim = 0 := by
 theorem shatters_singleton_iff : ({A} : Finset (Finset α)).Shatters S ↔ S = ∅ := by
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
   by_contra hne
-  have hpos : 1 ≤ #S := card_pos.2 (nonempty_iff_ne_empty.2 hne)
+  have hpos : 1 ≤ #S := card_pos.2 (ne_empty_iff_nonempty.1 hne)
   have htr : #(({A} : Finset (Finset α)).trace S) = 2 ^ #S := shatters_iff_card_trace_eq.1 h
   rw [trace_singleton_left, card_singleton] at htr
   have hge : 2 ^ 1 ≤ 2 ^ #S := Nat.pow_le_pow_right (Nat.succ_pos 1) hpos

@@ -35,6 +35,11 @@ Leonetti–Tringali axiomatization of upper densities on `Set ℕ+` (2020):
 - `PNat.upperNaturalDensity`, `PNat.upperNaturalDensity_isUpperDensity`,
   `PNat.upperNaturalDensity_isAbstractDensity`, `PNat.upperNaturalDensity_isRich`,
   `PNat.upperNaturalDensity_isAtomless`: canonical instantiation via upper natural density.
+
+## References
+
+* Chance Sanford, *On a Notion of Density Related to Restricted Diophantine Approximation*,
+  arXiv:2610.27497 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

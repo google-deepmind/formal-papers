@@ -40,6 +40,8 @@ family `a : ι → ℤ` of nonzero integers contains a square modulo every prime
   Texts in Mathematics 84, Springer, 1990, doi:10.1007/978-1-4757-2103-4.
 * F. Lemmermeyer, *Reciprocity Laws*, Springer Monographs in Mathematics, Springer, 2000,
   doi:10.1007/978-3-662-12893-0.
+* Bhawesh Mishra, *Polynomials Consisting of Quadratic Factors with Roots Modulo Any Positive
+  Integer*, arXiv:2102.08379 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -62,7 +64,7 @@ private lemma zmod2_eq_zero_or_one (x : ZMod 2) : x = 0 ∨ x = 1 := by
 private def signValVec (P : Finset ℕ) (x : ℤ) : (Fin 2 ⊕ P) → ZMod 2
   | Sum.inl 0 => if x < 0 then 1 else 0
   | Sum.inl 1 => (x.natAbs.factorization 2 : ZMod 2)
-  | Sum.inr q => (x.natAbs.factorization q.1 : ZMod 2)
+  | Sum.inr q => (x.natAbs.factorization q.val : ZMod 2)
 
 private lemma signValVec_one (P : Finset ℕ) : signValVec P 1 = 0 := by
   ext idx
@@ -310,7 +312,7 @@ private lemma exists_prime_legendreSym_eq_targets (bound : ℕ) (P : Finset ℕ)
       ∀ [Fact p.Prime],
         legendreSym p (-1) = zmod2Sign eNeg ∧
         legendreSym p 2 = zmod2Sign eTwo ∧
-        ∀ q : P, legendreSym p q.1 = zmod2Sign (target q) := by
+        ∀ q : P, legendreSym p q.val = zmod2Sign (target q) := by
   classical
   let r8 : ℕ := modEightTarget eNeg eTwo
   let sgn8 : ℕ → ℤ := fun q ↦ (-1 : ℤ) ^ (r8 / 2 * (q / 2))
@@ -374,44 +376,44 @@ private lemma exists_prime_legendreSym_eq_targets (bound : ℕ) (P : Finset ℕ)
       (by simpa [res] using hk_mod 8 (Finset.mem_insert_self 8 P))
   refine ⟨p, hp_prime, hp_gt, fun {_} ↦ ⟨legendreSym_neg_one_of_modEq p hp2 hp_mod8,
     legendreSym_two_of_modEq p hp2 hp_mod8, fun q ↦ ?_⟩⟩
-  have hqp : q.1.Prime := hP_prime q.1 q.2
-  have hq2 : q.1 ≠ 2 := fun h ↦ hP_two (h ▸ q.2)
-  have hq8 : q.1 ≠ 8 := fun h8 ↦ by rw [h8] at hqp; exact absurd hqp (by decide)
-  have : Fact q.1.Prime := ⟨hqp⟩
-  have hp_q : p ≡ rq q.1 q.2 [MOD q.1] :=
-    (hp_mod_Q.of_dvd (Finset.dvd_prod_of_mem id (Finset.mem_insert_of_mem q.2))).trans
-      (by simpa [res, hq8, q.2] using hk_mod q.1 (Finset.mem_insert_of_mem q.2))
-  have hleg_qp : legendreSym q.1 p = legendreSym q.1 (rq q.1 q.2) := by
-    have hmod_int : ((p : ℤ) % q.1) = ((rq q.1 q.2 : ℤ) % q.1) := by
-      have hnat : p % q.1 = rq q.1 q.2 % q.1 := hp_q
+  have hqp : q.val.Prime := hP_prime q.val q.property
+  have hq2 : q.val ≠ 2 := fun h ↦ hP_two (h ▸ q.property)
+  have hq8 : q.val ≠ 8 := fun h8 ↦ by rw [h8] at hqp; exact absurd hqp (by decide)
+  have : Fact q.val.Prime := ⟨hqp⟩
+  have hp_q : p ≡ rq q.val q.property [MOD q.val] :=
+    (hp_mod_Q.of_dvd (Finset.dvd_prod_of_mem id (Finset.mem_insert_of_mem q.property))).trans
+      (by simpa [res, hq8, q.property] using hk_mod q.val (Finset.mem_insert_of_mem q.property))
+  have hleg_qp : legendreSym q.val p = legendreSym q.val (rq q.val q.property) := by
+    have hmod_int : ((p : ℤ) % q.val) = ((rq q.val q.property : ℤ) % q.val) := by
+      have hnat : p % q.val = rq q.val q.property % q.val := hp_q
       exact_mod_cast hnat
-    rw [legendreSym.mod q.1 p, legendreSym.mod q.1 (rq q.1 q.2), hmod_int]
-  have hpow_eq : (-1 : ℤ) ^ (p / 2 * (q.1 / 2)) = sgn8 q.1 := by
+    rw [legendreSym.mod q.val p, legendreSym.mod q.val (rq q.val q.property), hmod_int]
+  have hpow_eq : (-1 : ℤ) ^ (p / 2 * (q.val / 2)) = sgn8 q.val := by
     have hp_div2 : p / 2 % 2 = r8 / 2 % 2 := by
       have h8 : p % 8 = r8 % 8 := hp_mod8
       omega
-    have hpar : (p / 2 * (q.1 / 2)) % 2 = (r8 / 2 * (q.1 / 2)) % 2 := by
+    have hpar : (p / 2 * (q.val / 2)) % 2 = (r8 / 2 * (q.val / 2)) % 2 := by
       rw [Nat.mul_mod, hp_div2, ← Nat.mul_mod]
     dsimp only [sgn8]
-    rcases Nat.mod_two_eq_zero_or_one (r8 / 2 * (q.1 / 2)) with h0 | h1
+    rcases Nat.mod_two_eq_zero_or_one (r8 / 2 * (q.val / 2)) with h0 | h1
     · rw [(Nat.even_iff.mpr h0).neg_one_pow, (Nat.even_iff.mpr (hpar.trans h0)).neg_one_pow]
     · rw [(Nat.odd_iff.mpr h1).neg_one_pow, (Nat.odd_iff.mpr (hpar.trans h1)).neg_one_pow]
-  have hqr := legendreSym.quadratic_reciprocity' (p := p) (q := q.1) hp2 hq2
-  have hsgn2 : sgn8 q.1 * sgn8 q.1 = 1 := by
-    rcases neg_one_pow_eq_or ℤ (r8 / 2 * (q.1 / 2)) with h1 | h1 <;> simp [sgn8, h1]
+  have hqr := legendreSym.quadratic_reciprocity' (p := p) (q := q.val) hp2 hq2
+  have hsgn2 : sgn8 q.val * sgn8 q.val = 1 := by
+    rcases neg_one_pow_eq_or ℤ (r8 / 2 * (q.val / 2)) with h1 | h1 <;> simp [sgn8, h1]
   calc
-    legendreSym p q.1
-        = sgn8 q.1 * (sgn8 q.1 * legendreSym p q.1) := by rw [← mul_assoc, hsgn2, one_mul]
-    _ = sgn8 q.1 * legendreSym q.1 p := by rw [← hpow_eq, ← hqr]
-    _ = sgn8 q.1 * legendreSym q.1 (rq q.1 q.2) := by rw [hleg_qp]
-    _ = sgn8 q.1 * (sgn8 q.1 * zmod2Sign (target q)) := by rw [hrq_leg q.1 q.2]
+    legendreSym p q.val
+        = sgn8 q.val * (sgn8 q.val * legendreSym p q.val) := by rw [← mul_assoc, hsgn2, one_mul]
+    _ = sgn8 q.val * legendreSym q.val p := by rw [← hpow_eq, ← hqr]
+    _ = sgn8 q.val * legendreSym q.val (rq q.val q.property) := by rw [hleg_qp]
+    _ = sgn8 q.val * (sgn8 q.val * zmod2Sign (target q)) := by rw [hrq_leg q.val q.property]
     _ = zmod2Sign (target q) := by rw [← mul_assoc, hsgn2, one_mul]
 
 private lemma legendreSym_eq_zmod2Sign_eval (p : ℕ) [Fact p.Prime] {P : Finset ℕ}
     (ψ : ((Fin 2 ⊕ P) → ZMod 2) →ₗ[ZMod 2] ZMod 2)
     (hleg_neg : legendreSym p (-1) = zmod2Sign (ψ (Pi.single (Sum.inl 0) 1)))
     (hleg_two : legendreSym p 2 = zmod2Sign (ψ (Pi.single (Sum.inl 1) 1)))
-    (hleg_q : ∀ q : P, legendreSym p q.1 = zmod2Sign (ψ (Pi.single (Sum.inr q) 1)))
+    (hleg_q : ∀ q : P, legendreSym p q.val = zmod2Sign (ψ (Pi.single (Sum.inr q) 1)))
     {x : ℤ}
     (hdecomp : x = (if x < 0 then (-1 : ℤ) else 1) * (2 : ℤ) ^ (x.natAbs.factorization 2) *
       ∏ q ∈ P, (q : ℤ) ^ (x.natAbs.factorization q)) :
@@ -541,19 +543,19 @@ theorem exists_isSquare_mod_prime_finset_iff_exists_odd_card_isSquare_prod
     ∃ T ⊆ s, Odd T.card ∧ IsSquare (∏ j ∈ T, a j) := by
   classical
   have hmain := exists_isSquare_mod_prime_iff_exists_odd_card_isSquare_prod
-    (ι := ↥s) (fun i ↦ a i.1) (fun i ↦ ha i.1 i.2)
+    (ι := ↥s) (fun i ↦ a i.val) (fun i ↦ ha i.val i.property)
   simp only [Finset.prod_coe_sort, Subtype.exists, exists_prop] at hmain
   rw [hmain]
   constructor
   · rintro ⟨T, hTodd, hTsq⟩
-    refine ⟨T.image Subtype.val, Finset.image_subset_iff.mpr fun x _ ↦ x.2, ?_, ?_⟩
+    refine ⟨T.image Subtype.val, Finset.image_subset_iff.mpr fun x _ ↦ x.property, ?_, ?_⟩
     · rwa [Finset.card_image_of_injective T Subtype.val_injective]
     · rwa [Finset.prod_image (fun x _ y _ h ↦ Subtype.ext h)]
   · rintro ⟨T, hTs, hTodd, hTsq⟩
-    let fEmb : ↥T ↪ ↥s := ⟨fun j ↦ ⟨j.1, hTs j.2⟩, fun _ _ h ↦ by simpa using h⟩
+    let fEmb : ↥T ↪ ↥s := ⟨fun j ↦ ⟨j.val, hTs j.property⟩, fun _ _ h ↦ by simpa using h⟩
     refine ⟨T.attach.map fEmb, ?_, ?_⟩
     · simpa using hTodd
-    · have hprod_eq : ∏ j ∈ T.attach.map fEmb, a j.1 = ∏ j ∈ T, a j := by
+    · have hprod_eq : ∏ j ∈ T.attach.map fEmb, a j.val = ∏ j ∈ T, a j := by
         rw [Finset.prod_map]
         exact Finset.prod_attach T a
       rwa [hprod_eq]

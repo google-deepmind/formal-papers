@@ -309,7 +309,7 @@ theorem returnTimeSubgroup_eq_zmultiples_statePeriod (A : Matrix ι ι R) (i : �
         obtain ⟨n, hn⟩ := hg ⟨z, hz⟩
         exact ⟨n, congrArg Subtype.val hn⟩
       · rintro ⟨n, rfl⟩
-        exact (returnTimeSubgroup A i).zsmul_mem g.2 n
+        exact (returnTimeSubgroup A i).zsmul_mem g.property n
     rw [hsub, ← Int.zmultiples_natAbs (g : ℤ), Int.zmultiples_le_zmultiples_iff, Int.ofNat_dvd]
     refine dvd_statePeriod_iff.mpr fun k hk1 hk ↦ ?_
     have hmem : (k : ℤ) ∈ AddSubgroup.zmultiples (g : ℤ) :=
@@ -827,22 +827,22 @@ private theorem cyclicClass_kernel_properties [Nonempty ι] [MeasurableSpace ι]
     rw [Kernel.isAperiodic_iff]
     intro x
     rw [Kernel.period_subtype hC hclosed x]
-    set d := (κ ^ ϱ).period x.1
-    have hd_dvd : ϱ * d ∣ statePeriod A x.1 := by
+    set d := (κ ^ ϱ).period x.val
+    have hd_dvd : ϱ * d ∣ statePeriod A x.val := by
       refine dvd_statePeriod_iff.mpr fun k hk1 hk ↦ ?_
       have hϱk : ϱ ∣ k := by
         have h := statePeriod_dvd_of_pow_pos hk1 hk
-        rwa [← matrixPeriod_eq_statePeriod hA x.1] at h
+        rwa [← matrixPeriod_eq_statePeriod hA x.val] at h
       obtain ⟨q, rfl⟩ := hϱk
       have hq_pos : 0 < q := by
         rcases Nat.eq_zero_or_pos q with rfl | hq'
         · simp at hk1
         · exact hq'
-      have hmem : q ∈ (κ ^ ϱ).returnLengths x.1 := by
+      have hmem : q ∈ (κ ^ ϱ).returnLengths x.val := by
         rw [Kernel.mem_returnLengths, ← pow_mul]
-        exact ⟨hq_pos, (hκ_pos (ϱ * q) x.1 x.1).mpr hk⟩
+        exact ⟨hq_pos, (hκ_pos (ϱ * q) x.val x.val).mpr hk⟩
       exact mul_dvd_mul_left ϱ (Kernel.period_dvd_of_mem_returnLengths hmem)
-    rw [← matrixPeriod_eq_statePeriod hA x.1] at hd_dvd
+    rw [← matrixPeriod_eq_statePeriod hA x.val] at hd_dvd
     obtain ⟨c, hc⟩ := hd_dvd
     exact Nat.dvd_one.mp ⟨c, by nlinarith⟩
   have hπ_pow_inv : ∀ k : ℕ, (κ ^ k).Invariant π := by
@@ -970,13 +970,13 @@ theorem tendsto_pow_cyclic_of_isIrreducible [Nonempty ι] {A : Matrix ι ι ℝ}
       (((P.val ^ (q * ϱ + s)) i j : ℝ≥0) : ℝ) := by
     have hmap : (((κC ^ q) ∘ₘ ν).map Subtype.val) {j} = (κ ^ (q * ϱ + s)) i {j} := by
       have h1 : (((κC ^ q) ∘ₘ ν).map Subtype.val) = ((κ ^ ϱ) ^ q) ∘ₘ ((κ ^ s) i) := by
-        rw [Measure.map_comp _ _ measurable_subtype_coe,
+        rw [Measure.map_comp _ _ measurable_subtypeVal,
           Kernel.map_subtype_pow (κ ^ ϱ) hC hC_closed q, ← Kernel.comp_deterministic_eq_comap,
-          ← Measure.comp_assoc, Measure.deterministic_comp_eq_map, map_comap_subtype_coe hC,
+          ← Measure.comp_assoc, Measure.deterministic_comp_eq_map, map_comap_subtypeVal hC,
           Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr hκs_compl)]
       rw [h1, ← Kernel.comp_apply, ← pow_mul, mul_comm ϱ q, ← Kernel.pow_add, add_comm]
     have hlhs : ((κC ^ q) ∘ₘ ν) {⟨j, hjC⟩} = (((κC ^ q) ∘ₘ ν).map Subtype.val) {j} := by
-      rw [Measure.map_apply measurable_subtype_coe (measurableSet_singleton j)]
+      rw [Measure.map_apply measurable_subtypeVal (measurableSet_singleton j)]
       congr 1; ext ⟨x, hx⟩; simp
     rw [Measure.real, hlhs, hmap, hκ_pow, ENNReal.coe_toReal]
   rw [hπC_val] at hpt; simp_rw [hstep_val] at hpt

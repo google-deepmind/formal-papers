@@ -32,6 +32,11 @@ Foundational observability theory for complex-linear `C₀`-semigroups on comple
   `exactObservable_lyapunov_tfae_of_infiniteTimeAdmissible`: Lyapunov characterization for
   strongly stable semigroups with graph-bounded infinite-time admissible `C`.
 * Positive and negative `[Nontrivial]` witnesses on `ℂ` and for `C = 0`.
+
+## References
+
+* Birgit Jacob, Hans Zwart, *Observability for port-Hamiltonian systems*, arXiv:2104.12364
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -755,7 +760,7 @@ theorem exists_satisfiesLyapunovEq_of_isExactObservableInfiniteTime
   have hD_dense : Dense (D : Set X) :=
     (congrArg SetLike.coe (S.complexGenerator_domain hS)).symm ▸ S.dense_complexDomain hS
   have hdense : DenseRange e := by simpa [e, DenseRange] using hD_dense
-  have he : IsUniformInducing e := isometry_subtype_coe.isUniformInducing
+  have he : IsUniformInducing e := isometry_subtypeVal.isUniformInducing
   let Ψdom := obsLpMap S hS C hC hadm
   let Ψ : X →L[ℂ] Lp Y 2 (volume.restrict (Ioi (0 : ℝ))) := Ψdom.extend e
   let L : X →L[ℂ] X := Ψ.adjoint.comp Ψ

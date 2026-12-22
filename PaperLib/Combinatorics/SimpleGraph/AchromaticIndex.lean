@@ -61,6 +61,8 @@ simple graphs (`SimpleGraph V`) unconditionally under standard Lean axioms, buil
   no. 2, 154–161, doi:10.1016/s0021-9800(70)80072-2.
 - P. Hell and D. J. Miller, *Graph with given achromatic number*, Discrete Math. 16 (1976), no. 3,
   195–207, doi:10.1016/0012-365x(76)90099-6.
+* Gabriela Araujo-Pardo, Cristina Dalfó, Mónica Reyes, *On the achromatic index of Johnson
+  graphs $J(n,2)$*, arXiv:2608.05056 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,8 +132,8 @@ theorem isCompleteEdgeColoring_iff_isComplete_equivLineGraphColoring (G : Simple
 /-- A proper vertex coloring of `G.lineGraph` is complete iff the corresponding edge labeling of
 `G` is a complete proper edge coloring. -/
 theorem Coloring.isComplete_lineGraph_iff (G : SimpleGraph V) (C : G.lineGraph.Coloring α) :
-    C.IsComplete ↔ G.IsCompleteEdgeColoring (((G.equivLineGraphColoring α).symm C).1) :=
-  ⟨fun hC ↦ ⟨((G.equivLineGraphColoring α).symm C).2, hC.1, fun _ _ hab ↦ hC.2 _ _ hab⟩,
+    C.IsComplete ↔ G.IsCompleteEdgeColoring (((G.equivLineGraphColoring α).symm C).val) :=
+  ⟨fun hC ↦ ⟨((G.equivLineGraphColoring α).symm C).property, hC.1, fun _ _ hab ↦ hC.2 _ _ hab⟩,
     fun ⟨_, hsurj, hadj⟩ ↦ ⟨hsurj, fun _ _ hab ↦ hadj hab⟩⟩
 
 /-- `G.IsCompletelyEdgeColorable n` asserts that `G` admits a complete proper `n`-edge-coloring. -/
@@ -156,7 +158,7 @@ theorem isCompletelyEdgeColorable_iff_lineGraph (G : SimpleGraph V) (n : ℕ) :
   refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun ⟨C, hC⟩ ↦ ?_⟩
   · obtain ⟨hp, hC⟩ := (isCompleteEdgeColoring_iff_isComplete_equivLineGraphColoring G c).1 hc
     exact ⟨G.equivLineGraphColoring (Fin n) ⟨c, hp⟩, hC⟩
-  · exact ⟨((G.equivLineGraphColoring (Fin n)).symm C).1,
+  · exact ⟨((G.equivLineGraphColoring (Fin n)).symm C).val,
       (Coloring.isComplete_lineGraph_iff G C).1 hC⟩
 
 /-- The **achromatic index** `G.achromaticIndex` of a simple graph `G : SimpleGraph V` is the
@@ -348,7 +350,7 @@ theorem natCard_lineGraph_neighborSet_eq [Fintype V] [DecidableRel G.Adj]
   let e : G.edgeSet := ⟨s(u, v), hadj⟩
   let Nu : Finset V := (G.neighborFinset u).erase v
   let Nv : Finset V := (G.neighborFinset v).erase u
-  let valOf : G.lineGraph.neighborSet e → Sym2 V := fun x ↦ x.1.1
+  let valOf : G.lineGraph.neighborSet e → Sym2 V := fun x ↦ x.val.val
   let φ : Nu ⊕ Nv → G.lineGraph.neighborSet e :=
     Sum.elim
       (fun ⟨w, hw⟩ ↦
@@ -415,7 +417,7 @@ theorem natCard_lineGraph_edgeSet_eq_sum_degree_choose_two [Fintype V] [Decidabl
   have hline := G.lineGraph.sum_degrees_eq_twice_card_edges
   have hsum_deg : ∑ e : G.edgeSet, G.lineGraph.degree e = ∑ d : G.Dart, (G.degree d.fst - 1) := by
     have hfiber : ∀ e : G.edgeSet,
-        ∑ d ∈ Finset.univ.filter (fun d : G.Dart ↦ d.edge = e.1), (G.degree d.fst - 1) =
+        ∑ d ∈ Finset.univ.filter (fun d : G.Dart ↦ d.edge = e.val), (G.degree d.fst - 1) =
           G.lineGraph.degree e := by
       rintro ⟨e, he⟩
       induction e using Sym2.ind with | _ u v =>
@@ -429,7 +431,7 @@ theorem natCard_lineGraph_edgeSet_eq_sum_degree_choose_two [Fintype V] [Decidabl
       rfl
     calc
       ∑ e : G.edgeSet, G.lineGraph.degree e
-          = ∑ e : G.edgeSet, ∑ d ∈ Finset.univ.filter (fun d : G.Dart ↦ d.edge = e.1),
+          = ∑ e : G.edgeSet, ∑ d ∈ Finset.univ.filter (fun d : G.Dart ↦ d.edge = e.val),
               (G.degree d.fst - 1) := Finset.sum_congr rfl fun e _ ↦ (hfiber e).symm
       _ = ∑ d : G.Dart, (G.degree d.fst - 1) := by
             rw [← Finset.sum_fiberwise (s := Finset.univ)
@@ -475,7 +477,7 @@ private theorem completeColorable_choose_two_le_natCard_edgeSet {W : Type*} [Fin
   cases nonempty_fintype W
   obtain ⟨c, hc⟩ := hm
   let pairMap : H.edgeSet → {p : Sym2 (Fin m) // ¬ p.IsDiag} := fun e ↦
-    ⟨e.1.map c, by
+    ⟨e.val.map c, by
       rcases e with ⟨e, he⟩
       induction e using Sym2.ind with | _ u v =>
       simpa [Sym2.map_mk, Sym2.mk_isDiag_iff] using c.valid he⟩
@@ -638,7 +640,7 @@ theorem achromaticIndex_top_fin_three : (⊤ : SimpleGraph (Fin 3)).achromaticIn
       (⊤ : SimpleGraph (Fin 3)).chromaticNumber_lineGraph_le_achromaticIndex)
 
 private lemma fin4_edge_toFinset_card {e : (⊤ : SimpleGraph (Fin 4)).edgeSet} :
-    (e.1 : Sym2 (Fin 4)).toFinset.card = 2 := by
+    (e.val : Sym2 (Fin 4)).toFinset.card = 2 := by
   rcases e with ⟨e, he⟩; induction e using Sym2.ind with | _ u v =>
   exact Sym2.card_toFinset_of_not_isDiag _ (by simpa [Sym2.mk_isDiag_iff, top_adj] using he)
 
@@ -662,11 +664,11 @@ theorem achromaticIndex_top_fin_four : (⊤ : SimpleGraph (Fin 4)).achromaticInd
   let S : Fin 4 → Finset (⊤ : SimpleGraph (Fin 4)).edgeSet := fun a ↦ Finset.univ.filter (c · = a)
   have hS_le : ∀ a : Fin 4, (S a).card ≤ 2 := fun a ↦ by
     have hdisj : ((S a : Set (⊤ : SimpleGraph (Fin 4)).edgeSet)).PairwiseDisjoint
-        fun e ↦ (e.1 : Sym2 (Fin 4)).toFinset := fun e₁ he₁ e₂ he₂ hne ↦
+        fun e ↦ (e.val : Sym2 (Fin 4)).toFinset := fun e₁ he₁ e₂ he₂ hne ↦
       Finset.disjoint_left.2 fun v hv₁ hv₂ ↦ hc.1
         (lineGraph_adj_iff_exists.2 ⟨hne, v, Sym2.mem_toFinset.1 hv₁, Sym2.mem_toFinset.1 hv₂⟩)
         ((Finset.mem_filter.1 he₁).2.trans (Finset.mem_filter.1 he₂).2.symm)
-    have hle4 : ((S a).biUnion fun e ↦ (e.1 : Sym2 (Fin 4)).toFinset).card ≤ 4 :=
+    have hle4 : ((S a).biUnion fun e ↦ (e.val : Sym2 (Fin 4)).toFinset).card ≤ 4 :=
       (Finset.card_le_univ _).trans_eq (Fintype.card_fin 4)
     rw [Finset.card_biUnion hdisj, Finset.sum_congr rfl (fun _ _ ↦ fin4_edge_toFinset_card),
       Finset.sum_const, smul_eq_mul] at hle4; omega
@@ -692,29 +694,29 @@ theorem achromaticIndex_top_fin_four : (⊤ : SimpleGraph (Fin 4)).achromaticInd
   -- Step 3: Adjacent singleton edges `e₁, e₂` span ≤ 3 vertices, leaving a 4th vertex `w`.
   obtain ⟨e₁, e₂, hadj_line, hc₁, hc₂⟩ := hc.2.2 hab
   obtain ⟨_, z, hz₁, hz₂⟩ := lineGraph_adj_iff_exists.1 hadj_line
-  have hU_le : ((e₁.1 : Sym2 (Fin 4)).toFinset ∪ (e₂.1 : Sym2 (Fin 4)).toFinset).card ≤ 3 := by
-    have hinter : 1 ≤ ((e₁.1 : Sym2 (Fin 4)).toFinset ∩ (e₂.1 : Sym2 (Fin 4)).toFinset).card :=
+  have hU_le : ((e₁.val : Sym2 (Fin 4)).toFinset ∪ (e₂.val : Sym2 (Fin 4)).toFinset).card ≤ 3 := by
+    have hinter : 1 ≤ ((e₁.val : Sym2 (Fin 4)).toFinset ∩ (e₂.val : Sym2 (Fin 4)).toFinset).card :=
       Finset.card_pos.2 ⟨z, Finset.mem_inter.2 ⟨Sym2.mem_toFinset.2 hz₁, Sym2.mem_toFinset.2 hz₂⟩⟩
     have hci := Finset.card_union_add_card_inter
-      (e₁.1 : Sym2 (Fin 4)).toFinset (e₂.1 : Sym2 (Fin 4)).toFinset
+      (e₁.val : Sym2 (Fin 4)).toFinset (e₂.val : Sym2 (Fin 4)).toFinset
     rw [fin4_edge_toFinset_card, fin4_edge_toFinset_card] at hci; omega
-  obtain ⟨w, hw⟩ : ((e₁.1 : Sym2 (Fin 4)).toFinset ∪
-      (e₂.1 : Sym2 (Fin 4)).toFinset)ᶜ.Nonempty := by
+  obtain ⟨w, hw⟩ : ((e₁.val : Sym2 (Fin 4)).toFinset ∪
+      (e₂.val : Sym2 (Fin 4)).toFinset)ᶜ.Nonempty := by
     rw [← Finset.card_pos]
     have hcomp := Finset.card_compl_add_card
-      ((e₁.1 : Sym2 (Fin 4)).toFinset ∪ (e₂.1 : Sym2 (Fin 4)).toFinset)
+      ((e₁.val : Sym2 (Fin 4)).toFinset ∪ (e₂.val : Sym2 (Fin 4)).toFinset)
     rw [Fintype.card_fin] at hcomp; omega
   simp only [Finset.mem_compl, Finset.mem_union, Sym2.mem_toFinset, not_or] at hw
   -- Step 4: The 3 edges incident to `w` must inject into the 2 remaining colors, contradiction.
   let f : {x : Fin 4 // x ≠ w} → {d : Fin 4 // d ≠ a ∧ d ≠ b} := fun x ↦
-    let e : (⊤ : SimpleGraph (Fin 4)).edgeSet := ⟨s(w, x.1), x.2.symm⟩
+    let e : (⊤ : SimpleGraph (Fin 4)).edgeSet := ⟨s(w, x.val), x.property.symm⟩
     ⟨c e,
       fun hca ↦ hw.1 ((Finset.card_le_one.1 ha1.le e
         (Finset.mem_filter.2 ⟨Finset.mem_univ _, hca⟩)
-        e₁ (Finset.mem_filter.2 ⟨Finset.mem_univ _, hc₁⟩)) ▸ Sym2.mem_mk_left w x.1),
+        e₁ (Finset.mem_filter.2 ⟨Finset.mem_univ _, hc₁⟩)) ▸ Sym2.mem_mk_left w x.val),
       fun hcb ↦ hw.2 ((Finset.card_le_one.1 hb1.le e
         (Finset.mem_filter.2 ⟨Finset.mem_univ _, hcb⟩)
-        e₂ (Finset.mem_filter.2 ⟨Finset.mem_univ _, hc₂⟩)) ▸ Sym2.mem_mk_left w x.1)⟩
+        e₂ (Finset.mem_filter.2 ⟨Finset.mem_univ _, hc₂⟩)) ▸ Sym2.mem_mk_left w x.val)⟩
   have hf_inj : Function.Injective f := fun x₁ x₂ hEq ↦ by_contra fun hne ↦
     hc.1 (lineGraph_adj_iff_exists.2 ⟨fun hmk ↦ hne (Subtype.ext ((Sym2.congr_right).1
       (congrArg Subtype.val hmk))), w, Sym2.mem_mk_left _ _, Sym2.mem_mk_left _ _⟩)

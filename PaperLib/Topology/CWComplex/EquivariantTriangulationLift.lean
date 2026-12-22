@@ -15,6 +15,7 @@ import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Compact
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Skeleton
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Ball
+import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Realization
 
 /-!
@@ -52,6 +53,8 @@ unconditionally under standard Lean axioms.
   Press, 2018.
 * T. tom Dieck, *Transformation Groups*, De Gruyter Studies in Mathematics **8**, Walter de
   Gruyter, 1987.
+* Aleksandar Miladinović, *$G\operatorname{-CGWH}$ spaces and their (homotopy) colimits*,
+  arXiv:2508.19037 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,18 +77,18 @@ theorem support_barycentricSubdivisionRealizationHomeomorph
     {ι : Type*} (K : AbstractSimplicialComplex ι)
     (x : (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
       K.toPreAbstractSimplicialComplex).Realization) :
-    ∃ σ ∈ x.1.support,
-      σ.1 = (K.barycentricSubdivisionRealizationHomeomorph x).1.support ∧
-      ∀ τ ∈ x.1.support, τ.1 ⊆ σ.1 := by
+    ∃ σ ∈ x.val.support,
+      σ.val = (K.barycentricSubdivisionRealizationHomeomorph x).val.support ∧
+      ∀ τ ∈ x.val.support, τ.val ⊆ σ.val := by
   classical
   let K' :=
     TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision K.toPreAbstractSimplicialComplex
-  have hx_mem : x.1.support ∈ K' := K'.support_mem x
-  have hne : x.1.support.Nonempty :=
+  have hx_mem : x.val.support ∈ K' := K'.support_mem x
+  have hne : x.val.support.Nonempty :=
     (TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff.mp hx_mem).1
   obtain ⟨σ₀, hσ₀_mem, hσ₀_max⟩ :=
-    Finset.exists_max_image x.1.support (fun τ ↦ τ.1.card) hne
-  have hsub : ∀ τ ∈ x.1.support, τ.1 ⊆ σ₀.1 := fun τ hτ ↦ by
+    Finset.exists_max_image x.val.support (fun τ ↦ τ.val.card) hne
+  have hsub : ∀ τ ∈ x.val.support, τ.val ⊆ σ₀.val := fun τ hτ ↦ by
     rcases TauCeti.PreAbstractSimplicialComplex.subset_or_subset_of_mem_barycentricSubdivision
         hx_mem hτ hσ₀_mem with h | h
     · exact h
@@ -94,65 +97,31 @@ theorem support_barycentricSubdivisionRealizationHomeomorph
   ext v
   rw [Finsupp.mem_support_iff, K.barycentricSubdivisionRealizationHomeomorph_apply x,
     K.barycentricSubdivisionRealizationMap_val x,
-    K.barycentricSubdivisionLinearMap_apply x.1 v]
-  have hterm_nonneg : ∀ τ ∈ x.1.support,
-      0 ≤ x.1 τ * if v ∈ τ.1 then (τ.1.card : ℝ)⁻¹ else 0 := fun τ hτ ↦ by
+    K.barycentricSubdivisionLinearMap_apply x.val v]
+  have hterm_nonneg : ∀ τ ∈ x.val.support,
+      0 ≤ x.val τ * if v ∈ τ.val then (τ.val.card : ℝ)⁻¹ else 0 := fun τ hτ ↦ by
     refine mul_nonneg (le_of_lt (AbstractSimplicialComplex.Realization.pos_of_mem_support K' x hτ))
       ?_
     split_ifs <;> positivity
   constructor
   · intro hv
-    have hσ₀_ne : σ₀.1.Nonempty := (K.isRelLowerSet_faces σ₀.2).1
-    have hpos : 0 < x.1 σ₀ * if v ∈ σ₀.1 then (σ₀.1.card : ℝ)⁻¹ else 0 := by
+    have hσ₀_ne : σ₀.val.Nonempty := (K.isRelLowerSet_faces σ₀.property).1
+    have hpos : 0 < x.val σ₀ * if v ∈ σ₀.val then (σ₀.val.card : ℝ)⁻¹ else 0 := by
       simp only [hv, ↓reduceIte]
       exact mul_pos (AbstractSimplicialComplex.Realization.pos_of_mem_support K' x hσ₀_mem)
         (inv_pos.mpr (Nat.cast_pos.mpr hσ₀_ne.card_pos))
-    have hsum_pos : 0 < ∑ τ ∈ x.1.support,
-        x.1 τ * if v ∈ τ.1 then (τ.1.card : ℝ)⁻¹ else 0 :=
+    have hsum_pos : 0 < ∑ τ ∈ x.val.support,
+        x.val τ * if v ∈ τ.val then (τ.val.card : ℝ)⁻¹ else 0 :=
       lt_of_lt_of_le hpos (Finset.single_le_sum hterm_nonneg hσ₀_mem)
     exact ne_of_gt hsum_pos
   · intro hsum_ne
     by_contra hv
     apply hsum_ne
     refine Finset.sum_eq_zero fun τ hτ ↦ ?_
-    have hvτ : v ∉ τ.1 := fun h ↦ hv (hsub τ hτ h)
+    have hvτ : v ∉ τ.val := fun h ↦ hv (hsub τ hτ h)
     simp [hvτ]
 
 /-! ### 2. Standard Closed Ball to Standard Simplex Pair Homeomorphism -/
-
-private lemma stdSimplex_support_nonempty {k : ℕ} (t : StdSimplex ℝ (Fin (k + 1))) :
-    t.weights.support.Nonempty := by
-  by_contra h
-  rw [Finset.not_nonempty_iff_eq_empty] at h
-  have hsum : ∑ i : Fin (k + 1), t.weights i = 0 := Finset.sum_eq_zero fun i _ ↦ by
-    by_contra hne
-    have hmem : i ∈ t.weights.support := Finsupp.mem_support_iff.mpr hne
-    rw [h] at hmem
-    exact Finset.notMem_empty i hmem
-  linarith [t.total_of_fintype]
-
-private def topRealizationHomeomorphStdSimplex (k : ℕ) :
-    (⊤ : AbstractSimplicialComplex (Fin (k + 1))).Realization ≃ₜ
-      StdSimplex ℝ (Fin (k + 1)) := by
-  let Ktop : AbstractSimplicialComplex (Fin (k + 1)) := ⊤
-  have : CompactSpace Ktop.Realization :=
-    (AbstractSimplicialComplex.compactSpace_realization_iff_finite Ktop).mpr inferInstance
-  have : T2Space (StdSimplex ℝ (Fin (k + 1))) :=
-    (StdSimplex.isEmbedding_toFun_comp_weights ℝ (Fin (k + 1))).t2Space
-  let e : Ktop.Realization ≃ StdSimplex ℝ (Fin (k + 1)) :=
-    { toFun := fun x ↦
-        ⟨x.1, fun i ↦ AbstractSimplicialComplex.Realization.nonneg Ktop x i,
-          AbstractSimplicialComplex.Realization.sum_eq_one Ktop x⟩
-      invFun := fun t ↦
-        ⟨t.weights, TauCeti.mem_standardGeometricComplex_space_iff.mpr
-          ⟨t.weights_nonneg, t.total,
-            TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr (stdSimplex_support_nonempty t)⟩⟩
-      left_inv := fun _ ↦ Subtype.ext rfl
-      right_inv := fun _ ↦ StdSimplex.ext rfl }
-  have hcont : Continuous e := by
-    rw [(StdSimplex.isEmbedding_toFun_comp_weights ℝ (Fin (k + 1))).continuous_iff]
-    exact AbstractSimplicialComplex.continuous_realization_coe Ktop
-  exact hcont.homeoOfEquivCompactToT2
 
 /-- Pair homeomorphism from the unit closed Euclidean `(k + 1)`-ball
 `TopologicalSpace.EquivariantCW.StdClosedBall k` onto the standard `(k + 1)`-simplex
@@ -160,7 +129,7 @@ private def topRealizationHomeomorphStdSimplex (k : ℕ) :
 def stdClosedBallHomeomorphStdSimplex (k : ℕ) :
     EquivariantCW.StdClosedBall k ≃ₜ StdSimplex ℝ (Fin (k + 2)) :=
   (AbstractSimplicialComplex.realizationTopHomeomorphClosedBall (k + 1)).symm.trans
-    (topRealizationHomeomorphStdSimplex (k + 1))
+    AbstractSimplicialComplex.realizationTopHomeomorphStdSimplex
 
 /-- A point `u` of the unit closed `(k + 1)`-ball lies on the boundary sphere `‖u‖ = 1` if and only
 if at least one barycentric coordinate of `stdClosedBallHomeomorphStdSimplex k u` vanishes. -/
@@ -171,11 +140,13 @@ theorem stdClosedBallHomeomorphStdSimplex_mem_boundary_iff (k : ℕ)
   let x := (AbstractSimplicialComplex.realizationTopHomeomorphClosedBall (k + 1)).symm u
   have hx : AbstractSimplicialComplex.realizationTopHomeomorphClosedBall (k + 1) x = u :=
     (AbstractSimplicialComplex.realizationTopHomeomorphClosedBall (k + 1)).apply_symm_apply u
-  have hnorm : ‖(u : EuclideanSpace ℝ (Fin (k + 1)))‖ = 1 ↔ x.1.support ≠ Finset.univ := by
+  have hnorm : ‖(u : EuclideanSpace ℝ (Fin (k + 1)))‖ = 1 ↔ x.val.support ≠ Finset.univ := by
     rw [← hx]
     exact AbstractSimplicialComplex.realizationTopHomeomorphClosedBall_norm_eq_one_iff (k + 1) x
   rw [hnorm]
-  change x.1.support ≠ Finset.univ ↔ ∃ i : Fin (k + 2), x.1 i = 0
+  have hweights : ∀ i : Fin (k + 2), (stdClosedBallHomeomorphStdSimplex k u).weights i = x.val i :=
+    fun i ↦ AbstractSimplicialComplex.realizationTopHomeomorphStdSimplex_apply x i
+  simp_rw [hweights]
   constructor
   · intro hne
     by_contra hall
@@ -184,7 +155,7 @@ theorem stdClosedBallHomeomorphStdSimplex_mem_boundary_iff (k : ℕ)
     ext i
     simp [Finsupp.mem_support_iff, hall i]
   · rintro ⟨i, hi⟩ heq
-    have hmem : i ∈ x.1.support := heq.symm ▸ Finset.mem_univ i
+    have hmem : i ∈ x.val.support := heq.symm ▸ Finset.mem_univ i
     exact (Finsupp.mem_support_iff.mp hmem) hi
 
 /-! ### 3. Ordered Chain Embeddings and Simplex Lifting on the Barycentric Subdivision -/
@@ -194,7 +165,7 @@ private lemma card_injOn_of_mem_barycentricSubdivision {m : ℕ}
     {Δ : Finset (TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex)}
     (hΔ : Δ ∈ TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
       K.toPreAbstractSimplicialComplex) :
-    Set.InjOn (fun σ : TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex ↦ σ.1.card) Δ := by
+    Set.InjOn (fun σ : TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex ↦ σ.val.card) Δ := by
   intro σ hσ τ hτ hcard
   rcases TauCeti.PreAbstractSimplicialComplex.subset_or_subset_of_mem_barycentricSubdivision
       hΔ hσ hτ with h | h
@@ -216,14 +187,14 @@ private def chainOrderEmb {m k : ℕ} {K : AbstractSimplicialComplex (Fin m)}
     (hcard : Δ.card = k + 1) :
     Fin (k + 1) ↪ TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex := by
   classical
-  let S : Finset ℕ := Δ.image (fun σ ↦ σ.1.card)
+  let S : Finset ℕ := Δ.image (fun σ ↦ σ.val.card)
   have hS : S.card = k + 1 := by
     rw [Finset.card_image_of_injOn (card_injOn_of_mem_barycentricSubdivision hΔ), hcard]
   let e : Fin (k + 1) ≃o ↥S := S.orderIsoOfFin hS
-  refine ⟨fun i ↦ (Finset.mem_image.mp (e i).2).choose, fun i j hij ↦ ?_⟩
-  have hi := (Finset.mem_image.mp (e i).2).choose_spec.2
-  have hj := (Finset.mem_image.mp (e j).2).choose_spec.2
-  exact e.injective (Subtype.ext (hi.symm.trans ((congrArg (fun σ ↦ σ.1.card) hij).trans hj)))
+  refine ⟨fun i ↦ (Finset.mem_image.mp (e i).property).choose, fun i j hij ↦ ?_⟩
+  have hi := (Finset.mem_image.mp (e i).property).choose_spec.2
+  have hj := (Finset.mem_image.mp (e j).property).choose_spec.2
+  exact e.injective (Subtype.ext (hi.symm.trans ((congrArg (fun σ ↦ σ.val.card) hij).trans hj)))
 
 private lemma chainOrderEmb_mem {m k : ℕ} {K : AbstractSimplicialComplex (Fin m)}
     {Δ : Finset (TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex)}
@@ -232,10 +203,10 @@ private lemma chainOrderEmb_mem {m k : ℕ} {K : AbstractSimplicialComplex (Fin 
     (hcard : Δ.card = k + 1) (i : Fin (k + 1)) :
     chainOrderEmb hΔ hcard i ∈ Δ := by
   classical
-  let S : Finset ℕ := Δ.image (fun σ ↦ σ.1.card)
+  let S : Finset ℕ := Δ.image (fun σ ↦ σ.val.card)
   have hS : S.card = k + 1 := by
     rw [Finset.card_image_of_injOn (card_injOn_of_mem_barycentricSubdivision hΔ), hcard]
-  exact (Finset.mem_image.mp ((S.orderIsoOfFin hS) i).2).choose_spec.1
+  exact (Finset.mem_image.mp ((S.orderIsoOfFin hS) i).property).choose_spec.1
 
 private lemma chainOrderEmb_image_univ {m k : ℕ} {K : AbstractSimplicialComplex (Fin m)}
     {Δ : Finset (TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex)}
@@ -256,18 +227,18 @@ private lemma chainOrderEmb_mono_iff {m k : ℕ} {K : AbstractSimplicialComplex 
     (hΔ : Δ ∈ TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
       K.toPreAbstractSimplicialComplex)
     (hcard : Δ.card = k + 1) (i j : Fin (k + 1)) :
-    i ≤ j ↔ (chainOrderEmb hΔ hcard i).1 ⊆ (chainOrderEmb hΔ hcard j).1 := by
+    i ≤ j ↔ (chainOrderEmb hΔ hcard i).val ⊆ (chainOrderEmb hΔ hcard j).val := by
   classical
-  let S : Finset ℕ := Δ.image (fun σ ↦ σ.1.card)
+  let S : Finset ℕ := Δ.image (fun σ ↦ σ.val.card)
   have hS : S.card = k + 1 := by
     rw [Finset.card_image_of_injOn (card_injOn_of_mem_barycentricSubdivision hΔ), hcard]
   let e : Fin (k + 1) ≃o ↥S := S.orderIsoOfFin hS
-  have hi_card : (chainOrderEmb hΔ hcard i).1.card = (e i).1 :=
-    (Finset.mem_image.mp (e i).2).choose_spec.2
-  have hj_card : (chainOrderEmb hΔ hcard j).1.card = (e j).1 :=
-    (Finset.mem_image.mp (e j).2).choose_spec.2
+  have hi_card : (chainOrderEmb hΔ hcard i).val.card = (e i).val :=
+    (Finset.mem_image.mp (e i).property).choose_spec.2
+  have hj_card : (chainOrderEmb hΔ hcard j).val.card = (e j).val :=
+    (Finset.mem_image.mp (e j).property).choose_spec.2
   have hcard_le : i ≤ j ↔
-    (chainOrderEmb hΔ hcard i).1.card ≤ (chainOrderEmb hΔ hcard j).1.card := by
+    (chainOrderEmb hΔ hcard i).val.card ≤ (chainOrderEmb hΔ hcard j).val.card := by
     rw [hi_card, hj_card]
     exact e.le_iff_le.symm
   rw [hcard_le]
@@ -285,7 +256,7 @@ private def faceSubspaceHomeomorphStdSimplex {m k : ℕ} {K : AbstractSimplicial
       K.toPreAbstractSimplicialComplex)
     (hcard : Δ.card = k + 1) :
     {x : (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
-      K.toPreAbstractSimplicialComplex).Realization // x.1.support ⊆ Δ} ≃ₜ
+      K.toPreAbstractSimplicialComplex).Realization // x.val.support ⊆ Δ} ≃ₜ
       StdSimplex ℝ (Fin (k + 1)) := by
   classical
   let K' :=
@@ -294,10 +265,10 @@ private def faceSubspaceHomeomorphStdSimplex {m k : ℕ} {K : AbstractSimplicial
   have hv_img : Finset.image v Finset.univ = Δ := chainOrderEmb_image_univ hΔ hcard
   have : CompactSpace K'.Realization :=
     (AbstractSimplicialComplex.compactSpace_realization_iff_finite K').mpr inferInstance
-  have hclosed : IsClosed {x : K'.Realization | x.1.support ⊆ Δ} := by
-    have heq : {x : K'.Realization | x.1.support ⊆ Δ} =
+  have hclosed : IsClosed {x : K'.Realization | x.val.support ⊆ Δ} := by
+    have heq : {x : K'.Realization | x.val.support ⊆ Δ} =
         ⋂ σ ∈ ({σ | σ ∉ Δ} : Set (TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex)),
-          {x : K'.Realization | x.1 σ = 0} := by
+          {x : K'.Realization | x.val σ = 0} := by
       ext x
       simp only [mem_ofPred_eq, mem_iInter]
       constructor
@@ -310,25 +281,25 @@ private def faceSubspaceHomeomorphStdSimplex {m k : ℕ} {K : AbstractSimplicial
     rw [heq]
     refine isClosed_biInter fun σ _ ↦ isClosed_singleton.preimage ?_
     exact (continuous_apply σ).comp (AbstractSimplicialComplex.continuous_realization_coe K')
-  have : CompactSpace {x : K'.Realization // x.1.support ⊆ Δ} :=
+  have : CompactSpace {x : K'.Realization // x.val.support ⊆ Δ} :=
     isCompact_iff_compactSpace.mp hclosed.isCompact
   have : T2Space (StdSimplex ℝ (Fin (k + 1))) :=
     (StdSimplex.isEmbedding_toFun_comp_weights ℝ (Fin (k + 1))).t2Space
-  let toFun : {x : K'.Realization // x.1.support ⊆ Δ} → StdSimplex ℝ (Fin (k + 1)) :=
+  let toFun : {x : K'.Realization // x.val.support ⊆ Δ} → StdSimplex ℝ (Fin (k + 1)) :=
     fun x ↦
-      { weights := Finsupp.equivFunOnFinite.symm (fun i ↦ x.1.1 (v i))
+      { weights := Finsupp.equivFunOnFinite.symm (fun i ↦ x.val.val (v i))
         nonneg := fun i ↦ by
           rw [Finsupp.equivFunOnFinite_symm_apply_apply]
-          exact AbstractSimplicialComplex.Realization.nonneg K' x.1 (v i)
+          exact AbstractSimplicialComplex.Realization.nonneg K' x.val (v i)
         total := by
           rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]
           simp only [Finsupp.equivFunOnFinite_symm_apply_apply]
-          have hsum := AbstractSimplicialComplex.Realization.sum_eq_one K' x.1
+          have hsum := AbstractSimplicialComplex.Realization.sum_eq_one K' x.val
           rw [Finsupp.sum] at hsum
           rw [← Finset.sum_image (fun i _ j _ hij ↦ v.injective hij), hv_img,
-            ← Finset.sum_subset x.2 (fun σ _ hnot ↦ Finsupp.notMem_support_iff.mp hnot)]
+            ← Finset.sum_subset x.property (fun σ _ hnot ↦ Finsupp.notMem_support_iff.mp hnot)]
           exact hsum }
-  let invFun : StdSimplex ℝ (Fin (k + 1)) → {x : K'.Realization // x.1.support ⊆ Δ} :=
+  let invFun : StdSimplex ℝ (Fin (k + 1)) → {x : K'.Realization // x.val.support ⊆ Δ} :=
     fun t ↦
       let w : TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex →₀ ℝ :=
         t.weights.mapDomain v
@@ -350,7 +321,7 @@ private def faceSubspaceHomeomorphStdSimplex {m k : ℕ} {K : AbstractSimplicial
         exact Finset.image_subset_image (Finset.subset_univ _)
       have hw_ne : w.support.Nonempty := by
         rw [hw_supp]
-        exact (stdSimplex_support_nonempty t).image v
+        exact t.support_weights_nonempty.image v
       have hw_mem : w ∈ K'.standardGeometricComplex.space := by
         rw [TauCeti.mem_standardGeometricComplex_space_iff]
         refine ⟨fun σ ↦ ?_, ?_, (K'.isRelLowerSet_faces hΔ).2 hw_sub hw_ne⟩
@@ -362,24 +333,24 @@ private def faceSubspaceHomeomorphStdSimplex {m k : ℕ} {K : AbstractSimplicial
         · rw [Finsupp.sum_mapDomain_index (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)]
           exact t.total
       ⟨⟨w, hw_mem⟩, hw_sub⟩
-  let e : {x : K'.Realization // x.1.support ⊆ Δ} ≃ StdSimplex ℝ (Fin (k + 1)) :=
+  let e : {x : K'.Realization // x.val.support ⊆ Δ} ≃ StdSimplex ℝ (Fin (k + 1)) :=
     { toFun := toFun
       invFun := invFun
       left_inv := fun x ↦ by
         refine Subtype.ext (Subtype.ext (Finsupp.ext fun σ ↦ ?_))
         by_cases hmem : σ ∈ Set.range v
         · rcases hmem with ⟨i, rfl⟩
-          change (toFun x).weights.mapDomain v (v i) = x.1.1 (v i)
+          change (toFun x).weights.mapDomain v (v i) = x.val.val (v i)
           rw [mapDomain_emb_apply v]
           exact Finsupp.equivFunOnFinite_symm_apply_apply _ i
-        · change (toFun x).weights.mapDomain v σ = x.1.1 σ
+        · change (toFun x).weights.mapDomain v σ = x.val.val σ
           rw [Finsupp.mapDomain_of_notMem_range _ σ hmem]
           have hnotΔ : σ ∉ Δ := by
             rw [← hv_img]
             intro h
             rcases Finset.mem_image.mp h with ⟨i, _, rfl⟩
             exact hmem ⟨i, rfl⟩
-          exact (Finsupp.notMem_support_iff.mp fun hs ↦ hnotΔ (x.2 hs)).symm
+          exact (Finsupp.notMem_support_iff.mp fun hs ↦ hnotΔ (x.property hs)).symm
       right_inv := fun t ↦ by
         refine StdSimplex.ext (Finsupp.ext fun i ↦ ?_)
         change (Finsupp.equivFunOnFinite.symm fun j ↦ (t.weights.mapDomain v) (v j)) i =
@@ -389,11 +360,11 @@ private def faceSubspaceHomeomorphStdSimplex {m k : ℕ} {K : AbstractSimplicial
     rw [(StdSimplex.isEmbedding_toFun_comp_weights ℝ (Fin (k + 1))).continuous_iff,
       continuous_pi_iff]
     intro i
-    change Continuous fun x : {x : K'.Realization // x.1.support ⊆ Δ} ↦
-      (Finsupp.equivFunOnFinite.symm fun j ↦ x.1.1 (v j)) i
+    change Continuous fun x : {x : K'.Realization // x.val.support ⊆ Δ} ↦
+      (Finsupp.equivFunOnFinite.symm fun j ↦ x.val.val (v j)) i
     simp_rw [Finsupp.equivFunOnFinite_symm_apply_apply]
     exact ((continuous_apply (v i)).comp
-      (AbstractSimplicialComplex.continuous_realization_coe K')).comp continuous_subtype_val
+      (AbstractSimplicialComplex.continuous_realization_coe K')).comp continuous_subtypeVal
   exact hcont.homeoOfEquivCompactToT2
 
 private def simplexToRealization {m k : ℕ} {K : AbstractSimplicialComplex (Fin m)}
@@ -403,7 +374,7 @@ private def simplexToRealization {m k : ℕ} {K : AbstractSimplicialComplex (Fin
     (hcard : Δ.card = k + 1) (t : StdSimplex ℝ (Fin (k + 1))) :
     (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
       K.toPreAbstractSimplicialComplex).Realization :=
-  ((faceSubspaceHomeomorphStdSimplex hΔ hcard).symm t).1
+  ((faceSubspaceHomeomorphStdSimplex hΔ hcard).symm t).val
 
 private lemma continuous_simplexToRealization {m k : ℕ} {K : AbstractSimplicialComplex (Fin m)}
     {Δ : Finset (TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex)}
@@ -411,7 +382,7 @@ private lemma continuous_simplexToRealization {m k : ℕ} {K : AbstractSimplicia
       K.toPreAbstractSimplicialComplex)
     (hcard : Δ.card = k + 1) :
     Continuous (simplexToRealization hΔ hcard) :=
-  continuous_subtype_val.comp (faceSubspaceHomeomorphStdSimplex hΔ hcard).symm.continuous
+  continuous_subtypeVal.comp (faceSubspaceHomeomorphStdSimplex hΔ hcard).symm.continuous
 
 private lemma injective_simplexToRealization {m k : ℕ} {K : AbstractSimplicialComplex (Fin m)}
     {Δ : Finset (TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex)}
@@ -428,18 +399,18 @@ private lemma faceSubspaceHomeomorphStdSimplex_apply_weights {m k : ℕ}
       K.toPreAbstractSimplicialComplex)
     (hcard : Δ.card = k + 1)
     (x : {x : (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
-      K.toPreAbstractSimplicialComplex).Realization // x.1.support ⊆ Δ})
+      K.toPreAbstractSimplicialComplex).Realization // x.val.support ⊆ Δ})
     (i : Fin (k + 1)) :
     (faceSubspaceHomeomorphStdSimplex hΔ hcard x).weights i =
-      x.1.1 (chainOrderEmb hΔ hcard i) :=
-  Finsupp.equivFunOnFinite_symm_apply_apply (fun j ↦ x.1.1 (chainOrderEmb hΔ hcard j)) i
+      x.val.val (chainOrderEmb hΔ hcard i) :=
+  Finsupp.equivFunOnFinite_symm_apply_apply (fun j ↦ x.val.val (chainOrderEmb hΔ hcard j)) i
 
 private lemma simplexToRealization_apply_emb {m k : ℕ} {K : AbstractSimplicialComplex (Fin m)}
     {Δ : Finset (TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex)}
     (hΔ : Δ ∈ TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
       K.toPreAbstractSimplicialComplex)
     (hcard : Δ.card = k + 1) (t : StdSimplex ℝ (Fin (k + 1))) (i : Fin (k + 1)) :
-    (simplexToRealization hΔ hcard t).1 (chainOrderEmb hΔ hcard i) = t.weights i := by
+    (simplexToRealization hΔ hcard t).val (chainOrderEmb hΔ hcard i) = t.weights i := by
   rw [simplexToRealization, ← faceSubspaceHomeomorphStdSimplex_apply_weights hΔ hcard,
     (faceSubspaceHomeomorphStdSimplex hΔ hcard).apply_symm_apply]
 
@@ -448,11 +419,11 @@ private lemma support_simplexToRealization {m k : ℕ} {K : AbstractSimplicialCo
     (hΔ : Δ ∈ TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
       K.toPreAbstractSimplicialComplex)
     (hcard : Δ.card = k + 1) (t : StdSimplex ℝ (Fin (k + 1))) :
-    (simplexToRealization hΔ hcard t).1.support =
+    (simplexToRealization hΔ hcard t).val.support =
       Finset.image (chainOrderEmb hΔ hcard) t.weights.support := by
   classical
-  have hsub : (simplexToRealization hΔ hcard t).1.support ⊆ Δ :=
-    ((faceSubspaceHomeomorphStdSimplex hΔ hcard).symm t).2
+  have hsub : (simplexToRealization hΔ hcard t).val.support ⊆ Δ :=
+    ((faceSubspaceHomeomorphStdSimplex hΔ hcard).symm t).property
   ext σ
   simp only [Finsupp.mem_support_iff, Finset.mem_image]
   constructor
@@ -471,22 +442,23 @@ private lemma support_barycentric_simplexToRealization {m k : ℕ}
     (hΔ : Δ ∈ TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
       K.toPreAbstractSimplicialComplex)
     (hcard : Δ.card = k + 1) (t : StdSimplex ℝ (Fin (k + 1))) :
-    (K.barycentricSubdivisionRealizationHomeomorph (simplexToRealization hΔ hcard t)).1.support =
-      (chainOrderEmb hΔ hcard (maxSupportIndex t)).1 := by
+    (K.barycentricSubdivisionRealizationHomeomorph (simplexToRealization hΔ hcard t)).val.support =
+      (chainOrderEmb hΔ hcard (maxSupportIndex t)).val := by
   obtain ⟨σ, hσ_mem, hσ_eq, hσ_max⟩ :=
     support_barycentricSubdivisionRealizationHomeomorph K (simplexToRealization hΔ hcard t)
   rw [← hσ_eq]
   have hmax_mem : chainOrderEmb hΔ hcard (maxSupportIndex t) ∈
-      (simplexToRealization hΔ hcard t).1.support := by
+      (simplexToRealization hΔ hcard t).val.support := by
     rw [support_simplexToRealization hΔ hcard t]
     exact Finset.mem_image_of_mem _ (Finsupp.mem_support_iff.mpr (pos_apply_maxSupportIndex t).ne')
-  have h1 : (chainOrderEmb hΔ hcard (maxSupportIndex t)).1 ⊆ σ.1 := hσ_max _ hmax_mem
+  have h1 : (chainOrderEmb hΔ hcard (maxSupportIndex t)).val ⊆ σ.val := hσ_max _ hmax_mem
   rw [support_simplexToRealization hΔ hcard t] at hσ_mem
   rcases Finset.mem_image.mp hσ_mem with ⟨i, hi, rfl⟩
   have hi_le : i ≤ maxSupportIndex t :=
     le_maxSupportIndex_of_pos (lt_of_le_of_ne (t.weights_nonneg i)
       (Finsupp.mem_support_iff.mp hi).symm)
-  have h2 : (chainOrderEmb hΔ hcard i).1 ⊆ (chainOrderEmb hΔ hcard (maxSupportIndex t)).1 :=
+  have h2 :
+      (chainOrderEmb hΔ hcard i).val ⊆ (chainOrderEmb hΔ hcard (maxSupportIndex t)).val :=
     (chainOrderEmb_mono_iff hΔ hcard i (maxSupportIndex t)).mp hi_le
   exact Finset.Subset.antisymm h2 h1
 
@@ -504,20 +476,20 @@ private lemma isSubconjugate_of_support_subset
     (hP_iff : ∀ (j : Fin r) (x : K.Realization),
       (∃ y : M, Quotient.mk (MulAction.orbitRel G M) y = Φ x ∧
         Subgroup.IsSubconjugate (K_rep j) (MulAction.stabilizer G y)) ↔
-        x.1.support ∈ P j)
-    {x₁ x₂ : K.Realization} (hsub : x₁.1.support ⊆ x₂.1.support)
+        x.val.support ∈ P j)
+    {x₁ x₂ : K.Realization} (hsub : x₁.val.support ⊆ x₂.val.support)
     {y₁ y₂ : M}
     (hy₁ : Quotient.mk (MulAction.orbitRel G M) y₁ = Φ x₁)
     (hy₂ : Quotient.mk (MulAction.orbitRel G M) y₂ = Φ x₂) :
     Subgroup.IsSubconjugate (MulAction.stabilizer G y₂) (MulAction.stabilizer G y₁) := by
   obtain ⟨j₁, hj₁⟩ := hK_cov y₁
   obtain ⟨j₂, hj₂⟩ := hK_cov y₂
-  have h1_mem_P : x₁.1.support ∈ P j₁ :=
+  have h1_mem_P : x₁.val.support ∈ P j₁ :=
     (hP_iff j₁ x₁).mp ⟨y₁, hy₁, (Subgroup.isConjugate_symm hj₁).isSubconjugate⟩
-  have h1_ne : x₁.1.support.Nonempty := (K.isRelLowerSet_faces (hP_le j₁ h1_mem_P)).1
-  have h2_mem : x₂.1.support ∈ P j₂ :=
+  have h1_ne : x₁.val.support.Nonempty := (K.isRelLowerSet_faces (hP_le j₁ h1_mem_P)).1
+  have h2_mem : x₂.val.support ∈ P j₂ :=
     (hP_iff j₂ x₂).mp ⟨y₂, hy₂, (Subgroup.isConjugate_symm hj₂).isSubconjugate⟩
-  have h1_mem : x₁.1.support ∈ P j₂ := ((P j₂).isRelLowerSet_faces h2_mem).2 hsub h1_ne
+  have h1_mem : x₁.val.support ∈ P j₂ := ((P j₂).isRelLowerSet_faces h2_mem).2 hsub h1_ne
   obtain ⟨y₁', hy₁', hsub₁'⟩ := (hP_iff j₂ x₁).mpr h1_mem
   have hconj₁ : Subgroup.IsConjugate (MulAction.stabilizer G y₁') (MulAction.stabilizer G y₁) :=
     (hasSameOrbitType_mk_iff y₁' y₁).mp (by rw [hy₁', hy₁]; exact hasSameOrbitType_refl _)
@@ -538,8 +510,8 @@ private lemma hasSameOrbitType_of_support_eq
     (hP_iff : ∀ (j : Fin r) (x : K.Realization),
       (∃ y : M, Quotient.mk (MulAction.orbitRel G M) y = Φ x ∧
         Subgroup.IsSubconjugate (K_rep j) (MulAction.stabilizer G y)) ↔
-        x.1.support ∈ P j)
-    {x₁ x₂ : K.Realization} (heq : x₁.1.support = x₂.1.support) :
+        x.val.support ∈ P j)
+    {x₁ x₂ : K.Realization} (heq : x₁.val.support = x₂.val.support) :
     HasSameOrbitType G (Φ x₁) (Φ x₂) := by
   obtain ⟨y₁, hy₁⟩ := Quotient.exists_rep (Φ x₁)
   obtain ⟨y₂, hy₂⟩ := Quotient.exists_rep (Φ x₂)
@@ -579,7 +551,7 @@ private lemma exists_chain_simplex_lift
     (hP_iff : ∀ (j : Fin r) (x : K.Realization),
       (∃ y : M, Quotient.mk (MulAction.orbitRel G M) y = Φ x ∧
         Subgroup.IsSubconjugate (K_rep j) (MulAction.stabilizer G y)) ↔
-        x.1.support ∈ P j)
+        x.val.support ∈ P j)
     {Δ : Finset (TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex)}
     (hΔ : Δ ∈ TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
       K.toPreAbstractSimplicialComplex)
@@ -733,7 +705,7 @@ private def skelSet {G : Type u} [Group G] {M : Type u} [TopologicalSpace M] [Mu
     (Φ' : (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
       K.toPreAbstractSimplicialComplex).Realization ≃ₜ MulAction.orbitRel.Quotient G M)
     (k : ℕ) : Set M :=
-  {y : M | (Φ'.symm (Quotient.mk (MulAction.orbitRel G M) y)).1.support.card ≤ k + 1}
+  {y : M | (Φ'.symm (Quotient.mk (MulAction.orbitRel G M) y)).val.support.card ≤ k + 1}
 
 private lemma isClosed_skelSet {G : Type u} [Group G] {M : Type u} [TopologicalSpace M]
     [MulAction G M] {m : ℕ} {K : AbstractSimplicialComplex (Fin m)}
@@ -760,9 +732,9 @@ private def skelMulAction {G : Type u} [Group G] {M : Type u} [TopologicalSpace 
     (Φ' : (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
       K.toPreAbstractSimplicialComplex).Realization ≃ₜ MulAction.orbitRel.Quotient G M)
     (k : ℕ) : MulAction G ↥(skelSet Φ' k) where
-  smul g y := ⟨g • y.1, smul_mem_skelSet Φ' k g y.2⟩
-  one_smul y := Subtype.ext (one_smul G y.1)
-  mul_smul g₁ g₂ y := Subtype.ext (mul_smul g₁ g₂ y.1)
+  smul g y := ⟨g • y.val, smul_mem_skelSet Φ' k g y.property⟩
+  one_smul y := Subtype.ext (one_smul G y.val)
+  mul_smul g₁ g₂ y := Subtype.ext (mul_smul g₁ g₂ y.val)
 
 private lemma isTopologicalGroup_of_lieGroup {G : Type u} [Group G] [TopologicalSpace G]
     {dG : ℕ} [ChartedSpace (EuclideanSpace ℝ (Fin dG)) G] [LieGroup (𝓡 dG) ∞ G] :
@@ -787,7 +759,7 @@ private lemma exists_zero_skeleton
     (hP_iff : ∀ (j : Fin r) (x : K.Realization),
       (∃ y : M, Quotient.mk (MulAction.orbitRel G M) y = Φ x ∧
         Subgroup.IsSubconjugate (K_rep j) (MulAction.stabilizer G y)) ↔
-        x.1.support ∈ P j) :
+        x.val.support ∈ P j) :
     let Φ' := K.barycentricSubdivisionRealizationHomeomorph.trans Φ
     let _ : MulAction G ↥(skelSet Φ' 0) := skelMulAction Φ' 0
     Nonempty (EquivariantFiniteCWSkeleton G 0 ↥(skelSet Φ' 0)) := by
@@ -805,11 +777,11 @@ private lemma exists_zero_skeleton
   have hlift : ∀ j : J₀, ∃ (y : M) (L : Subgroup G),
       IsClosed (L : Set G) ∧
       Quotient.mk (MulAction.orbitRel G M) y =
-        Φ' (simplexToRealization j.down.2.1 j.down.2.2 (StdSimplex.single 0)) ∧
+        Φ' (simplexToRealization j.down.property.1 j.down.property.2 (StdSimplex.single 0)) ∧
       MulAction.stabilizer G y = L := fun j ↦ by
     obtain ⟨s, L, _, hL_closed, hs_lift, _, hs_stab⟩ :=
       exists_chain_simplex_lift (dG := dG) (dM := dM) K Φ K_rep hK_closed hK_cov P hP_le hP_iff
-        j.down.2.1 j.down.2.2
+        j.down.property.1 j.down.property.2
     refine ⟨s (StdSimplex.single 0), L, hL_closed, hs_lift _, hs_stab _ fun i ↦ ?_⟩
     rw [Fin.eq_zero i]
     simp [StdSimplex.weights_single]
@@ -818,21 +790,22 @@ private lemma exists_zero_skeleton
   have hL₀_closed : ∀ j : J₀, IsClosed (L₀ j : Set G) :=
     fun j ↦ (hlift j).choose_spec.choose_spec.1
   have hy₀_lift : ∀ j : J₀, Quotient.mk (MulAction.orbitRel G M) (y₀ j) =
-      Φ' (simplexToRealization j.down.2.1 j.down.2.2 (StdSimplex.single 0)) :=
+      Φ' (simplexToRealization j.down.property.1 j.down.property.2 (StdSimplex.single 0)) :=
     fun j ↦ (hlift j).choose_spec.choose_spec.2.1
   have hy₀_stab : ∀ j : J₀, MulAction.stabilizer G (y₀ j) = L₀ j :=
     fun j ↦ (hlift j).choose_spec.choose_spec.2.2
   have hx₀_supp : ∀ j : J₀,
-      (simplexToRealization j.down.2.1 j.down.2.2 (StdSimplex.single 0)).1.support = j.down.1 := by
+      (simplexToRealization j.down.property.1 j.down.property.2
+        (StdSimplex.single 0)).val.support = j.down.val := by
     intro j
-    rw [support_simplexToRealization j.down.2.1 j.down.2.2]
-    refine Eq.trans ?_ (chainOrderEmb_image_univ j.down.2.1 j.down.2.2)
+    rw [support_simplexToRealization j.down.property.1 j.down.property.2]
+    refine Eq.trans ?_ (chainOrderEmb_image_univ j.down.property.1 j.down.property.2)
     congr 1
     ext i
     simp [Fin.eq_zero i, StdSimplex.weights_single]
   have hy₀_mem : ∀ j : J₀, y₀ j ∈ skelSet Φ' 0 := fun j ↦ by
-    change (Φ'.symm (Quotient.mk (MulAction.orbitRel G M) (y₀ j))).1.support.card ≤ 1
-    rw [hy₀_lift j, Φ'.symm_apply_apply, hx₀_supp j, j.down.2.2]
+    change (Φ'.symm (Quotient.mk (MulAction.orbitRel G M) (y₀ j))).val.support.card ≤ 1
+    rw [hy₀_lift j, Φ'.symm_apply_apply, hx₀_supp j, j.down.property.2]
   let f₀ : (Σ j : J₀, G ⧸ L₀ j) → ↥(skelSet Φ' 0) := fun ⟨j, q⟩ ↦
     ⟨Quotient.liftOn' q (fun g ↦ g • y₀ j) fun g₁ g₂ hrel ↦ by
       have hmem : g₁⁻¹ * g₂ ∈ L₀ j := QuotientGroup.leftRel_apply.mp hrel
@@ -866,7 +839,7 @@ private lemma exists_zero_skeleton
                 Quotient.sound (s := MulAction.orbitRel G M) ⟨g₂, rfl⟩
         rw [hy₀_lift j₁, hy₀_lift j₂] at hq
         have hx_eq := Φ'.injective hq
-        have hΔ_eq : j₁.down.1 = j₂.down.1 := by
+        have hΔ_eq : j₁.down.val = j₂.down.val := by
           rw [← hx₀_supp j₁, ← hx₀_supp j₂, hx_eq]
         have hj_eq : j₁ = j₂ := ULift.ext (Subtype.ext hΔ_eq)
         subst hj_eq
@@ -877,19 +850,20 @@ private lemma exists_zero_skeleton
   have hf₀_surj : Surjective f₀ := by
     rintro ⟨y, hy⟩
     let x := Φ'.symm (Quotient.mk (MulAction.orbitRel G M) y)
-    have hx_ne : x.1.support.Nonempty := (K'.isRelLowerSet_faces (K'.support_mem x)).1
-    have hx_card : x.1.support.card = 1 :=
+    have hx_ne : x.val.support.Nonempty := (K'.isRelLowerSet_faces (K'.support_mem x)).1
+    have hx_card : x.val.support.card = 1 :=
       le_antisymm hy hx_ne.card_pos
-    let j : J₀ := ULift.up ⟨x.1.support, K'.support_mem x, hx_card⟩
-    have hx_eq : x = simplexToRealization j.down.2.1 j.down.2.2 (StdSimplex.single 0) := by
-      have hsub1 : x.1.support ⊆ j.down.1 := subset_rfl
-      let e := faceSubspaceHomeomorphStdSimplex j.down.2.1 j.down.2.2
+    let j : J₀ := ULift.up ⟨x.val.support, K'.support_mem x, hx_card⟩
+    have hx_eq :
+        x = simplexToRealization j.down.property.1 j.down.property.2 (StdSimplex.single 0) := by
+      have hsub1 : x.val.support ⊆ j.down.val := subset_rfl
+      let e := faceSubspaceHomeomorphStdSimplex j.down.property.1 j.down.property.2
       have he_eq : e ⟨x, hsub1⟩ = StdSimplex.single 0 := by
         refine StdSimplex.ext (Finsupp.ext fun i ↦ ?_)
         rw [Fin.eq_zero i]
         have hsum := (e ⟨x, hsub1⟩).total_of_fintype
         simp [StdSimplex.weights_single] at hsum ⊢
-      have := congrArg (fun z ↦ (e.symm z).1) he_eq
+      have := congrArg (fun z ↦ (e.symm z).val) he_eq
       simpa [simplexToRealization] using this
     have hq : Quotient.mk (MulAction.orbitRel G M) y =
         Quotient.mk (MulAction.orbitRel G M) (y₀ j) := by
@@ -932,7 +906,7 @@ private lemma exists_succ_skeleton
     (hP_iff : ∀ (j : Fin r) (x : K.Realization),
       (∃ y : M, Quotient.mk (MulAction.orbitRel G M) y = Φ x ∧
         Subgroup.IsSubconjugate (K_rep j) (MulAction.stabilizer G y)) ↔
-        x.1.support ∈ P j)
+        x.val.support ∈ P j)
     (k : ℕ)
     (prev :
       let Φ' := K.barycentricSubdivisionRealizationHomeomorph.trans Φ
@@ -959,11 +933,11 @@ private lemma exists_succ_skeleton
       Continuous s ∧
       IsClosed (L : Set G) ∧
       (∀ t, Quotient.mk (MulAction.orbitRel G M) (s t) =
-        Φ' (simplexToRealization j.down.2.1 j.down.2.2 t)) ∧
+        Φ' (simplexToRealization j.down.property.1 j.down.property.2 t)) ∧
       (∀ t, L ≤ MulAction.stabilizer G (s t)) ∧
       (∀ t, (∀ i : Fin (k + 2), t.weights i ≠ 0) → MulAction.stabilizer G (s t) = L) :=
     fun j ↦ exists_chain_simplex_lift (dG := dG) (dM := dM) K Φ K_rep hK_closed hK_cov P hP_le
-      hP_iff j.down.2.1 j.down.2.2
+      hP_iff j.down.property.1 j.down.property.2
   let s_cell : ∀ j : J, StdSimplex ℝ (Fin (k + 2)) → M := fun j ↦ (hlift j).choose
   let L : J → Subgroup G := fun j ↦ (hlift j).choose_spec.choose
   have hs_cont : ∀ j : J, Continuous (s_cell j) :=
@@ -972,7 +946,7 @@ private lemma exists_succ_skeleton
     fun j ↦ (hlift j).choose_spec.choose_spec.2.1
   have hs_lift : ∀ (j : J) (t : StdSimplex ℝ (Fin (k + 2))),
       Quotient.mk (MulAction.orbitRel G M) (s_cell j t) =
-        Φ' (simplexToRealization j.down.2.1 j.down.2.2 t) :=
+        Φ' (simplexToRealization j.down.property.1 j.down.property.2 t) :=
     fun j ↦ (hlift j).choose_spec.choose_spec.2.2.1
   have hs_le : ∀ (j : J) (t : StdSimplex ℝ (Fin (k + 2))),
       L j ≤ MulAction.stabilizer G (s_cell j t) :=
@@ -989,30 +963,34 @@ private lemma exists_succ_skeleton
     fun j u ↦ hs_le j (η u.down)
   have hc_mem_next : ∀ (j : J) (u : ULift.{u} (EquivariantCW.StdClosedBall k)),
       c j u ∈ skelSet Φ' (k + 1) := fun j u ↦ by
-    change (Φ'.symm (Quotient.mk (MulAction.orbitRel G M) (s_cell j (η u.down)))).1.support.card ≤
-      k + 2
+    change (Φ'.symm (Quotient.mk (MulAction.orbitRel G M) (s_cell j (η u.down)))).val.support.card
+      ≤ k + 2
     rw [hs_lift j (η u.down), Φ'.symm_apply_apply]
-    calc (simplexToRealization j.down.2.1 j.down.2.2 (η u.down)).1.support.card
-        ≤ j.down.1.card := Finset.card_le_card
-          ((faceSubspaceHomeomorphStdSimplex j.down.2.1 j.down.2.2).symm (η u.down)).2
-      _ = k + 2 := j.down.2.2
+    calc (simplexToRealization j.down.property.1 j.down.property.2 (η u.down)).val.support.card
+        ≤ j.down.val.card := Finset.card_le_card
+          ((faceSubspaceHomeomorphStdSimplex j.down.property.1 j.down.property.2).symm
+            (η u.down)).property
+      _ = k + 2 := j.down.property.2
   have hsupp_eq_iff : ∀ (j : J) (u : EquivariantCW.StdClosedBall k),
-      (simplexToRealization j.down.2.1 j.down.2.2 (η u)).1.support = j.down.1 ↔
+      (simplexToRealization j.down.property.1 j.down.property.2 (η u)).val.support = j.down.val ↔
         ‖(u : EuclideanSpace ℝ (Fin (k + 1)))‖ ≠ 1 := fun j u ↦ by
-    rw [support_simplexToRealization j.down.2.1 j.down.2.2]
-    have himg : Finset.image (chainOrderEmb j.down.2.1 j.down.2.2) Finset.univ = j.down.1 :=
-      chainOrderEmb_image_univ j.down.2.1 j.down.2.2
-    have h1 : Finset.image (chainOrderEmb j.down.2.1 j.down.2.2) (η u).weights.support =
-        j.down.1 ↔ (η u).weights.support = Finset.univ := by
+    rw [support_simplexToRealization j.down.property.1 j.down.property.2]
+    have himg :
+        Finset.image (chainOrderEmb j.down.property.1 j.down.property.2) Finset.univ = j.down.val :=
+      chainOrderEmb_image_univ j.down.property.1 j.down.property.2
+    have h1 :
+        Finset.image (chainOrderEmb j.down.property.1 j.down.property.2) (η u).weights.support =
+          j.down.val ↔ (η u).weights.support = Finset.univ := by
       constructor
       · intro h
         ext i
         simp only [Finset.mem_univ, iff_true]
-        have hi : chainOrderEmb j.down.2.1 j.down.2.2 i ∈
-            Finset.image (chainOrderEmb j.down.2.1 j.down.2.2) (η u).weights.support :=
-          h.symm ▸ chainOrderEmb_mem j.down.2.1 j.down.2.2 i
+        have hi : chainOrderEmb j.down.property.1 j.down.property.2 i ∈
+            Finset.image (chainOrderEmb j.down.property.1 j.down.property.2)
+              (η u).weights.support :=
+          h.symm ▸ chainOrderEmb_mem j.down.property.1 j.down.property.2 i
         rcases Finset.mem_image.mp hi with ⟨i', hi', heq⟩
-        rwa [← (chainOrderEmb j.down.2.1 j.down.2.2).injective heq]
+        rwa [← (chainOrderEmb j.down.property.1 j.down.property.2).injective heq]
       · intro h; rw [h, himg]
     rw [h1, ← not_iff_not, not_not, stdClosedBallHomeomorphStdSimplex_mem_boundary_iff k u]
     constructor
@@ -1028,26 +1006,32 @@ private lemma exists_succ_skeleton
       exact (Finsupp.mem_support_iff.mp hmem) hi
   have hc_mem_prev_iff : ∀ (j : J) (u : EquivariantCW.StdClosedBall k),
       c j (ULift.up u) ∈ skelSet Φ' k ↔ ‖(u : EuclideanSpace ℝ (Fin (k + 1)))‖ = 1 := fun j u ↦ by
-    change (Φ'.symm (Quotient.mk (MulAction.orbitRel G M) (s_cell j (η u)))).1.support.card ≤
+    change (Φ'.symm (Quotient.mk (MulAction.orbitRel G M) (s_cell j (η u)))).val.support.card ≤
       k + 1 ↔ ‖(u : EuclideanSpace ℝ (Fin (k + 1)))‖ = 1
     rw [hs_lift j (η u), Φ'.symm_apply_apply]
-    have hsub : (simplexToRealization j.down.2.1 j.down.2.2 (η u)).1.support ⊆ j.down.1 :=
-      ((faceSubspaceHomeomorphStdSimplex j.down.2.1 j.down.2.2).symm (η u)).2
+    have hsub :
+        (simplexToRealization j.down.property.1 j.down.property.2 (η u)).val.support ⊆
+          j.down.val :=
+      ((faceSubspaceHomeomorphStdSimplex j.down.property.1 j.down.property.2).symm (η u)).property
     constructor
     · intro hle
       by_contra hne
       have heq := (hsupp_eq_iff j u).mpr hne
-      rw [heq, j.down.2.2] at hle
+      rw [heq, j.down.property.2] at hle
       omega
     · intro h1
-      have hssub : (simplexToRealization j.down.2.1 j.down.2.2 (η u)).1.support ⊂ j.down.1 :=
+      have hssub :
+          (simplexToRealization j.down.property.1 j.down.property.2 (η u)).val.support ⊂
+            j.down.val :=
         ssubset_iff_subset_ne.mpr ⟨hsub, fun heq ↦ (hsupp_eq_iff j u).mp heq h1⟩
-      have hlt : (simplexToRealization j.down.2.1 j.down.2.2 (η u)).1.support.card < k + 2 :=
-        lt_of_lt_of_eq (Finset.card_lt_card hssub) j.down.2.2
+      have hlt :
+          (simplexToRealization j.down.property.1 j.down.property.2 (η u)).val.support.card <
+            k + 2 :=
+        lt_of_lt_of_eq (Finset.card_lt_card hssub) j.down.property.2
       omega
   let inlMap : EquivariantMap G ↥(skelSet Φ' k) ↥(skelSet Φ' (k + 1)) :=
-    ⟨⟨fun y ↦ ⟨y.1, le_trans y.2 (Nat.le_succ _)⟩,
-      continuous_subtype_val.subtype_mk _⟩, fun _ _ ↦ rfl⟩
+    ⟨⟨fun y ↦ ⟨y.val, le_trans y.property (Nat.le_succ _)⟩,
+      continuous_subtypeVal.subtype_mk _⟩, fun _ _ ↦ rfl⟩
   let actBallProd : ∀ j : J,
       MulAction G ((G ⧸ L j) × ULift.{u} (EquivariantCW.StdClosedBall k)) :=
     fun j ↦ EquivariantCW.prodLeftMulAction G (G ⧸ L j) _
@@ -1080,7 +1064,7 @@ private lemma exists_succ_skeleton
       | _ g =>
         rw [orbitCellMap_mk]
         refine smul_mem_skelSet Φ' k g ((hc_mem_prev_iff j _).mpr ?_)
-        exact mem_sphere_zero_iff_norm.mp u.down.2⟩
+        exact mem_sphere_zero_iff_norm.mp u.down.property⟩
   let attachMap : @EquivariantMap G
       (Σ j : J, (G ⧸ L j) × ULift.{u} (EquivariantCW.StdSphere k))
       ↥(skelSet Φ' k) _ _
@@ -1113,17 +1097,18 @@ private lemma exists_succ_skeleton
     by_cases hyk : y ∈ skelSet Φ' k
     · exact ⟨Sum.inl ⟨y, hyk⟩, rfl⟩
     · let x := Φ'.symm (Quotient.mk (MulAction.orbitRel G M) y)
-      have hx_card : x.1.support.card = k + 2 := by
-        have h1 : x.1.support.card ≤ k + 2 := hy
-        have h2 : ¬ x.1.support.card ≤ k + 1 := hyk
+      have hx_card : x.val.support.card = k + 2 := by
+        have h1 : x.val.support.card ≤ k + 2 := hy
+        have h2 : ¬ x.val.support.card ≤ k + 1 := hyk
         omega
-      let j : J := ULift.up ⟨x.1.support, K'.support_mem x, hx_card⟩
+      let j : J := ULift.up ⟨x.val.support, K'.support_mem x, hx_card⟩
       let t : StdSimplex ℝ (Fin (k + 2)) :=
-        faceSubspaceHomeomorphStdSimplex j.down.2.1 j.down.2.2 ⟨x, subset_rfl⟩
-      have hx_eq : simplexToRealization j.down.2.1 j.down.2.2 t = x := by
-        change ((faceSubspaceHomeomorphStdSimplex j.down.2.1 j.down.2.2).symm
-          (faceSubspaceHomeomorphStdSimplex j.down.2.1 j.down.2.2 ⟨x, subset_rfl⟩)).1 = x
-        rw [(faceSubspaceHomeomorphStdSimplex j.down.2.1 j.down.2.2).symm_apply_apply]
+        faceSubspaceHomeomorphStdSimplex j.down.property.1 j.down.property.2 ⟨x, subset_rfl⟩
+      have hx_eq : simplexToRealization j.down.property.1 j.down.property.2 t = x := by
+        change ((faceSubspaceHomeomorphStdSimplex j.down.property.1 j.down.property.2).symm
+          (faceSubspaceHomeomorphStdSimplex j.down.property.1 j.down.property.2
+            ⟨x, subset_rfl⟩)).val = x
+        rw [(faceSubspaceHomeomorphStdSimplex j.down.property.1 j.down.property.2).symm_apply_apply]
       let u := η.symm t
       have hq : Quotient.mk (MulAction.orbitRel G M) y =
           Quotient.mk (MulAction.orbitRel G M) (c j (ULift.up u)) := by
@@ -1136,7 +1121,7 @@ private lemma exists_succ_skeleton
       rw [orbitCellMap_mk]
       exact hg
   have hinl : Function.Injective (fun y : ↥(skelSet Φ' k) ↦ inlMap y) :=
-    fun _ _ h ↦ Subtype.ext (congrArg (fun z : ↥(skelSet Φ' (k + 1)) ↦ z.1) h)
+    fun _ _ h ↦ Subtype.ext (congrArg (fun z : ↥(skelSet Φ' (k + 1)) ↦ z.val) h)
   have hrange : ∀ p : Σ j : J, (G ⧸ L j) × ULift.{u} (EquivariantCW.StdClosedBall k),
       (∃ y : ↥(skelSet Φ' k), inlMap y = inrMap p) →
         ∃ a : Σ j : J, (G ⧸ L j) × ULift.{u} (EquivariantCW.StdSphere k),
@@ -1145,14 +1130,14 @@ private lemma exists_succ_skeleton
     induction q using Quotient.ind with
     | _ g =>
       have hval : y = g • c j (ULift.up u) := by
-        have h := congrArg (fun z : ↥(skelSet Φ' (k + 1)) ↦ z.1) heq
+        have h := congrArg (fun z : ↥(skelSet Φ' (k + 1)) ↦ z.val) heq
         simpa [inlMap, inrMap, inrFun, orbitCellMap_mk] using h
       have hmem : c j (ULift.up u) ∈ skelSet Φ' k := by
         have := smul_mem_skelSet Φ' k g⁻¹ (hval ▸ hyk)
         simpa [inv_smul_smul] using this
       have hnorm : ‖(u : EuclideanSpace ℝ (Fin (k + 1)))‖ = 1 :=
         (hc_mem_prev_iff j u).mp hmem
-      refine ⟨⟨j, QuotientGroup.mk g, ULift.up ⟨u.1, by simpa [Metric.mem_sphere] using hnorm⟩⟩,
+      refine ⟨⟨j, QuotientGroup.mk g, ULift.up ⟨u.val, by simpa [Metric.mem_sphere] using hnorm⟩⟩,
         ?_⟩
       rfl
   have hfib : ∀ p₁ p₂ : Σ j : J, (G ⧸ L j) × ULift.{u} (EquivariantCW.StdClosedBall k),
@@ -1167,7 +1152,7 @@ private lemma exists_succ_skeleton
       induction q₂ using Quotient.ind with
       | _ g₂ =>
         have hval : g₁ • c j₁ (ULift.up u₁) = g₂ • c j₂ (ULift.up u₂) := by
-          have h := congrArg (fun z : ↥(skelSet Φ' (k + 1)) ↦ z.1) heq
+          have h := congrArg (fun z : ↥(skelSet Φ' (k + 1)) ↦ z.val) heq
           simpa [inrMap, inrFun, orbitCellMap_mk] using h
         by_cases h1 : ‖(u₁ : EuclideanSpace ℝ (Fin (k + 1)))‖ = 1
         · have hmem₁ : g₁ • c j₁ (ULift.up u₁) ∈ skelSet Φ' k :=
@@ -1178,9 +1163,9 @@ private lemma exists_succ_skeleton
           have h2 : ‖(u₂ : EuclideanSpace ℝ (Fin (k + 1)))‖ = 1 :=
             (hc_mem_prev_iff j₂ u₂).mp hmem₂
           refine Or.inr ⟨⟨j₁, QuotientGroup.mk g₁,
-              ULift.up ⟨u₁.1, mem_sphere_zero_iff_norm.mpr h1⟩⟩,
+              ULift.up ⟨u₁.val, mem_sphere_zero_iff_norm.mpr h1⟩⟩,
             ⟨j₂, QuotientGroup.mk g₂,
-              ULift.up ⟨u₂.1, mem_sphere_zero_iff_norm.mpr h2⟩⟩,
+              ULift.up ⟨u₂.val, mem_sphere_zero_iff_norm.mpr h2⟩⟩,
             rfl, rfl, Subtype.ext ?_⟩
           exact hval
         · have h2 : ‖(u₂ : EuclideanSpace ℝ (Fin (k + 1)))‖ ≠ 1 := by
@@ -1205,12 +1190,13 @@ private lemma exists_succ_skeleton
             Quotient.mk (MulAction.orbitRel G M) (s_cell j₂ (η u₂)) at hq
           rw [hs_lift j₁ (η u₁), hs_lift j₂ (η u₂)] at hq
           have hx_eq := Φ'.injective hq
-          have hΔ_eq : j₁.down.1 = j₂.down.1 := by
+          have hΔ_eq : j₁.down.val = j₂.down.val := by
             rw [← (hsupp_eq_iff j₁ u₁).mpr h1, ← (hsupp_eq_iff j₂ u₂).mpr h2, hx_eq]
           have hj_eq : j₁ = j₂ := ULift.ext (Subtype.ext hΔ_eq)
           subst hj_eq
           have hu_eq : u₁ = u₂ :=
-            η.injective (injective_simplexToRealization j₁.down.2.1 j₁.down.2.2 hx_eq)
+            η.injective
+              (injective_simplexToRealization j₁.down.property.1 j₁.down.property.2 hx_eq)
           subst hu_eq
           refine Sigma.ext rfl (heq_of_eq (Prod.ext ?_ rfl))
           change (QuotientGroup.mk g₁ : G ⧸ L j₁) = QuotientGroup.mk g₂
@@ -1254,7 +1240,7 @@ theorem exists_equivariantFiniteCWSkeleton_of_orbit_triangulation
     (hP_iff : ∀ (j : Fin r) (x : K.Realization),
       (∃ y : M, Quotient.mk (MulAction.orbitRel G M) y = Φ x ∧
         Subgroup.IsSubconjugate (K_rep j) (MulAction.stabilizer G y)) ↔
-        x.1.support ∈ P j) :
+        x.val.support ∈ P j) :
     ∃ d : ℕ, Nonempty (EquivariantFiniteCWSkeleton G d M) := by
   let K' :=
     TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision K.toPreAbstractSimplicialComplex
@@ -1272,8 +1258,8 @@ theorem exists_equivariantFiniteCWSkeleton_of_orbit_triangulation
         k prev
   obtain ⟨sk_m⟩ := hskel m
   have hall : ∀ y : M, y ∈ skelSet Φ' m := fun y ↦ by
-    change (Φ'.symm (Quotient.mk (MulAction.orbitRel G M) y)).1.support.card ≤ m + 1
-    have hle_m : (Φ'.symm (Quotient.mk (MulAction.orbitRel G M) y)).1.support.card ≤ m :=
+    change (Φ'.symm (Quotient.mk (MulAction.orbitRel G M) y)).val.support.card ≤ m + 1
+    have hle_m : (Φ'.symm (Quotient.mk (MulAction.orbitRel G M) y)).val.support.card ≤ m :=
       TauCeti.PreAbstractSimplicialComplex.card_le_of_mem_barycentricSubdivision
         (fun σ _ ↦ by simpa [Fintype.card_fin] using Finset.card_le_univ σ)
         (K'.support_mem _)
@@ -1284,7 +1270,7 @@ theorem exists_equivariantFiniteCWSkeleton_of_orbit_triangulation
       invFun := fun y ↦ ⟨y, hall y⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_subtype_val
+      continuous_toFun := continuous_subtypeVal
       continuous_invFun := continuous_id.subtype_mk hall }
   exact ⟨m, ⟨sk_m.equivariantHomeomorph e_top fun _ _ ↦ rfl⟩⟩
 

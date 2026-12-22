@@ -101,31 +101,31 @@ theorem IsPMatrix.det_diagonal_add_mul_one_sub_diagonal_pos {A : Matrix ι ι R}
     0 < (diagonal d + A * diagonal (fun i ↦ 1 - d i)).det := by
   let M : Matrix ι ι R := diagonal d + A * diagonal (fun i ↦ 1 - d i)
   let s : Finset ι := Finset.univ.filter fun i ↦ d i < 1
-  have hd_eq_one : ∀ i : ↥(sᶜ), d i.1 = 1 := fun i ↦ by
-    have hnot : ¬ d i.1 < 1 := by
-      simpa [s, Finset.mem_compl, Finset.mem_filter] using i.2
-    exact le_antisymm (hd i.1).2 (not_lt.mp hnot)
+  have hd_eq_one : ∀ i : ↥(sᶜ), d i.val = 1 := fun i ↦ by
+    have hnot : ¬ d i.val < 1 := by
+      simpa [s, Finset.mem_compl, Finset.mem_filter] using i.property
+    exact le_antisymm (hd i.val).2 (not_lt.mp hnot)
   have hblocks : M.submatrix (filterComplEquiv s) (filterComplEquiv s) =
       fromBlocks (M.submatrix (Subtype.val : ↥s → ι) Subtype.val) 0
         (M.submatrix (Subtype.val : ↥(sᶜ) → ι) (Subtype.val : ↥s → ι)) 1 := by
     ext (r | r) (c | c)
     · rfl
-    · have hne : (r : ι) ≠ c.1 := fun h ↦ (Finset.mem_compl.mp c.2) (h ▸ r.2)
+    · have hne : (r : ι) ≠ c.val := fun h ↦ (Finset.mem_compl.mp c.property) (h ▸ r.property)
       simp [M, filterComplEquiv, diagonal_apply_ne _ hne, hd_eq_one c]
     · rfl
     · by_cases hrc : r = c
       · subst hrc
         simp [M, filterComplEquiv, hd_eq_one r]
-      · have hne : (r : ι) ≠ c.1 := fun h ↦ hrc (Subtype.ext h)
+      · have hne : (r : ι) ≠ c.val := fun h ↦ hrc (Subtype.ext h)
         simp [M, filterComplEquiv, hrc, hne, hd_eq_one c]
   have hdet_eq : M.det = (M.submatrix (Subtype.val : ↥s → ι) Subtype.val).det := by
     rw [← det_submatrix_equiv_self (filterComplEquiv s), hblocks, det_fromBlocks_zero₁₂,
       det_one, mul_one]
-  let q : s → R := fun j ↦ d j.1 / (1 - d j.1)
-  let w : s → R := fun j ↦ 1 - d j.1
+  let q : s → R := fun j ↦ d j.val / (1 - d j.val)
+  let w : s → R := fun j ↦ 1 - d j.val
   have hw_pos : ∀ j : s, 0 < w j := fun j ↦
-    sub_pos.mpr (Finset.mem_filter.mp j.2).2
-  have hq_nn : ∀ j : s, 0 ≤ q j := fun j ↦ div_nonneg (hd j.1).1 (hw_pos j).le
+    sub_pos.mpr (Finset.mem_filter.mp j.property).2
+  have hq_nn : ∀ j : s, 0 ≤ q j := fun j ↦ div_nonneg (hd j.val).1 (hw_pos j).le
   have hfac : M.submatrix (Subtype.val : ↥s → ι) Subtype.val =
       (A.submatrix (Subtype.val : ↥s → ι) Subtype.val + diagonal q) * diagonal w := by
     rw [add_mul, diagonal_mul_diagonal]
@@ -133,7 +133,7 @@ theorem IsPMatrix.det_diagonal_add_mul_one_sub_diagonal_pos {A : Matrix ι ι R}
     by_cases hrc : r = c
     · subst hrc
       simp [M, q, w, div_mul_cancel₀ _ (hw_pos r).ne', add_comm]
-    · have hne : (r : ι) ≠ c.1 := fun h ↦ hrc (Subtype.ext h)
+    · have hne : (r : ι) ≠ c.val := fun h ↦ hrc (Subtype.ext h)
       simp [M, hrc, hne, w]
   rw [show diagonal d + A * diagonal (fun i ↦ 1 - d i) = M from rfl, hdet_eq, hfac, det_mul,
     det_diagonal]
@@ -232,7 +232,7 @@ private lemma exists_pos_quadForm_ge_of_posDef {ι : Type*} [Fintype ι] {B : Ma
     have hc_pos : 0 < c := (Finset.lt_inf'_iff hne).mpr fun i _ ↦ hB.eigenvalues_pos i
     have hc_le : ∀ i, c ≤ hH.eigenvalues i := fun i ↦ Finset.inf'_le _ (Finset.mem_univ i)
     let U : Matrix ι ι ℝ := hH.eigenvectorUnitary
-    have hU_mul : U * Uᴴ = 1 := mem_unitaryGroup_iff.mp hH.eigenvectorUnitary.2
+    have hU_mul : U * Uᴴ = 1 := mem_unitaryGroup_iff.mp hH.eigenvectorUnitary.property
     have hspec : B = U * diagonal hH.eigenvalues * Uᴴ := by
       have h := hH.spectral_theorem
       rw [Unitary.conjStarAlgAut_apply] at h

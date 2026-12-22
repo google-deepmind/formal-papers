@@ -61,19 +61,19 @@ theorem isClosedDisc_frontier_eq_discBd_euclideanPlane {D : Set EuclideanPlane}
     obtain ⟨U, hU, hxU, ⟨f⟩⟩ := isInteriorPoint_euclideanPlane x
     classical
     let G : ℂ → EuclideanPlane := fun w =>
-      if hw : complexPlane w ∈ OpenUnitDisc then (f.symm ⟨_, hw⟩).1 else x
+      if hw : complexPlane w ∈ OpenUnitDisc then (f.symm ⟨_, hw⟩).val else x
     let M : Set ℂ := complexPlane ⁻¹' OpenUnitDisc
     have hMo : IsOpen M := Metric.isOpen_ball.preimage complexPlane.continuous
-    have hG : ∀ w (hw : w ∈ M), G w = (f.symm ⟨_, hw⟩).1 := fun w hw => by
+    have hG : ∀ w (hw : w ∈ M), G w = (f.symm ⟨_, hw⟩).val := fun w hw => by
       have hw' : complexPlane w ∈ OpenUnitDisc := hw
       simp only [G, hw', dite_true]
     have hGc : ContinuousOn G M := by
       rw [continuousOn_iff_continuous_domRestrict]
-      have : M.domRestrict G = fun w : M => (f.symm ⟨complexPlane w.1, w.2⟩).1 :=
-        funext fun w => hG w.1 w.2
+      have : M.domRestrict G = fun w : M => (f.symm ⟨complexPlane w.val, w.property⟩).val :=
+        funext fun w => hG w.val w.property
       rw [this]
-      refine continuous_subtype_val.comp (f.symm.continuous.comp ?_)
-      exact Continuous.subtype_mk (complexPlane.continuous.comp continuous_subtype_val) _
+      refine continuous_subtypeVal.comp (f.symm.continuous.comp ?_)
+      exact Continuous.subtype_mk (complexPlane.continuous.comp continuous_subtypeVal) _
     have hGi : InjOn G M := by
       intro a ha b hb hab
       rw [hG a ha, hG b hb] at hab
@@ -89,11 +89,11 @@ theorem isClosedDisc_frontier_eq_discBd_euclideanPlane {D : Set EuclideanPlane}
       have := congrArg g hab
       simpa [c.gh (hBD ha), c.gh (hBD hb)] using this
     have hOpen := isOpen_image_of_injOn hBo hHc hHi
-    set w₀ : ℂ := complexPlane.symm (f ⟨x, hxU⟩).1 with hw₀
+    set w₀ : ℂ := complexPlane.symm (f ⟨x, hxU⟩).val with hw₀
     have hw₀M : w₀ ∈ M := by
       change complexPlane w₀ ∈ OpenUnitDisc
       rw [hw₀, LinearIsometryEquiv.apply_symm_apply]
-      exact (f ⟨x, hxU⟩).2
+      exact (f ⟨x, hxU⟩).property
     have hGw : G w₀ = x := by
       rw [hG w₀ hw₀M]
       have : (⟨complexPlane w₀, hw₀M⟩ : OpenUnitDisc) = f ⟨x, hxU⟩ := by

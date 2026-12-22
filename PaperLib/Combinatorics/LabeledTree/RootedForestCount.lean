@@ -43,6 +43,12 @@ finite vertex type `V`:
   `SimpleGraph.natCard_isTree_dist_eq_div_natCard_isTree`
 - `SimpleGraph.natCard_isRootedForest_fin_three_two_witness`,
   `SimpleGraph.natCard_isTree_dist_eq_fin_three_witness`
+
+## References
+
+* Barak Budnick, Ofer Biham, Eytan Katzav, *The distribution of shortest path lengths on trees
+  of a given size in subcritical Erdos-Renyi networks*, arXiv:2310.01591 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -108,22 +114,23 @@ private lemma natCard_optionTree_neighborSet_none_eq_congr {V : Type*}
     · rintro ⟨u, hu, rfl⟩
       have hsub : σ u = (e ⟨u, hu⟩ : V) := Equiv.extendSubtype_apply_of_mem e u hu
       rw [hsub]
-      exact (e ⟨u, hu⟩).2
+      exact (e ⟨u, hu⟩).property
     · intro hv
-      refine ⟨(e.symm ⟨v, hv⟩ : V), (e.symm ⟨v, hv⟩).2, ?_⟩
-      rw [Equiv.extendSubtype_apply_of_mem e (e.symm ⟨v, hv⟩ : V) (e.symm ⟨v, hv⟩).2,
+      refine ⟨(e.symm ⟨v, hv⟩ : V), (e.symm ⟨v, hv⟩).property, ?_⟩
+      rw [Equiv.extendSubtype_apply_of_mem e (e.symm ⟨v, hv⟩ : V) (e.symm ⟨v, hv⟩).property,
         Subtype.coe_eta, Equiv.apply_symm_apply]
   refine Nat.card_congr
-    { toFun := fun T ↦ ⟨optionTreeRelIsoOfPerm σ T.1, optionTreeRelIsoOfPerm_isTree σ T.2.1,
-        by rw [optionTreeRelIsoOfPerm_neighborSet_none σ T.1 _ T.2.2, hσ_image]⟩
-      invFun := fun T ↦ ⟨optionTreeRelIsoOfPerm σ.symm T.1,
-        optionTreeRelIsoOfPerm_isTree σ.symm T.2.1, by
+    { toFun := fun T ↦ ⟨optionTreeRelIsoOfPerm σ T.val, optionTreeRelIsoOfPerm_isTree σ
+        T.property.1,
+        by rw [optionTreeRelIsoOfPerm_neighborSet_none σ T.val _ T.property.2, hσ_image]⟩
+      invFun := fun T ↦ ⟨optionTreeRelIsoOfPerm σ.symm T.val,
+        optionTreeRelIsoOfPerm_isTree σ.symm T.property.1, by
         have hsymm_img : σ.symm '' (R₂ : Set V) = (R₁ : Set V) := by
           rw [← hσ_image, Set.image_image]
           simp
-        rw [optionTreeRelIsoOfPerm_neighborSet_none σ.symm T.1 _ T.2.2, hsymm_img]⟩
-      left_inv := fun T ↦ Subtype.ext ((optionTreeRelIsoOfPerm σ).left_inv T.1)
-      right_inv := fun T ↦ Subtype.ext ((optionTreeRelIsoOfPerm σ).right_inv T.1) }
+        rw [optionTreeRelIsoOfPerm_neighborSet_none σ.symm T.val _ T.property.2, hsymm_img]⟩
+      left_inv := fun T ↦ Subtype.ext ((optionTreeRelIsoOfPerm σ).left_inv T.val)
+      right_inv := fun T ↦ Subtype.ext ((optionTreeRelIsoOfPerm σ).right_inv T.val) }
 
 private lemma natCard_optionTree_ncard_none_eq_choose_mul {V : Type*} [Fintype V]
     (R : Finset V) :
@@ -136,13 +143,13 @@ private lemma natCard_optionTree_ncard_none_eq_choose_mul {V : Type*} [Fintype V
   let k := R.card
   let P := (Finset.univ : Finset V).powersetCard k
   let Fiber (R' : P) :=
-    {T : SimpleGraph (Option V) // T.IsTree ∧ T.neighborSet none = Option.some '' (R'.1 : Set V)}
+    {T : SimpleGraph (Option V) // T.IsTree ∧ T.neighborSet none = Option.some '' (R'.val : Set V)}
   have hsplit :
       (Σ R' : P, Fiber R') ≃
         {T : SimpleGraph (Option V) // T.IsTree ∧ (T.neighborSet none).ncard = k} := by
-    refine Equiv.ofBijective (fun p ↦ ⟨p.2.1, p.2.2.1, ?_⟩) ⟨?_, ?_⟩
-    · rw [p.2.2.2, Set.ncard_image_of_injective _ (Option.some_injective V),
-        Set.ncard_coe_finset, (Finset.mem_powersetCard.mp p.1.2).2]
+    refine Equiv.ofBijective (fun p ↦ ⟨p.2.val, p.2.property.1, ?_⟩) ⟨?_, ?_⟩
+    · rw [p.2.property.2, Set.ncard_image_of_injective _ (Option.some_injective V),
+        Set.ncard_coe_finset, (Finset.mem_powersetCard.mp p.1.property).2]
     · rintro ⟨R₁, T₁, _, hN₁⟩ ⟨R₂, T₂, _, hN₂⟩ heq
       have hTeq : T₁ = T₂ := congrArg Subtype.val heq
       subst hTeq
@@ -167,7 +174,7 @@ private lemma natCard_optionTree_ncard_none_eq_choose_mul {V : Type*} [Fintype V
         Nat.card {T : SimpleGraph (Option V) //
           T.IsTree ∧ T.neighborSet none = Option.some '' (R : Set V)} := by
     intro R' _
-    exact natCard_optionTree_neighborSet_none_eq_congr (Finset.mem_powersetCard.mp R'.2).2
+    exact natCard_optionTree_neighborSet_none_eq_congr (Finset.mem_powersetCard.mp R'.property).2
   rw [Finset.sum_congr rfl hconst, Finset.sum_const, Finset.card_univ, Fintype.card_coe,
     Finset.card_powersetCard, Finset.card_univ, smul_eq_mul]
 
@@ -222,12 +229,12 @@ private lemma natCard_optionTree_ncard_none_eq_formula {V : Type*} [Fintype V]
   let A := Finset.piAntidiag (Finset.univ : Finset V) (s - k)
   let Fiber (g : A) :=
     {T : SimpleGraph (Option V) //
-      T.IsTree ∧ ∀ x : Option V, (T.neighborSet x).ncard = Option.elim x (k - 1) g.1 + 1}
+      T.IsTree ∧ ∀ x : Option V, (T.neighborSet x).ncard = Option.elim x (k - 1) g.val + 1}
   have hsplit :
       (Σ g : A, Fiber g) ≃
         {T : SimpleGraph (Option V) // T.IsTree ∧ (T.neighborSet none).ncard = k} := by
-    refine Equiv.ofBijective (fun p ↦ ⟨p.2.1, p.2.2.1, ?_⟩) ⟨?_, ?_⟩
-    · have h0 := p.2.2.2 none
+    refine Equiv.ofBijective (fun p ↦ ⟨p.2.val, p.2.property.1, ?_⟩) ⟨?_, ?_⟩
+    · have h0 := p.2.property.2 none
       dsimp only [Option.elim] at h0
       omega
     · rintro ⟨g₁, T₁, _, hf₁⟩ ⟨g₂, T₂, _, hf₂⟩ heq
@@ -259,10 +266,10 @@ private lemma natCard_optionTree_ncard_none_eq_formula {V : Type*} [Fintype V]
   rw [← Nat.card_congr hsplit, Nat.card_sigma]
   have hterm : ∀ g ∈ (Finset.univ : Finset A),
       Nat.card (Fiber g) =
-        (s - 1).choose (k - 1) * Nat.multinomial Finset.univ g.1 := by
+        (s - 1).choose (k - 1) * Nat.multinomial Finset.univ g.val := by
     intro g _
-    have hg_sum : ∑ v : V, g.1 v = s - k := (Finset.mem_piAntidiag.mp g.2).1
-    have hopt_sum : ∑ x : Option V, Option.elim x (k - 1) g.1 = Fintype.card (Option V) - 2 := by
+    have hg_sum : ∑ v : V, g.val v = s - k := (Finset.mem_piAntidiag.mp g.property).1
+    have hopt_sum : ∑ x : Option V, Option.elim x (k - 1) g.val = Fintype.card (Option V) - 2 := by
       rw [Fintype.sum_option, Fintype.card_option]
       dsimp only [Option.elim]
       rw [hg_sum]
@@ -271,7 +278,7 @@ private lemma natCard_optionTree_ncard_none_eq_formula {V : Type*} [Fintype V]
     rw [natCard_isTree_ncard_neighborSet_eq_succ hopt_card,
       ite_eq_left_iff.mpr (fun h ↦ (h hopt_sum).elim),
       option_multinomial_eq_choose_mul, hg_sum, show k - 1 + (s - k) = s - 1 by omega]
-  have hsum_coe : ∑ g : A, Nat.multinomial Finset.univ g.1 =
+  have hsum_coe : ∑ g : A, Nat.multinomial Finset.univ g.val =
       ∑ g ∈ A, Nat.multinomial Finset.univ g := by
     rw [← Finset.sum_attach A (fun g ↦ Nat.multinomial Finset.univ g)]
     rfl
@@ -302,27 +309,28 @@ theorem natCard_isRootedForest {V : Type*} [Fintype V] (R : Finset V) (hR1 : 1 �
       {F : SimpleGraph V // F.IsRootedForest (R : Set V)} ≃
         {T : SimpleGraph (Option V) //
           T.IsTree ∧ T.neighborSet none = Option.some '' (R : Set V)} :=
-    { toFun := fun F ↦ ⟨optionTreeOfForest F.1 (R : Set V), isTree_optionTreeOfForest F.2, by
+    { toFun := fun F ↦ ⟨optionTreeOfForest F.val
+        (R : Set V), isTree_optionTreeOfForest F.property, by
         ext (_ | v)
         · simp [mem_neighborSet]
         · simp [mem_neighborSet]⟩
-      invFun := fun T ↦ ⟨T.1.comap Option.some, by
-        have hroot_eq : {r : V | T.1.Adj none (some r)} = (R : Set V) := by
+      invFun := fun T ↦ ⟨T.val.comap Option.some, by
+        have hroot_eq : {r : V | T.val.Adj none (some r)} = (R : Set V) := by
           ext r
-          have hmem : (some r : Option V) ∈ T.1.neighborSet none ↔
-              (some r : Option V) ∈ Option.some '' (R : Set V) := by rw [T.2.2]
+          have hmem : (some r : Option V) ∈ T.val.neighborSet none ↔
+              (some r : Option V) ∈ Option.some '' (R : Set V) := by rw [T.property.2]
           simpa [mem_neighborSet] using hmem
-        convert isRootedForest_of_optionTree T.2.1 using 1
+        convert isRootedForest_of_optionTree T.property.1 using 1
         exact hroot_eq.symm⟩
       left_inv := fun F ↦ Subtype.ext (by ext u v; rfl)
       right_inv := fun T ↦ Subtype.ext <| by
         ext (_ | u) (_ | v)
-        · exact iff_of_false (optionTreeOfForest_adj_none _ _) (T.1.loopless.irrefl none)
-        · have hmem : (some v : Option V) ∈ T.1.neighborSet none ↔
-              (some v : Option V) ∈ Option.some '' (R : Set V) := by rw [T.2.2]
+        · exact iff_of_false (optionTreeOfForest_adj_none _ _) (T.val.loopless.irrefl none)
+        · have hmem : (some v : Option V) ∈ T.val.neighborSet none ↔
+              (some v : Option V) ∈ Option.some '' (R : Set V) := by rw [T.property.2]
           simpa [mem_neighborSet] using hmem.symm
-        · have hmem : (some u : Option V) ∈ T.1.neighborSet none ↔
-              (some u : Option V) ∈ Option.some '' (R : Set V) := by rw [T.2.2]
+        · have hmem : (some u : Option V) ∈ T.val.neighborSet none ↔
+              (some u : Option V) ∈ Option.some '' (R : Set V) := by rw [T.property.2]
           simpa [mem_neighborSet, adj_comm] using hmem.symm
         · rfl }
   have hbal : s.choose k * Nat.card {F : SimpleGraph V // F.IsRootedForest (R : Set V)} =
@@ -706,8 +714,8 @@ private lemma isRootedForest_sdiff_uniquePath {V : Type*}
     (ConnectedComponent.exact hr'_comp).trans hreach_xr
   obtain ⟨p₁, hp₁_path⟩ := hreach_rr'.exists_isPath
   obtain ⟨p₂⟩ := pathGraphOfList_reachable_of_mem hr'_w hr_w
-  let p₂_path := p₂.toPath.1
-  have hp₂_isPath : p₂_path.IsPath := p₂.toPath.2
+  let p₂_path := p₂.toPath.val
+  have hp₂_isPath : p₂_path.IsPath := p₂.toPath.property
   let p₁T := p₁.mapLe (sdiff_le : F ≤ T)
   let p₂T := p₂_path.mapLe hP_le
   have hp₁T_isPath : p₁T.IsPath := (Walk.isPath_mapLe _).mpr hp₁_path
@@ -740,27 +748,27 @@ private lemma finite_nodup_list_subset {V : Type*} :
       Subtype.ext ((List.length_eq_zero_iff.mp h₁).trans (List.length_eq_zero_iff.mp h₂).symm)
   | m + 1, S => by
     classical
-    have _ : ∀ a : S, Finite {l : List V // l.Nodup ∧ l.length = m ∧ ∀ x ∈ l, x ∈ S.erase a.1} :=
-      fun a ↦ finite_nodup_list_subset m (S.erase a.1)
+    have _ : ∀ a : S, Finite {l : List V // l.Nodup ∧ l.length = m ∧ ∀ x ∈ l, x ∈ S.erase a.val} :=
+      fun a ↦ finite_nodup_list_subset m (S.erase a.val)
     refine Finite.of_injective
       (f := fun l : {l : List V // l.Nodup ∧ l.length = m + 1 ∧ ∀ x ∈ l, x ∈ S} ↦
-        (match hl : l.1 with
-        | [] => False.elim (by have h := l.2.2.1; rw [hl] at h; simp at h)
+        (match hl : l.val with
+        | [] => False.elim (by have h := l.property.2.1; rw [hl] at h; simp at h)
         | a :: rest =>
-          have hnd_cons := List.nodup_cons.mp (hl ▸ l.2.1)
-          have haS : a ∈ S := l.2.2.2 a (hl ▸ List.mem_cons_self ..)
-          (⟨⟨a, haS⟩, ⟨rest, hnd_cons.2, by have h := l.2.2.1; rw [hl] at h; simpa using h,
+          have hnd_cons := List.nodup_cons.mp (hl ▸ l.property.1)
+          have haS : a ∈ S := l.property.2.2 a (hl ▸ List.mem_cons_self ..)
+          (⟨⟨a, haS⟩, ⟨rest, hnd_cons.2, by have h := l.property.2.1; rw [hl] at h; simpa using h,
             fun x hx ↦ Finset.mem_erase.mpr
               ⟨fun hxa ↦ by dsimp only at hxa; subst hxa; exact hnd_cons.1 hx,
-                l.2.2.2 x (hl ▸ List.mem_cons_of_mem a hx)⟩⟩⟩ :
-            Σ a : S, {r : List V // r.Nodup ∧ r.length = m ∧ ∀ x ∈ r, x ∈ S.erase a.1}))) ?_
+                l.property.2.2 x (hl ▸ List.mem_cons_of_mem a hx)⟩⟩⟩ :
+            Σ a : S, {r : List V // r.Nodup ∧ r.length = m ∧ ∀ x ∈ r, x ∈ S.erase a.val}))) ?_
     intro l₁ l₂ heq
     rcases l₁ with ⟨_ | ⟨a₁, r₁⟩, hnd₁, hlen₁, hsub₁⟩
     · simp at hlen₁
     rcases l₂ with ⟨_ | ⟨a₂, r₂⟩, hnd₂, hlen₂, hsub₂⟩
     · simp at hlen₂
     dsimp only at heq
-    have ha : a₁ = a₂ := congrArg (fun p ↦ p.1.1) heq
+    have ha : a₁ = a₂ := congrArg (fun p ↦ p.1.val) heq
     subst ha
     have hr : r₁ = r₂ := by
       have h2 := eq_of_heq (Sigma.ext_iff.mp heq).2
@@ -780,18 +788,18 @@ private lemma natCard_nodup_list_subset {V : Type*} :
   | m + 1, S => by
     classical
     let Fiber (a : S) :=
-      {l : List V // l.Nodup ∧ l.length = m ∧ ∀ x ∈ l, x ∈ S.erase a.1}
-    have _ : ∀ a : S, Finite (Fiber a) := fun a ↦ finite_nodup_list_subset m (S.erase a.1)
+      {l : List V // l.Nodup ∧ l.length = m ∧ ∀ x ∈ l, x ∈ S.erase a.val}
+    have _ : ∀ a : S, Finite (Fiber a) := fun a ↦ finite_nodup_list_subset m (S.erase a.val)
     have hsplit :
         (Σ a : S, Fiber a) ≃
           {l : List V // l.Nodup ∧ l.length = m + 1 ∧ ∀ x ∈ l, x ∈ S} := by
       refine Equiv.ofBijective
-        (fun p ↦ ⟨p.1.1 :: p.2.1, List.nodup_cons.mpr ⟨fun hmem ↦ by
-          have hmem_erase := p.2.2.2.2 p.1.1 hmem
-          simp at hmem_erase, p.2.2.1⟩, by simp [p.2.2.2.1], fun x hx ↦ by
+        (fun p ↦ ⟨p.1.val :: p.2.val, List.nodup_cons.mpr ⟨fun hmem ↦ by
+          have hmem_erase := p.2.property.2.2 p.1.val hmem
+          simp at hmem_erase, p.2.property.1⟩, by simp [p.2.property.2.1], fun x hx ↦ by
             rcases List.mem_cons.mp hx with rfl | hxt
-            · exact p.1.2
-            · exact Finset.mem_of_mem_erase (p.2.2.2.2 x hxt)⟩) ⟨?_, ?_⟩
+            · exact p.1.property
+            · exact Finset.mem_of_mem_erase (p.2.property.2.2 x hxt)⟩) ⟨?_, ?_⟩
       · rintro ⟨a₁, l₁, hnd₁, hlen₁, hsub₁⟩ ⟨a₂, l₂, hnd₂, hlen₂, hsub₂⟩ heq
         have hlist := congrArg Subtype.val heq
         simp only [List.cons.injEq] at hlist
@@ -817,7 +825,7 @@ private lemma natCard_nodup_list_subset {V : Type*} :
     have hconst : ∀ a ∈ (Finset.univ : Finset S),
         Nat.card (Fiber a) = (S.card - 1).descFactorial m := by
       intro a _
-      rw [natCard_nodup_list_subset m (S.erase a.1), Finset.card_erase_of_mem a.2]
+      rw [natCard_nodup_list_subset m (S.erase a.val), Finset.card_erase_of_mem a.property]
     rw [Finset.sum_congr rfl hconst, Finset.sum_const, Finset.card_univ, Fintype.card_coe,
       smul_eq_mul]
     rcases eq_or_ne S.card 0 with h0 | hpos
@@ -844,21 +852,22 @@ private lemma natCard_backbone_list {V : Type*} [Fintype V]
         {w : List V // w.Nodup ∧ w.length = ℓ + 1 ∧
           w.head? = some u ∧ w.getLast? = some v} := by
     refine Equiv.ofBijective
-      (fun l ↦ ⟨u :: (l.1 ++ [v]), ?_, ?_, rfl, ?_⟩) ⟨?_, ?_⟩
+      (fun l ↦ ⟨u :: (l.val ++ [v]), ?_, ?_, rfl, ?_⟩) ⟨?_, ?_⟩
     · rw [List.nodup_cons, List.nodup_append]
-      refine ⟨?_, l.2.1, List.nodup_singleton v, ?_⟩
+      refine ⟨?_, l.property.1, List.nodup_singleton v, ?_⟩
       · simp only [List.mem_append, List.mem_singleton, not_or]
         refine ⟨fun hu_mem ↦ ?_, huv⟩
-        have := l.2.2.2 u hu_mem
+        have := l.property.2.2 u hu_mem
         simp [S] at this
       · intro x hx y hy
         simp only [List.mem_singleton] at hy
         subst hy
         rintro rfl
-        have := l.2.2.2 x hx
+        have := l.property.2.2 x hx
         simp [S] at this
-    · simp [l.2.2.1, ← hm]
-    · have hne_nil : l.1 ++ [v] ≠ [] := List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)
+    · simp [l.property.2.1, ← hm]
+    · have hne_nil : l.val ++ [v] ≠ [] :=
+        List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)
       rw [List.getLast?_cons_of_ne_nil hne_nil,
         List.getLast?_append_of_ne_nil _ (List.cons_ne_nil _ _)]
       rfl
@@ -921,44 +930,45 @@ theorem natCard_isTree_dist_eq {V : Type*} [Fintype V] {u v : V} (huv : u ≠ v)
   have hs2 : 2 ≤ s := by omega
   let W := {w : List V // w.Nodup ∧ w.length = ℓ + 1 ∧
     w.head? = some u ∧ w.getLast? = some v}
-  let Fiber (w : W) := {F : SimpleGraph V // F.IsRootedForest {x : V | x ∈ w.1}}
-  have hdist_sup : ∀ p : Σ w : W, Fiber w, (p.2.1 ⊔ pathGraphOfList p.1.1).dist u v = ℓ := by
+  let Fiber (w : W) := {F : SimpleGraph V // F.IsRootedForest {x : V | x ∈ w.val}}
+  have hdist_sup : ∀ p : Σ w : W, Fiber w, (p.2.val ⊔ pathGraphOfList p.1.val).dist u v = ℓ := by
     intro p
     obtain ⟨q, hq_path, hq_len, _⟩ :=
-      exists_isPath_pathGraphOfList_endpoints p.1.2.1 p.1.2.2.2.1 p.1.2.2.2.2
-    let qT := q.mapLe (le_sup_right : pathGraphOfList p.1.1 ≤ p.2.1 ⊔ pathGraphOfList p.1.1)
+      exists_isPath_pathGraphOfList_endpoints p.1.property.1 p.1.property.2.2.1 p.1.property.2.2.2
+    let qT := q.mapLe (le_sup_right : pathGraphOfList p.1.val ≤ p.2.val ⊔ pathGraphOfList p.1.val)
     have hqT_path : qT.IsPath := (Walk.isPath_mapLe _).mpr hq_path
-    have hT := isTree_sup_pathGraphOfList p.1.2.1 p.1.2.2.2.1 p.2.2
+    have hT := isTree_sup_pathGraphOfList p.1.property.1 p.1.property.2.2.1 p.2.property
     rw [← hT.uniquePath_length_eq_dist u v, ← hT.uniquePath_eq_of_isPath hqT_path,
-      Walk.length_mapLe, hq_len, p.1.2.2.1]
+      Walk.length_mapLe, hq_len, p.1.property.2.1]
     omega
   have hsplit :
       (Σ w : W, Fiber w) ≃ {T : SimpleGraph V // T.IsTree ∧ T.dist u v = ℓ} := by
     refine Equiv.ofBijective
-      (fun p ↦ ⟨p.2.1 ⊔ pathGraphOfList p.1.1,
-        isTree_sup_pathGraphOfList p.1.2.1 p.1.2.2.2.1 p.2.2, hdist_sup p⟩)
+      (fun p ↦ ⟨p.2.val ⊔ pathGraphOfList p.1.val,
+        isTree_sup_pathGraphOfList p.1.property.1 p.1.property.2.2.1 p.2.property, hdist_sup p⟩)
       ⟨?_, ?_⟩
     · rintro ⟨w₁, F₁, hF₁⟩ ⟨w₂, F₂, hF₂⟩ heq
-      have hTeq : F₁ ⊔ pathGraphOfList w₁.1 = F₂ ⊔ pathGraphOfList w₂.1 := congrArg Subtype.val heq
-      let T := F₁ ⊔ pathGraphOfList w₁.1
-      have hT : T.IsTree := isTree_sup_pathGraphOfList w₁.2.1 w₁.2.2.2.1 hF₁
+      have hTeq : F₁ ⊔ pathGraphOfList w₁.val = F₂ ⊔ pathGraphOfList w₂.val :=
+          congrArg Subtype.val heq
+      let T := F₁ ⊔ pathGraphOfList w₁.val
+      have hT : T.IsTree := isTree_sup_pathGraphOfList w₁.property.1 w₁.property.2.2.1 hF₁
       obtain ⟨p₁, hp₁_path, _, hp₁_supp⟩ :=
-        exists_isPath_pathGraphOfList_endpoints w₁.2.1 w₁.2.2.2.1 w₁.2.2.2.2
+        exists_isPath_pathGraphOfList_endpoints w₁.property.1 w₁.property.2.2.1 w₁.property.2.2.2
       obtain ⟨p₂, hp₂_path, _, hp₂_supp⟩ :=
-        exists_isPath_pathGraphOfList_endpoints w₂.2.1 w₂.2.2.2.1 w₂.2.2.2.2
-      let p₁T := p₁.mapLe (le_sup_right : pathGraphOfList w₁.1 ≤ T)
-      let p₂T := p₂.mapLe (hTeq ▸ (le_sup_right : pathGraphOfList w₂.1 ≤
-        F₂ ⊔ pathGraphOfList w₂.1))
+        exists_isPath_pathGraphOfList_endpoints w₂.property.1 w₂.property.2.2.1 w₂.property.2.2.2
+      let p₁T := p₁.mapLe (le_sup_right : pathGraphOfList w₁.val ≤ T)
+      let p₂T := p₂.mapLe (hTeq ▸ (le_sup_right : pathGraphOfList w₂.val ≤
+        F₂ ⊔ pathGraphOfList w₂.val))
       have hp₁T_path : p₁T.IsPath := (Walk.isPath_mapLe _).mpr hp₁_path
       have hp₂T_path : p₂T.IsPath := (Walk.isPath_mapLe _).mpr hp₂_path
       have hp_walk_eq : p₁T = p₂T :=
         (hT.uniquePath_eq_of_isPath hp₁T_path).trans (hT.uniquePath_eq_of_isPath hp₂T_path).symm
-      have hw_eq : w₁.1 = w₂.1 := by
+      have hw_eq : w₁.val = w₂.val := by
         have hsupp_eq := congrArg Walk.support hp_walk_eq
         simpa [p₁T, p₂T, hp₁_supp, hp₂_supp] using hsupp_eq
       have hw_sub : w₁ = w₂ := Subtype.ext hw_eq
       subst hw_sub
-      have hF₁_disj : Disjoint F₁ (pathGraphOfList w₁.1) := by
+      have hF₁_disj : Disjoint F₁ (pathGraphOfList w₁.val) := by
         rw [disjoint_iff]
         ext x y
         simp only [inf_adj, bot_adj, iff_false, not_and]
@@ -967,8 +977,8 @@ theorem natCard_isTree_dist_eq {V : Type*} [Fintype V] {u v : V} (huv : u ≠ v)
         have hroot := hF₁.rootOf_eq_of_adj hFxy
         have hr1 := hF₁.rootOf_eq_of_mem_roots hmem.1
         have hr2 := hF₁.rootOf_eq_of_mem_roots hmem.2
-        exact (pathGraphOfList w₁.1).ne_of_adj hPxy (hr1.symm.trans (hroot.trans hr2))
-      have hF₂_disj : Disjoint F₂ (pathGraphOfList w₁.1) := by
+        exact (pathGraphOfList w₁.val).ne_of_adj hPxy (hr1.symm.trans (hroot.trans hr2))
+      have hF₂_disj : Disjoint F₂ (pathGraphOfList w₁.val) := by
         rw [disjoint_iff]
         ext x y
         simp only [inf_adj, bot_adj, iff_false, not_and]
@@ -977,11 +987,11 @@ theorem natCard_isTree_dist_eq {V : Type*} [Fintype V] {u v : V} (huv : u ≠ v)
         have hroot := hF₂.rootOf_eq_of_adj hFxy
         have hr1 := hF₂.rootOf_eq_of_mem_roots hmem.1
         have hr2 := hF₂.rootOf_eq_of_mem_roots hmem.2
-        exact (pathGraphOfList w₁.1).ne_of_adj hPxy (hr1.symm.trans (hroot.trans hr2))
+        exact (pathGraphOfList w₁.val).ne_of_adj hPxy (hr1.symm.trans (hroot.trans hr2))
       have hF_eq : F₁ = F₂ := by
-        have h1 : (F₁ ⊔ pathGraphOfList w₁.1) \ pathGraphOfList w₁.1 = F₁ :=
+        have h1 : (F₁ ⊔ pathGraphOfList w₁.val) \ pathGraphOfList w₁.val = F₁ :=
           hF₁_disj.sup_sdiff_cancel_right
-        have h2 : (F₂ ⊔ pathGraphOfList w₁.1) \ pathGraphOfList w₁.1 = F₂ :=
+        have h2 : (F₂ ⊔ pathGraphOfList w₁.val) \ pathGraphOfList w₁.val = F₂ :=
           hF₂_disj.sup_sdiff_cancel_right
         rw [← h1, ← h2, hTeq]
       exact Sigma.ext rfl (heq_of_eq (Subtype.ext hF_eq))
@@ -1005,7 +1015,7 @@ theorem natCard_isTree_dist_eq {V : Type*} [Fintype V] {u v : V} (huv : u ≠ v)
         ∀ x ∈ l, x ∈ (Finset.univ : Finset V)} :=
       finite_nodup_list_subset (ℓ + 1) Finset.univ
     refine Finite.of_injective
-      (fun w : W ↦ (⟨w.1, w.2.1, w.2.2.1, fun x _ ↦ Finset.mem_univ x⟩ :
+      (fun w : W ↦ (⟨w.val, w.property.1, w.property.2.1, fun x _ ↦ Finset.mem_univ x⟩ :
         {l : List V // l.Nodup ∧ l.length = ℓ + 1 ∧ ∀ x ∈ l, x ∈ (Finset.univ : Finset V)})) ?_
     rintro ⟨w₁, hw₁⟩ ⟨w₂, hw₂⟩ heq
     injection heq with h1
@@ -1019,16 +1029,16 @@ theorem natCard_isTree_dist_eq {V : Type*} [Fintype V] {u v : V} (huv : u ≠ v)
           (ℓ + 1) * (Fintype.card V) ^ (Fintype.card V - ℓ - 2)
         else 1 := by
     intro w _
-    have hset_eq : {x : V | x ∈ w.1} = (w.1.toFinset : Set V) := by
+    have hset_eq : {x : V | x ∈ w.val} = (w.val.toFinset : Set V) := by
       ext x
       simp
-    have hcard_w : w.1.toFinset.card = ℓ + 1 := by
-      rw [List.toFinset_card_of_nodup w.2.1, w.2.2.1]
-    have hrf := natCard_isRootedForest w.1.toFinset (by omega)
+    have hcard_w : w.val.toFinset.card = ℓ + 1 := by
+      rw [List.toFinset_card_of_nodup w.property.1, w.property.2.1]
+    have hrf := natCard_isRootedForest w.val.toFinset (by omega)
     rw [← hset_eq] at hrf
     change Nat.card (Fiber w) = _
     rw [hrf]
-    generalize w.1.toFinset.card = kw at hcard_w ⊢
+    generalize w.val.toFinset.card = kw at hcard_w ⊢
     subst hcard_w
     have hexp : Fintype.card V - (ℓ + 1) - 1 = Fintype.card V - ℓ - 2 := by omega
     rw [hexp]

@@ -96,6 +96,11 @@ convergence under Lyapunov dissipation:
   `Matrix.not_isObservable_harmonicOscillator_zero`,
   `Matrix.not_isHurwitzStable_harmonicOscillator`,
   `Matrix.exists_fin_two_observable_hurwitz_and_unobservable_witnesses`.
+
+## References
+
+* Alexander Zuyev, Julia Kalosha, *Observer Design for a Flexible Structure with Distributed and
+  Point Sensors*, arXiv:2112.08737 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -205,7 +210,7 @@ theorem isObservable_iff_forall_fin {A : Matrix ι ι R} {C : Matrix κ ι R} :
       ∀ v : ι → R, (∀ k : Fin (Fintype.card ι), (C * A ^ (k : ℕ)) *ᵥ v = 0) → v = 0 := by
   rw [isObservable_iff_unobservableSubmoduleUpTo_card, Submodule.eq_bot_iff]
   refine ⟨fun h v hv ↦ h v (mem_unobservableSubmoduleUpTo_iff.2 fun k hk ↦ hv ⟨k, hk⟩),
-    fun h v hv ↦ h v fun k ↦ mem_unobservableSubmoduleUpTo_iff.1 hv k.1 k.2⟩
+    fun h v hv ↦ h v fun k ↦ mem_unobservableSubmoduleUpTo_iff.1 hv k.val k.isLt⟩
 
 end ObservabilityBridge
 

@@ -49,6 +49,11 @@ $\mathcal{F}(Q)$ directly on `ℚ`, `ℕ`, and `ℝ`:
   `Rat.IsConsecutiveFarey.mediant_eq_of_isConsecutiveFarey`,
   `Rat.sum_Ico_inv_mul_fareyElem_den`, `Rat.sum_range_inv_mul_fareyElem_den`,
   `Rat.abs_sum_fareyHalfOpenSlice_inv_mul_den_sub_le`
+
+## References
+
+* Samuel Korsky, *North-East Lattice Paths with Few Collinear Vertices*, arXiv:2607.02832 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -988,14 +993,14 @@ theorem fareyConsecutivePairs_one : fareyConsecutivePairs 1 = {(0, 1)} := by
 `fareyFinset Q \ {1}`. -/
 def fareyConsecutiveFstEquiv (Q : ℕ) :
     fareyConsecutivePairs Q ≃ ↑(fareyFinset Q \ {1}) where
-  toFun pq := ⟨pq.1.1, by
-    have h := mem_fareyConsecutivePairs.mp pq.2
-    have hq1 : pq.1.2 ≤ 1 := (mem_fareyFinset.mp h.right_mem).1.2
+  toFun pq := ⟨pq.val.1, by
+    have h := mem_fareyConsecutivePairs.mp pq.property
+    have hq1 : pq.val.2 ≤ 1 := (mem_fareyFinset.mp h.right_mem).1.2
     exact Finset.mem_sdiff.mpr ⟨h.left_mem, Finset.notMem_singleton.mpr (h.lt.trans_le hq1).ne⟩⟩
   invFun p :=
-    ⟨(p.1, fareySucc Q p.1), mem_fareyConsecutivePairs.mpr (isConsecutiveFarey_fareySucc (by
+    ⟨(p.val, fareySucc Q p.val), mem_fareyConsecutivePairs.mpr (isConsecutiveFarey_fareySucc (by
       rw [← fareyFinset_erase_one, Finset.erase_eq]
-      exact p.2))⟩
+      exact p.property))⟩
   left_inv := by
     rintro ⟨⟨p, q⟩, hpq⟩
     have h := mem_fareyConsecutivePairs.mp hpq
@@ -1007,24 +1012,24 @@ def fareyConsecutiveFstEquiv (Q : ℕ) :
 /-- Coercion of `Rat.fareyConsecutiveFstEquiv Q pq` to `ℚ` equals the first entry `pq.1.1`. -/
 @[simp, grind =]
 lemma coe_fareyConsecutiveFstEquiv_apply (Q : ℕ) (pq : fareyConsecutivePairs Q) :
-    ((fareyConsecutiveFstEquiv Q pq : ↑(fareyFinset Q \ {1})) : ℚ) = pq.1.1 :=
+    ((fareyConsecutiveFstEquiv Q pq : ↑(fareyFinset Q \ {1})) : ℚ) = pq.val.1 :=
   rfl
 
 /-- Second-projection bijection `p ↦ p.2` from `Rat.fareyConsecutivePairs Q` onto
 `fareyFinset Q \ {0}`. -/
 def fareyConsecutiveSndEquiv (Q : ℕ) :
     fareyConsecutivePairs Q ≃ ↑(fareyFinset Q \ {0}) where
-  toFun pq := ⟨pq.1.2, by
-    have h := mem_fareyConsecutivePairs.mp pq.2
-    have hp0 : 0 ≤ pq.1.1 := (mem_fareyFinset.mp h.left_mem).1.1
+  toFun pq := ⟨pq.val.2, by
+    have h := mem_fareyConsecutivePairs.mp pq.property
+    have hp0 : 0 ≤ pq.val.1 := (mem_fareyFinset.mp h.left_mem).1.1
     exact Finset.mem_sdiff.mpr
       ⟨h.right_mem, Finset.notMem_singleton.mpr (hp0.trans_lt h.lt).ne'⟩⟩
   invFun q :=
-    ⟨(1 - fareySucc Q (1 - q.1), q.1), mem_fareyConsecutivePairs.mpr (by
-      have hq : 1 - q.1 ∈ fareyHalfOpenFinset Q := by
+    ⟨(1 - fareySucc Q (1 - q.val), q.val), mem_fareyConsecutivePairs.mpr (by
+      have hq : 1 - q.val ∈ fareyHalfOpenFinset Q := by
         rw [← fareyFinset_erase_one, Finset.erase_eq, Finset.mem_sdiff, Finset.mem_singleton,
           one_sub_mem_fareyFinset_iff]
-        have hmem := Finset.mem_sdiff.mp q.2
+        have hmem := Finset.mem_sdiff.mp q.property
         exact ⟨hmem.1, fun h1 ↦ Finset.notMem_singleton.mp hmem.2 (by linarith)⟩
       have hcon := isConsecutiveFarey_one_sub_iff.mpr (isConsecutiveFarey_fareySucc hq)
       simpa only [sub_sub_cancel] using hcon)⟩
@@ -1040,7 +1045,7 @@ def fareyConsecutiveSndEquiv (Q : ℕ) :
 /-- Coercion of `Rat.fareyConsecutiveSndEquiv Q pq` to `ℚ` equals the second entry `pq.1.2`. -/
 @[simp, grind =]
 lemma coe_fareyConsecutiveSndEquiv_apply (Q : ℕ) (pq : fareyConsecutivePairs Q) :
-    ((fareyConsecutiveSndEquiv Q pq : ↑(fareyFinset Q \ {0})) : ℚ) = pq.1.2 :=
+    ((fareyConsecutiveSndEquiv Q pq : ↑(fareyFinset Q \ {0})) : ℚ) = pq.val.2 :=
   rfl
 
 /-- Exact cardinality of `Rat.fareyConsecutivePairs Q`:

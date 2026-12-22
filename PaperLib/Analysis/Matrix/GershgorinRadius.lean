@@ -75,6 +75,12 @@ reciprocal inverse Gershgorin lower bound `Matrix.invGershgorinBound`:
 - `Matrix.gershgorinSpectralBound_strict_twoByTwo`,
   `Matrix.negMMatrix_invGershgorinBound_twoByTwo`,
   `Matrix.negMMatrix_invGershgorinBound_asymm_twoByTwo`.
+
+## References
+
+* Satoru Iwata, Taihei Oki, Shinsaku Sakaue, *Rate Constant Matrix Contraction Method for Stiff
+  Master Equations with Detailed Balance*, arXiv:2312.05470 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -431,7 +437,7 @@ theorem norm_le_gershgorinSpectralBound_of_hasEigenvalue [DecidableEq n] {A : Ma
 `‖μ‖ ≤ A.gershgorinSpectralBound`. -/
 theorem norm_le_gershgorinSpectralBound_of_mem_spectrum [DecidableEq n] {A : Matrix n n K}
     {μ : K} (hμ : μ ∈ spectrum K A) : ‖μ‖ ≤ A.gershgorinSpectralBound := by
-  rw [← spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
+  rw [← spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
   exact norm_le_gershgorinSpectralBound_of_hasEigenvalue hμ
 
 /-- **Gershgorin characteristic-root bound (`charpoly.IsRoot` form)**: every root `μ` of
@@ -447,7 +453,7 @@ theorem spectralRadius_le_ofReal_gershgorinSpectralBound (A : Matrix n n K) :
   classical
   rw [spectralRadius_eq_of_unital]
   refine iSup₂_le fun μ hμ ↦ ?_
-  rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
+  rw [← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (norm_le_gershgorinSpectralBound_of_mem_spectrum hμ)
 
 /-- **Gershgorin spectral radius bound (in `ℝ`)**: over any normed field `K`,
@@ -758,7 +764,7 @@ theorem invGershgorinBound_le_norm_of_hasEigenvalue {A : Matrix n n K} {μ : K}
 satisfies `A.invGershgorinBound ≤ ‖μ‖`. -/
 theorem invGershgorinBound_le_norm_of_mem_spectrum {A : Matrix n n K} {μ : K}
     (hμ : μ ∈ spectrum K A) : A.invGershgorinBound ≤ ‖μ‖ := by
-  rw [← spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
+  rw [← spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
   exact invGershgorinBound_le_norm_of_hasEigenvalue hμ
 
 /-- **Inverse Gershgorin characteristic-root lower bound**: every root `μ` of `A.charpoly`

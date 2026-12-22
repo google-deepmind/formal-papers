@@ -39,6 +39,12 @@ theory for parameter-dependent equations $F(\mu, x) = 0$ on topological, metric,
   `Bifurcation.exists_characteristic_value_of_isBifurcationPoint_compact`,
   `Bifurcation.planarPitchfork`, `Bifurcation.planarCubicObstruction`: necessary conditions and
   planar witnesses.
+
+## References
+
+* Alessio Franci, Anastasia Bizyaeva, Shinkyu Park, Naomi Ehrich Leonard, *Analysis and control
+  of agreement and disagreement opinion cascades*, arXiv:2103.12223 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -684,7 +690,7 @@ theorem ContDiffAt.not_isInvertible_spatialFDeriv_of_isBifurcationPointAlong
     (hF : ContDiffAt 𝕜 n F (μ₀, γ μ₀)) (hn : 1 ≤ n)
     (hγ : ∀ᶠ μ in 𝓝 μ₀, F (μ, γ μ) = 0) (hγc : ContinuousAt γ μ₀)
     (hbif : IsBifurcationPointAlong F γ μ₀) :
-    ¬ (spatialFDeriv (𝕜 := 𝕜) F (γ μ₀) μ₀).IsInvertible := by
+    ¬ (_root_.spatialFDeriv (𝕜 := 𝕜) F (γ μ₀) μ₀).IsInvertible := by
   have hn0 : n ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one hn)
   have hdf := hF.hasStrictFDerivAt (hF.differentiableAt hn0).hasFDerivAt hn0
   rw [spatialFDeriv_def]
@@ -697,7 +703,7 @@ theorem ContDiffAt.not_isInvertible_spatialFDeriv_of_isBifurcationPoint
     {F : Λ × E → Y} {μ₀ : Λ} {n : WithTop ℕ∞}
     (hF : ContDiffAt 𝕜 n F (μ₀, 0)) (hn : 1 ≤ n)
     (h₀ : ∀ᶠ μ in 𝓝 μ₀, F (μ, 0) = 0) (hbif : IsBifurcationPoint F μ₀) :
-    ¬ (spatialFDeriv (𝕜 := 𝕜) F 0 μ₀).IsInvertible :=
+    ¬ (_root_.spatialFDeriv (𝕜 := 𝕜) F 0 μ₀).IsInvertible :=
   hF.not_isInvertible_spatialFDeriv_of_isBifurcationPointAlong hn h₀ continuousAt_const
     (isBifurcationPointAlong_zero_iff.mpr hbif)
 
@@ -708,9 +714,9 @@ theorem ContDiffAt.exists_ne_zero_spatialFDeriv_of_isBifurcationPoint_of_isFredh
     {F : Λ × E → Y} {μ₀ : Λ} {n : WithTop ℕ∞}
     (hF : ContDiffAt 𝕜 n F (μ₀, 0)) (hn : 1 ≤ n)
     (h₀ : ∀ᶠ μ in 𝓝 μ₀, F (μ, 0) = 0) (hbif : IsBifurcationPoint F μ₀)
-    (hfred : (spatialFDeriv (𝕜 := 𝕜) F 0 μ₀).IsFredholm)
-    (hind : (spatialFDeriv (𝕜 := 𝕜) F 0 μ₀).index = 0) :
-    ∃ v : E, v ≠ 0 ∧ spatialFDeriv (𝕜 := 𝕜) F 0 μ₀ v = 0 := by
+    (hfred : (_root_.spatialFDeriv (𝕜 := 𝕜) F 0 μ₀).IsFredholm)
+    (hind : (_root_.spatialFDeriv (𝕜 := 𝕜) F 0 μ₀).index = 0) :
+    ∃ v : E, v ≠ 0 ∧ _root_.spatialFDeriv (𝕜 := 𝕜) F 0 μ₀ v = 0 := by
   have hn0 : n ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one hn)
   have hdf := hF.hasStrictFDerivAt (hF.differentiableAt hn0).hasFDerivAt hn0
   rw [spatialFDeriv_def] at hfred hind

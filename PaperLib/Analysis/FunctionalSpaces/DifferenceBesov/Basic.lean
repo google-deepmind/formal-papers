@@ -452,8 +452,10 @@ theorem eLpNorm_shift_preimage_le (α : ℝ) {q : ℝ≥0∞} (hq1 : 1 ≤ q) {D
     · rw [htop]; exact le_top
     · obtain ⟨hg_lt, hmul_lt⟩ := ENNReal.add_lt_top.mp (lt_top_iff_ne_top.mpr htop)
       have hdq := eLpNorm_fwdDiff_le_ambientPairBesovESeminorm (α := α) (q := q) (μ := μ) g hξ_mem
-      have hgD : MemLp g q (μ.restrict D) := hg_lt
-      have hfdD : MemLp (fwdDiff ξ g) q (μ.restrict D) := hdq.trans_lt hmul_lt
+      have hgD : MemLp g q (μ.restrict D) :=
+        (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hq1)).2 hg_lt
+      have hfdD : MemLp (fwdDiff ξ g) q (μ.restrict D) :=
+        (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hq1)).2 (hdq.trans_lt hmul_lt)
       have heq_fn : (fun x ↦ g (x + ξ)) = g + fwdDiff ξ g := by ext x; simp
       have hshD : MemLp (fun x ↦ g (x + ξ)) q (μ.restrict D) := by
         rw [heq_fn]; exact hgD.add hfdD
@@ -475,8 +477,9 @@ theorem memLp_shift_preimage_of_memAmbientPairBesov {α : ℝ} {q : ℝ≥0∞} 
     {D D₁ : Set E} {g : E → F} (hg : MemAmbientPairBesov α q D D₁ μ g)
     {ξ : E} (hξ : ξ = 0 ∨ ξ ∈ ambientPairStepSet D D₁) :
     MemLp g q (μ.restrict ((fun y ↦ y - ξ) ⁻¹' D)) :=
-  (eLpNorm_shift_preimage_le α hq1 g hξ).trans_lt (ENNReal.add_lt_top.mpr
-    ⟨hg.1, ENNReal.mul_lt_top ENNReal.ofReal_lt_top hg.2⟩)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hq1)).2 <|
+    (eLpNorm_shift_preimage_le α hq1 g hξ).trans_lt (ENNReal.add_lt_top.mpr
+      ⟨hg.1.eLpNorm_lt_top, ENNReal.mul_lt_top ENNReal.ofReal_lt_top hg.2⟩)
 
 end TranslationInvariantProperties
 
@@ -744,7 +747,7 @@ theorem ext {u v : AmbientPairBesovLp α q D D₁ hD μ F} (h : u.toAEEqFun = v.
 /-- Every element of `AmbientPairBesovLp` satisfies `MemAmbientPairBesov`. -/
 theorem memAmbientPairBesov (u : AmbientPairBesovLp α q D D₁ hD μ F) :
     MemAmbientPairBesov α q D D₁ μ u.toAEEqFun :=
-  ⟨u.eLpNorm_lt_top, u.seminorm_lt_top⟩
+  ⟨(memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le Fact.out)).2 u.eLpNorm_lt_top, u.seminorm_lt_top⟩
 
 /-- Real-valued Besov norm $\|u\|_{L^q(D, \mu)} + |u|_{B^{\alpha,\infty}_q(D; D_1, \mu)}$ on
 `AmbientPairBesovLp`. -/
@@ -772,15 +775,15 @@ noncomputable def toSubmodule (u : AmbientPairBesovLp α q D D₁ hD μ F) :
 /-- Additive commutative group structure on `AmbientPairBesovLp`. -/
 noncomputable instance instAddCommGroup :
     AddCommGroup (AmbientPairBesovLp α q D D₁ hD μ F) where
-  zero := ⟨0, (0 : ↥(ambientPairBesovSubmodule α q D D₁ μ F)).2.1,
-    (0 : ↥(ambientPairBesovSubmodule α q D D₁ μ F)).2.2⟩
-  add u v := ⟨u.toAEEqFun + v.toAEEqFun, (u.toSubmodule + v.toSubmodule).2.1,
-    (u.toSubmodule + v.toSubmodule).2.2⟩
-  neg u := ⟨-u.toAEEqFun, (-u.toSubmodule).2.1, (-u.toSubmodule).2.2⟩
-  sub u v := ⟨u.toAEEqFun - v.toAEEqFun, (u.toSubmodule - v.toSubmodule).2.1,
-    (u.toSubmodule - v.toSubmodule).2.2⟩
-  nsmul n u := ⟨n • u.toAEEqFun, (n • u.toSubmodule).2.1, (n • u.toSubmodule).2.2⟩
-  zsmul n u := ⟨n • u.toAEEqFun, (n • u.toSubmodule).2.1, (n • u.toSubmodule).2.2⟩
+  zero := ⟨0, (0 : ↥(ambientPairBesovSubmodule α q D D₁ μ F)).property.1,
+    (0 : ↥(ambientPairBesovSubmodule α q D D₁ μ F)).property.2⟩
+  add u v := ⟨u.toAEEqFun + v.toAEEqFun, (u.toSubmodule + v.toSubmodule).property.1,
+    (u.toSubmodule + v.toSubmodule).property.2⟩
+  neg u := ⟨-u.toAEEqFun, (-u.toSubmodule).property.1, (-u.toSubmodule).property.2⟩
+  sub u v := ⟨u.toAEEqFun - v.toAEEqFun, (u.toSubmodule - v.toSubmodule).property.1,
+    (u.toSubmodule - v.toSubmodule).property.2⟩
+  nsmul n u := ⟨n • u.toAEEqFun, (n • u.toSubmodule).property.1, (n • u.toSubmodule).property.2⟩
+  zsmul n u := ⟨n • u.toAEEqFun, (n • u.toSubmodule).property.1, (n • u.toSubmodule).property.2⟩
   add_assoc _ _ _ := ext (add_assoc _ _ _)
   zero_add _ := ext (zero_add _)
   add_zero _ := ext (add_zero _)
@@ -795,7 +798,7 @@ noncomputable instance instAddCommGroup :
 
 /-- Real vector space structure on `AmbientPairBesovLp`. -/
 noncomputable instance instModule : Module ℝ (AmbientPairBesovLp α q D D₁ hD μ F) where
-  smul c u := ⟨c • u.toAEEqFun, (c • u.toSubmodule).2.1, (c • u.toSubmodule).2.2⟩
+  smul c u := ⟨c • u.toAEEqFun, (c • u.toSubmodule).property.1, (c • u.toSubmodule).property.2⟩
   one_smul _ := ext (one_smul ℝ _)
   mul_smul _ _ _ := ext (mul_smul _ _ _)
   smul_zero _ := ext (smul_zero _)
@@ -901,7 +904,7 @@ theorem normedSpaceCore : NormedSpace.Core ℝ (AmbientPairBesovLp α q D D₁ h
         (ENNReal.toReal_eq_zero_iff _).mp he2 |>.resolve_right u.seminorm_lt_top.ne
       have haeD : f₀ =ᵐ[μ.restrict D] 0 := (eLpNorm_eq_zero_iff hq0).mp hlp0
       let ι := Unit ⊕ ↥(ambientPairStepSet D D₁)
-      let W : ι → Set E := Sum.elim (fun _ ↦ D) (fun ξ ↦ (fun y ↦ y - ξ.1) ⁻¹' D)
+      let W : ι → Set E := Sum.elim (fun _ ↦ D) (fun ξ ↦ (fun y ↦ y - ξ.val) ⁻¹' D)
       have hWo : ∀ i, IsOpen (W i) := fun i ↦ Sum.casesOn i (fun _ ↦ hD) fun ξ ↦
         hD.preimage (continuous_id.sub continuous_const)
       have hW_union : (⋃ i, W i) = ambientPairActiveSet D D₁ := by
@@ -1075,7 +1078,7 @@ noncomputable instance instCompleteSpace [CompleteSpace F] :
   have hu_ae_mem : u_ae ∈ ambientPairBesovSubmodule α q D D₁ μ F := by
     have heq : u_ae = (u N₁).toAEEqFun - ((u N₁).toAEEqFun - u_ae) := by abel
     rw [heq]
-    exact (ambientPairBesovSubmodule α q D D₁ μ F).sub_mem (u N₁).toSubmodule.2 hdiff_mem
+    exact (ambientPairBesovSubmodule α q D D₁ μ F).sub_mem (u N₁).toSubmodule.property hdiff_mem
   let u_lim : AmbientPairBesovLp α q D D₁ hD μ F := ⟨u_ae, hu_ae_mem.1, hu_ae_mem.2⟩
   refine ⟨u_lim, Metric.tendsto_atTop.mpr fun ε hε ↦ ?_⟩
   obtain ⟨N, hN⟩ := hbound_diff (ε / 3) (by linarith)

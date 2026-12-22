@@ -166,26 +166,26 @@ theorem abs_swapLead_le_of_entry_bound {n : Type*} [Fintype n] [DecidableEq n]
       ‖swapQuad A ((E : ℂ) + (η : ℂ) * I) p q‖ ≤ (Fintype.card n : ℝ) * M_A ^ 2 / η := by
     set z : ℂ := (E : ℂ) + (η : ℂ) * I
     have hz : 0 < z.im := by simp [z, hη]
-    let u : {x : n // x ≠ p ∧ x ≠ q} → ℂ := fun k ↦ A k.1 p
-    let v : {x : n // x ≠ p ∧ x ≠ q} → ℂ := fun l ↦ A l.1 q
+    let u : {x : n // x ≠ p ∧ x ≠ q} → ℂ := fun k ↦ A k.val p
+    let v : {x : n // x ≠ p ∧ x ≠ q} → ℂ := fun l ↦ A l.val q
     have hq_eq : swapQuad A z p q = star u ⬝ᵥ ((twoMinor A p q - z • 1)⁻¹ *ᵥ v) := by
       rw [swapQuad_def, dotProduct]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [Matrix.mulVec, dotProduct, Finset.mul_sum]
       refine Finset.sum_congr rfl fun l _ ↦ ?_
-      have hstar : star (u k) = A p k.1 := hA.apply p k.1
+      have hstar : star (u k) = A p k.val := hA.apply p k.val
       rw [Pi.star_apply, hstar]; ring
     have hu_sq : ∑ k : {x : n // x ≠ p ∧ x ≠ q}, ‖u k‖ ^ 2 ≤ (Fintype.card n : ℝ) * M_A ^ 2 := by
       calc ∑ k : {x : n // x ≠ p ∧ x ≠ q}, ‖u k‖ ^ 2
           ≤ ∑ _k : {x : n // x ≠ p ∧ x ≠ q}, M_A ^ 2 :=
-            Finset.sum_le_sum fun k _ ↦ pow_le_pow_left₀ (norm_nonneg _) (hA_bd k.1 p) 2
+            Finset.sum_le_sum fun k _ ↦ pow_le_pow_left₀ (norm_nonneg _) (hA_bd k.val p) 2
         _ = (Fintype.card {x : n // x ≠ p ∧ x ≠ q} : ℝ) * M_A ^ 2 := by simp
         _ ≤ (Fintype.card n : ℝ) * M_A ^ 2 := mul_le_mul_of_nonneg_right
             (Nat.cast_le.mpr (Fintype.card_subtype_le _)) (sq_nonneg _)
     have hv_sq : ∑ l : {x : n // x ≠ p ∧ x ≠ q}, ‖v l‖ ^ 2 ≤ (Fintype.card n : ℝ) * M_A ^ 2 := by
       calc ∑ l : {x : n // x ≠ p ∧ x ≠ q}, ‖v l‖ ^ 2
           ≤ ∑ _l : {x : n // x ≠ p ∧ x ≠ q}, M_A ^ 2 :=
-            Finset.sum_le_sum fun l _ ↦ pow_le_pow_left₀ (norm_nonneg _) (hA_bd l.1 q) 2
+            Finset.sum_le_sum fun l _ ↦ pow_le_pow_left₀ (norm_nonneg _) (hA_bd l.val q) 2
         _ = (Fintype.card {x : n // x ≠ p ∧ x ≠ q} : ℝ) * M_A ^ 2 := by simp
         _ ≤ (Fintype.card n : ℝ) * M_A ^ 2 := mul_le_mul_of_nonneg_right
             (Nat.cast_le.mpr (Fintype.card_subtype_le _)) (sq_nonneg _)
@@ -396,8 +396,8 @@ private lemma decouple_swapQuad_integral {N : ℕ} (ν : Fin N × Fin N → Meas
     let φ : (Fin N × Fin N → ℝ) → ℝ := fun g ↦
       deriv gueEdgeCut (smoothedCount (twoMinor (mat (zeroPair g a b)) a b) E₁ E₂ η)
     let z : ℂ := (E_val : ℂ) + (η : ℂ) * I
-    let R_a : ℝ := Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖D k.1 a‖ ^ 2)
-    let R_b : ℝ := Real.sqrt (∑ l : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖D l.1 b‖ ^ 2)
+    let R_a : ℝ := Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖D k.val a‖ ^ 2)
+    let R_b : ℝ := Real.sqrt (∑ l : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖D l.val b‖ ^ 2)
     Integrable (fun g ↦ (φ g : ℂ) * swapQuad (mat (zeroPair g a b)) z p q) (Measure.pi ν) ∧
     ‖∫ g, (φ g : ℂ) * swapQuad (mat (zeroPair g a b)) z p q ∂(Measure.pi ν)‖ ≤
       edgeCutoffDerivMax * (R_a * R_b / η) := by
@@ -436,22 +436,24 @@ private lemma decouple_swapQuad_integral {N : ℕ} (ν : Fin N × Fin N → Meas
     ((continuous_hermOfCoord N).comp (continuous_zeroPair a b)).add continuous_const
   have htwo_cont : Continuous (fun g : Fin N × Fin N → ℝ ↦ twoMinor (mat (zeroPair g a b)) a b) :=
     continuous_pi fun i ↦ continuous_pi fun j ↦ by
-      have h : Continuous (fun g : Fin N × Fin N → ℝ ↦ mat (zeroPair g a b) i.1 j.1) :=
-        (continuous_apply j.1).comp ((continuous_apply i.1).comp hmat_cont)
+      have h : Continuous (fun g : Fin N × Fin N → ℝ ↦ mat (zeroPair g a b) i.val j.val) :=
+        (continuous_apply j.val).comp ((continuous_apply i.val).comp hmat_cont)
       simpa only [twoMinor_apply] using h
   have htwo_pq_cont :
       Continuous (fun g : Fin N × Fin N → ℝ ↦ twoMinor (mat (zeroPair g a b)) p q) :=
     continuous_pi fun i ↦ continuous_pi fun j ↦ by
-      have h : Continuous (fun g : Fin N × Fin N → ℝ ↦ mat (zeroPair g a b) i.1 j.1) :=
-        (continuous_apply j.1).comp ((continuous_apply i.1).comp hmat_cont)
+      have h : Continuous (fun g : Fin N × Fin N → ℝ ↦ mat (zeroPair g a b) i.val j.val) :=
+        (continuous_apply j.val).comp ((continuous_apply i.val).comp hmat_cont)
       simpa only [twoMinor_apply] using h
   have htwo_pq_eq (g : Fin N × Fin N → ℝ) :
       twoMinor (mat (zeroPair g a b)) p q =
         (twoMinor (mat (zeroPair g a b)) a b).submatrix
-          (fun x : {x : Fin N // x ≠ p ∧ x ≠ q} ↦ ⟨x.1, by
-            rcases hpq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩; exacts [x.2, ⟨x.2.2, x.2.1⟩]⟩)
-          (fun x : {x : Fin N // x ≠ p ∧ x ≠ q} ↦ ⟨x.1, by
-            rcases hpq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩; exacts [x.2, ⟨x.2.2, x.2.1⟩]⟩) := by
+          (fun x : {x : Fin N // x ≠ p ∧ x ≠ q} ↦ ⟨x.val, by
+            rcases hpq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩; exacts [x.property, ⟨x.property.2,
+                x.property.1⟩]⟩)
+          (fun x : {x : Fin N // x ≠ p ∧ x ≠ q} ↦ ⟨x.val, by
+            rcases hpq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩; exacts [x.property, ⟨x.property.2,
+                x.property.1⟩]⟩) := by
     ext i j; simp [twoMinor_apply]
   have hφ_cont : Continuous φ :=
     (contDiff_gueEdgeCut.continuous_deriv (by simp)).comp (continuous_smoothedCount_of_herm
@@ -480,29 +482,29 @@ private lemma decouple_swapQuad_integral {N : ℕ} (ν : Fin N × Fin N → Meas
   have hφ_bd (g : Fin N × Fin N → ℝ) : |φ g| ≤ edgeCutoffDerivMax :=
     (abs_iteratedDeriv_edgeCutoff_le _).1
   have hterm_int (k l : {x : Fin N // x ≠ p ∧ x ≠ q}) :
-      Integrable (fun g ↦ (φ g : ℂ) * (mat (zeroPair g a b) p k.1 *
+      Integrable (fun g ↦ (φ g : ℂ) * (mat (zeroPair g a b) p k.val *
         (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l *
-        mat (zeroPair g a b) l.1 q)) (Measure.pi ν) := by
-    have hcont : Continuous (fun g ↦ (φ g : ℂ) * (mat (zeroPair g a b) p k.1 *
+        mat (zeroPair g a b) l.val q)) (Measure.pi ν) := by
+    have hcont : Continuous (fun g ↦ (φ g : ℂ) * (mat (zeroPair g a b) p k.val *
         (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l *
-        mat (zeroPair g a b) l.1 q)) :=
+        mat (zeroPair g a b) l.val q)) :=
       (Complex.continuous_ofReal.comp hφ_cont).mul
-        ((((continuous_apply k.1).comp ((continuous_apply p).comp hmat_cont)).mul
+        ((((continuous_apply k.val).comp ((continuous_apply p).comp hmat_cont)).mul
           ((continuous_apply l).comp ((continuous_apply k).comp hR_cont))).mul
-          ((continuous_apply q).comp ((continuous_apply l.1).comp hmat_cont)))
+          ((continuous_apply q).comp ((continuous_apply l.val).comp hmat_cont)))
     refine Integrable.of_bound hcont.aestronglyMeasurable
       (edgeCutoffDerivMax * (M_A * (1 / η) * M_A)) ?_
     filter_upwards [hmat_ae_bd] with g hg
     rw [norm_mul, norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs]
     exact mul_le_mul (hφ_bd g)
-      (mul_le_mul (mul_le_mul (hg p k.1) (hR_bd g k l) (norm_nonneg _) hMA_nn)
-        (hg l.1 q) (norm_nonneg _) (by positivity))
+      (mul_le_mul (mul_le_mul (hg p k.val) (hR_bd g k l) (norm_nonneg _) hMA_nn)
+        (hg l.val q) (norm_nonneg _) (by positivity))
       (by positivity) edgeCutoffDerivMax_pos.le
   have hterm_det_int (k l : {x : Fin N // x ≠ p ∧ x ≠ q}) :
-      Integrable (fun g ↦ (φ g : ℂ) * (D p k.1 *
-        (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l * D l.1 q)) (Measure.pi ν) := by
-    have hcont : Continuous (fun g ↦ (φ g : ℂ) * (D p k.1 *
-        (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l * D l.1 q)) :=
+      Integrable (fun g ↦ (φ g : ℂ) * (D p k.val *
+        (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l * D l.val q)) (Measure.pi ν) := by
+    have hcont : Continuous (fun g ↦ (φ g : ℂ) * (D p k.val *
+        (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l * D l.val q)) :=
       (Complex.continuous_ofReal.comp hφ_cont).mul
         ((continuous_const.mul ((continuous_apply l).comp ((continuous_apply k).comp hR_cont))).mul
           continuous_const)
@@ -510,8 +512,8 @@ private lemma decouple_swapQuad_integral {N : ℕ} (ν : Fin N × Fin N → Meas
       (edgeCutoffDerivMax * (M_D * (1 / η) * M_D)) (Eventually.of_forall fun g ↦ ?_)
     rw [norm_mul, norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs]
     exact mul_le_mul (hφ_bd g)
-      (mul_le_mul (mul_le_mul (hMD_ge p k.1) (hR_bd g k l) (norm_nonneg _) hMD_nn)
-        (hMD_ge l.1 q) (norm_nonneg _) (by positivity))
+      (mul_le_mul (mul_le_mul (hMD_ge p k.val) (hR_bd g k l) (norm_nonneg _) hMD_nn)
+        (hMD_ge l.val q) (norm_nonneg _) (by positivity))
       (by positivity) edgeCutoffDerivMax_pos.le
   have hupd_twoMinor (g : Fin N × Fin N → ℝ) {r c : Fin N} (hr : r = a ∨ r = b)
       (hc : c ≠ a ∧ c ≠ b) (x y : ℝ) :
@@ -521,14 +523,14 @@ private lemma decouple_swapQuad_integral {N : ℕ} (ν : Fin N × Fin N → Meas
     simp only [twoMinor_apply, mat, Matrix.add_apply]
     congr 1
     rw [hermOfCoord_zeroPair_apply, hermOfCoord_zeroPair_apply]
-    have hi : i.1 ≠ r := by rcases hr with rfl | rfl; exacts [i.2.1, i.2.2]
-    have hj : j.1 ≠ r := by rcases hr with rfl | rfl; exacts [j.2.1, j.2.2]
-    have h1 : (i.1, j.1) ≠ (r, c) := fun h ↦ hi (Prod.mk.inj h).1
-    have h2 : (i.1, j.1) ≠ (c, r) := fun h ↦ hj (Prod.mk.inj h).2
-    have h3 : (j.1, i.1) ≠ (r, c) := fun h ↦ hj (Prod.mk.inj h).1
-    have h4 : (j.1, i.1) ≠ (c, r) := fun h ↦ hi (Prod.mk.inj h).2
-    have h5 : (i.1, i.1) ≠ (r, c) := fun h ↦ hi (Prod.mk.inj h).1
-    have h6 : (i.1, i.1) ≠ (c, r) := fun h ↦ hi (Prod.mk.inj h).2
+    have hi : i.val ≠ r := by rcases hr with rfl | rfl; exacts [i.property.1, i.property.2]
+    have hj : j.val ≠ r := by rcases hr with rfl | rfl; exacts [j.property.1, j.property.2]
+    have h1 : (i.val, j.val) ≠ (r, c) := fun h ↦ hi (Prod.mk.inj h).1
+    have h2 : (i.val, j.val) ≠ (c, r) := fun h ↦ hj (Prod.mk.inj h).2
+    have h3 : (j.val, i.val) ≠ (r, c) := fun h ↦ hj (Prod.mk.inj h).1
+    have h4 : (j.val, i.val) ≠ (c, r) := fun h ↦ hi (Prod.mk.inj h).2
+    have h5 : (i.val, i.val) ≠ (r, c) := fun h ↦ hi (Prod.mk.inj h).1
+    have h6 : (i.val, i.val) ≠ (c, r) := fun h ↦ hi (Prod.mk.inj h).2
     split_ifs
     · rfl
     · rw [hermOfCoord_def, hermOfCoord_def]
@@ -550,140 +552,140 @@ private lemma decouple_swapQuad_integral {N : ℕ} (ν : Fin N × Fin N → Meas
   have hp_ab : p = a ∨ p = b := by rcases hpq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
   have hq_ab : q = a ∨ q = b := by rcases hpq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
   have hterm_eq (k l : {x : Fin N // x ≠ p ∧ x ≠ q}) :
-      ∫ g, (φ g : ℂ) * (mat (zeroPair g a b) p k.1 *
+      ∫ g, (φ g : ℂ) * (mat (zeroPair g a b) p k.val *
           (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l *
-          mat (zeroPair g a b) l.1 q) ∂(Measure.pi ν) =
-      ∫ g, (φ g : ℂ) * (D p k.1 *
-          (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l * D l.1 q) ∂(Measure.pi ν) := by
-    have hk_ab : k.1 ≠ a ∧ k.1 ≠ b := by
-      rcases hpq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩; exacts [k.2, ⟨k.2.2, k.2.1⟩]
-    have hl_ab : l.1 ≠ a ∧ l.1 ≠ b := by
-      rcases hpq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩; exacts [l.2, ⟨l.2.2, l.2.1⟩]
-    have hpk_ne : (p, k.1) ≠ (k.1, p) := fun h ↦ k.2.1 (Prod.mk.inj h).1.symm
-    have hupd_self1 : Function.update (Function.update ν (p, k.1) (ν (p, k.1)))
-        (k.1, p) (ν (k.1, p)) = ν := by
+          mat (zeroPair g a b) l.val q) ∂(Measure.pi ν) =
+      ∫ g, (φ g : ℂ) * (D p k.val *
+          (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l * D l.val q) ∂(Measure.pi ν) := by
+    have hk_ab : k.val ≠ a ∧ k.val ≠ b := by
+      rcases hpq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩; exacts [k.property, ⟨k.property.2, k.property.1⟩]
+    have hl_ab : l.val ≠ a ∧ l.val ≠ b := by
+      rcases hpq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩; exacts [l.property, ⟨l.property.2, l.property.1⟩]
+    have hpk_ne : (p, k.val) ≠ (k.val, p) := fun h ↦ k.property.1 (Prod.mk.inj h).1.symm
+    have hupd_self1 : Function.update (Function.update ν (p, k.val) (ν (p, k.val)))
+        (k.val, p) (ν (k.val, p)) = ν := by
       rw [Function.update_eq_self, Function.update_eq_self]
     have hstep1 :
-        ∫ g, (φ g : ℂ) * (mat (zeroPair g a b) p k.1 *
+        ∫ g, (φ g : ℂ) * (mat (zeroPair g a b) p k.val *
             (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l *
-            mat (zeroPair g a b) l.1 q) ∂(Measure.pi ν) =
-        ∫ g, (φ g : ℂ) * (D p k.1 *
+            mat (zeroPair g a b) l.val q) ∂(Measure.pi ν) =
+        ∫ g, (φ g : ℂ) * (D p k.val *
             (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l *
-            mat (zeroPair g a b) l.1 q) ∂(Measure.pi ν) := by
-      have hf1 : Integrable (fun g ↦ (φ g : ℂ) * (mat (zeroPair g a b) p k.1 *
+            mat (zeroPair g a b) l.val q) ∂(Measure.pi ν) := by
+      have hf1 : Integrable (fun g ↦ (φ g : ℂ) * (mat (zeroPair g a b) p k.val *
           (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l *
-          mat (zeroPair g a b) l.1 q))
-          (Measure.pi (Function.update (Function.update ν (p, k.1) (ν (p, k.1)))
-            (k.1, p) (ν (k.1, p)))) := by
+          mat (zeroPair g a b) l.val q))
+          (Measure.pi (Function.update (Function.update ν (p, k.val) (ν (p, k.val)))
+            (k.val, p) (ν (k.val, p)))) := by
         rw [hupd_self1]; exact hterm_int k l
       conv_lhs => rw [← hupd_self1]
-      rw [integral_pi_update_update_eq ν hpk_ne (ν (p, k.1)) (ν (k.1, p)) hf1]
+      rw [integral_pi_update_update_eq ν hpk_ne (ν (p, k.val)) (ν (k.val, p)) hf1]
       refine integral_congr_ae (Eventually.of_forall fun g ↦ ?_)
       have hconst_lq (w : ℝ × ℝ) :
-          mat (zeroPair (Function.update (Function.update g (p, k.1) w.1) (k.1, p) w.2) a b)
-            l.1 q = mat (zeroPair g a b) l.1 q := by
+          mat (zeroPair (Function.update (Function.update g (p, k.val) w.1) (k.val, p) w.2) a b)
+            l.val q = mat (zeroPair g a b) l.val q := by
         simp only [mat, Matrix.add_apply]
         congr 1
         rw [hermOfCoord_zeroPair_apply, hermOfCoord_zeroPair_apply]
-        have h1 : (l.1, q) ≠ (p, k.1) := fun h ↦ l.2.1 (Prod.mk.inj h).1
-        have h2 : (l.1, q) ≠ (k.1, p) := fun h ↦ hne_pq.symm (Prod.mk.inj h).2
-        have h3 : (q, l.1) ≠ (p, k.1) := fun h ↦ hne_pq.symm (Prod.mk.inj h).1
-        have h4 : (q, l.1) ≠ (k.1, p) := fun h ↦ l.2.1 (Prod.mk.inj h).2
+        have h1 : (l.val, q) ≠ (p, k.val) := fun h ↦ l.property.1 (Prod.mk.inj h).1
+        have h2 : (l.val, q) ≠ (k.val, p) := fun h ↦ hne_pq.symm (Prod.mk.inj h).2
+        have h3 : (q, l.val) ≠ (p, k.val) := fun h ↦ hne_pq.symm (Prod.mk.inj h).1
+        have h4 : (q, l.val) ≠ (k.val, p) := fun h ↦ l.property.1 (Prod.mk.inj h).2
         split_ifs
         · rfl
         · rw [hermOfCoord_def, hermOfCoord_def]
           split_ifs with hlt heq
           · simp [Function.update_of_ne h2, Function.update_of_ne h1,
               Function.update_of_ne h4, Function.update_of_ne h3]
-          · exact absurd heq l.2.2
+          · exact absurd heq l.property.2
           · simp [Function.update_of_ne h2, Function.update_of_ne h1,
               Function.update_of_ne h4, Function.update_of_ne h3]
       set C_g : ℂ := (φ g : ℂ) * ((twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l *
-        mat (zeroPair g a b) l.1 q)
+        mat (zeroPair g a b) l.val q)
       have hre (w : ℝ × ℝ) :
-          (φ (Function.update (Function.update g (p, k.1) w.1) (k.1, p) w.2) : ℂ) *
-            (mat (zeroPair (Function.update (Function.update g (p, k.1) w.1) (k.1, p) w.2) a b)
-              p k.1 *
-            (twoMinor (mat (zeroPair (Function.update (Function.update g (p, k.1) w.1)
-              (k.1, p) w.2) a b)) p q - z • 1)⁻¹ k l *
-            mat (zeroPair (Function.update (Function.update g (p, k.1) w.1) (k.1, p) w.2) a b)
-              l.1 q) =
-          C_g * (hermOfCoord (zeroPair (Function.update (Function.update g (p, k.1) w.1)
-            (k.1, p) w.2) a b) p k.1 + D p k.1) := by
+          (φ (Function.update (Function.update g (p, k.val) w.1) (k.val, p) w.2) : ℂ) *
+            (mat (zeroPair (Function.update (Function.update g (p, k.val) w.1) (k.val, p) w.2) a b)
+              p k.val *
+            (twoMinor (mat (zeroPair (Function.update (Function.update g (p, k.val) w.1)
+              (k.val, p) w.2) a b)) p q - z • 1)⁻¹ k l *
+            mat (zeroPair (Function.update (Function.update g (p, k.val) w.1) (k.val, p) w.2) a b)
+              l.val q) =
+          C_g * (hermOfCoord (zeroPair (Function.update (Function.update g (p, k.val) w.1)
+            (k.val, p) w.2) a b) p k.val + D p k.val) := by
         rw [hupd_φ g hp_ab hk_ab w.1 w.2, hupd_twoMinor_pq g hp_ab hk_ab w.1 w.2, hconst_lq w]
         simp only [mat, Matrix.add_apply, C_g]; ring
       simp_rw [hre]
       rw [integral_const_mul]
-      have hnot_ab : ¬ ((p = a ∧ k.1 = b) ∨ (p = b ∧ k.1 = a)) := by
+      have hnot_ab : ¬ ((p = a ∧ k.val = b) ∨ (p = b ∧ k.val = a)) := by
         rintro (⟨_, h⟩ | ⟨_, h⟩); exacts [hk_ab.2 h, hk_ab.1 h]
-      have hzero := integrable_and_integral_zero_hermOfCoord_update g k.2.1.symm hnot_ab
-        (hν_bdd (p, k.1)) (hν_bdd (k.1, p)) (hν_zero (p, k.1)) (hν_zero (k.1, p))
+      have hzero := integrable_and_integral_zero_hermOfCoord_update g k.property.1.symm hnot_ab
+        (hν_bdd (p, k.val)) (hν_bdd (k.val, p)) (hν_zero (p, k.val)) (hν_zero (k.val, p))
       rw [integral_add hzero.1 (integrable_const _), hzero.2, zero_add, integral_const,
         Measure.real_def, measure_univ, ENNReal.toReal_one, one_smul]
       dsimp only [C_g]; ring
-    have hlq_ne : (l.1, q) ≠ (q, l.1) := fun h ↦ l.2.2 (Prod.mk.inj h).1
-    have hupd_self2 : Function.update (Function.update ν (l.1, q) (ν (l.1, q)))
-        (q, l.1) (ν (q, l.1)) = ν := by
+    have hlq_ne : (l.val, q) ≠ (q, l.val) := fun h ↦ l.property.2 (Prod.mk.inj h).1
+    have hupd_self2 : Function.update (Function.update ν (l.val, q) (ν (l.val, q)))
+        (q, l.val) (ν (q, l.val)) = ν := by
       rw [Function.update_eq_self, Function.update_eq_self]
-    have hmid_int : Integrable (fun g ↦ (φ g : ℂ) * (D p k.1 *
+    have hmid_int : Integrable (fun g ↦ (φ g : ℂ) * (D p k.val *
         (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l *
-        mat (zeroPair g a b) l.1 q)) (Measure.pi ν) := by
-      have hcont : Continuous (fun g ↦ (φ g : ℂ) * (D p k.1 *
+        mat (zeroPair g a b) l.val q)) (Measure.pi ν) := by
+      have hcont : Continuous (fun g ↦ (φ g : ℂ) * (D p k.val *
           (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l *
-          mat (zeroPair g a b) l.1 q)) :=
+          mat (zeroPair g a b) l.val q)) :=
         (Complex.continuous_ofReal.comp hφ_cont).mul
           ((continuous_const.mul
             ((continuous_apply l).comp ((continuous_apply k).comp hR_cont))).mul
-            ((continuous_apply q).comp ((continuous_apply l.1).comp hmat_cont)))
+            ((continuous_apply q).comp ((continuous_apply l.val).comp hmat_cont)))
       refine Integrable.of_bound hcont.aestronglyMeasurable
         (edgeCutoffDerivMax * (M_D * (1 / η) * M_A)) ?_
       filter_upwards [hmat_ae_bd] with g hg
       rw [norm_mul, norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs]
       exact mul_le_mul (hφ_bd g)
-        (mul_le_mul (mul_le_mul (hMD_ge p k.1) (hR_bd g k l) (norm_nonneg _) hMD_nn)
-          (hg l.1 q) (norm_nonneg _) (by positivity))
+        (mul_le_mul (mul_le_mul (hMD_ge p k.val) (hR_bd g k l) (norm_nonneg _) hMD_nn)
+          (hg l.val q) (norm_nonneg _) (by positivity))
         (by positivity) edgeCutoffDerivMax_pos.le
     rw [hstep1]
-    have hf2 : Integrable (fun g ↦ (φ g : ℂ) * (D p k.1 *
+    have hf2 : Integrable (fun g ↦ (φ g : ℂ) * (D p k.val *
         (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l *
-        mat (zeroPair g a b) l.1 q))
-        (Measure.pi (Function.update (Function.update ν (l.1, q) (ν (l.1, q)))
-          (q, l.1) (ν (q, l.1)))) := by
+        mat (zeroPair g a b) l.val q))
+        (Measure.pi (Function.update (Function.update ν (l.val, q) (ν (l.val, q)))
+          (q, l.val) (ν (q, l.val)))) := by
       rw [hupd_self2]; exact hmid_int
     conv_lhs => rw [← hupd_self2]
-    rw [integral_pi_update_update_eq ν hlq_ne (ν (l.1, q)) (ν (q, l.1)) hf2]
+    rw [integral_pi_update_update_eq ν hlq_ne (ν (l.val, q)) (ν (q, l.val)) hf2]
     refine integral_congr_ae (Eventually.of_forall fun g ↦ ?_)
     have hswap_upd (w : ℝ × ℝ) :
-        Function.update (Function.update g (l.1, q) w.1) (q, l.1) w.2 =
-          Function.update (Function.update g (q, l.1) w.2) (l.1, q) w.1 :=
+        Function.update (Function.update g (l.val, q) w.1) (q, l.val) w.2 =
+          Function.update (Function.update g (q, l.val) w.2) (l.val, q) w.1 :=
       Function.update_comm hlq_ne w.1 w.2 g
-    set D_g : ℂ := (φ g : ℂ) * (D p k.1 * (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l)
+    set D_g : ℂ := (φ g : ℂ) * (D p k.val * (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l)
     have hre2 (w : ℝ × ℝ) :
-        (φ (Function.update (Function.update g (l.1, q) w.1) (q, l.1) w.2) : ℂ) *
-          (D p k.1 *
-          (twoMinor (mat (zeroPair (Function.update (Function.update g (l.1, q) w.1)
-            (q, l.1) w.2) a b)) p q - z • 1)⁻¹ k l *
-          mat (zeroPair (Function.update (Function.update g (l.1, q) w.1) (q, l.1) w.2) a b)
-            l.1 q) =
-        D_g * (hermOfCoord (zeroPair (Function.update (Function.update g (l.1, q) w.1)
-          (q, l.1) w.2) a b) l.1 q + D l.1 q) := by
+        (φ (Function.update (Function.update g (l.val, q) w.1) (q, l.val) w.2) : ℂ) *
+          (D p k.val *
+          (twoMinor (mat (zeroPair (Function.update (Function.update g (l.val, q) w.1)
+            (q, l.val) w.2) a b)) p q - z • 1)⁻¹ k l *
+          mat (zeroPair (Function.update (Function.update g (l.val, q) w.1) (q, l.val) w.2) a b)
+            l.val q) =
+        D_g * (hermOfCoord (zeroPair (Function.update (Function.update g (l.val, q) w.1)
+          (q, l.val) w.2) a b) l.val q + D l.val q) := by
       rw [hswap_upd w, hupd_φ g hq_ab hl_ab w.2 w.1, hupd_twoMinor_pq g hq_ab hl_ab w.2 w.1,
         ← hswap_upd w]
       simp only [mat, Matrix.add_apply, D_g]; ring
     simp_rw [hre2]
     rw [integral_const_mul]
-    have hnot_ab2 : ¬ ((l.1 = a ∧ q = b) ∨ (l.1 = b ∧ q = a)) := by
+    have hnot_ab2 : ¬ ((l.val = a ∧ q = b) ∨ (l.val = b ∧ q = a)) := by
       rintro (⟨h, _⟩ | ⟨h, _⟩); exacts [hl_ab.1 h, hl_ab.2 h]
-    have hzero2 := integrable_and_integral_zero_hermOfCoord_update g l.2.2 hnot_ab2
-      (hν_bdd (l.1, q)) (hν_bdd (q, l.1)) (hν_zero (l.1, q)) (hν_zero (q, l.1))
+    have hzero2 := integrable_and_integral_zero_hermOfCoord_update g l.property.2 hnot_ab2
+      (hν_bdd (l.val, q)) (hν_bdd (q, l.val)) (hν_zero (l.val, q)) (hν_zero (q, l.val))
     rw [integral_add hzero2.1 (integrable_const _), hzero2.2, zero_add, integral_const,
       Measure.real_def, measure_univ, ENNReal.toReal_one, one_smul]
     dsimp only [D_g]; ring
   have hsum_eq : (fun g ↦ (φ g : ℂ) * swapQuad (mat (zeroPair g a b)) z p q) =
       fun g ↦ ∑ k : {x : Fin N // x ≠ p ∧ x ≠ q}, ∑ l : {x : Fin N // x ≠ p ∧ x ≠ q},
-        (φ g : ℂ) * (mat (zeroPair g a b) p k.1 *
+        (φ g : ℂ) * (mat (zeroPair g a b) p k.val *
           (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l *
-          mat (zeroPair g a b) l.1 q) := by
+          mat (zeroPair g a b) l.val q) := by
     funext g; simp only [swapQuad_def, Finset.mul_sum]
   have hint_all : Integrable
       (fun g ↦ (φ g : ℂ) * swapQuad (mat (zeroPair g a b)) z p q) (Measure.pi ν) := by
@@ -692,24 +694,24 @@ private lemma decouple_swapQuad_integral {N : ℕ} (ν : Fin N × Fin N → Meas
   refine ⟨hint_all, ?_⟩
   have hint_det_all : ∫ g, (φ g : ℂ) * swapQuad (mat (zeroPair g a b)) z p q ∂(Measure.pi ν) =
       ∫ g, (φ g : ℂ) * (∑ k : {x : Fin N // x ≠ p ∧ x ≠ q}, ∑ l : {x : Fin N // x ≠ p ∧ x ≠ q},
-        D p k.1 * (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l * D l.1 q) ∂(Measure.pi ν)
+        D p k.val * (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l * D l.val q) ∂(Measure.pi ν)
       := by
     rw [hsum_eq,
       integral_finset_sum_c _ (fun k _ ↦ integrable_finset_sum_c _ fun l _ ↦ hterm_int k l)]
     have h1 : ∀ k, ∫ g, ∑ l : {x : Fin N // x ≠ p ∧ x ≠ q}, (φ g : ℂ) *
-          (mat (zeroPair g a b) p k.1 *
+          (mat (zeroPair g a b) p k.val *
             (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l *
-            mat (zeroPair g a b) l.1 q) ∂(Measure.pi ν) =
-        ∑ l : {x : Fin N // x ≠ p ∧ x ≠ q}, ∫ g, (φ g : ℂ) * (D p k.1 *
-          (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l * D l.1 q) ∂(Measure.pi ν) :=
+            mat (zeroPair g a b) l.val q) ∂(Measure.pi ν) =
+        ∑ l : {x : Fin N // x ≠ p ∧ x ≠ q}, ∫ g, (φ g : ℂ) * (D p k.val *
+          (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l * D l.val q) ∂(Measure.pi ν) :=
       fun k ↦ by
         rw [integral_finset_sum_c _ (fun l _ ↦ hterm_int k l)]
         exact Finset.sum_congr rfl fun l _ ↦ hterm_eq k l
     simp_rw [h1]
-    have h2 : ∀ k, ∑ l : {x : Fin N // x ≠ p ∧ x ≠ q}, ∫ g, (φ g : ℂ) * (D p k.1 *
-          (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l * D l.1 q) ∂(Measure.pi ν) =
-        ∫ g, ∑ l : {x : Fin N // x ≠ p ∧ x ≠ q}, (φ g : ℂ) * (D p k.1 *
-          (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l * D l.1 q) ∂(Measure.pi ν) :=
+    have h2 : ∀ k, ∑ l : {x : Fin N // x ≠ p ∧ x ≠ q}, ∫ g, (φ g : ℂ) * (D p k.val *
+          (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l * D l.val q) ∂(Measure.pi ν) =
+        ∫ g, ∑ l : {x : Fin N // x ≠ p ∧ x ≠ q}, (φ g : ℂ) * (D p k.val *
+          (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l * D l.val q) ∂(Measure.pi ν) :=
       fun k ↦ (integral_finset_sum_c _ (fun l _ ↦ hterm_det_int k l)).symm
     simp_rw [h2]
     rw [← integral_finset_sum_c _ (fun k _ ↦ integrable_finset_sum_c _ fun l _ ↦ hterm_det_int k l)]
@@ -718,20 +720,20 @@ private lemma decouple_swapQuad_integral {N : ℕ} (ν : Fin N × Fin N → Meas
   rw [hint_det_all]
   have hpt_bd (g : Fin N × Fin N → ℝ) :
       ‖(φ g : ℂ) * (∑ k : {x : Fin N // x ≠ p ∧ x ≠ q}, ∑ l : {x : Fin N // x ≠ p ∧ x ≠ q},
-        D p k.1 * (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l * D l.1 q)‖ ≤
+        D p k.val * (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l * D l.val q)‖ ≤
       edgeCutoffDerivMax * (R_a * R_b / η) := by
     rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
     refine mul_le_mul (hφ_bd g) ?_ (norm_nonneg _) edgeCutoffDerivMax_pos.le
-    let u : {x : Fin N // x ≠ p ∧ x ≠ q} → ℂ := fun k ↦ D k.1 p
-    let v : {x : Fin N // x ≠ p ∧ x ≠ q} → ℂ := fun l ↦ D l.1 q
+    let u : {x : Fin N // x ≠ p ∧ x ≠ q} → ℂ := fun k ↦ D k.val p
+    let v : {x : Fin N // x ≠ p ∧ x ≠ q} → ℂ := fun l ↦ D l.val q
     have hquad : ∑ k : {x : Fin N // x ≠ p ∧ x ≠ q}, ∑ l : {x : Fin N // x ≠ p ∧ x ≠ q},
-          D p k.1 * (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l * D l.1 q =
+          D p k.val * (twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ k l * D l.val q =
         star u ⬝ᵥ ((twoMinor (mat (zeroPair g a b)) p q - z • 1)⁻¹ *ᵥ v) := by
       rw [dotProduct]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [Matrix.mulVec, dotProduct, Finset.mul_sum]
       refine Finset.sum_congr rfl fun l _ ↦ ?_
-      have hst : star (u k) = D p k.1 := hD.apply p k.1
+      have hst : star (u k) = D p k.val := hD.apply p k.val
       rw [Pi.star_apply, hst]; ring
     rw [hquad]
     have h1 := norm_star_dotProduct_inv_mulVec_le
@@ -740,16 +742,18 @@ private lemma decouple_swapQuad_integral {N : ℕ} (ν : Fin N × Fin N → Meas
     rw [hzim] at h1
     refine h1.trans_eq ?_
     let e : {x : Fin N // x ≠ p ∧ x ≠ q} ≃ {x : Fin N // x ≠ a ∧ x ≠ b} :=
-      { toFun := fun x ↦ ⟨x.1, by
-          rcases hpq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩; exacts [x.2, ⟨x.2.2, x.2.1⟩]⟩
-        invFun := fun x ↦ ⟨x.1, by
-          rcases hpq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩; exacts [x.2, ⟨x.2.2, x.2.1⟩]⟩
+      { toFun := fun x ↦ ⟨x.val, by
+          rcases hpq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩; exacts [x.property, ⟨x.property.2,
+              x.property.1⟩]⟩
+        invFun := fun x ↦ ⟨x.val, by
+          rcases hpq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩; exacts [x.property, ⟨x.property.2,
+              x.property.1⟩]⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     have hsum_e (c : Fin N) :
-        ∑ k : {x : Fin N // x ≠ p ∧ x ≠ q}, ‖D k.1 c‖ ^ 2 =
-          ∑ x : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖D x.1 c‖ ^ 2 :=
-      Equiv.sum_comp e (fun x ↦ ‖D x.1 c‖ ^ 2)
+        ∑ k : {x : Fin N // x ≠ p ∧ x ≠ q}, ‖D k.val c‖ ^ 2 =
+          ∑ x : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖D x.val c‖ ^ 2 :=
+      Equiv.sum_comp e (fun x ↦ ‖D x.val c‖ ^ 2)
     rcases hpq with ⟨hp, hq⟩ | ⟨hp, hq⟩
     · dsimp only [u, v, R_a, R_b]
       simp_rw [hp, hq, hsum_e]
@@ -770,8 +774,8 @@ vectors `v_a k = (E.B + E.M₂) k a` and `v_b l = (E.B + E.M₂) l b`. -/
 theorem abs_integral_swapLead_le {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ}
     (E : EdgeEnsembleHyp N c₁ c₂ c₃ ε C_B C_M C_v C_4)
     {a b : Fin N} (hab : a ≠ b) (E₁ E₂ : ℝ) {η : ℝ} (hη : 0 < η) (c₁' c₂' : ℂ) :
-    let R_a : ℝ := Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.1 a‖ ^ 2)
-    let R_b : ℝ := Real.sqrt (∑ l : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) l.1 b‖ ^ 2)
+    let R_a : ℝ := Real.sqrt (∑ k : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) k.val a‖ ^ 2)
+    let R_b : ℝ := Real.sqrt (∑ l : {x : Fin N // x ≠ a ∧ x ≠ b}, ‖(E.B + E.M₂) l.val b‖ ^ 2)
     |∫ g, swapLeadRe (E.mat (zeroPair g a b)) E₁ E₂ η a b c₁' c₂' ∂E.piMeas| ≤
       edgeCutoffDerivMax * (‖c₁'‖ + ‖c₂'‖) * (R_a * R_b / η) ∧
     |∫ g, swapLeadIm (E.mat (zeroPair g a b)) E₁ E₂ η a b c₁' c₂' ∂E.piMeas| ≤

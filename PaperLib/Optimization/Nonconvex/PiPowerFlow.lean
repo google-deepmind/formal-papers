@@ -1,10 +1,10 @@
 module
 
 public import PaperLib.Optimization.Nonconvex.PolarPowerFlow
-public import Mathlib.Analysis.Complex.Norm
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Data.Matrix.Mul
 
+import Mathlib.Analysis.Complex.Norm
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Data.Matrix.Mul
 import Mathlib.Algebra.Order.Star.Real
 
 /-!
@@ -33,11 +33,7 @@ Reusable mathematical infrastructure for single-phase AC power flow on directed 
    `PaperLib.Optimization.PiPowerFlow.nodalPiOutActive` and
    `PaperLib.Optimization.PiPowerFlow.nodalPiOutReactive` (with shunt conductances and
    susceptances), angle-shift invariance, and global active/reactive loss conservation across all
-   buses.
-3. **Measurement residuals and stealthy false-data-injection invariance (§3)**: residual threshold
-   predicates `PaperLib.Optimization.PiPowerFlow.IsResidualWithin` over seminormed and normed
-   additive commutative groups and exact invariance under state-consistent attacks
-   `a = h x' - h x`.
+   buses under standard Lean axioms.
 
 ## Main declarations
 
@@ -78,10 +74,17 @@ Reusable mathematical infrastructure for single-phase AC power flow on directed 
   `PaperLib.Optimization.PiPowerFlow.sum_nodalPiOutActive`,
   `PaperLib.Optimization.PiPowerFlow.sum_nodalPiOutActive_nonneg`,
   `PaperLib.Optimization.PiPowerFlow.sum_nodalPiOutReactive`.
-- `PaperLib.Optimization.PiPowerFlow.IsResidualWithin`,
-  `PaperLib.Optimization.PiPowerFlow.residual_under_attack_sub_eq`,
-  `PaperLib.Optimization.PiPowerFlow.residual_under_attack_eq`,
-  `PaperLib.Optimization.PiPowerFlow.isResidualWithin_attack_iff`.
+
+## References
+
+- Steven H. Low, "Convex Relaxation of Optimal Power Flow - Part I: Formulations and
+  Equivalence", *IEEE Transactions on Control of Network Systems*, 2014,
+  doi:10.1109/tcns.2014.2309732.
+- Carleton Coffrin and Pascal Van Hentenryck, "A Linear-Programming Approximation of AC Power
+  Flows", *INFORMS Journal on Computing*, 2014, doi:10.1287/ijoc.2014.0594.
+* Jiebao Zhang, Haoyu Yan, Zhichao Sheng, Hongwen Yu, Shuang Ye, et al., *Unsupervised Learning
+  for AC Optimal Power Flow with Fast Physics-Aware Layer*, arXiv:2604.23548 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -949,74 +952,13 @@ end NodalPower
 
 end NetworkBalance
 
-/-! ### 3. Measurement Residuals and Stealthy False-Data-Injection Invariance -/
-
-section MeasurementResidual
-
-/-- Measurement residual predicate `‖z - h x‖ ≤ τ` for measurement model `h : X → E`, observation
-vector `z : E`, system state `x : X`, and detection threshold `τ : ℝ`. -/
-@[expose]
-def IsResidualWithin {X E : Type*} [SeminormedAddCommGroup E] (h : X → E) (z : E) (x : X)
-    (τ : ℝ) : Prop :=
-  ‖z - h x‖ ≤ τ
-
-theorem isResidualWithin_def {X E : Type*} [SeminormedAddCommGroup E] (h : X → E) (z : E) (x : X)
-    (τ : ℝ) : IsResidualWithin h z x τ = (‖z - h x‖ ≤ τ) := rfl
-
-@[simp, grind =]
-theorem isResidualWithin_iff {X E : Type*} [SeminormedAddCommGroup E] (h : X → E) (z : E) (x : X)
-    (τ : ℝ) : IsResidualWithin h z x τ ↔ ‖z - h x‖ ≤ τ := .rfl
-
-theorem IsResidualWithin.mono {X E : Type*} [SeminormedAddCommGroup E] {h : X → E} {z : E}
-    {x : X} {τ τ' : ℝ} (hres : IsResidualWithin h z x τ) (hτ : τ ≤ τ') :
-    IsResidualWithin h z x τ' :=
-  hres.trans hτ
-
-theorem isResidualWithin_self {X E : Type*} [SeminormedAddCommGroup E] (h : X → E) (x : X)
-    {τ : ℝ} (hτ : 0 ≤ τ) : IsResidualWithin h (h x) x τ := by
-  simpa [isResidualWithin_iff] using hτ
-
-theorem isResidualWithin_zero_iff {X E : Type*} [NormedAddCommGroup E] (h : X → E) (z : E)
-    (x : X) : IsResidualWithin h z x 0 ↔ z = h x := by
-  rw [isResidualWithin_iff, norm_le_zero_iff, sub_eq_zero]
-
-/-- Characterization of state-consistent measurement attacks in any additive commutative group:
-`z + a - h₁ = z - h₀` holds if and only if `a = h₁ - h₀`. -/
-theorem residual_under_attack_sub_eq {E : Type*} [AddCommGroup E] (z a h₁ h₀ : E) :
-    z + a - h₁ = z - h₀ ↔ a = h₁ - h₀ := by
-  constructor
-  · intro h
-    have h' := congrArg (fun u ↦ u - z + h₁) h
-    simpa [sub_eq_add_neg, add_assoc, add_comm, add_left_comm] using h'
-  · intro ha
-    rw [ha]
-    abel
-
-/-- Under an attack `a = h₁ - h₀`, both the residual vector `z + a - h₁ = z - h₀` and its norm
-`‖z + a - h₁‖ = ‖z - h₀‖` are preserved identically. -/
-theorem residual_under_attack_eq {E : Type*} [SeminormedAddCommGroup E] (z : E) {a h₁ h₀ : E}
-    (ha : a = h₁ - h₀) : z + a - h₁ = z - h₀ ∧ ‖z + a - h₁‖ = ‖z - h₀‖ := by
-  have hvec : z + a - h₁ = z - h₀ := (residual_under_attack_sub_eq z a h₁ h₀).mpr ha
-  exact ⟨hvec, congrArg norm hvec⟩
-
-/-- Stealthy false-data-injection invariance: under `a = h x' - h x`, the corrupted measurement
-`z + a` passes residual detection at state `x'` with threshold `τ` if and only if the uncorrupted
-measurement `z` passes at state `x`. -/
-theorem isResidualWithin_attack_iff {X E : Type*} [SeminormedAddCommGroup E] (h : X → E) (z : E)
-    {a : E} {x x' : X} (ha : a = h x' - h x) (τ : ℝ) :
-    IsResidualWithin h (z + a) x' τ ↔ IsResidualWithin h z x τ := by
-  rw [isResidualWithin_iff, isResidualWithin_iff, (residual_under_attack_eq z ha).2]
-
-end MeasurementResidual
-
-/-! ### 4. Concrete Two-Bus, Three-Bus, and Sharpness Witnesses -/
+/-! ### 3. Concrete Two-Bus, Three-Bus, and Sharpness Witnesses -/
 
 section Witnesses
 
 /-- Concrete two-bus (`Fin 2`) resistive-inductive `\Pi`-circuit witness with `0 < g 0`,
 `bc 0 ≠ 0`, nonzero shunt conductance/susceptance, strictly positive branch and total active
-losses, exact complex-power real/imaginary correspondence, and nontrivial stealthy FDI residual
-invariance. -/
+losses, and exact complex-power real/imaginary correspondence. -/
 private theorem twoBus_piPowerFlow_witness :
     let fromNode : Fin 1 → Fin 2 := ![0]
     let toNode : Fin 1 → Fin 2 := ![1]
@@ -1027,12 +969,6 @@ private theorem twoBus_piPowerFlow_witness :
     let bc : Fin 1 → ℝ := ![1 / 5]
     let v : Fin 2 → ℝ := ![1, 1]
     let θ : Fin 2 → ℝ := ![Real.pi / 2, 0]
-    let v' : Fin 2 → ℝ := ![1, 6 / 5]
-    let θ' : Fin 2 → ℝ := ![Real.pi / 2, 0]
-    let h : (Fin 2 → ℝ) × (Fin 2 → ℝ) → Fin 2 → ℝ :=
-      fun x i ↦ nodalPiOutActive fromNode toNode gsh g b x.1 x.2 i
-    let z : Fin 2 → ℝ := h (v, θ) + ![1 / 10, -(1 / 10)]
-    let a : Fin 2 → ℝ := h (v', θ') - h (v, θ)
     (0 < g 0 ∧ bc 0 ≠ 0) ∧
       (0 < piFromActive (g 0) (b 0) (v 0) (v 1) (θ 0) (θ 1) +
         piToActive (g 0) (b 0) (v 0) (v 1) (θ 0) (θ 1)) ∧
@@ -1043,10 +979,8 @@ private theorem twoBus_piPowerFlow_witness :
           (polarPhasor (v 0) (θ 0)) (polarPhasor (v 1) (θ 1))).im =
         piFromReactive (g 0) (b 0) (bc 0) (v 0) (v 1) (θ 0) (θ 1)) ∧
       (0 < ∑ i : Fin 2, nodalPiOutActive fromNode toNode gsh g b v θ i) ∧
-      (∑ i : Fin 2, nodalPiOutReactive fromNode toNode bsh g b bc v θ i = 15 / 4) ∧
-      (a = ![2 / 5, 1 / 25] ∧ a ≠ 0 ∧ IsResidualWithin h z (v, θ) (1 / 5) ∧
-        IsResidualWithin h (z + a) (v', θ') (1 / 5)) := by
-  intro fromNode toNode gsh bsh g b bc v θ v' θ' h z a
+      (∑ i : Fin 2, nodalPiOutReactive fromNode toNode bsh g b bc v θ i = 15 / 4) := by
+  intro fromNode toNode gsh bsh g b bc v θ
   have hne : polarPhasor (v 0) (θ 0) ≠ polarPhasor (v 1) (θ 1) := by
     intro heq
     have hre := congrArg Complex.re heq
@@ -1069,31 +1003,13 @@ private theorem twoBus_piPowerFlow_witness :
     rw [polarPhasor_sub_normSq]
     simp only [sub_zero, Real.cos_pi_div_two]
     norm_num
-  have hres : IsResidualWithin h z (v, θ) (1 / 5) := by
-    rw [isResidualWithin_iff]
-    simp only [z, add_sub_cancel_left]
-    exact (pi_norm_le_iff_of_nonneg (by norm_num)).mpr fun i ↦ by fin_cases i <;> simp <;> norm_num
-  have hres' : IsResidualWithin h (z + a) (v', θ') (1 / 5) :=
-    (isResidualWithin_attack_iff h z rfl (1 / 5)).mpr hres
-  have ha : a = ![2 / 5, 1 / 25] := by
-    ext i
-    fin_cases i
-    · simp [a, h, fromNode, toNode, gsh, g, b, v, θ, v', θ', piFromActive_def]
-      norm_num
-    · simp [a, h, fromNode, toNode, gsh, g, b, v, θ, v', θ', piToActive_def]
-      norm_num
-  have ha0 : a ≠ 0 := by
-    intro h0
-    have h0' := congrFun (h0 ▸ ha) 0
-    norm_num at h0'
   exact ⟨⟨by simp [g], by simp [bc]⟩, hloss,
     re_piFromComplexPower_polarPhasor (g 0) (b 0) (bc 0) (v 0) (v 1) (θ 0) (θ 1),
     im_piFromComplexPower_polarPhasor (g 0) (b 0) (bc 0) (v 0) (v 1) (θ 0) (θ 1),
-    hsum, hqsum, ha, ha0, hres, hres'⟩
+    hsum, hqsum⟩
 
 /-- Concrete three-bus (`Fin 3`) triangle `\Pi`-circuit witness with distinct bus voltage
-magnitudes and phase angles, strictly positive active losses on every branch and globally, and
-stealthy FDI invariance. -/
+magnitudes and phase angles, and strictly positive active losses on every branch and globally. -/
 private theorem threeBus_piPowerFlow_witness :
     let fromNode : Fin 3 → Fin 3 := ![0, 1, 0]
     let toNode : Fin 3 → Fin 3 := ![1, 2, 2]
@@ -1102,21 +1018,13 @@ private theorem threeBus_piPowerFlow_witness :
     let b : Fin 3 → ℝ := ![-2, -3, -1]
     let v : Fin 3 → ℝ := ![1, 1, 6 / 5]
     let θ : Fin 3 → ℝ := ![Real.pi / 2, 0, 0]
-    let v' : Fin 3 → ℝ := ![1, 11 / 10, 6 / 5]
-    let θ' : Fin 3 → ℝ := ![Real.pi / 2, 0, 0]
-    let h : (Fin 3 → ℝ) × (Fin 3 → ℝ) → Fin 3 → ℝ :=
-      fun x i ↦ nodalPiOutActive fromNode toNode gsh g b x.1 x.2 i
-    let z : Fin 3 → ℝ := h (v, θ) + ![1 / 20, 0, -(1 / 20)]
-    let a : Fin 3 → ℝ := h (v', θ') - h (v, θ)
     (∀ e : Fin 3,
       0 < piFromActive (g e) (b e)
         (v (fromNode e)) (v (toNode e)) (θ (fromNode e)) (θ (toNode e)) +
         piToActive (g e) (b e)
           (v (fromNode e)) (v (toNode e)) (θ (fromNode e)) (θ (toNode e))) ∧
-      (0 < ∑ i : Fin 3, nodalPiOutActive fromNode toNode gsh g b v θ i) ∧
-      (IsResidualWithin h z (v, θ) (1 / 10) ∧
-        IsResidualWithin h (z + a) (v', θ') (1 / 10)) := by
-  intro fromNode toNode gsh g b v θ v' θ' h z a
+      (0 < ∑ i : Fin 3, nodalPiOutActive fromNode toNode gsh g b v θ i) := by
+  intro fromNode toNode gsh g b v θ
   have hbranches : ∀ e : Fin 3,
       0 < piFromActive (g e) (b e)
         (v (fromNode e)) (v (toNode e)) (θ (fromNode e)) (θ (toNode e)) +
@@ -1143,11 +1051,7 @@ private theorem threeBus_piPowerFlow_witness :
         rw [← piFromActive_add_piToActive_eq_normSq]
         exact hbranches e) Finset.univ_nonempty
     linarith
-  have hres : IsResidualWithin h z (v, θ) (1 / 10) := by
-    rw [isResidualWithin_iff]
-    simp only [z, add_sub_cancel_left]
-    exact (pi_norm_le_iff_of_nonneg (by norm_num)).mpr fun i ↦ by fin_cases i <;> simp <;> norm_num
-  exact ⟨hbranches, hsum, hres, (isResidualWithin_attack_iff h z rfl (1 / 10)).mpr hres⟩
+  exact ⟨hbranches, hsum⟩
 
 /-- Sharpness witness for `0 < g` in `piFromActive_add_piToActive_pos`: on a purely lossless
 branch (`g = 0`) with zero shunt conductance (`gsh = 0`), active branch loss and total nodal

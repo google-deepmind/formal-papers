@@ -42,6 +42,8 @@ clique-sums (amalgamations along complete graphs) under standard Lean axioms:
   12.3–12.4.
 * L. Lovász, *Large Networks and Graph Limits*, Colloquium Publications 60, American Mathematical
   Society, 2012.
+* Benjamin Merlin Bumpus, Zoltan A. Kocsis, *Spined categories: generalizing tree-width beyond
+  graphs*, arXiv:2104.01841 (2023) (source licensed under CC BY 4.0).
 
 ## Main declarations
 
@@ -995,7 +997,7 @@ theorem IsTreeDecomposition.cliqueSum {I₁ I₂ : Type*} {T₁ : SimpleGraph I�
       have hxi : x ∈ X₁ i := amalgInl_injective g₁.injective g₂.injective hx₁_eq ▸ hx₁
       have hxi' : x ∈ X₁ i' := amalgInl_injective g₁.injective g₂.injective hx₂_eq ▸ hx₂
       let φ₁ : T₁.induce {a : I₁ | x ∈ X₁ a} →g T.induce F :=
-        { toFun := fun a ↦ ⟨Sum.inl a.1, ⟨x, a.2, rfl⟩⟩
+        { toFun := fun a ↦ ⟨Sum.inl a.val, ⟨x, a.property, rfl⟩⟩
           map_rel' := fun h ↦ Or.inl (sum_adj_inl.mpr h) }
       exact (hTD₁.preconnected_fiber x ⟨i, hxi⟩ ⟨i', hxi'⟩).map φ₁
     have hreachR : ∀ {y : V₂} {j j' : I₂} (hj : Sum.inr j ∈ F) (hj' : Sum.inr j' ∈ F),
@@ -1007,7 +1009,7 @@ theorem IsTreeDecomposition.cliqueSum {I₁ I₂ : Type*} {T₁ : SimpleGraph I�
       have hyj : y ∈ X₂ j := amalgInr_injective g₁.injective g₂.injective hy₁_eq ▸ hy₁
       have hyj' : y ∈ X₂ j' := amalgInr_injective g₁.injective g₂.injective hy₂_eq ▸ hy₂
       let φ₂ : T₂.induce {b : I₂ | y ∈ X₂ b} →g T.induce F :=
-        { toFun := fun b ↦ ⟨Sum.inr b.1, ⟨y, b.2, rfl⟩⟩
+        { toFun := fun b ↦ ⟨Sum.inr b.val, ⟨y, b.property, rfl⟩⟩
           map_rel' := fun h ↦ Or.inl (sum_adj_inr.mpr h) }
       exact (hTD₂.preconnected_fiber y ⟨j, hyj⟩ ⟨j', hyj'⟩).map φ₂
     have hcross : ∀ {i : I₁} {j : I₂} (hi : Sum.inl i ∈ F) (hj : Sum.inr j ∈ F),

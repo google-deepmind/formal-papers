@@ -30,7 +30,7 @@ Extends `TauCeti.W1p` on the whole real line `ℝ` with:
    `0 < ‖W1p.mulL (by simp)‖ ≤ √2` of the multiplication operator norm on `H¹(ℝ)`.
 2. The `W^{1,1}(ℝ)` sum norm `w1SumNorm K = ‖W1p.value K‖ + ‖W1p.gradient K‖`, continuous bounded
    representative `exists_continuous_ae_eq_of_w11`, and the bounded bilinear Young--Sobolev
-   convolution operator `w11ConvH1L : W1p volume ⊤ 1 →L[ℝ] Lp ℝ 2 volume →L[ℝ] W1p volume ⊤ 2`
+   convolution operator `w11ConvH1L: W1p volume ⊤ 1 →L[ℝ] Lp ℝ 2 volume →L[ℝ] W1p volume ⊤ 2`
    with `‖w11ConvH1L K f‖ ≤ w1SumNorm K * ‖f‖` and pointwise convolution representation.
 
 ## Main declarations
@@ -46,16 +46,21 @@ Extends `TauCeti.W1p` on the whole real line `ℝ` with:
 
 also E. H. Lieb and
 M. Loss, *Analysis*, 2nd ed., AMS, 2001, §§4.2 and 8.5:
-* `\label{sec:sob-realline-algebra}`: module overview.
-* `\label{prop:sob-realline-banach-algebra}`: `TauCeti.W1p.realLineEval_mul`,
+* module overview.
+* `TauCeti.W1p.realLineEval_mul`,
   `TauCeti.W1p.norm_mul_le_sqrt_two`, `TauCeti.W1p.mulL_real_ne_zero`,
   `TauCeti.W1p.opNorm_mulL_real_pos`, `TauCeti.W1p.opNorm_mulL_real_le_sqrt_two`.
-* `\label{def:sob-realline-w11-conv}`: `TauCeti.W1p.w1SumNorm`, `TauCeti.W1p.w1SumNorm_def`,
+* `TauCeti.W1p.w1SumNorm`, `TauCeti.W1p.w1SumNorm_def`,
   `TauCeti.W1p.w1SumNorm_nonneg`, `TauCeti.W1p.w1SumNorm_pos_iff`, `TauCeti.W1p.w11ConvH1L`.
-* `\label{thm:sob-realline-young-sobolev}`: `TauCeti.W1p.exists_continuous_ae_eq_of_w11`,
+* `TauCeti.W1p.exists_continuous_ae_eq_of_w11`,
   `TauCeti.W1p.integrable_w11_sub_mul_lp2`, `TauCeti.W1p.h1ValueL_w11ConvH1L_ae`,
   `TauCeti.W1p.h1DerivL_w11ConvH1L_ae`, `TauCeti.W1p.norm_w11ConvH1L_le`,
   `TauCeti.W1p.realLineEval_w11ConvH1L`.
+
+## References
+
+* Yuming Chen, Vitali Vougalter, *Solvability of a class of systems of quadratic integral
+  equations*, arXiv:2403.07119 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -291,10 +296,8 @@ theorem w1SumNorm_pos_iff (K : W1p (volume : Measure ℝ) ⊤ 1) : 0 < w1SumNorm
   constructor
   · intro hpos h0
     subst h0
-    have hv : W1p.value (0 : W1p (volume : Measure ℝ) ⊤ 1) = 0 := by
-      rw [← W1p.valueL_apply, map_zero]
-    have hg : W1p.gradient (0 : W1p (volume : Measure ℝ) ⊤ 1) = 0 := by
-      rw [← W1p.gradientL_apply, map_zero]
+    have hv : W1p.value (0 : W1p (volume : Measure ℝ) ⊤ 1) = 0 := map_zero W1p.value
+    have hg : W1p.gradient (0 : W1p (volume : Measure ℝ) ⊤ 1) = 0 := map_zero W1p.gradient
     simp [w1SumNorm, hv, hg] at hpos
   · intro hne
     refine lt_of_le_of_ne (w1SumNorm_nonneg K) (fun h0 ↦ hne ?_)
@@ -303,10 +306,8 @@ theorem w1SumNorm_pos_iff (K : W1p (volume : Measure ℝ) ⊤ 1) : 0 < w1SumNorm
       linarith [norm_nonneg (W1p.value K), norm_nonneg (W1p.gradient K)])
     have hg0 : W1p.gradient K = 0 := norm_eq_zero.1 (by
       linarith [norm_nonneg (W1p.value K), norm_nonneg (W1p.gradient K)])
-    have hvz : W1p.value (0 : W1p (volume : Measure ℝ) ⊤ 1) = 0 := by
-      rw [← W1p.valueL_apply, map_zero]
-    have hgz : W1p.gradient (0 : W1p (volume : Measure ℝ) ⊤ 1) = 0 := by
-      rw [← W1p.gradientL_apply, map_zero]
+    have hvz : W1p.value (0 : W1p (volume : Measure ℝ) ⊤ 1) = 0 := map_zero W1p.value
+    have hgz : W1p.gradient (0 : W1p (volume : Measure ℝ) ⊤ 1) = 0 := map_zero W1p.gradient
     exact W1p.ext (hv0.trans hvz.symm) (hg0.trans hgz.symm)
 
 private lemma integral_norm_lp_one_eq_norm {F : Type*} [NormedAddCommGroup F]
@@ -437,7 +438,7 @@ private lemma memLp_two_conv_of_lp_one (k : Lp ℝ 1 (volume.restrict (⊤ : Ope
           exact mul_le_mul_left (mul_le_mul_left hL _) _
       _ = ENNReal.ofReal (‖k‖ * ‖f‖) := by
           rw [one_mul, ← ENNReal.ofReal_mul (norm_nonneg _)]
-  exact ⟨lt_of_le_of_lt he ENNReal.ofReal_lt_top, he⟩
+  exact ⟨(memLp_iff_eLpNorm_of_pos (by norm_num)).mpr (lt_of_le_of_lt he ENNReal.ofReal_lt_top), he⟩
 
 private lemma quasiMeasurePreserving_prod_sub :
     QuasiMeasurePreserving (fun p : ℝ × ℝ ↦ p.1 - p.2) (volume.prod volume) volume := by
@@ -465,7 +466,7 @@ private lemma quasiMeasurePreserving_prod_sub :
         measure_toMeasurable, hvol]
     rw [hfun, lintegral_zero]
   rw [hzero] at hle
-  exact le_zero_iff.mp hle
+  exact nonpos_iff_eq_zero.mp hle
 
 private lemma quasiMeasurePreserving_prod_add :
     QuasiMeasurePreserving (fun q : ℝ × ℝ ↦ q.1 + q.2) (volume.prod volume) volume := by
@@ -493,7 +494,7 @@ private lemma quasiMeasurePreserving_prod_add :
         measure_toMeasurable, hvol]
     rw [hfun, lintegral_zero]
   rw [hzero] at hle
-  exact le_zero_iff.mp hle
+  exact nonpos_iff_eq_zero.mp hle
 
 private lemma lintegral_enorm_rpow_two_rpow_half {g : ℝ → ℝ} (hg : MemLp g 2 volume) :
     (∫⁻ x : ℝ, ‖g x‖ₑ ^ (2 : ℝ)) ^ ((1 : ℝ) / 2) = eLpNorm g 2 volume := by
@@ -898,11 +899,11 @@ private lemma w11ConvH1_add_left (K₁ K₂ : W1p (volume : Measure ℝ) ⊤ 1)
         (W1p.gradient (w11ConvH1 K₁ f + w11ConvH1 K₂ f) : ℝ → ℝ) =ᵐ[
           volume.restrict (⊤ : Opens ℝ)]
         (W1p.gradient (w11ConvH1 K₁ f) + W1p.gradient (w11ConvH1 K₂ f) : ℝ → ℝ) := by
-      rw [W1p.gradient_add]
+      rw [map_add]
       exact Lp.coeFn_add (W1p.gradient (w11ConvH1 K₁ f)) (W1p.gradient (w11ConvH1 K₂ f))
     have hk_grad : (W1p.gradient (K₁ + K₂) : ℝ → ℝ) =ᵐ[volume]
         (W1p.gradient K₁ + W1p.gradient K₂ : ℝ → ℝ) := by
-      rw [W1p.gradient_add]
+      rw [map_add]
       exact (Lp.coeFn_add (W1p.gradient K₁) (W1p.gradient K₂)).filter_mono
         (ae_mono restrict_top_volume_eq.ge)
     filter_upwards [(gradient_w11ConvH1_ae (K₁ + K₂) f).filter_mono
@@ -946,13 +947,12 @@ private lemma w11ConvH1_smul_left (c : ℝ) (K : W1p (volume : Measure ℝ) ⊤ 
   · have hgrad_smul :
         (W1p.gradient (c • w11ConvH1 K f) : ℝ → ℝ) =ᵐ[volume.restrict (⊤ : Opens ℝ)]
         (c • W1p.gradient (w11ConvH1 K f) : ℝ → ℝ) := by
-      have h : W1p.gradient (c • w11ConvH1 K f) = c • W1p.gradient (w11ConvH1 K f) := by
-        rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
+      have h : W1p.gradient (c • w11ConvH1 K f) = c • W1p.gradient (w11ConvH1 K f) :=
+        map_smul W1p.gradient c (w11ConvH1 K f)
       rw [h]
       exact Lp.coeFn_smul c (W1p.gradient (w11ConvH1 K f))
     have hk_smul : (W1p.gradient (c • K) : ℝ → ℝ) =ᵐ[volume] (c • W1p.gradient K : ℝ → ℝ) := by
-      have hk : W1p.gradient (c • K) = c • W1p.gradient K := by
-        rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
+      have hk : W1p.gradient (c • K) = c • W1p.gradient K := map_smul W1p.gradient c K
       rw [hk]
       exact (Lp.coeFn_smul c (W1p.gradient K)).filter_mono (ae_mono restrict_top_volume_eq.ge)
     filter_upwards [(gradient_w11ConvH1_ae (c • K) f).filter_mono
@@ -994,7 +994,7 @@ private lemma w11ConvH1_add_right (K : W1p (volume : Measure ℝ) ⊤ 1)
         (W1p.gradient (w11ConvH1 K f₁ + w11ConvH1 K f₂) : ℝ → ℝ) =ᵐ[
           volume.restrict (⊤ : Opens ℝ)]
         (W1p.gradient (w11ConvH1 K f₁) + W1p.gradient (w11ConvH1 K f₂) : ℝ → ℝ) := by
-      rw [W1p.gradient_add]
+      rw [map_add]
       exact Lp.coeFn_add (W1p.gradient (w11ConvH1 K f₁)) (W1p.gradient (w11ConvH1 K f₂))
     filter_upwards [(gradient_w11ConvH1_ae K (f₁ + f₂)).filter_mono
         (ae_mono restrict_top_volume_eq.le),
@@ -1039,8 +1039,8 @@ private lemma w11ConvH1_smul_right (c : ℝ) (K : W1p (volume : Measure ℝ) ⊤
   · have hgrad_smul :
         (W1p.gradient (c • w11ConvH1 K f) : ℝ → ℝ) =ᵐ[volume.restrict (⊤ : Opens ℝ)]
         (c • W1p.gradient (w11ConvH1 K f) : ℝ → ℝ) := by
-      have h : W1p.gradient (c • w11ConvH1 K f) = c • W1p.gradient (w11ConvH1 K f) := by
-        rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
+      have h : W1p.gradient (c • w11ConvH1 K f) = c • W1p.gradient (w11ConvH1 K f) :=
+        map_smul W1p.gradient c (w11ConvH1 K f)
       rw [h]
       exact Lp.coeFn_smul c (W1p.gradient (w11ConvH1 K f))
     filter_upwards [(gradient_w11ConvH1_ae K (c • f)).filter_mono

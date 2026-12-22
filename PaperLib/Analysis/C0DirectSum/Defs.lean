@@ -36,6 +36,12 @@ spaces `NormedSpace.c0SumLp 𝕜 p` (`c0SumL1 𝕜` and `c0SumL2 𝕜`) are deve
   `C0DirectSum.natStabilizeEquiv`, `C0DirectSum.pelczynskiHeadSplitEquiv`,
   `C0DirectSum.nonempty_continuousLinearEquiv_of_c0_pelczynski`:
   identification with `C₀(ι, E)`, reindexing, splitting, currying, and Pełczyński stabilization.
+
+## References
+
+* Sanne ter Horst, Niels Jakob Laustsen, *Equivalence after extension and Schur coupling for
+  Fredholm operators on Banach spaces*, arXiv:2210.16926 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -547,7 +553,7 @@ def finPrefixEquiv (X : ℕ → Type*) [∀ i, NormedAddCommGroup (X i)] [∀ i,
     (N : ℕ) :
     LinearMap.range (projFinset 𝕜 X (Finset.range N)).toLinearMap ≃ₗᵢ[𝕜]
       PiLp ∞ (fun m : Fin N ↦ X m) where
-  toFun y := WithLp.toLp ∞ (fun m : Fin N ↦ y.1 m)
+  toFun y := WithLp.toLp ∞ (fun m : Fin N ↦ y.val m)
   invFun v :=
     let z : C0DirectSum 𝕜 X := mk (fun k ↦ if hk : k < N then WithLp.ofLp v ⟨k, hk⟩ else 0) <|
       tendsto_const_nhds.congr' <|
@@ -566,13 +572,13 @@ def finPrefixEquiv (X : ℕ → Type*) [∀ i, NormedAddCommGroup (X i)] [∀ i,
         rw [projFinset_apply_notMem hkmem]
         simp [z, hk]⟩⟩
   left_inv y := by
-    obtain ⟨x, hx⟩ := y.2
+    obtain ⟨x, hx⟩ := y.property
     ext k
-    change (if hk : k < N then y.1 k else 0) = y.1 k
+    change (if hk : k < N then y.val k else 0) = y.val k
     by_cases hk : k < N
     · simp [hk]
     · have hkmem : k ∉ Finset.range N := by simpa [Finset.mem_range] using hk
-      have hyk : y.1 k = 0 := by
+      have hyk : y.val k = 0 := by
         rw [← hx]
         exact projFinset_apply_notMem hkmem x
       simp [hk, hyk]
@@ -582,20 +588,20 @@ def finPrefixEquiv (X : ℕ → Type*) [∀ i, NormedAddCommGroup (X i)] [∀ i,
   map_add' _ _ := by ext m; rfl
   map_smul' _ _ := by ext m; rfl
   norm_map' y := by
-    obtain ⟨x, hx⟩ := y.2
-    have hy_zero : ∀ k, ¬ k < N → y.1 k = 0 := fun k hk ↦ by
+    obtain ⟨x, hx⟩ := y.property
+    have hy_zero : ∀ k, ¬ k < N → y.val k = 0 := fun k hk ↦ by
       rw [← hx]
       exact projFinset_apply_notMem (by simpa [Finset.mem_range] using hk) x
-    change ‖WithLp.toLp ∞ (fun m : Fin N ↦ y.1 m)‖ = ‖y.1‖
+    change ‖WithLp.toLp ∞ (fun m : Fin N ↦ y.val m)‖ = ‖y.val‖
     refine le_antisymm ?_ ?_
     · rw [PiLp.norm_eq_ciSup]
       rcases isEmpty_or_nonempty (Fin N) with hN | ⟨⟨m₀⟩⟩
       · simp
       · have _ : Nonempty (Fin N) := ⟨m₀⟩
-        exact ciSup_le fun m ↦ norm_apply_le_norm y.1 m
+        exact ciSup_le fun m ↦ norm_apply_le_norm y.val m
     · refine (norm_le_iff (norm_nonneg _)).2 fun k ↦ ?_
       by_cases hk : k < N
-      · exact PiLp.norm_apply_le (WithLp.toLp ∞ (fun m : Fin N ↦ y.1 m)) ⟨k, hk⟩
+      · exact PiLp.norm_apply_le (WithLp.toLp ∞ (fun m : Fin N ↦ y.val m)) ⟨k, hk⟩
       · simp [hy_zero k hk, norm_nonneg]
 
 /-- Coordinate evaluation of `finPrefixEquiv X N y` at `m : Fin N`. -/
@@ -603,7 +609,7 @@ def finPrefixEquiv (X : ℕ → Type*) [∀ i, NormedAddCommGroup (X i)] [∀ i,
 theorem finPrefixEquiv_apply (X : ℕ → Type*) [∀ i, NormedAddCommGroup (X i)]
     [∀ i, NormedSpace 𝕜 (X i)] (N : ℕ)
     (y : LinearMap.range (projFinset 𝕜 X (Finset.range N)).toLinearMap) (m : Fin N) :
-    WithLp.ofLp (finPrefixEquiv (𝕜 := 𝕜) X N y) m = y.1 m :=
+    WithLp.ofLp (finPrefixEquiv (𝕜 := 𝕜) X N y) m = y.val m :=
   (rfl)
 
 end Operators
@@ -960,9 +966,9 @@ theorem mapCLM_apply (ι : Type*) {E F : Type*} [NormedAddCommGroup E] [NormedSp
 def mapCLE (ι : Type*) {E F : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] (e : E ≃L[𝕜] F) :
     C0DirectSum 𝕜 (fun _ : ι ↦ E) ≃L[𝕜] C0DirectSum 𝕜 (fun _ : ι ↦ F) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (mapCLM ι e.toContinuousLinearMap) (mapCLM ι e.symm.toContinuousLinearMap)
-    (fun f ↦ by ext i; simp) (fun g ↦ by ext i; simp)
+    (by ext g i; simp) (by ext f i; simp)
 
 /-- Coordinate evaluation of `mapCLE ι e f` at index `i`. -/
 @[simp, grind =]

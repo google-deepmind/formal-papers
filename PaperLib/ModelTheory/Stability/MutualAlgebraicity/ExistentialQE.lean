@@ -27,6 +27,11 @@ formulas `∃ z_0 … z_{k-1}, θ` where `θ` is quantifier-free and mutually al
 - `PaperLib.FirstOrder.Language.Structure.exists_isBCExistentialQFMA`: Laskowski's existential
   quantifier
   elimination theorem (Theorem 4.2) for formulas on `Fin n`.
+
+## References
+
+* Patrick Lutz, James Walsh, *A theory satisfying a strong version of Tennenbaum's theorem*,
+  arXiv:2309.11598 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -276,7 +281,7 @@ private lemma substConstExQFEdge {n : ℕ} (e : ExQFEdge L M n)
   let toSum : Fin m → Fin S.card ⊕ Fin 1 := fun i ↦
     if hi : i = r₀ then Sum.inr 0
     else Sum.inl (eS ⟨i, Finset.mem_erase.mpr ⟨hi, Finset.mem_univ i⟩⟩)
-  let ofSum : Fin S.card ⊕ Fin 1 → Fin m := Sum.elim (fun j ↦ (eS.symm j).1) (fun _ ↦ r₀)
+  let ofSum : Fin S.card ⊕ Fin 1 → Fin m := Sum.elim (fun j ↦ (eS.symm j).val) (fun _ ↦ r₀)
   let e₁ : Fin m ≃ Fin S.card ⊕ Fin 1 :=
     { toFun := toSum, invFun := ofSum
       left_inv := fun i ↦ by
@@ -285,7 +290,7 @@ private lemma substConstExQFEdge {n : ℕ} (e : ExQFEdge L M n)
         · simp
       right_inv := fun u ↦ by
         rcases u with j | r
-        · have hne : (eS.symm j).1 ≠ r₀ := (Finset.mem_erase.mp (eS.symm j).2).1
+        · have hne : (eS.symm j).val ≠ r₀ := (Finset.mem_erase.mp (eS.symm j).property).1
           dsimp only [toSum, ofSum]; split_ifs with h; exacts [absurd h hne, by simp]
         · rw [Fin.eq_zero r]; dsimp only [toSum, ofSum]; simp }
   let e₁Sum : (Fin m ⊕ Fin k) ≃ (Fin S.card ⊕ Fin k) ⊕ Fin 1 :=
@@ -315,13 +320,13 @@ private lemma substConstExQFEdge {n : ℕ} (e : ExQFEdge L M n)
     θ₁.subst (Sum.elim Term.var fun (_ : Fin 1) ↦ (L.con y₀).term)
   have hθ₂_qf : θ₂.IsQF := isQF_formula_subst hθ₁_qf _
   have hθ₂_MA : IsMutuallyAlgebraic M θ₂ := hθ₁_MA.subst_sum_const (fun _ ↦ y₀)
-  have hne_inr : ∀ j : Fin S.card, ι (eS.symm j).1 ≠ Sum.inr 0 := fun j h ↦
-    (Finset.mem_erase.mp (eS.symm j).2).1 (ι.injective (h.trans hr₀.symm))
+  have hne_inr : ∀ j : Fin S.card, ι (eS.symm j).val ≠ Sum.inr 0 := fun j h ↦
+    (Finset.mem_erase.mp (eS.symm j).property).1 (ι.injective (h.trans hr₀.symm))
   let ι' : Fin S.card ↪ Fin n :=
-    { toFun := fun j ↦ extractInl (ι (eS.symm j).1) (hne_inr j)
+    { toFun := fun j ↦ extractInl (ι (eS.symm j).val) (hne_inr j)
       inj' := fun j₁ j₂ hEq ↦ eS.symm.injective (Subtype.ext (ι.injective
         (extractInl_inj (hne_inr j₁) (hne_inr j₂) hEq))) }
-  have hι'_eq : ∀ j : Fin S.card, (Sum.inl (ι' j) : Fin n ⊕ Fin 1) = ι (eS.symm j).1 := fun j ↦
+  have hι'_eq : ∀ j : Fin S.card, (Sum.inl (ι' j) : Fin n ⊕ Fin 1) = ι (eS.symm j).val := fun j ↦
     extractInl_inl (hne_inr j)
   refine ⟨(θ₂.iExs (Fin k)).relabel ι', fun a ↦ ?_,
     IsBCExistentialQFMA.of_relabel hθ₂_qf hθ₂_MA ι'⟩
@@ -480,11 +485,11 @@ private lemma encard_ge_iff_exists_injective' {α : Type*} (S : Set α) (s : ℕ
         rw [← Nat.cast_le (α := ℕ∞), ← hfin.encard_eq_coe_toFinset_card]; exact hs
       obtain ⟨f⟩ := (Function.Embedding.nonempty_of_card_le (by simpa using hle) :
         Nonempty (Fin s ↪ ↥hfin.toFinset))
-      exact ⟨fun u ↦ (f u).1, fun _ _ h ↦ f.injective (Subtype.ext h),
-        fun u ↦ hfin.mem_toFinset.mp (f u).2⟩
+      exact ⟨fun u ↦ (f u).val, fun _ _ h ↦ f.injective (Subtype.ext h),
+        fun u ↦ hfin.mem_toFinset.mp (f u).property⟩
     · obtain ⟨t, htS, hcard⟩ := hinf.exists_subset_card_eq s
       let e := (Fintype.equivFinOfCardEq (by simp [hcard]) : ↥t ≃ Fin s).symm
-      exact ⟨fun u ↦ (e u).1, fun _ _ h ↦ e.injective (Subtype.ext h), fun u ↦ htS (e u).2⟩
+      exact ⟨fun u ↦ (e u).val, fun _ _ h ↦ e.injective (Subtype.ext h), fun u ↦ htS (e u).property⟩
   · rintro ⟨ys, hinj, hmem⟩
     have hcard : (s : ℕ∞) = (Set.range ys).encard := by
       rw [← Set.image_univ, hinj.encard_image]; simp
@@ -868,7 +873,7 @@ private lemma exists_hasAtLeast_isBCExQFMA {n s : ℕ} (hs : 1 ≤ s)
       hΦmatMA
   let Φex : L[[M]].Formula (Fin U.card) := ΦmatFin.iExs (Fin (s + nAux))
   let ι_U : Fin U.card ↪ Fin n :=
-    ⟨fun j ↦ (eU.symm j).1, fun _ _ h ↦ eU.symm.injective (Subtype.ext h)⟩
+    ⟨fun j ↦ (eU.symm j).val, fun _ _ h ↦ eU.symm.injective (Subtype.ext h)⟩
   refine ⟨Φex.relabel ι_U, fun a ↦ ?_, IsBCExistentialQFMA.of_relabel hΦmatFinQF hΦmatFinMA ι_U⟩
   rw [Formula.realize_relabel]
   change (ΦmatFin.iExs (Fin (s + nAux))).Realize (a ∘ ⇑ι_U) ↔ _
@@ -927,7 +932,7 @@ private lemma exists_hasAtLeast_isBCExQFMA {n s : ℕ} (hs : 1 ≤ s)
         | inl x =>
           obtain ⟨hxU, heq⟩ := hembed_inl u _ (List.get_mem _ _) i x h; rw [heq]
           have hι_U : ι_U (eU ⟨x, hxU⟩) = x := by
-            change (eU.symm (eU ⟨x, hxU⟩)).1 = x; rw [eU.symm_apply_apply]
+            change (eU.symm (eU ⟨x, hxU⟩)).val = x; rw [eU.symm_apply_apply]
           dsimp only [Sum.elim_inl, Function.comp_apply]; rw [hι_U]
         | inr r => rw [hembed_inr u _ (List.get_mem _ _) i r h]; rfl
       · dsimp only [Function.comp_apply]; rw [edgeHyper_inr, hsplit_aux]; rfl
@@ -1055,7 +1060,8 @@ theorem exists_isBCExistentialQFMA_of_elim_literal_conj {n : ℕ}
       (∀ u ∈ negUnaries, ¬ (u.2.iExs (Fin u.1)).Realize (fun _ ↦ y))
     rcases Set.finite_or_infinite {y : M | P y} with hfin | hinf
     · choose subF hsubEq hsubBC using fun (y₀ : M) (e : {e // e ∈ negEdges}) ↦
-        substConstExQFEdge e.1 (hNegEOK e.1 e.2).2.1 (hNegEOK e.1 e.2).1 (hNegEOK e.1 e.2).2.2.2 y₀
+        substConstExQFEdge e.val (hNegEOK e.val e.property).2.1 (hNegEOK e.val e.property).1
+            (hNegEOK e.val e.property).2.2.2 y₀
       let branch (y₀ : M) : L[[M]].Formula (Fin n) :=
         BoundedFormula.listInf (negEdges.attach.map fun e ↦ ∼(subF y₀ e))
       have hbranchBC : ∀ y₀, IsBCExistentialQFMA M (branch y₀) := fun y₀ ↦
@@ -1364,10 +1370,10 @@ theorem exists_isBCExistentialQFMA_of_boundedFormula
       exists_isBCExistentialQFMA_of_elim_literal_conj
         (cl.map (Formula.relabel ⇑e_swap)) (hlits' cl hcl)
     let bigDisj : L[[M]].Formula (Fin (n + k')) :=
-      BoundedFormula.listSup (clauses.attach.map fun cl ↦ chiCl cl.1 cl.2)
+      BoundedFormula.listSup (clauses.attach.map fun cl ↦ chiCl cl.val cl.property)
     have hbigBC : IsBCExistentialQFMA M bigDisj :=
       IsBCExistentialQFMA.listSup fun _ hφ ↦ by
-        rw [List.mem_map] at hφ; obtain ⟨cl, _, rfl⟩ := hφ; exact hclBC cl.1 cl.2
+        rw [List.mem_map] at hφ; obtain ⟨cl, _, rfl⟩ := hφ; exact hclBC cl.val cl.property
     refine ⟨∼bigDisj, fun a xs ↦ ?_, hbigBC.not⟩
     rw [BoundedFormula.realize_all, Formula.Realize, BoundedFormula.realize_not, ← Formula.Realize]
     have hnot : (∀ y : M, θ.Realize a (Fin.snoc xs y)) ↔

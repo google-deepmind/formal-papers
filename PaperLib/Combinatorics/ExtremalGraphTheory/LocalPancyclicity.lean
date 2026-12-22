@@ -52,6 +52,11 @@ including the diamond graph $K_4 - e$ (`PaperLib.SimpleGraph.diamondGraphZeroOne
   `PaperLib.SimpleGraph.not_isPancyclicEdge_diamondGraphZeroOne_two_three`,
   `PaperLib.SimpleGraph.not_isEdgePancyclic_diamondGraphZeroOne`: positive, negative, order-guard,
   and $K_4 - e$ separating witnesses.
+
+## References
+
+* Leyou Xu, Bo Zhou, *On $k$-connected vertex-pancyclic graphs without pancyclic edges*,
+  arXiv:2605.21165 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,7 +157,7 @@ theorem isPancyclicVertex_iff_exists_cycleGraph_hom {V : Type*} [Fintype V]
     have : NeZero c.length := ⟨by omega⟩
     let fFun : Fin c.length → V := fun i ↦ c.getVert i.val
     have hf_inj : Function.Injective fFun := fun i j hij ↦ Fin.ext <|
-      hc.getVert_injOn' (Nat.le_sub_one_of_lt i.isLt) (Nat.le_sub_one_of_lt j.isLt) hij
+      hc.getVert_injOn' i.isLt j.isLt hij
     have hf_step : ∀ i : Fin c.length, G.Adj (fFun i) (fFun (i + 1)) := fun i ↦ by
       dsimp only [fFun]
       have hone : (1 : Fin c.length).val = 1 := by
@@ -541,8 +546,8 @@ theorem not_isPancyclicEdge_diamondGraphZeroOne_two_three :
   have hlen' : c'.length = 4 := (c.length_rotate 2 h2_supp).trans hlen
   have hs23' : s(2, 3) ∈ c'.edges := (c.rotate_edges 2 h2_supp).mem_iff.mpr hs23
   have hinj : ∀ i j : ℕ, i ≤ 3 → j ≤ 3 → c'.getVert i = c'.getVert j → i = j :=
-    fun i j hi hj ↦ hc'.getVert_injOn' (by rw [Set.mem_ofPred_eq, hlen']; omega)
-      (by rw [Set.mem_ofPred_eq, hlen']; omega)
+    fun i j hi hj ↦ hc'.getVert_injOn' (by rw [Set.mem_Iio, hlen']; omega)
+      (by rw [Set.mem_Iio, hlen']; omega)
   have hv0 : c'.getVert 0 = 2 := c'.getVert_zero
   have hv12 : c'.getVert 1 ≠ c'.getVert 2 := fun heq ↦ by
     have := hinj 1 2 (by omega) (by omega) heq; omega

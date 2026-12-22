@@ -72,7 +72,7 @@ lemma gramForm_add_right (G : ℕ → ℕ → ℂ) (f g₁ g₂ : ℕ →₀ ℂ
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [Finsupp.coe_add, Pi.add_apply]
+  simp only [FunLike.coe_add, Pi.add_apply]
   ring
 
 lemma gramForm_smul_right (G : ℕ → ℕ → ℂ) (c : ℂ) (f g : ℕ →₀ ℂ) :
@@ -88,7 +88,7 @@ lemma gramForm_smul_right (G : ℕ → ℕ → ℂ) (c : ℂ) (f g : ℕ →₀ 
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   ring
 
 lemma gramForm_conj (G : ℕ → ℕ → ℂ) (hconj : ∀ m n, G m n = star (G n m))
@@ -230,10 +230,10 @@ lemma gramForm_cauchy_schwarz (G : ℕ → ℕ → ℂ) (hconj : ∀ m n, G m n 
 -/
 noncomputable def gramBasis (G : ℕ → ℕ → ℂ) (n : ℕ) : ℕ →₀ ℂ := let rem := Finsupp.single n 1 -
     ∑ k ∈ (Finset.range n).attach,
-      (gramForm G (gramBasis G k.1) (Finsupp.single n 1)) • gramBasis G k.1
+      (gramForm G (gramBasis G k.val) (Finsupp.single n 1)) • gramBasis G k.val
   let nrm := Real.sqrt (max 0 (gramForm G rem rem).re)
   if nrm = 0 then 0 else ((nrm⁻¹ : ℝ) : ℂ) • rem
-decreasing_by exact Finset.mem_range.mp k.2
+decreasing_by exact Finset.mem_range.mp k.property
 
 /-- Residual vector at step `n` before normalization in `gramBasis`. -/
 noncomputable def gramRem (G : ℕ → ℕ → ℂ) (n : ℕ) : ℕ →₀ ℂ := Finsupp.single n 1 -
@@ -252,7 +252,7 @@ lemma gramBasis_eq (G : ℕ → ℕ → ℂ) (n : ℕ) :
       if gramNorm G n = 0 then 0 else (( (gramNorm G n)⁻¹ : ℝ) : ℂ) • gramRem G n := by
   conv_lhs => unfold gramBasis
   have hsum : (∑ k ∈ (Finset.range n).attach,
-      (gramForm G (gramBasis G k.1) (Finsupp.single n 1)) • gramBasis G k.1) =
+      (gramForm G (gramBasis G k.val) (Finsupp.single n 1)) • gramBasis G k.val) =
       ∑ k ∈ Finset.range n, (gramForm G (gramBasis G k) (Finsupp.single n 1)) • gramBasis G k :=
     Finset.sum_attach (Finset.range n)
       (fun k ↦ (gramForm G (gramBasis G k) (Finsupp.single n 1)) • gramBasis G k)
@@ -595,7 +595,7 @@ lemma countable_subalgebra_and_vectors {H : Type*} [NormedAddCommGroup H]
   have : SecondCountableTopology Y := inferInstance
   have : SeparableSpace Y := inferInstance
   let dY : ℕ → Y := TopologicalSpace.denseSeq Y
-  have hd_ex : ∀ n : ℕ, ∃ T ∈ B₁, Φ T = (dY n).1 := fun n ↦ (dY n).2
+  have hd_ex : ∀ n : ℕ, ∃ T ∈ B₁, Φ T = (dY n).val := fun n ↦ (dY n).property
   choose d hdB hdΦ using hd_ex
   let Astep : ℕ → Set (H →L[ℂ] H) := Nat.rec (insert (1 : H →L[ℂ] H) (Set.range d)) fun _ s ↦
       s ∪ (star '' s) ∪
@@ -633,8 +633,8 @@ lemma countable_subalgebra_and_vectors {H : Type*} [NormedAddCommGroup H]
   have : Countable A₀ := hA₀_cnt.to_subtype
   have : Nonempty A₀ := hA₀_ne.to_subtype
   obtain ⟨a₀_sub, ha₀_surj⟩ := exists_surjective_nat A₀
-  let a₀ : ℕ → H →L[ℂ] H := fun m ↦ (a₀_sub m).1
-  have ha₀_mem_A₀ : ∀ m, a₀ m ∈ A₀ := fun m ↦ (a₀_sub m).2
+  let a₀ : ℕ → H →L[ℂ] H := fun m ↦ (a₀_sub m).val
+  have ha₀_mem_A₀ : ∀ m, a₀ m ∈ A₀ := fun m ↦ (a₀_sub m).property
   have hA₀_of_mem : ∀ T ∈ A₀, ∃ m, a₀ m = T := fun T hT ↦ by
     obtain ⟨m, hm⟩ := ha₀_surj ⟨T, hT⟩
     exact ⟨m, congrArg Subtype.val hm⟩
@@ -659,8 +659,8 @@ lemma countable_subalgebra_and_vectors {H : Type*} [NormedAddCommGroup H]
   have : Countable V₀ := hV₀_cnt.to_subtype
   have : Nonempty V₀ := hV₀_ne.to_subtype
   obtain ⟨v₀_sub, hv₀_surj⟩ := exists_surjective_nat V₀
-  let v₀ : ℕ → H := fun n ↦ (v₀_sub n).1
-  have hv₀_mem_V₀ : ∀ n, v₀ n ∈ V₀ := fun n ↦ (v₀_sub n).2
+  let v₀ : ℕ → H := fun n ↦ (v₀_sub n).val
+  have hv₀_mem_V₀ : ∀ n, v₀ n ∈ V₀ := fun n ↦ (v₀_sub n).property
   have hV₀_of_mem : ∀ w ∈ V₀, ∃ n, v₀ n = w := fun w hw ↦ by
     obtain ⟨n, hn⟩ := hv₀_surj ⟨w, hw⟩
     exact ⟨n, congrArg Subtype.val hn⟩
@@ -722,8 +722,8 @@ lemma countable_subalgebra_and_vectors {H : Type*} [NormedAddCommGroup H]
       hyk_tend.congr' (Eventually.of_forall fun k ↦ (hnk_eq k).symm)
     have hnk_coord : ∀ m : ℕ, Tendsto (fun k ↦ d (nk k) (TopologicalSpace.denseSeq H m)) atTop
         (𝓝 (T (TopologicalSpace.denseSeq H m))) := fun m ↦ by
-      have hcont : Continuous (fun y : Y ↦ y.1 m) :=
-        (continuous_apply m).comp continuous_subtype_val
+      have hcont : Continuous (fun y : Y ↦ y.val m) :=
+        (continuous_apply m).comp continuous_subtypeVal
       have hcomp := (hcont.tendsto yT).comp hnk_tend
       refine hcomp.congr' (Eventually.of_forall fun k ↦ ?_)
       exact (congrFun (hdΦ (nk k)) m).symm

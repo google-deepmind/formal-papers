@@ -9,14 +9,15 @@ public import PaperLib.Topology.Algebra.Group.PontryaginDuality
 
 import PaperLib.Analysis.HarmonicAnalysis.SchwartzBruhat.SecD_1_1.DualMap
 import Mathlib.Analysis.Fourier.FourierTransform
-import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.Analysis.Fourier.LpSpace
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Topology.UrysohnsLemma
-import TauCeti.MeasureTheory.Function.AEEqOfIntegralContinuous
+import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Uniqueness, $L^1 \cap L^2$ Extension, Functoriality, and Biduality for Plancherel Duality
@@ -49,15 +50,20 @@ measure API without second-countability or $\sigma$-finiteness assumptions:
   `PontryaginDual.integral_inner_l1FourierTransform_of_integrable`,
   `PontryaginDual.memLp_of_integrable_of_memLp_l1FourierTransform`,
   `PontryaginDual.lintegral_enorm_sq_l1FourierTransform_eq`.
-* `PontryaginDual.isHaarMeasure_nnreal_smul`, `PontryaginDual.dualMeasure_smul`,
+* `PontryaginDual.dualMeasure_smul`,
   `PontryaginDual.dualMeasure_map_continuousMulEquiv`, `PontryaginDual.mulEquivHaarChar_congr`.
 * `PontryaginDual.dualMeasure_dualMeasure`.
-* `PontryaginDual.toMultiplicativeHomeomorph`, `PontryaginDual.isHaarMeasure_map_ofAdd`,
+* `PontryaginDual.isHaarMeasure_map_ofAdd`,
   `PontryaginDual.dualMeasure_multiplicative_pi_real`.
 
 ## Formalization notes
 
 None.
+
+## References
+
+* Fatemeh Esmaeelzadeh, *The square integrable representations on generalized Weyl-Heisenberg
+  groups*, arXiv:2102.08719 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -94,23 +100,6 @@ private theorem norm_sq_toLp_eq_integral {α : Type*} [MeasurableSpace α] {ρ :
   rw [Complex.ofRealCLM.integral_comp_comm
     ((memLp_two_iff_integrable_sq_norm hu.aestronglyMeasurable).mp hu)]
   simp
-
-private theorem integral_star_mul_self_eq {α : Type*} [MeasurableSpace α]
-    (ν : Measure α) (φ : α → ℂ) :
-    ∫ x, star (φ x) * φ x ∂ν = ((∫ x, ‖φ x‖ ^ 2 ∂ν : ℝ) : ℂ) := by
-  have h1 : (∫ x, star (φ x) * φ x ∂ν) = ∫ x, ((‖φ x‖ ^ 2 : ℝ) : ℂ) ∂ν :=
-    integral_congr_ae (Eventually.of_forall fun x ↦ by
-      dsimp only
-      rw [mul_comm]
-      change φ x * (starRingEnd ℂ) (φ x) = _
-      rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.ofReal_pow])
-  exact h1.trans integral_complex_ofReal
-
-private theorem isInvInvariant_of_regular_comm {H : Type*} [CommGroup H] [TopologicalSpace H]
-    [IsTopologicalGroup H] [LocallyCompactSpace H]
-    [MeasurableSpace H] [BorelSpace H] (μ : Measure H) [μ.IsHaarMeasure] [μ.Regular] :
-    μ.IsInvInvariant :=
-  Measure.IsHaarMeasure.isInvInvariant_of_regular μ
 
 /-- `PontryaginDual.dualMeasure μ` coincides with `PontryaginDual.plancherelMeasure μ`. -/
 theorem dualMeasure_eq_plancherelMeasure (μ : Measure G) [μ.IsHaarMeasure] [μ.Regular] :
@@ -623,14 +612,14 @@ theorem lintegral_enorm_sq_l1FourierTransform_eq (μ : Measure G) [μ.IsHaarMeas
   · have htop1 : ∫⁻ γ, ‖l1FourierTransform μ f γ‖ₑ ^ (2 : ℝ) ∂(dualMeasure μ) = ⊤ := by
       by_contra hne
       have hhat : MemLp (l1FourierTransform μ f) 2 (dualMeasure μ) := by
-        rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
+        rw [memLp_iff_lintegral_rpow_eNorm_lt_top
           (by norm_num) ENNReal.ofNat_ne_top hf_hat_asm, ENNReal.toReal_ofNat]
         exact lt_top_iff_ne_top.mpr hne
       exact hf₂ (memLp_of_integrable_of_memLp_l1FourierTransform μ hf₁ hhat)
     have htop2 : ∫⁻ x, ‖f x‖ₑ ^ (2 : ℝ) ∂μ = ⊤ := by
       by_contra hne
       have hmem : MemLp f 2 μ := by
-        rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
+        rw [memLp_iff_lintegral_rpow_eNorm_lt_top
           (by norm_num) ENNReal.ofNat_ne_top hf₁.aestronglyMeasurable, ENNReal.toReal_ofNat]
         exact lt_top_iff_ne_top.mpr hne
       exact hf₂ hmem
@@ -642,29 +631,18 @@ end UniquenessAndL1Extension
 
 section ScalingFunctorialAndModulus
 
-/-- Rescaling a left Haar measure by a nonzero `c : ℝ≥0` yields a left Haar measure. -/
-theorem isHaarMeasure_nnreal_smul {H : Type*} [Group H] [TopologicalSpace H]
-    [IsTopologicalGroup H] [MeasurableSpace H] [BorelSpace H] (μ : Measure H) [μ.IsHaarMeasure]
-    (c : ℝ≥0) (hc : c ≠ 0) : (c • μ).IsHaarMeasure where
-  lt_top_of_isCompact _ hK := ENNReal.mul_lt_top ENNReal.coe_lt_top hK.measure_lt_top
-  open_pos _ hU hne := mul_ne_zero (ENNReal.coe_ne_zero.mpr hc) (hU.measure_ne_zero μ hne)
-  map_mul_left_eq_self x := Measure.ext fun s hs ↦ by
-    have hm : Measurable (x * ·) := (continuous_const.mul continuous_id).measurable
-    rw [Measure.map_apply hm hs, _root_.smul_apply, _root_.smul_apply,
-      ← Measure.map_apply hm hs, map_mul_left_eq_self]
-
 /-- **Rescaling formula for `dualMeasure`**: for any nonzero `c : ℝ≥0`,
 `dualMeasure (c • μ) = c⁻¹ • dualMeasure μ`. -/
 theorem dualMeasure_smul {G : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
     [LocallyCompactSpace G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
     [MeasurableSpace (PontryaginDual G)] [BorelSpace (PontryaginDual G)]
     (μ : Measure G) [μ.IsHaarMeasure] [μ.Regular] {c : ℝ≥0} (hc : c ≠ 0) :
-    have _ : (c • μ).IsHaarMeasure := isHaarMeasure_nnreal_smul μ c hc
+    have _ : (c • μ).IsHaarMeasure := Measure.IsHaarMeasure.nnreal_smul μ hc
     have _ : (c • μ).Regular := Measure.Regular.smul ENNReal.coe_ne_top
     dualMeasure (c • μ) = c⁻¹ • dualMeasure μ := by
   intro _ _
   have _ : (c⁻¹ • dualMeasure μ).IsHaarMeasure :=
-    isHaarMeasure_nnreal_smul (dualMeasure μ) c⁻¹ (inv_ne_zero hc)
+    Measure.IsHaarMeasure.nnreal_smul (dualMeasure μ) (inv_ne_zero hc)
   have _ : (c⁻¹ • dualMeasure μ).Regular := Measure.Regular.smul ENNReal.coe_ne_top
   refine (dualMeasure_unique (c • μ) (c⁻¹ • dualMeasure μ) fun f ↦ ?_).symm
   have hl1 : ∀ γ : PontryaginDual G,
@@ -713,7 +691,7 @@ theorem dualMeasure_map_continuousMulEquiv {G₁ G₂ : Type*}
         l1FourierTransform μ g ((PontryaginDual.congr e).symm γ₂) := fun γ₂ ↦ by
     rw [l1FourierTransform_def, l1FourierTransform_def]
     have hmp := integral_map (μ := μ) (map_continuous e).measurable.aemeasurable
-      (f.continuous.mul (continuous_star.comp (continuous_subtype_val.comp
+      (f.continuous.mul (continuous_star.comp (continuous_subtypeVal.comp
         (map_continuous γ₂)))).aestronglyMeasurable
     refine hmp.trans (integral_congr_ae (.of_forall fun x₁ ↦ ?_))
     dsimp only [g, Function.comp_apply]
@@ -822,7 +800,7 @@ theorem dualMeasure_dualMeasure {G : Type*} [CommGroup G] [TopologicalSpace G]
   let ν : Measure (PontryaginDual G) := dualMeasure μ
   have _ : (μ.map (evalEquiv G)).IsHaarMeasure := (evalEquiv G).isHaarMeasure_map μ
   have _ : (μ.map (evalEquiv G)).Regular := Measure.Regular.map (evalEquiv G).toHomeomorph
-  have _ : μ.IsInvInvariant := isInvInvariant_of_regular_comm μ
+  have _ : μ.IsInvInvariant := Measure.IsHaarMeasure.isInvInvariant_of_regular μ
   refine (dualMeasure_unique ν (μ.map (evalEquiv G)) fun F ↦ ?_).symm
   let F₂ : MemLp (F : PontryaginDual G → ℂ) 2 ν :=
     F.continuous.memLp_of_hasCompactSupport F.hasCompactSupport
@@ -954,26 +932,6 @@ section Euclidean
 
 open scoped FourierTransform RealInnerProductSpace
 
-private noncomputable def lpEquivOfMeasurableEquiv {α β : Type*} [MeasurableSpace α]
-    [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
-    (e : α ≃ᵐ β) (he : MeasurePreserving e μ ν) :
-    Lp (α := α) ℂ 2 μ ≃ₗᵢ[ℂ] Lp (α := β) ℂ 2 ν :=
-  let fwd := Lp.compMeasurePreservingₗᵢ ℂ (⇑e.symm) (he.symm e)
-  { toLinearMap := fwd.toLinearMap
-    invFun := Lp.compMeasurePreservingₗᵢ ℂ (⇑e) he
-    norm_map' := fwd.norm_map
-    left_inv := fun F ↦ Lp.ext <| by
-      filter_upwards [Lp.coeFn_compMeasurePreserving (fwd F) he,
-        he.quasiMeasurePreserving.ae_eq_comp (Lp.coeFn_compMeasurePreserving F (he.symm e))]
-        with x h1 h2
-      simpa using h1.trans h2
-    right_inv := fun G ↦ Lp.ext <| by
-      filter_upwards [Lp.coeFn_compMeasurePreserving (Lp.compMeasurePreservingₗᵢ ℂ (⇑e) he G)
-          (he.symm e),
-        (he.symm e).quasiMeasurePreserving.ae_eq_comp (Lp.coeFn_compMeasurePreserving G he)]
-        with y h1 h2
-      simpa [fwd] using h1.trans h2 }
-
 private noncomputable def transportLpEquiv {α₀ α₁ β₀ β₁ : Type*}
     [MeasurableSpace α₀] [MeasurableSpace α₁] [MeasurableSpace β₀] [MeasurableSpace β₁]
     {μ₀ : Measure α₀} {μ₁ : Measure α₁} {ν₀ : Measure β₀} {ν₁ : Measure β₁}
@@ -981,7 +939,9 @@ private noncomputable def transportLpEquiv {α₀ α₁ β₀ β₁ : Type*}
     (eβ : β₀ ≃ᵐ β₁) (heβ : MeasurePreserving eβ ν₀ ν₁)
     (ℱ₀ : Lp (α := α₀) ℂ 2 μ₀ ≃ₗᵢ[ℂ] Lp (α := β₀) ℂ 2 ν₀) :
     Lp (α := α₁) ℂ 2 μ₁ ≃ₗᵢ[ℂ] Lp (α := β₁) ℂ 2 ν₁ :=
-  ((lpEquivOfMeasurableEquiv eα heα).symm.trans ℱ₀).trans (lpEquivOfMeasurableEquiv eβ heβ)
+  ((Lp.compMeasurePreservingₗᵢEquiv ℂ heα (heα.symm eα) (.of_forall eα.apply_symm_apply)).trans
+    ℱ₀).trans
+    (Lp.compMeasurePreservingₗᵢEquiv ℂ (heβ.symm eβ) heβ (.of_forall eβ.symm_apply_apply))
 
 private theorem transportLpEquiv_toLp_ae {α₀ α₁ β₀ β₁ : Type*}
     [MeasurableSpace α₀] [MeasurableSpace α₁] [MeasurableSpace β₀] [MeasurableSpace β₁]
@@ -993,116 +953,44 @@ private theorem transportLpEquiv_toLp_ae {α₀ α₁ β₀ β₁ : Type*}
     (hℱ₀ : (⇑(ℱ₀ ((hf₁₂.comp_measurePreserving heα).toLp (f₁ ∘ eα))) : β₀ → ℂ) =ᵐ[ν₀] g₀) :
     (⇑(transportLpEquiv eα heα eβ heβ ℱ₀ (hf₁₂.toLp f₁)) : β₁ → ℂ) =ᵐ[ν₁]
       fun y ↦ g₀ (eβ.symm y) := by
-  have hu₁ : (lpEquivOfMeasurableEquiv eα heα).symm (hf₁₂.toLp f₁) =
+  have hu₁ : Lp.compMeasurePreservingₗᵢEquiv ℂ heα (heα.symm eα)
+      (.of_forall eα.apply_symm_apply) (hf₁₂.toLp f₁) =
       (hf₁₂.comp_measurePreserving heα).toLp (f₁ ∘ eα) := Lp.ext <| by
-    filter_upwards [Lp.coeFn_compMeasurePreserving (hf₁₂.toLp f₁) heα,
+    filter_upwards [Lp.coeFn_compMeasurePreservingₗᵢEquiv ℂ heα (heα.symm eα)
+        (.of_forall eα.apply_symm_apply) (hf₁₂.toLp f₁),
       heα.quasiMeasurePreserving.ae_eq_comp hf₁₂.coeFn_toLp,
       (hf₁₂.comp_measurePreserving heα).coeFn_toLp] with x h1 h2 h3
     exact (h1.trans h2).trans h3.symm
   dsimp only [transportLpEquiv]
   rw [LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.trans_apply, hu₁]
-  filter_upwards [Lp.coeFn_compMeasurePreserving (ℱ₀ ((hf₁₂.comp_measurePreserving heα).toLp
-      (f₁ ∘ eα))) (heβ.symm eβ),
+  filter_upwards [Lp.coeFn_compMeasurePreservingₗᵢEquiv ℂ (heβ.symm eβ) heβ
+      (.of_forall eβ.symm_apply_apply)
+      (ℱ₀ ((hf₁₂.comp_measurePreserving heα).toLp (f₁ ∘ eα))),
     (heβ.symm eβ).quasiMeasurePreserving.ae_eq_comp hℱ₀] with y h1 h2
   exact h1.trans h2
 
-private theorem lp_fourierTransform_ae_eq_fourier {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {g : E → ℂ} (hg₁ : Integrable g volume) (hg₂ : MemLp g 2 volume) :
-    (⇑(MeasureTheory.Lp.fourierTransformₗᵢ E ℂ (hg₂.toLp g)) : E → ℂ) =ᵐ[volume] 𝓕 g := by
-  let F := hg₂.toLp g
-  let Fhat := MeasureTheory.Lp.fourierTransformₗᵢ E ℂ F
-  have hfc : Continuous (𝓕 g) :=
-    VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar (innerSL ℝ).continuous₂ hg₁
-  suffices hzero : (Fhat : E → ℂ) - 𝓕 g =ᵐ[volume] 0 by
-    filter_upwards [hzero] with x hx
-    exact sub_eq_zero.mp hx
-  refine ae_eq_zero_of_integral_contDiff_smul_eq_zero
-    (((Lp.memLp Fhat).locallyIntegrable (by norm_num)).sub hfc.locallyIntegrable)
-    fun ψ hψ_diff hψ_supp ↦ ?_
-  let φ : SchwartzMap E ℂ :=
-    (hψ_supp.comp_left rfl : HasCompactSupport (Complex.ofRealCLM ∘ ψ)).toSchwartzMap
-      ((Complex.ofRealCLM.contDiff).comp hψ_diff)
-  have heval := congrArg (fun T : TemperedDistribution E ℂ ↦ T φ)
-    (MeasureTheory.Lp.fourier_toTemperedDistribution_eq F)
-  rw [TemperedDistribution.fourier_apply, Lp.toTemperedDistribution_apply,
-    Lp.toTemperedDistribution_apply] at heval
-  let B : E →ₗ[ℝ] E →ₗ[ℝ] ℝ := LinearMap.mk₂ ℝ (fun u v : E ↦ ⟪u, v⟫_ℝ)
-    inner_add_left (fun c u v ↦ real_inner_smul_left u v c)
-    inner_add_right (fun c u v ↦ real_inner_smul_right u v c)
-  have hF_ae : (∫ v : E, (𝓕 φ) v • (F : E → ℂ) v) = ∫ v : E, (𝓕 φ) v * g v :=
-    integral_congr_ae (hg₂.coeFn_toLp.mono fun v hv ↦ by
-      dsimp only [F]; rw [hv, smul_eq_mul])
-  have hlhs : ∫ v : E, (𝓕 φ) v • (F : E → ℂ) v = ∫ w : E, φ w * 𝓕 g w := by
-    rw [hF_ae]
-    simp_rw [show ∀ w : E, 𝓕 g w = VectorFourier.fourierIntegral Real.fourierChar volume B.flip g w
-        from fun w ↦ by
-          rw [Real.fourier_eq]
-          exact integral_congr_ae (Eventually.of_forall fun v ↦ by simp [B, real_inner_comm]),
-      show ∀ u : E, 𝓕 φ u = VectorFourier.fourierIntegral Real.fourierChar volume B φ u from
-        fun _ ↦ rfl]
-    exact VectorFourier.integral_bilin_fourierIntegral_eq_flip
-      (ContinuousLinearMap.lsmul ℂ ℂ) Real.continuous_fourierChar (innerSL ℝ).continuous₂
-      (φ.integrable (μ := volume)) hg₁
-  have hint2 : Integrable (fun a : E ↦ φ a * 𝓕 g a) volume :=
-    ((φ.integrable (μ := volume)).norm.mul_const (∫ v, ‖g v‖)).mono'
-      (φ.continuous.aestronglyMeasurable.mul hfc.aestronglyMeasurable)
-      (Eventually.of_forall fun a ↦ by
-        simpa [norm_mul] using
-          mul_le_mul_of_nonneg_left (Real.norm_fourier_le_integral_norm g a) (norm_nonneg _))
-  have hint1 : Integrable (fun a : E ↦ φ a • (Fhat : E → ℂ) a) volume :=
-    (φ.memLp 2 volume).integrable_mul (Lp.memLp Fhat)
-  have hsub_int : (∫ a : E, (ψ a : ℝ) • ((Fhat : E → ℂ) - 𝓕 g) a) =
-      (∫ a : E, φ a • (Fhat : E → ℂ) a) - ∫ a : E, φ a * 𝓕 g a := by
-    rw [← integral_sub hint1 hint2]
-    refine integral_congr_ae (Eventually.of_forall fun a ↦ ?_)
-    simp only [Pi.sub_apply, smul_eq_mul, Complex.real_smul]
-    change ((ψ a : ℝ) : ℂ) * ((Fhat : E → ℂ) a - 𝓕 g a) =
-      ((ψ a : ℝ) : ℂ) * (Fhat : E → ℂ) a - ((ψ a : ℝ) : ℂ) * 𝓕 g a
-    ring
-  rw [hsub_int]
-  exact sub_eq_zero.mpr (heval.symm.trans hlhs)
-
-/-- Homeomorphism between an additive topological group and its `Multiplicative` wrapper. -/
-@[expose] def toMultiplicativeHomeomorph (A : Type*) [TopologicalSpace A] :
-    A ≃ₜ Multiplicative A where
-  toEquiv := Multiplicative.ofAdd
-  continuous_toFun := continuous_id
-  continuous_invFun := continuous_id
-
-/-- Pointwise evaluation of `toMultiplicativeHomeomorph`. -/
-@[simp, grind =]
-theorem toMultiplicativeHomeomorph_apply {A : Type*} [TopologicalSpace A] (a : A) :
-    toMultiplicativeHomeomorph A a = Multiplicative.ofAdd a := rfl
-
-/-- Inverse evaluation of `toMultiplicativeHomeomorph`. -/
-@[simp, grind =]
-theorem toMultiplicativeHomeomorph_symm_apply {A : Type*} [TopologicalSpace A]
-    (x : Multiplicative A) :
-    (toMultiplicativeHomeomorph A).symm x = Multiplicative.toAdd x := rfl
-
-/-- Pushing forward an additive Haar measure along `toMultiplicativeHomeomorph` yields a left Haar
+/-- Pushing forward an additive Haar measure along `Homeomorph.ofAdd` yields a left Haar
 measure. -/
 theorem isHaarMeasure_map_ofAdd {A : Type*} [AddCommGroup A] [TopologicalSpace A]
     [IsTopologicalAddGroup A] [T2Space A] [MeasurableSpace A] [BorelSpace A]
     [MeasurableSpace (Multiplicative A)] [BorelSpace (Multiplicative A)]
     (μ : Measure A) [μ.IsAddHaarMeasure] :
-    (μ.map (toMultiplicativeHomeomorph A)).IsHaarMeasure where
+    (μ.map (Homeomorph.ofAdd (X := A))).IsHaarMeasure where
   lt_top_of_isCompact K hK := by
-    have _ : T2Space (Multiplicative A) := (toMultiplicativeHomeomorph A).t2Space
-    rw [Measure.map_apply (toMultiplicativeHomeomorph A).continuous.measurable hK.measurableSet]
-    exact ((toMultiplicativeHomeomorph A).isCompact_preimage.mpr hK).measure_lt_top
+    have _ : T2Space (Multiplicative A) := (Homeomorph.ofAdd (X := A)).t2Space
+    rw [Measure.map_apply (Homeomorph.ofAdd (X := A)).continuous.measurable hK.measurableSet]
+    exact ((Homeomorph.ofAdd (X := A)).isCompact_preimage.mpr hK).measure_lt_top
   open_pos U hU hne := by
     obtain ⟨x, hx⟩ := hne
-    rw [Measure.map_apply (toMultiplicativeHomeomorph A).continuous.measurable hU.measurableSet]
-    exact (hU.preimage (toMultiplicativeHomeomorph A).continuous).measure_ne_zero μ
+    rw [Measure.map_apply (Homeomorph.ofAdd (X := A)).continuous.measurable hU.measurableSet]
+    exact (hU.preimage (Homeomorph.ofAdd (X := A)).continuous).measure_ne_zero μ
       ⟨Multiplicative.toAdd x, hx⟩
   map_mul_left_eq_self x := by
     rw [Measure.map_map (by fun_prop : Measurable (fun y : Multiplicative A ↦ x * y))
-      (toMultiplicativeHomeomorph A).continuous.measurable,
-      show ((fun y : Multiplicative A ↦ x * y) ∘ toMultiplicativeHomeomorph A) =
-        toMultiplicativeHomeomorph A ∘ (fun a : A ↦ Multiplicative.toAdd x + a) from rfl,
-      ← Measure.map_map (toMultiplicativeHomeomorph A).continuous.measurable
+      (Homeomorph.ofAdd (X := A)).continuous.measurable,
+      show ((fun y : Multiplicative A ↦ x * y) ∘ Homeomorph.ofAdd (X := A)) =
+        Homeomorph.ofAdd (X := A) ∘ (fun a : A ↦ Multiplicative.toAdd x + a) from rfl,
+      ← Measure.map_map (Homeomorph.ofAdd (X := A)).continuous.measurable
         (by fun_prop : Measurable (fun a : A ↦ Multiplicative.toAdd x + a)), map_add_left_eq_self]
 
 /-- **Euclidean Plancherel dual measure**: on `Multiplicative (Fin n → ℝ)` equipped with pushed
@@ -1111,13 +999,13 @@ theorem dualMeasure_multiplicative_pi_real (n : ℕ) :
     let _ : MeasurableSpace (Multiplicative (Fin n → ℝ)) := borel _
     have _ : BorelSpace (Multiplicative (Fin n → ℝ)) := ⟨rfl⟩
     let _ : MeasureSpace (Multiplicative (Fin n → ℝ)) :=
-      ⟨(volume : Measure (Fin n → ℝ)).map (toMultiplicativeHomeomorph (Fin n → ℝ))⟩
+      ⟨(volume : Measure (Fin n → ℝ)).map Homeomorph.ofAdd⟩
     let _ : MeasurableSpace (PontryaginDual (Multiplicative (Fin n → ℝ))) := borel _
     have _ : BorelSpace (PontryaginDual (Multiplicative (Fin n → ℝ))) := ⟨rfl⟩
     have _ : (volume : Measure (Multiplicative (Fin n → ℝ))).IsHaarMeasure :=
       isHaarMeasure_map_ofAdd (volume : Measure (Fin n → ℝ))
     have _ : (volume : Measure (Multiplicative (Fin n → ℝ))).Regular :=
-      Measure.Regular.map (toMultiplicativeHomeomorph (Fin n → ℝ))
+      Measure.Regular.map (Homeomorph.ofAdd (X := Fin n → ℝ))
     dualMeasure (volume : Measure (Multiplicative (Fin n → ℝ))) =
       (volume : Measure (Multiplicative (Fin n → ℝ))).map (PontryaginDual.piRealMulEquiv n) := by
   intro _ _ _ _ _ _ _
@@ -1130,10 +1018,10 @@ theorem dualMeasure_multiplicative_pi_real (n : ℕ) :
   let E := EuclideanSpace ℝ (Fin n)
   let π := PontryaginDual.piRealMulEquiv n
   let eE := (MeasurableEquiv.toLp 2 (Fin n → ℝ)).symm.trans
-    (toMultiplicativeHomeomorph (Fin n → ℝ)).toMeasurableEquiv
+    (Homeomorph.ofAdd (X := Fin n → ℝ)).toMeasurableEquiv
   have heE_mp : MeasurePreserving eE volume
       (volume : Measure (Multiplicative (Fin n → ℝ))) :=
-    ((toMultiplicativeHomeomorph _).toMeasurableEquiv.measurable.measurePreserving _).comp
+    ((Homeomorph.ofAdd (X := Fin n → ℝ)).toMeasurableEquiv.measurable.measurePreserving _).comp
       (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin n))
   let eDual := eE.trans π.toHomeomorph.toMeasurableEquiv
   have heDual_mp : MeasurePreserving eDual volume
@@ -1152,8 +1040,7 @@ theorem dualMeasure_multiplicative_pi_real (n : ℕ) :
     f.continuous.memLp_of_hasCompactSupport f.hasCompactSupport
   filter_upwards [transportLpEquiv_toLp_ae eE heE_mp eDual heDual_mp
     (MeasureTheory.Lp.fourierTransformₗᵢ E ℂ) hf₂
-    (lp_fourierTransform_ae_eq_fourier
-      ((heE_mp.integrable_comp_emb eE.measurableEmbedding).mpr hf₁)
+    (((heE_mp.integrable_comp_emb eE.measurableEmbedding).mpr hf₁).coeFn_fourier_toLp
       (hf₂.comp_measurePreserving heE_mp))] with γ hγ
   change (⇑(transportLpEquiv eE heE_mp eDual heDual_mp
     (MeasureTheory.Lp.fourierTransformₗᵢ E ℂ) (hf₂.toLp (f : Multiplicative (Fin n → ℝ) → ℂ))) :

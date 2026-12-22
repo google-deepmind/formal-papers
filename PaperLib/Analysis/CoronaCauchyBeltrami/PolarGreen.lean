@@ -391,7 +391,7 @@ theorem polar_green_identity {u : ℂ → ℂ} {R : ℝ} (hR : 1 < R)
     have hint_fderiv : ContinuousOn
         (fun t : ℝ ↦ fderiv ℝ (fun ρ : ℝ ↦ u ((ρ : ℂ) * circPt t)) r) (Set.uIcc 0 1) := by
       have hclm : Continuous (fun c : ℂ ↦ (ContinuousLinearMap.id ℝ ℝ).smulRight c) :=
-        (ContinuousLinearMap.smulRightL ℝ ℝ ℂ (ContinuousLinearMap.id ℝ ℝ)).continuous
+        (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℂ (ContinuousLinearMap.id ℝ ℝ)).continuous
       refine (hclm.comp_continuousOn hcont_r).congr fun t _ ↦ ?_
       ext
       simp only [Function.comp_apply,
@@ -444,7 +444,7 @@ theorem polar_green_identity {u : ℂ → ℂ} {R : ℝ} (hR : 1 < R)
           (fun t : ℝ ↦ fderiv ℝ (fun ρ : ℝ ↦ (ρ : ℂ) * radialDeriv ρ t) r)
           (Set.uIcc 0 1) := by
         have hclm : Continuous (fun c : ℂ ↦ (ContinuousLinearMap.id ℝ ℝ).smulRight c) :=
-          (ContinuousLinearMap.smulRightL ℝ ℝ ℂ (ContinuousLinearMap.id ℝ ℝ)).continuous
+          (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℂ (ContinuousLinearMap.id ℝ ℝ)).continuous
         refine (hclm.comp hF2_cont).continuousOn.congr fun t _ ↦ ?_
         ext
         simp only [Function.comp_apply,

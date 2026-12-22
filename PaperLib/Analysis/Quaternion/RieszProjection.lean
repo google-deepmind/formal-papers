@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Quaternion.Fredholm
 public import PaperLib.Analysis.Spectral.RieszProjection.Decomposition
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Idempotent
 import TauCeti.Analysis.Contour.Cycle.Grid
 
 /-!
@@ -37,14 +38,17 @@ It establishes the core structural properties of quaternionic Riesz projections
   $\sigma_S(A)$.
 - `Quaternion.rieszSphereProjection`: the quaternionic Riesz projection
   $P_{[q]} \in \mathcal{B}(V)$.
-- `Quaternion.restrictCLM`: restriction of a bounded right $\mathbb{H}$-linear operator to a
-  closed invariant submodule.
 - `Quaternion.sSpectrum_eq_union_of_isIdempotentElem_commute`: spectral splitting along commuting
   idempotents.
 - `Quaternion.isUnit_sQuadraticPencil_add_rieszSphereProjection`: invertibility after Riesz
   perturbation.
 - `Quaternion.hasFiniteRange_rieszSphereProjection_iff_isWeylLinearMap`: finite-rank/Weyl
   equivalence.
+
+## References
+
+* Mohamed Ali Dbeibia, *A note on the Browder S-spectrum of a bounded quaternionic operator*,
+  arXiv:2609.10616 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -125,9 +129,9 @@ theorem sliceSphereSet_eq_of_mem_sAxialSphere {p q : ℍ} (hp : p ∈ sAxialSphe
   simp only [sliceSphereSet, hrep]
 
 theorem sliceEmbed_mem_sAxialSphere_iff (I : imaginaryUnitSphere) (q : ℍ) (z : ℂ) :
-    sliceEmbed I.1 z ∈ sAxialSphere q ↔ z ∈ sliceSphereSet q := by
-  rw [mem_sAxialSphere_iff_re_eq_and_norm_im_eq, re_sliceEmbed I.2, im_sliceEmbed I.2,
-    norm_smul, Real.norm_eq_abs, I.2.2, mul_one, sliceSphereSet]
+    sliceEmbed I.val z ∈ sAxialSphere q ↔ z ∈ sliceSphereSet q := by
+  rw [mem_sAxialSphere_iff_re_eq_and_norm_im_eq, re_sliceEmbed I.property, im_sliceEmbed I.property,
+    norm_smul, Real.norm_eq_abs, I.property.2, mul_one, sliceSphereSet]
   constructor
   · rintro ⟨hre, him⟩
     rcases abs_eq (norm_nonneg q.im) |>.mp him with h | h
@@ -138,7 +142,7 @@ theorem sliceEmbed_mem_sAxialSphere_iff (I : imaginaryUnitSphere) (q : ℍ) (z :
     · exact ⟨rfl, by simp [abs_of_nonneg (norm_nonneg q.im)]⟩
 
 theorem preimage_sliceEmbed_sAxialSphere (I : imaginaryUnitSphere) (q : ℍ) :
-    sliceEmbed I.1 ⁻¹' sAxialSphere q = sliceSphereSet q := by
+    sliceEmbed I.val ⁻¹' sAxialSphere q = sliceSphereSet q := by
   ext z
   exact sliceEmbed_mem_sAxialSphere_iff I q z
 
@@ -163,7 +167,7 @@ private theorem isClosed_spectrum_sdiff_sliceSphereSet {A : V →L[ℍᵐᵒᵖ]
     IsClosed (spectrum ℂ (SliceComplex.liftCLM stdI A) \ sliceSphereSet q) := by
   obtain ⟨U, hU, hUeq⟩ := hq.2
   have hpre : spectrum ℂ (SliceComplex.liftCLM stdI A) \ sliceSphereSet q =
-      spectrum ℂ (SliceComplex.liftCLM stdI A) ∩ ((sliceEmbed stdI.1) ⁻¹' U)ᶜ := by
+      spectrum ℂ (SliceComplex.liftCLM stdI A) ∩ ((sliceEmbed stdI.val) ⁻¹' U)ᶜ := by
     ext z
     constructor
     · rintro ⟨hz, hnot⟩
@@ -172,19 +176,19 @@ private theorem isClosed_spectrum_sdiff_sliceSphereSet {A : V →L[ℍᵐᵒᵖ]
       exact (sliceEmbed_mem_sAxialSphere_iff stdI q z).mp (hUeq ▸ ⟨hzU, hz⟩)
     · rintro ⟨hz, hzU⟩
       refine ⟨hz, fun hmem ↦ hzU ?_⟩
-      have hax : sliceEmbed stdI.1 z ∈ sAxialSphere q :=
+      have hax : sliceEmbed stdI.val z ∈ sAxialSphere q :=
         (sliceEmbed_mem_sAxialSphere_iff stdI q z).mpr hmem
       exact (hUeq ▸ hax).1
   rw [hpre]
-  have hU_closed : IsClosed ((sliceEmbed stdI.1 ⁻¹' U)ᶜ : Set ℂ) :=
-    (hU.preimage (continuous_sliceEmbed stdI.1)).isClosed_compl
+  have hU_closed : IsClosed ((sliceEmbed stdI.val ⁻¹' U)ᶜ : Set ℂ) :=
+    (hU.preimage (continuous_sliceEmbed stdI.val)).isClosed_compl
   have hspec_closed : IsClosed (spectrum ℂ (SliceComplex.liftCLM stdI A)) := by
     have heq : spectrum ℂ (SliceComplex.liftCLM stdI A) =
-        (sliceEmbed stdI.1) ⁻¹' sSpectrum (V →L[ℍᵐᵒᵖ] V) A := by
+        (sliceEmbed stdI.val) ⁻¹' sSpectrum (V →L[ℍᵐᵒᵖ] V) A := by
       ext z
       exact (mem_sSpectrum_sliceEmbed_stdI_iff A z).symm
     rw [heq]
-    exact (isClosed_sSpectrum_clm A).preimage (continuous_sliceEmbed stdI.1)
+    exact (isClosed_sSpectrum_clm A).preimage (continuous_sliceEmbed stdI.val)
   exact hspec_closed.inter hU_closed
 
 theorem exists_isSpectralCycle_sliceSphereSet {A : V →L[ℍᵐᵒᵖ] V} {q : ℍ}
@@ -373,7 +377,7 @@ theorem flipByConjJ_rieszProjection_eq {A : V →L[ℍᵐᵒᵖ] V} {q : ℍ} {C
   set M := LinearMap.range Q.toLinearMap
   have : CompleteSpace M := hQ_range_closed.completeSpace_coe
   have hTM_mem : ∀ y : M, T (y : E) ∈ M := fun y ↦ by
-    obtain ⟨u, hu⟩ := y.2
+    obtain ⟨u, hu⟩ := y.property
     have hu' : Q u = (y : E) := hu
     refine ⟨T u, ?_⟩
     have h1 : Q (T u) = T (Q u) := by
@@ -387,7 +391,8 @@ theorem flipByConjJ_rieszProjection_eq {A : V →L[ℍᵐᵒᵖ] V} {q : ℍ} {C
       Algebra.algebraMap_eq_smul_one]
     by_cases hzW : z ∈ sliceSphereSet q
     · have hstar_mem : star z ∈ sliceSphereSet q := star_mem_sliceSphereSet_iff.mpr hzW
-      have hstar_res : star z ∈ (Tp.spectralPartOnKer hC.isIn_resolventSet).resolventSet := by
+      have hstar_res :
+          star z ∈ (Tp.spectralPartOnKer hC.isIn_resolventSet).continuousResolventSet := by
         by_contra hnot
         have hmem : star z ∈ (Tp.spectralPartOnKer hC.isIn_resolventSet).spectrum :=
           (LinearPMap.mem_spectrum_iff _ _).mpr hnot
@@ -396,7 +401,7 @@ theorem flipByConjJ_rieszProjection_eq {A : V →L[ℍᵐᵒᵖ] V} {q : ℍ} {C
       set R_N := (Tp.spectralPartOnKer hC.isIn_resolventSet).resolvent (star z)
       have hconj_ker : ∀ y : M, SliceComplex.conjJ stdI stdJ (y : E) ∈
           LinearMap.ker P₁.toLinearMap := fun y ↦ by
-        obtain ⟨u, hu⟩ := y.2
+        obtain ⟨u, hu⟩ := y.property
         have hyP₂ : P₂ (y : E) = 0 := by
           have : P₂ (Q u) = 0 := by
             change (P₂ * (P₁ * (1 - P₂))) u = 0
@@ -411,22 +416,22 @@ theorem flipByConjJ_rieszProjection_eq {A : V →L[ℍᵐᵒᵖ] V} {q : ℍ} {C
         rw [map_zero, conjJ_conjJ, neg_eq_zero] at h2
         exact h2
       have hM_sub_P₁ : ∀ y : M, P₁ (y : E) = (y : E) := fun y ↦ by
-        obtain ⟨u, hu⟩ := y.2
+        obtain ⟨u, hu⟩ := y.property
         rw [← hu]
         change (P₁ * (P₁ * (1 - P₂))) u = (P₁ * (1 - P₂)) u
         rw [← mul_assoc, hP₁_idem]
       have hM_sub_P₂ : ∀ y : M, P₂ (y : E) = 0 := fun y ↦ by
-        obtain ⟨u, hu⟩ := y.2
+        obtain ⟨u, hu⟩ := y.property
         rw [← hu]
         change (P₂ * (P₁ * (1 - P₂))) u = 0
         rw [← mul_assoc, hP₂_comm_P₁, mul_assoc, mul_sub, mul_one, hP₂_idem, sub_self,
           mul_zero, zero_apply]
       let f_aux : M → E := fun y ↦
         -(SliceComplex.conjJ stdI stdJ (R_N ⟨SliceComplex.conjJ stdI stdJ (y : E),
-          hconj_ker y⟩).1)
+          hconj_ker y⟩).val)
       have hf_mem : ∀ y : M, f_aux y ∈ M := fun y ↦ by
-        set u := (R_N ⟨SliceComplex.conjJ stdI stdJ (y : E), hconj_ker y⟩).1
-        have hu_ker : P₁ u = 0 := (R_N ⟨SliceComplex.conjJ stdI stdJ (y : E), hconj_ker y⟩).2
+        set u := (R_N ⟨SliceComplex.conjJ stdI stdJ (y : E), hconj_ker y⟩).val
+        have hu_ker : P₁ u = 0 := (R_N ⟨SliceComplex.conjJ stdI stdJ (y : E), hconj_ker y⟩).property
         have hw_P₂ : P₂ (f_aux y) = 0 := by
           dsimp only [f_aux, P₂]
           change -(SliceComplex.conjJ stdI stdJ (P₁ (SliceComplex.conjJ stdI stdJ
@@ -481,7 +486,7 @@ theorem flipByConjJ_rieszProjection_eq {A : V →L[ℍᵐᵒᵖ] V} {q : ℍ} {C
             rw [star_star, hdiff_sub, map_zero] at h1
             exact h1
           have hinj_N : Function.Injective
-              (fun v : LinearMap.ker P₁.toLinearMap ↦ ((star z • 1 - T) v.1)) := by
+              (fun v : LinearMap.ker P₁.toLinearMap ↦ ((star z • 1 - T) v.val)) := by
             intro a b hab
             have hres_ab := LinearPMap.resolvent_smul_sub_apply hstar_res
               ⟨a - b, (LinearPMap.mem_spectralPartOnKer_domain hC.isIn_resolventSet).2 trivial⟩
@@ -491,11 +496,11 @@ theorem flipByConjJ_rieszProjection_eq {A : V →L[ℍᵐᵒᵖ] V} {q : ℍ} {C
                     hC.isIn_resolventSet).2 trivial⟩) = 0 := by
               apply Subtype.ext
               rw [Submodule.coe_sub, SetLike.val_smul, LinearPMap.coe_spectralPartOnKer_apply]
-              have hsub0 : (star z • 1 - T) a.1 - (star z • 1 - T) b.1 = 0 :=
+              have hsub0 : (star z • 1 - T) a.val - (star z • 1 - T) b.val = 0 :=
                 sub_eq_zero.mpr hab
-              change star z • (a.1 - b.1) - T (a.1 - b.1) = 0
-              calc star z • (a.1 - b.1) - T (a.1 - b.1)
-                  = (star z • a.1 - T a.1) - (star z • b.1 - T b.1) := by
+              change star z • (a.val - b.val) - T (a.val - b.val) = 0
+              calc star z • (a.val - b.val) - T (a.val - b.val)
+                  = (star z • a.val - T a.val) - (star z • b.val - T b.val) := by
                       rw [smul_sub, map_sub]; abel
                 _ = 0 := hsub0
             rw [heq0, map_zero] at hres_ab
@@ -535,12 +540,12 @@ theorem flipByConjJ_rieszProjection_eq {A : V →L[ℍᵐᵒᵖ] V} {q : ℍ} {C
           (‖SliceComplex.conjJ stdI stdJ‖ * ‖R_N‖ * ‖SliceComplex.conjJ stdI stdJ‖)
           fun y ↦ by
             change ‖-(SliceComplex.conjJ stdI stdJ (R_N ⟨SliceComplex.conjJ stdI stdJ (y : E),
-              hconj_ker y⟩).1)‖ ≤ _
+              hconj_ker y⟩).val)‖ ≤ _
             rw [norm_neg]
             calc ‖SliceComplex.conjJ stdI stdJ (R_N ⟨SliceComplex.conjJ stdI stdJ (y : E),
-                  hconj_ker y⟩).1‖
+                  hconj_ker y⟩).val‖
                 ≤ ‖SliceComplex.conjJ stdI stdJ‖ *
-                  ‖(R_N ⟨SliceComplex.conjJ stdI stdJ (y : E), hconj_ker y⟩).1‖ :=
+                  ‖(R_N ⟨SliceComplex.conjJ stdI stdJ (y : E), hconj_ker y⟩).val‖ :=
                     (SliceComplex.conjJ stdI stdJ).le_opNorm _
               _ ≤ ‖SliceComplex.conjJ stdI stdJ‖ *
                   (‖R_N‖ * ‖(⟨SliceComplex.conjJ stdI stdJ (y : E), hconj_ker y⟩ :
@@ -554,7 +559,7 @@ theorem flipByConjJ_rieszProjection_eq {A : V →L[ℍᵐᵒᵖ] V} {q : ℍ} {C
       refine ⟨⟨z • 1 - T_M, R_M, ?_, ?_⟩, rfl⟩
       · refine ContinuousLinearMap.ext fun y ↦ Subtype.ext ?_
         change z • (f_aux y) - T (f_aux y) = (y : E)
-        set u := (R_N ⟨SliceComplex.conjJ stdI stdJ (y : E), hconj_ker y⟩).1
+        set u := (R_N ⟨SliceComplex.conjJ stdI stdJ (y : E), hconj_ker y⟩).val
         have hRN_eq : (star z • 1 - T) u = SliceComplex.conjJ stdI stdJ (y : E) := by
           have hsm := congrArg Subtype.val
             (LinearPMap.smul_sub_apply_resolvent hstar_res
@@ -619,22 +624,22 @@ theorem flipByConjJ_rieszProjection_eq {A : V →L[ℍᵐᵒᵖ] V} {q : ℍ} {C
           rw [← mul_assoc, hP₁_idem]
         exact ⟨x, this⟩
       have hM_sub_P₂ : ∀ y : M, P₂ (y : E) = 0 := fun y ↦ by
-        obtain ⟨u, hu⟩ := y.2
+        obtain ⟨u, hu⟩ := y.property
         rw [← hu]
         change (P₂ * (P₁ * (1 - P₂))) u = 0
         rw [← mul_assoc, hP₂_comm_P₁, mul_assoc, mul_sub, mul_one, hP₂_idem, sub_self,
           mul_zero, zero_apply]
-      have hR₁_mem : ∀ y : M, (R₁ ⟨(y : E), hM_le_ran y.2⟩ : E) ∈ M := fun y ↦ by
-        set v := R₁ ⟨(y : E), hM_le_ran y.2⟩
+      have hR₁_mem : ∀ y : M, (R₁ ⟨(y : E), hM_le_ran y.property⟩ : E) ∈ M := fun y ↦ by
+        set v := R₁ ⟨(y : E), hM_le_ran y.property⟩
         have hv_eq : (z • 1 - T) (v : E) = (y : E) := by
-          have h1 := DFunLike.congr_fun u₁.val_inv ⟨(y : E), hM_le_ran y.2⟩
+          have h1 := DFunLike.congr_fun u₁.val_inv ⟨(y : E), hM_le_ran y.property⟩
           rw [hu₁] at h1
           have h2 := congrArg Subtype.val h1
           change z • (v : E) - (Tp.spectralPartOnRange hC v : E) = (y : E) at h2
           rw [LinearPMap.coe_spectralPartOnRange_apply] at h2
           exact h2
         have hP₂v_ran : P₂ (v : E) ∈ LinearMap.range P₁.toLinearMap := by
-          obtain ⟨w, hw⟩ := v.2
+          obtain ⟨w, hw⟩ := v.property
           refine ⟨P₂ w, ?_⟩
           change (P₁ * P₂) w = P₂ (v : E)
           rw [← hP₂_comm_P₁]
@@ -660,7 +665,7 @@ theorem flipByConjJ_rieszProjection_eq {A : V →L[ℍᵐᵒᵖ] V} {q : ℍ} {C
           rw [hu₁] at h2
           simpa [map_zero] using h2.symm.trans hinv
         have hv_P₁ : P₁ (v : E) = (v : E) := by
-          obtain ⟨w, hw⟩ := v.2
+          obtain ⟨w, hw⟩ := v.property
           have hw' : P₁ w = (v : E) := hw
           have hi : P₁ (P₁ w) = P₁ w := DFunLike.congr_fun hP₁_idem w
           rw [← hw', hi]
@@ -669,7 +674,7 @@ theorem flipByConjJ_rieszProjection_eq {A : V →L[ℍᵐᵒᵖ] V} {q : ℍ} {C
         rw [hP₂v_zero, sub_zero, hv_P₁]
       let incl : M →L[ℂ] LinearMap.range P₁.toLinearMap :=
         LinearMap.mkContinuous
-          { toFun := fun y ↦ ⟨(y : E), hM_le_ran y.2⟩
+          { toFun := fun y ↦ ⟨(y : E), hM_le_ran y.property⟩
             map_add' := fun _ _ ↦ rfl
             map_smul' := fun _ _ ↦ rfl }
           1 fun y ↦ by simp
@@ -824,25 +829,11 @@ theorem rieszSphereProjection_ne_zero {A : V →L[ℍᵐᵒᵖ] V} {q : ℍ}
   exact LinearPMap.rieszProjection_ne_zero_of_nonempty hC
     ⟨sliceRep q, sliceRep_mem_sliceSphereSet q⟩ h1
 
-/-- For any bounded idempotent `P : V →L[ℍᵐᵒᵖ] V`, its range is closed. -/
-theorem isClosed_range_of_isIdempotentElem {V' : Type*} [NormedAddCommGroup V']
-    [Module ℍᵐᵒᵖ V'] {P : V' →L[ℍᵐᵒᵖ] V'} (hP : P * P = P) :
-    IsClosed (LinearMap.range (P : V' →ₗ[ℍᵐᵒᵖ] V') : Set V') := by
-  have heq : (LinearMap.range (P : V' →ₗ[ℍᵐᵒᵖ] V') : Set V') = {x : V' | P x = x} := by
-    ext x
-    constructor
-    · rintro ⟨y, rfl⟩
-      exact DFunLike.congr_fun hP y
-    · intro hx
-      exact ⟨x, hx⟩
-  rw [heq]
-  exact isClosed_eq P.continuous continuous_id
-
 /-- The range of `rieszSphereProjection A q` is closed. -/
 theorem isClosed_range_rieszSphereProjection {A : V →L[ℍᵐᵒᵖ] V} {q : ℍ}
     (hq : IsIsolatedAxialSphere A q) :
     IsClosed (LinearMap.range (rieszSphereProjection A q : V →ₗ[ℍᵐᵒᵖ] V) : Set V) :=
-  isClosed_range_of_isIdempotentElem (rieszSphereProjection_mul_self hq)
+  ContinuousLinearMap.IsIdempotentElem.isClosed_range (rieszSphereProjection_mul_self hq)
 
 /-- The kernel of `rieszSphereProjection A q` is closed. -/
 theorem isClosed_ker_rieszSphereProjection (A : V →L[ℍᵐᵒᵖ] V) (q : ℍ) :
@@ -881,25 +872,14 @@ section Restrict
 
 variable {V : Type*} [AddCommGroup V] [TopologicalSpace V] [Module ℍᵐᵒᵖ V]
 
-/-- Restrict a bounded right $\mathbb{H}$-linear operator `A` to a submodule `S` invariant under
-`A`. -/
-def restrictCLM (A : V →L[ℍᵐᵒᵖ] V) {S : Submodule ℍᵐᵒᵖ V} (hS : ∀ x ∈ S, A x ∈ S) :
-    S →L[ℍᵐᵒᵖ] S :=
-  (A.comp S.subtypeL).codRestrict S fun x ↦ hS x.1 x.2
-
 @[simp]
-theorem coe_restrictCLM_apply (A : V →L[ℍᵐᵒᵖ] V) {S : Submodule ℍᵐᵒᵖ V}
-    (hS : ∀ x ∈ S, A x ∈ S) (x : S) :
-    (restrictCLM A hS x : V) = A x.1 := rfl
-
-@[simp]
-theorem restrictCLM_one {S : Submodule ℍᵐᵒᵖ V} (hS : ∀ x ∈ S, (1 : V →L[ℍᵐᵒᵖ] V) x ∈ S) :
-    restrictCLM (1 : V →L[ℍᵐᵒᵖ] V) hS = 1 :=
+theorem restrict_one {S : Submodule ℍᵐᵒᵖ V} (hS : ∀ x ∈ S, (1 : V →L[ℍᵐᵒᵖ] V) x ∈ S) :
+    (1 : V →L[ℍᵐᵒᵖ] V).restrict hS = 1 :=
   ContinuousLinearMap.ext fun _ ↦ rfl
 
-theorem restrictCLM_pow (A : V →L[ℍᵐᵒᵖ] V) {S : Submodule ℍᵐᵒᵖ V} (hS : ∀ x ∈ S, A x ∈ S)
+theorem restrict_pow (A : V →L[ℍᵐᵒᵖ] V) {S : Submodule ℍᵐᵒᵖ V} (hS : ∀ x ∈ S, A x ∈ S)
     (n : ℕ) :
-    (restrictCLM A hS) ^ n = restrictCLM (A ^ n) (fun x hx ↦ by
+    (A.restrict hS) ^ n = (A ^ n).restrict (fun x hx ↦ by
       induction n generalizing x with
       | zero => simpa using hx
       | succ n ih =>
@@ -909,7 +889,7 @@ theorem restrictCLM_pow (A : V →L[ℍᵐᵒᵖ] V) {S : Submodule ℍᵐᵒᵖ
   | zero => ext x; rfl
   | succ n ih =>
     ext x
-    simp only [pow_succ, mul_apply_eq_comp, ih, coe_restrictCLM_apply]
+    simp only [pow_succ, mul_apply_eq_comp, ih, ContinuousLinearMap.coe_restrict_apply]
 
 end Restrict
 
@@ -918,15 +898,15 @@ section Splitting
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [Module ℍᵐᵒᵖ V]
   [IsScalarTower ℝ ℍᵐᵒᵖ V]
 
-theorem sQuadraticPencil_restrictCLM (q : ℍ) (A : V →L[ℍᵐᵒᵖ] V) {S : Submodule ℍᵐᵒᵖ V}
+theorem sQuadraticPencil_restrict (q : ℍ) (A : V →L[ℍᵐᵒᵖ] V) {S : Submodule ℍᵐᵒᵖ V}
     (hS : ∀ x ∈ S, A x ∈ S) (hSq : ∀ x ∈ S, sQuadraticPencil q A x ∈ S) :
-    sQuadraticPencil q (restrictCLM A hS) = restrictCLM (sQuadraticPencil q A) hSq := by
+    sQuadraticPencil q (A.restrict hS) = (sQuadraticPencil q A).restrict hSq := by
   ext x
-  change ((restrictCLM A hS ^ 2 - (2 * q.re) • restrictCLM A hS +
-    (‖q‖ ^ 2) • (1 : S →L[ℍᵐᵒᵖ] S)) x : V) = (sQuadraticPencil q A) x.1
+  change ((A.restrict hS ^ 2 - (2 * q.re) • A.restrict hS +
+    (‖q‖ ^ 2) • (1 : S →L[ℍᵐᵒᵖ] S)) x : V) = (sQuadraticPencil q A) x.val
   simp only [add_apply, sub_apply, smul_apply, one_apply_eq_self, Submodule.coe_add,
     Submodule.coe_sub, sQuadraticPencil_def, pow_two, mul_apply_eq_comp,
-    coe_restrictCLM_apply]
+    ContinuousLinearMap.coe_restrict_apply]
   rfl
 
 /-- For every bounded idempotent `P : V →L[ℍᵐᵒᵖ] V` commuting with `A`,
@@ -945,8 +925,8 @@ theorem sSpectrum_eq_union_of_isIdempotentElem_commute (A P : V →L[ℍᵐᵒ�
       have hc : P (A x) = A (P x) := DFunLike.congr_fun hcomm.eq x
       rw [hc, show P x = 0 from hx, A.map_zero]
     sSpectrum (V →L[ℍᵐᵒᵖ] V) A =
-      sSpectrum (M →L[ℍᵐᵒᵖ] M) (restrictCLM A hM) ∪
-        sSpectrum (N →L[ℍᵐᵒᵖ] N) (restrictCLM A hN) := by
+      sSpectrum (M →L[ℍᵐᵒᵖ] M) (A.restrict hM) ∪
+        sSpectrum (N →L[ℍᵐᵒᵖ] N) (A.restrict hN) := by
   intro M N hM hN
   ext q
   simp only [Set.mem_union, mem_sSpectrum_iff, ← not_and_or, not_iff_not]
@@ -965,7 +945,7 @@ theorem sSpectrum_eq_union_of_isIdempotentElem_commute (A P : V →L[ℍᵐᵒ�
     change P (B x) = 0
     have hc : P (B x) = B (P x) := DFunLike.congr_fun hcommB.eq x
     rw [hc, show P x = 0 from hx, B.map_zero]
-  rw [sQuadraticPencil_restrictCLM q A hM hMB, sQuadraticPencil_restrictCLM q A hN hNB]
+  rw [sQuadraticPencil_restrict q A hM hMB, sQuadraticPencil_restrict q A hN hNB]
   constructor
   · rintro ⟨u, hu⟩
     set R := (u.inv : V →L[ℍᵐᵒᵖ] V)
@@ -986,12 +966,12 @@ theorem sSpectrum_eq_union_of_isIdempotentElem_commute (A P : V →L[ℍᵐᵒ�
       change P (R x) = 0
       have hc : P (R x) = R (P x) := DFunLike.congr_fun hcommR.eq x
       rw [hc, show P x = 0 from hx, R.map_zero]
-    refine ⟨⟨⟨restrictCLM B hMB, restrictCLM R hMR, ?_, ?_⟩, rfl⟩,
-      ⟨⟨restrictCLM B hNB, restrictCLM R hNR, ?_, ?_⟩, rfl⟩⟩
-    · ext x; exact DFunLike.congr_fun hBR x.1
-    · ext x; exact DFunLike.congr_fun hRB x.1
-    · ext x; exact DFunLike.congr_fun hBR x.1
-    · ext x; exact DFunLike.congr_fun hRB x.1
+    refine ⟨⟨⟨B.restrict hMB, R.restrict hMR, ?_, ?_⟩, rfl⟩,
+      ⟨⟨B.restrict hNB, R.restrict hNR, ?_, ?_⟩, rfl⟩⟩
+    · ext x; exact DFunLike.congr_fun hBR x.val
+    · ext x; exact DFunLike.congr_fun hRB x.val
+    · ext x; exact DFunLike.congr_fun hBR x.val
+    · ext x; exact DFunLike.congr_fun hRB x.val
   · rintro ⟨⟨u₁, hu₁⟩, ⟨u₂, hu₂⟩⟩
     set R₁ := (u₁.inv : M →L[ℍᵐᵒᵖ] M)
     set R₂ := (u₂.inv : N →L[ℍᵐᵒᵖ] N)
@@ -1017,10 +997,10 @@ theorem sSpectrum_eq_union_of_isIdempotentElem_commute (A P : V →L[ℍᵐᵒ�
       rw [B.map_add, hBR₁, hBR₂, add_sub_cancel]
     · ext v
       have hcPB : P (B v) = B (P v) := DFunLike.congr_fun hcommB.eq v
-      have hπ₁B : π₁ (B v) = restrictCLM B hMB (π₁ v) := Subtype.ext <| by
+      have hπ₁B : π₁ (B v) = B.restrict hMB (π₁ v) := Subtype.ext <| by
         change P (B v) = B (P v)
         exact hcPB
-      have hπ₂B : π₂ (B v) = restrictCLM B hNB (π₂ v) := Subtype.ext <| by
+      have hπ₂B : π₂ (B v) = B.restrict hNB (π₂ v) := Subtype.ext <| by
         change (B v - P (B v)) = B (v - P v)
         rw [B.map_sub, hcPB]
       have hRB₁ : (R₁ (π₁ (B v)) : V) = P v := by
@@ -1093,8 +1073,8 @@ theorem isUnit_sQuadraticPencil_add_rieszSphereProjection {A : V →L[ℍᵐᵒ�
   have hP₁_comm_T : P₁ * T = T * P₁ := by
     rw [← hP₁_eq, ← SliceComplex.liftCLM_mul, ← SliceComplex.liftCLM_mul,
       (commute_rieszSphereProjection hq).eq]
-  have hzq_mem : sliceEmbed stdI.1 (sliceRep q) ∈ sAxialSphere q :=
-    sliceEmbed_re_norm_im_mem_sAxialSphere stdI.2 q
+  have hzq_mem : sliceEmbed stdI.val (sliceRep q) ∈ sAxialSphere q :=
+    sliceEmbed_re_norm_im_mem_sAxialSphere stdI.property q
   rw [← sQuadraticPencil_eq_of_mem_sAxialSphere hzq_mem, ← isUnit_liftCLM_iff stdI,
     liftCLM_sQuadraticPencil, SliceComplex.liftCLM_add, hP₁_eq]
   have hfactor : ∀ z ∈ sliceSphereSet q,
@@ -1125,7 +1105,7 @@ theorem isUnit_sQuadraticPencil_add_rieszSphereProjection {A : V →L[ℍᵐᵒ�
         rw [LinearPMap.spectrum_spectralPartOnRange hC]
         exact hzM
       exact _root_.spectrum.notMem_iff.mp hnot
-    have hzN_res : z ∈ (Tp.spectralPartOnKer hC.isIn_resolventSet).resolventSet := by
+    have hzN_res : z ∈ (Tp.spectralPartOnKer hC.isIn_resolventSet).continuousResolventSet := by
       by_contra hnot
       have hmem : z ∈ (Tp.spectralPartOnKer hC.isIn_resolventSet).spectrum :=
         (LinearPMap.mem_spectrum_iff _ _).mpr hnot
@@ -1154,7 +1134,7 @@ theorem isUnit_sQuadraticPencil_add_rieszSphereProjection {A : V →L[ℍᵐᵒ�
         z • (x : SliceComplex stdI V)) =
         -((z - 1) • (x : SliceComplex stdI V) - (Tp.spectralPartOnRange hC x : SliceComplex stdI V))
       have hxP₁ : P₁ (x : SliceComplex stdI V) = (x : SliceComplex stdI V) := by
-        obtain ⟨u, hu⟩ := x.2
+        obtain ⟨u, hu⟩ := x.property
         have hu' : P₁ u = (x : SliceComplex stdI V) := hu
         have hPP : P₁ (P₁ u) = P₁ u := DFunLike.congr_fun hP₁_idem u
         rw [← hu', hPP]
@@ -1172,7 +1152,7 @@ theorem isUnit_sQuadraticPencil_add_rieszSphereProjection {A : V →L[ℍᵐᵒ�
         z • (x : SliceComplex stdI V) =
         -(z • (x : SliceComplex stdI V) - ((Tp.spectralPartOnKer hC.isIn_resolventSet _ : N) :
           SliceComplex stdI V))
-      rw [show P₁ (x : SliceComplex stdI V) = 0 from x.2, add_zero,
+      rw [show P₁ (x : SliceComplex stdI V) = 0 from x.property, add_zero,
         LinearPMap.coe_spectralPartOnKer_apply]
       change T (x : SliceComplex stdI V) - z • (x : SliceComplex stdI V) =
         -(z • (x : SliceComplex stdI V) - T (x : SliceComplex stdI V))
@@ -1188,7 +1168,7 @@ theorem isUnit_sQuadraticPencil_add_rieszSphereProjection {A : V →L[ℍᵐᵒ�
         exact h
       have h2 := congrArg Subtype.val (LinearPMap.smul_sub_apply_resolvent hzN_res (π₂ x))
       change (z • (R_N (π₂ x)) - Tp.spectralPartOnKer hC.isIn_resolventSet
-        ⟨R_N (π₂ x), LinearPMap.resolvent_mem_domain hzN_res (π₂ x)⟩ : N).1 = x - P₁ x at h2
+        ⟨R_N (π₂ x), LinearPMap.resolvent_mem_domain hzN_res (π₂ x)⟩ : N).val = x - P₁ x at h2
       have hdom_RN : (R_N (π₂ x) : SliceComplex stdI V) ∈ Tp.domain := trivial
       have hsub_RN : (⟨R_N (π₂ x), LinearPMap.resolvent_mem_domain hzN_res (π₂ x)⟩ :
           (Tp.spectralPartOnKer hC.isIn_resolventSet).domain) =
@@ -1274,8 +1254,8 @@ private theorem isFredholm_restrict_range_of_commute {E : Type*} [NormedAddCommG
   have hfin := (TauCeti.isFredholm_iff_finite_ker_coker B).mp hB
   have hker : FiniteDimensional ℂ B_M.ker := by
     let incl : B_M.ker →ₗ[ℂ] B.ker :=
-      { toFun := fun x ↦ ⟨x.1.1, by
-          have hx : B_M x.1 = 0 := x.2
+      { toFun := fun x ↦ ⟨x.val.val, by
+          have hx : B_M x.val = 0 := x.property
           exact congrArg Subtype.val hx⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
@@ -1296,7 +1276,7 @@ private theorem isFredholm_restrict_range_of_commute {E : Type*} [NormedAddCommG
         change B (P u) = (x : E)
         have hc : B (P u) = P (B u) := (DFunLike.congr_fun hcomm.eq u).symm
         rw [hc, hu]
-        obtain ⟨w, hw⟩ := x.2
+        obtain ⟨w, hw⟩ := x.property
         have hw' : P w = (x : E) := hw
         have hPP : P (P w) = P w := DFunLike.congr_fun hP w
         rw [← hw', hPP]
@@ -1376,9 +1356,9 @@ theorem hasFiniteRange_rieszSphereProjection_iff_isWeylLinearMap {A : V →L[ℍ
     have hP₁_comm_T : P₁ * T = T * P₁ := by
       rw [← hP₁_eq, ← SliceComplex.liftCLM_mul, ← SliceComplex.liftCLM_mul,
         (commute_rieszSphereProjection hq).eq]
-    have hzq_mem : sliceEmbed stdI.1 (sliceRep q) ∈ sAxialSphere q :=
-      sliceEmbed_re_norm_im_mem_sAxialSphere stdI.2 q
-    have hQ_eq : sQuadraticPencil q A = sQuadraticPencil (sliceEmbed stdI.1 (sliceRep q)) A :=
+    have hzq_mem : sliceEmbed stdI.val (sliceRep q) ∈ sAxialSphere q :=
+      sliceEmbed_re_norm_im_mem_sAxialSphere stdI.property q
+    have hQ_eq : sQuadraticPencil q A = sQuadraticPencil (sliceEmbed stdI.val (sliceRep q)) A :=
       (sQuadraticPencil_eq_of_mem_sAxialSphere hzq_mem A).symm
     have hW_slice : (SliceComplex.liftCLM stdI (sQuadraticPencil q A)).IsWeyl :=
       (isWeyl_liftCLM_iff stdI (sQuadraticPencil q A)).mpr hW

@@ -51,6 +51,12 @@ parabolic scaling contraction to Itô's two-dimensional complex Hermite polynomi
   `Complex.planarWirtingerDeriv_weight_mul_zernikePoly`.
 * `Complex.tendstoUniformlyOn_zernikePoly_div_pow_complexHermitePoly`,
   `Complex.tendsto_zernikePoly_div_pow_complexHermitePoly`.
+
+## References
+
+* A. El Hamyani, A. Ghanmi, A. Intissar, *Generalized Zernike polynomials: Integral
+  representation and Cauchy transform*, arXiv:1605.00281 (2016) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

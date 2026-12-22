@@ -37,6 +37,11 @@ spectral-gap and Poincaré inequalities on finite product spaces $\Omega = \prod
   `ProbabilityTheory.coupledBoolPairDist`,
   `ProbabilityTheory.dobrushin_poincare_uniformBoolPairDist_sharp`,
   `ProbabilityTheory.dobrushin_poincare_coupledBoolPairDist_sharp`: Wu's inequalities and witnesses.
+
+## References
+
+* Michael C. H. Choi, *From torpid to rapid mixing: group averaging for a weakly interacting
+  Ising star*, arXiv:2609.15023 (2026) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 open scoped BigOperators Matrix RealInnerProductSpace NNReal ENNReal

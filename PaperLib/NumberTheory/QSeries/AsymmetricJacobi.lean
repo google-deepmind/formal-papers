@@ -48,6 +48,11 @@ Univ. Press, 2004).
   combined $(1 + x q^k)$ quintuple-product identity and five-factor ordering.
 * `QCalculus.tsum_int_split_mod_three`, `QCalculus.tsum_legendreSym_three_mul`:
   shifted modulo-$3$ splitting and Legendre-symbol weighted sum over $\mathbb{Z}$.
+
+## References
+
+* Alexander Berkovich, *On the q-binomial identities involving the Legendre symbol modulo 3*,
+  arXiv:2302.06017 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -68,20 +68,20 @@ theorem norm_domainC0Holder_le_of_localCkHolder {m : ℕ}
     (hg : LocalCkHolder 0 α B K g.toAmbientFun Ω) :
     ‖g‖ ≤ (B : ℝ) + (K : ℝ) := by
   let U : TopologicalSpace.Opens (Euc m) := ⟨Ω, hΩ_open⟩
-  have hdense : Dense {z : closure (U : Set (Euc m)) | z.1 ∈ (U : Set (Euc m))} :=
+  have hdense : Dense {z : closure (U : Set (Euc m)) | z.val ∈ (U : Set (Euc m))} :=
     dense_open_in_closure (U : Set (Euc m))
   have h0_le : ‖g.iteratedFDeriv 0‖ ≤ (B : ℝ) := by
     refine BoundedContinuousFunction.norm_le (NNReal.coe_nonneg B) |>.2 fun z ↦ ?_
     let S₀ : Set (closure (U : Set (Euc m))) := {w | ‖g.iteratedFDeriv 0 w‖ ≤ (B : ℝ)}
     have hcl : IsClosed S₀ :=
       isClosed_le (g.iteratedFDeriv 0).continuous.norm continuous_const
-    have hsub : {w : closure (U : Set (Euc m)) | w.1 ∈ (U : Set (Euc m))} ⊆ S₀ := by
+    have hsub : {w : closure (U : Set (Euc m)) | w.val ∈ (U : Set (Euc m))} ⊆ S₀ := by
       intro w hw
       change ‖g.iteratedFDeriv 0 w‖ ≤ (B : ℝ)
-      have hw' : w = ⟨w.1, subset_closure hw⟩ := rfl
+      have hw' : w = ⟨w.val, subset_closure hw⟩ := rfl
       rw [hw', ← DomainCkHolderSpace.iteratedFDeriv_toAmbientFun_eq g 0 hw]
-      exact hg.norm_le 0 le_rfl w.1 hw
-    have hmem : z ∈ closure {w : closure (U : Set (Euc m)) | w.1 ∈ (U : Set (Euc m))} := by
+      exact hg.norm_le 0 le_rfl w.val hw
+    have hmem : z ∈ closure {w : closure (U : Set (Euc m)) | w.val ∈ (U : Set (Euc m))} := by
       rw [hdense.closure_eq]; exact mem_univ z
     exact closure_minimal hsub hcl hmem
   have hhol_cl : HolderWith K α (g.iteratedFDerivHolder : closure (U : Set (Euc m)) → _) := by
@@ -96,33 +96,33 @@ theorem norm_domainC0Holder_le_of_localCkHolder {m : ℕ}
         (continuous_const.mul
           ((continuous_fst.dist continuous_snd).rpow_const fun _ ↦ Or.inr α.coe_nonneg))
     have hS_sub :
-        ({w : closure (U : Set (Euc m)) | w.1 ∈ (U : Set (Euc m))} ×ˢ
-          {w : closure (U : Set (Euc m)) | w.1 ∈ (U : Set (Euc m))}) ⊆ S_cl := by
+        ({w : closure (U : Set (Euc m)) | w.val ∈ (U : Set (Euc m))} ×ˢ
+          {w : closure (U : Set (Euc m)) | w.val ∈ (U : Set (Euc m))}) ⊆ S_cl := by
       intro ⟨w₁, w₂⟩ ⟨hw₁, hw₂⟩
       change dist (g.iteratedFDerivHolder w₁) (g.iteratedFDerivHolder w₂) ≤
         (K : ℝ) * dist w₁ w₂ ^ (α : ℝ)
-      have heq1 : g.iteratedFDerivHolder w₁ = iteratedFDeriv ℝ 0 g.toAmbientFun w₁.1 := by
+      have heq1 : g.iteratedFDerivHolder w₁ = iteratedFDeriv ℝ 0 g.toAmbientFun w₁.val := by
         have h1 : g.iteratedFDerivHolder w₁ = g.iteratedFDeriv (Fin.last 0) w₁ := by
           rw [← g.toBoundedContinuousFunction_iteratedFDerivHolder,
             HolderSpace.toBoundedContinuousFunction_apply]
-        have hw1' : w₁ = ⟨w₁.1, subset_closure hw₁⟩ := rfl
+        have hw1' : w₁ = ⟨w₁.val, subset_closure hw₁⟩ := rfl
         rw [h1, hw1']
         exact (DomainCkHolderSpace.iteratedFDeriv_toAmbientFun_eq g (Fin.last 0) hw₁).symm
-      have heq2 : g.iteratedFDerivHolder w₂ = iteratedFDeriv ℝ 0 g.toAmbientFun w₂.1 := by
+      have heq2 : g.iteratedFDerivHolder w₂ = iteratedFDeriv ℝ 0 g.toAmbientFun w₂.val := by
         have h2 : g.iteratedFDerivHolder w₂ = g.iteratedFDeriv (Fin.last 0) w₂ := by
           rw [← g.toBoundedContinuousFunction_iteratedFDerivHolder,
             HolderSpace.toBoundedContinuousFunction_apply]
-        have hw2' : w₂ = ⟨w₂.1, subset_closure hw₂⟩ := rfl
+        have hw2' : w₂ = ⟨w₂.val, subset_closure hw₂⟩ := rfl
         rw [h2, hw2']
         exact (DomainCkHolderSpace.iteratedFDeriv_toAmbientFun_eq g (Fin.last 0) hw₂).symm
       rw [heq1, heq2, Subtype.dist_eq]
       exact hg.holder.dist_le hw₁ hw₂
     have hprod_dense :
-        Dense ({w : closure (U : Set (Euc m)) | w.1 ∈ (U : Set (Euc m))} ×ˢ
-          {w : closure (U : Set (Euc m)) | w.1 ∈ (U : Set (Euc m))}) := hdense.prod hdense
+        Dense ({w : closure (U : Set (Euc m)) | w.val ∈ (U : Set (Euc m))} ×ˢ
+          {w : closure (U : Set (Euc m)) | w.val ∈ (U : Set (Euc m))}) := hdense.prod hdense
     have hmem : (x, y) ∈
-        closure ({w : closure (U : Set (Euc m)) | w.1 ∈ (U : Set (Euc m))} ×ˢ
-          {w : closure (U : Set (Euc m)) | w.1 ∈ (U : Set (Euc m))}) := by
+        closure ({w : closure (U : Set (Euc m)) | w.val ∈ (U : Set (Euc m))} ×ˢ
+          {w : closure (U : Set (Euc m)) | w.val ∈ (U : Set (Euc m))}) := by
       rw [hprod_dense.closure_eq]; exact mem_univ (x, y)
     have hres : (x, y) ∈ S_cl := closure_minimal hS_sub hS_closed hmem
     exact hres
@@ -163,7 +163,7 @@ theorem DomainShiftFamily.exists_diffQuot_holder_of_localC1Alpha {m : ℕ}
         (f_cl.iteratedFDeriv 1).continuous
     rw [continuousOn_iff_continuous_domRestrict]
     refine hcont_sub.congr fun z ↦ ?_
-    simp [f₁, z.2]
+    simp [f₁, z.property]
   have hf1_eq : ∀ x ∈ Ω, fderiv ℝ f x = f₁ x := fun x hx ↦ by
     have hev : f_cl.toAmbientFun =ᶠ[𝓝 x] f := by
       filter_upwards [hΩ_open.mem_nhds hx] with y hy
@@ -177,42 +177,42 @@ theorem DomainShiftFamily.exists_diffQuot_holder_of_localC1Alpha {m : ℕ}
     simp only [f₁, hcl, ↓reduceDIte, hiter]
     ext v
     simp
-  have hdense : Dense {z : closure Ω | z.1 ∈ Ω} := dense_open_in_closure Ω
+  have hdense : Dense {z : closure Ω | z.val ∈ Ω} := dense_open_in_closure Ω
   have hf1_bdd : ∀ x ∈ closure Ω, ‖f₁ x‖ ≤ (B : ℝ) := fun x hx ↦ by
-    let S_cl : Set (closure Ω) := {z | ‖f₁ z.1‖ ≤ (B : ℝ)}
+    let S_cl : Set (closure Ω) := {z | ‖f₁ z.val‖ ≤ (B : ℝ)}
     have hcl : IsClosed S_cl :=
       isClosed_le (continuousOn_iff_continuous_domRestrict.1 hf1_cont).norm continuous_const
-    have hsub : {z : closure Ω | z.1 ∈ Ω} ⊆ S_cl := fun z hz ↦ by
-      change ‖f₁ z.1‖ ≤ (B : ℝ)
-      rw [← hf1_eq z.1 hz, ← norm_iteratedFDeriv_one]
-      exact hf.norm_le 1 le_rfl z.1 hz
-    have hmem : (⟨x, hx⟩ : closure Ω) ∈ closure {z : closure Ω | z.1 ∈ Ω} := by
+    have hsub : {z : closure Ω | z.val ∈ Ω} ⊆ S_cl := fun z hz ↦ by
+      change ‖f₁ z.val‖ ≤ (B : ℝ)
+      rw [← hf1_eq z.val hz, ← norm_iteratedFDeriv_one]
+      exact hf.norm_le 1 le_rfl z.val hz
+    have hmem : (⟨x, hx⟩ : closure Ω) ∈ closure {z : closure Ω | z.val ∈ Ω} := by
       rw [hdense.closure_eq]; exact mem_univ _
     exact closure_minimal hsub hcl hmem
   have hf1_hol : HolderOnWith K α f₁ (closure Ω) := by
     refine HolderOnWith.of_dist_le fun x hx y hy ↦ ?_
     let S_cl : Set (closure Ω × closure Ω) :=
-      {p | dist (f₁ p.1.1) (f₁ p.2.1) ≤ (K : ℝ) * dist p.1 p.2 ^ (α : ℝ)}
-    have hf1_c : Continuous (fun z : closure Ω ↦ f₁ z.1) :=
+      {p | dist (f₁ p.1.val) (f₁ p.2.val) ≤ (K : ℝ) * dist p.1 p.2 ^ (α : ℝ)}
+    have hf1_c : Continuous (fun z : closure Ω ↦ f₁ z.val) :=
       continuousOn_iff_continuous_domRestrict.1 hf1_cont
     have hS_closed : IsClosed S_cl :=
       isClosed_le ((hf1_c.comp continuous_fst).dist (hf1_c.comp continuous_snd))
         (continuous_const.mul
           ((continuous_fst.dist continuous_snd).rpow_const fun _ ↦ Or.inr α.coe_nonneg))
-    have hS_sub : ({w : closure Ω | w.1 ∈ Ω} ×ˢ {w : closure Ω | w.1 ∈ Ω}) ⊆ S_cl := by
+    have hS_sub : ({w : closure Ω | w.val ∈ Ω} ×ˢ {w : closure Ω | w.val ∈ Ω}) ⊆ S_cl := by
       intro ⟨w₁, w₂⟩ ⟨hw₁, hw₂⟩
-      change dist (f₁ w₁.1) (f₁ w₂.1) ≤ (K : ℝ) * dist w₁ w₂ ^ (α : ℝ)
-      rw [← hf1_eq w₁.1 hw₁, ← hf1_eq w₂.1 hw₂, Subtype.dist_eq]
-      have hdist : dist (fderiv ℝ f w₁.1) (fderiv ℝ f w₂.1) =
-          dist (iteratedFDeriv ℝ 1 f w₁.1) (iteratedFDeriv ℝ 1 f w₂.1) := by
+      change dist (f₁ w₁.val) (f₁ w₂.val) ≤ (K : ℝ) * dist w₁ w₂ ^ (α : ℝ)
+      rw [← hf1_eq w₁.val hw₁, ← hf1_eq w₂.val hw₂, Subtype.dist_eq]
+      have hdist : dist (fderiv ℝ f w₁.val) (fderiv ℝ f w₂.val) =
+          dist (iteratedFDeriv ℝ 1 f w₁.val) (iteratedFDeriv ℝ 1 f w₂.val) := by
         rw [← (continuousMultilinearCurryFin1 ℝ (Euc m) ℝ).dist_map]
         congr 1 <;> (ext v; simp)
       rw [hdist]
       exact hf.holder.dist_le hw₁ hw₂
     have hprod_dense :
-        Dense ({w : closure Ω | w.1 ∈ Ω} ×ˢ {w : closure Ω | w.1 ∈ Ω}) := hdense.prod hdense
+        Dense ({w : closure Ω | w.val ∈ Ω} ×ˢ {w : closure Ω | w.val ∈ Ω}) := hdense.prod hdense
     have hmem_cl : (⟨x, hx⟩, ⟨y, hy⟩) ∈
-        closure ({w : closure Ω | w.1 ∈ Ω} ×ˢ {w : closure Ω | w.1 ∈ Ω}) := by
+        closure ({w : closure Ω | w.val ∈ Ω} ×ˢ {w : closure Ω | w.val ∈ Ω}) := by
       rw [hprod_dense.closure_eq]; exact mem_univ _
     have hmem : (⟨x, hx⟩, ⟨y, hy⟩) ∈ S_cl := closure_minimal hS_sub hS_closed hmem_cl
     change dist (f₁ x) (f₁ y) ≤ (K : ℝ) * dist (⟨x, hx⟩ : closure Ω) ⟨y, hy⟩ ^ (α : ℝ) at hmem
@@ -988,20 +988,20 @@ theorem exists_domainCkHolder_of_shift_derivs {m k : ℕ} (hk1 : 1 ≤ k) (hk2 :
           ‖v‖ ≤ C_patch *
             ((B_u : ℝ) + (K_u : ℝ) + (B_d : ℝ) + (K_d : ℝ) + (B_g : ℝ) + (K_g : ℝ)) := by
   choose rad hrad_pos S_pt C_pt hC_pt using fun x : closure Ω ↦
-    exists_local_shift_patch hk1 hk2 hΩ hα1 hlam M_a x.2
-  have hcover : closure Ω ⊆ ⋃ x : closure Ω, ball x.1 (rad x) := fun x hx ↦
+    exists_local_shift_patch hk1 hk2 hΩ hα1 hlam M_a x.property
+  have hcover : closure Ω ⊆ ⋃ x : closure Ω, ball x.val (rad x) := fun x hx ↦
     mem_iUnion.2 ⟨⟨x, hx⟩, mem_ball_self (hrad_pos ⟨x, hx⟩)⟩
   obtain ⟨s, hs_cov⟩ := hΩ.isBounded.isCompact_closure.elim_finite_subcover
-    (fun x : closure Ω ↦ ball x.1 (rad x)) (fun _ ↦ isOpen_ball) hcover
+    (fun x : closure Ω ↦ ball x.val (rad x)) (fun _ ↦ isOpen_ball) hcover
   obtain ⟨C_cov, hC_cov_pos, hpatch⟩ := exists_domainCkHolder_of_local_cover (k := k + 2) hΩ hα s
-    (fun x ↦ x.1) rad hs_cov
+    (fun x ↦ x.val) rad hs_cov
   let C_loc : ℝ≥0 := s.sup C_pt
   let C_patch : ℝ := C_cov * (2 * (C_loc : ℝ)) + 1
-  refine ⟨s × Fin (m + 1), inferInstance, fun idx ↦ S_pt idx.1.1 idx.2, C_patch,
+  refine ⟨s × Fin (m + 1), inferInstance, fun idx ↦ S_pt idx.1.val idx.2, C_patch,
     by positivity, fun {a u g B_u K_u B_d K_d B_g K_g} ha_ell ha_reg hu hg hpde hdir ↦ ?_⟩
   let N : ℝ≥0 := B_u + K_u + B_d + K_d + B_g + K_g
   have hloc_all : ∀ x ∈ s, LocalCkHolder (k + 2) α (C_loc * N) (C_loc * N) u
-      (ball x.1 (rad x) ∩ Ω) := fun x hx ↦ by
+      (ball x.val (rad x) ∩ Ω) := fun x hx ↦ by
     have hx_loc := hC_pt x ha_ell ha_reg hu hg hpde fun p ↦ hdir (⟨x, hx⟩, p)
     have hCle : C_pt x ≤ C_loc := Finset.le_sup (f := C_pt) hx
     exact hx_loc.mono Subset.rfl
@@ -1038,9 +1038,9 @@ theorem exists_directionalDeriv_c2alpha_of_c2alpha_zero {m : ℕ}
           LocalCkHolder 1 α B_f K_f
             (nonDivZeroCLM hΩ.isBounded hΩ.convex hα hα1.le E u).toAmbientFun Ω →
           ∃ q : DomainCkHolderSpace.zeroBoundarySubmodule 2 α ⟨Ω, hΩ.isOpen⟩ ℝ,
-            ‖q.1‖ ≤ C_dir * ((B_f : ℝ) + (K_f : ℝ)) ∧
+            ‖q.val‖ ≤ C_dir * ((B_f : ℝ) + (K_f : ℝ)) ∧
             ∀ x (hx : x ∈ Ω),
-              q.1 ⟨x, subset_closure hx⟩ = fderiv ℝ u.1.toAmbientFun x (S.X x) := by
+              q.val ⟨x, subset_closure hx⟩ = fderiv ℝ u.val.toAmbientFun x (S.X x) := by
   obtain ⟨C₀, hC₀_pos, hSch⟩ := exists_global_schauder_bound_zero hΩ hα hα1 (Lam := Lam) hlam M
   obtain ⟨C_comm, hC_comm_pos, hComm⟩ :=
     exists_norm_nonDivOpCLM_shiftDiffQuot_bound hΩ hα hα1.le S M_a
@@ -1056,36 +1056,37 @@ theorem exists_directionalDeriv_c2alpha_of_c2alpha_zero {m : ℕ}
     push_cast at h1 ⊢
     nlinarith [NNReal.coe_nonneg B_f, NNReal.coe_nonneg K_f,
       Real.rpow_nonneg (NNReal.coe_nonneg (Metric.diam Ω).toNNReal) ((1 : ℝ) - (α : ℝ))]
-  have hu_norm : ‖u.1‖ ≤ C₀ * (1 + (Metric.diam Ω).toNNReal ^ ((1 : ℝ) - α)) *
+  have hu_norm : ‖u.val‖ ≤ C₀ * (1 + (Metric.diam Ω).toNNReal ^ ((1 : ℝ) - α)) *
       ((B_f : ℝ) + (K_f : ℝ)) := by
     have h1 := hSch E hElam hELam hEM u
-    calc ‖u.1‖ ≤ C₀ * ‖f‖ := h1
+    calc ‖u.val‖ ≤ C₀ * ‖f‖ := h1
       _ ≤ C₀ * ((1 + (Metric.diam Ω).toNNReal ^ ((1 : ℝ) - α)) * ((B_f : ℝ) + (K_f : ℝ))) :=
           mul_le_mul_of_nonneg_left hf_norm hC₀_pos.le
       _ = C₀ * (1 + (Metric.diam Ω).toNNReal ^ ((1 : ℝ) - α)) * ((B_f : ℝ) + (K_f : ℝ)) := by
           ring
   have hdq_bound : ∀ (h : ℝ) (hh : h ∈ Ioo 0 S.h0),
-      ‖shiftDiffQuot hΩ hα hα1.le S ⟨by linarith [hh.1, S.h0_pos], hh.2.le⟩ u.1‖ ≤
+      ‖shiftDiffQuot hΩ hα hα1.le S ⟨by linarith [hh.1, S.h0_pos], hh.2.le⟩ u.val‖ ≤
         C_dir * ((B_f : ℝ) + (K_f : ℝ)) := fun h hh ↦ by
     let hhcc : h ∈ Icc (-S.h0) S.h0 := ⟨by linarith [hh.1, S.h0_pos], hh.2.le⟩
     let qh : DomainCkHolderSpace.zeroBoundarySubmodule 2 α ⟨Ω, hΩ.isOpen⟩ ℝ :=
-      ⟨shiftDiffQuot hΩ hα hα1.le S hhcc u.1, shiftDiffQuot_mem_zeroBoundary hΩ hα hα1.le S hhcc u⟩
+      ⟨shiftDiffQuot hΩ hα hα1.le S hhcc u.val, shiftDiffQuot_mem_zeroBoundary hΩ hα hα1.le S hhcc
+          u⟩
     have h1 := hSch E hElam hELam hEM qh
     rw [nonDivZeroCLM_apply] at h1
     have hf' : LocalCkHolder 1 α B_f K_f
-        (nonDivOpCLM hΩ.isBounded hΩ.convex hα hα1.le E u.1).toAmbientFun Ω := by
+        (nonDivOpCLM hΩ.isBounded hΩ.convex hα hα1.le E u.val).toAmbientFun Ω := by
       simpa only [nonDivZeroCLM_apply] using hf
-    have h2 := hComm E hb0 hc0 ha_reg u.1 B_f K_f hf' h hhcc hh.1.ne'
-    calc ‖qh.1‖ ≤ C₀ * ‖nonDivOpCLM hΩ.isBounded hΩ.convex hα hα1.le E qh.1‖ := h1
-      _ ≤ C₀ * (C_comm * (‖u.1‖ + (B_f : ℝ) + (K_f : ℝ))) :=
+    have h2 := hComm E hb0 hc0 ha_reg u.val B_f K_f hf' h hhcc hh.1.ne'
+    calc ‖qh.val‖ ≤ C₀ * ‖nonDivOpCLM hΩ.isBounded hΩ.convex hα hα1.le E qh.val‖ := h1
+      _ ≤ C₀ * (C_comm * (‖u.val‖ + (B_f : ℝ) + (K_f : ℝ))) :=
           mul_le_mul_of_nonneg_left h2 hC₀_pos.le
       _ ≤ C_dir * ((B_f : ℝ) + (K_f : ℝ)) := by
           dsimp only [C_dir]
           have hmul : 0 ≤ C₀ * C_comm := mul_nonneg hC₀_pos.le hC_comm_pos.le
           nlinarith [hu_norm]
   obtain ⟨q, hq_norm, hq_eq, hq_zero⟩ := exists_directionalDeriv_in_c2Alpha_of_diffQuot_bound
-    hΩ hα hα1 S u.1 (by positivity [NNReal.coe_nonneg B_f, NNReal.coe_nonneg K_f]) hdq_bound
-  exact ⟨⟨q, hq_zero u.2⟩, hq_norm, hq_eq⟩
+    hΩ hα hα1 S u.val (by positivity [NNReal.coe_nonneg B_f, NNReal.coe_nonneg K_f]) hdq_bound
+  exact ⟨⟨q, hq_zero u.property⟩, hq_norm, hq_eq⟩
 
 /-- **Global `C^{2,α} → C^{3,α}` Schauder regularity (zero boundary values)**:
 every zero-boundary `C^{2,α}` solution of `L_E u = f` (`E.b = 0`, `E.c = 0`, `a_{ij} ∈ C^{1,α}`,
@@ -1105,8 +1106,8 @@ theorem exists_c3alpha_of_c2alpha_zero {m : ℕ}
           LocalCkHolder 1 α B_f K_f
             (nonDivZeroCLM hΩ.isBounded hΩ.convex hα hα1.le E u).toAmbientFun Ω →
           ∃ u₃ : DomainCkHolderSpace.zeroBoundarySubmodule 3 α ⟨Ω, hΩ.isOpen⟩ ℝ,
-            (∀ x (hx : x ∈ closure Ω), u₃.1 ⟨x, hx⟩ = u.1 ⟨x, hx⟩) ∧
-            ‖u₃.1‖ ≤ C₃ * ((B_f : ℝ) + (K_f : ℝ)) := by
+            (∀ x (hx : x ∈ closure Ω), u₃.val ⟨x, hx⟩ = u.val ⟨x, hx⟩) ∧
+            ‖u₃.val‖ ≤ C₃ * ((B_f : ℝ) + (K_f : ℝ)) := by
   obtain ⟨ι, hfin, S, C_patch, hC_patch_pos, hpatch⟩ :=
     exists_domainCkHolder_of_shift_derivs (k := 1) le_rfl (by norm_num) hΩ hα hα1.le hlam M_a
   obtain ⟨C₀, hC₀_pos, hSch⟩ := exists_global_schauder_bound_zero hΩ hα hα1 (Lam := Lam) hlam M
@@ -1126,65 +1127,66 @@ theorem exists_c3alpha_of_c2alpha_zero {m : ℕ}
     dsimp only [D_fac]; push_cast at h1 ⊢
     nlinarith [NNReal.coe_nonneg B_f, NNReal.coe_nonneg K_f,
       Real.rpow_nonneg (NNReal.coe_nonneg (Metric.diam Ω).toNNReal) ((1 : ℝ) - (α : ℝ))]
-  have hu_norm : ‖u.1‖ ≤ C_u * ((B_f : ℝ) + (K_f : ℝ)) := by
-    calc ‖u.1‖ ≤ C₀ * ‖f‖ := hSch E hElam hELam hEM u
+  have hu_norm : ‖u.val‖ ≤ C_u * ((B_f : ℝ) + (K_f : ℝ)) := by
+    calc ‖u.val‖ ≤ C₀ * ‖f‖ := hSch E hElam hELam hEM u
       _ ≤ C₀ * (D_fac * ((B_f : ℝ) + (K_f : ℝ))) := mul_le_mul_of_nonneg_left hf_norm hC₀_pos.le
       _ = C_u * ((B_f : ℝ) + (K_f : ℝ)) := by dsimp only [C_u]; ring
   have hdir : ∀ idx : ι, LocalCkHolder 2 α (C_d * (B_f + K_f)) (C_d * (B_f + K_f))
-      (fun x ↦ fderiv ℝ u.1.toAmbientFun x ((S idx).X x)) Ω := fun idx ↦ by
+      (fun x ↦ fderiv ℝ u.val.toAmbientFun x ((S idx).X x)) Ω := fun idx ↦ by
     obtain ⟨q, hq_norm, hq_eq⟩ := hDir idx E hElam hELam hEM hb0 hc0 ha_reg u B_f K_f hf
     have hCle : C_dir idx ≤ (C_d : ℝ) := by
       have hsup : (C_dir idx).toNNReal ≤ C_d :=
         Finset.le_sup (f := fun i ↦ (C_dir i).toNNReal) (Finset.mem_univ idx)
       exact (Real.le_coe_toNNReal _).trans (NNReal.coe_le_coe.2 hsup)
-    have hq_nn : ‖q.1‖₊ ≤ C_d * (B_f + K_f) := by
+    have hq_nn : ‖q.val‖₊ ≤ C_d * (B_f + K_f) := by
       rw [← NNReal.coe_le_coe, coe_nnNorm]; push_cast
       exact hq_norm.trans (mul_le_mul_of_nonneg_right hCle
         (add_nonneg (NNReal.coe_nonneg _) (NNReal.coe_nonneg _)))
-    have hq_loc := (LocalCkHolder.of_domainCkHolder q.1).mono Subset.rfl hq_nn hq_nn
+    have hq_loc := (LocalCkHolder.of_domainCkHolder q.val).mono Subset.rfl hq_nn hq_nn
     refine hq_loc.congr hΩ.isOpen fun x hx ↦ ?_
-    rw [q.1.toAmbientFun_of_mem (subset_closure hx), DomainCkHolderSpace.toFun_eq_coe, hq_eq x hx]
+    rw [q.val.toAmbientFun_of_mem (subset_closure hx), DomainCkHolderSpace.toFun_eq_coe, hq_eq x hx]
   have hpde : ∀ x ∈ Ω, ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-      E.a x i j * fderiv ℝ (fderiv ℝ u.1.toAmbientFun) x
+      E.a x i j * fderiv ℝ (fderiv ℝ u.val.toAmbientFun) x
         (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) = -(f.toAmbientFun x) := by
     intro x hx
     have hf_x : f.toAmbientFun x = -∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-        E.a x i j * fderiv ℝ (fderiv ℝ u.1.toAmbientFun) x
+        E.a x i j * fderiv ℝ (fderiv ℝ u.val.toAmbientFun) x
           (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) := by
       rw [f.toAmbientFun_of_mem (subset_closure hx), DomainCkHolderSpace.toFun_eq_coe]
       dsimp only [f]
       rw [nonDivZeroCLM_apply,
-        nonDivOpCLM_apply_mem hΩ.isBounded hΩ.convex hα hα1.le E u.1 hx,
+        nonDivOpCLM_apply_mem hΩ.isBounded hΩ.convex hα hα1.le E u.val hx,
         hb0 x hx, hc0 x hx]
       simp
     linarith
   obtain ⟨v, hv_eq, hv_norm⟩ := hpatch
     (fun x hx ξ ↦ (mul_le_mul_of_nonneg_right hElam (sq_nonneg _)).trans
       (E.elliptic_lower x (subset_closure hx) ξ))
-    ha_reg (LocalCkHolder.of_domainCkHolder u.1) hf.neg hpde hdir
-  have hv_cl : ∀ x (hx : x ∈ closure Ω), v ⟨x, hx⟩ = u.1 ⟨x, hx⟩ := by
-    have hdense : Dense {z : closure Ω | z.1 ∈ Ω} := dense_open_in_closure Ω
+    ha_reg (LocalCkHolder.of_domainCkHolder u.val) hf.neg hpde hdir
+  have hv_cl : ∀ x (hx : x ∈ closure Ω), v ⟨x, hx⟩ = u.val ⟨x, hx⟩ := by
+    have hdense : Dense {z : closure Ω | z.val ∈ Ω} := dense_open_in_closure Ω
     have hv_cont : Continuous (fun z : closure Ω ↦ v z) :=
       (continuousOn_iff_continuous_domRestrict.1 v.continuousOn_closure).congr fun z ↦ by
-        rw [domRestrict_apply, v.toAmbientFun_of_mem z.2, DomainCkHolderSpace.toFun_eq_coe]
-    have hu_cont : Continuous (fun z : closure Ω ↦ u.1 z) :=
-      (continuousOn_iff_continuous_domRestrict.1 u.1.continuousOn_closure).congr fun z ↦ by
-        rw [domRestrict_apply, u.1.toAmbientFun_of_mem z.2, DomainCkHolderSpace.toFun_eq_coe]
-    have hcl : IsClosed {z : closure Ω | v z = u.1 z} := isClosed_eq hv_cont hu_cont
-    have hsub : {z : closure Ω | z.1 ∈ Ω} ⊆ {z : closure Ω | v z = u.1 z} := fun z hz ↦ by
-      change v z = u.1 z
-      have hz' : z = ⟨z.1, subset_closure hz⟩ := rfl
-      rw [hz', hv_eq z.1 hz, u.1.toAmbientFun_of_mem (subset_closure hz),
+        rw [domRestrict_apply, v.toAmbientFun_of_mem z.property, DomainCkHolderSpace.toFun_eq_coe]
+    have hu_cont : Continuous (fun z : closure Ω ↦ u.val z) :=
+      (continuousOn_iff_continuous_domRestrict.1 u.val.continuousOn_closure).congr fun z ↦ by
+        rw [domRestrict_apply, u.val.toAmbientFun_of_mem z.property,
+            DomainCkHolderSpace.toFun_eq_coe]
+    have hcl : IsClosed {z : closure Ω | v z = u.val z} := isClosed_eq hv_cont hu_cont
+    have hsub : {z : closure Ω | z.val ∈ Ω} ⊆ {z : closure Ω | v z = u.val z} := fun z hz ↦ by
+      change v z = u.val z
+      have hz' : z = ⟨z.val, subset_closure hz⟩ := rfl
+      rw [hz', hv_eq z.val hz, u.val.toAmbientFun_of_mem (subset_closure hz),
         DomainCkHolderSpace.toFun_eq_coe]
     intro x hx
-    have hmem : (⟨x, hx⟩ : closure Ω) ∈ closure {z : closure Ω | z.1 ∈ Ω} := by
+    have hmem : (⟨x, hx⟩ : closure Ω) ∈ closure {z : closure Ω | z.val ∈ Ω} := by
       rw [hdense.closure_eq]; exact mem_univ _
     exact closure_minimal hsub hcl hmem
   have hv_zero : v ∈ DomainCkHolderSpace.zeroBoundarySubmodule 3 α ⟨Ω, hΩ.isOpen⟩ ℝ := by
     rw [DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff]
     intro x hx
     rw [hv_cl x (frontier_subset_closure hx)]
-    exact (DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff.1 u.2) x hx
+    exact (DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff.1 u.property) x hx
   refine ⟨⟨v, hv_zero⟩, hv_cl, hv_norm.trans ?_⟩
   dsimp only [C₃]
   push_cast

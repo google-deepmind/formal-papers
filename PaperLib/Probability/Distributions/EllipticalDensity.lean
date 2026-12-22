@@ -41,6 +41,12 @@ multivariate Student-`t` density generators for elliptically contoured distribut
   `ProbabilityTheory.isEllipticalGenerator_studentTEllipticalGen`,
   `ProbabilityTheory.not_isEllipticalGenerator_studentTEllipticalGen_two`: Gaussian and multivariate
   Student-`t` generators, variance factors `1` and `ν / (ν - 2)`, and `ν = 2` sharpness.
+
+## References
+
+* Viktor Stein, Wuchen Li, Gabriele Steidl, *SympFormer: Accelerated attention blocks via
+  Inertial Dynamics on Density Manifolds*, arXiv:2603.16535 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

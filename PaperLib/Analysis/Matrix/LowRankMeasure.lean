@@ -40,6 +40,11 @@ volume zero and `TauCeti.symmetricLebesgue` measure zero) whenever
   `Matrix.setOf_exists_add_symmRankLe_top_fin_two_eq_univ`,
   `Matrix.volume_symmRankLe_add_top_fin_two_ne_zero`: nontrivial `n = 2` positive and sharpness
   witnesses.
+
+## References
+
+* Tianyun Tang, Kim-Chuan Toh, *A feasible method for solving an SDP relaxation of the quadratic
+  knapsack problem*, arXiv:2303.06599 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -142,14 +147,14 @@ private lemma chartCol_apply_inr {n r : ℕ} (ι : Fin r → Fin n) (hι : Funct
     (B₁ : Matrix (Fin r) (Fin r) ℝ)
     (B₂ : Fin r → {j : Fin n // j ∉ Set.range ι} → ℝ)
     (j : {j : Fin n // j ∉ Set.range ι}) (a : Fin r) :
-    chartCol ι hι B₁ B₂ j.1 a = B₂ a j := by
-  have he : (complEquiv ι hι).symm j.1 = Sum.inr j :=
+    chartCol ι hι B₁ B₂ j.val a = B₂ a j := by
+  have he : (complEquiv ι hι).symm j.val = Sum.inr j :=
     (complEquiv ι hι).symm_apply_eq.mpr rfl
   simp [chartCol, he]
 
 private lemma chartCol_self {n r : ℕ} (ι : Fin r → Fin n) (hι : Function.Injective ι)
     {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.IsSymm) :
-    chartCol ι hι (S.submatrix ι ι) (fun a j ↦ S (ι a) j.1) = S.submatrix id ι := by
+    chartCol ι hι (S.submatrix ι ι) (fun a j ↦ S (ι a) j.val) = S.submatrix id ι := by
   ext i a
   by_cases hi : i ∈ Set.range ι
   · obtain ⟨b, rfl⟩ := hi
@@ -227,10 +232,10 @@ private lemma differentiableOn_chartMap {n r : ℕ} (ι : Fin r → Fin n) (hι 
     intro kl
     have heq : (fun q ↦ (TauCeti.symmetricCoordinates n ∘ chartMap ι hι W) q kl) =
         fun q ↦ (∑ a : Fin r, ∑ b : Fin r,
-          chartColEntryCLM ι hι W kl.1.1 a q *
+          chartColEntryCLM ι hι W kl.val.1 a q *
             symmEntryCLM r a b (TauCeti.symmetricInv q.1) *
-            chartColEntryCLM ι hι W kl.1.2 b q) -
-          subspaceEntryCLM W kl.1.1 kl.1.2 q.2.2 := by
+            chartColEntryCLM ι hι W kl.val.2 b q) -
+          subspaceEntryCLM W kl.val.1 kl.val.2 q.2.2 := by
       ext q
       have hcol : ∀ i a, chartColEntryCLM ι hι W i a q =
           chartCol ι hι (q.1 : Matrix (Fin r) (Fin r) ℝ) q.2.1 i a := fun _ _ ↦ rfl
@@ -247,13 +252,13 @@ private lemma differentiableOn_chartMap {n r : ℕ} (ι : Fin r → Fin n) (hι 
     rw [heq]
     refine DifferentiableAt.sub ?_ ?_
     · refine DifferentiableAt.fun_sum fun a _ ↦ DifferentiableAt.fun_sum fun b _ ↦ ?_
-      refine ((chartColEntryCLM ι hι W kl.1.1 a).differentiableAt.mul ?_).mul
-        (chartColEntryCLM ι hι W kl.1.2 b).differentiableAt
+      refine ((chartColEntryCLM ι hι W kl.val.1 a).differentiableAt.mul ?_).mul
+        (chartColEntryCLM ι hι W kl.val.2 b).differentiableAt
       have hinv : DifferentiableAt ℝ TauCeti.symmetricInv p.1 :=
         (TauCeti.hasFDerivAt_symmetricInv hp).differentiableAt
       exact (symmEntryCLM r a b).differentiableAt.comp p
         (hinv.comp p differentiableAt_fst)
-    · exact (subspaceEntryCLM W kl.1.1 kl.1.2).differentiableAt.comp p
+    · exact (subspaceEntryCLM W kl.val.1 kl.val.2).differentiableAt.comp p
         (differentiableAt_snd.comp p differentiableAt_snd)
   have hcomp : chartMap ι hι W =
       (TauCeti.symmetricCoordinates n).symm ∘
@@ -316,10 +321,11 @@ theorem addHaar_symmRankLe_add_subspace_eq_zero {n : ℕ}
       0 := by
   let S := {C : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ) |
     ∃ w ∈ W, ((C : Matrix (Fin n) (Fin n) ℝ) + (w : Matrix (Fin n) (Fin n) ℝ)).rank ≤ k}
-  let Chart (r : Fin (k + 1)) (ι : {f : Fin r.1 → Fin n // StrictMono f}) :=
-    chartMap ι.1 ι.2.injective W ''
-      {p | IsUnit (p.1 : Matrix (Fin r.1) (Fin r.1) ℝ).det}
-  have hcover : S ⊆ ⋃ (r : Fin (k + 1)) (ι : {f : Fin r.1 → Fin n // StrictMono f}), Chart r ι := by
+  let Chart (r : Fin (k + 1)) (ι : {f : Fin r.val → Fin n // StrictMono f}) :=
+    chartMap ι.val ι.property.injective W ''
+      {p | IsUnit (p.1 : Matrix (Fin r.val) (Fin r.val) ℝ).det}
+  have hcover : S ⊆ ⋃ (r : Fin (k + 1)) (ι : {f : Fin r.val →
+      Fin n // StrictMono f}), Chart r ι := by
     intro C hC
     obtain ⟨w, hw, hrank⟩ := hC
     set A : Matrix (Fin n) (Fin n) ℝ :=
@@ -329,17 +335,17 @@ theorem addHaar_symmRankLe_add_subspace_eq_zero {n : ℕ}
     obtain ⟨ι, hι_mono, hdet, hrecon⟩ := hAsymm.exists_invertible_principal_submatrix rfl
     have hr_lt : A.rank < k + 1 := Nat.lt_succ_of_le hrank
     let r : Fin (k + 1) := ⟨A.rank, hr_lt⟩
-    let B₁ : selfAdjoint.submodule ℝ (Matrix (Fin r.1) (Fin r.1) ℝ) :=
+    let B₁ : selfAdjoint.submodule ℝ (Matrix (Fin r.val) (Fin r.val) ℝ) :=
       ⟨A.submatrix ι ι, Matrix.isHermitian_iff_isSelfAdjoint.mp <|
         Matrix.isHermitian_iff_isSymm.mpr (hAsymm.submatrix ι)⟩
-    let B₂ : Fin r.1 → {j : Fin n // j ∉ Set.range ι} → ℝ :=
-      fun a j ↦ A (ι a) j.1
+    let B₂ : Fin r.val → {j : Fin n // j ∉ Set.range ι} → ℝ :=
+      fun a j ↦ A (ι a) j.val
     refine Set.mem_iUnion.mpr ⟨r, Set.mem_iUnion.mpr ⟨⟨ι, hι_mono⟩,
       ⟨(B₁, B₂, ⟨w, hw⟩), hdet, ?_⟩⟩⟩
     refine Subtype.ext ?_
     change (chartMatrix ι hι_mono.injective B₁ B₂) - (w : Matrix (Fin n) (Fin n) ℝ) =
       (C : Matrix (Fin n) (Fin n) ℝ)
-    have hcol : chartCol ι hι_mono.injective (B₁ : Matrix (Fin r.1) (Fin r.1) ℝ) B₂ =
+    have hcol : chartCol ι hι_mono.injective (B₁ : Matrix (Fin r.val) (Fin r.val) ℝ) B₂ =
         A.submatrix id ι :=
       chartCol_self ι hι_mono.injective hAsymm
     have htr : (A.submatrix id ι)ᵀ = A.submatrix ι id := by
@@ -352,8 +358,9 @@ theorem addHaar_symmRankLe_add_subspace_eq_zero {n : ℕ}
     simp [A]
   refine measure_mono_null hcover ?_
   refine measure_iUnion_null fun r ↦ measure_iUnion_null fun ι ↦ ?_
-  exact (differentiableOn_chartMap ι.1 ι.2.injective W).addHaar_image_eq_zero_of_finrank_lt_finrank
-    ν (finrank_chart_lt (Nat.lt_succ_iff.mp r.2) ι.1 ι.2.injective W hW)
+  exact (differentiableOn_chartMap ι.val ι.property.injective
+      W).addHaar_image_eq_zero_of_finrank_lt_finrank
+    ν (finrank_chart_lt (Nat.lt_succ_iff.mp r.isLt) ι.val ι.property.injective W hW)
 
 /-- **Volume nullity of low-rank symmetric matrices plus a low-dimensional subspace.** For any
 `k : ℕ` and any subspace `W` of `selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)` with

@@ -2,6 +2,7 @@ module
 
 public import PaperLib.GroupTheory.PGroup.CyclicMaximal
 
+import Mathlib.GroupTheory.IndexNormal
 import PaperLib.GroupTheory.LatticeNormalReflection.DedekindPGroup
 import PaperLib.GroupTheory.Order.MinMax
 import PaperLib.GroupTheory.PGroup.Frattini
@@ -37,6 +38,11 @@ canonical group carriers `Multiplicative (ZMod p) × Multiplicative (ZMod (p ^ (
 * `IsPGroup.witness_prod_three_two`, `IsPGroup.witness_modular_three_zero`,
   `IsPGroup.not_exists_isCyclic_index_eq_three_elemAbelian27`: concrete `[Nontrivial]` witnesses at
   $p = 3$ and a negative separation witness in $C_3^3$.
+
+## References
+
+* Jiangtao Shi, Wenjing Liu, *A note on Frobenius quotient for prime-power divisor of the
+  exponent of finite groups*, arXiv:2502.06400 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -415,10 +421,10 @@ theorem nonempty_mulEquiv_of_card_odd_prime_pow_of_index_eq {p n : ℕ} (hp : p.
     rw [hA, hcard, show p ^ n = p ^ (n - 1) * p by rw [← pow_succ]; congr 1; omega] at hmul
     exact Nat.mul_right_cancel hp.pos hmul
   obtain ⟨a₀, ha₀⟩ := isCyclic_iff_exists_zpowers_eq_top.mp (inferInstance : IsCyclic A)
-  let a : G := a₀.1
+  let a : G := a₀.val
   have hA_eq : A = Subgroup.zpowers a := by
     ext g
-    refine ⟨fun hg ↦ ?_, fun hg ↦ Subgroup.zpowers_le.mpr a₀.2 hg⟩
+    refine ⟨fun hg ↦ ?_, fun hg ↦ Subgroup.zpowers_le.mpr a₀.property hg⟩
     obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (ha₀.symm ▸ Subgroup.mem_top (⟨g, hg⟩ : A))
     exact Subgroup.mem_zpowers_iff.mpr ⟨k, congrArg Subtype.val hk⟩
   have hord : orderOf a = p ^ (n - 1) := by rw [← Nat.card_zpowers, ← hA_eq, hcardA]
@@ -514,7 +520,7 @@ theorem exists_isCyclic_index_eq_prime_prod_pow {p n : ℕ} (hp : p.Prime) (hn :
       (Multiplicative (ZMod (p ^ (n - 1))))).ker, ?_, ?_⟩
   · let e : Multiplicative (ZMod (p ^ (n - 1))) ≃*
         (MonoidHom.fst (Multiplicative (ZMod p)) (Multiplicative (ZMod (p ^ (n - 1))))).ker :=
-      { toFun := fun y ↦ ⟨(1, y), rfl⟩, invFun := fun x ↦ x.1.2, left_inv := fun _ ↦ rfl,
+      { toFun := fun y ↦ ⟨(1, y), rfl⟩, invFun := fun x ↦ x.val.2, left_inv := fun _ ↦ rfl,
         right_inv := fun ⟨⟨_, _⟩, hx⟩ ↦ Subtype.ext (Prod.ext hx.symm rfl),
         map_mul' := fun _ _ ↦ Subtype.ext (Prod.ext (mul_one 1).symm rfl) }
     exact isCyclic_of_surjective e e.surjective
@@ -543,10 +549,11 @@ private lemma transport_cyclic_maximal_prime {G H : Type*} [Group G] [Group H] {
   refine ⟨(Nat.card_congr e.toEquiv).trans hcard,
     fun _ ↦ hnc (isCyclic_of_surjective e e.surjective), A.comap e.toMonoidHom, ?_, ?_⟩
   · let eA : A.comap e.toMonoidHom ≃* A :=
-      { toFun := fun x ↦ ⟨e x.1, x.2⟩, invFun := fun y ↦ ⟨e.symm y.1, by simp [y.2]⟩,
-        left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1),
-        right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1),
-        map_mul' := fun x y ↦ Subtype.ext (map_mul e x.1 y.1) }
+      { toFun := fun x ↦ ⟨e x.val, x.property⟩, invFun :=
+          fun y ↦ ⟨e.symm y.val, by simp [y.property]⟩,
+        left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val),
+        right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val),
+        map_mul' := fun x y ↦ Subtype.ext (map_mul e x.val y.val) }
     exact isCyclic_of_surjective eA.symm eA.symm.surjective
   · rw [Subgroup.index_comap_of_surjective A e.surjective, hAidx]
 

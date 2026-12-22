@@ -35,6 +35,11 @@ theorem `|S_n(213)| = |S_n(312)| = |S_n(132)| = |S_n(231)| = catalan n` for all 
 - `Equiv.Perm.card_avoidsFinset_perm213`, `Equiv.Perm.avoidsFinset_nonempty_perm213`,
   `Equiv.Perm.card_avoidsFinset_perm312`, `Equiv.Perm.card_avoidsFinset_perm132`,
   `Equiv.Perm.card_avoidsFinset_perm231`: Catalan enumerations and concrete witnesses.
+
+## References
+
+* N. B. Huamaní, *Vertex degrees in grid graphs associated with 213-avoiding permutations*,
+  arXiv:2601.18173 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -66,84 +71,84 @@ theorem avoidsFinset_def (n : ℕ) (π : PatternPerm) :
 -/
 def avoidsReverseEquiv (n : ℕ) (π : PatternPerm) :
     avoidsFinset n π ≃ avoidsFinset n π.reverse where
-  toFun x := ⟨x.1 * Fin.revPerm, mem_avoidsFinset.mpr
-    ((avoidsPattern_mul_revPerm_iff x.1 π.reverse).mpr
-      (by rw [PatternPerm.reverse_reverse]; exact mem_avoidsFinset.mp x.2))⟩
-  invFun y := ⟨y.1 * Fin.revPerm, mem_avoidsFinset.mpr
-    ((avoidsPattern_mul_revPerm_iff y.1 π).mpr (mem_avoidsFinset.mp y.2))⟩
+  toFun x := ⟨x.val * Fin.revPerm, mem_avoidsFinset.mpr
+    ((avoidsPattern_mul_revPerm_iff x.val π.reverse).mpr
+      (by rw [PatternPerm.reverse_reverse]; exact mem_avoidsFinset.mp x.property))⟩
+  invFun y := ⟨y.val * Fin.revPerm, mem_avoidsFinset.mpr
+    ((avoidsPattern_mul_revPerm_iff y.val π).mpr (mem_avoidsFinset.mp y.property))⟩
   left_inv x := Subtype.ext (by ext i; simp)
   right_inv y := Subtype.ext (by ext i; simp)
 
 /-- Pointwise action of `avoidsReverseEquiv` on `Perm (Fin n)`. -/
 @[simp] theorem avoidsReverseEquiv_apply (n : ℕ) (π : PatternPerm) (x : avoidsFinset n π) :
-    ((avoidsReverseEquiv n π x : Perm (Fin n))) = x.1 * Fin.revPerm := rfl
+    ((avoidsReverseEquiv n π x : Perm (Fin n))) = x.val * Fin.revPerm := rfl
 
 /-- Pointwise action of `(avoidsReverseEquiv n π).symm` on `Perm (Fin n)`. -/
 @[simp] theorem avoidsReverseEquiv_symm_apply (n : ℕ) (π : PatternPerm)
     (y : avoidsFinset n π.reverse) :
-    (((avoidsReverseEquiv n π).symm y : Perm (Fin n))) = y.1 * Fin.revPerm := rfl
+    (((avoidsReverseEquiv n π).symm y : Perm (Fin n))) = y.val * Fin.revPerm := rfl
 
 /-- Complement `ω ↦ Fin.revPerm * ω` gives a bijection
 `avoidsFinset n π ≃ avoidsFinset n π.complement`. -/
 def avoidsComplementEquiv (n : ℕ) (π : PatternPerm) :
     avoidsFinset n π ≃ avoidsFinset n π.complement where
-  toFun x := ⟨Fin.revPerm * x.1, mem_avoidsFinset.mpr
-    ((avoidsPattern_revPerm_mul_iff x.1 π.complement).mpr
-      (by rw [PatternPerm.complement_complement]; exact mem_avoidsFinset.mp x.2))⟩
-  invFun y := ⟨Fin.revPerm * y.1, mem_avoidsFinset.mpr
-    ((avoidsPattern_revPerm_mul_iff y.1 π).mpr (mem_avoidsFinset.mp y.2))⟩
+  toFun x := ⟨Fin.revPerm * x.val, mem_avoidsFinset.mpr
+    ((avoidsPattern_revPerm_mul_iff x.val π.complement).mpr
+      (by rw [PatternPerm.complement_complement]; exact mem_avoidsFinset.mp x.property))⟩
+  invFun y := ⟨Fin.revPerm * y.val, mem_avoidsFinset.mpr
+    ((avoidsPattern_revPerm_mul_iff y.val π).mpr (mem_avoidsFinset.mp y.property))⟩
   left_inv x := Subtype.ext (by ext i; simp)
   right_inv y := Subtype.ext (by ext i; simp)
 
 /-- Pointwise action of `avoidsComplementEquiv` on `Perm (Fin n)`. -/
 @[simp] theorem avoidsComplementEquiv_apply (n : ℕ) (π : PatternPerm) (x : avoidsFinset n π) :
-    ((avoidsComplementEquiv n π x : Perm (Fin n))) = Fin.revPerm * x.1 := rfl
+    ((avoidsComplementEquiv n π x : Perm (Fin n))) = Fin.revPerm * x.val := rfl
 
 /-- Pointwise action of `(avoidsComplementEquiv n π).symm` on `Perm (Fin n)`. -/
 @[simp] theorem avoidsComplementEquiv_symm_apply (n : ℕ) (π : PatternPerm)
     (y : avoidsFinset n π.complement) :
-    (((avoidsComplementEquiv n π).symm y : Perm (Fin n))) = Fin.revPerm * y.1 := rfl
+    (((avoidsComplementEquiv n π).symm y : Perm (Fin n))) = Fin.revPerm * y.val := rfl
 
 /-- Reverse-complement `ω ↦ Fin.revPerm * ω * Fin.revPerm` gives a bijection
 `avoidsFinset n π ≃ avoidsFinset n π.revComplement`. -/
 def avoidsRevComplementEquiv (n : ℕ) (π : PatternPerm) :
     avoidsFinset n π ≃ avoidsFinset n π.revComplement where
-  toFun x := ⟨Fin.revPerm * x.1 * Fin.revPerm, mem_avoidsFinset.mpr
-    ((avoidsPattern_revComplement_iff x.1 π.revComplement).mpr
-      (by rw [PatternPerm.revComplement_revComplement]; exact mem_avoidsFinset.mp x.2))⟩
-  invFun y := ⟨Fin.revPerm * y.1 * Fin.revPerm, mem_avoidsFinset.mpr
-    ((avoidsPattern_revComplement_iff y.1 π).mpr (mem_avoidsFinset.mp y.2))⟩
+  toFun x := ⟨Fin.revPerm * x.val * Fin.revPerm, mem_avoidsFinset.mpr
+    ((avoidsPattern_revComplement_iff x.val π.revComplement).mpr
+      (by rw [PatternPerm.revComplement_revComplement]; exact mem_avoidsFinset.mp x.property))⟩
+  invFun y := ⟨Fin.revPerm * y.val * Fin.revPerm, mem_avoidsFinset.mpr
+    ((avoidsPattern_revComplement_iff y.val π).mpr (mem_avoidsFinset.mp y.property))⟩
   left_inv x := Subtype.ext (by ext i; simp)
   right_inv y := Subtype.ext (by ext i; simp)
 
 /-- Pointwise action of `avoidsRevComplementEquiv` on `Perm (Fin n)`. -/
 @[simp] theorem avoidsRevComplementEquiv_apply (n : ℕ) (π : PatternPerm)
     (x : avoidsFinset n π) :
-    ((avoidsRevComplementEquiv n π x : Perm (Fin n))) = Fin.revPerm * x.1 * Fin.revPerm := rfl
+    ((avoidsRevComplementEquiv n π x : Perm (Fin n))) = Fin.revPerm * x.val * Fin.revPerm := rfl
 
 /-- Pointwise action of `(avoidsRevComplementEquiv n π).symm` on `Perm (Fin n)`. -/
 @[simp] theorem avoidsRevComplementEquiv_symm_apply (n : ℕ) (π : PatternPerm)
     (y : avoidsFinset n π.revComplement) :
     (((avoidsRevComplementEquiv n π).symm y : Perm (Fin n))) =
-      Fin.revPerm * y.1 * Fin.revPerm := rfl
+      Fin.revPerm * y.val * Fin.revPerm := rfl
 
 /-- Inversion `ω ↦ ω⁻¹` gives a bijection `avoidsFinset n π ≃ avoidsFinset n π.inv`. -/
 def avoidsInvEquiv (n : ℕ) (π : PatternPerm) : avoidsFinset n π ≃ avoidsFinset n π.inv where
-  toFun x := ⟨x.1⁻¹, mem_avoidsFinset.mpr
-    ((avoidsPattern_inv_iff x.1 π.inv).mpr
-      (by rw [PatternPerm.inv_inv]; exact mem_avoidsFinset.mp x.2))⟩
-  invFun y := ⟨y.1⁻¹, mem_avoidsFinset.mpr
-    ((avoidsPattern_inv_iff y.1 π).mpr (mem_avoidsFinset.mp y.2))⟩
-  left_inv x := Subtype.ext (inv_inv x.1)
-  right_inv y := Subtype.ext (inv_inv y.1)
+  toFun x := ⟨x.val⁻¹, mem_avoidsFinset.mpr
+    ((avoidsPattern_inv_iff x.val π.inv).mpr
+      (by rw [PatternPerm.inv_inv]; exact mem_avoidsFinset.mp x.property))⟩
+  invFun y := ⟨y.val⁻¹, mem_avoidsFinset.mpr
+    ((avoidsPattern_inv_iff y.val π).mpr (mem_avoidsFinset.mp y.property))⟩
+  left_inv x := Subtype.ext (inv_inv x.val)
+  right_inv y := Subtype.ext (inv_inv y.val)
 
 /-- Pointwise action of `avoidsInvEquiv` on `Perm (Fin n)`. -/
 @[simp] theorem avoidsInvEquiv_apply (n : ℕ) (π : PatternPerm) (x : avoidsFinset n π) :
-    ((avoidsInvEquiv n π x : Perm (Fin n))) = x.1⁻¹ := rfl
+    ((avoidsInvEquiv n π x : Perm (Fin n))) = x.val⁻¹ := rfl
 
 /-- Pointwise action of `(avoidsInvEquiv n π).symm` on `Perm (Fin n)`. -/
 @[simp] theorem avoidsInvEquiv_symm_apply (n : ℕ) (π : PatternPerm) (y : avoidsFinset n π.inv) :
-    (((avoidsInvEquiv n π).symm y : Perm (Fin n))) = y.1⁻¹ := rfl
+    (((avoidsInvEquiv n π).symm y : Perm (Fin n))) = y.val⁻¹ := rfl
 
 /-- Reversal preserves avoidance-class cardinality. -/
 @[simp] theorem card_avoidsFinset_reverse (n : ℕ) (π : PatternPerm) :
@@ -169,22 +174,22 @@ def avoidsInvEquiv (n : ℕ) (π : PatternPerm) : avoidsFinset n π ≃ avoidsFi
 and `312`-avoiding permutations of `Fin n`. -/
 def avoids213Equiv312 (n : ℕ) :
     avoidsFinset n PatternPerm.perm213 ≃ avoidsFinset n PatternPerm.perm312 where
-  toFun x := ⟨x.1 * Fin.revPerm, mem_avoidsFinset.mpr
-    ((avoidsPattern_mul_revPerm_iff x.1 PatternPerm.perm312).mpr
-      (by rw [PatternPerm.reverse_perm312]; exact mem_avoidsFinset.mp x.2))⟩
-  invFun y := ⟨y.1 * Fin.revPerm, mem_avoidsFinset.mpr
-    ((avoidsPattern_mul_revPerm_iff y.1 PatternPerm.perm213).mpr
-      (by rw [PatternPerm.reverse_perm213]; exact mem_avoidsFinset.mp y.2))⟩
+  toFun x := ⟨x.val * Fin.revPerm, mem_avoidsFinset.mpr
+    ((avoidsPattern_mul_revPerm_iff x.val PatternPerm.perm312).mpr
+      (by rw [PatternPerm.reverse_perm312]; exact mem_avoidsFinset.mp x.property))⟩
+  invFun y := ⟨y.val * Fin.revPerm, mem_avoidsFinset.mpr
+    ((avoidsPattern_mul_revPerm_iff y.val PatternPerm.perm213).mpr
+      (by rw [PatternPerm.reverse_perm213]; exact mem_avoidsFinset.mp y.property))⟩
   left_inv x := Subtype.ext (by ext i; simp)
   right_inv y := Subtype.ext (by ext i; simp)
 
 /-- Pointwise action of `avoids213Equiv312` on `Perm (Fin n)`. -/
 @[simp] theorem avoids213Equiv312_apply (n : ℕ) (x : avoidsFinset n PatternPerm.perm213) :
-    ((avoids213Equiv312 n x : Perm (Fin n))) = x.1 * Fin.revPerm := rfl
+    ((avoids213Equiv312 n x : Perm (Fin n))) = x.val * Fin.revPerm := rfl
 
 /-- Pointwise action of `(avoids213Equiv312 n).symm` on `Perm (Fin n)`. -/
 @[simp] theorem avoids213Equiv312_symm_apply (n : ℕ) (y : avoidsFinset n PatternPerm.perm312) :
-    (((avoids213Equiv312 n).symm y : Perm (Fin n))) = y.1 * Fin.revPerm := rfl
+    (((avoids213Equiv312 n).symm y : Perm (Fin n))) = y.val * Fin.revPerm := rfl
 
 end AvoidsFinset
 
@@ -671,9 +676,9 @@ private lemma decomp_pair_heq {n : ℕ} {k₁ k₂ : Fin (n + 1)} (hk : k₁ = k
     {β₁ : avoidsFinset (n - k₁.val) PatternPerm.perm213}
     {α₂ : avoidsFinset k₂.val PatternPerm.perm213}
     {β₂ : avoidsFinset (n - k₂.val) PatternPerm.perm213}
-    (hα : ∀ i : Fin k₁.val, (α₁.1 i).val = (α₂.1 (i.cast (congrArg Fin.val hk))).val)
+    (hα : ∀ i : Fin k₁.val, (α₁.val i).val = (α₂.val (i.cast (congrArg Fin.val hk))).val)
     (hβ : ∀ j : Fin (n - k₁.val),
-      (β₁.1 j).val = (β₂.1 (j.cast (congrArg (n - ·.val) hk))).val) :
+      (β₁.val j).val = (β₂.val (j.cast (congrArg (n - ·.val) hk))).val) :
     (⟨α₁, β₁⟩ : avoidsFinset k₁.val PatternPerm.perm213 ×
       avoidsFinset (n - k₁.val) PatternPerm.perm213) ≍
     (⟨α₂, β₂⟩ : avoidsFinset k₂.val PatternPerm.perm213 ×
@@ -690,24 +695,24 @@ def avoids213DecompEquiv (n : ℕ) :
       Σ k : Fin (n + 1),
         avoidsFinset k.val PatternPerm.perm213 × avoidsFinset (n - k.val) PatternPerm.perm213 where
   toFun ω :=
-    let hω := mem_avoidsFinset.mp ω.2
-    ⟨ω.1.symm 0,
-      ⟨leftSplitPerm ω.1 hω, mem_avoidsFinset.mpr (leftSplitPerm_avoids ω.1 hω)⟩,
-      ⟨rightSplitPerm ω.1 hω, mem_avoidsFinset.mpr (rightSplitPerm_avoids ω.1 hω)⟩⟩
+    let hω := mem_avoidsFinset.mp ω.property
+    ⟨ω.val.symm 0,
+      ⟨leftSplitPerm ω.val hω, mem_avoidsFinset.mpr (leftSplitPerm_avoids ω.val hω)⟩,
+      ⟨rightSplitPerm ω.val hω, mem_avoidsFinset.mpr (rightSplitPerm_avoids ω.val hω)⟩⟩
   invFun p :=
-    ⟨splitGlueCast (Nat.add_sub_of_le (Nat.le_of_lt_succ p.1.isLt)) p.2.1.1 p.2.2.1,
+    ⟨splitGlueCast (Nat.add_sub_of_le (Nat.le_of_lt_succ p.1.isLt)) p.2.1.val p.2.2.val,
       mem_avoidsFinset.mpr
-        ((avoidsPattern_perm213_splitGlueCast _ p.2.1.1 p.2.2.1).mpr
-          ⟨mem_avoidsFinset.mp p.2.1.2, mem_avoidsFinset.mp p.2.2.2⟩)⟩
+        ((avoidsPattern_perm213_splitGlueCast _ p.2.1.val p.2.2.val).mpr
+          ⟨mem_avoidsFinset.mp p.2.1.property, mem_avoidsFinset.mp p.2.2.property⟩)⟩
   left_inv ω := Subtype.ext <| Equiv.ext fun x ↦ Fin.ext <| by
-    have hω := mem_avoidsFinset.mp ω.2
-    let k := ω.1.symm 0
-    have hk : ω.1 k = 0 := ω.1.apply_symm_apply 0
+    have hω := mem_avoidsFinset.mp ω.property
+    let k := ω.val.symm 0
+    have hk : ω.val k = 0 := ω.val.apply_symm_apply 0
     let hij : k.val + (n - k.val) = n := Nat.add_sub_of_le (Nat.le_of_lt_succ k.isLt)
     by_cases hlt : x.val < k.val
     · rw [val_splitGlueCast_lt hij _ _ hlt, val_leftSplitPerm]
       have hb := sub_add_one_le_val_of_avoidsPattern_perm213 hω hk (Fin.lt_def.mpr hlt)
-      change (ω.1 ⟨x.val, _⟩).val - (n - k.val + 1) + (n - k.val) + 1 = (ω.1 x).val
+      change (ω.val ⟨x.val, _⟩).val - (n - k.val + 1) + (n - k.val) + 1 = (ω.val x).val
       have hx : (⟨x.val, by omega⟩ : Fin (n + 1)) = x := Fin.ext rfl
       rw [hx]
       omega
@@ -719,7 +724,7 @@ def avoids213DecompEquiv (n : ℕ) :
         rw [val_splitGlueCast_gt hij _ _ hgt, val_rightSplitPerm]
         have hb := (one_le_val_and_val_le_of_avoidsPattern_perm213 hω hk
           (Fin.lt_def.mpr hgt)).1
-        change (ω.1 ⟨k.val + 1 + (x.val - (k.val + 1)), _⟩).val - 1 + 1 = (ω.1 x).val
+        change (ω.val ⟨k.val + 1 + (x.val - (k.val + 1)), _⟩).val - 1 + 1 = (ω.val x).val
         have hx : (⟨k.val + 1 + (x.val - (k.val + 1)),
             by have := x.isLt; omega⟩ : Fin (n + 1)) = x := Fin.ext (by dsimp; omega)
         rw [hx]
@@ -727,24 +732,24 @@ def avoids213DecompEquiv (n : ℕ) :
   right_inv p := by
     rcases p with ⟨k, α, β⟩
     let hij : k.val + (n - k.val) = n := Nat.add_sub_of_le (Nat.le_of_lt_succ k.isLt)
-    let ω := splitGlueCast hij α.1 β.1
-    have hk : ω.symm 0 = k := Fin.ext (congrArg Fin.val (splitGlueCast_symm_zero hij α.1 β.1))
+    let ω := splitGlueCast hij α.val β.val
+    have hk : ω.symm 0 = k := Fin.ext (congrArg Fin.val (splitGlueCast_symm_zero hij α.val β.val))
     have hkval : (ω.symm 0).val = k.val := congrArg Fin.val hk
     refine Sigma.ext hk (decomp_pair_heq hk (fun i ↦ ?_) (fun j ↦ ?_))
     · dsimp only
       have hik : i.val < k.val := by rw [← hkval]; exact i.isLt
-      have hval : (ω ⟨i.val, by omega⟩).val = (α.1 ⟨i.val, hik⟩).val + (n - k.val) + 1 :=
-        val_splitGlueCast_lt hij α.1 β.1 hik
-      have hcast : (α.1 ⟨i.val, hik⟩).val = (α.1 (i.cast (congrArg Fin.val hk))).val :=
-        congrArg (fun t ↦ (α.1 t).val) (Fin.ext rfl)
-      have hsymm : ((splitGlueCast hij α.1 β.1).symm 0).val = k.val := hkval
+      have hval : (ω ⟨i.val, by omega⟩).val = (α.val ⟨i.val, hik⟩).val + (n - k.val) + 1 :=
+        val_splitGlueCast_lt hij α.val β.val hik
+      have hcast : (α.val ⟨i.val, hik⟩).val = (α.val (i.cast (congrArg Fin.val hk))).val :=
+        congrArg (fun t ↦ (α.val t).val) (Fin.ext rfl)
+      have hsymm : ((splitGlueCast hij α.val β.val).symm 0).val = k.val := hkval
       rw [val_leftSplitPerm, hval, ← hcast]
       omega
     · dsimp only
       have hgt : k.val < (ω.symm 0).val + 1 + j.val := by omega
       have hval : (ω ⟨(ω.symm 0).val + 1 + j.val, by have := j.isLt; omega⟩).val =
-          (β.1 ⟨((ω.symm 0).val + 1 + j.val) - (k.val + 1),
-            by have := j.isLt; omega⟩).val + 1 := val_splitGlueCast_gt hij α.1 β.1 hgt
+          (β.val ⟨((ω.symm 0).val + 1 + j.val) - (k.val + 1),
+            by have := j.isLt; omega⟩).val + 1 := val_splitGlueCast_gt hij α.val β.val hgt
       rw [val_rightSplitPerm, hval]
       have hcast : (⟨((ω.symm 0).val + 1 + j.val) - (k.val + 1),
           by have := j.isLt; omega⟩ : Fin (n - k.val)) =
@@ -756,34 +761,36 @@ def avoids213DecompEquiv (n : ℕ) :
 theorem avoids213DecompEquiv_apply (n : ℕ)
     (ω : avoidsFinset (n + 1) PatternPerm.perm213) :
     avoids213DecompEquiv n ω =
-      ⟨ω.1.symm 0,
-        ⟨leftSplitPerm ω.1 (mem_avoidsFinset.mp ω.2),
-          mem_avoidsFinset.mpr (leftSplitPerm_avoids ω.1 (mem_avoidsFinset.mp ω.2))⟩,
-        ⟨rightSplitPerm ω.1 (mem_avoidsFinset.mp ω.2),
-          mem_avoidsFinset.mpr (rightSplitPerm_avoids ω.1 (mem_avoidsFinset.mp ω.2))⟩⟩ := rfl
+      ⟨ω.val.symm 0,
+        ⟨leftSplitPerm ω.val (mem_avoidsFinset.mp ω.property),
+          mem_avoidsFinset.mpr (leftSplitPerm_avoids ω.val (mem_avoidsFinset.mp ω.property))⟩,
+        ⟨rightSplitPerm ω.val (mem_avoidsFinset.mp ω.property),
+          mem_avoidsFinset.mpr (rightSplitPerm_avoids ω.val
+              (mem_avoidsFinset.mp ω.property))⟩⟩ := rfl
 
 /-- The first component of `avoids213DecompEquiv n ω` is the index `ω.1.symm 0` of `0` in `ω.1`.
 -/
 @[simp] theorem avoids213DecompEquiv_apply_fst (n : ℕ)
     (ω : avoidsFinset (n + 1) PatternPerm.perm213) :
-    (avoids213DecompEquiv n ω).1 = ω.1.symm 0 := rfl
+    (avoids213DecompEquiv n ω).1 = ω.val.symm 0 := rfl
 
 /-- The left-block permutation extracted by `avoids213DecompEquiv n ω` is `leftSplitPerm`. -/
 @[simp] theorem avoids213DecompEquiv_apply_snd_fst (n : ℕ)
     (ω : avoidsFinset (n + 1) PatternPerm.perm213) :
-    (avoids213DecompEquiv n ω).2.1.1 = leftSplitPerm ω.1 (mem_avoidsFinset.mp ω.2) := rfl
+    (avoids213DecompEquiv n ω).2.1.val = leftSplitPerm ω.val (mem_avoidsFinset.mp ω.property) := rfl
 
 /-- The right-block permutation extracted by `avoids213DecompEquiv n ω` is `rightSplitPerm`. -/
 @[simp] theorem avoids213DecompEquiv_apply_snd_snd (n : ℕ)
     (ω : avoidsFinset (n + 1) PatternPerm.perm213) :
-    (avoids213DecompEquiv n ω).2.2.1 = rightSplitPerm ω.1 (mem_avoidsFinset.mp ω.2) := rfl
+    (avoids213DecompEquiv n ω).2.2.val =
+        rightSplitPerm ω.val (mem_avoidsFinset.mp ω.property) := rfl
 
 /-- Pointwise inverse action of `(avoids213DecompEquiv n).symm` via `splitGlueCast`. -/
 @[simp] theorem avoids213DecompEquiv_symm_apply (n : ℕ)
     (p : Σ k : Fin (n + 1),
       avoidsFinset k.val PatternPerm.perm213 × avoidsFinset (n - k.val) PatternPerm.perm213) :
     ((avoids213DecompEquiv n).symm p : Perm (Fin (n + 1))) =
-      splitGlueCast (Nat.add_sub_of_le (Nat.le_of_lt_succ p.1.isLt)) p.2.1.1 p.2.2.1 := rfl
+      splitGlueCast (Nat.add_sub_of_le (Nat.le_of_lt_succ p.1.isLt)) p.2.1.val p.2.2.val := rfl
 
 /-- Sum decomposition over `avoidsFinset (n + 1) PatternPerm.perm213` via minimum-entry block
 splitting. -/
@@ -803,7 +810,7 @@ theorem sum_avoidsFinset_perm213_succ {M : Type*} [AddCommMonoid M] (n : ℕ)
   dsimp only
   have hinner : ∀ α : Perm (Fin k.val),
       (∑ β : avoidsFinset (n - k.val) PatternPerm.perm213,
-        f (splitGlueCast (Nat.add_sub_of_le (Nat.le_of_lt_succ k.isLt)) α β.1)) =
+        f (splitGlueCast (Nat.add_sub_of_le (Nat.le_of_lt_succ k.isLt)) α β.val)) =
       ∑ β ∈ avoidsFinset (n - k.val) PatternPerm.perm213,
         f (splitGlueCast (Nat.add_sub_of_le (Nat.le_of_lt_succ k.isLt)) α β) := fun α ↦
     Finset.sum_coe_sort (avoidsFinset (n - k.val) PatternPerm.perm213)

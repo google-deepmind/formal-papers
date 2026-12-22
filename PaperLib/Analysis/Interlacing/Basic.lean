@@ -3,6 +3,7 @@ module
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Multiset.Sort
+public import TauCeti.Algebra.Polynomial.Coeff.Basic
 
 /-!
 # Real-Rooted Polynomials, Sorted Root Vectors, and Brändén Interlacing
@@ -14,12 +15,18 @@ relation `f ≪ g`, and interlacing sequences `IsInterlacingSeq`.
 ## Main declarations
 
 - `IsPosLeadRealRooted`, `IsNonposRealRooted`, nonnegative-coefficient helpers (`coeff_add_nonneg`,
-  `coeff_mul_nonneg`, `coeff_X_mul_nonneg`, `leadingCoeff_pos_of_coeff_nonneg`,
+  `coeff_X_mul_nonneg`, `leadingCoeff_pos_of_coeff_nonneg`,
   `add_ne_zero_of_coeff_nonneg_of_ne_zero`, `leadingCoeff_add_pos_of_coeff_nonneg`,
   `eval_pos_of_coeff_nonneg`, `IsPosLeadRealRooted.isNonposRealRooted_of_coeff_nonneg`)
 - `sortedRootsDesc`, `HasInterlacingRoots`, `hasInterlacingRoots_iff_count_ge`,
   `hasInterlacingRoots_mul_iff`, `BrandenInterlaces`,
   `brandenInterlaces_mul_iff_of_isPosLeadRealRooted`, `IsInterlacingSeq`
+
+## References
+
+* Tamas Erdelyi, Joseph Rosenblatt, Rebecca Rosenblatt, *Asymptotic Directions for the Zero Sets
+  of the Components of an Electrical Field from a Finite Number of Point Charges on the Plane
+  Part II*, arXiv:2208.12857 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -144,11 +151,6 @@ lemma isNonposRealRooted_X_add_C_of_nonneg {c : ℝ} (hc : 0 ≤ c) :
 /-- Sums of polynomials with nonnegative coefficients have nonnegative coefficients. -/
 lemma coeff_add_nonneg {f g : ℝ[X]} (hf : ∀ k, 0 ≤ f.coeff k) (hg : ∀ k, 0 ≤ g.coeff k)
     (k : ℕ) : 0 ≤ (f + g).coeff k := by rw [coeff_add]; exact add_nonneg (hf k) (hg k)
-
-/-- Products of polynomials with nonnegative coefficients have nonnegative coefficients. -/
-lemma coeff_mul_nonneg {f g : ℝ[X]} (hf : ∀ k, 0 ≤ f.coeff k) (hg : ∀ k, 0 ≤ g.coeff k)
-    (k : ℕ) : 0 ≤ (f * g).coeff k := by
-  rw [coeff_mul]; exact Finset.sum_nonneg fun p _ ↦ mul_nonneg (hf p.1) (hg p.2)
 
 /-- Multiplying a nonnegative-coefficient polynomial by `X` preserves nonnegative coefficients. -/
 lemma coeff_X_mul_nonneg {f : ℝ[X]} (hf : ∀ k, 0 ≤ f.coeff k) (k : ℕ) :

@@ -44,6 +44,12 @@ This module proves $C^1$ and $C^2$ regularity propagation for
   `MeasureTheory.hasDerivWithinAt_volterraUpperIntegral`,
   `MeasureTheory.contDiffOn_one_volterraUpperIntegral`,
   `MeasureTheory.derivWithin_volterraUpperIntegral`.
+
+## References
+
+* Luke Bhan, Yuanyuan Shi, Iasson Karafyllis, Miroslav Krstic, James B. Rawlings,
+  *Moving-Horizon Estimators for Hyperbolic and Parabolic PDEs in 1-D*, arXiv:2401.02516 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

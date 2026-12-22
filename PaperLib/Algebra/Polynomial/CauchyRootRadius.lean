@@ -58,6 +58,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 
 * M. Marden, *Geometry of Polynomials*, Math. Surveys No. 3, Amer. Math. Soc., Providence, RI,
   1966, p. 122, doi:10.1090/surv/003.
+* N. A. Rather, Suhail Gulzar, *On annulus containing all the zeros of a polynomial*,
+  arXiv:1312.0135 (2013) (source licensed under CC-PDDC).
 
 ## Tags
 

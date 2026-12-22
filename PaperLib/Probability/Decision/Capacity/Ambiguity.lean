@@ -95,6 +95,8 @@ witnesses on $\mathrm{Fin}\,4$, proved under standard Lean axioms:
   Capacities", *The Annals of Statistics*, doi:10.1214/aos/1176342363.
 - Larry Wasserman and Joseph B. Kadane (1990), "Bayes' Theorem for Choquet Capacities", *The
   Annals of Statistics*, doi:10.1214/aos/1176347752.
+* Larry G Epstein, Kaushil Patel, *Identifying Heterogeneous Decision Rules From Choices When
+  Menus Are Unobserved*, arXiv:2405.09500 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

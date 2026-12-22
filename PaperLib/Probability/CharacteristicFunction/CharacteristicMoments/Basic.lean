@@ -45,6 +45,11 @@ origin and finiteness of moments of a real probability (or finite Borel) measure
 * `PaperLib.MeasureTheory.eq_dirac_zero_of_iteratedDeriv_two_charFun_zero`,
   `PaperLib.ProbabilityTheory.ae_eq_zero_of_iteratedDeriv_two_charFun_zero`: vanishing second
   derivative at `0` forces a probability measure (or random variable) to be concentrated at `0`.
+
+## References
+
+* Reza Rastegar, Alex Roitershtein, *On a characterization of exponential and double exponential
+  distributions*, arXiv:2203.10495 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

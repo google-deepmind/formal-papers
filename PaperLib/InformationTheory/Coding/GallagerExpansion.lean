@@ -37,6 +37,10 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   42(6), 1710--1722, `doi:10.1109/18.556667`.
 * T. Richardson and R. Urbanke, *Modern Coding Theory* (2008), Cambridge University Press,
   Cambridge, Lemma 3.27 and Theorem 8.7, `doi:10.1017/cbo9780511791338`, ISBN 978-0-521-85229-6.
+* Benedikt Placke, Grace M. Sommers, Nikolas P. Breuckmann, Tibor Rakovszky, Vedika Khemani,
+  *Expansion creates spin-glass order in finite-connectivity models: a rigorous and intuitive
+  approach from the theory of LDPC codes*, arXiv:2507.13342 (2025) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -205,7 +209,7 @@ private lemma expansion_union_term_le {n m ℓ r s : ℕ} (h : n * ℓ = m * r)
     rw [h1]; exact hts_le_real
   have hmid_simp : (Real.exp 1 * (m : ℝ) / (ts : ℝ)) ^ ts * ((ts : ℝ) / (m : ℝ)) ^ (ℓ * s) =
       Real.exp (ts : ℝ) * ((ts : ℝ) / (m : ℝ)) ^ (ℓ * s - ts) := by
-    rw [mul_div_assoc, mul_pow, ← Real.exp_nat_mul, mul_one, mul_assoc]
+    rw [mul_div_assoc, mul_pow, ← Real.exp_natCast_mul, mul_one, mul_assoc]
     congr 1
     have h1 : (m : ℝ) / (ts : ℝ) * ((ts : ℝ) / (m : ℝ)) = 1 := by
       field_simp [hm_pos.ne', hts_pos.ne']
@@ -247,8 +251,8 @@ private lemma expansion_union_term_le {n m ℓ r s : ℕ} (h : n * ℓ = m * r)
       ((s : ℝ) / (n : ℝ)) ^ ((1 - α) * (ℓ : ℝ) * (s : ℝ)) =
       ((s : ℝ) / (n : ℝ)) ^ (((1 - α) * (ℓ : ℝ) - 1) * (s : ℝ)) := by
     rw [← Real.rpow_add hsn_pos]; congr 1; ring
-  rw [mul_div_assoc, mul_pow, ← Real.exp_nat_mul, mul_one, hns,
-    Real.mul_rpow hαr_pos.le hsn_pos.le, mul_pow, mul_pow, ← Real.exp_nat_mul,
+  rw [mul_div_assoc, mul_pow, ← Real.exp_natCast_mul, mul_one, hns,
+    Real.mul_rpow hαr_pos.le hsn_pos.le, mul_pow, mul_pow, ← Real.exp_natCast_mul,
     ← Real.rpow_natCast ((α * (r : ℝ)) ^ _), ← Real.rpow_natCast (((s : ℝ) / (n : ℝ)) ^ _),
     ← Real.rpow_mul hαr_pos.le, ← Real.rpow_mul hsn_pos.le]
   calc Real.exp (s : ℝ) * ((s : ℝ) / (n : ℝ)) ^ (-(s : ℝ)) *

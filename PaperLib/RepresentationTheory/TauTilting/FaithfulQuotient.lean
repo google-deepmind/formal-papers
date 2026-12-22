@@ -25,6 +25,11 @@ non-isomorphic indecomposable summands `P₀ a` of `⨁_{T_t ≠ 0} P_t` is boun
 * `ModuleCat.numIndecSummands_le_of_faithful_quotient`: bounds the number of pairwise
   non-isomorphic indecomposable projective summands with `T_t ≠ 0` by `numIndecSummands M` via the
   annihilator quotient algebra `Λ / ann_Λ(U)`.
+
+## References
+
+* Peigen Cao, *Modules determined by their Newton polytopes*, arXiv:2501.07310 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,6 +75,8 @@ private lemma deltaVector_eq_sub_of_shortExact_projective {R : Type u} [Ring R] 
     deltaVector Pfam S.X₁ = deltaVector Pfam S.X₂ - deltaVector Pfam S.X₃ := by
   classical
   have : Module.Projective R S.X₁ := ModuleCat.projective_of_module_projective S.X₁
+  have : Module.FinitePresentation R S.X₂ := Module.finitePresentation_of_finite R S.X₂
+  have : Module.FinitePresentation R S.X₃ := Module.finitePresentation_of_finite R S.X₃
   let presT := FiniteProjectivePresentation.minimal (M := S.X₂)
   let presC := FiniteProjectivePresentation.minimal (M := S.X₃)
   have hminT := FiniteProjectivePresentation.isMinimal_minimal (M := S.X₂)
@@ -150,16 +157,18 @@ private lemma deltaVector_eq_sub_of_shortExact_projective {R : Type u} [Ring R] 
         e₀.toLinearMap =
       LinearMap.ker (π'.comp (LinearMap.snd R presT.P₀ (S.X₁ × presC.P₀))) := by
     ext v
-    simp only [Submodule.mem_map, LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [Submodule.mem_map, LinearMap.mem_ker, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap]
     constructor
     · rintro ⟨w, hw, rfl⟩
       have h1 := LinearMap.congr_fun he₀ w
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h1
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h1
       rw [← h1, hw]
     · intro hv
       refine ⟨e₀.symm v, ?_, e₀.apply_symm_apply v⟩
       have h1 := LinearMap.congr_fun he₀ (e₀.symm v)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at h1
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+          at h1
       rw [h1, hv]
   let eKerL : (LinearMap.ker presT.π × (S.X₁ × presC.P₀)) ≃ₗ[R]
       LinearMap.ker (presT.π.comp (LinearMap.fst R presT.P₀ (S.X₁ × presC.P₀))) :=
@@ -204,7 +213,7 @@ private lemma deltaVector_eq_sub_of_shortExact_projective {R : Type u} [Ring R] 
     LinearMap.id.prodMap g'
   have hcov₁_ker : LinearMap.ker cov₁ = (LinearMap.ker pT_cov).prod ⊥ := by
     ext ⟨r, v⟩
-    simp only [cov₁, LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [cov₁, LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       EmbeddingLike.map_eq_zero_iff, LinearMap.prodMap_apply, LinearMap.id_coe, id_eq,
       Prod.mk_eq_zero, Submodule.mem_prod, Submodule.mem_bot]
   have hcov₂_ker : LinearMap.ker cov₂ = (⊥ : Submodule R presT.P₀).prod (LinearMap.ker g') := by
@@ -296,7 +305,7 @@ private lemma shortExact_annQuotMod_of_leftApprox {k : Type u} [Field k]
   let fbar : Pbar ⟶ Tbar := ModuleCat.ofHom
     { toFun := fun z ↦ ⟨Submodule.liftQ (quotByAnn U P) f.hom hf_ker z⟩,
       map_add' := fun z₁ z₂ ↦ AnnMod.ext (map_add _ z₁ z₂),
-      map_smul' := fun (a : Λbar) z ↦ Quotient.inductionOn' a fun c ↦
+      map_smul' := fun (a : Λbar) z ↦ Quotient.inductionOn a fun c ↦
         Submodule.Quotient.induction_on (p := quotByAnn U P) z fun x ↦
           AnnMod.ext (f.hom.map_smul c x) }
   have hfbar_mono : Mono fbar := (ModuleCat.mono_iff_injective fbar).mpr fun z₁ z₂ hz ↦ by
@@ -316,7 +325,7 @@ private lemma shortExact_annQuotMod_of_leftApprox {k : Type u} [Field k]
       rw [h0, map_zero] at h1
       exact h1.symm
     obtain ⟨i₀, hi₀⟩ := Finsupp.ne_iff.mp hs_ne
-    let α : Pbar →ₗ[Λbar] Λbar := (Finsupp.lapply i₀).comp sOut
+    let α : Pbar →ₗ[Λbar] Λbar := (FunLike.evalLinearMap Λbar (Pbar →₀ Λbar) i₀).comp sOut
     have hα_ne : α (Submodule.Quotient.mk x) ≠ 0 := hi₀
     obtain ⟨c, hc⟩ := annQuotHom_surjective U (α (Submodule.Quotient.mk x))
     have hc_not : c ∉ annIdeal U := fun hc_mem ↦
@@ -329,9 +338,9 @@ private lemma shortExact_annQuotMod_of_leftApprox {k : Type u} [Field k]
       rw [← sub_eq_zero, ← sub_smul]
       exact (mem_annIdeal_iff U (r₁ - r₂)).mp hdiff u
     have hactU_add : ∀ a₁ a₂ : Λbar, actU (a₁ + a₂) = actU a₁ + actU a₂ := fun a₁ a₂ ↦
-      Quotient.inductionOn₂' a₁ a₂ fun r₁ r₂ ↦ add_smul r₁ r₂ u
+      Quotient.inductionOn₂ a₁ a₂ fun r₁ r₂ ↦ add_smul r₁ r₂ u
     have hactU_smul : ∀ (r : Λ) (a : Λbar), actU (qΛ r • a) = r • actU a := fun r a ↦
-      Quotient.inductionOn' a fun s ↦ mul_smul r s u
+      Quotient.inductionOn a fun s ↦ mul_smul r s u
     let g : P ⟶ U := ModuleCat.ofHom
       { toFun := fun y ↦ actU (α (Submodule.Quotient.mk y)),
         map_add' := fun y₁ y₂ ↦ by
@@ -733,7 +742,7 @@ private lemma annQuotMod_mem_additiveClosure {Λ : Type u} [Ring Λ]
           map_smul' := fun c y ↦ by rw [r.i.hom.map_smul, hπBig_smul] }
         hkerBig,
       map_add' := fun z₁ z₂ ↦ map_add _ z₁ z₂,
-      map_smul' := fun b z ↦ Quotient.inductionOn' b fun c ↦
+      map_smul' := fun b z ↦ Quotient.inductionOn b fun c ↦
         Submodule.Quotient.induction_on (p := quotByAnn U Y) z fun y ↦ by
           change πBig (r.i.hom (c • y)) = qΛ c • πBig (r.i.hom y)
           rw [r.i.hom.map_smul, hπBig_smul] }
@@ -813,7 +822,7 @@ private lemma annQuotMod_mem_additiveClosure {Λ : Type u} [Ring Λ]
         apply hr_ker
         rw [hπBig_sub, hπBig_add, Function.surjInv_eq hπBig_surj,
           Function.surjInv_eq hπBig_surj, Function.surjInv_eq hπBig_surj, sub_self],
-      map_smul' := fun b z ↦ Quotient.inductionOn' b fun c ↦ by
+      map_smul' := fun b z ↦ Quotient.inductionOn b fun c ↦ by
         apply (Submodule.Quotient.eq (quotByAnn U Y)).mpr
         change r.r.hom (Function.surjInv hπBig_surj (qΛ c • z)) -
           c • r.r.hom (Function.surjInv hπBig_surj z) ∈ quotByAnn U Y
@@ -1012,8 +1021,8 @@ private lemma isBasicModule_and_numIndecSummands_annModOf {k : Type u} [Field k]
     numIndecSummands_biproduct_eq (k := k) FM hFMfin hFMind hFMneq]
 
 /-- **Annihilator quotient bound for minimal left approximations**
-(`\label{lem:tt-faithful-quotient-bound}`): if `W = Fac(U) = Fac(M)` with `M` basic and
-`add(M) = add(U)`, and `f_t : P_t ⟶ T_t` are left `W`-approximations with `P_t` projective and
+: if `W = Fac(U) = Fac(M)` with `M` basic and
+`add(M) = add(U)`, and `f_t: P_t ⟶ T_t` are left `W`-approximations with `P_t` projective and
 `T_t, coker(f_t) ∈ add(U)`, then the number `r` of pairwise non-isomorphic indecomposable summands
 `P₀ a` of `⨁_{T_t ≠ 0} P_t` satisfies `r ≤ numIndecSummands M`. -/
 theorem numIndecSummands_le_of_faithful_quotient {k : Type u} [Field k]
@@ -1038,7 +1047,7 @@ theorem numIndecSummands_le_of_faithful_quotient {k : Type u} [Field k]
     (hP₀ind : ∀ a, Indecomposable (P₀ a))
     (hP₀neq : ∀ a b, a ≠ b → ¬ Nonempty (P₀ a ≅ P₀ b))
     (hP₀add_nz : ∀ a, TauCeti.additiveClosure
-      (biproduct (fun t : {t : Fin m // ¬ IsZero (T t)} ↦ P t.1)) (P₀ a))
+      (biproduct (fun t : {t : Fin m // ¬ IsZero (T t)} ↦ P t.val)) (P₀ a))
     (hP₀_homU : ∀ a, ¬ Subsingleton (P₀ a ⟶ U)) :
     r ≤ numIndecSummands M := by
   classical
@@ -1103,14 +1112,14 @@ theorem numIndecSummands_le_of_faithful_quotient {k : Type u} [Field k]
         fun j : Fin nbar ↦ (deltaVector Pfam (FMbar l) j : ℚ))
   let I₀ := { t : Fin m // ¬ IsZero (T t) }
   let _ := Fintype.ofFinite I₀
-  let PtBar : I₀ → ModuleCat.{u} Λbar := fun t ↦ annQuotMod U (P t.1)
+  let PtBar : I₀ → ModuleCat.{u} Λbar := fun t ↦ annQuotMod U (P t.val)
   have hPtBar_fin : ∀ t : I₀, FiniteDimensional k (PtBar t) := fun t ↦
-    have := hPfin t.1; finiteDimensional_annQuotMod U (P t.1)
+    have := hPfin t.val; finiteDimensional_annQuotMod U (P t.val)
   have hPtBar_mod : ∀ t : I₀, Module.Finite Λbar (PtBar t) := fun t ↦ by
     have hfin : FiniteDimensional k (PtBar t) := hPtBar_fin t
     have : IsScalarTower k Λbar (PtBar t) :=
       IsScalarTower.of_algebraMap_smul fun c z ↦
-        Submodule.Quotient.induction_on (p := quotByAnn U (P t.1)) z fun x ↦ by
+        Submodule.Quotient.induction_on (p := quotByAnn U (P t.val)) z fun x ↦ by
           change Submodule.Quotient.mk ((algebraMap k Λ c) • x) =
             Submodule.Quotient.mk (c • x)
           rw [algebraMap_smul]
@@ -1118,35 +1127,35 @@ theorem numIndecSummands_le_of_faithful_quotient {k : Type u} [Field k]
   have hPtBar_in_V : ∀ t : I₀,
       (let _ := hPtBar_mod t
        fun j : Fin nbar ↦ (deltaVector Pfam (PtBar t) j : ℚ)) ∈ V := fun t ↦ by
-    have : FiniteDimensional k (P t.1) := hPfin t.1
-    have : Projective (P t.1) := hPproj t.1
+    have : FiniteDimensional k (P t.val) := hPfin t.val
+    have : Projective (P t.val) := hPproj t.val
     have : FiniteDimensional k (PtBar t) := hPtBar_fin t
     let _ := hPtBar_mod t
-    have : Projective (PtBar t) := projective_annQuotMod U (P t.1)
-    have hTann : ∀ c ∈ annIdeal U, ∀ y : T t.1, c • y = 0 :=
-      ann_of_mem_facClass U (T t.1) (hW_eq_U ▸ hWT t.1)
-    have hCann : ∀ c ∈ annIdeal U, ∀ y : (cokernel (f t.1) : ModuleCat.{u} Λ), c • y = 0 :=
-      ann_of_mem_facClass U (cokernel (f t.1))
-        (hW_eq_U ▸ W.prop_of_epi (cokernel.π (f t.1)) (hWT t.1))
-    let Tbar_t : ModuleCat.{u} Λbar := annModOf U (T t.1) hTann
-    let Cbar_t : ModuleCat.{u} Λbar := annModOf U (cokernel (f t.1)) hCann
+    have : Projective (PtBar t) := projective_annQuotMod U (P t.val)
+    have hTann : ∀ c ∈ annIdeal U, ∀ y : T t.val, c • y = 0 :=
+      ann_of_mem_facClass U (T t.val) (hW_eq_U ▸ hWT t.val)
+    have hCann : ∀ c ∈ annIdeal U, ∀ y : (cokernel (f t.val) : ModuleCat.{u} Λ), c • y = 0 :=
+      ann_of_mem_facClass U (cokernel (f t.val))
+        (hW_eq_U ▸ W.prop_of_epi (cokernel.π (f t.val)) (hWT t.val))
+    let Tbar_t : ModuleCat.{u} Λbar := annModOf U (T t.val) hTann
+    let Cbar_t : ModuleCat.{u} Λbar := annModOf U (cokernel (f t.val)) hCann
     have : FiniteDimensional k Tbar_t :=
-      have : FiniteDimensional k (T t.1) := (finDimProp_iff k Λ _).mpr ((hW_eq_U ▸ hWT t.1).2)
-      finiteDimensional_annModOf U (T t.1) hTann
+      have : FiniteDimensional k (T t.val) := (finDimProp_iff k Λ _).mpr ((hW_eq_U ▸ hWT t.val).2)
+      finiteDimensional_annModOf U (T t.val) hTann
     have : FiniteDimensional k Cbar_t :=
-      have : FiniteDimensional k (cokernel (f t.1) : ModuleCat.{u} Λ) :=
+      have : FiniteDimensional k (cokernel (f t.val) : ModuleCat.{u} Λ) :=
         (finDimProp_iff k Λ _).mp
-          ((finDimProp k Λ).prop_of_epi (cokernel.π (f t.1)) ((hW_eq_U ▸ hWT t.1).2))
-      finiteDimensional_annModOf U (cokernel (f t.1)) hCann
+          ((finDimProp k Λ).prop_of_epi (cokernel.π (f t.val)) ((hW_eq_U ▸ hWT t.val).2))
+      finiteDimensional_annModOf U (cokernel (f t.val)) hCann
     have : Module.Finite Λbar Tbar_t := Module.Finite.of_restrictScalars_finite k Λbar Tbar_t
     have : Module.Finite Λbar Cbar_t := Module.Finite.of_restrictScalars_finite k Λbar Cbar_t
     obtain ⟨fbar_t, pbar_t, hfp_t, hSex_t⟩ :=
-      shortExact_annQuotMod_of_leftApprox (k := k) hWU hW_eq_U (f t.1) (hWT t.1) (happrox t.1)
+      shortExact_annQuotMod_of_leftApprox (k := k) hWU hW_eq_U (f t.val) (hWT t.val) (happrox t.val)
     have hdelta_t := deltaVector_eq_sub_of_shortExact_projective Pfam hSex_t
     have hTbar_add : TauCeti.additiveClosure Mbar Tbar_t :=
-      annModOf_mem_additiveClosure U M (T t.1) hMann hTann (hMadd ▸ hT_add_U t.1)
+      annModOf_mem_additiveClosure U M (T t.val) hMann hTann (hMadd ▸ hT_add_U t.val)
     have hCbar_add : TauCeti.additiveClosure Mbar Cbar_t :=
-      annModOf_mem_additiveClosure U M (cokernel (f t.1)) hMann hCann (hMadd ▸ hCok_add_U t.1)
+      annModOf_mem_additiveClosure U M (cokernel (f t.val)) hMann hCann (hMadd ▸ hCok_add_U t.val)
     have hT_in_V : (fun j : Fin nbar ↦ (deltaVector Pfam Tbar_t j : ℚ)) ∈ V :=
       ratDeltaVector_mem_span_of_additiveClosure (k := k) Pfam FMbar hFMbar_ind hFMbar_mod
         eMbar hTbar_add
@@ -1177,19 +1186,19 @@ theorem numIndecSummands_le_of_faithful_quotient {k : Type u} [Field k]
   obtain ⟨hPbar_ind, hPbar_neq⟩ :=
     indecomposable_annQuotMod_family U P₀ hP₀fin hP₀proj hP₀ind hP₀neq hP₀_homU
   have hPtBar_or : ∀ t : I₀, IsZero (PtBar t) ∨ Indecomposable (PtBar t) := fun t ↦ by
-    by_cases hhom : Subsingleton (P t.1 ⟶ U)
+    by_cases hhom : Subsingleton (P t.val ⟶ U)
     · left
       rw [ModuleCat.isZero_iff_subsingleton]
       refine ⟨fun z₁ z₂ ↦ ?_⟩
       rw [← sub_eq_zero]
-      obtain ⟨x, hx⟩ := Submodule.Quotient.mk_surjective (quotByAnn U (P t.1)) (z₁ - z₂)
+      obtain ⟨x, hx⟩ := Submodule.Quotient.mk_surjective (quotByAnn U (P t.val)) (z₁ - z₂)
       rw [← hx]
-      apply (Submodule.Quotient.mk_eq_zero (quotByAnn U (P t.1))).mpr
+      apply (Submodule.Quotient.mk_eq_zero (quotByAnn U (P t.val))).mpr
       by_contra hx_not
       have hz_ne : (Submodule.Quotient.mk x : PtBar t) ≠ 0 := by
         rwa [ne_eq, Submodule.Quotient.mk_eq_zero]
-      have : Projective (P t.1) := hPproj t.1
-      have : Projective (PtBar t) := projective_annQuotMod U (P t.1)
+      have : Projective (P t.val) := hPproj t.val
+      have : Projective (PtBar t) := projective_annQuotMod U (P t.val)
       have : Module.Projective Λbar (PtBar t) := ModuleCat.projective_of_module_projective (PtBar t)
       obtain ⟨sOut, hpsOut⟩ := Module.Projective.out (R := Λbar) (P := PtBar t)
       have hs_ne : sOut (Submodule.Quotient.mk x) ≠ 0 := fun h0 ↦ hz_ne <| by
@@ -1197,7 +1206,8 @@ theorem numIndecSummands_le_of_faithful_quotient {k : Type u} [Field k]
         rw [h0, map_zero] at h1
         exact h1.symm
       obtain ⟨i₀, hi₀⟩ := Finsupp.ne_iff.mp hs_ne
-      let α : PtBar t →ₗ[Λbar] Λbar := (Finsupp.lapply i₀).comp sOut
+      let α : PtBar t →ₗ[Λbar] Λbar :=
+        (FunLike.evalLinearMap Λbar (PtBar t →₀ Λbar) i₀).comp sOut
       obtain ⟨c, hc⟩ := annQuotHom_surjective U (α (Submodule.Quotient.mk x))
       have hc_not : c ∉ annIdeal U := fun hc_mem ↦
         hi₀ (hc.symm.trans ((annQuotHom_eq_zero_iff U c).mpr hc_mem))
@@ -1208,13 +1218,13 @@ theorem numIndecSummands_le_of_faithful_quotient {k : Type u} [Field k]
         rw [← sub_eq_zero, ← sub_smul]
         exact (mem_annIdeal_iff U (r₁ - r₂)).mp hdiff u
       have hactU_add : ∀ a₁ a₂ : Λbar, actU (a₁ + a₂) = actU a₁ + actU a₂ := fun a₁ a₂ ↦
-        Quotient.inductionOn₂' a₁ a₂ fun r₁ r₂ ↦ add_smul r₁ r₂ u
+        Quotient.inductionOn₂ a₁ a₂ fun r₁ r₂ ↦ add_smul r₁ r₂ u
       have hactU_smul : ∀ (r : Λ) (a : Λbar), actU (annQuotHom U r • a) = r • actU a := fun r a ↦
-        Quotient.inductionOn' a fun s ↦ mul_smul r s u
-      let g : P t.1 ⟶ U := ModuleCat.ofHom
+        Quotient.inductionOn a fun s ↦ mul_smul r s u
+      let g : P t.val ⟶ U := ModuleCat.ofHom
         { toFun := fun y ↦ actU (α (Submodule.Quotient.mk y)),
           map_add' := fun y₁ y₂ ↦ by
-            rw [Submodule.Quotient.mk_add (quotByAnn U (P t.1)), map_add, hactU_add],
+            rw [Submodule.Quotient.mk_add (quotByAnn U (P t.val)), map_add, hactU_add],
           map_smul' := fun r y ↦ by
             change actU (α (annQuotHom U r • Submodule.Quotient.mk y)) =
               r • actU (α (Submodule.Quotient.mk y))
@@ -1224,24 +1234,24 @@ theorem numIndecSummands_le_of_faithful_quotient {k : Type u} [Field k]
         change actU (α (Submodule.Quotient.mk x)) ≠ 0; rw [← hc]; exact hu
       exact hg_ne hg0
     · right
-      exact (indecomposable_annQuotMod_family U (fun _ : Fin 1 ↦ P t.1)
-        (fun _ ↦ hPfin t.1) (fun _ ↦ hPproj t.1) (fun _ ↦ hPind t.1)
+      exact (indecomposable_annQuotMod_family U (fun _ : Fin 1 ↦ P t.val)
+        (fun _ ↦ hPfin t.val) (fun _ ↦ hPproj t.val) (fun _ ↦ hPind t.val)
         (fun a b hab ↦ absurd (Fin.eq_zero a |>.trans (Fin.eq_zero b).symm) hab)
         (fun _ ↦ hhom)).1 0
   let Inz := { t : I₀ // ¬ IsZero (PtBar t) }
   let _ := Fintype.ofFinite Inz
   let Fnz : Fin (Fintype.card Inz) → ModuleCat.{u} Λbar :=
-    fun s ↦ PtBar ((Fintype.equivFin Inz).symm s).1
+    fun s ↦ PtBar ((Fintype.equivFin Inz).symm s).val
   have hFnz_ind : ∀ s, Indecomposable (Fnz s) := fun s ↦
-    (hPtBar_or ((Fintype.equivFin Inz).symm s).1).resolve_left
-      ((Fintype.equivFin Inz).symm s).2
+    (hPtBar_or ((Fintype.equivFin Inz).symm s).val).resolve_left
+      ((Fintype.equivFin Inz).symm s).property
   have hFnz_fin : ∀ s, FiniteDimensional k (Fnz s) := fun s ↦
-    hPtBar_fin ((Fintype.equivFin Inz).symm s).1
+    hPtBar_fin ((Fintype.equivFin Inz).symm s).val
   have hFnz_mod : ∀ s, Module.Finite Λbar (Fnz s) := fun s ↦
-    hPtBar_mod ((Fintype.equivFin Inz).symm s).1
+    hPtBar_mod ((Fintype.equivFin Inz).symm s).val
   let ePtBar_nz : biproduct PtBar ≅ biproduct Fnz :=
-    { hom := biproduct.lift fun s ↦ biproduct.π PtBar ((Fintype.equivFin Inz).symm s).1
-      inv := biproduct.desc fun s ↦ biproduct.ι PtBar ((Fintype.equivFin Inz).symm s).1
+    { hom := biproduct.lift fun s ↦ biproduct.π PtBar ((Fintype.equivFin Inz).symm s).val
+      inv := biproduct.desc fun s ↦ biproduct.ι PtBar ((Fintype.equivFin Inz).symm s).val
       hom_inv_id := by
         have hιπ_eq : ∀ {x y : I₀} (h : x = y),
             biproduct.ι PtBar x ≫ biproduct.π PtBar y = eqToHom (congrArg PtBar h) := by
@@ -1255,17 +1265,17 @@ theorem numIndecSummands_le_of_faithful_quotient {k : Type u} [Field k]
           · rw [ht'.eq_of_tgt (biproduct.ι PtBar t ≫ _ ≫ _ ≫ biproduct.π PtBar t') 0,
               ht'.eq_of_tgt (biproduct.ι PtBar t ≫ biproduct.π PtBar t') 0]
           · obtain ⟨s₀, hs₀⟩ : ∃ s₀ : Fin (Fintype.card Inz),
-                ((Fintype.equivFin Inz).symm s₀).1 = t :=
+                ((Fintype.equivFin Inz).symm s₀).val = t :=
               ⟨Fintype.equivFin Inz ⟨t, ht⟩,
                 congrArg Subtype.val ((Fintype.equivFin Inz).symm_apply_apply ⟨t, ht⟩)⟩
             have h1 : biproduct.ι PtBar t ≫
-                (biproduct.lift fun s ↦ biproduct.π PtBar ((Fintype.equivFin Inz).symm s).1) =
+                (biproduct.lift fun s ↦ biproduct.π PtBar ((Fintype.equivFin Inz).symm s).val) =
                 eqToHom (congrArg PtBar hs₀.symm) ≫ biproduct.ι Fnz s₀ := by
               apply biproduct.hom_ext; intro s
               simp only [Category.assoc, biproduct.lift_π]
               by_cases hss : s = s₀
               · subst hss; rw [biproduct.ι_π_self, Category.comp_id]; exact hιπ_eq hs₀.symm
-              · have hne : t ≠ ((Fintype.equivFin Inz).symm s).1 := fun h ↦ hss <| by
+              · have hne : t ≠ ((Fintype.equivFin Inz).symm s).val := fun h ↦ hss <| by
                   apply (Fintype.equivFin Inz).symm.injective
                   exact Subtype.ext (h.symm.trans hs₀.symm)
                 rw [biproduct.ι_π_ne _ hne, biproduct.ι_π_ne _ (Ne.symm hss), comp_zero]
@@ -1273,7 +1283,7 @@ theorem numIndecSummands_le_of_faithful_quotient {k : Type u} [Field k]
             by_cases htt' : t = t'
             · subst htt'
               rw [hιπ_eq hs₀, eqToHom_trans, eqToHom_refl, biproduct.ι_π_self]
-            · have hne' : ((Fintype.equivFin Inz).symm s₀).1 ≠ t' := hs₀.symm ▸ htt'
+            · have hne' : ((Fintype.equivFin Inz).symm s₀).val ≠ t' := hs₀.symm ▸ htt'
               rw [biproduct.ι_π_ne _ hne', comp_zero, biproduct.ι_π_ne _ htt']
       inv_hom_id := by
         apply biproduct.hom_ext'; intro s
@@ -1281,7 +1291,7 @@ theorem numIndecSummands_le_of_faithful_quotient {k : Type u} [Field k]
         simp only [Category.assoc, biproduct.ι_desc_assoc, biproduct.lift_π, Category.id_comp]
         by_cases hss : s = s'
         · subst hss; rw [biproduct.ι_π_self, biproduct.ι_π_self]
-        · have hne : ((Fintype.equivFin Inz).symm s).1 ≠ ((Fintype.equivFin Inz).symm s').1 :=
+        · have hne : ((Fintype.equivFin Inz).symm s).val ≠ ((Fintype.equivFin Inz).symm s').val :=
             fun h ↦ hss ((Fintype.equivFin Inz).symm.injective (Subtype.ext h))
           rw [biproduct.ι_π_ne _ hne, biproduct.ι_π_ne _ hss] }
   have hBipPtBar_fin : FiniteDimensional k (biproduct PtBar : ModuleCat.{u} Λbar) :=
@@ -1291,7 +1301,7 @@ theorem numIndecSummands_le_of_faithful_quotient {k : Type u} [Field k]
       (let _ := hPbar_mod a
        fun j : Fin nbar ↦ (deltaVector Pfam (Pbar a) j : ℚ)) ∈ V := fun a ↦ by
     let _ := hPbar_mod a
-    have hPbar_add := annQuotMod_mem_additiveClosure U (fun t : I₀ ↦ P t.1) (hP₀add_nz a)
+    have hPbar_add := annQuotMod_mem_additiveClosure U (fun t : I₀ ↦ P t.val) (hP₀add_nz a)
     have hspan := @ratDeltaVector_mem_span_of_additiveClosure k _ Λbar _ _ _ nbar Pfam
       (Fintype.card Inz) Fnz hFnz_ind hFnz_mod (Pbar a) (biproduct PtBar)
       (hPbar_fin a) (hPbar_mod a) ePtBar_nz hPbar_add
@@ -1300,7 +1310,7 @@ theorem numIndecSummands_le_of_faithful_quotient {k : Type u} [Field k]
           let _ := hFnz_mod s
           fun j : Fin nbar ↦ (deltaVector Pfam (Fnz s) j : ℚ)) ≤ V :=
       Submodule.span_le.mpr (Set.range_subset_iff.mpr fun s ↦
-        hPtBar_in_V ((Fintype.equivFin Inz).symm s).1)
+        hPtBar_in_V ((Fintype.equivFin Inz).symm s).val)
     exact hle hspan
   have hex_idx : ∀ a : Fin r, ∃ j : Fin nbar, Nonempty (Pbar a ≅ Pfam j) := fun a ↦
     have : Projective (Pbar a) := have := hP₀proj a; projective_annQuotMod U (P₀ a)

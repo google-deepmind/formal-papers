@@ -29,6 +29,12 @@ two-sided identity element (`[LeftQuasigroup Q]`, `[MulOneClass Q]`):
   `LeftLoop.mul_left_injective`, `LeftLoop.mul_left_surjective`, `LeftLoop.mul_left_bijective`,
   `LeftLoop.map_ldiv`: elementary identities, bijectivity of left translations, and preservation by
   `MulOneClass` homomorphisms.
+
+## References
+
+* Xabier García-Martínez, Andrea Montoli, Diana Rodelo, Tim Van der Linden, *A comparison
+  between weakly protomodular and protomodular objects in unital categories*, arXiv:2409.19076
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

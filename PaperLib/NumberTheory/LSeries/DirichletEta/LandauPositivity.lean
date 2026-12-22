@@ -63,6 +63,11 @@ $\sum_{1 \le n \le N} \lambda(n) / \sqrt{n}$:
 - `not_eventually_nonneg_sum_liouville_div_sqrt`,
   `not_eventually_nonneg_sum_liouville_div_sqrt_real`: unconditional refutation of eventual
   nonnegativity for $\sum_{1 \le n \le N} \lambda(n)/\sqrt{n}$.
+
+## References
+
+* Rodrigo Angelo, Max Wenqiang Xu, *Oscillations of random multiplicative functions under
+  initial bias*, arXiv:2411.14447 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

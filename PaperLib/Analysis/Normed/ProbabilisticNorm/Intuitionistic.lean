@@ -62,6 +62,11 @@ Saadati–Park, building on continuous triangular norms, continuous triangular c
   `PaperLib.ProbabilisticNorm.tendsto_ifnsTopology_iff`,
   `PaperLib.ProbabilisticNorm.isClosed_iff_doubleSeq_tendsto_ifns`,
   `PaperLib.ProbabilisticNorm.ifnsTopology_normProbNorm_eq`.
+
+## References
+
+* Rahul Mondal, Nesar Hossain, *Rough ideal convergence of double sequences in intuitionistic
+  fuzzy normed spaces*, arXiv:2303.13970 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,7 +144,7 @@ theorem IsContinuous.exists_unitInterval_gt_mul_right {S : SNorm} (hS : IsContin
     ∃ u : unitInterval, 0 < u ∧ u < 1 ∧ (S a u : ℝ) < c := by
   let g : unitInterval → ℝ := fun u ↦ (S a u : ℝ)
   have hg : Continuous g :=
-    continuous_subtype_val.comp (hS.comp (continuous_const.prodMk continuous_id))
+    continuous_subtypeVal.comp (hS.comp (continuous_const.prodMk continuous_id))
   have hg0 : g 0 = (a : ℝ) := by simp [g]
   have hnhds : g ⁻¹' Set.Iio c ∈ 𝓝 (0 : unitInterval) :=
     hg.continuousAt.preimage_mem_nhds (by simpa [hg0] using IsOpen.mem_nhds isOpen_Iio hc)
@@ -168,7 +173,7 @@ theorem IsContinuous.exists_Ioo_gt_add {S : SNorm} (hS : IsContinuous S)
     ∃ s ∈ Set.Ioo (0 : ℝ) 1,
       ∀ x y : unitInterval, (x : ℝ) < s → (y : ℝ) < s → (S x y : ℝ) < lam := by
   let f : unitInterval × unitInterval → ℝ := fun p ↦ (S p.1 p.2 : ℝ)
-  have hf : Continuous f := continuous_subtype_val.comp hS
+  have hf : Continuous f := continuous_subtypeVal.comp hS
   have hf0 : f (0, 0) = 0 := by simp [f]
   have hlt0 : f (0, 0) < lam := by
     rw [hf0]
@@ -186,12 +191,12 @@ theorem IsContinuous.exists_Ioo_gt_add {S : SNorm} (hS : IsContinuous S)
   have hx_ball : x ∈ Metric.ball (0 : unitInterval) δ := by
     rw [Metric.mem_ball]
     change |(x : ℝ) - 0| < δ
-    rw [sub_zero, abs_of_nonneg x.2.1]
+    rw [sub_zero, abs_of_nonneg x.property.1]
     exact hx.trans hs_lt_δ
   have hy_ball : y ∈ Metric.ball (0 : unitInterval) δ := by
     rw [Metric.mem_ball]
     change |(y : ℝ) - 0| < δ
-    rw [sub_zero, abs_of_nonneg y.2.1]
+    rw [sub_zero, abs_of_nonneg y.property.1]
     exact hy.trans hs_lt_δ
   exact hUV (Set.mk_mem_prod (hball hx_ball).1 (hball hy_ball).2)
 

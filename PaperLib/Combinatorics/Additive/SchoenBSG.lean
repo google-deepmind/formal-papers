@@ -649,7 +649,7 @@ private lemma balog_wooley_combine_pieces {A C' : Finset ℝ} {m : ℕ} {P : Fin
   have hC'_le_A : (#C' : ℝ) ≤ #A := by exact_mod_cast card_le_card hC'_sub_A
   let P₀ : Fin m → Finset ℝ := fun i ↦ (P i).erase 0
   let U : Fin m → Finset ℝˣ := fun i ↦
-    (P₀ i).attach.image fun x ↦ Units.mk0 x.1 (mem_erase.1 x.2).1
+    (P₀ i).attach.image fun x ↦ Units.mk0 x.val (mem_erase.1 x.property).1
   have hU_val : ∀ i : Fin m, (U i).image (Units.val : ℝˣ → ℝ) = P₀ i := fun i ↦ by
     ext x
     simp only [U, mem_image, mem_attach, true_and, Subtype.exists]

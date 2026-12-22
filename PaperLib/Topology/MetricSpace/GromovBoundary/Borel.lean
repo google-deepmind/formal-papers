@@ -57,6 +57,8 @@ maps and measurable equivalences.
   Springer-Verlag, New York, 1995, `doi:10.1007/978-1-4612-4190-4`.
 - Jussi Väisälä, *Gromov hyperbolic spaces*, Expositiones Mathematicae 23 (2005), no. 3,
   187–231, `doi:10.1016/j.exmath.2005.01.010`.
+* Petr Naryshkin, Andrea Vaccaro, *Hyperfiniteness and Borel asymptotic dimension of boundary
+  actions of hyperbolic groups*, arXiv:2306.02056 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,9 +97,9 @@ private lemma exists_countable_dense_gromovBoundary [SeparableSpace X] (o : X) :
   obtain ⟨δ, hδ⟩ := IsGromovHyperbolic.exists_isGromovHyperbolicWith (X := X)
   obtain ⟨D, hD_cnt, hD_dense⟩ := TopologicalSpace.exists_countable_dense X
   let P : D × ℕ → Prop := fun p ↦
-    ∃ ξ : GromovBoundary o, (p.2 : ℝ≥0∞) ≤ extGromovProduct o (GromovCompactification.inl o p.1.1)
+    ∃ ξ : GromovBoundary o, (p.2 : ℝ≥0∞) ≤ extGromovProduct o (GromovCompactification.inl o p.1.val)
       (GromovCompactification.inr o ξ)
-  let sel : {p : D × ℕ // P p} → GromovBoundary o := fun q ↦ q.2.choose
+  let sel : {p : D × ℕ // P p} → GromovBoundary o := fun q ↦ q.property.choose
   have : Countable D := hD_cnt.to_subtype
   refine ⟨Set.range sel, Set.countable_range sel, ?_⟩
   rw [dense_iff_inter_open]
@@ -129,7 +131,7 @@ private lemma exists_countable_dense_gromovBoundary [SeparableSpace X] (o : X) :
       ⟨GromovBoundary.mk u hu, le_trans le_self_add hext_u⟩
     let q : {p : D × ℕ // P p} := ⟨(⟨d, hd_mem⟩, k), hp⟩
     have hsel : (k : ℝ≥0∞) ≤ extGromovProduct o (GromovCompactification.inl o d)
-        (GromovCompactification.inr o (sel q)) := q.2.choose_spec
+        (GromovCompactification.inr o (sel q)) := q.property.choose_spec
     refine ⟨q, ?_⟩
     obtain ⟨v, hv, hsel_eq⟩ := GromovBoundary.exists_rep (sel q)
     have h_dv : (k : ℝ≥0∞) ≤ seqPairLiminf o (fun _ ↦ d) v + ENNReal.ofReal δ := by

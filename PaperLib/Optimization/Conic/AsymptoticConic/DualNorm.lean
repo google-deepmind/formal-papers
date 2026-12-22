@@ -70,6 +70,8 @@ norming directions and sphere minimization, and positive-definite matrix ellipso
   DOI: `10.1137/0803034`.
 - J.-B. Hiriart-Urruty and C. Lemaréchal, *Fundamentals of Convex Analysis*, Springer, 2001,
   DOI: `10.1007/978-3-642-56468-0`.
+* Vinh Nguyen, *Attainment Boundaries and Escape Rates in Asymptotically Conic Optimization*,
+  arXiv:2608.10341 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

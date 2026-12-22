@@ -39,6 +39,11 @@ semigroups:
   `ProbabilityTheory.IsConservativeCBIFamily.params_unique`,
   `ProbabilityTheory.IsConservativeCBIFamily.eqOn_of_martingale_discountedBondProcess`,
   `ProbabilityTheory.IsConservativeCBIFamily.map_eq`.
+
+## References
+
+* Michał Barski, Rafał Łochowski, *Affine term structure models driven by independent Lévy
+  processes*, arXiv:2402.07503 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

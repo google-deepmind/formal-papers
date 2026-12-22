@@ -29,6 +29,11 @@ Theorem VII-4.8): every compact Hausdorff semitopological semilattice is a topol
 - `ContinuousSup.of_compactSpace_t2_separatelyContinuousSup`,
   `ContinuousInf.of_compactSpace_t2_separatelyContinuousInf`: join-semilattice and
   meet-semilattice formulations on compact Hausdorff spaces.
+
+## References
+
+* Damian Siejwa, *Closure operators on semilattice-ordered semigroups and spectrality of induced
+  operations*, arXiv:2607.25674 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,24 +55,24 @@ private lemma eq_of_tendsto_mul_one_left {M : Type*} [CommMonoid M] [MetricSpace
     have hOo : IsOpen O := Metric.isOpen_ball
     have _ : BaireSpace O := hOo.baireSpace
     have _ : Nonempty O := ⟨⟨1, Metric.mem_ball_self hε⟩⟩
-    let F : ℕ → Set O := fun N ↦ {w : O | ∀ n ≥ N, dist (v n * w.1) (y * w.1) ≤ ε}
+    let F : ℕ → Set O := fun N ↦ {w : O | ∀ n ≥ N, dist (v n * w.val) (y * w.val) ≤ ε}
     have hFcl : ∀ N, IsClosed (F N) := by
       intro N
-      have heq : F N = ⋂ (n : ℕ) (_ : n ≥ N), {w : O | dist (v n * w.1) (y * w.1) ≤ ε} := by
+      have heq : F N = ⋂ (n : ℕ) (_ : n ≥ N), {w : O | dist (v n * w.val) (y * w.val) ≤ ε} := by
         ext w
         simp [F]
       rw [heq]
       refine isClosed_iInter fun n ↦ isClosed_iInter fun _ ↦ ?_
-      have hc : Continuous (fun w : O ↦ dist (v n * w.1) (y * w.1)) :=
-        ((continuous_const_mul (v n)).comp continuous_subtype_val).dist
-          ((continuous_const_mul y).comp continuous_subtype_val)
+      have hc : Continuous (fun w : O ↦ dist (v n * w.val) (y * w.val)) :=
+        ((continuous_const_mul (v n)).comp continuous_subtypeVal).dist
+          ((continuous_const_mul y).comp continuous_subtypeVal)
       exact isClosed_le hc continuous_const
     have hFcov : (⋃ N : ℕ, F N) = Set.univ := by
       ext w
       simp only [Set.mem_iUnion, Set.mem_univ, iff_true, F, Set.mem_ofPred_eq]
-      have hvw : Tendsto (fun n ↦ v n * w.1) atTop (𝓝 (y * w.1)) :=
-        (continuous_mul_const w.1).continuousAt.tendsto.comp hv
-      have hev : ∀ᶠ n in atTop, dist (v n * w.1) (y * w.1) < ε :=
+      have hvw : Tendsto (fun n ↦ v n * w.val) atTop (𝓝 (y * w.val)) :=
+        (continuous_mul_const w.val).continuousAt.tendsto.comp hv
+      have hev : ∀ᶠ n in atTop, dist (v n * w.val) (y * w.val) < ε :=
         Metric.tendsto_nhds.1 hvw ε hε
       obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 hev
       exact ⟨N, fun n hn ↦ (hN n hn).le⟩
@@ -84,29 +89,29 @@ private lemma eq_of_tendsto_mul_one_left {M : Type*} [CommMonoid M] [MetricSpace
       exact Set.mem_iInter.1 hw N hwN
     obtain ⟨N₀, w₀, hw₀⟩ := hint
     let U : Set M := Subtype.val '' interior (F N₀)
-    have hUo : IsOpen U := hOo.isOpenMap_subtype_val _ isOpen_interior
-    have hpU : w₀.1 ∈ U := ⟨w₀, hw₀, rfl⟩
-    have hup : Tendsto (fun n ↦ u n * w₀.1) atTop (𝓝 w₀.1) := by
+    have hUo : IsOpen U := hOo.isOpenMap_subtypeVal _ isOpen_interior
+    have hpU : w₀.val ∈ U := ⟨w₀, hw₀, rfl⟩
+    have hup : Tendsto (fun n ↦ u n * w₀.val) atTop (𝓝 w₀.val) := by
       simpa [Function.comp_def, one_mul] using
-        (continuous_mul_const w₀.1).continuousAt.tendsto.comp hu
+        (continuous_mul_const w₀.val).continuousAt.tendsto.comp hu
     obtain ⟨N₁, hN₁⟩ := Filter.eventually_atTop.1 (hup.eventually (hUo.mem_nhds hpU))
-    have hlim : Tendsto (fun n ↦ dist ((u n * v n) * w₀.1) (y * (u n * w₀.1)))
-        atTop (𝓝 (dist (d * w₀.1) (y * w₀.1))) := by
-      have h1 : Tendsto (fun n ↦ (u n * v n) * w₀.1) atTop (𝓝 (d * w₀.1)) :=
-        (continuous_mul_const w₀.1).continuousAt.tendsto.comp huv
-      have h2 : Tendsto (fun n ↦ y * (u n * w₀.1)) atTop (𝓝 (y * w₀.1)) :=
+    have hlim : Tendsto (fun n ↦ dist ((u n * v n) * w₀.val) (y * (u n * w₀.val)))
+        atTop (𝓝 (dist (d * w₀.val) (y * w₀.val))) := by
+      have h1 : Tendsto (fun n ↦ (u n * v n) * w₀.val) atTop (𝓝 (d * w₀.val)) :=
+        (continuous_mul_const w₀.val).continuousAt.tendsto.comp huv
+      have h2 : Tendsto (fun n ↦ y * (u n * w₀.val)) atTop (𝓝 (y * w₀.val)) :=
         (continuous_const_mul y).continuousAt.tendsto.comp hup
       exact h1.dist h2
-    have hle : dist (d * w₀.1) (y * w₀.1) ≤ ε := by
+    have hle : dist (d * w₀.val) (y * w₀.val) ≤ ε := by
       refine le_of_tendsto hlim (Filter.eventually_atTop.2 ⟨max N₀ N₁, fun n hn ↦ ?_⟩)
       obtain ⟨z, hz, hzeq⟩ := hN₁ n (le_of_max_le_right hn)
       have hzF : z ∈ F N₀ := interior_subset hz
       have hb := hzF n (le_of_max_le_left hn)
       rw [hzeq] at hb
-      have heq_mul : v n * (u n * w₀.1) = (u n * v n) * w₀.1 := by
+      have heq_mul : v n * (u n * w₀.val) = (u n * v n) * w₀.val := by
         rw [← mul_assoc, mul_comm (v n) (u n)]
       rwa [heq_mul] at hb
-    exact ⟨w₀.1, Metric.mem_ball.1 w₀.2, hle⟩
+    exact ⟨w₀.val, Metric.mem_ball.1 w₀.property, hle⟩
   choose p hp_dist hp_mul using hex
   have hp_one : Tendsto p atTop (𝓝 1) := by
     rw [tendsto_iff_dist_tendsto_zero]
@@ -163,35 +168,35 @@ private abbrev principalIdeal {M : Type*} [CommSemigroup M] (c : M) : Type _ :=
 @[instance_reducible]
 private def commMonoidPrincipalIdeal {M : Type*} [CommSemigroup M]
     (hidem : ∀ x : M, x * x = x) (c : M) : CommMonoid (principalIdeal c) where
-  mul u v := ⟨u.1 * v.1, by rw [mul_assoc, v.2]⟩
-  mul_assoc a b d := Subtype.ext (mul_assoc a.1 b.1 d.1)
+  mul u v := ⟨u.val * v.val, by rw [mul_assoc, v.property]⟩
+  mul_assoc a b d := Subtype.ext (mul_assoc a.val b.val d.val)
   one := ⟨c, hidem c⟩
-  one_mul a := Subtype.ext ((mul_comm c a.1).trans a.2)
-  mul_one a := Subtype.ext a.2
-  mul_comm a b := Subtype.ext (mul_comm a.1 b.1)
+  one_mul a := Subtype.ext ((mul_comm c a.val).trans a.property)
+  mul_one a := Subtype.ext a.property
+  mul_comm a b := Subtype.ext (mul_comm a.val b.val)
 
 private lemma tendsto_subtype_mk_of_val {X α : Type*} [TopologicalSpace α] {p : α → Prop}
     {l : Filter X} {f : X → {a : α // p a}} {x : {a : α // p a}}
-    (hf : Tendsto (fun i ↦ (f i).1) l (𝓝 x.1)) : Tendsto f l (𝓝 x) := by
+    (hf : Tendsto (fun i ↦ (f i).val) l (𝓝 x.val)) : Tendsto f l (𝓝 x) := by
   rwa [nhds_induced, tendsto_comap_iff]
 
 private lemma tendsto_mul_principalIdeal {M : Type*} [CommSemigroup M] [MetricSpace M]
     [CompactSpace M] [SeparatelyContinuousMul M] (hidem : ∀ x : M, x * x = x) (c : M)
     {u v : ℕ → principalIdeal c} {y : principalIdeal c}
     (hu : Tendsto u atTop (𝓝 ⟨c, hidem c⟩)) (hv : Tendsto v atTop (𝓝 y)) :
-    Tendsto (fun n ↦ (u n).1 * (v n).1) atTop (𝓝 y.1) := by
+    Tendsto (fun n ↦ (u n).val * (v n).val) atTop (𝓝 y.val) := by
   let _ : CommMonoid (principalIdeal c) := commMonoidPrincipalIdeal hidem c
   have hcl : IsClosed {z : M | z * c = z} := isClosed_eq (continuous_mul_const c) continuous_id
   have _ : CompactSpace (principalIdeal c) := isCompact_iff_compactSpace.1 hcl.isCompact
   have _ : SeparatelyContinuousMul (principalIdeal c) :=
-    ⟨fun {a} ↦ ((continuous_const_mul a.1).comp continuous_subtype_val).subtype_mk _,
-     fun {a} ↦ ((continuous_mul_const a.1).comp continuous_subtype_val).subtype_mk _⟩
+    ⟨fun {a} ↦ ((continuous_const_mul a.val).comp continuous_subtypeVal).subtype_mk _,
+     fun {a} ↦ ((continuous_mul_const a.val).comp continuous_subtypeVal).subtype_mk _⟩
   have hcont : ContinuousAt (fun q : principalIdeal c × principalIdeal c ↦ q.1 * q.2) (1, y) :=
     ContinuousAt.mul_of_commMonoid_compact_metric_one_left y
   have hprod : Tendsto (fun n ↦ (u n, v n)) atTop (𝓝 (1, y)) := hu.prodMk_nhds hv
   have hlim : Tendsto (fun n ↦ u n * v n) atTop (𝓝 (1 * y)) := hcont.tendsto.comp hprod
   rw [one_mul] at hlim
-  exact continuous_subtype_val.continuousAt.tendsto.comp hlim
+  exact continuous_subtypeVal.continuousAt.tendsto.comp hlim
 
 private lemma closed_order_of_compact_metric_idempotent {M : Type*} [CommSemigroup M]
     [MetricSpace M] [CompactSpace M] [SeparatelyContinuousMul M]
@@ -208,16 +213,16 @@ private lemma closed_order_of_compact_metric_idempotent {M : Type*} [CommSemigro
     simpa [Function.comp_def, hidem z] using (continuous_mul_const z).continuousAt.tendsto.comp hw
   have hv : Tendsto v atTop (𝓝 y) :=
     tendsto_subtype_mk_of_val ((continuous_mul_const z).continuousAt.tendsto.comp hx)
-  have hlim1 : Tendsto (fun n ↦ (u n).1 * (v n).1) atTop (𝓝 y.1) :=
+  have hlim1 : Tendsto (fun n ↦ (u n).val * (v n).val) atTop (𝓝 y.val) :=
     tendsto_mul_principalIdeal hidem z hu hv
-  have heq : ∀ n, (u n).1 * (v n).1 = w n * z := by
+  have heq : ∀ n, (u n).val * (v n).val = w n * z := by
     intro n
     change (w n * z) * (x n * z) = w n * z
     calc
       (w n * z) * (x n * z) = (w n * x n) * (z * z) := by
         rw [mul_assoc, ← mul_assoc z (x n) z, mul_comm z (x n), mul_assoc (x n) z z, ← mul_assoc]
       _ = w n * z := by rw [hle n, hidem z]
-  have hlim2 : Tendsto (fun n ↦ (u n).1 * (v n).1) atTop (𝓝 z) := by
+  have hlim2 : Tendsto (fun n ↦ (u n).val * (v n).val) atTop (𝓝 z) := by
     simp_rw [heq]
     simpa [Function.comp_def, hidem z] using (continuous_mul_const z).continuousAt.tendsto.comp hw
   have hyz : a * z = z := tendsto_nhds_unique hlim1 hlim2
@@ -264,16 +269,16 @@ theorem ContinuousMul.of_compactSpace_metricSpace_separatelyContinuousMul_idempo
   have hv : Tendsto v atTop (𝓝 ⟨c, hidem c⟩) := by
     refine tendsto_subtype_mk_of_val ?_
     simpa [Function.comp_def, hc2] using (continuous_mul_const c).continuousAt.tendsto.comp hb
-  have hlim_c1 : Tendsto (fun k ↦ (u k).1 * (v k).1) atTop (𝓝 c) :=
+  have hlim_c1 : Tendsto (fun k ↦ (u k).val * (v k).val) atTop (𝓝 c) :=
     tendsto_mul_principalIdeal hidem c hu hv
-  have heq_uv : ∀ k, (u k).1 * (v k).1 = (a k * b k) * c := by
+  have heq_uv : ∀ k, (u k).val * (v k).val = (a k * b k) * c := by
     intro k
     change (a k * c) * (b k * c) = (a k * b k) * c
     calc
       (a k * c) * (b k * c) = (a k * b k) * (c * c) := by
         rw [mul_assoc, ← mul_assoc c (b k) c, mul_comm c (b k), mul_assoc (b k) c c, ← mul_assoc]
       _ = (a k * b k) * c := by rw [hidem c]
-  have hlim_c2 : Tendsto (fun k ↦ (u k).1 * (v k).1) atTop (𝓝 (d * c)) := by
+  have hlim_c2 : Tendsto (fun k ↦ (u k).val * (v k).val) atTop (𝓝 (d * c)) := by
     simp_rw [heq_uv]
     exact (continuous_mul_const c).continuousAt.tendsto.comp hd_lim
   have hdc_eq_c : d * c = c := tendsto_nhds_unique hlim_c2 hlim_c1
@@ -333,17 +338,17 @@ theorem ContinuousMul.of_compactSpace_t2_separatelyContinuousMul_idempotent (S :
     let r : ℝ := 1 / (n + 1 : ℝ)
     have hr : 0 < r := by positivity
     let U : Set S := {x : S | |φ x - φ a₀| < r} ∩
-      ⋂ (u : F), {x : S | |φ (x * u.1) - φ (a₀ * u.1)| < r}
+      ⋂ (u : F), {x : S | |φ (x * u.val) - φ (a₀ * u.val)| < r}
     let V : Set S := {y : S | |φ y - φ b₀| < r} ∩
-      ⋂ (u : F), {y : S | |φ (y * u.1) - φ (b₀ * u.1)| < r}
+      ⋂ (u : F), {y : S | |φ (y * u.val) - φ (b₀ * u.val)| < r}
     have hUo : IsOpen U :=
       (isOpen_lt ((hφ_cont.sub continuous_const).abs) continuous_const).inter
         (isOpen_iInter_of_finite fun u ↦ isOpen_lt
-          (((hφ_cont.comp (continuous_mul_const u.1)).sub continuous_const).abs) continuous_const)
+          (((hφ_cont.comp (continuous_mul_const u.val)).sub continuous_const).abs) continuous_const)
     have hVo : IsOpen V :=
       (isOpen_lt ((hφ_cont.sub continuous_const).abs) continuous_const).inter
         (isOpen_iInter_of_finite fun u ↦ isOpen_lt
-          (((hφ_cont.comp (continuous_mul_const u.1)).sub continuous_const).abs) continuous_const)
+          (((hφ_cont.comp (continuous_mul_const u.val)).sub continuous_const).abs) continuous_const)
     have haU : a₀ ∈ U := by
       refine ⟨by simp [hr], Set.mem_iInter.2 fun u ↦ by simp [hr]⟩
     have hbV : b₀ ∈ V := by
@@ -405,8 +410,8 @@ theorem ContinuousMul.of_compactSpace_t2_separatelyContinuousMul_idempotent (S :
   have _ : CompactSpace M := isCompact_iff_compactSpace.1 hM_comp
   have _ : TopologicalSpace.MetrizableSpace M := UniformSpace.metrizableSpace
   let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
-  let πH : H → M := fun h ↦ ⟨π h.1, h.1, h.2, rfl⟩
-  have hπH_cont : Continuous πH := (hπ_cont.comp continuous_subtype_val).subtype_mk _
+  let πH : H → M := fun h ↦ ⟨π h.val, h.val, h.property, rfl⟩
+  have hπH_cont : Continuous πH := (hπ_cont.comp continuous_subtypeVal).subtype_mk _
   have hπH_surj : Function.Surjective πH := by rintro ⟨_, h, hh, rfl⟩; exact ⟨⟨h, hh⟩, rfl⟩
   have hπH_quot : IsQuotientMap πH := hπH_cont.isClosedMap.isQuotientMap hπH_cont hπH_surj
   -- Congruence of `π` on `H` with respect to `*`.
@@ -423,7 +428,7 @@ theorem ContinuousMul.of_compactSpace_t2_separatelyContinuousMul_idempotent (S :
         change φ ((h₁ * e m) * e k) = φ ((h₁' * e m) * e k)
         rw [mul_assoc, mul_assoc, ← hr]
         exact congr_fun heq (r + 1)
-    let C_H : Set H := {h : H | h.1 ∈ C}
+    let C_H : Set H := {h : H | h.val ∈ C}
     have hdC : Dense C_H := by
       rw [Subtype.dense_iff]
       intro z hz
@@ -432,11 +437,11 @@ theorem ContinuousMul.of_compactSpace_t2_separatelyContinuousMul_idempotent (S :
         ext w
         exact ⟨fun hw ↦ ⟨⟨w, subset_closure hw⟩, hw, rfl⟩, by rintro ⟨_, hw, rfl⟩; exact hw⟩
       rwa [← hsub]
-    have hclosed_eq : IsClosed {z : H | π (h₁ * z.1) = π (h₁' * z.1)} :=
-      isClosed_eq (hπ_cont.comp ((continuous_const_mul h₁).comp continuous_subtype_val))
-        (hπ_cont.comp ((continuous_const_mul h₁').comp continuous_subtype_val))
-    have hsub_eq : C_H ⊆ {z : H | π (h₁ * z.1) = π (h₁' * z.1)} :=
-      fun z hz ↦ honC z.1 hz
+    have hclosed_eq : IsClosed {z : H | π (h₁ * z.val) = π (h₁' * z.val)} :=
+      isClosed_eq (hπ_cont.comp ((continuous_const_mul h₁).comp continuous_subtypeVal))
+        (hπ_cont.comp ((continuous_const_mul h₁').comp continuous_subtypeVal))
+    have hsub_eq : C_H ⊆ {z : H | π (h₁ * z.val) = π (h₁' * z.val)} :=
+      fun z hz ↦ honC z.val hz
     intro h₂ hh₂
     exact closure_minimal hsub_eq hclosed_eq (hdC ⟨h₂, hh₂⟩)
   have hcong : ∀ h₁ ∈ H, ∀ h₁' ∈ H, ∀ h₂ ∈ H, ∀ h₂' ∈ H,
@@ -450,17 +455,17 @@ theorem ContinuousMul.of_compactSpace_t2_separatelyContinuousMul_idempotent (S :
   let mulM : M → M → M := fun u v ↦
     let h₁ := Function.surjInv hπH_surj u
     let h₂ := Function.surjInv hπH_surj v
-    πH ⟨h₁.1 * h₂.1, hH_mul h₁.1 h₁.2 h₂.1 h₂.2⟩
+    πH ⟨h₁.val * h₂.val, hH_mul h₁.val h₁.property h₂.val h₂.property⟩
   have hπH_mul : ∀ h₁ h₂ : H, mulM (πH h₁) (πH h₂) =
-      πH ⟨h₁.1 * h₂.1, hH_mul h₁.1 h₁.2 h₂.1 h₂.2⟩ := by
+      πH ⟨h₁.val * h₂.val, hH_mul h₁.val h₁.property h₂.val h₂.property⟩ := by
     intro h₁ h₂
     apply Subtype.ext
     have hs1 : πH (Function.surjInv hπH_surj (πH h₁)) = πH h₁ :=
       Function.surjInv_eq hπH_surj (πH h₁)
     have hs2 : πH (Function.surjInv hπH_surj (πH h₂)) = πH h₂ :=
       Function.surjInv_eq hπH_surj (πH h₂)
-    exact hcong _ (Function.surjInv hπH_surj (πH h₁)).2 h₁.1 h₁.2
-      _ (Function.surjInv hπH_surj (πH h₂)).2 h₂.1 h₂.2
+    exact hcong _ (Function.surjInv hπH_surj (πH h₁)).property h₁.val h₁.property
+      _ (Function.surjInv hπH_surj (πH h₂)).property h₂.val h₂.property
       (congr_arg Subtype.val hs1) (congr_arg Subtype.val hs2)
   let _ : CommSemigroup M :=
     { mul := mulM
@@ -470,44 +475,48 @@ theorem ContinuousMul.of_compactSpace_t2_separatelyContinuousMul_idempotent (S :
         obtain ⟨b, rfl⟩ := hπH_surj v
         obtain ⟨d, rfl⟩ := hπH_surj w
         have h1 := hπH_mul a b
-        have h2 := hπH_mul ⟨a.1 * b.1, hH_mul a.1 a.2 b.1 b.2⟩ d
+        have h2 := hπH_mul ⟨a.val * b.val, hH_mul a.val a.property b.val b.property⟩ d
         have h3 := hπH_mul b d
-        have h4 := hπH_mul a ⟨b.1 * d.1, hH_mul b.1 b.2 d.1 d.2⟩
+        have h4 := hπH_mul a ⟨b.val * d.val, hH_mul b.val b.property d.val d.property⟩
         calc
           mulM (mulM (πH a) (πH b)) (πH d)
-            = mulM (πH ⟨a.1 * b.1, hH_mul a.1 a.2 b.1 b.2⟩) (πH d) := by rw [h1]
-          _ = πH ⟨(a.1 * b.1) * d.1, _⟩ := h2
-          _ = πH ⟨a.1 * (b.1 * d.1), _⟩ := congr_arg πH (Subtype.ext (mul_assoc a.1 b.1 d.1))
-          _ = mulM (πH a) (πH ⟨b.1 * d.1, hH_mul b.1 b.2 d.1 d.2⟩) := h4.symm
+            = mulM (πH ⟨a.val * b.val, hH_mul a.val a.property b.val b.property⟩) (πH d) := by
+              rw [h1]
+          _ = πH ⟨(a.val * b.val) * d.val, _⟩ := h2
+          _ = πH ⟨a.val * (b.val * d.val), _⟩ :=
+            congr_arg πH (Subtype.ext (mul_assoc a.val b.val d.val))
+          _ = mulM (πH a) (πH ⟨b.val * d.val, hH_mul b.val b.property d.val d.property⟩) := h4.symm
           _ = mulM (πH a) (mulM (πH b) (πH d)) := by rw [h3]
       mul_comm := by
         intro u v
         obtain ⟨a, rfl⟩ := hπH_surj u
         obtain ⟨b, rfl⟩ := hπH_surj v
         calc
-          mulM (πH a) (πH b) = πH ⟨a.1 * b.1, _⟩ := hπH_mul a b
-          _ = πH ⟨b.1 * a.1, _⟩ := congr_arg πH (Subtype.ext (mul_comm a.1 b.1))
+          mulM (πH a) (πH b) = πH ⟨a.val * b.val, _⟩ := hπH_mul a b
+          _ = πH ⟨b.val * a.val, _⟩ := congr_arg πH (Subtype.ext (mul_comm a.val b.val))
           _ = mulM (πH b) (πH a) := (hπH_mul b a).symm }
   have hidemM : ∀ u : M, u * u = u := by
     intro u
     obtain ⟨a, rfl⟩ := hπH_surj u
     change mulM (πH a) (πH a) = πH a
     rw [hπH_mul]
-    exact congr_arg πH (Subtype.ext (hidem a.1))
+    exact congr_arg πH (Subtype.ext (hidem a.val))
   have _ : SeparatelyContinuousMul M := by
     refine ⟨fun {u} ↦ ?_, fun {v} ↦ ?_⟩
     · obtain ⟨a, rfl⟩ := hπH_surj u
       rw [hπH_quot.continuous_iff]
-      have heq : ((πH a * ·) ∘ πH) = fun b : H ↦ πH ⟨a.1 * b.1, hH_mul a.1 a.2 b.1 b.2⟩ :=
+      have heq : ((πH a * ·) ∘ πH) =
+        fun b : H ↦ πH ⟨a.val * b.val, hH_mul a.val a.property b.val b.property⟩ :=
         funext fun b ↦ hπH_mul a b
       rw [heq]
-      exact hπH_cont.comp (((continuous_const_mul a.1).comp continuous_subtype_val).subtype_mk _)
+      exact hπH_cont.comp (((continuous_const_mul a.val).comp continuous_subtypeVal).subtype_mk _)
     · obtain ⟨b, rfl⟩ := hπH_surj v
       rw [hπH_quot.continuous_iff]
-      have heq : ((· * πH b) ∘ πH) = fun a : H ↦ πH ⟨a.1 * b.1, hH_mul a.1 a.2 b.1 b.2⟩ :=
+      have heq : ((· * πH b) ∘ πH) =
+        fun a : H ↦ πH ⟨a.val * b.val, hH_mul a.val a.property b.val b.property⟩ :=
         funext fun a ↦ hπH_mul a b
       rw [heq]
-      exact hπH_cont.comp (((continuous_mul_const b.1).comp continuous_subtype_val).subtype_mk _)
+      exact hπH_cont.comp (((continuous_mul_const b.val).comp continuous_subtypeVal).subtype_mk _)
   have _ : ContinuousMul M :=
     ContinuousMul.of_compactSpace_metricSpace_separatelyContinuousMul_idempotent M hidemM
   -- Now `πH (xseq n) → πH a₀` and `πH (yseq n) → πH b₀` in `M`, contradicting `φ (x_n * y_n) = 1`.
@@ -573,18 +582,18 @@ theorem ContinuousMul.of_compactSpace_t2_separatelyContinuousMul_idempotent (S :
   have hyM_lim : Tendsto yM atTop (𝓝 bM) := tendsto_subtype_mk_of_val hy_lim
   have hmulM_lim : Tendsto (fun n ↦ xM n * yM n) atTop (𝓝 (aM * bM)) :=
     hxM_lim.mul hyM_lim
-  have hcoord0 : Continuous (fun z : M ↦ z.1 0) :=
-    (continuous_apply 0).comp continuous_subtype_val
-  have hval_lim : Tendsto (fun n ↦ (xM n * yM n).1 0) atTop (𝓝 ((aM * bM).1 0)) :=
+  have hcoord0 : Continuous (fun z : M ↦ z.val 0) :=
+    (continuous_apply 0).comp continuous_subtypeVal
+  have hval_lim : Tendsto (fun n ↦ (xM n * yM n).val 0) atTop (𝓝 ((aM * bM).val 0)) :=
     hcoord0.continuousAt.tendsto.comp hmulM_lim
-  have hval_one : ∀ n, (xM n * yM n).1 0 = 1 := by
+  have hval_one : ∀ n, (xM n * yM n).val 0 = 1 := by
     intro n
     have hm : xM n * yM n = πH ⟨xseq n * yseq n,
         hH_mul _ (subset_closure (hxC n)) _ (subset_closure (hyC n))⟩ :=
       hπH_mul ⟨xseq n, subset_closure (hxC n)⟩ ⟨yseq n, subset_closure (hyC n)⟩
     rw [hm]
     exact (stepPair n (Fseq n)).2.2.2
-  have hval_zero : (aM * bM).1 0 = 0 := by
+  have hval_zero : (aM * bM).val 0 = 0 := by
     have hm : aM * bM = πH ⟨a₀ * b₀,
         hH_mul _ (subset_closure ha₀C) _ (subset_closure hb₀C)⟩ :=
       hπH_mul ⟨a₀, subset_closure ha₀C⟩ ⟨b₀, subset_closure hb₀C⟩

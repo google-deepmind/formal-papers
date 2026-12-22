@@ -43,6 +43,11 @@ $\mu * \left(\frac{a}{\cdot}\right)$.
   `Nat.prod_pow_sub_pow_pred_eq_of_forall_neg_one`:
   Euler-product evaluation of $\sum_{d \mid n} \mu(n / d)\left(\frac{a}{d}\right)$ and its
   sign-character evaluations.
+
+## References
+
+* Shichun Yang, Qunying Liao, Shan Du, Huili Wang, *The Explicit Formula and Parity for Some
+  Generalized Euler Functions*, arXiv:2112.11725 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -473,7 +478,7 @@ theorem jacobiSym_neg_three_eq_ite {m : ℕ} (hm : m.Coprime 6) :
     Nat.prime_three.coprime_iff_not_dvd.1 (hm.coprime_dvd_right (by decide)).symm
   rw [TauCeti.jacobiSym_eq_jacobiSym_natAbs_of_emod_four_eq_one (by decide) hm2]
   simp only [Int.reduceAbs]
-  rw [jacobiSym.mod_left (m : ℤ) 3, ← Int.natCast_mod]
+  rw [jacobiSym.mod_left (m : ℤ) 3, ← Int.natCast_emod]
   have h3 : m % 3 = 1 ∨ m % 3 = 2 := by omega
   rcases h3 with h | h
   · simp [h]

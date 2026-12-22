@@ -45,6 +45,12 @@ Sturm–Liouville eigenvalues `λ_m(q; a, b)` (`1 ≤ m`) on `Lp ℝ 1 (volume.r
   `ODE.contDiff_one_slDirichletEigenvalue_l1`, `ODE.hasStrictFDerivAt_slDirichletEigenvalue_l1`,
   `ODE.contDiff_one_slDirichletEigenvalue_lp`, `ODE.hasStrictFDerivAt_slDirichletEigenvalue_lp`,
   `ODE.hasFDerivAt_slDirichletEigenvalue_lp`, `ODE.slEigenvalueFDeriv_ne_zero`.
+
+## References
+
+* Yuchao He, Mengda Wu, Yonghui Xia, Meirong Zhang, *A novel and application-oriented inverse
+  nodal problem for Sturm-Liouville operators*, arXiv:2505.19129 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

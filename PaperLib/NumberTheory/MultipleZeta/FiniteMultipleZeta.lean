@@ -44,6 +44,11 @@ finite multiple zeta values.
 - `MultipleZeta.sum_zsmul_finiteMultipleZetaLevelTwo_eq_zero_of_forall_odd_prime`: odd-prime
   reduction criterion for $\mathbb{Z}$-linear combinations of level-two finite multiple zeta
   values.
+
+## References
+
+* Zhonghua Li, Zhenlu Wang, Lihui Zhang, *A proof of a weighted sum conjecture for finite
+  multiple zeta values of level two*, arXiv:2608.10675 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -58,41 +63,41 @@ def truncatedMultipleHarmonicIndexEquiv (r M : ℕ) :
     {s : Finset ℕ // s ∈ Finset.powersetCard r (Finset.Icc 1 M)} ≃
       {m : Fin r → ℕ // StrictMono m ∧ ∀ j : Fin r, 1 ≤ m j ∧ m j ≤ M} where
   toFun s :=
-    ⟨s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2,
-      (s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2).strictMono,
+    ⟨s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2,
+      (s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2).strictMono,
       fun j ↦ Finset.mem_Icc.mp
-        ((Finset.mem_powersetCard.mp s.2).1
-          (Finset.orderEmbOfFin_mem s.1 (Finset.mem_powersetCard.mp s.2).2 j))⟩
+        ((Finset.mem_powersetCard.mp s.property).1
+          (Finset.orderEmbOfFin_mem s.val (Finset.mem_powersetCard.mp s.property).2 j))⟩
   invFun m :=
-    ⟨Finset.univ.image m.1, Finset.mem_powersetCard.mpr ⟨by
+    ⟨Finset.univ.image m.val, Finset.mem_powersetCard.mpr ⟨by
         intro x hx
         rcases Finset.mem_image.mp hx with ⟨j, _, rfl⟩
-        exact Finset.mem_Icc.mpr (m.2.2 j),
-      by rw [Finset.card_image_of_injective _ m.2.1.injective, Finset.card_fin]⟩⟩
+        exact Finset.mem_Icc.mpr (m.property.2 j),
+      by rw [Finset.card_image_of_injective _ m.property.1.injective, Finset.card_fin]⟩⟩
   left_inv s := by
     ext x
     simp only [Finset.mem_image, Finset.mem_univ, true_and]
     constructor
     · rintro ⟨j, rfl⟩
-      exact Finset.orderEmbOfFin_mem s.1 (Finset.mem_powersetCard.mp s.2).2 j
+      exact Finset.orderEmbOfFin_mem s.val (Finset.mem_powersetCard.mp s.property).2 j
     · intro hx
-      have himg := Finset.image_orderEmbOfFin_univ s.1 (Finset.mem_powersetCard.mp s.2).2
+      have himg := Finset.image_orderEmbOfFin_univ s.val (Finset.mem_powersetCard.mp s.property).2
       rw [← himg] at hx
       rcases Finset.mem_image.mp hx with ⟨j, _, rfl⟩
       exact ⟨j, rfl⟩
   right_inv m := by
     ext j
-    have hcard : (Finset.univ.image m.1).card = r := by
-      rw [Finset.card_image_of_injective _ m.2.1.injective, Finset.card_fin]
+    have hcard : (Finset.univ.image m.val).card = r := by
+      rw [Finset.card_image_of_injective _ m.property.1.injective, Finset.card_fin]
     have huniq := Finset.orderEmbOfFin_unique hcard
-      (fun i ↦ Finset.mem_image_of_mem m.1 (Finset.mem_univ i)) m.2.1
+      (fun i ↦ Finset.mem_image_of_mem m.val (Finset.mem_univ i)) m.property.1
     exact congr_fun huniq.symm j
 
 /-- Explicit underlying function of `truncatedMultipleHarmonicIndexEquiv r M s`. -/
 lemma truncatedMultipleHarmonicIndexEquiv_def (r M : ℕ)
     (s : {s : Finset ℕ // s ∈ Finset.powersetCard r (Finset.Icc 1 M)}) :
-    (truncatedMultipleHarmonicIndexEquiv r M s).1 =
-      ⇑(s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2) :=
+    (truncatedMultipleHarmonicIndexEquiv r M s).val =
+      ⇑(s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2) :=
   rfl
 
 /-- Applying `truncatedMultipleHarmonicIndexEquiv r M` to an $r$-element subset
@@ -100,8 +105,8 @@ $s \subseteq \{1, \dots, M\}$ evaluates its order-isomorphic enumeration `s.1.or
 @[simp, grind =]
 lemma truncatedMultipleHarmonicIndexEquiv_apply (r M : ℕ)
     (s : {s : Finset ℕ // s ∈ Finset.powersetCard r (Finset.Icc 1 M)}) (j : Fin r) :
-    (truncatedMultipleHarmonicIndexEquiv r M s).1 j =
-      s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2 j :=
+    (truncatedMultipleHarmonicIndexEquiv r M s).val j =
+      s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2 j :=
   rfl
 
 /-- Applying `(truncatedMultipleHarmonicIndexEquiv r M).symm` to a strictly increasing bounded
@@ -109,7 +114,7 @@ tuple $m$ returns its image `Finset.univ.image m.1`. -/
 @[simp, grind =]
 lemma truncatedMultipleHarmonicIndexEquiv_symm_apply (r M : ℕ)
     (m : {m : Fin r → ℕ // StrictMono m ∧ ∀ j : Fin r, 1 ≤ m j ∧ m j ≤ M}) :
-    ((truncatedMultipleHarmonicIndexEquiv r M).symm m).1 = Finset.univ.image m.1 :=
+    ((truncatedMultipleHarmonicIndexEquiv r M).symm m).val = Finset.univ.image m.val :=
   rfl
 
 /-- Given a semifield $K$, an upper bound $M \in \mathbb{N}$, and a multi-index
@@ -120,7 +125,8 @@ $H_M^{(K)}(k_0, \dots, k_{r-1}) = \sum_{1 \le m_0 < \dots < m_{r-1} \le M}
 def truncatedMultipleHarmonicSum (K : Type*) [Semifield K] (M : ℕ) {r : ℕ}
     (k : Fin r → ℕ) : K :=
   ∑ s ∈ (Finset.powersetCard r (Finset.Icc 1 M)).attach,
-    ∏ j : Fin r, (((s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2 j : ℕ) : K) ^ k j)⁻¹
+    ∏ j : Fin r, (((s.val.orderEmbOfFin
+        (Finset.mem_powersetCard.mp s.property).2 j : ℕ) : K) ^ k j)⁻¹
 
 /-- Explicit subset-sum definition of `truncatedMultipleHarmonicSum K M k`. -/
 lemma truncatedMultipleHarmonicSum_def (K : Type*) [Semifield K] (M : ℕ) {r : ℕ}
@@ -128,7 +134,7 @@ lemma truncatedMultipleHarmonicSum_def (K : Type*) [Semifield K] (M : ℕ) {r : 
     truncatedMultipleHarmonicSum K M k =
       ∑ s ∈ (Finset.powersetCard r (Finset.Icc 1 M)).attach,
         ∏ j : Fin r,
-          (((s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2 j : ℕ) : K) ^ k j)⁻¹ :=
+          (((s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2 j : ℕ) : K) ^ k j)⁻¹ :=
   rfl
 
 /-- Canonical `Fintype` witness on strictly increasing tuples $1 \le m_0 < \dots < m_{r-1} \le M$
@@ -145,10 +151,10 @@ theorem truncatedMultipleHarmonicSum_eq_sum_strictMono (K : Type*) [Semifield K]
     [Fintype {m : Fin r → ℕ // StrictMono m ∧ ∀ j : Fin r, 1 ≤ m j ∧ m j ≤ M}] :
     truncatedMultipleHarmonicSum K M k =
       ∑ m : {m : Fin r → ℕ // StrictMono m ∧ ∀ j : Fin r, 1 ≤ m j ∧ m j ≤ M},
-        ∏ j : Fin r, ((m.1 j : K) ^ k j)⁻¹ := by
+        ∏ j : Fin r, ((m.val j : K) ^ k j)⁻¹ := by
   rw [truncatedMultipleHarmonicSum_def, ← Finset.univ_eq_attach]
   exact Equiv.sum_comp (truncatedMultipleHarmonicIndexEquiv r M)
-    (fun m ↦ ∏ j : Fin r, ((m.1 j : K) ^ k j)⁻¹)
+    (fun m ↦ ∏ j : Fin r, ((m.val j : K) ^ k j)⁻¹)
 
 /-- At depth $r = 0$, the truncated multiple harmonic sum equals $1$ for every
 $M \in \mathbb{N}$. -/
@@ -170,7 +176,7 @@ theorem truncatedMultipleHarmonicSum_of_lt (K : Type*) [Semifield K] {M r : ℕ}
     apply Finset.powersetCard_eq_empty.mpr
     simpa only [Nat.card_Icc, add_tsub_cancel_right] using h
   refine Finset.sum_eq_zero fun s _ ↦ ?_
-  exact False.elim (by simpa only [hemp, Finset.notMem_empty] using s.2)
+  exact False.elim (by simpa only [hemp, Finset.notMem_empty] using s.property)
 
 /-- At upper bound $M = 0$, the truncated multiple harmonic sum vanishes for every positive depth
 $r \ge 1$. -/
@@ -242,30 +248,32 @@ theorem truncatedMultipleHarmonicSum_succ_depth_succ (K : Type*) [Semifield K] (
     fun s hs ↦ ∏ j : Fin (r + 1),
       (((s.orderEmbOfFin (Finset.mem_powersetCard.mp hs).2 j : ℕ) : K) ^ k j)⁻¹
   have h_lhs :
-      (∑ s ∈ (Finset.powersetCard (r + 1) (Finset.Icc 1 (M + 1))).attach, F s.1 s.2) =
+      (∑ s ∈ (Finset.powersetCard (r + 1) (Finset.Icc 1 (M + 1))).attach, F s.val s.property) =
       (∑ s ∈ (Finset.powersetCard (r + 1) (Finset.Icc 1 M)).attach,
         ∏ j : Fin (r + 1),
-          (((s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2 j : ℕ) : K) ^ k j)⁻¹) +
+          (((s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2 j : ℕ) : K) ^ k j)⁻¹) +
       (∑ t ∈ (Finset.powersetCard r (Finset.Icc 1 M)).attach,
         (∏ j : Fin r,
-          (((t.1.orderEmbOfFin (Finset.mem_powersetCard.mp t.2).2 j : ℕ) : K) ^ Fin.init k j)⁻¹) *
+          (((t.val.orderEmbOfFin
+              (Finset.mem_powersetCard.mp t.property).2 j : ℕ) : K) ^ Fin.init k j)⁻¹) *
           (((M + 1 : K) ^ k (Fin.last r))⁻¹)) := by
     let g : Finset ℕ → K := fun s ↦
       if hs : s.card = r + 1 then
         ∏ j : Fin (r + 1), (((s.orderEmbOfFin hs j : ℕ) : K) ^ k j)⁻¹
       else 0
-    have h1 : (∑ s ∈ (Finset.powersetCard (r + 1) (Finset.Icc 1 (M + 1))).attach, F s.1 s.2) =
+    have h1 : (∑ s ∈ (Finset.powersetCard (r + 1) (Finset.Icc 1 (M +
+        1))).attach, F s.val s.property) =
         ∑ s ∈ Finset.powersetCard (r + 1) (Finset.Icc 1 (M + 1)), g s := by
       rw [← Finset.sum_attach (Finset.powersetCard (r + 1) (Finset.Icc 1 (M + 1))) g]
       refine Finset.sum_congr rfl fun s _ ↦ ?_
-      simp only [F, g, (Finset.mem_powersetCard.mp s.2).2, dite_true]
+      simp only [F, g, (Finset.mem_powersetCard.mp s.property).2, dite_true]
     have h2 : (∑ s ∈ (Finset.powersetCard (r + 1) (Finset.Icc 1 M)).attach,
         ∏ j : Fin (r + 1),
-          (((s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2 j : ℕ) : K) ^ k j)⁻¹) =
+          (((s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2 j : ℕ) : K) ^ k j)⁻¹) =
         ∑ s ∈ Finset.powersetCard (r + 1) (Finset.Icc 1 M), g s := by
       rw [← Finset.sum_attach (Finset.powersetCard (r + 1) (Finset.Icc 1 M)) g]
       refine Finset.sum_congr rfl fun s _ ↦ ?_
-      simp only [g, (Finset.mem_powersetCard.mp s.2).2, dite_true]
+      simp only [g, (Finset.mem_powersetCard.mp s.property).2, dite_true]
     rw [h1, h2, hpow, Finset.sum_union hdisj]
     congr 1
     have hinj :
@@ -280,22 +288,22 @@ theorem truncatedMultipleHarmonicSum_succ_depth_succ (K : Type*) [Semifield K] (
       ← Finset.sum_attach (Finset.powersetCard r (Finset.Icc 1 M))
         (fun t ↦ g (insert (M + 1) t))]
     refine Finset.sum_congr rfl fun t _ ↦ ?_
-    have ht_sub : t.1 ⊆ Finset.Icc 1 M := (Finset.mem_powersetCard.mp t.2).1
-    have ht_card : t.1.card = r := (Finset.mem_powersetCard.mp t.2).2
-    have ht_notMem : M + 1 ∉ t.1 := fun h ↦ hnotMem_Icc (ht_sub h)
-    have hins_card : (insert (M + 1) t.1).card = r + 1 := by
+    have ht_sub : t.val ⊆ Finset.Icc 1 M := (Finset.mem_powersetCard.mp t.property).1
+    have ht_card : t.val.card = r := (Finset.mem_powersetCard.mp t.property).2
+    have ht_notMem : M + 1 ∉ t.val := fun h ↦ hnotMem_Icc (ht_sub h)
+    have hins_card : (insert (M + 1) t.val).card = r + 1 := by
       rw [Finset.card_insert_of_notMem ht_notMem, ht_card]
     simp only [g, hins_card, dite_true]
     rw [Fin.prod_univ_castSucc]
     have hemb := orderEmbOfFin_insert_gt ht_sub ht_card ht_notMem
     have h_init : ∀ i : Fin r,
-        (insert (M + 1) t.1).orderEmbOfFin hins_card i.castSucc =
-          t.1.orderEmbOfFin ht_card i := by
+        (insert (M + 1) t.val).orderEmbOfFin hins_card i.castSucc =
+          t.val.orderEmbOfFin ht_card i := by
       intro i
       have := congr_fun hemb i.castSucc
       simpa only [Fin.snoc_castSucc] using this
     have h_last :
-        (insert (M + 1) t.1).orderEmbOfFin hins_card (Fin.last r) = M + 1 := by
+        (insert (M + 1) t.val).orderEmbOfFin hins_card (Fin.last r) = M + 1 := by
       have := congr_fun hemb (Fin.last r)
       simpa only [Fin.snoc_last] using this
     congr 1
@@ -335,15 +343,15 @@ truncated multiple harmonic sum $H_{p-1}^{(\mathbb{Z}/p\mathbb{Z})}(k_0, \dots, 
 $1 \le m_0 < \dots < m_{r-1} < p$. -/
 def finiteMultipleZeta {r : ℕ} (k : Fin r → ℕ) : KanekoZagierRing :=
   mkKanekoZagier fun p ↦
-    let : Fact p.1.Prime := ⟨p.2⟩
-    truncatedMultipleHarmonicSum (ZMod p.1) (p.1 - 1) k
+    let : Fact p.val.Prime := ⟨p.property⟩
+    truncatedMultipleHarmonicSum (ZMod p.val) (p.val - 1) k
 
 /-- Definitional expansion of `finiteMultipleZeta k` via `mkKanekoZagier`. -/
 lemma finiteMultipleZeta_def {r : ℕ} (k : Fin r → ℕ) :
     finiteMultipleZeta k =
       mkKanekoZagier fun p ↦
-        let : Fact p.1.Prime := ⟨p.2⟩
-        truncatedMultipleHarmonicSum (ZMod p.1) (p.1 - 1) k :=
+        let : Fact p.val.Prime := ⟨p.property⟩
+        truncatedMultipleHarmonicSum (ZMod p.val) (p.val - 1) k :=
   rfl
 
 /-- The level-two finite multiple zeta value
@@ -352,40 +360,40 @@ truncated multiple harmonic sum $H_{(p-1)/2}^{(\mathbb{Z}/p\mathbb{Z})}(k_0, \do
 $1 \le m_0 < \dots < m_{r-1} < p / 2$. -/
 def finiteMultipleZetaLevelTwo {r : ℕ} (k : Fin r → ℕ) : KanekoZagierRing :=
   mkKanekoZagier fun p ↦
-    let : Fact p.1.Prime := ⟨p.2⟩
-    truncatedMultipleHarmonicSum (ZMod p.1) ((p.1 - 1) / 2) k
+    let : Fact p.val.Prime := ⟨p.property⟩
+    truncatedMultipleHarmonicSum (ZMod p.val) ((p.val - 1) / 2) k
 
 /-- Definitional expansion of `finiteMultipleZetaLevelTwo k` via `mkKanekoZagier`. -/
 lemma finiteMultipleZetaLevelTwo_def {r : ℕ} (k : Fin r → ℕ) :
     finiteMultipleZetaLevelTwo k =
       mkKanekoZagier fun p ↦
-        let : Fact p.1.Prime := ⟨p.2⟩
-        truncatedMultipleHarmonicSum (ZMod p.1) ((p.1 - 1) / 2) k :=
+        let : Fact p.val.Prime := ⟨p.property⟩
+        truncatedMultipleHarmonicSum (ZMod p.val) ((p.val - 1) / 2) k :=
   rfl
 
 /-- Primewise bridge for classical finite multiple zeta values: if $f(p)$ agrees with
 $H_{p-1}^{(\mathbb{Z}/p\mathbb{Z})}(k)$ at every prime $p$, then $\pi_{\mathcal{A}}(f) =
 \zeta_{\mathcal{A}}(k)$. -/
 lemma mkKanekoZagier_eq_finiteMultipleZeta {r : ℕ} (k : Fin r → ℕ)
-    {f : Π p : Nat.Primes, ZMod p.1}
+    {f : Π p : Nat.Primes, ZMod p.val}
     (hf : ∀ (p : ℕ) [Fact p.Prime] (hp : p.Prime),
       f ⟨p, hp⟩ = truncatedMultipleHarmonicSum (ZMod p) (p - 1) k) :
     mkKanekoZagier f = finiteMultipleZeta k := by
   rw [finiteMultipleZeta_def]
   congr 1
   ext p
-  exact @hf p.1 ⟨p.2⟩ p.2
+  exact @hf p.val ⟨p.property⟩ p.property
 
 /-- Primewise bridge for level-two finite multiple zeta values: if $f(p)$ agrees with
 $H_{(p-1)/2}^{(\mathbb{Z}/p\mathbb{Z})}(k)$ at every odd prime $p \ne 2$, then
 $\pi_{\mathcal{A}}(f) = \zeta_{\mathcal{A}}^{(2)}(k)$. -/
 lemma mkKanekoZagier_eq_finiteMultipleZetaLevelTwo_of_forall_odd_prime {r : ℕ} (k : Fin r → ℕ)
-    {f : Π p : Nat.Primes, ZMod p.1}
+    {f : Π p : Nat.Primes, ZMod p.val}
     (hf : ∀ (p : ℕ) [Fact p.Prime] (hp : p.Prime), p ≠ 2 →
       f ⟨p, hp⟩ = truncatedMultipleHarmonicSum (ZMod p) ((p - 1) / 2) k) :
     mkKanekoZagier f = finiteMultipleZetaLevelTwo k := by
   rw [finiteMultipleZetaLevelTwo_def]
-  exact mkKanekoZagier_eq_of_forall_odd_prime fun p hp ↦ @hf p.1 ⟨p.2⟩ p.2 hp
+  exact mkKanekoZagier_eq_of_forall_odd_prime fun p hp ↦ @hf p.val ⟨p.property⟩ p.property hp
 
 /-- For every prime $p$ and integer $m \in \mathbb{N}$, $m \le (p - 1) / 2$ holds if and only if
 $2m < p$. -/
@@ -441,8 +449,8 @@ theorem finiteMultipleZeta_depth_zero (k : Fin 0 → ℕ) :
   rw [finiteMultipleZeta_def, ← map_one mkKanekoZagier]
   congr 1
   ext p
-  let : Fact p.1.Prime := ⟨p.2⟩
-  exact truncatedMultipleHarmonicSum_depth_zero (ZMod p.1) (p.1 - 1) k
+  let : Fact p.val.Prime := ⟨p.property⟩
+  exact truncatedMultipleHarmonicSum_depth_zero (ZMod p.val) (p.val - 1) k
 
 /-- At depth $0$, the level-two finite multiple zeta value $\zeta_{\mathcal{A}}^{(2)}(\varnothing)$
 equals $1$. -/
@@ -452,8 +460,8 @@ theorem finiteMultipleZetaLevelTwo_depth_zero (k : Fin 0 → ℕ) :
   rw [finiteMultipleZetaLevelTwo_def, ← map_one mkKanekoZagier]
   congr 1
   ext p
-  let : Fact p.1.Prime := ⟨p.2⟩
-  exact truncatedMultipleHarmonicSum_depth_zero (ZMod p.1) ((p.1 - 1) / 2) k
+  let : Fact p.val.Prime := ⟨p.property⟩
+  exact truncatedMultipleHarmonicSum_depth_zero (ZMod p.val) ((p.val - 1) / 2) k
 
 end FiniteMultipleZeta
 
@@ -534,7 +542,7 @@ theorem finiteMultipleZeta_depth_one_of_pos (k : Fin 1 → ℕ) (hk : 1 ≤ k 0)
     finiteMultipleZeta k = 0 := by
   rw [finiteMultipleZeta_def]
   refine mkKanekoZagier_eq_zero_of_forall_gt (k 0 + 1) fun p hp ↦ ?_
-  let : Fact p.1.Prime := ⟨p.2⟩
+  let : Fact p.val.Prime := ⟨p.property⟩
   exact truncatedMultipleHarmonicSum_zmod_depth_one_eq_zero k hk hp
 
 /-- At depth $1$ and weight $k(0) = 0$, the classical finite multiple zeta value evaluates to
@@ -544,9 +552,9 @@ theorem finiteMultipleZeta_depth_one_zero (k : Fin 1 → ℕ) (hk : k 0 = 0) :
   rw [finiteMultipleZeta_def, ← map_one mkKanekoZagier, ← map_neg mkKanekoZagier]
   congr 1
   ext p
-  let : Fact p.1.Prime := ⟨p.2⟩
+  let : Fact p.val.Prime := ⟨p.property⟩
   rw [truncatedMultipleHarmonicSum_depth_one, hk]
-  have hp_pos : 1 ≤ p.1 := p.2.pos
+  have hp_pos : 1 ≤ p.val := p.property.pos
   simp only [pow_zero, inv_one, Finset.sum_const, Nat.card_Icc, add_tsub_cancel_right,
     nsmul_eq_mul, mul_one, Nat.cast_sub hp_pos, CharP.cast_eq_zero, Nat.cast_one, zero_sub,
     Pi.neg_apply, Pi.one_apply]
@@ -558,18 +566,18 @@ theorem two_mul_finiteMultipleZetaLevelTwo_depth_one_zero (k : Fin 1 → ℕ) (h
   rw [ofNat_kanekoZagierRing 2, finiteMultipleZetaLevelTwo_def, ← map_mul,
     ← map_one mkKanekoZagier, ← map_neg mkKanekoZagier]
   refine mkKanekoZagier_eq_of_forall_odd_prime fun p hp_ne_two ↦ ?_
-  let : Fact p.1.Prime := ⟨p.2⟩
+  let : Fact p.val.Prime := ⟨p.property⟩
   simp only [Pi.mul_apply, Pi.neg_apply, Pi.one_apply]
   rw [truncatedMultipleHarmonicSum_depth_one, hk]
   simp only [pow_zero, inv_one, Finset.sum_const, Nat.card_Icc, add_tsub_cancel_right, nsmul_eq_mul,
     mul_one]
-  have hodd : p.1 % 2 = 1 := p.2.eq_two_or_odd.resolve_left hp_ne_two
-  have heven : 2 * ((p.1 - 1) / 2) = p.1 - 1 := by omega
-  have hp_pos : 1 ≤ p.1 := p.2.pos
+  have hodd : p.val % 2 = 1 := p.property.eq_two_or_odd.resolve_left hp_ne_two
+  have heven : 2 * ((p.val - 1) / 2) = p.val - 1 := by omega
+  have hp_pos : 1 ≤ p.val := p.property.pos
   calc
-    (2 : ZMod p.1) * (((p.1 - 1) / 2 : ℕ) : ZMod p.1) =
-        ((2 * ((p.1 - 1) / 2) : ℕ) : ZMod p.1) := by push_cast; ring
-    _ = ((p.1 - 1 : ℕ) : ZMod p.1) := by rw [heven]
+    (2 : ZMod p.val) * (((p.val - 1) / 2 : ℕ) : ZMod p.val) =
+        ((2 * ((p.val - 1) / 2) : ℕ) : ZMod p.val) := by push_cast; ring
+    _ = ((p.val - 1 : ℕ) : ZMod p.val) := by rw [heven]
     _ = -1 := by simp only [Nat.cast_sub hp_pos, CharP.cast_eq_zero, Nat.cast_one, zero_sub]
 
 /-- Nonvanishing witness for level-two finite multiple zeta values at weight $0$:
@@ -593,22 +601,22 @@ theorem sum_zsmul_finiteMultipleZetaLevelTwo_eq_zero_of_forall_odd_prime {α : T
   have hsum :
       (∑ a ∈ S, c a • finiteMultipleZetaLevelTwo (k a)) =
         mkKanekoZagier fun p ↦
-          let : Fact p.1.Prime := ⟨p.2⟩
-          ∑ a ∈ S, c a • truncatedMultipleHarmonicSum (ZMod p.1) ((p.1 - 1) / 2) (k a) := by
+          let : Fact p.val.Prime := ⟨p.property⟩
+          ∑ a ∈ S, c a • truncatedMultipleHarmonicSum (ZMod p.val) ((p.val - 1) / 2) (k a) := by
     have hfn :
         (fun p : Nat.Primes ↦
-          let : Fact p.1.Prime := ⟨p.2⟩
-          ∑ a ∈ S, c a • truncatedMultipleHarmonicSum (ZMod p.1) ((p.1 - 1) / 2) (k a)) =
+          let : Fact p.val.Prime := ⟨p.property⟩
+          ∑ a ∈ S, c a • truncatedMultipleHarmonicSum (ZMod p.val) ((p.val - 1) / 2) (k a)) =
         ∑ a ∈ S, c a • fun p : Nat.Primes ↦
-          let : Fact p.1.Prime := ⟨p.2⟩
-          truncatedMultipleHarmonicSum (ZMod p.1) ((p.1 - 1) / 2) (k a) := by
+          let : Fact p.val.Prime := ⟨p.property⟩
+          truncatedMultipleHarmonicSum (ZMod p.val) ((p.val - 1) / 2) (k a) := by
       ext p
       simp only [Finset.sum_apply, Pi.smul_apply]
     rw [hfn, map_sum]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [map_zsmul, finiteMultipleZetaLevelTwo_def]
   rw [hsum]
-  exact mkKanekoZagier_eq_zero_of_forall_odd_prime fun p hp ↦ @hodd p.1 ⟨p.2⟩ hp
+  exact mkKanekoZagier_eq_zero_of_forall_odd_prime fun p hp ↦ @hodd p.val ⟨p.property⟩ hp
 
 end FiniteMultipleZetaEvaluation
 

@@ -48,6 +48,12 @@ together with smooth `ContDiff ℝ` corollaries and the exact inverse-square fre
 * `Fourier.tsum_inv_sq_samarskiiIonkinFreq`,
   `Fourier.tsum_one_div_samarskiiIonkinFreq_succ_sq`:
   exact evaluation `∑' k, (λ_{k+1})⁻² = 1 / 24`.
+
+## References
+
+* G. Yu. Mehdiyeva, Y. T. Mehraliyev, E. I. Azizbayov, *Nonlinear inverse problem for
+  identifying a coefficient of the lowest term in hyperbolic equation with nonlocal conditions*,
+  arXiv:2110.15578 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

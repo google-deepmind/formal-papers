@@ -60,6 +60,8 @@ and equivalence up to duality, and the dihedral classification in rank two.
 - B. Monson and E. Schulte, *Semiregular polytopes and amalgamated C-groups*, Adv. Math.
   229 (2012), 2767–2791 (DOI: `10.1016/j.aim.2011.12.027`).
 - A. Björner and F. Brenti, *Combinatorics of Coxeter Groups*, Springer, 2005.
+* Dong-Dong Hou, Yan-Quan Feng, Dimitri Leemans, Hai-Peng Qu, *String C-groups of order $4p^m$*,
+  arXiv:2407.10388 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -295,11 +297,11 @@ variable {G : Type*} [Group G] {n : ℕ}
 /-- The $i$-th entry $p_i(\rho) = \mathrm{ord}(\rho_i \rho_{i+1})$ ($0 \le i < n - 1$) of the
 Schläfli symbol of $\rho : \mathrm{Fin}\,n \to G$. -/
 noncomputable def schlafliType (ρ : Fin n → G) (i : Fin (n - 1)) : ℕ :=
-  orderOf (ρ ⟨i.1, by omega⟩ * ρ ⟨i.1 + 1, by omega⟩)
+  orderOf (ρ ⟨i.val, by omega⟩ * ρ ⟨i.val + 1, by omega⟩)
 
 /-- Definitional unfolding of `PaperLib.Group.schlafliType`. -/
 theorem schlafliType_def (ρ : Fin n → G) (i : Fin (n - 1)) :
-    schlafliType ρ i = orderOf (ρ ⟨i.1, by omega⟩ * ρ ⟨i.1 + 1, by omega⟩) := by rfl
+    schlafliType ρ i = orderOf (ρ ⟨i.val, by omega⟩ * ρ ⟨i.val + 1, by omega⟩) := by rfl
 
 @[simp, grind =] theorem schlafliType_two_zero (ρ : Fin 2 → G) :
     schlafliType ρ 0 = orderOf (ρ 0 * ρ 1) := by rfl
@@ -315,8 +317,8 @@ $2 \le p_i(\rho)$. -/
 theorem IsInvolutionTuple.two_le_schlafliType [Finite G] {ρ : Fin n → G} (h : IsInvolutionTuple ρ)
     (i : Fin (n - 1)) : 2 ≤ schlafliType ρ i := by
   rw [schlafliType_def]
-  set a : Fin n := ⟨i.1, by omega⟩
-  set b : Fin n := ⟨i.1 + 1, by omega⟩
+  set a : Fin n := ⟨i.val, by omega⟩
+  set b : Fin n := ⟨i.val + 1, by omega⟩
   have hab : a ≠ b := fun heq ↦ by have hv := congrArg Fin.val heq; dsimp [a, b] at hv; omega
   have hpos : 0 < orderOf (ρ a * ρ b) := orderOf_pos_iff.mpr (isOfFinOrder_of_finite _)
   have hne1 : orderOf (ρ a * ρ b) ≠ 1 := mt orderOf_eq_one_iff.mp (h.mul_ne_one_of_ne hab)
@@ -457,9 +459,9 @@ $p_i(\rho^*) = p_{n - 2 - i}(\rho)$. -/
 @[simp, grind =] theorem schlafliType_dualTuple (ρ : Fin n → G) (i : Fin (n - 1)) :
     schlafliType (dualTuple ρ) i = schlafliType ρ i.rev := by
   rw [schlafliType_def, schlafliType_def, dualTuple_apply, dualTuple_apply]
-  have h1 : (⟨i.1, by omega⟩ : Fin n).rev = ⟨i.rev.1 + 1, by omega⟩ := by
+  have h1 : (⟨i.val, by omega⟩ : Fin n).rev = ⟨i.rev.val + 1, by omega⟩ := by
     ext; simp [Fin.val_rev]; omega
-  have h2 : (⟨i.1 + 1, by omega⟩ : Fin n).rev = ⟨i.rev.1, by omega⟩ := by
+  have h2 : (⟨i.val + 1, by omega⟩ : Fin n).rev = ⟨i.rev.val, by omega⟩ := by
     ext; simp [Fin.val_rev]; omega
   rw [h1, h2]
   exact orderOf_mul_comm_group _ _
@@ -498,8 +500,8 @@ private lemma isInvolutionTuple_dualTuple_of {ρ : Fin n → G} (h : IsInvolutio
 
 private lemma abs_rev_sub_rev (i j : Fin n) :
     |(i.rev : ℤ) - (j.rev : ℤ)| = |(i : ℤ) - (j : ℤ)| := by
-  have hi : (i.rev : ℕ) = n - (i.1 + 1) := Fin.val_rev i
-  have hj : (j.rev : ℕ) = n - (j.1 + 1) := Fin.val_rev j
+  have hi : (i.rev : ℕ) = n - (i.val + 1) := Fin.val_rev i
+  have hj : (j.rev : ℕ) = n - (j.val + 1) := Fin.val_rev j
   have hsub : (i.rev : ℤ) - (j.rev : ℤ) = -((i : ℤ) - (j : ℤ)) := by omega
   rw [hsub, abs_neg]
 
@@ -594,7 +596,7 @@ theorem StringCGroupIso.finite_iff {ρ : Fin n → G} {σ : Fin n → H} (h : St
 theorem StringCGroupIso.schlafliType_eq {ρ : Fin n → G} {σ : Fin n → H}
     (h : StringCGroupIso ρ σ) (i : Fin (n - 1)) : schlafliType ρ i = schlafliType σ i := by
   obtain ⟨e, he⟩ := h
-  rw [schlafliType_def, schlafliType_def, ← he ⟨i.1, by omega⟩, ← he ⟨i.1 + 1, by omega⟩,
+  rw [schlafliType_def, schlafliType_def, ← he ⟨i.val, by omega⟩, ← he ⟨i.val + 1, by omega⟩,
     ← map_mul, MulEquiv.orderOf_eq]
 
 private lemma map_closure_image_of_mulEquiv {ρ : Fin n → G} {σ : Fin n → H} (e : G ≃* H)

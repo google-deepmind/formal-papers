@@ -64,6 +64,8 @@ for $s \ge 0$:
   Mathematics **140**, American Mathematical Society, 2012, doi:10.1090/gsm/140.
 - S. Sastry, *Nonlinear Systems: Analysis, Stability, and Control*, Interdisciplinary Applied
   Mathematics **10**, Springer, 1999, doi:10.1007/978-1-4757-3108-8.
+* Assalé Adjé, *A Parametric Optimization Point-Of-View of Comparison Functions*,
+  arXiv:2408.14440 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -45,6 +45,12 @@ privacy witnesses:
   `InformationTheory.isDifferentiallyPrivate_bool_multivariateGaussian_pos`,
   `InformationTheory.not_isApproxIndistinguishable_gaussianReal_zero_var_forall`,
   `InformationTheory.not_isApproxIndistinguishable_gaussianReal_small_var`.
+
+## References
+
+* Qiang Li, Michal Yemini, Hoi-To Wai, *Clipped SGD Algorithms for Performative Prediction:
+  Tight Bounds for Clipping Bias and Remedies*, arXiv:2404.10995 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -979,7 +985,7 @@ lemma not_isApproxIndistinguishable_gaussianReal_small_var :
       rw [one_div]; exact (inv_le_inv₀ (Real.exp_pos 1) zero_lt_two).2 Real.exp_one_gt_two.le
     calc
       Real.exp (-7) = Real.exp ((7 : ℕ) * (-1 : ℝ)) := by norm_num
-      _ = ((Real.exp 1)⁻¹) ^ 7 := by rw [Real.exp_nat_mul, Real.exp_neg]
+      _ = ((Real.exp 1)⁻¹) ^ 7 := by rw [Real.exp_natCast_mul, Real.exp_neg]
       _ ≤ (1 / 2 : ℝ) ^ 7 := pow_le_pow_left₀ (inv_nonneg.2 (Real.exp_pos 1).le) hinv 7
       _ = 1 / 128 := by norm_num
   have hcomb : Real.exp 1 * (gaussianReal 0 (1 / 16)).real (Set.Ici 1) + 1 / 4 ≤

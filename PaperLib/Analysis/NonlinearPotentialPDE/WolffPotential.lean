@@ -5,7 +5,9 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.RieszPotential
+public import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+public import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
+public import TauCeti.MeasureTheory.Integral.RieszPotential.FiniteMeasure
 
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 
@@ -48,6 +50,11 @@ singular separation witnesses on $\mathbb{R}^3$.
   `TauCeti.wolffPotential_restrict_unitBall_euclideanThree_critical_eq_top`,
   `TauCeti.wolffPotential_dirac_euclideanThree_zero_eq_top`,
   `TauCeti.wolffPotential_dirac_euclideanThree_single_pos_lt_top`: witnesses on $\mathbb{R}^3$.
+
+## References
+
+* Shiguang Ma, Zijian Wang, *$N$ -Laplacian and $N/2$-Hessian type equations with exponential
+  reaction term and measure data*, arXiv:2407.08266 (2024) (source licensed under CC0 1.0).
 -/
 
 public section

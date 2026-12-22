@@ -61,6 +61,11 @@ topologist's sine curve `x ↦ x * sin (1 / x)` as a continuous map with infinit
   `Dynamics.exists_not_isLapSubdivision_real`,
   `Dynamics.exists_isPiecewiseMonotoneOnIcc_real`,
   `Dynamics.exists_not_isPiecewiseMonotoneOnIcc_real`
+
+## References
+
+* Rohit Kumar, V.V.M.S. Chandramouli, *Renormalization of Symmetric Bimodal Maps with Low
+  Smoothness*, arXiv:2011.09125 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

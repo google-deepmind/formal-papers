@@ -50,6 +50,11 @@ under standard Lean axioms:
   `ProbabilityTheory.maazounRescaleMeasure`, `ProbabilityTheory.maazoun_1d_marginal`,
   `ProbabilityTheory.isPermuton_maazounRescaleMeasure`, `ProbabilityTheory.maazounRescalePermuton`,
   `ProbabilityTheory.maazounSourceMeasure`, `ProbabilityTheory.maazounTransformLaw`.
+
+## References
+
+* Balázs Maga, *On the approximation of permutons*, arXiv:2605.02298 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -197,9 +202,10 @@ theorem excursionLeftArgmin_mem_clamped (e : C(unitInterval, ℝ)) (u v : ℝ) :
 /-- `excursionLeftArgmin e u v` always lies in `[0, 1]`. -/
 theorem excursionLeftArgmin_mem_unitInterval (e : C(unitInterval, ℝ)) (u v : ℝ) :
     excursionLeftArgmin e u v ∈ Set.Icc (0 : ℝ) 1 :=
-  ⟨(Set.projIcc 0 1 zero_le_one u).2.1.trans (excursionLeftArgmin_mem_clamped e u v).1,
+  ⟨(Set.projIcc 0 1 zero_le_one u).property.1.trans (excursionLeftArgmin_mem_clamped e u v).1,
     (excursionLeftArgmin_mem_clamped e u v).2.trans
-      (max_le (Set.projIcc 0 1 zero_le_one u).2.2 (Set.projIcc 0 1 zero_le_one v).2.2)⟩
+      (max_le (Set.projIcc 0 1 zero_le_one u).property.2
+          (Set.projIcc 0 1 zero_le_one v).property.2)⟩
 
 /-- `excursionLeftArgmin e u v` achieves the minimum of `e` on `[u', v']`. -/
 theorem excursionLeftArgmin_isMin_clamped (e : C(unitInterval, ℝ)) (u v : ℝ) :
@@ -403,9 +409,9 @@ theorem measurable_excursionLeftArgmin :
   let up : C(unitInterval, ℝ) × ℝ × ℝ → ℝ :=
     fun p ↦ max (low p) (Set.projIcc 0 1 zero_le_one p.2.2 : ℝ)
   have hc_low : Continuous low :=
-    continuous_subtype_val.comp (continuous_projIcc.comp (continuous_fst.comp continuous_snd))
+    continuous_subtypeVal.comp (continuous_projIcc.comp (continuous_fst.comp continuous_snd))
   have hc_up : Continuous up := hc_low.max
-    (continuous_subtype_val.comp (continuous_projIcc.comp (continuous_snd.comp continuous_snd)))
+    (continuous_subtypeVal.comp (continuous_projIcc.comp (continuous_snd.comp continuous_snd)))
   have hset : (fun p : C(unitInterval, ℝ) × ℝ × ℝ ↦ excursionLeftArgmin p.1 p.2.1 p.2.2) ⁻¹'
       Set.Iic r = {p | low p ≤ r} ∩
         {p | excursionInf p.1 (low p) (min (up p) r) ≤ excursionInf p.1 (low p) (up p)} :=
@@ -423,18 +429,18 @@ theorem measurable_excursionLeftArgmin :
 abbrev RatUnitSubinterval : Type :=
   {pq : ℚ × ℚ // (0 : ℚ) ≤ pq.1 ∧ pq.1 < pq.2 ∧ pq.2 ≤ 1}
 
-private irreducible_def ratUnitCode (pq : RatUnitSubinterval) : ℕ := Encodable.encode pq
+@[no_expose] private def ratUnitCode (pq : RatUnitSubinterval) : ℕ := Encodable.encode pq
 
-private lemma ratUnitCode_injective : Function.Injective ratUnitCode := fun _ _ h ↦
-  Encodable.encode_injective (by rwa [ratUnitCode_def, ratUnitCode_def] at h)
+private lemma ratUnitCode_injective : Function.Injective ratUnitCode :=
+  Encodable.encode_injective
 
 private def IsRatArgminCode (e : C(unitInterval, ℝ)) (t : ℝ) (k : ℕ) : Prop :=
   ∃ pq : RatUnitSubinterval,
-    ratUnitCode pq = k ∧ excursionLeftArgmin e (pq.1.1 : ℝ) (pq.1.2 : ℝ) = t
+    ratUnitCode pq = k ∧ excursionLeftArgmin e (pq.val.1 : ℝ) (pq.val.2 : ℝ) = t
 
 private lemma exists_isRatArgminCode_iff (e : C(unitInterval, ℝ)) (t : ℝ) :
     (∃ k : ℕ, IsRatArgminCode e t k) ↔
-      ∃ pq : RatUnitSubinterval, excursionLeftArgmin e (pq.1.1 : ℝ) (pq.1.2 : ℝ) = t :=
+      ∃ pq : RatUnitSubinterval, excursionLeftArgmin e (pq.val.1 : ℝ) (pq.val.2 : ℝ) = t :=
   ⟨fun ⟨_, pq, _, h⟩ ↦ ⟨pq, h⟩, fun ⟨pq, h⟩ ↦ ⟨ratUnitCode pq, pq, rfl, h⟩⟩
 
 /-- Assign a `Bool` sign to each candidate local-minimum coordinate `t : ℝ` of `e` using `ω`. -/
@@ -444,7 +450,7 @@ def excursionSign (e : C(unitInterval, ℝ)) (ω : ℕ → Bool) (t : ℝ) : Boo
 
 /-- When `t` is not attained on any rational subinterval, `excursionSign e ω t = ω 0`. -/
 theorem excursionSign_of_not_exists (e : C(unitInterval, ℝ)) (ω : ℕ → Bool) {t : ℝ}
-    (h : ¬ ∃ pq : RatUnitSubinterval, excursionLeftArgmin e (pq.1.1 : ℝ) (pq.1.2 : ℝ) = t) :
+    (h : ¬ ∃ pq : RatUnitSubinterval, excursionLeftArgmin e (pq.val.1 : ℝ) (pq.val.2 : ℝ) = t) :
     excursionSign e ω t = ω 0 := by
   classical
   have hk : ¬ ∃ k : ℕ, IsRatArgminCode e t k := by rwa [exists_isRatArgminCode_iff]
@@ -472,10 +478,11 @@ private lemma measurableSet_isRatArgminCode (k : ℕ) :
   by_cases hpq : ∃ pq : RatUnitSubinterval, ratUnitCode pq = k
   · obtain ⟨pq, rfl⟩ := hpq
     have heq : {p : C(unitInterval, ℝ) × ℝ | IsRatArgminCode p.1 p.2 (ratUnitCode pq)} =
-        {p : C(unitInterval, ℝ) × ℝ | excursionLeftArgmin p.1 (pq.1.1 : ℝ) (pq.1.2 : ℝ) = p.2} :=
+        {p : C(unitInterval, ℝ) × ℝ | excursionLeftArgmin p.1 (pq.val.1 : ℝ) (pq.val.2 : ℝ) =
+            p.2} :=
       Set.ext fun ⟨_, _⟩ ↦
         ⟨fun ⟨_, henc, ht⟩ ↦ ratUnitCode_injective henc ▸ ht, fun ht ↦ ⟨pq, rfl, ht⟩⟩
-    rw [heq]; exact measurableSet_excursionLeftArgmin_eq (pq.1.1 : ℝ) (pq.1.2 : ℝ)
+    rw [heq]; exact measurableSet_excursionLeftArgmin_eq (pq.val.1 : ℝ) (pq.val.2 : ℝ)
   · have hemp : {p : C(unitInterval, ℝ) × ℝ | IsRatArgminCode p.1 p.2 k} = ∅ :=
       Set.eq_empty_of_forall_notMem fun ⟨_, _⟩ ⟨pq, henc, _⟩ ↦ hpq ⟨pq, henc⟩
     rw [hemp]; exact MeasurableSet.empty

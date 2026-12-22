@@ -28,6 +28,11 @@ Veronese normalization in characteristic $\ne 2$, Pascal's theorem, and Briancho
 * Veronese, Pascal, and Brianchon: `veronese`, `veroneseConicMatrix`, `pascal_veronese`,
   `exists_congruence_veroneseConic`, `pascal_theorem`, `brianchon_theorem` (all in
   `EuclideanGeometry`).
+
+## References
+
+* Maxim Arnold, Lael Costa, Serge Tabachnikov, *A family of maps and a vector field on plane
+  polygons*, arXiv:2402.15848 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

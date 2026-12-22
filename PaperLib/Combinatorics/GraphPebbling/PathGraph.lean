@@ -8,7 +8,10 @@ public import PaperLib.Combinatorics.GraphPebbling.Rooted
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Exact Pebbling Numbers of Path Graphs and Separation Witnesses
@@ -33,6 +36,11 @@ graphs `SimpleGraph.pathGraph n` (`1 ≤ n`), together with concrete separation 
 - `SimpleGraph.pebblingNumber_pathGraph`
 - `SimpleGraph.pebblingNumber_bot_fin_two`
 - `SimpleGraph.rootPebblingNumber_pathGraph_three_witness`
+
+## References
+
+* Lingwen Li, *Applying Hurlbert's Linear Optimization Technique to Establish Bounds on Pebbling
+  Numbers*, arXiv:2509.11024 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,12 +80,12 @@ private lemma sum_mul_le_of_pebblingSteps {V : Type*} [Fintype V] {G : SimpleGra
     omega
 
 private lemma pathGraph_reach_left {n : ℕ} (j : ℕ) (hj : j < n) (D : Fin n → ℕ) (t : ℕ)
-    (ht : t * 2 ^ j ≤ ∑ x : Fin n, if x.1 ≤ j then D x else 0) :
+    (ht : t * 2 ^ j ≤ ∑ x : Fin n, if x.val ≤ j then D x else 0) :
     ∃ D' : Fin n → ℕ, (pathGraph n).PebblingSteps D D' ∧ t ≤ D' ⟨j, hj⟩ := by
   induction j generalizing D t with
   | zero =>
-    have h0 : ∑ x : Fin n, (if x.1 ≤ 0 then D x else 0) = D ⟨0, hj⟩ := by
-      have hfun : (fun x : Fin n ↦ if x.1 ≤ 0 then D x else 0) =
+    have h0 : ∑ x : Fin n, (if x.val ≤ 0 then D x else 0) = D ⟨0, hj⟩ := by
+      have hfun : (fun x : Fin n ↦ if x.val ≤ 0 then D x else 0) =
           fun x : Fin n ↦ if x = ⟨0, hj⟩ then D x else 0 := by
         funext x; simp [Fin.ext_iff]
       rw [hfun, Finset.sum_ite_eq' Finset.univ ⟨0, hj⟩ D]; simp
@@ -87,34 +95,34 @@ private lemma pathGraph_reach_left {n : ℕ} (j : ℕ) (hj : j < n) (D : Fin n �
     let q : ℕ := D ⟨k + 1, hj⟩
     by_cases hqt : t ≤ q
     · exact ⟨D, PebblingSteps.refl D, hqt⟩
-    · let Dle : Fin n → ℕ := fun x ↦ if x.1 ≤ k then D x else 0
-      let Dgt : Fin n → ℕ := fun x ↦ if k < x.1 then D x else 0
+    · let Dle : Fin n → ℕ := fun x ↦ if x.val ≤ k then D x else 0
+      let Dgt : Fin n → ℕ := fun x ↦ if k < x.val then D x else 0
       have hsplit : D = Dle + Dgt := funext fun x ↦ by
-        by_cases hx : x.1 ≤ k
+        by_cases hx : x.val ≤ k
         · simp [Dle, Dgt, hx]
-        · have hx' : k < x.1 := by omega
+        · have hx' : k < x.val := by omega
           simp [Dle, Dgt, hx, hx']
-      have hsum_split : (∑ x : Fin n, if x.1 ≤ k + 1 then D x else 0) =
-          (∑ x : Fin n, if x.1 ≤ k then Dle x else 0) + q := by
-        have hite : ∀ x : Fin n, (if x.1 ≤ k + 1 then D x else 0) =
-            (if x.1 ≤ k then Dle x else 0) + (if x = ⟨k + 1, hj⟩ then D x else 0) := by
-          intro x; by_cases hx : x.1 ≤ k
+      have hsum_split : (∑ x : Fin n, if x.val ≤ k + 1 then D x else 0) =
+          (∑ x : Fin n, if x.val ≤ k then Dle x else 0) + q := by
+        have hite : ∀ x : Fin n, (if x.val ≤ k + 1 then D x else 0) =
+            (if x.val ≤ k then Dle x else 0) + (if x = ⟨k + 1, hj⟩ then D x else 0) := by
+          intro x; by_cases hx : x.val ≤ k
           · have hne : x ≠ ⟨k + 1, hj⟩ := fun h ↦ by
-              have hv : x.1 = k + 1 := congrArg Fin.val h; omega
-            simp [Dle, hx, show x.1 ≤ k + 1 by omega, hne]
+              have hv : x.val = k + 1 := congrArg Fin.val h; omega
+            simp [Dle, hx, show x.val ≤ k + 1 by omega, hne]
           · by_cases heq : x = ⟨k + 1, hj⟩
             · subst heq; simp [Dle]
-            · have hnev : x.1 ≠ k + 1 := fun h ↦ heq (Fin.ext h)
-              simp [Dle, hx, show ¬ x.1 ≤ k + 1 by omega, heq]
+            · have hnev : x.val ≠ k + 1 := fun h ↦ heq (Fin.ext h)
+              simp [Dle, hx, show ¬ x.val ≤ k + 1 by omega, heq]
         simp_rw [hite, Finset.sum_add_distrib, Finset.sum_ite_eq' Finset.univ ⟨k + 1, hj⟩ D]
         simp [q]
       have hqle : q ≤ q * 2 ^ (k + 1) := Nat.le_mul_of_pos_right q Nat.one_le_two_pow
-      have hIH : (2 * (t - q)) * 2 ^ k ≤ ∑ x : Fin n, if x.1 ≤ k then Dle x else 0 := by
+      have hIH : (2 * (t - q)) * 2 ^ k ≤ ∑ x : Fin n, if x.val ≤ k then Dle x else 0 := by
         calc (2 * (t - q)) * 2 ^ k = (t - q) * (2 * 2 ^ k) := by rw [mul_assoc, mul_left_comm]
           _ = (t - q) * 2 ^ (k + 1) := by rw [pow_succ']
           _ = t * 2 ^ (k + 1) - q * 2 ^ (k + 1) := Nat.sub_mul t q _
           _ ≤ t * 2 ^ (k + 1) - q := Nat.sub_le_sub_left hqle _
-          _ ≤ ∑ x : Fin n, if x.1 ≤ k then Dle x else 0 := by omega
+          _ ≤ ∑ x : Fin n, if x.val ≤ k then Dle x else 0 := by omega
       obtain ⟨E, hreachE, hEk⟩ := ih (by omega) Dle (2 * (t - q)) hIH
       have hD_reach : (pathGraph n).PebblingSteps D (E + Dgt) := by
         rw [hsplit]; exact hreachE.add_right Dgt
@@ -128,10 +136,10 @@ private lemma pathGraph_reach_left {n : ℕ} (j : ℕ) (hj : j < n) (D : Fin n �
       rw [hE'succ, Pi.add_apply, hDgt_succ]; omega
 
 private lemma pathGraph_unsolvable_lower {n : ℕ} (hn : 1 ≤ n) (r : Fin n) :
-    ((2 ^ r.1 + 2 ^ (n - 1 - r.1) - 1 : ℕ) : ℕ∞) ≤ (pathGraph n).rootPebblingNumber r := by
+    ((2 ^ r.val + 2 ^ (n - 1 - r.val) - 1 : ℕ) : ℕ∞) ≤ (pathGraph n).rootPebblingNumber r := by
   classical
-  let a : ℕ := r.1
-  let b : ℕ := n - 1 - r.1
+  let a : ℕ := r.val
+  let b : ℕ := n - 1 - r.val
   let e0 : Fin n := ⟨0, hn⟩
   let en : Fin n := ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩
   let D : Fin n → ℕ := pebblingSingleStack e0 (2 ^ a - 1) + pebblingSingleStack en (2 ^ b - 1)
@@ -139,8 +147,8 @@ private lemma pathGraph_unsolvable_lower {n : ℕ} (hn : 1 ≤ n) (r : Fin n) :
     have hpa : 1 ≤ 2 ^ a := Nat.one_le_two_pow
     have hpb : 1 ≤ 2 ^ b := Nat.one_le_two_pow
     simp only [D, pebblingSize_add, pebblingSize_pebblingSingleStack]; omega
-  let wL : Fin n → ℕ := fun x ↦ if x.1 < r.1 then 2 ^ x.1 else 0
-  let wR : Fin n → ℕ := fun x ↦ if r.1 < x.1 then 2 ^ (n - 1 - x.1) else 0
+  let wL : Fin n → ℕ := fun x ↦ if x.val < r.val then 2 ^ x.val else 0
+  let wR : Fin n → ℕ := fun x ↦ if r.val < x.val then 2 ^ (n - 1 - x.val) else 0
   let ΦL : (Fin n → ℕ) → ℕ := fun F ↦ ∑ x : Fin n, F x * wL x
   let ΦR : (Fin n → ℕ) → ℕ := fun F ↦ ∑ x : Fin n, F x * wR x
   let Inv : (Fin n → ℕ) → Prop := fun F ↦ F r = 0 ∧ ΦL F < 2 ^ a ∧ ΦR F < 2 ^ b
@@ -149,19 +157,19 @@ private lemma pathGraph_unsolvable_lower {n : ℕ} (hn : 1 ≤ n) (r : Fin n) :
     have hadj' := pathGraph_adj.mp hadj
     dsimp only [wL]
     split_ifs <;> try exact Nat.zero_le _
-    · calc 2 ^ v.1 ≤ 2 ^ (u.1 + 1) := Nat.pow_le_pow_right (by omega) (by omega)
-        _ = 2 * 2 ^ u.1 := by rw [pow_succ']
-    · have hu_lt : u.1 < r.1 := by omega
+    · calc 2 ^ v.val ≤ 2 ^ (u.val + 1) := Nat.pow_le_pow_right (by omega) (by omega)
+        _ = 2 * 2 ^ u.val := by rw [pow_succ']
+    · have hu_lt : u.val < r.val := by omega
       contradiction
   have hwR_step : ∀ {u v : Fin n}, (pathGraph n).Adj u v →
       (u ≠ r ∧ v ≠ r → wR v ≤ 2 * wR u) := fun {u v} hadj ⟨_, _⟩ ↦ by
     have hadj' := pathGraph_adj.mp hadj
     dsimp only [wR]
     split_ifs <;> try exact Nat.zero_le _
-    · calc 2 ^ (n - 1 - v.1) ≤ 2 ^ ((n - 1 - u.1) + 1) :=
+    · calc 2 ^ (n - 1 - v.val) ≤ 2 ^ ((n - 1 - u.val) + 1) :=
           Nat.pow_le_pow_right (by omega) (by omega)
-        _ = 2 * 2 ^ (n - 1 - u.1) := by rw [pow_succ']
-    · have hu_gt : r.1 < u.1 := by omega
+        _ = 2 * 2 ^ (n - 1 - u.val) := by rw [pow_succ']
+    · have hu_gt : r.val < u.val := by omega
       contradiction
   have hInv_step : ∀ {D₁ D₂ : Fin n → ℕ}, (pathGraph n).PebblingStep D₁ D₂ → Inv D₁ → Inv D₂ := by
     intro D₁ D₂ hs ⟨hr0, hL1, hR1⟩
@@ -173,25 +181,25 @@ private lemma pathGraph_unsolvable_lower {n : ℕ} (hn : 1 ≤ n) (r : Fin n) :
       intro hvr
       rw [hvr] at hadj'
       rcases hadj' with hu_left | hu_right
-      · have hle : D₁ u * 2 ^ u.1 ≤ ΦL D₁ := by
-          have hwu : wL u = 2 ^ u.1 := by
+      · have hle : D₁ u * 2 ^ u.val ≤ ΦL D₁ := by
+          have hwu : wL u = 2 ^ u.val := by
             dsimp only [wL]; exact ite_eq_left_iff.mpr fun h ↦ absurd (by omega) h
           dsimp only [ΦL]; rw [← hwu]
           exact Finset.single_le_sum (f := fun x ↦ D₁ x * wL x)
             (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ u)
-        have h2a : 2 ^ a ≤ D₁ u * 2 ^ u.1 := by
-          rw [show a = u.1 + 1 from hu_left.symm, pow_succ']
-          exact Nat.mul_le_mul_right (2 ^ u.1) hu
+        have h2a : 2 ^ a ≤ D₁ u * 2 ^ u.val := by
+          rw [show a = u.val + 1 from hu_left.symm, pow_succ']
+          exact Nat.mul_le_mul_right (2 ^ u.val) hu
         omega
-      · have hle : D₁ u * 2 ^ (n - 1 - u.1) ≤ ΦR D₁ := by
-          have hwu : wR u = 2 ^ (n - 1 - u.1) := by
+      · have hle : D₁ u * 2 ^ (n - 1 - u.val) ≤ ΦR D₁ := by
+          have hwu : wR u = 2 ^ (n - 1 - u.val) := by
             dsimp only [wR]; exact ite_eq_left_iff.mpr fun h ↦ absurd (by omega) h
           dsimp only [ΦR]; rw [← hwu]
           exact Finset.single_le_sum (f := fun x ↦ D₁ x * wR x)
             (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ u)
-        have h2b : 2 ^ b ≤ D₁ u * 2 ^ (n - 1 - u.1) := by
-          rw [show b = (n - 1 - u.1) + 1 by omega, pow_succ']
-          exact Nat.mul_le_mul_right (2 ^ (n - 1 - u.1)) hu
+        have h2b : 2 ^ b ≤ D₁ u * 2 ^ (n - 1 - u.val) := by
+          rw [show b = (n - 1 - u.val) + 1 by omega, pow_succ']
+          exact Nat.mul_le_mul_right (2 ^ (n - 1 - u.val)) hu
         omega
     have hsum_step : ∀ (w : Fin n → ℕ), w v ≤ 2 * w u →
         ∑ x : Fin n, pebblingMove D₁ u v x * w x ≤ ∑ x : Fin n, D₁ x * w x := by
@@ -231,7 +239,7 @@ private lemma pathGraph_unsolvable_lower {n : ℕ} (hn : 1 ≤ n) (r : Fin n) :
       have hwen : wL en = 0 := by
         dsimp only [wL, en]; exact ite_eq_right_iff.mpr fun h ↦ absurd h (by omega)
       rw [hwen, mul_zero, add_zero]
-      by_cases hlt : e0.1 < r.1
+      by_cases hlt : e0.val < r.val
       · have hwe0 : wL e0 = 1 := by
           dsimp only [wL, e0]; rw [ite_eq_left_iff.mpr fun h ↦ absurd hlt h, pow_zero]
         rw [hwe0, mul_one]
@@ -248,7 +256,7 @@ private lemma pathGraph_unsolvable_lower {n : ℕ} (hn : 1 ≤ n) (r : Fin n) :
       have hwe0 : wR e0 = 0 := by
         dsimp only [wR, e0]; exact ite_eq_right_iff.mpr fun h ↦ absurd h (by omega)
       rw [hwe0, mul_zero, zero_add]
-      by_cases hlt : r.1 < en.1
+      by_cases hlt : r.val < en.val
       · have hwen : wR en = 1 := by
           dsimp only [wR, en]
           rw [ite_eq_left_iff.mpr fun h ↦ absurd hlt h, Nat.sub_self, pow_zero]
@@ -275,7 +283,7 @@ private lemma pathGraph_unsolvable_lower {n : ℕ} (hn : 1 ≤ n) (r : Fin n) :
 /-- Exact rooted pebbling number of a path graph `P_n` (`1 ≤ n`):
 $\pi(P_n, r) = 2^r + 2^{n - 1 - r} - 1$. -/
 theorem rootPebblingNumber_pathGraph {n : ℕ} (hn : 1 ≤ n) (r : Fin n) :
-    (pathGraph n).rootPebblingNumber r = ((2 ^ r.1 + 2 ^ (n - 1 - r.1) - 1 : ℕ) : ℕ∞) := by
+    (pathGraph n).rootPebblingNumber r = ((2 ^ r.val + 2 ^ (n - 1 - r.val) - 1 : ℕ) : ℕ∞) := by
   classical
   refine le_antisymm ?_ (pathGraph_unsolvable_lower hn r)
   rw [rootPebblingNumber_le_coe_iff, isRootPebblingUniversal_iff_forall]
@@ -283,45 +291,46 @@ theorem rootPebblingNumber_pathGraph {n : ℕ} (hn : 1 ≤ n) (r : Fin n) :
   by_cases hdr : 1 ≤ D r
   · exact canReachTarget_of_le hdr
   · have hdr0 : D r = 0 := by omega
-    let SL : ℕ := ∑ x : Fin n, if x.1 ≤ r.1 then D x else 0
-    let SR : ℕ := ∑ x : Fin n, if r.1 ≤ x.1 then D x else 0
+    let SL : ℕ := ∑ x : Fin n, if x.val ≤ r.val then D x else 0
+    let SR : ℕ := ∑ x : Fin n, if r.val ≤ x.val then D x else 0
     have hSLR : SL + SR = pebblingSize D + D r := by
       have hsum_eq : ∀ x : Fin n,
-          (if x.1 ≤ r.1 then D x else 0) + (if r.1 ≤ x.1 then D x else 0) =
+          (if x.val ≤ r.val then D x else 0) + (if r.val ≤ x.val then D x else 0) =
             D x + (if x = r then D x else 0) := by
         intro x; obtain rfl | hxr := eq_or_ne x r
         · simp
-        · have hlt : x.1 < r.1 ∨ r.1 < x.1 := lt_or_gt_of_ne (fun h ↦ hxr (Fin.ext h))
+        · have hlt : x.val < r.val ∨ r.val < x.val := lt_or_gt_of_ne (fun h ↦ hxr (Fin.ext h))
           rcases hlt with h | h <;> simp [hxr, h.le, not_le.mpr h]
       dsimp only [SL, SR]
       rw [← Finset.sum_add_distrib]
       simp_rw [hsum_eq, Finset.sum_add_distrib, Finset.sum_ite_eq' Finset.univ r D]
       simp [pebblingSize_def]
     rw [hD, hdr0, add_zero] at hSLR
-    have hside : 2 ^ r.1 ≤ SL ∨ 2 ^ (n - 1 - r.1) ≤ SR := by
-      have hpa : 1 ≤ 2 ^ r.1 := Nat.one_le_two_pow
-      have hpb : 1 ≤ 2 ^ (n - 1 - r.1) := Nat.one_le_two_pow
+    have hside : 2 ^ r.val ≤ SL ∨ 2 ^ (n - 1 - r.val) ≤ SR := by
+      have hpa : 1 ≤ 2 ^ r.val := Nat.one_le_two_pow
+      have hpb : 1 ≤ 2 ^ (n - 1 - r.val) := Nat.one_le_two_pow
       omega
     rcases hside with hL | hR
-    · have hL' : 1 * 2 ^ r.1 ≤ ∑ x : Fin n, if x.1 ≤ r.1 then D x else 0 := by
+    · have hL' : 1 * 2 ^ r.val ≤ ∑ x : Fin n, if x.val ≤ r.val then D x else 0 := by
         simpa only [one_mul] using hL
-      obtain ⟨D', hreach, hr'⟩ := pathGraph_reach_left r.1 r.isLt D 1 hL'
+      obtain ⟨D', hreach, hr'⟩ := pathGraph_reach_left r.val r.isLt D 1 hL'
       exact ⟨D', hreach, hr'⟩
     · let rev := TauCeti.pathGraphRevIso n
-      have hrev_r : (rev r).1 = n - 1 - r.1 := by
+      have hrev_r : (rev r).val = n - 1 - r.val := by
         simp only [rev, TauCeti.pathGraphRevIso_apply, Fin.val_rev]; omega
-      have hsum_rev : SR = ∑ y : Fin n, if y.1 ≤ (rev r).1 then (D ∘ rev.symm) y else 0 := by
-        rw [← Fintype.sum_equiv rev.toEquiv (fun x ↦ if r.1 ≤ x.1 then D x else 0)
-          (fun y ↦ if y.1 ≤ (rev r).1 then (D ∘ rev.symm) y else 0)]
+      have hsum_rev : SR = ∑ y : Fin n, if y.val ≤ (rev r).val then (D ∘ rev.symm) y else 0 := by
+        rw [← Fintype.sum_equiv rev.toEquiv (fun x ↦ if r.val ≤ x.val then D x else 0)
+          (fun y ↦ if y.val ≤ (rev r).val then (D ∘ rev.symm) y else 0)]
         intro x
-        have hle_iff : r.1 ≤ x.1 ↔ (rev x).1 ≤ (rev r).1 := by
+        have hle_iff : r.val ≤ x.val ↔ (rev x).val ≤ (rev r).val := by
           simp only [rev, TauCeti.pathGraphRevIso_apply, Fin.val_rev]; omega
         simp [hle_iff]
       rw [hsum_rev] at hR
-      have hR' : 1 * 2 ^ (rev r).1 ≤
-          ∑ y : Fin n, if y.1 ≤ (rev r).1 then (D ∘ rev.symm) y else 0 := by
+      have hR' : 1 * 2 ^ (rev r).val ≤
+          ∑ y : Fin n, if y.val ≤ (rev r).val then (D ∘ rev.symm) y else 0 := by
         simpa only [one_mul, hrev_r] using hR
-      obtain ⟨E', hreachE, hEr⟩ := pathGraph_reach_left (rev r).1 (rev r).isLt (D ∘ rev.symm) 1 hR'
+      obtain ⟨E', hreachE, hEr⟩ :=
+          pathGraph_reach_left (rev r).val (rev r).isLt (D ∘ rev.symm) 1 hR'
       exact (rev.pebblingReachable_iff).mp ⟨E', hreachE, hEr⟩
 
 private lemma add_sub_one_le_mul {x y : ℕ} (hx : 1 ≤ x) (hy : 1 ≤ y) :
@@ -339,17 +348,17 @@ theorem rootPebblingNumber_pathGraph_le_endpoints {n : ℕ} (hn : 1 ≤ n) (r : 
   rw [rootPebblingNumber_pathGraph hn r, rootPebblingNumber_pathGraph hn ⟨0, hn⟩,
     rootPebblingNumber_pathGraph hn ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩]
   have h1 : 1 ≤ 2 ^ (n - 1) := Nat.one_le_two_pow
-  have h0 : 2 ^ (⟨0, hn⟩ : Fin n).1 + 2 ^ (n - 1 - (⟨0, hn⟩ : Fin n).1) - 1 = 2 ^ (n - 1) := by
+  have h0 : 2 ^ (⟨0, hn⟩ : Fin n).val + 2 ^ (n - 1 - (⟨0, hn⟩ : Fin n).val) - 1 = 2 ^ (n - 1) := by
     simp only [pow_zero, Nat.sub_zero]; omega
-  have hn1 : 2 ^ (⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ : Fin n).1 +
-      2 ^ (n - 1 - (⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ : Fin n).1) - 1 = 2 ^ (n - 1) := by
+  have hn1 : 2 ^ (⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ : Fin n).val +
+      2 ^ (n - 1 - (⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ : Fin n).val) - 1 = 2 ^ (n - 1) := by
     simp only [Nat.sub_self, pow_zero]; omega
-  have hbound : 2 ^ r.1 + 2 ^ (n - 1 - r.1) - 1 ≤ 2 ^ (n - 1) := by
-    calc 2 ^ r.1 + 2 ^ (n - 1 - r.1) - 1
-        ≤ 2 ^ r.1 * 2 ^ (n - 1 - r.1) :=
+  have hbound : 2 ^ r.val + 2 ^ (n - 1 - r.val) - 1 ≤ 2 ^ (n - 1) := by
+    calc 2 ^ r.val + 2 ^ (n - 1 - r.val) - 1
+        ≤ 2 ^ r.val * 2 ^ (n - 1 - r.val) :=
           add_sub_one_le_mul Nat.one_le_two_pow Nat.one_le_two_pow
-      _ = 2 ^ (r.1 + (n - 1 - r.1)) := (pow_add 2 _ _).symm
-      _ = 2 ^ (n - 1) := by rw [show r.1 + (n - 1 - r.1) = n - 1 by omega]
+      _ = 2 ^ (r.val + (n - 1 - r.val)) := (pow_add 2 _ _).symm
+      _ = 2 ^ (n - 1) := by rw [show r.val + (n - 1 - r.val) = n - 1 by omega]
   rw [h0, hn1]
   exact ⟨Nat.cast_le.mpr hbound, Nat.cast_le.mpr hbound⟩
 

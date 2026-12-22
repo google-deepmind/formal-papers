@@ -87,6 +87,9 @@ $[0, 1]^d$ and $[0, 1]$. All results are proved unconditionally under standard L
   I, Ch. 1--3; Vol. II, Ch. 7, doi:10.1007/978-3-540-34514-5, ISBN 978-3-540-34513-8.
 * [D. L. Cohn, *Measure Theory*][cohn2013measure] (2013), Birkhäuser Advanced Texts Basler
   Lehrbücher, Ch. 1, Ch. 5 & Ch. 7, doi:10.1007/978-1-4614-6956-8, ISBN 978-1-4614-6955-1.
+* Amir Ali Farzin, Yuen-Man Pun, Philipp Braun, Tyler Summers, Iman Shames, *Solving the Offline
+  and Online Min-Max Problem of Non-smooth Submodular-Concave Functions: A Zeroth-Order
+  Approach*, arXiv:2601.21243 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

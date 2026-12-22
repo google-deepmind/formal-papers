@@ -958,9 +958,8 @@ theorem trace_laplacianMatrix_rangeProj (N : ResistorNetwork V) :
       change P.mulVec (N.laplacianMatrix.mulVec x) = N.laplacianMatrix.mulVec x
       rw [Matrix.mulVec_mulVec, hP_def,
         Matrix.mul_hermitianPseudoInverse_mul N.isHermitian_laplacianMatrix]
-  rw [← hP_def, ← Matrix.trace_toLin'_eq P]
-  change LinearMap.trace ℝ (V → ℝ) P.mulVecLin = (N.laplacianMatrix.rank : ℝ)
-  rw [htr, one_mul, hrange]; rfl
+  rw [← hP_def, ← Matrix.trace_mulVecLin_eq P, htr, one_mul, hrange,
+    Matrix.finrank_range_mulVecLin]
 
 /-- **Unconditional Foster's theorem (exact rank form).** -/
 theorem foster_eq_rank (N : ResistorNetwork V) :
@@ -977,9 +976,7 @@ theorem rank_laplacianMatrix_le [Nonempty V] (N : ResistorNetwork V) :
     intro h0; obtain ⟨v₀⟩ := ‹Nonempty V›
     exact one_ne_zero (congrFun (congrArg Subtype.val h0) v₀)
   have hrn := N.laplacianMatrix.mulVecLin.finrank_range_add_finrank_ker
-  rw [Module.finrank_fintype_fun_eq_card ℝ] at hrn
-  change N.laplacianMatrix.rank +
-      Module.finrank ℝ (LinearMap.ker N.laplacianMatrix.mulVecLin) = Fintype.card V at hrn
+  rw [Module.finrank_fintype_fun_eq_card ℝ, Matrix.finrank_range_mulVecLin] at hrn
   omega
 
 /-- **Unconditional Foster inequality** (no connectivity assumption required):

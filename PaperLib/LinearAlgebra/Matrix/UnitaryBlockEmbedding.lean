@@ -23,6 +23,11 @@ unitary group `U(N)` onto the nested subgroup of `U(M)`.
   `Matrix.unitaryGroup (Fin N) ℂ ≃* Matrix.nestedUnitarySubgroup N M hNM`.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* M. M. Fedin, A. A. Morozov, *Mathematical aspects of the decomposition of diagonal U(N)
+  operators*, arXiv:2510.11735 (2025) (source licensed under CC BY 4.0).
 -/
 
 namespace Matrix
@@ -298,9 +303,9 @@ theorem mem_nestedUnitarySubgroup_iff (N M : ℕ) (hNM : N ≤ M)
 
 private theorem submatrix_castLE_mem_unitaryGroup {N M : ℕ} (hNM : N ≤ M)
     (V : nestedUnitarySubgroup N M hNM) :
-    (V.1 : Matrix (Fin M) (Fin M) ℂ).submatrix (Fin.castLE hNM) (Fin.castLE hNM) ∈
+    (V.val : Matrix (Fin M) (Fin M) ℂ).submatrix (Fin.castLE hNM) (Fin.castLE hNM) ∈
       Matrix.unitaryGroup (Fin N) ℂ := by
-  obtain ⟨U, hU⟩ := (mem_nestedUnitarySubgroup_iff N M hNM V.1).mp V.property
+  obtain ⟨U, hU⟩ := (mem_nestedUnitarySubgroup_iff N M hNM V.val).mp V.property
   rw [← hU, unitaryEmbedHom_val, unitaryPadBlock_submatrix_castLE]
   exact U.property
 
@@ -309,13 +314,13 @@ of `U(M)`. -/
 def unitarySubgroupMulEquiv (N M : ℕ) (hNM : N ≤ M) :
     Matrix.unitaryGroup (Fin N) ℂ ≃* nestedUnitarySubgroup N M hNM where
   toFun U := ⟨unitaryEmbedHom N M hNM U, ⟨U, rfl⟩⟩
-  invFun V := ⟨(V.1 : Matrix (Fin M) (Fin M) ℂ).submatrix (Fin.castLE hNM) (Fin.castLE hNM),
+  invFun V := ⟨(V.val : Matrix (Fin M) (Fin M) ℂ).submatrix (Fin.castLE hNM) (Fin.castLE hNM),
     submatrix_castLE_mem_unitaryGroup hNM V⟩
   left_inv U := by
     apply Subtype.ext
     simp
   right_inv V := by
-    obtain ⟨U, hU⟩ := (mem_nestedUnitarySubgroup_iff N M hNM V.1).mp V.property
+    obtain ⟨U, hU⟩ := (mem_nestedUnitarySubgroup_iff N M hNM V.val).mp V.property
     apply Subtype.ext
     apply Subtype.ext
     simp [← hU]

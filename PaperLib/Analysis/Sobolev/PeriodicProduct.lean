@@ -43,6 +43,11 @@ rectangular box (see `PaperLib.Analysis.Sobolev.PeriodicSubcriticalProduct` for 
 * Supercritical products: `PeriodicBox.partialDerivDown`, `PeriodicBox.norm_partialDerivDown_le`,
   `PeriodicBox.mulWithLower`, `PeriodicBox.norm_mulWithLower_le`, `PeriodicBox.mulPartial`,
   `PeriodicBox.norm_mulPartial_le`, `PeriodicBox.exists_norm_mulPartial_le`.
+
+## References
+
+* Sergey E. Mikhailov, *Periodic Solutions in $\mathbb R^n$ for Stationary Anisotropic Stokes
+  and Navier-Stokes Systems*, arXiv:2111.04170 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -493,8 +498,8 @@ private theorem sum_dyadicShell_rpow_neg_le {p : ℝ} (hp : 0 ≤ p) {R : ℝ} (
 `∑' k with R ≤ peetreWeight k, peetreWeight k ^ (-p) ≤ peetreTailConst d p * R ^ (d - p)`
 for `p > d` and `R ≥ 1`. -/
 theorem tsum_peetreWeight_rpow_neg_tail_le {p : ℝ} (hp : (d : ℝ) < p) {R : ℝ} (hR : 1 ≤ R) :
-    (Summable fun k : {k : Fin d → ℤ // R ≤ peetreWeight k} ↦ peetreWeight k.1 ^ (-p)) ∧
-      ∑' k : {k : Fin d → ℤ // R ≤ peetreWeight k}, peetreWeight k.1 ^ (-p) ≤
+    (Summable fun k : {k : Fin d → ℤ // R ≤ peetreWeight k} ↦ peetreWeight k.val ^ (-p)) ∧
+      ∑' k : {k : Fin d → ℤ // R ≤ peetreWeight k}, peetreWeight k.val ^ (-p) ≤
         peetreTailConst d p * R ^ ((d : ℝ) - p) := by
   have hp0 : 0 ≤ p := (Nat.cast_nonneg d).trans hp.le
   have hr_lt : (2 : ℝ) ^ ((d : ℝ) - p) < 1 :=
@@ -511,23 +516,23 @@ theorem tsum_peetreWeight_rpow_neg_tail_le {p : ℝ} (hp : (d : ℝ) < p) {R : �
       (Set.mem_univ m) (Set.mem_univ n) hmn) hxm hxn
   have hS_cover : ∀ x : {k : Fin d → ℤ // R ≤ peetreWeight k}, ∃ n : ℕ, x ∈ S n := by
     intro x
-    obtain ⟨n, hn⟩ := exists_mem_dyadicShell hR x.2
+    obtain ⟨n, hn⟩ := exists_mem_dyadicShell hR x.property
     exact ⟨n, Finset.mem_subtype.2 hn⟩
   have hS_sum (n : ℕ) :
-      ∑ x ∈ S n, peetreWeight x.1 ^ (-p) ≤
+      ∑ x ∈ S n, peetreWeight x.val ^ (-p) ≤
         6 ^ d * R ^ ((d : ℝ) - p) * ((2 : ℝ) ^ ((d : ℝ) - p)) ^ n := by
     have hsub :
-        ∑ x ∈ S n, peetreWeight x.1 ^ (-p) ≤ ∑ k ∈ dyadicShell d R n, peetreWeight k ^ (-p) :=
+        ∑ x ∈ S n, peetreWeight x.val ^ (-p) ≤ ∑ k ∈ dyadicShell d R n, peetreWeight k ^ (-p) :=
       (Finset.sum_map (S n) (Function.Embedding.subtype _)
         (fun k ↦ peetreWeight k ^ (-p))).symm.trans_le
         (Finset.sum_le_sum_of_subset_of_nonneg
           (fun k hk ↦ by
             rcases Finset.mem_map.1 hk with ⟨y, hy, rfl⟩
-            exact (Finset.mem_subtype.1 hy : y.1 ∈ dyadicShell d R n))
+            exact (Finset.mem_subtype.1 hy : y.val ∈ dyadicShell d R n))
           (fun _ _ _ ↦ Real.rpow_nonneg (peetreWeight_nonneg _) _))
     exact hsub.trans (sum_dyadicShell_rpow_neg_le hp0 hR n)
   have hF_le (F : Finset {k : Fin d → ℤ // R ≤ peetreWeight k}) :
-      ∑ x ∈ F, peetreWeight x.1 ^ (-p) ≤
+      ∑ x ∈ F, peetreWeight x.val ^ (-p) ≤
         ∑' n : ℕ, 6 ^ d * R ^ ((d : ℝ) - p) * ((2 : ℝ) ^ ((d : ℝ) - p)) ^ n := by
     classical
     obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ x ∈ F, ∃ n < N, x ∈ S n := by
@@ -546,18 +551,18 @@ theorem tsum_peetreWeight_rpow_neg_tail_le {p : ℝ} (hp : (d : ℝ) < p) {R : �
       obtain ⟨n, hn, hxn⟩ := hN x hx
       exact Finset.mem_biUnion.2 ⟨n, Finset.mem_range.2 hn, hxn⟩
     calc
-      ∑ x ∈ F, peetreWeight x.1 ^ (-p) ≤
-          ∑ x ∈ (Finset.range N).biUnion S, peetreWeight x.1 ^ (-p) :=
+      ∑ x ∈ F, peetreWeight x.val ^ (-p) ≤
+          ∑ x ∈ (Finset.range N).biUnion S, peetreWeight x.val ^ (-p) :=
         Finset.sum_le_sum_of_subset_of_nonneg hF_sub
           fun _ _ _ ↦ Real.rpow_nonneg (peetreWeight_nonneg _) _
-      _ = ∑ n ∈ Finset.range N, ∑ x ∈ S n, peetreWeight x.1 ^ (-p) :=
+      _ = ∑ n ∈ Finset.range N, ∑ x ∈ S n, peetreWeight x.val ^ (-p) :=
         Finset.sum_biUnion fun m _ n _ hmn ↦ hS_disj (Set.mem_univ m) (Set.mem_univ n) hmn
       _ ≤ ∑ n ∈ Finset.range N, 6 ^ d * R ^ ((d : ℝ) - p) * ((2 : ℝ) ^ ((d : ℝ) - p)) ^ n :=
         Finset.sum_le_sum fun n _ ↦ hS_sum n
       _ ≤ ∑' n : ℕ, 6 ^ d * R ^ ((d : ℝ) - p) * ((2 : ℝ) ^ ((d : ℝ) - p)) ^ n :=
         hgeom.sum_le_tsum (Finset.range N) fun _ _ ↦ by positivity
   have hsum_all :
-      Summable fun x : {k : Fin d → ℤ // R ≤ peetreWeight k} ↦ peetreWeight x.1 ^ (-p) :=
+      Summable fun x : {k : Fin d → ℤ // R ≤ peetreWeight k} ↦ peetreWeight x.val ^ (-p) :=
     summable_of_sum_le (fun _ ↦ Real.rpow_nonneg (peetreWeight_nonneg _) _) hF_le
   refine ⟨hsum_all, (hsum_all.tsum_le_of_sum_le hF_le).trans_eq ?_⟩
   rw [tsum_mul_left, tsum_geometric_of_lt_one (by positivity) hr_lt, peetreTailConst_def]

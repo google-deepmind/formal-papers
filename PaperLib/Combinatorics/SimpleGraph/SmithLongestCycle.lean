@@ -57,6 +57,11 @@ standard axioms:
   `SimpleGraph.smith_completeGraph`.
 - `SimpleGraph.exists_isVertexConnected_two_longestCycles_inter_eq_two`,
   `SimpleGraph.exists_isVertexConnected_one_longestCycles_disjoint`.
+
+## References
+
+* Sean McGuinness, *Skew circuits and circumference in a binary matroid*, arXiv:2406.13861
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -586,7 +591,7 @@ private lemma isVertexConnected_k24Graph : k24Graph.IsVertexConnected 2 := by
     rw [induce_adj, k24Graph_adj]
     exact .inl ⟨hc₀, hc₁⟩
   have hreach : ∀ v : ↑sᶜ, (k24Graph.induce sᶜ).Reachable ⟨c₀, hc₀s⟩ v := fun v ↦ by
-    by_cases hv : v.1.val < 2
+    by_cases hv : v.val.val < 2
     · have hadj : (k24Graph.induce sᶜ).Adj ⟨c₁, hc₁s⟩ v := by
         rw [induce_adj, k24Graph_adj]
         exact .inr ⟨hc₁, hv⟩
@@ -621,7 +626,7 @@ private lemma length_le_four_of_isCycle_k24Graph {u : Fin 6} {c : k24Graph.Walk 
   have hinj := hc.getVert_injOn'
   let p3 : ℕ → Fin 6 := fun i ↦ c.getVert i
   have hne : ∀ i j : ℕ, i ≤ 5 → j ≤ 5 → i ≠ j → (p3 i).val ≠ (p3 j).val := fun i j hi hj hij hEq ↦
-    hij (hinj (by simp [Set.mem_ofPred_eq]; omega) (by simp [Set.mem_ofPred_eq]; omega)
+    hij (hinj (by simp; omega) (by simp; omega)
       (Fin.ext hEq))
   by_cases h0 : (c.getVert 0).val < 2
   · have ha : (p3 0).val < 2 := h0

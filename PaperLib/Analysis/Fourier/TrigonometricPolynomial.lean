@@ -34,6 +34,11 @@ and second kinds on $[-1, 1]$ and $(-1, 1)$.
 * `Real.sin_nat_mul_arccos_eq_sqrt_mul_U`: exact identity
   $\sin(l \arccos x) = \sqrt{1 - x^2} \, U_{l-1}(x)$ for all $x \in [-1, 1]$ and $l \ge 1$,
   and `Real.cos_nat_mul_arccos`: $\cos(l \arccos x) = T_l(x)$ for all $x \in [-1, 1]$.
+
+## References
+
+* A. P. Starovoitov, I. V. Kruglikov, *Existence and explicit form of nonlinear
+  Hermite-Chebyshev approximations*, arXiv:2502.03880 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,12 +65,12 @@ namespace TrigPoly
 
 /-- Evaluation of a trigonometric polynomial `T : TrigPoly d` at `x : ℝ`. -/
 noncomputable def eval {d : ℕ} (T : TrigPoly d) (x : ℝ) : ℝ :=
-  ∑ l : Fin (d + 1), (T.cosCoeff l * Real.cos ((l.1 : ℝ) * x) +
-    T.sinCoeff l * Real.sin ((l.1 : ℝ) * x))
+  ∑ l : Fin (d + 1), (T.cosCoeff l * Real.cos ((l.val : ℝ) * x) +
+    T.sinCoeff l * Real.sin ((l.val : ℝ) * x))
 
 theorem eval_def {d : ℕ} (T : TrigPoly d) (x : ℝ) :
-    T.eval x = ∑ l : Fin (d + 1), (T.cosCoeff l * Real.cos ((l.1 : ℝ) * x) +
-      T.sinCoeff l * Real.sin ((l.1 : ℝ) * x)) := rfl
+    T.eval x = ∑ l : Fin (d + 1), (T.cosCoeff l * Real.cos ((l.val : ℝ) * x) +
+      T.sinCoeff l * Real.sin ((l.val : ℝ) * x)) := rfl
 
 /-- Construct a pure cosine trigonometric polynomial `∑_{l=0}^d a_l cos(lx)`. -/
 def ofCosine {d : ℕ} (a : Fin (d + 1) → ℝ) : TrigPoly d where
@@ -79,12 +84,12 @@ def ofSine {d : ℕ} (b : Fin (d + 1) → ℝ) : TrigPoly d where
 
 @[simp, grind =]
 theorem eval_ofCosine {d : ℕ} (a : Fin (d + 1) → ℝ) (x : ℝ) :
-    (ofCosine a).eval x = ∑ l : Fin (d + 1), a l * Real.cos ((l.1 : ℝ) * x) := by
+    (ofCosine a).eval x = ∑ l : Fin (d + 1), a l * Real.cos ((l.val : ℝ) * x) := by
   simp [eval, ofCosine]
 
 @[simp, grind =]
 theorem eval_ofSine {d : ℕ} (b : Fin (d + 1) → ℝ) (x : ℝ) :
-    (ofSine b).eval x = ∑ l : Fin (d + 1), b l * Real.sin ((l.1 : ℝ) * x) := by
+    (ofSine b).eval x = ∑ l : Fin (d + 1), b l * Real.sin ((l.val : ℝ) * x) := by
   simp [eval, ofSine]
 
 /-- A trigonometric polynomial is pure cosine if all its sine coefficients vanish. -/
@@ -114,14 +119,14 @@ section CircleProducts
 private lemma complex_exp_I_mul_nat (l : ℕ) (x : ℝ) :
     (Complex.exp ((x : ℂ) * Complex.I)) ^ l =
       Complex.exp (((l : ℝ) * x : ℝ) * Complex.I) := by
-  rw [← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul]
   congr 1
   push_cast
   ring
 
 private lemma complex_eval_map_exp (P : ℝ[X]) {d : ℕ} (hd : P.natDegree ≤ d) (x : ℝ) :
     (P.map Complex.ofRealHom).eval (Complex.exp ((x : ℂ) * Complex.I)) =
-      ∑ l : Fin (d + 1), (P.coeff l.1 : ℂ) * Complex.exp (((l.1 : ℝ) * x : ℝ) * Complex.I) := by
+      ∑ l : Fin (d + 1), (P.coeff l.val : ℂ) * Complex.exp (((l.val : ℝ) * x : ℝ) * Complex.I) := by
   have hdeg : (P.map Complex.ofRealHom).natDegree < d + 1 :=
     Nat.lt_succ_of_le (P.natDegree_map_le.trans hd)
   rw [Polynomial.eval_eq_sum_range' hdeg,
@@ -132,8 +137,8 @@ private lemma complex_eval_map_exp (P : ℝ[X]) {d : ℕ} (hd : P.natDegree ≤ 
 
 private lemma complex_conj_eval_map_exp (Q : ℝ[X]) {d : ℕ} (hd : Q.natDegree ≤ d) (x : ℝ) :
     starRingEnd ℂ ((Q.map Complex.ofRealHom).eval (Complex.exp ((x : ℂ) * Complex.I))) =
-      ∑ s : Fin (d + 1), (Q.coeff s.1 : ℂ) *
-        Complex.exp (-(((s.1 : ℝ) * x : ℝ) * Complex.I)) := by
+      ∑ s : Fin (d + 1), (Q.coeff s.val : ℂ) *
+        Complex.exp (-(((s.val : ℝ) * x : ℝ) * Complex.I)) := by
   rw [complex_eval_map_exp Q hd x, map_sum]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   rw [map_mul, Complex.conj_ofReal, ← Complex.exp_conj]
@@ -147,23 +152,23 @@ theorem re_eval_mul_conj_eval_exp (P Q : ℝ[X]) {d m : ℕ}
     ((P.map Complex.ofRealHom).eval (Complex.exp ((x : ℂ) * Complex.I)) *
       starRingEnd ℂ ((Q.map Complex.ofRealHom).eval (Complex.exp ((x : ℂ) * Complex.I)))).re =
       ∑ l : Fin (d + 1), ∑ s : Fin (m + 1),
-        P.coeff l.1 * Q.coeff s.1 * Real.cos (((l.1 : ℝ) - (s.1 : ℝ)) * x) := by
+        P.coeff l.val * Q.coeff s.val * Real.cos (((l.val : ℝ) - (s.val : ℝ)) * x) := by
   rw [complex_eval_map_exp P hP x, complex_conj_eval_map_exp Q hQ x,
     Finset.sum_mul, Complex.re_sum]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [Finset.mul_sum, Complex.re_sum]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  have hexp : Complex.exp (((l.1 : ℝ) * x : ℝ) * Complex.I) *
-      Complex.exp (-(((s.1 : ℝ) * x : ℝ) * Complex.I)) =
-      Complex.exp (((((l.1 : ℝ) - (s.1 : ℝ)) * x : ℝ) : ℂ) * Complex.I) := by
+  have hexp : Complex.exp (((l.val : ℝ) * x : ℝ) * Complex.I) *
+      Complex.exp (-(((s.val : ℝ) * x : ℝ) * Complex.I)) =
+      Complex.exp (((((l.val : ℝ) - (s.val : ℝ)) * x : ℝ) : ℂ) * Complex.I) := by
     rw [← Complex.exp_add]
     congr 1
     push_cast
     ring
-  have hterm : ((P.coeff l.1 : ℂ) * Complex.exp (((l.1 : ℝ) * x : ℝ) * Complex.I)) *
-      ((Q.coeff s.1 : ℂ) * Complex.exp (-(((s.1 : ℝ) * x : ℝ) * Complex.I))) =
-      ((P.coeff l.1 * Q.coeff s.1 : ℝ) : ℂ) *
-        Complex.exp (((((l.1 : ℝ) - (s.1 : ℝ)) * x : ℝ) : ℂ) * Complex.I) := by
+  have hterm : ((P.coeff l.val : ℂ) * Complex.exp (((l.val : ℝ) * x : ℝ) * Complex.I)) *
+      ((Q.coeff s.val : ℂ) * Complex.exp (-(((s.val : ℝ) * x : ℝ) * Complex.I))) =
+      ((P.coeff l.val * Q.coeff s.val : ℝ) : ℂ) *
+        Complex.exp (((((l.val : ℝ) - (s.val : ℝ)) * x : ℝ) : ℂ) * Complex.I) := by
     rw [← hexp]; push_cast; ring
   rw [hterm, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
     Complex.exp_ofReal_mul_I_re]
@@ -175,23 +180,23 @@ theorem im_eval_mul_conj_eval_exp (P Q : ℝ[X]) {d m : ℕ}
     ((P.map Complex.ofRealHom).eval (Complex.exp ((x : ℂ) * Complex.I)) *
       starRingEnd ℂ ((Q.map Complex.ofRealHom).eval (Complex.exp ((x : ℂ) * Complex.I)))).im =
       ∑ l : Fin (d + 1), ∑ s : Fin (m + 1),
-        P.coeff l.1 * Q.coeff s.1 * Real.sin (((l.1 : ℝ) - (s.1 : ℝ)) * x) := by
+        P.coeff l.val * Q.coeff s.val * Real.sin (((l.val : ℝ) - (s.val : ℝ)) * x) := by
   rw [complex_eval_map_exp P hP x, complex_conj_eval_map_exp Q hQ x,
     Finset.sum_mul, Complex.im_sum]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [Finset.mul_sum, Complex.im_sum]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  have hexp : Complex.exp (((l.1 : ℝ) * x : ℝ) * Complex.I) *
-      Complex.exp (-(((s.1 : ℝ) * x : ℝ) * Complex.I)) =
-      Complex.exp (((((l.1 : ℝ) - (s.1 : ℝ)) * x : ℝ) : ℂ) * Complex.I) := by
+  have hexp : Complex.exp (((l.val : ℝ) * x : ℝ) * Complex.I) *
+      Complex.exp (-(((s.val : ℝ) * x : ℝ) * Complex.I)) =
+      Complex.exp (((((l.val : ℝ) - (s.val : ℝ)) * x : ℝ) : ℂ) * Complex.I) := by
     rw [← Complex.exp_add]
     congr 1
     push_cast
     ring
-  have hterm : ((P.coeff l.1 : ℂ) * Complex.exp (((l.1 : ℝ) * x : ℝ) * Complex.I)) *
-      ((Q.coeff s.1 : ℂ) * Complex.exp (-(((s.1 : ℝ) * x : ℝ) * Complex.I))) =
-      ((P.coeff l.1 * Q.coeff s.1 : ℝ) : ℂ) *
-        Complex.exp (((((l.1 : ℝ) - (s.1 : ℝ)) * x : ℝ) : ℂ) * Complex.I) := by
+  have hterm : ((P.coeff l.val : ℂ) * Complex.exp (((l.val : ℝ) * x : ℝ) * Complex.I)) *
+      ((Q.coeff s.val : ℂ) * Complex.exp (-(((s.val : ℝ) * x : ℝ) * Complex.I))) =
+      ((P.coeff l.val * Q.coeff s.val : ℝ) : ℂ) *
+        Complex.exp (((((l.val : ℝ) - (s.val : ℝ)) * x : ℝ) : ℂ) * Complex.I) := by
     rw [← hexp]; push_cast; ring
   rw [hterm, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero,
     Complex.exp_ofReal_mul_I_im]
@@ -200,14 +205,14 @@ theorem im_eval_mul_conj_eval_exp (P Q : ℝ[X]) {d m : ℕ}
 `∑_{l=0}^d ∑_{s=0}^m p_l q_s cos((l - s) x)` when `m ≤ d`. -/
 def circleProdCosCoeff (P Q : ℝ[X]) (d m : ℕ) (r : Fin (d + 1)) : ℝ :=
   ∑ l : Fin (d + 1), ∑ s : Fin (m + 1),
-    if Int.natAbs ((l.1 : ℤ) - (s.1 : ℤ)) = r.1 then P.coeff l.1 * Q.coeff s.1 else 0
+    if Int.natAbs ((l.val : ℤ) - (s.val : ℤ)) = r.val then P.coeff l.val * Q.coeff s.val else 0
 
 /-- Sine coefficients obtained by collecting `|l - s| = r` with sign `sgn(l - s)` in
 `∑_{l=0}^d ∑_{s=0}^m p_l q_s sin((l - s) x)` when `m ≤ d`. -/
 def circleProdSinCoeff (P Q : ℝ[X]) (d m : ℕ) (r : Fin (d + 1)) : ℝ :=
   ∑ l : Fin (d + 1), ∑ s : Fin (m + 1),
-    if Int.natAbs ((l.1 : ℤ) - (s.1 : ℤ)) = r.1 then
-      if s.1 ≤ l.1 then P.coeff l.1 * Q.coeff s.1 else -(P.coeff l.1 * Q.coeff s.1)
+    if Int.natAbs ((l.val : ℤ) - (s.val : ℤ)) = r.val then
+      if s.val ≤ l.val then P.coeff l.val * Q.coeff s.val else -(P.coeff l.val * Q.coeff s.val)
     else 0
 
 /-- For `deg P ≤ d`, `deg Q ≤ m`, and `m ≤ d`, `Re(P(e^{ix}) * conj(Q(e^{ix})))` is represented by
@@ -223,27 +228,29 @@ theorem eval_ofCosine_circleProdCosCoeff (P Q : ℝ[X]) {d m : ℕ}
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  have habs_le : Int.natAbs ((l.1 : ℤ) - (s.1 : ℤ)) ≤ d := by
-    have hl : l.1 ≤ d := Nat.lt_succ_iff.mp l.2
-    have hs : s.1 ≤ m := Nat.lt_succ_iff.mp s.2
+  have habs_le : Int.natAbs ((l.val : ℤ) - (s.val : ℤ)) ≤ d := by
+    have hl : l.val ≤ d := Nat.lt_succ_iff.mp l.isLt
+    have hs : s.val ≤ m := Nat.lt_succ_iff.mp s.isLt
     omega
-  let r₀ : Fin (d + 1) := ⟨Int.natAbs ((l.1 : ℤ) - (s.1 : ℤ)), Nat.lt_succ_of_le habs_le⟩
+  let r₀ : Fin (d + 1) := ⟨Int.natAbs ((l.val : ℤ) - (s.val : ℤ)), Nat.lt_succ_of_le habs_le⟩
   rw [Finset.sum_eq_single r₀]
   · simp only [r₀, ite_true]
     congr 1
-    by_cases hsl : s.1 ≤ l.1
-    · have hr : (Int.natAbs ((l.1 : ℤ) - (s.1 : ℤ)) : ℝ) = (l.1 : ℝ) - (s.1 : ℝ) := by
-        have hZ : ((Int.natAbs ((l.1 : ℤ) - (s.1 : ℤ)) : ℕ) : ℤ) = (l.1 : ℤ) - (s.1 : ℤ) := by
+    by_cases hsl : s.val ≤ l.val
+    · have hr : (Int.natAbs ((l.val : ℤ) - (s.val : ℤ)) : ℝ) = (l.val : ℝ) - (s.val : ℝ) := by
+        have hZ : ((Int.natAbs ((l.val : ℤ) - (s.val : ℤ)) : ℕ) : ℤ) =
+          (l.val : ℤ) - (s.val : ℤ) := by
           omega
         exact_mod_cast hZ
       rw [hr]
-    · have hr : (Int.natAbs ((l.1 : ℤ) - (s.1 : ℤ)) : ℝ) = -((l.1 : ℝ) - (s.1 : ℝ)) := by
-        have hZ : (Int.natAbs ((l.1 : ℤ) - (s.1 : ℤ)) : ℤ) = (s.1 : ℤ) - (l.1 : ℤ) := by omega
+    · have hr : (Int.natAbs ((l.val : ℤ) - (s.val : ℤ)) : ℝ) = -((l.val : ℝ) - (s.val : ℝ)) := by
+        have hZ : (Int.natAbs ((l.val : ℤ) - (s.val : ℤ)) : ℤ) = (s.val : ℤ) - (l.val : ℤ) := by
+          omega
         have hR := congrArg (Int.cast (R := ℝ)) hZ
         simpa [sub_eq_add_neg, add_comm] using hR
       rw [hr, neg_mul, Real.cos_neg]
   · intro r _ hne
-    have hne' : Int.natAbs ((l.1 : ℤ) - (s.1 : ℤ)) ≠ r.1 := fun h ↦ hne (Fin.ext h.symm)
+    have hne' : Int.natAbs ((l.val : ℤ) - (s.val : ℤ)) ≠ r.val := fun h ↦ hne (Fin.ext h.symm)
     simp [hne']
   · intro h; exact absurd (Finset.mem_univ _) h
 
@@ -260,30 +267,30 @@ theorem eval_ofSine_circleProdSinCoeff (P Q : ℝ[X]) {d m : ℕ}
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  have habs_le : Int.natAbs ((l.1 : ℤ) - (s.1 : ℤ)) ≤ d := by
-    have hl : l.1 ≤ d := Nat.lt_succ_iff.mp l.2
-    have hs : s.1 ≤ m := Nat.lt_succ_iff.mp s.2
+  have habs_le : Int.natAbs ((l.val : ℤ) - (s.val : ℤ)) ≤ d := by
+    have hl : l.val ≤ d := Nat.lt_succ_iff.mp l.isLt
+    have hs : s.val ≤ m := Nat.lt_succ_iff.mp s.isLt
     omega
-  let r₀ : Fin (d + 1) := ⟨Int.natAbs ((l.1 : ℤ) - (s.1 : ℤ)), Nat.lt_succ_of_le habs_le⟩
+  let r₀ : Fin (d + 1) := ⟨Int.natAbs ((l.val : ℤ) - (s.val : ℤ)), Nat.lt_succ_of_le habs_le⟩
   rw [Finset.sum_eq_single r₀]
   · simp only [r₀, ite_true]
-    by_cases hsl : s.1 ≤ l.1
+    by_cases hsl : s.val ≤ l.val
     · simp only [hsl, ite_true]
       congr 1
-      have hZ : (Int.natAbs ((l.1 : ℤ) - (s.1 : ℤ)) : ℤ) = (l.1 : ℤ) - (s.1 : ℤ) := by omega
-      have hR : (Int.natAbs ((l.1 : ℤ) - (s.1 : ℤ)) : ℝ) = (l.1 : ℝ) - (s.1 : ℝ) := by
+      have hZ : (Int.natAbs ((l.val : ℤ) - (s.val : ℤ)) : ℤ) = (l.val : ℤ) - (s.val : ℤ) := by omega
+      have hR : (Int.natAbs ((l.val : ℤ) - (s.val : ℤ)) : ℝ) = (l.val : ℝ) - (s.val : ℝ) := by
         simpa using congrArg (Int.cast (R := ℝ)) hZ
       rw [hR]
     · simp only [hsl, ite_false]
-      have hZ : (Int.natAbs ((l.1 : ℤ) - (s.1 : ℤ)) : ℤ) = (s.1 : ℤ) - (l.1 : ℤ) := by omega
+      have hZ : (Int.natAbs ((l.val : ℤ) - (s.val : ℤ)) : ℤ) = (s.val : ℤ) - (l.val : ℤ) := by omega
       have hR := congrArg (Int.cast (R := ℝ)) hZ
-      have hr : (Int.natAbs ((l.1 : ℤ) - (s.1 : ℤ)) : ℝ) = -((l.1 : ℝ) - (s.1 : ℝ)) := by
+      have hr : (Int.natAbs ((l.val : ℤ) - (s.val : ℤ)) : ℝ) = -((l.val : ℝ) - (s.val : ℝ)) := by
         simpa [sub_eq_add_neg, add_comm] using hR
-      have hneg : -(((l.1 : ℝ) - (s.1 : ℝ))) * x = -(((l.1 : ℝ) - (s.1 : ℝ)) * x) := by ring
+      have hneg : -(((l.val : ℝ) - (s.val : ℝ))) * x = -(((l.val : ℝ) - (s.val : ℝ)) * x) := by ring
       rw [hr, hneg, Real.sin_neg]
       ring
   · intro r _ hne
-    have hne' : Int.natAbs ((l.1 : ℤ) - (s.1 : ℤ)) ≠ r.1 := fun h ↦ hne (Fin.ext h.symm)
+    have hne' : Int.natAbs ((l.val : ℤ) - (s.val : ℤ)) ≠ r.val := fun h ↦ hne (Fin.ext h.symm)
     simp [hne']
   · intro h; exact absurd (Finset.mem_univ _) h
 
@@ -457,7 +464,7 @@ theorem abs_eval_chebyshevU_le (k : ℕ) {x : ℝ} (hx : x ∈ Set.Icc (-1 : ℝ
 /-- Algebraic polynomial in the first-kind Chebyshev basis associated with cosine coefficients
 `a : Fin (d + 1) → ℝ`: `∑_{l=0}^d a_l T_l(X)`. -/
 noncomputable def chebyshevFirstPoly {d : ℕ} (a : Fin (d + 1) → ℝ) : ℝ[X] :=
-  ∑ l : Fin (d + 1), Polynomial.C (a l) * Polynomial.Chebyshev.T ℝ (l.1 : ℤ)
+  ∑ l : Fin (d + 1), Polynomial.C (a l) * Polynomial.Chebyshev.T ℝ (l.val : ℤ)
 
 /-- The degree of `chebyshevFirstPoly a` is at most `d`. -/
 theorem natDegree_chebyshevFirstPoly_le {d : ℕ} (a : Fin (d + 1) → ℝ) :
@@ -467,10 +474,10 @@ theorem natDegree_chebyshevFirstPoly_le {d : ℕ} (a : Fin (d + 1) → ℝ) :
   rw [Finset.fold_max_le]
   refine ⟨Nat.zero_le _, fun l _ ↦ ?_⟩
   refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
-  have hdeg : (Polynomial.Chebyshev.T ℝ (l.1 : ℤ)).natDegree ≤ l.1 := by
+  have hdeg : (Polynomial.Chebyshev.T ℝ (l.val : ℤ)).natDegree ≤ l.val := by
     rw [Polynomial.Chebyshev.natDegree_T]
     simp
-  exact hdeg.trans (Nat.lt_succ_iff.mp l.2)
+  exact hdeg.trans (Nat.lt_succ_iff.mp l.isLt)
 
 private lemma eval_finset_sum_real {ι : Type*} (s : Finset ι) (g : ι → ℝ[X]) (x : ℝ) :
     (∑ i ∈ s, g i).eval x = ∑ i ∈ s, (g i).eval x :=
@@ -483,13 +490,13 @@ theorem eval_chebyshevFirstPoly {d : ℕ} (a : Fin (d + 1) → ℝ) {x : ℝ}
     (chebyshevFirstPoly a).eval x = (TrigPoly.ofCosine a).eval (Real.arccos x) := by
   rw [chebyshevFirstPoly, eval_finset_sum_real, TrigPoly.eval_ofCosine]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [Polynomial.eval_mul, Polynomial.eval_C, cos_nat_mul_arccos l.1 hx]
+  rw [Polynomial.eval_mul, Polynomial.eval_C, cos_nat_mul_arccos l.val hx]
 
 /-- Algebraic polynomial in the second-kind Chebyshev basis associated with sine coefficients
 `b : Fin (d + 1) → ℝ`: `∑_{l=1}^d b_l U_{l-1}(X)` (so `deg ≤ d - 1 ≤ d`). -/
 noncomputable def chebyshevSecondPoly {d : ℕ} (b : Fin (d + 1) → ℝ) : ℝ[X] :=
   ∑ l : Fin (d + 1),
-    if l.1 = 0 then 0 else Polynomial.C (b l) * Polynomial.Chebyshev.U ℝ ((l.1 - 1 : ℕ) : ℤ)
+    if l.val = 0 then 0 else Polynomial.C (b l) * Polynomial.Chebyshev.U ℝ ((l.val - 1 : ℕ) : ℤ)
 
 /-- The degree of `chebyshevSecondPoly b` is at most `d` (in fact at most `d - 1`). -/
 theorem natDegree_chebyshevSecondPoly_le {d : ℕ} (b : Fin (d + 1) → ℝ) :
@@ -502,9 +509,9 @@ theorem natDegree_chebyshevSecondPoly_le {d : ℕ} (b : Fin (d + 1) → ℝ) :
   split_ifs with hl0
   · simp
   · refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
-    have hdeg : (Polynomial.Chebyshev.U ℝ ((l.1 - 1 : ℕ) : ℤ)).natDegree ≤ l.1 - 1 := by
+    have hdeg : (Polynomial.Chebyshev.U ℝ ((l.val - 1 : ℕ) : ℤ)).natDegree ≤ l.val - 1 := by
       rw [Polynomial.Chebyshev.natDegree_U_natCast]
-    have hl : l.1 ≤ d := Nat.lt_succ_iff.mp l.2
+    have hl : l.val ≤ d := Nat.lt_succ_iff.mp l.isLt
     omega
 
 /-- Stronger degree bound for `chebyshevSecondPoly b`: its degree is at most `d - 1`. -/
@@ -518,9 +525,9 @@ theorem natDegree_chebyshevSecondPoly_le_pred {d : ℕ} (b : Fin (d + 1) → ℝ
   split_ifs with hl0
   · simp
   · refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
-    have hdeg : (Polynomial.Chebyshev.U ℝ ((l.1 - 1 : ℕ) : ℤ)).natDegree ≤ l.1 - 1 := by
+    have hdeg : (Polynomial.Chebyshev.U ℝ ((l.val - 1 : ℕ) : ℤ)).natDegree ≤ l.val - 1 := by
       rw [Polynomial.Chebyshev.natDegree_U_natCast]
-    have hl : l.1 ≤ d := Nat.lt_succ_iff.mp l.2
+    have hl : l.val ≤ d := Nat.lt_succ_iff.mp l.isLt
     omega
 
 /-- Exact identity on all of `[-1, 1]`:
@@ -531,10 +538,10 @@ theorem sqrt_mul_eval_chebyshevSecondPoly {d : ℕ} (b : Fin (d + 1) → ℝ) {x
       (TrigPoly.ofSine b).eval (Real.arccos x) := by
   rw [chebyshevSecondPoly, eval_finset_sum_real, Finset.mul_sum, TrigPoly.eval_ofSine]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
-  by_cases hl0 : l.1 = 0
+  by_cases hl0 : l.val = 0
   · simp [hl0]
   · simp only [hl0, ite_false, Polynomial.eval_mul, Polynomial.eval_C]
-    have h1 : 1 ≤ l.1 := Nat.pos_of_ne_zero hl0
+    have h1 : 1 ≤ l.val := Nat.pos_of_ne_zero hl0
     rw [sin_nat_mul_arccos_eq_sqrt_mul_U h1 hx]
     ring
 

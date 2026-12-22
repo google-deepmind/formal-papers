@@ -28,7 +28,11 @@ symbol law, and operator pushforward `pushedEllipticCoeffs`; (3) affine reductio
 `browder_dirichlet_ball_resolvent_of_unitBall`; and (4) `C^∞` volume-preserving unit-ball boundary
 flattening charts `BallBoundaryChart` and `exists_ballBoundaryChart`.
 All results are proved unconditionally under standard Lean axioms.
--/
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (CC BY 4.0). -/
 
 public section
 noncomputable section
@@ -47,12 +51,14 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {U V : Opens E} {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ} {Φ Ψ : E → E} {L L' c c' : ℝ}
 /-- Complex Sobolev change-of-variables operator `W^{k,p}(V; ℂ) →L[ℂ] W^{k,p}(U; ℂ)`. -/
 def complexWkpCompL (hp : p ≠ ⊤) (hΦ : Wkp.IsChangeOfVariables k U V Φ L c) :
-    ComplexWkp μ V p k →L[ℂ] ComplexWkp μ U p k := (Wkp.compL hΦ hp).complexify
+    ComplexWkp μ V p k →L[ℂ] ComplexWkp μ U p k :=
+  let _ := hp
+  (Wkp.compL hΦ).complexify
 @[simp] theorem re_complexWkpCompL (hp : p ≠ ⊤) (hΦ : Wkp.IsChangeOfVariables k U V Φ L c)
-    (u : ComplexWkp μ V p k) : (complexWkpCompL hp hΦ u).re = Wkp.compL hΦ hp u.re :=
+    (u : ComplexWkp μ V p k) : (complexWkpCompL hp hΦ u).re = Wkp.compL hΦ u.re :=
   ContinuousLinearMap.complexify_apply_re _ _
 @[simp] theorem im_complexWkpCompL (hp : p ≠ ⊤) (hΦ : Wkp.IsChangeOfVariables k U V Φ L c)
-    (u : ComplexWkp μ V p k) : (complexWkpCompL hp hΦ u).im = Wkp.compL hΦ hp u.im :=
+    (u : ComplexWkp μ V p k) : (complexWkpCompL hp hΦ u).im = Wkp.compL hΦ u.im :=
   ContinuousLinearMap.complexify_apply_im _ _
 theorem toLp_complexWkpCompL_ae (hp : p ≠ ⊤) (hΦ : Wkp.IsChangeOfVariables k U V Φ L c)
     (u : ComplexWkp μ V p k) :
@@ -60,7 +66,7 @@ theorem toLp_complexWkpCompL_ae (hp : p ≠ ⊤) (hΦ : Wkp.IsChangeOfVariables 
       fun x ↦ ComplexWkp.toLp u (Φ x) := by
   filter_upwards [ComplexWkp.toLp_ae_eq (complexWkpCompL hp hΦ u),
     hΦ.ae_comp (ComplexWkp.toLp_ae_eq u),
-    Wkp.value_compL_ae hΦ hp u.re, Wkp.value_compL_ae hΦ hp u.im] with x h1 h2 hre him
+    Wkp.value_compL_ae hΦ u.re, Wkp.value_compL_ae hΦ u.im] with x h1 h2 hre him
   rw [h1, re_complexWkpCompL, im_complexWkpCompL, hre, him, h2]
 theorem complexWkpCompL_eq_iff (hp : p ≠ ⊤) (hΦ : Wkp.IsChangeOfVariables k U V Φ L c)
     (u : ComplexWkp μ V p k) (w : ComplexWkp μ U p k) :
@@ -80,19 +86,24 @@ theorem lowerOrderLe_complexWkpCompL (hp : p ≠ ⊤) (hΦ : Wkp.IsChangeOfVaria
 def complexWkpCompLEquiv (hp : p ≠ ⊤) (hΦ : Wkp.IsChangeOfVariables k U V Φ L c)
     (hΨ : Wkp.IsChangeOfVariables k V U Ψ L' c') (hΦΨ : RightInvOn Ψ Φ V)
     (hΨΦ : LeftInvOn Ψ Φ U) : ComplexWkp μ V p k ≃L[ℂ] ComplexWkp μ U p k :=
-  ContinuousLinearEquiv.equivOfInverse (complexWkpCompL hp hΦ) (complexWkpCompL hp hΨ)
-    (fun _ ↦ Complexification.ext (by simp [Wkp.compL_compL_of_rightInvOn hΦ hΨ hΦΨ hp])
-      (by simp [Wkp.compL_compL_of_rightInvOn hΦ hΨ hΦΨ hp]))
-    (fun _ ↦ Complexification.ext (by simp [Wkp.compL_compL_of_rightInvOn hΨ hΦ hΨΦ hp])
-      (by simp [Wkp.compL_compL_of_rightInvOn hΨ hΦ hΨΦ hp]))
+  let _ := hp
+  (Wkp.compLEquiv hΦ hΨ hΦΨ hΨΦ).complexify
 @[simp] theorem complexWkpCompLEquiv_apply (hp : p ≠ ⊤) (hΦ : Wkp.IsChangeOfVariables k U V Φ L c)
     (hΨ : Wkp.IsChangeOfVariables k V U Ψ L' c') (hΦΨ : RightInvOn Ψ Φ V)
     (hΨΦ : LeftInvOn Ψ Φ U) (u : ComplexWkp μ V p k) :
-    complexWkpCompLEquiv hp hΦ hΨ hΦΨ hΨΦ u = complexWkpCompL hp hΦ u := by rfl
+    complexWkpCompLEquiv hp hΦ hΨ hΦΨ hΨΦ u = complexWkpCompL hp hΦ u :=
+  Complexification.ext
+    (by simp [complexWkpCompLEquiv, Wkp.compLEquiv_apply])
+    (by simp [complexWkpCompLEquiv, Wkp.compLEquiv_apply])
 @[simp] theorem complexWkpCompLEquiv_symm_apply (hp : p ≠ ⊤)
     (hΦ : Wkp.IsChangeOfVariables k U V Φ L c) (hΨ : Wkp.IsChangeOfVariables k V U Ψ L' c')
     (hΦΨ : RightInvOn Ψ Φ V) (hΨΦ : LeftInvOn Ψ Φ U) (u : ComplexWkp μ U p k) :
-    (complexWkpCompLEquiv hp hΦ hΨ hΦΨ hΨΦ).symm u = complexWkpCompL hp hΨ u := by rfl
+    (complexWkpCompLEquiv hp hΦ hΨ hΦΨ hΨΦ).symm u = complexWkpCompL hp hΨ u :=
+  Complexification.ext
+    (by simp [complexWkpCompLEquiv, ContinuousLinearEquiv.complexify_symm,
+      Wkp.compLEquiv_symm_apply])
+    (by simp [complexWkpCompLEquiv, ContinuousLinearEquiv.complexify_symm,
+      Wkp.compLEquiv_symm_apply])
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private lemma pullbackTestFunction (hΦ_diff : ContDiffOn ℝ ∞ Φ U) (hΨ_cont : ContinuousOn Ψ V)
     (hΨ_maps : MapsTo Ψ V U) (hΨΦ : LeftInvOn Ψ Φ U) (φ : 𝓓(V, ℝ)) :
@@ -116,20 +127,20 @@ private lemma pullbackTestFunction (hΦ_diff : ContDiffOn ℝ ∞ Φ U) (hΨ_con
   · exact contDiffAt_const.congr_of_eventuallyEq (by
       filter_upwards [hK'_cpt.isClosed.isOpen_compl.mem_nhds fun hm ↦ hx (hK'_sub hm)] with _ hy
       by_contra hne; exact hy (hsupp hne))
-private lemma wkp_compL_mem_wkp0Submodule (hp : p ≠ ⊤) (hΦ : Wkp.IsChangeOfVariables k U V Φ L c)
+private lemma wkp_compL_mem_wkp0Submodule (hΦ : Wkp.IsChangeOfVariables k U V Φ L c)
     (hΦ_diff : ContDiffOn ℝ ∞ Φ U) (hΨ_cont : ContinuousOn Ψ V) (hΨ_maps : MapsTo Ψ V U)
     (hΨΦ : LeftInvOn Ψ Φ U) {u : Wkp μ V p k} (hu : u ∈ wkp0Submodule μ V p k) :
-    Wkp.compL hΦ hp u ∈ wkp0Submodule μ U p k := by
+    Wkp.compL hΦ u ∈ wkp0Submodule μ U p k := by
   refine wkp0Submodule_subset_of_isClosed k
-    ((wkp0Submodule μ U p k).isClosed.preimage (Wkp.compL hΦ hp).continuous) (fun φ ↦ ?_) hu
+    ((wkp0Submodule μ U p k).isClosed.preimage (Wkp.compL hΦ).continuous) (fun φ ↦ ?_) hu
   obtain ⟨ψ, hψ⟩ := pullbackTestFunction hΦ_diff hΨ_cont hΨ_maps hΨΦ φ
-  have heq : Wkp.compL (mu := μ) (p := p) hΦ hp (Wkp.ofTestFunctionₗ k φ) =
-      Wkp.ofTestFunctionₗ k ψ := (Wkp.compL_eq_iff hΦ hp _ _).2 (by
+  have heq : Wkp.compL (mu := μ) (p := p) hΦ (Wkp.ofTestFunctionₗ k φ) =
+      Wkp.ofTestFunctionₗ k ψ := (Wkp.compL_eq_iff hΦ _ _).2 (by
     rw [Wkp.value_ofTestFunctionₗ, Wkp.value_ofTestFunctionₗ]
     filter_upwards [testFunctionLp_apply_ae p ψ,
       hΦ.ae_comp (testFunctionLp_apply_ae (mu := μ) (Omega := V) p φ),
       ae_restrict_mem U.isOpen.measurableSet] with x h1 h2 hxU; rw [h1, h2, hψ x hxU])
-  change Wkp.compL (mu := μ) (p := p) hΦ hp (Wkp.ofTestFunctionₗ k φ) ∈ wkp0Submodule μ U p k
+  change Wkp.compL (mu := μ) (p := p) hΦ (Wkp.ofTestFunctionₗ k φ) ∈ wkp0Submodule μ U p k
   rw [heq]; exact Wkp.ofTestFunctionₗ_mem_wkp0Submodule k ψ
 /-- Smooth diffeomorphisms preserve the complex zero-trace Sobolev space `W^{k,p}_0`. -/
 theorem complexWkpCompL_mem_complexWkp0Submodule (hp : p ≠ ⊤)
@@ -137,8 +148,8 @@ theorem complexWkpCompL_mem_complexWkp0Submodule (hp : p ≠ ⊤)
     (hΨ_cont : ContinuousOn Ψ V) (hΨ_maps : MapsTo Ψ V U) (hΨΦ : LeftInvOn Ψ Φ U)
     {u : ComplexWkp μ V p k} (hu : u ∈ complexWkp0Submodule μ V p k) :
     complexWkpCompL hp hΦ u ∈ complexWkp0Submodule μ U p k :=
-  ⟨re_complexWkpCompL hp hΦ u ▸ wkp_compL_mem_wkp0Submodule hp hΦ hΦ_diff hΨ_cont hΨ_maps hΨΦ hu.1,
-   im_complexWkpCompL hp hΦ u ▸ wkp_compL_mem_wkp0Submodule hp hΦ hΦ_diff hΨ_cont hΨ_maps hΨΦ hu.2⟩
+  ⟨re_complexWkpCompL hp hΦ u ▸ wkp_compL_mem_wkp0Submodule hΦ hΦ_diff hΨ_cont hΨ_maps hΨΦ hu.1,
+   im_complexWkpCompL hp hΦ u ▸ wkp_compL_mem_wkp0Submodule hΦ hΦ_diff hΨ_cont hΨ_maps hΨΦ hu.2⟩
 /-- Smooth diffeomorphisms preserve the higher-order Dirichlet domain `dirichletDomainSubmodule`. -/
 theorem complexWkpCompL_mem_dirichletDomainSubmodule {m : ℕ} (hp : p ≠ ⊤)
     (hΦ : Wkp.IsChangeOfVariables (2 * m) U V Φ L c) (hΦ_diff : ContDiffOn ℝ ∞ Φ U)
@@ -179,8 +190,8 @@ theorem exists_mem_complexWkp0Submodule_toLp_ae_eq_indicator_le (hUV : U ≤ V) 
   let wre := Wkp0.extendByZeroₗᵢ hUV k ⟨u.re, hu.1⟩
   let wim := Wkp0.extendByZeroₗᵢ hUV k ⟨u.im, hu.2⟩
   have hsub := SetLike.coe_subset_coe.2 hUV
-  exact ⟨⟨wre.1, wim.1⟩, ⟨wre.2, wim.2⟩, by
-    filter_upwards [ComplexWkp.toLp_ae_eq (⟨wre.1, wim.1⟩ : ComplexWkp μ V p k),
+  exact ⟨⟨wre.val, wim.val⟩, ⟨wre.property, wim.property⟩, by
+    filter_upwards [ComplexWkp.toLp_ae_eq (⟨wre.val, wim.val⟩ : ComplexWkp μ V p k),
       (Wkp0.value_extendByZeroₗᵢ hUV k ⟨u.re, hu.1⟩ ▸
         coeFn_extendByZeroLpₗᵢ ℝ U.isOpen.measurableSet.nullMeasurableSet hsub (Wkp.value k u.re)),
       (Wkp0.value_extendByZeroₗᵢ hUV k ⟨u.im, hu.2⟩ ▸
@@ -558,8 +569,8 @@ private lemma exists_bound_coordMultiDeriv_chainRuleListCoeff {k : ℕ}
                   Finset.sum_le_sum fun r _ ↦ (MultiIndex.mem_iicFinset_iff.1 hβ) r
                 simp at hlen; omega)
             refine ⟨∑ β ∈ (MultiIndex.iicFinset α).attach,
-              (α.choose β.1 : ℝ) * Mβ β.1 β.2 * max 0 L,
-              Finset.sum_nonneg fun β _ ↦ by positivity [hMβ0 β.1 β.2, le_max_left 0 L],
+              (α.choose β.val : ℝ) * Mβ β.val β.property * max 0 L,
+              Finset.sum_nonneg fun β _ ↦ by positivity [hMβ0 β.val β.property, le_max_left 0 L],
               fun x hx ↦ ?_⟩
             change |coordMultiDeriv α (chainRuleListCoeff Φ js (δ - Pi.single j 1) *
               fun y ↦ fderiv ℝ Φ y eᵢ j) x| ≤ _
@@ -567,9 +578,11 @@ private lemma exists_bound_coordMultiDeriv_chainRuleListCoeff {k : ℕ}
               (U.isOpen.mem_nhds hx)), ← Finset.sum_attach (MultiIndex.iicFinset α)]
             refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun β _ ↦ ?_)
             rw [smul_eq_mul, abs_mul, abs_mul, Nat.abs_cast, mul_assoc]
-            exact mul_le_mul_of_nonneg_left (mul_le_mul (hMβ β.1 β.2 x hx) (hΦ_cb j (α - β.1) (by
-              rw [MultiIndex.degree_sub (MultiIndex.mem_iicFinset_iff.1 β.2)]; exact Nat.sub_le _ _)
-              x hx) (abs_nonneg _) (hMβ0 β.1 β.2)) (Nat.cast_nonneg _)
+            exact mul_le_mul_of_nonneg_left (mul_le_mul (hMβ β.val β.property x hx) (hΦ_cb j
+                (α - β.val) (by
+              rw [MultiIndex.degree_sub
+                  (MultiIndex.mem_iicFinset_iff.1 β.property)]; exact Nat.sub_le _ _)
+              x hx) (abs_nonneg _) (hMβ0 β.val β.property)) (Nat.cast_nonneg _)
           · simp only [hj, ↓reduceIte]; exact ⟨0, le_rfl, fun x _ ↦ by
               by_cases hα : α = 0
               · subst hα; simp [coordMultiDeriv_zero]
@@ -784,35 +797,17 @@ theorem coordMultiDeriv_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ
     coordinateDeriv_comp hmaps (multiIndexCoordList β)
       (by simpa [length_multiIndexCoordList] using hΦ)
       (by simpa [length_multiIndexCoordList] using hf) x hx
-private noncomputable def covPiecewise (U : Opens (Euc N)) (Φ : Euc N → Euc N) :
-    Euc N → Euc N :=
-  @Set.piecewise (Euc N) (fun _ ↦ Euc N) (U : Set (Euc N)) Φ (fun _ ↦ 0)
-    (fun _ ↦ Classical.propDecidable _)
-private lemma cov_piecewise_ae (U : Opens (Euc N)) (Φ : Euc N → Euc N) :
-    covPiecewise U Φ =ᵐ[volume.restrict (U : Set (Euc N))] Φ := by
-  classical
-  exact (ae_restrict_mem U.isOpen.measurableSet).mono fun _ hx ↦ Set.piecewise_eq_of_mem _ _ _ hx
-private lemma cov_piecewise_map_le {k : ℕ} (hΦ : Wkp.IsChangeOfVariables k U V Φ L c) :
-    Measure.map (covPiecewise U Φ) (volume.restrict (U : Set (Euc N))) ≤
-      (ENNReal.ofReal c)⁻¹ • volume.restrict (V : Set (Euc N)) := by
-  rw [Measure.map_congr (cov_piecewise_ae U Φ)]; exact hΦ.map_restrict_le volume
-private lemma cov_piecewise_measurable {k : ℕ} (hΦ : Wkp.IsChangeOfVariables k U V Φ L c) :
-    Measurable (covPiecewise U Φ) := by
-  classical
-  exact ContinuousOn.measurable_piecewise hΦ.differentiableOn.continuousOn
-    (continuousOn_const (c := (0 : Euc N))) U.isOpen.measurableSet
 private def compLpComplex {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
     (hΦ : Wkp.IsChangeOfVariables k U V Φ L c) :
     Lp ℂ p (volume.restrict (V : Set (Euc N))) →L[ℂ] Lp ℂ p (volume.restrict (U : Set (Euc N))) :=
-  Lp.compOfMapLeSmul ℂ (cov_piecewise_measurable hΦ)
-    (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hΦ.pos).ne') (cov_piecewise_map_le hΦ)
+  Lp.compOfMapLeSmul ℂ (hΦ.differentiableOn.continuousOn.aemeasurable U.isOpen.measurableSet)
+    (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hΦ.pos).ne') (hΦ.map_restrict_le volume)
 private lemma compLpComplex_ae {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ}
     (hΦ : Wkp.IsChangeOfVariables k U V Φ L c) (g : Lp ℂ p (volume.restrict (V : Set (Euc N)))) :
-    (compLpComplex hΦ g : Euc N → ℂ) =ᵐ[volume.restrict (U : Set (Euc N))] fun x ↦ g (Φ x) := by
-  filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℂ) (cov_piecewise_measurable hΦ)
-      (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hΦ.pos).ne')
-      (cov_piecewise_map_le hΦ) g, cov_piecewise_ae U Φ] with x hx hx'
-  simpa [compLpComplex, hx'] using hx
+    (compLpComplex hΦ g : Euc N → ℂ) =ᵐ[volume.restrict (U : Set (Euc N))] fun x ↦ g (Φ x) :=
+  Lp.coeFn_compOfMapLeSmul (𝕜 := ℂ)
+    (hΦ.differentiableOn.continuousOn.aemeasurable U.isOpen.measurableSet)
+    (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hΦ.pos).ne') (hΦ.map_restrict_le volume) g
 private lemma coeFn_sum_lp_local {ι : Type*} {μ : Measure (Euc N)} {p : ℝ≥0∞}
     (s : Finset ι) (F : ι → Lp ℂ p μ) :
     (∑ i ∈ s, F i : Lp ℂ p μ) =ᵐ[μ] fun x ↦ ∑ i ∈ s, (F i : Euc N → ℂ) x := by
@@ -828,24 +823,24 @@ theorem weakMultiDeriv_complexWkpCompL_ae {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp 
     (weakMultiDeriv β hβ (complexWkpCompL hp hΦ u) : EuclideanSpace ℝ (Fin N) → ℂ)
       =ᵐ[volume.restrict (U : Set (EuclideanSpace ℝ (Fin N)))]
       fun x ↦ ∑ γ ∈ (multiIndicesLe N (MultiIndex.degree β)).attach,
-        ((chainRuleCoeff Φ β γ.1 x : ℝ) : ℂ) *
-          weakMultiDeriv γ.1 ((mem_multiIndicesLe.1 γ.2).trans hβ) u (Φ x) := by
+        ((chainRuleCoeff Φ β γ.val x : ℝ) : ℂ) *
+          weakMultiDeriv γ.val ((mem_multiIndicesLe.1 γ.property).trans hβ) u (Φ x) := by
   let νU := volume.restrict (U : Set (Euc N)); let B := ContinuousLinearMap.mul ℂ ℂ
   let sβ := multiIndicesLe N (MultiIndex.degree β)
   let D : {γ // γ ∈ sβ} →
     ComplexWkp volume V p k →L[ℂ] Lp ℂ p (volume.restrict (V : Set (Euc N))) :=
-    fun γ ↦ weakMultiDeriv γ.1 ((mem_multiIndicesLe.1 γ.2).trans hβ)
+    fun γ ↦ weakMultiDeriv γ.val ((mem_multiIndicesLe.1 γ.property).trans hβ)
   let LHS := (weakMultiDeriv (μ := volume) β hβ).comp (complexWkpCompL hp hΦ)
   let termL : {γ // γ ∈ sβ} → ComplexWkp volume V p k →L[ℂ] Lp ℂ p νU := fun γ ↦
-    (B.holderL νU ⊤ p p ((memLp_top_chainRuleCoeff hΦ β γ.1 hβ).toLp _)).comp
+    (B.holderL νU ⊤ p p ((memLp_top_chainRuleCoeff hΦ β γ.val hβ).toLp _)).comp
       ((compLpComplex hΦ).comp (D γ))
   let RHS : ComplexWkp volume V p k →L[ℂ] Lp ℂ p νU := ∑ γ ∈ sβ.attach, termL γ
   have hRHS_ae : ∀ w, (RHS w : Euc N → ℂ) =ᵐ[νU] fun x ↦
-      ∑ γ ∈ sβ.attach, ((chainRuleCoeff Φ β γ.1 x : ℝ) : ℂ) * D γ w (Φ x) := fun w ↦ by
+      ∑ γ ∈ sβ.attach, ((chainRuleCoeff Φ β γ.val x : ℝ) : ℂ) * D γ w (Φ x) := fun w ↦ by
     have ht : ∀ᵐ x ∂νU, ∀ γ : {γ // γ ∈ sβ}, (termL γ w : _ → ℂ) x =
-        ((chainRuleCoeff Φ β γ.1 x : ℝ) : ℂ) * D γ w (Φ x) := ae_all_iff.2 fun γ ↦ by
-      filter_upwards [B.coeFn_holder (r := p) ((memLp_top_chainRuleCoeff hΦ β γ.1 hβ).toLp _)
-          (compLpComplex hΦ (D γ w)), (memLp_top_chainRuleCoeff hΦ β γ.1 hβ).coeFn_toLp,
+        ((chainRuleCoeff Φ β γ.val x : ℝ) : ℂ) * D γ w (Φ x) := ae_all_iff.2 fun γ ↦ by
+      filter_upwards [B.coeFn_holder (r := p) ((memLp_top_chainRuleCoeff hΦ β γ.val hβ).toLp _)
+          (compLpComplex hΦ (D γ w)), (memLp_top_chainRuleCoeff hΦ β γ.val hβ).coeFn_toLp,
         compLpComplex_ae hΦ (D γ w)] with x h1 h2 h3; simpa [termL, B, h2, h3] using h1
     rw [show RHS w = ∑ γ ∈ sβ.attach, termL γ w by simp [RHS]]
     filter_upwards [coeFn_sum_lp_local _ (fun γ ↦ termL γ w), ht] with x hs hti
@@ -874,8 +869,8 @@ theorem weakMultiDeriv_complexWkpCompL_ae {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp 
       refine Lp.ext ?_
       filter_upwards [weakMultiDeriv_contDiff_compat β hβ (complexWkpCompL hp hΦ (wn n))
           (hfd.comp hΦ.contDiffOn hΦ.mapsTo) hcae, hRHS_ae (wn n),
-        ae_all_iff.2 fun γ : {γ // γ ∈ sβ} ↦ hΦ.ae_comp (weakMultiDeriv_contDiff_compat γ.1
-          ((mem_multiIndicesLe.1 γ.2).trans hβ) (wn n) hfd hfae),
+        ae_all_iff.2 fun γ : {γ // γ ∈ sβ} ↦ hΦ.ae_comp (weakMultiDeriv_contDiff_compat γ.val
+          ((mem_multiIndicesLe.1 γ.property).trans hβ) (wn n) hfd hfae),
         ae_restrict_mem U.isOpen.measurableSet] with x hl hr hd hxU
       change (weakMultiDeriv β hβ (complexWkpCompL hp hΦ (wn n)) : _ → ℂ) x = (RHS (wn n) : _ → ℂ) x
       rw [hl, hr, coordMultiDeriv_comp β (hΦ.contDiffOn.of_le (by exact_mod_cast hβ))
@@ -929,10 +924,10 @@ theorem principalSymbol_pushedEllipticCoeffs
 private lemma memLp_top_comp_of_cov {k : ℕ} (hΨ : Wkp.IsChangeOfVariables k V U Ψ L c)
     {f : Euc N → ℂ} (hf : MemLp f ⊤ (volume.restrict (U : Set (Euc N)))) :
     MemLp (fun y ↦ f (Ψ y)) ⊤ (volume.restrict (V : Set (Euc N))) := by
-  have hqmp : QuasiMeasurePreserving (covPiecewise V Ψ)
+  have hqmp : QuasiMeasurePreserving Ψ
       (volume.restrict (V : Set (Euc N))) (volume.restrict (U : Set (Euc N))) :=
-    ⟨(cov_piecewise_measurable hΨ).aemeasurable,
-      Measure.absolutelyContinuous_of_le_smul (cov_piecewise_map_le hΨ)⟩
+    ⟨hΨ.differentiableOn.continuousOn.aemeasurable V.isOpen.measurableSet,
+      Measure.absolutelyContinuous_of_le_smul (hΨ.map_restrict_le volume)⟩
   have hfin : eLpNormEssSup f (volume.restrict (U : Set (Euc N))) ≠ ⊤ := by
     rw [← eLpNorm_exponent_top]
     · exact hf.eLpNorm_lt_top.ne
@@ -940,9 +935,8 @@ private lemma memLp_top_comp_of_cov {k : ℕ} (hΨ : Wkp.IsChangeOfVariables k V
   have hbd : ∀ᵐ x ∂volume.restrict (U : Set (Euc N)),
       ‖f x‖ ≤ (eLpNormEssSup f (volume.restrict (U : Set (Euc N)))).toReal :=
     (ae_le_eLpNormEssSup (f := f)).mono fun _ hx ↦ by simpa using ENNReal.toReal_mono hfin hx
-  exact (memLp_top_of_bound (hf.aestronglyMeasurable.comp_quasiMeasurePreserving hqmp) _
-    (by filter_upwards [hΨ.ae_comp hbd, cov_piecewise_ae V Ψ] with y h1 h2
-        simpa [h2] using h1)).ae_eq ((cov_piecewise_ae V Ψ).mono fun _ hy ↦ by simp [hy])
+  exact memLp_top_of_bound (hf.aestronglyMeasurable.comp_quasiMeasurePreserving hqmp) _
+    (hΨ.ae_comp hbd)
 theorem memLp_top_pushedEllipticCoeffs {m : ℕ} (hΦ : Wkp.IsChangeOfVariables (2 * m) U V Φ L c)
     (hΨ : Wkp.IsChangeOfVariables (2 * m) V U Ψ L' c')
     {a : MultiIndex N → EuclideanSpace ℝ (Fin N) → ℂ}
@@ -1049,23 +1043,25 @@ theorem ellipticOpLpL_complexWkpCompL_ae {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp :
     hΦ.ae_comp (coeFn_ellipticOpLpL_ae V p m (pushedEllipticCoeffs Φ Ψ m a)
       (memLp_top_pushedEllipticCoeffs hΦ hΨ ha) u),
     ae_all_iff.2 fun β : {β // β ∈ s} ↦
-      weakMultiDeriv_complexWkpCompL_ae hp hΦ u β.1 (mem_multiIndicesLe.1 β.2),
+      weakMultiDeriv_complexWkpCompL_ae hp hΦ u β.val (mem_multiIndicesLe.1 β.property),
     ae_restrict_mem U.isOpen.measurableSet] with x hL hR hch hxU; rw [hL, hR]; congr 1
   let D : MultiIndex N → ℂ := fun γ ↦
     if hγ : MultiIndex.degree γ ≤ 2 * m then weakMultiDeriv γ hγ u (Φ x) else 0
-  calc ∑ β ∈ s.attach, a β.1 x *
-          weakMultiDeriv β.1 (mem_multiIndicesLe.1 β.2) (complexWkpCompL hp hΦ u) x
+  calc ∑ β ∈ s.attach, a β.val x *
+          weakMultiDeriv β.val (mem_multiIndicesLe.1 β.property) (complexWkpCompL hp hΦ u) x
       = ∑ β ∈ s, ∑ γ ∈ s, a β x * ((chainRuleCoeff Φ β γ x : ℝ) : ℂ) * D γ := by
         rw [Finset.sum_congr rfl fun β _ ↦ by rw [hch β], ← Finset.sum_attach s]
         refine Finset.sum_congr rfl fun β _ ↦ ?_; rw [Finset.mul_sum]
-        calc _ = ∑ γ ∈ multiIndicesLe N (MultiIndex.degree β.1),
-              a β.1 x * ((chainRuleCoeff Φ β.1 γ x : ℝ) : ℂ) * D γ := by
-              rw [← Finset.sum_attach (multiIndicesLe N (MultiIndex.degree β.1))]
+        calc _ = ∑ γ ∈ multiIndicesLe N (MultiIndex.degree β.val),
+              a β.val x * ((chainRuleCoeff Φ β.val γ x : ℝ) : ℂ) * D γ := by
+              rw [← Finset.sum_attach (multiIndicesLe N (MultiIndex.degree β.val))]
               exact Finset.sum_congr rfl fun γ _ ↦ by
-                simp only [D, (mem_multiIndicesLe.1 γ.2).trans (mem_multiIndicesLe.1 β.2),
+                simp only [D, (mem_multiIndicesLe.1 γ.property).trans
+                    (mem_multiIndicesLe.1 β.property),
                   ↓reduceDIte]; ring
           _ = _ := Finset.sum_subset (fun γ hγ ↦ mem_multiIndicesLe.2
-                ((mem_multiIndicesLe.1 hγ).trans (mem_multiIndicesLe.1 β.2))) fun γ _ hnot ↦ by
+                ((mem_multiIndicesLe.1 hγ).trans
+                    (mem_multiIndicesLe.1 β.property))) fun γ _ hnot ↦ by
               rw [chainRuleCoeff_eq_zero_of_lt Φ (by have := mt mem_multiIndicesLe.2 hnot; omega)]
               simp
     _ = ∑ γ ∈ s, ∑ β ∈ s, a β x * ((chainRuleCoeff Φ β γ x : ℝ) : ℂ) * D γ := Finset.sum_comm
@@ -1073,7 +1069,7 @@ theorem ellipticOpLpL_complexWkpCompL_ae {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp :
         rw [← Finset.sum_attach s]
         exact Finset.sum_congr rfl fun γ _ ↦ by
           simp only [s, pushedEllipticCoeffs_apply, hΨΦ hxU, Finset.sum_mul, D,
-            mem_multiIndicesLe.1 γ.2, ↓reduceDIte]
+            mem_multiIndicesLe.1 γ.property, ↓reduceDIte]
 
 end HigherOrderChainRule
 
@@ -1112,19 +1108,20 @@ private lemma browder_resolvent_transfer {N m : ℕ} {p : ℝ≥0∞} [Fact (1 �
       MemLp (a α) ⊤ (volume.restrict (U : Set (Euc N)))) {ζ : ℝ}
     (R₁ : Lp ℂ p (volume.restrict (V : Set (Euc N))) →L[ℂ] dirichletDomainSubmodule volume V p m)
     (hr₁ : ∀ f, ellipticOpLpL V p m (pushedEllipticCoeffs Φ Ψ m a)
-      (memLp_top_pushedEllipticCoeffs hΦ hΨ ha) (R₁ f).1 + (ζ : ℂ) • ComplexWkp.toLp (R₁ f).1 = f)
+      (memLp_top_pushedEllipticCoeffs hΦ hΨ ha) (R₁ f).val +
+          (ζ : ℂ) • ComplexWkp.toLp (R₁ f).val = f)
     (hl₁ : ∀ u, R₁ (ellipticOpLpL V p m (pushedEllipticCoeffs Φ Ψ m a)
-      (memLp_top_pushedEllipticCoeffs hΦ hΨ ha) u.1 + (ζ : ℂ) • ComplexWkp.toLp u.1) = u) :
+      (memLp_top_pushedEllipticCoeffs hΦ hΨ ha) u.val + (ζ : ℂ) • ComplexWkp.toLp u.val) = u) :
     ∃ R : Lp ℂ p (volume.restrict (U : Set (Euc N))) →L[ℂ] dirichletDomainSubmodule volume U p m,
-      (∀ f, ellipticOpLpL U p m a ha (R f).1 + (ζ : ℂ) • ComplexWkp.toLp (R f).1 = f) ∧
-      (∀ u, R (ellipticOpLpL U p m a ha u.1 + (ζ : ℂ) • ComplexWkp.toLp u.1) = u) := by
+      (∀ f, ellipticOpLpL U p m a ha (R f).val + (ζ : ℂ) • ComplexWkp.toLp (R f).val = f) ∧
+      (∀ u, R (ellipticOpLpL U p m a ha u.val + (ζ : ℂ) • ComplexWkp.toLp u.val) = u) := by
   let LU := ellipticOpLpL U p m a ha; let LV := ellipticOpLpL V p m (pushedEllipticCoeffs Φ Ψ m a)
     (memLp_top_pushedEllipticCoeffs hΦ hΨ ha)
   let T_D : dirichletDomainSubmodule volume V p m →L[ℂ] dirichletDomainSubmodule volume U p m :=
     ((complexWkpCompL hp hΦ).comp (dirichletDomainSubmodule volume V p m).toSubmodule.subtypeL)
       |>.codRestrict (dirichletDomainSubmodule volume U p m).toSubmodule fun v ↦
         complexWkpCompL_mem_dirichletDomainSubmodule hp hΦ hΦi
-          hΨ.differentiableOn.continuousOn hΨ.mapsTo hΨΦ v.2
+          hΨ.differentiableOn.continuousOn hΨ.mapsTo hΨΦ v.property
   let S_Lp := compLpComplex (p := p) hΨ
   have hshift : ∀ w : ComplexWkp volume V p (2 * m),
       ((LU (complexWkpCompL hp hΦ w) + (ζ : ℂ) • ComplexWkp.toLp (complexWkpCompL hp hΦ w) :
@@ -1139,25 +1136,25 @@ private lemma browder_resolvent_transfer {N m : ℕ} {p : ℝ≥0∞} [Fact (1 �
     rw [h1, Pi.add_apply, h2, Pi.smul_apply, h3, h4, h5, Pi.add_apply, h6, Pi.smul_apply]
   refine ⟨T_D.comp (R₁.comp S_Lp), fun f ↦ Lp.ext ?_, fun u ↦ ?_⟩
   · let v := R₁ (S_Lp f)
-    have hv_ae : (LV v.1 + (ζ : ℂ) • ComplexWkp.toLp v.1 : _ → ℂ)
+    have hv_ae : (LV v.val + (ζ : ℂ) • ComplexWkp.toLp v.val : _ → ℂ)
         =ᵐ[volume.restrict (V : Set _)] (S_Lp f : _ → ℂ) := by rw [hr₁ (S_Lp f)]
-    change (LU (complexWkpCompL hp hΦ v.1) +
-      (ζ : ℂ) • ComplexWkp.toLp (complexWkpCompL hp hΦ v.1) : _ → ℂ) =ᵐ[_] (f : _ → ℂ)
-    filter_upwards [hshift v.1, hΦ.ae_comp hv_ae, hΦ.ae_comp (compLpComplex_ae hΨ f),
+    change (LU (complexWkpCompL hp hΦ v.val) +
+      (ζ : ℂ) • ComplexWkp.toLp (complexWkpCompL hp hΦ v.val) : _ → ℂ) =ᵐ[_] (f : _ → ℂ)
+    filter_upwards [hshift v.val, hΦ.ae_comp hv_ae, hΦ.ae_comp (compLpComplex_ae hΨ f),
       ae_restrict_mem U.isOpen.measurableSet] with x h1 h2 h3 hxU; rw [h1, h2, h3, hΨΦ hxU]
   · let v : dirichletDomainSubmodule volume V p m :=
-      ⟨complexWkpCompL hp hΨ u.1, complexWkpCompL_mem_dirichletDomainSubmodule hp hΨ hΨi
-        hΦ.differentiableOn.continuousOn hΦ.mapsTo hΦΨ u.2⟩
-    have hu_eq : complexWkpCompL hp hΦ v.1 = u.1 :=
-      (complexWkpCompLEquiv hp hΦ hΨ hΦΨ hΨΦ).apply_symm_apply u.1
-    have hS_eq : S_Lp (LU u.1 + (ζ : ℂ) • ComplexWkp.toLp u.1) =
-        LV v.1 + (ζ : ℂ) • ComplexWkp.toLp v.1 := Lp.ext (by
-      have hsh := hshift v.1; rw [hu_eq] at hsh
-      filter_upwards [compLpComplex_ae hΨ (LU u.1 + (ζ : ℂ) • ComplexWkp.toLp u.1),
+      ⟨complexWkpCompL hp hΨ u.val, complexWkpCompL_mem_dirichletDomainSubmodule hp hΨ hΨi
+        hΦ.differentiableOn.continuousOn hΦ.mapsTo hΦΨ u.property⟩
+    have hu_eq : complexWkpCompL hp hΦ v.val = u.val := by
+      simpa [v] using (complexWkpCompLEquiv hp hΦ hΨ hΦΨ hΨΦ).apply_symm_apply u.val
+    have hS_eq : S_Lp (LU u.val + (ζ : ℂ) • ComplexWkp.toLp u.val) =
+        LV v.val + (ζ : ℂ) • ComplexWkp.toLp v.val := Lp.ext (by
+      have hsh := hshift v.val; rw [hu_eq] at hsh
+      filter_upwards [compLpComplex_ae hΨ (LU u.val + (ζ : ℂ) • ComplexWkp.toLp u.val),
         hΨ.ae_comp hsh, ae_restrict_mem V.isOpen.measurableSet] with y h1 h2 hyV
       rw [h1, h2, hΦΨ hyV])
     apply Subtype.ext; change complexWkpCompL hp hΦ
-      (R₁ (S_Lp (LU u.1 + (ζ : ℂ) • ComplexWkp.toLp u.1))).1 = u.1; rw [hS_eq, hl₁ v, hu_eq]
+      (R₁ (S_Lp (LU u.val + (ζ : ℂ) • ComplexWkp.toLp u.val))).val = u.val; rw [hS_eq, hl₁ v, hu_eq]
 /-- Affine reduction of the shifted Dirichlet resolvent on an arbitrary ball `Metric.ball x₀ r`
 (`r > 0`) to the unit ball `Metric.ball 0 1`. -/
 theorem browder_dirichlet_ball_resolvent_of_unitBall {N m : ℕ} (hN : 1 ≤ N) (hm : 1 ≤ m)
@@ -1174,11 +1171,11 @@ theorem browder_dirichlet_ball_resolvent_of_unitBall {N m : ℕ} (hN : 1 ≤ N) 
               ⟨Metric.ball (0 : EuclideanSpace ℝ (Fin N)) 1, Metric.isOpen_ball⟩ p m,
           (∀ f : Lp ℂ p (volume.restrict (Metric.ball (0 : EuclideanSpace ℝ (Fin N)) 1)),
             ellipticOpLpL ⟨Metric.ball (0 : EuclideanSpace ℝ (Fin N)) 1, Metric.isOpen_ball⟩
-                p m a ha_bdd (R f).1 + (ζ : ℂ) • ComplexWkp.toLp (R f).1 = f) ∧
+                p m a ha_bdd (R f).val + (ζ : ℂ) • ComplexWkp.toLp (R f).val = f) ∧
           (∀ u : dirichletDomainSubmodule volume
               ⟨Metric.ball (0 : EuclideanSpace ℝ (Fin N)) 1, Metric.isOpen_ball⟩ p m,
             R (ellipticOpLpL ⟨Metric.ball (0 : EuclideanSpace ℝ (Fin N)) 1, Metric.isOpen_ball⟩
-                p m a ha_bdd u.1 + (ζ : ℂ) • ComplexWkp.toLp u.1) = u))
+                p m a ha_bdd u.val + (ζ : ℂ) • ComplexWkp.toLp u.val) = u))
     (x₀ : EuclideanSpace ℝ (Fin N)) {r : ℝ} (hr : 0 < r)
     (a : MultiIndex N → EuclideanSpace ℝ (Fin N) → ℂ)
     (ha_bdd : ∀ α : MultiIndex N, MultiIndex.degree α ≤ 2 * m →
@@ -1190,11 +1187,11 @@ theorem browder_dirichlet_ball_resolvent_of_unitBall {N m : ℕ} (hN : 1 ≤ N) 
       ∃ R : Lp ℂ p (volume.restrict (Metric.ball x₀ r)) →L[ℂ]
           dirichletDomainSubmodule volume ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m,
         (∀ f : Lp ℂ p (volume.restrict (Metric.ball x₀ r)),
-          ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd (R f).1 +
-            (ζ : ℂ) • ComplexWkp.toLp (R f).1 = f) ∧
+          ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd (R f).val +
+            (ζ : ℂ) • ComplexWkp.toLp (R f).val = f) ∧
         (∀ u : dirichletDomainSubmodule volume ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m,
-          R (ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd u.1 +
-            (ζ : ℂ) • ComplexWkp.toLp u.1) = u) := by
+          R (ellipticOpLpL ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩ p m a ha_bdd u.val +
+            (ζ : ℂ) • ComplexWkp.toLp u.val) = u) := by
   let _ := hN; let _ := hm; let _ := hp1
   let U : Opens (Euc N) := ⟨Metric.ball x₀ r, Metric.isOpen_ball⟩
   let V : Opens (Euc N) := ⟨Metric.ball 0 1, Metric.isOpen_ball⟩
@@ -1339,13 +1336,13 @@ private lemma isChangeOfVariables_of_compact_closure {N : ℕ} {U V W : Opens (E
         fun x hx ↦ (hx₀ hx).trans (le_max_right _ _)⟩
   choose Mi hMi0 hMi using heach
   let f : {j // j ∈ Finset.range (k + 1)} → ℝ :=
-    fun j ↦ Mi j.1 (Nat.lt_succ_iff.1 (Finset.mem_range.1 j.2))
+    fun j ↦ Mi j.val (Nat.lt_succ_iff.1 (Finset.mem_range.1 j.property))
   refine ⟨∑ i ∈ (Finset.range (k + 1)).attach, f i,
     ⟨(hΦ.mono (subset_closure.trans hUW)).of_le (by exact_mod_cast le_top),
       (hΦ.mono (subset_closure.trans hUW)).differentiableOn (by simp),
       fun _ _ _ _ hxy ↦ by simpa [hinv] using congrArg Ψ hxy, hmaps, fun i _ hik x hx ↦
         (hMi i hik x (subset_closure hx)).trans (Finset.single_le_sum (f := f)
-          (fun j _ ↦ hMi0 j.1 _)
+          (fun j _ ↦ hMi0 j.val _)
           (Finset.mem_attach _ ⟨i, Finset.mem_range.2 (Nat.lt_succ_of_le hik)⟩)),
       one_pos, fun x hx ↦ (hdet x hx).ge⟩⟩
 private lemma isChangeOfVariables_restrict_inf {N k : ℕ} {U V U' V' : Opens (Euc N)}

@@ -22,6 +22,11 @@ finite abelian groups:
 
 - `AddChar.BohrSpec.card_dilate_ge`
 - `AddChar.BohrSpec.card_le_eight_pow_mul_card_dilate_half`
+
+## References
+
+* Michael Jaber, Shachar Lovett, Anthony Ostuni, *Strong Bounds for Skew-Corner-Free Sets*,
+  arXiv:2404.07380 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,8 +103,8 @@ private lemma abs_sub_le_of_arcBin_eq {K : ℕ} (hK : 0 < K) {L : ℝ} (hL : 0 <
     (heq : arcBin K hK L t₁ = arcBin K hK L t₂) :
     |t₁ - t₂| ≤ 2 * L / (K : ℝ) := by
   have hKpos : (0 : ℝ) < K := Nat.cast_pos.mpr hK
-  set i := (arcBin K hK L t₁).1
-  have hbin : ∀ t ∈ Set.Icc (-L) L, (arcBin K hK L t).1 = i →
+  set i := (arcBin K hK L t₁).val
+  have hbin : ∀ t ∈ Set.Icc (-L) L, (arcBin K hK L t).val = i →
       (i : ℝ) ≤ (t + L) * K / (2 * L) ∧ (t + L) * K / (2 * L) ≤ (i : ℝ) + 1 := by
     intro t ht hti
     have hnn : 0 ≤ (t + L) * K / (2 * L) := by
@@ -177,7 +182,7 @@ private lemma card_dilate_ge_of_le_two [Fintype G] (B : BohrSpec G)
   have hKpos : (0 : ℝ) < K := Nat.cast_pos.mpr hKpos_nat
   let c : AddChar G ℂ → ℂ → Fin K := fun ψ z ↦
     if B.width ψ = 0 then ⟨0, hKpos_nat⟩ else arcBin K hKpos_nat (Real.pi * B.width ψ / 2) z.arg
-  let C : G → (B.freq → Fin K) := fun x ψ ↦ c ψ.1 (ψ.1 x)
+  let C : G → (B.freq → Fin K) := fun x ψ ↦ c ψ.val (ψ.val x)
   have hcard_sig : Fintype.card (B.freq → Fin K) = K ^ B.rank := by
     rw [rank_def, Fintype.card_fun, Fintype.card_coe, Fintype.card_fin]
   have hpig : #B.toFinset ≤ K ^ B.rank * #(B.dilate ρ).toFinset := by

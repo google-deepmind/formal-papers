@@ -66,6 +66,8 @@ and the class $\mathcal{GS}(H)$ of generalized complex symmetric operators
   Trans. Amer. Math. Soc. (2005), DOI: `10.1090/s0002-9947-05-03742-6`.
 - S. R. Garcia and W. R. Wogen, *Complex symmetric partial isometries*,
   J. Funct. Anal. (2009), DOI: `10.1016/j.jfa.2009.04.005`.
+* Zouheir Amara, Mourad Oudghiri, *$C$-normality of rank-one perturbations of normal operators*,
+  arXiv:2202.00614 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

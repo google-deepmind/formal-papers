@@ -58,6 +58,9 @@ Linear Programming (PSLP) on `EuclideanSpace ℝ ι`:
   Math. Program. **91** (2002), 239–269, `doi:10.1007/s101070100244`.
 * Y.-x. Yuan, *Recent advances in trust region algorithms*,
   Math. Program. **151** (2015), 249–281, `doi:10.1007/s10107-015-0893-2`.
+* Rahul Ranjan Jha, Anamika Dubey, *Network-Level Optimization for Unbalanced Power Distribution
+  System: Approximation and Relaxation*, arXiv:2103.00692 (2021) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

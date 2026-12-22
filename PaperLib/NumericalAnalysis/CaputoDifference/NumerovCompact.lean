@@ -636,7 +636,7 @@ theorem existsUnique_numerovHelmholtz_dirichlet {M : ℕ} {h μ : ℝ}
   let bdy : ℕ → ℝ := fun i ↦ if i = 0 then g₀ else if i = M then gₘ else 0
   let L : (Fin (M - 1) → ℝ) →ₗ[ℝ] (Fin (M - 1) → ℝ) :=
     { toFun := fun w k ↦
-        μ * numerovAvg M (extendInt w) (k.1 + 1) - spatialSecondDiff h (extendInt w) (k.1 + 1)
+        μ * numerovAvg M (extendInt w) (k.val + 1) - spatialSecondDiff h (extendInt w) (k.val + 1)
       map_add' := fun w₁ w₂ ↦ by
         ext k
         have hext : extendInt (w₁ + w₂) = fun j ↦ extendInt w₁ j + extendInt w₂ j := by
@@ -671,29 +671,29 @@ theorem existsUnique_numerovHelmholtz_dirichlet {M : ℕ} {h μ : ℝ}
       refine Finset.sum_eq_zero fun i hi ↦ ?_
       rw [Finset.mem_Ico] at hi
       let k : Fin (M - 1) := ⟨i - 1, by omega⟩
-      have hk : k.1 + 1 = i := by dsimp [k]; omega
+      have hk : k.val + 1 = i := by dsimp [k]; omega
       have hLk : L w k = 0 := congrFun hw k
       dsimp [L, v] at hLk
       rw [hk] at hLk
       rw [hLk, mul_zero]
     rw [hrhs0] at hcoer
     ext k
-    have hk_mem : k.1 + 1 ∈ Finset.Ico 1 M := by
+    have hk_mem : k.val + 1 ∈ Finset.Ico 1 M := by
       rw [Finset.mem_Ico]; omega
-    have hsum_le : v (k.1 + 1) ^ 2 ≤ ∑ i ∈ Finset.Ico 1 M, v i ^ 2 :=
+    have hsum_le : v (k.val + 1) ^ 2 ≤ ∑ i ∈ Finset.Ico 1 M, v i ^ 2 :=
       Finset.single_le_sum (fun i _ ↦ sq_nonneg (v i)) hk_mem
-    have hsq0 : v (k.1 + 1) ^ 2 ≤ 0 := by
+    have hsq0 : v (k.val + 1) ^ 2 ≤ 0 := by
       have hcpos : 0 < 2 / 3 * μ := by positivity
       nlinarith
-    have hv_zero : v (k.1 + 1) = 0 := by nlinarith [sq_nonneg (v (k.1 + 1))]
-    have heval : v (k.1 + 1) = w k := by
-      have hcond : 1 ≤ k.1 + 1 ∧ (k.1 + 1) + 1 ≤ M := ⟨by omega, by omega⟩
+    have hv_zero : v (k.val + 1) = 0 := by nlinarith [sq_nonneg (v (k.val + 1))]
+    have heval : v (k.val + 1) = w k := by
+      have hcond : 1 ≤ k.val + 1 ∧ (k.val + 1) + 1 ≤ M := ⟨by omega, by omega⟩
       dsimp only [v, extendInt]
       simp [hcond]
     exact heval.symm.trans hv_zero
   have hsurj : Function.Surjective L := LinearMap.surjective_of_injective hinj
   let rhs : Fin (M - 1) → ℝ := fun k ↦
-    r (k.1 + 1) - (μ * numerovAvg M bdy (k.1 + 1) - spatialSecondDiff h bdy (k.1 + 1))
+    r (k.val + 1) - (μ * numerovAvg M bdy (k.val + 1) - spatialSecondDiff h bdy (k.val + 1))
   obtain ⟨w, hw⟩ := hsurj rhs
   refine ⟨fun i ↦ bdy i + extendInt w i, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_⟩
@@ -707,14 +707,14 @@ theorem existsUnique_numerovHelmholtz_dirichlet {M : ℕ} {h μ : ℝ}
       simp [bdy, extendInt, hi0, hiM, hnot]
     · intro i hi1 hiM
       let k : Fin (M - 1) := ⟨i - 1, by omega⟩
-      have hk : k.1 + 1 = i := by dsimp [k]; omega
+      have hk : k.val + 1 = i := by dsimp [k]; omega
       have hLw : L w k = rhs k := congrFun hw k
       dsimp [L, rhs] at hLw
       rw [hk] at hLw
       rw [numerovAvg_add, spatialSecondDiff_add]
       linarith
   · intro u' ⟨hu'0, hu'M, hu'ext, hu'eq⟩
-    let w' : Fin (M - 1) → ℝ := fun k ↦ u' (k.1 + 1)
+    let w' : Fin (M - 1) → ℝ := fun k ↦ u' (k.val + 1)
     have hu'_decomp : u' = fun i ↦ bdy i + extendInt w' i := by
       ext i
       by_cases hi0 : i = 0
@@ -730,9 +730,9 @@ theorem existsUnique_numerovHelmholtz_dirichlet {M : ℕ} {h μ : ℝ}
             simp [bdy, extendInt, hi0, hiM, hnot, hu'ext i hgt]
     have hLw' : L w' = rhs := by
       ext k
-      have hk1 : 1 ≤ k.1 + 1 := by omega
-      have hkM : (k.1 + 1) + 1 ≤ M := by omega
-      have heq := hu'eq (k.1 + 1) hk1 hkM
+      have hk1 : 1 ≤ k.val + 1 := by omega
+      have hkM : (k.val + 1) + 1 ≤ M := by omega
+      have heq := hu'eq (k.val + 1) hk1 hkM
       rw [hu'_decomp, numerovAvg_add, spatialSecondDiff_add] at heq
       dsimp [L, rhs]
       linarith

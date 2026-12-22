@@ -50,6 +50,11 @@ constant-weight, origin-evaluation, and two-grid failure witnesses.
 * `Complex.isDyadicBekolleBonamiBp_const_one`, `Complex.isBekolleBonamiBp_const_one`,
   `Complex.dyadicBergmanPosOp_apply_zero`, `Complex.exists_circleArc_not_subset_twoGrid`:
   constant-weight non-vacuity witnesses, origin evaluation, and sharpness of three dyadic grids.
+
+## References
+
+* Zipeng Wang, Xianfeng Zhao, *Toeplitz operators on the weighted harmonic Bergman spaces*,
+  arXiv:1603.06085 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section

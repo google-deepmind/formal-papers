@@ -28,6 +28,11 @@ dominated convergence (Bellec 2023, Theorem 7.2).
 * `ProbabilityTheory.integrable_chiSquare_moment_l2`
 * `ProbabilityTheory.chiSquare_moment_bound_l2`
 * `ProbabilityTheory.chiSquare_moment_bound_l2_softClip_witness`
+
+## References
+
+* Pierre C. Bellec, Takuya Koriyama, *Error estimation and adaptive tuning for unregularized
+  robust M-estimator*, arXiv:2312.13257 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -350,7 +355,7 @@ private lemma chiSquare_l2_of_compact_lip {n p : ℕ} {K : ℝ≥0}
     exact IsCompact.of_isClosed_subset hkc (isClosed_tsupport _) (hsub.trans' Subset.rfl)
   have hgE_lip (k : ℕ) : LipschitzWith K (gE k) := hhE_lip.normed_convolution (ρ k)
   have hgE1 (k : ℕ) (x : E) : ‖gE k x‖ ≤ 1 :=
-    ContDiffBump.norm_normed_convolution_le (ρ k) hhE1 x
+    ContDiffBump.norm_normed_convolution_le (ρ k) (ae_of_all _ hhE1) x
   have hgM_smooth (k : ℕ) :
       ∫ G, |(p : ℝ) * ‖gM k G‖ ^ 2 - ∑ j : Fin p,
           (⟪gM k G, WithLp.toLp 2 (fun i : Fin n ↦ G i j)⟫_ℝ -

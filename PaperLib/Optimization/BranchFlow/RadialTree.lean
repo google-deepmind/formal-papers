@@ -65,6 +65,11 @@ networks with slack reference bus `0 : Fin (N + 1)` and non-reference buses `Fin
 - `Optimization.RadialTreeTopology.toSimpleGraph`,
   `Optimization.RadialTreeTopology.isTree_toSimpleGraph`,
   `Optimization.RadialTreeTopology.isAncestor_toSimpleGraph_iff`.
+
+## References
+
+* Kin Cheong Sou, Henrik Sandberg, *Resilient Scheduling of Control Software Updates in Radial
+  Power Distribution Systems*, arXiv:2307.12277 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -37,6 +37,11 @@ witnesses.
   `AnswerSet.isHeadCycleFree_disjAcyclic_nat`, `AnswerSet.isDisjunctive_disjAcyclic_nat`,
   `AnswerSet.not_isNormal_disjAcyclic_nat`, `AnswerSet.exists_posBody_ne_empty_disjAcyclic_nat`,
   `AnswerSet.not_isHeadCycleFree_disjCycle_nat`: concrete separation witnesses on `ℕ`.
+
+## References
+
+* Mohimenul Kabir, Kuldeep S Meel, *A Simple and Effective ASP-Based Tool for Enumerating
+  Minimal Hitting Sets*, arXiv:2507.09194 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -335,7 +340,7 @@ theorem not_isNormal_disjAcyclic_nat :
 theorem exists_posBody_ne_empty_disjAcyclic_nat :
     ∃ r ∈ ({rules := {⟨{0, 1}, ∅, ∅⟩, ⟨{0}, {1}, ∅⟩}} : Program ℕ).rules, r.posBody ≠ ∅ := by
   refine ⟨⟨{0}, {1}, ∅⟩, Or.inr rfl, ?_⟩
-  exact Finset.singleton_ne_empty 1
+  exact (Finset.singleton_nonempty 1).ne_empty
 
 /-- Disjunctive cyclic counterwitness on `ℕ`: extending `{0 ∨ 1 ← ⊤, 0 ← 1}` with `1 ← 0`
 creates a positive dependency cycle `0 →⁺ 1 →⁺ 0` between distinct head atoms of `0 ∨ 1 ← ⊤`,

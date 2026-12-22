@@ -58,6 +58,8 @@ All results are proved unconditionally under standard Lean axioms.
   Logica 74, doi:10.1023/a:1024621922509.
 * J. M. Font and R. Jansana, *A General Algebraic Semantics for Sentential Logics* (2017),
   Cambridge University Press, doi:10.1017/9781316716915.
+* Jonte Deakin, Ian Shillito, *Bi-intuitionistic logics through the abstract algebraic logic
+  lens*, arXiv:2503.17159 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -244,7 +246,7 @@ end TermRelabelling
 section TermFilters
 
 private lemma realize_relabel_subtype_val {Y : Set ℕ} {v : ℕ → L.Term Y}
-    (hv : ∀ y : Y, v y.1 = Term.var y) (t : L.Term Y) :
+    (hv : ∀ y : Y, v y.val = Term.var y) (t : L.Term Y) :
     (t.relabel Subtype.val).realize v = t := by
   rw [Term.realize_relabel, show v ∘ Subtype.val = Term.var from funext hv, Term.realize_var_id]
 
@@ -295,7 +297,7 @@ theorem DeductiveFilter.entails_relabel_of_mem {S : SententialLogic L} {Y : Set 
   classical
   let v : ℕ → L.Term Y := fun n ↦ if hn : n ∈ Y then Term.var ⟨n, hn⟩ else ψ
   have hv : ∀ t : L.Term Y, (t.relabel Subtype.val).realize v = t :=
-    realize_relabel_subtype_val fun y ↦ by simp [v, y.2]
+    realize_relabel_subtype_val fun y ↦ by simp [v, y.property]
   have hcl := F.closed h v fun γ hγ ↦ by
     rcases hγ with ⟨t, ht, rfl⟩; rw [hv t]; exact ht
   simpa only [hv ψ] using hcl
@@ -468,25 +470,27 @@ theorem eqConseqCongruence_eq_conGenSetEquivAlg (K : Set (Bundled.{w} L.Structur
   refine le_antisymm ?_ ?_
   · intro α β hαβ
     have hmem : ∀ c : relCongruences (equivAlgSemantics.{u, v, w, u} K) (L.Term Y),
-        (∀ p ∈ Θ, c.1 p.1 p.2) → c.1 α β := by
+        (∀ p ∈ Θ, c.val p.1 p.2) → c.val α β := by
       intro c hc; classical
       let v : ℕ → L.Term Y := fun n ↦ if hn : n ∈ Y then Term.var ⟨n, hn⟩ else α
       have hv : ∀ t : L.Term Y, (t.relabel Subtype.val).realize v = t :=
         realize_relabel_subtype_val fun y ↦ by simp [v]
-      let vbar : ℕ → c.1.Quotient := c.1.quotMk ∘ v
-      have hEq := (mem_equivAlgSemantics_iff.mp c.2) (relabelEq Subtype.val '' Θ)
+      let vbar : ℕ → c.val.Quotient := c.val.quotMk ∘ v
+      have hEq := (mem_equivAlgSemantics_iff.mp c.property) (relabelEq Subtype.val '' Θ)
         (α.relabel Subtype.val, β.relabel Subtype.val) ((eqConseqCongruence_rel K Y Θ).mp hαβ)
       have hres := (eqConseq_singleton_iff.mp hEq) vbar fun q hq ↦ by
         rcases hq with ⟨p, hp, rfl⟩
-        change (p.1.relabel Subtype.val).realize (c.1.quotMk ∘ v) =
-          (p.2.relabel Subtype.val).realize (c.1.quotMk ∘ v)
-        rw [c.1.realize_term_quotMk, c.1.realize_term_quotMk, hv p.1, hv p.2, c.1.quotMk_eq_iff]
+        change (p.1.relabel Subtype.val).realize (c.val.quotMk ∘ v) =
+          (p.2.relabel Subtype.val).realize (c.val.quotMk ∘ v)
+        rw [c.val.realize_term_quotMk, c.val.realize_term_quotMk, hv p.1, hv p.2,
+            c.val.quotMk_eq_iff]
         exact hc p hp
-      change (α.relabel Subtype.val).realize (c.1.quotMk ∘ v) =
-        (β.relabel Subtype.val).realize (c.1.quotMk ∘ v) at hres
-      rwa [c.1.realize_term_quotMk, c.1.realize_term_quotMk, hv α, hv β, c.1.quotMk_eq_iff] at hres
+      change (α.relabel Subtype.val).realize (c.val.quotMk ∘ v) =
+        (β.relabel Subtype.val).realize (c.val.quotMk ∘ v) at hres
+      rwa [c.val.realize_term_quotMk, c.val.realize_term_quotMk, hv α, hv β, c.val.quotMk_eq_iff]
+          at hres
     change (sInf (Subtype.val '' {c : relCongruences (equivAlgSemantics.{u, v, w, u} K)
-      (L.Term Y) | ∀ x y, (x, y) ∈ Θ → c.1 x y})) α β
+      (L.Term Y) | ∀ x y, (x, y) ∈ Θ → c.val x y})) α β
     rw [Congruence.sInf_rel]; rintro _ ⟨c, hc, rfl⟩; exact hmem c fun p hp ↦ hc p.1 p.2 hp
   · exact relCongruences_val_le_val.mp (relCongruences.conGenSetEquivAlg_le_iff.mpr
       fun p hp ↦ (eqConseqCongruence_rel K Y Θ).mpr (EqConseq.id ⟨p, hp, rfl⟩))
@@ -511,11 +515,12 @@ theorem eqConseqCongruence_eq_conGenSet {K : Set (Bundled.{u} L.Structure)}
   · intro α β hαβ
     have hmem := (eqConseqCongruence_eq_conGenSetEquivAlg K Y Θ).le hαβ
     change (sInf (Subtype.val '' {c : relCongruences (equivAlgSemantics.{u, v, u, u} K)
-      (L.Term Y) | ∀ x y, (x, y) ∈ Θ → c.1 x y})) α β at hmem
+      (L.Term Y) | ∀ x y, (x, y) ∈ Θ → c.val x y})) α β at hmem
     change (sInf (Subtype.val '' {c : relCongruences K (L.Term Y) |
-      ∀ x y, (x, y) ∈ Θ → c.1 x y})) α β
+      ∀ x y, (x, y) ∈ Θ → c.val x y})) α β
     rw [Congruence.sInf_rel] at hmem ⊢
-    rintro _ ⟨c, hc, rfl⟩; exact hmem c.1 ⟨⟨c.1, subset_equivAlgSemantics K c.2⟩, hc, rfl⟩
+    rintro _ ⟨c, hc, rfl⟩; exact hmem c.val ⟨⟨c.val, subset_equivAlgSemantics K c.property⟩, hc,
+        rfl⟩
   · exact relCongruences_val_le_val.mp (relCongruences.conGenSet_le_iff.mpr
       fun p hp ↦ (eqConseqCongruence_rel K Y Θ).mpr (EqConseq.id ⟨p, hp, rfl⟩))
 

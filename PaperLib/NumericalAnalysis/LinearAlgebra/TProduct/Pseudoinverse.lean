@@ -71,6 +71,12 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 - `Matrix.not_isTInvertible_const_one_fin_two`, `Matrix.tMoorePenroseReal_const_one_fin_two`,
   `Matrix.tMul_tMoorePenroseReal_const_one_fin_two_ne`,
   `Matrix.exists_not_isTInvertible_tMoorePenroseReal_fin_two`.
+
+## References
+
+* Salman Ahmadi-Asl, Naeim Rezaeian, Cesar F. Caiafa, Andre L. F. de Almeidad, *Efficient
+  Techniques for Low-Rank Tensor Approximation and Applications in Robust Object Detection*,
+  arXiv:2412.02598 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1075,10 +1081,11 @@ end TwoSidedOptimality
 
 section ExactCUR
 
-private lemma exists_submatrix_col_mul_eq {m n c : Type*} [Fintype n] [Fintype c]
+private lemma exists_submatrix_col_mul_eq {m n c : Type*} [Finite n] [Fintype c]
     (M : Matrix m n ℂ) (J : c → n) (hcol : (M.submatrix id J).rank = M.rank) :
     ∃ B : Matrix c n ℂ, M = M.submatrix id J * B := by
   classical
+  let _ := Fintype.ofFinite n
   have hle : LinearMap.range (M.submatrix id J).mulVecLin ≤ LinearMap.range M.mulVecLin := by
     rintro _ ⟨v, rfl⟩
     refine ⟨fun j ↦ ∑ l : c, if J l = j then v l else 0, ?_⟩
@@ -1088,7 +1095,8 @@ private lemma exists_submatrix_col_mul_eq {m n c : Type*} [Fintype n] [Fintype c
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     simp
   have hfin : Module.finrank ℂ (LinearMap.range (M.submatrix id J).mulVecLin) =
-      Module.finrank ℂ (LinearMap.range M.mulVecLin) := hcol
+      Module.finrank ℂ (LinearMap.range M.mulVecLin) := by
+    rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin, hcol]
   have hrange : LinearMap.range (M.submatrix id J).mulVecLin = LinearMap.range M.mulVecLin :=
     Submodule.eq_of_le_of_finrank_eq hle hfin
   have hex : ∀ j : n, ∃ b : c → ℂ, (M.submatrix id J) *ᵥ b = M *ᵥ Pi.single j 1 := by
@@ -1104,10 +1112,9 @@ private lemma exists_submatrix_col_mul_eq {m n c : Type*} [Fintype n] [Fintype c
   rw [Matrix.mul_apply]
   simpa [Pi.single_apply] using hj.symm
 
-private lemma exists_mul_submatrix_row_eq {m n r : Type*} [Finite m] [Fintype n] [Fintype r]
+private lemma exists_mul_submatrix_row_eq {m n r : Type*} [Finite m] [Finite n] [Fintype r]
     (M : Matrix m n ℂ) (I : r → m) (hrow : (M.submatrix I id).rank = M.rank) :
     ∃ A : Matrix m r ℂ, M = A * M.submatrix I id := by
-  let _ := Fintype.ofFinite m
   have hcol : (Mᵀ.submatrix id I).rank = Mᵀ.rank := by
     rw [← Matrix.transpose_submatrix, Matrix.rank_transpose, Matrix.rank_transpose, hrow]
   obtain ⟨B, hB⟩ := exists_submatrix_col_mul_eq Mᵀ I hcol
@@ -1183,7 +1190,7 @@ intersection subtensor `W k = (X k).submatrix I J` has the same rank as `tFftRea
 `tMul (tMul C (tMoorePenroseReal W)) R = X` where `C k = (X k).submatrix id J` and
 `R k = (X k).submatrix I id`. -/
 theorem tMul_tMul_tMoorePenroseReal_submatrix_eq {m n r c : Type*} {p : ℕ} [NeZero p]
-    [Finite m] [Fintype n] [Fintype r] [Fintype c]
+    [Finite m] [Finite n] [Fintype r] [Fintype c]
     (X : Fin p → Matrix m n ℝ) (I : r → m) (J : c → n)
     (hW : ∀ ξ : Fin p, (tFftReal (fun k ↦ (X k).submatrix I J) ξ).rank = (tFftReal X ξ).rank) :
     let C := fun k ↦ (X k).submatrix id J
@@ -1192,6 +1199,7 @@ theorem tMul_tMul_tMoorePenroseReal_submatrix_eq {m n r c : Type*} {p : ℕ} [Ne
     tMul (tMul C (tMoorePenroseReal W)) R = X := by
   intro C R W
   let _ := Fintype.ofFinite m
+  let _ := Fintype.ofFinite n
   refine tFftReal_injective (funext fun ξ ↦ ?_)
   rw [tFftReal_tMul, tFftReal_tMul, tFftReal_tMoorePenroseReal]
   have hC : tFftReal C ξ = (tFftReal X ξ).submatrix id J := tFftReal_submatrix X id J ξ

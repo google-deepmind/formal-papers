@@ -32,6 +32,11 @@ This module formalizes:
 4. Uniqueness of equilibria and the Bendixson-Dulac exclusion of non-constant periodic orbits
    for `C¹` planar vector fields with everywhere negative divergence (in particular, everywhere
    Hurwitz Jacobian).
+
+## References
+
+* Pranav Agarwal, Gheorghe Craciun, Abhishek Deshpande, Jiaxin Jin, *Extinction in Reaction
+  Network Models*, arXiv:2601.08801 (2026) (source licensed under CC BY 4.0).
 -/
 
 /-! ### Section 1: 2x2 Hurwitz Matrices and P-Matrices -/
@@ -825,18 +830,18 @@ lemma injective_of_sub_smul_injective (F : ℝ × ℝ → ℝ × ℝ) (hF : Cont
         _ ≤ δ := hεLM
     have hcontr : ContractingWith (1 / 2 : NNReal) (hsT.restrict T s s) := by
       refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun u v ↦ ?_⟩
-      change dist (T u.1) (T v.1) ≤ ((1 / 2 : NNReal) : ℝ) * dist u.1 v.1
+      change dist (T u.val) (T v.val) ≤ ((1 / 2 : NNReal) : ℝ) * dist u.val v.val
       rw [dist_eq_norm, dist_eq_norm]
-      have hsub : (y + ε • u.1) - (y + ε • v.1) = ε • (u.1 - v.1) := by
+      have hsub : (y + ε • u.val) - (y + ε • v.val) = ε • (u.val - v.val) := by
         rw [smul_sub]; abel
-      calc ‖G (y + ε • u.1) - G (y + ε • v.1)‖
-          ≤ L * ‖(y + ε • u.1) - (y + ε • v.1)‖ :=
-            hG_lip _ (hmem_r₂ u.1 u.2) _ (hmem_r₂ v.1 v.2)
-        _ = L * (ε * ‖u.1 - v.1‖) := by
+      calc ‖G (y + ε • u.val) - G (y + ε • v.val)‖
+          ≤ L * ‖(y + ε • u.val) - (y + ε • v.val)‖ :=
+            hG_lip _ (hmem_r₂ u.val u.property) _ (hmem_r₂ v.val v.property)
+        _ = L * (ε * ‖u.val - v.val‖) := by
             rw [hsub, norm_smul, Real.norm_of_nonneg hε.le]
-        _ = (L * ε) * ‖u.1 - v.1‖ := by ring
-        _ ≤ (1 / 2 : ℝ) * ‖u.1 - v.1‖ := by gcongr
-        _ = ((1 / 2 : NNReal) : ℝ) * ‖u.1 - v.1‖ := by norm_num
+        _ = (L * ε) * ‖u.val - v.val‖ := by ring
+        _ ≤ (1 / 2 : ℝ) * ‖u.val - v.val‖ := by gcongr
+        _ = ((1 / 2 : NNReal) : ℝ) * ‖u.val - v.val‖ := by norm_num
     obtain ⟨x, hx_mem, hx_fix, -, -⟩ :=
       hcontr.exists_fixedPoint' Metric.isClosed_closedBall.isComplete hsT
         (Metric.mem_closedBall_self hδ.le) (edist_ne_top _ _)

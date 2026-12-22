@@ -18,6 +18,7 @@ import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Topology.TietzeExtension
@@ -54,6 +55,11 @@ Analytical core of Mergelyan's polynomial approximation theorem following Rudin'
 * `Complex.exists_mergelyan_exterior_kernel`, `Complex.exists_mergelyan_exterior_kernel_witness`.
 * `Complex.exists_differentiableOn_open_nhds_norm_sub_lt`,
   `Complex.exists_differentiableOn_open_nhds_norm_sub_lt_of_isConnected_compl`.
+
+## References
+
+* Łukasz Pańkowski, *Joint universality of the Riemann zeta-function with arbitrary real shift
+  parameters*, arXiv:2610.41600 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -576,7 +582,7 @@ private lemma segmentPath_injective {a b : ℂ} (hab : a ≠ b) :
 private lemma range_segmentPath (a b : ℂ) : range (segmentPath a b) = segment ℝ a b := by
   ext z
   simp only [mem_range, segment_eq_image, mem_image, mem_Icc, segmentPath, Path.coe_mk_mk]
-  exact ⟨fun ⟨t, h⟩ ↦ ⟨t.1, ⟨t.2.1, t.2.2⟩, h⟩, fun ⟨t, ht, h⟩ ↦ ⟨⟨t, ht⟩, h⟩⟩
+  exact ⟨fun ⟨t, h⟩ ↦ ⟨t.val, ⟨t.property.1, t.property.2⟩, h⟩, fun ⟨t, ht, h⟩ ↦ ⟨⟨t, ht⟩, h⟩⟩
 
 private noncomputable def subPathFrom {a b : ℂ} (γ : Path a b) (t₁ : ℝ) :
     Path (γ.extend t₁) b where
@@ -589,7 +595,7 @@ private lemma subPathFrom_injective {a b : ℂ} {γ : Path a b} (hγ : Function.
     {t₁ : ℝ} (ht₁0 : 0 ≤ t₁) (ht₁1 : t₁ < 1) : Function.Injective (subPathFrom γ t₁) := by
   intro s₁ s₂ heq
   have hm : ∀ s : unitInterval, t₁ + (s : ℝ) * (1 - t₁) ∈ Icc (0 : ℝ) 1 := fun s ↦
-    ⟨by nlinarith [s.2.1, ht₁1], by nlinarith [s.2.2, ht₁1]⟩
+    ⟨by nlinarith [s.property.1, ht₁1], by nlinarith [s.property.2, ht₁1]⟩
   change γ.extend (t₁ + (s₁ : ℝ) * (1 - t₁)) = γ.extend (t₁ + (s₂ : ℝ) * (1 - t₁)) at heq
   rw [γ.extend_apply (hm s₁), γ.extend_apply (hm s₂)] at heq
   have hval := congrArg Subtype.val (hγ heq)
@@ -606,7 +612,7 @@ private lemma subPathTo_injective {a b : ℂ} {γ : Path a b} (hγ : Function.In
     {τ : ℝ} (hτ0 : 0 < τ) (hτ1 : τ ≤ 1) : Function.Injective (subPathTo γ τ) := by
   intro s₁ s₂ heq
   have hm : ∀ s : unitInterval, (s : ℝ) * τ ∈ Icc (0 : ℝ) 1 := fun s ↦
-    ⟨mul_nonneg s.2.1 hτ0.le, by nlinarith [s.2.2, hτ0, hτ1]⟩
+    ⟨mul_nonneg s.property.1 hτ0.le, by nlinarith [s.property.2, hτ0, hτ1]⟩
   change γ.extend ((s₁ : ℝ) * τ) = γ.extend ((s₂ : ℝ) * τ) at heq
   rw [γ.extend_apply (hm s₁), γ.extend_apply (hm s₂)] at heq
   have hval := congrArg Subtype.val (hγ heq)
@@ -669,9 +675,9 @@ private lemma exists_injective_path_of_polygonal {C : Set ℂ} :
             split_ifs at h with h1 h2 h2
             · have := congrArg Subtype.val (hσinj h); ext; linarith
             · exact absurd (h ▸ hσS₀ (mem_range_self _)) (hgt_notMem _
-                ⟨by nlinarith [sub_pos.mpr ht₁lt], by nlinarith [s₂.2.2, sub_pos.mpr ht₁lt]⟩)
+                ⟨by nlinarith [sub_pos.mpr ht₁lt], by nlinarith [s₂.property.2, sub_pos.mpr ht₁lt]⟩)
             · exact absurd (h.symm ▸ hσS₀ (mem_range_self _)) (hgt_notMem _
-                ⟨by nlinarith [sub_pos.mpr ht₁lt], by nlinarith [s₁.2.2, sub_pos.mpr ht₁lt]⟩)
+                ⟨by nlinarith [sub_pos.mpr ht₁lt], by nlinarith [s₁.property.2, sub_pos.mpr ht₁lt]⟩)
             · have := congrArg Subtype.val (hτinj h); ext; linarith
           · rw [← hs, Path.trans_apply]; split_ifs
             · exact hS₀ (hσS₀ (mem_range_self _))
@@ -752,9 +758,10 @@ private lemma exists_simple_arc_in_compl_of_filledHull_eq_self {K : Set ℂ} (hK
   rw [← hs, mem_closedBall]
   by_cases hs1 : (s : ℝ) = 1
   · simpa [subPathTo, hs1] using hτeq.le
-  · have hs_lt : (s : ℝ) * τ < τ := by nlinarith [lt_of_le_of_ne s.2.2 hs1]
+  · have hs_lt : (s : ℝ) * τ < τ := by nlinarith [lt_of_le_of_ne s.property.2 hs1]
     by_contra hgt; push Not at hgt
-    exact not_lt.mpr (csInf_le hUbdd ⟨⟨mul_nonneg s.2.1 hτpos.le, hs_lt.le.trans hτ.1.2⟩, hgt.le⟩)
+    exact not_lt.mpr (csInf_le hUbdd ⟨⟨mul_nonneg s.property.1 hτpos.le, hs_lt.le.trans hτ.1.2⟩,
+        hgt.le⟩)
       hs_lt
 
 /-! ### 3. Exterior conformal Garabedian--Mergelyan kernel -/
@@ -822,8 +829,8 @@ theorem exists_mergelyan_exterior_kernel {ζ₀ a b : ℂ} {δ : ℝ} (hδ : 0 <
         have ht0' : t = 0 := Subtype.ext h0
         have : a + w⁻¹ = a := by rw [← ht, ht0', γ.source]
         linear_combination this
-      refine ⟨a + w⁻¹, ⟨t.1, ⟨lt_of_le_of_ne t.2.1 ht0.symm, t.2.2⟩, ?_⟩, by simp⟩
-      rwa [γ.extend_apply ⟨t.2.1, t.2.2⟩]
+      refine ⟨a + w⁻¹, ⟨t.val, ⟨lt_of_le_of_ne t.property.1 ht0.symm, t.property.2⟩, ?_⟩, by simp⟩
+      rwa [γ.extend_apply ⟨t.property.1, t.property.2⟩]
     · rintro ⟨_, ⟨t, ht, rfl⟩, rfl⟩
       have hne : γ.extend t - a ≠ 0 := fun h0 ↦ by
         have h1 : γ.extend t = γ.extend 0 := by rw [Path.extend_zero]; exact sub_eq_zero.mp h0
@@ -847,8 +854,9 @@ theorem exists_mergelyan_exterior_kernel {ζ₀ a b : ℂ} {δ : ℝ} (hδ : 0 <
       exact (isPreconnected_Ioc.image _ γ.continuous_extend.continuousOn).image _
         ((continuousOn_id.sub continuousOn_const).inv₀ fun z hz h0 ↦ by
           have hza : z = a := sub_eq_zero.mp h0; exact ha_notC (hza ▸ hz))
-    exact (TauCeti.filledHull_eq_self hUc_pre (hU_compl_eq ▸
-      TauCeti.not_isBounded_image_sub_inv_of_mem_closure ha_clC ha_notC)).le
+    exact (TauCeti.filledHull_eq_self hUc_pre (by
+      rw [hU_compl_eq, TauCeti.isBounded_image_inv_sub_iff ha_notC]
+      exact not_not.mpr ha_clC)).le
   have hU_sc : IsSimplyConnected U :=
     TauCeti.isSimplyConnected_of_filledHull_subset hU_open hU_conn hU_fill
   have hball_U : ball (0 : ℂ) (3 * δ)⁻¹ ⊆ U := fun w hw ↦ by
@@ -1114,8 +1122,8 @@ theorem exists_mergelyan_exterior_kernel_witness :
 private lemma exists_continuous_hasCompactSupport_eqOn {K : Set ℂ} (hK : IsCompact K)
     {f : ℂ → ℂ} (hfc : ContinuousOn f K) :
     ∃ F : ℂ → ℂ, Continuous F ∧ HasCompactSupport F ∧ EqOn F f K := by
-  let fRe : C(K, ℝ) := ⟨fun z ↦ (f z.1).re, Complex.continuous_re.comp hfc.domRestrict⟩
-  let fIm : C(K, ℝ) := ⟨fun z ↦ (f z.1).im, Complex.continuous_im.comp hfc.domRestrict⟩
+  let fRe : C(K, ℝ) := ⟨fun z ↦ (f z.val).re, Complex.continuous_re.comp hfc.domRestrict⟩
+  let fIm : C(K, ℝ) := ⟨fun z ↦ (f z.val).im, Complex.continuous_im.comp hfc.domRestrict⟩
   obtain ⟨gRe, -, hgRe⟩ := ContinuousMap.exists_restrict_eq_forall_mem_of_closed fRe
     (fun _ ↦ mem_univ _) ⟨0, mem_univ _⟩ hK.isClosed
   obtain ⟨gIm, -, hgIm⟩ := ContinuousMap.exists_restrict_eq_forall_mem_of_closed fIm
@@ -1250,11 +1258,11 @@ theorem exists_differentiableOn_open_nhds_norm_sub_lt {K : Set ℂ} (hK : IsComp
       _ = δ := by ring
   -- Finite cover of compact `X` by open `δ`-balls centered in `X`
   obtain ⟨S, hScover⟩ := hX_comp.elim_finite_subcover
-    (fun ζ : X ↦ ball ζ.1 δ) (fun _ ↦ isOpen_ball)
+    (fun ζ : X ↦ ball ζ.val δ) (fun _ ↦ isOpen_ball)
     (fun ζ hζ ↦ mem_iUnion.mpr ⟨⟨ζ, hζ⟩, mem_ball_self hδ⟩)
   let N : ℕ := S.card
   let e : Fin N ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
-  let ζc : Fin N → ℂ := fun j ↦ (e j).1.1
+  let ζc : Fin N → ℂ := fun j ↦ (e j).val.val
   have hX_cover : X ⊆ ⋃ j : Fin N, ball (ζc j) δ := fun ζ hζ ↦ by
     obtain ⟨w, hwS, hball⟩ := mem_iUnion₂.mp (hScover hζ)
     exact mem_iUnion.mpr ⟨e.symm ⟨w, hwS⟩, by simpa [ζc] using hball⟩
@@ -1265,7 +1273,7 @@ theorem exists_differentiableOn_open_nhds_norm_sub_lt {K : Set ℂ} (hK : IsComp
       (∀ z, 5 * δ ≤ ‖z - ζc j‖ → ∀ ζ ∈ ball (ζc j) δ,
         ‖f_j z + (ζ - a + β_j) * f_j z ^ 2 - (z - ζ)⁻¹‖ ≤ 28728 * δ ^ 2 / ‖z - ζ‖ ^ 3) := by
     intro j
-    obtain ⟨a, ha_compl, ha_cb⟩ := hX_near_compl (ζc j) (e j).1.2
+    obtain ⟨a, ha_compl, ha_cb⟩ := hX_near_compl (ζc j) (e j).val.property
     obtain ⟨b, γ, hγinj, hb_sph, hγK, hγcb⟩ :=
       exists_simple_arc_in_compl_of_filledHull_eq_self hK hfill hδ ha_compl ha_cb
     obtain ⟨f_j, β_j, hfd_j, -, -, hQ_j, hfar_j⟩ :=

@@ -40,6 +40,11 @@ Morita separation:
   `TauCeti.rightIdem_hom_eq_zero`, `TauCeti.rightIdemEndAlgEquiv`: right-multiplication idempotent
   left ideals, biproduct decompositions, morphism vanishing, and $1$-dimensional corner endomorphism
   equivalences.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,7 +75,7 @@ variable (K : Type u) [CommSemiring K]
 commutative semiring $K$. -/
 @[expose] def upperTriangularTwoSubalgebra : Subalgebra K (Matrix (Fin 2) (Fin 2) K) where
   carrier := { M : Matrix (Fin 2) (Fin 2) K | M.IsUpperTriangular }
-  zero_mem' := blockTriangular_zero
+  zero_mem' := BlockTriangular.zero
   one_mem' := blockTriangular_one
   add_mem' hM hN := hM.add hN
   mul_mem' hM hN := hM.mul hN
@@ -175,7 +180,7 @@ theorem upperTriangularTwo_eq_linear_comb (M : UpperTriangularTwo K) :
     M = (M : Matrix (Fin 2) (Fin 2) K) 0 0 • upperTriangularIdemOne K +
       (M : Matrix (Fin 2) (Fin 2) K) 0 1 • upperTriangularUnitOneTwo K +
       (M : Matrix (Fin 2) (Fin 2) K) 1 1 • upperTriangularIdemTwo K := by
-  have h10 := (mem_upperTriangularTwoSubalgebra_iff).mp M.2
+  have h10 := (mem_upperTriangularTwoSubalgebra_iff).mp M.property
   apply Subtype.ext; ext i j; fin_cases i <;> fin_cases j <;> simp [single, h10]
 
 /-- `TauCeti.UpperTriangularTwo K` is a finite $K$-module spanned by $\{e_1, e_{12}, e_2\}$. -/
@@ -197,28 +202,31 @@ $T_2(K)$ over any commutative ring $K$ with scalar multiples of the identity mat
 @[expose] def upperTriangularTwoCenterAlgEquiv (K : Type u) [CommRing K] :
     K ≃ₐ[K] Subring.center (UpperTriangularTwo K) where
   toFun k := algebraMap K (Subring.center (UpperTriangularTwo K)) k
-  invFun z := (z.1 : Matrix (Fin 2) (Fin 2) K) 0 0
+  invFun z := (z.val : Matrix (Fin 2) (Fin 2) K) 0 0
   left_inv k := by
     change (algebraMap K (Matrix (Fin 2) (Fin 2) K) k) 0 0 = k
     simp [Algebra.algebraMap_eq_smul_one]
   right_inv z := by
-    have hz12 : z.1 * upperTriangularUnitOneTwo K = upperTriangularUnitOneTwo K * z.1 :=
-      (Subring.mem_center_iff.mp z.2 _).symm
-    have hz1 : z.1 * upperTriangularIdemOne K = upperTriangularIdemOne K * z.1 :=
-      (Subring.mem_center_iff.mp z.2 _).symm
-    have h01 : (z.1 : Matrix (Fin 2) (Fin 2) K) 0 1 = 0 := by
+    have hz12 : z.val * upperTriangularUnitOneTwo K = upperTriangularUnitOneTwo K * z.val :=
+      (Subring.mem_center_iff.mp z.property _).symm
+    have hz1 : z.val * upperTriangularIdemOne K = upperTriangularIdemOne K * z.val :=
+      (Subring.mem_center_iff.mp z.property _).symm
+    have h01 : (z.val : Matrix (Fin 2) (Fin 2) K) 0 1 = 0 := by
       simpa [Matrix.mul_apply, Fin.sum_univ_two, single] using
         (congr_fun (congr_fun (congrArg Subtype.val hz1) 0) 1).symm
-    have hdiag : (z.1 : Matrix (Fin 2) (Fin 2) K) 0 0 = (z.1 : Matrix (Fin 2) (Fin 2) K) 1 1 := by
+    have hdiag :
+        (z.val : Matrix (Fin 2) (Fin 2) K) 0 0 = (z.val : Matrix (Fin 2) (Fin 2) K) 1 1 := by
       simpa [Matrix.mul_apply, Fin.sum_univ_two, single] using
         congr_fun (congr_fun (congrArg Subtype.val hz12) 0) 1
-    have h10 := (mem_upperTriangularTwoSubalgebra_iff).mp z.1.2
+    have h10 := (mem_upperTriangularTwoSubalgebra_iff).mp z.val.property
     apply Subtype.ext; apply Subtype.ext
-    change algebraMap K (Matrix (Fin 2) (Fin 2) K) ((z.1 : Matrix (Fin 2) (Fin 2) K) 0 0) = z.1.1
+    change algebraMap K (Matrix (Fin 2) (Fin 2) K) ((z.val : Matrix (Fin 2) (Fin 2) K) 0 0) =
+      z.val.val
     ext i j; fin_cases i <;> fin_cases j <;> simp [Algebra.algebraMap_eq_smul_one, h01, h10, hdiag]
   map_mul' := map_mul _
   map_add' := map_add _
-  commutes' _ := rfl
+  map_smul' r x := by
+    rw [smul_eq_mul, map_mul, Algebra.smul_def]
 
 @[simp, grind =]
 theorem upperTriangularTwoCenterAlgEquiv_apply (K : Type u) [CommRing K] (k : K) :
@@ -229,7 +237,7 @@ theorem upperTriangularTwoCenterAlgEquiv_apply (K : Type u) [CommRing K] (k : K)
 theorem upperTriangularTwoCenterAlgEquiv_symm_apply (K : Type u) [CommRing K]
     (z : Subring.center (UpperTriangularTwo K)) :
     (upperTriangularTwoCenterAlgEquiv K).symm z =
-      (z.1 : Matrix (Fin 2) (Fin 2) K) 0 0 := rfl
+      (z.val : Matrix (Fin 2) (Fin 2) K) 0 0 := rfl
 
 /-- Over an integral domain $K$, the center $Z(T_2(K)) \cong K$ is an integral domain. -/
 instance instIsDomainCenterUpperTriangularTwo (K : Type u) [CommRing K] [IsDomain K] :
@@ -247,12 +255,12 @@ theorem isIdempotentElem_center_upperTriangularTwo_iff {K : Type u} [CommRing K]
 /-- Whenever $A_1$ is nontrivial, $(1, 0) \in Z(A_1 \times A_2)$ is nonzero. -/
 theorem prodFstCenterElem_ne_zero (A₁ A₂ : Type u) [Ring A₁] [Ring A₂] [Nontrivial A₁] :
     prodFstCenterElem A₁ A₂ ≠ 0 := fun h ↦
-  one_ne_zero (congrArg (fun z : Subring.center (A₁ × A₂) ↦ z.1.1) h)
+  one_ne_zero (congrArg (fun z : Subring.center (A₁ × A₂) ↦ z.val.1) h)
 
 /-- Whenever $A_2$ is nontrivial, $(1, 0) \in Z(A_1 \times A_2)$ is distinct from $1$. -/
 theorem prodFstCenterElem_ne_one (A₁ A₂ : Type u) [Ring A₁] [Ring A₂] [Nontrivial A₂] :
     prodFstCenterElem A₁ A₂ ≠ 1 := fun h ↦
-  zero_ne_one (congrArg (fun z : Subring.center (A₁ × A₂) ↦ z.1.2) h)
+  zero_ne_one (congrArg (fun z : Subring.center (A₁ × A₂) ↦ z.val.2) h)
 
 end CenterAndIdempotents
 
@@ -282,13 +290,15 @@ theorem mem_rightIdemSubmodule_iff {A : Type u} [Ring A] {e x : A} :
     ⟨x * e₂, by change (x * e₂) * e₂ = _; rw [mul_assoc, he₂]⟩)
   map_add' x y := Prod.ext (Subtype.ext (add_mul x y _)) (Subtype.ext (add_mul x y _))
   map_smul' a x := Prod.ext (Subtype.ext (mul_assoc a x _)) (Subtype.ext (mul_assoc a x _))
-  invFun p := p.1.1 + p.2.1
+  invFun p := p.1.val + p.2.val
   left_inv x := by change x * e₁ + x * e₂ = x; rw [← mul_add, htot, mul_one]
   right_inv p := Prod.ext
-    (Subtype.ext (by change (p.1.1 + p.2.1) * e₁ = p.1.1; rw [add_mul, p.1.2, ← p.2.2, mul_assoc,
-      h21, mul_zero, add_zero]))
-    (Subtype.ext (by change (p.1.1 + p.2.1) * e₂ = p.2.1; rw [add_mul, p.2.2, ← p.1.2, mul_assoc,
-      h12, mul_zero, zero_add]))
+    (Subtype.ext (by
+      change (p.1.val + p.2.val) * e₁ = p.1.val
+      rw [add_mul, p.1.property, ← p.2.property, mul_assoc, h21, mul_zero, add_zero]))
+    (Subtype.ext (by
+      change (p.1.val + p.2.val) * e₂ = p.2.val
+      rw [add_mul, p.2.property, ← p.1.property, mul_assoc, h12, mul_zero, zero_add]))
 
 /-- Whenever $e_1 + e_2 = 1$ are orthogonal idempotents in $A$, `rightIdemSubmodule e₁` is finitely
 generated and projective over $A$. -/
@@ -298,9 +308,9 @@ theorem finiteProjective_rightIdemSubmodule {A : Type u} [Ring A] {e₁ e₂ : A
     finiteProjectiveModules A (ModuleCat.of A ↥(rightIdemSubmodule e₁)) := by
   let proj := (LinearMap.fst _ _ _).comp (rightIdemPairDecomp he₁ he₂ h12 h21 htot).toLinearMap
   exact finiteProjectiveModules_iff.mpr
-    ⟨Module.Finite.of_surjective proj fun x ↦ ⟨x.1, Subtype.ext x.2⟩,
+    ⟨Module.Finite.of_surjective proj fun x ↦ ⟨x.val, Subtype.ext x.property⟩,
       Module.Projective.of_split (rightIdemSubmodule e₁).subtype proj
-        (LinearMap.ext fun x ↦ Subtype.ext x.2)⟩
+        (LinearMap.ext fun x ↦ Subtype.ext x.property)⟩
 
 /-- Direct-sum decomposition of `TauCeti.finiteProjectiveRegularObj A` induced by a complete pair of
 orthogonal idempotents $e_1 + e_2 = 1$. -/
@@ -335,13 +345,13 @@ theorem rightIdem_hom_eq_zero {A : Type u} [Ring A] {e₁ e₂ : A} (he₁ : e�
       ⟨ModuleCat.of A ↥(rightIdemSubmodule e₂), hP₂⟩) : f = 0 := by
   let φ : ↥(rightIdemSubmodule e₁) →ₗ[A] ↥(rightIdemSubmodule e₂) := ModuleCat.Hom.hom f.hom
   let g1 : ↥(rightIdemSubmodule e₁) := ⟨e₁, he₁⟩
-  have hact : e₁ * (φ g1).1 = (φ g1).1 :=
+  have hact : e₁ * (φ g1).val = (φ g1).val :=
     congrArg Subtype.val (show e₁ • φ g1 = φ g1 by
       rw [← φ.map_smul, show e₁ • g1 = g1 from Subtype.ext he₁])
-  have hg0 : φ g1 = 0 := Subtype.ext (by rw [← (φ g1).2, ← hact, hvan]; rfl)
+  have hg0 : φ g1 = 0 := Subtype.ext (by rw [← (φ g1).property, ← hact, hvan]; rfl)
   apply ObjectProperty.hom_ext; apply ModuleCat.hom_ext
   refine LinearMap.ext fun (x : ↥(rightIdemSubmodule e₁)) ↦ ?_
-  have hx : x = x.1 • g1 := Subtype.ext x.2.symm
+  have hx : x = x.val • g1 := Subtype.ext x.property.symm
   change φ x = 0; rw [hx, φ.map_smul, hg0, smul_zero]
 
 /-- Canonical $K$-algebra isomorphism $\mathrm{End}_A(A e) \xrightarrow{\sim} K$ for an idempotent
@@ -353,24 +363,24 @@ def rightIdemEndAlgEquiv (K : Type u) [Field K] {A : Type u} [Ring A] [Algebra K
     (hP : finiteProjectiveModules A (ModuleCat.of A ↥(rightIdemSubmodule e))) :
     End (⟨ModuleCat.of A ↥(rightIdemSubmodule e), hP⟩ :
       (finiteProjectiveModules A).FullSubcategory) ≃ₐ[K] K where
-  toFun f := eval ((ModuleCat.Hom.hom f.asHom.hom) (⟨e, he⟩ : ↥(rightIdemSubmodule e))).1
+  toFun f := eval ((ModuleCat.Hom.hom f.asHom.hom) (⟨e, he⟩ : ↥(rightIdemSubmodule e))).val
   invFun k := algebraMap K _ k
   left_inv f := by
     let P : (finiteProjectiveModules A).FullSubcategory :=
       ⟨ModuleCat.of A ↥(rightIdemSubmodule e), hP⟩
     let φ : ↥(rightIdemSubmodule e) →ₗ[A] ↥(rightIdemSubmodule e) := ModuleCat.Hom.hom f.asHom.hom
     let g : ↥(rightIdemSubmodule e) := ⟨e, he⟩
-    have hg : e * (φ g).1 * e = (φ g).1 := by
-      have h1 : e * (φ g).1 = (φ g).1 :=
+    have hg : e * (φ g).val * e = (φ g).val := by
+      have h1 : e * (φ g).val = (φ g).val :=
         congrArg Subtype.val (show e • φ g = φ g by
           rw [← φ.map_smul, show e • g = g from Subtype.ext he])
-      rw [h1, (φ g).2]
-    let c := eval (φ g).1
+      rw [h1, (φ g).property]
+    let c := eval (φ g).val
     have hφg : φ g = algebraMap K A c • g := by
       apply Subtype.ext
-      change (φ g).1 = algebraMap K A c • e
+      change (φ g).val = algebraMap K A c • e
       rw [algebraMap_smul, ← hg]
-      simpa [c, hg] using hcorner (φ g).1
+      simpa [c, hg] using hcorner (φ g).val
     apply End.ext; apply ObjectProperty.hom_ext; apply ModuleCat.hom_ext
     refine LinearMap.ext fun (x : ↥(rightIdemSubmodule e)) ↦ ?_
     have halg : (algebraMap K (End P) c).asHom = c • 𝟙 P := by
@@ -378,10 +388,10 @@ def rightIdemEndAlgEquiv (K : Type u) [Field K] {A : Type u} [Ring A] [Algebra K
     change (ModuleCat.Hom.hom ((algebraMap K (End P) c).asHom).hom) x = φ x
     rw [halg, ObjectProperty.smul_hom, InducedCategory.id_hom]
     change algebraMap K A c • x = φ x
-    have hx : x = x.1 • g := Subtype.ext x.2.symm
+    have hx : x = x.val • g := Subtype.ext x.property.symm
     conv_rhs => rw [hx]
     rw [φ.map_smul, hφg, ← smul_assoc]
-    have hcomm : (x.1 • algebraMap K A c : A) = algebraMap K A c * x.1 := by
+    have hcomm : (x.val • algebraMap K A c : A) = algebraMap K A c * x.val := by
       rw [smul_eq_mul, ← Algebra.commutes]
     rw [hcomm, ← smul_eq_mul, smul_assoc, ← hx]
   right_inv k := by
@@ -390,7 +400,7 @@ def rightIdemEndAlgEquiv (K : Type u) [Field K] {A : Type u} [Ring A] [Algebra K
     have halg : (algebraMap K (End P) k).asHom = k • 𝟙 P := by
       rw [Algebra.algebraMap_eq_smul_one, End.smul_asHom, End.one_asHom]
     change eval ((ModuleCat.Hom.hom ((algebraMap K (End P) k).asHom).hom)
-      (⟨e, he⟩ : ↥(rightIdemSubmodule e))).1 = k
+      (⟨e, he⟩ : ↥(rightIdemSubmodule e))).val = k
     rw [halg, ObjectProperty.smul_hom, InducedCategory.id_hom]
     change eval (algebraMap K A k • e) = k
     rw [algebraMap_smul, eval.map_smul, heval, smul_eq_mul, mul_one]
@@ -398,31 +408,26 @@ def rightIdemEndAlgEquiv (K : Type u) [Field K] {A : Type u} [Ring A] [Algebra K
     let φ₁ : ↥(rightIdemSubmodule e) →ₗ[A] ↥(rightIdemSubmodule e) := ModuleCat.Hom.hom f₁.asHom.hom
     let φ₂ : ↥(rightIdemSubmodule e) →ₗ[A] ↥(rightIdemSubmodule e) := ModuleCat.Hom.hom f₂.asHom.hom
     let g : ↥(rightIdemSubmodule e) := ⟨e, he⟩
-    have hg₂ : e * (φ₂ g).1 * e = (φ₂ g).1 := by
-      have h1 : e * (φ₂ g).1 = (φ₂ g).1 :=
+    have hg₂ : e * (φ₂ g).val * e = (φ₂ g).val := by
+      have h1 : e * (φ₂ g).val = (φ₂ g).val :=
         congrArg Subtype.val (show e • φ₂ g = φ₂ g by
           rw [← φ₂.map_smul, show e • g = g from Subtype.ext he])
-      rw [h1, (φ₂ g).2]
-    have hφ₂ : φ₂ g = algebraMap K A (eval (φ₂ g).1) • g := by
+      rw [h1, (φ₂ g).property]
+    have hφ₂ : φ₂ g = algebraMap K A (eval (φ₂ g).val) • g := by
       apply Subtype.ext
-      change (φ₂ g).1 = algebraMap K A (eval (φ₂ g).1) • e
+      change (φ₂ g).val = algebraMap K A (eval (φ₂ g).val) • e
       rw [algebraMap_smul, ← hg₂]
-      simpa [hg₂] using hcorner (φ₂ g).1
-    change eval (φ₁ (φ₂ g)).1 = eval (φ₁ g).1 * eval (φ₂ g).1
+      simpa [hg₂] using hcorner (φ₂ g).val
+    change eval (φ₁ (φ₂ g)).val = eval (φ₁ g).val * eval (φ₂ g).val
     conv_lhs => rw [hφ₂, φ₁.map_smul]
-    change eval (algebraMap K A (eval (φ₂ g).1) • (φ₁ g).1) = _
+    change eval (algebraMap K A (eval (φ₂ g).val) • (φ₁ g).val) = _
     rw [algebraMap_smul, eval.map_smul, smul_eq_mul, mul_comm]
   map_add' _ _ := eval.map_add _ _
-  commutes' k := by
-    let P : (finiteProjectiveModules A).FullSubcategory :=
-      ⟨ModuleCat.of A ↥(rightIdemSubmodule e), hP⟩
-    have halg : (algebraMap K (End P) k).asHom = k • 𝟙 P := by
-      rw [Algebra.algebraMap_eq_smul_one, End.smul_asHom, End.one_asHom]
-    change eval ((ModuleCat.Hom.hom ((algebraMap K (End P) k).asHom).hom)
-      (⟨e, he⟩ : ↥(rightIdemSubmodule e))).1 = k
-    rw [halg, ObjectProperty.smul_hom, InducedCategory.id_hom]
-    change eval (algebraMap K A k • e) = k
-    rw [algebraMap_smul, eval.map_smul, heval, smul_eq_mul, mul_one]
+  map_smul' k f := by
+    rw [End.smul_asHom, ObjectProperty.smul_hom]
+    change eval (algebraMap K A k •
+      ((ModuleCat.Hom.hom f.asHom.hom) (⟨e, he⟩ : ↥(rightIdemSubmodule e))).val) = _
+    rw [algebraMap_smul, eval.map_smul]
 
 @[simp, grind =]
 theorem rightIdemEndAlgEquiv_apply (K : Type u) [Field K] {A : Type u} [Ring A] [Algebra K A]
@@ -432,7 +437,7 @@ theorem rightIdemEndAlgEquiv_apply (K : Type u) [Field K] {A : Type u} [Ring A] 
     (f : End (⟨ModuleCat.of A ↥(rightIdemSubmodule e), hP⟩ :
       (finiteProjectiveModules A).FullSubcategory)) :
     rightIdemEndAlgEquiv K he eval heval hcorner hP f =
-      eval ((ModuleCat.Hom.hom f.asHom.hom) (⟨e, he⟩ : ↥(rightIdemSubmodule e))).1 := by rfl
+      eval ((ModuleCat.Hom.hom f.asHom.hom) (⟨e, he⟩ : ↥(rightIdemSubmodule e))).val := by rfl
 
 @[simp, grind =]
 theorem rightIdemEndAlgEquiv_symm_apply (K : Type u) [Field K] {A : Type u} [Ring A] [Algebra K A]

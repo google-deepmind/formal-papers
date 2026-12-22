@@ -617,7 +617,7 @@ theorem exists_rational_tiling_of_tiling {n : ℕ} {L : AddSubgroup (Fin n → �
     rw [← SetLike.mem_coe, hLA]
     exact ⟨z, hz⟩
   have hstep : ∀ m ≤ n, ∃ B : Matrix (Fin n) (Fin n) ℝ,
-      (∀ i : Fin n, i.1 < m → ∀ j, ∃ q : ℚ, (q : ℝ) = B i j) ∧
+      (∀ i : Fin n, i.val < m → ∀ j, ∃ q : ℚ, (q : ℝ) = B i j) ∧
       |B.det| = 1 ∧
       (∀ z : Fin n → ℤ, z ≠ 0 → ∃ i : Fin n, 1 ≤ |matrixIntHom B z i|) ∧
       (∀ (j : Fin n) (z : Fin n → ℤ), matrixIntHom B z ≠ Pi.single j (1 : ℝ)) := by
@@ -637,8 +637,8 @@ theorem exists_rational_tiling_of_tiling {n : ℕ} {L : AddSubgroup (Fin n → �
       · subst him
         exact hrat_m j
       · rw [heq i him j]
-        have hilt : i.1 < m := by
-          have hne : i.1 ≠ m := fun h => him (Fin.ext h)
+        have hilt : i.val < m := by
+          have hne : i.val ≠ m := fun h => him (Fin.ext h)
           omega
         exact hratB i hilt j
   obtain ⟨B, hratB, hdetB, hpackB, htwinB⟩ := hstep n le_rfl
@@ -646,7 +646,7 @@ theorem exists_rational_tiling_of_tiling {n : ℕ} {L : AddSubgroup (Fin n → �
   · intro j ⟨z, hz⟩
     exact htwinB j z hz
   · intro v ⟨z, hz⟩ i
-    choose q hq using fun j => hratB i i.2 j
+    choose q hq using fun j => hratB i i.isLt j
     refine ⟨∑ j : Fin n, q j * (z j : ℚ), ?_⟩
     rw [← hz]
     simp [matrixIntHom, Matrix.mulVec, dotProduct, hq]

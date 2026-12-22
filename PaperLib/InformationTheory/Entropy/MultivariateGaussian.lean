@@ -59,6 +59,11 @@ Gaussian conditional mutual information (causation entropy) for jointly Gaussian
   `InformationTheory.gaussianCondMutualInfo_eq_schur`,
   `InformationTheory.gaussianCondMutualInfo_eq_zero_iff_schur_offdiag_zero`,
   `InformationTheory.confoundedCovMatrix`, `InformationTheory.directCausationCovMatrix`.
+
+## References
+
+* Nan Chen, Honghu Liu, *Minimum Reduced-Order Models via Causal Inference*, arXiv:2407.00271
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

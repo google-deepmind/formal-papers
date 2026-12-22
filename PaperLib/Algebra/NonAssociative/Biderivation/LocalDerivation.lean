@@ -28,8 +28,6 @@ $\mathrm{TrivSqZeroExt}\,\mathbb{Q}\,(\mathrm{Fin}\,2 \to \mathbb{Q})$.
   $\Gamma_R(A) \simeq_R Z(A)$ for a unital associative $R$-algebra.
 - `PaperLib.NonAssocRing.trivSqZeroExtDerivationOfLinear`: derivation of `TrivSqZeroExt R M`
   induced by an $R$-linear endomorphism of $M$.
-- `PaperLib.NonAssocRing.ratSqZeroTwoLocalWitness`: explicit nonlinear $2$-local derivation on
-  `TrivSqZeroExt ℚ (Fin 2 → ℚ)`.
 
 ## Main results
 
@@ -75,6 +73,8 @@ $\mathrm{TrivSqZeroExt}\,\mathbb{Q}\,(\mathrm{Fin}\,2 \to \mathbb{Q})$.
   2007, DOI: 10.1007/978-3-7643-7796-0.
 - M. Brešar, *Introduction to Noncommutative Algebra*, Springer, Cham, 2014,
   DOI: 10.1007/978-3-319-08693-4.
+* Hassan Oubba, *Local, 2-local derivations and biderivations on 3-parameter generalized
+  quaternion*, arXiv:2511.18026 (2025) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -505,21 +505,18 @@ section CentroidAlgEquivCenter
 def centroidAlgEquivCenter (R A : Type*) [CommRing R] [Ring A] [Algebra R A] :
     centroidSubalgebra R A ≃ₐ[R] Subalgebra.center R A where
   toFun φ := ⟨(φ : Module.End R A) 1, Subalgebra.mem_center_iff.mpr fun x ↦ by
-    rw [← φ.2.apply_eq_mul_map_one x, φ.2.apply_eq_map_one_mul x]⟩
+    rw [← φ.property.apply_eq_mul_map_one x, φ.property.apply_eq_map_one_mul x]⟩
   invFun z := ⟨LinearMap.mulLeft R (z : A),
     mem_centroidSubalgebra_iff.mpr <| isCentroidMap_iff.mpr fun x y ↦ by
-      have hz : ∀ u : A, u * (z : A) = (z : A) * u := Subalgebra.mem_center_iff.mp z.2
+      have hz : ∀ u : A, u * (z : A) = (z : A) * u := Subalgebra.mem_center_iff.mp z.property
       simp only [LinearMap.mulLeft_apply]
       exact ⟨(mul_assoc (z : A) x y).symm,
         by rw [← mul_assoc (z : A) x y, ← hz x, mul_assoc x (z : A) y]⟩⟩
-  left_inv φ := Subtype.ext φ.2.eq_mulLeft_map_one.symm
+  left_inv φ := Subtype.ext φ.property.eq_mulLeft_map_one.symm
   right_inv z := Subtype.ext (mul_one (z : A))
-  map_mul' φ ψ := Subtype.ext (φ.2.apply_eq_map_one_mul ((ψ : Module.End R A) 1))
+  map_mul' φ ψ := Subtype.ext (φ.property.apply_eq_map_one_mul ((ψ : Module.End R A) 1))
   map_add' _ _ := Subtype.ext rfl
-  commutes' r := Subtype.ext <| by
-    change (algebraMap R (Module.End R A) r) 1 = algebraMap R A r
-    rw [Algebra.algebraMap_eq_smul_one, LinearMap.smul_apply, one_apply_eq_self,
-      Algebra.algebraMap_eq_smul_one]
+  map_smul' _ _ := Subtype.ext rfl
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
 
@@ -527,7 +524,7 @@ variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
 theorem centroidAlgEquivCenter_def (φ : centroidSubalgebra R A) :
     centroidAlgEquivCenter R A φ =
       ⟨(φ : Module.End R A) 1, Subalgebra.mem_center_iff.mpr fun x ↦ by
-        rw [← φ.2.apply_eq_mul_map_one x, φ.2.apply_eq_map_one_mul x]⟩ :=
+        rw [← φ.property.apply_eq_mul_map_one x, φ.property.apply_eq_map_one_mul x]⟩ :=
   (rfl)
 
 /-- Forward evaluation of `PaperLib.NonAssocRing.centroidAlgEquivCenter R A` in `A`. -/
@@ -712,31 +709,26 @@ theorem isTwoLocalDerivation_trivSqZeroExt_of_homogeneousMap {F M : Type*} [Fiel
     trivSqZeroExtDerivationOfLinear_mem_derivationLieAlgebra L,
     by simp [hLx], by simp [hLy]⟩
 
-/-- Concrete rational map on `TrivSqZeroExt ℚ (Fin 2 → ℚ)` sending `(r, (x₁, x₂))` to
-`TrivSqZeroExt.inr ![x₁ ^ 2 / x₂, 0]` when `x₂ ≠ 0` and `0` when `x₂ = 0`. -/
-def ratSqZeroTwoLocalWitness (z : TrivSqZeroExt ℚ (Fin 2 → ℚ)) :
+-- Concrete rational map on `TrivSqZeroExt ℚ (Fin 2 → ℚ)` sending `(r, (x₁, x₂))` to
+-- `TrivSqZeroExt.inr ![x₁ ^ 2 / x₂, 0]` when `x₂ ≠ 0` and `0` when `x₂ = 0`.
+private def ratSqZeroTwoLocalWitness (z : TrivSqZeroExt ℚ (Fin 2 → ℚ)) :
     TrivSqZeroExt ℚ (Fin 2 → ℚ) :=
   if z.snd 1 ≠ 0 then
     TrivSqZeroExt.inr ![z.snd 0 ^ 2 / z.snd 1, 0]
   else
     0
 
-/-- Definitional unfolding of `PaperLib.NonAssocRing.ratSqZeroTwoLocalWitness`. -/
-theorem ratSqZeroTwoLocalWitness_def (z : TrivSqZeroExt ℚ (Fin 2 → ℚ)) :
+private lemma ratSqZeroTwoLocalWitness_def (z : TrivSqZeroExt ℚ (Fin 2 → ℚ)) :
     ratSqZeroTwoLocalWitness z =
       if z.snd 1 ≠ 0 then TrivSqZeroExt.inr ![z.snd 0 ^ 2 / z.snd 1, 0] else 0 :=
   (rfl)
 
-/-- Evaluation of `PaperLib.NonAssocRing.ratSqZeroTwoLocalWitness` when `z.snd 1 ≠ 0`. -/
-@[simp, grind =]
-theorem ratSqZeroTwoLocalWitness_apply_of_ne_zero {z : TrivSqZeroExt ℚ (Fin 2 → ℚ)}
+private lemma ratSqZeroTwoLocalWitness_apply_of_ne_zero {z : TrivSqZeroExt ℚ (Fin 2 → ℚ)}
     (hz : z.snd 1 ≠ 0) :
     ratSqZeroTwoLocalWitness z = TrivSqZeroExt.inr ![z.snd 0 ^ 2 / z.snd 1, 0] := by
   simp [ratSqZeroTwoLocalWitness_def, hz]
 
-/-- Evaluation of `PaperLib.NonAssocRing.ratSqZeroTwoLocalWitness` when `z.snd 1 = 0`. -/
-@[simp, grind =]
-theorem ratSqZeroTwoLocalWitness_apply_of_eq_zero {z : TrivSqZeroExt ℚ (Fin 2 → ℚ)}
+private lemma ratSqZeroTwoLocalWitness_apply_of_eq_zero {z : TrivSqZeroExt ℚ (Fin 2 → ℚ)}
     (hz : z.snd 1 = 0) :
     ratSqZeroTwoLocalWitness z = 0 := by
   simp [ratSqZeroTwoLocalWitness_def, hz]
@@ -762,16 +754,12 @@ private lemma ratSqZeroTwoLocalWitness_eq_inr_rational :
     · simp [div_eq_mul_inv]
     · simp
 
-/-- `PaperLib.NonAssocRing.ratSqZeroTwoLocalWitness` is a 2-local derivation of
-`TrivSqZeroExt ℚ (Fin 2 → ℚ)` over `ℚ`. -/
-theorem isTwoLocalDerivation_ratSqZeroTwoLocalWitness :
+private lemma isTwoLocalDerivation_ratSqZeroTwoLocalWitness :
     IsTwoLocalDerivation ℚ ratSqZeroTwoLocalWitness := by
   rw [ratSqZeroTwoLocalWitness_eq_inr_rational]
   exact isTwoLocalDerivation_trivSqZeroExt_of_homogeneousMap _
 
-/-- `PaperLib.NonAssocRing.ratSqZeroTwoLocalWitness` is not additive on
-`TrivSqZeroExt ℚ (Fin 2 → ℚ)`. -/
-theorem not_map_add_ratSqZeroTwoLocalWitness :
+private lemma not_map_add_ratSqZeroTwoLocalWitness :
     ∃ x y : TrivSqZeroExt ℚ (Fin 2 → ℚ),
       ratSqZeroTwoLocalWitness (x + y) ≠
         ratSqZeroTwoLocalWitness x + ratSqZeroTwoLocalWitness y := by
@@ -796,9 +784,7 @@ theorem not_map_add_ratSqZeroTwoLocalWitness :
   have h0 := congrFun (congrArg TrivSqZeroExt.snd h) 0
   exact one_ne_zero h0
 
-/-- `PaperLib.NonAssocRing.ratSqZeroTwoLocalWitness` does not coincide with any global derivation of
-`TrivSqZeroExt ℚ (Fin 2 → ℚ)`. -/
-theorem forall_derivation_ne_ratSqZeroTwoLocalWitness :
+private lemma forall_derivation_ne_ratSqZeroTwoLocalWitness :
     ∀ D ∈ TauCeti.derivationLieAlgebra ℚ (TrivSqZeroExt ℚ (Fin 2 → ℚ)),
       (D : TrivSqZeroExt ℚ (Fin 2 → ℚ) → TrivSqZeroExt ℚ (Fin 2 → ℚ)) ≠
         ratSqZeroTwoLocalWitness := by

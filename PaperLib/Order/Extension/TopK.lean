@@ -48,6 +48,12 @@ for `k : ℕ`:
   `Order.setOf_strict_topK_subset_setOf_topKFinset_eq`
 - `Order.topKFinset_eq_of_abs_sub_lt`, `Order.topKFinset_eq_of_margin_of_abs_sub_lt`,
   `Order.topKFinset_perm`, `Order.topKIndicator_perm`
+
+## References
+
+* Sugandha Sharma, Sarthak Chandra, Ila R. Fiete, *Content Addressable Memory Without
+  Catastrophic Forgetting by Heteroassociation with a Fixed Scaffold*, arXiv:2202.00159 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 namespace Order

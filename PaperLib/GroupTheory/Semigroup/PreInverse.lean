@@ -37,6 +37,11 @@ This module extends `PaperLib.GroupTheory.Semigroup.UnitRegular` and
 - `Setoid.IsTransversal.bijOn_range`, `Setoid.IsTransversal.cardinal_eq_range`,
   `Semigroup.natSucc_mem_regularSet_and_not_mem_unitRegularSet`: kernel-transversal range
   bijections and concrete separation on `ℕ`.
+
+## References
+
+* Mosarof Sarkar, Shubh N. Singh, *On certain semigroups of transformations with an invariant
+  set*, arXiv:2107.00726 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -56,6 +56,11 @@ Layer 3 infrastructure extending `PaperLib.Analysis.Spectral.NeumannSpectrum`:
   `TauCeti.PDE.one_le_neumannCountingLe_unitBall_zero`,
   `TauCeti.PDE.neumannCounting_unitBall_zero`,
   `TauCeti.PDE.satisfiesPolyaNeumann_bot`.
+
+## References
+
+* N. Filonov, *On the P\'olya conjecture for the Neumann problem in planar convex domains*,
+  arXiv:2309.01432 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,7 +92,7 @@ theorem neumannCountingLe_def (Ω : Opens (EuclideanSpace ℝ (Fin n))) (lam : �
 theorem finite_setOf_neumannEigenvalue_le (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))) (lam : ℝ) :
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2))) (lam : ℝ) :
     {k : ℕ | neumannEigenvalue Ω k ≤ lam}.Finite :=
   (finite_setOf_neumannEigenvalue_lt hn hne hK (lam + 1)).subset fun _ hk ↦
     lt_of_le_of_lt hk (lt_add_one lam)
@@ -125,7 +130,7 @@ private theorem setOf_le_eq_Iio_ncard {μ : ℕ → ℝ} {lam : ℝ} (hmono : Mo
 theorem neumannCounting_le_neumannCountingLe (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))) (lam : ℝ) :
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2))) (lam : ℝ) :
     neumannCounting Ω lam ≤ neumannCountingLe Ω lam := by
   rw [neumannCounting_eq_ncard hn hne hK lam, neumannCountingLe_def]
   exact Set.ncard_le_ncard (fun _ (hk : neumannEigenvalue Ω _ < lam) ↦ hk.le)
@@ -135,7 +140,7 @@ theorem neumannCounting_le_neumannCountingLe (hn : 1 ≤ n)
 theorem neumannCountingLe_mono (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
     {lam₁ lam₂ : ℝ} (h : lam₁ ≤ lam₂) :
     neumannCountingLe Ω lam₁ ≤ neumannCountingLe Ω lam₂ := by
   rw [neumannCountingLe_def, neumannCountingLe_def]
@@ -146,7 +151,7 @@ theorem neumannCountingLe_mono (hn : 1 ≤ n)
 theorem neumannEigenvalue_le_iff (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
     (k : ℕ) (lam : ℝ) :
     neumannEigenvalue Ω k ≤ lam ↔ k + 1 ≤ neumannCountingLe Ω lam := by
   rw [neumannCountingLe_def]
@@ -164,7 +169,7 @@ theorem one_le_neumannCountingLe_of_nonneg (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
     (hfin : volume (Ω : Set (EuclideanSpace ℝ (Fin n))) < ⊤)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
     {lam : ℝ} (hlam : 0 ≤ lam) :
     1 ≤ neumannCountingLe Ω lam := by
   rw [← neumannEigenvalue_le_iff hn hne hK 0 lam, neumannEigenvalue_zero_eq_zero hne hfin]
@@ -175,7 +180,7 @@ which `‖∇u‖² ≤ λ ‖u‖²`. -/
 theorem neumannCountingLe_ge_of_finrank (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
     {lam : ℝ} {W : Submodule ℝ (W1p volume Ω 2)} [Module.Finite ℝ W]
     (hW : ∀ u ∈ W, u ≠ 0 → ‖W1p.gradient u‖ ^ 2 ≤ lam * ‖W1p.value u‖ ^ 2) :
     Module.finrank ℝ W ≤ neumannCountingLe Ω lam := by
@@ -191,7 +196,7 @@ theorem neumannCountingLe_ge_of_finrank (hn : 1 ≤ n)
 theorem neumannEigenvalue_le_of_countingLe_lower_bound (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
     {c α : ℝ} (hc : 0 < c) (hα : 0 < α)
     (hbd : ∀ lam : ℝ, 0 ≤ lam → c * lam ^ α ≤ (neumannCountingLe Ω lam : ℝ)) :
     ∀ l : ℕ, neumannEigenvalue Ω l ≤ ((l : ℝ) / c) ^ (1 / α) := by
@@ -220,7 +225,7 @@ theorem neumannEigenvalue_le_of_countingLe_lower_bound (hn : 1 ≤ n)
 theorem neumannCountingLe_linear_lower_bound_iff (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin n))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
     {c : ℝ} (hc : 0 < c) :
     (∀ lam : ℝ, 0 ≤ lam → c * lam ≤ (neumannCountingLe Ω lam : ℝ)) ↔
       (∀ l : ℕ, neumannEigenvalue Ω l ≤ (l : ℝ) / c) := by
@@ -253,7 +258,7 @@ theorem isCompactOperator_valueL_of_convex {n : ℕ} (hn : 1 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hconv : Convex ℝ (Ω : Set (EuclideanSpace ℝ (Fin n))))
     (hb : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin n)))) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) := by
+    IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)) := by
   let ν : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single ⟨0, hn⟩ 1
   have hν : ‖ν‖ = 1 := by simp [ν]
   let E := (ℝ ∙ ν)ᗮ
@@ -266,8 +271,8 @@ theorem isCompactOperator_valueL_of_convex {n : ℕ} (hn : 1 ≤ n)
   let Ω' : Opens (WithLp 2 (ℝ × E)) :=
     ⟨g '' (Ω : Set (EuclideanSpace ℝ (Fin n))), g.toHomeomorph.isOpenMap _ Ω.isOpen⟩
   obtain ⟨L, hLD⟩ := Convex.exists_isLipschitzDomainWith_image_of_isBounded hconv Ω.isOpen hb g
-  have hK' : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω') (p := 2)) :=
-    W1p.isCompactOperator_valueL_of_isLipschitzDomainWith hLD (g.lipschitzWith.isBounded_image hb)
+  have hK' : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω') (p := 2)) :=
+    W1p.isCompactOperator_value_of_isLipschitzDomainWith hLD (g.lipschitzWith.isBounded_image hb)
   have hΩ'Ω : (Ω' : Set (WithLp 2 (ℝ × E))) = g.symm ⁻¹' (Ω : Set (EuclideanSpace ℝ (Fin n))) :=
     g.toEquiv.image_eq_preimage_symm _
   have hΩΩ' : (Ω : Set (EuclideanSpace ℝ (Fin n))) = e ⁻¹' (Ω' : Set (WithLp 2 (ℝ × E))) :=
@@ -281,11 +286,11 @@ theorem isCompactOperator_valueL_of_convex {n : ℕ} (hn : 1 ≤ n)
   let pushLpL : Lp ℝ 2 (volume.restrict (Ω' : Set (WithLp 2 (ℝ × E)))) →L[ℝ]
       Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))) :=
     (Lp.compMeasurePreservingₗᵢ (E := ℝ) (p := 2) ℝ e hmp).toContinuousLinearMap
-  have hfac : W1p.valueL (mu := volume) (Omega := Ω) (p := 2) =
-      pushLpL.comp ((W1p.valueL (mu := volume) (Omega := Ω') (p := 2)).comp pullL) := by
+  have hfac : W1p.value (mu := volume) (Omega := Ω) (p := 2) =
+      pushLpL.comp ((W1p.value (mu := volume) (Omega := Ω') (p := 2)).comp pullL) := by
     ext1 u
     refine Lp.ext ?_
-    simp only [ContinuousLinearMap.comp_apply, W1p.valueL_apply]
+    simp only [ContinuousLinearMap.comp_apply]
     filter_upwards [Lp.coeFn_compMeasurePreserving (W1p.value (pullL u)) hmp,
       hmp.quasiMeasurePreserving.ae (W1p.value_compAffineIsometryEquivL_ae g.symm hΩ'Ω u)]
       with x h1 h2
@@ -331,7 +336,7 @@ def PolyaNeumannConjecture (d : ℕ) : Prop :=
   ∀ (Ω : Opens (EuclideanSpace ℝ (Fin d))),
     (Ω : Set (EuclideanSpace ℝ (Fin d))).Nonempty →
     IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d))) →
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) →
+    IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)) →
     SatisfiesPolyaNeumann Ω
 
 /-- Definitional unfolding of `PolyaNeumannConjecture`. -/
@@ -340,7 +345,7 @@ theorem polyaNeumannConjecture_def (d : ℕ) :
       (∀ (Ω : Opens (EuclideanSpace ℝ (Fin d))),
         (Ω : Set (EuclideanSpace ℝ (Fin d))).Nonempty →
         IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d))) →
-        IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) →
+        IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)) →
         SatisfiesPolyaNeumann Ω) :=
   rfl
 
@@ -350,7 +355,7 @@ theorem polyaNeumannConjecture_iff (d : ℕ) :
       ∀ (Ω : Opens (EuclideanSpace ℝ (Fin d))),
         (Ω : Set (EuclideanSpace ℝ (Fin d))).Nonempty →
         IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d))) →
-        IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) →
+        IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)) →
         SatisfiesPolyaNeumann Ω :=
   Iff.rfl
 
@@ -372,7 +377,7 @@ with compact embedding `W^{1,2}(Ω) ↪ L²(Ω)`, `SatisfiesPolyaNeumann Ω` hol
 theorem satisfiesPolyaNeumann_two_iff_eigenvalue {Ω : Opens (EuclideanSpace ℝ (Fin 2))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin 2))).Nonempty)
     (hb : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin 2))))
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))) :
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2))) :
     SatisfiesPolyaNeumann Ω ↔
       ∀ l : ℕ, neumannEigenvalue Ω l ≤
         4 * Real.pi * (l : ℝ) / volume.real (Ω : Set (EuclideanSpace ℝ (Fin 2))) := by
@@ -399,7 +404,7 @@ theorem neumannEigenvalue_le_of_polyaNeumannConjecture (hP : PolyaNeumannConject
     {Ω : Opens (EuclideanSpace ℝ (Fin 2))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin 2))).Nonempty)
     (hb : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin 2))))
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))) (l : ℕ) :
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2))) (l : ℕ) :
     neumannEigenvalue Ω l ≤
       4 * Real.pi * (l : ℝ) / volume.real (Ω : Set (EuclideanSpace ℝ (Fin 2))) :=
   (satisfiesPolyaNeumann_two_iff_eigenvalue hne hb hK).mp (hP Ω hne hb hK) l
@@ -414,7 +419,7 @@ section Witnesses
 `W^{1,2}(B(x₀, R)) ↪ L²(B(x₀, R))`. -/
 theorem isCompactOperator_valueL_ball {n : ℕ} (hn : 1 ≤ n)
     (x₀ : EuclideanSpace ℝ (Fin n)) (R : ℝ) :
-    IsCompactOperator (W1p.valueL (mu := volume)
+    IsCompactOperator (W1p.value (mu := volume)
       (Omega := ⟨ball x₀ R, isOpen_ball⟩) (p := 2)) :=
   isCompactOperator_valueL_of_convex hn (convex_ball x₀ R) isBounded_ball
 

@@ -54,6 +54,11 @@ topology over `Mathlib`, `TauCeti`, and `PaperLib`:
   `Descriptive.exists_closed_continuous_surjective_subspace_baireSpace`: continuous closed
   surjection from Cantor space onto the Hilbert cube and Engelking's closed continuous surjection
   theorem for separable metrizable spaces.
+
+## References
+
+* Olga Frolkina, *Most Cantor sets in $\mathbb R^N$ are in general position with respect to all
+  projections*, arXiv:2104.10495 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -106,8 +111,8 @@ theorem card_isBoldfaceSigma0_two_le_continuum (X : Type u) [TopologicalSpace X]
     [SecondCountableTopology X] :
     #{A : Set X | IsBoldfaceSigma0 2 A} ≤ 𝔠 := by
   let φ : (ℕ → {F : Set X | IsClosed F}) → {A : Set X | IsBoldfaceSigma0 2 A} :=
-    fun F ↦ ⟨⋃ n : ℕ, (F n).1,
-      isBoldfaceSigma0_two_iff_exists_isClosed.mpr ⟨fun n ↦ (F n).1, fun n ↦ (F n).2, rfl⟩⟩
+    fun F ↦ ⟨⋃ n : ℕ, (F n).val,
+      isBoldfaceSigma0_two_iff_exists_isClosed.mpr ⟨fun n ↦ (F n).val, fun n ↦ (F n).property, rfl⟩⟩
   have hφ : Surjective φ := by
     rintro ⟨A, hA⟩
     obtain ⟨F, hF, rfl⟩ := isBoldfaceSigma0_two_iff_exists_isClosed.mp hA
@@ -176,12 +181,12 @@ lemma IsCantorSet.perfect {X : Type u} [TopologicalSpace X] {C : Set X} (hC : Is
 /-- Every Cantor set is closed. -/
 lemma IsCantorSet.isClosed {X : Type u} [TopologicalSpace X] {C : Set X} (hC : IsCantorSet C) :
     IsClosed C :=
-  hC.perfect.closed
+  hC.perfect.isClosed
 
 /-- Every Cantor set is preperfect (dense-in-itself). -/
 lemma IsCantorSet.preperfect {X : Type u} [TopologicalSpace X] {C : Set X} (hC : IsCantorSet C) :
     Preperfect C :=
-  hC.perfect.acc
+  hC.perfect.preperfect
 
 /-- Every Cantor set is totally disconnected. -/
 lemma IsCantorSet.isTotallyDisconnected {X : Type u} [TopologicalSpace X] {C : Set X}
@@ -206,7 +211,7 @@ private lemma preperfect_iff_perfectSpace_subtype {X : Type u} [TopologicalSpace
     have hnot_iso : ¬ IsOpen ({⟨x, hx⟩} : Set C) :=
       (isOpen_singleton_iff_punctured_nhds _).not.mpr (hC ⟨x, hx⟩).ne
     have hne : ((↑) : C → X) ⁻¹' V ≠ {⟨x, hx⟩} :=
-      fun h ↦ hnot_iso (h ▸ hVopen.preimage continuous_subtype_val)
+      fun h ↦ hnot_iso (h ▸ hVopen.preimage continuous_subtypeVal)
     have hsub : ({⟨x, hx⟩} : Set C) ⊆ ((↑) : C → X) ⁻¹' V := singleton_subset_iff.mpr hxV
     obtain ⟨⟨y, hyC⟩, hyV, hyne⟩ := exists_of_ssubset (ssubset_iff_subset_ne.mpr ⟨hsub, hne.symm⟩)
     exact ⟨y, ⟨hVU hyV, hyC⟩, fun h ↦ hyne (Subtype.ext h)⟩
@@ -317,9 +322,9 @@ private lemma exists_clopen_partition_lt {K : Type u} [MetricSpace K] [CompactSp
   classical
   have hbasis : IsTopologicalBasis {s : Set K | IsClopen s} :=
     zeroDimensionalSpace_iff_isTopologicalBasis_isClopen.mp inferInstance
-  have hpoint : ∀ x : U, ∃ W : Set K, IsClopen W ∧ x.1 ∈ W ∧ W ⊆ U ∧ W ⊆ ball x.1 (ε / 2) := by
+  have hpoint : ∀ x : U, ∃ W : Set K, IsClopen W ∧ x.val ∈ W ∧ W ⊆ U ∧ W ⊆ ball x.val (ε / 2) := by
     intro x
-    have hx_mem : x.1 ∈ U ∩ ball x.1 (ε / 2) := ⟨x.2, mem_ball_self (half_pos hε)⟩
+    have hx_mem : x.val ∈ U ∩ ball x.val (ε / 2) := ⟨x.property, mem_ball_self (half_pos hε)⟩
     obtain ⟨W, hWclopen, hxW, hWsub⟩ := hbasis.exists_subset_of_mem_open hx_mem
       (hU_clopen.isOpen.inter isOpen_ball)
     exact ⟨W, hWclopen, hxW, hWsub.trans inter_subset_left, hWsub.trans inter_subset_right⟩
@@ -332,9 +337,9 @@ private lemma exists_clopen_partition_lt {K : Type u} [MetricSpace K] [CompactSp
   have hraw_diam : ∀ V ∈ raw, ∀ a ∈ V, ∀ b ∈ V, dist a b < ε := by
     rintro V hV a ha b hb
     obtain ⟨x, -, rfl⟩ := List.mem_map.mp hV
-    have hax : dist a x.1 < ε / 2 := mem_ball.mp (hW_ball x ha)
-    have hbx : dist b x.1 < ε / 2 := mem_ball.mp (hW_ball x hb)
-    linarith [dist_triangle a x.1 b, dist_comm x.1 b]
+    have hax : dist a x.val < ε / 2 := mem_ball.mp (hW_ball x ha)
+    have hbx : dist b x.val < ε / 2 := mem_ball.mp (hW_ball x hb)
+    linarith [dist_triangle a x.val b, dist_comm x.val b]
   have hraw_union : ⋃ V ∈ raw, V = U := by
     refine Subset.antisymm (iUnion₂_subset fun V hV ↦ ?_) fun x hx ↦ ?_
     · obtain ⟨y, -, rfl⟩ := List.mem_map.mp hV; exact hW_sub y
@@ -893,7 +898,7 @@ theorem isClosedMap_cantorToHilbertCubeMap : IsClosedMap cantorToHilbertCubeMap 
 closedness. -/
 private lemma isClosedMap_restrict_preimage {Z Y : Type*} [TopologicalSpace Z] [TopologicalSpace Y]
     {p : Z → Y} (hp_closed : IsClosedMap p) (S : Set Y) :
-    IsClosedMap (fun z : (p ⁻¹' S : Set Z) ↦ (⟨p z.1, z.2⟩ : S)) := by
+    IsClosedMap (fun z : (p ⁻¹' S : Set Z) ↦ (⟨p z.val, z.property⟩ : S)) := by
   intro F hF
   rw [isClosed_induced_iff] at hF ⊢
   obtain ⟨C, hC, rfl⟩ := hF
@@ -932,16 +937,16 @@ theorem exists_closed_continuous_surjective_subspace_baireSpace (X : Type u) [To
   let S : Set HilbertCube := Set.range ι
   let X' : Set (ℕ → ℕ) := {x : ℕ → ℕ | ∃ hx : x ∈ Set.range emb, p ⟨x, hx⟩ ∈ S}
   let eSub : X' ≃ₜ (p ⁻¹' S : Set (Set.range emb)) :=
-    { toFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, x.2.2⟩
-      invFun := fun z ↦ ⟨z.1.1, z.1.2, z.2⟩
+    { toFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, x.property.2⟩
+      invFun := fun z ↦ ⟨z.val.val, z.val.property, z.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun :=
-        (continuous_subtype_val.subtype_mk _).subtype_mk _
+        (continuous_subtypeVal.subtype_mk _).subtype_mk _
       continuous_invFun :=
-        (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _ }
-  let q : (p ⁻¹' S : Set (Set.range emb)) → S := fun z ↦ ⟨p z.1, z.2⟩
-  have hq_cont : Continuous q := (hp_cont.comp continuous_subtype_val).subtype_mk _
+        (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _ }
+  let q : (p ⁻¹' S : Set (Set.range emb)) → S := fun z ↦ ⟨p z.val, z.property⟩
+  have hq_cont : Continuous q := (hp_cont.comp continuous_subtypeVal).subtype_mk _
   have hq_closed : IsClosedMap q := isClosedMap_restrict_preimage hp_closed S
   have hq_surj : Surjective q := by
     rintro ⟨y, hyS⟩

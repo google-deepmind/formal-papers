@@ -37,6 +37,11 @@ Foundational correlation theory for complex $M \times N$ array codes modeled as 
   `PaperLib.Matrix.aperiodicCrossCorrSum_of_neg`, `PaperLib.Matrix.aperiodicCrossCorrSum_neg`,
   `PaperLib.Matrix.aperiodicAutoCorrSum_zero`: aperiodic array cross-correlation and
   autocorrelation sums.
+
+## References
+
+* Rajen Kumar, Prashant Kumar Srivastava, Sudhan Majhi, *A New Construction of Optimal
+  Symmetrical ZCCS*, arXiv:2405.16048 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

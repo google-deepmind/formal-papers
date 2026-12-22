@@ -42,6 +42,12 @@ measurability assumption on the set being enlarged.
 - Literature: R. J. Gardner, *The Brunn–Minkowski inequality*, Bull. Amer. Math. Soc. **39**
   (2002), 355–405; H. Federer, *Geometric Measure Theory*, Springer (1969), Section 2.10 and
   Theorem 3.2.41.
+
+## References
+
+* Jason Vander Woude, Peter Dixon, A. Pavan, Jamie Radcliffe, N. V. Vinodchandran, *Neighborhood
+  Variants of the KKM Lemma, Lebesgue Covering Theorem, and Sperner's Lemma on the Cube*,
+  arXiv:2306.12593 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,8 +123,8 @@ private theorem addHaar_pow_add_root_le (μ : Measure E) [μ.IsAddHaarMeasure]
     dsimp [θ]
     field_simp
   have key := addHaar_rpow_mul_addHaar_rpow_le μ
-    (Measure.NullMeasurableSet.const_smul hA ((a + b) / a))
-    (Measure.NullMeasurableSet.const_smul hB ((a + b) / b)) hθ₀ hθ₁
+    (MeasureTheory.NullMeasurableSet.const_smul hA ((a + b) / a))
+    (MeasureTheory.NullMeasurableSet.const_smul hB ((a + b) / b)) hθ₀ hθ₁
   rw [hscale ha hAμ, hscale hb hBμ,
     ← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 hθ₁.le) hθ₀.le,
     sub_add_cancel, ENNReal.rpow_one, smul_smul, smul_smul,
@@ -136,8 +142,8 @@ theorem mul_addHaar_rpow_add_mul_addHaar_rpow_le (μ : Measure E) [μ.IsAddHaarM
         μ (c • A + d • B) ^ ((Module.finrank ℝ E : ℝ)⁻¹) := by
   let C := c • A
   let D := d • B
-  have hC := Measure.NullMeasurableSet.const_smul hA c
-  have hD := Measure.NullMeasurableSet.const_smul hB d
+  have hC := MeasureTheory.NullMeasurableSet.const_smul hA c
+  have hD := MeasureTheory.NullMeasurableSet.const_smul hB d
   suffices h : μ C ^ ((Module.finrank ℝ E : ℝ)⁻¹) +
       μ D ^ ((Module.finrank ℝ E : ℝ)⁻¹) ≤
         μ (C + D) ^ ((Module.finrank ℝ E : ℝ)⁻¹) by
@@ -320,7 +326,7 @@ theorem addHaar_add_ball_ge (μ : Measure E) [μ.IsAddHaarMeasure]
       ENNReal.ofReal ε * μ (Metric.ball (0 : E) 1) ^ ((Module.finrank ℝ E : ℝ)⁻¹)) ^
         Module.finrank ℝ E
       ≤ (μ (Y + Metric.ball (0 : E) ε) ^ ((Module.finrank ℝ E : ℝ)⁻¹)) ^
-          Module.finrank ℝ E := pow_le_pow_left' (addHaar_rpow_add_ball_ge μ hn hY hε) _
+          Module.finrank ℝ E := pow_le_pow_left (addHaar_rpow_add_ball_ge μ hn hY hε) _
     _ = μ (Y + Metric.ball (0 : E) ε) := by
         rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
           inv_mul_cancel₀ (Nat.cast_ne_zero.2 hn), ENNReal.rpow_one]

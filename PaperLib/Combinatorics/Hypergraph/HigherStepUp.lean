@@ -36,6 +36,11 @@ theorem and sharpness witnesses:
 - `TauCeti.UniformHypergraph.IsSemiAlgOrder.stepUpHigh`,
   `TauCeti.UniformHypergraph.IsSemiAlg.stepUpHigh`
 - `TauCeti.UniformHypergraph.exists_nontrivial_stepUpHigh_witnesses`
+
+## References
+
+* Zhihan Jin, István Tomon, *Ramsey numbers of semi-algebraic and semi-linear hypergraphs*,
+  arXiv:2208.01010 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,7 +66,7 @@ noncomputable def stepUpHigh [Fintype I] [LinearOrder I] (H : UniformHypergraph 
     UniformHypergraph (r + 1) (Lex (I → Fin 2)) :=
   { edges := (@Finset.filter
         {e : Finset (Lex (I → Fin 2)) // e ∈ (univ : Finset _).powersetCard (r + 1)}
-        (fun e ↦ H.stepUpHighEdgePred e.1 (mem_powersetCard.mp e.2).2)
+        (fun e ↦ H.stepUpHighEdgePred e.val (mem_powersetCard.mp e.property).2)
         (Classical.decPred _) (univ.powersetCard (r + 1)).attach).map
           (Function.Embedding.subtype _)
     edge_card := fun _ he ↦ by
@@ -70,7 +75,7 @@ noncomputable def stepUpHigh [Fintype I] [LinearOrder I] (H : UniformHypergraph 
 lemma stepUpHigh_def [Fintype I] [LinearOrder I] (H : UniformHypergraph r I) :
     H.stepUpHigh = ⟨(@Finset.filter
         {e : Finset (Lex (I → Fin 2)) // e ∈ (univ : Finset _).powersetCard (r + 1)}
-        (fun e ↦ H.stepUpHighEdgePred e.1 (mem_powersetCard.mp e.2).2)
+        (fun e ↦ H.stepUpHighEdgePred e.val (mem_powersetCard.mp e.property).2)
         (Classical.decPred _) (univ.powersetCard (r + 1)).attach).map
           (Function.Embedding.subtype _),
       fun _ he ↦ by
@@ -106,13 +111,13 @@ lemma mem_stepUpHigh_edges_of_card [Fintype I] [LinearOrder I] {H : UniformHyper
       (¬ (StrictMono d ∨ StrictAnti d) ∧ ∃ h : 1 < r, d ⟨0, by omega⟩ < d ⟨1, h⟩)) hδ)
 
 private lemma strictMono_fin_iff_adj {k : ℕ} {α : Type*} [LinearOrder α] {f : Fin k → α} :
-    (∀ a : Fin (k - 1), f ⟨a.1, by omega⟩ < f ⟨a.1 + 1, by omega⟩) ↔ StrictMono f := by
-  refine ⟨fun h a b hab ↦ ?_, fun h a ↦ h (Fin.mk_lt_mk.mpr (Nat.lt_succ_self a.1))⟩
-  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt (show a.1 < b.1 from hab)
+    (∀ a : Fin (k - 1), f ⟨a.val, by omega⟩ < f ⟨a.val + 1, by omega⟩) ↔ StrictMono f := by
+  refine ⟨fun h a b hab ↦ ?_, fun h a ↦ h (Fin.mk_lt_mk.mpr (Nat.lt_succ_self a.val))⟩
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt (show a.val < b.val from hab)
   suffices h' : ∀ d' a', (ha' : a' + (d' + 1) < k) → f ⟨a', by omega⟩ < f ⟨a' + (d' + 1), ha'⟩ by
-    have h0 := h' d a.1 (by omega)
-    rwa [show (⟨a.1, by omega⟩ : Fin k) = a from Fin.ext rfl,
-      show (⟨a.1 + (d + 1), by omega⟩ : Fin k) = b from Fin.ext hd.symm] at h0
+    have h0 := h' d a.val (by omega)
+    rwa [show (⟨a.val, by omega⟩ : Fin k) = a from Fin.ext rfl,
+      show (⟨a.val + (d + 1), by omega⟩ : Fin k) = b from Fin.ext hd.symm] at h0
   intro d'; induction d' with
   | zero => intro a' ha'; exact h ⟨a', by omega⟩
   | succ d' ih => intro a' ha'; exact (ih a' (by omega)).trans (h ⟨a' + (d' + 1), by omega⟩)
@@ -124,49 +129,54 @@ private lemma unimodal_of_no_local_min [LinearOrder I] {k : ℕ} (hk : 1 ≤ k) 
     ∃ p : Fin k, (∀ {a b : Fin k}, a < b → b ≤ p → δ a < δ b) ∧
       (∀ {a b : Fin k}, p ≤ a → a < b → δ b < δ a) := by
   classical
-  let S : Finset (Fin k) := univ.filter fun j ↦ ∀ hj : j.1 + 1 < k, δ ⟨j.1 + 1, hj⟩ < δ j
+  let S : Finset (Fin k) := univ.filter fun j ↦ ∀ hj : j.val + 1 < k, δ ⟨j.val + 1, hj⟩ < δ j
   have hS_ne : S.Nonempty :=
     ⟨⟨k - 1, by omega⟩, mem_filter.mpr ⟨mem_univ _, fun h ↦ by dsimp at h; omega⟩⟩
   let p := S.min' hS_ne
-  have hL : StrictMono (fun i : Fin (p.1 + 1) ↦ δ ⟨i.1, by omega⟩) :=
+  have hL : StrictMono (fun i : Fin (p.val + 1) ↦ δ ⟨i.val, by omega⟩) :=
     strictMono_fin_iff_adj.mp fun i ↦ by
-      have hnot : (⟨i.1, by omega⟩ : Fin k) ∉ S :=
-        fun hm ↦ not_le_of_gt (by omega : i.1 < p.1) (S.min'_le _ hm)
+      have hnot : (⟨i.val, by omega⟩ : Fin k) ∉ S :=
+        fun hm ↦ not_le_of_gt (by omega : i.val < p.val) (S.min'_le _ hm)
       simp only [S, mem_filter, mem_univ, true_and, not_forall, not_lt] at hnot
-      obtain ⟨hi1, hle⟩ := hnot; exact lt_of_le_of_ne hle (hadj i.1 hi1)
-  have hdec : ∀ d : ℕ, (hi : p.1 + d + 1 < k) →
-      δ ⟨p.1 + d + 1, hi⟩ < δ ⟨p.1 + d, by omega⟩ := fun d ↦ by
+      obtain ⟨hi1, hle⟩ := hnot; exact lt_of_le_of_ne hle (hadj i.val hi1)
+  have hdec : ∀ d : ℕ, (hi : p.val + d + 1 < k) →
+      δ ⟨p.val + d + 1, hi⟩ < δ ⟨p.val + d, by omega⟩ := fun d ↦ by
     induction d with
     | zero => intro hi; exact (mem_filter.mp (S.min'_mem hS_ne)).2 hi
     | succ d ih =>
-      intro hi; rcases lt_or_gt_of_ne (hadj (p.1 + d + 1) hi) with hlt | hgt
-      · exact absurd ⟨ih (by omega), hlt⟩ (hnomin (p.1 + d) hi)
+      intro hi; rcases lt_or_gt_of_ne (hadj (p.val + d + 1) hi) with hlt | hgt
+      · exact absurd ⟨ih (by omega), hlt⟩ (hnomin (p.val + d) hi)
       · exact hgt
-  have hR : StrictMono (fun i : Fin (k - p.1) ↦ OrderDual.toDual (δ ⟨p.1 + i.1, by omega⟩)) :=
+  have hR : StrictMono (fun i : Fin (k - p.val) ↦
+      OrderDual.toDual (δ ⟨p.val + i.val, by omega⟩)) :=
     strictMono_fin_iff_adj.mp fun i ↦ by
-      have hs := hdec i.1 (by omega)
-      rwa [show (⟨p.1 + i.1 + 1, by omega⟩ : Fin k) = ⟨p.1 + (i.1 + 1), by omega⟩ from
+      have hs := hdec i.val (by omega)
+      rwa [show (⟨p.val + i.val + 1, by omega⟩ : Fin k) = ⟨p.val + (i.val + 1), by omega⟩ from
         Fin.ext (by dsimp only; omega)] at hs
   refine ⟨p, fun {a b} hab hbp ↦ ?_, fun {a b} hpa hab ↦ ?_⟩
-  · simpa using hL (show (⟨a.1, by have : b.1 ≤ p.1 := hbp; omega⟩ : Fin (p.1 + 1)) <
-      ⟨b.1, by have : b.1 ≤ p.1 := hbp; omega⟩ from hab)
-  · have h := hR (show (⟨a.1 - p.1, by omega⟩ : Fin (k - p.1)) < ⟨b.1 - p.1, by omega⟩ by
-      change a.1 - p.1 < b.1 - p.1; have : p.1 ≤ a.1 := hpa; have : a.1 < b.1 := hab; omega)
-    change δ ⟨p.1 + (b.1 - p.1), by omega⟩ < δ ⟨p.1 + (a.1 - p.1), by omega⟩ at h
-    rwa [show (⟨p.1 + (a.1 - p.1), by omega⟩ : Fin k) = a from
-      Fin.ext (by have : p.1 ≤ a.1 := hpa; dsimp only; omega),
-      show (⟨p.1 + (b.1 - p.1), by omega⟩ : Fin k) = b from
-      Fin.ext (by have : p.1 ≤ a.1 := hpa; have : a.1 < b.1 := hab; dsimp only; omega)] at h
+  · simpa using hL (show (⟨a.val, by have : b.val ≤ p.val := hbp; omega⟩ : Fin (p.val + 1)) <
+      ⟨b.val, by have : b.val ≤ p.val := hbp; omega⟩ from hab)
+  · have h := hR (show (⟨a.val - p.val, by omega⟩ : Fin (k - p.val)) <
+        ⟨b.val - p.val, by omega⟩ by
+      change a.val - p.val < b.val - p.val
+      have : p.val ≤ a.val := hpa; have : a.val < b.val := hab; omega)
+    change δ ⟨p.val + (b.val - p.val), by omega⟩ < δ ⟨p.val + (a.val - p.val), by omega⟩ at h
+    rwa [show (⟨p.val + (a.val - p.val), by omega⟩ : Fin k) = a from
+      Fin.ext (by have : p.val ≤ a.val := hpa; dsimp only; omega),
+      show (⟨p.val + (b.val - p.val), by omega⟩ : Fin k) = b from
+      Fin.ext (by have : p.val ≤ a.val := hpa; have : a.val < b.val := hab; dsimp only; omega)]
+      at h
 
 private lemma firstDiff_subseq_eq [Fintype I] [LinearOrder I] {t : ℕ}
     {α : Fin (t + 1) → Lex (I → Fin 2)} (hα : StrictMono α)
     {δ : Fin t → I} (hδ : ∀ i : Fin t, δ i = Pi.firstDiff (hα i.castSucc_lt_succ).ne)
-    {a b : ℕ} (hab : a < b) (hbt : b ≤ t) {p : Fin t} (hpa : a ≤ p.1) (hpb : p.1 < b)
-    (hmin : ∀ s : Fin t, a ≤ s.1 → s.1 < b → δ p ≤ δ s) :
+    {a b : ℕ} (hab : a < b) (hbt : b ≤ t) {p : Fin t} (hpa : a ≤ p.val) (hpb : p.val < b)
+    (hmin : ∀ s : Fin t, a ≤ s.val → s.val < b → δ p ≤ δ s) :
     Pi.firstDiff (hα (Fin.mk_lt_mk.mpr hab : (⟨a, by omega⟩ : Fin (t + 1)) < ⟨b, by omega⟩)).ne =
       δ p := by
   rw [Pi.firstDiff_strictMono_eq_inf' hα hab hbt]
-  exact le_antisymm (by rw [hδ p]; exact inf'_le _ (mem_attach _ ⟨p.1, mem_Ico.mpr ⟨hpa, hpb⟩⟩))
+  exact le_antisymm
+    (by rw [hδ p]; exact inf'_le _ (mem_attach _ ⟨p.val, mem_Ico.mpr ⟨hpa, hpb⟩⟩))
     (le_inf' _ _ fun ⟨s, hs⟩ _ ↦ by
       have hst : s < t := lt_of_lt_of_le (mem_Ico.mp hs).2 hbt
       rw [← hδ ⟨s, hst⟩]; exact hmin ⟨s, hst⟩ (mem_Ico.mp hs).1 (mem_Ico.mp hs).2)
@@ -202,65 +212,72 @@ private lemma stepUpHigh_of_mono_segment [Fintype I] [LinearOrder I] (hr : 1 ≤
   have hidx_mem : ∀ a : Fin r, idx a ∈ J := fun a ↦ (mem_filter.mp (orderEmbOfFin_mem J' _ a)).1
   let β : Fin (r + 1) → Lex (I → Fin 2) := fun i ↦
     if inc then
-      if hi : i.1 < r then α (idx ⟨i.1, hi⟩).castSucc else α (idx ⟨r - 1, by omega⟩).succ
+      if hi : i.val < r then α (idx ⟨i.val, hi⟩).castSucc else α (idx ⟨r - 1, by omega⟩).succ
     else
-      if hi : i.1 = 0 then α (idx ⟨0, by omega⟩).castSucc else α (idx ⟨i.1 - 1, by omega⟩).succ
+      if hi : i.val = 0 then α (idx ⟨0, by omega⟩).castSucc
+      else α (idx ⟨i.val - 1, by omega⟩).succ
   have hβ_mono : StrictMono β := fun a b hab ↦ by
     cases inc <;> dsimp only [β] <;> simp only [↓reduceIte, Bool.false_eq_true] <;>
       split_ifs with ha hb hb
     · omega
-    · have hle : (idx ⟨0, by omega⟩).1 ≤ (idx ⟨b.1 - 1, by omega⟩).1 :=
-        idx.monotone (show (⟨0, by omega⟩ : Fin r) ≤ ⟨b.1 - 1, by omega⟩ from Nat.zero_le _)
-      exact hα (Fin.mk_lt_mk.mpr (by change (idx _).1 < (idx _).1 + 1; omega))
+    · have hle : (idx ⟨0, by omega⟩).val ≤ (idx ⟨b.val - 1, by omega⟩).val :=
+        idx.monotone (show (⟨0, by omega⟩ : Fin r) ≤ ⟨b.val - 1, by omega⟩ from Nat.zero_le _)
+      exact hα (Fin.mk_lt_mk.mpr (by change (idx _).val < (idx _).val + 1; omega))
     · omega
-    · have hlt := idx.strictMono (show (⟨a.1 - 1, by omega⟩ : Fin r) < ⟨b.1 - 1, by omega⟩ by
-        change a.1 - 1 < b.1 - 1; omega)
-      exact hα (Fin.mk_lt_mk.mpr (by change (idx _).1 + 1 < (idx _).1 + 1; omega))
+    · have hlt := idx.strictMono (show (⟨a.val - 1, by omega⟩ : Fin r) <
+          ⟨b.val - 1, by omega⟩ by
+        change a.val - 1 < b.val - 1; omega)
+      exact hα (Fin.mk_lt_mk.mpr (by change (idx _).val + 1 < (idx _).val + 1; omega))
     · exact hα (Fin.mk_lt_mk.mpr (idx.strictMono hab))
-    · have hle : (idx ⟨a.1, ha⟩).1 ≤ (idx ⟨r - 1, by omega⟩).1 :=
-        idx.monotone (show (⟨a.1, ha⟩ : Fin r) ≤ ⟨r - 1, by omega⟩ by change a.1 ≤ r - 1; omega)
-      exact hα (Fin.mk_lt_mk.mpr (by change (idx _).1 < (idx _).1 + 1; omega))
+    · have hle : (idx ⟨a.val, ha⟩).val ≤ (idx ⟨r - 1, by omega⟩).val :=
+        idx.monotone (show (⟨a.val, ha⟩ : Fin r) ≤ ⟨r - 1, by omega⟩ by
+          change a.val ≤ r - 1; omega)
+      exact hα (Fin.mk_lt_mk.mpr (by change (idx _).val < (idx _).val + 1; omega))
     · omega
     · omega
   have hβ_δ : ∀ a : Fin r, Pi.firstDiff (hβ_mono a.castSucc_lt_succ).ne = δ (idx a) := fun a ↦ by
     cases inc
-    · by_cases ha0 : a.1 = 0
+    · by_cases ha0 : a.val = 0
       · have h0 : a = ⟨0, by omega⟩ := Fin.ext ha0
         have hβ1 : β a.succ = α (idx a).succ := by
-          simp only [β, Bool.false_eq_true, ↓reduceIte, Fin.val_succ, show a.1 + 1 ≠ 0 by omega,
+          simp only [β, Bool.false_eq_true, ↓reduceIte, Fin.val_succ, show a.val + 1 ≠ 0 by omega,
             ↓reduceDIte, Nat.add_sub_cancel, Fin.eta]
         exact (firstDiff_congr_eq _ (hα (idx a).castSucc_lt_succ).ne (by simp [β, h0]) hβ1).trans
           (hδ (idx a)).symm
-      · have hβ0 : β a.castSucc = α (idx ⟨a.1 - 1, by omega⟩).succ := by
+      · have hβ0 : β a.castSucc = α (idx ⟨a.val - 1, by omega⟩).succ := by
           simp only [β, Bool.false_eq_true, ↓reduceIte, Fin.val_castSucc, ha0, ↓reduceDIte]
         have hβ1 : β a.succ = α (idx a).succ := by
-          simp only [β, Bool.false_eq_true, ↓reduceIte, Fin.val_succ, show a.1 + 1 ≠ 0 by omega,
+          simp only [β, Bool.false_eq_true, ↓reduceIte, Fin.val_succ, show a.val + 1 ≠ 0 by omega,
             ↓reduceDIte, Nat.add_sub_cancel, Fin.eta]
-        have hlt : idx ⟨a.1 - 1, by omega⟩ < idx a :=
-          idx.strictMono (show (⟨a.1 - 1, by omega⟩ : Fin r) < a by change a.1 - 1 < a.1; omega)
+        have hlt : idx ⟨a.val - 1, by omega⟩ < idx a :=
+          idx.strictMono (show (⟨a.val - 1, by omega⟩ : Fin r) < a by
+            change a.val - 1 < a.val; omega)
         exact (firstDiff_congr_eq _ _ hβ0 hβ1).trans (firstDiff_subseq_eq hα hδ
-          (a := (idx ⟨a.1 - 1, by omega⟩).1 + 1) (b := (idx a).1 + 1) (by omega) (by omega)
+          (a := (idx ⟨a.val - 1, by omega⟩).val + 1) (b := (idx a).val + 1) (by omega) (by omega)
           (p := idx a) (by omega) (by omega)
-          (fun s hs1 hs2 ↦ hJconv (hidx_mem ⟨a.1 - 1, by omega⟩) (hidx_mem a) ⟨by omega, by omega⟩))
-    · by_cases hlast : a.1 + 1 < r
+          (fun s hs1 hs2 ↦ hJconv (hidx_mem ⟨a.val - 1, by omega⟩) (hidx_mem a)
+            ⟨by omega, by omega⟩))
+    · by_cases hlast : a.val + 1 < r
       · have hβ0 : β a.castSucc = α (idx a).castSucc := by
-          simp only [β, ↓reduceIte, Fin.val_castSucc, a.2, ↓reduceDIte, Fin.eta]
-        have hβ1 : β a.succ = α (idx ⟨a.1 + 1, hlast⟩).castSucc := by
+          simp only [β, ↓reduceIte, Fin.val_castSucc, a.isLt, ↓reduceDIte, Fin.eta]
+        have hβ1 : β a.succ = α (idx ⟨a.val + 1, hlast⟩).castSucc := by
           simp only [β, ↓reduceIte, Fin.val_succ, hlast, ↓reduceDIte]
-        have hlt : idx a < idx ⟨a.1 + 1, hlast⟩ :=
-          idx.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self a.1))
+        have hlt : idx a < idx ⟨a.val + 1, hlast⟩ :=
+          idx.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self a.val))
         exact (firstDiff_congr_eq _ _ hβ0 hβ1).trans
-          (firstDiff_subseq_eq hα hδ (a := (idx a).1) (b := (idx ⟨a.1 + 1, hlast⟩).1) hlt
+          (firstDiff_subseq_eq hα hδ (a := (idx a).val) (b := (idx ⟨a.val + 1, hlast⟩).val) hlt
             (by omega) (p := idx a) le_rfl hlt
-            (fun s hs1 hs2 ↦ hJconv (hidx_mem a) (hidx_mem ⟨a.1 + 1, hlast⟩) ⟨hs1, hs2⟩))
-      · have har_val : a.1 = r - 1 := by have := a.2; omega
+            (fun s hs1 hs2 ↦ hJconv (hidx_mem a) (hidx_mem ⟨a.val + 1, hlast⟩) ⟨hs1, hs2⟩))
+      · have har_val : a.val = r - 1 := by have := a.isLt; omega
         have har : a = ⟨r - 1, by omega⟩ := Fin.ext har_val
         have hβ0 : β a.castSucc = α (idx a).castSucc := by
-          simp only [β, ↓reduceIte, Fin.val_castSucc, a.2, ↓reduceDIte, Fin.eta]
+          simp only [β, ↓reduceIte, Fin.val_castSucc, a.isLt, ↓reduceDIte, Fin.eta]
         have hβ1 : β a.succ = α (idx a).succ := by
-          have hnot : ¬ (a.succ.1 < r) := by simp; omega
-          change (if true = true then if hi : a.succ.1 < r then α (idx ⟨a.succ.1, hi⟩).castSucc
-            else α (idx ⟨r - 1, by omega⟩).succ else _) = α (idx a).succ
+          have hnot : ¬ (a.succ.val < r) := by simp; omega
+          change (if true = true then
+              if hi : a.succ.val < r then α (idx ⟨a.succ.val, hi⟩).castSucc
+              else α (idx ⟨r - 1, by omega⟩).succ
+            else _) = α (idx a).succ
           rw [ite_eq_left rfl, dite_eq_right hnot]; exact congrArg (fun x ↦ α (idx x).succ) har.symm
         exact (firstDiff_congr_eq _ (hα (idx a).castSucc_lt_succ).ne hβ0 hβ1).trans
           (hδ (idx a)).symm
@@ -286,14 +303,15 @@ private lemma stepUpHigh_of_mono_segment [Fintype I] [LinearOrder I] (hr : 1 ≤
       simp [hδ_eq, hsm, himg_eq]
 
 private lemma card_image_ico_fin [DecidableEq I] {t a b : ℕ} {δ : Fin t → I} (hbt : b ≤ t)
-    (hinj : Set.InjOn δ (univ.filter fun j : Fin t ↦ a ≤ j.1 ∧ j.1 < b)) :
-    #((univ.filter fun j : Fin t ↦ a ≤ j.1 ∧ j.1 < b).image δ) = b - a := by
+    (hinj : Set.InjOn δ (univ.filter fun j : Fin t ↦ a ≤ j.val ∧ j.val < b)) :
+    #((univ.filter fun j : Fin t ↦ a ≤ j.val ∧ j.val < b).image δ) = b - a := by
   rw [card_image_of_injOn hinj]
-  have hbij : (univ.filter fun j : Fin t ↦ a ≤ j.1 ∧ j.1 < b) =
-      (Ico a b).attach.image fun x ↦ (⟨x.1, lt_of_lt_of_le (mem_Ico.mp x.2).2 hbt⟩ : Fin t) := by
+  have hbij : (univ.filter fun j : Fin t ↦ a ≤ j.val ∧ j.val < b) =
+      (Ico a b).attach.image fun x ↦
+        (⟨x.val, lt_of_lt_of_le (mem_Ico.mp x.property).2 hbt⟩ : Fin t) := by
     ext j
     simp only [mem_filter, mem_univ, true_and, mem_image, mem_attach, mem_Ico, Subtype.exists]
-    exact ⟨fun ⟨h1, h2⟩ ↦ ⟨j.1, ⟨h1, h2⟩, Fin.ext rfl⟩,
+    exact ⟨fun ⟨h1, h2⟩ ↦ ⟨j.val, ⟨h1, h2⟩, Fin.ext rfl⟩,
       fun ⟨_, ⟨h1, h2⟩, heq⟩ ↦ by have := congrArg Fin.val heq; dsimp at this; omega⟩
   rw [hbij, card_image_of_injective _ (fun _ _ h ↦ Subtype.ext (congrArg Fin.val h)),
     card_attach, Nat.card_Ico]
@@ -335,7 +353,7 @@ private lemma stepUpHigh_homog_bound [Fintype I] [LinearOrder I] [Nonempty I] (h
     let δ : Fin t → I := fun i ↦ Pi.firstDiff (α.strictMono i.castSucc_lt_succ).ne
     let k := t - (r - 3)
     have hkt : k ≤ t := by omega
-    let δ' : Fin k → I := fun i ↦ δ ⟨i.1, lt_of_lt_of_le i.2 hkt⟩
+    let δ' : Fin k → I := fun i ↦ δ ⟨i.val, lt_of_lt_of_le i.isLt hkt⟩
     have hadj : ∀ i : ℕ, (hi : i + 1 < k) → δ' ⟨i, by omega⟩ ≠ δ' ⟨i + 1, hi⟩ := fun i hi ↦
       Pi.firstDiff_ne_of_lt_of_lt (α.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i)))
         (α.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self (i + 1))))
@@ -347,12 +365,13 @@ private lemma stepUpHigh_homog_bound [Fintype I] [LinearOrder I] [Nonempty I] (h
         rintro i hi ⟨h1, h2⟩
         have h1' : δ' ⟨i, by omega⟩ < δ' ⟨i + 1, by omega⟩ := h1
         have h2' : δ' ⟨i + 2, hi⟩ < δ' ⟨i + 1, by omega⟩ := h2
-        let β : Fin (r + 1) → Lex (I → Fin 2) := fun j ↦ α ⟨i + j.1, by omega⟩
+        let β : Fin (r + 1) → Lex (I → Fin 2) := fun j ↦ α ⟨i + j.val, by omega⟩
         have hβ_mono : StrictMono β := fun a b hab ↦ α.strictMono (Fin.mk_lt_mk.mpr (by omega))
         have hβ_sub : univ.image β ⊆ S := fun x hx ↦ by
           rcases mem_image.mp hx with ⟨j, -, rfl⟩; exact orderEmbOfFin_mem S ht _
         let γ : Fin r → I := fun j ↦ Pi.firstDiff (hβ_mono j.castSucc_lt_succ).ne
-        have hγ : ∀ j : Fin r, γ j = δ ⟨i + j.1, by omega⟩ := fun _ ↦ firstDiff_congr_eq _ _ rfl rfl
+        have hγ : ∀ j : Fin r, γ j = δ ⟨i + j.val, by omega⟩ :=
+          fun _ ↦ firstDiff_congr_eq _ _ rfl rfl
         have hedge : univ.image β ∈ H.stepUpHigh.edges := by
           rw [image_mem_stepUpHigh_edges_of_strictMono hβ_mono]
           refine Or.inr ⟨?_, by omega, by
@@ -365,12 +384,13 @@ private lemma stepUpHigh_homog_bound [Fintype I] [LinearOrder I] [Nonempty I] (h
         exact (hS _ (by rw [card_image_of_injective univ hβ_mono.injective, card_fin]) hβ_sub) hedge
       · refine unimodal_of_no_local_min (by omega : 1 ≤ k) hadj ?_
         rintro i hi ⟨h1, h2⟩
-        let β : Fin (r + 1) → Lex (I → Fin 2) := fun j ↦ α ⟨i + j.1, by omega⟩
+        let β : Fin (r + 1) → Lex (I → Fin 2) := fun j ↦ α ⟨i + j.val, by omega⟩
         have hβ_mono : StrictMono β := fun a b hab ↦ α.strictMono (Fin.mk_lt_mk.mpr (by omega))
         have hβ_sub : univ.image β ⊆ S := fun x hx ↦ by
           rcases mem_image.mp hx with ⟨j, -, rfl⟩; exact orderEmbOfFin_mem S ht _
         let γ : Fin r → I := fun j ↦ Pi.firstDiff (hβ_mono j.castSucc_lt_succ).ne
-        have hγ : ∀ j : Fin r, γ j = δ ⟨i + j.1, by omega⟩ := fun _ ↦ firstDiff_congr_eq _ _ rfl rfl
+        have hγ : ∀ j : Fin r, γ j = δ ⟨i + j.val, by omega⟩ :=
+          fun _ ↦ firstDiff_congr_eq _ _ rfl rfl
         have hedge := (image_mem_stepUpHigh_edges_of_strictMono hβ_mono).mp
           (hS _ (by rw [card_image_of_injective univ hβ_mono.injective, card_fin]) hβ_sub)
         dsimp only at hedge
@@ -382,16 +402,16 @@ private lemma stepUpHigh_homog_bound [Fintype I] [LinearOrder I] [Nonempty I] (h
         · change γ ⟨0, by omega⟩ < γ ⟨1, by omega⟩ at hlt01
           rw [hγ, hγ] at hlt01; exact absurd (h1.trans hlt01) (lt_irrefl _)
     obtain ⟨p, hL_ord, hR_ord⟩ := hsplit
-    let JL : Finset (Fin t) := univ.filter fun j ↦ 0 ≤ j.1 ∧ j.1 < p.1 + 1
-    let JR : Finset (Fin t) := univ.filter fun j ↦ p.1 ≤ j.1 ∧ j.1 < k
+    let JL : Finset (Fin t) := univ.filter fun j ↦ 0 ≤ j.val ∧ j.val < p.val + 1
+    let JR : Finset (Fin t) := univ.filter fun j ↦ p.val ≤ j.val ∧ j.val < k
     have hJL : ∀ ⦃a b : Fin t⦄, a ∈ JL → b ∈ JL → a < b →
         if isClique then δ a < δ b else δ b < δ a := fun a b ha hb hab ↦
-      hL_ord (a := ⟨a.1, by have := (mem_filter.mp ha).2; omega⟩)
-        (b := ⟨b.1, by have := (mem_filter.mp hb).2; omega⟩) hab
-        (by change b.1 ≤ p.1; have := (mem_filter.mp hb).2; omega)
+      hL_ord (a := ⟨a.val, by have := (mem_filter.mp ha).2; omega⟩)
+        (b := ⟨b.val, by have := (mem_filter.mp hb).2; omega⟩) hab
+        (by change b.val ≤ p.val; have := (mem_filter.mp hb).2; omega)
     have hJR : ∀ ⦃a b : Fin t⦄, a ∈ JR → b ∈ JR → a < b →
         if !isClique then δ a < δ b else δ b < δ a := fun a b ha hb hab ↦ by
-      have := hR_ord (a := ⟨a.1, (mem_filter.mp ha).2.2⟩) (b := ⟨b.1, (mem_filter.mp hb).2.2⟩)
+      have := hR_ord (a := ⟨a.val, (mem_filter.mp ha).2.2⟩) (b := ⟨b.val, (mem_filter.mp hb).2.2⟩)
         (mem_filter.mp ha).2.1 hab
       cases isClique <;> simpa using this
     have hseg : ∀ (J : Finset (Fin t)) (inc : Bool)
@@ -422,8 +442,9 @@ private lemma stepUpHigh_homog_bound [Fintype I] [LinearOrder I] [Nonempty I] (h
     have h2 := hseg JR (!isClique) hJR (fun _ _ _ ha hb has hsb ↦
       mem_filter.mpr ⟨mem_univ _, le_trans (mem_filter.mp ha).2.1 has,
         lt_of_le_of_lt hsb (mem_filter.mp hb).2.2⟩)
-    have hJL_c : #(JL.image δ) = p.1 + 1 - 0 := card_image_ico_fin (by omega) (injOn_of_dir hJL)
-    have hJR_c : #(JR.image δ) = k - p.1 := card_image_ico_fin hkt (injOn_of_dir hJR)
+    have hJL_c : #(JL.image δ) = p.val + 1 - 0 :=
+      card_image_ico_fin (by omega) (injOn_of_dir hJL)
+    have hJR_c : #(JR.image δ) = k - p.val := card_image_ico_fin hkt (injOn_of_dir hJR)
     omega
 
 /-- **Higher-uniformity stepping-up clique bound**:
@@ -526,35 +547,38 @@ private lemma eval_clearDenom {r d D : ℕ} (σ : Fin r ≃ Fin r)
 
 private def stepUpHighPoint {N d : ℕ} (P : Fin N → Fin d → ℝ) (ε : ℝ)
     (α : Lex (Fin N → Fin 2)) : Fin (d + 1) → ℝ :=
-  Fin.cases (∑ i : Fin N, ((ofLex α i).1 : ℝ) * ε ^ (i.1 + 1))
-    (fun c ↦ ∑ i : Fin N, ((ofLex α i).1 : ℝ) * ε ^ (i.1 + 1) * P i c)
+  Fin.cases (∑ i : Fin N, ((ofLex α i).val : ℝ) * ε ^ (i.val + 1))
+    (fun c ↦ ∑ i : Fin N, ((ofLex α i).val : ℝ) * ε ^ (i.val + 1) * P i c)
 
 private lemma stepUpHighPoint_diff_gen {N : ℕ} (w : Fin N → ℝ) (ε : ℝ)
     {α β : Lex (Fin N → Fin 2)} (hab : α < β) :
     let i₀ := Pi.firstDiff hab.ne
-    (∑ i : Fin N, ((ofLex β i).1 : ℝ) * ε ^ (i.1 + 1) * w i) -
-      (∑ i : Fin N, ((ofLex α i).1 : ℝ) * ε ^ (i.1 + 1) * w i) =
-      ε ^ (i₀.1 + 1) * (w i₀ + ∑ i ∈ univ.filter (fun i : Fin N ↦ i₀ < i),
-        (((ofLex β i).1 : ℝ) - ((ofLex α i).1 : ℝ)) * w i * ε ^ (i.1 - i₀.1)) := by
+    (∑ i : Fin N, ((ofLex β i).val : ℝ) * ε ^ (i.val + 1) * w i) -
+      (∑ i : Fin N, ((ofLex α i).val : ℝ) * ε ^ (i.val + 1) * w i) =
+      ε ^ (i₀.val + 1) * (w i₀ + ∑ i ∈ univ.filter (fun i : Fin N ↦ i₀ < i),
+        (((ofLex β i).val : ℝ) - ((ofLex α i).val : ℝ)) * w i * ε ^ (i.val - i₀.val)) := by
   intro i₀
-  have hlt : (ofLex α i₀).1 < (ofLex β i₀).1 := Pi.ofLex_lt_firstDiff_of_lt hab
-  have hα0 : (ofLex α i₀).1 = 0 := by have := (ofLex β i₀).2; omega
-  have hβ1 : (ofLex β i₀).1 = 1 := by have := (ofLex β i₀).2; omega
+  have hlt : (ofLex α i₀).val < (ofLex β i₀).val := Pi.ofLex_lt_firstDiff_of_lt hab
+  have hα0 : (ofLex α i₀).val = 0 := by have := (ofLex β i₀).isLt; omega
+  have hβ1 : (ofLex β i₀).val = 1 := by have := (ofLex β i₀).isLt; omega
   rw [← Finset.sum_sub_distrib, mul_add, Finset.mul_sum, ← Finset.add_sum_erase _ _ (mem_univ i₀)]
-  have hmain : ((ofLex β i₀).1 : ℝ) * ε ^ (i₀.1 + 1) * w i₀ -
-      ((ofLex α i₀).1 : ℝ) * ε ^ (i₀.1 + 1) * w i₀ = ε ^ (i₀.1 + 1) * w i₀ := by
+  have hmain : ((ofLex β i₀).val : ℝ) * ε ^ (i₀.val + 1) * w i₀ -
+      ((ofLex α i₀).val : ℝ) * ε ^ (i₀.val + 1) * w i₀ = ε ^ (i₀.val + 1) * w i₀ := by
     rw [hα0, hβ1]; push_cast; ring
   rw [hmain]; congr 1
   rw [← Finset.sum_subset (s₁ := univ.filter (fun i : Fin N ↦ i₀ < i)) (s₂ := univ.erase i₀)
     (fun i hi ↦ mem_erase.mpr ⟨(mem_filter.mp hi).2.ne', mem_univ i⟩)]
   · refine Finset.sum_congr rfl fun i hi ↦ ?_
-    have hgt : i₀.1 < i.1 := (mem_filter.mp hi).2
-    have hpow : ε ^ (i₀.1 + 1) * ε ^ (i.1 - i₀.1) = ε ^ (i.1 + 1) := by
-      rw [← pow_add, show i₀.1 + 1 + (i.1 - i₀.1) = i.1 + 1 by omega]
-    calc ((ofLex β i).1 : ℝ) * ε ^ (i.1 + 1) * w i - ((ofLex α i).1 : ℝ) * ε ^ (i.1 + 1) * w i
-        = (((ofLex β i).1 : ℝ) - ((ofLex α i).1 : ℝ)) * w i * (ε ^ (i₀.1 + 1) * ε ^ (i.1 - i₀.1)) :=
+    have hgt : i₀.val < i.val := (mem_filter.mp hi).2
+    have hpow : ε ^ (i₀.val + 1) * ε ^ (i.val - i₀.val) = ε ^ (i.val + 1) := by
+      rw [← pow_add, show i₀.val + 1 + (i.val - i₀.val) = i.val + 1 by omega]
+    calc ((ofLex β i).val : ℝ) * ε ^ (i.val + 1) * w i -
+          ((ofLex α i).val : ℝ) * ε ^ (i.val + 1) * w i
+        = (((ofLex β i).val : ℝ) - ((ofLex α i).val : ℝ)) * w i *
+            (ε ^ (i₀.val + 1) * ε ^ (i.val - i₀.val)) :=
           by rw [hpow]; ring
-      _ = ε ^ (i₀.1 + 1) * ((((ofLex β i).1 : ℝ) - ((ofLex α i).1 : ℝ)) * w i * ε ^ (i.1 - i₀.1)) :=
+      _ = ε ^ (i₀.val + 1) *
+            ((((ofLex β i).val : ℝ) - ((ofLex α i).val : ℝ)) * w i * ε ^ (i.val - i₀.val)) :=
           by ring
   · intro i hi hnot
     have hlt' : i < i₀ := lt_of_le_of_ne
@@ -564,31 +588,32 @@ private lemma stepUpHighPoint_diff_gen {N : ℕ} (w : Fin N → ℝ) (ε : ℝ)
 private lemma abs_tail_sum_le {N : ℕ} {i₀ : Fin N} {α β : Lex (Fin N → Fin 2)} {ε : ℝ}
     (hε0 : 0 < ε) (hε1 : ε ≤ 1 / 4) :
     |∑ i ∈ univ.filter (fun i : Fin N ↦ i₀ < i),
-      (((ofLex β i).1 : ℝ) - ((ofLex α i).1 : ℝ)) * ε ^ (i.1 - i₀.1)| ≤ 1 / 3 := by
-  have h1 : ∀ i : Fin N, |(((ofLex β i).1 : ℝ) - ((ofLex α i).1 : ℝ))| ≤ 1 := fun i ↦ by
+      (((ofLex β i).val : ℝ) - ((ofLex α i).val : ℝ)) * ε ^ (i.val - i₀.val)| ≤ 1 / 3 := by
+  have h1 : ∀ i : Fin N, |(((ofLex β i).val : ℝ) - ((ofLex α i).val : ℝ))| ≤ 1 := fun i ↦ by
     rw [abs_le]
-    have ha0 : (0 : ℝ) ≤ (ofLex α i).1 := Nat.cast_nonneg _
-    have hb0 : (0 : ℝ) ≤ (ofLex β i).1 := Nat.cast_nonneg _
-    have ha1 : ((ofLex α i).1 : ℝ) ≤ 1 := by exact_mod_cast (by omega : (ofLex α i).1 ≤ 1)
-    have hb1 : ((ofLex β i).1 : ℝ) ≤ 1 := by exact_mod_cast (by omega : (ofLex β i).1 ≤ 1)
+    have ha0 : (0 : ℝ) ≤ (ofLex α i).val := Nat.cast_nonneg _
+    have hb0 : (0 : ℝ) ≤ (ofLex β i).val := Nat.cast_nonneg _
+    have ha1 : ((ofLex α i).val : ℝ) ≤ 1 := by exact_mod_cast (by omega : (ofLex α i).val ≤ 1)
+    have hb1 : ((ofLex β i).val : ℝ) ≤ 1 := by exact_mod_cast (by omega : (ofLex β i).val ≤ 1)
     constructor <;> linarith
   have hsum_le : |∑ i ∈ univ.filter (fun i : Fin N ↦ i₀ < i),
-      (((ofLex β i).1 : ℝ) - ((ofLex α i).1 : ℝ)) * ε ^ (i.1 - i₀.1)| ≤
-      ∑ i ∈ univ.filter (fun i : Fin N ↦ i₀ < i), ε ^ (i.1 - i₀.1) :=
+      (((ofLex β i).val : ℝ) - ((ofLex α i).val : ℝ)) * ε ^ (i.val - i₀.val)| ≤
+      ∑ i ∈ univ.filter (fun i : Fin N ↦ i₀ < i), ε ^ (i.val - i₀.val) :=
     (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ by
       rw [abs_mul, abs_of_pos (pow_pos hε0 _)]
       exact mul_le_of_le_one_left (pow_pos hε0 _).le (h1 i))
-  have hinj : Set.InjOn (fun i : Fin N ↦ i.1 - i₀.1 - 1) (univ.filter (fun i : Fin N ↦ i₀ < i)) :=
+  have hinj : Set.InjOn (fun i : Fin N ↦ i.val - i₀.val - 1)
+      (univ.filter (fun i : Fin N ↦ i₀ < i)) :=
     fun a ha b hb hab ↦ Fin.ext (by
-      have ha' : i₀.1 < a.1 := (mem_filter.mp ha).2
-      have hb' : i₀.1 < b.1 := (mem_filter.mp hb).2; dsimp only at hab; omega)
-  have hmap : (univ.filter (fun i : Fin N ↦ i₀ < i)).image (fun i : Fin N ↦ i.1 - i₀.1 - 1) ⊆
+      have ha' : i₀.val < a.val := (mem_filter.mp ha).2
+      have hb' : i₀.val < b.val := (mem_filter.mp hb).2; dsimp only at hab; omega)
+  have hmap : (univ.filter (fun i : Fin N ↦ i₀ < i)).image (fun i : Fin N ↦ i.val - i₀.val - 1) ⊆
       Finset.range N := fun t ht ↦ by
     rcases mem_image.mp ht with ⟨i, _, rfl⟩; exact mem_range.mpr (by omega)
-  have hgeom : ∑ i ∈ univ.filter (fun i : Fin N ↦ i₀ < i), ε ^ (i.1 - i₀.1) ≤
+  have hgeom : ∑ i ∈ univ.filter (fun i : Fin N ↦ i₀ < i), ε ^ (i.val - i₀.val) ≤
       ∑ t ∈ Finset.range N, ε ^ (t + 1) :=
     (Finset.sum_congr rfl fun i hi ↦ by
-      have hlt : i₀.1 < i.1 := (mem_filter.mp hi).2; congr 1; omega).trans_le
+      have hlt : i₀.val < i.val := (mem_filter.mp hi).2; congr 1; omega).trans_le
       ((Finset.sum_image (f := fun t ↦ ε ^ (t + 1)) hinj).symm.trans_le
         (Finset.sum_le_sum_of_subset_of_nonneg hmap (fun _ _ _ ↦ (pow_pos hε0 _).le)))
   have hmul : (1 - ε) * ∑ t ∈ Finset.range N, ε ^ (t + 1) = ε * (1 - ε ^ N) := by
@@ -603,17 +628,17 @@ private lemma abs_tail_sum_le {N : ℕ} {i₀ : Fin N} {α β : Lex (Fin N → F
 
 private lemma stepUpHighPoint_zero_diff_bounds {N d : ℕ} (P : Fin N → Fin d → ℝ) {ε : ℝ}
     (hε0 : 0 < ε) (hε1 : ε ≤ 1 / 4) {α β : Lex (Fin N → Fin 2)} (hab : α < β) :
-    (2 / 3 : ℝ) * ε ^ ((Pi.firstDiff hab.ne).1 + 1) ≤
+    (2 / 3 : ℝ) * ε ^ ((Pi.firstDiff hab.ne).val + 1) ≤
       stepUpHighPoint P ε β 0 - stepUpHighPoint P ε α 0 ∧
     stepUpHighPoint P ε β 0 - stepUpHighPoint P ε α 0 ≤
-      (4 / 3 : ℝ) * ε ^ ((Pi.firstDiff hab.ne).1 + 1) := by
+      (4 / 3 : ℝ) * ε ^ ((Pi.firstDiff hab.ne).val + 1) := by
   have hz := stepUpHighPoint_diff_gen (fun _ : Fin N ↦ (1 : ℝ)) ε hab; simp only [mul_one] at hz
   have h0 : stepUpHighPoint P ε β 0 - stepUpHighPoint P ε α 0 =
-      (∑ i : Fin N, ((ofLex β i).1 : ℝ) * ε ^ (i.1 + 1)) -
-      (∑ i : Fin N, ((ofLex α i).1 : ℝ) * ε ^ (i.1 + 1)) := rfl
+      (∑ i : Fin N, ((ofLex β i).val : ℝ) * ε ^ (i.val + 1)) -
+      (∑ i : Fin N, ((ofLex α i).val : ℝ) * ε ^ (i.val + 1)) := rfl
   rw [h0, hz]
   have htail := abs_le.mp (abs_tail_sum_le (i₀ := Pi.firstDiff hab.ne) (α := α) (β := β) hε0 hε1)
-  have hp : 0 < ε ^ ((Pi.firstDiff hab.ne).1 + 1) := pow_pos hε0 _
+  have hp : 0 < ε ^ ((Pi.firstDiff hab.ne).val + 1) := pow_pos hε0 _
   constructor <;> nlinarith
 
 private lemma stepUpHighPoint_linear_sign {N d : ℕ} (P : Fin N → Fin d → ℝ) {ε : ℝ}
@@ -626,16 +651,18 @@ private lemma stepUpHighPoint_linear_sign {N d : ℕ} (P : Fin N → Fin d → �
   have ⟨h1l, h1u⟩ := stepUpHighPoint_zero_diff_bounds P hε0 hε1 hab
   have ⟨h2l, h2u⟩ := stepUpHighPoint_zero_diff_bounds P hε0 hε1 hbc
   constructor <;> intro hlt
-  · have hle : (Pi.firstDiff hab.ne).1 + 2 ≤ (Pi.firstDiff hbc.ne).1 + 1 := by
-      change (Pi.firstDiff hab.ne).1 < (Pi.firstDiff hbc.ne).1 at hlt; omega
-    have hpow : ε ^ ((Pi.firstDiff hbc.ne).1 + 1) ≤ ε * ε ^ ((Pi.firstDiff hab.ne).1 + 1) :=
+  · have hle : (Pi.firstDiff hab.ne).val + 2 ≤ (Pi.firstDiff hbc.ne).val + 1 := by
+      change (Pi.firstDiff hab.ne).val < (Pi.firstDiff hbc.ne).val at hlt; omega
+    have hpow :
+        ε ^ ((Pi.firstDiff hbc.ne).val + 1) ≤ ε * ε ^ ((Pi.firstDiff hab.ne).val + 1) :=
       (pow_le_pow_of_le_one hε0.le (by linarith) hle).trans_eq (by ring)
-    nlinarith [pow_pos hε0 ((Pi.firstDiff hab.ne).1 + 1)]
-  · have hle : (Pi.firstDiff hbc.ne).1 + 2 ≤ (Pi.firstDiff hab.ne).1 + 1 := by
-      change (Pi.firstDiff hbc.ne).1 < (Pi.firstDiff hab.ne).1 at hlt; omega
-    have hpow : ε ^ ((Pi.firstDiff hab.ne).1 + 1) ≤ ε * ε ^ ((Pi.firstDiff hbc.ne).1 + 1) :=
+    nlinarith [pow_pos hε0 ((Pi.firstDiff hab.ne).val + 1)]
+  · have hle : (Pi.firstDiff hbc.ne).val + 2 ≤ (Pi.firstDiff hab.ne).val + 1 := by
+      change (Pi.firstDiff hbc.ne).val < (Pi.firstDiff hab.ne).val at hlt; omega
+    have hpow :
+        ε ^ ((Pi.firstDiff hab.ne).val + 1) ≤ ε * ε ^ ((Pi.firstDiff hbc.ne).val + 1) :=
       (pow_le_pow_of_le_one hε0.le (by linarith) hle).trans_eq (by ring)
-    nlinarith [pow_pos hε0 ((Pi.firstDiff hbc.ne).1 + 1)]
+    nlinarith [pow_pos hε0 ((Pi.firstDiff hbc.ne).val + 1)]
 
 private lemma tendsto_stepUpHigh_ratio {N d : ℕ} (P : Fin N → Fin d → ℝ)
     {α β : Lex (Fin N → Fin 2)} (hab : α < β) (c : Fin d) :
@@ -645,17 +672,18 @@ private lemma tendsto_stepUpHigh_ratio {N d : ℕ} (P : Fin N → Fin d → ℝ)
       (nhdsWithin 0 (Set.Ioi 0)) (nhds (P (Pi.firstDiff hab.ne) c)) := by
   let i₀ := Pi.firstDiff hab.ne
   let tail : (Fin N → ℝ) → ℝ → ℝ := fun w ε ↦ ∑ i ∈ univ.filter (fun i : Fin N ↦ i₀ < i),
-    (((ofLex β i).1 : ℝ) - ((ofLex α i).1 : ℝ)) * w i * ε ^ (i.1 - i₀.1)
+    (((ofLex β i).val : ℝ) - ((ofLex α i).val : ℝ)) * w i * ε ^ (i.val - i₀.val)
   have htail0 : ∀ w : Fin N → ℝ,
       Filter.Tendsto (tail w) (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) := fun w ↦ by
     rw [show (0 : ℝ) = ∑ _i ∈ univ.filter (fun i : Fin N ↦ i₀ < i), (0 : ℝ) by simp]
     refine tendsto_finsetSum _ fun i hi ↦ ?_
-    have hpos : 0 < i.1 - i₀.1 := Nat.sub_pos_of_lt (mem_filter.mp hi).2
-    have hc : Filter.Tendsto (fun ε : ℝ ↦ ε ^ (i.1 - i₀.1)) (nhds (0 : ℝ))
-        (nhds ((0 : ℝ) ^ (i.1 - i₀.1))) := (continuous_pow (i.1 - i₀.1)).continuousAt.tendsto
+    have hpos : 0 < i.val - i₀.val := Nat.sub_pos_of_lt (mem_filter.mp hi).2
+    have hc : Filter.Tendsto (fun ε : ℝ ↦ ε ^ (i.val - i₀.val)) (nhds (0 : ℝ))
+        (nhds ((0 : ℝ) ^ (i.val - i₀.val))) :=
+      (continuous_pow (i.val - i₀.val)).continuousAt.tendsto
     rw [zero_pow hpos.ne'] at hc
     simpa using (hc.mono_left nhdsWithin_le_nhds).const_mul
-      ((((ofLex β i).1 : ℝ) - ((ofLex α i).1 : ℝ)) * w i)
+      ((((ofLex β i).val : ℝ) - ((ofLex α i).val : ℝ)) * w i)
   have hnum : Filter.Tendsto (fun ε ↦ P i₀ c + tail (fun i ↦ P i c) ε)
       (nhdsWithin 0 (Set.Ioi 0)) (nhds (P i₀ c)) := by
     simpa using (htail0 (fun i ↦ P i c)).const_add (P i₀ c)
@@ -670,16 +698,16 @@ private lemma tendsto_stepUpHigh_ratio {N d : ℕ} (P : Fin N → Fin d → ℝ)
   have hs := stepUpHighPoint_diff_gen (fun i ↦ P i c) ε hab
   have hz := stepUpHighPoint_diff_gen (fun _ ↦ (1 : ℝ)) ε hab
   have h1 : stepUpHighPoint P ε α c.succ - stepUpHighPoint P ε β c.succ =
-      -(ε ^ (i₀.1 + 1) * (P i₀ c + tail (fun i ↦ P i c) ε)) := by
-    change (∑ i : Fin N, ((ofLex α i).1 : ℝ) * ε ^ (i.1 + 1) * P i c) -
-      (∑ i : Fin N, ((ofLex β i).1 : ℝ) * ε ^ (i.1 + 1) * P i c) = _; linarith
+      -(ε ^ (i₀.val + 1) * (P i₀ c + tail (fun i ↦ P i c) ε)) := by
+    change (∑ i : Fin N, ((ofLex α i).val : ℝ) * ε ^ (i.val + 1) * P i c) -
+      (∑ i : Fin N, ((ofLex β i).val : ℝ) * ε ^ (i.val + 1) * P i c) = _; linarith
   have h2 : stepUpHighPoint P ε α 0 - stepUpHighPoint P ε β 0 =
-      -(ε ^ (i₀.1 + 1) * (1 + tail (fun _ ↦ 1) ε)) := by
-    change (∑ i : Fin N, ((ofLex α i).1 : ℝ) * ε ^ (i.1 + 1)) -
-      (∑ i : Fin N, ((ofLex β i).1 : ℝ) * ε ^ (i.1 + 1)) = _
+      -(ε ^ (i₀.val + 1) * (1 + tail (fun _ ↦ 1) ε)) := by
+    change (∑ i : Fin N, ((ofLex α i).val : ℝ) * ε ^ (i.val + 1)) -
+      (∑ i : Fin N, ((ofLex β i).val : ℝ) * ε ^ (i.val + 1)) = _
     have hmul1 : ∀ x : ℝ, x * (1 : ℝ) = x := mul_one; simp only [hmul1] at hz
     have ht : tail (fun _ ↦ 1) ε = ∑ i ∈ univ.filter (fun i : Fin N ↦ i₀ < i),
-        (((ofLex β i).1 : ℝ) - ((ofLex α i).1 : ℝ)) * ε ^ (i.1 - i₀.1) := by simp [tail]
+        (((ofLex β i).val : ℝ) - ((ofLex α i).val : ℝ)) * ε ^ (i.val - i₀.val) := by simp [tail]
     rw [ht]; linarith
   rw [h1, h2, neg_div_neg_eq, mul_div_mul_left _ _ (pow_pos hε _).ne']
 
@@ -699,20 +727,22 @@ private lemma exists_eps_stepUpHigh {r d D m' N : ℕ} {P : Fin N → Fin d → 
       (v : {v : Fin (r + 1) → Lex (Fin N → Fin 2) // StrictMono v}),
       ∀ᶠ ε in nhdsWithin (0 : ℝ) (Set.Ioi 0),
         let σ : Fin r ≃ Fin r := if rev then Fin.revPerm else Equiv.refl (Fin r)
-        let δ : Fin r → Fin N := fun a ↦ Pi.firstDiff (v.2 a.castSucc_lt_succ).ne
-        SignType.sign (semiAlgEval (stepUpHighPoint P ε) (clearDenom D σ (f j)) v.1) =
+        let δ : Fin r → Fin N := fun a ↦ Pi.firstDiff (v.property a.castSucc_lt_succ).ne
+        SignType.sign (semiAlgEval (stepUpHighPoint P ε) (clearDenom D σ (f j)) v.val) =
           SignType.sign (semiAlgEval P (f j) (δ ∘ σ)) := fun j rev v ↦ by
     let σ : Fin r ≃ Fin r := if rev then Fin.revPerm else Equiv.refl (Fin r)
-    let δ : Fin r → Fin N := fun a ↦ Pi.firstDiff (v.2 a.castSucc_lt_succ).ne
+    let δ : Fin r → Fin N := fun a ↦ Pi.firstDiff (v.property a.castSucc_lt_succ).ne
     let y : ℝ → Fin r × Fin d → ℝ := fun ε p ↦
-      (stepUpHighPoint P ε (v.1 (σ p.1).castSucc) p.2.succ -
-        stepUpHighPoint P ε (v.1 (σ p.1).succ) p.2.succ) /
-      (stepUpHighPoint P ε (v.1 (σ p.1).castSucc) 0 - stepUpHighPoint P ε (v.1 (σ p.1).succ) 0)
+      (stepUpHighPoint P ε (v.val (σ p.1).castSucc) p.2.succ -
+        stepUpHighPoint P ε (v.val (σ p.1).succ) p.2.succ) /
+      (stepUpHighPoint P ε (v.val (σ p.1).castSucc) 0 -
+        stepUpHighPoint P ε (v.val (σ p.1).succ) 0)
     have htend : Filter.Tendsto (fun ε ↦ MvPolynomial.eval (y ε) (f j))
         (nhdsWithin 0 (Set.Ioi 0)) (nhds (semiAlgEval P (f j) (δ ∘ σ))) := by
       rw [semiAlgEval_def]; simp_rw [MvPolynomial.eval_eq]
       exact tendsto_finsetSum _ fun e _ ↦ (tendsto_finsetProd _ fun p _ ↦
-        (tendsto_stepUpHigh_ratio P (v.2 (σ p.1).castSucc_lt_succ) p.2).pow (e p)).const_mul _
+        (tendsto_stepUpHigh_ratio P (v.property (σ p.1).castSucc_lt_succ) p.2).pow (e p)).const_mul
+          _
     have hsgn_ev : ∀ᶠ ε in nhdsWithin (0 : ℝ) (Set.Ioi 0),
         SignType.sign (MvPolynomial.eval (y ε) (f j)) =
           SignType.sign (semiAlgEval P (f j) (δ ∘ σ)) := by
@@ -723,14 +753,15 @@ private lemma exists_eps_stepUpHigh {r d D m' N : ℕ} {P : Fin N → Fin d → 
         rw [_root_.sign_pos hε, _root_.sign_pos hgt]
     filter_upwards [self_mem_nhdsWithin, hlt4, hsgn_ev] with ε (hε0 : 0 < ε) hε4 hsgn
     have hx_ne : ∀ a : Fin r,
-        stepUpHighPoint P ε (v.1 a.castSucc) 0 - stepUpHighPoint P ε (v.1 a.succ) 0 ≠ 0 := by
+        stepUpHighPoint P ε (v.val a.castSucc) 0 - stepUpHighPoint P ε (v.val a.succ) 0 ≠ 0 := by
       intro a
-      have hpos := (stepUpHighPoint_zero_diff_bounds P hε0 hε4.le (v.2 a.castSucc_lt_succ)).1
-      linarith [pow_pos hε0 ((Pi.firstDiff (v.2 a.castSucc_lt_succ).ne).1 + 1)]
-    have heval := eval_clearDenom σ (hdeg j) (x := fun a ↦ stepUpHighPoint P ε (v.1 a)) hx_ne
+      have hpos :=
+        (stepUpHighPoint_zero_diff_bounds P hε0 hε4.le (v.property a.castSucc_lt_succ)).1
+      linarith [pow_pos hε0 ((Pi.firstDiff (v.property a.castSucc_lt_succ).ne).val + 1)]
+    have heval := eval_clearDenom σ (hdeg j) (x := fun a ↦ stepUpHighPoint P ε (v.val a)) hx_ne
     have hfac_pos : 0 < ∏ a : Fin r,
-        (stepUpHighPoint P ε (v.1 (σ a).castSucc) 0 -
-          stepUpHighPoint P ε (v.1 (σ a).succ) 0) ^ (2 * D) :=
+        (stepUpHighPoint P ε (v.val (σ a).castSucc) 0 -
+          stepUpHighPoint P ε (v.val (σ a).succ) 0) ^ (2 * D) :=
       Finset.prod_pos fun a _ ↦ by rw [pow_mul]; exact pow_pos (sq_pos_of_ne_zero (hx_ne (σ a))) D
     dsimp only [semiAlgEval_def]
     rw [heval, _root_.sign_mul, _root_.sign_pos hfac_pos, one_mul]; exact hsgn
@@ -738,8 +769,8 @@ private lemma exists_eps_stepUpHigh {r d D m' N : ℕ} {P : Fin N → Fin d → 
       0 < ε ∧ ε < 1 / 4 ∧
       ∀ (j : Fin m') (rev : Bool) (v : {v : Fin (r + 1) → Lex (Fin N → Fin 2) // StrictMono v}),
         let σ : Fin r ≃ Fin r := if rev then Fin.revPerm else Equiv.refl (Fin r)
-        let δ : Fin r → Fin N := fun a ↦ Pi.firstDiff (v.2 a.castSucc_lt_succ).ne
-        SignType.sign (semiAlgEval (stepUpHighPoint P ε) (clearDenom D σ (f j)) v.1) =
+        let δ : Fin r → Fin N := fun a ↦ Pi.firstDiff (v.property a.castSucc_lt_succ).ne
+        SignType.sign (semiAlgEval (stepUpHighPoint P ε) (clearDenom D σ (f j)) v.val) =
           SignType.sign (semiAlgEval P (f j) (δ ∘ σ)) := by
     have hfin := Filter.eventually_all.mpr fun j ↦ Filter.eventually_all.mpr fun rev ↦
       Filter.eventually_all.mpr fun v ↦ hlim_sign j rev v
@@ -757,16 +788,16 @@ theorem IsSemiAlgOrder.stepUpHigh (hr : 3 ≤ r) {H : UniformHypergraph r (Fin N
   let m' := 2 * m
   obtain ⟨ε, hε0, hε4, hε_sign⟩ := exists_eps_stepUpHigh hdeg hrob
   let g : Fin (4 * m + (r - 1)) → MvPolynomial (Fin (r + 1) × Fin (d + 1)) ℝ := fun ℓ ↦
-    if h1 : ℓ.1 < m' then clearDenom D (Equiv.refl (Fin r)) (f ⟨ℓ.1, h1⟩)
-    else if h2 : ℓ.1 < 4 * m then clearDenom D Fin.revPerm (f ⟨ℓ.1 - m', by omega⟩)
+    if h1 : ℓ.val < m' then clearDenom D (Equiv.refl (Fin r)) (f ⟨ℓ.val, h1⟩)
+    else if h2 : ℓ.val < 4 * m then clearDenom D Fin.revPerm (f ⟨ℓ.val - m', by omega⟩)
     else
-      let a : ℕ := ℓ.1 - 4 * m
+      let a : ℕ := ℓ.val - 4 * m
       MvPolynomial.C (2 : ℝ) * MvPolynomial.X (⟨a + 1, by omega⟩, 0) -
         MvPolynomial.X (⟨a, by omega⟩, 0) - MvPolynomial.X (⟨a + 2, by omega⟩, 0)
   let Φ' : (Fin (4 * m + (r - 1)) → SignType) → Bool := fun s ↦
-    if ∀ a : Fin (r - 1), s ⟨4 * m + a.1, by omega⟩ = 1 then Φ (fun j ↦ s ⟨j.1, by omega⟩)
-    else if ∀ a : Fin (r - 1), s ⟨4 * m + a.1, by omega⟩ = -1 then
-      Φ (fun j ↦ s ⟨m' + j.1, by omega⟩)
+    if ∀ a : Fin (r - 1), s ⟨4 * m + a.val, by omega⟩ = 1 then Φ (fun j ↦ s ⟨j.val, by omega⟩)
+    else if ∀ a : Fin (r - 1), s ⟨4 * m + a.val, by omega⟩ = -1 then
+      Φ (fun j ↦ s ⟨m' + j.val, by omega⟩)
     else decide (s ⟨4 * m, by omega⟩ = 1)
   refine ⟨stepUpHighPoint P ε, g, Φ', fun ℓ ↦ ?_, ?_⟩
   · dsimp only [g]; split_ifs with h1 h2
@@ -782,53 +813,55 @@ theorem IsSemiAlgOrder.stepUpHigh (hr : 3 ≤ r) {H : UniformHypergraph r (Fin N
       let emb := e.orderEmbOfFin he
       let δ : Fin r → Fin N := fun a ↦ Pi.firstDiff (emb.strictMono a.castSucc_lt_succ).ne
       have hlin : ∀ a : Fin (r - 1),
-          (semiAlgSignVec (stepUpHighPoint P ε) g emb ⟨4 * m + a.1, by omega⟩ = 1 ↔
-            δ ⟨a.1, by omega⟩ < δ ⟨a.1 + 1, by omega⟩) ∧
-          (semiAlgSignVec (stepUpHighPoint P ε) g emb ⟨4 * m + a.1, by omega⟩ = -1 ↔
-            δ ⟨a.1 + 1, by omega⟩ < δ ⟨a.1, by omega⟩) := fun a ↦ by
-        have hg_eq : g ⟨4 * m + a.1, by omega⟩ =
-            MvPolynomial.C (2 : ℝ) * MvPolynomial.X (⟨a.1 + 1, by omega⟩, 0) -
-              MvPolynomial.X (⟨a.1, by omega⟩, 0) - MvPolynomial.X (⟨a.1 + 2, by omega⟩, 0) := by
-          simp only [g, show ¬ (4 * m + a.1 < m') by omega, show ¬ (4 * m + a.1 < 4 * m) by omega,
-            ↓reduceDIte, show 4 * m + a.1 - 4 * m = a.1 by omega]
-        have hab := emb.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self a.1) :
-          (⟨a.1, by omega⟩ : Fin (r + 1)) < ⟨a.1 + 1, by omega⟩)
-        have hbc := emb.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self (a.1 + 1)) :
-          (⟨a.1 + 1, by omega⟩ : Fin (r + 1)) < ⟨a.1 + 2, by omega⟩)
+          (semiAlgSignVec (stepUpHighPoint P ε) g emb ⟨4 * m + a.val, by omega⟩ = 1 ↔
+            δ ⟨a.val, by omega⟩ < δ ⟨a.val + 1, by omega⟩) ∧
+          (semiAlgSignVec (stepUpHighPoint P ε) g emb ⟨4 * m + a.val, by omega⟩ = -1 ↔
+            δ ⟨a.val + 1, by omega⟩ < δ ⟨a.val, by omega⟩) := fun a ↦ by
+        have hg_eq : g ⟨4 * m + a.val, by omega⟩ =
+            MvPolynomial.C (2 : ℝ) * MvPolynomial.X (⟨a.val + 1, by omega⟩, 0) -
+              MvPolynomial.X (⟨a.val, by omega⟩, 0) -
+              MvPolynomial.X (⟨a.val + 2, by omega⟩, 0) := by
+          simp only [g, show ¬ (4 * m + a.val < m') by omega,
+            show ¬ (4 * m + a.val < 4 * m) by omega,
+            ↓reduceDIte, show 4 * m + a.val - 4 * m = a.val by omega]
+        have hab := emb.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self a.val) :
+          (⟨a.val, by omega⟩ : Fin (r + 1)) < ⟨a.val + 1, by omega⟩)
+        have hbc := emb.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self (a.val + 1)) :
+          (⟨a.val + 1, by omega⟩ : Fin (r + 1)) < ⟨a.val + 2, by omega⟩)
         have ⟨hp, hn⟩ := stepUpHighPoint_linear_sign P hε0 hε4.le hab hbc
         rw [semiAlgSignVec_apply, hg_eq, semiAlgEval_sub, semiAlgEval_sub, semiAlgEval_def,
           map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X, semiAlgEval_X, semiAlgEval_X]
         rcases lt_or_gt_of_ne (Pi.firstDiff_ne_of_lt_of_lt hab hbc) with hlt | hgt
         · rw [_root_.sign_pos (hp hlt)]
-          have hlt' : δ ⟨a.1, by omega⟩ < δ ⟨a.1 + 1, by omega⟩ := hlt
+          have hlt' : δ ⟨a.val, by omega⟩ < δ ⟨a.val + 1, by omega⟩ := hlt
           exact ⟨⟨fun _ ↦ hlt', fun _ ↦ rfl⟩,
             ⟨fun h ↦ absurd h (by decide), fun h ↦ absurd (hlt'.trans h) (lt_irrefl _)⟩⟩
         · rw [_root_.sign_neg (hn hgt)]
-          have hgt' : δ ⟨a.1 + 1, by omega⟩ < δ ⟨a.1, by omega⟩ := hgt
+          have hgt' : δ ⟨a.val + 1, by omega⟩ < δ ⟨a.val, by omega⟩ := hgt
           exact ⟨⟨fun h ↦ absurd h (by decide), fun h ↦ absurd (hgt'.trans h) (lt_irrefl _)⟩,
             ⟨fun _ ↦ hgt', fun _ ↦ rfl⟩⟩
       have hinc_iff : (∀ a : Fin (r - 1),
-          semiAlgSignVec (stepUpHighPoint P ε) g emb ⟨4 * m + a.1, by omega⟩ = 1) ↔
+          semiAlgSignVec (stepUpHighPoint P ε) g emb ⟨4 * m + a.val, by omega⟩ = 1) ↔
           StrictMono δ := by simp_rw [(hlin _).1]; exact strictMono_fin_iff_adj
       have hdec_iff : (∀ a : Fin (r - 1),
-          semiAlgSignVec (stepUpHighPoint P ε) g emb ⟨4 * m + a.1, by omega⟩ = -1) ↔
+          semiAlgSignVec (stepUpHighPoint P ε) g emb ⟨4 * m + a.val, by omega⟩ = -1) ↔
           StrictAnti δ := by
         simp_rw [(hlin _).2]
         exact strictMono_fin_iff_adj (α := OrderDual (Fin N)) (f := OrderDual.toDual ∘ δ)
       have hfwd_vec : (fun j : Fin m' ↦
-          semiAlgSignVec (stepUpHighPoint P ε) g emb ⟨j.1, by omega⟩) =
+          semiAlgSignVec (stepUpHighPoint P ε) g emb ⟨j.val, by omega⟩) =
           semiAlgSignVec P f δ := funext fun j ↦ by
         rw [semiAlgSignVec_apply, semiAlgSignVec_apply,
-          show g ⟨j.1, by omega⟩ = clearDenom D (Equiv.refl (Fin r)) (f j) by simp [g, j.2]]
+          show g ⟨j.val, by omega⟩ = clearDenom D (Equiv.refl (Fin r)) (f j) by simp [g, j.isLt]]
         exact hε_sign j false emb emb.strictMono
       have hrev_vec : (fun j : Fin m' ↦
-          semiAlgSignVec (stepUpHighPoint P ε) g emb ⟨m' + j.1, by omega⟩) =
+          semiAlgSignVec (stepUpHighPoint P ε) g emb ⟨m' + j.val, by omega⟩) =
           semiAlgSignVec P f (δ ∘ Fin.rev) := funext fun j ↦ by
-        have hgj : g ⟨m' + j.1, by omega⟩ = clearDenom D Fin.revPerm (f j) := by
-          simp only [g, show ¬ (m' + j.1 < m') by omega,
-            show m' + j.1 < 4 * m by omega, ↓reduceDIte]
+        have hgj : g ⟨m' + j.val, by omega⟩ = clearDenom D Fin.revPerm (f j) := by
+          simp only [g, show ¬ (m' + j.val < m') by omega,
+            show m' + j.val < 4 * m by omega, ↓reduceDIte]
           exact congrArg (fun idx ↦ clearDenom D Fin.revPerm (f idx))
-            (Fin.ext (Nat.add_sub_cancel_left m' j.1))
+            (Fin.ext (Nat.add_sub_cancel_left m' j.val))
         rw [semiAlgSignVec_apply, semiAlgSignVec_apply, hgj]
         exact hε_sign j true emb emb.strictMono
       change (((StrictMono δ ∨ StrictAnti δ) ∧ (univ.image δ) ∈ H.edges) ∨

@@ -41,6 +41,12 @@ bridges on $T_0$-quasi-metric spaces.
   theorem for quasi-contractions on specialization chain-complete spaces.
 - Positive and negative witnesses on complete metric spaces, $[0, \infty)$, $[0, 1]$, $\mathbb{R}$,
   and $(0, \infty)$.
+
+## References
+
+* Asier Estevan, Juan-José Minãna, Oscar Valero, *On fixed point theory in partially ordered
+  sets and an application to asymptotic complexity of algorithms*, arXiv:2401.13400 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -520,14 +526,14 @@ instance instIsChainCompleteForwardZeroDist (d : X → X → ℝ) [IsT0QuasiMetr
 
 @[grind =]
 theorem symmetrizeDist_restrictQuasiMetric (d : X → X → ℝ) (R : Set X) (x y : R) :
-    symmetrizeDist (restrictQuasiMetric d R) x y = symmetrizeDist d x.1 y.1 := rfl
+    symmetrizeDist (restrictQuasiMetric d R) x y = symmetrizeDist d x.val y.val := rfl
 
 private theorem tendsto_restrict_symmetrizeDist_iff {d : X → X → ℝ} [IsT0QuasiMetric d]
     {R : Set X} {u : ℕ → R} {y : R} :
     Filter.Tendsto u Filter.atTop
         (@nhds R (weakMetricTopology (symmetrizeDist (restrictQuasiMetric d R))) y) ↔
-      Filter.Tendsto (fun n ↦ (u n).1) Filter.atTop
-        (@nhds X (weakMetricTopology (symmetrizeDist d)) y.1) :=
+      Filter.Tendsto (fun n ↦ (u n).val) Filter.atTop
+        (@nhds X (weakMetricTopology (symmetrizeDist d)) y.val) :=
   (tendsto_nhds_weakMetricTopology_iff (isQPSymm (restrictQuasiMetric d R))).trans
     (tendsto_nhds_weakMetricTopology_iff (isQPSymm d)).symm
 
@@ -538,11 +544,11 @@ theorem IsLeftSmythComplete.restrict {d : X → X → ℝ} [IsT0QuasiMetric d]
     (hR : @IsClosed X (weakMetricTopology (symmetrizeDist d)) R) :
     IsLeftSmythComplete (restrictQuasiMetric d R) := by
   refine isLeftSmythComplete_iff.mpr fun u hu ↦ ?_
-  have hu' : IsLeftKCauchy d (fun n ↦ (u n).1) := fun ε hε ↦ hu ε hε
-  obtain ⟨x, hx⟩ := h.exists_tendsto_of_isLeftKCauchy (fun n ↦ (u n).1) hu'
+  have hu' : IsLeftKCauchy d (fun n ↦ (u n).val) := fun ε hε ↦ hu ε hε
+  obtain ⟨x, hx⟩ := h.exists_tendsto_of_isLeftKCauchy (fun n ↦ (u n).val) hu'
   have hxR : x ∈ R := by
     let _ : TopologicalSpace X := weakMetricTopology (symmetrizeDist d)
-    exact hR.mem_of_tendsto hx (Filter.Eventually.of_forall fun n ↦ (u n).2)
+    exact hR.mem_of_tendsto hx (Filter.Eventually.of_forall fun n ↦ (u n).property)
   exact ⟨⟨x, hxR⟩, tendsto_restrict_symmetrizeDist_iff.mpr hx⟩
 
 /-- Right Smyth completeness is inherited by subsets closed in
@@ -565,11 +571,11 @@ theorem IsRightKSequentiallyComplete.restrict {d : X → X → ℝ} [hd : IsT0Qu
     (hR : @IsClosed X (weakMetricTopology d) R) :
     IsRightKSequentiallyComplete (restrictQuasiMetric d R) := by
   refine isRightKSequentiallyComplete_iff.mpr fun u hu ↦ ?_
-  have hu' : IsRightKCauchy d (fun n ↦ (u n).1) := fun ε hε ↦ hu ε hε
-  obtain ⟨x, hx⟩ := h.exists_tendsto_of_isRightKCauchy (fun n ↦ (u n).1) hu'
+  have hu' : IsRightKCauchy d (fun n ↦ (u n).val) := fun ε hε ↦ hu ε hε
+  obtain ⟨x, hx⟩ := h.exists_tendsto_of_isRightKCauchy (fun n ↦ (u n).val) hu'
   have hxR : x ∈ R := by
     let _ : TopologicalSpace X := weakMetricTopology d
-    exact hR.mem_of_tendsto hx (Filter.Eventually.of_forall fun n ↦ (u n).2)
+    exact hR.mem_of_tendsto hx (Filter.Eventually.of_forall fun n ↦ (u n).property)
   have hsub_qp : QuasiUniformity.IsQuasiPseudometric (restrictQuasiMetric d R) :=
     (instIsT0QuasiMetricRestrictQuasiMetric R).isQuasiPseudometric
   exact ⟨⟨x, hxR⟩, (tendsto_nhds_weakMetricTopology_iff hsub_qp).mpr
@@ -582,12 +588,12 @@ theorem IsSpecChainComplete.restrict {d : X → X → ℝ} [IsT0QuasiMetric d]
     (hR : @IsClosed X (weakMetricTopology (symmetrizeDist d)) R) :
     IsSpecChainComplete (restrictQuasiMetric d R) := by
   refine isSpecChainComplete_iff.mpr fun u hu ↦ ?_
-  have hu' : Monotone fun n ↦ toForwardZeroDist d (u n).1 := fun m n hmn ↦
+  have hu' : Monotone fun n ↦ toForwardZeroDist d (u n).val := fun m n hmn ↦
     toForwardZeroDist_le_iff.mpr (toForwardZeroDist_le_iff.mp (hu hmn))
-  obtain ⟨x, hx⟩ := h.exists_tendsto_of_monotone (fun n ↦ (u n).1) hu'
+  obtain ⟨x, hx⟩ := h.exists_tendsto_of_monotone (fun n ↦ (u n).val) hu'
   have hxR : x ∈ R := by
     let _ : TopologicalSpace X := weakMetricTopology (symmetrizeDist d)
-    exact hR.mem_of_tendsto hx (Filter.Eventually.of_forall fun n ↦ (u n).2)
+    exact hR.mem_of_tendsto hx (Filter.Eventually.of_forall fun n ↦ (u n).property)
   exact ⟨⟨x, hxR⟩, tendsto_restrict_symmetrizeDist_iff.mpr hx⟩
 
 end CompletenessHierarchy
@@ -799,9 +805,9 @@ private lemma inv_succ_antitone {m n : ℕ} (hmn : m ≤ n) :
 private lemma isWeightable_restrict_upperQuasiMetric_of_nonneg {A : Set ℝ}
     (hA : ∀ x ∈ A, (0 : ℝ) ≤ x) :
     IsWeightable (restrictQuasiMetric upperQuasiMetric A) := by
-  refine isWeightable_iff.mpr ⟨fun x ↦ x.1, fun x ↦ hA x.1 x.2, fun x y ↦ ?_⟩
+  refine isWeightable_iff.mpr ⟨fun x ↦ x.val, fun x ↦ hA x.val x.property, fun x y ↦ ?_⟩
   simp only [restrictQuasiMetric_apply, upperQuasiMetric_apply]
-  rcases le_total x.1 y.1 with hxy | hyx
+  rcases le_total x.val y.val with hxy | hyx
   · rw [max_eq_left (sub_nonneg.mpr hxy), max_eq_right (sub_nonpos.mpr hxy)]
     ring
   · rw [max_eq_right (sub_nonpos.mpr hyx), max_eq_left (sub_nonneg.mpr hyx)]
@@ -904,10 +910,11 @@ theorem isRightSmythComplete_restrict_upperQuasiMetric_Icc :
   have hw : IsWeightable
       (QuasiUniformity.dualPremetric
         (restrictQuasiMetric upperQuasiMetric (Set.Icc (0 : ℝ) 1))) := by
-    refine isWeightable_iff.mpr ⟨fun x ↦ 1 - x.1, fun x ↦ sub_nonneg.mpr x.2.2, fun x y ↦ ?_⟩
+    refine isWeightable_iff.mpr ⟨fun x ↦ 1 -
+        x.val, fun x ↦ sub_nonneg.mpr x.property.2, fun x y ↦ ?_⟩
     simp only [QuasiUniformity.dualPremetric_apply, restrictQuasiMetric_apply,
       upperQuasiMetric_apply]
-    rcases le_total x.1 y.1 with hxy | hyx
+    rcases le_total x.val y.val with hxy | hyx
     · rw [max_eq_right (sub_nonpos.mpr hxy), max_eq_left (sub_nonneg.mpr hxy)]
       ring
     · rw [max_eq_left (sub_nonneg.mpr hyx), max_eq_right (sub_nonpos.mpr hyx)]
@@ -976,7 +983,8 @@ theorem not_isSpecChainComplete_restrict_upperQuasiMetric_Ioi :
     exact max_eq_right (sub_nonpos.mpr (inv_succ_antitone hmn))
   obtain ⟨y, hy⟩ := h.exists_tendsto_of_monotone invSuccIoiSeq hu
   have h0 := (tendsto_nhds_weakMetricTopology_iff (isQPSymm _)).mp hy
-  have hy_tend : Filter.Tendsto (fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) + 1)) Filter.atTop (nhds y.1) := by
+  have hy_tend : Filter.Tendsto (fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) +
+      1)) Filter.atTop (nhds y.val) := by
     rw [Metric.tendsto_atTop]
     intro ε hε
     obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp h0 ε hε
@@ -986,8 +994,8 @@ theorem not_isSpecChainComplete_restrict_upperQuasiMetric_Ioi :
       symmetrizeDist_restrictQuasiMetric, symmetrizeDist_upperQuasiMetric_eq_dist,
       dist_comm] at hdist
     exact hdist
-  have hy0 : y.1 = 0 := tendsto_nhds_unique hy_tend tendsto_one_div_add_atTop_nhds_zero_nat
-  exact y.2.ne' hy0
+  have hy0 : y.val = 0 := tendsto_nhds_unique hy_tend tendsto_one_div_add_atTop_nhds_zero_nat
+  exact y.property.ne' hy0
 
 /-- Negative witness: `restrictQuasiMetric upperQuasiMetric (Set.Ioi (0 : ℝ))` is not left Smyth
 complete. -/
@@ -1002,7 +1010,8 @@ theorem not_isRightSmythComplete_restrict_lowerQuasiMetric_Ioi :
   intro h
   obtain ⟨y, hy⟩ := h.exists_tendsto_of_isRightKCauchy invSuccIoiSeq isRightKCauchy_invSuccIoiSeq
   have h0 := (tendsto_nhds_weakMetricTopology_iff (isQPSymm _)).mp hy
-  have hy_tend : Filter.Tendsto (fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) + 1)) Filter.atTop (nhds y.1) := by
+  have hy_tend : Filter.Tendsto (fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) +
+      1)) Filter.atTop (nhds y.val) := by
     rw [Metric.tendsto_atTop]
     intro ε hε
     obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp h0 ε hε
@@ -1012,8 +1021,8 @@ theorem not_isRightSmythComplete_restrict_lowerQuasiMetric_Ioi :
       symmetrizeDist_restrictQuasiMetric, symmetrizeDist_lowerQuasiMetric_eq_dist,
       dist_comm] at hdist
     exact hdist
-  have hy0 : y.1 = 0 := tendsto_nhds_unique hy_tend tendsto_one_div_add_atTop_nhds_zero_nat
-  exact y.2.ne' hy0
+  have hy0 : y.val = 0 := tendsto_nhds_unique hy_tend tendsto_one_div_add_atTop_nhds_zero_nat
+  exact y.property.ne' hy0
 
 /-- Negative witness: `restrictQuasiMetric lowerQuasiMetric (Set.Ioi (0 : ℝ))` is not right
 $K$-sequentially complete. -/
@@ -1024,16 +1033,17 @@ theorem not_isRightKSequentiallyComplete_restrict_lowerQuasiMetric_Ioi :
   have hsub_qp : QuasiUniformity.IsQuasiPseudometric
       (restrictQuasiMetric lowerQuasiMetric (Set.Ioi (0 : ℝ))) :=
     (instIsT0QuasiMetricRestrictQuasiMetric _).isQuasiPseudometric
-  have hlt := (tendsto_nhds_weakMetricTopology_iff_forall_lt hsub_qp).mp hy (y.1 / 2) (half_pos y.2)
+  have hlt := (tendsto_nhds_weakMetricTopology_iff_forall_lt hsub_qp).mp hy (y.val / 2)
+      (half_pos y.property)
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp hlt
-  obtain ⟨k, hk⟩ := exists_nat_one_div_lt (half_pos y.2)
+  obtain ⟨k, hk⟩ := exists_nat_one_div_lt (half_pos y.property)
   let n := max N k
   have hn : restrictQuasiMetric lowerQuasiMetric (Set.Ioi (0 : ℝ)) y (invSuccIoiSeq n) <
-      y.1 / 2 := hN n (le_max_left N k)
+      y.val / 2 := hN n (le_max_left N k)
   rw [restrictQuasiMetric_apply, lowerQuasiMetric_apply, invSuccIoiSeq] at hn
   have hk_le : (1 : ℝ) / ((n : ℝ) + 1) ≤ (1 : ℝ) / ((k : ℝ) + 1) :=
     inv_succ_antitone (le_max_right N k)
-  linarith [le_max_left (y.1 - (1 : ℝ) / ((n : ℝ) + 1)) 0]
+  linarith [le_max_left (y.val - (1 : ℝ) / ((n : ℝ) + 1)) 0]
 
 end Witnesses
 

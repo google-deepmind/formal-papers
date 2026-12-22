@@ -45,6 +45,12 @@ Weyl determinant identification of $\mathrm{Spin}(8)_1$.
 - Affine $\mathfrak{g}_2$: `g2Alcove`, `g2Unit`, `g2Twist`, `g2WeightForm`, `g2WeylOrbit`,
   `g2WeylSign`, `g2SMatrixKP`, `g2SMatrixKP_symm`, `g2SMatrix`, `g2SMatrix_symm`,
   `g2Alcove_card_1`, `g2Alcove_card_3`.
+
+## References
+
+* Takahilo Tanaka, Yu Nakayama, *Infinitely many new renormalization group flows between
+  Virasoro minimal models from non-invertible symmetries*, arXiv:2407.21353 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,19 +95,20 @@ theorem sl2Alcove_card (k : ℕ) : Fintype.card (sl2Alcove k) = k + 1 := Fintype
 /-- Casimir ribbon twist $\theta_j = \exp(\pi i j(j+2) / (2(k+2)))$ for $\mathfrak{sl}_2$ at
 level $k$. -/
 noncomputable def sl2Twist (k : ℕ) (j : sl2Alcove k) : ℂ :=
-  Complex.exp (Real.pi * Complex.I * ((j.1 : ℂ) * ((j.1 : ℂ) + 2)) / (2 * ((k : ℂ) + 2)))
+  Complex.exp (Real.pi * Complex.I * ((j.val : ℂ) * ((j.val : ℂ) + 2)) / (2 * ((k : ℂ) + 2)))
 /-- Definitional unfolding of `sl2Twist`. -/
 lemma sl2Twist_def (k : ℕ) (j : sl2Alcove k) : sl2Twist k j =
-    Complex.exp (Real.pi * Complex.I * ((j.1 : ℂ) * ((j.1 : ℂ) + 2)) / (2 * ((k : ℂ) + 2))) := rfl
+    Complex.exp (Real.pi * Complex.I * ((j.val : ℂ) * ((j.val : ℂ) + 2)) / (2 * ((k : ℂ) + 2))) :=
+      rfl
 /-- Unitary Kac--Peterson $S$-matrix $S^{\mathrm{KP}}_{j, \ell} = \sqrt{2 / (k + 2)}
 \sin(\pi (j + 1)(\ell + 1) / (k + 2))$ for $\mathfrak{sl}_2$ at level $k$. -/
 noncomputable def sl2SMatrixKP (k : ℕ) (j l : sl2Alcove k) : ℝ :=
   Real.sqrt (2 / ((k : ℝ) + 2)) *
-    Real.sin (Real.pi * ((j.1 : ℝ) + 1) * ((l.1 : ℝ) + 1) / ((k : ℝ) + 2))
+    Real.sin (Real.pi * ((j.val : ℝ) + 1) * ((l.val : ℝ) + 1) / ((k : ℝ) + 2))
 /-- Definitional unfolding of `sl2SMatrixKP`. -/
 lemma sl2SMatrixKP_def (k : ℕ) (j l : sl2Alcove k) : sl2SMatrixKP k j l =
     Real.sqrt (2 / ((k : ℝ) + 2)) *
-      Real.sin (Real.pi * ((j.1 : ℝ) + 1) * ((l.1 : ℝ) + 1) / ((k : ℝ) + 2)) := rfl
+      Real.sin (Real.pi * ((j.val : ℝ) + 1) * ((l.val : ℝ) + 1) / ((k : ℝ) + 2)) := rfl
 /-- Normalized modular $S$-matrix $S_{j, \ell} = S^{\mathrm{KP}}_{j, \ell} / S^{\mathrm{KP}}_{0, 0}$
 for $\mathfrak{sl}_2$ at level $k$. -/
 noncomputable def sl2SMatrix (k : ℕ) (j l : sl2Alcove k) : ℝ :=
@@ -127,7 +134,7 @@ theorem sl2SMatrixKP_zero_zero_ne_zero (k : ℕ) : sl2SMatrixKP k 0 0 ≠ 0 :=
 /-- Explicit sine-ratio formula for the quantum dimension $d_j$ of $\mathfrak{sl}_2$. -/
 theorem sl2QDim_eq_div_sin (k : ℕ) (j : sl2Alcove k) :
     sl2QDim k j =
-      Real.sin (Real.pi * ((j.1 : ℝ) + 1) / ((k : ℝ) + 2)) /
+      Real.sin (Real.pi * ((j.val : ℝ) + 1) / ((k : ℝ) + 2)) /
         Real.sin (Real.pi / ((k : ℝ) + 2)) := by
   rw [sl2QDim_def, sl2SMatrix_def, sl2SMatrixKP_def, sl2SMatrixKP_def]
   have hsq : Real.sqrt (2 / ((k : ℝ) + 2)) ≠ 0 := (Real.sqrt_pos.mpr (by positivity)).ne'
@@ -137,7 +144,7 @@ theorem sl2QDim_eq_div_sin (k : ℕ) (j : sl2Alcove k) :
 theorem sl2QDim_pos (k : ℕ) (j : sl2Alcove k) : 0 < sl2QDim k j := by
   rw [sl2QDim_eq_div_sin]
   have hm : (0 : ℝ) < (k : ℝ) + 2 := by positivity
-  have hjm : (j.1 : ℝ) + 1 < (k : ℝ) + 2 := by exact_mod_cast (by omega : j.1 + 1 < k + 2)
+  have hjm : (j.val : ℝ) + 1 < (k : ℝ) + 2 := by exact_mod_cast (by omega : j.val + 1 < k + 2)
   refine div_pos ?_ ?_
   · refine Real.sin_pos_of_pos_of_lt_pi (div_pos (mul_pos Real.pi_pos (by positivity)) hm) ?_
     rw [div_lt_iff₀ hm]; nlinarith [Real.pi_pos]
@@ -164,8 +171,8 @@ theorem sl2SMatrix_symm (k : ℕ) (j l : sl2Alcove k) :
 @[simp] theorem norm_sl2Twist (k : ℕ) (j : sl2Alcove k) : ‖sl2Twist k j‖ = 1 := by
   rw [sl2Twist_def]
   have harg :
-      Real.pi * Complex.I * ((j.1 : ℂ) * ((j.1 : ℂ) + 2)) / (2 * ((k : ℂ) + 2)) =
-        (((Real.pi * ((j.1 : ℝ) * ((j.1 : ℝ) + 2)) / (2 * ((k : ℝ) + 2))) : ℝ) : ℂ) *
+      Real.pi * Complex.I * ((j.val : ℂ) * ((j.val : ℂ) + 2)) / (2 * ((k : ℂ) + 2)) =
+        (((Real.pi * ((j.val : ℝ) * ((j.val : ℝ) + 2)) / (2 * ((k : ℝ) + 2))) : ℝ) : ℂ) *
           Complex.I := by push_cast; ring
   rw [harg]; exact Complex.norm_exp_ofReal_mul_I _
 private lemma sum_cos_even_zero {m : ℕ} (hm : 0 < m) {d : ℤ} (hd0 : d ≠ 0)
@@ -190,7 +197,7 @@ private lemma sum_cos_even_zero {m : ℕ} (hm : 0 < m) {d : ℤ} (hd0 : d ≠ 0)
     have h1le : 1 ≤ |n| := Int.one_le_abs hn0
     nlinarith
   have hzm : z ^ m = 1 := by
-    rw [hz, ← Complex.exp_nat_mul]
+    rw [hz, ← Complex.exp_natCast_mul]
     have harg : (m : ℂ) * (2 * Real.pi * (d : ℂ) / (m : ℂ) * Complex.I) =
         (d : ℂ) * (2 * Real.pi * Complex.I) := by field_simp [hmC]
     rw [harg]; exact Complex.exp_int_mul_two_pi_mul_I d
@@ -199,7 +206,7 @@ private lemma sum_cos_even_zero {m : ℕ} (hm : 0 < m) {d : ℤ} (hd0 : d ≠ 0)
   rw [Complex.re_sum] at hre
   convert hre using 1
   refine Finset.sum_congr rfl fun t _ ↦ ?_
-  rw [hz, ← Complex.exp_nat_mul]
+  rw [hz, ← Complex.exp_natCast_mul]
   have harg : (t : ℂ) * (2 * Real.pi * (d : ℂ) / (m : ℂ) * Complex.I) =
       (((2 * Real.pi * (d : ℝ) * (t : ℝ) / (m : ℝ)) : ℝ) : ℂ) * Complex.I := by push_cast; ring
   rw [harg, Complex.exp_ofReal_mul_I_re]
@@ -245,8 +252,8 @@ private lemma sum_cos_ico_odd {m : ℕ} (hm : 0 < m) {r : ℤ} (hr : Odd r) :
 theorem sl2SMatrixKP_orthog (k : ℕ) (a b : sl2Alcove k) :
     ∑ l : sl2Alcove k, sl2SMatrixKP k a l * sl2SMatrixKP k b l = if a = b then 1 else 0 := by
   set m : ℕ := k + 2 with hm_def
-  set r₁ : ℤ := (a.1 : ℤ) - (b.1 : ℤ) with hr₁
-  set r₂ : ℤ := (a.1 : ℤ) + (b.1 : ℤ) + 2 with hr₂
+  set r₁ : ℤ := (a.val : ℤ) - (b.val : ℤ) with hr₁
+  set r₂ : ℤ := (a.val : ℤ) + (b.val : ℤ) + 2 with hr₂
   have hm_pos : 0 < m := by omega
   have hmR : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr hm_pos
   have hcast_m : ((k : ℝ) + 2) = (m : ℝ) := by simp [hm_def]
@@ -258,34 +265,36 @@ theorem sl2SMatrixKP_orthog (k : ℕ) (a b : sl2Alcove k) :
           ((∑ t ∈ Finset.Ico 1 m, Real.cos (Real.pi * (r₁ : ℝ) * (t : ℝ) / (m : ℝ))) -
             ∑ t ∈ Finset.Ico 1 m, Real.cos (Real.pi * (r₂ : ℝ) * (t : ℝ) / (m : ℝ))) := by
     rw [← Finset.sum_sub_distrib, Finset.mul_sum]
-    refine Finset.sum_bij (fun l _ ↦ l.1 + 1) (fun l _ ↦ by rw [Finset.mem_Ico]; omega)
+    refine Finset.sum_bij (fun l _ ↦ l.val + 1) (fun l _ ↦ by rw [Finset.mem_Ico]; omega)
       (fun _ _ _ _ h ↦ Fin.ext (by omega)) (fun t ht ↦ ?_) (fun l _ ↦ ?_)
     · rw [Finset.mem_Ico] at ht
       exact ⟨⟨t - 1, by omega⟩, Finset.mem_univ _, by dsimp; omega⟩
     · simp only [sl2SMatrixKP_def, hcast_m, Nat.cast_add, Nat.cast_one]
-      have h1 : Real.pi * (r₁ : ℝ) * ((l.1 : ℝ) + 1) / (m : ℝ) =
-          Real.pi * ((a.1 : ℝ) + 1) * ((l.1 : ℝ) + 1) / (m : ℝ) -
-            Real.pi * ((b.1 : ℝ) + 1) * ((l.1 : ℝ) + 1) / (m : ℝ) := by rw [hr₁]; push_cast; ring
-      have h2 : Real.pi * (r₂ : ℝ) * ((l.1 : ℝ) + 1) / (m : ℝ) =
-          Real.pi * ((a.1 : ℝ) + 1) * ((l.1 : ℝ) + 1) / (m : ℝ) +
-            Real.pi * ((b.1 : ℝ) + 1) * ((l.1 : ℝ) + 1) / (m : ℝ) := by rw [hr₂]; push_cast; ring
+      have h1 : Real.pi * (r₁ : ℝ) * ((l.val : ℝ) + 1) / (m : ℝ) =
+          Real.pi * ((a.val : ℝ) + 1) * ((l.val : ℝ) + 1) / (m : ℝ) -
+            Real.pi * ((b.val : ℝ) + 1) * ((l.val : ℝ) + 1) / (m : ℝ) := by
+              rw [hr₁]; push_cast; ring
+      have h2 : Real.pi * (r₂ : ℝ) * ((l.val : ℝ) + 1) / (m : ℝ) =
+          Real.pi * ((a.val : ℝ) + 1) * ((l.val : ℝ) + 1) / (m : ℝ) +
+            Real.pi * ((b.val : ℝ) + 1) * ((l.val : ℝ) + 1) / (m : ℝ) := by
+              rw [hr₂]; push_cast; ring
       rw [h1, h2, Real.cos_sub, Real.cos_add]
       have hfac :
-          Real.sqrt (2 / (m : ℝ)) * Real.sin (Real.pi * ((a.1 : ℝ) + 1) * ((l.1 : ℝ) + 1) / m) *
+          Real.sqrt (2 / (m : ℝ)) * Real.sin (Real.pi * ((a.val : ℝ) + 1) * ((l.val : ℝ) + 1) / m) *
               (Real.sqrt (2 / (m : ℝ)) *
-                Real.sin (Real.pi * ((b.1 : ℝ) + 1) * ((l.1 : ℝ) + 1) / m)) =
+                Real.sin (Real.pi * ((b.val : ℝ) + 1) * ((l.val : ℝ) + 1) / m)) =
             (Real.sqrt (2 / (m : ℝ)) * Real.sqrt (2 / (m : ℝ))) *
-              (Real.sin (Real.pi * ((a.1 : ℝ) + 1) * ((l.1 : ℝ) + 1) / m) *
-                Real.sin (Real.pi * ((b.1 : ℝ) + 1) * ((l.1 : ℝ) + 1) / m)) := by ring
+              (Real.sin (Real.pi * ((a.val : ℝ) + 1) * ((l.val : ℝ) + 1) / m) *
+                Real.sin (Real.pi * ((b.val : ℝ) + 1) * ((l.val : ℝ) + 1) / m)) := by ring
       rw [hfac, hsq]; ring
   rw [hstep]
   by_cases hpar : Even r₁
   · rcases hpar with ⟨d, hd⟩
     have hr₁_eq : r₁ = 2 * d := by omega
-    set d₂ : ℤ := d + (b.1 : ℤ) + 1
+    set d₂ : ℤ := d + (b.val : ℤ) + 1
     have hr₂_eq : r₂ = 2 * d₂ := by omega
-    have ha : (a.1 : ℤ) < (k : ℤ) + 1 := by exact_mod_cast a.2
-    have hb : (b.1 : ℤ) < (k : ℤ) + 1 := by exact_mod_cast b.2
+    have ha : (a.val : ℤ) < (k : ℤ) + 1 := by exact_mod_cast a.isLt
+    have hb : (b.val : ℤ) < (k : ℤ) + 1 := by exact_mod_cast b.isLt
     have hsum2 :
         ∑ t ∈ Finset.Ico 1 m, Real.cos (Real.pi * (r₂ : ℝ) * (t : ℝ) / (m : ℝ)) = -1 := by
       rw [hr₂_eq]
@@ -306,7 +315,7 @@ theorem sl2SMatrixKP_orthog (k : ℕ) (a b : sl2Alcove k) :
         exact sum_cos_ico_even hm_pos (fun h ↦ hab (Fin.ext (by omega))) (by rw [abs_lt]; omega)
       rw [hsum1, hsum2, ite_eq_right_iff.mpr fun h ↦ absurd h hab]; ring
   · have hodd1 : Odd r₁ := Int.not_even_iff_odd.mp hpar
-    have hodd2 : Odd r₂ := by rcases hodd1 with ⟨q, hq⟩; exact ⟨q + (b.1 : ℤ) + 1, by omega⟩
+    have hodd2 : Odd r₂ := by rcases hodd1 with ⟨q, hq⟩; exact ⟨q + (b.val : ℤ) + 1, by omega⟩
     have hab : a ≠ b := fun h ↦ hpar (by subst h; simp [hr₁])
     rw [ite_eq_right_iff.mpr fun h ↦ absurd h hab,
       sum_cos_ico_odd hm_pos hodd1, sum_cos_ico_odd hm_pos hodd2]; ring
@@ -331,39 +340,39 @@ theorem sl2_sum_qdim_sq (k : ℕ) :
 /-- Reflection symmetry $S^{\mathrm{KP}}_{k - j, \ell} = (-1)^\ell S^{\mathrm{KP}}_{j, \ell}$
 for $\mathfrak{sl}_2$. -/
 theorem sl2SMatrixKP_reflect (k : ℕ) (j l : sl2Alcove k) :
-    sl2SMatrixKP k j.rev l = (-1 : ℝ) ^ l.1 * sl2SMatrixKP k j l := by
+    sl2SMatrixKP k j.rev l = (-1 : ℝ) ^ l.val * sl2SMatrixKP k j l := by
   simp only [sl2SMatrixKP_def, Fin.val_rev]
-  rw [show k + 1 - (j.1 + 1) = k - j.1 by omega, Nat.cast_sub (by omega : j.1 ≤ k)]
+  rw [show k + 1 - (j.val + 1) = k - j.val by omega, Nat.cast_sub (by omega : j.val ≤ k)]
   have hm : ((k : ℝ) + 2) ≠ 0 := by positivity
-  have harg : Real.pi * ((k : ℝ) - (j.1 : ℝ) + 1) * ((l.1 : ℝ) + 1) / ((k : ℝ) + 2) =
-      ((l.1 : ℝ) + 1) * Real.pi -
-        Real.pi * ((j.1 : ℝ) + 1) * ((l.1 : ℝ) + 1) / ((k : ℝ) + 2) := by field_simp [hm]; ring
+  have harg : Real.pi * ((k : ℝ) - (j.val : ℝ) + 1) * ((l.val : ℝ) + 1) / ((k : ℝ) + 2) =
+      ((l.val : ℝ) + 1) * Real.pi -
+        Real.pi * ((j.val : ℝ) + 1) * ((l.val : ℝ) + 1) / ((k : ℝ) + 2) := by field_simp [hm]; ring
   rw [harg, sin_nat_succ_mul_pi_sub]; ring
 /-- Reflection symmetry $S_{k - j, \ell} = (-1)^\ell S_{j, \ell}$ for the normalized
 $\mathfrak{sl}_2$ $S$-matrix. -/
 theorem sl2SMatrix_reflect (k : ℕ) (j l : sl2Alcove k) :
-    sl2SMatrix k j.rev l = (-1 : ℝ) ^ l.1 * sl2SMatrix k j l := by
+    sl2SMatrix k j.rev l = (-1 : ℝ) ^ l.val * sl2SMatrix k j l := by
   simp only [sl2SMatrix_def, sl2SMatrixKP_reflect]; ring
 
 /-! ### Adjoint Even-Spin Subcategory $\mathrm{PSU}(2)_{2n+1}$ -/
 /-- The adjoint even-spin subset $\{0, 2, \dots, 2n\} \subseteq P_+^{2n+1}(\mathfrak{sl}_2)$ at odd
 level $k = 2n + 1$. -/
 def sl2AdjointSet (n : ℕ) : Finset (sl2Alcove (2 * n + 1)) :=
-  Finset.univ.filter fun j : sl2Alcove (2 * n + 1) ↦ Even j.1
+  Finset.univ.filter fun j : sl2Alcove (2 * n + 1) ↦ Even j.val
 /-- Membership characterization for `sl2AdjointSet n`: `j` lies in the adjoint set iff `j.1` is
 even. -/
 lemma mem_sl2AdjointSet_iff {n : ℕ} {j : sl2Alcove (2 * n + 1)} :
-    j ∈ sl2AdjointSet n ↔ Even j.1 := by simp [sl2AdjointSet]
+    j ∈ sl2AdjointSet n ↔ Even j.val := by simp [sl2AdjointSet]
 /-- Cardinality of the adjoint even-spin set at odd level $2n + 1$. -/
 theorem sl2AdjointSet_card (n : ℕ) : (sl2AdjointSet n).card = n + 1 := by
   have hbij : (sl2AdjointSet n).card = (Finset.univ : Finset (Fin (n + 1))).card := by
-    refine Finset.card_bij (fun j _ ↦ ⟨j.1 / 2, by omega⟩) (fun _ _ ↦ Finset.mem_univ _)
+    refine Finset.card_bij (fun j _ ↦ ⟨j.val / 2, by omega⟩) (fun _ _ ↦ Finset.mem_univ _)
       (fun a ha b hb hab ↦ ?_) (fun i _ ↦ ?_)
     · rcases mem_sl2AdjointSet_iff.mp ha with ⟨p, hp⟩
       rcases mem_sl2AdjointSet_iff.mp hb with ⟨q, hq⟩
-      have hval : a.1 / 2 = b.1 / 2 := congrArg Fin.val hab
+      have hval : a.val / 2 = b.val / 2 := congrArg Fin.val hab
       exact Fin.ext (by omega)
-    · refine ⟨⟨2 * i.1, by omega⟩, mem_sl2AdjointSet_iff.mpr ⟨i.1, by dsimp; omega⟩, ?_⟩
+    · refine ⟨⟨2 * i.val, by omega⟩, mem_sl2AdjointSet_iff.mpr ⟨i.val, by dsimp; omega⟩, ?_⟩
       exact Fin.ext (by simp)
   rw [hbij, Finset.card_fin]
 /-- Orthogonality of the Kac--Peterson $S$-matrix restricted to the adjoint even-spin set
@@ -382,17 +391,17 @@ theorem sl2SMatrixKP_adjoint_orthog (n : ℕ) {a b : sl2Alcove (2 * n + 1)}
     have hval := congrArg Fin.val h; simp only [Fin.val_rev] at hval; omega
   rw [ite_eq_right_iff.mpr fun h ↦ absurd h hrev_ne] at h2
   have h2' : ∑ l : sl2Alcove (2 * n + 1),
-      (-1 : ℝ) ^ l.1 * (sl2SMatrixKP (2 * n + 1) a l * sl2SMatrixKP (2 * n + 1) b l) = 0 := by
+      (-1 : ℝ) ^ l.val * (sl2SMatrixKP (2 * n + 1) a l * sl2SMatrixKP (2 * n + 1) b l) = 0 := by
     convert h2 using 2 with l; rw [sl2SMatrixKP_reflect]; ring
   have hcomb :
       2 * ∑ l ∈ sl2AdjointSet n, sl2SMatrixKP (2 * n + 1) a l * sl2SMatrixKP (2 * n + 1) b l =
         (∑ l : sl2Alcove (2 * n + 1),
             sl2SMatrixKP (2 * n + 1) a l * sl2SMatrixKP (2 * n + 1) b l) +
           ∑ l : sl2Alcove (2 * n + 1),
-            (-1 : ℝ) ^ l.1 * (sl2SMatrixKP (2 * n + 1) a l * sl2SMatrixKP (2 * n + 1) b l) := by
+            (-1 : ℝ) ^ l.val * (sl2SMatrixKP (2 * n + 1) a l * sl2SMatrixKP (2 * n + 1) b l) := by
     rw [Finset.mul_sum, sl2AdjointSet, Finset.sum_filter, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
-    by_cases hl : Even l.1
+    by_cases hl : Even l.val
     · simp only [hl, ↓reduceIte, hl.neg_one_pow]; ring
     · simp only [hl, ↓reduceIte, (Nat.not_even_iff_odd.mp hl).neg_one_pow]; ring
   rw [h1, h2', add_zero] at hcomb
@@ -447,7 +456,7 @@ def sl2Boson (N : ℕ) : sl2Alcove (4 * N) := ⟨4 * N, Nat.lt_succ_self (4 * N)
 /-- Definitional unfolding of `sl2Boson`. -/
 lemma sl2Boson_def (N : ℕ) : sl2Boson N = ⟨4 * N, Nat.lt_succ_self (4 * N)⟩ := rfl
 /-- Underlying natural-number coordinate of `sl2Boson N`. -/
-@[simp] lemma sl2Boson_val (N : ℕ) : (sl2Boson N).1 = 4 * N := rfl
+@[simp] lemma sl2Boson_val (N : ℕ) : (sl2Boson N).val = 4 * N := rfl
 /-- The level-$4N$ boson is nontrivial whenever $N \ge 1$. -/
 theorem sl2Boson_ne_zero {N : ℕ} (hN : 0 < N) : sl2Boson N ≠ 0 := fun h ↦ by
   have hval := congrArg Fin.val h; simp only [sl2Boson_val, Fin.val_zero] at hval; omega
@@ -469,14 +478,14 @@ theorem sl2Boson_ne_zero {N : ℕ} (hN : 0 < N) : sl2Boson N ≠ 0 := fun h ↦ 
   rw [harg]; exact Complex.exp_nat_mul_two_pi_mul_I N
 /-- Braiding phase $S_{4N, \ell} = (-1)^\ell d_\ell$ of the level-$4N$ boson. -/
 theorem sl2SMatrix_sl2Boson (N : ℕ) (l : sl2Alcove (4 * N)) :
-    sl2SMatrix (4 * N) (sl2Boson N) l = (-1 : ℝ) ^ l.1 * sl2QDim (4 * N) l := by
+    sl2SMatrix (4 * N) (sl2Boson N) l = (-1 : ℝ) ^ l.val * sl2QDim (4 * N) l := by
   have hrev : sl2Boson N = (0 : sl2Alcove (4 * N)).rev := by ext; simp
   rw [hrev, sl2SMatrix_reflect, sl2SMatrix_zero_left]
 /-- Level-$4N$ reflection identity $S_{4N - j, \ell} = (-1)^\ell S_{j, \ell}$. -/
 theorem sl2SMatrix_fourMul_reflect (N : ℕ) (j l : sl2Alcove (4 * N)) :
-    sl2SMatrix (4 * N) ⟨4 * N - j.1, by omega⟩ l =
-      (-1 : ℝ) ^ l.1 * sl2SMatrix (4 * N) j l := by
-  have hrev : (⟨4 * N - j.1, by omega⟩ : sl2Alcove (4 * N)) = j.rev := by ext; simp [Fin.val_rev]
+    sl2SMatrix (4 * N) ⟨4 * N - j.val, by omega⟩ l =
+      (-1 : ℝ) ^ l.val * sl2SMatrix (4 * N) j l := by
+  have hrev : (⟨4 * N - j.val, by omega⟩ : sl2Alcove (4 * N)) = j.rev := by ext; simp [Fin.val_rev]
   rw [hrev, sl2SMatrix_reflect]
 /-- At level $8 = 4 \cdot 2$, the condensed core dimension $(4 \cdot 2 + 2) /
 (8 \sin^2(\pi / 10))$ equals $((5 + \sqrt{5}) / 2)^2 = \dim(\mathrm{Fib})^2$. -/
@@ -545,29 +554,29 @@ theorem isSoOddAlcove_zero_witness (r k : ℕ) : IsSoOddAlcove r k 0 := by
 /-- The vacuum weight $0 \in P_+^k(\mathfrak{so}_{2r+1})$. -/
 def soOddUnit (r k : ℕ) : soOddAlcove r k := ⟨0, isSoOddAlcove_zero_witness r k⟩
 /-- Underlying weight vector of the $\mathfrak{so}_{2r+1}$ vacuum `soOddUnit r k`. -/
-@[simp] lemma soOddUnit_val (r k : ℕ) : (soOddUnit r k).1 = 0 := rfl
+@[simp] lemma soOddUnit_val (r k : ℕ) : (soOddUnit r k).val = 0 := rfl
 /-- Non-tautology witness: mixed-parity vectors never lie in $P_+^k(\mathfrak{so}_{2r+1})$
 for $r \ge 2$. -/
 theorem not_isSoOddAlcove_mixed_parity {r : ℕ} (hr : 1 < r) (k : ℕ) :
-    ¬ IsSoOddAlcove r k (fun a ↦ if a.1 = 0 then 1 else 0) := fun hw ↦ by
+    ¬ IsSoOddAlcove r k (fun a ↦ if a.val = 0 then 1 else 0) := fun hw ↦ by
   have h := hw.1 ⟨0, by omega⟩ ⟨1, hr⟩; norm_num at h
 /-- Doubled $\rho$-shifted weight $2(\lambda_a + \rho_a) = w_a + 2r - 2a - 1$ for
 $\mathfrak{so}_{2r+1}$. -/
 def soOddTwiceShifted (r k : ℕ) (w : soOddAlcove r k) (a : Fin r) : ℤ :=
-  w.1 a + (2 * (r : ℤ) - 2 * (a.1 : ℤ) - 1)
+  w.val a + (2 * (r : ℤ) - 2 * (a.val : ℤ) - 1)
 /-- Definitional unfolding of `soOddTwiceShifted`. -/
 lemma soOddTwiceShifted_def (r k : ℕ) (w : soOddAlcove r k) (a : Fin r) :
-    soOddTwiceShifted r k w a = w.1 a + (2 * (r : ℤ) - 2 * (a.1 : ℤ) - 1) := rfl
+    soOddTwiceShifted r k w a = w.val a + (2 * (r : ℤ) - 2 * (a.val : ℤ) - 1) := rfl
 /-- Casimir ribbon twist $\theta_\lambda = \exp(\pi i \langle \lambda, \lambda + 2\rho \rangle /
 (k + 2r - 1))$ for $\mathfrak{so}_{2r+1}$ at level $k$. -/
 noncomputable def soOddTwist (r k : ℕ) (w : soOddAlcove r k) : ℂ :=
   Complex.exp (Real.pi * Complex.I *
-    (∑ a : Fin r, (w.1 a : ℂ) * ((w.1 a : ℂ) + 2 * (2 * (r : ℂ) - 2 * (a.1 : ℂ) - 1))) /
+    (∑ a : Fin r, (w.val a : ℂ) * ((w.val a : ℂ) + 2 * (2 * (r : ℂ) - 2 * (a.val : ℂ) - 1))) /
       (4 * ((k : ℂ) + 2 * (r : ℂ) - 1)))
 /-- Definitional unfolding of `soOddTwist`. -/
 lemma soOddTwist_def (r k : ℕ) (w : soOddAlcove r k) : soOddTwist r k w =
     Complex.exp (Real.pi * Complex.I *
-      (∑ a : Fin r, (w.1 a : ℂ) * ((w.1 a : ℂ) + 2 * (2 * (r : ℂ) - 2 * (a.1 : ℂ) - 1))) /
+      (∑ a : Fin r, (w.val a : ℂ) * ((w.val a : ℂ) + 2 * (2 * (r : ℂ) - 2 * (a.val : ℂ) - 1))) /
         (4 * ((k : ℂ) + 2 * (r : ℂ) - 1))) := rfl
 /-- Unitary Kac--Peterson $S$-matrix for $\mathfrak{so}_{2r+1}$ at level $k$. -/
 noncomputable def soOddSMatrixKP (r k : ℕ) (w v : soOddAlcove r k) : ℝ :=
@@ -635,35 +644,35 @@ instance instFintypeSoEvenAlcove (r k : ℕ) : Fintype (soEvenAlcove r k) :=
 def soEvenUnit (r k : ℕ) : soEvenAlcove r k :=
   ⟨0, ⟨fun _ _ ↦ rfl, fun _ ↦ by simp, fun _ _ _ ↦ by simp, fun _ ↦ by simp⟩⟩
 /-- Underlying weight vector of the $\mathfrak{so}_{2r}$ vacuum `soEvenUnit r k`. -/
-@[simp] lemma soEvenUnit_val (r k : ℕ) : (soEvenUnit r k).1 = 0 := rfl
+@[simp] lemma soEvenUnit_val (r k : ℕ) : (soEvenUnit r k).val = 0 := rfl
 /-- Non-vacuity witness: the vector simple current $(k, 0, \dots, 0)$ (in doubled coordinates
 $(2k, 0, \dots, 0)$) lies in $P_+^k(\mathfrak{so}_{2r})$. -/
 theorem isSoEvenAlcove_boson_witness (r k : ℕ) :
-    IsSoEvenAlcove r k (fun a ↦ if a.1 = 0 then 2 * (k : ℤ) else 0) := by
+    IsSoEvenAlcove r k (fun a ↦ if a.val = 0 then 2 * (k : ℤ) else 0) := by
   refine ⟨fun a b ↦ ?_, fun a ↦ ?_, fun a b hab ↦ ?_, fun _ ↦ by simp⟩
   · dsimp only; split_ifs <;> omega
   · dsimp only; split_ifs <;> simp
-  · dsimp only; have hb : b.1 ≠ 0 := by omega
+  · dsimp only; have hb : b.val ≠ 0 := by omega
     simp only [hb, ↓reduceIte, abs_zero]; split_ifs <;> omega
 /-- The vector simple-current weight $(k, 0, \dots, 0) \in P_+^k(\mathfrak{so}_{2r})$
 (an order-$2$ boson at even level $k$, in particular $k = 4$). -/
 def soEvenBoson (r k : ℕ) : soEvenAlcove r k :=
-  ⟨fun a ↦ if a.1 = 0 then 2 * (k : ℤ) else 0, isSoEvenAlcove_boson_witness r k⟩
+  ⟨fun a ↦ if a.val = 0 then 2 * (k : ℤ) else 0, isSoEvenAlcove_boson_witness r k⟩
 /-- Coordinates of the $\mathfrak{so}_{2r}$ vector simple current `soEvenBoson r k`. -/
 @[simp] lemma soEvenBoson_val (r k : ℕ) (a : Fin r) :
-    (soEvenBoson r k).1 a = if a.1 = 0 then 2 * (k : ℤ) else 0 := rfl
+    (soEvenBoson r k).val a = if a.val = 0 then 2 * (k : ℤ) else 0 := rfl
 /-- Non-tautology witness: mixed-parity vectors never lie in $P_+^k(\mathfrak{so}_{2r})$
 for $r \ge 2$. -/
 theorem not_isSoEvenAlcove_mixed_parity {r : ℕ} (hr : 1 < r) (k : ℕ) :
-    ¬ IsSoEvenAlcove r k (fun a ↦ if a.1 = 0 then 1 else 0) := fun hw ↦ by
+    ¬ IsSoEvenAlcove r k (fun a ↦ if a.val = 0 then 1 else 0) := fun hw ↦ by
   have h := hw.1 ⟨0, by omega⟩ ⟨1, hr⟩; norm_num at h
 /-- Doubled $\rho$-shifted weight $2(\lambda_a + \rho_a) = w_a + 2(r - 1 - a)$ for
 $\mathfrak{so}_{2r}$. -/
 def soEvenTwiceShifted (r k : ℕ) (w : soEvenAlcove r k) (a : Fin r) : ℤ :=
-  w.1 a + 2 * ((r : ℤ) - 1 - (a.1 : ℤ))
+  w.val a + 2 * ((r : ℤ) - 1 - (a.val : ℤ))
 /-- Definitional unfolding of `soEvenTwiceShifted`. -/
 lemma soEvenTwiceShifted_def (r k : ℕ) (w : soEvenAlcove r k) (a : Fin r) :
-    soEvenTwiceShifted r k w a = w.1 a + 2 * ((r : ℤ) - 1 - (a.1 : ℤ)) := rfl
+    soEvenTwiceShifted r k w a = w.val a + 2 * ((r : ℤ) - 1 - (a.val : ℤ)) := rfl
 /-- Kac--Peterson angle $2\pi \mu_a \nu'_b / m = \pi (2\mu_a)(2\nu'_b) / (2m)$ for
 $\mathfrak{so}_{2r}$ at level $k$ ($m = k + 2r - 2$). -/
 noncomputable def soEvenAngle (r k : ℕ) (w v : soEvenAlcove r k) (a b : Fin r) : ℝ :=
@@ -680,12 +689,12 @@ lemma soEvenAngle_symm (r k : ℕ) (w v : soEvenAlcove r k) (a b : Fin r) :
 (k + 2r - 2))$ for $\mathfrak{so}_{2r}$ at level $k$. -/
 noncomputable def soEvenTwist (r k : ℕ) (w : soEvenAlcove r k) : ℂ :=
   Complex.exp (Real.pi * Complex.I *
-    (∑ a : Fin r, (w.1 a : ℂ) * ((w.1 a : ℂ) + 4 * ((r : ℂ) - 1 - (a.1 : ℂ)))) /
+    (∑ a : Fin r, (w.val a : ℂ) * ((w.val a : ℂ) + 4 * ((r : ℂ) - 1 - (a.val : ℂ)))) /
       (4 * ((k : ℂ) + 2 * (r : ℂ) - 2)))
 /-- Definitional unfolding of `soEvenTwist`. -/
 lemma soEvenTwist_def (r k : ℕ) (w : soEvenAlcove r k) : soEvenTwist r k w =
     Complex.exp (Real.pi * Complex.I *
-      (∑ a : Fin r, (w.1 a : ℂ) * ((w.1 a : ℂ) + 4 * ((r : ℂ) - 1 - (a.1 : ℂ)))) /
+      (∑ a : Fin r, (w.val a : ℂ) * ((w.val a : ℂ) + 4 * ((r : ℂ) - 1 - (a.val : ℂ)))) /
         (4 * ((k : ℂ) + 2 * (r : ℂ) - 2))) := rfl
 /-- Cosine Weyl determinant $C(\mu, \nu') = \det_{a, b}(\cos(2\pi \mu_a \nu'_b / m))$ for
 $\mathfrak{so}_{2r}$ at level $k$. -/
@@ -739,7 +748,7 @@ theorem soEvenSMatrix_symm (r k : ℕ) (w v : soEvenAlcove r k) :
     soEvenSMatrix r k w v = soEvenSMatrix r k v w := by
   simp only [soEvenSMatrix_def, soEvenSMatrixKP_symm]
 private lemma soEvenSinDet_zero_of_last_zero {r k : ℕ} (hr : 0 < r)
-    {w v : soEvenAlcove r k} (hw : w.1 ⟨r - 1, by omega⟩ = 0) : soEvenSinDet r k w v = 0 := by
+    {w v : soEvenAlcove r k} (hw : w.val ⟨r - 1, by omega⟩ = 0) : soEvenSinDet r k w v = 0 := by
   rw [soEvenSinDet_def]
   refine Matrix.det_eq_zero_of_row_eq_zero ⟨r - 1, by omega⟩ fun b ↦ ?_
   simp only [Matrix.of_apply, soEvenAngle_def, soEvenTwiceShifted_def, hw, zero_add]
@@ -754,35 +763,35 @@ private lemma soEvenAngle_boson_zero {r k : ℕ} (hr : 0 < r)
   push_cast; field_simp [hm]; ring
 private lemma soEvenCosDet_boson_even {r k : ℕ} (hr : 0 < r)
     (hm : (k : ℝ) + 2 * (r : ℝ) - 2 ≠ 0) (v : soEvenAlcove r k)
-    (hv : ∀ a : Fin r, Even (v.1 a)) :
+    (hv : ∀ a : Fin r, Even (v.val a)) :
     soEvenCosDet r k (soEvenBoson r k) v = soEvenCosDet r k (soEvenUnit r k) v := by
   rw [soEvenCosDet_def, soEvenCosDet_def]; congr 1; ext a b; simp only [Matrix.of_apply]
-  by_cases ha : a.1 = 0
+  by_cases ha : a.val = 0
   · obtain rfl : a = ⟨0, hr⟩ := Fin.ext ha
     rw [soEvenAngle_boson_zero hr hm]
     rcases hv b with ⟨q, hq⟩
-    have hts : soEvenTwiceShifted r k v b = 2 * (q + ((r : ℤ) - 1 - (b.1 : ℤ))) := by
+    have hts : soEvenTwiceShifted r k v b = 2 * (q + ((r : ℤ) - 1 - (b.val : ℤ))) := by
       rw [soEvenTwiceShifted_def, hq]; ring
     rw [hts, cos_even_mul_pi_sub]
   · simp only [soEvenAngle_def, soEvenTwiceShifted_def, soEvenBoson_val, soEvenUnit_val,
       Pi.zero_apply, ha, ↓reduceIte]
 private lemma soEvenCosDet_boson_odd {r k : ℕ} (hr : 0 < r)
     (hm : (k : ℝ) + 2 * (r : ℝ) - 2 ≠ 0) (v : soEvenAlcove r k)
-    (hv : ∀ a : Fin r, Odd (v.1 a)) :
+    (hv : ∀ a : Fin r, Odd (v.val a)) :
     soEvenCosDet r k (soEvenBoson r k) v = -soEvenCosDet r k (soEvenUnit r k) v := by
   rw [soEvenCosDet_def, soEvenCosDet_def]
   set A : Matrix (Fin r) (Fin r) ℝ :=
     Matrix.of fun a b : Fin r ↦ Real.cos (soEvenAngle r k (soEvenUnit r k) v a b)
-  set sgn : Fin r → ℝ := fun a ↦ if a.1 = 0 then -1 else 1
+  set sgn : Fin r → ℝ := fun a ↦ if a.val = 0 then -1 else 1
   have hmat :
       (Matrix.of fun a b : Fin r ↦ Real.cos (soEvenAngle r k (soEvenBoson r k) v a b)) =
         Matrix.of fun a b : Fin r ↦ sgn a * A a b := by
     ext a b; simp only [Matrix.of_apply, A, sgn]
-    by_cases ha : a.1 = 0
+    by_cases ha : a.val = 0
     · obtain rfl : a = ⟨0, hr⟩ := Fin.ext ha
       simp only [↓reduceIte, neg_one_mul]; rw [soEvenAngle_boson_zero hr hm]
       rcases hv b with ⟨q, hq⟩
-      have hts : soEvenTwiceShifted r k v b = 2 * (q + ((r : ℤ) - 1 - (b.1 : ℤ))) + 1 := by
+      have hts : soEvenTwiceShifted r k v b = 2 * (q + ((r : ℤ) - 1 - (b.val : ℤ))) + 1 := by
         rw [soEvenTwiceShifted_def, hq]; ring
       rw [hts, cos_odd_mul_pi_sub]
     · simp only [ha, ↓reduceIte, one_mul, soEvenAngle_def, soEvenTwiceShifted_def,
@@ -791,7 +800,7 @@ private lemma soEvenCosDet_boson_odd {r k : ℕ} (hr : 0 < r)
   have hprod : ∏ a : Fin r, sgn a = -1 := by
     rw [Finset.prod_eq_single ⟨0, hr⟩]
     · simp [sgn]
-    · intro a _ ha; simp [sgn, show a.1 ≠ 0 from fun h ↦ ha (Fin.ext h)]
+    · intro a _ ha; simp [sgn, show a.val ≠ 0 from fun h ↦ ha (Fin.ext h)]
     · intro h; exact absurd (Finset.mem_univ _) h
   rw [hprod, neg_one_mul]
 
@@ -801,8 +810,8 @@ $\lambda^{(0)} \mapsto (0, 0)$, $\lambda^{(v)} \mapsto (1, 0)$,
 $\lambda^{(s_+)} \mapsto (0, 1)$, and $\lambda^{(s_-)} \mapsto (1, 1)$. -/
 def soEvenAlcove41Equiv : soEvenAlcove 4 1 ≃ ZMod 2 × ZMod 2 where
   toFun w :=
-    if w.1 0 = 0 then (0, 0) else if w.1 0 = 2 then (1, 0)
-    else if w.1 3 = 1 then (0, 1) else (1, 1)
+    if w.val 0 = 0 then (0, 0) else if w.val 0 = 2 then (1, 0)
+    else if w.val 3 = 1 then (0, 1) else (1, 1)
   invFun p :=
     match p.1.val, p.2.val with
     | 0, 0 => soEvenUnit 4 1
@@ -811,7 +820,7 @@ def soEvenAlcove41Equiv : soEvenAlcove 4 1 ≃ ZMod 2 × ZMod 2 where
       ⟨fun _ ↦ 1, ⟨fun _ _ ↦ rfl, fun _ ↦ by norm_num, fun _ _ _ ↦ by norm_num,
         fun _ ↦ by norm_num⟩⟩
     | _, _ =>
-      ⟨fun a ↦ if a.1 = 3 then -1 else 1,
+      ⟨fun a ↦ if a.val = 3 then -1 else 1,
         ⟨fun a b ↦ by fin_cases a <;> fin_cases b <;> decide,
           fun a ↦ by fin_cases a <;> decide,
           fun a b hab ↦ by fin_cases a <;> fin_cases b <;> simp_all,
@@ -857,8 +866,8 @@ theorem soEvenAlcove_card_4_1 : Fintype.card (soEvenAlcove 4 1) = 4 := by
   rw [Fintype.card_congr soEvenAlcove41Equiv, Fintype.card_prod, ZMod.card]
 private abbrev spin8Sp : soEvenAlcove 4 1 := soEvenAlcove41Equiv.symm (0, 1)
 private abbrev spin8Sm : soEvenAlcove 4 1 := soEvenAlcove41Equiv.symm (1, 1)
-private lemma spin8Sp_val (a : Fin 4) : spin8Sp.1 a = 1 := rfl
-private lemma spin8Sm_val (a : Fin 4) : spin8Sm.1 a = if a.1 = 3 then -1 else 1 := rfl
+private lemma spin8Sp_val (a : Fin 4) : spin8Sp.val a = 1 := rfl
+private lemma spin8Sm_val (a : Fin 4) : spin8Sm.val a = if a.val = 3 then -1 else 1 := rfl
 private lemma spin8_cases (w : soEvenAlcove 4 1) :
     w = soEvenUnit 4 1 ∨ w = soEvenBoson 4 1 ∨ w = spin8Sp ∨ w = spin8Sm := by
   have h : w = soEvenAlcove41Equiv.symm (soEvenAlcove41Equiv w) :=
@@ -936,7 +945,7 @@ private lemma spin8_cosDet_unit_unit :
     rw [show 6 * Real.pi / 7 + 4 * Real.pi / 7 = 10 * Real.pi / 7 by ring, h10] at ha
     rw [show 6 * Real.pi / 7 - 4 * Real.pi / 7 = 2 * Real.pi / 7 by ring] at hb; linarith
   set M : Matrix (Fin 4) (Fin 4) ℝ := Matrix.of fun a b : Fin 4 ↦
-    match a.1, b.1 with
+    match a.val, b.val with
     | 0, 0 => c2 | 0, 1 => c1 | 0, 2 => c3 | 0, 3 => 1
     | 1, 0 => c1 | 1, 1 => c3 | 1, 2 => c2 | 1, 3 => 1
     | 2, 0 => c3 | 2, 1 => c2 | 2, 2 => c1 | 2, 3 => 1
@@ -989,7 +998,7 @@ private lemma spin8_cosDet_unit_sp : soEvenCosDet 4 1 (soEvenUnit 4 1) spin8Sp =
   set A : Matrix (Fin 4) (Fin 4) ℝ :=
     Matrix.of fun a b : Fin 4 ↦ Real.cos (soEvenAngle 4 1 (soEvenUnit 4 1) (soEvenUnit 4 1) a b)
   set B : Matrix (Fin 4) (Fin 4) ℝ := Matrix.of fun a b : Fin 4 ↦ A a b.rev
-  set sgn : Fin 4 → ℝ := fun a ↦ (-1 : ℝ) ^ (3 - a.1)
+  set sgn : Fin 4 → ℝ := fun a ↦ (-1 : ℝ) ^ (3 - a.val)
   have hmat :
       (Matrix.of fun a b : Fin 4 ↦ Real.cos (soEvenAngle 4 1 (soEvenUnit 4 1) spin8Sp a b)) =
         Matrix.of fun a b : Fin 4 ↦ sgn a * B a b := by
@@ -998,15 +1007,15 @@ private lemma spin8_cosDet_unit_sp : soEvenCosDet 4 1 (soEvenUnit 4 1) spin8Sp =
       soEvenUnit_val, Pi.zero_apply, zero_add, spin8Sp_val, Fin.val_rev, Nat.cast_ofNat,
       Nat.cast_one]
     have harg :
-        Real.pi * (((2 * ((4 : ℤ) - 1 - (a.1 : ℤ))) : ℤ) : ℝ) *
-            (((1 + 2 * ((4 : ℤ) - 1 - (b.1 : ℤ))) : ℤ) : ℝ) /
+        Real.pi * (((2 * ((4 : ℤ) - 1 - (a.val : ℤ))) : ℤ) : ℝ) *
+            (((1 + 2 * ((4 : ℤ) - 1 - (b.val : ℤ))) : ℤ) : ℝ) /
               (2 * ((1 : ℝ) + 2 * 4 - 2)) =
-          ((3 - a.1 : ℕ) : ℝ) * Real.pi -
-            Real.pi * (((2 * ((4 : ℤ) - 1 - (a.1 : ℤ))) : ℤ) : ℝ) *
-              (((2 * ((4 : ℤ) - 1 - ((4 - (b.1 + 1) : ℕ) : ℤ))) : ℤ) : ℝ) /
+          ((3 - a.val : ℕ) : ℝ) * Real.pi -
+            Real.pi * (((2 * ((4 : ℤ) - 1 - (a.val : ℤ))) : ℤ) : ℝ) *
+              (((2 * ((4 : ℤ) - 1 - ((4 - (b.val + 1) : ℕ) : ℤ))) : ℤ) : ℝ) /
                 (2 * ((1 : ℝ) + 2 * 4 - 2)) := by
-      have ha3 : ((3 - a.1 : ℕ) : ℝ) = 3 - (a.1 : ℝ) := Nat.cast_sub (by omega)
-      have hb3 : ((3 - b.1 : ℕ) : ℝ) = 3 - (b.1 : ℝ) := Nat.cast_sub (by omega)
+      have ha3 : ((3 - a.val : ℕ) : ℝ) = 3 - (a.val : ℝ) := Nat.cast_sub (by omega)
+      have hb3 : ((3 - b.val : ℕ) : ℝ) = 3 - (b.val : ℝ) := Nat.cast_sub (by omega)
       push_cast; rw [ha3, hb3]; ring
     rw [harg, cos_nat_mul_pi_sub]
   rw [hmat, Matrix.det_mul_column, det_rev4_col]
@@ -1028,8 +1037,8 @@ private lemma spin8_cosDet_spinor_spinor (w v : soEvenAlcove 4 1)
   refine Matrix.det_eq_zero_of_row_eq_zero (0 : Fin 4) fun b ↦ ?_
   simp only [Matrix.of_apply, soEvenAngle_def, soEvenTwiceShifted_def, Fin.val_zero,
     Nat.cast_ofNat, Nat.cast_one]
-  have hw0 : w.1 0 = 1 := by rcases hw with rfl | rfl <;> simp [spin8Sp_val, spin8Sm_val]
-  have hvb_odd : Odd (v.1 b) := by
+  have hw0 : w.val 0 = 1 := by rcases hw with rfl | rfl <;> simp [spin8Sp_val, spin8Sm_val]
+  have hvb_odd : Odd (v.val b) := by
     rcases hv with rfl | rfl
     · exact ⟨0, by simp [spin8Sp_val]⟩
     · fin_cases b <;> simp [spin8Sm_val]
@@ -1037,9 +1046,9 @@ private lemma spin8_cosDet_spinor_spinor (w v : soEvenAlcove 4 1)
   rw [hw0, hq]
   have harg :
       Real.pi * (((1 + 2 * ((4 : ℤ) - 1 - ((0 : ℕ) : ℤ))) : ℤ) : ℝ) *
-          (((2 * q + 1 + 2 * ((4 : ℤ) - 1 - (b.1 : ℤ))) : ℤ) : ℝ) /
+          (((2 * q + 1 + 2 * ((4 : ℤ) - 1 - (b.val : ℤ))) : ℤ) : ℝ) /
             (2 * ((1 : ℝ) + 2 * 4 - 2)) =
-        Real.pi / 2 + ((q + 3 - (b.1 : ℤ) : ℤ) : ℝ) * Real.pi := by push_cast; ring
+        Real.pi / 2 + ((q + 3 - (b.val : ℤ) : ℤ) : ℝ) * Real.pi := by push_cast; ring
   rw [harg, Real.cos_add, Real.cos_pi_div_two, Real.sin_pi_div_two, zero_mul, one_mul, zero_sub,
     Real.sin_int_mul_pi, neg_zero]
 private lemma spin8_sinDet_sp_sp : soEvenSinDet 4 1 spin8Sp spin8Sp = 49 / 8 := by
@@ -1047,8 +1056,8 @@ private lemma spin8_sinDet_sp_sp : soEvenSinDet 4 1 spin8Sp spin8Sp = 49 / 8 := 
   set A : Matrix (Fin 4) (Fin 4) ℝ :=
     Matrix.of fun a b : Fin 4 ↦ Real.cos (soEvenAngle 4 1 (soEvenUnit 4 1) (soEvenUnit 4 1) a b)
   set B : Matrix (Fin 4) (Fin 4) ℝ := Matrix.of fun a b : Fin 4 ↦ A a.rev b.rev
-  set rSgn : Fin 4 → ℝ := fun a ↦ (-1 : ℝ) ^ (a.1 + 1)
-  set cSgn : Fin 4 → ℝ := fun b ↦ (-1 : ℝ) ^ b.1
+  set rSgn : Fin 4 → ℝ := fun a ↦ (-1 : ℝ) ^ (a.val + 1)
+  set cSgn : Fin 4 → ℝ := fun b ↦ (-1 : ℝ) ^ b.val
   set C : Matrix (Fin 4) (Fin 4) ℝ := Matrix.of fun a b : Fin 4 ↦ cSgn b * B a b
   have hmat :
       (Matrix.of fun a b : Fin 4 ↦ Real.sin (soEvenAngle 4 1 spin8Sp spin8Sp a b)) =
@@ -1058,15 +1067,15 @@ private lemma spin8_sinDet_sp_sp : soEvenSinDet 4 1 spin8Sp spin8Sp = 49 / 8 := 
       spin8Sp_val, soEvenUnit_val, Pi.zero_apply, zero_add, Fin.val_rev, Nat.cast_ofNat,
       Nat.cast_one]
     have harg :
-        Real.pi * (((1 + 2 * ((4 : ℤ) - 1 - (a.1 : ℤ))) : ℤ) : ℝ) *
-            (((1 + 2 * ((4 : ℤ) - 1 - (b.1 : ℤ))) : ℤ) : ℝ) /
+        Real.pi * (((1 + 2 * ((4 : ℤ) - 1 - (a.val : ℤ))) : ℤ) : ℝ) *
+            (((1 + 2 * ((4 : ℤ) - 1 - (b.val : ℤ))) : ℤ) : ℝ) /
               (2 * ((1 : ℝ) + 2 * 4 - 2)) =
-          (Real.pi * (((2 * ((4 : ℤ) - 1 - ((4 - (a.1 + 1) : ℕ) : ℤ))) : ℤ) : ℝ) *
-              (((2 * ((4 : ℤ) - 1 - ((4 - (b.1 + 1) : ℕ) : ℤ))) : ℤ) : ℝ) /
+          (Real.pi * (((2 * ((4 : ℤ) - 1 - ((4 - (a.val + 1) : ℕ) : ℤ))) : ℤ) : ℝ) *
+              (((2 * ((4 : ℤ) - 1 - ((4 - (b.val + 1) : ℕ) : ℤ))) : ℤ) : ℝ) /
                 (2 * ((1 : ℝ) + 2 * 4 - 2)) -
-            (((a.1 + b.1 : ℕ) : ℝ) * Real.pi) + 3 * Real.pi) + Real.pi / 2 := by
-      have ha' : ((3 - a.1 : ℕ) : ℝ) = 3 - (a.1 : ℝ) := Nat.cast_sub (by omega)
-      have hb' : ((3 - b.1 : ℕ) : ℝ) = 3 - (b.1 : ℝ) := Nat.cast_sub (by omega)
+            (((a.val + b.val : ℕ) : ℝ) * Real.pi) + 3 * Real.pi) + Real.pi / 2 := by
+      have ha' : ((3 - a.val : ℕ) : ℝ) = 3 - (a.val : ℝ) := Nat.cast_sub (by omega)
+      have hb' : ((3 - b.val : ℕ) : ℝ) = 3 - (b.val : ℝ) := Nat.cast_sub (by omega)
       push_cast; rw [ha', hb']; ring
     rw [harg, Real.sin_add_pi_div_two]
     have h3pi : ∀ y : ℝ, Real.cos (y + 3 * Real.pi) = -Real.cos y := fun y ↦ by
@@ -1081,7 +1090,7 @@ private lemma spin8_sinDet_sp_sm : soEvenSinDet 4 1 spin8Sp spin8Sm = -(49 / 8) 
   rw [← spin8_sinDet_sp_sp, soEvenSinDet_def, soEvenSinDet_def]
   set A : Matrix (Fin 4) (Fin 4) ℝ :=
     Matrix.of fun a b : Fin 4 ↦ Real.sin (soEvenAngle 4 1 spin8Sp spin8Sp a b)
-  set cSgn : Fin 4 → ℝ := fun b ↦ if b.1 = 3 then -1 else 1
+  set cSgn : Fin 4 → ℝ := fun b ↦ if b.val = 3 then -1 else 1
   have hmat :
       (Matrix.of fun a b : Fin 4 ↦ Real.sin (soEvenAngle 4 1 spin8Sp spin8Sm a b)) =
         Matrix.of fun a b : Fin 4 ↦ cSgn b * A a b := by
@@ -1101,7 +1110,7 @@ private lemma spin8_sinDet_sm_sm : soEvenSinDet 4 1 spin8Sm spin8Sm = 49 / 8 := 
     rw [soEvenSinDet_def, soEvenSinDet_def]
     set A : Matrix (Fin 4) (Fin 4) ℝ :=
       Matrix.of fun a b : Fin 4 ↦ Real.sin (soEvenAngle 4 1 spin8Sp spin8Sm a b)
-    set rSgn : Fin 4 → ℝ := fun a ↦ if a.1 = 3 then -1 else 1
+    set rSgn : Fin 4 → ℝ := fun a ↦ if a.val = 3 then -1 else 1
     have hmat :
         (Matrix.of fun a b : Fin 4 ↦ Real.sin (soEvenAngle 4 1 spin8Sm spin8Sm a b)) =
           Matrix.of fun a b : Fin 4 ↦ rSgn a * A a b := by
@@ -1229,15 +1238,15 @@ theorem soEvenTwist_4_1 (w : soEvenAlcove 4 1) :
   · simp [soEvenTwist_def]
   · rw [ite_eq_right_iff.mpr fun h ↦ by rw [hne] at h; simp at h, soEvenTwist_def]
     simp only [Fin.sum_univ_four, soEvenBoson_val, Fin.val_zero, ↓reduceIte, Fin.val_one,
-      one_ne_zero, Fin.val_two, OfNat.ofNat_ne_zero, show (3 : Fin 4).1 = 3 from rfl]
+      one_ne_zero, Fin.val_two, OfNat.ofNat_ne_zero, show (3 : Fin 4).val = 3 from rfl]
     rw [← Complex.exp_pi_mul_I]; congr 1; push_cast; ring
   · rw [ite_eq_right_iff.mpr fun h ↦ by rw [hne] at h; simp at h, soEvenTwist_def]
     simp only [Fin.sum_univ_four, spin8Sp_val, Fin.val_zero, Fin.val_one, Fin.val_two,
-      show (3 : Fin 4).1 = 3 from rfl]
+      show (3 : Fin 4).val = 3 from rfl]
     rw [← Complex.exp_pi_mul_I]; congr 1; push_cast; ring
   · rw [ite_eq_right_iff.mpr fun h ↦ by rw [hne] at h; simp at h, soEvenTwist_def]
     simp only [Fin.sum_univ_four, spin8Sm_val, Fin.val_zero, Fin.val_one, Fin.val_two,
-      show (3 : Fin 4).1 = 3 from rfl, ↓reduceIte]
+      show (3 : Fin 4).val = 3 from rfl, ↓reduceIte]
     rw [← Complex.exp_pi_mul_I]; congr 1; push_cast; ring
 
 /-! ### Level-$4$ Order-$2$ Boson Invariants for $\mathfrak{so}_{2r}$ -/
@@ -1245,7 +1254,7 @@ theorem soEvenTwist_4_1 (w : soEvenAlcove 4 1) :
 $k \ge 1$. -/
 theorem soEvenBoson_ne_unit {r k : ℕ} (hr : 0 < r) (hk : 0 < k) :
     soEvenBoson r k ≠ soEvenUnit r k := fun h ↦ by
-  have h0 := congrArg (fun x : soEvenAlcove r k ↦ x.1 ⟨0, hr⟩) h
+  have h0 := congrArg (fun x : soEvenAlcove r k ↦ x.val ⟨0, hr⟩) h
   simp only [soEvenBoson_val, soEvenUnit_val, Pi.zero_apply, ↓reduceIte] at h0; omega
 /-- At level $k = 4$, the vector simple current $b = (4, 0, \dots, 0)$ has trivial ribbon twist
 $\theta_b = 1$. -/
@@ -1254,13 +1263,13 @@ theorem soEvenTwist_level4_boson (r : ℕ) : soEvenTwist r 4 (soEvenBoson r 4) =
   · simp [soEvenTwist_def]
   · rw [soEvenTwist_def]
     have hsum :
-        ∑ a : Fin r, ((soEvenBoson r 4).1 a : ℂ) *
-            (((soEvenBoson r 4).1 a : ℂ) + 4 * ((r : ℂ) - 1 - (a.1 : ℂ))) =
+        ∑ a : Fin r, ((soEvenBoson r 4).val a : ℂ) *
+            (((soEvenBoson r 4).val a : ℂ) + 4 * ((r : ℂ) - 1 - (a.val : ℂ))) =
           16 * (((4 : ℕ) : ℂ) + 2 * (r : ℂ) - 2) := by
       rw [Finset.sum_eq_single ⟨0, hr⟩]
       · simp only [soEvenBoson_val, ↓reduceIte, Nat.cast_ofNat, Int.cast_mul, Int.cast_ofNat,
           Nat.cast_zero]; ring
-      · intro b _ hb; simp [soEvenBoson_val, show b.1 ≠ 0 from fun h ↦ hb (Fin.ext h)]
+      · intro b _ hb; simp [soEvenBoson_val, show b.val ≠ 0 from fun h ↦ hb (Fin.ext h)]
       · intro h; exact absurd (Finset.mem_univ _) h
     rw [hsum]
     have hm : (((4 : ℕ) : ℂ) + 2 * (r : ℂ) - 2) ≠ 0 := by
@@ -1274,7 +1283,7 @@ theorem soEvenTwist_level4_boson (r : ℕ) : soEvenTwist r 4 (soEvenBoson r 4) =
 $\nu \in \mathbb{Z}^r \cap P_+^4(\mathfrak{so}_{2r})$,
 $S^{\mathrm{KP}}_{b, \nu} = +S^{\mathrm{KP}}_{0, \nu}$. -/
 theorem soEvenSMatrixKP_level4_boson_even {r : ℕ} (hr : 2 ≤ r) (v : soEvenAlcove r 4)
-    (hv : ∀ a : Fin r, Even (v.1 a)) :
+    (hv : ∀ a : Fin r, Even (v.val a)) :
     soEvenSMatrixKP r 4 (soEvenBoson r 4) v = soEvenSMatrixKP r 4 (soEvenUnit r 4) v := by
   have hr0 : 0 < r := by omega
   have hm : (((4 : ℕ) : ℝ) + 2 * (r : ℝ) - 2) ≠ 0 := by
@@ -1288,7 +1297,7 @@ theorem soEvenSMatrixKP_level4_boson_even {r : ℕ} (hr : 2 ≤ r) (v : soEvenAl
 $\nu \in (\mathbb{Z} + \tfrac{1}{2})^r \cap P_+^4(\mathfrak{so}_{2r})$,
 $S^{\mathrm{KP}}_{b, \nu} = -S^{\mathrm{KP}}_{0, \nu}$. -/
 theorem soEvenSMatrixKP_level4_boson_odd {r : ℕ} (hr : 2 ≤ r) (v : soEvenAlcove r 4)
-    (hv : ∀ a : Fin r, Odd (v.1 a)) :
+    (hv : ∀ a : Fin r, Odd (v.val a)) :
     soEvenSMatrixKP r 4 (soEvenBoson r 4) v = -soEvenSMatrixKP r 4 (soEvenUnit r 4) v := by
   have hr0 : 0 < r := by omega
   have hm : (((4 : ℕ) : ℝ) + 2 * (r : ℝ) - 2) ≠ 0 := by
@@ -1302,13 +1311,13 @@ theorem soEvenSMatrixKP_level4_boson_odd {r : ℕ} (hr : 2 ≤ r) (v : soEvenAlc
 /-- Normalized $S$-matrix braiding of the level-$4$ $\mathfrak{so}_{2r}$ boson with an
 integer-lattice weight: $S_{b, \nu} = +S_{0, \nu}$. -/
 theorem soEvenSMatrix_level4_boson_even {r : ℕ} (hr : 2 ≤ r) (v : soEvenAlcove r 4)
-    (hv : ∀ a : Fin r, Even (v.1 a)) :
+    (hv : ∀ a : Fin r, Even (v.val a)) :
     soEvenSMatrix r 4 (soEvenBoson r 4) v = soEvenSMatrix r 4 (soEvenUnit r 4) v := by
   rw [soEvenSMatrix_def, soEvenSMatrix_def, soEvenSMatrixKP_level4_boson_even hr v hv]
 /-- Normalized $S$-matrix braiding of the level-$4$ $\mathfrak{so}_{2r}$ boson with a
 spinor-lattice weight: $S_{b, \nu} = -S_{0, \nu}$. -/
 theorem soEvenSMatrix_level4_boson_odd {r : ℕ} (hr : 2 ≤ r) (v : soEvenAlcove r 4)
-    (hv : ∀ a : Fin r, Odd (v.1 a)) :
+    (hv : ∀ a : Fin r, Odd (v.val a)) :
     soEvenSMatrix r 4 (soEvenBoson r 4) v = -soEvenSMatrix r 4 (soEvenUnit r 4) v := by
   rw [soEvenSMatrix_def, soEvenSMatrix_def, soEvenSMatrixKP_level4_boson_odd hr v hv, neg_div]
 
@@ -1326,7 +1335,7 @@ instance instFintypeG2Alcove (k : ℕ) : Fintype (g2Alcove k) :=
 /-- The vacuum weight $(0, 0) \in P_+^k(\mathfrak{g}_2)$. -/
 def g2Unit (k : ℕ) : g2Alcove k := ⟨(0, 0), Nat.zero_le k⟩
 /-- Underlying Dynkin coordinates of the $\mathfrak{g}_2$ vacuum `g2Unit k`. -/
-@[simp] lemma g2Unit_val (k : ℕ) : (g2Unit k).1 = (0, 0) := rfl
+@[simp] lemma g2Unit_val (k : ℕ) : (g2Unit k).val = (0, 0) := rfl
 /-- Long-root normalized invariant bilinear form $\langle u, v \rangle =
 (2 u_1 v_1 + 3 u_1 v_2 + 3 u_2 v_1 + 6 u_2 v_2) / 3$ on the $\mathfrak{g}_2$ weight lattice
 in fundamental weight coordinates $(\omega_1, \omega_2)$. -/
@@ -1341,17 +1350,17 @@ lemma g2WeightForm_def (u v : ℤ × ℤ) : g2WeightForm u v =
 (k + 4))$ for $\mathfrak{g}_2$ at level $k$. -/
 noncomputable def g2Twist (k : ℕ) (p : g2Alcove k) : ℂ :=
   Complex.exp (Real.pi * Complex.I *
-    (g2WeightForm ((p.1.1 : ℤ), (p.1.2 : ℤ)) ((p.1.1 : ℤ) + 2, (p.1.2 : ℤ) + 2) : ℂ) /
+    (g2WeightForm ((p.val.1 : ℤ), (p.val.2 : ℤ)) ((p.val.1 : ℤ) + 2, (p.val.2 : ℤ) + 2) : ℂ) /
       ((k : ℂ) + 4))
 /-- Definitional unfolding of `g2Twist`. -/
 lemma g2Twist_def (k : ℕ) (p : g2Alcove k) : g2Twist k p =
     Complex.exp (Real.pi * Complex.I *
-      (g2WeightForm ((p.1.1 : ℤ), (p.1.2 : ℤ)) ((p.1.1 : ℤ) + 2, (p.1.2 : ℤ) + 2) : ℂ) /
+      (g2WeightForm ((p.val.1 : ℤ), (p.val.2 : ℤ)) ((p.val.1 : ℤ) + 2, (p.val.2 : ℤ) + 2) : ℂ) /
         ((k : ℂ) + 4)) := rfl
 /-- Action of the $12$-element Weyl group $W(G_2) \cong D_6$ on fundamental weight coordinates
 $(x, y)$ ($0 \dots 5$ are rotations $r^j$; $6 \dots 11$ are reflections $s_1 r^j$). -/
 def g2WeylOrbit (w : Fin 12) (p : ℤ × ℤ) : ℤ × ℤ :=
-  match w.1 with
+  match w.val with
   | 0 => (p.1, p.2)
   | 1 => (-p.1 - 3 * p.2, p.1 + 2 * p.2)
   | 2 => (-2 * p.1 - 3 * p.2, p.1 + p.2)
@@ -1365,26 +1374,26 @@ def g2WeylOrbit (w : Fin 12) (p : ℤ × ℤ) : ℤ × ℤ :=
   | 10 => (-p.1 - 3 * p.2, p.2)
   | _ => (-2 * p.1 - 3 * p.2, p.1 + 2 * p.2)
 /-- Determinant character $\det(w) \in \{+1, -1\}$ of $W(G_2) \cong D_6$. -/
-def g2WeylSign (w : Fin 12) : ℤ := if w.1 < 6 then 1 else -1
+def g2WeylSign (w : Fin 12) : ℤ := if w.val < 6 then 1 else -1
 /-- Definitional unfolding of `g2WeylSign`. -/
-lemma g2WeylSign_def (w : Fin 12) : g2WeylSign w = if w.1 < 6 then 1 else -1 := rfl
+lemma g2WeylSign_def (w : Fin 12) : g2WeylSign w = if w.val < 6 then 1 else -1 := rfl
 /-- Unitary Kac--Peterson $S$-matrix for $\mathfrak{g}_2$ at level $k$ ($h^\vee = 4$,
 $|\Delta_+| = 6$, $|P / m Q^\vee| = 3 m^2$). -/
 noncomputable def g2SMatrixKP (k : ℕ) (p q : g2Alcove k) : ℂ :=
   (-(1 : ℂ) / ((Real.sqrt 3 * ((k : ℝ) + 4)) : ℂ)) *
     ∑ w : Fin 12, (g2WeylSign w : ℂ) *
       Complex.exp (-2 * Real.pi * Complex.I *
-        (g2WeightForm (g2WeylOrbit w ((p.1.1 : ℤ) + 1, (p.1.2 : ℤ) + 1))
-          ((q.1.1 : ℤ) + 1, (q.1.2 : ℤ) + 1) : ℂ) / ((k : ℂ) + 4))
+        (g2WeightForm (g2WeylOrbit w ((p.val.1 : ℤ) + 1, (p.val.2 : ℤ) + 1))
+          ((q.val.1 : ℤ) + 1, (q.val.2 : ℤ) + 1) : ℂ) / ((k : ℂ) + 4))
 /-- Definitional unfolding of `g2SMatrixKP`. -/
 lemma g2SMatrixKP_def (k : ℕ) (p q : g2Alcove k) : g2SMatrixKP k p q =
     (-(1 : ℂ) / ((Real.sqrt 3 * ((k : ℝ) + 4)) : ℂ)) *
       ∑ w : Fin 12, (g2WeylSign w : ℂ) *
         Complex.exp (-2 * Real.pi * Complex.I *
-          (g2WeightForm (g2WeylOrbit w ((p.1.1 : ℤ) + 1, (p.1.2 : ℤ) + 1))
-            ((q.1.1 : ℤ) + 1, (q.1.2 : ℤ) + 1) : ℂ) / ((k : ℂ) + 4)) := rfl
+          (g2WeightForm (g2WeylOrbit w ((p.val.1 : ℤ) + 1, (p.val.2 : ℤ) + 1))
+            ((q.val.1 : ℤ) + 1, (q.val.2 : ℤ) + 1) : ℂ) / ((k : ℂ) + 4)) := rfl
 private def g2WeylInvFun (w : Fin 12) : Fin 12 :=
-  match w.1 with | 0 => 0 | 1 => 5 | 2 => 4 | 3 => 3 | 4 => 2 | 5 => 1 | _ => w
+  match w.val with | 0 => 0 | 1 => 5 | 2 => 4 | 3 => 3 | 4 => 2 | 5 => 1 | _ => w
 private def g2WeylInv : Fin 12 ≃ Fin 12 :=
   ⟨g2WeylInvFun, g2WeylInvFun, fun w ↦ by fin_cases w <;> decide, fun w ↦ by fin_cases w <;> decide⟩
 private lemma g2WeylSign_inv (w : Fin 12) : g2WeylSign (g2WeylInv w) = g2WeylSign w := by

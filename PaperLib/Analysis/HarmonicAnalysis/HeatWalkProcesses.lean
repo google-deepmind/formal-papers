@@ -62,6 +62,8 @@ All results in this module are proved under standard Lean axioms.
   Astérisque 157–158 (1988), 75–94.
 * R. Bañuelos and G. Wang, *Sharp inequalities for martingales with applications to the
   Beurling-Ahlfors and Riesz transforms*, Duke Math. J. 80 (1995), 575–600.
+* M. A. Perelmuter, *A short note on Meyers' theorem*, arXiv:2608.07030 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -939,7 +941,7 @@ private lemma rademacher_hilbert_rpow_moment_bound {d N : ℕ} {H : Type*}
             mul_le_mul_of_nonneg_right hk' (div_nonneg hL hN0.le)
         _ = L := by field_simp [hN0.ne']
     exact (pow_le_pow_left₀ h1LN (by linarith [Real.add_one_le_exp (L / N)]) k).trans
-      ((Real.exp_nat_mul (L / N) k).symm.trans_le (Real.exp_le_exp.mpr hk_le))
+      ((Real.exp_natCast_mul k (L / N)).symm.trans_le (Real.exp_le_exp.mpr hk_le))
   calc ∫ ω, ‖X k ω‖ ^ q ∂(rademacherMeasure N d)
       ≤ ∫ ω, regNorm 1 (X k ω) ^ q ∂(rademacherMeasure N d) + 1 := by linarith
     _ ≤ (1 + L / N) ^ k * (regNorm 1 X0 ^ q + 1) := hind k le_rfl

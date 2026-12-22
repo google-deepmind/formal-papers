@@ -6,7 +6,7 @@ public import TauCeti.MeasureTheory.Integral.MaximalFunction
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Covering.DensityTheorem
-import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Basic
+import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -315,7 +315,8 @@ theorem ae_enorm_le_closedBallMaximalFunction_of_isUnifLocDoublingMeasure
     (μ : Measure X) [IsLocallyFiniteMeasure μ] [IsUnifLocDoublingMeasure μ]
     {f : X → F} (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ) (hfin : ∫⁻ y, ‖f y‖ₑ ∂μ ≠ ∞) :
     ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ closedBallMaximalFunction μ f x :=
-  (IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_closedBall μ hf hfin).mono fun _ hx ↦
+  haveI : IsFiniteMeasure (μ.withDensity fun y ↦ ‖f y‖ₑ) := isFiniteMeasure_withDensity hfin
+  (IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_closedBall μ hf).mono fun _ hx ↦
     enorm_le_closedBallMaximalFunction_of_tendsto hx
 
 /-- On a second-countable Borel metric space with the Besicovitch covering property and any locally
@@ -487,43 +488,44 @@ theorem mul_measure_le_mul_lintegral_of_forall_exists_closedBall
   · simp
   choose! r hr hle using hS
   let pkg : BallPackage S X :=
-    { c := fun x ↦ x.1
-      r := fun x ↦ r x.1
-      rpos := fun x ↦ (hr x.1 x.2).1
+    { c := fun x ↦ x.val
+      r := fun x ↦ r x.val
+      rpos := fun x ↦ (hr x.val x.property).1
       r_bound := R
-      r_le := fun x ↦ (hr x.1 x.2).2 }
+      r_le := fun x ↦ (hr x.val x.property).2 }
   obtain ⟨u, hdisj, hcov⟩ := exist_disjoint_covering_families hτ hN pkg
   have hcount : ∀ i : Fin N, (u i).Countable := fun i ↦
     (hdisj i).countable_of_nonempty_interior fun j _ ↦
       (nonempty_ball.2 (pkg.rpos j)).mono ball_subset_interior_closedBall
-  have hsub : S ⊆ ⋃ i : Fin N, ⋃ j ∈ u i, closedBall j.1 (r j.1) := by
+  have hsub : S ⊆ ⋃ i : Fin N, ⋃ j ∈ u i, closedBall j.val (r j.val) := by
     intro x hx
     obtain ⟨i, hxi⟩ := mem_iUnion.mp (hcov ⟨⟨x, hx⟩, rfl⟩)
     obtain ⟨j, hj_mem, hj_ball⟩ := mem_iUnion₂.mp hxi
     exact mem_iUnion.mpr ⟨i, mem_iUnion₂.mpr ⟨j, hj_mem, ball_subset_closedBall hj_ball⟩⟩
   have hfamily : ∀ i : Fin N,
-      t * ν (⋃ j ∈ u i, closedBall j.1 (r j.1)) ≤ ∫⁻ y, g y ∂μ := by
+      t * ν (⋃ j ∈ u i, closedBall j.val (r j.val)) ≤ ∫⁻ y, g y ∂μ := by
     intro i
     have : Countable (u i) := (hcount i).to_subtype
-    have hdisj_sub : Pairwise (Function.onFun Disjoint fun j : u i ↦ closedBall j.1.1 (r j.1.1)) :=
-      fun a b hab ↦ hdisj i a.2 b.2 (Subtype.coe_injective.ne hab)
-    calc t * ν (⋃ j ∈ u i, closedBall j.1 (r j.1))
-        ≤ t * ∑' j : u i, ν (closedBall j.1.1 (r j.1.1)) := by
+    have hdisj_sub : Pairwise (Function.onFun Disjoint fun j : u i ↦ closedBall j.val.val
+        (r j.val.val)) :=
+      fun a b hab ↦ hdisj i a.property b.property (Subtype.coe_injective.ne hab)
+    calc t * ν (⋃ j ∈ u i, closedBall j.val (r j.val))
+        ≤ t * ∑' j : u i, ν (closedBall j.val.val (r j.val.val)) := by
           rw [biUnion_eq_iUnion]
           gcongr
           exact measure_iUnion_le _
-      _ = ∑' j : u i, t * ν (closedBall j.1.1 (r j.1.1)) := ENNReal.tsum_mul_left.symm
-      _ ≤ ∑' j : u i, ∫⁻ y in closedBall j.1.1 (r j.1.1), g y ∂μ :=
-          tsum_le_tsum fun j ↦ hle j.1.1 j.1.2
-      _ = ∫⁻ y in ⋃ j : u i, closedBall j.1.1 (r j.1.1), g y ∂μ :=
+      _ = ∑' j : u i, t * ν (closedBall j.val.val (r j.val.val)) := ENNReal.tsum_mul_left.symm
+      _ ≤ ∑' j : u i, ∫⁻ y in closedBall j.val.val (r j.val.val), g y ∂μ :=
+          tsum_le_tsum fun j ↦ hle j.val.val j.val.property
+      _ = ∫⁻ y in ⋃ j : u i, closedBall j.val.val (r j.val.val), g y ∂μ :=
           (lintegral_iUnion (fun _ ↦ measurableSet_closedBall) hdisj_sub g).symm
       _ ≤ ∫⁻ y, g y ∂μ := setLIntegral_le_lintegral _ _
   calc t * ν S
-      ≤ t * ν (⋃ i : Fin N, ⋃ j ∈ u i, closedBall j.1 (r j.1)) := by gcongr
-    _ ≤ t * ∑ i : Fin N, ν (⋃ j ∈ u i, closedBall j.1 (r j.1)) := by
+      ≤ t * ν (⋃ i : Fin N, ⋃ j ∈ u i, closedBall j.val (r j.val)) := by gcongr
+    _ ≤ t * ∑ i : Fin N, ν (⋃ j ∈ u i, closedBall j.val (r j.val)) := by
         gcongr
         exact measure_iUnion_fintype_le ν _
-    _ = ∑ i : Fin N, t * ν (⋃ j ∈ u i, closedBall j.1 (r j.1)) := Finset.mul_sum _ _ _
+    _ = ∑ i : Fin N, t * ν (⋃ j ∈ u i, closedBall j.val (r j.val)) := Finset.mul_sum _ _ _
     _ ≤ ∑ _i : Fin N, ∫⁻ y, g y ∂μ := Finset.sum_le_sum fun i _ ↦ hfamily i
     _ = N * ∫⁻ y, g y ∂μ := by simp
 

@@ -25,6 +25,11 @@ renormalized unit-ball witnesses for `f = 1`, proved under standard Lean axioms.
   nonnegative renormalized solution vanishing on `Ωᶜ` for `0 ≤ f ∈ L¹(Ω)`.
 * `MeasureTheory.exists_not_ae_eq_zero_isRenormalizedFracPLaplaceSol_ball`: concrete non-vanishing
   nonnegative renormalized solution on `Metric.ball (0 : E) 1` for `f = 1`.
+
+## References
+
+* Dingding Li, Chao Zhang, *On the solutions of nonlocal 1-Laplacian equation with $L^1$-data*,
+  arXiv:2311.00218 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

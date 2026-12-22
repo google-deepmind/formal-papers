@@ -64,6 +64,8 @@ volume `EuclideanSpace.unitBallVolume`.
   `doi:10.1017/cbo9781139003858`, ISBN 978-1-107-60101-7.
 - P. M. Gruber, *Convex and Discrete Geometry*, Springer, Berlin–Heidelberg, 2007,
   `doi:10.1007/978-3-540-71133-9`, ISBN 978-3-540-71132-2.
+* Oscar Leong, Yann Traonmilin, *A Recovery Theory for Diffusion Priors: Deterministic Analysis
+  of the Implicit Prior Algorithm*, arXiv:2509.20511 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -209,7 +211,7 @@ private theorem inradius_le_outradius_aux {K : Set E} {x₀ : E} {t R : ℝ}
   have hnorm : 0 < ‖(v : E)‖ := norm_pos_iff.mpr hv0
   let u : E := (R / ‖(v : E)‖) • (v : E)
   have hu_dir : u ∈ (affineSpan ℝ K).direction :=
-    (affineSpan ℝ K).direction.smul_mem _ v.2
+    (affineSpan ℝ K).direction.smul_mem _ v.property
   have hy_aff : u + x₀ ∈ affineSpan ℝ K := by
     simpa [vadd_eq_add] using AffineSubspace.vadd_mem_of_mem_direction hu_dir hx₀
   have hdist : dist (u + x₀) x₀ = R := by
@@ -340,7 +342,7 @@ theorem euclideanHausdorffMeasure_ball_inter_affineSubspace_of_pos_finrank
   have : Nonempty (Fin s) := Fin.pos_iff_nonempty.mp (lt_of_lt_of_le zero_lt_one hs)
   let T : EuclideanSpace ℝ (Fin s) ≃ₗᵢ[ℝ] A.direction :=
     (stdOrthonormalBasis ℝ A.direction).repr.symm
-  have hiso : Isometry (A.direction.subtype ∘ T) := isometry_subtype_coe.comp T.isometry
+  have hiso : Isometry (A.direction.subtype ∘ T) := isometry_subtypeVal.comp T.isometry
   rw [← vadd_direction_inter_ball A hy ρ, measure_vadd,
     ← EuclideanSpace.image_ball_subspaceIsometry A.direction T ρ,
     hiso.euclideanHausdorffMeasure_image, EuclideanSpace.euclideanHausdorffMeasure_eq_volume,

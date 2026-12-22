@@ -41,6 +41,11 @@ converse Butcher theorem (`ButcherTableau.isAnalyticLocalOrder_iff_isOrder`).
   `shuOsherRK3Tableau_isAnalyticLocalOrder_three`,
   `not_shuOsherRK3Tableau_isAnalyticLocalOrder_four`, `classicRK4Tableau_isAnalyticLocalOrder_four`,
   `not_classicRK4Tableau_isAnalyticLocalOrder_five`.
+
+## References
+
+* Manuel Calvo, Juan I. Montijano, Luis Rández, *On the order of Runge Kutta methods reusing
+  last stage*, arXiv:2607.06788 (2026) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 open scoped Nat Topology ContDiff
@@ -392,7 +397,7 @@ private lemma exists_bound_iteratedFDeriv_on_closedBall [FiniteDimensional ℝ E
       ((hf.continuous_iteratedFDeriv (by exact_mod_cast hm)).norm).continuousOn
     exact ⟨max M 0, le_max_right _ _, fun z hz ↦
       (by simpa only [Real.norm_eq_abs, abs_norm] using hM z hz : ‖_‖ ≤ M).trans (le_max_left M 0)⟩
-  choose Ms hMs_nn hMs_bd using fun m : Fin (n + 1) ↦ hs m.1 (Nat.lt_succ_iff.mp m.2)
+  choose Ms hMs_nn hMs_bd using fun m : Fin (n + 1) ↦ hs m.val (Nat.lt_succ_iff.mp m.isLt)
   exact ⟨∑ m : Fin (n + 1), Ms m, Finset.sum_nonneg fun m _ ↦ hMs_nn m, fun m hm z hz ↦
     (hMs_bd ⟨m, Nat.lt_succ_of_le hm⟩ z hz).trans
       (Finset.single_le_sum (fun i _ ↦ hMs_nn i) (Finset.mem_univ _))⟩
@@ -406,7 +411,7 @@ private lemma exists_local_bound_iteratedFDeriv {f : E → E} {n : ℕ} (hf : Co
     refine ⟨δ / 2, half_pos hδ, ‖iteratedFDeriv ℝ m f y₀‖ + 1, by positivity, fun z hz ↦ ?_⟩
     have hd := hδ_le ((Metric.mem_closedBall.mp hz).trans_lt (half_lt_self hδ))
     rw [Real.dist_eq, abs_lt] at hd; linarith
-  choose δs hδs Ms hMs_nn hMs_bd using fun m : Fin (n + 1) ↦ hs m.1 (Nat.lt_succ_iff.mp m.2)
+  choose δs hδs Ms hMs_nn hMs_bd using fun m : Fin (n + 1) ↦ hs m.val (Nat.lt_succ_iff.mp m.isLt)
   let δ : ℝ := (Finset.univ.image δs).min' ⟨δs 0, Finset.mem_image_of_mem _ (Finset.mem_univ _)⟩
   refine ⟨δ, (Finset.lt_min'_iff _ _).mpr fun r hr ↦
       by rcases Finset.mem_image.mp hr with ⟨m, _, rfl⟩; exact hδs m,
@@ -866,14 +871,14 @@ theorem exists_norm_rkStep_sub_bSeriesStepSum_le [CompleteSpace E] [FiniteDimens
     hC y hy h hh (T.stages hf hL hθ hh y) (T.isStageSolution_stages hf hL hθ hh y)⟩
 private lemma norm_explicitStages_sub_self_of_bound (T : ButcherTableau s) {f : E → E}
     {h M : ℝ} {y : E} (i : Fin s) (hM : 0 ≤ M)
-    (hbd : ∀ j : Fin s, j.1 < i.1 → ‖f (T.explicitStages f h y j)‖ ≤ M) :
+    (hbd : ∀ j : Fin s, j.val < i.val → ‖f (T.explicitStages f h y j)‖ ≤ M) :
     ‖T.explicitStages f h y i - y‖ ≤ (T.rowSumNorm * M) * |h| := by
   rw [explicitStages_apply, add_sub_cancel_left, norm_smul, Real.norm_eq_abs]
-  have hsum : ‖∑ j : Fin s, if j.1 < i.1 then T.matrix i j • f (T.explicitStages f h y j) else
+  have hsum : ‖∑ j : Fin s, if j.val < i.val then T.matrix i j • f (T.explicitStages f h y j) else
       0‖ ≤ T.rowSumNorm * M := (norm_sum_le _ _).trans (by
     refine (Finset.sum_le_sum fun j _ ↦ ?_).trans (by
       rw [← Finset.sum_mul]; exact mul_le_mul_of_nonneg_right (T.sum_abs_matrix_le_rowSumNorm i) hM)
-    by_cases hj : j.1 < i.1
+    by_cases hj : j.val < i.val
     · rw [ite_eq_left hj, norm_smul, Real.norm_eq_abs]
       exact mul_le_mul_of_nonneg_left (hbd j hj) (abs_nonneg _)
     · rw [ite_eq_right hj, norm_zero]; exact mul_nonneg (abs_nonneg _) hM)
@@ -885,14 +890,14 @@ private lemma explicitStages_mem_closedBall_and_diff (T : ButcherTableau s) {f :
       T.explicitStages f h y i ∈ Metric.closedBall x₀ (R + h₀ * T.rowSumNorm * M₀) ∧
         ‖T.explicitStages f h y i - y‖ ≤ (T.rowSumNorm * M₀) * |h| := by
   intro y hy h hh i; have hyn : ‖y - x₀‖ ≤ R := by rwa [Metric.mem_closedBall, dist_eq_norm] at hy
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k → T.explicitStages f h y m ∈ Metric.closedBall x₀
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k → T.explicitStages f h y m ∈ Metric.closedBall x₀
       (R + h₀ * T.rowSumNorm * M₀) ∧ ‖T.explicitStages f h y m - y‖ ≤ (T.rowSumNorm * M₀) * |h|
-    from hrec i.1 i rfl
+    from hrec i.val i rfl
   intro k; induction k using Nat.strong_induction_on with
   | ind k ih =>
     intro m hm
     have hn := norm_explicitStages_sub_self_of_bound T m hM₀ fun j hj ↦
-      hbd _ (ih j.1 (hm ▸ hj) j rfl).1
+      hbd _ (ih j.val (hm ▸ hj) j rfl).1
     refine ⟨?_, hn⟩; rw [Metric.mem_closedBall, dist_eq_norm]
     exact (show ‖T.explicitStages f h y m - x₀‖ ≤ ‖y - x₀‖ + ‖T.explicitStages f h y m - y‖ from by
       simpa [sub_add_sub_cancel] using norm_add_le (y - x₀) (T.explicitStages f h y m - y)).trans
@@ -936,9 +941,9 @@ private lemma explicitStages_closedBall_radius [FiniteDimensional ℝ E] (T : Bu
       T.explicitStages f h y i ∈ Metric.closedBall x₀ R_st ∧
         ‖T.explicitStages f h y i - y‖ ≤ (T.rowSumNorm * M_s) * |h| := by
   have hex : ∀ k : ℕ, ∃ R_k ≥ R, ∀ y ∈ Metric.closedBall x₀ R, ∀ h : ℝ, |h| ≤ h₀ →
-      ∀ i : Fin s, i.1 < k → T.explicitStages f h y i ∈ Metric.closedBall x₀ R_k := by
+      ∀ i : Fin s, i.val < k → T.explicitStages f h y i ∈ Metric.closedBall x₀ R_k := by
     intro k; induction k with
-    | zero => exact ⟨R, le_rfl, fun _ _ _ _ i hi ↦ (Nat.not_lt_zero i.1 hi).elim⟩
+    | zero => exact ⟨R, le_rfl, fun _ _ _ _ i hi ↦ (Nat.not_lt_zero i.val hi).elim⟩
     | succ k ih =>
       obtain ⟨R_k, hR_k, hk⟩ := ih
       obtain ⟨M_k, hM_k⟩ := (isCompact_closedBall x₀ R_k).exists_bound_of_continuousOn
@@ -1194,9 +1199,9 @@ private lemma exists_equiv_of_perm {α : Type*} :
     · cases b using Fin.cases with
       | zero => exact ⟨0, rfl⟩ | succ b => exact ⟨(σ.symm b).succ, by simp [f]⟩
     · cases i using Fin.cases with
-      | zero => change (x :: l₁)[(f 0).1] = _; simp [f]
+      | zero => change (x :: l₁)[(f 0).val] = _; simp [f]
       | succ j =>
-        change (x :: l₁)[(f j.succ).1] = _
+        change (x :: l₁)[(f j.succ).val] = _
         rw [show f j.succ = (σ j).succ by simp [f]]; exact hσ j
   | _, _, .swap x y l => ⟨Equiv.swap 0 1, fun i ↦ by
       cases i using Fin.cases with | zero => simp | succ i => cases i using Fin.cases with
@@ -1243,11 +1248,12 @@ private lemma isTreeIso_subtreeAt_iff_pos_elemDiff (τ : ButcherTree) {d : ℕ}
           cs'[Fin.cast hlen.symm (σ a)] 0 (e ((childrenList v)[a])) := Finset.prod_pos fun a _ ↦ by
         have ha_eq : cs'[Fin.cast hlen.symm (σ a)] = cs_mid[Fin.cast hlm.symm a] := by
           have h' := hσ₀ (Fin.cast hlm.symm a)
-          simpa only [Fin.getElem_fin, show (Fin.cast hlen.symm (σ a)).1 =
-            (σ₀ (Fin.cast hlm.symm a)).1 from rfl] using h'
+          simpa only [Fin.getElem_fin, show (Fin.cast hlen.symm (σ a)).val =
+            (σ₀ (Fin.cast hlm.symm a)).val from rfl] using h'
         exact (isTreeIso_subtreeAt_iff_pos_elemDiff τ e (cs'[Fin.cast hlen.symm (σ a)])
           ((childrenList v)[a])).mp (by
-          rw [ha_eq]; simpa using (List.forall₂_iff_get.mp hf).2 a.1 (hlm.symm ▸ a.isLt) (by simp))
+          rw [ha_eq]; simpa using (List.forall₂_iff_get.mp hf).2 a.val (hlm.symm ▸ a.isLt)
+              (by simp))
       exact lt_of_lt_of_le htp (Finset.single_le_sum (f := fun σ' ↦
         ∏ a : Fin (childrenList v).length, elemDiff (treeMonomialField τ e)
           cs'[Fin.cast hlen.symm (σ' a)] 0 (e ((childrenList v)[a])))

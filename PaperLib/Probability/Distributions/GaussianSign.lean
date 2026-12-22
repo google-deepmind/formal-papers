@@ -45,6 +45,11 @@ Specializing to unit vectors (`‖x‖ = 1`, `‖x'‖ = 1`) and inverting `arcs
   `ProbabilityTheory.integral_sign_inner_mul_sign_inner_stdGaussian_fin_two_orth`,
   `ProbabilityTheory.inner_ne_sin_pi_div_two_mul_integral_sign_stdGaussian_fin_two_nonunit`:
   positive and negative separation witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* March Boedihardjo, Thomas Strohmer, Roman Vershynin, *Covariance loss, Szemeredi regularity,
+  and differential privacy*, arXiv:2301.02705 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -202,7 +207,7 @@ private lemma integral_sign_fin_two_stdGaussian (α : ℝ) (hα₁ : -(Real.pi /
   have hm_sub : AEStronglyMeasurable
       (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ Φ u)
       (TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin 2))) :=
-    (hmeas_Φ.comp continuous_subtype_val.measurable).aestronglyMeasurable
+    (hmeas_Φ.comp continuous_subtypeVal.measurable).aestronglyMeasurable
   have hmap_sph : ∫ z, Φ (TauCeti.sphereDirection e₀ z : EuclideanSpace ℝ (Fin 2))
       ∂stdGaussian (EuclideanSpace ℝ (Fin 2)) =
       ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, Φ u

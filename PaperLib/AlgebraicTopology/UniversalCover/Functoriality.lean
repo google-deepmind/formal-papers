@@ -6,7 +6,8 @@ public import TauCeti.AlgebraicTopology.UniversalCover.BasepointChange
 
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.NotSimplyConnected
 import TauCeti.Topology.Homotopy.Homotopic.Rel
-import TauCeti.Topology.Homotopy.HomotopyEquiv
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
+import TauCeti.Topology.Homotopy.HomotopyEquiv.PathComponent
 
 /-!
 # Covariant Functoriality, Homotopy Lifting, and Simply Connected Trivialization
@@ -15,9 +16,9 @@ This module develops covariant functoriality, equivariance, homotopy lifting, ho
 functoriality, and simply connected trivialization for the compact-open based-path space
 `BasedPath x₀` and the based-path universal cover `TauCeti.UniversalCover x₀`:
 
-1. **Unconditional covariant functoriality (`\label{def:uc-induced-map}`,
-   `\label{thm:uc-functoriality-equivariance}`)**: any continuous map `f : C(X, Y)` with
-   `hf : f x₀ = y₀` induces continuous maps `BasedPath.mapOfEq f hf` and
+1. **Unconditional covariant functoriality (
+ )**: any continuous map `f: C(X, Y)` with
+   `hf: f x₀ = y₀` induces continuous maps `BasedPath.mapOfEq f hf` and
    `UniversalCover.mapOfEq f hf` (plus reflexive specializations `BasedPath.map f` and
    `UniversalCover.map f`) without local connectivity assumptions. They commute with `ofBasedPath`
    and `proj`, preserve `basepointLift`, intertwine `fiberEquivFundamentalGroup` with
@@ -27,16 +28,16 @@ functoriality, and simply connected trivialization for the compact-open based-pa
    commute with `basepointChangeHomeomorph`, and are uniquely determined over locally
    path-connected, semilocally simply connected targets.
 2. **Homotopy lifting, homotopy equivalences, and simply connected trivialization
-   (`\label{thm:uc-homotopy-and-simply-connected}`)**: over locally path-connected, semilocally
-   simply connected targets, homotopies `H : f₀.Homotopy f₁` lift uniquely to
+**: over locally path-connected, semilocally
+   simply connected targets, homotopies `H: f₀.Homotopy f₁` lift uniquely to
    `UniversalCover.liftHomotopy H x₀` ending at `basepointChangeHomeomorph (H.evalAt x₀) ∘ map f₁`,
    pointed homotopies `f₀.HomotopicRel f₁ {x₀}` lift relative to `{basepointLift x₀}`
-   (`UniversalCover.homotopicRel_mapOfEq`), and homotopy equivalences `e : X ≃ₕ Y` lift to
+   (`UniversalCover.homotopicRel_mapOfEq`), and homotopy equivalences `e: X ≃ₕ Y` lift to
    `UniversalCover.homotopyEquiv e x₀` (and `UniversalCover.homotopyEquivOfPathConnected e x y` over
-   path-connected spaces). Over simply connected spaces, `proj : UniversalCover x₀ → X` is bijective
+   path-connected spaces). Over simply connected spaces, `proj: UniversalCover x₀ → X` is bijective
    with inverse `UniversalCover.simplyConnectedSection x₀`, upgrading under
    `[LocallyPathConnectedSpace X]` to `UniversalCover.projHomeomorph x₀` and yielding
-   `UniversalCover.simplyConnectedSpace_tfae`, witnessed on `ℝ` and `AddCircle (1 : ℝ)`.
+   `UniversalCover.simplyConnectedSpace_tfae`, witnessed on `ℝ` and `AddCircle (1: ℝ)`.
 
 ## Main declarations
 
@@ -276,13 +277,13 @@ theorem map_basepointLift {x₀ : X} (f : C(X, Y)) :
 `proj ⁻¹' {y₀}`. -/
 def mapOfEqFiber {x₀ : X} {y₀ : Y} (f : C(X, Y)) (hf : f x₀ = y₀)
     (e : (proj : UniversalCover x₀ → X) ⁻¹' {x₀}) : (proj : UniversalCover y₀ → Y) ⁻¹' {y₀} :=
-  ⟨mapOfEq f hf e.1, by
-    rw [mem_preimage, mem_singleton_iff, proj_mapOfEq, mem_singleton_iff.mp e.2, hf]⟩
+  ⟨mapOfEq f hf e.val, by
+    rw [mem_preimage, mem_singleton_iff, proj_mapOfEq, mem_singleton_iff.mp e.property, hf]⟩
 
 /-- Explicit subtype characterization of `UniversalCover.mapOfEqFiber`. -/
 @[simp, grind =] theorem coe_mapOfEqFiber {x₀ : X} {y₀ : Y} (f : C(X, Y)) (hf : f x₀ = y₀)
     (e : (proj : UniversalCover x₀ → X) ⁻¹' {x₀}) :
-    (mapOfEqFiber f hf e : UniversalCover y₀) = mapOfEq f hf e.1 := (rfl)
+    (mapOfEqFiber f hf e : UniversalCover y₀) = mapOfEq f hf e.val := (rfl)
 
 /-- Restriction of `UniversalCover.map f` from `proj ⁻¹' {x₀}` into `proj ⁻¹' {f x₀}`. -/
 def mapFiber {x₀ : X} (f : C(X, Y)) (e : (proj : UniversalCover x₀ → X) ⁻¹' {x₀}) :
@@ -296,7 +297,7 @@ theorem mapFiber_def {x₀ : X} (f : C(X, Y)) (e : (proj : UniversalCover x₀ �
 /-- Explicit subtype characterization of `UniversalCover.mapFiber`. -/
 @[simp, grind =]
 theorem coe_mapFiber {x₀ : X} (f : C(X, Y)) (e : (proj : UniversalCover x₀ → X) ⁻¹' {x₀}) :
-    (mapFiber f e : UniversalCover (f x₀)) = map f e.1 := (rfl)
+    (mapFiber f e : UniversalCover (f x₀)) = map f e.val := (rfl)
 
 /-- Forward basepoint-fibre intertwining: `mapOfEqFiber f hf` intertwines
 `fiberEquivFundamentalGroup` with `FundamentalGroup.mapOfEq f hf`. -/
@@ -393,23 +394,23 @@ private theorem mapOfEq_mapOfEq_of_comp_eq_id {x₀ : X} {y₀ : Y}
 `h : X ≃ₜ Y` satisfying `hh : h x₀ = y₀`, with explicit inverse `mapOfEq (h.symm : C(Y, X))`. -/
 def homeomorphOfEq {x₀ : X} {y₀ : Y} (h : X ≃ₜ Y) (hh : h x₀ = y₀) :
     UniversalCover x₀ ≃ₜ UniversalCover y₀ where
-  toFun := mapOfEq (h : C(X, Y)) hh
-  invFun := mapOfEq (h.symm : C(Y, X)) (h.symm_apply_eq.mpr hh.symm)
-  left_inv := mapOfEq_mapOfEq_of_comp_eq_id (h.symm : C(Y, X)) (h : C(X, Y)) hh
+  toFun := mapOfEq h.toContinuousMap hh
+  invFun := mapOfEq h.symm.toContinuousMap (h.symm_apply_eq.mpr hh.symm)
+  left_inv := mapOfEq_mapOfEq_of_comp_eq_id h.symm.toContinuousMap h.toContinuousMap hh
     (h.symm_apply_eq.mpr hh.symm) h.symm_comp_toContinuousMap
-  right_inv := mapOfEq_mapOfEq_of_comp_eq_id (h : C(X, Y)) (h.symm : C(Y, X))
+  right_inv := mapOfEq_mapOfEq_of_comp_eq_id h.toContinuousMap h.symm.toContinuousMap
     (h.symm_apply_eq.mpr hh.symm) hh h.toContinuousMap_comp_symm
-  continuous_toFun := (mapOfEq (h : C(X, Y)) hh).continuous
-  continuous_invFun := (mapOfEq (h.symm : C(Y, X)) (h.symm_apply_eq.mpr hh.symm)).continuous
+  continuous_toFun := (mapOfEq h.toContinuousMap hh).continuous
+  continuous_invFun := (mapOfEq h.symm.toContinuousMap (h.symm_apply_eq.mpr hh.symm)).continuous
 
 /-- Explicit continuous-map characterization of `UniversalCover.homeomorphOfEq`. -/
 @[simp] theorem homeomorphOfEq_toContinuousMap {x₀ : X} {y₀ : Y} (h : X ≃ₜ Y) (hh : h x₀ = y₀) :
-    (homeomorphOfEq h hh : C(UniversalCover x₀, UniversalCover y₀)) = mapOfEq (h : C(X, Y)) hh :=
+    (homeomorphOfEq h hh).toContinuousMap = mapOfEq h.toContinuousMap hh :=
   (rfl)
 
 /-- Pointwise evaluation of `UniversalCover.homeomorphOfEq`. -/
 @[simp, grind =] theorem homeomorphOfEq_apply {x₀ : X} {y₀ : Y} (h : X ≃ₜ Y) (hh : h x₀ = y₀)
-    (e : UniversalCover x₀) : homeomorphOfEq h hh e = mapOfEq (h : C(X, Y)) hh e := (rfl)
+    (e : UniversalCover x₀) : homeomorphOfEq h hh e = mapOfEq h.toContinuousMap hh e := (rfl)
 
 /-- The inverse of `homeomorphOfEq h hh` is `homeomorphOfEq h.symm _`. -/
 @[simp] theorem homeomorphOfEq_symm {x₀ : X} {y₀ : Y} (h : X ≃ₜ Y) (hh : h x₀ = y₀) :
@@ -424,7 +425,7 @@ theorem proj_homeomorphOfEq {x₀ : X} {y₀ : Y} (h : X ≃ₜ Y) (hh : h x₀ 
 theorem homeomorphOfEq_basepointLift {x₀ : X} {y₀ : Y} (h : X ≃ₜ Y) (hh : h x₀ = y₀) :
     homeomorphOfEq h hh (basepointLift x₀ : UniversalCover x₀) =
       (basepointLift y₀ : UniversalCover y₀) :=
-  mapOfEq_basepointLift (h : C(X, Y)) hh
+  mapOfEq_basepointLift h.toContinuousMap hh
 
 /-- Pointed homeomorphism `UniversalCover x₀ ≃ₜ UniversalCover (h x₀)` induced by a homeomorphism
 `h : X ≃ₜ Y` and a basepoint `x₀ : X`. -/
@@ -436,15 +437,15 @@ theorem homeomorph_def (h : X ≃ₜ Y) (x₀ : X) : homeomorph h x₀ = homeomo
 
 /-- Explicit continuous-map characterization of `UniversalCover.homeomorph`. -/
 @[simp] theorem homeomorph_toContinuousMap (h : X ≃ₜ Y) (x₀ : X) :
-    (homeomorph h x₀ : C(UniversalCover x₀, UniversalCover (h x₀))) = map (h : C(X, Y)) := (rfl)
+    (homeomorph h x₀).toContinuousMap = map h.toContinuousMap := (rfl)
 
 /-- Pointwise evaluation of `UniversalCover.homeomorph`. -/
 @[simp, grind =] theorem homeomorph_apply (h : X ≃ₜ Y) (x₀ : X) (e : UniversalCover x₀) :
-    homeomorph h x₀ e = map (h : C(X, Y)) e := (rfl)
+    homeomorph h x₀ e = map h.toContinuousMap e := (rfl)
 
 /-- Pointwise evaluation of the inverse `(UniversalCover.homeomorph h x₀).symm`. -/
 @[simp, grind =] theorem homeomorph_symm_apply (h : X ≃ₜ Y) (x₀ : X) (e : UniversalCover (h x₀)) :
-    (homeomorph h x₀).symm e = mapOfEq (h.symm : C(Y, X)) (h.symm_apply_apply x₀) e := (rfl)
+    (homeomorph h x₀).symm e = mapOfEq h.symm.toContinuousMap (h.symm_apply_apply x₀) e := (rfl)
 
 /-- Endpoint projection naturality for `UniversalCover.homeomorph`. -/
 theorem proj_homeomorph (h : X ≃ₜ Y) (x₀ : X) (e : UniversalCover x₀) :
@@ -454,7 +455,7 @@ theorem proj_homeomorph (h : X ≃ₜ Y) (x₀ : X) (e : UniversalCover x₀) :
 theorem homeomorph_basepointLift (h : X ≃ₜ Y) (x₀ : X) :
     homeomorph h x₀ (basepointLift x₀ : UniversalCover x₀) =
       (basepointLift (h x₀) : UniversalCover (h x₀)) :=
-  map_basepointLift (h : C(X, Y))
+  map_basepointLift h.toContinuousMap
 
 /-- `Homeomorph.refl X` induces `Homeomorph.refl (UniversalCover x₀)`. -/
 @[simp] theorem homeomorph_refl (x₀ : X) :
@@ -464,7 +465,7 @@ theorem homeomorph_basepointLift (h : X ≃ₜ Y) (x₀ : X) :
 /-- Transitivity of `UniversalCover.homeomorph` under composition of homeomorphisms. -/
 theorem homeomorph_trans (h₁ : X ≃ₜ Y) (h₂ : Y ≃ₜ Z) (x₀ : X) :
     homeomorph (h₁.trans h₂) x₀ = (homeomorph h₁ x₀).trans (homeomorph h₂ (h₁ x₀)) :=
-  Homeomorph.ext fun e ↦ (map_comp_apply (h₂ : C(Y, Z)) (h₁ : C(X, Y)) e).symm
+  Homeomorph.ext fun e ↦ (map_comp_apply h₂.toContinuousMap h₁.toContinuousMap e).symm
 
 /-- Equivariance of `UniversalCover.mapOfEq f hf` with respect to `FundamentalGroup.mapOfEq f hf`
 on left `FundamentalGroup` actions: `f̃ (σ • e) = f_* σ • f̃ e`. -/
@@ -597,7 +598,7 @@ the lifted homotopy from `UniversalCover.map f₀` to
 def liftHomotopy [LocallyPathConnectedSpace Y] [SemilocallySimplyConnectedSpace Y]
     {f₀ f₁ : C(X, Y)} (H : f₀.Homotopy f₁) (x₀ : X) :
     (map (x₀ := x₀) f₀).Homotopy
-      ((basepointChangeHomeomorph (H.evalAt x₀) : C(_, _)).comp (map (x₀ := x₀) f₁)) where
+      ((basepointChangeHomeomorph (H.evalAt x₀)).toContinuousMap.comp (map (x₀ := x₀) f₁)) where
   toContinuousMap := liftHomotopyMap H x₀
   map_zero_left := liftHomotopyMap_zero H x₀
   map_one_left := liftHomotopyMap_one H x₀
@@ -695,24 +696,20 @@ private def leftInvTrace (e : X ≃ₕ Y) (x₀ : X) : Path (e.invFun (e.toFun x
 
 private def homotopyEquivLeftInv (e : X ≃ₕ Y) (x₀ : X) :
     C(UniversalCover (e.toFun x₀), UniversalCover x₀) :=
-  (basepointChangeHomeomorph (leftInvTrace e x₀).symm :
-    C(UniversalCover (e.invFun (e.toFun x₀)), UniversalCover x₀)).comp (map e.invFun)
+  (basepointChangeHomeomorph (leftInvTrace e x₀).symm).toContinuousMap.comp (map e.invFun)
 
 private theorem homotopyEquivLeftInv_comp_homotopic_id [LocallyPathConnectedSpace X]
     [SemilocallySimplyConnectedSpace X] (e : X ≃ₕ Y) (x₀ : X) :
     ((homotopyEquivLeftInv e x₀).comp (map e.toFun)).Homotopic (.id (UniversalCover x₀)) := by
   let τ := leftInvTrace e x₀
   have hL : ((map e.invFun).comp (map (x₀ := x₀) e.toFun)).Homotopic
-      (basepointChangeHomeomorph τ :
-        C(UniversalCover x₀, UniversalCover (e.invFun (e.toFun x₀)))) := by
+      (basepointChangeHomeomorph τ).toContinuousMap := by
     have h : (map (x₀ := x₀) (e.invFun.comp e.toFun)).Homotopic
-        ((basepointChangeHomeomorph τ :
-          C(UniversalCover x₀, UniversalCover (e.invFun (e.toFun x₀)))).comp
+        ((basepointChangeHomeomorph τ).toContinuousMap.comp
           (map (x₀ := x₀) (.id X))) := ⟨liftHomotopy e.left_inv.some x₀⟩
     rwa [← map_comp, map_id, ContinuousMap.comp_id] at h
   have h₂ := (ContinuousMap.Homotopic.refl
-    ((basepointChangeHomeomorph τ).symm :
-      C(UniversalCover (e.invFun (e.toFun x₀)), UniversalCover x₀))).comp hL
+    (basepointChangeHomeomorph τ).symm.toContinuousMap).comp hL
   rw [Homeomorph.symm_comp_toContinuousMap, basepointChangeHomeomorph_symm] at h₂
   rwa [homotopyEquivLeftInv, ContinuousMap.comp_assoc]
 
@@ -729,8 +726,7 @@ def homotopyEquiv [LocallyPathConnectedSpace X] [SemilocallySimplyConnectedSpace
     let τ := leftInvTrace e x₀
     let k : C(UniversalCover x₀, UniversalCover (e x₀)) :=
       (homotopyEquivLeftInv e.symm (e.toFun x₀)).comp
-        (basepointChangeHomeomorph τ :
-          C(UniversalCover x₀, UniversalCover (e.invFun (e.toFun x₀))))
+        (basepointChangeHomeomorph τ).toContinuousMap
     have hk : (k.comp (homotopyEquivLeftInv e x₀)).Homotopic (.id (UniversalCover (e x₀))) := by
       have heq : k.comp (homotopyEquivLeftInv e x₀) =
           (homotopyEquivLeftInv e.symm (e.toFun x₀)).comp (map e.symm.toFun) := by
@@ -926,8 +922,8 @@ theorem not_injective_proj_addCircle_zero :
   apply (fiberEquivFundamentalGroup (0 : AddCircle (1 : ℝ))).symm.injective
   apply Subtype.ext
   apply hinj
-  rw [((fiberEquivFundamentalGroup (0 : AddCircle (1 : ℝ))).symm g₁).2,
-      ((fiberEquivFundamentalGroup (0 : AddCircle (1 : ℝ))).symm g₂).2]
+  rw [((fiberEquivFundamentalGroup (0 : AddCircle (1 : ℝ))).symm g₁).property,
+      ((fiberEquivFundamentalGroup (0 : AddCircle (1 : ℝ))).symm g₂).property]
 
 end SimplyConnected
 

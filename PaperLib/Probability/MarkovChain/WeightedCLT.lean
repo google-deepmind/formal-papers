@@ -22,6 +22,12 @@ import TauCeti.Probability.MarkovChain.Stationary
 
 CLT for Markov chains under `weightedTVDist (1 + W)` geometric ergodicity and `W ∈ L²(π)`,
 extending bounded-observable Markov CLTs to `|f x| ≤ M * (1 + W x)` from any initial law `μ₀`.
+
+## References
+
+* Emmanouil-Vasileios Vlatakis-Gkaragkounis, Angeliki Giannou, Yudong Chen, Qiaomin Xie,
+  *Stochastic Methods in Variational Inequalities: Ergodicity, Bias and Refinements*,
+  arXiv:2306.16502 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,7 +172,7 @@ private lemma tendstoInMeasure_rowPredictableQuadVar_poissonStep {κ : Kernel E 
     rwa [← Measure.markovChainLaw_eq_comp]
   have hv_int : Integrable v_fn π := by
     simpa only [v_fn, Kernel.markovChainKernel_apply] using
-      Measure.integrable_integral_bind κ.markovChainKernel.measurable hbind
+      Measure.integrable_integral_bind κ.markovChainKernel.aemeasurable hbind
   have hv_mean : ∫ x, v_fn x ∂π = κ.weightedAsymptoticVariance π f := by
     rw [asymptoticVariance_eq_integral_sq_of_weightedTVDist hπ hW hW0 hW2 hWk hρ0 hρ1 hC0 hgeom hf
       hM hf_bdd]
@@ -450,7 +456,7 @@ theorem tendstoInDistribution_cesaro_of_weightedTVDist {κ : Kernel E E} [IsMark
         linarith [mul_nonneg (NNReal.coe_nonneg L) hδ.le]
       · rw [Set.indicator_of_notMem hω, add_zero]
         have hL := hF_lip.dist_le_mul (S n ω) (T n ω); simp only [Real.dist_eq] at hL
-        exact hL.trans (mul_le_mul_of_nonneg_left (le_of_not_ge hω) L.2)
+        exact hL.trans (mul_le_mul_of_nonneg_left (le_of_not_ge hω) L.val_nonneg)
     have hLδ : (L : ℝ) * δ < ε / 4 := by
       rw [show (L : ℝ) * δ = (L : ℝ) / ((L : ℝ) + 1) * (ε / 4) by dsimp only [δ]; field_simp]
       nlinarith [show (L : ℝ) / ((L : ℝ) + 1) < 1 from
@@ -463,7 +469,7 @@ theorem tendstoInDistribution_cesaro_of_weightedTVDist {κ : Kernel E E} [IsMark
       ((integrable_const B).indicator hA_meas), integral_const, probReal_univ, one_smul,
       integral_indicator hA_meas, setIntegral_const, smul_eq_mul, mul_comm (P_μ₀.real A) B]
     linarith
-  rw [ProbabilityMeasure.coe_mk, ProbabilityMeasure.coe_mk,
+  rw [Measure.coe_toProbabilityMeasure, Measure.coe_toProbabilityMeasure,
     integral_map (hS_meas n).aemeasurable hF_cont.measurable.aestronglyMeasurable, Real.dist_eq]
   change |∫ ω, F (S n ω) ∂P_μ₀ - ∫ x, F x ∂(P'.map Z)| < ε
   linarith [abs_sub_le (∫ ω, F (S n ω) ∂P_μ₀) (∫ ω, F (T n ω) ∂P_μ₀) (∫ x, F x ∂(P'.map Z)),
@@ -525,7 +531,7 @@ private lemma integrable_pow_of_drift {κ : Kernel E E} [IsMarkovKernel κ] {W :
     exact integrable_dirac' hW.stronglyMeasurable (by simp)
   | succ n ih =>
     rw [show n + 1 = 1 + n by omega, Kernel.pow_add, pow_one, Kernel.comp_apply]
-    refine (Measure.integrable_bind_iff κ.measurable hW.aestronglyMeasurable).mpr
+    refine (Measure.integrable_bind_iff κ.aemeasurable hW.aestronglyMeasurable).mpr
       ⟨.of_forall fun y ↦ (hdrift y).1, (((ih x).const_mul γ).add (integrable_const K)).mono'
       (continuous_norm.measurable.comp hW).stronglyMeasurable.integral_kernel.aestronglyMeasurable
       (.of_forall fun y ↦ by
@@ -831,7 +837,8 @@ theorem witness_weightedCLT_const_zero_var :
     rw [Finset.sum_eq_zero fun k hk ↦ by simp [f, hω k hk], mul_zero]
   refine ⟨fun n ↦ (hS_meas n).aemeasurable, aemeasurable_id, tendsto_const_nhds.congr fun n ↦
     (ProbabilityMeasure.toMeasure_injective ?_).symm⟩
-  rw [ProbabilityMeasure.coe_mk, ProbabilityMeasure.coe_mk, Measure.map_congr (hS_ae n)]
+  rw [Measure.coe_toProbabilityMeasure, Measure.coe_toProbabilityMeasure,
+    Measure.map_congr (hS_ae n)]
   change Measure.map (fun _ : ℕ → Bool ↦ (0 : ℝ)) P_true = _
   rw [Measure.map_const, measure_univ, one_smul, Measure.map_id, hvar, Real.toNNReal_zero,
     gaussianReal_zero_var]

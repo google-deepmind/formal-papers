@@ -35,68 +35,6 @@ open scoped Polynomial
 
 namespace NumberTheory.QuarticPade
 
-private lemma smeval_descPochhammer_rat (x : ℚ) :
-    ∀ k : ℕ, (descPochhammer ℤ k).smeval x = ∏ j ∈ range k, (x - (j : ℚ))
-  | 0 => by simp
-  | k + 1 => by
-    rw [descPochhammer_succ_right, Polynomial.smeval_mul, smeval_descPochhammer_rat x k,
-      prod_range_succ, Polynomial.smeval_sub, Polynomial.smeval_X, Polynomial.smeval_natCast]
-    simp
-
-private lemma ringChoose_eq_prod (x : ℚ) (k : ℕ) :
-    Ring.choose x k = ((k.factorial : ℚ)⁻¹) * ∏ j ∈ range k, (x - (j : ℚ)) := by
-  rw [Ring.choose_eq_smul, smul_eq_mul, smeval_descPochhammer_rat]
-
-private lemma ringChoose_succ_right (x : ℚ) (k : ℕ) :
-    Ring.choose x (k + 1) = Ring.choose x k * (x - (k : ℚ)) / ((k + 1 : ℕ) : ℚ) := by
-  rw [ringChoose_eq_prod, ringChoose_eq_prod, prod_range_succ, Nat.factorial_succ, Nat.cast_mul]
-  field_simp [Nat.cast_ne_zero.mpr k.factorial_ne_zero, Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)]
-
-private lemma abs_ringChoose_quarter_le_one : ∀ n : ℕ, |Ring.choose (1 / 4 : ℚ) n| ≤ 1
-  | 0 => by simp
-  | 1 => by rw [ringChoose_eq_prod]; norm_num
-  | n + 2 => by
-    have ih := abs_ringChoose_quarter_le_one (n + 1)
-    rw [ringChoose_succ_right, abs_div, abs_mul]
-    have hnum : |(1 / 4 : ℚ) - ((n + 1 : ℕ) : ℚ)| ≤ ((n + 2 : ℕ) : ℚ) := by
-      rw [abs_of_nonpos (by push_cast; linarith)]; push_cast; linarith
-    have hden_pos : (0 : ℚ) < ((n + 2 : ℕ) : ℚ) := by positivity
-    rw [abs_of_pos hden_pos, div_le_iff₀ hden_pos]
-    exact (mul_le_mul ih hnum (abs_nonneg _) (by norm_num)).trans (by linarith)
-
-private lemma summable_norm_fourthRoot_term {z : ℂ} (hz : ‖z‖ < 1) :
-    Summable fun n : ℕ ↦ ‖(-1 : ℂ) ^ n * ((Ring.choose (1 / 4 : ℚ) n : ℚ) : ℂ) * z ^ n‖ := by
-  refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
-    (summable_geometric_of_lt_one (norm_nonneg z) hz)
-  rw [norm_mul, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, norm_pow,
-    Complex.norm_ratCast]
-  have h1 : |((Ring.choose (1 / 4 : ℚ) n : ℚ) : ℝ)| ≤ 1 := by
-    have h := Rat.cast_le (K := ℝ).mpr (abs_ringChoose_quarter_le_one n)
-    rwa [Rat.cast_abs, Rat.cast_one] at h
-  exact (mul_le_mul_of_nonneg_right h1 (by positivity)).trans_eq (one_mul _)
-
-private lemma natDegree_padeNumQ_le (r : ℕ) : (padeNumQ r).natDegree ≤ r := by
-  rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
-  intro n hn; rw [coeff_padeNumQ]; simp [show ¬ n ≤ r by omega]
-
-private lemma natDegree_padeDenQ_le (r : ℕ) : (padeDenQ r).natDegree ≤ r := by
-  rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
-  intro n hn; rw [coeff_padeDenQ]; simp [show ¬ n ≤ r by omega]
-
-private lemma aeval_eq_sum_range_of_natDegree_le {P : Polynomial ℚ} {r : ℕ}
-    (hdeg : P.natDegree ≤ r) (z : ℂ) :
-    Polynomial.aeval z P = ∑ k ∈ range (r + 1), (P.coeff k : ℂ) * z ^ k := by
-  rw [Polynomial.aeval_eq_sum_range' (lt_of_le_of_lt hdeg (Nat.lt_succ_self r))]
-  exact sum_congr rfl fun k _ ↦ by simp [Algebra.smul_def]
-
-private lemma ringChoose_sub_quarter_pos (r k : ℕ) (hk : k ≤ r) :
-    0 < Ring.choose ((r : ℚ) - 1 / 4) k := by
-  rw [ringChoose_eq_prod]
-  refine mul_pos (inv_pos.mpr (by positivity)) (prod_pos fun j hj ↦ ?_)
-  have : (j : ℚ) + 1 ≤ (r : ℚ) := by
-    exact_mod_cast Nat.succ_le_of_lt (lt_of_lt_of_le (mem_range.mp hj) hk)
-  linarith
-
 /-! ### Exact remainder coefficient formula and quantitative bounds -/
 
 /-- Upper bound `‖aeval z (padeDenQ r)‖ ≤ 4 ^ r * (1 + ‖z‖) ^ r` for every `r : ℕ` and `z : ℂ`. -/
@@ -141,26 +79,6 @@ theorem norm_aeval_padeDenQ_le (r : ℕ) (z : ℂ) :
     _ = (4 : ℝ) ^ r * ∑ k ∈ range (r + 1), ‖z‖ ^ k * 1 ^ (r - k) * (r.choose k : ℝ) := by
         rw [mul_sum]; exact sum_congr rfl fun k _ ↦ by ring
     _ = (4 : ℝ) ^ r * (1 + ‖z‖) ^ r := by rw [add_comm 1 ‖z‖, add_pow]
-
-private noncomputable def choosePoly (k : ℕ) : Polynomial ℚ :=
-  Polynomial.C ((k.factorial : ℚ)⁻¹) * ∏ j ∈ range k, (Polynomial.X - Polynomial.C (j : ℚ))
-
-private lemma eval_choosePoly (k : ℕ) (x : ℚ) : (choosePoly k).eval x = Ring.choose x k := by
-  rw [choosePoly, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_prod, ringChoose_eq_prod]
-  simp
-
-private lemma natDegree_choosePoly_le (k : ℕ) : (choosePoly k).natDegree ≤ k := by
-  rw [choosePoly]
-  refine (Polynomial.natDegree_C_mul_le _ _).trans ((Polynomial.natDegree_prod_le _ _).trans ?_)
-  exact (sum_le_card_nsmul _ _ 1 fun j _ ↦ (Polynomial.natDegree_sub_le _ _).trans (by simp)).trans
-    (by simp)
-
-private lemma natDegree_comp_linear_le (P : Polynomial ℚ) (a b : ℚ) :
-    (P.comp (Polynomial.C a * Polynomial.X + Polynomial.C b)).natDegree ≤ P.natDegree :=
-  (Polynomial.natDegree_comp_le).trans ((Nat.mul_le_mul_left P.natDegree
-    ((Polynomial.natDegree_add_le _ _).trans
-      (max_le ((Polynomial.natDegree_C_mul_le a Polynomial.X).trans (by simp)) (by simp)))).trans
-    (Nat.mul_one _).le)
 
 private noncomputable def remCoeff (r n : ℕ) : ℚ :=
   (padeNumQ r).coeff n -
@@ -222,18 +140,37 @@ private lemma remCoeff_closed_form_general (r m : ℕ) (x : ℚ) :
     Polynomial.C (-(-1 : ℚ) ^ n) *
       ∑ k ∈ range (r + 1),
         Polynomial.C (((2 * r - k).choose r : ℚ)) *
-          (choosePoly (n - k) *
-            (choosePoly k).comp (Polynomial.C (-1) * Polynomial.X + Polynomial.C (r : ℚ)))
+          (Ring.choose Polynomial.X (n - k) *
+            (Ring.choose Polynomial.X k).comp
+              (Polynomial.C (-1) * Polynomial.X + Polynomial.C (r : ℚ)))
   let R : Polynomial ℚ :=
     Polynomial.C (((r + m).factorial : ℚ) /
         ((m.factorial : ℚ) * (n.factorial : ℚ) * (r.factorial : ℚ))) *
       (∏ i ∈ range (r + 1), (Polynomial.X + Polynomial.C (i : ℚ))) *
       (∏ j ∈ range (r + m), (Polynomial.C ((j + 1 : ℕ) : ℚ) - Polynomial.X))
+  have heval_choose (y : ℚ) (k : ℕ) :
+      (Ring.choose (Polynomial.X : Polynomial ℚ) k).eval y = Ring.choose y k := by
+    simpa using Ring.map_choose (Polynomial.evalRingHom y) Polynomial.X k
+  have hnatDegree_choose (k : ℕ) :
+      (Ring.choose (Polynomial.X : Polynomial ℚ) k).natDegree = k := by
+    have hsmeval : (descPochhammer ℤ k).smeval (Polynomial.X : Polynomial ℚ) =
+        descPochhammer ℚ k := by
+      induction k with
+      | zero => simp
+      | succ k ih =>
+        rw [descPochhammer_succ_right, descPochhammer_succ_right, Polynomial.smeval_mul, ih,
+          Polynomial.smeval_sub, Polynomial.smeval_X, Polynomial.smeval_natCast, pow_one, pow_zero,
+          nsmul_eq_mul, mul_one]
+    have hfac := Ring.descPochhammer_eq_factorial_smul_choose (Polynomial.X : Polynomial ℚ) k
+    rw [hsmeval, nsmul_eq_mul, ← Polynomial.C_eq_natCast] at hfac
+    have hdeg := congrArg Polynomial.natDegree hfac
+    rwa [descPochhammer_natDegree,
+      Polynomial.natDegree_C_mul (Nat.cast_ne_zero.mpr k.factorial_ne_zero), eq_comm] at hdeg
   have hL_eval (y : ℚ) : L.eval y =
       -(-1 : ℚ) ^ n * ∑ k ∈ range (r + 1),
         ((2 * r - k).choose r : ℚ) * Ring.choose y (n - k) * Ring.choose ((r : ℚ) - y) k := by
     simp only [L, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_finsetSum,
-      Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_X, eval_choosePoly]
+      Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_X, heval_choose]
     congr 1; exact sum_congr rfl fun k _ ↦ by rw [show -1 * y + (r : ℚ) =
       (r : ℚ) - y by ring, mul_assoc]
   have hR_eval (y : ℚ) : R.eval y =
@@ -250,9 +187,10 @@ private lemma remCoeff_closed_form_general (r m : ℕ) (x : ℚ) :
     have hkr : k ≤ r := by rw [mem_range] at hk; omega
     dsimp only [Function.comp_apply]
     refine (Polynomial.natDegree_C_mul_le _ _).trans (Polynomial.natDegree_mul_le.trans ?_)
-    have hd1 := natDegree_choosePoly_le (n - k)
-    have hd2 := (natDegree_comp_linear_le (choosePoly k) (-1) (r : ℚ)).trans
-      (natDegree_choosePoly_le k)
+    have hd1 := hnatDegree_choose (n - k)
+    have hd2 :=
+      (natDegree_comp_linear_le (Ring.choose (Polynomial.X : Polynomial ℚ) k) (-1) (r : ℚ)).trans
+        (hnatDegree_choose k).le
     omega
   have hR_deg : R.natDegree ≤ n := by
     refine Polynomial.natDegree_mul_le.trans ?_

@@ -37,6 +37,12 @@ Theorem of Jain, Radhakrishnan, and Sen (2002) in Lean under standard Lean axiom
   `InformationTheory.maxMutualInfoBits_le_iff`.
 * Classical Substate Theorem and sharpness witness:
   `InformationTheory.exists_substate_pmf`, `InformationTheory.exists_substate_witness_bool`.
+
+## References
+
+* Zach Hunter, Aleksa Milojević, Benny Sudakov, Istvan Tomon, *Communication Complexity of
+  Disjointness under Product Distributions*, arXiv:2603.19490 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -387,7 +393,7 @@ theorem maxMutualInfoBits_nonneg {α β : Type*} [Fintype α] [Fintype β] (μ :
     rw [h0, add_zero, sum_prod_toReal_mul_eq_one μA μB] at h
     exact h
   have hS_ne : S.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hS0
     rw [hS0, Finset.sum_empty] at hsum_μ
     exact zero_ne_one hsum_μ

@@ -62,6 +62,11 @@ axioms:
   `NearVectorSpace.addAt_finsuppInducedNearField_distributive`,
   `NearVectorSpace.addAt_finsuppInducedNearField_smul_distributive`
 * `NearVectorSpace.exists_proper_leftNearField_finsupp_witness`
+
+## References
+
+* Leandro Boonzaaier, Sophie Marques, Daniella Moore, *Distributive decomposition of near-vector
+  spaces*, arXiv:2407.17134 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -248,25 +253,25 @@ section FinsuppSpace
 theorem finsupp_smul_add {F ι : Type*} [LeftNearField F] (α : F) (x y : ι →₀ F) :
     α • (x + y) = α • x + α • y := by
   ext i
-  simp [Finsupp.smul_apply, smul_eq_mul, left_distrib]
+  simp [smul_apply, smul_eq_mul, left_distrib]
 
 /-- Scalar multiplication on `ι →₀ F` is associative with multiplication in `F`. -/
 theorem finsupp_mul_smul {F ι : Type*} [LeftNearField F] (α β : F) (x : ι →₀ F) :
     (α * β) • x = α • (β • x) := by
   ext i
-  simp [Finsupp.smul_apply, smul_eq_mul, mul_assoc]
+  simp [smul_apply, smul_eq_mul, mul_assoc]
 
 /-- Scalar multiplication by `1 : F` fixes every finitely-supported vector in `ι →₀ F`. -/
 theorem finsupp_one_smul {F ι : Type*} [LeftNearField F] (x : ι →₀ F) :
     (1 : F) • x = x := by
   ext i
-  simp [Finsupp.smul_apply, smul_eq_mul]
+  simp [smul_apply, smul_eq_mul]
 
 /-- Scalar multiplication by `ScalarGroup.signElem` negates every vector in `ι →₀ F`. -/
 theorem finsupp_signElem_smul {F ι : Type*} [LeftNearField F] (x : ι →₀ F) :
     (ScalarGroup.signElem : F) • x = -x := by
   ext i
-  simp [Finsupp.smul_apply, smul_eq_mul, LeftNearField.signElem_eq_neg_one]
+  simp [smul_apply, smul_eq_mul, LeftNearField.signElem_eq_neg_one]
 
 /-- Every coordinate singleton `Finsupp.single i c` lies in the quasi-kernel of `ι →₀ F`. -/
 theorem single_mem_quasiKernel {F ι : Type*} [LeftNearField F] (i : ι) (c : F) :
@@ -292,7 +297,7 @@ theorem finsupp (F ι : Type*) [LeftNearField F] : NearVectorSpace F (ι →₀ 
   smul_free v hv α β h := by
     obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp hv
     have hvi := congrArg (fun f : ι →₀ F ↦ f i) h
-    simp only [Finsupp.smul_apply, smul_eq_mul] at hvi
+    simp only [smul_apply, smul_eq_mul] at hvi
     exact mul_right_cancel₀ hi hvi
   closure_quasiKernel := by
     rw [AddSubgroup.eq_top_iff']
@@ -364,8 +369,8 @@ noncomputable def instModuleDistributiveFinsupp (F ι : Type*) [LeftNearField F]
   smul d k := ⟨(d : F) • (k : ι →₀ F), by
     rw [mem_distributiveFinsupp_iff]
     intro i
-    simpa [Finsupp.smul_apply, smul_eq_mul] using
-      d.2.mul (mem_distributiveFinsupp_iff.mp k.2 i)⟩
+    simpa [smul_apply, smul_eq_mul] using
+      d.property.mul (mem_distributiveFinsupp_iff.mp k.property i)⟩
   one_smul k := Subtype.ext (finsupp_one_smul (k : ι →₀ F))
   mul_smul d₁ d₂ k := Subtype.ext (finsupp_mul_smul (d₁ : F) (d₂ : F) (k : ι →₀ F))
   smul_zero d := Subtype.ext (_root_.smul_zero (d : F))
@@ -374,7 +379,7 @@ noncomputable def instModuleDistributiveFinsupp (F ι : Type*) [LeftNearField F]
     ext i
     change ((d₁ : F) + (d₂ : F)) * (k : ι →₀ F) i =
       (d₁ : F) * (k : ι →₀ F) i + (d₂ : F) * (k : ι →₀ F) i
-    exact mem_distributiveFinsupp_iff.mp k.2 i (d₁ : F) (d₂ : F))
+    exact mem_distributiveFinsupp_iff.mp k.property i (d₁ : F) (d₂ : F))
   zero_smul k := Subtype.ext (_root_.zero_smul F (k : ι →₀ F))
 
 scoped[NearVectorSpace.CoordinateSpace]
@@ -405,7 +410,7 @@ private theorem distributiveFinsupp_smul_add_smul {F ι : Type*} [LeftNearField 
     {k : ι →₀ F} (hk : k ∈ distributiveFinsupp F ι) (α β : F) :
     α • k + β • k = (α + β) • k := by
   ext i
-  simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
+  simp only [add_apply, smul_apply, smul_eq_mul]
   exact ((mem_distributiveFinsupp_iff.mp hk i) α β).symm
 
 /-- Every scalar multiple of a distributive coordinate vector lies in the quasi-kernel of
@@ -436,15 +441,15 @@ theorem mem_quasiKernel_finsupp_iff {F ι : Type*} [LeftNearField F] {x : ι →
       let k : ι →₀ F := lam⁻¹ • x
       have hkQ : k ∈ quasiKernel F (ι →₀ F) := smul_mem_quasiKernel hx lam⁻¹
       have hki₀ : k i₀ = 1 := by
-        simp [k, lam, Finsupp.smul_apply, smul_eq_mul, inv_mul_cancel₀ hi₀]
+        simp [k, lam, smul_apply, smul_eq_mul, inv_mul_cancel₀ hi₀]
       refine ⟨lam, k, ?_, ?_⟩
       · rw [mem_distributiveFinsupp_iff]
         intro i α β
         obtain ⟨γ, hγ⟩ := mem_quasiKernel_iff.mp hkQ α β
         have hγ_i₀ := congrArg (fun f : ι →₀ F ↦ f i₀) hγ
-        simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, hki₀, mul_one] at hγ_i₀
+        simp only [add_apply, smul_apply, smul_eq_mul, hki₀, mul_one] at hγ_i₀
         have hγ_i := congrArg (fun f : ι →₀ F ↦ f i) hγ
-        simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul] at hγ_i
+        simp only [add_apply, smul_apply, smul_eq_mul] at hγ_i
         rw [← hγ_i₀] at hγ_i
         exact hγ_i.symm
       · exact (smul_inv_smul hi₀ x).symm
@@ -489,7 +494,7 @@ theorem smul_finsuppInducedNearField_eq {ι : Type*} (α : F)
     (x : ι →₀ InducedNearField F u hu hu0) :
     α • x = (⟨α⟩ : InducedNearField F u hu hu0) • x := by
   ext i
-  simp [Finsupp.smul_apply]
+  simp [smul_apply]
 
 /-- The finitely-supported coordinate space `ι →₀ InducedNearField F u hu hu0` forms a near-vector
 space under the ambient `F`-action. -/
@@ -693,8 +698,8 @@ private theorem f9NearField_witness_mem_distributiveFinsupp :
   refine ⟨?_, ?_⟩
   · intro hk0
     have h0 := congrArg (fun f : Fin 2 →₀ DicksonNearField.F9NearField ↦ f 0) hk0
-    simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte,
-      Finsupp.zero_apply] at h0
+    simp only [add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte,
+      zero_apply] at h0
     have h0' : (1 : DicksonNearField.F9NearField) = 0 := by
       simp at h0
     exact one_ne_zero h0'
@@ -723,13 +728,13 @@ private theorem f9NearField_witness_notMem_quasiKernel :
     rw [mem_quasiKernel_finsupp_iff] at hQ
     rcases hQ with ⟨lam, k, hk, hxk⟩
     have h0 := congrArg (fun f : Fin 2 →₀ DicksonNearField.F9NearField ↦ f 0) hxk
-    simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte,
-      Finsupp.smul_apply, smul_eq_mul] at h0
+    simp only [add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte,
+      smul_apply, smul_eq_mul] at h0
     have h0' : (1 : DicksonNearField.F9NearField) = lam * k 0 := by
       simpa using h0
     have h1 := congrArg (fun f : Fin 2 →₀ DicksonNearField.F9NearField ↦ f 1) hxk
-    simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte,
-      Finsupp.smul_apply, smul_eq_mul] at h1
+    simp only [add_apply, Finsupp.single_apply, Fin.isValue, ↓reduceIte,
+      smul_apply, smul_eq_mul] at h1
     have h1' : (⟨1 + QuadraticAlgebra.omega⟩ : DicksonNearField.F9NearField) = lam * k 1 := by
       simpa using h1
     have hk0_dist : LeftNearField.IsDistributiveElem DicksonNearField.F9NearField (k 0) :=

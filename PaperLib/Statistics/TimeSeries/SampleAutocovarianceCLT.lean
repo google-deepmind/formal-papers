@@ -8,6 +8,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.Probability.Independence.Integration
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -34,6 +35,11 @@ and non-vacuity and sharpness witnesses, all verified under standard Lean axioms
 - `ProbabilityTheory.exists_nontrivial_bartlettAutocovCLT_witness`,
   `ProbabilityTheory.exists_nontrivial_zero_filter_bartlettAutocov_witness`: non-vacuity and
   zero-variance sharpness witnesses on $\mathbb{Z} \to \mathrm{Bool}$.
+
+## References
+
+* Colin Gallagher, Rebecca Killick, Robert Lund, Xueheng Shi, *Autocovariance Estimation in the
+  Presence of Changepoints*, arXiv:2102.10669 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -414,18 +420,6 @@ section SampleAutocovarianceCLT
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
 
-private lemma tendstoInDistribution_congr_ae {E Ω' : Type*}
-    [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    [MeasurableSpace Ω'] {P' : Measure Ω'} [IsProbabilityMeasure P']
-    {X Y : ℕ → Ω → E} {W : Ω' → E}
-    (hXY : ∀ N : ℕ, X N =ᵐ[μ] Y N) (hY : TendstoInDistribution Y atTop W (fun _ ↦ μ) P') :
-    TendstoInDistribution X atTop W (fun _ ↦ μ) P' := by
-  refine ⟨fun N ↦ (hY.forall_aemeasurable N).congr (hXY N).symm, hY.aemeasurable_limit, ?_⟩
-  have heq : (fun N : ℕ ↦ (⟨μ.map (X N), inferInstance⟩ : ProbabilityMeasure E)) =
-      fun N : ℕ ↦ ⟨μ.map (Y N), inferInstance⟩ := by
-    ext1 N; exact ProbabilityMeasure.toMeasure_injective (Measure.map_congr (hXY N))
-  rw [heq]; exact hY.tendsto
-
 private lemma norm_charFun_map_sub_le {A B : Ω → ℝ}
     (hA : MemLp A 2 μ) (hB : MemLp B 2 μ) (θ : ℝ) :
     ‖charFun (μ.map A) θ - charFun (μ.map B) θ‖ ≤ |θ| * √(∫ ω, (A ω - B ω) ^ 2 ∂μ) := by
@@ -479,9 +473,11 @@ private lemma norm_charFun_map_sub_le {A B : Ω → ℝ}
           exact (Real.norm_exp_I_mul_ofReal_sub_one_le (x := (A ω - B ω) * θ)).trans_eq
             (by rw [Real.norm_eq_abs, abs_mul, mul_comm])
     _ = |θ| * ∫ ω, |A ω - B ω| ∂μ := integral_const_mul _ _
-    _ ≤ |θ| * √(∫ ω, (A ω - B ω) ^ 2 ∂μ) :=
-        mul_le_mul_of_nonneg_left (by simpa only [Pi.abs_apply, sq_abs] using
-          MeasureTheory.integral_le_sqrt_integral_sq hdiff_mem.abs) (abs_nonneg _)
+    _ ≤ |θ| * √(∫ ω, (A ω - B ω) ^ 2 ∂μ) := by
+        refine mul_le_mul_of_nonneg_left ((le_abs_self _).trans ?_) (abs_nonneg _)
+        have hsq : Integrable (fun ω ↦ |A ω - B ω| ^ 2) μ := by
+          simpa only [sq_abs] using hdiff_mem.integrable_sq
+        simpa only [sq_abs] using hsq.abs_integral_le_sqrt_integral_sq (by simp)
 
 omit [IsProbabilityMeasure μ] in
 private lemma integral_sq_inner_sub_le {K : ℕ} {f g : Ω → EuclideanSpace ℝ (Fin (K + 1))}
@@ -537,8 +533,8 @@ theorem tendstoInDistribution_sqrt_mul_linearSampleAutocov
       (bartlettAutocovCovMatrix K (autocovariance (causalLinearProcess ψ Z) μ) η)) P') :
     TendstoInDistribution
       (fun (N : ℕ) (ω : Ω) ↦ Real.sqrt (N : ℝ) • WithLp.toLp 2 fun i : Fin (K + 1) ↦
-        linearSampleAutocov (causalLinearProcess ψ Z) N i.1 ω -
-          autocovariance (causalLinearProcess ψ Z) μ (i.1 : ℤ))
+        linearSampleAutocov (causalLinearProcess ψ Z) N i.val ω -
+          autocovariance (causalLinearProcess ψ Z) μ (i.val : ℤ))
       atTop W (fun _ ↦ μ) P' := by
   obtain ⟨Z', hZ'_meas, hZ'_ae, hZ'_indep, hZ'_ident, hZ'_mean, hZ'_var, hZ'_mem4, hZ'_η⟩ :=
     measurable_iid_copy hZ_indep hZ_ident hZ_mean hZ_var hZ_mem4 hη
@@ -548,32 +544,32 @@ theorem tendstoInDistribution_sqrt_mul_linearSampleAutocov
   have hW' : HasLaw W (multivariateGaussian 0 (bartlettAutocovCovMatrix K γ η)) P' := hγ_eq ▸ hW
   let YN : ℕ → Ω → EuclideanSpace ℝ (Fin (K + 1)) := fun N ω ↦
     Real.sqrt (N : ℝ) • WithLp.toLp 2 fun i : Fin (K + 1) ↦
-      linearSampleAutocov X N i.1 ω - γ (i.1 : ℤ)
+      linearSampleAutocov X N i.val ω - γ (i.val : ℤ)
   have hYN_ae (N : ℕ) :
       (fun ω ↦ Real.sqrt (N : ℝ) • WithLp.toLp 2 fun i : Fin (K + 1) ↦
-        linearSampleAutocov (causalLinearProcess ψ Z) N i.1 ω -
-          autocovariance (causalLinearProcess ψ Z) μ (i.1 : ℤ)) =ᵐ[μ] YN N := by
+        linearSampleAutocov (causalLinearProcess ψ Z) N i.val ω -
+          autocovariance (causalLinearProcess ψ Z) μ (i.val : ℤ)) =ᵐ[μ] YN N := by
     filter_upwards [causalLinearProcess_ae_eq_of_ae_eq hZ'_ae ψ] with ω hω
     congr 1; ext i; simp only [linearSampleAutocov_apply, hγ_eq]
-    congr 2; exact Finset.sum_congr rfl fun t _ ↦ by rw [hω t, hω (t + (i.1 : ℤ))]
-  refine tendstoInDistribution_congr_ae hYN_ae ?_
+    congr 2; exact Finset.sum_congr rfl fun t _ ↦ by rw [hω t, hω (t + (i.val : ℤ))]
+  refine TendstoInDistribution.congr (fun N ↦ (hYN_ae N).symm) Filter.EventuallyEq.rfl ?_
   have hV_psd := posSemidef_bartlettAutocovCovMatrix hZ'_indep hZ'_ident hZ'_mean hZ'_var hZ'_mem4
     hZ'_η hψ K
   let V := bartlettAutocovCovMatrix K γ η
   have hsum_mem (α : ℕ → ℝ) (hα : Summable (fun k : ℕ ↦ |α k|))
       (S : Finset ℤ) (i : Fin (K + 1)) (c d : ℝ) :
       MemLp (fun ω ↦ c * ∑ t ∈ S, (causalLinearProcess α Z' t ω *
-        causalLinearProcess α Z' (t + (i.1 : ℤ)) ω - d)) 2 μ := by
+        causalLinearProcess α Z' (t + (i.val : ℤ)) ω - d)) 2 μ := by
     have hsum := memLp_finsetSum' S fun t _ ↦
       (causalLinearProcess_mul_memLp_two hZ'_indep hZ'_ident hZ'_mean hZ'_var hZ'_mem4 hα hα t
-        (t + (i.1 : ℤ))).sub (memLp_const d)
+        (t + (i.val : ℤ))).sub (memLp_const d)
     exact ((by convert hsum using 1; ext ω; simp : MemLp (fun ω ↦ ∑ t ∈ S,
-      (causalLinearProcess α Z' t ω * causalLinearProcess α Z' (t + (i.1 : ℤ)) ω - d))
+      (causalLinearProcess α Z' t ω * causalLinearProcess α Z' (t + (i.val : ℤ)) ω - d))
       2 μ).const_mul c)
   have hYN_mem (N : ℕ) (i : Fin (K + 1)) : MemLp (fun ω ↦ YN N ω i) 2 μ := by
     rw [show (fun ω ↦ YN N ω i) = fun ω ↦ Real.sqrt (N : ℝ) *
-        ((N : ℝ)⁻¹ * ∑ t ∈ Finset.Icc (1 : ℤ) ((N : ℤ) - (i.1 : ℤ)),
-          (X t ω * X (t + (i.1 : ℤ)) ω - 0) - γ (i.1 : ℤ)) by
+        ((N : ℝ)⁻¹ * ∑ t ∈ Finset.Icc (1 : ℤ) ((N : ℤ) - (i.val : ℤ)),
+          (X t ω * X (t + (i.val : ℤ)) ω - 0) - γ (i.val : ℤ)) by
       ext ω; simp [YN, linearSampleAutocov_apply]]
     exact ((hsum_mem ψ hψ _ i (N : ℝ)⁻¹ 0).sub (memLp_const _)).const_mul _
   have hYN_aem (N : ℕ) : AEMeasurable (YN N) μ :=
@@ -584,11 +580,12 @@ theorem tendstoInDistribution_sqrt_mul_linearSampleAutocov
     (fun N ↦ (continuous_id.inner continuous_const).measurable.comp_aemeasurable (hYN_aem N))
     aemeasurable_id ?_
   rw [inner_zero_left]; refine ProbabilityMeasure.tendsto_of_tendsto_charFun fun θ ↦ ?_
-  simp only [ProbabilityMeasure.coe_mk, Measure.map_id]; rw [Metric.tendsto_nhds]; intro η' hη'
+  simp only [Measure.coe_toProbabilityMeasure, Measure.map_id]
+  rw [Metric.tendsto_nhds]; intro η' hη'
   have hWN' := iid_isWhiteNoise hZ'_indep hZ'_ident hZ'_mean hZ'_var hZ'_mem4
   let YN_full : ℕ → Ω → EuclideanSpace ℝ (Fin (K + 1)) := fun N ω ↦
     (Real.sqrt (N : ℝ))⁻¹ • WithLp.toLp 2 fun i : Fin (K + 1) ↦
-      ∑ t ∈ Finset.Icc (1 : ℤ) (N : ℤ), (X t ω * X (t + (i.1 : ℤ)) ω - γ (i.1 : ℤ))
+      ∑ t ∈ Finset.Icc (1 : ℤ) (N : ℤ), (X t ω * X (t + (i.val : ℤ)) ω - γ (i.val : ℤ))
   let YNM : ℕ → ℕ → Ω → EuclideanSpace ℝ (Fin (K + 1)) := fun M N ω ↦
     (Real.sqrt (N : ℝ))⁻¹ • ∑ t ∈ Finset.Icc (1 : ℤ) (N : ℤ), truncLagVec ψ Z' μ M K t ω
   let VM (M : ℕ) :=
@@ -639,7 +636,7 @@ theorem tendstoInDistribution_sqrt_mul_linearSampleAutocov
     (continuous_id.inner continuous_const)).tendsto_charFun θ
   dsimp only [Function.comp_def, id_eq] at hM₀_cf
   rw [map_inner_right_multivariateGaussian 0 u (hVM_psd M₀), inner_zero_left] at hM₀_cf
-  let γMax : ℝ := ⨆ i : Fin (K + 1), |γ (i.1 : ℤ)|
+  let γMax : ℝ := ⨆ i : Fin (K + 1), |γ (i.val : ℤ)|
   let C_edge : ℝ := 2 * (4 * (K : ℝ) * (∫ ω, (Z' 0 ω) ^ 4 ∂μ) * (∑' k : ℕ, |ψ k|) ^ 4) +
     2 * ((K : ℝ) * γMax) ^ 2
   have hC_edge_tend : Tendsto (fun N : ℕ ↦
@@ -655,14 +652,14 @@ theorem tendstoInDistribution_sqrt_mul_linearSampleAutocov
   have hNpos : (0 : ℝ) < (N : ℝ) := by positivity
   have hYN_full_mem (i : Fin (K + 1)) : MemLp (fun ω ↦ YN_full N ω i) 2 μ := by
     rw [show (fun ω ↦ YN_full N ω i) = fun ω ↦ (Real.sqrt (N : ℝ))⁻¹ *
-        ∑ t ∈ Finset.Icc (1 : ℤ) (N : ℤ), (X t ω * X (t + (i.1 : ℤ)) ω - γ (i.1 : ℤ)) by
+        ∑ t ∈ Finset.Icc (1 : ℤ) (N : ℤ), (X t ω * X (t + (i.val : ℤ)) ω - γ (i.val : ℤ)) by
       ext ω; simp [YN_full]]
     exact hsum_mem ψ hψ _ i _ _
   have hYNM_mem (i : Fin (K + 1)) : MemLp (fun ω ↦ YNM M₀ N ω i) 2 μ := by
     simpa [YNM, truncLagVec_apply] using
       hsum_mem (maTruncFilter ψ M₀) (summable_abs_maTruncFilter ψ M₀) (Finset.Icc 1 N) i
         (Real.sqrt (N : ℝ))⁻¹
-        (autocovariance (causalLinearProcess (maTruncFilter ψ M₀) Z') μ (i.1 : ℤ))
+        (autocovariance (causalLinearProcess (maTruncFilter ψ M₀) Z') μ (i.val : ℤ))
   have hinner_mem {f : Ω → EuclideanSpace ℝ (Fin (K + 1))}
       (hf : ∀ i : Fin (K + 1), MemLp (fun ω ↦ f ω i) 2 μ) : MemLp (fun ω ↦ ⟪f ω, u⟫) 2 μ := by
     have heq : (⇑(innerSL ℝ u) ∘ fun ω ↦ WithLp.toLp 2 fun i ↦ (f ω).ofLp i) =
@@ -676,69 +673,75 @@ theorem tendstoInDistribution_sqrt_mul_linearSampleAutocov
       charFun (μ.map fun ω ↦ ⟪YN_full N ω, u⟫) θ‖ < η' / 4 := by
     have h_edge_i (i : Fin (K + 1)) :
         ∫ ω, (YN N ω i - YN_full N ω i) ^ 2 ∂μ ≤ (N : ℝ)⁻¹ * C_edge := by
-      let Se := Finset.Icc ((N : ℤ) - (i.1 : ℤ) + 1) (N : ℤ)
-      have hiN : i.1 ≤ N := le_trans (Nat.lt_succ_iff.mp i.2) hKN
-      have hSe_card : Se.card = i.1 := by simp [Se, Int.card_Icc]
+      let Se := Finset.Icc ((N : ℤ) - (i.val : ℤ) + 1) (N : ℤ)
+      have hiN : i.val ≤ N := le_trans (Nat.lt_succ_iff.mp i.isLt) hKN
+      have hSe_card : Se.card = i.val := by simp [Se, Int.card_Icc]
       have hsplit (ω : Ω) : YN_full N ω i - YN N ω i =
-          (Real.sqrt (N : ℝ))⁻¹ * ((∑ t ∈ Se, (X t ω * X (t + (i.1 : ℤ)) ω - γ (i.1 : ℤ))) +
-            (i.1 : ℝ) * γ (i.1 : ℤ)) := by
+          (Real.sqrt (N : ℝ))⁻¹ *
+            ((∑ t ∈ Se, (X t ω * X (t + (i.val : ℤ)) ω - γ (i.val : ℤ))) +
+              (i.val : ℝ) * γ (i.val : ℤ)) := by
         have hs : 0 < Real.sqrt (N : ℝ) := Real.sqrt_pos.mpr hNpos
         have hsqrt_eq : Real.sqrt (N : ℝ) * (N : ℝ)⁻¹ = (Real.sqrt (N : ℝ))⁻¹ :=
           eq_inv_of_mul_eq_one_left (by
             rw [mul_right_comm, Real.mul_self_sqrt hNpos.le, mul_inv_cancel₀ hNpos.ne'])
         have hsqrtN : (Real.sqrt (N : ℝ))⁻¹ * (N : ℝ) = Real.sqrt (N : ℝ) := by
           rw [inv_mul_eq_iff_eq_mul₀ hs.ne', Real.mul_self_sqrt hNpos.le]
-        have hIcc : Finset.Icc (1 : ℤ) (N : ℤ) = Finset.Icc (1 : ℤ) ((N : ℤ) - (i.1 : ℤ)) ∪ Se := by
+        have hIcc :
+            Finset.Icc (1 : ℤ) (N : ℤ) = Finset.Icc (1 : ℤ) ((N : ℤ) - (i.val : ℤ)) ∪ Se := by
           ext t; simp only [Se, Finset.mem_union, Finset.mem_Icc]; omega
-        have hdisj : Disjoint (Finset.Icc (1 : ℤ) ((N : ℤ) - (i.1 : ℤ))) Se := by
+        have hdisj : Disjoint (Finset.Icc (1 : ℤ) ((N : ℤ) - (i.val : ℤ))) Se := by
           rw [Finset.disjoint_left]; intro t h1 h2; simp only [Se, Finset.mem_Icc] at h1 h2; omega
         simp only [YN, YN_full, PiLp.smul_apply, smul_eq_mul, linearSampleAutocov_apply]
         rw [Finset.sum_sub_distrib, Finset.sum_const,
           show (Finset.Icc (1 : ℤ) (N : ℤ)).card = N by simp [Int.card_Icc], nsmul_eq_mul,
           hIcc, Finset.sum_union hdisj,
-          show (∑ t ∈ Se, (X t ω * X (t + (i.1 : ℤ)) ω - γ (i.1 : ℤ))) +
-            (i.1 : ℝ) * γ (i.1 : ℤ) = ∑ t ∈ Se, X t ω * X (t + (i.1 : ℤ)) ω by
+          show (∑ t ∈ Se, (X t ω * X (t + (i.val : ℤ)) ω - γ (i.val : ℤ))) +
+            (i.val : ℝ) * γ (i.val : ℤ) = ∑ t ∈ Se, X t ω * X (t + (i.val : ℤ)) ω by
           rw [Finset.sum_sub_distrib, Finset.sum_const, hSe_card, nsmul_eq_mul]; ring]
         simp_rw [mul_sub, mul_add, ← mul_assoc, hsqrtN, hsqrt_eq]; ring
       have hdiff_sq (ω : Ω) : (YN N ω i - YN_full N ω i) ^ 2 ≤
-          (N : ℝ)⁻¹ * (2 * (∑ t ∈ Se, (X t ω * X (t + (i.1 : ℤ)) ω - γ (i.1 : ℤ))) ^ 2 +
-            2 * ((i.1 : ℝ) * γ (i.1 : ℤ)) ^ 2) := by
-        let s := ∑ t ∈ Se, (X t ω * X (t + (i.1 : ℤ)) ω - γ (i.1 : ℤ))
+          (N : ℝ)⁻¹ * (2 * (∑ t ∈ Se, (X t ω * X (t + (i.val : ℤ)) ω - γ (i.val : ℤ))) ^ 2 +
+            2 * ((i.val : ℝ) * γ (i.val : ℤ)) ^ 2) := by
+        let s := ∑ t ∈ Se, (X t ω * X (t + (i.val : ℤ)) ω - γ (i.val : ℤ))
         rw [← neg_sub (YN_full N ω i), neg_sq, hsplit ω, mul_pow, inv_pow, Real.sq_sqrt hNpos.le]
-        exact mul_le_mul_of_nonneg_left (by nlinarith [sq_nonneg (s - (i.1 : ℝ) * γ (i.1 : ℤ))])
+        exact mul_le_mul_of_nonneg_left
+          (by nlinarith [sq_nonneg (s - (i.val : ℝ) * γ (i.val : ℤ))])
           (inv_nonneg.mpr hNpos.le)
       have hint_Se : Integrable (fun ω ↦
-          (∑ t ∈ Se, (X t ω * X (t + (i.1 : ℤ)) ω - γ (i.1 : ℤ))) ^ 2) μ := by
-        simpa only [one_mul] using (hsum_mem ψ hψ Se i 1 (γ (i.1 : ℤ))).integrable_sq
+          (∑ t ∈ Se, (X t ω * X (t + (i.val : ℤ)) ω - γ (i.val : ℤ))) ^ 2) μ := by
+        simpa only [one_mul] using (hsum_mem ψ hψ Se i 1 (γ (i.val : ℤ))).integrable_sq
       have hSe_bd := integral_sq_sub_mean_sum_finset_mul_causalLinearProcess_le
-        hZ'_indep hZ'_ident hZ'_mean hZ'_var hZ'_mem4 hψ hψ Se (i.1 : ℤ)
+        hZ'_indep hZ'_ident hZ'_mean hZ'_var hZ'_mem4 hψ hψ Se (i.val : ℤ)
       rw [← autocovariance_causalLinearProcess_eq_integral_mul
-        hZ'_indep hZ'_ident hZ'_mean hZ'_var hZ'_mem4 hψ (i.1 : ℤ)] at hSe_bd
-      have hγi_le : |γ (i.1 : ℤ)| ≤ γMax :=
-        le_ciSup (Finite.bddAbove_range (fun j : Fin (K + 1) ↦ |γ (j.1 : ℤ)|)) i
+        hZ'_indep hZ'_ident hZ'_mean hZ'_var hZ'_mem4 hψ (i.val : ℤ)] at hSe_bd
+      have hγi_le : |γ (i.val : ℤ)| ≤ γMax :=
+        le_ciSup (Finite.bddAbove_range (fun j : Fin (K + 1) ↦ |γ (j.val : ℤ)|)) i
       have hM4_nn : 0 ≤ ∫ ω, (Z' 0 ω) ^ 4 ∂μ := integral_nonneg fun _ ↦ by positivity
       calc ∫ ω, (YN N ω i - YN_full N ω i) ^ 2 ∂μ
-          ≤ ∫ ω, (N : ℝ)⁻¹ * (2 * (∑ t ∈ Se, (X t ω * X (t + (i.1 : ℤ)) ω - γ (i.1 : ℤ))) ^ 2 +
-              2 * ((i.1 : ℝ) * γ (i.1 : ℤ)) ^ 2) ∂μ :=
+          ≤ ∫ ω, (N : ℝ)⁻¹ *
+              (2 * (∑ t ∈ Se, (X t ω * X (t + (i.val : ℤ)) ω - γ (i.val : ℤ))) ^ 2 +
+                2 * ((i.val : ℝ) * γ (i.val : ℤ)) ^ 2) ∂μ :=
             integral_mono ((hYN_mem N i).sub (hYN_full_mem i)).integrable_sq
               (((hint_Se.const_mul 2).add (integrable_const _)).const_mul _) hdiff_sq
-        _ = (N : ℝ)⁻¹ * (2 * ∫ ω, (∑ t ∈ Se, (X t ω * X (t + (i.1 : ℤ)) ω - γ (i.1 : ℤ))) ^ 2 ∂μ +
-              2 * ((i.1 : ℝ) * γ (i.1 : ℤ)) ^ 2) := by
+        _ = (N : ℝ)⁻¹ *
+              (2 * ∫ ω, (∑ t ∈ Se, (X t ω * X (t + (i.val : ℤ)) ω - γ (i.val : ℤ))) ^ 2 ∂μ +
+                2 * ((i.val : ℝ) * γ (i.val : ℤ)) ^ 2) := by
             rw [integral_const_mul, integral_add (hint_Se.const_mul 2) (integrable_const _),
               integral_const_mul, integral_const, probReal_univ, smul_eq_mul, one_mul]
         _ ≤ (N : ℝ)⁻¹ * (2 * (4 * (Se.card : ℝ) * (∫ ω, (Z' 0 ω) ^ 4 ∂μ) *
               (∑' k : ℕ, |ψ k|) ^ 2 * (∑' k : ℕ, |ψ k|) ^ 2) +
-              2 * ((i.1 : ℝ) * γ (i.1 : ℤ)) ^ 2) := by gcongr
+              2 * ((i.val : ℝ) * γ (i.val : ℤ)) ^ 2) := by gcongr
         _ ≤ (N : ℝ)⁻¹ * C_edge := by
             dsimp only [C_edge]; rw [hSe_card]
-            have hsq1 : ((i.1 : ℝ) * γ (i.1 : ℤ)) ^ 2 ≤ ((K : ℝ) * γMax) ^ 2 := by
-              rw [← sq_abs ((i.1 : ℝ) * γ (i.1 : ℤ)), abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
+            have hsq1 : ((i.val : ℝ) * γ (i.val : ℤ)) ^ 2 ≤ ((K : ℝ) * γMax) ^ 2 := by
+              rw [← sq_abs ((i.val : ℝ) * γ (i.val : ℤ)), abs_mul,
+                abs_of_nonneg (Nat.cast_nonneg _)]
               exact sq_le_sq.mpr (by
                 rw [abs_of_nonneg (by positivity),
                   abs_of_nonneg (mul_nonneg (Nat.cast_nonneg _) (le_trans (abs_nonneg _) hγi_le))]
-                exact mul_le_mul (Nat.cast_le.mpr (Nat.lt_succ_iff.mp i.2)) hγi_le (abs_nonneg _)
-                  (Nat.cast_nonneg _))
-            have hiK : (i.1 : ℝ) ≤ (K : ℝ) := Nat.cast_le.mpr (Nat.lt_succ_iff.mp i.2)
+                exact mul_le_mul (Nat.cast_le.mpr (Nat.lt_succ_iff.mp i.isLt)) hγi_le
+                  (abs_nonneg _) (Nat.cast_nonneg _))
+            have hiK : (i.val : ℝ) ≤ (K : ℝ) := Nat.cast_le.mpr (Nat.lt_succ_iff.mp i.isLt)
             have hpow : (∑' k : ℕ, |ψ k|) ^ 2 * (∑' k : ℕ, |ψ k|) ^ 2 = (∑' k : ℕ, |ψ k|) ^ 4 := by
               ring
             rw [mul_assoc _ ((∑' k : ℕ, |ψ k|) ^ 2), hpow]; gcongr
@@ -755,14 +758,14 @@ theorem tendstoInDistribution_sqrt_mul_linearSampleAutocov
             (∑' k : ℕ, |tailFilter ψ M₀ k|) ^ 2 := by
       rw [show (fun ω ↦ (YN_full N ω i - YNM M₀ N ω i) ^ 2) =
           fun ω ↦ ((Real.sqrt (N : ℝ))⁻¹ * ∑ t ∈ Finset.Icc (1 : ℤ) (N : ℤ),
-            ((X t ω * X (t + (i.1 : ℤ)) ω - γ (i.1 : ℤ)) -
+            ((X t ω * X (t + (i.val : ℤ)) ω - γ (i.val : ℤ)) -
               (causalLinearProcess (maTruncFilter ψ M₀) Z' t ω *
-                causalLinearProcess (maTruncFilter ψ M₀) Z' (t + (i.1 : ℤ)) ω -
+                causalLinearProcess (maTruncFilter ψ M₀) Z' (t + (i.val : ℤ)) ω -
                 autocovariance (causalLinearProcess (maTruncFilter ψ M₀) Z') μ
-                  (i.1 : ℤ)))) ^ 2 by
+                  (i.val : ℤ)))) ^ 2 by
         ext ω; simp [YN_full, YNM, truncLagVec_apply, Finset.sum_sub_distrib, mul_sub]]
       exact integral_sq_sum_Icc_causalLinearProcess_sub_maTrunc_le
-        hZ'_indep hZ'_ident hZ'_mean hZ'_var hZ'_mem4 hψ M₀ hN1 i.1
+        hZ'_indep hZ'_ident hZ'_mean hZ'_var hZ'_mem4 hψ M₀ hN1 i.val
     have hcf := norm_charFun_map_sub_le h2_mem h3_mem θ
     simp_rw [← inner_sub_left] at hcf
     exact hcf.trans_lt ((mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt
@@ -853,8 +856,8 @@ theorem exists_nontrivial_bartlettAutocovCLT_witness :
         V.PosSemidef ∧ V ≠ 0 ∧ V 0 0 = 4 ∧
         TendstoInDistribution
           (fun (N : ℕ) (ω : Ω) ↦ Real.sqrt (N : ℝ) • WithLp.toLp 2 fun i : Fin 2 ↦
-            linearSampleAutocov (causalLinearProcess ψ Z) N i.1 ω -
-              autocovariance (causalLinearProcess ψ Z) μ (i.1 : ℤ))
+            linearSampleAutocov (causalLinearProcess ψ Z) N i.val ω -
+              autocovariance (causalLinearProcess ψ Z) μ (i.val : ℤ))
           atTop (id : EuclideanSpace ℝ (Fin 2) → _) (fun _ ↦ μ)
           (multivariateGaussian 0 V) := by
   let μrad := Measure.infinitePi (Function.const ℤ fairCoinMeasure)
@@ -908,11 +911,11 @@ theorem exists_nontrivial_zero_filter_bartlettAutocov_witness :
         bartlettAutocovCovMatrix 1 (autocovariance (causalLinearProcess ψ Z) μ) 1 = 0 ∧
         ¬ (bartlettAutocovCovMatrix 1 (autocovariance (causalLinearProcess ψ Z) μ) 1).PosDef ∧
         (∀ (N : ℕ) (ω : Ω) (i : Fin 2),
-          linearSampleAutocov (causalLinearProcess ψ Z) N i.1 ω = 0) ∧
+          linearSampleAutocov (causalLinearProcess ψ Z) N i.val ω = 0) ∧
         TendstoInDistribution
           (fun (N : ℕ) (ω : Ω) ↦ Real.sqrt (N : ℝ) • WithLp.toLp 2 fun i : Fin 2 ↦
-            linearSampleAutocov (causalLinearProcess ψ Z) N i.1 ω -
-              autocovariance (causalLinearProcess ψ Z) μ (i.1 : ℤ))
+            linearSampleAutocov (causalLinearProcess ψ Z) N i.val ω -
+              autocovariance (causalLinearProcess ψ Z) μ (i.val : ℤ))
           atTop (id : EuclideanSpace ℝ (Fin 2) → _) (fun _ ↦ μ)
           (multivariateGaussian 0 (0 : Matrix (Fin 2) (Fin 2) ℝ)) := by
   let μrad := Measure.infinitePi (Function.const ℤ fairCoinMeasure)
@@ -930,7 +933,7 @@ theorem exists_nontrivial_zero_filter_bartlettAutocov_witness :
     simpa using h.dotProduct_mulVec_pos (x := ![1, 0]) fun hh ↦ by
       have h0 := congrFun hh 0; norm_num at h0
   have hcov0 (N : ℕ) (ω : ℤ → Bool) (i : Fin 2) :
-      linearSampleAutocov (causalLinearProcess ψ rademacherCoordProcess) N i.1 ω = 0 := by
+      linearSampleAutocov (causalLinearProcess ψ rademacherCoordProcess) N i.val ω = 0 := by
     simp [linearSampleAutocov_apply, ψ, causalLinearProcess_apply]
   exact ⟨ℤ → Bool, inferInstance, μrad, inferInstance, rademacherCoordProcess, ψ, inferInstance,
     hind, hident, hmean, hvar, hmem4, hη, hψ, hγ 0, hV0, hnot_pd, hcov0,

@@ -104,7 +104,8 @@ def quaternionLeftMulIsom : unitary ℍ[ℝ] →* (ℍ ≃ₗᵢ[ℝ] ℍ) where
         rw [← mul_assoc, ← Algebra.commutes, mul_assoc]
       norm_map' := fun q ↦ by
         have hu : ‖(u : ℍ)‖ = 1 :=
-          mem_sphere_zero_iff_norm.mp ((Quaternion.mem_unitary_iff_mem_sphere_zero_one u.1).mp u.2)
+          mem_sphere_zero_iff_norm.mp
+              ((Quaternion.mem_unitary_iff_mem_sphere_zero_one u.val).mp u.property)
         dsimp; rw [norm_mul, hu, one_mul] }
   map_one' := LinearIsometryEquiv.ext fun q ↦ by simp
   map_mul' u v := LinearIsometryEquiv.ext fun q ↦ by
@@ -129,10 +130,10 @@ private theorem det_quaternionLeftMulIsom (u : unitary ℍ[ℝ]) :
   have hM : LinearMap.toMatrix b b (quaternionLeftMulIsom u).toLinearMap =
       Matrix.of fun i j : Fin 4 ↦
         match i, j with
-        | 0, 0 => u.1.re  | 0, 1 => -u.1.imI | 0, 2 => -u.1.imJ | 0, 3 => -u.1.imK
-        | 1, 0 => u.1.imI | 1, 1 => u.1.re   | 1, 2 => -u.1.imK | 1, 3 => u.1.imJ
-        | 2, 0 => u.1.imJ | 2, 1 => u.1.imK  | 2, 2 => u.1.re   | 2, 3 => -u.1.imI
-        | 3, 0 => u.1.imK | 3, 1 => -u.1.imJ | 3, 2 => u.1.imI  | 3, 3 => u.1.re := by
+        | 0, 0 => u.val.re  | 0, 1 => -u.val.imI | 0, 2 => -u.val.imJ | 0, 3 => -u.val.imK
+        | 1, 0 => u.val.imI | 1, 1 => u.val.re   | 1, 2 => -u.val.imK | 1, 3 => u.val.imJ
+        | 2, 0 => u.val.imJ | 2, 1 => u.val.imK  | 2, 2 => u.val.re   | 2, 3 => -u.val.imI
+        | 3, 0 => u.val.imK | 3, 1 => -u.val.imJ | 3, 2 => u.val.imI  | 3, 3 => u.val.re := by
     ext i j
     rw [LinearMap.toMatrix_apply]
     have hrepr : ∀ (q : ℍ) (k : Fin 4), b.repr q k =
@@ -146,11 +147,13 @@ private theorem det_quaternionLeftMulIsom (u : unitary ℍ[ℝ]) :
   rw [hM, Matrix.det_succ_row_zero, Fin.sum_univ_four]
   simp only [Matrix.of_apply, Matrix.det_fin_three, Matrix.submatrix_apply, Fin.succAbove]
   have hu : ‖(u : ℍ)‖ = 1 :=
-    mem_sphere_zero_iff_norm.mp ((Quaternion.mem_unitary_iff_mem_sphere_zero_one u.1).mp u.2)
+    mem_sphere_zero_iff_norm.mp
+        ((Quaternion.mem_unitary_iff_mem_sphere_zero_one u.val).mp u.property)
   have hn : Quaternion.normSq (u : ℍ) = 1 := by
     rw [Quaternion.normSq_eq_norm_mul_self, hu, mul_one]
   rw [Quaternion.normSq_def'] at hn
-  have hsq : (u.1.re ^ 2 + u.1.imI ^ 2 + u.1.imJ ^ 2 + u.1.imK ^ 2) ^ 2 = 1 := by rw [hn, one_pow]
+  have hsq : (u.val.re ^ 2 + u.val.imI ^ 2 + u.val.imJ ^ 2 + u.val.imK ^ 2) ^ 2 = 1 := by
+      rw [hn, one_pow]
   norm_num [Fin.val_zero, Fin.val_one, Fin.val_two]; linarith [hsq]
 
 private theorem isOrientationPreservingAt_quaternionLeftMulIsom (u : unitary ℍ[ℝ])
@@ -552,11 +555,11 @@ private theorem binaryIcosahedralGroup_le_icosianStab : binaryIcosahedralGroup �
     exact fun q hq ↦ ⟨hY q hq, hinv ▸ pow_mem_icosianSet hY 9 hq⟩
 
 private theorem binaryIcosahedralGroup_eval_one_injective :
-    Function.Injective (fun g : binaryIcosahedralGroup ↦ g.1 1) := by
+    Function.Injective (fun g : binaryIcosahedralGroup ↦ g.val 1) := by
   intro g₁ g₂ h
-  obtain ⟨u₁, hu₁⟩ := binaryIcosahedralGroup_le_range g₁.2
-  obtain ⟨u₂, hu₂⟩ := binaryIcosahedralGroup_le_range g₂.2
-  have h' : g₁.1 1 = g₂.1 1 := h
+  obtain ⟨u₁, hu₁⟩ := binaryIcosahedralGroup_le_range g₁.property
+  obtain ⟨u₂, hu₂⟩ := binaryIcosahedralGroup_le_range g₂.property
+  have h' : g₁.val 1 = g₂.val 1 := h
   rw [← hu₁, ← hu₂, quaternionLeftMulIsom_apply, quaternionLeftMulIsom_apply,
     mul_one, mul_one] at h'
   exact Subtype.ext (by rw [← hu₁, ← hu₂, Subtype.ext h'])
@@ -566,7 +569,8 @@ instance instFiniteBinaryIcosahedralGroup : Finite binaryIcosahedralGroup := by
   have : Finite icosianSet := (RawIcosian.icosianList.finite_toSet.image _).to_subtype
   exact Finite.of_injective
     (fun g : binaryIcosahedralGroup ↦
-      (⟨g.1 1, (binaryIcosahedralGroup_le_icosianStab g.2 1 one_mem_icosianSet).1⟩ : icosianSet))
+      (⟨g.val 1, (binaryIcosahedralGroup_le_icosianStab g.property 1 one_mem_icosianSet).1⟩ :
+          icosianSet))
     fun _ _ h ↦ binaryIcosahedralGroup_eval_one_injective (congrArg Subtype.val h)
 
 private theorem card_binaryIcosahedralGroup_le : Nat.card binaryIcosahedralGroup ≤ 120 := by
@@ -574,11 +578,12 @@ private theorem card_binaryIcosahedralGroup_le : Nat.card binaryIcosahedralGroup
   have hle1 : Nat.card binaryIcosahedralGroup ≤ Nat.card icosianSet :=
     Nat.card_le_card_of_injective
       (fun g : binaryIcosahedralGroup ↦
-        (⟨g.1 1, (binaryIcosahedralGroup_le_icosianStab g.2 1 one_mem_icosianSet).1⟩ : icosianSet))
+        (⟨g.val 1, (binaryIcosahedralGroup_le_icosianStab g.property 1 one_mem_icosianSet).1⟩ :
+            icosianSet))
       fun _ _ h ↦ binaryIcosahedralGroup_eval_one_injective (congrArg Subtype.val h)
   let f : Fin RawIcosian.icosianList.length → icosianSet :=
     fun idx ↦ ⟨(RawIcosian.icosianList[idx]).toQuat,
-      ⟨RawIcosian.icosianList[idx], List.getElem_mem idx.2, rfl⟩⟩
+      ⟨RawIcosian.icosianList[idx], List.getElem_mem idx.isLt, rfl⟩⟩
   have hsurj : Function.Surjective f := by
     rintro ⟨_, p, hp, rfl⟩; obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hp; exact ⟨⟨i, hi⟩, rfl⟩
   exact hle1.trans (by simpa [Nat.card_fin, RawIcosian.icosianList_length] using
@@ -587,12 +592,13 @@ private theorem card_binaryIcosahedralGroup_le : Nat.card binaryIcosahedralGroup
 /-- The binary icosahedral group `2I` is nontrivial (its generator `x` is not `1`). -/
 instance instNontrivialBinaryIcosahedralGroup : Nontrivial binaryIcosahedralGroup :=
   ⟨⟨⟨icosianXIsom, icosianXIsom_mem⟩, 1, fun h ↦ icosianX_ne_one <| by
-    simpa [icosianXIsom] using congrArg (fun g : binaryIcosahedralGroup ↦ g.1 1) h⟩⟩
+    simpa [icosianXIsom] using congrArg (fun g : binaryIcosahedralGroup ↦ g.val 1) h⟩⟩
 
-private theorem eval_one_mul (a b : binaryIcosahedralGroup) : (a * b).1 1 = a.1 1 * b.1 1 := by
-  obtain ⟨ua, hua⟩ := binaryIcosahedralGroup_le_range a.2
-  obtain ⟨ub, hub⟩ := binaryIcosahedralGroup_le_range b.2
-  change (a.1 * b.1) 1 = a.1 1 * b.1 1; rw [← hua, ← hub, ← map_mul]; simp
+private theorem eval_one_mul (a b : binaryIcosahedralGroup) : (a * b).val 1 =
+    a.val 1 * b.val 1 := by
+  obtain ⟨ua, hua⟩ := binaryIcosahedralGroup_le_range a.property
+  obtain ⟨ub, hub⟩ := binaryIcosahedralGroup_le_range b.property
+  change (a.val * b.val) 1 = a.val 1 * b.val 1; rw [← hua, ← hub, ← map_mul]; simp
 
 private theorem eight_dvd_card_binaryIcosahedralGroup : 8 ∣ Nat.card binaryIcosahedralGroup := by
   let xG : binaryIcosahedralGroup := ⟨icosianXIsom, icosianXIsom_mem⟩
@@ -600,30 +606,30 @@ private theorem eight_dvd_card_binaryIcosahedralGroup : 8 ∣ Nat.card binaryIco
   let neg1G := xG ^ 3; let negIG := yG * xG * xG * yG * yG * xG
   let negJG := xG * yG * xG * xG * yG * yG
   let iG := neg1G * negIG; let jG := neg1G * negJG; let kG := iG * jG; let negKG := neg1G * kG
-  have hv1 : (1 : binaryIcosahedralGroup).1 1 = RawIcosian.rawOne.toQuat :=
+  have hv1 : (1 : binaryIcosahedralGroup).val 1 = RawIcosian.rawOne.toQuat :=
     RawIcosian.toQuat_rawOne.symm
-  have hvm1 : neg1G.1 1 = RawIcosian.rawNegOne.toQuat := by
-    have h : neg1G.1 = LinearIsometryEquiv.neg ℝ := icosianXIsom_pow_three
+  have hvm1 : neg1G.val 1 = RawIcosian.rawNegOne.toQuat := by
+    have h : neg1G.val = LinearIsometryEquiv.neg ℝ := icosianXIsom_pow_three
     rw [h, RawIcosian.toQuat_rawNegOne]; simp
-  have hvmi : negIG.1 1 = RawIcosian.rawNegI.toQuat := by
+  have hvmi : negIG.val 1 = RawIcosian.rawNegI.toQuat := by
     simpa only [negIG, eval_one_mul, xG, yG, icosianXIsom, icosianYIsom,
       quaternionLeftMulIsom_apply, mul_one] using RawIcosian.word_negI
-  have hvmj : negJG.1 1 = RawIcosian.rawNegJ.toQuat := by
+  have hvmj : negJG.val 1 = RawIcosian.rawNegJ.toQuat := by
     simpa only [negJG, eval_one_mul, xG, yG, icosianXIsom, icosianYIsom,
       quaternionLeftMulIsom_apply, mul_one] using RawIcosian.word_negJ
-  have hvi : iG.1 1 = RawIcosian.rawI.toQuat := by
+  have hvi : iG.val 1 = RawIcosian.rawI.toQuat := by
     rw [eval_one_mul, hvm1, hvmi, ← RawIcosian.toQuat_mul (by decide)]; rfl
-  have hvj : jG.1 1 = RawIcosian.rawJ.toQuat := by
+  have hvj : jG.val 1 = RawIcosian.rawJ.toQuat := by
     rw [eval_one_mul, hvm1, hvmj, ← RawIcosian.toQuat_mul (by decide)]; rfl
-  have hvk : kG.1 1 = RawIcosian.rawK.toQuat := by
+  have hvk : kG.val 1 = RawIcosian.rawK.toQuat := by
     rw [eval_one_mul, hvi, hvj, ← RawIcosian.toQuat_mul (by decide)]; rfl
-  have hvmk : negKG.1 1 = RawIcosian.rawNegK.toQuat := by
+  have hvmk : negKG.val 1 = RawIcosian.rawNegK.toQuat := by
     rw [eval_one_mul, hvm1, hvk, ← RawIcosian.toQuat_mul (by decide)]; rfl
   let q8Elems : Fin 8 → binaryIcosahedralGroup := ![1, neg1G, iG, negIG, jG, negJG, kG, negKG]
-  have hq8_val : ∀ t : Fin 8, (q8Elems t).1 1 = (RawIcosian.q8Raw t).toQuat := fun t ↦ by
+  have hq8_val : ∀ t : Fin 8, (q8Elems t).val 1 = (RawIcosian.q8Raw t).toQuat := fun t ↦ by
     fin_cases t <;> assumption
   have hq8_inj : Function.Injective q8Elems := fun t₁ t₂ h ↦ by
-    have hv := congrArg (fun g : binaryIcosahedralGroup ↦ g.1 1) h
+    have hv := congrArg (fun g : binaryIcosahedralGroup ↦ g.val 1) h
     rw [hq8_val, hq8_val] at hv
     fin_cases t₁ <;> fin_cases t₂ <;> try rfl
     all_goals
@@ -640,13 +646,13 @@ private theorem eight_dvd_card_binaryIcosahedralGroup : 8 ∣ Nat.card binaryIco
         rintro _ _ ⟨t₁, rfl⟩ ⟨t₂, rfl⟩
         obtain ⟨c, hev, hmul⟩ := RawIcosian.q8Raw_mul t₁ t₂
         refine ⟨c, binaryIcosahedralGroup_eval_one_injective ?_⟩
-        change (q8Elems c).1 1 = (q8Elems t₁ * q8Elems t₂).1 1
+        change (q8Elems c).val 1 = (q8Elems t₁ * q8Elems t₂).val 1
         rw [eval_one_mul, hq8_val, hq8_val, hq8_val, ← hmul, RawIcosian.toQuat_mul hev]
       inv_mem' := by
         rintro _ ⟨t, rfl⟩
         obtain ⟨c, hev, hmul⟩ := RawIcosian.q8Raw_inv t
         refine ⟨c, (inv_eq_of_mul_eq_one_left (binaryIcosahedralGroup_eval_one_injective ?_)).symm⟩
-        change (q8Elems c * q8Elems t).1 1 = (1 : binaryIcosahedralGroup).1 1
+        change (q8Elems c * q8Elems t).val 1 = (1 : binaryIcosahedralGroup).val 1
         rw [eval_one_mul, hq8_val, hq8_val, hv1, ← hmul, RawIcosian.toQuat_mul hev] }
   have hcard_q8 : Nat.card q8 = 8 := by
     have heq : Fin 8 ≃ q8 := Equiv.ofBijective (fun t ↦ ⟨q8Elems t, ⟨t, rfl⟩⟩)
@@ -666,12 +672,12 @@ theorem card_binaryIcosahedralGroup : Nat.card binaryIcosahedralGroup = 120 := b
     change icosianXIsom ^ 6 = 1
     rw [show (6 : ℕ) = 3 * 2 from rfl, pow_mul, icosianXIsom_pow_three, neg_sq_eq_one]
   have hx2 : xG ^ 2 ≠ 1 := fun h ↦ by
-    have h1 := congrArg (fun g : binaryIcosahedralGroup ↦ (g.1 1).re) h
-    have hval : (xG ^ 2).1 1 = icosianX ^ 2 := heval_pow ⟨icosianX, icosianX_mem_unitary⟩ 2
+    have h1 := congrArg (fun g : binaryIcosahedralGroup ↦ (g.val 1).re) h
+    have hval : (xG ^ 2).val 1 = icosianX ^ 2 := heval_pow ⟨icosianX, icosianX_mem_unitary⟩ 2
     rw [hval, pow_two] at h1; norm_num [icosianX] at h1
   have hx3 : xG ^ 3 ≠ 1 := fun h ↦ by
-    have h1 := congrArg (fun g : binaryIcosahedralGroup ↦ (g.1 1).re) h
-    have hval : (xG ^ 3).1 1 = icosianX ^ 3 := heval_pow ⟨icosianX, icosianX_mem_unitary⟩ 3
+    have h1 := congrArg (fun g : binaryIcosahedralGroup ↦ (g.val 1).re) h
+    have hval : (xG ^ 3).val 1 = icosianX ^ 3 := heval_pow ⟨icosianX, icosianX_mem_unitary⟩ 3
     rw [hval, icosianX_pow_three] at h1; norm_num at h1
   have hordX : orderOf xG = 6 := by
     have hdvd := orderOf_dvd_of_pow_eq_one hx6; have hpos := orderOf_pos xG
@@ -683,13 +689,13 @@ theorem card_binaryIcosahedralGroup : Nat.card binaryIcosahedralGroup = 120 := b
     change icosianYIsom ^ 10 = 1
     rw [show (10 : ℕ) = 5 * 2 from rfl, pow_mul, icosianYIsom_pow_five, neg_sq_eq_one]
   have hy2 : yG ^ 2 ≠ 1 := fun h ↦ by
-    have h1 := congrArg (fun g : binaryIcosahedralGroup ↦ (g.1 1).re) h
-    have hval : (yG ^ 2).1 1 = icosianY ^ 2 := heval_pow ⟨icosianY, icosianY_mem_unitary⟩ 2
+    have h1 := congrArg (fun g : binaryIcosahedralGroup ↦ (g.val 1).re) h
+    have hval : (yG ^ 2).val 1 = icosianY ^ 2 := heval_pow ⟨icosianY, icosianY_mem_unitary⟩ 2
     rw [hval, pow_two] at h1
     dsimp [icosianY] at h1; nlinarith [Real.goldenRatio_sq, Real.goldenRatio_lt_two]
   have hy5 : yG ^ 5 ≠ 1 := fun h ↦ by
-    have h1 := congrArg (fun g : binaryIcosahedralGroup ↦ (g.1 1).re) h
-    have hval : (yG ^ 5).1 1 = icosianY ^ 5 := heval_pow ⟨icosianY, icosianY_mem_unitary⟩ 5
+    have h1 := congrArg (fun g : binaryIcosahedralGroup ↦ (g.val 1).re) h
+    have hval : (yG ^ 5).val 1 = icosianY ^ 5 := heval_pow ⟨icosianY, icosianY_mem_unitary⟩ 5
     rw [hval, icosianY_pow_five] at h1; norm_num at h1
   have hordY : orderOf yG = 10 := by
     have hdvd := orderOf_dvd_of_pow_eq_one hy10; have hpos := orderOf_pos yG
@@ -745,13 +751,13 @@ theorem subsingleton_abelianization_binaryIcosahedralGroup :
 /-- The binary icosahedral group acts on `S³ ⊆ ℍ` by isometries. -/
 instance instIsIsometricSMulBinaryIcosahedralGroup :
     IsIsometricSMul binaryIcosahedralGroup (sphere (0 : ℍ) 1) :=
-  ⟨fun g ↦ g.1.isometry_unitSphereEquiv⟩
+  ⟨fun g ↦ g.val.isometry_unitSphereEquiv⟩
 
 /-- The binary icosahedral group acts freely on `S³ ⊆ ℍ`. -/
 instance instIsCancelSMulBinaryIcosahedralGroup :
     IsCancelSMul binaryIcosahedralGroup (sphere (0 : ℍ) 1) := by
   refine isCancelSMul_iff_eq_one_of_smul_eq.mpr fun g x hx ↦ ?_
-  obtain ⟨u, hu⟩ := binaryIcosahedralGroup_le_range g.2
+  obtain ⟨u, hu⟩ := binaryIcosahedralGroup_le_range g.property
   have hmul : (u : ℍ) * (x : ℍ) = (x : ℍ) := by
     simpa [Subgroup.smul_def, ← hu] using congrArg Subtype.val hx
   have hu1 : u = 1 := Subtype.ext <|
@@ -826,7 +832,7 @@ theorem mk_surjective : Function.Surjective mk := Quotient.mk_surjective
 @[elab_as_elim]
 protected theorem inductionOn {motive : PoincareHomologySphere → Prop}
     (x : PoincareHomologySphere) (h : ∀ y : sphere (0 : ℍ) 1, motive (mk y)) : motive x :=
-  Quotient.inductionOn' x h
+  Quotient.inductionOn x h
 
 /-- Two points of `S³(ℍ)` have the same image in `Σ(2, 3, 5)` iff they lie in the same
 `2I`-orbit. -/
@@ -896,7 +902,7 @@ theorem hasGeometricStructure_spherical :
   let e : ℍ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 4) := Quaternion.linearIsometryEquivTuple
   let ρ : binaryIcosahedralGroup →* Isom (𝓡 3) (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :=
     (LinearIsometryEquiv.unitSphereIsomHom (n := 3)).comp
-      { toFun g := (e.symm.trans g.1).trans e
+      { toFun g := (e.symm.trans g.val).trans e
         map_one' := by ext; simp
         map_mul' g g' := by ext; simp [LinearIsometryEquiv.mul_def] }
   let ψ : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 ≃ₜ sphere (0 : ℍ) 1 :=
@@ -906,7 +912,7 @@ theorem hasGeometricStructure_spherical :
   have : Finite ρ.range := (Set.finite_range ρ).to_subtype
   have : IsCancelSMul ρ.range (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) := by
     refine isCancelSMul_iff_eq_one_of_smul_eq.2 fun γ x hx ↦ Subtype.ext ?_
-    obtain ⟨g, hg⟩ := γ.2
+    obtain ⟨g, hg⟩ := γ.property
     have hfix := congrArg ψ hx; rw [Subgroup.smul_def, ← hg, hρ] at hfix
     have hg1 : g = 1 :=
       isCancelSMul_iff_eq_one_of_smul_eq.1 instIsCancelSMulBinaryIcosahedralGroup g (ψ x) hfix
@@ -920,7 +926,7 @@ theorem hasGeometricStructure_spherical :
     refine ⟨⟨ρ g, MonoidHom.mem_range.2 ⟨g, rfl⟩⟩, ψ.injective ?_⟩
     rw [Subgroup.smul_def, Subgroup.coe_mk, hρ, hg]
   · rintro ⟨γ, hγ⟩
-    obtain ⟨g, hg⟩ := γ.2
+    obtain ⟨g, hg⟩ := γ.property
     refine ⟨g, ?_⟩; rw [← hγ]
     change g • ψ y = ψ ((γ : Isom (𝓡 3) (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1)) • y)
     rw [← hg, hρ]
@@ -987,11 +993,11 @@ theorem subsingleton_singularHomology_one :
       (Additive (Group.Abelianization (FundamentalGroup PoincareHomologySphere x))) :=
     Additive.ofMul.symm.subsingleton
   exact (HurewiczOne.hurewiczHomologyAddEquiv
-    (X := TopCat.of PoincareHomologySphere) x).symm.toEquiv.subsingleton
+    (X := TopCat.of PoincareHomologySphere) x (RingEquiv.refl ℤ)).symm.toEquiv.subsingleton
 
 private def orientation : Manifold.Orientation (𝓡 3) PoincareHomologySphere (Fin 3) :=
   (Quaternion.orthonormalBasisOneIJK.toBasis.orientation.sphereOrientation).quotient fun g x ↦ by
-    obtain ⟨u, hu⟩ := binaryIcosahedralGroup_le_range g.2
+    obtain ⟨u, hu⟩ := binaryIcosahedralGroup_le_range g.property
     have hsmul : ((g • ·) : sphere (0 : ℍ) 1 → sphere (0 : ℍ) 1) =
         ((quaternionLeftMulIsom u) • ·) :=
       funext fun y ↦ Subtype.ext (by simp [Subgroup.smul_def, ← hu])

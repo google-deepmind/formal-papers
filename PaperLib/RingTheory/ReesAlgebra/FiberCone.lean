@@ -110,9 +110,9 @@ theorem isReductionOn_of_finite {K I : Ideal R} (hKI : K ≤ I)
       exact (K * I ^ n₀).zero_mem
     · push Not at hq
       have hc_mem : (c g : R[X]).coeff pq.1 ∈ K ^ pq.1 :=
-        (mem_reesAlgebra_iff K _).mp (c g).2 pq.1
+        (mem_reesAlgebra_iff K _).mp (c g).property pq.1
       have hg_mem : (g : R[X]).coeff pq.2 ∈ I ^ pq.2 :=
-        (mem_reesAlgebra_iff I _).mp g.2 pq.2
+        (mem_reesAlgebra_iff I _).mp g.property pq.2
       have hc_mem' : (c g : R[X]).coeff pq.1 ∈ K * I ^ (pq.1 - 1) := by
         have hpow_eq : K ^ pq.1 = K * K ^ (pq.1 - 1) := by
           conv_lhs => rw [show pq.1 = pq.1 - 1 + 1 by omega, pow_succ']
@@ -147,8 +147,9 @@ theorem finite_inclusionAlgHom {K I : Ideal R} (hI : I.FG) (hred : K.IsReduction
     exact congrArg (· * (g : R[X])) (reesAlgebra.coe_inclusionAlgHom hred.le c)
   choose S hS using fun k : ℕ ↦ hI.pow (n := k)
   let T : Set (reesAlgebra I) :=
-    ⋃ k : Fin (n₀ + 1), Set.range fun s : ↥(S k.1) ↦
-      (⟨monomial k.1 s.1, reesAlgebra.monomial_mem.mpr (hS k.1 ▸ Ideal.subset_span s.2)⟩ :
+    ⋃ k : Fin (n₀ + 1), Set.range fun s : ↥(S k.val) ↦
+      (⟨monomial k.val s.val, reesAlgebra.monomial_mem.mpr
+          (hS k.val ▸ Ideal.subset_span s.property)⟩ :
         reesAlgebra I)
   have hT_fin : T.Finite := Set.finite_iUnion fun _ ↦ Set.finite_range _
   have hspan_le {k : ℕ} (hk : k ≤ n₀) {a : R} (ha : a ∈ I ^ k) :
@@ -223,7 +224,7 @@ theorem finite_inclusionAlgHom {K I : Ideal R} (hI : I.FG) (hred : K.IsReduction
         exact (Submodule.span (reesAlgebra K) T).add_mem ihx ihy
   refine Module.Finite.of_fg_top (Submodule.fg_def.mpr ⟨T, hT_fin, top_unique fun f _ ↦ ?_⟩)
   rw [reesAlgebra.as_sum_support f]
-  exact Submodule.sum_mem _ fun n _ ↦ hmon n ((mem_reesAlgebra_iff I _).mp f.2 n)
+  exact Submodule.sum_mem _ fun n _ ↦ hmon n ((mem_reesAlgebra_iff I _).mp f.property n)
 
 /-- If `I` is finitely generated and `K` is a reduction of `I` on `R`, then `reesAlgebra I` is
 integral over `reesAlgebra K` along `reesAlgebra.inclusionAlgHom hred.le`. -/
@@ -320,7 +321,7 @@ theorem finite_fiberCone_mapOfLe {K I : Ideal R} (hI : I.FG) (hred : K.IsReducti
   obtain ⟨c, -, hc⟩ := Submodule.mem_span_finset.mp hy
   rw [← hc]
   refine Submodule.sum_mem _ fun g hg ↦ ?_
-  obtain ⟨z, hz⟩ := (c g).2
+  obtain ⟨z, hz⟩ := (c g).property
   have hzg : (c g • g : reesAlgebra.FiberCone I J) = z • g :=
     congrArg (· * g) hz.symm
   rw [hzg]
@@ -609,14 +610,14 @@ private lemma exists_const_add_mem_maximalIdeal_localization_span_X (K : Type*) 
   have hmax : P.map (algebraMap K[X] R) = IsLocalRing.maximalIdeal R :=
     Localization.AtPrime.map_eq_maximalIdeal
   obtain ⟨⟨p, s⟩, hzs⟩ := IsLocalization.surj P.primeCompl z
-  have hs0 : s.1.coeff 0 ≠ 0 := fun h0 ↦
-    s.2 (Ideal.mem_span_singleton.mpr (Polynomial.X_dvd_iff.mpr h0))
-  let c : K := p.coeff 0 * (s.1.coeff 0)⁻¹
+  have hs0 : s.val.coeff 0 ≠ 0 := fun h0 ↦
+    s.property (Ideal.mem_span_singleton.mpr (Polynomial.X_dvd_iff.mpr h0))
+  let c : K := p.coeff 0 * (s.val.coeff 0)⁻¹
   refine ⟨c, ?_⟩
-  have hdiffP : p - C c * s.1 ∈ P := by
+  have hdiffP : p - C c * s.val ∈ P := by
     rw [Ideal.mem_span_singleton, Polynomial.X_dvd_iff, coeff_sub, coeff_C_mul,
       mul_assoc, inv_mul_cancel₀ hs0, mul_one, sub_self]
-  have hmul_mem : (z - algebraMap K[X] R (C c)) * algebraMap K[X] R s.1 ∈
+  have hmul_mem : (z - algebraMap K[X] R (C c)) * algebraMap K[X] R s.val ∈
       IsLocalRing.maximalIdeal R := by
     rw [sub_mul, hzs, ← map_mul, ← map_sub, ← hmax]
     exact Ideal.mem_map_of_mem _ hdiffP
@@ -710,7 +711,7 @@ private lemma bijective_polyToSpecialFiberLocalizationSpanX (K : Type*) [Field K
         qmk ⟨monomial n a, reesAlgebra.monomial_mem.mpr ha⟩ ∈ Set.range Φ by
       classical
       choose g hg using fun n : ℕ ↦
-        this n ((f : R[X]).coeff n) ((mem_reesAlgebra_iff 𝔪 _).mp f.2 n)
+        this n ((f : R[X]).coeff n) ((mem_reesAlgebra_iff 𝔪 _).mp f.property n)
       refine ⟨∑ n ∈ (f : R[X]).support, g n, ?_⟩
       rw [map_sum]
       exact Finset.sum_congr rfl fun n _ ↦ hg n

@@ -44,6 +44,11 @@ by the cross-polytope configuration `{± e_i}`.
   `InnerProductGeometry.IsSphericalCode.delsarte_lp_bound_card_index`.
 * `InnerProductGeometry.crossPolytopeCode` (`crossPolytopeCode_def`,
   `isSphericalCode_crossPolytopeCode`, `sphericalCodeMax_pi_div_two`).
+
+## References
+
+* K. Mahesh Krishna, *p-adic Delsarte-Goethals-Seidel-Kabatianskii-Levenshtein-Pfender Bound*,
+  arXiv:2503.05654 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -219,12 +224,12 @@ theorem bddAbove_admitsSphericalCode_of_cos_lt_one {d : ℕ} {θ : ℝ} (hcos : 
     intro j k hjk
     by_contra hne
     have hsep : δ ≤ ‖τ j - τ k‖ := ((isSphericalCode_iff_norm_sub θ τ).mp hcode).2 j k hne
-    have hdj : dist (τ j) (g j).1 < δ / 2 := (hmem j).choose_spec.2
-    have hdk : dist (τ k) (g k).1 < δ / 2 := (hmem k).choose_spec.2
-    have htri : ‖τ j - τ k‖ ≤ dist (τ j) (g j).1 + dist (τ k) (g k).1 := by
-      rw [← dist_eq_norm, show (g k).1 = (g j).1 from congrArg Subtype.val hjk.symm,
+    have hdj : dist (τ j) (g j).val < δ / 2 := (hmem j).choose_spec.2
+    have hdk : dist (τ k) (g k).val < δ / 2 := (hmem k).choose_spec.2
+    have htri : ‖τ j - τ k‖ ≤ dist (τ j) (g j).val + dist (τ k) (g k).val := by
+      rw [← dist_eq_norm, show (g k).val = (g j).val from congrArg Subtype.val hjk.symm,
         dist_comm (τ k)]
-      exact dist_triangle (τ j) (g j).1 (τ k)
+      exact dist_triangle (τ j) (g j).val (τ k)
     linarith
   simpa using Fintype.card_le_of_injective g hg
 
@@ -477,7 +482,7 @@ theorem IsSphericalCode.pfender_quad_bound_real {n : ℕ} {θ : ℝ} {τ : Fin n
     (hsum : 0 ≤ ∑ j : Fin n, ∑ k : Fin n, φ ⟪τ j, τ k⟫)
     (hneg : ∀ r ∈ Set.Icc (-1 : ℝ) (Real.cos θ), φ r + c ≤ 0) :
     c * (n : ℝ) ^ 2 ≤ (n : ℝ) * (φ 1 + c) :=
-  hcode.pfender_quad_bound (φ := fun r ↦ φ r.1) hsum fun r hr ↦ hneg r.1 ⟨r.2.1, hr⟩
+  hcode.pfender_quad_bound (φ := fun r ↦ φ r.val) hsum fun r hr ↦ hneg r.val ⟨r.property.1, hr⟩
 
 /-- **Pfender's upper bound** (`ℝ → ℝ` version): for `1 ≤ n` and `0 < c`, if
 `0 ≤ ∑ j, ∑ k, φ ⟪τ j, τ k⟫` and `φ r + c ≤ 0` for all `r ∈ [-1, Real.cos θ]`, then
@@ -488,7 +493,7 @@ theorem IsSphericalCode.pfender_bound_real {n : ℕ} {θ : ℝ} {τ : Fin n → 
     (hsum : 0 ≤ ∑ j : Fin n, ∑ k : Fin n, φ ⟪τ j, τ k⟫)
     (hneg : ∀ r ∈ Set.Icc (-1 : ℝ) (Real.cos θ), φ r + c ≤ 0) :
     (n : ℝ) ≤ (φ 1 + c) / c :=
-  hcode.pfender_bound hn hc (φ := fun r ↦ φ r.1) hsum fun r hr ↦ hneg r.1 ⟨r.2.1, hr⟩
+  hcode.pfender_bound hn hc (φ := fun r ↦ φ r.val) hsum fun r hr ↦ hneg r.val ⟨r.property.1, hr⟩
 
 /-- **Normalized Pfender reciprocal bound** (`ℝ → ℝ` version): for all `n : ℕ` and `0 < c`, if
 `0 ≤ ∑ j, ∑ k, φ ⟪τ j, τ k⟫`, `φ r + c ≤ 0` on `[-1, Real.cos θ]`, and `φ 1 + c ≤ 1`, then
@@ -500,7 +505,8 @@ theorem IsSphericalCode.pfender_bound_inv_real {n : ℕ} {θ : ℝ} {τ : Fin n 
     (hneg : ∀ r ∈ Set.Icc (-1 : ℝ) (Real.cos θ), φ r + c ≤ 0)
     (hle : φ 1 + c ≤ 1) :
     (n : ℝ) ≤ 1 / c :=
-  hcode.pfender_bound_inv hc (φ := fun r ↦ φ r.1) hsum (fun r hr ↦ hneg r.1 ⟨r.2.1, hr⟩) hle
+  hcode.pfender_bound_inv hc (φ :=
+      fun r ↦ φ r.val) hsum (fun r hr ↦ hneg r.val ⟨r.property.1, hr⟩) hle
 
 end PfenderBound
 

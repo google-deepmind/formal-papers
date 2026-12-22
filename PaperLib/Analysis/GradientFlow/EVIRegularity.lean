@@ -9,6 +9,7 @@ public import TauCeti.Analysis.GradientFlow.EVI.Semigroup
 
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # Structural Regularity of `EVI_λ` Gradient Flows
@@ -50,6 +51,8 @@ regularization (Muratori–Savaré), and energy integrability up to `t = 0`
   spaces. I: Structural properties*, J. Funct. Anal. 278 (2020).
 * L. Monsaingeon, L. Tamanini, D. Vorotnikov, *The dynamical Schrödinger problem in abstract metric
   spaces*, Adv. Math. 402 (2022).
+* Léonard Monsaingeon, Luca Tamanini, Dmitry Vorotnikov, *The dynamical Schr\"odinger problem in
+  abstract metric spaces*, arXiv:2012.12005 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -228,7 +231,7 @@ theorem IsEVISolution.exp_mul_dist_sq_sub_le_integral (h : IsEVISolution lam φ 
     have hdist : dist r a ≤ b - a := by
       rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hr.1)]; linarith [hr.2]
     have := (hK.dist_le_mul r hr a ⟨le_rfl, hab⟩).trans
-      (mul_le_mul_of_nonneg_left hdist K.2)
+      (mul_le_mul_of_nonneg_left hdist K.val_nonneg)
     linarith [dist_triangle (u r) (u a) y]
   have hfLip : LipschitzOnWith (K * M.toNNReal) f (Icc a b) :=
     LipschitzOnWith.of_dist_le_mul fun r₁ hr₁ r₂ hr₂ ↦ by
@@ -770,7 +773,7 @@ private lemma descendingSlope_sq_mul_integral_le_sub (h : IsEVISolution lam φ u
   refine (ENNReal.ofReal_le_ofReal ?_).trans_eq
     (by rw [ENNReal.ofReal_pow ENNReal.toReal_nonneg]; norm_cast)
   calc S ^ 2 * Real.exp (2 * lam * (t - r))
-      = (S * Real.exp (lam * (t - r))) ^ 2 := by rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+      = (S * Real.exp (lam * (t - r))) ^ 2 := by rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; ring
     _ ≤ (descendingSlope φ (u r)).toReal ^ 2 := pow_le_pow_left₀ (by positivity) hSr 2
 
 /-- **Instantaneous slope regularization** (Muratori–Savaré): for an `EVI_λ` solution `u` of a

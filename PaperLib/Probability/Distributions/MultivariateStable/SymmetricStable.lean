@@ -79,6 +79,9 @@ constructive discrete realizations via independent scalar symmetric stable coord
   DOI: 10.1016/0047-259x(72)90038-3.
 - G. Miller, *Properties of Certain Symmetric Stable Distributions*, J. Multivariate Anal. 8
   (1978), 346–360. DOI: 10.1016/0047-259x(78)90058-1.
+* Prashant Giri, Aleksandra Grzesiek, Wojciech Żuławiński, S. Sundar, Agnieszka Wyłomańska, *The
+  modified Yule-Walker method for multidimensional infinite-variance periodic autoregressive
+  model of order 1*, arXiv:2308.11293 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -302,17 +305,17 @@ variable {ι : Type*} [Fintype ι]
 /-- Antipodal negation on the unit sphere `Metric.sphere (0 : EuclideanSpace ℝ ι) 1`. -/
 def unitSphereNeg (s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1) :
     Metric.sphere (0 : EuclideanSpace ℝ ι) 1 :=
-  ⟨-s.1, by simp⟩
+  ⟨-s.val, by simp⟩
 
 /-- Definitional expansion of `PaperLib.ProbabilityTheory.unitSphereNeg`. -/
 theorem unitSphereNeg_def (s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1) :
-    unitSphereNeg s = ⟨-s.1, by simp⟩ :=
+    unitSphereNeg s = ⟨-s.val, by simp⟩ :=
   by rfl
 
 /-- Coercion of `unitSphereNeg s` to `EuclideanSpace ℝ ι` is `-s.1`. -/
 @[simp]
 theorem unitSphereNeg_coe (s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1) :
-    (unitSphereNeg s : EuclideanSpace ℝ ι) = -s.1 :=
+    (unitSphereNeg s : EuclideanSpace ℝ ι) = -s.val :=
   by rfl
 
 /-- Applying `unitSphereNeg` twice returns the original point on the sphere. -/
@@ -329,7 +332,7 @@ theorem unitSphereNeg_involutive : Function.Involutive (unitSphereNeg (ι := ι)
 /-- `unitSphereNeg` is continuous on the unit sphere. -/
 @[fun_prop]
 theorem continuous_unitSphereNeg : Continuous (unitSphereNeg (ι := ι)) :=
-  continuous_subtype_val.neg.subtype_mk _
+  continuous_subtypeVal.neg.subtype_mk _
 
 /-- `unitSphereNeg` is measurable on the unit sphere. -/
 @[fun_prop]
@@ -441,12 +444,12 @@ variable {ι : Type*} [Fintype ι]
 unit sphere in direction `θ`. -/
 def spectralScaleExponent (α : ℝ)
     (Γ : Measure (Metric.sphere (0 : EuclideanSpace ℝ ι) 1)) (θ : EuclideanSpace ℝ ι) : ℝ :=
-  ∫ s, |⟪θ, s.1⟫| ^ α ∂Γ
+  ∫ s, |⟪θ, s.val⟫| ^ α ∂Γ
 
 /-- Definitional expansion of `PaperLib.ProbabilityTheory.spectralScaleExponent`. -/
 theorem spectralScaleExponent_def (α : ℝ)
     (Γ : Measure (Metric.sphere (0 : EuclideanSpace ℝ ι) 1)) (θ : EuclideanSpace ℝ ι) :
-    spectralScaleExponent α Γ θ = ∫ s, |⟪θ, s.1⟫| ^ α ∂Γ :=
+    spectralScaleExponent α Γ θ = ∫ s, |⟪θ, s.val⟫| ^ α ∂Γ :=
   by rfl
 
 /-- `spectralScaleExponent` is always nonnegative. -/
@@ -482,23 +485,23 @@ theorem spectralScaleExponent_smul (α : ℝ)
   · simp
   · rcases eq_or_ne c 0 with rfl | _
     · simp [Real.zero_rpow hα]
-    · rcases eq_or_ne ⟪θ, s.1⟫ 0 with h0 | _
+    · rcases eq_or_ne ⟪θ, s.val⟫ 0 with h0 | _
       · simp [h0, Real.zero_rpow hα]
       · exact Real.mul_rpow (abs_nonneg c) (abs_nonneg _)
 
 private lemma integrable_abs_inner_rpow {α : ℝ} (hα : 0 ≤ α)
     {Γ : Measure (Metric.sphere (0 : EuclideanSpace ℝ ι) 1)} [IsFiniteMeasure Γ]
     (θ : EuclideanSpace ℝ ι) :
-    Integrable (fun s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 ↦ |⟪θ, s.1⟫| ^ α) Γ := by
+    Integrable (fun s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 ↦ |⟪θ, s.val⟫| ^ α) Γ := by
   have hmeas : AEStronglyMeasurable
-      (fun s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 ↦ |⟪θ, s.1⟫| ^ α) Γ :=
-    (((continuous_const.inner continuous_subtype_val).abs).rpow_const
+      (fun s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 ↦ |⟪θ, s.val⟫| ^ α) Γ :=
+    (((continuous_const.inner continuous_subtypeVal).abs).rpow_const
       (fun _ ↦ Or.inr hα)).aestronglyMeasurable
   refine (integrable_const (‖θ‖ ^ α)).mono' hmeas (ae_of_all Γ fun s ↦ ?_)
-  have hs1 : ‖s.1‖ = 1 := mem_sphere_zero_iff_norm.mp s.2
+  have hs1 : ‖s.val‖ = 1 := mem_sphere_zero_iff_norm.mp s.property
   rw [Real.norm_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
   exact Real.rpow_le_rpow (abs_nonneg _)
-    (by simpa [hs1] using abs_real_inner_le_norm θ s.1) hα
+    (by simpa [hs1] using abs_real_inner_le_norm θ s.val) hα
 
 /-- Subadditivity of `spectralScaleExponent` for exponents `0 ≤ α ≤ 1` and finite `Γ`. -/
 theorem spectralScaleExponent_add_le {α : ℝ} (hα0 : 0 ≤ α) (hα1 : α ≤ 1)
@@ -529,17 +532,17 @@ theorem spectralScaleExponent_rpow_inv_add_le {α : ℝ} (hα1 : 1 ≤ α)
   have hp0 : p ≠ 0 := (ENNReal.ofReal_pos.mpr hα0).ne'
   have hptop : p ≠ ∞ := ENNReal.ofReal_ne_top
   have hpto : p.toReal = α := ENNReal.toReal_ofReal hα0.le
-  let f₁ : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 → ℝ := fun s ↦ ⟪θ₁, s.1⟫
-  let f₂ : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 → ℝ := fun s ↦ ⟪θ₂, s.1⟫
-  have hf₁_cont : Continuous f₁ := continuous_const.inner continuous_subtype_val
-  have hf₂_cont : Continuous f₂ := continuous_const.inner continuous_subtype_val
+  let f₁ : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 → ℝ := fun s ↦ ⟪θ₁, s.val⟫
+  let f₂ : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 → ℝ := fun s ↦ ⟪θ₂, s.val⟫
+  have hf₁_cont : Continuous f₁ := continuous_const.inner continuous_subtypeVal
+  have hf₂_cont : Continuous f₂ := continuous_const.inner continuous_subtypeVal
   have hf₁_mem : MemLp f₁ p Γ :=
     MemLp.of_bound hf₁_cont.aestronglyMeasurable ‖θ₁‖ (ae_of_all Γ fun s ↦ by
-      have hs1 : ‖s.1‖ = 1 := mem_sphere_zero_iff_norm.mp s.2
-      simpa [f₁, hs1] using abs_real_inner_le_norm θ₁ s.1)
-  have hsum : f₁ + f₂ = fun s ↦ ⟪θ₁ + θ₂, s.1⟫ := by
+      have hs1 : ‖s.val‖ = 1 := mem_sphere_zero_iff_norm.mp s.property
+      simpa [f₁, hs1] using abs_real_inner_le_norm θ₁ s.val)
+  have hsum : f₁ + f₂ = fun s ↦ ⟪θ₁ + θ₂, s.val⟫ := by
     ext s
-    exact (inner_add_left θ₁ θ₂ s.1).symm
+    exact (inner_add_left θ₁ θ₂ s.val).symm
   have hlp₁ : lpNorm f₁ p Γ = (spectralScaleExponent α Γ θ₁) ^ α⁻¹ := by
     rw [lpNorm_eq_integral_norm_rpow_toReal hp0 hptop hf₁_cont.aestronglyMeasurable, hpto]
     rfl
@@ -559,7 +562,7 @@ theorem spectralScaleExponent_symmDiracSpectralMeasure {κ : Type*} [Fintype κ]
     (α : ℝ) (w : κ → ℝ≥0) (d : κ → Metric.sphere (0 : EuclideanSpace ℝ ι) 1)
     (θ : EuclideanSpace ℝ ι) :
     spectralScaleExponent α (symmDiracSpectralMeasure w d) θ =
-      ∑ k, (2 * (w k : ℝ)) * |⟪θ, (d k).1⟫| ^ α := by
+      ∑ k, (2 * (w k : ℝ)) * |⟪θ, (d k).val⟫| ^ α := by
   rw [spectralScaleExponent_def, integral_symmDiracSpectralMeasure]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   simp only [unitSphereNeg_coe, inner_neg_right, abs_neg, smul_eq_mul]
@@ -800,12 +803,12 @@ theorem isProbabilityMeasure_symmDiracStableProductMeasure {κ : Type*} [Fintype
 to a multivariate `SαS` random vector in `EuclideanSpace ℝ ι`. -/
 def symmDiracStableVector {κ : Type*} [Fintype κ]
     (d : κ → Metric.sphere (0 : EuclideanSpace ℝ ι) 1) (x : κ → ℝ) : EuclideanSpace ℝ ι :=
-  ∑ k, x k • (d k).1
+  ∑ k, x k • (d k).val
 
 /-- Definitional expansion of `PaperLib.ProbabilityTheory.symmDiracStableVector`. -/
 theorem symmDiracStableVector_def {κ : Type*} [Fintype κ]
     (d : κ → Metric.sphere (0 : EuclideanSpace ℝ ι) 1) (x : κ → ℝ) :
-    symmDiracStableVector d x = ∑ k, x k • (d k).1 :=
+    symmDiracStableVector d x = ∑ k, x k • (d k).val :=
   by rfl
 
 /-- `symmDiracStableVector d` is continuous on `κ → ℝ`. -/
@@ -820,7 +823,7 @@ theorem continuous_symmDiracStableVector {κ : Type*} [Fintype κ]
 theorem measurable_symmDiracStableVector {κ : Type*} [Fintype κ]
     (d : κ → Metric.sphere (0 : EuclideanSpace ℝ ι) 1) :
     Measurable (symmDiracStableVector d) :=
-  Finset.measurable_sum Finset.univ fun k _ ↦ (measurable_pi_apply k).smul_const (d k).1
+  Finset.measurable_sum Finset.univ fun k _ ↦ (measurable_pi_apply k).smul_const (d k).val
 
 /-- For `0 < α ≤ 2`, `symmDiracStableVector d` under `symmDiracStableProductMeasure α w` is
 a multivariate `SαS` random vector with spectral measure `symmDiracSpectralMeasure w d`. -/
@@ -835,22 +838,22 @@ theorem isMultivariateSAS_symmDirac {κ : Type*} [Fintype κ]
   rw [charFun_apply, integral_map (measurable_symmDiracStableVector d).aemeasurable (by fun_prop)]
   have hexp_prod :
       (fun x : κ → ℝ ↦ Complex.exp ((⟪symmDiracStableVector d x, θ⟫ : ℝ) * Complex.I)) =
-      fun x : κ → ℝ ↦ ∏ k : κ, Complex.exp ((⟪θ, (d k).1⟫ * x k : ℝ) * Complex.I) := by
+      fun x : κ → ℝ ↦ ∏ k : κ, Complex.exp ((⟪θ, (d k).val⟫ * x k : ℝ) * Complex.I) := by
     ext x
     rw [← Complex.exp_sum, symmDiracStableVector_def, sum_inner]
     congr 1
-    have hsum_eq : ∑ k : κ, ⟪x k • (d k).1, θ⟫ = ∑ k : κ, ⟪θ, (d k).1⟫ * x k := by
+    have hsum_eq : ∑ k : κ, ⟪x k • (d k).val, θ⟫ = ∑ k : κ, ⟪θ, (d k).val⟫ * x k := by
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [inner_smul_left, RCLike.conj_to_real, real_inner_comm]
       ring
     rw [hsum_eq, Complex.ofReal_sum, Finset.sum_mul]
   rw [hexp_prod, symmDiracStableProductMeasure_def,
     MeasureTheory.integral_fintype_prod_eq_prod (E := fun _ : κ ↦ ℝ)
-      (fun k y ↦ Complex.exp ((⟪θ, (d k).1⟫ * y : ℝ) * Complex.I))]
+      (fun k y ↦ Complex.exp ((⟪θ, (d k).val⟫ * y : ℝ) * Complex.I))]
   have hprod_cf :
-      (∏ k : κ, ∫ y : ℝ, Complex.exp ((⟪θ, (d k).1⟫ * y : ℝ) * Complex.I)
+      (∏ k : κ, ∫ y : ℝ, Complex.exp ((⟪θ, (d k).val⟫ * y : ℝ) * Complex.I)
         ∂TauCeti.Probability.stableMeasure α 0 ((2 * w k : ℝ≥0) ^ α⁻¹) 0) =
-      ∏ k : κ, ((Real.exp (-(2 * (w k : ℝ) * |⟪θ, (d k).1⟫| ^ α)) : ℝ) : ℂ) := by
+      ∏ k : κ, ((Real.exp (-(2 * (w k : ℝ) * |⟪θ, (d k).val⟫| ^ α)) : ℝ) : ℂ) := by
     refine Finset.prod_congr rfl fun k _ ↦ ?_
     simp_rw [Complex.ofReal_mul]
     rw [← charFun_apply_real,
@@ -860,7 +863,7 @@ theorem isMultivariateSAS_symmDirac {κ : Type*} [Fintype κ]
     rw [abs_mul, abs_of_nonneg hk_nonneg, NNReal.coe_rpow, NNReal.coe_mul, NNReal.coe_ofNat]
     rcases eq_or_ne (w k) 0 with hk0 | hk0
     · simp [hk0, Real.zero_rpow (inv_ne_zero hα0.ne'), Real.zero_rpow hα0.ne']
-    · rcases eq_or_ne ⟪θ, (d k).1⟫ 0 with hθ0 | _
+    · rcases eq_or_ne ⟪θ, (d k).val⟫ 0 with hθ0 | _
       · simp [hθ0, Real.zero_rpow hα0.ne']
       · rw [Real.mul_rpow (Real.rpow_nonneg (by positivity) _) (abs_nonneg _),
           ← Real.rpow_mul (by positivity), inv_mul_cancel₀ hα0.ne', Real.rpow_one]

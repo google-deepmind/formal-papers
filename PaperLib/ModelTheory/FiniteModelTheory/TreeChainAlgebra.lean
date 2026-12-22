@@ -9,9 +9,11 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.Algebra.MonoidAlgebra.Support
 import Mathlib.Data.Finset.Card
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -41,7 +43,6 @@ invertible-map game for `FP + rk`.
   edges touching a vertex subset.
 * `PaperLib.FiniteModelTheory.EmbeddedTree`: complete rooted `3`-ary tree of height `h` embedded
   in `Fin m`.
-* `PaperLib.FiniteModelTheory.chainAug`: augmentation homomorphism `R[Chain m q] →+* R`.
 * `PaperLib.FiniteModelTheory.treeAlphaTwo`, `PaperLib.FiniteModelTheory.treeAlphaOdd`: recursive
   invertible group-algebra elements over `ZMod 2` and `ZMod p` (`p` odd prime).
 
@@ -66,6 +67,7 @@ invertible-map game for `FP + rk`.
   pp. 14:1–14:53, 2023, DOI `10.1145/3572916`.
 * A. Dawar and B. Holm, *Pebble games with algebraic rules*, Fundamenta Informaticae **150**(3–4),
   pp. 281–316, 2017.
+* Anatole Dahan, *Group Order Logic*, arXiv:2505.15359 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,7 +89,7 @@ deriving DecidableEq
 /-- `Fintype` instance on `EdgeIdx m`. -/
 instance instFintypeEdgeIdx (m : ℕ) : Fintype (EdgeIdx m) :=
   Fintype.ofEquiv {p : Fin m × Fin m // p.1 < p.2}
-    { toFun := fun p => ⟨p.1.1, p.1.2, p.2⟩
+    { toFun := fun p => ⟨p.val.1, p.val.2, p.property⟩
       invFun := fun e => ⟨(e.src, e.dst), e.lt⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
@@ -445,87 +447,40 @@ theorem exists_embeddedTree {m : ℕ} (h : ℕ) (avail : Finset (Fin m)) (u₀ :
 
 /-! ### 4. Augmentation, Frobenius Power, and Recursive Tree Group-Algebra Elements -/
 
-/-- Augmentation ring homomorphism `R[M] →+* R` summing all coefficients. -/
-@[expose] noncomputable def chainAug (R M : Type*) [CommSemiring R] [AddMonoid M] :
-    AddMonoidAlgebra R M →+* R :=
-  AddMonoidAlgebra.liftNCRingHom (RingHom.id R) 1 (fun _ _ => Commute.one_right _)
-
-/-- `chainAug` evaluates to `r` on `single c r`. -/
-@[simp] theorem chainAug_single {R M : Type*} [CommSemiring R] [AddMonoid M] (c : M) (r : R) :
-    chainAug R M (AddMonoidAlgebra.single c r) = r := by
-  simp [chainAug]
-
-/-- `chainAug` respects `smul`. -/
-theorem chainAug_smul {R M : Type*} [CommSemiring R] [AddMonoid M]
-    (r : R) (x : AddMonoidAlgebra R M) :
-    chainAug R M (r • x) = r * chainAug R M x := by
-  have h : r • x = AddMonoidAlgebra.single 0 r * x := by
-    ext c
-    simp [AddMonoidAlgebra.coeff_single_zero_mul]
-  rw [h, map_mul, chainAug_single]
-
-private theorem coeff_sum_apply {R M ι : Type*} [Semiring R]
-    (s : Finset ι) (f : ι → AddMonoidAlgebra R M) (m : M) :
-    (∑ i ∈ s, f i).coeff m = ∑ i ∈ s, (f i).coeff m := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp
-  | @insert a s ha _ => simp [Finset.sum_insert ha]
-
-private theorem addMonoidAlgebra_eq_sum_single {R M : Type*} [Semiring R]
-    (x : AddMonoidAlgebra R M) :
-    x = ∑ c ∈ x.coeff.support, AddMonoidAlgebra.single c (x.coeff c) := by
-  classical
-  ext m
-  rw [coeff_sum_apply]
-  simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply, Finset.sum_ite_eq',
-    Finsupp.mem_support_iff, ne_eq, ite_not]
-  split_ifs with h <;> simp [h]
-
 /-- If every element in the support of `x` is sent to `0` by `f : M →+ N`, then
-`mapDomainRingHom R f x = single 0 (chainAug R M x)`. -/
+`mapDomainRingHom R f x = single 0 (Bialgebra.counitAlgHom R (AddMonoidAlgebra R M) x)`. -/
 theorem mapDomainRingHom_eq_single_aug_of_support_zero {R M N : Type*}
     [CommSemiring R] [AddMonoid M] [AddMonoid N]
     (f : M →+ N) (x : AddMonoidAlgebra R M) (hzero : ∀ c ∈ x.coeff.support, f c = 0) :
-    AddMonoidAlgebra.mapDomainRingHom R f x = AddMonoidAlgebra.single 0 (chainAug R M x) := by
-  classical
-  have hx := addMonoidAlgebra_eq_sum_single x
-  conv_lhs => rw [hx]
-  conv_rhs => rw [hx]
-  rw [map_sum, map_sum]
-  calc ∑ c ∈ x.coeff.support, AddMonoidAlgebra.mapDomainRingHom R f
-          (AddMonoidAlgebra.single c (x.coeff c))
-      = ∑ c ∈ x.coeff.support, AddMonoidAlgebra.single (0 : N) (x.coeff c) := by
-        refine Finset.sum_congr rfl fun c hc => ?_
-        simp [hzero c hc]
-    _ = AddMonoidAlgebra.single (0 : N) (∑ c ∈ x.coeff.support, x.coeff c) := by
-        ext m
-        rw [coeff_sum_apply]
-        simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-        split_ifs <;> simp
-    _ = AddMonoidAlgebra.single (0 : N) (∑ c ∈ x.coeff.support,
-          chainAug R M (AddMonoidAlgebra.single c (x.coeff c))) := by
-        congr 1
-        refine Finset.sum_congr rfl fun c _ => (chainAug_single c (x.coeff c)).symm
+    AddMonoidAlgebra.mapDomainRingHom R f x =
+      AddMonoidAlgebra.single 0 (Bialgebra.counitAlgHom R (AddMonoidAlgebra R M) x) := by
+  conv_lhs => rw [← AddMonoidAlgebra.sum_coeff_single x]
+  conv_rhs => rw [← AddMonoidAlgebra.sum_coeff_single x]
+  rw [Finsupp.sum, map_sum, map_sum, ← AddMonoidAlgebra.lsingle_apply (R := R), map_sum]
+  refine Finset.sum_congr rfl fun c hc => ?_
+  simp [hzero c hc]
 
 /-- Over `ZMod 2`, any element `x : AddMonoidAlgebra (ZMod 2) (Chain m (2 ^ i))` satisfies
-`x ^ (2 ^ i) = single 0 (chainAug x)`. -/
+`x ^ (2 ^ i) = single 0 (Bialgebra.counitAlgHom (ZMod 2) _ x)`. -/
 theorem pow_two_pow_eq_single_aug {m i : ℕ}
     (x : AddMonoidAlgebra (ZMod 2) (Chain m (2 ^ i))) :
-    x ^ (2 ^ i) = AddMonoidAlgebra.single 0 (chainAug (ZMod 2) (Chain m (2 ^ i)) x) := by
+    x ^ (2 ^ i) =
+      AddMonoidAlgebra.single 0
+        (Bialgebra.counitAlgHom (ZMod 2) (AddMonoidAlgebra (ZMod 2) (Chain m (2 ^ i))) x) := by
   classical
   have hchar : CharP (AddMonoidAlgebra (ZMod 2) (Chain m (2 ^ i))) 2 := by
     refine ⟨fun n => ?_⟩
     constructor
     · intro h
-      have haug := congrArg (chainAug (ZMod 2) (Chain m (2 ^ i))) h
+      have haug :=
+        congrArg (Bialgebra.counitAlgHom (ZMod 2) (AddMonoidAlgebra (ZMod 2) (Chain m (2 ^ i)))) h
       rw [map_natCast, map_zero] at haug
       exact (ZMod.natCast_eq_zero_iff n 2).mp haug
     · rintro ⟨k, rfl⟩
       have h2 : (2 : AddMonoidAlgebra (ZMod 2) (Chain m (2 ^ i))) = 0 := by
         ext c
         simp only [AddMonoidAlgebra.coeff_ofNat, AddMonoidAlgebra.coeff_zero, Finsupp.single_apply,
-          Finsupp.coe_zero, Pi.zero_apply]
+          FunLike.coe_zero, Pi.zero_apply]
         split_ifs
         · decide
         · rfl
@@ -542,14 +497,17 @@ theorem pow_two_pow_eq_single_aug {m i : ℕ}
       · exact zero_pow (Nat.ne_of_gt (Nat.two_pow_pos i))
       · exact one_pow _
     rw [hc0, hr]
-  rw [addMonoidAlgebra_eq_sum_single x, map_sum]
+  conv_lhs => rw [← AddMonoidAlgebra.sum_coeff_single x]
+  conv_rhs => rw [← AddMonoidAlgebra.sum_coeff_single x]
+  rw [Finsupp.sum, map_sum]
   induction x.coeff.support using Finset.induction with
   | empty =>
     simp only [Finset.sum_empty, AddMonoidAlgebra.single_zero]
     exact zero_pow (Nat.ne_of_gt (Nat.two_pow_pos i))
   | @insert c s hc ih =>
-    rw [Finset.sum_insert hc, Finset.sum_insert hc, add_pow_char_pow, hsingle, ih, chainAug_single,
+    rw [Finset.sum_insert hc, Finset.sum_insert hc, add_pow_char_pow, hsingle, ih,
       AddMonoidAlgebra.single_add]
+    simp
 
 /-- Recursive group-algebra element over `ZMod 2` on an `EmbeddedTree m h` splitting flow `2 ^ h`
 across two of three subtrees at each internal vertex. -/
@@ -573,25 +531,32 @@ the involutive formula `2⁻¹ (A₀ + A₁ + A₂ - A₀ A₁ A₂)` with edge 
         fun j => AddMonoidAlgebra.single (directedEdgeChain v (c j).root s) 1 * treeAlphaOdd (c j)
       ((2 : ZMod p)⁻¹) • (A 0 + A 1 + A 2 - A 0 * A 1 * A 2)
 
-/-- `chainAug (treeAlphaTwo T) = 1`. -/
-theorem chainAug_treeAlphaTwo {m i : ℕ} :
+/-- `Bialgebra.counitAlgHom (ZMod 2) _ (treeAlphaTwo T) = 1`. -/
+theorem counitAlgHom_treeAlphaTwo {m i : ℕ} :
     ∀ {h : ℕ} (T : EmbeddedTree m h),
-      chainAug (ZMod 2) (Chain m (2 ^ i)) (treeAlphaTwo T) = 1
+      Bialgebra.counitAlgHom (ZMod 2) (AddMonoidAlgebra (ZMod 2) (Chain m (2 ^ i)))
+        (treeAlphaTwo T) = 1
   | 0, .leaf _ => by simp [treeAlphaTwo]
   | h + 1, .branch v c => by
-    simp only [treeAlphaTwo, map_add, map_mul, chainAug_single, one_mul,
-      chainAug_treeAlphaTwo (c 0), chainAug_treeAlphaTwo (c 1), chainAug_treeAlphaTwo (c 2)]
+    simp only [treeAlphaTwo, map_add, map_mul,
+      counitAlgHom_treeAlphaTwo (c 0), counitAlgHom_treeAlphaTwo (c 1),
+      counitAlgHom_treeAlphaTwo (c 2)]
+    simp only [Bialgebra.counitAlgHom_apply, AddMonoidAlgebra.counit_single,
+      CommSemiring.counit_apply, one_mul]
     decide
 
-/-- `chainAug (treeAlphaOdd T) = 1` for every odd prime `p`. -/
-theorem chainAug_treeAlphaOdd {m i p : ℕ} [Fact p.Prime] (hp : p ≠ 2) :
+/-- `Bialgebra.counitAlgHom (ZMod p) _ (treeAlphaOdd T) = 1` for every odd prime `p`. -/
+theorem counitAlgHom_treeAlphaOdd {m i p : ℕ} [Fact p.Prime] (hp : p ≠ 2) :
     ∀ {h : ℕ} (T : EmbeddedTree m h),
-      chainAug (ZMod p) (Chain m (2 ^ i)) (treeAlphaOdd T) = 1
+      Bialgebra.counitAlgHom (ZMod p) (AddMonoidAlgebra (ZMod p) (Chain m (2 ^ i)))
+        (treeAlphaOdd T) = 1
   | 0, .leaf _ => by simp [treeAlphaOdd]
   | h + 1, .branch v c => by
-    simp only [treeAlphaOdd, chainAug_smul, map_sub, map_add, map_mul, chainAug_single, one_mul,
-      chainAug_treeAlphaOdd hp (c 0), chainAug_treeAlphaOdd hp (c 1),
-      chainAug_treeAlphaOdd hp (c 2)]
+    simp only [treeAlphaOdd, map_smul, map_sub, map_add, map_mul, smul_eq_mul,
+      counitAlgHom_treeAlphaOdd hp (c 0), counitAlgHom_treeAlphaOdd hp (c 1),
+      counitAlgHom_treeAlphaOdd hp (c 2)]
+    simp only [Bialgebra.counitAlgHom_apply, AddMonoidAlgebra.counit_single,
+      CommSemiring.counit_apply, one_mul]
     have h2 : (2 : ZMod p) ≠ 0 := by
       intro h0
       have hdvd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp h0
@@ -604,7 +569,7 @@ theorem chainAug_treeAlphaOdd {m i p : ℕ} [Fact p.Prime] (hp : p ≠ 2) :
 /-- `(treeAlphaTwo T) ^ (2 ^ i) = 1`. -/
 theorem treeAlphaTwo_pow_eq_one {m i h : ℕ} (T : EmbeddedTree m h) :
     (treeAlphaTwo (i := i) T) ^ (2 ^ i) = 1 := by
-  rw [pow_two_pow_eq_single_aug, chainAug_treeAlphaTwo T, AddMonoidAlgebra.one_def]
+  rw [pow_two_pow_eq_single_aug, counitAlgHom_treeAlphaTwo T, AddMonoidAlgebra.one_def]
 
 /-- `(treeAlphaOdd T) ^ 2 = 1` for every odd prime `p` and `i ≥ 1`. -/
 theorem treeAlphaOdd_sq_eq_one {m i p : ℕ} [Fact p.Prime] (hp : p ≠ 2) (hi : 1 ≤ i) :
@@ -654,7 +619,7 @@ theorem treeAlphaOdd_sq_eq_one {m i p : ℕ} [Fact p.Prime] (hp : p ≠ 2) (hi :
       have hcast : (4 : AddMonoidAlgebra (ZMod p) (Chain m (2 ^ i))) = (4 : ZMod p) • 1 := by
         ext c
         simp only [AddMonoidAlgebra.coeff_ofNat, AddMonoidAlgebra.coeff_smul,
-          AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single, Finsupp.coe_smul, Pi.smul_apply,
+          AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single, FunLike.coe_smul, Pi.smul_apply,
           Finsupp.single_apply, smul_eq_mul]
         split_ifs <;> simp
       calc (1 : AddMonoidAlgebra (ZMod p) (Chain m (2 ^ i))) + 1 + 1 + 1 * 1 * 1 +
@@ -676,54 +641,40 @@ theorem treeAlphaOdd_sq_eq_one {m i p : ℕ} [Fact p.Prime] (hp : p ≠ 2) (hi :
 private theorem mem_support_add {R M : Type*} [Semiring R] [AddCommMonoid M]
     {x y : AddMonoidAlgebra R M} {c : M}
     (hc : c ∈ (x + y).coeff.support) : c ∈ x.coeff.support ∨ c ∈ y.coeff.support := by
-  simp only [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_add, Finsupp.coe_add,
-    Pi.add_apply] at hc ⊢
-  by_contra h
-  push Not at h
-  exact hc (by rw [h.1, h.2, add_zero])
+  classical
+  rw [AddMonoidAlgebra.coeff_add] at hc
+  exact Finset.mem_union.mp (Finsupp.support_add hc)
 
 private theorem mem_support_sub {R M : Type*} [Ring R] [AddCommMonoid M]
     {x y : AddMonoidAlgebra R M} {c : M}
     (hc : c ∈ (x - y).coeff.support) : c ∈ x.coeff.support ∨ c ∈ y.coeff.support := by
-  simp only [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_sub, Finsupp.coe_sub,
-    Pi.sub_apply] at hc ⊢
-  by_contra h
-  push Not at h
-  exact hc (by rw [h.1, h.2, sub_zero])
+  classical
+  rw [AddMonoidAlgebra.coeff_sub] at hc
+  exact Finset.mem_union.mp (Finsupp.support_sub hc)
 
 private theorem mem_support_smul {R M : Type*} [Semiring R]
     {r : R} {x : AddMonoidAlgebra R M} {c : M}
     (hc : c ∈ (r • x).coeff.support) : c ∈ x.coeff.support := by
-  simp only [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_smul, Finsupp.coe_smul,
-    Pi.smul_apply, smul_eq_mul] at hc ⊢
-  intro h0
-  exact hc (by rw [h0, mul_zero])
+  rw [AddMonoidAlgebra.coeff_smul] at hc
+  exact Finsupp.support_smul hc
 
+open scoped Pointwise in
 private theorem mem_support_mul {R M : Type*} [Semiring R] [AddCommMonoid M]
     {x y : AddMonoidAlgebra R M} {c : M}
     (hc : c ∈ (x * y).coeff.support) :
     ∃ c₁ ∈ x.coeff.support, ∃ c₂ ∈ y.coeff.support, c₁ + c₂ = c := by
   classical
-  simp only [Finsupp.mem_support_iff] at hc
-  rw [AddMonoidAlgebra.mul_def] at hc
-  simp only [AddMonoidAlgebra.coeff_sum, Finsupp.sum, Finset.sum_apply'] at hc
-  by_contra hno
-  push Not at hno
-  apply hc
-  refine Finset.sum_eq_zero fun c₁ hc₁ => Finset.sum_eq_zero fun c₂ hc₂ => ?_
-  simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply, hno c₁ hc₁ c₂ hc₂, ↓reduceIte]
+  exact Finset.mem_add.mp (AddMonoidAlgebra.support_coeff_mul_subset x y hc)
 
 private theorem mem_support_single {R M : Type*} [Semiring R]
     {a c : M} {r : R} (hc : c ∈ (AddMonoidAlgebra.single a r).coeff.support) : c = a := by
-  classical
-  simp only [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_single, Finsupp.single_apply] at hc
-  by_contra hne
-  exact hc (by simp [Ne.symm hne])
+  rw [AddMonoidAlgebra.coeff_single] at hc
+  exact Finset.mem_singleton.mp (Finsupp.support_single_subset hc)
 
+open scoped Pointwise in
 private theorem mem_support_one {R M : Type*} [Semiring R] [AddCommMonoid M]
-    {c : M} (hc : c ∈ (1 : AddMonoidAlgebra R M).coeff.support) : c = 0 := by
-  rw [AddMonoidAlgebra.one_def] at hc
-  exact mem_support_single hc
+    {c : M} (hc : c ∈ (1 : AddMonoidAlgebra R M).coeff.support) : c = 0 :=
+  Finset.mem_zero.mp (AddMonoidAlgebra.support_coeff_one_subset hc)
 
 private theorem directedEdgeChain_support_verts {m q : ℕ} {V : Finset (Fin m)}
     {u w : Fin m} (hu : u ∈ V) (hw : w ∈ V) (s : ZMod q) :
@@ -758,20 +709,8 @@ private theorem mem_support_mapDomain {R M N : Type*} [Semiring R]
     (hd : d ∈ (AddMonoidAlgebra.mapDomain f x).coeff.support) :
     ∃ c ∈ x.coeff.support, f c = d := by
   classical
-  have hmap : AddMonoidAlgebra.mapDomain f x =
-      ∑ c ∈ x.coeff.support, AddMonoidAlgebra.single (f c) (x.coeff c) := by
-    conv_lhs => rw [addMonoidAlgebra_eq_sum_single x]
-    induction x.coeff.support using Finset.induction with
-    | empty => simp
-    | @insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.mapDomain_add,
-        AddMonoidAlgebra.mapDomain_single, ih]
-  rw [hmap, Finsupp.mem_support_iff, coeff_sum_apply] at hd
-  by_contra hno
-  push Not at hno
-  apply hd
-  refine Finset.sum_eq_zero fun c hc => ?_
-  simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply, hno c hc, ↓reduceIte]
+  rw [AddMonoidAlgebra.coeff_mapDomain] at hd
+  exact Finset.mem_image.mp (Finsupp.mapDomain_support hd)
 
 /-- Every chain in the support of `treeAlphaTwo T` is supported on edges within `T.verts`. -/
 theorem treeAlphaTwo_support_verts {m i : ℕ} :
@@ -912,7 +851,7 @@ theorem treeAlphaTwo_clean {m i : ℕ} :
       have h1 : φ (AddMonoidAlgebra.single (directedEdgeChain v (c j).root s) 1) = 1 := by
         simp [φ, projChain_directedEdgeChain_of_notMem hvU hrootU s, AddMonoidAlgebra.one_def]
       have h2 : φ (treeAlphaTwo (c j)) = 1 := by
-        rw [mapDomainRingHom_eq_single_aug_of_support_zero, chainAug_treeAlphaTwo,
+        rw [mapDomainRingHom_eq_single_aug_of_support_zero, counitAlgHom_treeAlphaTwo,
           AddMonoidAlgebra.one_def]
         intro d hd
         funext e
@@ -995,8 +934,8 @@ theorem treeAlphaTwo_clean {m i : ℕ} :
       push Not at hall
       obtain ⟨j₀, hj₀⟩ := hall
       have htwo : ∀ x : AddMonoidAlgebra (ZMod 2) (Chain m (2 ^ i)), x + x = 0 := fun x => by
-        ext e; simp only [AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply,
-          AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+        ext e; simp only [AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply,
+          AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
         have : ∀ a : ZMod 2, a + a = 0 := by decide
         exact this _
       have hvU : v ∉ U := by
@@ -1104,7 +1043,7 @@ theorem treeAlphaOdd_clean {m i p : ℕ} [Fact p.Prime] (hp : p ≠ 2) (hi : 1 �
       have h1 : φ (AddMonoidAlgebra.single (directedEdgeChain v (c j).root s) 1) = 1 := by
         simp [φ, projChain_directedEdgeChain_of_notMem hvU hrootU s, AddMonoidAlgebra.one_def]
       have h2 : φ (treeAlphaOdd (c j)) = 1 := by
-        rw [mapDomainRingHom_eq_single_aug_of_support_zero, chainAug_treeAlphaOdd hp,
+        rw [mapDomainRingHom_eq_single_aug_of_support_zero, counitAlgHom_treeAlphaOdd hp,
           AddMonoidAlgebra.one_def]
         intro d hd
         funext e

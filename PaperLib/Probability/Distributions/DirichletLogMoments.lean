@@ -57,6 +57,11 @@ parameter is strictly positive.
 - **Concrete witnesses**: `ProbabilityTheory.integral_log_betaMeasure_one_one`,
   `ProbabilityTheory.integral_log_eval_dirichletMeasure_fin_three_one`,
   `ProbabilityTheory.dirichletNonnegMeasure_fin_two_degenerate`.
+
+## References
+
+* Xiaoming Duan, Zhe Xu, Rui Yan, Ufuk Topcu, *Privacy-Utility Trade-Offs Against Limited
+  Adversaries*, arXiv:2106.14643 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -398,7 +403,7 @@ section DirichletNonnegMeasure
 
 private theorem sum_subtype_finset_pos_eq_sum {ι : Type*} {a : ι → ℝ} (ha : ∀ i, 0 ≤ a i)
     (s : Finset ι) [DecidablePred (fun i ↦ 0 < a i)] :
-    ∑ j ∈ s.subtype (fun i ↦ 0 < a i), a j.1 = ∑ i ∈ s, a i := by
+    ∑ j ∈ s.subtype (fun i ↦ 0 < a i), a j.val = ∑ i ∈ s, a i := by
   have hsum : ∑ i ∈ s, a i = ∑ i ∈ s with 0 < a i, a i := by
     rw [Finset.sum_filter]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -413,7 +418,7 @@ private theorem sum_subtype_finset_pos_eq_sum {ι : Type*} {a : ι → ℝ} (ha 
   · intro _ _ _ _ h
     exact congrArg Subtype.val h
   · intro j hj
-    exact ⟨j.1, Finset.mem_filter.mpr ⟨Finset.mem_subtype.mp hj, j.2⟩, rfl⟩
+    exact ⟨j.val, Finset.mem_filter.mpr ⟨Finset.mem_subtype.mp hj, j.property⟩, rfl⟩
   · intro _ _
     rfl
 
@@ -441,7 +446,7 @@ theorem dirichletZeroPad_apply_of_not {p : ι → Prop} [DecidablePred p]
     dirichletZeroPad p u i = 0 := by
   refine LinearIsometry.piLpExtendByZero_apply_eq_zero (f := Function.Embedding.subtype p) ?_ u
   rintro ⟨j, hj⟩
-  exact hi (hj ▸ j.2)
+  exact hi (hj ▸ j.property)
 
 /-- Zero-padding is measurable. -/
 @[fun_prop]
@@ -467,7 +472,7 @@ private theorem sum_dirichletZeroPad_finset {p : ι → Prop} [DecidablePred p]
       · intro _ _ _ _ h
         exact congrArg Subtype.val h
       · intro j hj
-        exact ⟨j.1, Finset.mem_filter.mpr ⟨Finset.mem_subtype.mp hj, j.2⟩, rfl⟩
+        exact ⟨j.val, Finset.mem_filter.mpr ⟨Finset.mem_subtype.mp hj, j.property⟩, rfl⟩
       · intro i hi
         exact dirichletZeroPad_apply_of_pos u (Finset.mem_filter.mp hi).2
 
@@ -477,9 +482,9 @@ private theorem sum_dirichletZeroPad {p : ι → Prop} [DecidablePred p]
   simpa [Finset.subtype_univ] using sum_dirichletZeroPad_finset u Finset.univ
 
 private theorem sum_subtype_pos_eq_sum {a : ι → ℝ} (ha : ∀ i, 0 ≤ a i) :
-    ∑ j : {i // 0 < a i}, a j.1 = ∑ i, a i := by
-  have hzero : ∑ j : {i // ¬ 0 < a i}, a j.1 = 0 :=
-    Finset.sum_eq_zero fun j _ ↦ le_antisymm (not_lt.mp j.2) (ha j.1)
+    ∑ j : {i // 0 < a i}, a j.val = ∑ i, a i := by
+  have hzero : ∑ j : {i // ¬ 0 < a i}, a j.val = 0 :=
+    Finset.sum_eq_zero fun j _ ↦ le_antisymm (not_lt.mp j.property) (ha j.val)
   have hsplit := Fintype.sum_subtype_add_sum_subtype (fun i ↦ 0 < a i) a
   linarith
 
@@ -490,7 +495,7 @@ When `∀ i, 0 ≤ a i` and `∃ i, 0 < a i`, this is the pushforward of the pos
 embedding `dirichletZeroPad (fun i ↦ 0 < a i)`. Outside this range, it is totalized to `0`. -/
 def dirichletNonnegMeasure (a : ι → ℝ) : Measure (EuclideanSpace ℝ ι) :=
   if (∀ i, 0 ≤ a i) ∧ (∃ i, 0 < a i) then
-    (dirichletMeasure fun j : {i // 0 < a i} ↦ a j.1).map
+    (dirichletMeasure fun j : {i // 0 < a i} ↦ a j.val).map
       (dirichletZeroPad fun i ↦ 0 < a i)
   else 0
 
@@ -498,7 +503,7 @@ def dirichletNonnegMeasure (a : ι → ℝ) : Measure (EuclideanSpace ℝ ι) :=
 theorem dirichletNonnegMeasure_def (a : ι → ℝ) :
     dirichletNonnegMeasure a =
       if (∀ i, 0 ≤ a i) ∧ (∃ i, 0 < a i) then
-        (dirichletMeasure fun j : {i // 0 < a i} ↦ a j.1).map
+        (dirichletMeasure fun j : {i // 0 < a i} ↦ a j.val).map
           (dirichletZeroPad fun i ↦ 0 < a i)
       else 0 :=
   (rfl)
@@ -507,7 +512,7 @@ theorem dirichletNonnegMeasure_def (a : ι → ℝ) :
 positive-parameter Dirichlet measure on `{i // 0 < a i}` under zero-padding. -/
 theorem dirichletNonnegMeasure_of_nonneg {a : ι → ℝ} (ha : ∀ i, 0 ≤ a i) (hpos : ∃ i, 0 < a i) :
     dirichletNonnegMeasure a =
-      (dirichletMeasure fun j : {i // 0 < a i} ↦ a j.1).map
+      (dirichletMeasure fun j : {i // 0 < a i} ↦ a j.val).map
         (dirichletZeroPad fun i ↦ 0 < a i) := by
   rw [dirichletNonnegMeasure_def, ite_eq_left ⟨ha, hpos⟩]
 
@@ -539,7 +544,7 @@ theorem dirichletNonnegMeasure_of_pos {a : ι → ℝ} (ha : ∀ i, 0 < a i) :
       ext i
       rw [dirichletZeroPad_apply_of_pos u (ha i), LinearIsometryEquiv.piLpCongrLeft_apply]
       rfl
-    have hmap := map_reindex_dirichletMeasure (e := e) (a := fun j : {i // 0 < a i} ↦ a j.1)
+    have hmap := map_reindex_dirichletMeasure (e := e) (a := fun j : {i // 0 < a i} ↦ a j.val)
     rw [← hfun] at hmap
     simpa [Function.comp_def, e] using hmap
 
@@ -551,8 +556,8 @@ theorem isProbabilityMeasure_dirichletNonnegMeasure {a : ι → ℝ} (ha : ∀ i
   rw [dirichletNonnegMeasure_of_nonneg ha hpos]
   obtain ⟨i₀, hi₀⟩ := hpos
   let _ : Nonempty {i // 0 < a i} := ⟨⟨i₀, hi₀⟩⟩
-  have _ : IsProbabilityMeasure (dirichletMeasure fun j : {i // 0 < a i} ↦ a j.1) :=
-    isProbabilityMeasure_dirichletMeasure fun j ↦ j.2
+  have _ : IsProbabilityMeasure (dirichletMeasure fun j : {i // 0 < a i} ↦ a j.val) :=
+    isProbabilityMeasure_dirichletMeasure fun j ↦ j.property
   infer_instance
 
 /-- `dirichletNonnegMeasure a` is a probability measure if and only if `∀ i, 0 ≤ a i` and
@@ -571,7 +576,7 @@ theorem isProbabilityMeasure_dirichletNonnegMeasure_iff {a : ι → ℝ} :
 private theorem ae_dirichletNonnegMeasure_of_map {a : ι → ℝ} {p : EuclideanSpace ℝ ι → Prop}
     (hp : MeasurableSet {x | p x})
     (hmap : (∀ i, 0 ≤ a i) → (∃ i, 0 < a i) →
-      ∀ᵐ u ∂dirichletMeasure fun j : {i // 0 < a i} ↦ a j.1,
+      ∀ᵐ u ∂dirichletMeasure fun j : {i // 0 < a i} ↦ a j.val,
         p (dirichletZeroPad (fun i ↦ 0 < a i) u)) :
     ∀ᵐ x ∂dirichletNonnegMeasure a, p x := by
   by_cases hv : (∀ i, 0 ≤ a i) ∧ (∃ i, 0 < a i)
@@ -593,7 +598,7 @@ theorem ae_nonneg_dirichletNonnegMeasure {a : ι → ℝ} :
     rw [hset]
     exact MeasurableSet.iInter fun i ↦
       measurableSet_Ici.preimage (EuclideanSpace.proj (𝕜 := ℝ) i).continuous.measurable
-  · filter_upwards [ae_pos_dirichletMeasure (a := fun j : {i // 0 < a i} ↦ a j.1)] with u hu i
+  · filter_upwards [ae_pos_dirichletMeasure (a := fun j : {i // 0 < a i} ↦ a j.val)] with u hu i
     by_cases hi : 0 < a i
     · rw [dirichletZeroPad_apply_of_pos u hi]
       exact (hu ⟨i, hi⟩).le
@@ -606,13 +611,13 @@ theorem ae_pos_of_pos_dirichletNonnegMeasure {a : ι → ℝ} :
   refine ae_dirichletNonnegMeasure_of_map (p := fun x ↦ ∀ i, 0 < a i → 0 < x i) ?_
     fun _ _ ↦ ?_
   · have hset : {x : EuclideanSpace ℝ ι | ∀ i, 0 < a i → 0 < x i} =
-        ⋂ i : {i // 0 < a i}, (EuclideanSpace.proj (𝕜 := ℝ) i.1) ⁻¹' Ioi 0 := by
+        ⋂ i : {i // 0 < a i}, (EuclideanSpace.proj (𝕜 := ℝ) i.val) ⁻¹' Ioi 0 := by
       ext x
       simp
     rw [hset]
     exact MeasurableSet.iInter fun i ↦
-      measurableSet_Ioi.preimage (EuclideanSpace.proj (𝕜 := ℝ) i.1).continuous.measurable
-  · filter_upwards [ae_pos_dirichletMeasure (a := fun j : {i // 0 < a i} ↦ a j.1)]
+      measurableSet_Ioi.preimage (EuclideanSpace.proj (𝕜 := ℝ) i.val).continuous.measurable
+  · filter_upwards [ae_pos_dirichletMeasure (a := fun j : {i // 0 < a i} ↦ a j.val)]
       with u hu i hi
     rw [dirichletZeroPad_apply_of_pos u hi]
     exact hu ⟨i, hi⟩
@@ -623,12 +628,13 @@ theorem ae_eq_zero_of_eq_zero_dirichletNonnegMeasure {a : ι → ℝ} :
   refine ae_dirichletNonnegMeasure_of_map (p := fun x ↦ ∀ i, a i = 0 → x i = 0) ?_
     fun _ _ ↦ ?_
   · have hset : {x : EuclideanSpace ℝ ι | ∀ i, a i = 0 → x i = 0} =
-        ⋂ i : {i // a i = 0}, (EuclideanSpace.proj (𝕜 := ℝ) i.1) ⁻¹' {0} := by
+        ⋂ i : {i // a i = 0}, (EuclideanSpace.proj (𝕜 := ℝ) i.val) ⁻¹' {0} := by
       ext x
       simp
     rw [hset]
     exact MeasurableSet.iInter fun i ↦
-      (measurableSet_singleton 0).preimage (EuclideanSpace.proj (𝕜 := ℝ) i.1).continuous.measurable
+      (measurableSet_singleton 0).preimage (EuclideanSpace.proj (𝕜 :=
+        ℝ) i.val).continuous.measurable
   · refine Filter.Eventually.of_forall fun u i hi ↦ ?_
     exact dirichletZeroPad_apply_of_not u (by simp [hi])
 
@@ -639,7 +645,7 @@ theorem ae_sum_eq_one_dirichletNonnegMeasure {a : ι → ℝ} :
   · have hcont : Continuous (fun x : EuclideanSpace ℝ ι ↦ ∑ i, x i) :=
       continuous_finsetSum Finset.univ fun i _ ↦ (EuclideanSpace.proj (𝕜 := ℝ) i).continuous
     exact (measurableSet_singleton 1).preimage hcont.measurable
-  · filter_upwards [ae_sum_eq_one_dirichletMeasure (a := fun j : {i // 0 < a i} ↦ a j.1)]
+  · filter_upwards [ae_sum_eq_one_dirichletMeasure (a := fun j : {i // 0 < a i} ↦ a j.val)]
       with u hu
     rwa [sum_dirichletZeroPad]
 
@@ -698,7 +704,7 @@ theorem integral_eval_dirichletNonnegMeasure {a : ι → ℝ} (ha : ∀ j, 0 ≤
         dirichletZeroPad (fun k ↦ 0 < a k) u i) = fun u ↦ u ⟨i, hai⟩ := by
       funext u
       exact dirichletZeroPad_apply_of_pos u hai
-    rw [heq, integral_eval_dirichletMeasure (fun j : {k // 0 < a k} ↦ j.2) ⟨i, hai⟩,
+    rw [heq, integral_eval_dirichletMeasure (fun j : {k // 0 < a k} ↦ j.property) ⟨i, hai⟩,
       sum_subtype_pos_eq_sum ha]
   · have hai0 : a i = 0 := le_antisymm (not_lt.mp hai) (ha i)
     have hae : (fun x : EuclideanSpace ℝ ι ↦ x i) =ᵐ[dirichletNonnegMeasure a] 0 := by
@@ -716,7 +722,7 @@ theorem variance_eval_dirichletNonnegMeasure {a : ι → ℝ} (ha : ∀ j, 0 ≤
   have _ : IsProbabilityMeasure (dirichletNonnegMeasure a) :=
     isProbabilityMeasure_dirichletNonnegMeasure ha hpos
   by_cases hai : 0 < a i
-  · have hvar := variance_map (μ := dirichletMeasure fun j : {k // 0 < a k} ↦ a j.1)
+  · have hvar := variance_map (μ := dirichletMeasure fun j : {k // 0 < a k} ↦ a j.val)
       (X := fun x : EuclideanSpace ℝ ι ↦ x i) (Y := dirichletZeroPad fun k ↦ 0 < a k)
       (by fun_prop) (measurable_dirichletZeroPad _).aemeasurable
     rw [← dirichletNonnegMeasure_of_nonneg ha hpos] at hvar
@@ -726,7 +732,7 @@ theorem variance_eval_dirichletNonnegMeasure {a : ι → ℝ} (ha : ∀ j, 0 ≤
       exact dirichletZeroPad_apply_of_pos u hai
     rw [hvar, heq]
     let _ : Nonempty {k // 0 < a k} := ⟨⟨i, hai⟩⟩
-    rw [variance_eval_dirichletMeasure (fun j : {k // 0 < a k} ↦ j.2) ⟨i, hai⟩,
+    rw [variance_eval_dirichletMeasure (fun j : {k // 0 < a k} ↦ j.property) ⟨i, hai⟩,
       sum_subtype_pos_eq_sum ha]
   · have hai0 : a i = 0 := le_antisymm (not_lt.mp hai) (ha i)
     have hae : (fun x : EuclideanSpace ℝ ι ↦ x i) =ᵐ[dirichletNonnegMeasure a] 0 := by
@@ -743,7 +749,7 @@ theorem integrable_log_eval_dirichletNonnegMeasure {a : ι → ℝ} (ha : ∀ j,
   rw [dirichletNonnegMeasure_of_nonneg ha ⟨i, hai⟩]
   have hmeas : AEStronglyMeasurable
       (fun x : EuclideanSpace ℝ ι ↦ Real.log (x i))
-      ((dirichletMeasure fun j : {k // 0 < a k} ↦ a j.1).map
+      ((dirichletMeasure fun j : {k // 0 < a k} ↦ a j.val).map
         (dirichletZeroPad fun k ↦ 0 < a k)) :=
     (Real.measurable_log.comp
       (EuclideanSpace.proj (𝕜 := ℝ) i).continuous.measurable).aestronglyMeasurable
@@ -753,7 +759,7 @@ theorem integrable_log_eval_dirichletNonnegMeasure {a : ι → ℝ} (ha : ∀ j,
     funext u
     rw [dirichletZeroPad_apply_of_pos u hai]
   simpa only [Function.comp_def, heq] using
-    integrable_log_eval_dirichletMeasure (fun j : {k // 0 < a k} ↦ j.2) ⟨i, hai⟩
+    integrable_log_eval_dirichletMeasure (fun j : {k // 0 < a k} ↦ j.property) ⟨i, hai⟩
 
 /-- If `∀ j, 0 ≤ a j` and `0 < a i`, the expected coordinate logarithm under
 `dirichletNonnegMeasure a` equals `Real.digamma (a i) - Real.digamma (∑ j, a j)`. -/
@@ -763,7 +769,7 @@ theorem integral_log_eval_dirichletNonnegMeasure {a : ι → ℝ} (ha : ∀ j, 0
       Real.digamma (a i) - Real.digamma (∑ j, a j) := by
   have hmeas : AEStronglyMeasurable
       (fun x : EuclideanSpace ℝ ι ↦ Real.log (x i))
-      ((dirichletMeasure fun j : {k // 0 < a k} ↦ a j.1).map
+      ((dirichletMeasure fun j : {k // 0 < a k} ↦ a j.val).map
         (dirichletZeroPad fun k ↦ 0 < a k)) :=
     (Real.measurable_log.comp
       (EuclideanSpace.proj (𝕜 := ℝ) i).continuous.measurable).aestronglyMeasurable
@@ -773,7 +779,7 @@ theorem integral_log_eval_dirichletNonnegMeasure {a : ι → ℝ} (ha : ∀ j, 0
       Real.log (dirichletZeroPad (fun k ↦ 0 < a k) u i)) = fun u ↦ Real.log (u ⟨i, hai⟩) := by
     funext u
     rw [dirichletZeroPad_apply_of_pos u hai]
-  rw [heq, integral_log_eval_dirichletMeasure (fun j : {k // 0 < a k} ↦ j.2) ⟨i, hai⟩,
+  rw [heq, integral_log_eval_dirichletMeasure (fun j : {k // 0 < a k} ↦ j.property) ⟨i, hai⟩,
     sum_subtype_pos_eq_sum ha]
 
 /-- If `∀ j, 0 ≤ a j` and `s` contains at least one coordinate with `0 < a i`, then
@@ -786,7 +792,7 @@ theorem integrable_log_sum_dirichletNonnegMeasure {a : ι → ℝ} (ha : ∀ j, 
   rw [dirichletNonnegMeasure_of_nonneg ha ⟨i₀, hi₀⟩]
   have hmeas : AEStronglyMeasurable
       (fun x : EuclideanSpace ℝ ι ↦ Real.log (∑ i ∈ s, x i))
-      ((dirichletMeasure fun j : {k // 0 < a k} ↦ a j.1).map
+      ((dirichletMeasure fun j : {k // 0 < a k} ↦ a j.val).map
         (dirichletZeroPad fun k ↦ 0 < a k)) :=
     (Real.measurable_log.comp (Finset.measurable_sum s fun i _ ↦
       (EuclideanSpace.proj (𝕜 := ℝ) i).continuous.measurable)).aestronglyMeasurable
@@ -798,7 +804,7 @@ theorem integrable_log_sum_dirichletNonnegMeasure {a : ι → ℝ} (ha : ∀ j, 
     funext u
     rw [sum_dirichletZeroPad_finset]
   simpa only [Function.comp_def, heq] using
-    integrable_log_sum_dirichletMeasure (fun j : {k // 0 < a k} ↦ j.2) hs'
+    integrable_log_sum_dirichletMeasure (fun j : {k // 0 < a k} ↦ j.property) hs'
 
 /-- If `∀ j, 0 ≤ a j` and `s` contains at least one coordinate with `0 < a i`, the expected
 logarithm of `∑ i ∈ s, x i` under `dirichletNonnegMeasure a` equals
@@ -810,7 +816,7 @@ theorem integral_log_sum_dirichletNonnegMeasure {a : ι → ℝ} (ha : ∀ j, 0 
   obtain ⟨i₀, hi₀s, hi₀⟩ := hs
   have hmeas : AEStronglyMeasurable
       (fun x : EuclideanSpace ℝ ι ↦ Real.log (∑ i ∈ s, x i))
-      ((dirichletMeasure fun j : {k // 0 < a k} ↦ a j.1).map
+      ((dirichletMeasure fun j : {k // 0 < a k} ↦ a j.val).map
         (dirichletZeroPad fun k ↦ 0 < a k)) :=
     (Real.measurable_log.comp (Finset.measurable_sum s fun i _ ↦
       (EuclideanSpace.proj (𝕜 := ℝ) i).continuous.measurable)).aestronglyMeasurable
@@ -822,7 +828,7 @@ theorem integral_log_sum_dirichletNonnegMeasure {a : ι → ℝ} (ha : ∀ j, 0 
       fun u ↦ Real.log (∑ j ∈ s.subtype (fun k ↦ 0 < a k), u j) := by
     funext u
     rw [sum_dirichletZeroPad_finset]
-  rw [heq, integral_log_sum_dirichletMeasure (fun j : {k // 0 < a k} ↦ j.2) hs',
+  rw [heq, integral_log_sum_dirichletMeasure (fun j : {k // 0 < a k} ↦ j.property) hs',
     sum_subtype_finset_pos_eq_sum ha s, sum_subtype_pos_eq_sum ha]
 
 /-- For `∀ i, 0 ≤ a i`, nonnegative weights `c`, and some coordinate `i` with `0 < c i ∧ 0 < a i`,
@@ -838,13 +844,13 @@ theorem integrable_log_linear_dirichletNonnegMeasure {a : ι → ℝ} (ha : ∀ 
       measurable_const.mul (EuclideanSpace.proj (𝕜 := ℝ) i).continuous.measurable
   have hmeas : AEStronglyMeasurable
       (fun x : EuclideanSpace ℝ ι ↦ Real.log (∑ i, c i * x i))
-      ((dirichletMeasure fun j : {k // 0 < a k} ↦ a j.1).map
+      ((dirichletMeasure fun j : {k // 0 < a k} ↦ a j.val).map
         (dirichletZeroPad fun k ↦ 0 < a k)) :=
     (Real.measurable_log.comp hmeas_sum).aestronglyMeasurable
   refine (integrable_map_measure hmeas (measurable_dirichletZeroPad _).aemeasurable).mpr ?_
   have hsum_eq (u : EuclideanSpace ℝ {j // 0 < a j}) :
       ∑ i, c i * dirichletZeroPad (fun k ↦ 0 < a k) u i =
-        ∑ j : {k // 0 < a k}, c j.1 * u j := by
+        ∑ j : {k // 0 < a k}, c j.val * u j := by
     calc
       ∑ i, c i * dirichletZeroPad (fun k ↦ 0 < a k) u i =
           ∑ i with 0 < a i, c i * dirichletZeroPad (fun k ↦ 0 < a k) u i := by
@@ -853,25 +859,25 @@ theorem integrable_log_linear_dirichletNonnegMeasure {a : ι → ℝ} (ha : ∀ 
         split_ifs with hi
         · rfl
         · simp [dirichletZeroPad_apply_of_not u hi]
-      _ = ∑ j : {k // 0 < a k}, c j.1 * u j := by
+      _ = ∑ j : {k // 0 < a k}, c j.val * u j := by
         symm
-        refine Finset.sum_bij (fun j _ ↦ j.1) ?_ ?_ ?_ ?_
+        refine Finset.sum_bij (fun j _ ↦ j.val) ?_ ?_ ?_ ?_
         · intro j _
-          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩
+          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.property⟩
         · intro _ _ _ _ h
           exact Subtype.ext h
         · intro i hi
           exact ⟨⟨i, (Finset.mem_filter.mp hi).2⟩, Finset.mem_univ _, rfl⟩
         · intro j _
-          rw [dirichletZeroPad_apply_of_pos u j.2]
+          rw [dirichletZeroPad_apply_of_pos u j.property]
   have heq : (fun u : EuclideanSpace ℝ {j // 0 < a j} ↦
       Real.log (∑ i, c i * dirichletZeroPad (fun k ↦ 0 < a k) u i)) =
-      fun u ↦ Real.log (∑ j : {k // 0 < a k}, c j.1 * u j) := by
+      fun u ↦ Real.log (∑ j : {k // 0 < a k}, c j.val * u j) := by
     funext u
     rw [hsum_eq]
   simpa only [Function.comp_def, heq] using
-    integrable_log_linear_dirichletMeasure (fun j : {k // 0 < a k} ↦ j.2)
-      (fun j ↦ hc j.1) ⟨⟨i₀, hai₀⟩, hci₀⟩
+    integrable_log_linear_dirichletMeasure (fun j : {k // 0 < a k} ↦ j.property)
+      (fun j ↦ hc j.val) ⟨⟨i₀, hai₀⟩, hci₀⟩
 
 /-- As total concentration scales to infinity along `t ↦ t * w` for nonnegative `w` with `0 < w i`,
 the expected logarithm of coordinate `i` under `dirichletNonnegMeasure (fun j ↦ t * w j)`

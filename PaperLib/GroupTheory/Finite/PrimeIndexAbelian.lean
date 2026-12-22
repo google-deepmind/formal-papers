@@ -46,6 +46,11 @@ subgroup lattices and Leinster groups:
   `Subgroup.eq_of_normal_of_card_eq_of_squarefree`, `Group.isSolvable_of_squarefree`,
   `Group.isSolvable_of_not_isSimpleGroup_of_card_eq_prime_sq_mul_prime_mul_prime`.
 * `IsPGroup.eq_two_and_three_of_prime_dvd_card_mulAut_of_card_sq`.
+
+## References
+
+* Sekhar Jyoti Baishya, *On Leinster groups of order pqrs*, arXiv:1911.04829 (2019) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -157,7 +162,7 @@ theorem center_le_of_normal_isMulCommutative_index_prime {p : ℕ} (hp : p.Prime
     (hnc : ¬ IsMulCommutative G) {A : Subgroup G} [hAn : A.Normal] [hA : IsMulCommutative A]
     (hidx : A.index = p) : Subgroup.center G ≤ A := by
   by_contra hnot
-  obtain ⟨z, hzZ, hzA⟩ := IsConcreteLE.not_le_iff_exists.mp hnot
+  obtain ⟨z, hzZ, hzA⟩ := not_le_iff_exists_mem_notMem.mp hnot
   have htop : A ⊔ Subgroup.zpowers z = ⊤ :=
     index_sup_zpowers_eq_one_of_notMem hp hidx hzA
   apply hnc
@@ -209,7 +214,7 @@ theorem card_eq_prime_mul_card_commutator_mul_card_center {p : ℕ} (hp : p.Prim
     index_sup_zpowers_eq_one_of_notMem hp hidx hg
   have hZ_le : Subgroup.center G ≤ A :=
     center_le_of_normal_isMulCommutative_index_prime hp hnc hidx
-  have hconj_mem (a : A) : g * (a : G) * g⁻¹ ∈ A := hAn.conj_mem a a.2 g
+  have hconj_mem (a : A) : g * (a : G) * g⁻¹ ∈ A := hAn.conj_mem a a.property g
   have hcomm_A (x y : G) (hx : x ∈ A) (hy : y ∈ A) : x * y = y * x :=
     congrArg Subtype.val (hAc.is_comm.comm ⟨x, hx⟩ ⟨y, hy⟩)
   let φ : A →* G :=
@@ -219,9 +224,9 @@ theorem card_eq_prime_mul_card_commutator_mul_card_center {p : ℕ} (hp : p.Prim
         simp only [Subgroup.coe_mul, commutatorElement_def, mul_inv_rev]
         have hg_b : g * (b : G) * g⁻¹ ∈ A := hconj_mem b
         have hba : (b : G)⁻¹ * (a : G)⁻¹ = (a : G)⁻¹ * (b : G)⁻¹ :=
-          hcomm_A _ _ (inv_mem b.2) (inv_mem a.2)
+          hcomm_A _ _ (inv_mem b.property) (inv_mem a.property)
         have hgb_a : (g * (b : G) * g⁻¹) * (a : G)⁻¹ = (a : G)⁻¹ * (g * (b : G) * g⁻¹) :=
-          hcomm_A _ _ hg_b (inv_mem a.2)
+          hcomm_A _ _ hg_b (inv_mem a.property)
         calc g * ((a : G) * (b : G)) * g⁻¹ * ((b : G)⁻¹ * (a : G)⁻¹)
             = g * (a : G) * (b : G) * g⁻¹ * ((a : G)⁻¹ * (b : G)⁻¹) := by
                 rw [hba]; simp [mul_assoc]
@@ -236,13 +241,13 @@ theorem card_eq_prime_mul_card_commutator_mul_card_center {p : ℕ} (hp : p.Prim
     exact Subgroup.commutator_mem_commutator (Subgroup.mem_top g) (Subgroup.mem_top (a : G))
   have hrange_le_A : φ.range ≤ A := by
     rintro _ ⟨a, rfl⟩
-    exact A.mul_mem (hconj_mem a) (inv_mem a.2)
+    exact A.mul_mem (hconj_mem a) (inv_mem a.property)
   have hconj_range (z : G) (hy : z ∈ φ.range) (k : ℤ) :
       g ^ k * z * (g ^ k)⁻¹ ∈ φ.range := by
     have hstep : ∀ y ∈ φ.range, g * y * g⁻¹ ∈ φ.range ∧ g⁻¹ * y * g ∈ φ.range := by
       rintro _ ⟨a, rfl⟩
       refine ⟨⟨⟨g * (a : G) * g⁻¹, hconj_mem a⟩, ?_⟩,
-        ⟨⟨g⁻¹ * (a : G) * g, hAn.conj_mem' a a.2 g⟩, ?_⟩⟩
+        ⟨⟨g⁻¹ * (a : G) * g, hAn.conj_mem' a a.property g⟩, ?_⟩⟩
       · change ⁅g, g * (a : G) * g⁻¹⁆ = g * ⁅g, (a : G)⁆ * g⁻¹
         simp [commutatorElement_def, mul_assoc]
       · change ⁅g, g⁻¹ * (a : G) * g⁆ = g⁻¹ * ⁅g, (a : G)⁆ * g
@@ -335,7 +340,7 @@ theorem card_eq_prime_mul_card_commutator_mul_card_center {p : ℕ} (hp : p.Prim
       have hga : g * (a : G) = (a : G) * g := commutatorElement_eq_one_iff_commute.mp ha
       have ha_comm_gen : ∀ u ∈ ((A : Set G) ∪ {g}), (a : G) * u = u * (a : G) := by
         rintro u (huA | rfl)
-        · exact hcomm_A _ _ a.2 huA
+        · exact hcomm_A _ _ a.property huA
         · exact hga.symm
       have hx' : x ∈ Subgroup.closure ((A : Set G) ∪ {g}) := by
         rw [Subgroup.closure_union, Subgroup.closure_eq, ← Subgroup.zpowers_eq_closure, htop]

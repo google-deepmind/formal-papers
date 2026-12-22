@@ -38,6 +38,11 @@ degree $d$ (Berkani 1999; Hamdan--Berkani 2024):
   `ContinuousLinearMap.closedComplemented_ker_pow_of_leftBFredholm`,
   `ContinuousLinearMap.coFG_of_sup_finiteDimensional`,
   `ContinuousLinearMap.closedComplemented_of_range_coFG`.
+
+## References
+
+* Kai Yan, *On the spectral identities and fundamental properties of one-sided Drazin inverses
+  in Banach algebras*, arXiv:2504.18995 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,7 +146,7 @@ lemma closedComplemented_map_mkQ_of_le
           change x - PZ x = x - z; rw [← hPZ_sub]
         rw [h1PZ_x]
         exact neg_mem_iff.mp (by simpa using hzx)
-      · refine ⟨PZ x, (Z.projectionOntoL M hMZ.symm x).2, ?_⟩
+      · refine ⟨PZ x, (Z.projectionOntoL M hMZ.symm x).property, ?_⟩
         have h1PZ_x : (1 - PZ) x = x - PZ x := rfl
         rw [h1PZ_x] at hxK
         exact neg_mem_iff.mp (by simpa using hxK)
@@ -247,7 +252,7 @@ lemma closedComplemented_of_range_coFG [CompleteSpace 𝕜] [CompleteSpace X] {Y
   have hW_inj : Function.Injective (Ψ.range.mkQ.domRestrict W) := by
     intro w₁ w₂ hw
     have hsub : (w₁ : X) - (w₂ : X) ∈ Ψ.range ⊓ W := by
-      refine ⟨(Submodule.Quotient.eq Ψ.range).mp ?_, Submodule.sub_mem W w₁.2 w₂.2⟩
+      refine ⟨(Submodule.Quotient.eq Ψ.range).mp ?_, Submodule.sub_mem W w₁.property w₂.property⟩
       exact hw
     rw [hW_compl.inf_eq_bot, Submodule.mem_bot] at hsub
     exact Subtype.ext (sub_eq_zero.mp hsub)
@@ -262,7 +267,7 @@ lemma closedComplemented_of_range_coFG [CompleteSpace 𝕜] [CompleteSpace X] {Y
     rintro ⟨q, w⟩ hqw
     have heq0 : Ψbar q + (w : X) = 0 := hqw
     have hmem_inf : (w : X) ∈ Ψ.range ⊓ W := by
-      refine ⟨?_, w.2⟩
+      refine ⟨?_, w.property⟩
       rw [← hΨbar_range]
       refine ⟨-q, ?_⟩
       change Ψbar (-q) = (w : X)
@@ -414,7 +419,7 @@ lemma kerQuotientOp_isLeftBFredholm_step {T : X →L[𝕜] X} {k : ℕ}
     let U := ((kerQuotientOp T).ker ⊓ ((kerQuotientOp T) ^ k).range : Submodule 𝕜 (X ⧸ T.ker))
     let K := (T.ker ⊓ (T ^ (k + 1)).range : Submodule 𝕜 X)
     let ψ : U →ₗ[𝕜] K :=
-      { toFun := fun u ↦ ⟨kerQuotientLift T u.1, by
+      { toFun := fun u ↦ ⟨kerQuotientLift T u.val, by
           rcases u with ⟨q, hxu⟩
           obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective (R := 𝕜) T.ker q
           rw [kerQuotientOp_ker_inf_range_pow_iff] at hxu
@@ -428,8 +433,8 @@ lemma kerQuotientOp_isLeftBFredholm_step {T : X →L[𝕜] X} {k : ℕ}
             rw [map_sub, sub_eq_zero] at hTw
             rw [pow_succ', ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
             exact hTw.symm⟩
-        map_add' := fun a b ↦ Subtype.ext (map_add (kerQuotientLift T) a.1 b.1)
-        map_smul' := fun c a ↦ Subtype.ext (map_smul (kerQuotientLift T) c a.1) }
+        map_add' := fun a b ↦ Subtype.ext (map_add (kerQuotientLift T) a.val b.val)
+        map_smul' := fun c a ↦ Subtype.ext (map_smul (kerQuotientLift T) c a.val) }
     have hψ_inj : Function.Injective ψ := by
       rintro ⟨q₁, _⟩ ⟨q₂, _⟩ hxy
       obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective (R := 𝕜) T.ker q₁
@@ -487,7 +492,7 @@ lemma isClosed_range_pow_of_leftBFredholm :
       rintro ⟨_, y, rfl⟩
       exact ⟨y, rfl⟩
     have hq_k : IsQuotientMap Φk := Φk.isQuotientMap hΦk_surj
-    let Wk1 : Set Rk := {z : Rk | z.1 ∈ (S ^ (k + 1)).range}
+    let Wk1 : Set Rk := {z : Rk | z.val ∈ (S ^ (k + 1)).range}
     have hpre_Wk1 : Φk ⁻¹' Wk1 = ((S.range ⊔ (S ^ k).ker : Submodule 𝕜 (X ⧸ T.ker)) :
         Set (X ⧸ T.ker)) := by
       ext y
@@ -543,11 +548,12 @@ lemma isClosed_range_pow_of_leftBFredholm :
       rw [hN₁_pre]; exact hclosed_q.preimage (Submodule.continuous_mkQ T.ker)
     have hN₁_banach : CompleteSpace N₁ := hN₁_closed.completeSpace_coe
     let Φ₁ : X × T.ker →L[𝕜] N₁ :=
-      { toFun := fun p ↦ ⟨(T ^ (k + 1)) p.1 + p.2.1, Submodule.add_mem_sup ⟨p.1, rfl⟩ p.2.2⟩
+      { toFun := fun p ↦ ⟨(T ^ (k + 1)) p.1 +
+          p.2.val, Submodule.add_mem_sup ⟨p.1, rfl⟩ p.2.property⟩
         map_add' := fun a b ↦ Subtype.ext (by simp [map_add]; abel)
         map_smul' := fun c a ↦ Subtype.ext (by simp [map_smul])
         cont := (((T ^ (k + 1)).continuous.comp continuous_fst).add
-          (continuous_subtype_val.comp continuous_snd)).subtype_mk _ }
+          (continuous_subtypeVal.comp continuous_snd)).subtype_mk _ }
     have hΦ₁_surj : Function.Surjective Φ₁ := by
       rintro ⟨y, hy⟩
       rcases Submodule.mem_sup.mp hy with ⟨_, ⟨x, rfl⟩, z, hz, rfl⟩
@@ -557,20 +563,20 @@ lemma isClosed_range_pow_of_leftBFredholm :
       Submodule.comap T.ker.subtype (T.ker ⊓ (T ^ (k + 1)).range)
     have hK_fin_fd : FiniteDimensional 𝕜 K_fin := by
       let ι : K_fin →ₗ[𝕜] (T.ker ⊓ (T ^ (k + 1)).range : Submodule 𝕜 X) :=
-        { toFun := fun z ↦ ⟨z.1.1, z.2⟩
+        { toFun := fun z ↦ ⟨z.val.val, z.property⟩
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl }
       have hι_inj : Function.Injective ι := fun a b h ↦
-        Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.1) h))
+        Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.val) h))
       exact FiniteDimensional.of_injective ι hι_inj
-    let S_sub : Set N₁ := {y : N₁ | y.1 ∈ (T ^ (k + 1)).range}
+    let S_sub : Set N₁ := {y : N₁ | y.val ∈ (T ^ (k + 1)).range}
     have hpre_S : Φ₁ ⁻¹' S_sub = Set.univ ×ˢ (K_fin : Set T.ker) := by
       ext ⟨x, z⟩
       simp only [Set.mem_preimage, S_sub, Set.mem_ofPred_eq, Φ₁, ContinuousLinearMap.coe_mk',
         LinearMap.coe_mk, AddHom.coe_mk, Set.mem_prod, Set.mem_univ, true_and,
         SetLike.mem_coe, K_fin, Submodule.mem_comap, Submodule.coe_subtype, Submodule.mem_inf]
-      refine ⟨fun h ↦ ⟨z.2, ?_⟩, fun ⟨_, hzR⟩ ↦ Submodule.add_mem _ ⟨x, rfl⟩ hzR⟩
-      have : ((T ^ (k + 1)) x + z.1) - (T ^ (k + 1)) x ∈ (T ^ (k + 1)).range :=
+      refine ⟨fun h ↦ ⟨z.property, ?_⟩, fun ⟨_, hzR⟩ ↦ Submodule.add_mem _ ⟨x, rfl⟩ hzR⟩
+      have : ((T ^ (k + 1)) x + z.val) - (T ^ (k + 1)) x ∈ (T ^ (k + 1)).range :=
         Submodule.sub_mem _ h ⟨x, rfl⟩
       simpa using this
     have hS_closed : IsClosed S_sub := by
@@ -606,19 +612,19 @@ lemma finiteDimensional_ker_pow_inf_range_pow_of_leftBFredholm :
     let B : Submodule 𝕜 (X ⧸ T.ker) :=
       (kerQuotientOp T ^ k).ker ⊓ ((kerQuotientOp T) ^ k).range
     let f : A →ₗ[𝕜] B :=
-      { toFun := fun a ↦ ⟨Submodule.Quotient.mk a.1, by
+      { toFun := fun a ↦ ⟨Submodule.Quotient.mk a.val, by
           refine ⟨?_, ?_⟩
-          · change (kerQuotientOp T ^ k) (Submodule.Quotient.mk a.1) = 0
+          · change (kerQuotientOp T ^ k) (Submodule.Quotient.mk a.val) = 0
             rw [kerQuotientOp_pow_mk, Submodule.Quotient.mk_eq_zero, LinearMap.mem_ker]
-            change T ((T ^ k) a.1) = 0
+            change T ((T ^ k) a.val) = 0
             rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← pow_succ']
-            exact a.2.1
-          · rcases a.2.2 with ⟨u, hu⟩
+            exact a.property.1
+          · rcases a.property.2 with ⟨u, hu⟩
             refine ⟨(kerQuotientOp T) (Submodule.Quotient.mk u), ?_⟩
             change (kerQuotientOp T ^ k) (kerQuotientOp T (Submodule.Quotient.mk u)) =
-              Submodule.Quotient.mk a.1
+              Submodule.Quotient.mk a.val
             rw [kerQuotientOp_mk, kerQuotientOp_pow_mk]
-            have hpow_u : (T ^ k) (T u) = a.1 := by
+            have hpow_u : (T ^ k) (T u) = a.val := by
               rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← pow_succ]
               exact hu
             rw [hpow_u]⟩
@@ -629,9 +635,9 @@ lemma finiteDimensional_ker_pow_inf_range_pow_of_leftBFredholm :
           (Submodule.inclusion (inf_le_inf_right _ (ker_pow_monotone T (Nat.le_add_left 1 k))) :
             ((T.ker ⊓ (T ^ (k + 1)).range : Submodule 𝕜 X)) →ₗ[𝕜] A) ⊤ := by
       intro a ha
-      have ha_ker : a.1 ∈ T.ker :=
+      have ha_ker : a.val ∈ T.ker :=
         (Submodule.Quotient.mk_eq_zero T.ker).mp (congrArg Subtype.val ha)
-      exact ⟨⟨a.1, ha_ker, a.2.2⟩, trivial, rfl⟩
+      exact ⟨⟨a.val, ha_ker, a.property.2⟩, trivial, rfl⟩
     have : FiniteDimensional 𝕜 (LinearMap.ker f) := by
       have : FiniteDimensional 𝕜 (T.ker ⊓ (T ^ (k + 1)).range : Submodule 𝕜 X) := hfin
       exact Submodule.finiteDimensional_of_le hker_f
@@ -814,26 +820,27 @@ lemma closedComplemented_range_pow_sup_ker_pow_of_leftBFredholm
           (Submodule.add_mem_sup ⟨u, rfl⟩ (Submodule.add_mem _ hTw_ker hz))
           ⟨v, hv, rfl⟩
     let Φ_top : Md × Vq →L[𝕜] Mtop :=
-      { toFun := fun p ↦ ⟨p.1.1 + kerQuotientLift T p.2.1, by
+      { toFun := fun p ↦ ⟨p.1.val + kerQuotientLift T p.2.val, by
           rw [← hsup_Md_Wv]
-          exact Submodule.add_mem_sup p.1.2 ⟨p.2.1, p.2.2, rfl⟩⟩
+          exact Submodule.add_mem_sup p.1.property ⟨p.2.val, p.2.property, rfl⟩⟩
         map_add' := fun a b ↦ Subtype.ext (by simp [map_add]; abel)
         map_smul' := fun c a ↦ Subtype.ext (by simp [map_smul])
-        cont := ((continuous_subtype_val.comp continuous_fst).add
+        cont := ((continuous_subtypeVal.comp continuous_fst).add
           ((kerQuotientLift T).continuous.comp
-            (continuous_subtype_val.comp continuous_snd))).subtype_mk
+            (continuous_subtypeVal.comp continuous_snd))).subtype_mk
               (fun p ↦ by
                 rw [← hsup_Md_Wv]
-                exact Submodule.add_mem_sup p.1.2 ⟨p.2.1, p.2.2, rfl⟩) }
+                exact Submodule.add_mem_sup p.1.property ⟨p.2.val, p.2.property, rfl⟩) }
     have hΦ_ker : LinearMap.ker (Φ_top : Md × Vq →ₗ[𝕜] Mtop) = ⊥ := by
       rw [eq_bot_iff]
       rintro ⟨m, v⟩ hmv
-      have heq0 : m.1 + kerQuotientLift T v.1 = 0 := congrArg Subtype.val hmv
-      have hmem : kerQuotientLift T v.1 ∈ Md ⊓ Wv :=
-        ⟨by rw [eq_neg_of_add_eq_zero_right heq0]; exact Md.neg_mem m.2, ⟨v.1, v.2, rfl⟩⟩
+      have heq0 : m.val + kerQuotientLift T v.val = 0 := congrArg Subtype.val hmv
+      have hmem : kerQuotientLift T v.val ∈ Md ⊓ Wv :=
+        ⟨by rw [eq_neg_of_add_eq_zero_right heq0]; exact Md.neg_mem m.property, ⟨v.val,
+            v.property, rfl⟩⟩
       rw [hdisj_Md_Wv.eq_bot, Submodule.mem_bot] at hmem
       have hv0 : v = 0 := by
-        obtain ⟨x, hx⟩ := Submodule.Quotient.mk_surjective (R := 𝕜) T.ker v.1
+        obtain ⟨x, hx⟩ := Submodule.Quotient.mk_surjective (R := 𝕜) T.ker v.val
         rw [← hx, kerQuotientLift_mk] at hmem
         exact Subtype.ext (hx ▸ (Submodule.Quotient.mk_eq_zero T.ker).mpr hmem)
       subst hv0
@@ -858,10 +865,10 @@ lemma closedComplemented_range_pow_sup_ker_pow_of_leftBFredholm
         · rintro ⟨y, ⟨⟨m, v⟩, ⟨hm0, _⟩, heq⟩, rfl⟩
           have hm0' : m = 0 := hm0
           subst hm0'
-          have hy_eq : kerQuotientLift T v.1 = y.1 := by
-            have h1 : (Φ_top ((0 : Md), v)).1 = y.1 := Subtype.ext_iff.mp heq
+          have hy_eq : kerQuotientLift T v.val = y.val := by
+            have h1 : (Φ_top ((0 : Md), v)).val = y.val := Subtype.ext_iff.mp heq
             simpa [Φ_top] using h1
-          exact ⟨v.1, v.2, hy_eq⟩
+          exact ⟨v.val, v.property, hy_eq⟩
       rw [himg]
       exact hcompl.isClosed.isClosedEmbedding_subtypeVal.isClosedMap _
         (eΦ.toHomeomorph.isClosed_image.mpr (isClosed_singleton.prod isClosed_univ))
@@ -877,15 +884,16 @@ lemma closedComplemented_range_pow_sup_ker_pow_of_leftBFredholm
     let Ψ_wz : Wv × Ztop →L[𝕜] X := Wv.subtypeL.coprod Ztop.subtypeL
     have hΨ_wz_inj : Function.Injective Ψ_wz := by
       intro p₁ p₂ hp
-      have hsub : (p₁.1.1 - p₂.1.1) + (p₁.2.1 - p₂.2.1) = 0 := by
-        have hp' : (p₁.1.1 + p₁.2.1) - (p₂.1.1 + p₂.2.1) = 0 :=
+      have hsub : (p₁.1.val - p₂.1.val) + (p₁.2.val - p₂.2.val) = 0 := by
+        have hp' : (p₁.1.val + p₁.2.val) - (p₂.1.val + p₂.2.val) = 0 :=
           sub_eq_zero.mpr hp
-        calc (p₁.1.1 - p₂.1.1) + (p₁.2.1 - p₂.2.1)
-            = (p₁.1.1 + p₁.2.1) - (p₂.1.1 + p₂.2.1) := by abel
+        calc (p₁.1.val - p₂.1.val) + (p₁.2.val - p₂.2.val)
+            = (p₁.1.val + p₁.2.val) - (p₂.1.val + p₂.2.val) := by abel
           _ = 0 := hp'
-      have hmem : p₁.1.1 - p₂.1.1 ∈ Wv ⊓ Ztop :=
-        ⟨Wv.sub_mem p₁.1.2 p₂.1.2,
-          by rw [eq_neg_of_add_eq_zero_left hsub]; exact Ztop.neg_mem (Ztop.sub_mem p₁.2.2 p₂.2.2)⟩
+      have hmem : p₁.1.val - p₂.1.val ∈ Wv ⊓ Ztop :=
+        ⟨Wv.sub_mem p₁.1.property p₂.1.property,
+          by rw [eq_neg_of_add_eq_zero_left hsub]; exact Ztop.neg_mem
+              (Ztop.sub_mem p₁.2.property p₂.2.property)⟩
       rw [hdisj_Wv_Ztop.eq_bot, Submodule.mem_bot] at hmem
       have h1 : p₁.1 = p₂.1 := Subtype.ext (sub_eq_zero.mp hmem)
       have h2 : p₁.2 = p₂.2 :=
@@ -912,20 +920,20 @@ lemma closedComplemented_range_pow_sup_ker_pow_of_leftBFredholm
       have hw0 : w ∈ Md ⊓ Wv := ⟨hxMd, hw⟩
       rwa [hdisj_Md_Wv.eq_bot, Submodule.mem_bot] at hw0
     let Φ_all : Md × (Wv × Ztop) →L[𝕜] X :=
-      { toFun := fun p ↦ p.1.1 + (p.2.1.1 + p.2.2.1)
+      { toFun := fun p ↦ p.1.val + (p.2.1.val + p.2.2.val)
         map_add' := fun a b ↦ by simp; abel
         map_smul' := fun c a ↦ by simp [smul_add]
-        cont := (continuous_subtype_val.comp continuous_fst).add
-          ((continuous_subtype_val.comp (continuous_fst.comp continuous_snd)).add
-            (continuous_subtype_val.comp (continuous_snd.comp continuous_snd))) }
+        cont := (continuous_subtypeVal.comp continuous_fst).add
+          ((continuous_subtypeVal.comp (continuous_fst.comp continuous_snd)).add
+            (continuous_subtypeVal.comp (continuous_snd.comp continuous_snd))) }
     have hΦ_all_ker : LinearMap.ker (Φ_all : Md × (Wv × Ztop) →ₗ[𝕜] X) = ⊥ := by
       rw [eq_bot_iff]
       rintro ⟨m, w, z⟩ hmwz
-      have heq0 : m.1 + (w.1 + z.1) = 0 := hmwz
-      have hm_inf : m.1 ∈ Md ⊓ WZ :=
-        ⟨m.2, by
+      have heq0 : m.val + (w.val + z.val) = 0 := hmwz
+      have hm_inf : m.val ∈ Md ⊓ WZ :=
+        ⟨m.property, by
           rw [eq_neg_of_add_eq_zero_left heq0]
-          exact WZ.neg_mem (Submodule.add_mem_sup w.2 z.2)⟩
+          exact WZ.neg_mem (Submodule.add_mem_sup w.property z.property)⟩
       rw [hMdWZ_disj.eq_bot, Submodule.mem_bot] at hm_inf
       have hm0 : m = 0 := Subtype.ext hm_inf
       subst hm0
@@ -950,7 +958,7 @@ lemma closedComplemented_range_pow_sup_ker_pow_of_leftBFredholm
           exact ⟨((0 : Md), (⟨w, hw⟩, ⟨z, hz⟩)), ⟨rfl, trivial⟩, by simp [eAll, Φ_all]⟩
         · rintro ⟨⟨m, ⟨w, z⟩⟩, ⟨hm0, _⟩, rfl⟩
           have hm0' : m = 0 := hm0
-          exact ⟨w.1, w.2, z.1, z.2, by simp [eAll, Φ_all, hm0']⟩
+          exact ⟨w.val, w.property, z.val, z.property, by simp [eAll, Φ_all, hm0']⟩
       rw [himg]
       exact eAll.toHomeomorph.isClosed_image.mpr (isClosed_singleton.prod isClosed_univ)
     have hCompl_all : IsCompl Md WZ := ⟨hMdWZ_disj, codisjoint_iff.mpr hMdWZ_top⟩
@@ -978,11 +986,11 @@ lemma closedComplemented_ker_pow_of_leftBFredholm
   let I : Submodule 𝕜 Kd := Submodule.comap Kd.subtype (Kd ⊓ Rd)
   have hI_fd : FiniteDimensional 𝕜 I := by
     let ι : I →ₗ[𝕜] (Kd ⊓ Rd : Submodule 𝕜 X) :=
-      { toFun := fun z ↦ ⟨z.1.1, z.2⟩
+      { toFun := fun z ↦ ⟨z.val.val, z.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     exact FiniteDimensional.of_injective ι
-      (fun a b h ↦ Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.1) h)))
+      (fun a b h ↦ Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.val) h)))
   have hKd_banach : CompleteSpace Kd := hKd_closed.completeSpace_coe
   obtain ⟨K₀_sub, hIK₀⟩ := (Submodule.ClosedComplemented.of_finiteDimensional I).exists_isTopCompl
   let K₀ : Submodule 𝕜 X := Submodule.map Kd.subtype K₀_sub
@@ -1002,12 +1010,12 @@ lemma closedComplemented_ker_pow_of_leftBFredholm
     rw [hIK₀.isCompl.inf_eq_bot, Submodule.mem_bot] at hmem
     exact congrArg Subtype.val hmem
   have hsup_Rd_K₀ : Rd ⊔ K₀ = Rd ⊔ Kd := by
-    refine le_antisymm (sup_le_sup_left (by rintro _ ⟨z, _, rfl⟩; exact z.2) _) ?_
+    refine le_antisymm (sup_le_sup_left (by rintro _ ⟨z, _, rfl⟩; exact z.property) _) ?_
     intro y hy
     rcases Submodule.mem_sup.mp hy with ⟨r, hrRd, k, hkKd, rfl⟩
     have hmem : (⟨k, hkKd⟩ : Kd) ∈ I ⊔ K₀_sub := by rw [hIK₀.isCompl.sup_eq_top]; trivial
     rcases Submodule.mem_sup.mp hmem with ⟨a, haI, b, hbK₀, hab⟩
-    have heq : k = (a.1 : X) + b.1 := (congrArg Subtype.val hab).symm
+    have heq : k = (a.val : X) + b.val := (congrArg Subtype.val hab).symm
     rw [heq, ← add_assoc]
     exact Submodule.add_mem_sup (Rd.add_mem hrRd haI.2) ⟨b, hbK₀, rfl⟩
   let M_sum : Submodule 𝕜 X := Rd ⊔ Kd
@@ -1015,22 +1023,23 @@ lemma closedComplemented_ker_pow_of_leftBFredholm
   have hRd_banach : CompleteSpace Rd := hRd_closed.completeSpace_coe
   have hK₀_banach : CompleteSpace K₀ := hK₀_closed.completeSpace_coe
   let Φ : Rd × K₀ →L[𝕜] M_sum :=
-    { toFun := fun p ↦ ⟨p.1.1 + p.2.1, by
-        have hmem : p.1.1 + p.2.1 ∈ Rd ⊔ K₀ := Submodule.add_mem_sup p.1.2 p.2.2
+    { toFun := fun p ↦ ⟨p.1.val + p.2.val, by
+        have hmem : p.1.val + p.2.val ∈ Rd ⊔ K₀ := Submodule.add_mem_sup p.1.property p.2.property
         rwa [hsup_Rd_K₀] at hmem⟩
       map_add' := fun a b ↦ Subtype.ext (by simp; abel)
       map_smul' := fun c a ↦ Subtype.ext (by simp [smul_add])
-      cont := ((continuous_subtype_val.comp continuous_fst).add
-        (continuous_subtype_val.comp continuous_snd)).subtype_mk
+      cont := ((continuous_subtypeVal.comp continuous_fst).add
+        (continuous_subtypeVal.comp continuous_snd)).subtype_mk
           (fun p ↦ by
-            have hmem : p.1.1 + p.2.1 ∈ Rd ⊔ K₀ := Submodule.add_mem_sup p.1.2 p.2.2
+            have hmem : p.1.val + p.2.val ∈ Rd ⊔ K₀ :=
+                Submodule.add_mem_sup p.1.property p.2.property
             rwa [hsup_Rd_K₀] at hmem) }
   have hΦ_ker : LinearMap.ker (Φ : Rd × K₀ →ₗ[𝕜] M_sum) = ⊥ := by
     rw [eq_bot_iff]
     rintro ⟨r, k⟩ hrk
-    have heq0 : r.1 + k.1 = 0 := congrArg Subtype.val hrk
-    have hmem : r.1 ∈ Rd ⊓ K₀ :=
-      ⟨r.2, by rw [eq_neg_of_add_eq_zero_left heq0]; exact K₀.neg_mem k.2⟩
+    have heq0 : r.val + k.val = 0 := congrArg Subtype.val hrk
+    have hmem : r.val ∈ Rd ⊓ K₀ :=
+      ⟨r.property, by rw [eq_neg_of_add_eq_zero_left heq0]; exact K₀.neg_mem k.property⟩
     rw [hdisj_Rd_K₀.eq_bot, Submodule.mem_bot] at hmem
     have hr0 : r = 0 := Subtype.ext hmem
     subst hr0
@@ -1050,11 +1059,11 @@ lemma closedComplemented_ker_pow_of_leftBFredholm
   let I_rd : Submodule 𝕜 Rd := Submodule.comap Rd.subtype I_fin
   have hI_rd_fd : FiniteDimensional 𝕜 I_rd := by
     let ι : I_rd →ₗ[𝕜] I_fin :=
-      { toFun := fun z ↦ ⟨z.1.1, z.2⟩
+      { toFun := fun z ↦ ⟨z.val.val, z.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     exact FiniteDimensional.of_injective ι
-      (fun a b h ↦ Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.1) h)))
+      (fun a b h ↦ Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.val) h)))
   obtain ⟨R₀_sub, hIR₀⟩ :=
     (Submodule.ClosedComplemented.of_finiteDimensional I_rd).exists_isTopCompl
   let R₀ : Submodule 𝕜 X := Submodule.map Rd.subtype R₀_sub
@@ -1073,8 +1082,8 @@ lemma closedComplemented_ker_pow_of_leftBFredholm
     rcases Submodule.mem_sup.mp hm with ⟨r, hr, k, hk, rfl⟩
     have hr_split : (⟨r, hr⟩ : Rd) ∈ I_rd ⊔ R₀_sub := by rw [hIR₀.isCompl.sup_eq_top]; trivial
     rcases Submodule.mem_sup.mp hr_split with ⟨a, haI, b, hbR, hab⟩
-    have hr_eq : r = (a.1 : X) + b.1 := (congrArg Subtype.val hab).symm
-    have hxeq : (r + k) + z = ((a.1 : X) + k) + (b.1 + z) := by rw [hr_eq]; abel
+    have hr_eq : r = (a.val : X) + b.val := (congrArg Subtype.val hab).symm
+    have hxeq : (r + k) + z = ((a.val : X) + k) + (b.val + z) := by rw [hr_eq]; abel
     rw [hxeq]
     exact Submodule.add_mem_sup (Submodule.add_mem Kd haI.1 hk)
       (Submodule.add_mem_sup ⟨b, hbR, rfl⟩ hz)
@@ -1088,39 +1097,39 @@ lemma closedComplemented_ker_pow_of_leftBFredholm
     rcases hrR₀ with ⟨b, hbR, rfl⟩
     have hz_M : z ∈ M_sum ⊓ Z_sum := by
       refine ⟨?_, hzZ⟩
-      have : (b.1 + z) - b.1 ∈ M_sum :=
-        Submodule.sub_mem M_sum (Submodule.mem_sup_right hxKd) (Submodule.mem_sup_left b.2)
+      have : (b.val + z) - b.val ∈ M_sum :=
+        Submodule.sub_mem M_sum (Submodule.mem_sup_right hxKd) (Submodule.mem_sup_left b.property)
       simpa using this
     rw [hMZ.isCompl.inf_eq_bot, Submodule.mem_bot] at hz_M
     subst hz_M
     rw [add_zero] at hxKd ⊢
-    have hb_inf : b ∈ I_rd ⊓ R₀_sub := ⟨⟨hxKd, b.2⟩, hbR⟩
+    have hb_inf : b ∈ I_rd ⊓ R₀_sub := ⟨⟨hxKd, b.property⟩, hbR⟩
     rw [hIR₀.isCompl.inf_eq_bot, Submodule.mem_bot] at hb_inf
     exact congrArg Subtype.val hb_inf
   let Ψ_all : Kd × (R₀ × Z_sum) →L[𝕜] X :=
-    { toFun := fun p ↦ p.1.1 + (p.2.1.1 + p.2.2.1)
+    { toFun := fun p ↦ p.1.val + (p.2.1.val + p.2.2.val)
       map_add' := fun a b ↦ by simp; abel
       map_smul' := fun c a ↦ by simp [smul_add]
-      cont := (continuous_subtype_val.comp continuous_fst).add
-        ((continuous_subtype_val.comp (continuous_fst.comp continuous_snd)).add
-          (continuous_subtype_val.comp (continuous_snd.comp continuous_snd))) }
+      cont := (continuous_subtypeVal.comp continuous_fst).add
+        ((continuous_subtypeVal.comp (continuous_fst.comp continuous_snd)).add
+          (continuous_subtypeVal.comp (continuous_snd.comp continuous_snd))) }
   have hΨ_all_ker : LinearMap.ker (Ψ_all : Kd × (R₀ × Z_sum) →ₗ[𝕜] X) = ⊥ := by
     rw [eq_bot_iff]
     rintro ⟨k, r, z⟩ hkrz
-    have heq0 : k.1 + (r.1 + z.1) = 0 := hkrz
-    have hk_inf : k.1 ∈ Kd ⊓ U :=
-      ⟨k.2, by
+    have heq0 : k.val + (r.val + z.val) = 0 := hkrz
+    have hk_inf : k.val ∈ Kd ⊓ U :=
+      ⟨k.property, by
         rw [eq_neg_of_add_eq_zero_left heq0]
-        exact U.neg_mem (Submodule.add_mem_sup r.2 z.2)⟩
+        exact U.neg_mem (Submodule.add_mem_sup r.property z.property)⟩
     rw [hKdU_disj.eq_bot, Submodule.mem_bot] at hk_inf
     have hk0 : k = 0 := Subtype.ext hk_inf
     subst hk0
     simp only [Submodule.coe_zero, zero_add] at heq0
     have hdisj_R₀Z : Disjoint R₀ Z_sum :=
       hMZ.isCompl.disjoint.mono_left
-        (le_sup_of_le_left (by rintro _ ⟨b, _, rfl⟩; exact b.2))
-    have hr_inf : r.1 ∈ R₀ ⊓ Z_sum :=
-      ⟨r.2, by rw [eq_neg_of_add_eq_zero_left heq0]; exact Z_sum.neg_mem z.2⟩
+        (le_sup_of_le_left (by rintro _ ⟨b, _, rfl⟩; exact b.property))
+    have hr_inf : r.val ∈ R₀ ⊓ Z_sum :=
+      ⟨r.property, by rw [eq_neg_of_add_eq_zero_left heq0]; exact Z_sum.neg_mem z.property⟩
     rw [hdisj_R₀Z.eq_bot, Submodule.mem_bot] at hr_inf
     have hr0 : r = 0 := Subtype.ext hr_inf
     subst hr0
@@ -1144,7 +1153,7 @@ lemma closedComplemented_ker_pow_of_leftBFredholm
         exact ⟨((0 : Kd), (⟨r, hr⟩, ⟨z, hz⟩)), ⟨rfl, trivial⟩, by simp [eAll, Ψ_all]⟩
       · rintro ⟨⟨k, ⟨r, z⟩⟩, ⟨hk0, _⟩, rfl⟩
         have hk0' : k = 0 := hk0
-        exact ⟨r.1, r.2, z.1, z.2, by simp [eAll, Ψ_all, hk0']⟩
+        exact ⟨r.val, r.property, z.val, z.property, by simp [eAll, Ψ_all, hk0']⟩
     rw [himg]
     exact eAll.toHomeomorph.isClosed_image.mpr (isClosed_singleton.prod isClosed_univ)
   have hCompl_KdU : IsCompl Kd U := ⟨hKdU_disj, codisjoint_iff.mpr hKdU_top⟩

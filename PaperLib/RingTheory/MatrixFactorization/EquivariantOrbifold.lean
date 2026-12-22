@@ -41,6 +41,11 @@ under standard Lean axioms.
 * `trivialCrepantToricFan`, `trivialGroup_crepant_orbifold_equivalence`, `nonSLFinOneAction`,
   `isEmpty_crepantToricFan_nonSL_fin_one`,
   `not_nonempty_equivalence_karoubi_smooth_vs_quadric`.
+
+## References
+
+* Anton Rarovskii, *Non-invertible quasihomogeneous singularities and their Landau-Ginzburg
+  orbifolds*, arXiv:2405.17091 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -602,7 +607,8 @@ theorem chartPullback_smul (c : ℂ) (f : MvPolynomial (Fin n) ℂ) :
   rw [F.chartPullback_eq_sum_superset α (c • f) MvPolynomial.support_smul, chartPullback_def,
     Finset.smul_sum]
   exact Finset.sum_congr rfl fun m _ ↦ by
-    rw [MvPolynomial.coeff_smul, MvPolynomial.smul_monomial]; rfl
+    rw [MvPolynomial.smul_monomial, AddMonoidAlgebra.coeff_smul, smul_apply]
+    rfl
 
 private theorem chartPullback_sum {ι : Type*} (s : Finset ι) (g : ι → MvPolynomial (Fin n) ℂ) :
     F.chartPullback α (∑ x ∈ s, g x) = ∑ x ∈ s, F.chartPullback α (g x) := by

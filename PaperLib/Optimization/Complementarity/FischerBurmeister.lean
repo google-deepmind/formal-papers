@@ -71,6 +71,11 @@ and sharpness witnesses.
 - Separation witnesses: `Complementarity.exists_inconsistent_lcp_natResidualSq_fin_two`,
   `Complementarity.not_exists_isMinOn_natResidualSq_nonlinear_fin_two`,
   `Complementarity.exists_isVariationalInequalitySol_mixedOrthantCone_fin_two`.
+
+## References
+
+* Louis Shuo Wang, *Introduction to Mathematical Programming with Equilibrium Constraints
+  (MPECs) and Bilevel Optimization*, arXiv:2605.00386 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -765,8 +770,8 @@ theorem exists_isMinOn_natResidualSq_affine_of_isConvexPolyhedron
     change φ xJ ≤ φ y; rw [hφ_on hxJ, hφ_on hy]; exact hminJ hy
   let activePieces : Finset (Finset ι) := Finset.univ.filter fun J ↦ (piece J).Nonempty
   obtain ⟨x₀, hx₀⟩ := hne
-  have hex_cand : ∀ J : activePieces, ∃ xJ ∈ piece J.1, IsMinOn φ (piece J.1) xJ :=
-    fun J ↦ hpiece_min J.1 (Finset.mem_filter.mp J.2).2
+  have hex_cand : ∀ J : activePieces, ∃ xJ ∈ piece J.val, IsMinOn φ (piece J.val) xJ :=
+    fun J ↦ hpiece_min J.val (Finset.mem_filter.mp J.property).2
   choose xCand hxCand_mem hxCand_min using hex_cand
   obtain ⟨JStar, _, hJStar_min⟩ :=
     Finset.exists_min_image Finset.univ (fun J : activePieces ↦ φ (xCand J))

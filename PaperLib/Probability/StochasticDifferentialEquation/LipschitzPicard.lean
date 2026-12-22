@@ -7,6 +7,7 @@ public import PaperLib.Probability.StochasticCalculus.MultidimItoFormula.OneDimI
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.DoobMaximal
 import PaperLib.Probability.StochasticCalculus.LocalIntegral.Stopping
 import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Topology.Algebra.Order.Floor
 import TauCeti.Probability.Process.ExitExhaustion
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.Stopping
@@ -49,6 +50,12 @@ $\mathcal{F}_0$-measurable initial data, and concrete Brownian witnesses continu
   `ProbabilityTheory.IsStrongSDESolution.isMultiLocalItoProcess_coord`
 * `ProbabilityTheory.stoppedProcess_eq_ae_of_lipschitzOn`,
   `ProbabilityTheory.IsStrongSDESolution.indist_of_lipschitz`
+
+## References
+
+* Parul Tiwari, Malavika Smitha, Hammed Olawale Fatoyinbo, *Stochastic Modelling and Analysis of
+  Within-Farm Highly Pathogenic Avian Influenza Dynamics in Dairy Cattle*, arXiv:2512.15118
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +122,9 @@ theorem isStrongSDESolution_iff {Ω ι κ : Type*} [Fintype ι] [Fintype κ] {m�
       (∀ i : ι, (fun t ω ↦ X t ω i) ≡ᵐ[P] fun t ω ↦
         X₀ ω i + (∫ s in Ioc 0 t, b (X s ω) i ∂nnvolume) +
           multiLocalItoIntegral hB (fun k s ω' ↦ σ k (X s ω') i) t ω) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
+  ⟨fun h ↦ ⟨h.isStronglyPredictable_X, h.ae_continuous_X, h.ae_integrableOn_drift,
+      h.locallyBrownianIntegrable_diff, h.eq_indist⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4,
+          h5⟩⟩
 
 private lemma isStronglyPredictable_comp_coord {Ω ι : Type*} [Finite ι] {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration ℝ≥0 mΩ} {X : ℝ≥0 → Ω → EuclideanSpace ℝ ι} (hX : IsStronglyPredictable ℱ X)
@@ -177,7 +186,7 @@ theorem IsStrongSDESolution.ambientNullAugmentation {Ω ι κ : Type*} [Fintype 
     {X : ℝ≥0 → Ω → EuclideanSpace ℝ ι} (h : IsStrongSDESolution hB b σ X₀ X)
     (hc : ∀ k, ∀ᵐ ω ∂P, Continuous (fun t ↦ B k t ω)) :
     IsStrongSDESolution hB.ambientNullAugmentation b σ X₀ X := by
-  have hle := ℱ.le_ambientNullAugmentation P
+  have hle := (Filtration.ambientNullAugmentation P).le_closure ℱ
   refine ⟨h.isStronglyPredictable_X.mono (predictable_mono hle), h.ae_continuous_X,
     h.ae_integrableOn_drift,
     fun i k ↦ locallyBrownianIntegrable_mono hle (h.locallyBrownianIntegrable_diff i k), fun i ↦ ?_⟩
@@ -234,10 +243,7 @@ section StoppedLocalUniqueness
 
 private lemma comap_volume_restrict_Ioc_eq_timeMeasure (T : ℝ≥0) :
     (volume.restrict (Ioc 0 (T : ℝ))).comap ((↑) : ℝ≥0 → ℝ) = timeMeasure T := by
-  rw [NNReal.comap_volume_restrict_Ioc T, timeMeasure_def]
-
-private lemma timeMeasure_eq_restrict_nnvolume (T : ℝ≥0) :
-    timeMeasure T = nnvolume.restrict (Ioc 0 T) := by rw [timeMeasure_def, nnvolume_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, timeMeasure_def]
 
 private lemma Continuous.integrableOn_Ioc_nnvolume {f : ℝ≥0 → ℝ} (hf : Continuous f) (t : ℝ≥0) :
     IntegrableOn f (Ioc 0 t) nnvolume :=
@@ -251,7 +257,7 @@ private lemma setIntegral_Ioc_pow_nnvolume (m : ℕ) (t : ℝ≥0) :
     (∫ s in Ioc 0 t, (s : ℝ) ^ m ∂nnvolume) = (t : ℝ) ^ (m + 1) / ((m + 1 : ℕ) : ℝ) := by
   have hint : (∫ s in Ioc 0 t, (s : ℝ) ^ m ∂nnvolume) = ∫ r in Ioc 0 (t : ℝ), r ^ m ∂volume := by
     change (∫ s, (fun r : ℝ ↦ r ^ m) (s : ℝ) ∂(nnvolume.restrict (Ioc 0 t))) = _
-    rw [← timeMeasure_eq_restrict_nnvolume, ← integral_map NNReal.continuous_coe.aemeasurable
+    rw [← timeMeasure_eq_nnvolume_restrict, ← integral_map NNReal.continuous_coe.aemeasurable
       (continuous_pow m).aestronglyMeasurable, map_coe_timeMeasure t]
   rw [hint, ← intervalIntegral.integral_of_le t.coe_nonneg, integral_pow]
   push_cast; simp [zero_pow (Nat.succ_ne_zero m)]
@@ -397,7 +403,7 @@ private lemma euclidean_norm_sq_eq {ι : Type*} [Fintype ι] (x : EuclideanSpace
 private lemma ae_prod_timeMeasure_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
     (P : Measure Ω) (T : ℝ≥0) : ∀ᵐ p : ℝ≥0 × Ω ∂((timeMeasure T).prod P), p.1 ≤ T :=
   QuasiMeasurePreserving.ae (p := fun s : ℝ≥0 ↦ s ≤ T) Measure.quasiMeasurePreserving_fst <| by
-    rw [timeMeasure_eq_restrict_nnvolume]
+    rw [timeMeasure_eq_nnvolume_restrict]
     exact (ae_restrict_iff' measurableSet_Ioc).mpr (.of_forall fun _ hs ↦ hs.2)
 
 private lemma aestronglyMeasurable_uncurry_of_isStronglyProgressive {Ω E : Type*}
@@ -409,7 +415,7 @@ private lemma aestronglyMeasurable_uncurry_of_isStronglyProgressive {Ω E : Type
       (@Prod.instMeasurableSpace (Iic T) Ω inferInstance (ℱ T)) clip :=
     @Measurable.prodMk (ℝ≥0 × Ω) inferInstance (Iic T) Ω inferInstance (ℱ T) _ _
       ((measurable_fst.min measurable_const).subtype_mk) (measurable_snd.mono le_rfl (ℱ.le T))
-  have hsm : StronglyMeasurable (fun p : ℝ≥0 × Ω ↦ U (clip p).1.1 (clip p).2) :=
+  have hsm : StronglyMeasurable (fun p : ℝ≥0 × Ω ↦ U (clip p).1.val (clip p).2) :=
     (hprog T).comp_measurable hclip
   refine hsm.aestronglyMeasurable.congr ((ae_prod_timeMeasure_le P T).mono fun p hp ↦ ?_)
   dsimp only [clip, Function.uncurry]; rw [min_eq_left hp]
@@ -429,10 +435,10 @@ private lemma integral_sq_indepMultiIto_eq {Ω κ : Type*} [Fintype κ] {mΩ : M
   rw [show multiItoQuadVar H t = fun ω ↦ ∑ k : κ, itoQuadVar (H k) t ω by
       ext; simp [multiItoQuadVar_apply],
     integral_finsetSum Finset.univ fun k _ ↦ by
-      simpa only [itoQuadVar_def, timeMeasure_eq_restrict_nnvolume] using
+      simpa only [itoQuadVar_def, timeMeasure_eq_nnvolume_restrict] using
         (hH2 k).integral_prod_right]
   exact Finset.sum_congr rfl fun k _ ↦ by
-    simpa only [itoQuadVar_apply, timeMeasure_eq_restrict_nnvolume] using
+    simpa only [itoQuadVar_apply, timeMeasure_eq_nnvolume_restrict] using
       (integral_prod_symm _ (hH2 k)).symm.trans (integral_prod _ (hH2 k))
 
 private lemma sum_sq_setIntegral_Ioc_le {ι : Type*} [Fintype ι] {d : ι → ℝ≥0 → ℝ} {z : ℝ≥0 → ℝ}
@@ -473,7 +479,7 @@ private lemma sum_integral_sq_indepMultiIto_le {Ω ι κ : Type*} [Fintype ι] [
   have hk_int : ∀ i : ι, IntegrableOn (fun s ↦ ∫ ω, (G i k s ω) ^ 2 ∂P) (Ioc 0 t) nnvolume :=
     fun i ↦ by
       have hmem := (hG_bi i k).memLp t; rw [comap_volume_restrict_Ioc_eq_timeMeasure t] at hmem
-      rw [IntegrableOn, ← timeMeasure_eq_restrict_nnvolume]
+      rw [IntegrableOn, ← timeMeasure_eq_nnvolume_restrict]
       exact hmem.integrable_sq.integral_prod_left
   rw [← integral_finsetSum Finset.univ fun i _ ↦ hk_int i, ← integral_const_mul]
   refine setIntegral_mono_on (integrable_finsetSum Finset.univ fun i _ ↦ hk_int i)
@@ -615,7 +621,7 @@ theorem stoppedProcess_eq_ae_of_lipschitzOn {Ω ι κ : Type*} [Fintype ι] [Fin
   have hg_zero : ∀ t : ℝ≥0, g t = 0 := fun T ↦ by
     have hg_nn : ∀ t ≤ T, 0 ≤ g t := fun t _ ↦ integral_nonneg (hZ_nn t)
     have hg_int : IntegrableOn g (Ioc 0 T) nnvolume := by
-      rw [IntegrableOn, ← timeMeasure_eq_restrict_nnvolume]
+      rw [IntegrableOn, ← timeMeasure_eq_nnvolume_restrict]
       exact (hZ_prod_int T).integral_prod_left
     have hstep : ∀ t ≤ T, g t ≤ 0 + (2 * ((T : ℝ) + Fintype.card κ) * (L : ℝ) ^ 2) *
         ∫ s in Ioc 0 t, g s ∂nnvolume := fun t ht ↦ by
@@ -710,13 +716,13 @@ theorem stoppedProcess_eq_ae_of_lipschitzOn {Ω ι κ : Type*} [Fintype ι] [Fin
         · simp only [Z, indA, indicator_of_notMem hωA, zero_mul, integral_zero, mul_zero, zero_add]
           exact mul_nonneg zero_le_two (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
       have hint1 : Integrable (fun ω ↦ ∫ s in Ioc 0 t, Z s ω ∂nnvolume) P := by
-        simpa only [Function.uncurry, timeMeasure_eq_restrict_nnvolume] using
+        simpa only [Function.uncurry, timeMeasure_eq_nnvolume_restrict] using
           (hZ_prod_int t).integral_prod_right
       have hint2 : ∀ i : ι, Integrable (fun ω ↦ (indepMultiIto hB (G i) t ω) ^ 2) P := fun i ↦
         (hB.memLp_indepMultiIto hc (hG_bi i) t).integrable_sq
       have hfub_Z : (∫ ω, (∫ s in Ioc 0 t, Z s ω ∂nnvolume) ∂P) =
           ∫ s in Ioc 0 t, g s ∂nnvolume := by
-        simpa only [Function.uncurry, timeMeasure_eq_restrict_nnvolume] using
+        simpa only [Function.uncurry, timeMeasure_eq_nnvolume_restrict] using
           (integral_prod_symm _ (hZ_prod_int t)).symm.trans (integral_prod _ (hZ_prod_int t))
       have hito_sum := sum_integral_sq_indepMultiIto_le hB hc hG_bi hZ_int_eval ht hg_int
         (hG_est.mono fun _ hω s k ↦ (hω s).1 k)
@@ -781,7 +787,7 @@ theorem IsStrongSDESolution.indist_of_lipschitz
   have hN_cont : ∀ ω, Continuous (fun t ↦ N t ω) := fun ω ↦
     (continuous_norm.comp (hX'_cont ω)).max (continuous_norm.comp (hY'_cont ω))
   let U : ℕ → Set ℝ := fun m ↦ Iio ((m : ℝ) + 1)
-  let τ : ℕ → Ω → WithTop ℝ≥0 := fun m ↦ hittingAfter N (U m)ᶜ 0
+  let τ : ℕ → Ω → WithTop ℝ≥0 := fun m ω ↦ Function.hittingAfter (N · ω) (U m)ᶜ 0
   let A : ℕ → Set Ω := fun m ↦ {ω | N 0 ω ≤ (m : ℝ)}
   have hstop_eq : ∀ m : ℕ, ∀ᵐ ω ∂P,
       ω ∈ A m → ∀ t : ℝ≥0, stoppedProcess X' (τ m) t ω = stoppedProcess Y' (τ m) t ω := fun m ↦ by
@@ -791,18 +797,8 @@ theorem IsStrongSDESolution.indist_of_lipschitz
       (hN_ad.isStoppingTime_hittingAfter_compl_of_isOpen hN_cont isOpen_Iio 0)
       (by let _ : MeasurableSpace Ω := 𝒢 0; exact measurableSet_Iic.preimage (hN_ad 0))
       (hXY₀.mono fun _ h _ ↦ h) (.of_forall fun ω hωA t ht ↦ ?_)
-    have hNt : N t ω ≤ (m : ℝ) + 1 := by
-      by_contra hgt; push Not at hgt
-      let mid : ℝ := ((m : ℝ) + 1 + N t ω) / 2
-      have hN0 : N 0 ω ≤ (m : ℝ) := hωA
-      have hmid : mid ∈ Icc (N 0 ω) (N t ω) := ⟨by dsimp [mid]; linarith, by dsimp [mid]; linarith⟩
-      obtain ⟨w, hw_mem, hw_eq⟩ :=
-        intermediate_value_Icc (zero_le : (0 : ℝ≥0) ≤ t) (hN_cont ω).continuousOn hmid
-      have hw_lt : (w : WithTop ℝ≥0) < τ m ω :=
-        lt_of_lt_of_le (WithTop.coe_lt_coe.mpr (lt_of_le_of_ne hw_mem.2 fun hweq ↦ by
-          rw [hweq] at hw_eq; dsimp [mid] at hw_eq; linarith)) ht
-      exact not_le_of_gt hw_lt (hittingAfter_le_of_mem hw_mem.1
-        (by simp only [U, mem_compl_iff, mem_Iio, not_lt, hw_eq]; dsimp [mid]; linarith))
+    have hNt : N t ω ≤ (m : ℝ) + 1 := (hN_cont ω).le_of_le_hittingAfter_Ici zero_le
+      (by linarith [show N 0 ω ≤ (m : ℝ) from hωA]) (by simpa only [τ, U, compl_Iio] using ht)
     simp only [Metric.mem_closedBall, dist_zero_right]
     exact ⟨(le_max_left _ _).trans hNt, (le_max_right _ _).trans hNt⟩
   have hX'Y' : X' ≡ᵐ[P] Y' := by
@@ -814,7 +810,8 @@ theorem IsStrongSDESolution.indist_of_lipschitz
     have hlt_τ : (t : WithTop ℝ≥0) < τ m ω := by
       by_contra hge
       obtain ⟨u, hu_mem, hu_compl⟩ := (isOpen_Iio (a := (m : ℝ) + 1)).isClosed_compl
-        |>.hittingAfter_le_iff (hN_cont ω) |>.mp (le_of_not_gt hge)
+        |>.hittingAfter_le_iff_of_isRightContinuous (hN_cont ω).isRightContinuous
+        |>.mp (le_of_not_gt hge)
       simp only [mem_compl_iff, mem_Iio, not_lt] at hu_compl; linarith [hle_m u hu_mem]
     have hsp := hω m (hle_m 0 ⟨le_rfl, zero_le⟩) t
     rwa [stoppedProcess_eq_of_le hlt_τ.le, stoppedProcess_eq_of_le hlt_τ.le] at hsp

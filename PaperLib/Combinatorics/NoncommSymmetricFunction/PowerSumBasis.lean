@@ -38,6 +38,11 @@ generating families:
   `NSym.coeffPsi_singleton_eq_stablePsumBasis_repr`
 - `NSym.triangularGenAlgEquiv`, `NSym.freeAlgebra_lift_injective_of_triangularGen`,
   `NSym.adjoin_range_of_triangularGen`, `NSym.HBasis_two_notMem_adjoin_PsiGen_int`
+
+## References
+
+* John M. Campbell, *A lift of chromatic symmetric functions to $\textsf{NSym}$*,
+  arXiv:2410.04669 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,11 +76,11 @@ private noncomputable def invPsiGen : ℕ+ → NSym R
     algebraMap ℚ R ((n : ℕ) : ℚ)⁻¹ •
       ((HBasis [n] : NSym R) +
         ∑ i : Fin ((n : ℕ) - 1),
-          invPsiGen (Nat.toPNat (i.1 + 1) (Nat.succ_pos i.1)) *
-            HBasis [Nat.toPNat ((n : ℕ) - (i.1 + 1)) (by omega)])
+          invPsiGen (Nat.toPNat (i.val + 1) (Nat.succ_pos i.val)) *
+            HBasis [Nat.toPNat ((n : ℕ) - (i.val + 1)) (by omega)])
 termination_by n => (n : ℕ)
 decreasing_by
-  change i.1 + 1 < (n : ℕ)
+  change i.val + 1 < (n : ℕ)
   have hi := i.isLt
   omega
 
@@ -84,16 +89,16 @@ private lemma invPsiGen_eq (n : ℕ+) :
       algebraMap ℚ R ((n : ℕ) : ℚ)⁻¹ •
         ((HBasis [n] : NSym R) +
           ∑ i : Fin ((n : ℕ) - 1),
-            invPsiGen R (Nat.toPNat (i.1 + 1) (Nat.succ_pos i.1)) *
-              HBasis [Nat.toPNat ((n : ℕ) - (i.1 + 1)) (by omega)]) := by
+            invPsiGen R (Nat.toPNat (i.val + 1) (Nat.succ_pos i.val)) *
+              HBasis [Nat.toPNat ((n : ℕ) - (i.val + 1)) (by omega)]) := by
   conv_lhs => rw [invPsiGen]
 
 private lemma natCast_smul_invPsiGen (n : ℕ+) :
     ((n : ℕ) : R) • invPsiGen R n =
       (HBasis [n] : NSym R) +
         ∑ i : Fin ((n : ℕ) - 1),
-          invPsiGen R (Nat.toPNat (i.1 + 1) (Nat.succ_pos i.1)) *
-            HBasis [Nat.toPNat ((n : ℕ) - (i.1 + 1)) (by omega)] := by
+          invPsiGen R (Nat.toPNat (i.val + 1) (Nat.succ_pos i.val)) *
+            HBasis [Nat.toPNat ((n : ℕ) - (i.val + 1)) (by omega)] := by
   rw [invPsiGen_eq, smul_smul, show ((n : ℕ) : R) = algebraMap ℚ R ((n : ℕ) : ℚ) by simp,
     ← map_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr n.ne_zero), map_one, one_smul]
 
@@ -110,14 +115,14 @@ private lemma psiAlgHom_invPsiGen (n : ℕ+) : psiAlgHom R (invPsiGen R n) = HBa
         rw [← map_smul, show algebraMap ℚ R ((n' : ℕ) : ℚ) = ((n' : ℕ) : R) by simp,
           natCast_smul_invPsiGen, map_add, psiAlgHom_HBasis, PsiBasis_singleton, map_sum]
         have htail : (∑ i : Fin ((n' : ℕ) - 1),
-              psiAlgHom R (invPsiGen R (Nat.toPNat (i.1 + 1) (Nat.succ_pos i.1)) *
-                HBasis [Nat.toPNat ((n' : ℕ) - (i.1 + 1)) (by omega)])) =
+              psiAlgHom R (invPsiGen R (Nat.toPNat (i.val + 1) (Nat.succ_pos i.val)) *
+                HBasis [Nat.toPNat ((n' : ℕ) - (i.val + 1)) (by omega)])) =
             ∑ i : Fin ((n' : ℕ) - 1),
-              HBasis [Nat.toPNat (i.1 + 1) (Nat.succ_pos i.1)] *
-                PsiGen (Nat.toPNat ((n' : ℕ) - (i.1 + 1)) (by omega)) := by
+              HBasis [Nat.toPNat (i.val + 1) (Nat.succ_pos i.val)] *
+                PsiGen (Nat.toPNat ((n' : ℕ) - (i.val + 1)) (by omega)) := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          rw [map_mul, ih (i.1 + 1) (by have := n'.pos; omega)
-            (Nat.toPNat (i.1 + 1) (Nat.succ_pos i.1)) rfl, psiAlgHom_HBasis, PsiBasis_singleton]
+          rw [map_mul, ih (i.val + 1) (by have := n'.pos; omega)
+            (Nat.toPNat (i.val + 1) (Nat.succ_pos i.val)) rfl, psiAlgHom_HBasis, PsiBasis_singleton]
         rw [htail, PsiGen_eq_natCast_mul_HBasis_sub (R := R) n', sub_add_cancel]
       have h2 := congrArg (algebraMap ℚ R ((n' : ℕ) : ℚ)⁻¹ • ·) hmul
       rwa [smul_smul, smul_smul, ← map_mul, inv_mul_cancel₀ hn_ne, map_one, one_smul,
@@ -135,15 +140,15 @@ private lemma lift_invPsiGen_PsiGen (n : ℕ+) :
       rw [PsiGen_eq_natCast_mul_HBasis_sub (R := R) n', map_sub, map_smul,
         lift_HBasis, List.map_singleton, List.prod_singleton, natCast_smul_invPsiGen, map_sum]
       have htail : (∑ i : Fin ((n' : ℕ) - 1),
-            lift (invPsiGen R) ((HBasis [Nat.toPNat (i.1 + 1) (Nat.succ_pos i.1)] : NSym R) *
-              PsiGen (Nat.toPNat ((n' : ℕ) - (i.1 + 1)) (by omega)))) =
+            lift (invPsiGen R) ((HBasis [Nat.toPNat (i.val + 1) (Nat.succ_pos i.val)] : NSym R) *
+              PsiGen (Nat.toPNat ((n' : ℕ) - (i.val + 1)) (by omega)))) =
           ∑ i : Fin ((n' : ℕ) - 1),
-            invPsiGen R (Nat.toPNat (i.1 + 1) (Nat.succ_pos i.1)) *
-              HBasis [Nat.toPNat ((n' : ℕ) - (i.1 + 1)) (by omega)] := by
+            invPsiGen R (Nat.toPNat (i.val + 1) (Nat.succ_pos i.val)) *
+              HBasis [Nat.toPNat ((n' : ℕ) - (i.val + 1)) (by omega)] := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [map_mul, lift_HBasis, List.map_singleton, List.prod_singleton,
-          ih ((n' : ℕ) - (i.1 + 1)) (by have := n'.pos; omega)
-            (Nat.toPNat ((n' : ℕ) - (i.1 + 1)) (by omega)) rfl]
+          ih ((n' : ℕ) - (i.val + 1)) (by have := n'.pos; omega)
+            (Nat.toPNat ((n' : ℕ) - (i.val + 1)) (by omega)) rfl]
       rw [htail, add_sub_cancel_right]
   exact hnat (n : ℕ) n rfl
 
@@ -282,9 +287,9 @@ private lemma partitionCast_parts {m n : ℕ} (h : m = n) (μ : m.Partition) :
 
 private lemma stablePsumPart_cast {S : Type*} [CommSemiring S] {m n : ℕ} (h : m = n)
     (μ : m.Partition) :
-    (DirectSum.of (fun k ↦ ↥(stableSymmetricSubmodule S k)) m (stablePsumPartBases S μ) :
+    (DirectSum.of (fun k ↦ ↥(stableSymmetricSubmodule S k)) m (stablePsumPart S μ) :
         SymmetricFunction S) =
-      DirectSum.of _ n (stablePsumPartBases S (partitionCast h μ)) := by
+      DirectSum.of _ n (stablePsumPart S (partitionCast h μ)) := by
   subst h
   rfl
 
@@ -450,19 +455,19 @@ private lemma isHomogeneous_invPsiGen (n : ℕ+) :
         simpa [compWeight_singleton] using isHomogeneous_HBasis (R := R) [n']
       refine hh0.add ?_
       refine IsHomogeneous.sum _ _ _ fun i _ ↦ ?_
-      have h1 : IsHomogeneous (i.1 + 1)
-          (invPsiGen R (Nat.toPNat (i.1 + 1) (Nat.succ_pos i.1))) :=
-        ih (i.1 + 1) (by have := n'.pos; omega)
-          (Nat.toPNat (i.1 + 1) (Nat.succ_pos i.1)) rfl
+      have h1 : IsHomogeneous (i.val + 1)
+          (invPsiGen R (Nat.toPNat (i.val + 1) (Nat.succ_pos i.val))) :=
+        ih (i.val + 1) (by have := n'.pos; omega)
+          (Nat.toPNat (i.val + 1) (Nat.succ_pos i.val)) rfl
       have h2_raw : IsHomogeneous
-          (compWeight [Nat.toPNat ((n' : ℕ) - (i.1 + 1)) (by omega)])
-          (HBasis [Nat.toPNat ((n' : ℕ) - (i.1 + 1)) (by omega)] : NSym R) :=
-        isHomogeneous_HBasis (R := R) [Nat.toPNat ((n' : ℕ) - (i.1 + 1)) (by omega)]
-      have h2 : IsHomogeneous ((n' : ℕ) - (i.1 + 1))
-          (HBasis [Nat.toPNat ((n' : ℕ) - (i.1 + 1)) (by omega)] : NSym R) := by
+          (compWeight [Nat.toPNat ((n' : ℕ) - (i.val + 1)) (by omega)])
+          (HBasis [Nat.toPNat ((n' : ℕ) - (i.val + 1)) (by omega)] : NSym R) :=
+        isHomogeneous_HBasis (R := R) [Nat.toPNat ((n' : ℕ) - (i.val + 1)) (by omega)]
+      have h2 : IsHomogeneous ((n' : ℕ) - (i.val + 1))
+          (HBasis [Nat.toPNat ((n' : ℕ) - (i.val + 1)) (by omega)] : NSym R) := by
         rwa [compWeight_singleton, Nat.toPNat, PNat.mk_coe] at h2_raw
       have hmul := h1.mul h2
-      rwa [show (i.1 + 1) + ((n' : ℕ) - (i.1 + 1)) = (n' : ℕ) by
+      rwa [show (i.val + 1) + ((n' : ℕ) - (i.val + 1)) = (n' : ℕ) by
         have hi := i.isLt
         have := n'.pos
         omega] at hmul
@@ -536,10 +541,7 @@ theorem coeffPsi_singleton_eq_stablePsumBasis_repr {n : ℕ+} {f : NSym R}
         (Nat.Partition.indiscrete (n : ℕ)) = _
       rw [forgetToSym_PsiBasis, stablePsumPart_cast hw, DirectSum.of_eq_same,
         stablePsumBasis_repr_stablePsumPart, Finsupp.single_apply]
-      exact if_congr
-        ⟨fun h ↦ (partitionCast_eq_indiscrete_iff hw).mp h,
-          fun h ↦ (partitionCast_eq_indiscrete_iff hw).mpr h⟩
-        rfl rfl
+      exact if_congr (eq_comm.trans (partitionCast_eq_indiscrete_iff hw)) rfl rfl
     rw [hφ]
     split_ifs with heq
     · rw [heq, mul_one]

@@ -24,6 +24,11 @@ noncentral Student's $t$ distributions (`TauCeti.Probability.studentTMeasure`,
   `TauCeti.Probability.strictMono_quantile_noncentralTMeasure_right`,
   `TauCeti.Probability.monotone_quantile_noncentralTMeasure_right`: strict first-order stochastic
   dominance of `noncentralTMeasure ν δ` in the noncentrality parameter `δ` for `0 < ν`.
+
+## References
+
+* Aaron McDaid, Zoltán Kutalik, Valentin Rousson, *A five-decision testing procedure to infer on
+  unidimensional parameter*, arXiv:1710.06676 (2017) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

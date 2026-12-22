@@ -61,6 +61,11 @@ lattice:
   `ContinuousLinearMap.mem_closedInvtSubmodules_iff_of_intertwine`,
   `ContinuousLinearMap.closedInvtSubmodulesOrderIso`
 * `NormedSpace.exists_equiv_submultiplicative_norm`
+
+## References
+
+* Željko Čučković, Bhupendra Paudyal, *Invariant subspaces of the shift plus complex Volterra
+  operator*, arXiv:1501.05985 (2015) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -126,17 +131,17 @@ theorem isCyclicElement_iff {a : A} :
 /-- Positive powers of `a` inside any semigroup `S`:
 `pnatPow a 1 = a` and `pnatPow a (n + 1) = a * pnatPow a n`. -/
 def pnatPow {S : Type*} [Semigroup S] (a : S) (n : ℕ+) : S :=
-  Nat.rec a (fun _ acc ↦ a * acc) (n.1 - 1)
+  Nat.rec a (fun _ acc ↦ a * acc) (n.val - 1)
 
 @[simp]
 theorem pnatPow_one {S : Type*} [Semigroup S] (a : S) : pnatPow a 1 = a := rfl
 
 theorem pnatPow_succ {S : Type*} [Semigroup S] (a : S) (n : ℕ+) :
     pnatPow a (n + 1) = a * pnatPow a n := by
-  change Nat.rec a (fun _ acc ↦ a * acc) (n.1 + 1 - 1) =
-    a * Nat.rec a (fun _ acc ↦ a * acc) (n.1 - 1)
-  have hpos : 0 < n.1 := n.2
-  have h : n.1 + 1 - 1 = (n.1 - 1) + 1 := by omega
+  change Nat.rec a (fun _ acc ↦ a * acc) (n.val + 1 - 1) =
+    a * Nat.rec a (fun _ acc ↦ a * acc) (n.val - 1)
+  have hpos : 0 < n.val := n.property
+  have h : n.val + 1 - 1 = (n.val - 1) + 1 := by omega
   rw [h]
 
 private lemma pnatPow_add {S : Type*} [Semigroup S] (a : S) (m n : ℕ+) :
@@ -477,7 +482,7 @@ theorem submodule_ker_ideal_iff (φ : A →ₐ[𝕜] 𝕜)
     (∀ (h : LinearMap.ker φ.toLinearMap), ∀ j ∈ J,
       (⟨(h : A) * (j : A), by
         rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply, map_mul,
-          show φ (j : A) = 0 from j.2, mul_zero]⟩ : LinearMap.ker φ.toLinearMap) ∈ J) ↔
+          show φ (j : A) = 0 from j.property, mul_zero]⟩ : LinearMap.ker φ.toLinearMap) ∈ J) ↔
       ∃ I : Ideal A, (∀ x ∈ I, x ∈ RingHom.ker φ.toRingHom) ∧
         (I : Set A) = ((↑) : LinearMap.ker φ.toLinearMap → A) ''
           (J : Set (LinearMap.ker φ.toLinearMap)) := by
@@ -486,12 +491,12 @@ theorem submodule_ker_ideal_iff (φ : A →ₐ[𝕜] 𝕜)
     let J' : Submodule 𝕜 A := J.map (Submodule.subtype (LinearMap.ker φ.toLinearMap))
     have hJ'_le : ∀ x ∈ J', x ∈ RingHom.ker φ.toRingHom := by
       rintro x ⟨y, _, rfl⟩
-      exact y.2
+      exact y.property
     have hJ'_mul : ∀ h : A, ∀ j ∈ J', h * j ∈ J' := (mem_ker_ideal_iff φ).mp <| by
       rintro h hh _ ⟨j, hj, rfl⟩
       exact ⟨⟨h * (j : A), by
         rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply, map_mul,
-          show φ (j : A) = 0 from j.2, mul_zero]⟩, hmul ⟨h, hh⟩ j hj, rfl⟩
+          show φ (j : A) = 0 from j.property, mul_zero]⟩, hmul ⟨h, hh⟩ j hj, rfl⟩
     refine ⟨{
       carrier := (J' : Set A)
       add_mem' := J'.add_mem'
@@ -506,7 +511,7 @@ theorem submodule_ker_ideal_iff (φ : A →ₐ[𝕜] 𝕜)
     rcases hhjI with ⟨k, hk, hkeq⟩
     have heq : (⟨(h : A) * (j : A), by
       rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply, map_mul,
-        show φ (j : A) = 0 from j.2, mul_zero]⟩ : LinearMap.ker φ.toLinearMap) = k :=
+        show φ (j : A) = 0 from j.property, mul_zero]⟩ : LinearMap.ker φ.toLinearMap) = k :=
       Subtype.ext hkeq.symm
     rwa [heq]
 
@@ -531,7 +536,7 @@ theorem isClosed_ker_ideal_iff [TopologicalSpace 𝕜] [T1Space 𝕜] [Topologic
               (J : Set (LinearMap.ker φ.toLinearMap))) :=
         (Set.preimage_image_eq _ Subtype.val_injective).symm
       rw [this]
-      exact hcl.preimage continuous_subtype_val⟩
+      exact hcl.preimage continuous_subtypeVal⟩
 
 end CodimOneIdeal
 
@@ -644,10 +649,10 @@ def closedInvtSubmodulesOrderIso
     {T : E →L[𝕜] E} {S : F →L[𝕜] F} (e : E ≃L[𝕜] F)
     (hinter : ∀ x : E, e (T x) = S (e x)) :
     closedInvtSubmodules T ≃o closedInvtSubmodules S where
-  toFun W := ⟨W.1.map (e : E →ₗ[𝕜] F),
-    (mem_closedInvtSubmodules_map_iff_of_intertwine e hinter W.1).mpr W.2⟩
-  invFun U := ⟨U.1.map (e.symm : F →ₗ[𝕜] E),
-    (mem_closedInvtSubmodules_iff_of_intertwine e hinter _).mpr ⟨U.1, U.2, rfl⟩⟩
+  toFun W := ⟨W.val.map (e : E →ₗ[𝕜] F),
+    (mem_closedInvtSubmodules_map_iff_of_intertwine e hinter W.val).mpr W.property⟩
+  invFun U := ⟨U.val.map (e.symm : F →ₗ[𝕜] E),
+    (mem_closedInvtSubmodules_iff_of_intertwine e hinter _).mpr ⟨U.val, U.property, rfl⟩⟩
   left_inv W := Subtype.ext <| by
     ext x
     simp only [Submodule.mem_map]
@@ -662,11 +667,11 @@ def closedInvtSubmodulesOrderIso
     simp only [Submodule.mem_map]
     exact ⟨by
         rintro ⟨_, ⟨u, hu, rfl⟩, rfl⟩
-        change e (e.symm u) ∈ U.1
+        change e (e.symm u) ∈ U.val
         simpa using hu,
       fun hy ↦ ⟨e.symm y, ⟨y, hy, rfl⟩, e.apply_symm_apply y⟩⟩
   map_rel_iff' {W₁ W₂} := by
-    change W₁.1.map (e : E →ₗ[𝕜] F) ≤ W₂.1.map (e : E →ₗ[𝕜] F) ↔ W₁.1 ≤ W₂.1
+    change W₁.val.map (e : E →ₗ[𝕜] F) ≤ W₂.val.map (e : E →ₗ[𝕜] F) ↔ W₁.val ≤ W₂.val
     refine ⟨fun h x hx ↦ ?_, fun h ↦ Submodule.map_mono h⟩
     rcases h ⟨x, hx, rfl⟩ with ⟨y, hy, hyx⟩
     exact e.injective hyx ▸ hy
@@ -675,7 +680,7 @@ def closedInvtSubmodulesOrderIso
 theorem closedInvtSubmodulesOrderIso_apply
     {T : E →L[𝕜] E} {S : F →L[𝕜] F} (e : E ≃L[𝕜] F)
     (hinter : ∀ x : E, e (T x) = S (e x)) (W : closedInvtSubmodules T) :
-    (closedInvtSubmodulesOrderIso e hinter W : Submodule 𝕜 F) = W.1.map (e : E →ₗ[𝕜] F) :=
+    (closedInvtSubmodulesOrderIso e hinter W : Submodule 𝕜 F) = W.val.map (e : E →ₗ[𝕜] F) :=
   rfl
 
 @[simp]
@@ -683,7 +688,7 @@ theorem closedInvtSubmodulesOrderIso_symm_apply
     {T : E →L[𝕜] E} {S : F →L[𝕜] F} (e : E ≃L[𝕜] F)
     (hinter : ∀ x : E, e (T x) = S (e x)) (U : closedInvtSubmodules S) :
     ((closedInvtSubmodulesOrderIso e hinter).symm U : Submodule 𝕜 E) =
-      U.1.map (e.symm : F →ₗ[𝕜] E) :=
+      U.val.map (e.symm : F →ₗ[𝕜] E) :=
   rfl
 
 end ClosedInvtSubmodules

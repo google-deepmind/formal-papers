@@ -39,6 +39,11 @@ behavior:
   `Digraph.IsTransitiveOriented.isAcyclic`, `Digraph.IsTransitiveOriented.isQuasiTransitive`,
   `Digraph.IsTransitiveOriented.isChordal`, `Digraph.isTransitiveOriented_ofLinearOrder`,
   `Digraph.subst_isTransitiveOriented`
+
+## References
+
+* Jing Huang, Ying Ying Ye, *Chordality of locally semicomplete and weakly quasi-transitive
+  digraphs*, arXiv:2008.03568 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

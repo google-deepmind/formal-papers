@@ -88,6 +88,11 @@ minimax theorem on standard simplices:
   `GameTheory.maximinValue_matrixBilinearPayoff_matchingPenniesMatrix`,
   `GameTheory.minimaxValue_matrixBilinearPayoff_matchingPenniesMatrix`: Matching Pennies pure
   duality gap and mixed barycenter resolution.
+
+## References
+
+* Sung Chan Choi, *Counter-terrorism analysis using cooperative game theory*, arXiv:2101.01079
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

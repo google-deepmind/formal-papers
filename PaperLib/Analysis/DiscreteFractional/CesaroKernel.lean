@@ -48,6 +48,12 @@ $k^0(j) = \delta_{j, 0}$ and the backward-difference kernel $k^{-1}(j)$.
   product / semigroup convolution identity for all $\alpha, \beta \in \mathbb{R}$.
 * `DiscreteFractional.contDiff_cesaroKernel`, `DiscreteFractional.continuous_cesaroKernel`:
   $C^\infty$-smoothness and continuity in the fractional order $\nu \in \mathbb{R}$.
+
+## References
+
+* J. Alberto Conejero, Òscar Garibo-i-Orts, Carlos Lizama, *Recovering discrete delayed
+  fractional equations from trajectories*, arXiv:2309.03830 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

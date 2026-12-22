@@ -3,7 +3,8 @@ module
 public import PaperLib.Analysis.LaplaceTransform.PaleyWiener.Defs
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import Mathlib.Analysis.Complex.Liouville
-import TauCeti.Analysis.Complex.LaplaceTransform
+import TauCeti.Analysis.LaplaceTransform.Truncated
+import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.Complex.RealIdentity
 
 /-!

@@ -76,6 +76,8 @@ All results in this module are proved under standard Lean axioms.
 - J. Heinonen, P. Koskela, N. Shanmugalingam, and J. T. Tyson, *Sobolev Spaces on Metric Measure
   Spaces*, New Mathematical Monographs **27**, Cambridge University Press, 2015,
   doi:10.1017/cbo9781316135914.
+* Marijan Marković, *The distance function and Lipschitz classes of mappings between metric
+  spaces*, arXiv:2507.14508 (2025) (source licensed under CC BY 4.0).
 -/
 namespace PaperLib.Metric
 
@@ -92,7 +94,7 @@ section Weights
 variable {X : Type*} [TopologicalSpace X]
 
 /-- A function $w : X \to \mathbb{R}$ is a **weight** if it is continuous and strictly positive. -/
-def IsWeight (w : X → ℝ) : Prop :=
+@[expose] def IsWeight (w : X → ℝ) : Prop :=
   Continuous w ∧ ∀ x, 0 < w x
 
 /-- Definitional unfolding of `PaperLib.Metric.IsWeight`. -/
@@ -131,9 +133,9 @@ lemma IsWeight.inv {w : X → ℝ} (hw : IsWeight w) : IsWeight (fun x ↦ (w x)
 /-- On an open set $s$ with nonempty complement $s^c$, `Metric.boundaryDist s` restricted to `s`
 is a weight. -/
 theorem isWeight_boundaryDist_subtype {Y : Type*} [PseudoMetricSpace Y] {s : Set Y}
-    (hs : IsOpen s) (hne : sᶜ.Nonempty) : IsWeight (fun x : s ↦ boundaryDist s x.1) :=
-  ⟨(continuous_boundaryDist s).comp continuous_subtype_val,
-    fun x ↦ boundaryDist_pos_of_isOpen hs hne x.2⟩
+    (hs : IsOpen s) (hne : sᶜ.Nonempty) : IsWeight (fun x : s ↦ boundaryDist s x.val) :=
+  ⟨(continuous_boundaryDist s).comp continuous_subtypeVal,
+    fun x ↦ boundaryDist_pos_of_isOpen hs hne x.property⟩
 
 end Weights
 
@@ -283,8 +285,8 @@ theorem IsRectifiableCurveJoining.trans {γ₁ γ₂ : ℝ → X} {x y z : X}
 coercion to `X` is rectifiable and joins `x.1` to `y.1`. -/
 theorem isRectifiableCurveJoining_subtype_iff {s : Set X} {γ : ℝ → s} {x y : s} :
     IsRectifiableCurveJoining γ x y ↔
-      IsRectifiableCurveJoining (fun t ↦ (γ t).1) x.1 y.1 := by
-  refine ⟨fun h ↦ ⟨⟨continuous_subtype_val.comp_continuousOn h.continuousOn,
+      IsRectifiableCurveJoining (fun t ↦ (γ t).val) x.val y.val := by
+  refine ⟨fun h ↦ ⟨⟨continuous_subtypeVal.comp_continuousOn h.continuousOn,
       congrArg Subtype.val h.source, congrArg Subtype.val h.target⟩, ?_⟩,
     fun h ↦ ⟨⟨Topology.IsInducing.subtypeVal.continuousOn_iff.mpr h.continuousOn,
       Subtype.ext h.source, Subtype.ext h.target⟩, ?_⟩⟩
@@ -582,7 +584,7 @@ theorem curveWeightIntegral_comp_mul_of_hasUnitSpeedOn (w : X → ℝ) {α : ℝ
 /-- The weighted curve integral of a curve in a subtype `s : Set X` agrees with the weighted curve
 integral of the coerced curve in `X`. -/
 theorem curveWeightIntegral_comp_subtype {s : Set X} (w : X → ℝ) (γ : ℝ → s) :
-    curveWeightIntegral (fun z : s ↦ w z.1) γ = curveWeightIntegral w (fun t ↦ (γ t).1) :=
+    curveWeightIntegral (fun z : s ↦ w z.val) γ = curveWeightIntegral w (fun t ↦ (γ t).val) :=
   by rfl
 
 end CurveWeightIntegral
@@ -862,18 +864,18 @@ section FrechetLocalLipschitz
 constant unchanged at every point of $D$. -/
 theorem localLipschitzConstant_subtype_of_isOpen {X Y : Type*} [PseudoEMetricSpace X]
     [PseudoEMetricSpace Y] {D : Set X} (hD : IsOpen D) (f : X → Y) (x : D) :
-    TauCeti.localLipschitzConstant (fun y : D ↦ f y.1) x =
-      TauCeti.localLipschitzConstant f x.1 := by
-  have himg : Subtype.val '' ({x}ᶜ : Set D) = ({x.1}ᶜ : Set X) ∩ D := by
+    TauCeti.localLipschitzConstant (fun y : D ↦ f y.val) x =
+      TauCeti.localLipschitzConstant f x.val := by
+  have himg : Subtype.val '' ({x}ᶜ : Set D) = ({x.val}ᶜ : Set X) ∩ D := by
     ext z; simp only [mem_image, mem_compl_iff, mem_singleton_iff, mem_inter_iff]
-    exact ⟨fun ⟨y, hyx, hyz⟩ ↦ ⟨fun h ↦ hyx (Subtype.ext (hyz.trans h)), hyz ▸ y.2⟩,
+    exact ⟨fun ⟨y, hyx, hyz⟩ ↦ ⟨fun h ↦ hyx (Subtype.ext (hyz.trans h)), hyz ▸ y.property⟩,
       fun ⟨hzx, hzD⟩ ↦ ⟨⟨z, hzD⟩, fun h ↦ hzx (congrArg Subtype.val h), rfl⟩⟩
-  have hmap : Filter.map (Subtype.val : D → X) (𝓝[≠] x) = 𝓝[≠] x.1 := by
+  have hmap : Filter.map (Subtype.val : D → X) (𝓝[≠] x) = 𝓝[≠] x.val := by
     rw [nhdsWithin, Filter.map_inf Subtype.val_injective,
       hD.isOpenEmbedding_subtypeVal.map_nhds_eq x, Filter.map_principal, himg, ← nhdsWithin,
-      inter_comm, nhdsWithin_inter_of_mem (nhdsWithin_le_nhds (hD.mem_nhds x.2))]
+      inter_comm, nhdsWithin_inter_of_mem (nhdsWithin_le_nhds (hD.mem_nhds x.property))]
   rw [TauCeti.localLipschitzConstant_def, TauCeti.localLipschitzConstant_def, ← hmap]
-  exact Filter.limsup_comp (fun y ↦ edist (f y) (f x.1) / edist y x.1) Subtype.val (𝓝[≠] x)
+  exact Filter.limsup_comp (fun y ↦ edist (f y) (f x.val) / edist y x.val) Subtype.val (𝓝[≠] x)
 
 /-- **Fréchet derivative norm equals local Lipschitz constant**: if $f : E \to F$ has Fréchet
 derivative $f' : E \to_L[\mathbb{k}] F$ at $x$, then
@@ -956,8 +958,8 @@ $y \mapsto f(y)$ at $x \in D$ equals `‖f'‖ₑ` whenever `HasFDerivAt f f' x.
 theorem localLipschitzConstant_subtype_eq_enorm_fderiv {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     {D : Set E} (hD : IsOpen D) {f : E → F} {f' : E →L[𝕜] F} {x : D}
-    (hf : HasFDerivAt f f' x.1) :
-    TauCeti.localLipschitzConstant (fun y : D ↦ f y.1) x = ‖f'‖ₑ := by
+    (hf : HasFDerivAt f f' x.val) :
+    TauCeti.localLipschitzConstant (fun y : D ↦ f y.val) x = ‖f'‖ₑ := by
   rw [localLipschitzConstant_subtype_of_isOpen hD f x, localLipschitzConstant_eq_enorm_fderiv hf]
 
 end FrechetLocalLipschitz
@@ -968,7 +970,7 @@ section ConcreteWitnesses
 
 /-- The boundary distance on $(0, \infty) \subset \mathbb{R}$ is a weight on `Ioi (0 : ℝ)`. -/
 theorem isWeight_boundaryDist_Ioi_zero :
-    IsWeight (fun x : Ioi (0 : ℝ) ↦ boundaryDist (Ioi (0 : ℝ)) x.1) :=
+    IsWeight (fun x : Ioi (0 : ℝ) ↦ boundaryDist (Ioi (0 : ℝ)) x.val) :=
   isWeight_boundaryDist_subtype isOpen_Ioi ⟨0, by simp⟩
 
 /-- Along the affine segment from $a$ to $b$ in $\mathbb{R}$ ($a \le b$), the curve weight integral
@@ -1056,7 +1058,7 @@ theorem localLipschitzConstant_sq_real (x : ℝ) :
 /-- Concrete open-subset witness on $(0, \infty) \subset \mathbb{R}$: the subtype restriction of
 $t \mapsto t^2$ has local Lipschitz constant `‖2 * x.1‖ₑ`. -/
 theorem localLipschitzConstant_subtype_sq_Ioi (x : Ioi (0 : ℝ)) :
-    TauCeti.localLipschitzConstant (fun t : Ioi (0 : ℝ) ↦ t.1 ^ 2) x = ‖2 * x.1‖ₑ := by
+    TauCeti.localLipschitzConstant (fun t : Ioi (0 : ℝ) ↦ t.val ^ 2) x = ‖2 * x.val‖ₑ := by
   rw [localLipschitzConstant_subtype_of_isOpen isOpen_Ioi (fun t : ℝ ↦ t ^ 2) x,
     localLipschitzConstant_sq_real]
 

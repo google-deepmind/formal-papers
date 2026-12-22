@@ -6,7 +6,10 @@ public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 public import TauCeti.NumberTheory.HurwitzClassNumber
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Zero
 
-import TauCeti.Analysis.Complex.Fuchsian.Arithmetic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.ModularInvariant
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.NielsenCore
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.NumberTheory.Modular.Stabilizer
 
@@ -120,12 +123,12 @@ private lemma euler_prod_erase_three_eq {N : ℕ} [NeZero N] (hsq : Squarefree N
 private lemma fixedPoints_decomposition {N d : ℕ} [NeZero N] (hsq : Squarefree N) (hd : d ∥ N)
     (hd1 : d ≠ 1) :
     let Fix := { x : X0 N // atkinLehnerBiholomorph hd x = x }
-    let Fix1 := { x : Fix // interiorStabOrder N x.1 = 1 }
-    let Fix2 := { x : Fix // interiorStabOrder N x.1 = 2 }
-    let Fix3 := { x : Fix // interiorStabOrder N x.1 = 3 }
+    let Fix1 := { x : Fix // interiorStabOrder N x.val = 1 }
+    let Fix2 := { x : Fix // interiorStabOrder N x.val = 2 }
+    let Fix3 := { x : Fix // interiorStabOrder N x.val = 3 }
     Finite Fix ∧
-      (∀ x : Fix, interiorStabOrder N x.1 = 1 ∨ interiorStabOrder N x.1 = 2 ∨
-        interiorStabOrder N x.1 = 3) ∧
+      (∀ x : Fix, interiorStabOrder N x.val = 1 ∨ interiorStabOrder N x.val = 2 ∨
+        interiorStabOrder N x.val = 3) ∧
       ((Nat.card Fix1 : ℚ) + (1 / 3 : ℚ) * (Nat.card Fix3 : ℚ) =
         (if 2 ∣ N / d then TauCeti.hurwitzClassNumber (4 * d) + 2 * TauCeti.hurwitzClassNumber d
           else TauCeti.hurwitzClassNumber (4 * d)) *
@@ -145,11 +148,11 @@ private lemma fixedPoints_decomposition {N d : ℕ} [NeZero N] (hsq : Squarefree
           atkinLehnerMatrixPSL_smul_alZeroRoot hd M⟩⟩)
       fun M₁ M₂ ⟨g, hg⟩ ↦ Subtype.ext (congrArg Subgroup.CompactifiedQuotient.ofQuotient
         (Quotient.sound' ((Subgroup.orbitRel_map_sl2zToPSL2R_iff _).mpr
-          ⟨((ConjAct.ofConjAct g : ↥(Gamma0 N)) : SL(2, ℤ)), (ConjAct.ofConjAct g).2, by
+          ⟨((ConjAct.ofConjAct g : ↥(Gamma0 N)) : SL(2, ℤ)), (ConjAct.ofConjAct g).property, by
             dsimp only at hg
             rw [← hg, alZeroRoot_smul hd]⟩)))
   have htoPt_inj : Function.Injective toPt := fun X₁ X₂ h ↦ by
-    refine Quotient.inductionOn' X₁ (fun M₁ ↦ Quotient.inductionOn' X₂ (fun M₂ heq ↦ ?_)) h
+    refine Quotient.inductionOn X₁ (fun M₁ ↦ Quotient.inductionOn X₂ (fun M₂ heq ↦ ?_)) h
     have hq : (Quotient.mk'' (alZeroRoot hd M₁) :
         orbitRel.Quotient ((Gamma0 N).map _root_.sl2zToPSL2R) ℍ) =
         Quotient.mk'' (alZeroRoot hd M₂) :=
@@ -159,18 +162,18 @@ private lemma fixedPoints_decomposition {N d : ℕ} [NeZero N] (hsq : Squarefree
     rw [alZeroRoot_smul hd, ConjAct.ofConjAct_toConjAct]
     exact hγz
   have htoPt_stab (X : orbitRel.Quotient (ConjAct ↥(Gamma0 N)) (ALZeroMatrix hd.dvd)) :
-      (cardStabilizerOnOrbit X : ℚ) = 2 * (interiorStabOrder N (toPt X).1 : ℚ) := by
-    refine Quotient.inductionOn' X fun M ↦ ?_
+      (cardStabilizerOnOrbit X : ℚ) = 2 * (interiorStabOrder N (toPt X).val : ℚ) := by
+    refine Quotient.inductionOn X fun M ↦ ?_
     change (cardStabilizerOnOrbit (Quotient.mk'' M) : ℚ) =
       2 * (interiorStabOrder N (.ofQuotient (Quotient.mk'' (alZeroRoot hd M))) : ℚ)
     rw [cardStabilizerOnOrbit_mk, interiorStabOrder_ofQuotient_mk]
     exact_mod_cast card_stabilizer_alZeroMatrix hd M
-  have hcases : ∀ x : Fix, interiorStabOrder N x.1 = 1 ∨ interiorStabOrder N x.1 = 2 ∨
-      interiorStabOrder N x.1 = 3 := fun ⟨x, hx⟩ ↦ by
+  have hcases : ∀ x : Fix, interiorStabOrder N x.val = 1 ∨ interiorStabOrder N x.val = 2 ∨
+      interiorStabOrder N x.val = 3 := fun ⟨x, hx⟩ ↦ by
     cases x with
     | ofCusp C => exact absurd hx (atkinLehnerBiholomorph_ofCusp_ne hsq hd hd1 C)
     | ofQuotient q =>
-      refine Quotient.inductionOn' q (fun z _ ↦ ?_) hx
+      refine Quotient.inductionOn q (fun z _ ↦ ?_) hx
       rw [interiorStabOrder_ofQuotient_mk]
       by_cases h1 : Nat.card (stabilizer ((Gamma0 N).map _root_.sl2zToPSL2R) z) = 1
       · exact Or.inl h1
@@ -180,14 +183,14 @@ private lemma fixedPoints_decomposition {N d : ℕ} [NeZero N] (hsq : Squarefree
         · exact Or.inr h3
   have hFix1_equiv :
       { X : orbitRel.Quotient (ConjAct ↥(Gamma0 N)) (ALZeroMatrix hd.dvd) //
-          interiorStabOrder N (toPt X).1 = 1 } ≃ Fix1 :=
-    Equiv.ofBijective (fun X ↦ ⟨toPt X.1, X.2⟩)
+          interiorStabOrder N (toPt X).val = 1 } ≃ Fix1 :=
+    Equiv.ofBijective (fun X ↦ ⟨toPt X.val, X.property⟩)
       ⟨fun a b h ↦ Subtype.ext (htoPt_inj (Subtype.mk.inj h)),
        fun ⟨⟨x, hx⟩, hx1⟩ ↦ by
          cases x with
          | ofCusp C => exact absurd hx (atkinLehnerBiholomorph_ofCusp_ne hsq hd hd1 C)
          | ofQuotient q =>
-           refine Quotient.inductionOn' q (fun z hfz hfz1 ↦ ?_) hx hx1
+           refine Quotient.inductionOn q (fun z hfz hfz1 ↦ ?_) hx hx1
            obtain ⟨M, hMz⟩ := (atkinLehnerBiholomorph_ofQuotient_eq_self_iff hd hd1 z).mp hfz
            have htr0 : M.val.trace = 0 := by
              by_contra htr
@@ -207,11 +210,11 @@ private lemma fixedPoints_decomposition {N d : ℕ} [NeZero N] (hsq : Squarefree
       d = 2 ∧ cardStabilizerOnOrbit q = 2 } :=
     { toFun := fun ⟨⟨x, hx⟩, hx2⟩ ↦ match x, hx, hx2 with
         | .ofCusp C, hx, _ => False.elim (atkinLehnerBiholomorph_ofCusp_ne hsq hd hd1 C hx)
-        | .ofQuotient q, hx, hx2 => ⟨q, Quotient.inductionOn' q (fun z hfz hfz2 ↦ by
+        | .ofQuotient q, hx, hx2 => ⟨q, Quotient.inductionOn q (fun z hfz hfz2 ↦ by
             rw [interiorStabOrder_ofQuotient_mk] at hfz2
             exact ⟨((atkinLehner_orderTwo_fixed_iff hd hd1 hfz2).1).mp hfz,
               by simpa [cardStabilizerOnOrbit_mk] using hfz2⟩) hx hx2⟩
-      invFun := fun ⟨q, hd2, hq2⟩ ↦ ⟨⟨.ofQuotient q, Quotient.inductionOn' q (fun z hq2' ↦ by
+      invFun := fun ⟨q, hd2, hq2⟩ ↦ ⟨⟨.ofQuotient q, Quotient.inductionOn q (fun z hq2' ↦ by
           rw [cardStabilizerOnOrbit_mk] at hq2'
           exact ((atkinLehner_orderTwo_fixed_iff hd hd1 hq2').1).mpr hd2) hq2⟩, hq2⟩
       left_inv := fun ⟨⟨x, hx⟩, hx2⟩ ↦ by
@@ -223,11 +226,11 @@ private lemma fixedPoints_decomposition {N d : ℕ} [NeZero N] (hsq : Squarefree
       d = 3 ∧ cardStabilizerOnOrbit q = 3 } :=
     { toFun := fun ⟨⟨x, hx⟩, hx3⟩ ↦ match x, hx, hx3 with
         | .ofCusp C, hx, _ => False.elim (atkinLehnerBiholomorph_ofCusp_ne hsq hd hd1 C hx)
-        | .ofQuotient q, hx, hx3 => ⟨q, Quotient.inductionOn' q (fun z hfz hfz3 ↦ by
+        | .ofQuotient q, hx, hx3 => ⟨q, Quotient.inductionOn q (fun z hfz hfz3 ↦ by
             rw [interiorStabOrder_ofQuotient_mk] at hfz3
             exact ⟨((atkinLehner_orderThree_fixed_iff hd hd1 hfz3).1).mp hfz,
               by simpa [cardStabilizerOnOrbit_mk] using hfz3⟩) hx hx3⟩
-      invFun := fun ⟨q, hd3, hq3⟩ ↦ ⟨⟨.ofQuotient q, Quotient.inductionOn' q (fun z hq3' ↦ by
+      invFun := fun ⟨q, hd3, hq3⟩ ↦ ⟨⟨.ofQuotient q, Quotient.inductionOn q (fun z hq3' ↦ by
           rw [cardStabilizerOnOrbit_mk] at hq3'
           exact ((atkinLehner_orderThree_fixed_iff hd hd1 hq3').1).mpr hd3) hq3⟩, hq3⟩
       left_inv := fun ⟨⟨x, hx⟩, hx3⟩ ↦ by
@@ -237,14 +240,14 @@ private lemma fixedPoints_decomposition {N d : ℕ} [NeZero N] (hsq : Squarefree
       right_inv := fun ⟨_, _⟩ ↦ rfl }
   have hFix3_al0 :
       { X : orbitRel.Quotient (ConjAct ↥(Gamma0 N)) (ALZeroMatrix hd.dvd) //
-          interiorStabOrder N (toPt X).1 = 3 } ≃ Fix3 :=
-    Equiv.ofBijective (fun X ↦ ⟨toPt X.1, X.2⟩)
+          interiorStabOrder N (toPt X).val = 3 } ≃ Fix3 :=
+    Equiv.ofBijective (fun X ↦ ⟨toPt X.val, X.property⟩)
       ⟨fun a b h ↦ Subtype.ext (htoPt_inj (Subtype.mk.inj h)),
        fun ⟨⟨x, hx⟩, hx3⟩ ↦ by
          cases x with
          | ofCusp C => exact absurd hx (atkinLehnerBiholomorph_ofCusp_ne hsq hd hd1 C)
          | ofQuotient q =>
-           refine Quotient.inductionOn' q (fun z hfz hfz3 ↦ ?_) hx hx3
+           refine Quotient.inductionOn q (fun z hfz hfz3 ↦ ?_) hx hx3
            rw [interiorStabOrder_ofQuotient_mk] at hfz3
            have hd3 : d = 3 := ((atkinLehner_orderThree_fixed_iff hd hd1 hfz3).1).mp hfz
            obtain ⟨M0, hM0⟩ := ((atkinLehner_orderThree_fixed_iff hd hd1 hfz3).2).mpr hd3
@@ -264,31 +267,33 @@ private lemma fixedPoints_decomposition {N d : ℕ} [NeZero N] (hsq : Squarefree
   have hfin_Fix1 : Finite Fix1 := Finite.of_equiv _ hFix1_equiv
   have hfin_Fix2 : Finite Fix2 := Finite.of_equiv
     { q : { q // cardStabilizerOnOrbit q = 2 } // d = 2 }
-    ⟨fun x ↦ hFix2_equiv.symm ⟨x.1.1, x.2, x.1.2⟩,
-     fun x ↦ ⟨⟨(hFix2_equiv x).1, (hFix2_equiv x).2.2⟩, (hFix2_equiv x).2.1⟩,
+    ⟨fun x ↦ hFix2_equiv.symm ⟨x.val.val, x.property, x.val.property⟩,
+     fun x ↦ ⟨⟨(hFix2_equiv x).val, (hFix2_equiv x).property.2⟩, (hFix2_equiv x).property.1⟩,
      fun x ↦ by
-       have hr : (hFix2_equiv (hFix2_equiv.symm ⟨x.1.1, x.2, x.1.2⟩)).1 = x.1.1 :=
-         congrArg Subtype.val (hFix2_equiv.right_inv ⟨x.1.1, x.2, x.1.2⟩)
+       have hr : (hFix2_equiv (hFix2_equiv.symm ⟨x.val.val, x.property, x.val.property⟩)).val =
+           x.val.val :=
+         congrArg Subtype.val (hFix2_equiv.right_inv ⟨x.val.val, x.property, x.val.property⟩)
        exact Subtype.ext (Subtype.ext hr),
      fun x ↦ hFix2_equiv.left_inv x⟩
   have hfin_Fix3 : Finite Fix3 := Finite.of_equiv
     { q : { q // cardStabilizerOnOrbit q = 3 } // d = 3 }
-    ⟨fun x ↦ hFix3_equiv.symm ⟨x.1.1, x.2, x.1.2⟩,
-     fun x ↦ ⟨⟨(hFix3_equiv x).1, (hFix3_equiv x).2.2⟩, (hFix3_equiv x).2.1⟩,
+    ⟨fun x ↦ hFix3_equiv.symm ⟨x.val.val, x.property, x.val.property⟩,
+     fun x ↦ ⟨⟨(hFix3_equiv x).val, (hFix3_equiv x).property.2⟩, (hFix3_equiv x).property.1⟩,
      fun x ↦ by
-       have hr : (hFix3_equiv (hFix3_equiv.symm ⟨x.1.1, x.2, x.1.2⟩)).1 = x.1.1 :=
-         congrArg Subtype.val (hFix3_equiv.right_inv ⟨x.1.1, x.2, x.1.2⟩)
+       have hr : (hFix3_equiv (hFix3_equiv.symm ⟨x.val.val, x.property, x.val.property⟩)).val =
+           x.val.val :=
+         congrArg Subtype.val (hFix3_equiv.right_inv ⟨x.val.val, x.property, x.val.property⟩)
        exact Subtype.ext (Subtype.ext hr),
      fun x ↦ hFix3_equiv.left_inv x⟩
   have hFix_equiv_sum : Fix ≃ Fix1 ⊕ Fix2 ⊕ Fix3 :=
     { toFun := fun x ↦
-        if h1 : interiorStabOrder N x.1 = 1 then .inl ⟨x, h1⟩
-        else if h2 : interiorStabOrder N x.1 = 2 then .inr (.inl ⟨x, h2⟩)
+        if h1 : interiorStabOrder N x.val = 1 then .inl ⟨x, h1⟩
+        else if h2 : interiorStabOrder N x.val = 2 then .inr (.inl ⟨x, h2⟩)
         else .inr (.inr ⟨x, ((hcases x).resolve_left h1).resolve_left h2⟩)
       invFun := fun s ↦ match s with
-        | .inl x => x.1
-        | .inr (.inl x) => x.1
-        | .inr (.inr x) => x.1
+        | .inl x => x.val
+        | .inr (.inl x) => x.val
+        | .inr (.inr x) => x.val
       left_inv := fun x ↦ by dsimp only; split_ifs <;> rfl
       right_inv := fun s ↦ by
         rcases s with ⟨x, h1⟩ | ⟨x, h2⟩ | ⟨x, h3⟩
@@ -302,8 +307,8 @@ private lemma fixedPoints_decomposition {N d : ℕ} [NeZero N] (hsq : Squarefree
       Fintype.ofFinite _
     rw [finsum_eq_sum_of_fintype] at hsum_al0
     have hpt_cases : ∀ X : orbitRel.Quotient (ConjAct ↥(Gamma0 N)) (ALZeroMatrix hd.dvd),
-        interiorStabOrder N (toPt X).1 = 1 ∨ interiorStabOrder N (toPt X).1 = 3 := fun X ↦ by
-      refine Quotient.inductionOn' X fun M ↦ ?_
+        interiorStabOrder N (toPt X).val = 1 ∨ interiorStabOrder N (toPt X).val = 3 := fun X ↦ by
+      refine Quotient.inductionOn X fun M ↦ ?_
       change interiorStabOrder N (.ofQuotient (Quotient.mk'' (alZeroRoot hd M))) = 1 ∨
         interiorStabOrder N (.ofQuotient (Quotient.mk'' (alZeroRoot hd M))) = 3
       rw [interiorStabOrder_ofQuotient_mk]
@@ -316,26 +321,26 @@ private lemma fixedPoints_decomposition {N d : ℕ} [NeZero N] (hsq : Squarefree
         (Nat.card Fix1 : ℚ) + (1 / 3 : ℚ) * (Nat.card Fix3 : ℚ) := by
       have hterm : ∀ X : orbitRel.Quotient (ConjAct ↥(Gamma0 N)) (ALZeroMatrix hd.dvd),
           (2 : ℚ) / (cardStabilizerOnOrbit X : ℚ) =
-            (if interiorStabOrder N (toPt X).1 = 1 then (1 : ℚ) else 0) +
-            (if interiorStabOrder N (toPt X).1 = 3 then (1 / 3 : ℚ) else 0) := fun X ↦ by
+            (if interiorStabOrder N (toPt X).val = 1 then (1 : ℚ) else 0) +
+            (if interiorStabOrder N (toPt X).val = 3 then (1 / 3 : ℚ) else 0) := fun X ↦ by
         rw [htoPt_stab X]
         rcases hpt_cases X with h1 | h3
         · simp [h1]
         · simp [h3]; norm_num
       have hsum3 : (∑ X : orbitRel.Quotient (ConjAct ↥(Gamma0 N)) (ALZeroMatrix hd.dvd),
-          if interiorStabOrder N (toPt X).1 = 3 then (1 / 3 : ℚ) else 0) =
+          if interiorStabOrder N (toPt X).val = 3 then (1 / 3 : ℚ) else 0) =
           (1 / 3 : ℚ) * ∑ X : orbitRel.Quotient (ConjAct ↥(Gamma0 N)) (ALZeroMatrix hd.dvd),
-            if interiorStabOrder N (toPt X).1 = 3 then (1 : ℚ) else 0 := by
+            if interiorStabOrder N (toPt X).val = 3 then (1 : ℚ) else 0 := by
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun X _ ↦ ?_
         split_ifs <;> ring
       simp_rw [hterm, Finset.sum_add_distrib]
       rw [hsum3, Finset.sum_boole, Finset.sum_boole]
-      have hc1 : (Finset.univ.filter (fun X ↦ interiorStabOrder N (toPt X).1 = 1)).card =
+      have hc1 : (Finset.univ.filter (fun X ↦ interiorStabOrder N (toPt X).val = 1)).card =
           Nat.card Fix1 := by
         rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
         exact Nat.card_congr hFix1_equiv
-      have hc3 : (Finset.univ.filter (fun X ↦ interiorStabOrder N (toPt X).1 = 3)).card =
+      have hc3 : (Finset.univ.filter (fun X ↦ interiorStabOrder N (toPt X).val = 3)).card =
           Nat.card Fix3 := by
         rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
         exact Nat.card_congr hFix3_al0
@@ -345,23 +350,23 @@ private lemma fixedPoints_decomposition {N d : ℕ} [NeZero N] (hsq : Squarefree
     · rw [ite_eq_left_iff.mpr fun hn ↦ absurd hd2 hn]
       have he : Fix2 ≃ { q : orbitRel.Quotient ((Gamma0 N).map _root_.sl2zToPSL2R) ℍ //
           cardStabilizerOnOrbit q = 2 } :=
-        hFix2_equiv.trans ⟨fun q ↦ ⟨q.1, q.2.2⟩, fun q ↦ ⟨q.1, hd2, q.2⟩,
+        hFix2_equiv.trans ⟨fun q ↦ ⟨q.val, q.property.2⟩, fun q ↦ ⟨q.val, hd2, q.property⟩,
           fun ⟨_, _, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
       rw [Nat.card_congr he]
     · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hd2]
       have h0 : Nat.card Fix2 = 0 :=
-        Nat.card_eq_zero.mpr (Or.inl ⟨fun x ↦ hd2 (hFix2_equiv x).2.1⟩)
+        Nat.card_eq_zero.mpr (Or.inl ⟨fun x ↦ hd2 (hFix2_equiv x).property.1⟩)
       simp [h0]
   · by_cases hd3 : d = 3
     · rw [ite_eq_left_iff.mpr fun hn ↦ absurd hd3 hn]
       have he : Fix3 ≃ { q : orbitRel.Quotient ((Gamma0 N).map _root_.sl2zToPSL2R) ℍ //
           cardStabilizerOnOrbit q = 3 } :=
-        hFix3_equiv.trans ⟨fun q ↦ ⟨q.1, q.2.2⟩, fun q ↦ ⟨q.1, hd3, q.2⟩,
+        hFix3_equiv.trans ⟨fun q ↦ ⟨q.val, q.property.2⟩, fun q ↦ ⟨q.val, hd3, q.property⟩,
           fun ⟨_, _, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
       rw [Nat.card_congr he]
     · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hd3]
       have h0 : Nat.card Fix3 = 0 :=
-        Nat.card_eq_zero.mpr (Or.inl ⟨fun x ↦ hd3 (hFix3_equiv x).2.1⟩)
+        Nat.card_eq_zero.mpr (Or.inl ⟨fun x ↦ hd3 (hFix3_equiv x).property.1⟩)
       simp [h0]
 
 /-- Finiteness of the fixed-point locus of `atkinLehnerBiholomorph hd` at squarefree level
@@ -390,16 +395,16 @@ theorem card_fixedPoints_atkinLehnerBiholomorph {N d : ℕ} [NeZero N] (hsq : Sq
   let instFinFix : Fintype { x : X0 N // atkinLehnerBiholomorph hd x = x } := Fintype.ofFinite _
   let Fix := { x : X0 N // atkinLehnerBiholomorph hd x = x }
   have hcard_split : (Nat.card Fix : ℚ) =
-      (Nat.card { x : Fix // interiorStabOrder N x.1 = 1 } : ℚ) +
-      (Nat.card { x : Fix // interiorStabOrder N x.1 = 2 } : ℚ) +
-      (Nat.card { x : Fix // interiorStabOrder N x.1 = 3 } : ℚ) := by
+      (Nat.card { x : Fix // interiorStabOrder N x.val = 1 } : ℚ) +
+      (Nat.card { x : Fix // interiorStabOrder N x.val = 2 } : ℚ) +
+      (Nat.card { x : Fix // interiorStabOrder N x.val = 3 } : ℚ) := by
     rw [Nat.card_eq_fintype_card, ← Finset.card_univ (α := Fix)]
     have hsum1 : ((Finset.univ : Finset Fix).card : ℚ) = ∑ _x : Fix, (1 : ℚ) := by
       simp [Finset.sum_const]
     have hpt : ∀ x : Fix, (1 : ℚ) =
-        (if interiorStabOrder N x.1 = 1 then (1 : ℚ) else 0) +
-        (if interiorStabOrder N x.1 = 2 then (1 : ℚ) else 0) +
-        (if interiorStabOrder N x.1 = 3 then (1 : ℚ) else 0) := fun x ↦ by
+        (if interiorStabOrder N x.val = 1 then (1 : ℚ) else 0) +
+        (if interiorStabOrder N x.val = 2 then (1 : ℚ) else 0) +
+        (if interiorStabOrder N x.val = 3 then (1 : ℚ) else 0) := fun x ↦ by
       rcases hcases x with h | h | h <;> simp [h]
     rw [hsum1]
     have hc : ∀ (p : Fix → Prop) [DecidablePred p],
@@ -408,10 +413,10 @@ theorem card_fixedPoints_atkinLehnerBiholomorph {N d : ℕ} [NeZero N] (hsq : Sq
     rw [Finset.sum_congr rfl fun x _ ↦ hpt x, Finset.sum_add_distrib, Finset.sum_add_distrib,
       Finset.sum_boole, Finset.sum_boole, Finset.sum_boole, hc, hc, hc]
   have hgoal : (Nat.card Fix : ℚ) =
-      ((Nat.card { x : Fix // interiorStabOrder N x.1 = 1 } : ℚ) +
-        (1 / 3 : ℚ) * (Nat.card { x : Fix // interiorStabOrder N x.1 = 3 } : ℚ)) +
-      (Nat.card { x : Fix // interiorStabOrder N x.1 = 2 } : ℚ) +
-      (2 / 3 : ℚ) * (Nat.card { x : Fix // interiorStabOrder N x.1 = 3 } : ℚ) := by
+      ((Nat.card { x : Fix // interiorStabOrder N x.val = 1 } : ℚ) +
+        (1 / 3 : ℚ) * (Nat.card { x : Fix // interiorStabOrder N x.val = 3 } : ℚ)) +
+      (Nat.card { x : Fix // interiorStabOrder N x.val = 2 } : ℚ) +
+      (2 / 3 : ℚ) * (Nat.card { x : Fix // interiorStabOrder N x.val = 3 } : ℚ) := by
     linarith [hcard_split]
   change (Nat.card Fix : ℚ) = _
   rw [hgoal, h13, h2, h3]
@@ -466,8 +471,8 @@ theorem sum_fixedPoints_atkinLehnerBiholomorph {N d : ℕ} [NeZero N] (hsq : Squ
     (1 / 2 : ℚ) *
         ∑ᶠ x : { x : X0 N // atkinLehnerBiholomorph hd x = x },
           (-1 : ℚ) ^ (k +
-            (if interiorStabOrder N x.1 = 2 then k / 2 else 0) +
-            (if interiorStabOrder N x.1 = 3 then 2 * k / 3 else 0)) =
+            (if interiorStabOrder N x.val = 2 then k / 2 else 0) +
+            (if interiorStabOrder N x.val = 3 then 2 * k / 3 else 0)) =
       ((-1 : ℚ) ^ k / 2) *
         (if 2 ∣ N / d then
           TauCeti.hurwitzClassNumber (4 * d) + 2 * TauCeti.hurwitzClassNumber d
@@ -488,12 +493,12 @@ theorem sum_fixedPoints_atkinLehnerBiholomorph {N d : ℕ} [NeZero N] (hsq : Squ
   rw [finsum_eq_sum_of_fintype, Finset.mul_sum]
   have hterm : ∀ x : Fix,
       (1 / 2 : ℚ) * (-1 : ℚ) ^ (k +
-        (if interiorStabOrder N x.1 = 2 then k / 2 else 0) +
-        (if interiorStabOrder N x.1 = 3 then 2 * k / 3 else 0)) =
-      (if interiorStabOrder N x.1 = 1 then (-1 : ℚ) ^ k / 2 else 0) +
-      (if interiorStabOrder N x.1 = 2 then
+        (if interiorStabOrder N x.val = 2 then k / 2 else 0) +
+        (if interiorStabOrder N x.val = 3 then 2 * k / 3 else 0)) =
+      (if interiorStabOrder N x.val = 1 then (-1 : ℚ) ^ k / 2 else 0) +
+      (if interiorStabOrder N x.val = 2 then
         -TauCeti.hurwitzClassNumber 4 * (-1 : ℚ) ^ ((k - 1) / 2) else 0) +
-      (if interiorStabOrder N x.1 = 3 then
+      (if interiorStabOrder N x.val = 3 then
         (1 / 3 : ℚ) * ((-1 : ℚ) ^ k / 2) -
           TauCeti.hurwitzClassNumber 3 *
             ((-1 : ℚ) ^ ((k - 1) / 3) * (if k % 3 = 2 then 2 else 1)) else 0) := fun x ↦ by
@@ -514,9 +519,9 @@ theorem sum_fixedPoints_atkinLehnerBiholomorph {N d : ℕ} [NeZero N] (hsq : Squ
     refine Finset.sum_congr rfl fun x _ ↦ ?_
     split_ifs <;> ring
   simp_rw [hterm, Finset.sum_add_distrib]
-  rw [hconst_sum (fun x : Fix ↦ interiorStabOrder N x.1 = 1),
-    hconst_sum (fun x : Fix ↦ interiorStabOrder N x.1 = 2),
-    hconst_sum (fun x : Fix ↦ interiorStabOrder N x.1 = 3),
+  rw [hconst_sum (fun x : Fix ↦ interiorStabOrder N x.val = 1),
+    hconst_sum (fun x : Fix ↦ interiorStabOrder N x.val = 2),
+    hconst_sum (fun x : Fix ↦ interiorStabOrder N x.val = 3),
     Finset.sum_boole, Finset.sum_boole, Finset.sum_boole]
   simp only [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
   have h2prod : (if d = 2 then
@@ -524,7 +529,7 @@ theorem sum_fixedPoints_atkinLehnerBiholomorph {N d : ℕ} [NeZero N] (hsq : Squ
         (∏ p ∈ (N / d).primeFactors, (1 + (ZMod.χ₄ (p : ZMod 4) : ℚ)))
       else 0) =
       (TauCeti.hurwitzClassNumber 4 * (-1 : ℚ) ^ ((k - 1) / 2)) *
-        (Nat.card { x : Fix // interiorStabOrder N x.1 = 2 } : ℚ) := by
+        (Nat.card { x : Fix // interiorStabOrder N x.val = 2 } : ℚ) := by
     rw [h2]
     by_cases hd2 : d = 2
     · subst hd2
@@ -539,7 +544,7 @@ theorem sum_fixedPoints_atkinLehnerBiholomorph {N d : ℕ} [NeZero N] (hsq : Squ
       else 0) =
       (TauCeti.hurwitzClassNumber 3 *
           ((-1 : ℚ) ^ ((k - 1) / 3) * (if k % 3 = 2 then 2 else 1))) *
-        (Nat.card { x : Fix // interiorStabOrder N x.1 = 3 } : ℚ) := by
+        (Nat.card { x : Fix // interiorStabOrder N x.val = 3 } : ℚ) := by
     rw [h3]
     by_cases hd3 : d = 3
     · subst hd3

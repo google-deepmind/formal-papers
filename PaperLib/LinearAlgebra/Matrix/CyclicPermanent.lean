@@ -6,6 +6,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.Permanent
 
 import Mathlib.GroupTheory.Perm.Centralizer
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # Cyclic Permanents, Liu's Inclusion-Exclusion Identity, and Doubly Stochastic Principal Minors
@@ -112,23 +113,23 @@ instance instDecidablePredIsSpanningCycle [Fintype ι] [DecidableEq ι] :
 single cycle whose support is `Finset.univ`. -/
 theorem isSpanningCycle_iff_isCycle_and_support_eq_univ [Fintype ι] [DecidableEq ι]
     (hcard : 2 ≤ Fintype.card ι) {σ : Perm ι} :
-    σ.IsSpanningCycle ↔ σ.IsCycle ∧ σ.support = Finset.univ := by
+    σ.IsSpanningCycle ↔ σ.IsCycle ∧ σ.supportFinset = Finset.univ := by
   have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
   have : Nontrivial ι := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
   constructor
   · intro h
     rw [isSpanningCycle_iff] at h
-    have hsupp : σ.support = Finset.univ := by
+    have hsupp : σ.supportFinset = Finset.univ := by
       ext x
-      simp only [mem_support, mem_univ, iff_true]
+      simp only [mem_univ, iff_true, mem_supportFinset_iff]
       intro hx
       obtain ⟨y, hy⟩ := exists_ne x
       exact hy ((h.2 x y).eq_of_left hx).symm
     obtain ⟨x₀⟩ := h.1
-    exact ⟨⟨x₀, mem_support.mp (hsupp.symm ▸ mem_univ x₀), fun y _ ↦ h.2 x₀ y⟩, hsupp⟩
+    exact ⟨⟨x₀, mem_supportFinset_iff.mp (hsupp.symm ▸ mem_univ x₀), fun y _ ↦ h.2 x₀ y⟩, hsupp⟩
   · rintro ⟨hcyc, hsupp⟩
     refine ⟨inferInstance, fun x y ↦ hcyc.exists_pow_eq ?_ ?_⟩ <;>
-      exact mem_support.mp (hsupp.symm ▸ mem_univ _)
+      exact mem_supportFinset_iff.mp (hsupp.symm ▸ mem_univ _)
 
 /-- The rotation `finRotate n` is a full cycle whenever `1 ≤ n`. -/
 theorem isSpanningCycle_finRotate {n : ℕ} (hn : 1 ≤ n) : (finRotate n).IsSpanningCycle := by
@@ -136,7 +137,7 @@ theorem isSpanningCycle_finRotate {n : ℕ} (hn : 1 ≤ n) : (finRotate n).IsSpa
   · exact isSpanningCycle_of_subsingleton _
   · have h2' : 2 ≤ n := h2
     exact (isSpanningCycle_iff_isCycle_and_support_eq_univ (by simpa using h2')).mpr
-      ⟨isCycle_finRotate_of_le h2', support_finRotate_of_le h2'⟩
+      ⟨isCycle_finRotate_of_le h2', supportFinset_finRotate_of_le h2'⟩
 
 /-- On a finite type with at least `2` elements, `σ` is a full cycle if and only if its cycle type
 is the singleton `{Fintype.card ι}`. -/
@@ -211,7 +212,7 @@ instance instDecidableRelOrbitRelZpowers (σ : Perm ι) :
 def invariantFinsetEquivOrbitFinset (σ : Perm ι) :
     {U : Finset ι // ∀ x ∈ U, σ x ∈ U} ≃
       Finset (MulAction.orbitRel.Quotient (Subgroup.zpowers σ) ι) where
-  toFun U := U.1.image (Quotient.mk (MulAction.orbitRel (Subgroup.zpowers σ) ι))
+  toFun U := U.val.image (Quotient.mk (MulAction.orbitRel (Subgroup.zpowers σ) ι))
   invFun S :=
     ⟨Finset.univ.filter fun x ↦
         Quotient.mk (MulAction.orbitRel (Subgroup.zpowers σ) ι) x ∈ S, fun x hx ↦ by
@@ -225,11 +226,11 @@ def invariantFinsetEquivOrbitFinset (σ : Perm ι) :
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
     refine ⟨fun ⟨y, hy, hq⟩ ↦ ?_, fun hx ↦ ⟨x, hx, rfl⟩⟩
     obtain ⟨k, rfl⟩ := ((orbitRel_zpowers_iff σ y x).mp (Quotient.exact hq)).exists_nat_pow_eq
-    suffices ∀ m : ℕ, (σ ^ m) y ∈ U.1 from this k
+    suffices ∀ m : ℕ, (σ ^ m) y ∈ U.val from this k
     intro m
     induction m with
     | zero => simpa using hy
-    | succ m ih => rw [pow_succ', mul_apply]; exact U.2 _ ih
+    | succ m ih => rw [pow_succ', mul_apply]; exact U.property _ ih
   right_inv S := by
     ext q
     simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -239,7 +240,7 @@ def invariantFinsetEquivOrbitFinset (σ : Perm ι) :
 theorem invariantFinsetEquivOrbitFinset_apply (σ : Perm ι)
     (U : {U : Finset ι // ∀ x ∈ U, σ x ∈ U}) :
     invariantFinsetEquivOrbitFinset σ U =
-      U.1.image (Quotient.mk (MulAction.orbitRel (Subgroup.zpowers σ) ι)) :=
+      U.val.image (Quotient.mk (MulAction.orbitRel (Subgroup.zpowers σ) ι)) :=
   rfl
 
 @[simp]
@@ -273,18 +274,18 @@ theorem card_orbitQuotient_zpowers (τ : Perm ι) :
     · intro q hq
       obtain ⟨x, rfl⟩ := Quotient.exists_rep q
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
-      exact cycleOf_mem_cycleFactorsFinset_iff.mpr (mem_support.mpr hq)
+      exact cycleOf_mem_cycleFactorsFinset_iff.mpr (mem_supportFinset_iff.mpr hq)
     · intro q₁ hq₁ q₂ hq₂ heq
       obtain ⟨x₁, rfl⟩ := Quotient.exists_rep q₁
       obtain ⟨x₂, rfl⟩ := Quotient.exists_rep q₂
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq₁ hq₂
       exact Quotient.sound ((orbitRel_zpowers_iff τ x₁ x₂).mpr <|
-        (sameCycle_iff_cycleOf_eq_of_mem_support (mem_support.mpr hq₁)
-          (mem_support.mpr hq₂)).mpr heq)
+        (sameCycle_iff_cycleOf_eq_of_mem_supportFinset (mem_supportFinset_iff.mpr hq₁)
+          (mem_supportFinset_iff.mpr hq₂)).mpr heq)
     · intro c hc
       obtain ⟨hcyc, hact⟩ := mem_cycleFactorsFinset_iff.mp hc
       obtain ⟨x, hx, _⟩ := hcyc
-      have hx_c : x ∈ c.support := mem_support.mpr hx
+      have hx_c : x ∈ c.supportFinset := mem_supportFinset_iff.mpr hx
       have hτx : τ x ≠ x := by rwa [← hact x hx_c]
       refine ⟨mk x, by simpa [mk, isFixedQ] using hτx, ?_⟩
       exact (cycle_is_cycleOf hx_c hc).symm
@@ -341,16 +342,16 @@ theorem sign_subtypePerm_eq_neg_one_pow_card_sub (σ : Perm ι) (U : Finset ι)
   rw [← Finset.card_univ]
   refine Finset.card_bij
     (fun q _ ↦ Quotient.liftOn q
-      (fun x : U ↦ Quotient.mk (MulAction.orbitRel (Subgroup.zpowers σ) ι) x.1)
-      (fun x y hxy ↦ Quotient.sound ((orbitRel_zpowers_iff σ x.1 y.1).mpr
+      (fun x : U ↦ Quotient.mk (MulAction.orbitRel (Subgroup.zpowers σ) ι) x.val)
+      (fun x y hxy ↦ Quotient.sound ((orbitRel_zpowers_iff σ x.val y.val).mpr
         (sameCycle_subtypePerm.mp ((orbitRel_zpowers_iff (σ.subtypePerm hU) x y).mp hxy)))))
     ?_ ?_ ?_
-  · intro q _; obtain ⟨x, rfl⟩ := Quotient.exists_rep q; exact Finset.mem_image_of_mem _ x.2
+  · intro q _; obtain ⟨x, rfl⟩ := Quotient.exists_rep q; exact Finset.mem_image_of_mem _ x.property
   · intro q₁ _ q₂ _ heq
     obtain ⟨x₁, rfl⟩ := Quotient.exists_rep q₁
     obtain ⟨x₂, rfl⟩ := Quotient.exists_rep q₂
     exact Quotient.sound ((orbitRel_zpowers_iff (σ.subtypePerm hU) x₁ x₂).mpr
-      (sameCycle_subtypePerm.mpr ((orbitRel_zpowers_iff σ x₁.1 x₂.1).mp (Quotient.exact heq))))
+      (sameCycle_subtypePerm.mpr ((orbitRel_zpowers_iff σ x₁.val x₂.val).mp (Quotient.exact heq))))
   · intro r hr
     obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hr
     exact ⟨Quotient.mk (MulAction.orbitRel (Subgroup.zpowers (σ.subtypePerm hU)) U) ⟨x, hx⟩,
@@ -488,12 +489,12 @@ theorem cyclicSum_le_permanent [Fintype ι] [DecidableEq ι] [CommSemiring R] [P
 `σ : Equiv.Perm (Fin n)` of `∏ j : Fin (n - 1), M (σ j) (σ (j + 1))`. -/
 def pathSum {n : ℕ} [CommSemiring R] (M : Matrix (Fin n) (Fin n) R) : R :=
   ∑ σ : Equiv.Perm (Fin n),
-    ∏ j : Fin (n - 1), M (σ ⟨j.1, by omega⟩) (σ ⟨j.1 + 1, by omega⟩)
+    ∏ j : Fin (n - 1), M (σ ⟨j.val, by omega⟩) (σ ⟨j.val + 1, by omega⟩)
 
 theorem pathSum_def {n : ℕ} [CommSemiring R] (M : Matrix (Fin n) (Fin n) R) :
     M.pathSum =
       ∑ σ : Equiv.Perm (Fin n),
-        ∏ j : Fin (n - 1), M (σ ⟨j.1, by omega⟩) (σ ⟨j.1 + 1, by omega⟩) :=
+        ∏ j : Fin (n - 1), M (σ ⟨j.val, by omega⟩) (σ ⟨j.val + 1, by omega⟩) :=
   rfl
 
 @[simp]
@@ -513,22 +514,22 @@ theorem pathSum_diagonal_mul_mul_diagonal {n : ℕ} [CommSemiring R]
     (u v : Fin n → R) (M : Matrix (Fin n) (Fin n) R) :
     (diagonal u * M * diagonal v).pathSum =
       ∑ σ : Equiv.Perm (Fin n),
-        (∏ j : Fin (n - 1), u (σ ⟨j.1, by omega⟩)) *
-        (∏ j : Fin (n - 1), v (σ ⟨j.1 + 1, by omega⟩)) *
-        ∏ j : Fin (n - 1), M (σ ⟨j.1, by omega⟩) (σ ⟨j.1 + 1, by omega⟩) := by
+        (∏ j : Fin (n - 1), u (σ ⟨j.val, by omega⟩)) *
+        (∏ j : Fin (n - 1), v (σ ⟨j.val + 1, by omega⟩)) *
+        ∏ j : Fin (n - 1), M (σ ⟨j.val, by omega⟩) (σ ⟨j.val + 1, by omega⟩) := by
   rw [pathSum_def]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   simp only [Matrix.mul_diagonal, Matrix.diagonal_mul, Finset.prod_mul_distrib]
   ac_rfl
 
 private lemma sum_fin_sub_one_cast_add {n : ℕ} (hn : 1 ≤ n) (f : Fin n → ℝ) :
-    (∑ j : Fin (n - 1), f ⟨j.1, by omega⟩) + f ⟨n - 1, by omega⟩ = ∑ i : Fin n, f i := by
+    (∑ j : Fin (n - 1), f ⟨j.val, by omega⟩) + f ⟨n - 1, by omega⟩ = ∑ i : Fin n, f i := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
   rw [Fin.sum_univ_castSucc]
   congr 1
 
 private lemma sum_fin_sub_one_succ_add {n : ℕ} (hn : 1 ≤ n) (f : Fin n → ℝ) :
-    f ⟨0, by omega⟩ + (∑ j : Fin (n - 1), f ⟨j.1 + 1, by omega⟩) = ∑ i : Fin n, f i := by
+    f ⟨0, by omega⟩ + (∑ j : Fin (n - 1), f ⟨j.val + 1, by omega⟩) = ∑ i : Fin n, f i := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
   rw [Fin.sum_univ_succ]
   congr 1
@@ -540,7 +541,7 @@ theorem pathSum_diagonal_exp_mul_mul_diagonal_exp {n : ℕ} (hn : 1 ≤ n)
       ∑ σ : Equiv.Perm (Fin n),
         Real.exp ((∑ i : Fin n, (u i + v i)) -
             u (σ ⟨n - 1, by omega⟩) - v (σ ⟨0, by omega⟩)) *
-          ∏ j : Fin (n - 1), M (σ ⟨j.1, by omega⟩) (σ ⟨j.1 + 1, by omega⟩) := by
+          ∏ j : Fin (n - 1), M (σ ⟨j.val, by omega⟩) (σ ⟨j.val + 1, by omega⟩) := by
   rw [pathSum_diagonal_mul_mul_diagonal]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   rw [← Real.exp_sum, ← Real.exp_sum, ← Real.exp_add]
@@ -668,11 +669,11 @@ theorem cyclicSum_borderUniform {n : ℕ} (hn : 1 ≤ n) (D : Matrix (Fin n) (Fi
     intro π₁ π₂ h
     have hval : Φ π₁ = Φ π₂ := congrArg Subtype.val h
     ext i
-    have hpow : ∀ π (k : Fin (m + 1)), ((Φ π) ^ (k.1 + 1)) 0 = (π k).succ := by
+    have hpow : ∀ π (k : Fin (m + 1)), ((Φ π) ^ (k.val + 1)) 0 = (π k).succ := by
       intro π k
       have h0 : (ext0 π)⁻¹ 0 = 0 := (Equiv.Perm.inv_eq_iff_eq).mpr (hext0_zero π).symm
       rw [conj_pow, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, h0,
-        finRotate_pow_zero (k.1 + 1) (by omega)]
+        finRotate_pow_zero (k.val + 1) (by omega)]
       exact hext0_succ π k
     exact congrArg Fin.val (Fin.succ_injective _ (by rw [← hpow π₁ i, ← hpow π₂ i, hval]))
   have hΦ_bij : Function.Bijective (fun π : Equiv.Perm (Fin (m + 1)) ↦
@@ -701,15 +702,15 @@ theorem cyclicSum_borderUniform {n : ℕ} (hn : 1 ≤ n) (D : Matrix (Fin n) (Fi
   have hterm : ∀ i : Fin m,
       D.borderUniform (ext0 π i.castSucc.succ)
           (ext0 π (finRotate (m + 1 + 1) i.castSucc.succ)) =
-        (1 - 1 / ((m + 1 : ℕ) : ℝ)) * D (π ⟨i.1, by omega⟩) (π ⟨i.1 + 1, by omega⟩) := by
+        (1 - 1 / ((m + 1 : ℕ) : ℝ)) * D (π ⟨i.val, by omega⟩) (π ⟨i.val + 1, by omega⟩) := by
     intro i
-    rw [show finRotate (m + 1 + 1) i.castSucc.succ = (⟨i.1 + 1, by omega⟩ : Fin (m + 1)).succ
+    rw [show finRotate (m + 1 + 1) i.castSucc.succ = (⟨i.val + 1, by omega⟩ : Fin (m + 1)).succ
       from finRotate_of_lt (by omega), hext0_succ, hext0_succ, borderUniform_succ_succ]
     rfl
   simp_rw [hterm, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
   have hpath_eq :
-      ∏ j : Fin (m.succ - 1), D (π ⟨j.1, by omega⟩) (π ⟨j.1 + 1, by omega⟩) =
-        ∏ j : Fin m, D (π ⟨j.1, by omega⟩) (π ⟨j.1 + 1, by omega⟩) := rfl
+      ∏ j : Fin (m.succ - 1), D (π ⟨j.val, by omega⟩) (π ⟨j.val + 1, by omega⟩) =
+        ∏ j : Fin m, D (π ⟨j.val, by omega⟩) (π ⟨j.val + 1, by omega⟩) := rfl
   rw [hpath_eq, Nat.succ_sub_one]
   change (1 / ((m + 1 : ℕ) : ℝ) ^ 2) * (1 - 1 / ((m + 1 : ℕ) : ℝ)) ^ m * _ =
     (1 / ((m + 1 : ℕ) : ℝ)) * (((1 - 1 / ((m + 1 : ℕ) : ℝ)) ^ m * _) * (1 / ((m + 1 : ℕ) : ℝ)))
@@ -738,23 +739,23 @@ private lemma det_submatrix_mul_permanent_compl_eq_sum (M : Matrix ι ι R) (U :
       invFun := fun x ↦ if hx : x ∈ U then Sum.inl ⟨x, hx⟩ else Sum.inr ⟨x, Finset.mem_compl.mpr hx⟩
       left_inv := fun s ↦ by
         cases s with
-        | inl x => simp [x.2]
-        | inr y => simp [Finset.mem_compl.mp y.2]
+        | inl x => simp [x.property]
+        | inr y => simp [Finset.mem_compl.mp y.property]
       right_inv := fun x ↦ by by_cases hx : x ∈ U <;> simp [hx] }
   let glue : Equiv.Perm U × Equiv.Perm (Uᶜ : Finset ι) → Equiv.Perm ι :=
     fun p ↦ eSplit.permCongr (Equiv.Perm.sumCongr p.1 p.2)
-  have hglue_mem : ∀ p (x : ι) (hx : x ∈ U), glue p x = (p.1 ⟨x, hx⟩).1 := fun p x hx ↦ by
+  have hglue_mem : ∀ p (x : ι) (hx : x ∈ U), glue p x = (p.1 ⟨x, hx⟩).val := fun p x hx ↦ by
     simp [glue, eSplit, Equiv.permCongr_apply, hx]
   have hglue_notMem : ∀ p (x : ι) (hx : x ∉ U),
-      glue p x = (p.2 ⟨x, Finset.mem_compl.mpr hx⟩).1 := fun p x hx ↦ by
+      glue p x = (p.2 ⟨x, Finset.mem_compl.mpr hx⟩).val := fun p x hx ↦ by
     simp [glue, eSplit, Equiv.permCongr_apply, hx]
   refine Finset.sum_bij (fun p _ ↦ glue p)
-    (fun p _ ↦ by simpa using fun x hx ↦ by rw [hglue_mem p x hx]; exact (p.1 ⟨x, hx⟩).2)
+    (fun p _ ↦ by simpa using fun x hx ↦ by rw [hglue_mem p x hx]; exact (p.1 ⟨x, hx⟩).property)
     (fun p₁ _ p₂ _ heq ↦ by
       ext x
-      · rw [← hglue_mem p₁ x.1 x.2, ← hglue_mem p₂ x.1 x.2, heq]
-      · have hx : x.1 ∉ U := Finset.mem_compl.mp x.2
-        rw [← hglue_notMem p₁ x.1 hx, ← hglue_notMem p₂ x.1 hx, heq])
+      · rw [← hglue_mem p₁ x.val x.property, ← hglue_mem p₂ x.val x.property, heq]
+      · have hx : x.val ∉ U := Finset.mem_compl.mp x.property
+        rw [← hglue_notMem p₁ x.val hx, ← hglue_notMem p₂ x.val hx, heq])
     (fun σ hσ ↦ by
       have hU : ∀ x, σ x ∈ U ↔ x ∈ U :=
         Equiv.Perm.mem_invariant_iff_of_subset (Finset.mem_filter.mp hσ).2
@@ -764,22 +765,23 @@ private lemma det_submatrix_mul_permanent_compl_eq_sum (M : Matrix ι ι R) (U :
       · simp [hglue_mem _ x hx]
       · simp [hglue_notMem _ x hx])
     fun p _ ↦ ?_
-  have hσU : ∀ x ∈ U, glue p x ∈ U := fun x hx ↦ by rw [hglue_mem p x hx]; exact (p.1 ⟨x, hx⟩).2
+  have hσU : ∀ x ∈ U, glue p x ∈ U :=
+    fun x hx ↦ by rw [hglue_mem p x hx]; exact (p.1 ⟨x, hx⟩).property
   have hU : ∀ x, glue p x ∈ U ↔ x ∈ U := Equiv.Perm.mem_invariant_iff_of_subset hσU
-  have hp1 : (glue p).subtypePerm hU = p.1 := by ext x; simp [hglue_mem p x.1 x.2]
+  have hp1 : (glue p).subtypePerm hU = p.1 := by ext x; simp [hglue_mem p x.val x.property]
   have hsign := Equiv.Perm.sign_subtypePerm_eq_neg_one_pow_card_sub (glue p) U hU
   rw [hp1] at hsign
   have hprod :
-      (∏ x : U, M (p.1 x).1 x.1) * (∏ y : (Uᶜ : Finset ι), M (p.2 y).1 y.1) =
+      (∏ x : U, M (p.1 x).val x.val) * (∏ y : (Uᶜ : Finset ι), M (p.2 y).val y.val) =
         ∏ i : ι, M (glue p i) i := by
     let f : (U : Type _) ⊕ (Uᶜ : Finset ι) → R :=
-      Sum.elim (fun x : U ↦ M (p.1 x).1 x.1) (fun y : (Uᶜ : Finset ι) ↦ M (p.2 y).1 y.1)
+      Sum.elim (fun x : U ↦ M (p.1 x).val x.val) (fun y : (Uᶜ : Finset ι) ↦ M (p.2 y).val y.val)
     change (∏ x : U, f (Sum.inl x)) * (∏ y : (Uᶜ : Finset ι), f (Sum.inr y)) = _
     rw [← Fintype.prod_sum_type f]
     refine Fintype.prod_equiv eSplit f (fun i ↦ M (glue p i) i) fun s ↦ ?_
     cases s with
-    | inl x => simp [f, eSplit, hglue_mem p x.1 x.2]
-    | inr y => simp [f, eSplit, hglue_notMem p y.1 (Finset.mem_compl.mp y.2)]
+    | inl x => simp [f, eSplit, hglue_mem p x.val x.property]
+    | inr y => simp [f, eSplit, hglue_notMem p y.val (Finset.mem_compl.mp y.property)]
   simp only [Units.smul_def, zsmul_eq_mul, Matrix.submatrix_apply]
   rw [show ((Equiv.Perm.sign p.1 : ℤ) : R) =
       (-1 : R) ^ (#U -
@@ -802,7 +804,7 @@ private lemma sum_powerset_neg_one_pow {α : Type*} [DecidableEq α] (s : Finset
         refine Finset.sum_congr rfl fun t ht ↦ ?_
         rw [Finset.card_insert_of_notMem (fun h ↦ ha (Finset.mem_powerset.mp ht h)),
           pow_succ, mul_neg_one]
-      rw [hterm, add_neg_cancel, ite_eq_right (Finset.insert_ne_empty a s)]
+      rw [hterm, add_neg_cancel, ite_eq_right (Finset.insert_nonempty a s).ne_empty]
     · exact Finset.disjoint_left.mpr fun t ht1 ht2 ↦ by
         obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp ht2
         exact ha (Finset.mem_powerset.mp ht1 (Finset.mem_insert_self a u))
@@ -830,8 +832,8 @@ private lemma inner_orbit_weight_sum (σ : Equiv.Perm ι) :
         let Usub := (Equiv.Perm.invariantFinsetEquivOrbitFinset σ).symm S
         obtain ⟨q, hq⟩ := (Finset.mem_filter.mp hS).2
         obtain ⟨x, rfl⟩ := Quotient.exists_rep q
-        have hUne : Usub.1.Nonempty := ⟨x, by simp [Usub, hq]⟩
-        exact ⟨Usub.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hUne, Usub.2⟩,
+        have hUne : Usub.val.Nonempty := ⟨x, by simp [Usub, hq]⟩
+        exact ⟨Usub.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hUne, Usub.property⟩,
           (Equiv.Perm.invariantFinsetEquivOrbitFinset σ).apply_symm_apply S⟩)
       fun U hU ↦ ?_
     obtain ⟨hUne, hUinv⟩ := (Finset.mem_filter.mp hU).2
@@ -1079,8 +1081,9 @@ theorem det_one_sub_X_smul_uniformStochastic {ι R : Type*} [Fintype ι] [Decida
       1 - (Polynomial.X : Polynomial R) • (uniformStochastic ι R).map Polynomial.C =
         1 + Matrix.replicateCol Unit u * Matrix.replicateRow Unit v := by
     ext i j; simp [u, v, Matrix.mul_apply, sub_eq_add_neg]
-  rw [hrank1, Matrix.det_one_add_replicateCol_mul_replicateRow]
-  simp only [dotProduct, u, v, one_mul, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  rw [hrank1, Matrix.det_one_add_mul_comm, Matrix.det_unique]
+  simp only [Matrix.add_apply, Matrix.one_apply_eq, Matrix.mul_apply, Matrix.replicateRow_apply,
+    Matrix.replicateCol_apply, u, v, one_mul, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   have hC : (Fintype.card ι : Polynomial R) * Polynomial.C (Fintype.card ι : R)⁻¹ = 1 := by
     rw [← Polynomial.C_eq_natCast, ← map_mul, mul_inv_cancel₀ hn, map_one]
   calc
@@ -1175,7 +1178,7 @@ theorem exists_isSpanningCycle_fin_three : ∃ σ : Perm (Fin 3), σ.IsSpanningC
 theorem exists_not_isSpanningCycle_fin_three : ∃ σ : Perm (Fin 3), ¬ σ.IsSpanningCycle := by
   refine ⟨swap (0 : Fin 3) 1, fun h ↦ ?_⟩
   have h2 := (isSpanningCycle_iff_isCycle_and_support_eq_univ (by decide)).mp h
-  exact (mem_support.mp (h2.2.symm ▸ Finset.mem_univ (2 : Fin 3))) (by decide)
+  exact (mem_supportFinset_iff.mp (h2.2.symm ▸ Finset.mem_univ (2 : Fin 3))) (by decide)
 
 end Equiv.Perm
 
@@ -1207,7 +1210,8 @@ theorem uniformStochastic_fin_two_witness :
   have hpath : J.pathSum = 1 := by
     rw [pathSum_def]
     have hconst : ∀ σ : Equiv.Perm (Fin 2),
-        ∏ j : Fin (2 - 1), J (σ ⟨j.1, by omega⟩) (σ ⟨j.1 + 1, by omega⟩) = (1 / 2 : ℝ) := fun _ ↦ by
+        ∏ j : Fin (2 - 1), J (σ ⟨j.val, by omega⟩) (σ ⟨j.val + 1, by omega⟩) = (1 / 2 : ℝ) :=
+          fun _ ↦ by
       simp [J]
     simp_rw [hconst]
     rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin]

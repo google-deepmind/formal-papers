@@ -8,7 +8,10 @@ import PaperLib.Analysis.Normed.BanachLattice.Operators.Duality
 import PaperLib.Analysis.Normed.BanachLattice.Operators.OrderWeaklyCompact
 import PaperLib.Analysis.Normed.BanachLattice.WeakCompactness
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Semi-Compactness, Collective Weak Compactness, and Dual-KB Criteria on Banach Lattices
@@ -69,6 +72,11 @@ under standard Lean axioms:
   `ContinuousLinearMap.abs_dualMap_le_dualMap_of_nonneg`
 - `ContinuousLinearMap.exists_pos_sup_norm_posPart_le_of_isCollectivelyMWeaklyCompact`,
   `BanachLattice.isKBSpace_orderedDual_of_compact_subset_almostMWeaklyCompact`
+
+## References
+
+* Safak Alpay, Svetlana Gorokhova, *On limited and almost limited operators between Banach
+  lattices*, arXiv:2402.09123 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

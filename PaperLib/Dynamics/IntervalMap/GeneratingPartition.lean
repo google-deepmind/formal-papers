@@ -11,9 +11,9 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 This module develops two foundational components connecting ambient real interval maps with
 subspace ergodic theory and Kolmogorov–Sinai generator theory:
 
-1. **Half-open interval restriction and measure bridges (`Set.Ico (0 : ℝ) 1` $\leftrightarrow$
+1. **Half-open interval restriction and measure bridges (`Set.Ico (0: ℝ) 1` $\leftrightarrow$
    $\mathbb{R}$)**: the half-open interval restriction `Dynamics.restrictIcoMap` of a real map
-   $T : \mathbb{R} \to \mathbb{R}$, pushforward lift `Dynamics.liftIcoMeasure`, subspace pullback
+   $T: \mathbb{R} \to \mathbb{R}$, pushforward lift `Dynamics.liftIcoMeasure`, subspace pullback
    restriction `Dynamics.restrictIcoMeasure`, and transfer of `MeasureTheory.IsProbabilityMeasure`,
    `MeasureTheory.MeasurePreserving`, and Bochner integration (`MeasureTheory.Integrable`, `∫`).
 2. **Measurable partitions, inverse branches, dynamical cylinders, and one-sided generating
@@ -43,11 +43,11 @@ subspace ergodic theory and Kolmogorov–Sinai generator theory:
 
 ## Source correspondence
 
-- Section `\label{sec:generating-partitions-and-subspace-bridges}`: module overview.
-- Definition `\label{def:half-open-interval-bridge}`:
+- Section: module overview.
+- Definition:
   `Dynamics.restrictIcoMap`, `Dynamics.restrictIcoMap_def`, `Dynamics.liftIcoMeasure`,
   `Dynamics.liftIcoMeasure_def`, `Dynamics.restrictIcoMeasure`, `Dynamics.restrictIcoMeasure_def`.
-- Proposition `\label{prop:half-open-interval-measure-entropy-bridge}`:
+- Proposition:
   `Dynamics.coe_iterate_restrictIcoMap_of_mapsTo`,
   `Dynamics.restrictIcoMeasure_liftIcoMeasure`, `Dynamics.liftIcoMeasure_compl_Ico`,
   `Dynamics.liftIcoMeasure_restrictIcoMeasure`,
@@ -57,13 +57,13 @@ subspace ergodic theory and Kolmogorov–Sinai generator theory:
   `Dynamics.compl_Ico_measure_eq_zero_of_measurePreserving`,
   `Dynamics.measurePreserving_restrictIcoMeasure`,
   `Dynamics.integrable_liftIcoMeasure_iff`, `Dynamics.integral_liftIcoMeasure`.
-- Definition `\label{def:measurable-partition-and-generating}`:
+- Definition:
   `Dynamics.IsMeasurablePartition`, `Dynamics.isMeasurablePartition_iff`,
   `Dynamics.HasMeasurableInverseBranches`, `Dynamics.hasMeasurableInverseBranches_iff`,
   `Dynamics.dynamicalCylinder`, `Dynamics.dynamicalCylinder_def`,
   `Dynamics.dynamicalSigmaAlgebra`, `Dynamics.dynamicalSigmaAlgebra_def`,
   `Dynamics.IsGeneratingPartition`, `Dynamics.isGeneratingPartition_iff`.
-- Theorem `\label{thm:is-generating-partition-of-diam-lt}`:
+- Theorem:
   `Dynamics.measurableSet_dynamicalCylinder_dynamicalSigmaAlgebra`,
   `Dynamics.dynamicalSigmaAlgebra_le`, `Dynamics.pairwise_disjoint_dynamicalCylinder`,
   `Dynamics.iUnion_dynamicalCylinder`,
@@ -73,6 +73,12 @@ subspace ergodic theory and Kolmogorov–Sinai generator theory:
   `Dynamics.isGeneratingPartition_of_forall_exists_diam_lt`,
   `Dynamics.isMeasurablePartition_univ_Ico`,
   `Dynamics.not_isGeneratingPartition_id_univ_Ico`.
+
+## References
+
+* Eduardo Garibaldi, Irene Inoquio-Renteria, *A Ruelle–Perron–Frobenius theorem for expanding
+  circle maps with an indifferent fixed point*, arXiv:2111.12882 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,38 +93,38 @@ open scoped ENNReal
 /-- Restriction of an ambient real map $T : \mathbb{R} \to \mathbb{R}$ to the half-open unit
 interval `Set.Ico (0 : ℝ) 1`, sending points whose image exits $[0, 1)$ to $0 \in [0, 1)$. -/
 noncomputable def restrictIcoMap (T : ℝ → ℝ) (x : Set.Ico (0 : ℝ) 1) : Set.Ico (0 : ℝ) 1 :=
-  ⟨(Ico (0 : ℝ) 1).indicator id (T x.1),
-    (Classical.em (T x.1 ∈ Ico (0 : ℝ) 1)).elim
+  ⟨(Ico (0 : ℝ) 1).indicator id (T x.val),
+    (Classical.em (T x.val ∈ Ico (0 : ℝ) 1)).elim
       (fun hy ↦ (indicator_of_mem hy id).symm ▸ hy)
       (fun hy ↦ (indicator_of_notMem hy id).symm ▸ ⟨le_rfl, zero_lt_one⟩)⟩
 
 lemma restrictIcoMap_def (T : ℝ → ℝ) (x : Set.Ico (0 : ℝ) 1) :
-    (restrictIcoMap T x).1 = (Ico (0 : ℝ) 1).indicator id (T x.1) := rfl
+    (restrictIcoMap T x).val = (Ico (0 : ℝ) 1).indicator id (T x.val) := rfl
 
 @[simp, grind =]
 lemma coe_restrictIcoMap_of_mem {T : ℝ → ℝ} {x : Set.Ico (0 : ℝ) 1}
-    (hx : T x.1 ∈ Set.Ico (0 : ℝ) 1) :
-    (restrictIcoMap T x).1 = T x.1 := by
+    (hx : T x.val ∈ Set.Ico (0 : ℝ) 1) :
+    (restrictIcoMap T x).val = T x.val := by
   rw [restrictIcoMap_def, indicator_of_mem hx, id_eq]
 
 @[simp, grind =]
 lemma coe_restrictIcoMap_of_notMem {T : ℝ → ℝ} {x : Set.Ico (0 : ℝ) 1}
-    (hx : T x.1 ∉ Set.Ico (0 : ℝ) 1) :
-    (restrictIcoMap T x).1 = 0 := by
+    (hx : T x.val ∉ Set.Ico (0 : ℝ) 1) :
+    (restrictIcoMap T x).val = 0 := by
   rw [restrictIcoMap_def, indicator_of_notMem hx]
 
 /-- When $T$ maps $[0, 1)$ into $[0, 1)$, `restrictIcoMap T` agrees with $T$ upon coercion to
 $\mathbb{R}$. -/
 lemma coe_restrictIcoMap_of_mapsTo {T : ℝ → ℝ} (hT : MapsTo T (Ico (0 : ℝ) 1) (Ico 0 1))
     (x : Set.Ico (0 : ℝ) 1) :
-    (restrictIcoMap T x).1 = T x.1 :=
-  coe_restrictIcoMap_of_mem (hT x.2)
+    (restrictIcoMap T x).val = T x.val :=
+  coe_restrictIcoMap_of_mem (hT x.property)
 
 /-- Under forward invariance `Set.MapsTo T (Set.Ico 0 1) (Set.Ico 0 1)`, iterates of
 `restrictIcoMap T` on `Set.Ico (0 : ℝ) 1` commute with the subtype inclusion into $\mathbb{R}$. -/
 lemma coe_iterate_restrictIcoMap_of_mapsTo {T : ℝ → ℝ}
     (hT : MapsTo T (Ico (0 : ℝ) 1) (Ico 0 1)) (n : ℕ) (x : Set.Ico (0 : ℝ) 1) :
-    (((restrictIcoMap T)^[n]) x).1 = (T^[n]) x.1 := by
+    (((restrictIcoMap T)^[n]) x).val = (T^[n]) x.val := by
   induction n with
   | zero => rfl
   | succ k ih =>
@@ -128,32 +134,32 @@ lemma coe_iterate_restrictIcoMap_of_mapsTo {T : ℝ → ℝ}
 @[simp, grind =]
 lemma restrictIcoMap_id : restrictIcoMap (id : ℝ → ℝ) = id := by
   ext x
-  exact coe_restrictIcoMap_of_mem x.2
+  exact coe_restrictIcoMap_of_mem x.property
 
 /-- Restricting a constant map taking values in $[0, 1)$ produces the corresponding constant map on
 `Set.Ico (0 : ℝ) 1`. -/
 lemma coe_restrictIcoMap_const {c : ℝ} (hc : c ∈ Set.Ico (0 : ℝ) 1)
     (x : Set.Ico (0 : ℝ) 1) :
-    (restrictIcoMap (fun _ ↦ c) x).1 = c :=
+    (restrictIcoMap (fun _ ↦ c) x).val = c :=
   coe_restrictIcoMap_of_mem (T := fun _ ↦ c) hc
 
 /-- Borel measurability of `T : ℝ → ℝ` implies Borel measurability of `restrictIcoMap T`. -/
 lemma measurable_restrictIcoMap {T : ℝ → ℝ} (hT : Measurable T) :
     Measurable (restrictIcoMap T) :=
   Measurable.subtype_mk
-    ((measurable_id.indicator measurableSet_Ico).comp (hT.comp measurable_subtype_coe))
+    ((measurable_id.indicator measurableSet_Ico).comp (hT.comp measurable_subtypeVal))
 
 /-- Borel measurability of the indicator `(Set.Ico (0 : ℝ) 1).indicator T` suffices for Borel
 measurability of `restrictIcoMap T`. -/
 lemma measurable_restrictIcoMap_of_indicator {T : ℝ → ℝ}
     (hT : Measurable ((Ico (0 : ℝ) 1).indicator T)) :
     Measurable (restrictIcoMap T) := by
-  have hsub : Measurable (fun x : Set.Ico (0 : ℝ) 1 ↦ T x.1) := by
-    have heq : (fun x : Set.Ico (0 : ℝ) 1 ↦ T x.1) =
-        fun x : Set.Ico (0 : ℝ) 1 ↦ (Ico (0 : ℝ) 1).indicator T x.1 :=
-      funext fun x ↦ (Set.indicator_of_mem x.2 T).symm
+  have hsub : Measurable (fun x : Set.Ico (0 : ℝ) 1 ↦ T x.val) := by
+    have heq : (fun x : Set.Ico (0 : ℝ) 1 ↦ T x.val) =
+        fun x : Set.Ico (0 : ℝ) 1 ↦ (Ico (0 : ℝ) 1).indicator T x.val :=
+      funext fun x ↦ (Set.indicator_of_mem x.property T).symm
     rw [heq]
-    exact hT.comp measurable_subtype_coe
+    exact hT.comp measurable_subtypeVal
   exact Measurable.subtype_mk ((measurable_id.indicator measurableSet_Ico).comp hsub)
 
 /-- Pushforward of a Borel measure on `Set.Ico (0 : ℝ) 1` to an ambient Borel measure on
@@ -167,7 +173,7 @@ lemma liftIcoMeasure_def (ν : Measure (Set.Ico (0 : ℝ) 1)) :
 @[simp, grind =]
 lemma liftIcoMeasure_apply (ν : Measure (Set.Ico (0 : ℝ) 1)) {A : Set ℝ} (hA : MeasurableSet A) :
     liftIcoMeasure ν A = ν (Subtype.val ⁻¹' A) :=
-  Measure.map_apply measurable_subtype_coe hA
+  Measure.map_apply measurable_subtypeVal hA
 
 /-- Every lifted measure `liftIcoMeasure ν` assigns measure zero to the complement of $[0, 1)$ in
 $\mathbb{R}$. -/
@@ -175,7 +181,7 @@ lemma liftIcoMeasure_compl_Ico (ν : Measure (Set.Ico (0 : ℝ) 1)) :
     liftIcoMeasure ν (Set.Ico (0 : ℝ) 1)ᶜ = 0 := by
   rw [liftIcoMeasure_apply ν measurableSet_Ico.compl]
   have hemp : Subtype.val ⁻¹' (Ico (0 : ℝ) 1)ᶜ = (∅ : Set (Set.Ico (0 : ℝ) 1)) :=
-    eq_empty_iff_forall_notMem.mpr fun x hx ↦ hx x.2
+    eq_empty_iff_forall_notMem.mpr fun x hx ↦ hx x.property
   rw [hemp, measure_empty]
 
 /-- Subspace restriction (via `Measure.comap Subtype.val`) of an ambient Borel measure on
@@ -191,7 +197,7 @@ lemma restrictIcoMeasure_apply (μ : Measure ℝ) {B : Set (Set.Ico (0 : ℝ) 1)
     (hB : MeasurableSet B) :
     restrictIcoMeasure μ B = μ (Subtype.val '' B) :=
   Measure.comap_apply Subtype.val Subtype.val_injective
-    (fun _ hs ↦ (MeasurableEmbedding.subtype_coe measurableSet_Ico).measurableSet_image.mpr hs)
+    (fun _ hs ↦ (MeasurableEmbedding.subtypeVal measurableSet_Ico).measurableSet_image.mpr hs)
     μ hB
 
 /-- Left-inverse identity `restrictIcoMeasure (liftIcoMeasure ν) = ν` for Borel measures on
@@ -202,7 +208,7 @@ lemma restrictIcoMeasure_liftIcoMeasure (ν : Measure (Set.Ico (0 : ℝ) 1)) :
   ext B hB
   rw [restrictIcoMeasure_apply _ hB,
     liftIcoMeasure_apply _
-      ((MeasurableEmbedding.subtype_coe measurableSet_Ico).measurableSet_image.mpr hB),
+      ((MeasurableEmbedding.subtypeVal measurableSet_Ico).measurableSet_image.mpr hB),
     Set.preimage_image_eq B Subtype.val_injective]
 
 /-- Any Borel measure $\mu$ on $\mathbb{R}$ assigning measure zero to `(Set.Ico (0 : ℝ) 1)ᶜ`
@@ -211,7 +217,7 @@ lemma liftIcoMeasure_restrictIcoMeasure {μ : Measure ℝ}
     (hsupp : μ (Set.Ico (0 : ℝ) 1)ᶜ = 0) :
     liftIcoMeasure (restrictIcoMeasure μ) = μ := by
   ext A hA
-  rw [liftIcoMeasure_apply _ hA, restrictIcoMeasure_apply _ (hA.preimage measurable_subtype_coe),
+  rw [liftIcoMeasure_apply _ hA, restrictIcoMeasure_apply _ (hA.preimage measurable_subtypeVal),
     Subtype.image_preimage_coe]
   have hdiff : Ico (0 : ℝ) 1 ∩ A = A \ (Ico (0 : ℝ) 1)ᶜ := by
     ext x
@@ -246,8 +252,8 @@ theorem measurePreserving_liftIcoMeasure_iff {T : ℝ → ℝ} (hT_meas : Measur
     funext fun x ↦ (coe_restrictIcoMap_of_mapsTo hT x).symm
   have hmap : Measure.map T (liftIcoMeasure ν) =
       liftIcoMeasure (Measure.map (restrictIcoMap T) ν) := by
-    rw [liftIcoMeasure_def, Measure.map_map hT_meas measurable_subtype_coe, hcomp,
-      ← Measure.map_map measurable_subtype_coe (measurable_restrictIcoMap hT_meas),
+    rw [liftIcoMeasure_def, Measure.map_map hT_meas measurable_subtypeVal, hcomp,
+      ← Measure.map_map measurable_subtypeVal (measurable_restrictIcoMap hT_meas),
       ← liftIcoMeasure_def]
   refine ⟨fun h ↦ ⟨measurable_restrictIcoMap hT_meas, ?_⟩, fun h ↦ ⟨hT_meas, ?_⟩⟩
   · calc Measure.map (restrictIcoMap T) ν
@@ -289,19 +295,19 @@ private lemma ae_eq_indicator_liftIcoMeasure (ν : Measure (Set.Ico (0 : ℝ) 1)
 integrability of the subtype restriction with respect to $\nu$ on `Set.Ico (0 : ℝ) 1`. -/
 lemma integrable_liftIcoMeasure_iff {ν : Measure (Set.Ico (0 : ℝ) 1)} {f : ℝ → ℝ}
     (hf : Measurable ((Set.Ico (0 : ℝ) 1).indicator f)) :
-    Integrable f (liftIcoMeasure ν) ↔ Integrable (fun x : Set.Ico (0 : ℝ) 1 ↦ f x.1) ν := by
+    Integrable f (liftIcoMeasure ν) ↔ Integrable (fun x : Set.Ico (0 : ℝ) 1 ↦ f x.val) ν := by
   rw [integrable_congr (ae_eq_indicator_liftIcoMeasure ν f), liftIcoMeasure_def,
-    integrable_map_measure hf.aestronglyMeasurable measurable_subtype_coe.aemeasurable]
-  exact integrable_congr (Filter.Eventually.of_forall fun x ↦ Set.indicator_of_mem x.2 f)
+    integrable_map_measure hf.aestronglyMeasurable measurable_subtypeVal.aemeasurable]
+  exact integrable_congr (Filter.Eventually.of_forall fun x ↦ Set.indicator_of_mem x.property f)
 
 /-- Equality of Bochner integrals with respect to `liftIcoMeasure ν` on $\mathbb{R}$ and with
 respect to $\nu$ on `Set.Ico (0 : ℝ) 1`. -/
 lemma integral_liftIcoMeasure {ν : Measure (Set.Ico (0 : ℝ) 1)} {f : ℝ → ℝ}
     (hf : Measurable ((Set.Ico (0 : ℝ) 1).indicator f)) :
-    ∫ x, f x ∂(liftIcoMeasure ν) = ∫ x : Set.Ico (0 : ℝ) 1, f x.1 ∂ν := by
+    ∫ x, f x ∂(liftIcoMeasure ν) = ∫ x : Set.Ico (0 : ℝ) 1, f x.val ∂ν := by
   rw [integral_congr_ae (ae_eq_indicator_liftIcoMeasure ν f), liftIcoMeasure_def,
-    integral_map measurable_subtype_coe.aemeasurable hf.aestronglyMeasurable]
-  exact integral_congr_ae (Filter.Eventually.of_forall fun x ↦ Set.indicator_of_mem x.2 f)
+    integral_map measurable_subtypeVal.aemeasurable hf.aestronglyMeasurable]
+  exact integral_congr_ae (Filter.Eventually.of_forall fun x ↦ Set.indicator_of_mem x.property f)
 
 end HalfOpenIntervalBridge
 
@@ -505,15 +511,15 @@ open scoped ENNReal
 /-- The rank-`n` dynamical cylinder `⋂ k : Fin n, (T^[k.1]) ⁻¹' P (u k)` associated with a
 self-map `T : X → X`, an indexed family `P : ι → Set X`, and a finite word `u : Fin n → ι`. -/
 def dynamicalCylinder {X ι : Type*} (T : X → X) (P : ι → Set X) (n : ℕ) (u : Fin n → ι) : Set X :=
-  ⋂ k : Fin n, (T^[k.1]) ⁻¹' P (u k)
+  ⋂ k : Fin n, (T^[k.val]) ⁻¹' P (u k)
 
 lemma dynamicalCylinder_def {X ι : Type*} (T : X → X) (P : ι → Set X) (n : ℕ) (u : Fin n → ι) :
-    dynamicalCylinder T P n u = ⋂ k : Fin n, (T^[k.1]) ⁻¹' P (u k) := rfl
+    dynamicalCylinder T P n u = ⋂ k : Fin n, (T^[k.val]) ⁻¹' P (u k) := rfl
 
 @[simp, grind =]
 lemma mem_dynamicalCylinder_iff {X ι : Type*} {T : X → X} {P : ι → Set X} {n : ℕ}
     {u : Fin n → ι} {x : X} :
-    x ∈ dynamicalCylinder T P n u ↔ ∀ k : Fin n, (T^[k.1]) x ∈ P (u k) := by
+    x ∈ dynamicalCylinder T P n u ↔ ∀ k : Fin n, (T^[k.val]) x ∈ P (u k) := by
   simp [dynamicalCylinder_def]
 
 @[simp, grind =]
@@ -558,8 +564,8 @@ lemma iUnion_dynamicalCylinder {X ι : Type*} (T : X → X) {P : ι → Set X}
     (hu : (⋃ i : ι, P i) = Set.univ) (n : ℕ) :
     (⋃ u : Fin n → ι, dynamicalCylinder T P n u) = Set.univ := by
   refine eq_univ_iff_forall.mpr fun x ↦ ?_
-  have hmem : ∀ k : Fin n, ∃ i : ι, (T^[k.1]) x ∈ P i := fun k ↦
-    mem_iUnion.mp (hu.symm ▸ mem_univ ((T^[k.1]) x))
+  have hmem : ∀ k : Fin n, ∃ i : ι, (T^[k.val]) x ∈ P i := fun k ↦
+    mem_iUnion.mp (hu.symm ▸ mem_univ ((T^[k.val]) x))
   choose u hu_mem using hmem
   exact mem_iUnion.mpr ⟨u, mem_dynamicalCylinder_iff.mpr hu_mem⟩
 
@@ -585,7 +591,7 @@ lemma measurableSet_dynamicalCylinder_dynamicalSigmaAlgebra {X ι : Type*} (T : 
     MeasurableSet[dynamicalSigmaAlgebra T P] (dynamicalCylinder T P n u) := by
   let _ : MeasurableSpace X := dynamicalSigmaAlgebra T P
   exact MeasurableSet.iInter fun k ↦
-    measurableSet_preimage_iterate_dynamicalSigmaAlgebra T P k.1 (u k)
+    measurableSet_preimage_iterate_dynamicalSigmaAlgebra T P k.val (u k)
 
 /-- Whenever `T` is measurable and each atom `P i` is measurable, `dynamicalSigmaAlgebra T P` is a
 sub-$\sigma$-algebra of the ambient measurable space on `X`. -/
@@ -660,8 +666,8 @@ theorem dynamicalSigmaAlgebra_eq_of_forall_exists_ediam_lt {X ι : Type*}
   refine MeasurableSpace.generateFrom_le ?_
   intro U hU
   let W := {q : Σ n : ℕ, Fin n → ι // dynamicalCylinder T P q.1 q.2 ⊆ U}
-  have hU_eq : U = ⋃ p : W, dynamicalCylinder T P p.1.1 p.1.2 := by
-    refine Subset.antisymm (fun x hxU ↦ ?_) (iUnion_subset fun p ↦ p.2)
+  have hU_eq : U = ⋃ p : W, dynamicalCylinder T P p.val.1 p.val.2 := by
+    refine Subset.antisymm (fun x hxU ↦ ?_) (iUnion_subset fun p ↦ p.property)
     obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU x hxU
     obtain ⟨n, hn⟩ := hediam r hr
     have hx_univ : x ∈ ⋃ u : Fin n → ι, dynamicalCylinder T P n u := by
@@ -674,7 +680,7 @@ theorem dynamicalSigmaAlgebra_eq_of_forall_exists_ediam_lt {X ι : Type*}
   let _ : MeasurableSpace X := dynamicalSigmaAlgebra T P
   rw [hU_eq]
   exact MeasurableSet.iUnion fun p ↦
-    measurableSet_dynamicalCylinder_dynamicalSigmaAlgebra T P p.1.1 p.1.2
+    measurableSet_dynamicalCylinder_dynamicalSigmaAlgebra T P p.val.1 p.val.2
 
 /-- Under the vanishing extended cylinder diameter hypothesis on a Borel pseudometric space with a
 countable index set `ι`, `P` is a one-sided generating partition for every Borel measure `μ` on
@@ -724,7 +730,7 @@ private lemma restrictIcoMeasure_volume_restrict_preimage_Ico {a b : ℝ}
     restrictIcoMeasure (volume.restrict (Ico (0 : ℝ) 1)) (Subtype.val ⁻¹' Ico a b) =
       ENNReal.ofReal (b - a) := by
   have hsub : Ico a b ⊆ Ico (0 : ℝ) 1 := Ico_subset_Ico ha hb
-  rw [restrictIcoMeasure_apply _ (measurableSet_Ico.preimage measurable_subtype_coe),
+  rw [restrictIcoMeasure_apply _ (measurableSet_Ico.preimage measurable_subtypeVal),
     Subtype.image_preimage_coe, inter_eq_right.mpr hsub,
     Measure.restrict_apply measurableSet_Ico, inter_eq_left.mpr hsub, Real.volume_Ico]
 
@@ -747,7 +753,7 @@ theorem not_isGeneratingPartition_id_univ_Ico :
     rintro S ⟨k, _, rfl⟩
     simpa only [iterate_id, preimage_univ] using (@MeasurableSet.univ (Set.Ico (0 : ℝ) 1) ⊥)
   let A : Set (Set.Ico (0 : ℝ) 1) := Subtype.val ⁻¹' Ico (0 : ℝ) (1 / 2)
-  have hA : MeasurableSet A := measurableSet_Ico.preimage measurable_subtype_coe
+  have hA : MeasurableSet A := measurableSet_Ico.preimage measurable_subtypeVal
   obtain ⟨B, hB, hsymm⟩ := hgen.2 A hA
   rw [hbot] at hB
   rcases MeasurableSpace.measurableSet_bot_iff.mp hB with rfl | rfl
@@ -789,7 +795,7 @@ lemma exists_not_isGeneratingPartition :
     ∃ (T : Set.Ico (0 : ℝ) 1 → Set.Ico (0 : ℝ) 1) (μ : Measure (Set.Ico (0 : ℝ) 1))
       (P : Bool → Set (Set.Ico (0 : ℝ) 1)),
       IsProbabilityMeasure μ ∧ IsMeasurablePartition P ∧ ¬ IsGeneratingPartition T μ P := by
-  let f : Set.Ico (0 : ℝ) 1 → Bool := fun x ↦ decide (x.1 < 1 / 2)
+  let f : Set.Ico (0 : ℝ) 1 → Bool := fun x ↦ decide (x.val < 1 / 2)
   let P : Bool → Set (Set.Ico (0 : ℝ) 1) := fun b ↦ f ⁻¹' {b}
   let μ : Measure (Set.Ico (0 : ℝ) 1) := restrictIcoMeasure (volume.restrict (Ico (0 : ℝ) 1))
   have hsupp : (volume.restrict (Ico (0 : ℝ) 1)) (Ico (0 : ℝ) 1)ᶜ = 0 := by
@@ -806,12 +812,12 @@ lemma exists_not_isGeneratingPartition :
           ext x
           simp [P, f]
         rw [heq]
-        exact measurableSet_Ici.preimage measurable_subtype_coe
+        exact measurableSet_Ici.preimage measurable_subtypeVal
       · have heq : P true = Subtype.val ⁻¹' Iio (1 / 2 : ℝ) := by
           ext x
           simp [P, f]
         rw [heq]
-        exact measurableSet_Iio.preimage measurable_subtype_coe
+        exact measurableSet_Iio.preimage measurable_subtypeVal
     · intro b₁ b₂ hne
       exact disjoint_left.mpr fun x hx₁ hx₂ ↦ hne (hx₁.symm.trans hx₂)
     · ext x
@@ -822,7 +828,7 @@ lemma exists_not_isGeneratingPartition :
     rintro S ⟨k, b, rfl⟩
     exact ⟨{b}, trivial, by simp [P]⟩
   let A : Set (Set.Ico (0 : ℝ) 1) := Subtype.val ⁻¹' Ico (0 : ℝ) (1 / 4)
-  have hA : MeasurableSet A := measurableSet_Ico.preimage measurable_subtype_coe
+  have hA : MeasurableSet A := measurableSet_Ico.preimage measurable_subtypeVal
   obtain ⟨B, hB, hsymm⟩ := hgen.2 A hA
   obtain ⟨S, -, rfl⟩ := hle B hB
   by_cases htrue : true ∈ S

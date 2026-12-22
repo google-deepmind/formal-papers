@@ -68,6 +68,12 @@ forward Euler discretization bounds:
   *Differential Inclusions*, Ch. 1–2.
 - Fixed-time Lyapunov stability and tangent envelope: Polyakov (2012), *Nonlinear feedback design
   for fixed-time stabilization of linear control systems*, IEEE Trans. Autom. Control 57(8).
+
+## References
+
+* Nam Van Tran, *A novel neural network with predefined-time stability for solving generalized
+  monotone inclusion problems with applications*, arXiv:2601.20338 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

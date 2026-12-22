@@ -41,6 +41,11 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   `DemazureString.cflWordIdxEquiv_symm_fflvCoordEquiv`, `DemazureString.cflWordSpaceEquiv`,
   `DemazureString.cflWordSpaceEquiv_apply`, `DemazureString.cflWordSpaceEquiv_symm_apply`:
   coordinate equivalences.
+
+## References
+
+* Ghislain Fourier, *Makhlin polytopes are Demazure string polytopes*, arXiv:2608.23431 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,15 +60,15 @@ section DemazureWord
 0-based Bourbaki indices `Fin (2 * n - 1)`. -/
 @[expose] def cflTauWord (n : ℕ) : List (Fin (2 * n - 1)) :=
   ((List.finRange (n - 1)).reverse).flatMap fun r : Fin (n - 1) ↦
-    (List.finRange (n - 1 - r.1)).map fun a : Fin (n - 1 - r.1) ↦
-      ⟨n + r.1 + a.1, by have := r.isLt; have := a.isLt; omega⟩
+    (List.finRange (n - 1 - r.val)).map fun a : Fin (n - 1 - r.val) ↦
+      ⟨n + r.val + a.val, by have := r.isLt; have := a.isLt; omega⟩
 
 /-- Lower block `σ_n σ_{n-1} ⋯ σ_1` of the Cleusters--Fourier--Lerner Demazure word in
 0-based Bourbaki indices `Fin (2 * n - 1)`. -/
 @[expose] def cflSigmaWord (n : ℕ) : List (Fin (2 * n - 1)) :=
   ((List.finRange n).reverse).flatMap fun c : Fin n ↦
-    (List.finRange (c.1 + 1)).map fun a : Fin (c.1 + 1) ↦
-      ⟨c.1 + a.1, by have := c.isLt; have := a.isLt; omega⟩
+    (List.finRange (c.val + 1)).map fun a : Fin (c.val + 1) ↦
+      ⟨c.val + a.val, by have := c.isLt; have := a.isLt; omega⟩
 
 /-- Common Demazure word `w_n = τ_{2n-1} ⋯ τ_{n+1} σ_n ⋯ σ_1` in 0-based Bourbaki indices
 `Fin (2 * n - 1)`. -/
@@ -79,7 +84,7 @@ private lemma length_flatMap_finRange_reverse {α : Type*} (K : ℕ) (f : Fin K 
     (((List.finRange K).reverse).flatMap f).length = ∑ r ∈ Finset.range K, L r := by
   rw [List.length_flatMap, List.map_reverse, List.sum_reverse]
   have hlen :
-      List.map (fun a ↦ (f a).length) (List.finRange K) = List.ofFn (fun i : Fin K ↦ L i.1) := by
+      List.map (fun a ↦ (f a).length) (List.finRange K) = List.ofFn (fun i : Fin K ↦ L i.val) := by
     refine List.ext_getElem (by simp) fun j hj₁ hj₂ ↦ ?_
     simp only [List.getElem_map, List.getElem_finRange, List.getElem_ofFn]
     exact hf ⟨j, by simpa using hj₁⟩
@@ -155,13 +160,13 @@ private lemma getElem_flatMap_aux {α β : Type*} (xs : List α) (f : α → Lis
 private lemma list_finRange_reverse_split (K : ℕ) (i : ℕ) (hi : i < K) :
     (List.finRange K).reverse =
       ((List.finRange (K - 1 - i)).map fun t : Fin (K - 1 - i) ↦
-        (⟨i + 1 + t.1, by have := t.isLt; omega⟩ : Fin K)).reverse ++
+        (⟨i + 1 + t.val, by have := t.isLt; omega⟩ : Fin K)).reverse ++
       ⟨i, hi⟩ :: ((List.finRange i).reverse.map fun t : Fin i ↦
-        (⟨t.1, by have := t.isLt; omega⟩ : Fin K)) := by
+        (⟨t.val, by have := t.isLt; omega⟩ : Fin K)) := by
   have hfin : List.finRange K =
-      (List.finRange i).map (fun t : Fin i ↦ (⟨t.1, by have := t.isLt; omega⟩ : Fin K)) ++
+      (List.finRange i).map (fun t : Fin i ↦ (⟨t.val, by have := t.isLt; omega⟩ : Fin K)) ++
       ⟨i, hi⟩ :: (List.finRange (K - 1 - i)).map fun t : Fin (K - 1 - i) ↦
-        (⟨i + 1 + t.1, by have := t.isLt; omega⟩ : Fin K) := by
+        (⟨i + 1 + t.val, by have := t.isLt; omega⟩ : Fin K) := by
     apply List.ext_getElem
     · simp; omega
     · intro k hk1 hk2
@@ -176,9 +181,9 @@ private lemma list_finRange_reverse_split (K : ℕ) (i : ℕ) (hi : i < K) :
         · simp [List.getElem_finRange]
         · have hkpos : 0 < k - i := by omega
           have hget : (((⟨i, hi⟩ : Fin K) :: (List.finRange (K - 1 - i)).map fun t ↦
-              (⟨i + 1 + t.1, by have := t.isLt; omega⟩ : Fin K))[k - i]'(by simp; omega)) =
+              (⟨i + 1 + t.val, by have := t.isLt; omega⟩ : Fin K))[k - i]'(by simp; omega)) =
               ((List.finRange (K - 1 - i)).map fun t ↦
-                (⟨i + 1 + t.1, by have := t.isLt; omega⟩ : Fin K))[k - i - 1]'(by
+                (⟨i + 1 + t.val, by have := t.isLt; omega⟩ : Fin K))[k - i - 1]'(by
                 simp; omega) := by
             obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hkpos.ne'
             simp [hm]
@@ -192,20 +197,20 @@ private lemma list_finRange_reverse_split (K : ℕ) (i : ℕ) (hi : i < K) :
 simple-reflection letters of `DemazureString.cflDemazureWord n`. -/
 theorem cflDemazureWord_getElem_fflvCoordEquiv (n : ℕ) (c : FFLVIdx n) :
     (cflDemazureWord n)[(fflvCoordEquiv n c : ℕ)]'(by
-        rw [length_cflDemazureWord]; exact (fflvCoordEquiv n c).2) =
-      ⟨c.row.1 + c.col.1, by have := c.sum_le; have := c.rank_pos; omega⟩ := by
+        rw [length_cflDemazureWord]; exact (fflvCoordEquiv n c).isLt) =
+      ⟨c.row.val + c.col.val, by have := c.sum_le; have := c.rank_pos; omega⟩ := by
   have hpos := c.rank_pos
   have hrow_le := c.row_le_col
   have hsum := c.sum_le
   have hcol_le := c.col_le
-  let r := 2 * n - 2 - c.col.1
+  let r := 2 * n - 2 - c.col.val
   by_cases hr : r < n - 1
-  · have hcol_ge : n ≤ c.col.1 := by omega
-    let idx := c.col.1 - n
+  · have hcol_ge : n ≤ c.col.val := by omega
+    let idx := c.col.val - n
     have hidx : idx < n - 1 := by omega
-    have hval : (fflvCoordEquiv n c : ℕ) = r * (r + 1) / 2 + c.row.1 := by
+    have hval : (fflvCoordEquiv n c : ℕ) = r * (r + 1) / 2 + c.row.val := by
       simp [fflvCoordEquiv_apply, fflvCoordPos_def, r, hr]
-    have htau_lt : r * (r + 1) / 2 + c.row.1 < (cflTauWord n).length := by
+    have htau_lt : r * (r + 1) / 2 + c.row.val < (cflTauWord n).length := by
       rw [length_cflTauWord]
       have hev : 2 ∣ (n - 1) * n := by
         cases n with
@@ -220,8 +225,8 @@ theorem cflDemazureWord_getElem_fflvCoordEquiv (n : ℕ) (c : FFLVIdx n) :
       have hrr : r * (r + 1) + 2 * (r + 1) = (r + 1) * (r + 2) := by ring
       omega
     have hpref : (cflDemazureWord n)[(fflvCoordEquiv n c : ℕ)]'(by
-          rw [length_cflDemazureWord]; exact (fflvCoordEquiv n c).2) =
-        (cflTauWord n)[r * (r + 1) / 2 + c.row.1]'htau_lt := by
+          rw [length_cflDemazureWord]; exact (fflvCoordEquiv n c).isLt) =
+        (cflTauWord n)[r * (r + 1) / 2 + c.row.val]'htau_lt := by
       simp only [hval, cflDemazureWord_def]
       exact List.getElem_append_left htau_lt
     rw [hpref]
@@ -229,16 +234,16 @@ theorem cflDemazureWord_getElem_fflvCoordEquiv (n : ℕ) (c : FFLVIdx n) :
     have hsplit := list_finRange_reverse_split (n - 1) idx hidx
     let l1 : List (Fin (n - 1)) :=
       ((List.finRange (n - 1 - 1 - idx)).map fun t : Fin (n - 1 - 1 - idx) ↦
-        (⟨idx + 1 + t.1, by have := t.isLt; omega⟩ : Fin (n - 1))).reverse
+        (⟨idx + 1 + t.val, by have := t.isLt; omega⟩ : Fin (n - 1))).reverse
     let f : Fin (n - 1) → List (Fin (2 * n - 1)) := fun r' ↦
-      (List.finRange (n - 1 - r'.1)).map fun a : Fin (n - 1 - r'.1) ↦
-        ⟨n + r'.1 + a.1, by have := r'.isLt; have := a.isLt; omega⟩
+      (List.finRange (n - 1 - r'.val)).map fun a : Fin (n - 1 - r'.val) ↦
+        ⟨n + r'.val + a.val, by have := r'.isLt; have := a.isLt; omega⟩
     have hl1_len : (l1.flatMap f).length = r * (r + 1) / 2 := by
       dsimp only [l1]
       rw [List.length_flatMap, List.map_reverse, List.sum_reverse, List.map_map]
       have hlen1 :
           (List.map (Function.comp List.length f ∘ fun t : Fin (n - 1 - 1 - idx) ↦
-            (⟨idx + 1 + t.1, by have := t.isLt; omega⟩ : Fin (n - 1)))
+            (⟨idx + 1 + t.val, by have := t.isLt; omega⟩ : Fin (n - 1)))
             (List.finRange (n - 1 - 1 - idx))).sum =
           ∑ t ∈ Finset.range (n - 1 - 1 - idx), (n - 1 - (idx + 1 + t)) := by
         rw [← Fin.sum_univ_eq_sum_range, ← List.sum_ofFn]
@@ -261,16 +266,16 @@ theorem cflDemazureWord_getElem_fflvCoordEquiv (n : ℕ) (c : FFLVIdx n) :
       rw [hlen1, hs]
       omega
     have hget := getElem_flatMap_aux (List.finRange (n - 1)).reverse f
-      (r * (r + 1) / 2 + c.row.1) (r * (r + 1) / 2) htau_lt l1 ⟨idx, hidx⟩
-      ((List.finRange idx).reverse.map fun t : Fin idx ↦ (⟨t.1, by have := t.isLt; omega⟩))
+      (r * (r + 1) / 2 + c.row.val) (r * (r + 1) / 2) htau_lt l1 ⟨idx, hidx⟩
+      ((List.finRange idx).reverse.map fun t : Fin idx ↦ (⟨t.val, by have := t.isLt; omega⟩))
       hsplit hl1_len (by omega) (by simp [f]; omega)
-    change (((List.finRange (n - 1)).reverse).flatMap f)[r * (r + 1) / 2 + c.row.1]'htau_lt = _
+    change (((List.finRange (n - 1)).reverse).flatMap f)[r * (r + 1) / 2 + c.row.val]'htau_lt = _
     rw [hget]
     simp only [f, add_tsub_cancel_left, List.getElem_map, List.getElem_finRange]
     exact Fin.ext (by dsimp; omega)
-  · have hcol_le' : c.col.1 ≤ n - 1 := by omega
-    have hcol_lt' : c.col.1 < n := by omega
-    let kSig := n * (n + 1) / 2 - (c.col.1 + 1) * (c.col.1 + 2) / 2 + c.row.1
+  · have hcol_le' : c.col.val ≤ n - 1 := by omega
+    have hcol_lt' : c.col.val < n := by omega
+    let kSig := n * (n + 1) / 2 - (c.col.val + 1) * (c.col.val + 2) / 2 + c.row.val
     have hval : (fflvCoordEquiv n c : ℕ) = (n - 1) * n / 2 + kSig := by
       simp only [fflvCoordEquiv_apply, fflvCoordPos_def, r, hr, ite_false]
       have h21 : 2 ∣ (n - 1) * n := by
@@ -279,7 +284,8 @@ theorem cflDemazureWord_getElem_fflvCoordEquiv (n : ℕ) (c : FFLVIdx n) :
         | succ m =>
           simpa [Nat.succ_sub_succ_eq_sub, mul_comm] using (Nat.even_mul_succ_self m).two_dvd
       have h22 : 2 ∣ n * (n + 1) := (Nat.even_mul_succ_self n).two_dvd
-      have h23 : 2 ∣ (c.col.1 + 1) * (c.col.1 + 2) := (Nat.even_mul_succ_self (c.col.1 + 1)).two_dvd
+      have h23 : 2 ∣ (c.col.val + 1) * (c.col.val + 2) :=
+          (Nat.even_mul_succ_self (c.col.val + 1)).two_dvd
       have hd1 := Nat.mul_div_cancel' h21
       have hd2 := Nat.mul_div_cancel' h22
       have hd3 := Nat.mul_div_cancel' h23
@@ -287,29 +293,30 @@ theorem cflDemazureWord_getElem_fflvCoordEquiv (n : ℕ) (c : FFLVIdx n) :
         cases n with
         | zero => simp
         | succ m => simp only [Nat.succ_sub_succ_eq_sub, Nat.sub_zero]; ring
-      have hle1 : (c.col.1 + 1) * (c.col.1 + 2) ≤ n * (n + 1) :=
+      have hle1 : (c.col.val + 1) * (c.col.val + 2) ≤ n * (n + 1) :=
         Nat.mul_le_mul (by omega) (by omega)
       omega
     have hkSig_lt : kSig < (cflSigmaWord n).length := by
       rw [length_cflSigmaWord]
-      have h23 : 2 ∣ (c.col.1 + 1) * (c.col.1 + 2) := (Nat.even_mul_succ_self (c.col.1 + 1)).two_dvd
+      have h23 : 2 ∣ (c.col.val + 1) * (c.col.val + 2) :=
+          (Nat.even_mul_succ_self (c.col.val + 1)).two_dvd
       have hd3 := Nat.mul_div_cancel' h23
-      have h2c : 2 ∣ c.col.1 * (c.col.1 + 1) := (Nat.even_mul_succ_self c.col.1).two_dvd
+      have h2c : 2 ∣ c.col.val * (c.col.val + 1) := (Nat.even_mul_succ_self c.col.val).two_dvd
       have hdc := Nat.mul_div_cancel' h2c
       have h2n : 2 ∣ n * (n + 1) := (Nat.even_mul_succ_self n).two_dvd
       have hdn := Nat.mul_div_cancel' h2n
-      have hle1 : (c.col.1 + 1) * (c.col.1 + 2) ≤ n * (n + 1) :=
+      have hle1 : (c.col.val + 1) * (c.col.val + 2) ≤ n * (n + 1) :=
         Nat.mul_le_mul (by omega) (by omega)
-      have hmulc : c.col.1 * (c.col.1 + 1) + 2 * (c.col.1 + 1) =
-          (c.col.1 + 1) * (c.col.1 + 2) := by ring
+      have hmulc : c.col.val * (c.col.val + 1) + 2 * (c.col.val + 1) =
+          (c.col.val + 1) * (c.col.val + 2) := by ring
       omega
     have hlt_tau : (cflTauWord n).length ≤ (fflvCoordEquiv n c : ℕ) := by
       rw [length_cflTauWord]; omega
     have hsuf : (cflDemazureWord n)[(fflvCoordEquiv n c : ℕ)]'(by
-          rw [length_cflDemazureWord]; exact (fflvCoordEquiv n c).2) =
+          rw [length_cflDemazureWord]; exact (fflvCoordEquiv n c).isLt) =
         (cflSigmaWord n)[kSig]'hkSig_lt := by
       have h1 : (cflDemazureWord n)[(fflvCoordEquiv n c : ℕ)]'(by
-            rw [length_cflDemazureWord]; exact (fflvCoordEquiv n c).2) =
+            rw [length_cflDemazureWord]; exact (fflvCoordEquiv n c).isLt) =
           (cflSigmaWord n)[(fflvCoordEquiv n c : ℕ) - (cflTauWord n).length]'(by
             rw [length_cflTauWord]; omega) := by
         simp only [cflDemazureWord_def]
@@ -320,39 +327,39 @@ theorem cflDemazureWord_getElem_fflvCoordEquiv (n : ℕ) (c : FFLVIdx n) :
       omega
     rw [hsuf]
     dsimp only [cflSigmaWord]
-    have hsplit := list_finRange_reverse_split n c.col.1 hcol_lt'
+    have hsplit := list_finRange_reverse_split n c.col.val hcol_lt'
     let l1 : List (Fin n) :=
-      ((List.finRange (n - 1 - c.col.1)).map fun t : Fin (n - 1 - c.col.1) ↦
-        (⟨c.col.1 + 1 + t.1, by have := t.isLt; omega⟩ : Fin n)).reverse
+      ((List.finRange (n - 1 - c.col.val)).map fun t : Fin (n - 1 - c.col.val) ↦
+        (⟨c.col.val + 1 + t.val, by have := t.isLt; omega⟩ : Fin n)).reverse
     let f : Fin n → List (Fin (2 * n - 1)) := fun c' ↦
-      (List.finRange (c'.1 + 1)).map fun a : Fin (c'.1 + 1) ↦
-        ⟨c'.1 + a.1, by have := c'.isLt; have := a.isLt; omega⟩
+      (List.finRange (c'.val + 1)).map fun a : Fin (c'.val + 1) ↦
+        ⟨c'.val + a.val, by have := c'.isLt; have := a.isLt; omega⟩
     have hl1_len : (l1.flatMap f).length =
-        n * (n + 1) / 2 - (c.col.1 + 1) * (c.col.1 + 2) / 2 := by
+        n * (n + 1) / 2 - (c.col.val + 1) * (c.col.val + 2) / 2 := by
       dsimp only [l1]
       rw [List.length_flatMap, List.map_reverse, List.sum_reverse, List.map_map]
       have hlen1 :
-          (List.map (Function.comp List.length f ∘ fun t : Fin (n - 1 - c.col.1) ↦
-            (⟨c.col.1 + 1 + t.1, by have := t.isLt; omega⟩ : Fin n))
-            (List.finRange (n - 1 - c.col.1))).sum =
-          ∑ t ∈ Finset.range (n - 1 - c.col.1), (c.col.1 + 1 + t + 1) := by
+          (List.map (Function.comp List.length f ∘ fun t : Fin (n - 1 - c.col.val) ↦
+            (⟨c.col.val + 1 + t.val, by have := t.isLt; omega⟩ : Fin n))
+            (List.finRange (n - 1 - c.col.val))).sum =
+          ∑ t ∈ Finset.range (n - 1 - c.col.val), (c.col.val + 1 + t + 1) := by
         rw [← Fin.sum_univ_eq_sum_range, ← List.sum_ofFn]
         congr 1
         refine List.ext_getElem (by simp) fun j hj₁ hj₂ ↦ ?_
         simp [f]
       have hs :
-          ∑ t ∈ Finset.range (n - 1 - c.col.1), (c.col.1 + 1 + t + 1) +
-            ∑ k ∈ Finset.range (c.col.1 + 1), (k + 1) =
+          ∑ t ∈ Finset.range (n - 1 - c.col.val), (c.col.val + 1 + t + 1) +
+            ∑ k ∈ Finset.range (c.col.val + 1), (k + 1) =
           ∑ k ∈ Finset.range n, (k + 1) := by
-        have hsum_add := Finset.sum_range_add (fun k ↦ k + 1) (c.col.1 + 1) (n - 1 - c.col.1)
-        rw [show c.col.1 + 1 + (n - 1 - c.col.1) = n by omega] at hsum_add
+        have hsum_add := Finset.sum_range_add (fun k ↦ k + 1) (c.col.val + 1) (n - 1 - c.col.val)
+        rw [show c.col.val + 1 + (n - 1 - c.col.val) = n by omega] at hsum_add
         rw [hsum_add]
         linarith
       have h2n := two_mul_sum_range_add_one n
-      have h2c := two_mul_sum_range_add_one (c.col.1 + 1)
+      have h2c := two_mul_sum_range_add_one (c.col.val + 1)
       have hevn : 2 ∣ n * (n + 1) := (Nat.even_mul_succ_self n).two_dvd
-      have hevc : 2 ∣ (c.col.1 + 1) * (c.col.1 + 2) :=
-        (Nat.even_mul_succ_self (c.col.1 + 1)).two_dvd
+      have hevc : 2 ∣ (c.col.val + 1) * (c.col.val + 2) :=
+        (Nat.even_mul_succ_self (c.col.val + 1)).two_dvd
       have hdn := Nat.mul_div_cancel' hevn
       have hdc := Nat.mul_div_cancel' hevc
       dsimp only [Function.comp_def] at hlen1 ⊢
@@ -360,17 +367,17 @@ theorem cflDemazureWord_getElem_fflvCoordEquiv (n : ℕ) (c : FFLVIdx n) :
       rw [← hdn] at h2n
       rw [← hdc] at h2c
       have hSn : ∑ k ∈ Finset.range n, (k + 1) = n * (n + 1) / 2 := by linarith
-      have hSc : ∑ k ∈ Finset.range (c.col.1 + 1), (k + 1) =
-          (c.col.1 + 1) * (c.col.1 + 2) / 2 := by linarith
-      have hle : (c.col.1 + 1) * (c.col.1 + 2) / 2 ≤ n * (n + 1) / 2 := by
+      have hSc : ∑ k ∈ Finset.range (c.col.val + 1), (k + 1) =
+          (c.col.val + 1) * (c.col.val + 2) / 2 := by linarith
+      have hle : (c.col.val + 1) * (c.col.val + 2) / 2 ≤ n * (n + 1) / 2 := by
         rw [← hSn, ← hSc]
         exact Finset.sum_le_sum_of_subset (Finset.range_mono (by omega))
       omega
     have hget := getElem_flatMap_aux (List.finRange n).reverse f kSig
-      (n * (n + 1) / 2 - (c.col.1 + 1) * (c.col.1 + 2) / 2) hkSig_lt
-      l1 ⟨c.col.1, hcol_lt'⟩
-      ((List.finRange c.col.1).reverse.map fun t : Fin c.col.1 ↦
-        (⟨t.1, by have := t.isLt; omega⟩))
+      (n * (n + 1) / 2 - (c.col.val + 1) * (c.col.val + 2) / 2) hkSig_lt
+      l1 ⟨c.col.val, hcol_lt'⟩
+      ((List.finRange c.col.val).reverse.map fun t : Fin c.col.val ↦
+        (⟨t.val, by have := t.isLt; omega⟩))
       hsplit hl1_len (Nat.le_add_right _ _)
       (by simp only [f, List.length_map, List.length_finRange]; dsimp [kSig]; omega)
     change (((List.finRange n).reverse).flatMap f)[kSig]'hkSig_lt = _
@@ -383,7 +390,7 @@ theorem cflDemazureWord_getElem_fflvCoordEquiv (n : ℕ) (c : FFLVIdx n) :
 theorem bcSimilarityFactor_cflDemazureWord_eq_one_iff (n : ℕ) (c : FFLVIdx n) :
     bcSimilarityFactor (2 * n - 1)
         ((cflDemazureWord n)[(fflvCoordEquiv n c : ℕ)]'(by
-          rw [length_cflDemazureWord]; exact (fflvCoordEquiv n c).2)) = 1 ↔
+          rw [length_cflDemazureWord]; exact (fflvCoordEquiv n c).isLt)) = 1 ↔
       c.isShortDiag := by
   have hpos := c.rank_pos
   have hsum := c.sum_le

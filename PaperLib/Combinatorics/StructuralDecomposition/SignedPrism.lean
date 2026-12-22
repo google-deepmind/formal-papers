@@ -72,19 +72,20 @@ private lemma signedCoext_iso_of_equiv {α β γ : Type*} {G : Graph α β} [Fin
   have hgen : ∀ (N : Matroid (Option β)) (hN : N = signedCoext G sig)
       (hE : N.E = signedCoextGround G) (u : N.E → ZMod 2),
       u ∈ N.binaryCycleSpace ↔
-        (fun y : signedCoextGround G ↦ u ⟨y.1, hE.symm ▸ y.2⟩) ∈ signedCoextSpace G sig := by
+        (fun y : signedCoextGround G ↦ u ⟨y.val, hE.symm ▸ y.property⟩) ∈
+          signedCoextSpace G sig := by
     rintro _ rfl _ u
     rw [signedCoext_binaryCycleSpace]; rfl
   rw [hgen (signedCoext G sig) rfl (signedCoext_ground G sig)]
   have hEq : (fun y : signedCoextGround G ↦
-      w (e'.symm ⟨y.1, (signedCoext_ground G sig).symm ▸ y.2⟩)) =
+      w (e'.symm ⟨y.val, (signedCoext_ground G sig).symm ▸ y.property⟩)) =
       (fun y : signedCoextGround G ↦ w (e.symm y)) := by
     ext y; congr 1
   rw [hEq]; exact hiff w
 
 private noncomputable def k4ToFanoEquiv :
     fanoMatroid✶.E ≃ signedCoextGround k4Graph := by
-  refine Equiv.ofBijective (fun x ↦ ⟨k4EdgeList x.1, k4EdgeList_mem x.1⟩) ⟨?_, ?_⟩
+  refine Equiv.ofBijective (fun x ↦ ⟨k4EdgeList x.val, k4EdgeList_mem x.val⟩) ⟨?_, ?_⟩
   · intro x y h; apply Subtype.ext; exact k4EdgeList_inj (Subtype.mk.inj h)
   · rintro ⟨x, hx⟩
     rw [signedCoextGround_def, k4_edgeSet_eq] at hx
@@ -145,8 +146,8 @@ theorem oddK4_isIso_fanoDual :
   set w5 := w ⟨5, mem_univ 5⟩; set w6 := w ⟨6, mem_univ 6⟩
   have hdeg : ∀ v : Fin 4,
       (∑ e : k4Graph.cycleMatroid.E,
-        w (k4ToFanoEquiv.symm ⟨some e.1, mem_signedCoextGround_some e⟩) *
-          graphIncVec k4Graph e.1 v) =
+        w (k4ToFanoEquiv.symm ⟨some e.val, mem_signedCoextGround_some e⟩) *
+          graphIncVec k4Graph e.val v) =
       match v with
       | 0 => w3 + w4 + w5
       | 1 => w0 + w1 + w3
@@ -164,15 +165,15 @@ theorem oddK4_isIso_fanoDual :
       k4_graphIncVec (by decide : (0 : Fin 4) ≠ 3),
       k4_graphIncVec (by decide : (0 : Fin 4) ≠ 2)]
     fin_cases v <;> simp [w0, w1, w2, w3, w4, w5]
-  have hnone : (∑ e : k4Graph.cycleMatroid.E, if e.1 ∈ E(k4Graph) then
-      w (k4ToFanoEquiv.symm ⟨some e.1, mem_signedCoextGround_some e⟩) else 0) =
+  have hnone : (∑ e : k4Graph.cycleMatroid.E, if e.val ∈ E(k4Graph) then
+      w (k4ToFanoEquiv.symm ⟨some e.val, mem_signedCoextGround_some e⟩) else 0) =
       w0 + w1 + w2 + w3 + w4 + w5 := by
-    have hm : ∀ (e : k4Graph.cycleMatroid.E), e.1 ∈ E(k4Graph) := fun e ↦ by
-      rw [← Graph.cycleMatroid_ground]; exact e.2
-    have hcongr : (∑ e : k4Graph.cycleMatroid.E, if e.1 ∈ E(k4Graph) then
-        w (k4ToFanoEquiv.symm ⟨some e.1, mem_signedCoextGround_some e⟩) else 0) =
+    have hm : ∀ (e : k4Graph.cycleMatroid.E), e.val ∈ E(k4Graph) := fun e ↦ by
+      rw [← Graph.cycleMatroid_ground]; exact e.property
+    have hcongr : (∑ e : k4Graph.cycleMatroid.E, if e.val ∈ E(k4Graph) then
+        w (k4ToFanoEquiv.symm ⟨some e.val, mem_signedCoextGround_some e⟩) else 0) =
         ∑ e : k4Graph.cycleMatroid.E,
-          w (k4ToFanoEquiv.symm ⟨some e.1, mem_signedCoextGround_some e⟩) :=
+          w (k4ToFanoEquiv.symm ⟨some e.val, mem_signedCoextGround_some e⟩) :=
       Finset.sum_congr rfl fun e _ ↦ by simp only [hm e, ↓reduceIte]
     rw [hcongr, hsum_k4]
     have h0 := hval 0; have h1 := hval 1; have h2 := hval 2
@@ -313,7 +314,7 @@ private lemma prism_sum_edges (F : Fintype triangularPrism.cycleMatroid.E)
 
 private lemma prism_vertex_deg (F : Fintype triangularPrism.cycleMatroid.E)
     (f : triangularPrism.cycleMatroid.E → ZMod 2) (v : Fin 6) :
-    @Finset.sum _ _ _ (@Finset.univ _ F) (fun x ↦ f x * graphIncVec triangularPrism x.1 v) =
+    @Finset.sum _ _ _ (@Finset.univ _ F) (fun x ↦ f x * graphIncVec triangularPrism x.val v) =
       match v with
       | 0 => f ⟨s(0, 1), by rw [Graph.cycleMatroid_ground, prism_edgeSet_eq]; simp⟩ +
              f ⟨s(0, 2), by rw [Graph.cycleMatroid_ground, prism_edgeSet_eq]; simp⟩ +
@@ -333,7 +334,7 @@ private lemma prism_vertex_deg (F : Fintype triangularPrism.cycleMatroid.E)
       | 5 => f ⟨s(4, 5), by rw [Graph.cycleMatroid_ground, prism_edgeSet_eq]; simp⟩ +
              f ⟨s(3, 5), by rw [Graph.cycleMatroid_ground, prism_edgeSet_eq]; simp⟩ +
              f ⟨s(2, 5), by rw [Graph.cycleMatroid_ground, prism_edgeSet_eq]; simp⟩ := by
-  rw [prism_sum_edges F (fun y ↦ f y * graphIncVec triangularPrism y.1 v)]
+  rw [prism_sum_edges F (fun y ↦ f y * graphIncVec triangularPrism y.val v)]
   rw [prism_graphIncVec (by decide), prism_graphIncVec (by decide),
     prism_graphIncVec (by decide), prism_graphIncVec (by decide),
     prism_graphIncVec (by decide), prism_graphIncVec (by decide),
@@ -433,10 +434,11 @@ private lemma signedPrism_base_isIso_bondK5 :
   rw [mem_cycleMatroid_dual_binaryCycleSpace_iff k5Graph, mem_signedCoextSpace_iff,
     mem_cycleMatroid_binaryCycleSpace_iff triangularPrism]
   have hval : ∀ i : Fin 10,
-      w (e10.symm ⟨prismGroundList i, (prismGroundEquiv i).2⟩) = w (k5EdgeEquiv i) := by
+      w (e10.symm ⟨prismGroundList i, (prismGroundEquiv i).property⟩) = w (k5EdgeEquiv i) := by
     intro i
-    have hEq : e10.symm ⟨prismGroundList i, (prismGroundEquiv i).2⟩ = k5EdgeEquiv i := by
-      have : (⟨prismGroundList i, (prismGroundEquiv i).2⟩ : signedCoextGround triangularPrism) =
+    have hEq : e10.symm ⟨prismGroundList i, (prismGroundEquiv i).property⟩ = k5EdgeEquiv i := by
+      have : (⟨prismGroundList i,
+          (prismGroundEquiv i).property⟩ : signedCoextGround triangularPrism) =
           e10 (k5EdgeEquiv i) := by
         simp only [e10, Equiv.trans_apply, Equiv.symm_apply_apply]; rfl
       rw [this, Equiv.symm_apply_apply]
@@ -450,8 +452,8 @@ private lemma signedPrism_base_isIso_bondK5 :
   simp only [prismGroundList] at h0 h1 h2 h3 h4 h5 h6 h7 h8 h9
   have hdeg : ∀ v : Fin 6,
       (∑ e : triangularPrism.cycleMatroid.E,
-        w (e10.symm ⟨some e.1, mem_signedCoextGround_some e⟩) *
-          graphIncVec triangularPrism e.1 v) =
+        w (e10.symm ⟨some e.val, mem_signedCoextGround_some e⟩) *
+          graphIncVec triangularPrism e.val v) =
       match v with
       | 0 => w04 + w03 + w34
       | 1 => w04 + w02 + w24
@@ -463,7 +465,7 @@ private lemma signedPrism_base_isIso_bondK5 :
     fin_cases v <;> simp only [h1, h2, h3, h4, h5, h6, h7, h8, h9,
       w02, w03, w04, w12, w13, w14, w23, w24, w34]
   have hsig_sum : (∑ e : triangularPrism.cycleMatroid.E,
-      if e.1 ∈ sig0 then w (e10.symm ⟨some e.1, mem_signedCoextGround_some e⟩) else 0) =
+      if e.val ∈ sig0 then w (e10.symm ⟨some e.val, mem_signedCoextGround_some e⟩) else 0) =
       w02 + w12 := by
     rw [prism_sum_edges _]
     simp only [sig0, mem_insert_iff, mem_singleton_iff, h1, h4, w02, w12]
@@ -486,7 +488,7 @@ private lemma signedPrism_base_isIso_bondK5 :
   · rintro ⟨c, hc⟩
     have hc_at : ∀ i : Fin 10, w (k5EdgeEquiv i) =
         ∑ v : Fin 5, c v * graphIncVec k5Graph (k5EdgeList i) v := fun i ↦
-      hc ⟨k5EdgeList i, (dual_ground (M := k5Graph.cycleMatroid)) ▸ (k5EdgeEquiv i).2⟩
+      hc ⟨k5EdgeList i, (dual_ground (M := k5Graph.cycleMatroid)) ▸ (k5EdgeEquiv i).property⟩
     have hc01 : w01 = c 0 + c 1 := (hc_at 0).trans (k5_cut_eval c (by decide))
     have hc02 : w02 = c 0 + c 2 := (hc_at 1).trans (k5_cut_eval c (by decide))
     have hc03 : w03 = c 0 + c 3 := (hc_at 2).trans (k5_cut_eval c (by decide))
@@ -530,11 +532,11 @@ private lemma signedPrism_base_isIso_bondK5 :
       generalize w01 = a; generalize w02 = b; generalize w04 = d; revert a b d; decide
     let c : Fin 5 → ZMod 2 := ![0, w01, w02, w03, w04]
     refine ⟨c, fun e ↦ ?_⟩
-    have heDual : e.1 ∈ k5Graph.cycleMatroid✶.E := by rw [dual_ground]; exact e.2
-    obtain ⟨i, hi⟩ := k5EdgeEquiv.surjective ⟨e.1, heDual⟩
-    have he1 : e.1 = k5EdgeList i := (congr_arg Subtype.val hi).symm
-    have hwe : w ⟨e.1, heDual⟩ = w (k5EdgeEquiv i) := congr_arg w hi.symm
-    change w ⟨e.1, heDual⟩ = _
+    have heDual : e.val ∈ k5Graph.cycleMatroid✶.E := by rw [dual_ground]; exact e.property
+    obtain ⟨i, hi⟩ := k5EdgeEquiv.surjective ⟨e.val, heDual⟩
+    have he1 : e.val = k5EdgeList i := (congr_arg Subtype.val hi).symm
+    have hwe : w ⟨e.val, heDual⟩ = w (k5EdgeEquiv i) := congr_arg w hi.symm
+    change w ⟨e.val, heDual⟩ = _
     rw [hwe, he1]
     fin_cases i
     · change w01 = ∑ v, c v * graphIncVec k5Graph s(0, 1) v
@@ -579,8 +581,8 @@ private lemma twistedWitness_at (c : Fin 3 → ZMod 2) (i : Fin 10)
 private lemma twisted_hsig_eq (F : Fintype triangularPrism.cycleMatroid.E)
     (z : signedCoextGround triangularPrism → ZMod 2) :
     @Finset.sum _ _ _ (@Finset.univ _ F)
-      (fun e ↦ if e.1 ∈ ({s((0 : Fin 6), 1), s(3, 5)} : Set (Sym2 (Fin 6))) then
-        z ⟨some e.1, mem_signedCoextGround_some e⟩ else 0) =
+      (fun e ↦ if e.val ∈ ({s((0 : Fin 6), 1), s(3, 5)} : Set (Sym2 (Fin 6))) then
+        z ⟨some e.val, mem_signedCoextGround_some e⟩ else 0) =
       z ⟨some s(0, 1), by rw [signedCoextGround_def, prism_edgeSet_eq]; simp⟩ +
       z ⟨some s(3, 5), by rw [signedCoextGround_def, prism_edgeSet_eq]; simp⟩ := by
   rw [prism_sum_edges F]
@@ -745,7 +747,7 @@ private lemma signedPrism_twisted_hasIsoMinor_fanoDual :
     · rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;>
         exact ⟨⟨by simp, by decide⟩, by decide⟩
   let e7 : fanoMatroid✶.E ≃ N.E :=
-    Equiv.ofBijective (fun i ↦ ⟨twistedEdgeList i.1, by
+    Equiv.ofBijective (fun i ↦ ⟨twistedEdgeList i.val, by
         rw [hNE]; rcases i with ⟨i, _⟩; fin_cases i <;> simp [twistedEdgeList]⟩)
       ⟨fun i j h ↦ Subtype.ext (twistedEdgeList_inj (Subtype.mk.inj h)),
        fun ⟨x, hx⟩ ↦ by
@@ -768,25 +770,26 @@ private lemma signedPrism_twisted_hasIsoMinor_fanoDual :
       u ∈ (M ＼ D).binaryCycleSpace ↔
       ∃ z ∈ signedCoextSpace triangularPrism sig1,
         z ⟨some s(4, 5), by rw [signedCoextGround_def, prism_edgeSet_eq]; simp⟩ = 0 ∧
-        ∀ x : (M ＼ D).E, z ⟨x.1, (signedCoext_ground triangularPrism sig1) ▸ x.2.1⟩ = u x := by
+        ∀ x : (M ＼ D).E, z ⟨x.val, (signedCoext_ground triangularPrism sig1) ▸ x.property.1⟩ =
+            u x := by
     intro u
     rw [mem_delete_binaryCycleSpace_iff (signedCoext_isBinary triangularPrism sig1) D]
     have hgen : ∀ (P : Matroid (Option (Sym2 (Fin 6)))) (hP : P = signedCoext triangularPrism sig1)
         (hE : P.E = signedCoextGround triangularPrism) (f : P.E → ZMod 2),
         f ∈ P.binaryCycleSpace ↔
-          (fun y : signedCoextGround triangularPrism ↦ f ⟨y.1, hE.symm ▸ y.2⟩) ∈
+          (fun y : signedCoextGround triangularPrism ↦ f ⟨y.val, hE.symm ▸ y.property⟩) ∈
             signedCoextSpace triangularPrism sig1 := by
       rintro _ rfl _ f; rw [signedCoext_binaryCycleSpace]; rfl
     rw [hgen M rfl (signedCoext_ground triangularPrism sig1)]
     constructor
     · intro hu
-      refine ⟨fun e ↦ if h : e.1 ∈ (M ＼ D).E then u ⟨e.1, h⟩ else 0, hu, ?_, fun x ↦ by
-        simp only [x.2, ↓reduceDIte]⟩
+      refine ⟨fun e ↦ if h : e.val ∈ (M ＼ D).E then u ⟨e.val, h⟩ else 0, hu, ?_, fun x ↦ by
+        simp only [x.property, ↓reduceDIte]⟩
       have hnot : some s((4 : Fin 6), 5) ∉ (M ＼ D).E := fun h ↦ h.2 rfl
       simp only [hnot, ↓reduceDIte]
     · rintro ⟨z, hz, hz45, hzeq⟩
       have hfun : (fun e : signedCoextGround triangularPrism ↦
-          if h : e.1 ∈ (M ＼ D).E then u ⟨e.1, h⟩ else 0) = z := by
+          if h : e.val ∈ (M ＼ D).E then u ⟨e.val, h⟩ else 0) = z := by
         ext ⟨e, he⟩
         by_cases hm : e ∈ (M ＼ D).E
         · simp only [hm, ↓reduceDIte]; exact (hzeq ⟨e, hm⟩).symm
@@ -804,12 +807,12 @@ private lemma signedPrism_twisted_hasIsoMinor_fanoDual :
     · rintro ⟨u, hu, hueq⟩
       obtain ⟨z, hz, hz45, hzeq⟩ := (hdel_iff u).mp hu
       refine ⟨z, hz, hz45, fun i ↦ ?_⟩
-      have h1 := hzeq ⟨(e7 ⟨i, mem_univ i⟩).1, (e7 ⟨i, mem_univ i⟩).2.1⟩
+      have h1 := hzeq ⟨(e7 ⟨i, mem_univ i⟩).val, (e7 ⟨i, mem_univ i⟩).property.1⟩
       have h2 := hueq (e7 ⟨i, mem_univ i⟩)
       rw [Equiv.symm_apply_apply] at h2
       exact h1.trans h2
     · rintro ⟨z, hz, hz45, hzeq⟩
-      refine ⟨fun x ↦ z ⟨x.1, (signedCoext_ground triangularPrism sig1) ▸ x.2.1⟩,
+      refine ⟨fun x ↦ z ⟨x.val, (signedCoext_ground triangularPrism sig1) ▸ x.property.1⟩,
         (hdel_iff _).mpr ⟨z, hz, hz45, fun _ ↦ rfl⟩, fun y ↦ ?_⟩
       obtain ⟨⟨i, hi⟩, rfl⟩ := e7.surjective y
       rw [Equiv.symm_apply_apply]; exact hzeq i
@@ -924,12 +927,12 @@ private lemma signedPrism_iso_of_perm (σ : Equiv.Perm (Fin 3)) (sig : Set (Sym2
   have hgen : ∀ (M : Matroid (Option (Sym2 (Fin 6)))) (hM : M = signedCoext triangularPrism sig)
       (hE : M.E = signedCoextGround triangularPrism) (u : M.E → ZMod 2),
       u ∈ M.binaryCycleSpace ↔
-        (fun y : signedCoextGround triangularPrism ↦ u ⟨y.1, hE.symm ▸ y.2⟩) ∈
+        (fun y : signedCoextGround triangularPrism ↦ u ⟨y.val, hE.symm ▸ y.property⟩) ∈
           signedCoextSpace triangularPrism sig := by
     rintro _ rfl _ u; rw [signedCoext_binaryCycleSpace]; rfl
   rw [hgen (signedCoext triangularPrism sig) rfl (signedCoext_ground triangularPrism sig)]
   let z' : signedCoextGround triangularPrism → ZMod 2 :=
-    fun y ↦ z ⟨y.1, (signedCoext_ground triangularPrism sig).symm ▸ y.2⟩
+    fun y ↦ z ⟨y.val, (signedCoext_ground triangularPrism sig).symm ▸ y.property⟩
   have hcomp : (fun y : signedCoextGround triangularPrism ↦ z (eGround.symm y)) =
       (fun y : signedCoextGround triangularPrism ↦ z' (ePerm.symm y)) := by
     ext y; congr 1
@@ -942,12 +945,12 @@ private lemma signedPrism_iso_of_perm (σ : Equiv.Perm (Fin 3)) (sig : Set (Sym2
     Equiv.subtypeEquiv fE fun e ↦ by
       rw [Graph.cycleMatroid_ground]; exact (hfE_mem e).symm
   have hsym_some : ∀ e : triangularPrism.cycleMatroid.E,
-      z' (ePerm.symm ⟨some (eEdge e).1, mem_signedCoextGround_some (eEdge e)⟩) =
-      z' ⟨some e.1, mem_signedCoextGround_some e⟩ := fun e ↦ by
-    have hEq : ePerm.symm ⟨some (eEdge e).1, mem_signedCoextGround_some (eEdge e)⟩ =
-        ⟨some e.1, mem_signedCoextGround_some e⟩ := by
+      z' (ePerm.symm ⟨some (eEdge e).val, mem_signedCoextGround_some (eEdge e)⟩) =
+      z' ⟨some e.val, mem_signedCoextGround_some e⟩ := fun e ↦ by
+    have hEq : ePerm.symm ⟨some (eEdge e).val, mem_signedCoextGround_some (eEdge e)⟩ =
+        ⟨some e.val, mem_signedCoextGround_some e⟩ := by
       apply Subtype.ext
-      change eOpt.symm (eOpt (some e.1)) = some e.1
+      change eOpt.symm (eOpt (some e.val)) = some e.val
       exact eOpt.symm_apply_apply _
     rw [hEq]
   have hsym_none : z' (ePerm.symm ⟨none, mem_insert _ _⟩) = z' ⟨none, mem_insert _ _⟩ := by
@@ -957,28 +960,28 @@ private lemma signedPrism_iso_of_perm (σ : Equiv.Perm (Fin 3)) (sig : Set (Sym2
       exact eOpt.symm_apply_apply _
     rw [hEq]
   have hdeg_iff : (∀ v : Fin 6, ∑ e : triangularPrism.cycleMatroid.E,
-        z' ⟨some e.1, mem_signedCoextGround_some e⟩ * graphIncVec triangularPrism e.1 v = 0) ↔
+        z' ⟨some e.val, mem_signedCoextGround_some e⟩ * graphIncVec triangularPrism e.val v = 0) ↔
       (∀ v : Fin 6, ∑ e : triangularPrism.cycleMatroid.E,
-        z' (ePerm.symm ⟨some e.1, mem_signedCoextGround_some e⟩) *
-          graphIncVec triangularPrism e.1 v = 0) := by
+        z' (ePerm.symm ⟨some e.val, mem_signedCoextGround_some e⟩) *
+          graphIncVec triangularPrism e.val v = 0) := by
     refine ⟨fun h v ↦ ?_, fun h v ↦ ?_⟩
     · rw [← Equiv.sum_comp eEdge, ← fV.apply_symm_apply v, ← h (fV.symm v)]
       refine Finset.sum_congr rfl fun e _ ↦ ?_
-      rw [hsym_some e, show (eEdge e).1 = fE e.1 from rfl, hfE_inc e.1 (fV.symm v)]
+      rw [hsym_some e, show (eEdge e).val = fE e.val from rfl, hfE_inc e.val (fV.symm v)]
     · have h1 := h (fV v); rw [← Equiv.sum_comp eEdge] at h1; rw [← h1]
       refine Finset.sum_congr rfl fun e _ ↦ ?_
-      rw [hsym_some e, show (eEdge e).1 = fE e.1 from rfl, hfE_inc e.1 v]
-  have hsig_eq : (∑ e : triangularPrism.cycleMatroid.E, if e.1 ∈ Sym2.map fV '' sig then
-        z' (ePerm.symm ⟨some e.1, mem_signedCoextGround_some e⟩) else 0) =
-      ∑ e : triangularPrism.cycleMatroid.E, if e.1 ∈ sig then
-        z' ⟨some e.1, mem_signedCoextGround_some e⟩ else 0 := by
+      rw [hsym_some e, show (eEdge e).val = fE e.val from rfl, hfE_inc e.val v]
+  have hsig_eq : (∑ e : triangularPrism.cycleMatroid.E, if e.val ∈ Sym2.map fV '' sig then
+        z' (ePerm.symm ⟨some e.val, mem_signedCoextGround_some e⟩) else 0) =
+      ∑ e : triangularPrism.cycleMatroid.E, if e.val ∈ sig then
+        z' ⟨some e.val, mem_signedCoextGround_some e⟩ else 0 := by
     rw [← Equiv.sum_comp eEdge]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     rw [hsym_some e]
-    have hmem : (eEdge e).1 ∈ Sym2.map fV '' sig ↔ e.1 ∈ sig := by
-      change Sym2.map fV e.1 ∈ Sym2.map fV '' sig ↔ e.1 ∈ sig
+    have hmem : (eEdge e).val ∈ Sym2.map fV '' sig ↔ e.val ∈ sig := by
+      change Sym2.map fV e.val ∈ Sym2.map fV '' sig ↔ e.val ∈ sig
       exact ⟨fun ⟨x, hx, hEq⟩ ↦ (Sym2.map.injective fV.injective hEq) ▸ hx,
-        fun hx ↦ ⟨e.1, hx, rfl⟩⟩
+        fun hx ↦ ⟨e.val, hx, rfl⟩⟩
     simp only [hmem]
   rw [hdeg_iff, hsym_none, hsig_eq]
 
@@ -989,13 +992,13 @@ private lemma signedCoext_congr_sig_inter {α β : Type*} (G : Graph α β) [Fin
   let _ : Fintype G.cycleMatroid.E := Fintype.ofFinite _
   refine congr_arg (ofBinaryCycleSpace (signedCoextGround G)) (Submodule.ext fun z ↦ ?_)
   rw [mem_signedCoextSpace_iff, mem_signedCoextSpace_iff]
-  have hsum : (∑ e : G.cycleMatroid.E, if e.1 ∈ sig₁ then
-      z ⟨some e.1, mem_signedCoextGround_some e⟩ else 0) =
-      ∑ e : G.cycleMatroid.E, if e.1 ∈ sig₂ then
-      z ⟨some e.1, mem_signedCoextGround_some e⟩ else 0 :=
+  have hsum : (∑ e : G.cycleMatroid.E, if e.val ∈ sig₁ then
+      z ⟨some e.val, mem_signedCoextGround_some e⟩ else 0) =
+      ∑ e : G.cycleMatroid.E, if e.val ∈ sig₂ then
+      z ⟨some e.val, mem_signedCoextGround_some e⟩ else 0 :=
     Finset.sum_congr rfl fun e _ ↦ by
-      have hm : e.1 ∈ E(G) := by rw [← Graph.cycleMatroid_ground]; exact e.2
-      simp only [hEq e.1 hm]
+      have hm : e.val ∈ E(G) := by rw [← Graph.cycleMatroid_ground]; exact e.property
+      simp only [hEq e.val hm]
   rw [hsum]
 
 private lemma prism_bool_step (a01 a12 a02 e34 e45 e35 : Bool)

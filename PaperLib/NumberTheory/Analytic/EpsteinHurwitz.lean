@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.ComplexOrder
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.HalfPlane
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.PSeries
@@ -51,6 +52,9 @@ continuation of `Z(s; κ) = ∑_{n ≥ 1} (n² + κ²)⁻ˢ` via Bessel–Macdon
   Cambridge University Press, Ch. XII and XVII, doi:10.1017/9781009004091, ISBN 978-1-316-51893-9.
 * H. Iwaniec and E. Kowalski, *Analytic Number Theory* (2004), American Mathematical Society
   Colloquium Publications 53, Ch. 4–5, doi:10.1090/coll/053, ISBN 978-0-8218-3633-0.
+* A. J. D. Farias Junior, A. Smirnov, Herondy F. Santana Mota, E. R. Bezerra de Mello, *Vacuum
+  Energy and Topological Mass in Interacting Elko and Scalar Field Theories*, arXiv:2512.08750
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,7 +145,7 @@ theorem summable_exp_neg_mul_nat_sq {t : ℝ} (ht : 0 < t) :
     (summable_geometric_of_lt_one (exp_pos _).le
       (exp_lt_one_iff.mpr (neg_lt_zero.mpr ht))).comp_injective Nat.succ_injective
   refine hgeom.of_nonneg_of_le (fun _ ↦ (exp_pos _).le) fun n ↦ ?_
-  rw [← exp_nat_mul]; refine exp_le_exp.mpr ?_
+  rw [← exp_natCast_mul]; refine exp_le_exp.mpr ?_
   have hn1 : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos n
   nlinarith [mul_le_mul_of_nonneg_left hn1 (by positivity : 0 ≤ ((n + 1 : ℕ) : ℝ))]
 
@@ -252,7 +256,7 @@ private lemma epsteinHurwitzBessel_subst_eq (s : ℂ) {κ : ℝ} (hκ : 0 < κ) 
   have hc : 0 < c := by dsimp [c]; positivity
   have hpow : (c : ℂ) * ((c * u : ℝ) : ℂ) ^ (s - 3 / 2) =
       (c : ℂ) ^ (s - 1 / 2) * (u : ℂ) ^ ((s - 1 / 2) - 1) := by
-    rw [ofReal_mul, mul_cpow_ofReal_nonneg hc.le hu.le, ← mul_assoc]
+    rw [ofReal_mul, ofReal_mul_cpow hc.le, ← mul_assoc]
     have hc1 : (c : ℂ) * (c : ℂ) ^ (s - 3 / 2) = (c : ℂ) ^ (s - 1 / 2) := by
       nth_rw 1 [← cpow_one (c : ℂ)]; rw [← cpow_add _ _ (ofReal_ne_zero.mpr hc.ne')]; congr 1; ring
     rw [hc1]; congr 2; ring
@@ -317,9 +321,9 @@ theorem epsteinHurwitzBesselIntegral (s : ℂ) {κ : ℝ} (hκ : 0 < κ) (j : �
   have hcpow_split : (c : ℂ) ^ (s - 1 / 2) =
       (Real.pi : ℂ) ^ (s - 1 / 2) * (κ : ℂ) ^ (1 / 2 - s) * ((j + 1 : ℕ) : ℂ) ^ (s - 1 / 2) := by
     dsimp [c]
-    rw [div_eq_mul_inv, ofReal_mul, mul_cpow_ofReal_nonneg
-        (mul_nonneg Real.pi_pos.le (Nat.cast_nonneg _)) (inv_pos.mpr hκ).le,
-      ofReal_mul, mul_cpow_ofReal_nonneg Real.pi_pos.le (Nat.cast_nonneg _), ofReal_inv,
+    rw [div_eq_mul_inv, ofReal_mul,
+      ofReal_mul_cpow (mul_nonneg Real.pi_pos.le (Nat.cast_nonneg _)),
+      ofReal_mul, ofReal_mul_cpow Real.pi_pos.le, ofReal_inv,
       inv_cpow_ofReal_nonneg hκ.le, ← cpow_neg, show -(s - 1 / 2) = 1 / 2 - s by ring,
       ofReal_natCast]
     ring

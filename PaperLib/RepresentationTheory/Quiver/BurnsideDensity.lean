@@ -47,6 +47,11 @@ the rank-one and multiple-loop one-vertex base cases.
 
 * L. Le Bruyn and C. Procesi, *Semisimple representations of quivers*, Trans. Amer. Math. Soc.
   **317** (1990), no. 2, 585--598, Theorem 1 (base cases and Burnside-surjectivity setup).
+
+## References
+
+* Lydia Gösmann, *A nilpotent version of the first Kac conjecture*, arXiv:2610.37207 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,13 +110,13 @@ theorem lsmul_surjective_of_finrank_sq_lt_two_mul_finrank {k A V : Type*}
   let S := (Algebra.lsmul k k V : A →ₐ[k] Module.End k V).range
   let toEndD : S →ₗ[k] Module.End D V :=
     { toFun := fun s ↦
-        { toFun := fun v ↦ s.1 v
-          map_add' := fun u v ↦ s.1.map_add u v
+        { toFun := fun v ↦ s.val v
+          map_add' := fun u v ↦ s.val.map_add u v
           map_smul' := fun d v ↦ by
-            obtain ⟨a, ha⟩ := s.2
-            have ha' : ∀ w : V, s.1 w = a • w := fun w ↦ by
+            obtain ⟨a, ha⟩ := s.property
+            have ha' : ∀ w : V, s.val w = a • w := fun w ↦ by
               rw [← ha]; rfl
-            change s.1 (d v) = d (s.1 v)
+            change s.val (d v) = d (s.val v)
             rw [ha', ha']
             exact (d.map_smul a v).symm }
       map_add' := fun _ _ ↦ rfl
@@ -415,7 +420,7 @@ def IsPosBurnsideSurjective {k : Type u} [Field k] {Q : Type v} [Quiver.{w} Q]
   let _ := Classical.decEq Q
   (Submodule.span k
     (Set.range fun p : Σ (a b : Q), {q : _root_.Quiver.Path a b // 0 < q.length} ↦
-      TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.1⟩) :
+      TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.val⟩) :
     Submodule k (Module.End k (DirectSum Q V))) = ⊤
 
 section PosBurnside
@@ -428,7 +433,7 @@ theorem isPosBurnsideSurjective_iff [DecidableEq Q] (x : RepSpace k Q V) :
     x.IsPosBurnsideSurjective ↔
       (Submodule.span k
         (Set.range fun p : Σ (a b : Q), {q : _root_.Quiver.Path a b // 0 < q.length} ↦
-          TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.1⟩) :
+          TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.val⟩) :
         Submodule k (Module.End k (DirectSum Q V))) = ⊤ := by
   rw [IsPosBurnsideSurjective]
   have hdec : Classical.decEq Q = ‹DecidableEq Q› := Subsingleton.elim _ _
@@ -443,7 +448,7 @@ theorem IsPosBurnsideSurjective.toEnd_surjective [Finite Q] [DecidableEq Q] {x :
   rw [isPosBurnsideSurjective_iff] at hx
   have hT : T ∈ (Submodule.span k
       (Set.range fun p : Σ (a b : Q), {q : _root_.Quiver.Path a b // 0 < q.length} ↦
-        TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.1⟩) :
+        TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.val⟩) :
       Submodule k (Module.End k (DirectSum Q V))) := by
     rw [hx]; trivial
   induction hT using Submodule.span_induction with
@@ -476,7 +481,7 @@ theorem IsPosBurnsideSurjective.simple {x : RepSpace k Q V}
   refine TauCeti.QuiverRep.simple_of_span_pathEnd_eq_top hnotzero (eq_top_iff.mpr ?_)
   have hx' : (Submodule.span k
       (Set.range fun p : Σ (a b : Q), {q : _root_.Quiver.Path a b // 0 < q.length} ↦
-        TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.1⟩) :
+        TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.val⟩) :
       Submodule k (Module.End k (DirectSum Q (TauCeti.QuiverRep.vertexSpace k Q x.toQuiverRep)))) =
       ⊤ := hx
   rw [← hx', Submodule.span_le]
@@ -496,7 +501,7 @@ theorem isPosBurnsideSurjective_of_toEnd_surjective [Finite Q] [DecidableEq Q]
   let W := DirectSum Q (TauCeti.QuiverRep.vertexSpace k Q x.toQuiverRep)
   let J : Submodule k (Module.End k W) := Submodule.span k
     (Set.range fun p : Σ (a b : Q), {q : _root_.Quiver.Path a b // 0 < q.length} ↦
-      TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.1⟩)
+      TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.val⟩)
   have hmul_left : ∀ (T : Module.End k W) {U : Module.End k W}, U ∈ J → T * U ∈ J := by
     intro T U hU
     obtain ⟨g, rfl⟩ := hsurj T
@@ -734,7 +739,7 @@ theorem exists_posBurnside_of_dim_eq_one (k : Type u) [Field k] {Q : Type v} [Qu
   intro T _
   let J : Submodule k (Module.End k (DirectSum Q (fun _ : Q ↦ Fin 1 → k))) := Submodule.span k
     (Set.range fun p : Σ (a b : Q), {q : Path a b // 0 < q.length} ↦
-      TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.1⟩)
+      TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.val⟩)
   change T ∈ J
   let e₀ : Fin 1 → k := fun _ ↦ 1
   have hbase : ∀ (a b : Q) (c : k),
@@ -820,11 +825,11 @@ theorem exists_posBurnside_of_subsingleton (k : Type u) [Field k] {Q : Type v} [
     omega
   obtain ⟨e₀, e₁, he₀₁⟩ := hex_loops
   let A : (Fin m → k) →ₗ[k] (Fin m → k) :=
-    { toFun := fun f r ↦ if hr : r.1 + 1 < m then f ⟨r.1 + 1, hr⟩ else 0
+    { toFun := fun f r ↦ if hr : r.val + 1 < m then f ⟨r.val + 1, hr⟩ else 0
       map_add' := fun f g ↦ funext fun r ↦ by dsimp; split_ifs <;> simp
       map_smul' := fun c f ↦ funext fun r ↦ by dsimp; split_ifs <;> simp }
   let B : (Fin m → k) →ₗ[k] (Fin m → k) :=
-    { toFun := fun f r ↦ if r.1 + 1 = m then f ⟨0, hm0⟩ else 0
+    { toFun := fun f r ↦ if r.val + 1 = m then f ⟨0, hm0⟩ else 0
       map_add' := fun f g ↦ funext fun r ↦ by dsimp; split_ifs <;> simp
       map_smul' := fun c f ↦ funext fun r ↦ by dsimp; split_ifs <;> simp }
   let x : TauCeti.RepSpace k Q (fun _ : Q ↦ Fin m → k) := fun a b e ↦
@@ -844,7 +849,7 @@ theorem exists_posBurnside_of_subsingleton (k : Type u) [Field k] {Q : Type v} [
     dsimp only [x]
     rw [dite_eq_left rfl, dite_eq_left rfl, hcast, ite_eq_right he₀₁.symm, ite_eq_left rfl]
   have hpowA : ∀ (t : ℕ) (f : Fin m → k) (r : Fin m),
-      (A ^ t) f r = if hrt : r.1 + t < m then f ⟨r.1 + t, hrt⟩ else 0 := by
+      (A ^ t) f r = if hrt : r.val + t < m then f ⟨r.val + t, hrt⟩ else 0 := by
     intro t
     induction t with
     | zero =>
@@ -853,16 +858,16 @@ theorem exists_posBurnside_of_subsingleton (k : Type u) [Field k] {Q : Type v} [
     | succ t ih =>
       intro f r
       rw [pow_succ', mul_apply_eq_comp]
-      change (if hr : r.1 + 1 < m then ((A ^ t) f) ⟨r.1 + 1, hr⟩ else 0) = _
-      by_cases h1 : r.1 + 1 < m
-      · rw [dite_eq_left h1, ih f ⟨r.1 + 1, h1⟩]
-        by_cases h2 : (r.1 + 1) + t < m
-        · have h3 : r.1 + (t + 1) < m := by omega
+      change (if hr : r.val + 1 < m then ((A ^ t) f) ⟨r.val + 1, hr⟩ else 0) = _
+      by_cases h1 : r.val + 1 < m
+      · rw [dite_eq_left h1, ih f ⟨r.val + 1, h1⟩]
+        by_cases h2 : (r.val + 1) + t < m
+        · have h3 : r.val + (t + 1) < m := by omega
           rw [dite_eq_left h2, dite_eq_left h3]
           congr 1; exact Fin.ext (by simp; omega)
-        · have h3 : ¬ (r.1 + (t + 1) < m) := by omega
+        · have h3 : ¬ (r.val + (t + 1) < m) := by omega
           rw [dite_eq_right h2, dite_eq_right h3]
-      · have h3 : ¬ (r.1 + (t + 1) < m) := by omega
+      · have h3 : ¬ (r.val + (t + 1) < m) := by omega
         rw [dite_eq_right h1, dite_eq_right h3]
   let stepA : ℕ → Path v₀ v₀ := Nat.rec Path.nil (fun _ p ↦ p.cons e₀)
   have hstepA_len : ∀ n : ℕ, (stepA n).length = n := fun n ↦ by
@@ -879,7 +884,7 @@ theorem exists_posBurnside_of_subsingleton (k : Type u) [Field k] {Q : Type v} [
       rw [TauCeti.RepSpace.evalPath_cons, ih, hxe₀, pow_succ']
       rfl
   let pathUnit : Fin m → Fin m → Path v₀ v₀ := fun a b ↦
-    ((stepA b.1).cons e₁).comp (stepA (m - 1 - a.1))
+    ((stepA b.val).cons e₁).comp (stepA (m - 1 - a.val))
   have hpathUnit_len : ∀ a b : Fin m, 0 < (pathUnit a b).length := fun a b ↦ by
     dsimp only [pathUnit]
     rw [Path.length_comp, Path.length_cons, hstepA_len, hstepA_len]
@@ -891,18 +896,18 @@ theorem exists_posBurnside_of_subsingleton (k : Type u) [Field k] {Q : Type v} [
     rw [TauCeti.RepSpace.evalPath_comp, TauCeti.RepSpace.evalPath_cons,
       heval_stepA, heval_stepA, hxe₁]
     simp only [LinearMap.coe_comp, Function.comp_apply]
-    rw [hpowA (m - 1 - a.1)]
-    by_cases h1 : r.1 + (m - 1 - a.1) < m
+    rw [hpowA (m - 1 - a.val)]
+    by_cases h1 : r.val + (m - 1 - a.val) < m
     · rw [dite_eq_left h1]
-      change (if (⟨r.1 + (m - 1 - a.1), h1⟩ : Fin m).1 + 1 = m then
-          ((A ^ b.1) f) ⟨0, hm0⟩ else 0) = _
+      change (if (⟨r.val + (m - 1 - a.val), h1⟩ : Fin m).val + 1 = m then
+          ((A ^ b.val) f) ⟨0, hm0⟩ else 0) = _
       by_cases har : r = a
-      · have h2 : (⟨r.1 + (m - 1 - a.1), h1⟩ : Fin m).1 + 1 = m := by subst har; simp; omega
-        rw [ite_eq_left h2, ite_eq_left har, hpowA b.1]
-        have hb0 : (0 : ℕ) + b.1 < m := by omega
+      · have h2 : (⟨r.val + (m - 1 - a.val), h1⟩ : Fin m).val + 1 = m := by subst har; simp; omega
+        rw [ite_eq_left h2, ite_eq_left har, hpowA b.val]
+        have hb0 : (0 : ℕ) + b.val < m := by omega
         rw [dite_eq_left hb0]
         congr 1; exact Fin.ext (by simp)
-      · have h2 : ¬ ((⟨r.1 + (m - 1 - a.1), h1⟩ : Fin m).1 + 1 = m) := by
+      · have h2 : ¬ ((⟨r.val + (m - 1 - a.val), h1⟩ : Fin m).val + 1 = m) := by
           intro h; apply har; exact Fin.ext (by simp at h; omega)
         rw [ite_eq_right h2, ite_eq_right har]
     · have har : r ≠ a := fun h ↦ h1 (by subst h; omega)
@@ -911,7 +916,7 @@ theorem exists_posBurnside_of_subsingleton (k : Type u) [Field k] {Q : Type v} [
   intro T _
   let J : Submodule k (Module.End k (DirectSum Q (fun _ : Q ↦ Fin m → k))) := Submodule.span k
     (Set.range fun p : Σ (a b : Q), {q : Path a b // 0 < q.length} ↦
-      TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.1⟩)
+      TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.val⟩)
   change T ∈ J
   let basisVec : Fin m → DirectSum Q (fun _ : Q ↦ Fin m → k) := fun b ↦
     DirectSum.lof k Q (fun _ : Q ↦ Fin m → k) v₀ (fun r ↦ if r = b then 1 else 0)

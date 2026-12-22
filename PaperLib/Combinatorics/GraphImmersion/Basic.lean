@@ -21,6 +21,12 @@ Foundational theory of graph immersions on canonical `SimpleGraph` carriers:
    `IsImmersion.neighborSetEmbedding`, `encard_neighborSet_le`, `ncard_neighborSet_le`,
    `degree_le`, `HasImmersion.card_le`, and nontrivial separation witnesses on `pathGraph 3` and
    `cycleGraph 4`.
+
+## References
+
+* Fábio Botler, Cristina G. Fernandes, Carla N. Lintzmayer, Rui A. Lopes, Suchismita Mishra, et
+  al., *Immersions of large cliques in graphs with independence number 2 and bounded maximum
+  degree*, arXiv:2506.09768 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -776,24 +782,27 @@ noncomputable def IsImmersion.neighborSetEmbedding (hf : IsImmersion H G f) (w :
     H.neighborSet w ↪ G.neighborSet (f w) := by
   let P := hf.2.choose
   have hP_disj := hf.2.choose_spec.2.2
-  refine ⟨fun u ↦ ⟨(P u.2).snd, Walk.adj_snd fun hnil ↦ hf.injective.ne u.2.ne hnil.eq⟩, ?_⟩
+  refine ⟨fun u ↦ ⟨(P u.property).snd, Walk.adj_snd fun hnil ↦ hf.injective.ne u.property.ne
+      hnil.eq⟩, ?_⟩
   intro u₁ u₂ heq
   apply Subtype.ext; by_contra hne
-  have hval : (P u₁.2).snd = (P u₂.2).snd := congrArg Subtype.val heq
-  have he₁ := Walk.mk_start_snd_mem_edges (p := P u₁.2) fun h ↦ hf.injective.ne u₁.2.ne h.eq
-  have he₂ := hval ▸ Walk.mk_start_snd_mem_edges (p := P u₂.2) fun h ↦ hf.injective.ne u₂.2.ne h.eq
-  have hedge_ne : s(w, u₁.1) ≠ s(w, u₂.1) := by
+  have hval : (P u₁.property).snd = (P u₂.property).snd := congrArg Subtype.val heq
+  have he₁ := Walk.mk_start_snd_mem_edges (p :=
+      P u₁.property) fun h ↦ hf.injective.ne u₁.property.ne h.eq
+  have he₂ := hval ▸ Walk.mk_start_snd_mem_edges (p :=
+      P u₂.property) fun h ↦ hf.injective.ne u₂.property.ne h.eq
+  have hedge_ne : s(w, u₁.val) ≠ s(w, u₂.val) := by
     intro hsym; rw [Sym2.eq_iff] at hsym
     rcases hsym with ⟨_, h12⟩ | ⟨hw₂, _⟩
     · exact hne h12
-    · exact u₂.2.ne hw₂
-  exact hP_disj u₁.2 u₂.2 hedge_ne s(f w, (P u₁.2).snd) he₁ he₂
+    · exact u₂.property.ne hw₂
+  exact hP_disj u₁.property u₂.property hedge_ne s(f w, (P u₁.property).snd) he₁ he₂
 
 /-- Underlying vertex value of `SimpleGraph.IsImmersion.neighborSetEmbedding`. -/
 @[simp]
 lemma IsImmersion.neighborSetEmbedding_apply_coe (hf : IsImmersion H G f) (w : W)
     (u : H.neighborSet w) :
-    ((hf.neighborSetEmbedding w u : G.neighborSet (f w)) : V) = (hf.2.choose u.2).snd := rfl
+    ((hf.neighborSetEmbedding w u : G.neighborSet (f w)) : V) = (hf.2.choose u.property).snd := rfl
 
 /-- Extended-cardinality open-neighborhood monotonicity at every branch vertex:
 $|N_H(w)| \le |N_G(f(w))|$ in `ℕ∞`. -/
@@ -829,7 +838,7 @@ section Witnesses
 theorem hasStrongTotallyOddImmersion_top_fin2_pathGraph3 :
     (pathGraph 3).HasStrongTotallyOddImmersion (⊤ : SimpleGraph (Fin 2)) := by
   let φ : (⊤ : SimpleGraph (Fin 2)) →g pathGraph 3 :=
-    ⟨fun i ↦ ⟨i.1, by omega⟩, fun {a b} hab ↦ by
+    ⟨fun i ↦ ⟨i.val, by omega⟩, fun {a b} hab ↦ by
       rw [pathGraph_adj]; fin_cases a <;> fin_cases b <;> simp at hab ⊢⟩
   have hφ : Function.Injective φ := fun a b h ↦ by
     fin_cases a <;> fin_cases b <;> simp [φ] at h ⊢
@@ -892,7 +901,7 @@ theorem not_isTotallyOddImmersion_top_fin2_pathGraph3_endpoints :
 `K_3` on branch vertices `0, 1, 2`. -/
 theorem hasStrongImmersion_top_fin3_cycleGraph4 :
     (cycleGraph 4).HasStrongImmersion (⊤ : SimpleGraph (Fin 3)) := by
-  let f : Fin 3 → Fin 4 := fun i ↦ ⟨i.1, by omega⟩
+  let f : Fin 3 → Fin 4 := fun i ↦ ⟨i.val, by omega⟩
   have hf : Function.Injective f := fun a b h ↦ by fin_cases a <;> fin_cases b <;> simp [f] at h ⊢
   have h01 : (cycleGraph 4).Adj 0 1 := by rw [cycleGraph_adj]; decide
   have h12 : (cycleGraph 4).Adj 1 2 := by rw [cycleGraph_adj]; decide

@@ -70,6 +70,11 @@ terms of weighted $L^1$ norms:
   `MeasureTheory.norm_angFourier_sub_firstMoment_le`,
   `MeasureTheory.norm_angFourier_sub_firstMoment_two_le`,
   `MeasureTheory.norm_angFourier_ofReal_le_of_moments_zero`.
+
+## References
+
+* Ryo Ikehata, *L^{2}-blowup estimates of the plate equation*, arXiv:2112.07142 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -410,13 +415,13 @@ theorem integral_norm_sq_angFourier_eq {f : E → F} (hf : Integrable f) (hf₂ 
 /-- The $L^2$ angular-frequency Fourier transform `angFourierL2 : Lp F 2 volume → Lp F 2 volume`,
 defined as the rescaling of Mathlib's `L²` Fourier transform `𝓕 f` at `(2 * π)⁻¹ • ξ`. -/
 def angFourierL2 (f : Lp F 2 (volume : Measure E)) : Lp F 2 (volume : Measure E) :=
-  Lp.compOfMapLeSmul ℂ (measurable_const_smul (2 * π)⁻¹) ENNReal.ofReal_ne_top
+  Lp.compOfMapLeSmul ℂ (measurable_const_smul (2 * π)⁻¹).aemeasurable ENNReal.ofReal_ne_top
     (Measure.map_addHaar_smul volume (inv_ne_zero Real.two_pi_pos.ne')).le (𝓕 f)
 
 /-- Definitional unfolding of `angFourierL2`. -/
 theorem angFourierL2_def (f : Lp F 2 (volume : Measure E)) :
     angFourierL2 f =
-      Lp.compOfMapLeSmul ℂ (measurable_const_smul (2 * π)⁻¹) ENNReal.ofReal_ne_top
+      Lp.compOfMapLeSmul ℂ (measurable_const_smul (2 * π)⁻¹).aemeasurable ENNReal.ofReal_ne_top
         (Measure.map_addHaar_smul volume (inv_ne_zero Real.two_pi_pos.ne')).le (𝓕 f) :=
   rfl
 
@@ -424,7 +429,8 @@ theorem angFourierL2_def (f : Lp F 2 (volume : Measure E)) :
 theorem angFourierL2_ae_eq (f : Lp F 2 (volume : Measure E)) :
     (⇑(angFourierL2 f) : E → F) =ᵐ[volume] fun ξ ↦ (𝓕 f) ((2 * π)⁻¹ • ξ) := by
   rw [angFourierL2_def]
-  exact Lp.coeFn_compOfMapLeSmul (𝕜 := ℂ) (measurable_const_smul (2 * π)⁻¹) ENNReal.ofReal_ne_top
+  exact Lp.coeFn_compOfMapLeSmul (𝕜 := ℂ) (measurable_const_smul (2 * π)⁻¹).aemeasurable
+    ENNReal.ofReal_ne_top
     (Measure.map_addHaar_smul volume (inv_ne_zero Real.two_pi_pos.ne')).le (𝓕 f)
 
 /-- `angFourierL2` maps zero to zero. -/

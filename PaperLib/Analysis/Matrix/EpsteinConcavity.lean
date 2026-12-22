@@ -48,15 +48,15 @@ For finite-dimensional Hermitian and positive definite matrices over an `RCLike`
 
 ## Source correspondence
 
-- `\label{thm:an-matrix-lieb-rpow}`: `jointConcave_re_trace_rpow_mul_rpow`,
+- `jointConcave_re_trace_rpow_mul_rpow`,
   `concaveOn_re_trace_rpow_mul_rpow`.
-- `\label{thm:an-matrix-trace-young}`: `PosSemidef.re_trace_mul_rpow_le_young`,
+- `PosSemidef.re_trace_mul_rpow_le_young`,
   `PosSemidef.re_trace_mul_rpow_self_eq`.
-- `\label{thm:an-matrix-epstein-concavity}`: `concaveOn_re_trace_conj_rpow_inv`.
-- `\label{thm:an-matrix-epstein-deriv}`: `re_trace_conj_rpow_inv_smul`,
+- `concaveOn_re_trace_conj_rpow_inv`.
+- `re_trace_conj_rpow_inv_smul`,
   `PosDef.hasDerivAt_re_trace_conj_rpow_rpow`, `PosDef.hasDerivAt_re_trace_conj_rpow_inv`,
   `PosDef.re_trace_conj_rpow_inv_le_deriv`.
-- `\label{rem:an-matrix-epstein-witnesses}`: `lieb_rpow_concavity_witness_fin_two`,
+- `lieb_rpow_concavity_witness_fin_two`,
   `epstein_concavity_witness_fin_two`, `not_concaveOn_re_trace_conj_rpow_inv_two_fin_two`,
   `not_concaveOn_re_trace_rpow_mul_rpow_two_fin_two`.
 -/
@@ -528,8 +528,8 @@ theorem re_trace_conj_rpow_inv_smul (K : Matrix n n 𝕜) {X : Matrix n n 𝕜} 
 
 private lemma isHermitian_daleckiiKreinCLM (f : ℝ → ℝ) (A H : selfAdjoint (Matrix n n 𝕜)) :
     (daleckiiKreinCLM f A H).IsHermitian := by
-  set hA : (A : Matrix n n 𝕜).IsHermitian := isHermitian_iff_isSelfAdjoint.mpr A.2
-  set hH : (H : Matrix n n 𝕜).IsHermitian := isHermitian_iff_isSelfAdjoint.mpr H.2
+  set hA : (A : Matrix n n 𝕜).IsHermitian := isHermitian_iff_isSelfAdjoint.mpr A.property
+  set hH : (H : Matrix n n 𝕜).IsHermitian := isHermitian_iff_isSelfAdjoint.mpr H.property
   set U : Matrix n n 𝕜 := ↑hA.eigenvectorUnitary
   rw [daleckiiKreinCLM_apply]
   change (U * ((dividedDiffMatrix f (A : Matrix n n 𝕜) hA).map (algebraMap ℝ 𝕜) ⊙

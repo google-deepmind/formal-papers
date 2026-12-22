@@ -308,7 +308,7 @@ private lemma card_neSubsets4 : neSubsets4.card = 15 := by
 private lemma indicator_exists_dvd_eq_sum_neSubsets4 (p : ℕ) (y : Fin 4 → ℤ) :
     (if ∃ j : Fin 4, (p : ℤ) ∣ y j then (1 : ℝ) else 0) =
       ∑ J : ↥neSubsets4,
-        (-1 : ℝ) ^ (J.1.card - 1) * (if ∀ j ∈ J.1, (p : ℤ) ∣ y j then (1 : ℝ) else 0) := by
+        (-1 : ℝ) ^ (J.val.card - 1) * (if ∀ j ∈ J.val, (p : ℤ) ∣ y j then (1 : ℝ) else 0) := by
   let Z : Finset (Fin 4) := Finset.univ.filter fun j ↦ (p : ℤ) ∣ y j
   rw [Finset.sum_coe_sort neSubsets4
     (fun J ↦ (-1 : ℝ) ^ (J.card - 1) * (if ∀ j ∈ J, (p : ℤ) ∣ y j then (1 : ℝ) else 0))]
@@ -328,12 +328,12 @@ private lemma indicator_exists_dvd_eq_sum_neSubsets4 (p : ℕ) (y : Fin 4 → �
       rw [hZ] at this; exact Finset.notMem_empty j this
     simp [hZ, hno]
   · have hex : ∃ j : Fin 4, (p : ℤ) ∣ y j := by
-      obtain ⟨j, hj⟩ := Finset.nonempty_iff_ne_empty.mpr hZ
+      obtain ⟨j, hj⟩ := Finset.ne_empty_iff_nonempty.mp hZ
       exact ⟨j, (mem_filter.mp hj).2⟩
     simp only [hex, ↓reduceIte]
     have hzero : ∑ J ∈ Z.powerset, (-1 : ℝ) ^ J.card = 0 := by
       have h1 : ∏ _j ∈ Z, ((-1 : ℝ) + (1 : ℝ)) = 0 := by
-        obtain ⟨j, hj⟩ := Finset.nonempty_iff_ne_empty.mpr hZ
+        obtain ⟨j, hj⟩ := Finset.ne_empty_iff_nonempty.mp hZ
         rw [← Finset.mul_prod_erase Z _ hj]; ring
       rw [Finset.prod_add] at h1
       simpa [Finset.prod_const] using h1
@@ -345,7 +345,7 @@ private lemma indicator_exists_dvd_eq_sum_neSubsets4 (p : ℕ) (y : Fin 4 → �
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun J hJ ↦ ?_
       have hpos : 1 ≤ J.card := Finset.card_pos.mpr
-        (Finset.nonempty_iff_ne_empty.mpr (mem_erase.mp hJ).1)
+        (Finset.ne_empty_iff_nonempty.mp (mem_erase.mp hJ).1)
       conv_rhs => rw [show J.card = (J.card - 1) + 1 by omega, pow_succ]
       ring
     linarith
@@ -381,12 +381,12 @@ private lemma dvd_prod_natAbs_iff_forall_primeFactors {d : ℕ} (hd_sf : Squaref
       (Int.natCast_dvd.mp hj).trans (Finset.dvd_prod_of_mem _ (mem_univ j))⟩
 
 private def tupleDivisor (d : ℕ) (I : d.primeFactors → ↥neSubsets4) (j : Fin 4) : ℕ :=
-  ∏ p ∈ d.primeFactors.filter (fun p ↦ ∃ hp : p ∈ d.primeFactors, j ∈ (I ⟨p, hp⟩).1), p
+  ∏ p ∈ d.primeFactors.filter (fun p ↦ ∃ hp : p ∈ d.primeFactors, j ∈ (I ⟨p, hp⟩).val), p
 
 private lemma tupleDivisor_eq_Iext (d : ℕ) (I : d.primeFactors → ↥neSubsets4) (j : Fin 4) :
     tupleDivisor d I j =
       ∏ p ∈ d.primeFactors.filter
-        (fun p ↦ j ∈ (if hp : p ∈ d.primeFactors then (I ⟨p, hp⟩).1 else ∅)), p := by
+        (fun p ↦ j ∈ (if hp : p ∈ d.primeFactors then (I ⟨p, hp⟩).val else ∅)), p := by
   dsimp only [tupleDivisor]
   congr 1; ext p; simp only [mem_filter]
   constructor
@@ -407,24 +407,24 @@ private lemma box_div_sum_eq_incl_excl {d : ℕ} (hd_sf : Squarefree d) (B : ℕ
     let S_B := (boxFin4 B).filter fun y ↦ (∑ j : Fin 4, quatSignInt j * (y j) ^ 2) = m
     (∑ y ∈ S_B.filter (fun y ↦ d ∣ ∏ j : Fin 4, (y j).natAbs), gaussWt Y y) =
       ∑ I : d.primeFactors → ↥neSubsets4,
-        (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+        (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
           ∑ y ∈ S_B.filter (fun y ↦ ∀ j : Fin 4, (tupleDivisor d I j : ℤ) ∣ y j), gaussWt Y y := by
   intro S_B
   have hpt : ∀ y : Fin 4 → ℤ,
       (if d ∣ ∏ j : Fin 4, (y j).natAbs then (1 : ℝ) else 0) =
         ∑ I : d.primeFactors → ↥neSubsets4,
-          (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+          (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
             (if ∀ j : Fin 4, (tupleDivisor d I j : ℤ) ∣ y j then (1 : ℝ) else 0) := by
     intro y
     have hprod_ind : (if d ∣ ∏ j : Fin 4, (y j).natAbs then (1 : ℝ) else 0) =
-        ∏ p : d.primeFactors, if ∃ j : Fin 4, (p.1 : ℤ) ∣ y j then (1 : ℝ) else 0 := by
+        ∏ p : d.primeFactors, if ∃ j : Fin 4, (p.val : ℤ) ∣ y j then (1 : ℝ) else 0 := by
       have hdvd_iff := dvd_prod_natAbs_iff_forall_primeFactors hd_sf y
       split_ifs with hdvd
       · have hall := hdvd_iff.mp hdvd
         symm; exact Finset.prod_eq_one fun p _ ↦ by
           split_ifs with hpj
           · rfl
-          · exact absurd (hall p.1 p.2) hpj
+          · exact absurd (hall p.val p.property) hpj
       · have hnot : ¬ ∀ p ∈ d.primeFactors, ∃ j : Fin 4, (p : ℤ) ∣ y j := mt hdvd_iff.mpr hdvd
         push Not at hnot
         rcases hnot with ⟨p, hp, hno⟩
@@ -438,7 +438,7 @@ private lemma box_div_sum_eq_incl_excl {d : ℕ} (hd_sf : Squarefree d) (B : ℕ
     refine Finset.sum_congr rfl fun I _ ↦ ?_
     rw [Finset.prod_mul_distrib]
     congr 1
-    have hiff : (∀ p : d.primeFactors, ∀ j ∈ (I p).1, (p.1 : ℤ) ∣ y j) ↔
+    have hiff : (∀ p : d.primeFactors, ∀ j ∈ (I p).val, (p.val : ℤ) ∣ y j) ↔
         ∀ j : Fin 4, (tupleDivisor d I j : ℤ) ∣ y j := by
       constructor
       · intro h j
@@ -467,7 +467,7 @@ private lemma box_div_sum_eq_incl_excl {d : ℕ} (hd_sf : Squarefree d) (B : ℕ
         split_ifs with hpj
         · rfl
         · exact absurd (h' p) hpj
-    · have h' : ¬ ∀ p : d.primeFactors, ∀ j ∈ (I p).1, (p.1 : ℤ) ∣ y j := mt hiff.mp hcond
+    · have h' : ¬ ∀ p : d.primeFactors, ∀ j ∈ (I p).val, (p.val : ℤ) ∣ y j := mt hiff.mp hcond
       push Not at h'
       rcases h' with ⟨p, hno⟩
       exact Finset.prod_eq_zero (mem_univ p) (by
@@ -478,14 +478,14 @@ private lemma box_div_sum_eq_incl_excl {d : ℕ} (hd_sf : Squarefree d) (B : ℕ
       = ∑ y ∈ S_B, gaussWt Y y * (if d ∣ ∏ j : Fin 4, (y j).natAbs then (1 : ℝ) else 0) := by
           simp_rw [mul_ite, mul_one, mul_zero]; rw [← Finset.sum_filter]
     _ = ∑ y ∈ S_B, ∑ I : d.primeFactors → ↥neSubsets4,
-          (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+          (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
             (gaussWt Y y *
               (if ∀ j : Fin 4, (tupleDivisor d I j : ℤ) ∣ y j then (1 : ℝ) else 0)) := by
           refine Finset.sum_congr rfl fun y _ ↦ ?_
           rw [hpt y, Finset.mul_sum]
           refine Finset.sum_congr rfl fun _ _ ↦ by ring
     _ = ∑ I : d.primeFactors → ↥neSubsets4,
-          (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+          (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
             ∑ y ∈ S_B, gaussWt Y y *
               (if ∀ j : Fin 4, (tupleDivisor d I j : ℤ) ∣ y j then (1 : ℝ) else 0) := by
           rw [Finset.sum_comm]
@@ -507,7 +507,7 @@ private lemma prime_tuple_card_le_sieve_weightedQuatCount {Y : ℕ} (hY : 4 ≤ 
       ∑ d₁ ∈ sieveSet z M, ∑ d₂ ∈ sieveSet z M,
         selbergLambda g z M d₁ * selbergLambda g z M d₂ *
           ∑ I : (Nat.lcm d₁ d₂).primeFactors → ↥neSubsets4,
-            (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+            (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
               weightedDiagQuadCount quatSignInt (tupleDivisor (Nat.lcm d₁ d₂) I) m (Y : ℝ) := by
   intro z M g P'
   have hY_pos : (0 : ℝ) < (Y : ℝ) := by exact_mod_cast (show 0 < Y by omega)
@@ -524,7 +524,7 @@ private lemma prime_tuple_card_le_sieve_weightedQuatCount {Y : ℕ} (hY : 4 ≤ 
         ∑ d₁ ∈ sieveSet z M, ∑ d₂ ∈ sieveSet z M,
           selbergLambda g z M d₁ * selbergLambda g z M d₂ *
             ∑ I : (Nat.lcm d₁ d₂).primeFactors → ↥neSubsets4,
-              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
                 ∑ y ∈ ((boxFin4 B).filter fun y ↦
                     (∑ j : Fin 4, quatSignInt j * (y j) ^ 2) = m).filter
                     (fun y ↦ ∀ j : Fin 4, (tupleDivisor (Nat.lcm d₁ d₂) I j : ℤ) ∣ y j),
@@ -621,7 +621,7 @@ private lemma prime_tuple_card_le_sieve_weightedQuatCount {Y : ℕ} (hY : 4 ≤ 
         ∑ d₁ ∈ sieveSet z M, ∑ d₂ ∈ sieveSet z M,
           selbergLambda g z M d₁ * selbergLambda g z M d₂ *
             ∑ I : (Nat.lcm d₁ d₂).primeFactors → ↥neSubsets4,
-              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
                 ∑ y ∈ S_B.filter
                   (fun y ↦ ∀ j : Fin 4, (tupleDivisor (Nat.lcm d₁ d₂) I j : ℤ) ∣ y j),
                   gaussWt (Y : ℝ) y := by
@@ -636,7 +636,7 @@ private lemma prime_tuple_card_le_sieve_weightedQuatCount {Y : ℕ} (hY : 4 ≤ 
       (fun B : ℕ ↦ ∑ d₁ ∈ sieveSet z M, ∑ d₂ ∈ sieveSet z M,
         selbergLambda g z M d₁ * selbergLambda g z M d₂ *
           ∑ I : (Nat.lcm d₁ d₂).primeFactors → ↥neSubsets4,
-            (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+            (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
               ∑ y ∈ ((boxFin4 B).filter fun y ↦
                   (∑ j : Fin 4, quatSignInt j * (y j) ^ 2) = m).filter
                   (fun y ↦ ∀ j : Fin 4, (tupleDivisor (Nat.lcm d₁ d₂) I j : ℤ) ∣ y j),
@@ -645,7 +645,7 @@ private lemma prime_tuple_card_le_sieve_weightedQuatCount {Y : ℕ} (hY : 4 ≤ 
       (nhds (∑ d₁ ∈ sieveSet z M, ∑ d₂ ∈ sieveSet z M,
         selbergLambda g z M d₁ * selbergLambda g z M d₂ *
           ∑ I : (Nat.lcm d₁ d₂).primeFactors → ↥neSubsets4,
-            (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+            (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
               weightedDiagQuadCount quatSignInt (tupleDivisor (Nat.lcm d₁ d₂) I) m (Y : ℝ))) := by
     refine tendsto_finset_sum_real _ fun d₁ hd₁ ↦ tendsto_finset_sum_real _ fun d₂ hd₂ ↦ ?_
     refine Filter.Tendsto.const_mul _ (tendsto_finset_sum_real _ fun I _ ↦ ?_)
@@ -827,16 +827,16 @@ private lemma exists_weightedQuatCount_approx :
 private lemma incl_excl_singularSeries_eq {m : ℤ} (hm : m ≠ 0) {d : ℕ}
     (hd_sf : Squarefree d) (hd_cop : Nat.Coprime d (210 * m.natAbs)) :
     ∑ I : d.primeFactors → ↥neSubsets4,
-        (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+        (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
           ((singularSeries (tupleDivisor d I) m).re / ∏ j : Fin 4, (tupleDivisor d I j : ℝ)) =
       (singularSeries (fun _ ↦ 1) m).re * gMul (fun p ↦ quatLocalDensity p m) d := by
   have hterm : ∀ I : d.primeFactors → ↥neSubsets4,
       (singularSeries (tupleDivisor d I) m).re / (∏ j : Fin 4, (tupleDivisor d I j : ℝ)) =
         (singularSeries (fun _ ↦ 1) m).re *
           ∏ p : d.primeFactors,
-            ((quatSubSolCountMod p.1 m (I p).1 : ℝ) / (quatSolCountMod p.1 m : ℝ)) := by
+            ((quatSubSolCountMod p.val m (I p).val : ℝ) / (quatSolCountMod p.val m : ℝ)) := by
     intro I
-    let Iext : ℕ → Finset (Fin 4) := fun p ↦ if hp : p ∈ d.primeFactors then (I ⟨p, hp⟩).1 else ∅
+    let Iext : ℕ → Finset (Fin 4) := fun p ↦ if hp : p ∈ d.primeFactors then (I ⟨p, hp⟩).val else ∅
     have hD_eq : tupleDivisor d I = fun j ↦ ∏ p ∈ d.primeFactors.filter (fun p ↦ j ∈ Iext p), p :=
       funext fun j ↦ tupleDivisor_eq_Iext d I j
     have hC := singularSeries_div_prod_eq_mul_local hm hd_sf hd_cop Iext
@@ -861,34 +861,35 @@ private lemma incl_excl_singularSeries_eq {m : ℤ} (hm : m ≠ 0) {d : ℕ}
     congr 1
     rw [← Finset.prod_coe_sort d.primeFactors]
     refine Finset.prod_congr rfl fun p _ ↦ ?_
-    dsimp only [Iext]; simp only [p.2, ↓reduceDIte]
+    dsimp only [Iext]; simp only [p.property, ↓reduceDIte]
   simp_rw [hterm]
   have hpull : ∑ I : d.primeFactors → ↥neSubsets4,
-        (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+        (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
           ((singularSeries (fun _ ↦ 1) m).re *
             ∏ p : d.primeFactors,
-              ((quatSubSolCountMod p.1 m (I p).1 : ℝ) / (quatSolCountMod p.1 m : ℝ))) =
+              ((quatSubSolCountMod p.val m (I p).val : ℝ) / (quatSolCountMod p.val m : ℝ))) =
       (singularSeries (fun _ ↦ 1) m).re *
         ∑ I : d.primeFactors → ↥neSubsets4,
           ∏ p : d.primeFactors,
-            ((-1 : ℝ) ^ ((I p).1.card - 1) *
-              ((quatSubSolCountMod p.1 m (I p).1 : ℝ) / (quatSolCountMod p.1 m : ℝ))) := by
+            ((-1 : ℝ) ^ ((I p).val.card - 1) *
+              ((quatSubSolCountMod p.val m (I p).val : ℝ) / (quatSolCountMod p.val m : ℝ))) := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun I _ ↦ ?_
     rw [Finset.prod_mul_distrib]; ring
   rw [hpull]
   congr 1
   rw [← Fintype.prod_sum (fun (p : d.primeFactors) (J : ↥neSubsets4) ↦
-      (-1 : ℝ) ^ (J.1.card - 1) *
-        ((quatSubSolCountMod p.1 m J.1 : ℝ) / (quatSolCountMod p.1 m : ℝ))),
+      (-1 : ℝ) ^ (J.val.card - 1) *
+        ((quatSubSolCountMod p.val m J.val : ℝ) / (quatSolCountMod p.val m : ℝ))),
     gMul_def, ← Finset.prod_coe_sort d.primeFactors]
   refine Finset.prod_congr rfl fun p _ ↦ ?_
   rw [Finset.sum_coe_sort neSubsets4 (fun J ↦
-    (-1 : ℝ) ^ (J.card - 1) * ((quatSubSolCountMod p.1 m J : ℝ) / (quatSolCountMod p.1 m : ℝ)))]
+    (-1 : ℝ) ^ (J.card - 1) * ((quatSubSolCountMod p.val m J : ℝ) / (quatSolCountMod p.val m : ℝ)))]
   have hsum_div : ∑ J ∈ neSubsets4,
-        (-1 : ℝ) ^ (J.card - 1) * ((quatSubSolCountMod p.1 m J : ℝ) / (quatSolCountMod p.1 m : ℝ)) =
-      (∑ J ∈ neSubsets4, (-1 : ℝ) ^ (J.card - 1) * (quatSubSolCountMod p.1 m J : ℝ)) /
-        (quatSolCountMod p.1 m : ℝ) := by
+        (-1 : ℝ) ^ (J.card -
+            1) * ((quatSubSolCountMod p.val m J : ℝ) / (quatSolCountMod p.val m : ℝ)) =
+      (∑ J ∈ neSubsets4, (-1 : ℝ) ^ (J.card - 1) * (quatSubSolCountMod p.val m J : ℝ)) /
+        (quatSolCountMod p.val m : ℝ) := by
     rw [Finset.sum_div]
     refine Finset.sum_congr rfl fun _ _ ↦ by ring
   rw [hsum_div, neSubsets4, ← quatDivSolCountMod_eq_sum_nonempty_powerset, quatLocalDensity_def]
@@ -1007,18 +1008,18 @@ theorem exists_card_prime_sq_sum_sub_eq_le :
         (∑ d₁ ∈ sieveSet z M, ∑ d₂ ∈ sieveSet z M,
           selbergLambda g z M d₁ * selbergLambda g z M d₂ *
             ∑ I : (Nat.lcm d₁ d₂).primeFactors → ↥neSubsets4,
-              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
                 weightedDiagQuadCount quatSignInt
                   (tupleDivisor (Nat.lcm d₁ d₂) I) m (Y : ℝ)) =
         (∑ d₁ ∈ sieveSet z M, ∑ d₂ ∈ sieveSet z M,
           selbergLambda g z M d₁ * selbergLambda g z M d₂ *
             ∑ I : (Nat.lcm d₁ d₂).primeFactors → ↥neSubsets4,
-              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
                 mainTerm (Nat.lcm d₁ d₂) I) +
         (∑ d₁ ∈ sieveSet z M, ∑ d₂ ∈ sieveSet z M,
           selbergLambda g z M d₁ * selbergLambda g z M d₂ *
             ∑ I : (Nat.lcm d₁ d₂).primeFactors → ↥neSubsets4,
-              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
                 errTerm (Nat.lcm d₁ d₂) I) := by
       rw [← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun d₁ _ ↦ ?_
@@ -1031,12 +1032,12 @@ theorem exists_card_prime_sq_sum_sub_eq_le :
         (∑ d₁ ∈ sieveSet z M, ∑ d₂ ∈ sieveSet z M,
           selbergLambda g z M d₁ * selbergLambda g z M d₂ *
             ∑ I : (Nat.lcm d₁ d₂).primeFactors → ↥neSubsets4,
-              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
                 mainTerm (Nat.lcm d₁ d₂) I) =
         A * (singularSeries (fun _ ↦ 1) m).re * (selbergG g z M)⁻¹ := by
       have hinner : ∀ d₁ ∈ sieveSet z M, ∀ d₂ ∈ sieveSet z M,
           (∑ I : (Nat.lcm d₁ d₂).primeFactors → ↥neSubsets4,
-            (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+            (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
               mainTerm (Nat.lcm d₁ d₂) I) =
           A * (singularSeries (fun _ ↦ 1) m).re * gMul g (Nat.lcm d₁ d₂) := by
         intro d₁ hd₁ d₂ hd₂
@@ -1053,10 +1054,10 @@ theorem exists_card_prime_sq_sum_sub_eq_le :
         have hd_cop : Nat.Coprime (Nat.lcm d₁ d₂) M :=
           (hd₁'.2.2.2.mul_left hd₂'.2.2.2).coprime_dvd_left (Nat.lcm_dvd_mul d₁ d₂)
         have hpullA : ∑ I : (Nat.lcm d₁ d₂).primeFactors → ↥neSubsets4,
-              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
                 mainTerm (Nat.lcm d₁ d₂) I =
             A * ∑ I : (Nat.lcm d₁ d₂).primeFactors → ↥neSubsets4,
-              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
                 ((singularSeries (tupleDivisor (Nat.lcm d₁ d₂) I) m).re /
                   ∏ j : Fin 4, (tupleDivisor (Nat.lcm d₁ d₂) I j : ℝ)) := by
           rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun _ _ ↦ by dsimp only [mainTerm]; ring
@@ -1146,7 +1147,7 @@ theorem exists_card_prime_sq_sum_sub_eq_le :
         (∑ d₁ ∈ sieveSet z M, ∑ d₂ ∈ sieveSet z M,
           selbergLambda g z M d₁ * selbergLambda g z M d₂ *
             ∑ I : (Nat.lcm d₁ d₂).primeFactors → ↥neSubsets4,
-              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
                 errTerm (Nat.lcm d₁ d₂) I) ≤
           (Cθ * (200 : ℝ) ^ 4) * (Y : ℝ) ^ 2 / (Real.log (Y : ℝ)) ^ 4 *
             ∏ p ∈ m.natAbs.primeFactors, (1 + 26 / (p : ℝ)) := by
@@ -1160,7 +1161,7 @@ theorem exists_card_prime_sq_sum_sub_eq_le :
       have hpair_le : ∀ d₁ ∈ sieveSet z M, ∀ d₂ ∈ sieveSet z M,
           selbergLambda g z M d₁ * selbergLambda g z M d₂ *
             ∑ I : (Nat.lcm d₁ d₂).primeFactors → ↥neSubsets4,
-              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+              (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
                 errTerm (Nat.lcm d₁ d₂) I ≤
             Cθ * (z : ℝ) ^ 36 * (Y : ℝ) ^ ((195 : ℝ) / 100) := by
         intro d₁ hd₁ d₂ hd₂
@@ -1222,18 +1223,18 @@ theorem exists_card_prime_sq_sum_sub_eq_le :
           have h2 := abs_selbergLambda_le_one hz1 hg hd₂
           nlinarith [abs_nonneg (selbergLambda g z M d₁), abs_nonneg (selbergLambda g z M d₂)]
         have hsum_abs : |∑ I : d.primeFactors → ↥neSubsets4,
-              (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) * errTerm d I| ≤
+              (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) * errTerm d I| ≤
             Cθ * (z : ℝ) ^ 36 * (Y : ℝ) ^ ((195 : ℝ) / 100) := by
           calc |∑ I : d.primeFactors → ↥neSubsets4,
-                (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) * errTerm d I|
+                (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) * errTerm d I|
               ≤ ∑ I : d.primeFactors → ↥neSubsets4,
-                  |(∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) * errTerm d I| :=
+                  |(∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) * errTerm d I| :=
                     Finset.abs_sum_le_sum_abs _ _
             _ ≤ ∑ _I : d.primeFactors → ↥neSubsets4,
                   (Cθ * (z : ℝ) ^ 32 * (Y : ℝ) ^ ((195 : ℝ) / 100)) :=
                     Finset.sum_le_sum fun I _ ↦ by
                       rw [abs_mul, Finset.abs_prod]
-                      have hsign : (∏ p : d.primeFactors, |(-1 : ℝ) ^ ((I p).1.card - 1)|) = 1 :=
+                      have hsign : (∏ p : d.primeFactors, |(-1 : ℝ) ^ ((I p).val.card - 1)|) = 1 :=
                         Finset.prod_eq_one fun _ _ ↦ by simp
                       rw [hsign, one_mul]; exact hI_err I
             _ = (Fintype.card (d.primeFactors → ↥neSubsets4) : ℝ) *
@@ -1244,14 +1245,14 @@ theorem exists_card_prime_sq_sum_sub_eq_le :
             _ = Cθ * (z : ℝ) ^ 36 * (Y : ℝ) ^ ((195 : ℝ) / 100) := by ring
         calc selbergLambda g z M d₁ * selbergLambda g z M d₂ *
               ∑ I : d.primeFactors → ↥neSubsets4,
-                (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) * errTerm d I
+                (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) * errTerm d I
             ≤ |selbergLambda g z M d₁ * selbergLambda g z M d₂ *
                 ∑ I : d.primeFactors → ↥neSubsets4,
-                  (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) * errTerm d I| :=
+                  (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) * errTerm d I| :=
                   le_abs_self _
           _ = |selbergLambda g z M d₁ * selbergLambda g z M d₂| *
                 |∑ I : d.primeFactors → ↥neSubsets4,
-                  (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) * errTerm d I| :=
+                  (∏ p : d.primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) * errTerm d I| :=
                   abs_mul _ _
           _ ≤ 1 * (Cθ * (z : ℝ) ^ 36 * (Y : ℝ) ^ ((195 : ℝ) / 100)) :=
                   mul_le_mul hlam hsum_abs (abs_nonneg _) zero_le_one
@@ -1278,7 +1279,7 @@ theorem exists_card_prime_sq_sum_sub_eq_le :
       calc (∑ d₁ ∈ sieveSet z M, ∑ d₂ ∈ sieveSet z M,
               selbergLambda g z M d₁ * selbergLambda g z M d₂ *
                 ∑ I : (Nat.lcm d₁ d₂).primeFactors → ↥neSubsets4,
-                  (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+                  (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
                     errTerm (Nat.lcm d₁ d₂) I)
           ≤ ∑ _d₁ ∈ sieveSet z M, ∑ _d₂ ∈ sieveSet z M,
               (Cθ * (z : ℝ) ^ 36 * (Y : ℝ) ^ ((195 : ℝ) / 100)) :=
@@ -1314,7 +1315,7 @@ theorem exists_card_prime_sq_sum_sub_eq_le :
           ∑ d₁ ∈ sieveSet z M, ∑ d₂ ∈ sieveSet z M,
             selbergLambda g z M d₁ * selbergLambda g z M d₂ *
               ∑ I : (Nat.lcm d₁ d₂).primeFactors → ↥neSubsets4,
-                (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).1.card - 1)) *
+                (∏ p : (Nat.lcm d₁ d₂).primeFactors, (-1 : ℝ) ^ ((I p).val.card - 1)) *
                   errTerm (Nat.lcm d₁ d₂) I := by
         rw [← hMain_eq, ← hsplit]; exact hsieve
       have hadd := add_le_add hMain_le hErr_le

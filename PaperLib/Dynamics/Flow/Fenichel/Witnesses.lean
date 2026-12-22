@@ -48,6 +48,12 @@ complementing `PaperLib.Dynamics.Flow.Fenichel.Persistence`:
   alone.
 * `Dynamics.isNormallyHyperbolicEquilSet_verticalAxis_witness`,
   `Dynamics.not_isNormallyHyperbolicEquilSet_sq_zero`: planar critical-manifold witnesses.
+
+## References
+
+* Justin Eilertsen, Santiago Schnell, *The Quasi-Steady-State Approximations revisited:
+  Timescales, small parameters, singularities, and normal forms in enzyme kinetic*,
+  arXiv:1911.03445 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -190,14 +196,14 @@ theorem fenichel_persistence_zeroDim_baseCase
   let B : Set E := closedBall p δ
   have hB_complete : CompleteSpace B := isClosed_closedBall.completeSpace_coe
   have hB_ne : Nonempty B := ⟨⟨p, mem_closedBall_self hδ_pos.le⟩⟩
-  let TB : B → B := fun x ↦ ⟨T x.1, hmaps x.2⟩
+  let TB : B → B := fun x ↦ ⟨T x.val, hmaps x.property⟩
   have hTB_con : ContractingWith (1 / 2 : ℝ≥0) TB := by
     refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
-    exact hT_lip.dist_le_mul x.1 x.2 y.1 y.2
+    exact hT_lip.dist_le_mul x.val x.property y.val y.property
   let pB : B := hTB_con.fixedPoint TB
   have hpB_fix : TB pB = pB := hTB_con.fixedPoint_isFixedPt
-  let p' : E := pB.1
-  have hp'_mem : p' ∈ closedBall p δ := pB.2
+  let p' : E := pB.val
+  have hp'_mem : p' ∈ closedBall p δ := pB.property
   have hp'_int : p' ∈ interior Λ := (hδ_sub hp'_mem).1
   have hp'_fix : T p' = p' := congrArg Subtype.val hpB_fix
   have hp'_zero : F' p' = 0 := by
@@ -241,7 +247,7 @@ theorem fenichel_localPersistence_zeroDim_baseCase
   have hr1 : (1 : ℕ∞) ≤ r := by exact_mod_cast hr
   have hK_iso : ∀ x : K, ∃ W : Set E, IsOpen W ∧ (x : E) ∈ W ∧ K ∩ W = {(x : E)} := by
     intro x
-    obtain ⟨c⟩ := hM₀_sub.2.2 x.1 (hK_sub x.2)
+    obtain ⟨c⟩ := hM₀_sub.2.2 x.val (hK_sub x.property)
     refine ⟨c.W, c.isOpen_W, c.center_mem_W, ?_⟩
     ext y
     constructor
@@ -252,7 +258,7 @@ theorem fenichel_localPersistence_zeroDim_baseCase
       rw [hu0, c.φ_zero]
       exact mem_singleton _
     · rintro rfl
-      exact ⟨x.2, c.center_mem_W⟩
+      exact ⟨x.property, c.center_mem_W⟩
   choose W hW_open hxW hKW using hK_iso
   classical
   have hK_fin : K.Finite := by
@@ -375,7 +381,8 @@ theorem fenichel_localPersistence_zeroDim_baseCase
     split_ifs
     exact hθx_pos x hx
   refine ⟨θ, hθ_pos, fun F' hF' hclose ↦ ?_⟩
-  have hpick : ∀ x : ↥s, ∃ x' ∈ ball (x : E) (rad x.1 ((hs_mem x.1).mp x.2)), F' x' = 0 := by
+  have hpick : ∀ x : ↥s, ∃ x' ∈ ball (x : E) (rad x.val ((hs_mem x.val).mp x.property)), F' x' =
+      0 := by
     intro ⟨x, hx⟩
     have hθ_le : θ ≤ θx x hx := by
       have h1 := Finset.inf'_le (fun y ↦ if hy : y ∈ s then θx y hy else 1) hx
@@ -386,24 +393,25 @@ theorem fenichel_localPersistence_zeroDim_baseCase
   let K' : Set E := Set.range pt
   have hK'_int : K' ⊆ interior Λ := by
     rintro _ ⟨x, rfl⟩
-    exact hrad_sub x.1 ((hs_mem x.1).mp x.2) (ball_subset_closedBall (hpt_ball x))
+    exact hrad_sub x.val ((hs_mem x.val).mp x.property) (ball_subset_closedBall (hpt_ball x))
   have hK'_fin : K'.Finite := Set.finite_range pt
   have hK'_comp : IsCompact K' := hK'_fin.isCompact
   have hpt_inj : Function.Injective pt := by
     intro x y hxy
     by_contra hne
     have hne_val : (x : E) ≠ (y : E) := fun h ↦ hne (Subtype.ext h)
-    have hdisj := hball_disj x.1 ((hs_mem x.1).mp x.2) y.1 ((hs_mem y.1).mp y.2) hne_val
-    have hx_mem : pt x ∈ closedBall (x : E) (rad x.1 ((hs_mem x.1).mp x.2)) :=
+    have hdisj := hball_disj x.val ((hs_mem x.val).mp x.property) y.val
+        ((hs_mem y.val).mp y.property) hne_val
+    have hx_mem : pt x ∈ closedBall (x : E) (rad x.val ((hs_mem x.val).mp x.property)) :=
       ball_subset_closedBall (hpt_ball x)
-    have hy_mem : pt x ∈ closedBall (y : E) (rad y.1 ((hs_mem y.1).mp y.2)) := by
+    have hy_mem : pt x ∈ closedBall (y : E) (rad y.val ((hs_mem y.val).mp y.property)) := by
       rw [hxy]
       exact ball_subset_closedBall (hpt_ball y)
     exact (disjoint_left.mp hdisj) hx_mem hy_mem
   have hK'_sub : IsCkSubmanifold r Set.univ K' 0 := by
     refine ⟨hr1, subset_univ _, fun z hz ↦ ?_⟩
     rcases hz with ⟨x, rfl⟩
-    let Wx : Set E := ball (x : E) (rad x.1 ((hs_mem x.1).mp x.2))
+    let Wx : Set E := ball (x : E) (rad x.val ((hs_mem x.val).mp x.property))
     refine ⟨{
       U := Set.univ
       W := Wx
@@ -427,7 +435,8 @@ theorem fenichel_localPersistence_zeroDim_baseCase
           have hyx : y = x := by
             by_contra hne
             have hne_val : (y : E) ≠ (x : E) := fun h ↦ hne (Subtype.ext h)
-            have hdisj := hball_disj y.1 ((hs_mem y.1).mp y.2) x.1 ((hs_mem x.1).mp x.2) hne_val
+            have hdisj := hball_disj y.val ((hs_mem y.val).mp y.property) x.val
+                ((hs_mem x.val).mp x.property) hne_val
             exact (disjoint_left.mp hdisj) (ball_subset_closedBall (hpt_ball y))
               (ball_subset_closedBall hwW)
           subst hyx
@@ -438,7 +447,8 @@ theorem fenichel_localPersistence_zeroDim_baseCase
         have hyx : y = x := by
           by_contra hne
           have hne_val : (y : E) ≠ (x : E) := fun h ↦ hne (Subtype.ext h)
-          have hdisj := hball_disj y.1 ((hs_mem y.1).mp y.2) x.1 ((hs_mem x.1).mp x.2) hne_val
+          have hdisj := hball_disj y.val ((hs_mem y.val).mp y.property) x.val
+              ((hs_mem x.val).mp x.property) hne_val
           exact (disjoint_left.mp hdisj) (ball_subset_closedBall (hpt_ball y))
             (ball_subset_closedBall hwW)
         rw [hyx] }⟩
@@ -448,14 +458,15 @@ theorem fenichel_localPersistence_zeroDim_baseCase
       ⟨by simpa [hpt_zero x] using hasDerivAt_const t (pt x), ⟨x, rfl⟩⟩⟩
   let fEquiv : K ≃ K' :=
     Equiv.ofBijective
-      (fun x : K ↦ (⟨pt ⟨x.1, (hs_mem x.1).mpr x.2⟩, ⟨⟨x.1, (hs_mem x.1).mpr x.2⟩, rfl⟩⟩ : K'))
+      (fun x : K ↦ (⟨pt ⟨x.val, (hs_mem x.val).mpr x.property⟩, ⟨⟨x.val,
+          (hs_mem x.val).mpr x.property⟩, rfl⟩⟩ : K'))
       ⟨fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : ↥s → E) (hpt_inj (congrArg Subtype.val h))),
-       fun ⟨_, x, rfl⟩ ↦ ⟨⟨x.1, (hs_mem x.1).mp x.2⟩, rfl⟩⟩
+       fun ⟨_, x, rfl⟩ ↦ ⟨⟨x.val, (hs_mem x.val).mp x.property⟩, rfl⟩⟩
   have hK_disc : DiscreteTopology K := by
     rw [discreteTopology_iff_isOpen_singleton]
     rintro ⟨x, hx⟩
     have hopen : IsOpen ((Subtype.val : K → E) ⁻¹' W ⟨x, hx⟩) :=
-      (hW_open ⟨x, hx⟩).preimage continuous_subtype_val
+      (hW_open ⟨x, hx⟩).preimage continuous_subtypeVal
     have heq : (Subtype.val : K → E) ⁻¹' W ⟨x, hx⟩ = ({⟨x, hx⟩} : Set K) := by
       ext ⟨y, hy⟩
       simp only [mem_preimage, mem_singleton_iff, Subtype.ext_iff]
@@ -472,10 +483,11 @@ theorem fenichel_localPersistence_zeroDim_baseCase
     rw [discreteTopology_iff_isOpen_singleton]
     rintro ⟨z, ⟨x, rfl⟩⟩
     have hopen : IsOpen ((Subtype.val : K' → E) ⁻¹'
-        ball (x : E) (rad x.1 ((hs_mem x.1).mp x.2))) :=
-      isOpen_ball.preimage continuous_subtype_val
+        ball (x : E) (rad x.val ((hs_mem x.val).mp x.property))) :=
+      isOpen_ball.preimage continuous_subtypeVal
     have heq : (Subtype.val : K' → E) ⁻¹'
-        ball (x : E) (rad x.1 ((hs_mem x.1).mp x.2)) = ({⟨pt x, ⟨x, rfl⟩⟩} : Set K') := by
+        ball (x : E) (rad x.val ((hs_mem x.val).mp x.property)) =
+            ({⟨pt x, ⟨x, rfl⟩⟩} : Set K') := by
       ext ⟨w, ⟨y, rfl⟩⟩
       simp only [mem_preimage, mem_singleton_iff, Subtype.ext_iff]
       constructor
@@ -483,7 +495,8 @@ theorem fenichel_localPersistence_zeroDim_baseCase
         by_contra hne
         have hne' : y ≠ x := fun h ↦ hne (by rw [h])
         have hne_val : (y : E) ≠ (x : E) := fun h ↦ hne' (Subtype.ext h)
-        have hdisj := hball_disj y.1 ((hs_mem y.1).mp y.2) x.1 ((hs_mem x.1).mp x.2) hne_val
+        have hdisj := hball_disj y.val ((hs_mem y.val).mp y.property) x.val
+            ((hs_mem x.val).mp x.property) hne_val
         exact (disjoint_left.mp hdisj) (ball_subset_closedBall (hpt_ball y))
           (ball_subset_closedBall hw)
       · intro h
@@ -507,18 +520,19 @@ theorem fenichel_localPersistence_zeroDim_baseCase
         rfl
       inv_ext := fun z hz ↦ by
         rcases hz with ⟨x, rfl⟩
-        refine ⟨ball (x : E) (rad x.1 ((hs_mem x.1).mp x.2)), isOpen_ball, hpt_ball x,
+        refine ⟨ball (x : E) (rad x.val ((hs_mem x.val).mp x.property)), isOpen_ball, hpt_ball x,
           fun _ ↦ (x : E), contDiffOn_const, ?_⟩
         intro w hw hw_ball
         rcases hw with ⟨y, rfl⟩
         have hyx : y = x := by
           by_contra hne
           have hne_val : (y : E) ≠ (x : E) := fun h ↦ hne (Subtype.ext h)
-          have hdisj := hball_disj y.1 ((hs_mem y.1).mp y.2) x.1 ((hs_mem x.1).mp x.2) hne_val
+          have hdisj := hball_disj y.val ((hs_mem y.val).mp y.property) x.val
+              ((hs_mem x.val).mp x.property) hne_val
           exact (disjoint_left.mp hdisj) (ball_subset_closedBall (hpt_ball y))
             (ball_subset_closedBall hw_ball)
-        have heq_sub : hhomeo.symm ⟨pt y, ⟨y, rfl⟩⟩ = ⟨y.1, (hs_mem y.1).mp y.2⟩ :=
-          hhomeo.symm_apply_apply ⟨y.1, (hs_mem y.1).mp y.2⟩
+        have heq_sub : hhomeo.symm ⟨pt y, ⟨y, rfl⟩⟩ = ⟨y.val, (hs_mem y.val).mp y.property⟩ :=
+          hhomeo.symm_apply_apply ⟨y.val, (hs_mem y.val).mp y.property⟩
         have heq_val : (hhomeo.symm ⟨pt y, ⟨y, rfl⟩⟩ : E) = (y : E) :=
           congrArg Subtype.val heq_sub
         rw [heq_val, hyx] }
@@ -765,7 +779,7 @@ private lemma complexifiedSpectrum_horizontal_scale_subset {a : ℝ} :
     complexifiedSpectrum (L.restrict hW) ⊆ {(a : ℂ)} := by
   intro L W hW
   let e : ↥W ≃ₗ[ℝ] ℝ :=
-    { toFun := fun x ↦ x.1.1
+    { toFun := fun x ↦ x.val.1
       invFun := fun r ↦ ⟨(r, 0), ⟨r, rfl⟩⟩
       left_inv := fun ⟨⟨_, _⟩, ⟨r, hr⟩⟩ ↦ by
         rcases Prod.mk.inj hr with ⟨rfl, rfl⟩

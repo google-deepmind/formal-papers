@@ -49,6 +49,11 @@ duality-gap certificates.
   compact convex subsets of real seminormed spaces.
 * `TauCeti.exists_hasJaggiCurvatureOn_and_not`, `TauCeti.exists_frankWolfeGap_pos_and_zero`,
   `TauCeti.exists_isFrankWolfeSeqOn_and_not`: `[Nontrivial E]` positive and negative witnesses.
+
+## References
+
+* Takumi Fukunaga, Hiroyuki Kasai, *Fast block-coordinate Frank-Wolfe algorithm for semi-relaxed
+  optimal transport*, arXiv:2103.05857 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

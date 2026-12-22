@@ -100,13 +100,13 @@ private lemma sum_graphIncVec_mem_set {G : Graph α β} {S : Finset α}
 
 private lemma sum_ite_eq_mul_graphIncVec {G : Graph α β} [DecidableEq β]
     [Fintype G.cycleMatroid.E] {e₀ : β} (he₀ : e₀ ∈ E(G)) (val : ZMod 2) (x : α) :
-    ∑ e : G.cycleMatroid.E, (if e.1 = e₀ then val else 0) * graphIncVec G e.1 x =
+    ∑ e : G.cycleMatroid.E, (if e.val = e₀ then val else 0) * graphIncVec G e.val x =
       val * graphIncVec G e₀ x := by
   have he₀M : e₀ ∈ G.cycleMatroid.E := by rw [Graph.cycleMatroid_ground]; exact he₀
   rw [Finset.sum_eq_single ⟨e₀, he₀M⟩]
   · simp
   · intro e _ hne
-    have hne' : e.1 ≠ e₀ := fun h ↦ hne (Subtype.ext h)
+    have hne' : e.val ≠ e₀ := fun h ↦ hne (Subtype.ext h)
     simp [hne']
   · intro h; exact (h (Finset.mem_univ _)).elim
 
@@ -126,18 +126,18 @@ private lemma mem_fanoMatroid_dual_ground (i : Fin 7) : i ∈ fanoMatroid✶.E :
 private lemma delete_binaryCycleSpace_cast {M : Matroid α} [M.Finite] (hbin : M.IsBinary)
     (D : Set α) {z : (M ＼ D).E → ZMod 2} [DecidablePred (· ∈ (M ＼ D).E)] :
     z ∈ (M ＼ D).binaryCycleSpace ↔
-      (fun e : M.E ↦ if h : e.1 ∈ (M ＼ D).E then z ⟨e.1, h⟩ else 0) ∈
+      (fun e : M.E ↦ if h : e.val ∈ (M ＼ D).E then z ⟨e.val, h⟩ else 0) ∈
         M.binaryCycleSpace := by
   rw [mem_delete_binaryCycleSpace_iff hbin D]
   refine iff_of_eq (congrArg (· ∈ M.binaryCycleSpace) (funext fun e ↦ ?_))
-  by_cases h : e.1 ∈ (M ＼ D).E <;> simp only [h, ↓reduceDIte]
+  by_cases h : e.val ∈ (M ＼ D).E <;> simp only [h, ↓reduceDIte]
 
 private lemma mem_delete_signedCoext_binaryCycleSpace_iff (G : Graph α β) [Finite E(G)]
     (sig : Set β) (D : Set (Option β)) {u : ((signedCoext G sig) ＼ D).E → ZMod 2}
     [DecidablePred (· ∈ ((signedCoext G sig) ＼ D).E)] :
     u ∈ ((signedCoext G sig) ＼ D).binaryCycleSpace ↔
       (fun e : signedCoextGround G ↦
-        if h : e.1 ∈ ((signedCoext G sig) ＼ D).E then u ⟨e.1, h⟩ else 0) ∈
+        if h : e.val ∈ ((signedCoext G sig) ＼ D).E then u ⟨e.val, h⟩ else 0) ∈
         signedCoextSpace G sig := by
   rw [delete_binaryCycleSpace_cast (signedCoext_isBinary G sig) D, signedCoext_binaryCycleSpace]
   rfl
@@ -297,13 +297,13 @@ theorem OddK4Config.hasIsoMinor_fanoMatroid_dual {α β : Type*} {G : Graph α �
       · rw [heFun_cast, heFun_last] at hij; exact (Option.some_ne_none _ hij).elim
       · rw [heFun_cast, heFun_cast] at hij
         exact congrArg Fin.castSucc (he₆_inj (Option.some.inj hij))
-  have heFun_surj : ∀ y : N.E, ∃ i : Fin 7, eFun i = y.1 := fun ⟨x, hx⟩ ↦ by
+  have heFun_surj : ∀ y : N.E, ∃ i : Fin 7, eFun i = y.val := fun ⟨x, hx⟩ ↦ by
     rw [hN_ground] at hx
     rcases hx with rfl | ⟨_, ⟨i, rfl⟩, rfl⟩
     · exact ⟨Fin.last 6, heFun_last⟩
     · exact ⟨i.castSucc, heFun_cast i⟩
   let eEquiv : fanoMatroid✶.E ≃ N.E :=
-    Equiv.ofBijective (fun i : fanoMatroid✶.E ↦ ⟨eFun i.1, heFun_mem i.1⟩)
+    Equiv.ofBijective (fun i : fanoMatroid✶.E ↦ ⟨eFun i.val, heFun_mem i.val⟩)
       ⟨fun i j h ↦ Subtype.ext (heFun_inj (congrArg Subtype.val h)), fun y ↦
         let ⟨i, hi⟩ := heFun_surj y
         ⟨⟨i, mem_fanoMatroid_dual_ground i⟩, Subtype.ext hi⟩⟩
@@ -333,8 +333,8 @@ theorem OddK4Config.hasIsoMinor_fanoMatroid_dual {α β : Type*} {G : Graph α �
   have he₆_M : ∀ i : Fin 6, e₆ i ∈ G.cycleMatroid.E := fun i ↦ by
     rw [Graph.cycleMatroid_ground]; exact hE₆_sub ⟨i, rfl⟩
   have hsig_sum : ∀ (w : G.cycleMatroid.E → ZMod 2),
-      (∀ e : G.cycleMatroid.E, e.1 ∈ D → w e = 0) →
-      (∑ e : G.cycleMatroid.E, if e.1 ∈ sig then w e else 0) =
+      (∀ e : G.cycleMatroid.E, e.val ∈ D → w e = 0) →
+      (∑ e : G.cycleMatroid.E, if e.val ∈ sig then w e else 0) =
         w ⟨e₆ 0, he₆_M 0⟩ + w ⟨e₆ 4, he₆_M 4⟩ := by
     intro w hwD
     have hne_pair :
@@ -348,13 +348,13 @@ theorem OddK4Config.hasIsoMinor_fanoMatroid_dual {α β : Type*} {G : Graph α �
     · intro e _ hnot
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or, Subtype.ext_iff] at hnot
       split_ifs with hsig
-      · have he_notC : e.1 ∉ C := fun hc ↦ hC_even e.1 hc hsig
-        have he_notE₆ : e.1 ∉ E₆ := by
+      · have he_notC : e.val ∉ C := fun hc ↦ hC_even e.val hc hsig
+        have he_notE₆ : e.val ∉ E₆ := by
           rintro ⟨i, hi⟩
           fin_cases i <;> dsimp [e₆] at hi
           exacts [hnot.1 hi.symm, cfg.heu1Even (hi ▸ hsig), cfg.heuvEven (hi ▸ hsig),
             heQ_even (hi ▸ hsig), hnot.2 hi.symm, cfg.hev2Even (hi ▸ hsig)]
-        exact hwD e ⟨by rw [← Graph.cycleMatroid_ground]; exact e.2,
+        exact hwD e ⟨by rw [← Graph.cycleMatroid_ground]; exact e.property,
           fun h ↦ h.elim he_notE₆ he_notC⟩
       · rfl
   -- Prove isomorphism `fanoMatroid✶ ≃ N` via binary cycle spaces.
@@ -366,7 +366,7 @@ theorem OddK4Config.hasIsoMinor_fanoMatroid_dual {α β : Type*} {G : Graph α �
   have hdel_mem : ∀ u : ((signedCoext G sig) ＼ (some '' D)).E → ZMod 2,
       u ∈ ((signedCoext G sig) ＼ (some '' D)).binaryCycleSpace ↔
         (fun e : signedCoextGround G ↦
-          if h : e.1 ∈ ((signedCoext G sig) ＼ (some '' D)).E then u ⟨e.1, h⟩ else 0) ∈
+          if h : e.val ∈ ((signedCoext G sig) ＼ (some '' D)).E then u ⟨e.val, h⟩ else 0) ∈
           signedCoextSpace G sig := fun u ↦
     mem_delete_signedCoext_binaryCycleSpace_iff G sig (some '' D)
   have hy_apply : ∀ i : Fin 7,
@@ -389,17 +389,17 @@ theorem OddK4Config.hasIsoMinor_fanoMatroid_dual {α β : Type*} {G : Graph α �
       | 0 => c 0 | 1 => c 1 | 2 => c 2
       | 3 => c 0 + c 1 | 4 => c 1 + c 2 | 5 => c 0 + c 2
     let w : G.cycleMatroid.E → ZMod 2 := fun e ↦
-      (∑ i : Fin 6, if e.1 = e₆ i then val i else 0) +
-      c 1 * walkVec p1a e.1 + c 0 * walkVec p1b e.1 +
-      (c 0 + c 2) * walkVec p2a e.1 + (c 1 + c 2) * walkVec p2b e.1 +
-      (c 0 + c 1) * walkVec q' e.1
+      (∑ i : Fin 6, if e.val = e₆ i then val i else 0) +
+      c 1 * walkVec p1a e.val + c 0 * walkVec p1b e.val +
+      (c 0 + c 2) * walkVec p2a e.val + (c 1 + c 2) * walkVec p2b e.val +
+      (c 0 + c 1) * walkVec q' e.val
     have hw_cycle : w ∈ G.cycleMatroid.binaryCycleSpace := by
       rw [mem_cycleMatroid_binaryCycleSpace_iff G]
       intro x
       simp only [w, add_mul, Finset.sum_add_distrib, Finset.sum_mul, mul_assoc, ← Finset.mul_sum]
       rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)]
       have h6 : ∑ i : Fin 6, ∑ e : G.cycleMatroid.E,
-          (if e.1 = e₆ i then val i else 0) * graphIncVec G e.1 x =
+          (if e.val = e₆ i then val i else 0) * graphIncVec G e.val x =
           ∑ i : Fin 6, val i * graphIncVec G (e₆ i) x :=
         Finset.sum_congr rfl fun i _ ↦
           sum_ite_eq_mul_graphIncVec (hE₆_sub ⟨i, rfl⟩) (val i) x
@@ -413,15 +413,15 @@ theorem OddK4Config.hasIsoMinor_fanoMatroid_dual {α β : Type*} {G : Graph α �
         sum_walkVec_mul_graphIncVec q' x]
       have h2 : (2 : ZMod 2) = 0 := rfl
       ring_nf; simp [h2]
-    have hw_D : ∀ e : G.cycleMatroid.E, e.1 ∈ D → w e = 0 := fun e heD ↦ by
-      have hnotE₆ : e.1 ∉ E₆ := fun h ↦ heD.2 (Or.inl h)
-      have hnotC : e.1 ∉ C := fun h ↦ heD.2 (Or.inr h)
-      have hsum0 : ∑ i : Fin 6, (if e.1 = e₆ i then val i else 0) = 0 :=
+    have hw_D : ∀ e : G.cycleMatroid.E, e.val ∈ D → w e = 0 := fun e heD ↦ by
+      have hnotE₆ : e.val ∉ E₆ := fun h ↦ heD.2 (Or.inl h)
+      have hnotC : e.val ∉ C := fun h ↦ heD.2 (Or.inr h)
+      have hsum0 : ∑ i : Fin 6, (if e.val = e₆ i then val i else 0) = 0 :=
         Finset.sum_eq_zero fun i _ ↦
           ite_eq_right_iff.mpr fun h ↦ (hnotE₆ ⟨i, h.symm⟩).elim
-      simp only [w, hsum0, hwalk_zero_notC p1a hp1a_C e.1 hnotC,
-        hwalk_zero_notC p1b hp1b_C e.1 hnotC, hwalk_zero_notC p2a hp2a_C e.1 hnotC,
-        hwalk_zero_notC p2b hp2b_C e.1 hnotC, hwalk_zero_notC q' hq'_C e.1 hnotC,
+      simp only [w, hsum0, hwalk_zero_notC p1a hp1a_C e.val hnotC,
+        hwalk_zero_notC p1b hp1b_C e.val hnotC, hwalk_zero_notC p2a hp2a_C e.val hnotC,
+        hwalk_zero_notC p2b hp2b_C e.val hnotC, hwalk_zero_notC q' hq'_C e.val hnotC,
         mul_zero, add_zero]
     have hw_E₆ : ∀ i : Fin 6,
         w ⟨e₆ i, he₆_M i⟩ =
@@ -440,7 +440,7 @@ theorem OddK4Config.hasIsoMinor_fanoMatroid_dual {α β : Type*} {G : Graph α �
         hwalk_zero_notC p2b hp2b_C _ hnotC, hwalk_zero_notC q' hq'_C _ hnotC,
         mul_zero, add_zero, hval_y]
     let u : ((signedCoext G sig) ＼ (some '' D)).E → ZMod 2 := fun x ↦
-      match x.1, x.2 with
+      match x.val, x.property with
       | none, _ => y ⟨6, mem_fanoMatroid_dual_ground 6⟩
       | some e, hx => w ⟨e, by
           rw [delete_ground, signedCoext_ground, signedCoextGround_def] at hx
@@ -449,16 +449,16 @@ theorem OddK4Config.hasIsoMinor_fanoMatroid_dual {α β : Type*} {G : Graph α �
     refine ⟨u, (hdel_mem u).mpr ?_, fun x ↦ ?_⟩
     · rw [mem_signedCoextSpace_iff G sig]
       have hcoe : (fun e : G.cycleMatroid.E ↦
-          if h : (some e.1 : Option β) ∈ ((signedCoext G sig) ＼ (some '' D)).E then
-            u ⟨some e.1, h⟩ else 0) = w := by
+          if h : (some e.val : Option β) ∈ ((signedCoext G sig) ＼ (some '' D)).E then
+            u ⟨some e.val, h⟩ else 0) = w := by
         ext e
-        by_cases h : (some e.1 : Option β) ∈ ((signedCoext G sig) ＼ (some '' D)).E
+        by_cases h : (some e.val : Option β) ∈ ((signedCoext G sig) ＼ (some '' D)).E
         · simp only [h, ↓reduceDIte, u]
         · simp only [h, ↓reduceDIte]
           rw [delete_ground, signedCoext_ground, signedCoextGround_def] at h
-          have heE : (some e.1 : Option β) ∈ insert none (some '' E(G)) :=
-            Or.inr ⟨e.1, by rw [← Graph.cycleMatroid_ground]; exact e.2, rfl⟩
-          have heD : e.1 ∈ D := by
+          have heE : (some e.val : Option β) ∈ insert none (some '' E(G)) :=
+            Or.inr ⟨e.val, by rw [← Graph.cycleMatroid_ground]; exact e.property, rfl⟩
+          have heD : e.val ∈ D := by
             by_contra hnD
             exact h ⟨heE, fun ⟨f, hfD, hfe⟩ ↦ hnD (Option.some.inj hfe ▸ hfD)⟩
           exact (hw_D e heD).symm
@@ -467,10 +467,10 @@ theorem OddK4Config.hasIsoMinor_fanoMatroid_dual {α β : Type*} {G : Graph α �
         rw [delete_ground, signedCoext_ground, signedCoextGround_def]
         exact ⟨Or.inl rfl, by simp⟩
       simp only [hnone_del, ↓reduceDIte, u]
-      have hsum_eq : (∑ e : G.cycleMatroid.E, if e.1 ∈ sig then
-          (if h : (some e.1 : Option β) ∈ ((signedCoext G sig) ＼ (some '' D)).E then
-            u ⟨some e.1, h⟩ else 0) else 0) =
-          ∑ e : G.cycleMatroid.E, if e.1 ∈ sig then w e else 0 :=
+      have hsum_eq : (∑ e : G.cycleMatroid.E, if e.val ∈ sig then
+          (if h : (some e.val : Option β) ∈ ((signedCoext G sig) ＼ (some '' D)).E then
+            u ⟨some e.val, h⟩ else 0) else 0) =
+          ∑ e : G.cycleMatroid.E, if e.val ∈ sig then w e else 0 :=
         Finset.sum_congr rfl fun e _ ↦ by rw [congrFun hcoe e]
       rw [hsum_eq, hsig_sum w hw_D, hw_E₆ 0, hw_E₆ 4]
       change y ⟨6, mem_fanoMatroid_dual_ground 6⟩ =
@@ -492,11 +492,11 @@ theorem OddK4Config.hasIsoMinor_fanoMatroid_dual {α β : Type*} {G : Graph α �
     rw [mem_signedCoextSpace_iff G sig] at hu_sp
     obtain ⟨hw_cycle, hw_none⟩ := hu_sp
     let w : G.cycleMatroid.E → ZMod 2 := fun e ↦
-      if h : (some e.1 : Option β) ∈ ((signedCoext G sig) ＼ (some '' D)).E then
-        u ⟨some e.1, h⟩ else 0
-    have hw_D : ∀ e : G.cycleMatroid.E, e.1 ∈ D → w e = 0 := fun e heD ↦ by
-      have hnot : (some e.1 : Option β) ∉ ((signedCoext G sig) ＼ (some '' D)).E := by
-        rw [delete_ground]; exact fun h ↦ h.2 ⟨e.1, heD, rfl⟩
+      if h : (some e.val : Option β) ∈ ((signedCoext G sig) ＼ (some '' D)).E then
+        u ⟨some e.val, h⟩ else 0
+    have hw_D : ∀ e : G.cycleMatroid.E, e.val ∈ D → w e = 0 := fun e heD ↦ by
+      have hnot : (some e.val : Option β) ∉ ((signedCoext G sig) ＼ (some '' D)).E := by
+        rw [delete_ground]; exact fun h ↦ h.2 ⟨e.val, heD, rfl⟩
       simp only [w, hnot, ↓reduceDIte]
     have hw_E₆ : ∀ i : Fin 6,
         w ⟨e₆ i, he₆_M i⟩ =
@@ -521,15 +521,15 @@ theorem OddK4Config.hasIsoMinor_fanoMatroid_dual {α β : Type*} {G : Graph α �
       rw [← h2, ← h1]
       simpa only [hmemD, ↓reduceDIte] using hw_none.trans (hsig_sum w hw_D)
     rw [mem_cycleMatroid_binaryCycleSpace_iff G] at hw_cycle
-    have he_split : ∀ e : G.cycleMatroid.E, w e ≠ 0 → e.1 ∈ E₆ ∨ e.1 ∈ C := by
+    have he_split : ∀ e : G.cycleMatroid.E, w e ≠ 0 → e.val ∈ E₆ ∨ e.val ∈ C := by
       intro e hne
       by_contra hnot
-      exact hne (hw_D e ⟨by rw [← Graph.cycleMatroid_ground]; exact e.2, hnot⟩)
+      exact hne (hw_D e ⟨by rw [← Graph.cycleMatroid_ground]; exact e.property, hnot⟩)
     -- Helper: simplify `∑ e, w e * f e` to a 3-element Finset `{e₆ i, e₆ j, e₆ k}`.
     have hsum3 : ∀ {i j k : Fin 6} (_ : i ≠ j) (_ : i ≠ k) (_ : j ≠ k)
         (g : G.cycleMatroid.E → ZMod 2),
         (∀ e : G.cycleMatroid.E,
-          e.1 ≠ e₆ i → e.1 ≠ e₆ j → e.1 ≠ e₆ k → g e = 0) →
+          e.val ≠ e₆ i → e.val ≠ e₆ j → e.val ≠ e₆ k → g e = 0) →
         ∑ e : G.cycleMatroid.E, g e =
           g ⟨e₆ i, he₆_M i⟩ + g ⟨e₆ j, he₆_M j⟩ + g ⟨e₆ k, he₆_M k⟩ := by
       intro i j k hij hik hjk g hg
@@ -564,7 +564,7 @@ theorem OddK4Config.hasIsoMinor_fanoMatroid_dual {α β : Type*} {G : Graph α �
         y ⟨1, mem_fanoMatroid_dual_ground 1⟩ + y ⟨2, mem_fanoMatroid_dual_ground 2⟩ := by
       have hsum := hw_cycle cfg.u
       rw [hsum3 (i := 1) (j := 2) (k := 4) (by decide) (by decide) (by decide)
-        (fun e ↦ w e * graphIncVec G e.1 cfg.u) fun e h1 h2 h4 ↦ by
+        (fun e ↦ w e * graphIncVec G e.val cfg.u) fun e h1 h2 h4 ↦ by
           by_cases hw0 : w e = 0
           · simp [hw0]
           · rcases he_split e hw0 with ⟨i, hi⟩ | heC
@@ -591,7 +591,7 @@ theorem OddK4Config.hasIsoMinor_fanoMatroid_dual {α β : Type*} {G : Graph α �
         y ⟨0, mem_fanoMatroid_dual_ground 0⟩ + y ⟨2, mem_fanoMatroid_dual_ground 2⟩ := by
       have hsum := hw_cycle cfg.v
       rw [hsum3 (i := 0) (j := 2) (k := 5) (by decide) (by decide) (by decide)
-        (fun e ↦ w e * graphIncVec G e.1 cfg.v) fun e h0 h2 h5 ↦ by
+        (fun e ↦ w e * graphIncVec G e.val cfg.v) fun e h0 h2 h5 ↦ by
           by_cases hw0 : w e = 0
           · simp [hw0]
           · rcases he_split e hw0 with ⟨i, hi⟩ | heC
@@ -617,15 +617,15 @@ theorem OddK4Config.hasIsoMinor_fanoMatroid_dual {α β : Type*} {G : Graph α �
     have hEq_P₁ : y ⟨3, mem_fanoMatroid_dual_ground 3⟩ =
         y ⟨0, mem_fanoMatroid_dual_ground 0⟩ + y ⟨1, mem_fanoMatroid_dual_ground 1⟩ := by
       let S₁ : Finset α := cfg.P₁.support.toFinset
-      have hsum : ∑ e : G.cycleMatroid.E, w e * ∑ x ∈ S₁, graphIncVec G e.1 x = 0 := by
-        have h0 : ∑ x ∈ S₁, ∑ e : G.cycleMatroid.E, w e * graphIncVec G e.1 x = 0 :=
+      have hsum : ∑ e : G.cycleMatroid.E, w e * ∑ x ∈ S₁, graphIncVec G e.val x = 0 := by
+        have h0 : ∑ x ∈ S₁, ∑ e : G.cycleMatroid.E, w e * graphIncVec G e.val x = 0 :=
           Finset.sum_eq_zero fun x _ ↦ hw_cycle x
         rw [Finset.sum_comm] at h0
         simpa only [← Finset.mul_sum] using h0
       have hu_not_S₁ : cfg.u ∉ S₁ := fun h ↦ (hP₁V cfg.u (List.mem_toFinset.mp h)).1 rfl
       have hv_not_S₁ : cfg.v ∉ S₁ := fun h ↦ (hP₁V cfg.v (List.mem_toFinset.mp h)).2 rfl
       rw [hsum3 (i := 0) (j := 1) (k := 3) (by decide) (by decide) (by decide)
-        (fun e ↦ w e * ∑ x ∈ S₁, graphIncVec G e.1 x) fun e h0 h1 h3 ↦ by
+        (fun e ↦ w e * ∑ x ∈ S₁, graphIncVec G e.val x) fun e h0 h1 h3 ↦ by
           by_cases hw0 : w e = 0
           · simp [hw0]
           · rcases he_split e hw0 with ⟨i, hi⟩ | heC
@@ -728,10 +728,10 @@ private lemma adj_of_isThreeConnSimple_ncard_four {G : Graph α β} [Finite V(G)
   let _ := hG.simple; let _ := hG.loopless
   have hVfin : V(G).Finite := Set.toFinite V(G)
   have hdeg : 3 ≤ G.degree a := hG.three_le_degree ha
-  have hex : ∀ e : G.incidenceSet a, ∃ w, G.IsLink e.1 a w := fun e ↦ e.2
+  have hex : ∀ e : G.incidenceSet a, ∃ w, G.IsLink e.val a w := fun e ↦ e.property
   choose f hf using hex
   have hbij : Function.Bijective
-      (fun e : G.incidenceSet a ↦ (⟨f e, ⟨e.1, hf e⟩⟩ : {w | G.Adj a w})) :=
+      (fun e : G.incidenceSet a ↦ (⟨f e, ⟨e.val, hf e⟩⟩ : {w | G.Adj a w})) :=
     ⟨fun e₁ e₂ hEq ↦ by
         have hfw : f e₁ = f e₂ := congrArg Subtype.val hEq
         exact Subtype.ext ((hf e₁).eq (hfw ▸ hf e₂)),
@@ -1052,8 +1052,8 @@ private lemma isLooplessThreeConn_contractEdge {G : Graph α β} [Finite V(G)]
   · change H.IsVertexReachable 3 s t
     rw [Graph.isVertexReachable_iff]
     intro X hX hs ht
-    have hs2 : s.1 ∈ V(G) \ {v} := by rw [← hVH]; exact s.2
-    have ht2 : t.1 ∈ V(G) \ {v} := by rw [← hVH]; exact t.2
+    have hs2 : s.val ∈ V(G) \ {v} := by rw [← hVH]; exact s.property
+    have ht2 : t.val ∈ V(G) \ {v} := by rw [← hVH]; exact t.property
     have hXle : X.encard ≤ 2 :=
       Order.le_of_lt_add_one (show X.encard < (2 : ℕ∞) + 1 from hX)
     by_cases huX : u ∈ X
@@ -1067,14 +1067,14 @@ private lemma isLooplessThreeConn_contractEdge {G : Graph α β} [Finite V(G)]
       have hG'_eq : (G.deleteVerts {u, v}).deleteVerts (X \ {u}) = H.deleteVerts X := by
         rw [← contractEdge_deleteVerts_left hG.simple hf, deleteVerts_deleteVerts_eq,
           union_sdiff_self, union_eq_right.mpr (singleton_subset_iff.mpr huX)]
-      have hsG' : s.1 ∈ V(G.deleteVerts {u, v}) := by
+      have hsG' : s.val ∈ V(G.deleteVerts {u, v}) := by
         rw [Graph.vertexSet_deleteVerts]
-        exact ⟨hs2.1, by simp [hs2.2, show s.1 ≠ u from fun h ↦ hs (h ▸ huX)]⟩
-      have htG' : t.1 ∈ V(G.deleteVerts {u, v}) := by
+        exact ⟨hs2.1, by simp [hs2.2, show s.val ≠ u from fun h ↦ hs (h ▸ huX)]⟩
+      have htG' : t.val ∈ V(G.deleteVerts {u, v}) := by
         rw [Graph.vertexSet_deleteVerts]
-        exact ⟨ht2.1, by simp [ht2.2, show t.1 ≠ u from fun h ↦ ht (h ▸ huX)]⟩
+        exact ⟨ht2.1, by simp [ht2.2, show t.val ≠ u from fun h ↦ ht (h ▸ huX)]⟩
       have hconn2 : (G.deleteVerts {u, v}).IsVertexConnected 2 := hf_conn.2 u v hf
-      have hr : (G.deleteVerts {u, v}).IsVertexReachable 2 ⟨s.1, hsG'⟩ ⟨t.1, htG'⟩ :=
+      have hr : (G.deleteVerts {u, v}).IsVertexReachable 2 ⟨s.val, hsG'⟩ ⟨t.val, htG'⟩ :=
         (SimpleGraph.isVertexConnected_def.mp hconn2).2 _ _
       rw [Graph.isVertexReachable_iff] at hr
       rw [← hG'_eq]
@@ -1083,10 +1083,10 @@ private lemma isLooplessThreeConn_contractEdge {G : Graph α β} [Finite V(G)]
       let X' : Set α := X \ {v}
       have hX'_lt : X'.encard < (3 : ℕ) :=
         (Set.encard_le_encard sdiff_subset).trans_lt hX
-      have hrG : G.IsVertexReachable 3 ⟨s.1, hs2.1⟩ ⟨t.1, ht2.1⟩ :=
+      have hrG : G.IsVertexReachable 3 ⟨s.val, hs2.1⟩ ⟨t.val, ht2.1⟩ :=
         (SimpleGraph.isVertexConnected_def.mp hG.isVertexConnected_three).2 _ _
       rw [Graph.isVertexReachable_iff] at hrG
-      have hreach : (G.deleteVerts X').Reachable s.1 t.1 :=
+      have hreach : (G.deleteVerts X').Reachable s.val t.val :=
         hrG hX'_lt (fun h ↦ hs h.1) (fun h ↦ ht h.1)
       obtain ⟨-, ⟨p⟩⟩ := Graph.reachable_def.mp hreach
       let r : α → α := fun x ↦ if x = v then u else x
@@ -1119,16 +1119,16 @@ private lemma isLooplessThreeConn_contractEdge {G : Graph α β} [Finite V(G)]
                 (Graph.vertexSet_deleteVerts H X ▸ hr_mem a he.left_mem).2,
                 (Graph.vertexSet_deleteVerts H X ▸ hr_mem b he.right_mem).2⟩
             exact hlinkHX.reachable.trans hbc
-      have hsv : s.1 ≠ v := hs2.2
-      have htv : t.1 ≠ v := ht2.2
-      have hrs : r s.1 = s.1 := by simp [r, hsv]
-      have hrt : r t.1 = t.1 := by simp [r, htv]
+      have hsv : s.val ≠ v := hs2.2
+      have htv : t.val ≠ v := ht2.2
+      have hrs : r s.val = s.val := by simp [r, hsv]
+      have hrt : r t.val = t.val := by simp [r, htv]
       rw [← hrs, ← hrt]
       exact hr_walk p (by rw [Graph.vertexSet_deleteVerts]; exact ⟨hs2.1, fun h ↦ hs h.1⟩)
 
 private lemma mem_binaryCycleSpace_of_eq {M₁ M₂ : Matroid β} (h : M₁ = M₂)
     {z : M₁.E → ZMod 2}
-    (hz : (fun e : M₂.E ↦ z ⟨e.1, h ▸ e.2⟩) ∈ M₂.binaryCycleSpace) :
+    (hz : (fun e : M₂.E ↦ z ⟨e.val, h ▸ e.property⟩) ∈ M₂.binaryCycleSpace) :
     z ∈ M₁.binaryCycleSpace := by
   subst h; exact hz
 
@@ -1144,7 +1144,7 @@ private lemma isBalanced_of_contractEdge_isBalanced {G : Graph α β} [Finite E(
   have hcm : H.cycleMatroid = G.cycleMatroid ／ {f} := contractEdge_cycleMatroid G hf huv
   have hE : H.cycleMatroid.E = (G.cycleMatroid ／ {f}).E := congrArg Matroid.E hcm
   let w' : H.cycleMatroid.E → ZMod 2 := fun e ↦
-    w ⟨e.1, (hE ▸ e.2 : e.1 ∈ (G.cycleMatroid ／ {f}).E).1⟩
+    w ⟨e.val, (hE ▸ e.property : e.val ∈ (G.cycleMatroid ／ {f}).E).1⟩
   have hw' : w' ∈ H.cycleMatroid.binaryCycleSpace :=
     mem_binaryCycleSpace_of_eq hcm <|
       (mem_contract_binaryCycleSpace_iff (cycleMatroid_isBinary G) {f}).mpr
@@ -1154,13 +1154,13 @@ private lemma isBalanced_of_contractEdge_isBalanced {G : Graph α β} [Finite E(
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (⟨f, hfM⟩ : G.cycleMatroid.E))]
   simp only [hf_even, ↓reduceIte, zero_add]
   refine Eq.trans ?_ h0
-  refine Finset.sum_bij (fun e he ↦ ⟨e.1, by
+  refine Finset.sum_bij (fun e he ↦ ⟨e.val, by
       rw [Graph.cycleMatroid_ground, contractEdge_edgeSet]
-      exact ⟨by rw [← Graph.cycleMatroid_ground]; exact e.2,
+      exact ⟨by rw [← Graph.cycleMatroid_ground]; exact e.property,
         fun hEq ↦ (Finset.mem_erase.mp he).1 (Subtype.ext hEq)⟩⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-    (fun e _ ↦ ⟨⟨e.1, (hE ▸ e.2 : e.1 ∈ (G.cycleMatroid ／ {f}).E).1⟩,
-      Finset.mem_erase.mpr ⟨fun hEq ↦ (hE ▸ e.2 : e.1 ∈ (G.cycleMatroid ／ {f}).E).2
+    (fun e _ ↦ ⟨⟨e.val, (hE ▸ e.property : e.val ∈ (G.cycleMatroid ／ {f}).E).1⟩,
+      Finset.mem_erase.mpr ⟨fun hEq ↦ (hE ▸ e.property : e.val ∈ (G.cycleMatroid ／ {f}).E).2
         (congrArg Subtype.val hEq), Finset.mem_univ _⟩, Subtype.ext rfl⟩)
     (fun _ _ ↦ rfl)
 
@@ -1252,9 +1252,10 @@ theorem exists_fanoDual_or_oddCyclePair_of_five_le_verts {α β : Type*} {G : Gr
       rw [isBalanced_iff]
       intro z _
       refine Finset.sum_eq_zero fun e _ ↦ ?_
-      have heG' : e.1 ∈ E(G.deleteVerts {w}) := by rw [← Graph.cycleMatroid_ground]; exact e.2
-      have hnot_sig'' : e.1 ∉ sig'' := fun hmem ↦ by
-        obtain ⟨x, hx⟩ := hinc e.1 (Graph.deleteVerts_le.edgeSet_mono heG') hmem
+      have heG' : e.val ∈ E(G.deleteVerts {w}) := by
+          rw [← Graph.cycleMatroid_ground]; exact e.property
+      have hnot_sig'' : e.val ∉ sig'' := fun hmem ↦ by
+        obtain ⟨x, hx⟩ := hinc e.val (Graph.deleteVerts_le.edgeSet_mono heG') hmem
         rw [Graph.edgeSet_deleteVerts] at heG'
         obtain ⟨a, b, hab, haw, hbw⟩ := heG'
         rcases hx.eq_and_eq_or_eq_and_eq hab with ⟨rfl, _⟩ | ⟨rfl, _⟩

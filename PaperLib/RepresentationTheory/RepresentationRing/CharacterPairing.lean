@@ -62,6 +62,11 @@ family induction ideals (Artin and Brauer theorems) on the representation ring $
   `TauCeti.repRingFamilyIndIdeal_kleinFour_isCyclic_ne_top`,
   `TauCeti.repRingFamilyIndIdeal_kleinFour_isElementary_eq_top`: family induction ideals, Artin and
   Brauer induction theorems in $R_k(G)$, and Klein four-group separation.
+
+## References
+
+* Ramanujan Srihari, *Non-Induced Representations of Finite Cyclic Groups*, arXiv:2110.07987
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -704,7 +709,7 @@ theorem repRingFamilyIndIdeal_kleinFour_isElementary_eq_top (k : Type) [Field k]
     intro x
     refine ⟨1, Subtype.ext ?_⟩
     rw [pow_one, Subgroup.coe_pow, OneMemClass.coe_one]
-    exact sq_eq_one_kleinFour (MulEquiv.refl _) x.1
+    exact sq_eq_one_kleinFour (MulEquiv.refl _) x.val
   have h1 : repRingInd k (⊤ : Subgroup (Multiplicative (ZMod 2 × ZMod 2))) 1 = 1 := by
     rw [SplitK0.one_def, SplitK0.one_def, repRingInd_of]
     exact SplitK0.of_congr (FDRep.indFDRepTopResIso (𝟙_ (FDRep k _))).symm

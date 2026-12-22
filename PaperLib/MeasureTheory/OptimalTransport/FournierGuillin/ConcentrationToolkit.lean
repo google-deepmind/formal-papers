@@ -51,6 +51,11 @@ moments on finite i.i.d. product spaces $(X^K, \bigotimes_{k < K} \mu)$:
   `MeasureTheory.measureReal_empirical_tail_norm_ge_le`,
   `MeasureTheory.measureReal_empirical_mean_norm_ge_le`.
 - `MeasureTheory.concentrated_tail_witness`.
+
+## References
+
+* Francesco Micheli, Anastasios Tsiamis, John Lygeros, *Data-Driven Distributionally Robust
+  System Level Synthesis*, arXiv:2405.18142 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -530,7 +535,7 @@ theorem measureReal_empirical_tail_norm_ge_le (μ : Measure E) [IsProbabilityMea
         ≤ (Real.exp (A * Real.exp (-R ^ a / 2))) ^ K :=
           pow_le_pow_left₀ (integral_nonneg fun _ ↦ (Real.exp_pos _).le) h1_mgf K
       _ = Real.exp ((K : ℝ) * (A * Real.exp (-R ^ a / 2))) := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
       _ = Real.exp ((K : ℝ) * A * Real.exp (-R ^ a / 2)) := by ring_nf
   have hK_pos : (0 : ℝ) < K := Nat.cast_pos.2 (Nat.zero_lt_of_lt hK)
   have hevent : {ω : Fin K → E | u ≤ (K : ℝ)⁻¹ * ∑ k : Fin K, Y (ω k)} =
@@ -608,7 +613,7 @@ theorem measureReal_empirical_mean_norm_ge_le (μ : Measure E) [IsProbabilityMea
           pow_le_pow_left₀ (integral_nonneg fun _ ↦ (Real.exp_pos _).le) h1_mgf K
       _ = A ^ K * (Real.exp (((a - 1) / a) * (t / 2) ^ a)) ^ K := mul_pow _ _ _
       _ = A ^ K * Real.exp ((K : ℝ) * (((a - 1) / a) * (t / 2) ^ a)) := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
       _ = A ^ K * Real.exp ((K : ℝ) * ((a - 1) / a) * (t / 2) ^ a) := by ring_nf
   have hK_pos : (0 : ℝ) < K := Nat.cast_pos.2 (Nat.zero_lt_of_lt hK)
   have hevent : {ω : Fin K → E | t ≤ (K : ℝ)⁻¹ * ∑ k : Fin K, ‖ω k‖} =

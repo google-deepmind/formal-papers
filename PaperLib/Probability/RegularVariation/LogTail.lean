@@ -35,6 +35,12 @@ $\alpha$-stable central limit theorem on $\mathbb{R}$, see
   `ProbabilityTheory.IndepFun.tendsto_div_log_mul_gt_paretoMeasure_one`, and
   `MeasureTheory.Measure.not_tendsto_mul_map_mul_Ioi_paretoMeasure_one` showing that the
   logarithmic factor $\log r$ cannot be omitted for products of unit Pareto laws.
+
+## References
+
+* Stefano Favaro, Sandra Fortini, Stefano Peluchetti, *Large-width asymptotics for ReLU neural
+  networks with $\alpha$-Stable initializations*, arXiv:2206.08065 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

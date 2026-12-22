@@ -9,7 +9,17 @@ public import PaperLib.Analysis.EllipticPDE.DirichletResolvent
 public import PaperLib.Analysis.Sobolev.HomogeneousBiharmonic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.LaplacianLeibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Linear
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Real
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 
 /-!
@@ -51,6 +61,12 @@ one-dimensional Dirichlet witness `x ↦ sin x` on `(0, π)`.
 * `Sobolev.intervalZeroPi`, `Sobolev.sinZeroTraceW2p`, `Sobolev.sinComplexZeroTraceH2`,
   `Sobolev.sinComplexZeroTraceH2_value_not_ae_zero`: non-degenerate 1D Dirichlet witness `sin x` on
   `(0, π)`.
+
+## References
+
+* Shubin Fu, Qing Huo Liu, Qiwei Zhan, Eric T. Chung, Changqing Ye, *MatExPre: A matrix
+  exponential preconditioner for the high-frequency Helmholtz equation*, arXiv:2506.03617 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -371,18 +387,18 @@ theorem setIntegral_value_mul_trace_iteratedGradient_eq_neg
     filter_upwards [(TauCeti.traceCLM ℝ E).coeFn_compLpL (TauCeti.Wkp.iteratedGradient 1 u)]
       with x hx
     rw [hx, TauCeti.traceCLM_apply]
-  let L₁ : TauCeti.W1p μ Ω 2 →L[ℝ] ℝ := (innerSL ℝ trG).comp TauCeti.W1p.valueL
-  let L₂ : TauCeti.W1p μ Ω 2 →L[ℝ] ℝ := -(innerSL ℝ g).comp TauCeti.W1p.gradientL
+  let L₁ : TauCeti.W1p μ Ω 2 →L[ℝ] ℝ := (innerSL ℝ trG).comp TauCeti.W1p.value
+  let L₂ : TauCeti.W1p μ Ω 2 →L[ℝ] ℝ := -(innerSL ℝ g).comp TauCeti.W1p.gradient
   have hL₁_eq (w : TauCeti.W1p μ Ω 2) : L₁ w = ∫ x in Ω, TauCeti.W1p.value w x *
       LinearMap.trace ℝ E (TauCeti.Wkp.iteratedGradient 1 u x) ∂μ := by
-    change ⟪trG, TauCeti.W1p.valueL w⟫_ℝ = _
-    rw [TauCeti.W1p.valueL_apply, L2.inner_def]
+    change ⟪trG, TauCeti.W1p.value w⟫_ℝ = _
+    rw [L2.inner_def]
     refine integral_congr_ae (htrG_ae.mono fun x hx ↦ ?_)
     dsimp only; rw [RCLike.inner_apply, conj_trivial, hx]
   have hL₂_eq (w : TauCeti.W1p μ Ω 2) : L₂ w = -∫ x in Ω, ⟪TauCeti.W1p.gradient w x,
       TauCeti.W1p.gradient (TauCeti.Wkp.firstOrder 1 u) x⟫_ℝ ∂μ := by
-    change -⟪g, TauCeti.W1p.gradientL w⟫_ℝ = _
-    rw [TauCeti.W1p.gradientL_apply, L2.inner_def]
+    change -⟪g, TauCeti.W1p.gradient w⟫_ℝ = _
+    rw [L2.inner_def]
     congr 1
     refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
     dsimp only; exact real_inner_comm (TauCeti.W1p.gradient w x) (g x)
@@ -435,9 +451,9 @@ theorem ComplexZeroTraceH2.setIntegral_conj_value_mul_complexWeakLaplacian
   let uRe : TauCeti.Wkp μ Ω 2 2 := Φ.re
   let uIm : TauCeti.Wkp μ Ω 2 2 := Φ.im
   have hRe0 : TauCeti.Wkp.firstOrder 1 uRe ∈ TauCeti.w1p0Submodule μ Ω 2 :=
-    TauCeti.PDE.DirichletW2p.mem_zeroTraceW2pSubmodule.mp Φ.re.2
+    TauCeti.PDE.DirichletW2p.mem_zeroTraceW2pSubmodule.mp Φ.re.property
   have hIm0 : TauCeti.Wkp.firstOrder 1 uIm ∈ TauCeti.w1p0Submodule μ Ω 2 :=
-    TauCeti.PDE.DirichletW2p.mem_zeroTraceW2pSubmodule.mp Φ.im.2
+    TauCeti.PDE.DirichletW2p.mem_zeroTraceW2pSubmodule.mp Φ.im.property
   have hgReRe := setIntegral_value_mul_trace_iteratedGradient_eq_neg uRe hRe0
   have hgImIm := setIntegral_value_mul_trace_iteratedGradient_eq_neg uIm hIm0
   have hgReIm := setIntegral_value_mul_trace_iteratedGradient_eq_neg uIm hRe0

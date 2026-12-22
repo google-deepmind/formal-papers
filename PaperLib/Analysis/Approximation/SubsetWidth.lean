@@ -5,7 +5,9 @@ public import Mathlib.Analysis.InnerProductSpace.Trace
 public import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 
 import PaperLib.Analysis.Approximation.MuntzSzasz
-import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 
 /-!
 # Subset $m$-Widths, Gram-Determinant Volume Bounds, and Low-Rank Eigenvalue Traces
@@ -44,6 +46,12 @@ separation witness $d_1(A) < \tau_1(A)$ on `EuclideanSpace ℝ (Fin 2)`.
   `Metric.subsetWidth_euclideanTwo_unitBasis`,
   `Metric.kolmogorovWidth_lt_subsetWidth_euclideanTwo_unitBasis`: strict separation witness on
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Sebastian Neumayer, Tino Ullrich, *A sharp bound for sampling widths in the uniform norm:
+  kernel $D$-optimal designs and oversampling*, arXiv:2609.15556 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -388,7 +396,7 @@ theorem kolmogorovWidth_image_linearIsometryEquiv {𝕜 E F : Type*} [Semiring �
         exact ⟨e.symm y, ⟨y, hy, rfl⟩, by simp⟩
     have hVrank : Module.rank 𝕜 V ≤ n := by
       have h := (lift_rank_map_le (e.symm : F →ₗ[𝕜] E) W).trans (Cardinal.lift_le.mpr hWrank)
-      simpa only [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] using h
+      simpa only [Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff] using h
     have hbdd' : BddAbove ((fun x ↦ Metric.infDist x (V : Set E)) '' S) := by
       rw [← bddAbove_image_infDist_image_linearIsometryEquiv_iff e S V, hmap]
       exact hbdd
@@ -398,7 +406,7 @@ theorem kolmogorovWidth_image_linearIsometryEquiv {𝕜 E F : Type*} [Semiring �
     let W : Submodule 𝕜 F := V.map (e : E →ₗ[𝕜] F)
     have hWrank : Module.rank 𝕜 W ≤ n := by
       have h := (lift_rank_map_le (e : E →ₗ[𝕜] F) V).trans (Cardinal.lift_le.mpr hVrank)
-      simpa only [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] using h
+      simpa only [Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff] using h
     have hbdd' : BddAbove ((fun y ↦ Metric.infDist y (W : Set F)) '' (e '' S)) :=
       (bddAbove_image_infDist_image_linearIsometryEquiv_iff e S V).mpr hbdd
     exact ⟨W, hWrank, hbdd', worstApproxError_image_linearIsometryEquiv e S V⟩
@@ -652,9 +660,9 @@ private lemma trace_eq_sum_subspace_add_orthogonal (A : E →ₗ[𝕜] E) (hA : 
     · simp only [v, Sum.elim_inl, Sum.inl.injEq]
       exact (orthonormal_iff_ite.mp bK.orthonormal) j₁ j₂
     · simp only [v, Sum.elim_inl, Sum.elim_inr, reduceCtorEq, ↓reduceIte]
-      exact (bKperp k₂).2 (bK j₁ : E) (bK j₁).2
+      exact (bKperp k₂).property (bK j₁ : E) (bK j₁).property
     · simp only [v, Sum.elim_inr, Sum.elim_inl, reduceCtorEq, ↓reduceIte]
-      exact inner_eq_zero_symm.mpr ((bKperp k₁).2 (bK j₂ : E) (bK j₂).2)
+      exact inner_eq_zero_symm.mpr ((bKperp k₁).property (bK j₂ : E) (bK j₂).property)
     · simp only [v, Sum.elim_inr, Sum.inr.injEq]
       exact (orthonormal_iff_ite.mp bKperp.orthonormal) k₁ k₂
   have hv_span : ⊤ ≤ Submodule.span 𝕜 (Set.range v) := by
@@ -755,7 +763,7 @@ theorem LinearMap.IsSymmetric.sum_eigenvalues_tail_le_re_trace_sub {m n : ℕ}
       ∑ j : Fin (Module.finrank 𝕜 K), RCLike.re ⟪(bK j : E), A (bK j : E)⟫_𝕜 =
         ∑ j : Fin (Module.finrank 𝕜 K), ‖P₀ (bK j : E)‖ ^ 2 := by
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hmem : (bK j : E) ∈ K := (bK j).2
+    have hmem : (bK j : E) ∈ K := (bK j).property
     have hzero : V.starProjection (T (bK j : E)) = 0 := by
       have hk : projT (bK j : E) = 0 := hmem
       change V.orthogonalProjectionOnto (T (bK j : E)) = 0 at hk

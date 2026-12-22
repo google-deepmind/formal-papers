@@ -240,41 +240,41 @@ noncomputable def stochasticMatrixEquivMarkovKernel (S : Type*) [Fintype S]
     [MeasurableSpace S] [MeasurableSingletonClass S] :
     {P : Matrix S S ℝ // ProbabilityTheory.IsStochasticMatrix P} ≃
       {κ : Kernel S S // IsMarkovKernel κ} where
-  toFun P := ⟨stochasticMatrixToKernel P.1, isMarkovKernel_stochasticMatrixToKernel P.2⟩
+  toFun P := ⟨stochasticMatrixToKernel P.val, isMarkovKernel_stochasticMatrixToKernel P.property⟩
   invFun κ :=
-    let _ := κ.2
-    ⟨kernelToStochasticMatrix κ.1, isStochasticMatrix_kernelToStochasticMatrix κ.1⟩
-  left_inv P := Subtype.ext (kernelToStochasticMatrix_stochasticMatrixToKernel P.2.nonneg)
+    let _ := κ.property
+    ⟨kernelToStochasticMatrix κ.val, isStochasticMatrix_kernelToStochasticMatrix κ.val⟩
+  left_inv P := Subtype.ext (kernelToStochasticMatrix_stochasticMatrixToKernel P.property.nonneg)
   right_inv κ :=
-    let _ := κ.2
-    Subtype.ext (stochasticMatrixToKernel_kernelToStochasticMatrix κ.1)
+    let _ := κ.property
+    Subtype.ext (stochasticMatrixToKernel_kernelToStochasticMatrix κ.val)
 
 /-- Forward evaluation of `stochasticMatrixEquivMarkovKernel`. -/
 @[simp, grind =]
 theorem stochasticMatrixEquivMarkovKernel_apply {S : Type*} [Fintype S]
     [MeasurableSpace S] [MeasurableSingletonClass S]
     (P : {P : Matrix S S ℝ // ProbabilityTheory.IsStochasticMatrix P}) :
-    (stochasticMatrixEquivMarkovKernel S P).1 = stochasticMatrixToKernel P.1 := by rfl
+    (stochasticMatrixEquivMarkovKernel S P).val = stochasticMatrixToKernel P.val := by rfl
 
 /-- Inverse evaluation of `stochasticMatrixEquivMarkovKernel`. -/
 @[simp, grind =]
 theorem stochasticMatrixEquivMarkovKernel_symm_apply {S : Type*} [Fintype S]
     [MeasurableSpace S] [MeasurableSingletonClass S]
     (κ : {κ : Kernel S S // IsMarkovKernel κ}) :
-    ((stochasticMatrixEquivMarkovKernel S).symm κ).1 = kernelToStochasticMatrix κ.1 := by rfl
+    ((stochasticMatrixEquivMarkovKernel S).symm κ).val = kernelToStochasticMatrix κ.val := by rfl
 
 /-- Canonical bijection between real row-stochastic matrices on a finite space `S` and transition
 PMF families `S → PMF S`. -/
 noncomputable def stochasticMatrixEquivPMF (S : Type*) [Fintype S] :
     {P : Matrix S S ℝ // ProbabilityTheory.IsStochasticMatrix P} ≃ (S → PMF S) where
-  toFun P x := ((isStochasticMatrix_iff_forall_isProbDist P.1).mp P.2 x).toPMF
+  toFun P x := ((isStochasticMatrix_iff_forall_isProbDist P.val).mp P.property x).toPMF
   invFun p :=
     ⟨fun x y ↦ (p x).toProbDist y,
       (isStochasticMatrix_iff_forall_isProbDist _).mpr fun x ↦ (p x).isProbDist_toProbDist⟩
   left_inv P := by
     ext x y
     exact IsProbDist.toReal_toPMF_apply
-      ((isStochasticMatrix_iff_forall_isProbDist P.1).mp P.2 x) y
+      ((isStochasticMatrix_iff_forall_isProbDist P.val).mp P.property x) y
   right_inv p := by
     funext x
     exact (p x).toPMF_toProbDist
@@ -283,13 +283,13 @@ noncomputable def stochasticMatrixEquivPMF (S : Type*) [Fintype S] :
 @[simp, grind =]
 theorem stochasticMatrixEquivPMF_apply {S : Type*} [Fintype S]
     (P : {P : Matrix S S ℝ // ProbabilityTheory.IsStochasticMatrix P}) (x y : S) :
-    stochasticMatrixEquivPMF S P x y = ENNReal.ofReal (P.1 x y) :=
-  IsProbDist.toPMF_apply ((isStochasticMatrix_iff_forall_isProbDist P.1).mp P.2 x) y
+    stochasticMatrixEquivPMF S P x y = ENNReal.ofReal (P.val x y) :=
+  IsProbDist.toPMF_apply ((isStochasticMatrix_iff_forall_isProbDist P.val).mp P.property x) y
 
 /-- Inverse evaluation of `stochasticMatrixEquivPMF`. -/
 @[simp, grind =]
 theorem stochasticMatrixEquivPMF_symm_apply {S : Type*} [Fintype S] (p : S → PMF S) (x y : S) :
-    ((stochasticMatrixEquivPMF S).symm p).1 x y = (p x y).toReal := by rfl
+    ((stochasticMatrixEquivPMF S).symm p).val x y = (p x y).toReal := by rfl
 
 /-- Canonical bijection between transition PMF families `S → PMF S` and Markov kernels `Kernel S S`
 on a finite measurable singleton space `S`. -/
@@ -298,27 +298,27 @@ noncomputable def pmfEquivMarkovKernel (S : Type*) [Fintype S]
     (S → PMF S) ≃ {κ : Kernel S S // IsMarkovKernel κ} where
   toFun p := ⟨Kernel.ofPMF p, inferInstance⟩
   invFun κ :=
-    let _ := κ.2
-    κ.1.toPMF
+    let _ := κ.property
+    κ.val.toPMF
   left_inv p := Kernel.toPMF_ofPMF p
   right_inv κ :=
-    let _ := κ.2
-    Subtype.ext (Kernel.ofPMF_toPMF κ.1)
+    let _ := κ.property
+    Subtype.ext (Kernel.ofPMF_toPMF κ.val)
 
 /-- Forward evaluation of `pmfEquivMarkovKernel`. -/
 @[simp, grind =]
 theorem pmfEquivMarkovKernel_apply {S : Type*} [Fintype S]
     [MeasurableSpace S] [MeasurableSingletonClass S] (p : S → PMF S) :
-    (pmfEquivMarkovKernel S p).1 = Kernel.ofPMF p := by rfl
+    (pmfEquivMarkovKernel S p).val = Kernel.ofPMF p := by rfl
 
 /-- Inverse evaluation of `pmfEquivMarkovKernel`. -/
 @[simp, grind =]
 theorem pmfEquivMarkovKernel_symm_apply {S : Type*} [Fintype S]
     [MeasurableSpace S] [MeasurableSingletonClass S]
     (κ : {κ : Kernel S S // IsMarkovKernel κ}) (x y : S) :
-    (pmfEquivMarkovKernel S).symm κ x y = κ.1 x {y} := by
-  let _ := κ.2
-  exact Kernel.toPMF_apply κ.1 x y
+    (pmfEquivMarkovKernel S).symm κ x y = κ.val x {y} := by
+  let _ := κ.property
+  exact Kernel.toPMF_apply κ.val x y
 
 /-- Triangle commutativity: converting a stochastic matrix to a PMF family and then to a Markov
 kernel equals `stochasticMatrixEquivMarkovKernel`. -/
@@ -336,7 +336,7 @@ theorem pmfEquivMarkovKernel_comp_stochasticMatrixEquivPMF {S : Type*} [Fintype 
   congr 1
   ext x y
   rw [kernelToStochasticMatrix_apply, Kernel.ofPMF_apply_singleton,
-    stochasticMatrixEquivPMF_apply, ENNReal.toReal_ofReal (P.2.nonneg x y)]
+    stochasticMatrixEquivPMF_apply, ENNReal.toReal_ofReal (P.property.nonneg x y)]
 
 end CanonicalEquivs
 
@@ -657,12 +657,12 @@ theorem measureToVec_bind [Fintype S] [MeasurableSingletonClass S]
 theorem pmf_bind_toMeasure_eq_probVecToMeasure_vecMul [Fintype S] [MeasurableSingletonClass S]
     {π : S → ℝ} (hπ : IsProbDist π)
     (P : {P : Matrix S S ℝ // ProbabilityTheory.IsStochasticMatrix P}) :
-    (hπ.toPMF.bind (stochasticMatrixEquivPMF S P)).toMeasure = probVecToMeasure (π ᵥ* P.1) := by
-  have hker : Kernel.ofPMF (stochasticMatrixEquivPMF S P) = stochasticMatrixToKernel P.1 := by
+    (hπ.toPMF.bind (stochasticMatrixEquivPMF S P)).toMeasure = probVecToMeasure (π ᵥ* P.val) := by
+  have hker : Kernel.ofPMF (stochasticMatrixEquivPMF S P) = stochasticMatrixToKernel P.val := by
     have h := congrArg Subtype.val (pmfEquivMarkovKernel_comp_stochasticMatrixEquivPMF P)
     simpa only [pmfEquivMarkovKernel_apply, stochasticMatrixEquivMarkovKernel_apply] using h
   rw [PMF.toMeasure_bind, hker, ← probVecToMeasure_eq_toPMF_toMeasure hπ,
-    probVecToMeasure_vecMul hπ.nonneg P.2.nonneg]
+    probVecToMeasure_vecMul hπ.nonneg P.property.nonneg]
 
 end VectorMeasureAction
 

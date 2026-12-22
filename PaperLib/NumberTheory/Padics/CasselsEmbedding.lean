@@ -8,13 +8,13 @@ module
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 
-import PaperLib.NumberTheory.Padics.DigitPeriodicity
 import Mathlib.Algebra.MonoidAlgebra.Cardinal
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Data.Finsupp.Encodable
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.NumberTheory.Padics.Hensel
 import Mathlib.RingTheory.AlgebraicIndependent.Transcendental
+import TauCeti.NumberTheory.Padics.Cardinality
 
 /-!
 # Cassels' $p$-adic Embedding Theorem
@@ -27,9 +27,9 @@ into $\mathbb{Z}_p^\times$ (Cassels 1976; Lech 1953).
 We give a self-contained, elementary proof under standard Lean axioms built from four ingredients:
 1. **Schur's theorem** (`Padic.exists_prime_gt_and_dvd_eval`): every nonconstant integer polynomial
    admits arbitrarily large prime divisors among its integer values.
-2. **Uncountability of $\mathbb{Z}_p$** (`Padic.uncountable_padicInt`) via canonical base-$p$
-   digits (`PaperLib.NumberTheory.Padics.DigitPeriodicity`), yielding algebraically independent
-   lifts in prescribed congruence classes modulo $p\mathbb{Z}_p$.
+2. **Uncountability of $\mathbb{Z}_p$** (`Padic.uncountable_padicInt`) via the continuum
+   cardinality of $\mathbb{Q}_p$ (`TauCeti.Padic.cardinalMk_eq_continuum`), yielding algebraically
+   independent lifts in prescribed congruence classes modulo $p\mathbb{Z}_p$.
 3. **Transcendence basis, primitive element, and uniform denominator clearing** over
    $\mathbb{Z}[X_1, \dots, X_r]$.
 4. **Integer specialization and Hensel's lemma** (`hensels_lemma`) to lift a simple root modulo $p$
@@ -49,6 +49,11 @@ We give a self-contained, elementary proof under standard Lean axioms built from
 * `Padic.exists_prime_gt_three_and_fieldHom_padic_witness`, `Padic.isEmpty_ringHom_zmod_padic`,
   `Padic.not_exists_prime_dvd_eval_one`: positive witness and sharpness counterexamples for
   characteristic zero and nonconstancy.
+
+## References
+
+* Shintaro Murakami, Yohei Tachiya, *Linear independence of certain numbers in the base-$b$
+  number system*, arXiv:2205.15601 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,21 +115,17 @@ theorem exists_prime_gt_and_dvd_eval (f : ℤ[X]) (hf : 0 < f.natDegree) (B : �
 
 /-- The ring of $p$-adic integers `ℤ_[p]` is uncountable for every prime `p`. -/
 theorem uncountable_padicInt {p : ℕ} [hp : Fact p.Prime] : Uncountable ℤ_[p] := by
-  have hbool : Uncountable (ℕ → Bool) := by
-    rw [← not_countable_iff]; intro _
-    obtain ⟨g, hg⟩ := exists_surjective_nat (ℕ → Bool)
-    obtain ⟨n, hn⟩ := hg fun k ↦ !g k k
-    have hdiag := congr_fun hn n
-    cases h : g n n <;> simp [h] at hdiag
-  let enc : (ℕ → Bool) → ℤ_[p] := fun b ↦
-    ∑' k : ℕ, (((if b k then 1 else 0 : ℕ) : ℤ_[p]) * (p : ℤ_[p]) ^ k)
-  refine Function.Injective.uncountable (f := enc) fun b₁ b₂ h ↦ funext fun n ↦ ?_
-  have hlt : ∀ b : ℕ → Bool, ∀ k, (if b k then 1 else 0) < p := fun b k ↦ by
-    split_ifs; exacts [hp.out.one_lt, hp.out.pos]
-  have hd : (enc b₁).digit n = (enc b₂).digit n := by rw [h]
-  rw [PadicInt.digit_tsum_natCast_mul_pow (hlt b₁),
-    PadicInt.digit_tsum_natCast_mul_pow (hlt b₂)] at hd
-  cases hb₁ : b₁ n <;> cases hb₂ : b₂ n <;> simp [hb₁, hb₂] at hd ⊢
+  rw [uncountable_iff_not_countable]
+  intro _
+  have : IsFractionRing ℤ_[p] ℚ_[p] := PadicInt.isFractionRing
+  have hq : Countable ℚ_[p] :=
+    Function.Surjective.countable
+      (f := fun xy : ℤ_[p] × ℤ_[p] ↦ (xy.1 : ℚ_[p]) / (xy.2 : ℚ_[p])) fun x ↦ by
+        obtain ⟨a, b, _, hx⟩ := IsFractionRing.div_surjective (A := ℤ_[p]) x
+        exact ⟨(a, b), hx⟩
+  have hle : Cardinal.mk ℚ_[p] ≤ Cardinal.aleph0 := Cardinal.mk_le_aleph0
+  rw [TauCeti.Padic.cardinalMk_eq_continuum p] at hle
+  exact Cardinal.aleph0_lt_continuum.not_ge hle
 
 private lemma exists_algIndep_padicInt_mod_p (p : ℕ) [hp : Fact p.Prime] :
     ∀ {r : ℕ} (a : Fin r → ℤ), ∃ τ : Fin r → ℤ_[p],
@@ -147,8 +148,8 @@ private lemma exists_algIndep_padicInt_mod_p (p : ℕ) [hp : Fact p.Prime] :
       have : Countable (Polynomial A₀) := Function.injective_id.countable
       have halg_count : ({x : ℚ_[p] | IsAlgebraic A₀ x}).Countable := by
         refine (Set.countable_iUnion fun P : {P : Polynomial A₀ // P ≠ 0} ↦
-          (finite_setOfPred_isRoot (p := P.1.map (algebraMap A₀ ℚ_[p])) fun h0 ↦
-            P.2 (map_injective (algebraMap A₀ ℚ_[p]) Subtype.val_injective
+          (finite_setOfPred_isRoot (p := P.val.map (algebraMap A₀ ℚ_[p])) fun h0 ↦
+            P.property (map_injective (algebraMap A₀ ℚ_[p]) Subtype.val_injective
               (by simpa using h0))).countable).mono fun x ⟨P, hP_ne, hPx⟩ ↦ Set.mem_iUnion.mpr
                 ⟨⟨P, hP_ne⟩, by simpa [IsRoot, aeval_def, eval_map] using hPx⟩
       let shift : ℤ_[p] → ℚ_[p] := fun w ↦
@@ -186,7 +187,7 @@ private lemma exists_maximal_algIndep_subset {K : Type*} [Field K] [CharZero K] 
     S.powerset.filter fun I ↦ AlgebraicIndependent ℚ (fun x : I ↦ (x : K))
   have hne : cands.Nonempty := by
     refine ⟨∅, Finset.mem_filter.mpr ⟨Finset.empty_mem_powerset S, ?_⟩⟩
-    have : IsEmpty (∅ : Finset K) := ⟨fun x ↦ Finset.notMem_empty x.1 x.2⟩
+    have : IsEmpty (∅ : Finset K) := ⟨fun x ↦ Finset.notMem_empty x.val x.property⟩
     exact algebraicIndependent_empty_type
   obtain ⟨I, hI_mem, hI_max⟩ := Finset.exists_max_image cands Finset.card hne
   obtain ⟨hIS, hI_ind⟩ := Finset.mem_filter.mp hI_mem
@@ -202,9 +203,9 @@ private lemma exists_maximal_algIndep_subset {K : Type*} [Field K] [CharZero K] 
         have hsub : Algebra.adjoin ℚ (Set.range valI) ≤
             (IntermediateField.adjoin ℚ (I : Set K)).toSubalgebra :=
           Algebra.adjoin_le_iff.mpr
-            (by rintro _ ⟨y, rfl⟩; exact IntermediateField.subset_adjoin _ _ y.2)
+            (by rintro _ ⟨y, rfl⟩; exact IntermediateField.subset_adjoin _ _ y.property)
         let j : Algebra.adjoin ℚ (Set.range valI) →+* IntermediateField.adjoin ℚ (I : Set K) :=
-          { toFun := fun x ↦ ⟨x.1, hsub x.2⟩, map_one' := rfl, map_mul' := fun _ _ ↦ rfl
+          { toFun := fun x ↦ ⟨x.val, hsub x.property⟩, map_one' := rfl, map_mul' := fun _ _ ↦ rfl
             map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
         have hj_inj : Function.Injective j := fun x y h ↦
           Subtype.ext (congrArg (Subtype.val : IntermediateField.adjoin ℚ (I : Set K) → K) h)
@@ -215,18 +216,18 @@ private lemma exists_maximal_algIndep_subset {K : Type*} [Field K] [CharZero K] 
     have hopt : AlgebraicIndependent ℚ (fun o : Option I ↦ o.elim s valI) :=
       (hI_ind.option_iff_transcendental s).mpr htrans_adjoin
     let e : (insert s I : Finset K) ≃ Option I :=
-      { toFun := fun x ↦ if hx : x.1 = s then none
-          else some ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hx⟩
+      { toFun := fun x ↦ if hx : x.val = s then none
+          else some ⟨x.val, (Finset.mem_insert.mp x.property).resolve_left hx⟩
         invFun := Option.elim' ⟨s, Finset.mem_insert_self s I⟩
-          (fun y ↦ ⟨y.1, Finset.mem_insert_of_mem y.2⟩)
-        left_inv := fun x ↦ by by_cases hx : x.1 = s <;> ext <;> simp [hx]
+          (fun y ↦ ⟨y.val, Finset.mem_insert_of_mem y.property⟩)
+        left_inv := fun x ↦ by by_cases hx : x.val = s <;> ext <;> simp [hx]
         right_inv := fun o ↦ by
           cases o with
           | none => simp
-          | some y => simp [show y.1 ≠ s from fun h ↦ hsI (h ▸ y.2)] }
+          | some y => simp [show y.val ≠ s from fun h ↦ hsI (h ▸ y.property)] }
     have hcomp : (fun x : (insert s I : Finset K) ↦ (x : K)) =
         (fun o : Option I ↦ o.elim s valI) ∘ e :=
-      funext fun x ↦ by by_cases hx : x.1 = s <;> simp [e, hx, valI]
+      funext fun x ↦ by by_cases hx : x.val = s <;> simp [e, hx, valI]
     have hle := hI_max (insert s I) (Finset.mem_filter.mpr
       ⟨Finset.mem_powerset.mpr (Finset.insert_subset hs hIS), hcomp ▸ hopt.comp e e.injective⟩)
     rw [Finset.card_insert_of_notMem hsI] at hle; omega
@@ -255,7 +256,7 @@ private lemma exists_common_denom_poly {r : ℕ} {K₀ : Type*} [Field K₀]
     · rw [Finset.sum_eq_single n]
       · simp only [↓reduceIte, map_mul]
         rw [← hPQ n, ← mul_assoc, ← map_mul, Finset.prod_erase_mul _ _ hn]
-      · intro b _ hbn; exact ite_eq_right_iff.mpr fun h ↦ absurd h hbn
+      · intro b _ hbn; exact ite_eq_right_iff.mpr fun h ↦ absurd h.symm hbn
       · intro h; exact absurd hn h
     · rw [Finset.sum_eq_zero]
       · rw [map_zero, Polynomial.notMem_support_iff.mp hn, mul_zero]
@@ -289,11 +290,11 @@ private lemma exists_fraction_repr_adjoin {K : Type*} [Field K] [CharZero K] (I 
   set K₀ : IntermediateField ℚ K := IntermediateField.adjoin ℚ (I : Set K)
   let r : ℕ := I.card
   let eI : Fin r ≃ I := I.equivFin.symm
-  let t : Fin r → K := fun i ↦ (eI i).1
+  let t : Fin r → K := fun i ↦ (eI i).val
   have ht_ind : AlgebraicIndependent ℚ t := hI_ind.comp eI eI.injective
   let ιK₀ : MvPolynomial (Fin r) ℤ →+* K₀ :=
     MvPolynomial.eval₂Hom (Int.castRingHom K₀)
-      (fun i ↦ ⟨t i, IntermediateField.subset_adjoin _ _ (eI i).2⟩)
+      (fun i ↦ ⟨t i, IntermediateField.subset_adjoin _ _ (eI i).property⟩)
   have hιK₀_inj : Function.Injective ιK₀ := fun P₁ P₂ h ↦ by
     have hcomp : (algebraMap K₀ K).comp ιK₀ =
         (MvPolynomial.aeval t).toRingHom.comp (MvPolynomial.map (Int.castRingHom ℚ)) := by
@@ -311,7 +312,7 @@ private lemma exists_fraction_repr_adjoin {K : Type*} [Field K] [CharZero K] (I 
         change algebraMap K₀ K (IsFractionRing.lift hιK₀_inj (algebraMap _ _ x)) = _
         rw [IsFractionRing.lift_algebraMap]; rfl
       rw [IsFractionRing.ringHom_fieldRange_eq_of_comp_eq hcomp_eq]
-      refine le_antisymm (Subfield.closure_le.mpr (by rintro _ ⟨G, rfl⟩; exact (ιK₀ G).2)) ?_
+      refine le_antisymm (Subfield.closure_le.mpr (by rintro _ ⟨G, rfl⟩; exact (ιK₀ G).property)) ?_
       rw [IntermediateField.adjoin_toSubfield]
       refine Subfield.closure_le.mpr (Set.union_subset ?_
         (fun x hx ↦ Subfield.subset_closure ⟨MvPolynomial.X (eI.symm ⟨x, hx⟩), by simp [ιK₀, t]⟩))
@@ -322,7 +323,7 @@ private lemma exists_fraction_repr_adjoin {K : Type*} [Field K] [CharZero K] (I 
       exact div_mem (Subfield.subset_closure ⟨MvPolynomial.C q.num, by simp [ιK₀]⟩)
         (Subfield.subset_closure ⟨MvPolynomial.C (q.den : ℤ), by simp [ιK₀]⟩)
     intro z
-    obtain ⟨u, hu⟩ : (z : K) ∈ ((algebraMap K₀ K).comp liftK₀).fieldRange := hrange ▸ z.2
+    obtain ⟨u, hu⟩ : (z : K) ∈ ((algebraMap K₀ K).comp liftK₀).fieldRange := hrange ▸ z.property
     exact ⟨u, Subtype.ext hu⟩
   refine ⟨r, ιK₀, RingEquiv.ofBijective liftK₀ ⟨liftK₀.injective, hliftK₀_surj⟩,
     hιK₀_inj, fun G ↦ IsFractionRing.lift_algebraMap hιK₀_inj G, fun z ↦ ?_⟩
@@ -346,17 +347,17 @@ private lemma build_padic_fieldHom_of_hensel_lift {K : Type*} [Field K] [CharZer
     (hF : F.map ιK₀ = Polynomial.C (ιK₀ Q) * minpoly K₀ α)
     {PS : S → Polynomial (MvPolynomial (Fin r) ℤ)}
     (hPS : ∀ s : S, Polynomial.aeval α ((PS s).map ιK₀) =
-      algebraMap K₀ L' (ιK₀ Q) * ⟨s.1, hSL' s.2⟩)
+      algebraMap K₀ L' (ιK₀ Q) * ⟨s.val, hSL' s.property⟩)
     {PU : U → Polynomial (MvPolynomial (Fin r) ℤ)}
     (hPU : ∀ u : U, Polynomial.aeval α ((PU u).map ιK₀) =
-      algebraMap K₀ L' (ιK₀ Q) * ⟨u.1⁻¹, inv_mem (hSL' (hUS u.2))⟩)
+      algebraMap K₀ L' (ιK₀ Q) * ⟨u.val⁻¹, inv_mem (hSL' (hUS u.property))⟩)
     (p : ℕ) [Fact p.Prime] (τ : Fin r → ℤ_[p]) (β : ℤ_[p])
     (hτ_ind : AlgebraicIndependent ℚ (fun i ↦ (τ i : ℚ_[p])))
     (hβ_eval : (F.map (MvPolynomial.eval₂Hom (Int.castRingHom ℤ_[p]) τ)).eval β = 0)
     (hQ_norm_one : ‖((MvPolynomial.eval₂Hom (Int.castRingHom ℤ_[p]) τ Q : ℤ_[p]) : ℚ_[p])‖ = 1) :
     ∃ ψ : IntermediateField.adjoin ℚ (S : Set K) →+* ℚ_[p],
-      (∀ s : S, ‖ψ ⟨s.1, IntermediateField.subset_adjoin _ _ s.2⟩‖ ≤ 1) ∧
-      (∀ u : U, ‖ψ ⟨u.1, IntermediateField.subset_adjoin _ _ (hUS u.2)⟩‖ = 1) := by
+      (∀ s : S, ‖ψ ⟨s.val, IntermediateField.subset_adjoin _ _ s.property⟩‖ ≤ 1) ∧
+      (∀ u : U, ‖ψ ⟨u.val, IntermediateField.subset_adjoin _ _ (hUS u.property)⟩‖ = 1) := by
   let evτ : MvPolynomial (Fin r) ℤ →+* ℤ_[p] := MvPolynomial.eval₂Hom (Int.castRingHom ℤ_[p]) τ
   let evτQ : MvPolynomial (Fin r) ℤ →+* ℚ_[p] := PadicInt.Coe.ringHom.comp evτ
   have hevτQ_inj : Function.Injective evτQ := fun P₁ P₂ h ↦ by
@@ -420,22 +421,27 @@ private lemma build_padic_fieldHom_of_hensel_lift {K : Type*} [Field K] [CharZer
       rw [← norm_mul, hmul']; exact PadicInt.norm_le_one _
     rwa [hnorm_Q, one_mul] at hnorm_mul
   set L : IntermediateField ℚ K := IntermediateField.adjoin ℚ (S : Set K)
-  have hL_le_L' : L.toSubfield ≤ L'.toSubfield := Subfield.closure_le.mpr (Set.union_subset
-    (by rintro _ ⟨q, rfl⟩; exact (algebraMap K₀ L' (algebraMap ℚ K₀ q)).2) hSL')
+  have hL_le_L' : L.toSubfield ≤ L'.toSubfield := by
+    rw [show L = IntermediateField.adjoin ℚ (S : Set K) from rfl,
+      IntermediateField.adjoin_toSubfield]
+    exact Subfield.closure_le.mpr (Set.union_subset
+      (by rintro _ ⟨q, rfl⟩; exact (algebraMap K₀ L' (algebraMap ℚ K₀ q)).property) hSL')
   let ψ : L →+* ℚ_[p] := ψ'.comp
-    { toFun := fun x ↦ ⟨x.1, hL_le_L' x.2⟩
+    { toFun := fun x ↦ ⟨x.val, hL_le_L' x.property⟩
       map_one' := rfl, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
   have hψ_eq : ∀ (x : K) (hxL : x ∈ L) (hxL' : x ∈ L'), ψ ⟨x, hxL⟩ = ψ' ⟨x, hxL'⟩ :=
     fun _ _ _ ↦ rfl
   refine ⟨ψ, fun s ↦ ?_, fun u ↦ ?_⟩
-  · rw [hψ_eq s.1 _ (hSL' s.2)]; exact hψ'_le_one _ (PS s) (hPS s)
-  · rw [hψ_eq u.1 _ (hSL' (hUS u.2))]
-    let uL' : L' := ⟨u.1, hSL' (hUS u.2)⟩
-    let uinvL' : L' := ⟨u.1⁻¹, inv_mem uL'.2⟩
-    have hle1 : ‖ψ' uL'‖ ≤ 1 := hψ'_le_one uL' (PS ⟨u.1, hUS u.2⟩) (hPS ⟨u.1, hUS u.2⟩)
+  · rw [hψ_eq s.val _ (hSL' s.property)]; exact hψ'_le_one _ (PS s) (hPS s)
+  · rw [hψ_eq u.val _ (hSL' (hUS u.property))]
+    let uL' : L' := ⟨u.val, hSL' (hUS u.property)⟩
+    let uinvL' : L' := ⟨u.val⁻¹, inv_mem uL'.property⟩
+    have hle1 : ‖ψ' uL'‖ ≤ 1 := hψ'_le_one uL' (PS ⟨u.val, hUS u.property⟩)
+      (hPS ⟨u.val, hUS u.property⟩)
     have hle_inv : ‖ψ' uinvL'‖ ≤ 1 := hψ'_le_one uinvL' (PU u) (hPU u)
     have hprod_one : ‖ψ' uL'‖ * ‖ψ' uinvL'‖ = 1 := by
-      rw [← norm_mul, ← map_mul, show uL' * uinvL' = 1 by ext; exact mul_inv_cancel₀ (hU u.1 u.2),
+      rw [← norm_mul, ← map_mul,
+        show uL' * uinvL' = 1 by ext; exact mul_inv_cancel₀ (hU u.val u.property),
         map_one, norm_one]
     refine le_antisymm hle1 ?_
     by_contra hlt
@@ -455,8 +461,8 @@ private lemma exists_cassels_algebraic_data {K : Type*} [Field K] [CharZero K]
         (F.map (MvPolynomial.eval₂Hom (Int.castRingHom ℤ_[p]) τ)).eval β = 0 →
         ‖((MvPolynomial.eval₂Hom (Int.castRingHom ℤ_[p]) τ Q : ℤ_[p]) : ℚ_[p])‖ = 1 →
         ∃ ψ : IntermediateField.adjoin ℚ (S : Set K) →+* ℚ_[p],
-          (∀ s : S, ‖ψ ⟨s.1, IntermediateField.subset_adjoin _ _ s.2⟩‖ ≤ 1) ∧
-          (∀ u : U, ‖ψ ⟨u.1, IntermediateField.subset_adjoin _ _ (hUS u.2)⟩‖ = 1) := by
+          (∀ s : S, ‖ψ ⟨s.val, IntermediateField.subset_adjoin _ _ s.property⟩‖ ≤ 1) ∧
+          (∀ u : U, ‖ψ ⟨u.val, IntermediateField.subset_adjoin _ _ (hUS u.property)⟩‖ = 1) := by
   classical
   obtain ⟨I, _, hI_ind, hS_alg⟩ := exists_maximal_algIndep_subset S
   set K₀ : IntermediateField ℚ K := IntermediateField.adjoin ℚ (I : Set K)
@@ -477,9 +483,9 @@ private lemma exists_cassels_algebraic_data {K : Type*} [Field K] [CharZero K]
     rwa [← IntermediateField.mem_toSubalgebra,
       IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic hα_int.isAlgebraic,
       Algebra.adjoin_singleton_eq_range_aeval] at hx_mem
-  choose gS hgS using fun s : S ↦ hreprL' ⟨s.1, IntermediateField.subset_adjoin _ _ s.2⟩
+  choose gS hgS using fun s : S ↦ hreprL' ⟨s.val, IntermediateField.subset_adjoin _ _ s.property⟩
   choose gUinv hgUinv using fun u : U ↦
-    hreprL' ⟨u.1⁻¹, inv_mem (IntermediateField.subset_adjoin _ _ (hUS u.2))⟩
+    hreprL' ⟨u.val⁻¹, inv_mem (IntermediateField.subset_adjoin _ _ (hUS u.property))⟩
   obtain ⟨r, ιK₀, equivK₀, hιK₀_inj, hequivK₀, hreprK₀⟩ := exists_fraction_repr_adjoin I hI_ind
   let ps : Finset (Polynomial K₀) :=
     {μ, A', B'} ∪ Finset.univ.image gS ∪ Finset.univ.image gUinv
@@ -632,7 +638,7 @@ theorem exists_prime_gt_and_ringHom_padicInt {K : Type*} [Field K] [CharZero K]
         (Finset.mem_coe.mpr (Finset.mem_union_left U ht)))
       (fun n ↦ by simp) (fun _ _ _ _ ↦ add_mem) (fun _ _ _ _ ↦ mul_mem) hx
   let incl : Algebra.adjoin ℤ (T : Set K) →+* L :=
-    { toFun := fun x ↦ ⟨x.1, hsub x.1 x.2⟩
+    { toFun := fun x ↦ ⟨x.val, hsub x.val x.property⟩
       map_one' := rfl, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
   let ψsub : Algebra.adjoin ℤ (T : Set K) →+* ℚ_[p] := ψ.comp incl
   have hψsub_eq : ∀ (x : K) (hxA : x ∈ Algebra.adjoin ℤ (T : Set K)) (hxL : x ∈ L),

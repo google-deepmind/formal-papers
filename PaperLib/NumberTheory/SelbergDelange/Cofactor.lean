@@ -29,6 +29,11 @@ $\mathrm{Re}(s) = 1 / 2$.
   `ArithmeticFunction.LSeries_eq_mul_riemannZetaPow`,
   `ArithmeticFunction.LSeries_selbergDelangeCofactor_eulerProduct_hasProd`,
   `ArithmeticFunction.LSeries_selbergDelangeCofactor_ne_zero`
+
+## References
+
+* Bikram Misra, Biswajyoti Saha, *Triple convolution sums of the generalised divisor functions
+  and related sums over primes*, arXiv:2509.04610 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

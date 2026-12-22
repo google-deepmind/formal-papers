@@ -52,6 +52,11 @@ decreasing natural-number potential).
   `Digraph.isPPosition_iff_even_remoteness`, `Digraph.isNPosition_iff_odd_remoteness`,
   `Digraph.remoteness_le_height`, `Digraph.IsRemotenessOptimal`,
   `Digraph.Iso.remoteness_eq`
+
+## References
+
+* Shun-ichi Kimura, Takahiro Yamashita, *On variations of Yama Nim and Triangular Nim*,
+  arXiv:2310.06610 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -122,12 +127,12 @@ theorem wellFounded_flip_of_isAcyclic_finite_reachable {G : Digraph V}
   let S : Set V := {t : V | ReflTransGen G.Adj s t}
   have : Finite S := (hreach s).to_subtype
   have hwfS : WellFounded (flip (G.induce S).Adj) := (hG.induce S).wellFounded_flip
-  have hacc : ∀ x : S, Acc (flip G.Adj) x.1 := by
+  have hacc : ∀ x : S, Acc (flip G.Adj) x.val := by
     intro x
     induction x using hwfS.induction with
     | h x ih =>
-      refine Acc.intro x.1 fun y hy ↦ ?_
-      have hyS : y ∈ S := x.2.tail hy
+      refine Acc.intro x.val fun y hy ↦ ?_
+      have hyS : y ∈ S := x.property.tail hy
       exact ih ⟨y, hyS⟩ (induce_adj.mpr hy)
   exact hacc ⟨s, .refl⟩
 
@@ -141,7 +146,7 @@ theorem Iso.wellFounded_flip {W : Type*} {G : Digraph V} {H : Digraph W} (φ : G
 private lemma exists_mem_outNeighborSet_of_not_isSink {G : Digraph V} {s : V}
     (hs : ¬ G.IsSink s) : (G.outNeighborSet s).Nonempty := by
   rw [isSink_iff_outNeighborSet_eq_empty] at hs
-  exact Set.nonempty_iff_ne_empty.mpr hs
+  exact Set.ne_empty_iff_nonempty.mp hs
 
 end WellFoundedBridges
 
@@ -155,7 +160,7 @@ noncomputable def height (G : Digraph V) (hwf : WellFounded (flip G.Adj))
   hwf.fix fun s f ↦ by
     classical
     exact if hs : (G.outNeighborSet s).Nonempty then
-      ((hfin s).toFinset.attach.image fun t ↦ f t.1 ((hfin s).mem_toFinset.mp t.2)).max'
+      ((hfin s).toFinset.attach.image fun t ↦ f t.val ((hfin s).mem_toFinset.mp t.property)).max'
         (by
           obtain ⟨t, ht⟩ := hs
           exact ⟨f t ht, Finset.mem_image.mpr ⟨⟨t, (hfin s).mem_toFinset.mpr ht⟩,
@@ -171,7 +176,7 @@ lemma height_def (G : Digraph V) (hwf : WellFounded (flip G.Adj))
         (sSup (G.height hwf hfin '' G.outNeighborSet s) + 1) 0 := by
   classical
   conv_lhs => rw [height, WellFounded.fix_eq]
-  set S : Finset ℕ := (hfin s).toFinset.attach.image fun t ↦ G.height hwf hfin t.1
+  set S : Finset ℕ := (hfin s).toFinset.attach.image fun t ↦ G.height hwf hfin t.val
   have hcoe : (S : Set ℕ) = G.height hwf hfin '' G.outNeighborSet s := by
     ext n
     simp only [S, Finset.coe_image, mem_image, Finset.mem_coe, Finset.mem_attach, true_and,
@@ -370,7 +375,7 @@ noncomputable def remoteness (G : Digraph V) (hwf : WellFounded (flip G.Adj))
   hwf.fix fun s f ↦ by
     classical
     let allVals : Finset ℕ :=
-      (hfin s).toFinset.attach.image fun t ↦ f t.1 ((hfin s).mem_toFinset.mp t.2)
+      (hfin s).toFinset.attach.image fun t ↦ f t.val ((hfin s).mem_toFinset.mp t.property)
     let evenVals : Finset ℕ := allVals.filter Even
     exact if hev : evenVals.Nonempty then evenVals.min' hev + 1
       else if hall : allVals.Nonempty then allVals.max' hall + 1
@@ -389,7 +394,7 @@ lemma remoteness_def (G : Digraph V) (hwf : WellFounded (flip G.Adj))
   classical
   conv_lhs => rw [remoteness, WellFounded.fix_eq]
   set allF : Finset ℕ :=
-    (hfin s).toFinset.attach.image fun t ↦ G.remoteness hwf hfin t.1
+    (hfin s).toFinset.attach.image fun t ↦ G.remoteness hwf hfin t.val
   set evenF : Finset ℕ := allF.filter Even
   set evenS : Set ℕ := {n : ℕ | ∃ t : V, G.Adj s t ∧ Even (G.remoteness hwf hfin t) ∧
     G.remoteness hwf hfin t = n}
@@ -773,7 +778,7 @@ theorem exists_fin_three_remoteness_lt_height_and_optimal_witness :
   let G : Digraph (Fin 3) := ⟨fun u v ↦ v < u⟩
   have hwf : WellFounded (flip G.Adj) := wellFounded_flip_of_measure (f := Fin.val) fun h ↦ h
   have hfin : G.IsOutLocallyFinite := IsOutLocallyFinite.of_finite G
-  have h0_sink : G.IsSink 0 := fun w hw ↦ Nat.not_lt_zero w.1 hw
+  have h0_sink : G.IsSink 0 := fun w hw ↦ Nat.not_lt_zero w.val hw
   have h0_r : G.remoteness hwf hfin 0 = 0 := remoteness_eq_zero_of_isSink h0_sink
   have h0_h : G.height hwf hfin 0 = 0 := height_eq_zero_of_isSink h0_sink
   have h0_P : G.IsPPosition hwf 0 := isPPosition_of_isSink h0_sink
@@ -800,14 +805,14 @@ theorem exists_fin_three_remoteness_lt_height_and_optimal_witness :
     have hlt := height_lt_of_adj (hwf := hwf) (hfin := hfin) h10
     have hle : G.height hwf hfin 1 ≤ 1 :=
       (height_le_iff_of_not_isSink (hwf := hwf) (hfin := hfin) (fun h ↦ h 0 h10)).mpr fun t ht ↦ by
-        have ht0 : t = 0 := Fin.ext (by change t.1 < 1 at ht; omega)
+        have ht0 : t = 0 := Fin.ext (by change t.val < 1 at ht; omega)
         subst ht0; rw [h0_h]
     omega
   have h2_h : G.height hwf hfin 2 = 2 := by
     have hlt := height_lt_of_adj (hwf := hwf) (hfin := hfin) h21
     have hle : G.height hwf hfin 2 ≤ 2 :=
       (height_le_iff_of_not_isSink (hwf := hwf) (hfin := hfin) (fun h ↦ h 0 h20)).mpr fun t ht ↦ by
-        have htlt : t.1 < 2 := ht
+        have htlt : t.val < 2 := ht
         rcases Nat.lt_succ_iff_lt_or_eq.mp htlt with h0 | h1
         · have ht0 : t = 0 := Fin.ext (by omega)
           subst ht0; omega

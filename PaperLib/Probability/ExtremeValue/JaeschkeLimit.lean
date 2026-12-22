@@ -48,6 +48,8 @@ unconditionally under standard Lean axioms.
 
 * D. Jaeschke, *The asymptotic distribution of the supremum of the standardized empirical
   distribution function on subintervals*, *Ann. Statist.* **7** (1979), no. 1, 108–115, Theorem 1.
+* Dietmar Ferger, *On the supremum and its location of the standardized uniform empirical
+  process*, arXiv:2512.17674 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -265,9 +267,9 @@ theorem jaeschke_weighted_empirical_supremum_limit_hasLaw
   have hmain := jaeschke_weighted_empirical_supremum_limit hk hX_indep hX_law
   refine ⟨hmain.forall_aemeasurable, hY.aemeasurable, ?_⟩
   have hlim_eq :
-      (⟨P'.map Y, inferInstance⟩ : ProbabilityMeasure ℝ) =
-        ⟨(gumbelMeasure (Real.log 2) 1).map id, inferInstance⟩ :=
-    Subtype.ext (hY.map_eq.trans Measure.map_id.symm)
+      (P'.map Y).toProbabilityMeasure =
+        ((gumbelMeasure (Real.log 2) 1).map id).toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj _ _).mpr (hY.map_eq.trans Measure.map_id.symm)
   rw [hlim_eq]
   exact hmain.tendsto
 

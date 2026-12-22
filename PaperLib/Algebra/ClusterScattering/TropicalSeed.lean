@@ -1,7 +1,8 @@
 module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Basic
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Class
 
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 

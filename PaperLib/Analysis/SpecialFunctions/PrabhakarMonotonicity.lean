@@ -40,6 +40,11 @@ $\alpha\gamma \le \beta$.
   uniform $(1 + x)^{-\gamma}$ algebraic decay, limit at $+\infty$, and shift identity.
 - `Real.isCompletelyMonotone_prabhakar_neg_half`, `Real.prabhakar_one_one_two_eq`,
   `Real.not_isCompletelyMonotone_prabhakar_neg_one_one_two`: positive and sharpness witnesses.
+
+## References
+
+* Nick Laskin, *A New Family of Fractional Counting Probability Distributions*, arXiv:2301.07100
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -268,7 +273,7 @@ private lemma integral_exp_neg_two_mul_comp_exp_eq {α β γ : ℝ} (hα : 0 < �
       refine Finset.sum_congr rfl fun n _ ↦ ?_
       have hexp : Real.exp (-(2 * (p : ℝ))) * Real.exp (-(p : ℝ)) ^ n =
           Real.exp (-((2 + (n : ℝ)) * (p : ℝ))) := by
-        rw [← Real.exp_nat_mul, ← Real.exp_add]
+        rw [← exp_natCast_mul, ← Real.exp_add]
         congr 1
         ring
       calc Real.exp (-(2 * (p : ℝ))) * (P.coeff n * Real.exp (-(p : ℝ)) ^ n)

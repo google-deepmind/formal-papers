@@ -20,9 +20,15 @@ import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Topology.Algebra.Module.PerfectSpace
 import PaperLib.AlgebraicGeometry.ProjectiveSpace.IsolatedZeroJacobian
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Analysis.Calculus.Deriv.Matrix
+import TauCeti.Analysis.Calculus.FDeriv.Adjugate
+import TauCeti.Analysis.MvPolynomial.Jacobian
 import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.MeasureTheory.Integral.DivergenceTheorem.CompactSupport
+import TauCeti.Topology.Algebra.MvPolynomial.Nonvanishing
 
 /-!
 # Local Holomorphic Degree and Persistence of Isolated Complex Polynomial Zeros
@@ -35,7 +41,7 @@ The proof uses Heinz's analytic degree integral in real coordinates `ℝ^{2R}` t
 Piola identity:
 1. For any `C²` map `u : ℝ^m → ℝ^m`, the columns of the adjugate Jacobian satisfy the Piola
    divergence-free identity `∑ k, ∂_k (adj(Du)_{k j}) = 0`, proved via `IsSymmSndFDerivAt.eq` and
-   an involution swapping `(k, l)`.
+   `Matrix.sum_fderiv_adjugate_eq_zero_of_comm`.
 2. For any `C^∞` linear homotopy `H t x = (1 - t) • F_r x + t • G_r x` and smooth compactly
    supported test function `φ`,
    `∂_t (φ(H t x) · det(D_x H t x)) = div_x (φ(H t x) · adj(D_x H t x) · (G_r x - F_r x))`.
@@ -67,6 +73,9 @@ Piola identity:
 * J. Milnor, *Topology from the Differentiable Viewpoint*, University Press of Virginia, 1965.
 * A. J. Sommese and C. W. Wampler, *The Numerical Solution of Systems of Polynomials Arising in
   Engineering and Science*, World Scientific, 2005, Chapter 8.
+* Karthik Sheshadri, *A short proof of a quadratic lower bound on the border determinantal
+  complexity of $x_1^n+\cdots+x_n^n$ over $\mathbb{C}$: A simple human exposition*,
+  arXiv:2606.11090 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,69 +91,10 @@ open scoped Topology ContDiff
 
 section PolynomialCalculus
 
-private lemma contDiff_eval_mvPoly {R : ℕ} (p : MvPolynomial (Fin R) ℂ) :
-    ContDiff ℂ ∞ (fun x : Fin R → ℂ ↦ eval x p) := by
-  induction p using MvPolynomial.induction_on with
-  | C c =>
-    have hfun : (fun x : Fin R → ℂ ↦ eval x (C c)) = fun _ ↦ c := by ext x; simp
-    rw [hfun]
-    exact contDiff_const
-  | add p₁ p₂ hp₁ hp₂ =>
-    have hfun : (fun x : Fin R → ℂ ↦ eval x (p₁ + p₂)) =
-        (fun x ↦ eval x p₁) + (fun x ↦ eval x p₂) := by ext x; simp
-    rw [hfun]
-    exact hp₁.add hp₂
-  | mul_X p₁ j hp₁ =>
-    have hfun : (fun x : Fin R → ℂ ↦ eval x (p₁ * X j)) =
-        (fun x ↦ eval x p₁) * (fun x ↦ x j) := by ext x; simp
-    rw [hfun]
-    exact hp₁.mul (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin R ↦ ℂ) j).contDiff
-
 /-- Complex polynomial evaluation `x ↦ (eval x (F i))_i` is complex `C^∞`. -/
 theorem contDiff_eval_mvPoly_system {R : ℕ} (F : Fin R → MvPolynomial (Fin R) ℂ) :
     ContDiff ℂ ∞ (fun x : Fin R → ℂ ↦ fun i : Fin R ↦ eval x (F i)) :=
-  contDiff_pi.mpr fun i ↦ contDiff_eval_mvPoly (F i)
-
-private lemma hasFDerivAt_eval_mvPoly {R : ℕ} (p : MvPolynomial (Fin R) ℂ) (x : Fin R → ℂ) :
-    HasFDerivAt (fun z : Fin R → ℂ ↦ eval z p)
-      (∑ j : Fin R, eval x (pderiv j p) •
-        ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin R ↦ ℂ) j) x := by
-  induction p using MvPolynomial.induction_on with
-  | C c =>
-    have hfun : (fun z : Fin R → ℂ ↦ eval z (C c)) = fun _ ↦ c := by ext z; simp
-    rw [hfun]
-    simpa using hasFDerivAt_const c x
-  | add p₁ p₂ hp₁ hp₂ =>
-    have hfun : (fun z : Fin R → ℂ ↦ eval z (p₁ + p₂)) =
-        fun z ↦ eval z p₁ + eval z p₂ := by ext z; simp
-    rw [hfun]
-    convert hp₁.add hp₂ using 1
-    ext v
-    simp [map_add, add_mul, Finset.sum_add_distrib]
-  | mul_X p₁ k hp₁ =>
-    have hfun : (fun z : Fin R → ℂ ↦ eval z (p₁ * X k)) =
-        fun z ↦ eval z p₁ * z k := by ext z; simp
-    rw [hfun]
-    have hX : HasFDerivAt (fun z : Fin R → ℂ ↦ z k)
-        (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin R ↦ ℂ) k) x :=
-      (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin R ↦ ℂ) k).hasFDerivAt
-    convert hp₁.mul hX using 1
-    ext v
-    simp only [add_apply, smul_apply, sum_apply,
-      ContinuousLinearMap.proj_apply, smul_eq_mul, pderiv_mul, map_add, eval_mul, eval_X,
-      add_mul]
-    rw [Finset.sum_add_distrib, Finset.mul_sum]
-    have hX_sum :
-        (∑ j : Fin R, eval x p₁ * eval x (pderiv j (X k)) * v j) = eval x p₁ * v k := by
-      rw [Finset.sum_eq_single k]
-      · simp
-      · intro j _ hjk
-        simp [hjk]
-      · intro hk
-        exact (hk (Finset.mem_univ k)).elim
-    rw [hX_sum, add_comm]
-    congr 1
-    refine Finset.sum_congr rfl fun j _ ↦ by ring
+  (TauCeti.analyticOnNhd_eval_family F).contDiff
 
 /-- The complex Fréchet derivative of polynomial evaluation `x ↦ (eval x (F i))_i` equals the
 linear map associated to the evaluated Jacobian matrix `(jacobiMatrix F).map (eval x)`. -/
@@ -152,15 +102,10 @@ theorem fderiv_eval_mvPoly_system_eq_jacobiMatrix {R : ℕ}
     (F : Fin R → MvPolynomial (Fin R) ℂ) (x : Fin R → ℂ) :
     (fderiv ℂ (fun z : Fin R → ℂ ↦ fun i : Fin R ↦ eval z (F i)) x).toLinearMap =
       ((jacobiMatrix F).map (eval x)).mulVecLin := by
-  have hfd : HasFDerivAt (fun z : Fin R → ℂ ↦ fun i : Fin R ↦ eval z (F i))
-      (LinearMap.toContinuousLinearMap ((jacobiMatrix F).map (eval x)).mulVecLin) x := by
-    rw [hasFDerivAt_pi']
-    intro i
-    convert hasFDerivAt_eval_mvPoly (F i) x using 1
-    ext v
-    simp [mulVec, dotProduct, jacobiMatrix_apply, sum_apply, smul_apply]
-  rw [hfd.fderiv]
-  rfl
+  rw [TauCeti.fderiv_eval_family]
+  congr 1
+  ext i j
+  simp [TauCeti.jacobiMatrixAt_apply, jacobiMatrix_apply]
 
 private lemma det_fderiv_real_eval_mvPoly_system {R : ℕ}
     (F : Fin R → MvPolynomial (Fin R) ℂ) (x : Fin R → ℂ) :
@@ -191,107 +136,6 @@ end PolynomialCalculus
 /-! ### 2. Real-coordinate Jacobi formula, Piola identity, and Heinz divergence identity -/
 
 section HeinzPiola
-
-private lemma hasDerivAt_finset_prod {ι : Type*} [DecidableEq ι] (s : Finset ι) (f : ι → ℝ → ℝ)
-    (f' : ι → ℝ) (t : ℝ) (hf : ∀ i ∈ s, HasDerivAt (f i) (f' i) t) :
-    HasDerivAt (fun x ↦ ∏ i ∈ s, f i x)
-      (∑ j ∈ s, f' j * ∏ i ∈ s.erase j, f i t) t := by
-  induction s using Finset.induction_on with
-  | empty => simpa using hasDerivAt_const t (1 : ℝ)
-  | insert a s ha ih =>
-    have hfn : (fun x ↦ ∏ i ∈ insert a s, f i x) = fun x ↦ f a x * ∏ i ∈ s, f i x :=
-      funext fun x ↦ Finset.prod_insert ha
-    rw [hfn]
-    have h1 := hf a (Finset.mem_insert_self a s)
-    have h2 := ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
-    convert h1.mul h2 using 1
-    rw [Finset.sum_insert ha, Finset.erase_insert ha, Finset.mul_sum]
-    congr 1
-    refine Finset.sum_congr rfl fun j hj ↦ ?_
-    have hja : j ≠ a := fun h ↦ ha (h ▸ hj)
-    rw [Finset.erase_insert_of_ne hja.symm,
-      Finset.prod_insert (fun h ↦ ha (Finset.mem_of_mem_erase h))]
-    ring
-
-private lemma hasFDerivAt_finset_prod {E ι : Type*} [DecidableEq ι] [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (s : Finset ι) (f : ι → E → ℝ) (f' : ι → E →L[ℝ] ℝ) (x : E)
-    (hf : ∀ i ∈ s, HasFDerivAt (f i) (f' i) x) :
-    HasFDerivAt (fun y ↦ ∏ i ∈ s, f i y)
-      (∑ j ∈ s, (∏ i ∈ s.erase j, f i x) • f' j) x := by
-  induction s using Finset.induction_on with
-  | empty => simpa using hasFDerivAt_const (1 : ℝ) x
-  | insert a s ha ih =>
-    have hfn : (fun y ↦ ∏ i ∈ insert a s, f i y) = fun y ↦ f a y * ∏ i ∈ s, f i y :=
-      funext fun y ↦ Finset.prod_insert ha
-    rw [hfn]
-    have h1 := hf a (Finset.mem_insert_self a s)
-    have h2 := ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
-    convert h1.fun_mul h2 using 1
-    rw [Finset.sum_insert ha, Finset.erase_insert ha, Finset.smul_sum, add_comm]
-    congr 1
-    refine Finset.sum_congr rfl fun j hj ↦ ?_
-    have hja : j ≠ a := fun h ↦ ha (h ▸ hj)
-    rw [Finset.erase_insert_of_ne hja.symm,
-      Finset.prod_insert (fun h ↦ ha (Finset.mem_of_mem_erase h)), mul_smul]
-
-private lemma cramer_single_eq_adjugate {m : ℕ} (M : Matrix (Fin m) (Fin m) ℝ) (r j : Fin m) :
-    M.cramer (Pi.single r 1) j = M.adjugate j r := by
-  rw [← Matrix.transpose_apply M.adjugate r j, Matrix.adjugate_transpose, Matrix.adjugate_def,
-    Matrix.of_apply, Matrix.transpose_transpose]
-
-private lemma adjugate_eq_sum_perm_filter {m : ℕ} (M : Matrix (Fin m) (Fin m) ℝ) (k j : Fin m) :
-    M.adjugate k j =
-      ∑ π ∈ Finset.univ.filter (fun π : Equiv.Perm (Fin m) ↦ π k = j),
-        (Equiv.Perm.sign π : ℝ) * ∏ c ∈ Finset.univ.erase k, M (π c) c := by
-  rw [← cramer_single_eq_adjugate, Matrix.cramer_apply, Matrix.det_apply', Finset.sum_filter]
-  refine Finset.sum_congr rfl fun π _ ↦ ?_
-  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k), Matrix.updateCol_self]
-  have htail :
-      (∏ c ∈ Finset.univ.erase k, (M.updateCol k (Pi.single j 1)) (π c) c) =
-        ∏ c ∈ Finset.univ.erase k, M (π c) c :=
-    Finset.prod_congr rfl fun c hc ↦ Matrix.updateCol_ne (Finset.ne_of_mem_erase hc)
-  rw [htail]
-  by_cases hpk : π k = j
-  · simp [hpk]
-  · simp [hpk]
-
-private lemma hasDerivAt_det {m : ℕ} {M : ℝ → Matrix (Fin m) (Fin m) ℝ}
-    {M' : Matrix (Fin m) (Fin m) ℝ} {t : ℝ}
-    (hM : ∀ i j, HasDerivAt (fun s ↦ M s i j) (M' i j) t) :
-    HasDerivAt (fun s ↦ (M s).det) ((M t).adjugate * M').trace t := by
-  have hfn : (fun s ↦ (M s).det) =
-      fun s ↦ ∑ π : Equiv.Perm (Fin m),
-        (Equiv.Perm.sign π : ℝ) * ∏ j : Fin m, M s (π j) j :=
-    funext fun s ↦ Matrix.det_apply' (M s)
-  rw [hfn]
-  have hd : HasDerivAt
-      (fun s ↦ ∑ π : Equiv.Perm (Fin m), (Equiv.Perm.sign π : ℝ) * ∏ j : Fin m, M s (π j) j)
-      (∑ π : Equiv.Perm (Fin m), (Equiv.Perm.sign π : ℝ) *
-        ∑ j : Fin m, M' (π j) j * ∏ k ∈ Finset.univ.erase j, M t (π k) k) t := by
-    refine HasDerivAt.fun_sum fun π _ ↦ ?_
-    exact (hasDerivAt_finset_prod Finset.univ (fun j s ↦ M s (π j) j)
-      (fun j ↦ M' (π j) j) t fun j _ ↦ hM (π j) j).const_mul _
-  convert hd using 1
-  simp_rw [Finset.mul_sum]
-  rw [Finset.sum_comm, Matrix.trace]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hcram :
-      (∑ π : Equiv.Perm (Fin m),
-          (Equiv.Perm.sign π : ℝ) * (M' (π j) j * ∏ k ∈ Finset.univ.erase j, M t (π k) k)) =
-        (M t).cramer (fun r ↦ M' r j) j := by
-    rw [Matrix.cramer_apply, Matrix.det_apply']
-    refine Finset.sum_congr rfl fun π _ ↦ ?_
-    congr 1
-    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j), Matrix.updateCol_self]
-    congr 1
-    refine Finset.prod_congr rfl fun k hk ↦ ?_
-    rw [Matrix.updateCol_ne (Finset.ne_of_mem_erase hk)]
-  rw [hcram]
-  have hcol : (fun r : Fin m ↦ M' r j) = ∑ r : Fin m, M' r j • Pi.single r (1 : ℝ) := by
-    ext r; simp [Finset.sum_apply, Pi.single_apply]
-  rw [hcol, map_sum, Finset.sum_apply, Matrix.diag_apply, Matrix.mul_apply]
-  refine Finset.sum_congr rfl fun r _ ↦ ?_
-  rw [map_smul, Pi.smul_apply, smul_eq_mul, cramer_single_eq_adjugate, mul_comm]
 
 private noncomputable def realJacMat {m : ℕ} (u : (Fin m → ℝ) → (Fin m → ℝ))
     (x : Fin m → ℝ) : Matrix (Fin m) (Fin m) ℝ :=
@@ -328,141 +172,28 @@ private lemma hasFDerivAt_realJacMat_entry {m : ℕ} {u : (Fin m → ℝ) → (F
 
 private lemma contDiff_adjugate_realJacMat_entry {m : ℕ} {n : ℕ∞ω}
     {u : (Fin m → ℝ) → (Fin m → ℝ)} (hu : ContDiff ℝ (n + 1) u) (k j : Fin m) :
-    ContDiff ℝ n (fun x ↦ (realJacMat u x).adjugate k j) := by
-  have hfn : (fun x ↦ (realJacMat u x).adjugate k j) =
-      fun x ↦ ∑ π ∈ Finset.univ.filter (fun π : Equiv.Perm (Fin m) ↦ π k = j),
-        (Equiv.Perm.sign π : ℝ) * ∏ c ∈ Finset.univ.erase k, realJacMat u x (π c) c :=
-    funext fun x ↦ adjugate_eq_sum_perm_filter (realJacMat u x) k j
-  rw [hfn]
-  refine ContDiff.sum fun π _ ↦ contDiff_const.mul ?_
-  have hprod : ∀ (s : Finset (Fin m)),
-      ContDiff ℝ n (fun x ↦ ∏ c ∈ s, realJacMat u x (π c) c) := by
-    intro s
-    classical
-    induction s using Finset.induction_on with
-    | empty => simpa using contDiff_const (c := (1 : ℝ))
-    | insert a s ha ih =>
-      have h1 : (fun x ↦ ∏ c ∈ insert a s, realJacMat u x (π c) c) =
-          fun x ↦ realJacMat u x (π a) a * ∏ c ∈ s, realJacMat u x (π c) c :=
-        funext fun x ↦ Finset.prod_insert ha
-      rw [h1]
-      exact (contDiff_realJacMat_entry hu (π a) a).mul ih
-  exact hprod (Finset.univ.erase k)
+    ContDiff ℝ n (fun x ↦ (realJacMat u x).adjugate k j) :=
+  ContDiff.matrix_adjugate (contDiff_realJacMat_entry hu) k j
 
 /-- **Piola identity**: for every `C²` map `u : ℝ^m → ℝ^m` and every coordinate `j`, the
 divergence of the `j`-th column of `adj(Du)` vanishes identically. -/
 private lemma piola_identity {m : ℕ} {u : (Fin m → ℝ) → (Fin m → ℝ)}
     (hu : ContDiff ℝ 2 u) (x : Fin m → ℝ) (j : Fin m) :
     (∑ k : Fin m, fderiv ℝ (fun y ↦ (realJacMat u y).adjugate k j) x (Pi.single k 1)) = 0 := by
-  classical
-  have hterm : ∀ k : Fin m,
-      fderiv ℝ (fun y ↦ (realJacMat u y).adjugate k j) x (Pi.single k 1) =
-        ∑ π ∈ Finset.univ.filter (fun π : Equiv.Perm (Fin m) ↦ π k = j),
-          ∑ l ∈ Finset.univ.erase k,
-            (Equiv.Perm.sign π : ℝ) *
-              (fderiv ℝ (fderiv ℝ u) x (Pi.single k 1) (Pi.single l 1) (π l)) *
-              ∏ c ∈ (Finset.univ.erase k).erase l, realJacMat u x (π c) c := fun k ↦ by
-    have hfn : (fun y ↦ (realJacMat u y).adjugate k j) =
-        fun y ↦ ∑ π ∈ Finset.univ.filter (fun π : Equiv.Perm (Fin m) ↦ π k = j),
-          (Equiv.Perm.sign π : ℝ) * ∏ c ∈ Finset.univ.erase k, realJacMat u y (π c) c :=
-      funext fun y ↦ adjugate_eq_sum_perm_filter (realJacMat u y) k j
-    have hfd : HasFDerivAt (fun y ↦ (realJacMat u y).adjugate k j)
-        (∑ π ∈ Finset.univ.filter (fun π : Equiv.Perm (Fin m) ↦ π k = j),
-          (Equiv.Perm.sign π : ℝ) •
-            ∑ l ∈ Finset.univ.erase k,
-              (∏ c ∈ (Finset.univ.erase k).erase l, realJacMat u x (π c) c) •
-                ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin m ↦ ℝ) (π l)).comp
-                  ((ContinuousLinearMap.apply ℝ (Fin m → ℝ) (Pi.single l 1)).comp
-                    (fderiv ℝ (fderiv ℝ u) x)))) x := by
-      rw [hfn]
-      refine HasFDerivAt.fun_sum fun π _ ↦ ?_
-      exact (hasFDerivAt_finset_prod (Finset.univ.erase k)
-        (fun c y ↦ realJacMat u y (π c) c) _ x
-        fun c _ ↦ hasFDerivAt_realJacMat_entry hu x (π c) c).const_mul _
-    rw [hfd.fderiv]
-    simp only [sum_apply, smul_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.proj_apply, ContinuousLinearMap.apply_apply, smul_eq_mul,
-      Finset.mul_sum]
-    refine Finset.sum_congr rfl fun π _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
-  simp_rw [hterm]
-  -- Rewrite as a sum over triples `(k, l, π)` with `k ≠ l` and `π k = j`, then apply the
-  -- sign-reversing involution `(k, l, π) ↦ (l, k, π * swap k l)`.
-  let T : Finset (Fin m × Fin m × Equiv.Perm (Fin m)) :=
-    Finset.univ.filter fun p ↦ p.1 ≠ p.2.1 ∧ p.2.2 p.1 = j
-  let g : Fin m × Fin m × Equiv.Perm (Fin m) → ℝ := fun p ↦
-    (Equiv.Perm.sign p.2.2 : ℝ) *
-      (fderiv ℝ (fderiv ℝ u) x (Pi.single p.1 1) (Pi.single p.2.1 1) (p.2.2 p.2.1)) *
-      ∏ c ∈ (Finset.univ.erase p.1).erase p.2.1, realJacMat u x (p.2.2 c) c
-  have hsum_eq :
-      (∑ k : Fin m,
-          ∑ π ∈ Finset.univ.filter (fun π : Equiv.Perm (Fin m) ↦ π k = j),
-            ∑ l ∈ Finset.univ.erase k,
-              (Equiv.Perm.sign π : ℝ) *
-                (fderiv ℝ (fderiv ℝ u) x (Pi.single k 1) (Pi.single l 1) (π l)) *
-                ∏ c ∈ (Finset.univ.erase k).erase l, realJacMat u x (π c) c) =
-        ∑ p ∈ T, g p := by
-    simp only [T, Finset.sum_filter]
-    rw [Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [Fintype.sum_prod_type, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun π _ ↦ ?_
-    by_cases hpk : π k = j
-    · simp only [hpk, ↓reduceIte, and_true]
-      rw [← Finset.sum_filter]
-      refine Finset.sum_congr ?_ fun l _ ↦ rfl
-      ext l
-      simp [ne_comm]
-    · simp [hpk]
-  rw [hsum_eq]
   have hsymm : IsSymmSndFDerivAt ℝ u x :=
     hu.contDiffAt.isSymmSndFDerivAt (by simp)
-  let inv : Fin m × Fin m × Equiv.Perm (Fin m) → Fin m × Fin m × Equiv.Perm (Fin m) :=
-    fun p ↦ (p.2.1, p.1, p.2.2 * Equiv.swap p.1 p.2.1)
-  have hneg : ∑ p ∈ T, g p = -∑ p ∈ T, g p := by
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_bij (fun p _ ↦ inv p) ?_ ?_ ?_ ?_
-    · intro p hp
-      rcases Finset.mem_filter.mp hp with ⟨_, hne, hpk⟩
-      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne.symm, ?_⟩
-      simp [inv, hpk]
-    · intro p₁ _ p₂ _ heq
-      rcases p₁ with ⟨k₁, l₁, π₁⟩
-      rcases p₂ with ⟨k₂, l₂, π₂⟩
-      dsimp only [inv] at heq
-      rcases Prod.mk.inj heq with ⟨rfl, h2⟩
-      rcases Prod.mk.inj h2 with ⟨rfl, h3⟩
-      exact Prod.ext rfl (Prod.ext rfl (mul_right_cancel h3))
-    · intro q hq
-      rcases Finset.mem_filter.mp hq with ⟨_, hne, hqk⟩
-      refine ⟨inv q, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne.symm, by simp [inv, hqk]⟩, ?_⟩
-      dsimp only [inv]
-      refine Prod.ext rfl (Prod.ext rfl ?_)
-      rw [mul_assoc, Equiv.swap_comm q.2.1 q.1, Equiv.swap_mul_self, mul_one]
-    · intro p hp
-      rcases Finset.mem_filter.mp hp with ⟨_, hne, _⟩
-      dsimp only [g, inv]
-      have hsign : (Equiv.Perm.sign (p.2.2 * Equiv.swap p.1 p.2.1) : ℝ) =
-          -(Equiv.Perm.sign p.2.2 : ℝ) := by
-        rw [map_mul, Equiv.Perm.sign_swap hne]
-        simp
-      have hderiv :
-          fderiv ℝ (fderiv ℝ u) x (Pi.single p.2.1 1) (Pi.single p.1 1)
-              ((p.2.2 * Equiv.swap p.1 p.2.1) p.1) =
-            fderiv ℝ (fderiv ℝ u) x (Pi.single p.1 1) (Pi.single p.2.1 1) (p.2.2 p.2.1) := by
-        have h1 : (p.2.2 * Equiv.swap p.1 p.2.1) p.1 = p.2.2 p.2.1 := by simp
-        rw [h1, hsymm.eq (Pi.single p.2.1 1) (Pi.single p.1 1)]
-      have hprod :
-          (∏ c ∈ (Finset.univ.erase p.2.1).erase p.1,
-              realJacMat u x ((p.2.2 * Equiv.swap p.1 p.2.1) c) c) =
-            ∏ c ∈ (Finset.univ.erase p.1).erase p.2.1, realJacMat u x (p.2.2 c) c := by
-        rw [Finset.erase_right_comm]
-        refine Finset.prod_congr rfl fun c hc ↦ ?_
-        have hc2 : c ≠ p.2.1 := (Finset.mem_erase.mp hc).1
-        have hc1 : c ≠ p.1 := (Finset.mem_erase.mp (Finset.mem_erase.mp hc).2).1
-        simp [Equiv.swap_apply_of_ne_of_ne hc1 hc2]
-      rw [hsign, hderiv, hprod]
-      ring
-  linarith
+  have hpiola := Matrix.sum_fderiv_adjugate_eq_zero_of_comm
+    (fun y ↦ (realJacMat u y).transpose) (fun k ↦ Pi.single k (1 : ℝ)) x
+    (fun k l ↦ (hasFDerivAt_realJacMat_entry hu x l k).differentiableAt)
+    (fun i k l ↦ by
+      simp only [Matrix.transpose_apply]
+      rw [(hasFDerivAt_realJacMat_entry hu x l k).fderiv,
+        (hasFDerivAt_realJacMat_entry hu x l i).fderiv]
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
+        ContinuousLinearMap.apply_apply]
+      exact congrFun (hsymm.eq (Pi.single i 1) (Pi.single k 1)) l)
+    j
+  simpa only [← Matrix.adjugate_transpose, Matrix.transpose_apply] using hpiola
 
 /-- **Heinz's divergence identity**: for any smooth linear homotopy
 `H t x = (1 - t) • F x + t • G x` and smooth test function `φ`,
@@ -516,7 +247,7 @@ private lemma heinz_divergence_identity {m : ℕ}
     · ext s
       simp
     · ring
-  have hdet_t := hasDerivAt_det hJ_t
+  have hdet_t := Matrix.hasDerivAt_det_of_entries_adjugate hJ_t
   have hprod_t := hφH_t.mul hdet_t
   convert hprod_t using 1
   -- Expand the divergence `∑ k, fderiv ℝ (V t) x (e_k) k` using the product rule and Piola.
@@ -829,7 +560,7 @@ private lemma integral_heinz_homotopy_eq {n : ℕ}
       · ext t
         simp
       · ring
-    exact h1.unique (hφH_t.mul (hasDerivAt_det hJ_t))
+    exact h1.unique (hφH_t.mul (Matrix.hasDerivAt_det_of_entries_adjugate hJ_t))
   have hD_rhs_cont : Continuous D_rhs := by
     have hH_cont : Continuous (fun p : ℝ × (Fin (n + 1) → ℝ) ↦ H p.1 p.2) :=
       ((continuous_const.sub continuous_fst).smul (hFr_sm.continuous.comp continuous_snd)).add
@@ -856,47 +587,8 @@ private lemma integral_heinz_homotopy_eq {n : ℕ}
     have hdet_cont : Continuous (fun p : ℝ × (Fin (n + 1) → ℝ) ↦ (realJacMat (H p.1) p.2).det) :=
       Continuous.matrix_det hJ_cont
     have hadj_cont : Continuous (fun p : ℝ × (Fin (n + 1) → ℝ) ↦
-        (realJacMat (H p.1) p.2).adjugate) := by
-      refine continuous_pi fun k ↦ continuous_pi fun j ↦ ?_
-      have hfn : (fun p : ℝ × (Fin (n + 1) → ℝ) ↦ (realJacMat (H p.1) p.2).adjugate k j) =
-          fun p ↦ ∑ π ∈ Finset.univ.filter (fun π : Equiv.Perm (Fin (n + 1)) ↦ π k = j),
-            (Equiv.Perm.sign π : ℝ) *
-              ∏ c ∈ Finset.univ.erase k, realJacMat (H p.1) p.2 (π c) c :=
-        funext fun p ↦ adjugate_eq_sum_perm_filter _ k j
-      rw [hfn]
-      have hcsum : ∀ (s : Finset (Equiv.Perm (Fin (n + 1))))
-          (g : Equiv.Perm (Fin (n + 1)) → ℝ × (Fin (n + 1) → ℝ) → ℝ),
-          (∀ π ∈ s, Continuous (g π)) → Continuous fun p ↦ ∑ π ∈ s, g π p := by
-        classical
-        intro s
-        induction s using Finset.induction_on with
-        | empty => intro g _; simpa using continuous_const
-        | insert a s ha ih =>
-          intro g hg
-          have h1 := hg a (Finset.mem_insert_self a s)
-          have h2 := ih g fun π hπ ↦ hg π (Finset.mem_insert_of_mem hπ)
-          have heq : (fun p ↦ ∑ π ∈ insert a s, g π p) = g a + fun p ↦ ∑ π ∈ s, g π p :=
-            funext fun p ↦ Finset.sum_insert ha
-          rw [heq]
-          exact h1.add h2
-      have hcprod : ∀ (s : Finset (Fin (n + 1)))
-          (g : Fin (n + 1) → ℝ × (Fin (n + 1) → ℝ) → ℝ),
-          (∀ c ∈ s, Continuous (g c)) → Continuous fun p ↦ ∏ c ∈ s, g c p := by
-        classical
-        intro s
-        induction s using Finset.induction_on with
-        | empty => intro g _; simpa using continuous_const
-        | insert a s ha ih =>
-          intro g hg
-          have h1 := hg a (Finset.mem_insert_self a s)
-          have h2 := ih g fun c hc ↦ hg c (Finset.mem_insert_of_mem hc)
-          have heq : (fun p ↦ ∏ c ∈ insert a s, g c p) = g a * fun p ↦ ∏ c ∈ s, g c p :=
-            funext fun p ↦ Finset.prod_insert ha
-          rw [heq]
-          exact h1.mul h2
-      exact hcsum _ _ fun π _ ↦ continuous_const.mul <|
-        hcprod _ _ fun c _ ↦
-          (continuous_apply c).comp ((continuous_apply (π c)).comp hJ_cont)
+        (realJacMat (H p.1) p.2).adjugate) :=
+      Continuous.matrix_adjugate hJ_cont
     have hDφ_cont : Continuous (fun p : ℝ × (Fin (n + 1) → ℝ) ↦
         fderiv ℝ φ (H p.1 p.2) (G_r p.2 - F_r p.2)) :=
       ((hφ_sm.continuous_fderiv (by simp)).comp hH_cont).clm_apply
@@ -1231,7 +923,8 @@ theorem exists_zero_in_ball_of_isIsolatedZero_of_norm_sub_lt {R : ℕ}
     have hfa : f a = 0 := funext fun i ↦ ha.eval_eq_zero i
     simp [F_r, hfa, half_pos hρ_pos]
   have hjac_ne : (jacobiMatrix F).det ≠ 0 := det_jacobiMatrix_ne_zero_of_isIsolatedZero F ha
-  obtain ⟨z₀, hz₀W, hz₀_jac⟩ := exists_mem_open_eval_ne_zero hjac_ne hW_open ⟨a, ha_mem_W⟩
+  obtain ⟨z₀, hz₀W, hz₀_jac⟩ :=
+    (MvPolynomial.dense_setOf_eval_ne_zero _ hjac_ne).inter_open_nonempty _ hW_open ⟨a, ha_mem_W⟩
   have hI0_pos : 0 < I0 (eCoord z₀) := by
     have hx₀U : eCoord z₀ ∈ U := ⟨z₀, hz₀W.1, rfl⟩
     have hφ1 : φ (F_r (eCoord z₀)) = 1 :=

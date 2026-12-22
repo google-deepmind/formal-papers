@@ -7,7 +7,7 @@ public import PaperLib.GroupTheory.Equations.RingTermCompiler
 
 Constructs the syntactic equation-reduction compiler for positive-existential interpretations of
 rings inside enriched groups (`equation_reduction_ring`, `equation_reduction_ring_isSatisfiable`),
-proves primitive-recursive many-one decidability transfer (`\label{prop:DPred}` / `\label{RedCor}`):
+proves primitive-recursive many-one decidability transfer:
 `manyOneReducible_formula_of_isPEInterpretableRing`, `isDecidableRingDP_of_isPEInterpretableRing`,
 and deduces undecidability of `DP(G, R_G)` whenever `(ℤ, [])` is PE-interpretable in
 `(G, R_G)` (`not_isDecidableDP_of_isPEInterpretableRing_int`).
@@ -17,6 +17,11 @@ and deduces undecidability of `DP(G, R_G)` whenever `(ℤ, [])` is PE-interpreta
 - `equation_reduction_ring`, `equation_reduction_ring_isSatisfiable`.
 - `manyOneReducible_formula_of_isPEInterpretableRing`,
   `isDecidableRingDP_of_isPEInterpretableRing`, `not_isDecidableDP_of_isPEInterpretableRing_int`.
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -59,9 +64,9 @@ private lemma compileRingTermList_forward {R_ring G ι_G : Type*} [Ring R_ring] 
     {P_G : Group.Generators G ι_G} {R_G : List (RelSpec G)} {n : ℕ} {D : Set (Fin n → G)}
     {φ : D → R_ring} {Φ_add Φ_mul : GroupEqFormula ι_G}
     (hΦ_add : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 + v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_add.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_add.Satisfies P_G R_G σ)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     {z o nv B : ℕ} {σ_G : ℕ → G} {σ_R : ℕ → R_ring}
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 0)
     (ho : ∃ h : (fun j ↦ σ_G (blockVar n o j)) ∈ D, φ ⟨_, h⟩ = 1)
@@ -110,9 +115,9 @@ private lemma compileRingTermList_backward {R_ring G ι_G : Type*} [Ring R_ring]
     {P_G : Group.Generators G ι_G} {R_G : List (RelSpec G)} {n : ℕ} {D : Set (Fin n → G)}
     {φ : D → R_ring} (hsurj : Function.Surjective φ) {Φ_add Φ_mul : GroupEqFormula ι_G}
     (hΦ_add : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 + v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_add.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_add.Satisfies P_G R_G σ)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     {z o nv B : ℕ} (hzB : z < B) (hoB : o < B) (hBnv : B ≤ nv) (args : List RingEqTerm)
     (σ_G : ℕ → G) (σ_R : ℕ → R_ring)
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 0)
@@ -190,11 +195,11 @@ private lemma compileRingEqs_forward {R_ring G ι_G : Type*} [Ring R_ring] [Grou
     {P_G : Group.Generators G ι_G} {R_G : List (RelSpec G)} {n : ℕ} {D : Set (Fin n → G)}
     {φ : D → R_ring} {Φ_add Φ_mul Φ_eq : GroupEqFormula ι_G}
     (hΦ_add : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 + v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_add.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_add.Satisfies P_G R_G σ)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     (hΦ_eq : ∀ a : Fin (2 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 = v 1) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.1 = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.val = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
     {z o nv₀ B : ℕ} {eqs : List (RingEqTerm × RingEqTerm)} {σ_G : ℕ → G} {σ_R : ℕ → R_ring}
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 0)
     (ho : ∃ h : (fun j ↦ σ_G (blockVar n o j)) ∈ D, φ ⟨_, h⟩ = 1)
@@ -231,11 +236,11 @@ private lemma compileRingEqs_backward {R_ring G ι_G : Type*} [Ring R_ring] [Gro
     {P_G : Group.Generators G ι_G} {R_G : List (RelSpec G)} {n : ℕ} {D : Set (Fin n → G)}
     {φ : D → R_ring} (hsurj : Function.Surjective φ) {Φ_add Φ_mul Φ_eq : GroupEqFormula ι_G}
     (hΦ_add : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 + v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_add.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_add.Satisfies P_G R_G σ)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     (hΦ_eq : ∀ a : Fin (2 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 = v 1) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.1 = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.val = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
     {z o nv₀ B : ℕ} (hzB : z < B) (hoB : o < B) (hBnv : B ≤ nv₀)
     (eqs : List (RingEqTerm × RingEqTerm)) (σ_G : ℕ → G) (σ_R : ℕ → R_ring)
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 0)
@@ -389,13 +394,13 @@ private lemma compileRingAtoms_forward {R_ring G ι_G : Type*} [Ring R_ring] [Gr
     {n : ℕ} {D : Set (Fin n → G)} {φ : D → R_ring} {Φ_add Φ_mul : GroupEqFormula ι_G}
     {Φ_rels : List (GroupEqFormula ι_G)}
     (hΦ_add : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 + v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_add.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_add.Satisfies P_G R_G σ)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     (hlen_rels : Φ_rels.length = R_rel.length)
     (hΦ_rels : ∀ (idx : ℕ) (hi : idx < R_rel.length),
       ∀ a : Fin (R_rel[idx].1 * n) → G, a ∈ interpTuplePred D φ R_rel[idx].2 ↔
-        ∃ σ : ℕ → G, (∀ p : Fin (R_rel[idx].1 * n), σ p.1 = a p) ∧
+        ∃ σ : ℕ → G, (∀ p : Fin (R_rel[idx].1 * n), σ p.val = a p) ∧
           (Φ_rels[idx]'(hlen_rels ▸ hi)).Satisfies P_G R_G σ)
     {z o nv₀ B : ℕ} {atoms : List RingRelAtom} {σ_G : ℕ → G} {σ_R : ℕ → R_ring}
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 0)
@@ -437,8 +442,8 @@ private lemma compileRingAtoms_forward {R_ring G ι_G : Type*} [Ring R_ring] [Gr
       rw [RingRelAtom.satisfies_def, List.getElem?_eq_getElem h1]
       refine ⟨h2, ?_⟩
       refine Eq.mp (congrArg R_rel[a'.rel].2 (funext fun i ↦ ?_)) hSr
-      have hidx := (List.forall₂_iff_get.mp hargs_for).2 i.1
-        (by rw [hargs_for.length_eq, h2]; exact i.2) (by rw [h2]; exact i.2)
+      have hidx := (List.forall₂_iff_get.mp hargs_for).2 i.val
+        (by rw [hargs_for.length_eq, h2]; exact i.isLt) (by rw [h2]; exact i.isLt)
       exact hidx.2
     · have htl_ok : (compileRingAtoms Φ_add Φ_mul relSpecs z o
           (compileRingTermList Φ_add Φ_mul z o nv₀ a.args).2.1 tl).1 = true :=
@@ -452,13 +457,13 @@ private lemma compileRingAtoms_backward {R_ring G ι_G : Type*} [Ring R_ring] [G
     {n : ℕ} {D : Set (Fin n → G)} {φ : D → R_ring} (hsurj : Function.Surjective φ)
     {Φ_add Φ_mul : GroupEqFormula ι_G} {Φ_rels : List (GroupEqFormula ι_G)}
     (hΦ_add : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 + v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_add.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_add.Satisfies P_G R_G σ)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     (hlen_rels : Φ_rels.length = R_rel.length)
     (hΦ_rels : ∀ (idx : ℕ) (hi : idx < R_rel.length),
       ∀ a : Fin (R_rel[idx].1 * n) → G, a ∈ interpTuplePred D φ R_rel[idx].2 ↔
-        ∃ σ : ℕ → G, (∀ p : Fin (R_rel[idx].1 * n), σ p.1 = a p) ∧
+        ∃ σ : ℕ → G, (∀ p : Fin (R_rel[idx].1 * n), σ p.val = a p) ∧
           (Φ_rels[idx]'(hlen_rels ▸ hi)).Satisfies P_G R_G σ)
     {z o nv₀ B : ℕ} (hzB : z < B) (hoB : o < B) (hBnv : B ≤ nv₀) (atoms : List RingRelAtom)
     (σ_G : ℕ → G) (σ_R : ℕ → R_ring)
@@ -511,11 +516,11 @@ private lemma compileRingAtoms_backward {R_ring G ι_G : Type*} [Ring R_ring] [G
     rw [RingRelAtom.satisfies_def, List.getElem?_eq_getElem h1] at ha_orig
     obtain ⟨_, ha_rel⟩ := ha_orig
     have hfor_idx : ∀ i : Fin R_rel[a.rel].1,
-        ∃ hu : (fun j ↦ σ₂ (blockVar n r.1[i.1] j)) ∈ D,
-          φ ⟨_, hu⟩ = RingEqTerm.eval σ_R (a.args[i.1]'(i.2.trans_eq h2.symm)) := by
+        ∃ hu : (fun j ↦ σ₂ (blockVar n r.1[i.val] j)) ∈ D,
+          φ ⟨_, hu⟩ = RingEqTerm.eval σ_R (a.args[i.val]'(i.isLt.trans_eq h2.symm)) := by
       have hrlen : r.1.length = a.args.length := hargs_for₂.length_eq
-      exact fun i ↦ (List.forall₂_iff_get.mp hargs_for₂).2 i.1
-        (by rw [hrlen, h2]; exact i.2) (by rw [h2]; exact i.2)
+      exact fun i ↦ (List.forall₂_iff_get.mp hargs_for₂).2 i.val
+        (by rw [hrlen, h2]; exact i.isLt) (by rw [h2]; exact i.isLt)
     have hrel_q : ConjSat P_G R_G n σ₂ [(r.1, Φ_rels[a.rel]'(hlen_rels ▸ h1))] := by
       refine (conjSat_singleton_interp (hΦ_rels a.rel h1)
         (hargs_for₂.length_eq.trans h2) σ₂).mpr ⟨fun i ↦ (hfor_idx i).1, ?_⟩
@@ -599,24 +604,24 @@ private lemma compileRingClause_spec {R_ring G ι_G : Type*} [Ring R_ring] [Grou
     (honeW : ∀ j, P_G.lift (oneW j) = d_one j)
     (honeD : ∃ hd : d_one ∈ D, φ ⟨d_one, hd⟩ = 1)
     (hΦ_D : ∀ a : Fin n → G, a ∈ D ↔
-      ∃ σ : ℕ → G, (∀ i : Fin n, σ i.1 = a i) ∧ Φ_D.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ i : Fin n, σ i.val = a i) ∧ Φ_D.Satisfies P_G R_G σ)
     (hΦ_add : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 + v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_add.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_add.Satisfies P_G R_G σ)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     (hΦ_eq : ∀ a : Fin (2 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 = v 1) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.1 = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.val = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
     (hlen_rels : Φ_rels.length = R_rel.length)
     (hΦ_rels : ∀ (idx : ℕ) (hi : idx < R_rel.length),
       ∀ a : Fin (R_rel[idx].1 * n) → G, a ∈ interpTuplePred D φ R_rel[idx].2 ↔
-        ∃ σ : ℕ → G, (∀ p : Fin (R_rel[idx].1 * n), σ p.1 = a p) ∧
+        ∃ σ : ℕ → G, (∀ p : Fin (R_rel[idx].1 * n), σ p.val = a p) ∧
           (Φ_rels[idx]'(hlen_rels ▸ hi)).Satisfies P_G R_G σ)
     (m : ℕ) (c : RingEqClause) (a : Fin (m * n) → G) :
     (∃ hD_m : ∀ i : Fin m, (fun j : Fin n ↦ a (finProdFinEquiv (i, j))) ∈ D,
       ∃ σ_R : ℕ → R_ring,
-        (∀ i : Fin m, σ_R i.1 = φ ⟨fun j : Fin n ↦ a (finProdFinEquiv (i, j)), hD_m i⟩) ∧
+        (∀ i : Fin m, σ_R i.val = φ ⟨fun j : Fin n ↦ a (finProdFinEquiv (i, j)), hD_m i⟩) ∧
         c.Satisfies R_rel σ_R) ↔
-    ∃ σ_G : ℕ → G, (∀ p : Fin (m * n), σ_G p.1 = a p) ∧
+    ∃ σ_G : ℕ → G, (∀ p : Fin (m * n), σ_G p.val = a p) ∧
       (compileRingClause n Φ_D Φ_add Φ_mul Φ_eq (substSecondFormula n oneW Φ_eq)
         (List.zipWith (fun r Φ_r ↦ (r.1, Φ_r)) R_rel Φ_rels) m c).Satisfies P_G R_G σ_G := by
   let Φ_one := substSecondFormula n oneW Φ_eq
@@ -646,42 +651,44 @@ private lemma compileRingClause_spec {R_ring G ι_G : Type*} [Ring R_ring] [Grou
     let σ₀ : ℕ → G := fun v ↦
       if hv : v < m * n then a ⟨v, hv⟩
       else if hn : 0 < n then
-        if v < B * n then (d_ex (v / n)).1 ⟨v % n, Nat.mod_lt _ hn⟩
+        if v < B * n then (d_ex (v / n)).val ⟨v % n, Nat.mod_lt _ hn⟩
         else if v < (B + 1) * n then d₀ ⟨v % n, Nat.mod_lt _ hn⟩
         else d_one ⟨v % n, Nat.mod_lt _ hn⟩
       else 1
-    have hblk_m (i : Fin m) : (fun j : Fin n ↦ σ₀ (blockVar n i.1 j)) =
+    have hblk_m (i : Fin m) : (fun j : Fin n ↦ σ₀ (blockVar n i.val j)) =
         fun j : Fin n ↦ a (finProdFinEquiv (i, j)) := by
-      ext j; simp only [σ₀, blockVar_lt j i.2, ↓reduceDIte]; rfl
+      ext j; simp only [σ₀, blockVar_lt j i.isLt, ↓reduceDIte]; rfl
     have hblk_B (u : ℕ) (hu : u < B) : ∃ h : (fun j : Fin n ↦ σ₀ (blockVar n u j)) ∈ D,
         φ ⟨_, h⟩ = σ_R u := by
       by_cases hum : u < m
       · refine ⟨by simpa [hblk_m ⟨u, hum⟩] using hD_m ⟨u, hum⟩, ?_⟩
         exact (congrArg φ (Subtype.ext (hblk_m ⟨u, hum⟩))).trans (hσ_m ⟨u, hum⟩).symm
-      · have heq : (fun j : Fin n ↦ σ₀ (blockVar n u j)) = (d_ex u).1 := by
-          ext j; have hn : 0 < n := Nat.pos_of_ne_zero (fun h0 ↦ by have := j.2; omega)
-          have hge : ¬ (blockVar n u j < m * n) := by simp only [blockVar_def]; nlinarith [j.2]
+      · have heq : (fun j : Fin n ↦ σ₀ (blockVar n u j)) = (d_ex u).val := by
+          ext j; have hn : 0 < n := Nat.pos_of_ne_zero (fun h0 ↦ by have := j.isLt; omega)
+          have hge : ¬ (blockVar n u j < m * n) := by simp only [blockVar_def]; nlinarith [j.isLt]
           simp only [σ₀, hge, ↓reduceDIte, hn, blockVar_lt j hu, ↓reduceIte]
-          rw [blockVar_div j]; exact congrArg (d_ex u).1 (Fin.ext (blockVar_mod j))
-        exact ⟨by rw [heq]; exact (d_ex u).2, (congrArg φ (Subtype.ext heq)).trans (hφ_ex u)⟩
+          rw [blockVar_div j]; exact congrArg (d_ex u).val (Fin.ext (blockVar_mod j))
+        exact ⟨by rw [heq]; exact (d_ex u).property, (congrArg φ (Subtype.ext heq)).trans (hφ_ex u)⟩
     have hz₀ : ∃ h : (fun j ↦ σ₀ (blockVar n B j)) ∈ D, φ ⟨_, h⟩ = 0 := by
       have heq : (fun j ↦ σ₀ (blockVar n B j)) = d₀ := by
-        ext j; have hn : 0 < n := Nat.pos_of_ne_zero (fun h0 ↦ by have := j.2; omega)
+        ext j; have hn : 0 < n := Nat.pos_of_ne_zero (fun h0 ↦ by have := j.isLt; omega)
         have hmB : m ≤ B := le_max_left _ _
-        have hge1 : ¬ (blockVar n B j < m * n) := by simp only [blockVar_def]; nlinarith [j.2]
-        have hge2 : ¬ (blockVar n B j < B * n) := by simp only [blockVar_def]; nlinarith [j.2]
+        have hge1 : ¬ (blockVar n B j < m * n) := by simp only [blockVar_def]; nlinarith [j.isLt]
+        have hge2 : ¬ (blockVar n B j < B * n) := by simp only [blockVar_def]; nlinarith [j.isLt]
         simp only [σ₀, hge1, ↓reduceDIte, hn, hge2, ↓reduceIte,
           blockVar_lt j (Nat.lt_succ_self B)]
         congr 1; ext; exact blockVar_mod j
       exact ⟨by simpa [heq] using hd₀, (congrArg φ (Subtype.ext heq)).trans hφ₀⟩
     have ho₀ : ∃ h : (fun j ↦ σ₀ (blockVar n (B + 1) j)) ∈ D, φ ⟨_, h⟩ = 1 := by
       have heq : (fun j ↦ σ₀ (blockVar n (B + 1) j)) = d_one := by
-        ext j; have hn : 0 < n := Nat.pos_of_ne_zero (fun h0 ↦ by have := j.2; omega)
+        ext j; have hn : 0 < n := Nat.pos_of_ne_zero (fun h0 ↦ by have := j.isLt; omega)
         have hmB : m ≤ B := le_max_left _ _
-        have hge1 : ¬ (blockVar n (B + 1) j < m * n) := by simp only [blockVar_def]; nlinarith [j.2]
-        have hge2 : ¬ (blockVar n (B + 1) j < B * n) := by simp only [blockVar_def]; nlinarith [j.2]
+        have hge1 : ¬ (blockVar n (B + 1) j < m * n) := by
+            simp only [blockVar_def]; nlinarith [j.isLt]
+        have hge2 : ¬ (blockVar n (B + 1) j < B * n) := by
+            simp only [blockVar_def]; nlinarith [j.isLt]
         have hge3 : ¬ (blockVar n (B + 1) j < (B + 1) * n) := by
-          simp only [blockVar_def]; nlinarith [j.2]
+          simp only [blockVar_def]; nlinarith [j.isLt]
         simp only [σ₀, hge1, ↓reduceDIte, hn, hge2, hge3, ↓reduceIte]
         congr 1; ext; exact blockVar_mod j
       exact ⟨by simpa [heq] using honeD.1, (congrArg φ (Subtype.ext heq)).trans honeD.2⟩
@@ -767,16 +774,16 @@ private lemma compileRingClause_spec {R_ring G ι_G : Type*} [Ring R_ring] [Grou
       · exact (hinit_b q hq3 u hu).trans_le (heq_b.1.trans hatom_b.1)
     obtain ⟨σ_G, hσ_G_lt, hσ_G_sat⟩ := satisfies_compileConjuncts_backward P_G R_G hfinal_b hσ₂_all
     refine ⟨σ_G, fun p ↦ ?_, ?_⟩
-    · have hpmn : p.1 < m * n := p.2
-      have hlt_a : p.1 < atomRes.2.1 * n :=
+    · have hpmn : p.val < m * n := p.isLt
+      have hlt_a : p.val < atomRes.2.1 * n :=
         lt_of_lt_of_le hpmn (Nat.mul_le_mul_right n (by
           have : m ≤ B := le_max_left _ _; have := heq_b.1; omega))
-      have hlt_e : p.1 < eqRes.1 * n :=
+      have hlt_e : p.val < eqRes.1 * n :=
         lt_of_lt_of_le hpmn (Nat.mul_le_mul_right n (by
           have : m ≤ B := le_max_left _ _; have := heq_b.1; omega))
-      have hlt_B : p.1 < (B + 2) * n :=
+      have hlt_B : p.val < (B + 2) * n :=
         lt_of_lt_of_le hpmn (Nat.mul_le_mul_right n (by have : m ≤ B := le_max_left _ _; omega))
-      rw [hσ_G_lt p.1 hlt_a, hσ₂_lt p.1 hlt_e, hσ₁_lt p.1 hlt_B]
+      rw [hσ_G_lt p.val hlt_a, hσ₂_lt p.val hlt_e, hσ₁_lt p.val hlt_B]
       simp [σ₀, hpmn]
     · dsimp only [compileRingClause, B, eqRes, atomRes, initConj, Φ_one, relSpecs]
           at hσ_G_sat hatom_ok ⊢
@@ -817,14 +824,14 @@ private lemma compileRingClause_spec {R_ring G ι_G : Type*} [Ring R_ring] [Grou
             (List.mem_map.mpr ⟨u, List.mem_range.mpr hu, rfl⟩)))
     have hD_m : ∀ i : Fin m, (fun j : Fin n ↦ a (finProdFinEquiv (i, j))) ∈ D := fun i ↦ by
       have heq_a : (fun j : Fin n ↦ a (finProdFinEquiv (i, j))) =
-          fun j : Fin n ↦ σ_G (blockVar n i.1 j) := by
+          fun j : Fin n ↦ σ_G (blockVar n i.val j) := by
         ext j; exact (hσ_G (finProdFinEquiv (i, j))).symm
-      rw [heq_a]; exact hBD i.1 (lt_of_lt_of_le i.2 (le_max_left _ _))
+      rw [heq_a]; exact hBD i.val (lt_of_lt_of_le i.isLt (le_max_left _ _))
     let σ_R : ℕ → R_ring := fun u ↦
       if hu : u < B then φ ⟨fun j ↦ σ_G (blockVar n u j), hBD u hu⟩ else 0
     have hσ_R_m : ∀ i : Fin m,
-        σ_R i.1 = φ ⟨fun j : Fin n ↦ a (finProdFinEquiv (i, j)), hD_m i⟩ := fun i ↦ by
-      have hiB : i.1 < B := lt_of_lt_of_le i.2 (le_max_left _ _)
+        σ_R i.val = φ ⟨fun j : Fin n ↦ a (finProdFinEquiv (i, j)), hD_m i⟩ := fun i ↦ by
+      have hiB : i.val < B := lt_of_lt_of_le i.isLt (le_max_left _ _)
       simp only [σ_R, hiB, ↓reduceDIte]; congr 1; ext j; exact hσ_G (finProdFinEquiv (i, j))
     have hσ_R_B : ∀ u < B, ∃ hu : (fun j ↦ σ_G (blockVar n u j)) ∈ D, φ ⟨_, hu⟩ = σ_R u :=
       fun u hu ↦ ⟨hBD u hu, by simp [σ_R, hu]⟩
@@ -836,7 +843,7 @@ private lemma compileRingClause_spec {R_ring G ι_G : Type*} [Ring R_ring] [Grou
         (fun a' ha' t ht ↦ (ring_varBound_of_atoms ha' ht).trans (le_max_right _ _))
         hatom_ok hatom_sat
 
-/-- **Syntactic Equation Reduction for Rings** (`\label{equation_reduction}`): given a
+/-- **Syntactic Equation Reduction for Rings**: given a
 PE-interpretation `(D, φ)` of a ring with relations `(R_ring, R_rel)` in `(G, P_G, R_G)` and any
 positive-existential ring formula `Φ` with `m` free variables, there exists a positive-existential
 group formula `Ψ` over `(P_G, R_G)` whose `G^{m * n}`-solutions are precisely tuples in `D^m`
@@ -854,9 +861,9 @@ theorem equation_reduction_ring (R_ring : Type*) {G ι_G : Type*} [Ring R_ring] 
     ∃ Ψ : GroupEqFormula ι_G, ∀ a : Fin (m * n) → G,
       (∃ hD_m : ∀ i : Fin m, (fun j : Fin n ↦ a (finProdFinEquiv (i, j))) ∈ D,
         ∃ σ_R : ℕ → R_ring,
-          (∀ i : Fin m, σ_R i.1 = φ ⟨fun j : Fin n ↦ a (finProdFinEquiv (i, j)), hD_m i⟩) ∧
+          (∀ i : Fin m, σ_R i.val = φ ⟨fun j : Fin n ↦ a (finProdFinEquiv (i, j)), hD_m i⟩) ∧
           Φ.Satisfies R_rel σ_R) ↔
-      ∃ σ_G : ℕ → G, (∀ p : Fin (m * n), σ_G p.1 = a p) ∧ Ψ.Satisfies P_G R_G σ_G := by
+      ∃ σ_G : ℕ → G, (∀ p : Fin (m * n), σ_G p.val = a p) ∧ Ψ.Satisfies P_G R_G σ_G := by
   classical
   obtain ⟨Φ_D, hΦ_D⟩ := hD
   obtain ⟨Φ_add, hΦ_add⟩ := hadd
@@ -865,9 +872,9 @@ theorem equation_reduction_ring (R_ring : Type*) {G ι_G : Type*} [Ring R_ring] 
   obtain ⟨⟨d_one, hd_one⟩, hφ_one⟩ := hsurj 1
   choose oneW honeW using fun j : Fin n ↦ P_G.lift_surjective (d_one j)
   have hrel_ex : ∀ idx : Fin R_rel.length, ∃ Φ_r : GroupEqFormula ι_G,
-      ∀ a : Fin (R_rel[idx.1].1 * n) → G, a ∈ interpTuplePred D φ R_rel[idx.1].2 ↔
-        ∃ σ : ℕ → G, (∀ p : Fin (R_rel[idx.1].1 * n), σ p.1 = a p) ∧ Φ_r.Satisfies P_G R_G σ :=
-    fun idx ↦ hrels R_rel[idx.1] (List.getElem_mem idx.2)
+      ∀ a : Fin (R_rel[idx.val].1 * n) → G, a ∈ interpTuplePred D φ R_rel[idx.val].2 ↔
+        ∃ σ : ℕ → G, (∀ p : Fin (R_rel[idx.val].1 * n), σ p.val = a p) ∧ Φ_r.Satisfies P_G R_G σ :=
+    fun idx ↦ hrels R_rel[idx.val] (List.getElem_mem idx.isLt)
   choose Φ_rel_fn hΦ_rel_fn using hrel_ex
   let Φ_rels : List (GroupEqFormula ι_G) := (List.finRange R_rel.length).map Φ_rel_fn
   have hlen_rels : Φ_rels.length = R_rel.length := by simp [Φ_rels]
@@ -1244,9 +1251,9 @@ theorem manyOneReducible_formula_of_isPEInterpretableRing (R_ring : Type*) {G ι
   obtain ⟨⟨d_one, hd_one⟩, hφ_one⟩ := hsurj 1
   choose oneW honeW using fun j : Fin n ↦ P_G.lift_surjective (d_one j)
   have hrel_ex : ∀ idx : Fin R_rel.length, ∃ Φ_r : GroupEqFormula ι_G,
-      ∀ a : Fin (R_rel[idx.1].1 * n) → G, a ∈ interpTuplePred D φ R_rel[idx.1].2 ↔
-        ∃ σ : ℕ → G, (∀ p : Fin (R_rel[idx.1].1 * n), σ p.1 = a p) ∧ Φ_r.Satisfies P_G R_G σ :=
-    fun idx ↦ hrels R_rel[idx.1] (List.getElem_mem idx.2)
+      ∀ a : Fin (R_rel[idx.val].1 * n) → G, a ∈ interpTuplePred D φ R_rel[idx.val].2 ↔
+        ∃ σ : ℕ → G, (∀ p : Fin (R_rel[idx.val].1 * n), σ p.val = a p) ∧ Φ_r.Satisfies P_G R_G σ :=
+    fun idx ↦ hrels R_rel[idx.val] (List.getElem_mem idx.isLt)
   choose Φ_rel_fn hΦ_rel_fn using hrel_ex
   let Φ_rels : List (GroupEqFormula ι_G) := (List.finRange R_rel.length).map Φ_rel_fn
   have hlen_rels : Φ_rels.length = R_rel.length := by simp [Φ_rels]
@@ -1275,7 +1282,7 @@ theorem manyOneReducible_formula_of_isPEInterpretableRing (R_ring : Type*) {G ι
       (hclause c).mpr ⟨σ_G, (fun p ↦ Fin.elim0 (p.cast (Nat.zero_mul n))), c', hc', hcsat⟩
     exact ⟨σ_R, c, hc, hsat⟩
 
-/-- **Decidability Transfer for Rings** (`\label{prop:DPred}` / `\label{RedCor}`): if a ring with
+/-- **Decidability Transfer for Rings**: if a ring with
 relations `(R_ring, R_rel)` is PE-interpretable in `(G, P_G, R_G)`, then decidability of
 `DP(G, R_G)` implies decidability of `DP(R_ring, R_rel)`. -/
 theorem isDecidableRingDP_of_isPEInterpretableRing (R_ring : Type*) {G ι_G : Type*}
@@ -1288,7 +1295,7 @@ theorem isDecidableRingDP_of_isPEInterpretableRing (R_ring : Type*) {G ι_G : Ty
       (manyOneReducible_formula_of_isPEInterpretableRing R_ring R_rel P_G R_G h)
       ((isDecidableDP_iff_formula P_G R_G).mp hG)
 
-/-- **Undecidability via PE-Interpretation of `ℤ`** (`\label{prop:DPred}` / `\label{RedCor}`): if
+/-- **Undecidability via PE-Interpretation of `ℤ`**: if
 the ring `ℤ` (with no auxiliary relations) is PE-interpretable in `(G, P_G, R_G)`, then
 `DP(G, R_G)` is undecidable. -/
 theorem not_isDecidableDP_of_isPEInterpretableRing_int {G ι_G : Type*} [Group G] [Primcodable ι_G]

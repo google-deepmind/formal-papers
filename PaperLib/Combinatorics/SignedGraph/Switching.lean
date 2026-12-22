@@ -41,6 +41,11 @@ graph (`SignedGraph.digonGraph`).
 ## Source correspondence
 
 None (reusable infrastructure extending `PaperLib.Combinatorics.SignedGraph.Basic`).
+
+## References
+
+* Ebode Atangana Pie Desire, *Circular chromatic number of Cartesian product of signed graphs*,
+  arXiv:2404.06360 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -257,7 +262,7 @@ structure Hom (Sg₁ : SignedGraph α₁ β₁) (Sg₂ : SignedGraph α₂ β₂
   /-- The underlying multigraph homomorphism. -/
   toGraphHom : Sg₁.graph.Hom Sg₂.graph
   /-- Edge signs are preserved on actual edges of `Sg₁.graph`. -/
-  map_sign : ∀ e : E(Sg₁.graph), Sg₂.sign (toGraphHom.edgeFun e).1 = Sg₁.sign e.1
+  map_sign : ∀ e : E(Sg₁.graph), Sg₂.sign (toGraphHom.edgeFun e).val = Sg₁.sign e.val
 
 namespace Hom
 
@@ -295,7 +300,7 @@ theorem comp_assoc {α₄ : Type*} {β₄ : Type*} {Sg₄ : SignedGraph α₄ β
 def ofIsSignedSubgraph {Sg₁ Sg₂ : SignedGraph α₁ β₁} (h : Sg₁.IsSignedSubgraph Sg₂) :
     Sg₁.Hom Sg₂ where
   toGraphHom := Graph.Hom.ofLE h.1
-  map_sign e := by rw [Graph.Hom.ofLE_edgeFun]; exact (h.2 e.1 e.2).symm
+  map_sign e := by rw [Graph.Hom.ofLE_edgeFun]; exact (h.2 e.val e.property).symm
 
 /-- The underlying graph homomorphism of `Hom.ofIsSignedSubgraph h` is `Graph.Hom.ofLE h.1`. -/
 @[simp] theorem ofIsSignedSubgraph_toGraphHom {Sg₁ Sg₂ : SignedGraph α₁ β₁}
@@ -304,7 +309,7 @@ def ofIsSignedSubgraph {Sg₁ Sg₂ : SignedGraph α₁ β₁} (h : Sg₁.IsSign
 
 /-- Sign preservation for an actual edge given explicit membership `e ∈ E(Sg₁.graph)`. -/
 theorem map_sign_of_mem (φ : Sg₁.Hom Sg₂) {e : β₁} (he : e ∈ E(Sg₁.graph)) :
-    Sg₂.sign (φ.toGraphHom.edgeFun ⟨e, he⟩).1 = Sg₁.sign e := φ.map_sign ⟨e, he⟩
+    Sg₂.sign (φ.toGraphHom.edgeFun ⟨e, he⟩).val = Sg₁.sign e := φ.map_sign ⟨e, he⟩
 
 end Hom
 
@@ -314,7 +319,7 @@ structure Iso (Sg₁ : SignedGraph α₁ β₁) (Sg₂ : SignedGraph α₂ β₂
   /-- The underlying multigraph isomorphism. -/
   toGraphIso : Sg₁.graph.Iso Sg₂.graph
   /-- Edge signs are preserved on actual edges of `Sg₁.graph`. -/
-  map_sign : ∀ e : E(Sg₁.graph), Sg₂.sign (toGraphIso.edgeEquiv e).1 = Sg₁.sign e.1
+  map_sign : ∀ e : E(Sg₁.graph), Sg₂.sign (toGraphIso.edgeEquiv e).val = Sg₁.sign e.val
 
 namespace Iso
 
@@ -396,16 +401,18 @@ def neg (Φ : Sg₁.Iso Sg₂) : Sg₁.neg.Iso Sg₂.neg where
 def posGraphIso (Φ : Sg₁.Iso Sg₂) : Sg₁.posGraph.Iso Sg₂.posGraph where
   vertexEquiv := Φ.toGraphIso.vertexEquiv
   edgeEquiv :=
-    { toFun e := ⟨(Φ.toGraphIso.edgeEquiv ⟨e.1, e.2.1⟩).1,
-        ⟨(Φ.toGraphIso.edgeEquiv ⟨e.1, e.2.1⟩).2, (Φ.map_sign ⟨e.1, e.2.1⟩).trans e.2.2⟩⟩
-      invFun e := ⟨(Φ.toGraphIso.edgeEquiv.symm ⟨e.1, e.2.1⟩).1,
-        ⟨(Φ.toGraphIso.edgeEquiv.symm ⟨e.1, e.2.1⟩).2,
-          by simpa using (Φ.symm.map_sign ⟨e.1, e.2.1⟩).trans e.2.2⟩⟩
+    { toFun e := ⟨(Φ.toGraphIso.edgeEquiv ⟨e.val, e.property.1⟩).val,
+        ⟨(Φ.toGraphIso.edgeEquiv ⟨e.val, e.property.1⟩).property,
+            (Φ.map_sign ⟨e.val, e.property.1⟩).trans e.property.2⟩⟩
+      invFun e := ⟨(Φ.toGraphIso.edgeEquiv.symm ⟨e.val, e.property.1⟩).val,
+        ⟨(Φ.toGraphIso.edgeEquiv.symm ⟨e.val, e.property.1⟩).property,
+          by simpa using (Φ.symm.map_sign ⟨e.val, e.property.1⟩).trans e.property.2⟩⟩
       left_inv _ := by apply Subtype.ext; simp
       right_inv _ := by apply Subtype.ext; simp }
   map_isLink_iff e x y := by
     simp only [posGraph_isLink, Equiv.coe_fn_mk]
-    exact and_congr (by rw [Φ.map_sign ⟨e.1, e.2.1⟩]) (Φ.toGraphIso.map_isLink_iff ⟨e.1, e.2.1⟩ x y)
+    exact and_congr (by rw [Φ.map_sign ⟨e.val, e.property.1⟩])
+        (Φ.toGraphIso.map_isLink_iff ⟨e.val, e.property.1⟩ x y)
 
 end Iso
 
@@ -510,13 +517,13 @@ noncomputable def Iso.switch {α₁ : Type u₁} {β₁ : Type v₁} {α₂ : Ty
   toGraphIso := Φ.toGraphIso
   map_sign e := by
     classical
-    let e₁ : E(Sg₁.graph) := ⟨e.1, e.2⟩
-    change (Sg₂.switch (Φ.toGraphIso.mapVertexSet X)).sign (Φ.toGraphIso.edgeEquiv e₁).1 =
-      (Sg₁.switch X).sign e₁.1
+    let e₁ : E(Sg₁.graph) := ⟨e.val, e.property⟩
+    change (Sg₂.switch (Φ.toGraphIso.mapVertexSet X)).sign (Φ.toGraphIso.edgeEquiv e₁).val =
+      (Sg₁.switch X).sign e₁.val
     rw [sign_switch, sign_switch]
-    have hcut : (Φ.toGraphIso.edgeEquiv e₁).1 ∈ Sg₂.graph.edgeCut (Φ.toGraphIso.mapVertexSet X) ↔
-        e₁.1 ∈ Sg₁.graph.edgeCut X := by
-      obtain ⟨x, y, hxy⟩ := Graph.exists_isLink_of_mem_edgeSet e₁.2
+    have hcut : (Φ.toGraphIso.edgeEquiv e₁).val ∈ Sg₂.graph.edgeCut (Φ.toGraphIso.mapVertexSet X) ↔
+        e₁.val ∈ Sg₁.graph.edgeCut X := by
+      obtain ⟨x, y, hxy⟩ := Graph.exists_isLink_of_mem_edgeSet e₁.property
       have hxy' := (Φ.toGraphIso.map_isLink_iff e₁ ⟨x, hxy.left_mem⟩ ⟨y, hxy.right_mem⟩).mpr hxy
       rw [hxy.mem_edgeCut_iff, hxy'.mem_edgeCut_iff, Graph.Iso.mem_mapVertexSet_iff,
         Graph.Iso.mem_mapVertexSet_iff, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
@@ -566,15 +573,15 @@ theorem switchingEquiv_switch (Sg : SignedGraph α β) (X : Set α) :
 def isoOfEq (hG : Sg₁.graph = Sg₂.graph)
     (hsign : ∀ e ∈ E(Sg₁.graph), Sg₁.sign e = Sg₂.sign e) : Sg₁.Iso Sg₂ where
   toGraphIso :=
-    { vertexEquiv := ⟨fun x ↦ ⟨x.1, hG ▸ x.2⟩, fun x ↦ ⟨x.1, hG.symm ▸ x.2⟩,
+    { vertexEquiv := ⟨fun x ↦ ⟨x.val, hG ▸ x.property⟩, fun x ↦ ⟨x.val, hG.symm ▸ x.property⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩
-      edgeEquiv := ⟨fun e ↦ ⟨e.1, hG ▸ e.2⟩, fun e ↦ ⟨e.1, hG.symm ▸ e.2⟩,
+      edgeEquiv := ⟨fun e ↦ ⟨e.val, hG ▸ e.property⟩, fun e ↦ ⟨e.val, hG.symm ▸ e.property⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩
       map_isLink_iff _ _ _ := by
         simp only [Equiv.coe_fn_mk]
         exact (fun {e' x' y'} ↦ by rw [hG] :
           ∀ {e' x' y'}, Sg₁.graph.IsLink e' x' y' ↔ Sg₂.graph.IsLink e' x' y').symm }
-  map_sign e := (hsign e.1 e.2).symm
+  map_sign e := (hsign e.val e.property).symm
 
 /-- Construct an isomorphism `(Sg₁.switch X).Iso Sg₂` from switching-equivalence data. -/
 noncomputable def SwitchingEquiv.isoOfEq {X : Set α}
@@ -684,7 +691,7 @@ theorem Iso.walkSign_mapWalk {α₁ : Type u₁} {β₁ : Type v₁} {α₂ : Ty
     {u v : V(Sg₁.graph)} (w : Sg₁.graph.Walk u v) :
     Sg₂.walkSign (Φ.toGraphIso.mapWalk w) = Sg₁.walkSign w := by
   rw [← Graph.Iso.toHom_mapWalk Φ.toGraphIso w, walkSign_copy, ← Φ.toHom_toGraphHom]
-  exact Φ.toHom.walkSign_mapWalk w u.2
+  exact Φ.toHom.walkSign_mapWalk w u.property
 
 private theorem walkSign_eq_pos_iff_even_ncard_of_isTrail {u v : α} {w : Sg.graph.Walk u v}
     (hw : w.IsTrail) : Sg.walkSign w = .pos ↔ Even ({e | e ∈ w.edges} ∩ Sg.negEdgeSet).ncard := by
@@ -903,21 +910,21 @@ theorem isBalanced_iff_switchingEquiv_allPos (Sg : SignedGraph α β) :
   refine ⟨fun hbal ↦ ?_, fun hsw ↦ hsw.isBalanced_iff.mpr (isBalanced_allPos Sg.graph)⟩
   classical
   obtain ⟨F, hF⟩ := Sg.graph.exists_isSpanningForest
-  let s : Setoid V(F) := ⟨fun x y ↦ F.Reachable x.1 y.1, F.reachable_is_equivalence⟩
+  let s : Setoid V(F) := ⟨fun x y ↦ F.Reachable x.val y.val, F.reachable_is_equivalence⟩
   let r : V(F) → V(F) := fun x ↦ Quotient.out (Quotient.mk s x)
-  have hr_reach : ∀ x : V(F), F.Reachable x.1 (r x).1 := fun x ↦
+  have hr_reach : ∀ x : V(F), F.Reachable x.val (r x).val := fun x ↦
     (Quotient.exact (Quotient.out_eq (Quotient.mk s x))).symm
-  have hr_eq : ∀ {x y : V(F)}, F.Reachable x.1 y.1 → r x = r y := fun hxy ↦
+  have hr_eq : ∀ {x y : V(F)}, F.Reachable x.val y.val → r x = r y := fun hxy ↦
     congrArg Quotient.out (Quotient.sound hxy)
-  let p : ∀ x : V(F), F.Walk x.1 (r x).1 := fun x ↦ (hr_reach x).exists_isPath.choose
+  let p : ∀ x : V(F), F.Walk x.val (r x).val := fun x ↦ (hr_reach x).exists_isPath.choose
   let X : Set α := {u | ∃ hu : u ∈ V(F), Sg.walkSign ((p ⟨u, hu⟩).mapLe hF.le) = .neg}
   refine ⟨X, rfl, fun e he ↦ ?_⟩
   obtain ⟨u, v, huv⟩ := Graph.exists_isLink_of_mem_edgeSet he
   have huF : u ∈ V(F) := hF.vertexSet_eq.symm ▸ huv.left_mem
   have hvF : v ∈ V(F) := hF.vertexSet_eq.symm ▸ huv.right_mem
   have hreq : r ⟨u, huF⟩ = r ⟨v, hvF⟩ := hr_eq (hF.reachable_iff.mpr huv.reachable)
-  let pu : Sg.graph.Walk u (r ⟨u, huF⟩).1 := (p ⟨u, huF⟩).mapLe hF.le
-  let pv : Sg.graph.Walk v (r ⟨v, hvF⟩).1 := (p ⟨v, hvF⟩).mapLe hF.le
+  let pu : Sg.graph.Walk u (r ⟨u, huF⟩).val := (p ⟨u, huF⟩).mapLe hF.le
+  let pv : Sg.graph.Walk v (r ⟨v, hvF⟩).val := (p ⟨v, hvF⟩).mapLe hF.le
   let w : Sg.graph.Walk u u :=
     (Graph.Walk.cons e huv pv).append ((pu.copy rfl (congrArg Subtype.val hreq)).reverse)
   have hw_pos : Sg.walkSign w = .pos := (Sg.isBalanced_iff_forall_walkSign.mp hbal) w
@@ -1095,7 +1102,7 @@ theorem digonGraph_finite_edgeSet (G : Graph α β) [Finite E(G)] :
 /-- Canonical signed multigraph homomorphism from `Sg` into `digonGraph Sg.graph`. -/
 def homDigonGraph (Sg : SignedGraph α β) : Sg.Hom (digonGraph Sg.graph) where
   toGraphHom :=
-    { vertexFun x := x, edgeFun e := ⟨(e.1, Sg.sign e.1), ⟨e.2, Set.mem_univ _⟩⟩
+    { vertexFun x := x, edgeFun e := ⟨(e.val, Sg.sign e.val), ⟨e.property, Set.mem_univ _⟩⟩
       map_isLink _ _ _ h := h }
   map_sign _ := rfl
 
@@ -1104,10 +1111,12 @@ noncomputable def digonGraphSwitchIso (G : Graph α β) (X : Set α) :
     ((digonGraph G).switch X).Iso (digonGraph G) := by
   classical
   let f : E((digonGraph G).graph) → E((digonGraph G).graph) := fun e ↦
-    if e.1 ∈ (digonGraph G).graph.edgeCut X then ⟨(e.1.1, -e.1.2), ⟨e.2.1, Set.mem_univ _⟩⟩
+    if e.val ∈ (digonGraph G).graph.edgeCut X then ⟨(e.val.1, -e.val.2), ⟨e.property.1,
+        Set.mem_univ _⟩⟩
     else e
   have hcut : ∀ e : E((digonGraph G).graph),
-      (e.1.1, -e.1.2) ∈ (digonGraph G).graph.edgeCut X ↔ e.1 ∈ (digonGraph G).graph.edgeCut X :=
+      (e.val.1, -e.val.2) ∈ (digonGraph G).graph.edgeCut X ↔
+          e.val ∈ (digonGraph G).graph.edgeCut X :=
     fun e ↦ by simp [Graph.mem_edgeCut_iff]
   have hf_idem : ∀ e, f (f e) = e := fun e ↦ by
     dsimp only [f]
@@ -1119,13 +1128,13 @@ noncomputable def digonGraphSwitchIso (G : Graph α β) (X : Set α) :
     { toGraphIso :=
         { vertexEquiv := Equiv.refl V(G), edgeEquiv := ⟨f, f, hf_idem, hf_idem⟩
           map_isLink_iff e x y := by
-            let e' : E((digonGraph G).graph) := ⟨e.1, e.2⟩
-            change (digonGraph G).graph.IsLink (f e').1 x.1 y.1 ↔
-              (digonGraph G).graph.IsLink e'.1 x.1 y.1
-            dsimp only [f]; by_cases hc : e'.1 ∈ (digonGraph G).graph.edgeCut X <;> simp [hc] }
+            let e' : E((digonGraph G).graph) := ⟨e.val, e.property⟩
+            change (digonGraph G).graph.IsLink (f e').val x.val y.val ↔
+              (digonGraph G).graph.IsLink e'.val x.val y.val
+            dsimp only [f]; by_cases hc : e'.val ∈ (digonGraph G).graph.edgeCut X <;> simp [hc] }
       map_sign e := ?_ }
-  let e' : E((digonGraph G).graph) := ⟨e.1, e.2⟩
-  change (digonGraph G).sign (f e').1 = ((digonGraph G).switch X).sign e'.1
+  let e' : E((digonGraph G).graph) := ⟨e.val, e.property⟩
+  change (digonGraph G).sign (f e').val = ((digonGraph G).switch X).sign e'.val
   rw [sign_switch]; dsimp only [f]; split_ifs <;> simp
 
 /-- A multigraph isomorphism `Φ : G.Iso H` lifts to `(digonGraph G).Iso (digonGraph H)`. -/
@@ -1134,21 +1143,21 @@ def digonGraphIsoOfGraphIso {G : Graph α₁ β₁} {H : Graph α₂ β₂} (Φ 
   toGraphIso :=
     { vertexEquiv := Φ.vertexEquiv
       edgeEquiv :=
-        { toFun e := ⟨((Φ.edgeEquiv ⟨e.1.1, e.2.1⟩).1, e.1.2),
-            ⟨(Φ.edgeEquiv ⟨e.1.1, e.2.1⟩).2, Set.mem_univ _⟩⟩
-          invFun e := ⟨((Φ.edgeEquiv.symm ⟨e.1.1, e.2.1⟩).1, e.1.2),
-            ⟨(Φ.edgeEquiv.symm ⟨e.1.1, e.2.1⟩).2, Set.mem_univ _⟩⟩
+        { toFun e := ⟨((Φ.edgeEquiv ⟨e.val.1, e.property.1⟩).val, e.val.2),
+            ⟨(Φ.edgeEquiv ⟨e.val.1, e.property.1⟩).property, Set.mem_univ _⟩⟩
+          invFun e := ⟨((Φ.edgeEquiv.symm ⟨e.val.1, e.property.1⟩).val, e.val.2),
+            ⟨(Φ.edgeEquiv.symm ⟨e.val.1, e.property.1⟩).property, Set.mem_univ _⟩⟩
           left_inv e := by
             apply Subtype.ext; ext
-            · exact congrArg Subtype.val (Φ.edgeEquiv.symm_apply_apply ⟨e.1.1, e.2.1⟩)
+            · exact congrArg Subtype.val (Φ.edgeEquiv.symm_apply_apply ⟨e.val.1, e.property.1⟩)
             · rfl
           right_inv e := by
             apply Subtype.ext; ext
-            · exact congrArg Subtype.val (Φ.edgeEquiv.apply_symm_apply ⟨e.1.1, e.2.1⟩)
+            · exact congrArg Subtype.val (Φ.edgeEquiv.apply_symm_apply ⟨e.val.1, e.property.1⟩)
             · rfl }
       map_isLink_iff e x y := by
         simp only [digonGraph_isLink, Equiv.coe_fn_mk]
-        exact Φ.map_isLink_iff ⟨e.1.1, e.2.1⟩ x y }
+        exact Φ.map_isLink_iff ⟨e.val.1, e.property.1⟩ x y }
   map_sign _ := rfl
 
 end DigonGraph

@@ -8,7 +8,11 @@ public import TauCeti.Probability.Distributions.Poisson.Basic
 import PaperLib.Combinatorics.Enumerative.BinomialAsymptotics
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.Multinomial.Sampling
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Poissonized Balls-and-Bins Occupancy Model, Binomial KL Rate, and Multinomial Separation
@@ -58,6 +62,11 @@ low-occupancy separation as `δ → 0⁺`:
 - `ProbabilityTheory.poissonBallsBinsRate_le_ballsBinsRate`,
   `ProbabilityTheory.tendsto_poissonBallsBinsRate_low_occ`,
   `ProbabilityTheory.exists_poissonBallsBinsRate_lt_ballsBinsRate`
+
+## References
+
+* Yan Hao Ling, Jonathan Scarlett, *Exact Error Exponents of Concatenated Codes for DNA
+  Storage*, arXiv:2409.01223 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,7 +225,7 @@ theorem poissonBallsBinsLeProb_eq_sum_choose {N : ℝ} (hN : 0 ≤ N) (M K : ℕ
   rw [← measureReal_def, binomial_real_singleton]
   have h1p : 1 - (p : ℝ) = Real.exp (-N / M) := by simp [p]
   have hexp_pow : (Real.exp (-N / M)) ^ (M - i) = Real.exp (-(M - i : ℝ) * N / M) := by
-    rw [← Real.exp_nat_mul, Nat.cast_sub hiM]; congr 1; ring
+    rw [← exp_natCast_mul, Nat.cast_sub hiM]; congr 1; ring
   rw [h1p, hexp_pow, coe_poissonOccProb]
 
 end BinomialLaw
@@ -407,12 +416,12 @@ private lemma exp_neg_kl_div_le_poissonBallsBinsLeProb {c : ℝ} {M K : ℕ} (hc
   refine le_trans ?_ hsingle
   have hdiv_c : -(c * (M : ℝ)) / (M : ℝ) = -c := by field_simp [hMpos.ne']
   have hexp_rem : Real.exp (-(M - K : ℝ) * (c * (M : ℝ)) / M) = (1 - q) ^ (M - K) := by
-    rw [h1q, ← Real.exp_nat_mul, Nat.cast_sub hKM]; congr 1; field_simp [hMpos.ne']
+    rw [h1q, ← exp_natCast_mul, Nat.cast_sub hKM]; congr 1; field_simp [hMpos.ne']
   rw [hdiv_c, hexp_rem]
   have hchoose := Real.exp_mul_binEntropy_div_le_choose hM hKM
   have hq_pow : q ^ K * (1 - q) ^ (M - K) =
       Real.exp ((K : ℝ) * Real.log q + ((M : ℝ) - K) * Real.log (1 - q)) := by
-    rw [Real.exp_add, Real.exp_nat_mul, Real.exp_log hq0, ← Nat.cast_sub hKM, Real.exp_nat_mul,
+    rw [Real.exp_add, exp_natCast_mul, Real.exp_log hq0, ← Nat.cast_sub hKM, exp_natCast_mul,
       Real.exp_log (sub_pos.mpr hq1)]
   have hkl_id := binEntropy_add_logs_eq_neg_binaryKLDiv (x := (K : ℝ) / M)
     (by positivity) ((div_le_one hMpos).mpr (Nat.cast_le.mpr hKM)) hq0 hq1
@@ -668,7 +677,7 @@ private lemma factorial_le_exp_one_mul_pow_div_exp {n : ℕ} (hn : 1 ≤ n) :
           Real.exp 1 ≤ Real.exp (((k : ℝ) + 1) * Real.log (((k : ℝ) + 1) / (k : ℝ))) :=
             Real.exp_le_exp.mpr hmul
           _ = (((k : ℝ) + 1) / (k : ℝ)) ^ (k + 1) := by
-            rw [← Nat.cast_one, ← Nat.cast_add, Real.exp_nat_mul,
+            rw [← Nat.cast_one, ← Nat.cast_add, exp_natCast_mul,
               Real.exp_log (div_pos (by positivity) hk_pos)]
       have hpow_le : (k : ℝ) * ((k : ℝ) / Real.exp 1) ^ k ≤
           (k : ℝ) * ((k : ℝ) + 1) ^ (k + 1) / ((k : ℝ) * (Real.exp 1) ^ (k + 1)) := by
@@ -855,7 +864,7 @@ theorem poissonBallsBinsRate_le_ballsBinsRate {c δ : ℝ} (hc : 0 < c)
       _ = Real.exp (-(N_M : ℝ) - 1) * (N_M : ℝ) ^ N_M /
             (Real.exp 1 * (N_M : ℝ) * ((N_M : ℝ) / Real.exp 1) ^ N_M) := by
           have hexp_split : Real.exp (-(N_M : ℝ) - 1) = ((Real.exp 1) ^ N_M * Real.exp 1)⁻¹ := by
-            rw [← Real.exp_nat_mul, mul_one, ← Real.exp_add, ← Real.exp_neg]; congr 1; ring
+            rw [← exp_natCast_mul, mul_one, ← Real.exp_add, ← Real.exp_neg]; congr 1; ring
           have h2 : Real.exp 2 = Real.exp 1 * Real.exp 1 := by rw [← Real.exp_add]; norm_num
           rw [div_pow, hexp_split, h2]
           field_simp [hNpos.ne', (Real.exp_pos 1).ne']

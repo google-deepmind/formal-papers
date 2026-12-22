@@ -54,6 +54,11 @@ semiregularization closure and interior operators in an arbitrary topological sp
   `TopologicalSpace.deltaInterior_singleton_true_prop`,
   `TopologicalSpace.deltaClosure_singleton_true_prop`: separation witnesses on $\mathbb{R}$ and
   Sierpiński space `Prop`.
+
+## References
+
+* Can Dalkiran, Murad Özkoç, *On $e^*$-topological Rings*, arXiv:2402.16813 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

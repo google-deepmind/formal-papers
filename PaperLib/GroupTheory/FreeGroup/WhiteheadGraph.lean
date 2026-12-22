@@ -78,6 +78,11 @@ and the Bestvina--Bridson--Wade cut-vertex-free theorem for minimal-length non-s
 - `FreeGroup.hasDisconnectingVertex_whiteheadGraph_mul_fin_two`,
   `FreeGroup.not_hasDisconnectingVertex_whiteheadGraph_commutator_fin_two`:
   rank-$2$ witnesses on `FreeGroup (Fin 2)`.
+
+## References
+
+* Dongxiao Zhao, Qiang Zhang, *A note on test elements for monomorphisms of free groups*,
+  arXiv:2408.13449 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -555,7 +560,7 @@ theorem Connected.isDisconnectingVertex_iff_isCutVertex {V : Type*}
   push Not at hdisc
   obtain ⟨u, w, hnot⟩ := hdisc
   rw [isCutVertex_iff_exists_forall_walk_mem_support]
-  refine ⟨u.1, w.1, u.2, w.2, hG.preconnected u.1 w.1, fun p ↦ ?_⟩
+  refine ⟨u.val, w.val, u.property, w.property, hG.preconnected u.val w.val, fun p ↦ ?_⟩
   by_contra hvp
   exact hnot ⟨p.induce {x | x ≠ v} fun y hy hyx ↦ hvp (hyx ▸ hy)⟩
 
@@ -565,16 +570,18 @@ theorem Iso.isDisconnectingVertex_iff {V W : Type*} {G₁ : SimpleGraph V} {G₂
     G₂.IsDisconnectingVertex (e v) ↔ G₁.IsDisconnectingVertex v := by
   rw [SimpleGraph.isDisconnectingVertex_iff, SimpleGraph.isDisconnectingVertex_iff, not_iff_not]
   let f : (G₁.induce {x | x ≠ v}) →g (G₂.induce {y | y ≠ e v}) :=
-    { toFun := fun x ↦ ⟨e x.1, fun h ↦ x.2 (e.injective h)⟩
+    { toFun := fun x ↦ ⟨e x.val, fun h ↦ x.property (e.injective h)⟩
       map_rel' := fun hadj ↦ e.map_rel_iff.mpr hadj }
   have hf_surj : Function.Surjective f := fun y ↦
-    ⟨⟨e.symm y.1, fun h ↦ y.2 (by have h' := congrArg e h; simpa using h')⟩,
-      Subtype.ext (RelIso.apply_symm_apply e y.1)⟩
+    ⟨⟨e.symm y.val, fun h ↦ y.property (by have h' := congrArg e h; simpa using h')⟩,
+      Subtype.ext (RelIso.apply_symm_apply e y.val)⟩
   let f' : (G₂.induce {y | y ≠ e v}) →g (G₁.induce {x | x ≠ v}) :=
-    { toFun := fun y ↦ ⟨e.symm y.1, fun h ↦ y.2 (by have h' := congrArg e h; simpa using h')⟩
+    { toFun := fun y ↦
+        ⟨e.symm y.val, fun h ↦ y.property (by have h' := congrArg e h; simpa using h')⟩
       map_rel' := fun hadj ↦ e.symm.map_rel_iff.mpr hadj }
   have hf'_surj : Function.Surjective f' := fun x ↦
-    ⟨⟨e x.1, fun h ↦ x.2 (e.injective h)⟩, Subtype.ext (RelIso.symm_apply_apply e x.1)⟩
+    ⟨⟨e x.val, fun h ↦ x.property (e.injective h)⟩,
+      Subtype.ext (RelIso.symm_apply_apply e x.val)⟩
   exact ⟨fun h2 ↦ h2.map f' hf'_surj, fun h1 ↦ h1.map f hf_surj⟩
 
 /-- Graph isomorphisms preserve and reflect `SimpleGraph.HasDisconnectingVertex`. -/
@@ -827,12 +834,12 @@ private lemma exists_cutPartition_of_isDisconnectingVertex {g : ℕ}
   let G' := (wordWhiteheadGraph w).induce {x | x ≠ v₀}
   let D₀ : Finset (Fin g × Bool) :=
     Finset.univ.filter fun z ↦ ∃ hz : z ≠ v₀, G'.Reachable u ⟨z, hz⟩
-  have hu_mem : u.1 ∈ D₀ :=
-    Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.2, SimpleGraph.Reachable.refl u⟩
+  have hu_mem : u.val ∈ D₀ :=
+    Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.property, SimpleGraph.Reachable.refl u⟩
   have hv₀_not : v₀ ∉ D₀ := fun h ↦ (Finset.mem_filter.mp h).2.1 rfl
-  have hy_not : y.1 ∉ insert v₀ D₀ := by
+  have hy_not : y.val ∉ insert v₀ D₀ := by
     rw [Finset.mem_insert, not_or]
-    refine ⟨y.2, fun h ↦ ?_⟩
+    refine ⟨y.property, fun h ↦ ?_⟩
     obtain ⟨_, hyz, hr⟩ := Finset.mem_filter.mp h
     exact hnot_reach hr
   have hno₀ : ∀ x ∈ D₀, ∀ z ∈ (insert v₀ D₀)ᶜ, ¬ (wordWhiteheadGraph w).Adj x z := by
@@ -845,14 +852,14 @@ private lemma exists_cutPartition_of_isDisconnectingVertex {g : ℕ}
       (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hzv, hrx.trans hadj'.reachable⟩))
   have hcard_univ : Fintype.card (Fin g × Bool) = 2 * g := by
     rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_bool, mul_comm]
-  have hD₀_card_pos : 1 ≤ D₀.card := Finset.card_pos.mpr ⟨u.1, hu_mem⟩
+  have hD₀_card_pos : 1 ≤ D₀.card := Finset.card_pos.mpr ⟨u.val, hu_mem⟩
   have hD₀_card_le : D₀.card + 2 ≤ 2 * g := by
-    have hsub : ({v₀, y.1} : Finset (Fin g × Bool)) ⊆ D₀ᶜ := by
+    have hsub : ({v₀, y.val} : Finset (Fin g × Bool)) ⊆ D₀ᶜ := by
       intro z hz; rw [Finset.mem_compl]
       rcases Finset.mem_insert.mp hz with rfl | hzy
       · exact hv₀_not
       · rw [Finset.mem_singleton.mp hzy]; exact fun h ↦ hy_not (Finset.mem_insert_of_mem h)
-    have hp := Finset.card_pair y.2.symm
+    have hp := Finset.card_pair y.property.symm
     have hle := Finset.card_le_card hsub
     have hc := Finset.card_compl D₀
     rw [hcard_univ] at hc
@@ -1130,7 +1137,7 @@ private lemma hasDisconnectingVertex_of_isolated {V : Type*} [Fintype V]
   obtain ⟨q⟩ := hpre ⟨u₁, hvu₁.symm⟩ ⟨u₂, hu₂.2⟩
   cases q with
   | nil => exact hu₂.1 rfl
-  | @cons _ y _ hadj _ => exact hiso y.1 hadj
+  | @cons _ y _ hadj _ => exact hiso y.val hadj
 
 private lemma hasDisconnectingVertex_wordWhiteheadGraph_of_omitted_gen {ι : Type*} [Fintype ι]
     (hcard : 2 ≤ Fintype.card ι) {w : List (ι × Bool)} (hw : IsCyclicallyReduced w) {i₀ : ι}
@@ -1211,7 +1218,7 @@ theorem hasDisconnectingVertex_whiteheadGraph_mul_fin_two :
   cases q with
   | @cons _ y _ hadj _ =>
     change ((FreeGroupBasis.ofFreeGroup (Fin 2)).whiteheadGraph
-      (FreeGroup.of (0 : Fin 2) * FreeGroup.of (1 : Fin 2))).Adj ((1 : Fin 2), false) y.1 at hadj
+      (FreeGroup.of (0 : Fin 2) * FreeGroup.of (1 : Fin 2))).Adj ((1 : Fin 2), false) y.val at hadj
     rw [FreeGroupBasis.whiteheadGraph_eq_wordWhiteheadGraph, hw_mul,
       wordWhiteheadGraph_adj_iff_of_isCyclicallyReduced hw_cyc] at hadj
     rcases y with ⟨⟨zi, zb⟩, hz⟩

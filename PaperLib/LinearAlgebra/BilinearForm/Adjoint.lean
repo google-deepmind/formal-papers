@@ -44,6 +44,12 @@ characteristic polynomial identity for `B.asymmetry`.
 * `LinearMap.BilinForm.upperTriBilinFinTwo`, `LinearMap.BilinForm.dotBilinFinTwo`,
   `LinearMap.BilinForm.exists_not_isPerfPair`: explicit asymmetric, symmetric, and non-perfect
   pairing witnesses.
+
+## References
+
+* Andrey P. Jivkov, Muhammad Azeem, Aneirin Griffiths, Pieter D. Boom, *Incidence-based
+  Combinatorial Geometry on Cell Complexes*, arXiv:2608.05186 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -306,7 +312,7 @@ noncomputable def leftAdjointAlgEquiv (B : BilinForm R M) [B.IsPerfPair] :
       (B.rightAdjoint ∘ₗ (MulOpposite.opLinearEquiv R).symm.toLinearMap)
       (by ext f; exact MulOpposite.unop_injective (B.leftAdjoint_rightAdjoint f.unop))
       (by ext f x; simp))
-    (by simp) (fun f g ↦ by simp [leftAdjoint_mul, ← MulOpposite.op_mul])
+    (fun f g ↦ by simp [leftAdjoint_mul, ← MulOpposite.op_mul])
 
 /-- Applying `B.leftAdjointAlgEquiv` returns `MulOpposite.op (B.leftAdjoint f)`. -/
 @[simp, grind =] theorem leftAdjointAlgEquiv_apply (B : BilinForm R M) [B.IsPerfPair]
@@ -325,7 +331,7 @@ noncomputable def rightAdjointAlgEquiv (B : BilinForm R M) [B.IsPerfPair] :
       (B.leftAdjoint ∘ₗ (MulOpposite.opLinearEquiv R).symm.toLinearMap)
       (by ext f; exact MulOpposite.unop_injective (B.rightAdjoint_leftAdjoint f.unop))
       (by ext f x; simp))
-    (by simp) (fun f g ↦ by simp [rightAdjoint_mul, ← MulOpposite.op_mul])
+    (fun f g ↦ by simp [rightAdjoint_mul, ← MulOpposite.op_mul])
 
 /-- Applying `B.rightAdjointAlgEquiv` returns `MulOpposite.op (B.rightAdjoint f)`. -/
 @[simp, grind =] theorem rightAdjointAlgEquiv_apply (B : BilinForm R M) [B.IsPerfPair]
@@ -568,7 +574,7 @@ theorem asymmetry_mem_center_isometryGroup (B : BilinForm R M) [B.IsPerfPair] :
     (⟨B.asymmetry, B.asymmetry_mem_isometryGroup⟩ : B.isometryGroup) ∈
       Subgroup.center B.isometryGroup := by
   rw [Subgroup.mem_center_iff]
-  exact fun g ↦ Subtype.ext (mul_asymmetry_of_mem_isometryGroup g.2)
+  exact fun g ↦ Subtype.ext (mul_asymmetry_of_mem_isometryGroup g.property)
 
 end DefsAndAlgebraicCalculus
 section FieldLeftAdjointBridge

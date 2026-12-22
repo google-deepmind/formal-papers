@@ -88,6 +88,8 @@ proofs rely exclusively on standard Lean axioms (`propext`, `Classical.choice`, 
   `doi:10.1007/978-3-642-61715-7`, `ISBN 3-540-13627-4`, `MR0910295`.
 * P. J. Higgins, *Coproducts of topological Abelian groups*, Journal of Algebra **44** (1977),
   no. 1, 152–159, `doi:10.1016/0021-8693(77)90169-7`, `Zbl 0398.22001`.
+* Jan Spěvák, *Topologically independent sets in topological groups and vector spaces*,
+  arXiv:2503.17062 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -889,7 +891,7 @@ theorem range_kaltonHom (A : Set E) :
     | zero => simp
     | single a y =>
       rw [kaltonHom_single]
-      exact AddSubgroup.closure_mono (singleton_subset_iff.mpr a.2) y.2
+      exact AddSubgroup.closure_mono (singleton_subset_iff.mpr a.property) y.property
     | add x y ihx ihy =>
       rw [map_add]
       exact add_mem ihx ihy
@@ -927,7 +929,7 @@ theorem isEmbedding_kaltonHom_iff [TopologicalSpace E] (A : Set E) :
     let eAdd := AddEquiv.ofBijective f hbij
     have hcont_to : Continuous eAdd := IsInducing.subtypeVal.continuous_iff.mpr hemb.continuous
     have he_emb : IsEmbedding eAdd :=
-      hemb.of_comp hcont_to continuous_subtype_val
+      hemb.of_comp hcont_to continuous_subtypeVal
     have hinv_comp : (⇑eAdd ∘ ⇑eAdd.symm) = id := funext eAdd.apply_symm_apply
     have hcont_inv : Continuous eAdd.symm :=
       (he_emb.isInducing.continuous_iff (f := ⇑eAdd.symm)).mpr
@@ -1273,7 +1275,8 @@ theorem range_kaltonHom (A : Set G) :
   apply le_antisymm
   · rintro _ ⟨x, rfl⟩
     rw [kaltonHom_eq_prod]
-    exact prod_mem fun a _ ↦ Subgroup.closure_mono (singleton_subset_iff.mpr a.2) (x a).2
+    exact prod_mem fun a _ ↦ Subgroup.closure_mono (singleton_subset_iff.mpr a.property)
+      (x a).property
   · rw [Subgroup.closure_le]
     intro a ha
     refine ⟨single (G := fun x : A ↦ Subgroup.closure ({(x : G)} : Set G))
@@ -1308,7 +1311,7 @@ theorem isEmbedding_kaltonHom_iff [TopologicalSpace G] (A : Set G) :
     let eMul := MulEquiv.ofBijective f hbij
     have hcont_to : Continuous eMul := IsInducing.subtypeVal.continuous_iff.mpr hemb.continuous
     have he_emb : IsEmbedding eMul :=
-      hemb.of_comp hcont_to continuous_subtype_val
+      hemb.of_comp hcont_to continuous_subtypeVal
     have hinv_comp : (⇑eMul ∘ ⇑eMul.symm) = id := funext eMul.apply_symm_apply
     have hcont_inv : Continuous eMul.symm :=
       (he_emb.isInducing.continuous_iff (f := ⇑eMul.symm)).mpr

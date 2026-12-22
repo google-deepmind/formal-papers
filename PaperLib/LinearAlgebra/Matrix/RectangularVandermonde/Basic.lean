@@ -48,6 +48,12 @@ whenever the nodes `z` are pairwise distinct.
   `Matrix.powerVandermonde_one_unit_complex_witness`: concrete `3 × 2` and `1 × 2` complex
   witnesses and sharpness counterexamples for node injectivity and height `K ≤ L`, plus a `4 × 1`
   unit-circle witness.
+
+## References
+
+* Juha Park, Ian P. Roberts, Wonjae Shin, *Beyond Beam Sweeping: One-Shot Satellite Acquisition
+  with Doppler-Aware Rainbow Beamforming*, arXiv:2512.22828 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -137,7 +143,8 @@ has full column rank `K`. -/
 theorem rank_powerVandermonde {F : Type*} [Field F] {L K : ℕ} (hKL : K ≤ L) {z : Fin K → F}
     (hz : Function.Injective z) :
     (powerVandermonde L z).rank = K := by
-  rw [Matrix.rank, LinearMap.finrank_range_of_inj (mulVec_powerVandermonde_injective hKL hz),
+  rw [← Matrix.finrank_range_mulVecLin,
+    LinearMap.finrank_range_of_inj (mulVec_powerVandermonde_injective hKL hz),
     Module.finrank_fin_fun]
 
 end Field

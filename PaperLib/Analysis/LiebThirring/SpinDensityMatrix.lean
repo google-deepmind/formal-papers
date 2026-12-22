@@ -2,10 +2,10 @@ module
 
 public import PaperLib.Analysis.LiebThirring.DensityMatrix
 public import PaperLib.Analysis.OperatorDilation.MonotoneLimit
+public import PaperLib.Topology.LocallyCompactGroupLie.HilbertSchmidt
 
 import PaperLib.Analysis.PositiveTrace
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
-import TauCeti.Analysis.InnerProductSpace.Parseval
 
 /-!
 # Multi-Spin Fermionic One-Body Density Matrices and Spectral Square Roots
@@ -49,6 +49,11 @@ for `γ.posSqrt` and `(γ ∘L (1 - γ)).posSqrt`.
   `LiebThirring.isHilbertSchmidt_posSqrt_of_traceClass`,
   `LiebThirring.isHilbertSchmidt_posSqrt_comp_one_sub`, `LiebThirring.hasSum_posSqrt_apply`,
   `LiebThirring.hasSum_posSqrt_mul_one_sub_apply`.
+
+## References
+
+* Heinz Siedentop, *On Csanyi's and Arias' Functional for Ground States Energy of Multi-Particle
+  Fermion Systems: Asymptotics*, arXiv:2603.15301 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -657,7 +662,7 @@ private theorem tsum_ofReal_mul_enorm_sq_adjoint_eq
   simp_rw [hcol]
   rw [_root_.tsum_comm]
   refine tsum_congr fun n ↦ ?_
-  rw [ENNReal.tsum_mul_left, b.tsum_enorm_sq_inner ((B†) (ψ n))]
+  rw [ENNReal.tsum_mul_left, b.tsum_eNorm_inner_sq ((B†) (ψ n))]
 
 /-- Non-orthogonal rank-one decomposition formula for `oneBodyDensity`: if `(ψ, lam)` (without
 orthogonality or normalization assumptions) reproduces `f ↦ (⟪f, γ₀ f⟫_ℂ).re`, then

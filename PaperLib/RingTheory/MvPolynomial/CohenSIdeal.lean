@@ -66,6 +66,8 @@ increasing maps `ℕ ↪o ℕ`) is generated as an $S$-ideal by a finite set of 
   `doi:10.1007/978-1-4612-5350-1`.
 * H. Matsumura, *Commutative Ring Theory*, Cambridge University Press, 1987,
   `doi:10.1017/cbo9781139171762`.
+* Allan Berele, Peter Danchev, Bridget Eileen Tenner, *Two-Term Polynomial Identities*,
+  arXiv:2407.09666 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -520,7 +522,7 @@ private lemma sDvd_of_sublistForall₂_toWord {m₁ m₂ : ℕ →₀ ℕ}
         (List.length_ofFn (f := fun j : Fin (supportBound m₂) ↦ m₂ j))).toOrderEmbedding
   have hf_le : ∀ i : Fin (supportBound m₁), m₁ i ≤ m₂ (f i) := by
     intro i
-    have hi := (List.forall₂_iff_get.1 hl₁).2 i.1 (by simp [toWord]) (by omega)
+    have hi := (List.forall₂_iff_get.1 hl₁).2 i.val (by simp [toWord]) (by omega)
     have hgi := hg (Fin.cast hlen.symm i)
     simp only [toWord, List.get_eq_getElem, List.getElem_ofFn, Fin.val_cast] at hi hgi
     have hveq : (f i : ℕ) = ((g (Fin.cast hlen.symm i) : Fin (toWord m₂).length) : ℕ) := rfl
@@ -683,33 +685,33 @@ theorem exists_finset_sIdealClosure_eq {R : Type u} [CommRing R] [IsNoetherianRi
   obtain ⟨φ, hφ⟩ := wellQuasiOrdered_sDvd.exists_monotone_subseq m
   -- Step 3: Use Noetherianity of `R` to express `c (φ (r + 1))` via earlier leading coefficients.
   let J : ℕ →o Ideal R :=
-    { toFun := fun k ↦ Ideal.span (Set.range (fun j : Fin (k + 1) ↦ c (φ j.1)))
+    { toFun := fun k ↦ Ideal.span (Set.range (fun j : Fin (k + 1) ↦ c (φ j.val)))
       monotone' := by
         intro k₁ k₂ hk
         refine Ideal.span_mono ?_
         rintro _ ⟨j, rfl⟩
-        exact ⟨⟨j.1, lt_of_lt_of_le j.isLt (Nat.add_le_add_right hk 1)⟩, rfl⟩ }
+        exact ⟨⟨j.val, lt_of_lt_of_le j.isLt (Nat.add_le_add_right hk 1)⟩, rfl⟩ }
   obtain ⟨r, hr⟩ := (monotone_stabilizes_iff_noetherian.2 (inferInstance : IsNoetherian R R)) J
   have hc_mem : c (φ (r + 1)) ∈ J r := by
     rw [hr (r + 1) (Nat.le_succ r)]
     exact Ideal.subset_span ⟨Fin.last (r + 1), rfl⟩
   obtain ⟨a, ha⟩ := Ideal.mem_span_range_iff_exists_fun.1 hc_mem
   -- Step 4: Construct `q ∈ ⟨f 0, ..., f (φ (r + 1) - 1)⟩_S` with the same leading term.
-  have hsdvd : ∀ j : Fin (r + 1), sDvd (m (φ j.1)) (m (φ (r + 1))) :=
-    fun j ↦ hφ j.1 (r + 1) j.isLt.le
+  have hsdvd : ∀ j : Fin (r + 1), sDvd (m (φ j.val)) (m (φ (r + 1))) :=
+    fun j ↦ hφ j.val (r + 1) j.isLt.le
   choose σ hσ using hsdvd
-  let u : Fin (r + 1) → (ℕ →₀ ℕ) := fun j ↦ m (φ (r + 1)) - (m (φ j.1)).mapDomain (σ j)
-  have hu_add : ∀ j : Fin (r + 1), u j + (m (φ j.1)).mapDomain (σ j) = m (φ (r + 1)) := by
+  let u : Fin (r + 1) → (ℕ →₀ ℕ) := fun j ↦ m (φ (r + 1)) - (m (φ j.val)).mapDomain (σ j)
+  have hu_add : ∀ j : Fin (r + 1), u j + (m (φ j.val)).mapDomain (σ j) = m (φ (r + 1)) := by
     intro j
     rw [add_comm]
     exact add_tsub_cancel_of_le (hσ j)
   let term : Fin (r + 1) → MvPolynomial ℕ R :=
-    fun j ↦ C (a j) * monomial (u j) 1 * rename (σ j) (f (φ j.1))
+    fun j ↦ C (a j) * monomial (u j) 1 * rename (σ j) (f (φ j.val))
   let q : MvPolynomial ℕ R := ∑ j : Fin (r + 1), term j
   let g : MvPolynomial ℕ R := f (φ (r + 1)) - q
   have hq_mem : q ∈ sIdealClosure (minFinset I (φ (r + 1)) : Set (MvPolynomial ℕ R)) := by
     refine Ideal.sum_mem _ fun j _ ↦ ?_
-    have hf_mem : f (φ j.1) ∈ (minFinset I (φ (r + 1)) : Set (MvPolynomial ℕ R)) :=
+    have hf_mem : f (φ j.val) ∈ (minFinset I (φ (r + 1)) : Set (MvPolynomial ℕ R)) :=
       mem_minFinset_of_lt I (φ.strictMono j.isLt)
     exact Ideal.mul_mem_left _ _ (rename_mem_sIdealClosure (σ j) hf_mem)
   have hq_I : q ∈ I := (sIdealClosure_le_iff hI).2 (hsub (φ (r + 1))) hq_mem
@@ -730,7 +732,7 @@ theorem exists_finset_sIdealClosure_eq {R : Type u} [CommRing R] [IsNoetherianRi
       ≼[PaperLib.MonomialOrder.colex] m (φ (r + 1)) := by
     refine (PaperLib.MonomialOrder.colex.degree_sum_le).trans (Finset.sup_le fun j _ ↦ ?_)
     have h1 := (PaperLib.MonomialOrder.colex : MonomialOrder ℕ).toSyn_degree_monomial_mul_le
-      (u j) (a j) (rename (σ j) (f (φ j.1)))
+      (u j) (a j) (rename (σ j) (f (φ j.val)))
     have hmul : C (a j) * monomial (u j) (1 : R) = monomial (u j) (a j) := by
       rw [C_mul_monomial, mul_one]
     dsimp only [term]
@@ -739,7 +741,7 @@ theorem exists_finset_sIdealClosure_eq {R : Type u} [CommRing R] [IsNoetherianRi
     exact h1
   have hcoeff_q : q.coeff (m (φ (r + 1))) = c (φ (r + 1)) := by
     rw [coeff_sum]
-    have hterm : ∀ j : Fin (r + 1), (term j).coeff (m (φ (r + 1))) = a j * c (φ j.1) := by
+    have hterm : ∀ j : Fin (r + 1), (term j).coeff (m (φ (r + 1))) = a j * c (φ j.val) := by
       intro j
       dsimp only [term]
       rw [← hu_add j, C_mul_monomial, mul_one, coeff_monomial_mul,
@@ -768,12 +770,12 @@ theorem sIdeal_noetherian {R : Type u} [CommRing R] [IsNoetherianRing R]
     (Submodule.mem_iSup_of_directed I hdir).1 (hsJ hg)
   classical
   choose idx hidx using hex
-  let N : ℕ := s.attach.sup fun g ↦ idx g.1 g.2
+  let N : ℕ := s.attach.sup fun g ↦ idx g.val g.property
   refine ⟨N, fun n hn ↦ le_antisymm ?_ (I.monotone hn)⟩
   have hsIN : (s : Set (MvPolynomial ℕ R)) ⊆ (I N : Set (MvPolynomial ℕ R)) := by
     intro g hg
     have hle : idx g hg ≤ N :=
-      Finset.le_sup (f := fun y : s ↦ idx y.1 y.2) (Finset.mem_attach s ⟨g, hg⟩)
+      Finset.le_sup (f := fun y : s ↦ idx y.val y.property) (Finset.mem_attach s ⟨g, hg⟩)
     exact I.monotone hle (hidx g hg)
   have hJIN : J ≤ I N := by
     rw [← hs_eq]
@@ -786,8 +788,8 @@ theorem wellFoundedGT_sIdeal {R : Type u} [CommRing R] [IsNoetherianRing R] :
     WellFoundedGT {I : Ideal (MvPolynomial ℕ R) // IsSIdeal I} := by
   rw [wellFoundedGT_iff_monotone_chain_condition]
   intro f
-  let f' : ℕ →o Ideal (MvPolynomial ℕ R) := ⟨fun n ↦ (f n).1, fun _ _ hmn ↦ f.monotone hmn⟩
-  obtain ⟨N, hN⟩ := sIdeal_noetherian f' fun n ↦ (f n).2
+  let f' : ℕ →o Ideal (MvPolynomial ℕ R) := ⟨fun n ↦ (f n).val, fun _ _ hmn ↦ f.monotone hmn⟩
+  obtain ⟨N, hN⟩ := sIdeal_noetherian f' fun n ↦ (f n).property
   exact ⟨N, fun n hn ↦ Subtype.ext (hN n hn).symm⟩
 
 /-- Over a Noetherian commutative ring `R`, there is no strictly ascending infinite chain of

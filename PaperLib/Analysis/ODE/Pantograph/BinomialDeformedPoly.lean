@@ -42,6 +42,11 @@ unit sum $\sum_i c_{N, i} = 1$.
   `Pantograph.binomDeformedPolyReciprocals_succ_lt`,
   `Pantograph.binomDeformedPolyReciprocals_le_pow`: real-rootedness, `1 / p` separation, and
   rescaled reciprocal roots for `0 < p < 1` and `1 ≤ N`.
+
+## References
+
+* Asaf Shapira, Mykhaylo Tyomkyn, *Quasirandom Graphs and the Pantograph Equation*,
+  arXiv:2101.08173 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

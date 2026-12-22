@@ -8,6 +8,7 @@ public import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.On
 import TauCeti.AlgebraicTopology.FundamentalGroup.Product
 import TauCeti.Geometry.Manifold.LocallyContractible
 import TauCeti.Topology.Algebra.Module.LocallyContractible
+import TauCeti.Topology.Homeomorph.Pi
 
 /-!
 # Locally Simply Connected Spaces and the Local Connectivity Hierarchy
@@ -509,14 +510,6 @@ theorem _root_.IsCoveringMap.locallySimplyConnectedSpace_iff_of_surjective
 
 /-! ### Products and Coproducts -/
 
-/-- The Cartesian product of two simply connected subsets is simply connected. -/
-theorem _root_.IsSimplyConnected.prod {s : Set X} {t : Set Y}
-    (hs : IsSimplyConnected s) (ht : IsSimplyConnected t) :
-    IsSimplyConnected (s ×ˢ t) := by
-  have : SimplyConnectedSpace s := hs.simplyConnectedSpace
-  have : SimplyConnectedSpace t := ht.simplyConnectedSpace
-  exact (Homeomorph.Set.prod s t).toHomotopyEquiv.simplyConnectedSpace
-
 /-- If $X$ is locally simply connected at $x$ and $Y$ is locally simply connected at $y$, then
 $X \times Y$ is locally simply connected at $(x, y)$. -/
 theorem _root_.LocallySimplyConnectedAt.prod (hx : LocallySimplyConnectedAt x)
@@ -553,30 +546,6 @@ instance instSimplyConnectedSpacePi {Z : ι → Type*} [∀ i, TopologicalSpace 
   exact Subsingleton.elim _ _
 
 end TauCeti
-
-/-- Homeomorphism between the subspace $\prod_{i \in \iota} s_i \subseteq \prod_{i \in \iota} Z_i$
-and the dependent product $\prod_{i \in \iota} s_i$ of the subspaces. -/
-def _root_.Homeomorph.Set.univPi {Z : ι → Type*} [∀ i, TopologicalSpace (Z i)]
-    (s : ∀ i, Set (Z i)) : ↥(_root_.Set.univ.pi s) ≃ₜ ∀ i, ↥(s i) where
-  toEquiv := Equiv.Set.univPi s
-  continuous_toFun := continuous_pi fun i ↦
-    ((continuous_apply i).comp continuous_subtype_val).subtype_mk _
-  continuous_invFun :=
-    (continuous_pi fun i ↦ continuous_subtype_val.comp (continuous_apply i)).subtype_mk _
-
-/-- Coordinate evaluation of `Homeomorph.Set.univPi`. -/
-@[simp, grind =]
-theorem _root_.Homeomorph.Set.univPi_apply_coe {Z : ι → Type*} [∀ i, TopologicalSpace (Z i)]
-    (s : ∀ i, Set (Z i)) (x : ↥(_root_.Set.univ.pi s)) (i : ι) :
-    ((Homeomorph.Set.univPi s x i : s i) : Z i) = (x : ∀ i, Z i) i :=
-  rfl
-
-/-- Coordinate evaluation of `(Homeomorph.Set.univPi s).symm`. -/
-@[simp, grind =]
-theorem _root_.Homeomorph.Set.univPi_symm_apply_coe {Z : ι → Type*} [∀ i, TopologicalSpace (Z i)]
-    (s : ∀ i, Set (Z i)) (x : ∀ i, ↥(s i)) (i : ι) :
-    ((Homeomorph.Set.univPi s).symm x : ∀ i, Z i) i = (x i : Z i) :=
-  rfl
 
 /-- An indexed product $\prod_{i \in \iota} s_i$ of simply connected subsets is simply connected. -/
 theorem _root_.IsSimplyConnected.univ_pi {Z : ι → Type*} [∀ i, TopologicalSpace (Z i)]
@@ -786,7 +755,7 @@ instance instNonempty : Nonempty PlanarCombSpace :=
 /-- The planar comb space is nontrivial, since $(0, 0) \ne (0, 1)$. -/
 instance instNontrivial : Nontrivial PlanarCombSpace :=
   ⟨⟨zeroZero, zeroOne, fun h ↦ by
-    have := congrArg (fun p : PlanarCombSpace ↦ p.1.2) h
+    have := congrArg (fun p : PlanarCombSpace ↦ p.val.2) h
     norm_num [zeroZero, zeroOne] at this⟩⟩
 
 /-- The planar comb space is a Hausdorff ($T_2$) topological space. -/
@@ -796,8 +765,8 @@ instance instT2Space : T2Space PlanarCombSpace :=
 /-- The continuous retraction of the planar comb space onto its horizontal base
 $[0, 1] \times \{0\}$, given by $(x, y) \mapsto (x, 0)$. -/
 def baseProjection : C(PlanarCombSpace, PlanarCombSpace) where
-  toFun p := ⟨(p.1.1, 0), by
-    rcases mem_planarCombSet_iff.mp p.2 with ⟨hx, _⟩ | ⟨hx, _⟩ | ⟨n, hx, _⟩
+  toFun p := ⟨(p.val.1, 0), by
+    rcases mem_planarCombSet_iff.mp p.property with ⟨hx, _⟩ | ⟨hx, _⟩ | ⟨n, hx, _⟩
     · exact mem_planarCombSet_iff.mpr (.inl ⟨hx, rfl⟩)
     · exact mem_planarCombSet_iff.mpr (.inl ⟨⟨hx.ge, hx.trans_le zero_le_one⟩, rfl⟩)
     · refine mem_planarCombSet_iff.mpr (.inl ⟨⟨by rw [hx]; positivity, ?_⟩, rfl⟩)
@@ -808,16 +777,16 @@ def baseProjection : C(PlanarCombSpace, PlanarCombSpace) where
 /-- Coercion of `baseProjection p` to $\mathbb{R}^2$. -/
 @[simp, grind =]
 theorem coe_baseProjection (p : PlanarCombSpace) :
-    (baseProjection p : ℝ × ℝ) = (p.1.1, 0) :=
+    (baseProjection p : ℝ × ℝ) = (p.val.1, 0) :=
   rfl
 
 /-- First stage of the straight-line contraction of the planar comb space: sliding every vertical
 tooth downward into the base $[0, 1] \times \{0\}$ via $(t, (x, y)) \mapsto (x, (1 - t) y)$. -/
 def homotopyToBase : (ContinuousMap.id PlanarCombSpace).Homotopy baseProjection where
-  toFun tp := ⟨(tp.2.1.1, (1 - (tp.1 : ℝ)) * tp.2.1.2), by
+  toFun tp := ⟨(tp.2.val.1, (1 - (tp.1 : ℝ)) * tp.2.val.2), by
     have ht0 : 0 ≤ 1 - (tp.1 : ℝ) := unitInterval.one_sub_nonneg tp.1
-    have ht1 : 1 - (tp.1 : ℝ) ≤ 1 := sub_le_self 1 tp.1.2.1
-    rcases mem_planarCombSet_iff.mp tp.2.2 with ⟨hx, hy⟩ | ⟨hx, hy0, hy1⟩ | ⟨n, hx, hy0, hy1⟩
+    have ht1 : 1 - (tp.1 : ℝ) ≤ 1 := sub_le_self 1 tp.1.property.1
+    rcases mem_planarCombSet_iff.mp tp.2.property with ⟨hx, hy⟩ | ⟨hx, hy0, hy1⟩ | ⟨n, hx, hy0, hy1⟩
     · exact mem_planarCombSet_iff.mpr (.inl ⟨hx, by simp [hy]⟩)
     · exact mem_planarCombSet_iff.mpr (.inr (.inl
         ⟨hx, mul_nonneg ht0 hy0, by nlinarith⟩))
@@ -831,11 +800,11 @@ def homotopyToBase : (ContinuousMap.id PlanarCombSpace).Homotopy baseProjection 
 $[0, 1] \times \{0\}$ to $(0, 0)$ via $(t, (x, y)) \mapsto ((1 - t) x, 0)$. -/
 def homotopyBaseToZeroZero :
     baseProjection.Homotopy (ContinuousMap.const PlanarCombSpace zeroZero) where
-  toFun tp := ⟨((1 - (tp.1 : ℝ)) * tp.2.1.1, 0), by
+  toFun tp := ⟨((1 - (tp.1 : ℝ)) * tp.2.val.1, 0), by
     have ht0 : 0 ≤ 1 - (tp.1 : ℝ) := unitInterval.one_sub_nonneg tp.1
-    have ht1 : 1 - (tp.1 : ℝ) ≤ 1 := sub_le_self 1 tp.1.2.1
-    have hx : 0 ≤ tp.2.1.1 ∧ tp.2.1.1 ≤ 1 := by
-      rcases mem_planarCombSet_iff.mp tp.2.2 with ⟨hx, _⟩ | ⟨hx, _⟩ | ⟨n, hx, _⟩
+    have ht1 : 1 - (tp.1 : ℝ) ≤ 1 := sub_le_self 1 tp.1.property.1
+    have hx : 0 ≤ tp.2.val.1 ∧ tp.2.val.1 ≤ 1 := by
+      rcases mem_planarCombSet_iff.mp tp.2.property with ⟨hx, _⟩ | ⟨hx, _⟩ | ⟨n, hx, _⟩
       · exact hx
       · exact ⟨hx.ge, hx.trans_le zero_le_one⟩
       · refine ⟨by rw [hx]; positivity, ?_⟩
@@ -872,9 +841,9 @@ theorem tendsto_toothTop_zeroOne : Tendsto toothTop atTop (𝓝 zeroOne) := by
 
 /-- Any point of the planar comb space with positive second coordinate lies on the vertical axis
 $x = 0$ or on one of the vertical teeth $x = \frac{1}{n + 1}$. -/
-theorem fst_eq_zero_or_exists_of_snd_pos (p : PlanarCombSpace) (hp : 0 < p.1.2) :
-    p.1.1 = 0 ∨ ∃ n : ℕ, p.1.1 = 1 / ((n : ℝ) + 1) := by
-  rcases mem_planarCombSet_iff.mp p.2 with ⟨_, hy⟩ | ⟨hx, _⟩ | ⟨n, hx, _⟩
+theorem fst_eq_zero_or_exists_of_snd_pos (p : PlanarCombSpace) (hp : 0 < p.val.2) :
+    p.val.1 = 0 ∨ ∃ n : ℕ, p.val.1 = 1 / ((n : ℝ) + 1) := by
+  rcases mem_planarCombSet_iff.mp p.property with ⟨_, hy⟩ | ⟨hx, _⟩ | ⟨n, hx, _⟩
   · linarith
   · exact .inl hx
   · exact .inr ⟨n, hx⟩
@@ -882,9 +851,9 @@ theorem fst_eq_zero_or_exists_of_snd_pos (p : PlanarCombSpace) (hp : 0 < p.1.2) 
 /-- The upper half $\{p \in \mathcal{C} \mid p_2 > 1/2\}$ is an open neighbourhood of $(0, 1)$ in
 the planar comb space. -/
 theorem upperHalf_mem_nhds_zeroOne :
-    {p : PlanarCombSpace | (1 / 2 : ℝ) < p.1.2} ∈ 𝓝 zeroOne := by
+    {p : PlanarCombSpace | (1 / 2 : ℝ) < p.val.2} ∈ 𝓝 zeroOne := by
   refine IsOpen.mem_nhds ?_ ?_
-  · exact isOpen_lt continuous_const (continuous_snd.comp continuous_subtype_val)
+  · exact isOpen_lt continuous_const (continuous_snd.comp continuous_subtypeVal)
   · simp [zeroOne]
     norm_num
 
@@ -892,11 +861,11 @@ theorem upperHalf_mem_nhds_zeroOne :
 planar comb space is contained in $\{p \in \mathcal{C} \mid p_2 > 1/2\}$. -/
 theorem not_isPathConnected_subset_snd_gt_half {U : Set PlanarCombSpace}
     (hU : U ∈ 𝓝 zeroOne) (hpc : IsPathConnected U)
-    (hsub : U ⊆ {p : PlanarCombSpace | (1 / 2 : ℝ) < p.1.2}) : False := by
+    (hsub : U ⊆ {p : PlanarCombSpace | (1 / 2 : ℝ) < p.val.2}) : False := by
   obtain ⟨n, hn⟩ := (tendsto_toothTop_zeroOne.eventually hU).exists
   have h01 : zeroOne ∈ U := mem_of_mem_nhds hU
   obtain ⟨γ, hγ⟩ := hpc.joinedIn _ h01 _ hn
-  let f : ℝ → ℝ := fun t ↦ (γ (Set.projIcc 0 1 zero_le_one t)).1.1
+  let f : ℝ → ℝ := fun t ↦ (γ (Set.projIcc 0 1 zero_le_one t)).val.1
   have hf : Continuous f := by fun_prop
   have hf0 : f 0 = 0 := by
     have hproj0 : Set.projIcc (0 : ℝ) 1 zero_le_one 0 = 0 := Set.projIcc_left zero_le_one
@@ -916,9 +885,9 @@ theorem not_isPathConnected_subset_snd_gt_half {U : Set PlanarCombSpace}
     linarith
   obtain ⟨t₀, ht₀, hft₀⟩ := intermediate_value_Icc zero_le_one hf.continuousOn hmid
   let s₀ : unitInterval := ⟨t₀, ht₀⟩
-  have hs₀ : (γ s₀).1.1 = 2 / (2 * (n : ℝ) + 3) := by
+  have hs₀ : (γ s₀).val.1 = 2 / (2 * (n : ℝ) + 3) := by
     simpa [f, s₀, Set.projIcc_of_mem zero_le_one ht₀] using hft₀
-  have hypos : 0 < (γ s₀).1.2 := by
+  have hypos : 0 < (γ s₀).val.2 := by
     have := hsub (hγ s₀)
     rw [Set.mem_ofPred_eq] at this
     linarith

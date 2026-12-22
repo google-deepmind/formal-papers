@@ -156,15 +156,15 @@ private lemma isPreconnected_ball_of_normedSpace_rat {E : Type*} [NormedAddCommG
       · rw [hγ_rat q, norm_smul, ← Rat.norm_cast_real, Real.norm_eq_abs]
     refine ⟨{
       toFun := fun t ↦ x₀ + γ t
-      continuous_toFun := continuous_const.add (hγ_cont.comp continuous_subtype_val)
+      continuous_toFun := continuous_const.add (hγ_cont.comp continuous_subtypeVal)
       source' := by
         have h0 : γ 0 = 0 := by simpa using hγ_rat 0
         simp [h0]
       target' := by
         have h1 : γ 1 = y - x₀ := by simpa using hγ_rat 1
         simp [h1] }, fun t ↦ ?_⟩
-    have ht0 : 0 ≤ (t : ℝ) := t.2.1
-    have ht1 : (t : ℝ) ≤ 1 := t.2.2
+    have ht0 : 0 ≤ (t : ℝ) := t.property.1
+    have ht1 : (t : ℝ) ≤ 1 := t.property.2
     rw [mem_ball, dist_eq_norm]
     change ‖x₀ + γ t - x₀‖ < r
     rw [add_sub_cancel_left]
@@ -337,8 +337,8 @@ theorem isPathConnected_preimage_range_exp {B : Type*} [NormedRing B] [NormedAlg
             rw [← exp_add_of_commute (Commute.neg_left (Commute.refl _)), neg_add_cancel,
               exp_zero] }
       continuous_toFun := Units.continuous_iff.mpr
-        ⟨exp_continuous.comp (continuous_subtype_val.smul continuous_const),
-          exp_continuous.comp (continuous_subtype_val.smul continuous_const).neg⟩
+        ⟨exp_continuous.comp (continuous_subtypeVal.smul continuous_const),
+          exp_continuous.comp (continuous_subtypeVal.smul continuous_const).neg⟩
       source' := Units.ext (by simp)
       target' := Units.ext (by simpa using hx) }
   exact ⟨γ, fun t ↦ ⟨(t : ℝ) • x, rfl⟩⟩

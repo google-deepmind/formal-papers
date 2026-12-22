@@ -22,6 +22,11 @@ formulas of **Morris Theorem A.3**:
 
 * `Dynamics.maxErgodicAvg_variational_formulas`,
   `Dynamics.maxErgodicAvgReal_variational_formulas`.
+
+## References
+
+* Wanshan Lin, Xueting Tian, *Uniqueness Of Ergodic Optimization Of Top Lyapunov Exponent For
+  Typical Matrix Cocycles*, arXiv:2112.12451 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

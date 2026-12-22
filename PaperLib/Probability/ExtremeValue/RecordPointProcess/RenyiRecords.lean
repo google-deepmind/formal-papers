@@ -54,6 +54,11 @@ Variation and Point Processes*, §4.1–4.2):
   `ProbabilityTheory.integral_pow_recordCount_of_iIndepFun_noAtoms`: Rényi's theorem, independence
   from prefix order statistics/maxima/minima, and the generating function of record counts.
 - `ProbabilityTheory.probReal_isStrictRecord_const_one_ne_half`: negative atomic witness.
+
+## References
+
+* Boyuan Zhao, *On record behaviours of returns for interval maps*, arXiv:2610.39928 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -410,30 +415,30 @@ section LehmerCode
 /-- The left-rank (reverse Lehmer) code of a permutation `σ : Equiv.Perm (Fin n)`: at position `k`,
 count how many earlier indices `m < k` satisfy `σ m < σ k`. Thus `σ` has a strict record at `k`
 (i.e. `∀ m < k, σ m < σ k`) if and only if coordinate `k` equals `k.1`. -/
-def leftMaxCode {n : ℕ} (σ : Equiv.Perm (Fin n)) (k : Fin n) : Fin (k.1 + 1) :=
+def leftMaxCode {n : ℕ} (σ : Equiv.Perm (Fin n)) (k : Fin n) : Fin (k.val + 1) :=
   ⟨#{m : Fin n | m < k ∧ σ m < σ k}, by
     have hsub : (Finset.univ.filter fun m : Fin n ↦ m < k ∧ σ m < σ k) ⊆
         Finset.univ.filter fun m : Fin n ↦ (m : ℕ) < (k : ℕ) := by
       intro m hm
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hm ⊢
       exact hm.1
-    have hcard : #(Finset.univ.filter fun m : Fin n ↦ (m : ℕ) < (k : ℕ)) = k.1 := by
+    have hcard : #(Finset.univ.filter fun m : Fin n ↦ (m : ℕ) < (k : ℕ)) = k.val := by
       rw [Fin.card_filter_val_lt]
-      exact Nat.min_eq_right k.2.le
+      exact Nat.min_eq_right k.isLt.le
     exact Nat.lt_succ_of_le ((Finset.card_le_card hsub).trans_eq hcard)⟩
 
 /-- Coordinate `k` of `leftMaxCode σ` equals `k.1` if and only if `σ m < σ k` for all `m < k`. -/
 theorem leftMaxCode_eq_last_iff {n : ℕ} (σ : Equiv.Perm (Fin n)) (k : Fin n) :
-    (leftMaxCode σ k).1 = k.1 ↔ ∀ m : Fin n, m < k → σ m < σ k := by
+    (leftMaxCode σ k).val = k.val ↔ ∀ m : Fin n, m < k → σ m < σ k := by
   let A : Finset (Fin n) := Finset.univ.filter fun m ↦ (m : ℕ) < (k : ℕ)
   let B : Finset (Fin n) := Finset.univ.filter fun m ↦ m < k ∧ σ m < σ k
   have hBA : B ⊆ A := fun m hm ↦ by
     simp only [A, B, Finset.mem_filter, Finset.mem_univ, true_and] at hm ⊢
     exact hm.1
-  have hAcard : #A = k.1 := by
+  have hAcard : #A = k.val := by
     rw [Fin.card_filter_val_lt]
-    exact Nat.min_eq_right k.2.le
-  change #B = k.1 ↔ ∀ m : Fin n, m < k → σ m < σ k
+    exact Nat.min_eq_right k.isLt.le
+  change #B = k.val ↔ ∀ m : Fin n, m < k → σ m < σ k
   rw [← hAcard]
   constructor
   · intro heq m hm
@@ -450,7 +455,7 @@ theorem leftMaxCode_eq_last_iff {n : ℕ} (σ : Equiv.Perm (Fin n)) (k : Fin n) 
 private lemma leftMaxCode_injective {n : ℕ} :
     Function.Injective (leftMaxCode (n := n)) := by
   intro σ τ hst
-  suffices ∀ d : ℕ, ∀ k : Fin n, n - 1 - k.1 ≤ d → σ k = τ k by
+  suffices ∀ d : ℕ, ∀ k : Fin n, n - 1 - k.val ≤ d → σ k = τ k by
     ext k
     exact congrArg Fin.val (this n k (by omega))
   intro d
@@ -458,10 +463,10 @@ private lemma leftMaxCode_injective {n : ℕ} :
   | zero =>
     intro k hk
     have hk_last : ∀ m : Fin n, m ≤ k := fun m ↦ by
-      change m.1 ≤ k.1
+      change m.val ≤ k.val
       omega
     have hcnt (ρ : Equiv.Perm (Fin n)) :
-        #(Finset.univ.filter fun m : Fin n ↦ m < k ∧ ρ m < ρ k) = (ρ k).1 := by
+        #(Finset.univ.filter fun m : Fin n ↦ m < k ∧ ρ m < ρ k) = (ρ k).val := by
       have hset : (Finset.univ.filter fun m : Fin n ↦ m < k ∧ ρ m < ρ k) =
           Finset.univ.filter fun m : Fin n ↦ ρ m < ρ k := by
         ext m
@@ -477,15 +482,15 @@ private lemma leftMaxCode_injective {n : ℕ} :
         exact ⟨by rintro ⟨m, hm, rfl⟩; exact hm,
           fun hj ↦ ⟨ρ.symm j, by simpa using hj, ρ.apply_symm_apply j⟩⟩
       rw [← Finset.card_image_of_injective _ ρ.injective, himg, Fin.card_filter_val_lt]
-      exact Nat.min_eq_right (ρ k).2.le
-    have hval := congrArg (fun f : ∀ j : Fin n, Fin (j.1 + 1) ↦ (f k).1) hst
+      exact Nat.min_eq_right (ρ k).isLt.le
+    have hval := congrArg (fun f : ∀ j : Fin n, Fin (j.val + 1) ↦ (f k).val) hst
     simp only [leftMaxCode] at hval
     rw [hcnt σ, hcnt τ] at hval
     exact Fin.ext hval
   | succ d ih =>
     intro k hk
     have hgt : ∀ m : Fin n, k < m → σ m = τ m := fun m hm ↦ ih m (by
-      change k.1 < m.1 at hm
+      change k.val < m.val at hm
       omega)
     let S : Finset (Fin n) := Finset.univ.filter fun j ↦ ∀ m : Fin n, k < m → σ m ≠ j
     have hσmem : σ k ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun m hm heq ↦
@@ -515,7 +520,7 @@ private lemma leftMaxCode_injective {n : ℕ} :
           · exfalso
             exact hS (ρ.symm j) hgt' ((hρgt _ hgt').symm.trans (ρ.apply_symm_apply j))
       rw [← Finset.card_image_of_injective _ ρ.injective, himg]
-    have hval := congrArg (fun f : ∀ j : Fin n, Fin (j.1 + 1) ↦ (f k).1) hst
+    have hval := congrArg (fun f : ∀ j : Fin n, Fin (j.val + 1) ↦ (f k).val) hst
     simp only [leftMaxCode] at hval
     rw [hcnt σ (fun _ _ ↦ rfl), hcnt τ (fun m hm ↦ (hgt m hm).symm)] at hval
     rcases lt_trichotomy (σ k) (τ k) with hlt | heq | hgt'
@@ -543,9 +548,10 @@ private lemma leftMaxCode_injective {n : ℕ} :
 
 /-- **Lehmer-code bijection** `Equiv.Perm (Fin n) ≃ ∀ k : Fin n, Fin (k.1 + 1)` mapping `σ` to
 `k ↦ #{m < k | σ m < σ k}`. -/
-def permEquivLeftMaxCode (n : ℕ) : Equiv.Perm (Fin n) ≃ ∀ k : Fin n, Fin (k.1 + 1) :=
+def permEquivLeftMaxCode (n : ℕ) : Equiv.Perm (Fin n) ≃ ∀ k : Fin n, Fin (k.val + 1) :=
   Equiv.ofBijective (leftMaxCode (n := n)) <| by
-    have hcard : Fintype.card (Equiv.Perm (Fin n)) = Fintype.card (∀ k : Fin n, Fin (k.1 + 1)) := by
+    have hcard : Fintype.card (Equiv.Perm (Fin n)) =
+      Fintype.card (∀ k : Fin n, Fin (k.val + 1)) := by
       rw [Fintype.card_perm, Fintype.card_fin, Fintype.card_pi]
       simp only [Fintype.card_fin]
       rw [Fin.prod_univ_eq_prod_range (fun k ↦ k + 1) n, Finset.prod_range_add_one_eq_factorial]
@@ -560,7 +566,7 @@ theorem permEquivLeftMaxCode_apply {n : ℕ} (σ : Equiv.Perm (Fin n)) (k : Fin 
 index `k` is a strict record of `z ∘ σ` if and only if `(permEquivLeftMaxCode n σ k).1 = k.1`. -/
 theorem isStrictRecord_comp_perm_iff {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z)
     (σ : Equiv.Perm (Fin n)) (k : Fin n) :
-    (∀ m : Fin n, m < k → z (σ m) < z (σ k)) ↔ (permEquivLeftMaxCode n σ k).1 = k.1 := by
+    (∀ m : Fin n, m < k → z (σ m) < z (σ k)) ↔ (permEquivLeftMaxCode n σ k).val = k.val := by
   rw [permEquivLeftMaxCode_apply, leftMaxCode_eq_last_iff]
   exact ⟨fun h m hm ↦ hz.lt_iff_lt.mp (h m hm), fun h m hm ↦ hz (h m hm)⟩
 
@@ -579,11 +585,11 @@ private lemma measurable_prefixRecordBool (n : ℕ) :
   refine measurable_pi_iff.mpr fun k ↦ ?_
   have hset : MeasurableSet {x : Fin n → ℝ | ∀ m : Fin n, m < k → x m < x k} := by
     have heq : {x : Fin n → ℝ | ∀ m : Fin n, m < k → x m < x k} =
-        ⋂ m : {m : Fin n // m < k}, {x : Fin n → ℝ | x m.1 < x k} := by
+        ⋂ m : {m : Fin n // m < k}, {x : Fin n → ℝ | x m.val < x k} := by
       ext x; simp
     rw [heq]
     exact MeasurableSet.iInter fun m ↦
-      measurableSet_lt (measurable_pi_apply m.1) (measurable_pi_apply k)
+      measurableSet_lt (measurable_pi_apply m.val) (measurable_pi_apply k)
   have hite : (fun x : Fin n → ℝ ↦ prefixRecordBool n x k) =
       fun x ↦ if x ∈ {y : Fin n → ℝ | ∀ m : Fin n, m < k → y m < y k} then true else false := by
     ext x
@@ -593,7 +599,7 @@ private lemma measurable_prefixRecordBool (n : ℕ) :
   exact Measurable.ite hset measurable_const measurable_const
 
 private def recordBoolOfPerm {n : ℕ} (σ : Equiv.Perm (Fin n)) (k : Fin n) : Bool :=
-  decide ((permEquivLeftMaxCode n σ k).1 = k.1)
+  decide ((permEquivLeftMaxCode n σ k).val = k.val)
 
 private def recordBoolBernoulli (k : ℕ) : Measure Bool :=
   (((k + 1 : ℝ≥0∞)⁻¹) • Measure.dirac true) +
@@ -623,13 +629,13 @@ private lemma recordBoolBernoulli_singleton_false (k : ℕ) :
 
 private lemma sum_dirac_recordBoolOfPerm_symm (n : ℕ) :
     (Measure.sum fun σ : Equiv.Perm (Fin n) ↦ Measure.dirac (recordBoolOfPerm σ.symm)) =
-      (n.factorial : ℝ≥0∞) • Measure.pi (fun k : Fin n ↦ recordBoolBernoulli k.1) := by
+      (n.factorial : ℝ≥0∞) • Measure.pi (fun k : Fin n ↦ recordBoolBernoulli k.val) := by
   classical
-  have (k : Fin n) : IsProbabilityMeasure (recordBoolBernoulli k.1) :=
-    isProbabilityMeasure_recordBoolBernoulli k.1
+  have (k : Fin n) : IsProbabilityMeasure (recordBoolBernoulli k.val) :=
+    isProbabilityMeasure_recordBoolBernoulli k.val
   have hcount_b (b : Fin n → Bool) :
       (Measure.sum fun σ : Equiv.Perm (Fin n) ↦ Measure.dirac (recordBoolOfPerm σ.symm)) {b} =
-        ((n.factorial : ℝ≥0∞) • Measure.pi (fun k : Fin n ↦ recordBoolBernoulli k.1)) {b} := by
+        ((n.factorial : ℝ≥0∞) • Measure.pi (fun k : Fin n ↦ recordBoolBernoulli k.val)) {b} := by
     rw [Measure.sum_apply _ (measurableSet_singleton b)]
     simp_rw [Measure.dirac_apply' _ (measurableSet_singleton b)]
     have htsum : (∑' σ : Equiv.Perm (Fin n),
@@ -641,10 +647,10 @@ private lemma sum_dirac_recordBoolOfPerm_symm (n : ℕ) :
       by_cases h : recordBoolOfPerm σ.symm = b <;> simp [h]
     rw [htsum]
     -- Reindex by `σ ↦ permEquivLeftMaxCode n σ.symm`
-    let e : Equiv.Perm (Fin n) ≃ ∀ k : Fin n, Fin (k.1 + 1) :=
+    let e : Equiv.Perm (Fin n) ≃ ∀ k : Fin n, Fin (k.val + 1) :=
       (Equiv.inv (Equiv.Perm (Fin n))).trans (permEquivLeftMaxCode n)
-    let T (k : Fin n) : Finset (Fin (k.1 + 1)) :=
-      Finset.univ.filter fun j ↦ decide (j.1 = k.1) = b k
+    let T (k : Fin n) : Finset (Fin (k.val + 1)) :=
+      Finset.univ.filter fun j ↦ decide (j.val = k.val) = b k
     have hbij : #(Finset.univ.filter fun σ : Equiv.Perm (Fin n) ↦ recordBoolOfPerm σ.symm = b) =
         #(Fintype.piFinset T) := by
       refine Finset.card_bij (fun σ _ ↦ e σ) (fun σ hσ ↦ ?_) (fun σ₁ _ σ₂ _ h ↦ e.injective h)
@@ -660,25 +666,25 @@ private lemma sum_dirac_recordBoolOfPerm_symm (n : ℕ) :
           congrFun (e.apply_symm_apply c) k
         simpa [recordBoolOfPerm, happly] using hck
     rw [hbij, Fintype.card_piFinset, Nat.cast_prod]
-    have hfac : (n.factorial : ℝ≥0∞) = ∏ k : Fin n, (k.1 + 1 : ℝ≥0∞) := by
-      have hnat : n.factorial = ∏ k : Fin n, (k.1 + 1) := by
+    have hfac : (n.factorial : ℝ≥0∞) = ∏ k : Fin n, (k.val + 1 : ℝ≥0∞) := by
+      have hnat : n.factorial = ∏ k : Fin n, (k.val + 1) := by
         rw [Fin.prod_univ_eq_prod_range (fun k ↦ k + 1) n, Finset.prod_range_add_one_eq_factorial]
       rw [hnat, Nat.cast_prod]
       refine Finset.prod_congr rfl fun k _ ↦ by push_cast; rfl
     rw [smul_apply, smul_eq_mul, ← Set.univ_pi_singleton, Measure.pi_pi, hfac,
       ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun k _ ↦ ?_
-    have hne0 : (k.1 + 1 : ℝ≥0∞) ≠ 0 := by positivity
-    have hnetop : (k.1 + 1 : ℝ≥0∞) ≠ ⊤ := by finiteness
+    have hne0 : (k.val + 1 : ℝ≥0∞) ≠ 0 := by positivity
+    have hnetop : (k.val + 1 : ℝ≥0∞) ≠ ⊤ := by finiteness
     cases hbk : b k
-    · have hTk : T k = Finset.univ.erase (Fin.last k.1) := by
+    · have hTk : T k = Finset.univ.erase (Fin.last k.val) := by
         ext j
         simp only [T, hbk, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase,
           and_true, decide_eq_false_iff_not, ne_eq, Fin.ext_iff, Fin.val_last]
       rw [hTk, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_fin,
         Nat.add_sub_cancel, recordBoolBernoulli_singleton_false,
         ENNReal.mul_div_cancel hne0 hnetop]
-    · have hTk : T k = {Fin.last k.1} := by
+    · have hTk : T k = {Fin.last k.val} := by
         ext j
         simp only [T, hbk, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
           decide_eq_true_eq, Fin.ext_iff, Fin.val_last]
@@ -706,7 +712,7 @@ private lemma map_recordBool_and_orderStatistics_pi {n : ℕ} {μ : Measure ℝ}
     [IsProbabilityMeasure μ] [NullSingletonClass μ] :
     (Measure.pi fun _ : Fin n ↦ μ).map
         (fun x ↦ (prefixRecordBool n x, fun i : Fin n ↦ TauCeti.orderStatistic i x)) =
-      (Measure.pi fun k : Fin n ↦ recordBoolBernoulli k.1).prod
+      (Measure.pi fun k : Fin n ↦ recordBoolBernoulli k.val).prod
         ((Measure.pi fun _ : Fin n ↦ μ).map (fun x i ↦ TauCeti.orderStatistic i x)) := by
   classical
   let ρ : Measure (Fin n → ℝ) := Measure.pi fun _ : Fin n ↦ μ
@@ -764,7 +770,7 @@ private lemma map_recordBool_and_orderStatistics_pi {n : ℕ} {μ : Measure ℝ}
     · funext k
       simp only [F, prefixRecordBool, recordBoolOfPerm, Function.comp_apply]
       have hiff : (∀ m : Fin n, m < k → x m < x k) ↔
-          (permEquivLeftMaxCode n σ.symm k).1 = k.1 := by
+          (permEquivLeftMaxCode n σ.symm k).val = k.val := by
         simpa only [Function.comp_apply, Equiv.apply_symm_apply] using
           isStrictRecord_comp_perm_iff hx σ.symm k
       exact decide_eq_decide.mpr hiff
@@ -772,10 +778,10 @@ private lemma map_recordBool_and_orderStatistics_pi {n : ℕ} {μ : Measure ℝ}
       change TauCeti.orderStatistic i x = x (σ i)
       rw [TauCeti.orderStatistic_def]
       exact congrFun (Tuple.unique_monotone (Tuple.monotone_sort x) hx.monotone) i
-  have (k : Fin n) : IsProbabilityMeasure (recordBoolBernoulli k.1) :=
-    isProbabilityMeasure_recordBoolBernoulli k.1
+  have (k : Fin n) : IsProbabilityMeasure (recordBoolBernoulli k.val) :=
+    isProbabilityMeasure_recordBoolBernoulli k.val
   have : IsFiniteMeasure ((n.factorial : ℝ≥0∞) • Measure.pi fun k : Fin n ↦
-      recordBoolBernoulli k.1) :=
+      recordBoolBernoulli k.val) :=
     Measure.smul_finite _ (by finiteness)
   have hsum_prod :
       (Measure.sum fun σ : Equiv.Perm (Fin n) ↦
@@ -791,9 +797,9 @@ private lemma map_recordBool_and_orderStatistics_pi {n : ℕ} {μ : Measure ℝ}
     simp_rw [Measure.prod_prod]
     rw [ENNReal.tsum_mul_right]
   have hsmul_prod :
-      ((n.factorial : ℝ≥0∞) • Measure.pi fun k : Fin n ↦ recordBoolBernoulli k.1).prod
+      ((n.factorial : ℝ≥0∞) • Measure.pi fun k : Fin n ↦ recordBoolBernoulli k.val).prod
           (ρ.restrict {x | StrictMono x}) =
-        (Measure.pi fun k : Fin n ↦ recordBoolBernoulli k.1).prod
+        (Measure.pi fun k : Fin n ↦ recordBoolBernoulli k.val).prod
           (n.factorial • ρ.restrict {x | StrictMono x}) := by
     have : IsFiniteMeasure (n.factorial • ρ.restrict {x | StrictMono x}) := by
       rw [← Nat.cast_smul_eq_nsmul ℝ≥0∞]
@@ -810,12 +816,12 @@ private lemma map_recordBool_and_orderStatistics_pi {n : ℕ} {μ : Measure ℝ}
         simp_rw [hchamber]
     _ = (Measure.sum fun σ : Equiv.Perm (Fin n) ↦ Measure.dirac (recordBoolOfPerm σ.symm)).prod
           (ρ.restrict {x | StrictMono x}) := hsum_prod
-    _ = ((n.factorial : ℝ≥0∞) • Measure.pi fun k : Fin n ↦ recordBoolBernoulli k.1).prod
+    _ = ((n.factorial : ℝ≥0∞) • Measure.pi fun k : Fin n ↦ recordBoolBernoulli k.val).prod
           (ρ.restrict {x | StrictMono x}) := by
         rw [sum_dirac_recordBoolOfPerm_symm n]
-    _ = (Measure.pi fun k : Fin n ↦ recordBoolBernoulli k.1).prod
+    _ = (Measure.pi fun k : Fin n ↦ recordBoolBernoulli k.val).prod
           (n.factorial • ρ.restrict {x | StrictMono x}) := hsmul_prod
-    _ = (Measure.pi fun k : Fin n ↦ recordBoolBernoulli k.1).prod (ρ.map S) := by
+    _ = (Measure.pi fun k : Fin n ↦ recordBoolBernoulli k.val).prod (ρ.map S) := by
         rw [TauCeti.Probability.map_orderStatistics_pi]
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {Y : ℕ → Ω → ℝ}
@@ -827,42 +833,42 @@ theorem indepFun_recordIndicators_orderStatistics_of_iIndepFun_noAtoms
     [IsProbabilityMeasure P] (hind : iIndepFun Y P)
     (hid : ∀ j, IdentDistrib (Y j) (Y 0) P P)
     [NullSingletonClass (P.map (Y 0))] (n : ℕ) :
-    IndepFun (fun ω (k : Fin n) ↦ recordBool (fun m ↦ Y m ω) k.1)
+    IndepFun (fun ω (k : Fin n) ↦ recordBool (fun m ↦ Y m ω) k.val)
       (fun ω (i : Fin n) ↦ TauCeti.orderStatistic i (fun j : Fin n ↦ Y j ω)) P := by
   let μ : Measure ℝ := P.map (Y 0)
   have hYmeas (j : ℕ) : AEMeasurable (Y j) P := (hid j).aemeasurable_fst
   have : IsProbabilityMeasure μ :=
     (Measure.isProbabilityMeasure_map_iff (hYmeas 0)).mpr inferInstance
-  have hlaw (j : Fin n) : HasLaw (Y j.1) μ P :=
-    ⟨hYmeas j.1, (hid j.1).map_eq⟩
-  have hindFin : iIndepFun (fun j : Fin n ↦ Y j.1) P :=
+  have hlaw (j : Fin n) : HasLaw (Y j.val) μ P :=
+    ⟨hYmeas j.val, (hid j.val).map_eq⟩
+  have hindFin : iIndepFun (fun j : Fin n ↦ Y j.val) P :=
     hind.precomp Fin.val_injective
-  have hpi : HasLaw (fun ω (j : Fin n) ↦ Y j.1 ω) (Measure.pi fun _ : Fin n ↦ μ) P :=
+  have hpi : HasLaw (fun ω (j : Fin n) ↦ Y j.val ω) (Measure.pi fun _ : Fin n ↦ μ) P :=
     hindFin.hasLaw_pi hlaw
   have hS : Measurable (fun x : Fin n → ℝ ↦ fun i : Fin n ↦ TauCeti.orderStatistic i x) := by
     fun_prop
   have hR : Measurable (prefixRecordBool n) := measurable_prefixRecordBool n
   have hpair : HasLaw
-      (fun ω ↦ (prefixRecordBool n (fun j : Fin n ↦ Y j.1 ω),
-        fun i : Fin n ↦ TauCeti.orderStatistic i (fun j : Fin n ↦ Y j.1 ω)))
-      ((Measure.pi fun k : Fin n ↦ recordBoolBernoulli k.1).prod
+      (fun ω ↦ (prefixRecordBool n (fun j : Fin n ↦ Y j.val ω),
+        fun i : Fin n ↦ TauCeti.orderStatistic i (fun j : Fin n ↦ Y j.val ω)))
+      ((Measure.pi fun k : Fin n ↦ recordBoolBernoulli k.val).prod
         ((Measure.pi fun _ : Fin n ↦ μ).map (fun x i ↦ TauCeti.orderStatistic i x))) P := by
     have hcomp := (hasLaw_map (hR.prodMk hS).aemeasurable).comp hpi
     rwa [map_recordBool_and_orderStatistics_pi] at hcomp
-  have hrec_eq : (fun ω (k : Fin n) ↦ recordBool (fun m ↦ Y m ω) k.1) =
-      fun ω ↦ prefixRecordBool n (fun j : Fin n ↦ Y j.1 ω) := by
+  have hrec_eq : (fun ω (k : Fin n) ↦ recordBool (fun m ↦ Y m ω) k.val) =
+      fun ω ↦ prefixRecordBool n (fun j : Fin n ↦ Y j.val ω) := by
     funext ω k
     classical
     simp only [recordBool_def, prefixRecordBool, IsStrictRecord]
-    refine decide_eq_decide.mpr ⟨fun h m hm ↦ h m.1 hm, fun h m hm ↦ h ⟨m, lt_trans hm k.2⟩ hm⟩
+    refine decide_eq_decide.mpr ⟨fun h m hm ↦ h m.val hm, fun h m hm ↦ h ⟨m, lt_trans hm k.isLt⟩ hm⟩
   rw [hrec_eq]
-  have (k : Fin n) : IsProbabilityMeasure (recordBoolBernoulli k.1) :=
-    isProbabilityMeasure_recordBoolBernoulli k.1
-  have hlawR : HasLaw (fun ω ↦ prefixRecordBool n (fun j : Fin n ↦ Y j.1 ω))
-      (Measure.pi fun k : Fin n ↦ recordBoolBernoulli k.1) P := by
+  have (k : Fin n) : IsProbabilityMeasure (recordBoolBernoulli k.val) :=
+    isProbabilityMeasure_recordBoolBernoulli k.val
+  have hlawR : HasLaw (fun ω ↦ prefixRecordBool n (fun j : Fin n ↦ Y j.val ω))
+      (Measure.pi fun k : Fin n ↦ recordBoolBernoulli k.val) P := by
     have h := (hasLaw_map measurable_fst.aemeasurable).comp hpair
     simpa [Function.comp_def, Measure.map_fst_prod] using h
-  have hlawS : HasLaw (fun ω (i : Fin n) ↦ TauCeti.orderStatistic i (fun j : Fin n ↦ Y j.1 ω))
+  have hlawS : HasLaw (fun ω (i : Fin n) ↦ TauCeti.orderStatistic i (fun j : Fin n ↦ Y j.val ω))
       ((Measure.pi fun _ : Fin n ↦ μ).map (fun x i ↦ TauCeti.orderStatistic i x)) P := by
     have h := (hasLaw_map measurable_snd.aemeasurable).comp hpair
     simpa [Function.comp_def, Measure.map_snd_prod] using h
@@ -875,10 +881,10 @@ theorem indepFun_recordIndicators_prefixMax_of_iIndepFun_noAtoms
     [IsProbabilityMeasure P] (hind : iIndepFun Y P)
     (hid : ∀ j, IdentDistrib (Y j) (Y 0) P P)
     [NullSingletonClass (P.map (Y 0))] {n : ℕ} (hn : 1 ≤ n) :
-    IndepFun (fun ω (k : Fin n) ↦ recordIndicator (fun m ↦ Y m ω) k.1)
+    IndepFun (fun ω (k : Fin n) ↦ recordIndicator (fun m ↦ Y m ω) k.val)
       (fun ω ↦ (Finset.univ : Finset (Fin n)).sup'
         (Finset.univ_nonempty_iff.mpr (Fin.pos_iff_nonempty.mp (by omega)))
-        (fun i ↦ Y i.1 ω)) P := by
+        (fun i ↦ Y i.val ω)) P := by
   have hind0 := indepFun_recordIndicators_orderStatistics_of_iIndepFun_noAtoms hind hid n
   have hne : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp (by omega)
   let lastIdx : Fin n := ⟨n - 1, by omega⟩
@@ -888,20 +894,20 @@ theorem indepFun_recordIndicators_prefixMax_of_iIndepFun_noAtoms
   refine hcomp.congr (Filter.Eventually.of_forall fun ω ↦ ?_)
     (Filter.Eventually.of_forall fun ω ↦ ?_)
   · funext k
-    exact (recordIndicator_eq_toNat_recordBool (fun m ↦ Y m ω) k.1).symm
+    exact (recordIndicator_eq_toNat_recordBool (fun m ↦ Y m ω) k.val).symm
   · dsimp only [Function.comp_apply]
-    have hmax : TauCeti.orderStatistic lastIdx (fun j : Fin n ↦ Y j.1 ω) =
+    have hmax : TauCeti.orderStatistic lastIdx (fun j : Fin n ↦ Y j.val ω) =
         (Finset.univ : Finset (Fin n)).sup' (Finset.univ_nonempty_iff.mpr hne)
-          (fun i ↦ Y i.1 ω) := by
+          (fun i ↦ Y i.val ω) := by
       refine le_antisymm ?_ ?_
       · rw [TauCeti.orderStatistic_def]
-        exact Finset.le_sup' (fun i : Fin n ↦ Y i.1 ω) (Finset.mem_univ _)
+        exact Finset.le_sup' (fun i : Fin n ↦ Y i.val ω) (Finset.mem_univ _)
       · refine Finset.sup'_le _ _ fun i _ ↦ ?_
         rw [TauCeti.orderStatistic_def]
-        have hle : (Tuple.sort (fun j : Fin n ↦ Y j.1 ω)).symm i ≤ lastIdx := by
-          change ((Tuple.sort (fun j : Fin n ↦ Y j.1 ω)).symm i).1 ≤ n - 1
+        have hle : (Tuple.sort (fun j : Fin n ↦ Y j.val ω)).symm i ≤ lastIdx := by
+          change ((Tuple.sort (fun j : Fin n ↦ Y j.val ω)).symm i).val ≤ n - 1
           omega
-        simpa using Tuple.monotone_sort (fun j : Fin n ↦ Y j.1 ω) hle
+        simpa using Tuple.monotone_sort (fun j : Fin n ↦ Y j.val ω) hle
     exact hmax
 
 /-- For every `n ≥ 1`, the first `n` strict record indicators are independent of the prefix
@@ -910,10 +916,10 @@ theorem indepFun_recordIndicators_prefixMin_of_iIndepFun_noAtoms
     [IsProbabilityMeasure P] (hind : iIndepFun Y P)
     (hid : ∀ j, IdentDistrib (Y j) (Y 0) P P)
     [NullSingletonClass (P.map (Y 0))] {n : ℕ} (hn : 1 ≤ n) :
-    IndepFun (fun ω (k : Fin n) ↦ recordIndicator (fun m ↦ Y m ω) k.1)
+    IndepFun (fun ω (k : Fin n) ↦ recordIndicator (fun m ↦ Y m ω) k.val)
       (fun ω ↦ (Finset.univ : Finset (Fin n)).inf'
         (Finset.univ_nonempty_iff.mpr (Fin.pos_iff_nonempty.mp (by omega)))
-        (fun i ↦ Y i.1 ω)) P := by
+        (fun i ↦ Y i.val ω)) P := by
   have hind0 := indepFun_recordIndicators_orderStatistics_of_iIndepFun_noAtoms hind hid n
   have hne : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp (by omega)
   let firstIdx : Fin n := ⟨0, by omega⟩
@@ -923,18 +929,18 @@ theorem indepFun_recordIndicators_prefixMin_of_iIndepFun_noAtoms
   refine hcomp.congr (Filter.Eventually.of_forall fun ω ↦ ?_)
     (Filter.Eventually.of_forall fun ω ↦ ?_)
   · funext k
-    exact (recordIndicator_eq_toNat_recordBool (fun m ↦ Y m ω) k.1).symm
+    exact (recordIndicator_eq_toNat_recordBool (fun m ↦ Y m ω) k.val).symm
   · dsimp only [Function.comp_apply]
-    have hmin : TauCeti.orderStatistic firstIdx (fun j : Fin n ↦ Y j.1 ω) =
+    have hmin : TauCeti.orderStatistic firstIdx (fun j : Fin n ↦ Y j.val ω) =
         (Finset.univ : Finset (Fin n)).inf' (Finset.univ_nonempty_iff.mpr hne)
-          (fun i ↦ Y i.1 ω) := by
+          (fun i ↦ Y i.val ω) := by
       refine le_antisymm ?_ ?_
       · refine Finset.le_inf' _ _ fun i _ ↦ ?_
         rw [TauCeti.orderStatistic_def]
-        have hle : firstIdx ≤ (Tuple.sort (fun j : Fin n ↦ Y j.1 ω)).symm i := Nat.zero_le _
-        simpa using Tuple.monotone_sort (fun j : Fin n ↦ Y j.1 ω) hle
+        have hle : firstIdx ≤ (Tuple.sort (fun j : Fin n ↦ Y j.val ω)).symm i := Nat.zero_le _
+        simpa using Tuple.monotone_sort (fun j : Fin n ↦ Y j.val ω) hle
       · rw [TauCeti.orderStatistic_def]
-        exact Finset.inf'_le (fun i : Fin n ↦ Y i.1 ω) (Finset.mem_univ _)
+        exact Finset.inf'_le (fun i : Fin n ↦ Y i.val ω) (Finset.mem_univ _)
     exact hmin
 
 /-- Joint Bernoulli law of the first `n` Boolean strict record indicators for i.i.d. atomless real
@@ -943,28 +949,28 @@ private theorem hasLaw_prefixRecordBool_of_iIndepFun_noAtoms
     [IsProbabilityMeasure P] (hind : iIndepFun Y P)
     (hid : ∀ j, IdentDistrib (Y j) (Y 0) P P)
     [NullSingletonClass (P.map (Y 0))] (n : ℕ) :
-    HasLaw (fun ω (k : Fin n) ↦ recordBool (fun m ↦ Y m ω) k.1)
-      (Measure.pi fun k : Fin n ↦ recordBoolBernoulli k.1) P := by
+    HasLaw (fun ω (k : Fin n) ↦ recordBool (fun m ↦ Y m ω) k.val)
+      (Measure.pi fun k : Fin n ↦ recordBoolBernoulli k.val) P := by
   let μ : Measure ℝ := P.map (Y 0)
   have hYmeas (j : ℕ) : AEMeasurable (Y j) P := (hid j).aemeasurable_fst
   have : IsProbabilityMeasure μ :=
     (Measure.isProbabilityMeasure_map_iff (hYmeas 0)).mpr inferInstance
-  have (k : Fin n) : IsProbabilityMeasure (recordBoolBernoulli k.1) :=
-    isProbabilityMeasure_recordBoolBernoulli k.1
-  have hpi : HasLaw (fun ω (j : Fin n) ↦ Y j.1 ω) (Measure.pi fun _ : Fin n ↦ μ) P :=
-    (hind.precomp Fin.val_injective).hasLaw_pi fun j ↦ ⟨hYmeas j.1, (hid j.1).map_eq⟩
+  have (k : Fin n) : IsProbabilityMeasure (recordBoolBernoulli k.val) :=
+    isProbabilityMeasure_recordBoolBernoulli k.val
+  have hpi : HasLaw (fun ω (j : Fin n) ↦ Y j.val ω) (Measure.pi fun _ : Fin n ↦ μ) P :=
+    (hind.precomp Fin.val_injective).hasLaw_pi fun j ↦ ⟨hYmeas j.val, (hid j.val).map_eq⟩
   have hS : Measurable (fun x : Fin n → ℝ ↦ fun i : Fin n ↦ TauCeti.orderStatistic i x) := by
     fun_prop
   have hR : Measurable (prefixRecordBool n) := measurable_prefixRecordBool n
   have hpair := (hasLaw_map (hR.prodMk hS).aemeasurable).comp hpi
   rw [map_recordBool_and_orderStatistics_pi] at hpair
   have hfst := (hasLaw_map measurable_fst.aemeasurable).comp hpair
-  have hrec_eq : (fun ω (k : Fin n) ↦ recordBool (fun m ↦ Y m ω) k.1) =
-      fun ω ↦ prefixRecordBool n (fun j : Fin n ↦ Y j.1 ω) := by
+  have hrec_eq : (fun ω (k : Fin n) ↦ recordBool (fun m ↦ Y m ω) k.val) =
+      fun ω ↦ prefixRecordBool n (fun j : Fin n ↦ Y j.val ω) := by
     funext ω k
     classical
     simp only [recordBool_def, prefixRecordBool, IsStrictRecord]
-    refine decide_eq_decide.mpr ⟨fun h m hm ↦ h m.1 hm, fun h m hm ↦ h ⟨m, lt_trans hm k.2⟩ hm⟩
+    refine decide_eq_decide.mpr ⟨fun h m hm ↦ h m.val hm, fun h m hm ↦ h ⟨m, lt_trans hm k.isLt⟩ hm⟩
   rw [hrec_eq]
   simpa [Function.comp_def, Measure.map_fst_prod] using hfst
 
@@ -976,11 +982,11 @@ theorem probReal_isStrictRecord_of_iIndepFun_noAtoms
     [NullSingletonClass (P.map (Y 0))] (j : ℕ) :
     P.real {ω | IsStrictRecord (fun m ↦ Y m ω) j} = ((j : ℝ) + 1)⁻¹ := by
   have hlaw := hasLaw_prefixRecordBool_of_iIndepFun_noAtoms hind hid (j + 1)
-  have (k : Fin (j + 1)) : IsProbabilityMeasure (recordBoolBernoulli k.1) :=
-    isProbabilityMeasure_recordBoolBernoulli k.1
+  have (k : Fin (j + 1)) : IsProbabilityMeasure (recordBoolBernoulli k.val) :=
+    isProbabilityMeasure_recordBoolBernoulli k.val
   have hmarg : HasLaw (fun ω ↦ recordBool (fun m ↦ Y m ω) j) (recordBoolBernoulli j) P := by
     have hev := (hasLaw_map (measurable_pi_apply (Fin.last j)).aemeasurable).comp hlaw
-    have hmp := (measurePreserving_eval (fun k : Fin (j + 1) ↦ recordBoolBernoulli k.1)
+    have hmp := (measurePreserving_eval (fun k : Fin (j + 1) ↦ recordBoolBernoulli k.val)
       (Fin.last j)).map_eq
     simpa only [Function.comp_def, Fin.val_last, hmp] using hev
   have hset : {ω | IsStrictRecord (fun m ↦ Y m ω) j} =
@@ -1001,17 +1007,17 @@ theorem iIndepFun_recordBool_of_iIndepFun_noAtoms
     iIndepFun (fun j ω ↦ recordBool (fun m ↦ Y m ω) j) P := by
   refine iIndepFun_iff_finset.mpr fun s ↦ ?_
   let n : ℕ := s.sup id + 1
-  have (k : Fin n) : IsProbabilityMeasure (recordBoolBernoulli k.1) :=
-    isProbabilityMeasure_recordBoolBernoulli k.1
+  have (k : Fin n) : IsProbabilityMeasure (recordBoolBernoulli k.val) :=
+    isProbabilityMeasure_recordBoolBernoulli k.val
   have hlaw := hasLaw_prefixRecordBool_of_iIndepFun_noAtoms hind hid n
-  have hmarg (k : Fin n) : HasLaw (fun ω ↦ recordBool (fun m ↦ Y m ω) k.1)
-      (recordBoolBernoulli k.1) P := by
+  have hmarg (k : Fin n) : HasLaw (fun ω ↦ recordBool (fun m ↦ Y m ω) k.val)
+      (recordBoolBernoulli k.val) P := by
     have hev := (hasLaw_map (measurable_pi_apply k).aemeasurable).comp hlaw
-    have hmp := (measurePreserving_eval (fun j : Fin n ↦ recordBoolBernoulli j.1) k).map_eq
+    have hmp := (measurePreserving_eval (fun j : Fin n ↦ recordBoolBernoulli j.val) k).map_eq
     simpa only [Function.comp_def, hmp] using hev
-  have hindFin : iIndepFun (fun (k : Fin n) ω ↦ recordBool (fun m ↦ Y m ω) k.1) P :=
+  have hindFin : iIndepFun (fun (k : Fin n) ω ↦ recordBool (fun m ↦ Y m ω) k.val) P :=
     (iIndepFun_iff_hasLaw_pi_pi hmarg).mpr hlaw
-  let emb : s → Fin n := fun i ↦ ⟨i.1, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.2)⟩
+  let emb : s → Fin n := fun i ↦ ⟨i.val, Nat.lt_succ_of_le (Finset.le_sup (f := id) i.property)⟩
   have hemb : Function.Injective emb := fun a b hab ↦
     Subtype.ext (congrArg Fin.val hab)
   exact hindFin.precomp (g := emb) hemb
@@ -1038,15 +1044,15 @@ theorem integral_pow_recordCount_of_iIndepFun_noAtoms
     ∫ ω, s ^ (∑ j ∈ Finset.range n, recordIndicator (fun m ↦ Y m ω) j) ∂P =
       ∏ j ∈ Finset.range n, (1 + (s - 1) / ((j : ℝ) + 1)) := by
   have hlaw := hasLaw_prefixRecordBool_of_iIndepFun_noAtoms hind hid n
-  have (k : Fin n) : IsProbabilityMeasure (recordBoolBernoulli k.1) :=
-    isProbabilityMeasure_recordBoolBernoulli k.1
+  have (k : Fin n) : IsProbabilityMeasure (recordBoolBernoulli k.val) :=
+    isProbabilityMeasure_recordBoolBernoulli k.val
   have heq :
       (fun ω ↦ s ^ (∑ j ∈ Finset.range n, recordIndicator (fun m ↦ Y m ω) j)) =
-      fun ω ↦ ∏ k : Fin n, s ^ (recordBool (fun m ↦ Y m ω) k.1).toNat := by
+      fun ω ↦ ∏ k : Fin n, s ^ (recordBool (fun m ↦ Y m ω) k.val).toNat := by
     funext ω
     simp only [← Fin.sum_univ_eq_sum_range, Finset.prod_pow_eq_pow_sum]
     congr 1
-    refine Finset.sum_congr rfl fun k _ ↦ recordIndicator_eq_toNat_recordBool _ k.1
+    refine Finset.sum_congr rfl fun k _ ↦ recordIndicator_eq_toNat_recordBool _ k.val
   rw [heq, ← integral_map hlaw.aemeasurable
     (f := fun b : Fin n → Bool ↦ ∏ k : Fin n, s ^ (b k).toNat) AEStronglyMeasurable.of_discrete,
     hlaw.map_eq]
@@ -1058,9 +1064,9 @@ theorem integral_pow_recordCount_of_iIndepFun_noAtoms
   simp only [Fintype.sum_bool, Bool.toNat_true, pow_one, Bool.toNat_false, pow_zero,
     smul_eq_mul, measureReal_def, recordBoolBernoulli_singleton_true,
     recordBoolBernoulli_singleton_false, ENNReal.toReal_inv, ENNReal.toReal_div,
-    ENNReal.toReal_add (ENNReal.natCast_ne_top k.1) ENNReal.one_ne_top,
+    ENNReal.toReal_add (ENNReal.natCast_ne_top k.val) ENNReal.one_ne_top,
     ENNReal.toReal_natCast, ENNReal.toReal_one]
-  have hkpos : (k.1 : ℝ) + 1 ≠ 0 := by positivity
+  have hkpos : (k.val : ℝ) + 1 ≠ 0 := by positivity
   field_simp [hkpos]
   ring
 

@@ -57,6 +57,12 @@ canonical inverse `ω_p = Real.melasOmega p` is well-defined, continuous, and st
 * `Real.melasOmega_two_three_fourths`, `Real.melasAlpha_two_three_fourths`,
   `Real.melasFunc_two_strict_lt_one`, `Real.melasFunc_one_eq_one`: nontrivial rational evaluation
   witnesses and sharpness at `p = 1`.
+
+## References
+
+* Eleftherios N. Nikolidakis, *Sharp upper bounds for integral quantities related to the Bellman
+  function of three variables of the dyadic maximal operator*, arXiv:2312.05498 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -363,18 +369,18 @@ theorem continuousOn_melasOmega {p : ℝ} (hp : 1 < p) :
   have hcont_H : ContinuousOn (melasFunc p) (Set.Icc 1 (p / (p - 1))) :=
     (continuousOn_melasFunc_Ici hp).mono fun z hz ↦ zero_le_one.trans hz.1
   let e : Set.Icc (1 : ℝ) (p / (p - 1)) ≃ Set.Icc (0 : ℝ) 1 :=
-    { toFun := fun z ↦ ⟨melasFunc p z.1, melasFunc_mem_Icc hp z.2⟩
-      invFun := fun s ↦ ⟨melasOmega p s.1, melasOmega_mem_Icc hp s.2⟩
-      left_inv := fun z ↦ Subtype.ext (melasOmega_melasFunc hp z.2)
-      right_inv := fun s ↦ Subtype.ext (melasFunc_melasOmega hp s.2) }
+    { toFun := fun z ↦ ⟨melasFunc p z.val, melasFunc_mem_Icc hp z.property⟩
+      invFun := fun s ↦ ⟨melasOmega p s.val, melasOmega_mem_Icc hp s.property⟩
+      left_inv := fun z ↦ Subtype.ext (melasOmega_melasFunc hp z.property)
+      right_inv := fun s ↦ Subtype.ext (melasFunc_melasOmega hp s.property) }
   have he_cont : Continuous e := by
     rw [continuousOn_iff_continuous_domRestrict] at hcont_H
     exact Continuous.subtype_mk hcont_H _
   have : CompactSpace (Set.Icc (1 : ℝ) (p / (p - 1))) :=
     isCompact_iff_compactSpace.mp isCompact_Icc
   have hsymm_cont : Continuous e.symm := he_cont.continuous_symm_of_equiv_compact_to_t2
-  have hsub : Continuous (fun s : Set.Icc (0 : ℝ) 1 ↦ melasOmega p s.1) :=
-    continuous_subtype_val.comp hsymm_cont
+  have hsub : Continuous (fun s : Set.Icc (0 : ℝ) 1 ↦ melasOmega p s.val) :=
+    continuous_subtypeVal.comp hsymm_cont
   exact continuousOn_iff_continuous_domRestrict.mpr hsub
 
 /-- Exact derivative of `melasOmega p` on the open unit interval `(0, 1)` for `1 < p`:

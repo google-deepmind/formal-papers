@@ -58,6 +58,8 @@ Inside `namespace PaperLib`:
   Vol. 39, 1968 (DOI `10.1090/coll/039`).
 - H. C. Myung, *Malcev-Admissible Algebras*, Birkhäuser, 1986 (DOI `10.1007/978-1-4899-6661-2`).
 - K. McCrimmon, *A Taste of Jordan Algebras*, Springer, 2004 (DOI `10.1007/b97489`).
+* Sylvain Attan, Nabil Oro Djibril, *Cohomologies and linear deformations of pre-Jacobi-Jordan
+  algebras*, arXiv:2508.03076 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

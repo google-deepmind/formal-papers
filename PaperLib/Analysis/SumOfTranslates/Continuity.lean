@@ -36,6 +36,11 @@ Fenton's sum of translates maxima on the unit interval $[0, 1]$:
    upper semicontinuous (`upperSemicontinuousOn_intervalMax_of_upperSemicontinuousOn`), and
    extended continuous when $J$ is extended continuous (`continuousOn_intervalMax_of_continuousOn`)
    or when all kernels $K_j$ are singular (`continuousOn_intervalMax_of_singular`).
+
+## References
+
+* Béla Nagy, Szilárd Gy. Révész, *On the weighted trigonometric Bojanov-Chebyshev extremal
+  problem*, arXiv:2309.06083 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -724,7 +729,7 @@ theorem continuousOn_intervalMaxSup {n : ℕ} {K : Fin n → ℝ → EReal} {J :
   have hM₀ : (M₀ : EReal) = intervalMaxSup K J x₀ := EReal.coe_toReal hntop hnbot
   rw [continuousWithinAt_iff_continuousAt_domRestrict _ hx₀]
   let S : Set (Fin n → ℝ) := Set.pi univ fun _ ↦ Icc (0 : ℝ) 1
-  change Tendsto (fun x : S ↦ intervalMaxSup K J x.1) (𝓝 ⟨x₀, hx₀⟩) (𝓝 (intervalMaxSup K J x₀))
+  change Tendsto (fun x : S ↦ intervalMaxSup K J x.val) (𝓝 ⟨x₀, hx₀⟩) (𝓝 (intervalMaxSup K J x₀))
   rw [← hM₀, tendsto_order]
   refine ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
   · -- Lower bound: `a < intervalMaxSup K J x`
@@ -737,12 +742,12 @@ theorem continuousOn_intervalMaxSup {n : ℕ} {K : Fin n → ℝ → EReal} {J :
           (continuousWithinAt_id.prodMk continuousWithinAt_const) fun y hy ↦ ⟨hy, ht₀⟩)
         (fun _ _ ↦ hJ.ne_top ht₀)
         (fun x hx ↦ pureSumTranslates_ne_top hK (fun j ↦ hx j trivial) ht₀) x₀ hx₀
-    have hcont_F' : ContinuousAt (fun x : S ↦ sumTranslates K J x.1 t₀) ⟨x₀, hx₀⟩ :=
+    have hcont_F' : ContinuousAt (fun x : S ↦ sumTranslates K J x.val t₀) ⟨x₀, hx₀⟩ :=
       (continuousWithinAt_iff_continuousAt_domRestrict _ hx₀).mp hcont_F
-    have hev : ∀ᶠ x : S in 𝓝 ⟨x₀, hx₀⟩, a < sumTranslates K J x.1 t₀ :=
+    have hev : ∀ᶠ x : S in 𝓝 ⟨x₀, hx₀⟩, a < sumTranslates K J x.val t₀ :=
       hcont_F' (Ioi_mem_nhds hFt₀)
     filter_upwards [hev] with x hx
-    exact hx.trans_le (le_iSup₂ (f := fun t _ ↦ sumTranslates K J x.1 t) t₀ ht₀)
+    exact hx.trans_le (le_iSup₂ (f := fun t _ ↦ sumTranslates K J x.val t) t₀ ht₀)
   · -- Upper bound: `intervalMaxSup K J x < b`
     obtain ⟨b₀, hb₀⟩ := EReal.exists_between_coe_real hb
     have hMb₀ : M₀ < b₀ := EReal.coe_lt_coe_iff.mp hb₀.1
@@ -755,27 +760,27 @@ theorem continuousOn_intervalMaxSup {n : ℕ} {K : Fin n → ℝ → EReal} {J :
     obtain ⟨δ, hδpos, hδ⟩ := exists_delta_trunc_pureSumTranslates hK C η hη hx₀'
     have hball : Metric.ball (⟨x₀, hx₀⟩ : S) δ ∈ 𝓝 (⟨x₀, hx₀⟩ : S) := Metric.ball_mem_nhds _ hδpos
     filter_upwards [hball] with x hx_ball
-    have hx_dist : dist x.1 x₀ < δ := hx_ball
-    have hx' : ∀ j, x.1 j ∈ Icc (0 : ℝ) 1 := fun j ↦ x.2 j trivial
-    have hle : intervalMaxSup K J x.1 ≤ ((M₀ + ε / 2 : ℝ) : EReal) := by
+    have hx_dist : dist x.val x₀ < δ := hx_ball
+    have hx' : ∀ j, x.val j ∈ Icc (0 : ℝ) 1 := fun j ↦ x.property j trivial
+    have hle : intervalMaxSup K J x.val ≤ ((M₀ + ε / 2 : ℝ) : EReal) := by
       rw [intervalMaxSup_def]
       refine iSup₂_le fun t ht ↦ ?_
-      by_cases hcut : pureSumTranslates K x.1 t ≤ ((M₀ - BJ - 1 : ℝ) : EReal)
-      · have hle1 : sumTranslates K J x.1 t ≤ (BJ : EReal) + ((M₀ - BJ - 1 : ℝ) : EReal) :=
+      by_cases hcut : pureSumTranslates K x.val t ≤ ((M₀ - BJ - 1 : ℝ) : EReal)
+      · have hle1 : sumTranslates K J x.val t ≤ (BJ : EReal) + ((M₀ - BJ - 1 : ℝ) : EReal) :=
           add_le_add (hBJ t ht) hcut
         refine hle1.trans ?_
         rw [← EReal.coe_add, EReal.coe_le_coe_iff]
         linarith
       · push Not at hcut
-        have hfx_le : pureSumTranslates K x.1 t ≤ pureSumTranslates K x₀ t + (η : EReal) :=
+        have hfx_le : pureSumTranslates K x.val t ≤ pureSumTranslates K x₀ t + (η : EReal) :=
           pureSum_le_of_trunc_diff (pureSumTranslates_ne_top hK hx' ht)
             (pureSumTranslates_ne_top hK hx₀' ht) hcut rfl (min_le_right _ _)
-            (hδ x.1 hx' hx_dist t ht)
+            (hδ x.val hx' hx_dist t ht)
         have hF0_le : sumTranslates K J x₀ t ≤ (M₀ : EReal) := by
           rw [hM₀, intervalMaxSup_def]
           exact le_iSup₂ (f := fun s _ ↦ sumTranslates K J x₀ s) t ht
-        calc sumTranslates K J x.1 t
-            = J t + pureSumTranslates K x.1 t := sumTranslates_apply _ _ _ _
+        calc sumTranslates K J x.val t
+            = J t + pureSumTranslates K x.val t := sumTranslates_apply _ _ _ _
           _ ≤ J t + (pureSumTranslates K x₀ t + (η : EReal)) := add_le_add le_rfl hfx_le
           _ = sumTranslates K J x₀ t + (η : EReal) := by rw [sumTranslates_apply, add_assoc]
           _ ≤ (M₀ : EReal) + (η : EReal) := add_le_add hF0_le le_rfl
@@ -788,14 +793,14 @@ theorem continuousOn_intervalMaxSup {n : ℕ} {K : Fin n → ℝ → EReal} {J :
 
 private noncomputable def intervalReparam {n : ℕ} (x : Fin n → ℝ) (k : Fin (n + 1))
     (u : Icc (0 : ℝ) 1) : ℝ :=
-  (1 - u.1) * extendedNode x k.castSucc + u.1 * extendedNode x k.succ
+  (1 - u.val) * extendedNode x k.castSucc + u.val * extendedNode x k.succ
 
 private theorem continuous_intervalReparam {n : ℕ} (k : Fin (n + 1)) :
     Continuous (fun p : Icc (0 : ℝ) 1 × (Fin n → ℝ) ↦ intervalReparam p.2 k p.1) := by
   unfold intervalReparam
-  exact ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
+  exact ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
     ((continuous_extendedNode k.castSucc).comp continuous_snd)).add
-    ((continuous_subtype_val.comp continuous_fst).mul
+    ((continuous_subtypeVal.comp continuous_fst).mul
       ((continuous_extendedNode k.succ).comp continuous_snd))
 
 private theorem image_intervalReparam {n : ℕ} {x : Fin n → ℝ} (hx : x ∈ closedIntervalSimplex n)
@@ -846,46 +851,47 @@ theorem upperSemicontinuousOn_intervalMax_of_upperSemicontinuousOn {n : ℕ}
     (hK : ∀ j, IsKernelFun (K j)) (hJ_top : ∀ t ∈ Icc (0 : ℝ) 1, J t ≠ ⊤)
     (hJ : UpperSemicontinuousOn J (Icc (0 : ℝ) 1)) (k : Fin (n + 1)) :
     UpperSemicontinuousOn (fun x ↦ intervalMax K J x k) (closedIntervalSimplex n) := by
-  rw [← upperSemicontinuousOn_iff_restrict]
+  rw [← upperSemicontinuous_restrict_iff]
   let S := closedIntervalSimplex n
   let g : (Icc (0 : ℝ) 1) × S → EReal :=
-    fun p ↦ J (intervalReparam p.2.1 k p.1) +
-      pureSumTranslates K p.2.1 (intervalReparam p.2.1 k p.1)
+    fun p ↦ J (intervalReparam p.2.val k p.1) +
+      pureSumTranslates K p.2.val (intervalReparam p.2.val k p.1)
   have hrep : Continuous (fun p : (Icc (0 : ℝ) 1) × S ↦
-      (⟨intervalReparam p.2.1 k p.1, intervalReparam_mem_Icc p.2.2 k p.1⟩ : Icc (0 : ℝ) 1)) :=
+      (⟨intervalReparam p.2.val k p.1,
+        intervalReparam_mem_Icc p.2.property k p.1⟩ : Icc (0 : ℝ) 1)) :=
     ((continuous_intervalReparam k).comp
-      (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))).subtype_mk _
+      (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).subtype_mk _
   have hJ_usc : UpperSemicontinuous (fun p : (Icc (0 : ℝ) 1) × S ↦
-      J (intervalReparam p.2.1 k p.1)) :=
-    (upperSemicontinuousOn_iff_restrict.mpr hJ).comp hrep
+      J (intervalReparam p.2.val k p.1)) :=
+    (upperSemicontinuous_restrict_iff.mpr hJ).comp hrep
   have hpure_cont : Continuous (fun p : (Icc (0 : ℝ) 1) × S ↦
-      pureSumTranslates K p.2.1 (intervalReparam p.2.1 k p.1)) := by
+      pureSumTranslates K p.2.val (intervalReparam p.2.val k p.1)) := by
     have hmaps : MapsTo
-        (fun p : (Icc (0 : ℝ) 1) × S ↦ (p.2.1, intervalReparam p.2.1 k p.1))
+        (fun p : (Icc (0 : ℝ) 1) × S ↦ (p.2.val, intervalReparam p.2.val k p.1))
         univ ((Set.pi univ fun _ ↦ Icc (0 : ℝ) 1) ×ˢ Icc (0 : ℝ) 1) := by
       rintro ⟨u, x⟩ _
-      exact ⟨fun j _ ↦ mem_Icc_of_mem_closedIntervalSimplex x.2 j,
-        intervalReparam_mem_Icc x.2 k u⟩
+      exact ⟨fun j _ ↦ mem_Icc_of_mem_closedIntervalSimplex x.property j,
+        intervalReparam_mem_Icc x.property k u⟩
     have hc_prod : Continuous (fun p : (Icc (0 : ℝ) 1) × S ↦
-        (p.2.1, intervalReparam p.2.1 k p.1)) :=
-      (continuous_subtype_val.comp continuous_snd).prodMk
+        (p.2.val, intervalReparam p.2.val k p.1)) :=
+      (continuous_subtypeVal.comp continuous_snd).prodMk
         ((continuous_intervalReparam k).comp
-          (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)))
+          (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)))
     exact (continuousOn_iff_continuous_domRestrict.mp
       (continuousOn_pureSumTranslates hK)).comp
       (Continuous.subtype_mk hc_prod (fun p ↦ hmaps (mem_univ p)))
   have hg_usc : UpperSemicontinuous g :=
     upperSemicontinuous_add_of_ne_top hJ_usc hpure_cont.upperSemicontinuous
-      (fun p ↦ hJ_top _ (intervalReparam_mem_Icc p.2.2 k p.1))
+      (fun p ↦ hJ_top _ (intervalReparam_mem_Icc p.2.property k p.1))
       (fun p ↦ pureSumTranslates_ne_top hK
-        (fun j ↦ mem_Icc_of_mem_closedIntervalSimplex p.2.2 j)
-        (intervalReparam_mem_Icc p.2.2 k p.1))
+        (fun j ↦ mem_Icc_of_mem_closedIntervalSimplex p.2.property j)
+        (intervalReparam_mem_Icc p.2.property k p.1))
   have hsup : UpperSemicontinuous fun x : S ↦ ⨆ u : Icc (0 : ℝ) 1, g (u, x) :=
     upperSemicontinuous_iSup_of_compactSpace hg_usc
   have heq_fn : (fun x : S ↦ ⨆ u : Icc (0 : ℝ) 1, g (u, x)) =
       (S.domRestrict fun x ↦ intervalMax K J x k) := by
     ext x
-    exact (intervalMax_eq_iSup_reparam K J x.2 k).symm
+    exact (intervalMax_eq_iSup_reparam K J x.property k).symm
   rwa [← heq_fn]
 
 /-- If $J$ is extended continuous on $[0, 1]$ (with $J < \top$), then each $m_k$ is extended
@@ -898,41 +904,42 @@ theorem continuousOn_intervalMax_of_continuousOn {n : ℕ}
   rw [continuousOn_iff_continuous_domRestrict]
   let S := closedIntervalSimplex n
   let g : (Icc (0 : ℝ) 1) × S → EReal :=
-    fun p ↦ J (intervalReparam p.2.1 k p.1) +
-      pureSumTranslates K p.2.1 (intervalReparam p.2.1 k p.1)
+    fun p ↦ J (intervalReparam p.2.val k p.1) +
+      pureSumTranslates K p.2.val (intervalReparam p.2.val k p.1)
   have hrep : Continuous (fun p : (Icc (0 : ℝ) 1) × S ↦
-      (⟨intervalReparam p.2.1 k p.1, intervalReparam_mem_Icc p.2.2 k p.1⟩ : Icc (0 : ℝ) 1)) :=
+      (⟨intervalReparam p.2.val k p.1,
+        intervalReparam_mem_Icc p.2.property k p.1⟩ : Icc (0 : ℝ) 1)) :=
     ((continuous_intervalReparam k).comp
-      (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))).subtype_mk _
-  have hJ_cont : Continuous (fun p : (Icc (0 : ℝ) 1) × S ↦ J (intervalReparam p.2.1 k p.1)) :=
+      (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).subtype_mk _
+  have hJ_cont : Continuous (fun p : (Icc (0 : ℝ) 1) × S ↦ J (intervalReparam p.2.val k p.1)) :=
     (continuousOn_iff_continuous_domRestrict.mp hJ).comp hrep
   have hpure_cont : Continuous (fun p : (Icc (0 : ℝ) 1) × S ↦
-      pureSumTranslates K p.2.1 (intervalReparam p.2.1 k p.1)) := by
+      pureSumTranslates K p.2.val (intervalReparam p.2.val k p.1)) := by
     have hmaps : MapsTo
-        (fun p : (Icc (0 : ℝ) 1) × S ↦ (p.2.1, intervalReparam p.2.1 k p.1))
+        (fun p : (Icc (0 : ℝ) 1) × S ↦ (p.2.val, intervalReparam p.2.val k p.1))
         univ ((Set.pi univ fun _ ↦ Icc (0 : ℝ) 1) ×ˢ Icc (0 : ℝ) 1) := by
       rintro ⟨u, x⟩ _
-      exact ⟨fun j _ ↦ mem_Icc_of_mem_closedIntervalSimplex x.2 j,
-        intervalReparam_mem_Icc x.2 k u⟩
+      exact ⟨fun j _ ↦ mem_Icc_of_mem_closedIntervalSimplex x.property j,
+        intervalReparam_mem_Icc x.property k u⟩
     have hc_prod : Continuous (fun p : (Icc (0 : ℝ) 1) × S ↦
-        (p.2.1, intervalReparam p.2.1 k p.1)) :=
-      (continuous_subtype_val.comp continuous_snd).prodMk
+        (p.2.val, intervalReparam p.2.val k p.1)) :=
+      (continuous_subtypeVal.comp continuous_snd).prodMk
         ((continuous_intervalReparam k).comp
-          (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)))
+          (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)))
     exact (continuousOn_iff_continuous_domRestrict.mp
       (continuousOn_pureSumTranslates hK)).comp
       (Continuous.subtype_mk hc_prod (fun p ↦ hmaps (mem_univ p)))
   have hg_cont : Continuous g := by
     rw [← continuousOn_univ]
     exact continuousOn_add_of_ne_top hJ_cont.continuousOn hpure_cont.continuousOn
-      (fun p _ ↦ hJ_top _ (intervalReparam_mem_Icc p.2.2 k p.1))
+      (fun p _ ↦ hJ_top _ (intervalReparam_mem_Icc p.2.property k p.1))
       (fun p _ ↦ pureSumTranslates_ne_top hK
-        (fun j ↦ mem_Icc_of_mem_closedIntervalSimplex p.2.2 j)
-        (intervalReparam_mem_Icc p.2.2 k p.1))
+        (fun j ↦ mem_Icc_of_mem_closedIntervalSimplex p.2.property j)
+        (intervalReparam_mem_Icc p.2.property k p.1))
   have hsup : Continuous fun x : S ↦ ⨆ u : Icc (0 : ℝ) 1, g (u, x) :=
     continuous_iSup_of_compactSpace hg_cont
   refine hsup.congr fun x ↦ ?_
-  exact (intervalMax_eq_iSup_reparam K J x.2 k).symm
+  exact (intervalMax_eq_iSup_reparam K J x.property k).symm
 
 /-- **JMAA Lemma 3.1**: When all kernels $K_1, \dots, K_n$ are singular and $J$ is bounded above
 on $[0, 1]$, every interval maximum $m_k$ is extended continuous on $\overline{S}_{[0,1]}$. -/
@@ -958,7 +965,7 @@ theorem continuousOn_intervalMax_of_singular {n : ℕ}
     exact ne_top_of_le_ne_top (intervalMaxSup_ne_top hK ⟨BJ, hBJ⟩ hx₀') hm_le
   rw [continuousWithinAt_iff_continuousAt_domRestrict _ hx₀]
   let S := closedIntervalSimplex n
-  change Tendsto (fun x : S ↦ intervalMax K J x.1 k) (𝓝 ⟨x₀, hx₀⟩) (𝓝 (intervalMax K J x₀ k))
+  change Tendsto (fun x : S ↦ intervalMax K J x.val k) (𝓝 ⟨x₀, hx₀⟩) (𝓝 (intervalMax K J x₀ k))
   rw [tendsto_order]
   refine ⟨fun y hy ↦ ?_, fun c hc ↦ ?_⟩
   · -- Lower semicontinuity
@@ -987,7 +994,7 @@ theorem continuousOn_intervalMax_of_singular {n : ℕ}
       apply hK_nbot j
       rw [heq, sub_self]
       exact hKs j
-    have hleft : ∀ᶠ x : S in 𝓝 ⟨x₀, hx₀⟩, extendedNode x.1 k.castSucc ≤ t₀ := by
+    have hleft : ∀ᶠ x : S in 𝓝 ⟨x₀, hx₀⟩, extendedNode x.val k.castSucc ≤ t₀ := by
       by_cases hk0 : k.val = 0
       · refine Filter.Eventually.of_forall fun x ↦ ?_
         have hcast : k.castSucc = 0 := Fin.ext (by simp [hk0])
@@ -999,12 +1006,12 @@ theorem continuousOn_intervalMax_of_singular {n : ℕ}
         have hlt : x₀ j < t₀ := by
           rw [← hj_eq x₀]
           exact lt_of_le_of_ne ht₀.1 (fun heq ↦ ht₀_ne j (by rw [← hj_eq x₀, heq]))
-        have hcont : Continuous (fun x : S ↦ x.1 j) :=
-          (continuous_apply j).comp continuous_subtype_val
+        have hcont : Continuous (fun x : S ↦ x.val j) :=
+          (continuous_apply j).comp continuous_subtypeVal
         filter_upwards [hcont.continuousAt.eventually (Iio_mem_nhds hlt)] with x hx
-        rw [hj_eq x.1]
+        rw [hj_eq x.val]
         exact hx.le
-    have hright : ∀ᶠ x : S in 𝓝 ⟨x₀, hx₀⟩, t₀ ≤ extendedNode x.1 k.succ := by
+    have hright : ∀ᶠ x : S in 𝓝 ⟨x₀, hx₀⟩, t₀ ≤ extendedNode x.val k.succ := by
       by_cases hkn : k.val = n
       · refine Filter.Eventually.of_forall fun x ↦ ?_
         have hlast : k.succ = Fin.last (n + 1) := Fin.ext (by simp [hkn])
@@ -1016,18 +1023,18 @@ theorem continuousOn_intervalMax_of_singular {n : ℕ}
         have hlt : t₀ < x₀ j := by
           rw [← hj_eq x₀]
           exact lt_of_le_of_ne ht₀.2 (fun heq ↦ ht₀_ne j (by rw [← hj_eq x₀, heq]))
-        have hcont : Continuous (fun x : S ↦ x.1 j) :=
-          (continuous_apply j).comp continuous_subtype_val
+        have hcont : Continuous (fun x : S ↦ x.val j) :=
+          (continuous_apply j).comp continuous_subtypeVal
         filter_upwards [hcont.continuousAt.eventually (Ioi_mem_nhds hlt)] with x hx
-        rw [hj_eq x.1]
+        rw [hj_eq x.val]
         exact hx.le
-    have hcont_F : ContinuousAt (fun x : S ↦ sumTranslates K J x.1 t₀) ⟨x₀, hx₀⟩ := by
-      have hmaps : MapsTo (fun x : S ↦ (x.1, t₀)) univ
+    have hcont_F : ContinuousAt (fun x : S ↦ sumTranslates K J x.val t₀) ⟨x₀, hx₀⟩ := by
+      have hmaps : MapsTo (fun x : S ↦ (x.val, t₀)) univ
           ((Set.pi univ fun _ ↦ Icc (0 : ℝ) 1) ×ˢ Icc (0 : ℝ) 1) :=
-        fun x _ ↦ ⟨fun j _ ↦ mem_Icc_of_mem_closedIntervalSimplex x.2 j, ht₀_Icc⟩
-      have hpure : Continuous fun x : S ↦ pureSumTranslates K x.1 t₀ :=
+        fun x _ ↦ ⟨fun j _ ↦ mem_Icc_of_mem_closedIntervalSimplex x.property j, ht₀_Icc⟩
+      have hpure : Continuous fun x : S ↦ pureSumTranslates K x.val t₀ :=
         (continuousOn_iff_continuous_domRestrict.mp (continuousOn_pureSumTranslates hK)).comp
-          (Continuous.subtype_mk (continuous_subtype_val.prodMk continuous_const)
+          (Continuous.subtype_mk (continuous_subtypeVal.prodMk continuous_const)
             fun p ↦ hmaps (mem_univ p))
       have hadd : ContinuousAt (fun p : EReal × EReal ↦ p.1 + p.2)
           (J t₀, pureSumTranslates K x₀ t₀) :=
@@ -1035,18 +1042,18 @@ theorem continuousOn_intervalMax_of_singular {n : ℕ}
           (Or.inr (pureSumTranslates_ne_top hK hx₀' ht₀_Icc))
       have hadd_right : ContinuousAt (fun z : EReal ↦ J t₀ + z) (pureSumTranslates K x₀ t₀) :=
         hadd.comp (continuousAt_const.prodMk continuousAt_id)
-      exact ContinuousAt.comp (f := fun x : S ↦ pureSumTranslates K x.1 t₀)
+      exact ContinuousAt.comp (f := fun x : S ↦ pureSumTranslates K x.val t₀)
         hadd_right hpure.continuousAt
     filter_upwards [hleft, hright, hcont_F (Ioi_mem_nhds hFt₀)] with x hxl hxr hxF
-    exact hxF.trans_le (le_iSup₂ (f := fun t _ ↦ sumTranslates K J x.1 t) t₀ ⟨hxl, hxr⟩)
+    exact hxF.trans_le (le_iSup₂ (f := fun t _ ↦ sumTranslates K J x.val t) t₀ ⟨hxl, hxr⟩)
   · -- Upper semicontinuity
     rcases eq_or_ne c ⊤ with rfl | hc_top
     · refine Filter.Eventually.of_forall fun x ↦ ?_
-      have hm_le : intervalMax K J x.1 k ≤ intervalMaxSup K J x.1 := by
-        rw [intervalMaxSup_eq_iSup_intervalMax K J x.2]
-        exact le_iSup (fun j ↦ intervalMax K J x.1 j) k
+      have hm_le : intervalMax K J x.val k ≤ intervalMaxSup K J x.val := by
+        rw [intervalMaxSup_eq_iSup_intervalMax K J x.property]
+        exact le_iSup (fun j ↦ intervalMax K J x.val j) k
       exact lt_of_le_of_lt hm_le (lt_top_iff_ne_top.mpr (intervalMaxSup_ne_top hK ⟨BJ, hBJ⟩
-        (fun j ↦ mem_Icc_of_mem_closedIntervalSimplex x.2 j)))
+        (fun j ↦ mem_Icc_of_mem_closedIntervalSimplex x.property j)))
     · have hc_nbot : c ≠ ⊥ := bot_lt_iff_ne_bot.mp (bot_le.trans_lt hc)
       lift c to ℝ using ⟨hc_top, hc_nbot⟩
       obtain ⟨r, hr1, hr2⟩ : ∃ r : ℝ, intervalMax K J x₀ k < (r : EReal) ∧ r < c := by
@@ -1085,41 +1092,43 @@ theorem continuousOn_intervalMax_of_singular {n : ℕ}
       have hδpos : 0 < δ := lt_min hδ₁pos ((Finset.lt_inf'_iff _).mpr fun j _ ↦ hδ₂pos j)
       have hball : Metric.ball (⟨x₀, hx₀⟩ : S) δ ∈ 𝓝 (⟨x₀, hx₀⟩ : S) := Metric.ball_mem_nhds _ hδpos
       filter_upwards [hball] with x hx_ball
-      have hx' : ∀ j, x.1 j ∈ Icc (0 : ℝ) 1 := fun j ↦ mem_Icc_of_mem_closedIntervalSimplex x.2 j
-      have hx_dist1 : dist x.1 x₀ < δ₁ := (hx_ball : dist x.1 x₀ < δ).trans_le (min_le_left _ _)
-      have hx_coord : ∀ j : Fin n, |x.1 j - x₀ j| < δ₂ j := fun j ↦ by
-        have hle := (dist_le_pi_dist x.1 x₀ j).trans_lt hx_ball
+      have hx' : ∀ j, x.val j ∈ Icc (0 : ℝ) 1 :=
+        fun j ↦ mem_Icc_of_mem_closedIntervalSimplex x.property j
+      have hx_dist1 : dist x.val x₀ < δ₁ := (hx_ball : dist x.val x₀ < δ).trans_le (min_le_left _ _)
+      have hx_coord : ∀ j : Fin n, |x.val j - x₀ j| < δ₂ j := fun j ↦ by
+        have hle := (dist_le_pi_dist x.val x₀ j).trans_lt hx_ball
         have hmin : δ ≤ δ₂ j := (min_le_right _ _).trans (Finset.inf'_le _ (Finset.mem_univ j))
         simpa [Real.dist_eq] using hle.trans_le hmin
-      have hle : intervalMax K J x.1 k ≤ ((r + ε / 2 : ℝ) : EReal) := by
+      have hle : intervalMax K J x.val k ≤ ((r + ε / 2 : ℝ) : EReal) := by
         rw [intervalMax_def]
         refine iSup₂_le fun t ht ↦ ?_
         have ht_Icc : t ∈ Icc (0 : ℝ) 1 := by
-          have h0 : extendedNode x.1 0 ≤ extendedNode x.1 k.castSucc := x.2 (Fin.zero_le _)
-          have h1 : extendedNode x.1 k.succ ≤ extendedNode x.1 (Fin.last (n + 1)) :=
-            x.2 (Fin.le_last _)
+          have h0 : extendedNode x.val 0 ≤ extendedNode x.val k.castSucc :=
+            x.property (Fin.zero_le _)
+          have h1 : extendedNode x.val k.succ ≤ extendedNode x.val (Fin.last (n + 1)) :=
+            x.property (Fin.le_last _)
           rw [extendedNode_zero] at h0
           rw [extendedNode_last] at h1
           exact ⟨h0.trans ht.1, ht.2.trans h1⟩
         by_cases ht0 : t ∈ intervalPiece x₀ k
-        · by_cases hcut : pureSumTranslates K x.1 t ≤ ((r - BJ - 1 : ℝ) : EReal)
-          · have hle1 : sumTranslates K J x.1 t ≤ (BJ : EReal) + ((r - BJ - 1 : ℝ) : EReal) :=
+        · by_cases hcut : pureSumTranslates K x.val t ≤ ((r - BJ - 1 : ℝ) : EReal)
+          · have hle1 : sumTranslates K J x.val t ≤ (BJ : EReal) + ((r - BJ - 1 : ℝ) : EReal) :=
               add_le_add (hBJ t ht_Icc) hcut
             refine hle1.trans ?_
             rw [← EReal.coe_add, EReal.coe_le_coe_iff]
             linarith
           · push Not at hcut
-            have hfx_le : pureSumTranslates K x.1 t ≤ pureSumTranslates K x₀ t + (η : EReal) :=
+            have hfx_le : pureSumTranslates K x.val t ≤ pureSumTranslates K x₀ t + (η : EReal) :=
               pureSum_le_of_trunc_diff (pureSumTranslates_ne_top hK hx' ht_Icc)
                 (pureSumTranslates_ne_top hK hx₀' ht_Icc) hcut rfl (min_le_right _ _)
-                (hδ₁ x.1 hx' hx_dist1 t ht_Icc)
+                (hδ₁ x.val hx' hx_dist1 t ht_Icc)
             have hF0_le : sumTranslates K J x₀ t ≤ (r : EReal) := by
               have hle_max : sumTranslates K J x₀ t ≤ intervalMax K J x₀ k := by
                 rw [intervalMax_def]
                 exact le_iSup₂ (f := fun s _ ↦ sumTranslates K J x₀ s) t ht0
               exact hle_max.trans hr1.le
-            calc sumTranslates K J x.1 t
-                = J t + pureSumTranslates K x.1 t := sumTranslates_apply _ _ _ _
+            calc sumTranslates K J x.val t
+                = J t + pureSumTranslates K x.val t := sumTranslates_apply _ _ _ _
               _ ≤ J t + (pureSumTranslates K x₀ t + (η : EReal)) := add_le_add le_rfl hfx_le
               _ = sumTranslates K J x₀ t + (η : EReal) := by rw [sumTranslates_apply, add_assoc]
               _ ≤ (r : EReal) + (η : EReal) := add_le_add hF0_le le_rfl
@@ -1128,7 +1137,7 @@ theorem continuousOn_intervalMax_of_singular {n : ℕ}
                   EReal.coe_le_coe_iff.mpr (by linarith [min_le_left (ε / 2) 1])
         · -- `t ∉ intervalPiece x₀ k`: some endpoint node is within `< δ₂ j` of `t`.
           rw [intervalPiece_def, mem_Icc, not_and_or, not_le, not_le] at ht0
-          have hbad_j : ∃ j : Fin n, K j (t - x.1 j) ≤ ((r - 1 - BJ - sumPosBK : ℝ) : EReal) := by
+          have hbad_j : ∃ j : Fin n, K j (t - x.val j) ≤ ((r - 1 - BJ - sumPosBK : ℝ) : EReal) := by
             rcases ht0 with hlt_left | hgt_right
             · have hk_ne0 : k.val ≠ 0 := by
                 intro hk0
@@ -1139,9 +1148,9 @@ theorem continuousOn_intervalMax_of_singular {n : ℕ}
               let j : Fin n := ⟨k.val - 1, by have := k.isLt; omega⟩
               have hj_eq : ∀ z : Fin n → ℝ, extendedNode z k.castSucc = z j :=
                 fun z ↦ extendedNode_castSucc_of_ne_zero z hk_ne0
-              have ht1 : x.1 j ≤ t := by rw [← hj_eq x.1]; exact ht.1
+              have ht1 : x.val j ≤ t := by rw [← hj_eq x.val]; exact ht.1
               have ht2 : t < x₀ j := by rw [← hj_eq x₀]; exact hlt_left
-              have hmem : t - x.1 j ∈ Ioo (-δ₂ j) (δ₂ j) := by
+              have hmem : t - x.val j ∈ Ioo (-δ₂ j) (δ₂ j) := by
                 have := abs_lt.mp (hx_coord j)
                 exact ⟨by linarith, by linarith⟩
               exact ⟨j, hδ₂ j _ hmem⟩
@@ -1155,18 +1164,18 @@ theorem continuousOn_intervalMax_of_singular {n : ℕ}
               have hj_eq : ∀ z : Fin n → ℝ, extendedNode z k.succ = z j :=
                 fun z ↦ extendedNode_succ_of_lt z (by have := k.isLt; omega)
               have ht1 : x₀ j < t := by rw [← hj_eq x₀]; exact hgt_right
-              have ht2 : t ≤ x.1 j := by rw [← hj_eq x.1]; exact ht.2
-              have hmem : t - x.1 j ∈ Ioo (-δ₂ j) (δ₂ j) := by
+              have ht2 : t ≤ x.val j := by rw [← hj_eq x.val]; exact ht.2
+              have hmem : t - x.val j ∈ Ioo (-δ₂ j) (δ₂ j) := by
                 have := abs_lt.mp (hx_coord j)
                 exact ⟨by linarith, by linarith⟩
               exact ⟨j, hδ₂ j _ hmem⟩
           obtain ⟨j₀, hj₀⟩ := hbad_j
-          have hsum_le : pureSumTranslates K x.1 t ≤ ((r - 1 - BJ : ℝ) : EReal) := by
+          have hsum_le : pureSumTranslates K x.val t ≤ ((r - 1 - BJ : ℝ) : EReal) := by
             rw [pureSumTranslates_apply,
-              ← Finset.add_sum_erase Finset.univ (fun j ↦ K j (t - x.1 j)) (Finset.mem_univ j₀)]
+              ← Finset.add_sum_erase Finset.univ (fun j ↦ K j (t - x.val j)) (Finset.mem_univ j₀)]
             have hrest :
-                ∑ j ∈ Finset.univ.erase j₀, K j (t - x.1 j) ≤ ((sumPosBK : ℝ) : EReal) := by
-              have h1 : ∑ j ∈ Finset.univ.erase j₀, K j (t - x.1 j) ≤
+                ∑ j ∈ Finset.univ.erase j₀, K j (t - x.val j) ≤ ((sumPosBK : ℝ) : EReal) := by
+              have h1 : ∑ j ∈ Finset.univ.erase j₀, K j (t - x.val j) ≤
                   ((∑ j ∈ Finset.univ.erase j₀, max (BK j) 0 : ℝ) : EReal) := by
                 rw [EReal.coe_finsetSum]
                 refine Finset.sum_le_sum fun j _ ↦ ?_
@@ -1179,7 +1188,7 @@ theorem continuousOn_intervalMax_of_singular {n : ℕ}
             refine htot.trans ?_
             rw [← EReal.coe_add, EReal.coe_le_coe_iff]
             linarith
-          have hF_le : sumTranslates K J x.1 t ≤ ((r - 1 : ℝ) : EReal) := by
+          have hF_le : sumTranslates K J x.val t ≤ ((r - 1 : ℝ) : EReal) := by
             rw [sumTranslates_apply]
             have h1 := add_le_add (hBJ t ht_Icc) hsum_le
             refine h1.trans ?_

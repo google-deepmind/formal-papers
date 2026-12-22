@@ -12,6 +12,11 @@ public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 
 Secant restricted isometry constants on real normed spaces, restricted Lipschitz maps on
 pseudometric spaces, metric-projection bounds, and sharpness witnesses (standard Lean axioms).
+
+## References
+
+* Oscar Leong, Yann Traonmilin, *A Recovery Theory for Diffusion Priors: Deterministic Analysis
+  of the Implicit Prior Algorithm*, arXiv:2509.20511 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

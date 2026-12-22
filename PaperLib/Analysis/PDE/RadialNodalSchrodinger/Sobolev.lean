@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Sobolev.Embedding
 import TauCeti.Analysis.Sobolev.RellichKondrachov
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 
 /-!
 # Radial Dirichlet Sobolev Space `H^1_{0,rad}(B_ρ)` and `C²` Euclidean Radial Lifts
@@ -128,7 +129,7 @@ def w1p0CompO3 (ρ : ℝ) (T : EuclideanSpace ℝ (Fin 3) ≃ₗᵢ[ℝ] Euclide
     (w1p0Submodule volume (ballOpens3 ρ) 2).toSubmodule fun u ↦
       (ClosedSubmodule.mem_toSubmodule_iff _ _).2 <|
         W1p.compAffineIsometryEquivL_mem_w1p0Submodule T.toAffineIsometryEquiv
-          (ballOpens3_eq_preimage ρ T) ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.2)
+          (ballOpens3_eq_preimage ρ T) ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property)
 
 @[simp]
 theorem coe_w1p0CompO3_apply (ρ : ℝ)
@@ -214,7 +215,7 @@ instance instCompleteSpaceH10Radial (ρ : ℝ) : CompleteSpace (H10Radial ρ) :=
 def H10Radial.mk {ρ : ℝ} (u : W1p0 volume (ballOpens3 ρ) 2)
     (hu : ∀ T : EuclideanSpace ℝ (Fin 3) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 3),
       w1p0CompO3 ρ T u = u) : H10Radial ρ :=
-  ⟨u.1, ⟨(ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.2, fun T ↦ by
+  ⟨u.val, ⟨(ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property, fun T ↦ by
     have hT := congrArg (Subtype.val : W1p0 volume (ballOpens3 ρ) 2 → W1p volume (ballOpens3 ρ) 2)
       (hu T)
     rwa [coe_w1p0CompO3_apply] at hT⟩⟩
@@ -226,7 +227,7 @@ def H10Radial.toW1pL (ρ : ℝ) : H10Radial ρ →L[ℝ] W1p volume (ballOpens3 
 /-- Continuous linear isometric-norm inclusion `H^1_{0,rad}(B_ρ) →L[ℝ] H^1_0(B_ρ)`. -/
 def H10Radial.toW1p0L (ρ : ℝ) : H10Radial ρ →L[ℝ] W1p0 volume (ballOpens3 ρ) 2 :=
   (H10Radial.toW1pL ρ).codRestrict (w1p0Submodule volume (ballOpens3 ρ) 2).toSubmodule fun u ↦
-    (ClosedSubmodule.mem_toSubmodule_iff _ _).2 (mem_h10RadialSubmodule_iff.mp u.2).1
+    (ClosedSubmodule.mem_toSubmodule_iff _ _).2 (mem_h10RadialSubmodule_iff.mp u.property).1
 
 @[simp]
 theorem H10Radial.coe_toW1p0L {ρ : ℝ} (u : H10Radial ρ) :
@@ -270,26 +271,17 @@ theorem H10Radial.w1p0CompO3_toW1p0L {ρ : ℝ} (u : H10Radial ρ)
     w1p0CompO3 ρ T (H10Radial.toW1p0L ρ u) = H10Radial.toW1p0L ρ u := by
   apply Subtype.ext
   rw [coe_w1p0CompO3_apply, H10Radial.coe_toW1p0L]
-  exact (mem_h10RadialSubmodule_iff.mp u.2).2 T
+  exact (mem_h10RadialSubmodule_iff.mp u.property).2 T
 
 private lemma w1pSubmodule_inner_eq_setIntegral {E : Type*} [MeasurableSpace E]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [BorelSpace E]
     {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E}
     (S : Submodule ℝ (W1p μ Ω 2)) (u v : S) :
     ⟪u, v⟫_ℝ =
-      (∫ x in (Ω : Set E), W1p.value u.1 x * W1p.value v.1 x ∂μ) +
-        ∫ x in (Ω : Set E), ⟪W1p.gradient u.1 x, W1p.gradient v.1 x⟫_ℝ ∂μ := by
-  rw [Submodule.coe_inner, Submodule.coe_inner, L2.inner_def]
-  have hint₁ : Integrable (fun x ↦ W1p.value u.1 x * W1p.value v.1 x) (μ.restrict Ω) :=
-    (Lp.memLp (W1p.value u.1)).integrable_mul (Lp.memLp (W1p.value v.1))
-  have hint₂ : Integrable (fun x ↦ ⟪W1p.gradient u.1 x, W1p.gradient v.1 x⟫_ℝ) (μ.restrict Ω) :=
-    L2.integrable_inner (W1p.gradient u.1) (W1p.gradient v.1)
-  rw [← integral_add hint₁ hint₂]
-  refine integral_congr_ae ?_
-  filter_upwards [W1p.coe_ae_eq_toLp_value_gradient u.1,
-    W1p.coe_ae_eq_toLp_value_gradient v.1] with x hu hv
-  rw [hu, hv, WithLp.prod_inner_apply]
-  simp [RCLike.inner_apply, mul_comm]
+      (∫ x in (Ω : Set E), W1p.value u.val x * W1p.value v.val x ∂μ) +
+        ∫ x in (Ω : Set E), ⟪W1p.gradient u.val x, W1p.gradient v.val x⟫_ℝ ∂μ := by
+  rw [Submodule.coe_inner, W1p.inner_eq_inner_value_add_inner_gradient,
+    W1p.inner_value_eq_setIntegral, L2.inner_def]
 
 /-- Explicit integral formula for the Hilbert inner product on `H10Radial ρ`. -/
 theorem H10Radial.inner_eq_setIntegral {ρ : ℝ} (u v : H10Radial ρ) :
@@ -323,13 +315,12 @@ theorem H10Radial.ext_valueL {ρ : ℝ} {u v : H10Radial ρ}
 def H10Radial.gradientL (ρ : ℝ) :
     H10Radial ρ →L[ℝ] Lp (EuclideanSpace ℝ (Fin 3)) 2
       (volume.restrict (ballOpens3 ρ : Set (EuclideanSpace ℝ (Fin 3)))) :=
-  (W1p.gradientL (mu := volume) (Omega := ballOpens3 ρ) (p := 2)).comp (H10Radial.toW1pL ρ)
+  (W1p.gradient (mu := volume) (Omega := ballOpens3 ρ) (p := 2)).comp (H10Radial.toW1pL ρ)
 
 theorem H10Radial.gradientL_apply {ρ : ℝ} (u : H10Radial ρ) :
     H10Radial.gradientL ρ u =
       W1p.gradient (H10Radial.toW1p0L ρ u : W1p volume (ballOpens3 ρ) 2) := by
   rw [H10Radial.coe_toW1p0L, H10Radial.gradientL, ContinuousLinearMap.comp_apply]
-  exact W1p.gradientL_apply (H10Radial.toW1pL ρ u)
 
 private lemma sobolevSix_exp_euclid3 :
     (6 : ℝ≥0∞)⁻¹ + (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) : ℝ≥0∞)⁻¹ = (2 : ℝ≥0∞)⁻¹ := by
@@ -366,8 +357,8 @@ private lemma memLp_four_w1p0 {μ : Measure (EuclideanSpace ℝ (Fin 3))} [μ.Is
     rw [finrank_euclideanSpace_fin]
     norm_num
   have hle := W1p.eLpNorm_value_le_mul_enorm_gradient_of_isBounded (mu := μ) (Omega := Ω)
-    (p := 2) (q := 4) hpn hpq hΩ ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.2)
-  rw [W1p0.valueL_apply, memLp_iff]
+    (p := 2) (q := 4) hpn hpq hΩ ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property)
+  rw [W1p0.valueL_apply, memLp_iff_eLpNorm_of_ne_zero (by norm_num)]
   simpa using lt_of_le_of_lt hle (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top)
 
 private def w1p0LpFourLinear {μ : Measure (EuclideanSpace ℝ (Fin 3))} [μ.IsAddHaarMeasure]
@@ -401,7 +392,7 @@ private def w1p0LpFourL {μ : Measure (EuclideanSpace ℝ (Fin 3))} [μ.IsAddHaa
     rw [finrank_euclideanSpace_fin]
     norm_num
   have hle := W1p.eLpNorm_value_le_mul_enorm_gradient_of_isBounded (mu := μ) (Omega := Ω)
-    (p := 2) (q := 4) hpn hpq hΩ ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.2)
+    (p := 2) (q := 4) hpn hpq hΩ ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property)
   change ‖(memLp_four_w1p0 hΩ u).toLp _‖ ≤ (C : ℝ) * ‖u‖
   rw [Lp.norm_toLp, W1p0.valueL_apply]
   have hgrad : ‖W1p.gradient (u : W1p μ Ω 2)‖ ≤ ‖u‖ :=
@@ -644,7 +635,7 @@ private lemma continuous_radialLiftHessianOp {u : ℝ → ℝ} (hu : ContDiff �
             (((deriv (deriv u) ‖y‖ - g ‖y‖) / ‖y‖ ^ 2) • innerSL ℝ y).smulRight y) x :=
         ((continuousAt_const :
           ContinuousAt (fun _ : EuclideanSpace ℝ (Fin 3) ↦
-            ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin 3))
+            ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin 3))
               (EuclideanSpace ℝ (Fin 3))) x).clm_apply hc_lin).clm_apply continuousAt_id
       exact hc1.add hc2
     exact hF_cont.congr_of_eventuallyEq hF_eq
@@ -851,17 +842,17 @@ private lemma inner_gradient_eq_neg_inner_value_of_test
     (φ : W1p0 μ Ω 2) :
     ⟪gLp, W1p.gradient (φ : W1p μ Ω 2)⟫_ℝ = -⟪dLp, W1p.value (φ : W1p μ Ω 2)⟫_ℝ := by
   let L : W1p μ Ω 2 →L[ℝ] ℝ :=
-    (innerSL ℝ gLp).comp (W1p.gradientL (mu := μ) (Omega := Ω) (p := 2)) +
-      (innerSL ℝ dLp).comp (W1p.valueL (mu := μ) (Omega := Ω) (p := 2))
+    (innerSL ℝ gLp).comp (W1p.gradient (mu := μ) (Omega := Ω) (p := 2)) +
+      (innerSL ℝ dLp).comp (W1p.value (mu := μ) (Omega := Ω) (p := 2))
   have hclosed : IsClosed (L ⁻¹' {(0 : ℝ)}) := isClosed_singleton.preimage L.continuous
   have hmem : (φ : W1p μ Ω 2) ∈ L ⁻¹' {(0 : ℝ)} := by
     refine w1p0Submodule_subset_of_isClosed hclosed (fun ψ ↦ ?_)
-      ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 φ.2)
+      ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 φ.property)
     simp only [mem_preimage, mem_singleton_iff, L, add_apply,
-      ContinuousLinearMap.comp_apply, innerSL_apply_apply, W1p.gradientL_apply, W1p.valueL_apply,
+      ContinuousLinearMap.comp_apply, innerSL_apply_apply,
       W1p.gradient_ofTestFunctionₗ, W1p.value_ofTestFunctionₗ, htest ψ, neg_add_cancel]
   simp only [mem_preimage, mem_singleton_iff, L, add_apply,
-    ContinuousLinearMap.comp_apply, innerSL_apply_apply, W1p.gradientL_apply, W1p.valueL_apply,
+    ContinuousLinearMap.comp_apply, innerSL_apply_apply,
     add_eq_zero_iff_eq_neg] at hmem
   exact hmem
 

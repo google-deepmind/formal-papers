@@ -40,6 +40,11 @@ unit-path boundary evaluations, and concrete nontrivial witnesses.
   `SimpleGraph.exists_nontrivial_pathRamsey_witness`:
   unit-path boundary values, small diagonal evaluations, and concrete nontrivial positive/extremal
   witnesses.
+
+## References
+
+* Matija Bucić, Amir Khamseh, *The (t-1)-chromatic Ramsey number for paths*, arXiv:2101.00779
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,9 +86,9 @@ private lemma pathGraph_isContained_of_disjoint_adj {V : Type*} {G : SimpleGraph
     (α := Fin (n / 2)) (β := B) (by simp [hB])
   let φ : Fin n → V := fun x ↦
     if hx : x.val % 2 = 0 then
-      (f ⟨x.val / 2, by omega⟩).1
+      (f ⟨x.val / 2, by omega⟩).val
     else
-      (g ⟨x.val / 2, by omega⟩).1
+      (g ⟨x.val / 2, by omega⟩).val
   have hφ_inj : Function.Injective φ := by
     intro x y hxy
     by_cases hx : x.val % 2 = 0 <;> by_cases hy : y.val % 2 = 0
@@ -91,9 +96,9 @@ private lemma pathGraph_isContained_of_disjoint_adj {V : Type*} {G : SimpleGraph
       have hdiv : x.val / 2 = y.val / 2 := congrArg Fin.val (f.injective (Subtype.ext hxy))
       exact Fin.ext (by omega)
     · simp only [φ, hx, hy, ↓reduceDIte] at hxy
-      exact absurd (hxy ▸ (g _).2) (Finset.disjoint_left.mp hdisj (f _).2)
+      exact absurd (hxy ▸ (g _).property) (Finset.disjoint_left.mp hdisj (f _).property)
     · simp only [φ, hx, hy, ↓reduceDIte] at hxy
-      exact absurd (hxy.symm ▸ (g _).2) (Finset.disjoint_left.mp hdisj (f _).2)
+      exact absurd (hxy.symm ▸ (g _).property) (Finset.disjoint_left.mp hdisj (f _).property)
     · simp only [φ, hx, hy, ↓reduceDIte] at hxy
       have hdiv : x.val / 2 = y.val / 2 := congrArg Fin.val (g.injective (Subtype.ext hxy))
       exact Fin.ext (by omega)
@@ -102,10 +107,10 @@ private lemma pathGraph_isContained_of_disjoint_adj {V : Type*} {G : SimpleGraph
   by_cases hx : x.val % 2 = 0
   · have hy : y.val % 2 ≠ 0 := by omega
     simp only [φ, hx, hy, ↓reduceDIte]
-    exact hadj _ (f _).2 _ (g _).2
+    exact hadj _ (f _).property _ (g _).property
   · have hy : y.val % 2 = 0 := by omega
     simp only [φ, hx, hy, ↓reduceDIte]
-    exact (hadj _ (f _).2 _ (g _).2).symm
+    exact (hadj _ (f _).property _ (g _).property).symm
 
 /-- If `A` and `B` are disjoint finsets of cardinality at least `k` with every vertex in `A`
 adjacent to every vertex in `B`, then `G` contains `pathGraph (2 * k)`. -/
@@ -133,7 +138,7 @@ theorem pathGraph_add_two_mul_isContained_of_induce_disjoint_adj {V : Type*}
     (hadj : ∀ a ∈ A, ∀ b ∈ B, G.Adj a b) :
     pathGraph (m + 2 * k) ⊑ G := by
   classical
-  obtain ⟨u₀, v₀, p₀, hp₀_path, hp₀_len⟩ := (pathGraph_isContained_iff hm).mp hp
+  obtain ⟨u₀, v₀, p₀, hp₀_path, hp₀_len⟩ := (pathGraph_isContained_iff_exists_isPath hm).mp hp
   have hext : ∀ r ≤ k, ∃ (u v : V) (p : G.Walk u v),
       p.IsPath ∧ p.length = m - 1 + 2 * r ∧ u ∈ A ∧
         (p.support.toFinset ∩ A).card ≤ m + r ∧ (p.support.toFinset ∩ B).card ≤ r := by
@@ -147,10 +152,10 @@ theorem pathGraph_add_two_mul_isContained_of_induce_disjoint_adj {V : Type*}
         intro x hx
         rw [List.mem_toFinset, Walk.support_map, List.mem_map] at hx
         rcases hx with ⟨y, -, rfl⟩
-        exact y.2
+        exact y.property
       have hq₀_len : q₀.length = m - 1 := by
         rw [Walk.length_map, hp₀_len]
-      refine ⟨fA u₀, fA v₀, q₀, hq₀_path, by rw [hq₀_len]; omega, u₀.2, ?_, ?_⟩
+      refine ⟨fA u₀, fA v₀, q₀, hq₀_path, by rw [hq₀_len]; omega, u₀.property, ?_, ?_⟩
       · calc (q₀.support.toFinset ∩ A).card
             ≤ q₀.support.toFinset.card := Finset.card_le_card Finset.inter_subset_left
           _ ≤ q₀.support.length := List.toFinset_card_le _
@@ -196,7 +201,7 @@ theorem pathGraph_add_two_mul_isContained_of_induce_disjoint_adj {V : Type*}
       · exact (Finset.card_le_card hsubA).trans ((Finset.card_insert_le _ _).trans (by omega))
       · exact (Finset.card_le_card hsubB).trans ((Finset.card_insert_le _ _).trans (by omega))
   obtain ⟨u, v, p, hp_path, hp_len, -, -, -⟩ := hext k le_rfl
-  exact (pathGraph_isContained_iff (by omega)).mpr ⟨u, v, p, hp_path, by omega⟩
+  exact (pathGraph_isContained_iff_exists_isPath (by omega)).mpr ⟨u, v, p, hp_path, by omega⟩
 
 end PathSurgery
 
@@ -208,12 +213,6 @@ private lemma compl_induce_eq {V : Type*} (G : SimpleGraph V) (s : Set V) :
     (G.induce s)ᶜ = Gᶜ.induce s := by
   ext ⟨x, hx⟩ ⟨y, hy⟩
   simp [compl_adj]
-
-private lemma pathGraph_isContained_of_le {m n : ℕ} (hmn : m ≤ n) :
-    pathGraph m ⊑ pathGraph n := by
-  refine ⟨⟨⟨Fin.castLE hmn, fun {x y} hxy ↦ ?_⟩, Fin.castLE_injective hmn⟩⟩
-  rw [pathGraph_adj] at hxy ⊢
-  simpa using hxy
 
 private lemma avoid_pathGraph_and_compl {m n : ℕ} (hm : 2 ≤ m) (hmn : m ≤ n) :
     ¬ pathGraph m ⊑ completeBipartiteGraph (Fin (n - 1)) (Fin (m / 2 - 1)) ∧
@@ -515,13 +514,13 @@ private lemma pathGraph_three_avoid_imp_compl {V : Type*} [Fintype V]
         let S : Finset V := Finset.univ.erase z
         have hpS : pathGraph (n - 1) ⊑ (G.induce (S : Set V))ᶜ :=
           ih (n - 1) (by omega) (G.induce (S : Set V))
-            (fun v x y hvx hvy ↦ Subtype.ext (hmax v.1 x.1 y.1 hvx hvy))
+            (fun v x y hvx hvy ↦ Subtype.ext (hmax v.val x.val y.val hvx hvy))
             (by simp [S, hk]) (by omega)
         rw [compl_induce_eq] at hpS
         rcases hpS with ⟨f⟩
         let f' : Copy (pathGraph (n - 1)) Gᶜ := (Copy.induce Gᶜ (S : Set V)).comp f
         have hz_not : ∀ i : Fin (n - 1), f' i ≠ z := fun i hEq ↦
-          (Finset.mem_erase.mp (f i).2).1 hEq
+          (Finset.mem_erase.mp (f i).property).1 hEq
         have hc := (prependPathCopy (by omega) f' hz_not ⟨(hz_not _).symm, hz _⟩).isContained
         rwa [show n - 1 + 1 = n by omega] at hc
       · push Not at hiso
@@ -556,7 +555,7 @@ private lemma pathGraph_three_avoid_imp_compl {V : Type*} [Fintype V]
             (by simp [Finset.card_pair huv_ne]) hadj_Cross
         · have hpS : pathGraph (n - 2) ⊑ (G.induce (S : Set V))ᶜ :=
             ih (n - 2) (by omega) (G.induce (S : Set V))
-              (fun w x y hwx hwy ↦ Subtype.ext (hmax w.1 x.1 y.1 hwx hwy))
+              (fun w x y hwx hwy ↦ Subtype.ext (hmax w.val x.val y.val hwx hwy))
               (by simp [hScard]) (by omega)
           rw [compl_induce_eq] at hpS
           rcases hpS with ⟨f₀⟩
@@ -564,10 +563,10 @@ private lemma pathGraph_three_avoid_imp_compl {V : Type*} [Fintype V]
           have hu_notS : u₀ ∉ S := Finset.disjoint_right.mp hdisj (by simp)
           have hv_notS : v₀ ∉ S := Finset.disjoint_right.mp hdisj (by simp)
           have hc := appendEndsPathCopy (by omega) f' huv_ne
-            (fun i hEq ↦ hu_notS (hEq ▸ (f₀ i).2))
-            (fun i hEq ↦ hv_notS (hEq ▸ (f₀ i).2))
-            ((hadj_Cross _ (f₀ _).2 u₀ (by simp)).symm)
-            (hadj_Cross _ (f₀ _).2 v₀ (by simp))
+            (fun i hEq ↦ hu_notS (hEq ▸ (f₀ i).property))
+            (fun i hEq ↦ hv_notS (hEq ▸ (f₀ i).property))
+            ((hadj_Cross _ (f₀ _).property u₀ (by simp)).symm)
+            (hadj_Cross _ (f₀ _).property v₀ (by simp))
           rwa [show n - 2 + 2 = n by omega] at hc
 
 private def PathRamseyIH (s : ℕ) : Prop :=
@@ -638,7 +637,7 @@ private lemma cycle_imp_pathGraph_or_compl {V : Type*} [Fintype V]
       · have hp := pathGraph_two_mul_add_one_isContained_of_disjoint_adj
           hdisj.symm (k := a - 1) (by omega) (by omega)
           (fun w hwQ u huC ↦ (hadj_compl u huC w hwQ).symm)
-        exact Or.inr ((pathGraph_isContained_of_le hb_small).trans hp)
+        exact Or.inr ((pathGraph_isContained_iff.mpr hb_small).trans hp)
       · let b' := b - 2 * (a - 1)
         have hRamsey : edgeRamseyNumber₂ (pathGraph a) (pathGraph b') ≤
             Nat.card (Q : Set V) := by
@@ -657,10 +656,10 @@ private lemma cycle_imp_pathGraph_or_compl {V : Type*} [Fintype V]
           exact Or.inr hext
     · have hp := pathGraph_two_mul_isContained_of_disjoint_adj
         hdisj (k := q) (by omega) le_rfl hadj_compl
-      exact Or.inr ((pathGraph_isContained_of_le (by omega : b ≤ 2 * q)).trans hp)
+      exact Or.inr ((pathGraph_isContained_iff.mpr (by omega : b ≤ 2 * q)).trans hp)
     · have hp := pathGraph_two_mul_add_one_isContained_of_disjoint_adj
         hdisj (k := q) (by omega) le_rfl hadj_compl
-      exact Or.inr ((pathGraph_isContained_of_le (by omega : b ≤ 2 * q + 1)).trans hp)
+      exact Or.inr ((pathGraph_isContained_iff.mpr (by omega : b ≤ 2 * q + 1)).trans hp)
 
 private lemma maxDegree_case1_pathGraph_or_compl {V : Type*} [Fintype V]
     {H : SimpleGraph V} [DecidableRel H.Adj] [DecidableRel Hᶜ.Adj]
@@ -869,7 +868,7 @@ private lemma sym_step_pathGraph_or_compl {V : Type*} [Fintype V]
   · rcases hHS with ⟨p₀⟩
     let p : Copy (pathGraph k) H := (Copy.induce H (S : Set V)).comp p₀
     exact maxDegree_pathGraph_or_compl (by omega) hb hcard ih hdegHc p
-      (fun i ↦ (Finset.mem_erase.mp (p₀ i).2).1)
+      (fun i ↦ (Finset.mem_erase.mp (p₀ i).property).1)
   · rw [compl_induce_eq] at hHcS
     exact Or.inr (hHcS.trans (Copy.induce Hᶜ (S : Set V)).isContained)
 
@@ -1038,7 +1037,7 @@ theorem exists_nontrivial_pathRamsey_witness :
   refine ⟨inferInstance, edgeRamseyNumber₂_pathGraph_four_four, ?_, ?_, ?_⟩
   · simpa using edgeRamseyNumber₂_pathGraph (m := 4) (n := 5) (by decide) (by decide)
   · refine ⟨⊤, ?_, ?_⟩
-    · exact (pathGraph_isContained_of_le (by decide : 4 ≤ 5)).trans
+    · exact (pathGraph_isContained_iff.mpr (by decide : 4 ≤ 5)).trans
         (Copy.ofLE (pathGraph 5) ⊤ le_top).isContained
     · rw [compl_top]
       rintro ⟨c⟩

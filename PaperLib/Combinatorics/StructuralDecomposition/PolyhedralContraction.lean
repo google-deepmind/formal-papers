@@ -58,8 +58,8 @@ theorem poly_three_le_degree_of_vconn3 {V : Type*} [Fintype V]
   cases p with
   | nil => exact huv rfl
   | @cons _ w _ hadj _ =>
-    have hw_mem : w.1 ∈ N := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hadj⟩
-    exact w.2 hw_mem
+    have hw_mem : w.val ∈ N := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hadj⟩
+    exact w.property hw_mem
 
 /-- Every $3$-vertex-connected simple graph on $4$ vertices is complete. -/
 theorem completeGraph_of_isVertexConnected_three_of_card_four {V : Type*} [Fintype V]
@@ -81,15 +81,15 @@ theorem completeGraph_of_isVertexConnected_three_of_card_four {V : Type*} [Finty
   cases p with
   | nil => exact absurd rfl huv
   | @cons _ w _ hadj _ =>
-    have hw_pair : w.1 ∈ pair := by
-      have hw := w.2
+    have hw_pair : w.val ∈ pair := by
+      have hw := w.property
       simp only [Set.mem_compl_iff, Finset.mem_coe, Finset.mem_sdiff, Finset.mem_univ,
         true_and, not_not, S] at hw
       exact hw
     simp only [pair, Finset.mem_insert, Finset.mem_singleton] at hw_pair
     rcases hw_pair with hwu | hwv
     · exact absurd (Subtype.ext hwu.symm) hadj.ne
-    · have h1 : G.Adj u w.1 := hadj
+    · have h1 : G.Adj u w.val := hadj
       rwa [hwv] at h1
 
 end BaseCase
@@ -103,17 +103,20 @@ private theorem preconnected_induce_contract_of_preconnected {V : Type*}
   let π := contractProj s(a, b)
   have hwalk : ∀ {u₁ u₂ : ((π ⁻¹' T)ᶜ : Set V)},
       (G.induce (π ⁻¹' T)ᶜ).Walk u₁ u₂ →
-      ((G.contractEdge s(a, b)).induce Tᶜ).Reachable ⟨π u₁.1, u₁.2⟩ ⟨π u₂.1, u₂.2⟩ := by
+      ((G.contractEdge s(a, b)).induce Tᶜ).Reachable ⟨π u₁.val, u₁.property⟩ ⟨π u₂.val,
+          u₂.property⟩ := by
     intro u₁ u₂ p
     induction p with
     | nil => exact Reachable.refl _
     | @cons x y z hadj _ ih =>
       have hstep :
-          ((G.contractEdge s(a, b)).induce Tᶜ).Reachable ⟨π x.1, x.2⟩ ⟨π y.1, y.2⟩ := by
-        by_cases hEq : π x.1 = π y.1
-        · have hsub : (⟨π x.1, x.2⟩ : (Tᶜ : Set _)) = ⟨π y.1, y.2⟩ := Subtype.ext hEq
+          ((G.contractEdge s(a, b)).induce Tᶜ).Reachable ⟨π x.val, x.property⟩ ⟨π y.val,
+              y.property⟩ := by
+        by_cases hEq : π x.val = π y.val
+        · have hsub : (⟨π x.val, x.property⟩ : (Tᶜ : Set _)) = ⟨π y.val, y.property⟩ :=
+            Subtype.ext hEq
           rw [hsub]
-        · exact Adj.reachable (contractEdge_adj_iff.mpr ⟨hEq, x.1, y.1, hadj, rfl, rfl⟩)
+        · exact Adj.reachable (contractEdge_adj_iff.mpr ⟨hEq, x.val, y.val, hadj, rfl, rfl⟩)
       exact hstep.trans ih
   intro ⟨q₁, hq₁⟩ ⟨q₂, hq₂⟩
   obtain ⟨v₁, rfl⟩ := Quotient.exists_rep q₁
@@ -259,23 +262,23 @@ theorem exists_adj_mem_component_of_isVertexConnected_three {V : Type*}
   obtain ⟨p⟩ := hpre ⟨x, hxS'⟩ ⟨y, hyS'⟩
   -- Induct along walk `p` in `G - S'` from `x ∈ C` to `y ∉ C` to find an edge leaving `C`
   suffices hbad : ∀ {a b : (S'ᶜ : Set V)},
-      ((G.induce S'ᶜ).Walk a b) → a.1 ∈ C → b.1 ∉ C → False from
+      ((G.induce S'ᶜ).Walk a b) → a.val ∈ C → b.val ∉ C → False from
     hbad p hxC hyNotC
   intro a b p ha hb
   induction p with
   | nil => exact hb ha
   | @cons u w t hadj _ ih =>
-    by_cases hwC : w.1 ∈ C
+    by_cases hwC : w.val ∈ C
     · exact ih hwC hb
-    · have hwSc_or_z : w.1 ∈ Sᶜ ∨ w.1 = z := by
-        by_cases hwS : w.1 ∈ S
+    · have hwSc_or_z : w.val ∈ Sᶜ ∨ w.val = z := by
+        by_cases hwS : w.val ∈ S
         · right
           by_contra hne
-          exact w.2 ⟨hwS, hne⟩
+          exact w.property ⟨hwS, hne⟩
         · exact Or.inl hwS
       rcases hwSc_or_z with hwSc | hweq
-      · exact hwC (hclosed u.1 ha w.1 hwSc hadj)
-      · exact hno u.1 ha (hweq ▸ hadj.symm)
+      · exact hwC (hclosed u.val ha w.val hwSc hadj)
+      · exact hno u.val ha (hweq ▸ hadj.symm)
 
 /-- **Thomassen's Contractibility Lemma (1980)**: every finite $3$-vertex-connected simple graph
 with at least $5$ vertices contains an edge whose contraction remains $3$-vertex-connected. -/
@@ -307,20 +310,20 @@ theorem poly_exists_contractible_edge_of_vconn3 {V : Type*} [Fintype V]
       exact hdisc fun u v ↦ (hall u).symm.trans (hall v)
     obtain ⟨w₀, hw₀⟩ := hnot_all
     let C : Set V := {u : V | ∃ hu : u ∈ Sᶜ, (G.induce Sᶜ).Reachable w₀ ⟨u, hu⟩}
-    refine ⟨C, fun u ⟨hu, _⟩ ↦ hu, ⟨w₀.1, w₀.2, Reachable.refl _⟩,
+    refine ⟨C, fun u ⟨hu, _⟩ ↦ hu, ⟨w₀.val, w₀.property, Reachable.refl _⟩,
       ⟨b₀, hB_sub hb₀, fun ⟨_, hr⟩ ↦ hw₀ hr.symm⟩, ?_, ?_, ?_⟩
     · intro ⟨u, huS, huR⟩ ⟨v, hvS, hvR⟩
       obtain ⟨p⟩ := huR.symm.trans hvR
       -- Every vertex along `p` lies in `C`
       have hwalk : ∀ {p₁ p₂ : (Sᶜ : Set V)} (q : (G.induce Sᶜ).Walk p₁ p₂)
           (h1 : (G.induce Sᶜ).Reachable w₀ p₁),
-          (G.induce C).Reachable ⟨p₁.1, p₁.2, h1⟩ ⟨p₂.1, p₂.2, h1.trans ⟨q⟩⟩ := by
+          (G.induce C).Reachable ⟨p₁.val, p₁.property, h1⟩ ⟨p₂.val, p₂.property, h1.trans ⟨q⟩⟩ := by
         intro p₁ p₂ q h1
         induction q with
         | nil => exact Reachable.refl _
         | @cons s t r hst q' ih =>
           have h2 : (G.induce Sᶜ).Reachable w₀ t := h1.trans (Adj.reachable hst)
-          have hstep : (G.induce C).Adj ⟨s.1, s.2, h1⟩ ⟨t.1, t.2, h2⟩ := hst
+          have hstep : (G.induce C).Adj ⟨s.val, s.property, h1⟩ ⟨t.val, t.property, h2⟩ := hst
           exact (Adj.reachable hstep).trans (ih h2)
       exact hwalk p huR
     · intro a ⟨haS, haR⟩ b hbS hab
@@ -330,13 +333,13 @@ theorem poly_exists_contractible_edge_of_vconn3 {V : Type*} [Fintype V]
       obtain ⟨p⟩ := hB_pre ⟨b₀, hb₀⟩ ⟨u, huB⟩
       have hreach_bu : (G.induce Sᶜ).Reachable ⟨b₀, hB_sub hb₀⟩ ⟨u, huS⟩ := by
         have hinc : ∀ {s t : B}, (G.induce B).Walk s t →
-            (G.induce Sᶜ).Reachable ⟨s.1, hB_sub s.2⟩ ⟨t.1, hB_sub t.2⟩ := by
+            (G.induce Sᶜ).Reachable ⟨s.val, hB_sub s.property⟩ ⟨t.val, hB_sub t.property⟩ := by
           intro s t q
           induction q with
           | nil => exact Reachable.refl _
           | @cons s' t' _ hst _ ih =>
-            exact (Adj.reachable (show (G.induce Sᶜ).Adj ⟨s'.1, hB_sub s'.2⟩
-              ⟨t'.1, hB_sub t'.2⟩ from hst)).trans ih
+            exact (Adj.reachable (show (G.induce Sᶜ).Adj ⟨s'.val, hB_sub s'.property⟩
+              ⟨t'.val, hB_sub t'.property⟩ from hst)).trans ih
         exact hinc p
       exact hw₀ (hreach_bu.trans huR.symm)
   -- Show `∃ k, GoodTuple k`
@@ -434,11 +437,11 @@ theorem poly_exists_contractible_edge_of_vconn3 {V : Type*} [Fintype V]
   have hA_sub_C : A ⊆ C := by
     intro t htA
     obtain ⟨p⟩ := hA_pre ⟨w, hwA⟩ ⟨t, htA⟩
-    have hprop : ∀ {s₁ s₂ : A}, (G.induce A).Walk s₁ s₂ → s₁.1 ∈ C → s₂.1 ∈ C := by
+    have hprop : ∀ {s₁ s₂ : A}, (G.induce A).Walk s₁ s₂ → s₁.val ∈ C → s₂.val ∈ C := by
       intro s₁ s₂ q hs₁
       induction q with
       | nil => exact hs₁
-      | @cons r₁ r₂ _ hr _ ih => exact ih (hC_cl r₁.1 hs₁ r₂.1 (hA_in_Sc r₂.2) hr)
+      | @cons r₁ r₂ _ hr _ ih => exact ih (hC_cl r₁.val hs₁ r₂.val (hA_in_Sc r₂.property) hr)
     exact hprop p hwC
   have hu_notA : u ∉ A := fun h ↦ hA_sub h (by simp)
   have hA_ssub : A ⊂ C := ⟨hA_sub_C, fun hsub ↦ hu_notA (hsub huC)⟩
@@ -455,7 +458,7 @@ section CyclicIntervalPartition
 
 /-- Cyclic shift on `Fin k` by `r` steps: `j ↦ (j + r) mod k`. -/
 def rotFin {k : ℕ} (hk : 0 < k) (r : ℕ) (j : Fin k) : Fin k :=
-  ⟨(j.1 + r) % k, Nat.mod_lt _ hk⟩
+  ⟨(j.val + r) % k, Nat.mod_lt _ hk⟩
 
 /-- Three indices in strictly increasing order lying in `A ∩ B`. -/
 def HasThreeOverlap {k : ℕ} (A B : Finset (Fin k)) : Prop :=
@@ -476,32 +479,28 @@ theorem mem_shiftFinset {k : ℕ} {hk : 0 < k} {r : ℕ} {S : Finset (Fin k)} {j
     j ∈ shiftFinset hk r S ↔ rotFin hk r j ∈ S := by
   simp [shiftFinset]
 
+private theorem rotFin_val {k : ℕ} (hk : 0 < k) (r : ℕ) (x : Fin k) :
+    (rotFin hk r x).val =
+      if x.val + r % k < k then x.val + r % k else x.val + r % k - k := by
+  have hr' : r % k < k := Nat.mod_lt r hk
+  change (x.val + r) % k = _
+  rw [show (x.val + r) % k = (x.val + r % k) % k by simp [Nat.add_mod]]
+  split_ifs with hlt
+  · exact Nat.mod_eq_of_lt hlt
+  · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+
+private theorem rotFin_injective {k : ℕ} (hk : 0 < k) (r : ℕ) :
+    Function.Injective (rotFin hk r) := by
+  intro a b h
+  have hval := congrArg Fin.val h
+  rw [rotFin_val hk r a, rotFin_val hk r b] at hval
+  exact Fin.ext (by split_ifs at hval <;> omega)
+
 @[simp]
 theorem shiftFinset_card {k : ℕ} (hk : 0 < k) (r : ℕ) (S : Finset (Fin k)) :
     (shiftFinset hk r S).card = S.card := by
-  have hinj : Function.Injective (rotFin hk r) := by
-    intro a b h
-    have hval : (a.1 + r) % k = (b.1 + r) % k := congrArg Fin.val h
-    apply Fin.ext
-    have hr : (a.1 + r % k) % k = (b.1 + r % k) % k := by
-      simpa [Nat.add_mod, Nat.mod_mod] using hval
-    by_cases ha : a.1 + r % k < k <;> by_cases hb : b.1 + r % k < k
-    · rw [Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at hr; omega
-    · have h1 : (a.1 + r % k) % k = a.1 + r % k := Nat.mod_eq_of_lt ha
-      have h2 : (b.1 + r % k) % k = b.1 + r % k - k := by
-        rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by have := Nat.mod_lt r hk; omega)]
-      omega
-    · have h1 : (a.1 + r % k) % k = a.1 + r % k - k := by
-        rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by have := Nat.mod_lt r hk; omega)]
-      have h2 : (b.1 + r % k) % k = b.1 + r % k := Nat.mod_eq_of_lt hb
-      omega
-    · have h1 : (a.1 + r % k) % k = a.1 + r % k - k := by
-        rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by have := Nat.mod_lt r hk; omega)]
-      have h2 : (b.1 + r % k) % k = b.1 + r % k - k := by
-        rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by have := Nat.mod_lt r hk; omega)]
-      omega
   have hbij : Function.Bijective (rotFin hk r) :=
-    Finite.injective_iff_bijective.mp hinj
+    Finite.injective_iff_bijective.mp (rotFin_injective hk r)
   let e : Fin k ≃ Fin k := Equiv.ofBijective (rotFin hk r) hbij
   have hmap : (shiftFinset hk r S).image e = S := by
     ext y
@@ -524,26 +523,18 @@ theorem hasThreeOverlap_of_shift {k : ℕ} (hk : 0 < k) (r : ℕ) {A B : Finset 
   let y₀ := rotFin hk r c₀
   let y₁ := rotFin hk r c₁
   let y₂ := rotFin hk r c₂
-  have hmod : ∀ x : Fin k, (rotFin hk r x).1 = if x.1 + r' < k then x.1 + r' else x.1 + r' - k := by
-    intro x
-    change (x.1 + r) % k = _
-    have hEq : (x.1 + r) % k = (x.1 + r') % k := by simp [r', Nat.add_mod]
-    rw [hEq]
-    split_ifs with hlt
-    · exact Nat.mod_eq_of_lt hlt
-    · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-  have hy0 : y₀.1 = if c₀.1 + r' < k then c₀.1 + r' else c₀.1 + r' - k := hmod c₀
-  have hy1 : y₁.1 = if c₁.1 + r' < k then c₁.1 + r' else c₁.1 + r' - k := hmod c₁
-  have hy2 : y₂.1 = if c₂.1 + r' < k then c₂.1 + r' else c₂.1 + r' - k := hmod c₂
-  by_cases h2 : c₂.1 + r' < k
+  have hy0 : y₀.val = if c₀.val + r' < k then c₀.val + r' else c₀.val + r' - k := rotFin_val hk r c₀
+  have hy1 : y₁.val = if c₁.val + r' < k then c₁.val + r' else c₁.val + r' - k := rotFin_val hk r c₁
+  have hy2 : y₂.val = if c₂.val + r' < k then c₂.val + r' else c₂.val + r' - k := rotFin_val hk r c₂
+  by_cases h2 : c₂.val + r' < k
   · refine ⟨y₀, y₁, y₂, ?_, ?_, h0A, h0B, h1A, h1B, h2A, h2B⟩
     · rw [Fin.lt_def, hy0, hy1]; split_ifs <;> omega
     · rw [Fin.lt_def, hy1, hy2]; split_ifs <;> omega
-  · by_cases h1 : c₁.1 + r' < k
+  · by_cases h1 : c₁.val + r' < k
     · refine ⟨y₂, y₀, y₁, ?_, ?_, h2A, h2B, h0A, h0B, h1A, h1B⟩
       · rw [Fin.lt_def, hy2, hy0]; split_ifs <;> omega
       · rw [Fin.lt_def, hy0, hy1]; split_ifs <;> omega
-    · by_cases h0 : c₀.1 + r' < k
+    · by_cases h0 : c₀.val + r' < k
       · refine ⟨y₁, y₂, y₀, ?_, ?_, h1A, h1B, h2A, h2B, h0A, h0B⟩
         · rw [Fin.lt_def, hy1, hy2]; split_ifs; omega
         · rw [Fin.lt_def, hy2, hy0]; split_ifs; omega
@@ -562,38 +553,30 @@ theorem hasAlternatingPair_of_shift {k : ℕ} (hk : 0 < k) (r : ℕ) {A B : Fins
   let y₁ := rotFin hk r x₁
   let y₂ := rotFin hk r x₂
   let y₃ := rotFin hk r x₃
-  have hmod : ∀ x : Fin k, (rotFin hk r x).1 = if x.1 + r' < k then x.1 + r' else x.1 + r' - k := by
-    intro x
-    change (x.1 + r) % k = _
-    have hEq : (x.1 + r) % k = (x.1 + r') % k := by simp [r', Nat.add_mod]
-    rw [hEq]
-    split_ifs with hlt
-    · exact Nat.mod_eq_of_lt hlt
-    · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-  have hy0 : y₀.1 = if x₀.1 + r' < k then x₀.1 + r' else x₀.1 + r' - k := hmod x₀
-  have hy1 : y₁.1 = if x₁.1 + r' < k then x₁.1 + r' else x₁.1 + r' - k := hmod x₁
-  have hy2 : y₂.1 = if x₂.1 + r' < k then x₂.1 + r' else x₂.1 + r' - k := hmod x₂
-  have hy3 : y₃.1 = if x₃.1 + r' < k then x₃.1 + r' else x₃.1 + r' - k := hmod x₃
-  by_cases h3 : x₃.1 + r' < k
+  have hy0 : y₀.val = if x₀.val + r' < k then x₀.val + r' else x₀.val + r' - k := rotFin_val hk r x₀
+  have hy1 : y₁.val = if x₁.val + r' < k then x₁.val + r' else x₁.val + r' - k := rotFin_val hk r x₁
+  have hy2 : y₂.val = if x₂.val + r' < k then x₂.val + r' else x₂.val + r' - k := rotFin_val hk r x₂
+  have hy3 : y₃.val = if x₃.val + r' < k then x₃.val + r' else x₃.val + r' - k := rotFin_val hk r x₃
+  by_cases h3 : x₃.val + r' < k
   · refine ⟨y₀, y₁, y₂, y₃, ?_, ?_, ?_, hmem⟩
     · rw [Fin.lt_def, hy0, hy1]; split_ifs <;> omega
     · rw [Fin.lt_def, hy1, hy2]; split_ifs <;> omega
     · rw [Fin.lt_def, hy2, hy3]; split_ifs <;> omega
-  · by_cases h2 : x₂.1 + r' < k
+  · by_cases h2 : x₂.val + r' < k
     · refine ⟨y₃, y₀, y₁, y₂, ?_, ?_, ?_,
         hmem.elim (fun ⟨a0, b1, a2, b3⟩ ↦ Or.inr ⟨b3, a0, b1, a2⟩)
           (fun ⟨b0, a1, b2, a3⟩ ↦ Or.inl ⟨a3, b0, a1, b2⟩)⟩
       · rw [Fin.lt_def, hy3, hy0]; split_ifs <;> omega
       · rw [Fin.lt_def, hy0, hy1]; split_ifs <;> omega
       · rw [Fin.lt_def, hy1, hy2]; split_ifs <;> omega
-    · by_cases h1 : x₁.1 + r' < k
+    · by_cases h1 : x₁.val + r' < k
       · refine ⟨y₂, y₃, y₀, y₁, ?_, ?_, ?_,
           hmem.elim (fun ⟨a0, b1, a2, b3⟩ ↦ Or.inl ⟨a2, b3, a0, b1⟩)
             (fun ⟨b0, a1, b2, a3⟩ ↦ Or.inr ⟨b2, a3, b0, a1⟩)⟩
         · rw [Fin.lt_def, hy2, hy3]; split_ifs; omega
         · rw [Fin.lt_def, hy3, hy0]; split_ifs <;> omega
         · rw [Fin.lt_def, hy0, hy1]; split_ifs <;> omega
-      · by_cases h0 : x₀.1 + r' < k
+      · by_cases h0 : x₀.val + r' < k
         · refine ⟨y₁, y₂, y₃, y₀, ?_, ?_, ?_,
             hmem.elim (fun ⟨a0, b1, a2, b3⟩ ↦ Or.inr ⟨b1, a2, b3, a0⟩)
               (fun ⟨b0, a1, b2, a3⟩ ↦ Or.inl ⟨a1, b2, a3, b0⟩)⟩
@@ -614,9 +597,9 @@ theorem cyclic_interval_partition {k : ℕ} (hk : 3 ≤ k) {A B : Finset (Fin k)
     (hno3 : ¬ HasThreeOverlap A B) (hnoAlt : ¬ HasAlternatingPair A B) :
     ∃ (r m : ℕ) (ovM ov0 : Bool), 1 ≤ m ∧ m < k ∧
       (∀ j : Fin k, j ∈ shiftFinset (by omega : 0 < k) r A ↔
-        j.1 < m ∨ (ovM = true ∧ j.1 = m)) ∧
+        j.val < m ∨ (ovM = true ∧ j.val = m)) ∧
       (∀ j : Fin k, j ∈ shiftFinset (by omega : 0 < k) r B ↔
-        m ≤ j.1 ∨ (ov0 = true ∧ j.1 = 0)) := by
+        m ≤ j.val ∨ (ov0 = true ∧ j.val = 0)) := by
   have hk0 : 0 < k := by omega
   have hAB_le2 : (A ∩ B).card ≤ 2 := by
     by_contra hgt
@@ -690,32 +673,32 @@ theorem cyclic_interval_partition {k : ℕ} (hk : 3 ≤ k) {A B : Finset (Fin k)
         obtain ⟨a₀, ha₀⟩ := Finset.card_pos.mp (by omega : 0 < A.card)
         obtain ⟨b₀, hb₀⟩ := Finset.card_pos.mp (by omega : 0 < B.card)
         have hall : ∀ t : ℕ,
-            (⟨(a₀.1 + t * (k - 1)) % k, Nat.mod_lt _ hk0⟩ : Fin k) ∈ A := fun t ↦ by
+            (⟨(a₀.val + t * (k - 1)) % k, Nat.mod_lt _ hk0⟩ : Fin k) ∈ A := fun t ↦ by
           induction t with
-          | zero => simpa [Nat.mod_eq_of_lt a₀.2] using ha₀
+          | zero => simpa [Nat.mod_eq_of_lt a₀.isLt] using ha₀
           | succ t ih =>
-            have hs := hstep (a₀.1 + t * (k - 1)) ih
-            have hEq : (a₀.1 + t * (k - 1) + k - 1) % k =
-                (a₀.1 + (t + 1) * (k - 1)) % k := by
+            have hs := hstep (a₀.val + t * (k - 1)) ih
+            have hEq : (a₀.val + t * (k - 1) + k - 1) % k =
+                (a₀.val + (t + 1) * (k - 1)) % k := by
               congr 1; rw [add_mul, one_mul]; omega
-            have hfin_eq : (⟨(a₀.1 + t * (k - 1) + k - 1) % k, Nat.mod_lt _ hk0⟩ : Fin k) =
-                ⟨(a₀.1 + (t + 1) * (k - 1)) % k, Nat.mod_lt _ hk0⟩ := Fin.ext hEq
+            have hfin_eq : (⟨(a₀.val + t * (k - 1) + k - 1) % k, Nat.mod_lt _ hk0⟩ : Fin k) =
+                ⟨(a₀.val + (t + 1) * (k - 1)) % k, Nat.mod_lt _ hk0⟩ := Fin.ext hEq
             rwa [hfin_eq] at hs
         have hbA : b₀ ∈ A := by
-          let t := (a₀.1 + k - b₀.1) % k
+          let t := (a₀.val + k - b₀.val) % k
           have h := hall t
-          have hEq : (a₀.1 + t * (k - 1)) % k = b₀.1 := by
-            have h1 : (a₀.1 + t * (k - 1) + t) % k = (a₀.1 + t * k) % k := by
+          have hEq : (a₀.val + t * (k - 1)) % k = b₀.val := by
+            have h1 : (a₀.val + t * (k - 1) + t) % k = (a₀.val + t * k) % k := by
               have htk : t ≤ t * k := Nat.le_mul_of_pos_right t hk0
               congr 1; rw [mul_tsub, mul_one]; omega
-            have h2 : t = (a₀.1 + k - b₀.1) % k := rfl
-            have h3 : (b₀.1 + t) % k = a₀.1 := by
+            have h2 : t = (a₀.val + k - b₀.val) % k := rfl
+            have h3 : (b₀.val + t) % k = a₀.val := by
               rw [h2, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-              have : b₀.1 + (a₀.1 + k - b₀.1) = a₀.1 + k := by omega
-              rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt a₀.2]
-            have h4 : ((a₀.1 + t * (k - 1)) % k + t) % k = (b₀.1 + t) % k := by
+              have : b₀.val + (a₀.val + k - b₀.val) = a₀.val + k := by omega
+              rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt a₀.isLt]
+            have h4 : ((a₀.val + t * (k - 1)) % k + t) % k = (b₀.val + t) % k := by
               rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, h1, Nat.add_mul_mod_self_right,
-                Nat.mod_eq_of_lt a₀.2, h3]
+                Nat.mod_eq_of_lt a₀.isLt, h3]
             have h5 : ∀ u v : ℕ, u < k → v < k → (u + t) % k = (v + t) % k → u = v := by
               intro u v hu hv hEq'
               have ht : t < k := Nat.mod_lt _ hk0
@@ -727,8 +710,8 @@ theorem cyclic_interval_partition {k : ℕ} (hk : 3 ≤ k) {A B : Finset (Fin k)
                   Nat.mod_eq_of_lt (by omega)] at hEq'; omega
               · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega),
                   Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at hEq'; omega
-            exact h5 _ _ (Nat.mod_lt _ hk0) b₀.2 h4
-          have hfin : (⟨(a₀.1 + t * (k - 1)) % k, Nat.mod_lt _ hk0⟩ : Fin k) = b₀ :=
+            exact h5 _ _ (Nat.mod_lt _ hk0) b₀.isLt h4
+          have hfin : (⟨(a₀.val + t * (k - 1)) % k, Nat.mod_lt _ hk0⟩ : Fin k) = b₀ :=
             Fin.ext hEq
           rwa [hfin] at h
         have hmem : b₀ ∈ A ∩ B := Finset.mem_inter.mpr ⟨hbA, hb₀⟩
@@ -754,14 +737,14 @@ theorem cyclic_interval_partition {k : ℕ} (hk : 3 ≤ k) {A B : Finset (Fin k)
         have hfin : (⟨m, hmk⟩ : Fin k) = ⟨0, hk0⟩ := Fin.ext hm0
         rw [hfin] at hmB'
         exact hdisj r ⟨0, hk0⟩ ⟨h0A', hmB'⟩
-      have hlt_A' : ∀ j : Fin k, j.1 < m → j ∈ A' := fun j hj ↦
-        (hcov_shift r j).resolve_right (fun hB ↦ Nat.find_min hexB' hj ⟨j.2, hB⟩)
-      have hge_B' : ∀ j : Fin k, m ≤ j.1 → j ∈ B' := by
+      have hlt_A' : ∀ j : Fin k, j.val < m → j ∈ A' := fun j hj ↦
+        (hcov_shift r j).resolve_right (fun hB ↦ Nat.find_min hexB' hj ⟨j.isLt, hB⟩)
+      have hge_B' : ∀ j : Fin k, m ≤ j.val → j ∈ B' := by
         intro j hj
         by_contra hnotB
         have hjA : j ∈ A' := (hcov_shift r j).resolve_right hnotB
-        have hne_m : j.1 ≠ m := fun h ↦ hnotB (by convert hmB' using 1; exact Fin.ext h)
-        have hne_last : j.1 ≠ k - 1 := fun h ↦ hnotB (by convert hlastB' using 1; exact Fin.ext h)
+        have hne_m : j.val ≠ m := fun h ↦ hnotB (by convert hmB' using 1; exact Fin.ext h)
+        have hne_last : j.val ≠ k - 1 := fun h ↦ hnotB (by convert hlastB' using 1; exact Fin.ext h)
         exact hnoAlt_shift r ⟨⟨0, hk0⟩, ⟨m, hmk⟩, j, ⟨k - 1, by omega⟩,
           by simp only [Fin.lt_def]; omega, by simp only [Fin.lt_def]; omega,
           by simp only [Fin.lt_def]; omega, Or.inl ⟨h0A', hmB', hjA, hlastB'⟩⟩
@@ -774,44 +757,44 @@ theorem cyclic_interval_partition {k : ℕ} (hk : 3 ≤ k) {A B : Finset (Fin k)
           by_contra hlt; exact hdisj r j ⟨hlt_A' j (by omega), hjB⟩, hge_B' j⟩
     · -- Case 1: |A ∩ B| = 1
       obtain ⟨p, hp_eq⟩ := Finset.card_eq_one.mp hcard1
-      let A₁ := shiftFinset hk0 p.1 A
-      let B₁ := shiftFinset hk0 p.1 B
+      let A₁ := shiftFinset hk0 p.val A
+      let B₁ := shiftFinset hk0 p.val B
       have h0A₁ : (⟨0, hk0⟩ : Fin k) ∈ A₁ := by
         rw [mem_shiftFinset]
         have hpAB : p ∈ A ∩ B := hp_eq ▸ Finset.mem_singleton_self p
         convert (Finset.mem_inter.mp hpAB).1 using 1
-        apply Fin.ext; simp [rotFin, Nat.mod_eq_of_lt p.2]
+        apply Fin.ext; simp [rotFin, Nat.mod_eq_of_lt p.isLt]
       have h0B₁ : (⟨0, hk0⟩ : Fin k) ∈ B₁ := by
         rw [mem_shiftFinset]
         have hpAB : p ∈ A ∩ B := hp_eq ▸ Finset.mem_singleton_self p
         convert (Finset.mem_inter.mp hpAB).2 using 1
-        apply Fin.ext; simp [rotFin, Nat.mod_eq_of_lt p.2]
-      have hdisj_pos : ∀ j : Fin k, 0 < j.1 → ¬ (j ∈ A₁ ∧ j ∈ B₁) := by
+        apply Fin.ext; simp [rotFin, Nat.mod_eq_of_lt p.isLt]
+      have hdisj_pos : ∀ j : Fin k, 0 < j.val → ¬ (j ∈ A₁ ∧ j ∈ B₁) := by
         intro j hj ⟨hA, hB⟩
-        have hmem : rotFin hk0 p.1 j ∈ A ∩ B :=
+        have hmem : rotFin hk0 p.val j ∈ A ∩ B :=
           Finset.mem_inter.mpr ⟨mem_shiftFinset.mp hA, mem_shiftFinset.mp hB⟩
         rw [hp_eq, Finset.mem_singleton] at hmem
-        have hval : (j.1 + p.1) % k = p.1 := congrArg Fin.val hmem
-        by_cases hsum : j.1 + p.1 < k
+        have hval : (j.val + p.val) % k = p.val := congrArg Fin.val hmem
+        by_cases hsum : j.val + p.val < k
         · rw [Nat.mod_eq_of_lt hsum] at hval; omega
         · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at hval; omega
-      have hexA_pos : ∃ j : Fin k, 0 < j.1 ∧ j ∈ A₁ := by
+      have hexA_pos : ∃ j : Fin k, 0 < j.val ∧ j ∈ A₁ := by
         have hcardA₁ : 2 ≤ A₁.card := by rw [shiftFinset_card]; exact hA2
         obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < A₁.card)
-        by_cases hx0 : x.1 = 0
-        · exact ⟨y, by have : y.1 ≠ 0 := fun h ↦ hxy (Fin.ext (hx0.trans h.symm)); omega, hy⟩
+        by_cases hx0 : x.val = 0
+        · exact ⟨y, by have : y.val ≠ 0 := fun h ↦ hxy (Fin.ext (hx0.trans h.symm)); omega, hy⟩
         · exact ⟨x, by omega, hx⟩
-      have hexB_pos : ∃ j : Fin k, 0 < j.1 ∧ j ∈ B₁ := by
+      have hexB_pos : ∃ j : Fin k, 0 < j.val ∧ j ∈ B₁ := by
         have hcardB₁ : 2 ≤ B₁.card := by rw [shiftFinset_card]; exact hB2
         obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < B₁.card)
-        by_cases hx0 : x.1 = 0
-        · exact ⟨y, by have : y.1 ≠ 0 := fun h ↦ hxy (Fin.ext (hx0.trans h.symm)); omega, hy⟩
+        by_cases hx0 : x.val = 0
+        · exact ⟨y, by have : y.val ≠ 0 := fun h ↦ hxy (Fin.ext (hx0.trans h.symm)); omega, hy⟩
         · exact ⟨x, by omega, hx⟩
       -- Look at index 1: either 1 ∈ A₁ or 1 ∈ B₁
-      rcases hcov_shift p.1 ⟨1, by omega⟩ with h1A | h1B
+      rcases hcov_shift p.val ⟨1, by omega⟩ with h1A | h1B
       · -- Subcase 1a: 1 ∈ A₁ ⇒ A₁ = [0, m), B₁ = [m, k) ∪ {0}
         have hexB_nat : ∃ j : ℕ, ∃ hj : j < k, 0 < j ∧ (⟨j, hj⟩ : Fin k) ∈ B₁ := by
-          obtain ⟨b, hb0, hb⟩ := hexB_pos; exact ⟨b.1, b.2, hb0, hb⟩
+          obtain ⟨b, hb0, hb⟩ := hexB_pos; exact ⟨b.val, b.isLt, hb0, hb⟩
         let m := Nat.find hexB_nat
         obtain ⟨hmk, hm_pos, hmB₁⟩ := Nat.find_spec hexB_nat
         have hm2 : 2 ≤ m := by
@@ -819,21 +802,21 @@ theorem cyclic_interval_partition {k : ℕ} (hk : 3 ≤ k) {A B : Finset (Fin k)
           have hm1 : m = 1 := by omega
           exact hdisj_pos ⟨1, by omega⟩ (by simp)
             ⟨h1A, by convert hmB₁ using 1; exact Fin.ext hm1.symm⟩
-        have hlt_A₁ : ∀ j : Fin k, j.1 < m → j ∈ A₁ := by
+        have hlt_A₁ : ∀ j : Fin k, j.val < m → j ∈ A₁ := by
           intro j hj
-          by_cases hj0 : j.1 = 0
+          by_cases hj0 : j.val = 0
           · convert h0A₁ using 1; exact Fin.ext hj0
-          · exact (hcov_shift p.1 j).resolve_right (fun hB ↦
-              Nat.find_min hexB_nat hj ⟨j.2, by omega, hB⟩)
-        have hge_B₁ : ∀ j : Fin k, m ≤ j.1 → j ∈ B₁ := by
+          · exact (hcov_shift p.val j).resolve_right (fun hB ↦
+              Nat.find_min hexB_nat hj ⟨j.isLt, by omega, hB⟩)
+        have hge_B₁ : ∀ j : Fin k, m ≤ j.val → j ∈ B₁ := by
           intro j hj
           by_contra hnotB
-          have hjA : j ∈ A₁ := (hcov_shift p.1 j).resolve_right hnotB
-          have hne_m : j.1 ≠ m := fun h ↦ hnotB (by convert hmB₁ using 1; exact Fin.ext h)
-          exact hnoAlt_shift p.1 ⟨⟨0, hk0⟩, ⟨1, by omega⟩, ⟨m, hmk⟩, j,
+          have hjA : j ∈ A₁ := (hcov_shift p.val j).resolve_right hnotB
+          have hne_m : j.val ≠ m := fun h ↦ hnotB (by convert hmB₁ using 1; exact Fin.ext h)
+          exact hnoAlt_shift p.val ⟨⟨0, hk0⟩, ⟨1, by omega⟩, ⟨m, hmk⟩, j,
             by simp only [Fin.lt_def]; omega, by simp only [Fin.lt_def]; omega,
             by simp only [Fin.lt_def]; omega, Or.inr ⟨h0B₁, h1A, hmB₁, hjA⟩⟩
-        refine ⟨p.1, m, false, true, by omega, hmk, fun j ↦ ?_, fun j ↦ ?_⟩
+        refine ⟨p.val, m, false, true, by omega, hmk, fun j ↦ ?_, fun j ↦ ?_⟩
         · simp only [Bool.false_eq_true, false_and, or_false]
           exact ⟨fun hjA ↦ by
             by_contra hge
@@ -841,7 +824,7 @@ theorem cyclic_interval_partition {k : ℕ} (hk : 3 ≤ k) {A B : Finset (Fin k)
         · simp only [true_and]
           constructor
           · intro hjB
-            by_cases hj0 : j.1 = 0
+            by_cases hj0 : j.val = 0
             · exact Or.inr hj0
             · left; by_contra hlt
               exact hdisj_pos j (by omega) ⟨hlt_A₁ j (by omega), hjB⟩
@@ -850,7 +833,7 @@ theorem cyclic_interval_partition {k : ℕ} (hk : 3 ≤ k) {A B : Finset (Fin k)
             · convert h0B₁ using 1; exact Fin.ext hj0
       · -- Subcase 1b: 1 ∈ B₁ ⇒ B₁ = [0, s], A₁ = [s + 1, k) ∪ {0}; shift by p + s + 1!
         have hexA_nat : ∃ j : ℕ, ∃ hj : j < k, 0 < j ∧ (⟨j, hj⟩ : Fin k) ∈ A₁ := by
-          obtain ⟨a, ha0, ha⟩ := hexA_pos; exact ⟨a.1, a.2, ha0, ha⟩
+          obtain ⟨a, ha0, ha⟩ := hexA_pos; exact ⟨a.val, a.isLt, ha0, ha⟩
         let s1 := Nat.find hexA_nat
         obtain ⟨hs1k, hs1_pos, hs1A₁⟩ := Nat.find_spec hexA_nat
         have hs1_ge2 : 2 ≤ s1 := by
@@ -858,93 +841,93 @@ theorem cyclic_interval_partition {k : ℕ} (hk : 3 ≤ k) {A B : Finset (Fin k)
           have hs1_1 : s1 = 1 := by omega
           exact hdisj_pos ⟨1, by omega⟩ (by simp)
             ⟨by convert hs1A₁ using 1; exact Fin.ext hs1_1.symm, h1B⟩
-        have hlt_B₁ : ∀ j : Fin k, j.1 < s1 → j ∈ B₁ := by
+        have hlt_B₁ : ∀ j : Fin k, j.val < s1 → j ∈ B₁ := by
           intro j hj
-          by_cases hj0 : j.1 = 0
+          by_cases hj0 : j.val = 0
           · convert h0B₁ using 1; exact Fin.ext hj0
-          · exact (hcov_shift p.1 j).resolve_left (fun hA ↦
-              Nat.find_min hexA_nat hj ⟨j.2, by omega, hA⟩)
-        have hge_A₁ : ∀ j : Fin k, s1 ≤ j.1 → j ∈ A₁ := by
+          · exact (hcov_shift p.val j).resolve_left (fun hA ↦
+              Nat.find_min hexA_nat hj ⟨j.isLt, by omega, hA⟩)
+        have hge_A₁ : ∀ j : Fin k, s1 ≤ j.val → j ∈ A₁ := by
           intro j hj
           by_contra hnotA
-          have hjB : j ∈ B₁ := (hcov_shift p.1 j).resolve_left hnotA
-          have hne_s1 : j.1 ≠ s1 := fun h ↦ hnotA (by convert hs1A₁ using 1; exact Fin.ext h)
-          exact hnoAlt_shift p.1 ⟨⟨0, hk0⟩, ⟨1, by omega⟩, ⟨s1, hs1k⟩, j,
+          have hjB : j ∈ B₁ := (hcov_shift p.val j).resolve_left hnotA
+          have hne_s1 : j.val ≠ s1 := fun h ↦ hnotA (by convert hs1A₁ using 1; exact Fin.ext h)
+          exact hnoAlt_shift p.val ⟨⟨0, hk0⟩, ⟨1, by omega⟩, ⟨s1, hs1k⟩, j,
             by simp only [Fin.lt_def]; omega, by simp only [Fin.lt_def]; omega,
             by simp only [Fin.lt_def]; omega, Or.inl ⟨h0A₁, h1B, hs1A₁, hjB⟩⟩
         let m := k - s1
-        refine ⟨p.1 + s1, m, true, false, by omega, by omega, fun j ↦ ?_, fun j ↦ ?_⟩
+        refine ⟨p.val + s1, m, true, false, by omega, by omega, fun j ↦ ?_, fun j ↦ ?_⟩
         · simp only [true_and, mem_shiftFinset]
-          let j' : Fin k := ⟨(j.1 + s1) % k, Nat.mod_lt _ hk0⟩
-          have hrot : rotFin hk0 (p.1 + s1) j = rotFin hk0 p.1 j' := by
+          let j' : Fin k := ⟨(j.val + s1) % k, Nat.mod_lt _ hk0⟩
+          have hrot : rotFin hk0 (p.val + s1) j = rotFin hk0 p.val j' := by
             apply Fin.ext
-            change (j.1 + (p.1 + s1)) % k = ((j.1 + s1) % k + p.1) % k
-            calc (j.1 + (p.1 + s1)) % k = (j.1 + s1 + p.1) % k := by congr 1; omega
-              _ = ((j.1 + s1) % k + p.1) % k := by simp only [Nat.add_mod, Nat.mod_mod]
+            change (j.val + (p.val + s1)) % k = ((j.val + s1) % k + p.val) % k
+            calc (j.val + (p.val + s1)) % k = (j.val + s1 + p.val) % k := by congr 1; omega
+              _ = ((j.val + s1) % k + p.val) % k := by simp only [Nat.add_mod, Nat.mod_mod]
           rw [hrot, ← mem_shiftFinset (S := A)]
-          have hj'_val : j'.1 = if j.1 < m then j.1 + s1 else j.1 - m := by
-            change (j.1 + s1) % k = _
+          have hj'_val : j'.val = if j.val < m then j.val + s1 else j.val - m := by
+            change (j.val + s1) % k = _
             split_ifs with hlt
             · exact Nat.mod_eq_of_lt (by omega)
             · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]; omega
           constructor
           · intro hA'
-            by_cases hlt : j.1 < m
+            by_cases hlt : j.val < m
             · exact Or.inl hlt
             · right
-              have hle : m ≤ j.1 := by omega
+              have hle : m ≤ j.val := by omega
               by_contra hne
-              have hj'_pos : 0 < j'.1 := by rw [hj'_val]; split_ifs; omega
-              have hj'_lt : j'.1 < s1 := by rw [hj'_val]; split_ifs; omega
+              have hj'_pos : 0 < j'.val := by rw [hj'_val]; split_ifs; omega
+              have hj'_lt : j'.val < s1 := by rw [hj'_val]; split_ifs; omega
               exact hdisj_pos j' hj'_pos ⟨hA', hlt_B₁ j' hj'_lt⟩
           · rintro (hlt | heq)
             · exact hge_A₁ j' (by rw [hj'_val]; split_ifs; omega)
-            · have hj'0 : j'.1 = 0 := by rw [hj'_val]; split_ifs <;> omega
+            · have hj'0 : j'.val = 0 := by rw [hj'_val]; split_ifs <;> omega
               convert h0A₁ using 1; exact Fin.ext hj'0
         · simp only [Bool.false_eq_true, false_and, or_false, mem_shiftFinset]
-          let j' : Fin k := ⟨(j.1 + s1) % k, Nat.mod_lt _ hk0⟩
-          have hrot : rotFin hk0 (p.1 + s1) j = rotFin hk0 p.1 j' := by
+          let j' : Fin k := ⟨(j.val + s1) % k, Nat.mod_lt _ hk0⟩
+          have hrot : rotFin hk0 (p.val + s1) j = rotFin hk0 p.val j' := by
             apply Fin.ext
-            change (j.1 + (p.1 + s1)) % k = ((j.1 + s1) % k + p.1) % k
-            calc (j.1 + (p.1 + s1)) % k = (j.1 + s1 + p.1) % k := by congr 1; omega
-              _ = ((j.1 + s1) % k + p.1) % k := by simp only [Nat.add_mod, Nat.mod_mod]
+            change (j.val + (p.val + s1)) % k = ((j.val + s1) % k + p.val) % k
+            calc (j.val + (p.val + s1)) % k = (j.val + s1 + p.val) % k := by congr 1; omega
+              _ = ((j.val + s1) % k + p.val) % k := by simp only [Nat.add_mod, Nat.mod_mod]
           rw [hrot, ← mem_shiftFinset (S := B)]
-          have hj'_val : j'.1 = if j.1 < m then j.1 + s1 else j.1 - m := by
-            change (j.1 + s1) % k = _
+          have hj'_val : j'.val = if j.val < m then j.val + s1 else j.val - m := by
+            change (j.val + s1) % k = _
             split_ifs with hlt
             · exact Nat.mod_eq_of_lt (by omega)
             · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]; omega
           constructor
           · intro hB'
             by_contra hlt
-            have hj'_ge : s1 ≤ j'.1 := by rw [hj'_val]; split_ifs <;> omega
+            have hj'_ge : s1 ≤ j'.val := by rw [hj'_val]; split_ifs <;> omega
             exact hdisj_pos j' (by omega) ⟨hge_A₁ j' hj'_ge, hB'⟩
           · intro hge
             exact hlt_B₁ j' (by rw [hj'_val]; split_ifs <;> omega)
   · -- Case 2: |A ∩ B| = 2
     obtain ⟨p, q, hpq, hpq_eq⟩ := Finset.card_eq_two.mp hcard2
-    let A₁ := shiftFinset hk0 p.1 A
-    let B₁ := shiftFinset hk0 p.1 B
-    let m : ℕ := (q.1 + k - p.1) % k
+    let A₁ := shiftFinset hk0 p.val A
+    let B₁ := shiftFinset hk0 p.val B
+    let m : ℕ := (q.val + k - p.val) % k
     have hm1 : 1 ≤ m := by
       by_contra h0
-      have hm0 : (q.1 + k - p.1) % k = 0 := by omega
-      have hEq : q.1 = p.1 := by
-        by_cases hqp : p.1 ≤ q.1
-        · have : q.1 + k - p.1 = (q.1 - p.1) + k := by omega
+      have hm0 : (q.val + k - p.val) % k = 0 := by omega
+      have hEq : q.val = p.val := by
+        by_cases hqp : p.val ≤ q.val
+        · have : q.val + k - p.val = (q.val - p.val) + k := by omega
           rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)] at hm0; omega
         · rw [Nat.mod_eq_of_lt (by omega)] at hm0; omega
       exact hpq (Fin.ext hEq.symm)
     have hmk : m < k := Nat.mod_lt _ hk0
-    have hrot_0 : rotFin hk0 p.1 ⟨0, hk0⟩ = p := by
-      apply Fin.ext; simp [rotFin, Nat.mod_eq_of_lt p.2]
-    have hrot_m : rotFin hk0 p.1 ⟨m, hmk⟩ = q := by
+    have hrot_0 : rotFin hk0 p.val ⟨0, hk0⟩ = p := by
+      apply Fin.ext; simp [rotFin, Nat.mod_eq_of_lt p.isLt]
+    have hrot_m : rotFin hk0 p.val ⟨m, hmk⟩ = q := by
       apply Fin.ext
-      change (m + p.1) % k = q.1
+      change (m + p.val) % k = q.val
       dsimp only [m]
       rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-      have h1 : q.1 + k - p.1 + p.1 = q.1 + k := by omega
-      rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt q.2]
+      have h1 : q.val + k - p.val + p.val = q.val + k := by omega
+      rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt q.isLt]
     have hpAB : p ∈ A ∩ B := hpq_eq ▸ Finset.mem_insert_self p {q}
     have hqAB : q ∈ A ∩ B := hpq_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self q)
     have h0A₁ : (⟨0, hk0⟩ : Fin k) ∈ A₁ := by
@@ -955,16 +938,16 @@ theorem cyclic_interval_partition {k : ℕ} (hk : 3 ≤ k) {A B : Finset (Fin k)
       rw [mem_shiftFinset, hrot_m]; exact (Finset.mem_inter.mp hqAB).1
     have hmB₁ : (⟨m, hmk⟩ : Fin k) ∈ B₁ := by
       rw [mem_shiftFinset, hrot_m]; exact (Finset.mem_inter.mp hqAB).2
-    have hdisj_other : ∀ j : Fin k, j.1 ≠ 0 → j.1 ≠ m → ¬ (j ∈ A₁ ∧ j ∈ B₁) := by
+    have hdisj_other : ∀ j : Fin k, j.val ≠ 0 → j.val ≠ m → ¬ (j ∈ A₁ ∧ j ∈ B₁) := by
       intro j hj0 hjm ⟨hA, hB⟩
-      have hmem : rotFin hk0 p.1 j ∈ A ∩ B :=
+      have hmem : rotFin hk0 p.val j ∈ A ∩ B :=
         Finset.mem_inter.mpr ⟨mem_shiftFinset.mp hA, mem_shiftFinset.mp hB⟩
       rw [hpq_eq, Finset.mem_insert, Finset.mem_singleton] at hmem
-      have hbij_inj : Function.Injective (rotFin hk0 p.1) := by
+      have hbij_inj : Function.Injective (rotFin hk0 p.val) := by
         intro a b h
-        have hval : (a.1 + p.1) % k = (b.1 + p.1) % k := congrArg Fin.val h
+        have hval : (a.val + p.val) % k = (b.val + p.val) % k := congrArg Fin.val h
         apply Fin.ext
-        by_cases ha : a.1 + p.1 < k <;> by_cases hb : b.1 + p.1 < k
+        by_cases ha : a.val + p.val < k <;> by_cases hb : b.val + p.val < k
         · rw [Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at hval; omega
         · rw [Nat.mod_eq_of_lt ha, Nat.mod_eq_sub_mod (by omega),
             Nat.mod_eq_of_lt (by omega)] at hval; omega
@@ -976,52 +959,53 @@ theorem cyclic_interval_partition {k : ℕ} (hk : 3 ≤ k) {A B : Finset (Fin k)
       · exact hj0 (congrArg Fin.val (hbij_inj (h1.trans hrot_0.symm)))
       · exact hjm (congrArg Fin.val (hbij_inj (h2.trans hrot_m.symm)))
     -- Open interval I₁ = (0, m) is pure (either all A₁\B₁ or all B₁\A₁)
-    have hI1_pure : (∀ j : Fin k, 0 < j.1 → j.1 < m → j ∈ A₁) ∨
-        (∀ j : Fin k, 0 < j.1 → j.1 < m → j ∈ B₁) := by
+    have hI1_pure : (∀ j : Fin k, 0 < j.val → j.val < m → j ∈ A₁) ∨
+        (∀ j : Fin k, 0 < j.val → j.val < m → j ∈ B₁) := by
       by_contra hnot
       push Not at hnot
       obtain ⟨⟨b, hb0, hbm, hbNotA⟩, ⟨a, ha0, ham, haNotB⟩⟩ := hnot
-      have hbB : b ∈ B₁ := (hcov_shift p.1 b).resolve_left hbNotA
-      have haA : a ∈ A₁ := (hcov_shift p.1 a).resolve_right haNotB
+      have hbB : b ∈ B₁ := (hcov_shift p.val b).resolve_left hbNotA
+      have haA : a ∈ A₁ := (hcov_shift p.val a).resolve_right haNotB
       have hab : a ≠ b := fun h ↦ haNotB (h ▸ hbB)
       rcases lt_or_gt_of_ne hab with hlt | hgt
-      · exact hnoAlt_shift p.1 ⟨⟨0, hk0⟩, a, b, ⟨m, hmk⟩,
+      · exact hnoAlt_shift p.val ⟨⟨0, hk0⟩, a, b, ⟨m, hmk⟩,
           by simp only [Fin.lt_def]; omega, hlt, by simp only [Fin.lt_def]; omega,
           Or.inr ⟨h0B₁, haA, hbB, hmA₁⟩⟩
-      · exact hnoAlt_shift p.1 ⟨⟨0, hk0⟩, b, a, ⟨m, hmk⟩,
+      · exact hnoAlt_shift p.val ⟨⟨0, hk0⟩, b, a, ⟨m, hmk⟩,
           by simp only [Fin.lt_def]; omega, hgt, by simp only [Fin.lt_def]; omega,
           Or.inl ⟨h0A₁, hbB, haA, hmB₁⟩⟩
     -- Open interval I₂ = (m, k) is pure
-    have hI2_pure : (∀ j : Fin k, m < j.1 → j ∈ A₁) ∨ (∀ j : Fin k, m < j.1 → j ∈ B₁) := by
+    have hI2_pure : (∀ j : Fin k, m < j.val → j ∈ A₁) ∨ (∀ j : Fin k, m < j.val → j ∈ B₁) := by
       by_contra hnot
       push Not at hnot
       obtain ⟨⟨b, hbm, hbNotA⟩, ⟨a, ham, haNotB⟩⟩ := hnot
-      have hbB : b ∈ B₁ := (hcov_shift p.1 b).resolve_left hbNotA
-      have haA : a ∈ A₁ := (hcov_shift p.1 a).resolve_right haNotB
+      have hbB : b ∈ B₁ := (hcov_shift p.val b).resolve_left hbNotA
+      have haA : a ∈ A₁ := (hcov_shift p.val a).resolve_right haNotB
       have hab : a ≠ b := fun h ↦ haNotB (h ▸ hbB)
       rcases lt_or_gt_of_ne hab with hlt | hgt
-      · exact hnoAlt_shift p.1 ⟨⟨0, hk0⟩, ⟨m, hmk⟩, a, b,
+      · exact hnoAlt_shift p.val ⟨⟨0, hk0⟩, ⟨m, hmk⟩, a, b,
           by simp only [Fin.lt_def]; omega, by simp only [Fin.lt_def]; omega, hlt,
           Or.inl ⟨h0A₁, hmB₁, haA, hbB⟩⟩
-      · exact hnoAlt_shift p.1 ⟨⟨0, hk0⟩, ⟨m, hmk⟩, b, a,
+      · exact hnoAlt_shift p.val ⟨⟨0, hk0⟩, ⟨m, hmk⟩, b, a,
           by simp only [Fin.lt_def]; omega, by simp only [Fin.lt_def]; omega, hgt,
           Or.inr ⟨h0B₁, hmA₁, hbB, haA⟩⟩
     -- Moreover, I₁ and I₂ cannot both be nonempty and of the same type
-    have hnot_both_A : ¬ ((∃ a₁ : Fin k, 0 < a₁.1 ∧ a₁.1 < m ∧ a₁ ∈ A₁) ∧
-        (∃ a₂ : Fin k, m < a₂.1 ∧ a₂ ∈ A₁)) := by
+    have hnot_both_A : ¬ ((∃ a₁ : Fin k, 0 < a₁.val ∧ a₁.val < m ∧ a₁ ∈ A₁) ∧
+        (∃ a₂ : Fin k, m < a₂.val ∧ a₂ ∈ A₁)) := by
       rintro ⟨⟨a₁, h1, h2, hA1⟩, ⟨a₂, h3, hA2'⟩⟩
-      exact hnoAlt_shift p.1 ⟨⟨0, hk0⟩, a₁, ⟨m, hmk⟩, a₂,
+      exact hnoAlt_shift p.val ⟨⟨0, hk0⟩, a₁, ⟨m, hmk⟩, a₂,
         by simp only [Fin.lt_def]; omega, by simp only [Fin.lt_def]; omega,
         by simp only [Fin.lt_def]; omega, Or.inr ⟨h0B₁, hA1, hmB₁, hA2'⟩⟩
-    have hnot_both_B : ¬ ((∃ b₁ : Fin k, 0 < b₁.1 ∧ b₁.1 < m ∧ b₁ ∈ B₁) ∧
-        (∃ b₂ : Fin k, m < b₂.1 ∧ b₂ ∈ B₁)) := by
+    have hnot_both_B : ¬ ((∃ b₁ : Fin k, 0 < b₁.val ∧ b₁.val < m ∧ b₁ ∈ B₁) ∧
+        (∃ b₂ : Fin k, m < b₂.val ∧ b₂ ∈ B₁)) := by
       rintro ⟨⟨b₁, h1, h2, hB1⟩, ⟨b₂, h3, hB2'⟩⟩
-      exact hnoAlt_shift p.1 ⟨⟨0, hk0⟩, b₁, ⟨m, hmk⟩, b₂,
+      exact hnoAlt_shift p.val ⟨⟨0, hk0⟩, b₁, ⟨m, hmk⟩, b₂,
         by simp only [Fin.lt_def]; omega, by simp only [Fin.lt_def]; omega,
         by simp only [Fin.lt_def]; omega, Or.inl ⟨h0A₁, hB1, hmA₁, hB2'⟩⟩
     -- Therefore either (I₁ ⊆ A₁ ∧ I₂ ⊆ B₁) or (I₁ ⊆ B₁ ∧ I₂ ⊆ A₁)
-    have hsplit : ((∀ j : Fin k, 0 < j.1 → j.1 < m → j ∈ A₁) ∧ (∀ j : Fin k, m < j.1 → j ∈ B₁)) ∨
-        ((∀ j : Fin k, 0 < j.1 → j.1 < m → j ∈ B₁) ∧ (∀ j : Fin k, m < j.1 → j ∈ A₁)) := by
+    have hsplit : ((∀ j : Fin k, 0 < j.val → j.val < m → j ∈ A₁) ∧ (∀ j : Fin k, m < j.val →
+        j ∈ B₁)) ∨
+        ((∀ j : Fin k, 0 < j.val → j.val < m → j ∈ B₁) ∧ (∀ j : Fin k, m < j.val → j ∈ A₁)) := by
       rcases hI1_pure with h1A | h1B <;> rcases hI2_pure with h2A | h2B
       · by_cases hI1_ne : 1 < m
         · left
@@ -1042,7 +1026,7 @@ theorem cyclic_interval_partition {k : ℕ} (hk : 3 ≤ k) {A B : Finset (Fin k)
         · left
           exact ⟨fun j h1 h2 ↦ by omega, h2B⟩
     rcases hsplit with ⟨h1A, h2B⟩ | ⟨h1B, h2A⟩
-    · refine ⟨p.1, m, true, true, hm1, hmk, fun j ↦ ?_, fun j ↦ ?_⟩
+    · refine ⟨p.val, m, true, true, hm1, hmk, fun j ↦ ?_, fun j ↦ ?_⟩
       · simp only [true_and]
         constructor
         · intro hjA
@@ -1050,7 +1034,7 @@ theorem cyclic_interval_partition {k : ℕ} (hk : 3 ≤ k) {A B : Finset (Fin k)
           push Not at hnot
           exact hdisj_other j (by omega) (by omega) ⟨hjA, h2B j (by omega)⟩
         · rintro (hlt | heq)
-          · by_cases hj0 : j.1 = 0
+          · by_cases hj0 : j.val = 0
             · convert h0A₁ using 1; exact Fin.ext hj0
             · exact h1A j (by omega) hlt
           · convert hmA₁ using 1; exact Fin.ext heq
@@ -1061,23 +1045,23 @@ theorem cyclic_interval_partition {k : ℕ} (hk : 3 ≤ k) {A B : Finset (Fin k)
           push Not at hnot
           exact hdisj_other j (by omega) (by omega) ⟨h1A j (by omega) (by omega), hjB⟩
         · rintro (hge | hj0)
-          · by_cases hjm : j.1 = m
+          · by_cases hjm : j.val = m
             · convert hmB₁ using 1; exact Fin.ext hjm
             · exact h2B j (by omega)
           · convert h0B₁ using 1; exact Fin.ext hj0
     · -- Shift by `q.1` (= `p.1 + m` mod `k`) so I₂ becomes [1, k - m) and I₁ becomes (k - m, k)
       let m' := k - m
-      refine ⟨p.1 + m, m', true, true, by omega, by omega, fun j ↦ ?_, fun j ↦ ?_⟩
+      refine ⟨p.val + m, m', true, true, by omega, by omega, fun j ↦ ?_, fun j ↦ ?_⟩
       · simp only [true_and, mem_shiftFinset]
-        let j' : Fin k := ⟨(j.1 + m) % k, Nat.mod_lt _ hk0⟩
-        have hrot : rotFin hk0 (p.1 + m) j = rotFin hk0 p.1 j' := by
+        let j' : Fin k := ⟨(j.val + m) % k, Nat.mod_lt _ hk0⟩
+        have hrot : rotFin hk0 (p.val + m) j = rotFin hk0 p.val j' := by
           apply Fin.ext
-          change (j.1 + (p.1 + m)) % k = ((j.1 + m) % k + p.1) % k
-          calc (j.1 + (p.1 + m)) % k = (j.1 + m + p.1) % k := by congr 1; omega
-            _ = ((j.1 + m) % k + p.1) % k := by simp only [Nat.add_mod, Nat.mod_mod]
+          change (j.val + (p.val + m)) % k = ((j.val + m) % k + p.val) % k
+          calc (j.val + (p.val + m)) % k = (j.val + m + p.val) % k := by congr 1; omega
+            _ = ((j.val + m) % k + p.val) % k := by simp only [Nat.add_mod, Nat.mod_mod]
         rw [hrot, ← mem_shiftFinset (S := A)]
-        have hj'_val : j'.1 = if j.1 < m' then j.1 + m else j.1 - m' := by
-          change (j.1 + m) % k = _
+        have hj'_val : j'.val = if j.val < m' then j.val + m else j.val - m' := by
+          change (j.val + m) % k = _
           split_ifs with hlt
           · exact Nat.mod_eq_of_lt (by omega)
           · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]; omega
@@ -1085,24 +1069,24 @@ theorem cyclic_interval_partition {k : ℕ} (hk : 3 ≤ k) {A B : Finset (Fin k)
         · intro hA'
           by_contra hnot
           push Not at hnot
-          have h1 : 0 < j'.1 := by rw [hj'_val]; split_ifs <;> omega
-          have h2 : j'.1 < m := by rw [hj'_val]; split_ifs <;> omega
+          have h1 : 0 < j'.val := by rw [hj'_val]; split_ifs <;> omega
+          have h2 : j'.val < m := by rw [hj'_val]; split_ifs <;> omega
           exact hdisj_other j' (by omega) (by omega) ⟨hA', h1B j' h1 h2⟩
         · rintro (hlt | heq)
-          · by_cases hj0 : j.1 = 0
+          · by_cases hj0 : j.val = 0
             · convert hmA₁ using 1; apply Fin.ext; dsimp only; rw [hj'_val]; split_ifs; omega
             · exact h2A j' (by rw [hj'_val]; split_ifs; omega)
           · convert h0A₁ using 1; apply Fin.ext; dsimp only; rw [hj'_val]; split_ifs <;> omega
       · simp only [true_and, mem_shiftFinset]
-        let j' : Fin k := ⟨(j.1 + m) % k, Nat.mod_lt _ hk0⟩
-        have hrot : rotFin hk0 (p.1 + m) j = rotFin hk0 p.1 j' := by
+        let j' : Fin k := ⟨(j.val + m) % k, Nat.mod_lt _ hk0⟩
+        have hrot : rotFin hk0 (p.val + m) j = rotFin hk0 p.val j' := by
           apply Fin.ext
-          change (j.1 + (p.1 + m)) % k = ((j.1 + m) % k + p.1) % k
-          calc (j.1 + (p.1 + m)) % k = (j.1 + m + p.1) % k := by congr 1; omega
-            _ = ((j.1 + m) % k + p.1) % k := by simp only [Nat.add_mod, Nat.mod_mod]
+          change (j.val + (p.val + m)) % k = ((j.val + m) % k + p.val) % k
+          calc (j.val + (p.val + m)) % k = (j.val + m + p.val) % k := by congr 1; omega
+            _ = ((j.val + m) % k + p.val) % k := by simp only [Nat.add_mod, Nat.mod_mod]
         rw [hrot, ← mem_shiftFinset (S := B)]
-        have hj'_val : j'.1 = if j.1 < m' then j.1 + m else j.1 - m' := by
-          change (j.1 + m) % k = _
+        have hj'_val : j'.val = if j.val < m' then j.val + m else j.val - m' := by
+          change (j.val + m) % k = _
           split_ifs with hlt
           · exact Nat.mod_eq_of_lt (by omega)
           · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]; omega
@@ -1110,10 +1094,10 @@ theorem cyclic_interval_partition {k : ℕ} (hk : 3 ≤ k) {A B : Finset (Fin k)
         · intro hB'
           by_contra hnot
           push Not at hnot
-          have h1 : m < j'.1 := by rw [hj'_val]; split_ifs <;> omega
+          have h1 : m < j'.val := by rw [hj'_val]; split_ifs <;> omega
           exact hdisj_other j' (by omega) (by omega) ⟨h2A j' h1, hB'⟩
         · rintro (hge | hj0)
-          · by_cases hjm' : j.1 = m'
+          · by_cases hjm' : j.val = m'
             · convert h0B₁ using 1; apply Fin.ext; dsimp only; rw [hj'_val]; split_ifs <;> omega
             · exact h1B j' (by rw [hj'_val]; split_ifs <;> omega)
                 (by rw [hj'_val]; split_ifs <;> omega)
@@ -1128,25 +1112,24 @@ def cyclicArc {V : Type*} (L : List V) (p q : ℕ) : Set V :=
   {v : V | ∃ r < (q + L.length - p) % L.length,
     ∃ h : (p + r) % L.length < L.length, v = L[(p + r) % L.length]'h}
 
+private theorem cyclicArc_len_pos {V : Type*} {L : List V} {p q : ℕ}
+    (hp : p < L.length) (hq : q < L.length) (hpq : p ≠ q) :
+    0 < (q + L.length - p) % L.length := by
+  by_cases h : p < q
+  · have : q + L.length - p = (q - p) + L.length := by omega
+    rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]; omega
+  · rw [Nat.mod_eq_of_lt (by omega)]; omega
+
 private theorem mem_cyclicArc_start {V : Type*} {L : List V} {p q : ℕ}
     (hp : p < L.length) (hq : q < L.length) (hpq : p ≠ q) :
     L[p]'hp ∈ cyclicArc L p q := by
-  have hlen : 0 < (q + L.length - p) % L.length := by
-    by_cases h : p < q
-    · have : q + L.length - p = (q - p) + L.length := by omega
-      rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]; omega
-    · rw [Nat.mod_eq_of_lt (by omega)]; omega
-  refine ⟨0, hlen, Nat.mod_lt _ (by omega), ?_⟩
+  refine ⟨0, cyclicArc_len_pos hp hq hpq, Nat.mod_lt _ (by omega), ?_⟩
   congr 1; simp [Nat.mod_eq_of_lt hp]
 
 private theorem mem_cyclicArc_last {V : Type*} {L : List V} {p q : ℕ}
     (hp : p < L.length) (hq : q < L.length) (hpq : p ≠ q) :
     L[(q + L.length - 1) % L.length]'(Nat.mod_lt _ (by omega)) ∈ cyclicArc L p q := by
-  have hlen_pos : 0 < (q + L.length - p) % L.length := by
-    by_cases h : p < q
-    · have : q + L.length - p = (q - p) + L.length := by omega
-      rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]; omega
-    · rw [Nat.mod_eq_of_lt (by omega)]; omega
+  have hlen_pos := cyclicArc_len_pos hp hq hpq
   let d := (q + L.length - p) % L.length
   refine ⟨d - 1, by omega, Nat.mod_lt _ (by omega), ?_⟩
   congr 1
@@ -1167,14 +1150,9 @@ private theorem mem_cyclicArc_last {V : Type*} {L : List V} {p q : ℕ}
 
 private theorem connected_induce_cyclicArc {V : Type*} {G : SimpleGraph V} {L : List V}
     (hcyc : ∀ i : Fin L.length,
-      G.Adj L[i] (L[(i.1 + 1) % L.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.2))))
+      G.Adj L[i] (L[(i.val + 1) % L.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt))))
     {p q : ℕ} (hp : p < L.length) (hq : q < L.length) (hpq : p ≠ q) :
     (G.induce (cyclicArc L p q)).Connected := by
-  have hlen_pos : 0 < (q + L.length - p) % L.length := by
-    by_cases h : p < q
-    · have : q + L.length - p = (q - p) + L.length := by omega
-      rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]; omega
-    · rw [Nat.mod_eq_of_lt (by omega)]; omega
   let base : cyclicArc L p q := ⟨L[p]'hp, mem_cyclicArc_start hp hq hpq⟩
   have hreach_base : ∀ r (hr : r < (q + L.length - p) % L.length),
       (G.induce (cyclicArc L p q)).Reachable base
@@ -1255,11 +1233,51 @@ private theorem mem_cyclicArc_iff_gt {V : Type*} {L : List V} (hnodup : L.Nodup)
       rw [show p + (i + L.length - p) = i + L.length by omega, Nat.add_mod_right,
         Nat.mod_eq_of_lt hi]
 
+private theorem disjoint_singleton_cyclicArc {V : Type*} {L : List V} {x : V}
+    (hx : ∀ z ∈ L, z ≠ x) {p q : ℕ} :
+    Disjoint ({x} : Set V) (cyclicArc L p q) := by
+  rw [Set.disjoint_left]
+  rintro v rfl ⟨r, _, hpr, hEq⟩
+  exact hx _ (hEq ▸ List.getElem_mem hpr) rfl
+
+private theorem exists_adj_cyclicArc {V : Type*} {G : SimpleGraph V} {L : List V}
+    (hcyc : ∀ i : Fin L.length,
+      G.Adj L[i] (L[(i.val + 1) % L.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt))))
+    {p q r : ℕ} (hp : p < L.length) (hq : q < L.length) (hr : r < L.length)
+    (hpq : p ≠ q) (hqr : q ≠ r) :
+    ∃ u ∈ cyclicArc L p q, ∃ v ∈ cyclicArc L q r, G.Adj u v := by
+  refine ⟨L[(q + L.length - 1) % L.length]'(Nat.mod_lt _ (by omega)),
+    mem_cyclicArc_last hp hq hpq, L[q]'hq, mem_cyclicArc_start hq hr hqr, ?_⟩
+  have hadj := hcyc ⟨(q + L.length - 1) % L.length, Nat.mod_lt _ (by omega)⟩
+  have hEq : ((q + L.length - 1) % L.length + 1) % L.length = q := by
+    rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
+      show q + L.length - 1 + 1 = q + L.length by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hq]
+  have hget : L[((q + L.length - 1) % L.length + 1) % L.length]'(Nat.mod_lt _ (by omega)) =
+      L[q]'hq := by congr 1
+  rw [← hget]
+  exact hadj
+
+private theorem disjoint_cyclicArc_lt_lt {V : Type*} {L : List V} (hnodup : L.Nodup)
+    {a b c d : ℕ} (hb : b < L.length) (hd : d < L.length)
+    (hab : a < b) (hbc : b ≤ c) (hcd : c < d) :
+    Disjoint (cyclicArc L a b) (cyclicArc L c d) := by
+  rw [Set.disjoint_left]; rintro v ⟨r, hr, hpr, rfl⟩ hv
+  have := (mem_cyclicArc_iff_lt hnodup hb hpr hab).mp ⟨r, hr, hpr, rfl⟩
+  have := (mem_cyclicArc_iff_lt hnodup hd hpr hcd).mp hv; omega
+
+private theorem disjoint_cyclicArc_lt_gt {V : Type*} {L : List V} (hnodup : L.Nodup)
+    {a b c d : ℕ} (hb : b < L.length) (hc : c < L.length)
+    (hab : a < b) (hbc : b ≤ c) (hda : d ≤ a) :
+    Disjoint (cyclicArc L a b) (cyclicArc L c d) := by
+  rw [Set.disjoint_left]; rintro v ⟨r, hr, hpr, rfl⟩ hv
+  have := (mem_cyclicArc_iff_lt hnodup hb hpr hab).mp ⟨r, hr, hpr, rfl⟩
+  have := (mem_cyclicArc_iff_gt hnodup hc hpr (by omega)).mp hv; omega
+
 /-- Three common neighbors of an edge `x ~ y` on a disjoint cycle `L` yield a $K_5$ minor. -/
 theorem isMinor_completeGraph_fin5_of_cycle_three_common {V : Type*} {G : SimpleGraph V}
     {x y : V} (hxy : G.Adj x y) {L : List V} (hnodup : L.Nodup) (hdisj_xy : ∀ z ∈ L, z ≠ x ∧ z ≠ y)
     (hcyc : ∀ i : Fin L.length,
-      G.Adj L[i] (L[(i.1 + 1) % L.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.2))))
+      G.Adj L[i] (L[(i.val + 1) % L.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt))))
     {p₀ p₁ p₂ : ℕ} (h01 : p₀ < p₁) (h12 : p₁ < p₂) (h2L : p₂ < L.length)
     (hx0 : G.Adj x (L[p₀]'(by omega))) (hy0 : G.Adj y (L[p₀]'(by omega)))
     (hx1 : G.Adj x (L[p₁]'(by omega))) (hy1 : G.Adj y (L[p₁]'(by omega)))
@@ -1274,45 +1292,13 @@ theorem isMinor_completeGraph_fin5_of_cycle_three_common {V : Type*} {G : Simple
     | 2 => R₀
     | 3 => R₁
     | 4 => R₂
-  have hdisj_xy_arc : ∀ {p q : ℕ}, Disjoint ({x} : Set V) (cyclicArc L p q) ∧
-      Disjoint ({y} : Set V) (cyclicArc L p q) := by
-    intro p q
-    constructor <;> rw [Set.disjoint_left] <;> rintro v rfl ⟨r, _, hpr, hEq⟩
-    · exact (hdisj_xy _ (hEq ▸ List.getElem_mem hpr)).1 rfl
-    · exact (hdisj_xy _ (hEq ▸ List.getElem_mem hpr)).2 rfl
-  have hadj_arc : ∀ (p q r : ℕ) (hp : p < L.length) (hq : q < L.length) (hr : r < L.length)
-      (hpq : p ≠ q) (hqr : q ≠ r),
-      ∃ u ∈ cyclicArc L p q, ∃ v ∈ cyclicArc L q r, G.Adj u v := by
-    intro p q r hp hq hr hpq hqr
-    refine ⟨L[(q + L.length - 1) % L.length]'(Nat.mod_lt _ (by omega)),
-      mem_cyclicArc_last hp hq hpq, L[q]'hq, mem_cyclicArc_start hq hr hqr, ?_⟩
-    have hadj := hcyc ⟨(q + L.length - 1) % L.length, Nat.mod_lt _ (by omega)⟩
-    have hEq : ((q + L.length - 1) % L.length + 1) % L.length = q := by
-      rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-        show q + L.length - 1 + 1 = q + L.length by omega, Nat.add_mod_right,
-        Nat.mod_eq_of_lt hq]
-    have hget : L[((q + L.length - 1) % L.length + 1) % L.length]'(Nat.mod_lt _ (by omega)) =
-        L[q]'hq := by congr 1
-    rw [← hget]
-    exact hadj
-  have hR01 : Disjoint R₀ R₁ := by
-    rw [Set.disjoint_left]
-    rintro v ⟨r, hr, hpr, rfl⟩ hv1
-    have h0 := (mem_cyclicArc_iff_lt hnodup (by omega) hpr h01).mp ⟨r, hr, hpr, rfl⟩
-    have h1 := (mem_cyclicArc_iff_lt hnodup h2L hpr h12).mp hv1
-    omega
-  have hR02 : Disjoint R₀ R₂ := by
-    rw [Set.disjoint_left]
-    rintro v ⟨r, hr, hpr, rfl⟩ hv2
-    have h0 := (mem_cyclicArc_iff_lt hnodup (by omega) hpr h01).mp ⟨r, hr, hpr, rfl⟩
-    have h2 := (mem_cyclicArc_iff_gt hnodup h2L hpr (by omega)).mp hv2
-    omega
-  have hR12 : Disjoint R₁ R₂ := by
-    rw [Set.disjoint_left]
-    rintro v ⟨r, hr, hpr, rfl⟩ hv2
-    have h1 := (mem_cyclicArc_iff_lt hnodup h2L hpr h12).mp ⟨r, hr, hpr, rfl⟩
-    have h2 := (mem_cyclicArc_iff_gt hnodup h2L hpr (by omega)).mp hv2
-    omega
+  have hdx {p q} : Disjoint ({x} : Set V) (cyclicArc L p q) :=
+    disjoint_singleton_cyclicArc fun z hz ↦ (hdisj_xy z hz).1
+  have hdy {p q} : Disjoint ({y} : Set V) (cyclicArc L p q) :=
+    disjoint_singleton_cyclicArc fun z hz ↦ (hdisj_xy z hz).2
+  have hR01 : Disjoint R₀ R₁ := disjoint_cyclicArc_lt_lt hnodup (by omega) h2L h01 le_rfl h12
+  have hR02 : Disjoint R₀ R₂ := disjoint_cyclicArc_lt_gt hnodup (by omega) h2L h01 (by omega) le_rfl
+  have hR12 : Disjoint R₁ R₂ := disjoint_cyclicArc_lt_gt hnodup h2L h2L h12 le_rfl (by omega)
   refine (isMinor_iff _ _).mpr ⟨B, (isMinorModel_iff _ _ _).mpr ⟨?_, ?_, ?_, ?_⟩⟩
   · intro i
     fin_cases i
@@ -1334,20 +1320,16 @@ theorem isMinor_completeGraph_fin5_of_cycle_three_common {V : Type*} {G : Simple
       | exact absurd rfl hij
       | exact Set.disjoint_singleton.mpr hxy.ne
       | exact Set.disjoint_singleton.mpr hxy.ne.symm
-      | exact hdisj_xy_arc.1
-      | exact hdisj_xy_arc.2
-      | exact hdisj_xy_arc.1.symm
-      | exact hdisj_xy_arc.2.symm
-      | exact hR01
-      | exact hR01.symm
-      | exact hR02
-      | exact hR02.symm
-      | exact hR12
-      | exact hR12.symm
+      | exact hdx | exact hdy | exact hdx.symm | exact hdy.symm
+      | exact hR01 | exact hR01.symm | exact hR02 | exact hR02.symm
+      | exact hR12 | exact hR12.symm
   · intro i j hij
-    have hadj01 := hadj_arc p₀ p₁ p₂ (by omega) (by omega) h2L (by omega) (by omega)
-    have hadj12 := hadj_arc p₁ p₂ p₀ (by omega) h2L (by omega) (by omega) (by omega)
-    have hadj20 := hadj_arc p₂ p₀ p₁ h2L (by omega) (by omega) (by omega) (by omega)
+    have hadj01 := exists_adj_cyclicArc hcyc (p := p₀) (q := p₁) (r := p₂)
+      (by omega) (by omega) h2L (by omega) (by omega)
+    have hadj12 := exists_adj_cyclicArc hcyc (p := p₁) (q := p₂) (r := p₀)
+      (by omega) h2L (by omega) (by omega) (by omega)
+    have hadj20 := exists_adj_cyclicArc hcyc (p := p₂) (q := p₀) (r := p₁)
+      h2L (by omega) (by omega) (by omega) (by omega)
     fin_cases i <;> fin_cases j <;>
       first
       | exact absurd rfl hij
@@ -1378,7 +1360,7 @@ theorem isMinor_completeBipartiteGraph_fin3_of_cycle_four_alternating {V : Type*
     {G : SimpleGraph V} {x y : V} (hxy : G.Adj x y) {L : List V} (hnodup : L.Nodup)
     (hdisj_xy : ∀ z ∈ L, z ≠ x ∧ z ≠ y)
     (hcyc : ∀ i : Fin L.length,
-      G.Adj L[i] (L[(i.1 + 1) % L.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.2))))
+      G.Adj L[i] (L[(i.val + 1) % L.length]'(Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt))))
     {p₀ p₁ p₂ p₃ : ℕ} (h01 : p₀ < p₁) (h12 : p₁ < p₂) (h23 : p₂ < p₃) (h3L : p₃ < L.length)
     (hx0 : G.Adj x (L[p₀]'(by omega))) (hy1 : G.Adj y (L[p₁]'(by omega)))
     (hx2 : G.Adj x (L[p₂]'(by omega))) (hy3 : G.Adj y (L[p₃]'h3L)) :
@@ -1390,51 +1372,19 @@ theorem isMinor_completeBipartiteGraph_fin3_of_cycle_four_alternating {V : Type*
   let B : Fin 3 ⊕ Fin 3 → Set V := Sum.elim
     (fun | 0 => {x} | 1 => Q₁ | 2 => Q₂)
     (fun | 0 => {y} | 1 => P₁ | 2 => P₂)
-  have hdisj_xy_arc : ∀ {p q : ℕ}, Disjoint ({x} : Set V) (cyclicArc L p q) ∧
-      Disjoint ({y} : Set V) (cyclicArc L p q) := by
-    intro p q
-    constructor <;> rw [Set.disjoint_left] <;> rintro v rfl ⟨r, _, hpr, hEq⟩
-    · exact (hdisj_xy _ (hEq ▸ List.getElem_mem hpr)).1 rfl
-    · exact (hdisj_xy _ (hEq ▸ List.getElem_mem hpr)).2 rfl
-  have hadj_arc : ∀ (p q r : ℕ) (hp : p < L.length) (hq : q < L.length) (hr : r < L.length)
-      (hpq : p ≠ q) (hqr : q ≠ r),
-      ∃ u ∈ cyclicArc L p q, ∃ v ∈ cyclicArc L q r, G.Adj u v := by
-    intro p q r hp hq hr hpq hqr
-    refine ⟨L[(q + L.length - 1) % L.length]'(Nat.mod_lt _ (by omega)),
-      mem_cyclicArc_last hp hq hpq, L[q]'hq, mem_cyclicArc_start hq hr hqr, ?_⟩
-    have hadj := hcyc ⟨(q + L.length - 1) % L.length, Nat.mod_lt _ (by omega)⟩
-    have hEq : ((q + L.length - 1) % L.length + 1) % L.length = q := by
-      rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
-        show q + L.length - 1 + 1 = q + L.length by omega, Nat.add_mod_right,
-        Nat.mod_eq_of_lt hq]
-    have hget : L[((q + L.length - 1) % L.length + 1) % L.length]'(Nat.mod_lt _ (by omega)) =
-        L[q]'hq := by congr 1
-    rw [← hget]
-    exact hadj
-  have hP1Q1 : Disjoint P₁ Q₁ := by
-    rw [Set.disjoint_left]; rintro v ⟨r, hr, hpr, rfl⟩ hv
-    have := (mem_cyclicArc_iff_lt hnodup (by omega) hpr h01).mp ⟨r, hr, hpr, rfl⟩
-    have := (mem_cyclicArc_iff_lt hnodup (by omega) hpr h12).mp hv; omega
-  have hP1P2 : Disjoint P₁ P₂ := by
-    rw [Set.disjoint_left]; rintro v ⟨r, hr, hpr, rfl⟩ hv
-    have := (mem_cyclicArc_iff_lt hnodup (by omega) hpr h01).mp ⟨r, hr, hpr, rfl⟩
-    have := (mem_cyclicArc_iff_lt hnodup h3L hpr h23).mp hv; omega
-  have hP1Q2 : Disjoint P₁ Q₂ := by
-    rw [Set.disjoint_left]; rintro v ⟨r, hr, hpr, rfl⟩ hv
-    have := (mem_cyclicArc_iff_lt hnodup (by omega) hpr h01).mp ⟨r, hr, hpr, rfl⟩
-    have := (mem_cyclicArc_iff_gt hnodup h3L hpr (by omega)).mp hv; omega
-  have hQ1P2 : Disjoint Q₁ P₂ := by
-    rw [Set.disjoint_left]; rintro v ⟨r, hr, hpr, rfl⟩ hv
-    have := (mem_cyclicArc_iff_lt hnodup (by omega) hpr h12).mp ⟨r, hr, hpr, rfl⟩
-    have := (mem_cyclicArc_iff_lt hnodup h3L hpr h23).mp hv; omega
-  have hQ1Q2 : Disjoint Q₁ Q₂ := by
-    rw [Set.disjoint_left]; rintro v ⟨r, hr, hpr, rfl⟩ hv
-    have := (mem_cyclicArc_iff_lt hnodup (by omega) hpr h12).mp ⟨r, hr, hpr, rfl⟩
-    have := (mem_cyclicArc_iff_gt hnodup h3L hpr (by omega)).mp hv; omega
-  have hP2Q2 : Disjoint P₂ Q₂ := by
-    rw [Set.disjoint_left]; rintro v ⟨r, hr, hpr, rfl⟩ hv
-    have := (mem_cyclicArc_iff_lt hnodup h3L hpr h23).mp ⟨r, hr, hpr, rfl⟩
-    have := (mem_cyclicArc_iff_gt hnodup h3L hpr (by omega)).mp hv; omega
+  have hdx {p q} : Disjoint ({x} : Set V) (cyclicArc L p q) :=
+    disjoint_singleton_cyclicArc fun z hz ↦ (hdisj_xy z hz).1
+  have hdy {p q} : Disjoint ({y} : Set V) (cyclicArc L p q) :=
+    disjoint_singleton_cyclicArc fun z hz ↦ (hdisj_xy z hz).2
+  have hP1Q1 : Disjoint P₁ Q₁ :=
+    disjoint_cyclicArc_lt_lt hnodup (by omega) (by omega) h01 le_rfl h12
+  have hP1P2 : Disjoint P₁ P₂ := disjoint_cyclicArc_lt_lt hnodup (by omega) h3L h01 (by omega) h23
+  have hP1Q2 : Disjoint P₁ Q₂ :=
+    disjoint_cyclicArc_lt_gt hnodup (by omega) h3L h01 (by omega) le_rfl
+  have hQ1P2 : Disjoint Q₁ P₂ := disjoint_cyclicArc_lt_lt hnodup (by omega) h3L h12 le_rfl h23
+  have hQ1Q2 : Disjoint Q₁ Q₂ :=
+    disjoint_cyclicArc_lt_gt hnodup (by omega) h3L h12 (by omega) (by omega)
+  have hP2Q2 : Disjoint P₂ Q₂ := disjoint_cyclicArc_lt_gt hnodup h3L h3L h23 le_rfl (by omega)
   refine (isMinor_iff _ _).mpr ⟨B, (isMinorModel_iff _ _ _).mpr ⟨?_, ?_, ?_, ?_⟩⟩
   · rintro (i | i) <;> fin_cases i
     · exact Set.singleton_nonempty x
@@ -1455,15 +1405,18 @@ theorem isMinor_completeBipartiteGraph_fin3_of_cycle_four_alternating {V : Type*
       | exact absurd rfl hij
       | exact Set.disjoint_singleton.mpr hxy.ne
       | exact Set.disjoint_singleton.mpr hxy.ne.symm
-      | exact hdisj_xy_arc.1 | exact hdisj_xy_arc.2
-      | exact hdisj_xy_arc.1.symm | exact hdisj_xy_arc.2.symm
+      | exact hdx | exact hdy | exact hdx.symm | exact hdy.symm
       | exact hP1Q1 | exact hP1Q1.symm | exact hP1P2 | exact hP1P2.symm
       | exact hP1Q2 | exact hP1Q2.symm | exact hQ1P2 | exact hQ1P2.symm
       | exact hQ1Q2 | exact hQ1Q2.symm | exact hP2Q2 | exact hP2Q2.symm
-  · have hP1Q1_a := hadj_arc p₀ p₁ p₂ (by omega) (by omega) (by omega) (by omega) (by omega)
-    have hQ1P2_a := hadj_arc p₁ p₂ p₃ (by omega) (by omega) h3L (by omega) (by omega)
-    have hP2Q2_a := hadj_arc p₂ p₃ p₀ (by omega) h3L (by omega) (by omega) (by omega)
-    have hQ2P1_a := hadj_arc p₃ p₀ p₁ h3L (by omega) (by omega) (by omega) (by omega)
+  · have hP1Q1_a := exists_adj_cyclicArc hcyc (p := p₀) (q := p₁) (r := p₂)
+      (by omega) (by omega) (by omega) (by omega) (by omega)
+    have hQ1P2_a := exists_adj_cyclicArc hcyc (p := p₁) (q := p₂) (r := p₃)
+      (by omega) (by omega) h3L (by omega) (by omega)
+    have hP2Q2_a := exists_adj_cyclicArc hcyc (p := p₂) (q := p₃) (r := p₀)
+      (by omega) h3L (by omega) (by omega) (by omega)
+    have hQ2P1_a := exists_adj_cyclicArc hcyc (p := p₃) (q := p₀) (r := p₁)
+      h3L (by omega) (by omega) (by omega) (by omega)
     rintro (i | i) (j | j) hadj
     · simp at hadj
     · fin_cases i <;> fin_cases j

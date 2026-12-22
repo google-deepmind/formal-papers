@@ -47,6 +47,11 @@ averages, and squared-Gaussian moments and covariances.
   `ProbabilityTheory.DataThinning.indepFun_multiAreaTrain_multiAreaTest`: univariate and
   product-indexed Gaussian data thinning, conditional generative law, marginal Gaussian laws,
   misspecified-variance covariance formula, and marginal independence.
+
+## References
+
+* Sho Kawano, Paul A. Parker, Zehang Richard Li, *On Data Thinning for Model Validation in Small
+  Area Estimation*, arXiv:2604.04141 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -551,7 +556,7 @@ theorem indepFun_subtypes_of_hasLaw_multivariateGaussian_diagonal
   let B : Matrix J ι ℝ := Matrix.of fun j k ↦ if (j : ι) = k then 1 else 0
   have hcross : A * Matrix.diagonal v * B.transpose = 0 := by
     ext i j
-    have hne : (i : ι) ≠ (j : ι) := fun h ↦ Finset.disjoint_left.mp hIJ i.2 (h ▸ j.2)
+    have hne : (i : ι) ≠ (j : ι) := fun h ↦ Finset.disjoint_left.mp hIJ i.property (h ▸ j.property)
     simp [A, B, Matrix.mul_apply, hne]
   have hind := (indepFun_matrix_of_hasLaw_multivariateGaussian_iff hS hZ A B).mpr hcross
   have hprojA : (fun ω (i : I) ↦ Z ω i) = (fun x : EuclideanSpace ℝ I ↦ x.ofLp) ∘

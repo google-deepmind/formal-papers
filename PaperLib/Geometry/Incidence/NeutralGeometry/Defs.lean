@@ -246,14 +246,14 @@ lemma IsDistanceFunction.pos_of_ne {d : P → P → ℝ} (hd : IsDistanceFunctio
 /-- A bijection $f : l \to \mathbb{R}$ is a *coordinate ruler* on $l \subseteq P$ for $d$ if
 $|f(p) - f(q)| = d(p, q)$ for all $p, q \in l$. -/
 def IsRulerFor (d : P → P → ℝ) (l : Set P) (f : l → ℝ) : Prop :=
-  Function.Bijective f ∧ ∀ p q : l, |f p - f q| = d p.1 q.1
+  Function.Bijective f ∧ ∀ p q : l, |f p - f q| = d p.val q.val
 
 lemma isRulerFor_def (d : P → P → ℝ) (l : Set P) (f : l → ℝ) :
-    IsRulerFor d l f = (Function.Bijective f ∧ ∀ p q : l, |f p - f q| = d p.1 q.1) := rfl
+    IsRulerFor d l f = (Function.Bijective f ∧ ∀ p q : l, |f p - f q| = d p.val q.val) := rfl
 
 /-- Characterization of `BirkhoffGeometry.IsRulerFor`. -/
 @[grind =] lemma isRulerFor_iff {d : P → P → ℝ} {l : Set P} {f : l → ℝ} :
-    IsRulerFor d l f ↔ Function.Bijective f ∧ ∀ p q : l, |f p - f q| = d p.1 q.1 := Iff.rfl
+    IsRulerFor d l f ↔ Function.Bijective f ∧ ∀ p q : l, |f p - f q| = d p.val q.val := Iff.rfl
 
 /-- A coordinate ruler is bijective. -/
 lemma IsRulerFor.bijective {d : P → P → ℝ} {l : Set P} {f : l → ℝ} (hf : IsRulerFor d l f) :
@@ -269,13 +269,13 @@ lemma IsRulerFor.surjective {d : P → P → ℝ} {l : Set P} {f : l → ℝ} (h
 
 /-- A coordinate ruler preserves distances via absolute difference. -/
 lemma IsRulerFor.abs_sub_eq {d : P → P → ℝ} {l : Set P} {f : l → ℝ} (hf : IsRulerFor d l f)
-    (p q : l) : |f p - f q| = d p.1 q.1 := hf.2 p q
+    (p q : l) : |f p - f q| = d p.val q.val := hf.2 p q
 
 /-- For a distance function $d$, any surjective distance-preserving map $l \to \mathbb{R}$ is a
 coordinate ruler. -/
 lemma IsDistanceFunction.isRulerFor_of_surjective {d : P → P → ℝ} (hd : IsDistanceFunction d)
     {l : Set P} {f : l → ℝ} (hsurj : Function.Surjective f)
-    (hdist : ∀ p q : l, |f p - f q| = d p.1 q.1) : IsRulerFor d l f :=
+    (hdist : ∀ p q : l, |f p - f q| = d p.val q.val) : IsRulerFor d l f :=
   ⟨⟨fun p q hpq ↦ Subtype.ext (hd.eq_zero_iff.mp (by rw [← hdist p q, hpq, sub_self, abs_zero])),
     hsurj⟩, hdist⟩
 
@@ -295,8 +295,8 @@ lemma isAmbientRulerFor_def (d : P → P → ℝ) (l : Set P) (f : P → ℝ) : 
 /-- Restricting an ambient coordinate ruler on $l$ to the subtype $l$ yields a coordinate ruler. -/
 lemma IsAmbientRulerFor.isRulerFor_domRestrict {d : P → P → ℝ} {l : Set P} {f : P → ℝ}
     (hf : IsAmbientRulerFor d l f) : IsRulerFor d l (l.domRestrict f) := by
-  refine ⟨⟨fun x y hxy ↦ Subtype.ext (hf.1.injOn x.2 y.2 hxy), fun r ↦ ?_⟩,
-    fun p q ↦ hf.2 p.1 p.2 q.1 q.2⟩
+  refine ⟨⟨fun x y hxy ↦ Subtype.ext (hf.1.injOn x.property y.property hxy), fun r ↦ ?_⟩,
+    fun p q ↦ hf.2 p.val p.property q.val q.property⟩
   obtain ⟨p, hp, hpr⟩ := hf.1.surjOn trivial; exact ⟨⟨p, hp⟩, hpr⟩
 
 /-- A subset $l \subseteq P$ admits a subtype ruler $f : l \to \mathbb{R}$ for $d$ if and only if
@@ -576,7 +576,7 @@ unordered interval between $f(a)$ and $f(b)$. -/
 lemma mem_openMetricSegment_subtype_iff_ruler {L : Set (Set P)} {d : P → P → ℝ} {l : Set P}
     (hl : l ∈ L) {a b : P} (ha : a ∈ l) (hb : b ∈ l) {f : l → ℝ} (hf : IsRulerFor d l f) (p : l) :
     (p : P) ∈ openMetricSegment L d a b ↔ f p ∈ Set.uIoo (f ⟨a, ha⟩) (f ⟨b, hb⟩) := by
-  rw [mem_openMetricSegment_iff, metricBetween_iff_ruler hl ha p.2 hb hf, Set.uIoo_eq_union,
+  rw [mem_openMetricSegment_iff, metricBetween_iff_ruler hl ha p.property hb hf, Set.uIoo_eq_union,
     Set.mem_union, Set.mem_Ioo, Set.mem_Ioo]
 
 /-- Under a ruler $f$ on $l \in L$, a point $p \in l$ lies in $[a, b]$ iff $f(p)$ lies in the
@@ -584,7 +584,7 @@ closed unordered interval between $f(a)$ and $f(b)$. -/
 lemma mem_metricSegment_subtype_iff_ruler {L : Set (Set P)} {d : P → P → ℝ} {l : Set P}
     (hl : l ∈ L) {a b : P} (ha : a ∈ l) (hb : b ∈ l) {f : l → ℝ} (hf : IsRulerFor d l f) (p : l) :
     (p : P) ∈ metricSegment L d a b ↔ f p ∈ Set.uIcc (f ⟨a, ha⟩) (f ⟨b, hb⟩) := by
-  rw [mem_metricSegment_iff, metricBetween_iff_ruler hl ha p.2 hb hf, Set.mem_uIcc]
+  rw [mem_metricSegment_iff, metricBetween_iff_ruler hl ha p.property hb hf, Set.mem_uIcc]
   have heq_iff (q : P) (hq : q ∈ l) : (p : P) = q ↔ f p = f ⟨q, hq⟩ :=
     ⟨fun h ↦ congrArg f (Subtype.ext h), fun h ↦ congrArg Subtype.val (hf.injective h)⟩
   rw [heq_iff a ha, heq_iff b hb]
@@ -609,8 +609,8 @@ lemma mem_metricRay_subtype_iff_ruler {L : Set (Set P)} {d : P → P → ℝ} {l
     {a b : P} (ha : a ∈ l) (hb : b ∈ l) (hab : a ≠ b) {f : l → ℝ} (hf : IsRulerFor d l f) (p : l) :
     (p : P) ∈ metricRay L d a b ↔
       (f ⟨a, ha⟩ < f ⟨b, hb⟩ ∧ f ⟨a, ha⟩ ≤ f p) ∨ (f ⟨b, hb⟩ < f ⟨a, ha⟩ ∧ f p ≤ f ⟨a, ha⟩) := by
-  rw [mem_metricRay_iff, metricBetween_iff_ruler hl ha p.2 hb hf,
-    metricBetween_iff_ruler hl ha hb p.2 hf]
+  rw [mem_metricRay_iff, metricBetween_iff_ruler hl ha p.property hb hf,
+    metricBetween_iff_ruler hl ha hb p.property hf]
   have heq_iff (q : P) (hq : q ∈ l) : (p : P) = q ↔ f p = f ⟨q, hq⟩ :=
     ⟨fun h ↦ congrArg f (Subtype.ext h), fun h ↦ congrArg Subtype.val (hf.injective h)⟩
   have hfab : f ⟨a, ha⟩ ≠ f ⟨b, hb⟩ := fun h ↦ hab (congrArg Subtype.val (hf.injective h))
@@ -776,7 +776,8 @@ lemma HasRulerPostulate.comap (e : P₁ ≃ P₂) {L₂ : Set (Set P₂)} {d₂ 
     (hR : HasRulerPostulate L₂ d₂) : HasRulerPostulate (comapLines e L₂) (comapDist e d₂) := by
   rintro _ ⟨l, hl, rfl⟩; obtain ⟨g, hg⟩ := hR l hl
   let eqv : (e ⁻¹' l : Set P₁) ≃ l :=
-    { toFun := fun x ↦ ⟨e x.1, x.2⟩, invFun := fun y ↦ ⟨e.symm y.1, by simp [y.2]⟩,
+    { toFun := fun x ↦ ⟨e x.val, x.property⟩, invFun :=
+      fun y ↦ ⟨e.symm y.val, by simp [y.property]⟩,
       left_inv := fun x ↦ by ext; simp, right_inv := fun y ↦ by ext; simp }
   exact ⟨g ∘ eqv, hg.bijective.comp eqv.bijective, fun p q ↦ hg.abs_sub_eq (eqv p) (eqv q)⟩
 
@@ -1015,9 +1016,9 @@ theorem not_isAmbientRulerFor_xAxis_sq :
 
 /-- Negative witness for `BirkhoffGeometry.IsRulerFor` on the $x$-axis. -/
 theorem not_isRulerFor_xAxis_sq :
-    ¬ IsRulerFor euclideanPlaneDist {p : ℝ × ℝ | p.2 = 0} (fun p ↦ p.1.1 ^ 2) := by
+    ¬ IsRulerFor euclideanPlaneDist {p : ℝ × ℝ | p.2 = 0} (fun p ↦ p.val.1 ^ 2) := by
   rintro ⟨⟨hinj, _⟩, _⟩
-  have h := congrArg (fun x : {p : ℝ × ℝ | p.2 = 0} ↦ x.1.1)
+  have h := congrArg (fun x : {p : ℝ × ℝ | p.2 = 0} ↦ x.val.1)
     (hinj (a₁ := ⟨(-1, 0), rfl⟩) (a₂ := ⟨(1, 0), rfl⟩) (by norm_num))
   norm_num at h
 
@@ -1049,7 +1050,7 @@ private lemma paramRuler_eval (p₀ : ℝ × ℝ) {v : ℝ × ℝ} (hv : v ≠ 0
 
 private lemma isRulerFor_paramLine_euclideanPlaneDist (p₀ : ℝ × ℝ) {v : ℝ × ℝ} (hv : v ≠ 0) :
     IsRulerFor euclideanPlaneDist {p : ℝ × ℝ | ∃ t : ℝ, p = p₀ + t • v}
-      (fun x ↦ ((x.1.1 - p₀.1) * v.1 + (x.1.2 - p₀.2) * v.2) / √(v.1 ^ 2 + v.2 ^ 2)) := by
+      (fun x ↦ ((x.val.1 - p₀.1) * v.1 + (x.val.2 - p₀.2) * v.2) / √(v.1 ^ 2 + v.2 ^ 2)) := by
   have hnpos : 0 < √(v.1 ^ 2 + v.2 ^ 2) := Real.sqrt_pos.mpr (norm_sq_pos_of_ne_zero hv)
   apply isDistanceFunction_euclideanPlaneDist.isRulerFor_of_surjective
   · intro r; refine ⟨⟨p₀ + (r / √(v.1 ^ 2 + v.2 ^ 2)) • v, _, rfl⟩, ?_⟩
@@ -1076,7 +1077,7 @@ theorem not_hasRulerPostulate_boundedEuclideanPlaneDist :
   intro hR; obtain ⟨f, hf⟩ := hR _ xAxis_mem_euclideanPlaneLines
   obtain ⟨x, hx⟩ := hf.surjective 0; obtain ⟨y, hy⟩ := hf.surjective 2
   have h := hf.abs_sub_eq x y; rw [hx, hy] at h
-  have hle : boundedEuclideanPlaneDist x.1 y.1 ≤ 1 := min_le_left 1 _
+  have hle : boundedEuclideanPlaneDist x.val y.val ≤ 1 := min_le_left 1 _
   have habs : |(0 : ℝ) - 2| = 2 := by norm_num
   linarith
 

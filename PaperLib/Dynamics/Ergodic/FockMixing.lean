@@ -49,6 +49,11 @@ nonzero invariant vectors in completed tensor products and symmetric Fock spaces
 * `PaperLib.SymmetricFock.exists_nontrivial_hasNoFiniteDimInvariantSubspace`,
   `PaperLib.SymmetricFock.exists_nontrivial_not_hasNoFiniteDimInvariantSubspace`: `[Nontrivial]`
   witnesses separating presence and absence of finite-dimensional invariant subspaces.
+
+## References
+
+* Nachi Avraham-Re'em, Emmanuel Roy, *Ergodicity and weak mixing for group-indexed infinitely
+  divisible stationary processes*, arXiv:2601.17988 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,14 +99,14 @@ theorem HasNoFiniteDimInvariantSubspace.prod {G H K : Type*}
     (hV : HasNoFiniteDimInvariantSubspace V) :
     HasNoFiniteDimInvariantSubspace (fun g ↦ (U g).withLpProdCongr 2 (V g)) := by
   intro W hW_fin hW_inv
-  let π₁ : W →ₗ[ℂ] H := ⟨⟨fun w ↦ w.1.fst, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
-  let π₂ : W →ₗ[ℂ] K := ⟨⟨fun w ↦ w.1.snd, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+  let π₁ : W →ₗ[ℂ] H := ⟨⟨fun w ↦ w.val.fst, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+  let π₂ : W →ₗ[ℂ] K := ⟨⟨fun w ↦ w.val.snd, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
   have hbot₁ : LinearMap.range π₁ = ⊥ :=
     hU _ inferInstance fun g _ ⟨w, hw⟩ ↦
-      ⟨⟨(U g).withLpProdCongr 2 (V g) w.1, hW_inv g w.1 w.2⟩, hw ▸ rfl⟩
+      ⟨⟨(U g).withLpProdCongr 2 (V g) w.val, hW_inv g w.val w.property⟩, hw ▸ rfl⟩
   have hbot₂ : LinearMap.range π₂ = ⊥ :=
     hV _ inferInstance fun g _ ⟨w, hw⟩ ↦
-      ⟨⟨(U g).withLpProdCongr 2 (V g) w.1, hW_inv g w.1 w.2⟩, hw ▸ rfl⟩
+      ⟨⟨(U g).withLpProdCongr 2 (V g) w.val, hW_inv g w.val w.property⟩, hw ▸ rfl⟩
   rw [eq_bot_iff]
   intro x hx
   have h1 : x.fst = 0 := by
@@ -313,7 +318,7 @@ theorem eq_zero_of_invariant_completion_tensorProduct {G : Type*} {H : Type u} {
       rw [hcu_sq, mul_pow, hvℓ_sq, ← tsum_mul_right]
       have hsum_cu : Summable (fun j ↦ ‖cu j‖ ^ 2) := by
         simpa [ENNReal.toReal_ofNat, Real.rpow_two] using
-          (memℓp_gen_iff (p := 2) (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).mp cu.2
+          (memℓp_gen_iff (p := 2) (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).mp (lp.memℓp cu)
       refine Summable.tsum_le_tsum (fun j ↦ ?_) hsum_cu (hsum.mul_right (‖u‖ ^ 2))
       rw [← mul_pow]
       exact pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_norm (v j) u) 2
@@ -438,14 +443,14 @@ theorem eq_zero_of_invariant_completion_tensorProduct {G : Type*} {H : Type u} {
       _ = ⟪U g (S x), y⟫_ℂ := by simp
   have hS_zero : S = 0 := by
     have hEmpty : IsEmpty (ContinuousLinearMap.NonzeroEigenvalue S) := ⟨fun μ ↦ by
-      have hfin : FiniteDimensional ℂ (eigenspace (S : Module.End ℂ H) μ.1) :=
+      have hfin : FiniteDimensional ℂ (eigenspace (S : Module.End ℂ H) μ.val) :=
         ContinuousLinearMap.finiteDimensional_eigenspace_nonzeroEigenvalue hS_compact μ
-      have hbot : eigenspace (S : Module.End ℂ H) μ.1 = ⊥ :=
+      have hbot : eigenspace (S : Module.End ℂ H) μ.val = ⊥ :=
         hU _ hfin fun g w hw ↦ by
           rw [mem_eigenspace_iff] at hw ⊢
-          change S (U g w) = μ.1 • U g w
-          rw [hS_comm g w, show S w = μ.1 • w from hw, map_smul]
-      have hnontriv : Nontrivial (eigenspace (S : Module.End ℂ H) μ.1) :=
+          change S (U g w) = μ.val • U g w
+          rw [hS_comm g w, show S w = μ.val • w from hw, map_smul]
+      have hnontriv : Nontrivial (eigenspace (S : Module.End ℂ H) μ.val) :=
         ContinuousLinearMap.nontrivial_eigenspace_nonzeroEigenvalue S μ
       exact (Submodule.nontrivial_iff_ne_bot.mp hnontriv) hbot⟩
     have hker_orth : (LinearMap.ker (S : H →ₗ[ℂ] H))ᗮ = ⊥ := by
@@ -707,10 +712,10 @@ theorem mem_span_vacuum_of_invariant_symFock {G : Type*} {H : Type u} [NormedAdd
   refine ⟨symSectorZeroEquiv (Φ 0), lp.ext (funext fun n ↦ ?_)⟩
   cases n with
   | zero =>
-      rw [lp.coeFn_smul, Pi.smul_apply, vacuum_zero]
+      rw [FunLike.coe_smul, Pi.smul_apply, vacuum_zero]
       exact (symSectorZeroEquiv.symm_apply_apply (Φ 0)).symm
   | succ m =>
-      rw [lp.coeFn_smul, Pi.smul_apply, vacuum_succ, smul_zero]
+      rw [FunLike.coe_smul, Pi.smul_apply, vacuum_succ, smul_zero]
       exact eq_zero_of_invariant_symSector U hU (Nat.succ_ne_zero m) fun g ↦
         (secondQuantUnitary_apply (U g) Φ (m + 1)).symm.trans
           (congrArg (fun Ψ : SymFock H ↦ Ψ (m + 1)) (hΦ g))
@@ -770,42 +775,42 @@ theorem exists_nontrivial_hasNoFiniteDimInvariantSubspace :
     intShiftLinear, fun W hW_fin hW_inv ↦ ?_⟩
   by_contra hW_ne
   let T : W →ₗ[ℂ] W :=
-    ⟨⟨fun w ↦ ⟨intShiftLinear 1 w.1, hW_inv 1 w.1 w.2⟩,
+    ⟨⟨fun w ↦ ⟨intShiftLinear 1 w.val, hW_inv 1 w.val w.property⟩,
       fun _ _ ↦ Subtype.ext (map_add _ _ _)⟩, fun _ _ ↦ Subtype.ext (map_smul _ _ _)⟩
   have hW_nontriv : Nontrivial W := Submodule.nontrivial_iff_ne_bot.mpr hW_ne
   obtain ⟨μ, hμ⟩ := Module.End.exists_eigenvalue T
   obtain ⟨w, hw_mem, hw_ne⟩ :=
     Submodule.exists_mem_ne_zero_of_ne_bot (Module.End.hasEigenvalue_iff.mp hμ)
-  have hw_eq : intShiftLinear 1 w.1 = μ • w.1 :=
-    congrArg (fun z : W ↦ z.1) ((Module.End.mem_eigenspace_iff).mp hw_mem)
+  have hw_eq : intShiftLinear 1 w.val = μ • w.val :=
+    congrArg (fun z : W ↦ z.val) ((Module.End.mem_eigenspace_iff).mp hw_mem)
   have hμ_norm : ‖μ‖ = 1 := by
-    have hn := (intShiftLinear 1).norm_map w.1
+    have hn := (intShiftLinear 1).norm_map w.val
     rw [hw_eq, norm_smul] at hn
     exact mul_right_cancel₀ (norm_ne_zero_iff.mpr (Subtype.coe_ne_coe.mpr hw_ne))
       (hn.trans (one_mul _).symm)
-  have hshift_norm : ∀ n : ℤ, ‖w.1 (n - 1)‖ = ‖w.1 n‖ := fun n ↦ by
-    have hpt : w.1 (n - 1) = μ * w.1 n :=
+  have hshift_norm : ∀ n : ℤ, ‖w.val (n - 1)‖ = ‖w.val n‖ := fun n ↦ by
+    have hpt : w.val (n - 1) = μ * w.val n :=
       congrArg (fun z : lp (fun _ : ℤ ↦ ℂ) 2 ↦ z n) hw_eq
     rw [hpt, norm_mul, hμ_norm, one_mul]
-  have hconst : ∀ n : ℤ, ‖w.1 n‖ ^ 2 = ‖w.1 0‖ ^ 2 := fun n ↦ by
+  have hconst : ∀ n : ℤ, ‖w.val n‖ ^ 2 = ‖w.val 0‖ ^ 2 := fun n ↦ by
     induction n using Int.induction_on with
     | zero => rfl
     | succ k ih =>
         have hk := hshift_norm ((k : ℤ) + 1); simp only [add_sub_cancel_right] at hk; rw [← hk, ih]
     | pred k ih => rw [hshift_norm (-(k : ℤ)), ih]
-  have hw_sum : Summable fun n : ℤ ↦ ‖w.1 n‖ ^ 2 := by
+  have hw_sum : Summable fun n : ℤ ↦ ‖w.val n‖ ^ 2 := by
     simpa [ENNReal.toReal_ofNat, Real.rpow_two] using
-      (memℓp_gen_iff (p := 2) (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).mp (lp.memℓp w.1)
-  have h0_le : ‖w.1 0‖ ^ 2 = 0 := by
+      (memℓp_gen_iff (p := 2) (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).mp (lp.memℓp w.val)
+  have h0_le : ‖w.val 0‖ ^ 2 = 0 := by
     by_contra hpos
-    have hfin := Metric.tendsto_nhds.mp hw_sum.tendsto_cofinite_zero (‖w.1 0‖ ^ 2)
+    have hfin := Metric.tendsto_nhds.mp hw_sum.tendsto_cofinite_zero (‖w.val 0‖ ^ 2)
       (lt_of_le_of_ne (sq_nonneg _) (Ne.symm hpos))
-    rw [Filter.eventually_cofinite, show {n : ℤ | ¬dist (‖w.1 n‖ ^ 2) 0 < ‖w.1 0‖ ^ 2} =
+    rw [Filter.eventually_cofinite, show {n : ℤ | ¬dist (‖w.val n‖ ^ 2) 0 < ‖w.val 0‖ ^ 2} =
       Set.univ from Set.eq_univ_iff_forall.mpr fun n ↦ by
         simp [hconst n, Real.norm_of_nonneg (sq_nonneg _)]] at hfin
     exact Set.infinite_univ hfin
   exact hw_ne (Subtype.ext (lp.ext (funext fun n ↦ by
-    have hn : ‖w.1 n‖ ^ 2 = 0 := (hconst n).trans h0_le
+    have hn : ‖w.val n‖ ^ 2 = 0 := (hconst n).trans h0_le
     rwa [sq_eq_zero_iff, norm_eq_zero] at hn)))
 
 /-- Witness of a `[Nontrivial]` Hilbert space and unitary action failing

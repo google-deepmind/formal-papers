@@ -8,12 +8,13 @@ module
 public import PaperLib.Analysis.ParabolicCauchyRegularity.CauchyIsomorphism
 public import PaperLib.Analysis.ParabolicCauchyRegularity.JapaneseBracketHolder
 
-import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.Calculus.FDeriv.Pow
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.Normed.Group.Bounded
 import PaperLib.Analysis.ParabolicCauchyRegularity.WeakEnergyDissipation
-import TauCeti.Analysis.Holder.JetBounds
+import TauCeti.Analysis.Holder.Jet.Basic
+import TauCeti.Analysis.Holder.Jet.Bounds
+import TauCeti.Analysis.PDE.Parabolic.Holder.Trace
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -104,185 +105,46 @@ private lemma fderiv_fderiv_neg_mul_japaneseBracket_sub (c : ℝ)
     one_ne_zero (x - x₀)).hasFDerivAt.comp x htr).const_smul (-c)
   simpa only [Function.comp_def, ContinuousLinearMap.comp_id, Pi.smul_def] using hc2.fderiv
 
-private lemma norm_fderiv_partial_japaneseBracket_le_local (i : Fin d)
-    (x : EuclideanSpace ℝ (Fin d)) :
-    ‖fderiv ℝ (fun y : EuclideanSpace ℝ (Fin d) ↦
-      fderiv ℝ japaneseBracket y (EuclideanSpace.single i 1)) x‖ ≤ (2 : ℝ≥0) := by
-  have hd : fderiv ℝ (fun y : EuclideanSpace ℝ (Fin d) ↦
-      fderiv ℝ japaneseBracket y (EuclideanSpace.single i 1)) x =
-      (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single i 1)).comp
-        (fderiv ℝ (fderiv ℝ japaneseBracket) x) := by
-    simpa only [Function.comp_def, ContinuousLinearMap.apply_apply] using
-      ((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single i 1)).hasFDerivAt.comp x
-        (((contDiff_japaneseBracket.fderiv_right (m := 1) (by simp)).differentiable
-          one_ne_zero x).hasFDerivAt)).fderiv
-  rw [hd]
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun k ↦ ?_
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply, NNReal.coe_ofNat]
-  calc ‖fderiv ℝ (fderiv ℝ japaneseBracket) x k (EuclideanSpace.single i 1)‖
-      ≤ ‖fderiv ℝ (fderiv ℝ japaneseBracket) x k‖ * ‖EuclideanSpace.single i (1 : ℝ)‖ :=
-        ContinuousLinearMap.le_opNorm _ _
-    _ ≤ (‖fderiv ℝ (fderiv ℝ japaneseBracket) x‖ * ‖k‖) * 1 := by
-        rw [PiLp.norm_single, norm_one]
-        exact mul_le_mul_of_nonneg_right (ContinuousLinearMap.le_opNorm _ _) zero_le_one
-    _ ≤ 2 * ‖k‖ := by
-        rw [mul_one]
-        exact mul_le_mul_of_nonneg_right (norm_fderiv_fderiv_japaneseBracket_le x) (norm_nonneg k)
-
-private lemma norm_fderiv_second_partial_japaneseBracket_le_local (i j : Fin d)
-    (x : EuclideanSpace ℝ (Fin d)) :
-    ‖fderiv ℝ (fun y : EuclideanSpace ℝ (Fin d) ↦
-      fderiv ℝ (fderiv ℝ japaneseBracket) y (EuclideanSpace.single i 1)
-        (EuclideanSpace.single j 1)) x‖ ≤ (6 : ℝ≥0) := by
-  set eᵢ := EuclideanSpace.single i (1 : ℝ); set eⱼ := EuclideanSpace.single j (1 : ℝ)
-  have heᵢ : ‖eᵢ‖ = 1 := by simp [eᵢ, PiLp.norm_single]
-  have heⱼ : ‖eⱼ‖ = 1 := by simp [eⱼ, PiLp.norm_single]
-  have hfn : (fun y : EuclideanSpace ℝ (Fin d) ↦ fderiv ℝ (fderiv ℝ japaneseBracket) y eᵢ eⱼ) =
-      fun y ↦ inner ℝ eᵢ eⱼ * (japaneseBracket y)⁻¹ -
-        (inner ℝ y eᵢ * inner ℝ y eⱼ) * ((japaneseBracket y) ^ 3)⁻¹ := by
-    ext y; rw [fderiv_fderiv_japaneseBracket_apply, div_eq_mul_inv, div_eq_mul_inv]
-  rw [hfn]
-  have hjb_pos := japaneseBracket_pos x
-  have hjb_ne := hjb_pos.ne'
-  have hjb1 := one_le_japaneseBracket x
-  have hnx : ‖x‖ ≤ japaneseBracket x := norm_le_japaneseBracket x
-  have hd_jb := hasFDerivAt_japaneseBracket x
-  have hd_inv1 : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin d) ↦ (japaneseBracket y)⁻¹)
-      ((-(japaneseBracket x ^ 2)⁻¹) •
-        ((japaneseBracket x)⁻¹ • InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin d)) x)) x :=
-    ((hasFDerivAt_inv hjb_ne).comp x hd_jb).congr_fderiv
-      (by ext v; simp only [ContinuousLinearMap.comp_apply, smul_apply,
-        ContinuousLinearMap.toSpanSingleton_apply, InnerProductSpace.toDual_apply_apply,
-        smul_eq_mul]; ring)
-  have hd_in : ∀ e : EuclideanSpace ℝ (Fin d), HasFDerivAt (fun y ↦ inner ℝ y e)
-      (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin d)) e) x := fun e ↦
-    (InnerProductSpace.toDual ℝ _ e).hasFDerivAt.congr_of_eventuallyEq
-      (Eventually.of_forall fun y ↦ real_inner_comm e y)
-  have hd_inv3 : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin d) ↦ (japaneseBracket y ^ 3)⁻¹)
-      ((-(japaneseBracket x ^ 3) ^ 2)⁻¹ • ((3 * japaneseBracket x ^ 2) •
-        ((japaneseBracket x)⁻¹ • InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin d)) x))) x := by
-    have hpow : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin d) ↦ japaneseBracket y ^ 3)
-        ((3 * japaneseBracket x ^ 2) •
-          ((japaneseBracket x)⁻¹ • InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin d)) x)) x := by
-      simpa [Nat.cast_ofNat] using HasFDerivAt.pow hd_jb 3
-    exact ((hasFDerivAt_inv (pow_ne_zero 3 hjb_ne)).comp x hpow).congr_fderiv
-      (by ext v; simp only [ContinuousLinearMap.comp_apply, smul_apply,
-        ContinuousLinearMap.toSpanSingleton_apply, InnerProductSpace.toDual_apply_apply,
-        smul_eq_mul]; ring)
-  rw [((hd_inv1.const_mul (inner ℝ eᵢ eⱼ)).fun_sub
-    (((hd_in eᵢ).fun_mul (hd_in eⱼ)).fun_mul hd_inv3)).fderiv]
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun k ↦ ?_
-  rw [Real.norm_eq_abs]; simp only [NNReal.coe_ofNat, sub_apply, add_apply, smul_apply,
-    smul_eq_mul, InnerProductSpace.toDual_apply_apply]
-  have hxi : |inner ℝ x eᵢ| ≤ ‖x‖ := by simpa [heᵢ] using abs_real_inner_le_norm x eᵢ
-  have hxj : |inner ℝ x eⱼ| ≤ ‖x‖ := by simpa [heⱼ] using abs_real_inner_le_norm x eⱼ
-  have hxk : |inner ℝ x k| ≤ ‖x‖ * ‖k‖ := abs_real_inner_le_norm x k
-  have hki : |inner ℝ eᵢ k| ≤ ‖k‖ := by simpa [heᵢ] using abs_real_inner_le_norm eᵢ k
-  have hkj : |inner ℝ eⱼ k| ≤ ‖k‖ := by simpa [heⱼ] using abs_real_inner_le_norm eⱼ k
-  have heij : |inner ℝ eᵢ eⱼ| ≤ 1 := by simpa [heᵢ, heⱼ] using abs_real_inner_le_norm eᵢ eⱼ
-  set jb := japaneseBracket x
-  have hx3 : ‖x‖ ≤ jb ^ 3 := hnx.trans (by nlinarith [sq_nonneg (jb - 1)])
-  have hx5 : ‖x‖ ^ 3 ≤ jb ^ 5 := by
-    calc ‖x‖ ^ 3 ≤ jb ^ 3 := by gcongr
-      _ = jb ^ 3 * 1 ^ 2 := by ring
-      _ ≤ jb ^ 3 * jb ^ 2 := by gcongr
-      _ = jb ^ 5 := by ring
-  set tA := inner ℝ eᵢ eⱼ * (-(jb ^ 2)⁻¹ * (jb⁻¹ * inner ℝ x k))
-  set tB := (inner ℝ x eᵢ * inner ℝ x eⱼ) *
-    ((-(jb ^ 3) ^ 2)⁻¹ * (3 * jb ^ 2 * (jb⁻¹ * inner ℝ x k)))
-  set tC := (jb ^ 3)⁻¹ * (inner ℝ x eᵢ * inner ℝ eⱼ k + inner ℝ x eⱼ * inner ℝ eᵢ k)
-  have hA : |tA| ≤ ‖k‖ := by
-    have h_eq : |tA| = |inner ℝ eᵢ eⱼ| * |inner ℝ x k| / jb ^ 3 := by
-      simp only [tA, abs_mul, abs_neg, abs_inv, abs_of_pos (sq_pos_of_pos hjb_pos),
-        abs_of_pos hjb_pos]; field_simp [hjb_ne]
-    rw [h_eq, div_le_iff₀ (pow_pos hjb_pos 3)]
-    calc |inner ℝ eᵢ eⱼ| * |inner ℝ x k| ≤ 1 * (‖x‖ * ‖k‖) :=
-          mul_le_mul heij hxk (abs_nonneg _) zero_le_one
-      _ ≤ jb ^ 3 * ‖k‖ := by rw [one_mul]; gcongr
-      _ = ‖k‖ * jb ^ 3 := mul_comm _ _
-  have hB : |tB| ≤ 3 * ‖k‖ := by
-    have h_eq : |tB| = 3 * |inner ℝ x eᵢ| * |inner ℝ x eⱼ| * |inner ℝ x k| / jb ^ 5 := by
-      have hsq6 : (jb ^ 3) ^ 2 = jb ^ 6 := by ring
-      simp only [tB, abs_mul, abs_inv, abs_neg, hsq6, abs_of_pos (pow_pos hjb_pos 6),
-        abs_of_pos (by positivity : (0 : ℝ) < 3), abs_of_pos (sq_pos_of_pos hjb_pos),
-        abs_of_pos hjb_pos]; field_simp [hjb_ne]
-    rw [h_eq, div_le_iff₀ (pow_pos hjb_pos 5)]
-    calc 3 * |inner ℝ x eᵢ| * |inner ℝ x eⱼ| * |inner ℝ x k|
-        ≤ 3 * ‖x‖ * ‖x‖ * (‖x‖ * ‖k‖) := by gcongr
-      _ = 3 * ‖x‖ ^ 3 * ‖k‖ := by ring
-      _ ≤ 3 * jb ^ 5 * ‖k‖ := by gcongr
-      _ = 3 * ‖k‖ * jb ^ 5 := by ring
-  have hC : |tC| ≤ 2 * ‖k‖ := by
-    rw [show |tC| = |inner ℝ x eᵢ * inner ℝ eⱼ k + inner ℝ x eⱼ * inner ℝ eᵢ k| / jb ^ 3 by
-      simp only [tC, abs_mul, abs_inv, abs_of_pos (pow_pos hjb_pos 3), div_eq_inv_mul],
-      div_le_iff₀ (pow_pos hjb_pos 3)]
-    calc |inner ℝ x eᵢ * inner ℝ eⱼ k + inner ℝ x eⱼ * inner ℝ eᵢ k|
-        ≤ |inner ℝ x eᵢ| * |inner ℝ eⱼ k| + |inner ℝ x eⱼ| * |inner ℝ eᵢ k| :=
-          (abs_add_le (inner ℝ x eᵢ * inner ℝ eⱼ k) (inner ℝ x eⱼ * inner ℝ eᵢ k)).trans_eq
-            (by simp only [abs_mul])
-      _ ≤ ‖x‖ * ‖k‖ + ‖x‖ * ‖k‖ := add_le_add (by gcongr) (by gcongr)
-      _ = 2 * ‖x‖ * ‖k‖ := by ring
-      _ ≤ 2 * jb ^ 3 * ‖k‖ := by gcongr
-      _ = 2 * ‖k‖ * jb ^ 3 := by ring
-  change |tA - (tB + tC)| ≤ 6 * ‖k‖
-  linarith [abs_sub tA (tB + tC), abs_add_le tB tC]
-
-private noncomputable def holderSpaceOfBoundedC1 {α : ℝ≥0} (hα : α ≤ 1)
-    (x₀ : EuclideanSpace ℝ (Fin d)) (c : ℝ)
-    (f : EuclideanSpace ℝ (Fin d) → ℝ) (M L : ℝ≥0) (hf_cd : ContDiff ℝ 1 f)
-    (hfM : ∀ y, |f y| ≤ (M : ℝ)) (hfL : ∀ y, ‖fderiv ℝ f y‖ ≤ (L : ℝ)) :
+private noncomputable def japaneseBracketWeightIteratedDeriv {α : ℝ≥0} (hα : α ≤ 1)
+    (x₀ : EuclideanSpace ℝ (Fin d)) (c : ℝ) (k : ℕ) (hk1 : 1 ≤ k) (hk2 : k ≤ 2)
+    (v : Fin k → EuclideanSpace ℝ (Fin d)) :
     HolderSpace α (EuclideanSpace ℝ (Fin d)) ℝ :=
-  let g : EuclideanSpace ℝ (Fin d) → ℝ := fun x ↦ (-c) * f (x - x₀)
-  have hg_cont : Continuous g :=
-    continuous_const.mul (hf_cd.continuous.comp (continuous_id.sub continuous_const))
-  have hg_bdd : ∀ x, ‖g x‖ ≤ (M : ℝ) * |c| := fun x ↦ by
-    rw [Real.norm_eq_abs, abs_mul, abs_neg, mul_comm]
-    exact mul_le_mul_of_nonneg_right (hfM (x - x₀)) (abs_nonneg c)
-  have hg_hol : HolderWith ((L + 2 * M) * ‖-c‖₊) α g := by
-    have hlip : LipschitzWith L f :=
-      lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ hf_cd.differentiable one_ne_zero y)
-        (fun y ↦ by exact_mod_cast hfL y)
-    have hhol_f : HolderWith (L + 2 * M) α f := by
-      have h := (hlip.lipschitzOnWith (s := Set.univ)).holderOnWith_of_norm_le
-        (M := M) (α := α) (fun y _ ↦ by simpa [Real.norm_eq_abs] using hfM y) hα
-      rwa [holderOnWith_univ] at h
-    have htrans_iso : Isometry (fun z : EuclideanSpace ℝ (Fin d) ↦ z - x₀) :=
-      Isometry.of_dist_eq fun a b ↦ by simp [dist_eq_norm]
-    intro x y
-    have hstep := hhol_f (x - x₀) (y - x₀)
-    rw [htrans_iso.edist_eq x y] at hstep
-    change edist ((-c) * f (x - x₀)) ((-c) * f (y - x₀)) ≤ _
-    calc edist ((-c) * f (x - x₀)) ((-c) * f (y - x₀))
-        = ‖-c‖ₑ * edist (f (x - x₀)) (f (y - x₀)) := by
-          rw [eDist_eq_eNorm_sub, ← mul_sub, eNorm_mul, ← eDist_eq_eNorm_sub]
-      _ ≤ ‖-c‖ₑ * (↑(L + 2 * M) * edist x y ^ (α : ℝ)) := by gcongr
-      _ = ↑((L + 2 * M) * ‖-c‖₊) * edist x y ^ (α : ℝ) := by
-          rw [eNorm_eq_nnNorm, ENNReal.coe_mul]; ring
-  HolderSpace.ofBoundedContinuousFunction
-    (BoundedContinuousFunction.ofNormedAddCommGroup g hg_cont ((M : ℝ) * |c|) hg_bdd)
-    (by simpa only [BoundedContinuousFunction.coe_ofNormedAddCommGroup] using hg_hol.memHolder)
+  let g : EuclideanSpace ℝ (Fin d) → ℝ := fun z ↦ japaneseBracket (z - x₀)
+  have hg_cd : ContDiff ℝ ∞ g := contDiff_japaneseBracket.comp (contDiff_id.sub contDiff_const)
+  have hjb : g = fun z ↦ Real.sqrt (1 + ‖z - x₀‖ ^ 2) := funext fun z ↦ japaneseBracket_apply _
+  have hM_ex := TauCeti.exists_forall_norm_iteratedFDeriv_sqrt_add_norm_sub_sq_le
+    (E := EuclideanSpace ℝ (Fin d)) zero_lt_one 3
+  let M : ℝ≥0 := ⟨max hM_ex.choose 0, le_max_right _ _⟩
+  have hbound : ∀ j, 1 ≤ j → j ≤ 3 → ∀ z, ‖iteratedFDeriv ℝ j g z‖ ≤ (M : ℝ) := fun j hj1 hj3 z ↦
+    hjb ▸ (hM_ex.choose_spec x₀ z j hj1 hj3).trans (le_max_left _ _)
+  have hhol : HolderWith (M + 2 * M) α (iteratedFDeriv ℝ k g) := by
+    have h := (hg_cd.of_le (by simp) : ContDiff ℝ ((k + 1 : ℕ) : WithTop ℕ∞) g).contDiffOn
+      |>.holderOnWith_iteratedFDeriv_of_lt (M := M) (L := M) (α := α) isOpen_univ convex_univ
+      (Nat.lt_succ_self k) hα (fun z _ ↦ hbound k hk1 (by omega) z)
+      (fun z _ ↦ hbound (k + 1) (by omega) (by omega) z)
+    rwa [holderOnWith_univ] at h
+  let H : HolderSpace α (EuclideanSpace ℝ (Fin d))
+      (ContinuousMultilinearMap ℝ (fun _ : Fin k ↦ EuclideanSpace ℝ (Fin d)) ℝ) :=
+    HolderSpace.ofBoundedContinuousFunction
+      (BoundedContinuousFunction.ofNormedAddCommGroup (iteratedFDeriv ℝ k g)
+        (hg_cd.continuous_iteratedFDeriv (m := k) (by simp)) (M : ℝ) (hbound k hk1 (by omega)))
+      (by simpa only [BoundedContinuousFunction.coe_ofNormedAddCommGroup] using hhol.memHolder)
+  (-c) • HolderSpace.compLeftL
+    (ContinuousMultilinearMap.apply ℝ (fun _ : Fin k ↦ EuclideanSpace ℝ (Fin d)) ℝ v) H
 
-private lemma holderSpaceOfBoundedC1_apply {α : ℝ≥0} (hα : α ≤ 1)
-    (x₀ : EuclideanSpace ℝ (Fin d)) (c : ℝ) (f : EuclideanSpace ℝ (Fin d) → ℝ) (M L : ℝ≥0)
-    (hf_cd : ContDiff ℝ 1 f) (hfM : ∀ y, |f y| ≤ (M : ℝ))
-    (hfL : ∀ y, ‖fderiv ℝ f y‖ ≤ (L : ℝ)) (x : EuclideanSpace ℝ (Fin d)) :
-    holderSpaceOfBoundedC1 hα x₀ c f M L hf_cd hfM hfL x = (-c) * f (x - x₀) := by
-  simp [holderSpaceOfBoundedC1]
+private lemma japaneseBracketWeightIteratedDeriv_apply {α : ℝ≥0} (hα : α ≤ 1)
+    (x₀ : EuclideanSpace ℝ (Fin d)) (c : ℝ) (k : ℕ) (hk1 : 1 ≤ k) (hk2 : k ≤ 2)
+    (v : Fin k → EuclideanSpace ℝ (Fin d)) (x : EuclideanSpace ℝ (Fin d)) :
+    japaneseBracketWeightIteratedDeriv hα x₀ c k hk1 hk2 v x =
+      (-c) * iteratedFDeriv ℝ k (fun z ↦ japaneseBracket (z - x₀)) x v := by
+  simp [japaneseBracketWeightIteratedDeriv, HolderSpace.compLeftL_apply]
 
 /-- First coordinate partial derivative $\partial_{x_i}(-c \langle x - x_0 \rangle)$ realized as
 an element of `TauCeti.HolderSpace α (EuclideanSpace ℝ (Fin d)) ℝ` for any $\alpha \le 1$. -/
 noncomputable def japaneseBracketWeightFirstDeriv {α : ℝ≥0} (hα : α ≤ 1)
     (x₀ : EuclideanSpace ℝ (Fin d)) (c : ℝ) (i : Fin d) :
     HolderSpace α (EuclideanSpace ℝ (Fin d)) ℝ :=
-  holderSpaceOfBoundedC1 hα x₀ c
-    (fun y ↦ fderiv ℝ japaneseBracket y (EuclideanSpace.single i 1)) 1 2
-    ((contDiff_japaneseBracket.fderiv_right (m := 1) (by simp)).clm_apply contDiff_const)
-    (fun y ↦ by
-      have h1 := ContinuousLinearMap.le_opNorm (fderiv ℝ japaneseBracket y)
-        (EuclideanSpace.single i 1)
-      rw [Real.norm_eq_abs, PiLp.norm_single, norm_one, mul_one] at h1
-      simpa using h1.trans (norm_fderiv_japaneseBracket_le y))
-    (norm_fderiv_partial_japaneseBracket_le_local i)
+  japaneseBracketWeightIteratedDeriv hα x₀ c 1 le_rfl (by omega) ![EuclideanSpace.single i 1]
 
 /-- Pointwise evaluation of `japaneseBracketWeightFirstDeriv` gives
 $\partial_{x_i}(-c \langle x - x_0 \rangle)$. -/
@@ -290,8 +152,11 @@ theorem japaneseBracketWeightFirstDeriv_apply {α : ℝ≥0} (hα : α ≤ 1)
     (x₀ : EuclideanSpace ℝ (Fin d)) (c : ℝ) (i : Fin d) (x : EuclideanSpace ℝ (Fin d)) :
     japaneseBracketWeightFirstDeriv hα x₀ c i x =
       fderiv ℝ (fun z ↦ -c * japaneseBracket (z - x₀)) x (EuclideanSpace.single i 1) := by
-  rw [japaneseBracketWeightFirstDeriv, holderSpaceOfBoundedC1_apply,
-    fderiv_neg_mul_japaneseBracket_sub]
+  have hg : ContDiff ℝ ∞ (fun z : EuclideanSpace ℝ (Fin d) ↦ japaneseBracket (z - x₀)) :=
+    contDiff_japaneseBracket.comp (contDiff_id.sub contDiff_const)
+  rw [japaneseBracketWeightFirstDeriv, japaneseBracketWeightIteratedDeriv_apply,
+    iteratedFDeriv_one_apply, Matrix.cons_val_zero,
+    fderiv_const_mul (hg.differentiable (by simp) x)]
   simp [smul_eq_mul]
 
 /-- Second coordinate partial derivative $\partial_{x_i} \partial_{x_j}(-c \langle x - x_0 \rangle)$
@@ -300,21 +165,8 @@ $\alpha \le 1$. -/
 noncomputable def japaneseBracketWeightSecondDeriv {α : ℝ≥0} (hα : α ≤ 1)
     (x₀ : EuclideanSpace ℝ (Fin d)) (c : ℝ) (i j : Fin d) :
     HolderSpace α (EuclideanSpace ℝ (Fin d)) ℝ :=
-  holderSpaceOfBoundedC1 hα x₀ c
-    (fun y ↦ fderiv ℝ (fderiv ℝ japaneseBracket) y
-      (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) 2 6
-    ((((contDiff_japaneseBracket.fderiv_right (m := 2) (by simp)).fderiv_right
-      (m := 1) (by norm_num)).clm_apply contDiff_const).clm_apply contDiff_const)
-    (fun y ↦ by
-      have h1 : ‖fderiv ℝ (fderiv ℝ japaneseBracket) y (EuclideanSpace.single i 1)
-          (EuclideanSpace.single j 1)‖ ≤
-          ‖fderiv ℝ (fderiv ℝ japaneseBracket) y‖ * ‖EuclideanSpace.single i (1 : ℝ)‖ *
-            ‖EuclideanSpace.single j (1 : ℝ)‖ :=
-        (ContinuousLinearMap.le_opNorm _ _).trans
-          (mul_le_mul_of_nonneg_right (ContinuousLinearMap.le_opNorm _ _) (norm_nonneg _))
-      rw [Real.norm_eq_abs, PiLp.norm_single, PiLp.norm_single, norm_one, mul_one, mul_one] at h1
-      simpa using h1.trans (norm_fderiv_fderiv_japaneseBracket_le y))
-    (norm_fderiv_second_partial_japaneseBracket_le_local i j)
+  japaneseBracketWeightIteratedDeriv hα x₀ c 2 (by omega) le_rfl
+    ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]
 
 /-- Pointwise evaluation of `japaneseBracketWeightSecondDeriv` gives
 $\partial_{x_i}\partial_{x_j}(-c \langle x - x_0 \rangle)$. -/
@@ -323,18 +175,15 @@ theorem japaneseBracketWeightSecondDeriv_apply {α : ℝ≥0} (hα : α ≤ 1)
     japaneseBracketWeightSecondDeriv hα x₀ c i j x =
       fderiv ℝ (fderiv ℝ (fun z ↦ -c * japaneseBracket (z - x₀))) x
         (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) := by
-  rw [japaneseBracketWeightSecondDeriv, holderSpaceOfBoundedC1_apply,
-    fderiv_fderiv_neg_mul_japaneseBracket_sub]
+  have hg : ContDiff ℝ ∞ (fun z : EuclideanSpace ℝ (Fin d) ↦ japaneseBracket (z - x₀)) :=
+    contDiff_japaneseBracket.comp (contDiff_id.sub contDiff_const)
+  have hfd : fderiv ℝ (fun z ↦ -c * japaneseBracket (z - x₀)) =
+      (-c) • fderiv ℝ (fun y ↦ japaneseBracket (y - x₀)) :=
+    funext fun z ↦ fderiv_const_mul (hg.differentiable (by simp) z) (-c)
+  rw [japaneseBracketWeightSecondDeriv, japaneseBracketWeightIteratedDeriv_apply,
+    iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+    hfd, fderiv_const_smul ((hg.fderiv_right (m := 1) (by simp)).differentiable one_ne_zero x)]
   simp [smul_eq_mul]
-
-private lemma exists_norm_le_of_hasCompactSupport_local {E F : Type*} [TopologicalSpace E]
-    [SeminormedAddCommGroup F] {f : E → F} (hf : Continuous f) (hfc : HasCompactSupport f) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ x, ‖f x‖ ≤ C := by
-  obtain ⟨C, hC⟩ := hfc.exists_bound_of_continuousOn hf.continuousOn
-  refine ⟨max C 0, le_max_right _ _, fun x ↦ ?_⟩
-  by_cases hx : x ∈ tsupport f
-  · exact (hC x hx).trans (le_max_left _ _)
-  · rw [image_eq_zero_of_notMem_tsupport hx, norm_zero]; exact le_max_right _ _
 
 /-- Embed a smooth compactly supported function $g \in C_c^\infty(\mathbb{R}^d)$ into
 `TauCeti.CkHolderSpace 2 α` for any $\alpha \le 1$. -/
@@ -342,19 +191,18 @@ noncomputable def ckHolderSpaceTwoOfCompactSupport {α : ℝ≥0} (hα : α ≤ 
     (g : EuclideanSpace ℝ (Fin d) → ℝ) (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g) :
     CkHolderSpace 2 α (EuclideanSpace ℝ (Fin d)) ℝ :=
   CkHolderSpace.ofContDiff g (hg.of_le (by simp))
-    (fun i _ ↦ by
-      obtain ⟨C, _, hC⟩ := exists_norm_le_of_hasCompactSupport_local
-        (hg.continuous_iteratedFDeriv (m := i) (by simp)) (hgc.iteratedFDeriv i)
-      exact ⟨C, hC⟩)
+    (fun i _ ↦ (hgc.iteratedFDeriv i).exists_bound_of_continuous
+      (hg.continuous_iteratedFDeriv (m := i) (by simp)))
     (by
-      obtain ⟨M, hM0, hM⟩ := exists_norm_le_of_hasCompactSupport_local
-        (hg.continuous_iteratedFDeriv (m := 2) (by simp)) (hgc.iteratedFDeriv 2)
-      obtain ⟨L, hL0, hL⟩ := exists_norm_le_of_hasCompactSupport_local
-        (hg.continuous_iteratedFDeriv (m := 3) (by simp)) (hgc.iteratedFDeriv 3)
+      obtain ⟨M, hM⟩ := (hgc.iteratedFDeriv 2).exists_bound_of_continuous
+        (hg.continuous_iteratedFDeriv (m := 2) (by simp))
+      obtain ⟨L, hL⟩ := (hgc.iteratedFDeriv 3).exists_bound_of_continuous
+        (hg.continuous_iteratedFDeriv (m := 3) (by simp))
       have hhol :=
         (hg.of_le (by simp) : ContDiff ℝ (3 : ℕ) g).contDiffOn.holderOnWith_iteratedFDeriv_of_lt
-          (M := ⟨M, hM0⟩) (L := ⟨L, hL0⟩) (α := α)
-          isOpen_univ convex_univ (by norm_num : 2 < 3) hα (fun x _ ↦ hM x) (fun x _ ↦ hL x)
+          (M := ⟨max M 0, le_max_right _ _⟩) (L := ⟨max L 0, le_max_right _ _⟩) (α := α)
+          isOpen_univ convex_univ (by norm_num : 2 < 3) hα
+          (fun x _ ↦ (hM x).trans (le_max_left _ _)) (fun x _ ↦ (hL x).trans (le_max_left _ _))
       rw [holderOnWith_univ] at hhol
       exact hhol.memHolder)
 
@@ -450,22 +298,6 @@ end Operations
 
 end ClassicalExpDecaySolution
 
-private lemma contDiff_two_parabolicC2Holder_slice {α : ℝ≥0} {T₁ : ℝ} {hT₁ : 0 < T₁}
-    (v : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin d)) ℝ hT₁) (t : Set.Icc (0 : ℝ) T₁) :
-    ContDiff ℝ 2 (fun y ↦ v (slabMk y t)) := by
-  have h1 : ContDiff ℝ 1 (fun y ↦ spatialFDerivL v (slabMk y t)) := by
-    rw [contDiff_one_iff_fderiv]
-    refine ⟨fun x ↦ (v.hasSpatialSecondFDerivAt t x).differentiableAt, ?_⟩
-    rw [show fderiv ℝ (fun y ↦ spatialFDerivL v (slabMk y t)) =
-        fun y ↦ spatialSecondFDerivL v (slabMk y t) from funext (v.fderiv_spatialFDeriv_eq t)]
-    exact (spatialSecondFDerivL v).continuous.comp
-      (ParabolicSpaceTime.continuous_slabMk.comp (continuous_id.prodMk continuous_const))
-  rw [show (2 : WithTop ℕ∞) = ((1 : ℕ) : WithTop ℕ∞) + 1 by rfl, contDiff_succ_iff_fderiv]
-  refine ⟨fun x ↦ (v.hasSpatialFDerivAt t x).differentiableAt, by simp, ?_⟩
-  rw [show fderiv ℝ (fun y ↦ v (slabMk y t)) =
-      fun y ↦ spatialFDerivL v (slabMk y t) from funext (v.fderiv_eq t)]
-  exact h1
-
 private lemma contDiff_two_exp_mul_slice {α : ℝ≥0} {T₁ c : ℝ} {hT₁ : 0 < T₁}
     (x₀ : EuclideanSpace ℝ (Fin d))
     (v : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin d)) ℝ hT₁)
@@ -478,7 +310,7 @@ private lemma contDiff_two_exp_mul_slice {α : ℝ≥0} {T₁ c : ℝ} {hT₁ : 
     ext x; simp [Set.projIcc_of_mem hT₁.le ht]
   rw [hslice]
   exact ((Real.contDiff_exp.comp (contDiff_neg_mul_japaneseBracket_sub c x₀)).of_le (by simp)).mul
-    (contDiff_two_parabolicC2Holder_slice v ⟨t, ht⟩)
+    (v.contDiff_spatialSlice ⟨t, ht⟩)
 
 private lemma continuous_exp_mul_slab {α : ℝ≥0} {T₁ c : ℝ} {hT₁ : 0 < T₁}
     (x₀ : EuclideanSpace ℝ (Fin d))
@@ -573,8 +405,7 @@ private lemma classicalExpDecay_hess_bound {α : ℝ≥0} {T₁ c : ℝ} (hT₁ 
   have hℓ_cd := contDiff_neg_mul_japaneseBracket_sub c x₀
   have hw_cd : ContDiff ℝ 2 (fun z ↦ Real.exp (-c * japaneseBracket (z - x₀)) *
       v (slabMk z ⟨t, ht⟩)) :=
-    ((Real.contDiff_exp.comp hℓ_cd).of_le (by simp)).mul
-      (contDiff_two_parabolicC2Holder_slice v ⟨t, ht⟩)
+    ((Real.contDiff_exp.comp hℓ_cd).of_le (by simp)).mul (v.contDiff_spatialSlice ⟨t, ht⟩)
   rw [norm_fderiv_gradient_eq_norm_fderiv_fderiv hw_cd x]
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun h ↦ ?_
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun k ↦ ?_
@@ -1015,7 +846,7 @@ theorem exists_classicalExpDecaySolution_of_coeffs
   let w : ℝ → EuclideanSpace ℝ (Fin d) → ℝ := fun t x ↦
     Real.exp (ℓ x) * v (slabMk x (Set.projIcc 0 T₁ hT₁.le t))
   have hw_u : ∀ x (t : Set.Icc (0 : ℝ) T₁), w t x = Real.exp (ℓ x) * v (slabMk x t) := fun x t ↦ by
-    simp [w, Set.projIcc_of_mem hT₁.le t.2]
+    simp [w, Set.projIcc_of_mem hT₁.le t.property]
   have hv_pde : ∀ p, euclideanParabolicOperatorL hα1.le a
       (euclideanWeightedFirstOrderCoeff a b dℓ)
       (euclideanWeightedZerothOrderCoeff a b 0 dℓ d2ℓ) v p = 0 := by

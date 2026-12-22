@@ -32,6 +32,11 @@ Establishes the higher-order Van der Corput lemma (Stein, *Harmonic Analysis*, C
 Prop. 2), the 1D Phong--Stein polynomial cluster oscillatory integral bound (Phong and Stein,
 *Acta Math.* 179 (1997), Section 2), existence of the improper integral over $\mathbb{R}$, and
 positive cubic and quadratic scaling witnesses under standard Lean axioms.
+
+## References
+
+* Reuben Wheeler, *Root structures of polynomials with sparse exponents*, arXiv:2204.05046
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -703,7 +708,7 @@ private lemma cluster_interval_bound {Φ : ℝ[X]} {k : ℕ} (hk : 1 ≤ k)
     (hno_d2 : ∀ x ∈ Set.Ioo c d, Φ.derivative.derivative.eval x ≠ 0)
     (hno_M : ∀ l : Fin k, ∀ x ∈ Set.Ioo c d, (normDiffPoly (z l) M).eval x ≠ 0)
     (hno_K : ∀ l : Fin k, ∀ i : Fin (k + 1), ∀ x ∈ Set.Ioo c d,
-      (normDiffPoly (z l) (2 * ((2 : ℝ) ^ (k + 2)) ^ i.1 * M)).eval x ≠ 0)
+      (normDiffPoly (z l) (2 * ((2 : ℝ) ^ (k + 2)) ^ i.val * M)).eval x ≠ 0)
     (hno_pair : ∀ j l : Fin k, pairDistPoly (z j) (z l) ≠ 0 →
       ∀ x ∈ Set.Ioo c d, (pairDistPoly (z j) (z l)).eval x ≠ 0) :
     ‖∫ t in c..d, Complex.exp (Complex.I * ((Φ.eval t : ℝ) : ℂ))‖ ≤
@@ -986,7 +991,7 @@ theorem norm_integral_exp_I_polynomial_le_cluster_of_bound
     if Φ.derivative.derivative = 0 then ∅ else realRootsIn a b Φ.derivative.derivative
   let PM : Finset ℝ := Finset.univ.biUnion fun l : Fin k ↦ realRootsIn a b (normDiffPoly (z l) M)
   let PK : Finset ℝ := (Finset.univ ×ˢ Finset.univ).biUnion fun p : Fin k × Fin (k + 1) ↦
-    realRootsIn a b (normDiffPoly (z p.1) (2 * K ^ p.2.1 * M))
+    realRootsIn a b (normDiffPoly (z p.1) (2 * K ^ p.2.val * M))
   let Ppair : Finset ℝ := (Finset.univ ×ˢ Finset.univ).biUnion fun p : Fin k × Fin k ↦
     if pairDistPoly (z p.1) (z p.2) = 0 then ∅
     else realRootsIn a b (pairDistPoly (z p.1) (z p.2))
@@ -1068,8 +1073,8 @@ theorem norm_integral_exp_I_polynomial_le_cluster_of_bound
     have hno_P : ∀ x ∈ Set.Ioo (g r) (g (r + 1)), x ∉ P := fun x hx hxP ↦ by
       obtain ⟨j, hj⟩ := show x ∈ Set.range e by simpa [e, Finset.range_orderEmbOfFin] using hxP
       rw [hgr_eq, hgr1_eq, ← hj] at hx
-      have h1 : r < j.1 := e.lt_iff_lt.mp hx.1
-      have h2 : j.1 < r + 1 := e.lt_iff_lt.mp hx.2; omega
+      have h1 : r < j.val := e.lt_iff_lt.mp hx.1
+      have h2 : j.val < r + 1 := e.lt_iff_lt.mp hx.2; omega
     have hIoo_sub : Set.Ioo (g r) (g (r + 1)) ⊆ Set.Icc a b := Set.Ioo_subset_Icc_self.trans
       (Set.Icc_subset_Icc
         (hP_Icc (g r) (by rw [hgr_eq]; exact Finset.orderEmbOfFin_mem _ _ _)).1

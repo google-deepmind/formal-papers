@@ -22,6 +22,7 @@ import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.RingTheory.Algebraic.Basic
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.KrullDimension.Field
+import Mathlib.RingTheory.MvPolynomial.Tower
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
@@ -79,6 +80,11 @@ realized as Zariski-closed subsets of `σ → AlgebraicClosure F`, proved under 
   `affineVarietyDegree_univ`, `affineVarietyDegree_singleton`, `affineVarietyDegree_finset`.
 * **Concrete witnesses (`AlgebraicGeometry`)**:
   `witness_univ_finTwo_zmodThree`, `witness_zero_finTwo_zmodThree`.
+
+## References
+
+* Daniele Bartoli, Marco Calderini, Olga Polverino, Ferdinando Zullo, *On the infiniteness of a
+  family of APN functions*, arXiv:2107.09164 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,7 +243,7 @@ def affineZariskiTopologyOver : TopologicalSpace (σ → K) :=
     ⟨⊤, MvPolynomial.zeroLocus_top⟩
     (fun A hA ↦ by
       classical
-      choose I hI using fun S : A ↦ hA S.2
+      choose I hI using fun S : A ↦ hA S.property
       refine ⟨⨆ S : A, I S, ?_⟩
       rw [MvPolynomial.zeroLocus_iSup, Set.sInter_eq_iInter]
       exact Set.iInter_congr hI)
@@ -374,7 +380,7 @@ theorem isIrreducible_affineZariskiOver_iff_isPrime_vanishingIdeal {S : Set (σ 
       obtain ⟨J, rfl⟩ := isClosed_affineZariskiOver_iff.1 hZ₂
       by_contra hnot
       rw [not_or, le_zeroLocus_iff_le_vanishingIdeal, le_zeroLocus_iff_le_vanishingIdeal] at hnot
-      rw [IsConcreteLE.not_le_iff_exists, IsConcreteLE.not_le_iff_exists] at hnot
+      rw [not_le_iff_exists_mem_notMem, not_le_iff_exists_mem_notMem] at hnot
       obtain ⟨⟨p, hpI, hpS⟩, ⟨q, hqJ, hqS⟩⟩ := hnot
       have hpq : p * q ∈ MvPolynomial.vanishingIdeal F S := fun x hx ↦ by
         rcases hsub hx with hxI | hxJ
@@ -446,7 +452,7 @@ private lemma isIrreducible_subtype_over_iff {S : Set (σ → K)} {A : Set S} :
   let _ : TopologicalSpace (σ → K) := affineZariskiTopologyOver F K σ
   constructor
   · intro hA
-    exact hA.image Subtype.val continuous_subtype_val.continuousOn
+    exact hA.image Subtype.val continuous_subtypeVal.continuousOn
   · intro hA
     refine ⟨?_, ?_⟩
     · obtain ⟨_, x, hx, rfl⟩ := hA.nonempty
@@ -457,7 +463,7 @@ private lemma isIrreducible_subtype_over_iff {S : Set (σ → K)} {A : Set S} :
       obtain ⟨x, hxA, hxu⟩ := hAu
       obtain ⟨y, hyA, hyv⟩ := hAv
       obtain ⟨z, ⟨⟨w, hwA, rfl⟩, hzu, hzv⟩⟩ := hA.isPreirreducible u' v' hu' hv'
-        ⟨x.1, ⟨x, hxA, rfl⟩, hxu⟩ ⟨y.1, ⟨y, hyA, rfl⟩, hyv⟩
+        ⟨x.val, ⟨x, hxA, rfl⟩, hxu⟩ ⟨y.val, ⟨y, hyA, rfl⟩, hyv⟩
       exact ⟨w, hwA, hzu, hzv⟩
 
 private lemma affineZariskiOverIrreducibleComponents_eq_image (S : Set (σ → K)) :
@@ -510,7 +516,7 @@ theorem sUnion_affineZariskiOverIrreducibleComponents (S : Set (σ → K)) :
   simp only [Set.mem_iUnion, Set.mem_image]
   constructor
   · rintro ⟨A, _, y, _, rfl⟩
-    exact y.2
+    exact y.property
   · intro hx
     have hcov : (⟨x, hx⟩ : S) ∈ ⋃₀ (irreducibleComponents S) := by
       rw [sUnion_irreducibleComponents]
@@ -1280,7 +1286,7 @@ theorem affineVarietyDegree_finset (F : Type*) [Field F] {n : ℕ}
   let _ : TopologicalSpace (Fin n → AlgebraicClosure F) :=
     affineZariskiTopology (AlgebraicClosure F) (Fin n)
   have _ : T1Space (Fin n → AlgebraicClosure F) := t1Space_affineZariski
-  let V : S → Set (Fin n → AlgebraicClosure F) := fun x ↦ {x.1}
+  let V : S → Set (Fin n → AlgebraicClosure F) := fun x ↦ {x.val}
   have hcomp : affineZariskiIrreducibleComponents (S : Set (Fin n → AlgebraicClosure F)) =
       Set.range V :=
     affineZariskiIrreducibleComponents_eq_range_of_cover V
@@ -1295,7 +1301,7 @@ theorem affineVarietyDegree_finset (F : Type*) [Field F] {n : ℕ}
     intro W hW
     rw [Set.Finite.mem_toFinset] at hW
     obtain ⟨x, rfl⟩ := hW
-    exact affineIrredDegree_singleton (AlgebraicClosure F) n x.1
+    exact affineIrredDegree_singleton (AlgebraicClosure F) n x.val
   rw [Finset.sum_congr rfl hsum, Finset.sum_const, smul_eq_mul, mul_one]
   rw [← Set.ncard_eq_toFinset_card (Set.range V) (Set.finite_range V),
     Set.ncard_range_of_injective hVinj, Nat.card_eq_fintype_card, Fintype.card_coe]

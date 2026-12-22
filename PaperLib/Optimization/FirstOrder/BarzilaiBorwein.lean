@@ -56,6 +56,11 @@ two-point quasi-Newton gradient step sizes over arbitrary real inner product spa
   `Optimization.bbLongSeq_eq_of_strongConvex_eq_smooth`,
   `Optimization.bbShortSeq_eq_of_strongConvex_eq_smooth`.
 - **Witness**: `Optimization.bb_anisotropic_quadratic_witness`.
+
+## References
+
+* Iyanuoluwa Emiola, *Q-linear Convergence of Distributed Optimization with Barzilai-Borwein
+  Step Sizes*, arXiv:2206.09285 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -4,6 +4,7 @@ public import PaperLib.Analysis.LocallyConvex.InductiveSeminorms
 
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import TauCeti.Analysis.LocallyConvex.Bipolar
+import TauCeti.Analysis.LocallyConvex.Separation
 
 /-!
 # Strict Countable Locally Convex Inductive Systems and Step Neighborhood Extension
@@ -32,6 +33,11 @@ of steps in the ambient limit, and Hausdorffness).
   `LocallyConvex.IsStrictInductiveSystem.isClosedEmbedding_subtype`,
   `LocallyConvex.IsStrictInductiveSystem.t2Space_of_t1Space_zero`,
   `LocallyConvex.IsStrictInductiveSystem.t2Space`
+
+## References
+
+* Saak Gabriyelyan, *Limited type subsets of locally convex spaces*, arXiv:2403.02016 (2024)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -105,7 +111,8 @@ theorem strictInductiveTopology_locallyConvexSpace_real :
 theorem strictInductiveTopology_continuousSMul (hsmul : ∀ n, @ContinuousSMul 𝕜 (S n) _ _ (τ n)) :
     @ContinuousSMul 𝕜 E _ _ (strictInductiveTopology S τ) := by
   rw [strictInductiveTopology_def]; let _ := τ; let _ := hsmul
-  exact TauCeti.FinalLocallyConvexTopology.continuousSMul (fun n ↦ (S n).subtype)
+  exact TauCeti.FinalLocallyConvexTopology.continuousSMul
+    (fun n ↦ (S n).subtype.restrictScalars ℝ) fun n c x ↦ (S n).subtype.map_smul c x
 
 /-- `(E, strictInductiveTopology S τ)` is locally convex over `𝕜`. -/
 theorem strictInductiveTopology_locallyConvexSpace :
@@ -125,7 +132,8 @@ theorem strictInductiveTopology_continuous_seminorm_iff
     @Continuous E ℝ (strictInductiveTopology S τ) _ q ↔
       ∀ n, @Continuous (S n) ℝ (τ n) _ (q.comp (S n).subtype) := by
   rw [strictInductiveTopology_def]; let _ := τ; let _ := hadd
-  exact TauCeti.FinalLocallyConvexTopology.continuous_seminorm_iff (fun m ↦ (S m).subtype) q
+  exact TauCeti.FinalLocallyConvexTopology.continuous_seminorm_iff
+    (fun m ↦ (S m).subtype.restrictScalars ℝ) q
 
 /-- Coarseness characterization for `strictInductiveTopology S τ`. -/
 theorem strictInductiveTopology_le_iff (t : TopologicalSpace E) [@IsTopologicalAddGroup E t _]
@@ -315,7 +323,7 @@ protected theorem isClosed_range (hclosed : HasClosedSteps S τ) (n : ℕ) :
     @IsClosed (S (n + 1)) (τ (n + 1)) (Set.range (Submodule.inclusion (hclosed.le_succ n))) := by
   have heq : Set.range (Submodule.inclusion (hclosed.le_succ n)) =
       {x : S (n + 1) | (x : E) ∈ S n} := by
-    ext x; exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.2, fun hx ↦ ⟨⟨x.1, hx⟩, rfl⟩⟩
+    ext x; exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun hx ↦ ⟨⟨x.val, hx⟩, rfl⟩⟩
   rw [heq]; exact hclosed.isClosed_mem n
 
 /-- Complete steps inside Hausdorff successors in a strict inductive system automatically have
@@ -340,7 +348,7 @@ theorem of_completeSpace [Module ℝ E] [IsScalarTower ℝ 𝕜 E] (hS : IsStric
     let _ := u₁; let _ := u₂; let _ := hcomp n; hind.isComplete_range
   have heq : {x : S (n + 1) | (x : E) ∈ S n} =
       Set.range (Submodule.inclusion (hS.le_succ n)) := by
-    ext x; exact ⟨fun hx ↦ ⟨⟨x.1, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.2⟩
+    ext x; exact ⟨fun hx ↦ ⟨⟨x.val, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.property⟩
   rw [heq]; exact let _ := u₂; let _ := ht2 (n + 1); hcr.isClosed
 
 end HasClosedSteps
@@ -403,7 +411,7 @@ theorem exists_absConvex_nhds_zero_inter_eq_and_not_mem {𝕜 G : Type*} [RCLike
     ∃ V : Set G, V ∈ 𝓝 (0 : G) ∧ AbsConvex 𝕜 V ∧ V ∩ (F : Set G) = Subtype.val '' U ∧
       x₀ ∉ V := by
   have : ContinuousSMul ℝ G := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 G := LocallyConvexSpace.of_real
+  have : LocallyConvexSpace 𝕜 G := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   have hU₀ : (0 : F) ∈ U := mem_of_mem_nhds hU_nhds
   rw [nhds_subtype, Filter.mem_comap] at hU_nhds
   rcases hU_nhds with ⟨W₁, hW₁_nhds, hW₁_sub⟩
@@ -451,7 +459,7 @@ theorem exists_absConvex_nhds_zero_inter_eq_and_not_mem {𝕜 G : Type*} [RCLike
       rcases hr1.eq_or_lt with rfl | hr_lt
       · rw [sub_self, zero_smul, add_zero, one_smul]; exact hu
       · have h1mr : 0 < 1 - r := sub_pos.mpr hr_lt
-        have huF : u ∈ F := let ⟨x, _, hx⟩ := hu; hx ▸ x.2
+        have huF : u ∈ F := let ⟨x, _, hx⟩ := hu; hx ▸ x.property
         have hwF : w ∈ F := by
           have hdiff : (((1 - r)⁻¹ : ℝ) : 𝕜) • ((r • u + (1 - r) • w) - ((r : ℝ) : 𝕜) • u) ∈ F :=
             F.smul_mem _ (F.sub_mem hzF (F.smul_mem _ huF))
@@ -462,9 +470,9 @@ theorem exists_absConvex_nhds_zero_inter_eq_and_not_mem {𝕜 G : Type*} [RCLike
           (add_sub_cancel r 1)
     · rintro z ⟨u, hu, rfl⟩
       exact ⟨⟨(u : G), ⟨u, hu, rfl⟩, 0, mem_of_mem_nhds hW_nhds, 1, zero_le_one, le_rfl,
-        by simp⟩, u.2⟩
+        by simp⟩, u.property⟩
   · rintro ⟨u, hu, w, hw, r, hr0, hr1, hx_eq⟩
-    have huF : u ∈ F := let ⟨x, _, hx⟩ := hu; hx ▸ x.2
+    have huF : u ∈ F := let ⟨x, _, hx⟩ := hu; hx ▸ x.property
     have hφ_eq : φ x₀ = (((1 - r : ℝ) : 𝕜)) * φ w := by
       rw [hx_eq, map_add, RCLike.real_smul_eq_coe_smul (K := 𝕜),
         RCLike.real_smul_eq_coe_smul (K := 𝕜), map_smul, map_smul,
@@ -485,7 +493,7 @@ theorem exists_absConvex_nhds_zero_inter_eq {𝕜 G : Type*} [RCLike 𝕜] [AddC
   · let e : F ≃ₜ G :=
       { toFun := Subtype.val, invFun x := ⟨x, htop.symm ▸ Submodule.mem_top⟩
         left_inv _ := rfl, right_inv _ := rfl
-        continuous_toFun := continuous_subtype_val
+        continuous_toFun := continuous_subtypeVal
         continuous_invFun := continuous_id.subtype_mk _ }
     refine ⟨Subtype.val '' U, ?_,
       ⟨by rintro c hc _ ⟨_, ⟨u, hu, rfl⟩, rfl⟩; exact ⟨c • u, hU_abs.1.smul_mem hc hu, rfl⟩,
@@ -494,7 +502,7 @@ theorem exists_absConvex_nhds_zero_inter_eq {𝕜 G : Type*} [RCLike 𝕜] [AddC
         Set.ext fun x ↦ ⟨fun ⟨u, hu, hux⟩ ↦ hux ▸ hu, fun hx ↦ ⟨e.symm x, hx, rfl⟩⟩
       rw [himg]; exact (e.symm.continuous.tendsto' 0 0 rfl) hU_nhds
     · exact Set.ext fun _ ↦
-        ⟨fun ⟨⟨u, hu, hux⟩, _⟩ ↦ ⟨u, hu, hux⟩, fun ⟨u, hu, hux⟩ ↦ ⟨⟨u, hu, hux⟩, hux ▸ u.2⟩⟩
+        ⟨fun ⟨⟨u, hu, hux⟩, _⟩ ↦ ⟨u, hu, hux⟩, fun ⟨u, hu, hux⟩ ↦ ⟨⟨u, hu, hux⟩, hux ▸ u.property⟩⟩
   · obtain ⟨x₀, hx₀⟩ : ∃ x₀ : G, x₀ ∉ F := by
       by_contra! hall; exact htop (eq_top_iff.mpr fun x _ ↦ hall x)
     obtain ⟨V, hV_nhds, hV_abs, hV_inter, _⟩ :=
@@ -547,18 +555,18 @@ theorem exists_absConvex_step_extension_avoid (hS : IsStrictInductiveSystem S τ
     {U : Set (S m)} (hU_nhds : U ∈ @nhds (S m) (τ m) 0) (hU_abs : AbsConvex 𝕜 U)
     (avoid : Option { x₀ : S n // (x₀ : E) ∉ S m }) :
     ∃ V : Set (S n), V ∈ @nhds (S n) (τ n) 0 ∧ AbsConvex 𝕜 V ∧
-      Submodule.inclusion hmn ⁻¹' V = U ∧ ∀ x₀ ∈ avoid, x₀.1 ∉ V := by
+      Submodule.inclusion hmn ⁻¹' V = U ∧ ∀ x₀ ∈ avoid, x₀.val ∉ V := by
   let _ := τ m; let _ := τ n
   have _ := hS.isTopologicalAddGroup n; have _ := hS.continuousSMul n
   have _ := hS.locallyConvexSpace n
   let F : Submodule 𝕜 (S n) := (S m).comap (S n).subtype
   have hF_closed : IsClosed (F : Set (S n)) := hclosed
   let e : S m ≃ₗ[𝕜] F :=
-    { toFun x := ⟨Submodule.inclusion hmn x, x.2⟩, invFun y := ⟨y.1.1, y.2⟩
+    { toFun x := ⟨Submodule.inclusion hmn x, x.property⟩, invFun y := ⟨y.val.val, y.property⟩
       left_inv _ := rfl, right_inv _ := rfl, map_add' _ _ := rfl, map_smul' _ _ := rfl }
   let eH : S m ≃ₜ F :=
-    { toEquiv := e.toEquiv, continuous_toFun := hind.continuous.subtype_mk (fun x ↦ x.2)
-      continuous_invFun := hind.continuous_iff.mpr continuous_subtype_val }
+    { toEquiv := e.toEquiv, continuous_toFun := hind.continuous.subtype_mk (fun x ↦ x.property)
+      continuous_invFun := hind.continuous_iff.mpr continuous_subtypeVal }
   let UF : Set F := e '' U
   have hUF_nhds : UF ∈ 𝓝 (0 : F) := by
     have himg : UF = eH.symm ⁻¹' U := Set.ext fun y ↦
@@ -572,7 +580,7 @@ theorem exists_absConvex_step_extension_avoid (hS : IsStrictInductiveSystem S τ
       Submodule.inclusion hmn ⁻¹' V = U := fun V hV_inter ↦ by
     ext x; simp only [mem_preimage]; constructor
     · intro hx
-      have hmem : (Submodule.inclusion hmn x : S n) ∈ V ∩ (F : Set (S n)) := ⟨hx, x.2⟩
+      have hmem : (Submodule.inclusion hmn x : S n) ∈ V ∩ (F : Set (S n)) := ⟨hx, x.property⟩
       rw [hV_inter] at hmem
       rcases hmem with ⟨_, ⟨u, hu, rfl⟩, hy⟩
       exact (show u = x from Subtype.ext (congrArg (fun z : S n ↦ (z : E)) hy)) ▸ hu
@@ -586,7 +594,7 @@ theorem exists_absConvex_step_extension_avoid (hS : IsStrictInductiveSystem S τ
     exact ⟨V, hV_nhds, hV_abs, hpre_eq V hV_inter, fun _ h ↦ by cases h⟩
   | some x₀ =>
     obtain ⟨V, hV_nhds, hV_abs, hV_inter, hx₀V⟩ :=
-      exists_absConvex_nhds_zero_inter_eq_and_not_mem F hF_closed hUF_nhds hUF_abs x₀.2
+      exists_absConvex_nhds_zero_inter_eq_and_not_mem F hF_closed hUF_nhds hUF_abs x₀.property
     exact ⟨V, hV_nhds, hV_abs, hpre_eq V hV_inter, fun y hy ↦ by cases hy; exact hx₀V⟩
 
 /-- Taking the union of a compatible sequence of absolutely convex `0`-neighborhoods along a
@@ -596,13 +604,14 @@ theorem absConvex_nhds_zero_of_stepSeq (hS : IsStrictInductiveSystem S τ)
     {n : ℕ → ℕ} (hn_mono : Monotone n) (hn_cof : ∀ k : ℕ, k ≤ n k)
     (Wseq : ∀ j : ℕ, { W : Set (S (n j)) // W ∈ @nhds (S (n j)) (τ (n j)) 0 ∧ AbsConvex 𝕜 W })
     (hW_succ : ∀ j : ℕ,
-      Submodule.inclusion (hS.mono (hn_mono (Nat.le_succ j))) ⁻¹' (Wseq (j + 1)).1 = (Wseq j).1) :
-    let W := ⋃ j : ℕ, (S (n j)).subtype '' (Wseq j).1
+      Submodule.inclusion (hS.mono (hn_mono (Nat.le_succ j))) ⁻¹' (Wseq (j + 1)).val =
+          (Wseq j).val) :
+    let W := ⋃ j : ℕ, (S (n j)).subtype '' (Wseq j).val
     W ∈ @nhds E (strictInductiveTopology S τ) 0 ∧ AbsConvex 𝕜 W ∧
-      ∀ j : ℕ, (S (n j)).subtype ⁻¹' W = (Wseq j).1 := by
+      ∀ j : ℕ, (S (n j)).subtype ⁻¹' W = (Wseq j).val := by
   have hW_le : ∀ j₁ d : ℕ,
       Submodule.inclusion (hS.mono (hn_mono (Nat.le_add_right j₁ d))) ⁻¹'
-        (Wseq (j₁ + d)).1 = (Wseq j₁).1 := fun j₁ d ↦ by
+        (Wseq (j₁ + d)).val = (Wseq j₁).val := fun j₁ d ↦ by
     induction d with
     | zero => rfl
     | succ d ih =>
@@ -615,42 +624,43 @@ theorem absConvex_nhds_zero_of_stepSeq (hS : IsStrictInductiveSystem S τ)
       rw [mem_preimage, hcomp, ← mem_preimage (f := Submodule.inclusion _)]
       exact h1.trans (Set.ext_iff.mp ih x)
   have hW_sub_le : ∀ {j₁ j₂ : ℕ} (h : j₁ ≤ j₂),
-      Submodule.inclusion (hS.mono (hn_mono h)) ⁻¹' (Wseq j₂).1 = (Wseq j₁).1 := by
+      Submodule.inclusion (hS.mono (hn_mono h)) ⁻¹' (Wseq j₂).val = (Wseq j₁).val := by
     intro j₁ j₂ h; obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h; exact hW_le j₁ d
-  let W : Set E := ⋃ j : ℕ, (S (n j)).subtype '' (Wseq j).1
+  let W : Set E := ⋃ j : ℕ, (S (n j)).subtype '' (Wseq j).val
   have hW_abs : AbsConvex 𝕜 W := by
     refine ⟨balanced_iUnion fun j ↦ ?_, convex_RCLike_iff_convex_real.mpr ?_⟩
     · rintro c hc _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩
-      exact ⟨c • x, (Wseq j).2.2.1.smul_mem hc hx, rfl⟩
+      exact ⟨c • x, (Wseq j).property.2.1.smul_mem hc hx, rfl⟩
     · rintro x hx y hy a b ha hb hab
       rcases mem_iUnion.mp hx with ⟨j₁, x₁, hx₁, rfl⟩
       rcases mem_iUnion.mp hy with ⟨j₂, y₂, hy₂, rfl⟩
       let J := max j₁ j₂
-      have hxJ : Submodule.inclusion (hS.mono (hn_mono (le_max_left j₁ j₂))) x₁ ∈ (Wseq J).1 := by
+      have hxJ : Submodule.inclusion (hS.mono (hn_mono (le_max_left j₁ j₂))) x₁ ∈ (Wseq J).val := by
         rw [← mem_preimage, hW_sub_le (le_max_left j₁ j₂)]; exact hx₁
-      have hyJ : Submodule.inclusion (hS.mono (hn_mono (le_max_right j₁ j₂))) y₂ ∈ (Wseq J).1 := by
+      have hyJ : Submodule.inclusion (hS.mono (hn_mono (le_max_right j₁ j₂))) y₂ ∈
+          (Wseq J).val := by
         rw [← mem_preimage, hW_sub_le (le_max_right j₁ j₂)]; exact hy₂
-      exact mem_iUnion.mpr ⟨J, _, ((Wseq J).2.2.2.lift ℝ) hxJ hyJ ha hb hab, rfl⟩
-  have hW_pre_eq : ∀ j : ℕ, (S (n j)).subtype ⁻¹' W = (Wseq j).1 := fun j ↦ by
+      exact mem_iUnion.mpr ⟨J, _, ((Wseq J).property.2.2.lift ℝ) hxJ hyJ ha hb hab, rfl⟩
+  have hW_pre_eq : ∀ j : ℕ, (S (n j)).subtype ⁻¹' W = (Wseq j).val := fun j ↦ by
     ext x; simp only [W, mem_preimage, mem_iUnion, mem_image, Subtype.exists]
-    refine ⟨fun ⟨k, y, hyF, hy_seq, hyx⟩ ↦ ?_, fun hx ↦ ⟨j, x.1, x.2, hx, rfl⟩⟩
+    refine ⟨fun ⟨k, y, hyF, hy_seq, hyx⟩ ↦ ?_, fun hx ↦ ⟨j, x.val, x.property, hx, rfl⟩⟩
     change y = (x : E) at hyx
     let J := max j k
     have hxJ : (⟨(x : E), hS.mono (hn_mono (le_max_right j k)) (hyx ▸ hyF)⟩ : S (n J)) ∈
-        (Wseq J).1 := by
+        (Wseq J).val := by
       change Submodule.inclusion (hS.mono (hn_mono (le_max_right j k)))
-          (⟨(x : E), hyx ▸ hyF⟩ : S (n k)) ∈ (Wseq J).1
+          (⟨(x : E), hyx ▸ hyF⟩ : S (n k)) ∈ (Wseq J).val
       rw [← mem_preimage, hW_sub_le (le_max_right j k)]
       exact (show (⟨(x : E), hyx ▸ hyF⟩ : S (n k)) = ⟨y, hyF⟩ from Subtype.ext hyx.symm) ▸ hy_seq
-    change Submodule.inclusion (hS.mono (hn_mono (le_max_left j k))) x ∈ (Wseq J).1 at hxJ
+    change Submodule.inclusion (hS.mono (hn_mono (le_max_left j k))) x ∈ (Wseq J).val at hxJ
     rw [← mem_preimage, hW_sub_le (le_max_left j k)] at hxJ
     exact hxJ
   have hW_pre_nhds : ∀ k : ℕ, (S k).subtype ⁻¹' W ∈ @nhds (S k) (τ k) 0 := fun k ↦ by
     have hk_le : k ≤ n k := hn_cof k
-    have himg : (S k).subtype ⁻¹' W = Submodule.inclusion (hS.mono hk_le) ⁻¹' (Wseq k).1 := by
+    have himg : (S k).subtype ⁻¹' W = Submodule.inclusion (hS.mono hk_le) ⁻¹' (Wseq k).val := by
       rw [← hW_pre_eq k]; rfl
     rw [himg]; let _ := τ k; let _ := τ (n k)
-    exact (hS.continuous_inclusion_le hk_le).continuousAt.preimage_mem_nhds (Wseq k).2.1
+    exact (hS.continuous_inclusion_le hk_le).continuousAt.preimage_mem_nhds (Wseq k).property.1
   exact ⟨hS.nhds_zero_of_absConvex_preimage_nhds hW_abs hW_pre_nhds, hW_abs, hW_pre_eq⟩
 
 private lemma exists_absConvex_extension_from (hS : IsStrictInductiveSystem S τ)
@@ -662,16 +672,16 @@ private lemma exists_absConvex_extension_from (hS : IsStrictInductiveSystem S τ
   let P (j : ℕ) :=
     { W : Set (S (n₀ + j)) // W ∈ @nhds (S (n₀ + j)) (τ (n₀ + j)) 0 ∧ AbsConvex 𝕜 W }
   have hstep : ∀ (j : ℕ) (w : P j), ∃ w' : P (j + 1),
-      Submodule.inclusion (hS.le_succ (n₀ + j)) ⁻¹' w'.1 = w.1 := fun j w ↦ by
+      Submodule.inclusion (hS.le_succ (n₀ + j)) ⁻¹' w'.val = w.val := fun j w ↦ by
     obtain ⟨V, hV_nhds, hV_abs, hV_eq, _⟩ := hS.exists_absConvex_step_extension_avoid
       (hS.le_succ (n₀ + j)) (hclosed.isClosed_mem (n₀ + j)) (hS.isInducing_inclusion (n₀ + j))
-      w.2.1 w.2.2 none
+      w.property.1 w.property.2 none
     exact ⟨⟨V, hV_nhds, hV_abs⟩, hV_eq⟩
   let seq : ∀ j : ℕ, P j := Nat.rec ⟨U₀, hU₀_nhds, hU₀_abs⟩ fun j w ↦ (hstep j w).choose
   obtain ⟨hV_nhds, hV_abs, hV_eq⟩ := hS.absConvex_nhds_zero_of_stepSeq
     (fun a b hab ↦ Nat.add_le_add_left hab n₀) (fun k ↦ Nat.le_add_left k n₀) seq
     (fun j ↦ (hstep j (seq j)).choose_spec)
-  exact ⟨_, hV_nhds, hV_abs, by simpa [show (seq 0).1 = U₀ from rfl] using hV_eq 0⟩
+  exact ⟨_, hV_nhds, hV_abs, by simpa [show (seq 0).val = U₀ from rfl] using hV_eq 0⟩
 
 /-- **Dieudonné–Schwartz Theorem, Part (i) (Subspace Topology)**: for every `n : ℕ`,
 `strictInductiveTopology S τ` induces on `S n` its original topology `τ n`. -/
@@ -682,7 +692,7 @@ theorem isInducing_subtype (hS : IsStrictInductiveSystem S τ) (hclosed : HasClo
   let _ := strictInductiveTopology_isTopologicalAddGroup S τ
   let _ := τ n; have _ := hS.isTopologicalAddGroup n; have _ := hS.continuousSMul n
   have _ : ContinuousSMul ℝ (S n) := hS.continuousSMul_real n; have _ := hS.locallyConvexSpace n
-  have _ : LocallyConvexSpace 𝕜 (S n) := LocallyConvexSpace.of_real
+  have _ : LocallyConvexSpace 𝕜 (S n) := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   rw [IsTopologicalAddGroup.isInducing_iff_nhds_zero]
   refine le_antisymm
     ((strictInductiveTopology_continuous_subtype S τ n).tendsto' 0 0 rfl).le_comap fun W hW ↦ ?_
@@ -723,9 +733,9 @@ theorem isClosed_submodule (hS : IsStrictInductiveSystem S τ) (hclosed : HasClo
   have hnr : n ≤ r := Nat.le_sub_one_of_lt hnk
   have hxr_not : x₀ ∉ S r := Nat.find_min (hS.exists_mem x₀) (by omega)
   let x₀_r1 : S (r + 1) := ⟨x₀, hrk ▸ hxk⟩
-  have hhalf_not : (((1 / 2 : ℝ) : 𝕜) • x₀_r1 : S (r + 1)).1 ∉ S r := fun hmem ↦ by
-    have h2 : (2 : 𝕜) • (((1 / 2 : ℝ) : 𝕜) • x₀_r1).1 ∈ S r := (S r).smul_mem 2 hmem
-    have h2_eq : (2 : 𝕜) • (((1 / 2 : ℝ) : 𝕜) • x₀_r1).1 = x₀ := by
+  have hhalf_not : (((1 / 2 : ℝ) : 𝕜) • x₀_r1 : S (r + 1)).val ∉ S r := fun hmem ↦ by
+    have h2 : (2 : 𝕜) • (((1 / 2 : ℝ) : 𝕜) • x₀_r1).val ∈ S r := (S r).smul_mem 2 hmem
+    have h2_eq : (2 : 𝕜) • (((1 / 2 : ℝ) : 𝕜) • x₀_r1).val = x₀ := by
       change (2 : 𝕜) • (((1 / 2 : ℝ) : 𝕜) • x₀) = x₀
       rw [smul_smul]; push_cast; norm_num
     exact hxr_not (h2_eq ▸ h2)

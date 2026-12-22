@@ -320,7 +320,7 @@ private lemma sum_boolSgn_quad_eq_zero {ι : Type*} [DecidableEq ι] (A : Finset
     rw [hf i, hf k, hf p, hf q]
     have hprod : (if r = i then (-1 : ℝ) else 1) * (if r = k then -1 else 1) *
         (if r = p then -1 else 1) * (if r = q then -1 else 1) = -1 := by
-      split_ifs at hr ⊢ <;> (try omega) <;> norm_num
+      split_ifs at hr ⊢ <;> first | omega | exact hr.elim False.elim False.elim | norm_num
     calc ((if r = i then -1 else 1) * boolSgn (ε i)) *
             ((if r = k then -1 else 1) * boolSgn (ε k)) *
             ((if r = p then -1 else 1) * boolSgn (ε p)) *
@@ -578,17 +578,17 @@ private lemma coord_finset_sum_smul {X : Type*} [NormedAddCommGroup X] [NormedSp
 private lemma norm_signed_sum_le
     (u : UnconditionalSchauderBasis ℕ 𝕜 (TsirelsonConvexified 𝕜 2))
     (A : Finset ℕ) (a : ℕ → 𝕜) (ε : A → Bool) :
-    ‖∑ i : A, (boolSgn (ε i) : 𝕜) • (a i.1 • u i.1)‖ ≤
+    ‖∑ i : A, (boolSgn (ε i) : 𝕜) • (a i.val • u i.val)‖ ≤
       (2 * (u.nnNormProjBound : ℝ)) * ‖∑ n ∈ A, a n • u n‖ := by
   classical
   let s (n : ℕ) : ℝ := if h : n ∈ A then boolSgn (ε ⟨n, h⟩) else 1
   have hs (n : ℕ) (hn : n ∈ A) : |s n| ≤ 1 := by simp [s, hn]
-  have heq : ∑ i : A, (boolSgn (ε i) : 𝕜) • (a i.1 • u i.1) =
+  have heq : ∑ i : A, (boolSgn (ε i) : 𝕜) • (a i.val • u i.val) =
       ∑ n ∈ A, (s n : 𝕜) • u.coord n (∑ k ∈ A, a k • u k) • u n := by
     rw [← Finset.sum_coe_sort A]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [coord_finset_sum_smul u A a i.2]
-    simp [s, i.2]
+    rw [coord_finset_sum_smul u A a i.property]
+    simp [s, i.property]
   rw [heq]
   have h := u.norm_sum_ofReal_smul_coord_smul_le u.norm_proj_le_nnNormProjBound A
     zero_le_one hs (∑ n ∈ A, a n • u n)
@@ -598,15 +598,15 @@ private lemma norm_le_signed_sum
     (u : UnconditionalSchauderBasis ℕ 𝕜 (TsirelsonConvexified 𝕜 2))
     (A : Finset ℕ) (a : ℕ → 𝕜) (ε : A → Bool) :
     ‖∑ n ∈ A, a n • u n‖ ≤
-      (2 * (u.nnNormProjBound : ℝ)) * ‖∑ i : A, (boolSgn (ε i) : 𝕜) • (a i.1 • u i.1)‖ := by
+      (2 * (u.nnNormProjBound : ℝ)) * ‖∑ i : A, (boolSgn (ε i) : 𝕜) • (a i.val • u i.val)‖ := by
   classical
   let s (n : ℕ) : ℝ := if h : n ∈ A then boolSgn (ε ⟨n, h⟩) else 1
   have hs (n : ℕ) (hn : n ∈ A) : |s n| ≤ 1 := by simp [s, hn]
   let b (n : ℕ) : 𝕜 := (s n : 𝕜) * a n
-  have hsigned : ∑ i : A, (boolSgn (ε i) : 𝕜) • (a i.1 • u i.1) = ∑ n ∈ A, b n • u n := by
+  have hsigned : ∑ i : A, (boolSgn (ε i) : 𝕜) • (a i.val • u i.val) = ∑ n ∈ A, b n • u n := by
     rw [← Finset.sum_coe_sort A]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp [b, s, i.2, smul_smul]
+    simp [b, s, i.property, smul_smul]
   have hrecover : ∑ n ∈ A, a n • u n =
       ∑ n ∈ A, (s n : 𝕜) • u.coord n (∑ k ∈ A, b k • u k) • u n := by
     refine Finset.sum_congr rfl fun n hn ↦ ?_
@@ -643,18 +643,18 @@ theorem tNorm_sqFunc_le
   have hcard_pos : (0 : ℝ) < (Fintype.card (A → Bool) : ℝ) := by
     exact_mod_cast Fintype.card_pos (α := A → Bool)
   let xε (ε : A → Bool) : TsirelsonConvexified 𝕜 2 :=
-    ∑ i : A, (boolSgn (ε i) : 𝕜) • (a i.1 • u i.1)
+    ∑ i : A, (boolSgn (ε i) : 𝕜) • (a i.val • u i.val)
   have hcoord (j : ℕ) :
       ∑ i ∈ A, ‖a i‖ ^ 2 * ‖u i j‖ ^ 2 =
         (Fintype.card (A → Bool) : ℝ)⁻¹ * ∑ ε : A → Bool, ‖xε ε j‖ ^ 2 := by
-    have hrad := radAvg_norm_sq_eq A (fun i : A ↦ a i.1 * u i.1 j)
+    have hrad := radAvg_norm_sq_eq A (fun i : A ↦ a i.val * u i.val j)
     unfold radAvg at hrad
     rw [← div_eq_inv_mul]
     calc ∑ i ∈ A, ‖a i‖ ^ 2 * ‖u i j‖ ^ 2
-        = ∑ i : A, ‖a i.1 * u i.1 j‖ ^ 2 := by
+        = ∑ i : A, ‖a i.val * u i.val j‖ ^ 2 := by
           rw [← Finset.sum_coe_sort A]
           exact Finset.sum_congr rfl fun i _ ↦ by rw [norm_mul, mul_pow]
-      _ = (∑ ε : A → Bool, ‖∑ i : A, (boolSgn (ε i) : 𝕜) * (a i.1 * u i.1 j)‖ ^ 2) /
+      _ = (∑ ε : A → Bool, ‖∑ i : A, (boolSgn (ε i) : 𝕜) * (a i.val * u i.val j)‖ ^ 2) /
             (Fintype.card (A → Bool) : ℝ) := hrad.symm
       _ = (∑ ε : A → Bool, ‖xε ε j‖ ^ 2) / (Fintype.card (A → Bool) : ℝ) := by
           congr 1; refine Finset.sum_congr rfl fun ε _ ↦ ?_
@@ -692,7 +692,7 @@ theorem norm_sq_le_tNorm_sqFunc
   let e : Fin N ≃ (A → Bool) := (Fintype.equivFin (A → Bool)).symm
   let x : TsirelsonConvexified 𝕜 2 := ∑ i ∈ A, a i • u i
   let xε (ε : A → Bool) : TsirelsonConvexified 𝕜 2 :=
-    ∑ i : A, (boolSgn (ε i) : 𝕜) • (a i.1 • u i.1)
+    ∑ i : A, (boolSgn (ε i) : 𝕜) • (a i.val • u i.val)
   let K : ℝ := 2 * (u.nnNormProjBound : ℝ)
   have hK_nn : 0 ≤ K := by positivity
   let f (k : Fin N) (j : ℕ) : ℝ := ‖xε (e k) j‖ ^ 2
@@ -724,7 +724,7 @@ theorem norm_sq_le_tNorm_sqFunc
       (Real.sqrt (N : ℝ))⁻¹ * Real.sqrt (∑ k : Fin N, (f k j) ^ 2) ≤
         2 * (∑ i ∈ A, ‖a i‖ ^ 2 * ‖u i j‖ ^ 2) := by
     have hsum_eq : ∑ k : Fin N, (f k j) ^ 2 =
-        ∑ ε : A → Bool, ‖∑ i : A, (boolSgn (ε i) : 𝕜) * (a i.1 * u i.1 j)‖ ^ 4 := by
+        ∑ ε : A → Bool, ‖∑ i : A, (boolSgn (ε i) : 𝕜) * (a i.val * u i.val j)‖ ^ 4 := by
       have h1 : ∑ k : Fin N, (f k j) ^ 2 = ∑ ε : A → Bool, (‖xε ε j‖ ^ 2) ^ 2 :=
         Equiv.sum_comp e fun ε ↦ (‖xε ε j‖ ^ 2) ^ 2
       rw [h1]
@@ -732,9 +732,9 @@ theorem norm_sq_le_tNorm_sqFunc
       rw [show (‖xε ε j‖ ^ 2) ^ 2 = ‖xε ε j‖ ^ 4 by ring]
       congr 2; simp only [xε, TsirelsonConvexified.finset_sum_apply,
         TsirelsonConvexified.smul_apply]
-    have h4m := radAvg_norm_four_le A (fun i : A ↦ a i.1 * u i.1 j)
+    have h4m := radAvg_norm_four_le A (fun i : A ↦ a i.val * u i.val j)
     unfold radAvg at h4m
-    have hsq_eq : ∑ i : A, ‖a i.1 * u i.1 j‖ ^ 2 = ∑ i ∈ A, ‖a i‖ ^ 2 * ‖u i j‖ ^ 2 := by
+    have hsq_eq : ∑ i : A, ‖a i.val * u i.val j‖ ^ 2 = ∑ i ∈ A, ‖a i‖ ^ 2 * ‖u i j‖ ^ 2 := by
       rw [← Finset.sum_coe_sort A]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [norm_mul, mul_pow]
     rw [hsq_eq] at h4m

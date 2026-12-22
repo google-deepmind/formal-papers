@@ -44,6 +44,12 @@ universal quantifier `∀ ε > 0` cannot be weakened to a single radius `ε = 1`
   `BoundedContinuousFunction.ultrafilterLimDual`,
   `BoundedContinuousFunction.not_isCompact_closure_toWeakSpace_range_natTailIndicator`:
   sharpness counterexample in `ℕ →ᵇ ℝ` showing `∀ ε > 0` cannot be relaxed to `ε = 1`.
+
+## References
+
+* Eduard Emelyanov, Nazife Erkursun-Ozcan, Svetlana Gorokhova, *Collective order boundedness of
+  sets of operators between ordered vector spaces*, arXiv:2410.17030 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -194,9 +200,8 @@ theorem Bornology.IsBounded.isCompact_closure_toWeakSpace_real
     {A : Set ℝ} (hA : Bornology.IsBounded A) :
     IsCompact (closure (toWeakSpace ℝ ℝ '' A)) := by
   refine hA.isCompact_closure_toWeakSpace_of_forall_subset_add_ball fun ε _ ↦ ?_
-  have hW : IsCompact (toWeakSpace ℝ ℝ '' closure A) := by
-    simpa only [toWeakSpaceCLM_eq_toWeakSpace] using
-      hA.isCompact_closure.image (map_continuous (toWeakSpaceCLM ℝ ℝ))
+  have hW : IsCompact (toWeakSpace ℝ ℝ '' closure A) :=
+    hA.isCompact_closure.image WeakSpace.continuous_toWeakSpace
   refine ⟨closure A, hW, fun x hx ↦ ?_⟩
   refine Set.mem_add.mpr ⟨x, subset_closure hx, 0, ?_, add_zero x⟩
   exact ⟨0, mem_closedBall_self zero_le_one, smul_zero ε⟩
@@ -337,7 +342,7 @@ theorem not_isCompact_closure_toWeakSpace_range_natTailIndicator :
         1
         fun f ↦ by simpa using f.norm_coe_le_norm k
     have hweak_k : Tendsto (fun n ↦ natTailIndicator (φ n) k) atTop (𝓝 (x k)) :=
-      ((WeakBilin.eval_continuous (topDualPairing ℝ (ℕ →ᵇ ℝ)).flip evalk).tendsto
+      ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ (ℕ →ᵇ ℝ)) evalk).tendsto
         (toWeakSpace ℝ (ℕ →ᵇ ℝ) x)).comp hlim
     have hzero_k : Tendsto (fun n ↦ natTailIndicator (φ n) k) atTop (𝓝 0) := by
       refine tendsto_const_nhds.congr' ?_
@@ -349,7 +354,7 @@ theorem not_isCompact_closure_toWeakSpace_range_natTailIndicator :
   have h𝒰 : (𝒰 : Filter ℕ) ≤ atTop := Ultrafilter.of_le atTop
   let L := ultrafilterLimDual 𝒰
   have hweak_L : Tendsto (fun n ↦ L (natTailIndicator (φ n))) atTop (𝓝 (L x)) :=
-    ((WeakBilin.eval_continuous (topDualPairing ℝ (ℕ →ᵇ ℝ)).flip L).tendsto
+    ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ (ℕ →ᵇ ℝ)) L).tendsto
       (toWeakSpace ℝ (ℕ →ᵇ ℝ) x)).comp hlim
   have hL_const : Tendsto (fun n ↦ L (natTailIndicator (φ n))) atTop (𝓝 1) := by
     simp_rw [L, ultrafilterLimDual_natTailIndicator h𝒰]

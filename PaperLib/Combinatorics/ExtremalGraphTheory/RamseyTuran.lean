@@ -60,6 +60,11 @@ quasirandomness on canonical `Mathlib` `SimpleGraph` carriers:
 * `SimpleGraph.edgeDensity_eq_avg_powersetCard_rat`,
   `SimpleGraph.edgeDensity_eq_avg_powersetCard`,
   `SimpleGraph.exists_powersetCard_edgeDensity_le`.
+
+## References
+
+* Béla Csaba, *On the Ramsey-Turán problem for 4-cliques*, arXiv:2503.00644 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -310,7 +315,7 @@ theorem IsC3C5Free.card_edgeFinset_le_indepNum_sq {V : Type*} [Fintype V]
       have hI_sub_U : I ⊆ U := by
         intro u hu
         rcases Finset.mem_map.mp hu with ⟨w, _, rfl⟩
-        exact w.2
+        exact w.property
       have hdisj_I_N₁ : Disjoint I N₁ := by
         refine Finset.disjoint_left.mpr fun u huI huN₁ ↦ ?_
         exact (Finset.mem_sdiff.mp (hI_sub_U huI)).2

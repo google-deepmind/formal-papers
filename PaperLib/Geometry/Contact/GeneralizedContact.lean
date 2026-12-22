@@ -3,9 +3,13 @@ module
 public import PaperLib.Geometry.Complex.GeneralizedComplex.Manifold
 public import PaperLib.Geometry.Manifold.CourantAlgebroid.Dorfman
 
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Translate
 import TauCeti.Geometry.Symplectic.Manifold.Flat
 
@@ -33,6 +37,11 @@ contact metric structures, and invariance under closed `B`-field gauge transform
 - `PaperLib.GeneralizedContact.AlmostGeneralizedContactStructure`,
   `PaperLib.GeneralizedContact.GeneralizedAlmostContactMetric`: smooth structures on `M`,
   `IsGeneralizedContact`, `IsStrong`, `IsNormal`, and `B`-field transformations.
+
+## References
+
+* Janet Talvacchia, *CR structures, k-contact structures, and generalized Sasakian structures*,
+  arXiv:2408.13835 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -324,7 +333,7 @@ def eigOneZero (𝓟 : LinearGeneralizedAlmostContact V) :
     LinearMap.ker (complexPairing ((1 : ℂ) ⊗ₜ[ℝ] 𝓟.eMinus))
 
 /-- The `-i`-eigenspace `E^{(0,1)}` of `Φ_ℂ` orthogonal to `E_±`. -/
-def eigZeroOne (𝓟 : LinearGeneralizedAlmostContact V) :
+@[expose] def eigZeroOne (𝓟 : LinearGeneralizedAlmostContact V) :
     Submodule ℂ (ℂ ⊗[ℝ] (V × Module.Dual ℝ V)) :=
   LinearMap.ker (𝓟.toLinearMap.baseChange ℂ + Complex.I • LinearMap.id) ⊓
     LinearMap.ker (complexPairing ((1 : ℂ) ⊗ₜ[ℝ] 𝓟.ePlus)) ⊓
@@ -386,12 +395,12 @@ theorem mem_eigOneZero_iff_exists (𝓟 : LinearGeneralizedAlmostContact V)
         mul_zero, sub_self]
 
 /-- The maximal isotropic subbundle `L⁺ = ℂ E₊ ⊕ E^{(1,0)}`. -/
-def lPlus (𝓟 : LinearGeneralizedAlmostContact V) :
+@[expose] def lPlus (𝓟 : LinearGeneralizedAlmostContact V) :
     Submodule ℂ (ℂ ⊗[ℝ] (V × Module.Dual ℝ V)) :=
   (ℂ ∙ ((1 : ℂ) ⊗ₜ[ℝ] 𝓟.ePlus)) ⊔ 𝓟.eigOneZero
 
 /-- The maximal isotropic subbundle `L⁻ = ℂ E₋ ⊕ E^{(1,0)}`. -/
-def lMinus (𝓟 : LinearGeneralizedAlmostContact V) :
+@[expose] def lMinus (𝓟 : LinearGeneralizedAlmostContact V) :
     Submodule ℂ (ℂ ⊗[ℝ] (V × Module.Dual ℝ V)) :=
   (ℂ ∙ ((1 : ℂ) ⊗ₜ[ℝ] 𝓟.eMinus)) ⊔ 𝓟.eigOneZero
 
@@ -477,14 +486,14 @@ private theorem finrank_eigOneZero_add_one [FiniteDimensional ℝ V]
   have hdim_ker : Module.finrank ℝ 𝓟.kerPair = 2 * Module.finrank ℂ 𝓟.eigOneZero := by
     let ψ : 𝓟.kerPair →ₗ[ℝ] 𝓟.eigOneZero :=
       { toFun u :=
-          ⟨(1 : ℂ) ⊗ₜ[ℝ] u.1 - Complex.I ⊗ₜ[ℝ] (𝓟 u.1),
-            (𝓟.mem_eigOneZero_iff_exists _).mpr ⟨u.1, u.2, rfl⟩⟩
+          ⟨(1 : ℂ) ⊗ₜ[ℝ] u.val - Complex.I ⊗ₜ[ℝ] (𝓟 u.val),
+            (𝓟.mem_eigOneZero_iff_exists _).mpr ⟨u.val, u.property, rfl⟩⟩
         map_add' u v := Subtype.ext <| by
           simp only [Submodule.coe_add, map_add, TensorProduct.tmul_add]
           abel
         map_smul' c u := Subtype.ext <| by
-          change (1 : ℂ) ⊗ₜ[ℝ] (c • u.1) - Complex.I ⊗ₜ[ℝ] (𝓟 (c • u.1)) =
-            c • ((1 : ℂ) ⊗ₜ[ℝ] u.1 - Complex.I ⊗ₜ[ℝ] (𝓟 u.1))
+          change (1 : ℂ) ⊗ₜ[ℝ] (c • u.val) - Complex.I ⊗ₜ[ℝ] (𝓟 (c • u.val)) =
+            c • ((1 : ℂ) ⊗ₜ[ℝ] u.val - Complex.I ⊗ₜ[ℝ] (𝓟 u.val))
           simp only [𝓟.apply_smul, TensorProduct.tmul_smul]
           module }
     have hψ_inj : Function.Injective ψ := fun u v h ↦ by
@@ -493,7 +502,7 @@ private theorem finrank_eigOneZero_add_one [FiniteDimensional ℝ V]
         one_tmul_add_I_tmul_inj] at hv
       exact Subtype.ext hv.1
     have hψ_surj : Function.Surjective ψ := fun z ↦ by
-      obtain ⟨u, hu, hzu⟩ := (𝓟.mem_eigOneZero_iff_exists z.1).mp z.2
+      obtain ⟨u, hu, hzu⟩ := (𝓟.mem_eigOneZero_iff_exists z.val).mp z.property
       exact ⟨⟨u, hu⟩, Subtype.ext hzu.symm⟩
     let eR : 𝓟.kerPair ≃ₗ[ℝ] 𝓟.eigOneZero := LinearEquiv.ofBijective ψ ⟨hψ_inj, hψ_surj⟩
     have hrf := eR.finrank_eq
@@ -770,7 +779,7 @@ variable {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [Charte
 
 /-- Pointwise evaluation of a `ComplexGeneralizedSection` inside
 `ℂ ⊗[ℝ] (TangentSpace I x × Module.Dual ℝ (TangentSpace I x))`. -/
-def ComplexGeneralizedSection.evalAt (s : ComplexGeneralizedSection I M) (x : M) :
+@[expose] def ComplexGeneralizedSection.evalAt (s : ComplexGeneralizedSection I M) (x : M) :
     ℂ ⊗[ℝ] (TangentSpace I x × Module.Dual ℝ (TangentSpace I x)) :=
   (1 : ℂ) ⊗ₜ[ℝ] (s.1.1 x, (SmoothForm.degreeOneEquiv s.1.2 x).toLinearMap) +
     Complex.I ⊗ₜ[ℝ] (s.2.1 x, (SmoothForm.degreeOneEquiv s.2.2 x).toLinearMap)
@@ -858,7 +867,7 @@ theorem courantBracket_bFieldGauge {B : SmoothForm I M ℝ 2} (hB : B.IsClosed)
   rw [hlift]
 
 /-- Complex-bilinear extension of the Courant bracket to `ComplexGeneralizedSection I M`. -/
-def complexCourantBracket (s₁ s₂ : ComplexGeneralizedSection I M) :
+@[expose] def complexCourantBracket (s₁ s₂ : ComplexGeneralizedSection I M) :
     ComplexGeneralizedSection I M :=
   (courantBracket s₁.1 s₂.1 - courantBracket s₁.2 s₂.2,
     courantBracket s₁.1 s₂.2 + courantBracket s₁.2 s₂.1)
@@ -925,10 +934,10 @@ private theorem contMDiff_bFieldBundleMap (B : SmoothTwoForm I M) (s : ℝ) :
   intro q
   have hq : ContMDiffAt (I.prod 𝓘(ℝ, E × (E →L[ℝ] ℝ))) (I.prod 𝓘(ℝ, E)) ∞
       (fun r : TotalSpace (E × (E →L[ℝ] ℝ)) (GeneralizedTangentFiber I M) ↦
-        TotalSpace.mk' E (E := TangentSpace I) r.proj r.2.1) q ∧
+        TotalSpace.mk' E (E := TangentSpace I) r.proj r.snd.1) q ∧
       ContMDiffAt (I.prod 𝓘(ℝ, E × (E →L[ℝ] ℝ))) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
       (fun r : TotalSpace (E × (E →L[ℝ] ℝ)) (GeneralizedTangentFiber I M) ↦
-        TotalSpace.mk' (E →L[ℝ] ℝ) (E := CotangentFiber I M) r.proj r.2.2) q :=
+        TotalSpace.mk' (E →L[ℝ] ℝ) (E := CotangentFiber I M) r.proj r.snd.2) q :=
     (Bundle.contMDiffAt_totalSpace_prod_iff (E₁ := TangentSpace I)
       (E₂ := CotangentFiber I M)).mp contMDiffAt_id
   have hproj : ContMDiffAt (I.prod 𝓘(ℝ, E × (E →L[ℝ] ℝ))) I ∞
@@ -937,7 +946,7 @@ private theorem contMDiff_bFieldBundleMap (B : SmoothTwoForm I M) (s : ℝ) :
   have hB : ContMDiffAt (I.prod 𝓘(ℝ, E × (E →L[ℝ] ℝ))) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
       (fun r : TotalSpace (E × (E →L[ℝ] ℝ)) (GeneralizedTangentFiber I M) ↦
         TotalSpace.mk' (E →L[ℝ] ℝ) (E := CotangentFiber I M) r.proj
-          ((s • SmoothTwoForm.flat B r.proj) r.2.1)) q :=
+          ((s • SmoothTwoForm.flat B r.proj) r.snd.1)) q :=
     ((contMDiff_const.smul_section (SmoothTwoForm.contMDiff_flat B) q.proj).comp q
       hproj).clm_bundle_apply hq.1
   exact (Bundle.contMDiffAt_totalSpace_prod_iff (E₁ := TangentSpace I)
@@ -1002,7 +1011,7 @@ theorem etaForm_def (𝓟 : AlmostGeneralizedContactStructure I M) :
 
 /-- Closure of `L⁺` under the complexified Courant bracket on smooth complex generalized
 sections. -/
-def IsLPlusClosed (𝓟 : AlmostGeneralizedContactStructure I M) : Prop :=
+@[expose] def IsLPlusClosed (𝓟 : AlmostGeneralizedContactStructure I M) : Prop :=
   ∀ ⦃s₁ s₂ : ComplexGeneralizedSection I M⦄,
     (∀ x, s₁.evalAt x ∈ (𝓟.atPoint x).lPlus) →
     (∀ x, s₂.evalAt x ∈ (𝓟.atPoint x).lPlus) →
@@ -1010,7 +1019,7 @@ def IsLPlusClosed (𝓟 : AlmostGeneralizedContactStructure I M) : Prop :=
 
 /-- Closure of `L⁻` under the complexified Courant bracket on smooth complex generalized
 sections. -/
-def IsLMinusClosed (𝓟 : AlmostGeneralizedContactStructure I M) : Prop :=
+@[expose] def IsLMinusClosed (𝓟 : AlmostGeneralizedContactStructure I M) : Prop :=
   ∀ ⦃s₁ s₂ : ComplexGeneralizedSection I M⦄,
     (∀ x, s₁.evalAt x ∈ (𝓟.atPoint x).lMinus) →
     (∀ x, s₂.evalAt x ∈ (𝓟.atPoint x).lMinus) →
@@ -1369,6 +1378,12 @@ def GeneralizedMetricStructure.bFieldTransform (B : SmoothTwoForm I M)
       have h2 := congrArg
         (fun p ↦ (linearBFieldGauge (B.bilinFormAt x) ((G.atPoint x) p)).2 w) hneg
       simpa [LinearGeneralizedMetric.toContinuousEndomorphism_apply] using (h1.trans h2).symm
+
+/-- Pointwise evaluation of `GeneralizedMetricStructure.bFieldTransform`. -/
+theorem GeneralizedMetricStructure.bFieldTransform_atPoint (B : SmoothTwoForm I M)
+    (G : GeneralizedMetricStructure I M) (x : M) :
+    (G.bFieldTransform B).atPoint x =
+      (G.atPoint x).bFieldTransform (B.bilinFormAt x) (SmoothForm.isAlt_bilinFormAt B x) := by rfl
 
 /-- Smooth `B`-field gauge transform on a `GeneralizedAlmostContactMetric`. -/
 def GeneralizedAlmostContactMetric.bFieldTransform (B : SmoothTwoForm I M)

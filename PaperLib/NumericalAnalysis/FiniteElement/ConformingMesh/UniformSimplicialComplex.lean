@@ -14,6 +14,11 @@ non-vacuity witness at `N = 2` for `FiniteElement.p1NodalHat`, `FiniteElement.ve
 
 * `FiniteElement.isTriangulationSimplicialComplex_uniformTriMesh`
 * `FiniteElement.exists_uniformTriMesh2_p1Nodal_witness`
+
+## References
+
+* Fethi Ben Belgacem, *Optimisation approach for the Monge-Ampere equation*, arXiv:1701.05388
+  (2017) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -69,6 +69,8 @@ number:
   (1966), 51–57.
 - J. Pach and G. Tardos, *Forbidden paths and cycles in ordered graphs and matrices*, Israel J.
   Math. **155** (2006), 359–380.
+* Christian Reiher, Vojtěch Rödl, Marcelo Sales, Mathias Schacht, *Relative Tur\'an densities of
+  ordered graphs*, arXiv:2501.06853 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -274,10 +276,10 @@ private lemma mul_orderedTuranNumber_succ_le {W : Type*} [Preorder W] (F : Simpl
           let i : Fin n := (finSuccAboveOrderIso v).symm ⟨x, hxv⟩
           let j : Fin n := (finSuccAboveOrderIso v).symm ⟨y, hyv⟩
           have hi : ι i = x := by
-            change (⟨v.succAbove i, v.succAbove_ne i⟩ : { z : Fin (n + 1) // z ≠ v }).1 = x
+            change (⟨v.succAbove i, v.succAbove_ne i⟩ : { z : Fin (n + 1) // z ≠ v }).val = x
             rw [← finSuccAboveOrderIso_apply, (finSuccAboveOrderIso v).apply_symm_apply]
           have hj : ι j = y := by
-            change (⟨v.succAbove j, v.succAbove_ne j⟩ : { z : Fin (n + 1) // z ≠ v }).1 = y
+            change (⟨v.succAbove j, v.succAbove_ne j⟩ : { z : Fin (n + 1) // z ≠ v }).val = y
             rw [← finSuccAboveOrderIso_apply, (finSuccAboveOrderIso v).apply_symm_apply]
           exact Finset.mem_map.mpr ⟨s(i, j),
             by rw [mem_edgeFinset, mem_edgeSet, comap_adj, hi, hj]; exact heG,
@@ -511,18 +513,18 @@ theorem intervalChromaticNumber_mono {V W : Type*} [Finite V] [LinearOrder V]
 private lemma strictMono_of_monotone_pathGraph_coloring {n m : ℕ}
     {c : (pathGraph n).Coloring (Fin m)} (hc : Monotone c) : StrictMono c := by
   intro i j hij
-  suffices h : ∀ d : ℕ, ∀ y : Fin n, y.1 = i.1 + d + 1 → c i < c y from
-    h (j.1 - i.1 - 1) j (by omega)
+  suffices h : ∀ d : ℕ, ∀ y : Fin n, y.val = i.val + d + 1 → c i < c y from
+    h (j.val - i.val - 1) j (by omega)
   intro d; induction d with
   | zero =>
     intro y hy
-    exact lt_of_le_of_ne (hc (show i ≤ y by change i.1 ≤ y.1; omega))
+    exact lt_of_le_of_ne (hc (show i ≤ y by change i.val ≤ y.val; omega))
       (c.valid (pathGraph_adj.mpr (Or.inl (by omega))))
   | succ d ih =>
     intro y hy
-    let y' : Fin n := ⟨i.1 + d + 1, by omega⟩
+    let y' : Fin n := ⟨i.val + d + 1, by omega⟩
     exact (ih y' rfl).trans
-      (lt_of_le_of_ne (hc (show y' ≤ y by change y'.1 ≤ y.1; dsimp [y']; omega))
+      (lt_of_le_of_ne (hc (show y' ≤ y by change y'.val ≤ y.val; dsimp [y']; omega))
         (c.valid (pathGraph_adj.mpr (Or.inl (by dsimp [y']; omega)))))
 
 /-- The monotone path `pathGraph n` has interval chromatic number `n`. -/
@@ -570,8 +572,8 @@ private lemma exists_ordered_blocks_of_disjoint {V : Type*} [LinearOrder V] (t :
       have ht_le (i : Fin (r + 1)) : t ≤ #(A i) := by nlinarith [hcard i]
       let e (i : Fin (r + 1)) : Fin #(A i) ↪o V := (A i).orderEmbOfFin rfl
       let emb (i : Fin (r + 1)) : Fin t ↪ V :=
-        ⟨fun k ↦ e i ⟨k.1, k.2.trans_le (ht_le i)⟩, fun k₁ k₂ h ↦
-          Fin.ext (congrArg (fun z : Fin #(A i) ↦ z.1) ((e i).injective h))⟩
+        ⟨fun k ↦ e i ⟨k.val, k.isLt.trans_le (ht_le i)⟩, fun k₁ k₂ h ↦
+          Fin.ext (congrArg (fun z : Fin #(A i) ↦ z.val) ((e i).injective h))⟩
       let S (i : Fin (r + 1)) : Finset V := Finset.univ.map (emb i)
       have hS_sub (i : Fin (r + 1)) : S i ⊆ A i := fun x hx ↦ by
         obtain ⟨k, _, rfl⟩ := Finset.mem_map.mp hx
@@ -580,14 +582,14 @@ private lemma exists_ordered_blocks_of_disjoint {V : Type*} [LinearOrder V] (t :
       let m (i : Fin (r + 1)) : V := e i ⟨t - 1, (Nat.sub_lt ht zero_lt_one).trans_le (ht_le i)⟩
       have hS_le_m {i : Fin (r + 1)} {x : V} (hx : x ∈ S i) : x ≤ m i := by
         obtain ⟨k, _, rfl⟩ := Finset.mem_map.mp hx
-        exact (e i).monotone (show (⟨k.1, _⟩ : Fin #(A i)) ≤ ⟨t - 1, _⟩ from by
-          change k.1 ≤ t - 1; omega)
+        exact (e i).monotone (show (⟨k.val, _⟩ : Fin #(A i)) ≤ ⟨t - 1, _⟩ from by
+          change k.val ≤ t - 1; omega)
       have hm_lt_sdiff {i : Fin (r + 1)} {y : V} (hy : y ∈ A i \ S i) : m i < y := by
         rw [Finset.mem_sdiff] at hy
         obtain ⟨l, rfl⟩ : y ∈ Set.range (e i) := by rw [Finset.range_orderEmbOfFin]; exact hy.1
-        have hlt_l : ¬ l.1 < t := fun hlt ↦
-          hy.2 (Finset.mem_map.mpr ⟨⟨l.1, hlt⟩, Finset.mem_univ _, rfl⟩)
-        exact (e i).strictMono (show (⟨t - 1, _⟩ : Fin #(A i)) < l by change t - 1 < l.1; omega)
+        have hlt_l : ¬ l.val < t := fun hlt ↦
+          hy.2 (Finset.mem_map.mpr ⟨⟨l.val, hlt⟩, Finset.mem_univ _, rfl⟩)
+        exact (e i).strictMono (show (⟨t - 1, _⟩ : Fin #(A i)) < l by change t - 1 < l.val; omega)
       obtain ⟨i₀, _, hi₀⟩ := Finset.exists_min_image Finset.univ m Finset.univ_nonempty
       let A' (j : Fin r) : Finset V := A (i₀.succAbove j) \ S (i₀.succAbove j)
       have hdisj' : Pairwise (fun j₁ j₂ ↦ Disjoint (A' j₁) (A' j₂)) := fun j₁ j₂ hj ↦

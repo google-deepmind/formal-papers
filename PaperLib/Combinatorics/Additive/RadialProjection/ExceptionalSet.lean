@@ -44,6 +44,11 @@ finite-dimensional vector space $V$ over a finite field $F$ ($q = |F|$):
 - `PaperLib.AffineSubspace.pow_le_ncard_radialProj_lt_fifty_inv_of_affineSubspace`,
   `PaperLib.AffineSubspace.radialProj_biUnion_isAffineLine_through`: affine-subspace tightness and
   union-of-lines degree-bound equality.
+
+## References
+
+* Paige Bright, Ben Lund, Thang Pham, *On a radial projection conjecture and pinned directions
+  in finite spaces*, arXiv:2311.05127 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,7 +67,7 @@ private lemma ncard_collinearPairs_eq_sum_radialProj (y : V) (E : Set V)
     [Fintype (radialProj F y E)] :
     {p : V × V |
         p.1 ∈ E ∧ p.2 ∈ E ∧ p.1 ≠ p.2 ∧ y ∈ affineSpan F ({p.1, p.2} : Set V)}.ncard =
-      ∑ ℓ : radialProj F y E, (E ∩ (ℓ.1 : Set V)).ncard * ((E ∩ (ℓ.1 : Set V)).ncard - 1) := by
+      ∑ ℓ : radialProj F y E, (E ∩ (ℓ.val : Set V)).ncard * ((E ∩ (ℓ.val : Set V)).ncard - 1) := by
   have : Finite V := Module.finite_of_finite F
   cases nonempty_fintype V; classical
   let S := E.toFinset
@@ -105,7 +110,7 @@ private lemma ncard_collinearPairs_eq_sum_radialProj (y : V) (E : Set V)
         hp₂.1.2 hp₂.2.1.2 hp₂.2.2).symm)
   rw [hQ_eq, hbiU, Finset.card_biUnion hdisj, Finset.sum_map]
   refine Finset.sum_congr rfl fun ℓ _ ↦ ?_; dsimp only [Function.Embedding.coeFn_mk]
-  have hc : (E ∩ (ℓ.1 : Set V)).ncard = (S.filter (· ∈ ℓ.1)).card := by
+  have hc : (E ∩ (ℓ.val : Set V)).ncard = (S.filter (· ∈ ℓ.val)).card := by
     rw [Set.ncard_eq_toFinset_card']; congr 1; ext x; simp [S]
   rw [hc, Finset.offDiag_card, Nat.mul_sub_one]
 
@@ -123,14 +128,14 @@ private lemma mul_lt_collinearPairs_of_ncard_radialProj_lt {y : V} {E : Set V} {
   let m : ℕ := (radialProj F y E).ncard
   have hm_pos : (0 : ℝ) < (m : ℝ) :=
     Nat.cast_pos.mpr (one_le_ncard_radialProj_of_two_le_ncard F y hE2)
-  let Sy : ℕ := ∑ ℓ : radialProj F y E, (E ∩ (ℓ.1 : Set V)).ncard
+  let Sy : ℕ := ∑ ℓ : radialProj F y E, (E ∩ (ℓ.val : Set V)).ncard
   have hE_le_Sy : (E.ncard : ℝ) ≤ (Sy : ℝ) := Nat.cast_le.mpr (le_sum_ncard_inter_radialProj hE2)
   have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (radialProj F y E))
-    (fun ℓ : radialProj F y E ↦ ((E ∩ (ℓ.1 : Set V)).ncard : ℝ)) (fun _ ↦ (1 : ℝ))
+    (fun ℓ : radialProj F y E ↦ ((E ∩ (ℓ.val : Set V)).ncard : ℝ)) (fun _ ↦ (1 : ℝ))
   have hm_card : (∑ _ℓ : radialProj F y E, (1 : ℝ) ^ 2) = (m : ℝ) := by
     simp only [one_pow, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
     exact_mod_cast Set.fintypeCard_eq_ncard (radialProj F y E)
-  have hSy_eq : (∑ ℓ : radialProj F y E, ((E ∩ (ℓ.1 : Set V)).ncard : ℝ) * 1) = (Sy : ℝ) := by
+  have hSy_eq : (∑ ℓ : radialProj F y E, ((E ∩ (ℓ.val : Set V)).ncard : ℝ) * 1) = (Sy : ℝ) := by
     simp only [mul_one, Sy, Nat.cast_sum]
   rw [hm_card, hSy_eq] at hcs
   let qy : ℕ :=
@@ -138,7 +143,7 @@ private lemma mul_lt_collinearPairs_of_ncard_radialProj_lt {y : V} {E : Set V} {
   have hsq_split : ∀ n : ℕ, (n : ℝ) ^ 2 = ((n * (n - 1) : ℕ) : ℝ) + (n : ℝ) := by
     rintro (_ | n) <;> push_cast <;> ring
   have hsum_sq :
-      (∑ ℓ : radialProj F y E, ((E ∩ (ℓ.1 : Set V)).ncard : ℝ) ^ 2) = (qy : ℝ) + (Sy : ℝ) := by
+      (∑ ℓ : radialProj F y E, ((E ∩ (ℓ.val : Set V)).ncard : ℝ) ^ 2) = (qy : ℝ) + (Sy : ℝ) := by
     simp_rw [hsq_split]; rw [Finset.sum_add_distrib]; congr 1
     · exact_mod_cast (ncard_collinearPairs_eq_sum_radialProj (F := F) y E).symm
     · exact (Nat.cast_sum _ _).symm
@@ -179,7 +184,7 @@ theorem ncard_radialProj_lt_inv_mul_lt (E : Set V) {C : ℝ}
   rcases eq_or_ne T.ncard 0 with hT0 | hT_ne
   · change (T.ncard : ℝ) < _
     rw [hT0, Nat.cast_zero]; positivity
-  · have hT_fin_ne : T.toFinset.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦
+  · have hT_fin_ne : T.toFinset.Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦
       hT_ne (by rw [Set.ncard_eq_toFinset_card' T, hemp, Finset.card_empty])
     let qy : V → ℕ := fun y ↦
       {p : V × V | p.1 ∈ E ∧ p.2 ∈ E ∧ p.1 ≠ p.2 ∧ y ∈ affineSpan F ({p.1, p.2} : Set V)}.ncard
@@ -245,10 +250,10 @@ private lemma radialProj_center_weight_bounds (E T : Set V) (M : ℕ)
     [Fintype {ℓ : AffineSubspace F V // IsAffineLine F ℓ}]
     (hE2 : 2 ≤ E.ncard) (hT_le : ∀ y ∈ T, (radialProj F y E).ncard ≤ M) :
     let w : {ℓ : AffineSubspace F V // IsAffineLine F ℓ} → ℕ :=
-      fun ℓ ↦ {y : V | y ∈ T ∧ ℓ.1 ∈ radialProj F y E}.ncard
+      fun ℓ ↦ {y : V | y ∈ T ∧ ℓ.val ∈ radialProj F y E}.ncard
     T.ncard * E.ncard ≤
         (∑ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ},
-          (E ∩ (ℓ.1 : Set V)).ncard * w ℓ) ∧
+          (E ∩ (ℓ.val : Set V)).ncard * w ℓ) ∧
       (∑ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ}, w ℓ) ≤ T.ncard * M ∧
       (∑ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ}, w ℓ ^ 2) ≤
         T.ncard * (T.ncard - 1) + T.ncard * M := by
@@ -257,28 +262,28 @@ private lemma radialProj_center_weight_bounds (E T : Set V) (M : ℕ)
   cases nonempty_fintype V; classical
   let LAll := {ℓ : AffineSubspace F V // IsAffineLine F ℓ}
   have hcardT : T.ncard = T.toFinset.card := Set.ncard_eq_toFinset_card' T
-  have hw_eq : ∀ ℓ : LAll, w ℓ = ∑ y ∈ T.toFinset, if ℓ.1 ∈ radialProj F y E then 1 else 0 := by
-    intro ℓ; rw [← Finset.card_filter]; change {y : V | y ∈ T ∧ ℓ.1 ∈ radialProj F y E}.ncard = _
+  have hw_eq : ∀ ℓ : LAll, w ℓ = ∑ y ∈ T.toFinset, if ℓ.val ∈ radialProj F y E then 1 else 0 := by
+    intro ℓ; rw [← Finset.card_filter]; change {y : V | y ∈ T ∧ ℓ.val ∈ radialProj F y E}.ncard = _
     rw [Set.ncard_eq_toFinset_card']; congr 1; ext y; simp
   have hline_bij : ∀ (y : V) (g : AffineSubspace F V → ℕ),
-      (∑ ℓ : LAll, if ℓ.1 ∈ radialProj F y E then g ℓ.1 else 0) =
+      (∑ ℓ : LAll, if ℓ.val ∈ radialProj F y E then g ℓ.val else 0) =
         ∑ ℓ ∈ (radialProj F y E).toFinset, g ℓ := by
     intro y g
     let emb : {ℓ : AffineSubspace F V // ℓ ∈ (radialProj F y E).toFinset} ↪ LAll :=
-      ⟨fun ℓ ↦ ⟨ℓ.1, isAffineLine_of_mem_radialProj (Set.mem_toFinset.mp ℓ.2)⟩,
+      ⟨fun ℓ ↦ ⟨ℓ.val, isAffineLine_of_mem_radialProj (Set.mem_toFinset.mp ℓ.property)⟩,
         fun a b hab ↦ Subtype.ext (Subtype.mk.inj hab)⟩
     have hsupp : ∀ ℓ ∈ (Finset.univ : Finset LAll),
-        ℓ ∉ Finset.univ.map emb → (if ℓ.1 ∈ radialProj F y E then g ℓ.1 else 0) = 0 := by
+        ℓ ∉ Finset.univ.map emb → (if ℓ.val ∈ radialProj F y E then g ℓ.val else 0) = 0 := by
       intro ℓ _ hnot; split_ifs with hmem
       · exfalso; apply hnot; rw [Finset.mem_map]
-        exact ⟨⟨ℓ.1, Set.mem_toFinset.mpr hmem⟩, Finset.mem_univ _, rfl⟩
+        exact ⟨⟨ℓ.val, Set.mem_toFinset.mpr hmem⟩, Finset.mem_univ _, rfl⟩
       · rfl
     rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map emb)) hsupp, Finset.sum_map,
       ← Finset.sum_coe_sort (radialProj F y E).toFinset]
     refine Finset.sum_congr rfl fun ℓ _ ↦ ?_; dsimp only [emb, Function.Embedding.coeFn_mk]
     split_ifs with h
     · rfl
-    · exact absurd (Set.mem_toFinset.mp ℓ.2) h
+    · exact absurd (Set.mem_toFinset.mp ℓ.property) h
   have hsum_w : (∑ ℓ : LAll, w ℓ) ≤ T.ncard * M := by
     have hswap : (∑ ℓ : LAll, w ℓ) = ∑ y ∈ T.toFinset, (radialProj F y E).ncard := by
       simp_rw [hw_eq]; rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun y _ ↦ ?_
@@ -287,8 +292,8 @@ private lemma radialProj_center_weight_bounds (E T : Set V) (M : ℕ)
     rw [hswap, hcardT]
     exact (Finset.sum_le_sum fun y hy ↦ hT_le y (Set.mem_toFinset.mp hy)).trans_eq
       (by rw [Finset.sum_const, smul_eq_mul])
-  have hsum_aw : T.ncard * E.ncard ≤ ∑ ℓ : LAll, (E ∩ (ℓ.1 : Set V)).ncard * w ℓ := by
-    have hswap : (∑ ℓ : LAll, (E ∩ (ℓ.1 : Set V)).ncard * w ℓ) =
+  have hsum_aw : T.ncard * E.ncard ≤ ∑ ℓ : LAll, (E ∩ (ℓ.val : Set V)).ncard * w ℓ := by
+    have hswap : (∑ ℓ : LAll, (E ∩ (ℓ.val : Set V)).ncard * w ℓ) =
         ∑ y ∈ T.toFinset, ∑ ℓ ∈ (radialProj F y E).toFinset, (E ∩ (ℓ : Set V)).ncard := by
       simp_rw [hw_eq, Finset.mul_sum, mul_ite, mul_one, mul_zero]; rw [Finset.sum_comm]
       exact Finset.sum_congr rfl fun y _ ↦ hline_bij y (fun ℓ ↦ (E ∩ (ℓ : Set V)).ncard)
@@ -299,7 +304,7 @@ private lemma radialProj_center_weight_bounds (E T : Set V) (M : ℕ)
   have hsum_sq : (∑ ℓ : LAll, w ℓ ^ 2) ≤ T.ncard * (T.ncard - 1) + T.ncard * M := by
     have hsq_split : ∀ n : ℕ, n ^ 2 = n * (n - 1) + n := by
       rintro (_ | n) <;> simp [sq, Nat.add_one_mul, Nat.mul_add_one]
-    have hw_le : ∀ ℓ : LAll, w ℓ ≤ (T ∩ (ℓ.1 : Set V)).ncard := fun ℓ ↦
+    have hw_le : ∀ ℓ : LAll, w ℓ ≤ (T ∩ (ℓ.val : Set V)).ncard := fun ℓ ↦
       Set.ncard_le_ncard fun _ hy ↦ ⟨hy.1, mem_of_mem_radialProj hy.2⟩
     have hoff_le : (∑ ℓ : LAll, w ℓ * (w ℓ - 1)) ≤ T.ncard * (T.ncard - 1) := by
       rw [← sum_ncard_inter_mul_sub_one_isAffineLine (F := F) (V := V) T]
@@ -352,8 +357,8 @@ theorem ncard_radialProj_le_lt_twelve (E : Set V) {M : ℕ} (hM_pos : 0 < M)
     have hs_pos : (0 : ℝ) < s := Nat.cast_pos.mpr hT1_nat
     obtain ⟨haw_nat, hw_nat, hwsq_nat⟩ :=
       radialProj_center_weight_bounds (F := F) E T M hE2 (fun _ hy ↦ hy)
-    let w : LAll → ℕ := fun ℓ ↦ {y : V | y ∈ T ∧ ℓ.1 ∈ radialProj F y E}.ncard
-    have haw : s * e ≤ ∑ ℓ : LAll, ((E ∩ (ℓ.1 : Set V)).ncard : ℝ) * (w ℓ : ℝ) := by
+    let w : LAll → ℕ := fun ℓ ↦ {y : V | y ∈ T ∧ ℓ.val ∈ radialProj F y E}.ncard
+    have haw : s * e ≤ ∑ ℓ : LAll, ((E ∩ (ℓ.val : Set V)).ncard : ℝ) * (w ℓ : ℝ) := by
       simpa only [hs_def, he_def, Nat.cast_sum, Nat.cast_mul] using Nat.cast_le (α := ℝ).mpr haw_nat
     have hw : (∑ ℓ : LAll, (w ℓ : ℝ)) ≤ s * (M : ℝ) := by
       simpa only [hs_def, Nat.cast_sum, Nat.cast_mul] using Nat.cast_le (α := ℝ).mpr hw_nat
@@ -365,9 +370,9 @@ theorem ncard_radialProj_le_lt_twelve (E : Set V) {M : ℕ} (hM_pos : 0 < M)
       simpa only [hs_def, Nat.cast_sum, Nat.cast_pow, Nat.cast_mul, Nat.cast_add] using
         Nat.cast_lt (α := ℝ).mpr (hwsq_nat.trans_lt hlt_nat)
     set μ : ℝ := e / P with hμ_def
-    have hsplit : (∑ ℓ : LAll, ((E ∩ (ℓ.1 : Set V)).ncard : ℝ) * (w ℓ : ℝ)) =
+    have hsplit : (∑ ℓ : LAll, ((E ∩ (ℓ.val : Set V)).ncard : ℝ) * (w ℓ : ℝ)) =
         μ * (∑ ℓ : LAll, (w ℓ : ℝ)) +
-          ∑ ℓ : LAll, (((E ∩ (ℓ.1 : Set V)).ncard : ℝ) - μ) * (w ℓ : ℝ) := by
+          ∑ ℓ : LAll, (((E ∩ (ℓ.val : Set V)).ncard : ℝ) - μ) * (w ℓ : ℝ) := by
       rw [Finset.mul_sum, ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun _ _ ↦ by ring
     have hmean_le : μ * (∑ ℓ : LAll, (w ℓ : ℝ)) ≤ 4⁻¹ * s * e := by
@@ -378,15 +383,15 @@ theorem ncard_radialProj_le_lt_twelve (E : Set V) {M : ℕ} (hM_pos : 0 < M)
             mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hM hs_pos.le) hμ_nonneg
         _ = 4⁻¹ * s * e := by rw [hμ_def]; field_simp [hP_pos.ne']
     have hdev_low :
-        (3 / 4 : ℝ) * s * e ≤ ∑ ℓ : LAll, (((E ∩ (ℓ.1 : Set V)).ncard : ℝ) - μ) * (w ℓ : ℝ) := by
+        (3 / 4 : ℝ) * s * e ≤ ∑ ℓ : LAll, (((E ∩ (ℓ.val : Set V)).ncard : ℝ) - μ) * (w ℓ : ℝ) := by
       linarith
     have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset LAll)
-      (fun ℓ ↦ ((E ∩ (ℓ.1 : Set V)).ncard : ℝ) - μ) (fun ℓ ↦ (w ℓ : ℝ))
+      (fun ℓ ↦ ((E ∩ (ℓ.val : Set V)).ncard : ℝ) - μ) (fun ℓ ↦ (w ℓ : ℝ))
     have hvar_lt := sum_sq_ncard_inter_sub_div_lt (F := F) (V := V) hd1 hE_ne
     have hq_rat : (q : ℝ) / ((q : ℝ) - 1) ≤ 2 := by
       have hq_real : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq2
       rw [div_le_iff₀ (by linarith)]; linarith
-    have hvar_le : (∑ ℓ : LAll, (((E ∩ (ℓ.1 : Set V)).ncard : ℝ) - μ) ^ 2) ≤ 2 * P * e :=
+    have hvar_le : (∑ ℓ : LAll, (((E ∩ (ℓ.val : Set V)).ncard : ℝ) - μ) ^ 2) ≤ 2 * P * e :=
       hvar_lt.le.trans
         (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hq_rat hP_pos.le) hE_pos.le)
     have hsq_nonneg : (0 : ℝ) ≤ ∑ ℓ : LAll, (w ℓ : ℝ) ^ 2 :=
@@ -534,18 +539,18 @@ variable {F V : Type*} [Field F] [Finite F] [AddCommGroup V] [Module F V] [Finit
 
 private lemma eightRich_moment_bounds (A : Set V)
     (L8 : Finset {ℓ : AffineSubspace F V // IsAffineLine F ℓ})
-    (hL8 : ∀ ℓ ∈ L8, 8 ≤ (A ∩ (ℓ.1 : Set V)).ncard) :
-    7 * (∑ ℓ ∈ L8, (A ∩ (ℓ.1 : Set V)).ncard) ≤ A.ncard * (A.ncard - 1) ∧
-      7 * (∑ ℓ ∈ L8, (A ∩ (ℓ.1 : Set V)).ncard ^ 2) ≤ 8 * (A.ncard * (A.ncard - 1)) := by
+    (hL8 : ∀ ℓ ∈ L8, 8 ≤ (A ∩ (ℓ.val : Set V)).ncard) :
+    7 * (∑ ℓ ∈ L8, (A ∩ (ℓ.val : Set V)).ncard) ≤ A.ncard * (A.ncard - 1) ∧
+      7 * (∑ ℓ ∈ L8, (A ∩ (ℓ.val : Set V)).ncard ^ 2) ≤ 8 * (A.ncard * (A.ncard - 1)) := by
   have : Finite V := Module.finite_of_finite F
   cases nonempty_fintype V
   classical
-  have h1 : 7 * (∑ ℓ ∈ L8, (A ∩ (ℓ.1 : Set V)).ncard) ≤ A.ncard * (A.ncard - 1) := by
+  have h1 : 7 * (∑ ℓ ∈ L8, (A ∩ (ℓ.val : Set V)).ncard) ≤ A.ncard * (A.ncard - 1) := by
     rw [Finset.mul_sum, ← sum_ncard_inter_mul_sub_one_isAffineLine (F := F) (V := V) A]
     refine (Finset.sum_le_sum fun ℓ hℓ ↦ ?_).trans
       (Finset.sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _)
     have h8 := hL8 ℓ hℓ; rw [mul_comm 7]; exact Nat.mul_le_mul_left _ (by omega)
-  have h2 : 7 * (∑ ℓ ∈ L8, (A ∩ (ℓ.1 : Set V)).ncard ^ 2) ≤ 8 * (A.ncard * (A.ncard - 1)) := by
+  have h2 : 7 * (∑ ℓ ∈ L8, (A ∩ (ℓ.val : Set V)).ncard ^ 2) ≤ 8 * (A.ncard * (A.ncard - 1)) := by
     rw [Finset.mul_sum, ← sum_ncard_inter_mul_sub_one_isAffineLine (F := F) (V := V) A,
       Finset.mul_sum]
     refine (Finset.sum_le_sum fun ℓ hℓ ↦ ?_).trans
@@ -557,16 +562,16 @@ private lemma eightRich_moment_bounds (A : Set V)
 private lemma eightRich_weighted_lower (A U : Set V)
     (L8 : Finset {ℓ : AffineSubspace F V // IsAffineLine F ℓ})
     (hL8 : ∀ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ},
-      8 ≤ (A ∩ (ℓ.1 : Set V)).ncard → ℓ ∈ L8)
+      8 ≤ (A ∩ (ℓ.val : Set V)).ncard → ℓ ∈ L8)
     (hA2 : 2 ≤ A.ncard)
     (hU : ∀ w ∈ U, ((radialProj F w A).ncard : ℝ) < 46⁻¹ * (A.ncard : ℝ)) :
     (39 / 46 : ℝ) * (U.ncard : ℝ) * (A.ncard : ℝ) ≤
-      ∑ ℓ ∈ L8, ((A ∩ (ℓ.1 : Set V)).ncard : ℝ) * ((U ∩ (ℓ.1 : Set V)).ncard : ℝ) := by
+      ∑ ℓ ∈ L8, ((A ∩ (ℓ.val : Set V)).ncard : ℝ) * ((U ∩ (ℓ.val : Set V)).ncard : ℝ) := by
   have : Finite V := Module.finite_of_finite F
   cases nonempty_fintype V
   classical
   have hpt : ∀ w ∈ U.toFinset, (39 / 46 : ℝ) * (A.ncard : ℝ) ≤
-      ∑ ℓ ∈ L8, if w ∈ ℓ.1 then ((A ∩ (ℓ.1 : Set V)).ncard : ℝ) else 0 := by
+      ∑ ℓ ∈ L8, if w ∈ ℓ.val then ((A ∩ (ℓ.val : Set V)).ncard : ℝ) else 0 := by
     intro w hw
     let Lw : Finset (AffineSubspace F V) := (radialProj F w A).toFinset
     have hA_le_sum : A.ncard ≤ ∑ ℓ ∈ Lw, (A ∩ (ℓ : Set V)).ncard :=
@@ -585,24 +590,25 @@ private lemma eightRich_weighted_lower (A U : Set V)
         have := (Finset.mem_filter.mp hℓ).2; omega).trans
         (by rw [Finset.sum_const, smul_eq_mul, mul_comm]; exact Nat.mul_le_mul_left 7 hcard_le)
     have hrich_le : (∑ ℓ ∈ Lw_rich, ((A ∩ (ℓ : Set V)).ncard : ℝ)) ≤
-        ∑ ℓ ∈ L8, if w ∈ ℓ.1 then ((A ∩ (ℓ.1 : Set V)).ncard : ℝ) else 0 := by
+        ∑ ℓ ∈ L8, if w ∈ ℓ.val then ((A ∩ (ℓ.val : Set V)).ncard : ℝ) else 0 := by
       let emb : {ℓ : AffineSubspace F V // ℓ ∈ Lw_rich} ↪
           {ℓ : AffineSubspace F V // IsAffineLine F ℓ} :=
-        ⟨fun ℓ ↦ ⟨ℓ.1, isAffineLine_of_mem_radialProj
-            (Set.mem_toFinset.mp (Finset.mem_filter.mp ℓ.2).1)⟩,
+        ⟨fun ℓ ↦ ⟨ℓ.val, isAffineLine_of_mem_radialProj
+            (Set.mem_toFinset.mp (Finset.mem_filter.mp ℓ.property).1)⟩,
           fun a b hab ↦ Subtype.ext (Subtype.mk.inj hab)⟩
       have himg_sub : Finset.univ.map emb ⊆ L8 := by
         intro ℓ hℓ; rcases Finset.mem_map.mp hℓ with ⟨ℓ₀, -, rfl⟩
-        exact hL8 (emb ℓ₀) (Finset.mem_filter.mp ℓ₀.2).2
+        exact hL8 (emb ℓ₀) (Finset.mem_filter.mp ℓ₀.property).2
       rw [← Finset.sum_coe_sort Lw_rich]
-      have heq_map : (∑ ℓ : {ℓ // ℓ ∈ Lw_rich}, ((A ∩ (ℓ.1 : Set V)).ncard : ℝ)) =
-          ∑ ℓ ∈ Finset.univ.map emb, if w ∈ ℓ.1 then ((A ∩ (ℓ.1 : Set V)).ncard : ℝ) else 0 := by
+      have heq_map : (∑ ℓ : {ℓ // ℓ ∈ Lw_rich}, ((A ∩ (ℓ.val : Set V)).ncard : ℝ)) =
+          ∑ ℓ ∈ Finset.univ.map emb, if w ∈ ℓ.val then ((A ∩
+              (ℓ.val : Set V)).ncard : ℝ) else 0 := by
         rw [Finset.sum_map]; refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
         dsimp only [emb, Function.Embedding.coeFn_mk]
         split_ifs with h
         · rfl
         · exact absurd
-            (mem_of_mem_radialProj (Set.mem_toFinset.mp (Finset.mem_filter.mp ℓ.2).1)) h
+            (mem_of_mem_radialProj (Set.mem_toFinset.mp (Finset.mem_filter.mp ℓ.property).1)) h
       rw [heq_map]
       exact Finset.sum_le_sum_of_subset_of_nonneg himg_sub fun _ _ _ ↦ by positivity
     have hA_real : (A.ncard : ℝ) ≤
@@ -612,21 +618,21 @@ private lemma eightRich_weighted_lower (A U : Set V)
     have hw_lt := hU w (Set.mem_toFinset.mp hw)
     linarith
   have hsum_U : (39 / 46 : ℝ) * (U.ncard : ℝ) * (A.ncard : ℝ) ≤
-      ∑ w ∈ U.toFinset, ∑ ℓ ∈ L8, if w ∈ ℓ.1 then ((A ∩ (ℓ.1 : Set V)).ncard : ℝ) else 0 := by
+      ∑ w ∈ U.toFinset, ∑ ℓ ∈ L8, if w ∈ ℓ.val then ((A ∩ (ℓ.val : Set V)).ncard : ℝ) else 0 := by
     have hcardU : (U.ncard : ℝ) = (U.toFinset.card : ℝ) := by
       exact_mod_cast Set.ncard_eq_toFinset_card' U
     calc (39 / 46 : ℝ) * (U.ncard : ℝ) * (A.ncard : ℝ)
         = ∑ _w ∈ U.toFinset, (39 / 46 : ℝ) * (A.ncard : ℝ) := by
           rw [Finset.sum_const, nsmul_eq_mul, ← hcardU]; ring
-      _ ≤ ∑ w ∈ U.toFinset, ∑ ℓ ∈ L8, if w ∈ ℓ.1 then ((A ∩ (ℓ.1 : Set V)).ncard : ℝ) else 0 :=
+      _ ≤ ∑ w ∈ U.toFinset, ∑ ℓ ∈ L8, if w ∈ ℓ.val then ((A ∩ (ℓ.val : Set V)).ncard : ℝ) else 0 :=
           Finset.sum_le_sum hpt
   refine hsum_U.trans (le_of_eq ?_)
   rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
-  have hite : ∀ w : V, (if w ∈ ℓ.1 then ((A ∩ (ℓ.1 : Set V)).ncard : ℝ) else 0) =
-      ((A ∩ (ℓ.1 : Set V)).ncard : ℝ) * (if w ∈ ℓ.1 then (1 : ℝ) else 0) := fun w ↦ by
-    by_cases hw : w ∈ ℓ.1 <;> simp [hw]
+  have hite : ∀ w : V, (if w ∈ ℓ.val then ((A ∩ (ℓ.val : Set V)).ncard : ℝ) else 0) =
+      ((A ∩ (ℓ.val : Set V)).ncard : ℝ) * (if w ∈ ℓ.val then (1 : ℝ) else 0) := fun w ↦ by
+    by_cases hw : w ∈ ℓ.val <;> simp [hw]
   simp_rw [hite, ← Finset.mul_sum]; congr 1
-  have hnat : (U ∩ (ℓ.1 : Set V)).ncard = (U.toFinset.filter (· ∈ ℓ.1)).card := by
+  have hnat : (U ∩ (ℓ.val : Set V)).ncard = (U.toFinset.filter (· ∈ ℓ.val)).card := by
     rw [Set.ncard_eq_toFinset_card']; congr 1; ext w; simp
   rw [hnat, Finset.card_filter]; push_cast; rfl
 
@@ -662,7 +668,7 @@ theorem ncard_radialProj_lt_fortySix_inv_le {k : ℕ} (hk : 1 ≤ k)
     have hA_high_real : (A.ncard : ℝ) ≤ Qk := by
       simpa [hQk_def] using (Nat.cast_le (α := ℝ).mpr hA_high)
     let LAll := {ℓ : AffineSubspace F V // IsAffineLine F ℓ}
-    let L8 := (Finset.univ : Finset LAll).filter (fun ℓ ↦ 8 ≤ (A ∩ (ℓ.1 : Set V)).ncard)
+    let L8 := (Finset.univ : Finset LAll).filter (fun ℓ ↦ 8 ≤ (A ∩ (ℓ.val : Set V)).ncard)
     have hlow := eightRich_weighted_lower A U L8
       (fun ℓ h8 ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ ℓ, h8⟩) hA2 (fun _ hw ↦ hw)
     obtain ⟨hm1_nat, hm2_nat⟩ :=
@@ -670,40 +676,42 @@ theorem ncard_radialProj_lt_fortySix_inv_le {k : ℕ} (hk : 1 ≤ k)
     have hpair_le : A.ncard * (A.ncard - 1) ≤ A.ncard ^ 2 := by
       rw [sq]; exact Nat.mul_le_mul_left _ (Nat.sub_le _ _)
     have hm1_real :
-        (∑ ℓ ∈ L8, ((A ∩ (ℓ.1 : Set V)).ncard : ℝ)) ≤ (1 / 7 : ℝ) * (A.ncard : ℝ) ^ 2 := by
-      have : 7 * (∑ ℓ ∈ L8, ((A ∩ (ℓ.1 : Set V)).ncard : ℝ)) ≤ (A.ncard : ℝ) ^ 2 := by
+        (∑ ℓ ∈ L8, ((A ∩ (ℓ.val : Set V)).ncard : ℝ)) ≤ (1 / 7 : ℝ) * (A.ncard : ℝ) ^ 2 := by
+      have : 7 * (∑ ℓ ∈ L8, ((A ∩ (ℓ.val : Set V)).ncard : ℝ)) ≤ (A.ncard : ℝ) ^ 2 := by
         exact_mod_cast hm1_nat.trans hpair_le
       linarith
     have hm2_real :
-        (∑ ℓ ∈ L8, ((A ∩ (ℓ.1 : Set V)).ncard : ℝ) ^ 2) ≤ (8 / 7 : ℝ) * (A.ncard : ℝ) ^ 2 := by
-      have : 7 * (∑ ℓ ∈ L8, ((A ∩ (ℓ.1 : Set V)).ncard : ℝ) ^ 2) ≤ 8 * (A.ncard : ℝ) ^ 2 := by
+        (∑ ℓ ∈ L8, ((A ∩ (ℓ.val : Set V)).ncard : ℝ) ^ 2) ≤ (8 / 7 : ℝ) * (A.ncard : ℝ) ^ 2 := by
+      have : 7 * (∑ ℓ ∈ L8, ((A ∩ (ℓ.val : Set V)).ncard : ℝ) ^ 2) ≤ 8 * (A.ncard : ℝ) ^ 2 := by
         exact_mod_cast hm2_nat.trans (Nat.mul_le_mul_left 8 hpair_le)
       linarith
     set μU : ℝ := (U.ncard : ℝ) / Qk with hμU_def
-    have hsplit : (∑ ℓ ∈ L8, ((A ∩ (ℓ.1 : Set V)).ncard : ℝ) * ((U ∩ (ℓ.1 : Set V)).ncard : ℝ)) =
-        μU * (∑ ℓ ∈ L8, ((A ∩ (ℓ.1 : Set V)).ncard : ℝ)) +
-          ∑ ℓ ∈ L8, ((A ∩ (ℓ.1 : Set V)).ncard : ℝ) * (((U ∩ (ℓ.1 : Set V)).ncard : ℝ) - μU) := by
+    have hsplit : (∑ ℓ ∈ L8, ((A ∩ (ℓ.val : Set V)).ncard : ℝ) * ((U ∩
+        (ℓ.val : Set V)).ncard : ℝ)) =
+        μU * (∑ ℓ ∈ L8, ((A ∩ (ℓ.val : Set V)).ncard : ℝ)) +
+          ∑ ℓ ∈ L8, ((A ∩ (ℓ.val : Set V)).ncard : ℝ) * (((U ∩ (ℓ.val : Set V)).ncard : ℝ) -
+              μU) := by
       rw [Finset.mul_sum, ← Finset.sum_add_distrib]; exact Finset.sum_congr rfl fun _ _ ↦ by ring
-    have hmean_le : μU * (∑ ℓ ∈ L8, ((A ∩ (ℓ.1 : Set V)).ncard : ℝ)) ≤
+    have hmean_le : μU * (∑ ℓ ∈ L8, ((A ∩ (ℓ.val : Set V)).ncard : ℝ)) ≤
         (1 / 7 : ℝ) * (U.ncard : ℝ) * (A.ncard : ℝ) := by
       have hμU_pos : (0 : ℝ) ≤ μU := div_nonneg hU_pos.le hQk_pos.le
       have hA_sq : (A.ncard : ℝ) ^ 2 ≤ Qk * (A.ncard : ℝ) := by
         rw [sq]; exact mul_le_mul_of_nonneg_right hA_high_real hA_pos.le
-      calc μU * (∑ ℓ ∈ L8, ((A ∩ (ℓ.1 : Set V)).ncard : ℝ))
+      calc μU * (∑ ℓ ∈ L8, ((A ∩ (ℓ.val : Set V)).ncard : ℝ))
           ≤ μU * ((1 / 7 : ℝ) * (Qk * (A.ncard : ℝ))) := mul_le_mul_of_nonneg_left
               (hm1_real.trans (mul_le_mul_of_nonneg_left hA_sq (by norm_num))) hμU_pos
         _ = (1 / 7 : ℝ) * (U.ncard : ℝ) * (A.ncard : ℝ) := by rw [hμU_def]; field_simp [hQk_pos.ne']
     have hdev_low : (2 / 3 : ℝ) * (U.ncard : ℝ) * (A.ncard : ℝ) ≤
-        ∑ ℓ ∈ L8, ((A ∩ (ℓ.1 : Set V)).ncard : ℝ) * (((U ∩ (ℓ.1 : Set V)).ncard : ℝ) - μU) := by
+        ∑ ℓ ∈ L8, ((A ∩ (ℓ.val : Set V)).ncard : ℝ) * (((U ∩ (ℓ.val : Set V)).ncard : ℝ) - μU) := by
       have := mul_pos hU_pos hA_pos; linarith
     have hcs := Finset.sum_mul_sq_le_sq_mul_sq L8
-      (fun ℓ ↦ ((A ∩ (ℓ.1 : Set V)).ncard : ℝ)) (fun ℓ ↦ ((U ∩ (ℓ.1 : Set V)).ncard : ℝ) - μU)
+      (fun ℓ ↦ ((A ∩ (ℓ.val : Set V)).ncard : ℝ)) (fun ℓ ↦ ((U ∩ (ℓ.val : Set V)).ncard : ℝ) - μU)
     have hvar_all := sum_sq_ncard_inter_sub_div_lt (F := F) (V := V) (A := U) hd1 hU_nonempty
     rw [hsub_dim] at hvar_all
     have hq_rat : (q : ℝ) / ((q : ℝ) - 1) ≤ (51 / 50 : ℝ) := by
       have hq_real : (51 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq
       rw [div_le_iff₀ (by linarith)]; linarith
-    have hvar_L8 : (∑ ℓ ∈ L8, (((U ∩ (ℓ.1 : Set V)).ncard : ℝ) - μU) ^ 2) ≤
+    have hvar_L8 : (∑ ℓ ∈ L8, (((U ∩ (ℓ.val : Set V)).ncard : ℝ) - μU) ^ 2) ≤
         (51 / 50 : ℝ) * Qk * (U.ncard : ℝ) :=
       ((Finset.sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _).trans hvar_all.le).trans
         (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hq_rat hQk_pos.le) hU_pos.le)

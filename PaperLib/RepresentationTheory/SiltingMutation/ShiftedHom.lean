@@ -39,6 +39,11 @@ two-term subcategory `K^{[-1,0]}(C)` (`TauCeti.HomotopyCategory.Bounded.IsTwoTer
   `TauCeti.HomotopyCategory.Bounded.nontrivial_twoTerm_mulTwoZModFourEnd_shift_neg_one`,
   `TauCeti.HomotopyCategory.Bounded.not_isPretilting_twoTerm_mulTwoZModFourEnd`: domain-authentic
   `ModuleCat.{0} (ZMod 4)` non-vacuity witnesses.
+
+## References
+
+* Jing He, Panyue Zhou, *A negative answer to a question on tilting objects and two-term
+  complexes*, arXiv:2609.02023 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -297,8 +302,8 @@ private lemma cochainTwoTermFShiftNegOne_eq_of_homotopy {T₁ T₀ U₁ U₀ : C
 private lemma eq_cochainTwoTermHomShiftNegOneOf {T₁ T₀ U₁ U₀ : C}
     {dT : T₁ ⟶ T₀} {dU : U₁ ⟶ U₀}
     (ψ : CochainComplex.twoTerm dT ⟶ (CochainComplex.twoTerm dU)⟦(-1 : ℤ)⟧) :
-    ψ = cochainTwoTermHomShiftNegOneOf (cochainTwoTermFShiftNegOne ψ).1
-      (cochainTwoTermFShiftNegOne ψ).2.1 (cochainTwoTermFShiftNegOne ψ).2.2 := by
+    ψ = cochainTwoTermHomShiftNegOneOf (cochainTwoTermFShiftNegOne ψ).val
+      (cochainTwoTermFShiftNegOne ψ).property.1 (cochainTwoTermFShiftNegOne ψ).property.2 := by
   ext i
   by_cases hi0 : i = 0
   · subst hi0
@@ -319,16 +324,18 @@ private noncomputable def twoTermHomShiftNegOneInv {T₁ T₀ U₁ U₀ : C} {dT
 noncomputable def twoTermHomShiftNegOneAddEquiv {T₁ T₀ U₁ U₀ : C} (dT : T₁ ⟶ T₀) (dU : U₁ ⟶ U₀) :
     (twoTerm dT ⟶ (twoTerm dU)⟦(-1 : ℤ)⟧) ≃+ twoTermNegShiftAddSubgroup dT dU :=
   AddEquiv.symm
-    { toFun := fun u ↦ twoTermHomShiftNegOneOf u.1 u.2.1 u.2.2
+    { toFun := fun u ↦ twoTermHomShiftNegOneOf u.val u.property.1 u.property.2
       invFun := twoTermHomShiftNegOneInv
       left_inv := fun u ↦ by
         dsimp only [twoTermHomShiftNegOneInv]
         have hspec := ((quotient C (.up ℤ)).map_surjective
-          (eqToHom (twoTerm_def dT).symm ≫ twoTermHomShiftNegOneOf u.1 u.2.1 u.2.2 ≫
+          (eqToHom (twoTerm_def dT).symm ≫ twoTermHomShiftNegOneOf u.val u.property.1 u.property.2 ≫
             (twoTermShiftIso dU (-1 : ℤ)).hom)).choose_spec
-        have hmid : eqToHom (twoTerm_def dT).symm ≫ twoTermHomShiftNegOneOf u.1 u.2.1 u.2.2 ≫
+        have hmid : eqToHom (twoTerm_def dT).symm ≫ twoTermHomShiftNegOneOf u.val u.property.1
+            u.property.2 ≫
             (twoTermShiftIso dU (-1 : ℤ)).hom =
-            (quotient C (.up ℤ)).map (cochainTwoTermHomShiftNegOneOf u.1 u.2.1 u.2.2) := by
+            (quotient C (.up ℤ)).map
+                (cochainTwoTermHomShiftNegOneOf u.val u.property.1 u.property.2) := by
           simp only [twoTermHomShiftNegOneOf, Category.assoc, Iso.inv_hom_id, Category.comp_id,
             eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
         rw [cochainTwoTermFShiftNegOne_eq_of_homotopy (homotopyOfEq _ _ (hspec.trans hmid))]
@@ -343,9 +350,10 @@ noncomputable def twoTermHomShiftNegOneAddEquiv {T₁ T₀ U₁ U₀ : C} (dT : 
         simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id, eqToHom_trans_assoc,
           eqToHom_refl, Category.id_comp]
       map_add' := fun u v ↦ by
-        have hadd : cochainTwoTermHomShiftNegOneOf (u + v).1 (u + v).2.1 (u + v).2.2 =
-            cochainTwoTermHomShiftNegOneOf u.1 u.2.1 u.2.2 +
-              cochainTwoTermHomShiftNegOneOf v.1 v.2.1 v.2.2 := by
+        have hadd : cochainTwoTermHomShiftNegOneOf (u + v).val (u + v).property.1 (u +
+            v).property.2 =
+            cochainTwoTermHomShiftNegOneOf u.val u.property.1 u.property.2 +
+              cochainTwoTermHomShiftNegOneOf v.val v.property.1 v.property.2 := by
           ext i; by_cases hi : i = 0
           · subst hi; simp only [cochainTwoTermHomShiftNegOneOf, dite_true,
               HomologicalComplex.add_f_apply, AddSubgroup.coe_add, Preadditive.comp_add,
@@ -358,8 +366,9 @@ noncomputable def twoTermHomShiftNegOneAddEquiv {T₁ T₀ U₁ U₀ : C} (dT : 
 lemma twoTermHomShiftNegOneAddEquiv_symm_apply {T₁ T₀ U₁ U₀ : C} (dT : T₁ ⟶ T₀) (dU : U₁ ⟶ U₀)
     (u : twoTermNegShiftAddSubgroup dT dU) :
     (twoTermHomShiftNegOneAddEquiv dT dU).symm u =
-      twoTermHomShiftNegOneOf u.1 ((mem_twoTermNegShiftAddSubgroup_iff dT dU u.1).mp u.2).1
-        ((mem_twoTermNegShiftAddSubgroup_iff dT dU u.1).mp u.2).2 := by rfl
+      twoTermHomShiftNegOneOf u.val
+          ((mem_twoTermNegShiftAddSubgroup_iff dT dU u.val).mp u.property).1
+        ((mem_twoTermNegShiftAddSubgroup_iff dT dU u.val).mp u.property).2 := by rfl
 
 @[simp, grind =]
 lemma twoTermHomShiftNegOneAddEquiv_apply_twoTermHomShiftNegOneOf {T₁ T₀ U₁ U₀ : C}
@@ -375,17 +384,18 @@ noncomputable def twoTermHomShiftNegOneLinearEquiv (K : Type*) [Semiring K] [Lin
     {T₁ T₀ U₁ U₀ : C} (dT : T₁ ⟶ T₀) (dU : U₁ ⟶ U₀) :
     (twoTerm dT ⟶ (twoTerm dU)⟦(-1 : ℤ)⟧) ≃ₗ[K] twoTermNegShiftSubmodule K dT dU :=
   LinearEquiv.symm
-    { toFun := fun u ↦ twoTermHomShiftNegOneOf u.1 u.2.1 u.2.2
-      invFun := fun φ ↦ ⟨(twoTermHomShiftNegOneAddEquiv dT dU φ).1,
-        (twoTermHomShiftNegOneAddEquiv dT dU φ).2⟩
+    { toFun := fun u ↦ twoTermHomShiftNegOneOf u.val u.property.1 u.property.2
+      invFun := fun φ ↦ ⟨(twoTermHomShiftNegOneAddEquiv dT dU φ).val,
+        (twoTermHomShiftNegOneAddEquiv dT dU φ).property⟩
       left_inv := fun u ↦ Subtype.ext (congrArg Subtype.val
-        ((twoTermHomShiftNegOneAddEquiv dT dU).apply_symm_apply ⟨u.1, u.2⟩))
+        ((twoTermHomShiftNegOneAddEquiv dT dU).apply_symm_apply ⟨u.val, u.property⟩))
       right_inv := fun φ ↦ (twoTermHomShiftNegOneAddEquiv dT dU).symm_apply_apply φ
       map_add' := fun u v ↦
-        (twoTermHomShiftNegOneAddEquiv dT dU).symm.map_add ⟨u.1, u.2⟩ ⟨v.1, v.2⟩
+        (twoTermHomShiftNegOneAddEquiv dT dU).symm.map_add ⟨u.val, u.property⟩ ⟨v.val, v.property⟩
       map_smul' := fun c u ↦ by
-        have hsmul : cochainTwoTermHomShiftNegOneOf (c • u).1 (c • u).2.1 (c • u).2.2 =
-            c • cochainTwoTermHomShiftNegOneOf u.1 u.2.1 u.2.2 := by
+        have hsmul : cochainTwoTermHomShiftNegOneOf (c • u).val (c • u).property.1
+            (c • u).property.2 =
+            c • cochainTwoTermHomShiftNegOneOf u.val u.property.1 u.property.2 := by
           ext i; by_cases hi : i = 0
           · subst hi; simp only [cochainTwoTermHomShiftNegOneOf, dite_true,
               HomologicalComplex.smul_f_apply, Submodule.coe_smul, Linear.comp_smul,
@@ -399,8 +409,9 @@ noncomputable def twoTermHomShiftNegOneLinearEquiv (K : Type*) [Semiring K] [Lin
 lemma twoTermHomShiftNegOneLinearEquiv_symm_apply (K : Type*) [Semiring K] [Linear K C]
     {T₁ T₀ U₁ U₀ : C} (dT : T₁ ⟶ T₀) (dU : U₁ ⟶ U₀) (u : twoTermNegShiftSubmodule K dT dU) :
     (twoTermHomShiftNegOneLinearEquiv K dT dU).symm u =
-      twoTermHomShiftNegOneOf u.1 ((mem_twoTermNegShiftSubmodule_iff K dT dU u.1).mp u.2).1
-        ((mem_twoTermNegShiftSubmodule_iff K dT dU u.1).mp u.2).2 := by rfl
+      twoTermHomShiftNegOneOf u.val
+          ((mem_twoTermNegShiftSubmodule_iff K dT dU u.val).mp u.property).1
+        ((mem_twoTermNegShiftSubmodule_iff K dT dU u.val).mp u.property).2 := by rfl
 
 @[simp, grind =]
 lemma twoTermHomShiftNegOneLinearEquiv_apply_twoTermHomShiftNegOneOf (K : Type*) [Semiring K]
@@ -741,7 +752,7 @@ private noncomputable def biprodFunctorIso {A B : Type*} [Category* A] [Category
   inv := biprod.desc (F.map biprod.inl) (F.map biprod.inr)
   hom_inv_id := by
     rw [biprod.lift_desc, ← F.map_comp, ← F.map_comp, ← F.map_add, biprod.total, F.map_id]
-  inv_hom_id := by apply biprod.hom_ext' <;> apply biprod.hom_ext <;> simp [← F.map_comp]
+  inv_hom_id := by apply biprod.hom_ext' <;> apply biprod.hom_ext <;> simp
 
 private lemma isTwoTerm_biprod_homotopyCategory [HasZeroObject C] [HasBinaryBiproducts C]
     {X Y : _root_.HomotopyCategory C (.up ℤ)}
@@ -1000,9 +1011,11 @@ noncomputable def twoTermHomShiftNegOneAddEquiv {T₁ T₀ U₁ U₀ : C} (dT : 
 lemma twoTermHomShiftNegOneAddEquiv_symm_apply {T₁ T₀ U₁ U₀ : C} (dT : T₁ ⟶ T₀) (dU : U₁ ⟶ U₀)
     (u : _root_.HomotopyCategory.twoTermNegShiftAddSubgroup dT dU) :
     (twoTermHomShiftNegOneAddEquiv dT dU).symm u =
-      twoTermHomShiftNegOneOf u.1
-        ((_root_.HomotopyCategory.mem_twoTermNegShiftAddSubgroup_iff dT dU u.1).mp u.2).1
-        ((_root_.HomotopyCategory.mem_twoTermNegShiftAddSubgroup_iff dT dU u.1).mp u.2).2 := by
+      twoTermHomShiftNegOneOf u.val
+        ((_root_.HomotopyCategory.mem_twoTermNegShiftAddSubgroup_iff dT dU u.val).mp
+          u.property).1
+        ((_root_.HomotopyCategory.mem_twoTermNegShiftAddSubgroup_iff dT dU u.val).mp
+          u.property).2 := by
   rfl
 
 @[simp, grind =]
@@ -1027,9 +1040,11 @@ lemma twoTermHomShiftNegOneLinearEquiv_symm_apply (K : Type*) [Semiring K] [Line
     {T₁ T₀ U₁ U₀ : C} (dT : T₁ ⟶ T₀) (dU : U₁ ⟶ U₀)
     (u : _root_.HomotopyCategory.twoTermNegShiftSubmodule K dT dU) :
     (twoTermHomShiftNegOneLinearEquiv K dT dU).symm u =
-      twoTermHomShiftNegOneOf u.1
-        ((_root_.HomotopyCategory.mem_twoTermNegShiftSubmodule_iff K dT dU u.1).mp u.2).1
-        ((_root_.HomotopyCategory.mem_twoTermNegShiftSubmodule_iff K dT dU u.1).mp u.2).2 := by
+      twoTermHomShiftNegOneOf u.val
+        ((_root_.HomotopyCategory.mem_twoTermNegShiftSubmodule_iff K dT dU u.val).mp
+          u.property).1
+        ((_root_.HomotopyCategory.mem_twoTermNegShiftSubmodule_iff K dT dU u.val).mp
+          u.property).2 := by
   rfl
 
 @[simp, grind =]

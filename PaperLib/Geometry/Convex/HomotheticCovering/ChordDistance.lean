@@ -32,6 +32,11 @@ illumination bridge and base cases $d = 0, 1$.
   `Convex.HadwigerCoveringConjecture`,
   `Convex.HadwigerCoveringConjecture.hadwigerIlluminationConjecture`,
   `Convex.hadwigerCoveringConjecture_zero`, `Convex.hadwigerCoveringConjecture_one`.
+
+## References
+
+* Antal Joós, *Covering the Crosspolytope with Crosspolytopes*, arXiv:2305.00569 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -47,6 +47,10 @@ and concrete separation witnesses on `Fin 4`.
   `AbstractSimplicialComplex.isHyperpath_pathComplexFour`,
   `AbstractSimplicialComplex.not_isHyperpath_hyperstar_fin_four_one`,
   `AbstractSimplicialComplex.isHyperpath_hyperstar_fin_four_two`.
+
+## References
+
+* Amir Dahari, Nati Linial, *Hyperpaths*, arXiv:2011.09936 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,7 +89,7 @@ theorem isAtMostDim_iff_skeleton_eq {K : AbstractSimplicialComplex ι} {d : ℕ}
 /-- If `K` has dimension at most `d`, then `K` has no `k`-cells for any `k > d`. -/
 theorem isEmpty_realizationCell_of_isAtMostDim {K : AbstractSimplicialComplex ι} {d k : ℕ}
     (hK : K.IsAtMostDim d) (hdk : d < k) : IsEmpty (K.RealizationCell k) :=
-  ⟨fun c ↦ by have := hK c.1.1 c.1.2; have := c.2; omega⟩
+  ⟨fun c ↦ by have := hK c.val.val c.val.property; have := c.property; omega⟩
 
 /-- Predicate that `K` has a full `k`-skeleton: every nonempty finite subset of `ι` of cardinality
 at most `k + 1` is a face of `K`. -/
@@ -125,24 +129,24 @@ with the `m`-cells of the complete complex `⊤`. -/
 def realizationCellEquivTop {K : AbstractSimplicialComplex ι} {m k : ℕ}
     (hK : K.HasFullSkeleton k) (hmk : m ≤ k) :
     K.RealizationCell m ≃ (⊤ : AbstractSimplicialComplex ι).RealizationCell m where
-  toFun c := ⟨⟨c.1.1, TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr
-    (Finset.card_pos.mp (by omega : 0 < c.1.1.card))⟩, c.2⟩
-  invFun c := ⟨⟨c.1.1, hK c.1.1
-    (TauCeti.AbstractSimplicialComplex.mem_top_iff.mp c.1.2) (by omega)⟩, c.2⟩
+  toFun c := ⟨⟨c.val.val, TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr
+    (Finset.card_pos.mp (by omega : 0 < c.val.val.card))⟩, c.property⟩
+  invFun c := ⟨⟨c.val.val, hK c.val.val
+    (TauCeti.AbstractSimplicialComplex.mem_top_iff.mp c.val.property) (by omega)⟩, c.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp, grind =]
 theorem realizationCellEquivTop_apply {K : AbstractSimplicialComplex ι}
     {m k : ℕ} (hK : K.HasFullSkeleton k) (hmk : m ≤ k) (c : K.RealizationCell m) :
-    ((realizationCellEquivTop hK hmk c).1.1 : Finset ι) = c.1.1 :=
+    ((realizationCellEquivTop hK hmk c).val.val : Finset ι) = c.val.val :=
   rfl
 
 @[simp, grind =]
 theorem realizationCellEquivTop_symm_apply {K : AbstractSimplicialComplex ι}
     {m k : ℕ} (hK : K.HasFullSkeleton k) (hmk : m ≤ k)
     (c : (⊤ : AbstractSimplicialComplex ι).RealizationCell m) :
-    (((realizationCellEquivTop hK hmk).symm c).1.1 : Finset ι) = c.1.1 :=
+    (((realizationCellEquivTop hK hmk).symm c).val.val : Finset ι) = c.val.val :=
   rfl
 
 /-- If `ι` is finite and `K` has a full `k`-skeleton, then for every `m ≤ k` the number of
@@ -153,10 +157,10 @@ theorem card_realizationCell_of_hasFullSkeleton [Fintype ι] {K : AbstractSimpli
   classical
   have e : K.RealizationCell m ≃
       {σ : Finset ι // σ ∈ (Finset.univ : Finset ι).powersetCard (m + 1)} :=
-    { toFun := fun c ↦ ⟨c.1.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, c.2⟩⟩
+    { toFun := fun c ↦ ⟨c.val.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, c.property⟩⟩
       invFun := fun σ ↦
-        have hcard : σ.1.card = m + 1 := (Finset.mem_powersetCard.mp σ.2).2
-        ⟨⟨σ.1, hK σ.1 (Finset.card_pos.mp (by omega)) (by omega)⟩, hcard⟩
+        have hcard : σ.val.card = m + 1 := (Finset.mem_powersetCard.mp σ.property).2
+        ⟨⟨σ.val, hK σ.val (Finset.card_pos.mp (by omega)) (by omega)⟩, hcard⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Fintype.card_congr e, Fintype.card_coe, Finset.card_powersetCard, Finset.card_univ]
@@ -164,17 +168,17 @@ theorem card_realizationCell_of_hasFullSkeleton [Fintype ι] {K : AbstractSimpli
 /-- The `d`-face degree of a vertex set `τ` in `K`: the number of `d`-cells of `K` containing `τ`
 (taking value `0` when infinite). -/
 noncomputable def faceDegree (K : AbstractSimplicialComplex ι) (d : ℕ) (τ : Finset ι) : ℕ :=
-  Nat.card {σ : K.RealizationCell d // τ ⊆ σ.1.1}
+  Nat.card {σ : K.RealizationCell d // τ ⊆ σ.val.val}
 
 /-- Definitional equation for `AbstractSimplicialComplex.faceDegree`. -/
 theorem faceDegree_def (K : AbstractSimplicialComplex ι) (d : ℕ) (τ : Finset ι) :
-    K.faceDegree d τ = Nat.card {σ : K.RealizationCell d // τ ⊆ σ.1.1} :=
+    K.faceDegree d τ = Nat.card {σ : K.RealizationCell d // τ ⊆ σ.val.val} :=
   rfl
 
 /-- `K.faceDegree d τ` equals the `Fintype.card` of `d`-cells containing `τ` when finite. -/
 theorem faceDegree_eq_fintype_card (K : AbstractSimplicialComplex ι) (d : ℕ)
-    (τ : Finset ι) [Fintype {σ : K.RealizationCell d // τ ⊆ σ.1.1}] :
-    K.faceDegree d τ = Fintype.card {σ : K.RealizationCell d // τ ⊆ σ.1.1} := by
+    (τ : Finset ι) [Fintype {σ : K.RealizationCell d // τ ⊆ σ.val.val}] :
+    K.faceDegree d τ = Fintype.card {σ : K.RealizationCell d // τ ⊆ σ.val.val} := by
   rw [faceDegree_def, Nat.card_eq_fintype_card]
 
 /-- For finite `ι`, `K.faceDegree d τ` equals the cardinality of the filtered finset of
@@ -183,13 +187,14 @@ theorem faceDegree_eq_card_filter [Fintype ι] [DecidableEq ι] (K : AbstractSim
     [DecidablePred (· ∈ K)] (d : ℕ) (τ : Finset ι) :
     K.faceDegree d τ =
       (Finset.univ.filter (fun σ : Finset ι ↦ σ ∈ K ∧ σ.card = d + 1 ∧ τ ⊆ σ)).card := by
-  let e : {σ : K.RealizationCell d // τ ⊆ σ.1.1} ≃
+  let e : {σ : K.RealizationCell d // τ ⊆ σ.val.val} ≃
       {σ : Finset ι // σ ∈ Finset.univ.filter
         (fun σ : Finset ι ↦ σ ∈ K ∧ σ.card = d + 1 ∧ τ ⊆ σ)} :=
-    { toFun := fun c ↦ ⟨c.1.1.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, c.1.1.2, c.1.2, c.2⟩⟩
+    { toFun := fun c ↦ ⟨c.val.val.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+        c.val.val.property, c.val.property, c.property⟩⟩
       invFun := fun σ ↦
-        have h := (Finset.mem_filter.mp σ.2).2
-        ⟨⟨⟨σ.1, h.1⟩, h.2.1⟩, h.2.2⟩
+        have h := (Finset.mem_filter.mp σ.property).2
+        ⟨⟨⟨σ.val, h.1⟩, h.2.1⟩, h.2.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [faceDegree_def, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe]
@@ -230,7 +235,7 @@ theorem boundaryMatrix_apply_face (K : AbstractSimplicialComplex ι) (R : Type v
 /-- If `τ` is not a subface of `σ`, the `(τ, σ)` entry of the boundary matrix is `0`. -/
 theorem boundaryMatrix_apply_eq_zero_of_not_subset (K : AbstractSimplicialComplex ι) (R : Type v)
     [Ring R] (d : ℕ) (τ : K.RealizationCell d) (σ : K.RealizationCell (d + 1))
-    (h : ¬ τ.1.1 ⊆ σ.1.1) : K.boundaryMatrix R d τ σ = 0 :=
+    (h : ¬ τ.val.val ⊆ σ.val.val) : K.boundaryMatrix R d τ σ = 0 :=
   TauCeti.OrderedSimplicialChain.boundaryCell_apply_eq_zero_of_not_subset R σ τ h
 
 /-- Over a commutative ring `R`, multiplying `K.boundaryMatrix R d` on the right by a vector
@@ -247,10 +252,10 @@ theorem boundaryMatrix_mulVec_eq_boundary (K : AbstractSimplicialComplex ι)
       TauCeti.OrderedSimplicialChain.boundaryCell R σ τ * z σ =
     TauCeti.OrderedSimplicialChain.boundary (K := K) R d z τ
   conv_rhs => rw [← z.sum_single]
-  rw [Finsupp.sum_fintype _ _ (fun _ ↦ by simp), map_sum, Finsupp.finsetSum_apply]
+  rw [Finsupp.sum_fintype _ _ (fun _ ↦ by simp), map_sum, sum_apply]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   rw [← Finsupp.smul_single_one, map_smul, TauCeti.OrderedSimplicialChain.boundary_single_one,
-    Finsupp.smul_apply, smul_eq_mul, mul_comm]
+    smul_apply, smul_eq_mul, mul_comm]
 
 /-- Matrix-vector multiplication by `K.boundaryMatrix R d` equals the conjugation of
 `TauCeti.OrderedSimplicialChain.boundary R d` by `Finsupp.linearEquivFunOnFinite`. -/
@@ -271,13 +276,15 @@ private theorem mulVecLin_boundaryMatrix_eq_conj (K : AbstractSimplicialComplex 
 /-- Over a field `𝔽` on a finite vertex set, the rank of `K.boundaryMatrix 𝔽 d` equals the
 dimension of the image of `TauCeti.OrderedSimplicialChain.boundary 𝔽 d`. -/
 theorem rank_boundaryMatrix_eq_finrank_range [Finite ι] (K : AbstractSimplicialComplex ι)
-    (𝔽 : Type v) [Field 𝔽] (d : ℕ) [Fintype (K.RealizationCell (d + 1))] :
+    (𝔽 : Type v) [Field 𝔽] (d : ℕ) :
     (K.boundaryMatrix 𝔽 d).rank =
       Module.finrank 𝔽
         (LinearMap.range (TauCeti.OrderedSimplicialChain.boundary (K := K) 𝔽 d)) := by
   have : Finite (K.RealizationCell d) := Subtype.finite
-  rw [Matrix.rank, K.mulVecLin_boundaryMatrix_eq_conj 𝔽 d, LinearMap.range_comp,
-    LinearMap.range_comp, LinearEquiv.range, Submodule.map_top, LinearEquiv.finrank_map_eq]
+  let := Fintype.ofFinite (K.RealizationCell (d + 1))
+  rw [← Matrix.finrank_range_mulVecLin, K.mulVecLin_boundaryMatrix_eq_conj 𝔽 d,
+    LinearMap.range_comp, LinearMap.range_comp, LinearEquiv.range, Submodule.map_top,
+    LinearEquiv.finrank_map_eq]
 
 /-- Over a field `𝔽` on a finite vertex set, `ker ∂_{d + 1} = ⊥` if and only if
 `K.boundaryMatrix 𝔽 d` has full column rank `|K.RealizationCell (d + 1)|`. -/
@@ -365,9 +372,8 @@ section CompleteSimplexAndSkeletonInvariance
 
 variable {ι : Type u} [LinearOrder ι]
 
-/-- Splitting a chain on `⊤` into its part supported on cells avoiding `v_max` and its part
-supported on cells containing `v_max`, every positive-degree cycle on the finite complete simplex
-is a boundary. -/
+/-- Every positive-degree cycle on the finite complete simplex `⊤` is a boundary, via coning at the
+maximum vertex. -/
 private theorem exists_boundary_eq_of_boundary_eq_zero_top [Finite ι] [Nonempty ι]
     (R : Type v) [Ring R] (n : ℕ)
     {z : TauCeti.OrderedSimplicialChain (⊤ : AbstractSimplicialComplex ι) R (n + 1)}
@@ -377,90 +383,12 @@ private theorem exists_boundary_eq_of_boundary_eq_zero_top [Finite ι] [Nonempty
   let := Fintype.ofFinite ι
   let K : AbstractSimplicialComplex ι := ⊤
   let v : ι := Finset.univ.max' Finset.univ_nonempty
-  have hv_le : ∀ w : ι, w ≤ v := fun w ↦ Finset.le_max' Finset.univ w (Finset.mem_univ w)
-  let z₀ : TauCeti.OrderedSimplicialChain K R (n + 1) :=
-    z.filter fun c ↦ v ∉ c.1.1
-  let z₁ : TauCeti.OrderedSimplicialChain K R (n + 1) :=
-    z.filter fun c ↦ v ∈ c.1.1
-  have hz_split : z = z₀ + z₁ := by
-    ext c
-    by_cases hv : v ∈ c.1.1 <;> simp [z₀, z₁, hv]
-  have hz₀_cone : ∀ c ∈ z₀.support, (∀ w ∈ c.1.1, w < v) ∧ insert v c.1.1 ∈ K := by
-    intro c hc
-    have hnot : v ∉ c.1.1 := by
-      by_contra hmem
-      have : z₀ c = 0 := by simp [z₀, hmem]
-      exact (Finsupp.mem_support_iff.mp hc) this
-    exact ⟨fun w hw ↦ lt_of_le_of_ne (hv_le w) (fun h ↦ hnot (h ▸ hw)),
-      TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr (Finset.insert_nonempty v c.1.1)⟩
-  let y : TauCeti.OrderedSimplicialChain K R (n + 2) :=
-    (-1 : R) ^ (n + 2) • TauCeti.OrderedSimplicialChain.cone R v (n + 1) z₀
-  refine ⟨y, ?_⟩
-  have hby : TauCeti.OrderedSimplicialChain.boundary R (n + 1) y =
-      (-1 : R) ^ (n + 2) •
-        TauCeti.OrderedSimplicialChain.cone R v n
-          (TauCeti.OrderedSimplicialChain.boundary R n z₀) + z₀ := by
-    dsimp only [y]
-    rw [map_smul, TauCeti.OrderedSimplicialChain.boundary_cone_succ hz₀_cone, smul_add,
-      smul_smul, ← pow_add, Even.neg_one_pow ⟨n + 2, rfl⟩, one_smul]
-  have hbz₀ : TauCeti.OrderedSimplicialChain.boundary R n z₀ =
-      -TauCeti.OrderedSimplicialChain.boundary R n z₁ := by
-    have hadd : TauCeti.OrderedSimplicialChain.boundary R n z₀ +
-        TauCeti.OrderedSimplicialChain.boundary R n z₁ = 0 := by
-      rw [← map_add, ← hz_split, hz]
-    exact eq_neg_of_add_eq_zero_left hadd
-  have hcone_z₁ : (-1 : R) ^ (n + 2) •
-      TauCeti.OrderedSimplicialChain.cone R v n
-        (-TauCeti.OrderedSimplicialChain.boundary R n z₁) = z₁ := by
-    conv_lhs => rw [← z₁.sum_single]
-    conv_rhs => rw [← z₁.sum_single]
-    simp only [Finsupp.sum, map_sum, map_neg, Finset.smul_sum, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun c hc ↦ ?_
-    have hvmem : v ∈ c.1.1 := by
-      by_contra hnot
-      have : z₁ c = 0 := by simp [z₁, hnot]
-      exact (Finsupp.mem_support_iff.mp hc) this
-    have hvlast : c.vertexEmbedding (Fin.last (n + 1)) = v := by
-      apply le_antisymm (hv_le _)
-      have hmem : v ∈ Finset.univ.image c.vertexEmbedding := by
-        simpa [RealizationCell.image_vertexEmbedding] using hvmem
-      obtain ⟨j, -, hj⟩ := Finset.mem_image.mp hmem
-      rw [← hj]
-      exact c.strictMono_vertexEmbedding.monotone (Fin.le_last j)
-    let c' : K.RealizationCell n := c.face (Fin.last (n + 1))
-    have hc'_lt : ∀ w ∈ c'.1.1, w < v := by
-      intro w hw
-      rw [RealizationCell.face_val, hvlast, Finset.mem_erase] at hw
-      exact lt_of_le_of_ne (hv_le w) hw.1
-    have hc'_ins : insert v c'.1.1 ∈ K :=
-      TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr (Finset.insert_nonempty v c'.1.1)
-    have hcone_eq : c'.cone v hc'_lt hc'_ins = c := by
-      apply RealizationCell.ext
-      rw [RealizationCell.cone_val, RealizationCell.face_val, hvlast, Finset.insert_erase hvmem]
-    rw [TauCeti.OrderedSimplicialChain.boundary_single, map_sum, Fin.sum_univ_castSucc]
-    have hcast_zero : ∑ j : Fin (n + 1),
-        TauCeti.OrderedSimplicialChain.cone R v n
-          ((-1 : R) ^ (j.castSucc : ℕ) • Finsupp.single (c.face j.castSucc) (z₁ c)) = 0 := by
-      refine Finset.sum_eq_zero fun j _ ↦ ?_
-      rw [map_smul, TauCeti.OrderedSimplicialChain.cone_single_of_not]
-      · simp
-      · intro hcond
-        have hvface : v ∈ (c.face j.castSucc).1.1 := by
-          rw [RealizationCell.face_val, Finset.mem_erase]
-          refine ⟨?_, hvmem⟩
-          rw [← hvlast]
-          exact c.vertexEmbedding.injective.ne (Fin.castSucc_lt_last j).ne'
-        exact (lt_irrefl v) (hcond.1 v hvface)
-    rw [hcast_zero, zero_add, map_smul, Fin.val_last,
-      TauCeti.OrderedSimplicialChain.cone_single c' hc'_lt hc'_ins, hcone_eq]
-    rw [← neg_smul, smul_smul]
-    have hsign : (-1 : R) ^ (n + 2) * -(-1 : R) ^ (n + 1) = 1 := by
-      have hneg : -(-1 : R) ^ (n + 1) = (-1 : R) ^ (n + 2) := by
-        rw [pow_succ (-1 : R) (n + 1), mul_neg, mul_one]
-      rw [hneg, ← pow_add, Even.neg_one_pow ⟨n + 2, rfl⟩]
-    rw [hsign, one_smul]
-  rw [hby, hbz₀, hcone_z₁]
-  exact (add_comm z₁ z₀).trans hz_split.symm
+  have hz_cone : ∀ c ∈ z.support, (∀ w ∈ c.val.val, w ≤ v) ∧ insert v c.val.val ∈ K :=
+    fun c _ ↦ ⟨fun w _ ↦ Finset.le_max' Finset.univ w (Finset.mem_univ w),
+      TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr (Finset.insert_nonempty v c.val.val)⟩
+  refine ⟨(-1 : R) ^ (n + 2) • TauCeti.OrderedSimplicialChain.cone R v (n + 1) z, ?_⟩
+  rw [map_smul, TauCeti.OrderedSimplicialChain.boundary_cone_succ hz_cone, hz, map_zero, zero_add,
+    smul_smul, ← pow_add, Even.neg_one_pow ⟨n + 2, rfl⟩, one_smul]
 
 /-- The `0`-th Betti number of the complete simplex `⊤` on a nonempty linearly ordered vertex set
 equals `1` over any division ring `𝔽`. -/
@@ -499,9 +427,9 @@ theorem bettiNumber_top_zero [Nonempty ι] (𝔽 : Type v) [DivisionRing 𝔽] :
       change Finsupp.single (RealizationCell.vertex K w) 1 -
           Finsupp.single (RealizationCell.vertex K v₀) 1 ∈ _
       rcases lt_trichotomy w v₀ with hw | rfl | hw
-      · have hmem : insert v₀ (RealizationCell.vertex K w).1.1 ∈ K :=
+      · have hmem : insert v₀ (RealizationCell.vertex K w).val.val ∈ K :=
           TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr (Finset.insert_nonempty _ _)
-        have hlt : ∀ u ∈ (RealizationCell.vertex K w).1.1, u < v₀ := fun u hu ↦ by
+        have hlt : ∀ u ∈ (RealizationCell.vertex K w).val.val, u < v₀ := fun u hu ↦ by
           rw [RealizationCell.vertex_val, Finset.mem_singleton] at hu; exact hu ▸ hw
         let e : RealizationCell K 1 := (RealizationCell.vertex K w).cone v₀ hlt hmem
         refine ⟨-Finsupp.single e 1, ?_⟩
@@ -513,9 +441,9 @@ theorem bettiNumber_top_zero [Nonempty ι] (𝔽 : Type v) [DivisionRing 𝔽] :
         rw [hf0, hf1]
         simp [sub_eq_add_neg]
       · simp
-      · have hmem : insert w (RealizationCell.vertex K v₀).1.1 ∈ K :=
+      · have hmem : insert w (RealizationCell.vertex K v₀).val.val ∈ K :=
           TauCeti.AbstractSimplicialComplex.mem_top_iff.mpr (Finset.insert_nonempty _ _)
-        have hlt : ∀ u ∈ (RealizationCell.vertex K v₀).1.1, u < w := fun u hu ↦ by
+        have hlt : ∀ u ∈ (RealizationCell.vertex K v₀).val.val, u < w := fun u hu ↦ by
           rw [RealizationCell.vertex_val, Finset.mem_singleton] at hu; exact hu ▸ hw
         let e : RealizationCell K 1 := (RealizationCell.vertex K v₀).cone w hlt hmem
         refine ⟨Finsupp.single e 1, ?_⟩
@@ -637,8 +565,7 @@ theorem finrank_range_boundary_top [Fintype ι] [Nonempty ι] (𝔽 : Type v) [D
 
 /-- Rank of the ordered boundary matrix `∂_{d + 1}` of the complete simplex `⊤` on a finite
 nonempty vertex set over a field `𝔽`: `rank ∂_{d + 1} = C(|ι| - 1, d + 1)`. -/
-theorem rank_boundaryMatrix_top [Fintype ι] [Nonempty ι] (𝔽 : Type v) [Field 𝔽] (d : ℕ)
-    [Fintype ((⊤ : AbstractSimplicialComplex ι).RealizationCell (d + 1))] :
+theorem rank_boundaryMatrix_top [Fintype ι] [Nonempty ι] (𝔽 : Type v) [Field 𝔽] (d : ℕ) :
     ((⊤ : AbstractSimplicialComplex ι).boundaryMatrix 𝔽 d).rank =
       (Fintype.card ι - 1).choose (d + 1) := by
   rw [rank_boundaryMatrix_eq_finrank_range, finrank_range_boundary_top]
@@ -673,11 +600,11 @@ private theorem chainEquivTop_comm_boundary {K : AbstractSimplicialComplex ι} (
   have heq : ⇑(realizationCellEquivTop hK hnk c).vertexEmbedding =
       ⇑c.vertexEmbedding := by
     let c' := realizationCellEquivTop hK hnk c
-    have h1 := Finset.orderEmbOfFin_unique c.2 (fun i ↦ c.vertexEmbedding_mem i)
+    have h1 := Finset.orderEmbOfFin_unique c.property (fun i ↦ c.vertexEmbedding_mem i)
       c.strictMono_vertexEmbedding
-    have h2 := Finset.orderEmbOfFin_unique (s := c'.1.1) c'.2
+    have h2 := Finset.orderEmbOfFin_unique (s := c'.val.val) c'.property
       (fun i ↦ c'.vertexEmbedding_mem i) c'.strictMono_vertexEmbedding
-    have h3 : c'.1.1.orderEmbOfFin c'.2 = c.1.1.orderEmbOfFin c.2 := rfl
+    have h3 : c'.val.val.orderEmbOfFin c'.property = c.val.val.orderEmbOfFin c.property := rfl
     rw [h2, h3, ← h1]
   simp [RealizationCell.face_val, heq]
 
@@ -708,10 +635,10 @@ theorem bettiNumber_eq_top_of_hasFullSkeleton {K : AbstractSimplicialComplex ι}
       exact ⟨fun h ↦ by rw [h, map_zero], fun h ↦ eN.injective (by rwa [map_zero])⟩
   let fK : LinearMap.ker (K.orderedOutBoundary 𝔽 m) ≃ₗ[𝔽]
       LinearMap.ker ((⊤ : AbstractSimplicialComplex ι).orderedOutBoundary 𝔽 m) :=
-    { toFun := fun x ↦ ⟨eM x.1, (hker_iff x.1).mp x.2⟩
-      invFun := fun y ↦ ⟨eM.symm y.1, (hker_iff (eM.symm y.1)).mpr (by simp [y.2])⟩
-      left_inv := fun x ↦ Subtype.ext (eM.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (eM.apply_symm_apply y.1)
+    { toFun := fun x ↦ ⟨eM x.val, (hker_iff x.val).mp x.property⟩
+      invFun := fun y ↦ ⟨eM.symm y.val, (hker_iff (eM.symm y.val)).mpr (by simp [y.property])⟩
+      left_inv := fun x ↦ Subtype.ext (eM.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (eM.apply_symm_apply y.val)
       map_add' := fun _ _ ↦ Subtype.ext (map_add eM _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul eM _ _) }
   let eHom : K.SimplicialHomology 𝔽 m ≃ₗ[𝔽]
@@ -760,12 +687,10 @@ theorem isHypertree_def (K : AbstractSimplicialComplex ι) (d : ℕ) :
 boundary matrix `∂_d` over `ℚ` has rank `C(|ι| - 1, d)`. -/
 theorem isHypertree_iff_rank_boundaryMatrix {K : AbstractSimplicialComplex ι} {d : ℕ}
     (hd : 1 ≤ d) (hdim : K.IsAtMostDim d) (hskel : K.HasFullSkeleton (d - 1))
-    (hcard : Nat.card (K.RealizationCell d) = (Fintype.card ι - 1).choose d)
-    [Fintype (K.RealizationCell (d - 1 + 1))] :
+    (hcard : Nat.card (K.RealizationCell d) = (Fintype.card ι - 1).choose d) :
     K.IsHypertree d ↔ (K.boundaryMatrix ℚ (d - 1)).rank = (Fintype.card ι - 1).choose d := by
   obtain ⟨m, rfl⟩ : ∃ m, d = m + 1 := ⟨d - 1, by omega⟩
-  let : Fintype (K.RealizationCell (m + 1)) := by
-    simpa only [Nat.add_sub_cancel] using ‹Fintype (K.RealizationCell (m + 1 - 1 + 1))›
+  let := Fintype.ofFinite (K.RealizationCell (m + 1))
   have hcard' : Fintype.card (K.RealizationCell (m + 1)) = (Fintype.card ι - 1).choose (m + 1) := by
     rwa [← Nat.card_eq_fintype_card]
   rw [isHypertree_def]
@@ -918,12 +843,12 @@ theorem isHypertree_iff_full_acyclic [Nonempty ι] {K : AbstractSimplicialComple
 /-- Dahari–Linial's `d`-dimensional hyperpath: a `d`-dimensional hypertree in which every
 `(d - 1)`-face is contained in at most `d + 1` faces of dimension `d`. -/
 def IsHyperpath (K : AbstractSimplicialComplex ι) (d : ℕ) : Prop :=
-  K.IsHypertree d ∧ ∀ τ : K.RealizationCell (d - 1), K.faceDegree d τ.1.1 ≤ d + 1
+  K.IsHypertree d ∧ ∀ τ : K.RealizationCell (d - 1), K.faceDegree d τ.val.val ≤ d + 1
 
 /-- Definitional characterization of `AbstractSimplicialComplex.IsHyperpath`. -/
 theorem isHyperpath_def (K : AbstractSimplicialComplex ι) (d : ℕ) :
     K.IsHyperpath d ↔
-      K.IsHypertree d ∧ ∀ τ : K.RealizationCell (d - 1), K.faceDegree d τ.1.1 ≤ d + 1 :=
+      K.IsHypertree d ∧ ∀ τ : K.RealizationCell (d - 1), K.faceDegree d τ.val.val ≤ d + 1 :=
   Iff.rfl
 
 /-- Every `d`-dimensional hyperpath is a `d`-dimensional hypertree. -/
@@ -933,7 +858,7 @@ theorem IsHyperpath.isHypertree {K : AbstractSimplicialComplex ι} {d : ℕ}
 
 /-- In a `d`-dimensional hyperpath, every `(d - 1)`-cell has `d`-face degree at most `d + 1`. -/
 theorem IsHyperpath.faceDegree_le {K : AbstractSimplicialComplex ι} {d : ℕ}
-    (hK : K.IsHyperpath d) (τ : K.RealizationCell (d - 1)) : K.faceDegree d τ.1.1 ≤ d + 1 :=
+    (hK : K.IsHyperpath d) (τ : K.RealizationCell (d - 1)) : K.faceDegree d τ.val.val ≤ d + 1 :=
   hK.2 τ
 
 end HypertreeAndHyperpath
@@ -993,31 +918,31 @@ theorem card_realizationCell_hyperstar {ι : Type u} [Fintype ι] (v : ι) {d : 
   let S : Finset (Finset ι) := (Finset.univ.erase v).powersetCard d
   let e : (hyperstar ι v d).RealizationCell d ≃ {τ : Finset ι // τ ∈ S} :=
     { toFun := fun c ↦
-        have hv : v ∈ c.1.1 := by
-          rcases ((mem_hyperstar_iff_of_pos hd).mp c.1.2).2 with hle | ⟨_, hv⟩
-          · have := c.2; omega
+        have hv : v ∈ c.val.val := by
+          rcases ((mem_hyperstar_iff_of_pos hd).mp c.val.property).2 with hle | ⟨_, hv⟩
+          · have := c.property; omega
           · exact hv
-        ⟨c.1.1.erase v, Finset.mem_powersetCard.mpr
+        ⟨c.val.val.erase v, Finset.mem_powersetCard.mpr
           ⟨fun w hw ↦ Finset.mem_erase.mpr ⟨(Finset.mem_erase.mp hw).1, Finset.mem_univ w⟩,
-            by rw [Finset.card_erase_of_mem hv, c.2]; omega⟩⟩
+            by rw [Finset.card_erase_of_mem hv, c.property]; omega⟩⟩
       invFun := fun τ ↦
-        have hτ := Finset.mem_powersetCard.mp τ.2
-        have hvnot : v ∉ τ.1 := fun hv ↦ (Finset.mem_erase.mp (hτ.1 hv)).1 rfl
-        have hcard : (insert v τ.1).card = d + 1 := by
+        have hτ := Finset.mem_powersetCard.mp τ.property
+        have hvnot : v ∉ τ.val := fun hv ↦ (Finset.mem_erase.mp (hτ.1 hv)).1 rfl
+        have hcard : (insert v τ.val).card = d + 1 := by
           rw [Finset.card_insert_of_notMem hvnot, hτ.2]
-        ⟨⟨insert v τ.1, (mem_hyperstar_iff_of_pos hd).mpr
-          ⟨Finset.insert_nonempty v τ.1, Or.inr ⟨hcard, Finset.mem_insert_self v τ.1⟩⟩⟩, hcard⟩
+        ⟨⟨insert v τ.val, (mem_hyperstar_iff_of_pos hd).mpr
+          ⟨Finset.insert_nonempty v τ.val, Or.inr ⟨hcard, Finset.mem_insert_self v τ.val⟩⟩⟩, hcard⟩
       left_inv := fun c ↦ by
         apply RealizationCell.ext
-        have hv : v ∈ c.1.1 := by
-          rcases ((mem_hyperstar_iff_of_pos hd).mp c.1.2).2 with hle | ⟨_, hv⟩
-          · have := c.2; omega
+        have hv : v ∈ c.val.val := by
+          rcases ((mem_hyperstar_iff_of_pos hd).mp c.val.property).2 with hle | ⟨_, hv⟩
+          · have := c.property; omega
           · exact hv
         exact Finset.insert_erase hv
       right_inv := fun τ ↦ by
         apply Subtype.ext
-        have hvnot : v ∉ τ.1 := fun hv ↦
-          (Finset.mem_erase.mp ((Finset.mem_powersetCard.mp τ.2).1 hv)).1 rfl
+        have hvnot : v ∉ τ.val := fun hv ↦
+          (Finset.mem_erase.mp ((Finset.mem_powersetCard.mp τ.property).1 hv)).1 rfl
         exact Finset.erase_insert hvnot }
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe]
   simp only [S, Finset.card_powersetCard, Finset.card_erase_of_mem (Finset.mem_univ v),
@@ -1038,43 +963,44 @@ theorem isHypertree_hyperstar {ι : Type u} [LinearOrder ι] [Fintype ι] (v : �
   intro z hz
   rw [Submodule.mem_bot]
   ext σ
-  have hvσ : v ∈ σ.1.1 := by
-    rcases ((mem_hyperstar_iff_of_pos hd).mp σ.1.2).2 with hle | ⟨_, hv⟩
-    · have := σ.2; omega
+  have hvσ : v ∈ σ.val.val := by
+    rcases ((mem_hyperstar_iff_of_pos hd).mp σ.val.property).2 with hle | ⟨_, hv⟩
+    · have := σ.property; omega
     · exact hv
   have hvimg : v ∈ Finset.univ.image σ.vertexEmbedding := by
     simpa [RealizationCell.image_vertexEmbedding] using hvσ
   obtain ⟨j₀, -, hj₀⟩ := Finset.mem_image.mp hvimg
   let τ : K.RealizationCell m := σ.face j₀
-  have hvnotτ : v ∉ τ.1.1 := by
+  have hvnotτ : v ∉ τ.val.val := by
     rw [RealizationCell.face_val, hj₀]
-    exact Finset.notMem_erase v σ.1.1
-  have huniq : ∀ c : K.RealizationCell (m + 1), τ.1.1 ⊆ c.1.1 → c = σ := by
+    exact Finset.notMem_erase v σ.val.val
+  have huniq : ∀ c : K.RealizationCell (m + 1), τ.val.val ⊆ c.val.val → c = σ := by
     intro c hsub
-    have hvc : v ∈ c.1.1 := by
-      rcases ((mem_hyperstar_iff_of_pos hd).mp c.1.2).2 with hle | ⟨_, hv⟩
-      · have := c.2; omega
+    have hvc : v ∈ c.val.val := by
+      rcases ((mem_hyperstar_iff_of_pos hd).mp c.val.property).2 with hle | ⟨_, hv⟩
+      · have := c.property; omega
       · exact hv
-    have hins : insert v τ.1.1 ⊆ c.1.1 := Finset.insert_subset hvc hsub
-    have hσeq : insert v τ.1.1 = σ.1.1 := by
+    have hins : insert v τ.val.val ⊆ c.val.val := Finset.insert_subset hvc hsub
+    have hσeq : insert v τ.val.val = σ.val.val := by
       rw [RealizationCell.face_val, hj₀, Finset.insert_erase hvσ]
     rw [hσeq] at hins
-    exact RealizationCell.ext (Finset.eq_of_subset_of_card_le hins (by rw [σ.2, c.2])).symm
+    exact RealizationCell.ext (Finset.eq_of_subset_of_card_le hins
+        (by rw [σ.property, c.property])).symm
   have hzero : TauCeti.OrderedSimplicialChain.boundary (K := K) ℚ m z τ = 0 := by
-    rw [LinearMap.mem_ker.mp hz, Finsupp.coe_zero, Pi.zero_apply]
+    rw [LinearMap.mem_ker.mp hz, FunLike.coe_zero, Pi.zero_apply]
   let := Fintype.ofFinite (K.RealizationCell (m + 1))
   have heval : TauCeti.OrderedSimplicialChain.boundary (K := K) ℚ m z τ =
       (-1 : ℚ) ^ (j₀ : ℕ) * z σ := by
     conv_lhs => rw [← z.sum_single]
-    rw [Finsupp.sum_fintype _ _ (fun _ ↦ by simp), map_sum, Finsupp.finsetSum_apply,
+    rw [Finsupp.sum_fintype _ _ (fun _ ↦ by simp), map_sum, sum_apply,
       Finset.sum_eq_single σ]
     · rw [← Finsupp.smul_single_one, map_smul, TauCeti.OrderedSimplicialChain.boundary_single_one,
-        Finsupp.smul_apply, smul_eq_mul, mul_comm,
+        smul_apply, smul_eq_mul, mul_comm,
         TauCeti.OrderedSimplicialChain.boundaryCell_apply_face]
     · intro c _ hcσ
-      have hnsub : ¬ τ.1.1 ⊆ c.1.1 := fun hsub ↦ hcσ (huniq c hsub)
+      have hnsub : ¬ τ.val.val ⊆ c.val.val := fun hsub ↦ hcσ (huniq c hsub)
       rw [← Finsupp.smul_single_one, map_smul, TauCeti.OrderedSimplicialChain.boundary_single_one,
-        Finsupp.smul_apply, smul_eq_mul,
+        smul_apply, smul_eq_mul,
         TauCeti.OrderedSimplicialChain.boundaryCell_apply_eq_zero_of_not_subset ℚ c τ hnsub,
         mul_zero]
     · simp
@@ -1089,7 +1015,7 @@ theorem not_isHyperpath_hyperstar_fin_four_one :
   intro hhp
   let τ : (hyperstar (Fin 4) 0 1).RealizationCell 0 :=
     RealizationCell.vertex (hyperstar (Fin 4) 0 1) (0 : Fin 4)
-  have hle : (hyperstar (Fin 4) 0 1).faceDegree 1 τ.1.1 ≤ 2 := hhp.faceDegree_le τ
+  have hle : (hyperstar (Fin 4) 0 1).faceDegree 1 τ.val.val ≤ 2 := hhp.faceDegree_le τ
   have hdeg : (hyperstar (Fin 4) 0 1).faceDegree 1 ({0} : Finset (Fin 4)) = 3 := by
     let : DecidablePred (· ∈ hyperstar (Fin 4) 0 1) := fun σ ↦
       decidable_of_iff' _ mem_hyperstar_iff
@@ -1118,14 +1044,14 @@ theorem isHyperpath_hyperstar_fin_four_two :
     decidable_of_iff' _ mem_hyperstar_iff
   rw [faceDegree_eq_card_filter]
   have hsub : Finset.univ.filter (fun σ : Finset (Fin 4) ↦
-        σ ∈ hyperstar (Fin 4) 0 2 ∧ σ.card = 3 ∧ τ.1.1 ⊆ σ) ⊆
-      Finset.univ.filter (fun σ : Finset (Fin 4) ↦ σ.card = 3 ∧ τ.1.1 ⊆ σ) :=
+        σ ∈ hyperstar (Fin 4) 0 2 ∧ σ.card = 3 ∧ τ.val.val ⊆ σ) ⊆
+      Finset.univ.filter (fun σ : Finset (Fin 4) ↦ σ.card = 3 ∧ τ.val.val ⊆ σ) :=
     fun σ hσ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hσ).2.2⟩
   refine (Finset.card_le_card hsub).trans ?_
   have hcard : ∀ s : Finset (Fin 4), s.card = 2 →
       (Finset.univ.filter (fun σ : Finset (Fin 4) ↦ σ.card = 3 ∧ s ⊆ σ)).card ≤ 3 := by
     decide
-  exact hcard τ.1.1 τ.2
+  exact hcard τ.val.val τ.property
 
 /-- The path simplicial complex `0 - 1 - 2 - 3` on `Fin 4`: its faces are all singletons together
 with the three edges `{0, 1}`, `{1, 2}`, and `{2, 3}`. -/
@@ -1159,7 +1085,7 @@ theorem mem_pathComplexFour_iff {σ : Finset (Fin 4)} :
   Iff.rfl
 
 private theorem boundaryCell_pathFour_edge_face (e : pathComplexFour.RealizationCell 1)
-    (v : Fin 4) (hv : v ∈ e.1.1) :
+    (v : Fin 4) (hv : v ∈ e.val.val) :
     TauCeti.OrderedSimplicialChain.boundaryCell ℚ e (RealizationCell.vertex pathComplexFour v) ≠
       0 := by
   rw [TauCeti.OrderedSimplicialChain.boundaryCell_apply_ne_zero_iff, RealizationCell.vertex_val]
@@ -1190,8 +1116,8 @@ theorem isHyperpath_pathComplexFour : pathComplexFour.IsHyperpath 1 := by
   have hcell_cases : ∀ c : pathComplexFour.RealizationCell 1,
       c = e01 ∨ c = e12 ∨ c = e23 := by
     intro c
-    rcases (mem_pathComplexFour_iff.mp c.1.2).2 with h1 | h | h | h
-    · have := c.2; omega
+    rcases (mem_pathComplexFour_iff.mp c.val.property).2 with h1 | h | h | h
+    · have := c.property; omega
     · exact Or.inl (RealizationCell.ext h)
     · exact Or.inr (Or.inl (RealizationCell.ext h))
     · exact Or.inr (Or.inr (RealizationCell.ext h))
@@ -1199,7 +1125,7 @@ theorem isHyperpath_pathComplexFour : pathComplexFour.IsHyperpath 1 := by
       (Fintype.card (Fin 4) - 1).choose 1 := by
     let e : pathComplexFour.RealizationCell 1 ≃ Fin 3 :=
       { toFun := fun c ↦
-          if c.1.1 = {0, 1} then 0 else if c.1.1 = {1, 2} then 1 else 2
+          if c.val.val = {0, 1} then 0 else if c.val.val = {1, 2} then 1 else 2
         invFun := fun i ↦
           match i with
           | ⟨0, _⟩ => e01
@@ -1221,11 +1147,11 @@ theorem isHyperpath_pathComplexFour : pathComplexFour.IsHyperpath 1 := by
         Finsupp.single e23 (z e23) := by
       ext c
       have hne01_12 : e01 ≠ e12 := fun h ↦ by
-        have := congrArg (fun d ↦ d.1.1) h; revert this; decide
+        have := congrArg (fun d ↦ d.val.val) h; revert this; decide
       have hne01_23 : e01 ≠ e23 := fun h ↦ by
-        have := congrArg (fun d ↦ d.1.1) h; revert this; decide
+        have := congrArg (fun d ↦ d.val.val) h; revert this; decide
       have hne12_23 : e12 ≠ e23 := fun h ↦ by
-        have := congrArg (fun d ↦ d.1.1) h; revert this; decide
+        have := congrArg (fun d ↦ d.val.val) h; revert this; decide
       rcases hcell_cases c with rfl | rfl | rfl <;>
         simp [hne01_12, hne01_12.symm, hne01_23, hne01_23.symm, hne12_23, hne12_23.symm]
     have hcoeff : ∀ v : Fin 4,
@@ -1238,17 +1164,17 @@ theorem isHyperpath_pathComplexFour : pathComplexFour.IsHyperpath 1 := by
       intro v
       let vv := RealizationCell.vertex pathComplexFour v
       have hv := congrArg (fun f ↦ f vv) hbd0
-      rw [hsum, map_add, map_add, Finsupp.add_apply, Finsupp.add_apply, Finsupp.coe_zero,
+      rw [hsum, map_add, map_add, add_apply, add_apply, FunLike.coe_zero,
         Pi.zero_apply] at hv
       have heval : ∀ e : pathComplexFour.RealizationCell 1,
           TauCeti.OrderedSimplicialChain.boundary (K := pathComplexFour) ℚ 0
             (Finsupp.single e (z e)) vv =
           z e * TauCeti.OrderedSimplicialChain.boundaryCell ℚ e vv := fun e ↦ by
         rw [← Finsupp.smul_single_one, map_smul,
-          TauCeti.OrderedSimplicialChain.boundary_single_one, Finsupp.smul_apply, smul_eq_mul]
+          TauCeti.OrderedSimplicialChain.boundary_single_one, smul_apply, smul_eq_mul]
       rw [heval e01, heval e12, heval e23] at hv
       exact hv
-    have hzero_not_mem : ∀ (e : pathComplexFour.RealizationCell 1) (v : Fin 4), v ∉ e.1.1 →
+    have hzero_not_mem : ∀ (e : pathComplexFour.RealizationCell 1) (v : Fin 4), v ∉ e.val.val →
         TauCeti.OrderedSimplicialChain.boundaryCell ℚ e
           (RealizationCell.vertex pathComplexFour v) = 0 := fun e v hv ↦
       TauCeti.OrderedSimplicialChain.boundaryCell_apply_eq_zero_of_not_subset ℚ e _
@@ -1272,9 +1198,9 @@ theorem isHyperpath_pathComplexFour : pathComplexFour.IsHyperpath 1 := by
   refine ⟨htree, fun τ ↦ ?_⟩
   rw [faceDegree_eq_card_filter]
   have hfilt_eq : Finset.univ.filter (fun σ : Finset (Fin 4) ↦
-        σ ∈ pathComplexFour ∧ σ.card = 2 ∧ τ.1.1 ⊆ σ) =
+        σ ∈ pathComplexFour ∧ σ.card = 2 ∧ τ.val.val ⊆ σ) =
       Finset.univ.filter (fun σ : Finset (Fin 4) ↦
-        (σ = {0, 1} ∨ σ = {1, 2} ∨ σ = {2, 3}) ∧ τ.1.1 ⊆ σ) := by
+        (σ = {0, 1} ∨ σ = {1, 2} ∨ σ = {2, 3}) ∧ τ.val.val ⊆ σ) := by
     ext σ
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, mem_pathComplexFour_iff]
     constructor
@@ -1291,7 +1217,7 @@ theorem isHyperpath_pathComplexFour : pathComplexFour.IsHyperpath 1 := by
       (Finset.univ.filter (fun σ : Finset (Fin 4) ↦
         (σ = {0, 1} ∨ σ = {1, 2} ∨ σ = {2, 3}) ∧ s ⊆ σ)).card ≤ 2 := by
     decide
-  exact hdeg τ.1.1 τ.2
+  exact hdeg τ.val.val τ.property
 
 end Hyperstar
 

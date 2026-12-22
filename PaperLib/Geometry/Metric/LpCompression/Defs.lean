@@ -572,10 +572,10 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- Canonical bijection `Fin m × ℕ ≃ ℕ` for `m > 0`, given by `(j, n) ↦ m * n + j`. -/
 private def finProdNatEquiv (m : ℕ) (hm : 0 < m) : Fin m × ℕ ≃ ℕ where
-  toFun q := m * q.2 + q.1.1
+  toFun q := m * q.2 + q.1.val
   invFun k := (⟨k % m, Nat.mod_lt k hm⟩, k / m)
-  left_inv q := Prod.ext (Fin.ext (by dsimp; rw [Nat.mul_add_mod, Nat.mod_eq_of_lt q.1.2]))
-    (by dsimp; rw [Nat.mul_add_div hm, Nat.div_eq_of_lt q.1.2, Nat.add_zero])
+  left_inv q := Prod.ext (Fin.ext (by dsimp; rw [Nat.mul_add_mod, Nat.mod_eq_of_lt q.1.isLt]))
+    (by dsimp; rw [Nat.mul_add_div hm, Nat.div_eq_of_lt q.1.isLt, Nat.add_zero])
   right_inv k := Nat.div_add_mod k m
 
 /-- Interleaves `m` sequences in `lp (fun _ : ℕ ↦ ℝ) p` into a single sequence in
@@ -764,10 +764,10 @@ private lemma exists_prod_profile_embedding {X Y : Type*}
   have hC₁_le : C₁ ≤ C₀ := le_max_left _ _; have hC₂_le : C₂ ≤ C₀ := le_max_right _ _
   have hC₀ : 0 ≤ C₀ := hC₁.trans hC₁_le
   let F : X × Y → lp (fun _ : ℕ ↦ ℝ) p :=
-    fun q ↦ interleaveLp (m := 2) (by omega) (fun j ↦ if j.1 = 0 then f q.1 else g q.2)
+    fun q ↦ interleaveLp (m := 2) (by omega) (fun j ↦ if j.val = 0 then f q.1 else g q.2)
   refine ⟨F, 2 * L₀, 2 * C₀, by linarith, by positivity, fun x y ↦ ?_⟩
-  let u : Fin 2 → lp (fun _ : ℕ ↦ ℝ) p := fun j ↦ if j.1 = 0 then f x.1 else g x.2
-  let v : Fin 2 → lp (fun _ : ℕ ↦ ℝ) p := fun j ↦ if j.1 = 0 then f y.1 else g y.2
+  let u : Fin 2 → lp (fun _ : ℕ ↦ ℝ) p := fun j ↦ if j.val = 0 then f x.1 else g x.2
+  let v : Fin 2 → lp (fun _ : ℕ ↦ ℝ) p := fun j ↦ if j.val = 0 then f y.1 else g y.2
   have hpi_hi : dist u v ≤ L₀ * dist x y + C₀ := by
     refine (dist_pi_le_iff (by positivity)).mpr fun j ↦ ?_
     rw [Prod.dist_eq]

@@ -61,6 +61,11 @@ block irreducibility, and concrete `Fin 2` witnesses:
 * `Matrix.exists_isAlgebraicallyPositive_neg_offDiag_twoByTwo`,
   `Matrix.exists_isBlockReducible_not_isAlgebraicallyPositive_twoByTwo`,
   `Matrix.exists_finrank_eigenspace_eq_one_dotProduct_zero_twoByTwo`.
+
+## References
+
+* Sunil Das, *Sign patterns that allow algebraic positivity*, arXiv:2112.00442 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 open Polynomial
@@ -361,7 +366,8 @@ private lemma charpoly_rootMultiplicity_eq_one_iff_dotProduct_ne_zero_field
       lt_of_le_of_ne (Module.End.eigenspace_le_maxGenEigenspace) fun heq ↦
         hz_not_eig (heq ▸ hz_max)
     have hfin_lt := Submodule.finrank_lt_finrank_of_lt hlt
-    rw [hfin, LinearMap.finrank_maxGenEigenspace_eq, Matrix.charpoly_toLin', hmult] at hfin_lt
+    rw [hfin, LinearMap.finrank_maxGenEigenspace_eq, Matrix.toLin'_apply',
+      Matrix.charpoly_mulVecLin, hmult] at hfin_lt
     exact lt_irrefl 1 hfin_lt
   · intro hvu
     have hgen (k : ℕ) (x : n → K) (hx : (T ^ k) x = 0) : T x = 0 := by
@@ -386,7 +392,8 @@ private lemma charpoly_rootMultiplicity_eq_one_iff_dotProduct_ne_zero_field
       obtain ⟨k, hk⟩ := (Module.End.mem_maxGenEigenspace A.toLin' μ x).mp hx
       rw [← hker_eq, LinearMap.mem_ker]
       exact hgen k x hk
-    rw [← Matrix.charpoly_toLin', ← LinearMap.finrank_maxGenEigenspace_eq, hmax_eq, hfin]
+    rw [← Matrix.charpoly_mulVecLin, ← Matrix.toLin'_apply',
+      ← LinearMap.finrank_maxGenEigenspace_eq, hmax_eq, hfin]
 
 /-- **Horn–Johnson simple eigenvalue criterion over `ℂ`**: if an eigenvalue `μ` of
 `A : Matrix n n ℂ` has geometric multiplicity `1`, with nonzero right eigenvector `x` and left
@@ -536,10 +543,12 @@ private lemma exists_simple_eigenvalue_pos_eigenvectors_of_aeval_pos
         ≤ Module.finrank ℝ (Module.End.maxGenEigenspace B.toLin' r) :=
           Submodule.finrank_mono hle_max
       _ = B.charpoly.rootMultiplicity r := by
-          rw [LinearMap.finrank_maxGenEigenspace_eq, Matrix.charpoly_toLin']
+          rw [LinearMap.finrank_maxGenEigenspace_eq, Matrix.toLin'_apply',
+            Matrix.charpoly_mulVecLin]
       _ = 1 := hB_mult
   have hmult : A.charpoly.rootMultiplicity μ = 1 := by
-    rw [← Matrix.charpoly_toLin', ← LinearMap.finrank_maxGenEigenspace_eq]
+    rw [← Matrix.charpoly_mulVecLin, ← Matrix.toLin'_apply',
+      ← LinearMap.finrank_maxGenEigenspace_eq]
     omega
   exact ⟨μ, u, v, hmult, hu, hv, hAu, hvA⟩
 
@@ -568,7 +577,7 @@ theorem isAlgebraicallyPositive_iff_exists_simple_eigenvalue_pos_eigenvectors
       simpa [finrank_span_singleton hu_ne] using Submodule.finrank_mono hsp
     have hfin_le : Module.finrank ℝ (Module.End.eigenspace A.toLin' μ) ≤ 1 := by
       have h := LinearMap.finrank_eigenspace_le A.toLin' μ
-      rwa [Matrix.charpoly_toLin', hmult] at h
+      rwa [Matrix.toLin'_apply', Matrix.charpoly_mulVecLin, hmult] at h
     have hfin_eig : Module.finrank ℝ (Module.End.eigenspace A.toLin' μ) = 1 := by omega
     have heig_span : Module.End.eigenspace A.toLin' μ = ℝ ∙ u := by
       refine (Submodule.eq_of_le_of_finrank_eq
@@ -597,7 +606,7 @@ theorem isAlgebraicallyPositive_iff_exists_simple_eigenvalue_pos_eigenvectors
       rw [← hfac, ← map_mul, ← hq, Matrix.aeval_self_charpoly]
     have hcol (j : n) : ∃ α : ℝ, ∀ i : n, Q i j = α * u i := by
       have hmem : Q *ᵥ Pi.single j (1 : ℝ) ∈ Module.End.eigenspace A.toLin' μ := by
-        rw [Module.End.mem_eigenspace_iff, toLin'_apply]
+        rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', mulVecLin_apply]
         have hzero : (A - μ • (1 : Matrix n n ℝ)) *ᵥ (Q *ᵥ Pi.single j (1 : ℝ)) = 0 := by
           rw [mulVec_mulVec, hAQ, zero_mulVec]
         rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero] at hzero
@@ -679,7 +688,7 @@ theorem isStronglyConnected_nonzeroDigraph_iff_isBlockIrreducible
     refine ⟨‹Nonempty ι›, fun ⟨s, hs_ne, hs_nu, hzero⟩ ↦ ?_⟩
     let S : Set ι := (s : Set ι)ᶜ
     have hS_ne : S.Nonempty := by
-      rw [Set.nonempty_iff_ne_empty]
+      rw [← Set.ne_empty_iff_nonempty]
       intro h
       apply hs_nu
       ext x
@@ -851,7 +860,7 @@ theorem exists_finrank_eigenspace_eq_one_dotProduct_zero_twoByTwo :
   have heig_span : Module.End.eigenspace J.toLin' (2 : ℝ) = ℝ ∙ u := by
     refine le_antisymm (fun x hx ↦ ?_) ((Submodule.span_singleton_le_iff_mem u _).mpr
       (Module.End.mem_eigenspace_iff.mpr (by simpa using hJu)))
-    rw [Module.End.mem_eigenspace_iff, toLin'_apply] at hx
+    rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', mulVecLin_apply] at hx
     have hx0 := congrFun hx 0
     simp [J, mulVec, dotProduct, Fin.sum_univ_two] at hx0
     have hx1 : x 1 = 0 := by linarith

@@ -8,7 +8,9 @@ import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaMellinKernel
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 /-!
 # The Riemann $\xi$-Function, Vertical-Strip Decay, and Vertical-Line Contour Shifting
@@ -135,7 +137,7 @@ theorem riemannBigXi_neg (τ : ℂ) : riemannBigXi (-τ) = riemannBigXi τ := by
 /-- Schwarz reflection symmetry $\xi(\overline{s}) = \overline{\xi(s)}$. -/
 theorem riemannXi_conj (s : ℂ) :
     riemannXi (starRingEnd ℂ s) = starRingEnd ℂ (riemannXi s) := by
-  rw [riemannXi_def, riemannXi_def, map_mul, ExplicitPrimeAbundancy.zetaEntireCompletion_conj]
+  rw [riemannXi_def, riemannXi_def, map_mul, TauCeti.LFunctions.zetaEntireCompletion_conj]
   congr 1
   simp [map_ofNat]
 
@@ -167,7 +169,8 @@ theorem riemannXi_one : riemannXi 1 = 1 / 2 := by
 /-- Nonvanishing at the center of symmetry: $\xi(\frac{1}{2}) \ne 0$. -/
 theorem riemannXi_half_ne_zero : riemannXi (1 / 2) ≠ 0 := by
   rw [riemannXi_def]
-  exact mul_ne_zero (by norm_num) ExplicitPrimeAbundancy.zetaEntireCompletion_half_ne_zero
+  exact mul_ne_zero (by norm_num)
+    (by simpa using TauCeti.LFunctions.zetaEntireCompletion_ofReal_ne_zero (1 / 2))
 
 /-- Away from $s = 0$ and $s = 1$, $\xi(s) = \frac{1}{2} s(s - 1)\Lambda(s)$. -/
 theorem riemannXi_eq_mul_completedRiemannZeta {s : ℂ} (hs0 : s ≠ 0) (hs1 : s ≠ 1) :
@@ -250,8 +253,7 @@ theorem re_mem_Ioo_of_riemannXi_eq_zero {s : ℂ} (hs : riemannXi s = 0) :
     0 < s.re ∧ s.re < 1 := by
   have hcomp : TauCeti.LFunctions.zetaEntireCompletion s = 0 := by
     rw [← two_mul_riemannXi, hs, mul_zero]
-  have hstrip := ExplicitPrimeAbundancy.zero_strip_of_zetaEntireCompletion_eq_zero hcomp
-  exact ⟨hstrip.1, hstrip.2.1⟩
+  exact TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero hcomp
 
 /-- Real zeros of $\Xi(t)$ coincide with the zeros of Hardy's $Z$-function $Z(t)$. -/
 theorem riemannBigXi_ofReal_eq_zero_iff_hardyZ (t : ℝ) :
@@ -298,11 +300,12 @@ private lemma norm_Gamma_half_le_of_half_le_re {B : ℝ} (hB : 1 ≤ B) {s : ℂ
   have hnw_hi : ‖w‖ ≤ |s.im| + B + 2 := by
     have hre_abs : |w.re| ≤ B / 2 := abs_le.mpr ⟨by linarith, hw_re_hi⟩
     linarith [Complex.norm_le_abs_re_add_abs_im w, abs_nonneg s.im]
-  have harg : |w.arg| ≤ Real.pi - Real.pi / 2 := by
-    linarith [Complex.abs_arg_le_pi_div_two_iff.mpr (by linarith : 0 ≤ w.re)]
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := Real.pi / 2)
-    (half_pos Real.pi_pos) (half_lt_self Real.pi_pos) harg hw0
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
+  have hst :
+      |Real.log ‖Complex.Gamma w‖ - ((w.re - 1 / 2) * Real.log ‖w‖ - w.im * w.arg - w.re +
+        Real.log (2 * Real.pi) / 2)| < 1 / (6 * ‖w‖) := by
+    rw [← TauCeti.stirlingRemainder_re (Complex.mem_slitPlane_iff.mpr (Or.inl (by linarith)))]
+    exact (Complex.abs_re_le_norm _).trans_lt
+      (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg (by linarith) hw0)
   have hG_pos : 0 < ‖Complex.Gamma w‖ :=
     norm_pos_iff.mpr (Complex.Gamma_ne_zero_of_re_pos (by linarith))
   have him_arg : w.im * w.arg = |w.im| * |w.arg| := by
@@ -322,14 +325,14 @@ private lemma norm_Gamma_half_le_of_half_le_re {B : ℝ} (hB : 1 ≤ B) {s : ℂ
   have hlogG_le : Real.log ‖Complex.Gamma w‖ ≤
       (m : ℝ) * Real.log (|s.im| + B + 2) +
         (-(Real.pi / 4) * |s.im| + (Real.pi * B / 4 + 3)) := by
-    have hupper := (abs_le.mp hst).2
+    have hupper := (abs_lt.mp hst).2
     have hterm1 : (w.re - 1 / 2) * Real.log ‖w‖ ≤ (m : ℝ) * Real.log (|s.im| + B + 2) :=
       calc (w.re - 1 / 2) * Real.log ‖w‖
           ≤ (m : ℝ) * Real.log ‖w‖ :=
             mul_le_mul_of_nonneg_right (by linarith [Nat.le_ceil B]) (Real.log_nonneg hnw_lo)
         _ ≤ (m : ℝ) * Real.log (|s.im| + B + 2) :=
             mul_le_mul_of_nonneg_left (Real.log_le_log (by linarith) hnw_hi) (Nat.cast_nonneg m)
-    have h2div : 2 / ‖w‖ ≤ 2 := by rw [div_le_iff₀ (by linarith)]; linarith
+    have h6div : 1 / (6 * ‖w‖) ≤ 2 := by rw [div_le_iff₀ (by positivity)]; linarith
     have hlog2pi : Real.log (2 * Real.pi) / 2 ≤ 1 := by
       have h2pi_le : 2 * Real.pi ≤ Real.exp 2 := by
         have he1 : (2.718 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]

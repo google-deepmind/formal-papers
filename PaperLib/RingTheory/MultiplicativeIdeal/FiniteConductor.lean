@@ -62,6 +62,11 @@ We establish:
   `Localization.isFiniteConductorDomain_of_le_nonZeroDivisors`: permanence under localization.
 - `Ring.isFiniteConductorDomain_int`, `Ring.isFiniteConductorDomain_polynomial_int`,
   `Ring.not_isFiniteConductorDomain_ratPolyComposite`: positive and negative separation witnesses.
+
+## References
+
+* Łukasz Matysiak, *K + M constructions with general overrings and relationships with polynomial
+  composites*, arXiv:2011.12777 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -160,8 +165,8 @@ theorem isFiniteConductorDomain_iff_ideal_inf_fg :
   · intro h x y
     obtain ⟨a₁, s₁, rfl⟩ := IsLocalization.exists_mk'_eq R⁰ x
     obtain ⟨a₂, s₂, rfl⟩ := IsLocalization.exists_mk'_eq R⁰ y
-    let d : R := s₁.1 * s₂.1
-    have hd : d ≠ 0 := nonZeroDivisors.ne_zero (R⁰.mul_mem s₁.2 s₂.2)
+    let d : R := s₁.val * s₂.val
+    have hd : d ≠ 0 := nonZeroDivisors.ne_zero (R⁰.mul_mem s₁.property s₂.property)
     have hdK : algebraMap R (FractionRing R) d ≠ 0 :=
       (map_ne_zero_iff _ (IsFractionRing.injective R (FractionRing R))).mpr hd
     let e : FractionRing R ≃ₗ[R] FractionRing R :=
@@ -178,32 +183,32 @@ theorem isFiniteConductorDomain_iff_ideal_inf_fg :
           dsimp only
           rw [← mul_assoc, mul_inv_cancel₀ hdK, one_mul] }
     have hex : e (IsLocalization.mk' (FractionRing R) a₁ s₁) =
-        algebraMap R (FractionRing R) (a₁ * s₂.1) := by
+        algebraMap R (FractionRing R) (a₁ * s₂.val) := by
       change algebraMap R (FractionRing R) d * IsLocalization.mk' (FractionRing R) a₁ s₁ = _
       rw [IsFractionRing.mk'_eq_div]
-      have hs₁0 : algebraMap R (FractionRing R) s₁.1 ≠ 0 :=
+      have hs₁0 : algebraMap R (FractionRing R) s₁.val ≠ 0 :=
         (map_ne_zero_iff _ (IsFractionRing.injective R (FractionRing R))).mpr
-          (nonZeroDivisors.ne_zero s₁.2)
+          (nonZeroDivisors.ne_zero s₁.property)
       dsimp only [d]
-      rw [map_mul, map_mul, mul_assoc, mul_comm (algebraMap R (FractionRing R) s₂.1), ← mul_assoc,
+      rw [map_mul, map_mul, mul_assoc, mul_comm (algebraMap R (FractionRing R) s₂.val), ← mul_assoc,
         mul_div_cancel₀ _ hs₁0]
     have hey : e (IsLocalization.mk' (FractionRing R) a₂ s₂) =
-        algebraMap R (FractionRing R) (a₂ * s₁.1) := by
+        algebraMap R (FractionRing R) (a₂ * s₁.val) := by
       change algebraMap R (FractionRing R) d * IsLocalization.mk' (FractionRing R) a₂ s₂ = _
       rw [IsFractionRing.mk'_eq_div]
-      have hs₂0 : algebraMap R (FractionRing R) s₂.1 ≠ 0 :=
+      have hs₂0 : algebraMap R (FractionRing R) s₂.val ≠ 0 :=
         (map_ne_zero_iff _ (IsFractionRing.injective R (FractionRing R))).mpr
-          (nonZeroDivisors.ne_zero s₂.2)
+          (nonZeroDivisors.ne_zero s₂.property)
       dsimp only [d]
       rw [map_mul, map_mul, mul_assoc, mul_div_cancel₀ _ hs₂0,
-        mul_comm (algebraMap R (FractionRing R) s₁.1)]
+        mul_comm (algebraMap R (FractionRing R) s₁.val)]
     have hfg_img :
         (Submodule.span R {e (IsLocalization.mk' (FractionRing R) a₁ s₁)} ⊓
           Submodule.span R {e (IsLocalization.mk' (FractionRing R) a₂ s₂)} :
             Submodule R (FractionRing R)).FG := by
       rw [hex, hey, ← map_algebraMap_inf_span]
       exact Submodule.FG.map (Algebra.linearMap R (FractionRing R))
-        (h (a₁ * s₂.1) (a₂ * s₁.1))
+        (h (a₁ * s₂.val) (a₂ * s₁.val))
     simpa only [e.symm_apply_apply] using fg_inf_span_map_equiv e.symm hfg_img
 
 omit [IsDomain R] in
@@ -411,7 +416,7 @@ private lemma ratFunc_X_pow_linearIndependent :
     IsFractionRing.injective (Polynomial ℚ) (RatFunc ℚ) (by rwa [map_zero])
   have hcoeff := congrArg (fun p : Polynomial ℚ ↦ p.coeff i) hpoly
   simpa only [Polynomial.finsetSum_coeff, Polynomial.coeff_monomial, Finsupp.single_apply,
-    Finset.sum_ite_eq', hi, ↓reduceIte, Polynomial.coeff_zero] using hcoeff
+    Finset.sum_ite_eq, hi, ↓reduceIte, Polynomial.coeff_zero] using hcoeff
 
 /-- Negative witness: the polynomial composite $\mathbb{Q} + X\,\mathbb{Q}(T)[X]$ is an integral
 domain that fails to be a finite conductor domain, witnessed by $(T X) \cap (X)$. -/
@@ -452,36 +457,36 @@ theorem not_isFiniteConductorDomain_ratPolyComposite :
     simpa only [Polynomial.coeff_C_mul, Polynomial.coeff_X_one, mul_one,
       Polynomial.coeff_C_succ] using hc
   have hf_coeff : ∀ f ∈ Ideal.span {a} ⊓ Ideal.span {b},
-      f.1.coeff 0 = 0 ∧ f.1.coeff 1 = 0 := by
+      f.val.coeff 0 = 0 ∧ f.val.coeff 1 = 0 := by
     intro f hf
     rw [Ideal.mem_inf, Ideal.mem_span_singleton, Ideal.mem_span_singleton] at hf
     obtain ⟨⟨p, hp⟩, ⟨q, hq⟩⟩ := hf
-    have hp1 : f.1 = (p.1 * Polynomial.C RatFunc.X) * Polynomial.X := by
+    have hp1 : f.val = (p.val * Polynomial.C RatFunc.X) * Polynomial.X := by
       have := congrArg Subtype.val hp
-      change f.1 = (Polynomial.C RatFunc.X * Polynomial.X) * p.1 at this
+      change f.val = (Polynomial.C RatFunc.X * Polynomial.X) * p.val at this
       rw [this]
       ring
-    have hq1 : f.1 = Polynomial.X * q.1 := congrArg Subtype.val hq
-    have hf0 : f.1.coeff 0 = 0 := by
+    have hq1 : f.val = Polynomial.X * q.val := congrArg Subtype.val hq
+    have hf0 : f.val.coeff 0 = 0 := by
       rw [hq1, mul_comm, Polynomial.coeff_mul_X_zero]
-    have hp0 : p.1.coeff 0 ∈ K := by
+    have hp0 : p.val.coeff 0 ∈ K := by
       rw [Polynomial.coeff_zero_eq_eval_zero]
-      exact p.2
-    have hq0 : q.1.coeff 0 ∈ K := by
+      exact p.property
+    have hq0 : q.val.coeff 0 ∈ K := by
       rw [Polynomial.coeff_zero_eq_eval_zero]
-      exact q.2
+      exact q.property
     obtain ⟨c₁, hc₁⟩ := hp0
     obtain ⟨c₂, hc₂⟩ := hq0
-    have hf1_p : f.1.coeff 1 = p.1.coeff 0 * RatFunc.X := by
+    have hf1_p : f.val.coeff 1 = p.val.coeff 0 * RatFunc.X := by
       rw [hp1, Polynomial.coeff_mul_X, Polynomial.coeff_mul_C]
-    have hf1_q : f.1.coeff 1 = q.1.coeff 0 := by
+    have hf1_q : f.val.coeff 1 = q.val.coeff 0 := by
       rw [hq1, mul_comm, Polynomial.coeff_mul_X]
     have hc10 : c₁ = 0 := hRatX_coeff c₁ c₂ (by rw [hc₁, hc₂, ← hf1_p, ← hf1_q])
-    have hp_zero : p.1.coeff 0 = 0 := by rw [← hc₁, hc10, map_zero]
+    have hp_zero : p.val.coeff 0 = 0 := by rw [← hc₁, hc10, map_zero]
     exact ⟨hf0, by rw [hf1_p, hp_zero, zero_mul]⟩
   let V : Submodule ℚ (RatFunc ℚ) :=
-    Submodule.span ℚ (s.image (fun g : R ↦ g.1.coeff 2) : Set (RatFunc ℚ))
-  have hmem_V : ∀ f ∈ Ideal.span {a} ⊓ Ideal.span {b}, f.1.coeff 2 ∈ V := by
+    Submodule.span ℚ (s.image (fun g : R ↦ g.val.coeff 2) : Set (RatFunc ℚ))
+  have hmem_V : ∀ f ∈ Ideal.span {a} ⊓ Ideal.span {b}, f.val.coeff 2 ∈ V := by
     intro f hf
     rw [← hs] at hf
     refine Submodule.span_induction ?_ ?_ ?_ ?_ hf
@@ -491,21 +496,21 @@ theorem not_isFiniteConductorDomain_ratPolyComposite :
       rw [Polynomial.coeff_zero]
       exact V.zero_mem
     · intro u v _ _ hu hv
-      change (u.1 + v.1).coeff 2 ∈ V
+      change (u.val + v.val).coeff 2 ∈ V
       rw [Polynomial.coeff_add]
       exact V.add_mem hu hv
     · intro r g hg_mem hg_V
       have hg_inf : g ∈ Ideal.span {a} ⊓ Ideal.span {b} := hs ▸ hg_mem
       obtain ⟨hg0, hg1⟩ := hf_coeff g hg_inf
-      have hmul_coeff : (r • g).1.coeff 2 = r.1.coeff 0 * g.1.coeff 2 := by
-        change (r.1 * g.1).coeff 2 = r.1.coeff 0 * g.1.coeff 2
+      have hmul_coeff : (r • g).val.coeff 2 = r.val.coeff 0 * g.val.coeff 2 := by
+        change (r.val * g.val).coeff 2 = r.val.coeff 0 * g.val.coeff 2
         rw [Polynomial.coeff_mul, Finset.Nat.sum_antidiagonal_succ,
           Finset.Nat.sum_antidiagonal_succ, Finset.Nat.antidiagonal_zero,
           Finset.sum_singleton]
         simp [hg0, hg1]
-      have hr0 : r.1.coeff 0 ∈ K := by
+      have hr0 : r.val.coeff 0 ∈ K := by
         rw [Polynomial.coeff_zero_eq_eval_zero]
-        exact r.2
+        exact r.property
       obtain ⟨c, hc⟩ := hr0
       rw [hmul_coeff, ← hc, ← Algebra.smul_def]
       exact V.smul_mem c hg_V
@@ -552,7 +557,7 @@ theorem not_isFiniteConductorDomain_ratPolyComposite :
       change Polynomial.C ((RatFunc.X : RatFunc ℚ) ^ n) * Polynomial.X ^ 2 =
         Polynomial.X * (Polynomial.C ((RatFunc.X : RatFunc ℚ) ^ n) * Polynomial.X)
       ring
-    have hcoeff : fn.1.coeff 2 = (RatFunc.X : RatFunc ℚ) ^ n := by
+    have hcoeff : fn.val.coeff 2 = (RatFunc.X : RatFunc ℚ) ^ n := by
       change (Polynomial.C ((RatFunc.X : RatFunc ℚ) ^ n) * Polynomial.X ^ 2).coeff 2 =
         (RatFunc.X : RatFunc ℚ) ^ n
       rw [Polynomial.coeff_C_mul_X_pow]

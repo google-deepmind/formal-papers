@@ -57,6 +57,8 @@ constructs the two canonical $C^\infty$ manifold-with-corners structures modeled
   vol. 204, American Mathematical Society, 2015 (`doi:10.1090/surv/204`).
 - F. Bosio and L. Meersseman, *Real quadrics in $\mathbb{C}^n$, complex manifolds and convex
   polytopes*, Acta Math. 197 (2006), 53–127 (`doi:10.1007/s11511-006-0008-2`).
+* Nikolai Erokhovets, Elena Erokhovets, *On uniqueness of the equivariant smooth structure on a
+  real moment-angle manifold*, arXiv:2503.00446 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,23 +158,23 @@ variable {F : Type*} [Fintype F] {n : ℕ}
 private lemma isOpen_vertexChartTarget (P : GeomHPolytope F n) (hP : P.IsCompactSimpleHPolytope)
     {v : Fin n → ℝ} (hv : v ∈ P.vertices) {φ : ℝ → ℝ} (hφ : Continuous φ) :
     IsOpen {q : EuclideanQuadrant n | ∀ k : Fin (Fintype.card F - n),
-      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ φ (q.1 s))} := by
+      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦ φ (q.val s))} := by
   have h : {q : EuclideanQuadrant n | ∀ k : Fin (Fintype.card F - n),
-      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ φ (q.1 s))} =
+      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦ φ (q.val s))} =
       ⋂ k : Fin (Fintype.card F - n), {q : EuclideanQuadrant n |
-        0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ φ (q.1 s))} := by
+        0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦ φ (q.val s))} := by
     ext q
     simp only [Set.mem_ofPred_eq, Set.mem_iInter]
   rw [h]
   exact isOpen_iInter_of_finite fun k ↦ isOpen_lt continuous_const <|
-    (contDiff_vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1).continuous.comp
-      (continuous_pi fun s ↦ hφ.comp ((PiLp.continuous_apply 2 _ s).comp continuous_subtype_val))
+    (contDiff_vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val).continuous.comp
+      (continuous_pi fun s ↦ hφ.comp ((PiLp.continuous_apply 2 _ s).comp continuous_subtypeVal))
 
 private lemma vertexSlackHomeomorph_symm_mem_vertexOpen (P : GeomHPolytope F n)
     (hP : P.IsCompactSimpleHPolytope) {v : Fin n → ℝ} (hv : v ∈ P.vertices)
     {y : Fin n → ℝ} (hy_nn : ∀ s : Fin n, 0 ≤ y s)
     (hy_pos : ∀ k : Fin (Fintype.card F - n),
-      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 y) :
+      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val y) :
     (⟨(P.vertexSlackHomeomorph hP hv).symm y,
         vertexSlackHomeomorph_symm_mem_carrier hP hv hy_nn (fun k ↦ (hy_pos k).le)⟩ :
       P.carrier) ∈ P.vertexOpen v := by
@@ -180,7 +182,7 @@ private lemma vertexSlackHomeomorph_symm_mem_vertexOpen (P : GeomHPolytope F n)
   rw [mem_vertexOpen_iff]
   intro f hf
   let k := (P.vertexInactiveEquiv hv).symm ⟨f, hf⟩
-  have hk : (P.vertexInactiveEquiv hv k).1 = f := congrArg Subtype.val
+  have hk : (P.vertexInactiveEquiv hv k).val = f := congrArg Subtype.val
     ((P.vertexInactiveEquiv hv).apply_symm_apply ⟨f, hf⟩)
   rw [← hk, ← vertexSlackExpr_def hP hv]
   exact hy_pos k
@@ -188,12 +190,13 @@ private lemma vertexSlackHomeomorph_symm_mem_vertexOpen (P : GeomHPolytope F n)
 private lemma mem_vertexChartTarget_of_mem_vertexOpen (P : GeomHPolytope F n)
     (hP : P.IsCompactSimpleHPolytope) {v : Fin n → ℝ} (hv : v ∈ P.vertices)
     {x : P.carrier} (hx : x ∈ P.vertexOpen v)
-    (y : Fin n → ℝ) (hy : y = fun s ↦ P.slack x.1 (P.vertexActiveEquiv hv s).1) :
+    (y : Fin n → ℝ) (hy : y = fun s ↦ P.slack x.val (P.vertexActiveEquiv hv s).val) :
     ∀ k : Fin (Fintype.card F - n),
-      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 y := by
+      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val y := by
   intro k
   rw [hy, vertexSlackExpr_slack]
-  exact mem_vertexOpen_iff.mp hx (P.vertexInactiveEquiv hv k).1 (P.vertexInactiveEquiv hv k).2
+  exact mem_vertexOpen_iff.mp hx (P.vertexInactiveEquiv hv k).val
+      (P.vertexInactiveEquiv hv k).property
 
 private lemma symm_chart_mem_target_of_mem_trans_source {M : Type*} [TopologicalSpace M]
     {e₁ e₂ : OpenPartialHomeomorph M (EuclideanQuadrant n)} {y : EuclideanSpace ℝ (Fin n)}
@@ -219,14 +222,14 @@ noncomputable def linearVertexChart (P : GeomHPolytope F n) (hP : P.IsCompactSim
     LinearPolytopeCorners.toCarrier ⁻¹' P.vertexOpen v
   let tgt : Set (EuclideanQuadrant n) :=
     {q | ∀ k : Fin (Fintype.card F - n),
-      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ q.1 s)}
+      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦ q.val s)}
   let toF : P.LinearPolytopeCorners → EuclideanQuadrant n := fun x ↦
-    ⟨WithLp.toLp 2 fun s ↦ P.slack x.toCarrier.1 (P.vertexActiveEquiv hv s).1,
-      fun s ↦ slack_nonneg_iff_mem_carrier.mpr x.toCarrier.2 _⟩
+    ⟨WithLp.toLp 2 fun s ↦ P.slack x.toCarrier.val (P.vertexActiveEquiv hv s).val,
+      fun s ↦ slack_nonneg_iff_mem_carrier.mpr x.toCarrier.property _⟩
   let invF : EuclideanQuadrant n → P.LinearPolytopeCorners := fun q ↦
     if hq : q ∈ tgt then
-      ⟨⟨(P.vertexSlackHomeomorph hP hv).symm (fun s ↦ q.1 s),
-        vertexSlackHomeomorph_symm_mem_carrier hP hv (fun s ↦ q.2 s)
+      ⟨⟨(P.vertexSlackHomeomorph hP hv).symm (fun s ↦ q.val s),
+        vertexSlackHomeomorph_symm_mem_carrier hP hv (fun s ↦ q.property s)
           (fun k ↦ (hq k).le)⟩⟩
     else ⟨⟨v, hvP⟩⟩
   refine
@@ -240,39 +243,39 @@ noncomputable def linearVertexChart (P : GeomHPolytope F n) (hP : P.IsCompactSim
         rw [Set.mem_preimage]
         dsimp only [invF]
         rw [dite_eq_left hq]
-        exact vertexSlackHomeomorph_symm_mem_vertexOpen P hP hv (fun s ↦ q.2 s) hq
+        exact vertexSlackHomeomorph_symm_mem_vertexOpen P hP hv (fun s ↦ q.property s) hq
       left_inv' := fun x hx ↦ by
         have hq : toF x ∈ tgt := mem_vertexChartTarget_of_mem_vertexOpen P hP hv hx _ rfl
         apply LinearPolytopeCorners.ext
         apply Subtype.ext
         dsimp only [invF]
         rw [dite_eq_left hq]
-        have h : (fun s ↦ (toF x).1 s) = P.vertexSlackHomeomorph hP hv x.toCarrier.1 := by
+        have h : (fun s ↦ (toF x).val s) = P.vertexSlackHomeomorph hP hv x.toCarrier.val := by
           ext s
-          exact (P.vertexSlackHomeomorph_apply hP hv x.toCarrier.1 s).symm
-        change (P.vertexSlackHomeomorph hP hv).symm (fun s ↦ (toF x).1 s) = x.toCarrier.1
+          exact (P.vertexSlackHomeomorph_apply hP hv x.toCarrier.val s).symm
+        change (P.vertexSlackHomeomorph hP hv).symm (fun s ↦ (toF x).val s) = x.toCarrier.val
         rw [h, Homeomorph.symm_apply_apply]
       right_inv' := fun q hq ↦ by
         dsimp only [toF, invF]
         rw [dite_eq_left hq]
         ext s
-        exact slack_vertexSlackHomeomorph_symm_active hP hv (fun s' ↦ q.1 s') s
+        exact slack_vertexSlackHomeomorph_symm_active hP hv (fun s' ↦ q.val s') s
       open_source := (P.isOpen_vertexOpen v).preimage continuous_induced_dom
       open_target := isOpen_vertexChartTarget P hP hv continuous_id
       continuousOn_toFun :=
         (Continuous.subtype_mk ((PiLp.continuous_toLp 2 _).comp (continuous_pi fun s ↦
           (P.continuous_slack_coord _).comp
-            (continuous_subtype_val.comp continuous_induced_dom))) _).continuousOn
+            (continuous_subtypeVal.comp continuous_induced_dom))) _).continuousOn
       continuousOn_invFun := by
         rw [(P.linearPolytopeCornersHomeomorph.isInducing).continuousOn_iff,
           IsInducing.subtypeVal.continuousOn_iff]
         have hcont_on : ContinuousOn (fun q : EuclideanQuadrant n ↦
-            (P.vertexSlackHomeomorph hP hv).symm (fun s ↦ q.1 s)) tgt :=
+            (P.vertexSlackHomeomorph hP hv).symm (fun s ↦ q.val s)) tgt :=
           ((P.vertexSlackHomeomorph hP hv).symm.continuous.comp
             (continuous_pi fun s ↦ (PiLp.continuous_apply 2 _ s).comp
-              continuous_subtype_val)).continuousOn
+              continuous_subtypeVal)).continuousOn
         exact hcont_on.congr fun q hq ↦ by
-          change (invF q).toCarrier.1 = _
+          change (invF q).toCarrier.val = _
           dsimp only [invF]
           rw [dite_eq_left hq] }
 
@@ -285,16 +288,16 @@ lemma linearVertexChart_source {P : GeomHPolytope F n} (hP : P.IsCompactSimpleHP
 @[simp, grind =]
 lemma linearVertexChart_apply {P : GeomHPolytope F n} (hP : P.IsCompactSimpleHPolytope)
     {v : Fin n → ℝ} (hv : v ∈ P.vertices) (x : P.LinearPolytopeCorners) (s : Fin n) :
-    (P.linearVertexChart hP hv x).1 s =
-      P.slack x.toCarrier.1 (P.vertexActiveEquiv hv s).1 := by rfl
+    (P.linearVertexChart hP hv x).val s =
+      P.slack x.toCarrier.val (P.vertexActiveEquiv hv s).val := by rfl
 
 private lemma linearVertexChart_symm_val {P : GeomHPolytope F n}
     (hP : P.IsCompactSimpleHPolytope) {v : Fin n → ℝ} (hv : v ∈ P.vertices)
     {q : EuclideanQuadrant n} (hq : q ∈ (P.linearVertexChart hP hv).target) :
-    ((P.linearVertexChart hP hv).symm q).toCarrier.1 =
-      (P.vertexSlackHomeomorph hP hv).symm (fun s ↦ q.1 s) := by
-  have h1 : P.vertexSlackHomeomorph hP hv ((P.linearVertexChart hP hv).symm q).toCarrier.1 =
-      fun s ↦ q.1 s := by
+    ((P.linearVertexChart hP hv).symm q).toCarrier.val =
+      (P.vertexSlackHomeomorph hP hv).symm (fun s ↦ q.val s) := by
+  have h1 : P.vertexSlackHomeomorph hP hv ((P.linearVertexChart hP hv).symm q).toCarrier.val =
+      fun s ↦ q.val s := by
     ext s
     rw [vertexSlackHomeomorph_apply, ← linearVertexChart_apply hP hv,
       (P.linearVertexChart hP hv).right_inv hq]
@@ -305,7 +308,7 @@ private lemma linearVertexChart_symm_val {P : GeomHPolytope F n}
 noncomputable def chartedSpaceLinearPolytopeCorners (P : GeomHPolytope F n)
     (hP : P.IsCompactSimpleHPolytope) :
     ChartedSpace (EuclideanQuadrant n) P.LinearPolytopeCorners where
-  atlas := Set.range fun v : P.vertices ↦ P.linearVertexChart hP v.2
+  atlas := Set.range fun v : P.vertices ↦ P.linearVertexChart hP v.property
   chartAt x := P.linearVertexChart hP (exists_vertex_mem_vertexOpen hP x.toCarrier).choose_spec.1
   mem_chart_source x := (exists_vertex_mem_vertexOpen hP x.toCarrier).choose_spec.2
   chart_mem_atlas x := ⟨⟨(exists_vertex_mem_vertexOpen hP x.toCarrier).choose,
@@ -331,7 +334,7 @@ theorem isManifold_linearPolytopeCorners {P : GeomHPolytope F n}
   rintro _ _ ⟨⟨v, hv⟩, rfl⟩ ⟨⟨w, hw⟩, rfl⟩
   let f : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) := fun y ↦
     WithLp.toLp 2 fun s ↦
-      P.vertexSlackExpr hP hv (P.vertexActiveEquiv hw s).1 (fun t ↦ y t)
+      P.vertexSlackExpr hP hv (P.vertexActiveEquiv hw s).val (fun t ↦ y t)
   have hf : ContDiff ℝ ∞ f :=
     (EuclideanSpace.equiv (Fin n) ℝ).symm.contDiff.comp <|
       contDiff_pi.mpr fun s ↦ (contDiff_vertexSlackExpr hP hv _).comp
@@ -347,9 +350,9 @@ theorem isManifold_linearPolytopeCorners {P : GeomHPolytope F n}
     OpenPartialHomeomorph.coe_trans]
   rw [hy_q]
   ext s
-  change P.slack (((P.linearVertexChart hP hv).symm ⟨y, hy_range⟩).toCarrier.1)
-      (P.vertexActiveEquiv hw s).1 =
-    P.vertexSlackExpr hP hv (P.vertexActiveEquiv hw s).1 (fun t ↦ y t)
+  change P.slack (((P.linearVertexChart hP hv).symm ⟨y, hy_range⟩).toCarrier.val)
+      (P.vertexActiveEquiv hw s).val =
+    P.vertexSlackExpr hP hv (P.vertexActiveEquiv hw s).val (fun t ↦ y t)
   rw [linearVertexChart_symm_val hP hv hqt, vertexSlackExpr_def]
 
 noncomputable instance instIsManifoldLinearPolytopeCorners (P : GeomHPolytope F n)
@@ -370,19 +373,20 @@ noncomputable def quadraticVertexChart (P : GeomHPolytope F n) (hP : P.IsCompact
     QuadraticPolytopeCorners.toCarrier ⁻¹' P.vertexOpen v
   let tgt : Set (EuclideanQuadrant n) :=
     {q | ∀ k : Fin (Fintype.card F - n),
-      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).1 (fun s ↦ (q.1 s) ^ 2)}
+      0 < P.vertexSlackExpr hP hv (P.vertexInactiveEquiv hv k).val (fun s ↦ (q.val s) ^ 2)}
   let toF : P.QuadraticPolytopeCorners → EuclideanQuadrant n := fun x ↦
-    ⟨WithLp.toLp 2 fun s ↦ Real.sqrt (P.slack x.toCarrier.1 (P.vertexActiveEquiv hv s).1),
+    ⟨WithLp.toLp 2 fun s ↦ Real.sqrt (P.slack x.toCarrier.val (P.vertexActiveEquiv hv s).val),
       fun s ↦ Real.sqrt_nonneg _⟩
   let invF : EuclideanQuadrant n → P.QuadraticPolytopeCorners := fun q ↦
     if hq : q ∈ tgt then
-      ⟨⟨(P.vertexSlackHomeomorph hP hv).symm (fun s ↦ (q.1 s) ^ 2),
+      ⟨⟨(P.vertexSlackHomeomorph hP hv).symm (fun s ↦ (q.val s) ^ 2),
         vertexSlackHomeomorph_symm_mem_carrier hP hv (fun s ↦ sq_nonneg _)
           (fun k ↦ (hq k).le)⟩⟩
     else ⟨⟨v, hvP⟩⟩
   have htoF_sq (x : P.QuadraticPolytopeCorners) :
-      (fun s ↦ ((toF x).1 s) ^ 2) = fun s ↦ P.slack x.toCarrier.1 (P.vertexActiveEquiv hv s).1 :=
-    funext fun s ↦ Real.sq_sqrt (slack_nonneg_iff_mem_carrier.mpr x.toCarrier.2 _)
+      (fun s ↦ ((toF x).val s) ^ 2) =
+          fun s ↦ P.slack x.toCarrier.val (P.vertexActiveEquiv hv s).val :=
+    funext fun s ↦ Real.sq_sqrt (slack_nonneg_iff_mem_carrier.mpr x.toCarrier.property _)
   refine
     { toFun := toF
       invFun := invF
@@ -401,38 +405,38 @@ noncomputable def quadraticVertexChart (P : GeomHPolytope F n) (hP : P.IsCompact
         apply Subtype.ext
         dsimp only [invF]
         rw [dite_eq_left hq]
-        have h : (fun s ↦ ((toF x).1 s) ^ 2) = P.vertexSlackHomeomorph hP hv x.toCarrier.1 := by
+        have h : (fun s ↦ ((toF x).val s) ^ 2) = P.vertexSlackHomeomorph hP hv x.toCarrier.val := by
           ext s
           rw [vertexSlackHomeomorph_apply]
-          exact Real.sq_sqrt (slack_nonneg_iff_mem_carrier.mpr x.toCarrier.2 _)
-        change (P.vertexSlackHomeomorph hP hv).symm (fun s ↦ ((toF x).1 s) ^ 2) = x.toCarrier.1
+          exact Real.sq_sqrt (slack_nonneg_iff_mem_carrier.mpr x.toCarrier.property _)
+        change (P.vertexSlackHomeomorph hP hv).symm (fun s ↦ ((toF x).val s) ^ 2) = x.toCarrier.val
         rw [h, Homeomorph.symm_apply_apply]
       right_inv' := fun q hq ↦ by
         dsimp only [toF, invF]
         rw [dite_eq_left hq]
         ext s
         rw [show (WithLp.toLp 2 fun s' ↦ Real.sqrt (P.slack
-            ((P.vertexSlackHomeomorph hP hv).symm (fun t ↦ (q.1 t) ^ 2))
-            (P.vertexActiveEquiv hv s').1)) s =
-            Real.sqrt (P.slack ((P.vertexSlackHomeomorph hP hv).symm (fun t ↦ (q.1 t) ^ 2))
-              (P.vertexActiveEquiv hv s).1) from rfl,
-          slack_vertexSlackHomeomorph_symm_active, Real.sqrt_sq (q.2 s)]
+            ((P.vertexSlackHomeomorph hP hv).symm (fun t ↦ (q.val t) ^ 2))
+            (P.vertexActiveEquiv hv s').val)) s =
+            Real.sqrt (P.slack ((P.vertexSlackHomeomorph hP hv).symm (fun t ↦ (q.val t) ^ 2))
+              (P.vertexActiveEquiv hv s).val) from rfl,
+          slack_vertexSlackHomeomorph_symm_active, Real.sqrt_sq (q.property s)]
       open_source := (P.isOpen_vertexOpen v).preimage continuous_induced_dom
       open_target := isOpen_vertexChartTarget P hP hv (continuous_pow 2)
       continuousOn_toFun :=
         (Continuous.subtype_mk ((PiLp.continuous_toLp 2 _).comp (continuous_pi fun s ↦
           Real.continuous_sqrt.comp ((P.continuous_slack_coord _).comp
-            (continuous_subtype_val.comp continuous_induced_dom)))) _).continuousOn
+            (continuous_subtypeVal.comp continuous_induced_dom)))) _).continuousOn
       continuousOn_invFun := by
         rw [(P.quadraticPolytopeCornersHomeomorph.isInducing).continuousOn_iff,
           IsInducing.subtypeVal.continuousOn_iff]
         have hcont_on : ContinuousOn (fun q : EuclideanQuadrant n ↦
-            (P.vertexSlackHomeomorph hP hv).symm (fun s ↦ (q.1 s) ^ 2)) tgt :=
+            (P.vertexSlackHomeomorph hP hv).symm (fun s ↦ (q.val s) ^ 2)) tgt :=
           ((P.vertexSlackHomeomorph hP hv).symm.continuous.comp
             (continuous_pi fun s ↦ ((PiLp.continuous_apply 2 _ s).comp
-              continuous_subtype_val).pow 2)).continuousOn
+              continuous_subtypeVal).pow 2)).continuousOn
         exact hcont_on.congr fun q hq ↦ by
-          change (invF q).toCarrier.1 = _
+          change (invF q).toCarrier.val = _
           dsimp only [invF]
           rw [dite_eq_left hq] }
 
@@ -445,24 +449,24 @@ lemma quadraticVertexChart_source {P : GeomHPolytope F n} (hP : P.IsCompactSimpl
 @[simp, grind =]
 lemma quadraticVertexChart_apply {P : GeomHPolytope F n} (hP : P.IsCompactSimpleHPolytope)
     {v : Fin n → ℝ} (hv : v ∈ P.vertices) (x : P.QuadraticPolytopeCorners) (s : Fin n) :
-    (P.quadraticVertexChart hP hv x).1 s =
-      Real.sqrt (P.slack x.toCarrier.1 (P.vertexActiveEquiv hv s).1) := by rfl
+    (P.quadraticVertexChart hP hv x).val s =
+      Real.sqrt (P.slack x.toCarrier.val (P.vertexActiveEquiv hv s).val) := by rfl
 
 private lemma quadraticVertexChart_symm_val {P : GeomHPolytope F n}
     (hP : P.IsCompactSimpleHPolytope) {v : Fin n → ℝ} (hv : v ∈ P.vertices)
     {q : EuclideanQuadrant n} (hq : q ∈ (P.quadraticVertexChart hP hv).target) :
-    ((P.quadraticVertexChart hP hv).symm q).toCarrier.1 =
-      (P.vertexSlackHomeomorph hP hv).symm (fun s ↦ (q.1 s) ^ 2) := by
-  have h1 : P.vertexSlackHomeomorph hP hv ((P.quadraticVertexChart hP hv).symm q).toCarrier.1 =
-      fun s ↦ (q.1 s) ^ 2 := by
+    ((P.quadraticVertexChart hP hv).symm q).toCarrier.val =
+      (P.vertexSlackHomeomorph hP hv).symm (fun s ↦ (q.val s) ^ 2) := by
+  have h1 : P.vertexSlackHomeomorph hP hv ((P.quadraticVertexChart hP hv).symm q).toCarrier.val =
+      fun s ↦ (q.val s) ^ 2 := by
     ext s
     rw [vertexSlackHomeomorph_apply]
-    have hsq := congr_arg (fun a : EuclideanQuadrant n ↦ (a.1 s) ^ 2)
+    have hsq := congr_arg (fun a : EuclideanQuadrant n ↦ (a.val s) ^ 2)
       ((P.quadraticVertexChart hP hv).right_inv hq)
     dsimp only at hsq
     rw [quadraticVertexChart_apply,
       Real.sq_sqrt (slack_nonneg_iff_mem_carrier.mpr
-        ((P.quadraticVertexChart hP hv).symm q).toCarrier.2 _)] at hsq
+        ((P.quadraticVertexChart hP hv).symm q).toCarrier.property _)] at hsq
     exact hsq
   exact ((P.vertexSlackHomeomorph hP hv).eq_symm_apply).mpr h1
 
@@ -471,7 +475,7 @@ private lemma quadraticVertexChart_symm_val {P : GeomHPolytope F n}
 noncomputable def chartedSpaceQuadraticPolytopeCorners (P : GeomHPolytope F n)
     (hP : P.IsCompactSimpleHPolytope) :
     ChartedSpace (EuclideanQuadrant n) P.QuadraticPolytopeCorners where
-  atlas := Set.range fun v : P.vertices ↦ P.quadraticVertexChart hP v.2
+  atlas := Set.range fun v : P.vertices ↦ P.quadraticVertexChart hP v.property
   chartAt x :=
     P.quadraticVertexChart hP (exists_vertex_mem_vertexOpen hP x.toCarrier).choose_spec.1
   mem_chart_source x := (exists_vertex_mem_vertexOpen hP x.toCarrier).choose_spec.2
@@ -493,10 +497,10 @@ private noncomputable def quadraticTransitionCoord (P : GeomHPolytope F n)
     (hv : v ∈ P.vertices) (hw : w ∈ P.vertices)
     (y : EuclideanSpace ℝ (Fin n)) (s : Fin n) : ℝ := by
   classical
-  exact if hmem : (P.vertexActiveEquiv hw s).1 ∈ P.activeFacets v then
-    y ((P.vertexActiveEquiv hv).symm ⟨(P.vertexActiveEquiv hw s).1, hmem⟩)
+  exact if hmem : (P.vertexActiveEquiv hw s).val ∈ P.activeFacets v then
+    y ((P.vertexActiveEquiv hv).symm ⟨(P.vertexActiveEquiv hw s).val, hmem⟩)
   else
-    Real.sqrt (P.vertexSlackExpr hP hv (P.vertexActiveEquiv hw s).1 (fun t ↦ (y t) ^ 2))
+    Real.sqrt (P.vertexSlackExpr hP hv (P.vertexActiveEquiv hw s).val (fun t ↦ (y t) ^ 2))
 
 private lemma contDiffAt_quadraticTransitionCoord (P : GeomHPolytope F n)
     (hP : P.IsCompactSimpleHPolytope) {v w : Fin n → ℝ}
@@ -510,14 +514,14 @@ private lemma contDiffAt_quadraticTransitionCoord (P : GeomHPolytope F n)
   split_ifs with hmem
   · exact ((contDiff_apply ℝ (fun _ : Fin n ↦ ℝ) _).comp
       (EuclideanSpace.equiv (Fin n) ℝ).contDiff).contDiffAt
-  · let k := (P.vertexInactiveEquiv hv).symm ⟨(P.vertexActiveEquiv hw s).1, hmem⟩
-    have hk : (P.vertexInactiveEquiv hv k).1 = (P.vertexActiveEquiv hw s).1 :=
+  · let k := (P.vertexInactiveEquiv hv).symm ⟨(P.vertexActiveEquiv hw s).val, hmem⟩
+    have hk : (P.vertexInactiveEquiv hv k).val = (P.vertexActiveEquiv hw s).val :=
       congrArg Subtype.val ((P.vertexInactiveEquiv hv).apply_symm_apply _)
-    have hpos : 0 < P.vertexSlackExpr hP hv (P.vertexActiveEquiv hw s).1 (fun t ↦ (y t) ^ 2) := by
+    have hpos : 0 < P.vertexSlackExpr hP hv (P.vertexActiveEquiv hw s).val (fun t ↦ (y t) ^ 2) := by
       rw [← hk]
       exact hqt k
     have hR : ContDiffAt ℝ ∞ (fun z : EuclideanSpace ℝ (Fin n) ↦
-        P.vertexSlackExpr hP hv (P.vertexActiveEquiv hw s).1 (fun t ↦ (z t) ^ 2)) y :=
+        P.vertexSlackExpr hP hv (P.vertexActiveEquiv hw s).val (fun t ↦ (z t) ^ 2)) y :=
       ((contDiff_vertexSlackExpr hP hv _).comp
         (contDiff_pi.mpr fun t ↦
           ((contDiff_apply ℝ (fun _ : Fin n ↦ ℝ) t).comp
@@ -553,16 +557,16 @@ theorem isManifold_quadraticPolytopeCorners {P : GeomHPolytope F n}
       OpenPartialHomeomorph.coe_trans]
     rw [hy_q]
     ext s
-    change Real.sqrt (P.slack (((P.quadraticVertexChart hP hv).symm ⟨y, hy_range⟩).toCarrier.1)
-        (P.vertexActiveEquiv hw s).1) = quadraticTransitionCoord P hP hv hw y s
+    change Real.sqrt (P.slack (((P.quadraticVertexChart hP hv).symm ⟨y, hy_range⟩).toCarrier.val)
+        (P.vertexActiveEquiv hw s).val) = quadraticTransitionCoord P hP hv hw y s
     rw [quadraticVertexChart_symm_val hP hv hqt]
     unfold quadraticTransitionCoord
     split_ifs with hmem
-    · let t₀ := (P.vertexActiveEquiv hv).symm ⟨(P.vertexActiveEquiv hw s).1, hmem⟩
-      have ht₀ : (P.vertexActiveEquiv hv t₀).1 = (P.vertexActiveEquiv hw s).1 :=
+    · let t₀ := (P.vertexActiveEquiv hv).symm ⟨(P.vertexActiveEquiv hw s).val, hmem⟩
+      have ht₀ : (P.vertexActiveEquiv hv t₀).val = (P.vertexActiveEquiv hw s).val :=
         congrArg Subtype.val ((P.vertexActiveEquiv hv).apply_symm_apply _)
       have hslack : P.slack ((P.vertexSlackHomeomorph hP hv).symm (fun t ↦ (y t) ^ 2))
-          (P.vertexActiveEquiv hw s).1 = (y t₀) ^ 2 := by
+          (P.vertexActiveEquiv hw s).val = (y t₀) ^ 2 := by
         rw [← ht₀, slack_vertexSlackHomeomorph_symm_active]
       rw [hslack, Real.sqrt_sq (hy_range t₀)]
     · rw [vertexSlackExpr_def]

@@ -59,7 +59,7 @@ private lemma hasSkewStar_of_bipartite {G : SimpleGraph V} {A B : Set V}
       have hc₃ : c₃ ∈ Y := hXY.mem_right_of_adj hc₂ hc₂c₃
       hasSkewStar_of_bipartite_witness hXY hr hb₂ hc₂ ha₁ hb₁ hc₁ hc₃
         hra₁ hrb₁ hrc₁ hb₂b₁ hc₂c₁ hc₂c₃ hrc₃ hb₂a₁ hb₂c₁ hb₂c₃ hc₂a₁ hc₂b₁
-  rcases hbip.2 hra₁ with ⟨hrA, _⟩ | ⟨hrB, _⟩
+  rcases hbip.mem_of_adj hra₁ with ⟨hrA, _⟩ | ⟨hrB, _⟩
   · exact hgo hbip hrA
   · exact hgo hbip.symm hrB
 
@@ -118,18 +118,18 @@ private lemma adj_parity_eq {G : SimpleGraph V} {A B : Set V}
   have hgo : ∀ {X Y : Set V}, G.IsBipartiteWith X Y → emb ⟨0, by omega⟩ ∈ X →
       i % 2 = j % 2 := fun {X Y} hXY h0 ↦ by
     have hs := emb_mem_side hXY emb (by omega) h0
-    rcases hXY.2 hxi with ⟨hxX, hiY⟩ | ⟨hxY, hiX⟩
+    rcases hXY.mem_of_adj hxi with ⟨hxX, hiY⟩ | ⟨hxY, hiX⟩
     · have hjY := hXY.mem_right_of_adj hxX hxj
       have hi1 : i % 2 = 1 := by
-        by_contra h; exact Set.disjoint_left.mp hXY.1 ((hs i hi).1 (by omega)) hiY
+        by_contra h; exact Set.disjoint_left.mp hXY.disjoint ((hs i hi).1 (by omega)) hiY
       have hj1 : j % 2 = 1 := by
-        by_contra h; exact Set.disjoint_left.mp hXY.1 ((hs j hj).1 (by omega)) hjY
+        by_contra h; exact Set.disjoint_left.mp hXY.disjoint ((hs j hj).1 (by omega)) hjY
       omega
     · have hjX := hXY.mem_left_of_adj hxY hxj
       have hi0 : i % 2 = 0 := by
-        by_contra h; exact Set.disjoint_left.mp hXY.1 hiX ((hs i hi).2 (by omega))
+        by_contra h; exact Set.disjoint_left.mp hXY.disjoint hiX ((hs i hi).2 (by omega))
       have hj0 : j % 2 = 0 := by
-        by_contra h; exact Set.disjoint_left.mp hXY.1 hjX ((hs j hj).2 (by omega))
+        by_contra h; exact Set.disjoint_left.mp hXY.disjoint hjX ((hs j hj).2 (by omega))
       omega
   have h0mem : emb ⟨0, by omega⟩ ∈ A ∪ B := by rw [huniv]; trivial
   rcases h0mem with h0A | h0B
@@ -143,7 +143,7 @@ private def IsPathTwin {G : SimpleGraph V} {m : ℕ} (emb : pathGraph m ↪g G)
 
 private lemma twin_adj_val {G : SimpleGraph V} {m : ℕ} {emb : pathGraph m ↪g G}
     {k : Fin m} {y : V} (hy : IsPathTwin emb k y) {j : ℕ} (hj : j < m) :
-    G.Adj y (emb ⟨j, hj⟩) ↔ k.1 + 1 = j ∨ j + 1 = k.1 := by
+    G.Adj y (emb ⟨j, hj⟩) ↔ k.val + 1 = j ∨ j + 1 = k.val := by
   rw [hy ⟨j, hj⟩, pathGraph_adj]
 
 private lemma isPathTwin_rev {G : SimpleGraph V} {m : ℕ} {emb : pathGraph m ↪g G}
@@ -159,23 +159,23 @@ private lemma isPathTwin_rev {G : SimpleGraph V} {m : ℕ} {emb : pathGraph m �
 private lemma pathGraph_ne_of_adj_iff {m : ℕ} (hm : 4 ≤ m) {j k : Fin m}
     (h : ∀ i : Fin m, (pathGraph m).Adj j i ↔ (pathGraph m).Adj k i) : j = k := by
   by_contra hne
-  have hlt : ∀ a b : Fin m, a.1 < b.1 →
+  have hlt : ∀ a b : Fin m, a.val < b.val →
       (∀ i : Fin m, (pathGraph m).Adj a i ↔ (pathGraph m).Adj b i) → False := fun a b hab h' ↦ by
-    by_cases h1 : a.1 + 1 = b.1
+    by_cases h1 : a.val + 1 = b.val
     · exact (pathGraph m).loopless.irrefl b ((h' b).mp (by rw [pathGraph_adj]; exact Or.inl h1))
-    · by_cases h2 : a.1 + 2 = b.1
-      · by_cases ha0 : a.1 = 0
+    · by_cases h2 : a.val + 2 = b.val
+      · by_cases ha0 : a.val = 0
         · have hb3 : (pathGraph m).Adj b ⟨3, by omega⟩ := by
             rw [pathGraph_adj]; left; dsimp; omega
           have ha3 := (h' ⟨3, by omega⟩).mpr hb3
           rw [pathGraph_adj] at ha3; dsimp at ha3; omega
-        · have ha_prev : (pathGraph m).Adj a ⟨a.1 - 1, by omega⟩ := by
+        · have ha_prev : (pathGraph m).Adj a ⟨a.val - 1, by omega⟩ := by
             rw [pathGraph_adj]; right; dsimp; omega
-          have hb_prev := (h' ⟨a.1 - 1, by omega⟩).mp ha_prev
+          have hb_prev := (h' ⟨a.val - 1, by omega⟩).mp ha_prev
           rw [pathGraph_adj] at hb_prev; dsimp at hb_prev; omega
-      · have ha_next : (pathGraph m).Adj a ⟨a.1 + 1, by omega⟩ := by
+      · have ha_next : (pathGraph m).Adj a ⟨a.val + 1, by omega⟩ := by
           rw [pathGraph_adj]; exact Or.inl rfl
-        have hb_next := (h' ⟨a.1 + 1, by omega⟩).mp ha_next
+        have hb_next := (h' ⟨a.val + 1, by omega⟩).mp ha_next
         rw [pathGraph_adj] at hb_next; dsimp at hb_next; omega
   rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt' | hgt'
   · exact hlt j k hlt' h
@@ -227,14 +227,14 @@ private lemma replaceEmb_of_ne {G : SimpleGraph V} {m : ℕ} (hm : 4 ≤ m)
 
 private lemma replaceEmb_val_eq {G : SimpleGraph V} {m : ℕ} (hm : 4 ≤ m)
     (emb : pathGraph m ↪g G) (k : Fin m) {y : V} (hy : IsPathTwin emb k y)
-    {i : ℕ} (hi : i < m) (heq : i = k.1) :
+    {i : ℕ} (hi : i < m) (heq : i = k.val) :
     replaceEmb hm emb k hy ⟨i, hi⟩ = y := by
   have hk : (⟨i, hi⟩ : Fin m) = k := Fin.ext heq
   rw [hk, replaceEmb_self]
 
 private lemma replaceEmb_val_ne {G : SimpleGraph V} {m : ℕ} (hm : 4 ≤ m)
     (emb : pathGraph m ↪g G) (k : Fin m) {y : V} (hy : IsPathTwin emb k y)
-    {i : ℕ} (hi : i < m) (hne : i ≠ k.1) :
+    {i : ℕ} (hi : i < m) (hne : i ≠ k.val) :
     replaceEmb hm emb k hy ⟨i, hi⟩ = emb ⟨i, hi⟩ :=
   replaceEmb_of_ne hm emb k hy (fun h ↦ hne (congrArg Fin.val h))
 
@@ -242,15 +242,15 @@ private lemma replaceEmb_val_ne {G : SimpleGraph V} {m : ℕ} (hm : 4 ≤ m)
 private lemma not_free_path_succ_of_adj_zero {G : SimpleGraph V} {m : ℕ} (hm : 3 ≤ m)
     (emb : pathGraph m ↪g G) {x : V}
     (h0 : G.Adj x (emb ⟨0, by omega⟩))
-    (hrest : ∀ i : Fin m, i.1 ≠ 0 → ¬ G.Adj x (emb i)) :
+    (hrest : ∀ i : Fin m, i.val ≠ 0 → ¬ G.Adj x (emb i)) :
     ¬ G.IsInducedSubgraphFree (pathGraph (m + 1)) := by
   let f : Fin (m + 1) → V := fun i ↦
-    if h : i.1 = 0 then x else emb ⟨i.1 - 1, by omega⟩
+    if h : i.val = 0 then x else emb ⟨i.val - 1, by omega⟩
   have hxne : ∀ i : Fin m, x ≠ emb i := fun i hEq ↦ by
-    have hival : i.1 = 1 := by
-      have := (emb_adj_iff emb i.2 (by omega)).mp (hEq ▸ h0); omega
+    have hival : i.val = 1 := by
+      have := (emb_adj_iff emb i.isLt (by omega)).mp (hEq ▸ h0); omega
     have h2 : G.Adj x (emb ⟨2, by omega⟩) := by
-      rw [hEq]; exact emb_adj emb i.2 (by omega) (Or.inl (by omega))
+      rw [hEq]; exact emb_adj emb i.isLt (by omega) (Or.inl (by omega))
     exact hrest ⟨2, by omega⟩ (by dsimp; omega) h2
   have hinj : Function.Injective f := fun i j hEq ↦ by
     dsimp [f] at hEq
@@ -266,14 +266,14 @@ private lemma not_free_path_succ_of_adj_zero {G : SimpleGraph V} {m : ℕ} (hm :
     split_ifs with hi hj hj
     · rw [pathGraph_adj]; simp [hi, hj]
     · rw [pathGraph_adj]
-      refine ⟨fun hadj ↦ by_contra fun hne ↦ hrest ⟨j.1 - 1, by omega⟩ (by dsimp; omega) hadj,
+      refine ⟨fun hadj ↦ by_contra fun hne ↦ hrest ⟨j.val - 1, by omega⟩ (by dsimp; omega) hadj,
               fun h ↦ ?_⟩
-      have hj1 : (⟨j.1 - 1, by omega⟩ : Fin m) = ⟨0, by omega⟩ := Fin.ext (by dsimp; omega)
+      have hj1 : (⟨j.val - 1, by omega⟩ : Fin m) = ⟨0, by omega⟩ := Fin.ext (by dsimp; omega)
       rw [hj1]; exact h0
     · rw [pathGraph_adj, G.adj_comm]
-      refine ⟨fun hadj ↦ by_contra fun hne ↦ hrest ⟨i.1 - 1, by omega⟩ (by dsimp; omega) hadj,
+      refine ⟨fun hadj ↦ by_contra fun hne ↦ hrest ⟨i.val - 1, by omega⟩ (by dsimp; omega) hadj,
               fun h ↦ ?_⟩
-      have hi1 : (⟨i.1 - 1, by omega⟩ : Fin m) = ⟨0, by omega⟩ := Fin.ext (by dsimp; omega)
+      have hi1 : (⟨i.val - 1, by omega⟩ : Fin m) = ⟨0, by omega⟩ := Fin.ext (by dsimp; omega)
       rw [hi1]; exact h0
     · rw [emb_adj_iff emb (by omega) (by omega), pathGraph_adj]; omega
   intro hfree
@@ -282,16 +282,17 @@ private lemma not_free_path_succ_of_adj_zero {G : SimpleGraph V} {m : ℕ} (hm :
 /-- Characterization of adjacency in `cycleGraph n` for `n ≥ 3` in terms of `Fin.val`. -/
 private lemma cycleGraph_adj_iff_val {n : ℕ} (hn : 3 ≤ n) (i j : Fin n) :
     (cycleGraph n).Adj i j ↔
-      i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 ∨ (i.1 = 0 ∧ j.1 = n - 1) ∨ (j.1 = 0 ∧ i.1 = n - 1) := by
+      i.val + 1 = j.val ∨ j.val + 1 = i.val ∨ (i.val = 0 ∧ j.val = n - 1) ∨ (j.val = 0 ∧
+          i.val = n - 1) := by
   have : NeZero n := ⟨by omega⟩
   have hadd : ∀ a b : Fin n, b = a + 1 ↔
-      a.1 + 1 = b.1 ∨ (a.1 = n - 1 ∧ b.1 = 0) := fun a b ↦ by
+      a.val + 1 = b.val ∨ (a.val = n - 1 ∧ b.val = 0) := fun a b ↦ by
     rw [Fin.ext_iff, Fin.val_add]
-    have h1 : (1 : Fin n).1 = 1 := Nat.mod_eq_of_lt (by omega : (1 : ℕ) < n)
+    have h1 : (1 : Fin n).val = 1 := Nat.mod_eq_of_lt (by omega : (1 : ℕ) < n)
     rw [h1]
-    by_cases ha : a.1 + 1 < n
+    by_cases ha : a.val + 1 < n
     · rw [Nat.mod_eq_of_lt ha]; omega
-    · have haeq : a.1 + 1 = n := by omega
+    · have haeq : a.val + 1 = n := by omega
       rw [haeq, Nat.mod_self]; omega
   constructor
   · intro hadj
@@ -318,7 +319,7 @@ private lemma not_free_even_cycle_of_gap_ge_six {G : SimpleGraph V} {m : ℕ}
   have h2k : 2 * k = b - a + 2 := by omega
   refine ⟨k, hk4, fun hfree ↦ ?_⟩
   let f : Fin (2 * k) → V := fun i ↦
-    if h : i.1 = 0 then x else emb ⟨a + (i.1 - 1), by omega⟩
+    if h : i.val = 0 then x else emb ⟨a + (i.val - 1), by omega⟩
   have hxne : ∀ (t : ℕ) (ht : t ≤ b - a), x ≠ emb ⟨a + t, by omega⟩ := fun t ht hEq ↦ by
     have h1 := (emb_adj_iff emb (by omega) (by omega)).mp (hEq ▸ ha)
     have h2 := (emb_adj_iff emb (by omega) hb).mp (hEq ▸ hb_adj)
@@ -327,8 +328,8 @@ private lemma not_free_even_cycle_of_gap_ge_six {G : SimpleGraph V} {m : ℕ}
     dsimp [f] at hEq
     split_ifs at hEq with hi hj hj
     · exact Fin.ext (by omega)
-    · exact False.elim (hxne (j.1 - 1) (by omega) hEq)
-    · exact False.elim (hxne (i.1 - 1) (by omega) hEq.symm)
+    · exact False.elim (hxne (j.val - 1) (by omega) hEq)
+    · exact False.elim (hxne (i.val - 1) (by omega) hEq.symm)
     · have := congrArg Fin.val (emb.injective hEq); dsimp at this
       exact Fin.ext (by omega)
   have hrel : ∀ {i j : Fin (2 * k)}, G.Adj (f i) (f j) ↔ (cycleGraph (2 * k)).Adj i j := by
@@ -339,34 +340,34 @@ private lemma not_free_even_cycle_of_gap_ge_six {G : SimpleGraph V} {m : ℕ}
     · simp only [hi, hj, Nat.add_eq_zero_iff, one_ne_zero, and_false, false_or, true_and]
       exact ⟨fun h ↦ False.elim (G.loopless.irrefl x h), fun h ↦ by omega⟩
     · refine ⟨fun hadj ↦ ?_, fun h ↦ ?_⟩
-      · by_cases hj1 : j.1 = 1
+      · by_cases hj1 : j.val = 1
         · exact Or.inl (by omega)
-        · by_cases hje : j.1 = 2 * k - 1
+        · by_cases hje : j.val = 2 * k - 1
           · exact Or.inr (Or.inr (Or.inl ⟨hi, hje⟩))
-          · exact False.elim (hmid (a + (j.1 - 1)) (by omega) (by omega) (by omega) hadj)
+          · exact False.elim (hmid (a + (j.val - 1)) (by omega) (by omega) (by omega) hadj)
       · rcases h with h | h | ⟨_, h⟩ | ⟨h, _⟩
-        · have heq : (⟨a + (j.1 - 1), by omega⟩ : Fin m) = ⟨a, by omega⟩ :=
+        · have heq : (⟨a + (j.val - 1), by omega⟩ : Fin m) = ⟨a, by omega⟩ :=
             Fin.ext (by dsimp; omega)
           rw [heq]; exact ha
         · omega
-        · have heq : (⟨a + (j.1 - 1), by omega⟩ : Fin m) = ⟨b, hb⟩ :=
+        · have heq : (⟨a + (j.val - 1), by omega⟩ : Fin m) = ⟨b, hb⟩ :=
             Fin.ext (by dsimp; omega)
           rw [heq]; exact hb_adj
         · omega
     · rw [G.adj_comm]
       refine ⟨fun hadj ↦ ?_, fun h ↦ ?_⟩
-      · by_cases hi1 : i.1 = 1
+      · by_cases hi1 : i.val = 1
         · exact Or.inr (Or.inl (by omega))
-        · by_cases hie : i.1 = 2 * k - 1
+        · by_cases hie : i.val = 2 * k - 1
           · exact Or.inr (Or.inr (Or.inr ⟨hj, hie⟩))
-          · exact False.elim (hmid (a + (i.1 - 1)) (by omega) (by omega) (by omega) hadj)
+          · exact False.elim (hmid (a + (i.val - 1)) (by omega) (by omega) (by omega) hadj)
       · rcases h with h | h | ⟨h, _⟩ | ⟨_, h⟩
         · omega
-        · have heq : (⟨a + (i.1 - 1), by omega⟩ : Fin m) = ⟨a, by omega⟩ :=
+        · have heq : (⟨a + (i.val - 1), by omega⟩ : Fin m) = ⟨a, by omega⟩ :=
             Fin.ext (by dsimp; omega)
           rw [heq]; exact ha
         · omega
-        · have heq : (⟨a + (i.1 - 1), by omega⟩ : Fin m) = ⟨b, hb⟩ :=
+        · have heq : (⟨a + (i.val - 1), by omega⟩ : Fin m) = ⟨b, hb⟩ :=
             Fin.ext (by dsimp; omega)
           rw [heq]; exact hb_adj
     · rw [emb_adj_iff emb (by omega) (by omega)]; omega
@@ -566,7 +567,7 @@ private lemma attachment_longest_path {G : SimpleGraph V} {A B : Set V}
     {m : ℕ} (hm : 8 ≤ m) (emb : pathGraph m ↪g G)
     (hmax : G.IsInducedSubgraphFree (pathGraph (m + 1))) (x : V) :
     (∀ i : Fin m, ¬ G.Adj x (emb i)) ∨
-    (∃ p : ℕ, p < 2 ∧ ∀ i : Fin m, G.Adj x (emb i) ↔ i.1 % 2 = p) ∨
+    (∃ p : ℕ, p < 2 ∧ ∀ i : Fin m, G.Adj x (emb i) ↔ i.val % 2 = p) ∨
     (∃ k : Fin m, IsPathTwin emb k x) := by
   classical
   let S : Finset ℕ := (Finset.range m).filter (fun i ↦ ∃ hi : i < m, G.Adj x (emb ⟨i, hi⟩))
@@ -576,10 +577,10 @@ private lemma attachment_longest_path {G : SimpleGraph V} {A B : Set V}
   by_cases hSe : S = ∅
   · left
     intro i hi
-    have : i.1 ∈ S := (hmemS i.2).mpr hi
+    have : i.val ∈ S := (hmemS i.isLt).mpr hi
     rw [hSe] at this; exact Finset.notMem_empty _ this
   · right
-    have hSne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr hSe
+    have hSne : S.Nonempty := Finset.ne_empty_iff_nonempty.mp hSe
     let a := S.min' hSne
     let b := S.max' hSne
     have haS : a ∈ S := Finset.min'_mem S hSne
@@ -688,10 +689,10 @@ private lemma attachment_longest_path {G : SimpleGraph V} {A B : Set V}
                     (by convert hnc_adj using 3; exact Fin.ext (by dsimp; omega)))
     -- Step 2: Classify contiguous `S = {a, a+2, ..., b}`.
     by_cases heq : a = b
-    · have honly : ∀ i : Fin m, G.Adj x (emb i) ↔ i.1 = a := fun i ↦ by
+    · have honly : ∀ i : Fin m, G.Adj x (emb i) ↔ i.val = a := fun i ↦ by
         refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-        · have hiS : i.1 ∈ S := (hmemS i.2).mpr h
-          have h1 := hmin i.1 hiS; have h2 := hmaxS i.1 hiS; omega
+        · have hiS : i.val ∈ S := (hmemS i.isLt).mpr h
+          have h1 := hmin i.val hiS; have h2 := hmaxS i.val hiS; omega
         · have heqi : i = ⟨a, ha_lt⟩ := Fin.ext h
           rw [heqi]; exact ha_adj
       by_cases ha0 : a = 0
@@ -733,9 +734,10 @@ private lemma attachment_longest_path {G : SimpleGraph V} {A B : Set V}
       by_cases hab2 : b = a + 2
       · right; refine ⟨⟨a + 1, by omega⟩, fun i ↦ ?_⟩
         rw [pathGraph_adj]; dsimp
-        refine ⟨fun h ↦ ?_, fun h ↦ (hmemS i.2).mp (hcontig i.1 (by omega) (by omega) (by omega))⟩
-        have hiS : i.1 ∈ S := (hmemS i.2).mpr h
-        have h1 := hmin i.1 hiS; have h2 := hmaxS i.1 hiS; have h3 := hpar_all i.1 hiS; omega
+        refine ⟨fun h ↦ ?_, fun h ↦ (hmemS i.isLt).mp (hcontig i.val (by omega) (by omega)
+            (by omega))⟩
+        have hiS : i.val ∈ S := (hmemS i.isLt).mpr h
+        have h1 := hmin i.val hiS; have h2 := hmaxS i.val hiS; have h3 := hpar_all i.val hiS; omega
       · have hab4 : a + 4 ≤ b := by omega
         by_cases hb3 : b + 3 < m
         · exfalso
@@ -771,8 +773,8 @@ private lemma attachment_longest_path {G : SimpleGraph V} {A B : Set V}
                 exact hno (skewStar_two_six_not_zero hbip (revEmb emb) (by omega) hn0' h2' h6')
               · left
                 refine ⟨a % 2, Nat.mod_lt a (by decide), fun i ↦ ?_⟩
-                exact ⟨fun h ↦ hpar_all i.1 ((hmemS i.2).mpr h),
-                       fun hp ↦ (hmemS i.2).mp (hcontig i.1 (by omega) (by omega) hp)⟩
+                exact ⟨fun h ↦ hpar_all i.val ((hmemS i.isLt).mpr h),
+                       fun hp ↦ (hmemS i.isLt).mp (hcontig i.val (by omega) (by omega) hp)⟩
 
 /-- No vertex has three distinct neighbors on `emb` while missing another same-parity index. -/
 private lemma attachment_longest_no_three_incomplete {G : SimpleGraph V} {A B : Set V}
@@ -783,7 +785,7 @@ private lemma attachment_longest_no_three_incomplete {G : SimpleGraph V} {A B : 
     (hmax : G.IsInducedSubgraphFree (pathGraph (m + 1))) {x : V}
     {i₁ i₂ i₃ j : Fin m}
     (h12 : i₁ ≠ i₂) (h13 : i₁ ≠ i₃) (h23 : i₂ ≠ i₃)
-    (hpar : j.1 % 2 = i₁.1 % 2)
+    (hpar : j.val % 2 = i₁.val % 2)
     (ha1 : G.Adj x (emb i₁)) (ha2 : G.Adj x (emb i₂)) (ha3 : G.Adj x (emb i₃))
     (hnj : ¬ G.Adj x (emb j)) : False := by
   rcases attachment_longest_path hbip huniv hno hnoC hm emb hmax x with
@@ -793,9 +795,9 @@ private lemma attachment_longest_no_three_incomplete {G : SimpleGraph V} {A B : 
   · have e1 := pathGraph_adj.mp ((hk i₁).mp ha1)
     have e2 := pathGraph_adj.mp ((hk i₂).mp ha2)
     have e3 := pathGraph_adj.mp ((hk i₃).mp ha3)
-    have n12 : i₁.1 ≠ i₂.1 := Fin.val_ne_of_ne h12
-    have n13 : i₁.1 ≠ i₃.1 := Fin.val_ne_of_ne h13
-    have n23 : i₂.1 ≠ i₃.1 := Fin.val_ne_of_ne h23
+    have n12 : i₁.val ≠ i₂.val := Fin.val_ne_of_ne h12
+    have n13 : i₁.val ≠ i₃.val := Fin.val_ne_of_ne h13
+    have n23 : i₂.val ≠ i₃.val := Fin.val_ne_of_ne h23
     omega
 
 /-- No vertex has a lone interior neighbor `c` (`2 ≤ c ≤ m - 3`) on a longest `P_m` (`m ≥ 8`). -/
@@ -806,7 +808,7 @@ private lemma attachment_longest_no_lone_interior {G : SimpleGraph V} {A B : Set
     {m : ℕ} (hm : 8 ≤ m) (emb : pathGraph m ↪g G)
     (hmax : G.IsInducedSubgraphFree (pathGraph (m + 1))) (x : V) {c : ℕ}
     (hc1 : 2 ≤ c) (hc2 : c + 3 ≤ m)
-    (honly : ∀ i : Fin m, G.Adj x (emb i) ↔ i.1 = c) : False := by
+    (honly : ∀ i : Fin m, G.Adj x (emb i) ↔ i.val = c) : False := by
   rcases attachment_longest_path hbip huniv hno hnoC hm emb hmax x with
     h0 | ⟨p, _, hall⟩ | ⟨k, hk⟩
   · exact h0 ⟨c, by omega⟩ ((honly ⟨c, by omega⟩).mpr rfl)
@@ -816,10 +818,10 @@ private lemma attachment_longest_no_lone_interior {G : SimpleGraph V} {A B : Set
   · have hadj := pathGraph_adj.mp ((hk ⟨c, by omega⟩).mp ((honly ⟨c, by omega⟩).mpr rfl))
     dsimp at hadj
     rcases hadj with hkc | hck
-    · have hother := (hk ⟨k.1 - 1, by omega⟩).mpr (by rw [pathGraph_adj]; right; dsimp; omega)
-      have := (honly ⟨k.1 - 1, by omega⟩).mp hother; dsimp at this; omega
-    · have hother := (hk ⟨k.1 + 1, by omega⟩).mpr (by rw [pathGraph_adj]; exact Or.inl rfl)
-      have := (honly ⟨k.1 + 1, by omega⟩).mp hother; dsimp at this; omega
+    · have hother := (hk ⟨k.val - 1, by omega⟩).mpr (by rw [pathGraph_adj]; right; dsimp; omega)
+      have := (honly ⟨k.val - 1, by omega⟩).mp hother; dsimp at this; omega
+    · have hother := (hk ⟨k.val + 1, by omega⟩).mpr (by rw [pathGraph_adj]; exact Or.inl rfl)
+      have := (honly ⟨k.val + 1, by omega⟩).mp hother; dsimp at this; omega
 
 /-- A vertex complete to odd vertices of `emb` (`m ≥ 8`) is adjacent to any path-twin `y` of an
 odd index `t ∈ {1, 5}`. -/
@@ -829,7 +831,7 @@ private lemma complete_odd_adj_twin {G : SimpleGraph V} {A B : Set V}
     (hnoC : ∀ k : ℕ, 4 ≤ k → G.IsInducedSubgraphFree (cycleGraph (2 * k)))
     {m : ℕ} (hm : 8 ≤ m) (emb : pathGraph m ↪g G)
     (hmax : G.IsInducedSubgraphFree (pathGraph (m + 1))) {x y : V}
-    (hall : ∀ i : Fin m, G.Adj x (emb i) ↔ i.1 % 2 = 1)
+    (hall : ∀ i : Fin m, G.Adj x (emb i) ↔ i.val % 2 = 1)
     {t i₁ i₂ i₃ : ℕ} (ht : t < m) (h1 : i₁ < m) (h2 : i₂ < m) (h3 : i₃ < m)
     (htp : t % 2 = 1) (h1p : i₁ % 2 = 1) (h2p : i₂ % 2 = 1) (h3p : i₃ % 2 = 1)
     (h12 : i₁ ≠ i₂) (h13 : i₁ ≠ i₃) (h23 : i₂ ≠ i₃)
@@ -855,7 +857,7 @@ private lemma twin_not_adj_nonadj_twin {G : SimpleGraph V} {A B : Set V}
     (hmax : G.IsInducedSubgraphFree (pathGraph (m + 1))) {x y : V}
     {t j : ℕ} (ht1 : 1 ≤ t) (ht2 : t + 1 < m) (htp : t % 2 = 1)
     (hj : j < m) (hjp : j % 2 = 0) (hj1 : j ≠ t - 1) (hj2 : j ≠ t + 1)
-    {k : Fin m} (hk1 : k.1 ≠ t - 1) (hk2 : k.1 ≠ t + 1) (hkj : k.1 ≠ j)
+    {k : Fin m} (hk1 : k.val ≠ t - 1) (hk2 : k.val ≠ t + 1) (hkj : k.val ≠ j)
     (hy : IsPathTwin emb ⟨t, by omega⟩ y) (hx : IsPathTwin emb k x) : ¬ G.Adj x y := by
   intro hxy
   let emb'' := replaceEmb (by omega) emb k hx
@@ -905,7 +907,7 @@ private lemma hasSameSideSymmDiffLE_two_of_longest_path_aux {G : SimpleGraph V} 
              fun _ ↦ complete_odd_adj_twin hbip huniv hno hnoC hm emb hmax hall
                (t := 5) (i₁ := 1) (i₂ := 3) (i₃ := 7) (by omega) (by omega) (by omega) (by omega)
                rfl rfl rfl rfl (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) hy⟩
-    · by_cases hk4 : k.1 = 4
+    · by_cases hk4 : k.val = 4
       · refine ⟨fun _ ↦ (twin_adj_val hk (by omega)).mpr (by omega), fun _ ↦ ?_⟩
         by_contra hxy
         let emb' := replaceEmb (by omega) emb ⟨5, by omega⟩ hy
@@ -915,8 +917,8 @@ private lemma hasSameSideSymmDiffLE_two_of_longest_path_aux {G : SimpleGraph V} 
         · subst hi; rw [replaceEmb_self]; exact ⟨fun h ↦ False.elim (hxy h),
           fun h ↦ by dsimp at h; omega⟩
         · rw [replaceEmb_of_ne (by omega) emb _ hy hi, hk i, pathGraph_adj]
-          have : i.1 ≠ 5 := Fin.val_ne_of_ne hi; omega
-      · by_cases hk6 : k.1 = 6
+          have : i.val ≠ 5 := Fin.val_ne_of_ne hi; omega
+      · by_cases hk6 : k.val = 6
         · refine ⟨fun _ ↦ (twin_adj_val hk (by omega)).mpr (by omega), fun _ ↦ ?_⟩
           by_contra hxy
           let emb'' := replaceEmb (by omega) emb k hk
@@ -926,10 +928,10 @@ private lemma hasSameSideSymmDiffLE_two_of_longest_path_aux {G : SimpleGraph V} 
           · subst hi; rw [replaceEmb_self, G.adj_comm]
             exact ⟨fun h ↦ False.elim (hxy h), fun h ↦ by omega⟩
           · rw [replaceEmb_of_ne (by omega) emb _ hk hi, hy i, pathGraph_adj]
-            have : i.1 ≠ 6 := fun h ↦ hi (Fin.ext (by omega)); dsimp; omega
+            have : i.val ≠ 6 := fun h ↦ hi (Fin.ext (by omega)); dsimp; omega
         · refine ⟨fun hxy ↦ False.elim ?_,
                   fun h ↦ False.elim (mt (twin_adj_val hk (by omega)).mp (by omega) h)⟩
-          by_cases hk0 : k.1 = 0
+          by_cases hk0 : k.val = 0
           · exact twin_not_adj_nonadj_twin hbip huniv hno hnoC hm emb hmax
               (t := 5) (j := 2) (by omega) (by omega) rfl (by omega) rfl (by omega) (by omega)
               (by omega) (by omega) (by omega) hy hk hxy
@@ -961,14 +963,14 @@ private lemma hasSameSideSymmDiffLE_two_of_longest_path_aux {G : SimpleGraph V} 
                  (t := 1) (i₁ := 3) (i₂ := 5) (i₃ := 7) (by omega) (by omega) (by omega) (by omega)
                  rfl rfl rfl rfl (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
                  hy⟩
-      · by_cases hk0 : k.1 = 0
+      · by_cases hk0 : k.val = 0
         · have hx1 : G.Adj x (emb ⟨1, by omega⟩) := (twin_adj_val hk (by omega)).mpr (by omega)
           refine ⟨fun _ ↦ hx1, fun _ ↦ ?_⟩
           by_contra hxy
           exact hno (skewStar_twin_one_dist hbip emb (by omega) hv12 hv14 hy2 hy4 hx1 hxy
             (mt (twin_adj_val hk (by omega)).mp (by omega))
             (mt (twin_adj_val hk (by omega)).mp (by omega)))
-        · by_cases hk2 : k.1 = 2
+        · by_cases hk2 : k.val = 2
           · refine ⟨fun _ ↦ (twin_adj_val hk (by omega)).mpr (by omega), fun _ ↦ ?_⟩
             by_contra hxy
             let emb' := replaceEmb (by omega) emb ⟨1, by omega⟩ hy
@@ -978,10 +980,10 @@ private lemma hasSameSideSymmDiffLE_two_of_longest_path_aux {G : SimpleGraph V} 
             · subst hi; rw [replaceEmb_self]
               exact ⟨fun h ↦ False.elim (hxy h), fun h ↦ by dsimp at h; omega⟩
             · rw [replaceEmb_of_ne (by omega) emb _ hy hi, hk i, pathGraph_adj]
-              have : i.1 ≠ 1 := Fin.val_ne_of_ne hi; omega
+              have : i.val ≠ 1 := Fin.val_ne_of_ne hi; omega
           · refine ⟨fun hxy ↦ False.elim ?_,
                     fun h ↦ False.elim (mt (twin_adj_val hk (by omega)).mp (by omega) h)⟩
-            by_cases hk4 : k.1 = 4
+            by_cases hk4 : k.val = 4
             · exact twin_not_adj_nonadj_twin hbip huniv hno hnoC hm emb hmax
                 (t := 1) (j := 6) (by omega) (by omega) rfl (by omega) rfl (by omega) (by omega)
                 (by omega) (by omega) (by omega) hy hk hxy
@@ -1007,7 +1009,7 @@ private lemma hasSameSideSymmDiffLE_two_of_longest_path_aux {G : SimpleGraph V} 
       · have h2 := hall ⟨2, by omega⟩; have h4 := hall ⟨4, by omega⟩
         dsimp at h2 h4; rw [h2, h4] at hdiff; tauto
       · rw [twin_adj_val hk (by omega), twin_adj_val hk (by omega)] at hdiff
-        have hk15 : k.1 = 1 ∨ k.1 = 5 := by omega
+        have hk15 : k.val = 1 ∨ k.val = 5 := by omega
         rcases hk15 with hk1 | hk5
         · have hk' : k = ⟨1, by omega⟩ := Fin.ext hk1
           exact Or.inl (by_contra fun hne ↦ hV1 z hzB hne (hk' ▸ hk))
@@ -1063,7 +1065,7 @@ private lemma not_free_pathEight_bipartiteComplOn_of_026 {G : SimpleGraph V} {A 
     (hn4 : ¬ G.Adj x (emb 4)) (h6 : G.Adj x (emb 6)) :
     ¬ (G.bipartiteComplOn A B).IsInducedSubgraphFree (pathGraph 8) := by
   let H := G.bipartiteComplOn A B
-  have hbipH : H.IsBipartiteWith A B := isBipartiteWith_bipartiteComplOn G hbip.1
+  have hbipH : H.IsBipartiteWith A B := isBipartiteWith_bipartiteComplOn G hbip.disjoint
   have hside := emb_mem_side hbip emb (by decide) h0A
   have hA0 : emb 0 ∈ A := (hside 0 (by decide)).1 rfl
   have hB1 : emb 1 ∈ B := (hside 1 (by decide)).2 rfl
@@ -1073,7 +1075,8 @@ private lemma not_free_pathEight_bipartiteComplOn_of_026 {G : SimpleGraph V} {A 
   have hB5 : emb 5 ∈ B := (hside 5 (by decide)).2 rfl
   have hA6 : emb 6 ∈ A := (hside 6 (by decide)).1 rfl
   let f : Fin 8 → V := ![emb 2, emb 5, emb 0, emb 3, emb 6, emb 1, emb 4, x]
-  have hAB : ∀ u ∈ A, ∀ v ∈ B, u ≠ v := fun _ hu _ hv h ↦ Set.disjoint_left.mp hbip.1 hu (h ▸ hv)
+  have hAB : ∀ u ∈ A, ∀ v ∈ B, u ≠ v :=
+      fun _ hu _ hv h ↦ Set.disjoint_left.mp hbip.disjoint hu (h ▸ hv)
   have hne : ∀ i j : Fin 7, i ≠ j → emb i ≠ emb j := fun _ _ h hEq ↦ h (emb.injective hEq)
   have hx1 : x ≠ emb 1 := fun h ↦
     emb_not_adj emb (by decide : 1 < 7) (by decide : 6 < 7) (by decide) (by decide) (h ▸ h6)
@@ -1094,7 +1097,7 @@ private lemma not_free_pathEight_bipartiteComplOn_of_026 {G : SimpleGraph V} {A 
       | exact False.elim (hAB _ hA4 _ hxB hEq) | exact False.elim (hAB _ hA4 _ hxB hEq.symm)
       | exact False.elim (hAB _ hA6 _ hxB hEq) | exact False.elim (hAB _ hA6 _ hxB hEq.symm)
   have hH_iff : ∀ {u v : V}, u ∈ A → v ∈ B → (H.Adj u v ↔ ¬ G.Adj u v) := fun hu hv ↦
-    bipartiteComplOn_adj_of_mem hbip.1 hu hv
+    bipartiteComplOn_adj_of_mem hbip.disjoint hu hv
   have hE25 : H.Adj (emb 2) (emb 5) := (hH_iff hA2 hB5).mpr
     (emb_not_adj emb (by decide : 2 < 7) (by decide : 5 < 7) (by decide) (by decide))
   have hE05 : H.Adj (emb 0) (emb 5) := (hH_iff hA0 hB5).mpr
@@ -1155,8 +1158,8 @@ private lemma attachment_pathSeven_right {G : SimpleGraph V} {A B : Set V}
     (G.Adj y (emb 0) ∧ G.Adj y (emb 2) ∧ G.Adj y (emb 4) ∧ G.Adj y (emb 6)) ∨
     IsPathTwin emb 1 y ∨ IsPathTwin emb 3 y ∨ IsPathTwin emb 5 y := by
   have hside := emb_mem_side hbip emb (by decide) h0A
-  have hnodd : ∀ i : Fin 7, i.1 % 2 = 1 → ¬ G.Adj y (emb i) := fun i hi ↦
-    hbip.not_adj_of_mem_right hyB ((hside i.1 i.2).2 hi)
+  have hnodd : ∀ i : Fin 7, i.val % 2 = 1 → ¬ G.Adj y (emb i) := fun i hi ↦
+    hbip.not_adj_of_mem_right hyB ((hside i.val i.isLt).2 hi)
   have hrev_val : ∀ k : Fin 7, revEmb emb k = emb k.rev := fun k ↦ revEmb_apply emb k
   have h0A_rev : revEmb emb 0 ∈ A := by
     rw [hrev_val]; exact (hside 6 (by decide)).1 rfl
@@ -1245,8 +1248,8 @@ private lemma attachment_pathSeven_left {G : SimpleGraph V} {A B : Set V}
     (G.Adj x (emb 1) ∧ G.Adj x (emb 3) ∧ G.Adj x (emb 5)) ∨
     IsPathTwin emb 0 x ∨ IsPathTwin emb 2 x ∨ IsPathTwin emb 4 x ∨ IsPathTwin emb 6 x := by
   have hside := emb_mem_side hbip emb (by decide) h0A
-  have hneven : ∀ i : Fin 7, i.1 % 2 = 0 → ¬ G.Adj x (emb i) := fun i hi ↦
-    hbip.not_adj_of_mem_left hxA ((hside i.1 i.2).1 hi)
+  have hneven : ∀ i : Fin 7, i.val % 2 = 0 → ¬ G.Adj x (emb i) := fun i hi ↦
+    hbip.not_adj_of_mem_left hxA ((hside i.val i.isLt).1 hi)
   by_cases h1 : G.Adj x (emb 1) <;> by_cases h3 : G.Adj x (emb 3) <;> by_cases h5 : G.Adj x (emb 5)
   · exact Or.inr (Or.inl ⟨h1, h3, h5⟩)
   · refine Or.inr (Or.inr (Or.inr (Or.inl fun i ↦ ?_)))

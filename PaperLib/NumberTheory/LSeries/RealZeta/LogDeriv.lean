@@ -5,7 +5,8 @@ public import PaperLib.NumberTheory.LSeries.RealZeta.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.NumberTheory.LSeries.Deriv
 import Mathlib.NumberTheory.LSeries.Dirichlet
-import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDerivNearOne
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 
 /-!
 # Real Logarithmic Derivative of the Riemann Zeta Function and Zipf Fisher Information
@@ -41,6 +42,11 @@ information $I(s) = \zeta''(s)/\zeta(s) - (\zeta'(s)/\zeta(s))^2$ on $(1, \infty
   `RiemannZeta.deriv_zetaFisherInfo_four_neg`
 - `RiemannZeta.strictAntiOn_negLogDerivZeta`, `RiemannZeta.tendsto_negLogDerivZeta_nhdsGT_one`,
   `RiemannZeta.tendsto_negLogDerivZeta_atTop`
+
+## References
+
+* Bruno Ebner, Daniel Hlubinka, *A goodness-of-fit test for the Zeta distribution with unknown
+  parameter*, arXiv:2512.24128 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -357,7 +363,7 @@ private lemma half_lt_log_two_and_log_two_lt_one :
   have hlog2_lt1 : Real.log 2 < 1 := by
     simpa [Real.log_exp] using Real.log_lt_log zero_lt_two hexp_gt2
   have hsq : Real.exp (1 / 2) ^ 2 < 2 ^ 2 := by
-    rw [← Real.exp_nat_mul]; norm_num; exact hexp_lt4
+    rw [← Real.exp_natCast_mul]; norm_num; exact hexp_lt4
   have hexp_half : Real.exp (1 / 2) < 2 := by nlinarith [Real.exp_pos (1 / 2 : ℝ)]
   exact ⟨by simpa [Real.log_exp] using Real.log_lt_log (Real.exp_pos (1 / 2)) hexp_half,
     hlog2_lt1⟩

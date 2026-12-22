@@ -95,6 +95,11 @@ estimates, and the continuous fractional Dirichlet bilinear form
   `PaperLib.FractionalSobolev.norm_fracDirichletFormCLM_le`,
   `PaperLib.FractionalSobolev.isCoercive_zeroTraceForm_fracDirichletFormCLM`:
   continuous fractional Dirichlet bilinear form and zero-trace coercivity on bounded domains.
+
+## References
+
+* Gunther Uhlmann, Philipp Zimmermann, *Fractional Calderón problem with
+  $L^{\infty}$-conductivities*, arXiv:2610.17524 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1049,10 +1054,10 @@ theorem isCoercive_zeroTraceForm_fracDirichletFormCLM [Nontrivial E] {s : ℝ}
       (ContinuousLinearMap.zeroTraceForm (fracDirichletFormCLM E s) (exteriorTraceCLM E s Ω)) := by
   obtain ⟨C, hC_pos, hC⟩ := exists_norm_sq_le_fracSeminormSq_on_tildeSubmodule hs₀ hs₁ hΩ
   refine ⟨C⁻¹, inv_pos.mpr hC_pos, fun u₀ ↦ ?_⟩
-  have hu₀_mem : u₀.1 ∈ tildeSubmodule E s Ω :=
-    (Submodule.ext_iff.mp (ker_exteriorTraceCLM s Ω) u₀.1).mp u₀.2
-  have hle := hC u₀.1 hu₀_mem
-  have hnorm : ‖u₀‖ = ‖u₀.1‖ := rfl
+  have hu₀_mem : u₀.val ∈ tildeSubmodule E s Ω :=
+    (Submodule.ext_iff.mp (ker_exteriorTraceCLM s Ω) u₀.val).mp u₀.property
+  have hle := hC u₀.val hu₀_mem
+  have hnorm : ‖u₀‖ = ‖u₀.val‖ := rfl
   rw [ContinuousLinearMap.zeroTraceForm_apply, fracDirichletFormCLM_apply, ← fracSeminormSq_def,
     hnorm, mul_assoc, ← sq]
   exact (inv_mul_le_iff₀ hC_pos).mpr hle

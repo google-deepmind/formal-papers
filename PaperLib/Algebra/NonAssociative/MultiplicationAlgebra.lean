@@ -47,6 +47,11 @@ terminal algebras including Kantor's universal conservative algebra on bilinear 
   `NonAssocAlgebra.IsTerminal.isConservative`, `NonAssocAlgebra.isConservative_kantorAlg`:
   Kantor bracket, Kantor product algebra $W(V)$ on bilinear maps, conservative and terminal
   algebras, and Kantor's theorem that $W(V)$ is conservative over any commutative ring.
+
+## References
+
+* Ivan Kaygorodov, Dolores Martín Barquero, Cándido Martín González, *Conservative algebras of
+  $2$-dimensional algebras, V*, arXiv:2301.00388 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -395,7 +400,7 @@ theorem centroid_smul_eq (hA : NonAssocAlgebra.IsSimple R A) (c : CentroidHom A)
 
 private theorem unitalMulAlg_comm_centroid (hA : NonAssocAlgebra.IsSimple R A)
     (T : unitalMulAlg R A) (c : CentroidHom A) (a : A) :
-    T.1 (c a) = c (T.1 a) := by
+    T.val (c a) = c (T.val a) := by
   rcases T with ⟨T, hT⟩
   induction hT using Algebra.adjoin_induction generalizing a with
   | mem _ h =>
@@ -469,7 +474,7 @@ theorem exists_mulAlg_eq_of_linearIndependent {F U : Type*} [Field F] [NonUnital
                 g.map_smul ⟨LinearMap.mulRight F b, mulRight_mem_unitalMulAlg b⟩ a }
           exact f.map_smul c z }
     obtain ⟨T, hT⟩ := jacobson_density fEnd (Finset.univ.image u)
-    refine ⟨T.1, T.2, fun i ↦ ?_⟩
+    refine ⟨T.val, T.property, fun i ↦ ?_⟩
     have hTu : fEnd (u i) = T • u i := hT (u i) (Finset.mem_image_of_mem u (Finset.mem_univ i))
     have hfi : f (u i) = v i := by
       let hui : S := ⟨u i, Submodule.subset_span (Set.mem_range_self i)⟩
@@ -907,19 +912,19 @@ end BasisGraphAndMatrixUnits
 `S : Subalgebra F (Module.End F M)`. -/
 noncomputable def traceBilinRadical (F M : Type*) [Field F] [AddCommGroup M] [Module F M]
     (S : Subalgebra F (Module.End F M)) : Submodule F S where
-  carrier := {T : S | ∀ U : S, LinearMap.trace F M (T.1 * U.1) = 0}
+  carrier := {T : S | ∀ U : S, LinearMap.trace F M (T.val * U.val) = 0}
   zero_mem' U := by simp
   add_mem' {T₁ T₂} h₁ h₂ U := by
-    change LinearMap.trace F M ((T₁.1 + T₂.1) * U.1) = 0
+    change LinearMap.trace F M ((T₁.val + T₂.val) * U.val) = 0
     rw [add_mul, map_add, h₁ U, h₂ U, add_zero]
   smul_mem' r T h U := by
-    change LinearMap.trace F M ((r • T.1) * U.1) = 0
+    change LinearMap.trace F M ((r • T.val) * U.val) = 0
     rw [smul_mul_assoc, map_smul, h U, smul_zero]
 
 @[simp, grind =]
 theorem mem_traceBilinRadical_iff {F M : Type*} [Field F] [AddCommGroup M] [Module F M]
     {S : Subalgebra F (Module.End F M)} {T : S} :
-    T ∈ traceBilinRadical F M S ↔ ∀ U : S, LinearMap.trace F M (T.1 * U.1) = 0 :=
+    T ∈ traceBilinRadical F M S ↔ ∀ U : S, LinearMap.trace F M (T.val * U.val) = 0 :=
   Iff.rfl
 
 /-- `traceBilinRadical F M S` is a two-sided ideal of `S` (closed under left and right
@@ -929,9 +934,9 @@ theorem mul_mem_traceBilinRadical {F M : Type*} [Field F] [AddCommGroup M] [Modu
     (hT : T ∈ traceBilinRadical F M S) :
     A * T ∈ traceBilinRadical F M S ∧ T * A ∈ traceBilinRadical F M S := by
   refine ⟨fun U ↦ ?_, fun U ↦ ?_⟩
-  · have htr : LinearMap.trace F M ((A.1 * T.1) * U.1) =
-        LinearMap.trace F M (T.1 * (U.1 * A.1)) := by
-      rw [mul_assoc, LinearMap.trace_mul_comm (R := F) (M := M) A.1 (T.1 * U.1), mul_assoc]
+  · have htr : LinearMap.trace F M ((A.val * T.val) * U.val) =
+        LinearMap.trace F M (T.val * (U.val * A.val)) := by
+      rw [mul_assoc, LinearMap.trace_mul_comm (R := F) (M := M) A.val (T.val * U.val), mul_assoc]
     exact htr.trans (hT (U * A))
   · rw [Subalgebra.coe_mul, mul_assoc]
     exact hT (A * U)

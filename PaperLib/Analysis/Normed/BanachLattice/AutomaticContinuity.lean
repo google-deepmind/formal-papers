@@ -1,5 +1,7 @@
 module
 
+
+public import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
 public import PaperLib.Analysis.Normed.BanachLattice.Basic
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
@@ -17,10 +19,12 @@ Riesz space carrying the discontinuous unbounded positive linear functional
 ## Main declarations
 
 - `PositiveLinearMap.exists_norm_apply_le_of_completeSpace`,
-  `PositiveLinearMap.continuous_of_completeSpace`, `PositiveLinearMap.toContinuousLinearMap`,
-  `PositiveLinearMap.toContinuousLinearMap_def`, `PositiveLinearMap.toContinuousLinearMap_apply`,
-  `PositiveLinearMap.coe_toContinuousLinearMap`: automatic boundedness, continuity, and promotion
-  of positive linear maps from Banach lattices into normed Riesz spaces.
+  `PositiveLinearMap.continuous_of_completeSpace`,
+  `PositiveLinearMap.toContinuousLinearMapOfCompleteSpace`,
+  `PositiveLinearMap.toContinuousLinearMapOfCompleteSpace_def`,
+  `PositiveLinearMap.toContinuousLinearMapOfCompleteSpace_apply`,
+  `PositiveLinearMap.coe_toContinuousLinearMapOfCompleteSpace`: automatic boundedness, continuity,
+  and promotion of positive linear maps from Banach lattices into normed Riesz spaces.
 - `LinearMap.exists_norm_apply_le_of_nonneg`, `LinearMap.continuous_of_nonneg`: unbundled
   `LinearMap` versions of automatic boundedness and continuity for positive operators.
 - `Finsupp.toZeroAtInftyAddHom`, `Finsupp.toZeroAtInftyAddHom_def`,
@@ -34,6 +38,11 @@ Riesz space carrying the discontinuous unbounded positive linear functional
   `Finsupp.unbounded_coordWeightPositiveLinearMap`,
   `Finsupp.not_continuous_coordWeightPositiveLinearMap`: unbounded discontinuous positive linear
   functional on `WithLp ⊤ (ℕ →₀ ℝ)`.
+
+## References
+
+* Eduard Emelyanov, *Equi-bounded on order intervals families of semi-norms*, arXiv:2507.18659
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,20 +124,21 @@ theorem continuous_of_completeSpace (T : E →ₚ[ℝ] F) : Continuous T := by
 
 /-- Promote a positive `ℝ`-linear map out of a Banach lattice to a `ContinuousLinearMap`. -/
 @[expose]
-noncomputable def toContinuousLinearMap (T : E →ₚ[ℝ] F) : E →L[ℝ] F :=
+noncomputable def toContinuousLinearMapOfCompleteSpace (T : E →ₚ[ℝ] F) : E →L[ℝ] F :=
   { T.toLinearMap with cont := continuous_of_completeSpace T }
 
-/-- Definitional equation for `PositiveLinearMap.toContinuousLinearMap`. -/
-theorem toContinuousLinearMap_def (T : E →ₚ[ℝ] F) :
-    T.toContinuousLinearMap = { T.toLinearMap with cont := continuous_of_completeSpace T } := rfl
+/-- Definitional equation for `PositiveLinearMap.toContinuousLinearMapOfCompleteSpace`. -/
+theorem toContinuousLinearMapOfCompleteSpace_def (T : E →ₚ[ℝ] F) :
+    T.toContinuousLinearMapOfCompleteSpace =
+      { T.toLinearMap with cont := continuous_of_completeSpace T } := rfl
 
-/-- Applying `T.toContinuousLinearMap` agrees with applying `T`. -/
-@[simp, grind =] theorem toContinuousLinearMap_apply (T : E →ₚ[ℝ] F) (x : E) :
-    T.toContinuousLinearMap x = T x := rfl
+/-- Applying `T.toContinuousLinearMapOfCompleteSpace` agrees with applying `T`. -/
+@[simp, grind =] theorem toContinuousLinearMapOfCompleteSpace_apply (T : E →ₚ[ℝ] F) (x : E) :
+    T.toContinuousLinearMapOfCompleteSpace x = T x := rfl
 
-/-- The underlying linear map of `T.toContinuousLinearMap` is `T.toLinearMap`. -/
-@[simp, grind =] theorem coe_toContinuousLinearMap (T : E →ₚ[ℝ] F) :
-    (T.toContinuousLinearMap : E →ₗ[ℝ] F) = T.toLinearMap := rfl
+/-- The underlying linear map of `T.toContinuousLinearMapOfCompleteSpace` is `T.toLinearMap`. -/
+@[simp, grind =] theorem coe_toContinuousLinearMapOfCompleteSpace (T : E →ₚ[ℝ] F) :
+    (T.toContinuousLinearMapOfCompleteSpace : E →ₗ[ℝ] F) = T.toLinearMap := rfl
 
 end AutomaticContinuity
 

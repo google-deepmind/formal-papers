@@ -56,6 +56,11 @@ foundations for quantitative rectifiability of Radon measures on $\mathbb{R}^m$:
   `MeasureTheory.exists_linearIsometryEquiv_parallel_hyperplanes`, `MeasureTheory.HasBAUP`,
   `MeasureTheory.HasBAUPP`, `MeasureTheory.HasBWGL`, `MeasureTheory.HasBWGL.hasBAUPP`,
   `MeasureTheory.HasBAUPP.hasBAUP`
+
+## References
+
+* Xavier Tolsa, *Riesz transforms and the BAUPP and BWGL criteria for uniform rectifiability*,
+  arXiv:2509.26547 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1200,11 +1205,11 @@ theorem finrank_direction_hyperplane (n : ℕ) (h : ℝ) :
     Module.finrank ℝ (hyperplane n h).direction = n := by
   let e : EuclideanSpace ℝ (Fin n) ≃ₗ[ℝ] (hyperplane n h).direction :=
     { toFun := fun u ↦ ⟨u.snocCoords 0, mem_direction_hyperplane_iff.mpr (by simp)⟩
-      invFun := fun v ↦ v.1.initCoords
+      invFun := fun v ↦ v.val.initCoords
       left_inv := fun u ↦ by ext i; simp
       right_inv := fun v ↦ by
         ext j; induction j using Fin.lastCases with
-        | cast i => simp | last => simpa using (mem_direction_hyperplane_iff.mp v.2).symm
+        | cast i => simp | last => simpa using (mem_direction_hyperplane_iff.mp v.property).symm
       map_add' := fun u₁ u₂ ↦ by
         ext j; induction j using Fin.lastCases with | cast i => simp | last => simp
       map_smul' := fun c u ↦ by
@@ -1258,14 +1263,14 @@ theorem exists_linearIsometryEquiv_parallel_hyperplanes {n : ℕ}
   have hν₀_val_ne : (ν₀ : EuclideanSpace ℝ (Fin (n + 1))) ≠ 0 := fun h ↦ hν₀_ne (Subtype.ext h)
   let ν : EuclideanSpace ℝ (Fin (n + 1)) := ‖(ν₀ : EuclideanSpace ℝ (Fin (n + 1)))‖⁻¹ •
     (ν₀ : EuclideanSpace ℝ (Fin (n + 1)))
-  have hν_mem : ν ∈ Wᗮ := Wᗮ.smul_mem _ ν₀.2
+  have hν_mem : ν ∈ Wᗮ := Wᗮ.smul_mem _ ν₀.property
   have hν_norm : ‖ν‖ = 1 := by
     rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (norm_nonneg _)),
       inv_mul_cancel₀ (norm_ne_zero_iff.mpr hν₀_val_ne)]
   obtain ⟨eW⟩ : Nonempty (OrthonormalBasis (Fin (Module.finrank ℝ W)) ℝ W) :=
     ⟨stdOrthonormalBasis ℝ W⟩
   let e : Fin n → EuclideanSpace ℝ (Fin (n + 1)) := fun i ↦ (eW (Fin.cast hW_dim.symm i) : W)
-  have he_mem : ∀ i, e i ∈ W := fun i ↦ (eW (Fin.cast hW_dim.symm i)).2
+  have he_mem : ∀ i, e i ∈ W := fun i ↦ (eW (Fin.cast hW_dim.symm i)).property
   have he_ortho : Orthonormal ℝ e :=
     ⟨fun i ↦ eW.orthonormal.1 _, fun i j hij ↦ eW.orthonormal.2 fun h ↦
       hij (Fin.ext (Fin.mk.inj h))⟩

@@ -37,6 +37,11 @@ explicit constant $(\sqrt{2})^{4 / r}$ for $r \ge 4$ proved under standard Lean 
   estimate for all $m \ge 1$ and $r \ge 2(m + 1)/m$.
 * `FiniteFieldRestriction.kakeyaBestConst_paraboloid_interp_zmod3_six`: non-degeneracy witness over
   $\mathbb{F}_3$ at $r = 6$ under standard Lean axioms.
+
+## References
+
+* Doowon Koh, *Restriction estimates for the flat disks over finite fields*, arXiv:2208.07784
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -64,6 +64,11 @@ of powers of norm-one twisted trace polynomials:
 * `FiniteField.exists_isPermutation_localMethodPoly_galoisField_two_two`,
   `FiniteField.exists_not_isPermutation_localMethodPoly_galoisField_two_two`: concrete positive and
   negative witnesses on `GaloisField 2 2` over `ZMod 2`.
+
+## References
+
+* Sartaj Ul Hasan, Ramandeep Kaur, *Some new classes of permutation polynomials and their
+  compositional inverses*, arXiv:2407.12688 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -435,7 +440,7 @@ private lemma det_ne_zero_of_mulVec_eq_pow_of_surjective {K : Type*} [Field K] [
   have hp_deg : p.natDegree < n := by
     refine (natDegree_sum_le Finset.univ fun r : Fin n ↦ monomial (r : ℕ) (c r)).trans_lt ?_
     rw [Finset.fold_max_lt]
-    exact ⟨hn, fun r _ ↦ (natDegree_monomial_le (c r)).trans_lt r.2⟩
+    exact ⟨hn, fun r _ ↦ (natDegree_monomial_le (c r)).trans_lt r.isLt⟩
   let L : K[X] := Polynomial.qLinearizedMap K q p
   have hL_ne : L ≠ 0 := (Polynomial.qLinearizedMap_eq_zero_iff hq).not.mpr hp_ne
   have hL_deg : L.natDegree < Fintype.card K := by
@@ -472,16 +477,16 @@ private noncomputable def frobeniusEigenspaceEquiv (β : Eˣ) :
       let _ : Finite F := Finite.of_injective _ (algebraMap F E).injective
       refine ⟨fun c₁ c₂ h ↦ (algebraMap F E).injective
         (mul_left_cancel₀ β.ne_zero (congrArg Subtype.val h)), fun z ↦ ?_⟩
-      have hmem : (↑β⁻¹ : E) * z.1 ∈ Set.range (algebraMap F E) := by
+      have hmem : (↑β⁻¹ : E) * z.val ∈ Set.range (algebraMap F E) := by
         rw [← TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap]
         have hq : 1 ≤ Nat.card F := Finite.one_lt_card.le
         have hβ : (β : E) ^ Nat.card F = (β : E) * (β : E) ^ (Nat.card F - 1) := by
           conv_lhs => rw [← Nat.sub_add_cancel hq, pow_succ']
-        rw [mul_pow, z.2, Units.val_inv_eq_inv_val, inv_pow, hβ]
+        rw [mul_pow, z.property, Units.val_inv_eq_inv_val, inv_pow, hβ]
         field_simp [β.ne_zero]
       obtain ⟨c, hc⟩ := hmem
       refine ⟨c, Subtype.ext ?_⟩
-      change (β : E) * algebraMap F E c = z.1
+      change (β : E) * algebraMap F E c = z.val
       rw [hc]
       simp)
 
@@ -578,11 +583,11 @@ theorem isPermutation_localMethodPoly_iff_of_eq {q n : ℕ} (hq : Nat.card F = q
   let Ψ : E → ∀ i : Fin n, S i := fun x i ↦
     ⟨(localTracePoly q n (a i)).eval x, eval_localTracePoly_pow_card_of_eq hq hdim (ha i) x⟩
   let P_coord : ∀ i : Fin n, S i → T i := fun i z ↦
-    ⟨z.1 ^ m i, by
-      rw [← pow_mul, mul_comm (m i) q, pow_mul, z.2, mul_pow, ← pow_mul, mul_comm q (m i)]⟩
+    ⟨z.val ^ m i, by
+      rw [← pow_mul, mul_comm (m i) q, pow_mul, z.property, mul_pow, ← pow_mul, mul_comm q (m i)]⟩
   let P : (∀ i : Fin n, S i) → (∀ i : Fin n, T i) := fun z i ↦ P_coord i (z i)
   let Φ : (∀ i : Fin n, T i) → E := fun w ↦
-    ∑ i : Fin n, (if (i : ℕ) = 0 then 1 else u i) * (w i).1
+    ∑ i : Fin n, (if (i : ℕ) = 0 then 1 else u i) * (w i).val
   have hcomp_eq : (fun x : E ↦ (localMethodPoly q n a u m).eval x) = Φ ∘ P ∘ Ψ := by
     ext x; simp [Φ, P, P_coord, Ψ]
   have hΨ_iff : Function.Bijective Ψ ↔ (localMethodD2 q n a).det ≠ 0 := by
@@ -595,10 +600,10 @@ theorem isPermutation_localMethodPoly_iff_of_eq {q n : ℕ} (hq : Nat.card F = q
       obtain ⟨z₀, hz₀_ne⟩ := exists_ne (zeroS i₀)
       let target : ∀ i : Fin n, S i := fun i ↦ if h : i = i₀ then h ▸ z₀ else zeroS i
       obtain ⟨x, hx⟩ := hΨ.2 target
-      have hdot_zero : c ⬝ᵥ (fun i : Fin n ↦ (Ψ x i).1) = 0 := by
+      have hdot_zero : c ⬝ᵥ (fun i : Fin n ↦ (Ψ x i).val) = 0 := by
         change c ⬝ᵥ (fun i : Fin n ↦ (localTracePoly q n (a i)).eval x) = 0
         rw [← localMethodD2_mulVec_pow, Matrix.dotProduct_mulVec, hc_vec, zero_dotProduct]
-      have hdot_ne : c ⬝ᵥ (fun i : Fin n ↦ (Ψ x i).1) ≠ 0 := by
+      have hdot_ne : c ⬝ᵥ (fun i : Fin n ↦ (Ψ x i).val) ≠ 0 := by
         rw [hx, dotProduct, Finset.sum_eq_single i₀]
         · simp only [target, dite_eq_left rfl]
           exact mul_ne_zero hci₀ fun h0 ↦ hz₀_ne (Subtype.ext h0)
@@ -634,24 +639,24 @@ theorem isPermutation_localMethodPoly_iff_of_eq {q n : ℕ} (hq : Nat.card F = q
     rw [hbij_pow, ← hq, ← FiniteField.isPermutation_X_pow_iff (hm i), Polynomial.isPermutation_iff]
     simp
   have hΦ_mulVec : ∀ w : ∀ i : Fin n, T i,
-      (localMethodD1 q n a u m).mulVec (fun i : Fin n ↦ (w i).1) =
+      (localMethodD1 q n a u m).mulVec (fun i : Fin n ↦ (w i).val) =
         fun r : Fin n ↦ (Φ w) ^ (q ^ (r : ℕ)) := fun w ↦ by
     ext r; rw [Matrix.mulVec, dotProduct]
-    change ∑ i : Fin n, localMethodD1 q n a u m r i * (w i).1 =
-      (∑ i : Fin n, (if (i : ℕ) = 0 then 1 else u i) * (w i).1) ^ (q ^ (r : ℕ))
+    change ∑ i : Fin n, localMethodD1 q n a u m r i * (w i).val =
+      (∑ i : Fin n, (if (i : ℕ) = 0 then 1 else u i) * (w i).val) ^ (q ^ (r : ℕ))
     rw [sum_pow_F_algebra q (r : ℕ) hq]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [mul_pow, pow_pow_eq_of_pow_eq_mul (w i).2 (r : ℕ), localMethodD1_apply, mul_assoc]
+    rw [mul_pow, pow_pow_eq_of_pow_eq_mul (w i).property (r : ℕ), localMethodD1_apply, mul_assoc]
   have hΦ_iff : Function.Bijective Φ ↔ (localMethodD1 q n a u m).det ≠ 0 :=
     ⟨fun hΦ ↦ det_ne_zero_of_mulVec_eq_pow_of_surjective hq_gt1 (zero_lt_one.trans hn) hcardE
       hΦ.2 hΦ_mulVec, fun hdet ↦ (Nat.bijective_iff_injective_and_card Φ).mpr ⟨fun w₁ w₂ hw ↦ by
-        let diffT : ∀ i : Fin n, T i := fun i ↦ ⟨(w₁ i).1 - (w₂ i).1, by
-          have hsub := TauCeti.FiniteField.sub_pow_natCard F E (w₁ i).1 (w₂ i).1
-          rw [hq] at hsub; rw [hsub, (w₁ i).2, (w₂ i).2, ← mul_sub]⟩
+        let diffT : ∀ i : Fin n, T i := fun i ↦ ⟨(w₁ i).val - (w₂ i).val, by
+          have hsub := TauCeti.FiniteField.sub_pow_natCard F E (w₁ i).val (w₂ i).val
+          rw [hq] at hsub; rw [hsub, (w₁ i).property, (w₂ i).property, ← mul_sub]⟩
         have hΦ_diff : Φ diffT = 0 := by
           have hsplit : Φ diffT = Φ w₁ - Φ w₂ := by simp only [Φ, diffT, mul_sub, sum_sub_distrib]
           rw [hsplit, hw, sub_self]
-        have hmul0 : (localMethodD1 q n a u m).mulVec (fun i : Fin n ↦ (diffT i).1) = 0 := by
+        have hmul0 : (localMethodD1 q n a u m).mulVec (fun i : Fin n ↦ (diffT i).val) = 0 := by
           rw [hΦ_mulVec diffT, hΦ_diff]; ext r
           exact zero_pow (pow_pos (zero_lt_one.trans hq_gt1) (r : ℕ)).ne'
         ext i; exact sub_eq_zero.mp (congrFun (Matrix.eq_zero_of_mulVec_eq_zero hdet hmul0) i),
@@ -725,7 +730,7 @@ noncomputable def localMethodInvPoly {E : Type*} [Field E] (q n : ℕ)
   let D1inv := (localMethodD1 q n a u m)⁻¹
   let D2inv := (localMethodD2 q n a)⁻¹
   ∑ i : Fin n,
-    C (D2inv ⟨n - 1, Nat.sub_lt (Nat.zero_lt_of_lt i.2) zero_lt_one⟩ i *
+    C (D2inv ⟨n - 1, Nat.sub_lt (Nat.zero_lt_of_lt i.isLt) zero_lt_one⟩ i *
       ((a i)⁻¹) ^ (q * s i)) *
       (∑ j : Fin n, C (D1inv i j) * X ^ (q ^ (j : ℕ))) ^ (r i)
 
@@ -736,7 +741,7 @@ theorem localMethodInvPoly_def {E : Type*} [Field E] (q n : ℕ)
       let D1inv := (localMethodD1 q n a u m)⁻¹
       let D2inv := (localMethodD2 q n a)⁻¹
       ∑ i : Fin n,
-        C (D2inv ⟨n - 1, Nat.sub_lt (Nat.zero_lt_of_lt i.2) zero_lt_one⟩ i *
+        C (D2inv ⟨n - 1, Nat.sub_lt (Nat.zero_lt_of_lt i.isLt) zero_lt_one⟩ i *
           ((a i)⁻¹) ^ (q * s i)) *
           (∑ j : Fin n, C (D1inv i j) * X ^ (q ^ (j : ℕ))) ^ (r i) :=
   rfl
@@ -747,7 +752,7 @@ theorem eval_localMethodInvPoly {E : Type*} [Field E] (q n : ℕ)
     (a u : Fin n → E) (m r s : Fin n → ℕ) (x : E) :
     (localMethodInvPoly q n a u m r s).eval x =
       ∑ i : Fin n,
-        ((localMethodD2 q n a)⁻¹ ⟨n - 1, Nat.sub_lt (Nat.zero_lt_of_lt i.2) zero_lt_one⟩ i *
+        ((localMethodD2 q n a)⁻¹ ⟨n - 1, Nat.sub_lt (Nat.zero_lt_of_lt i.isLt) zero_lt_one⟩ i *
           ((a i)⁻¹) ^ (q * s i)) *
           (∑ j : Fin n, (localMethodD1 q n a u m)⁻¹ i j * x ^ (q ^ (j : ℕ))) ^ (r i) := by
   rw [localMethodInvPoly_def, ← coe_evalRingHom, map_sum]
@@ -813,7 +818,7 @@ theorem eval_localMethodInvPoly_eval_of_eq {q n : ℕ} (hq : Nat.card F = q)
   rw [eval_localMethodInvPoly]
   let lastIdx : Fin n := ⟨n - 1, Nat.sub_lt (by omega) zero_lt_one⟩
   have hterm : ∀ i : Fin n,
-      ((localMethodD2 q n a)⁻¹ ⟨n - 1, Nat.sub_lt (Nat.zero_lt_of_lt i.2) zero_lt_one⟩ i *
+      ((localMethodD2 q n a)⁻¹ ⟨n - 1, Nat.sub_lt (Nat.zero_lt_of_lt i.isLt) zero_lt_one⟩ i *
         ((a i)⁻¹) ^ (q * s i)) *
         (∑ j : Fin n, (localMethodD1 q n a u m)⁻¹ i j * y ^ (q ^ (j : ℕ))) ^ (r i) =
       (localMethodD2 q n a)⁻¹ lastIdx i *

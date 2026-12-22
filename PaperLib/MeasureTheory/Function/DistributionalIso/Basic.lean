@@ -34,6 +34,12 @@ to the generated sub-`σ`-algebras.
   simultaneous `Lᵖ` and `L²` extension of a distributional isomorphism `e : DistributionalIso p X Y`
   (`1 ≤ p < ∞`) to distributional linear isometry equivalences on `lpMeas` over generated
   sub-`σ`-algebras, agreeing almost everywhere on `Lᵖ ∩ L²`.
+
+## References
+
+* Konstantinos Konstantos, Pavlos Motakis, *Orthogonal factors of operators on the Rosenthal
+  X_{p,w} spaces and the Bourgain-Rosenthal-Schechtman R_ω^p space*, arXiv:2401.09583 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -53,32 +59,32 @@ variable {Ω Ω' Ω'' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] [Measu
 /-- A map from a subspace `X ≤ Lp ℝ p μ` into `Lp ℝ p μ'` is *distributional* if every element of
 `X` has the same distribution as its image. -/
 def IsDistributionalMap {X : Submodule ℝ (Lp ℝ p μ)} (f : X → Lp ℝ p μ') : Prop :=
-  ∀ x : X, ProbabilityTheory.IdentDistrib (x.1 : Ω → ℝ) (f x : Ω' → ℝ) μ μ'
+  ∀ x : X, ProbabilityTheory.IdentDistrib (x.val : Ω → ℝ) (f x : Ω' → ℝ) μ μ'
 
 @[simp, grind =]
 theorem isDistributionalMap_iff {X : Submodule ℝ (Lp ℝ p μ)} (f : X → Lp ℝ p μ') :
     IsDistributionalMap f ↔
-      ∀ x : X, ProbabilityTheory.IdentDistrib (x.1 : Ω → ℝ) (f x : Ω' → ℝ) μ μ' := Iff.rfl
+      ∀ x : X, ProbabilityTheory.IdentDistrib (x.val : Ω → ℝ) (f x : Ω' → ℝ) μ μ' := Iff.rfl
 
 /-- A distributional map preserves `eLpNorm` for every exponent `q`. -/
 theorem IsDistributionalMap.eLpNorm_eq {X : Submodule ℝ (Lp ℝ p μ)} {f : X → Lp ℝ p μ'}
     (hf : IsDistributionalMap f) (q : ℝ≥0∞) (x : X) :
-    eLpNorm (f x : Ω' → ℝ) q μ' = eLpNorm (x.1 : Ω → ℝ) q μ := ((hf x).eLpNorm_eq q).symm
+    eLpNorm (f x : Ω' → ℝ) q μ' = eLpNorm (x.val : Ω → ℝ) q μ := ((hf x).eLpNorm_eq q).symm
 
 /-- A distributional map preserves the `Lᵖ` norm (`1 ≤ p ≤ ∞`). -/
 theorem IsDistributionalMap.norm_eq [Fact (1 ≤ p)] {X : Submodule ℝ (Lp ℝ p μ)} {f : X → Lp ℝ p μ'}
     (hf : IsDistributionalMap f) (x : X) : ‖f x‖ = ‖x‖ := by
-  change ‖f x‖ = ‖x.1‖; rw [Lp.norm_def, Lp.norm_def, hf.eLpNorm_eq p x]
+  change ‖f x‖ = ‖x.val‖; rw [Lp.norm_def, Lp.norm_def, hf.eLpNorm_eq p x]
 
 /-- A distributional map preserves `MemLp` membership at every exponent `q`. -/
 theorem IsDistributionalMap.memLp_iff {X : Submodule ℝ (Lp ℝ p μ)} {f : X → Lp ℝ p μ'}
     (hf : IsDistributionalMap f) (q : ℝ≥0∞) (x : X) :
-    MemLp (f x : Ω' → ℝ) q μ' ↔ MemLp (x.1 : Ω → ℝ) q μ := (hf x).memLp_iff.symm
+    MemLp (f x : Ω' → ℝ) q μ' ↔ MemLp (x.val : Ω → ℝ) q μ := (hf x).memLp_iff.symm
 
 /-- A distributional map preserves Bochner integrals. -/
 theorem IsDistributionalMap.integral_eq {X : Submodule ℝ (Lp ℝ p μ)} {f : X → Lp ℝ p μ'}
     (hf : IsDistributionalMap f) (x : X) :
-    ∫ ω', (f x : Ω' → ℝ) ω' ∂μ' = ∫ ω, (x.1 : Ω → ℝ) ω ∂μ := (hf x).integral_eq.symm
+    ∫ ω', (f x : Ω' → ℝ) ω' ∂μ' = ∫ ω, (x.val : Ω → ℝ) ω ∂μ := (hf x).integral_eq.symm
 
 /-- A real-linear map `X →ₗ[ℝ] Y` between `Lᵖ` subspaces preserving distributions. -/
 structure DistributionalEmbedding (p : ℝ≥0∞)
@@ -87,7 +93,7 @@ structure DistributionalEmbedding (p : ℝ≥0∞)
   toLinearMap : X →ₗ[ℝ] Y
   /-- Every element has the same distribution as its image. -/
   identDistrib' : ∀ x : X,
-    ProbabilityTheory.IdentDistrib (x.1 : Ω → ℝ) ((toLinearMap x).1 : Ω' → ℝ) μ μ'
+    ProbabilityTheory.IdentDistrib (x.val : Ω → ℝ) ((toLinearMap x).val : Ω' → ℝ) μ μ'
 
 namespace DistributionalEmbedding
 
@@ -112,16 +118,17 @@ instance instLinearMapClass : LinearMapClass (DistributionalEmbedding p X Y) ℝ
 
 /-- Every element of `X` is identically distributed with its image under `j`. -/
 theorem identDistrib (j : DistributionalEmbedding p X Y) (x : X) :
-    ProbabilityTheory.IdentDistrib (x.1 : Ω → ℝ) ((j x).1 : Ω' → ℝ) μ μ' := j.identDistrib' x
+    ProbabilityTheory.IdentDistrib (x.val : Ω → ℝ) ((j x).val : Ω' → ℝ) μ μ' := j.identDistrib' x
 
 /-- A `DistributionalEmbedding` induces an `IsDistributionalMap` into the ambient `Lᵖ` space. -/
 theorem isDistributionalMap (j : DistributionalEmbedding p X Y) :
-    IsDistributionalMap (fun x : X ↦ (j x).1) := j.identDistrib
+    IsDistributionalMap (fun x : X ↦ (j x).val) := j.identDistrib
 
 /-- The identity distributional embedding of a subspace into itself. -/
 def id (p : ℝ≥0∞) (X : Submodule ℝ (Lp ℝ p μ)) : DistributionalEmbedding p X X where
   toLinearMap := LinearMap.id
-  identDistrib' x := ProbabilityTheory.IdentDistrib.refl (Lp.aestronglyMeasurable x.1).aemeasurable
+  identDistrib' x :=
+    ProbabilityTheory.IdentDistrib.refl (Lp.aestronglyMeasurable x.val).aemeasurable
 
 @[simp, grind =] theorem id_apply (x : X) : DistributionalEmbedding.id p X x = x := rfl
 
@@ -155,11 +162,11 @@ theorem range_def (j : DistributionalEmbedding p X Y) :
     j.range = LinearMap.range (Y.subtype.comp j.toLinearMap) := rfl
 
 @[simp, grind =] theorem mem_range (j : DistributionalEmbedding p X Y) {y : Lp ℝ p μ'} :
-    y ∈ j.range ↔ ∃ x : X, (j x).1 = y := Iff.rfl
+    y ∈ j.range ↔ ∃ x : X, (j x).val = y := Iff.rfl
 
 /-- The range of `j : DistributionalEmbedding p X Y` is contained in `Y`. -/
 theorem range_le (j : DistributionalEmbedding p X Y) : j.range ≤ Y := by
-  rintro y ⟨x, rfl⟩; exact (j x).2
+  rintro y ⟨x, rfl⟩; exact (j x).property
 
 /-- Monotonicity of ranges under right composition of distributional embeddings. -/
 theorem range_comp_le (j₁ : DistributionalEmbedding p Y Z) (j₂ : DistributionalEmbedding p X Y) :
@@ -203,7 +210,7 @@ def equivRange (j : DistributionalEmbedding p X Y) : X ≃ₗᵢ[ℝ] j.range :=
     f.toLinearMap.surjective_rangeRestrict
 
 @[simp, grind =] theorem equivRange_apply (j : DistributionalEmbedding p X Y) (x : X) :
-    (j.equivRange x).1 = (j x).1 := rfl
+    (j.equivRange x).val = (j x).val := rfl
 
 /-- The continuous inverse `j.range →L[ℝ] X` of a distributional embedding on its range. -/
 def symmRange (j : DistributionalEmbedding p X Y) : j.range →L[ℝ] X :=
@@ -214,10 +221,10 @@ theorem symmRange_def (j : DistributionalEmbedding p X Y) :
     j.symmRange = j.equivRange.symm.toLinearIsometry.toContinuousLinearMap := rfl
 
 @[simp] theorem symmRange_apply_self (j : DistributionalEmbedding p X Y) (x : X) :
-    j.symmRange ⟨(j x).1, ⟨x, rfl⟩⟩ = x := j.equivRange.symm_apply_apply x
+    j.symmRange ⟨(j x).val, ⟨x, rfl⟩⟩ = x := j.equivRange.symm_apply_apply x
 
 @[simp] theorem apply_symmRange (j : DistributionalEmbedding p X Y) (y : j.range) :
-    (j (j.symmRange y)).1 = y.1 := congrArg Subtype.val (j.equivRange.apply_symm_apply y)
+    (j (j.symmRange y)).val = y.val := congrArg Subtype.val (j.equivRange.apply_symm_apply y)
 
 /-- The operator norm of `symmRange` is at most `1`. -/
 theorem norm_symmRange_le (j : DistributionalEmbedding p X Y) : ‖j.symmRange‖ ≤ 1 :=
@@ -234,7 +241,7 @@ structure DistributionalIso (p : ℝ≥0∞)
   toLinearEquiv : X ≃ₗ[ℝ] Y
   /-- Every element has the same distribution as its image. -/
   identDistrib' : ∀ x : X,
-    ProbabilityTheory.IdentDistrib (x.1 : Ω → ℝ) ((toLinearEquiv x).1 : Ω' → ℝ) μ μ'
+    ProbabilityTheory.IdentDistrib (x.val : Ω → ℝ) ((toLinearEquiv x).val : Ω' → ℝ) μ μ'
 
 namespace DistributionalIso
 
@@ -259,16 +266,17 @@ instance instLinearEquivClass : LinearEquivClass (DistributionalIso p X Y) ℝ X
 
 /-- Every element of `X` is identically distributed with its image under `e`. -/
 theorem identDistrib (e : DistributionalIso p X Y) (x : X) :
-    ProbabilityTheory.IdentDistrib (x.1 : Ω → ℝ) ((e x).1 : Ω' → ℝ) μ μ' := e.identDistrib' x
+    ProbabilityTheory.IdentDistrib (x.val : Ω → ℝ) ((e x).val : Ω' → ℝ) μ μ' := e.identDistrib' x
 
 /-- A `DistributionalIso` induces an `IsDistributionalMap` into the ambient `Lᵖ` space. -/
 theorem isDistributionalMap (e : DistributionalIso p X Y) :
-    IsDistributionalMap (fun x : X ↦ (e x).1) := e.identDistrib
+    IsDistributionalMap (fun x : X ↦ (e x).val) := e.identDistrib
 
 /-- The identity distributional isomorphism. -/
 def refl (p : ℝ≥0∞) (X : Submodule ℝ (Lp ℝ p μ)) : DistributionalIso p X X where
   toLinearEquiv := LinearEquiv.refl ℝ X
-  identDistrib' x := ProbabilityTheory.IdentDistrib.refl (Lp.aestronglyMeasurable x.1).aemeasurable
+  identDistrib' x :=
+    ProbabilityTheory.IdentDistrib.refl (Lp.aestronglyMeasurable x.val).aemeasurable
 
 @[simp, grind =] theorem refl_apply (x : X) : DistributionalIso.refl p X x = x := rfl
 
@@ -326,7 +334,7 @@ def DistributionalEmbedding.isoRange [Fact (1 ≤ p)]
 
 @[simp, grind =] theorem DistributionalEmbedding.isoRange_apply [Fact (1 ≤ p)]
     {X : Submodule ℝ (Lp ℝ p μ)} {Y : Submodule ℝ (Lp ℝ p μ')}
-    (j : DistributionalEmbedding p X Y) (x : X) : (j.isoRange x).1 = (j x).1 := rfl
+    (j : DistributionalEmbedding p X Y) (x : X) : (j.isoRange x).val = (j x).val := rfl
 
 @[simp] theorem DistributionalEmbedding.isoRange_symm_apply [Fact (1 ≤ p)]
     {X : Submodule ℝ (Lp ℝ p μ)} {Y : Submodule ℝ (Lp ℝ p μ')}
@@ -392,12 +400,12 @@ theorem identDistrib_pi_of_isDistributional [IsFiniteMeasure μ] [IsFiniteMeasur
     {X : Submodule ℝ (Lp ℝ p μ)} (T : X →ₗ[ℝ] Lp ℝ p μ') (hT : IsDistributionalMap T)
     {ι : Type*} [Finite ι] (x : ι → X) :
     ProbabilityTheory.IdentDistrib
-      (fun ω i ↦ ((x i).1 : Ω → ℝ) ω) (fun ω' i ↦ (T (x i) : Ω' → ℝ) ω') μ μ' := by
+      (fun ω i ↦ ((x i).val : Ω → ℝ) ω) (fun ω' i ↦ (T (x i) : Ω' → ℝ) ω') μ μ' := by
   let _ : Fintype ι := Fintype.ofFinite ι
-  let F : Ω → ι → ℝ := fun ω i ↦ ((x i).1 : Ω → ℝ) ω
+  let F : Ω → ι → ℝ := fun ω i ↦ ((x i).val : Ω → ℝ) ω
   let G : Ω' → ι → ℝ := fun ω' i ↦ (T (x i) : Ω' → ℝ) ω'
   have hFm : AEMeasurable F μ :=
-    aemeasurable_pi_iff.mpr fun i ↦ (Lp.aestronglyMeasurable (x i).1).aemeasurable
+    aemeasurable_pi_iff.mpr fun i ↦ (Lp.aestronglyMeasurable (x i).val).aemeasurable
   have hGm : AEMeasurable G μ' :=
     aemeasurable_pi_iff.mpr fun i ↦ (Lp.aestronglyMeasurable (T (x i))).aemeasurable
   refine ⟨hFm, hGm, (MeasurableEquiv.toLp 2 (ι → ℝ)).map_measurableEquiv_injective ?_⟩
@@ -408,9 +416,9 @@ theorem identDistrib_pi_of_isDistributional [IsFiniteMeasure μ] [IsFiniteMeasur
   have : IsFiniteMeasure ((μ'.map G).map (MeasurableEquiv.toLp 2 (ι → ℝ))) :=
     Measure.isFiniteMeasure_map (μ'.map G) _
   refine Measure.ext_of_charFun (funext fun t ↦ ?_)
-  rw [charFun_map_pi_eq μ (fun i ↦ (x i).1) hFm t, charFun_map_pi_eq μ' (fun i ↦ T (x i)) hGm t]
+  rw [charFun_map_pi_eq μ (fun i ↦ (x i).val) hFm t, charFun_map_pi_eq μ' (fun i ↦ T (x i)) hGm t]
   let z : X := ∑ i : ι, (t i) • x i
-  have hz1 : z.1 = ∑ i : ι, (t i) • (x i).1 := by simp [z]
+  have hz1 : z.val = ∑ i : ι, (t i) • (x i).val := by simp [z]
   have hz2 : T z = ∑ i : ι, (t i) • T (x i) := by simp [z, map_sum, map_smul]
   rw [← hz1, ← hz2]
   exact ((hT z).comp
@@ -456,42 +464,41 @@ private def genSigma {α ι : Type*} (ξ : ι → α → ℝ) : MeasurableSpace 
   ⨆ i : ι, MeasurableSpace.comap (ξ i) inferInstance
 
 private lemma comap_finTuple_mono {α ι : Type*} (ξ : ι → α → ℝ) {s₁ s₂ : Finset ι} (h : s₁ ⊆ s₂) :
-    MeasurableSpace.comap (fun ω (i : s₁) ↦ ξ i.1 ω) inferInstance ≤
-      MeasurableSpace.comap (fun ω (i : s₂) ↦ ξ i.1 ω) inferInstance := by
-  have hcomp : (fun ω (i : s₁) ↦ ξ i.1 ω) =
-      (fun (v : s₂ → ℝ) (i : s₁) ↦ v ⟨i.1, h i.2⟩) ∘ (fun ω (i : s₂) ↦ ξ i.1 ω) := rfl
+    MeasurableSpace.comap (fun ω (i : s₁) ↦ ξ i.val ω) inferInstance ≤
+      MeasurableSpace.comap (fun ω (i : s₂) ↦ ξ i.val ω) inferInstance := by
+  have hcomp : (fun ω (i : s₁) ↦ ξ i.val ω) =
+      (fun (v : s₂ → ℝ) (i : s₁) ↦ v ⟨i.val, h i.property⟩) ∘ (fun ω (i : s₂) ↦ ξ i.val ω) := rfl
   rw [hcomp, ← MeasurableSpace.comap_comp]
   exact MeasurableSpace.comap_mono (by fun_prop : Measurable _).comap_le
 
 private lemma comap_finTuple_le_genSigma {α ι : Type*} (ξ : ι → α → ℝ) (s : Finset ι) :
-    MeasurableSpace.comap (fun ω (i : s) ↦ ξ i.1 ω) inferInstance ≤ genSigma ξ := by
-  have hmeas : @Measurable α (s → ℝ) (genSigma ξ) inferInstance (fun ω (i : s) ↦ ξ i.1 ω) := by
+    MeasurableSpace.comap (fun ω (i : s) ↦ ξ i.val ω) inferInstance ≤ genSigma ξ := by
+  have hmeas : @Measurable α (s → ℝ) (genSigma ξ) inferInstance (fun ω (i : s) ↦ ξ i.val ω) := by
     let _ : MeasurableSpace α := genSigma ξ
     exact Measurable.of_eval fun i : s ↦ (Measurable.of_comap_le le_rfl).mono
-      (le_iSup (fun j ↦ MeasurableSpace.comap (ξ j) _) i.1) le_rfl
+      (le_iSup (fun j ↦ MeasurableSpace.comap (ξ j) _) i.val) le_rfl
   exact hmeas.comap_le
 
 private def finTupleSubspace {α ι : Type*} [MeasurableSpace α] (μ : Measure α)
     (ξ : ι → α → ℝ) (r : ℝ≥0∞) : Submodule ℝ (lpMeas ℝ ℝ (genSigma ξ) r μ) where
   carrier := {f | ∃ s : Finset ι,
-    AEStronglyMeasurable[MeasurableSpace.comap (fun ω (i : s) ↦ ξ i.1 ω) inferInstance] f.1 μ}
+    AEStronglyMeasurable[MeasurableSpace.comap (fun ω (i : s) ↦ ξ i.val ω) inferInstance] f.val μ}
   zero_mem' := ⟨∅, ⟨0, @stronglyMeasurable_zero _ _ _ _ _, Lp.coeFn_zero ℝ r μ⟩⟩
   add_mem' := by
     rintro f g ⟨s₁, hf⟩ ⟨s₂, hg⟩; classical
     exact ⟨s₁ ∪ s₂, ((hf.mono (comap_finTuple_mono ξ Finset.subset_union_left)).add
       (hg.mono (comap_finTuple_mono ξ Finset.subset_union_right))).congr
-        (Lp.coeFn_add f.1 g.1).symm⟩
+        (Lp.coeFn_add f.val g.val).symm⟩
   smul_mem' := by
-    rintro c f ⟨s, hf⟩; exact ⟨s, (hf.const_smul c).congr (Lp.coeFn_smul c f.1).symm⟩
+    rintro c f ⟨s, hf⟩; exact ⟨s, (hf.const_smul c).congr (Lp.coeFn_smul c f.val).symm⟩
 
 private lemma eq_top_of_indicatorConstLp_mem {α : Type*} [MeasurableSpace α]
     (ν : Measure α) {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : r ≠ ∞)
     (S : Submodule ℝ (Lp ℝ r ν)) (hS : IsClosed (S : Set (Lp ℝ r ν)))
     (hind : ∀ (c : ℝ) {A : Set α} (hA : MeasurableSet A) (hνA : ν A < ∞),
       indicatorConstLp r hA hνA.ne c ∈ S) : S = ⊤ := by
-  have hr0 : r ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   have hsf : (Lp.simpleFunc ℝ r ν : Set (Lp ℝ r ν)) ⊆ (S : Set (Lp ℝ r ν)) := fun f hf ↦
-    Lp.simpleFunc.induction hr0 hr (P := fun g ↦ (g : Lp ℝ r ν) ∈ S)
+    Lp.simpleFunc.induction hr (P := fun g ↦ (g : Lp ℝ r ν) ∈ S)
       (fun c _ hA hνA ↦ hind c hA hνA) (fun _ _ _ _ _ ih₁ ih₂ ↦ S.add_mem ih₁ ih₂) ⟨f, hf⟩
   exact eq_top_iff.mpr fun f _ ↦ hS.closure_subset_iff.mpr hsf (Lp.simpleFunc.dense hr f)
 
@@ -509,7 +516,7 @@ private lemma dense_finTupleSubspace {α ι : Type*} [mα : MeasurableSpace α]
     rw [dense_iff_closure_eq]; exact congrArg SetLike.coe htop
   let Cset : Set (Set α) :=
     {A | ∃ s : Finset ι,
-      MeasurableSet[MeasurableSpace.comap (fun ω (i : s) ↦ ξ i.1 ω) inferInstance] A}
+      MeasurableSet[MeasurableSpace.comap (fun ω (i : s) ↦ ξ i.val ω) inferInstance] A}
   have hC_pi : IsPiSystem Cset := by
     rintro A ⟨s₁, hA⟩ A' ⟨s₂, hA'⟩ _; classical
     exact ⟨s₁ ∪ s₂, (comap_finTuple_mono ξ Finset.subset_union_left A hA).inter
@@ -544,9 +551,9 @@ private lemma dense_finTupleSubspace {α ι : Type*} [mα : MeasurableSpace α]
           indicatorConstLp_coeFn (hs := hB univ hunivM) (hμs := measure_ne_top μ univ)
             (c := (1 : ℝ)),
           indicatorConstLp_coeFn (hs := hB A hA) (hμs := measure_ne_top μ A) (c := (1 : ℝ)),
-          Lp.coeFn_sub (ind univ hunivM).1 (ind A hA).1] with ω h1 h2 h3 h4
+          Lp.coeFn_sub (ind univ hunivM).val (ind A hA).val] with ω h1 h2 h3 h4
         change (indicatorConstLp r (hB Aᶜ hA.compl) (measure_ne_top μ Aᶜ) (1 : ℝ) : α → ℝ) ω =
-          (((ind univ hunivM).1 - (ind A hA).1 : Lp ℝ r μ) : α → ℝ) ω
+          (((ind univ hunivM).val - (ind A hA).val : Lp ℝ r μ) : α → ℝ) ω
         rw [h1, h4, Pi.sub_apply, h2, h3]; by_cases hω : ω ∈ A <;> simp [hω]
       rw [hsub]; exact D.topologicalClosure.sub_mem huniv hA_mem
     · intro f hf_disj hfm hmem
@@ -583,22 +590,23 @@ private lemma dense_finTupleSubspace {α ι : Type*} [mα : MeasurableSpace α]
         rw [Real.zero_rpow hr_pos.ne'] at h2; exact h2.comp h1
       obtain ⟨N₀, hN₀⟩ := (Metric.tendsto_atTop.mp hreal_zero) ε hε
       refine ⟨N₀, fun N hN ↦ ?_⟩
-      have hdiff : (ind F hF - u N).1 =
+      have hdiff : (ind F hF - u N).val =
           indicatorConstLp r (htail_meas N) (measure_ne_top μ (tail N)) (1 : ℝ) := by
         apply Lp.ext
-        have hsum_ae := Lp.coeFn_finsetSum (Finset.range N) (fun n ↦ (ind (f n) (hfm n)).1)
-        have hind_all : ∀ᵐ ω ∂μ, ∀ n : ℕ, ((ind (f n) (hfm n)).1 : α → ℝ) ω =
+        have hsum_ae := Lp.coeFn_finsetSum (Finset.range N) (fun n ↦ (ind (f n) (hfm n)).val)
+        have hind_all : ∀ᵐ ω ∂μ, ∀ n : ℕ, ((ind (f n) (hfm n)).val : α → ℝ) ω =
             (f n).indicator (fun _ ↦ (1 : ℝ)) ω := ae_all_iff.mpr fun n ↦
           indicatorConstLp_coeFn (hs := hB (f n) (hfm n)) (hμs := measure_ne_top μ (f n))
-        filter_upwards [Lp.coeFn_sub (ind F hF).1 (u N).1,
+        filter_upwards [Lp.coeFn_sub (ind F hF).val (u N).val,
           indicatorConstLp_coeFn (hs := hB F hF) (hμs := measure_ne_top μ F) (c := (1 : ℝ)),
           indicatorConstLp_coeFn (hs := htail_meas N) (hμs := measure_ne_top μ (tail N))
             (c := (1 : ℝ)), hsum_ae, hind_all] with ω hsub ht htail hsum hfa
-        have huN : ((u N).1 : Lp ℝ r μ) = ∑ n ∈ Finset.range N, (ind (f n) (hfm n)).1 := by simp [u]
-        change (((ind F hF).1 - (u N).1 : Lp ℝ r μ) : α → ℝ) ω = _
+        have huN : ((u N).val : Lp ℝ r μ) = ∑ n ∈ Finset.range N, (ind (f n) (hfm n)).val := by
+          simp [u]
+        change (((ind F hF).val - (u N).val : Lp ℝ r μ) : α → ℝ) ω = _
         rw [hsub, Pi.sub_apply, ht, htail, huN, hsum, Finset.sum_apply]
         let U : Set α := ⋃ n ∈ Finset.range N, f n
-        have hsum_eq : ∑ n ∈ Finset.range N, ((ind (f n) (hfm n)).1 : α → ℝ) ω =
+        have hsum_eq : ∑ n ∈ Finset.range N, ((ind (f n) (hfm n)).val : α → ℝ) ω =
             U.indicator (fun _ ↦ (1 : ℝ)) ω := by
           rw [Finset.sum_congr rfl fun n _ ↦ hfa n]
           by_cases hmemU : ω ∈ U
@@ -621,7 +629,7 @@ private lemma dense_finTupleSubspace {α ι : Type*} [mα : MeasurableSpace α]
         · exfalso; simp only [U, mem_iUnion, Finset.mem_range] at hUω
           rcases hUω with ⟨n, _, hfn⟩; exact hFω (mem_iUnion.mpr ⟨n, hfn⟩)
         · simp [Set.mem_sdiff, hFω, hUω]
-      rw [dist_eq_norm, norm_sub_rev]; change ‖(ind F hF - u N).1‖ < ε
+      rw [dist_eq_norm, norm_sub_rev]; change ‖(ind F hF - u N).val‖ < ε
       rw [hdiff, norm_indicatorConstLp hr0 hr, norm_one, one_mul]
       simpa [Measure.real, Real.dist_eq, abs_of_nonneg (Real.rpow_nonneg ENNReal.toReal_nonneg _)]
         using hN₀ N hN
@@ -646,10 +654,10 @@ private lemma dense_finTupleSubspace {α ι : Type*} [mα : MeasurableSpace α]
         A.indicator (fun _ ↦ c) := ae_eq_of_ae_eq_trim
       (indicatorConstLp_coeFn (m := genSigma ξ) (μ := μ.trim hB)
         (hs := hA) (hμs := hμA.ne) (c := c))
-    filter_upwards [h1, h2, Lp.coeFn_smul c (ind A hA).1,
+    filter_upwards [h1, h2, Lp.coeFn_smul c (ind A hA).val,
       indicatorConstLp_coeFn (μ := μ) (hs := hB A hA) (hμs := measure_ne_top μ A) (c := (1 : ℝ))]
       with ω hω1 hω2 hω3 hω4
-    change ((c • (ind A hA).1 : Lp ℝ r μ) : α → ℝ) ω =
+    change ((c • (ind A hA).val : Lp ℝ r μ) : α → ℝ) ω =
       (lpTrimToLpMeas ℝ ℝ r μ hB (indicatorConstLp (m := genSigma ξ) r hA hμA.ne c) : α → ℝ) ω
     rw [hω1, hω2, hω3, Pi.smul_apply, hω4]; by_cases hω : ω ∈ A <;> simp [hω]
   exact eq_top_iff.mpr fun f _ ↦ by
@@ -661,53 +669,53 @@ private lemma buildDistributionalSigmaMap {Ω₁ Ω₂ ι : Type*}
     (α₁ : ι → Ω₁ → ℝ) (α₂ : ι → Ω₂ → ℝ) (hα₁ : ∀ i, Measurable (α₁ i))
     (hα₂ : ∀ i, Measurable (α₂ i))
     (hJ : ∀ s : Finset ι, ProbabilityTheory.IdentDistrib
-      (fun ω (i : s) ↦ α₁ i.1 ω) (fun ω' (i : s) ↦ α₂ i.1 ω') μ₁ μ₂)
+      (fun ω (i : s) ↦ α₁ i.val ω) (fun ω' (i : s) ↦ α₂ i.val ω') μ₁ μ₂)
     {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : r ≠ ∞) :
     ∃ T : lpMeas ℝ ℝ (genSigma α₁) r μ₁ →L[ℝ] lpMeas ℝ ℝ (genSigma α₂) r μ₂,
       (∀ f, ‖T f‖ = ‖f‖) ∧
-      (∀ f, ProbabilityTheory.IdentDistrib (f.1 : Ω₁ → ℝ) ((T f).1 : Ω₂ → ℝ) μ₁ μ₂) ∧
+      (∀ f, ProbabilityTheory.IdentDistrib (f.val : Ω₁ → ℝ) ((T f).val : Ω₂ → ℝ) μ₁ μ₂) ∧
       (∀ (s : Finset ι) (φ : (s → ℝ) → ℝ) (_ : StronglyMeasurable φ)
         (f : lpMeas ℝ ℝ (genSigma α₁) r μ₁),
-        (f.1 : Ω₁ → ℝ) =ᵐ[μ₁] (fun ω ↦ φ (fun i ↦ α₁ i.1 ω)) →
-        ((T f).1 : Ω₂ → ℝ) =ᵐ[μ₂] (fun ω' ↦ φ (fun i ↦ α₂ i.1 ω'))) := by
+        (f.val : Ω₁ → ℝ) =ᵐ[μ₁] (fun ω ↦ φ (fun i ↦ α₁ i.val ω)) →
+        ((T f).val : Ω₂ → ℝ) =ᵐ[μ₂] (fun ω' ↦ φ (fun i ↦ α₂ i.val ω'))) := by
   have : Fact (genSigma α₁ ≤ m₁) := ⟨iSup_le fun i ↦ (hα₁ i).comap_le⟩
   have : Fact (genSigma α₂ ≤ m₂) := ⟨iSup_le fun i ↦ (hα₂ i).comap_le⟩
   let D₁ := finTupleSubspace μ₁ α₁ r
   have hD₁_dense : Dense (D₁ : Set (lpMeas ℝ ℝ (genSigma α₁) r μ₁)) :=
     dense_finTupleSubspace hα₁ hr
   have hfac : ∀ f : D₁, ∃ (s : Finset ι) (φ : (s → ℝ) → ℝ),
-      StronglyMeasurable φ ∧ (f.1.1 : Ω₁ → ℝ) =ᵐ[μ₁] fun ω ↦ φ (fun i ↦ α₁ i.1 ω) := by
+      StronglyMeasurable φ ∧ (f.val.val : Ω₁ → ℝ) =ᵐ[μ₁] fun ω ↦ φ (fun i ↦ α₁ i.val ω) := by
     rintro ⟨f, s, hfs⟩
     obtain ⟨φ, hφ, hφeq⟩ := hfs.stronglyMeasurable_mk.exists_eq_measurable_comp
     exact ⟨s, φ, hφ, hfs.ae_eq_mk.trans (ae_of_all _ fun ω ↦ congrFun hφeq ω)⟩
   have hwd : ∀ {s₁ s₂ : Finset ι} {φ₁ : (s₁ → ℝ) → ℝ} {φ₂ : (s₂ → ℝ) → ℝ},
       StronglyMeasurable φ₁ → StronglyMeasurable φ₂ →
-      ((fun ω ↦ φ₁ (fun i ↦ α₁ i.1 ω)) =ᵐ[μ₁] fun ω ↦ φ₂ (fun i ↦ α₁ i.1 ω)) →
-      ((fun ω' ↦ φ₁ (fun i ↦ α₂ i.1 ω')) =ᵐ[μ₂] fun ω' ↦ φ₂ (fun i ↦ α₂ i.1 ω')) := by
+      ((fun ω ↦ φ₁ (fun i ↦ α₁ i.val ω)) =ᵐ[μ₁] fun ω ↦ φ₂ (fun i ↦ α₁ i.val ω)) →
+      ((fun ω' ↦ φ₁ (fun i ↦ α₂ i.val ω')) =ᵐ[μ₂] fun ω' ↦ φ₂ (fun i ↦ α₂ i.val ω')) := by
     intro s₁ s₂ φ₁ φ₂ hφ₁ hφ₂ heq; classical
     let s := s₁ ∪ s₂
     let ψ : (s → ℝ) → ℝ := fun v ↦
-      φ₁ (fun i ↦ v ⟨i.1, Finset.mem_union_left s₂ i.2⟩) -
-      φ₂ (fun i ↦ v ⟨i.1, Finset.mem_union_right s₁ i.2⟩)
+      φ₁ (fun i ↦ v ⟨i.val, Finset.mem_union_left s₂ i.property⟩) -
+      φ₂ (fun i ↦ v ⟨i.val, Finset.mem_union_right s₁ i.property⟩)
     have hψ : Measurable ψ :=
       (hφ₁.measurable.comp (by fun_prop)).sub (hφ₂.measurable.comp (by fun_prop))
     exact (((hJ s).comp hψ).ae_snd (measurableSet_singleton 0)
       (heq.mono fun _ hω ↦ sub_eq_zero.mpr hω)).mono fun _ hω' ↦ sub_eq_zero.mp hω'
   have hmem_img : ∀ (f : D₁) (s : Finset ι) (φ : (s → ℝ) → ℝ), StronglyMeasurable φ →
-      ((f.1.1 : Ω₁ → ℝ) =ᵐ[μ₁] fun ω ↦ φ (fun i ↦ α₁ i.1 ω)) →
-      MemLp (fun ω' ↦ φ (fun i ↦ α₂ i.1 ω')) r μ₂ := fun f s φ hφ heq ↦
-    ((hJ s).comp hφ.measurable).memLp_snd ((Lp.memLp f.1.1).ae_eq heq)
+      ((f.val.val : Ω₁ → ℝ) =ᵐ[μ₁] fun ω ↦ φ (fun i ↦ α₁ i.val ω)) →
+      MemLp (fun ω' ↦ φ (fun i ↦ α₂ i.val ω')) r μ₂ := fun f s φ hφ heq ↦
+    ((hJ s).comp hφ.measurable).memLp_snd ((Lp.memLp f.val.val).ae_eq heq)
   let rawFun : D₁ → lpMeas ℝ ℝ (genSigma α₂) r μ₂ := fun f ↦
     let s := (hfac f).choose; let φ := (hfac f).choose_spec.choose
     let hφ := (hfac f).choose_spec.choose_spec.1; let heq := (hfac f).choose_spec.choose_spec.2
     let hmem := hmem_img f s φ hφ heq
     ⟨hmem.toLp _, mem_lpMeas_iff_aestronglyMeasurable.mpr (by
-      have hsm : StronglyMeasurable[genSigma α₂] (fun ω' ↦ φ (fun i ↦ α₂ i.1 ω')) :=
+      have hsm : StronglyMeasurable[genSigma α₂] (fun ω' ↦ φ (fun i ↦ α₂ i.val ω')) :=
         (hφ.comp_measurable (Measurable.of_comap_le le_rfl)).mono (comap_finTuple_le_genSigma α₂ s)
       exact ⟨_, hsm, hmem.coeFn_toLp⟩)⟩
   have hraw_spec : ∀ (f : D₁) (s : Finset ι) (φ : (s → ℝ) → ℝ) (hφ : StronglyMeasurable φ),
-      ((f.1.1 : Ω₁ → ℝ) =ᵐ[μ₁] fun ω ↦ φ (fun i ↦ α₁ i.1 ω)) →
-      ((rawFun f).1 : Ω₂ → ℝ) =ᵐ[μ₂] fun ω' ↦ φ (fun i ↦ α₂ i.1 ω') := fun f s φ hφ heq ↦
+      ((f.val.val : Ω₁ → ℝ) =ᵐ[μ₁] fun ω ↦ φ (fun i ↦ α₁ i.val ω)) →
+      ((rawFun f).val : Ω₂ → ℝ) =ᵐ[μ₂] fun ω' ↦ φ (fun i ↦ α₂ i.val ω') := fun f s φ hφ heq ↦
     (hmem_img f _ _ (hfac f).choose_spec.choose_spec.1
       (hfac f).choose_spec.choose_spec.2).coeFn_toLp.trans
       (hwd (hfac f).choose_spec.choose_spec.1 hφ
@@ -718,63 +726,68 @@ private lemma buildDistributionalSigmaMap {Ω₁ Ω₂ ι : Type*}
         obtain ⟨s₁, φ₁, hφ₁, heq₁⟩ := hfac f; obtain ⟨s₂, φ₂, hφ₂, heq₂⟩ := hfac g; classical
         let s := s₁ ∪ s₂
         let φ : (s → ℝ) → ℝ := fun v ↦
-          φ₁ (fun i ↦ v ⟨i.1, Finset.mem_union_left s₂ i.2⟩) +
-          φ₂ (fun i ↦ v ⟨i.1, Finset.mem_union_right s₁ i.2⟩)
+          φ₁ (fun i ↦ v ⟨i.val, Finset.mem_union_left s₂ i.property⟩) +
+          φ₂ (fun i ↦ v ⟨i.val, Finset.mem_union_right s₁ i.property⟩)
         have hφ : StronglyMeasurable φ :=
           (hφ₁.comp_measurable (by fun_prop)).add (hφ₂.comp_measurable (by fun_prop))
-        have heq_add : ((f + g).1.1 : Ω₁ → ℝ) =ᵐ[μ₁] fun ω ↦ φ (fun i ↦ α₁ i.1 ω) := by
-          filter_upwards [Lp.coeFn_add f.1.1 g.1.1, heq₁, heq₂] with ω h1 h2 h3
-          change ((f.1.1 + g.1.1 : Lp ℝ r μ₁) : Ω₁ → ℝ) ω = _; rw [h1, Pi.add_apply, h2, h3]
+        have heq_add : ((f + g).val.val : Ω₁ → ℝ) =ᵐ[μ₁] fun ω ↦ φ (fun i ↦ α₁ i.val ω) := by
+          filter_upwards [Lp.coeFn_add f.val.val g.val.val, heq₁, heq₂] with ω h1 h2 h3
+          change ((f.val.val + g.val.val : Lp ℝ r μ₁) : Ω₁ → ℝ) ω = _; rw [h1, Pi.add_apply, h2, h3]
         ext1; apply Lp.ext
         filter_upwards [hraw_spec (f + g) s φ hφ heq_add, hraw_spec f s₁ φ₁ hφ₁ heq₁,
-          hraw_spec g s₂ φ₂ hφ₂ heq₂, Lp.coeFn_add (rawFun f).1 (rawFun g).1] with ω' h1 h2 h3 h4
-        change ((rawFun (f + g)).1 : Ω₂ → ℝ) ω' =
-          (((rawFun f).1 + (rawFun g).1 : Lp ℝ r μ₂) : Ω₂ → ℝ) ω'
+          hraw_spec g s₂ φ₂ hφ₂ heq₂,
+            Lp.coeFn_add (rawFun f).val (rawFun g).val] with ω' h1 h2 h3 h4
+        change ((rawFun (f + g)).val : Ω₂ → ℝ) ω' =
+          (((rawFun f).val + (rawFun g).val : Lp ℝ r μ₂) : Ω₂ → ℝ) ω'
         rw [h1, h4, Pi.add_apply, h2, h3]
       map_smul' := fun c f ↦ by
         obtain ⟨s, φ, hφ, heq⟩ := hfac f
-        have heq_smul : ((c • f).1.1 : Ω₁ → ℝ) =ᵐ[μ₁] fun ω ↦ c * φ (fun i ↦ α₁ i.1 ω) := by
-          filter_upwards [Lp.coeFn_smul c f.1.1, heq] with ω h1 h2
-          change ((c • f.1.1 : Lp ℝ r μ₁) : Ω₁ → ℝ) ω = _; rw [h1, Pi.smul_apply, smul_eq_mul, h2]
+        have heq_smul : ((c • f).val.val : Ω₁ → ℝ) =ᵐ[μ₁] fun ω ↦ c * φ (fun i ↦ α₁ i.val ω) := by
+          filter_upwards [Lp.coeFn_smul c f.val.val, heq] with ω h1 h2
+          change ((c • f.val.val : Lp ℝ r μ₁) : Ω₁ →
+            ℝ) ω = _; rw [h1, Pi.smul_apply, smul_eq_mul, h2]
         ext1; apply Lp.ext
         filter_upwards [hraw_spec (c • f) s (fun v ↦ c * φ v) (hφ.const_mul c) heq_smul,
-          hraw_spec f s φ hφ heq, Lp.coeFn_smul c (rawFun f).1] with ω' h1 h2 h3
-        change ((rawFun (c • f)).1 : Ω₂ → ℝ) ω' = ((c • (rawFun f).1 : Lp ℝ r μ₂) : Ω₂ → ℝ) ω'
+          hraw_spec f s φ hφ heq, Lp.coeFn_smul c (rawFun f).val] with ω' h1 h2 h3
+        change ((rawFun (c • f)).val : Ω₂ → ℝ) ω' = ((c • (rawFun f).val : Lp ℝ r μ₂) : Ω₂ → ℝ) ω'
         rw [h1, h3, Pi.smul_apply, smul_eq_mul, h2] }
   have hraw_id : ∀ f : D₁,
-      ProbabilityTheory.IdentDistrib (f.1.1 : Ω₁ → ℝ) ((rawLin f).1 : Ω₂ → ℝ) μ₁ μ₂ := fun f ↦ by
+      ProbabilityTheory.IdentDistrib (f.val.val : Ω₁ → ℝ) ((rawLin f).val : Ω₂ → ℝ) μ₁ μ₂ :=
+        fun f ↦ by
     obtain ⟨s, φ, hφ, heq⟩ := hfac f
     exact ((ProbabilityTheory.IdentDistrib.of_ae_eq
-        (Lp.aestronglyMeasurable f.1.1).aemeasurable heq).trans ((hJ s).comp hφ.measurable)).trans
+        (Lp.aestronglyMeasurable f.val.val).aemeasurable heq).trans
+          ((hJ s).comp hφ.measurable)).trans
       (ProbabilityTheory.IdentDistrib.of_ae_eq
-        (hφ.measurable.comp (Measurable.of_eval fun i : s ↦ hα₂ i.1)).aemeasurable
+        (hφ.measurable.comp (Measurable.of_eval fun i : s ↦ hα₂ i.val)).aemeasurable
         (hraw_spec f s φ hφ heq).symm)
   have hraw_norm : ∀ f : D₁, ‖rawLin f‖ = ‖f‖ := fun f ↦ by
-    change ‖(rawLin f).1‖ = ‖f.1.1‖; rw [Lp.norm_def, Lp.norm_def, ((hraw_id f).eLpNorm_eq r).symm]
+    change ‖(rawLin f).val‖ =
+      ‖f.val.val‖; rw [Lp.norm_def, Lp.norm_def, ((hraw_id f).eLpNorm_eq r).symm]
   let T : lpMeas ℝ ℝ (genSigma α₁) r μ₁ →L[ℝ] lpMeas ℝ ℝ (genSigma α₂) r μ₂ :=
     rawLin.extendOfNorm D₁.subtype
-  have hT_eq : ∀ f : D₁, T f.1 = rawLin f := fun f ↦
-    LinearMap.extendOfNorm_eq ((denseRange_subtype_val).2 hD₁_dense)
+  have hT_eq : ∀ f : D₁, T f.val = rawLin f := fun f ↦
+    LinearMap.extendOfNorm_eq ((denseRange_subtypeVal).2 hD₁_dense)
       ⟨1, fun x ↦ by simp [hraw_norm x]⟩ f
   have hT_norm : ∀ f, ‖T f‖ = ‖f‖ := fun f ↦ by
     have hcl : IsClosed {g : lpMeas ℝ ℝ (genSigma α₁) r μ₁ | ‖T g‖ = ‖g‖} :=
       isClosed_eq (continuous_norm.comp T.continuous) continuous_norm
     have hsub : (D₁ : Set (lpMeas ℝ ℝ (genSigma α₁) r μ₁)) ⊆ {g | ‖T g‖ = ‖g‖} := fun g hg ↦ by
-      change ‖T (⟨g, hg⟩ : D₁).1‖ = ‖g‖; rw [hT_eq ⟨g, hg⟩, hraw_norm ⟨g, hg⟩]; rfl
+      change ‖T (⟨g, hg⟩ : D₁).val‖ = ‖g‖; rw [hT_eq ⟨g, hg⟩, hraw_norm ⟨g, hg⟩]; rfl
     exact hD₁_dense.closure_eq ▸ hcl.closure_subset_iff.mpr hsub <| Set.mem_univ f
-  have hT_id : ∀ f, ProbabilityTheory.IdentDistrib (f.1 : Ω₁ → ℝ) ((T f).1 : Ω₂ → ℝ) μ₁ μ₂ :=
+  have hT_id : ∀ f, ProbabilityTheory.IdentDistrib (f.val : Ω₁ → ℝ) ((T f).val : Ω₂ → ℝ) μ₁ μ₂ :=
     fun f ↦ by
       obtain ⟨u, hu_mem, hu_lim⟩ := mem_closure_iff_seq_limit.mp
         (show f ∈ closure (D₁ : Set _) by rw [hD₁_dense.closure_eq]; trivial)
-      refine identDistrib_of_tendsto_Lp ((continuous_subtype_val.tendsto f).comp hu_lim)
-        ((continuous_subtype_val.tendsto (T f)).comp ((T.continuous.tendsto f).comp hu_lim))
+      refine identDistrib_of_tendsto_Lp ((continuous_subtypeVal.tendsto f).comp hu_lim)
+        ((continuous_subtypeVal.tendsto (T f)).comp ((T.continuous.tendsto f).comp hu_lim))
         fun n ↦ ?_
-      change ProbabilityTheory.IdentDistrib ((u n).1 : Ω₁ → ℝ) ((T (u n)).1 : Ω₂ → ℝ) μ₁ μ₂
+      change ProbabilityTheory.IdentDistrib ((u n).val : Ω₁ → ℝ) ((T (u n)).val : Ω₂ → ℝ) μ₁ μ₂
       rw [hT_eq ⟨u n, hu_mem n⟩]; exact hraw_id ⟨u n, hu_mem n⟩
   have hT_spec : ∀ (s : Finset ι) (φ : (s → ℝ) → ℝ) (hφ : StronglyMeasurable φ)
       (f : lpMeas ℝ ℝ (genSigma α₁) r μ₁),
-      (f.1 : Ω₁ → ℝ) =ᵐ[μ₁] (fun ω ↦ φ (fun i ↦ α₁ i.1 ω)) →
-      ((T f).1 : Ω₂ → ℝ) =ᵐ[μ₂] (fun ω' ↦ φ (fun i ↦ α₂ i.1 ω')) := fun s φ hφ f hf_ae ↦ by
+      (f.val : Ω₁ → ℝ) =ᵐ[μ₁] (fun ω ↦ φ (fun i ↦ α₁ i.val ω)) →
+      ((T f).val : Ω₂ → ℝ) =ᵐ[μ₂] (fun ω' ↦ φ (fun i ↦ α₂ i.val ω')) := fun s φ hφ f hf_ae ↦ by
     have hfD : f ∈ D₁ := ⟨s, ⟨_, hφ.comp_measurable (Measurable.of_comap_le le_rfl), hf_ae⟩⟩
     rw [hT_eq ⟨f, hfD⟩]; exact hraw_spec ⟨f, hfD⟩ s φ hφ hf_ae
   exact ⟨T, hT_norm, hT_id, hT_spec⟩
@@ -785,11 +798,11 @@ private lemma sigmaMap_comp_eq_id {α β ι : Type*} [MeasurableSpace α] [Measu
     (F : lpMeas ℝ ℝ (genSigma a) r ν →L[ℝ] lpMeas ℝ ℝ (genSigma b) r ν')
     (G : lpMeas ℝ ℝ (genSigma b) r ν' →L[ℝ] lpMeas ℝ ℝ (genSigma a) r ν)
     (hF : ∀ (s : Finset ι) (φ : (s → ℝ) → ℝ) (_ : StronglyMeasurable φ) f,
-      (f.1 : α → ℝ) =ᵐ[ν] (fun ω ↦ φ (fun i ↦ a i.1 ω)) →
-      ((F f).1 : β → ℝ) =ᵐ[ν'] (fun ω' ↦ φ (fun i ↦ b i.1 ω')))
+      (f.val : α → ℝ) =ᵐ[ν] (fun ω ↦ φ (fun i ↦ a i.val ω)) →
+      ((F f).val : β → ℝ) =ᵐ[ν'] (fun ω' ↦ φ (fun i ↦ b i.val ω')))
     (hG : ∀ (s : Finset ι) (φ : (s → ℝ) → ℝ) (_ : StronglyMeasurable φ) g,
-      (g.1 : β → ℝ) =ᵐ[ν'] (fun ω' ↦ φ (fun i ↦ b i.1 ω')) →
-      ((G g).1 : α → ℝ) =ᵐ[ν] (fun ω ↦ φ (fun i ↦ a i.1 ω))) :
+      (g.val : β → ℝ) =ᵐ[ν'] (fun ω' ↦ φ (fun i ↦ b i.val ω')) →
+      ((G g).val : α → ℝ) =ᵐ[ν] (fun ω ↦ φ (fun i ↦ a i.val ω))) :
     G.comp F = ContinuousLinearMap.id ℝ _ := by
   have hcl : IsClosed {f : lpMeas ℝ ℝ (genSigma a) r ν | G (F f) = f} :=
     isClosed_eq (G.continuous.comp F.continuous) continuous_id
@@ -797,7 +810,7 @@ private lemma sigmaMap_comp_eq_id {α β ι : Type*} [MeasurableSpace α] [Measu
       {f | G (F f) = f} := by
     rintro x ⟨s, hxs⟩
     obtain ⟨φ, hφ, hφeq⟩ := hxs.stronglyMeasurable_mk.exists_eq_measurable_comp
-    have hx : (x.1 : α → ℝ) =ᵐ[ν] fun ω ↦ φ (fun i ↦ a i.1 ω) :=
+    have hx : (x.val : α → ℝ) =ᵐ[ν] fun ω ↦ φ (fun i ↦ a i.val ω) :=
       hxs.ae_eq_mk.trans (ae_of_all _ fun ω ↦ congrFun hφeq ω)
     exact Subtype.ext (Lp.ext ((hG s φ hφ (F x) (hF s φ hφ x hx)).trans hx.symm))
   exact ContinuousLinearMap.ext fun f ↦ (dense_finTupleSubspace (μ := ν) ha hr).closure_eq ▸
@@ -807,15 +820,15 @@ private lemma exists_distributional_extension_sigma_aux {ι : Type*}
     [IsFiniteMeasure μ] [IsFiniteMeasure μ'] (ξ : ι → Ω → ℝ) (η : ι → Ω' → ℝ)
     (hξ : ∀ i, Measurable (ξ i)) (hη : ∀ i, Measurable (η i))
     (hjoint : ∀ s : Finset ι, ProbabilityTheory.IdentDistrib
-      (fun ω (i : s) ↦ ξ i.1 ω) (fun ω' (i : s) ↦ η i.1 ω') μ μ')
+      (fun ω (i : s) ↦ ξ i.val ω) (fun ω' (i : s) ↦ η i.val ω') μ μ')
     {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr : r ≠ ∞) :
     ∃ (j : lpMeas ℝ ℝ (genSigma ξ) r μ ≃ₗᵢ[ℝ] lpMeas ℝ ℝ (genSigma η) r μ'),
       (∀ f : lpMeas ℝ ℝ (genSigma ξ) r μ,
-        ProbabilityTheory.IdentDistrib (f.1 : Ω → ℝ) ((j f).1 : Ω' → ℝ) μ μ') ∧
+        ProbabilityTheory.IdentDistrib (f.val : Ω → ℝ) ((j f).val : Ω' → ℝ) μ μ') ∧
       (∀ (s : Finset ι) (φ : (s → ℝ) → ℝ) (_ : StronglyMeasurable φ)
         (f : lpMeas ℝ ℝ (genSigma ξ) r μ),
-        (f.1 : Ω → ℝ) =ᵐ[μ] (fun ω ↦ φ (fun i ↦ ξ i.1 ω)) →
-        ((j f).1 : Ω' → ℝ) =ᵐ[μ'] (fun ω' ↦ φ (fun i ↦ η i.1 ω'))) := by
+        (f.val : Ω → ℝ) =ᵐ[μ] (fun ω ↦ φ (fun i ↦ ξ i.val ω)) →
+        ((j f).val : Ω' → ℝ) =ᵐ[μ'] (fun ω' ↦ φ (fun i ↦ η i.val ω'))) := by
   obtain ⟨T, hT_norm, hT_id, hT_spec⟩ := buildDistributionalSigmaMap ξ η hξ hη hjoint hr
   obtain ⟨S, _, _, hS_spec⟩ := buildDistributionalSigmaMap η ξ hη hξ (fun s ↦ (hjoint s).symm) hr
   have hST := sigmaMap_comp_eq_id hr ξ η hξ T S hT_spec hS_spec
@@ -832,34 +845,34 @@ private lemma sigma_maps_ae_eq_of_le {ι : Type*} [IsFiniteMeasure μ]
     (j₁ : lpMeas ℝ ℝ (genSigma ξ) r₁ μ ≃ₗᵢ[ℝ] lpMeas ℝ ℝ (genSigma η) r₁ μ')
     (j₂ : lpMeas ℝ ℝ (genSigma ξ) r₂ μ ≃ₗᵢ[ℝ] lpMeas ℝ ℝ (genSigma η) r₂ μ')
     (hj₁ : ∀ (s : Finset ι) (φ : (s → ℝ) → ℝ) (_ : StronglyMeasurable φ) f,
-      (f.1 : Ω → ℝ) =ᵐ[μ] (fun ω ↦ φ (fun i ↦ ξ i.1 ω)) →
-      ((j₁ f).1 : Ω' → ℝ) =ᵐ[μ'] (fun ω' ↦ φ (fun i ↦ η i.1 ω')))
+      (f.val : Ω → ℝ) =ᵐ[μ] (fun ω ↦ φ (fun i ↦ ξ i.val ω)) →
+      ((j₁ f).val : Ω' → ℝ) =ᵐ[μ'] (fun ω' ↦ φ (fun i ↦ η i.val ω')))
     (hj₂ : ∀ (s : Finset ι) (φ : (s → ℝ) → ℝ) (_ : StronglyMeasurable φ) g,
-      (g.1 : Ω → ℝ) =ᵐ[μ] (fun ω ↦ φ (fun i ↦ ξ i.1 ω)) →
-      ((j₂ g).1 : Ω' → ℝ) =ᵐ[μ'] (fun ω' ↦ φ (fun i ↦ η i.1 ω')))
+      (g.val : Ω → ℝ) =ᵐ[μ] (fun ω ↦ φ (fun i ↦ ξ i.val ω)) →
+      ((j₂ g).val : Ω' → ℝ) =ᵐ[μ'] (fun ω' ↦ φ (fun i ↦ η i.val ω')))
     (f : lpMeas ℝ ℝ (genSigma ξ) r₁ μ) (g : lpMeas ℝ ℝ (genSigma ξ) r₂ μ)
-    (hfg : (f.1 : Ω → ℝ) =ᵐ[μ] (g.1 : Ω → ℝ)) :
-    ((j₁ f).1 : Ω' → ℝ) =ᵐ[μ'] ((j₂ g).1 : Ω' → ℝ) := by
+    (hfg : (f.val : Ω → ℝ) =ᵐ[μ] (g.val : Ω → ℝ)) :
+    ((j₁ f).val : Ω' → ℝ) =ᵐ[μ'] ((j₂ g).val : Ω' → ℝ) := by
   have hr₁0 : r₁ ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   obtain ⟨v, hv_mem, hv_lim⟩ := mem_closure_iff_seq_limit.mp
     (show g ∈ closure (finTupleSubspace μ ξ r₂ : Set _) by
       rw [(dense_finTupleSubspace hξ hr₂).closure_eq]; trivial)
   let u : ℕ → lpMeas ℝ ℝ (genSigma ξ) r₁ μ := fun n ↦
-    ⟨((Lp.memLp (v n).1).mono_exponent hle).toLp (v n).1,
+    ⟨((Lp.memLp (v n).val).mono_exponent hle).toLp (v n).val,
       mem_lpMeas_iff_aestronglyMeasurable.mpr ((lpMeas.aestronglyMeasurable (v n)).congr
-        ((Lp.memLp (v n).1).mono_exponent hle).coeFn_toLp.symm)⟩
-  have hu_ae : ∀ n, ((u n).1 : Ω → ℝ) =ᵐ[μ] ((v n).1 : Ω → ℝ) :=
-    fun n ↦ ((Lp.memLp (v n).1).mono_exponent hle).coeFn_toLp
+        ((Lp.memLp (v n).val).mono_exponent hle).coeFn_toLp.symm)⟩
+  have hu_ae : ∀ n, ((u n).val : Ω → ℝ) =ᵐ[μ] ((v n).val : Ω → ℝ) :=
+    fun n ↦ ((Lp.memLp (v n).val).mono_exponent hle).coeFn_toLp
   have hu_lim : Tendsto u atTop (𝓝 f) := by
     rw [tendsto_subtype_rng, Metric.tendsto_atTop]; intro ε hε
-    have hv' := Metric.tendsto_atTop.mp ((continuous_subtype_val.tendsto g).comp hv_lim)
+    have hv' := Metric.tendsto_atTop.mp ((continuous_subtypeVal.tendsto g).comp hv_lim)
     let K : ℝ := (μ univ).toReal ^ (1 / r₁.toReal - 1 / r₂.toReal) + 1
     have hK : 0 < K := by positivity
     obtain ⟨N, hN⟩ := hv' (ε / K) (div_pos hε hK)
     refine ⟨N, fun n hn ↦ ?_⟩
     rw [dist_eq_norm, Lp.norm_def]
-    have hdiff : ((u n).1 - f.1 : Lp ℝ r₁ μ) =ᵐ[μ] ((v n).1 - g.1 : Lp ℝ r₂ μ) := by
-      filter_upwards [Lp.coeFn_sub (u n).1 f.1, Lp.coeFn_sub (v n).1 g.1, hu_ae n, hfg]
+    have hdiff : ((u n).val - f.val : Lp ℝ r₁ μ) =ᵐ[μ] ((v n).val - g.val : Lp ℝ r₂ μ) := by
+      filter_upwards [Lp.coeFn_sub (u n).val f.val, Lp.coeFn_sub (v n).val g.val, hu_ae n, hfg]
         with ω h1 h2 h3 h4; rw [h1, h2, Pi.sub_apply, Pi.sub_apply, h3, h4]
     rw [eLpNorm_congr_ae hdiff]
     have hexp : 0 ≤ 1 / r₁.toReal - 1 / r₂.toReal :=
@@ -868,24 +881,24 @@ private lemma sigma_maps_ae_eq_of_le {ι : Type*} [IsFiniteMeasure μ]
     have htr := ENNReal.toReal_mono
       (ENNReal.mul_ne_top (Lp.eLpNorm_ne_top _) (ENNReal.rpow_ne_top_of_nonneg hexp
         (measure_ne_top μ univ)))
-      (eLpNorm_le_eLpNorm_mul_rpow_measure_univ hle (Lp.aestronglyMeasurable ((v n).1 - g.1)))
+      (eLpNorm_le_eLpNorm_mul_rpow_measure_univ hle (Lp.aestronglyMeasurable ((v n).val - g.val)))
     rw [ENNReal.toReal_mul, ← Lp.norm_def, ← dist_eq_norm, ← ENNReal.toReal_rpow] at htr
-    calc (eLpNorm (((v n).1 - g.1 : Lp ℝ r₂ μ) : Ω → ℝ) r₁ μ).toReal
-        ≤ dist (v n).1 g.1 * (μ univ).toReal ^ (1 / r₁.toReal - 1 / r₂.toReal) := htr
-      _ ≤ dist (v n).1 g.1 * K := by gcongr; exact le_add_of_nonneg_right zero_le_one
+    calc (eLpNorm (((v n).val - g.val : Lp ℝ r₂ μ) : Ω → ℝ) r₁ μ).toReal
+        ≤ dist (v n).val g.val * (μ univ).toReal ^ (1 / r₁.toReal - 1 / r₂.toReal) := htr
+      _ ≤ dist (v n).val g.val * K := by gcongr; exact le_add_of_nonneg_right zero_le_one
       _ < (ε / K) * K := by gcongr; exact hN n hn
       _ = ε := div_mul_cancel₀ ε hK.ne'
-  have huv : ∀ n, ((j₁ (u n)).1 : Ω' → ℝ) =ᵐ[μ'] ((j₂ (v n)).1 : Ω' → ℝ) := fun n ↦ by
+  have huv : ∀ n, ((j₁ (u n)).val : Ω' → ℝ) =ᵐ[μ'] ((j₂ (v n)).val : Ω' → ℝ) := fun n ↦ by
     rcases hv_mem n with ⟨s, hvs⟩
     obtain ⟨φ, hφ, hφeq⟩ := hvs.stronglyMeasurable_mk.exists_eq_measurable_comp
-    have hv_ae : ((v n).1 : Ω → ℝ) =ᵐ[μ] fun ω ↦ φ (fun i ↦ ξ i.1 ω) :=
+    have hv_ae : ((v n).val : Ω → ℝ) =ᵐ[μ] fun ω ↦ φ (fun i ↦ ξ i.val ω) :=
       hvs.ae_eq_mk.trans (ae_of_all _ fun ω ↦ congrFun hφeq ω)
     exact (hj₁ s φ hφ (u n) ((hu_ae n).trans hv_ae)).trans (hj₂ s φ hφ (v n) hv_ae).symm
   obtain ⟨φ, hφ_mono, hφ_ae⟩ := (tendstoInMeasure_of_tendsto_Lp
-    ((continuous_subtype_val.tendsto (j₁ f)).comp
+    ((continuous_subtypeVal.tendsto (j₁ f)).comp
       ((j₁.continuous.tendsto f).comp hu_lim))).exists_seq_tendsto_ae
   obtain ⟨ψ, hψ_mono, hψ_ae⟩ := (tendstoInMeasure_of_tendsto_Lp
-    (((continuous_subtype_val.tendsto (j₂ g)).comp
+    (((continuous_subtypeVal.tendsto (j₂ g)).comp
       ((j₂.continuous.tendsto g).comp hv_lim)).comp hφ_mono.tendsto_atTop)).exists_seq_tendsto_ae
   filter_upwards [hφ_ae.mono fun ω' hω' ↦ hω'.comp hψ_mono.tendsto_atTop, hψ_ae,
     ae_all_iff.mpr fun m ↦ huv (φ (ψ m))] with ω' h1 h2 hEq
@@ -899,35 +912,37 @@ theorem exists_distributional_extension_sigma [IsFiniteMeasure μ] [IsFiniteMeas
     [Fact (1 ≤ p)] (hp : p ≠ ∞)
     {X : Submodule ℝ (Lp ℝ p μ)} {Y : Submodule ℝ (Lp ℝ p μ')} (e : DistributionalIso p X Y) :
     ∃ (B : {m : MeasurableSpace Ω // m ≤ mΩ}) (B' : {m : MeasurableSpace Ω' // m ≤ mΩ'})
-      (hX : X ≤ lpMeas ℝ ℝ B.1 p μ) (_ : Y ≤ lpMeas ℝ ℝ B'.1 p μ')
-      (j : lpMeas ℝ ℝ B.1 p μ ≃ₗᵢ[ℝ] lpMeas ℝ ℝ B'.1 p μ')
-      (j₂ : lpMeas ℝ ℝ B.1 2 μ ≃ₗᵢ[ℝ] lpMeas ℝ ℝ B'.1 2 μ'),
-      (∀ f : lpMeas ℝ ℝ B.1 p μ,
-        ProbabilityTheory.IdentDistrib (f.1 : Ω → ℝ) ((j f).1 : Ω' → ℝ) μ μ') ∧
-      (∀ f : lpMeas ℝ ℝ B.1 2 μ,
-        ProbabilityTheory.IdentDistrib (f.1 : Ω → ℝ) ((j₂ f).1 : Ω' → ℝ) μ μ') ∧
-      (∀ x : X, (j ⟨x.1, hX x.2⟩).1 = (e x).1) ∧
-      (∀ (f : lpMeas ℝ ℝ B.1 p μ) (g : lpMeas ℝ ℝ B.1 2 μ),
-        (f.1 : Ω → ℝ) =ᵐ[μ] (g.1 : Ω → ℝ) → ((j f).1 : Ω' → ℝ) =ᵐ[μ'] ((j₂ g).1 : Ω' → ℝ)) := by
-  let ξ : X → Ω → ℝ := fun x ↦ (Lp.aestronglyMeasurable x.1).mk x.1
-  let η : X → Ω' → ℝ := fun x ↦ (Lp.aestronglyMeasurable (e x).1).mk (e x).1
+      (hX : X ≤ lpMeas ℝ ℝ B.val p μ) (_ : Y ≤ lpMeas ℝ ℝ B'.val p μ')
+      (j : lpMeas ℝ ℝ B.val p μ ≃ₗᵢ[ℝ] lpMeas ℝ ℝ B'.val p μ')
+      (j₂ : lpMeas ℝ ℝ B.val 2 μ ≃ₗᵢ[ℝ] lpMeas ℝ ℝ B'.val 2 μ'),
+      (∀ f : lpMeas ℝ ℝ B.val p μ,
+        ProbabilityTheory.IdentDistrib (f.val : Ω → ℝ) ((j f).val : Ω' → ℝ) μ μ') ∧
+      (∀ f : lpMeas ℝ ℝ B.val 2 μ,
+        ProbabilityTheory.IdentDistrib (f.val : Ω → ℝ) ((j₂ f).val : Ω' → ℝ) μ μ') ∧
+      (∀ x : X, (j ⟨x.val, hX x.property⟩).val = (e x).val) ∧
+      (∀ (f : lpMeas ℝ ℝ B.val p μ) (g : lpMeas ℝ ℝ B.val 2 μ),
+        (f.val : Ω → ℝ) =ᵐ[μ] (g.val : Ω → ℝ) → ((j f).val : Ω' → ℝ) =ᵐ[μ'] ((j₂ g).val : Ω' →
+          ℝ)) := by
+  let ξ : X → Ω → ℝ := fun x ↦ (Lp.aestronglyMeasurable x.val).mk x.val
+  let η : X → Ω' → ℝ := fun x ↦ (Lp.aestronglyMeasurable (e x).val).mk (e x).val
   have hξ : ∀ x : X, Measurable (ξ x) := fun x ↦
-    (Lp.aestronglyMeasurable x.1).stronglyMeasurable_mk.measurable
+    (Lp.aestronglyMeasurable x.val).stronglyMeasurable_mk.measurable
   have hη : ∀ x : X, Measurable (η x) := fun x ↦
-    (Lp.aestronglyMeasurable (e x).1).stronglyMeasurable_mk.measurable
-  have hξ_ae : ∀ x : X, (x.1 : Ω → ℝ) =ᵐ[μ] ξ x := fun x ↦ (Lp.aestronglyMeasurable x.1).ae_eq_mk
-  have hη_ae : ∀ x : X, ((e x).1 : Ω' → ℝ) =ᵐ[μ'] η x := fun x ↦
-    (Lp.aestronglyMeasurable (e x).1).ae_eq_mk
+    (Lp.aestronglyMeasurable (e x).val).stronglyMeasurable_mk.measurable
+  have hξ_ae : ∀ x : X, (x.val : Ω → ℝ) =ᵐ[μ] ξ x :=
+    fun x ↦ (Lp.aestronglyMeasurable x.val).ae_eq_mk
+  have hη_ae : ∀ x : X, ((e x).val : Ω' → ℝ) =ᵐ[μ'] η x := fun x ↦
+    (Lp.aestronglyMeasurable (e x).val).ae_eq_mk
   have hjoint : ∀ s : Finset X, ProbabilityTheory.IdentDistrib
-      (fun ω (i : s) ↦ ξ i.1 ω) (fun ω' (i : s) ↦ η i.1 ω') μ μ' := fun s ↦ by
+      (fun ω (i : s) ↦ ξ i.val ω) (fun ω' (i : s) ↦ η i.val ω') μ μ' := fun s ↦ by
     have hpi := identDistrib_pi_of_isDistributional (Y.subtype.comp e.toLinearEquiv.toLinearMap)
-      e.isDistributionalMap (fun i : s ↦ i.1)
-    have h1 : (fun ω (i : s) ↦ ((i.1).1 : Ω → ℝ) ω) =ᵐ[μ] fun ω (i : s) ↦ ξ i.1 ω :=
-      (ae_all_iff.mpr fun i : s ↦ hξ_ae i.1).mono fun ω hω ↦ funext hω
-    have h2 : (fun ω' (i : s) ↦ ((e i.1).1 : Ω' → ℝ) ω') =ᵐ[μ'] fun ω' (i : s) ↦ η i.1 ω' :=
-      (ae_all_iff.mpr fun i : s ↦ hη_ae i.1).mono fun ω' hω' ↦ funext hω'
+      e.isDistributionalMap (fun i : s ↦ i.val)
+    have h1 : (fun ω (i : s) ↦ ((i.val).val : Ω → ℝ) ω) =ᵐ[μ] fun ω (i : s) ↦ ξ i.val ω :=
+      (ae_all_iff.mpr fun i : s ↦ hξ_ae i.val).mono fun ω hω ↦ funext hω
+    have h2 : (fun ω' (i : s) ↦ ((e i.val).val : Ω' → ℝ) ω') =ᵐ[μ'] fun ω' (i : s) ↦ η i.val ω' :=
+      (ae_all_iff.mpr fun i : s ↦ hη_ae i.val).mono fun ω' hω' ↦ funext hω'
     exact ((ProbabilityTheory.IdentDistrib.of_ae_eq
-        (Measurable.of_eval fun i : s ↦ hξ i.1).aemeasurable h1.symm).trans hpi).trans
+        (Measurable.of_eval fun i : s ↦ hξ i.val).aemeasurable h1.symm).trans hpi).trans
       (ProbabilityTheory.IdentDistrib.of_ae_eq hpi.aemeasurable_snd h2)
   have hB : genSigma ξ ≤ mΩ := iSup_le fun x ↦ (hξ x).comap_le
   have hB' : genSigma η ≤ mΩ' := iSup_le fun x ↦ (hη x).comap_le
@@ -949,7 +964,7 @@ theorem exists_distributional_extension_sigma [IsFiniteMeasure μ] [IsFiniteMeas
     let s : Finset X := {x}
     have hφ : StronglyMeasurable (fun v : s → ℝ ↦ v ⟨x, Finset.mem_singleton_self x⟩) :=
       (by fun_prop : Continuous _).stronglyMeasurable
-    exact Lp.ext ((hj_spec s _ hφ ⟨x.1, hX x.2⟩ (hξ_ae x)).trans (hη_ae x).symm)
+    exact Lp.ext ((hj_spec s _ hφ ⟨x.val, hX x.property⟩ (hξ_ae x)).trans (hη_ae x).symm)
   · intro f g hfg
     rcases le_total p 2 with hp2 | h2p
     · exact sigma_maps_ae_eq_of_le ξ η hξ hp ENNReal.ofNat_ne_top hp2 j j₂ hj_spec hj₂_spec f g hfg

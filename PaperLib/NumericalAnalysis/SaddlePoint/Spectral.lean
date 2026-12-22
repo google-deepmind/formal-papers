@@ -37,7 +37,8 @@ preconditioners and stationary iterations:
 
 ## Main declarations
 
-- `Matrix.isUnit_map_ofReal_iff`, `Matrix.inv_map_ofReal`, `Matrix.isMatrixSplitting_map_ofReal`,
+- `PaperLib.NumericalAnalysis.SaddlePoint.isUnit_map_ofReal_iff`, `Matrix.inv_map_ofReal`,
+  `Matrix.isMatrixSplitting_map_ofReal`,
   `Matrix.splittingIterMatrix_map_ofReal`, `Matrix.splittingStep_map_ofReal`,
   `Matrix.spectralRadius_lt_one_iff_forall_eigenvalue_norm_lt_one`,
   `Matrix.forall_tendsto_splittingStep_iterate_real_iff_spectralRadius_lt_one`,
@@ -63,6 +64,11 @@ preconditioners and stationary iterations:
   `Matrix.IsSymm.complexRayleighQuotient_mem_Icc`,
   `Matrix.PosDef.complexRayleighQuotient_pos`,
   `Matrix.exists_complexRayleighQuotient_fin_two`.
+
+## References
+
+* Susanne Bradley, Chen Greif, *Classification of Double Saddle-Point Systems*, arXiv:2605.14157
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,7 +103,7 @@ theorem spectralRadius_lt_one_iff_forall_eigenvalue_norm_lt_one {T : Matrix I I 
         (f := fun k (_ : k ∈ spectrum ℂ T) ↦ (‖k‖₊ : ℝ≥0∞)) μ hμ_mem
     exact_mod_cast hle.trans_lt hrho
   · rcases isEmpty_or_nonempty I with hEmpty | hNonempty
-    · simp [spectrum.SpectralRadius.of_subsingleton]
+    · simp [spectralRadius_of_subsingleton]
     · have hdeg : T.charpoly.degree ≠ 0 := by
         rw [degree_eq_natDegree (charpoly_monic T).ne_zero, charpoly_natDegree_eq_dim]
         exact Nat.cast_ne_zero.mpr Fintype.card_pos.ne'
@@ -105,9 +111,9 @@ theorem spectralRadius_lt_one_iff_forall_eigenvalue_norm_lt_one {T : Matrix I I 
       have hne : (spectrum ℂ T).Nonempty :=
         ⟨μ₁, mem_spectrum_iff_isRoot_charpoly.mpr hμ₁⟩
       obtain ⟨μ₀, hμ₀_mem, hμ₀_eq⟩ :=
-        spectrum.exists_nnNorm_eq_spectralRadius_of_nonempty hne
+        exists_eNorm_spectrum_eq_spectralRadius_of_nonempty hne
       obtain ⟨v, hv, hTv⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.mp hμ₀_mem
-      rw [← hμ₀_eq]
+      rw [← hμ₀_eq, eNorm_eq_nnNorm]
       exact_mod_cast heig μ₀ v hv hTv
 
 end RealComplexFintype
@@ -120,7 +126,7 @@ private lemma map_ofReal_eq_mapMatrix (A : Matrix I I ℝ) :
 
 /-- A real square matrix `A` is a unit if and only if its complexification `A.map Complex.ofReal`
 is a unit. -/
-theorem isUnit_map_ofReal_iff {A : Matrix I I ℝ} :
+theorem _root_.PaperLib.NumericalAnalysis.SaddlePoint.isUnit_map_ofReal_iff {A : Matrix I I ℝ} :
     IsUnit (A.map Complex.ofReal) ↔ IsUnit A := by
   rw [isUnit_iff_isUnit_det, isUnit_iff_isUnit_det, isUnit_iff_ne_zero, isUnit_iff_ne_zero,
     show (A.map Complex.ofReal).det = Complex.ofReal A.det from
@@ -138,7 +144,8 @@ theorem inv_map_ofReal {A : Matrix I I ℝ} (hA : IsUnit A) :
 matrix splitting. -/
 theorem isMatrixSplitting_map_ofReal {A M N : Matrix I I ℝ} (h : A.IsMatrixSplitting M N) :
     (A.map Complex.ofReal).IsMatrixSplitting (M.map Complex.ofReal) (N.map Complex.ofReal) := by
-  refine isMatrixSplitting_iff.mpr ⟨isUnit_map_ofReal_iff.mpr h.isUnit, ?_⟩
+  refine isMatrixSplitting_iff.mpr ⟨PaperLib.NumericalAnalysis.SaddlePoint.isUnit_map_ofReal_iff.mpr
+    h.isUnit, ?_⟩
   rw [h.eq_sub, map_ofReal_eq_mapMatrix, map_ofReal_eq_mapMatrix, map_ofReal_eq_mapMatrix, map_sub]
 
 /-- For a unit real matrix `M`, the complexified splitting iteration matrix equals the iteration
@@ -224,7 +231,11 @@ theorem forall_tendsto_splittingStep_iterate_real_iff_forall_genEigenvalue_norm_
   rw [forall_tendsto_splittingStep_iterate_real_iff_spectralRadius_lt_one hsplit hA,
     ← splittingIterMatrix_map_ofReal hsplit.isUnit,
     spectralRadius_lt_one_iff_forall_eigenvalue_norm_lt_one]
-  have hMC : IsUnit (M.map Complex.ofReal) := isUnit_map_ofReal_iff.mpr hsplit.isUnit
+  have
+    hMC
+    : IsUnit
+    (M.map Complex.ofReal) := PaperLib.NumericalAnalysis.SaddlePoint.isUnit_map_ofReal_iff.mpr
+    hsplit.isUnit
   have hdet : IsUnit (M.map Complex.ofReal).det :=
     (M.map Complex.ofReal).isUnit_iff_isUnit_det.mp hMC
   refine forall₃_congr fun μ v _ ↦ imp_congr_left ?_

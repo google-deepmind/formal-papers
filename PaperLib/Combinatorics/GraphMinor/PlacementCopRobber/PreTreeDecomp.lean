@@ -317,12 +317,12 @@ theorem edgeBoundary_subset_nodePartBoundary {V β I : Type*} (H : Graph V β) {
 
 private theorem nodeEdgePartition_pairwise {V β I : Type*} {H : Graph V β} {T : SimpleGraph I}
     {hT : T.IsTree} {r : I} {γ : I → I → Set β} {t : I} (hp : IsNodeConePartition H hT r γ t) :
-    Pairwise fun a b : T.neighborSet t ↦ Disjoint (γ t a.1) (γ t b.1) :=
-  fun a b hab ↦ hp.pairwiseDisjoint a.2 b.2 (Subtype.coe_ne_coe.mpr hab)
+    Pairwise fun a b : T.neighborSet t ↦ Disjoint (γ t a.val) (γ t b.val) :=
+  fun a b hab ↦ hp.pairwiseDisjoint a.property b.property (Subtype.coe_ne_coe.mpr hab)
 
 private theorem nodeEdgePartition_iUnion {V β I : Type*} {H : Graph V β} {T : SimpleGraph I}
     {hT : T.IsTree} {r : I} {γ : I → I → Set β} {t : I} (hp : IsNodeConePartition H hT r γ t)
-    (hleaf : ¬ IsNonRootLeaf hT r t) : (⋃ w : T.neighborSet t, γ t w.1) = E(H) := by
+    (hleaf : ¬ IsNonRootLeaf hT r t) : (⋃ w : T.neighborSet t, γ t w.val) = E(H) := by
   rw [← hp.biUnion_eq_of_not_isNonRootLeaf hleaf]; ext e; simp
 
 /-- Concrete `SetPartition E(H)` witness $\pi_t$ at node $t$ on a finite tree. -/
@@ -335,7 +335,7 @@ noncomputable def nodeEdgePartition {V β I : Type*} [Finite I] (H : Graph V β)
       ((isNodeConePartition_of_isNonRootLeaf hleaf).mp hp)
   else
     let _ : Fintype (T.neighborSet t) := Fintype.ofFinite _
-    SetPartition.ofFintype (fun u : T.neighborSet t ↦ γ t u.1)
+    SetPartition.ofFintype (fun u : T.neighborSet t ↦ γ t u.val)
       (nodeEdgePartition_pairwise hp) (nodeEdgePartition_iUnion hp hleaf)
 
 /-- Index in `nodeEdgePartition` corresponding to a neighbor $u$ of $t$. -/
@@ -349,7 +349,7 @@ noncomputable def nodeEdgePartitionIdx {V β I : Type*} [Finite I] (H : Graph V 
   else
     let _ : Fintype (T.neighborSet t) := Fintype.ofFinite _
     Fin.cast (by unfold nodeEdgePartition; rw [dite_eq_right hleaf])
-      (SetPartition.ofFintypeEquiv (fun w : T.neighborSet t ↦ γ t w.1)
+      (SetPartition.ofFintypeEquiv (fun w : T.neighborSet t ↦ γ t w.val)
         (nodeEdgePartition_pairwise hp) (nodeEdgePartition_iUnion hp hleaf) ⟨u, hadj⟩)
 
 private theorem nodeEdgePartition_eq_twoParts {V β I : Type*} [Finite I] (H : Graph V β)
@@ -382,12 +382,12 @@ theorem nodeEdgePartition_parts_idx {V β I : Type*} [Finite I] (H : Graph V β)
     exact (cast_parts_eq hEq 0).trans (SetPartition.twoParts_parts_zero _ _ _)
   · let _ : Fintype (T.neighborSet t) := Fintype.ofFinite _
     have hEq : nodeEdgePartition H hT r γ t hp = SetPartition.ofFintype
-        (fun w : T.neighborSet t ↦ γ t w.1) (nodeEdgePartition_pairwise hp)
+        (fun w : T.neighborSet t ↦ γ t w.val) (nodeEdgePartition_pairwise hp)
         (nodeEdgePartition_iUnion hp hleaf) := by
       unfold nodeEdgePartition; exact dite_eq_right hleaf
     unfold nodeEdgePartitionIdx; rw [dite_eq_right hleaf]
     exact (cast_parts_eq hEq _).trans
-      (SetPartition.ofFintype_parts_equiv (fun w : T.neighborSet t ↦ γ t w.1)
+      (SetPartition.ofFintype_parts_equiv (fun w : T.neighborSet t ↦ γ t w.val)
         (nodeEdgePartition_pairwise hp) (nodeEdgePartition_iUnion hp hleaf) ⟨u, hadj⟩)
 
 /-- Distinct neighbors $u \ne w$ of $t$ receive distinct indices in `nodeEdgePartition`. -/
@@ -403,7 +403,7 @@ theorem nodeEdgePartitionIdx_ne_of_ne {V β I : Type*} [Finite I] (H : Graph V �
     rw [hleaf.neighborSet_eq_singleton, mem_singleton_iff] at hm1 hm2
     exact (hne (hm1.trans hm2.symm)).elim
   · let _ : Fintype (T.neighborSet t) := Fintype.ofFinite _
-    let f : T.neighborSet t → Set β := fun z ↦ γ t z.1
+    let f : T.neighborSet t → Set β := fun z ↦ γ t z.val
     have hdisj := nodeEdgePartition_pairwise hp
     have hunion := nodeEdgePartition_iUnion hp hleaf
     have hP : nodeEdgePartition H hT r γ t hp = SetPartition.ofFintype f hdisj hunion := by
@@ -429,7 +429,7 @@ theorem partBoundary_nodeEdgePartition {V β I : Type*} [Finite I] (H : Graph V 
       nodePartBoundary_of_isNonRootLeaf hleaf]
   · let _ : Fintype (T.neighborSet t) := Fintype.ofFinite _
     have hEq : nodeEdgePartition H hT r γ t hp = SetPartition.ofFintype
-        (fun w : T.neighborSet t ↦ γ t w.1) (nodeEdgePartition_pairwise hp)
+        (fun w : T.neighborSet t ↦ γ t w.val) (nodeEdgePartition_pairwise hp)
         (nodeEdgePartition_iUnion hp hleaf) := by
       unfold nodeEdgePartition; exact dite_eq_right hleaf
     rw [hEq, partBoundary_ofFintype, nodePartBoundary_eq_biUnion]; ext v; simp
@@ -467,7 +467,7 @@ theorem partBoundary_extend_nodeEdgePartition {V β I : Type*} [Finite I] (H : G
       SetPartition.extend_parts_self, nodeEdgePartition_parts_idx, ← hu,
       nodePartBoundary_of_isNonRootLeaf hleaf]
   · let _ : Fintype (T.neighborSet t) := Fintype.ofFinite _
-    let f : T.neighborSet t → Set β := fun w ↦ γ t w.1
+    let f : T.neighborSet t → Set β := fun w ↦ γ t w.val
     have hdisj := nodeEdgePartition_pairwise hp
     have hunion := nodeEdgePartition_iUnion hp hleaf
     have hP : nodeEdgePartition H hT r γ t hp = SetPartition.ofFintype f hdisj hunion := by
@@ -497,10 +497,10 @@ theorem partBoundary_extend_nodeEdgePartition {V β I : Type*} [Finite I] (H : G
       ⟨nodeEdgePartitionIdx H hT r γ t hp hw, by rwa [hstep w hw]⟩⟩
     let w : T.neighborSet t := (SetPartition.ofFintypeEquiv f hdisj hunion).symm
       (Fin.cast (congrArg SetPartition.size hP) i)
-    have hi : nodeEdgePartitionIdx H hT r γ t hp w.2 = i := by
+    have hi : nodeEdgePartitionIdx H hT r γ t hp w.property = i := by
       apply Fin.cast_injective (congrArg SetPartition.size hP)
-      rw [hidx w.2]; exact (SetPartition.ofFintypeEquiv f hdisj hunion).apply_symm_apply _
-    exact ⟨w.1, w.2, by rwa [← hi, hstep w.1 w.2] at hv⟩
+      rw [hidx w.property]; exact (SetPartition.ofFintypeEquiv f hdisj hunion).apply_symm_apply _
+    exact ⟨w.val, w.property, by rwa [← hi, hstep w.val w.property] at hv⟩
 
 /-- Extending `nodeEdgePartition` at neighbor $u$ by $F$ gives partition width equal to
 `(nodePartBoundary H hT r γ' t).ncard`. -/
@@ -524,7 +524,7 @@ structure IsPreTreeDecomp {V β I : Type*} (H : Graph V β) {T : SimpleGraph I} 
   bag_root : β_bag r = ∅
   /-- `(PT1)` Every connected component $C$ of $H$ appears as $\gamma(r, c) = E(C)$ at some child
   $c$ of $r$. -/
-  root_comp : ∀ C : H.ConnectedComponent, ∃ c : I, hT.IsChild r r c ∧ γ r c = E(C.1)
+  root_comp : ∀ C : H.ConnectedComponent, ∃ c : I, hT.IsChild r r c ∧ γ r c = E(C.val)
   /-- `(PT2)` For every non-root leaf $\ell$ with parent $p$, $|\gamma(p, \ell)| \le 1$. -/
   leaf_cone_le_one : ∀ ℓ : I, IsNonRootLeaf hT r ℓ →
     (γ (hT.treeParent r ℓ) ℓ).ncard ≤ 1 ∧ (γ (hT.treeParent r ℓ) ℓ).Finite
@@ -1065,7 +1065,8 @@ private theorem mem_uniquePath_of_downwardClosed {I : Type*} {T : SimpleGraph I}
     z ∈ S := by
   classical
   let hwalk : T.Walk x y := (hT.uniquePath r x).reverse.append (hT.uniquePath r y)
-  have hp_eq : hwalk.toPath.1 = hT.uniquePath x y := hT.uniquePath_eq_of_isPath hwalk.toPath.2
+  have hp_eq : hwalk.toPath.val = hT.uniquePath x y :=
+      hT.uniquePath_eq_of_isPath hwalk.toPath.property
   have hw : z ∈ hwalk.support := Walk.support_toPath_subset_support hwalk (hp_eq ▸ hz)
   rw [Walk.support_append] at hw
   rcases List.mem_append.mp hw with hzx | hzy
@@ -1213,7 +1214,8 @@ theorem sum_nodePartBoundary_sdiff_eq_ncard_iUnion {V β I : Type*} [Finite V] [
       have hconn := preconnected_induce_nodePartBoundary_of_exact_subtree hP hdown hex v
       obtain ⟨w⟩ := hconn ⟨s, hdown hpS hsp, hvs⟩ ⟨x, hxS, hvx⟩
       let wmap := w.map (Embedding.induce _).toHom
-      have hwp_eq : wmap.toPath.1 = hT.uniquePath s x := hT.uniquePath_eq_of_isPath wmap.toPath.2
+      have hwp_eq : wmap.toPath.val = hT.uniquePath s x :=
+          hT.uniquePath_eq_of_isPath wmap.toPath.property
       have hp_mem : p ∈ (hT.uniquePath s x).support := by
         have happ1 := hT.uniquePath_append_of_mem_support ((hT.isAncestor_def r s p).mp hsp)
         have happ2 := hT.uniquePath_append_of_mem_support ((hT.isAncestor_def r p x).mp hp_anc)

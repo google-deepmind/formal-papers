@@ -100,11 +100,11 @@ theorem isExactQuadrature_span_iff {S : Set C(X, 𝕜)} (hint : ∀ f ∈ S, Int
   | zero => exact ⟨integrable_zero _ _ _, by simp⟩
   | add g₁ g₂ _ _ ih₁ ih₂ =>
     refine ⟨ih₁.1.add ih₂.1, ?_⟩
-    simp only [ContinuousMap.add_apply, mul_add, Finset.sum_add_distrib, ih₁.2, ih₂.2,
+    simp only [add_apply, mul_add, Finset.sum_add_distrib, ih₁.2, ih₂.2,
       ← integral_add ih₁.1 ih₂.1]
   | smul c g _ ih =>
     refine ⟨ih.1.smul c, ?_⟩
-    simp only [ContinuousMap.smul_apply, smul_eq_mul, mul_left_comm (weights _ : 𝕜) c,
+    simp only [smul_apply, smul_eq_mul, mul_left_comm (weights _ : 𝕜) c,
       ← Finset.mul_sum, ih.2, integral_const_mul]
 
 /-- If `(nodes, weights)` is exact for a measure `μ` on a subspace `V` containing `1`,
@@ -113,7 +113,7 @@ theorem IsExactQuadrature.sum_weights_eq_measure_univ
     (h : IsExactQuadrature μ V nodes weights) (h1 : (1 : C(X, 𝕜)) ∈ V) :
     ∑ i, weights i = μ.real Set.univ := by
   have hq := h 1 h1
-  simp only [ContinuousMap.one_apply, mul_one, integral_const] at hq
+  simp only [one_apply, mul_one, integral_const] at hq
   rw [← map_sum (algebraMap ℝ 𝕜), Algebra.smul_def, mul_one] at hq
   exact FaithfulSMul.algebraMap_injective ℝ 𝕜 hq
 
@@ -175,7 +175,7 @@ theorem complexifySubmodule_eq_span (V : Submodule ℝ C(X, ℝ)) :
   apply le_antisymm
   · intro g hg
     have hsplit : g = ofRealCont (reComp g) + Complex.I • ofRealCont (imComp g) := by
-      ext x; simp only [ContinuousMap.add_apply, ContinuousMap.smul_apply, smul_eq_mul,
+      ext x; simp only [add_apply, smul_apply, smul_eq_mul,
         ofRealCont, reComp, imComp, ContinuousMap.coe_mk]
       rw [mul_comm Complex.I, Complex.re_add_im]
     rw [hsplit]
@@ -282,12 +282,12 @@ private lemma tchakaloff_core {μ : Measure X} [IsProbabilityMeasure μ]
       simp only [map_sum, map_smul, smul_eq_mul, c, mul_comm]
     let f : C(X, ℝ) := ∑ j : Fin d, c j • (b j : C(X, ℝ))
     have hf_le : ∀ x : X, f x ≤ u := fun x ↦ by
-      have hfx : f x = L (φ x) := by rw [hL_eq (φ x)]; simp [f, φ, Finset.sum_apply]
+      have hfx : f x = L (φ x) := by rw [hL_eq (φ x)]; simp [f, φ]
       exact (hfx ▸ hL_lt (φ x) (subset_convexHull ℝ K ⟨x, rfl⟩)).le
     have hint_f : ∫ x, f x ∂μ = L m := by
       rw [hL_eq m]
       have hfun : (fun x ↦ f x) = fun x ↦ ∑ j : Fin d, c j * (b j : C(X, ℝ)) x := by
-        ext x; simp [f, Finset.sum_apply]
+        ext x; simp [f]
       rw [hfun, integral_finsetSum _ fun j _ ↦
         (integrable_of_continuous_compact (b j : C(X, ℝ))).const_mul (c j)]
       exact Finset.sum_congr rfl fun j _ ↦ by rw [integral_const_mul]; rfl
@@ -310,7 +310,7 @@ private lemma tchakaloff_core {μ : Measure X} [IsProbabilityMeasure μ]
       simpa only [Submodule.coe_subtype, map_sum, map_smul] using
         congrArg V.subtype (b.sum_repr v).symm
     have hfun : ∀ x : X, f x = ∑ j : Fin d, b.repr v j * (b j : C(X, ℝ)) x := fun x ↦ by
-      rw [hv_eq]; simp [Finset.sum_apply]
+      rw [hv_eq]; simp
     simp_rw [hfun]
     rw [integral_finsetSum _ fun j _ ↦
       (integrable_of_continuous_compact (b j : C(X, ℝ))).const_mul (b.repr v j)]
@@ -361,9 +361,9 @@ theorem exists_pos_exactQuadrature_of_one_mem {μ : Measure X} [IsProbabilityMea
       map_smul' := fun r v ↦ by simp [Finset.mul_sum, mul_left_comm] }
   have hψ_one : ∀ x : X, ψ (φ x) = 1 := fun x ↦ by
     change ∑ j : Fin d, α j * (b j : C(X, ℝ)) x = 1
-    simpa only [α, Submodule.coe_subtype, map_sum, map_smul, ContinuousMap.coe_sum,
-      Finset.sum_apply, ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul,
-      ContinuousMap.one_apply] using congrArg (fun g : V ↦ (V.subtype g) x) (b.sum_repr ⟨1, h1⟩)
+    simpa only [α, Submodule.coe_subtype, map_sum, map_smul, FunLike.coe_sum,
+      Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+      one_apply] using congrArg (fun g : V ↦ (V.subtype g) x) (b.sum_repr ⟨1, h1⟩)
   have hle_ker : vectorSpan ℝ (Set.range (fun i ↦ φ (nodes i))) ≤ LinearMap.ker ψ := by
     rw [vectorSpan_def, Submodule.span_le]
     rintro v ⟨_, ⟨i, rfl⟩, _, ⟨j, rfl⟩, rfl⟩; simp [LinearMap.mem_ker, hψ_one]
@@ -451,7 +451,7 @@ theorem isExactQuadrature_prod {W : Submodule 𝕜 C(X₁ × X₂, 𝕜)}
     f.continuous.comp (continuous_id.prodMk continuous_const)⟩ : C(X₁, 𝕜))
   have hg : g ∈ V₁ := Submodule.sum_mem _ fun m _ ↦ Submodule.smul_mem _ _ (hW_left f hf (y m))
   have hfg : ∀ a : X₁, g a = ∫ b, f (a, b) ∂μ₂ := fun a ↦ by
-    simpa only [g, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.coe_smul,
+    simpa only [g, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
       Pi.smul_apply, smul_eq_mul, ContinuousMap.coe_mk] using h₂ _ (hW_right f hf a)
   exact integral_prod_eq_sum_of_isExactQuadrature h₁ h₂ (hW_int f hf)
     (fun l ↦ hW_right f hf (x l)) hg hfg
@@ -484,13 +484,13 @@ theorem finrank_le_card_of_exact_mul (hint : ∀ f ∈ V, Integrable (fun x ↦ 
     Submodule.exists_mem_ne_zero_of_ne_bot (LinearMap.ker_ne_bot_of_finrank_lt (f := ev) hrank)
   have hf_vanish : ∀ i : ι, (f : C(X, 𝕜)) (nodes i) = 0 := congrFun (LinearMap.mem_ker.mp hf_ker)
   have hsum_zero : ∫ x, (f : C(X, 𝕜)) x * star ((f : C(X, 𝕜)) x) ∂μ = 0 := by
-    rw [← hexact f.1 f.2]; exact Finset.sum_eq_zero fun i _ ↦ by simp [hf_vanish i]
+    rw [← hexact f.val f.property]; exact Finset.sum_eq_zero fun i _ ↦ by simp [hf_vanish i]
   have hnorm_eq : (fun x ↦ (f : C(X, 𝕜)) x * star ((f : C(X, 𝕜)) x)) =
       fun x ↦ ((‖(f : C(X, 𝕜)) x‖ ^ 2 : ℝ) : 𝕜) :=
     funext fun x ↦ by rw [RCLike.star_def, RCLike.mul_conj]; push_cast; rfl
   rw [hnorm_eq, integral_ofReal] at hsum_zero
   have hae : (fun x ↦ ‖(f : C(X, 𝕜)) x‖ ^ 2) =ᵐ[μ] 0 :=
-    (integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _) (hint f.1 f.2)).mp (by
+    (integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _) (hint f.val f.property)).mp (by
       simpa using hsum_zero)
   have hzero : (fun x ↦ ‖(f : C(X, 𝕜)) x‖ ^ 2) = 0 :=
     μ.eq_of_ae_eq hae ((f : C(X, 𝕜)).continuous.norm.pow 2) continuous_const
@@ -518,7 +518,7 @@ section Witnesses
 private noncomputable abbrev unitIntervalMeasure : Measure (Set.Icc (0 : ℝ) 1) :=
   Measure.comap Subtype.val volume
 
-private abbrev unitIntervalCoord : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtype_val⟩
+private abbrev unitIntervalCoord : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
 
 private lemma integral_unitInterval_eq_interval (f : C(Set.Icc (0 : ℝ) 1, ℝ)) (g : ℝ → ℝ)
     (hfg : ∀ x : Set.Icc (0 : ℝ) 1, f x = g x) :
@@ -534,7 +534,7 @@ private lemma integrable_unitInterval_gen :
       Integrable f unitIntervalMeasure := by
   have : IsFiniteMeasure unitIntervalMeasure := ⟨by
     rw [unitIntervalMeasure,
-      MeasurableEmbedding.comap_apply (MeasurableEmbedding.subtype_coe measurableSet_Icc)]
+      MeasurableEmbedding.comap_apply (MeasurableEmbedding.subtypeVal measurableSet_Icc)]
     simp only [Set.image_univ, Subtype.range_coe_subtype]
     change volume (Set.Icc (0 : ℝ) 1) < ⊤; rw [Real.volume_Icc]; exact ENNReal.ofReal_lt_top⟩
   intro f _; exact integrable_of_continuous_compact f
@@ -543,7 +543,7 @@ private lemma integrable_unitInterval_gen :
 probability measure, the 1-node midpoint rule `(1/2, 1)` is exact on `span {1, id}`. -/
 theorem isExactQuadrature_midpoint_Icc :
     IsExactQuadrature (Measure.comap Subtype.val (volume : Measure ℝ))
-      (Submodule.span ℝ {(1 : C(Set.Icc (0 : ℝ) 1, ℝ)), ⟨Subtype.val, continuous_subtype_val⟩})
+      (Submodule.span ℝ {(1 : C(Set.Icc (0 : ℝ) 1, ℝ)), ⟨Subtype.val, continuous_subtypeVal⟩})
       (fun _ : Fin 1 ↦ (⟨1 / 2, by norm_num⟩ : Set.Icc (0 : ℝ) 1))
       (fun _ : Fin 1 ↦ (1 : ℝ)) := by
   rw [isExactQuadrature_span_iff integrable_unitInterval_gen]; rintro f (rfl | rfl)
@@ -555,7 +555,7 @@ theorem isExactQuadrature_midpoint_Icc :
 `Set.Icc (0 : ℝ) 1`. -/
 theorem not_isExactQuadrature_empty_Icc :
     ¬ IsExactQuadrature (Measure.comap Subtype.val (volume : Measure ℝ))
-      (Submodule.span ℝ {(1 : C(Set.Icc (0 : ℝ) 1, ℝ)), ⟨Subtype.val, continuous_subtype_val⟩})
+      (Submodule.span ℝ {(1 : C(Set.Icc (0 : ℝ) 1, ℝ)), ⟨Subtype.val, continuous_subtypeVal⟩})
       (Fin.elim0 : Fin 0 → Set.Icc (0 : ℝ) 1) (Fin.elim0 : Fin 0 → ℝ) := fun h ↦ by
   have h1 := h 1 (Submodule.subset_span (Set.mem_insert _ _))
   rw [integral_unitInterval_eq_interval 1 (fun _ ↦ 1) (fun _ ↦ rfl)] at h1; simp at h1
@@ -564,7 +564,7 @@ theorem not_isExactQuadrature_empty_Icc :
 `IsExactQuadrature` on `span {1, id}` over `Set.Icc (0 : ℝ) 1`. -/
 theorem not_isExactQuadrature_endpoint_Icc :
     ¬ IsExactQuadrature (Measure.comap Subtype.val (volume : Measure ℝ))
-      (Submodule.span ℝ {(1 : C(Set.Icc (0 : ℝ) 1, ℝ)), ⟨Subtype.val, continuous_subtype_val⟩})
+      (Submodule.span ℝ {(1 : C(Set.Icc (0 : ℝ) 1, ℝ)), ⟨Subtype.val, continuous_subtypeVal⟩})
       (fun _ : Fin 1 ↦ (⟨0, by norm_num⟩ : Set.Icc (0 : ℝ) 1))
       (fun _ : Fin 1 ↦ (1 : ℝ)) := fun h ↦ by
   have hid := h unitIntervalCoord
@@ -577,7 +577,7 @@ theorem not_isExactQuadrature_endpoint_Icc :
 is exact on `span {1, id}` over `Set.Icc (0 : ℝ) 1` despite negative weights. -/
 theorem isExactQuadrature_signed_Icc :
     IsExactQuadrature (Measure.comap Subtype.val (volume : Measure ℝ))
-      (Submodule.span ℝ {(1 : C(Set.Icc (0 : ℝ) 1, ℝ)), ⟨Subtype.val, continuous_subtype_val⟩})
+      (Submodule.span ℝ {(1 : C(Set.Icc (0 : ℝ) 1, ℝ)), ⟨Subtype.val, continuous_subtypeVal⟩})
       (![(⟨0, by norm_num⟩ : Set.Icc (0 : ℝ) 1), ⟨1 / 2, by norm_num⟩, ⟨1, by norm_num⟩])
       (![(-1 : ℝ), 3, -1]) := by
   rw [isExactQuadrature_span_iff integrable_unitInterval_gen]; rintro f (rfl | rfl)
@@ -591,7 +591,7 @@ to integrate `f * f` for all `f ∈ span {1, id}`, witnessing the sharpness of
 `Quadrature.finrank_le_card_of_exact_mul`. -/
 theorem not_exact_mul_midpoint_Icc :
     ¬ ∀ f ∈ Submodule.span ℝ
-        {(1 : C(Set.Icc (0 : ℝ) 1, ℝ)), ⟨Subtype.val, continuous_subtype_val⟩},
+        {(1 : C(Set.Icc (0 : ℝ) 1, ℝ)), ⟨Subtype.val, continuous_subtypeVal⟩},
       ∑ _ : Fin 1, (1 : ℝ) *
         (f (⟨1 / 2, by norm_num⟩ : Set.Icc (0 : ℝ) 1) *
           f (⟨1 / 2, by norm_num⟩ : Set.Icc (0 : ℝ) 1)) =
@@ -604,8 +604,8 @@ theorem not_exact_mul_midpoint_Icc :
   have hint : ∫ x, f x * f x ∂unitIntervalMeasure = 1 / 12 := by
     change ∫ x, (f * f) x ∂unitIntervalMeasure = 1 / 12
     rw [integral_unitInterval_eq_interval (f * f) (fun t ↦ t ^ 2 - t + 1 / 4) (fun x ↦ by
-      simp only [ContinuousMap.mul_apply, f, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
-        ContinuousMap.one_apply, ContinuousMap.coe_mk, smul_eq_mul, mul_one]; ring),
+      simp only [mul_apply, f, sub_apply, smul_apply,
+        one_apply, ContinuousMap.coe_mk, smul_eq_mul, mul_one]; ring),
       intervalIntegral.integral_add (f := fun t : ℝ ↦ t ^ 2 - t) (g := fun _ ↦ (1 / 4 : ℝ))
         (((continuous_pow 2).sub continuous_id).intervalIntegrable 0 1)
         (continuous_const.intervalIntegrable 0 1),

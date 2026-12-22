@@ -5,6 +5,7 @@ public import PaperLib.Combinatorics.SimpleGraph.Energy
 
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Spectral Semidefinite Characterizations: Weighted Hoffman Ratio, Orthogonal Rank, and Half-Energy
@@ -119,24 +120,6 @@ section ExtremeEigenvalues
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-private lemma dotProduct_mulVec_eq_sum_eigenvalues₀ {W : Matrix V V ℝ} (hW : W.IsSymm)
-    (x : V → ℝ) :
-    let hS := Matrix.isSymmetric_toEuclideanLin_iff.mpr hW.isHermitian
-    let b := hS.eigenvectorBasis (finrank_euclideanSpace (𝕜 := ℝ) (ι := V))
-    x ⬝ᵥ (W *ᵥ x) = ∑ i : Fin (Fintype.card V),
-        hW.isHermitian.eigenvalues₀ i * ‖b.repr (WithLp.toLp 2 x) i‖ ^ 2 ∧
-      ∑ i : Fin (Fintype.card V), ‖b.repr (WithLp.toLp 2 x) i‖ ^ 2 = x ⬝ᵥ x := by
-  intro hS b
-  let xL : EuclideanSpace ℝ V := WithLp.toLp 2 x
-  have hinner : RCLike.re (inner ℝ (Matrix.toEuclideanLin W xL) xL) = x ⬝ᵥ (W *ᵥ x) := by
-    simp [xL, PiLp.inner_apply, dotProduct]
-  have hnorm : (∑ i : Fin (Fintype.card V), ‖b.repr xL i‖ ^ 2) = x ⬝ᵥ x := by
-    have hb := b.sum_sq_norm_inner_right xL
-    simp only [← b.repr_apply_apply] at hb
-    rw [hb, PiLp.norm_sq_eq_of_L2]; simp [xL, dotProduct, Real.norm_eq_abs, sq]
-  exact ⟨hinner.symm.trans (hS.re_inner_apply_self_eq_sum_eigenvalues_mul_sq
-    (finrank_euclideanSpace (𝕜 := ℝ) (ι := V)) xL), hnorm⟩
-
 private lemma exists_unit_eigenvector_eigenvalues₀ {W : Matrix V V ℝ} (hW : W.IsSymm)
     (k : Fin (Fintype.card V)) :
     ∃ u : V → ℝ, u ⬝ᵥ u = 1 ∧ W *ᵥ u = hW.isHermitian.eigenvalues₀ k • u := by
@@ -154,21 +137,14 @@ variable [Nonempty V]
 /-- **Rayleigh quotient upper bound**: `x ⬝ᵥ (W *ᵥ x) ≤ λ₁(W) * (x ⬝ᵥ x)`. -/
 theorem dotProduct_mulVec_le_eigenvalues₀_zero {W : Matrix V V ℝ} (hW : W.IsSymm) (x : V → ℝ) :
     x ⬝ᵥ (W *ᵥ x) ≤ hW.isHermitian.eigenvalues₀ ⟨0, Fintype.card_pos⟩ * (x ⬝ᵥ x) := by
-  obtain ⟨hspec, hnorm⟩ := dotProduct_mulVec_eq_sum_eigenvalues₀ hW x
-  rw [hspec, ← hnorm, Finset.mul_sum]
-  exact Finset.sum_le_sum fun i _ ↦
-    mul_le_mul_of_nonneg_right (hW.isHermitian.eigenvalues₀_antitone (Fin.zero_le i)) (sq_nonneg _)
+  simpa using (hW.isHermitian.re_star_dotProduct_mulVec_mem_Icc x).2
 
 /-- **Rayleigh quotient lower bound**: `λₙ(W) * (x ⬝ᵥ x) ≤ x ⬝ᵥ (W *ᵥ x)`. -/
 theorem eigenvalues₀_last_le_dotProduct_mulVec {W : Matrix V V ℝ} (hW : W.IsSymm) (x : V → ℝ) :
     hW.isHermitian.eigenvalues₀ ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ *
         (x ⬝ᵥ x) ≤
       x ⬝ᵥ (W *ᵥ x) := by
-  obtain ⟨hspec, hnorm⟩ := dotProduct_mulVec_eq_sum_eigenvalues₀ hW x
-  rw [hspec, ← hnorm, Finset.mul_sum]
-  exact Finset.sum_le_sum fun i _ ↦
-    mul_le_mul_of_nonneg_right
-      (hW.isHermitian.eigenvalues₀_antitone (Nat.le_sub_one_of_lt i.is_lt)) (sq_nonneg _)
+  simpa using (hW.isHermitian.re_star_dotProduct_mulVec_mem_Icc x).1
 
 /-- Any nonzero trace-zero real symmetric matrix on a nonempty finite type has `λₙ(W) < 0`. -/
 theorem eigenvalues₀_last_lt_zero_of_trace_eq_zero {W : Matrix V V ℝ} (hW : W.IsSymm)
@@ -716,9 +692,9 @@ private lemma adjMatrix_spectral_decomposition (G : SimpleGraph V) [DecidableRel
   ⟨by simpa [Unitary.conjStarAlgAut_apply, Matrix.star_eq_conjTranspose, Function.comp_def]
       using G.isHermitian_adjMatrix_real.spectral_theorem,
    by simpa [Matrix.star_eq_conjTranspose] using
-      Matrix.mem_unitaryGroup_iff.mp G.isHermitian_adjMatrix_real.eigenvectorUnitary.2,
+      Matrix.mem_unitaryGroup_iff.mp G.isHermitian_adjMatrix_real.eigenvectorUnitary.property,
    by simpa [Matrix.star_eq_conjTranspose] using
-      Matrix.mem_unitaryGroup_iff'.mp G.isHermitian_adjMatrix_real.eigenvectorUnitary.2⟩
+      Matrix.mem_unitaryGroup_iff'.mp G.isHermitian_adjMatrix_real.eigenvectorUnitary.property⟩
 
 /-- **Half-energy SDP upper bound**: for every matrix `X` satisfying `0 ⪯ X ⪯ 1`,
 `(G.adjMatrix ℝ * X).trace ≤ G.energy / 2`. -/

@@ -21,6 +21,11 @@ out-neighborhood tournament `T₂`.
 - `Digraph.IsTournament.containsCopy_altDirs_iff`
 - `Digraph.IsTournament.containsCopy_orientedPath_isAntiDirected_iff`
 - `Digraph.IsTournament.containsCopy_isOrientedPath_isAntiDirected_iff`
+
+## References
+
+* Charbel Bou Hanna, *Paths in tournaments a simple proof of Rosenfeld's Conjecture*,
+  arXiv:2011.14394 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,21 +282,21 @@ private lemma adj_of_inDegree_eq_zero {V : Type*} [Fintype V] {D : Digraph V}
     (hD : D.IsTournament) {v x : V} (hv : D.inDegree v = 0) (hne : x ≠ v) : D.Adj v x :=
   hD.inDegree_eq_zero_iff_forall_ne_adj.mp hv x hne
 private lemma induce_inDegree_eq_zero {V : Type*} {D : Digraph V} {S : Set V} [Fintype S]
-    (hloop : D.IsLoopless) {v : S} (hall : ∀ x : S, x ≠ v → ¬ D.Adj x.1 v.1) :
+    (hloop : D.IsLoopless) {v : S} (hall : ∀ x : S, x ≠ v → ¬ D.Adj x.val v.val) :
     (D.induce S).inDegree v = 0 := by
   classical
   rw [inDegree_eq_ncard, Set.ncard_eq_zero]
   ext x; simp only [mem_inNeighborSet_iff, induce_adj, Set.mem_empty_iff_false, iff_false]
   intro hxv
-  exact if hne : x = v then hloop.not_adj_self x.1 (hne ▸ hxv) else hall x hne hxv
+  exact if hne : x = v then hloop.not_adj_self x.val (hne ▸ hxv) else hall x hne hxv
 private lemma induce_outDegree_eq_zero {V : Type*} {D : Digraph V} {S : Set V} [Fintype S]
-    (hloop : D.IsLoopless) {v : S} (hall : ∀ x : S, x ≠ v → ¬ D.Adj v.1 x.1) :
+    (hloop : D.IsLoopless) {v : S} (hall : ∀ x : S, x ≠ v → ¬ D.Adj v.val x.val) :
     (D.induce S).outDegree v = 0 := by
   classical
   rw [outDegree_eq_ncard, Set.ncard_eq_zero]
   ext x; simp only [mem_outNeighborSet_iff, induce_adj, Set.mem_empty_iff_false, iff_false]
   intro hvx
-  exact if hne : x = v then hloop.not_adj_self x.1 (hne ▸ hvx) else hall x hne hvx
+  exact if hne : x = v then hloop.not_adj_self x.val (hne ▸ hvx) else hall x hne hvx
 private lemma neighborhood_in_out_disjoint {V : Type*} {D : Digraph V} (hD : D.IsTournament)
     (v : V) :
     v ∉ D.inNeighborSet v ∧ v ∉ D.outNeighborSet v ∧
@@ -362,7 +367,7 @@ private lemma range_liftInduce_eq {V : Type*} {D : Digraph V} (S : Set V) [Finty
   have hbij : Bijective f :=
     (Fintype.bijective_iff_injective_and_card f).mpr ⟨f.injective, by rw [Fintype.card_fin, hk]⟩
   ext x
-  refine ⟨fun ⟨u, hu⟩ ↦ hu ▸ (f u).2, fun hx ↦ ?_⟩
+  refine ⟨fun ⟨u, hu⟩ ↦ hu ▸ (f u).property, fun hx ↦ ?_⟩
   obtain ⟨i, hi⟩ := hbij.surjective ⟨x, hx⟩
   exact ⟨i, congrArg Subtype.val hi⟩
 private lemma induceCopyOfIH {V : Type u} {D : Digraph V} {n : ℕ}
@@ -377,19 +382,20 @@ private lemma not_induce_exception_of_source {V : Type*} {D : Digraph V} (hD : D
     ¬ (D.induce S).IsGrunbaumException :=
   not_isGrunbaumException_of_inDegree_eq_zero
     (induce_inDegree_eq_zero hD.isLoopless (v := ⟨v, hv⟩) fun x hne ↦
-      hD.isOriented (hall x.1 x.2 (Subtype.coe_ne_coe.mpr hne)))
+      hD.isOriented (hall x.val x.property (Subtype.coe_ne_coe.mpr hne)))
 private lemma not_induce_exception_of_sink {V : Type*} {D : Digraph V} (hD : D.IsTournament)
     {S : Set V} [Fintype S] {v : V} (hv : v ∈ S) (hall : ∀ x ∈ S, x ≠ v → D.Adj x v) :
     ¬ (D.induce S).IsGrunbaumException :=
   not_isGrunbaumException_of_outDegree_eq_zero
     (induce_outDegree_eq_zero hD.isLoopless (v := ⟨v, hv⟩) fun x hne ↦
-      hD.isOriented (hall x.1 x.2 (Subtype.coe_ne_coe.mpr hne)))
+      hD.isOriented (hall x.val x.property (Subtype.coe_ne_coe.mpr hne)))
 private lemma card_compl_singleton_add_one {V : Type*} [Fintype V] (v : V)
     [Fintype ↑({v}ᶜ : Set V)] : Fintype.card ↑({v}ᶜ : Set V) + 1 = Fintype.card V := by
   classical
   let e : Option ↑({v}ᶜ : Set V) ≃ V :=
-    { toFun := fun o ↦ o.elim v (·.1), invFun := fun y ↦ if hy : y = v then none else some ⟨y, hy⟩
-      left_inv := fun o ↦ by cases o with | none => simp | some x => simp [show x.1 ≠ v from x.2]
+    { toFun := fun o ↦ o.elim v (·.val), invFun := fun y ↦ if hy : y = v then none else some ⟨y, hy⟩
+      left_inv := fun o ↦ by cases o with | none => simp | some x => simp [show x.val ≠ v from
+          x.property]
       right_inv := fun y ↦ by dsimp; split_ifs with hy <;> [exact hy.symm; rfl] }
   simpa [Fintype.card_option] using Fintype.card_congr e
 private lemma sourceCopyNe {V : Type u} [Fintype V] {D : Digraph V} {n : ℕ}
@@ -566,9 +572,10 @@ private lemma exists_arc_in_set {V : Type*} [Finite V] {D : Digraph V} (hD : D.I
   have hnt : Nontrivial S :=
     Fintype.one_lt_card_iff_nontrivial.mp (by rw [card_subtype_eq_ncard]; omega)
   obtain ⟨a, b_v, hne⟩ := exists_pair_ne S
-  have hne' : a.1 ≠ b_v.1 := Subtype.coe_ne_coe.mpr hne
+  have hne' : a.val ≠ b_v.val := Subtype.coe_ne_coe.mpr hne
   rcases hD.adj_or_adj hne' with hadj | hadj
-  exacts [⟨a.1, b_v.1, a.2, b_v.2, hne', hadj⟩, ⟨b_v.1, a.1, b_v.2, a.2, hne'.symm, hadj⟩]
+  exacts [⟨a.val, b_v.val, a.property, b_v.property, hne', hadj⟩, ⟨b_v.val, a.val, b_v.property,
+      a.property, hne'.symm, hadj⟩]
 private lemma grunbaum_case1a {V : Type u} [Finite V] {D : Digraph V} {n : ℕ}
     (ih : GrunbaumIH.{u} n) (hD : D.IsTournament)
     {v : V} [Fintype ↑(D.inNeighborSet v)] {i m : ℕ}
@@ -736,7 +743,7 @@ private lemma grunbaum_case1a {V : Type u} [Finite V] {D : Digraph V} {n : ℕ}
         let w1_SH : SH := ⟨w j1, Set.mem_insert _ _⟩
         have hw1_in0 : (D.induce SH).inDegree w1_SH = 0 :=
           induce_inDegree_eq_zero hD.isLoopless fun x hne ↦
-            hD.isOriented (hall_w1 x.1 (x.2.resolve_left (Subtype.coe_ne_coe.mpr hne)).1)
+            hD.isOriented (hall_w1 x.val (x.property.resolve_left (Subtype.coe_ne_coe.mpr hne)).1)
         obtain ⟨g₀, hg₀_ne⟩ := sourceCopyNe ih (hD.induce SH) hw1_in0
           (k := i - 1) (by omega) (by omega) (by omega) true
         let gL := liftInduce SH g₀
@@ -745,9 +752,9 @@ private lemma grunbaum_case1a {V : Type u} [Finite V] {D : Digraph V} {n : ℕ}
           dsimp only [u]; rw [range_castAlt, range_revAlt]
           exact range_liftInduce_eq SH (by omega) g₀
         have hu_last_S₁ : u (Fin.last (i - 1)) ∈ S₁ \ {z} := by
-          have heq : u (Fin.last (i - 1)) = (g₀ 0).1 := by
+          have heq : u (Fin.last (i - 1)) = (g₀ 0).val := by
             dsimp only [u]; rw [castAlt_last, revAlt_last]; rfl
-          rw [heq]; exact (g₀ 0).2.resolve_left (Subtype.coe_ne_coe.mpr hg₀_ne)
+          rw [heq]; exact (g₀ 0).property.resolve_left (Subtype.coe_ne_coe.mpr hg₀_ne)
         have hu_w0 : D.Adj (u (Fin.last (i - 1))) (w 0) := hall_w0 _ hu_last_S₁.1
         by_cases hm_eq3 : m = 3
         · subst hm_eq3
@@ -816,14 +823,14 @@ private lemma grunbaum_case1a {V : Type u} [Finite V] {D : Digraph V} {n : ℕ}
           exact ⟨glueSub u hur.le s4 hs4_sub hb_i (by omega) hdisj rfl hs4_0
             (by rw [altDirAt_of_even true (by omega)]; exact hu_w0)⟩
 private lemma induce_inDegree_eq_ncard_inter {V : Type*} (D : Digraph V) {S : Set V} [Fintype S]
-    (x : S) : (D.induce S).inDegree x = (S ∩ D.inNeighborSet x.1).ncard := by
+    (x : S) : (D.induce S).inDegree x = (S ∩ D.inNeighborSet x.val).ncard := by
   rw [inDegree_eq_ncard, ← Set.ncard_image_of_injective _ Subtype.val_injective]
   congr 1; ext z
   simp only [Set.mem_image, Subtype.exists, mem_inNeighborSet_iff, induce_adj,
     Set.mem_inter_iff]
   exact ⟨fun ⟨w, hwS, hw, heq⟩ ↦ heq ▸ ⟨hwS, hw⟩, fun ⟨hzS, hz⟩ ↦ ⟨z, hzS, hz, rfl⟩⟩
 private lemma induce_outDegree_eq_ncard_inter {V : Type*} (D : Digraph V) {S : Set V} [Fintype S]
-    (x : S) : (D.induce S).outDegree x = (S ∩ D.outNeighborSet x.1).ncard := by
+    (x : S) : (D.induce S).outDegree x = (S ∩ D.outNeighborSet x.val).ncard := by
   rw [outDegree_eq_ncard, ← Set.ncard_image_of_injective _ Subtype.val_injective]
   congr 1; ext z
   simp only [Set.mem_image, Subtype.exists, mem_outNeighborSet_iff, induce_adj,
@@ -976,20 +983,20 @@ private lemma grunbaum_case2a {V : Type u} [Finite V] {D : Digraph V} {n : ℕ}
     change u j ∈ D.inNeighborSet v; rw [← hur]; exact ⟨j, rfl⟩
   let T₂ := D.induce S₂
   have hT₂ : T₂.IsTournament := hD.induce S₂
-  let N_out : Finset S₂ := Finset.univ.filter fun w : S₂ ↦ D.Adj u_last w.1
+  let N_out : Finset S₂ := Finset.univ.filter fun w : S₂ ↦ D.Adj u_last w.val
   have hN_ne : N_out.Nonempty := by
     obtain ⟨w, hw₂, huw⟩ := hout_u
     exact ⟨⟨w, hw₂⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, huw⟩⟩
   let scCount : S₂ → ℕ := fun w ↦ {x : S₂ | T₂.toSCC x ≤ T₂.toSCC w}.ncard
   obtain ⟨w_end, hw_end_N, hw_max⟩ := Finset.exists_max_image N_out scCount hN_ne
-  have hu_wend : D.Adj u_last w_end.1 := (Finset.mem_filter.mp hw_end_N).2
+  have hu_wend : D.Adj u_last w_end.val := (Finset.mem_filter.mp hw_end_N).2
   have hgt_prop : ∀ x : S₂, ¬ T₂.toSCC x ≤ T₂.toSCC w_end →
-      D.Adj w_end.1 x.1 ∧ D.Adj x.1 u_last := fun x hnot_le ↦ by
+      D.Adj w_end.val x.val ∧ D.Adj x.val u_last := fun x hnot_le ↦ by
     have hlt : T₂.toSCC w_end < T₂.toSCC x :=
       lt_of_le_not_ge ((hT₂.scc_le_total _ _).resolve_right hnot_le) hnot_le
-    have hadj1 : D.Adj w_end.1 x.1 := induce_adj.mp
+    have hadj1 : D.Adj w_end.val x.val := induce_adj.mp
       (hT₂.adj_of_toSCC_lt hlt (SCC.mem_carrier_self T₂ w_end) (SCC.mem_carrier_self T₂ x))
-    have hnot_uw : ¬ D.Adj u_last x.1 := fun hux ↦ by
+    have hnot_uw : ¬ D.Adj u_last x.val := fun hux ↦ by
       have hx_N : x ∈ N_out := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hux⟩
       have hss : {y : S₂ | T₂.toSCC y ≤ T₂.toSCC w_end} ⊂
           {y : S₂ | T₂.toSCC y ≤ T₂.toSCC x} :=
@@ -997,11 +1004,11 @@ private lemma grunbaum_case2a {V : Type u} [Finite V] {D : Digraph V} {n : ℕ}
           fun hsub ↦ hnot_le (hsub (show T₂.toSCC x ≤ T₂.toSCC x from le_rfl))⟩
       exact absurd (Set.ncard_lt_ncard hss) (not_lt.mpr (hw_max x hx_N))
     exact ⟨hadj1, (hD.adj_or_adj fun hEq ↦
-      Set.disjoint_left.mp hdisj₁₂ (hu_S₁ _) (hEq.symm ▸ x.2)).resolve_right hnot_uw⟩
+      Set.disjoint_left.mp hdisj₁₂ (hu_S₁ _) (hEq.symm ▸ x.property)).resolve_right hnot_uw⟩
   obtain ⟨k_L, L, hk_L, hL_last, hL_mem⟩ :=
     hT₂.exists_copy_directedPath_initial_sccs (T₂.toSCC w_end) (SCC.mem_carrier_self T₂ w_end)
-  let R : Set V := S₂ \ {w_end.1}
-  have hR_nc : R.ncard = m - 1 := by rw [Set.ncard_sdiff_singleton_of_mem w_end.2, hm_nc]
+  let R : Set V := S₂ \ {w_end.val}
+  have hR_nc : R.ncard = m - 1 := by rw [Set.ncard_sdiff_singleton_of_mem w_end.property, hm_nc]
   by_cases hex_R : (D.induce R).IsGrunbaumException
   · have hm_cases : m = 4 ∨ m = 6 ∨ m = 8 := by
       have hc : Fintype.card R = m - 1 := (card_subtype_eq_ncard R).trans hR_nc
@@ -1012,19 +1019,19 @@ private lemma grunbaum_case2a {V : Type u} [Finite V] {D : Digraph V} {n : ℕ}
       have hadj_L : T₂.Adj (L idx_prev.castSucc) w_end := by
         rw [← hL_last, ← hsucc_last]
         exact L.map_adj ((orientedPath_adj k_L _ _ _).mpr (.inl ⟨idx_prev.isLt, by simp, rfl⟩))
-      let z₁ := (L idx_prev.castSucc).1
-      have hz₁_ne : z₁ ≠ w_end.1 := fun hEq ↦ by
+      let z₁ := (L idx_prev.castSucc).val
+      have hz₁_ne : z₁ ≠ w_end.val := fun hEq ↦ by
         have hinj := L.injective ((Subtype.ext hEq).trans hL_last.symm)
         exact absurd (congrArg Fin.val hinj) (by simp [idx_prev]; omega)
-      have hz₁_R : z₁ ∈ R := ⟨(L idx_prev.castSucc).2, hz₁_ne⟩
+      have hz₁_R : z₁ ∈ R := ⟨(L idx_prev.castSucc).property, hz₁_ne⟩
       obtain ⟨q, hqr, hq0⟩ := hex_R.exists_copy_altDirs_insert_source_induce (R := R)
         hD (fun hm ↦ hv_not₂ hm.1) (fun _ hy ↦ hy.1) hR_nc true hz₁_R
-      obtain ⟨s1, hs1_sub, hs1_0⟩ := consSub false w_end.1 q hqr.le hq0 rfl
-        (fun hm ↦ hm.elim (fun hEq ↦ hv_not₂ (hEq ▸ w_end.2)) (fun hz ↦ hz.2 rfl))
+      obtain ⟨s1, hs1_sub, hs1_0⟩ := consSub false w_end.val q hqr.le hq0 rfl
+        (fun hm ↦ hm.elim (fun hEq ↦ hv_not₂ (hEq ▸ w_end.property)) (fun hz ↦ hz.2 rfl))
         (induce_adj.mp hadj_L)
-      have hdisj : Disjoint S₁ (insert w_end.1 (insert v R)) := by
+      have hdisj : Disjoint S₁ (insert w_end.val (insert v R)) := by
         simp only [Set.disjoint_insert_right]
-        exact ⟨fun hm ↦ Set.disjoint_left.mp hdisj₁₂ hm w_end.2, hv_not₁,
+        exact ⟨fun hm ↦ Set.disjoint_left.mp hdisj₁₂ hm w_end.property, hv_not₁,
           hdisj₁₂.mono le_rfl Set.sdiff_subset⟩
       exact ⟨glueSub u hur.le s1 hs1_sub
         (by rw [show i - 1 + 1 = i - 1 + 1 from rfl, hb_shift 1]; rfl)
@@ -1032,7 +1039,7 @@ private lemma grunbaum_case2a {V : Type u} [Finite V] {D : Digraph V} {n : ℕ}
         (by rw [hb_i1]; exact hu_wend)⟩
     · have hkL0 : k_L = 0 := by omega
       subst hkL0
-      let u₀ := w_end.1
+      let u₀ := w_end.val
       have hR_props : ∀ x ∈ R, D.Adj u₀ x ∧ D.Adj x u_last := fun x hx ↦ by
         refine hgt_prop ⟨x, hx.1⟩ fun hle ↦ hx.2 ?_
         obtain ⟨j, hj⟩ := (hL_mem ⟨x, hx.1⟩).mpr hle
@@ -1066,7 +1073,7 @@ private lemma grunbaum_case2a {V : Type u} [Finite V] {D : Digraph V} {n : ℕ}
         obtain ⟨q, hq_sub, hq0_Ra⟩ := mk_tail a ha
         obtain ⟨s1, hs1_sub, hs1_0⟩ := consSub true u₀ q hq_sub rfl rfl
           (fun hm ↦ hm.elim (fun hEq ↦ Set.disjoint_left.mp hdisj₁₂ (hu_S₁ _)
-              (hEq ▸ (show u₀ ∈ S₂ from w_end.2)))
+              (hEq ▸ (show u₀ ∈ S₂ from w_end.property)))
             (fun hz ↦ hz.1.2 rfl)) (hR_props _ hq0_Ra.1).1
         obtain ⟨s2, hs2_sub, hs2_0⟩ := consSub false a s1 hs1_sub hs1_0 rfl
           (by simp only [Set.mem_insert_iff, not_or]; refine ⟨ha.2, ?_, fun hz ↦ hz.2 rfl⟩
@@ -1075,7 +1082,7 @@ private lemma grunbaum_case2a {V : Type u} [Finite V] {D : Digraph V} {n : ℕ}
         obtain ⟨s3, _, _⟩ := consSub true v s2 hs2_sub hs2_0 rfl
           (by simp only [Set.mem_insert_iff, not_or]
               exact ⟨fun hEq ↦ hv_not₂ (hEq ▸ ha.1),
-                fun hEq ↦ hv_not₂ (hEq.symm ▸ (w_end.2 : u₀ ∈ S₂)),
+                fun hEq ↦ hv_not₂ (hEq.symm ▸ (w_end.property : u₀ ∈ S₂)),
                 fun hEq ↦ hv_not₁ (hEq ▸ hu_S₁ _), fun hz ↦ hv_not₂ hz.1.1⟩) ha.1
         exact ⟨castAlt rfl (by rcases hm_cases with rfl | rfl | rfl <;> omega) s3⟩
       · have hi2 : 2 ≤ i := by omega
@@ -1088,7 +1095,8 @@ private lemma grunbaum_case2a {V : Type u} [Finite V] {D : Digraph V} {n : ℕ}
           obtain ⟨q, hq_sub, hq0_Ra⟩ := mk_tail a ha
           obtain ⟨s1, hs1_sub, hs1_0⟩ := consSub true u₀ q hq_sub rfl rfl
             (fun hm ↦ hm.elim
-              (fun hEq ↦ Set.disjoint_left.mp hdisj₁₂ (hu_S₁ _) (hEq ▸ (show u₀ ∈ S₂ from w_end.2)))
+              (fun hEq ↦ Set.disjoint_left.mp hdisj₁₂ (hu_S₁ _) (hEq ▸
+                  (show u₀ ∈ S₂ from w_end.property)))
               (fun hz ↦ hz.1.2 rfl)) (hR_props _ hq0_Ra.1).1
           obtain ⟨s2, hs2_sub, hs2_0⟩ := consSub false a s1 hs1_sub hs1_0 rfl
             (by simp only [Set.mem_insert_iff, not_or]; refine ⟨ha.2, ?_, fun hz ↦ hz.2 rfl⟩
@@ -1142,8 +1150,8 @@ private lemma grunbaum_case2a {V : Type u} [Finite V] {D : Digraph V} {n : ℕ}
             simp only [Set.disjoint_insert_right]
             exact ⟨fun hm ↦ hm.elim (fun hEq ↦ hv_not₂ (hEq.symm ▸ ha.1))
                 (fun hz ↦ Set.disjoint_left.mp hdisj₁₂ hz.1 ha.1),
-              fun hm ↦ hm.elim (fun hEq ↦ hv_not₂ (hEq.symm ▸ w_end.2))
-                (fun hz ↦ Set.disjoint_left.mp hdisj₁₂ hz.1 w_end.2),
+              fun hm ↦ hm.elim (fun hEq ↦ hv_not₂ (hEq.symm ▸ w_end.property))
+                (fun hz ↦ Set.disjoint_left.mp hdisj₁₂ hz.1 w_end.property),
               fun hm ↦ hm.elim (fun hEq ↦ hv_not₁ (hEq.symm ▸ hu_S₁ _)) (fun hz ↦ hz.2 rfl),
               Set.disjoint_insert_left.mpr ⟨fun hm ↦ hv_not₂ hm.1.1,
                 hdisj₁₂.mono Set.sdiff_subset (Set.sdiff_subset.trans Set.sdiff_subset)⟩⟩
@@ -1156,17 +1164,20 @@ private lemma grunbaum_case2a {V : Type u} [Finite V] {D : Digraph V} {n : ℕ}
               Set.disjoint_left.mp hdisj₁₂ (hu_S₁ j_prev) (by simpa [hEq] using ha.1)).resolve_right
               (hex_a a ha)
           obtain ⟨a, b_v, c_v, hab, hbc, hca⟩ := hex_R.exists_cyclic_triangle
-          have hab_ne : a.1 ≠ b_v.1 := hD.isLoopless.ne_of_adj (induce_adj.mp hab)
-          have hbc_ne : b_v.1 ≠ c_v.1 := hD.isLoopless.ne_of_adj (induce_adj.mp hbc)
-          have hca_ne : c_v.1 ≠ a.1 := hD.isLoopless.ne_of_adj (induce_adj.mp hca)
-          let Q : Set V := ((S₂ \ {a.1}) \ {b_v.1}) \ {c_v.1}
+          have hab_ne : a.val ≠ b_v.val := hD.isLoopless.ne_of_adj (induce_adj.mp hab)
+          have hbc_ne : b_v.val ≠ c_v.val := hD.isLoopless.ne_of_adj (induce_adj.mp hbc)
+          have hca_ne : c_v.val ≠ a.val := hD.isLoopless.ne_of_adj (induce_adj.mp hca)
+          let Q : Set V := ((S₂ \ {a.val}) \ {b_v.val}) \ {c_v.val}
           have hQ_nc : Q.ncard = m - 3 := by
             dsimp only [Q]
             rw [Set.ncard_sdiff_singleton_of_mem
-                (⟨⟨c_v.2.1, hca_ne⟩, hbc_ne.symm⟩ : c_v.1 ∈ (S₂ \ {a.1}) \ {b_v.1}),
-              Set.ncard_sdiff_singleton_of_mem (⟨b_v.2.1, hab_ne.symm⟩ : b_v.1 ∈ S₂ \ {a.1}),
-              Set.ncard_sdiff_singleton_of_mem a.2.1, hm_nc]; omega
-          have hu₀_Q : u₀ ∈ Q := ⟨⟨⟨w_end.2, Ne.symm a.2.2⟩, Ne.symm b_v.2.2⟩, Ne.symm c_v.2.2⟩
+                (⟨⟨c_v.property.1, hca_ne⟩, hbc_ne.symm⟩ : c_v.val ∈ (S₂ \ {a.val}) \ {b_v.val}),
+              Set.ncard_sdiff_singleton_of_mem
+                  (⟨b_v.property.1, hab_ne.symm⟩ : b_v.val ∈ S₂ \ {a.val}),
+              Set.ncard_sdiff_singleton_of_mem a.property.1, hm_nc]; omega
+          have hu₀_Q : u₀ ∈ Q :=
+              ⟨⟨⟨w_end.property, Ne.symm a.property.2⟩, Ne.symm b_v.property.2⟩, Ne.symm
+                  c_v.property.2⟩
           have hQ_not_exc : ¬ (D.induce Q).IsGrunbaumException :=
             not_induce_exception_of_source hD hu₀_Q fun z hz hne ↦
               (hR_props z ⟨hz.1.1.1, hne⟩).1
@@ -1176,34 +1187,35 @@ private lemma grunbaum_case2a {V : Type u} [Finite V] {D : Digraph V} {n : ℕ}
           have hq0_Q : q 0 ∈ Q := hqr ▸ ⟨0, rfl⟩
           obtain ⟨s1, hs1_sub, hs1_0⟩ := consSub true v q hqr.le rfl rfl
             (fun hm ↦ hv_not₂ hm.1.1.1) hq0_Q.1.1.1
-          obtain ⟨s2, hs2_sub, hs2_0⟩ := consSub false c_v.1 s1 hs1_sub hs1_0 rfl
-            (fun hm ↦ hm.elim (fun hEq ↦ hv_not₂ (hEq ▸ c_v.2.1)) (fun hz ↦ hz.2 rfl)) c_v.2.1
-          obtain ⟨s3, hs3_sub, hs3_0⟩ := consSub true b_v.1 s2 hs2_sub hs2_0 rfl
+          obtain ⟨s2, hs2_sub, hs2_0⟩ := consSub false c_v.val s1 hs1_sub hs1_0 rfl
+            (fun hm ↦ hm.elim (fun hEq ↦ hv_not₂ (hEq ▸ c_v.property.1))
+                (fun hz ↦ hz.2 rfl)) c_v.property.1
+          obtain ⟨s3, hs3_sub, hs3_0⟩ := consSub true b_v.val s2 hs2_sub hs2_0 rfl
             (by simp only [Set.mem_insert_iff, not_or]; refine ⟨hbc_ne, ?_, fun hz ↦ hz.1.2 rfl⟩
-                exact fun hEq ↦ hv_not₂ (hEq ▸ b_v.2.1)) (induce_adj.mp hbc)
+                exact fun hEq ↦ hv_not₂ (hEq ▸ b_v.property.1)) (induce_adj.mp hbc)
           obtain ⟨s4, hs4_sub, hs4_0⟩ := consSub false u_last s3 hs3_sub hs3_0 rfl
             (by simp only [Set.mem_insert_iff, not_or]; refine ⟨?_, ?_, ?_, ?_⟩
-                · exact fun hEq ↦ Set.disjoint_left.mp hdisj₁₂ (hu_S₁ _) (hEq ▸ b_v.2.1)
-                · exact fun hEq ↦ Set.disjoint_left.mp hdisj₁₂ (hu_S₁ _) (hEq ▸ c_v.2.1)
+                · exact fun hEq ↦ Set.disjoint_left.mp hdisj₁₂ (hu_S₁ _) (hEq ▸ b_v.property.1)
+                · exact fun hEq ↦ Set.disjoint_left.mp hdisj₁₂ (hu_S₁ _) (hEq ▸ c_v.property.1)
                 · exact fun hEq ↦ hv_not₁ (hEq ▸ hu_S₁ _)
                 · exact fun hz ↦ Set.disjoint_left.mp hdisj₁₂ (hu_S₁ _) hz.1.1.1)
-            (hR_props b_v.1 b_v.2).2
-          obtain ⟨s5, hs5_sub, hs5_0⟩ := consSub true a.1 s4 hs4_sub hs4_0 rfl
+            (hR_props b_v.val b_v.property).2
+          obtain ⟨s5, hs5_sub, hs5_0⟩ := consSub true a.val s4 hs4_sub hs4_0 rfl
             (by simp only [Set.mem_insert_iff, not_or]
                 refine ⟨?_, hab_ne, hca_ne.symm, ?_, fun hz ↦ hz.1.1.2 rfl⟩
-                · exact fun hEq ↦ Set.disjoint_left.mp hdisj₁₂ (hu_S₁ _) (hEq.symm ▸ a.2.1)
-                · exact fun hEq ↦ hv_not₂ (hEq ▸ a.2.1))
-            (hR_props a.1 a.2).2
+                · exact fun hEq ↦ Set.disjoint_left.mp hdisj₁₂ (hu_S₁ _) (hEq.symm ▸ a.property.1)
+                · exact fun hEq ↦ hv_not₂ (hEq ▸ a.property.1))
+            (hR_props a.val a.property).2
           let pref := takeAlt (i - 2) (by omega) u
           have hpref_sub : Set.range pref ⊆ S₁ \ {u_last} := fun z hz ↦
             ⟨by change z ∈ D.inNeighborSet v; rw [← hur]; exact range_takeAlt_subset _ _ u hz,
               fun hEq ↦ notMem_range_takeAlt (i - 2) (by omega) u (by simp; omega) (hEq ▸ hz)⟩
           have hdisj : Disjoint (S₁ \ {u_last})
-              (insert a.1 (insert u_last (insert b_v.1 (insert c_v.1 (insert v Q))))) := by
+              (insert a.val (insert u_last (insert b_v.val (insert c_v.val (insert v Q))))) := by
             simp only [Set.disjoint_insert_right]
-            exact ⟨fun hm ↦ Set.disjoint_left.mp hdisj₁₂ hm.1 a.2.1, fun hm ↦ hm.2 rfl,
-              fun hm ↦ Set.disjoint_left.mp hdisj₁₂ hm.1 b_v.2.1,
-              fun hm ↦ Set.disjoint_left.mp hdisj₁₂ hm.1 c_v.2.1,
+            exact ⟨fun hm ↦ Set.disjoint_left.mp hdisj₁₂ hm.1 a.property.1, fun hm ↦ hm.2 rfl,
+              fun hm ↦ Set.disjoint_left.mp hdisj₁₂ hm.1 b_v.property.1,
+              fun hm ↦ Set.disjoint_left.mp hdisj₁₂ hm.1 c_v.property.1,
               fun hm ↦ hv_not₁ hm.1,
               hdisj₁₂.mono Set.sdiff_subset
                 (Set.sdiff_subset.trans (Set.sdiff_subset.trans Set.sdiff_subset))⟩
@@ -1216,18 +1228,19 @@ private lemma grunbaum_case2a {V : Type u} [Finite V] {D : Digraph V} {n : ℕ}
           exact ⟨glueSub pref hpref_sub s5 hs5_sub
             (by rw [show i - 2 + 1 = i - 1 by omega, hb_i1])
             (by rcases hm_cases with rfl | rfl | rfl <;> omega) hdisj rfl hs5_0
-            (by rw [hb_i2]; exact hall_prev a.1 a.2)⟩
+            (by rw [hb_i2]; exact hall_prev a.val a.property)⟩
   · obtain ⟨q, hqr⟩ := induceCopyOfIH ih hD R (k' := m - 2)
       (by rw [card_subtype_eq_ncard, hR_nc]; omega)
       (by rw [card_subtype_eq_ncard, hR_nc]; omega) hex_R false
     have hq0_R : q 0 ∈ R := hqr ▸ ⟨0, rfl⟩
     obtain ⟨s1, hs1_sub, hs1_0⟩ := consSub true v q hqr.le rfl rfl
       (fun hm ↦ hv_not₂ hm.1) hq0_R.1
-    obtain ⟨s2, hs2_sub, hs2_0⟩ := consSub false w_end.1 s1 hs1_sub hs1_0 rfl
-      (fun hm ↦ hm.elim (fun hEq ↦ hv_not₂ (hEq ▸ w_end.2)) (fun hz ↦ hz.2 rfl)) w_end.2
-    have hdisj : Disjoint S₁ (insert w_end.1 (insert v R)) := by
+    obtain ⟨s2, hs2_sub, hs2_0⟩ := consSub false w_end.val s1 hs1_sub hs1_0 rfl
+      (fun hm ↦ hm.elim (fun hEq ↦ hv_not₂ (hEq ▸ w_end.property))
+          (fun hz ↦ hz.2 rfl)) w_end.property
+    have hdisj : Disjoint S₁ (insert w_end.val (insert v R)) := by
       simp only [Set.disjoint_insert_right]
-      exact ⟨fun hm ↦ Set.disjoint_left.mp hdisj₁₂ hm w_end.2, hv_not₁,
+      exact ⟨fun hm ↦ Set.disjoint_left.mp hdisj₁₂ hm w_end.property, hv_not₁,
         hdisj₁₂.mono le_rfl Set.sdiff_subset⟩
     exact ⟨glueSub u hur.le s2 hs2_sub (by rw [hb_shift 1]; rfl) (by omega) hdisj rfl hs2_0
       (by rw [hb_i1]; exact hu_wend)⟩
@@ -1264,12 +1277,12 @@ private lemma grunbaum_case2b {V : Type u} [Fintype V] {D : Digraph V} {n : ℕ}
       rw [card_subtype_eq_ncard, Set.ncard_insert_of_notMem hu_not₂, hm_nc]
     have hu_out0 : (D.induce R).outDegree ⟨u_last, Set.mem_insert u_last S₂⟩ = 0 :=
       induce_outDegree_eq_zero hD.isLoopless fun y hne ↦
-        hD.isOriented (hall_u y.1 (y.2.resolve_left (Subtype.coe_ne_coe.mpr hne)))
+        hD.isOriented (hall_u y.val (y.property.resolve_left (Subtype.coe_ne_coe.mpr hne)))
     obtain ⟨p₀, hp₀_ne⟩ := sinkCopyNe ih (hD.induce R) hu_out0
       (k := m) (by omega) (by omega) (by omega) false
     let p := liftInduce R p₀
     have hpr : Set.range p = R := range_liftInduce_eq R (by omega) p₀
-    have hp0_S₂ : p 0 ∈ S₂ := (p₀ 0).2.resolve_left (Subtype.coe_ne_coe.mpr hp₀_ne)
+    have hp0_S₂ : p 0 ∈ S₂ := (p₀ 0).property.resolve_left (Subtype.coe_ne_coe.mpr hp₀_ne)
     have hv_notR : v ∉ R := fun hm ↦ hm.elim (fun hEq ↦ hv_not₁ (hEq ▸ hu_S₁)) hv_not₂
     obtain ⟨s, -, -⟩ := consSub true v p hpr.le rfl rfl hv_notR hp0_S₂
     exact (hD.containsCopy_altDirs_iff_altDirs true b k).mp ⟨castAlt rfl (by omega) s⟩
@@ -1301,12 +1314,12 @@ private lemma grunbaum_case2b {V : Type u} [Fintype V] {D : Digraph V} {n : ℕ}
         Set.ncard_sdiff_singleton_of_mem hw₂, hm_nc]; omega
     have hv_in0 : (D.induce B₂).inDegree ⟨v, Set.mem_insert v _⟩ = 0 :=
       induce_inDegree_eq_zero hD.isLoopless fun y hne ↦
-        hD.isOriented (y.2.resolve_left (Subtype.coe_ne_coe.mpr hne)).1
+        hD.isOriented (y.property.resolve_left (Subtype.coe_ne_coe.mpr hne)).1
     obtain ⟨p₀, hp₀_ne⟩ := sourceCopyNe ih (hD.induce B₂) hv_in0
       (k := m - 1) (by omega) (by omega) (by omega) true
     let p := liftInduce B₂ p₀
     have hpr : Set.range p = B₂ := range_liftInduce_eq B₂ (by omega) p₀
-    have hp0_S₂ : p 0 ∈ S₂ \ {w₂} := (p₀ 0).2.resolve_left (Subtype.coe_ne_coe.mpr hp₀_ne)
+    have hp0_S₂ : p 0 ∈ S₂ \ {w₂} := (p₀ 0).property.resolve_left (Subtype.coe_ne_coe.mpr hp₀_ne)
     have hu_notB₂ : u_last ∉ B₂ := fun hm ↦
       hm.elim (fun hEq ↦ hv_not₁ (hEq ▸ hu_S₁)) (fun hz ↦ Set.disjoint_left.mp hdisj₁₂ hu_S₁ hz.1)
     obtain ⟨s1, hs1_sub, hs1_0⟩ := consSub false u_last p hpr.le rfl rfl hu_notB₂
@@ -1332,7 +1345,7 @@ private lemma grunbaum_case2b {V : Type u} [Fintype V] {D : Digraph V} {n : ℕ}
     have hS₁_card : Fintype.card S₁ = i := (card_subtype_eq_ncard S₁).trans hi_nc
     have hu_in0 : (D.induce S₁).inDegree ⟨u_last, hu_S₁⟩ = 0 :=
       induce_inDegree_eq_zero hD.isLoopless fun y hne ↦
-        hD.isOriented (hu_src y.1 y.2 (Subtype.coe_ne_coe.mpr hne))
+        hD.isOriented (hu_src y.val y.property (Subtype.coe_ne_coe.mpr hne))
     obtain ⟨g₀, hg₀_ne⟩ := sourceCopyNe ih (hD.induce S₁) hu_in0
       (k := i - 1) (by omega) (by omega) (by omega) true
     let b' : Bool := decide ((i - 1) % 2 = 0)
@@ -1341,9 +1354,9 @@ private lemma grunbaum_case2b {V : Type u} [Fintype V] {D : Digraph V} {n : ℕ}
     let u' := castAlt hb'_eq rfl (revAlt (liftInduce S₁ g₀))
     have hu'_r : Set.range u' = S₁ := by
       dsimp only [u']; rw [range_castAlt, range_revAlt]; exact range_liftInduce_eq S₁ (by omega) g₀
-    have hu'_last_eq : u' (Fin.last (i - 1)) = (g₀ 0).1 := by
+    have hu'_last_eq : u' (Fin.last (i - 1)) = (g₀ 0).val := by
       dsimp only [u']; rw [castAlt_last, revAlt_last]; rfl
-    have hu'_last_S₁ : u' (Fin.last (i - 1)) ∈ S₁ := by rw [hu'_last_eq]; exact (g₀ 0).2
+    have hu'_last_S₁ : u' (Fin.last (i - 1)) ∈ S₁ := by rw [hu'_last_eq]; exact (g₀ 0).property
     have hu'_last_ne : u' (Fin.last (i - 1)) ≠ u_last := by
       rw [hu'_last_eq]; exact Subtype.coe_ne_coe.mpr hg₀_ne
     have hout_u' : ∃ w ∈ S₂, D.Adj (u' (Fin.last (i - 1))) w := by

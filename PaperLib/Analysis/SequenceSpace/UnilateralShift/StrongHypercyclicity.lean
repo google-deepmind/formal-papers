@@ -31,6 +31,11 @@ negative dynamical witnesses for unilateral weighted backward shifts `B_w` on `C
 * `SequenceSpace.const_two_uniBackwardShift_hypermixing`,
   `SequenceSpace.const_one_uniBackwardShift_not_stronglyHypercyclic`: positive (`w ≡ 2`) and
   negative (`w ≡ 1`) dynamical witnesses.
+
+## References
+
+* Martin Liu, David Walmsley, James Xue, *Ultra hypercyclicity and its connections to mixing
+  properties*, arXiv:2312.02899 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

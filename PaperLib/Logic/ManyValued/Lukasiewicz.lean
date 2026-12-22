@@ -53,6 +53,22 @@ Formalizes infinite-valued propositional Łukasiewicz logic over `MVTerm V`:
 - `LukasiewiczLogic.decideLukDerivable`, `LukasiewiczLogic.decideLukTheorem`,
   `LukasiewiczLogic.decideLukDerivable_eq_true_iff`,
   `LukasiewiczLogic.decideLukTheorem_eq_true_iff`.
+
+## References
+
+* Wajsberg, M. (1935), Beiträge zum Metaaussagenkalkül I, Monatshefte für Mathematik und Physik
+  42, 221–242 — Wajsberg's Hilbert axiomatization (L1)–(L4) of infinite-valued Łukasiewicz
+  propositional logic.
+* Rose, A. & Rosser, J. B. (1958), Fragments of many-valued statement calculi, Trans. Amer.
+  Math. Soc. 87, 1–53 — completeness of Wajsberg's axioms for infinite-valued Łukasiewicz logic.
+* Chang, C. C. (1958/1959), Algebraic analysis of many valued logics / A new proof of the
+  completeness of the Łukasiewicz axioms, Trans. Amer. Math. Soc. 88 / 93 — MV-algebras and
+  standard [0,1] completeness.
+* Cignoli, R. L. O., D'Ottaviano, I. M. L., & Mundici, D. (2000), Algebraic Foundations of
+  Many-Valued Reasoning, Kluwer — standard reference for Lindenbaum–Tarski MV-algebras, Local
+  Deduction Theorem, and decidability.
+* Tommaso Flaminio, Sara Ugolini, *Encoding de Finetti's coherence within Lukasiewicz logic and
+  MV-algebras*, arXiv:2303.06963 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -948,7 +964,7 @@ def zipAddR : List ℚ → List ℚ → List ℚ
 side constraint lists `(ℚ × List ℚ × Bool)`. -/
 def evalBranches {n : ℕ} :
     MVTerm (Fin n) → List ((ℚ × List ℚ) × List (ℚ × List ℚ × Bool))
-  | .var i => [((0, basisList i.1), [])]
+  | .var i => [((0, basisList i.val), [])]
   | .zero => [((0, []), [])]
   | .neg a => (evalBranches a).map fun (e, cs) ↦ ((rSub 1 e.1, e.2.map (-·)), cs)
   | .add a b =>
@@ -1052,7 +1068,7 @@ private lemma getD_map_divPos (as : List ℚ) {a : ℚ} (ha : 0 < a) (i : ℕ) :
   | cons b _ ih => cases i with | zero => exact rDivPos_eq b a ha | succ i => exact ih i
 private def evalAffine {F : Type*} [CommRing F] (v : ℚ →+* F) {n : ℕ}
     (k : ℚ) (as : List ℚ) (x : Fin n → F) : F :=
-  v k + ∑ i : Fin n, v (as.getD i.1 0) * x i
+  v k + ∑ i : Fin n, v (as.getD i.val 0) * x i
 private lemma evalAffine_cast {n : ℕ} (k : ℚ) (as : List ℚ) (q : Fin n → ℚ) :
     evalAffine (Rat.castHom ℝ) k as (fun i ↦ (q i : ℝ)) =
       ((evalAffine (RingHom.id ℚ) k as q : ℚ) : ℝ) := by simp [evalAffine]
@@ -1060,7 +1076,7 @@ private lemma evalAffine_cons {F : Type*} [CommRing F] (v : ℚ →+* F) {m : �
     (k : ℚ) (as : List ℚ) (x₀ : F) (x' : Fin m → F) :
     evalAffine v k as (Fin.cons x₀ x') = v (head0 as) * x₀ + evalAffine v k (tail0 as) x' := by
   have h0 : as.getD 0 0 = head0 as := by cases as <;> rfl
-  have ht (i : Fin m) : as.getD (i.1 + 1) 0 = (tail0 as).getD i.1 0 := by cases as <;> rfl
+  have ht (i : Fin m) : as.getD (i.val + 1) 0 = (tail0 as).getD i.val 0 := by cases as <;> rfl
   simp only [evalAffine, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, Fin.val_zero,
     Fin.val_succ, h0, ht]; ring
 private lemma evalAffine_zipAddR {F : Type*} [CommRing F] (v : ℚ →+* F) {n : ℕ}
@@ -1075,8 +1091,8 @@ private lemma evalAffine_map_neg {F : Type*} [CommRing F] (v : ℚ →+* F) {n :
 private lemma evalAffine_map_divPos {F : Type*} [Field F] (v : ℚ →+* F) {n : ℕ}
     (k : ℚ) (as : List ℚ) {a : ℚ} (ha : 0 < a) (x : Fin n → F) :
     evalAffine v (rDivPos k a) (as.map (rDivPos · a)) x = evalAffine v k as x / v a := by
-  have hsum : ∑ i : Fin n, v ((as.map (rDivPos · a)).getD i.1 0) * x i =
-      (∑ i : Fin n, v (as.getD i.1 0) * x i) * (v a)⁻¹ := by
+  have hsum : ∑ i : Fin n, v ((as.map (rDivPos · a)).getD i.val 0) * x i =
+      (∑ i : Fin n, v (as.getD i.val 0) * x i) * (v a)⁻¹ := by
     rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [getD_map_divPos _ ha, map_div₀, div_eq_mul_inv]; ring
   rw [evalAffine, evalAffine, hsum, rDivPos_eq _ _ ha, map_div₀, add_div,
@@ -1391,7 +1407,7 @@ private lemma ctxBranches_sound {n : ℕ} (ctx : List (MVTerm (Fin n))) (x : Fin
       have hge := hcs _ List.mem_cons_self; dsimp only [cHolds] at hge
       rw [evalAffine_sub_one, ← hψ, sub_nonneg] at hge
       simp only [Bool.false_eq_true, ↓reduceIte] at hge
-      exact Subtype.ext ((le_antisymm (γ.eval x).2.2 hge).trans coe_mvOne_icc.symm)
+      exact Subtype.ext ((le_antisymm (γ.eval x).property.2 hge).trans coe_mvOne_icc.symm)
     · exact ih hcs' (fun c hc ↦ hcs c (List.mem_cons_of_mem _ (List.mem_append_right _ hc)))
         γ hrest
 private lemma ctxBranches_complete {n : ℕ} (ctx : List (MVTerm (Fin n))) (x : Fin n → unitInterval)
@@ -1443,12 +1459,12 @@ theorem decideLukDerivable_eq_true_iff {n : ℕ} (ctx : List (MVTerm (Fin n)))
     refine ⟨csCtx, hc, (ePhi, csPhi), hp, fmSat_complete _ ⟨fun i ↦ (x i : ℝ), fun c hm ↦ ?_⟩⟩
     rcases List.mem_append.mp hm with hleft | hright
     · rcases List.mem_append.mp hleft with hcb | hctx_m
-      · exact (cubeBounds_iff (fun i ↦ (x i : ℝ))).mpr (fun i ↦ (x i).2) c hcb
+      · exact (cubeBounds_iff (fun i ↦ (x i : ℝ))).mpr (fun i ↦ (x i).property) c hcb
       · exact hcsCtx c hctx_m
     · rcases List.mem_cons.mp hright with rfl | hphi_m
       · dsimp only [cHolds]; have hphi_eq := evalBranches_sound φ x (ePhi, csPhi) hp hcsPhi
         rw [evalAffine_map_neg, map_one, ← hphi_eq, sub_pos]
-        exact lt_of_le_of_ne (φ.eval x).2.2 fun heq ↦
+        exact lt_of_le_of_ne (φ.eval x).property.2 fun heq ↦
           hne (Subtype.ext (heq.trans coe_mvOne_icc.symm))
       · exact hcsPhi c hphi_m
 /-- **Soundness and completeness of `decideLukTheorem`**:

@@ -33,6 +33,11 @@ covariant stationarity `(D_t 𝒯_{x, tη}(v))|_{t=0} = 0`, and the induced cand
   a `C^n` vector transport `𝒯`, and a locally `C^n` connection `∇`, `ℛ` is a `C^n` retraction on
   `TM` if and only if `𝒯` is initially parallel, accompanied by a sharpness counterexample on
   `ℝ` (`RiemannianGeometry.tangentBundleRetraction_scaling_counterexample`).
+
+## References
+
+* Estefanía Loayza-Romero, Benedikt Sibum, Kathrin Welker, *Retraction based regression methods
+  on Riemannian manifolds*, arXiv:2606.02116 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,7 +105,7 @@ def tangentBundleRetraction
     (z : TangentBundle I M) (ξ : TangentSpace I.tangent z) : TangentBundle I M :=
   let η : TangentSpace I z.proj := horizontalProj z ξ
   let ζ : TangentSpace I z.proj := connectionConnector cov z ξ
-  TotalSpace.mk' E (R (TotalSpace.mk' E z.proj η : TangentBundle I M)) (T z.proj η (z.2 + ζ))
+  TotalSpace.mk' E (R (TotalSpace.mk' E z.proj η : TangentBundle I M)) (T z.proj η (z.snd + ζ))
 
 /-- Base-point projection of `tangentBundleRetraction`. -/
 @[simp]
@@ -122,8 +127,8 @@ theorem tangentBundleRetraction_snd
     (T : ∀ (x : M) (η : TangentSpace I x),
       TangentSpace I x →L[ℝ] TangentSpace I (R (TotalSpace.mk' E x η : TangentBundle I M)))
     (z : TangentBundle I M) (ξ : TangentSpace I.tangent z) :
-    (tangentBundleRetraction cov R T z ξ).2 =
-      T z.proj (horizontalProj z ξ) (z.2 + connectionConnector cov z ξ) := by
+    (tangentBundleRetraction cov R T z ξ).snd =
+      T z.proj (horizontalProj z ξ) (z.snd + connectionConnector cov z ξ) := by
   rfl
 
 /-- At `ξ = 0_z`, `ℛ_z(0_z) = z` whenever `𝒯_{x, 0_x}(v) = v`. -/
@@ -136,7 +141,7 @@ theorem tangentBundleRetraction_zero
     tangentBundleRetraction cov R T z 0 = z := by
   dsimp only [tangentBundleRetraction]
   rw [map_zero, map_zero, add_zero]
-  exact hT.apply_zero z.proj z.2
+  exact hT.apply_zero z.proj z.snd
 
 section InducedRetractionCalculus
 
@@ -193,7 +198,7 @@ theorem horizontalProj_mfderiv_tangentBundleRetraction_zero
   let η : TangentSpace I z.proj := horizontalProj z ξ
   let ζ : TangentSpace I z.proj := connectionConnector cov z ξ
   let u : ℝ → M := fun t ↦ R (TotalSpace.mk' E z.proj (t • η) : TangentBundle I M)
-  let W : ∀ t : ℝ, TangentSpace I (u t) := fun t ↦ T z.proj (t • η) (z.2 + t • ζ)
+  let W : ∀ t : ℝ, TangentSpace I (u t) := fun t ↦ T z.proj (t • η) (z.snd + t • ζ)
   let γ : ℝ → TangentBundle I M := fun t ↦ TotalSpace.mk' E (u t) (W t)
   let gE : E × E → TangentBundle I M := fun w ↦
     tangentBundleRetraction cov R T z ((tangentSpaceCastModel I.tangent z).symm w)
@@ -288,7 +293,7 @@ theorem connectionConnector_mfderiv_tangentBundleRetraction_zero
     (hdiff_v : MDifferentiableAt 𝓘(ℝ) I.tangent
       (fun t : ℝ ↦ TotalSpace.mk' E
         (R (TotalSpace.mk' E z.proj (t • horizontalProj z ξ) : TangentBundle I M))
-        (T z.proj (t • horizontalProj z ξ) z.2)) 0)
+        (T z.proj (t • horizontalProj z ξ) z.snd)) 0)
     (hdiff_ver : MDifferentiableAt 𝓘(ℝ) I.tangent
       (fun t : ℝ ↦ TotalSpace.mk' E
         (R (TotalSpace.mk' E z.proj (t • horizontalProj z ξ) : TangentBundle I M))
@@ -300,12 +305,12 @@ theorem connectionConnector_mfderiv_tangentBundleRetraction_zero
           (tangentSpaceCastModel I.tangent z ξ)) =
       cov.alongCurve
         (fun t : ℝ ↦ R (TotalSpace.mk' E z.proj (t • horizontalProj z ξ) : TangentBundle I M))
-        (fun t : ℝ ↦ T z.proj (t • horizontalProj z ξ) z.2) 0 +
+        (fun t : ℝ ↦ T z.proj (t • horizontalProj z ξ) z.snd) 0 +
       T z.proj ((0 : ℝ) • horizontalProj z ξ) (connectionConnector cov z ξ) := by
   let η : TangentSpace I z.proj := horizontalProj z ξ
   let ζ : TangentSpace I z.proj := connectionConnector cov z ξ
   let u : ℝ → M := fun t ↦ R (TotalSpace.mk' E z.proj (t • η) : TangentBundle I M)
-  let W : ∀ t : ℝ, TangentSpace I (u t) := fun t ↦ T z.proj (t • η) (z.2 + t • ζ)
+  let W : ∀ t : ℝ, TangentSpace I (u t) := fun t ↦ T z.proj (t • η) (z.snd + t • ζ)
   let γ : ℝ → TangentBundle I M := fun t ↦ TotalSpace.mk' E (u t) (W t)
   let gE : E × E → TangentBundle I M := fun w ↦
     tangentBundleRetraction cov R T z ((tangentSpaceCastModel I.tangent z).symm w)
@@ -345,7 +350,7 @@ theorem connectionConnector_mfderiv_tangentBundleRetraction_zero
         cov.alongCurve u W 0 :=
     connectionConnector_curveVelocity_tangentCurve cov W hγ_diff
   have hsec_v : DifferentiableAt ℝ
-      (TauCeti.Manifold.sectionCoord ℝ (F := E) u (fun t ↦ T z.proj (t • η) z.2) (u 0)) 0 :=
+      (TauCeti.Manifold.sectionCoord ℝ (F := E) u (fun t ↦ T z.proj (t • η) z.snd) (u 0)) 0 :=
     differentiableAt_sectionCoord_of_mdifferentiableAt _ hdiff_v
   have hsec_ver : DifferentiableAt ℝ
       (TauCeti.Manifold.sectionCoord ℝ (F := E) u (fun t ↦ T z.proj (t • η) ζ) (u 0)) 0 :=
@@ -355,12 +360,12 @@ theorem connectionConnector_mfderiv_tangentBundleRetraction_zero
     rw [TauCeti.Manifold.sectionCoord_fun_smul]
     exact differentiableAt_id.smul hsec_ver
   have halong : cov.alongCurve u W 0 =
-      cov.alongCurve u (fun t ↦ T z.proj (t • η) z.2) 0 + T z.proj ((0 : ℝ) • η) ζ := by
+      cov.alongCurve u (fun t ↦ T z.proj (t • η) z.snd) 0 + T z.proj ((0 : ℝ) • η) ζ := by
     have hW_eq : W = fun t : ℝ ↦
-        (fun s : ℝ ↦ T z.proj (s • η) z.2) t + (fun s : ℝ ↦ s • T z.proj (s • η) ζ) t := by
+        (fun s : ℝ ↦ T z.proj (s • η) z.snd) t + (fun s : ℝ ↦ s • T z.proj (s • η) ζ) t := by
       ext t
       simp only [W, map_add, map_smul]
-    rw [hW_eq, cov.alongCurve_add u (fun t ↦ T z.proj (t • η) z.2)
+    rw [hW_eq, cov.alongCurve_add u (fun t ↦ T z.proj (t • η) z.snd)
       (fun t ↦ t • T z.proj (t • η) ζ) hsec_v hsec_smul,
       cov.alongCurve_smul u (fun t ↦ T z.proj (t • η) ζ) (fun t : ℝ ↦ t)
         differentiableAt_id hsec_ver,
@@ -393,9 +398,9 @@ theorem isManifoldRetraction_tangentBundleRetraction_iff
     (hT : IsVectorTransport n R U T) :
     IsManifoldRetraction n
       (fun w : TangentBundle I.tangent (TangentBundle I M) ↦
-        tangentBundleRetraction cov R T w.proj w.2)
+        tangentBundleRetraction cov R T w.proj w.snd)
       {w : TangentBundle I.tangent (TangentBundle I M) |
-        TotalSpace.mk' E w.proj.proj (horizontalProj w.proj w.2) ∈ U} ↔
+        TotalSpace.mk' E w.proj.proj (horizontalProj w.proj w.snd) ∈ U} ↔
       IsInitiallyParallelTransport cov R T := by
   have _ : IsManifold I (1 + 1) M := by
     simpa only [one_add_one_eq_two] using (inferInstance : IsManifold I 2 M)
@@ -413,7 +418,7 @@ theorem isManifoldRetraction_tangentBundleRetraction_iff
     TangentBundle.contMDiffVectorBundle (n := n)
   have hn0 : n ≠ 0 := (lt_of_lt_of_le zero_lt_one hn).ne'
   let U2 : Set (TangentBundle I.tangent (TangentBundle I M)) :=
-    {w | TotalSpace.mk' E w.proj.proj (horizontalProj w.proj w.2) ∈ U}
+    {w | TotalSpace.mk' E w.proj.proj (horizontalProj w.proj w.snd) ∈ U}
   have hproj_cd : ContMDiff I.tangent I (n + 1)
       (TotalSpace.proj : TangentBundle I M → M) :=
     Bundle.contMDiff_proj (TangentSpace I : M → Type _)
@@ -488,7 +493,7 @@ theorem isManifoldRetraction_tangentBundleRetraction_iff
     exact hcomp_cd.mdifferentiableAt hn0
   have hsmooth : ContMDiffOn I.tangent.tangent I.tangent n
       (fun w : TangentBundle I.tangent (TangentBundle I M) ↦
-        tangentBundleRetraction cov R T w.proj w.2) U2 := by
+        tangentBundleRetraction cov R T w.proj w.snd) U2 := by
     intro w₀ hw₀
     refine ContMDiffAt.contMDiffWithinAt ?_
     let z₀ : TangentBundle I M := w₀.proj
@@ -573,14 +578,14 @@ theorem isManifoldRetraction_tangentBundleRetraction_iff
         w.proj.proj ∈ e₀.baseSet →
         e₀.symmL ℝ w.proj.proj
           (e₀ (tangentMap I.tangent I (TotalSpace.proj : TangentBundle I M → M) w)).2 =
-          horizontalProj w.proj w.2 := by
+          horizontalProj w.proj w.snd := by
       intro w hw_proj_base
       have h1 : (e₀ (tangentMap I.tangent I (TotalSpace.proj : TangentBundle I M → M) w)).2 =
           e₀.continuousLinearMapAt ℝ w.proj.proj
-            (mfderiv I.tangent I (TotalSpace.proj : TangentBundle I M → M) w.proj w.2) :=
+            (mfderiv I.tangent I (TotalSpace.proj : TangentBundle I M → M) w.proj w.snd) :=
         (e₀.continuousLinearMapAt_apply_of_mem (R := ℝ) hw_proj_base _).symm
       rw [h1, e₀.symmL_continuousLinearMapAt (R := ℝ) hw_proj_base]
-      exact (horizontalProj_apply w.proj w.2).symm
+      exact (horizontalProj_apply w.proj w.snd).symm
     have hqMap₀_mem : qMap w₀ ∈ {p : M × E × E | p.1 ∈ e₀.baseSet ∧
         (TotalSpace.mk' E p.1 (e₀.symmL ℝ p.1 p.2.1) : TangentBundle I M) ∈ U} := by
       refine ⟨hz₀_base, ?_⟩
@@ -598,7 +603,7 @@ theorem isManifoldRetraction_tangentBundleRetraction_iff
     have hconn_eq : e₀.symmL ℝ w.proj.proj
         (inTangentCoordinates I.tangent I id TotalSpace.proj (connectionConnector cov)
           z₀ w.proj (eT₀ w).2) =
-        connectionConnector cov w.proj w.2 := by
+        connectionConnector cov w.proj w.snd := by
       simp only [inTangentCoordinates, ContinuousLinearMap.inCoordinates, id_eq,
         Function.comp_apply, ContinuousLinearMap.coe_comp]
       rw [← eT₀.continuousLinearMapAt_apply_of_mem (R := ℝ) hw_base,
@@ -608,7 +613,7 @@ theorem isManifoldRetraction_tangentBundleRetraction_iff
         ((e₀ w.proj).2 +
           inTangentCoordinates I.tangent I id TotalSpace.proj (connectionConnector cov)
             z₀ w.proj (eT₀ w).2) =
-        w.proj.snd + connectionConnector cov w.proj w.2 := by
+        w.proj.snd + connectionConnector cov w.proj w.snd := by
       rw [map_add, hconn_eq]
       have hv0 : e₀.symmL ℝ w.proj.proj (e₀ w.proj).2 = w.proj.snd := by
         have h1 : (e₀ w.proj).2 = e₀.continuousLinearMapAt ℝ w.proj.proj w.proj.snd :=
@@ -667,14 +672,14 @@ theorem isManifoldRetraction_tangentBundleRetraction_iff
     ext ξ
     have hconn := connectionConnector_mfderiv_tangentBundleRetraction_zero
       (cov := cov) hT z ξ (hdiff_z z)
-      (hcurve z.proj (horizontalProj z ξ) z.2)
+      (hcurve z.proj (horizontalProj z ξ) z.snd)
       (hcurve z.proj (horizontalProj z ξ) (connectionConnector cov z ξ))
     have hT0 : T z.proj ((0 : ℝ) • horizontalProj z ξ) (connectionConnector cov z ξ) =
         connectionConnector cov z ξ := by
       rw [zero_smul]
-      exact congrArg (fun p : TangentBundle I M ↦ (p.2 : E))
+      exact congrArg (fun p : TangentBundle I M ↦ (p.snd : E))
         (hT.apply_zero z.proj (connectionConnector cov z ξ))
-    rw [hpar z.proj (horizontalProj z ξ) z.2, hT0] at hconn
+    rw [hpar z.proj (horizontalProj z ξ) z.snd, hT0] at hconn
     have hconn' : connectionConnector cov z
         ((mfderiv 𝓘(ℝ, E × E) I.tangent
           (fun w : E × E ↦ tangentBundleRetraction cov R T z
@@ -703,7 +708,7 @@ end InducedRetractionCalculus
 /-- Addition retraction `R_x(η) = x + η` on `ℝ`. -/
 def oneDimAddRetraction :
     TangentBundle 𝓘(ℝ, ℝ) ℝ → ℝ :=
-  fun z ↦ z.proj + tangentSpaceCastModel 𝓘(ℝ, ℝ) z.proj z.2
+  fun z ↦ z.proj + tangentSpaceCastModel 𝓘(ℝ, ℝ) z.proj z.snd
 
 /-- Smooth scaling vector transport `𝒯_{x, η}(ξ) = (1 + η) • ξ` on `ℝ`. -/
 def oneDimScalingTransport
@@ -923,7 +928,7 @@ theorem tangentBundleRetraction_scaling_counterexample :
             (horizontalProj oneDimBaseTangent
               ((tangentSpaceCastModel 𝓘(ℝ, ℝ).tangent oneDimBaseTangent).symm w))) *
           tangentSpaceCastModel 𝓘(ℝ, ℝ) oneDimBaseTangent.proj
-            (oneDimBaseTangent.2 + connectionConnector cov oneDimBaseTangent
+            (oneDimBaseTangent.snd + connectionConnector cov oneDimBaseTangent
               ((tangentSpaceCastModel 𝓘(ℝ, ℝ).tangent oneDimBaseTangent).symm w)) =
         (1 + w.1) * (1 + w.2)
       rw [map_add, hhor, hcon]

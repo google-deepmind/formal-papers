@@ -64,6 +64,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   2005, `doi:10.1007/0-387-27605-x`.
 - L. Wasserman, *All of Statistics: A Concise Course in Statistical Inference*, Springer, New York,
   2004, `doi:10.1007/978-0-387-21736-9`.
+* Ryan Martin, *Regularized e-processes: anytime valid inference with knowledge-based efficiency
+  gains*, arXiv:2410.01427 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -691,14 +693,15 @@ theorem isAdmissiblePToECalibrator_iff_maximal {g : ℝ → ℝ≥0∞} :
     have hδ0 : δ = 0 := (ENNReal.add_right_inj hg1_ne_top).mp (by simpa [f₂] using heq1)
     exact le_antisymm hg.setLIntegral_Ioo_le_one (tsub_eq_zero_iff_le.mp hδ0)
   have hlcont : ∀ u ∈ Set.Ioc (0 : ℝ) 1, ContinuousWithinAt g (Set.Iic u) u := by
-    let L : ℝ → ℝ≥0∞ := fun x ↦ ⨅ s : Set.Ico (0 : ℝ) x, g s.1
+    let L : ℝ → ℝ≥0∞ := fun x ↦ ⨅ s : Set.Ico (0 : ℝ) x, g s.val
     let f₃ : ℝ → ℝ≥0∞ := fun x ↦ if x ≤ 0 then ⊤ else if x ≤ 1 then L x else g x
     have hf₃_Ioc {x : ℝ} (hx : x ∈ Set.Ioc (0 : ℝ) 1) : f₃ x = L x := by
       simp [f₃, not_le.mpr hx.1, hx.2]
     have h_le_L {x : ℝ} (hx : x ∈ Set.Ioc (0 : ℝ) 1) : g x ≤ L x :=
-      le_iInf fun s ↦ hg.antitoneOn ⟨s.2.1, s.2.2.le.trans hx.2⟩ ⟨hx.1.le, hx.2⟩ s.2.2.le
+      le_iInf fun s ↦ hg.antitoneOn ⟨s.property.1, s.property.2.le.trans hx.2⟩ ⟨hx.1.le, hx.2⟩
+          s.property.2.le
     have hL_lt {x y : ℝ} (hx : 0 < x) (hxy : x < y) : L y ≤ g x :=
-      iInf_le (fun s : Set.Ico (0 : ℝ) y ↦ g s.1) ⟨x, hx.le, hxy⟩
+      iInf_le (fun s : Set.Ico (0 : ℝ) y ↦ g s.val) ⟨x, hx.le, hxy⟩
     have hL_fin {x : ℝ} (hx : x ∈ Set.Ioc (0 : ℝ) 1) : L x < ⊤ :=
       (hL_lt (half_pos hx.1) (half_lt_self hx.1)).trans_lt
         (hg.lt_top ⟨half_pos hx.1, (half_lt_self hx.1).le.trans hx.2⟩)
@@ -711,25 +714,28 @@ theorem isAdmissiblePToECalibrator_iff_maximal {g : ℝ → ℝ≥0∞} :
           exact (hL_lt hx_pos hxy_lt).trans (h_le_L ⟨hx_pos, hx.2⟩)
     have hD_count : {u ∈ Set.Ioo (0 : ℝ) 1 | g u < L u}.Countable := by
       let D := {u ∈ Set.Ioo (0 : ℝ) 1 | g u < L u}
-      have hq : ∀ u : D, ∃ q : ℚ, (g u.1).toReal < (q : ℝ) ∧ (q : ℝ) < (L u.1).toReal := fun u ↦ by
-        have hlt_real : (g u.1).toReal < (L u.1).toReal :=
-          (ENNReal.toReal_lt_toReal (hg.lt_top ⟨u.2.1.1, u.2.1.2.le⟩).ne
-            (hL_fin ⟨u.2.1.1, u.2.1.2.le⟩).ne).mpr u.2.2
+      have hq : ∀ u : D, ∃ q : ℚ, (g u.val).toReal < (q : ℝ) ∧ (q : ℝ) < (L u.val).toReal :=
+          fun u ↦ by
+        have hlt_real : (g u.val).toReal < (L u.val).toReal :=
+          (ENNReal.toReal_lt_toReal (hg.lt_top ⟨u.property.1.1, u.property.1.2.le⟩).ne
+            (hL_fin ⟨u.property.1.1, u.property.1.2.le⟩).ne).mpr u.property.2
         exact exists_rat_btwn hlt_real
       choose q hq using hq
       have hq_inj : Function.Injective q := fun u v huv ↦ by
         by_contra hne
         have hq_eq : (q u : ℝ) = (q v : ℝ) := congrArg Rat.cast huv
         rcases lt_or_gt_of_ne (Subtype.coe_ne_coe.mpr hne) with hlt | hlt
-        · have h1 : (q v : ℝ) < (L v.1).toReal := (hq v).2
-          have h2 : (L v.1).toReal ≤ (g u.1).toReal :=
-            ENNReal.toReal_mono (hg.lt_top ⟨u.2.1.1, u.2.1.2.le⟩).ne (hL_lt u.2.1.1 hlt)
-          have h3 : (g u.1).toReal < (q u : ℝ) := (hq u).1
+        · have h1 : (q v : ℝ) < (L v.val).toReal := (hq v).2
+          have h2 : (L v.val).toReal ≤ (g u.val).toReal :=
+            ENNReal.toReal_mono (hg.lt_top ⟨u.property.1.1, u.property.1.2.le⟩).ne
+                (hL_lt u.property.1.1 hlt)
+          have h3 : (g u.val).toReal < (q u : ℝ) := (hq u).1
           linarith
-        · have h1 : (q u : ℝ) < (L u.1).toReal := (hq u).2
-          have h2 : (L u.1).toReal ≤ (g v.1).toReal :=
-            ENNReal.toReal_mono (hg.lt_top ⟨v.2.1.1, v.2.1.2.le⟩).ne (hL_lt v.2.1.1 hlt)
-          have h3 : (g v.1).toReal < (q v : ℝ) := (hq v).1
+        · have h1 : (q u : ℝ) < (L u.val).toReal := (hq u).2
+          have h2 : (L u.val).toReal ≤ (g v.val).toReal :=
+            ENNReal.toReal_mono (hg.lt_top ⟨v.property.1.1, v.property.1.2.le⟩).ne
+                (hL_lt v.property.1.1 hlt)
+          have h3 : (g v.val).toReal < (q v : ℝ) := (hq v).1
           linarith
       exact hq_inj.countable
     have hf₃_ae : f₃ =ᵐ[volume.restrict (Set.Ioo (0 : ℝ) 1)] g := by
@@ -760,9 +766,10 @@ theorem isAdmissiblePToECalibrator_iff_maximal {g : ℝ → ℝ≥0∞} :
       exact ha.trans_le (hg.antitoneOn ⟨hx.1.le, hx.2.trans hu.2⟩ ⟨hu.1.le, hu.2⟩ hx.2)
     · rw [hgu_eq] at hb
       obtain ⟨s, hs_lt⟩ := iInf_lt_iff.mp hb
-      filter_upwards [Ioc_mem_nhdsLE s.2.2] with x hx
-      have hx_le : g x ≤ g s.1 :=
-        hg.antitoneOn ⟨s.2.1, s.2.2.le.trans hu.2⟩ ⟨s.2.1.trans hx.1.le, hx.2.trans hu.2⟩ hx.1.le
+      filter_upwards [Ioc_mem_nhdsLE s.property.2] with x hx
+      have hx_le : g x ≤ g s.val :=
+        hg.antitoneOn ⟨s.property.1, s.property.2.le.trans hu.2⟩ ⟨s.property.1.trans hx.1.le,
+            hx.2.trans hu.2⟩ hx.1.le
       exact hx_le.trans_lt hs_lt
   exact ⟨hg.antitoneOn, h0, hlcont, hint_eq⟩
 

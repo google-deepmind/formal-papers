@@ -57,6 +57,11 @@ $K : \mathrm{ProperCone}\,\mathbb{R}\, X$:
   `SetValuedMap.zero_mem_conicUpperFrechetSubdiff_Icc_sq`,
   `SetValuedMap.zero_mem_conicFrechetSubdiff_Icc_abs`,
   `SetValuedMap.conicUpperFrechetSubdiff_Icc_abs_eq_empty`, `SetValuedMap.isKLipschitzAt_Icc_abs`.
+
+## References
+
+* Marius Durea, Elena-Andreea Florea, *Conic cancellation laws and some applications*,
+  arXiv:2307.07185 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

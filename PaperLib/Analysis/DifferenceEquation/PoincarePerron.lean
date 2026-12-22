@@ -19,6 +19,11 @@ continuants and Pincherle's theorem (`cfNum`, `cfDen`, `pincherle_tendsto_cf`,
 product asymptotics (`exists_asymptotic_pow_of_summable`, `exists_asymptotic_prod_of_summable_sq`),
 Coffman's double-root theorem (`exists_coffman_tail`, `exists_coffman_minimal`), and Kreuser–Perron
 power growth (`exists_kreuser_perron_gt`, `exists_kreuser_perron_eq`).
+
+## References
+
+* Davide Batic, Marek Nowakowski, *The mathematical foundations of the asymptotic iteration
+  method*, arXiv:2303.03262 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

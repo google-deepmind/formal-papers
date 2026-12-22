@@ -489,7 +489,7 @@ theorem exists_rat_dotProduct_eq_roundingVec {d : ℕ} {B E : Set ℝ}
     rw [hsum, eq_div_iff hc_ne]
     linarith
   let S_R : Set (EuclideanSpace ℝ (Fin d)) :=
-    (fun u : ↑(B \ E) ↦ WithLp.toLp 2 (fun j ↦ (roundingVec z u.1 j : ℝ))) '' Set.univ
+    (fun u : ↑(B \ E) ↦ WithLp.toLp 2 (fun j ↦ (roundingVec z u.val j : ℝ))) '' Set.univ
   have hspan_top : Submodule.span ℝ S_R = ⊤ := by
     rcases Nat.eq_zero_or_pos d with rfl | hd
     · exact eq_top_iff.mpr fun x _ ↦ Subsingleton.elim x 0 ▸ Submodule.zero_mem _
@@ -514,7 +514,7 @@ theorem exists_rat_dotProduct_eq_roundingVec {d : ℕ} {B E : Set ℝ}
   have hu_ex : ∀ i : Fin d, ∃ u ∈ B \ E,
       WithLp.toLp 2 (fun j ↦ (roundingVec z u j : ℝ)) = (e_idx i : EuclideanSpace ℝ (Fin d)) :=
     fun i ↦ by
-      obtain ⟨⟨u, hu⟩, _, hu_eq⟩ := hb_sub (e_idx i).2
+      obtain ⟨⟨u, hu⟩, _, hu_eq⟩ := hb_sub (e_idx i).property
       exact ⟨u, hu, hu_eq⟩
   choose u_fam hu_mem hu_eq using hu_ex
   let M : Matrix (Fin d) (Fin d) ℚ := Matrix.of fun i j ↦ (roundingVec z (u_fam i) j : ℚ)
@@ -571,18 +571,18 @@ theorem exists_coordSub_isom_of_subspace_span_int {d : ℕ} (S : Set (Fin d → 
   let S_R : Set (EuclideanSpace ℝ (Fin d)) :=
     (fun s : Fin d → ℤ ↦ WithLp.toLp 2 (fun j ↦ (s j : ℝ))) '' S
   obtain ⟨b_set, hb_sub, hb_span, hb_li⟩ := exists_linearIndependent ℝ S_R
-  let bW_fn : b_set → W := fun x ↦ ⟨x.1, Submodule.subset_span (hb_sub x.2)⟩
+  let bW_fn : b_set → W := fun x ↦ ⟨x.val, Submodule.subset_span (hb_sub x.property)⟩
   have hbW_li : LinearIndependent ℝ bW_fn :=
     LinearIndependent.of_comp W.subtype hb_li
   have hbW_span : ⊤ ≤ Submodule.span ℝ (Set.range bW_fn) := by
     intro x _
     have himg : W.subtype '' Set.range bW_fn = b_set := by
       ext y
-      exact ⟨by rintro ⟨z, ⟨w, rfl⟩, rfl⟩; exact w.2,
+      exact ⟨by rintro ⟨z, ⟨w, rfl⟩, rfl⟩; exact w.property,
         fun hy ↦ ⟨⟨y, Submodule.subset_span (hb_sub hy)⟩, ⟨⟨y, hy⟩, rfl⟩, rfl⟩⟩
     have hx_map : W.subtype x ∈ (Submodule.span ℝ (Set.range bW_fn)).map W.subtype := by
       rw [Submodule.map_span, himg, hb_span]
-      exact x.2
+      exact x.property
     obtain ⟨y, hy, hyx⟩ := hx_map
     exact (W.subtype_injective hyx) ▸ hy
   let bW : Basis b_set ℝ W := Basis.mk hbW_li hbW_span
@@ -591,7 +591,7 @@ theorem exists_coordSub_isom_of_subspace_span_int {d : ℕ} (S : Set (Fin d → 
   let e_idx : Fin d' ≃ b_set := (@Fintype.equivFinOfCardEq b_set instFin d' hb_card).symm
   have hv_ex : ∀ k : Fin d', ∃ s ∈ S,
       WithLp.toLp 2 (fun j ↦ (s j : ℝ)) = (e_idx k : EuclideanSpace ℝ (Fin d)) := fun k ↦
-    hb_sub (e_idx k).2
+    hb_sub (e_idx k).property
   choose v _hv_mem hv_eq using hv_ex
   let A : Matrix (Fin d) (Fin d') ℚ := Matrix.of fun j k ↦ (v k j : ℚ)
   let A_R : Matrix (Fin d) (Fin d') ℝ := A.map (Rat.cast : ℚ → ℝ)
@@ -630,7 +630,7 @@ theorem exists_coordSub_isom_of_subspace_span_int {d : ℕ} (S : Set (Fin d → 
     simpa [finrank_euclideanSpace_fin] using (Module.finrank_eq_card_basis r_basis).symm
   let e_row : Fin d' ≃ r_set := (@Fintype.equivFinOfCardEq r_set instFinR d' hr_card).symm
   have hι_ex : ∀ i : Fin d', ∃ j : Fin d, rowVec j = (e_row i : EuclideanSpace ℝ (Fin d')) :=
-    fun i ↦ hr_sub (e_row i).2
+    fun i ↦ hr_sub (e_row i).property
   choose ι_fn hι_eq using hι_ex
   have hrow_li : LinearIndependent ℝ (fun i : Fin d' ↦ rowVec (ι_fn i)) := by
     have heq : (fun i : Fin d' ↦ rowVec (ι_fn i)) =
@@ -684,7 +684,7 @@ theorem exists_coordSub_isom_of_subspace_span_int {d : ℕ} (S : Set (Fin d → 
       change (W.subtype (∑ k : Fin d', α k • bW (e_idx k))) l = _
       rw [map_sum]
       simp [bW, bW_fn]
-    change (∑ k : Fin d', α k • bW (e_idx k) : W).1 l = (s l : ℝ) at h1
+    change (∑ k : Fin d', α k • bW (e_idx k) : W).val l = (s l : ℝ) at h1
     rw [← h1, h3, h2]
   calc (s j : ℝ)
       = ∑ k : Fin d', α k * (v k j : ℝ) := hα_coord j
@@ -876,7 +876,7 @@ private lemma exists_min_pos_nat_smul_mem_dual_aux {d : ℕ}
   have hround_int : ∀ u : L,
       (round ((M : ℝ) * ∑ j : Fin d, (q j : ℝ) * (u : EuclideanSpace ℝ (Fin d)) j) : ℝ) =
         (M : ℝ) * ∑ j : Fin d, (q j : ℝ) * (u : EuclideanSpace ℝ (Fin d)) j := fun u ↦ by
-    obtain ⟨m, hm⟩ := (ZLattice.mem_dual).mp hM_mem (u : EuclideanSpace ℝ (Fin d)) u.2
+    obtain ⟨m, hm⟩ := (ZLattice.mem_dual).mp hM_mem (u : EuclideanSpace ℝ (Fin d)) u.property
     rw [hinner_eq] at hm
     rw [hm, round_intCast]
   let fZ : L →+ ℤ :=
@@ -899,7 +899,7 @@ private lemma exists_min_pos_nat_smul_mem_dual_aux {d : ℕ}
     rw [ZMod.intCast_zmod_eq_zero_iff_dvd, hL'_iff]
     constructor
     · rintro ⟨k, hk⟩
-      refine ⟨u.2, k, ?_⟩
+      refine ⟨u.property, k, ?_⟩
       have h1 := hround_int u
       have h2 : (fZ u : ℝ) = (M : ℝ) * (k : ℝ) := by exact_mod_cast hk
       change (fZ u : ℝ) = (M : ℝ) * ∑ j : Fin d, (q j : ℝ) * (u : EuclideanSpace ℝ (Fin d)) j at h1
@@ -997,7 +997,7 @@ private lemma exists_min_pos_nat_smul_mem_dual_aux {d : ℕ}
       ext y; simp only [Set.mem_preimage, Set.mem_singleton_iff, f]
       exact ⟨fun h ↦ Subtype.ext (congrArg (fun w : L ↦ (w : EuclideanSpace ℝ (Fin d))) h),
         fun h ↦ by rw [h]⟩]
-    exact (isOpen_discrete {f x}).preimage (continuous_subtype_val.subtype_mk _)
+    exact (isOpen_discrete {f x}).preimage (continuous_subtypeVal.subtype_mk _)
   have hL'_lat : IsZLattice ℝ L' := by
     refine ⟨?_⟩
     rw [eq_top_iff, ← (inferInstance : IsZLattice ℝ L).span_top, Submodule.span_le]
@@ -1119,7 +1119,7 @@ theorem exists_min_pos_nat_smul_mem_dual {d : ℕ} (_hd : 1 ≤ d)
       ext y; simp only [Set.mem_preimage, Set.mem_singleton_iff, f]
       exact ⟨fun h ↦ Subtype.ext (congrArg (fun w : L ↦ (w : EuclideanSpace ℝ (Fin d))) h),
         fun h ↦ by rw [h]⟩]
-    exact (isOpen_discrete {f x}).preimage (continuous_subtype_val.subtype_mk _)
+    exact (isOpen_discrete {f x}).preimage (continuous_subtypeVal.subtype_mk _)
   have hL'_lat : IsZLattice ℝ L' := by
     refine ⟨?_⟩
     rw [eq_top_iff, ← (inferInstance : IsZLattice ℝ L).span_top, Submodule.span_le]
@@ -1236,7 +1236,7 @@ private lemma isCGAP_of_dualLattice_convex_with_basis {d m : ℕ}
       refine ⟨hν, ?_⟩
       dsimp only [Function.comp_apply]
       rw [hT_φZ]
-      exact (∑ j : Fin d, ν j • b j).2
+      exact (∑ j : Fin d, ν j • b j).property
     · rintro ⟨hqV, hqL⟩
       let qL : L := ⟨q, hqL⟩
       let ν : Fin d → ℤ := fun j ↦ b.repr qL j

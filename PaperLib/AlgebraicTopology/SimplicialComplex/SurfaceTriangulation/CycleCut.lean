@@ -52,10 +52,10 @@ private lemma bool_flip_not {f : Bool → Bool} (hf : f true = !f false) (s : Bo
 private lemma side_flip_of_pair [DecidableEq ι] {K : AbstractSimplicialComplex ι}
     {u v : ι} {s0 s1 r0 r1 : {t : Finset ι // t ∈ K ∧ t.card = 3}}
     {side : {t : Finset ι // t ∈ K ∧ t.card = 3} → Bool}
-    (h0 : ({u, v} : Finset ι) ⊆ s0.1) (h1 : ({u, v} : Finset ι) ⊆ s1.1) (hne : s0 ≠ s1)
+    (h0 : ({u, v} : Finset ι) ⊆ s0.val) (h1 : ({u, v} : Finset ι) ⊆ s1.val) (hne : s0 ≠ s1)
     (hr0 : side r0 = false) (hr1 : side r1 = true)
     (hall : ∀ t : {t : Finset ι // t ∈ K ∧ t.card = 3},
-      ({v, u} : Finset ι) ⊆ t.1 → t = r0 ∨ t = r1) : side s1 = !side s0 := by
+      ({v, u} : Finset ι) ⊆ t.val → t = r0 ∨ t = r1) : side s1 = !side s0 := by
   rcases hall s0 (by simpa [Finset.pair_comm] using h0) with rfl | rfl <;>
     rcases hall s1 (by simpa [Finset.pair_comm] using h1) with h | h <;>
     first | exact absurd h.symm hne | (rw [h, hr0, hr1]; rfl)
@@ -80,7 +80,7 @@ private lemma interior_link_of_map {α : Type*} [DecidableEq α]
     (hσ_inj : ∀ x y, (x = v ∨ x ∈ (K.vertexLink v).vertices) →
       (y = v ∨ y ∈ (K.vertexLink v).vertices) → σ x = σ y → x = y)
     (hinc : ∀ s : Finset α, (s ∈ F ∧ σ v ∈ s) ↔
-      ∃ t : {t : Finset ι // t ∈ K ∧ t.card = 3}, v ∈ t.1 ∧ s = t.1.image σ) :
+      ∃ t : {t : Finset ι // t ∈ K ∧ t.card = 3}, v ∈ t.val ∧ s = t.val.image σ) :
     ((ofTriangles F hcov).vertexLink (σ v)).IsLinkCycle := by
   classical
   have hcyc := isInteriorVertex_iff.mp (hK.isInteriorVertex v)
@@ -95,11 +95,11 @@ private lemma interior_link_of_map {α : Type*} [DecidableEq α]
   rw [hinc]; constructor
   · rintro ⟨t, hvt, rfl⟩
     obtain ⟨u, hu⟩ := Finset.card_pos.mp
-      (by rw [Finset.card_erase_of_mem hvt, t.2.2]; omega : 0 < (t.1.erase v).card)
+      (by rw [Finset.card_erase_of_mem hvt, t.property.2]; omega : 0 < (t.val.erase v).card)
     obtain ⟨w, hwa, hwu, hteq⟩ := exists_third_of_card_three (Finset.ne_of_mem_erase hu).symm
-      (by simp [Finset.insert_subset_iff, hvt, Finset.mem_of_mem_erase hu]) t.2.2
+      (by simp [Finset.insert_subset_iff, hvt, Finset.mem_of_mem_erase hu]) t.property.2
     have hadj : (K.vertexLink v).oneSkeleton.Adj u w := oneSkeleton_vertexLink_adj_iff.mpr
-      ⟨hwu.symm, (Finset.ne_of_mem_erase hu).symm, hwa.symm, hteq ▸ t.2.1⟩
+      ⟨hwu.symm, (Finset.ne_of_mem_erase hu).symm, hwa.symm, hteq ▸ t.property.1⟩
     obtain ⟨i, rfl⟩ := he_verts ▸
       PreAbstractSimplicialComplex.mem_vertices_of_oneSkeleton_adj hadj.symm
     obtain ⟨j, rfl⟩ := he_verts ▸ PreAbstractSimplicialComplex.mem_vertices_of_oneSkeleton_adj hadj
@@ -125,20 +125,20 @@ private lemma overlap_reflTransGen_symm {α : Type*} [DecidableEq α] {F : Finse
 `{a, b, c}`. -/
 def cutDualGraph [DecidableEq ι] (K : AbstractSimplicialComplex ι) (a b c : ι) :
     SimpleGraph {t : Finset ι // t ∈ K ∧ t.card = 3} where
-  Adj t₁ t₂ := t₁ ≠ t₂ ∧ (t₁.1 ∩ t₂.1).card = 2 ∧ ¬ (t₁.1 ∩ t₂.1 ⊆ ({a, b, c} : Finset ι))
+  Adj t₁ t₂ := t₁ ≠ t₂ ∧ (t₁.val ∩ t₂.val).card = 2 ∧ ¬ (t₁.val ∩ t₂.val ⊆ ({a, b, c} : Finset ι))
   symm := ⟨fun t₁ t₂ ⟨hne, hc, hns⟩ ↦
-    ⟨hne.symm, Finset.inter_comm t₁.1 t₂.1 ▸ hc, Finset.inter_comm t₁.1 t₂.1 ▸ hns⟩⟩
+    ⟨hne.symm, Finset.inter_comm t₁.val t₂.val ▸ hc, Finset.inter_comm t₁.val t₂.val ▸ hns⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 theorem cutDualGraph_def [DecidableEq ι] (K : AbstractSimplicialComplex ι) (a b c : ι) :
     (cutDualGraph K a b c).Adj = fun (t₁ t₂ : {t : Finset ι // t ∈ K ∧ t.card = 3}) ↦
-      t₁ ≠ t₂ ∧ (t₁.1 ∩ t₂.1).card = 2 ∧ ¬ (t₁.1 ∩ t₂.1 ⊆ ({a, b, c} : Finset ι)) := by rfl
+      t₁ ≠ t₂ ∧ (t₁.val ∩ t₂.val).card = 2 ∧ ¬ (t₁.val ∩ t₂.val ⊆ ({a, b, c} : Finset ι)) := by rfl
 
 @[simp, grind =]
 theorem cutDualGraph_adj [DecidableEq ι] {K : AbstractSimplicialComplex ι} {a b c : ι}
     {t₁ t₂ : {t : Finset ι // t ∈ K ∧ t.card = 3}} :
     (cutDualGraph K a b c).Adj t₁ t₂ ↔
-      t₁ ≠ t₂ ∧ (t₁.1 ∩ t₂.1).card = 2 ∧ ¬ (t₁.1 ∩ t₂.1 ⊆ ({a, b, c} : Finset ι)) := by rfl
+      t₁ ≠ t₂ ∧ (t₁.val ∩ t₂.val).card = 2 ∧ ¬ (t₁.val ∩ t₂.val ⊆ ({a, b, c} : Finset ι)) := by rfl
 
 /-- Positive and negative witnesses for `cutDualGraph` on `sphereTetrahedron`. -/
 theorem exists_cutDualGraph_adj_and_not_fin_four :
@@ -157,18 +157,18 @@ theorem exists_cutDualGraph_adj_and_not_fin_four :
 private lemma cutDual_step [DecidableEq ι] {K : AbstractSimplicialComplex ι} {a b c u v : ι}
     (huv : u ≠ v) (hnot : ¬ ({u, v} : Finset ι) ⊆ {a, b, c})
     {t₁ t₂ : {t : Finset ι // t ∈ K ∧ t.card = 3}}
-    (h1 : ({u, v} : Finset ι) ⊆ t₁.1) (h2 : ({u, v} : Finset ι) ⊆ t₂.1) :
+    (h1 : ({u, v} : Finset ι) ⊆ t₁.val) (h2 : ({u, v} : Finset ι) ⊆ t₂.val) :
     (cutDualGraph K a b c).Reachable t₁ t₂ := by
   by_cases heq : t₁ = t₂
   · exact heq ▸ SimpleGraph.Reachable.refl t₁
   · refine SimpleGraph.Adj.reachable (cutDualGraph_adj.mpr ⟨heq, ?_,
       fun hsub ↦ hnot ((Finset.subset_inter h1 h2).trans hsub)⟩)
-    have hlt3 : (t₁.1 ∩ t₂.1).card < 3 := by_contra fun hge ↦ heq (Subtype.ext
-      ((Finset.eq_of_subset_of_card_le (Finset.inter_subset_left (s₁ := t₁.1) (s₂ := t₂.1))
-        (by rw [t₁.2.2]; omega)).symm.trans
-      (Finset.eq_of_subset_of_card_le (Finset.inter_subset_right (s₁ := t₁.1) (s₂ := t₂.1))
-        (by rw [t₂.2.2]; omega))))
-    have hge2 : 2 ≤ (t₁.1 ∩ t₂.1).card := by
+    have hlt3 : (t₁.val ∩ t₂.val).card < 3 := by_contra fun hge ↦ heq (Subtype.ext
+      ((Finset.eq_of_subset_of_card_le (Finset.inter_subset_left (s₁ := t₁.val) (s₂ := t₂.val))
+        (by rw [t₁.property.2]; omega)).symm.trans
+      (Finset.eq_of_subset_of_card_le (Finset.inter_subset_right (s₁ := t₁.val) (s₂ := t₂.val))
+        (by rw [t₂.property.2]; omega))))
+    have hge2 : 2 ≤ (t₁.val ∩ t₂.val).card := by
       simpa [Finset.card_pair huv] using Finset.card_le_card (Finset.subset_inter h1 h2)
     omega
 
@@ -177,24 +177,24 @@ the same connected component of `cutDualGraph K a b c`. -/
 theorem IsClosedSurfaceTriangulation.cutDualGraph_reachable_of_not_mem [DecidableEq ι]
     {K : AbstractSimplicialComplex ι} (hK : K.IsClosedSurfaceTriangulation) {a b c v : ι}
     (hv : v ∉ ({a, b, c} : Finset ι))
-    {t₁ t₂ : {t : Finset ι // t ∈ K ∧ t.card = 3}} (hv₁ : v ∈ t₁.1) (hv₂ : v ∈ t₂.1) :
+    {t₁ t₂ : {t : Finset ι // t ∈ K ∧ t.card = 3}} (hv₁ : v ∈ t₁.val) (hv₂ : v ∈ t₂.val) :
     (cutDualGraph K a b c).Reachable t₁ t₂ := by
   have hconn := (PreAbstractSimplicialComplex.isLinkCycle_iff.mp
     (isInteriorVertex_iff.mp (hK.isInteriorVertex v))).2.2.2.1
-  have hex : ∀ t : {t : Finset ι // t ∈ K ∧ t.card = 3}, v ∈ t.1 →
-      ∃ u ∈ t.1, u ≠ v ∧ u ∈ (K.vertexLink v).vertices := fun t hvt ↦ by
+  have hex : ∀ t : {t : Finset ι // t ∈ K ∧ t.card = 3}, v ∈ t.val →
+      ∃ u ∈ t.val, u ≠ v ∧ u ∈ (K.vertexLink v).vertices := fun t hvt ↦ by
     obtain ⟨u, hu⟩ := Finset.card_pos.mp
-      (by rw [Finset.card_erase_of_mem hvt, t.2.2]; omega : 0 < (t.1.erase v).card)
+      (by rw [Finset.card_erase_of_mem hvt, t.property.2]; omega : 0 < (t.val.erase v).card)
     exact ⟨u, Finset.mem_of_mem_erase hu, Finset.ne_of_mem_erase hu,
       mem_vertices_vertexLink_iff.mpr (oneSkeleton_adj.mpr ⟨(Finset.ne_of_mem_erase hu).symm,
-        (K.isRelLowerSet_faces t.2.1).2 (Finset.insert_subset_iff.mpr
+        (K.isRelLowerSet_faces t.property.1).2 (Finset.insert_subset_iff.mpr
           ⟨hvt, Finset.singleton_subset_iff.mpr (Finset.mem_of_mem_erase hu)⟩)
           (Finset.insert_nonempty v {u})⟩)⟩
   obtain ⟨u₁, hu₁, -, hu₁_lk⟩ := hex t₁ hv₁
   obtain ⟨u₂, hu₂, hu₂v, hu₂_lk⟩ := hex t₂ hv₂
   suffices ∀ x, Relation.ReflTransGen (K.vertexLink v).oneSkeleton.Adj u₁ x →
       ∃ τ : {t : Finset ι // t ∈ K ∧ t.card = 3},
-        v ∈ τ.1 ∧ x ∈ τ.1 ∧ (cutDualGraph K a b c).Reachable t₁ τ by
+        v ∈ τ.val ∧ x ∈ τ.val ∧ (cutDualGraph K a b c).Reachable t₁ τ by
     obtain ⟨τ, hvτ, hu₂τ, hτ⟩ := this u₂
       ((SimpleGraph.reachable_iff_reflTransGen u₁ u₂).mp (hconn u₁ hu₁_lk u₂ hu₂_lk))
     exact hτ.trans (cutDual_step hu₂v.symm (fun hs ↦ hv (hs (by simp)))
@@ -212,7 +212,7 @@ private lemma chain_to_cutDual_reachable [DecidableEq ι] {K : AbstractSimplicia
     (h : Relation.ReflTransGen
       (fun s₁ s₂ : {t : Finset ι // t ∈ K ∧ t.card = 3} ↦
         ∃ u, u ≠ a ∧ u ≠ b ∧ u ≠ c ∧
-          ({a, u} : Finset ι) ⊆ s₁.1 ∧ ({a, u} : Finset ι) ⊆ s₂.1) t₁ t₂) :
+          ({a, u} : Finset ι) ⊆ s₁.val ∧ ({a, u} : Finset ι) ⊆ s₂.val) t₁ t₂) :
     (cutDualGraph K a b c).Reachable t₁ t₂ :=
   h.rec (SimpleGraph.Reachable.refl t₁) fun _ ⟨u, hua, hub, huc, h1, h2⟩ ih ↦
     ih.trans (cutDual_step hua.symm
@@ -241,7 +241,7 @@ private lemma cutDualGraph_perm_eq [DecidableEq ι] {K : AbstractSimplicialCompl
 private lemma cutDual_at_most_two_components [DecidableEq ι] {K : AbstractSimplicialComplex ι}
     (hK : K.IsClosedSurfaceTriangulation) {a b c : ι} (hnf : K.IsNonfacialTriangle a b c)
     {t₀ t₁ : {t : Finset ι // t ∈ K ∧ t.card = 3}}
-    (ht₀ : ({a, b} : Finset ι) ⊆ t₀.1) (ht₁ : ({a, b} : Finset ι) ⊆ t₁.1) (hne : t₀ ≠ t₁)
+    (ht₀ : ({a, b} : Finset ι) ⊆ t₀.val) (ht₁ : ({a, b} : Finset ι) ⊆ t₁.val) (hne : t₀ ≠ t₁)
     (t : {t : Finset ι // t ∈ K ∧ t.card = 3}) :
     (cutDualGraph K a b c).Reachable t₀ t ∨ (cutDualGraph K a b c).Reachable t₁ t := by
   obtain ⟨sa, ha_ch, -, ⟨ta0, ta1, ha0_sub, ha1_sub, -, ha0_s, ha1_s, ha_all⟩, -, -⟩ :=
@@ -249,19 +249,19 @@ private lemma cutDual_at_most_two_components [DecidableEq ι] {K : AbstractSimpl
   obtain ⟨sb, hb_ch, -, ⟨tb0, tb1, hb0_sub, hb1_sub, -, hb0_s, hb1_s, -⟩, -, -⟩ :=
     hK.exists_nonfacialTriangle_halfStar (isNonfacialTriangle_perm_bac hnf)
   have hab_pair : ∀ s : {t : Finset ι // t ∈ K ∧ t.card = 3},
-      ({a, b} : Finset ι) ⊆ s.1 → s = t₀ ∨ s = t₁ := fun s hs ↦ by
+      ({a, b} : Finset ι) ⊆ s.val → s = t₀ ∨ s = t₁ := fun s hs ↦ by
     rcases ha_all t₀ ht₀ with rfl | rfl <;> rcases ha_all t₁ ht₁ with h | h <;>
       rcases ha_all s hs with rfl | rfl <;> simp_all
   have hreach_corner : ∀ {x y z : ι} (side : {t : Finset ι // t ∈ K ∧ t.card = 3} → Bool)
       (r0 r1 : {t : Finset ι // t ∈ K ∧ t.card = 3})
-      (hch : ∀ s₁ s₂ : {t : Finset ι // t ∈ K ∧ t.card = 3}, x ∈ s₁.1 → x ∈ s₂.1 →
+      (hch : ∀ s₁ s₂ : {t : Finset ι // t ∈ K ∧ t.card = 3}, x ∈ s₁.val → x ∈ s₂.val →
         side s₁ = side s₂ → Relation.ReflTransGen
           (fun u₁ u₂ : {t : Finset ι // t ∈ K ∧ t.card = 3} ↦ ∃ u, u ≠ x ∧ u ≠ y ∧ u ≠ z ∧
-            ({x, u} : Finset ι) ⊆ u₁.1 ∧ ({x, u} : Finset ι) ⊆ u₂.1) s₁ s₂),
-      ({x, y, z} : Finset ι) = {a, b, c} → ({a, b} : Finset ι) ⊆ r0.1 →
-      ({a, b} : Finset ι) ⊆ r1.1 → x ∈ r0.1 → x ∈ r1.1 →
+            ({x, u} : Finset ι) ⊆ u₁.val ∧ ({x, u} : Finset ι) ⊆ u₂.val) s₁ s₂),
+      ({x, y, z} : Finset ι) = {a, b, c} → ({a, b} : Finset ι) ⊆ r0.val →
+      ({a, b} : Finset ι) ⊆ r1.val → x ∈ r0.val → x ∈ r1.val →
       side r0 = false → side r1 = true →
-      ∀ s : {t : Finset ι // t ∈ K ∧ t.card = 3}, x ∈ s.1 →
+      ∀ s : {t : Finset ι // t ∈ K ∧ t.card = 3}, x ∈ s.val →
         (cutDualGraph K a b c).Reachable t₀ s ∨ (cutDualGraph K a b c).Reachable t₁ s := by
     intro x y z side r0 r1 hch hperm h0ab h1ab h0x h1x hs0 hs1 s hs
     have hr : (cutDualGraph K x y z).Reachable r0 s ∨ (cutDualGraph K x y z).Reachable r1 s := by
@@ -283,10 +283,10 @@ private lemma cutDual_at_most_two_components [DecidableEq ι] {K : AbstractSimpl
   | refl => exact Or.inl (SimpleGraph.Reachable.refl t₀)
   | @tail s₁ s₂ _ hridge ih =>
     obtain ⟨hne12, hcard⟩ := PreAbstractSimplicialComplex.ridgeAdjacent_iff_card_inter.mp hridge
-    by_cases hsub : s₁.1 ∩ s₂.1 ⊆ ({a, b, c} : Finset ι)
+    by_cases hsub : s₁.val ∩ s₂.val ⊆ ({a, b, c} : Finset ι)
     · obtain ⟨u, v, huv, huv_eq⟩ := Finset.card_eq_two.mp hcard
-      have hu_in : u ∈ s₁.1 ∩ s₂.1 := huv_eq.symm ▸ by simp
-      have hv_in : v ∈ s₁.1 ∩ s₂.1 := huv_eq.symm ▸ by simp
+      have hu_in : u ∈ s₁.val ∩ s₂.val := huv_eq.symm ▸ by simp
+      have hv_in : v ∈ s₁.val ∩ s₂.val := huv_eq.symm ▸ by simp
       have hu : u ∈ ({a, b, c} : Finset ι) := hsub hu_in
       have hv : v ∈ ({a, b, c} : Finset ι) := hsub hv_in
       simp only [Finset.mem_insert, Finset.mem_singleton] at hu hv
@@ -307,17 +307,17 @@ private lemma cutDual_at_most_two_components [DecidableEq ι] {K : AbstractSimpl
 `{a, b, c}` is separating. -/
 private lemma build_separating_half [DecidableEq ι] {K : AbstractSimplicialComplex ι}
     (hK : K.IsClosedSurfaceTriangulation) {a b c : ι} (hnf : K.IsNonfacialTriangle a b c)
-    (t₀ : {t : Finset ι // t ∈ K ∧ t.card = 3}) (ht₀ : ({a, b} : Finset ι) ⊆ t₀.1)
-    (hsep : ∀ s : {t : Finset ι // t ∈ K ∧ t.card = 3}, ({a, b} : Finset ι) ⊆ s.1 → s ≠ t₀ →
+    (t₀ : {t : Finset ι // t ∈ K ∧ t.card = 3}) (ht₀ : ({a, b} : Finset ι) ⊆ t₀.val)
+    (hsep : ∀ s : {t : Finset ι // t ∈ K ∧ t.card = 3}, ({a, b} : Finset ι) ⊆ s.val → s ≠ t₀ →
       ¬ (cutDualGraph K a b c).Reachable t₀ s) :
     let A : Set {t : Finset ι // t ∈ K ∧ t.card = 3} := {t | (cutDualGraph K a b c).Reachable t₀ t}
-    let V : Set ι := {v | ∃ t, t ∈ A ∧ v ∈ t.1}
+    let V : Set ι := {v | ∃ t, t ∈ A ∧ v ∈ t.val}
     ∃ (KA : AbstractSimplicialComplex V),
       KA.IsClosedSurfaceTriangulation ∧
       a ∈ V ∧ b ∈ V ∧ c ∈ V ∧
-      (∀ t : {t : Finset ι // t ∈ K ∧ t.card = 3}, t ∈ A → ∀ v ∈ t.1, v ∈ V) ∧
+      (∀ t : {t : Finset ι // t ∈ K ∧ t.card = 3}, t ∈ A → ∀ v ∈ t.val, v ∈ V) ∧
       (∀ σ : Finset V, σ ∈ KA ↔ σ.Nonempty ∧
-        (σ.image Subtype.val ⊆ {a, b, c} ∨ ∃ t, t ∈ A ∧ σ.image Subtype.val ⊆ t.1)) ∧
+        (σ.image Subtype.val ⊆ {a, b, c} ∨ ∃ t, t ∈ A ∧ σ.image Subtype.val ⊆ t.val)) ∧
       (KA.faceCount 2 = A.ncard + 1) := by
   have _ : Finite ι := hK.isSurfaceTriangulation.finite; let _ := Fintype.ofFinite ι
   let Tri := {t : Finset ι // t ∈ K ∧ t.card = 3}
@@ -333,39 +333,39 @@ private lemma build_separating_half [DecidableEq ι] {K : AbstractSimplicialComp
   obtain ⟨sc, hc_ch, -, ⟨tc0, tc1, -, -, -, hc0_s, hc1_s, hc_all⟩, -, hc_wh⟩ :=
     hK.exists_nonfacialTriangle_halfStar (isNonfacialTriangle_perm_cab hnf)
   let A : Set Tri := {t | (cutDualGraph K a b c).Reachable t₀ t}
-  let V : Set ι := {v | ∃ t, t ∈ A ∧ v ∈ t.1}
+  let V : Set ι := {v | ∃ t, t ∈ A ∧ v ∈ t.val}
   let _ : DecidablePred (· ∈ A) := Classical.decPred _
   have _ : Finite V := inferInstance; let _ := Fintype.ofFinite V
   have ht₀A : t₀ ∈ A := SimpleGraph.Reachable.refl t₀
   have haV : a ∈ V := ⟨t₀, ht₀A, ht₀ (by simp)⟩; have hbV : b ∈ V := ⟨t₀, ht₀A, ht₀ (by simp)⟩
   have hcorner : ∀ {x y z : ι} (side : Tri → Bool)
-      (hch : ∀ t₁ t₂ : Tri, x ∈ t₁.1 → x ∈ t₂.1 → side t₁ = side t₂ →
+      (hch : ∀ t₁ t₂ : Tri, x ∈ t₁.val → x ∈ t₂.val → side t₁ = side t₂ →
         Relation.ReflTransGen
           (fun s₁ s₂ : Tri ↦ ∃ u, u ≠ x ∧ u ≠ y ∧ u ≠ z ∧
-            ({x, u} : Finset ι) ⊆ s₁.1 ∧ ({x, u} : Finset ι) ⊆ s₂.1) t₁ t₂)
-      (hperm : ({x, y, z} : Finset ι) = {a, b, c}) (s₀ : Tri), s₀ ∈ A → x ∈ s₀.1 →
-      (∃ s₁ : Tri, s₁ ∉ A ∧ x ∈ s₁.1 ∧ side s₁ ≠ side s₀) →
-      ∀ t : Tri, x ∈ t.1 → (t ∈ A ↔ side t = side s₀) := by
+            ({x, u} : Finset ι) ⊆ s₁.val ∧ ({x, u} : Finset ι) ⊆ s₂.val) t₁ t₂)
+      (hperm : ({x, y, z} : Finset ι) = {a, b, c}) (s₀ : Tri), s₀ ∈ A → x ∈ s₀.val →
+      (∃ s₁ : Tri, s₁ ∉ A ∧ x ∈ s₁.val ∧ side s₁ ≠ side s₀) →
+      ∀ t : Tri, x ∈ t.val → (t ∈ A ↔ side t = side s₀) := by
     intro x y z side hch hperm s₀ hs₀A hxs₀ ⟨s₁, hs₁A, hxs₁, hne_s⟩ t hxt
     have hcg : cutDualGraph K x y z = cutDualGraph K a b c := cutDualGraph_perm_eq hperm
     exact ⟨fun htA ↦ by_contra fun hne ↦
         hs₁A (htA.trans (hcg ▸ chain_to_cutDual_reachable
           (hch t s₁ hxt hxs₁ (bool_eq_of_ne hne hne_s)))),
       fun hsame ↦ hs₀A.trans (hcg ▸ chain_to_cutDual_reachable (hch s₀ t hxs₀ hxt hsame.symm))⟩
-  obtain ⟨t₁, ht₁_sub, ht₁_ne, ht₁_side⟩ : ∃ t₁ : Tri, ({a, b} : Finset ι) ⊆ t₁.1 ∧ t₁ ≠ t₀ ∧
+  obtain ⟨t₁, ht₁_sub, ht₁_ne, ht₁_side⟩ : ∃ t₁ : Tri, ({a, b} : Finset ι) ⊆ t₁.val ∧ t₁ ≠ t₀ ∧
       sa t₁ ≠ sa t₀ := by
     rcases ha_all t₀ ht₀ with rfl | rfl
     · exact ⟨ta1, ha1_sub, ha_ne.symm, by rw [ha0_s, ha1_s]; decide⟩
     · exact ⟨ta0, ha0_sub, ha_ne, by rw [ha0_s, ha1_s]; decide⟩
   have ht₁A : t₁ ∉ A := hsep t₁ ht₁_sub ht₁_ne
-  have hA_a : ∀ t : Tri, a ∈ t.1 → (t ∈ A ↔ sa t = sa t₀) :=
+  have hA_a : ∀ t : Tri, a ∈ t.val → (t ∈ A ↔ sa t = sa t₀) :=
     hcorner sa ha_ch rfl t₀ ht₀A (ht₀ (by simp)) ⟨t₁, ht₁A, ht₁_sub (by simp), ht₁_side⟩
-  have hA_b : ∀ t : Tri, b ∈ t.1 → (t ∈ A ↔ sb t = sb t₀) :=
+  have hA_b : ∀ t : Tri, b ∈ t.val → (t ∈ A ↔ sb t = sb t₀) :=
     hcorner sb hb_ch (triple_perm_bac a b c) t₀ ht₀A (ht₀ (by simp))
       ⟨t₁, ht₁A, ht₁_sub (by simp), by
         rw [side_flip_of_pair ht₀ ht₁_sub ht₁_ne.symm hb0_s hb1_s hb_all]; simp⟩
   obtain ⟨tc₀, tc₁, htc₀_sub, htc₁_sub, htc₀A, htc₁A⟩ :
-      ∃ tc₀ tc₁ : Tri, ({a, c} : Finset ι) ⊆ tc₀.1 ∧ ({a, c} : Finset ι) ⊆ tc₁.1 ∧
+      ∃ tc₀ tc₁ : Tri, ({a, c} : Finset ι) ⊆ tc₀.val ∧ ({a, c} : Finset ι) ⊆ tc₁.val ∧
         tc₀ ∈ A ∧ tc₁ ∉ A := by
     cases hst : sa t₀
     · exact ⟨tac0, tac1, hac0_sub, hac1_sub,
@@ -375,19 +375,19 @@ private lemma build_separating_half [DecidableEq ι] {K : AbstractSimplicialComp
         (hA_a _ (hac1_sub (by simp))).mpr (hac1_s.trans hst.symm), fun hm ↦ by
           have := (hA_a _ (hac0_sub (by simp))).mp hm; rw [hac0_s, hst] at this; cases this⟩
   have hcV : c ∈ V := ⟨tc₀, htc₀A, htc₀_sub (by simp)⟩
-  have hA_c : ∀ t : Tri, c ∈ t.1 → (t ∈ A ↔ sc t = sc tc₀) :=
+  have hA_c : ∀ t : Tri, c ∈ t.val → (t ∈ A ↔ sc t = sc tc₀) :=
     hcorner sc hc_ch (triple_perm_cab a b c) tc₀ htc₀A (htc₀_sub (by simp))
       ⟨tc₁, htc₁A, htc₁_sub (by simp), by
         rw [side_flip_of_pair htc₀_sub htc₁_sub (fun h ↦ htc₁A (h ▸ htc₀A)) hc0_s hc1_s hc_all]
         simp⟩
   let aV : V := ⟨a, haV⟩; let bV : V := ⟨b, hbV⟩; let cV : V := ⟨c, hcV⟩
   let Afin : Finset Tri := Finset.univ.filter (· ∈ A)
-  let liftT : Tri → Finset V := fun t ↦ Finset.univ.filter fun v : V ↦ v.1 ∈ t.1
-  have hlift_img : ∀ t ∈ A, (liftT t).image Subtype.val = t.1 := fun t htA ↦ by
+  let liftT : Tri → Finset V := fun t ↦ Finset.univ.filter fun v : V ↦ v.val ∈ t.val
+  have hlift_img : ∀ t ∈ A, (liftT t).image Subtype.val = t.val := fun t htA ↦ by
     ext x; simp only [Finset.mem_image, liftT, Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨fun ⟨v, hv, hvx⟩ ↦ hvx ▸ hv, fun hx ↦ ⟨⟨x, t, htA, hx⟩, hx, rfl⟩⟩
   have hlift_card : ∀ t ∈ A, (liftT t).card = 3 := fun t htA ↦ by
-    rw [← Finset.card_image_of_injective _ Subtype.val_injective, hlift_img t htA, t.2.2]
+    rw [← Finset.card_image_of_injective _ Subtype.val_injective, hlift_img t htA, t.property.2]
   have hlift_inj : Set.InjOn liftT (↑Afin : Set Tri) := fun t₁ ht₁ t₂ ht₂ heq ↦
     Subtype.ext ((hlift_img t₁ (Finset.mem_filter.mp ht₁).2).symm.trans
       ((congrArg (Finset.image Subtype.val) heq).trans
@@ -400,7 +400,7 @@ private lemma build_separating_half [DecidableEq ι] {K : AbstractSimplicialComp
   have habc_not : abcV ∉ Afin.image liftT := fun hm ↦ by
     obtain ⟨t, ht, heq⟩ := Finset.mem_image.mp hm
     exact hnot_abc (((hlift_img t (Finset.mem_filter.mp ht).2).symm.trans
-      ((congrArg (Finset.image Subtype.val) heq).trans habc_img)) ▸ t.2.1)
+      ((congrArg (Finset.image Subtype.val) heq).trans habc_img)) ▸ t.property.1)
   let FA : Finset (Finset V) := insert abcV (Afin.image liftT)
   have h3 : ∀ s ∈ FA, s.card = 3 := fun s hs ↦ (Finset.mem_insert.mp hs).elim (· ▸ habc_card)
     fun hs' ↦ by obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hs'
@@ -421,7 +421,7 @@ private lemma build_separating_half [DecidableEq ι] {K : AbstractSimplicialComp
         have hs₁A : s₁ ∈ A := (SimpleGraph.reachable_iff_reflTransGen t₀ s₁).mpr hr
         have hs₂A : s₂ ∈ A := hs₁A.trans hs.reachable
         obtain ⟨-, hcard, -⟩ := cutDualGraph_adj.mp hs
-        obtain ⟨w, hw⟩ := Finset.card_pos.mp (by omega : 0 < (s₁.1 ∩ s₂.1).card)
+        obtain ⟨w, hw⟩ := Finset.card_pos.mp (by omega : 0 < (s₁.val ∩ s₂.val).card)
         obtain ⟨hw1, hw2⟩ := Finset.mem_inter.mp hw
         exact ih.tail ⟨Finset.mem_insert_of_mem (Finset.mem_image_of_mem liftT
             (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hs₁A⟩)),
@@ -448,10 +448,10 @@ private lemma build_separating_half [DecidableEq ι] {K : AbstractSimplicialComp
           Function.Injective φ ∧ (∀ i, φ i ≠ x) ∧
           ({φ ⟨0, by omega⟩, φ ⟨r - 1, by omega⟩} : Finset ι) = {y, z} ∧
           ∀ t : Finset ι,
-            ((∃ tc : Tri, t = tc.1 ∧ x ∈ tc.1 ∧ side tc = s) ∨ t = {x, y, z}) ↔
+            ((∃ tc : Tri, t = tc.val ∧ x ∈ tc.val ∧ side tc = s) ∨ t = {x, y, z}) ↔
             ∃ i : Fin r, t = {x, φ i, φ (cycNext (by omega) i)})
         (hperm : ({x, y, z} : Finset ι) = {a, b, c}) (hvx : v = x)
-        (hside : ∀ t : Tri, x ∈ t.1 → (t ∈ A ↔ side t = s)),
+        (hside : ∀ t : Tri, x ∈ t.val → (t ∈ A ↔ side t = s)),
         (KA.vertexLink ⟨v, hv⟩).IsLinkCycle := by
       rintro x y z side s ⟨r, hr, φ, hφ_inj, hφ_ne, -, hwheel⟩ hperm hvx hside; subst hvx
       have hφV : ∀ i : Fin r, φ i ∈ V := fun i ↦ by
@@ -465,7 +465,7 @@ private lemma build_separating_half [DecidableEq ι] {K : AbstractSimplicialComp
         (fun i j hij ↦ hφ_inj (congrArg Subtype.val hij))
         (fun i h ↦ hφ_ne i (congrArg Subtype.val h)) fun σ ↦ ⟨?_, ?_⟩
       · rintro ⟨hσFA, hvσ⟩
-        have hmem_l : (∃ tc : Tri, σ.image Subtype.val = tc.1 ∧ v ∈ tc.1 ∧ side tc = s) ∨
+        have hmem_l : (∃ tc : Tri, σ.image Subtype.val = tc.val ∧ v ∈ tc.val ∧ side tc = s) ∨
             σ.image Subtype.val = {v, y, z} :=
           (Finset.mem_insert.mp hσFA).elim (fun h ↦ Or.inr (h ▸ habc_img.trans hperm.symm))
             fun hs' ↦ by
@@ -495,7 +495,7 @@ private lemma build_separating_half [DecidableEq ι] {K : AbstractSimplicialComp
         · exact hcorner_lk sc (sc tc₀) (hc_wh (sc tc₀)) (triple_perm_cab a b c) hvc hA_c
         · have hvnot : v ∉ ({a, b, c} : Finset ι) := by simp [hva, hvb, hvc]
           have hv' : v ∈ V := hv; obtain ⟨t_v, ht_vA, hvt_v⟩ := hv'
-          have hall_v : ∀ t : Tri, v ∈ t.1 → t ∈ A := fun t hvt ↦
+          have hall_v : ∀ t : Tri, v ∈ t.val → t ∈ A := fun t hvt ↦
             ht_vA.trans (hK.cutDualGraph_reachable_of_not_mem hvnot hvt_v hvt)
           let _ : DecidablePred (· ∈ V) := Classical.decPred _
           let emb : ι → V := fun w ↦ if hw : w ∈ V then ⟨w, hw⟩ else aV
@@ -505,7 +505,7 @@ private lemma build_separating_half [DecidableEq ι] {K : AbstractSimplicialComp
                 (oneSkeleton_adj.mp (mem_vertices_vertexLink_iff.mp hlk)).2
               exact ⟨⟨t, htK, htc⟩, hall_v ⟨t, htK, htc⟩ (hsub (by simp)), hsub (by simp)⟩
           have hemb_v : emb v = ⟨v, hv⟩ := by simp [emb, hv]
-          have hlift_emb : ∀ t : Tri, v ∈ t.1 → liftT t = t.1.image emb := fun t hvt ↦
+          have hlift_emb : ∀ t : Tri, v ∈ t.val → liftT t = t.val.image emb := fun t hvt ↦
             (himg_iff _ _).mpr ((hlift_img t (hall_v t hvt)).trans (by
               ext x; simp only [Finset.mem_image]
               exact ⟨fun hx ↦ ⟨⟨x, ⟨t, hall_v t hvt, hx⟩⟩, ⟨x, hx, by
@@ -542,7 +542,7 @@ private lemma build_separating_half [DecidableEq ι] {K : AbstractSimplicialComp
         exact Or.inr ⟨t, htA, (Finset.image_subset_image hsub).trans (hlift_img t htA).le⟩
     · rintro (hsub | ⟨t, htA, hsub⟩)
       · refine ⟨abcV, Finset.mem_insert_self _ _, fun x hx ↦ ?_⟩
-        have hx' : x.1 ∈ ({a, b, c} : Finset ι) := hsub (Finset.mem_image_of_mem Subtype.val hx)
+        have hx' : x.val ∈ ({a, b, c} : Finset ι) := hsub (Finset.mem_image_of_mem Subtype.val hx)
         simp only [Finset.mem_insert, Finset.mem_singleton] at hx'
         rcases hx' with h | h | h
         · exact Finset.mem_insert.mpr (Or.inl (Subtype.ext h))
@@ -577,12 +577,12 @@ theorem IsClosedSurfaceTriangulation.exists_separating_decomp [DecidableEq ι]
       (∀ σ : Finset VB, σ ∈ KB ↔ σ.Nonempty ∧
         (σ.image Subtype.val ⊆ {a, b, c} ∨
           ∃ t : Finset ι, t ∈ K ∧ t.card = 3 ∧ σ.image Subtype.val ⊆ t ∧ ∀ v ∈ t, v ∈ VB)) ∧
-      (∀ (x y : VA), x.1 ∉ ({a, b, c} : Finset ι) → KA.oneSkeleton.Adj x y →
+      (∀ (x y : VA), x.val ∉ ({a, b, c} : Finset ι) → KA.oneSkeleton.Adj x y →
         ¬ KA.InNonfacialTriangle x y →
-          K.oneSkeleton.Adj x.1 y.1 ∧ ¬ K.InNonfacialTriangle x.1 y.1) ∧
-      (∀ (x y : VB), x.1 ∉ ({a, b, c} : Finset ι) → KB.oneSkeleton.Adj x y →
+          K.oneSkeleton.Adj x.val y.val ∧ ¬ K.InNonfacialTriangle x.val y.val) ∧
+      (∀ (x y : VB), x.val ∉ ({a, b, c} : Finset ι) → KB.oneSkeleton.Adj x y →
         ¬ KB.InNonfacialTriangle x y →
-          K.oneSkeleton.Adj x.1 y.1 ∧ ¬ K.InNonfacialTriangle x.1 y.1) := by
+          K.oneSkeleton.Adj x.val y.val ∧ ¬ K.InNonfacialTriangle x.val y.val) := by
   have _ : Finite ι := hK.isSurfaceTriangulation.finite; let _ := Fintype.ofFinite ι
   have hfinK : K.faces.Finite := hK.isSurfaceTriangulation.finite_faces
   let Tri := {t : Finset ι // t ∈ K ∧ t.card = 3}
@@ -596,11 +596,11 @@ theorem IsClosedSurfaceTriangulation.exists_separating_decomp [DecidableEq ι]
       rcases cutDual_at_most_two_components hK hnf ht₀_sub ht₁_sub hne01 s₂ with h2 | h2 <;>
       first | exact h1.symm.trans h2 | exact h1.symm.trans (hr.trans h2) |
         exact h1.symm.trans (hr.symm.trans h2)) ⟨t₀⟩)
-  have hsep0 : ∀ s : Tri, ({a, b} : Finset ι) ⊆ s.1 → s ≠ t₀ →
+  have hsep0 : ∀ s : Tri, ({a, b} : Finset ι) ⊆ s.val → s ≠ t₀ →
       ¬ (cutDualGraph K a b c).Reachable t₀ s := fun s hs hne ↦ by
     rcases hab_all s hs with rfl | rfl; · exact (hne rfl).elim
     · exact hnot_reach
-  have hsep1 : ∀ s : Tri, ({a, b} : Finset ι) ⊆ s.1 → s ≠ t₁ →
+  have hsep1 : ∀ s : Tri, ({a, b} : Finset ι) ⊆ s.val → s ≠ t₁ →
       ¬ (cutDualGraph K a b c).Reachable t₁ s := fun s hs hne ↦ by
     rcases hab_all s hs with rfl | rfl; · exact fun hr ↦ hnot_reach hr.symm
     · exact (hne rfl).elim
@@ -610,8 +610,8 @@ theorem IsClosedSurfaceTriangulation.exists_separating_decomp [DecidableEq ι]
     build_separating_half hK hnf t₁ ht₁_sub hsep1
   let A : Set Tri := {t | (cutDualGraph K a b c).Reachable t₀ t}
   let B : Set Tri := {t | (cutDualGraph K a b c).Reachable t₁ t}
-  let VA : Set ι := {v | ∃ t, t ∈ A ∧ v ∈ t.1}
-  let VB : Set ι := {v | ∃ t, t ∈ B ∧ v ∈ t.1}
+  let VA : Set ι := {v | ∃ t, t ∈ A ∧ v ∈ t.val}
+  let VB : Set ι := {v | ∃ t, t ∈ B ∧ v ∈ t.val}
   have hAB_univ : A ∪ B = Set.univ := Set.eq_univ_of_forall fun t ↦
     cutDual_at_most_two_components hK hnf ht₀_sub ht₁_sub hne01 t
   have hV_univ : VA ∪ VB = Set.univ := Set.eq_univ_of_forall fun v ↦ by
@@ -626,11 +626,11 @@ theorem IsClosedSurfaceTriangulation.exists_separating_decomp [DecidableEq ι]
     (fun v hv ↦ by
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hv
       rcases hv with rfl | rfl | rfl <;> exact ⟨by assumption, by assumption⟩)
-  have hcard_lt : ∀ (s_other : Tri) (VS VO : Set ι), ({a, b} : Finset ι) ⊆ s_other.1 →
-      (∀ v ∈ s_other.1, v ∈ VO) → VS ∩ VO = {a, b, c} → Nat.card VS < Nat.card ι := by
+  have hcard_lt : ∀ (s_other : Tri) (VS VO : Set ι), ({a, b} : Finset ι) ⊆ s_other.val →
+      (∀ v ∈ s_other.val, v ∈ VO) → VS ∩ VO = {a, b, c} → Nat.card VS < Nat.card ι := by
     intro s_other VS VO hsub hall hinter
-    obtain ⟨w, hwa, hwb, hseq⟩ := exists_third_of_card_three hab hsub s_other.2.2
-    have hwc : w ≠ c := fun h ↦ hnot_abc (by rw [← h, hseq]; exact s_other.2.1)
+    obtain ⟨w, hwa, hwb, hseq⟩ := exists_third_of_card_three hab hsub s_other.property.2
+    have hwc : w ≠ c := fun h ↦ hnot_abc (by rw [← h, hseq]; exact s_other.property.1)
     have hwnot : w ∉ VS := fun hm ↦ by
       have : w ∈ ({a, b, c} : Set ι) := hinter ▸ ⟨hm, hall w (hseq ▸ by simp)⟩
       simp [hwa, hwb, hwc] at this
@@ -657,42 +657,42 @@ theorem IsClosedSurfaceTriangulation.exists_separating_decomp [DecidableEq ι]
     change (KA.faceCount 2 : ℤ) = 2 * (Nat.card VA : ℤ) - 2 * KA.eulerChar at eA
     change (KB.faceCount 2 : ℤ) = 2 * (Nat.card VB : ℤ) - 2 * KB.eulerChar at eB; omega
   have htri_in_side : ∀ (S₁ S₂ : Set Tri) (V₁ : Set ι), S₁ ∪ S₂ = Set.univ →
-      (∀ t ∈ S₂, ∀ v ∈ t.1, v ∈ V₁ → v ∈ ({a, b, c} : Set ι)) →
-      ∀ t : Tri, (∀ v ∈ t.1, v ∈ V₁) → t ∈ S₁ := fun S₁ S₂ V₁ hunion hinter t hall ↦ by
+      (∀ t ∈ S₂, ∀ v ∈ t.val, v ∈ V₁ → v ∈ ({a, b, c} : Set ι)) →
+      ∀ t : Tri, (∀ v ∈ t.val, v ∈ V₁) → t ∈ S₁ := fun S₁ S₂ V₁ hunion hinter t hall ↦ by
     by_contra hnot
     have ht2 : t ∈ S₂ := (Set.mem_union _ _ _).mp (hunion ▸ Set.mem_univ t) |>.resolve_left hnot
-    have hsub_abc : t.1 ⊆ ({a, b, c} : Finset ι) := fun v hv ↦ by
+    have hsub_abc : t.val ⊆ ({a, b, c} : Finset ι) := fun v hv ↦ by
       simpa using hinter t ht2 v hv (hall v hv)
     exact hnot_abc ((Finset.eq_of_subset_of_card_le hsub_abc
-      (by rw [t.2.2, card_triple hab hac hbc])) ▸ t.2.1)
+      (by rw [t.property.2, card_triple hab hac hbc])) ▸ t.property.1)
   have htri_in_A := htri_in_side A B VA hAB_univ fun t htB v hv hvA ↦ hV_inter ▸ ⟨hvA, ⟨t, htB, hv⟩⟩
   have htri_in_B := htri_in_side B A VB (Set.union_comm A B ▸ hAB_univ)
     fun t htA v hv hvB ↦ hV_inter ▸ ⟨⟨t, htA, hv⟩, hvB⟩
   have hcable_inh : ∀ (t_root : Tri) (C : Set Tri) (VC : Set ι)
       (KC : AbstractSimplicialComplex VC),
-      C = {t | (cutDualGraph K a b c).Reachable t_root t} → VC = {v | ∃ t, t ∈ C ∧ v ∈ t.1} →
+      C = {t | (cutDualGraph K a b c).Reachable t_root t} → VC = {v | ∃ t, t ∈ C ∧ v ∈ t.val} →
       (∀ σ : Finset VC, σ ∈ KC ↔ σ.Nonempty ∧
-        (σ.image Subtype.val ⊆ {a, b, c} ∨ ∃ t, t ∈ C ∧ σ.image Subtype.val ⊆ t.1)) →
-      ∀ (x y : VC), x.1 ∉ ({a, b, c} : Finset ι) → KC.oneSkeleton.Adj x y →
+        (σ.image Subtype.val ⊆ {a, b, c} ∨ ∃ t, t ∈ C ∧ σ.image Subtype.val ⊆ t.val)) →
+      ∀ (x y : VC), x.val ∉ ({a, b, c} : Finset ι) → KC.oneSkeleton.Adj x y →
         ¬ KC.InNonfacialTriangle x y →
-          K.oneSkeleton.Adj x.1 y.1 ∧ ¬ K.InNonfacialTriangle x.1 y.1 := by
+          K.oneSkeleton.Adj x.val y.val ∧ ¬ K.InNonfacialTriangle x.val y.val := by
     intro t_root C VC KC hC hVC hmemC x y hxnot hxy hnot_nfC; subst hC hVC
     obtain ⟨hxy_ne, hxy_mem⟩ := oneSkeleton_adj.mp hxy
-    have hxy_K : K.oneSkeleton.Adj x.1 y.1 :=
+    have hxy_K : K.oneSkeleton.Adj x.val y.val :=
       (((hmemC {x, y}).mp hxy_mem).2).elim (fun hsub ↦ (hxnot (hsub (by simp))).elim)
         fun ⟨t, _, hsub⟩ ↦ oneSkeleton_adj.mpr ⟨Subtype.val_injective.ne hxy_ne,
-          (K.isRelLowerSet_faces t.2.1).2 (by simpa [Finset.image_insert] using hsub)
+          (K.isRelLowerSet_faces t.property.1).2 (by simpa [Finset.image_insert] using hsub)
             (Finset.insert_nonempty _ _)⟩
     refine ⟨hxy_K, fun hnfK ↦ hnot_nfC ?_⟩
     obtain ⟨z, hnf_xyz⟩ := inNonfacialTriangle_iff.mp hnfK
     obtain ⟨-, hyz, hxz, -, hyzK, hxzK, hnotK⟩ := isNonfacialTriangle_iff_not_mem.mp hnf_xyz
-    have hx_all : ∀ t : Tri, x.1 ∈ t.1 → (cutDualGraph K a b c).Reachable t_root t := by
-      obtain ⟨tx, htxC, hxtx⟩ := x.2
+    have hx_all : ∀ t : Tri, x.val ∈ t.val → (cutDualGraph K a b c).Reachable t_root t := by
+      obtain ⟨tx, htxC, hxtx⟩ := x.property
       exact fun t hxt ↦ htxC.trans (hK.cutDualGraph_reachable_of_not_mem hxnot hxtx hxt)
     obtain ⟨txz, htxzK, htxz_sub, htxz_c⟩ :=
       hK.isSurfaceTriangulation.isPure_two.exists_coface (oneSkeleton_adj.mp hxzK).2
     have htxzC := hx_all ⟨txz, htxzK, htxz_c⟩ (htxz_sub (by simp))
-    let zV : {v | ∃ t, (cutDualGraph K a b c).Reachable t_root t ∧ v ∈ t.1} :=
+    let zV : {v | ∃ t, (cutDualGraph K a b c).Reachable t_root t ∧ v ∈ t.val} :=
       ⟨z, ⟨⟨txz, htxzK, htxz_c⟩, htxzC, htxz_sub (by simp)⟩⟩
     have hxzC : KC.oneSkeleton.Adj x zV := oneSkeleton_adj.mpr
       ⟨fun h ↦ hxz (congrArg Subtype.val h), (hmemC {x, zV}).mpr
@@ -701,14 +701,14 @@ theorem IsClosedSurfaceTriangulation.exists_separating_decomp [DecidableEq ι]
     have hyzC : KC.oneSkeleton.Adj y zV := by
       refine oneSkeleton_adj.mpr ⟨fun h ↦ hyz (congrArg Subtype.val h), (hmemC {y, zV}).mpr
         ⟨Finset.insert_nonempty _ _, ?_⟩⟩
-      by_cases hyz_abc : y.1 ∈ ({a, b, c} : Finset ι) ∧ z ∈ ({a, b, c} : Finset ι)
+      by_cases hyz_abc : y.val ∈ ({a, b, c} : Finset ι) ∧ z ∈ ({a, b, c} : Finset ι)
       · exact Or.inl (by
           simp [Finset.image_insert, Finset.insert_subset_iff, zV, hyz_abc.1, hyz_abc.2])
       · obtain ⟨tyz, htyzK, htyz_sub, htyz_c⟩ :=
           hK.isSurfaceTriangulation.isPure_two.exists_coface (oneSkeleton_adj.mp hyzK).2
         have htyzC : (cutDualGraph K a b c).Reachable t_root ⟨tyz, htyzK, htyz_c⟩ := by
-          by_cases hy_not : y.1 ∉ ({a, b, c} : Finset ι)
-          · obtain ⟨ty, htyC, hyty⟩ := y.2
+          by_cases hy_not : y.val ∉ ({a, b, c} : Finset ι)
+          · obtain ⟨ty, htyC, hyty⟩ := y.property
             exact htyC.trans (hK.cutDualGraph_reachable_of_not_mem hy_not hyty (htyz_sub (by simp)))
           · exact htxzC.trans (hK.cutDualGraph_reachable_of_not_mem
               (fun hz ↦ hyz_abc ⟨not_not.mp hy_not, hz⟩) (htxz_sub (by simp)) (htyz_sub (by simp)))
@@ -717,7 +717,8 @@ theorem IsClosedSurfaceTriangulation.exists_separating_decomp [DecidableEq ι]
       ⟨hxy_ne, fun h ↦ hyz (congrArg Subtype.val h), fun h ↦ hxz (congrArg Subtype.val h),
         hxy, hyzC, hxzC, fun hmem ↦ (((hmemC {x, y, zV}).mp hmem).2).elim
           (fun hsub ↦ hxnot (hsub (by simp))) fun ⟨t, _, hsub⟩ ↦
-            hnotK ((K.isRelLowerSet_faces t.2.1).2 (by simpa [Finset.image_insert] using hsub)
+            hnotK ((K.isRelLowerSet_faces t.property.1).2
+                (by simpa [Finset.image_insert] using hsub)
               (Finset.insert_nonempty _ _))⟩⟩
   refine ⟨VA, VB, KA, KB, hKA, hKB, haA, hbA, hcA, haB, hbB, hcB, hV_univ, hV_inter,
     hcard_lt t₁ VA VB ht₁_sub (hsubB t₁ (SimpleGraph.Reachable.refl t₁)) hV_inter,
@@ -726,10 +727,10 @@ theorem IsClosedSurfaceTriangulation.exists_separating_decomp [DecidableEq ι]
     fun t htK htc ↦ (cutDual_at_most_two_components hK hnf ht₀_sub ht₁_sub hne01
       ⟨t, htK, htc⟩).imp (hsubA _) (hsubB _),
     fun σ ↦ (hmemA σ).trans (and_congr_right fun _ ↦ or_congr_right
-      ⟨fun ⟨t, htA, hsub⟩ ↦ ⟨t.1, t.2.1, t.2.2, hsub, hsubA t htA⟩,
+      ⟨fun ⟨t, htA, hsub⟩ ↦ ⟨t.val, t.property.1, t.property.2, hsub, hsubA t htA⟩,
        fun ⟨t, htK, htc, hsub, hall⟩ ↦ ⟨⟨t, htK, htc⟩, htri_in_A ⟨t, htK, htc⟩ hall, hsub⟩⟩),
     fun σ ↦ (hmemB σ).trans (and_congr_right fun _ ↦ or_congr_right
-      ⟨fun ⟨t, htB, hsub⟩ ↦ ⟨t.1, t.2.1, t.2.2, hsub, hsubB t htB⟩,
+      ⟨fun ⟨t, htB, hsub⟩ ↦ ⟨t.val, t.property.1, t.property.2, hsub, hsubB t htB⟩,
        fun ⟨t, htK, htc, hsub, hall⟩ ↦ ⟨⟨t, htK, htc⟩, htri_in_B ⟨t, htK, htc⟩ hall, hsub⟩⟩),
     hcable_inh t₀ A VA KA rfl rfl hmemA, hcable_inh t₁ B VB KB rfl rfl hmemB⟩
 
@@ -778,20 +779,20 @@ theorem IsClosedSurfaceTriangulation.exists_cap2_or_pinch_of_connected [Decidabl
           {s : Finset (ι ⊕ Fin 4) // s ∈ S ∧ s.card = 3}),
         S.IsClosedSurfaceTriangulation ∧
         S.eulerChar = K.eulerChar + 1 ∧
-        (∀ t, (lift t).1.image (pinchProj a b c) = t.1.image some) ∧
-        (∀ t v, v ∈ t.1 → v ∉ ({a, b, c} : Finset ι) → Sum.inl v ∈ (lift t).1) ∧
+        (∀ t, (lift t).val.image (pinchProj a b c) = t.val.image some) ∧
+        (∀ t v, v ∈ t.val → v ∉ ({a, b, c} : Finset ι) → Sum.inl v ∈ (lift t).val) ∧
         (∀ s : {s : Finset (ι ⊕ Fin 4) // s ∈ S ∧ s.card = 3},
-          Sum.inr 3 ∈ s.1 ∨ ∃ t, s = lift t) ∧
+          Sum.inr 3 ∈ s.val ∨ ∃ t, s = lift t) ∧
         (∀ u : ι ⊕ Fin 4,
           pinchProj a b c u ∈ ({some a, some b, some c} : Finset (Option ι)) →
-          ∃ s : {s : Finset (ι ⊕ Fin 4) // s ∈ S ∧ s.card = 3}, Sum.inr 3 ∈ s.1 ∧ u ∈ s.1) ∧
-        (∀ s : {s : Finset (ι ⊕ Fin 4) // s ∈ S ∧ s.card = 3}, Sum.inr 3 ∈ s.1 →
-          ∀ v : ι, v ∉ ({a, b, c} : Finset ι) → Sum.inl v ∉ s.1) ∧
+          ∃ s : {s : Finset (ι ⊕ Fin 4) // s ∈ S ∧ s.card = 3}, Sum.inr 3 ∈ s.val ∧ u ∈ s.val) ∧
+        (∀ s : {s : Finset (ι ⊕ Fin 4) // s ∈ S ∧ s.card = 3}, Sum.inr 3 ∈ s.val →
+          ∀ v : ι, v ∉ ({a, b, c} : Finset ι) → Sum.inl v ∉ s.val) ∧
         (∀ t₁ t₂ : {t : Finset ι // t ∈ K ∧ t.card = 3},
-          (t₁.1 ∩ t₂.1).card = 2 → ¬ (t₁.1 ∩ t₂.1 ⊆ ({a, b, c} : Finset ι)) →
-          ((lift t₁).1 ∩ (lift t₂).1).card = 2 ∧
-            ((lift t₁).1 ∩ (lift t₂).1).image (pinchProj a b c) =
-              (t₁.1 ∩ t₂.1).image some) := by
+          (t₁.val ∩ t₂.val).card = 2 → ¬ (t₁.val ∩ t₂.val ⊆ ({a, b, c} : Finset ι)) →
+          ((lift t₁).val ∩ (lift t₂).val).card = 2 ∧
+            ((lift t₁).val ∩ (lift t₂).val).image (pinchProj a b c) =
+              (t₁.val ∩ t₂.val).image some) := by
   have _ : Finite ι := hK.isSurfaceTriangulation.finite; let _ := Fintype.ofFinite ι
   have hfinK : K.faces.Finite := hK.isSurfaceTriangulation.finite_faces
   let Tri := {t : Finset ι // t ∈ K ∧ t.card = 3}
@@ -818,13 +819,13 @@ theorem IsClosedSurfaceTriangulation.exists_cap2_or_pinch_of_connected [Decidabl
   have hfbc_flip : fbc true = !fbc false := side_flip_of_pair hbc0 hbc1 hbc_ne hcb0_s hcb1_s hcb_all
   have hfb_inj := bool_flip_inj hfb_flip; have hfc_inj := bool_flip_inj hfc_flip
   have hfbc_inj := bool_flip_inj hfbc_flip
-  have hfb_eq : ∀ t : Tri, a ∈ t.1 → b ∈ t.1 → sb t = fb (sa t) := fun t ha hb ↦ by
+  have hfb_eq : ∀ t : Tri, a ∈ t.val → b ∈ t.val → sb t = fb (sa t) := fun t ha hb ↦ by
     rcases hab_all t (by simp [Finset.insert_subset_iff, ha, hb]) with rfl | rfl <;>
       simp [fb, tab, hab0_s, hab1_s]
-  have hfc_eq : ∀ t : Tri, a ∈ t.1 → c ∈ t.1 → sc t = fc (sa t) := fun t ha hc ↦ by
+  have hfc_eq : ∀ t : Tri, a ∈ t.val → c ∈ t.val → sc t = fc (sa t) := fun t ha hc ↦ by
     rcases hac_all t (by simp [Finset.insert_subset_iff, ha, hc]) with rfl | rfl <;>
       simp [fc, tac, hac0_s, hac1_s]
-  have hfbc_eq : ∀ t : Tri, b ∈ t.1 → c ∈ t.1 → sc t = fbc (sb t) := fun t hb hc ↦ by
+  have hfbc_eq : ∀ t : Tri, b ∈ t.val → c ∈ t.val → sc t = fbc (sb t) := fun t hb hc ↦ by
     rcases hbc_all t (by simp [Finset.insert_subset_iff, hb, hc]) with rfl | rfl <;>
       simp [fbc, tbc, hbc0_s, hbc1_s]
   let aCopy : Bool → ι ⊕ Fin 4 := fun s ↦ if s then Sum.inr 0 else Sum.inl a
@@ -834,7 +835,7 @@ theorem IsClosedSurfaceTriangulation.exists_cap2_or_pinch_of_connected [Decidabl
   let liftV : Tri → ι → ι ⊕ Fin 4 := fun t v ↦
     if v = a then aCopy (sa t) else if v = b then bCopy (sb t)
     else if v = c then cCopy (sc t) else Sum.inl v
-  let liftT : Tri → Finset (ι ⊕ Fin 4) := fun t ↦ t.1.image (liftV t)
+  let liftT : Tri → Finset (ι ⊕ Fin 4) := fun t ↦ t.val.image (liftV t)
   have hproj_a : ∀ s, pinchProj a b c (aCopy s) = some a := fun s ↦ by cases s <;> rfl
   have hproj_b : ∀ s, pinchProj a b c (bCopy s) = some b := fun s ↦ by cases s <;> rfl
   have hproj_c : ∀ s, pinchProj a b c (cCopy s) = some c := fun s ↦ by cases s <;> rfl
@@ -844,10 +845,10 @@ theorem IsClosedSurfaceTriangulation.exists_cap2_or_pinch_of_connected [Decidabl
   have hliftV_inj : ∀ t, Function.Injective (liftV t) := fun t u v h ↦
     Option.some_injective ι ((hproj_liftV t u).symm.trans ((congrArg (pinchProj a b c) h).trans
       (hproj_liftV t v)))
-  have hproj_liftT : ∀ t, (liftT t).image (pinchProj a b c) = t.1.image some := fun t ↦ by
+  have hproj_liftT : ∀ t, (liftT t).image (pinchProj a b c) = t.val.image some := fun t ↦ by
     rw [Finset.image_image]; exact Finset.image_congr fun v _ ↦ hproj_liftV t v
   have hliftT_card : ∀ t, (liftT t).card = 3 := fun t ↦ by
-    rw [Finset.card_image_of_injective _ (hliftV_inj t), t.2.2]
+    rw [Finset.card_image_of_injective _ (hliftV_inj t), t.property.2]
   have hliftT_inj : Function.Injective liftT := fun t₁ t₂ h ↦ Subtype.ext
     (Finset.image_injective (Option.some_injective ι)
       ((hproj_liftT t₁).symm.trans ((congrArg (Finset.image (pinchProj a b c)) h).trans
@@ -861,16 +862,16 @@ theorem IsClosedSurfaceTriangulation.exists_cap2_or_pinch_of_connected [Decidabl
     have h1 := congrArg (Finset.image (pinchProj a b c)) heq
     rw [hproj_liftT] at h1
     simp only [Finset.image_insert, Finset.image_singleton, hx, hy, hz] at h1
-    exact hnot_abc ((show t.1 = {a, b, c} from Finset.image_injective (Option.some_injective ι)
-      (by simpa [Finset.image_insert] using h1)) ▸ t.2.1)
-  have hliftT_inl : ∀ t v, v ∈ t.1 → v ∉ ({a, b, c} : Finset ι) → Sum.inl v ∈ liftT t :=
+    exact hnot_abc ((show t.val = {a, b, c} from Finset.image_injective (Option.some_injective ι)
+      (by simpa [Finset.image_insert] using h1)) ▸ t.property.1)
+  have hliftT_inl : ∀ t v, v ∈ t.val → v ∉ ({a, b, c} : Finset ι) → Sum.inl v ∈ liftT t :=
     fun t v hv hnot ↦ Finset.mem_image.mpr ⟨v, hv, by
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
       simp [liftV, hnot.1, hnot.2.1, hnot.2.2]⟩
   have hcopy_mem : ∀ {x : ι} {copy : Bool → ι ⊕ Fin 4} (side : Tri → Bool),
       (∀ s, pinchProj a b c (copy s) = some x) → Function.Injective copy →
       (∀ t : Tri, liftV t x = copy (side t)) →
-      ∀ s (t : Tri), copy s ∈ liftT t ↔ x ∈ t.1 ∧ side t = s := by
+      ∀ s (t : Tri), copy s ∈ liftT t ↔ x ∈ t.val ∧ side t = s := by
     intro x copy side hproj hcinj hlv s t
     refine ⟨fun hm ↦ ?_, fun ⟨hx, hs⟩ ↦ hs ▸ Finset.mem_image.mpr ⟨x, hx, hlv t⟩⟩
     obtain ⟨v, hvt, hv⟩ := Finset.mem_image.mp hm
@@ -910,7 +911,7 @@ theorem IsClosedSurfaceTriangulation.exists_cap2_or_pinch_of_connected [Decidabl
         obtain ⟨t, ht⟩ := hex
         exact ⟨liftT t, Finset.mem_union_left _
           (Finset.mem_image_of_mem liftT (Finset.mem_univ t)), ht⟩
-  have hliftV_shared : ∀ t₁ t₂ u v, u ∈ t₁.1 → u ∈ t₂.1 → v ∈ t₁.1 → v ∈ t₂.1 →
+  have hliftV_shared : ∀ t₁ t₂ u v, u ∈ t₁.val → u ∈ t₂.val → v ∈ t₁.val → v ∈ t₂.val →
       u ∉ ({a, b, c} : Finset ι) → liftV t₁ v = liftV t₂ v :=
     fun t₁ t₂ u v hu1 hu2 hv1 hv2 hnot ↦ by
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
@@ -919,14 +920,14 @@ theorem IsClosedSurfaceTriangulation.exists_cap2_or_pinch_of_connected [Decidabl
       · subst h2; exact congrArg bCopy (hb_sh t₁ t₂ u hv1 hv2 hu1 hu2 hnot.2.1 hnot.1 hnot.2.2)
       · subst h3; exact congrArg cCopy (hc_sh t₁ t₂ u hv1 hv2 hu1 hu2 hnot.2.2 hnot.1 hnot.2.1)
       · rfl
-  have hliftT_inter : ∀ t₁ t₂ : Tri, (t₁.1 ∩ t₂.1).card = 2 →
-      ¬ (t₁.1 ∩ t₂.1 ⊆ ({a, b, c} : Finset ι)) →
+  have hliftT_inter : ∀ t₁ t₂ : Tri, (t₁.val ∩ t₂.val).card = 2 →
+      ¬ (t₁.val ∩ t₂.val ⊆ ({a, b, c} : Finset ι)) →
       (liftT t₁ ∩ liftT t₂).card = 2 ∧
-        (liftT t₁ ∩ liftT t₂).image (pinchProj a b c) = (t₁.1 ∩ t₂.1).image some := by
+        (liftT t₁ ∩ liftT t₂).image (pinchProj a b c) = (t₁.val ∩ t₂.val).image some := by
     intro t₁ t₂ hc hnot
     obtain ⟨u, hu_int, hu_not⟩ := Finset.not_subset.mp hnot
     obtain ⟨hu1, hu2⟩ := Finset.mem_inter.mp hu_int
-    have heq : liftT t₁ ∩ liftT t₂ = (t₁.1 ∩ t₂.1).image (liftV t₁) := by
+    have heq : liftT t₁ ∩ liftT t₂ = (t₁.val ∩ t₂.val).image (liftV t₁) := by
       ext x; simp only [Finset.mem_inter, Finset.mem_image, liftT]
       exact ⟨fun ⟨⟨v₁, hv₁, h1⟩, ⟨v₂, hv₂, h2⟩⟩ ↦
           ⟨v₁, ⟨hv₁, (Option.some_injective ι ((hproj_liftV t₁ v₁).symm.trans
@@ -969,17 +970,17 @@ theorem IsClosedSurfaceTriangulation.exists_cap2_or_pinch_of_connected [Decidabl
       ((ofTriangles (Finset.univ.image liftT ∪ extra) hcov).vertexLink
         (Sum.inl v)).IsLinkCycle := by
     intro extra hcov h3F v hv hne_ex
-    let _ : DecidablePred (fun w : ι ↦ ∃ t : Tri, v ∈ t.1 ∧ w ∈ t.1) := Classical.decPred _
+    let _ : DecidablePred (fun w : ι ↦ ∃ t : Tri, v ∈ t.val ∧ w ∈ t.val) := Classical.decPred _
     let σv : ι → ι ⊕ Fin 4 := fun w ↦
-      if h : ∃ t : Tri, v ∈ t.1 ∧ w ∈ t.1 then liftV h.choose w else Sum.inl w
+      if h : ∃ t : Tri, v ∈ t.val ∧ w ∈ t.val then liftV h.choose w else Sum.inl w
     have hproj_σv : ∀ w, pinchProj a b c (σv w) = some w := fun w ↦ by
       simp only [σv]; split_ifs <;> [exact hproj_liftV _ w; rfl]
     have hσv_v : σv v = Sum.inl v := by
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hv
       simp only [σv]; split_ifs <;> simp [liftV, hv.1, hv.2.1, hv.2.2]
-    have hlift_σv : ∀ t : Tri, v ∈ t.1 → liftT t = t.1.image σv := fun t hvt ↦
+    have hlift_σv : ∀ t : Tri, v ∈ t.val → liftT t = t.val.image σv := fun t hvt ↦
       Finset.image_congr fun w hwt ↦ by
-        have hex : ∃ t' : Tri, v ∈ t'.1 ∧ w ∈ t'.1 := ⟨t, hvt, hwt⟩
+        have hex : ∃ t' : Tri, v ∈ t'.val ∧ w ∈ t'.val := ⟨t, hvt, hwt⟩
         simp only [σv, hex, ↓reduceDIte]
         exact hliftV_shared t hex.choose v w hvt hex.choose_spec.1 hwt hex.choose_spec.2 hv
     rw [← hσv_v]
@@ -990,7 +991,7 @@ theorem IsClosedSurfaceTriangulation.exists_cap2_or_pinch_of_connected [Decidabl
         rw [hσv_v] at hvin; obtain ⟨t, -, rfl⟩ := Finset.mem_image.mp hs'
         have hm := Finset.mem_image_of_mem (pinchProj a b c) hvin; rw [hproj_liftT] at hm
         obtain ⟨w, hwt, hw⟩ := Finset.mem_image.mp hm
-        have hvt : v ∈ t.1 := (Option.some_injective ι hw) ▸ hwt
+        have hvt : v ∈ t.val := (Option.some_injective ι hw) ▸ hwt
         exact ⟨t, hvt, hlift_σv t hvt⟩)
         (fun hs' ↦ (hne_ex s hs' (hσv_v ▸ hvin)).elim),
       fun ⟨t, hvt, hs⟩ ↦ hs ▸ hlift_σv t hvt ▸ ⟨Finset.mem_union_left _
@@ -1000,15 +1001,15 @@ theorem IsClosedSurfaceTriangulation.exists_cap2_or_pinch_of_connected [Decidabl
         Function.Injective φ ∧ (∀ i, φ i ≠ x) ∧
         ({φ ⟨0, by omega⟩, φ ⟨r - 1, by omega⟩} : Finset ι) = {y, z} ∧
         ∀ t : Finset ι,
-          ((∃ tc : Tri, t = tc.1 ∧ x ∈ tc.1 ∧ side tc = s) ∨ t = {x, y, z}) ↔
+          ((∃ tc : Tri, t = tc.val ∧ x ∈ tc.val ∧ side tc = s) ∨ t = {x, y, z}) ↔
           ∃ i : Fin r, t = {x, φ i, φ (cycNext (by omega) i)})
       (hperm : ({x, y, z} : Finset ι) = {a, b, c}) (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z)
       (xC yC zC : ι ⊕ Fin 4),
-      (∀ t : Tri, x ∈ t.1 → side t = s → liftV t x = xC) →
-      (∀ t : Tri, x ∈ t.1 → y ∈ t.1 → side t = s → liftV t y = yC) →
-      (∀ t : Tri, x ∈ t.1 → z ∈ t.1 → side t = s → liftV t z = zC) →
+      (∀ t : Tri, x ∈ t.val → side t = s → liftV t x = xC) →
+      (∀ t : Tri, x ∈ t.val → y ∈ t.val → side t = s → liftV t y = yC) →
+      (∀ t : Tri, x ∈ t.val → z ∈ t.val → side t = s → liftV t z = zC) →
       pinchProj a b c xC = some x → pinchProj a b c yC = some y → pinchProj a b c zC = some z →
-      (∀ t : Tri, xC ∈ liftT t ↔ x ∈ t.1 ∧ side t = s) →
+      (∀ t : Tri, xC ∈ liftT t ↔ x ∈ t.val ∧ side t = s) →
       ∃ (r : ℕ) (hr : 3 ≤ r) (φ : Fin r → ι ⊕ Fin 4),
         Function.Injective φ ∧ (∀ i, φ i ≠ xC) ∧ (∀ i, φ i ≠ apex) ∧
         ({φ ⟨0, by omega⟩, φ ⟨r - 1, by omega⟩} : Finset (ι ⊕ Fin 4)) = {yC, zC} ∧
@@ -1023,7 +1024,7 @@ theorem IsClosedSurfaceTriangulation.exists_cap2_or_pinch_of_connected [Decidabl
       simp only [ψ]; split_ifs with h1 h2 h3 <;> [rw [h1, hpx]; rw [h2, hpy]; rw [h3, hpz]; rfl]
     have hψ_inj : Function.Injective ψ := fun w₁ w₂ h ↦ Option.some_injective ι
       ((hproj_ψ w₁).symm.trans ((congrArg (pinchProj a b c) h).trans (hproj_ψ w₂)))
-    have hlift_ψ : ∀ t : Tri, x ∈ t.1 → side t = s → liftT t = t.1.image ψ := fun t hxt hs ↦
+    have hlift_ψ : ∀ t : Tri, x ∈ t.val → side t = s → liftT t = t.val.image ψ := fun t hxt hs ↦
       Finset.image_congr fun w hwt ↦ by
         simp only [ψ]; split_ifs with h1 h2 h3
         · subst h1; exact hxL t hxt hs
@@ -1039,7 +1040,7 @@ theorem IsClosedSurfaceTriangulation.exists_cap2_or_pinch_of_connected [Decidabl
         congrArg (Finset.image ψ) hends, fun σ ↦ ⟨?_, ?_⟩⟩
     · rintro (⟨t, rfl, hxin⟩ | rfl)
       · obtain ⟨hxt, hs⟩ := (hmemx t).mp hxin
-        obtain ⟨i, hi⟩ := (hwheel t.1).mp (Or.inl ⟨t, rfl, hxt, hs⟩)
+        obtain ⟨i, hi⟩ := (hwheel t.val).mp (Or.inl ⟨t, rfl, hxt, hs⟩)
         exact ⟨i, (hlift_ψ t hxt hs).trans (by rw [hi]; simp [Finset.image_insert, ψ])⟩
       · obtain ⟨i, hi⟩ := (hwheel {x, y, z}).mp (Or.inr rfl)
         exact ⟨i, by
@@ -1176,7 +1177,7 @@ theorem IsClosedSurfaceTriangulation.exists_cap2_or_pinch_of_connected [Decidabl
   have hpc : ∀ s, cCopy (fc s) ∈ liftT (tac s) := fun s ↦ (hc_mem _ (tac s)).mpr
     ⟨by cases s <;> [exact hac0 (by simp); exact hac1 (by simp)], rfl⟩
   have hcyc_nb : ∀ {n : ℕ} (hn : 0 < n) (p : Fin n → ι ⊕ Fin 4) (k a' b' : Fin n),
-      (k.1 + n - 1) % n = a'.1 → (k.1 + 1) % n = b'.1 →
+      (k.val + n - 1) % n = a'.val → (k.val + 1) % n = b'.val →
       ({p (cycPrev hn k), p (cycNext hn k)} : Finset _) = {p a', p b'} :=
     fun hn p k a' b' h1 h2 ↦ by
       rw [Fin.ext ((cycPrev_val hn k).trans h1), Fin.ext ((cycNext_val hn k).trans h2)]
@@ -1188,10 +1189,10 @@ theorem IsClosedSurfaceTriangulation.exists_cap2_or_pinch_of_connected [Decidabl
       cases s; · exact htw
       · rw [hfb_flip, hfc_flip, bool_flip_not hfbc_flip, htw]
     let cap0 : Finset (ι ⊕ Fin 4) := {aCopy false, bCopy (fb false), cCopy (fc false)}
-    let p3 : Fin 3 → ι ⊕ Fin 4 := fun i ↦ match i.1 with
+    let p3 : Fin 3 → ι ⊕ Fin 4 := fun i ↦ match i.val with
       | 0 => aCopy true | 1 => bCopy (fb true) | _ => cCopy (fc true)
     have hp3_proj : ∀ i : Fin 3, pinchProj a b c (p3 i) =
-        match i.1 with | 0 => some a | 1 => some b | _ => some c := fun i ↦ by
+        match i.val with | 0 => some a | 1 => some b | _ => some c := fun i ↦ by
       fin_cases i <;> simp [p3, hproj_a, hproj_b, hproj_c]
     have hp3_inj : Function.Injective p3 := fun i j hij ↦ by
       have h := (hp3_proj i).symm.trans ((congrArg (pinchProj a b c) hij).trans (hp3_proj j))
@@ -1343,10 +1344,10 @@ theorem IsClosedSurfaceTriangulation.exists_cap2_or_pinch_of_connected [Decidabl
           rw [hfb_flip, bool_flip_not hfbc_flip, hfc_flip]; exact fun h ↦ htw (Bool.not_inj h)
         have h2 : fc false ≠ fc true := by rw [hfc_flip]; cases fc false <;> decide
         exact bool_eq_of_ne h1 h2
-    let cyc : Fin 6 → ι ⊕ Fin 4 := fun i ↦ match i.1 with
+    let cyc : Fin 6 → ι ⊕ Fin 4 := fun i ↦ match i.val with
       | 0 => aCopy false | 1 => bCopy (fb false) | 2 => cCopy (fc true)
       | 3 => aCopy true | 4 => bCopy (fb true) | _ => cCopy (fc false)
-    have hcyc_proj : ∀ i : Fin 6, pinchProj a b c (cyc i) = match i.1 with
+    have hcyc_proj : ∀ i : Fin 6, pinchProj a b c (cyc i) = match i.val with
       | 0 => some a | 1 => some b | 2 => some c | 3 => some a | 4 => some b | _ => some c := fun i ↦
       by fin_cases i <;> simp [cyc, hproj_a, hproj_b, hproj_c]
     have hcyc_inj : Function.Injective cyc := fun i j hij ↦ by
@@ -1457,17 +1458,19 @@ theorem IsClosedSurfaceTriangulation.exists_cap2_or_pinch_of_connected [Decidabl
       ⟨liftT t, (hS_tri_iff _).mpr
         (Finset.mem_union_left _ (Finset.mem_image_of_mem liftT (by simp)))⟩
     refine ⟨S, lift, hS, heulerS, hproj_liftT, hliftT_inl, fun s ↦ (Finset.mem_union.mp
-        ((hS_tri_iff s.1).mp s.2)).elim (fun h ↦ by obtain ⟨t, -, ht⟩ := Finset.mem_image.mp h
-                                                    exact Or.inr ⟨t, Subtype.ext ht.symm⟩)
+        ((hS_tri_iff s.val).mp s.property)).elim
+        (fun h ↦ by
+          obtain ⟨t, -, ht⟩ := Finset.mem_image.mp h
+          exact Or.inr ⟨t, Subtype.ext ht.symm⟩)
         (fun h ↦ by obtain ⟨i, -, hi⟩ := Finset.mem_image.mp h; exact Or.inl (hi ▸ by simp [apex])),
       fun u hu ↦ by
         obtain ⟨k, rfl⟩ := hcyc_surj u hu
         exact ⟨⟨{apex, cyc k, cyc (cycNext (by omega) k)}, (hS_tri_iff _).mpr
           (Finset.mem_union_right _ (Finset.mem_image.mpr ⟨k, Finset.mem_univ _, rfl⟩))⟩,
           by simp [apex], by simp⟩,
-      fun s hs v hv ↦ (Finset.mem_union.mp ((hS_tri_iff s.1).mp s.2)).elim
+      fun s hs v hv ↦ (Finset.mem_union.mp ((hS_tri_iff s.val).mp s.property)).elim
         (fun h ↦ by obtain ⟨t, -, ht⟩ := Finset.mem_image.mp h; exact (hapex_not t (ht ▸ hs)).elim)
-        (fun h ↦ hcone6_no_int s.1 h v hv), hliftT_inter⟩
+        (fun h ↦ hcone6_no_int s.val h v hv), hliftT_inter⟩
 
 end CutInfrastructure
 end AbstractSimplicialComplex

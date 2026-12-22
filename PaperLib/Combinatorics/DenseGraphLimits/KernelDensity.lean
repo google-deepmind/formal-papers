@@ -222,11 +222,11 @@ theorem integrable_prod_edgeFactor [Fintype V] [IsProbabilityMeasure μ] (E : Fi
     obtain ⟨C, hC⟩ := (K e).exists_bound
     exact ⟨max C 0, le_max_right _ _, fun u v ↦ (hC u v).trans (le_max_left _ _)⟩
   choose C hC0 hC using hbdd
-  refine (integrable_const (∏ e ∈ E.attach, C e.1 e.2)).mono'
+  refine (integrable_const (∏ e ∈ E.attach, C e.val e.property)).mono'
     (measurable_prod_edgeFactor E K).aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
   rw [Real.norm_eq_abs, Finset.abs_prod, ← Finset.prod_attach (s := E)]
   exact Finset.prod_le_prod₀ (fun e _ ↦ abs_nonneg _)
-    (fun e _ ↦ abs_edgeFactor_le (hC e.1 e.2) x e.1)
+    (fun e _ ↦ abs_edgeFactor_le (hC e.val e.property) x e.val)
 
 end SymmKernel
 
@@ -429,7 +429,7 @@ theorem kernelHomDensity_fin_three (F : SimpleGraph (Fin 3)) [DecidableRel F.Adj
         ∂(μ.prod (μ.prod μ)) := by
   rw [kernelHomDensity_def]
   simpa only [finThreeArrow_symm_apply] using
-    ((measurePreserving_finThreeArrow μ).symm.integral_comp'
+    ((measurePreserving_finThreeArrow (fun _ ↦ μ)).symm.integral_comp'
       (fun x : Fin 3 → Ω ↦ ∏ e ∈ F.edgeFinset, K.edgeFactor x e)).symm
 
 /-- Paired four-vertex coordinate transport for `kernelHomDensity`. -/
@@ -440,7 +440,7 @@ theorem kernelHomDensity_fin_four (F : SimpleGraph (Fin 4)) [DecidableRel F.Adj]
         ∂((μ.prod μ).prod (μ.prod μ)) := by
   rw [kernelHomDensity_def]
   simpa only [finFourArrowPairPair_symm_apply] using
-    ((measurePreserving_finFourArrowPairPair μ).symm.integral_comp'
+    ((measurePreserving_finFourArrowPairPair (fun _ ↦ μ)).symm.integral_comp'
       (fun x : Fin 4 → Ω ↦ ∏ e ∈ F.edgeFinset, K.edgeFactor x e)).symm
 
 /-- Edge density `t(K₂, K)` of a symmetric kernel `K`. -/
@@ -576,7 +576,7 @@ private theorem prod_one_add_add_prod_one_sub {ι : Type*} (s : Finset ι) (f : 
   refine Finset.sum_congr ?_ fun _ _ ↦ rfl
   ext t
   simp only [Finset.mem_erase, Finset.mem_filter, Finset.mem_powerset, Finset.card_pos,
-    Finset.nonempty_iff_ne_empty]
+    ← Finset.ne_empty_iff_nonempty]
   tauto
 
 /-- **Universal even-subgraph expansion (cleared-denominator form):** for every finite simple graph
@@ -970,7 +970,7 @@ theorem l2sq_pathTwo_eq_kernelHomDensity_cycleGraph_four (K : SymmKernel Ω μ) 
           K.edgeFactor ![p.1.1, p.2.1, p.1.2, p.2.2] e)
       ((μ.prod μ).prod (μ.prod μ)) := by
     simpa only [Function.comp_def, finFourArrowPairPair_symm_apply] using
-      (measurePreserving_finFourArrowPairPair μ).symm.integrable_comp_of_integrable
+      (measurePreserving_finFourArrowPairPair (fun _ ↦ μ)).symm.integrable_comp_of_integrable
         (SymmKernel.integrable_prod_edgeFactor (SimpleGraph.cycleGraph 4).edgeFinset fun _ ↦ K)
   have hint : Integrable
       (fun p : (Ω × Ω) × (Ω × Ω) ↦

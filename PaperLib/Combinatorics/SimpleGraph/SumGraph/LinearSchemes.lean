@@ -48,6 +48,8 @@ This module establishes the Singla–Tiwari–Tripathi linear-range sum-labellin
 
 - S. Singla, A. Tiwari, and A. Tripathi, *Some results on the spum of graphs*, Discrete Applied
   Mathematics 298 (2021), 166–176, doi:10.1016/j.dam.2021.03.025.
+* Henning Fernau, Kshitij Gajjar, *Sum Labelling Graphs of Maximum Degree Two*, arXiv:2301.02178
+  (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -71,6 +71,8 @@ linear-endomorphism infrastructure for restriction semigroups and unit-regular l
 * [T. Y. Lam, *Lectures on Modules and Rings*][lam_1999] (1999), Graduate Texts in Mathematics 189,
   Chapter 1, Sections 1--2, doi:10.1007/978-1-4612-0525-8 (following G. Ehrlich, *Units and
   one-sided units in regular rings*, Trans. Amer. Math. Soc. 216 (1976), 81--90).
+* Mosarof Sarkar, Shubh N. Singh, *Semigroups of (linear) transformations whose restrictions
+  belong to a given semigroup*, arXiv:2303.03861 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -121,27 +123,28 @@ theorem isTransversal_ker_eq_univ_of_injective {X Y : Type*} {f : X → Y}
 `T ≃ Set.range f`. -/
 @[expose] noncomputable def IsTransversal.equivRange {X Y : Type*} {f : X → Y} {T : Set X}
     (hT : (Setoid.ker f).IsTransversal T) : T ≃ Set.range f :=
-  Equiv.ofBijective (fun t : T ↦ (⟨f t.1, ⟨t.1, rfl⟩⟩ : Set.range f)) <| by
+  Equiv.ofBijective (fun t : T ↦ (⟨f t.val, ⟨t.val, rfl⟩⟩ : Set.range f)) <| by
     have ⟨hinj, himg⟩ := isTransversal_ker_iff.mp hT
-    refine ⟨fun t₁ t₂ h ↦ Subtype.ext (hinj t₁.2 t₂.2 (congrArg Subtype.val h)), fun y ↦ ?_⟩
-    have hy : y.1 ∈ f '' T := himg.symm ▸ y.2
+    refine ⟨fun t₁ t₂ h ↦ Subtype.ext (hinj t₁.property t₂.property
+        (congrArg Subtype.val h)), fun y ↦ ?_⟩
+    have hy : y.val ∈ f '' T := himg.symm ▸ y.property
     obtain ⟨t, htT, hft⟩ := hy
     exact ⟨⟨t, htT⟩, Subtype.ext hft⟩
 
 /-- Definitional characterization of `Setoid.IsTransversal.equivRange` on underlying values. -/
 lemma IsTransversal.equivRange_def {X Y : Type*} {f : X → Y} {T : Set X}
     (hT : (Setoid.ker f).IsTransversal T) :
-    (fun t : T ↦ (hT.equivRange t : Y)) = fun t : T ↦ f t.1 := rfl
+    (fun t : T ↦ (hT.equivRange t : Y)) = fun t : T ↦ f t.val := rfl
 
 /-- Forward evaluation of `Setoid.IsTransversal.equivRange`. -/
 @[simp, grind =] theorem IsTransversal.equivRange_apply {X Y : Type*} {f : X → Y} {T : Set X}
     (hT : (Setoid.ker f).IsTransversal T) (t : T) :
-    (hT.equivRange t : Y) = f t.1 := rfl
+    (hT.equivRange t : Y) = f t.val := rfl
 
 /-- Inverse evaluation of `Setoid.IsTransversal.equivRange` under `f`. -/
 theorem IsTransversal.apply_equivRange_symm {X Y : Type*} {f : X → Y} {T : Set X}
     (hT : (Setoid.ker f).IsTransversal T) (y : Set.range f) :
-    f (hT.equivRange.symm y).1 = y.1 :=
+    f (hT.equivRange.symm y).val = y.val :=
   congrArg Subtype.val (hT.equivRange.apply_symm_apply y)
 
 /-- Inverse evaluation of `Setoid.IsTransversal.equivRange` on a point of `T`. -/
@@ -295,7 +298,7 @@ theorem memSubgroup_endOp_iff_isTransversal_range {X : Type*} {α : Function.End
     rw [hid z] at hxy
     exact hxy
   · let e : Set.range α ≃ Set.range α := hT.equivRange
-    let ε : Function.End X := fun x ↦ (e.symm ⟨α x, ⟨x, rfl⟩⟩).1
+    let ε : Function.End X := fun x ↦ (e.symm ⟨α x, ⟨x, rfl⟩⟩).val
     have hαε : ∀ x : X, α (ε x) = α x := fun x ↦
       hT.apply_equivRange_symm ⟨α x, ⟨x, rfl⟩⟩
     have hε_idem : IsIdempotentElem (MulOpposite.op ε) :=
@@ -303,16 +306,16 @@ theorem memSubgroup_endOp_iff_isTransversal_range {X : Type*} {α : Function.End
         change ε (ε x) = ε x
         have hsub : (⟨α (ε x), ⟨ε x, rfl⟩⟩ : Set.range α) = ⟨α x, ⟨x, rfl⟩⟩ :=
           Subtype.ext (hαε x)
-        exact congrArg (fun z : Set.range α ↦ (e.symm z).1) hsub)
+        exact congrArg (fun z : Set.range α ↦ (e.symm z).val) hsub)
     refine ⟨MulOpposite.op ε, endOp_greenH_iff.mpr ⟨?_, ?_⟩, hε_idem⟩
     · ext y
-      refine ⟨fun hy ↦ ⟨y, ?_⟩, fun ⟨x, hx⟩ ↦ hx ▸ (e.symm ⟨α x, ⟨x, rfl⟩⟩).2⟩
+      refine ⟨fun hy ↦ ⟨y, ?_⟩, fun ⟨x, hx⟩ ↦ hx ▸ (e.symm ⟨α x, ⟨x, rfl⟩⟩).property⟩
       exact congrArg Subtype.val (hT.equivRange_symm_apply hy ⟨y, rfl⟩)
     · ext x y
       change α x = α y ↔ ε x = ε y
       refine ⟨fun hxy ↦ ?_, fun hεxy ↦ by rw [← hαε x, hεxy, hαε y]⟩
       have hsub : (⟨α x, ⟨x, rfl⟩⟩ : Set.range α) = ⟨α y, ⟨y, rfl⟩⟩ := Subtype.ext hxy
-      exact congrArg (fun z : Set.range α ↦ (e.symm z).1) hsub
+      exact congrArg (fun z : Set.range α ↦ (e.symm z).val) hsub
 
 /-- A transformation `MulOpposite.op α` belongs to a subgroup of `(Function.End X)ᵐᵒᵖ` iff `α`
 maps `Set.range α` bijectively onto itself. -/
@@ -345,12 +348,13 @@ private lemma isCompl_ker_map_range {f : Module.End K V} (e : V ≃ₗ[K] V)
 private lemma bijective_domRestrict_codRestrict_of_isCompl {f : Module.End K V}
     {C : Submodule K V} (hC : IsCompl (LinearMap.ker f) C) :
     Function.Bijective
-      ((f.domRestrict C).codRestrict (LinearMap.range f) fun x ↦ ⟨x.1, rfl⟩) := by
+      ((f.domRestrict C).codRestrict (LinearMap.range f) fun x ↦ ⟨x.val, rfl⟩) := by
   have hT : (Setoid.ker f).IsTransversal (C : Set V) :=
     Setoid.isTransversal_ker_coe_iff_isCompl.mpr hC
   have ⟨hinj, himg⟩ := (Setoid.isTransversal_ker_iff (f := f)).mp hT
-  refine ⟨fun c₁ c₂ h ↦ Subtype.ext (hinj c₁.2 c₂.2 (congrArg Subtype.val h)), fun y ↦ ?_⟩
-  have hy : y.1 ∈ f '' (C : Set V) := himg.symm ▸ y.2
+  refine ⟨fun c₁ c₂ h ↦ Subtype.ext (hinj c₁.property c₂.property
+      (congrArg Subtype.val h)), fun y ↦ ?_⟩
+  have hy : y.val ∈ f '' (C : Set V) := himg.symm ▸ y.property
   obtain ⟨c, hcC, hfc⟩ := hy
   exact ⟨⟨c, hcC⟩, Subtype.ext hfc⟩
 
@@ -396,7 +400,7 @@ theorem isUnitRegularElem_moduleEndOp_iff_rank_ker_eq_rank_quot {f : Module.End 
       ((LinearMap.range f).quotientEquivOfIsCompl Q hQ).symm.rank_eq.trans hrank.symm
     let e_Q : Q ≃ₗ[K] LinearMap.ker f := LinearEquiv.ofRankEq Q (LinearMap.ker f) hrank_Q
     let f₀ : C →ₗ[K] LinearMap.range f :=
-      (f.domRestrict C).codRestrict (LinearMap.range f) fun x ↦ ⟨x.1, rfl⟩
+      (f.domRestrict C).codRestrict (LinearMap.range f) fun x ↦ ⟨x.val, rfl⟩
     have hf₀_bij : Function.Bijective f₀ := bijective_domRestrict_codRestrict_of_isCompl hC
     let e_R : LinearMap.range f ≃ₗ[K] C := (LinearEquiv.ofBijective f₀ hf₀_bij).symm
     let e_dom : V ≃ₗ[K] (LinearMap.range f × Q) :=
@@ -408,10 +412,10 @@ theorem isUnitRegularElem_moduleEndOp_iff_rank_ker_eq_rank_quot {f : Module.End 
       MulOpposite.unop_injective (LinearMap.ext fun x ↦ ?_)⟩
     change f (e (f x)) = f x
     let y : LinearMap.range f := ⟨f x, ⟨x, rfl⟩⟩
-    have hdom_y : e_dom y.1 = (y, 0) :=
+    have hdom_y : e_dom y.val = (y, 0) :=
       Submodule.prodEquivOfIsCompl_symm_apply_left (LinearMap.range f) Q hQ y
-    have he_y : e y.1 = (e_R y).1 := by
-      change e_cod ((e_R.prodCongr e_Q) (e_dom y.1)) = (e_R y).1
+    have he_y : e y.val = (e_R y).val := by
+      change e_cod ((e_R.prodCongr e_Q) (e_dom y.val)) = (e_R y).val
       rw [hdom_y, LinearEquiv.prodCongr_apply, map_zero, Submodule.coe_prodEquivOfIsCompl',
         Submodule.coe_zero, add_zero]
     rw [he_y]

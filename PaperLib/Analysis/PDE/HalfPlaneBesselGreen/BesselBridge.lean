@@ -39,6 +39,12 @@ reflection extension `PDE.halfPlaneOddExtend`, Mathlib's Bessel potential space
   `PDE.exists_wkp_value_eq_besselPotentialHalfPlane`:
   tempered-distribution Bessel potential identity, continuous embedding `L²(Π) →L[ℝ] H^{2}(ℝ²)`,
   and `TauCeti.Wkp` regularity on `ℝ²`.
+
+## References
+
+* Shanfa Lai, Guolin Qin, Weicheng Zhan, *Existence and Stability of the Lamb Dipoles for the
+  Quasi-Geostrophic Shallow-Water Equations*, arXiv:2206.02174 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -66,8 +72,8 @@ theorem besselGreenHalfPlane_eq_besselKernel (x y : EuclideanSpace ℝ (Fin 2)) 
       ((2 * π) ^ 2)⁻¹ *
         (TauCeti.besselKernel 2 ((2 * π)⁻¹ • x - (2 * π)⁻¹ • y) -
           TauCeti.besselKernel 2 ((2 * π)⁻¹ • reflectSecond x - (2 * π)⁻¹ • y)) := by
-  rw [besselGreenHalfPlane_def, besselFundamental2D_eq_besselKernel,
-    besselFundamental2D_eq_besselKernel, smul_sub, smul_sub, mul_sub]
+  rw [besselGreenHalfPlane_def, heatResolventKernel_one_eq_besselKernel,
+    heatResolventKernel_one_eq_besselKernel, smul_sub, smul_sub, mul_sub]
 
 /-- Rescaled half-plane representation of `besselPotentialHalfPlane ω x` against
 `TauCeti.besselKernel 2`, using the exact Jacobian `(2 * π) ^ 2` of `u ↦ (2 * π) • u`. -/
@@ -203,20 +209,17 @@ theorem memLp_halfPlaneOddExtend {ω : EuclideanSpace ℝ (Fin 2) → ℝ} {p : 
   rw [volume_eq_restrict_halves]
   exact hU.add_measure hL
 
-private lemma memLp_comp_smul_plane {f : EuclideanSpace ℝ (Fin 2) → ℝ} {q : ℝ≥0∞} (hq : q ≠ ⊤)
+private lemma memLp_comp_smul_plane {f : EuclideanSpace ℝ (Fin 2) → ℝ} {q : ℝ≥0∞}
     (hf : MemLp f q volume) {R : ℝ} (hR : R ≠ 0) :
     MemLp (fun u : EuclideanSpace ℝ (Fin 2) ↦ f (R • u)) q volume := by
   let e : EuclideanSpace ℝ (Fin 2) ≃ᵐ EuclideanSpace ℝ (Fin 2) :=
     (Homeomorph.smul (Units.mk0 R hR)).toMeasurableEquiv
-  rw [MemLp]
-  change eLpNorm (f ∘ e) q volume < ∞
-  rw [← e.measurableEmbedding.eLpNorm_map_measure,
+  change MemLp (f ∘ e) q volume
+  rw [← e.memLp_map_measure_iff,
     show Measure.map e volume =
       ENNReal.ofReal |(R ^ Module.finrank ℝ (EuclideanSpace ℝ (Fin 2)))⁻¹| • volume from
-      Measure.map_addHaar_smul volume hR,
-    eLpNorm_smul_measure_of_ne_top hq f _ hf.aestronglyMeasurable, smul_eq_mul]
-  exact ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by positivity) ENNReal.ofReal_ne_top)
-    hf.eLpNorm_lt_top
+      Measure.map_addHaar_smul volume hR]
+  exact hf.smul_measure ENNReal.ofReal_ne_top
 
 private lemma integral_eq_add_halves {f : EuclideanSpace ℝ (Fin 2) → ℝ} (hf : Integrable f volume) :
     ∫ x : EuclideanSpace ℝ (Fin 2), f x =
@@ -237,12 +240,12 @@ private lemma integral_eq_add_halves {f : EuclideanSpace ℝ (Fin 2) → ℝ} (h
 
 private lemma besselKernel2_reflectSecond (z : EuclideanSpace ℝ (Fin 2)) :
     TauCeti.besselKernel 2 (reflectSecond z) = TauCeti.besselKernel 2 z := by
-  have h1 := besselFundamental2D_eq_besselKernel ((2 * π) • reflectSecond z)
-  have h2 := besselFundamental2D_eq_besselKernel ((2 * π) • z)
+  have h1 := heatResolventKernel_one_eq_besselKernel ((2 * π) • reflectSecond z)
+  have h2 := heatResolventKernel_one_eq_besselKernel ((2 * π) • z)
   rw [inv_smul_smul₀ (by positivity)] at h1 h2
-  have h3 : besselFundamental2D ((2 * π) • reflectSecond z) =
-      besselFundamental2D ((2 * π) • z) := by
-    rw [← map_smul, besselFundamental2D_reflectSecond]
+  have h3 : TauCeti.heatResolventKernel 1 ((2 * π) • reflectSecond z) =
+      TauCeti.heatResolventKernel 1 ((2 * π) • z) := by
+    rw [← map_smul, heatResolventKernel_reflectSecond]
   rw [h1, h2] at h3
   exact mul_left_cancel₀ (by positivity : ((2 * π) ^ 2)⁻¹ ≠ 0) h3
 
@@ -258,13 +261,13 @@ theorem besselPotentialHalfPlane_eq_integral_besselKernel_whole
   have hpi : (0 : ℝ) < 2 * π := by positivity
   have hK2 : MemLp (TauCeti.besselKernel 2 : EuclideanSpace ℝ (Fin 2) → ℝ) 2 volume := by
     have hK_eq : (TauCeti.besselKernel 2 : EuclideanSpace ℝ (Fin 2) → ℝ) =
-        fun z ↦ (2 * π) ^ 2 * besselFundamental2D ((2 * π) • z) := by
+        fun z ↦ (2 * π) ^ 2 * TauCeti.heatResolventKernel 1 ((2 * π) • z) := by
       ext z
-      have hb := besselFundamental2D_eq_besselKernel ((2 * π) • z)
+      have hb := heatResolventKernel_one_eq_besselKernel ((2 * π) • z)
       rw [inv_smul_smul₀ hpi.ne'] at hb
       rw [hb, ← mul_assoc, mul_inv_cancel₀ (by positivity), one_mul]
     rw [hK_eq]
-    exact (memLp_comp_smul_plane (by norm_num) memLp_besselFundamental2D_two hpi.ne').const_mul _
+    exact (memLp_comp_smul_plane memLp_heatResolventKernel_one_two hpi.ne').const_mul _
   have hK_shift (y₀ : EuclideanSpace ℝ (Fin 2)) :
       MemLp (fun u : EuclideanSpace ℝ (Fin 2) ↦ TauCeti.besselKernel 2 (y₀ - u)) 2 volume := by
     rw [show (fun u : EuclideanSpace ℝ (Fin 2) ↦ TauCeti.besselKernel 2 (y₀ - u)) =
@@ -273,7 +276,7 @@ theorem besselPotentialHalfPlane_eq_integral_besselKernel_whole
     exact hK2.comp_measurePreserving (measurePreserving_sub_right volume y₀)
   have hf2 : MemLp (fun u : EuclideanSpace ℝ (Fin 2) ↦
       halfPlaneOddExtend ω ((2 * π) • u)) 2 volume :=
-    memLp_comp_smul_plane (by norm_num) (memLp_halfPlaneOddExtend hω2) hpi.ne'
+    memLp_comp_smul_plane (memLp_halfPlaneOddExtend hω2) hpi.ne'
   have hint : Integrable (fun u : EuclideanSpace ℝ (Fin 2) ↦
       TauCeti.besselKernel 2 ((2 * π)⁻¹ • x - u) * halfPlaneOddExtend ω ((2 * π) • u)) volume :=
     (hK_shift ((2 * π)⁻¹ • x)).integrable_mul hf2
@@ -342,11 +345,11 @@ theorem memLp_besselPotentialHalfPlane
   have hpi : (0 : ℝ) < 2 * π := by positivity
   have hf : MemLp (fun u : EuclideanSpace ℝ (Fin 2) ↦
       halfPlaneOddExtend ω ((2 * π) • u)) q volume :=
-    memLp_comp_smul_plane hq (memLp_halfPlaneOddExtend hωq) hpi.ne'
+    memLp_comp_smul_plane (memLp_halfPlaneOddExtend hωq) hpi.ne'
   let g : Lp ℝ q (volume : Measure (EuclideanSpace ℝ (Fin 2))) := hf.toLp _
   exact MemLp.ae_eq
     (EventuallyEq.symm (besselPotentialHalfPlane_eq_convolutionLp hω2 hq g (MemLp.coeFn_toLp _)))
-    (memLp_comp_smul_plane hq
+    (memLp_comp_smul_plane
       (Lp.memLp (TauCeti.convolutionLp hq (TauCeti.besselKernel 2) volume g))
       (inv_ne_zero hpi.ne'))
 
@@ -392,7 +395,7 @@ theorem memSobolev_besselPotentialHalfPlane
 
 private def oddExtendDilateLp (ω : Lp ℝ 2 (volume.restrict upperHalfPlane)) :
     Lp ℝ 2 (volume : Measure (EuclideanSpace ℝ (Fin 2))) :=
-  (memLp_comp_smul_plane (by norm_num) (memLp_halfPlaneOddExtend (Lp.memLp ω))
+  (memLp_comp_smul_plane (memLp_halfPlaneOddExtend (Lp.memLp ω))
     (by positivity : (2 * π : ℝ) ≠ 0)).toLp _
 
 private lemma oddExtendDilateLp_coeFn (ω : Lp ℝ 2 (volume.restrict upperHalfPlane)) :
@@ -579,7 +582,7 @@ theorem exists_wkp_value_eq_besselPotentialHalfPlane
   have hpi : (0 : ℝ) < 2 * π := by positivity
   have hf : MemLp (fun u : EuclideanSpace ℝ (Fin 2) ↦
       halfPlaneOddExtend ω ((2 * π) • u)) q volume :=
-    memLp_comp_smul_plane hq_top (memLp_halfPlaneOddExtend hωq) hpi.ne'
+    memLp_comp_smul_plane (memLp_halfPlaneOddExtend hωq) hpi.ne'
   let g : Lp ℝ q (volume : Measure (EuclideanSpace ℝ (Fin 2))) := hf.toLp _
   obtain ⟨w, hw⟩ :=
     TauCeti.exists_wkp_value_eq_convolutionLp_besselKernel hq hq_top (by norm_num : 0 < 2) g

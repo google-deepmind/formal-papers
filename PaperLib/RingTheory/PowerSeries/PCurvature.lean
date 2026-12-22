@@ -7,6 +7,7 @@ module
 
 public import PaperLib.RingTheory.PowerSeries.DFinite
 public import PaperLib.RingTheory.PowerSeries.DieudonneDwork
+public import TauCeti.RingTheory.PowerSeries.Primitive
 
 import Mathlib.NumberTheory.Wilson
 import TauCeti.RingTheory.LaurentSeries.Derivative
@@ -20,11 +21,10 @@ homogeneous linear differential equations $y' = f y$ over formal power series an
 series, together with Jacobson's mod-$p$ $p$-curvature formula over $\mathbb{Z}_{(p)}$ and
 $\mathbb{F}_p$:
 
-1. **Formal zero-constant-term primitive and normalized fundamental solution**:
-   `PowerSeries.integralZero f` ($\int_0^X f = \sum_{n \ge 1} \frac{c_{n - 1}}{n} X^n$) over any
-   commutative $\mathbb{Q}$-algebra $R$ and `PowerSeries.odeFundSol f`
-   ($y_f = \exp(\int_0^X f) \in 1 + X \mathbb{Q}\llbracket X \rrbracket$), with uniqueness,
-   linearity, exponential addition/inversion laws, rescaling equivariance, and sequence bridges to
+1. **Normalized fundamental solution and primitive bridges**:
+   building on `PowerSeries.primitive` ($\int_0^X f = \sum_{n \ge 1} \frac{c_{n - 1}}{n} X^n$),
+   `PowerSeries.odeFundSol f` ($y_f = \exp(\int_0^X f) \in 1 + X \mathbb{Q}\llbracket X \rrbracket$)
+   with rescaling equivariance, exponential addition/inversion laws, and sequence bridges to
    `PowerSeries.expDivisorLog`.
 2. **One-dimensional solution spaces and differential-extension pole bounds**:
    kernel of `d⁄dX` in torsion-free characteristic zero (`PowerSeries.eq_C_of_derivative_eq_zero`,
@@ -43,9 +43,7 @@ $\mathbb{F}_p$:
 
 ## Main declarations
 
-* `PowerSeries.integralZero`, `PowerSeries.coeff_integralZero`,
-  `PowerSeries.derivative_integralZero`, `PowerSeries.eq_integralZero_of_derivative_eq`,
-  `PowerSeries.rescale_integralZero`, `PowerSeries.integralZero_mk_succ`.
+* `PowerSeries.rescale_primitive`, `PowerSeries.primitive_mk_succ`.
 * `PowerSeries.odeFundSol`, `PowerSeries.derivative_odeFundSol`, `PowerSeries.odeFundSol_add`,
   `PowerSeries.odeFundSol_neg`, `PowerSeries.rescale_odeFundSol`, `PowerSeries.odeFundSol_mk_succ`.
 * `PowerSeries.eq_C_of_derivative_eq_zero`, `LaurentSeries.eq_coe_C_of_derivative_eq_zero`,
@@ -66,6 +64,12 @@ $\mathbb{F}_p$:
   `PowerSeries.hasZeroPCurvature_mk_succ_iff`,
   `PowerSeries.hasZeroPCurvature_mk_intCast_succ_iff`,
   `PowerSeries.hasZeroPCurvature_geom`, `PowerSeries.not_hasZeroPCurvature_one`.
+
+## References
+
+* Alin Bostan, *An arithmetic characterization of some algebraic functions and a new proof of an
+  algebraicity prediction by Golyshev*, arXiv:2408.13951 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -73,7 +77,7 @@ $\mathbb{F}_p$:
 open scoped Polynomial PowerSeries LaurentSeries
 open HahnSeries
 
-/-! ### 1. Formal zero-constant-term primitive and normalized fundamental solution -/
+/-! ### 1. Formal primitive bridges and normalized fundamental solution -/
 
 namespace PowerSeries
 
@@ -82,117 +86,41 @@ private lemma constantCoeff_rescale_eq {R : Type*} [CommSemiring R] (c : R) (f :
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_rescale, pow_zero, one_mul,
     coeff_zero_eq_constantCoeff_apply]
 
-section IntegralZero
-
-variable {R : Type*} [CommRing R] [Algebra ℚ R]
-
-/-- The zero-constant-term formal primitive $\int_0^X f = \sum_{n = 1}^\infty \frac{c_{n - 1}}{n}
-X^n \in R\llbracket X \rrbracket$ of a formal power series $f(X) = \sum_{n = 0}^\infty c_n X^n$
-over a commutative $\mathbb{Q}$-algebra $R$. -/
-noncomputable def integralZero (f : R⟦X⟧) : R⟦X⟧ :=
-  mk fun n ↦ if n = 0 then 0 else algebraMap ℚ R (n : ℚ)⁻¹ * coeff (n - 1) f
-
-theorem integralZero_def (f : R⟦X⟧) :
-    integralZero f = mk fun n ↦ if n = 0 then 0 else algebraMap ℚ R (n : ℚ)⁻¹ * coeff (n - 1) f :=
-  rfl
-
-@[simp, grind =]
-theorem coeff_integralZero (f : R⟦X⟧) (n : ℕ) :
-    coeff n (integralZero f) =
-      if n = 0 then 0 else algebraMap ℚ R (n : ℚ)⁻¹ * coeff (n - 1) f := by
-  rw [integralZero_def, coeff_mk]
-
-@[simp]
-theorem constantCoeff_integralZero (f : R⟦X⟧) : constantCoeff (integralZero f) = 0 := by
-  simp [← coeff_zero_eq_constantCoeff_apply]
-
-/-- Differentiating `integralZero f` recovers `f`. -/
-@[simp]
-theorem derivative_integralZero (f : R⟦X⟧) : d⁄dX (integralZero f) = f := by
-  ext n
-  simp only [coeff_derivative, coeff_integralZero, Nat.add_one_ne_zero, ↓reduceIte,
-    Nat.add_sub_cancel]
-  have hne : ((n + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
-  have hcast : ((n : R) + 1) = algebraMap ℚ R ((n + 1 : ℕ) : ℚ) := by
-    rw [map_natCast, Nat.cast_add, Nat.cast_one]
-  calc
-    algebraMap ℚ R ((n + 1 : ℕ) : ℚ)⁻¹ * coeff n f * ((n : R) + 1)
-        = coeff n f * (algebraMap ℚ R ((n + 1 : ℕ) : ℚ)⁻¹ *
-            algebraMap ℚ R ((n + 1 : ℕ) : ℚ)) := by rw [hcast]; ring
-    _ = coeff n f * algebraMap ℚ R (((n + 1 : ℕ) : ℚ)⁻¹ * ((n + 1 : ℕ) : ℚ)) := by rw [← map_mul]
-    _ = coeff n f := by rw [inv_mul_cancel₀ hne, map_one, mul_one]
-
-/-- Uniqueness of the zero-constant-term formal primitive: if `d⁄dX g = f` and
-`constantCoeff g = 0`, then `g = integralZero f`. -/
-theorem eq_integralZero_of_derivative_eq {f g : R⟦X⟧} (hd : d⁄dX g = f)
-    (hc : constantCoeff g = 0) : g = integralZero f := by
-  have : HasUniqueDiv R := .of_module_rat R
-  exact derivative.ext (by rw [hd, derivative_integralZero])
-    (by rw [hc, constantCoeff_integralZero])
-
-@[simp]
-theorem integralZero_zero : integralZero (0 : R⟦X⟧) = 0 :=
-  (eq_integralZero_of_derivative_eq (map_zero _) (map_zero _)).symm
-
-/-- Linearity of `integralZero` with respect to addition. -/
-theorem integralZero_add (f g : R⟦X⟧) :
-    integralZero (f + g) = integralZero f + integralZero g :=
-  (eq_integralZero_of_derivative_eq
-    (by rw [map_add, derivative_integralZero, derivative_integralZero]) (by simp)).symm
-
-/-- Linearity of `integralZero` with respect to negation. -/
-theorem integralZero_neg (f : R⟦X⟧) : integralZero (-f) = -integralZero f :=
-  (eq_integralZero_of_derivative_eq (by rw [map_neg, derivative_integralZero]) (by simp)).symm
-
-/-- Linearity of `integralZero` with respect to subtraction. -/
-theorem integralZero_sub (f g : R⟦X⟧) :
-    integralZero (f - g) = integralZero f - integralZero g :=
-  (eq_integralZero_of_derivative_eq
-    (by rw [map_sub, derivative_integralZero, derivative_integralZero]) (by simp)).symm
-
-/-- Scalar linearity of `integralZero` under multiplication by a constant series `C c`. -/
-theorem integralZero_C_mul (c : R) (f : R⟦X⟧) :
-    integralZero (C c * f) = C c * integralZero f := by
-  refine (eq_integralZero_of_derivative_eq ?_ (by simp)).symm
-  rw [Derivation.leibniz, derivative_C, derivative_integralZero, smul_zero, add_zero, smul_eq_mul]
-
-/-- Rescaling the variable in `integralZero f` produces `integralZero (C c * rescale c f)`. -/
-theorem rescale_integralZero (c : R) (f : R⟦X⟧) :
-    rescale c (integralZero f) = integralZero (C c * rescale c f) := by
-  refine eq_integralZero_of_derivative_eq ?_
-    (by rw [constantCoeff_rescale_eq, constantCoeff_integralZero])
-  rw [derivative_rescale, derivative_integralZero]
-
-end IntegralZero
+/-- Rescaling the variable in `primitive f` produces `primitive (C c * rescale c f)`. -/
+theorem rescale_primitive {R : Type*} [CommSemiring R] [Algebra ℚ R] (c : R) (f : R⟦X⟧) :
+    rescale c (primitive f) = primitive (C c * rescale c f) :=
+  eq_primitive_iff.mpr
+    ⟨by rw [derivative_rescale, derivative_primitive],
+      by rw [constantCoeff_rescale_eq, constantCoeff_primitive]⟩
 
 /-- On `ℚ⟦X⟧`, the formal primitive of $\sum_{n \ge 0} a_{n + 1} X^n$ equals
 `expDivisorLog a` ($\sum_{n \ge 1} a_n X^n / n$). -/
-theorem integralZero_mk_succ (a : ℕ → ℚ) :
-    integralZero (mk fun n ↦ a (n + 1)) = expDivisorLog a := by
-  ext (_ | n) <;> simp [div_eq_mul_inv, mul_comm]
+theorem primitive_mk_succ (a : ℕ → ℚ) :
+    primitive (mk fun n ↦ a (n + 1)) = expDivisorLog a := by
+  ext (_ | n) <;> simp [coeff_succ_primitive, div_eq_mul_inv, mul_comm]
 
 /-- The normalized fundamental solution $y_f = \exp(\int_0^X f) \in 1 + X \mathbb{Q}\llbracket X
 \rrbracket$ of the first-order homogeneous linear differential equation $y' = f y$. -/
-noncomputable def odeFundSol (f : ℚ⟦X⟧) : ℚ⟦X⟧ := (exp ℚ).subst (integralZero f)
+noncomputable def odeFundSol (f : ℚ⟦X⟧) : ℚ⟦X⟧ := (exp ℚ).subst (primitive f)
 
 /-- Unfolding lemma for `PowerSeries.odeFundSol`. -/
-theorem odeFundSol_def (f : ℚ⟦X⟧) : odeFundSol f = (exp ℚ).subst (integralZero f) := rfl
+theorem odeFundSol_def (f : ℚ⟦X⟧) : odeFundSol f = (exp ℚ).subst (primitive f) := rfl
 
 @[simp]
 theorem constantCoeff_odeFundSol (f : ℚ⟦X⟧) : constantCoeff (odeFundSol f) = 1 := by
-  rw [odeFundSol_def, constantCoeff_subst_exp (constantCoeff_integralZero f)]
+  rw [odeFundSol_def, constantCoeff_subst_exp (constantCoeff_primitive f)]
 
 /-- The normalized fundamental solution `odeFundSol f` is a unit in `ℚ⟦X⟧`. -/
 theorem isUnit_odeFundSol (f : ℚ⟦X⟧) : IsUnit (odeFundSol f) :=
   isUnit_iff_constantCoeff.mpr (by simp)
 
 @[simp]
-theorem logOf_odeFundSol (f : ℚ⟦X⟧) : logOf (odeFundSol f) = integralZero f := by
-  rw [odeFundSol_def, logOf_subst_exp (constantCoeff_integralZero f)]
+theorem logOf_odeFundSol (f : ℚ⟦X⟧) : logOf (odeFundSol f) = primitive f := by
+  rw [odeFundSol_def, logOf_subst_exp (constantCoeff_primitive f)]
 
 @[simp]
 theorem logDeriv_odeFundSol (f : ℚ⟦X⟧) : logDeriv (odeFundSol f) = f := by
-  rw [logDeriv_def, logOf_odeFundSol, derivative_integralZero]
+  rw [logDeriv_def, logOf_odeFundSol, derivative_primitive]
 
 /-- The normalized fundamental solution satisfies $y_f' = f y_f$. -/
 @[simp]
@@ -202,12 +130,13 @@ theorem derivative_odeFundSol (f : ℚ⟦X⟧) : d⁄dX (odeFundSol f) = f * ode
 @[simp]
 theorem odeFundSol_zero : odeFundSol 0 = 1 := by
   rw [← logOf_inj (constantCoeff_odeFundSol 0) constantCoeff_one, logOf_odeFundSol,
-    integralZero_zero, logOf_one]
+    map_zero, logOf_one]
 
 /-- Exponential addition law for normalized fundamental solutions: $y_{f + g} = y_f y_g$. -/
 theorem odeFundSol_add (f g : ℚ⟦X⟧) : odeFundSol (f + g) = odeFundSol f * odeFundSol g := by
-  rw [odeFundSol_def, odeFundSol_def, odeFundSol_def, integralZero_add,
-    subst_exp_add (constantCoeff_integralZero f) (constantCoeff_integralZero g)]
+  rw [odeFundSol_def, odeFundSol_def, odeFundSol_def, map_add,
+    subst_exp_add (HasSubst.of_constantCoeff_zero' (constantCoeff_primitive f))
+      (HasSubst.of_constantCoeff_zero' (constantCoeff_primitive g))]
 
 /-- Product of `odeFundSol f` and `odeFundSol (-f)` is `1`. -/
 theorem odeFundSol_mul_neg (f : ℚ⟦X⟧) : odeFundSol f * odeFundSol (-f) = 1 := by
@@ -244,7 +173,7 @@ theorem rescale_odeFundSol (c : ℚ) (f : ℚ⟦X⟧) :
 $y_f = \exp(\sum_{n \ge 1} a_n X^n / n)$. -/
 theorem odeFundSol_mk_succ (a : ℕ → ℚ) :
     odeFundSol (mk fun n ↦ a (n + 1)) = (exp ℚ).subst (expDivisorLog a) := by
-  rw [odeFundSol_def, integralZero_mk_succ]
+  rw [odeFundSol_def, primitive_mk_succ]
 
 /-! ### 2. Solution space of $y' = f y$ and differential-domain Laurent pole bounds -/
 
@@ -460,7 +389,7 @@ theorem exists_derivative_eq_mul_of_isAlgebraic_ode {f : K⸨X⸩} {D : L →+ L
   have hc0_rel : derivative K (P.coeff 0) + ((0 : K⸨X⸩) - (d : K⸨X⸩)) * f * P.coeff 0 = 0 := by
     have hcoeff0 := congrArg (fun q : (K⸨X⸩)[X] ↦ q.coeff 0) hR_zero
     rw [Polynomial.finsetSum_coeff] at hcoeff0
-    simpa only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range,
+    simpa only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range,
       Nat.pos_of_ne_zero (by omega : d ≠ 0), ↓reduceIte, Polynomial.coeff_zero,
       Nat.cast_zero] using hcoeff0
   exact ⟨d, hd1, P.coeff 0, hc0, by linear_combination hc0_rel⟩
@@ -526,7 +455,10 @@ private lemma simple_pole_of_derivative_eq_mul [CharZero K] {f c₀ : K⸨X⸩} 
     have hlt : n + 1 < 0 := by omega
     simpa [coeff_single_mul, PowerSeries.coeff_coe, hlt] using hcoeff
   · have hres := congrArg (fun s : K⸨X⸩ ↦ s.coeff (-1)) hlog_eq
-    rw [coeff_neg_one_derivative_mul_inv, hd_cast, C_mul_eq_smul, coeff_smul, smul_eq_mul] at hres
+    have hcoeff : (derivative K c₀ * c₀⁻¹).coeff (-1) = (c₀.order : K) := by
+      rw [hdecomp, coeff_add, coeff_single_same, PowerSeries.coeff_coe]
+      simp
+    rw [hcoeff, hd_cast, C_mul_eq_smul, coeff_smul, smul_eq_mul] at hres
     exact eq_div_of_mul_eq hd_ne_K (by linear_combination hres)
 
 /-- **Differential-extension pole bound.** Let $K$ be a field of characteristic zero,
@@ -646,66 +578,68 @@ $x = \mathrm{num}(x) / \mathrm{den}(x) \in \mathbb{Z}_{(p)}$ (with $\gcd(\mathrm
 to $\overline{\mathrm{num}(x)} \cdot \overline{\mathrm{den}(x)}^{-1} \in
 \mathbb{Z} / p \mathbb{Z}$. -/
 def locSubringToZMod (p : ℕ) : locSubring p →+* ZMod p where
-  toFun x := (x.1.num : ZMod p) * ↑(ZMod.unitOfCoprime x.1.den (mem_locSubring_iff.mp x.2))⁻¹
+  toFun x := (x.val.num : ZMod p) * ↑(ZMod.unitOfCoprime x.val.den
+      (mem_locSubring_iff.mp x.property))⁻¹
   map_one' := by
-    have hnum1 : ((1 : locSubring p).1.num : ZMod p) = 1 := by
+    have hnum1 : ((1 : locSubring p).val.num : ZMod p) = 1 := by
       rw [Subring.coe_one, Rat.num_one, Int.cast_one]
-    have hden1 : ((1 : locSubring p).1.den : ZMod p) = 1 := by
+    have hden1 : ((1 : locSubring p).val.den : ZMod p) = 1 := by
       rw [Subring.coe_one, Rat.den_one, Nat.cast_one]
-    have hu1 : (↑(ZMod.unitOfCoprime (1 : locSubring p).1.den
-        (mem_locSubring_iff.mp (1 : locSubring p).2))⁻¹ : ZMod p) = 1 := by
-      have h := (ZMod.unitOfCoprime (1 : locSubring p).1.den
-        (mem_locSubring_iff.mp (1 : locSubring p).2)).inv_mul
+    have hu1 : (↑(ZMod.unitOfCoprime (1 : locSubring p).val.den
+        (mem_locSubring_iff.mp (1 : locSubring p).property))⁻¹ : ZMod p) = 1 := by
+      have h := (ZMod.unitOfCoprime (1 : locSubring p).val.den
+        (mem_locSubring_iff.mp (1 : locSubring p).property)).inv_mul
       rwa [ZMod.coe_unitOfCoprime, hden1, mul_one] at h
     rw [hnum1, hu1, mul_one]
   map_zero' := by
-    have hnum0 : ((0 : locSubring p).1.num : ZMod p) = 0 := by
+    have hnum0 : ((0 : locSubring p).val.num : ZMod p) = 0 := by
       rw [Subring.coe_zero, Rat.num_zero, Int.cast_zero]
     rw [hnum0, zero_mul]
   map_add' x y := by
-    set ux := ZMod.unitOfCoprime x.1.den (mem_locSubring_iff.mp x.2)
-    set uy := ZMod.unitOfCoprime y.1.den (mem_locSubring_iff.mp y.2)
-    set uxy := ZMod.unitOfCoprime (x + y).1.den (mem_locSubring_iff.mp (x + y).2)
-    have hsum_m := congrArg (Int.castRingHom (ZMod p)) (num_add_mul_den x.1 y.1)
+    set ux := ZMod.unitOfCoprime x.val.den (mem_locSubring_iff.mp x.property)
+    set uy := ZMod.unitOfCoprime y.val.den (mem_locSubring_iff.mp y.property)
+    set uxy := ZMod.unitOfCoprime (x + y).val.den (mem_locSubring_iff.mp (x + y).property)
+    have hsum_m := congrArg (Int.castRingHom (ZMod p)) (num_add_mul_den x.val y.val)
     simp only [map_mul, map_add, eq_intCast, Int.cast_natCast] at hsum_m
     apply (uxy * ux * uy).isUnit.mul_right_cancel
     simp only [Units.val_mul]
     calc
-      ((x + y).1.num : ZMod p) * ↑uxy⁻¹ * (↑uxy * ↑ux * ↑uy)
-          = ((x + y).1.num : ZMod p) * (↑uxy⁻¹ * ↑uxy) * ↑ux * ↑uy := by ring
-      _ = ((x + y).1.num : ZMod p) * (x.1.den : ZMod p) * (y.1.den : ZMod p) := by
+      ((x + y).val.num : ZMod p) * ↑uxy⁻¹ * (↑uxy * ↑ux * ↑uy)
+          = ((x + y).val.num : ZMod p) * (↑uxy⁻¹ * ↑uxy) * ↑ux * ↑uy := by ring
+      _ = ((x + y).val.num : ZMod p) * (x.val.den : ZMod p) * (y.val.den : ZMod p) := by
             rw [uxy.inv_mul, mul_one]; rfl
-      _ = ((x.1.num : ZMod p) * (y.1.den : ZMod p) +
-            (y.1.num : ZMod p) * (x.1.den : ZMod p)) * ((x + y).1.den : ZMod p) := hsum_m
-      _ = ((x.1.num : ZMod p) * (↑ux⁻¹ * ↑ux) * ↑uy +
-            (y.1.num : ZMod p) * (↑uy⁻¹ * ↑uy) * ↑ux) * ↑uxy := by
+      _ = ((x.val.num : ZMod p) * (y.val.den : ZMod p) +
+            (y.val.num : ZMod p) * (x.val.den : ZMod p)) * ((x + y).val.den : ZMod p) := hsum_m
+      _ = ((x.val.num : ZMod p) * (↑ux⁻¹ * ↑ux) * ↑uy +
+            (y.val.num : ZMod p) * (↑uy⁻¹ * ↑uy) * ↑ux) * ↑uxy := by
             rw [ux.inv_mul, uy.inv_mul, mul_one, mul_one]; rfl
-      _ = ((x.1.num : ZMod p) * ↑ux⁻¹ + (y.1.num : ZMod p) * ↑uy⁻¹) *
+      _ = ((x.val.num : ZMod p) * ↑ux⁻¹ + (y.val.num : ZMod p) * ↑uy⁻¹) *
             (↑uxy * ↑ux * ↑uy) := by ring
   map_mul' x y := by
-    set ux := ZMod.unitOfCoprime x.1.den (mem_locSubring_iff.mp x.2)
-    set uy := ZMod.unitOfCoprime y.1.den (mem_locSubring_iff.mp y.2)
-    set uxy := ZMod.unitOfCoprime (x * y).1.den (mem_locSubring_iff.mp (x * y).2)
-    have hmul_m := congrArg (Int.castRingHom (ZMod p)) (num_mul_mul_den x.1 y.1)
+    set ux := ZMod.unitOfCoprime x.val.den (mem_locSubring_iff.mp x.property)
+    set uy := ZMod.unitOfCoprime y.val.den (mem_locSubring_iff.mp y.property)
+    set uxy := ZMod.unitOfCoprime (x * y).val.den (mem_locSubring_iff.mp (x * y).property)
+    have hmul_m := congrArg (Int.castRingHom (ZMod p)) (num_mul_mul_den x.val y.val)
     simp only [map_mul, eq_intCast, Int.cast_natCast] at hmul_m
     apply (uxy * ux * uy).isUnit.mul_right_cancel
     simp only [Units.val_mul]
     calc
-      ((x * y).1.num : ZMod p) * ↑uxy⁻¹ * (↑uxy * ↑ux * ↑uy)
-          = ((x * y).1.num : ZMod p) * (↑uxy⁻¹ * ↑uxy) * ↑ux * ↑uy := by ring
-      _ = ((x * y).1.num : ZMod p) * (x.1.den : ZMod p) * (y.1.den : ZMod p) := by
+      ((x * y).val.num : ZMod p) * ↑uxy⁻¹ * (↑uxy * ↑ux * ↑uy)
+          = ((x * y).val.num : ZMod p) * (↑uxy⁻¹ * ↑uxy) * ↑ux * ↑uy := by ring
+      _ = ((x * y).val.num : ZMod p) * (x.val.den : ZMod p) * (y.val.den : ZMod p) := by
             rw [uxy.inv_mul, mul_one]; rfl
-      _ = (x.1.num : ZMod p) * (y.1.num : ZMod p) * ((x * y).1.den : ZMod p) := hmul_m
-      _ = (x.1.num : ZMod p) * (↑ux⁻¹ * ↑ux) *
-            ((y.1.num : ZMod p) * (↑uy⁻¹ * ↑uy)) * ↑uxy := by
+      _ = (x.val.num : ZMod p) * (y.val.num : ZMod p) * ((x * y).val.den : ZMod p) := hmul_m
+      _ = (x.val.num : ZMod p) * (↑ux⁻¹ * ↑ux) *
+            ((y.val.num : ZMod p) * (↑uy⁻¹ * ↑uy)) * ↑uxy := by
             rw [ux.inv_mul, uy.inv_mul, mul_one, mul_one]; rfl
-      _ = ((x.1.num : ZMod p) * ↑ux⁻¹) * ((y.1.num : ZMod p) * ↑uy⁻¹) *
+      _ = ((x.val.num : ZMod p) * ↑ux⁻¹) * ((y.val.num : ZMod p) * ↑uy⁻¹) *
             (↑uxy * ↑ux * ↑uy) := by ring
 
 /-- Unfolding lemma for `Rat.locSubringToZMod`. -/
 theorem locSubringToZMod_def (p : ℕ) (x : locSubring p) :
     locSubringToZMod p x =
-      (x.1.num : ZMod p) * ↑(ZMod.unitOfCoprime x.1.den (mem_locSubring_iff.mp x.2))⁻¹ := rfl
+      (x.val.num : ZMod p) * ↑(ZMod.unitOfCoprime x.val.den
+          (mem_locSubring_iff.mp x.property))⁻¹ := rfl
 
 @[simp]
 theorem locSubringToZMod_intCast {p : ℕ} (z : ℤ)
@@ -722,14 +656,15 @@ theorem locSubringToZMod_natCast {p : ℕ} (n : ℕ)
 /-- The kernel of `Rat.locSubringToZMod p` is precisely $p \mathbb{Z}_{(p)}$. -/
 @[simp]
 theorem locSubringToZMod_eq_zero_iff {p : ℕ} (x : locSubring p) :
-    locSubringToZMod p x = 0 ↔ MemLocMultiple p p x.1 := by
+    locSubringToZMod p x = 0 ↔ MemLocMultiple p p x.val := by
   rw [locSubringToZMod_def,
-    (ZMod.unitOfCoprime x.1.den (mem_locSubring_iff.mp x.2))⁻¹.isUnit.mul_left_eq_zero,
+    (ZMod.unitOfCoprime x.val.den (mem_locSubring_iff.mp x.property))⁻¹.isUnit.mul_left_eq_zero,
     ZMod.intCast_zmod_eq_zero_iff_dvd]
-  refine ⟨fun ⟨q, hq⟩ ↦ ⟨(q : ℚ) / (x.1.den : ℚ),
-      div_natCast_mem_locSubring (intCast_mem (locSubring p) q) (mem_locSubring_iff.mp x.2), ?_⟩,
+  refine ⟨fun ⟨q, hq⟩ ↦ ⟨(q : ℚ) / (x.val.den : ℚ),
+      div_natCast_mem_locSubring (intCast_mem (locSubring p) q)
+          (mem_locSubring_iff.mp x.property), ?_⟩,
     fun hx ↦ Int.ofNat_dvd_left.mpr (dvd_natAbs_num_of_memLocMultiple_self hx)⟩
-  conv_lhs => rw [← x.1.num_div_den]
+  conv_lhs => rw [← x.val.num_div_den]
   rw [hq, Int.cast_mul, Int.cast_natCast, mul_div_assoc]
 
 end Rat
@@ -772,7 +707,7 @@ theorem hasZeroPCurvature_iff_map_locSubringToZMod {p : ℕ} {f : ℚ⟦X⟧}
   set f_loc : (Rat.locSubring p)⟦X⟧ := mk fun n ↦ ⟨coeff n f, hf n⟩
   have hsub : map (Rat.locSubring p).subtype f_loc = f := by ext n; simp [f_loc]
   have hval : ∀ n : ℕ,
-      (coeff n ((d⁄dX)^[p - 1] f_loc + f_loc ^ p)).1 = coeff n ((d⁄dX)^[p - 1] f + f ^ p) :=
+      (coeff n ((d⁄dX)^[p - 1] f_loc + f_loc ^ p)).val = coeff n ((d⁄dX)^[p - 1] f + f ^ p) :=
     fun n ↦ by rw [← hsub, iterate_derivative_map, ← map_pow, ← map_add, coeff_map]; rfl
   rw [hasZeroPCurvature_iff, and_iff_right hf, iterate_derivative_map, ← map_pow, ← map_add,
     PowerSeries.ext_iff]

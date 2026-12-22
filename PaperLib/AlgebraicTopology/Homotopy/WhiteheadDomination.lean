@@ -51,6 +51,8 @@ CW-type space. All results are proved under standard Lean axioms.
 * J. Milnor, *On spaces having the homotopy type of a CW-complex*, Trans. Amer. Math. Soc. 90
   (1959), 272–280.
 * R. S. Palais, *Homotopy theory of infinite dimensional manifolds*, Topology 5 (1966), 1–16.
+* Ahmad Reza Haj Saeedi Sadegh, Jody Trout, *Fredholm $Δ$-Filtrations of Fredholm Groups*,
+  arXiv:2608.15823 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,14 +282,14 @@ private theorem puncturedComplexPlane_whiteheadDomination_witness :
       ¬ ContractibleSpace {z : ℂ | z ≠ 0} := by
   let _ : TauCeti.CWType Circle := (TauCeti.sphereCircleHomeomorph (0 : ℂ) one_pos).symm.cwType
   let f : C(Circle, {z : ℂ | z ≠ 0}) :=
-    ⟨fun z ↦ ⟨(z : ℂ), z.coe_ne_zero⟩, continuous_subtype_val.subtype_mk _⟩
+    ⟨fun z ↦ ⟨(z : ℂ), z.coe_ne_zero⟩, continuous_subtypeVal.subtype_mk _⟩
   let φ : C({z : ℂ | z ≠ 0}, Circle) :=
     ⟨fun z ↦ ⟨(z : ℂ) / ‖(z : ℂ)‖, mem_sphere_zero_iff_norm.mpr (by
-        have hz : ‖(z : ℂ)‖ ≠ 0 := norm_ne_zero_iff.mpr z.2
+        have hz : ‖(z : ℂ)‖ ≠ 0 := norm_ne_zero_iff.mpr z.property
         rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (norm_nonneg _), div_self hz])⟩,
-      (continuous_subtype_val.div
-        (Complex.continuous_ofReal.comp continuous_subtype_val.norm)
-        fun z ↦ Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr z.2)).subtype_mk _⟩
+      (continuous_subtypeVal.div
+        (Complex.continuous_ofReal.comp continuous_subtypeVal.norm)
+        fun z ↦ Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr z.property)).subtype_mk _⟩
   have hf_apply (z : Circle) : (f z : ℂ) = z := rfl
   have hφ_apply (z : {z : ℂ | z ≠ 0}) : (φ z : ℂ) = (z : ℂ) / ‖(z : ℂ)‖ := rfl
   have hleft : (φ.comp f).Homotopic (ContinuousMap.id Circle) := by
@@ -301,23 +303,23 @@ private theorem puncturedComplexPlane_whiteheadDomination_witness :
       toFun p :=
         ⟨((1 - (p.1 : ℝ)) / ‖(p.2 : ℂ)‖ + (p.1 : ℝ)) • (p.2 : ℂ), by
           have hc : 0 < (1 - (p.1 : ℝ)) / ‖(p.2 : ℂ)‖ + (p.1 : ℝ) := by
-            rcases eq_or_lt_of_le p.1.2.2 with h | h
+            rcases eq_or_lt_of_le p.1.property.2 with h | h
             · rw [h]
               norm_num
             · have hpos : 0 < (1 - (p.1 : ℝ)) / ‖(p.2 : ℂ)‖ :=
-                div_pos (sub_pos.mpr h) (norm_pos_iff.mpr p.2.2)
-              linarith [p.1.2.1]
-          exact smul_ne_zero hc.ne' p.2.2⟩
+                div_pos (sub_pos.mpr h) (norm_pos_iff.mpr p.2.property)
+              linarith [p.1.property.1]
+          exact smul_ne_zero hc.ne' p.2.property⟩
       continuous_toFun := by
         refine Continuous.subtype_mk ?_ _
         have ht : Continuous fun p : I × {z : ℂ | z ≠ 0} ↦ (p.1 : ℝ) :=
-          continuous_subtype_val.comp continuous_fst
+          continuous_subtypeVal.comp continuous_fst
         have hz : Continuous fun p : I × {z : ℂ | z ≠ 0} ↦ (p.2 : ℂ) :=
-          continuous_subtype_val.comp continuous_snd
+          continuous_subtypeVal.comp continuous_snd
         have hnorm : Continuous fun p : I × {z : ℂ | z ≠ 0} ↦ ‖(p.2 : ℂ)‖ := hz.norm
         have hcoeff : Continuous fun p : I × {z : ℂ | z ≠ 0} ↦
             (1 - (p.1 : ℝ)) / ‖(p.2 : ℂ)‖ + (p.1 : ℝ) :=
-          ((continuous_const.sub ht).div hnorm fun p ↦ norm_ne_zero_iff.mpr p.2.2).add ht
+          ((continuous_const.sub ht).div hnorm fun p ↦ norm_ne_zero_iff.mpr p.2.property).add ht
         exact hcoeff.smul hz
       map_zero_left z := by
         ext

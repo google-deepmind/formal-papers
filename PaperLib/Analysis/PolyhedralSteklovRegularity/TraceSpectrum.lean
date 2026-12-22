@@ -87,14 +87,14 @@ variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDim
 `\mathcal{E}_\Omega(u, v) = \langle \nabla u, \nabla v \rangle_{L^2(\Omega)}`
 bundled as a continuous bilinear map on `H^1(\Omega)`. -/
 def dirichletGradFormL (Ω : Opens X) : W1p volume Ω 2 →L[ℝ] W1p volume Ω 2 →L[ℝ] ℝ :=
-  (ContinuousLinearMap.toSesqForm (W1p.gradientL (mu := volume) (Omega := Ω) (p := 2))).comp
-    (W1p.gradientL (mu := volume) (Omega := Ω) (p := 2))
+  (ContinuousLinearMap.toSesqForm (W1p.gradient (mu := volume) (Omega := Ω) (p := 2))).comp
+    (W1p.gradient (mu := volume) (Omega := Ω) (p := 2))
 
 /-- Definitional formula for `dirichletGradFormL`. -/
 theorem dirichletGradFormL_def (Ω : Opens X) :
     dirichletGradFormL Ω =
-      (ContinuousLinearMap.toSesqForm (W1p.gradientL (mu := volume) (Omega := Ω) (p := 2))).comp
-        (W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)) := by rfl
+      (ContinuousLinearMap.toSesqForm (W1p.gradient (mu := volume) (Omega := Ω) (p := 2))).comp
+        (W1p.gradient (mu := volume) (Omega := Ω) (p := 2)) := by rfl
 
 /-- Evaluation of `dirichletGradFormL` as the `L^2(\Omega)` inner product of weak gradients. -/
 @[simp, grind =]
@@ -191,7 +191,7 @@ def robinSteklovFormL
       WithLp 2 (G × H) →L[ℝ] WithLp 2 (G × H) →L[ℝ] ℝ)
   let J : W1p volume Ω 2 →L[ℝ] WithLp 2 (G × H) :=
     (WithLp.prodContinuousLinearEquiv 2 ℝ G H).symm.toContinuousLinearMap.comp
-      ((W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)).prod
+      ((W1p.gradient (mu := volume) (Omega := Ω) (p := 2)).prod
         (W1p.frontierTrace (p := 2) ENNReal.ofNat_ne_top hΩ hb))
   Bprod.bilinearComp J J
 
@@ -252,9 +252,9 @@ theorem dirichletToNeumannEnergy_eq_of_frontierTrace_eq
   have h1 : ⟪W1p.gradient u, W1p.gradient (u - v)⟫_ℝ = 0 := hu w
   have h2 : ⟪W1p.gradient v, W1p.gradient (u - v)⟫_ℝ = 0 := hv w
   have hdiff : ⟪W1p.gradient (u - v), W1p.gradient (u - v)⟫_ℝ = 0 := by
-    rw [W1p.gradient_sub, inner_sub_left, ← W1p.gradient_sub]
+    rw [map_sub, inner_sub_left, ← map_sub]
     exact sub_eq_zero.2 (h1.trans h2.symm)
-  simp [sub_eq_zero.1 (W1p.gradient_sub u v ▸ inner_self_eq_zero.1 hdiff)]
+  simp [sub_eq_zero.1 (map_sub W1p.gradient u v ▸ inner_self_eq_zero.1 hdiff)]
 
 /-- **Variational Steklov eigenfunction**: a nonzero `u \in H^1(\Omega)` satisfying
 `\langle \nabla u, \nabla v \rangle_{L^2(\Omega)} =
@@ -384,7 +384,7 @@ private lemma exists_nat_basis_variational
         rw [real_inner_comm]
         exact (mul_eq_mul_right_iff.1 hsym.symm).resolve_left (hne k)
       exact hJw_ne <| norm_eq_zero.1 <| sq_eq_zero_iff.1 <|
-        (basis.hasSum_norm_sq_inner (J w)).unique <| by simp [horth]
+        (basis.hasSum_norm_inner_sq (J w)).unique <| by simp [horth]
     · rw [← hk, Function.comp_apply, heq_B (e k) v]
   refine ⟨basis, kappa_s ∘ e, u_s ∘ e, fun k ↦ hkappa_pos (e k), he_mono,
     tendsto_comp_atTop_of_finite_setOf_le hfin e.injective,
@@ -399,9 +399,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 private lemma w1p_eq_zero_of_value_eq_zero {X : Type*} [NormedAddCommGroup X]
     [InnerProductSpace ℝ X] [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X]
     {Ω : Opens X} {u : W1p volume Ω 2} (h : W1p.value u = 0) : u = 0 :=
-  W1p.ext_value <| by
-    rw [h, ← W1p.valueL_apply]
-    exact ((W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).map_zero).symm
+  W1p.ext_value <| h.trans (map_zero (W1p.value (mu := volume) (Omega := Ω) (p := 2))).symm
 
 private lemma w1p_eq_zero_of_value_ae_eq_zero {X : Type*} [NormedAddCommGroup X]
     [InnerProductSpace ℝ X] [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X]
@@ -433,18 +431,17 @@ theorem isCoercive_robinSteklovFormL
     {β : ℝ} (hβ : 0 < β) :
     IsCoercive (robinSteklovFormL hΩ hb β) := by
   have hpos := (frontier_nonempty_and_euclideanHausdorffMeasure_pos hΩ hb hne).2
-  let T₁ := W1p.gradientL (mu := volume) (Omega := Ω) (p := 2)
+  let T₁ := W1p.gradient (mu := volume) (Omega := Ω) (p := 2)
   let T₂ := Real.sqrt β • W1p.frontierTrace (p := 2) ENNReal.ofNat_ne_top hΩ hb
-  have hK := W1p.isCompactOperator_valueL_of_isLipschitzDomainWith (p := 2) hΩ hb
-  have hbound (u : W1p volume Ω 2) : ‖u‖ ≤ ‖T₁ u‖ + ‖W1p.valueL u‖ := by
-    rw [add_comm, W1p.valueL_apply]
-    simpa only [T₁, W1p.gradientL_apply] using W1p.norm_le_norm_value_add_norm_gradient u
+  have hK := W1p.isCompactOperator_value_of_isLipschitzDomainWith (p := 2) hΩ hb
+  have hbound (u : W1p volume Ω 2) : ‖u‖ ≤ ‖T₁ u‖ + ‖W1p.value u‖ := by
+    rw [add_comm]
+    exact W1p.norm_le_norm_value_add_norm_gradient u
   obtain ⟨c, hc, hcM⟩ := exists_pos_mul_norm_sq_le_of_compact_error (V := W1p volume Ω 2)
     T₁ T₂ hK hbound fun u hgrad0 htr_smul0 ↦ by
-      have hgrad0' : W1p.gradient u = 0 := by simpa only [T₁, W1p.gradientL_apply] using hgrad0
       have htr0 : W1p.frontierTrace (p := 2) ENNReal.ofNat_ne_top hΩ hb u = 0 :=
         (smul_eq_zero.1 htr_smul0).resolve_left (Real.sqrt_pos.2 hβ).ne'
-      obtain ⟨k, hk⟩ := W1p.exists_value_ae_eq_const_of_gradient_eq_zero hconn hgrad0'
+      obtain ⟨k, hk⟩ := W1p.exists_value_ae_eq_const_of_gradient_eq_zero hconn hgrad0
       have htr_k := W1p.frontierTrace_ae_eq_of_continuousOn (p := 2) ENNReal.ofNat_ne_top hΩ hb
         (continuousOn_const (c := k)) hk
       have hk0 : k = 0 := eq_zero_of_ae_eq_const_of_lp_eq_zero hpos htr0 htr_k
@@ -454,8 +451,7 @@ theorem isCoercive_robinSteklovFormL
     have hmul : c * ‖u‖ * ‖u‖ = c * ‖u‖ ^ 2 := by rw [mul_assoc, ← sq]
     exact hmul.trans_le (hcM u)
   have h2 : ‖T₁ u‖ ^ 2 + ‖T₂ u‖ ^ 2 = robinSteklovFormL hΩ hb β u u := by
-    have hT1 : ‖T₁ u‖ ^ 2 = ‖W1p.gradient u‖ ^ 2 :=
-      congrArg (· ^ 2) (congrArg norm (W1p.gradientL_apply u))
+    have hT1 : ‖T₁ u‖ ^ 2 = ‖W1p.gradient u‖ ^ 2 := rfl
     have hT2 : ‖T₂ u‖ ^ 2 =
         β * ‖W1p.frontierTrace (p := 2) ENNReal.ofNat_ne_top hΩ hb u‖ ^ 2 := by
       change ‖Real.sqrt β • W1p.frontierTrace (p := 2) ENNReal.ofNat_ne_top hΩ hb u‖ ^ 2 = _
@@ -487,7 +483,7 @@ private lemma norm_value_le_mul_norm_gradient_w1p0
   refine ⟨2 * r, by positivity, fun w ↦ ?_⟩
   let uU := W1p.compAffineIsometryEquivL ea.symm hU (w : W1p volume Ω 2)
   have huU0 : uU ∈ w1p0Submodule volume U 2 := W1p.compAffineIsometryEquivL_mem_w1p0Submodule
-    ea.symm hU ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 w.2)
+    ea.symm hU ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 w.property)
   have hpoinc := W1p.norm_value_le_mul_norm_gradient_of_subset_ball hUball huU0
   have hmp : MeasurePreserving ea.symm
       (volume.restrict (U : Set _)) (volume.restrict (Ω : Set _)) :=
@@ -569,10 +565,11 @@ theorem existsUnique_harmonicTraceSplitting
       using hB0.apply_solutionOfFunctional_eq ℓ v
   let u0 : W1p volume Ω 2 := (w0 : W1p volume Ω 2)
   let uh : W1p volume Ω 2 := u - u0
-  have hu0_mem : u0 ∈ w1p0Submodule volume Ω 2 := (ClosedSubmodule.mem_toSubmodule_iff _ _).1 w0.2
+  have hu0_mem : u0 ∈ w1p0Submodule volume Ω 2 :=
+      (ClosedSubmodule.mem_toSubmodule_iff _ _).1 w0.property
   have huh_mem : uh ∈ weakHarmonicSubmodule Ω := by
     rw [mem_weakHarmonicSubmodule_iff]; intro v
-    rw [W1p.gradient_sub, inner_sub_left, sub_eq_zero]; exact (hw0_eq v).symm
+    rw [map_sub, inner_sub_left, sub_eq_zero]; exact (hw0_eq v).symm
   have hsum : u = u0 + uh := (add_sub_cancel u0 u).symm
   have horth : ⟪W1p.gradient u0, W1p.gradient uh⟫_ℝ = 0 := by
     rw [real_inner_comm]; exact (mem_weakHarmonicSubmodule_iff uh).1 huh_mem w0
@@ -591,7 +588,7 @@ theorem existsUnique_harmonicTraceSplitting
     have horth_d : ⟪W1p.gradient uh, W1p.gradient (w - uh)⟫_ℝ = 0 :=
       (mem_weakHarmonicSubmodule_iff uh).1 huh_mem d
     have hw_split : W1p.gradient w = W1p.gradient uh + W1p.gradient (w - uh) := by
-      rw [← W1p.gradient_add, add_sub_cancel]
+      rw [← map_add, add_sub_cancel]
     rw [hw_split, norm_add_sq_real, horth_d, mul_zero, add_zero]
     exact le_add_of_nonneg_right (sq_nonneg _)
   refine ⟨(u0, uh), ⟨hu0_mem, huh_mem, hsum, horth, htr, hmin⟩, ?_⟩
@@ -604,11 +601,11 @@ theorem existsUnique_harmonicTraceSplitting
     (sub_eq_sub_iff_add_eq_add.2 ((add_comm q2 q1).trans (hqsum.symm.trans hsum))).trans
       (neg_sub q1 u0).symm
   have hz_orth : ⟪W1p.gradient (q2 - uh), W1p.gradient (z : W1p volume Ω 2)⟫_ℝ = 0 := by
-    rw [W1p.gradient_sub, inner_sub_left, (mem_weakHarmonicSubmodule_iff q2).1 hq2 z,
+    rw [map_sub, inner_sub_left, (mem_weakHarmonicSubmodule_iff q2).1 hq2 z,
       (mem_weakHarmonicSubmodule_iff uh).1 huh_mem z, sub_zero]
   have hz_grad0 : W1p.gradient (z : W1p volume Ω 2) = 0 := by
     have hgz : W1p.gradient (q2 - uh) = -W1p.gradient (z : W1p volume Ω 2) :=
-      (congrArg W1p.gradient hq2_eq).trans (W1p.gradient_neg (z : W1p volume Ω 2))
+      (congrArg W1p.gradient hq2_eq).trans (map_neg W1p.gradient (z : W1p volume Ω 2))
     have hz_neg : ⟪-W1p.gradient (z : W1p volume Ω 2), W1p.gradient (z : W1p volume Ω 2)⟫_ℝ = 0 :=
       (congrArg (fun g ↦ ⟪g, W1p.gradient (z : W1p volume Ω 2)⟫_ℝ) hgz.symm).trans hz_orth
     rw [inner_neg_left, neg_eq_zero] at hz_neg
@@ -624,7 +621,7 @@ theorem IsSteklovEigenfunction.isWeaklyHarmonicH1
     (hu : IsSteklovEigenfunction hΩ hb σ u) : IsWeaklyHarmonicH1 u := fun w ↦ by
   have hw0 : W1p.frontierTrace (p := 2) ENNReal.ofNat_ne_top hΩ hb (w : W1p volume Ω 2) = 0 :=
     (W1p.mem_w1p0Submodule_iff_frontierTrace_eq_zero (p := 2) ENNReal.ofNat_ne_top hΩ hb _).1
-      ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 w.2)
+      ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 w.property)
   rw [hu.2 (w : W1p volume Ω 2), hw0, inner_zero_right, mul_zero]
 
 /-- Every Steklov eigenfunction has nonzero frontier trace in
@@ -719,7 +716,7 @@ theorem isSteklovEigenfunction_zero_iff
       exact Lp.ext (hc_ae.trans (Lp.coeFn_const 2 μΩ c).symm)
     refine ⟨fun hz ↦ hc_ne ?_,
       fun v ↦ by rw [hu_eq_const, W1p.gradient_const, inner_zero_left, zero_mul]⟩
-    have hv0 : W1p.value u = 0 := by rw [hz, ← W1p.valueL_apply]; exact map_zero _
+    have hv0 : W1p.value u = 0 := by rw [hz, map_zero]
     exact eq_zero_of_ae_eq_const_of_lp_eq_zero (Ω.isOpen.measure_pos volume hne) hv0 hc_ae
 
 private lemma boundary_poincare_of_eigenbasis
@@ -767,7 +764,7 @@ private lemma boundary_poincare_of_eigenbasis
     · rw [show c 0 = 0 from horth_v0, zero_pow two_ne_zero, mul_zero, mul_zero]
     · exact mul_le_mul_of_nonneg_right (hσ_mono (Nat.one_le_iff_ne_zero.2 hk0')) (sq_nonneg _)
   have hparseval : HasSum (fun k ↦ (c k) ^ 2) (‖J v‖ ^ 2) :=
-    (basis.hasSum_norm_sq_inner (J v)).congr_fun fun _ ↦ by rw [Real.norm_eq_abs, sq_abs]
+    (basis.hasSum_norm_inner_sq (J v)).congr_fun fun _ ↦ by rw [Real.norm_eq_abs, sq_abs]
   exact le_of_tendsto' ((hparseval.tendsto_sum_nat).const_mul (σ 1)) hpartial
 
 private lemma steklov_ground_gap_of_eigenbasis
@@ -935,7 +932,7 @@ theorem unitDisc_exists_isWeaklyHarmonicH1_and_not :
     refine ⟨(w : W1p volume unitDisc 2), fun hharm ↦ ?_⟩
     have hw0 : w = 0 :=
       eq_zero_of_gradient_eq_zero_w1p0 isBounded_unitDisc (inner_self_eq_zero.1 (hharm w))
-    exact hw_val (by rw [hw0, Submodule.coe_zero, ← W1p.valueL_apply, map_zero])
+    exact hw_val (by rw [hw0, Submodule.coe_zero, map_zero])
 
 /-- Non-vacuity and non-degenerate negative separation witness for `IsSteklovEigenfunction` on
 `unitDisc`: there exist both a Steklov eigenfunction (at `\sigma = 0`) and a nonzero
@@ -951,14 +948,14 @@ theorem unitDisc_exists_isSteklovEigenfunction_and_not :
   obtain ⟨w, hw_val⟩ :=
     W1p0.exists_value_ne_zero (mu := volume) (Omega := unitDisc) (p := 2) nonempty_unitDisc
   have hw_ne : (w : W1p volume unitDisc 2) ≠ 0 := fun h0 ↦
-    hw_val (by rw [h0, ← W1p.valueL_apply, map_zero])
+    hw_val (by rw [h0, map_zero])
   refine ⟨(w : W1p volume unitDisc 2), hw_ne, fun σ hσ ↦ ?_⟩
   have htr : W1p.frontierTrace (p := 2) ENNReal.ofNat_ne_top
       (isLipschitzDomainWith_unitDisc (L := 1) one_pos) isBounded_unitDisc
       (w : W1p volume unitDisc 2) = 0 :=
     (W1p.mem_w1p0Submodule_iff_frontierTrace_eq_zero (p := 2) ENNReal.ofNat_ne_top
       (isLipschitzDomainWith_unitDisc (L := 1) one_pos) isBounded_unitDisc _).1
-      ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 w.2)
+      ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 w.property)
   exact hσ.frontierTrace_ne_zero htr
 
 end UnitDiscWitnesses

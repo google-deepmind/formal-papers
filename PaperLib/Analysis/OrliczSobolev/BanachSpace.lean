@@ -22,6 +22,12 @@ Quotient Bochner–Orlicz Banach spaces `OrliczSpace E Φ μ` over `α →ₘ[μ
 * `orliczClosure`, `OrliczSpace.separableSpace_orliczClosure`,
   `OrliczSpace.orliczClosure_eq_top`, `OrliczSpace.separableSpace_of_satisfiesDelta2`,
   `nontrivial_orliczSpace_real`, `not_memOrlicz_const_one_volume`.
+
+## References
+
+* Lucas da Silva, Marco Souto, *A Generalized Choquard equation with weighted anisotropic
+  Stein-Weiss potential on nonreflexive Orlicz-Sobolev Spaces*, arXiv:2301.08899 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public noncomputable section
@@ -566,8 +572,8 @@ theorem simpleFunc_eq_sum_indicatorConst {s : SimpleFunc α E} {A : Set α}
       ((s.measurableSet_fiber y).inter hA)
       (ne_top_of_le_ne_top hμA (measure_mono inter_subset_right)) y),
     (ae_all_iff.2 fun y : s.range ↦ OrliczSpace.coeFn_indicatorConst (Φ := Φ)
-      ((s.measurableSet_fiber y.1).inter hA)
-      (ne_top_of_le_ne_top hμA (measure_mono inter_subset_right)) y.1)] with x hx hfin hind
+      ((s.measurableSet_fiber y.val).inter hA)
+      (ne_top_of_le_ne_top hμA (measure_mono inter_subset_right)) y.val)] with x hx hfin hind
   have hind' : ∀ y ∈ s.range, (OrliczSpace.indicatorConst (Φ := Φ)
       ((s.measurableSet_fiber y).inter hA)
       (ne_top_of_le_ne_top hμA (measure_mono inter_subset_right)) y) x =
@@ -685,7 +691,8 @@ instance OrliczSpace.separableSpace_orliczClosure [IsSeparable μ]
   have count_𝒜₀ : 𝒜₀.Countable := count_𝒜.mono fun _ ⟨h, _⟩ ↦ h
   obtain ⟨u, count_u, dense_u⟩ := TopologicalSpace.exists_countable_dense E
   let key (n : ℕ) (d : Fin n → u) (s : Fin n → 𝒜₀) : OrliczSpace E Φ μ :=
-    ∑ i, OrliczSpace.indicatorConst (Φ := Φ) (h𝒜₀.measurable (s i) (s i).2) (s i).2.2 (d i : E)
+    ∑ i, OrliczSpace.indicatorConst (Φ :=
+        Φ) (h𝒜₀.measurable (s i) (s i).property) (s i).property.2 (d i : E)
   let D : Set (OrliczSpace E Φ μ) := {f | ∃ n d s, f = key n d s}
   have hD_count : D.Countable := by
     let g (nds : Σ n : ℕ, (Fin n → u) × (Fin n → 𝒜₀)) := key nds.1 nds.2.1 nds.2.2
@@ -756,7 +763,7 @@ instance OrliczSpace.separableSpace_orliczClosure [IsSeparable μ]
     Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 hgen) isClosed_closure
   refine ⟨Subtype.val ⁻¹' D, hD_count.preimage Subtype.val_injective, fun x ↦ ?_⟩
   rw [Metric.mem_closure_iff]; intro ε hε
-  obtain ⟨y, hyD, hyx⟩ := Metric.mem_closure_iff.1 (hclos_sub x.2) ε hε
+  obtain ⟨y, hyD, hyx⟩ := Metric.mem_closure_iff.1 (hclos_sub x.property) ε hε
   exact ⟨⟨y, hD_sub hyD⟩, hyD, hyx⟩
 
 /-- **Under global `Δ₂`, `orliczClosure E Φ μ` exhausts `OrliczSpace E Φ μ`** (`σ`-finite `μ`). -/
@@ -809,7 +816,7 @@ theorem OrliczSpace.separableSpace_of_satisfiesDelta2 [SigmaFinite μ] [IsSepara
   have htop : orliczClosure E Φ μ = ⊤ := OrliczSpace.orliczClosure_eq_top hΔ2
   obtain ⟨S, hS_count, hS_dense⟩ := TopologicalSpace.exists_countable_dense (orliczClosure E Φ μ)
   exact ⟨Subtype.val '' S, hS_count.image _, fun f ↦
-    image_closure_subset_closure_image continuous_subtype_val
+    image_closure_subset_closure_image continuous_subtypeVal
       ⟨⟨f, htop ▸ Submodule.mem_top⟩, hS_dense _, rfl⟩⟩
 
 end OrliczClosureAndSeparability

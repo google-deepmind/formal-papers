@@ -56,6 +56,12 @@ spaces ($\mathrm{AE}(\mathcal{M})$), and absolute retracts for metrizable spaces
 - `TopologicalSpace.isAbsoluteRetractForMetrizable_iff_isRetract_hilbertCube`,
   `TopologicalSpace.isAbsoluteRetractForMetrizable_iff_tietzeExtension`: characterizations of
   compact metrizable absolute retracts via `TopologicalSpace.HilbertCube` and `TietzeExtension`.
+
+## References
+
+* Leokadia Bialas-Ciez, Dimitri Jordan Kenne, Alvise Sommariva, Marco Vianello, *Chebyshev
+  admissible meshes and Lebesgue constants of complex polynomial projections*, arXiv:2311.06511
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -98,16 +104,16 @@ lemma isSubsetRetract_iff {X : Type*} [TopologicalSpace X] {s : Set X} :
 theorem IsSubsetRetract.isRetract {X : Type*} [TopologicalSpace X] {s : Set X}
     (h : IsSubsetRetract s) : IsRetract ↥s X :=
   let ⟨r, hr⟩ := h
-  ⟨⟨Subtype.val, continuous_subtype_val⟩, r, ContinuousMap.ext hr⟩
+  ⟨⟨Subtype.val, continuous_subtypeVal⟩, r, ContinuousMap.ext hr⟩
 
 /-- Every subset retract of a Hausdorff ($T_2$) topological space is closed. -/
 theorem IsSubsetRetract.isClosed_of_t2Space {X : Type*} [TopologicalSpace X] [T2Space X]
     {s : Set X} (h : IsSubsetRetract s) : IsClosed s := by
   obtain ⟨r, hr⟩ := h
   have h_eq : s = {x : X | (r x : X) = x} :=
-    Set.ext fun x ↦ ⟨fun hx ↦ congrArg Subtype.val (hr ⟨x, hx⟩), fun hx ↦ hx ▸ (r x).2⟩
+    Set.ext fun x ↦ ⟨fun hx ↦ congrArg Subtype.val (hr ⟨x, hx⟩), fun hx ↦ hx ▸ (r x).property⟩
   rw [h_eq]
-  exact isClosed_eq (continuous_subtype_val.comp r.continuous) continuous_id
+  exact isClosed_eq (continuous_subtypeVal.comp r.continuous) continuous_id
 
 /-- For any continuous maps $i : C(Y, X)$ and $r : C(X, Y)$ satisfying $r \circ i = \mathrm{id}_Y$,
 the section $i$ is a topological embedding. -/
@@ -162,7 +168,7 @@ theorem IsRetract.trans {Z : Type*} [TopologicalSpace Z] {Y : Type*} [Topologica
 /-- If $Y$ is homeomorphic to $X$, then $Y$ is a retract of $X$. -/
 theorem IsRetract.of_homeomorph {Y : Type*} [TopologicalSpace Y] {X : Type*} [TopologicalSpace X]
     (e : Y ≃ₜ X) : IsRetract Y X :=
-  ⟨(e : C(Y, X)), (e.symm : C(X, Y)), by ext y; simp⟩
+  ⟨e.toContinuousMap, e.symm.toContinuousMap, e.symm_comp_toContinuousMap⟩
 
 /-- Homeomorphisms on both factors preserve `TopologicalSpace.IsRetract`. -/
 theorem isRetract_congr {Y₁ Y₂ X₁ X₂ : Type*} [TopologicalSpace Y₁] [TopologicalSpace Y₂]
@@ -249,7 +255,7 @@ theorem IsRetract.tietzeExtension {Y : Type v} [TopologicalSpace Y] {X : Type w}
 $\mathbb{R}$ via clamping projection `Set.projIcc`. -/
 theorem isSubsetRetract_unitInterval_real : IsSubsetRetract (Set.Icc (0 : ℝ) 1) :=
   ⟨⟨Set.projIcc 0 1 zero_le_one, continuous_projIcc⟩,
-   fun x ↦ Set.projIcc_of_mem zero_le_one x.2⟩
+   fun x ↦ Set.projIcc_of_mem zero_le_one x.property⟩
 
 /-- Negative concrete witness: the open unit interval $(0, 1)$ is not a subset retract of
 $\mathbb{R}$. -/
@@ -333,7 +339,7 @@ continuous map on the empty closed subset of `ULift Unit`. -/
 theorem IsAbsoluteExtensorForMetrizable.nonempty {Y : Type v} [TopologicalSpace Y]
     (hY : IsAbsoluteExtensorForMetrizable Y) : Nonempty Y := by
   let f₀ : C((∅ : Set (ULift.{v} Unit)), Y) :=
-    ⟨fun x ↦ False.elim x.2, continuous_of_discreteTopology⟩
+    ⟨fun x ↦ False.elim x.property, continuous_of_discreteTopology⟩
   obtain ⟨F, _⟩ := hY (ULift.{v} Unit) ∅ isClosed_empty f₀
   exact ⟨F ⟨()⟩⟩
 
@@ -426,7 +432,7 @@ theorem isAbsoluteRetractForMetrizable_iff_isSubsetRetract_range (Y : Type v)
       (ContinuousMap.ext hr)
   · obtain ⟨r, hr⟩ := hY Z e he
     let e_homeo : Y ≃ₜ Set.range e := he.isEmbedding.toHomeomorph
-    exact ⟨(e_homeo.symm : C(Set.range e, Y)).comp r, fun y ↦
+    exact ⟨e_homeo.symm.toContinuousMap.comp r, fun y ↦
       (congrArg e_homeo.symm (hr (e_homeo y))).trans (e_homeo.symm_apply_apply y)⟩
 
 /-- Every absolute retract for metrizable spaces is metrizable. -/
@@ -456,7 +462,7 @@ theorem isAbsoluteRetractForMetrizable_of_metrizableSpace_of_extensor {Y : Type 
     IsAbsoluteRetractForMetrizable Y := by
   refine ⟨inferInstance, fun Z _ _ e he ↦ ?_⟩
   let e_homeo : Y ≃ₜ Set.range e := he.isEmbedding.toHomeomorph
-  obtain ⟨r, hr⟩ := hY Z (Set.range e) he.isClosed_range (e_homeo.symm : C(Set.range e, Y))
+  obtain ⟨r, hr⟩ := hY Z (Set.range e) he.isClosed_range e_homeo.symm.toContinuousMap
   exact ⟨r, fun y ↦ congr($(hr) (e_homeo y)).trans (e_homeo.symm_apply_apply y)⟩
 
 /-- Concrete negative witness: the discrete two-point space `Bool` is not an absolute extensor for
@@ -514,24 +520,24 @@ theorem dugundji_extension_of_convex {Z : Type u} [TopologicalSpace Z] [Metrizab
       fun hne ↦ False.elim (Set.not_nonempty_empty hne)⟩
   · let U : Set Z := sᶜ
     have hU_open : IsOpen U := hs.isOpen_compl
-    have hu_pos : ∀ u : ↥U, 0 < infDist u.1 s :=
-      fun u ↦ (hs.notMem_iff_infDist_pos hs_ne).mp u.2
-    let V : ↥U → Set ↥U := fun u ↦ ball u ((1 / 3) * infDist u.1 s)
+    have hu_pos : ∀ u : ↥U, 0 < infDist u.val s :=
+      fun u ↦ (hs.notMem_iff_infDist_pos hs_ne).mp u.property
+    let V : ↥U → Set ↥U := fun u ↦ ball u ((1 / 3) * infDist u.val s)
     have hV_open : ∀ u : ↥U, IsOpen (V u) := fun _ ↦ isOpen_ball
     have hV_cov : (univ : Set ↥U) ⊆ ⋃ u : ↥U, V u := fun u _ ↦
       mem_iUnion.mpr ⟨u, mem_ball_self (by positivity [hu_pos u])⟩
     obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ V hV_open hV_cov
-    have hex_a : ∀ u : ↥U, ∃ a : ↥s, dist u.1 a.1 < 2 * infDist u.1 s := fun u ↦ by
-      have hlt : infDist u.1 s < 2 * infDist u.1 s := by linarith [hu_pos u]
+    have hex_a : ∀ u : ↥U, ∃ a : ↥s, dist u.val a.val < 2 * infDist u.val s := fun u ↦ by
+      have hlt : infDist u.val s < 2 * infDist u.val s := by linarith [hu_pos u]
       obtain ⟨y, hys, hy⟩ := (infDist_lt_iff hs_ne).mp hlt
       exact ⟨⟨y, hys⟩, hy⟩
     choose a ha using hex_a
     let g : ↥U → C := fun z ↦
-      ⟨∑ᶠ u : ↥U, ρ u z • (f (a u)).1,
-        ρ.finsum_smul_mem_convex (g := fun u _ ↦ (f (a u)).1) (mem_univ z)
-          (fun u _ ↦ (f (a u)).2) hC_conv⟩
+      ⟨∑ᶠ u : ↥U, ρ u z • (f (a u)).val,
+        ρ.finsum_smul_mem_convex (g := fun u _ ↦ (f (a u)).val) (mem_univ z)
+          (fun u _ ↦ (f (a u)).property) hC_conv⟩
     have hg_cont : Continuous g :=
-      (hρ.continuous_finsum_smul hV_open (g := fun u _ ↦ (f (a u)).1)
+      (hρ.continuous_finsum_smul hV_open (g := fun u _ ↦ (f (a u)).val)
         (fun _ ↦ continuousOn_const)).subtype_mk _
     let F_fun : Z → C := fun z ↦ if hz : z ∈ s then f ⟨z, hz⟩ else g ⟨z, hz⟩
     have hF_mem : ∀ z (hz : z ∈ s), F_fun z = f ⟨z, hz⟩ := fun _ hz ↦ dite_eq_left hz
@@ -541,10 +547,10 @@ theorem dugundji_extension_of_convex {Z : Type u} [TopologicalSpace Z] [Metrizab
       intro z₀
       by_cases hz₀ : z₀ ∈ s
       · rw [ContinuousAt, tendsto_subtype_rng, hF_mem z₀ hz₀,
-          (LocallyConvexSpace.convex_basis (𝕜 := ℝ) (f ⟨z₀, hz₀⟩).1).tendsto_right_iff]
+          (LocallyConvexSpace.convex_basis (𝕜 := ℝ) (f ⟨z₀, hz₀⟩).val).tendsto_right_iff]
         rintro W ⟨hW_nhds, hW_conv⟩
-        have hf_cont : ContinuousAt (fun y : ↥s ↦ (f y).1) ⟨z₀, hz₀⟩ :=
-          continuous_subtype_val.continuousAt.comp f.continuous.continuousAt
+        have hf_cont : ContinuousAt (fun y : ↥s ↦ (f y).val) ⟨z₀, hz₀⟩ :=
+          continuous_subtypeVal.continuousAt.comp f.continuous.continuousAt
         obtain ⟨δ, hδ_pos, hδ⟩ := Metric.mem_nhds_iff.mp (hf_cont.preimage_mem_nhds hW_nhds)
         filter_upwards [ball_mem_nhds z₀ (show 0 < δ / 6 by positivity)] with z hz_ball
         rw [mem_ball] at hz_ball
@@ -554,19 +560,19 @@ theorem dugundji_extension_of_convex {Z : Type u} [TopologicalSpace Z] [Metrizab
           rw [mem_ball, Subtype.dist_eq]
           linarith
         · rw [hF_notMem z hzs, id_eq]
-          change ∑ᶠ u : ↥U, ρ u (⟨z, hzs⟩ : ↥U) • (f (a u)).1 ∈ W
-          refine ρ.finsum_smul_mem_convex (g := fun u _ ↦ (f (a u)).1)
+          change ∑ᶠ u : ↥U, ρ u (⟨z, hzs⟩ : ↥U) • (f (a u)).val ∈ W
+          refine ρ.finsum_smul_mem_convex (g := fun u _ ↦ (f (a u)).val)
             (mem_univ (⟨z, hzs⟩ : ↥U)) (fun u hu_ne ↦ ?_) hW_conv
           have hu_mem : (⟨z, hzs⟩ : ↥U) ∈ V u := hρ u (subset_closure hu_ne)
           rw [mem_ball, Subtype.dist_eq, dist_comm] at hu_mem
-          have hinf_le : infDist u.1 s ≤ dist u.1 z + dist z z₀ :=
-            (infDist_le_dist_of_mem hz₀).trans (dist_triangle u.1 z z₀)
-          have htri : dist (a u).1 z₀ ≤ dist u.1 (a u).1 + dist u.1 z + dist z z₀ := by
-            calc dist (a u).1 z₀ ≤ dist (a u).1 u.1 + dist u.1 z₀ := dist_triangle _ _ _
-              _ ≤ dist (a u).1 u.1 + (dist u.1 z + dist z z₀) :=
+          have hinf_le : infDist u.val s ≤ dist u.val z + dist z z₀ :=
+            (infDist_le_dist_of_mem hz₀).trans (dist_triangle u.val z z₀)
+          have htri : dist (a u).val z₀ ≤ dist u.val (a u).val + dist u.val z + dist z z₀ := by
+            calc dist (a u).val z₀ ≤ dist (a u).val u.val + dist u.val z₀ := dist_triangle _ _ _
+              _ ≤ dist (a u).val u.val + (dist u.val z + dist z z₀) :=
                 add_le_add_right (dist_triangle _ _ _) _
-              _ = dist u.1 (a u).1 + dist u.1 z + dist z z₀ := by
-                rw [dist_comm (a u).1 u.1]
+              _ = dist u.val (a u).val + dist u.val z + dist z z₀ := by
+                rw [dist_comm (a u).val u.val]
                 ring
           apply hδ
           rw [mem_ball, Subtype.dist_eq]
@@ -577,12 +583,12 @@ theorem dugundji_extension_of_convex {Z : Type u} [TopologicalSpace Z] [Metrizab
         exact h_sub.continuousAt (hU_open.mem_nhds hz₀)
     refine ⟨⟨F_fun, hF_cont⟩, ContinuousMap.ext fun ⟨z, hz⟩ ↦ hF_mem z hz, ?_⟩
     rintro - _ ⟨_, ⟨z, rfl⟩, rfl⟩
-    change (F_fun z).1 ∈ convexHull ℝ (Subtype.val '' Set.range f)
+    change (F_fun z).val ∈ convexHull ℝ (Subtype.val '' Set.range f)
     by_cases hzs : z ∈ s
     · rw [hF_mem z hzs]
       exact subset_convexHull ℝ _ ⟨f ⟨z, hzs⟩, ⟨⟨z, hzs⟩, rfl⟩, rfl⟩
     · rw [hF_notMem z hzs]
-      exact ρ.finsum_smul_mem_convex (g := fun u _ ↦ (f (a u)).1) (mem_univ (⟨z, hzs⟩ : ↥U))
+      exact ρ.finsum_smul_mem_convex (g := fun u _ ↦ (f (a u)).val) (mem_univ (⟨z, hzs⟩ : ↥U))
         (fun u _ ↦ subset_convexHull ℝ _ ⟨f (a u), ⟨a u, rfl⟩, rfl⟩)
         (convex_convexHull ℝ _)
 
@@ -599,7 +605,7 @@ theorem dugundji_extension_space {Z : Type u} [TopologicalSpace Z] [MetrizableSp
     ⟨fun z ↦ ⟨f z, mem_univ _⟩, f.continuous.subtype_mk _⟩
   obtain ⟨F_univ, hF, hF_range⟩ :=
     dugundji_extension_of_convex hs ⟨0, mem_univ 0⟩ convex_univ f_univ
-  refine ⟨⟨fun z ↦ (F_univ z).1, continuous_subtype_val.comp F_univ.continuous⟩,
+  refine ⟨⟨fun z ↦ (F_univ z).val, continuous_subtypeVal.comp F_univ.continuous⟩,
     ContinuousMap.ext fun z ↦ congrArg Subtype.val congr($(hF) z), fun hne ↦ ?_⟩
   have hf_eq : Subtype.val '' Set.range f_univ = Set.range f := by ext x; simp [f_univ]
   rintro _ ⟨z, rfl⟩
@@ -875,8 +881,7 @@ theorem isAbsoluteRetractForMetrizable_iff_isRetract_hilbertCube (Y : Type v)
   have hj_closed : Topology.IsClosedEmbedding j :=
     ⟨hj, (isCompact_range hj.continuous).isClosed⟩
   let j_homeo : Y ≃ₜ Set.range j := hj.toHomeomorph
-  obtain ⟨r, hr⟩ := hY.exists_extension hj_closed.isClosed_range
-    (j_homeo.symm : C(Set.range j, Y))
+  obtain ⟨r, hr⟩ := hY.exists_extension hj_closed.isClosed_range j_homeo.symm.toContinuousMap
   exact ⟨⟨j, hj.continuous⟩, r, ContinuousMap.ext fun y ↦
     congr($(hr) (j_homeo y)).trans (j_homeo.symm_apply_apply y)⟩
 
@@ -902,7 +907,7 @@ theorem isAbsoluteRetractForMetrizable_iff_tietzeExtension (Y : Type v)
     have : MetrizableSpace U := eU.symm.isEmbedding.metrizableSpace
     let : MetricSpace U := metrizableSpaceMetric U
     obtain ⟨g, hg⟩ := (ContinuousMap.id Y).exists_extension he_closed
-    exact ⟨⟨j, hj.continuous⟩, g.comp (eU : C(HilbertCube, U)),
+    exact ⟨⟨j, hj.continuous⟩, g.comp eU.toContinuousMap,
       ContinuousMap.ext fun y ↦ congr($(hg) y)⟩
 
 /-- Concrete infinite-dimensional Fréchet space example: the countable product $\mathbb{N} \to

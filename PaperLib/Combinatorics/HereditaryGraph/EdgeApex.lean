@@ -34,6 +34,11 @@ operator $\mathcal{X}^{\mathrm{epex}}$ on hereditary graph classes.
   `intCast_natCard_le_of_isForbiddenInducedSubgraph_edgeApexClass_of_pair_eq`,
   `hasFiniteForbiddenInducedSubgraphs_edgeApexClass`,
   `isForbiddenInducedSubgraph_edgeApexClass_two_kTwo`.
+
+## References
+
+* Jagdeep Singh, Vaidy Sivaraman, *Edge-apexing in hereditary classes of graphs*,
+  arXiv:2403.09456 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,7 +62,7 @@ lemma mem_inducedEdges_iff (S : Set V) (e : Sym2 V) :
     e ∈ G.inducedEdges S ↔ e ∈ G.edgeSet ∧ ∀ v ∈ e, v ∈ S := by
   rw [inducedEdges_def]; refine ⟨?_, fun ⟨he, hS⟩ ↦ ?_⟩
   · rintro ⟨e', he', rfl⟩; induction e' using Sym2.ind with
-    | _ u v => exact ⟨he', fun w hw ↦ (Sym2.mem_iff.mp hw).elim (· ▸ u.2) (· ▸ v.2)⟩
+    | _ u v => exact ⟨he', fun w hw ↦ (Sym2.mem_iff.mp hw).elim (· ▸ u.property) (· ▸ v.property)⟩
   · induction e using Sym2.ind with | _ u v =>
       exact ⟨s(⟨u, hS u (Sym2.mem_mk_left u v)⟩, ⟨v, hS v (Sym2.mem_mk_right u v)⟩), he, rfl⟩
 
@@ -129,13 +134,15 @@ private noncomputable def induceInduceIso {V : Type*} (G : SimpleGraph V) (S : S
 
 private def induceSubsetIso {V : Type*} (G : SimpleGraph V) {S T : Set V} (hST : S ⊆ T) :
     G.induce S ≃g (G.induce T).induce {x : T | (x : V) ∈ S} :=
-  { toEquiv := ⟨fun x ↦ ⟨⟨x.1, hST x.2⟩, x.2⟩, fun y ↦ ⟨y.1.1, y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  { toEquiv := ⟨fun x ↦ ⟨⟨x.val, hST x.property⟩, x.property⟩, fun y ↦ ⟨y.val.val, y.property⟩,
+      fun _ ↦ rfl, fun _ ↦ rfl⟩
     map_rel_iff' := .rfl }
 
 private def isoInducePreimage {V₁ V₂ : Type*} {G₁ : SimpleGraph V₁} {G₂ : SimpleGraph V₂}
     (e : G₁ ≃g G₂) (S : Set V₂) : G₁.induce (e ⁻¹' S) ≃g G₂.induce S :=
-  { toEquiv := ⟨fun x ↦ ⟨e x.1, x.2⟩, fun y ↦ ⟨e.symm y.1, by simp [y.2]⟩,
-      fun x ↦ Subtype.ext (e.symm_apply_apply x.1), fun y ↦ Subtype.ext (e.apply_symm_apply y.1)⟩
+  { toEquiv := ⟨fun x ↦ ⟨e x.val, x.property⟩, fun y ↦ ⟨e.symm y.val, by simp [y.property]⟩,
+      fun x ↦ Subtype.ext (e.symm_apply_apply x.val), fun y ↦ Subtype.ext
+          (e.apply_symm_apply y.val)⟩
     map_rel_iff' := e.map_rel_iff' }
 
 private def comapSymmIso {V W : Type*} (G : SimpleGraph V) (e : V ≃ W) : G ≃g G.comap e.symm :=
@@ -156,12 +163,13 @@ private def deleteEdgesSingletonIso {V W : Type*} {G : SimpleGraph V} {H : Simpl
 private def induceDeleteEdgesSubsetIso {V : Type*} (G : SimpleGraph V) {A U : Set V} (hAU : A ⊆ U)
     (eU : Sym2 U) : ((G.induce U).deleteEdges {eU}).induce {x : U | (x : V) ∈ A} ≃g
       (G.deleteEdges {Sym2.map (Subtype.val : U → V) eU}).induce A where
-  toEquiv := ⟨fun x ↦ ⟨x.1.1, x.2⟩, fun y ↦ ⟨⟨y.1, hAU y.2⟩, y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  toEquiv := ⟨fun x ↦ ⟨x.val.val, x.property⟩, fun y ↦ ⟨⟨y.val, hAU y.property⟩, y.property⟩, fun
+      _ ↦ rfl, fun _ ↦ rfl⟩
   map_rel_iff' := fun {x y} ↦ by
     dsimp only [Equiv.coe_fn_mk]
     simp only [comap_adj, Function.Embedding.coe_subtype, deleteEdges_adj, Set.mem_singleton_iff]
     exact and_congr_right' (not_congr
-      ((Sym2.map.injective Subtype.val_injective).eq_iff (a := s(x.1, y.1)) (b := eU)))
+      ((Sym2.map.injective Subtype.val_injective).eq_iff (a := s(x.val, y.val)) (b := eU)))
 
 /-- A simple graph `H` is a **minimal forbidden induced subgraph** for `X` if `H ∉ X` and every
 proper vertex subset of `H` induces a graph in `X`. -/
@@ -216,7 +224,7 @@ theorem isForbiddenInducedSubgraph_iff_forall_isIndContained_of_finite {X : Grap
   · refine h (H.induce S) ⟨Embedding.induce S⟩ ⟨fun e ↦ hS ?_⟩
     have hsurj : Function.Surjective ((Subtype.val : S → W) ∘ e.symm) :=
       Finite.surjective_of_injective (Subtype.val_injective.comp e.symm.injective)
-    exact Set.eq_univ_of_forall fun w ↦ by obtain ⟨x, rfl⟩ := hsurj w; exact (e.symm x).2
+    exact Set.eq_univ_of_forall fun w ↦ by obtain ⟨x, rfl⟩ := hsurj w; exact (e.symm x).property
 
 /-- Three equivalent characterizations of minimal forbidden induced subgraphs on finite graphs. -/
 theorem isForbiddenInducedSubgraph_tfae {X : GraphClass} (hX : IsHereditaryGraphClass X)
@@ -271,10 +279,11 @@ theorem exists_isForbiddenInducedSubgraph_induce_of_not_mem {X : GraphClass}
       fun huniv ↦ hG (hX.isGraphClass.of_iso (induceUnivIso G) huniv)⟩
   obtain ⟨S, hScard, hSnot⟩ := Nat.find_spec hex; refine ⟨S, hSnot, fun U hU ↦ ?_⟩
   have hssub : (Subtype.val : S → V) '' U ⊂ S := by
-    refine (show (Subtype.val : S → V) '' U ⊆ S from fun _ ⟨y, _, hy⟩ ↦ hy ▸ y.2).ssubset_of_ne
+    refine (show (Subtype.val : S →
+        V) '' U ⊆ S from fun _ ⟨y, _, hy⟩ ↦ hy ▸ y.property).ssubset_of_ne
       fun heq ↦ ?_
     obtain ⟨x, hx⟩ := exists_notMem_of_ne_univ hU
-    rcases (heq.symm ▸ x.2 : (x : V) ∈ (Subtype.val : S → V) '' U) with ⟨y, hy, hyx⟩
+    rcases (heq.symm ▸ x.property : (x : V) ∈ (Subtype.val : S → V) '' U) with ⟨y, hy, hyx⟩
     exact hx (Subtype.ext hyx ▸ hy)
   have hlt : ((Subtype.val : S → V) '' U).ncard < Nat.find hex :=
     hScard ▸ Set.ncard_lt_ncard hssub (Set.toFinite S)
@@ -367,16 +376,17 @@ theorem hasFiniteForbiddenInducedSubgraphs_tfae {X : GraphClass} (hX : IsHeredit
     simpa [finGraphIsoOrder, FinGraphIso.mk_def, hAcard] using hN ⟨FinGraphIso.mk A, hmem, rfl⟩
   tfae_have 2 → 1 := by
     rintro ⟨N, hN⟩
-    refine (Set.finite_range (fun b : Σ m : Fin (N + 1), SimpleGraph (Fin m.1) ↦
-      FinGraphIso.mk ⟨b.1.1, b.2⟩)).subset fun C ⟨A, hC, hA⟩ ↦ ?_
+    refine (Set.finite_range (fun b : Σ m : Fin (N + 1), SimpleGraph (Fin m.val) ↦
+      FinGraphIso.mk ⟨b.1.val, b.2⟩)).subset fun C ⟨A, hC, hA⟩ ↦ ?_
     exact hC ▸ ⟨⟨⟨A.1, Nat.lt_succ_of_le (by simpa using hN A.2 hA)⟩, A.2⟩, rfl⟩
   tfae_have 2 → 3 := by
     rintro ⟨N, hN⟩
-    let P := {b : Σ m : Fin (N + 1), SimpleGraph (Fin m.1) // IsForbiddenInducedSubgraph X b.2}
+    let P := {b : Σ m : Fin (N + 1), SimpleGraph (Fin m.val) // IsForbiddenInducedSubgraph X b.2}
     let _ := Fintype.ofFinite P; let eP : Fin (Fintype.card P) ≃ P := (Fintype.equivFin P).symm
-    refine ⟨Fintype.card P, fun i ↦ ⟨(eP i).1.1.1, (eP i).1.2⟩, fun i ↦ (eP i).2, fun V _ G ↦ ?_⟩
+    refine ⟨Fintype.card P, fun i ↦ ⟨(eP i).val.1.val, (eP i).val.2⟩, fun i ↦
+        (eP i).property, fun V _ G ↦ ?_⟩
     rw [mem_iff_forall_isForbiddenInducedSubgraph_free hX]
-    refine ⟨fun h i ↦ h (eP i).1.2 (eP i).2, fun h W _ H hH ↦ ?_⟩
+    refine ⟨fun h i ↦ h (eP i).val.2 (eP i).property, fun h W _ H hH ↦ ?_⟩
     obtain ⟨A, hAcard, ⟨e⟩⟩ := to_sigmaFinGraph H
     let p : P := ⟨⟨⟨A.1, Nat.lt_succ_of_le (hAcard ▸ hN H hH)⟩, A.2⟩,
       (hX.isGraphClass.isForbiddenInducedSubgraph_iff e).mp hH⟩
@@ -563,7 +573,7 @@ private lemma union_iUnion_eq_univ_of_deleteEdges_not_mem {X : GraphClass}
     (hG : IsForbiddenInducedSubgraph (EdgeApexClass X) G) {S T : Set V}
     (hS : ¬ X (G.induce S)) (hT : ¬ X (G.induce T))
     (F : ↑(G.inducedEdges S ∩ G.inducedEdges T) → Set V)
-    (hF : ∀ e, ¬ X ((G.deleteEdges {e.1}).induce (F e))) : (S ∪ T) ∪ (⋃ e, F e) = Set.univ := by
+    (hF : ∀ e, ¬ X ((G.deleteEdges {e.val}).induce (F e))) : (S ∪ T) ∪ (⋃ e, F e) = Set.univ := by
   by_contra hne; let U : Set V := (S ∪ T) ∪ (⋃ e, F e)
   have hSU : S ⊆ U := Set.subset_union_left.trans Set.subset_union_left
   have hTU : T ⊆ U := Set.subset_union_right.trans Set.subset_union_left
@@ -591,7 +601,7 @@ theorem eq_univ_of_edgeDisjoint_not_mem {X : GraphClass} (hX : IsHereditaryGraph
     {S T : Set V} (hS : ¬ X (G.induce S)) (hT : ¬ X (G.induce T))
     (hdisj : Disjoint (G.inducedEdges S) (G.inducedEdges T)) : S ∪ T = Set.univ := by
   simpa using union_iUnion_eq_univ_of_deleteEdges_not_mem hX hG hS hT (fun _ ↦ ∅)
-    fun e ↦ False.elim (hdisj.le_bot e.2)
+    fun e ↦ False.elim (hdisj.le_bot e.property)
 
 private lemma two_le_ncard_of_mem_inducedEdges {V : Type*} [Finite V] {G : SimpleGraph V}
     {A : Set V} {e : Sym2 V} (he : e ∈ G.inducedEdges A) : 2 ≤ A.ncard := by
@@ -646,13 +656,13 @@ private lemma edge_cover_dichotomy {X : GraphClass} (hX : IsHereditaryGraphClass
   classical
   let E₀ : Set (Sym2 V) := G.inducedEdges S ∩ G.inducedEdges T
   choose F hF using fun e : E₀ ↦ exists_isForbiddenInducedSubgraph_induce_of_not_mem hX
-    (fun hd ↦ hG.not_mem (Or.inr ⟨e.1, G.inducedEdges_subset_edgeSet S e.2.1, hd⟩))
+    (fun hd ↦ hG.not_mem (Or.inr ⟨e.val, G.inducedEdges_subset_edgeSet S e.property.1, hd⟩))
   have hFc : ∀ e : E₀, (F e).ncard ≤ c := fun e ↦ hc _ (hF e)
   by_cases hex : ∃ e : E₀, ¬ (2 ≤ (F e ∩ S).ncard)
   · obtain ⟨e, he⟩ := hex
-    rcases two_le_ncard_inter_or_union_eq_univ hX hG hS e.2.1 (hF e) with h2 | ⟨_, huniv⟩
+    rcases two_le_ncard_inter_or_union_eq_univ hX hG hS e.property.1 (hF e) with h2 | ⟨_, huniv⟩
     · exact absurd h2 he
-    · exact Or.inl ⟨e.1, e.2, F e, hF e, hFc e, huniv⟩
+    · exact Or.inl ⟨e.val, e.property, F e, hF e, hFc e, huniv⟩
   · push Not at hex; right
     have huniv : (S ∪ T) ∪ (⋃ e : E₀, F e \ (S ∪ T)) = Set.univ := by
       rw [union_iUnion_sdiff_eq]

@@ -56,10 +56,10 @@ $\mathbb{R}^2$.
 
 ## Source correspondence
 
-- `\label{sec:geodesic_thin_and_slim_triangles}`:
+-
   `Metric.IsSlimGeodesicTriangle`, `Metric.IsRipsHyperbolic`, `Metric.IsThinGeodesicTriangle`,
   `Metric.IsThinHyperbolic`, `Metric.gromovHyperbolic_tfae`.
-- `\label{def:slim_and_thin_geodesic_triangles}`:
+-
   `Metric.IsSlimGeodesicTriangle`, `Metric.isSlimGeodesicTriangle_def`,
   `Metric.isSlimGeodesicTriangle_iff`, `Metric.IsSlimGeodesicTriangle.nonneg`,
   `Metric.IsSlimGeodesicTriangle.mono`, `Metric.IsSlimGeodesicTriangle.perm_yz`,
@@ -71,7 +71,7 @@ $\mathbb{R}^2$.
   `Metric.IsThinGeodesicTriangle.mono`, `Metric.IsThinHyperbolic`,
   `Metric.isThinHyperbolic_def`, `Metric.isThinHyperbolic_iff`,
   `Metric.IsThinHyperbolic.nonneg`, `Metric.IsThinHyperbolic.mono`.
-- `\label{lem:slim_thin_gromov_implications}`:
+-
   `Metric.dist_geodesicSegment_eq_abs_sub_source`,
   `Metric.dist_geodesicSegment_eq_abs_sub_target`,
   `Metric.geodesicSegment_source_param_spec`, `Metric.exists_mem_Icc_dist_source_eq`,
@@ -82,7 +82,7 @@ $\mathbb{R}^2$.
   `Metric.IsSlimGeodesicTriangle.isThinGeodesicTriangle`,
   `Metric.IsRipsHyperbolic.isThinHyperbolic`,
   `Metric.IsThinHyperbolic.isDeltaHyperbolic`, `Metric.IsRipsHyperbolic.isDeltaHyperbolic`.
-- `\label{thm:rips_thin_gromov_tfae}`:
+-
   `Metric.gromovHyperbolic_tfae`, `Metric.isGromovHyperbolicSpace_iff_exists_isThinHyperbolic`,
   `Metric.isGromovHyperbolicSpace_iff_exists_isRipsHyperbolic`,
   `Metric.isThinHyperbolic_real_zero`, `Metric.isRipsHyperbolic_real_zero`,

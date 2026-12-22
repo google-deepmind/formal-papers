@@ -63,6 +63,11 @@ This module develops reusable additive-combinatorial infrastructure extending Ma
   `Set.exists_nsmulWithZero_eq_univ_of_familyDensity_pos`,
   `Set.schnirelmannDensity_setOfPred_even_witness`,
   `Set.schnirelmannDensity_setOfPred_odd_witness`, `Set.nsmulWithZero_odd_eq_univ`.
+
+## References
+
+* Melvyn B. Nathanson, *Addition theorems in partially ordered groups*, arXiv:2409.16233 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -616,7 +621,7 @@ theorem familyDensity_schnirelmannFamily (A : Set ℕ) [DecidablePred (· ∈ A)
     familyDensity schnirelmannFamily A = schnirelmannDensity A := by
   classical
   have hbdd : BddBelow (Set.range fun n : {n : ℕ // 0 < n} ↦
-      (#{a ∈ Finset.Ioc 0 n.1 | a ∈ A} : ℝ) / n.1) :=
+      (#{a ∈ Finset.Ioc 0 n.val | a ∈ A} : ℝ) / n.val) :=
     ⟨0, by rintro _ ⟨_, rfl⟩; positivity⟩
   apply le_antisymm
   · rw [schnirelmannDensity]
@@ -1015,7 +1020,7 @@ private lemma nat_dyson_step_ineq {A B : Finset ℕ} {e n : ℕ} (hBsub : B ⊆ 
       rw [hBeq]
       exact hbound k hk1 hkn
     · have hB_nonempty : (B ∩ Finset.Ioc (k - e) k).Nonempty :=
-        Finset.nonempty_iff_ne_empty.mpr hB_empty
+        Finset.ne_empty_iff_nonempty.mp hB_empty
       let b : ℕ := (B ∩ Finset.Ioc (k - e) k).min' hB_nonempty
       have hbmem := Finset.min'_mem _ hB_nonempty
       have hbB : b ∈ B := (Finset.mem_inter.mp hbmem).1

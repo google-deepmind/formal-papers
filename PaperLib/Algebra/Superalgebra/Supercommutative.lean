@@ -89,7 +89,7 @@ instance instCommRingGradeZero {A σ : Type*} [Ring A] [SetLike σ A] [AddSubgro
     (𝒜 : ZMod 2 → σ) [SetLike.GradedMonoid 𝒜] [IsSuperCommutative 𝒜] : CommRing ↥(𝒜 0) :=
   { SetLike.GradeZero.instRing 𝒜 with
     mul_comm := fun a b ↦ Subtype.ext (by
-      simpa using IsSuperCommutative.mul_comm_koszul a.2 b.2) }
+      simpa using IsSuperCommutative.mul_comm_koszul a.property b.property) }
 
 end EvenCentrality
 
@@ -118,7 +118,7 @@ theorem coe_evenProj_apply [AddCommMonoid A] [Module R A] (𝒜 : ZMod 2 → Sub
 theorem evenProj_coe [AddCommMonoid A] [Module R A] (𝒜 : ZMod 2 → Submodule R A)
     [DirectSum.Decomposition 𝒜] (a : ↥(𝒜 0)) :
     evenProj 𝒜 (a : A) = a :=
-  Subtype.ext (proj_of_mem_same 𝒜 a.2)
+  Subtype.ext (proj_of_mem_same 𝒜 a.property)
 
 /-- The even projection sends the multiplicative identity `1` to `1 : ↥(𝒜 0)`. -/
 @[simp, grind =]
@@ -284,7 +284,7 @@ theorem evenOddIdeal_eq_bot_of_odd_mul_odd_eq_bot (𝒜 : ZMod 2 → Submodule R
   rw [mem_evenOddIdeal_iff, bodyIdeal_def] at ha
   suffices hzero : ∀ z ∈ Ideal.span (𝒜 1 : Set A), ∀ b : A, proj 𝒜 0 (b * z) = 0 by
     apply Subtype.ext
-    rw [Submodule.coe_zero, ← proj_of_mem_same 𝒜 a.2, ← one_mul (a : A)]
+    rw [Submodule.coe_zero, ← proj_of_mem_same 𝒜 a.property, ← one_mul (a : A)]
     exact hzero (a : A) ha 1
   intro z hz
   refine Submodule.span_induction ?_ ?_ ?_ ?_ hz
@@ -588,23 +588,23 @@ with `prodGrading R R R` is not supercommutative, witnessed by the odd endomorph
 `(x, y) ↦ (y, 0)` and `(x, y) ↦ (y, x)`. -/
 theorem not_isSuperCommutative_end_prodGrading (R : Type*) [CommRing R] [Nontrivial R] :
     ¬ IsSuperCommutative
-      (TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R)
+      (LinearMap.homogeneousSubmodule (R := R) (S := R)
         (prodGrading R R R) (prodGrading R R R)) := by
   intro hcomm
   let N : (R × R) →ₗ[R] (R × R) := (LinearMap.inl R R R).comp (LinearMap.snd R R R)
   let S : (R × R) →ₗ[R] (R × R) := (LinearEquiv.prodComm R R R).toLinearMap
-  have hN : N ∈ TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R)
+  have hN : N ∈ LinearMap.homogeneousSubmodule (R := R) (S := R)
       (prodGrading R R R) (prodGrading R R R) 1 := by
-    rw [TauCeti.LinearMap.mem_homogeneousSubmodule, TauCeti.LinearMap.isHomogeneous_def]
+    rw [LinearMap.mem_homogeneousSubmodule, LinearMap.isHomogeneous_def]
     intro p v hv
     rcases eq_zero_or_eq_one p with rfl | rfl
     · have hv2 : v.2 = 0 := (mem_prodGrading_zero_iff R R R).mp hv
       simp [N, hv2]
     · change N v ∈ prodGrading R R R 0
       simp [N]
-  have hS : S ∈ TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R)
+  have hS : S ∈ LinearMap.homogeneousSubmodule (R := R) (S := R)
       (prodGrading R R R) (prodGrading R R R) 1 := by
-    rw [TauCeti.LinearMap.mem_homogeneousSubmodule, TauCeti.LinearMap.isHomogeneous_def]
+    rw [LinearMap.mem_homogeneousSubmodule, LinearMap.isHomogeneous_def]
     intro p v hv
     rcases eq_zero_or_eq_one p with rfl | rfl
     · have hv2 : v.2 = 0 := (mem_prodGrading_zero_iff R R R).mp hv

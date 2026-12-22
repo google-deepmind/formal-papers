@@ -38,6 +38,11 @@ Nodal error polynomial and Steffensen error kernel for closed Newton–Cotes qua
   `Quadrature.newtonCotesErrorKernel_symm`, `Quadrature.newtonCotesErrorKernel_end`,
   `Quadrature.newtonCotesErrorKernel_two_eq`, `Quadrature.integral_newtonCotesErrorKernel_two`,
   `Quadrature.newtonCotesErrorKernel_pos`, `Quadrature.integral_newtonCotesErrorKernel_pos`.
+
+## References
+
+* A. H. Nzokem, *Enhanced Fractional Fourier Transform (FRFT) scheme based on closed
+  Newton-Cotes rules*, arXiv:2311.16379 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

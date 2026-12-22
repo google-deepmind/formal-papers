@@ -25,8 +25,15 @@ all $n \ge 1$, together with exact low-order evaluations and strict separation $
 
 ## Main declarations
 
+- `Matrix.lowerTriangularMask`, `Matrix.lowerTriangularMask_def`,
+  `Matrix.lowerTriangularMask_apply`, `Matrix.isLowerTriangular_lowerTriangularMask`: canonical
+  lower-triangular `{0, 1}` mask matrix.
+- `Matrix.strictLowerMask`, `Matrix.strictLowerMask_def`, `Matrix.strictLowerMask_apply`,
+  `Matrix.isLowerTriangular_strictLowerMask`,
+  `Matrix.lowerTriangularMask_eq_strictLowerMask_add_one`: canonical strictly lower-triangular
+  `{0, 1}` mask matrix.
 - `Matrix.lowerTriangularOnes`, `Matrix.lowerTriangularOnes_def`,
-  `Matrix.lowerTriangularOnes_apply`: the lower-triangular all-ones matrix $T_n$.
+  `Matrix.lowerTriangularOnes_apply`: the lower-triangular all-ones matrix $T_n$ on `Fin n`.
 - `Matrix.strictSignMatrix`, `Matrix.strictSignMatrix_def`, `Matrix.strictSignMatrix_apply`,
   `Matrix.strictSignMatrix_eq_sub_conjTranspose`, `Matrix.lowerTriangularOnes_eq_half_add`,
   `Matrix.strictSignMatrix_eq_dft_sum`: the strict sign matrix $S_n$ and its half-shifted
@@ -38,6 +45,18 @@ all $n \ge 1$, together with exact low-order evaluations and strict separation $
   `Matrix.one_lt_schurMultiplierNorm_lowerTriangularOnes_two`,
   `Matrix.schurMultiplierNorm_strictSignMatrix_two_eq_one`: low-order exact values and strict
   separation witnesses.
+
+## References
+
+- J. R. Angelos, C. C. Cowen, and S. K. Narayan, *Triangular truncation and finding the norm of a
+  Hadamard multiplier*, Linear Algebra Appl. **170** (1992), 117–135,
+  `doi:10.1016/0024-3795(92)90414-6`.
+- R. Bhatia, W. Kahan, and R.-C. Li, *Pinchings and norms of scaled triangular matrices*, Linear and
+  Multilinear Algebra **50** (2002), no. 1, 15–21, `doi:10.1080/03081080290011674`.
+- R. A. Horn and C. R. Johnson, *Topics in Matrix Analysis*, Cambridge University Press, 1991,
+  `doi:10.1017/cbo9780511840371`.
+* Walter D. van Suijlekom, *Gromov-Hausdorff convergence of state spaces for spectral
+  truncations*, arXiv:2005.08544 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,6 +69,59 @@ noncomputable section
 
 /-! ### Definitions and Algebraic Structure -/
 
+section Masks
+
+/-- Lower-triangular `{0, 1}` mask matrix on `m` with entry `1` when `j ≤ i` and `0` else. -/
+@[expose] def lowerTriangularMask (m R : Type*) [LE m] [DecidableLE m] [Zero R] [One R] :
+    Matrix m m R :=
+  Matrix.of fun i j ↦ if j ≤ i then 1 else 0
+
+/-- Definitional expansion of `Matrix.lowerTriangularMask`. -/
+theorem lowerTriangularMask_def (m R : Type*) [LE m] [DecidableLE m] [Zero R] [One R] :
+    lowerTriangularMask m R = Matrix.of fun i j ↦ if j ≤ i then (1 : R) else 0 := rfl
+
+/-- Entrywise evaluation of `Matrix.lowerTriangularMask`. -/
+@[simp, grind =] theorem lowerTriangularMask_apply {m R : Type*} [LE m] [DecidableLE m]
+    [Zero R] [One R] (i j : m) : lowerTriangularMask m R i j = if j ≤ i then (1 : R) else 0 := rfl
+
+/-- Over any preorder, `Matrix.lowerTriangularMask` is lower triangular. -/
+theorem isLowerTriangular_lowerTriangularMask (m R : Type*) [Preorder m] [DecidableLE m]
+    [Zero R] [One R] : (lowerTriangularMask m R).IsLowerTriangular := fun i j (hij : i < j) ↦ by
+  simp [not_le_of_gt hij]
+
+/-- Strictly lower-triangular `{0, 1}` mask matrix on `m` with entry `1` when `j < i` and `0`
+else. -/
+@[expose] def strictLowerMask (m R : Type*) [LT m] [DecidableLT m] [Zero R] [One R] :
+    Matrix m m R :=
+  Matrix.of fun i j ↦ if j < i then 1 else 0
+
+/-- Definitional expansion of `Matrix.strictLowerMask`. -/
+theorem strictLowerMask_def (m R : Type*) [LT m] [DecidableLT m] [Zero R] [One R] :
+    strictLowerMask m R = Matrix.of fun i j ↦ if j < i then (1 : R) else 0 := rfl
+
+/-- Entrywise evaluation of `Matrix.strictLowerMask`. -/
+@[simp, grind =] theorem strictLowerMask_apply {m R : Type*} [LT m] [DecidableLT m]
+    [Zero R] [One R] (i j : m) : strictLowerMask m R i j = if j < i then (1 : R) else 0 := rfl
+
+/-- Over any preorder, `Matrix.strictLowerMask` is lower triangular. -/
+theorem isLowerTriangular_strictLowerMask (m R : Type*) [Preorder m] [DecidableLT m]
+    [Zero R] [One R] : (strictLowerMask m R).IsLowerTriangular := fun i j (hij : i < j) ↦ by
+  simp [lt_asymm hij]
+
+/-- Over a partial order, `lowerTriangularMask m R` splits as `strictLowerMask m R + 1`. -/
+theorem lowerTriangularMask_eq_strictLowerMask_add_one (m R : Type*) [PartialOrder m]
+    [DecidableEq m] [DecidableLE m] [DecidableLT m] [AddZeroClass R] [One R] :
+    lowerTriangularMask m R = strictLowerMask m R + 1 := by
+  ext i j
+  by_cases hji : j < i
+  · simp [hji, hji.le, hji.ne']
+  · by_cases hij : i = j
+    · subst hij; simp
+    · have hnot : ¬ j ≤ i := fun h ↦ hji (lt_of_le_of_ne h (Ne.symm hij))
+      simp [hji, hij, hnot]
+
+end Masks
+
 section Definitions
 
 variable (𝕜 : Type*) [Semiring 𝕜]
@@ -57,7 +129,7 @@ variable (𝕜 : Type*) [Semiring 𝕜]
 /-- The `n × n` lower-triangular all-ones matrix `(T_n)_{j, k} = 1` for `k ≤ j` and `0` for
 `j < k`. -/
 @[expose] def lowerTriangularOnes (n : ℕ) : Matrix (Fin n) (Fin n) 𝕜 :=
-  Matrix.of fun j k ↦ if k ≤ j then 1 else 0
+  lowerTriangularMask (Fin n) 𝕜
 
 /-- Definitional expansion of `Matrix.lowerTriangularOnes`. -/
 theorem lowerTriangularOnes_def (n : ℕ) :
@@ -76,15 +148,23 @@ variable (𝕜 : Type*) [Ring 𝕜]
 /-- The `n × n` strict Toeplitz sign matrix `(S_n)_{j, k} = 1` if `k < j`, `0` if `j = k`, and
 `-1` if `j < k`. -/
 @[expose] def strictSignMatrix (n : ℕ) : Matrix (Fin n) (Fin n) 𝕜 :=
-  Matrix.of fun j k ↦ if k < j then 1 else if j < k then -1 else 0
+  strictLowerMask (Fin n) 𝕜 - (strictLowerMask (Fin n) 𝕜)ᵀ
 
 /-- Definitional expansion of `Matrix.strictSignMatrix`. -/
 theorem strictSignMatrix_def (n : ℕ) :
-    strictSignMatrix 𝕜 n = Matrix.of fun j k ↦ if k < j then 1 else if j < k then -1 else 0 := rfl
+    strictSignMatrix 𝕜 n = Matrix.of fun j k ↦ if k < j then 1 else if j < k then -1 else 0 := by
+  ext j k
+  simp only [strictSignMatrix, Matrix.sub_apply, Matrix.transpose_apply, strictLowerMask_apply,
+    Matrix.of_apply]
+  rcases lt_trichotomy k j with hkj | hjk | hjk
+  · simp [hkj, hkj.asymm]
+  · simp [hjk]
+  · simp [hjk, hjk.asymm]
 
 /-- Entrywise evaluation of `Matrix.strictSignMatrix`. -/
 @[simp, grind =] theorem strictSignMatrix_apply (n : ℕ) (j k : Fin n) :
-    strictSignMatrix 𝕜 n j k = if k < j then 1 else if j < k then -1 else 0 := rfl
+    strictSignMatrix 𝕜 n j k = if k < j then 1 else if j < k then -1 else 0 := by
+  rw [strictSignMatrix_def, Matrix.of_apply]
 
 /-- Decomposition `S_n = T_n - T_nᴴ` over `[RCLike 𝕜]`. -/
 theorem strictSignMatrix_eq_sub_conjTranspose {𝕜 : Type*} [RCLike 𝕜] (n : ℕ) :
@@ -165,7 +245,7 @@ private lemma dftAngle_add_mirror {n s : ℕ} (hs : s < n) :
 private lemma dftRoot_pow_nat (n s : ℕ) (m : ℕ) :
     (Complex.exp (2 * ((dftAngle n s : ℝ) : ℂ) * Complex.I)) ^ m =
       Complex.exp (2 * (m : ℂ) * ((dftAngle n s : ℝ) : ℂ) * Complex.I) := by
-  rw [← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul]
   congr 1
   ring
 
@@ -235,7 +315,7 @@ private lemma sum_dftRoot_pow_eq_zero {n : ℕ} (hn : 0 < n) {r : ℕ} (hr0 : 0 
       (Complex.exp (2 * ((dftAngle n s : ℝ) : ℂ) * Complex.I)) ^ r =
         Complex.exp ((r : ℂ) * (Real.pi : ℂ) / (n : ℂ) * Complex.I) *
           (Complex.exp (2 * (r : ℂ) * (Real.pi : ℂ) / (n : ℂ) * Complex.I)) ^ s := by
-    rw [dftRoot_pow_nat, ← Complex.exp_nat_mul, ← Complex.exp_add]
+    rw [dftRoot_pow_nat, ← Complex.exp_natCast_mul, ← Complex.exp_add]
     congr 1
     unfold dftAngle
     have hn_c : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
@@ -245,7 +325,7 @@ private lemma sum_dftRoot_pow_eq_zero {n : ℕ} (hn : 0 < n) {r : ℕ} (hr0 : 0 
   simp_rw [hterm, ← Finset.mul_sum]
   set ω : ℂ := Complex.exp (2 * (r : ℂ) * (Real.pi : ℂ) / (n : ℂ) * Complex.I)
   have hω_pow : ω ^ n = 1 := by
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have harg : (n : ℂ) * (2 * (r : ℂ) * (Real.pi : ℂ) / (n : ℂ) * Complex.I) =
         (r : ℂ) * (2 * (Real.pi : ℂ) * Complex.I) := by
       have hn_c : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'

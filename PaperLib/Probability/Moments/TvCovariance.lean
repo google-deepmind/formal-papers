@@ -73,6 +73,11 @@ concrete sharpness and contraction witnesses:
 * `ProbabilityTheory.exists_bool_rademacher_tvCovariance_sharpness`,
   `ProbabilityTheory.exists_bool_inhomog_markov_tvDist_contraction`: concrete sharpness and
   contraction witnesses on `Bool`.
+
+## References
+
+* Su Jia, Peter Frazier, Nathan Kallus, Christina Lee Yu, *Experimentation Under Non-stationary
+  Interference*, arXiv:2511.06685 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

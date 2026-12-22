@@ -71,6 +71,12 @@ on `H`) and finite sample and class index types `ι` and `κ`:
   `Optimization.exists_hardMargin_svm_witness_fin2`,
   `Optimization.exists_softMargin_svm_witness_fin2`,
   `Optimization.exists_nonseparable_svm_witness_fin3`.
+
+## References
+
+* Andrew Flynn, Cian McCafferty, Klaus Lehnertz, François David, Vincenzo Crunelli, et al.,
+  *Classifying absence seizure generation mechanisms: A critical transitions framework*,
+  arXiv:2511.20522 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

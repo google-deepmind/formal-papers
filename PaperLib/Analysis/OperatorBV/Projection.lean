@@ -41,6 +41,11 @@ nonempty bounded Lipschitz hypersurfaces.
   `OperatorBV.nullspaceProjectionToLpCLM`.
 * `OperatorBV.injective_aNullPolySpace_toLpL_of_volume_pos`,
   `OperatorBV.injective_aNullPolySpace_toLpL_of_isLipschitzHypersurface`.
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,7 +71,7 @@ theorem aNullPolySpace.memLp_of_ae_mem_closedBall {A : E →L[ℝ] (V →L[ℝ] 
     {ν : Measure E} [IsFiniteMeasure ν] (hsupp : ∃ R : ℝ, ∀ᵐ x ∂ν, x ∈ Metric.closedBall 0 R)
     (p : ℝ≥0∞) (P : aNullPolySpace A) : MemLp (P : E → V) p ν := by
   rcases hsupp with ⟨R, hR⟩
-  have hcont : Continuous (P : E → V) := (contDiff_of_mem_aNullPolySpace P.2).continuous
+  have hcont : Continuous (P : E → V) := (contDiff_of_mem_aNullPolySpace P.property).continuous
   obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : E) R).exists_bound_of_continuousOn
     hcont.continuousOn
   refine MemLp.of_bound hcont.aestronglyMeasurable (max C 0) ?_
@@ -155,7 +160,7 @@ private lemma inner_toLpL_eq_integral {A : E →L[ℝ] (V →L[ℝ] W)} {ν : Me
     (u : Lp V p ν) (P : aNullPolySpace A) :
     Integrable (fun x ↦ ⟪(u : E → V) x, (P : E → V) x⟫_ℝ) ν := by
   rcases hsupp with ⟨R, hR⟩
-  have hcont : Continuous (P : E → V) := (contDiff_of_mem_aNullPolySpace P.2).continuous
+  have hcont : Continuous (P : E → V) := (contDiff_of_mem_aNullPolySpace P.property).continuous
   obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : E) R).exists_bound_of_continuousOn
     hcont.continuousOn
   set M := max C 0
@@ -278,7 +283,8 @@ def nullspaceProjectionCLM {A : E →L[ℝ] (V →L[ℝ] W)} (hA : IsCEllipticSy
   LinearMap.mkContinuousOfExistsBound Tlin <| by
     rcases hsupp with ⟨R, hR⟩
     have hbd_j : ∀ j : Fin n, ∃ M : ℝ, 0 ≤ M ∧ ∀ᵐ x ∂ν, ‖(f j : E → V) x‖ ≤ M := fun j ↦ by
-      have hcont : Continuous (f j : E → V) := (contDiff_of_mem_aNullPolySpace (f j).2).continuous
+      have hcont : Continuous (f j : E → V) :=
+          (contDiff_of_mem_aNullPolySpace (f j).property).continuous
       obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : E) R).exists_bound_of_continuousOn
         hcont.continuousOn
       refine ⟨max C 0, le_max_right C 0, ?_⟩
@@ -390,7 +396,7 @@ theorem injective_aNullPolySpace_toLpL_of_volume_pos {A : E →L[ℝ] (V →L[�
   rw [LinearMap.mem_ker] at hP
   have hae : (P : E → V) =ᵐ[volume.restrict S] 0 :=
     (aNullPolySpace.coeFn_toLpL hsupp 2 P).symm.trans (hP ▸ Lp.coeFn_zero V 2 (volume.restrict S))
-  obtain ⟨l, hPl⟩ := ((mem_aNullPolySpace_iff A (P : E → V)).mp P.2).1
+  obtain ⟨l, hPl⟩ := ((mem_aNullPolySpace_iff A (P : E → V)).mp P.property).1
   ext x
   exact congrFun (polyMap_eq_zero_of_ae_zero_of_isAddHaarMeasure hPl hSpos.ne' hae) x
 
@@ -418,7 +424,7 @@ theorem injective_aNullPolySpace_toLpL_of_isLipschitzHypersurface {d : ℕ}
   ext x
   exact congrFun
     (PaperLib.OperatorBV.IsCEllipticSymbol.eq_zero_of_ae_eq_zero_isLipschitzHypersurface
-      hA hΓ hΓne P.2 hae) x
+      hA hΓ hΓne P.property hae) x
 
 end ProjectionDef
 end OperatorBV

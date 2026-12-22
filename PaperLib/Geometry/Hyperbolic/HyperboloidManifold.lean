@@ -84,6 +84,12 @@ geodesic completeness via the Hopf–Rinow theorem in finite dimension.
   properness, completeness, noncompactness, and Hopf–Rinow geodesic completeness.
 - `HyperbolicGeometry.HyperboloidManifold.fin2_witness`: concrete non-degenerate witness on
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,7 +118,7 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- The ambient Minkowski coordinates `(t, x) ∈ ℝ × E` of a point on `HyperboloidManifold E`. -/
 @[coe]
 def val (p : HyperboloidManifold E) : ℝ × E :=
-  p.toHyperboloid.1
+  p.toHyperboloid.val
 
 /-- Coercion from `HyperboloidManifold E` to ambient Minkowski space `ℝ × E`. -/
 instance instCoeOutProd : CoeOut (HyperboloidManifold E) (ℝ × E) :=
@@ -152,7 +158,7 @@ theorem snd_val (p : HyperboloidManifold E) : p.val.2 = p.space :=
 
 /-- The ambient coordinates of a point lie on `TauCeti.hyperboloid E`. -/
 theorem val_mem_hyperboloid (p : HyperboloidManifold E) : p.val ∈ TauCeti.hyperboloid E :=
-  p.toHyperboloid.2
+  p.toHyperboloid.property
 
 /-- The time coordinate of a point on `HyperboloidManifold E` is strictly positive. -/
 theorem time_pos (p : HyperboloidManifold E) : 0 < p.time :=
@@ -310,7 +316,7 @@ theorem continuous_toHyperboloid :
 
 /-- Continuity of the ambient coordinate map `val`. -/
 theorem continuous_val : Continuous (val : HyperboloidManifold E → ℝ × E) :=
-  continuous_subtype_val.comp continuous_toHyperboloid
+  continuous_subtypeVal.comp continuous_toHyperboloid
 
 /-- Continuity of the time coordinate `time`. -/
 theorem continuous_time : Continuous (time : HyperboloidManifold E → ℝ) :=

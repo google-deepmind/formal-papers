@@ -33,6 +33,11 @@ inner products, and the curve norm derivative formula relating `‖z(t)‖ * (d/
   `ODE.norm_mul_deriv_norm_eq_weakPairing`: Dini and classical curve norm differentiation formulas.
 * `ODE.not_isCompatibleWeakPairing_zero`: sharpness witness showing the zero pairing fails
   compatibility on any nontrivial normed space.
+
+## References
+
+* Emiliano Dall'Anese, *Local Safety Filters for Networked Systems via Two-Time-Scale Design*,
+  arXiv:2603.03632 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

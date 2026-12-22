@@ -51,6 +51,11 @@ dual trace-norm contraction bound for positive trace-preserving maps.
 - `Matrix.IsPositiveLinearMap.opNorm_map_le_of_isUnital`,
   `Matrix.IsPositiveLinearMap.schattenNorm_one_map_le_of_isTracePreserving`.
 - `Matrix.transposeLinearMap`, `Matrix.exists_positive_unital_map_fin_two`.
+
+## References
+
+* Eric A. Carlen, *A monotonicity version of a concavity theorem of Lieb*, arXiv:2203.02789
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -762,8 +767,8 @@ private lemma unitary_spectral_decomp {E : Type*} [NormedAddCommGroup E] [InnerP
         refine congrArg Subtype.val ?_
         refine ext_inner_right ℂ fun y : H ↦ ?_
         have hleft : inner ℂ (UH x) (UH y) = inner ℂ x y := by
-          change inner ℂ (U x.1) (U y.1) = inner ℂ x.1 y.1
-          exact hinner_pres x.1 y.1
+          change inner ℂ (U x.val) (U y.val) = inner ℂ x.val y.val
+          exact hinner_pres x.val y.val
         calc inner ℂ ((LinearMap.adjoint UH ∘ₗ UH) x) y
             = inner ℂ (UH x) (UH y) := by
               rw [LinearMap.comp_apply, LinearMap.adjoint_inner_left]
@@ -776,11 +781,11 @@ private lemma unitary_spectral_decomp {E : Type*} [NormedAddCommGroup E] [InnerP
         intro i j
         refine Fin.cases ?_ (fun i' ↦ ?_) i <;> refine Fin.cases ?_ (fun j' ↦ ?_) j
         · simp [eVec, inner_self_eq_norm_sq_to_K, hv₀_norm]
-        · have h0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp (e' j').2
+        · have h0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp (e' j').property
           have h0' : inner ℂ v₀ (e' j' : E) = 0 := by
             rw [← inner_conj_symm, h0, map_zero]
           simp [eVec, h0', (Fin.succ_ne_zero j').symm]
-        · have h0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp (e' i').2
+        · have h0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp (e' i').property
           simp [eVec, h0, Fin.succ_ne_zero]
         · simpa [eVec] using orthonormal_iff_ite.mp e'.orthonormal i' j'
       have heVec_span : (Submodule.span ℂ (Set.range eVec))ᗮ = ⊥ := by

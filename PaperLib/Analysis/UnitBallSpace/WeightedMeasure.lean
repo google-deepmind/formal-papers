@@ -45,6 +45,11 @@ monomial orthogonality under unitary coordinate rotations.
   `Complex.integral_monomial_mul_conj_ball_eq_zero`,
   `Complex.integral_monomial_mul_conj_weightedBallMeasure_eq_zero`: exact monomial moments and
   orthogonality.
+
+## References
+
+* Jingbo Xia, Congquan Yan, Danjun Zhao, Jingming Zhu, *Roots and Logarithms of Multipliers*,
+  arXiv:2405.14401 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -647,7 +652,7 @@ theorem integral_monomial_mul_conj_ball_eq_zero {n : ℕ} (s r : ℝ) {α β : F
       · subst h; simp [U, coordRotation, mul_pow]
       · simp [U, coordRotation, h]
     simp_rw [h1, Finset.prod_mul_distrib, Finset.prod_ite_eq']
-    simp only [Finset.mem_univ, ↓reduceIte, ← Complex.exp_nat_mul]
+    simp only [Finset.mem_univ, ↓reduceIte, ← exp_natCast_mul]
     congr 2; push_cast; ring
   have hneg : ∀ z, f (U z) = -f z := fun z ↦ by
     dsimp only [f]

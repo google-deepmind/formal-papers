@@ -91,6 +91,8 @@ internal approximation `exists_internal_symmDiff_lt`, and internal inner approxi
   1998, `doi:10.1007/978-1-4612-0615-6`.
 * M. Di Nasso, I. Goldbring, and M. Lupini, *Nonstandard Methods in Ramsey Theory and
   Combinatorial Number Theory*, Springer, 2019, `doi:10.1007/978-3-030-17956-4`.
+* Oleg Pikhurko, *On the Limit of the Positive $\ell$-Degree Turán Problem*, arXiv:2302.08123
+  (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -220,26 +222,26 @@ def LoebSpace.coord {n : ℕ → ℕ} {k : ℕ} (x : LoebSpace n k) (m : ℕ) (i
   x.toFull.atStage m ⟨i, Finset.mem_univ i⟩
 
 private def mkTuple {n : ℕ → ℕ} {k : ℕ} (y : ∀ m, Fin k → Fin (n m)) : LoebSpace n k :=
-  ⟨⟨fun m i ↦ y m i.1⟩⟩
+  ⟨⟨fun m i ↦ y m i.val⟩⟩
 
 /-- Internal subset of `LoebSpace n k` cut out by finite sets `C m ⊆ (S → Fin (n m))`. -/
 @[expose]
 def internalSet {n : ℕ → ℕ} {k : ℕ} (S : Finset (Fin k))
     (C : ∀ m, Finset (S → Fin (n m))) : Set (LoebSpace n k) :=
-  {x | ∀ᶠ m in (freeUltrafilter : Filter ℕ), (fun i : S ↦ x.coord m i.1) ∈ C m}
+  {x | ∀ᶠ m in (freeUltrafilter : Filter ℕ), (fun i : S ↦ x.coord m i.val) ∈ C m}
 
 /-- Definitional unfolding of `internalSet`. -/
 theorem internalSet_def {n : ℕ → ℕ} {k : ℕ} (S : Finset (Fin k))
     (C : ∀ m, Finset (S → Fin (n m))) :
     internalSet S C =
-      {x | ∀ᶠ m in (freeUltrafilter : Filter ℕ), (fun i : S ↦ x.coord m i.1) ∈ C m} :=
+      {x | ∀ᶠ m in (freeUltrafilter : Filter ℕ), (fun i : S ↦ x.coord m i.val) ∈ C m} :=
   rfl
 
 /-- Membership characterization for `internalSet`. -/
 theorem mem_internalSet_iff {n : ℕ → ℕ} {k : ℕ} (S : Finset (Fin k))
     (C : ∀ m, Finset (S → Fin (n m))) (x : LoebSpace n k) :
     x ∈ internalSet S C ↔
-      ∀ᶠ m in (freeUltrafilter : Filter ℕ), (fun i : S ↦ x.coord m i.1) ∈ C m :=
+      ∀ᶠ m in (freeUltrafilter : Filter ℕ), (fun i : S ↦ x.coord m i.val) ∈ C m :=
   Iff.rfl
 
 /-- The algebra of internal sets supported on coordinates `S : Finset (Fin k)`. -/
@@ -257,29 +259,30 @@ theorem mem_internalAlgebra_iff {n : ℕ → ℕ} {k : ℕ} {S : Finset (Fin k)}
 @[expose]
 def liftFinset {k N : ℕ} {S T : Finset (Fin k)} (hST : S ⊆ T)
     (A : Finset (S → Fin N)) : Finset (T → Fin N) :=
-  Finset.univ.filter fun g : T → Fin N ↦ (fun i : S ↦ g ⟨i.1, hST i.2⟩) ∈ A
+  Finset.univ.filter fun g : T → Fin N ↦ (fun i : S ↦ g ⟨i.val, hST i.property⟩) ∈ A
 
 /-- Membership characterization for `liftFinset`. -/
 @[simp]
 theorem mem_liftFinset {k N : ℕ} {S T : Finset (Fin k)} (hST : S ⊆ T)
     (A : Finset (S → Fin N)) (u : T → Fin N) :
-    u ∈ liftFinset hST A ↔ (fun i : S ↦ u ⟨i.1, hST i.2⟩) ∈ A := by
+    u ∈ liftFinset hST A ↔ (fun i : S ↦ u ⟨i.val, hST i.property⟩) ∈ A := by
   simp [liftFinset]
 
 /-- Cardinality of a lifted finite set of tuples. -/
 theorem card_liftFinset {k N : ℕ} {S T : Finset (Fin k)} (hST : S ⊆ T)
     (A : Finset (S → Fin N)) :
     #(liftFinset hST A) = #A * N ^ (#T - #S) := by
-  let e : (T → Fin N) ≃ ({i : T // i.1 ∈ S} → Fin N) × ({i : T // i.1 ∉ S} → Fin N) :=
-    Equiv.piEquivPiSubtypeProd (fun i : T ↦ i.1 ∈ S) (fun _ ↦ Fin N)
-  let e₁ : S ≃ {i : T // i.1 ∈ S} :=
-    { toFun := fun i ↦ ⟨⟨i.1, hST i.2⟩, i.2⟩
-      invFun := fun i ↦ ⟨i.1.1, i.2⟩
+  let e : (T → Fin N) ≃ ({i : T // i.val ∈ S} → Fin N) × ({i : T // i.val ∉ S} → Fin N) :=
+    Equiv.piEquivPiSubtypeProd (fun i : T ↦ i.val ∈ S) (fun _ ↦ Fin N)
+  let e₁ : S ≃ {i : T // i.val ∈ S} :=
+    { toFun := fun i ↦ ⟨⟨i.val, hST i.property⟩, i.property⟩
+      invFun := fun i ↦ ⟨i.val.val, i.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  let e₂ : (T \ S : Finset (Fin k)) ≃ {i : T // i.1 ∉ S} :=
-    { toFun := fun i ↦ ⟨⟨i.1, (Finset.mem_sdiff.mp i.2).1⟩, (Finset.mem_sdiff.mp i.2).2⟩
-      invFun := fun i ↦ ⟨i.1.1, Finset.mem_sdiff.mpr ⟨i.1.2, i.2⟩⟩
+  let e₂ : (T \ S : Finset (Fin k)) ≃ {i : T // i.val ∉ S} :=
+    { toFun := fun i ↦ ⟨⟨i.val, (Finset.mem_sdiff.mp i.property).1⟩,
+        (Finset.mem_sdiff.mp i.property).2⟩
+      invFun := fun i ↦ ⟨i.val.val, Finset.mem_sdiff.mpr ⟨i.val.property, i.property⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let eFull : (T → Fin N) ≃ (S → Fin N) × ((T \ S : Finset (Fin k)) → Fin N) :=
@@ -289,14 +292,14 @@ theorem card_liftFinset {k N : ℕ} {S T : Finset (Fin k)} (hST : S ⊆ T)
       #(A ×ˢ (Finset.univ : Finset ((T \ S : Finset (Fin k)) → Fin N))) := by
     refine Finset.card_bij (fun g _ ↦ eFull g) ?_ ?_ ?_
     · intro g hg
-      have hg' : (fun i : S ↦ g ⟨i.1, hST i.2⟩) ∈ A := (Finset.mem_filter.mp hg).2
+      have hg' : (fun i : S ↦ g ⟨i.val, hST i.property⟩) ∈ A := (Finset.mem_filter.mp hg).2
       exact Finset.mem_product.mpr ⟨hg', Finset.mem_univ _⟩
     · intro g₁ _ g₂ _ h
       exact eFull.injective h
     · intro p hp
       refine ⟨eFull.symm p, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, eFull.apply_symm_apply p⟩
       have hp1 : p.1 ∈ A := (Finset.mem_product.mp hp).1
-      have hfst : (fun i : S ↦ eFull.symm p ⟨i.1, hST i.2⟩) = p.1 :=
+      have hfst : (fun i : S ↦ eFull.symm p ⟨i.val, hST i.property⟩) = p.1 :=
         congrArg Prod.fst (eFull.apply_symm_apply p)
       rwa [hfst]
   rw [hbij, Finset.card_product, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
@@ -401,10 +404,11 @@ theorem biInter_internalSet_eq_sub {ι : Type*} {n : ℕ → ℕ} {k : ℕ}
     ∃ D : ∀ m, Finset (S → Fin (n m)),
       (⋂ i ∈ I, internalSet (T i) (C i)) = internalSet S D ∧
       ∀ m (u : S → Fin (n m)),
-        u ∈ D m ↔ ∀ i (hi : i ∈ I), (fun j : T i ↦ u ⟨j.1, hTS i hi j.2⟩) ∈ C i m := by
+        u ∈ D m ↔ ∀ i (hi : i ∈ I), (fun j : T i ↦ u ⟨j.val, hTS i hi j.property⟩) ∈ C i m := by
   classical
   let D : ∀ m, Finset (S → Fin (n m)) := fun m ↦
-    Finset.univ.filter fun u ↦ ∀ i (hi : i ∈ I), (fun j : T i ↦ u ⟨j.1, hTS i hi j.2⟩) ∈ C i m
+    Finset.univ.filter fun u ↦ ∀ i (hi : i ∈ I),
+        (fun j : T i ↦ u ⟨j.val, hTS i hi j.property⟩) ∈ C i m
   refine ⟨D, ?_, fun m u ↦ by simp [D]⟩
   have hEq : (⋂ i ∈ I, internalSet (T i) (C i)) =
       ⋂ i ∈ I, internalSet S (fun m ↦ if h : i ∈ I then liftFinset (hTS i h) (C i m) else ∅) := by
@@ -443,15 +447,15 @@ theorem internalSet_subset_iff {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {k : ℕ}
     have h1 : mkTuple y ∈ internalSet S C₁ := by
       rw [mem_internalSet_iff]
       filter_upwards [hev] with m hm
-      have hfun : (fun i : S ↦ (mkTuple y).coord m i.1) = Classical.choose (hex m hm) :=
-        funext fun i ↦ by simp [mkTuple, LoebSpace.coord, y, hm, i.2]
+      have hfun : (fun i : S ↦ (mkTuple y).coord m i.val) = Classical.choose (hex m hm) :=
+        funext fun i ↦ by simp [mkTuple, LoebSpace.coord, y, hm, i.property]
       rw [hfun]
       exact (Classical.choose_spec (hex m hm)).1
     have h2 : mkTuple y ∉ internalSet S C₂ := by
       rw [mem_internalSet_iff, ← Ultrafilter.eventually_not]
       filter_upwards [hev] with m hm
-      have hfun : (fun i : S ↦ (mkTuple y).coord m i.1) = Classical.choose (hex m hm) :=
-        funext fun i ↦ by simp [mkTuple, LoebSpace.coord, y, hm, i.2]
+      have hfun : (fun i : S ↦ (mkTuple y).coord m i.val) = Classical.choose (hex m hm) :=
+        funext fun i ↦ by simp [mkTuple, LoebSpace.coord, y, hm, i.property]
       rw [hfun]
       exact (Classical.choose_spec (hex m hm)).2
     exact h2 (hsub h1)
@@ -682,7 +686,7 @@ private lemma internalSet_saturation {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {k 
       have hne' : ¬ ∀ᶠ m in (freeUltrafilter : Filter ℕ), B N m = ∅ :=
         fun h ↦ hdiff_ne ((internalSet_eq_empty_iff hn S (B N)).mpr h)
       filter_upwards [Ultrafilter.eventually_not.mpr hne'] with m hm
-      exact Finset.nonempty_iff_ne_empty.mpr hm
+      exact Finset.ne_empty_iff_nonempty.mp hm
     exact Filter.inter_mem (eventually_ge_freeUltrafilter N) hev_ne
   have hA_anti : ∀ {N₁ N₂}, N₁ ≤ N₂ → A N₂ ⊆ A N₁ := fun {N₁ N₂} hle m ⟨hm1, hm2⟩ ↦ by
     refine ⟨hle.trans hm1, hm2.mono ?_⟩
@@ -712,8 +716,8 @@ private lemma internalSet_saturation {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {k 
   have hxC : mkTuple y ∈ internalSet S C := by
     rw [mem_internalSet_iff]
     filter_upwards [hAmem 0] with m hm0
-    have hfun : (fun j : S ↦ (mkTuple y).coord m j.1) = Classical.choose (hNmax_mem m hm0).2 :=
-      funext fun j ↦ by simp [mkTuple, LoebSpace.coord, y, hm0, j.2]
+    have hfun : (fun j : S ↦ (mkTuple y).coord m j.val) = Classical.choose (hNmax_mem m hm0).2 :=
+      funext fun j ↦ by simp [mkTuple, LoebSpace.coord, y, hm0, j.property]
     rw [hfun]
     exact (Finset.mem_sdiff.mp (Classical.choose_spec (hNmax_mem m hm0).2)).1
   rcases Set.mem_iUnion.mp (hcov hxC) with ⟨i, hxi⟩
@@ -722,8 +726,8 @@ private lemma internalSet_saturation {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {k 
     filter_upwards [hAmem (i + 1)] with m hmi1
     have hm0 : m ∈ A 0 := hA_anti (Nat.zero_le _) hmi1
     have hi_lt : i < Nmax m := Nat.lt_of_succ_le (hNmax_ge m (i + 1) hmi1)
-    have hfun : (fun j : S ↦ (mkTuple y).coord m j.1) = Classical.choose (hNmax_mem m hm0).2 :=
-      funext fun j ↦ by simp [mkTuple, LoebSpace.coord, y, hm0, j.2]
+    have hfun : (fun j : S ↦ (mkTuple y).coord m j.val) = Classical.choose (hNmax_mem m hm0).2 :=
+      funext fun j ↦ by simp [mkTuple, LoebSpace.coord, y, hm0, j.property]
     rw [hfun]
     have hnotmem := (Finset.mem_sdiff.mp (Classical.choose_spec (hNmax_mem m hm0).2)).2
     intro hmem
@@ -767,8 +771,8 @@ private def internalContent (n : ℕ → ℕ) (hn : ∀ m, 0 < n m) (k : ℕ)
     simp
   sUnion' I hI hdisj _ := by
     classical
-    have hrep : ∀ u : I, ∃ C : ∀ m, Finset (S → Fin (n m)), u.1 = internalSet S C :=
-      fun u ↦ hI u.2
+    have hrep : ∀ u : I, ∃ C : ∀ m, Finset (S → Fin (n m)), u.val = internalSet S C :=
+      fun u ↦ hI u.property
     choose C hC using hrep
     have hU : ⋃₀ (I : Set (Set (LoebSpace n k))) =
         internalSet S (fun m ↦ (Finset.univ : Finset I).biUnion fun u ↦ C u m) := by
@@ -783,7 +787,7 @@ private def internalContent (n : ℕ → ℕ) (hn : ∀ m, 0 < n m) (k : ℕ)
       · intro hx
         rcases Set.mem_iUnion.mp hx with ⟨u, hu⟩
         rcases Set.mem_iUnion.mp hu with ⟨_, hxu⟩
-        refine ⟨u.1, u.2, ?_⟩
+        refine ⟨u.val, u.property, ?_⟩
         rwa [hC u]
     have hpw : ∀ᶠ m in (freeUltrafilter : Filter ℕ),
         (Set.univ : Set I).PairwiseDisjoint (fun u ↦ C u m) := by
@@ -791,7 +795,8 @@ private def internalContent (n : ℕ → ℕ) (hn : ∀ m, 0 < n m) (k : ℕ)
           ∀ᶠ m in (freeUltrafilter : Filter ℕ), p.1 ≠ p.2 → Disjoint (C p.1 m) (C p.2 m) := by
         intro ⟨u₁, u₂⟩
         by_cases hne : u₁ ≠ u₂
-        · have hd : Disjoint u₁.1 u₂.1 := hdisj u₁.2 u₂.2 (fun h ↦ hne (Subtype.ext h))
+        · have hd : Disjoint u₁.val u₂.val :=
+            hdisj u₁.property u₂.property (fun h ↦ hne (Subtype.ext h))
           have hinter : internalSet S (fun m ↦ C u₁ m ∩ C u₂ m) = ∅ := by
             rw [← internalSet_inter, ← hC u₁, ← hC u₂]
             exact Set.disjoint_iff_inter_eq_empty.mp hd
@@ -1078,14 +1083,14 @@ private lemma exists_internal_symmDiff_iUnion {n : ℕ → ℕ} {k : ℕ}
     exact hN.trans (half_lt_self hη)
   · have hNpos : 0 < N := Nat.pos_of_ne_zero hN0
     have hstep : ∀ i : Fin N, ∃ C : ∀ m, Finset (S → Fin (n m)),
-        μ.real (f i.1 \ internalSet S C) + μ.real (internalSet S C \ f i.1) <
+        μ.real (f i.val \ internalSet S C) + μ.real (internalSet S C \ f i.val) <
           η / (2 * (N : ℝ)) :=
-      fun i ↦ hfa i.1 (η / (2 * (N : ℝ))) (by positivity)
+      fun i ↦ hfa i.val (η / (2 * (N : ℝ))) (by positivity)
     choose C hC using hstep
     refine ⟨fun m ↦ (Finset.univ : Finset (Fin N)).biUnion fun i ↦ C i m, ?_⟩
     rw [← internalSet_biUnion]
     let A : Set (LoebSpace n k) := ⋃ i ∈ (Finset.univ : Finset (Fin N)), internalSet S (C i)
-    have hsub1 : U \ A ⊆ r N ∪ ⋃ i : Fin N, (f i.1 \ internalSet S (C i)) := by
+    have hsub1 : U \ A ⊆ r N ∪ ⋃ i : Fin N, (f i.val \ internalSet S (C i)) := by
       intro x ⟨hxU, hxA⟩
       by_cases hUN : x ∈ ⋃ i ∈ Finset.range N, f i
       · right
@@ -1094,19 +1099,19 @@ private lemma exists_internal_symmDiff_iUnion {n : ℕ → ℕ} {k : ℕ}
         exact Set.mem_iUnion₂.mpr ⟨⟨i, Finset.mem_range.mp hiN⟩, Finset.mem_univ _, hmem⟩
       · left
         exact ⟨hxU, hUN⟩
-    have hsub2 : A \ U ⊆ ⋃ i : Fin N, (internalSet S (C i) \ f i.1) := by
+    have hsub2 : A \ U ⊆ ⋃ i : Fin N, (internalSet S (C i) \ f i.val) := by
       intro x ⟨hxA, hxU⟩
       rcases Set.mem_iUnion₂.mp hxA with ⟨i, _, hxi⟩
-      exact Set.mem_iUnion.mpr ⟨i, hxi, fun hmem ↦ hxU (Set.mem_iUnion.mpr ⟨i.1, hmem⟩)⟩
+      exact Set.mem_iUnion.mpr ⟨i, hxi, fun hmem ↦ hxU (Set.mem_iUnion.mpr ⟨i.val, hmem⟩)⟩
     have h1 : μ.real (U \ A) ≤
-        μ.real (r N) + ∑ i : Fin N, μ.real (f i.1 \ internalSet S (C i)) := by
+        μ.real (r N) + ∑ i : Fin N, μ.real (f i.val \ internalSet S (C i)) := by
       have hm : μ (U \ A) ≤
-          μ (r N) + ∑ i : Fin N, μ (f i.1 \ internalSet S (C i)) := by
+          μ (r N) + ∑ i : Fin N, μ (f i.val \ internalSet S (C i)) := by
         calc μ (U \ A)
-            ≤ μ (r N ∪ ⋃ i : Fin N, (f i.1 \ internalSet S (C i))) := measure_mono hsub1
-          _ ≤ μ (r N) + μ (⋃ i : Fin N, (f i.1 \ internalSet S (C i))) :=
+            ≤ μ (r N ∪ ⋃ i : Fin N, (f i.val \ internalSet S (C i))) := measure_mono hsub1
+          _ ≤ μ (r N) + μ (⋃ i : Fin N, (f i.val \ internalSet S (C i))) :=
               measure_union_le _ _
-          _ ≤ μ (r N) + ∑ i : Fin N, μ (f i.1 \ internalSet S (C i)) :=
+          _ ≤ μ (r N) + ∑ i : Fin N, μ (f i.val \ internalSet S (C i)) :=
               add_le_add le_rfl (measure_iUnion_fintype_le μ _)
       have htr := ENNReal.toReal_mono
         (ENNReal.add_ne_top.mpr ⟨measure_ne_top _ _,
@@ -1115,16 +1120,16 @@ private lemma exists_internal_symmDiff_iUnion {n : ℕ → ℕ} {k : ℕ}
         (ENNReal.sum_ne_top.mpr fun _ _ ↦ measure_ne_top _ _),
         ENNReal.toReal_sum fun _ _ ↦ measure_ne_top _ _] at htr
       exact htr
-    have h2 : μ.real (A \ U) ≤ ∑ i : Fin N, μ.real (internalSet S (C i) \ f i.1) := by
-      have hm : μ (A \ U) ≤ ∑ i : Fin N, μ (internalSet S (C i) \ f i.1) :=
+    have h2 : μ.real (A \ U) ≤ ∑ i : Fin N, μ.real (internalSet S (C i) \ f i.val) := by
+      have hm : μ (A \ U) ≤ ∑ i : Fin N, μ (internalSet S (C i) \ f i.val) :=
         (measure_mono hsub2).trans (measure_iUnion_fintype_le μ _)
       have htr := ENNReal.toReal_mono
         (ENNReal.sum_ne_top.mpr fun _ _ ↦ measure_ne_top _ _) hm
       rwa [ENNReal.toReal_sum fun _ _ ↦ measure_ne_top _ _] at htr
-    have hsum_lt : (∑ i : Fin N, (μ.real (f i.1 \ internalSet S (C i)) +
-        μ.real (internalSet S (C i) \ f i.1))) < η / 2 := by
-      calc (∑ i : Fin N, (μ.real (f i.1 \ internalSet S (C i)) +
-            μ.real (internalSet S (C i) \ f i.1)))
+    have hsum_lt : (∑ i : Fin N, (μ.real (f i.val \ internalSet S (C i)) +
+        μ.real (internalSet S (C i) \ f i.val))) < η / 2 := by
+      calc (∑ i : Fin N, (μ.real (f i.val \ internalSet S (C i)) +
+            μ.real (internalSet S (C i) \ f i.val)))
           < ∑ _i : Fin N, (η / (2 * (N : ℝ))) :=
             Finset.sum_lt_sum_of_nonempty
               (Finset.univ_nonempty_iff.mpr ⟨⟨0, hNpos⟩⟩) fun i _ ↦ hC i
@@ -1134,8 +1139,8 @@ private lemma exists_internal_symmDiff_iUnion {n : ℕ → ℕ} {k : ℕ}
     rw [Finset.sum_add_distrib] at hsum_lt
     change μ.real (U \ A) + μ.real (A \ U) < η
     have htot : μ.real (U \ A) + μ.real (A \ U) ≤ μ.real (r N) +
-        ((∑ i : Fin N, μ.real (f i.1 \ internalSet S (C i))) +
-          ∑ i : Fin N, μ.real (internalSet S (C i) \ f i.1)) := by linarith only [h1, h2]
+        ((∑ i : Fin N, μ.real (f i.val \ internalSet S (C i))) +
+          ∑ i : Fin N, μ.real (internalSet S (C i) \ f i.val)) := by linarith only [h1, h2]
     linarith only [htot, hN, hsum_lt]
 
 private lemma exists_internal_symmDiff_lt_aux {n : ℕ → ℕ} {k : ℕ}
@@ -1191,7 +1196,7 @@ theorem exists_internal_symmDiff_lt {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {k :
 @[expose]
 def reindexLoeb {n : ℕ → ℕ} {s N : ℕ} (f : Fin s → Fin N) (x : LoebSpace n N) :
     LoebSpace n s :=
-  ⟨⟨fun m i ↦ x.coord m (f i.1)⟩⟩
+  ⟨⟨fun m i ↦ x.coord m (f i.val)⟩⟩
 
 /-- Reindexing along `id : Fin s → Fin s` is the identity. -/
 @[simp]
@@ -1212,13 +1217,13 @@ theorem reindexLoeb_preimage_internalSet {n : ℕ → ℕ} {s N : ℕ} (ι : Fin
     (T : Finset (Fin s)) (C : ∀ m, Finset (T → Fin (n m))) :
     reindexLoeb ι ⁻¹' internalSet T C =
       internalSet (T.map ι) (fun m ↦
-        (C m).map ⟨fun u w ↦ u ⟨(Finset.mem_map.mp w.2).choose,
-            (Finset.mem_map.mp w.2).choose_spec.1⟩,
+        (C m).map ⟨fun u w ↦ u ⟨(Finset.mem_map.mp w.property).choose,
+            (Finset.mem_map.mp w.property).choose_spec.1⟩,
           fun u₁ u₂ hEq ↦ funext fun t ↦ by
-            have ht : ι t.1 ∈ T.map ι := Finset.mem_map.mpr ⟨t.1, t.2, rfl⟩
-            have hch : (Finset.mem_map.mp ht).choose = t.1 :=
+            have ht : ι t.val ∈ T.map ι := Finset.mem_map.mpr ⟨t.val, t.property, rfl⟩
+            have hch : (Finset.mem_map.mp ht).choose = t.val :=
               ι.injective (Finset.mem_map.mp ht).choose_spec.2
-            have h1 := congrFun hEq ⟨ι t.1, ht⟩
+            have h1 := congrFun hEq ⟨ι t.val, ht⟩
             change u₁ ⟨(Finset.mem_map.mp ht).choose, (Finset.mem_map.mp ht).choose_spec.1⟩ =
               u₂ ⟨(Finset.mem_map.mp ht).choose, (Finset.mem_map.mp ht).choose_spec.1⟩ at h1
             have hsub : (⟨(Finset.mem_map.mp ht).choose,
@@ -1228,23 +1233,23 @@ theorem reindexLoeb_preimage_internalSet {n : ℕ → ℕ} {s N : ℕ} (ι : Fin
   simp only [Set.mem_preimage, mem_internalSet_iff, Finset.mem_map]
   refine ⟨fun h ↦ Filter.mem_of_superset h fun m hm ↦ ?_,
     fun h ↦ Filter.mem_of_superset h fun m hm ↦ ?_⟩
-  · refine ⟨fun t : T ↦ (reindexLoeb ι x).coord m t.1, hm, funext fun w ↦ ?_⟩
-    change (reindexLoeb ι x).coord m (Finset.mem_map.mp w.2).choose = x.coord m w.1
-    change x.coord m (ι (Finset.mem_map.mp w.2).choose) = x.coord m w.1
-    rw [(Finset.mem_map.mp w.2).choose_spec.2]
+  · refine ⟨fun t : T ↦ (reindexLoeb ι x).coord m t.val, hm, funext fun w ↦ ?_⟩
+    change (reindexLoeb ι x).coord m (Finset.mem_map.mp w.property).choose = x.coord m w.val
+    change x.coord m (ι (Finset.mem_map.mp w.property).choose) = x.coord m w.val
+    rw [(Finset.mem_map.mp w.property).choose_spec.2]
   · rcases hm with ⟨u, hu, hEq⟩
-    have hfun : (fun t : T ↦ (reindexLoeb ι x).coord m t.1) = u := funext fun t ↦ by
-      have ht : ι t.1 ∈ T.map ι := Finset.mem_map.mpr ⟨t.1, t.2, rfl⟩
-      have hch : (Finset.mem_map.mp ht).choose = t.1 :=
+    have hfun : (fun t : T ↦ (reindexLoeb ι x).coord m t.val) = u := funext fun t ↦ by
+      have ht : ι t.val ∈ T.map ι := Finset.mem_map.mpr ⟨t.val, t.property, rfl⟩
+      have hch : (Finset.mem_map.mp ht).choose = t.val :=
         ι.injective (Finset.mem_map.mp ht).choose_spec.2
-      have h1 := congrFun hEq ⟨ι t.1, ht⟩
+      have h1 := congrFun hEq ⟨ι t.val, ht⟩
       change u ⟨(Finset.mem_map.mp ht).choose, (Finset.mem_map.mp ht).choose_spec.1⟩ =
-        x.coord m (ι t.1) at h1
+        x.coord m (ι t.val) at h1
       have hsub : (⟨(Finset.mem_map.mp ht).choose,
           (Finset.mem_map.mp ht).choose_spec.1⟩ : T) = t := Subtype.ext hch
       rw [hsub] at h1
       exact h1.symm
-    change (fun t : T ↦ (reindexLoeb ι x).coord m t.1) ∈ C m
+    change (fun t : T ↦ (reindexLoeb ι x).coord m t.val) ∈ C m
     rwa [hfun]
 
 /-- The ambient Loeb σ-algebra on `LoebSpace n k` is generated by all internal sets across all

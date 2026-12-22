@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.StructuralDecomposition.Twin
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Finite
@@ -18,8 +19,9 @@ This module develops four fundamental operations on simple graphs over arbitrary
    and edge counts, and exact formulas for clique, independence, and chromatic numbers.
 2. **Closed neighborhoods and true twins** (`SimpleGraph.CoreOps.closedNeighborSetOf`,
    `SimpleGraph.CoreOps.closedNeighborFinsetOf`, `SimpleGraph.CoreOps.IsTrueTwin`): closed
-   neighborhood sets and finsets, their relation to metric balls of radius `2`, the true-twin
-   equivalence relation, twin-swap automorphisms, and complement duality with open neighborhoods.
+   neighborhood sets and finsets, their relation to metric balls of radius `2`, the reflexive
+   true-twin equivalence relation (factored onto `SimpleGraph.IsTrueTwin`), twin-swap
+   automorphisms, and complement duality with open neighborhoods.
 3. **Induced vertex deletion** (`SimpleGraph.CoreOps.deleteVert`): deleting a single vertex via
    the induced subgraph on its complement, degree and edge-count identities, and monotonicity /
    stability bounds for clique, independence, and chromatic numbers.
@@ -707,49 +709,43 @@ theorem closedNeighborFinsetOf_top [Fintype V] [DecidableEq V] (v : V) :
   · simp [h]
   · simp [Ne.symm h]
 
-/-- Two vertices `u` and `v` are true twins in `G` if they have identical closed neighborhoods. -/
+/-- Two vertices `u` and `v` are true twins in `G` (the reflexive closure `u = v ∨ G.IsTrueTwin u v`
+of `SimpleGraph.IsTrueTwin`), equivalently having identical closed neighborhoods. -/
 def IsTrueTwin (G : SimpleGraph V) (u v : V) : Prop :=
-  closedNeighborSetOf G u = closedNeighborSetOf G v
+  u = v ∨ SimpleGraph.IsTrueTwin G u v
 
-/-- Definitional unfolding of `IsTrueTwin`. -/
+/-- Characterization of `SimpleGraph.CoreOps.IsTrueTwin` as the reflexive closure of
+`SimpleGraph.IsTrueTwin`. -/
+theorem isTrueTwin_iff_eq_or_isTrueTwin (G : SimpleGraph V) (u v : V) :
+    IsTrueTwin G u v ↔ u = v ∨ SimpleGraph.IsTrueTwin G u v :=
+  Iff.rfl
+
+/-- Definitional unfolding of `IsTrueTwin` in terms of closed neighborhoods. -/
 theorem isTrueTwin_def (G : SimpleGraph V) (u v : V) :
     IsTrueTwin G u v ↔ closedNeighborSetOf G u = closedNeighborSetOf G v := by
-  rfl
+  rw [isTrueTwin_iff_eq_or_isTrueTwin]
+  by_cases huv : u = v
+  · subst huv; simp
+  · simp [huv, closedNeighborSetOf_def, SimpleGraph.isTrueTwin_iff_insert_neighborSet_eq]
 
 /-- Being true twins is an equivalence relation on the vertex set. -/
-theorem isTrueTwin_equivalence (G : SimpleGraph V) : Equivalence (IsTrueTwin G) :=
-  ⟨fun _ ↦ rfl, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
+theorem isTrueTwin_equivalence (G : SimpleGraph V) : Equivalence (IsTrueTwin G) where
+  refl _ := Or.inl rfl
+  symm h := h.elim (fun heq ↦ Or.inl heq.symm) (fun ht ↦ Or.inr ht.symm)
+  trans h₁ h₂ := by
+    rw [isTrueTwin_def] at h₁ h₂ ⊢
+    exact h₁.trans h₂
 
 /-- Distinct true twins are adjacent. -/
 theorem IsTrueTwin.adj_of_ne {G : SimpleGraph V} {u v : V}
-    (h : IsTrueTwin G u v) (hne : u ≠ v) : G.Adj u v := by
-  rw [isTrueTwin_def] at h
-  have hv : v ∈ closedNeighborSetOf G u := h ▸ self_mem_closedNeighborSetOf G v
-  rw [mem_closedNeighborSetOf] at hv
-  rcases hv with rfl | hadj
-  · exact absurd rfl hne
-  · exact hadj
+    (h : IsTrueTwin G u v) (hne : u ≠ v) : G.Adj u v :=
+  (h.resolve_left hne).adj
 
 /-- Distinct vertices `u` and `v` are true twins iff they are adjacent and share the same
 neighbors outside `{u, v}`. -/
 theorem isTrueTwin_iff_adj_and_forall_adj {G : SimpleGraph V} {u v : V} (hne : u ≠ v) :
     IsTrueTwin G u v ↔ G.Adj u v ∧ ∀ w, w ≠ u → w ≠ v → (G.Adj u w ↔ G.Adj v w) := by
-  constructor
-  · intro h
-    refine ⟨h.adj_of_ne hne, fun w hwu hwv ↦ ?_⟩
-    rw [isTrueTwin_def] at h
-    have hw := congrArg (fun S : Set V ↦ w ∈ S) h
-    simpa [hwu, hwv] using hw
-  · rintro ⟨hadj, hfor⟩
-    rw [isTrueTwin_def]
-    ext w
-    by_cases hwu : w = u
-    · subst hwu
-      simp [hadj.symm]
-    · by_cases hwv : w = v
-      · subst hwv
-        simp [hadj]
-      · simp [hwu, hwv, hfor w hwu hwv]
+  rw [isTrueTwin_iff_eq_or_isTrueTwin, or_iff_right hne, SimpleGraph.isTrueTwin_iff]
 
 /-- True twins have the same degree. -/
 theorem IsTrueTwin.degree_eq {G : SimpleGraph V} {u v : V}
@@ -770,35 +766,33 @@ def IsTrueTwin.swapIso {G : SimpleGraph V} [DecidableEq V] {u v : V}
   toEquiv := Equiv.swap u v
   map_rel_iff' := by
     intro x y
-    by_cases huv : u = v
-    · subst huv
-      simp
-    · obtain ⟨hadj, hfor⟩ := (isTrueTwin_iff_adj_and_forall_adj huv).mp h
-      by_cases hxu : x = u
+    rcases h with rfl | ht
+    · simp
+    · by_cases hxu : x = u
       · subst x
         by_cases hyu : y = u
         · subst y; simp
         · by_cases hyv : y = v
-          · subst y; simp [hadj, hadj.symm]
-          · simp [Equiv.swap_apply_of_ne_of_ne hyu hyv, hfor y hyu hyv]
+          · subst y; simp [ht.adj, ht.adj.symm]
+          · simp [Equiv.swap_apply_of_ne_of_ne hyu hyv, ht.adj_iff hyu hyv]
       · by_cases hxv : x = v
         · subst x
           by_cases hyu : y = u
-          · subst y; simp [hadj, hadj.symm]
+          · subst y; simp [ht.adj, ht.adj.symm]
           · by_cases hyv : y = v
             · subst y; simp
-            · simp [Equiv.swap_apply_of_ne_of_ne hyu hyv, hfor y hyu hyv]
+            · simp [Equiv.swap_apply_of_ne_of_ne hyu hyv, ht.adj_iff hyu hyv]
         · rw [Equiv.swap_apply_of_ne_of_ne hxu hxv]
           by_cases hyu : y = u
           · subst y
             simp only [Equiv.swap_apply_left]
             rw [SimpleGraph.adj_comm (u := x) (v := v), SimpleGraph.adj_comm (u := x) (v := u)]
-            exact (hfor x hxu hxv).symm
+            exact (ht.adj_iff hxu hxv).symm
           · by_cases hyv : y = v
             · subst y
               simp only [Equiv.swap_apply_right]
               rw [SimpleGraph.adj_comm (u := x) (v := u), SimpleGraph.adj_comm (u := x) (v := v)]
-              exact hfor x hxu hxv
+              exact ht.adj_iff hxu hxv
             · rw [Equiv.swap_apply_of_ne_of_ne hyu hyv]
 
 /-- The automorphism `IsTrueTwin.swapIso` acts on vertices by `Equiv.swap u v`. -/
@@ -812,16 +806,11 @@ theorem IsTrueTwin.swapIso_apply {G : SimpleGraph V} [DecidableEq V] {u v : V}
 (i.e. they are false twins in `G`). -/
 theorem isTrueTwin_compl_iff_neighborSet_eq (G : SimpleGraph V) (u v : V) :
     IsTrueTwin Gᶜ u v ↔ G.neighborSet u = G.neighborSet v := by
-  have hcompl : ∀ a : V, closedNeighborSetOf Gᶜ a = (G.neighborSet a)ᶜ := by
-    intro a
-    ext w
-    simp only [mem_closedNeighborSetOf, SimpleGraph.compl_adj, Set.mem_compl_iff,
-      SimpleGraph.mem_neighborSet]
-    by_cases hwa : w = a
-    · subst hwa; simp
-    · have haw : a ≠ w := Ne.symm hwa
-      simp [hwa, haw]
-  rw [isTrueTwin_def, hcompl u, hcompl v, compl_inj_iff]
+  rw [isTrueTwin_iff_eq_or_isTrueTwin, SimpleGraph.isTrueTwin_compl,
+    SimpleGraph.isFalseTwin_iff_neighborSet_eq]
+  by_cases huv : u = v
+  · subst huv; simp
+  · simp [huv]
 
 end ClosedNeighborhood
 
@@ -844,13 +833,13 @@ theorem deleteVert_def (G : SimpleGraph V) (v : V) :
 /-- Adjacency in `deleteVert G v` coincides with adjacency in `G` on the underlying vertices. -/
 @[simp, grind =]
 theorem deleteVert_adj (G : SimpleGraph V) (v : V) (x y : {u : V // u ≠ v}) :
-    (deleteVert G v).Adj x y ↔ G.Adj x.1 y.1 := by
+    (deleteVert G v).Adj x y ↔ G.Adj x.val y.val := by
   rfl
 
 /-- Decidability of adjacency in `deleteVert G v` from decidability in `G`. -/
 instance instDecidableRelDeleteVertAdj {G : SimpleGraph V} [DecidableRel G.Adj] (v : V) :
     DecidableRel (deleteVert G v).Adj :=
-  fun x y ↦ decidable_of_iff (G.Adj x.1 y.1) (deleteVert_adj G v x y).symm
+  fun x y ↦ decidable_of_iff (G.Adj x.val y.val) (deleteVert_adj G v x y).symm
 
 /-- Canonical induced embedding `deleteVert G v ↪g G`. -/
 def deleteVertEmbedding (G : SimpleGraph V) (v : V) : deleteVert G v ↪g G where
@@ -862,7 +851,7 @@ def deleteVertEmbedding (G : SimpleGraph V) (v : V) : deleteVert G v ↪g G wher
 /-- Action of `deleteVertEmbedding` on vertices. -/
 @[simp]
 theorem deleteVertEmbedding_apply (G : SimpleGraph V) (v : V) (x : {u : V // u ≠ v}) :
-    deleteVertEmbedding G v x = x.1 := by
+    deleteVertEmbedding G v x = x.val := by
   rfl
 
 /-- A graph isomorphism `e : G ≃g H` induces an isomorphism between the graphs obtained by
@@ -870,10 +859,10 @@ deleting `v` and `e v`. -/
 def deleteVertCongr {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (v : V) :
     deleteVert G v ≃g deleteVert H (e v) where
   toEquiv :=
-    { toFun := fun x ↦ ⟨e x.1, fun h ↦ x.2 (e.injective h)⟩
-      invFun := fun y ↦ ⟨e.symm y.1, fun h ↦ y.2 (by simpa using congrArg e h)⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨e x.val, fun h ↦ x.property (e.injective h)⟩
+      invFun := fun y ↦ ⟨e.symm y.val, fun h ↦ y.property (by simpa using congrArg e h)⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   map_rel_iff' := by
     intro x y
     rw [deleteVert_adj, deleteVert_adj]
@@ -883,29 +872,29 @@ def deleteVertCongr {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (v : 
 @[simp]
 theorem deleteVertCongr_apply {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) (v : V)
     (x : {u : V // u ≠ v}) :
-    (deleteVertCongr e v x).1 = e x.1 := by
+    (deleteVertCongr e v x).val = e x.val := by
   rfl
 
 /-- Deleting a neighbor `v` of `x` decreases the degree of `x` by `1`. -/
 theorem degree_deleteVert_of_adj [Fintype V] [DecidableEq V]
-    {G : SimpleGraph V} [DecidableRel G.Adj] {v : V} (x : {u : V // u ≠ v}) (h : G.Adj x.1 v) :
-    (deleteVert G v).degree x = G.degree x.1 - 1 := by
+    {G : SimpleGraph V} [DecidableRel G.Adj] {v : V} (x : {u : V // u ≠ v}) (h : G.Adj x.val v) :
+    (deleteVert G v).degree x = G.degree x.val - 1 := by
   have hmap : ((deleteVert G v).neighborFinset x).map (Function.Embedding.subtype _) =
-      (G.neighborFinset x.1).erase v := by
+      (G.neighborFinset x.val).erase v := by
     ext w
     by_cases hw : w = v
     · subst hw; simp
     · simp [hw]
-  have hv : v ∈ G.neighborFinset x.1 := by simpa using h
+  have hv : v ∈ G.neighborFinset x.val := by simpa using h
   rw [← SimpleGraph.card_neighborFinset_eq_degree, ← SimpleGraph.card_neighborFinset_eq_degree,
     ← Finset.card_map (Function.Embedding.subtype _), hmap, Finset.card_erase_of_mem hv]
 
 /-- Deleting a non-neighbor `v` of `x` leaves the degree of `x` unchanged. -/
 theorem degree_deleteVert_of_not_adj [Fintype V] [DecidableEq V]
-    {G : SimpleGraph V} [DecidableRel G.Adj] {v : V} (x : {u : V // u ≠ v}) (h : ¬ G.Adj x.1 v) :
-    (deleteVert G v).degree x = G.degree x.1 := by
+    {G : SimpleGraph V} [DecidableRel G.Adj] {v : V} (x : {u : V // u ≠ v}) (h : ¬ G.Adj x.val v) :
+    (deleteVert G v).degree x = G.degree x.val := by
   have hmap : ((deleteVert G v).neighborFinset x).map (Function.Embedding.subtype _) =
-      G.neighborFinset x.1 := by
+      G.neighborFinset x.val := by
     ext w
     by_cases hw : w = v
     · subst hw; simp [h]
@@ -925,10 +914,10 @@ theorem card_edgeFinset_deleteVert_add_degree [Fintype V] [DecidableEq V]
     have hv : v ∈ emb e' := (SimpleGraph.mem_incidenceFinset.mp he₂).2
     induction e' using Sym2.ind with
     | _ x y =>
-      have hv' : v = x.1 ∨ v = y.1 := by simpa [emb] using hv
+      have hv' : v = x.val ∨ v = y.val := by simpa [emb] using hv
       rcases hv' with hxv | hyv
-      · exact x.2 hxv.symm
-      · exact y.2 hyv.symm
+      · exact x.property hxv.symm
+      · exact y.property hyv.symm
   have hunion : (deleteVert G v).edgeFinset.map emb ∪ G.incidenceFinset v = G.edgeFinset := by
     ext e
     induction e using Sym2.ind with
@@ -939,8 +928,8 @@ theorem card_edgeFinset_deleteVert_add_degree [Fintype V] [DecidableEq V]
       · rintro (⟨e', he', hEq⟩ | ⟨hadj, _⟩)
         · induction e' using Sym2.ind with
           | _ x y =>
-            have hxy : G.Adj x.1 y.1 := (deleteVert_adj G v x y).mp he'
-            have hpair : s(x.1, y.1) = s(a, b) := by simpa [emb] using hEq
+            have hxy : G.Adj x.val y.val := (deleteVert_adj G v x y).mp he'
+            have hpair : s(x.val, y.val) = s(a, b) := by simpa [emb] using hEq
             have := congrArg (· ∈ G.edgeSet) hpair
             exact this.mp hxy
         · exact hadj
@@ -1142,17 +1131,17 @@ theorem sum_degree_eq_twice_induce_add_card_edgeBoundaryFinset [Fintype V] [Deci
   rw [Finset.sum_congr rfl hsplit, Finset.sum_add_distrib]
   congr 1
   have hind : ∀ u : {x : V // x ∈ (S : Set V)},
-      (G.induce (S : Set V)).degree u = #(G.neighborFinset u.1 ∩ S) := by
+      (G.induce (S : Set V)).degree u = #(G.neighborFinset u.val ∩ S) := by
     intro u
     rw [← SimpleGraph.card_neighborFinset_eq_degree]
     have hmap : ((G.induce (S : Set V)).neighborFinset u).map (Function.Embedding.subtype _) =
-        G.neighborFinset u.1 ∩ S := by
+        G.neighborFinset u.val ∩ S := by
       ext w
       simp [and_comm]
     rw [← Finset.card_map (Function.Embedding.subtype _), hmap]
   calc
     ∑ u ∈ S, #(G.neighborFinset u ∩ S)
-        = ∑ u ∈ S.attach, #(G.neighborFinset u.1 ∩ S) := (Finset.sum_attach S _).symm
+        = ∑ u ∈ S.attach, #(G.neighborFinset u.val ∩ S) := (Finset.sum_attach S _).symm
     _ = ∑ u : {x : V // x ∈ (S : Set V)}, (G.induce (S : Set V)).degree u := by
         refine Finset.sum_congr rfl fun u _ ↦ (hind u).symm
 

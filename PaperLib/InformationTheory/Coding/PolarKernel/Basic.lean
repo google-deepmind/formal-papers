@@ -85,6 +85,11 @@ arbitrary $l \times l$ kernels:
   `InformationTheory.thetaBlock`, `InformationTheory.thetaBlock_def`,
   `InformationTheory.thetaBlock_apply`,
   `InformationTheory.polarPrefixWeight_polarKernelTransformMatrix`.
+
+## References
+
+* Grigorii Trofimiuk, Peter Trifonov, *Window Processing of Binary Polarization Kernels*,
+  arXiv:2010.07884 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,27 +103,27 @@ namespace Matrix
 /-- Mixed-radix index bound `a * l ^ m + b < l ^ (m + 1)` for `a : Fin l` and `b : Fin (l ^ m)`.
 -/
 theorem mul_pow_add_lt {l m : ℕ} (a : Fin l) (b : Fin (l ^ m)) :
-    a.1 * l ^ m + b.1 < l ^ (m + 1) := by
+    a.val * l ^ m + b.val < l ^ (m + 1) := by
   rw [pow_succ']
-  calc a.1 * l ^ m + b.1
-      < a.1 * l ^ m + l ^ m := Nat.add_lt_add_left b.2 _
-    _ = (a.1 + 1) * l ^ m := (Nat.succ_mul a.1 (l ^ m)).symm
-    _ ≤ l * l ^ m := Nat.mul_le_mul_right _ a.2
+  calc a.val * l ^ m + b.val
+      < a.val * l ^ m + l ^ m := Nat.add_lt_add_left b.isLt _
+    _ = (a.val + 1) * l ^ m := (Nat.succ_mul a.val (l ^ m)).symm
+    _ ≤ l * l ^ m := Nat.mul_le_mul_right _ a.isLt
 
 /-- Mixed-radix index bound `s * l + φ < l ^ (m + 1)` for `s : Fin (l ^ m)` and `φ : Fin l`. -/
 theorem mul_add_lt_pow {l m : ℕ} (s : Fin (l ^ m)) (φ : Fin l) :
-    s.1 * l + φ.1 < l ^ (m + 1) := by
+    s.val * l + φ.val < l ^ (m + 1) := by
   rw [pow_succ]
-  calc s.1 * l + φ.1
-      < s.1 * l + l := Nat.add_lt_add_left φ.2 _
-    _ = (s.1 + 1) * l := (Nat.succ_mul s.1 l).symm
-    _ ≤ l ^ m * l := Nat.mul_le_mul_right _ s.2
+  calc s.val * l + φ.val
+      < s.val * l + l := Nat.add_lt_add_left φ.isLt _
+    _ = (s.val + 1) * l := (Nat.succ_mul s.val l).symm
+    _ ≤ l ^ m * l := Nat.mul_le_mul_right _ s.isLt
 
 private def rightKronEquiv (l m : ℕ) : Fin (l ^ m) × Fin l ≃ Fin (l ^ (m + 1)) :=
   finProdFinEquiv.trans (finCongr (pow_succ l m).symm)
 
 private lemma rightKronEquiv_apply {l m : ℕ} (s : Fin (l ^ m)) (φ : Fin l) :
-    rightKronEquiv l m (s, φ) = ⟨s.1 * l + φ.1, mul_add_lt_pow s φ⟩ := by
+    rightKronEquiv l m (s, φ) = ⟨s.val * l + φ.val, mul_add_lt_pow s φ⟩ := by
   ext; simp [rightKronEquiv, Nat.add_comm, Nat.mul_comm]
 
 /-- Entrywise evaluation of `A.kroneckerPowerMat 0`. -/
@@ -133,16 +138,16 @@ theorem kroneckerPowerMat_zero_apply {l₁ l₂ : ℕ} {R : Type*} [MulZeroOneCl
 theorem kroneckerPowerMat_succ_right_apply {l₁ l₂ : ℕ} {R : Type*} [MulZeroOneClass R]
     (A : Matrix (Fin l₁) (Fin l₂) R) (m : ℕ) (s : Fin (l₁ ^ m)) (t : Fin (l₂ ^ m))
     (φ : Fin l₁) (ψ : Fin l₂)
-    (hs : s.1 * l₁ + φ.1 < l₁ ^ (m + 1) := mul_add_lt_pow s φ)
-    (ht : t.1 * l₂ + ψ.1 < l₂ ^ (m + 1) := mul_add_lt_pow t ψ) :
-    A.kroneckerPowerMat (m + 1) ⟨s.1 * l₁ + φ.1, hs⟩ ⟨t.1 * l₂ + ψ.1, ht⟩ =
+    (hs : s.val * l₁ + φ.val < l₁ ^ (m + 1) := mul_add_lt_pow s φ)
+    (ht : t.val * l₂ + ψ.val < l₂ ^ (m + 1) := mul_add_lt_pow t ψ) :
+    A.kroneckerPowerMat (m + 1) ⟨s.val * l₁ + φ.val, hs⟩ ⟨t.val * l₂ + ψ.val, ht⟩ =
       A.kroneckerPowerMat m s t * A φ ψ := by
   change kronMat (A.kroneckerPowerMat m) A
-      ⟨s.1 * l₁ + φ.1, mul_add_lt_pow s φ⟩ ⟨t.1 * l₂ + ψ.1, mul_add_lt_pow t ψ⟩ =
+      ⟨s.val * l₁ + φ.val, mul_add_lt_pow s φ⟩ ⟨t.val * l₂ + ψ.val, mul_add_lt_pow t ψ⟩ =
     A.kroneckerPowerMat m s t * A φ ψ
-  rw [show (⟨s.1 * l₁ + φ.1, mul_add_lt_pow s φ⟩ : Fin (l₁ ^ m * l₁)) =
+  rw [show (⟨s.val * l₁ + φ.val, mul_add_lt_pow s φ⟩ : Fin (l₁ ^ m * l₁)) =
       finProdFinEquiv (s, φ) from Fin.ext (by simp [Nat.add_comm, Nat.mul_comm]),
-    show (⟨t.1 * l₂ + ψ.1, mul_add_lt_pow t ψ⟩ : Fin (l₂ ^ m * l₂)) =
+    show (⟨t.val * l₂ + ψ.val, mul_add_lt_pow t ψ⟩ : Fin (l₂ ^ m * l₂)) =
       finProdFinEquiv (t, ψ) from Fin.ext (by simp [Nat.add_comm, Nat.mul_comm])]
   exact kronMat_apply_finProdFinEquiv (A.kroneckerPowerMat m) A s φ t ψ
 
@@ -151,35 +156,36 @@ column `c * l₂ ^ m + d`, the entry equals `A a c * A.kroneckerPowerMat m b d`.
 theorem kroneckerPowerMat_succ_left_apply {l₁ l₂ : ℕ} {R : Type*} [MonoidWithZero R]
     (A : Matrix (Fin l₁) (Fin l₂) R) (m : ℕ) (a : Fin l₁) (c : Fin l₂)
     (b : Fin (l₁ ^ m)) (d : Fin (l₂ ^ m))
-    (ha : a.1 * l₁ ^ m + b.1 < l₁ ^ (m + 1) := mul_pow_add_lt a b)
-    (hc : c.1 * l₂ ^ m + d.1 < l₂ ^ (m + 1) := mul_pow_add_lt c d) :
-    A.kroneckerPowerMat (m + 1) ⟨a.1 * l₁ ^ m + b.1, ha⟩ ⟨c.1 * l₂ ^ m + d.1, hc⟩ =
+    (ha : a.val * l₁ ^ m + b.val < l₁ ^ (m + 1) := mul_pow_add_lt a b)
+    (hc : c.val * l₂ ^ m + d.val < l₂ ^ (m + 1) := mul_pow_add_lt c d) :
+    A.kroneckerPowerMat (m + 1) ⟨a.val * l₁ ^ m + b.val, ha⟩ ⟨c.val * l₂ ^ m + d.val, hc⟩ =
       A a c * A.kroneckerPowerMat m b d := by
   induction m generalizing a c with
   | zero =>
     have hb0 : b = 0 := Fin.eq_zero b
     have hd0 : d = 0 := Fin.eq_zero d
     subst hb0 hd0
-    have h1 : (⟨a.1 * l₁ ^ 0 + (0 : Fin (l₁ ^ 0)).1, ha⟩ : Fin (l₁ ^ 1)) =
-        ⟨(0 : Fin (l₁ ^ 0)).1 * l₁ + a.1, mul_add_lt_pow 0 a⟩ := Fin.ext (by simp)
-    have h2 : (⟨c.1 * l₂ ^ 0 + (0 : Fin (l₂ ^ 0)).1, hc⟩ : Fin (l₂ ^ 1)) =
-        ⟨(0 : Fin (l₂ ^ 0)).1 * l₂ + c.1, mul_add_lt_pow 0 c⟩ := Fin.ext (by simp)
+    have h1 : (⟨a.val * l₁ ^ 0 + (0 : Fin (l₁ ^ 0)).val, ha⟩ : Fin (l₁ ^ 1)) =
+        ⟨(0 : Fin (l₁ ^ 0)).val * l₁ + a.val, mul_add_lt_pow 0 a⟩ := Fin.ext (by simp)
+    have h2 : (⟨c.val * l₂ ^ 0 + (0 : Fin (l₂ ^ 0)).val, hc⟩ : Fin (l₂ ^ 1)) =
+        ⟨(0 : Fin (l₂ ^ 0)).val * l₂ + c.val, mul_add_lt_pow 0 c⟩ := Fin.ext (by simp)
     rw [h1, h2, kroneckerPowerMat_succ_right_apply, kroneckerPowerMat_zero_apply, one_mul, mul_one]
   | succ m ih =>
     obtain ⟨⟨b₀, φ⟩, hb_eq⟩ := (rightKronEquiv l₁ m).surjective b
     obtain ⟨⟨d₀, ψ⟩, hd_eq⟩ := (rightKronEquiv l₂ m).surjective d
     rw [rightKronEquiv_apply] at hb_eq hd_eq
     subst hb_eq hd_eq
-    have hrow : (⟨a.1 * l₁ ^ (m + 1) + (b₀.1 * l₁ + φ.1), ha⟩ : Fin (l₁ ^ (m + 2))) =
-        ⟨(a.1 * l₁ ^ m + b₀.1) * l₁ + φ.1,
-          mul_add_lt_pow ⟨a.1 * l₁ ^ m + b₀.1, mul_pow_add_lt a b₀⟩ φ⟩ :=
+    have hrow : (⟨a.val * l₁ ^ (m + 1) + (b₀.val * l₁ + φ.val), ha⟩ : Fin (l₁ ^ (m + 2))) =
+        ⟨(a.val * l₁ ^ m + b₀.val) * l₁ + φ.val,
+          mul_add_lt_pow ⟨a.val * l₁ ^ m + b₀.val, mul_pow_add_lt a b₀⟩ φ⟩ :=
       Fin.ext (by dsimp only; rw [pow_succ]; ring)
-    have hcol : (⟨c.1 * l₂ ^ (m + 1) + (d₀.1 * l₂ + ψ.1), hc⟩ : Fin (l₂ ^ (m + 2))) =
-        ⟨(c.1 * l₂ ^ m + d₀.1) * l₂ + ψ.1,
-          mul_add_lt_pow ⟨c.1 * l₂ ^ m + d₀.1, mul_pow_add_lt c d₀⟩ ψ⟩ :=
+    have hcol : (⟨c.val * l₂ ^ (m + 1) + (d₀.val * l₂ + ψ.val), hc⟩ : Fin (l₂ ^ (m + 2))) =
+        ⟨(c.val * l₂ ^ m + d₀.val) * l₂ + ψ.val,
+          mul_add_lt_pow ⟨c.val * l₂ ^ m + d₀.val, mul_pow_add_lt c d₀⟩ ψ⟩ :=
       Fin.ext (by dsimp only; rw [pow_succ]; ring)
     rw [hrow, hcol, kroneckerPowerMat_succ_right_apply A (m + 1)
-      ⟨a.1 * l₁ ^ m + b₀.1, mul_pow_add_lt a b₀⟩ ⟨c.1 * l₂ ^ m + d₀.1, mul_pow_add_lt c d₀⟩ φ ψ,
+      ⟨a.val * l₁ ^ m + b₀.val, mul_pow_add_lt a b₀⟩ ⟨c.val * l₂ ^ m +
+          d₀.val, mul_pow_add_lt c d₀⟩ φ ψ,
       ih a c b₀ d₀ (mul_pow_add_lt a b₀) (mul_pow_add_lt c d₀), mul_assoc,
       kroneckerPowerMat_succ_right_apply A m b₀ d₀ φ ψ]
 
@@ -214,11 +220,11 @@ private def leftDigitEquiv (l m : ℕ) : Fin l × Fin (l ^ m) ≃ Fin (l ^ (m + 
   finProdFinEquiv.trans (finCongr (pow_succ' l m).symm)
 
 private lemma rightDigitEquiv_apply {l m : ℕ} (s : Fin (l ^ m)) (φ : Fin l) :
-    rightDigitEquiv l m (s, φ) = ⟨s.1 * l + φ.1, Matrix.mul_add_lt_pow s φ⟩ := by
+    rightDigitEquiv l m (s, φ) = ⟨s.val * l + φ.val, Matrix.mul_add_lt_pow s φ⟩ := by
   ext; simp [rightDigitEquiv, Nat.add_comm, Nat.mul_comm]
 
 private lemma leftDigitEquiv_apply {l m : ℕ} (φ : Fin l) (t : Fin (l ^ m)) :
-    leftDigitEquiv l m (φ, t) = ⟨φ.1 * l ^ m + t.1, Matrix.mul_pow_add_lt φ t⟩ := by
+    leftDigitEquiv l m (φ, t) = ⟨φ.val * l ^ m + t.val, Matrix.mul_pow_add_lt φ t⟩ := by
   ext; simp [leftDigitEquiv, Nat.add_comm, Nat.mul_comm]
 
 /-- Base-$l$ digit-reversal permutation on `Fin (l ^ m)`: the identity at `m = 0`, and at
@@ -240,13 +246,13 @@ theorem digitRevPerm_zero (l : ℕ) : digitRevPerm l 0 = Equiv.refl _ := (rfl)
 `φ * l ^ m + digitRevPerm l m s`. -/
 @[simp]
 theorem digitRevPerm_succ_apply (l m : ℕ) (s : Fin (l ^ m)) (φ : Fin l)
-    (hs : s.1 * l + φ.1 < l ^ (m + 1) := Matrix.mul_add_lt_pow s φ) :
-    digitRevPerm l (m + 1) ⟨s.1 * l + φ.1, hs⟩ =
-      ⟨φ.1 * l ^ m + (digitRevPerm l m s).1, Matrix.mul_pow_add_lt φ (digitRevPerm l m s)⟩ := by
+    (hs : s.val * l + φ.val < l ^ (m + 1) := Matrix.mul_add_lt_pow s φ) :
+    digitRevPerm l (m + 1) ⟨s.val * l + φ.val, hs⟩ =
+      ⟨φ.val * l ^ m + (digitRevPerm l m s).val, Matrix.mul_pow_add_lt φ (digitRevPerm l m s)⟩ := by
   change leftDigitEquiv l m
     (Equiv.prodCongr (Equiv.refl (Fin l)) (digitRevPerm l m)
       (Equiv.prodComm (Fin (l ^ m)) (Fin l)
-        ((rightDigitEquiv l m).symm ⟨s.1 * l + φ.1, hs⟩))) = _
+        ((rightDigitEquiv l m).symm ⟨s.val * l + φ.val, hs⟩))) = _
   rw [← rightDigitEquiv_apply s φ, Equiv.symm_apply_apply]
   exact leftDigitEquiv_apply φ (digitRevPerm l m s)
 
@@ -263,9 +269,9 @@ theorem digitRevPerm_involutive (l m : ℕ) : Function.Involutive (digitRevPerm 
       · have hs0 : s = 0 := Fin.eq_zero s
         subst hs0
         rw [digitRevPerm_succ_apply]
-        have h2 : (⟨φ.1 * l ^ 0 + (digitRevPerm l 0 0).1,
+        have h2 : (⟨φ.val * l ^ 0 + (digitRevPerm l 0 0).val,
             Matrix.mul_pow_add_lt φ (digitRevPerm l 0 0)⟩ : Fin (l ^ 1)) =
-            ⟨(0 : Fin (l ^ 0)).1 * l + φ.1, Matrix.mul_add_lt_pow 0 φ⟩ := Fin.ext (by simp)
+            ⟨(0 : Fin (l ^ 0)).val * l + φ.val, Matrix.mul_add_lt_pow 0 φ⟩ := Fin.ext (by simp)
         rw [h2, digitRevPerm_succ_apply]
         exact Fin.ext (by simp)
       · obtain ⟨⟨d, s₀⟩, hs_eq⟩ := (leftDigitEquiv l k').surjective s
@@ -274,28 +280,28 @@ theorem digitRevPerm_involutive (l m : ℕ) : Function.Involutive (digitRevPerm 
         set t : Fin (l ^ k') := digitRevPerm l k' s₀
         have ht_inv : digitRevPerm l k' t = s₀ := ih k' (by omega) s₀
         have hs_rev : digitRevPerm l (k' + 1)
-            ⟨d.1 * l ^ k' + s₀.1, Matrix.mul_pow_add_lt d s₀⟩ =
-            ⟨t.1 * l + d.1, Matrix.mul_add_lt_pow t d⟩ := by
+            ⟨d.val * l ^ k' + s₀.val, Matrix.mul_pow_add_lt d s₀⟩ =
+            ⟨t.val * l + d.val, Matrix.mul_add_lt_pow t d⟩ := by
           have hstep := digitRevPerm_succ_apply l k' t d (Matrix.mul_add_lt_pow t d)
-          have hval : (⟨d.1 * l ^ k' + (digitRevPerm l k' t).1,
+          have hval : (⟨d.val * l ^ k' + (digitRevPerm l k' t).val,
               Matrix.mul_pow_add_lt d (digitRevPerm l k' t)⟩ : Fin (l ^ (k' + 1))) =
-              ⟨d.1 * l ^ k' + s₀.1, Matrix.mul_pow_add_lt d s₀⟩ := Fin.ext (by simp [ht_inv])
+              ⟨d.val * l ^ k' + s₀.val, Matrix.mul_pow_add_lt d s₀⟩ := Fin.ext (by simp [ht_inv])
           rw [hval] at hstep
           have happ := congrArg (digitRevPerm l (k' + 1)) hstep
-          rwa [ih (k' + 1) (by omega) ⟨t.1 * l + d.1, Matrix.mul_add_lt_pow t d⟩,
+          rwa [ih (k' + 1) (by omega) ⟨t.val * l + d.val, Matrix.mul_add_lt_pow t d⟩,
             eq_comm] at happ
         rw [digitRevPerm_succ_apply, hs_rev]
-        have hregrp : (⟨φ.1 * l ^ (k' + 1) + (t.1 * l + d.1),
-            Matrix.mul_pow_add_lt φ ⟨t.1 * l + d.1, Matrix.mul_add_lt_pow t d⟩⟩ :
-            Fin (l ^ (k' + 2))) = ⟨(φ.1 * l ^ k' + t.1) * l + d.1,
-              Matrix.mul_add_lt_pow ⟨φ.1 * l ^ k' + t.1, Matrix.mul_pow_add_lt φ t⟩ d⟩ :=
+        have hregrp : (⟨φ.val * l ^ (k' + 1) + (t.val * l + d.val),
+            Matrix.mul_pow_add_lt φ ⟨t.val * l + d.val, Matrix.mul_add_lt_pow t d⟩⟩ :
+            Fin (l ^ (k' + 2))) = ⟨(φ.val * l ^ k' + t.val) * l + d.val,
+              Matrix.mul_add_lt_pow ⟨φ.val * l ^ k' + t.val, Matrix.mul_pow_add_lt φ t⟩ d⟩ :=
           Fin.ext (by dsimp only; rw [pow_succ']; ring)
         rw [hregrp, digitRevPerm_succ_apply l (k' + 1)
-          ⟨φ.1 * l ^ k' + t.1, Matrix.mul_pow_add_lt φ t⟩ d]
-        have hmid : (⟨φ.1 * l ^ k' + t.1, Matrix.mul_pow_add_lt φ t⟩ : Fin (l ^ (k' + 1))) =
-            digitRevPerm l (k' + 1) ⟨s₀.1 * l + φ.1, Matrix.mul_add_lt_pow s₀ φ⟩ :=
+          ⟨φ.val * l ^ k' + t.val, Matrix.mul_pow_add_lt φ t⟩ d]
+        have hmid : (⟨φ.val * l ^ k' + t.val, Matrix.mul_pow_add_lt φ t⟩ : Fin (l ^ (k' + 1))) =
+            digitRevPerm l (k' + 1) ⟨s₀.val * l + φ.val, Matrix.mul_add_lt_pow s₀ φ⟩ :=
           (digitRevPerm_succ_apply l k' s₀ φ (Matrix.mul_add_lt_pow s₀ φ)).symm
-        rw [hmid, ih (k' + 1) (by omega) ⟨s₀.1 * l + φ.1, Matrix.mul_add_lt_pow s₀ φ⟩]
+        rw [hmid, ih (k' + 1) (by omega) ⟨s₀.val * l + φ.val, Matrix.mul_add_lt_pow s₀ φ⟩]
         exact Fin.ext (by dsimp only; rw [pow_succ']; ring)
 
 /-- The inverse of `digitRevPerm l m` equals `digitRevPerm l m`. -/
@@ -338,13 +344,13 @@ theorem polarKernelTransformMatrix_zero_apply {l : ℕ} {R : Type*} [MulZeroOneC
 /-- Entrywise evaluation of `polarKernelTransformMatrix K 1` recovers `K`. -/
 theorem polarKernelTransformMatrix_one_apply {l : ℕ} {R : Type*} [MonoidWithZero R]
     (K : Matrix (Fin l) (Fin l) R) (i j : Fin l)
-    (hi : i.1 < l ^ 1 := by simp) (hj : j.1 < l ^ 1 := by simp) :
-    polarKernelTransformMatrix K 1 ⟨i.1, hi⟩ ⟨j.1, hj⟩ = K i j := by
+    (hi : i.val < l ^ 1 := by simp) (hj : j.val < l ^ 1 := by simp) :
+    polarKernelTransformMatrix K 1 ⟨i.val, hi⟩ ⟨j.val, hj⟩ = K i j := by
   rw [polarKernelTransformMatrix_def, Matrix.submatrix_apply, id_eq]
-  have hi0 : (⟨i.1, hi⟩ : Fin (l ^ 1)) =
-      ⟨(0 : Fin (l ^ 0)).1 * l + i.1, Matrix.mul_add_lt_pow 0 i⟩ := Fin.ext (by simp)
-  have hj0 : (⟨j.1, hj⟩ : Fin (l ^ 1)) =
-      ⟨j.1 * l ^ 0 + (0 : Fin (l ^ 0)).1, Matrix.mul_pow_add_lt j 0⟩ := Fin.ext (by simp)
+  have hi0 : (⟨i.val, hi⟩ : Fin (l ^ 1)) =
+      ⟨(0 : Fin (l ^ 0)).val * l + i.val, Matrix.mul_add_lt_pow 0 i⟩ := Fin.ext (by simp)
+  have hj0 : (⟨j.val, hj⟩ : Fin (l ^ 1)) =
+      ⟨j.val * l ^ 0 + (0 : Fin (l ^ 0)).val, Matrix.mul_pow_add_lt j 0⟩ := Fin.ext (by simp)
   rw [hi0, digitRevPerm_succ_apply, hj0, Matrix.kroneckerPowerMat_succ_left_apply,
     Matrix.kroneckerPowerMat_zero_apply, mul_one]
 
@@ -374,9 +380,9 @@ theorem isUnit_polarKernelTransformMatrix {l : ℕ} {R : Type*} [CommRing R]
 theorem polarKernelTransformMatrix_succ_apply {l : ℕ} {R : Type*} [MonoidWithZero R]
     (K : Matrix (Fin l) (Fin l) R) (m : ℕ)
     (s : Fin (l ^ m)) (φ j : Fin l) (b : Fin (l ^ m))
-    (hsφ : s.1 * l + φ.1 < l ^ (m + 1) := Matrix.mul_add_lt_pow s φ)
-    (hjb : j.1 * l ^ m + b.1 < l ^ (m + 1) := Matrix.mul_pow_add_lt j b) :
-    polarKernelTransformMatrix K (m + 1) ⟨s.1 * l + φ.1, hsφ⟩ ⟨j.1 * l ^ m + b.1, hjb⟩ =
+    (hsφ : s.val * l + φ.val < l ^ (m + 1) := Matrix.mul_add_lt_pow s φ)
+    (hjb : j.val * l ^ m + b.val < l ^ (m + 1) := Matrix.mul_pow_add_lt j b) :
+    polarKernelTransformMatrix K (m + 1) ⟨s.val * l + φ.val, hsφ⟩ ⟨j.val * l ^ m + b.val, hjb⟩ =
       K φ j * polarKernelTransformMatrix K m s b := by
   rw [polarKernelTransformMatrix_def, Matrix.submatrix_apply, id_eq,
     digitRevPerm_succ_apply l m s φ, Matrix.kroneckerPowerMat_succ_left_apply]
@@ -482,24 +488,24 @@ theorem channelBlockLikelihood_channelWeightOfDiscrete {Y : Type*} {n : ℕ}
 /-- Finite set of all length-`n` binary input words `uFull` agreeing with prefix
 `u : Fin (i + 1) → ZMod 2` on all indices `k : Fin (i + 1)` with `k.1 < n`. -/
 def polarPrefixFinset (n i : ℕ) (u : Fin (i + 1) → ZMod 2) : Finset (Fin n → ZMod 2) :=
-  Finset.univ.filter fun uFull ↦ ∀ (k : Fin (i + 1)) (hk : k.1 < n), uFull ⟨k.1, hk⟩ = u k
+  Finset.univ.filter fun uFull ↦ ∀ (k : Fin (i + 1)) (hk : k.val < n), uFull ⟨k.val, hk⟩ = u k
 
 /-- Membership characterization for `polarPrefixFinset`. -/
 @[simp, grind =]
 theorem mem_polarPrefixFinset_iff {n i : ℕ} {u : Fin (i + 1) → ZMod 2} {uFull : Fin n → ZMod 2} :
     uFull ∈ polarPrefixFinset n i u ↔
-      ∀ (k : Fin (i + 1)) (hk : k.1 < n), uFull ⟨k.1, hk⟩ = u k := by
+      ∀ (k : Fin (i + 1)) (hk : k.val < n), uFull ⟨k.val, hk⟩ = u k := by
   simp [polarPrefixFinset]
 
 /-- The filtered prefix set `polarPrefixFinset n i u` is always nonempty. -/
 theorem polarPrefixFinset_nonempty (n i : ℕ) (u : Fin (i + 1) → ZMod 2) :
     (polarPrefixFinset n i u).Nonempty := by
-  refine ⟨fun k : Fin n ↦ if hk : k.1 < i + 1 then u ⟨k.1, hk⟩ else 0, ?_⟩
+  refine ⟨fun k : Fin n ↦ if hk : k.val < i + 1 then u ⟨k.val, hk⟩ else 0, ?_⟩
   rw [mem_polarPrefixFinset_iff]
   intro k hk
   split_ifs with hlt
   · rfl
-  · exact False.elim (hlt k.2)
+  · exact False.elim (hlt k.isLt)
 
 /-- Polar subchannel prefix likelihood weight: sum of `channelBlockLikelihood W (uFull ᵥ* G) y`
 over all `uFull : Fin n → ZMod 2` agreeing with `u : Fin (i + 1) → ZMod 2` on indices `< n`. -/
@@ -638,16 +644,17 @@ theorem polarBitLLR_nonneg_iff {Y : Type*} {n : ℕ} (W : ZMod 2 → Y → ℝ)
 /-- Length-$l^m$ subblock $b \mapsto y(j l^m + b)$ of a length-$l^{m+1}$ output word `y`
 indexed by outer block `j : Fin l`. -/
 def subslice {Y : Type*} {l m : ℕ} (y : Fin (l ^ (m + 1)) → Y) (j : Fin l) : Fin (l ^ m) → Y :=
-  fun b ↦ y ⟨j.1 * l ^ m + b.1, Matrix.mul_pow_add_lt j b⟩
+  fun b ↦ y ⟨j.val * l ^ m + b.val, Matrix.mul_pow_add_lt j b⟩
 
 /-- Definitional unfolding of `subslice`. -/
 lemma subslice_def {Y : Type*} {l m : ℕ} (y : Fin (l ^ (m + 1)) → Y) (j : Fin l) :
-    subslice y j = fun b ↦ y ⟨j.1 * l ^ m + b.1, Matrix.mul_pow_add_lt j b⟩ := (rfl)
+    subslice y j = fun b ↦ y ⟨j.val * l ^ m + b.val, Matrix.mul_pow_add_lt j b⟩ := (rfl)
 
 /-- Pointwise evaluation of `subslice y j` at `b : Fin (l ^ m)`. -/
 @[simp, grind =]
 theorem subslice_apply {Y : Type*} {l m : ℕ} (y : Fin (l ^ (m + 1)) → Y) (j : Fin l)
-    (b : Fin (l ^ m)) : subslice y j b = y ⟨j.1 * l ^ m + b.1, Matrix.mul_pow_add_lt j b⟩ := (rfl)
+    (b : Fin (l ^ m)) : subslice y j b = y ⟨j.val * l ^ m + b.val, Matrix.mul_pow_add_lt j b⟩ :=
+        (rfl)
 
 private lemma eq_of_le_of_not_mul_add_lt {a b l c d : ℕ}
     (hab : a ≤ b) (hd : d < l) (hge : ¬ (a * l + d < b * l + c + 1)) : a = b := by
@@ -660,9 +667,9 @@ private lemma eq_of_le_of_not_mul_add_lt {a b l c d : ℕ}
 /-- Tail index bound `φ' - (φ + 1) < l - 1 - φ` when `s' ≤ s` and
 `s * l + φ + 1 ≤ s' * l + φ'`. -/
 theorem tail_sub_lt {l m : ℕ} (s : Fin (l ^ m)) (φ : Fin l)
-    (s' : Fin (s.1 + 1)) (φ' : Fin l) (hge : ¬ (s'.1 * l + φ'.1 < s.1 * l + φ.1 + 1)) :
-    φ'.1 - (φ.1 + 1) < l - 1 - φ.1 := by
-  have hs' : s'.1 = s.1 := eq_of_le_of_not_mul_add_lt (Nat.lt_succ_iff.mp s'.2) φ'.2 hge
+    (s' : Fin (s.val + 1)) (φ' : Fin l) (hge : ¬ (s'.val * l + φ'.val < s.val * l + φ.val + 1)) :
+    φ'.val - (φ.val + 1) < l - 1 - φ.val := by
+  have hs' : s'.val = s.val := eq_of_le_of_not_mul_add_lt (Nat.lt_succ_iff.mp s'.isLt) φ'.isLt hge
   rw [hs'] at hge
   omega
 
@@ -670,41 +677,41 @@ theorem tail_sub_lt {l m : ℕ} (s : Fin (l ^ m)) (φ : Fin l)
 multiplying each $l$-bit input row (completed on row `s` beyond `φ` by `uExt`) on the right by
 the $j$-th column of `K`. -/
 def thetaBlock {l m : ℕ} (K : Matrix (Fin l) (Fin l) (ZMod 2))
-    (s : Fin (l ^ m)) (φ : Fin l) (u : Fin (s.1 * l + φ.1 + 1) → ZMod 2)
-    (uExt : Fin (l - 1 - φ.1) → ZMod 2) (j : Fin l) : Fin (s.1 + 1) → ZMod 2 :=
+    (s : Fin (l ^ m)) (φ : Fin l) (u : Fin (s.val * l + φ.val + 1) → ZMod 2)
+    (uExt : Fin (l - 1 - φ.val) → ZMod 2) (j : Fin l) : Fin (s.val + 1) → ZMod 2 :=
   fun s' ↦ ∑ φ' : Fin l,
-    (if h : s'.1 * l + φ'.1 < s.1 * l + φ.1 + 1 then u ⟨s'.1 * l + φ'.1, h⟩
-      else uExt ⟨φ'.1 - (φ.1 + 1), tail_sub_lt s φ s' φ' h⟩) * K φ' j
+    (if h : s'.val * l + φ'.val < s.val * l + φ.val + 1 then u ⟨s'.val * l + φ'.val, h⟩
+      else uExt ⟨φ'.val - (φ.val + 1), tail_sub_lt s φ s' φ' h⟩) * K φ' j
 
 /-- Definitional unfolding of `thetaBlock`. -/
 lemma thetaBlock_def {l m : ℕ} (K : Matrix (Fin l) (Fin l) (ZMod 2))
-    (s : Fin (l ^ m)) (φ : Fin l) (u : Fin (s.1 * l + φ.1 + 1) → ZMod 2)
-    (uExt : Fin (l - 1 - φ.1) → ZMod 2) (j : Fin l) :
+    (s : Fin (l ^ m)) (φ : Fin l) (u : Fin (s.val * l + φ.val + 1) → ZMod 2)
+    (uExt : Fin (l - 1 - φ.val) → ZMod 2) (j : Fin l) :
     thetaBlock K s φ u uExt j = fun s' ↦ ∑ φ' : Fin l,
-      (if h : s'.1 * l + φ'.1 < s.1 * l + φ.1 + 1 then u ⟨s'.1 * l + φ'.1, h⟩
-        else uExt ⟨φ'.1 - (φ.1 + 1), tail_sub_lt s φ s' φ' h⟩) * K φ' j := (rfl)
+      (if h : s'.val * l + φ'.val < s.val * l + φ.val + 1 then u ⟨s'.val * l + φ'.val, h⟩
+        else uExt ⟨φ'.val - (φ.val + 1), tail_sub_lt s φ s' φ' h⟩) * K φ' j := (rfl)
 
 /-- Pointwise evaluation of `thetaBlock K s φ u uExt j` at `s' : Fin (s.1 + 1)`. -/
 @[simp, grind =]
 theorem thetaBlock_apply {l m : ℕ} (K : Matrix (Fin l) (Fin l) (ZMod 2))
-    (s : Fin (l ^ m)) (φ : Fin l) (u : Fin (s.1 * l + φ.1 + 1) → ZMod 2)
-    (uExt : Fin (l - 1 - φ.1) → ZMod 2) (j : Fin l) (s' : Fin (s.1 + 1)) :
+    (s : Fin (l ^ m)) (φ : Fin l) (u : Fin (s.val * l + φ.val + 1) → ZMod 2)
+    (uExt : Fin (l - 1 - φ.val) → ZMod 2) (j : Fin l) (s' : Fin (s.val + 1)) :
     thetaBlock K s φ u uExt j s' = ∑ φ' : Fin l,
-      (if h : s'.1 * l + φ'.1 < s.1 * l + φ.1 + 1 then u ⟨s'.1 * l + φ'.1, h⟩
-        else uExt ⟨φ'.1 - (φ.1 + 1), tail_sub_lt s φ s' φ' h⟩) * K φ' j := (rfl)
+      (if h : s'.val * l + φ'.val < s.val * l + φ.val + 1 then u ⟨s'.val * l + φ'.val, h⟩
+        else uExt ⟨φ'.val - (φ.val + 1), tail_sub_lt s φ s' φ' h⟩) * K φ' j := (rfl)
 
 private abbrev PolarPrefixSet (n i : ℕ) (u : Fin (i + 1) → ZMod 2) : Type :=
-  { uFull : Fin n → ZMod 2 // ∀ (k : Fin (i + 1)) (hk : k.1 < n), uFull ⟨k.1, hk⟩ = u k }
+  { uFull : Fin n → ZMod 2 // ∀ (k : Fin (i + 1)) (hk : k.val < n), uFull ⟨k.val, hk⟩ = u k }
 
 private def rowTransform {l m : ℕ} (K : Matrix (Fin l) (Fin l) (ZMod 2))
     (uFull : Fin (l ^ (m + 1)) → ZMod 2) (j : Fin l) (s' : Fin (l ^ m)) : ZMod 2 :=
-  ∑ φ' : Fin l, uFull ⟨s'.1 * l + φ'.1, Matrix.mul_add_lt_pow s' φ'⟩ * K φ' j
+  ∑ φ' : Fin l, uFull ⟨s'.val * l + φ'.val, Matrix.mul_add_lt_pow s' φ'⟩ * K φ' j
 
 private lemma vecMul_polarKernelTransformMatrix_succ {l m : ℕ}
     (K : Matrix (Fin l) (Fin l) (ZMod 2)) (uFull : Fin (l ^ (m + 1)) → ZMod 2)
     (j : Fin l) (b : Fin (l ^ m)) :
     (uFull ᵥ* polarKernelTransformMatrix K (m + 1))
-        ⟨j.1 * l ^ m + b.1, Matrix.mul_pow_add_lt j b⟩ =
+        ⟨j.val * l ^ m + b.val, Matrix.mul_pow_add_lt j b⟩ =
       (rowTransform K uFull j ᵥ* polarKernelTransformMatrix K m) b := by
   simp only [Matrix.vecMul_apply, Matrix.col_apply, dotProduct, rowTransform]
   rw [← Equiv.sum_comp (rightDigitEquiv l m), Fintype.sum_prod_type]
@@ -726,97 +733,101 @@ private lemma channelBlockLikelihood_polarKernelTransformMatrix_succ {Y : Type*}
   rw [leftDigitEquiv_apply, vecMul_polarKernelTransformMatrix_succ, subslice_apply]
 
 private lemma sigma_polarPrefix_ext {l m : ℕ} (K : Matrix (Fin l) (Fin l) (ZMod 2))
-    (s : Fin (l ^ m)) (φ : Fin l) (u : Fin (s.1 * l + φ.1 + 1) → ZMod 2)
-    {uExt₁ uExt₂ : Fin (l - 1 - φ.1) → ZMod 2}
-    {v₁ : ∀ j : Fin l, PolarPrefixSet (l ^ m) s.1 (thetaBlock K s φ u uExt₁ j)}
-    {v₂ : ∀ j : Fin l, PolarPrefixSet (l ^ m) s.1 (thetaBlock K s φ u uExt₂ j)}
+    (s : Fin (l ^ m)) (φ : Fin l) (u : Fin (s.val * l + φ.val + 1) → ZMod 2)
+    {uExt₁ uExt₂ : Fin (l - 1 - φ.val) → ZMod 2}
+    {v₁ : ∀ j : Fin l, PolarPrefixSet (l ^ m) s.val (thetaBlock K s φ u uExt₁ j)}
+    {v₂ : ∀ j : Fin l, PolarPrefixSet (l ^ m) s.val (thetaBlock K s φ u uExt₂ j)}
     (hu : uExt₁ = uExt₂)
-    (hv : ∀ (j : Fin l) (s' : Fin (l ^ m)), (v₁ j).1 s' = (v₂ j).1 s') :
+    (hv : ∀ (j : Fin l) (s' : Fin (l ^ m)), (v₁ j).val s' = (v₂ j).val s') :
     (⟨uExt₁, v₁⟩ : Σ uExt,
-        ∀ j : Fin l, PolarPrefixSet (l ^ m) s.1 (thetaBlock K s φ u uExt j)) =
+        ∀ j : Fin l, PolarPrefixSet (l ^ m) s.val (thetaBlock K s φ u uExt j)) =
       ⟨uExt₂, v₂⟩ := by
   subst hu; congr 1; funext j; exact Subtype.ext (funext (hv j))
 
 private def splitRightFin {l m : ℕ} (hl : 0 < l) (r : Fin (l ^ (m + 1))) :
     Fin (l ^ m) × Fin l :=
-  (⟨r.1 / l, Nat.div_lt_of_lt_mul (by rw [← pow_succ']; exact r.2)⟩, ⟨r.1 % l, Nat.mod_lt r.1 hl⟩)
+  (⟨r.val / l, Nat.div_lt_of_lt_mul
+      (by rw [← pow_succ']; exact r.isLt)⟩, ⟨r.val % l, Nat.mod_lt r.val hl⟩)
 
 private lemma splitRightFin_eq {l m : ℕ} (hl : 0 < l) (r : Fin (l ^ (m + 1))) :
-    (splitRightFin hl r).1.1 * l + (splitRightFin hl r).2.1 = r.1 := by
-  change (r.1 / l) * l + r.1 % l = r.1; rw [Nat.mul_comm, Nat.div_add_mod]
+    (splitRightFin hl r).1.val * l + (splitRightFin hl r).2.val = r.val := by
+  change (r.val / l) * l + r.val % l = r.val; rw [Nat.mul_comm, Nat.div_add_mod]
 
 private lemma splitRightFin_mul_add {l m : ℕ} (hl : 0 < l) (s : Fin (l ^ m)) (φ : Fin l) :
-    splitRightFin hl ⟨s.1 * l + φ.1, Matrix.mul_add_lt_pow s φ⟩ = (s, φ) := by
+    splitRightFin hl ⟨s.val * l + φ.val, Matrix.mul_add_lt_pow s φ⟩ = (s, φ) := by
   ext
-  · change (s.1 * l + φ.1) / l = s.1
-    rw [Nat.add_comm, Nat.add_mul_div_right _ _ hl, Nat.div_eq_of_lt φ.2, Nat.zero_add]
-  · change (s.1 * l + φ.1) % l = φ.1
-    rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt φ.2]
+  · change (s.val * l + φ.val) / l = s.val
+    rw [Nat.add_comm, Nat.add_mul_div_right _ _ hl, Nat.div_eq_of_lt φ.isLt, Nat.zero_add]
+  · change (s.val * l + φ.val) % l = φ.val
+    rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt φ.isLt]
 
 private def splitPrefixCell {l m : ℕ} {K : Matrix (Fin l) (Fin l) (ZMod 2)}
     (s : Fin (l ^ m)) (φ : Fin l)
-    (u : Fin (s.1 * l + φ.1 + 1) → ZMod 2) (uExt : Fin (l - 1 - φ.1) → ZMod 2)
-    (v : ∀ j : Fin l, PolarPrefixSet (l ^ m) s.1 (thetaBlock K s φ u uExt j))
+    (u : Fin (s.val * l + φ.val + 1) → ZMod 2) (uExt : Fin (l - 1 - φ.val) → ZMod 2)
+    (v : ∀ j : Fin l, PolarPrefixSet (l ^ m) s.val (thetaBlock K s φ u uExt j))
     (Kinv : Matrix (Fin l) (Fin l) (ZMod 2)) (sp : Fin (l ^ m) × Fin l) : ZMod 2 :=
-  if hs' : sp.1.1 < s.1 + 1 then
-    if hlt : sp.1.1 * l + sp.2.1 < s.1 * l + φ.1 + 1 then u ⟨sp.1.1 * l + sp.2.1, hlt⟩
-    else uExt ⟨sp.2.1 - (φ.1 + 1), tail_sub_lt s φ ⟨sp.1.1, hs'⟩ sp.2 hlt⟩
-  else ((fun j : Fin l ↦ (v j).1 sp.1) ᵥ* Kinv) sp.2
+  if hs' : sp.1.val < s.val + 1 then
+    if hlt : sp.1.val * l + sp.2.val < s.val * l + φ.val + 1 then u ⟨sp.1.val * l + sp.2.val, hlt⟩
+    else uExt ⟨sp.2.val - (φ.val + 1), tail_sub_lt s φ ⟨sp.1.val, hs'⟩ sp.2 hlt⟩
+  else ((fun j : Fin l ↦ (v j).val sp.1) ᵥ* Kinv) sp.2
 
 private lemma splitPrefixCell_apply {l m : ℕ} {K : Matrix (Fin l) (Fin l) (ZMod 2)}
     (s : Fin (l ^ m)) (φ : Fin l)
-    (u : Fin (s.1 * l + φ.1 + 1) → ZMod 2) (uExt : Fin (l - 1 - φ.1) → ZMod 2)
-    (v : ∀ j : Fin l, PolarPrefixSet (l ^ m) s.1 (thetaBlock K s φ u uExt j))
+    (u : Fin (s.val * l + φ.val + 1) → ZMod 2) (uExt : Fin (l - 1 - φ.val) → ZMod 2)
+    (v : ∀ j : Fin l, PolarPrefixSet (l ^ m) s.val (thetaBlock K s φ u uExt j))
     (Kinv : Matrix (Fin l) (Fin l) (ZMod 2)) (sp : Fin (l ^ m) × Fin l) :
     splitPrefixCell s φ u uExt v Kinv sp =
-      if hs' : sp.1.1 < s.1 + 1 then
-        if hlt : sp.1.1 * l + sp.2.1 < s.1 * l + φ.1 + 1 then u ⟨sp.1.1 * l + sp.2.1, hlt⟩
-        else uExt ⟨sp.2.1 - (φ.1 + 1), tail_sub_lt s φ ⟨sp.1.1, hs'⟩ sp.2 hlt⟩
-      else ((fun j : Fin l ↦ (v j).1 sp.1) ᵥ* Kinv) sp.2 := rfl
+      if hs' : sp.1.val < s.val + 1 then
+        if hlt : sp.1.val * l + sp.2.val < s.val * l + φ.val + 1 then u ⟨sp.1.val * l +
+            sp.2.val, hlt⟩
+        else uExt ⟨sp.2.val - (φ.val + 1), tail_sub_lt s φ ⟨sp.1.val, hs'⟩ sp.2 hlt⟩
+      else ((fun j : Fin l ↦ (v j).val sp.1) ᵥ* Kinv) sp.2 := rfl
 
 private lemma splitPrefixCell_mul_add {l m : ℕ} (hl : 0 < l)
     {K : Matrix (Fin l) (Fin l) (ZMod 2)} (s : Fin (l ^ m)) (φ : Fin l)
-    (u : Fin (s.1 * l + φ.1 + 1) → ZMod 2) (uExt : Fin (l - 1 - φ.1) → ZMod 2)
-    (v : ∀ j : Fin l, PolarPrefixSet (l ^ m) s.1 (thetaBlock K s φ u uExt j))
+    (u : Fin (s.val * l + φ.val + 1) → ZMod 2) (uExt : Fin (l - 1 - φ.val) → ZMod 2)
+    (v : ∀ j : Fin l, PolarPrefixSet (l ^ m) s.val (thetaBlock K s φ u uExt j))
     (Kinv : Matrix (Fin l) (Fin l) (ZMod 2)) (s' : Fin (l ^ m)) (φ' : Fin l) :
     splitPrefixCell s φ u uExt v Kinv
-        (splitRightFin hl ⟨s'.1 * l + φ'.1, Matrix.mul_add_lt_pow s' φ'⟩) =
-      if hs' : s'.1 < s.1 + 1 then
-        if hlt : s'.1 * l + φ'.1 < s.1 * l + φ.1 + 1 then u ⟨s'.1 * l + φ'.1, hlt⟩
-        else uExt ⟨φ'.1 - (φ.1 + 1), tail_sub_lt s φ ⟨s'.1, hs'⟩ φ' hlt⟩
-      else ((fun j : Fin l ↦ (v j).1 s') ᵥ* Kinv) φ' := by
+        (splitRightFin hl ⟨s'.val * l + φ'.val, Matrix.mul_add_lt_pow s' φ'⟩) =
+      if hs' : s'.val < s.val + 1 then
+        if hlt : s'.val * l + φ'.val < s.val * l + φ.val + 1 then u ⟨s'.val * l + φ'.val, hlt⟩
+        else uExt ⟨φ'.val - (φ.val + 1), tail_sub_lt s φ ⟨s'.val, hs'⟩ φ' hlt⟩
+      else ((fun j : Fin l ↦ (v j).val s') ᵥ* Kinv) φ' := by
   rw [splitRightFin_mul_add hl s' φ', splitPrefixCell_apply]
 
 private def polarPrefixSplitEquiv {l m : ℕ} (hl : 0 < l)
     (K : Matrix (Fin l) (Fin l) (ZMod 2)) (hK : IsUnit K)
-    (s : Fin (l ^ m)) (φ : Fin l) (u : Fin (s.1 * l + φ.1 + 1) → ZMod 2) :
-    PolarPrefixSet (l ^ (m + 1)) (s.1 * l + φ.1) u ≃
-      Σ uExt : Fin (l - 1 - φ.1) → ZMod 2,
-        ∀ j : Fin l, PolarPrefixSet (l ^ m) s.1 (thetaBlock K s φ u uExt j) where
+    (s : Fin (l ^ m)) (φ : Fin l) (u : Fin (s.val * l + φ.val + 1) → ZMod 2) :
+    PolarPrefixSet (l ^ (m + 1)) (s.val * l + φ.val) u ≃
+      Σ uExt : Fin (l - 1 - φ.val) → ZMod 2,
+        ∀ j : Fin l, PolarPrefixSet (l ^ m) s.val (thetaBlock K s φ u uExt j) where
   toFun uFull :=
-    let uExt : Fin (l - 1 - φ.1) → ZMod 2 := fun t ↦
-      uFull.1 ⟨s.1 * l + (φ.1 + 1 + t.1), Matrix.mul_add_lt_pow s ⟨φ.1 + 1 + t.1, by omega⟩⟩
-    ⟨uExt, fun j ↦ ⟨rowTransform K uFull.1 j, fun k hk ↦ by
+    let uExt : Fin (l - 1 - φ.val) → ZMod 2 := fun t ↦
+      uFull.val ⟨s.val * l + (φ.val + 1 + t.val), Matrix.mul_add_lt_pow s ⟨φ.val + 1 +
+          t.val, by omega⟩⟩
+    ⟨uExt, fun j ↦ ⟨rowTransform K uFull.val j, fun k hk ↦ by
       rw [rowTransform, thetaBlock_apply]
       refine Finset.sum_congr rfl fun φ' _ ↦ congrArg (· * K φ' j) ?_
       split_ifs with hlt
-      · exact uFull.2 ⟨k.1 * l + φ'.1, hlt⟩ (Nat.lt_of_lt_of_le hlt (Matrix.mul_add_lt_pow s φ))
-      · have hk_eq : k.1 = s.1 :=
-          eq_of_le_of_not_mul_add_lt (Nat.lt_succ_iff.mp k.2) φ'.2 hlt
+      · exact uFull.property ⟨k.val * l +
+          φ'.val, hlt⟩ (Nat.lt_of_lt_of_le hlt (Matrix.mul_add_lt_pow s φ))
+      · have hk_eq : k.val = s.val :=
+          eq_of_le_of_not_mul_add_lt (Nat.lt_succ_iff.mp k.isLt) φ'.isLt hlt
         rw [hk_eq] at hlt
-        refine congrArg uFull.1 (Fin.ext ?_); dsimp only; rw [hk_eq]; omega⟩⟩
+        refine congrArg uFull.val (Fin.ext ?_); dsimp only; rw [hk_eq]; omega⟩⟩
   invFun p :=
     let Kinv : Matrix (Fin l) (Fin l) (ZMod 2) := ↑(hK.unit⁻¹)
     ⟨fun r ↦ splitPrefixCell s φ u p.1 p.2 Kinv (splitRightFin hl r), fun k hk ↦ by
-      have hdm := splitRightFin_eq hl ⟨k.1, hk⟩
+      have hdm := splitRightFin_eq hl ⟨k.val, hk⟩
       dsimp only at hdm
-      have hs'_lt : (splitRightFin hl ⟨k.1, hk⟩).1.1 < s.1 + 1 := by
+      have hs'_lt : (splitRightFin hl ⟨k.val, hk⟩).1.val < s.val + 1 := by
         by_contra hge
-        have hmul : (s.1 + 1) * l ≤ (splitRightFin hl ⟨k.1, hk⟩).1.1 * l :=
+        have hmul : (s.val + 1) * l ≤ (splitRightFin hl ⟨k.val, hk⟩).1.val * l :=
           Nat.mul_le_mul_right l (Nat.le_of_not_gt hge)
         rw [Nat.succ_mul] at hmul; omega
-      have hlt : (splitRightFin hl ⟨k.1, hk⟩).1.1 * l +
-          (splitRightFin hl ⟨k.1, hk⟩).2.1 < s.1 * l + φ.1 + 1 := by rw [hdm]; exact k.2
+      have hlt : (splitRightFin hl ⟨k.val, hk⟩).1.val * l +
+          (splitRightFin hl ⟨k.val, hk⟩).2.val < s.val * l + φ.val + 1 := by rw [hdm]; exact k.isLt
       dsimp only; rw [splitPrefixCell_apply]; split_ifs
       exact congrArg u (Fin.ext hdm)⟩
   left_inv uFull := by
@@ -824,55 +835,55 @@ private def polarPrefixSplitEquiv {l m : ℕ} (hl : 0 < l)
     have hdm := splitRightFin_eq hl r
     dsimp only; rw [splitPrefixCell_apply]
     split_ifs with hs' hlt
-    · rw [← uFull.2 ⟨(splitRightFin hl r).1.1 * l + (splitRightFin hl r).2.1, hlt⟩
+    · rw [← uFull.property ⟨(splitRightFin hl r).1.val * l + (splitRightFin hl r).2.val, hlt⟩
         (Nat.lt_of_lt_of_le hlt (Matrix.mul_add_lt_pow s φ))]
-      exact congrArg uFull.1 (Fin.ext hdm)
-    · have hs'_eq : (splitRightFin hl r).1.1 = s.1 :=
-        eq_of_le_of_not_mul_add_lt (Nat.lt_succ_iff.mp hs') (splitRightFin hl r).2.2 hlt
+      exact congrArg uFull.val (Fin.ext hdm)
+    · have hs'_eq : (splitRightFin hl r).1.val = s.val :=
+        eq_of_le_of_not_mul_add_lt (Nat.lt_succ_iff.mp hs') (splitRightFin hl r).2.isLt hlt
       rw [hs'_eq] at hlt
-      refine congrArg uFull.1 (Fin.ext ?_); dsimp only
-      calc s.1 * l + (φ.1 + 1 + ((splitRightFin hl r).2.1 - (φ.1 + 1)))
-          = (splitRightFin hl r).1.1 * l + (splitRightFin hl r).2.1 := by rw [hs'_eq]; omega
-        _ = r.1 := hdm
-    · have hrow : (fun j : Fin l ↦ rowTransform K uFull.1 j (splitRightFin hl r).1) =
-          (fun ψ : Fin l ↦ uFull.1 ⟨(splitRightFin hl r).1.1 * l + ψ.1,
+      refine congrArg uFull.val (Fin.ext ?_); dsimp only
+      calc s.val * l + (φ.val + 1 + ((splitRightFin hl r).2.val - (φ.val + 1)))
+          = (splitRightFin hl r).1.val * l + (splitRightFin hl r).2.val := by rw [hs'_eq]; omega
+        _ = r.val := hdm
+    · have hrow : (fun j : Fin l ↦ rowTransform K uFull.val j (splitRightFin hl r).1) =
+          (fun ψ : Fin l ↦ uFull.val ⟨(splitRightFin hl r).1.val * l + ψ.val,
             Matrix.mul_add_lt_pow (splitRightFin hl r).1 ψ⟩) ᵥ* K := by
         ext j; rw [rowTransform, Matrix.vecMul_eq_sum]; simp [smul_eq_mul]
       have hmul_inv : K * (↑(hK.unit⁻¹) : Matrix (Fin l) (Fin l) (ZMod 2)) = 1 := by
         simpa [hK.unit_spec] using hK.unit.mul_inv
       rw [hrow, Matrix.vecMul_vecMul, hmul_inv, Matrix.vecMul_one]
-      exact congrArg uFull.1 (Fin.ext hdm)
+      exact congrArg uFull.val (Fin.ext hdm)
   right_inv p := by
     obtain ⟨uExt, v⟩ := p
     set Kinv : Matrix (Fin l) (Fin l) (ZMod 2) := ↑(hK.unit⁻¹)
-    have huExt : (fun t : Fin (l - 1 - φ.1) ↦
-        splitPrefixCell s φ u uExt v Kinv (splitRightFin hl ⟨s.1 * l + (φ.1 + 1 + t.1),
-          Matrix.mul_add_lt_pow s ⟨φ.1 + 1 + t.1, by omega⟩⟩)) = uExt := by
+    have huExt : (fun t : Fin (l - 1 - φ.val) ↦
+        splitPrefixCell s φ u uExt v Kinv (splitRightFin hl ⟨s.val * l + (φ.val + 1 + t.val),
+          Matrix.mul_add_lt_pow s ⟨φ.val + 1 + t.val, by omega⟩⟩)) = uExt := by
       funext t
-      rw [splitPrefixCell_mul_add hl s φ u uExt v Kinv s ⟨φ.1 + 1 + t.1, by omega⟩]
+      rw [splitPrefixCell_mul_add hl s φ u uExt v Kinv s ⟨φ.val + 1 + t.val, by omega⟩]
       split_ifs with hs' hlt
       · exfalso; dsimp only at hlt; omega
       · refine congrArg uExt (Fin.ext ?_); dsimp only; omega
-      · exfalso; exact hs' (Nat.lt_succ_self s.1)
+      · exfalso; exact hs' (Nat.lt_succ_self s.val)
     refine sigma_polarPrefix_ext K s φ u huExt fun j s' ↦ ?_
-    by_cases hs' : s'.1 < s.1 + 1
-    · trans thetaBlock K s φ u uExt j ⟨s'.1, hs'⟩
+    by_cases hs' : s'.val < s.val + 1
+    · trans thetaBlock K s φ u uExt j ⟨s'.val, hs'⟩
       · dsimp only [rowTransform]; rw [thetaBlock_apply]
         refine Finset.sum_congr rfl fun φ' _ ↦ congrArg (· * K φ' j) ?_
         rw [splitPrefixCell_mul_add hl s φ u uExt v Kinv s' φ']
         split_ifs <;> rfl
-      · exact ((v j).2 ⟨s'.1, hs'⟩ s'.2).symm
+      · exact ((v j).property ⟨s'.val, hs'⟩ s'.isLt).symm
     · have hrow : (fun φ' : Fin l ↦ splitPrefixCell s φ u uExt v Kinv
-          (splitRightFin hl ⟨s'.1 * l + φ'.1, Matrix.mul_add_lt_pow s' φ'⟩)) =
-          (fun j' : Fin l ↦ (v j').1 s') ᵥ* Kinv := by
+          (splitRightFin hl ⟨s'.val * l + φ'.val, Matrix.mul_add_lt_pow s' φ'⟩)) =
+          (fun j' : Fin l ↦ (v j').val s') ᵥ* Kinv := by
         funext φ'; rw [splitPrefixCell_mul_add hl s φ u uExt v Kinv s' φ']; split_ifs; rfl
-      change (∑ φ' : Fin l, _ * K φ' j) = (v j).1 s'
+      change (∑ φ' : Fin l, _ * K φ' j) = (v j).val s'
       have hcongr : (∑ φ' : Fin l, splitPrefixCell s φ u uExt v Kinv
-          (splitRightFin hl ⟨s'.1 * l + φ'.1, Matrix.mul_add_lt_pow s' φ'⟩) * K φ' j) =
-          (∑ φ' : Fin l, ((fun j' : Fin l ↦ (v j').1 s') ᵥ* Kinv) φ' * K φ' j) :=
+          (splitRightFin hl ⟨s'.val * l + φ'.val, Matrix.mul_add_lt_pow s' φ'⟩) * K φ' j) =
+          (∑ φ' : Fin l, ((fun j' : Fin l ↦ (v j').val s') ᵥ* Kinv) φ' * K φ' j) :=
         Finset.sum_congr rfl fun φ' _ ↦ by rw [congrFun hrow φ']
-      have hsum : (∑ φ' : Fin l, ((fun j' : Fin l ↦ (v j').1 s') ᵥ* Kinv) φ' * K φ' j) =
-          ((((fun j' : Fin l ↦ (v j').1 s') ᵥ* Kinv) ᵥ* K) j) := by
+      have hsum : (∑ φ' : Fin l, ((fun j' : Fin l ↦ (v j').val s') ᵥ* Kinv) φ' * K φ' j) =
+          ((((fun j' : Fin l ↦ (v j').val s') ᵥ* Kinv) ᵥ* K) j) := by
         simp only [Matrix.vecMul_apply, Matrix.col_apply, dotProduct]
       have hinv_mul : Kinv * K = 1 := by simpa [Kinv, hK.unit_spec] using hK.unit.inv_mul
       rw [hcongr, hsum, Matrix.vecMul_vecMul, hinv_mul, Matrix.vecMul_one]
@@ -886,47 +897,47 @@ over `j : Fin l` of the `m`-stage polar prefix weights at index `s` along `theta
 uExt j` and `subslice y j`. -/
 theorem polarPrefixWeight_polarKernelTransformMatrix {Y : Type*} {l m : ℕ} (hl : 0 < l)
     (W : ZMod 2 → Y → ℝ) (K : Matrix (Fin l) (Fin l) (ZMod 2)) (hK : IsUnit K)
-    (s : Fin (l ^ m)) (φ : Fin l) (u : Fin (s.1 * l + φ.1 + 1) → ZMod 2)
+    (s : Fin (l ^ m)) (φ : Fin l) (u : Fin (s.val * l + φ.val + 1) → ZMod 2)
     (y : Fin (l ^ (m + 1)) → Y) :
-    polarPrefixWeight W (polarKernelTransformMatrix K (m + 1)) (s.1 * l + φ.1) u y =
-      ∑ uExt : Fin (l - 1 - φ.1) → ZMod 2,
+    polarPrefixWeight W (polarKernelTransformMatrix K (m + 1)) (s.val * l + φ.val) u y =
+      ∑ uExt : Fin (l - 1 - φ.val) → ZMod 2,
         ∏ j : Fin l,
-          polarPrefixWeight W (polarKernelTransformMatrix K m) s.1
+          polarPrefixWeight W (polarKernelTransformMatrix K m) s.val
             (thetaBlock K s φ u uExt j) (subslice y j) := by
-  calc polarPrefixWeight W (polarKernelTransformMatrix K (m + 1)) (s.1 * l + φ.1) u y
-      = ∑ uFull : PolarPrefixSet (l ^ (m + 1)) (s.1 * l + φ.1) u,
-          channelBlockLikelihood W (uFull.1 ᵥ* polarKernelTransformMatrix K (m + 1)) y := by
+  calc polarPrefixWeight W (polarKernelTransformMatrix K (m + 1)) (s.val * l + φ.val) u y
+      = ∑ uFull : PolarPrefixSet (l ^ (m + 1)) (s.val * l + φ.val) u,
+          channelBlockLikelihood W (uFull.val ᵥ* polarKernelTransformMatrix K (m + 1)) y := by
         rw [polarPrefixWeight_def]
-        exact Finset.sum_subtype (polarPrefixFinset (l ^ (m + 1)) (s.1 * l + φ.1) u)
+        exact Finset.sum_subtype (polarPrefixFinset (l ^ (m + 1)) (s.val * l + φ.val) u)
           (fun x ↦ mem_polarPrefixFinset_iff)
           (fun uFull ↦
             channelBlockLikelihood W (uFull ᵥ* polarKernelTransformMatrix K (m + 1)) y)
-    _ = ∑ p : (Σ uExt : Fin (l - 1 - φ.1) → ZMod 2,
-          ∀ j : Fin l, PolarPrefixSet (l ^ m) s.1 (thetaBlock K s φ u uExt j)),
+    _ = ∑ p : (Σ uExt : Fin (l - 1 - φ.val) → ZMod 2,
+          ∀ j : Fin l, PolarPrefixSet (l ^ m) s.val (thetaBlock K s φ u uExt j)),
           ∏ j : Fin l, channelBlockLikelihood W
-            ((p.2 j).1 ᵥ* polarKernelTransformMatrix K m) (subslice y j) :=
+            ((p.2 j).val ᵥ* polarKernelTransformMatrix K m) (subslice y j) :=
         Fintype.sum_equiv (polarPrefixSplitEquiv hl K hK s φ u) _ _ fun uFull ↦
-          channelBlockLikelihood_polarKernelTransformMatrix_succ W K uFull.1 y
-    _ = ∑ uExt : Fin (l - 1 - φ.1) → ZMod 2,
-          ∑ v : (∀ j : Fin l, PolarPrefixSet (l ^ m) s.1 (thetaBlock K s φ u uExt j)),
+          channelBlockLikelihood_polarKernelTransformMatrix_succ W K uFull.val y
+    _ = ∑ uExt : Fin (l - 1 - φ.val) → ZMod 2,
+          ∑ v : (∀ j : Fin l, PolarPrefixSet (l ^ m) s.val (thetaBlock K s φ u uExt j)),
             ∏ j : Fin l, channelBlockLikelihood W
-              ((v j).1 ᵥ* polarKernelTransformMatrix K m) (subslice y j) :=
+              ((v j).val ᵥ* polarKernelTransformMatrix K m) (subslice y j) :=
         Fintype.sum_sigma _
-    _ = ∑ uExt : Fin (l - 1 - φ.1) → ZMod 2,
+    _ = ∑ uExt : Fin (l - 1 - φ.val) → ZMod 2,
           ∏ j : Fin l,
-            ∑ vj : PolarPrefixSet (l ^ m) s.1 (thetaBlock K s φ u uExt j),
+            ∑ vj : PolarPrefixSet (l ^ m) s.val (thetaBlock K s φ u uExt j),
               channelBlockLikelihood W
-                (vj.1 ᵥ* polarKernelTransformMatrix K m) (subslice y j) :=
+                (vj.val ᵥ* polarKernelTransformMatrix K m) (subslice y j) :=
         Finset.sum_congr rfl fun uExt _ ↦ (Fintype.prod_sum fun j
-          (vj : PolarPrefixSet (l ^ m) s.1 (thetaBlock K s φ u uExt j)) ↦
-          channelBlockLikelihood W (vj.1 ᵥ* polarKernelTransformMatrix K m) (subslice y j)).symm
-    _ = ∑ uExt : Fin (l - 1 - φ.1) → ZMod 2,
+          (vj : PolarPrefixSet (l ^ m) s.val (thetaBlock K s φ u uExt j)) ↦
+          channelBlockLikelihood W (vj.val ᵥ* polarKernelTransformMatrix K m) (subslice y j)).symm
+    _ = ∑ uExt : Fin (l - 1 - φ.val) → ZMod 2,
           ∏ j : Fin l,
-            polarPrefixWeight W (polarKernelTransformMatrix K m) s.1
+            polarPrefixWeight W (polarKernelTransformMatrix K m) s.val
               (thetaBlock K s φ u uExt j) (subslice y j) := by
         refine Finset.sum_congr rfl fun uExt _ ↦ Finset.prod_congr rfl fun j _ ↦ ?_
         rw [polarPrefixWeight_def]
-        exact (Finset.sum_subtype (polarPrefixFinset (l ^ m) s.1 (thetaBlock K s φ u uExt j))
+        exact (Finset.sum_subtype (polarPrefixFinset (l ^ m) s.val (thetaBlock K s φ u uExt j))
           (fun x ↦ mem_polarPrefixFinset_iff)
           (fun vj ↦
             channelBlockLikelihood W (vj ᵥ* polarKernelTransformMatrix K m) (subslice y j))).symm

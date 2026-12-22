@@ -48,6 +48,9 @@ weight-center characterization (`PaperLib.SimpleGraph.weightCenterSet`).
   doi:10.1016/0012-365x(78)90098-5.
 * J.-P. Serre, *Trees*, Springer (1980), doi:10.1007/978-3-642-61856-7.
 * M. Aigner, *Combinatorial Theory*, Springer (1997), doi:10.1007/978-3-642-59101-3.
+* Naveed Ahmed Azam, Seemab Hayat, *Enumeration of Tree-like Multigraphs with a Given Number of
+  Vertices, Self-loops and Multiple Edges*, arXiv:2510.22302 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 open SimpleGraph

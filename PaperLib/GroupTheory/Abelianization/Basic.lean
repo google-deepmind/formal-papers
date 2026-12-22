@@ -133,7 +133,7 @@ theorem conjNormal_mul_inv_mem_ambientCommutator (N : Subgroup G) [N.Normal] (g 
   have hval : ((MulAut.conjNormal g n * n⁻¹ : N) : G) = ⁅g, (n : G)⁆ := by
     simp [commutatorElement_def, mul_assoc]
   rw [hval]
-  exact commutator_mem_commutator (mem_top g) n.2
+  exact commutator_mem_commutator (mem_top g) n.property
 
 /-- For `N ◁ G`, `N.ambientCommutator` is generated inside `N` by the conjugation displacements
 `MulAut.conjNormal g n * n⁻¹` for `g : G` and `n : N`. -/
@@ -149,7 +149,7 @@ theorem ambientCommutator_eq_closure (N : Subgroup G) [N.Normal] :
     refine ⟨MulAut.conjNormal g ⟨y, hy⟩ * (⟨y, hy⟩ : N)⁻¹, ⟨g, ⟨y, hy⟩, rfl⟩, ?_⟩
     simp [commutatorElement_def, mul_assoc]
   · rintro ⟨z, ⟨g, n, rfl⟩, rfl⟩
-    refine ⟨g, n, n.2, ?_⟩
+    refine ⟨g, n, n.property, ?_⟩
     simp [commutatorElement_def, mul_assoc]
 
 /-- For `N ◁ G` and any subgroup `K ≤ N`, `N.ambientCommutator ≤ K` if and only if every
@@ -303,7 +303,7 @@ theorem ambientCommutatorLift_unique (N : Subgroup G) {A : Type v} [Group A] (f 
 kernel contains `N.ambientCommutator`. -/
 def ambientCommutatorLiftEquiv (N : Subgroup G) {A : Type v} [Group A] :
     {f : N →* A // N.ambientCommutator ≤ f.ker} ≃ (N.AmbientCommutatorQuotient →* A) where
-  toFun f := N.ambientCommutatorLift f.1 f.2
+  toFun f := N.ambientCommutatorLift f.val f.property
   invFun φ := ⟨φ.comp N.ambientCommutatorMk, fun x hx ↦ by
     rw [MonoidHom.mem_ker, MonoidHom.comp_apply,
       ambientCommutatorMk_eq_one_iff.mpr hx, map_one]⟩
@@ -313,14 +313,14 @@ def ambientCommutatorLiftEquiv (N : Subgroup G) {A : Type v} [Group A] :
 /-- Definitional unfolding of `Subgroup.ambientCommutatorLiftEquiv`. -/
 theorem ambientCommutatorLiftEquiv_def (N : Subgroup G) {A : Type v} [Group A]
     (f : {f : N →* A // N.ambientCommutator ≤ f.ker}) :
-    N.ambientCommutatorLiftEquiv f = N.ambientCommutatorLift f.1 f.2 :=
+    N.ambientCommutatorLiftEquiv f = N.ambientCommutatorLift f.val f.property :=
   rfl
 
 /-- Evaluating `N.ambientCommutatorLiftEquiv f` on `N.ambientCommutatorMk x` gives `f.1 x`. -/
 @[simp, grind =]
 theorem ambientCommutatorLiftEquiv_apply_mk (N : Subgroup G) {A : Type v} [Group A]
     (f : {f : N →* A // N.ambientCommutator ≤ f.ker}) (x : N) :
-    N.ambientCommutatorLiftEquiv f (N.ambientCommutatorMk x) = f.1 x :=
+    N.ambientCommutatorLiftEquiv f (N.ambientCommutatorMk x) = f.val x :=
   rfl
 
 /-- Applying `N.ambientCommutatorLiftEquiv.symm` to `φ` returns `φ.comp N.ambientCommutatorMk`. -/
@@ -835,7 +835,7 @@ theorem range_ambientCommutatorQuotientToAbelianization (N : Subgroup G) :
   constructor
   · rintro ⟨q, rfl⟩
     obtain ⟨n, rfl⟩ := N.ambientCommutatorMk_surjective q
-    exact ⟨n, n.2, rfl⟩
+    exact ⟨n, n.property, rfl⟩
   · rintro ⟨g, hg, rfl⟩
     exact ⟨N.ambientCommutatorMk ⟨g, hg⟩, rfl⟩
 
@@ -887,20 +887,20 @@ def kerAmbientCommutatorHom (N : Subgroup G) :
     ↥((commutator G).subgroupOf N) →* ↥(ambientCommutatorQuotientToAbelianization N).ker :=
   (N.ambientCommutatorMk.domRestrict ((commutator G).subgroupOf N)).codRestrict
     (ambientCommutatorQuotientToAbelianization N).ker fun x ↦
-      mem_ker_ambientCommutatorQuotientToAbelianization_iff.mpr x.2
+      mem_ker_ambientCommutatorQuotientToAbelianization_iff.mpr x.property
 
 /-- Definitional unfolding of `Abelianization.kerAmbientCommutatorHom`. -/
 theorem kerAmbientCommutatorHom_def (N : Subgroup G) :
     kerAmbientCommutatorHom N =
       (N.ambientCommutatorMk.domRestrict ((commutator G).subgroupOf N)).codRestrict
         (ambientCommutatorQuotientToAbelianization N).ker
-        (fun x ↦ mem_ker_ambientCommutatorQuotientToAbelianization_iff.mpr x.2) :=
+        (fun x ↦ mem_ker_ambientCommutatorQuotientToAbelianization_iff.mpr x.property) :=
   rfl
 
 /-- Underlying value in `N.AmbientCommutatorQuotient` of `kerAmbientCommutatorHom N x`. -/
 @[simp, grind =]
 theorem coe_kerAmbientCommutatorHom_apply (N : Subgroup G) (x : ↥((commutator G).subgroupOf N)) :
-    (kerAmbientCommutatorHom N x : N.AmbientCommutatorQuotient) = N.ambientCommutatorMk x.1 :=
+    (kerAmbientCommutatorHom N x : N.AmbientCommutatorQuotient) = N.ambientCommutatorMk x.val :=
   rfl
 
 /-- The kernel of `kerAmbientCommutatorHom N` is
@@ -946,7 +946,7 @@ theorem kerAmbientCommutatorQuotientMulEquiv_def (N : Subgroup G) :
 theorem coe_kerAmbientCommutatorQuotientMulEquiv_mk (N : Subgroup G)
     (x : ↥((commutator G).subgroupOf N)) :
     (kerAmbientCommutatorQuotientMulEquiv N (QuotientGroup.mk x) : N.AmbientCommutatorQuotient) =
-      N.ambientCommutatorMk x.1 :=
+      N.ambientCommutatorMk x.val :=
   rfl
 
 /-- Subtype-valued formula for `kerAmbientCommutatorQuotientMulEquiv N (QuotientGroup.mk x)`. -/
@@ -960,8 +960,8 @@ gives `QuotientGroup.mk x`. -/
 @[simp, grind =]
 theorem kerAmbientCommutatorQuotientMulEquiv_symm_mk (N : Subgroup G)
     (x : ↥((commutator G).subgroupOf N))
-    {hx : N.ambientCommutatorMk x.1 ∈ (ambientCommutatorQuotientToAbelianization N).ker} :
-    (kerAmbientCommutatorQuotientMulEquiv N).symm ⟨N.ambientCommutatorMk x.1, hx⟩ =
+    {hx : N.ambientCommutatorMk x.val ∈ (ambientCommutatorQuotientToAbelianization N).ker} :
+    (kerAmbientCommutatorQuotientMulEquiv N).symm ⟨N.ambientCommutatorMk x.val, hx⟩ =
       QuotientGroup.mk x := by
   apply (MulEquiv.symm_apply_eq _).mpr
   ext

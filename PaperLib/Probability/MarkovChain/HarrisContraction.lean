@@ -43,6 +43,11 @@ and a concrete non-compact contracting $\mathrm{AR}(1)$ witness on $\mathbb{R}$.
   `ProbabilityTheory.ar1UnifKernel`, `ProbabilityTheory.drift_ar1UnifKernel_sq`,
   `ProbabilityTheory.minorization_ar1UnifKernel_sq`,
   `ProbabilityTheory.exists_l1_contraction_ar1UnifKernel`.
+
+## References
+
+* Mads Stehr, Anders Rønn-Nielsen, *Extremes of regularly varying stochastic volatility fields*,
+  arXiv:2301.10113 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

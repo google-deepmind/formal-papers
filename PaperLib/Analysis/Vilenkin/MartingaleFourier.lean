@@ -43,6 +43,11 @@ $p$-atomic series.
   `VilenkinHarmonic.vilenkinMartingaleFejerMean_eq_tsum_of_isSimpleVilenkinAtom`,
   `VilenkinHarmonic.vilenkinMartingaleFejerMax_le_tsum_of_isSimpleVilenkinAtom`: termwise
   commutation and $\sigma$-sublinearity on simple $p$-atomic series ($0 < p \le 1$).
+
+## References
+
+* George Tephnadze, *On the maximal operators of Riesz logarithmic means of Vilenkin-Fourier
+  series*, arXiv:1410.7975 (2014) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

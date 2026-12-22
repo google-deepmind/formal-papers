@@ -81,6 +81,8 @@ axioms:
 * N. Galatos, P. Jipsen, T. Kowalski, and H. Ono, *Residuated Lattices: An Algebraic Glimpse at
   Substructural Logics*, Stud. Logic Found. Math. **151**, Elsevier, Amsterdam, 2007,
   doi:10.1016/s0049-237x(07)x8002-9.
+* Manuela Busaniche, Nikolaos Galatos, Miguel Andrés Marcos, *Twist structures and Nelson
+  conuclei*, arXiv:2107.14198 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -574,24 +576,24 @@ instance instDecidableEq [DecidableEq L] {i : L} : DecidableEq (Twist L i) :=
 `{p : L × L // p.1 * p.2 ⊔ p.2 * p.1 ≤ i}`. -/
 @[expose]
 def equivSubtype (i : L) : Twist L i ≃ {p : L × L // p.1 * p.2 ⊔ p.2 * p.1 ≤ i} :=
-  ⟨fun x ↦ ⟨(x.fst, x.snd), x.mul_sup_mul_le⟩, fun p ↦ ⟨p.1.1, p.1.2, p.2⟩,
+  ⟨fun x ↦ ⟨(x.fst, x.snd), x.mul_sup_mul_le⟩, fun p ↦ ⟨p.val.1, p.val.2, p.property⟩,
     fun ⟨_, _, _⟩ ↦ rfl, fun ⟨⟨_, _⟩, _⟩ ↦ rfl⟩
 
 lemma equivSubtype_def (i : L) : equivSubtype i =
-    ⟨fun x ↦ ⟨(x.fst, x.snd), x.mul_sup_mul_le⟩, fun p ↦ ⟨p.1.1, p.1.2, p.2⟩,
+    ⟨fun x ↦ ⟨(x.fst, x.snd), x.mul_sup_mul_le⟩, fun p ↦ ⟨p.val.1, p.val.2, p.property⟩,
       fun ⟨_, _, _⟩ ↦ rfl, fun ⟨⟨_, _⟩, _⟩ ↦ rfl⟩ := rfl
 
 @[simp, grind =]
 lemma equivSubtype_apply {i : L} (x : Twist L i) :
-    (equivSubtype i x).1 = (x.fst, x.snd) := rfl
+    (equivSubtype i x).val = (x.fst, x.snd) := rfl
 
 @[simp, grind =]
 lemma fst_equivSubtype_symm {i : L}
-    (p : {p : L × L // p.1 * p.2 ⊔ p.2 * p.1 ≤ i}) : ((equivSubtype i).symm p).fst = p.1.1 := rfl
+    (p : {p : L × L // p.1 * p.2 ⊔ p.2 * p.1 ≤ i}) : ((equivSubtype i).symm p).fst = p.val.1 := rfl
 
 @[simp, grind =]
 lemma snd_equivSubtype_symm {i : L}
-    (p : {p : L × L // p.1 * p.2 ⊔ p.2 * p.1 ≤ i}) : ((equivSubtype i).symm p).snd = p.1.2 := rfl
+    (p : {p : L × L // p.1 * p.2 ⊔ p.2 * p.1 ≤ i}) : ((equivSubtype i).symm p).snd = p.val.2 := rfl
 
 /-- `Fintype` structure on `Twist L i` when `L` is finite with a decidable order relation. -/
 instance instFintype [Fintype L] [DecidableRel (· ≤ · : L → L → Prop)] (i : L) :
@@ -796,26 +798,26 @@ def equivDoubleDivImage (i : L) :
       (ResiduatedLatticeSemigroup.DoubleDivImage (FullTwist.unitPair i)) :=
   InvolutiveResiduatedLatticeEquiv.ofMulInvEquiv
     ⟨fun x ↦ ⟨x.toFullTwist, toFullTwist_mem_doubleDivImage x⟩,
-      fun y ↦ ⟨y.1.fst, y.1.snd, FullTwist.mem_doubleDivImage_unitPair_iff.mp y.2⟩,
+      fun y ↦ ⟨y.val.fst, y.val.snd, FullTwist.mem_doubleDivImage_unitPair_iff.mp y.property⟩,
       fun ⟨_, _, _⟩ ↦ rfl, fun ⟨⟨_, _⟩, _⟩ ↦ rfl⟩
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) rfl (fun _ ↦ rfl)
 
 lemma equivDoubleDivImage_def (i : L) (x : Twist L i) :
-    (equivDoubleDivImage i x).1 = x.toFullTwist := rfl
+    (equivDoubleDivImage i x).val = x.toFullTwist := rfl
 
 @[simp, grind =]
 lemma equivDoubleDivImage_apply_coe (i : L) (x : Twist L i) :
-    (equivDoubleDivImage i x).1 = x.toFullTwist := rfl
+    (equivDoubleDivImage i x).val = x.toFullTwist := rfl
 
 @[simp, grind =]
 lemma fst_equivDoubleDivImage_symm (i : L)
     (y : ResiduatedLatticeSemigroup.DoubleDivImage (FullTwist.unitPair i)) :
-    ((equivDoubleDivImage i).symm y).fst = y.1.fst := rfl
+    ((equivDoubleDivImage i).symm y).fst = y.val.fst := rfl
 
 @[simp, grind =]
 lemma snd_equivDoubleDivImage_symm (i : L)
     (y : ResiduatedLatticeSemigroup.DoubleDivImage (FullTwist.unitPair i)) :
-    ((equivDoubleDivImage i).symm y).snd = y.1.snd := rfl
+    ((equivDoubleDivImage i).symm y).snd = y.val.snd := rfl
 
 end InvolutiveResiduatedLattice
 
@@ -1258,14 +1260,14 @@ instance instFintype : Fintype LukasiewiczThree := Fintype.ofEquiv (Fin 3) equiv
 /-- `CommResiduatedLattice` structure on `LukasiewiczThree` ($\mathbf{L}_3$). -/
 instance instCommResiduatedLattice : CommResiduatedLattice LukasiewiczThree :=
   { equivFin3.lattice with
-    mul x y := ⟨⟨(x.val.1 + y.val.1) - 2, by omega⟩⟩
+    mul x y := ⟨⟨(x.val.val + y.val.val) - 2, by omega⟩⟩
     mul_assoc x y z := by
       rcases x with ⟨x⟩; rcases y with ⟨y⟩; rcases z with ⟨z⟩; revert x y z; decide
     one := ⟨2⟩
     one_mul x := by rcases x with ⟨x⟩; revert x; decide
     mul_one x := by rcases x with ⟨x⟩; revert x; decide
     mul_comm x y := by rcases x with ⟨x⟩; rcases y with ⟨y⟩; revert x y; decide
-    himp x y := ⟨⟨min 2 (2 - x.val.1 + y.val.1), by omega⟩⟩
+    himp x y := ⟨⟨min 2 (2 - x.val.val + y.val.val), by omega⟩⟩
     mul_le_iff_le_himp {x y z} := by
       rcases x with ⟨x⟩; rcases y with ⟨y⟩; rcases z with ⟨z⟩; revert x y z; decide }
 

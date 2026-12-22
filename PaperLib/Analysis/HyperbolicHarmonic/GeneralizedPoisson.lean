@@ -57,6 +57,11 @@ factorization via `InnerProductSpace.sphericalCapOriginRatio`.
   `InnerProductSpace.tendsto_sphericalCapOriginRatio_nhdsGT_zero`: normalized small-cap origin
   ratio `C_n(γ)` factoring `D_n(γ, β) = β * C_n(γ) * (1 - a ^ 2)` and converging to `1` as
   `γ → 0⁺`.
+
+## References
+
+* Adel Khalfallah, Bojana Purtić, Miodrag Mateljević, *Schwarz-Pick Lemma for Harmonic and
+  Hyperbolic Harmonic Functions*, arXiv:2111.02618 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,7 +132,7 @@ theorem continuous_genPoissonKernel_on_sphere (α β : ℝ) {x : E} (hx : x ∈ 
     exact (Real.rpow_pos_of_pos hpos (2 * β)).ne'
   have hden : Continuous (fun y : sphere (0 : E) 1 ↦ ‖x - (y : E)‖ ^ (2 * β)) := by
     refine Continuous.rpow_const
-      (continuous_norm.comp (continuous_const.sub continuous_subtype_val)) fun y ↦ Or.inl ?_
+      (continuous_norm.comp (continuous_const.sub continuous_subtypeVal)) fun y ↦ Or.inl ?_
     intro h0
     have hy : ‖(y : E)‖ = 1 := norm_eq_of_mem_sphere y
     have hxy : x = (y : E) := sub_eq_zero.mp (norm_eq_zero.mp h0)
@@ -445,7 +450,7 @@ theorem integrable_smul_coe_uniformSphereMeasure {f : sphere (0 : E) 1 → ℝ}
     (hf : Integrable f (TauCeti.Probability.uniformSphereMeasure E)) :
     Integrable (fun y : sphere (0 : E) 1 ↦ f y • (y : E))
       (TauCeti.Probability.uniformSphereMeasure E) := by
-  refine hf.norm.mono' (hf.aestronglyMeasurable.smul continuous_subtype_val.aestronglyMeasurable)
+  refine hf.norm.mono' (hf.aestronglyMeasurable.smul continuous_subtypeVal.aestronglyMeasurable)
     (ae_of_all _ fun y ↦ ?_)
   rw [norm_smul, norm_eq_of_mem_sphere, mul_one]
 
@@ -743,7 +748,7 @@ theorem integral_inner_openSphericalCap_uniformSphereMeasure (hd : 2 ≤ Module.
   have : CompactSpace (sphere (0 : E) 1) := isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
   have hf_int : Integrable (S.indicator fun y : sphere (0 : E) 1 ↦ ⟪(y : E), v⟫)
       (volume : Measure E).toSphere :=
-    ((continuous_subtype_val.inner continuous_const).integrable_of_hasCompactSupport
+    ((continuous_subtypeVal.inner continuous_const).integrable_of_hasCompactSupport
       (.of_compactSpace _)).indicator hS_meas
   have hslice : ∀ θ : sphere (0 : W) 1,
       ∫ t in Ioo (0 : ℝ) Real.pi,
@@ -838,7 +843,7 @@ theorem gradient_genPoissonCapExtremal_zero (hd : 2 ≤ Module.finrank ℝ E) (�
   have hS : MeasurableSet S := (isOpen_openSphericalCap v (Real.cos γ)).measurableSet
   have hg_int := integrable_sphericalCapExtremalData v γ
   have hinner_int : Integrable (fun y : sphere (0 : E) 1 ↦ ⟪(y : E), v⟫) μ :=
-    Integrable.of_bound (continuous_subtype_val.inner continuous_const).aestronglyMeasurable 1
+    Integrable.of_bound (continuous_subtypeVal.inner continuous_const).aestronglyMeasurable 1
       (ae_of_all _ fun y ↦ by
         rw [Real.norm_eq_abs]
         simpa only [norm_eq_of_mem_sphere, hv, mul_one] using abs_real_inner_le_norm (y : E) v)
@@ -934,7 +939,7 @@ theorem genPoissonCapExtremal_mem_Ioo_of_integral_eq_one (α β : ℝ) {v : E} (
   have hK_int : Integrable K μ := hK_cont.integrable_of_hasCompactSupport (.of_compactSpace K)
   obtain ⟨y₀, _, hy₀_min⟩ :=
     isCompact_univ.exists_isMinOn ⟨yPos, mem_univ yPos⟩ hK_cont.continuousOn
-  have hm_pos : 0 < K y₀ := genPoissonKernel_pos α β hx y₀.2
+  have hm_pos : 0 < K y₀ := genPoissonKernel_pos α β hx y₀.property
   have hpos_int : ∀ {T : Set (sphere (0 : E) 1)}, 0 < μ T → 0 < ∫ y in T, K y ∂μ :=
     fun {T} hT_pos ↦ by
       have hT_real : 0 < μ.real T := ENNReal.toReal_pos hT_pos.ne' (measure_ne_top μ T)
@@ -1070,7 +1075,7 @@ theorem norm_gradient_genPoissonIntegral_zero_le_of_ae (hd : 2 ≤ Module.finran
     have hinner_bdd : ∀ (u : sphere (0 : E) 1 → ℝ), Integrable u μ →
         Integrable (fun y : sphere (0 : E) 1 ↦ u y * ⟪(y : E), v⟫) μ := fun u hu ↦ by
       have hcont : Continuous (fun y : sphere (0 : E) 1 ↦ ⟪(y : E), v⟫) :=
-        continuous_subtype_val.inner continuous_const
+        continuous_subtypeVal.inner continuous_const
       have hprod : Integrable (fun y : sphere (0 : E) 1 ↦ ⟪(y : E), v⟫ * u y) μ := by
         refine hu.bdd_mul (c := 1) hcont.aestronglyMeasurable (ae_of_all _ fun y ↦ ?_)
         rw [Real.norm_eq_abs]

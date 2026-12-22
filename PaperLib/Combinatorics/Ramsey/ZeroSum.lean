@@ -25,6 +25,12 @@ monoid-homomorphism and divisibility criteria for `IsZeroSumRamsey` and `zeroSum
 isolated-vertex reduction, exact `C₄` and `2K₂` non-monotonicity witnesses, the Alon–Caro
 degenerate zero-sum linear conjecture, and ordered non-abelian zero-sum Ramsey theory. All results
 are proved under standard Lean axioms.
+
+## References
+
+* Jasmin Katz, Xiaopan Lian, Alexandru Malekshahian, Andrey Shapiro, *A linear upper bound for
+  zero-sum Ramsey numbers of bounded degree graphs*, arXiv:2512.17790 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -274,7 +280,7 @@ private lemma bijective_mapEdgeSet_induce_nonIsolated {W : Type*} (H : SimpleGra
     Function.Bijective (Embedding.induce (G := H) {w : W | 0 < H.degree w}).mapEdgeSet := by
   refine ⟨(Embedding.induce (G := H) {w : W | 0 < H.degree w}).mapEdgeSet.injective, ?_⟩
   rintro ⟨e, he⟩; induction e using Sym2.inductionOn with
-  | hf u v => exact ⟨⟨s(⟨u, he.degree_pos_left⟩, ⟨v, he.degree_pos_right⟩), he⟩, rfl⟩
+  | mk u v => exact ⟨⟨s(⟨u, he.degree_pos_left⟩, ⟨v, he.degree_pos_right⟩), he⟩, rfl⟩
 
 /-- Deleting isolated vertices preserves the number of edges of a finite graph. -/
 theorem card_edgeSet_induce_nonIsolated {W : Type*} [Fintype W] (H : SimpleGraph W)
@@ -322,22 +328,22 @@ theorem isZeroSumRamsey_of_induce_nonIsolated {V W M : Type*} [AddCommMonoid M]
       Fintype.card_congr (Equiv.ofInjective f' f'.injective)
     omega
   obtain ⟨g⟩ := Function.Embedding.nonempty_of_card_le hle_rem
-  let fFun : W → V := fun w ↦ if hw : w ∈ S then f' ⟨w, hw⟩ else (g ⟨w, hw⟩).1
+  let fFun : W → V := fun w ↦ if hw : w ∈ S then f' ⟨w, hw⟩ else (g ⟨w, hw⟩).val
   have hf_inj : Function.Injective fFun := by
     intro w₁ w₂ heq
     by_cases h₁ : w₁ ∈ S <;> by_cases h₂ : w₂ ∈ S <;> simp only [fFun, h₁, h₂, ↓reduceDIte] at heq
     · exact congrArg Subtype.val (f'.injective heq)
-    · exact False.elim ((g ⟨w₂, h₂⟩).2 ⟨⟨w₁, h₁⟩, heq⟩)
-    · exact False.elim ((g ⟨w₁, h₁⟩).2 ⟨⟨w₂, h₂⟩, heq.symm⟩)
+    · exact False.elim ((g ⟨w₂, h₂⟩).property ⟨⟨w₁, h₁⟩, heq⟩)
+    · exact False.elim ((g ⟨w₁, h₁⟩).property ⟨⟨w₂, h₂⟩, heq.symm⟩)
     · exact congrArg Subtype.val (g.injective (Subtype.ext heq))
   refine ⟨⟨⟨fFun, fun {u v} huv ↦ hf_inj.ne huv.ne⟩, hf_inj⟩, ?_⟩
   rw [Copy.edgeSum_eq_sum] at hf' ⊢; rw [← hf']; symm
   refine Fintype.sum_bijective (Embedding.induce (G := H) S).mapEdgeSet
     (bijective_mapEdgeSet_induce_nonIsolated H) _ _ fun ⟨e', _⟩ ↦ ?_
   induction e' using Sym2.inductionOn with
-  | hf u v =>
-    congr 1; ext : 1; change Sym2.map f' s(u, v) = Sym2.map fFun s(u.1, v.1)
-    simp only [Sym2.map_mk, fFun, u.2, v.2, ↓reduceDIte]; rfl
+  | mk u v =>
+    congr 1; ext : 1; change Sym2.map f' s(u, v) = Sym2.map fFun s(u.val, v.val)
+    simp only [Sym2.map_mk, fFun, u.property, v.property, ↓reduceDIte]; rfl
 
 /-- Isolated-vertex upper bound on `SimpleGraph.zeroSumRamseyNumber` when witnessed. -/
 theorem zeroSumRamseyNumber_le_max_induce_nonIsolated_of_exists {W M : Type*} [AddCommMonoid M]
@@ -374,7 +380,7 @@ private def cycleGraphFourEdgeEquiv : Fin 4 ≃ (cycleGraph 4).edgeSet where
   left_inv i := by fin_cases i <;> decide
   right_inv := fun ⟨e, he⟩ ↦ by
     induction e using Sym2.inductionOn with
-    | hf u v => fin_cases u <;> fin_cases v <;> revert he <;> decide
+    | mk u v => fin_cases u <;> fin_cases v <;> revert he <;> decide
 
 private def complCycleGraphFourEdgeEquiv : Fin 2 ≃ (cycleGraph 4)ᶜ.edgeSet where
   toFun | 0 => ⟨s(0, 2), by decide⟩ | 1 => ⟨s(1, 3), by decide⟩
@@ -382,7 +388,7 @@ private def complCycleGraphFourEdgeEquiv : Fin 2 ≃ (cycleGraph 4)ᶜ.edgeSet w
   left_inv i := by fin_cases i <;> decide
   right_inv := fun ⟨e, he⟩ ↦ by
     induction e using Sym2.inductionOn with
-    | hf u v => fin_cases u <;> fin_cases v <;> revert he <;> decide
+    | mk u v => fin_cases u <;> fin_cases v <;> revert he <;> decide
 
 private def mkCopyFin {N k : ℕ} {H : SimpleGraph (Fin k)} (fn : Fin k → Fin N)
     (hinj : Function.Injective fn := by decide) : Copy H (⊤ : SimpleGraph (Fin N)) :=
@@ -642,7 +648,7 @@ theorem isOrderedZeroSumRamsey_of_isEdgeRamsey_of_pow_eq_one {V W M : Type*} [Mo
   have hconst : ∀ x ∈ List.ofFn fun i ↦ C (g.mapEdgeSet (σ i)), x = m := by
     intro x hx; rw [List.mem_ofFn] at hx; obtain ⟨i, rfl⟩ := hx
     rcases σ i with ⟨e, he⟩; induction e using Sym2.inductionOn with
-    | hf u v => exact ((EdgeLabeling.labelGraph_adj (f u) (f v)).mp (f.toHom.map_adj he)).2
+    | mk u v => exact ((EdgeLabeling.labelGraph_adj (f u) (f v)).mp (f.toHom.map_adj he)).2
   rw [List.prod_eq_pow_length _ m hconst, List.length_ofFn, hm m]
 
 private lemma pow_eq_one_of_dvd_card {M : Type*} [Group M] {n : ℕ}

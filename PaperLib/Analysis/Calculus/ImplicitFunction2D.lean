@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Set.Basic
 public import Mathlib.Topology.Order.LocalExtr
-public import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+public import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -51,6 +51,11 @@ circle/cusp witnesses.
 * `ContDiff.exists_local_multiplier_circle_witness`,
   `ContDiff.not_exists_implicitFunction_cusp_witness`: constrained circle extremum witness and
   singular-derivative cusp counterexample $F(x, y) = y^2 - x$ at $(0, 0)$.
+
+## References
+
+* Jinghua Deng, Jianfeng Hou, *Fixed-density profiles for the semi-induced 4-vertex star*,
+  arXiv:2606.23351 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

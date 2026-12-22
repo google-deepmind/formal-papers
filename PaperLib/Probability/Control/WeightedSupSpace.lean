@@ -63,6 +63,11 @@ vanishing-error contractive scalar recurrences.
   `ProbabilityTheory.WeightedSupFun.negOneWeightedSupFun`,
   `ProbabilityTheory.WeightedSupFun.negOneWeightedSupFun_not_mem_nonnegSet`, and
   `ProbabilityTheory.WeightedSupFun.not_weightedSupBounded_pow_four`.
+
+## References
+
+* Shaan Ul Haque, Vivek Borkar, *Concentration bounds for SSP Q-learning for average cost MDPs*,
+  arXiv:2206.03328 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -594,11 +599,12 @@ theorem contractingWith_restrict_of_dist_le {S : Set Z} {F : Z → Z} {ρ : ℝ}
     (hmap : MapsTo F S S) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
     (hcontr : ∀ z₁ ∈ S, ∀ z₂ ∈ S, dist (F z₁) (F z₂) ≤ ρ * dist z₁ z₂) :
     ContractingWith ⟨ρ, hρ0⟩ (hmap.restrict F S S) :=
-  ⟨by exact_mod_cast hρ1, LipschitzWith.of_dist_le_mul fun x y ↦ hcontr x.1 x.2 y.1 y.2⟩
+  ⟨by exact_mod_cast hρ1, LipschitzWith.of_dist_le_mul fun x y ↦ hcontr x.val x.property y.val
+      y.property⟩
 
 omit [MetricSpace Z] in
 private theorem coe_iterate_restrict {S : Set Z} {F : Z → Z} (hmap : MapsTo F S S)
-    (x : S) (k : ℕ) : ((hmap.restrict F S S)^[k] x : Z) = F^[k] x.1 := by
+    (x : S) (k : ℕ) : ((hmap.restrict F S S)^[k] x : Z) = F^[k] x.val := by
   induction k with
   | zero => rfl
   | succ k ih =>
@@ -615,7 +621,7 @@ noncomputable def closedContractingFixedPoint {S : Set Z} (hSne : S.Nonempty) (h
   let _ : Nonempty S := hSne.to_subtype
   let _ : CompleteSpace S := hS.isComplete.completeSpace_coe
   (ContractingWith.fixedPoint (hmap.restrict F S S)
-    (contractingWith_restrict_of_dist_le hmap hρ0 hρ1 hcontr)).1
+    (contractingWith_restrict_of_dist_le hmap hρ0 hρ1 hcontr)).val
 
 /-- The fixed point `closedContractingFixedPoint` lies in `S`. -/
 theorem closedContractingFixedPoint_mem {S : Set Z} (hSne : S.Nonempty) (hS : IsClosed S)
@@ -625,7 +631,7 @@ theorem closedContractingFixedPoint_mem {S : Set Z} (hSne : S.Nonempty) (hS : Is
   have : Nonempty S := hSne.to_subtype
   have : CompleteSpace S := hS.isComplete.completeSpace_coe
   exact (ContractingWith.fixedPoint (hmap.restrict F S S)
-    (contractingWith_restrict_of_dist_le hmap hρ0 hρ1 hcontr)).2
+    (contractingWith_restrict_of_dist_le hmap hρ0 hρ1 hcontr)).property
 
 /-- The fixed point `closedContractingFixedPoint` satisfies `F z* = z*`. -/
 theorem closedContractingFixedPoint_isFixedPt {S : Set Z} (hSne : S.Nonempty) (hS : IsClosed S)

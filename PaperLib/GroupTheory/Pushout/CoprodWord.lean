@@ -5,8 +5,10 @@ public import Mathlib.Algebra.Group.ULift
 public import Mathlib.GroupTheory.Coprod.Basic
 public import Mathlib.GroupTheory.CoprodI
 public import TauCeti.GroupTheory.Coprod.Conj
+public import TauCeti.GroupTheory.Coprod.Factors
 
 import Mathlib.Algebra.Group.Int.Defs
+import TauCeti.GroupTheory.CoprodI.Word
 
 /-!
 # Reduced Words, Factor Lengths, and Alternating Normal Forms in Free Products
@@ -15,12 +17,12 @@ This module equips the binary free product `G ∗ H` (`Monoid.Coprod G H`) of tw
 canonical reduced-word representation, left/right factor word lengths, alternating normal forms, and
 factor non-conjugacy witnesses:
 
-1. **Indexed free-product equivalence and reduced words**: `BoolFactor G H` lifts `G` (at `true`)
-   and `H` (at `false`) to `Type (max u v)` via `ULift`, yielding a universe-polymorphic
+1. **Reduced words via `Monoid.Coprod.Factors`**: using `TauCeti`'s canonical `Bool`-indexed
+   factor family `Monoid.Coprod.Factors G H` (`ULift G` at `false` and `ULift H` at `true`) and
    multiplicative isomorphism
-   `Monoid.Coprod.equivCoprodI : (G ∗ H) ≃* Monoid.CoprodI (BoolFactor G H)`
-   and canonical reduced words
-   `Monoid.Coprod.reducedWord w : Monoid.CoprodI.Word (BoolFactor G H)`.
+   `Monoid.Coprod.equivCoprodI : (G ∗ H) ≃* Monoid.CoprodI (Monoid.Coprod.Factors G H)`, we define
+   canonical reduced words
+   `Monoid.Coprod.reducedWord w : Monoid.CoprodI.Word (Monoid.Coprod.Factors G H)`.
 2. **Factor word lengths**: `Monoid.Coprod.leftWordLength` and `Monoid.Coprod.rightWordLength` count
    the `G`-letters and `H`-letters in `reducedWord w`, satisfying generator formulas, subadditivity
    under multiplication, symmetry under `Monoid.Coprod.swap`, invariance under inversion, and range
@@ -36,10 +38,9 @@ factor non-conjugacy witnesses:
 
 ## Main declarations
 
-- `Monoid.Coprod.BoolFactor`, `Monoid.Coprod.instGroupBoolFactor`,
-  `Monoid.Coprod.equivCoprodI`, `Monoid.Coprod.reducedWord`, `Monoid.Coprod.prod_reducedWord`:
-  universe-polymorphic equivalence between `G ∗ H` and `Monoid.CoprodI (BoolFactor G H)` and
-  canonical reduced words
+- `Monoid.Coprod.reducedWord`, `Monoid.Coprod.prod_reducedWord`,
+  `Monoid.Coprod.reducedWord_eq_of_prod_eq`, `Monoid.Coprod.reducedWord_injective`:
+  canonical reduced words in `Monoid.CoprodI.Word (Monoid.Coprod.Factors G H)`
 - `Monoid.Coprod.leftWordLength`, `Monoid.Coprod.rightWordLength`,
   `Monoid.Coprod.leftWordLength_mul_le`, `Monoid.Coprod.rightWordLength_mul_le`,
   `Monoid.Coprod.leftWordLength_inv`, `Monoid.Coprod.rightWordLength_inv`,
@@ -53,6 +54,11 @@ factor non-conjugacy witnesses:
   `Monoid.Coprod.exists_evalAltLeft`: alternating normal form evaluation, length exactness,
   existence, and uniqueness
 - `Monoid.Coprod.not_isConj_inl_inr`: non-conjugacy between nontrivial elements of distinct factors
+
+## References
+
+* Alex Bishop, Eduard Schesler, *A branch group with unsolvable conjugacy problem*,
+  arXiv:2509.12161 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -63,101 +69,28 @@ namespace Monoid.Coprod
 
 universe u v
 
-section EquivCoprodI
-
-/-- `Bool`-indexed group family lifting `G : Type u` at `true` and `H : Type v` at `false` into
-the common universe `max u v` via `ULift`. -/
-abbrev BoolFactor (G : Type u) (H : Type v) : Bool → Type (max u v)
-  | true => ULift.{v, u} G
-  | false => ULift.{u, v} H
-
-/-- `Group` instance on `BoolFactor G H b` inherited from `ULift.group`. -/
-instance instGroupBoolFactor {G : Type u} {H : Type v} [Group G] [Group H] :
-    ∀ b : Bool, Group (BoolFactor G H b)
-  | true => inferInstanceAs (Group (ULift.{v, u} G))
-  | false => inferInstanceAs (Group (ULift.{u, v} H))
-
-/-- Unfolding of `BoolFactor` at `true`. -/
-lemma boolFactor_true (G : Type u) (H : Type v) :
-    BoolFactor G H true = ULift.{v, u} G :=
-  rfl
-
-/-- Unfolding of `BoolFactor` at `false`. -/
-lemma boolFactor_false (G : Type u) (H : Type v) :
-    BoolFactor G H false = ULift.{u, v} H :=
-  rfl
+section ReducedWord
 
 variable {G : Type u} {H : Type v} [Group G] [Group H]
 
-/-- Canonical group isomorphism between the binary free product `G ∗ H` and the `Bool`-indexed
-free product `Monoid.CoprodI (BoolFactor G H)`. -/
-def equivCoprodI : (G ∗ H) ≃* Monoid.CoprodI (BoolFactor G H) :=
-  MonoidHom.toMulEquiv
-    (lift
-      { toFun := fun g ↦ Monoid.CoprodI.of (i := true) ⟨g⟩
-        map_one' := Monoid.CoprodI.of.map_one
-        map_mul' := fun _ _ ↦ Monoid.CoprodI.of.map_mul _ _ }
-      { toFun := fun h ↦ Monoid.CoprodI.of (i := false) ⟨h⟩
-        map_one' := Monoid.CoprodI.of.map_one
-        map_mul' := fun _ _ ↦ Monoid.CoprodI.of.map_mul _ _ })
-    (Monoid.CoprodI.lift fun b ↦ match b with
-      | true => inl.comp (MulEquiv.ulift : ULift.{v, u} G ≃* G).toMonoidHom
-      | false => inr.comp (MulEquiv.ulift : ULift.{u, v} H ≃* H).toMonoidHom)
-    (by ext x <;> rfl)
-    (by ext b x; cases b <;> rfl)
-
-/-- Evaluation of `Monoid.Coprod.equivCoprodI` on a left factor element `inl g`. -/
-@[simp, grind =]
-theorem equivCoprodI_inl (g : G) :
-    equivCoprodI (inl g : G ∗ H) = Monoid.CoprodI.of (i := true) ⟨g⟩ :=
-  rfl
-
-/-- Evaluation of `Monoid.Coprod.equivCoprodI` on a right factor element `inr h`. -/
-@[simp, grind =]
-theorem equivCoprodI_inr (h : H) :
-    equivCoprodI (inr h : G ∗ H) = Monoid.CoprodI.of (i := false) ⟨h⟩ :=
-  rfl
-
-/-- Evaluation of `(Monoid.Coprod.equivCoprodI).symm` on a `true`-indexed generator. -/
-@[grind =]
-theorem equivCoprodI_symm_of_true (g : ULift.{v, u} G) :
-    (equivCoprodI (G := G) (H := H)).symm (Monoid.CoprodI.of (i := true) g) = inl g.down :=
-  rfl
-
-/-- Evaluation of `(Monoid.Coprod.equivCoprodI).symm` on a `false`-indexed generator. -/
-@[grind =]
-theorem equivCoprodI_symm_of_false (h : ULift.{u, v} H) :
-    (equivCoprodI (G := G) (H := H)).symm (Monoid.CoprodI.of (i := false) h) = inr h.down :=
-  rfl
-
-/-- Canonical reduced word in `Monoid.CoprodI.Word (BoolFactor G H)` representing `w : G ∗ H`. -/
-noncomputable def reducedWord (w : G ∗ H) : Monoid.CoprodI.Word (BoolFactor G H) := by
+/-- Canonical reduced word in `Monoid.CoprodI.Word (Factors G H)` representing `w : G ∗ H`. -/
+noncomputable def reducedWord (w : G ∗ H) : Monoid.CoprodI.Word (Factors G H) := by
   classical exact (equivCoprodI w) • .empty
 
-private lemma word_prod_injective {ι : Type*} {M : ι → Type*} [∀ i, Monoid (M i)] :
-    Function.Injective (Monoid.CoprodI.Word.prod (M := M)) := by
-  classical
-  intro w₁ w₂ h
-  have h1 : Monoid.CoprodI.Word.equiv (w₁.prod) = w₁ :=
-    Monoid.CoprodI.Word.equiv.right_inv w₁
-  have h2 : Monoid.CoprodI.Word.equiv (w₂.prod) = w₂ :=
-    Monoid.CoprodI.Word.equiv.right_inv w₂
-  rw [← h1, ← h2, h]
-
-/-- Multiplying the letters of `reducedWord w` in `Monoid.CoprodI (BoolFactor G H)` recovers
+/-- Multiplying the letters of `reducedWord w` in `Monoid.CoprodI (Factors G H)` recovers
 `equivCoprodI w`. -/
 @[simp, grind =]
 theorem prod_reducedWord (w : G ∗ H) : (reducedWord w).prod = equivCoprodI w := by
   classical
   change ((equivCoprodI w) • (Monoid.CoprodI.Word.empty :
-    Monoid.CoprodI.Word (BoolFactor G H))).prod = equivCoprodI w
+    Monoid.CoprodI.Word (Factors G H))).prod = equivCoprodI w
   rw [Monoid.CoprodI.Word.prod_smul, Monoid.CoprodI.Word.prod_empty, mul_one]
 
 /-- Any reduced word `wd` whose product equals `equivCoprodI w` is `reducedWord w`. -/
 theorem reducedWord_eq_of_prod_eq {w : G ∗ H}
-    {wd : Monoid.CoprodI.Word (BoolFactor G H)} (h : wd.prod = equivCoprodI w) :
+    {wd : Monoid.CoprodI.Word (Factors G H)} (h : wd.prod = equivCoprodI w) :
     reducedWord w = wd :=
-  word_prod_injective ((prod_reducedWord w).trans h.symm)
+  Monoid.CoprodI.Word.prod_injective ((prod_reducedWord w).trans h.symm)
 
 /-- `reducedWord` is injective on `G ∗ H`. -/
 theorem reducedWord_injective : Function.Injective (reducedWord (G := G) (H := H)) := by
@@ -183,7 +116,7 @@ theorem reducedWord_eq_empty_iff {w : G ∗ H} : reducedWord w = .empty ↔ w = 
 /-- Reduced word of a nontrivial left-factor element `inl g`. -/
 theorem reducedWord_inl_of_ne {g : G} (hg : g ≠ 1) :
     reducedWord (inl g : G ∗ H) =
-      Monoid.CoprodI.Word.cons (i := true) ⟨g⟩ .empty
+      Monoid.CoprodI.Word.cons (i := false) ⟨g⟩ .empty
         (by simp [Monoid.CoprodI.Word.fstIdx])
         (fun h ↦ hg (congrArg ULift.down h)) := by
   apply reducedWord_eq_of_prod_eq
@@ -192,7 +125,7 @@ theorem reducedWord_inl_of_ne {g : G} (hg : g ≠ 1) :
 /-- Reduced word of a nontrivial right-factor element `inr h`. -/
 theorem reducedWord_inr_of_ne {h : H} (hh : h ≠ 1) :
     reducedWord (inr h : G ∗ H) =
-      Monoid.CoprodI.Word.cons (i := false) ⟨h⟩ .empty
+      Monoid.CoprodI.Word.cons (i := true) ⟨h⟩ .empty
         (by simp [Monoid.CoprodI.Word.fstIdx])
         (fun h' ↦ hh (congrArg ULift.down h')) := by
   apply reducedWord_eq_of_prod_eq
@@ -202,7 +135,7 @@ theorem reducedWord_inr_of_ne {h : H} (hh : h ≠ 1) :
 theorem reducedWord_inl [DecidableEq G] (g : G) :
     reducedWord (inl g : G ∗ H) =
       if hg : g = 1 then .empty
-      else Monoid.CoprodI.Word.cons (i := true) ⟨g⟩ .empty
+      else Monoid.CoprodI.Word.cons (i := false) ⟨g⟩ .empty
         (by simp [Monoid.CoprodI.Word.fstIdx])
         (fun h ↦ hg (congrArg ULift.down h)) := by
   split_ifs with hg
@@ -213,14 +146,14 @@ theorem reducedWord_inl [DecidableEq G] (g : G) :
 theorem reducedWord_inr [DecidableEq H] (h : H) :
     reducedWord (inr h : G ∗ H) =
       if hh : h = 1 then .empty
-      else Monoid.CoprodI.Word.cons (i := false) ⟨h⟩ .empty
+      else Monoid.CoprodI.Word.cons (i := true) ⟨h⟩ .empty
         (by simp [Monoid.CoprodI.Word.fstIdx])
         (fun h' ↦ hh (congrArg ULift.down h')) := by
   split_ifs with hh
   · simp [hh]
   · exact reducedWord_inr_of_ne hh
 
-end EquivCoprodI
+end ReducedWord
 
 section WordLength
 
@@ -228,20 +161,20 @@ variable {G : Type u} {H : Type v} [Group G] [Group H]
 
 /-- Number of nontrivial `G`-letters in the canonical reduced word of `w : G ∗ H`. -/
 noncomputable def leftWordLength (w : G ∗ H) : ℕ :=
-  ((reducedWord w).toList.filter (fun p ↦ p.1 == true)).length
+  ((reducedWord w).toList.filter (fun p ↦ p.1 == false)).length
 
 /-- Number of nontrivial `H`-letters in the canonical reduced word of `w : G ∗ H`. -/
 noncomputable def rightWordLength (w : G ∗ H) : ℕ :=
-  ((reducedWord w).toList.filter (fun p ↦ p.1 == false)).length
+  ((reducedWord w).toList.filter (fun p ↦ p.1 == true)).length
 
 /-- Definitional unfolding of `Monoid.Coprod.leftWordLength`. -/
 lemma leftWordLength_def (w : G ∗ H) :
-    leftWordLength w = ((reducedWord w).toList.filter (fun p ↦ p.1 == true)).length :=
+    leftWordLength w = ((reducedWord w).toList.filter (fun p ↦ p.1 == false)).length :=
   rfl
 
 /-- Definitional unfolding of `Monoid.Coprod.rightWordLength`. -/
 lemma rightWordLength_def (w : G ∗ H) :
-    rightWordLength w = ((reducedWord w).toList.filter (fun p ↦ p.1 == false)).length :=
+    rightWordLength w = ((reducedWord w).toList.filter (fun p ↦ p.1 == true)).length :=
   rfl
 
 /-- The identity element `1 : G ∗ H` has left factor word length `0`. -/
@@ -356,20 +289,20 @@ private lemma filter_length_mul_le (b : Bool) (u v : G ∗ H) :
 /-- Subadditivity (triangle inequality) of `leftWordLength` under multiplication in `G ∗ H`. -/
 theorem leftWordLength_mul_le (u v : G ∗ H) :
     leftWordLength (u * v) ≤ leftWordLength u + leftWordLength v :=
-  filter_length_mul_le true u v
+  filter_length_mul_le false u v
 
 /-- Subadditivity (triangle inequality) of `rightWordLength` under multiplication in `G ∗ H`. -/
 theorem rightWordLength_mul_le (u v : G ∗ H) :
     rightWordLength (u * v) ≤ rightWordLength u + rightWordLength v :=
-  filter_length_mul_le false u v
+  filter_length_mul_le true u v
 
 private def swapLetter :
-    (Σ b : Bool, BoolFactor G H b) → (Σ b : Bool, BoolFactor H G b)
-  | ⟨true, x⟩ => ⟨false, x⟩
+    (Σ b : Bool, Factors G H b) → (Σ b : Bool, Factors H G b)
   | ⟨false, x⟩ => ⟨true, x⟩
+  | ⟨true, x⟩ => ⟨false, x⟩
 
 omit [Group G] [Group H] in
-private lemma swapLetter_fst (p : Σ b : Bool, BoolFactor G H b) :
+private lemma swapLetter_fst (p : Σ b : Bool, Factors G H b) :
     (swapLetter p).1 = !p.1 := by
   rcases p with ⟨_ | _, _⟩ <;> rfl
 
@@ -384,8 +317,8 @@ private lemma list_isChain_map {α β : Type*} {R : α → α → Prop} {S : β 
     rw [List.map_cons, List.map_cons, List.isChain_cons_cons]
     exact ⟨hf a b h.1, list_isChain_map f hf h.2⟩
 
-private def swapWord (w : Monoid.CoprodI.Word (BoolFactor G H)) :
-    Monoid.CoprodI.Word (BoolFactor H G) where
+private def swapWord (w : Monoid.CoprodI.Word (Factors G H)) :
+    Monoid.CoprodI.Word (Factors H G) where
   toList := w.toList.map swapLetter
   ne_one := by
     intro l hl
@@ -398,10 +331,10 @@ private def swapWord (w : Monoid.CoprodI.Word (BoolFactor G H)) :
     exact fun h ↦ hab (by cases a.1 <;> cases b.1 <;> simp_all)
 
 private def swapCoprodI :
-    Monoid.CoprodI (BoolFactor G H) →* Monoid.CoprodI (BoolFactor H G) :=
+    Monoid.CoprodI (Factors G H) →* Monoid.CoprodI (Factors H G) :=
   Monoid.CoprodI.lift fun b ↦ match b with
-    | true => (Monoid.CoprodI.of (i := false) : BoolFactor H G false →* _)
-    | false => (Monoid.CoprodI.of (i := true) : BoolFactor H G true →* _)
+    | false => (Monoid.CoprodI.of (i := true) : Factors H G true →* _)
+    | true => (Monoid.CoprodI.of (i := false) : Factors H G false →* _)
 
 private lemma swapCoprodI_equivCoprodI (u : G ∗ H) :
     swapCoprodI (equivCoprodI u) = equivCoprodI (swap G H u) := by
@@ -410,7 +343,7 @@ private lemma swapCoprodI_equivCoprodI (u : G ∗ H) :
   | inr h => simp [swapCoprodI]
   | mul x y hx hy => simp only [map_mul, hx, hy]
 
-private lemma swapWord_prod_list (l : List (Σ b : Bool, BoolFactor G H b)) :
+private lemma swapWord_prod_list (l : List (Σ b : Bool, Factors G H b)) :
     ((l.map swapLetter).map fun p ↦ Monoid.CoprodI.of p.snd).prod =
       swapCoprodI (l.map fun p ↦ Monoid.CoprodI.of p.snd).prod := by
   induction l with
@@ -421,7 +354,7 @@ private lemma swapWord_prod_list (l : List (Σ b : Bool, BoolFactor G H b)) :
     rcases a with ⟨b, x⟩
     cases b <;> rfl
 
-private lemma swapWord_prod (w : Monoid.CoprodI.Word (BoolFactor G H)) :
+private lemma swapWord_prod (w : Monoid.CoprodI.Word (Factors G H)) :
     (swapWord w).prod = swapCoprodI w.prod :=
   swapWord_prod_list w.toList
 
@@ -430,11 +363,11 @@ private lemma reducedWord_swap (u : G ∗ H) :
   apply reducedWord_eq_of_prod_eq
   rw [swapWord_prod, prod_reducedWord, swapCoprodI_equivCoprodI]
 
-private lemma filter_swapWord (w : Monoid.CoprodI.Word (BoolFactor G H)) (b : Bool) :
+private lemma filter_swapWord (w : Monoid.CoprodI.Word (Factors G H)) (b : Bool) :
     ((swapWord w).toList.filter (fun p ↦ p.1 == b)).length =
       (w.toList.filter (fun p ↦ p.1 == !b)).length := by
-  have hcomp : ((fun p : Σ i : Bool, BoolFactor H G i ↦ p.1 == b) ∘ swapLetter) =
-      fun p : Σ i : Bool, BoolFactor G H i ↦ p.1 == !b := by
+  have hcomp : ((fun p : Σ i : Bool, Factors H G i ↦ p.1 == b) ∘ swapLetter) =
+      fun p : Σ i : Bool, Factors G H i ↦ p.1 == !b := by
     ext p
     rcases p with ⟨_ | _, _⟩ <;> cases b <;> rfl
   simp only [swapWord, List.filter_map, List.length_map, hcomp]
@@ -453,11 +386,11 @@ theorem rightWordLength_swap (u : G ∗ H) :
     rightWordLength (swap G H u) = leftWordLength u := by
   rw [rightWordLength_def, reducedWord_swap, filter_swapWord, leftWordLength_def]; rfl
 
-private lemma eq_of_filter_true_eq_zero {w : Monoid.CoprodI.Word (BoolFactor G H)}
-    (hfilter : (w.toList.filter (fun p ↦ p.1 == true)).length = 0) :
-    w.prod ∈ (Monoid.CoprodI.of (i := false) : BoolFactor G H false →* _).range := by
+private lemma eq_of_filter_false_eq_zero {w : Monoid.CoprodI.Word (Factors G H)}
+    (hfilter : (w.toList.filter (fun p ↦ p.1 == false)).length = 0) :
+    w.prod ∈ (Monoid.CoprodI.of (i := true) : Factors G H true →* _).range := by
   rw [List.length_eq_zero_iff, List.filter_eq_nil_iff] at hfilter
-  have hf : ∀ x ∈ w.toList, ¬(x.1 == true) = true := hfilter
+  have hf : ∀ x ∈ w.toList, ¬(x.1 == false) = true := hfilter
   have hchain := w.chain_ne
   cases hl : w.toList with
   | nil => exact ⟨1, by simp [Monoid.CoprodI.Word.prod, hl]⟩
@@ -465,19 +398,19 @@ private lemma eq_of_filter_true_eq_zero {w : Monoid.CoprodI.Word (BoolFactor G H
     cases l' with
     | nil =>
       rcases a with ⟨_ | _, x⟩
-      · exact ⟨x, by simp [Monoid.CoprodI.Word.prod, hl]⟩
-      · exact absurd (by simp : (⟨true, x⟩ : Σ b, BoolFactor G H b).1 == true)
+      · exact absurd (by simp : (⟨false, x⟩ : Σ b, Factors G H b).1 == false)
           (hf _ (hl ▸ List.mem_cons_self))
+      · exact ⟨x, by simp [Monoid.CoprodI.Word.prod, hl]⟩
     | cons b l'' =>
       rw [hl, List.isChain_cons_cons] at hchain
-      have ha : a.1 = false := by
+      have ha : a.1 = true := by
         cases h1 : a.1
-        · rfl
         · exact absurd (by simp [h1]) (hf a (hl ▸ List.mem_cons_self))
-      have hb : b.1 = false := by
-        cases h1 : b.1
         · rfl
+      have hb : b.1 = true := by
+        cases h1 : b.1
         · exact absurd (by simp [h1]) (hf b (hl ▸ List.mem_cons_of_mem _ List.mem_cons_self))
+        · rfl
       exact absurd (ha.trans hb.symm) hchain.1
 
 /-- An element `w : G ∗ H` has `leftWordLength w = 0` if and only if it belongs to the range of
@@ -487,7 +420,7 @@ theorem leftWordLength_eq_zero_iff {w : G ∗ H} :
     leftWordLength w = 0 ↔ w ∈ (inr : H →* G ∗ H).range := by
   constructor
   · intro hw
-    obtain ⟨x, hx⟩ := eq_of_filter_true_eq_zero hw
+    obtain ⟨x, hx⟩ := eq_of_filter_false_eq_zero hw
     refine ⟨x.down, ?_⟩
     apply equivCoprodI.injective
     rw [equivCoprodI_inr, ← prod_reducedWord, ← hx]
@@ -614,15 +547,15 @@ theorem rightWordLength_evalAltLeft_le (aFirst : G) (pairs : List (H × G)) :
   exact leftWordLength_evalAltRight_le aFirst pairs
 
 private noncomputable def altTailList :
-    List (G × H) → List (Σ b : Bool, BoolFactor G H b)
+    List (G × H) → List (Σ b : Bool, Factors G H b)
   | [] => []
   | [(g, b)] => by
-    classical exact if b = 1 then [⟨true, ⟨g⟩⟩] else [⟨true, ⟨g⟩⟩, ⟨false, ⟨b⟩⟩]
-  | (g, b) :: p :: ps => ⟨true, ⟨g⟩⟩ :: ⟨false, ⟨b⟩⟩ :: altTailList (p :: ps)
+    classical exact if b = 1 then [⟨false, ⟨g⟩⟩] else [⟨false, ⟨g⟩⟩, ⟨true, ⟨b⟩⟩]
+  | (g, b) :: p :: ps => ⟨false, ⟨g⟩⟩ :: ⟨true, ⟨b⟩⟩ :: altTailList (p :: ps)
 
 private noncomputable def altWordList (bFirst : H) (pairs : List (G × H)) :
-    List (Σ b : Bool, BoolFactor G H b) := by
-  classical exact if bFirst = 1 then altTailList pairs else ⟨false, ⟨bFirst⟩⟩ :: altTailList pairs
+    List (Σ b : Bool, Factors G H b) := by
+  classical exact if bFirst = 1 then altTailList pairs else ⟨true, ⟨bFirst⟩⟩ :: altTailList pairs
 
 private lemma altTailList_ne_one (pairs : List (G × H))
     (hG : ∀ p ∈ pairs, p.1 ≠ 1) (hH : ∀ p ∈ pairs.dropLast, p.2 ≠ 1) :
@@ -657,7 +590,7 @@ private lemma altTailList_ne_one (pairs : List (G × H))
 omit [Group G] in
 private lemma altTailList_chain_and_head (pairs : List (G × H)) :
     (altTailList pairs).IsChain (fun a b ↦ a.1 ≠ b.1) ∧
-      ∀ x ∈ (altTailList pairs).head?, x.1 = true := by
+      ∀ x ∈ (altTailList pairs).head?, x.1 = false := by
   match pairs with
   | [] => simp [altTailList]
   | [(g, b)] =>
@@ -688,8 +621,8 @@ private lemma altTailList_prod (pairs : List (G × H)) :
     simp [evalAltRight_def, mul_assoc]
 
 omit [Group G] in
-private lemma altTailList_filter_true_length (pairs : List (G × H)) :
-    ((altTailList pairs).filter (fun p ↦ p.1 == true)).length = pairs.length := by
+private lemma altTailList_filter_false_length (pairs : List (G × H)) :
+    ((altTailList pairs).filter (fun p ↦ p.1 == false)).length = pairs.length := by
   match pairs with
   | [] => simp [altTailList]
   | [(g, b)] =>
@@ -697,18 +630,15 @@ private lemma altTailList_filter_true_length (pairs : List (G × H)) :
     dsimp [altTailList]
     split_ifs <;> simp
   | (g, b) :: p :: ps =>
-    have ih := altTailList_filter_true_length (p :: ps)
+    have ih := altTailList_filter_false_length (p :: ps)
     dsimp [altTailList]
     rw [List.filter_cons, List.filter_cons]
-    simp only [beq_self_eq_true, ↓reduceIte, Bool.false_beq, List.length_cons]
-    rw [ite_eq_right_iff.mpr (by intro h; cases h)]
-    change (List.filter (fun p ↦ p.1 == true) (altTailList (p :: ps))).length + 1 =
-      (p :: ps).length + 1
-    rw [ih]
+    simp only [beq_self_eq_true, ↓reduceIte, Bool.true_beq, Bool.false_eq_true,
+      List.length_cons, ih]
 
 private noncomputable def altWord (bFirst : H) (pairs : List (G × H))
     (hG : ∀ p ∈ pairs, p.1 ≠ 1) (hH : ∀ p ∈ pairs.dropLast, p.2 ≠ 1) :
-    Monoid.CoprodI.Word (BoolFactor G H) where
+    Monoid.CoprodI.Word (Factors G H) where
   toList := altWordList bFirst pairs
   ne_one := by
     classical
@@ -753,9 +683,10 @@ theorem leftWordLength_evalAltRight (bFirst : H) (pairs : List (G × H))
   rw [leftWordLength_def, reducedWord_evalAltRight bFirst pairs hG hH]
   dsimp [altWord, altWordList]
   split_ifs
-  · exact altTailList_filter_true_length pairs
-  · rw [List.filter_cons, ite_eq_right_iff.mpr (by intro h; cases h)]
-    exact altTailList_filter_true_length pairs
+  · exact altTailList_filter_false_length pairs
+  · rw [List.filter_cons]
+    simp only [Bool.true_beq, Bool.false_eq_true, ↓reduceIte]
+    exact altTailList_filter_false_length pairs
 
 /-- Exactness of `rightWordLength` on reduced left-first alternating words: if all `H`-letters in
 `pairs` and all interior `G`-letters in `pairs.dropLast` are nontrivial, then
@@ -766,17 +697,17 @@ theorem rightWordLength_evalAltLeft (aFirst : G) (pairs : List (H × G))
   rw [← leftWordLength_swap, swap_evalAltLeft]
   exact leftWordLength_evalAltRight aFirst pairs hH hG
 
-private def parseAltTail : List (Σ b : Bool, BoolFactor G H b) → List (G × H)
+private def parseAltTail : List (Σ b : Bool, Factors G H b) → List (G × H)
   | [] => []
-  | ⟨true, g⟩ :: [] => [(g.down, 1)]
-  | ⟨true, g⟩ :: ⟨false, b⟩ :: rest => (g.down, b.down) :: parseAltTail rest
+  | ⟨false, g⟩ :: [] => [(g.down, 1)]
+  | ⟨false, g⟩ :: ⟨true, b⟩ :: rest => (g.down, b.down) :: parseAltTail rest
   | _ => []
 
 omit [Group G] [Group H] in
-private lemma head_true_of_isChain_after_false {a : Σ b : Bool, BoolFactor G H b}
-    {rest : List (Σ b : Bool, BoolFactor G H b)} (ha : a.1 = false)
+private lemma head_false_of_isChain_after_true {a : Σ b : Bool, Factors G H b}
+    {rest : List (Σ b : Bool, Factors G H b)} (ha : a.1 = true)
     (hchain : (a :: rest).IsChain (fun x y ↦ x.1 ≠ y.1)) :
-    ∀ x ∈ rest.head?, x.1 = true := by
+    ∀ x ∈ rest.head?, x.1 = false := by
   intro x hx
   cases rest with
   | nil => simp at hx
@@ -785,104 +716,104 @@ private lemma head_true_of_isChain_after_false {a : Σ b : Bool, BoolFactor G H 
     subst hx
     rw [List.isChain_cons_cons] at hchain
     cases hy : y.1
-    · exact absurd (ha.trans hy.symm) hchain.1
     · rfl
+    · exact absurd (ha.trans hy.symm) hchain.1
 
 omit [Group G] in
-private lemma parseAltTail_length (l : List (Σ b : Bool, BoolFactor G H b))
-    (hchain : l.IsChain (fun a b ↦ a.1 ≠ b.1)) (htop : ∀ x ∈ l.head?, x.1 = true) :
-    (parseAltTail l).length = (l.filter (fun p ↦ p.1 == true)).length := by
+private lemma parseAltTail_length (l : List (Σ b : Bool, Factors G H b))
+    (hchain : l.IsChain (fun a b ↦ a.1 ≠ b.1)) (htop : ∀ x ∈ l.head?, x.1 = false) :
+    (parseAltTail l).length = (l.filter (fun p ↦ p.1 == false)).length := by
   match l with
   | [] => simp [parseAltTail]
-  | ⟨true, g⟩ :: [] => simp [parseAltTail]
-  | ⟨false, b⟩ :: _ => exact absurd (htop ⟨false, b⟩ (by simp)) (by simp)
-  | ⟨true, g⟩ :: ⟨true, g'⟩ :: _ =>
+  | ⟨false, g⟩ :: [] => simp [parseAltTail]
+  | ⟨true, b⟩ :: _ => exact absurd (htop ⟨true, b⟩ (by simp)) (by simp)
+  | ⟨false, g⟩ :: ⟨false, g'⟩ :: _ =>
     rw [List.isChain_cons_cons] at hchain
     exact absurd rfl hchain.1
-  | ⟨true, g⟩ :: ⟨false, b⟩ :: rest =>
+  | ⟨false, g⟩ :: ⟨true, b⟩ :: rest =>
     have ih := parseAltTail_length rest hchain.tail.tail
-      (head_true_of_isChain_after_false rfl hchain.tail)
+      (head_false_of_isChain_after_true rfl hchain.tail)
     dsimp [parseAltTail]
     rw [List.filter_cons, List.filter_cons]
     simp [ih]
 
-private lemma parseAltTail_prod (l : List (Σ b : Bool, BoolFactor G H b))
-    (hchain : l.IsChain (fun a b ↦ a.1 ≠ b.1)) (htop : ∀ x ∈ l.head?, x.1 = true) :
+private lemma parseAltTail_prod (l : List (Σ b : Bool, Factors G H b))
+    (hchain : l.IsChain (fun a b ↦ a.1 ≠ b.1)) (htop : ∀ x ∈ l.head?, x.1 = false) :
     equivCoprodI (evalAltRight (1 : H) (parseAltTail l)) =
       (l.map fun p ↦ Monoid.CoprodI.of p.snd).prod := by
   match l with
   | [] => simp [parseAltTail]
-  | ⟨true, g⟩ :: [] =>
+  | ⟨false, g⟩ :: [] =>
     rcases g with ⟨g⟩
     simp [parseAltTail, evalAltRight_def]
-  | ⟨false, b⟩ :: _ => exact absurd (htop ⟨false, b⟩ (by simp)) (by simp)
-  | ⟨true, g⟩ :: ⟨true, g'⟩ :: _ =>
+  | ⟨true, b⟩ :: _ => exact absurd (htop ⟨true, b⟩ (by simp)) (by simp)
+  | ⟨false, g⟩ :: ⟨false, g'⟩ :: _ =>
     rw [List.isChain_cons_cons] at hchain
     exact absurd rfl hchain.1
-  | ⟨true, g⟩ :: ⟨false, b⟩ :: rest =>
+  | ⟨false, g⟩ :: ⟨true, b⟩ :: rest =>
     rcases g with ⟨g⟩; rcases b with ⟨b⟩
     have ih := parseAltTail_prod rest hchain.tail.tail
-      (head_true_of_isChain_after_false rfl hchain.tail)
+      (head_false_of_isChain_after_true rfl hchain.tail)
     dsimp [parseAltTail]
     rw [List.map_cons, List.map_cons, List.prod_cons, List.prod_cons, ← ih]
     simp [evalAltRight_def, mul_assoc]
 
-private lemma parseAltTail_fst_ne_one (l : List (Σ b : Bool, BoolFactor G H b))
+private lemma parseAltTail_fst_ne_one (l : List (Σ b : Bool, Factors G H b))
     (hne : ∀ x ∈ l, x.2 ≠ 1)
-    (hchain : l.IsChain (fun a b ↦ a.1 ≠ b.1)) (htop : ∀ x ∈ l.head?, x.1 = true) :
+    (hchain : l.IsChain (fun a b ↦ a.1 ≠ b.1)) (htop : ∀ x ∈ l.head?, x.1 = false) :
     ∀ p ∈ parseAltTail l, p.1 ≠ 1 := by
   match l with
   | [] => simp [parseAltTail]
-  | ⟨true, g⟩ :: [] =>
+  | ⟨false, g⟩ :: [] =>
     intro p hp
     simp only [parseAltTail, List.mem_singleton] at hp
     subst hp
-    exact fun h ↦ hne ⟨true, g⟩ List.mem_cons_self (congrArg ULift.up h)
-  | ⟨false, b⟩ :: _ => exact absurd (htop ⟨false, b⟩ (by simp)) (by simp)
-  | ⟨true, g⟩ :: ⟨true, g'⟩ :: _ =>
+    exact fun h ↦ hne ⟨false, g⟩ List.mem_cons_self (congrArg ULift.up h)
+  | ⟨true, b⟩ :: _ => exact absurd (htop ⟨true, b⟩ (by simp)) (by simp)
+  | ⟨false, g⟩ :: ⟨false, g'⟩ :: _ =>
     rw [List.isChain_cons_cons] at hchain
     exact absurd rfl hchain.1
-  | ⟨true, g⟩ :: ⟨false, b⟩ :: rest =>
+  | ⟨false, g⟩ :: ⟨true, b⟩ :: rest =>
     have ih := parseAltTail_fst_ne_one rest
       (fun x hx ↦ hne x (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hx)))
-      hchain.tail.tail (head_true_of_isChain_after_false rfl hchain.tail)
+      hchain.tail.tail (head_false_of_isChain_after_true rfl hchain.tail)
     intro p hp
     dsimp [parseAltTail] at hp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
-    · exact fun h ↦ hne ⟨true, g⟩ List.mem_cons_self (congrArg ULift.up h)
+    · exact fun h ↦ hne ⟨false, g⟩ List.mem_cons_self (congrArg ULift.up h)
     · exact ih p hp
 
-private lemma parseAltTail_dropLast_snd_ne_one (l : List (Σ b : Bool, BoolFactor G H b))
+private lemma parseAltTail_dropLast_snd_ne_one (l : List (Σ b : Bool, Factors G H b))
     (hne : ∀ x ∈ l, x.2 ≠ 1)
-    (hchain : l.IsChain (fun a b ↦ a.1 ≠ b.1)) (htop : ∀ x ∈ l.head?, x.1 = true) :
+    (hchain : l.IsChain (fun a b ↦ a.1 ≠ b.1)) (htop : ∀ x ∈ l.head?, x.1 = false) :
     ∀ p ∈ (parseAltTail l).dropLast, p.2 ≠ 1 := by
   match l with
   | [] => simp [parseAltTail]
-  | ⟨true, g⟩ :: [] => simp [parseAltTail]
-  | ⟨false, b⟩ :: _ => exact absurd (htop ⟨false, b⟩ (by simp)) (by simp)
-  | ⟨true, g⟩ :: ⟨true, g'⟩ :: _ =>
+  | ⟨false, g⟩ :: [] => simp [parseAltTail]
+  | ⟨true, b⟩ :: _ => exact absurd (htop ⟨true, b⟩ (by simp)) (by simp)
+  | ⟨false, g⟩ :: ⟨false, g'⟩ :: _ =>
     rw [List.isChain_cons_cons] at hchain
     exact absurd rfl hchain.1
-  | ⟨true, g⟩ :: ⟨false, b⟩ :: [] => simp [parseAltTail]
-  | ⟨true, g⟩ :: ⟨false, b⟩ :: y :: ys =>
-    have hy : y.1 = true :=
-      head_true_of_isChain_after_false rfl hchain.tail y (by simp)
+  | ⟨false, g⟩ :: ⟨true, b⟩ :: [] => simp [parseAltTail]
+  | ⟨false, g⟩ :: ⟨true, b⟩ :: y :: ys =>
+    have hy : y.1 = false :=
+      head_false_of_isChain_after_true rfl hchain.tail y (by simp)
     have hrest_chain : (y :: ys).IsChain (fun a b ↦ a.1 ≠ b.1) := hchain.tail.tail
-    have hrest_top : ∀ x ∈ (y :: ys).head?, x.1 = true :=
-      head_true_of_isChain_after_false rfl hchain.tail
+    have hrest_top : ∀ x ∈ (y :: ys).head?, x.1 = false :=
+      head_false_of_isChain_after_true rfl hchain.tail
     have hne_nil : parseAltTail (y :: ys) ≠ [] := by
       rcases y with ⟨b', z⟩
       cases b'
-      · exact absurd hy (by simp)
       · cases ys with
         | nil => simp [parseAltTail]
         | cons u us =>
           rcases u with ⟨b'', w⟩
           cases b''
-          · simp [parseAltTail]
           · rw [List.isChain_cons_cons] at hrest_chain
             exact absurd rfl hrest_chain.1
+          · simp [parseAltTail]
+      · exact absurd hy (by simp)
     have ih := parseAltTail_dropLast_snd_ne_one (y :: ys)
       (fun x hx ↦ hne x (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hx)))
       hrest_chain hrest_top
@@ -890,7 +821,7 @@ private lemma parseAltTail_dropLast_snd_ne_one (l : List (Σ b : Bool, BoolFacto
     dsimp [parseAltTail] at hp
     rw [List.dropLast_cons_of_ne_nil hne_nil, List.mem_cons] at hp
     rcases hp with rfl | hp
-    · exact fun h ↦ hne ⟨false, b⟩ (List.mem_cons_of_mem _ List.mem_cons_self)
+    · exact fun h ↦ hne ⟨true, b⟩ (List.mem_cons_of_mem _ List.mem_cons_self)
         (congrArg ULift.up h)
     · exact ih p hp
 
@@ -916,8 +847,8 @@ theorem exists_evalAltRight (w : G ∗ H) :
   | cons a l' =>
     rcases a with ⟨b0, x⟩
     cases b0 with
-    | true =>
-      have htop : ∀ y ∈ (reducedWord w).toList.head?, y.1 = true := by
+    | false =>
+      have htop : ∀ y ∈ (reducedWord w).toList.head?, y.1 = false := by
         intro y hy
         simp only [hl, List.head?_cons, Option.mem_some_iff] at hy
         subst hy
@@ -928,12 +859,12 @@ theorem exists_evalAltRight (w : G ∗ H) :
       · apply equivCoprodI.injective
         rw [parseAltTail_prod _ hchain htop, hprod]
       · rw [leftWordLength_def, parseAltTail_length _ hchain htop]
-    | false =>
+    | true =>
       have hl'_ne : ∀ y ∈ l', y.2 ≠ 1 :=
         fun y hy ↦ hne y (hl ▸ List.mem_cons_of_mem _ hy)
       have hl'_chain : l'.IsChain (fun a b ↦ a.1 ≠ b.1) := (hl ▸ hchain).tail
-      have hl'_top : ∀ y ∈ l'.head?, y.1 = true :=
-        head_true_of_isChain_after_false rfl (hl ▸ hchain)
+      have hl'_top : ∀ y ∈ l'.head?, y.1 = false :=
+        head_false_of_isChain_after_true rfl (hl ▸ hchain)
       refine ⟨x.down, parseAltTail l', ?_, ?_,
         parseAltTail_fst_ne_one _ hl'_ne hl'_chain hl'_top,
         parseAltTail_dropLast_snd_ne_one _ hl'_ne hl'_chain hl'_top⟩
@@ -963,19 +894,14 @@ theorem exists_evalAltLeft (w : G ∗ H) :
   · rw [hlen, leftWordLength_swap]
 
 omit [Group G] [Group H] in
-private lemma sigma_true_eq {g₁ g₂ : G}
-    (h : (⟨true, ⟨g₁⟩⟩ : Σ b : Bool, BoolFactor G H b) = ⟨true, ⟨g₂⟩⟩) : g₁ = g₂ :=
+private lemma sigma_false_eq {g₁ g₂ : G}
+    (h : (⟨false, ⟨g₁⟩⟩ : Σ b : Bool, Factors G H b) = ⟨false, ⟨g₂⟩⟩) : g₁ = g₂ :=
   congrArg ULift.down (eq_of_heq (Sigma.mk.inj h).2)
 
 omit [Group G] [Group H] in
-private lemma sigma_false_eq {b₁ b₂ : H}
-    (h : (⟨false, ⟨b₁⟩⟩ : Σ b : Bool, BoolFactor G H b) = ⟨false, ⟨b₂⟩⟩) : b₁ = b₂ :=
+private lemma sigma_true_eq {b₁ b₂ : H}
+    (h : (⟨true, ⟨b₁⟩⟩ : Σ b : Bool, Factors G H b) = ⟨true, ⟨b₂⟩⟩) : b₁ = b₂ :=
   congrArg ULift.down (eq_of_heq (Sigma.mk.inj h).2)
-
-omit [Group G] in
-private lemma altTailList_ne_nil_of_cons_cons {p : G × H} {ps : List (G × H)} :
-    ∀ (x : G × H), altTailList (G := G) (H := H) (x :: p :: ps) ≠ []
-  | (_, _) => by simp [altTailList]
 
 private lemma altTailList_inj :
     ∀ {l₁ l₂ : List (G × H)},
@@ -994,11 +920,11 @@ private lemma altTailList_inj :
     dsimp [altTailList] at h
     split_ifs at h with hb₁ hb₂
     · simp only [List.cons.injEq, and_true] at h
-      rw [sigma_true_eq h, hb₁, hb₂]
+      rw [sigma_false_eq h, hb₁, hb₂]
     · cases h
     · cases h
     · simp only [List.cons.injEq, and_true] at h
-      rw [sigma_true_eq h.1, sigma_false_eq h.2]
+      rw [sigma_false_eq h.1, sigma_true_eq h.2]
   | [(g₁, b₁)], (g₂, b₂) :: p₂ :: ps₂, _, _, _, _, h => by
     classical
     dsimp [altTailList] at h
@@ -1045,7 +971,7 @@ private lemma altTailList_inj :
         rw [List.dropLast_cons_of_ne_nil (List.cons_ne_nil p₂ ps₂)]
         exact List.mem_cons_of_mem _ hq))
       htail
-    rw [sigma_true_eq hg, sigma_false_eq hb, ih]
+    rw [sigma_false_eq hg, sigma_true_eq hb, ih]
 
 /-- Uniqueness of reduced alternating normal forms: if two reduced alternating representations
 evaluate to the same element of `G ∗ H`, then their initial right-factor elements and pair lists
@@ -1071,7 +997,7 @@ theorem eq_of_evalAltRight_eq {b₁ b₂ : H} {pairs₁ pairs₂ : List (G × H)
     | nil => rw [ht₁] at hword; cases hword
     | cons x xs =>
       rw [ht₁] at hword
-      have hx : x.1 = true := h1 x (by simp [ht₁])
+      have hx : x.1 = false := h1 x (by simp [ht₁])
       cases hword
       simp at hx
   · exfalso
@@ -1079,11 +1005,11 @@ theorem eq_of_evalAltRight_eq {b₁ b₂ : H} {pairs₁ pairs₂ : List (G × H)
     | nil => rw [ht₂] at hword; cases hword
     | cons x xs =>
       rw [ht₂] at hword
-      have hx : x.1 = true := h2 x (by simp [ht₂])
+      have hx : x.1 = false := h2 x (by simp [ht₂])
       cases hword
       simp at hx
   · simp only [List.cons.injEq] at hword
-    exact ⟨sigma_false_eq hword.1, altTailList_inj hG₁ hH₁ hG₂ hH₂ hword.2⟩
+    exact ⟨sigma_true_eq hword.1, altTailList_inj hG₁ hH₁ hG₂ hH₂ hword.2⟩
 
 end AlternatingNormalForm
 

@@ -52,6 +52,11 @@ when $A, B \ge 0$, and $0$ otherwise.
   `Matrix.PosDef.existsUnique_unitary_posSemidefGeometricMean_eq`.
 - `Matrix.posSemidefGeometricMean_diagonal_ofReal`,
   `Matrix.exists_posSemidefGeometricMean_singular_fin_two`.
+
+## References
+
+* Jean-Christophe Bourin, Eun-Young Lee, *Diagonal and off-diagonal blocks of positive definite
+  partitioned matrices*, arXiv:2307.02034 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -53,6 +53,11 @@ Berezin symbol.
   `InnerProductSpace.not_isOverfilling_zero`: canonical discrete Hilbert-basis and restricted
   Euclidean Fourier exponential overfilling families, together with a nontrivial non-overfilling
   benchmark.
+
+## References
+
+* Timon Ruben Weinmann, *The Coherent State Transform and an Application to the Hyperbolic
+  Laplacian*, arXiv:2406.16657 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

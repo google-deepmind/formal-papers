@@ -65,6 +65,8 @@ operators `PaperLib.Polynomial.bernsteinKantorovich` and
   Operators*, *Canad. J. Math.* 28 (1976), 1224–1250, `doi:10.4153/cjm-1976-123-8`.
 - A.-M. Acu, N. Manav, and D. F. Sofonea, *Approximation properties of lambda-Kantorovich
   operators*, *J. Inequal. Appl.* 2018, `doi:10.1186/s13660-018-1795-7`.
+* Sorin G. Gal, *Semi-discrete Gruss-Voronovskaya-type and Gruss-type estimates for
+  Bernstein-Kantorovich polynomials*, arXiv:2010.02697 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -751,12 +753,12 @@ theorem abs_bernsteinKantorovichPosLinearMap_sub_le_two_mul_modulus (n : ℕ)
     dsimp [δ]
     rw [div_pow, one_pow, mul_pow, Real.sq_sqrt (by norm_num), Real.sq_sqrt hn1.le]
   have hsm := (bernsteinKantorovichPosLinearMap n).abs_apply_sub_le_shishaMond_sq f x hδ_pos
-  rw [bernsteinKantorovichPosLinearMap_one, ContinuousMap.one_apply, sub_self, abs_zero, mul_zero,
+  rw [bernsteinKantorovichPosLinearMap_one, one_apply, sub_self, abs_zero, mul_zero,
     zero_add, bernsteinKantorovichPosLinearMap_centralMoment_two, hδ_sq] at hsm
   have hvar : ((x : ℝ) * (1 - x) * ((n : ℝ) - 1) + 1 / 3) / ((n : ℝ) + 1) ^ 2 ≤
       1 / (3 * ((n : ℝ) + 1)) := by
     simpa only [PaperLib.Polynomial.eval_bernsteinKantorovich_sub_sq] using
-      PaperLib.Polynomial.eval_bernsteinKantorovich_sub_sq_le_one_div_three (n := n) x.2
+      PaperLib.Polynomial.eval_bernsteinKantorovich_sub_sq_le_one_div_three (n := n) x.property
   have hdiv : (((x : ℝ) * (1 - x) * ((n : ℝ) - 1) + 1 / 3) / ((n : ℝ) + 1) ^ 2) /
       (1 / (3 * ((n : ℝ) + 1))) ≤ 1 :=
     (div_le_one (by positivity)).mpr hvar
@@ -784,7 +786,7 @@ theorem tendsto_bernsteinKantorovichPosLinearMap (f : C(unitInterval, ℝ)) :
     have hcid : ContinuousOn (fun t : ℝ ↦ t) (Set.Icc (0 : ℝ) 1) := continuousOn_id
     have hτ : τ = ⟨unitInterval.domRestrict (fun t : ℝ ↦ t), hcid.domRestrict⟩ := by
       ext t; simp [τ]
-    rw [ContinuousMap.sub_apply, Real.norm_eq_abs]
+    rw [sub_apply, Real.norm_eq_abs]
     have hx_eval : bernsteinKantorovichPosLinearMap n τ x =
         (x : ℝ) + (1 - 2 * (x : ℝ)) / (2 * ((n : ℝ) + 1)) := by
       rw [hτ, bernsteinKantorovichPosLinearMap_restrict n hcid x,
@@ -792,7 +794,7 @@ theorem tendsto_bernsteinKantorovichPosLinearMap (f : C(unitInterval, ℝ)) :
     rw [hx_eval, show τ x = (x : ℝ) from rfl, add_sub_cancel_left, abs_div,
       abs_of_pos (by positivity : (0 : ℝ) < 2 * ((n : ℝ) + 1))]
     exact div_le_div_of_nonneg_right
-      (abs_le.mpr ⟨by linarith [x.2.2], by linarith [x.2.1]⟩) (by positivity)
+      (abs_le.mpr ⟨by linarith [x.property.2], by linarith [x.property.1]⟩) (by positivity)
   · rw [tendsto_iff_norm_sub_tendsto_zero]
     let τ : C(unitInterval, ℝ) := ContinuousMap.restrict unitInterval (.id ℝ)
     have hinv : Tendsto (fun n : ℕ ↦ 4 / ((n : ℝ) + 1)) atTop (𝓝 0) := by
@@ -803,7 +805,7 @@ theorem tendsto_bernsteinKantorovichPosLinearMap (f : C(unitInterval, ℝ)) :
     refine (ContinuousMap.norm_le _ (by positivity)).mpr fun x ↦ ?_
     have hτ2 : τ ^ 2 = ⟨unitInterval.domRestrict (fun t : ℝ ↦ t ^ 2),
         (continuous_pow 2).continuousOn.domRestrict⟩ := by ext t; simp [τ]
-    rw [ContinuousMap.sub_apply, Real.norm_eq_abs]
+    rw [sub_apply, Real.norm_eq_abs]
     have hx_eval : bernsteinKantorovichPosLinearMap n (τ ^ 2) x =
         (((n : ℝ) * ((n : ℝ) - 1) * (x : ℝ) ^ 2 + 2 * (n : ℝ) * (x : ℝ) + 1 / 3) /
           ((n : ℝ) + 1) ^ 2) := by
@@ -816,8 +818,8 @@ theorem tendsto_bernsteinKantorovichPosLinearMap (f : C(unitInterval, ℝ)) :
         ((-3 * (n : ℝ) - 1) * (x : ℝ) ^ 2 + 2 * (n : ℝ) * (x : ℝ) + 1 / 3) /
           ((n : ℝ) + 1) ^ 2 by field_simp [hn1.ne']; ring,
       abs_div, abs_of_pos (sq_pos_of_pos hn1), div_le_div_iff₀ (sq_pos_of_pos hn1) hn1]
-    have hx0 : 0 ≤ (x : ℝ) := x.2.1
-    have hx1 : (x : ℝ) ≤ 1 := x.2.2
+    have hx0 : 0 ≤ (x : ℝ) := x.property.1
+    have hx1 : (x : ℝ) ≤ 1 := x.property.2
     have hx2_le : (x : ℝ) ^ 2 ≤ 1 := by nlinarith
     have habs_num :
         |(-3 * (n : ℝ) - 1) * (x : ℝ) ^ 2 + 2 * (n : ℝ) * (x : ℝ) + 1 / 3| ≤
@@ -868,9 +870,9 @@ theorem tendsto_bernsteinKantorovichPosLinearMap_voronovskaya {x : unitInterval}
       ((bernsteinKantorovichPosLinearMap n).centralMoment_four_nonneg x)) (fun n ↦ ?_) hupper
     dsimp [α]
     rw [bernsteinKantorovichPosLinearMap_centralMoment_eq_eval]
-    refine (PaperLib.Polynomial.mul_eval_bernsteinKantorovich_sub_pow_four_le x.2).trans ?_
+    refine (PaperLib.Polynomial.mul_eval_bernsteinKantorovich_sub_pow_four_le x.property).trans ?_
     refine (mul_le_mul_of_nonneg_left
-      (PaperLib.Polynomial.eval_bernsteinKantorovich_sub_sq_le_one_div_three (n := n) x.2)
+      (PaperLib.Polynomial.eval_bernsteinKantorovich_sub_sq_le_one_div_three (n := n) x.property)
       (by norm_num)).trans_eq ?_
     have hn1 : ((n : ℝ) + 1) ≠ 0 := by positivity
     field_simp [hn1]

@@ -37,6 +37,11 @@ exact kernel dimension formula over any field of characteristic zero under stand
   `LieAlgebra.Symplectic.finrank_ker_symplecticContract`: surjectivity of `θ_j` (`2 ≤ j ≤ n + 1`)
   over a field of characteristic zero and exact kernel dimension
   `(2 * n).choose j - (2 * n).choose (j - 2)`.
+
+## References
+
+* Vyacheslav Futorny, Santanu Tantubay, *Representations of Hamiltonian Lie algebras*,
+  arXiv:2503.00749 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,7 +103,7 @@ theorem sp_lie_ιMulti (j : ℕ) (X : sp (Fin n) R) (v : Fin j → stdSpace n R)
       ∑ i : Fin j, exteriorPower.ιMulti R j
         (Function.update v i ((X : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) *ᵥ v i)) := by
   rw [sp_lie_extPower_def, spExtLieHom_apply, exteriorPower.lieMap_apply_ιMulti]
-  simp only [Matrix.toLin'_apply]
+  rfl
 
 /-- Leibniz rule for the `sp (Fin n) R`-action on wedge products of exterior powers. -/
 theorem sp_lie_wedge {a b : ℕ} (X : sp (Fin n) R)
@@ -312,7 +317,7 @@ theorem symplecticContract_zero (x : ⋀[R]^0 (stdSpace n R)) :
     symplecticContract n R 0 x = 0 := by
   apply Subtype.ext; rw [coe_symplecticContract_apply, Submodule.coe_zero, extAlgContract_apply]
   refine neg_eq_zero.mpr (Finset.sum_eq_zero fun i _ ↦ ?_)
-  rw [TauCeti.ExteriorAlgebra.contractLeft_eq_zero_of_mem_exteriorPower_zero _ x.2, map_zero]
+  rw [TauCeti.ExteriorAlgebra.contractLeft_eq_zero_of_mem_exteriorPower_zero _ x.property, map_zero]
 
 @[simp]
 theorem symplecticContract_one (x : ⋀[R]^1 (stdSpace n R)) :
@@ -320,7 +325,7 @@ theorem symplecticContract_one (x : ⋀[R]^1 (stdSpace n R)) :
   apply Subtype.ext; rw [coe_symplecticContract_apply, Submodule.coe_zero, extAlgContract_apply]
   refine neg_eq_zero.mpr (Finset.sum_eq_zero fun i _ ↦ ?_)
   exact TauCeti.ExteriorAlgebra.contractLeft_eq_zero_of_mem_exteriorPower_zero _
-    (TauCeti.ExteriorAlgebra.contractLeft_mem_exteriorPower _ x.2)
+    (TauCeti.ExteriorAlgebra.contractLeft_mem_exteriorPower _ x.property)
 
 private lemma contractLeft_contractLeft_ιMulti {j : ℕ} (d₁ d₂ : Module.Dual R (stdSpace n R))
     (v : Fin (j + 2) → stdSpace n R) :
@@ -530,37 +535,38 @@ theorem symplecticContract_lie (j : ℕ) (X : sp (Fin n) R) (x : ⋀[R]^j (stdSp
           (Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ q⟩)]
       have hterm_p1 :
           ((-1 : R) ^ (p.val + q.val + 1) *
-              (Function.update v p (X.1 *ᵥ v p) p ⬝ᵥ
-                symplecticBar n R (Function.update v p (X.1 *ᵥ v p) q))) •
-            exteriorPower.ιMulti R m (Function.update v p (X.1 *ᵥ v p) ∘ removePair p q) =
-          ((-1 : R) ^ (p.val + q.val + 1) * ((X.1 *ᵥ v p) ⬝ᵥ symplecticBar n R (v q))) •
+              (Function.update v p (X.val *ᵥ v p) p ⬝ᵥ
+                symplecticBar n R (Function.update v p (X.val *ᵥ v p) q))) •
+            exteriorPower.ιMulti R m (Function.update v p (X.val *ᵥ v p) ∘ removePair p q) =
+          ((-1 : R) ^ (p.val + q.val + 1) * ((X.val *ᵥ v p) ⬝ᵥ symplecticBar n R (v q))) •
             exteriorPower.ιMulti R m (v ∘ removePair p q) := by
         rw [Function.update_self, Function.update_of_ne hne.symm]
         congr 2; funext i; exact Function.update_of_ne (removePair_ne_left hne i) _ _
       have hterm_q1 :
           ((-1 : R) ^ (p.val + q.val + 1) *
-              (Function.update v q (X.1 *ᵥ v q) p ⬝ᵥ
-                symplecticBar n R (Function.update v q (X.1 *ᵥ v q) q))) •
-            exteriorPower.ιMulti R m (Function.update v q (X.1 *ᵥ v q) ∘ removePair p q) =
-          ((-1 : R) ^ (p.val + q.val + 1) * (v p ⬝ᵥ symplecticBar n R (X.1 *ᵥ v q))) •
+              (Function.update v q (X.val *ᵥ v q) p ⬝ᵥ
+                symplecticBar n R (Function.update v q (X.val *ᵥ v q) q))) •
+            exteriorPower.ιMulti R m (Function.update v q (X.val *ᵥ v q) ∘ removePair p q) =
+          ((-1 : R) ^ (p.val + q.val + 1) * (v p ⬝ᵥ symplecticBar n R (X.val *ᵥ v q))) •
             exteriorPower.ιMulti R m (v ∘ removePair p q) := by
         rw [Function.update_self, Function.update_of_ne hne]
         congr 2; funext i; exact Function.update_of_ne (removePair_ne_right hne i) _ _
       have hpq_sum :
-          ((-1 : R) ^ (p.val + q.val + 1) * ((X.1 *ᵥ v p) ⬝ᵥ symplecticBar n R (v q))) •
+          ((-1 : R) ^ (p.val + q.val + 1) * ((X.val *ᵥ v p) ⬝ᵥ symplecticBar n R (v q))) •
               exteriorPower.ιMulti R m (v ∘ removePair p q) +
-            ((-1 : R) ^ (p.val + q.val + 1) * (v p ⬝ᵥ symplecticBar n R (X.1 *ᵥ v q))) •
+            ((-1 : R) ^ (p.val + q.val + 1) * (v p ⬝ᵥ symplecticBar n R (X.val *ᵥ v q))) •
               exteriorPower.ιMulti R m (v ∘ removePair p q) = 0 := by
-        rw [← add_smul, ← mul_add, dotProduct_symplecticBar_lie_add n R X.2, mul_zero, zero_smul]
+        rw [← add_smul, ← mul_add, dotProduct_symplecticBar_lie_add n R X.property, mul_zero,
+            zero_smul]
       have hrest :
           (∑ t ∈ (Finset.univ.erase p).erase q,
             ((-1 : R) ^ (p.val + q.val + 1) *
-                (Function.update v t (X.1 *ᵥ v t) p ⬝ᵥ
-                  symplecticBar n R (Function.update v t (X.1 *ᵥ v t) q))) •
-              exteriorPower.ιMulti R m (Function.update v t (X.1 *ᵥ v t) ∘ removePair p q)) =
+                (Function.update v t (X.val *ᵥ v t) p ⬝ᵥ
+                  symplecticBar n R (Function.update v t (X.val *ᵥ v t) q))) •
+              exteriorPower.ιMulti R m (Function.update v t (X.val *ᵥ v t) ∘ removePair p q)) =
           ((-1 : R) ^ (p.val + q.val + 1) * (v p ⬝ᵥ symplecticBar n R (v q))) •
             ∑ k : Fin m, exteriorPower.ιMulti R m
-              (Function.update (v ∘ removePair p q) k (X.1 *ᵥ (v ∘ removePair p q) k)) := by
+              (Function.update (v ∘ removePair p q) k (X.val *ᵥ (v ∘ removePair p q) k)) := by
         rw [Finset.smul_sum]
         refine Finset.sum_bij (fun t ht ↦
           ((mem_range_removePair_iff hpq t).mpr
@@ -685,24 +691,8 @@ private lemma sum_ι_mul_contractLeft_coord {d : ℕ} {x : ExteriorAlgebra R (st
         CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R (stdSpace n R)))
           (stdCoord n R p) x =
       (d : R) • x := by
-  rcases d with _ | m
-  · simp only [Nat.cast_zero, zero_smul]
-    refine Finset.sum_eq_zero fun p _ ↦ ?_
-    rw [TauCeti.ExteriorAlgebra.contractLeft_eq_zero_of_mem_exteriorPower_zero _ hx, mul_zero]
-  · let b := Pi.basisFun R (Fin n ⊕ Fin n)
-    have hsum := congrArg (fun f : Module.End R (⋀[R]^(m + 1) (stdSpace n R)) ↦
-      (f ⟨x, hx⟩ : ExteriorAlgebra R (stdSpace n R)))
-      (b.sum_wedgeLeft_comp_koszulDifferential_coord m)
-    simp only [LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply,
-      Submodule.coe_sum, TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply,
-      TauCeti.coe_koszulDifferential_apply] at hsum
-    have hrhs :
-        (((m + 1) • (⟨x, hx⟩ : ⋀[R]^(m + 1) (stdSpace n R)) :
-            ⋀[R]^(m + 1) (stdSpace n R)) : ExteriorAlgebra R (stdSpace n R)) =
-          ((m + 1 : ℕ) : R) • x := by
-      rw [Submodule.coe_smul_of_tower, Nat.cast_smul_eq_nsmul]
-    rw [hrhs] at hsum
-    simpa [b, stdCoord, Pi.basisFun_apply] using hsum
+  simpa [stdCoord, Pi.basisFun_apply, Nat.cast_smul_eq_nsmul] using
+    (Pi.basisFun R (Fin n ⊕ Fin n)).sum_ι_mul_contractLeft_coord hx
 
 /-- Commutation relation `Θ(Ω ∧ x) = (n - d) x + Ω ∧ Θ(x)` on `x ∈ ⋀[R]^d (stdSpace n R)`. -/
 theorem extAlgContract_symplecticBivector_mul {d : ℕ} {x : ExteriorAlgebra R (stdSpace n R)}
@@ -893,7 +883,7 @@ theorem symplecticContract_surjective {j : ℕ} (hj2 : 2 ≤ j) (hjn : j ≤ n +
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le' hj2
   intro y
   have hy_pow : (y : ExteriorAlgebra K (stdSpace n K)) ∈ ⋀[K]^d (stdSpace n K) := by
-    simpa only [Nat.add_sub_cancel] using y.2
+    simpa only [Nat.add_sub_cancel] using y.property
   obtain ⟨x, hxmem, hxeq⟩ := exists_extAlgContract_eq_lefschetzMap_pow n K (d + 1) 1 d
     (le_refl 1) (by omega) hy_pow (extAlgContract_pow_eq_zero n K d hy_pow)
   rw [mul_one] at hxmem

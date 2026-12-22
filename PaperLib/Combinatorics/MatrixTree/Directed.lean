@@ -39,6 +39,11 @@ choices (`IsAcyclicChoice`, `inArborescenceEquivAcyclicChoice`), and `Graph.IsTr
   `DirectedMultigraph.isInArborescence_iff_unique_directedWalk`,
   `DirectedMultigraph.isInArborescence_iff_isTree_and_reaches`,
   `DirectedMultigraph.exists_indeg_eq_zero_of_isInArborescence`
+
+## References
+
+* Erich Cavalcanti, *Feynman Amplitudes in Periodically Compactified Spaces -- Spin 0*,
+  arXiv:2105.14425 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -269,44 +274,44 @@ theorem exists_outdeg_pos_and_indeg_le_outdeg [Fintype E] [DecidableEq V] [Nonem
 /-- Delete a single edge `e` from `G`. -/
 def deleteEdge (G : DirectedMultigraph V E) (e : E) :
     DirectedMultigraph V {a : E // a ≠ e} where
-  src a := G.src a.1
-  tgt a := G.tgt a.1
+  src a := G.src a.val
+  tgt a := G.tgt a.val
 
 @[simp, grind =]
 theorem deleteEdge_src (G : DirectedMultigraph V E) (e : E) (a : {a : E // a ≠ e}) :
-    (G.deleteEdge e).src a = G.src a.1 := rfl
+    (G.deleteEdge e).src a = G.src a.val := rfl
 
 @[simp, grind =]
 theorem deleteEdge_tgt (G : DirectedMultigraph V E) (e : E) (a : {a : E // a ≠ e}) :
-    (G.deleteEdge e).tgt a = G.tgt a.1 := rfl
+    (G.deleteEdge e).tgt a = G.tgt a.val := rfl
 
 /-- Delete vertex `p` and all edges leaving `p`, and redirect every remaining edge targeting `p`
 to `q`. -/
 def contractVertex [DecidableEq V] (G : DirectedMultigraph V E) (p q : V) (hpq : p ≠ q) :
     DirectedMultigraph {v : V // v ≠ p} {e : E // G.src e ≠ p} where
-  src e := ⟨G.src e.1, e.2⟩
-  tgt e := if h : G.tgt e.1 = p then ⟨q, hpq.symm⟩ else ⟨G.tgt e.1, h⟩
+  src e := ⟨G.src e.val, e.property⟩
+  tgt e := if h : G.tgt e.val = p then ⟨q, hpq.symm⟩ else ⟨G.tgt e.val, h⟩
 
 @[simp, grind =]
 theorem contractVertex_src [DecidableEq V] (G : DirectedMultigraph V E) (p q : V) (hpq : p ≠ q)
     (e : {e : E // G.src e ≠ p}) :
-    (G.contractVertex p q hpq).src e = ⟨G.src e.1, e.2⟩ := rfl
+    (G.contractVertex p q hpq).src e = ⟨G.src e.val, e.property⟩ := rfl
 
 @[simp, grind =]
 theorem contractVertex_tgt_eq [DecidableEq V] (G : DirectedMultigraph V E) (p q : V) (hpq : p ≠ q)
-    {e : {e : E // G.src e ≠ p}} (h : G.tgt e.1 = p) :
+    {e : {e : E // G.src e ≠ p}} (h : G.tgt e.val = p) :
     (G.contractVertex p q hpq).tgt e = ⟨q, hpq.symm⟩ := by simp [contractVertex, h]
 
 @[simp, grind =]
 theorem contractVertex_tgt_ne [DecidableEq V] (G : DirectedMultigraph V E) (p q : V) (hpq : p ≠ q)
-    {e : {e : E // G.src e ≠ p}} (h : G.tgt e.1 ≠ p) :
-    (G.contractVertex p q hpq).tgt e = ⟨G.tgt e.1, h⟩ := by simp [contractVertex, h]
+    {e : {e : E // G.src e ≠ p}} (h : G.tgt e.val ≠ p) :
+    (G.contractVertex p q hpq).tgt e = ⟨G.tgt e.val, h⟩ := by simp [contractVertex, h]
 
 @[simp]
 theorem contractVertex_tgt_val [DecidableEq V] (G : DirectedMultigraph V E) (p q : V)
     (hpq : p ≠ q) (e : {e : E // G.src e ≠ p}) :
-    ((G.contractVertex p q hpq).tgt e).1 = if G.tgt e.1 = p then q else G.tgt e.1 := by
-  by_cases h : G.tgt e.1 = p <;> simp [h]
+    ((G.contractVertex p q hpq).tgt e).val = if G.tgt e.val = p then q else G.tgt e.val := by
+  by_cases h : G.tgt e.val = p <;> simp [h]
 
 /-- Canonical underlying undirected multigraph `Graph V E` on `Set.univ` with edge set
 `Set.univ`. -/
@@ -477,16 +482,16 @@ theorem isInArborescence_def (G : DirectedMultigraph V E) (r : V) (T : Finset E)
 /-- An outgoing choice `φ : {v : V // v ≠ r} → E` is an acyclic choice rooted at `r` if each
 `φ v` leaves `v.1` and repeated application from every `v ≠ r` reaches `r`. -/
 def IsAcyclicChoice (G : DirectedMultigraph V E) (r : V) (φ : {v : V // v ≠ r} → E) : Prop :=
-  (∀ v, G.src (φ v) = v.1) ∧
+  (∀ v, G.src (φ v) = v.val) ∧
     ∀ v : {v : V // v ≠ r},
-      Relation.ReflTransGen (fun x y ↦ ∃ hv : x ≠ r, G.tgt (φ ⟨x, hv⟩) = y) v.1 r
+      Relation.ReflTransGen (fun x y ↦ ∃ hv : x ≠ r, G.tgt (φ ⟨x, hv⟩) = y) v.val r
 
 /-- Definitional expansion of `DirectedMultigraph.IsAcyclicChoice`. -/
 theorem isAcyclicChoice_def (G : DirectedMultigraph V E) (r : V) (φ : {v : V // v ≠ r} → E) :
     G.IsAcyclicChoice r φ ↔
-      (∀ v, G.src (φ v) = v.1) ∧
+      (∀ v, G.src (φ v) = v.val) ∧
       ∀ v : {v : V // v ≠ r},
-        Relation.ReflTransGen (fun x y ↦ ∃ hv : x ≠ r, G.tgt (φ ⟨x, hv⟩) = y) v.1 r := Iff.rfl
+        Relation.ReflTransGen (fun x y ↦ ∃ hv : x ≠ r, G.tgt (φ ⟨x, hv⟩) = y) v.val r := Iff.rfl
 
 /-- Cardinality characterization of `DirectedMultigraph.IsInArborescence`. -/
 theorem isInArborescence_iff_card [DecidableEq V] (G : DirectedMultigraph V E) (r : V)
@@ -519,10 +524,10 @@ theorem IsInArborescence.card_eq_card_sub_one [Fintype V] {G : DirectedMultigrap
     · have hv : G.src e₁ = G.src e₂ := congrArg Subtype.val heq
       obtain ⟨e, -, huniq⟩ := hT.2.1 (G.src e₂) (hT.1 e₂ he₂)
       exact (huniq e₁ ⟨he₁, hv⟩).trans (huniq e₂ ⟨he₂, rfl⟩).symm
-    · obtain ⟨e, ⟨he, hsrc⟩, -⟩ := hT.2.1 v.1 v.2
+    · obtain ⟨e, ⟨he, hsrc⟩, -⟩ := hT.2.1 v.val v.property
       exact ⟨e, he, Subtype.ext hsrc⟩
   have h1 : Fintype.card {x : V // x = r} = 1 :=
-    Fintype.card_eq_one_iff.mpr ⟨⟨r, rfl⟩, fun x ↦ Subtype.ext x.2⟩
+    Fintype.card_eq_one_iff.mpr ⟨⟨r, rfl⟩, fun x ↦ Subtype.ext x.property⟩
   have hpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨r⟩
   rw [hbij, Finset.card_univ, Fintype.card_subtype_compl, h1]
   omega
@@ -635,7 +640,7 @@ theorem isInArborescence_iff_no_cycle (G : DirectedMultigraph V E) (r : V) (T : 
           exact (hreach_iter k hk0).trans (Relation.ReflTransGen.single (hstep_next _ hk0))
     · push Not at hex
       obtain ⟨i, j, hij, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt
-        (fun i : Fin (Fintype.card V + 1) ↦ next^[i.1] v) (by simp)
+        (fun i : Fin (Fintype.card V + 1) ↦ next^[i.val] v) (by simp)
       have hcyc_of : ∀ {a b : ℕ}, a < b → b ≤ Fintype.card V → next^[a] v = next^[b] v →
           False := fun {a b} hlt hble hab ↦ by
         obtain ⟨k, hkpos, hjk⟩ : ∃ k, 0 < k ∧ a + k = b :=
@@ -656,8 +661,8 @@ theorem isInArborescence_iff_no_cycle (G : DirectedMultigraph V E) (r : V) (T : 
         rw [hjk, ← hab] at hcyc
         exact absurd hcyc (hnocyc _)
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hlt
-      · exact (hcyc_of hlt (Nat.le_of_lt_succ j.2) heq).elim
-      · exact (hcyc_of hlt (Nat.le_of_lt_succ i.2) heq.symm).elim
+      · exact (hcyc_of hlt (Nat.le_of_lt_succ j.isLt) heq).elim
+      · exact (hcyc_of hlt (Nat.le_of_lt_succ i.isLt) heq.symm).elim
 
 /-- Equivalence between `r`-rooted in-arborescences of `G` and acyclic outgoing choices rooted
 at `r`. -/
@@ -668,81 +673,83 @@ noncomputable def inArborescenceEquivAcyclicChoice [Fintype V] (G : DirectedMult
   classical
   refine
     { toFun := fun T ↦
-        ⟨fun v ↦ Classical.choose (T.2.2.1 v.1 v.2).exists,
-          fun v ↦ (Classical.choose_spec (T.2.2.1 v.1 v.2).exists).2,
+        ⟨fun v ↦ Classical.choose (T.property.2.1 v.val v.property).exists,
+          fun v ↦ (Classical.choose_spec (T.property.2.1 v.val v.property).exists).2,
           fun v ↦ ?_⟩
-      invFun := fun φ ↦ ⟨Finset.univ.image φ.1, ?_, ?_, ?_⟩
+      invFun := fun φ ↦ ⟨Finset.univ.image φ.val, ?_, ?_, ?_⟩
       left_inv := fun T ↦ Subtype.ext ?_
       right_inv := fun φ ↦ Subtype.ext ?_ }
-  · have hrec : ∀ {u x : V}, G.ReachesIn T.1 u x →
+  · have hrec : ∀ {u x : V}, G.ReachesIn T.val u x →
         Relation.ReflTransGen (fun a b ↦ ∃ hv : a ≠ r,
-          G.tgt (Classical.choose (T.2.2.1 a hv).exists) = b) u x := fun h ↦ by
+          G.tgt (Classical.choose (T.property.2.1 a hv).exists) = b) u x := fun h ↦ by
       induction h with
       | refl => exact Relation.ReflTransGen.refl
       | @tail b c _ hbc ih =>
         rcases hbc with ⟨e, he, hs, ht⟩
-        have hb : b ≠ r := hs ▸ T.2.1 e he
-        have heq : Classical.choose (T.2.2.1 b hb).exists = e :=
-          (T.2.2.1 b hb).unique (Classical.choose_spec (T.2.2.1 b hb).exists) ⟨he, hs⟩
+        have hb : b ≠ r := hs ▸ T.property.1 e he
+        have heq : Classical.choose (T.property.2.1 b hb).exists = e :=
+          (T.property.2.1 b hb).unique (Classical.choose_spec (T.property.2.1 b hb).exists) ⟨he, hs⟩
         exact ih.tail ⟨hb, by rw [heq, ht]⟩
-    exact hrec (T.2.2.2 v.1)
+    exact hrec (T.property.2.2 v.val)
   · intro e he
     rcases Finset.mem_image.mp he with ⟨v, -, rfl⟩
-    rw [φ.2.1 v]; exact v.2
+    rw [φ.property.1 v]; exact v.property
   · intro v hv
-    refine ⟨φ.1 ⟨v, hv⟩, ⟨Finset.mem_image.mpr ⟨⟨v, hv⟩, Finset.mem_univ _, rfl⟩, φ.2.1 ⟨v, hv⟩⟩,
+    refine ⟨φ.val ⟨v, hv⟩, ⟨Finset.mem_image.mpr ⟨⟨v, hv⟩, Finset.mem_univ _, rfl⟩, φ.property.1
+        ⟨v, hv⟩⟩,
       fun e' ⟨he', hs'⟩ ↦ ?_⟩
     rcases Finset.mem_image.mp he' with ⟨w, -, rfl⟩
-    exact congrArg φ.1 (Subtype.ext ((φ.2.1 w).symm.trans hs'))
+    exact congrArg φ.val (Subtype.ext ((φ.property.1 w).symm.trans hs'))
   · intro v
     by_cases hv : v = r
     · subst hv; exact ReachesIn.refl G _ _
     · have hrec : ∀ {u x : V},
-          Relation.ReflTransGen (fun a b ↦ ∃ hv : a ≠ r, G.tgt (φ.1 ⟨a, hv⟩) = b) u x →
-          G.ReachesIn (Finset.univ.image φ.1) u x := fun h ↦ by
+          Relation.ReflTransGen (fun a b ↦ ∃ hv : a ≠ r, G.tgt (φ.val ⟨a, hv⟩) = b) u x →
+          G.ReachesIn (Finset.univ.image φ.val) u x := fun h ↦ by
         induction h with
         | refl => exact ReachesIn.refl G _ _
         | @tail b c _ hbc ih =>
           rcases hbc with ⟨hb, htgt⟩
-          exact ih.tail ⟨φ.1 ⟨b, hb⟩, Finset.mem_image.mpr ⟨⟨b, hb⟩, Finset.mem_univ _, rfl⟩,
-            φ.2.1 ⟨b, hb⟩, htgt⟩
-      exact hrec (φ.2.2 ⟨v, hv⟩)
+          exact ih.tail ⟨φ.val ⟨b, hb⟩, Finset.mem_image.mpr ⟨⟨b, hb⟩, Finset.mem_univ _, rfl⟩,
+            φ.property.1 ⟨b, hb⟩, htgt⟩
+      exact hrec (φ.property.2 ⟨v, hv⟩)
   · ext e
     simp only [Finset.mem_image, Finset.mem_univ, true_and]
     constructor
-    · rintro ⟨v, rfl⟩; exact (Classical.choose_spec (T.2.2.1 v.1 v.2).exists).1
+    · rintro ⟨v, rfl⟩; exact (Classical.choose_spec (T.property.2.1 v.val v.property).exists).1
     · intro he
-      have hsrc : G.src e ≠ r := T.2.1 e he
+      have hsrc : G.src e ≠ r := T.property.1 e he
       refine ⟨⟨G.src e, hsrc⟩, ?_⟩
-      exact (T.2.2.1 (G.src e) hsrc).unique
-        (Classical.choose_spec (T.2.2.1 (G.src e) hsrc).exists) ⟨he, rfl⟩
+      exact (T.property.2.1 (G.src e) hsrc).unique
+        (Classical.choose_spec (T.property.2.1 (G.src e) hsrc).exists) ⟨he, rfl⟩
   · ext v
-    have hmem : φ.1 v ∈ Finset.univ.image φ.1 := Finset.mem_image.mpr ⟨v, Finset.mem_univ _, rfl⟩
+    have hmem : φ.val v ∈ Finset.univ.image φ.val :=
+        Finset.mem_image.mpr ⟨v, Finset.mem_univ _, rfl⟩
     have hchoose := Classical.choose_spec
-      (show ∃ e ∈ Finset.univ.image φ.1, G.src e = v.1 from ⟨φ.1 v, hmem, φ.2.1 v⟩)
+      (show ∃ e ∈ Finset.univ.image φ.val, G.src e = v.val from ⟨φ.val v, hmem, φ.property.1 v⟩)
     rcases Finset.mem_image.mp hchoose.1 with ⟨w, -, heq⟩
-    have hw : w = v := Subtype.ext ((φ.2.1 w).symm.trans (heq.symm ▸ hchoose.2))
+    have hw : w = v := Subtype.ext ((φ.property.1 w).symm.trans (heq.symm ▸ hchoose.2))
     dsimp only
     rw [← heq, hw]
 
 @[simp]
 theorem inArborescenceEquivAcyclicChoice_apply_mem [Fintype V] (G : DirectedMultigraph V E)
     (r : V) (T : {T : Finset E // G.IsInArborescence r T}) (v : {v : V // v ≠ r}) :
-    (G.inArborescenceEquivAcyclicChoice r T).1 v ∈ T.1 :=
-  (Classical.choose_spec (T.2.2.1 v.1 v.2).exists).1
+    (G.inArborescenceEquivAcyclicChoice r T).val v ∈ T.val :=
+  (Classical.choose_spec (T.property.2.1 v.val v.property).exists).1
 
 @[simp]
 theorem inArborescenceEquivAcyclicChoice_apply_src [Fintype V] (G : DirectedMultigraph V E)
     (r : V) (T : {T : Finset E // G.IsInArborescence r T}) (v : {v : V // v ≠ r}) :
-    G.src ((G.inArborescenceEquivAcyclicChoice r T).1 v) = v.1 :=
-  (Classical.choose_spec (T.2.2.1 v.1 v.2).exists).2
+    G.src ((G.inArborescenceEquivAcyclicChoice r T).val v) = v.val :=
+  (Classical.choose_spec (T.property.2.1 v.val v.property).exists).2
 
 @[simp]
 theorem mem_inArborescenceEquivAcyclicChoice_symm [Fintype V] (G : DirectedMultigraph V E)
     (r : V) (φ : {φ : {v : V // v ≠ r} → E // G.IsAcyclicChoice r φ}) (e : E) :
-    e ∈ ((G.inArborescenceEquivAcyclicChoice r).symm φ).1 ↔ ∃ v, φ.1 v = e := by
+    e ∈ ((G.inArborescenceEquivAcyclicChoice r).symm φ).val ↔ ∃ v, φ.val v = e := by
   classical
-  change e ∈ @Finset.image _ _ (Classical.decEq E) φ.1 Finset.univ ↔ _
+  change e ∈ @Finset.image _ _ (Classical.decEq E) φ.val Finset.univ ↔ _
   simp
 
 /-- The underlying edge finset of the arborescence corresponding to an acyclic outgoing choice
@@ -750,7 +757,7 @@ theorem mem_inArborescenceEquivAcyclicChoice_symm [Fintype V] (G : DirectedMulti
 theorem inArborescenceEquivAcyclicChoice_symm_coe [Fintype V] [DecidableEq V] [DecidableEq E]
     (G : DirectedMultigraph V E) (r : V)
     (φ : {φ : {v : V // v ≠ r} → E // G.IsAcyclicChoice r φ}) :
-    ((G.inArborescenceEquivAcyclicChoice r).symm φ).1 = Finset.univ.image φ.1 := by
+    ((G.inArborescenceEquivAcyclicChoice r).symm φ).val = Finset.univ.image φ.val := by
   ext e; simp
 
 private theorem reachesIn_reachable_restrictGraph {G : DirectedMultigraph V E} {T : Finset E}
@@ -939,17 +946,17 @@ theorem exists_indeg_eq_zero_of_isInArborescence [Fintype V] [DecidableEq V]
     (hV : 2 ≤ Fintype.card V) (hT : G.IsInArborescence r T) :
     1 ≤ (T.filter (fun e ↦ G.tgt e = r)).card ∧
       ∃ v : V, v ≠ r ∧ (T.filter (fun e ↦ G.tgt e = v)).card = 0 := by
-  let GT : DirectedMultigraph V T := ⟨fun e ↦ G.src e.1, fun e ↦ G.tgt e.1⟩
+  let GT : DirectedMultigraph V T := ⟨fun e ↦ G.src e.val, fun e ↦ G.tgt e.val⟩
   have hout (u : V) : GT.outdeg u = (T.filter (fun e ↦ G.src e = u)).card := by
-    refine Finset.card_bij (fun e _ ↦ e.1) (fun e he ↦ ?_)
+    refine Finset.card_bij (fun e _ ↦ e.val) (fun e he ↦ ?_)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun e he ↦ ?_)
-    · exact Finset.mem_filter.mpr ⟨e.2, (GT.mem_outEdges u e).mp he⟩
+    · exact Finset.mem_filter.mpr ⟨e.property, (GT.mem_outEdges u e).mp he⟩
     · rcases Finset.mem_filter.mp he with ⟨heT, hsrc⟩
       exact ⟨⟨e, heT⟩, (GT.mem_outEdges u ⟨e, heT⟩).mpr hsrc, rfl⟩
   have hin (u : V) : GT.indeg u = (T.filter (fun e ↦ G.tgt e = u)).card := by
-    refine Finset.card_bij (fun e _ ↦ e.1) (fun e he ↦ ?_)
+    refine Finset.card_bij (fun e _ ↦ e.val) (fun e he ↦ ?_)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun e he ↦ ?_)
-    · exact Finset.mem_filter.mpr ⟨e.2, (GT.mem_inEdges u e).mp he⟩
+    · exact Finset.mem_filter.mpr ⟨e.property, (GT.mem_inEdges u e).mp he⟩
     · rcases Finset.mem_filter.mp he with ⟨heT, htgt⟩
       exact ⟨⟨e, heT⟩, (GT.mem_inEdges u ⟨e, heT⟩).mpr htgt, rfl⟩
   obtain ⟨w, hw⟩ := Fintype.exists_ne_of_one_lt_card (by omega : 1 < Fintype.card V) r

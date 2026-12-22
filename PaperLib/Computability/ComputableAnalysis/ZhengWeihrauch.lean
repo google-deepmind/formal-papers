@@ -54,6 +54,8 @@ building on the first-level classes in
   doi:10.1002/1521-3870(200101)47:1<51::AID-MALQ51>3.0.CO;2-W.
 * K. Weihrauch, *Computable Analysis: An Introduction*, Springer-Verlag, Berlin, 2000,
   ISBN 978-3-540-66817-6.
+* Holger Boche, Volker Pohl, H. Vincent Poor, *Arithmetic Complexity of Solutions of the
+  Dirichlet Problem*, arXiv:2601.06954 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

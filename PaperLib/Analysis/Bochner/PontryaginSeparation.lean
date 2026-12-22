@@ -73,6 +73,12 @@ yields operational harmonic analysis on `G` itself without assuming Pontryagin b
   `PontryaginDual.int_separation_witness`, `PontryaginDual.eq_one_of_topologicalSpace_eq_top`,
   `PontryaginDual.indiscrete_addCommGroup_counterexample`,
   `PontryaginDual.indiscrete_zmod_two_counterexample`.
+
+## References
+
+* Gennadiy Feldman, *Characterization of probability distributions on some locally compact
+  Abelian groups containing an element of order 2*, arXiv:2405.20087 (2024) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -315,14 +321,14 @@ variable {G : Type*} [AddCommGroup G] [TopologicalSpace G]
 def charBoundedContinuous (χ : PontryaginDual (Multiplicative G)) : G →ᵇ ℂ :=
   BoundedContinuousFunction.ofNormedAddCommGroup
     (fun x : G ↦ (χ (Multiplicative.ofAdd x) : ℂ))
-    (continuous_subtype_val.comp ((map_continuous χ).comp continuous_ofAdd)) 1 fun _ ↦ by simp
+    (continuous_subtypeVal.comp ((map_continuous χ).comp continuous_ofAdd)) 1 fun _ ↦ by simp
 
 /-- Definitional expansion of `PontryaginDual.charBoundedContinuous`. -/
 theorem charBoundedContinuous_def (χ : PontryaginDual (Multiplicative G)) :
     charBoundedContinuous χ =
       BoundedContinuousFunction.ofNormedAddCommGroup
         (fun x : G ↦ (χ (Multiplicative.ofAdd x) : ℂ))
-        (continuous_subtype_val.comp ((map_continuous χ).comp continuous_ofAdd))
+        (continuous_subtypeVal.comp ((map_continuous χ).comp continuous_ofAdd))
         1 (fun _ ↦ by simp) := by rfl
 
 /-- Evaluation of `PontryaginDual.charBoundedContinuous` at a group element. -/
@@ -434,7 +440,7 @@ variable {G : Type*} [AddMonoid G] [TopologicalSpace G] [MeasurableSpace G]
 omit [MeasurableSpace G] in
 private lemma continuous_coe_eval_ofAdd (χ : PontryaginDual (Multiplicative G)) :
     Continuous (fun x : G ↦ (χ (Multiplicative.ofAdd x) : ℂ)) :=
-  continuous_subtype_val.comp ((map_continuous χ).comp continuous_ofAdd)
+  continuous_subtypeVal.comp ((map_continuous χ).comp continuous_ofAdd)
 
 /-- The **Fourier–Stieltjes characteristic function** of `μ : Measure G`:
 `μ.pontryaginCharFun χ = ∫ x, (χ (Multiplicative.ofAdd x) : ℂ) ∂μ`. -/
@@ -571,7 +577,7 @@ theorem continuous_pontryaginCharFun_of_isTightMeasureSet [T2Space G] [OpensMeas
     {ψ | Set.MapsTo ψ (Multiplicative.ofAdd '' K) {z : Circle | ‖(z : ℂ) - 1‖ < δ}}
   have hU₁ : IsOpen U₁ :=
     isOpen_induced (ContinuousMap.isOpen_setOfPred_mapsTo (hK.image continuous_ofAdd)
-      (isOpen_lt (continuous_subtype_val.sub continuous_const).norm continuous_const))
+      (isOpen_lt (continuous_subtypeVal.sub continuous_const).norm continuous_const))
   let U : Set (PontryaginDual (Multiplicative G)) :=
     (fun χ : PontryaginDual (Multiplicative G) ↦ χ * χ₀⁻¹) ⁻¹' U₁
   have hχ₀U : χ₀ ∈ U := by
@@ -1153,7 +1159,7 @@ theorem int_separation_witness {n : ℤ} (hn : n ≠ 0) :
       (Multiplicative.ofAdd n) = -1 := by
     apply Subtype.ext
     rw [TauCeti.circleEquivPontryaginDualInt_apply_apply, toAdd_ofAdd, Circle.coe_zpow,
-      Circle.coe_exp, ← Complex.exp_int_mul]
+      Circle.coe_exp, ← Complex.exp_intCast_mul]
     have hmul : (n : ℂ) * (↑(Real.pi / (n : ℝ)) * Complex.I) = Real.pi * Complex.I := by
       have hn' : (n : ℂ) ≠ 0 := Int.cast_ne_zero.mpr hn
       push_cast; field_simp [hn']

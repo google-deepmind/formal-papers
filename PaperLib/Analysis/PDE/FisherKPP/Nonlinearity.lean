@@ -15,7 +15,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 # Fisher--KPP Reaction Nonlinearities
 
 This module develops the foundational analytic theory of Fisher--Kolmogorov--Petrovskii--Piskunov
-(Fisher--KPP) reaction nonlinearities `f : ℝ → ℝ` of class `C¹([0, 1])` satisfying
+(Fisher--KPP) reaction nonlinearities `f: ℝ → ℝ` of class `C¹([0, 1])` satisfying
 `f 0 = f 1 = 0`, `f s > 0` for `s ∈ (0, 1)`, and `s ↦ f s / s` nonincreasing on `(0, 1]`.
 
 We define the canonical zero-extension `kppExt f` outside `[0, 1]`, the right-hand derivative
@@ -48,13 +48,13 @@ and negative witnesses (logistic, bistable, constant, and superlinear nonlineari
 
 ## Source correspondence
 
-* Fisher--KPP condition (`\label{fkpp}`): `TauCeti.PDE.IsFisherKPP`.
+* Fisher--KPP condition: `TauCeti.PDE.IsFisherKPP`.
 * Zero extension and global Lipschitz regularity: `TauCeti.PDE.kppExt`,
   `TauCeti.PDE.IsFisherKPP.exists_lipschitzWith_kppExt`.
 * Minimal spreading speed `c* = 2 √(f'(0))`: `TauCeti.PDE.kppDerivZero`,
   `TauCeti.PDE.kppMinimalSpeed`, `TauCeti.PDE.IsFisherKPP.derivWithin_pos`,
   `TauCeti.PDE.IsFisherKPP.minimalSpeed_pos`.
-* Subadditivity for sums of positive solutions (`\label{sumsuper}`):
+* Subadditivity for sums of positive solutions:
   `TauCeti.PDE.IsFisherKPP.kppExt_add_le`.
 -/
 
@@ -356,7 +356,7 @@ theorem IsFisherKPP.exists_lipschitzWith_kppExt (hf : IsFisherKPP f) :
   refine ⟨L, fun x y ↦ ?_⟩
   rw [kppExt_eq_comp_projIcc hf.map_zero hf.map_one x,
     kppExt_eq_comp_projIcc hf.map_zero hf.map_one y]
-  have hxy := hlipOn (projIcc 0 1 zero_le_one x).2 (projIcc 0 1 zero_le_one y).2
+  have hxy := hlipOn (projIcc 0 1 zero_le_one x).property (projIcc 0 1 zero_le_one y).property
   have hproj := LipschitzWith.projIcc zero_le_one x y
   simp only [ENNReal.coe_one, one_mul] at hproj
   exact hxy.trans (mul_le_mul_right hproj (L : ENNReal))
@@ -372,7 +372,7 @@ theorem IsFisherKPP.exists_bound_kppExt (hf : IsFisherKPP f) :
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hf.continuousOn
   refine ⟨M, fun s ↦ ?_⟩
   rw [kppExt_eq_comp_projIcc hf.map_zero hf.map_one s, ← Real.norm_eq_abs]
-  exact hM _ (projIcc 0 1 zero_le_one s).2
+  exact hM _ (projIcc 0 1 zero_le_one s).property
 
 end Inequalities
 

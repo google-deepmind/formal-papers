@@ -44,6 +44,11 @@ is continuous on `Real.openPosOrthant ι`.
   associativity and sum factorization on `Real.openPosOrthant ι`.
 - `Real.exists_isLeftRightAssocOn_not_eq_middle`:
   sharpness witness refuting the middle-variable variant `A (u + v) v = A u (v + w)`.
+
+## References
+
+* Eszter Gselmann, *On the modified entropy equation*, arXiv:1307.0655 (2013) (source licensed
+  under CC BY 3.0).
 -/
 
 @[expose] public section

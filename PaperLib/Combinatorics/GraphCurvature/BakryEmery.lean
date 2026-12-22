@@ -71,6 +71,8 @@ on `⊤ : SimpleGraph (Fin 2)`.
 - X. Xu, W. Shen, L. Wang, *The $CD_p$ curvature condition on a graph*, Front. Math. 19 (2024),
   no. 1, 181–192.
 - C. Hu, *A brief note about $p$-curvature on graphs*, arXiv:2601.16010, 2026.
+* Bobo Hua, Wendi Xu, *The existence of ground state solutions for nonlinear p-Laplacian
+  equations on lattice graphs*, arXiv:2310.08119 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -58,6 +58,11 @@ unitriangular linear recurrences and formal power series division.
   `Combinatorics.eq_triangularRecurrenceClosedForm_of_rec_Icc`.
 - `Combinatorics.exists_weakComposition_and_triangularRecurrence_witness_int`: concrete
   non-vacuity and separation witness over `ℤ`.
+
+## References
+
+* Kalyan Chakraborty, Takao Komatsu, *Generalized hypergeometric Bernoulli numbers*,
+  arXiv:2103.16124 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -112,7 +117,8 @@ def compositionEquivPosCompositions (n : ℕ) :
     Composition n ≃ {K : List ℕ // K ∈ posCompositions n} where
   toFun c := ⟨c.blocks, mem_posCompositions_iff.mpr ⟨fun _ hk ↦ c.one_le_blocks hk, c.blocks_sum⟩⟩
   invFun K :=
-    ⟨K.1, fun hk ↦ (mem_posCompositions_iff.mp K.2).1 _ hk, (mem_posCompositions_iff.mp K.2).2⟩
+    ⟨K.val, fun hk ↦ (mem_posCompositions_iff.mp K.property).1 _ hk,
+      (mem_posCompositions_iff.mp K.property).2⟩
   left_inv _ := Composition.ext rfl
   right_inv _ := Subtype.ext rfl
 
@@ -125,7 +131,7 @@ theorem compositionEquivPosCompositions_apply (n : ℕ) (c : Composition n) :
 @[simp]
 theorem compositionEquivPosCompositions_symm_apply_blocks (n : ℕ)
     (K : {K : List ℕ // K ∈ posCompositions n}) :
-    ((compositionEquivPosCompositions n).symm K).blocks = K.1 :=
+    ((compositionEquivPosCompositions n).symm K).blocks = K.val :=
   rfl
 
 /-- The cardinality of `posCompositions n` is `2 ^ (n - 1)`. -/

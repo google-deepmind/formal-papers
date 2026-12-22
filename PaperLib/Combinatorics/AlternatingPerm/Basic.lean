@@ -42,6 +42,11 @@ permutation.
 * `Equiv.Perm.card_filter_blockStandardize_two`,
   `Equiv.Perm.card_filter_blockStandardize_blocks`: exact two-block and uniform $m$-block
   factorization counting identities.
+
+## References
+
+* Sittipong Thamrongpairoj, Jeffrey B. Remmel, *Positional Marked Patterns in Permutations*,
+  arXiv:2102.03867 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -593,10 +598,10 @@ private noncomputable def twoBlockCombine {k l : ℕ} (A : Finset (Fin (k + l)))
       simp only [hx, hy, ↓reduceDIte] at hxy
     · have h2 := congrArg Fin.val (π.injective ((A.orderIsoOfFin hA).injective (Subtype.ext hxy)))
       exact Fin.ext h2
-    · exact absurd (hxy ▸ (A.orderIsoOfFin hA _).2)
-        (Finset.mem_compl.mp (Aᶜ.orderIsoOfFin hAc _).2)
-    · exact absurd (hxy.symm ▸ (A.orderIsoOfFin hA _).2)
-        (Finset.mem_compl.mp (Aᶜ.orderIsoOfFin hAc _).2)
+    · exact absurd (hxy ▸ (A.orderIsoOfFin hA _).property)
+        (Finset.mem_compl.mp (Aᶜ.orderIsoOfFin hAc _).property)
+    · exact absurd (hxy.symm ▸ (A.orderIsoOfFin hA _).property)
+        (Finset.mem_compl.mp (Aᶜ.orderIsoOfFin hAc _).property)
     · have h2 := congrArg Fin.val
         (ρ.injective ((Aᶜ.orderIsoOfFin hAc).injective (Subtype.ext hxy)))
       dsimp only at h2
@@ -647,7 +652,7 @@ private lemma leftImage_twoBlockCombine {k l : ℕ} (A : Finset (Fin (k + l)))
   ext x
   simp only [Finset.mem_image, Finset.mem_univ, true_and]
   refine ⟨fun ⟨i, hi⟩ ↦
-      hi ▸ twoBlockCombine_apply_left A hA π ρ i ▸ (A.orderIsoOfFin hA (π i)).2,
+      hi ▸ twoBlockCombine_apply_left A hA π ρ i ▸ (A.orderIsoOfFin hA (π i)).property,
     fun hx ↦ ⟨π.symm ((A.orderIsoOfFin hA).symm ⟨x, hx⟩), ?_⟩⟩
   rw [twoBlockCombine_apply_left, Equiv.apply_symm_apply]
   exact congrArg Subtype.val ((A.orderIsoOfFin hA).apply_symm_apply ⟨x, hx⟩)

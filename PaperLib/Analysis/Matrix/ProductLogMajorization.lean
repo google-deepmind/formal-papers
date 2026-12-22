@@ -8,6 +8,7 @@ import PaperLib.Analysis.Matrix.SchattenDuhamel
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Rpow
 
 /-!
@@ -52,6 +53,11 @@ field `𝕜`, this module develops:
   `Matrix.PosDef.rpow_sqrt_mul_mul_sqrt_isLogMajorizedBy`
 - `Matrix.exists_weightedGeometricMean_product_logMaj_fin_two`,
   `Matrix.exists_cordes_witness_fin_two`
+
+## References
+
+* Xing Li, Bin Zhou, *A negative exponent range for Audenaert's complementary McCarthy trace
+  inequality*, arXiv:2608.20937 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,11 +109,6 @@ private lemma rpow_conj_cancel {A : Matrix n n 𝕜} (hA : A.PosDef) (s : ℝ) (
   calc
     _ = (A ^ s * A ^ (-s)) * M * (A ^ (-s) * A ^ s) := by simp only [Matrix.mul_assoc]
     _ = M := by rw [h1, h2, Matrix.one_mul, Matrix.mul_one]
-
-private lemma l2_opNorm_mul_conjTranspose_self (A : Matrix n n 𝕜) :
-    ‖A * Aᴴ‖ = ‖A‖ * ‖A‖ := by
-  simpa only [conjTranspose_conjTranspose, l2_opNorm_conjTranspose] using
-    l2_opNorm_conjTranspose_mul_self Aᴴ
 
 private lemma l2_opNorm_pos_of_isUnit [Nonempty n] {M : Matrix n n 𝕜} (hM : IsUnit M) :
     0 < ‖M‖ := by

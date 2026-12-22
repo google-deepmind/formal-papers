@@ -49,6 +49,11 @@ conjugate bounds on $f$, and one-dimensional sharpness counterexamples:
   `VariationalAnalysis.attouchWets_sharpness_oneSided_of_le`,
   `VariationalAnalysis.attouchWets_sharpness_oneSided`,
   `VariationalAnalysis.not_exists_truncEdistExcess_graph_bound_without_conjugate`.
+
+## References
+
+* Johannes O. Royset, *Consistent approximations in composite optimization*, arXiv:2201.05250
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,7 +86,8 @@ private lemma innerLimitingSubdiff_eq_subdifferential_of_convex_epigraph {f : H 
   rw [epigraph_def] at hconv; ext v
   rw [mem_innerLimitingSubdiff_iff, limitingSubdiff_eq_subdifferential_of_convex_epigraph hconv,
     TauCeti.mem_subdifferential_iff, TauCeti.mem_subdifferential_iff]
-  simp only [evalPairing_apply, innerSL_apply_apply, innerₗ_apply_apply, real_inner_comm v]
+  simp only [LinearMap.flip_apply, topDualPairing_apply, innerSL_apply_apply, innerₗ_apply_apply,
+    real_inner_comm v]
 
 /-- On any real inner product space `H`, when `epigraph f` is convex, the graph of
 `innerLimitingSubdiff f` coincides with the graph of `TauCeti.subdifferential (innerₗ H) f`. -/

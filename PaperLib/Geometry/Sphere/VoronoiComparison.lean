@@ -35,6 +35,11 @@ for strictly monotone `h` iff `T` is an antipodal pair.
   `Metric.eq_antipodal_pair_of_integral_sphereSetDist_eq`,
   `Metric.measure_setOf_sphereSetDist_gt_le`, `Metric.measure_antipodalNbhd_le_sphereNbhd`,
   `Metric.measureReal_antipodalNbhd_le_sphereNbhd`.
+
+## References
+
+* Christine Breiner, Jiewon Park, *Quantitative Rigidity Using Colding's Monotonicity Formulas
+  for Ricci Curvature*, arXiv:2506.08317 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -349,7 +354,7 @@ def polarSphere (x₀ : sphere (0 : E) 1) (p : sphere (0 : (ℝ ∙ (x₀ : E))�
   ⟨Real.cos p.2 • (x₀ : E) + Real.sin p.2 • ((p.1 : (ℝ ∙ (x₀ : E))ᗮ) : E),
     mem_sphere_zero_iff_norm.mpr <| TauCeti.norm_cos_smul_add_sin_smul x₀
       ⟨((p.1 : (ℝ ∙ (x₀ : E))ᗮ) : E), mem_sphere_zero_iff_norm.mpr (norm_eq_of_mem_sphere p.1)⟩
-      (Submodule.mem_orthogonal_singleton_iff_inner_right.mp p.1.1.2) p.2⟩
+      (Submodule.mem_orthogonal_singleton_iff_inner_right.mp p.1.val.property) p.2⟩
 
 /-- Definitional unfolding of `Metric.polarSphere`. -/
 theorem polarSphere_def (x₀ : sphere (0 : E) 1) (p : sphere (0 : (ℝ ∙ (x₀ : E))ᗮ) 1 × ℝ) :
@@ -366,7 +371,7 @@ theorem coe_polarSphere (x₀ : sphere (0 : E) 1) (θ : sphere (0 : (ℝ ∙ (x�
 theorem continuous_polarSphere (x₀ : sphere (0 : E) 1) : Continuous (polarSphere x₀) :=
   Continuous.subtype_mk (((Real.continuous_cos.comp continuous_snd).smul continuous_const).add
     ((Real.continuous_sin.comp continuous_snd).smul
-      (continuous_subtype_val.comp (continuous_subtype_val.comp continuous_fst)))) _
+      (continuous_subtypeVal.comp (continuous_subtypeVal.comp continuous_fst)))) _
 
 /-- Inner product of `Metric.polarSphere x₀ (θ, t)` with the pole `x₀` is `cos t`. -/
 theorem inner_polarSphere_self (x₀ : sphere (0 : E) 1)
@@ -374,7 +379,7 @@ theorem inner_polarSphere_self (x₀ : sphere (0 : E) 1)
     ⟪(polarSphere x₀ (θ, t) : E), (x₀ : E)⟫ = Real.cos t := by
   rw [coe_polarSphere, inner_add_left, real_inner_smul_left, real_inner_smul_left,
     real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere, one_pow, mul_one,
-    Submodule.mem_orthogonal_singleton_iff_inner_left.mp θ.1.2, mul_zero, add_zero]
+    Submodule.mem_orthogonal_singleton_iff_inner_left.mp θ.val.property, mul_zero, add_zero]
 
 /-- For `t ∈ [0, π]`, the spherical distance from `Metric.polarSphere x₀ (θ, t)` to `x₀` is `t`. -/
 theorem sphericalDist_polarSphere_self (x₀ : sphere (0 : E) 1)
@@ -406,7 +411,7 @@ private def orthDecompEquiv (x₀ : sphere (0 : E) 1) :
       have hinner : ⟪(x₀ : E), z • (x₀ : E) + (w : E)⟫ = z := by
         rw [inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq,
           norm_eq_of_mem_sphere, one_pow, mul_one,
-          Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.2, add_zero]
+          Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.property, add_zero]
       apply WithLp.ofLp_injective 2; ext
       · exact hinner
       · simp only [hinner, add_sub_cancel_left]
@@ -416,7 +421,8 @@ private def orthDecompEquiv (x₀ : sphere (0 : E) 1) :
       refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
       change ‖z • (x₀ : E) + (w : E)‖ ^ 2 = ‖WithLp.toLp 2 (z, w)‖ ^ 2
       rw [norm_add_sq_real, real_inner_smul_left,
-        Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.2, mul_zero, mul_zero, add_zero,
+        Submodule.mem_orthogonal_singleton_iff_inner_right.mp w.property, mul_zero, mul_zero,
+            add_zero,
         norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_eq_abs, sq_abs,
         WithLp.prod_norm_sq_eq_of_L2]
       simp [Submodule.norm_coe] }
@@ -596,7 +602,7 @@ theorem lintegral_toSphere_eq_lintegral_polar (hd : 2 ≤ Module.finrank ℝ E)
           ENNReal.ofReal (ρ ^ (d - 2)) * F (z • (x₀ : E) + ρ • ((θ : W) : E))
             ∂volume ∂(volume : Measure W).toSphere := fun z ↦ by
       have hfm : Measurable fun w : W ↦ F (z • (x₀ : E) + (w : E)) :=
-        hF_meas.comp (measurable_const.add continuous_subtype_val.measurable)
+        hF_meas.comp (measurable_const.add continuous_subtypeVal.measurable)
       simpa only [show ∀ p : ℝ × W, Ψ p = p.1 • (x₀ : E) + (p.2 : E) from fun _ ↦ rfl,
         Submodule.coe_smul, show Module.finrank ℝ W - 1 = d - 2 by omega] using
         TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi (μ := (volume : Measure W)) hfm
@@ -606,8 +612,8 @@ theorem lintegral_toSphere_eq_lintegral_polar (hd : 2 ≤ Module.finrank ℝ E)
       Measurable.lintegral_prod_right' (ν := volume.restrict (Ioi (0 : ℝ))) <|
         ((measurable_snd.pow_const (d - 2)).ennreal_ofReal).mul <| hF_meas.comp
           ((measurable_fst.fst.smul measurable_const).add
-            (measurable_snd.smul (continuous_subtype_val.measurable.comp
-              (continuous_subtype_val.measurable.comp measurable_fst.snd))))
+            (measurable_snd.smul (continuous_subtypeVal.measurable.comp
+              (continuous_subtypeVal.measurable.comp measurable_fst.snd))))
     rw [lintegral_lintegral_swap hswap.aemeasurable,
       ← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.mpr (Nat.cast_ne_zero.mpr hd_pos.ne'))]
     exact lintegral_congr fun θ ↦ lintegral_halfPlane_polar hd x₀ θ hf hproj_meas hproj_smul
@@ -769,7 +775,7 @@ theorem integral_antipodalDist_eq (hd : 2 ≤ Module.finrank ℝ E) (e : sphere 
   rw [integral_congr_ae (ae_of_all _ hinner), integral_const, smul_eq_mul]
   have hW_eq : Module.finrank ℝ W = (d - 2) + 1 := by omega
   rw [Measure.real, TauCeti.toSphere_volume_eq_comap_euclideanHausdorffMeasure,
-    (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).comap_apply, image_univ,
+    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).comap_apply, image_univ,
     Subtype.range_coe, hW_eq, Nat.add_sub_cancel,
     TauCeti.euclideanHausdorffMeasure_sphere_eq_ofReal_roundSphereVolume hW_eq,
     ENNReal.toReal_ofReal (TauCeti.roundSphereVolume_pos _).le]; ring
@@ -849,7 +855,8 @@ private lemma voronoiCutoff_pos (x y : sphere (0 : E) 1)
     (θ : sphere (0 : (ℝ ∙ (x : E))ᗮ) 1) : 0 < voronoiCutoff x y θ := by
   dsimp only [voronoiCutoff]; split_ifs with hpos
   · exact Real.arctan_pos.mpr (div_pos (sub_pos.mpr (inner_lt_one_of_ne fun h ↦ by
-      subst h; linarith [Submodule.mem_orthogonal_singleton_iff_inner_left.mp θ.1.2])) hpos)
+      subst h; linarith [Submodule.mem_orthogonal_singleton_iff_inner_left.mp θ.val.property]))
+          hpos)
   · positivity
 
 private lemma le_voronoiRadius_iff (T : Finset (sphere (0 : E) 1)) (x : sphere (0 : E) 1)
@@ -919,7 +926,7 @@ theorem continuous_voronoiRadius (T : Finset (sphere (0 : E) 1)) (x : sphere (0 
     by_cases hyx : y = x
     · subst hyx
       rw [show voronoiCutoff y y = fun _ ↦ Real.pi / 2 from funext fun θ ↦ by
-        simp [voronoiCutoff, Submodule.mem_orthogonal_singleton_iff_inner_left.mp θ.1.2]]
+        simp [voronoiCutoff, Submodule.mem_orthogonal_singleton_iff_inner_left.mp θ.val.property]]
       exact continuous_const
     · have hc_pos : 0 < 1 - ⟪(x : E), (y : E)⟫ := sub_pos.mpr (inner_lt_one_of_ne hyx)
       rw [show voronoiCutoff x y = fun θ : sphere (0 : (ℝ ∙ (x : E))ᗮ) 1 ↦ Real.pi / 2 -
@@ -929,7 +936,7 @@ theorem continuous_voronoiRadius (T : Finset (sphere (0 : E) 1)) (x : sphere (0 
         · rw [max_eq_left hpos.le, ← inv_div, Real.arctan_inv_of_pos (div_pos hpos hc_pos)]
         · rw [max_eq_right (not_lt.mp hpos), zero_div, Real.arctan_zero, sub_zero]]
       exact continuous_const.sub (Real.continuous_arctan.comp
-        ((((continuous_subtype_val.comp continuous_subtype_val).inner continuous_const).max
+        ((((continuous_subtypeVal.comp continuous_subtypeVal).inner continuous_const).max
           continuous_const).div_const _))
   by_cases hT : T.Nonempty
   · rw [show voronoiRadius T x =
@@ -1050,8 +1057,8 @@ private lemma toSphere_bisector_eq_zero (hd : 2 ≤ Module.finrank ℝ E)
     (volume : Measure E).toSphere {ω : sphere (0 : E) 1 | ⟪(ω : E), (x : E)⟫ = ⟪(ω : E), (y : E)⟫} =
       0 := by
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (by linarith)
-  rw [Measure.toSphere_apply' _ (isClosed_eq (continuous_subtype_val.inner continuous_const)
-    (continuous_subtype_val.inner continuous_const)).measurableSet]
+  rw [Measure.toSphere_apply' _ (isClosed_eq (continuous_subtypeVal.inner continuous_const)
+    (continuous_subtypeVal.inner continuous_const)).measurableSet]
   have hsub : Ioo (0 : ℝ) 1 • (((↑) : sphere (0 : E) 1 → E) ''
       {ω : sphere (0 : E) 1 | ⟪(ω : E), (x : E)⟫ = ⟪(ω : E), (y : E)⟫}) ⊆
       ((ℝ ∙ ((x : E) - (y : E)))ᗮ : Set E) := by
@@ -1305,7 +1312,7 @@ theorem eq_antipodal_pair_of_integral_sphereSetDist_eq (hd : 2 ≤ Module.finran
         conv_lhs => rw [show (y : E) = ⟪(x₀ : E), (y : E)⟫ • (x₀ : E) + (v : E) by
           simp only [v, add_sub_cancel]]
         rw [inner_add_right, real_inner_smul_right,
-          Submodule.mem_orthogonal_singleton_iff_inner_left.mp v.2, mul_zero, zero_add,
+          Submodule.mem_orthogonal_singleton_iff_inner_left.mp v.property, mul_zero, zero_add,
           real_inner_self_eq_norm_sq]
       change 0 < ⟪‖(v : E)‖⁻¹ • (v : E), (y : E)⟫
       rwa [real_inner_smul_left, hv_in, sq, ← mul_assoc, inv_mul_cancel₀ hv_pos.ne', one_mul]
@@ -1426,7 +1433,7 @@ theorem exists_strict_voronoiComparison_witness_euclideanFinTwo :
   have heq01 : e₁ = e₀ ∨ e₁ = -e₀ := by
     rcases hp0 with h0 | h0 <;> rcases hp1 with h1 | h1 <;> simp [h0, h1]
   rcases heq01 with h | h <;>
-    simpa [e₀, e₁] using congr_arg (fun v ↦ v.1 0) h
+    simpa [e₀, e₁] using congr_arg (fun v ↦ v.val 0) h
 
 end ConcreteWitnesses
 

@@ -55,6 +55,12 @@ and canonical discrete `PMF` sketch ensembles realizing `Matrix.IsSketchLaw`:
   `Matrix.isSketchLaw_fixedNormBlockSketchPMF`,
   `Matrix.isSketchLaw_randomPermUniformBlockSketchPMF`,
   `Matrix.isSketchLaw_randomPermNormBlockSketchPMF`.
+
+## References
+
+* Nicolás A. Barnafi, Massimiliano Lupo Pasini, *Two-Level Sketching Alternating Anderson
+  acceleration for Complex Physics Applications*, arXiv:2505.08587 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -188,7 +194,7 @@ private lemma injective_transpose_toEuclideanLin_iff_linearIndependent {n ℓ : 
     simpa [toEuclideanLin, Matrix.mulVec, dotProduct, mul_comm] using
       congr_fun (congr_arg WithLp.ofLp hu) k
 
-private lemma injective_transpose_toEuclideanLin_iff_rank {n ℓ : Type*} [Fintype n] [Fintype ℓ]
+private lemma injective_transpose_toEuclideanLin_iff_rank {n ℓ : Type*} [Finite n] [Fintype ℓ]
     [DecidableEq ℓ] (B : Matrix ℓ n ℝ) :
     Function.Injective Bᵀ.toEuclideanLin ↔ B.rank = Fintype.card ℓ := by
   rw [← B.rank_transpose, Bᵀ.rank_eq_finrank_range_toEuclideanLin, ← LinearMap.ker_eq_bot,
@@ -206,14 +212,14 @@ theorem injective_transpose_mul_colSelectMatrix_iff_linearIndependent {m n ℓ :
 
 /-- `Aᵀ * colSelectMatrix m ι` is Euclidean-injective iff `(A.rowSubmatrix ι).rank = |ℓ|`. -/
 theorem injective_transpose_mul_colSelectMatrix_iff_rank {m n ℓ : Type*}
-    [Fintype m] [DecidableEq m] [Fintype n] [Fintype ℓ] [DecidableEq ℓ]
+    [Fintype m] [DecidableEq m] [Finite n] [Fintype ℓ] [DecidableEq ℓ]
     (A : Matrix m n ℝ) (ι : ℓ ↪ m) :
     Function.Injective (Aᵀ * colSelectMatrix m ι).toEuclideanLin ↔
       (A.rowSubmatrix ι).rank = Fintype.card ℓ := by
   rw [mul_colSelectMatrix_transpose]; exact injective_transpose_toEuclideanLin_iff_rank _
 
 /-- `(A.rowSubmatrix ι).rank = Fintype.card ℓ` iff `j ↦ A (ι j)` is `ℝ`-linearly independent. -/
-theorem rank_rowSubmatrix_eq_card_iff_linearIndependent {m n ℓ : Type*} [Fintype n] [Fintype ℓ]
+theorem rank_rowSubmatrix_eq_card_iff_linearIndependent {m n ℓ : Type*} [Finite n] [Fintype ℓ]
     (A : Matrix m n ℝ) (ι : ℓ ↪ m) :
     (A.rowSubmatrix ι).rank = Fintype.card ℓ ↔ LinearIndependent ℝ (fun j : ℓ ↦ A (ι j)) := by
   classical
@@ -446,14 +452,14 @@ theorem linearIndependent_orderEmbOfFin_of_card_le {m ℓ : ℕ} {n : Type*}
     LinearIndependent ℝ (fun j : Fin s.card ↦ A (s.orderEmbOfFin rfl j)) := by
   obtain ⟨t, hst, ht⟩ := Finset.exists_superset_card_eq hs (by simpa using hm)
   let e := t.orderIsoOfFin ht
-  let ι : Fin ℓ ↪ Fin m := ⟨fun k ↦ (e k).1, fun _ _ h ↦ e.injective (Subtype.ext h)⟩
+  let ι : Fin ℓ ↪ Fin m := ⟨fun k ↦ (e k).val, fun _ _ h ↦ e.injective (Subtype.ext h)⟩
   let f : Fin s.card → Fin ℓ := fun j ↦
     e.symm ⟨s.orderEmbOfFin rfl j, hst (Finset.orderEmbOfFin_mem s rfl j)⟩
   have hf : Function.Injective f := fun j₁ j₂ h ↦ by
     have hv := congr_arg (Subtype.val : t → Fin m) (e.symm.injective h)
     exact (s.orderEmbOfFin rfl).injective hv
   have heq : (fun j : Fin s.card ↦ A (s.orderEmbOfFin rfl j)) = (fun k ↦ A (ι k)) ∘ f := by
-    ext j k; change A (s.orderEmbOfFin rfl j) k = A (e (e.symm ⟨s.orderEmbOfFin rfl j, _⟩)).1 k
+    ext j k; change A (s.orderEmbOfFin rfl j) k = A (e (e.symm ⟨s.orderEmbOfFin rfl j, _⟩)).val k
     rw [e.apply_symm_apply]
   exact heq ▸ (hA ι).comp f hf
 
@@ -774,7 +780,7 @@ noncomputable def uniformSubsetSketchPMF (m ℓ : ℕ) (hm : ℓ ≤ m) :
   (PMF.ofFintype (fun _ : (Finset.univ : Finset (Fin m)).powersetCard ℓ ↦ (m.choose ℓ : ℝ≥0∞)⁻¹)
     (by simp [ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr (Nat.choose_pos hm).ne')
       (ENNReal.natCast_ne_top _)])).map fun s ↦ colSelectMatrix (Fin m)
-        (s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2).toEmbedding
+        (s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2).toEmbedding
 
 /-- Definitional expansion of `Matrix.uniformSubsetSketchPMF`. -/
 theorem uniformSubsetSketchPMF_def (m ℓ : ℕ) (hm : ℓ ≤ m) :
@@ -782,7 +788,7 @@ theorem uniformSubsetSketchPMF_def (m ℓ : ℕ) (hm : ℓ ≤ m) :
       (fun _ : (Finset.univ : Finset (Fin m)).powersetCard ℓ ↦ (m.choose ℓ : ℝ≥0∞)⁻¹)
       (by simp [ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr (Nat.choose_pos hm).ne')
         (ENNReal.natCast_ne_top _)])).map fun s ↦ colSelectMatrix (Fin m)
-          (s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2).toEmbedding := by rfl
+          (s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2).toEmbedding := by rfl
 
 /-- `uniformSubsetSketchPMF m ℓ hm` has finite support. -/
 theorem support_finite_uniformSubsetSketchPMF (m ℓ : ℕ) (hm : ℓ ≤ m) :
@@ -843,9 +849,10 @@ theorem weighted_sum_uniformSubsetSketchPMF (m ℓ : ℕ) (hℓ : 1 ≤ ℓ) (hm
   let P := (Finset.univ : Finset (Fin m)).powersetCard ℓ
   refine (sum_map_toReal_smul _ _ hfin (fun S ↦ S * Sᵀ)).trans ?_
   have hmap (s : P) :
-      Finset.univ.map (s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2).toEmbedding = s.1 := by
+      Finset.univ.map (s.val.orderEmbOfFin
+          (Finset.mem_powersetCard.mp s.property).2).toEmbedding = s.val := by
     ext x; simp only [Finset.mem_map, Finset.mem_univ, true_and]
-    change x ∈ Set.range (s.1.orderEmbOfFin _) ↔ x ∈ s.1
+    change x ∈ Set.range (s.val.orderEmbOfFin _) ↔ x ∈ s.val
     rw [Finset.range_orderEmbOfFin, Finset.mem_coe]
   simp_rw [colSelectMatrix_mul_transpose, hmap, PMF.ofFintype_apply, ENNReal.toReal_inv,
     ENNReal.toReal_natCast, ← Finset.smul_sum]
@@ -983,7 +990,7 @@ theorem isSketchLaw_fixedBlockSketchPMF_of_linearIndependent {m t ℓ : ℕ} {n 
 
 /-- **Admissibility of deterministic equal-width row-block sampling**: if `q.support = Set.univ`
 and each block has rank `ℓ`, then `A.IsSketchLaw (fixedBlockSketchPMF hm ϖ q)`. -/
-theorem isSketchLaw_fixedBlockSketchPMF {m t ℓ : ℕ} {n : Type*} [Fintype n]
+theorem isSketchLaw_fixedBlockSketchPMF {m t ℓ : ℕ} {n : Type*} [Finite n]
     {A : Matrix (Fin m) n ℝ} (hm : m = t * ℓ) {ϖ : Equiv.Perm (Fin m)} {q : PMF (Fin t)}
     (hq : q.support = Set.univ)
     (hrank : ∀ r : Fin t, (A.rowSubmatrix (equalBlockEmbed hm ϖ r)).rank = ℓ) :
@@ -1020,7 +1027,7 @@ theorem sum_fixedUniformBlockSketchPMF_proj {m t ℓ : ℕ} (hm : m = t * ℓ) (
     sum_rowBlockProj_equalBlockEmbed hm ϖ]
 
 /-- Admissibility of `fixedUniformBlockSketchPMF` when every block has rank `ℓ`. -/
-theorem isSketchLaw_fixedUniformBlockSketchPMF {m t ℓ : ℕ} {n : Type*} [Fintype n]
+theorem isSketchLaw_fixedUniformBlockSketchPMF {m t ℓ : ℕ} {n : Type*} [Finite n]
     {A : Matrix (Fin m) n ℝ} (hm : m = t * ℓ) (ht : 0 < t) {ϖ : Equiv.Perm (Fin m)}
     (hrank : ∀ r : Fin t, (A.rowSubmatrix (equalBlockEmbed hm ϖ r)).rank = ℓ) :
     A.IsSketchLaw (fixedUniformBlockSketchPMF hm ht ϖ) := by

@@ -79,6 +79,8 @@ strict positive-definiteness and parameter-sharpness results, all proved under s
   *Deep Neural Networks as Gaussian Processes*, 2018, arXiv:1711.00165.
 * A. Jacot, F. Gabriel, and C. Hongler, *Neural Tangent Kernel: Convergence and Generalization in
   Neural Networks*, 2018, arXiv:1806.07572.
+* Vignesh Kothapalli, Tom Tirer, *Can Kernel Methods Explain How the Data Affects Neural
+  Collapse?*, arXiv:2406.02105 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -262,33 +264,28 @@ theorem posSemidef_reluDerivActivationKernel_matrix {n : ℕ} {G : Matrix (Fin n
 `K : α → α → ℝ` via finite-support principal submatrices. -/
 private lemma posSemidef_kernel_of_fin_matrix {α : Type*} {K : α → α → ℝ}
     (hK : Matrix.PosSemidef K) {F : ℝ → ℝ → ℝ → ℝ}
-    (hF_symm : ∀ u v c, F u v c = F v u c)
     (hF_fin : ∀ {n : ℕ} {G : Matrix (Fin n) (Fin n) ℝ},
       G.PosSemidef → (∀ i, ∃ x : α, G i i = K x x) →
       (Matrix.of fun i j => F (G i i) (G j j) (G i j)).PosSemidef) :
     Matrix.PosSemidef (fun x y : α => F (K x x) (K y y) (K x y)) := by
-  have hsymm_K (x y : α) : K y x = K x y := by
-    simpa using hK.isHermitian.apply x y
-  refine TauCeti.posSemidef_of_support_posSemidef _ ?_ fun s => ?_
-  · rw [Matrix.isHermitian_iff_isSymm]
-    ext x y
-    simp only [Matrix.transpose_apply, Matrix.of_apply, hsymm_K]
-    exact hF_symm _ _ _
-  · let e : Fin (Fintype.card s.support) ≃ s.support := (Fintype.equivFin s.support).symm
-    let G : Matrix (Fin (Fintype.card s.support)) (Fin (Fintype.card s.support)) ℝ :=
-      Matrix.of fun i j => K (e i : α) (e j : α)
-    have hG : G.PosSemidef := hK.submatrix (fun i => (e i : α))
-    have hsub := (hF_fin hG (fun i => ⟨(e i : α), rfl⟩)).submatrix e.symm
-    convert hsub using 1
-    ext a b
-    simp [G]
+  change (Matrix.of fun x y : α => F (K x x) (K y y) (K x y)).PosSemidef
+  rw [Matrix.posSemidef_iff_submatrix_finset]
+  intro s
+  let e : Fin (Fintype.card s) ≃ s := (Fintype.equivFin s).symm
+  let G : Matrix (Fin (Fintype.card s)) (Fin (Fintype.card s)) ℝ :=
+    Matrix.of fun i j => K (e i : α) (e j : α)
+  have hG : G.PosSemidef := hK.submatrix (fun i => (e i : α))
+  have hsub := (hF_fin hG (fun i => ⟨(e i : α), rfl⟩)).submatrix e.symm
+  convert hsub using 1
+  ext a b
+  simp [G]
 
 /-- Composing `erfActivationKernel` with any positive-semidefinite kernel `K : α → α → ℝ`
 yields a positive-semidefinite kernel. -/
 theorem posSemidef_erfActivationKernel_of_posSemidef {α : Type*} {K : α → α → ℝ}
     (hK : Matrix.PosSemidef K) :
     Matrix.PosSemidef (fun x y : α => erfActivationKernel (K x x) (K y y) (K x y)) :=
-  posSemidef_kernel_of_fin_matrix hK erfActivationKernel_comm
+  posSemidef_kernel_of_fin_matrix hK
     (fun hG _ => posSemidef_erfActivationKernel_matrix hG)
 
 /-- Composing `erfDerivActivationKernel` with any positive-semidefinite kernel `K : α → α → ℝ`
@@ -296,7 +293,7 @@ yields a positive-semidefinite kernel. -/
 theorem posSemidef_erfDerivActivationKernel_of_posSemidef {α : Type*} {K : α → α → ℝ}
     (hK : Matrix.PosSemidef K) :
     Matrix.PosSemidef (fun x y : α => erfDerivActivationKernel (K x x) (K y y) (K x y)) :=
-  posSemidef_kernel_of_fin_matrix hK erfDerivActivationKernel_comm
+  posSemidef_kernel_of_fin_matrix hK
     (fun hG _ => posSemidef_erfDerivActivationKernel_matrix hG)
 
 /-- Composing `reluActivationKernel` with any positive-semidefinite kernel `K : α → α → ℝ`
@@ -304,7 +301,7 @@ having strictly positive diagonal entries `0 < K x x` yields a positive-semidefi
 theorem posSemidef_reluActivationKernel_of_posSemidef {α : Type*} {K : α → α → ℝ}
     (hK : Matrix.PosSemidef K) (hdiag : ∀ x, 0 < K x x) :
     Matrix.PosSemidef (fun x y : α => reluActivationKernel (K x x) (K y y) (K x y)) :=
-  posSemidef_kernel_of_fin_matrix hK reluActivationKernel_comm
+  posSemidef_kernel_of_fin_matrix hK
     (fun hG hGdiag => posSemidef_reluActivationKernel_matrix hG (fun i => by
       obtain ⟨x, hx⟩ := hGdiag i
       rw [hx]
@@ -315,7 +312,7 @@ having strictly positive diagonal entries `0 < K x x` yields a positive-semidefi
 theorem posSemidef_reluDerivActivationKernel_of_posSemidef {α : Type*} {K : α → α → ℝ}
     (hK : Matrix.PosSemidef K) (hdiag : ∀ x, 0 < K x x) :
     Matrix.PosSemidef (fun x y : α => reluDerivActivationKernel (K x x) (K y y) (K x y)) :=
-  posSemidef_kernel_of_fin_matrix hK reluDerivActivationKernel_comm
+  posSemidef_kernel_of_fin_matrix hK
     (fun hG hGdiag => posSemidef_reluDerivActivationKernel_matrix hG (fun i => by
       obtain ⟨x, hx⟩ := hGdiag i
       rw [hx]
@@ -347,26 +344,25 @@ semidefinite. -/
 theorem posSemidef_erfActivationKernel_inner {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] :
     Matrix.PosSemidef (fun x y : V => erfActivationKernel (‖x‖ ^ 2) (‖y‖ ^ 2) ⟪x, y⟫_ℝ) := by
-  refine TauCeti.posSemidef_of_support_posSemidef _ ?_ fun s => ?_
-  · rw [Matrix.isHermitian_iff_isSymm]
-    ext x y
-    simp only [Matrix.transpose_apply, Matrix.of_apply, real_inner_comm]
-    exact erfActivationKernel_comm _ _ _
-  · let e : Fin (Fintype.card s.support) ≃ s.support := (Fintype.equivFin s.support).symm
-    let M := Matrix.of fun i j : Fin (Fintype.card s.support) =>
-      erfActivationKernel (Matrix.of (fun i j => ⟪(e i : V), (e j : V)⟫_ℝ) i i)
-        (Matrix.of (fun i j => ⟪(e i : V), (e j : V)⟫_ℝ) j j)
-        (Matrix.of (fun i j => ⟪(e i : V), (e j : V)⟫_ℝ) i j)
-    have hM : M.PosSemidef :=
-      posSemidef_erfActivationKernel_matrix (posSemidef_gram_inner fun i => (e i : V))
-    have heq : M.submatrix e.symm e.symm =
-        Matrix.of fun a b : s.support =>
-          erfActivationKernel (‖(a : V)‖ ^ 2) (‖(b : V)‖ ^ 2) ⟪(a : V), (b : V)⟫_ℝ := by
-      ext a b
-      change erfActivationKernel ⟪(e (e.symm a) : V), (e (e.symm a) : V)⟫_ℝ
-        ⟪(e (e.symm b) : V), (e (e.symm b) : V)⟫_ℝ ⟪(e (e.symm a) : V), (e (e.symm b) : V)⟫_ℝ = _
-      simp only [Matrix.of_apply, Equiv.apply_symm_apply, real_inner_self_eq_norm_sq]
-    exact heq ▸ hM.submatrix e.symm
+  change (Matrix.of fun x y : V => erfActivationKernel (‖x‖ ^ 2) (‖y‖ ^ 2) ⟪x, y⟫_ℝ).PosSemidef
+  rw [Matrix.posSemidef_iff_submatrix_finset]
+  intro s
+  let e : Fin (Fintype.card s) ≃ s := (Fintype.equivFin s).symm
+  let M := Matrix.of fun i j : Fin (Fintype.card s) =>
+    erfActivationKernel (Matrix.of (fun i j => ⟪(e i : V), (e j : V)⟫_ℝ) i i)
+      (Matrix.of (fun i j => ⟪(e i : V), (e j : V)⟫_ℝ) j j)
+      (Matrix.of (fun i j => ⟪(e i : V), (e j : V)⟫_ℝ) i j)
+  have hM : M.PosSemidef :=
+    posSemidef_erfActivationKernel_matrix (posSemidef_gram_inner fun i => (e i : V))
+  have heq : M.submatrix e.symm e.symm =
+      Matrix.of fun a b : s =>
+        erfActivationKernel (‖(a : V)‖ ^ 2) (‖(b : V)‖ ^ 2) ⟪(a : V), (b : V)⟫_ℝ := by
+    ext a b
+    change erfActivationKernel ⟪(e (e.symm a) : V), (e (e.symm a) : V)⟫_ℝ
+      ⟪(e (e.symm b) : V), (e (e.symm b) : V)⟫_ℝ ⟪(e (e.symm a) : V), (e (e.symm b) : V)⟫_ℝ = _
+    simp only [Matrix.of_apply, Equiv.apply_symm_apply, real_inner_self_eq_norm_sq]
+  convert hM.submatrix e.symm using 1
+  exact heq.symm
 
 /-- On any real inner-product space `V`, the Gaussian-derivative neural kernel
 $(x, y) \mapsto \kappa_{\mathrm{erf}'}(\|x\|^2, \|y\|^2, \langle x, y\rangle)$ is positive
@@ -374,26 +370,26 @@ semidefinite. -/
 theorem posSemidef_erfDerivActivationKernel_inner {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] :
     Matrix.PosSemidef (fun x y : V => erfDerivActivationKernel (‖x‖ ^ 2) (‖y‖ ^ 2) ⟪x, y⟫_ℝ) := by
-  refine TauCeti.posSemidef_of_support_posSemidef _ ?_ fun s => ?_
-  · rw [Matrix.isHermitian_iff_isSymm]
-    ext x y
-    simp only [Matrix.transpose_apply, Matrix.of_apply, real_inner_comm]
-    exact erfDerivActivationKernel_comm _ _ _
-  · let e : Fin (Fintype.card s.support) ≃ s.support := (Fintype.equivFin s.support).symm
-    let M := Matrix.of fun i j : Fin (Fintype.card s.support) =>
-      erfDerivActivationKernel (Matrix.of (fun i j => ⟪(e i : V), (e j : V)⟫_ℝ) i i)
-        (Matrix.of (fun i j => ⟪(e i : V), (e j : V)⟫_ℝ) j j)
-        (Matrix.of (fun i j => ⟪(e i : V), (e j : V)⟫_ℝ) i j)
-    have hM : M.PosSemidef :=
-      posSemidef_erfDerivActivationKernel_matrix (posSemidef_gram_inner fun i => (e i : V))
-    have heq : M.submatrix e.symm e.symm =
-        Matrix.of fun a b : s.support =>
-          erfDerivActivationKernel (‖(a : V)‖ ^ 2) (‖(b : V)‖ ^ 2) ⟪(a : V), (b : V)⟫_ℝ := by
-      ext a b
-      change erfDerivActivationKernel ⟪(e (e.symm a) : V), (e (e.symm a) : V)⟫_ℝ
-        ⟪(e (e.symm b) : V), (e (e.symm b) : V)⟫_ℝ ⟪(e (e.symm a) : V), (e (e.symm b) : V)⟫_ℝ = _
-      simp only [Matrix.of_apply, Equiv.apply_symm_apply, real_inner_self_eq_norm_sq]
-    exact heq ▸ hM.submatrix e.symm
+  change (Matrix.of fun x y : V =>
+    erfDerivActivationKernel (‖x‖ ^ 2) (‖y‖ ^ 2) ⟪x, y⟫_ℝ).PosSemidef
+  rw [Matrix.posSemidef_iff_submatrix_finset]
+  intro s
+  let e : Fin (Fintype.card s) ≃ s := (Fintype.equivFin s).symm
+  let M := Matrix.of fun i j : Fin (Fintype.card s) =>
+    erfDerivActivationKernel (Matrix.of (fun i j => ⟪(e i : V), (e j : V)⟫_ℝ) i i)
+      (Matrix.of (fun i j => ⟪(e i : V), (e j : V)⟫_ℝ) j j)
+      (Matrix.of (fun i j => ⟪(e i : V), (e j : V)⟫_ℝ) i j)
+  have hM : M.PosSemidef :=
+    posSemidef_erfDerivActivationKernel_matrix (posSemidef_gram_inner fun i => (e i : V))
+  have heq : M.submatrix e.symm e.symm =
+      Matrix.of fun a b : s =>
+        erfDerivActivationKernel (‖(a : V)‖ ^ 2) (‖(b : V)‖ ^ 2) ⟪(a : V), (b : V)⟫_ℝ := by
+    ext a b
+    change erfDerivActivationKernel ⟪(e (e.symm a) : V), (e (e.symm a) : V)⟫_ℝ
+      ⟪(e (e.symm b) : V), (e (e.symm b) : V)⟫_ℝ ⟪(e (e.symm a) : V), (e (e.symm b) : V)⟫_ℝ = _
+    simp only [Matrix.of_apply, Equiv.apply_symm_apply, real_inner_self_eq_norm_sq]
+  convert hM.submatrix e.symm using 1
+  exact heq.symm
 
 end PositiveSemidefiniteness
 

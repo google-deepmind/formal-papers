@@ -37,6 +37,12 @@ boundary conditions, and zero extension from $[a, b]$ to $\mathbb{R}$.
   `DirichletCurvature.continuousOn_greenSecondKernel`,
   `DirichletCurvature.memLp_greenSecondKernel`, `DirichletCurvature.greenSecondKernelLp`,
   `DirichletCurvature.zeroExtend`, `DirichletCurvature.derivWithin_zeroExtend_eq`.
+
+## References
+
+* Patricia Díaz de Alba, Luisa Fermo, Federica Pes, Giuseppe Rodriguez, *Regularized
+  minimal-norm solution of an overdetermined system of first kind integral equations*,
+  arXiv:2201.12054 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -615,7 +621,7 @@ theorem zeroExtend_of_mem {a b : ℝ} (f : Icc a b → ℝ) {x : ℝ} (hx : x �
 
 @[grind =]
 theorem zeroExtend_coe {a b : ℝ} (f : Icc a b → ℝ) (x : Icc a b) :
-    zeroExtend a b f x = f x := zeroExtend_of_mem f x.2
+    zeroExtend a b f x = f x := zeroExtend_of_mem f x.property
 
 @[simp, grind =]
 theorem zeroExtend_of_notMem {a b : ℝ} (f : Icc a b → ℝ) {x : ℝ} (hx : x ∉ Icc a b) :

@@ -7,7 +7,8 @@ module
 public import PaperLib.Optimization.FirstOrder.SilverStepsize
 public import PaperLib.Optimization.VariationalAnalysis.InfimalConvolution
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 
 import Mathlib.Analysis.Calculus.MeanValue
@@ -44,8 +45,8 @@ Huber's loss $\ell_\gamma$ and clamped score function $\psi_\gamma$ ($\gamma \ge
    `ProbabilityTheory.AdaptiveHuber.huberEmpiricalObjective`, Fréchet differentiability and gradient
    formula, $(2\lambda)$-strong convexity, existence and uniqueness of the minimizer
    `ProbabilityTheory.AdaptiveHuber.huberEmpiricalMinimizer` on complete real Hilbert spaces,
-   variational optimality and normal equations, finite-sample energy bound, continuity and Borel
-   measurability in the sample `(X, y)`, and a concrete nontrivial witness.
+   variational optimality and normal equations, finite-sample energy bound, and continuity and Borel
+   measurability in the sample `(X, y)`.
 
 ## Main declarations
 
@@ -54,23 +55,34 @@ Huber's loss $\ell_\gamma$ and clamped score function $\psi_\gamma$ ($\gamma \ge
   `ProbabilityTheory.AdaptiveHuber.huberDeriv_def`,
   `ProbabilityTheory.AdaptiveHuber.huberLoss_of_abs_le`,
   `ProbabilityTheory.AdaptiveHuber.huberLoss_of_lt_abs`,
+  `ProbabilityTheory.AdaptiveHuber.huberLoss_zero_left`,
   `ProbabilityTheory.AdaptiveHuber.huberLoss_neg`,
+  `ProbabilityTheory.AdaptiveHuber.huberLoss_abs`,
   `ProbabilityTheory.AdaptiveHuber.huberLoss_zero`,
   `ProbabilityTheory.AdaptiveHuber.huberLoss_nonneg`,
   `ProbabilityTheory.AdaptiveHuber.huberLoss_le_mul_abs`,
   `ProbabilityTheory.AdaptiveHuber.huberLoss_le_sq_div_two`,
+  `ProbabilityTheory.AdaptiveHuber.huberLoss_eq_zero_iff`,
+  `ProbabilityTheory.AdaptiveHuber.huberLoss_mul`,
   `ProbabilityTheory.AdaptiveHuber.huberDeriv_eq_ite`,
+  `ProbabilityTheory.AdaptiveHuber.huberDeriv_zero_left`,
+  `ProbabilityTheory.AdaptiveHuber.huberDeriv_zero`,
   `ProbabilityTheory.AdaptiveHuber.huberDeriv_of_abs_le`,
   `ProbabilityTheory.AdaptiveHuber.huberDeriv_of_le`,
   `ProbabilityTheory.AdaptiveHuber.huberDeriv_of_le_neg`,
   `ProbabilityTheory.AdaptiveHuber.huberDeriv_neg`,
   `ProbabilityTheory.AdaptiveHuber.abs_huberDeriv_le`,
   `ProbabilityTheory.AdaptiveHuber.abs_huberDeriv_le_abs`,
+  `ProbabilityTheory.AdaptiveHuber.huberDeriv_mul`,
+  `ProbabilityTheory.AdaptiveHuber.monotone_huberDeriv`,
+  `ProbabilityTheory.AdaptiveHuber.continuous_huberDeriv`,
   `ProbabilityTheory.AdaptiveHuber.lipschitzWith_huberLoss`,
   `ProbabilityTheory.AdaptiveHuber.abs_huberLoss_sub_le`,
   `ProbabilityTheory.AdaptiveHuber.lipschitzWith_huberDeriv`,
   `ProbabilityTheory.AdaptiveHuber.huberLoss_eq_mul_variationalHuberLoss`.
 * `ProbabilityTheory.AdaptiveHuber.hasDerivAt_huberLoss`,
+  `ProbabilityTheory.AdaptiveHuber.differentiable_huberLoss`,
+  `ProbabilityTheory.AdaptiveHuber.deriv_huberLoss`,
   `ProbabilityTheory.AdaptiveHuber.convexOn_huberLoss`,
   `ProbabilityTheory.AdaptiveHuber.abs_huberDeriv_sub_le`,
   `ProbabilityTheory.AdaptiveHuber.huberDeriv_sub_mul_nonneg`,
@@ -104,11 +116,23 @@ Huber's loss $\ell_\gamma$ and clamped score function $\psi_\gamma$ ($\gamma \ge
   `ProbabilityTheory.AdaptiveHuber.huberEmpiricalMinimizer_normal_eq`,
   `ProbabilityTheory.AdaptiveHuber.continuous_huberEmpiricalMinimizer`,
   `ProbabilityTheory.AdaptiveHuber.measurable_huberEmpiricalMinimizer`,
-  `ProbabilityTheory.AdaptiveHuber.norm_sq_huberEmpiricalMinimizer_le`,
-  `ProbabilityTheory.AdaptiveHuber.huberEmpiricalMinimizer_fin_one_witness`.
+  `ProbabilityTheory.AdaptiveHuber.norm_sq_huberEmpiricalMinimizer_le`.
+
+## References
+
+* P. J. Huber, *Robust Estimation of a Location Parameter*,
+  Ann. Math. Statist. 35 (1964), 73–101, doi:10.1214/aoms/1177703732.
+* P. J. Huber, *Robust Regression: Asymptotics, Conjectures and Monte Carlo*,
+  Ann. Statist. 1 (1973), 799–821, doi:10.1214/aos/1176342503.
+* P. J. Huber and E. M. Ronchetti, *Robust Statistics*, 2nd ed.,
+  John Wiley & Sons, 2009, doi:10.1002/9780470434697.
+* Q. Sun, W.-X. Zhou, and J. Fan, *Adaptive Huber Regression*,
+  J. Amer. Statist. Assoc. 115 (2020), 254–265, doi:10.1080/01621459.2018.1543124.
+* Ling Peng, Xiaohui Liu, Heng Lian, *Functional Adaptive Huber Linear Regression*,
+  arXiv:2409.11053 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set
 open scoped InnerProductSpace NNReal Topology
@@ -122,11 +146,13 @@ section HuberLossBasic
 /-- The Huber loss function $\ell_\gamma : \mathbb{R} \to \mathbb{R}$ with robustness threshold
 $\gamma$: $\frac{1}{2} u^2$ for $|u| \le \gamma$ and $\gamma |u| - \frac{1}{2}\gamma^2$ for
 $|u| > \gamma$, defined directly as `Optimization.huber`. -/
+@[expose]
 noncomputable def huberLoss (γ u : ℝ) : ℝ :=
   Optimization.huber γ u
 
 /-- The Huber score (clamped derivative) $\psi_\gamma(u) := \max(-\gamma, \min(\gamma, u))$,
 defined directly as `Optimization.huberDeriv`. -/
+@[expose]
 noncomputable def huberDeriv (γ u : ℝ) : ℝ :=
   Optimization.huberDeriv γ u
 
@@ -155,10 +181,22 @@ theorem huberLoss_of_lt_abs {γ u : ℝ} (h : γ < |u|) :
   dsimp only [huberLoss]
   rw [Optimization.huber_of_lt_abs h]; ring
 
+/-- Vanishing of `ProbabilityTheory.AdaptiveHuber.huberLoss` at threshold $\gamma = 0$. -/
+@[simp]
+theorem huberLoss_zero_left (u : ℝ) : huberLoss 0 u = 0 := by
+  rcases le_or_gt |u| 0 with h | h
+  · rw [huberLoss_of_abs_le h, abs_eq_zero.mp (le_antisymm h (abs_nonneg u))]; ring
+  · rw [huberLoss_of_lt_abs h]; ring
+
 /-- Evenness of `ProbabilityTheory.AdaptiveHuber.huberLoss`: $\ell_\gamma(-u) = \ell_\gamma(u)$. -/
 @[simp]
 theorem huberLoss_neg (γ u : ℝ) : huberLoss γ (-u) = huberLoss γ u :=
   Optimization.huber_neg γ u
+
+/-- Dependence of `ProbabilityTheory.AdaptiveHuber.huberLoss` on $|u|$ alone. -/
+@[simp]
+theorem huberLoss_abs (γ u : ℝ) : huberLoss γ |u| = huberLoss γ u := by
+  simp [huberLoss_def]
 
 /-- Vanishing of `ProbabilityTheory.AdaptiveHuber.huberLoss` at the origin for $\gamma \ge 0$. -/
 theorem huberLoss_zero {γ : ℝ} (hγ : 0 ≤ γ) : huberLoss γ 0 = 0 :=
@@ -185,6 +223,25 @@ theorem huberLoss_le_sq_div_two (γ u : ℝ) : huberLoss γ u ≤ u ^ 2 / 2 := b
   · rw [huberLoss_of_lt_abs (lt_of_not_ge h), ← sq_abs u]
     nlinarith [sq_nonneg (|u| - γ)]
 
+/-- For $\gamma > 0$, `ProbabilityTheory.AdaptiveHuber.huberLoss γ u` vanishes if and only if
+$u = 0$. -/
+theorem huberLoss_eq_zero_iff {γ : ℝ} (hγ : 0 < γ) {u : ℝ} : huberLoss γ u = 0 ↔ u = 0 := by
+  refine ⟨fun h0 ↦ ?_, fun hu ↦ hu ▸ huberLoss_zero hγ.le⟩
+  rcases le_or_gt |u| γ with h | h
+  · rw [huberLoss_of_abs_le h] at h0; nlinarith
+  · rw [huberLoss_of_lt_abs h] at h0
+    have hpos : 0 < γ * (|u| - γ / 2) := mul_pos hγ (by linarith)
+    linarith
+
+/-- Quadratic homogeneity of `ProbabilityTheory.AdaptiveHuber.huberLoss` under nonnegative joint
+rescaling of $(\gamma, u)$. -/
+theorem huberLoss_mul {c : ℝ} (hc : 0 ≤ c) (γ u : ℝ) :
+    huberLoss (c * γ) (c * u) = c ^ 2 * huberLoss γ u := by
+  rcases hc.eq_or_lt with rfl | hc_pos
+  · simp
+  · simp only [huberLoss_def, abs_mul, abs_of_pos hc_pos, mul_le_mul_iff_right₀ hc_pos]
+    split_ifs <;> ring
+
 /-- Piecewise formula for `ProbabilityTheory.AdaptiveHuber.huberDeriv` when $\gamma \ge 0$. -/
 theorem huberDeriv_eq_ite {γ : ℝ} (hγ : 0 ≤ γ) (u : ℝ) :
     huberDeriv γ u = if |u| ≤ γ then u else if 0 ≤ u then γ else -γ := by
@@ -198,6 +255,18 @@ theorem huberDeriv_eq_ite {γ : ℝ} (hγ : 0 ≤ γ) (u : ℝ) :
   · have hlt : u < 0 := lt_of_not_ge h2
     have hgt : γ < -u := by simpa [abs_of_neg hlt] using lt_of_not_ge h1
     rw [min_eq_right (by linarith), max_eq_left (by linarith)]
+
+/-- Vanishing of `ProbabilityTheory.AdaptiveHuber.huberDeriv` at threshold $\gamma = 0$. -/
+@[simp]
+theorem huberDeriv_zero_left (u : ℝ) : huberDeriv 0 u = 0 := by
+  rw [huberDeriv_def, neg_zero]
+  rcases le_total 0 u with h | h
+  · rw [min_eq_left h, max_self]
+  · rw [min_eq_right h, max_eq_left h]
+
+/-- Vanishing of `ProbabilityTheory.AdaptiveHuber.huberDeriv` at $u = 0$ for $\gamma \ge 0$. -/
+theorem huberDeriv_zero {γ : ℝ} (hγ : 0 ≤ γ) : huberDeriv γ 0 = 0 :=
+  Optimization.huberDeriv_of_abs_le (by simpa using hγ)
 
 /-- Identity-regime formula for `ProbabilityTheory.AdaptiveHuber.huberDeriv` when $|u| \le \gamma$.
 -/
@@ -239,6 +308,16 @@ theorem abs_huberDeriv_le_abs {γ : ℝ} (hγ : 0 ≤ γ) (u : ℝ) :
   · rw [huberDeriv_of_abs_le h]
   · exact (abs_huberDeriv_le hγ u).trans (le_of_not_ge h)
 
+/-- Positive homogeneity of `ProbabilityTheory.AdaptiveHuber.huberDeriv` for $c \ge 0$. -/
+theorem huberDeriv_mul {c : ℝ} (hc : 0 ≤ c) (γ u : ℝ) :
+    huberDeriv (c * γ) (c * u) = c * huberDeriv γ u := by
+  rw [huberDeriv_def, huberDeriv_def, ← mul_neg, ← mul_min_of_nonneg _ _ hc,
+    ← mul_max_of_nonneg _ _ hc]
+
+/-- Monotonicity of `ProbabilityTheory.AdaptiveHuber.huberDeriv γ` on $\mathbb{R}$. -/
+theorem monotone_huberDeriv (γ : ℝ) : Monotone (huberDeriv γ) :=
+  Optimization.monotone_huberDeriv γ
+
 /-- Bridge between `ProbabilityTheory.AdaptiveHuber.huberLoss` and `VariationalAnalysis.huberLoss`:
 $\ell_\gamma(u) = \gamma \, h_\gamma(u)$ for all $\gamma, u \in \mathbb{R}$. -/
 theorem huberLoss_eq_mul_variationalHuberLoss (γ u : ℝ) :
@@ -262,6 +341,17 @@ on $\mathbb{R}$ with derivative `ProbabilityTheory.AdaptiveHuber.huberDeriv γ`.
 theorem hasDerivAt_huberLoss {γ : ℝ} (hγ : 0 ≤ γ) (u : ℝ) :
     HasDerivAt (huberLoss γ) (huberDeriv γ u) u :=
   Optimization.hasDerivAt_huber hγ u
+
+/-- For $\gamma \ge 0$, `ProbabilityTheory.AdaptiveHuber.huberLoss γ` is everywhere differentiable
+on $\mathbb{R}$. -/
+theorem differentiable_huberLoss {γ : ℝ} (hγ : 0 ≤ γ) : Differentiable ℝ (huberLoss γ) :=
+  fun u ↦ (hasDerivAt_huberLoss hγ u).differentiableAt
+
+/-- Derivative formula `deriv (huberLoss γ) u = huberDeriv γ u` for $\gamma \ge 0$. -/
+@[simp]
+theorem deriv_huberLoss {γ : ℝ} (hγ : 0 ≤ γ) (u : ℝ) :
+    deriv (huberLoss γ) u = huberDeriv γ u :=
+  (hasDerivAt_huberLoss hγ u).deriv
 
 /-- $1$-Lipschitz bound for `ProbabilityTheory.AdaptiveHuber.huberDeriv γ`. -/
 theorem abs_huberDeriv_sub_le (γ u v : ℝ) :
@@ -289,6 +379,11 @@ theorem abs_huberDeriv_sub_le (γ u v : ℝ) :
 theorem lipschitzWith_huberDeriv (γ : ℝ) : LipschitzWith 1 (huberDeriv γ) :=
   LipschitzWith.of_dist_le_mul fun u v ↦ by
     simpa [Real.dist_eq] using abs_huberDeriv_sub_le γ u v
+
+/-- Continuity of `ProbabilityTheory.AdaptiveHuber.huberDeriv γ` on $\mathbb{R}$. -/
+@[fun_prop]
+theorem continuous_huberDeriv (γ : ℝ) : Continuous (huberDeriv γ) :=
+  (lipschitzWith_huberDeriv γ).continuous
 
 /-- For $\gamma \ge 0$, `ProbabilityTheory.AdaptiveHuber.huberLoss γ` is globally $\gamma$-Lipschitz
 on $\mathbb{R}$. -/
@@ -761,6 +856,7 @@ variable {ι H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 /-- Penalized empirical Huber M-estimation objective on a real inner product space $H$:
 $\widehat{Q}_{n,\gamma,\lambda}(f) :=
 |s|^{-1} \sum_{i \in s} \ell_\gamma(y_i - \langle X_i, f \rangle) + \lambda \|f\|^2$. -/
+@[expose]
 noncomputable def huberEmpiricalObjective (γ lam : ℝ) (X : ι → H) (y : ι → ℝ)
     (s : Finset ι) (f : H) : ℝ :=
   (s.card : ℝ)⁻¹ * ∑ i ∈ s, huberLoss γ (y i - ⟪X i, f⟫_ℝ) + lam * ‖f‖ ^ 2
@@ -1190,9 +1286,9 @@ theorem measurable_huberEmpiricalMinimizer [CompleteSpace H] [Countable ι]
     Measurable (fun p : (ι → H) × (ι → ℝ) ↦ huberEmpiricalMinimizer γ lam p.1 p.2 s) :=
   (continuous_huberEmpiricalMinimizer hγ hlam s).measurable
 
-/-- Concrete non-vacuity witness on `ℝ` with one sample $(X_0, y_0) = (1, 1)$, $\gamma = 2$,
-$\lambda = 1 / 2$: the unique minimizer is $\hat{f} = 1 / 2 \ne 0$. -/
-theorem huberEmpiricalMinimizer_fin_one_witness :
+-- Concrete non-vacuity witness on `ℝ` with one sample `(X_0, y_0) = (1, 1)`, `γ = 2`,
+-- `λ = 1 / 2`: the unique minimizer is `f̂ = 1 / 2 ≠ 0`.
+example :
     huberEmpiricalMinimizer (2 : ℝ) (1 / 2 : ℝ) (fun _ : Fin 1 ↦ (1 : ℝ))
       (fun _ : Fin 1 ↦ (1 : ℝ)) Finset.univ = (1 / 2 : ℝ) := by
   symm

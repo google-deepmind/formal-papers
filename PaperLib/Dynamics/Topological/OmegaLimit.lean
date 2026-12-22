@@ -101,6 +101,9 @@ transitive points, and finite $\omega$-limit sets in topological dynamical syste
   Springer-Verlag, Berlin, 1992.
 - P. Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics 79,
   Springer-Verlag, New York, 1982.
+* Jorge M. Martínez-Montejano, Héctor Méndez, Yajaida N. Velázquez-Inzunza, *The hyperspace ω(f)
+  when f is a transitive dendrite mapping*, arXiv:2502.02778 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -225,7 +228,7 @@ theorem no_isolatedPoints_of_connected_t1_nontrivial
   intro x hopen
   have hclopen : IsClopen ({x} : Set X) := ⟨isClosed_singleton, hopen⟩
   rcases isClopen_iff.mp hclopen with hbot | huniv
-  · exact Set.singleton_ne_empty x hbot
+  · exact (Set.singleton_nonempty x).ne_empty hbot
   · obtain ⟨y, hy⟩ := exists_ne x
     have hy_mem : y ∈ ({x} : Set X) := by
       rw [huniv]
@@ -515,7 +518,7 @@ theorem card_forwardOrbit_eq_minimalPeriod {X : Type*} {f : X → X} {z : X}
   have hk : 0 < Function.minimalPeriod f z := Function.minimalPeriod_pos_of_mem_periodicPts hz
   let e : Fin (Function.minimalPeriod f z) ≃ forwardOrbit f z :=
     { toFun := fun i ↦ ⟨f^[i.val] z, iterate_mem_forwardOrbit f z i.val⟩
-      invFun := fun y ↦ ⟨(Classical.choose (mem_forwardOrbit_iff.mp y.2)) %
+      invFun := fun y ↦ ⟨(Classical.choose (mem_forwardOrbit_iff.mp y.property)) %
         Function.minimalPeriod f z, Nat.mod_lt _ hk⟩
       left_inv := fun i ↦ by
         ext
@@ -536,7 +539,7 @@ theorem card_forwardOrbit_eq_minimalPeriod {X : Type*} {f : X → X} {z : X}
         ext
         dsimp only
         rw [Function.iterate_mod_minimalPeriod_eq]
-        exact Classical.choose_spec (mem_forwardOrbit_iff.mp y.2) }
+        exact Classical.choose_spec (mem_forwardOrbit_iff.mp y.property) }
   rw [← Nat.card_fin (Function.minimalPeriod f z)]
   exact Nat.card_congr e.symm
 
@@ -803,7 +806,7 @@ private lemma rawTent_iterate_dyadic :
         ring
 
 private def unitTent (x : unitInterval) : unitInterval :=
-  ⟨rawTent x, rawTent_mem_Icc x.2⟩
+  ⟨rawTent x, rawTent_mem_Icc x.property⟩
 
 private lemma coe_unitTent_iterate (n : ℕ) (x : unitInterval) :
     ((unitTent^[n] x : unitInterval) : ℝ) = rawTent^[n] (x : ℝ) := by
@@ -831,7 +834,7 @@ private lemma dyadic_interval_bounds (n : ℕ) (u : unitInterval) :
   · have hk_eq : k = Nat.floor ((2 : ℝ) ^ n * (u : ℝ)) := min_eq_left hfl
     rw [hk_eq]
     have h1 : ((Nat.floor ((2 : ℝ) ^ n * (u : ℝ)) : ℕ) : ℝ) ≤ (2 : ℝ) ^ n * (u : ℝ) :=
-      Nat.floor_le (mul_nonneg hpow_pos.le u.2.1)
+      Nat.floor_le (mul_nonneg hpow_pos.le u.property.1)
     have h2 :
         (2 : ℝ) ^ n * (u : ℝ) < ((Nat.floor ((2 : ℝ) ^ n * (u : ℝ)) : ℕ) : ℝ) + 1 :=
       Nat.lt_floor_add_one _
@@ -845,11 +848,11 @@ private lemma dyadic_interval_bounds (n : ℕ) (u : unitInterval) :
     have hge1 : (2 : ℝ) ^ n ≤ (2 : ℝ) ^ n * (u : ℝ) := by
       have hfl_le : ((2 ^ n : ℕ) : ℝ) ≤ ((Nat.floor ((2 : ℝ) ^ n * (u : ℝ)) : ℕ) : ℝ) :=
         Nat.cast_le.mpr hle_fl
-      have hfl2 := Nat.floor_le (mul_nonneg hpow_pos.le u.2.1)
+      have hfl2 := Nat.floor_le (mul_nonneg hpow_pos.le u.property.1)
       have h2n : ((2 ^ n : ℕ) : ℝ) = (2 : ℝ) ^ n := by push_cast; rfl
       linarith
     rw [hk1, div_self hpow_pos.ne']
-    exact ⟨(div_le_iff₀ hpow_pos).mpr (by linarith [hge1]), u.2.2⟩
+    exact ⟨(div_le_iff₀ hpow_pos).mpr (by linarith [hge1]), u.property.2⟩
 
 private lemma isPosTopologicallyTransitive_unitTent : IsPosTopologicallyTransitive unitTent := by
   rw [isPosTopologicallyTransitive_iff]
@@ -873,9 +876,9 @@ private lemma isPosTopologicallyTransitive_unitTent : IsPosTopologicallyTransiti
   have ht_mem : t ∈ Set.Icc (0 : ℝ) 1 := by
     by_cases hk_even : Even k
     · simp only [t, hk_even, ↓reduceIte]
-      exact v.2
+      exact v.property
     · simp only [t, hk_even, ↓reduceIte]
-      exact ⟨by linarith [v.2.2], by linarith [v.2.1]⟩
+      exact ⟨by linarith [v.property.2], by linarith [v.property.1]⟩
   let xval : ℝ := ((k : ℝ) + t) / (2 : ℝ) ^ n
   have hx_mem : xval ∈ Set.Icc (0 : ℝ) 1 := by
     constructor

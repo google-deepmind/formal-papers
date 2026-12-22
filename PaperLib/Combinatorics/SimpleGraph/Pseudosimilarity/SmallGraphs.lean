@@ -28,6 +28,11 @@ Lean axioms.
   `SimpleGraph.hararyPalmerEightGraph_isAsymmetric`,
   `SimpleGraph.hararyPalmerEightGraph_isPseudosimilar`,
   `SimpleGraph.hararyPalmerEightGraph_hasPseudosimilarMate`.
+
+## References
+
+* Sergey Ivanov, *Graphs with Long Pseudosimilarity Chains under Consecutive Vertex Deletions*,
+  arXiv:2609.00394 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,12 +60,12 @@ private lemma exists_iterate_eq_self {α : Type*} [Finite α] (e : α ≃ α) (x
   let instFin : Fintype α := Fintype.ofFinite α
   have hlt : Fintype.card α < Fintype.card (Fin (Fintype.card α + 1)) := by simp
   obtain ⟨i, j, hij, heq⟩ :=
-    Fintype.exists_ne_map_eq_of_card_lt (fun t : Fin (Fintype.card α + 1) ↦ e^[t.1] x) hlt
+    Fintype.exists_ne_map_eq_of_card_lt (fun t : Fin (Fintype.card α + 1) ↦ e^[t.val] x) hlt
   rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with ilt | jlt
   · rw [← Nat.add_sub_of_le ilt.le, Function.iterate_add_apply] at heq
-    exact ⟨j.1 - i.1, Nat.sub_pos_of_lt ilt, (e.injective.iterate i.1 heq).symm⟩
+    exact ⟨j.val - i.val, Nat.sub_pos_of_lt ilt, (e.injective.iterate i.val heq).symm⟩
   · rw [← Nat.add_sub_of_le jlt.le, Function.iterate_add_apply] at heq
-    exact ⟨i.1 - j.1, Nat.sub_pos_of_lt jlt, e.injective.iterate j.1 heq⟩
+    exact ⟨i.val - j.val, Nat.sub_pos_of_lt jlt, e.injective.iterate j.val heq⟩
 
 private lemma exists_dihedral_fix_zmod3 (f : ZMod 3 → Bool) :
     ∃ a : ZMod 3, ∀ x : ZMod 3, f x = f (a - x) := by
@@ -128,7 +133,7 @@ private noncomputable def sumComplEquiv {α β : Type*} (f : α → β) (hf : Fu
     α ⊕ ↥(Set.range f)ᶜ ≃ β where
   toFun
     | Sum.inl a => f a
-    | Sum.inr b => b.1
+    | Sum.inr b => b.val
   invFun b := by
     classical
     exact if hb : ∃ a, f a = b then Sum.inl hb.choose else Sum.inr ⟨b, fun h ↦ hb h⟩
@@ -244,16 +249,16 @@ private lemma exists_dihedral_reflection_le_five {C : Type*} [Fintype C]
       refine ⟨z + 1, ?_⟩
       rw [← horb_step, hz, σ.apply_symm_apply]
     let σD : D ≃ D :=
-      { toFun := fun d ↦ ⟨σ d.1, hσ_mem_D d.1 d.2⟩
-        invFun := fun d ↦ ⟨σ.symm d.1, hσ_symm_mem_D d.1 d.2⟩
-        left_inv := fun d ↦ Subtype.ext (σ.symm_apply_apply d.1)
-        right_inv := fun d ↦ Subtype.ext (σ.apply_symm_apply d.1) }
-    have hσD_sq : ∀ d : D, σ (σ d.1) = d.1 :=
+      { toFun := fun d ↦ ⟨σ d.val, hσ_mem_D d.val d.property⟩
+        invFun := fun d ↦ ⟨σ.symm d.val, hσ_symm_mem_D d.val d.property⟩
+        left_inv := fun d ↦ Subtype.ext (σ.symm_apply_apply d.val)
+        right_inv := fun d ↦ Subtype.ext (σ.apply_symm_apply d.val) }
+    have hσD_sq : ∀ d : D, σ (σ d.val) = d.val :=
       fun d ↦ congrArg Subtype.val (perm_sq_eq_self_of_card_le_two hD_card σD d)
-    have hcross_const : ∀ (d : D) (z : ZMod r), H.Adj d.1 (orb z) ↔ H.Adj d.1 (orb 0) := by
+    have hcross_const : ∀ (d : D) (z : ZMod r), H.Adj d.val (orb z) ↔ H.Adj d.val (orb 0) := by
       intro d z
-      by_cases hfix : σ d.1 = d.1
-      · have hnat : ∀ m : ℕ, H.Adj d.1 (orb m) ↔ H.Adj d.1 (orb 0) := by
+      by_cases hfix : σ d.val = d.val
+      · have hnat : ∀ m : ℕ, H.Adj d.val (orb m) ↔ H.Adj d.val (orb 0) := by
           intro m
           induction m with
           | zero => simp
@@ -270,7 +275,7 @@ private lemma exists_dihedral_reflection_le_five {C : Type*} [Fintype C]
             simp [Ne.symm hneD]
           exact h2 ▸ Finset.card_le_univ _
         have hr_eq3 : r = 3 := by omega
-        exact cross_adj_const_of_two_cycle σ hr_eq3 orb horb_step d.1 (hσD_sq d) z
+        exact cross_adj_const_of_two_cycle σ hr_eq3 orb horb_step d.val (hσD_sq d) z
     obtain ⟨a, ha⟩ := exists_dihedral_fix_zmod r hr3 hr5 (fun z ↦ S (orb z))
     let τSum : ZMod r ⊕ D ≃ ZMod r ⊕ D :=
       { toFun := Sum.elim (fun z ↦ Sum.inl (a - z)) Sum.inr
@@ -283,9 +288,9 @@ private lemma exists_dihedral_reflection_le_five {C : Type*} [Fintype C]
       change e (τSum (e.symm (e (Sum.inl z)))) = orb (a - z)
       rw [e.symm_apply_apply]
       rfl
-    have hτ_D : ∀ d : D, τEquiv d.1 = d.1 := by
+    have hτ_D : ∀ d : D, τEquiv d.val = d.val := by
       intro d
-      change e (τSum (e.symm (e (Sum.inr d)))) = d.1
+      change e (τSum (e.symm (e (Sum.inr d)))) = d.val
       rw [e.symm_apply_apply]
       rfl
     have hτ_adj : ∀ x y : C, H.Adj (τEquiv x) (τEquiv y) ↔ H.Adj x y := by
@@ -296,13 +301,13 @@ private lemma exists_dihedral_reflection_le_five {C : Type*} [Fintype C]
       · change H.Adj (τEquiv (orb z₁)) (τEquiv (orb z₂)) ↔ H.Adj (orb z₁) (orb z₂)
         rw [hτ_orb, hτ_orb]
         exact orb_refl_adj σ orb horb_step a z₁ z₂
-      · change H.Adj (τEquiv (orb z₁)) (τEquiv d₂.1) ↔ H.Adj (orb z₁) d₂.1
-        rw [hτ_orb, hτ_D, H.adj_comm (orb (a - z₁)) d₂.1, H.adj_comm (orb z₁) d₂.1]
+      · change H.Adj (τEquiv (orb z₁)) (τEquiv d₂.val) ↔ H.Adj (orb z₁) d₂.val
+        rw [hτ_orb, hτ_D, H.adj_comm (orb (a - z₁)) d₂.val, H.adj_comm (orb z₁) d₂.val]
         exact (hcross_const d₂ (a - z₁)).trans (hcross_const d₂ z₁).symm
-      · change H.Adj (τEquiv d₁.1) (τEquiv (orb z₂)) ↔ H.Adj d₁.1 (orb z₂)
+      · change H.Adj (τEquiv d₁.val) (τEquiv (orb z₂)) ↔ H.Adj d₁.val (orb z₂)
         rw [hτ_D, hτ_orb]
         exact (hcross_const d₁ (a - z₂)).trans (hcross_const d₁ z₂).symm
-      · change H.Adj (τEquiv d₁.1) (τEquiv d₂.1) ↔ H.Adj d₁.1 d₂.1
+      · change H.Adj (τEquiv d₁.val) (τEquiv d₂.val) ↔ H.Adj d₁.val d₂.val
         rw [hτ_D, hτ_D]
     refine ⟨⟨τEquiv, fun {x y} ↦ hτ_adj x y⟩, fun c ↦ ?_, fun c ↦ ?_⟩
     · obtain ⟨u, rfl⟩ := e.surjective c
@@ -311,9 +316,9 @@ private lemma exists_dihedral_reflection_le_five {C : Type*} [Fintype C]
         rw [horb_step, hτ_orb, hτ_orb, horb_symm]
         congr 1
         ring
-      · change τEquiv (σ d.1) = σ.symm (τEquiv d.1)
-        let d' : D := ⟨σ d.1, hσ_mem_D d.1 d.2⟩
-        change τEquiv d'.1 = σ.symm (τEquiv d.1)
+      · change τEquiv (σ d.val) = σ.symm (τEquiv d.val)
+        let d' : D := ⟨σ d.val, hσ_mem_D d.val d.property⟩
+        change τEquiv d'.val = σ.symm (τEquiv d.val)
         rw [hτ_D d', hτ_D d]
         exact (σ.symm_apply_eq.mpr (hσD_sq d).symm).symm
     · obtain ⟨u, rfl⟩ := e.surjective c
@@ -321,20 +326,20 @@ private lemma exists_dihedral_reflection_le_five {C : Type*} [Fintype C]
       · change S (orb z) ↔ S (τEquiv (orb z))
         rw [hτ_orb]
         exact ha z
-      · change S d.1 ↔ S (τEquiv d.1)
+      · change S d.val ↔ S (τEquiv d.val)
         rw [hτ_D]
 
 private lemma palindromic_reversal_iso {n k : ℕ} (G : SimpleGraph (Fin n))
     (w : Fin (k + 1) → Fin n) (hw_inj : Function.Injective w)
-    (hw_toep : ∀ i j : Fin (k + 1), i.1 ≤ j.1 →
-      (G.Adj (w i) (w j) ↔ G.Adj (w 0) (w ⟨j.1 - i.1, by omega⟩)))
+    (hw_toep : ∀ i j : Fin (k + 1), i.val ≤ j.val →
+      (G.Adj (w i) (w j) ↔ G.Adj (w 0) (w ⟨j.val - i.val, by omega⟩)))
     (σ : G.induce (Set.range w)ᶜ ≃g G.induce (Set.range w)ᶜ)
     (hcross : ∀ (j : Fin (k + 1)) (c : ↥(Set.range w)ᶜ),
-      G.Adj (w j) c.1 ↔ G.Adj (w 0) ((σ.symm^[j.1] c).1))
+      G.Adj (w j) c.val ↔ G.Adj (w 0) ((σ.symm^[j.val] c).val))
     (τ : G.induce (Set.range w)ᶜ ≃g G.induce (Set.range w)ᶜ)
     (hτ_comm : ∀ c : ↥(Set.range w)ᶜ, τ (σ c) = σ.symm (τ c))
     (hτ_adj : ∀ c : ↥(Set.range w)ᶜ,
-      G.Adj (w 0) c.1 ↔ G.Adj (w 0) ((σ.symm^[k] (τ c)).1)) :
+      G.Adj (w 0) c.val ↔ G.Adj (w 0) ((σ.symm^[k] (τ c)).val)) :
     ∃ ρ : G ≃g G, ρ (w 0) = w ⟨k, Nat.lt_succ_self k⟩ := by
   let C := ↥(Set.range w)ᶜ
   have hτ_symm : ∀ c : C, τ (σ.symm c) = σ (τ c) := by
@@ -354,33 +359,33 @@ private lemma palindromic_reversal_iso {n k : ℕ} (G : SimpleGraph (Fin n))
     have hadd : a = (a - b) + b := (Nat.sub_add_cancel hba).symm
     nth_rw 1 [hadd]
     rw [Function.iterate_add_apply, iterate_iso_symm_apply]
-  let rev : Fin (k + 1) → Fin (k + 1) := fun i ↦ ⟨k - i.1, by omega⟩
+  let rev : Fin (k + 1) → Fin (k + 1) := fun i ↦ ⟨k - i.val, by omega⟩
   have hrev_adj : ∀ i j : Fin (k + 1), G.Adj (w (rev i)) (w (rev j)) ↔ G.Adj (w i) (w j) := by
     intro i j
-    rcases lt_trichotomy i.1 j.1 with hij | heq | hji
-    · have hrev_lt : (rev j).1 ≤ (rev i).1 := by simp [rev]; omega
+    rcases lt_trichotomy i.val j.val with hij | heq | hji
+    · have hrev_lt : (rev j).val ≤ (rev i).val := by simp [rev]; omega
       rw [G.adj_comm (w (rev i)) (w (rev j)), hw_toep (rev j) (rev i) hrev_lt,
         hw_toep i j hij.le]
-      have hidx : (⟨(rev i).1 - (rev j).1, by omega⟩ : Fin (k + 1)) =
-          ⟨j.1 - i.1, by omega⟩ := Fin.ext (by simp [rev]; omega)
+      have hidx : (⟨(rev i).val - (rev j).val, by omega⟩ : Fin (k + 1)) =
+          ⟨j.val - i.val, by omega⟩ := Fin.ext (by simp [rev]; omega)
       rw [hidx]
     · have hij_eq : i = j := Fin.ext heq
       subst hij_eq
       simp
-    · have hrev_lt : (rev i).1 ≤ (rev j).1 := by simp [rev]; omega
+    · have hrev_lt : (rev i).val ≤ (rev j).val := by simp [rev]; omega
       rw [hw_toep (rev i) (rev j) hrev_lt, G.adj_comm (w i) (w j), hw_toep j i hji.le]
-      have hidx : (⟨(rev j).1 - (rev i).1, by omega⟩ : Fin (k + 1)) =
-          ⟨i.1 - j.1, by omega⟩ := Fin.ext (by simp [rev]; omega)
+      have hidx : (⟨(rev j).val - (rev i).val, by omega⟩ : Fin (k + 1)) =
+          ⟨i.val - j.val, by omega⟩ := Fin.ext (by simp [rev]; omega)
       rw [hidx]
   have hcross_rev : ∀ (i : Fin (k + 1)) (c : C),
-      G.Adj (w (rev i)) (τ c).1 ↔ G.Adj (w i) c.1 := by
+      G.Adj (w (rev i)) (τ c).val ↔ G.Adj (w i) c.val := by
     intro i c
     rw [hcross (rev i) (τ c)]
-    have hshift : σ.symm^[(rev i).1] (τ c) = σ.symm^[k] (τ (σ.symm^[i.1] c)) := by
-      rw [hτ_iter i.1 c]
-      exact (hσ_cancel k i.1 (by omega) (τ c)).symm
-    change G.Adj (w 0) (σ.symm^[(rev i).1] (τ c)).1 ↔ G.Adj (w i) c.1
-    rw [hshift, ← hτ_adj (σ.symm^[i.1] c)]
+    have hshift : σ.symm^[(rev i).val] (τ c) = σ.symm^[k] (τ (σ.symm^[i.val] c)) := by
+      rw [hτ_iter i.val c]
+      exact (hσ_cancel k i.val (by omega) (τ c)).symm
+    change G.Adj (w 0) (σ.symm^[(rev i).val] (τ c)).val ↔ G.Adj (w i) c.val
+    rw [hshift, ← hτ_adj (σ.symm^[i.val] c)]
     exact (hcross i c).symm
   let eW : Fin (k + 1) ⊕ C ≃ Fin n := sumComplEquiv w hw_inj
   let ρSum : Fin (k + 1) ⊕ C ≃ Fin (k + 1) ⊕ C :=
@@ -400,9 +405,9 @@ private lemma palindromic_reversal_iso {n k : ℕ} (G : SimpleGraph (Fin n))
     change eW (ρSum (eW.symm (eW (Sum.inl i)))) = w (rev i)
     rw [eW.symm_apply_apply]
     rfl
-  have hρ_C : ∀ c : C, ρEquiv c.1 = (τ c).1 := by
+  have hρ_C : ∀ c : C, ρEquiv c.val = (τ c).val := by
     intro c
-    change eW (ρSum (eW.symm (eW (Sum.inr c)))) = (τ c).1
+    change eW (ρSum (eW.symm (eW (Sum.inr c)))) = (τ c).val
     rw [eW.symm_apply_apply]
     rfl
   have hρ_adj : ∀ x y : Fin n, G.Adj (ρEquiv x) (ρEquiv y) ↔ G.Adj x y := by
@@ -413,13 +418,13 @@ private lemma palindromic_reversal_iso {n k : ℕ} (G : SimpleGraph (Fin n))
     · change G.Adj (ρEquiv (w i)) (ρEquiv (w j)) ↔ G.Adj (w i) (w j)
       rw [hρ_w, hρ_w]
       exact hrev_adj i j
-    · change G.Adj (ρEquiv (w i)) (ρEquiv c₂.1) ↔ G.Adj (w i) c₂.1
+    · change G.Adj (ρEquiv (w i)) (ρEquiv c₂.val) ↔ G.Adj (w i) c₂.val
       rw [hρ_w, hρ_C]
       exact hcross_rev i c₂
-    · change G.Adj (ρEquiv c₁.1) (ρEquiv (w j)) ↔ G.Adj c₁.1 (w j)
-      rw [hρ_C, hρ_w, G.adj_comm (τ c₁).1 (w (rev j)), G.adj_comm c₁.1 (w j)]
+    · change G.Adj (ρEquiv c₁.val) (ρEquiv (w j)) ↔ G.Adj c₁.val (w j)
+      rw [hρ_C, hρ_w, G.adj_comm (τ c₁).val (w (rev j)), G.adj_comm c₁.val (w j)]
       exact hcross_rev j c₁
-    · change G.Adj (ρEquiv c₁.1) (ρEquiv c₂.1) ↔ G.Adj c₁.1 c₂.1
+    · change G.Adj (ρEquiv c₁.val) (ρEquiv c₂.val) ↔ G.Adj c₁.val c₂.val
       rw [hρ_C, hρ_C]
       exact τ.map_rel_iff
   refine ⟨⟨ρEquiv, fun {x y} ↦ hρ_adj x y⟩, ?_⟩
@@ -434,14 +439,14 @@ private lemma not_isPseudosimilar_fin {n : ℕ} (hn : n ≤ 7)
   obtain ⟨φ⟩ := isRemovalSimilar_iff.mp hpseudo.isRemovalSimilar
   have hnsim := hpseudo.not_isSimilar
   let ψ : Fin n ≃ Fin n :=
-    { toFun := fun x ↦ if hx : x = u then v else (φ ⟨x, hx⟩).1
-      invFun := fun y ↦ if hy : y = v then u else (φ.symm ⟨y, hy⟩).1
+    { toFun := fun x ↦ if hx : x = u then v else (φ ⟨x, hx⟩).val
+      invFun := fun y ↦ if hy : y = v then u else (φ.symm ⟨y, hy⟩).val
       left_inv := fun x ↦ by
         dsimp only
         by_cases h1 : x = u
         · subst h1
           simp only [↓reduceDIte]
-        · have hne : (φ ⟨x, h1⟩).1 ≠ v := (φ ⟨x, h1⟩).2
+        · have hne : (φ ⟨x, h1⟩).val ≠ v := (φ ⟨x, h1⟩).property
           simp only [h1, hne, ↓reduceDIte]
           exact congrArg Subtype.val (φ.symm_apply_apply ⟨x, h1⟩)
       right_inv := fun y ↦ by
@@ -449,16 +454,16 @@ private lemma not_isPseudosimilar_fin {n : ℕ} (hn : n ≤ 7)
         by_cases h1 : y = v
         · subst h1
           simp only [↓reduceDIte]
-        · have hne : (φ.symm ⟨y, h1⟩).1 ≠ u := (φ.symm ⟨y, h1⟩).2
+        · have hne : (φ.symm ⟨y, h1⟩).val ≠ u := (φ.symm ⟨y, h1⟩).property
           simp only [h1, hne, ↓reduceDIte]
           exact congrArg Subtype.val (φ.apply_symm_apply ⟨y, h1⟩) }
   have hψ_u : ψ u = v := by
-    change (if h : u = u then v else (φ ⟨u, h⟩).1) = v
+    change (if h : u = u then v else (φ ⟨u, h⟩).val) = v
     simp only [↓reduceDIte]
   have hψ_adj : ∀ {x y : Fin n}, x ≠ u → y ≠ u → (G.Adj (ψ x) (ψ y) ↔ G.Adj x y) := by
     intro x y hx hy
-    change G.Adj (if hx' : x = u then v else (φ ⟨x, hx'⟩).1)
-      (if hy' : y = u then v else (φ ⟨y, hy'⟩).1) ↔ G.Adj x y
+    change G.Adj (if hx' : x = u then v else (φ ⟨x, hx'⟩).val)
+      (if hy' : y = u then v else (φ ⟨y, hy'⟩).val) ↔ G.Adj x y
     simp only [hx, hy, ↓reduceDIte]
     exact φ.map_rel_iff (a := ⟨x, hx⟩) (b := ⟨y, hy⟩)
   have hper := exists_iterate_eq_self ψ u
@@ -474,99 +479,100 @@ private lemma not_isPseudosimilar_fin {n : ℕ} (hn : n ≤ 7)
     exact huv (hψ_u.symm.trans h1).symm
   let k : ℕ := m₀ - 1
   have hk_succ : k + 1 = m₀ := Nat.sub_add_cancel (by omega)
-  let w : Fin (k + 1) → Fin n := fun i ↦ ψ^[i.1 + 1] u
+  let w : Fin (k + 1) → Fin n := fun i ↦ ψ^[i.val + 1] u
   have hw_0 : w 0 = v := by simp [w, hψ_u]
   have hw_last : w ⟨k, Nat.lt_succ_self k⟩ = u := by
     change ψ^[k + 1] u = u
     rw [hk_succ, hm₀_eq]
-  have hw_ne_u : ∀ i : Fin (k + 1), i.1 < k → w i ≠ u := by
+  have hw_ne_u : ∀ i : Fin (k + 1), i.val < k → w i ≠ u := by
     intro i hi
-    exact hm₀_min (i.1 + 1) (by omega) (by omega)
-  have hw_step : ∀ (i : Fin (k + 1)) (hi : i.1 < k), ψ (w i) = w ⟨i.1 + 1, by omega⟩ := by
+    exact hm₀_min (i.val + 1) (by omega) (by omega)
+  have hw_step : ∀ (i : Fin (k + 1)) (hi : i.val < k),
+      ψ (w i) = w ⟨i.val + 1, by omega⟩ := by
     intro i hi
-    change ψ (ψ^[i.1 + 1] u) = ψ^[i.1 + 1 + 1] u
+    change ψ (ψ^[i.val + 1] u) = ψ^[i.val + 1 + 1] u
     rw [← Function.iterate_succ_apply' (f := ⇑ψ)]
   have hw_inj : Function.Injective w := by
     intro i j hij
     apply Fin.ext
-    rcases lt_trichotomy i.1 j.1 with hlt | heq | hgt
-    · have hdiff : ψ^[j.1 - i.1] u = u := by
-        have hsum : i.1 + 1 + (j.1 - i.1) = j.1 + 1 := by omega
-        have hR : ψ^[j.1 + 1] u = ψ^[i.1 + 1] (ψ^[j.1 - i.1] u) := by
+    rcases lt_trichotomy i.val j.val with hlt | heq | hgt
+    · have hdiff : ψ^[j.val - i.val] u = u := by
+        have hsum : i.val + 1 + (j.val - i.val) = j.val + 1 := by omega
+        have hR : ψ^[j.val + 1] u = ψ^[i.val + 1] (ψ^[j.val - i.val] u) := by
           rw [← hsum, Function.iterate_add_apply]
-        have hiter : ψ^[i.1 + 1] u = ψ^[i.1 + 1] (ψ^[j.1 - i.1] u) := hij.trans hR
-        exact (ψ.injective.iterate (i.1 + 1) hiter).symm
-      exact absurd hdiff (hm₀_min (j.1 - i.1) (by omega) (by omega))
+        have hiter : ψ^[i.val + 1] u = ψ^[i.val + 1] (ψ^[j.val - i.val] u) := hij.trans hR
+        exact (ψ.injective.iterate (i.val + 1) hiter).symm
+      exact absurd hdiff (hm₀_min (j.val - i.val) (by omega) (by omega))
     · exact heq
-    · have hdiff : ψ^[i.1 - j.1] u = u := by
-        have hsum : j.1 + 1 + (i.1 - j.1) = i.1 + 1 := by omega
-        have hL : ψ^[i.1 + 1] u = ψ^[j.1 + 1] (ψ^[i.1 - j.1] u) := by
+    · have hdiff : ψ^[i.val - j.val] u = u := by
+        have hsum : j.val + 1 + (i.val - j.val) = i.val + 1 := by omega
+        have hL : ψ^[i.val + 1] u = ψ^[j.val + 1] (ψ^[i.val - j.val] u) := by
           rw [← hsum, Function.iterate_add_apply]
-        have hiter : ψ^[j.1 + 1] (ψ^[i.1 - j.1] u) = ψ^[j.1 + 1] u := hL.symm.trans hij
-        exact ψ.injective.iterate (j.1 + 1) hiter
-      exact absurd hdiff (hm₀_min (i.1 - j.1) (by omega) (by omega))
-  have htoep_nat : ∀ (mi : ℕ) (hmi : mi < k + 1) (j : Fin (k + 1)), mi ≤ j.1 →
-      (G.Adj (w ⟨mi, hmi⟩) (w j) ↔ G.Adj (w 0) (w ⟨j.1 - mi, by omega⟩)) := by
+        have hiter : ψ^[j.val + 1] (ψ^[i.val - j.val] u) = ψ^[j.val + 1] u := hL.symm.trans hij
+        exact ψ.injective.iterate (j.val + 1) hiter
+      exact absurd hdiff (hm₀_min (i.val - j.val) (by omega) (by omega))
+  have htoep_nat : ∀ (mi : ℕ) (hmi : mi < k + 1) (j : Fin (k + 1)), mi ≤ j.val →
+      (G.Adj (w ⟨mi, hmi⟩) (w j) ↔ G.Adj (w 0) (w ⟨j.val - mi, by omega⟩)) := by
     intro mi
     induction mi with
     | zero =>
       intro hmi j _
       have h0 : (⟨0, hmi⟩ : Fin (k + 1)) = 0 := rfl
-      have hj : (⟨j.1 - 0, by omega⟩ : Fin (k + 1)) = j := Fin.ext (by simp)
+      have hj : (⟨j.val - 0, by omega⟩ : Fin (k + 1)) = j := Fin.ext (by simp)
       rw [h0, hj]
     | succ mi ih =>
       intro hmi j hij
       let i' : Fin (k + 1) := ⟨mi, by omega⟩
-      let j' : Fin (k + 1) := ⟨j.1 - 1, by omega⟩
-      have hi'_lt : i'.1 < k := by dsimp [i']; omega
-      have hj'_lt : j'.1 < k := by dsimp [j']; omega
-      have hi_eq : (⟨mi + 1, hmi⟩ : Fin (k + 1)) = ⟨i'.1 + 1, by omega⟩ := rfl
-      have hj_eq : j = ⟨j'.1 + 1, by omega⟩ := Fin.ext (by dsimp [j']; omega)
+      let j' : Fin (k + 1) := ⟨j.val - 1, by omega⟩
+      have hi'_lt : i'.val < k := by dsimp [i']; omega
+      have hj'_lt : j'.val < k := by dsimp [j']; omega
+      have hi_eq : (⟨mi + 1, hmi⟩ : Fin (k + 1)) = ⟨i'.val + 1, by omega⟩ := rfl
+      have hj_eq : j = ⟨j'.val + 1, by omega⟩ := Fin.ext (by dsimp [j']; omega)
       rw [hi_eq]
       nth_rw 1 [hj_eq]
       rw [← hw_step i' hi'_lt, ← hw_step j' hj'_lt,
         hψ_adj (hw_ne_u i' hi'_lt) (hw_ne_u j' hj'_lt), ih (by omega) j' (by dsimp [j']; omega)]
-      have hdiff : (⟨j'.1 - mi, by omega⟩ : Fin (k + 1)) =
-          ⟨j.1 - (mi + 1), by omega⟩ := Fin.ext (by dsimp [j']; omega)
+      have hdiff : (⟨j'.val - mi, by omega⟩ : Fin (k + 1)) =
+          ⟨j.val - (mi + 1), by omega⟩ := Fin.ext (by dsimp [j']; omega)
       rw [hdiff]
-  have hw_toep : ∀ i j : Fin (k + 1), i.1 ≤ j.1 →
-      (G.Adj (w i) (w j) ↔ G.Adj (w 0) (w ⟨j.1 - i.1, by omega⟩)) :=
-    fun i j hij ↦ htoep_nat i.1 i.2 j hij
+  have hw_toep : ∀ i j : Fin (k + 1), i.val ≤ j.val →
+      (G.Adj (w i) (w j) ↔ G.Adj (w 0) (w ⟨j.val - i.val, by omega⟩)) :=
+    fun i j hij ↦ htoep_nat i.val i.isLt j hij
   let CSet : Set (Fin n) := (Set.range w)ᶜ
   let C := ↥CSet
-  have hC_ne_u : ∀ c : C, c.1 ≠ u := by
+  have hC_ne_u : ∀ c : C, c.val ≠ u := by
     intro c hc
-    apply c.2
+    apply c.property
     exact ⟨⟨k, Nat.lt_succ_self k⟩, hw_last.trans hc.symm⟩
-  have hψ_C : ∀ c : C, ψ c.1 ∈ CSet := by
+  have hψ_C : ∀ c : C, ψ c.val ∈ CSet := by
     rintro c ⟨i, hi⟩
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · have hi_eq : i = 0 := Fin.ext hi0
       rw [hi_eq, hw_0, ← hψ_u] at hi
       exact hC_ne_u c (ψ.injective hi.symm)
-    · let i' : Fin (k + 1) := ⟨i.1 - 1, by omega⟩
-      have hi'_lt : i'.1 < k := by dsimp [i']; omega
-      have hi_eq : i = ⟨i'.1 + 1, by omega⟩ := Fin.ext (by dsimp [i']; omega)
+    · let i' : Fin (k + 1) := ⟨i.val - 1, by omega⟩
+      have hi'_lt : i'.val < k := by dsimp [i']; omega
+      have hi_eq : i = ⟨i'.val + 1, by omega⟩ := Fin.ext (by dsimp [i']; omega)
       rw [hi_eq, ← hw_step i' hi'_lt] at hi
-      exact c.2 ⟨i', ψ.injective hi⟩
-  have hψ_symm_C : ∀ c : C, ψ.symm c.1 ∈ CSet := by
+      exact c.property ⟨i', ψ.injective hi⟩
+  have hψ_symm_C : ∀ c : C, ψ.symm c.val ∈ CSet := by
     rintro c ⟨i, hi⟩
-    have hci : c.1 = ψ (w i) := ψ.symm_apply_eq.mp hi.symm
-    by_cases hik : i.1 < k
+    have hci : c.val = ψ (w i) := ψ.symm_apply_eq.mp hi.symm
+    by_cases hik : i.val < k
     · rw [hw_step i hik] at hci
-      exact c.2 ⟨⟨i.1 + 1, by omega⟩, hci.symm⟩
-    · have hik_lt : i.1 < k + 1 := i.2
+      exact c.property ⟨⟨i.val + 1, by omega⟩, hci.symm⟩
+    · have hik_lt : i.val < k + 1 := i.isLt
       have hi_eq : i = ⟨k, Nat.lt_succ_self k⟩ := Fin.ext (by dsimp; omega)
       rw [hi_eq, hw_last, hψ_u, ← hw_0] at hci
-      exact c.2 ⟨0, hci.symm⟩
+      exact c.property ⟨0, hci.symm⟩
   let σ : G.induce CSet ≃g G.induce CSet :=
-    { toFun := fun c ↦ ⟨ψ c.1, hψ_C c⟩
-      invFun := fun c ↦ ⟨ψ.symm c.1, hψ_symm_C c⟩
-      left_inv := fun c ↦ Subtype.ext (ψ.symm_apply_apply c.1)
-      right_inv := fun c ↦ Subtype.ext (ψ.apply_symm_apply c.1)
+    { toFun := fun c ↦ ⟨ψ c.val, hψ_C c⟩
+      invFun := fun c ↦ ⟨ψ.symm c.val, hψ_symm_C c⟩
+      left_inv := fun c ↦ Subtype.ext (ψ.symm_apply_apply c.val)
+      right_inv := fun c ↦ Subtype.ext (ψ.apply_symm_apply c.val)
       map_rel_iff' := fun {c₁ c₂} ↦ hψ_adj (hC_ne_u c₁) (hC_ne_u c₂) }
   have hcross_nat : ∀ (mj : ℕ) (hmj : mj < k + 1) (c : C),
-      G.Adj (w ⟨mj, hmj⟩) c.1 ↔ G.Adj (w 0) ((σ.symm^[mj] c).1) := by
+      G.Adj (w ⟨mj, hmj⟩) c.val ↔ G.Adj (w 0) ((σ.symm^[mj] c).val) := by
     intro mj
     induction mj with
     | zero =>
@@ -577,19 +583,19 @@ private lemma not_isPseudosimilar_fin {n : ℕ} (hn : n ≤ 7)
     | succ mj ih =>
       intro hmj c
       let j' : Fin (k + 1) := ⟨mj, by omega⟩
-      have hj'_lt : j'.1 < k := by dsimp [j']; omega
+      have hj'_lt : j'.val < k := by dsimp [j']; omega
       let c' : C := σ.symm c
-      have hc'_eq : ψ c'.1 = c.1 := by
-        change ψ (ψ.symm c.1) = c.1
-        exact ψ.apply_symm_apply c.1
-      have hj_eq : (⟨mj + 1, hmj⟩ : Fin (k + 1)) = ⟨j'.1 + 1, by omega⟩ := rfl
+      have hc'_eq : ψ c'.val = c.val := by
+        change ψ (ψ.symm c.val) = c.val
+        exact ψ.apply_symm_apply c.val
+      have hj_eq : (⟨mj + 1, hmj⟩ : Fin (k + 1)) = ⟨j'.val + 1, by omega⟩ := rfl
       rw [hj_eq, ← hw_step j' hj'_lt]
       nth_rw 1 [← hc'_eq]
       rw [hψ_adj (hw_ne_u j' hj'_lt) (hC_ne_u c'), ih (by omega) c',
         ← Function.iterate_succ_apply]
   have hcross : ∀ (j : Fin (k + 1)) (c : C),
-      G.Adj (w j) c.1 ↔ G.Adj (w 0) ((σ.symm^[j.1] c).1) :=
-    fun j c ↦ hcross_nat j.1 j.2 c
+      G.Adj (w j) c.val ↔ G.Adj (w 0) ((σ.symm^[j.val] c).val) :=
+    fun j c ↦ hcross_nat j.val j.isLt c
   have hC_card : Fintype.card C ≤ 5 := by
     have hsum := Fintype.card_congr (sumComplEquiv w hw_inj)
     rw [Fintype.card_sum, Fintype.card_fin, Fintype.card_fin] at hsum
@@ -597,7 +603,7 @@ private lemma not_isPseudosimilar_fin {n : ℕ} (hn : n ≤ 7)
       Fintype.card_congr (Equiv.refl _)
     omega
   obtain ⟨τ₀, hτ₀_comm, hτ₀_adj⟩ :=
-    exists_dihedral_reflection_le_five hC_card (G.induce CSet) σ (fun c ↦ G.Adj (w 0) c.1)
+    exists_dihedral_reflection_le_five hC_card (G.induce CSet) σ (fun c ↦ G.Adj (w 0) c.val)
   let τ : G.induce CSet ≃g G.induce CSet := τ₀.trans (isoPow σ k)
   have hτ_comm : ∀ c : C, τ (σ c) = σ.symm (τ c) := by
     intro c
@@ -611,9 +617,9 @@ private lemma not_isPseudosimilar_fin {n : ℕ} (hn : n ≤ 7)
         intro x
         rw [isoPow_succ, isoPow_succ, ihm x, σ.apply_symm_apply, σ.symm_apply_apply]
     exact hcomm_symm k (τ₀ c)
-  have hτ_adj : ∀ c : C, G.Adj (w 0) c.1 ↔ G.Adj (w 0) ((σ.symm^[k] (τ c)).1) := by
+  have hτ_adj : ∀ c : C, G.Adj (w 0) c.val ↔ G.Adj (w 0) ((σ.symm^[k] (τ c)).val) := by
     intro c
-    change G.Adj (w 0) c.1 ↔ G.Adj (w 0) (σ.symm^[k] (isoPow σ k (τ₀ c))).1
+    change G.Adj (w 0) c.val ↔ G.Adj (w 0) (σ.symm^[k] (isoPow σ k (τ₀ c))).val
     rw [iterate_iso_symm_apply σ k (τ₀ c)]
     exact hτ₀_adj c
   obtain ⟨ρ, hρ⟩ := palindromic_reversal_iso G w hw_inj hw_toep σ hcross τ hτ_comm hτ_adj
@@ -837,11 +843,11 @@ theorem hararyPalmerEightGraph_isPseudosimilar :
     hararyPalmerEightGraph.IsPseudosimilar 0 1 := by
   refine hararyPalmerEightGraph_isAsymmetric.isPseudosimilar (by decide) (IsRemovalSimilar.mk ?_)
   exact
-    { toFun := fun x ↦ ⟨hpDelMap x.1, hpDelMap_ne_one x.1 x.2⟩
-      invFun := fun y ↦ ⟨hpDelInv y.1, hpDelInv_ne_zero y.1 y.2⟩
-      left_inv := fun x ↦ Subtype.ext (hpDelMap_inv x.1)
-      right_inv := fun y ↦ Subtype.ext (hpDelInv_map y.1)
-      map_rel_iff' := fun {x y} ↦ hpDelMap_adj x.1 y.1 x.2 y.2 }
+    { toFun := fun x ↦ ⟨hpDelMap x.val, hpDelMap_ne_one x.val x.property⟩
+      invFun := fun y ↦ ⟨hpDelInv y.val, hpDelInv_ne_zero y.val y.property⟩
+      left_inv := fun x ↦ Subtype.ext (hpDelMap_inv x.val)
+      right_inv := fun y ↦ Subtype.ext (hpDelInv_map y.val)
+      map_rel_iff' := fun {x y} ↦ hpDelMap_adj x.val y.val x.property y.property }
 
 /-- Vertex `0` has a pseudosimilar mate in `hararyPalmerEightGraph`. -/
 theorem hararyPalmerEightGraph_hasPseudosimilarMate :

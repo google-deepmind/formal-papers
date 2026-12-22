@@ -70,6 +70,12 @@ spaces:
 * `Optimization.quasiconvexOn_const_mul_norm_rpow`,
   `Optimization.hasHolderGrowth_const_mul_norm_rpow`,
   `Optimization.inv_norm_smul_mem_quasiSubdiff_norm_rpow`
+
+## References
+
+* Matteo Cacciola, Antonio Frangioni, Masoud Asgharian, Alireza Ghaffari, Vahid Partovi Nia, *On
+  the Convergence of Stochastic Gradient Descent in Low-precision Number Formats*,
+  arXiv:2301.01651 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,7 +157,8 @@ theorem convex_quasiSubdiff (f : H → ℝ) (w : H) : Convex ℝ (quasiSubdiff f
 
 /-- The quasi-subdifferential `quasiSubdiff f w` is norm-closed. -/
 theorem isClosed_quasiSubdiff (f : H → ℝ) (w : H) : IsClosed (quasiSubdiff f w) := by
-  have heq : quasiSubdiff f w = ⋂ (w' : {u : H // f u < f w}), {g : H | ⟪g, w'.1 - w⟫_ℝ ≤ 0} := by
+  have heq : quasiSubdiff f w =
+      ⋂ (w' : {u : H // f u < f w}), {g : H | ⟪g, w'.val - w⟫_ℝ ≤ 0} := by
     ext g
     simp only [mem_quasiSubdiff_iff, mem_iInter, mem_ofPred_eq, Subtype.forall]
   rw [heq]

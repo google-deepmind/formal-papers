@@ -31,6 +31,12 @@ stability, and Kraaijevanger positive-weight necessity.
 
 ## Formalization notes
 None.
+
+## References
+
+* Daniel Doehring, Michael Schlottke-Lakemper, Gregor J. Gassner, Manuel Torrilhon, *Multirate
+  Time-Integration based on Dynamic ODE Partitioning through Adaptively Refined Meshes for
+  Compressible Fluid Dynamics*, arXiv:2403.05144 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -225,10 +231,10 @@ theorem exists_orderFour_coupling_separation :
           (P.tableau 1).matrix j k * (P.tableau 1).nodes k) = 0 ∧ ¬ P.HasOrderFourCoupling := by
   let b : Fin 5 → ℝ := ![1 / 6, 2 / 9, 2 / 9, 2 / 9, 1 / 6]
   let c : Fin 5 → ℝ := ![0, 1 / 2, 1 / 2, 1 / 2, 1]
-  let A0 : Matrix (Fin 5) (Fin 5) ℝ := Matrix.of fun i j ↦ match i.1, j.1 with
+  let A0 : Matrix (Fin 5) (Fin 5) ℝ := Matrix.of fun i j ↦ match i.val, j.val with
     | 1, 0 => 1 / 2 | 2, 0 => -(1 / 4) | 2, 1 => 3 / 4 | 3, 0 => 1 / 2
     | 4, 1 => 1 / 3 | 4, 2 => 2 / 3 | _, _ => 0
-  let A1 : Matrix (Fin 5) (Fin 5) ℝ := Matrix.of fun i j ↦ match i.1, j.1 with
+  let A1 : Matrix (Fin 5) (Fin 5) ℝ := Matrix.of fun i j ↦ match i.val, j.val with
     | 1, 0 => 1 / 2 | 2, 0 => 1 / 2 | 3, 0 => -(1 / 4) | 3, 2 => 3 / 4
     | 4, 2 => 1 / 3 | 4, 3 => 2 / 3 | _, _ => 0
   let T0 : ButcherTableau 5 := ⟨A0, b, c⟩; let T1 : ButcherTableau 5 := ⟨A1, b, c⟩
@@ -294,17 +300,17 @@ lemma isStageSolutionNonauto_def (u₀ : ∀ r, E r) (Y : Fin s → ∀ r, E r) 
 
 /-- Recursive stage tuple of an explicit PRK scheme over arbitrary real modules `E r`. -/
 def explicitStagesNonauto (u₀ : ∀ r, E r) : Fin s → ∀ r, E r
-  | i => fun r ↦ u₀ r + h • ∑ j, if _ : j.1 < i.1 then (P.tableau r).matrix i j •
+  | i => fun r ↦ u₀ r + h • ∑ j, if _ : j.val < i.val then (P.tableau r).matrix i j •
       F (t₀ + h * (P.tableau r).nodes j) (explicitStagesNonauto u₀ j) r else 0
-termination_by i => i.1
+termination_by i => i.val
 
 lemma explicitStagesNonauto_def (u₀ : ∀ r, E r) : P.explicitStagesNonauto F t₀ h u₀ = fun i r ↦
-    u₀ r + h • ∑ j, if j.1 < i.1 then (P.tableau r).matrix i j •
+    u₀ r + h • ∑ j, if j.val < i.val then (P.tableau r).matrix i j •
       F (t₀ + h * (P.tableau r).nodes j) (P.explicitStagesNonauto F t₀ h u₀ j) r else 0 := by
   ext i r; (conv_lhs => rw [explicitStagesNonauto]); rfl
 
 @[grind =] lemma explicitStagesNonauto_apply (u₀ : ∀ r, E r) (i : Fin s) (r : Fin R) :
-    P.explicitStagesNonauto F t₀ h u₀ i r = u₀ r + h • ∑ j, if j.1 < i.1 then
+    P.explicitStagesNonauto F t₀ h u₀ i r = u₀ r + h • ∑ j, if j.val < i.val then
       (P.tableau r).matrix i j •
         F (t₀ + h * (P.tableau r).nodes j) (P.explicitStagesNonauto F t₀ h u₀ j) r else 0 :=
   congrFun (congrFun (P.explicitStagesNonauto_def F t₀ h u₀) i) r
@@ -340,19 +346,19 @@ theorem existsUnique_isStageSolutionNonauto_of_isExplicit {P : MultirateButcherT
   have hex : P.IsStageSolutionNonauto F t₀ h u₀ (P.explicitStagesNonauto F t₀ h u₀) := by
     rw [isStageSolutionNonauto_iff_forall]; intro i r; conv_rhs => rw [explicitStagesNonauto_apply]
     congr 2; refine Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases hj : j.1 < i.1; · simp [hj]
+    by_cases hj : j.val < i.val; · simp [hj]
     · have hij : i ≤ j := Fin.le_def.mpr (Nat.le_of_not_lt hj)
       simp [hj, (ButcherTableau.isExplicit_iff.mp (hP r)) i j hij]
   refine ⟨hex, P.explicitStagesNonauto F t₀ h u₀, hex, fun Y hY ↦ ?_⟩
   funext i
-  suffices hrec : ∀ k, ∀ m : Fin s, m.1 = k → Y m = P.explicitStagesNonauto F t₀ h u₀ m from
-    hrec i.1 i rfl
+  suffices hrec : ∀ k, ∀ m : Fin s, m.val = k → Y m = P.explicitStagesNonauto F t₀ h u₀ m from
+    hrec i.val i rfl
   intro k; induction k using Nat.strong_induction_on with
   | ind k ih =>
     intro m hm; funext r
     rw [(isStageSolutionNonauto_iff_forall.mp hY m r).symm, explicitStagesNonauto_apply]
     congr 2; refine Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases hj : j.1 < m.1; · simp [hj, ih j.1 (hm ▸ hj) j rfl]
+    by_cases hj : j.val < m.val; · simp [hj, ih j.val (hm ▸ hj) j rfl]
     · have hij : m ≤ j := Fin.le_def.mpr (Nat.le_of_not_lt hj)
       simp [hj, (ButcherTableau.isExplicit_iff.mp (hP r)) m j hij]
 end StageOps
@@ -388,12 +394,12 @@ theorem maskMatrix_mul_maskMatrix (r₁ r₂ : Fin R) :
 
 /-- Canonical linear equivalence `ℝ^N ≃ₗ[ℝ] ∏ r, ({m : Fin N // π m = r} → ℝ)`. -/
 def partitionEquiv : (Fin N → ℝ) ≃ₗ[ℝ] (∀ r : Fin R, {m : Fin N // π m = r} → ℝ) where
-  toFun u r m := u m.1; invFun v m := v (π m) ⟨m, rfl⟩
+  toFun u r m := u m.val; invFun v m := v (π m) ⟨m, rfl⟩
   map_add' _ _ := rfl; map_smul' _ _ := rfl; left_inv _ := rfl
   right_inv v := by ext r ⟨m, hm⟩; subst hm; rfl
 
 @[simp, grind =] lemma partitionEquiv_apply (u : Fin N → ℝ) (r : Fin R)
-    (m : {m : Fin N // π m = r}) : partitionEquiv π u r m = u m.1 := rfl
+    (m : {m : Fin N // π m = r}) : partitionEquiv π u r m = u m.val := rfl
 
 @[simp, grind =] lemma partitionEquiv_symm_apply (v : ∀ r : Fin R, {m : Fin N // π m = r} → ℝ)
     (m : Fin N) : (partitionEquiv π).symm v m = v (π m) ⟨m, rfl⟩ := rfl
@@ -409,12 +415,12 @@ theorem explicitStagesNonauto_eq_maskMatrix {s : ℕ} (P : MultirateButcherTable
     (g : ℝ → (Fin N → ℝ) → (Fin N → ℝ)) (t₀ h : ℝ) (U₀ : Fin N → ℝ) (i : Fin s) :
     let e := partitionEquiv π; let F := fun t v ↦ e (g t (e.symm v))
     e.symm (P.explicitStagesNonauto F t₀ h (e U₀) i) = U₀ + h • ∑ r, ∑ j,
-      if j.1 < i.1 then (P.tableau r).matrix i j • (maskMatrix π r *ᵥ g (t₀ + h *
+      if j.val < i.val then (P.tableau r).matrix i j • (maskMatrix π r *ᵥ g (t₀ + h *
         (P.tableau r).nodes j) (e.symm (P.explicitStagesNonauto F t₀ h (e U₀) j))) else 0 := by
   intro e F; ext m; rw [partitionEquiv_symm_apply, explicitStagesNonauto_apply]
   simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_apply, F]
   rw [partitionEquiv_apply, Finset.sum_comm]; congr 2; refine Finset.sum_congr rfl fun j _ ↦ ?_
-  by_cases hj : j.1 < i.1
+  by_cases hj : j.val < i.val
   · simp only [hj, ↓reduceIte, Pi.smul_apply, smul_eq_mul]; rw [partitionEquiv_apply]
     exact (sum_maskMatrix_vec π (fun r ↦ (P.tableau r).matrix i j) (fun r ↦ g (t₀ + h *
       (P.tableau r).nodes j) (e.symm (P.explicitStagesNonauto F t₀ h (e U₀) j))) m).symm
@@ -627,10 +633,11 @@ theorem kroneckerStabilityMatrix_mulVec_eq_explicitStep {P : MultirateButcherTab
     have hi := congrFun (explicitStagesNonauto_eq_maskMatrix π P (fun _ u ↦ Λ *ᵥ u) 0 dt U₀ i) m
     dsimp only [Ystage] at hi ⊢
     have hsum_eq : (∑ r, ∑ j : Fin s,
-        if j.1 < i.1 then (P.tableau r).matrix i j • (maskMatrix π r *ᵥ (Λ *ᵥ Ystage j)) else 0) =
+        if j.val < i.val then (P.tableau r).matrix i j • (maskMatrix π r *ᵥ
+            (Λ *ᵥ Ystage j)) else 0) =
         ∑ r, ∑ j, (P.tableau r).matrix i j • (maskMatrix π r *ᵥ (Λ *ᵥ Ystage j)) :=
       Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun j _ ↦ by
-        by_cases hj : j.1 < i.1; · simp [hj]
+        by_cases hj : j.val < i.val; · simp [hj]
         · have hij : i ≤ j := Fin.le_def.mpr (Nat.le_of_not_lt hj)
           simp [hj, (ButcherTableau.isExplicit_iff.mp (hP r)) i j hij]
     rw [hsum_eq] at hi
@@ -731,7 +738,8 @@ theorem partitionedShuOsher_convex_ssp [NeZero R]
               exact ⟨div_nonneg (mul_nonneg hdt_nn (hβ_nn r (m + 1) (Nat.succ_pos m) hi k))
                 hα_pos.le, (div_le_iff₀ hα_pos).mpr hmul⟩
             exact mul_le_mul_of_nonneg_left ((hFE _ hτ _ r).trans
-              (ih k.1 k.2 ((Nat.le_of_lt_succ k.2).trans (Nat.le_of_succ_le hi)) r)) hα_pos.le
+              (ih k.val k.isLt ((Nat.le_of_lt_succ k.isLt).trans
+                  (Nat.le_of_succ_le hi)) r)) hα_pos.le
         rw [hstage]; refine hjensen.trans (hsum_le.trans_eq ?_)
         simp_rw [smul_eq_mul, ← Finset.sum_mul, hα_sum r (m + 1) (Nat.succ_pos m) hi, one_mul]
   exact fun i hi ↦ ⟨hcomp i hi, Finset.sum_le_sum fun r _ ↦ hcomp i hi r⟩
@@ -767,7 +775,7 @@ lemma isAbsolutelyMonotonicAt_def (T : ButcherTableau s) (r : ℝ) : T.IsAbsolut
       r * dotProduct (Matrix.vecMul T.weights (1 + r • T.matrix)⁻¹) 1 ≤ 1 := Iff.rfl
 
 private lemma explicit_matrix_pow_entry {T : ButcherTableau s} (hT : T.IsExplicit) :
-    ∀ m : ℕ, ∀ i j : Fin s, i.1 < j.1 + m → (T.matrix ^ m) i j = 0 := by
+    ∀ m : ℕ, ∀ i j : Fin s, i.val < j.val + m → (T.matrix ^ m) i j = 0 := by
   intro m; induction m with
   | zero =>
     intro i j hij; have hne : i ≠ j := fun h ↦ by subst h; omega
@@ -776,7 +784,7 @@ private lemma explicit_matrix_pow_entry {T : ButcherTableau s} (hT : T.IsExplici
     intro i j hij; change (T.matrix ^ k * T.matrix) i j = 0; rw [Matrix.mul_apply]
     refine Finset.sum_eq_zero fun l _ ↦ ?_
     by_cases hlj : l ≤ j; · exact mul_eq_zero_of_right _ (isExplicit_iff.mp hT l j hlj)
-    · have hjl : j.1 < l.1 := not_le.mp (mt Fin.le_def.mpr hlj)
+    · have hjl : j.val < l.val := not_le.mp (mt Fin.le_def.mpr hlj)
       exact mul_eq_zero_of_left (ih i l (by omega)) _
 
 /-- An explicit `s`-stage Butcher tableau has nilpotent matrix `T.matrix ^ s = 0`. -/
@@ -983,17 +991,17 @@ theorem kraaijevanger_nonautonomous_interval_violation {T : ButcherTableau s} (h
     change T.explicitStagesNonauto (f 0) 0 h 0 k = 0
     rw [ButcherTableau.explicitStagesNonauto_apply, zero_add, smul_eq_mul]
     rw [Finset.sum_eq_zero fun j _ ↦ by
-      by_cases hj : j.1 < k.1
+      by_cases hj : j.val < k.val
       · simp only [hj, ↓reduceIte, zero_add, smul_eq_mul, hf0_ne (Fin.lt_def.mpr hj).ne, mul_zero]
       · simp [hj], mul_zero]
   have hY_zero : ∀ j : Fin s, Y 0 j = c_step * T.matrix j k := fun j ↦ by
-    have hexp : Y 0 j = h * ∑ l, if l.1 < j.1 then T.matrix j l * f 0 (h * T.nodes l) (Y 0 l)
+    have hexp : Y 0 j = h * ∑ l, if l.val < j.val then T.matrix j l * f 0 (h * T.nodes l) (Y 0 l)
         else 0 := by
       dsimp only [Y]; rw [ButcherTableau.explicitStagesNonauto_apply]; simp
     rw [hexp, Finset.sum_eq_single k
-      (fun l _ hlk ↦ by by_cases hlj : l.1 < j.1 <;> simp [hlj, hf0_ne hlk])
+      (fun l _ hlk ↦ by by_cases hlj : l.val < j.val <;> simp [hlj, hf0_ne hlk])
       (fun hm_u ↦ (hm_u (Finset.mem_univ _)).elim)]
-    by_cases hkj : k.1 < j.1
+    by_cases hkj : k.val < j.val
     · have hnot : ¬ ∃ j' : Fin s, j' ≠ k ∧ h * T.nodes k = h * T.nodes j' :=
         fun ⟨j', hj', heq⟩ ↦ hnode_ne hj' heq.symm
       have hfk : f 0 (h * T.nodes k) (Y 0 k) = τFE⁻¹ := by simp [f, α, β_fn, hY0k]
@@ -1004,12 +1012,12 @@ theorem kraaijevanger_nonautonomous_interval_violation {T : ButcherTableau s} (h
     | ind n ih =>
       let idx : Fin s := ⟨n, hn⟩
       rw [show (fun η ↦ Y η idx) = fun η ↦ h * ∑ j : Fin s,
-          if j.1 < idx.1 then T.matrix idx j * f η (h * T.nodes j) (Y η j) else 0 by
+          if j.val < idx.val then T.matrix idx j * f η (h * T.nodes j) (Y η j) else 0 by
         ext η; dsimp only [Y]; rw [ButcherTableau.explicitStagesNonauto_apply]; simp]
       refine continuous_const.mul (continuous_finset_sum_real _ fun j _ ↦ ?_)
-      by_cases hj : j.1 < idx.1
+      by_cases hj : j.val < idx.val
       · simp only [hj, ↓reduceIte]; refine continuous_const.mul ?_
-        have hYj := ih j.1 hj j.2
+        have hYj := ih j.val hj j.isLt
         have hβ_eq : ∀ η, β_fn η (h * T.nodes j) =
             (if ∃ j' : Fin s, j' ≠ k ∧ h * T.nodes j = h * T.nodes j' then (1 : ℝ) else 0) * η :=
           fun η ↦ by

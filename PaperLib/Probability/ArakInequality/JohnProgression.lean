@@ -36,6 +36,11 @@ establishes low-rank base cases and hypothesis-sharpness counterexamples.
   `ProbabilityTheory.tao_vu_proper_symmGAP_one`,
   `ProbabilityTheory.exists_john_symmGAP_intLattice_of_finite`,
   `ProbabilityTheory.arakGamma_le_arakBeta_of_john`.
+
+## References
+
+* Friedrich Götze, Andrei Yu. Zaitsev, *Improved applications of Arak's inequalities to the
+  Littlewood--Offord problem*, arXiv:2304.02268 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -451,7 +456,7 @@ theorem exists_john_symmGAP_intLattice_of_finite :
       have : y ∈ fbad := hbad_fin.mem_toFinset.mpr hy
       rw [hemp] at this
       exact absurd this (Finset.notMem_empty y)
-    · have hne : fbad.Nonempty := Finset.nonempty_iff_ne_empty.mpr hemp
+    · have hne : fbad.Nonempty := Finset.ne_empty_iff_nonempty.mp hemp
       let dmin : ℝ := fbad.inf' hne fun y ↦ Metric.infDist y W
       have hdmin_pos : 0 < dmin := by
         dsimp only [dmin]

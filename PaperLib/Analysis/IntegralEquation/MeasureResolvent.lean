@@ -44,6 +44,11 @@ density renewal specializations.
   `MeasureTheory.exists_withDensityᵥ_volterraMeasureResolvent`,
   `MeasureTheory.volterraMeasureResolvent_exp_neg_eq_volume`,
   `MeasureTheory.exists_not_tendsto_laplaceVariation_atTop_zero`.
+
+## References
+
+* Mingrui Wang, Prakash Chakraborty, *Volterra-Skorokhod Reflection and Fluid Limits of Loss
+  Queues*, arXiv:2610.22607 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -330,13 +335,13 @@ private lemma integrableOn_sub_of_bdd_Icc {f : ℝ → ℝ} {T C : ℝ}
     (ν : Measure ℝ) [IsFiniteMeasure ν] {t : ℝ} (ht : t ∈ Icc 0 T) :
     IntegrableOn (fun s ↦ f (t - s)) (Ioc 0 t) ν := by
   let subMap : Ioc (0 : ℝ) t → Icc (0 : ℝ) T :=
-    fun s ↦ ⟨t - s.1, sub_nonneg.mpr s.2.2, (sub_le_self t s.2.1.le).trans ht.2⟩
+    fun s ↦ ⟨t - s.val, sub_nonneg.mpr s.property.2, (sub_le_self t s.property.1.le).trans ht.2⟩
   let g : ℝ → ℝ := fun s ↦
     if hs : s ∈ Ioc 0 t then (Icc 0 T).domRestrict f (subMap ⟨s, hs⟩) else 0
   have hg_meas : Measurable g :=
     Measurable.dite (s := Ioc 0 t) (f := fun s : Ioc (0 : ℝ) t ↦
       (Icc 0 T).domRestrict f (subMap s)) (g := fun _ ↦ (0 : ℝ))
-      (hf_meas.comp (Measurable.subtype_mk (measurable_const.sub measurable_subtype_coe)))
+      (hf_meas.comp (Measurable.subtype_mk (measurable_const.sub measurable_subtypeVal)))
       measurable_const measurableSet_Ioc
   refine (Integrable.integrableOn (Integrable.of_bound hg_meas.aestronglyMeasurable
     (max C 0) (ae_of_all _ fun s ↦ ?_))).congr_fun
@@ -400,17 +405,17 @@ end BieleckiNorm
 
 section BieleckiContraction
 
-private lemma nhdsLT_Icc_nonempty {T : ℝ} {t : Icc 0 T} (ht0 : 0 < t.1) {U : Set (Icc 0 T)}
+private lemma nhdsLT_Icc_nonempty {T : ℝ} {t : Icc 0 T} (ht0 : 0 < t.val) {U : Set (Icc 0 T)}
     (hU : U ∈ 𝓝[<] t) : U.Nonempty := by
   obtain ⟨V, hV_open, htV, hVU⟩ := mem_nhdsWithin.mp hU
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hV_open t htV
-  let d := min (t.1 / 2) (r / 2)
+  let d := min (t.val / 2) (r / 2)
   have hd_pos : 0 < d := lt_min (half_pos ht0) (half_pos hr)
-  let s : Icc 0 T := ⟨t.1 - d, by linarith [min_le_left (t.1 / 2) (r / 2)],
-    (sub_le_self t.1 hd_pos.le).trans t.2.2⟩
-  refine ⟨s, hVU ⟨hball ?_, Subtype.coe_lt_coe.mp (sub_lt_self t.1 hd_pos)⟩⟩
-  rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, show s.1 - t.1 = -d by ring, abs_neg,
-    abs_of_pos hd_pos]; linarith [min_le_right (t.1 / 2) (r / 2)]
+  let s : Icc 0 T := ⟨t.val - d, by linarith [min_le_left (t.val / 2) (r / 2)],
+    (sub_le_self t.val hd_pos.le).trans t.property.2⟩
+  refine ⟨s, hVU ⟨hball ?_, Subtype.coe_lt_coe.mp (sub_lt_self t.val hd_pos)⟩⟩
+  rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, show s.val - t.val = -d by ring, abs_neg,
+    abs_of_pos hd_pos]; linarith [min_le_right (t.val / 2) (r / 2)]
 
 /-- **Uniform limit of càdlàg paths is càdlàg**: if `u_n` are càdlàg on `[0, T]` and
 `supNormIcc T (u_n - u_lim) → 0`, then `u_lim` is càdlàg on `[0, T]`. -/
@@ -424,27 +429,27 @@ theorem isCadlag_of_tendsto_supNormIcc {T : ℝ} {u : ℕ → ℝ → ℝ} {u_li
     obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp htend ε hε
     refine eventually_atTop.mpr ⟨N, fun n hn t ↦ ?_⟩
     rw [dist_comm, Real.dist_eq]
-    exact lt_of_le_of_lt (abs_le_supNormIcc (hbdd n) t.2)
+    exact lt_of_le_of_lt (abs_le_supNormIcc (hbdd n) t.property)
       (by simpa [Real.dist_eq, abs_of_nonneg (supNormIcc_nonneg T _)] using hN n hn)
   refine ⟨fun t ↦ Metric.tendsto_nhds.mpr fun ε hε ↦ ?_, fun t ↦ ?_⟩
   · obtain ⟨N, hN⟩ := eventually_atTop.mp
       (Metric.tendstoUniformly_iff.mp hunif (ε / 3) (by positivity))
-    have hN' : ∀ s : Icc 0 T, |u_lim s.1 - u N s.1| < ε / 3 := fun s ↦ by
+    have hN' : ∀ s : Icc 0 T, |u_lim s.val - u N s.val| < ε / 3 := fun s ↦ by
       simpa [Real.dist_eq] using hN N le_rfl s
     filter_upwards [Metric.tendsto_nhds.mp ((hcad N).isRightContinuous t) (ε / 3) (by positivity)]
       with s hs
-    have hs' : |u N s.1 - u N t.1| < ε / 3 := by simpa [Real.dist_eq] using hs
-    change |u_lim s.1 - u_lim t.1| < ε
-    have htri : |u_lim s.1 - u_lim t.1| ≤
-        |u_lim s.1 - u N s.1| + |u N s.1 - u N t.1| + |u_lim t.1 - u N t.1| := by
-      rw [show u_lim s.1 - u_lim t.1 =
-          (u_lim s.1 - u N s.1) + (u N s.1 - u N t.1) + (u N t.1 - u_lim t.1) by ring,
-        abs_sub_comm (u_lim t.1)]
+    have hs' : |u N s.val - u N t.val| < ε / 3 := by simpa [Real.dist_eq] using hs
+    change |u_lim s.val - u_lim t.val| < ε
+    have htri : |u_lim s.val - u_lim t.val| ≤
+        |u_lim s.val - u N s.val| + |u N s.val - u N t.val| + |u_lim t.val - u N t.val| := by
+      rw [show u_lim s.val - u_lim t.val =
+          (u_lim s.val - u N s.val) + (u N s.val - u N t.val) + (u N t.val - u_lim t.val) by ring,
+        abs_sub_comm (u_lim t.val)]
       exact (abs_add_le _ _).trans (add_le_add_left (abs_add_le _ _) _)
     linarith [hN' s, hN' t]
-  · rcases eq_or_lt_of_le t.2.1 with ht0 | ht0
+  · rcases eq_or_lt_of_le t.property.1 with ht0 | ht0
     · have hempty : Iio t = (∅ : Set (Icc 0 T)) := by
-        ext s; simp [← Subtype.coe_lt_coe, not_lt, ht0.symm.le.trans s.2.1]
+        ext s; simp [← Subtype.coe_lt_coe, not_lt, ht0.symm.le.trans s.property.1]
       exact ⟨0, by simp [nhdsWithin, hempty]⟩
     · let L : ℕ → ℝ := fun n ↦ Classical.choose ((hcad n).tendsto_nhdsLT t)
       have hL : ∀ n, Tendsto ((Icc 0 T).domRestrict (u n)) (𝓝[<] t) (𝓝 (L n)) :=
@@ -456,16 +461,17 @@ theorem isCadlag_of_tendsto_supNormIcc {T : ℝ} {u : ℕ → ℝ → ℝ} {u_li
         obtain ⟨s, hs1, hs2⟩ := nhdsLT_Icc_nonempty ht0
           (inter_mem (Metric.tendsto_nhds.mp (hL m) (ε / 4) (by positivity))
             (Metric.tendsto_nhds.mp (hL n) (ε / 4) (by positivity)))
-        have hdm : |u m s.1 - L m| < ε / 4 := by simpa [Real.dist_eq] using hs1
-        have hdn : |u n s.1 - L n| < ε / 4 := by simpa [Real.dist_eq] using hs2
-        have hum : |u_lim s.1 - u m s.1| < ε / 4 := by simpa [Real.dist_eq] using hN m hm s
-        have hun : |u_lim s.1 - u n s.1| < ε / 4 := by simpa [Real.dist_eq] using hN n hn s
+        have hdm : |u m s.val - L m| < ε / 4 := by simpa [Real.dist_eq] using hs1
+        have hdn : |u n s.val - L n| < ε / 4 := by simpa [Real.dist_eq] using hs2
+        have hum : |u_lim s.val - u m s.val| < ε / 4 := by simpa [Real.dist_eq] using hN m hm s
+        have hun : |u_lim s.val - u n s.val| < ε / 4 := by simpa [Real.dist_eq] using hN n hn s
         rw [Real.dist_eq]
         have htri : |L m - L n| ≤
-            |u m s.1 - L m| + |u_lim s.1 - u m s.1| + |u_lim s.1 - u n s.1| + |u n s.1 - L n| := by
-          rw [show L m - L n = (((L m - u m s.1) + (u m s.1 - u_lim s.1)) +
-              (u_lim s.1 - u n s.1)) + (u n s.1 - L n) by ring,
-            abs_sub_comm (u m s.1) (L m), abs_sub_comm (u_lim s.1) (u m s.1)]
+            |u m s.val - L m| + |u_lim s.val - u m s.val| +
+              |u_lim s.val - u n s.val| + |u n s.val - L n| := by
+          rw [show L m - L n = (((L m - u m s.val) + (u m s.val - u_lim s.val)) +
+              (u_lim s.val - u n s.val)) + (u n s.val - L n) by ring,
+            abs_sub_comm (u m s.val) (L m), abs_sub_comm (u_lim s.val) (u m s.val)]
           exact (abs_add_le _ _).trans (add_le_add_left ((abs_add_le _ _).trans
             (add_le_add_left (abs_add_le _ _) _)) _)
         linarith
@@ -476,13 +482,15 @@ theorem isCadlag_of_tendsto_supNormIcc {T : ℝ} {u : ℕ → ℝ → ℝ} {u_li
       obtain ⟨N₂, hN₂⟩ := Metric.tendsto_atTop.mp hl (ε / 3) (by positivity)
       let N := max N₁ N₂
       have hLN : |L N - l| < ε / 3 := by simpa [Real.dist_eq] using hN₂ N (le_max_right _ _)
-      have hUN : ∀ s : Icc 0 T, |u_lim s.1 - u N s.1| < ε / 3 := fun s ↦ by
+      have hUN : ∀ s : Icc 0 T, |u_lim s.val - u N s.val| < ε / 3 := fun s ↦ by
         simpa [Real.dist_eq] using hN₁ N (le_max_left _ _) s
       filter_upwards [Metric.tendsto_nhds.mp (hL N) (ε / 3) (by positivity)] with s hs
-      have hs' : |u N s.1 - L N| < ε / 3 := by simpa [Real.dist_eq] using hs
-      change |u_lim s.1 - l| < ε
-      have htri : |u_lim s.1 - l| ≤ |u_lim s.1 - u N s.1| + |u N s.1 - L N| + |L N - l| := by
-        rw [show u_lim s.1 - l = ((u_lim s.1 - u N s.1) + (u N s.1 - L N)) + (L N - l) by ring]
+      have hs' : |u N s.val - L N| < ε / 3 := by simpa [Real.dist_eq] using hs
+      change |u_lim s.val - l| < ε
+      have htri : |u_lim s.val - l| ≤
+          |u_lim s.val - u N s.val| + |u N s.val - L N| + |L N - l| := by
+        rw [show u_lim s.val - l =
+          ((u_lim s.val - u N s.val) + (u N s.val - L N)) + (L N - l) by ring]
         exact (abs_add_le _ _).trans (add_le_add_left (abs_add_le _ _) _)
       linarith [hUN s]
 
@@ -1431,7 +1439,7 @@ theorem volterraMeasureResolvent_exp_neg_eq_volume {T t : ℝ} (c : ℝ) (ht : t
   let f : ℝ → ℝ := fun s ↦ Real.exp (c * s)
   have hf_cont : Continuous f := Real.continuous_exp.comp (continuous_const.mul continuous_id)
   have hf_meas : Measurable ((Icc 0 T).domRestrict f) :=
-    hf_cont.measurable.comp measurable_subtype_coe
+    hf_cont.measurable.comp measurable_subtypeVal
   have hf_bdd : ∀ s ∈ Icc 0 T, |f s| ≤ Real.exp (|c| * T) := fun s hs ↦ by
     dsimp [f]; rw [Real.abs_exp]; refine Real.exp_le_exp.mpr ((le_abs_self _).trans ?_)
     rw [abs_mul, abs_of_nonneg hs.1]; exact mul_le_mul_of_nonneg_left hs.2 (abs_nonneg c)

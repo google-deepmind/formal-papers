@@ -54,6 +54,11 @@ with block graphs (`PaperLib.Combinatorics.SimpleGraph.BlockGraph.Basic`) and br
   `PaperLib.SimpleGraph.IsBlock.ncard_branchComponent_lt_of_ne`.
 - **Concrete witnesses**: `PaperLib.SimpleGraph.isBlockGraph_twoTriangleCactus_of_cactus`,
   `PaperLib.SimpleGraph.not_isBlockGraph_twoSquareCactus`.
+
+## References
+
+* Aida Abiad, Carme Alvarez, Arnau Messegué, *The Diameter of Sum Basic Equilibria Games*,
+  arXiv:2304.12795 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,16 +79,16 @@ private lemma connected_and_not_isCutVertex_of_isCycle_support {u : V} {c : G.Wa
   have hbi := isVertexConnected_two_iff.mp hv
   let S : Set V := {x | x ∈ c.support}
   let f : c.toSubgraph.coe →g G.induce S :=
-    { toFun x := ⟨x.1, c.mem_verts_toSubgraph.mp x.2⟩
+    { toFun x := ⟨x.val, c.mem_verts_toSubgraph.mp x.property⟩
       map_rel' h := c.toSubgraph.adj_sub h }
   have hfsurj : Function.Surjective f :=
     fun ⟨y, hy⟩ ↦ ⟨⟨y, c.mem_verts_toSubgraph.mpr hy⟩, rfl⟩
   refine ⟨hbi.2.1.map f hfsurj, fun v hvcut ↦ ?_⟩
   rw [isCutVertex_iff_exists_forall_walk_mem_support] at hvcut
   obtain ⟨a, b, hav, hbv, -, hall⟩ := hvcut
-  let a' : c.toSubgraph.verts := ⟨a.1, c.mem_verts_toSubgraph.mpr a.2⟩
-  let b' : c.toSubgraph.verts := ⟨b.1, c.mem_verts_toSubgraph.mpr b.2⟩
-  let v' : c.toSubgraph.verts := ⟨v.1, c.mem_verts_toSubgraph.mpr v.2⟩
+  let a' : c.toSubgraph.verts := ⟨a.val, c.mem_verts_toSubgraph.mpr a.property⟩
+  let b' : c.toSubgraph.verts := ⟨b.val, c.mem_verts_toSubgraph.mpr b.property⟩
+  let v' : c.toSubgraph.verts := ⟨v.val, c.mem_verts_toSubgraph.mpr v.property⟩
   have hav' : a' ≠ v' := fun h ↦
     hav (Subtype.ext (congrArg (Subtype.val : c.toSubgraph.verts → V) h))
   have hbv' : b' ≠ v' := fun h ↦
@@ -191,9 +196,9 @@ theorem IsCactus.isCycleBlock_support_of_isCycle [Finite V] (hG : G.IsCactus) {u
       have hmem := all_mem_support_of_cycleGraph_iso hi hc_ind (e ⟨x, hxB⟩)
       rw [Walk.support_map, List.mem_map] at hmem
       obtain ⟨y, hy, hy_eq⟩ := hmem
-      have hy_val : y.1 = x := congrArg Subtype.val (e.injective hy_eq)
+      have hy_val : y.val = x := congrArg Subtype.val (e.injective hy_eq)
       rw [← hy_val]
-      have hy' : y.1 ∈ ((c.induce B hSB).map (Embedding.induce (G := G) B).toHom).support :=
+      have hy' : y.val ∈ ((c.induce B hSB).map (Embedding.induce (G := G) B).toHom).support :=
         (c.induce B hSB).support_map (Embedding.induce (G := G) B).toHom ▸
           List.mem_map.mpr ⟨y, hy, rfl⟩
       rwa [Walk.map_induce c hSB] at hy'
@@ -229,8 +234,8 @@ theorem IsCactus.cycleGraph_adj_iff_getVert_adj [Finite V] (hG : G.IsCactus) {u 
   let f : Fin c.length → ↑({x : V | x ∈ c.support} : Set V) :=
     fun k ↦ ⟨c.getVert k.val, c.getVert_mem_support k.val⟩
   have hfinj : Function.Injective f := fun i j hij ↦
-    Fin.ext (hc.getVert_injOn' (Set.mem_ofPred.mpr (Nat.le_sub_one_of_lt i.isLt))
-      (Set.mem_ofPred.mpr (Nat.le_sub_one_of_lt j.isLt)) (congrArg Subtype.val hij))
+    Fin.ext (hc.getVert_injOn' (Set.mem_Iio.mpr i.isLt)
+      (Set.mem_Iio.mpr j.isLt) (congrArg Subtype.val hij))
   have hadj_succ (k : Fin c.length) :
       (G.induce {x | x ∈ c.support}).Adj (f k) (f (k + 1)) := by
     rw [induce_adj]
@@ -289,8 +294,8 @@ noncomputable def IsCactus.cycleGraphIsoSupport [Finite V] (hG : G.IsCactus) {u 
     fun k ↦ ⟨c.getVert k.val, c.getVert_mem_support k.val⟩
   { toEquiv := Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr
       ⟨fun i j hab ↦ Fin.ext (hc.getVert_injOn'
-          (Set.mem_ofPred.mpr (Nat.le_sub_one_of_lt i.isLt))
-          (Set.mem_ofPred.mpr (Nat.le_sub_one_of_lt j.isLt))
+          (Set.mem_Iio.mpr i.isLt)
+          (Set.mem_Iio.mpr j.isLt)
           (congrArg Subtype.val hab)), by
         rw [Fintype.card_fin, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq,
           Walk.IsCycle.ncard_support_eq_length hc]⟩)
@@ -354,8 +359,9 @@ private lemma toSubgraph_adj_iff_of_isCactus [Finite V] (hG : G.IsCactus) {u : V
     obtain ⟨g, hg, hg_eq⟩ := hedge
     induction g using Sym2.ind with | _ a b =>
     have hab : s(a, b) = s(⟨x, hx⟩, ⟨y, hy⟩) := Sym2.map.injective e.injective hg_eq
-    have hg' : s(a.1, b.1) ∈ c.edges := by
-      have hinc : s(a.1, b.1) ∈ (c'.map (Embedding.induce {z | z ∈ c.support}).toHom).edges := by
+    have hg' : s(a.val, b.val) ∈ c.edges := by
+      have hinc : s(a.val, b.val) ∈ (c'.map
+          (Embedding.induce {z | z ∈ c.support}).toHom).edges := by
         rw [Walk.edges_map]; exact List.mem_map.mpr ⟨s(a, b), hg, rfl⟩
       rwa [Walk.map_induce c (fun _ h ↦ h)] at hinc
     have hxy : s(x, y) ∈ c.edges := by
@@ -403,14 +409,14 @@ theorem isCactus_iff_forall_cycle_inter_subsingleton [Finite V] :
         have : Nontrivial B := Set.nontrivial_coe_sort.mpr hnt
         obtain ⟨a, b, hab⟩ := exists_pair_ne B
         obtain ⟨c₀, hc₀, -⟩ := hvc.exists_isCycle_mem_support hab
-        let c : G.Walk a.1 a.1 := c₀.map (Embedding.induce (G := G) B).toHom
+        let c : G.Walk a.val a.val := c₀.map (Embedding.induce (G := G) B).toHom
         have hc : c.IsCycle := hc₀.map (Embedding.induce (G := G) B).injective
         have hS_sub_B : {x | x ∈ c.support} ⊆ B := by
           intro x hx
           change x ∈ (c₀.map (Embedding.induce (G := G) B).toHom).support at hx
           rw [Walk.support_map, List.mem_map] at hx
           obtain ⟨y, _, rfl⟩ := hx
-          exact y.2
+          exact y.property
         have hB_sub_S : B ⊆ {x | x ∈ c.support} := by
           intro x hxB
           by_contra hxS
@@ -472,12 +478,12 @@ theorem isCactus_iff_forall_cycle_inter_subsingleton [Finite V] :
             have hmem₁ : x ∈ c.support := c.mem_verts_toSubgraph.mp (heq ▸ hmem₂)
             exact hxS hmem₁
           have hinter := hcyc hc hc₂ hsub_c₂
-          have hu₀_inter : u₀.1 ∈ {z | z ∈ c.support} ∩ {z | z ∈ c₂.support} :=
+          have hu₀_inter : u₀.val ∈ {z | z ∈ c.support} ∩ {z | z ∈ c₂.support} :=
             ⟨c₀.support_map (Embedding.induce (G := G) B).toHom ▸
                 List.mem_map.mpr ⟨u₀, List.mem_toFinset.mp hu₀, rfl⟩,
               c₂₀.support_map (Embedding.induce (G := G) B).toHom ▸
                 List.mem_map.mpr ⟨u₀, c₂₀.start_mem_support, rfl⟩⟩
-          have hu₁_inter : u₁.1 ∈ {z | z ∈ c.support} ∩ {z | z ∈ c₂.support} :=
+          have hu₁_inter : u₁.val ∈ {z | z ∈ c.support} ∩ {z | z ∈ c₂.support} :=
             ⟨c₀.support_map (Embedding.induce (G := G) B).toHom ▸
                 List.mem_map.mpr ⟨u₁, List.mem_toFinset.mp hu₁, rfl⟩,
               c₂₀.support_map (Embedding.induce (G := G) B).toHom ▸
@@ -489,15 +495,15 @@ theorem isCactus_iff_forall_cycle_inter_subsingleton [Finite V] :
           intro p q hpq
           by_contra hnot
           have hp : p ∈ c₀.support := by
-            have hmem := hB_sub_S p.2
-            change p.1 ∈ (c₀.map (Embedding.induce (G := G) B).toHom).support at hmem
+            have hmem := hB_sub_S p.property
+            change p.val ∈ (c₀.map (Embedding.induce (G := G) B).toHom).support at hmem
             rw [Walk.support_map, List.mem_map] at hmem
             obtain ⟨y, hy, hy_eq⟩ := hmem
             exact (Subtype.ext hy_eq : y = p) ▸ hy
           have hq : q ∈ (c₀.rotate p hp).support := by
             rw [c₀.mem_support_rotate_iff p hp]
-            have hmem := hB_sub_S q.2
-            change q.1 ∈ (c₀.map (Embedding.induce (G := G) B).toHom).support at hmem
+            have hmem := hB_sub_S q.property
+            change q.val ∈ (c₀.map (Embedding.induce (G := G) B).toHom).support at hmem
             rw [Walk.support_map, List.mem_map] at hmem
             obtain ⟨y, hy, hy_eq⟩ := hmem
             exact (Subtype.ext hy_eq : y = q) ▸ hy
@@ -538,12 +544,12 @@ theorem isCactus_iff_forall_cycle_inter_subsingleton [Finite V] :
           have hc₃ : c₃.IsCycle := hc₃₀.map (Embedding.induce (G := G) B).injective
           have hsub_c₃ : c.toSubgraph ≠ c₃.toSubgraph := by
             intro heq
-            have hadj₃ : s(p.1, q.1) ∈ c₃.toSubgraph.edgeSet := by
+            have hadj₃ : s(p.val, q.val) ∈ c₃.toSubgraph.edgeSet := by
               rw [Walk.mem_edges_toSubgraph, Walk.edges_map, List.mem_map]
               refine ⟨s(p, q), ?_, rfl⟩
               rw [Walk.edges_append, List.mem_append]
               exact Or.inl (by simp [E])
-            have hadj₁ : s(p.1, q.1) ∈ (c₀.map (Embedding.induce (G := G) B).toHom).edges :=
+            have hadj₁ : s(p.val, q.val) ∈ (c₀.map (Embedding.induce (G := G) B).toHom).edges :=
               (c.mem_edges_toSubgraph).mp (heq ▸ hadj₃)
             have hadj₁' := c₀.edges_map (Embedding.induce (G := G) B).toHom ▸ hadj₁
             rw [List.mem_map] at hadj₁'
@@ -553,11 +559,11 @@ theorem isCactus_iff_forall_cycle_inter_subsingleton [Finite V] :
             have := Sym2.map.injective (Embedding.induce (G := G) B).injective hg_eq
             exact hnot (this ▸ hg)
           have hinter := hcyc hc hc₃ hsub_c₃
-          have hp_inter : p.1 ∈ {z | z ∈ c.support} ∩ {z | z ∈ c₃.support} :=
-            ⟨hB_sub_S p.2, c₃₀.support_map (Embedding.induce (G := G) B).toHom ▸
+          have hp_inter : p.val ∈ {z | z ∈ c.support} ∩ {z | z ∈ c₃.support} :=
+            ⟨hB_sub_S p.property, c₃₀.support_map (Embedding.induce (G := G) B).toHom ▸
               List.mem_map.mpr ⟨p, c₃₀.start_mem_support, rfl⟩⟩
-          have hq_inter : q.1 ∈ {z | z ∈ c.support} ∩ {z | z ∈ c₃.support} :=
-            ⟨hB_sub_S q.2, c₃₀.support_map (Embedding.induce (G := G) B).toHom ▸
+          have hq_inter : q.val ∈ {z | z ∈ c.support} ∩ {z | z ∈ c₃.support} :=
+            ⟨hB_sub_S q.property, c₃₀.support_map (Embedding.induce (G := G) B).toHom ▸
               List.mem_map.mpr ⟨q,
                 (Walk.mem_support_append_iff _ _).mpr (Or.inl E.end_mem_support), rfl⟩⟩
           exact hpq.ne (Subtype.ext (hinter hp_inter hq_inter))
@@ -573,8 +579,8 @@ theorem isCactus_iff_forall_cycle_inter_subsingleton [Finite V] :
         let _ : Fintype B := Fintype.ofFinite B
         let g : Fin c₀.length → B := fun k ↦ c₀.getVert k.val
         have hginj : Function.Injective g := fun i j hij ↦
-          Fin.ext (hc₀.getVert_injOn' (Set.mem_ofPred.mpr (Nat.le_sub_one_of_lt i.isLt))
-            (Set.mem_ofPred.mpr (Nat.le_sub_one_of_lt j.isLt)) hij)
+          Fin.ext (hc₀.getVert_injOn' (Set.mem_Iio.mpr i.isLt)
+            (Set.mem_Iio.mpr j.isLt) hij)
         let eqv : Fin c₀.length ≃ B :=
           Equiv.ofBijective g ((Fintype.bijective_iff_injective_and_card g).mpr
             ⟨hginj, by rw [Fintype.card_fin, ← Nat.card_eq_fintype_card,
@@ -650,7 +656,7 @@ theorem IsCactus.isBlockGraph_of_forall_cycle_length_le_three (hG : G.IsCactus)
       by_contra hne
       have hi4 : 4 ≤ i := by omega
       obtain ⟨m, rfl⟩ : ∃ m, i = m + 3 := ⟨i - 3, by omega⟩
-      let cyc : G.Walk ((e.symm 0).1) ((e.symm 0).1) :=
+      let cyc : G.Walk ((e.symm 0).val) ((e.symm 0).val) :=
         ((cycleGraph.cycle m).map e.symm.toHom).map (Embedding.induce (G := G) B).toHom
       have hcyc_is : cyc.IsCycle :=
         (cycleGraph.isCycle_cycle.map e.symm.injective).map

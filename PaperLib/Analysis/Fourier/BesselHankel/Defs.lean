@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Analysis.Fourier.BesselHankel.Measure
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Connection
 import Mathlib.Analysis.Normed.Algebra.Exponential
@@ -69,11 +69,11 @@ private theorem map_val_besselMeasure_absolutelyContinuous {N : ℕ} {α : Fin N
     pi_absolutelyContinuous_pi _ _ fun j ↦ by
       rw [besselMeasure1D_def]; exact withDensity_absolutelyContinuous _ _
   have hm : Measurable (fun f : Fin N → PosHalfLine ↦ fun j ↦ (f j).val) :=
-    Measurable.of_eval fun j ↦ continuous_subtype_val.measurable.comp (measurable_pi_apply j)
+    Measurable.of_eval fun j ↦ continuous_subtypeVal.measurable.comp (measurable_pi_apply j)
   have hfac : (besselMeasure α).map Subtype.val =
       (Measure.pi fun j : Fin N ↦ besselMeasure1D (α j)).map
         (EuclideanSpace.equiv (Fin N) ℝ).symm := by
-    rw [besselMeasure_def, Measure.map_map continuous_subtype_val.measurable
+    rw [besselMeasure_def, Measure.map_map continuous_subtypeVal.measurable
       (posOrthantMeasurableEquiv N).measurable,
       show Subtype.val ∘ (posOrthantMeasurableEquiv N) =
         (EuclideanSpace.equiv (Fin N) ℝ).symm ∘ (fun f : Fin N → PosHalfLine ↦ fun j ↦ (f j).val)
@@ -82,7 +82,7 @@ private theorem map_val_besselMeasure_absolutelyContinuous {N : ℕ} {α : Fin N
     congr 1; simpa [map_coe_besselMeasure1DSub] using Measure.pi_map_pi
       (μ := fun j : Fin N ↦ besselMeasure1DSub (α j))
       (f := fun (_ : Fin N) ↦ (Subtype.val : PosHalfLine → ℝ))
-      (fun _ ↦ continuous_subtype_val.measurable.aemeasurable)
+      (fun _ ↦ continuous_subtypeVal.measurable.aemeasurable)
   rw [hfac, (PiLp.volume_preserving_toLp (Fin N)).map_eq.symm]
   exact hpi.map (EuclideanSpace.equiv (Fin N) ℝ).symm.continuous.measurable
 
@@ -92,7 +92,7 @@ theorem besselMeasure_sphere_eq_zero {N : ℕ} (hN : 0 < N) {α : Fin N → ℝ}
   have : Nonempty (Fin N) := Fin.pos_iff_nonempty.mp hN
   have hmap0 : ((besselMeasure α).map Subtype.val) (Metric.sphere y.val r) = 0 :=
     map_val_besselMeasure_absolutelyContinuous hα (Measure.addHaar_sphere volume y.val r)
-  rw [Measure.map_apply continuous_subtype_val.measurable Metric.isClosed_sphere.measurableSet]
+  rw [Measure.map_apply continuous_subtypeVal.measurable Metric.isClosed_sphere.measurableSet]
     at hmap0
   exact nonpos_iff_eq_zero.mp ((measure_mono fun _ hx ↦ hx).trans hmap0.le)
 
@@ -376,9 +376,9 @@ theorem measurable_besselHeatKernel {N : ℕ} (α : Fin N → ℝ) (t : ℝ) :
     Measurable fun p : PosOrthant N × PosOrthant N ↦ besselHeatKernel α t p.1 p.2 := by
   simp only [besselHeatKernel_def]
   exact Finset.measurable_prod Finset.univ fun j _ ↦ (measurable_besselHeatKernel1D (α j) t).comp
-    ((((EuclideanSpace.proj j).continuous.comp continuous_subtype_val).measurable.comp
+    ((((EuclideanSpace.proj j).continuous.comp continuous_subtypeVal).measurable.comp
       measurable_fst).prodMk (((EuclideanSpace.proj j).continuous.comp
-        continuous_subtype_val).measurable.comp measurable_snd))
+        continuous_subtypeVal).measurable.comp measurable_snd))
 
 private theorem lintegral_besselHeatKernel1D_mul_rpow {α t x : ℝ} (hα : -1 < α) (ht : 0 < t)
     (hx : 0 < x) :

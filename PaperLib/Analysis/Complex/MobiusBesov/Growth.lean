@@ -13,7 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 
 /-!
 # Bloch Embedding, Logarithmic Growth, Test Functions, and Montel Extraction in $B_p(\mathbb{D})$
@@ -34,6 +34,8 @@ Growth and compactness properties of `PaperLib.Complex.DiskBesovSpace p` ($1 < p
 * K. Zhu, *Analytic Besov spaces*, J. Math. Anal. Appl. **157** (1991), 318–336
   (DOI 10.1016/0022-247x(91)90091-d); *Operator Theory in Function Spaces*, AMS, 2007
   (DOI 10.1090/surv/138).
+* Fangmei Sun, Fangqin Ye, Liuchang Zhou, *A Cesàro-like operator from Besov spaces to some
+  spaces of analytic functions*, arXiv:2305.02717 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -41,7 +43,7 @@ public section
 noncomputable section
 
 open Filter MeasureTheory Metric Set Topology
-open scoped BoundedContinuousFunction ENNReal NNReal Real
+open scoped ENNReal NNReal Real
 
 namespace PaperLib.Complex
 
@@ -1286,73 +1288,6 @@ end SharpnessNonMembership
 
 namespace DiskBesovSpace
 section MontelExtraction
-private lemma exists_subseq_tendstoUniformlyOn_closedBall {p : ℝ} [Fact (1 < p)]
-    {u : ℕ → DiskBesovSpace p} {M R : ℝ} (hM : 0 ≤ M) (hu : ∀ n : ℕ, ‖u n‖ ≤ M)
-    (hR0 : 0 < R) (hR1 : R < 1) (α : ℕ → ℕ) :
-    ∃ (β : ℕ → ℕ) (gK : closedBall (0 : ℂ) R → ℂ), StrictMono β ∧
-      TendstoUniformly (fun n (x : closedBall (0 : ℂ) R) ↦ u (α (β n)) x.1) gK atTop := by
-  have hp : 1 < p := Fact.out; have hp_sub : 0 < p - 1 := sub_pos.mpr hp
-  have h1R2 : 0 < 1 - R ^ 2 := by nlinarith
-  let K : Set ℂ := closedBall (0 : ℂ) R
-  have hK_sub : K ⊆ ball (0 : ℂ) 1 := closedBall_subset_ball hR1
-  have _ : CompactSpace K := isCompact_iff_compactSpace.mp (isCompact_closedBall (0 : ℂ) R)
-  let B : ℝ := (1 + (p - 1) ^ (1 / p) * (1 - R ^ 2)⁻¹) * M; have hB_nn : 0 ≤ B := by positivity
-  let L : ℝ≥0 := ⟨(p - 1) ^ (1 / p) * M * (1 - R ^ 2)⁻¹, by positivity⟩
-  have hbound_pt : ∀ (n : ℕ) (x : K), ‖u (α n) x.1‖ ≤ B := fun n x ↦ by
-    have hrx : (1 - ‖x.1‖ ^ 2)⁻¹ ≤ (1 - R ^ 2)⁻¹ :=
-      inv_anti₀ h1R2 (by nlinarith [norm_nonneg x.1, mem_closedBall_zero_iff.mp x.2])
-    exact ((u (α n)).norm_eval_le (hK_sub x.2)).trans (by dsimp only [B]; gcongr; exact hu (α n))
-  let fn : ℕ → (K →ᵇ ℂ) := fun n ↦
-    { toFun := fun x ↦ u (α n) x.1
-      continuous_toFun :=
-        (u (α n)).continuousOn.comp_continuous continuous_subtype_val fun x ↦ hK_sub x.2
-      map_bounded' := ⟨2 * B, fun x y ↦
-        (dist_le_norm_add_norm _ _).trans (by linarith [hbound_pt n x, hbound_pt n y])⟩ }
-  have hlip : ∀ n : ℕ, LipschitzWith L (fn n) := fun n ↦ by
-    rw [lipschitzWith_iff_dist_le_mul]; intro x y
-    have hderiv_bd : ∀ w ∈ K, ‖deriv (u (α n)) w‖ ≤ (L : ℝ) := fun w hw ↦ by
-      have hw_lt : ‖w‖ ≤ R := mem_closedBall_zero_iff.mp hw
-      have h1w2 : 0 < 1 - ‖w‖ ^ 2 := by nlinarith [norm_nonneg w]
-      have hsem : (u (α n)).seminorm ≤ M :=
-        (by rw [norm_eq]; linarith [norm_nonneg (u (α n) 0)] : (u (α n)).seminorm ≤ ‖u (α n)‖).trans
-          (hu (α n))
-      have hmul : (1 - ‖w‖ ^ 2) * ‖deriv (u (α n)) w‖ ≤ (p - 1) ^ (1 / p) * M :=
-        ((u (α n)).one_sub_sq_mul_norm_deriv_le (hK_sub hw)).trans
-          (mul_le_mul_of_nonneg_left hsem (Real.rpow_nonneg hp_sub.le _))
-      calc ‖deriv (u (α n)) w‖ ≤ (p - 1) ^ (1 / p) * M * (1 - ‖w‖ ^ 2)⁻¹ := by
-            rw [← div_eq_mul_inv]; exact (le_div_iff₀' h1w2).mpr hmul
-        _ ≤ (L : ℝ) := mul_le_mul_of_nonneg_left
-            (inv_anti₀ h1R2 (by nlinarith [norm_nonneg w])) (by positivity)
-    simpa [fn, dist_eq_norm, Subtype.dist_eq] using
-      (convex_closedBall (0 : ℂ) R).norm_image_sub_le_of_norm_hasDerivWithin_le
-        (fun w hw ↦ ((u (α n)).differentiableOn.differentiableAt
-          (isOpen_ball.mem_nhds (hK_sub hw))).hasDerivAt.hasDerivWithinAt) hderiv_bd y.2 x.2
-  have hmod_lim : Tendsto (fun d : ℝ ↦ (L : ℝ) * d) (𝓝 0) (𝓝 0) := by
-    simpa [mul_zero] using
-      (tendsto_const_nhds (x := (L : ℝ))).mul (tendsto_id (x := 𝓝 (0 : ℝ)))
-  have hequi : Equicontinuous (fun (f : Set.range fn) ↦ (f.1 : K → ℂ)) :=
-    Metric.equicontinuous_of_continuity_modulus (fun d ↦ (L : ℝ) * d) hmod_lim
-      (fun (f : Set.range fn) ↦ (f.1 : K → ℂ)) fun x y ⟨_, n, rfl⟩ ↦ (hlip n).dist_le_mul x y
-  obtain ⟨g₀, _, β, hβ_mono, hβ_lim⟩ :=
-    (BoundedContinuousFunction.arzela_ascoli (closedBall (0 : ℂ) B) (isCompact_closedBall 0 B)
-      (Set.range fn) (by rintro _ x ⟨n, rfl⟩; rw [mem_closedBall_zero_iff]; exact hbound_pt n x)
-      hequi).isSeqCompact (fun n ↦ subset_closure (mem_range_self n))
-  exact ⟨β, g₀, hβ_mono, BoundedContinuousFunction.tendsto_iff_tendstoUniformly.mp hβ_lim⟩
-private def exhaustRadius (k : ℕ) : ℝ := 1 - 1 / ((k : ℝ) + 2)
-private lemma exhaustRadius_mem_Ioo (k : ℕ) : exhaustRadius k ∈ Ioo (0 : ℝ) 1 := by
-  dsimp only [exhaustRadius]; have : (0 : ℝ) < (k : ℝ) + 2 := by positivity
-  exact ⟨by rw [sub_pos, div_lt_one this]; linarith, by linarith [div_pos one_pos this]⟩
-private noncomputable def nextSubseq {p : ℝ} [Fact (1 < p)] {u : ℕ → DiskBesovSpace p}
-    {M : ℝ} (hM : 0 ≤ M) (huM : ∀ n : ℕ, ‖u n‖ ≤ M) (k : ℕ)
-    (prev : { α : ℕ → ℕ // StrictMono α }) : { β : ℕ → ℕ // StrictMono β } :=
-  let h := exists_subseq_tendstoUniformlyOn_closedBall (u := u) hM huM
-    (exhaustRadius_mem_Ioo k).1 (exhaustRadius_mem_Ioo k).2 prev.val
-  ⟨Classical.choose h, (Classical.choose_spec (Classical.choose_spec h)).1⟩
-private noncomputable def subseqTower {p : ℝ} [Fact (1 < p)] {u : ℕ → DiskBesovSpace p}
-    {M : ℝ} (hM : 0 ≤ M) (huM : ∀ n : ℕ, ‖u n‖ ≤ M) : ℕ → { α : ℕ → ℕ // StrictMono α } :=
-  Nat.rec (nextSubseq hM huM 0 ⟨id, strictMono_id⟩) fun k prev ↦
-    ⟨prev.val ∘ (nextSubseq hM huM (k + 1) prev).val,
-      prev.property.comp (nextSubseq hM huM (k + 1) prev).property⟩
 
 /-- **Sequential compactness / Montel extraction on `DiskBesovSpace p`** ($1 < p < \infty$):
 every norm-bounded sequence `u : ℕ → DiskBesovSpace p` admits a strictly monotone subsequence
@@ -1363,75 +1298,23 @@ theorem exists_subseq_tendstoLocallyUniformly_of_isBounded (p : ℝ) [Fact (1 < 
     ∃ (φ : ℕ → ℕ) (u₀ : DiskBesovSpace p), StrictMono φ ∧
       TendstoLocallyUniformlyOn (fun n z ↦ u (φ n) z) u₀ atTop (ball (0 : ℂ) 1) := by
   have hp : 1 < p := Fact.out; have hp0 : 0 < p := zero_lt_one.trans hp
+  have hp_sub : 0 < p - 1 := sub_pos.mpr hp
   obtain ⟨M₀, hM₀⟩ := isBounded_iff_forall_norm_le.mp hu; let M : ℝ := max M₀ 0
   have hM : 0 ≤ M := le_max_right _ _
   have huM : ∀ n : ℕ, ‖u n‖ ≤ M := fun n ↦ (hM₀ _ (mem_range_self n)).trans (le_max_left _ _)
-  let tower := subseqTower hM huM
-  have htower_unif : ∀ k : ℕ, ∃ gK : closedBall (0 : ℂ) (exhaustRadius k) → ℂ,
-      TendstoUniformly (fun n (x : closedBall (0 : ℂ) (exhaustRadius k)) ↦ u ((tower k).val n) x.1)
-        gK atTop := by
-    rintro (_ | k)
-    · exact ⟨_, (Classical.choose_spec (Classical.choose_spec
-        (exists_subseq_tendstoUniformlyOn_closedBall (u := u) hM huM
-          (exhaustRadius_mem_Ioo 0).1 (exhaustRadius_mem_Ioo 0).2 id))).2⟩
-    · exact ⟨_, (Classical.choose_spec (Classical.choose_spec
-        (exists_subseq_tendstoUniformlyOn_closedBall (u := u) hM huM
-          (exhaustRadius_mem_Ioo (k + 1)).1 (exhaustRadius_mem_Ioo (k + 1)).2
-          (tower k).val))).2⟩
-  have htower_tail : ∀ k m : ℕ,
-      ∃ γ : ℕ → ℕ, StrictMono γ ∧ (tower (k + m)).val = (tower k).val ∘ γ := by
-    intro k m; induction m with
-    | zero => exact ⟨id, strictMono_id, rfl⟩
-    | succ m ih =>
-      obtain ⟨γ, hγ, heq⟩ := ih; let step := nextSubseq hM huM (k + m + 1) (tower (k + m))
-      exact ⟨γ ∘ step.val, hγ.comp step.property, by
-        change (tower (k + m)).val ∘ step.val = (tower k).val ∘ (γ ∘ step.val); rw [heq]; rfl⟩
-  let φ : ℕ → ℕ := fun n ↦ (tower n).val n
-  have hφ_mono : StrictMono φ := strictMono_nat_of_lt_succ fun n ↦ by
-    obtain ⟨γ, hγ, heq⟩ := htower_tail n 1; dsimp only [φ]; rw [heq, Function.comp_apply]
-    exact (tower n).property (lt_of_le_of_lt (hγ.id_le n) (hγ (Nat.lt_succ_self n)))
-  have hφ_unif_k : ∀ k : ℕ, ∃ gK : closedBall (0 : ℂ) (exhaustRadius k) → ℂ,
-      TendstoUniformly (fun n (x : closedBall (0 : ℂ) (exhaustRadius k)) ↦ u (φ n) x.1)
-        gK atTop := fun k ↦ by
-    obtain ⟨gK, hunif⟩ := htower_unif k; refine ⟨gK, ?_⟩
-    rw [Metric.tendstoUniformly_iff] at hunif ⊢; intro ε hε
-    obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (hunif ε hε)
-    refine Filter.eventually_atTop.mpr ⟨max k N, fun n hn x ↦ ?_⟩
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (le_of_max_le_left hn)
-    obtain ⟨γ, hγ, heq⟩ := htower_tail k m
-    have hφ_eq : φ (k + m) = (tower k).val (γ (k + m)) := by dsimp only [φ]; rw [heq]; rfl
-    rw [hφ_eq]; exact hN (γ (k + m)) ((le_of_max_le_right hn).trans (hγ.id_le (k + m))) x
-  have hz_cov : ∀ z ∈ ball (0 : ℂ) 1, ∃ k : ℕ, z ∈ closedBall (0 : ℂ) (exhaustRadius k) := by
-    intro z hz; have h1z : 0 < 1 - ‖z‖ := sub_pos.mpr (mem_ball_zero_iff.mp hz)
-    obtain ⟨k, hk⟩ := exists_nat_gt ((1 - ‖z‖)⁻¹); refine ⟨k, ?_⟩
-    rw [mem_closedBall_zero_iff]; dsimp only [exhaustRadius]
-    have hk_pos : (0 : ℝ) < (k : ℝ) + 2 := by positivity
-    have hk_real : (0 : ℝ) < k := lt_trans (inv_pos.mpr h1z) hk
-    have h2 : 1 < (1 - ‖z‖) * k :=
-      (inv_lt_iff_one_lt_mul₀ hk_real).mp ((inv_lt_comm₀ h1z hk_real).mp hk)
-    have hdiv : 1 / ((k : ℝ) + 2) < 1 - ‖z‖ := by rw [div_lt_iff₀ hk_pos]; nlinarith
-    linarith
-  let g : ℂ → ℂ := fun z ↦ by
-    classical exact if z ∈ ball (0 : ℂ) 1 then limUnder atTop (fun n ↦ u (φ n) z) else 0
-  have hpoint_g : ∀ z ∈ ball (0 : ℂ) 1, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (g z)) := by
-    intro z hz; obtain ⟨k, hzk⟩ := hz_cov z hz; obtain ⟨gK, hunif⟩ := hφ_unif_k k
-    have hc := hunif.tendsto_at ⟨z, hzk⟩
-    have hg_eq : g z = gK ⟨z, hzk⟩ := by
-      classical simp only [g, hz, ↓reduceIte]; exact hc.limUnder_eq
-    rwa [hg_eq]
-  have hloc : TendstoLocallyUniformlyOn (fun n z ↦ u (φ n) z) g atTop (ball (0 : ℂ) 1) := by
-    rw [tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_ball]; intro C hCsub hC
-    rcases C.eq_empty_or_nonempty with rfl | hCne; · simp [TendstoUniformlyOn]
-    obtain ⟨z₀, hz₀, hmax⟩ := hC.exists_isMaxOn hCne continuous_norm.continuousOn
-    obtain ⟨k, hzk⟩ := hz_cov z₀ (hCsub hz₀); obtain ⟨gK, hunif⟩ := hφ_unif_k k
-    have hC_in_K : ∀ z ∈ C, z ∈ closedBall (0 : ℂ) (exhaustRadius k) := fun z hz ↦ by
-      rw [mem_closedBall_zero_iff]; exact (hmax hz).trans (mem_closedBall_zero_iff.mp hzk)
-    have hg_eq_gK : ∀ (z : ℂ) (hz : z ∈ C), g z = gK ⟨z, hC_in_K z hz⟩ := fun z hz ↦
-      tendsto_nhds_unique (hpoint_g z (hCsub hz)) (hunif.tendsto_at ⟨z, hC_in_K z hz⟩)
-    rw [Metric.tendstoUniformly_iff] at hunif; rw [Metric.tendstoUniformlyOn_iff]; intro ε hε
-    filter_upwards [hunif ε hε] with n hn z hz; rw [hg_eq_gK z hz]; exact hn ⟨z, hC_in_K z hz⟩
-  have hg_diff : DifferentiableOn ℂ g (ball (0 : ℂ) 1) :=
-    hloc.differentiableOn (Eventually.of_forall fun n ↦ (u (φ n)).differentiableOn) isOpen_ball
+  have hb : TauCeti.IsLocallyBoundedOn (fun n (z : ℂ) ↦ u n z) (ball (0 : ℂ) 1) := by
+    rw [TauCeti.isLocallyBoundedOn_def]
+    intro K hKsub hK
+    rcases K.eq_empty_or_nonempty with rfl | hKne
+    · exact ⟨0, fun _ _ hz ↦ hz.elim⟩
+    obtain ⟨z₀, hz₀, hmax⟩ := hK.exists_isMaxOn hKne continuous_norm.continuousOn
+    have h1R2 : 0 < 1 - ‖z₀‖ ^ 2 := one_sub_norm_sq_pos (hKsub hz₀)
+    refine ⟨(1 + (p - 1) ^ (1 / p) * (1 - ‖z₀‖ ^ 2)⁻¹) * M, fun n z hz ↦ ?_⟩
+    have hrz : (1 - ‖z‖ ^ 2)⁻¹ ≤ (1 - ‖z₀‖ ^ 2)⁻¹ :=
+      inv_anti₀ h1R2 (by nlinarith [norm_nonneg z, norm_nonneg z₀, show ‖z‖ ≤ ‖z₀‖ from hmax hz])
+    exact ((u n).norm_eval_le (hKsub hz)).trans (by gcongr; exact huM n)
+  obtain ⟨φ, g, hφ_mono, hg_diff, hloc⟩ :=
+    TauCeti.montel isOpen_ball (fun n ↦ (u n).differentiableOn) hb
   have hderiv_tend : ∀ z ∈ ball (0 : ℂ) 1,
       Tendsto (fun n ↦ deriv (u (φ n)) z) atTop (𝓝 (deriv g z)) := fun z hz ↦
     (hloc.deriv (Eventually.of_forall fun n ↦ (u (φ n)).differentiableOn) isOpen_ball).tendsto_at hz

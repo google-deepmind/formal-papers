@@ -55,7 +55,7 @@ private lemma degree_cons {N k : ℕ} (u : Fin N →₀ ℕ) :
 
 private lemma tsub_add_single_of_le {N : ℕ} {e : Fin N →₀ ℕ} {j : Fin N} (hj : 1 ≤ e j) :
     e - Finsupp.single j 1 + Finsupp.single j 1 = e := by
-  ext i; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+  ext i; simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
   split_ifs with h <;> subst_vars <;> omega
 
 /-- Append a trailing coordinate `k` to an exponent vector `u : Fin N →₀ ℕ`. -/
@@ -445,12 +445,12 @@ private lemma expDownExt_lexSeg_gt {n' d'' c' : ℕ}
       refine ⟨w, ⟨hwM, fun j hj ↦ ?_⟩, hw_eq⟩
       have hej : 1 ≤ e j := by
         have happ := congrArg (fun f : Fin (n' + 2) →₀ ℕ ↦ f j) hw_eq.symm
-        simp only [Finsupp.add_apply] at happ; omega
+        simp only [add_apply] at happ; omega
       have hshift : (w - Finsupp.single j 1) + Finsupp.single 0 1 = e - Finsupp.single j 1 := by
         ext i
         have hi_eq := congrArg (fun f : Fin (n' + 2) →₀ ℕ ↦ f i) hw_eq.symm
-        simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply] at hi_eq ⊢
-        by_cases hi0 : 0 = i <;> by_cases hij : j = i <;> subst_vars
+        simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply] at hi_eq ⊢
+        by_cases hi0 : i = 0 <;> by_cases hij : i = j <;> subst_vars
         · simp only [↓reduceIte] at hi_eq ⊢; omega
         · simp only [↓reduceIte, hij] at hi_eq ⊢; omega
         · simp only [hi0, ↓reduceIte] at hi_eq ⊢; omega
@@ -485,8 +485,8 @@ private lemma expDownExt_lexSeg_gt {n' d'' c' : ℕ}
             change 1 ≤ w j + (Finsupp.single 0 1 : Fin (n' + 2) →₀ ℕ) j at hj
             rwa [Finsupp.single_eq_of_ne hj0, add_zero] at hj
           refine Or.inr ⟨w - Finsupp.single j 1, hall j hwj, ?_⟩
-          ext i; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-          by_cases hi0 : 0 = i <;> by_cases hij : j = i <;> subst_vars
+          ext i; simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+          by_cases hi0 : i = 0 <;> by_cases hij : i = j <;> subst_vars
           · exact False.elim (hj0 rfl)
           · simp [hij]
           · simp only [hi0, ↓reduceIte]; omega

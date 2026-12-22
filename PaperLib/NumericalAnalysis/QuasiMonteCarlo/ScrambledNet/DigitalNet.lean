@@ -28,6 +28,11 @@ negative witness `QMC.not_isTMSNet_constZero`.
 - `QMC.radicalInverse`, `QMC.vanDerCorput1D`, `QMC.isTMSNet_vanDerCorput1D`, `QMC.hammersley2D`,
   `QMC.isTMSNet_hammersley2D`, `QMC.minQualityParam_hammersley2D`, `QMC.not_isTMSNet_constZero`:
   van der Corput `(0, m, 1)`-nets, Hammersley `(0, m, 2)`-nets, and constant-point non-net witness.
+
+## References
+
+* Yang Liu, *Integrability of weak mixed first-order derivatives and convergence rates of
+  scrambled digital nets*, arXiv:2502.02266 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -466,14 +471,14 @@ lemma radicalInverse_mem_cell_iff_mod {b m ℓ k i : ℕ} (hb : 1 < b) (hℓ : �
 
 /-- The 1D base-`b` van der Corput point set `P_i = (Φ_{b, m}(i))` for `i < b ^ m`. -/
 noncomputable def vanDerCorput1D (b m : ℕ) : Fin (b ^ m) → Fin 1 → ℝ :=
-  fun i _ ↦ radicalInverse b m i.1
+  fun i _ ↦ radicalInverse b m i.val
 
 lemma vanDerCorput1D_def (b m : ℕ) :
-    vanDerCorput1D b m = fun i _ ↦ radicalInverse b m i.1 := rfl
+    vanDerCorput1D b m = fun i _ ↦ radicalInverse b m i.val := rfl
 
 @[simp, grind =]
 lemma vanDerCorput1D_apply (b m : ℕ) (i : Fin (b ^ m)) (j : Fin 1) :
-    vanDerCorput1D b m i j = radicalInverse b m i.1 := rfl
+    vanDerCorput1D b m i j = radicalInverse b m i.val := rfl
 
 /-- The 1D van der Corput point set is a `(0, m, 1)`-net in any base `b > 1`. -/
 theorem isTMSNet_vanDerCorput1D :
@@ -485,7 +490,7 @@ theorem isTMSNet_vanDerCorput1D :
   · intro i
     rw [halfOpenUnitCube_def, Set.mem_pi]
     intro j _
-    exact radicalInverse_mem_Ico hb m i.1
+    exact radicalInverse_mem_Ico hb m i.val
   · intro k ℓ hk hℓ
     simp only [Fin.sum_univ_one, Nat.sub_zero] at hℓ
     have hℓ0 : ℓ 0 = m := hℓ
@@ -499,27 +504,27 @@ theorem isTMSNet_vanDerCorput1D :
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
         mem_elemInterval, Set.mem_Ico, Fin.forall_fin_one, vanDerCorput1D_apply, hℓ0, Fin.ext_iff]
-      have hrw := radicalInverse_mem_cell_iff_mod hb le_rfl hk0 (i := i.1)
+      have hrw := radicalInverse_mem_cell_iff_mod hb le_rfl hk0 (i := i.val)
       push_cast at hrw
       rw [Set.mem_Ico] at hrw
-      rw [hrw, Nat.mod_eq_of_lt i.2]
+      rw [hrw, Nat.mod_eq_of_lt i.isLt]
     rw [NumberTheory.Discrepancy.pointCount_eq_card_filter, hfilt, Finset.card_singleton, pow_zero]
 
 /-- The 2D base-`b` Hammersley point set `P_i = (i / b ^ m, Φ_{b, m}(i))` for `i < b ^ m`. -/
 noncomputable def hammersley2D (b m : ℕ) : Fin (b ^ m) → Fin 2 → ℝ :=
-  fun i j ↦ if j = 0 then (i.1 : ℝ) / (b : ℝ) ^ m else radicalInverse b m i.1
+  fun i j ↦ if j = 0 then (i.val : ℝ) / (b : ℝ) ^ m else radicalInverse b m i.val
 
 lemma hammersley2D_def (b m : ℕ) :
     hammersley2D b m =
-      fun i j ↦ if j = 0 then (i.1 : ℝ) / (b : ℝ) ^ m else radicalInverse b m i.1 := rfl
+      fun i j ↦ if j = 0 then (i.val : ℝ) / (b : ℝ) ^ m else radicalInverse b m i.val := rfl
 
 @[simp, grind =]
 lemma hammersley2D_apply_zero (b m : ℕ) (i : Fin (b ^ m)) :
-    hammersley2D b m i 0 = (i.1 : ℝ) / (b : ℝ) ^ m := rfl
+    hammersley2D b m i 0 = (i.val : ℝ) / (b : ℝ) ^ m := rfl
 
 @[simp, grind =]
 lemma hammersley2D_apply_one (b m : ℕ) (i : Fin (b ^ m)) :
-    hammersley2D b m i 1 = radicalInverse b m i.1 := rfl
+    hammersley2D b m i 1 = radicalInverse b m i.val := rfl
 
 /-- The 2D Hammersley point set is a `(0, m, 2)`-net in any base `b > 1`. -/
 theorem isTMSNet_hammersley2D :
@@ -533,11 +538,11 @@ theorem isTMSNet_hammersley2D :
     rw [halfOpenUnitCube_def, Set.mem_pi]
     intro j _
     fin_cases j
-    · change (i.1 : ℝ) / (b : ℝ) ^ m ∈ Set.Ico 0 1
+    · change (i.val : ℝ) / (b : ℝ) ^ m ∈ Set.Ico 0 1
       have hbm : (0 : ℝ) < (b : ℝ) ^ m := by positivity
-      exact ⟨by positivity, (div_lt_one hbm).2 (by exact_mod_cast i.2)⟩
-    · change radicalInverse b m i.1 ∈ Set.Ico 0 1
-      exact radicalInverse_mem_Ico hb m i.1
+      exact ⟨by positivity, (div_lt_one hbm).2 (by exact_mod_cast i.isLt)⟩
+    · change radicalInverse b m i.val ∈ Set.Ico 0 1
+      exact radicalInverse_mem_Ico hb m i.val
   · intro k ℓ hk hℓ
     simp only [Fin.sum_univ_two, Nat.sub_zero] at hℓ
     have hℓ1_le : ℓ 1 ≤ m := by omega
@@ -556,22 +561,22 @@ theorem isTMSNet_hammersley2D :
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
         mem_elemInterval, Set.mem_Ico, Fin.forall_fin_two, hammersley2D_apply_zero,
         hammersley2D_apply_one, Fin.ext_iff]
-      have hfst : ((k 0 : ℝ) / (b : ℝ) ^ (ℓ 0) ≤ (i.1 : ℝ) / (b : ℝ) ^ m ∧
-          (i.1 : ℝ) / (b : ℝ) ^ m < ((k 0 + 1 : ℕ) : ℝ) / (b : ℝ) ^ (ℓ 0)) ↔
-            i.1 / b ^ ℓ 1 = k 0 := by
+      have hfst : ((k 0 : ℝ) / (b : ℝ) ^ (ℓ 0) ≤ (i.val : ℝ) / (b : ℝ) ^ m ∧
+          (i.val : ℝ) / (b : ℝ) ^ m < ((k 0 + 1 : ℕ) : ℝ) / (b : ℝ) ^ (ℓ 0)) ↔
+            i.val / b ^ ℓ 1 = k 0 := by
         have hbm : (0 : ℝ) < (b : ℝ) ^ m := by positivity
         have hbl0 : (0 : ℝ) < (b : ℝ) ^ (ℓ 0) := by positivity
         have hpowR : (b : ℝ) ^ m = (b : ℝ) ^ (ℓ 0) * (b : ℝ) ^ (ℓ 1) := by
           rw [← hℓ, pow_add]
-        have hle_iff : (k 0 : ℝ) / (b : ℝ) ^ (ℓ 0) ≤ (i.1 : ℝ) / (b : ℝ) ^ m ↔
-            k 0 * b ^ ℓ 1 ≤ i.1 := by
+        have hle_iff : (k 0 : ℝ) / (b : ℝ) ^ (ℓ 0) ≤ (i.val : ℝ) / (b : ℝ) ^ m ↔
+            k 0 * b ^ ℓ 1 ≤ i.val := by
           rw [div_le_div_iff₀ hbl0 hbm, hpowR]
           have h1 : (k 0 : ℝ) * ((b : ℝ) ^ (ℓ 0) * (b : ℝ) ^ (ℓ 1)) =
               ((k 0 * b ^ ℓ 1 : ℕ) : ℝ) * (b : ℝ) ^ (ℓ 0) := by push_cast; ring
           rw [h1, mul_le_mul_iff_left₀ hbl0]
           exact_mod_cast Iff.rfl
-        have hlt_iff : (i.1 : ℝ) / (b : ℝ) ^ m < ((k 0 + 1 : ℕ) : ℝ) / (b : ℝ) ^ (ℓ 0) ↔
-            i.1 < (k 0 + 1) * b ^ ℓ 1 := by
+        have hlt_iff : (i.val : ℝ) / (b : ℝ) ^ m < ((k 0 + 1 : ℕ) : ℝ) / (b : ℝ) ^ (ℓ 0) ↔
+            i.val < (k 0 + 1) * b ^ ℓ 1 := by
           rw [div_lt_div_iff₀ hbm hbl0, hpowR]
           have h1 : ((k 0 + 1 : ℕ) : ℝ) * ((b : ℝ) ^ (ℓ 0) * (b : ℝ) ^ (ℓ 1)) =
               (((k 0 + 1) * b ^ ℓ 1 : ℕ) : ℝ) * (b : ℝ) ^ (ℓ 0) := by push_cast; ring
@@ -584,22 +589,22 @@ theorem isTMSNet_hammersley2D :
           exact Nat.div_eq_of_lt_le hlo hhi
         · intro hdiv
           rw [← hdiv]
-          exact ⟨Nat.div_mul_le_self i.1 (b ^ ℓ 1),
-            by simpa [mul_comm, Nat.succ_mul] using Nat.lt_mul_div_succ i.1 hbl1⟩
-      have hsnd : radicalInverse b m i.1 ∈
+          exact ⟨Nat.div_mul_le_self i.val (b ^ ℓ 1),
+            by simpa [mul_comm, Nat.succ_mul] using Nat.lt_mul_div_succ i.val hbl1⟩
+      have hsnd : radicalInverse b m i.val ∈
           Set.Ico ((k 1 : ℝ) / (b : ℝ) ^ (ℓ 1)) (((k 1 + 1 : ℕ) : ℝ) / (b : ℝ) ^ (ℓ 1)) ↔
-            i.1 % b ^ ℓ 1 = r₀ :=
+            i.val % b ^ ℓ 1 = r₀ :=
         radicalInverse_mem_cell_iff_mod hb hℓ1_le hk1
-      change ((k 0 : ℝ) / (b : ℝ) ^ (ℓ 0) ≤ (i.1 : ℝ) / (b : ℝ) ^ m ∧
-          (i.1 : ℝ) / (b : ℝ) ^ m < ((k 0 : ℝ) + 1) / (b : ℝ) ^ (ℓ 0)) ∧
-          radicalInverse b m i.1 ∈
+      change ((k 0 : ℝ) / (b : ℝ) ^ (ℓ 0) ≤ (i.val : ℝ) / (b : ℝ) ^ m ∧
+          (i.val : ℝ) / (b : ℝ) ^ m < ((k 0 : ℝ) + 1) / (b : ℝ) ^ (ℓ 0)) ∧
+          radicalInverse b m i.val ∈
             Set.Ico ((k 1 : ℝ) / (b : ℝ) ^ (ℓ 1)) (((k 1 : ℝ) + 1) / (b : ℝ) ^ (ℓ 1)) ↔
-          i.1 = k 0 * b ^ ℓ 1 + r₀
+          i.val = k 0 * b ^ ℓ 1 + r₀
       push_cast at hfst hsnd
       rw [hfst, hsnd]
       constructor
       · intro ⟨hdiv, hmod⟩
-        rw [← Nat.div_add_mod i.1 (b ^ ℓ 1), hdiv, hmod, mul_comm]
+        rw [← Nat.div_add_mod i.val (b ^ ℓ 1), hdiv, hmod, mul_comm]
       · intro hi
         rw [hi]
         have hbl1 : 0 < b ^ ℓ 1 := pow_pos hbpos (ℓ 1)

@@ -56,6 +56,12 @@ and real symmetric matrix functions on `Matrix.SymmFrobenius`:
   `Matrix.isStronglyMatrixMonotoneOn_spectralLiftSymm_iff`
 - `Matrix.fin_three_strongly_monotone_witness`,
   `Matrix.fin_three_strict_not_strongly_monotone_counterexample`
+
+## References
+
+* Marco Valerio d'Agostino, Sebastian Holthausen, Davide Bernardini, Adam Sky, Ionel-Dumitrel
+  Ghiba, et al., *A constitutive condition for idealized isotropic Cauchy elasticity involving
+  the logarithmic strain*, arXiv:2409.01811 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -307,7 +313,7 @@ private lemma spectralLift_pairing_birkhoff {ι : Type*} [Fintype ι] [Decidable
   intro hHA hHB W
   let U : Matrix ι ι ℝ := hHA.eigenvectorUnitary; let V : Matrix ι ι ℝ := hHB.eigenvectorUnitary
   let M : Matrix ι ι ℝ := Matrix.of fun i j ↦ W i j ^ 2
-  have hU := hHA.eigenvectorUnitary.2; have hV := hHB.eigenvectorUnitary.2
+  have hU := hHA.eigenvectorUnitary.property; have hV := hHB.eigenvectorUnitary.property
   have hW : W ∈ unitaryGroup ι ℝ :=
     Submonoid.mul_mem _ (transpose_mem_unitaryGroup_iff.mpr hU) hV
   have hM : M ∈ doublyStochastic ℝ ι := by
@@ -427,12 +433,13 @@ theorem isStrictlyMatrixMonotoneOn_spectralLift_iff {ι : Type*} [Fintype ι] [D
         rw [hlam_ij, mul_comm]
     calc A = U * diagonal lam * Uᵀ := spectral_decomp hA
       _ = U * (diagonal lam * W) * Vᵀ := by
-            rw [← Matrix.mul_one (Uᵀ), ← unitary_mul_transpose' hHB.eigenvectorUnitary.2]
+            rw [← Matrix.mul_one (Uᵀ), ← unitary_mul_transpose' hHB.eigenvectorUnitary.property]
             simp only [W, V, Matrix.mul_assoc]
       _ = U * (W * diagonal mu) * Vᵀ := by rw [hcomm]
       _ = B := by
             simp only [W, Matrix.mul_assoc]; rw [← Matrix.mul_assoc U Uᵀ,
-              unitary_mul_transpose' hHA.eigenvectorUnitary.2, Matrix.one_mul, ← Matrix.mul_assoc]
+              unitary_mul_transpose' hHA.eigenvectorUnitary.property, Matrix.one_mul,
+              ← Matrix.mul_assoc]
             exact (spectral_decomp hB).symm
 
 /-- Pairwise coordinate ordering for strictly vector monotone permutation-equivariant maps. -/
@@ -748,14 +755,14 @@ theorem isStronglyMatrixMonotoneOn_spectralLiftSymm_iff {ι : Type*} [Fintype ι
     exact ((isPointwisePosDef_spectralLiftDerivCLM_iff hS_open hf_equiv
       (OneMemClass.one_mem _) hx (hf_diff x hx)).mp hpos).1 v hv
   · exact (hasFDerivAt_spectralLiftSymm hS_open hS_conv hf_equiv hf_c1
-      A.isHermitian_toMatrix.eigenvectorUnitary.2 (spectral_decomp A.isSymm_toMatrix)
+      A.isHermitian_toMatrix.eigenvectorUnitary.property (spectral_decomp A.isSymm_toMatrix)
       (mem_spectralDomain_iff_eigenvalues.mp hA)).differentiableAt
   · let hA' := A.isHermitian_toMatrix; let d := hA'.eigenvalues
     have hd : ∀ i, d i ∈ S := mem_spectralDomain_iff_eigenvalues.mp hA
-    rw [fderiv_spectralLiftSymm hS_open hS_conv hf_equiv hf_c1 hA'.eigenvectorUnitary.2
+    rw [fderiv_spectralLiftSymm hS_open hS_conv hf_equiv hf_c1 hA'.eigenvectorUnitary.property
       (spectral_decomp A.isSymm_toMatrix) hd]
     refine (isPointwisePosDef_spectralLiftDerivCLM_iff hS_open hf_equiv
-      hA'.eigenvectorUnitary.2 hd (hf_diff d hd)).mpr ⟨hvec.2 d hd, fun i j hij ↦ ?_⟩ H hH
+      hA'.eigenvectorUnitary.property hd (hf_diff d hd)).mpr ⟨hvec.2 d hd, fun i j hij ↦ ?_⟩ H hH
     by_cases hdij : d i = d j
     · let v : ι → ℝ := Pi.single i 1 - Pi.single j 1
       have hv_pos := hvec.2 d hd v fun h0 ↦ by have hi := congrFun h0 i; simp [v, hij] at hi

@@ -6,7 +6,11 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.GroupTheory.SemidirectProduct
 
 import PaperLib.GroupTheory.Finite.PCriterion
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
+import TauCeti.GroupTheory.Solvable.Composition.Length
+import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.GroupTheory.Solvable.DerivedLength
+import TauCeti.GroupTheory.Solvable.Radical
 
 /-!
 # Sylow Intersections, Baer's Hypercenter Theorem, and Synchronization
@@ -51,6 +55,11 @@ abelian Sylow theorem, direct-power formulas, canonical open synchronization con
   `Group.f3SqD8Action`, `Group.F3SqSemidirectD8`, `Subgroup.pCore_two_f3SqSemidirectD8_eq_bot`,
   `Group.not_hasSylowCoreIntersectionAt_two_f3SqSemidirectD8`,
   `Group.not_hasSylowCoreIntersection_f3SqSemidirectD8`.
+
+## References
+
+* Francesca Lisi, Luca Sabatini, *Sylow subgroups for distinct primes and intersection of
+  nilpotent subgroups*, arXiv:2505.21222 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -67,10 +76,10 @@ theorem Group.nonNormalSylowPrimes_def (G : Type*) [Group G] :
 
 /-- The *distinct-Sylow product* $\mathcal{DS}(G) = \prod_{p \in \rho(G)} \mathrm{Syl}_p(G)$. -/
 def Group.DistinctSylowProduct (G : Type*) [Group G] :=
-  ∀ p : Group.nonNormalSylowPrimes G, Sylow p.1 G
+  ∀ p : Group.nonNormalSylowPrimes G, Sylow p.val G
 
 theorem Group.distinctSylowProduct_def (G : Type*) [Group G] :
-    Group.DistinctSylowProduct G = ∀ p : Group.nonNormalSylowPrimes G, Sylow p.1 G := rfl
+    Group.DistinctSylowProduct G = ∀ p : Group.nonNormalSylowPrimes G, Sylow p.val G := rfl
 
 /-- A group $G$ is *metanilpotent* if it has a normal nilpotent subgroup $N$ with $G / N$
 nilpotent. -/
@@ -140,14 +149,14 @@ theorem distinctSylowProduct_smul_apply (g : G) (P : DistinctSylowProduct G)
 
 /-- `Group.DistinctSylowProduct G` is always nonempty. -/
 instance instNonemptyDistinctSylowProduct : Nonempty (DistinctSylowProduct G) :=
-  ⟨fun p ↦ p.2.2.choose⟩
+  ⟨fun p ↦ p.property.2.choose⟩
 end Group
 
 /-- Group isomorphisms induce a bijection between distinct-Sylow products. -/
 def MulEquiv.distinctSylowProductEquiv (e : G ≃* H) :
     Group.DistinctSylowProduct G ≃ Group.DistinctSylowProduct H where
-  toFun P q := Sylow.mapEquiv e (P ⟨q.1, e.nonNormalSylowPrimes_eq.symm ▸ q.2⟩)
-  invFun Q p := Sylow.mapEquiv e.symm (Q ⟨p.1, e.nonNormalSylowPrimes_eq ▸ p.2⟩)
+  toFun P q := Sylow.mapEquiv e (P ⟨q.val, e.nonNormalSylowPrimes_eq.symm ▸ q.property⟩)
+  invFun Q p := Sylow.mapEquiv e.symm (Q ⟨p.val, e.nonNormalSylowPrimes_eq ▸ p.property⟩)
   left_inv P := funext fun p ↦ by ext x; simp [Sylow.coe_mapEquiv, Subgroup.map_map]
   right_inv Q := funext fun q ↦ by ext y; simp [Sylow.coe_mapEquiv, Subgroup.map_map]
 
@@ -155,7 +164,7 @@ def MulEquiv.distinctSylowProductEquiv (e : G ≃* H) :
 theorem MulEquiv.distinctSylowProductEquiv_apply (e : G ≃* H)
     (P : Group.DistinctSylowProduct G) (q : Group.nonNormalSylowPrimes H) :
     e.distinctSylowProductEquiv P q =
-      Sylow.mapEquiv e (P ⟨q.1, e.nonNormalSylowPrimes_eq.symm ▸ q.2⟩) := rfl
+      Sylow.mapEquiv e (P ⟨q.val, e.nonNormalSylowPrimes_eq.symm ▸ q.property⟩) := rfl
 
 @[simp, grind =]
 theorem MulEquiv.distinctSylowProductEquiv_smul (e : G ≃* H) (g : G)
@@ -214,7 +223,7 @@ theorem Group.IsMetanilpotent.of_surjective (hG : Group.IsMetanilpotent G) (f : 
     (hf : Function.Surjective f) : Group.IsMetanilpotent H := by
   obtain ⟨N, hN, _, _⟩ := hG
   let M : Subgroup H := N.map f; have hM_norm : M.Normal := Subgroup.Normal.map hN f hf
-  let φ : N →* M := (f.domRestrict N).codRestrict M fun x ↦ ⟨x.1, x.2, rfl⟩
+  let φ : N →* M := (f.domRestrict N).codRestrict M fun x ↦ ⟨x.val, x.property, rfl⟩
   let ψ : G ⧸ N →* H ⧸ M := QuotientGroup.lift N ((QuotientGroup.mk' M).comp f) fun x hx ↦ by
     rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
     exact ⟨x, hx, rfl⟩
@@ -240,7 +249,7 @@ theorem Group.IsMetanilpotent.subgroup (hG : Group.IsMetanilpotent G) (K : Subgr
     Group.IsMetanilpotent K := by
   obtain ⟨N, _, _, _⟩ := hG
   let M : Subgroup K := N.subgroupOf K; have hM_norm : M.Normal := Subgroup.normal_subgroupOf
-  let ι : M →* N := ⟨⟨fun x ↦ ⟨x.1.1, x.2⟩, rfl⟩, fun _ _ ↦ rfl⟩
+  let ι : M →* N := ⟨⟨fun x ↦ ⟨x.val.val, x.property⟩, rfl⟩, fun _ _ ↦ rfl⟩
   have hι_inj : Function.Injective ι := fun _ _ h ↦
     Subtype.ext (Subtype.ext (congrArg (fun z : N ↦ (z : G)) h))
   let φ : K →* G ⧸ N := (QuotientGroup.mk' N).comp K.subtype
@@ -261,7 +270,7 @@ private lemma hypercenter_le_sInf_isMaximalNilpotent :
   let H := Subgroup.hypercenter G; let π := QuotientGroup.mk' H
   have : Group.IsNilpotent M := hM.1
   let φ : M →* (H ⊔ M).map π :=
-    (π.comp M.subtype).codRestrict _ fun x ↦ ⟨x.1, (le_sup_right : M ≤ H ⊔ M) x.2, rfl⟩
+    (π.comp M.subtype).codRestrict _ fun x ↦ ⟨x.val, (le_sup_right : M ≤ H ⊔ M) x.property, rfl⟩
   have hφ_surj : Function.Surjective φ := fun ⟨y, hy⟩ ↦ by
     have hmap_eq : (H ⊔ M).map π = M.map π := by
       rw [Subgroup.map_sup, (Subgroup.map_eq_bot_iff _).mpr (QuotientGroup.ker_mk' H).symm.le,
@@ -304,7 +313,8 @@ private lemma iInf_normalizer_sylow_le_hypercenter :
     refine (Group.isPClosed_iff_forall_sylow_normal hp).mpr fun Q ↦ ?_
     obtain ⟨P, hPQ⟩ := Q.exists_comap_subtype_eq
     rw [show (Q : Subgroup I) = (P : Subgroup G).subgroupOf I by rw [← hPQ]; rfl]
-    exact ⟨fun x hx g ↦ (Subgroup.mem_normalizer_iff.mp (hI_mem.mp g.2 p hp P) (x : G)).mp hx⟩
+    exact ⟨fun x hx g ↦ (Subgroup.mem_normalizer_iff.mp (hI_mem.mp g.property p hp P)
+        (x : G)).mp hx⟩
   have hI_eq : I = ⨆ p ∈ (Nat.card I).primeFactors, (Subgroup.pCore p I).map I.subtype := by
     calc I = (⊤ : Subgroup I).map I.subtype := by rw [Subgroup.map_top, Subgroup.range_subtype]
       _ = (Subgroup.fittingSubgroup I).map I.subtype := by
@@ -359,7 +369,8 @@ theorem Subgroup.hypercenter_eq_ker_mulAction_distinctSylowProduct :
   rw [Subgroup.hypercenter_eq_iInf_normalizer_sylow]; ext g
   simp only [Subgroup.mem_iInf, MonoidHom.mem_ker, Equiv.ext_iff, MulAction.toPermHom_apply,
     MulAction.toPerm_apply, Equiv.Perm.coe_one, id_eq]
-  refine ⟨fun hg P ↦ funext fun p ↦ Sylow.smul_eq_iff_mem_normalizer.mpr (hg p.1 p.2.1 (P p)),
+  refine ⟨fun hg P ↦ funext fun p ↦ Sylow.smul_eq_iff_mem_normalizer.mpr (hg p.val p.property.1
+      (P p)),
     fun hg p hp Q ↦ ?_⟩
   by_cases hQ : (Q : Subgroup G).Normal
   · exact (Subgroup.normalizer_eq_top_iff (H := (Q : Subgroup G))).mpr hQ ▸ Subgroup.mem_top g
@@ -389,7 +400,7 @@ theorem Subgroup.fittingSubgroup_quotient_hypercenter :
   · have : ((Subgroup.fittingSubgroup G).map π).Normal :=
       Subgroup.Normal.map inferInstance π (QuotientGroup.mk'_surjective H)
     let φ : Subgroup.fittingSubgroup G →* (Subgroup.fittingSubgroup G).map π :=
-      (π.domRestrict _).codRestrict _ fun x ↦ ⟨x.1, x.2, rfl⟩
+      (π.domRestrict _).codRestrict _ fun x ↦ ⟨x.val, x.property, rfl⟩
     have : Group.IsNilpotent ↥((Subgroup.fittingSubgroup G).map π) :=
       Group.nilpotent_of_surjective φ fun ⟨_, ⟨x, hx, hfx⟩⟩ ↦ ⟨⟨x, hx⟩, Subtype.ext hfx⟩
     exact Subgroup.le_fittingSubgroup_of_normal_of_isNilpotent
@@ -692,7 +703,7 @@ theorem Group.hasSylowCoreIntersectionAt_of_isMulCommutative_sylow [Finite G] {p
   refine ⟨P, Q, le_antisymm ?_ ?_⟩
   · rw [Subgroup.pCore_eq_iInf_sylow]; refine le_iInf fun R ↦ ?_
     have hRC_p : IsPGroup p ↥(((R : Subgroup G) ⊓ C).subgroupOf C) :=
-      R.isPGroup.of_injective ⟨⟨fun x ↦ ⟨x.1.1, x.2.1⟩, rfl⟩, fun _ _ ↦ rfl⟩
+      R.isPGroup.of_injective ⟨⟨fun x ↦ ⟨x.val.val, x.property.1⟩, rfl⟩, fun _ _ ↦ rfl⟩
         fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : R ↦ (z : G)) h))
     obtain ⟨S_C, hRC_le_SC⟩ := hRC_p.exists_le_sylow
     obtain ⟨c, hc⟩ := MulAction.exists_smul_eq C (P.subtype hPC) S_C
@@ -711,8 +722,9 @@ theorem Group.hasSylowCoreIntersectionAt_of_isMulCommutative_sylow [Finite G] {p
         (MulAut.conj (c : G)).toMonoidHom (MulAut.conj (c : G)).injective]
       ext z; change (∃ d ∈ D, (c : G) * d * (c : G)⁻¹ = z) ↔ z ∈ D
       refine ⟨fun ⟨d, hd, hdz⟩ ↦ ?_, fun hz ↦ ⟨z, hz, ?_⟩⟩
-      · rw [← hdz, ← Subgroup.mem_centralizer_iff.mp c.2 d hd, mul_inv_cancel_right]; exact hd
-      · rw [← Subgroup.mem_centralizer_iff.mp c.2 z hz, mul_inv_cancel_right]
+      · rw [← hdz, ← Subgroup.mem_centralizer_iff.mp c.property d hd, mul_inv_cancel_right]; exact
+          hd
+      · rw [← Subgroup.mem_centralizer_iff.mp c.property z hz, mul_inv_cancel_right]
     have hRS'_le_D : (R : Subgroup G) ⊓ (S' : Subgroup G) ≤ D :=
       hSS'_eq_D ▸ le_inf ((inf_le_inf_left _ (Sylow.smul_le hQC c)).trans hRC_le_S) inf_le_right
     exact (Subgroup.eq_of_le_of_card_ge hRS'_le_D (hD_min_all R S')).symm.le.trans inf_le_left
@@ -825,15 +837,15 @@ def Sylow.pi {ι : Type*} [Finite ι] {p : ℕ} (P : Sylow p G) : Sylow p (ι �
     classical
     have : Fintype ι := Fintype.ofFinite ι
     refine ⟨fun f ↦ ?_, fun Q hQ hle f hf i _ ↦ ?_⟩
-    · let k : ℕ := Finset.univ.sup fun i : ι ↦ (P.isPGroup ⟨f.1 i, f.2 i trivial⟩).choose
+    · let k : ℕ := Finset.univ.sup fun i : ι ↦ (P.isPGroup ⟨f.val i, f.property i trivial⟩).choose
       refine ⟨k, Subtype.ext (funext fun i ↦ ?_)⟩
-      have hki : (P.isPGroup ⟨f.1 i, f.2 i trivial⟩).choose ≤ k :=
-        Finset.le_sup (f := fun j : ι ↦ (P.isPGroup ⟨f.1 j, f.2 j trivial⟩).choose)
+      have hki : (P.isPGroup ⟨f.val i, f.property i trivial⟩).choose ≤ k :=
+        Finset.le_sup (f := fun j : ι ↦ (P.isPGroup ⟨f.val j, f.property j trivial⟩).choose)
           (Finset.mem_univ i)
       obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hki
-      have hspec : (f.1 i) ^ p ^ (P.isPGroup ⟨f.1 i, f.2 i trivial⟩).choose = 1 :=
-        congrArg Subtype.val (P.isPGroup ⟨f.1 i, f.2 i trivial⟩).choose_spec
-      change (f.1 i) ^ p ^ k = 1; rw [hd, pow_add, pow_mul, hspec, one_pow]
+      have hspec : (f.val i) ^ p ^ (P.isPGroup ⟨f.val i, f.property i trivial⟩).choose = 1 :=
+        congrArg Subtype.val (P.isPGroup ⟨f.val i, f.property i trivial⟩).choose_spec
+      change (f.val i) ^ p ^ k = 1; rw [hd, pow_add, pow_mul, hspec, one_pow]
     · have hP_le : (P : Subgroup G) ≤ Q.map (Pi.evalMonoidHom (fun _ : ι ↦ G) i) := fun a ha ↦
         ⟨Pi.mulSingle i a, hle fun j _ ↦ by
           by_cases hji : j = i
@@ -890,7 +902,8 @@ theorem Sylow.goodElements_pi {ι : Type*} [Finite ι] {p : ℕ} (P : Sylow p G)
 theorem Sylow.natCard_goodElements_pi {ι : Type*} [Finite ι] {p : ℕ} (P : Sylow p G) :
     Nat.card (P.pi (ι := ι)).goodElements = (Nat.card P.goodElements) ^ (Nat.card ι) := by
   have e : ↥(Set.pi Set.univ fun _ : ι ↦ P.goodElements) ≃ (ι → P.goodElements) :=
-    ⟨fun f i ↦ ⟨f.1 i, f.2 i trivial⟩, fun f ↦ ⟨fun i ↦ (f i).1, fun i _ ↦ (f i).2⟩,
+    ⟨fun f i ↦ ⟨f.val i, f.property i trivial⟩, fun f ↦ ⟨fun i ↦ (f i).val, fun i _ ↦
+        (f i).property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [Sylow.goodElements_pi, Nat.card_congr e, Nat.card_fun]
 
@@ -1028,15 +1041,15 @@ theorem Group.sylowSynchronizationFor_of_isPretransitive_distinctSylowProduct {G
   classical
   intro ι _ p hp_inj hp_prime P; obtain ⟨P₀⟩ := Group.instNonemptyDistinctSylowProduct (G := G)
   let A : Group.DistinctSylowProduct G := fun q ↦
-    if h : ∃ i : ι, p i = q.1 then h.choose_spec ▸ P h.choose else P₀ q
-  let B : Group.DistinctSylowProduct G := fun q ↦ if h : ∃ i : ι, p i = q.1 then
+    if h : ∃ i : ι, p i = q.val then h.choose_spec ▸ P h.choose else P₀ q
+  let B : Group.DistinctSylowProduct G := fun q ↦ if h : ∃ i : ι, p i = q.val then
     (Sylow.goodElements_nonempty (P h.choose)).choose • (h.choose_spec ▸ P h.choose) else P₀ q
   obtain ⟨x, hx⟩ := MulAction.exists_smul_eq G A B; refine ⟨x, fun i ↦ ?_⟩
   by_cases hnorm : (P i : Subgroup G).Normal
   · rw [Sylow.mem_goodElements_iff_forall]
     intro g _; rw [Sylow.smul_eq_of_normal, Sylow.smul_eq_of_normal]
   · let q : Group.nonNormalSylowPrimes G := ⟨p i, hp_prime i, P i, hnorm⟩
-    have hex : ∃ j : ι, p j = q.1 := ⟨i, rfl⟩; have hj : hex.choose = i := hp_inj hex.choose_spec
+    have hex : ∃ j : ι, p j = q.val := ⟨i, rfl⟩; have hj : hex.choose = i := hp_inj hex.choose_spec
     have hAq : A q = P i := (dite_eq_left hex).trans ((fun {j} (h : j = i) (hp : p j = p i) ↦ by
       subst h; rfl : ∀ {j}, j = i → ∀ hp : p j = p i, (hp ▸ P j : Sylow (p i) G) = P i) hj
         hex.choose_spec)
@@ -1070,10 +1083,10 @@ theorem Group.exists_conj_inf_le_fittingSubgroup_of_coreSylowSynchronizationFor 
     [Group G] [Finite G] (hG : Group.CoreSylowSynchronizationFor G) (H : Subgroup G)
     [Group.IsNilpotent H] : ∃ x : G, H ⊓ MulAut.conj x • H ≤ Subgroup.fittingSubgroup G := by
   let ι := {p : ℕ // p ∈ (Nat.card H).primeFactors}
-  have hex : ∀ i : ι, ∃ P : Sylow i.1 G, (Subgroup.pCore i.1 H).map H.subtype ≤ P :=
-    fun i ↦ ((Subgroup.isPGroup_pCore i.1 H).map H.subtype).exists_le_sylow
+  have hex : ∀ i : ι, ∃ P : Sylow i.val G, (Subgroup.pCore i.val H).map H.subtype ≤ P :=
+    fun i ↦ ((Subgroup.isPGroup_pCore i.val H).map H.subtype).exists_le_sylow
   obtain ⟨x, hx⟩ := hG ι Subtype.val Subtype.val_injective
-    (fun i ↦ Nat.prime_of_mem_primeFactors i.2) fun i ↦ (hex i).choose
+    (fun i ↦ Nat.prime_of_mem_primeFactors i.property) fun i ↦ (hex i).choose
   refine ⟨x, (Subgroup.inf_conj_le_fittingSubgroup_iff_forall_prime_pCore x).mpr fun q hq ↦ ?_⟩
   by_cases hq_mem : q ∈ (Nat.card H).primeFactors
   · exact (inf_le_inf (hex ⟨q, hq_mem⟩).choose_spec
@@ -1258,7 +1271,7 @@ theorem Group.coreSylowSynchronizationFor_perm_fin_three :
     have h2 : (2 : ℕ) ∈ Group.nonNormalSylowPrimes (Equiv.Perm (Fin 3)) := hrho ▸ rfl
     obtain ⟨g, hg⟩ := MulAction.exists_smul_eq (Equiv.Perm (Fin 3)) (P ⟨2, h2⟩) (Q ⟨2, h2⟩)
     refine ⟨g, funext fun q ↦ ?_⟩
-    have hq2 : q = ⟨2, h2⟩ := Subtype.ext (Set.mem_singleton_iff.mp (hrho ▸ q.2))
+    have hq2 : q = ⟨2, h2⟩ := Subtype.ext (Set.mem_singleton_iff.mp (hrho ▸ q.property))
     subst hq2; exact hg
   exact Group.coreSylowSynchronizationFor_of_sylowSynchronizationFor
     Group.hasSylowCoreIntersection_perm_fin_three
@@ -1354,7 +1367,7 @@ private def sylowTwoF3SqSemidirectD8 : Sylow 2 Group.F3SqSemidirectD8 :=
         Nat.card_congr Multiplicative.toAdd, Nat.card_fun, Nat.card_zmod, Nat.card_fin]; decide
     have h72 : (72 : ℕ).factorization 2 = 3 := by
       rw [show (72 : ℕ) = 2 ^ 3 * 3 ^ 2 from by decide, Nat.factorization_mul (by decide)
-        (by decide), Finsupp.add_apply, Nat.Prime.factorization_pow Nat.prime_two,
+        (by decide), add_apply, Nat.Prime.factorization_pow Nat.prime_two,
         Nat.Prime.factorization_pow Nat.prime_three]; simp
     rw [hcard, hG, h72]; rfl
 

@@ -57,6 +57,12 @@ concrete positive and negative witnesses.
   `Matrix.isZeroCurvatureAt_driftedSLMatrix_cos`,
   `Matrix.isZeroCurvatureAt_driftedSLMatrix_exp_linear_gauge`,
   `Matrix.not_isZeroCurvatureAt_driftedSLMatrix_linear_t`
+
+## References
+
+* Jorge P. Zubelli, Kuldeep Singh, Vinicius Albani, Ioannis Kourakis, *Travelling wave solutions
+  of an equation of Harry Dym type arising in the Black-Scholes framework*, arXiv:2412.19020
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

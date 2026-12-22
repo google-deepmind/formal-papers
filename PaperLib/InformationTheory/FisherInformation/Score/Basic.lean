@@ -30,6 +30,11 @@ reparametrization chain rules, and second-order Hellinger curvature.
 - `InformationTheory.HasScoreAt.tendsto_sqHellingerDist_div_sq`,
   `InformationTheory.HasScoreAt.tendsto_sqHellingerDist_div_sq_fisherInfo`,
   `InformationTheory.HasScoreAt.tendsto_sqHellingerDist`
+
+## References
+
+* Anthony C. Davison, Nancy Reid, *The Tangent Exponential Model*, arXiv:2106.10496 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

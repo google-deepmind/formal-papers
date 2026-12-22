@@ -44,6 +44,12 @@ $h$, open-positivity of the prior $\pi_0$, or isotropy of the noise covariance $
 * `ProbabilityTheory.exists_fin_two_anisotropicGaussian_condDistrib_witness`: concrete
   two-dimensional anisotropic witness with $R = \mathrm{diag}(1, 4)$, non-open-positive prior
   $\mathrm{Leb}|_{[0, 1]}$, and discontinuous threshold forward map.
+
+## References
+
+* Anant A. Joshi, Amirhossein Taghvaei, Prashant G. Mehta, *Error Analysis of Sampling
+  Algorithms for Approximating Stochastic Optimal Control*, arXiv:2504.02198 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

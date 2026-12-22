@@ -59,6 +59,11 @@ elementary repetition and full-space codes:
 * `Coding.repetitionFinset`, `Coding.repetitionFinset_def`, `Coding.mem_repetitionFinset_iff`,
   `Coding.card_repetitionFinset`, `Coding.hammingMinDist_repetitionFinset`,
   `Coding.hammingMinDist_finsetUniv`.
+
+## References
+
+* Shu Liu, Liming Ma, Ting-Yi Wu, Chaoping Xing, *A new construction of nonlinear codes via
+  algebraic function fields*, arXiv:2208.14569 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

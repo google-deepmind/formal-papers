@@ -64,6 +64,11 @@ total order is not required):
   `Matrix.IsMinimallyInfeasibleIneq.exists_gt_and_forall_ne_eq`,
   `Matrix.IsMinimallyInfeasibleIneq.exists_pos_vecMul_eq_zero_and_dotProduct_eq_neg_one`,
   `Matrix.IsMinimallyInfeasibleIneq.existsUnique_pos_vecMul_eq_zero_and_dotProduct_eq_neg_one`.
+
+## References
+
+* Bernhard von Stengel, *Zero-Sum Games and Linear Programming Duality*, arXiv:2205.11196 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,24 +85,24 @@ variable {m n R : Type*} [Fintype n] [Semiring R]
 /-- A vector `x : n → R` is a *basic solution* to `A *ᵥ x = b` if `A *ᵥ x = b` and the columns of
 `A` indexed by `{j : n // x j ≠ 0}` are `R`-linearly independent in `m → R`. -/
 def IsBasicSolution (A : Matrix m n R) (b : m → R) (x : n → R) : Prop :=
-  A *ᵥ x = b ∧ LinearIndependent R (fun j : {j : n // x j ≠ 0} ↦ fun i : m ↦ A i j.1)
+  A *ᵥ x = b ∧ LinearIndependent R (fun j : {j : n // x j ≠ 0} ↦ fun i : m ↦ A i j.val)
 
 lemma isBasicSolution_def (A : Matrix m n R) (b : m → R) (x : n → R) :
     IsBasicSolution A b x =
-      (A *ᵥ x = b ∧ LinearIndependent R (fun j : {j : n // x j ≠ 0} ↦ fun i : m ↦ A i j.1)) := rfl
+      (A *ᵥ x = b ∧ LinearIndependent R (fun j : {j : n // x j ≠ 0} ↦ fun i : m ↦ A i j.val)) := rfl
 
 variable {A : Matrix m n R} {b : m → R} {x : n → R}
 
 @[simp, grind =] lemma isBasicSolution_iff :
     IsBasicSolution A b x ↔
-      A *ᵥ x = b ∧ LinearIndependent R (fun j : {j : n // x j ≠ 0} ↦ fun i : m ↦ A i j.1) := .rfl
+      A *ᵥ x = b ∧ LinearIndependent R (fun j : {j : n // x j ≠ 0} ↦ fun i : m ↦ A i j.val) := .rfl
 
 /-- Every basic solution satisfies `A *ᵥ x = b`. -/
 theorem IsBasicSolution.mulVec_eq (hx : IsBasicSolution A b x) : A *ᵥ x = b := hx.1
 
 /-- Active columns of `A` on `{j : n // x j ≠ 0}` are `R`-linearly independent. -/
 theorem IsBasicSolution.linearIndependent (hx : IsBasicSolution A b x) :
-    LinearIndependent R (fun j : {j : n // x j ≠ 0} ↦ fun i : m ↦ A i j.1) := hx.2
+    LinearIndependent R (fun j : {j : n // x j ≠ 0} ↦ fun i : m ↦ A i j.val) := hx.2
 
 end BasicSolutionDefs
 
@@ -105,14 +110,14 @@ section BasicSolutionRing
 variable {m n R : Type*} [Fintype n] [CommRing R] {A : Matrix m n R} {b : m → R} {x y : n → R}
 
 private lemma linearIndependent_support_iff_eq_zero_of_mulVec_eq_zero :
-    LinearIndependent R (fun j : {j : n // x j ≠ 0} ↦ fun i : m ↦ A i j.1) ↔
+    LinearIndependent R (fun j : {j : n // x j ≠ 0} ↦ fun i : m ↦ A i j.val) ↔
       ∀ z : n → R, A *ᵥ z = 0 → (∀ j, z j ≠ 0 → x j ≠ 0) → z = 0 := by
   classical
   rw [Fintype.linearIndependent_iff]
   refine ⟨fun hli z hAz hsupp ↦ funext fun j ↦ ?_, fun h g hg j ↦ ?_⟩
   · by_cases hj : x j ≠ 0
-    · refine hli (fun k ↦ z k.1) (funext fun i ↦ ?_) ⟨j, hj⟩
-      have hsum : ∑ k : {k : n // x k ≠ 0}, z k.1 * A i k.1 = ∑ k : n, A i k * z k := by
+    · refine hli (fun k ↦ z k.val) (funext fun i ↦ ?_) ⟨j, hj⟩
+      have hsum : ∑ k : {k : n // x k ≠ 0}, z k.val * A i k.val = ∑ k : n, A i k * z k := by
         rw [← Finset.sum_subtype (Finset.univ.filter fun k ↦ x k ≠ 0) (fun k ↦ by simp)
           (fun k ↦ z k * A i k), Finset.sum_filter]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -128,7 +133,7 @@ private lemma linearIndependent_support_iff_eq_zero_of_mulVec_eq_zero :
   · let z : n → R := fun k ↦ if hk : x k ≠ 0 then g ⟨k, hk⟩ else 0
     have hz : z = 0 := by
       refine h z (funext fun i ↦ ?_) (fun k hzk ↦ by by_contra hk; simp [z, hk] at hzk)
-      have hsum : ∑ k : n, A i k * z k = ∑ k : {k : n // x k ≠ 0}, g k * A i k.1 := by
+      have hsum : ∑ k : n, A i k * z k = ∑ k : {k : n // x k ≠ 0}, g k * A i k.val := by
         have hfilt : ∑ k : n, A i k * z k =
             ∑ k ∈ Finset.univ.filter (fun k ↦ x k ≠ 0), A i k * z k := by
           rw [Finset.sum_filter]
@@ -138,10 +143,10 @@ private lemma linearIndependent_support_iff_eq_zero_of_mulVec_eq_zero :
           · simp [z, hk]
         rw [hfilt, Finset.sum_subtype (p := fun k ↦ x k ≠ 0)
           (Finset.univ.filter fun k ↦ x k ≠ 0) (fun k ↦ by simp) (fun k ↦ A i k * z k)]
-        exact Finset.sum_congr rfl fun k _ ↦ by simp [z, k.2, mul_comm]
+        exact Finset.sum_congr rfl fun k _ ↦ by simp [z, k.property, mul_comm]
       simpa [Matrix.mulVec, dotProduct, hsum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using
         congrFun hg i
-    simpa [z, j.2] using congrFun hz j.1
+    simpa [z, j.property] using congrFun hz j.val
 
 /-- Nullspace characterization of `IsBasicSolution` over any commutative ring `R`. -/
 theorem isBasicSolution_iff_eq_zero_of_mulVec_eq_zero :
@@ -245,7 +250,7 @@ theorem exists_isBasicFeasible_dotProduct_le_of_bddBelow
   induction k using Nat.strongRecOn generalizing x with
   | ind k ih =>
     subst hk_def
-    by_cases hli : LinearIndependent K (fun j : {j : n // x j ≠ 0} ↦ fun i : m ↦ A i j.1)
+    by_cases hli : LinearIndependent K (fun j : {j : n // x j ≠ 0} ↦ fun i : m ↦ A i j.val)
     · exact ⟨x, isBasicFeasible_iff_isBasicSolution_and_nonneg.mpr ⟨⟨hx.mulVec_eq, hli⟩, hx.nonneg⟩,
         le_rfl, fun _ h ↦ h⟩
     · rw [linearIndependent_support_iff_eq_zero_of_mulVec_eq_zero] at hli

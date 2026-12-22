@@ -746,13 +746,13 @@ theorem not_exists_l2_const_lift_euclideanUpperHalfSpace (hd : 2 ≤ d) :
       simpa using pow_le_pow_right₀ one_le_two (show 1 ≤ m + 2 by omega)
     nlinarith
   refine ⟨fun hlp ↦ ?_, ?_⟩
-  · rcases (memLp_const_iff (by norm_num : (2 : ℝ≥0∞) ≠ 0) (by norm_num)).mp hlp with h1 | hfin
+  · rcases (memLp_const_iff (by norm_num : (2 : ℝ≥0∞) ≠ ∞)).mp hlp with h1 | hfin
     · exact one_ne_zero h1
     · rw [hbdry_inf] at hfin; exact lt_irrefl ⊤ hfin
   · rintro ⟨u, hu⟩
     have hlp : MemLp (fun _ : EuclideanSpace ℝ (Fin (m + 2)) ↦ (1 : ℝ)) 2
         (volume.restrict (euclideanUpperHalfSpace (m + 2))) := (Lp.memLp (W1p.value u)).ae_eq hu
-    rcases (memLp_const_iff (by norm_num : (2 : ℝ≥0∞) ≠ 0) (by norm_num)).mp hlp with h1 | hfin
+    rcases (memLp_const_iff (by norm_num : (2 : ℝ≥0∞) ≠ ∞)).mp hlp with h1 | hfin
     · exact one_ne_zero h1
     · rw [Measure.restrict_apply_univ, hvol_inf] at hfin; exact lt_irrefl ⊤ hfin
 

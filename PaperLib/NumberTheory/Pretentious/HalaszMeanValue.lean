@@ -455,14 +455,14 @@ private lemma intervalIntegral_norm_LSeries_logMul_sq_le {f : ℕ → ℂ} (hf :
     · simp only [P, Finset.range_zero, Finset.sum_empty, norm_zero, zero_pow two_ne_zero,
         intervalIntegral.integral_zero]; positivity
     let ι := Finset.Icc 1 N
-    let freq : ι → ℝ := fun n ↦ Real.log (n.1 : ℝ)
-    let δ : ι → ℝ := fun n ↦ 1 / (2 * (n.1 : ℝ))
+    let freq : ι → ℝ := fun n ↦ Real.log (n.val : ℝ)
+    let δ : ι → ℝ := fun n ↦ 1 / (2 * (n.val : ℝ))
     have hsp : AnalyticNumberTheory.IsMinSpacedBy freq δ := by
       rw [AnalyticNumberTheory.isMinSpacedBy_iff]
-      refine ⟨fun n ↦ by have := (Finset.mem_Icc.mp n.2).1; dsimp only [δ]; positivity,
+      refine ⟨fun n ↦ by have := (Finset.mem_Icc.mp n.property).1; dsimp only [δ]; positivity,
         fun m n hmn ↦ ?_⟩
-      have hm1 := (Finset.mem_Icc.mp m.2).1; have hn1 := (Finset.mem_Icc.mp n.2).1
-      have hne : m.1 ≠ n.1 := fun h ↦ hmn (Subtype.ext h)
+      have hm1 := (Finset.mem_Icc.mp m.property).1; have hn1 := (Finset.mem_Icc.mp n.property).1
+      have hne : m.val ≠ n.val := fun h ↦ hmn (Subtype.ext h)
       have hlog_step : ∀ {p q : ℕ}, 1 ≤ p → p < q →
           1 / (2 * (p : ℝ)) ≤ Real.log (q : ℝ) - Real.log (p : ℝ) := fun {p q} hp1 hpq ↦ by
         have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp1
@@ -481,16 +481,16 @@ private lemma intervalIntegral_norm_LSeries_logMul_sq_le {f : ℕ → ℂ} (hf :
       · have h1 := hlog_step hm1 hlt
         have h2 : δ n ≤ δ m := div_le_div_of_nonneg_left zero_le_one (by positivity)
           (by exact_mod_cast Nat.mul_le_mul_left 2 hlt.le)
-        have h3 : |freq m - freq n| = Real.log (n.1 : ℝ) - Real.log (m.1 : ℝ) := by
+        have h3 : |freq m - freq n| = Real.log (n.val : ℝ) - Real.log (m.val : ℝ) := by
           rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr
             (Real.log_le_log (by positivity) (by exact_mod_cast hlt.le)))]
         dsimp only [δ] at h2 ⊢; linarith
       · have h1 := hlog_step hn1 hgt
-        have h3 : |freq m - freq n| = Real.log (m.1 : ℝ) - Real.log (n.1 : ℝ) :=
+        have h3 : |freq m - freq n| = Real.log (m.val : ℝ) - Real.log (n.val : ℝ) :=
           abs_of_nonneg (sub_nonneg.mpr
             (Real.log_le_log (by positivity) (by exact_mod_cast hgt.le)))
         dsimp only [δ]; linarith
-    let b : ι → ℂ := fun n ↦ if n.1 < N then a n.1 / (((n.1 : ℝ) ^ σ : ℝ) : ℂ) else 0
+    let b : ι → ℂ := fun n ↦ if n.val < N then a n.val / (((n.val : ℝ) ^ σ : ℝ) : ℂ) else 0
     have hP_eq : ∀ t : ℝ, P N t =
         ∑ n : ι, b n * Complex.exp (-((freq n * t : ℝ) : ℂ) * Complex.I) := fun t ↦ by
       have hrange : Finset.range N = insert 0 (Finset.Icc 1 (N - 1)) := by
@@ -501,12 +501,12 @@ private lemma intervalIntegral_norm_LSeries_logMul_sq_le {f : ℕ → ℂ} (hf :
         ext k; simp only [Finset.mem_Icc, Finset.mem_filter]; omega
       rw [hsub, Finset.sum_filter, ← Finset.sum_attach (Finset.Icc 1 N)]
       refine Finset.sum_congr rfl fun n _ ↦ ?_
-      have hn0 : n.1 ≠ 0 := by have := (Finset.mem_Icc.mp n.2).1; omega
-      have hn_pos : (0 : ℝ) < (n.1 : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn0)
+      have hn0 : n.val ≠ 0 := by have := (Finset.mem_Icc.mp n.property).1; omega
+      have hn_pos : (0 : ℝ) < (n.val : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn0)
       dsimp only [b, freq]; split_ifs with hlt
       · rw [LSeries.term_of_ne_zero hn0]
-        have hcpow : ((n.1 : ℕ) : ℂ) ^ ((σ : ℂ) + Complex.I * (t : ℂ)) =
-            (((n.1 : ℝ) ^ σ : ℝ) : ℂ) * Complex.exp (((Real.log (n.1 : ℝ) * t : ℝ) : ℂ) *
+        have hcpow : ((n.val : ℕ) : ℂ) ^ ((σ : ℂ) + Complex.I * (t : ℂ)) =
+            (((n.val : ℝ) ^ σ : ℝ) : ℂ) * Complex.exp (((Real.log (n.val : ℝ) * t : ℝ) : ℂ) *
               Complex.I) := by
           rw [Complex.cpow_add _ _ (Nat.cast_ne_zero.mpr hn0),
             ← Complex.ofReal_natCast, ← Complex.ofReal_cpow hn_pos.le,
@@ -524,53 +524,54 @@ private lemma intervalIntegral_norm_LSeries_logMul_sq_le {f : ℕ → ℂ} (hf :
       ext t; rw [hP_eq t]]
     refine hmv.trans ?_
     have hterm_le : ∀ n : ι, ‖b n‖ ^ 2 * (2 * K + 3 * Real.pi / δ n) ≤
-        2 * K * ((Real.log (n.1 : ℝ)) ^ 2 / (n.1 : ℝ) ^ (1 + 1 : ℝ)) +
-          6 * Real.pi * ((Real.log (n.1 : ℝ)) ^ 2 / (n.1 : ℝ) ^ (1 + 2 / V)) := fun n ↦ by
-      have hn1 : 1 ≤ n.1 := (Finset.mem_Icc.mp n.2).1
-      have hn_pos : (0 : ℝ) < (n.1 : ℝ) := Nat.cast_pos.mpr hn1
-      have hn_ge1 : (1 : ℝ) ≤ (n.1 : ℝ) := by exact_mod_cast hn1
-      have hbn : ‖b n‖ ^ 2 ≤ (Real.log (n.1 : ℝ)) ^ 2 / (n.1 : ℝ) ^ (2 * σ) := by
+        2 * K * ((Real.log (n.val : ℝ)) ^ 2 / (n.val : ℝ) ^ (1 + 1 : ℝ)) +
+          6 * Real.pi * ((Real.log (n.val : ℝ)) ^ 2 / (n.val : ℝ) ^ (1 + 2 / V)) := fun n ↦ by
+      have hn1 : 1 ≤ n.val := (Finset.mem_Icc.mp n.property).1
+      have hn_pos : (0 : ℝ) < (n.val : ℝ) := Nat.cast_pos.mpr hn1
+      have hn_ge1 : (1 : ℝ) ≤ (n.val : ℝ) := by exact_mod_cast hn1
+      have hbn : ‖b n‖ ^ 2 ≤ (Real.log (n.val : ℝ)) ^ 2 / (n.val : ℝ) ^ (2 * σ) := by
         dsimp only [b]; split_ifs
         · rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg hn_pos.le _),
-            div_pow, ← Real.rpow_natCast ((n.1 : ℝ) ^ σ) 2, ← Real.rpow_mul hn_pos.le,
+            div_pow, ← Real.rpow_natCast ((n.val : ℝ) ^ σ) 2, ← Real.rpow_mul hn_pos.le,
             show σ * ((2 : ℕ) : ℝ) = 2 * σ by push_cast; ring]
           refine div_le_div_of_nonneg_right ?_ (Real.rpow_nonneg hn_pos.le _)
-          have h1 : ‖a n.1‖ ≤ Real.log (n.1 : ℝ) := by
+          have h1 : ‖a n.val‖ ≤ Real.log (n.val : ℝ) := by
             dsimp only [a]; rw [norm_mul, Complex.norm_real,
               Real.norm_of_nonneg (Real.log_nonneg hn_ge1)]
-            exact mul_le_of_le_one_left (Real.log_nonneg hn_ge1) (hf n.1)
-          exact sq_le_sq' (by linarith [norm_nonneg (a n.1), Real.log_nonneg hn_ge1]) h1
+            exact mul_le_of_le_one_left (Real.log_nonneg hn_ge1) (hf n.val)
+          exact sq_le_sq' (by linarith [norm_nonneg (a n.val), Real.log_nonneg hn_ge1]) h1
         · rw [norm_zero, zero_pow two_ne_zero]; positivity
-      have hδ : 3 * Real.pi / δ n = 6 * Real.pi * (n.1 : ℝ) := by dsimp only [δ]; field_simp; ring
-      have hpow1 : (n.1 : ℝ) ^ (1 + 1 : ℝ) ≤ (n.1 : ℝ) ^ (2 * σ) :=
+      have hδ : 3 * Real.pi / δ n = 6 * Real.pi * (n.val : ℝ) := by dsimp only [δ]; field_simp; ring
+      have hpow1 : (n.val : ℝ) ^ (1 + 1 : ℝ) ≤ (n.val : ℝ) ^ (2 * σ) :=
         Real.rpow_le_rpow_of_exponent_le hn_ge1 (by linarith)
-      have hpow2 : (n.1 : ℝ) ^ (2 * σ) = (n.1 : ℝ) * (n.1 : ℝ) ^ (1 + 2 / V) := by
+      have hpow2 : (n.val : ℝ) ^ (2 * σ) = (n.val : ℝ) * (n.val : ℝ) ^ (1 + 2 / V) := by
         rw [show (2 * σ : ℝ) = 1 + (1 + 2 / V) by dsimp only [σ]; ring,
           Real.rpow_add hn_pos, Real.rpow_one]
       rw [hδ]
-      calc ‖b n‖ ^ 2 * (2 * K + 6 * Real.pi * (n.1 : ℝ))
-          ≤ ((Real.log (n.1 : ℝ)) ^ 2 / (n.1 : ℝ) ^ (2 * σ)) * (2 * K + 6 * Real.pi * (n.1 : ℝ)) :=
+      calc ‖b n‖ ^ 2 * (2 * K + 6 * Real.pi * (n.val : ℝ))
+          ≤ ((Real.log (n.val : ℝ)) ^ 2 / (n.val : ℝ) ^ (2 * σ)) * (2 * K +
+              6 * Real.pi * (n.val : ℝ)) :=
             mul_le_mul_of_nonneg_right hbn (by positivity)
-        _ = 2 * K * ((Real.log (n.1 : ℝ)) ^ 2 / (n.1 : ℝ) ^ (2 * σ)) +
-              6 * Real.pi * ((Real.log (n.1 : ℝ)) ^ 2 / (n.1 : ℝ) ^ (1 + 2 / V)) := by
+        _ = 2 * K * ((Real.log (n.val : ℝ)) ^ 2 / (n.val : ℝ) ^ (2 * σ)) +
+              6 * Real.pi * ((Real.log (n.val : ℝ)) ^ 2 / (n.val : ℝ) ^ (1 + 2 / V)) := by
             rw [mul_add]; congr 1; · ring
             · rw [hpow2]; field_simp
         _ ≤ _ := by gcongr
-    have hsum1 : ∑ n : ι, (Real.log (n.1 : ℝ)) ^ 2 / (n.1 : ℝ) ^ (1 + 1 : ℝ) ≤ 128 := by
-      have h1 : (∑ n : ι, (Real.log (n.1 : ℝ)) ^ 2 / (n.1 : ℝ) ^ (1 + 1 : ℝ)) =
+    have hsum1 : ∑ n : ι, (Real.log (n.val : ℝ)) ^ 2 / (n.val : ℝ) ^ (1 + 1 : ℝ) ≤ 128 := by
+      have h1 : (∑ n : ι, (Real.log (n.val : ℝ)) ^ 2 / (n.val : ℝ) ^ (1 + 1 : ℝ)) =
           ∑ n ∈ Finset.Icc 1 N, (Real.log (n : ℝ)) ^ 2 / (n : ℝ) ^ (1 + 1 : ℝ) :=
         Finset.sum_attach (Finset.Icc 1 N) (fun n ↦ (Real.log (n : ℝ)) ^ 2 / (n : ℝ) ^ (1 + 1 : ℝ))
       rw [h1]; exact (hsumm_2.sum_le_tsum _ fun _ _ ↦ by positivity).trans (by simpa using htsum_2)
-    have hsum2 : ∑ n : ι, (Real.log (n.1 : ℝ)) ^ 2 / (n.1 : ℝ) ^ (1 + 2 / V) ≤ 16 * V ^ 3 := by
-      have h1 : (∑ n : ι, (Real.log (n.1 : ℝ)) ^ 2 / (n.1 : ℝ) ^ (1 + 2 / V)) =
+    have hsum2 : ∑ n : ι, (Real.log (n.val : ℝ)) ^ 2 / (n.val : ℝ) ^ (1 + 2 / V) ≤ 16 * V ^ 3 := by
+      have h1 : (∑ n : ι, (Real.log (n.val : ℝ)) ^ 2 / (n.val : ℝ) ^ (1 + 2 / V)) =
           ∑ n ∈ Finset.Icc 1 N, (Real.log (n : ℝ)) ^ 2 / (n : ℝ) ^ (1 + 2 / V) :=
         Finset.sum_attach (Finset.Icc 1 N) (fun n ↦ (Real.log (n : ℝ)) ^ 2 / (n : ℝ) ^ (1 + 2 / V))
       rw [h1]
       exact (hsumm_v.sum_le_tsum _ fun _ _ ↦ by positivity).trans
         (htsum_v.trans_eq (by field_simp; ring))
     calc ∑ n : ι, ‖b n‖ ^ 2 * (2 * K + 3 * Real.pi / δ n)
-        ≤ 2 * K * (∑ n : ι, (Real.log (n.1 : ℝ)) ^ 2 / (n.1 : ℝ) ^ (1 + 1 : ℝ)) +
-            6 * Real.pi * ∑ n : ι, (Real.log (n.1 : ℝ)) ^ 2 / (n.1 : ℝ) ^ (1 + 2 / V) := by
+        ≤ 2 * K * (∑ n : ι, (Real.log (n.val : ℝ)) ^ 2 / (n.val : ℝ) ^ (1 + 1 : ℝ)) +
+            6 * Real.pi * ∑ n : ι, (Real.log (n.val : ℝ)) ^ 2 / (n.val : ℝ) ^ (1 + 2 / V) := by
           rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
           exact Finset.sum_le_sum fun n _ ↦ hterm_le n
       _ ≤ 2 * K * 128 + 6 * Real.pi * (16 * V ^ 3) := by gcongr

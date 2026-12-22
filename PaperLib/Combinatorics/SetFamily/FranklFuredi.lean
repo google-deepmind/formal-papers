@@ -48,6 +48,11 @@ The proof is completely elementary and self-contained under standard Lean axioms
   `Finset.exists_pos_franklFuredi_bound`: the specialized Frankl–Füredi upper bound.
 * `Finset.exists_nontrivial_franklFuredi_witness_fin_four`: concrete attainment and maximality
   witness on `Fin 4` at `h = 2`.
+
+## References
+
+* Nader H. Bshouty, *Sharp Bounds for Graph-Codes Avoiding Complete Bipartite Differences*,
+  arXiv:2610.35136 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,15 +156,15 @@ private lemma exists_biUnion_card_add_card_eq_aux :
               Finset.card_univ, hcard]
           have hWle : #W ≤ (n - 1) - 1 := by omega
           obtain ⟨I₀, _, hI₀eq⟩ :=
-            ih (n - 1) (by omega) hRcard (by omega) W hWle (fun r : ↥R ↦ D r.1)
-              (fun r ↦ hDW r.1)
+            ih (n - 1) (by omega) hRcard (by omega) W hWle (fun r : ↥R ↦ D r.val)
+              (fun r ↦ hDW r.val)
           refine ⟨insert r₀ (I₀.image Subtype.val), Finset.insert_nonempty _ _, ?_⟩
           have hr₀not : r₀ ∉ I₀.image Subtype.val := by
             simp only [Finset.mem_image, Subtype.exists, not_exists, not_and]
             intro x hx _ hxeq
             exact (Finset.mem_erase.mp hx).1 hxeq
           have hbi : (insert r₀ (I₀.image Subtype.val)).biUnion D =
-              I₀.biUnion (fun r : ↥R ↦ D r.1) := by
+              I₀.biUnion (fun r : ↥R ↦ D r.val) := by
             ext x
             simp [hr₀]
           rw [hbi, Finset.card_insert_of_notMem hr₀not,
@@ -183,15 +188,15 @@ private lemma exists_biUnion_card_add_card_eq_aux :
             omega
           have hR'fintype : Fintype.card ↥R' = k := by rw [Fintype.card_coe, hR'card]
           obtain ⟨I₀, _, hI₀eq⟩ :=
-            ih k hkn hR'fintype hk1 W' hW'le (fun r : ↥R' ↦ D r.1 \ D r₀)
-              (fun r ↦ Finset.sdiff_subset_sdiff (hDW r.1) Subset.rfl)
+            ih k hkn hR'fintype hk1 W' hW'le (fun r : ↥R' ↦ D r.val \ D r₀)
+              (fun r ↦ Finset.sdiff_subset_sdiff (hDW r.val) Subset.rfl)
           refine ⟨insert r₀ (I₀.image Subtype.val), Finset.insert_nonempty _ _, ?_⟩
           have hr₀not : r₀ ∉ I₀.image Subtype.val := by
             simp only [Finset.mem_image, Subtype.exists, not_exists, not_and]
             intro x hx _ hxeq
             exact hr₀notR' (hxeq ▸ hx)
           have hbi : (insert r₀ (I₀.image Subtype.val)).biUnion D =
-              D r₀ ∪ I₀.biUnion (fun r : ↥R' ↦ D r.1 \ D r₀) := by
+              D r₀ ∪ I₀.biUnion (fun r : ↥R' ↦ D r.val \ D r₀) := by
             ext x
             simp only [Finset.mem_biUnion, Finset.mem_insert, Finset.mem_image, Subtype.exists,
               Finset.mem_union, Finset.mem_sdiff]
@@ -204,7 +209,7 @@ private lemma exists_biUnion_card_add_card_eq_aux :
             · rintro (h0 | ⟨y, hyR', hyI₀, hxy, _⟩)
               · exact ⟨r₀, Or.inl rfl, h0⟩
               · exact ⟨y, Or.inr ⟨y, hyR', hyI₀, rfl⟩, hxy⟩
-          have hdisj : Disjoint (D r₀) (I₀.biUnion (fun r : ↥R' ↦ D r.1 \ D r₀)) := by
+          have hdisj : Disjoint (D r₀) (I₀.biUnion (fun r : ↥R' ↦ D r.val \ D r₀)) := by
             rw [Finset.disjoint_left]
             intro x hx0 hxbi
             rw [Finset.mem_biUnion] at hxbi
@@ -241,14 +246,14 @@ private lemma exists_biUnion_card_add_card_eq_aux :
               rw [Finset.card_erase_of_mem hw₀W, hWeq]
             obtain ⟨I₀, hI₀ne, hI₀eq⟩ :=
               ih (n - 1) (by omega) hRcard (by omega) W' hW'le
-                (fun r : ↥R ↦ (D r.1).erase w₀)
-                (fun r ↦ Finset.erase_subset_erase w₀ (hDW r.1))
+                (fun r : ↥R ↦ (D r.val).erase w₀)
+                (fun r ↦ Finset.erase_subset_erase w₀ (hDW r.val))
             refine ⟨I₀.image Subtype.val, hI₀ne.image Subtype.val, ?_⟩
             obtain ⟨r₁, hr₁⟩ := hI₀ne
             have hw₀bi : w₀ ∈ (I₀.image Subtype.val).biUnion D :=
-              Finset.mem_biUnion.mpr ⟨r₁.1, Finset.mem_image_of_mem _ hr₁, hw₀all r₁.1⟩
+              Finset.mem_biUnion.mpr ⟨r₁.val, Finset.mem_image_of_mem _ hr₁, hw₀all r₁.val⟩
             have herase : ((I₀.image Subtype.val).biUnion D).erase w₀ =
-                I₀.biUnion (fun r : ↥R ↦ (D r.1).erase w₀) := by
+                I₀.biUnion (fun r : ↥R ↦ (D r.val).erase w₀) := by
               ext x
               simp only [Finset.mem_erase, Finset.mem_biUnion, Finset.mem_image, Subtype.exists]
               constructor
@@ -257,7 +262,7 @@ private lemma exists_biUnion_card_add_card_eq_aux :
               · rintro ⟨y, hyR, hyI₀, hxne, hxy⟩
                 exact ⟨hxne, y, ⟨y, hyR, hyI₀, rfl⟩, hxy⟩
             have hcs : #((I₀.image Subtype.val).biUnion D) =
-                #(I₀.biUnion (fun r : ↥R ↦ (D r.1).erase w₀)) + 1 := by
+                #(I₀.biUnion (fun r : ↥R ↦ (D r.val).erase w₀)) + 1 := by
               rw [← herase, Finset.card_erase_add_one hw₀bi]
             rw [hcs, Finset.card_image_of_injective _ Subtype.val_injective]
             clear * - hI₀eq hn2
@@ -364,21 +369,21 @@ private lemma exists_biUnion_card_add_card_eq_aux :
               have hw₀mem : w₀ ∈ W \ D r₀ := Finset.mem_sdiff.mpr ⟨hw₀W, hw₀not⟩
               rw [Finset.card_erase_of_mem hw₀mem, Finset.card_sdiff_of_subset (hDW r₀), hWeq]
             have hR'fintype : Fintype.card ↥R' = k := by rw [Fintype.card_coe, hR'card]
-            have hEsub : ∀ r : ↥R', D r.1 \ D r₀ ⊆ W' := by
+            have hEsub : ∀ r : ↥R', D r.val \ D r₀ ⊆ W' := by
               intro r x hx
               rw [Finset.mem_sdiff] at hx
-              refine Finset.mem_erase.mpr ⟨?_, Finset.mem_sdiff.mpr ⟨hDW r.1 hx.1, hx.2⟩⟩
+              refine Finset.mem_erase.mpr ⟨?_, Finset.mem_sdiff.mpr ⟨hDW r.val hx.1, hx.2⟩⟩
               rintro rfl
-              exact hw₀notR' r.1 r.2 hx.1
+              exact hw₀notR' r.val r.property hx.1
             obtain ⟨I₀, _, hI₀eq⟩ :=
-              ih k hkn hR'fintype hk1 W' hW'le (fun r : ↥R' ↦ D r.1 \ D r₀) hEsub
+              ih k hkn hR'fintype hk1 W' hW'le (fun r : ↥R' ↦ D r.val \ D r₀) hEsub
             refine ⟨insert r₀ (I₀.image Subtype.val), Finset.insert_nonempty _ _, ?_⟩
             have hr₀not : r₀ ∉ I₀.image Subtype.val := by
               simp only [Finset.mem_image, Subtype.exists, not_exists, not_and]
               intro x hx _ hxeq
               exact hr₀notR' (hxeq ▸ hx)
             have hbi : (insert r₀ (I₀.image Subtype.val)).biUnion D =
-                D r₀ ∪ I₀.biUnion (fun r : ↥R' ↦ D r.1 \ D r₀) := by
+                D r₀ ∪ I₀.biUnion (fun r : ↥R' ↦ D r.val \ D r₀) := by
               ext x
               simp only [Finset.mem_biUnion, Finset.mem_insert, Finset.mem_image, Subtype.exists,
                 Finset.mem_union, Finset.mem_sdiff]
@@ -391,7 +396,7 @@ private lemma exists_biUnion_card_add_card_eq_aux :
               · rintro (h0 | ⟨y, hyR', hyI₀, hxy, _⟩)
                 · exact ⟨r₀, Or.inl rfl, h0⟩
                 · exact ⟨y, Or.inr ⟨y, hyR', hyI₀, rfl⟩, hxy⟩
-            have hdisj : Disjoint (D r₀) (I₀.biUnion (fun r : ↥R' ↦ D r.1 \ D r₀)) := by
+            have hdisj : Disjoint (D r₀) (I₀.biUnion (fun r : ↥R' ↦ D r.val \ D r₀)) := by
               rw [Finset.disjoint_left]
               intro x hx0 hxbi
               rw [Finset.mem_biUnion] at hxbi
@@ -455,7 +460,7 @@ private lemma card_le_mul_pruneFiber {k m : ℕ} (hk : 1 ≤ k) {S : Finset (Fin
       set B := (Finset.exists_max_image Pairs Finset.card hP).choose
       have hBspec := (Finset.exists_max_image Pairs Finset.card hP).choose_spec
       have hSuniv : (Finset.univ \ S).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hemp
         apply hS
         ext x
@@ -523,9 +528,9 @@ private lemma card_le_mul_pruneFiber {k m : ℕ} (hk : 1 ≤ k) {S : Finset (Fin
     · have hFempty : F = ∅ := by
         by_contra hFne
         change F ≠ ∅ at hFne
-        rw [← Finset.nonempty_iff_ne_empty] at hFne
+        rw [Finset.ne_empty_iff_nonempty] at hFne
         have hSuniv : (Finset.univ \ S).Nonempty := by
-          rw [Finset.nonempty_iff_ne_empty]
+          rw [← Finset.ne_empty_iff_nonempty]
           intro hemp
           apply hS
           ext x
@@ -661,7 +666,7 @@ private lemma pruneStep_avoid {k m : ℕ} {S : Finset (Fin k)} {𝒢 : Finset (F
       _ ≤ #(Finset.univ : Finset (Fin k)) := Finset.card_le_card Finset.sdiff_subset
       _ = k := Fintype.card_fin k
   have hdiff : (ℋ \ Bad).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     have hsub : ℋ ⊆ Bad := Finset.sdiff_eq_empty_iff_subset.mp hemp
     have := Finset.card_le_card hsub
@@ -754,26 +759,27 @@ private lemma card_le_franklFurediNatConst_mul_pow_fin {h m : ℕ} (hh : 2 ≤ h
   let Pairs : Finset ((Fin m → Fin k) × (Fin k → Fin m)) :=
     Finset.univ.filter (fun p ↦ Finset.univ.image p.2 ∈ 𝒜 ∧ ∀ i, p.1 (p.2 i) = i)
   let tupleOf : ∀ A ∈ 𝒜, Fin k → Fin m := fun A hA i ↦
-    ((A.equivFin).symm (i.cast (hunif A hA).symm)).1
+    ((A.equivFin).symm (i.cast (hunif A hA).symm)).val
   have htuple_img : ∀ A (hA : A ∈ 𝒜), Finset.univ.image (tupleOf A hA) = A := by
     intro A hA
     ext x
     simp only [Finset.mem_image, Finset.mem_univ, true_and, tupleOf]
     constructor
     · rintro ⟨i, rfl⟩
-      exact ((A.equivFin).symm (i.cast (hunif A hA).symm)).2
+      exact ((A.equivFin).symm (i.cast (hunif A hA).symm)).property
     · intro hx
       refine ⟨(A.equivFin ⟨x, hx⟩).cast (hunif A hA), ?_⟩
       simp
-  have htuple_inj : ∀ p₁ p₂ : ↥𝒜, tupleOf p₁.1 p₁.2 = tupleOf p₂.1 p₂.2 → p₁ = p₂ := by
+  have htuple_inj : ∀ p₁ p₂ : ↥𝒜, tupleOf p₁.val p₁.property = tupleOf p₂.val p₂.property →
+    p₁ = p₂ := by
     intro ⟨A₁, hA₁⟩ ⟨A₂, hA₂⟩ heq
     have himg : Finset.univ.image (tupleOf A₁ hA₁) = Finset.univ.image (tupleOf A₂ hA₂) :=
       congrArg (Finset.univ.image ·) heq
     rw [htuple_img A₁ hA₁, htuple_img A₂ hA₂] at himg
     exact Subtype.ext himg
   let fiberPairs : ↥𝒜 → Finset ((Fin m → Fin k) × (Fin k → Fin m)) := fun p ↦
-    Finset.univ.image (fun g : ↥(Finset.univ \ p.1) → Fin k ↦
-      (extColoring p.1 (hunif p.1 p.2) g, tupleOf p.1 p.2))
+    Finset.univ.image (fun g : ↥(Finset.univ \ p.val) → Fin k ↦
+      (extColoring p.val (hunif p.val p.property) g, tupleOf p.val p.property))
   have hfiber_sub : ∀ p : ↥𝒜, fiberPairs p ⊆ Pairs := by
     rintro ⟨A, hA⟩ q hq
     rw [Finset.mem_image] at hq
@@ -781,7 +787,7 @@ private lemma card_le_franklFurediNatConst_mul_pow_fin {h m : ℕ} (hh : 2 ≤ h
     refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, fun i ↦ ?_⟩
     · rw [htuple_img A hA]
       exact hA
-    · have hmem : tupleOf A hA i ∈ A := ((A.equivFin).symm (i.cast (hunif A hA).symm)).2
+    · have hmem : tupleOf A hA i ∈ A := ((A.equivFin).symm (i.cast (hunif A hA).symm)).property
       simp [extColoring, hmem, tupleOf]
   have hfiber_disj : Set.PairwiseDisjoint (↑(Finset.univ : Finset ↥𝒜)) fiberPairs := by
     intro p₁ _ p₂ _ hne
@@ -950,22 +956,22 @@ private lemma card_le_franklFurediNatConst_mul_pow_fin {h m : ℕ} (hh : 2 ≤ h
         obtain ⟨g, hg, hℬI⟩ := hno ℬ (by omega)
         exact hℬavoid (agreeSet f g) (Finset.mem_image_of_mem _ hg) hℬI
       obtain ⟨B₀, hB₀sub, hB₀card⟩ := Finset.exists_subset_card_eq hℬge
-      have hIx_ex : ∀ x : ↥B₀, ∃ I ∈ ℐ, ℬ.erase x.1 ⊆ I := by
+      have hIx_ex : ∀ x : ↥B₀, ∃ I ∈ ℐ, ℬ.erase x.val ⊆ I := by
         intro x
         by_contra hnot
         push Not at hnot
-        have herase_mem : ℬ.erase x.1 ∈ Cands := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hnot⟩
-        have hmin := hℬmin (ℬ.erase x.1) herase_mem
-        rw [Finset.card_erase_of_mem (hB₀sub x.2)] at hmin
+        have herase_mem : ℬ.erase x.val ∈ Cands := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hnot⟩
+        have hmin := hℬmin (ℬ.erase x.val) herase_mem
+        rw [Finset.card_erase_of_mem (hB₀sub x.property)] at hmin
         omega
       let Ix : ↥B₀ → Finset (Fin k) := fun x ↦ (hIx_ex x).choose
       have hIx_mem : ∀ x : ↥B₀, Ix x ∈ ℐ := fun x ↦ (hIx_ex x).choose_spec.1
-      have hIx_sub : ∀ x : ↥B₀, ℬ.erase x.1 ⊆ Ix x := fun x ↦ (hIx_ex x).choose_spec.2
-      have hIx_not : ∀ x : ↥B₀, x.1 ∉ Ix x := by
+      have hIx_sub : ∀ x : ↥B₀, ℬ.erase x.val ⊆ Ix x := fun x ↦ (hIx_ex x).choose_spec.2
+      have hIx_not : ∀ x : ↥B₀, x.val ∉ Ix x := by
         intro x hx
         have hsub : ℬ ⊆ Ix x := by
           intro y hy
-          by_cases hyx : y = x.1
+          by_cases hyx : y = x.val
           · exact hyx ▸ hx
           · exact hIx_sub x (Finset.mem_erase.mpr ⟨hyx, hy⟩)
         exact hℬavoid (Ix x) (hIx_mem x) hsub
@@ -1020,7 +1026,7 @@ private lemma card_le_franklFurediNatConst_mul_pow_fin {h m : ℕ} (hh : 2 ≤ h
         obtain ⟨x, _, rfl⟩ := hy1
         rw [Finset.mem_biUnion] at hy2
         obtain ⟨z, _, hxz⟩ := hy2
-        exact (Finset.mem_sdiff.mp hxz).2 (hB₀sub x.2)
+        exact (Finset.mem_sdiff.mp hxz).2 (hB₀sub x.property)
       have hMcomp_card : #(Finset.univ \ M) = h := by
         rw [hcomp, Finset.card_union_of_disjoint hdisj,
           Finset.card_image_of_injective _ Subtype.val_injective]
@@ -1032,23 +1038,24 @@ private lemma card_le_franklFurediNatConst_mul_pow_fin {h m : ℕ} (hh : 2 ≤ h
         omega
       exact havoid hMcard
     have hℱstar_le : #ℱstar ≤ h * m ^ (h - 1) := by
-      let B : ↥ℱstar → Finset (Fin k) := fun f ↦ (hex_basis f.1 f.2).choose
-      have hBcard : ∀ f : ↥ℱstar, #(B f) ≤ h - 1 := fun f ↦ (hex_basis f.1 f.2).choose_spec.1
-      have hBavoid : ∀ f : ↥ℱstar, ∀ g ∈ ℱstar.erase f.1, ¬ (B f ⊆ agreeSet f.1 g) :=
-        fun f ↦ (hex_basis f.1 f.2).choose_spec.2
-      let Φ : ↥ℱstar → Finset (Fin m) := fun f ↦ (B f).image f.1
+      let B : ↥ℱstar → Finset (Fin k) := fun f ↦ (hex_basis f.val f.property).choose
+      have hBcard : ∀ f : ↥ℱstar, #(B f) ≤ h - 1 :=
+        fun f ↦ (hex_basis f.val f.property).choose_spec.1
+      have hBavoid : ∀ f : ↥ℱstar, ∀ g ∈ ℱstar.erase f.val, ¬ (B f ⊆ agreeSet f.val g) :=
+        fun f ↦ (hex_basis f.val f.property).choose_spec.2
+      let Φ : ↥ℱstar → Finset (Fin m) := fun f ↦ (B f).image f.val
       have hΦinj : Function.Injective Φ := by
         intro f g heq
         by_contra hne
-        have hgne : g.1 ≠ f.1 := fun h ↦ hne (Subtype.ext h.symm)
-        apply hBavoid f g.1 (Finset.mem_erase.mpr ⟨hgne, g.2⟩)
+        have hgne : g.val ≠ f.val := fun h ↦ hne (Subtype.ext h.symm)
+        apply hBavoid f g.val (Finset.mem_erase.mpr ⟨hgne, g.property⟩)
         intro i hi
-        have himem : f.1 i ∈ Φ g := heq ▸ Finset.mem_image_of_mem f.1 hi
+        have himem : f.val i ∈ Φ g := heq ▸ Finset.mem_image_of_mem f.val hi
         obtain ⟨j, _, hj⟩ := Finset.mem_image.mp himem
-        have hfrain := (Finset.mem_filter.mp (hℱstar_sub f.2)).2.2 i
-        have hgrain := (Finset.mem_filter.mp (hℱstar_sub g.2)).2.2 j
+        have hfrain := (Finset.mem_filter.mp (hℱstar_sub f.property)).2.2 i
+        have hgrain := (Finset.mem_filter.mp (hℱstar_sub g.property)).2.2 j
         have hij : i = j := by rw [← hfrain, ← hgrain, hj]
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ i, hj.symm.trans (congrArg g.1 hij.symm)⟩
+        exact Finset.mem_filter.mpr ⟨Finset.mem_univ i, hj.symm.trans (congrArg g.val hij.symm)⟩
       let Target : Finset (Finset (Fin m)) :=
         (Finset.range h).biUnion (fun j ↦ (Finset.univ : Finset (Fin m)).powersetCard j)
       have hΦsub : (Finset.univ : Finset ↥ℱstar).image Φ ⊆ Target := by
@@ -1103,7 +1110,7 @@ theorem card_le_franklFurediNatConst_mul_pow {α : Type*} [DecidableEq α]
     set m : ℕ := #U with hm_def
     let e : ↥U ≃ Fin m := U.equivFin
     let mapSet : Finset α → Finset (Fin m) :=
-      fun A ↦ (U.attach.filter (fun x ↦ x.1 ∈ A)).image e
+      fun A ↦ (U.attach.filter (fun x ↦ x.val ∈ A)).image e
     have hmap_inj : Set.InjOn mapSet 𝒜 := by
       intro A₁ hA₁ A₂ hA₂ heq
       ext x
@@ -1125,12 +1132,12 @@ theorem card_le_franklFurediNatConst_mul_pow {α : Type*} [DecidableEq α]
     have hmap_card : ∀ A ⊆ U, #(mapSet A) = #A := by
       intro A hAU
       rw [Finset.card_image_of_injective _ e.injective]
-      have hbij : (U.attach.filter (fun x ↦ x.1 ∈ A)).image Subtype.val = A := by
+      have hbij : (U.attach.filter (fun x ↦ x.val ∈ A)).image Subtype.val = A := by
         ext x
         simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_attach, true_and, Subtype.exists]
         exact ⟨fun ⟨y, _, hyA, hyx⟩ ↦ hyx ▸ hyA, fun hxA ↦ ⟨x, hAU hxA, hxA, rfl⟩⟩
-      have hcard_eq : #(U.attach.filter (fun x ↦ x.1 ∈ A)) =
-          #((U.attach.filter (fun x ↦ x.1 ∈ A)).image Subtype.val) :=
+      have hcard_eq : #(U.attach.filter (fun x ↦ x.val ∈ A)) =
+          #((U.attach.filter (fun x ↦ x.val ∈ A)).image Subtype.val) :=
         (Finset.card_image_of_injective _ Subtype.val_injective).symm
       rw [hcard_eq, hbij]
     have hmap_inter : ∀ A : Finset α, ∀ B : Finset α, mapSet A ∩ mapSet B = mapSet (A ∩ B) := by

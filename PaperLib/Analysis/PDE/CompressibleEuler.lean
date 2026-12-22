@@ -49,6 +49,11 @@ pressure-balanced density profiles and the Galilean-invariant 3D Shu-type isentr
 * Exact solutions: `IsClassicalEulerSolution`, `stationaryDensityState`,
   `stationaryDensityState_isClassicalEulerSolution`, `shuVortex`, `shuVortex_isPhysical`,
   `shuVortex_isClassicalEulerSolution`, and active/negative witnesses.
+
+## References
+
+* Itamar Giron, Shmuel Balberg, Menahem Krief, *Solutions of the imploding shock problem in a
+  medium with varying density*, arXiv:2106.04971 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

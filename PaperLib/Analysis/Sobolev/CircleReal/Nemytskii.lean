@@ -77,6 +77,9 @@ axioms:
 * G. Bourdaud, *The Functional Calculus in Sobolev Spaces*, in *Function Spaces, Differential
   Operators and Nonlinear Analysis*, Teubner-Texte zur Mathematik **133**, 1993,
   doi:10.1007/978-3-663-11336-2_2.
+* Timothy E. Faver, Hermen Jan Hupkes, J. Douglas Wright, *Small-amplitude periodic traveling
+  waves in dimer Fermi-Pasta-Ulam-Tsingou lattices*, arXiv:2412.17733 (2024) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -135,9 +138,9 @@ theorem nemytskii_sub_eq_mul_integral (hs2 : 2 ≤ s) {g : ℝ → ℝ}
   let φ : ℝ → CircleRealSobolev s := fun τ ↦ nemytskii hs (deriv g) (u + τ • (v - u))
   have hφ : Continuous φ := continuous_nemytskii_line hs2 hdg u (v - u)
   refine toRealContinuousMap_injective hs (ContinuousMap.ext fun x ↦ ?_)
-  rw [map_sub, ContinuousMap.sub_apply,
+  rw [map_sub, sub_apply,
     toRealContinuousMap_nemytskii hs2 hg_le v x, toRealContinuousMap_nemytskii hs2 hg_le u x,
-    toRealContinuousMap_mul, ContinuousMap.mul_apply,
+    toRealContinuousMap_mul, mul_apply,
     toRealContinuousMap_intervalIntegral hs hφ 0 1 x, ← intervalIntegral.integral_mul_const]
   let ux : ℝ := toRealContinuousMap hs u x
   let vx : ℝ := toRealContinuousMap hs v x

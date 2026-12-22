@@ -61,6 +61,12 @@ metric, comparison, bias–variance, affine-invariance, and sharpness properties
 * **Non-vacuity & sharpness witnesses**: `NumericalAnalysis.gridRange_finTwo_pos_witness`,
   `NumericalAnalysis.normalizedRootMeanSquareError_finTwo_pos_witness`,
   `NumericalAnalysis.gridRange_finTwo_const_witness`.
+
+## References
+
+* Konstantinos A Mountris, Esther Pueyo, *A dual adaptive explicit time integration algorithm
+  for efficiently solving the cardiac monodomain equation*, arXiv:2011.04747 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

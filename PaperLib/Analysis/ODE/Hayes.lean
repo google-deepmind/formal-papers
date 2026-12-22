@@ -44,6 +44,12 @@ of the principal Hopf curve without contour integrals or Pontryagin's theorem.
   `ODE.re_neg_of_hayesCharFun_eq_zero_of_abs_add_neg`,
   `ODE.re_neg_of_hayesUnitCharFun_zero_neg_one`, `ODE.re_neg_of_hayesUnitCharFun_half_neg_one`,
   `ODE.hayesUnitCharFun_zero_neg_pi_div_two_root`, `ODE.hayesUnitCharFun_one_neg_one_root`.
+
+## References
+
+* Antony R. Humphries, Bernd Krauskopf, Stefan Ruschel, Jan Sieber, *Nonlinear effects of
+  instantaneous and delayed state dependence in a delayed feedback loop*, arXiv:2110.01850
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

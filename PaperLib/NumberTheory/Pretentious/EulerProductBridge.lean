@@ -48,6 +48,11 @@ multiplicative functions $f : \mathrm{ArithmeticFunction}\,\mathbb{C}$:
 * `Pretentious.one_le_sub_one_mul_norm_riemannZeta`
 * `Pretentious.exists_norm_LSeries_zeta_mul_shift_bounds`
 * `Pretentious.exists_log_mul_exp_neg_distanceSq_bounds`
+
+## References
+
+* Alexander P. Mangerel, *On a conjecture of Goldmakher*, arXiv:2605.29111 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -65,8 +70,8 @@ private noncomputable def compMultSummandHom {f : ArithmeticFunction ℂ}
   map_zero' := by simp
   map_one' := by simp [hf_cm.map_one]
   map_mul' m n := by
-    rw [hf_cm.map_mul, Nat.cast_mul, ← Complex.ofReal_natCast, ← Complex.ofReal_natCast,
-      Complex.mul_cpow_ofReal_nonneg m.cast_nonneg n.cast_nonneg (-s)]
+    rw [hf_cm.map_mul, Nat.cast_mul, ← Complex.ofReal_natCast,
+      Complex.ofReal_mul_cpow m.cast_nonneg _ (-s), Complex.ofReal_natCast]
     ring
 
 private lemma summable_norm_compMultSummandHom {f : ArithmeticFunction ℂ}
@@ -197,7 +202,7 @@ private lemma sum_primesLE_tail_rpow_le {x : ℝ} (hx : 3 ≤ x) :
                   Real.rpow_def_of_pos (by positivity) _
               _ = Real.exp (-((k + 1 : ℕ) : ℝ)) := by
                   rw [Real.log_pow]; congr 1; field_simp [hlogx.ne']
-              _ = (Real.exp (-1)) ^ (k + 1) := by rw [← Real.exp_nat_mul]; congr 1; ring
+              _ = (Real.exp (-1)) ^ (k + 1) := by rw [← Real.exp_natCast_mul]; congr 1; ring
           calc (p : ℝ) ^ (-(1 + 1 / Real.log x))
               = (p : ℝ) ^ (-(1 / Real.log x)) * (p : ℝ) ^ (-(1 : ℝ)) := by
                 rw [← Real.rpow_add hp_pos]; congr 1; ring
@@ -391,14 +396,15 @@ theorem exists_abs_sum_primes_re_sub_log_norm_LSeries_le :
       _ ≤ ∑' p : Nat.Primes, ((p : ℕ) : ℝ) ^ (-(2 : ℝ)) :=
           (hH_re.sub hz_summ).abs.tsum_le_tsum hpt (Nat.Primes.summable_rpow.mpr (by norm_num))
   let S_le : Finset Nat.Primes := (Nat.primesLE ⌊x⌋₊).attach.map
-    (⟨fun q ↦ ⟨q.1, (Nat.mem_primesLE.mp q.2).2⟩,
+    (⟨fun q ↦ ⟨q.val, (Nat.mem_primesLE.mp q.property).2⟩,
       fun _ _ h ↦ Subtype.ext (congrArg (fun p : Nat.Primes ↦ (p : ℕ)) h)⟩ :
       {q // q ∈ Nat.primesLE ⌊x⌋₊} ↪ Nat.Primes)
   have hmem_S_le : ∀ p : Nat.Primes, p ∈ S_le ↔ (p : ℕ) ≤ ⌊x⌋₊ := fun p ↦
     ⟨fun hp ↦ by
       rcases Finset.mem_map.mp hp with ⟨q, _, hq⟩
-      exact (congrArg (fun r : Nat.Primes ↦ (r : ℕ)) hq) ▸ (Nat.mem_primesLE.mp q.2).1,
-      fun hle ↦ Finset.mem_map.mpr ⟨⟨p.1, Nat.mem_primesLE.mpr ⟨hle, p.prop⟩⟩, mem_attach _ _, rfl⟩⟩
+      exact (congrArg (fun r : Nat.Primes ↦ (r : ℕ)) hq) ▸ (Nat.mem_primesLE.mp q.property).1,
+      fun hle ↦ Finset.mem_map.mpr ⟨⟨p.val, Nat.mem_primesLE.mpr ⟨hle, p.prop⟩⟩, mem_attach _ _,
+          rfl⟩⟩
   let f₁ : Nat.Primes → ℝ := fun p ↦ if p ∈ S_le then (z p).re else 0
   let f₂ : Nat.Primes → ℝ := fun p ↦ if p ∈ S_le then 0 else (z p).re
   have hf₁_summ : Summable f₁ :=

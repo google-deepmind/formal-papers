@@ -13,20 +13,20 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 Reusable accuracy and design-order theory for diagonal-norm function-space summation-by-parts
 (FSBP) operators and flux-differencing volume terms on canonical Mathlib carriers:
 
-1. **Single-element truncation error bound** (`\label{lem:sbp-truncation}`):
+1. **Single-element truncation error bound**:
    interval supremum seminorm `supNormOn`, pointwise truncation bound
    `abs_mulVec_sub_deriv_le`, interval supremum bound `abs_mulVec_sub_deriv_le_supNormOn`,
    and the sharp infimum estimate `abs_mulVec_sub_deriv_le_sInf`.
-2. **Norm-bounded families, truncation order, and design order** (`\label{def:sbp-design-order}`):
+2. **Norm-bounded families, truncation order, and design order**:
    filter-based asymptotic definitions `IsNormBoundedFamily`, `HasTruncationOrder`, and
-   `HasDesignOrder` over arbitrary mesh-refinement index types `ι` and filters `l : Filter ι`,
+   `HasDesignOrder` over arbitrary mesh-refinement index types `ι` and filters `l: Filter ι`,
    with linearity and order-monotonicity APIs.
-3. **Reduction to polynomials** (`\label{lem:sbp-poly-reduction}`):
+3. **Reduction to polynomials**:
    uniform-derivative truncation bound `uniform_truncation_bound_of_monomial`, exact
    characterizations `hasDesignOrder_iff_monomial` and `hasDesignOrder_iff_polynomial`, and
    downward order monotonicity `HasDesignOrder.of_le`.
 4. **Wronskian design-order criterion and classical spaces**
-   (`\label{thm:sbp-wronskian-design-order}`):
+:
    uniform polynomial approximation `exists_approx_polynomial_of_wronskian`, the Wronskian
    design-order theorem `hasDesignOrder_of_wronskian`, uniform inverse-Wronskian boundedness
    `exists_uniform_wronskian_inv_bound` for fixed smooth bases, `hasDesignOrder_of_fixed_basis`,
@@ -34,14 +34,14 @@ Reusable accuracy and design-order theory for diagonal-norm function-space summa
    exponential-polynomial (`hasDesignOrder_of_expPolyBasis`), and trigonometric
    (`hasDesignOrder_of_trigBasis`) spaces.
 5. **Flux-differencing volume accuracy and multi-element varying spaces**
-   (`\label{prop:sbp-volume-accuracy}`, `\label{cor:sbp-varying-spaces}`):
+:
    algebraic sum representation `mulVec_nodalEval_two_mul_flux_eq_sum`, uniform single-element
    volume accuracy `volumeTerm_accuracy` and `volumeTerm_sum_accuracy`, and multi-element minimum
    design-order inheritance `multiElement_volumeTerm_accuracy`.
 6. **Concrete examples and counterexamples**:
    explicit rescaled two-node trapezoidal SBP family (`scaledTrapezoidalStep`,
    `scaledTrapezoidalGrid`, `scaledTrapezoidalWeights`, `scaledTrapezoidalDiff`) satisfying
-   `IsNormBoundedFamily` and `HasDesignOrder ... 1`, while refuting `HasDesignOrder ... 2` and
+   `IsNormBoundedFamily` and `HasDesignOrder... 1`, while refuting `HasDesignOrder... 2` and
    exhibiting a non-norm-bounded operator family.
 
 ## Main declarations
@@ -924,7 +924,7 @@ theorem hasDesignOrder_of_expPolyBasis {ι : Type*} {l : Filter ι} {d : ℕ} {�
   refine hasDesignOrder_of_fixed_basis hgeom hFSBP hNB ?_
     (fun xBar _ ↦ Real.smoothWronskian_expPolyBasis_ne_zero d hα xBar)
   intro j
-  by_cases hj : j.1 < d
+  by_cases hj : j.val < d
   · have heq : Real.expPolyBasis d α j = fun t ↦ t ^ (j : ℕ) := by
       ext t; simp [hj]
     rw [heq]

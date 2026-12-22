@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Convex.Conjugate
 
 import PaperLib.Analysis.Convex.LocallyUniformCompactness
 import Mathlib.Topology.MetricSpace.UniformConvergence
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Analysis.Convex.Function.Topology
 
@@ -61,6 +61,11 @@ functions on finite-dimensional real inner product spaces:
   `Convex.bddAbove_toReal_fenchelConjugate_supportFuncNegOne`,
   `Convex.bddAbove_toReal_of_isCompact_dom_of_lipschitzOnWith_interior`.
 * `Convex.epiTendsto_scaled_half_norm_sq`, `Convex.epiTendsto_ball_quadratic_to_indicator_zero`.
+
+## References
+
+* Fernanda M. Baêta, Monika Ludwig, *On the Semicontinuity of Functionals on Function Spaces*,
+  arXiv:2509.17426 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -322,7 +327,7 @@ private lemma epiTendsto_coe_locally_bddAbove_of_convexOn {E : Type*} [NormedAdd
       simp [heb]
     rw [h1]
     exact tendsto_finset_sum' Finset.univ fun i _ ↦
-      (ContinuousLinearMap.smulRightL ℝ (Fin n → ℝ) (Fin n → ℝ)
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (Fin n → ℝ) (Fin n → ℝ)
         (ContinuousLinearMap.proj (R := ℝ) i)).continuous.continuousAt.tendsto.comp
         (e.continuous.continuousAt.tendsto.comp (hd_lim i))
   have hinv_lim : Tendsto (fun k ↦ Ring.inverse (A k)) atTop

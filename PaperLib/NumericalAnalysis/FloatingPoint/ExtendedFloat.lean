@@ -39,6 +39,11 @@ ties-to-even (`rnFormat`), and IEEE-754 extended arithmetic (`extAdd`, `extSub`,
   `FloatingPoint.isFiniteBinaryFloat_of_rnFormat_eq_finite`,
   `FloatingPoint.rnFormat_eq_finite_self_iff`, `FloatingPoint.isFloatRound_rnFormat_normal`,
   `FloatingPoint.rnFormat_mul_zpow_two_exact`, `FloatingPoint.exists_rnFormat_regimes_witnesses`.
+
+## References
+
+* Weslley da Silva Pereira, *An algorithm for scaling vectors by the reciprocal of a complex
+  number*, arXiv:2311.05736 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

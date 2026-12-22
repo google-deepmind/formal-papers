@@ -48,6 +48,11 @@ subspaces under standard Lean axioms.
   `SimpleGraph.CoupledCellNetwork.isBalanced_iff_isRobustlyPolysynchronous`,
   `SimpleGraph.CoupledCellNetwork.isBalanced_ofEdgeColoring_iff`,
   `SimpleGraph.CoupledCellNetwork.isHomogeneous_ofEdgeColoring_iff`.
+
+## References
+
+* Tiago Amorim, Miriam Manoel, *Synchrony patterns in Laplacian networks*, arXiv:2308.09097
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -68,7 +73,7 @@ structure CoupledCellNetwork (C : Type u) where
   /-- Equivalence relation on the set of directed edges. -/
   edgeRel : Setoid {e : C × C // edge e.1 e.2}
   /-- Equivalent edges have equivalent tails and equivalent heads. -/
-  compat : ∀ e₁ e₂, edgeRel.r e₁ e₂ → cellRel.r e₁.1.1 e₂.1.1 ∧ cellRel.r e₁.1.2 e₂.1.2
+  compat : ∀ e₁ e₂, edgeRel.r e₁ e₂ → cellRel.r e₁.val.1 e₂.val.1 ∧ cellRel.r e₁.val.2 e₂.val.2
 
 namespace CoupledCellNetwork
 
@@ -94,14 +99,14 @@ theorem ext {G₁ G₂ : CoupledCellNetwork C}
 abbrev Edge (G : CoupledCellNetwork C) := {e : C × C // G.edge e.1 e.2}
 
 /-- The tail (source cell) of a directed edge `e`. -/
-def Edge.tail {G : CoupledCellNetwork C} (e : G.Edge) : C := e.1.1
+def Edge.tail {G : CoupledCellNetwork C} (e : G.Edge) : C := e.val.1
 
 /-- The head (target cell) of a directed edge `e`. -/
-def Edge.head {G : CoupledCellNetwork C} (e : G.Edge) : C := e.1.2
+def Edge.head {G : CoupledCellNetwork C} (e : G.Edge) : C := e.val.2
 
-theorem Edge.tail_def {G : CoupledCellNetwork C} (e : G.Edge) : e.tail = e.1.1 := rfl
+theorem Edge.tail_def {G : CoupledCellNetwork C} (e : G.Edge) : e.tail = e.val.1 := rfl
 
-theorem Edge.head_def {G : CoupledCellNetwork C} (e : G.Edge) : e.head = e.1.2 := rfl
+theorem Edge.head_def {G : CoupledCellNetwork C} (e : G.Edge) : e.head = e.val.2 := rfl
 
 @[simp, grind =]
 theorem Edge.tail_mk {G : CoupledCellNetwork C} (c d : C) (h : G.edge c d) :
@@ -119,7 +124,7 @@ theorem Edge.ext {G : CoupledCellNetwork C} {e₁ e₂ : G.Edge}
 
 /-- The tail and head of any edge are distinct by looplessness. -/
 theorem Edge.tail_ne_head {G : CoupledCellNetwork C} (e : G.Edge) : e.tail ≠ e.head := by
-  intro h; rw [Edge.tail_def, Edge.head_def] at h; exact G.loopless e.1.2 (h ▸ e.2)
+  intro h; rw [Edge.tail_def, Edge.head_def] at h; exact G.loopless e.val.2 (h ▸ e.property)
 
 /-- Equivalent edges have equivalent tails and equivalent heads. -/
 theorem Edge.compat {G : CoupledCellNetwork C} {e₁ e₂ : G.Edge} (h : G.edgeRel.r e₁ e₂) :
@@ -291,22 +296,22 @@ section InputSetsAndRegularity
 variable {C : Type u}
 
 /-- The input set `I(c)` of a cell `c`, consisting of all directed edges with head `c`. -/
-abbrev InputSet (G : CoupledCellNetwork C) (c : C) := {e : G.Edge // e.1.2 = c}
+abbrev InputSet (G : CoupledCellNetwork C) (c : C) := {e : G.Edge // e.val.2 = c}
 
 /-- Canonical bijection between `I(c)` and `{d : C // G.edge d c}`. -/
 def inputSetEquiv (G : CoupledCellNetwork C) (c : C) : G.InputSet c ≃ {d : C // G.edge d c} where
-  toFun e := ⟨e.1.1.1, by have h := e.1.2; rw [e.2] at h; exact h⟩
-  invFun d := ⟨⟨(d.1, c), d.2⟩, rfl⟩
+  toFun e := ⟨e.val.val.1, by have h := e.val.property; rw [e.property] at h; exact h⟩
+  invFun d := ⟨⟨(d.val, c), d.property⟩, rfl⟩
   left_inv e := by rcases e with ⟨⟨⟨u, v⟩, huv⟩, rfl⟩; rfl
   right_inv d := by rcases d with ⟨u, hu⟩; rfl
 
 @[simp]
 theorem inputSetEquiv_apply (G : CoupledCellNetwork C) (c : C) (e : G.InputSet c) :
-    (G.inputSetEquiv c e : C) = e.1.1.1 := rfl
+    (G.inputSetEquiv c e : C) = e.val.val.1 := rfl
 
 @[simp]
 theorem inputSetEquiv_symm_apply (G : CoupledCellNetwork C) (c : C) (d : {d : C // G.edge d c}) :
-    ((G.inputSetEquiv c).symm d).1.1.1 = d.1 := rfl
+    ((G.inputSetEquiv c).symm d).val.val.1 = d.val := rfl
 
 /-- An input isomorphism `β ∈ B(c, d)` between cell-equivalent cells `c` and `d`, consisting of
 a bijection `I(c) ≃ I(d)` preserving arrow types together with `G.cellRel.r c d`. -/
@@ -317,7 +322,7 @@ structure InputEquiv (G : CoupledCellNetwork C) (c d : C) where
   /-- The target cells `c` and `d` are cell-equivalent (`c ~_C d`). -/
   rel_cell : G.cellRel.r c d
   /-- Each input edge `a ∈ I(c)` is edge-equivalent to `toEquiv a ∈ I(d)`. -/
-  rel_edge : ∀ a : G.InputSet c, G.edgeRel.r (toEquiv a).1 a.1
+  rel_edge : ∀ a : G.InputSet c, G.edgeRel.r (toEquiv a).val a.val
 
 /-- Coercion of an input isomorphism `β ∈ B(c, d)` to a function `I(c) → I(d)`. -/
 instance instCoeFunInputEquiv (G : CoupledCellNetwork C) (c d : C) :
@@ -327,7 +332,7 @@ instance instCoeFunInputEquiv (G : CoupledCellNetwork C) (c d : C) :
 def InputEquiv.refl (G : CoupledCellNetwork C) (c : C) : G.InputEquiv c c where
   toEquiv := Equiv.refl _
   rel_cell := G.cellRel.iseqv.refl c
-  rel_edge a := G.edgeRel.iseqv.refl a.1
+  rel_edge a := G.edgeRel.iseqv.refl a.val
 
 /-- The inverse of an input isomorphism `β ∈ B(c, d)`, lying in `B(d, c)`. -/
 def InputEquiv.symm {G : CoupledCellNetwork C} {c d : C} (β : G.InputEquiv c d) :
@@ -385,10 +390,10 @@ theorem IsHomogeneous.cellRel {G : CoupledCellNetwork C} (hhom : G.IsHomogeneous
 are related by an input isomorphism `β ∈ B(c, d)` satisfying `β e₁ = e₂`. -/
 theorem IsHomogeneous.exists_inputEquiv_eq_of_edgeRel {G : CoupledCellNetwork C}
     (hhom : G.IsHomogeneous) {c d : C} (e₁ : G.InputSet c) (e₂ : G.InputSet d)
-    (hrel : G.edgeRel.r e₁.1 e₂.1) : ∃ β : G.InputEquiv c d, β e₁ = e₂ := by
+    (hrel : G.edgeRel.r e₁.val e₂.val) : ∃ β : G.InputEquiv c d, β e₁ = e₂ := by
   classical
   obtain ⟨β₀⟩ := hhom c d
-  have hb : G.edgeRel.r (β₀ e₁).1 e₂.1 := G.edgeRel.iseqv.trans (β₀.rel_edge e₁) hrel
+  have hb : G.edgeRel.r (β₀ e₁).val e₂.val := G.edgeRel.iseqv.trans (β₀.rel_edge e₁) hrel
   let τ : G.InputEquiv d d :=
     { toEquiv := Equiv.swap (β₀ e₁) e₂
       rel_cell := G.cellRel.iseqv.refl d
@@ -455,7 +460,7 @@ theorem isRegular_ofSimpleGraph_iff (S : SimpleGraph C) [Fintype C] [DecidableRe
     (ofSimpleGraph S).IsRegular ↔ ∀ c d : C, S.degree c = S.degree d := by
   have heq : ∀ c : C, (ofSimpleGraph S).InputSet c ≃ S.neighborSet c := fun c ↦
     ((ofSimpleGraph S).inputSetEquiv c).trans
-      { toFun := fun d ↦ ⟨d.1, d.2.symm⟩, invFun := fun d ↦ ⟨d.1, d.2.symm⟩
+      { toFun := fun d ↦ ⟨d.val, d.property.symm⟩, invFun := fun d ↦ ⟨d.val, d.property.symm⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl, right_inv := fun ⟨_, _⟩ ↦ rfl }
   constructor
   · intro hreg c d; obtain ⟨β⟩ := hreg.isHomogeneous c d
@@ -474,7 +479,7 @@ def ofEdgeColoring {κ : Type*} (color : C → C → Option κ)
   edge c d := (color c d).isSome
   loopless c h := by simp [loopless c] at h
   cellRel := ⊤
-  edgeRel := Setoid.ker fun e ↦ color e.1.1 e.1.2
+  edgeRel := Setoid.ker fun e ↦ color e.val.1 e.val.2
   compat _ _ _ := ⟨trivial, trivial⟩
 
 @[simp, grind =] theorem ofEdgeColoring_edge {κ : Type*} (color : C → C → Option κ)
@@ -488,7 +493,7 @@ def ofEdgeColoring {κ : Type*} (color : C → C → Option κ)
 @[simp, grind =] theorem ofEdgeColoring_edgeRel {κ : Type*} (color : C → C → Option κ)
     (loopless : ∀ c, color c c = none) (e₁ e₂ : (ofEdgeColoring color loopless).Edge) :
     (ofEdgeColoring color loopless).edgeRel.r e₁ e₂ ↔
-      color e₁.1.1 e₁.1.2 = color e₂.1.1 e₂.1.2 := Iff.rfl
+      color e₁.val.1 e₁.val.2 = color e₂.val.1 e₂.val.2 := Iff.rfl
 
 /-- An `ofEdgeColoring` network with symmetric coloring is bidirected. -/
 theorem isBidirected_ofEdgeColoring {κ : Type*} (color : C → C → Option κ)
@@ -507,27 +512,29 @@ variable {C : Type u} (G : CoupledCellNetwork C)
 symmetry condition for every `β ∈ B(c, d)`. -/
 def IsAdmissible {P : Type*} (f : (C → P) → (C → P)) : Prop :=
   (∀ c (x y : C → P),
-    x c = y c → (∀ e : G.InputSet c, x e.1.1.1 = y e.1.1.1) → f x c = f y c) ∧
+    x c = y c → (∀ e : G.InputSet c, x e.val.val.1 = y e.val.val.1) → f x c = f y c) ∧
   (∀ c d (β : G.InputEquiv c d) (x y : C → P),
-    x c = y d → (∀ e : G.InputSet c, x e.1.1.1 = y (β e).1.1.1) → f x c = f y d)
+    x c = y d → (∀ e : G.InputSet c, x e.val.val.1 = y (β e).val.val.1) → f x c = f y d)
 
 @[simp, grind =]
 theorem isAdmissible_iff {P : Type*} (f : (C → P) → (C → P)) :
     G.IsAdmissible f ↔
       (∀ c (x y : C → P),
-        x c = y c → (∀ e : G.InputSet c, x e.1.1.1 = y e.1.1.1) → f x c = f y c) ∧
+        x c = y c → (∀ e : G.InputSet c, x e.val.val.1 = y e.val.val.1) → f x c = f y c) ∧
       (∀ c d (β : G.InputEquiv c d) (x y : C → P),
-        x c = y d → (∀ e : G.InputSet c, x e.1.1.1 = y (β e).1.1.1) → f x c = f y d) := Iff.rfl
+        x c = y d → (∀ e : G.InputSet c, x e.val.val.1 = y (β e).val.val.1) → f x c = f y d) :=
+          Iff.rfl
 
 variable {G} in
 theorem IsAdmissible.domain {P : Type*} {f : (C → P) → (C → P)} (hf : G.IsAdmissible f)
-    {c : C} {x y : C → P} (hc : x c = y c) (hin : ∀ e : G.InputSet c, x e.1.1.1 = y e.1.1.1) :
+    {c : C} {x y : C →
+      P} (hc : x c = y c) (hin : ∀ e : G.InputSet c, x e.val.val.1 = y e.val.val.1) :
     f x c = f y c := hf.1 c x y hc hin
 
 variable {G} in
 theorem IsAdmissible.pullback {P : Type*} {f : (C → P) → (C → P)} (hf : G.IsAdmissible f)
     {c d : C} (β : G.InputEquiv c d) {x y : C → P} (hcd : x c = y d)
-    (hin : ∀ e : G.InputSet c, x e.1.1.1 = y (β e).1.1.1) :
+    (hin : ∀ e : G.InputSet c, x e.val.val.1 = y (β e).val.val.1) :
     f x c = f y d := hf.2 c d β x y hcd hin
 
 /-- The `ℝ`-submodule `ℳ(G, P)` of `G`-admissible maps on `C → P` for a real vector space `P`. -/
@@ -556,11 +563,11 @@ private lemma liftInput_self {C : Type u} (G : CoupledCellNetwork C) {P : Type*}
 
 private lemma liftInput_input {C : Type u} (G : CoupledCellNetwork C) {P : Type*}
     (c : C) (u : P) (z : G.InputSet c → P) (e : G.InputSet c) :
-    liftInput G c u z e.1.1.1 = z e := by
+    liftInput G c u z e.val.val.1 = z e := by
   classical
-  have hedge : G.edge e.1.1.1 c := (G.inputSetEquiv c e).2
-  have hne : e.1.1.1 ≠ c := fun h ↦ by rw [h] at hedge; exact G.loopless c hedge
-  have heq : (⟨⟨(e.1.1.1, c), hedge⟩, rfl⟩ : G.InputSet c) = e := by
+  have hedge : G.edge e.val.val.1 c := (G.inputSetEquiv c e).property
+  have hne : e.val.val.1 ≠ c := fun h ↦ by rw [h] at hedge; exact G.loopless c hedge
+  have heq : (⟨⟨(e.val.val.1, c), hedge⟩, rfl⟩ : G.InputSet c) = e := by
     rcases e with ⟨⟨⟨a, b⟩, hab⟩, rfl⟩; rfl
   simp [liftInput, hne, hedge, heq]
 
@@ -569,22 +576,22 @@ factors through a map `fHat c : P × (G.InputSet c → P) → P` satisfying pull
 theorem isAdmissible_iff_exists_component {P : Type*} (f : (C → P) → (C → P)) :
     G.IsAdmissible f ↔
       ∃ fHat : ∀ c : C, P × (G.InputSet c → P) → P,
-        (∀ c (x : C → P), f x c = fHat c (x c, fun e ↦ x e.1.1.1)) ∧
+        (∀ c (x : C → P), f x c = fHat c (x c, fun e ↦ x e.val.val.1)) ∧
         (∀ c d (β : G.InputEquiv c d) (u : P) (z : G.InputSet d → P),
           fHat d (u, z) = fHat c (u, z ∘ β)) := by
   classical
   constructor
   · intro hf; refine ⟨fun c p ↦ f (liftInput G c p.1 p.2) c, ?_, ?_⟩
     · intro c x
-      exact (hf.domain (liftInput_self G c (x c) (fun e ↦ x e.1.1.1))
-        fun e ↦ liftInput_input G c (x c) (fun e ↦ x e.1.1.1) e).symm
+      exact (hf.domain (liftInput_self G c (x c) (fun e ↦ x e.val.val.1))
+        fun e ↦ liftInput_input G c (x c) (fun e ↦ x e.val.val.1) e).symm
     · intro c d β u z
       exact (hf.pullback β (by rw [liftInput_self, liftInput_self])
         (fun e ↦ by rw [liftInput_input, liftInput_input]; rfl)).symm
   · rintro ⟨fHat, hdom, hpull⟩
     refine ⟨fun c x y hc hin ↦ ?_, fun c d β x y hcd hin ↦ ?_⟩
     · rw [hdom c x, hdom c y]; congr 1; exact Prod.ext hc (funext hin)
-    · rw [hdom d y, hpull c d β (y d) (fun e' ↦ y e'.1.1.1), hdom c x]
+    · rw [hdom d y, hpull c d β (y d) (fun e' ↦ y e'.val.val.1), hdom c x]
       congr 1; exact Prod.ext hcd (funext fun e ↦ hin e)
 
 private lemma isAdmissible_edgeWeight_mulVec {C : Type u} (G : CoupledCellNetwork C) [Fintype C]
@@ -602,7 +609,7 @@ private lemma isAdmissible_edgeWeight_mulVec {C : Type u} (G : CoupledCellNetwor
   · let _ : Fintype (G.InputSet c) := Fintype.ofEquiv _ (G.inputSetEquiv c).symm
     let _ : Fintype (G.InputSet d) := Fintype.ofEquiv _ (G.inputSetEquiv d).symm
     have hsum : ∀ (u : C) (z : C → ℝ) [Fintype (G.InputSet u)],
-        (M.mulVec z) u = ∑ e : G.InputSet u, w e.1 * z e.1.1.1 := by
+        (M.mulVec z) u = ∑ e : G.InputSet u, w e.val * z e.val.val.1 := by
       intro u z _
       let g : C → ℝ := fun j ↦ if hj : G.edge j u then w ⟨(j, u), hj⟩ * z j else 0
       have h0 : (M.mulVec z) u = ∑ j : C, g j := by
@@ -614,11 +621,12 @@ private lemma isAdmissible_edgeWeight_mulVec {C : Type u} (G : CoupledCellNetwor
       have h1 : ∑ j : C, g j = ∑ j ∈ Finset.univ.filter (G.edge · u), g j := by
         rw [Finset.sum_filter]; refine Finset.sum_congr rfl fun j _ ↦ ?_
         by_cases hj : G.edge j u <;> simp [g, hj]
-      have h2 : ∑ j ∈ Finset.univ.filter (G.edge · u), g j = ∑ j : {j : C // G.edge j u}, g j.1 :=
+      have h2 : ∑ j ∈ Finset.univ.filter (G.edge · u), g j = ∑ j : {j : C // G.edge j u}, g j.val :=
         Finset.sum_subtype (Finset.univ.filter (G.edge · u)) (by simp) g
-      have h3 : (∑ j : {j : C // G.edge j u}, g j.1) = ∑ e : G.InputSet u, w e.1 * z e.1.1.1 :=
+      have h3 : (∑ j : {j : C // G.edge j u}, g j.val) =
+        ∑ e : G.InputSet u, w e.val * z e.val.val.1 :=
         Fintype.sum_equiv (G.inputSetEquiv u).symm _ _ fun j ↦ by
-          simp only [g, j.2, ↓reduceDIte]; congr 1
+          simp only [g, j.property, ↓reduceDIte]; congr 1
       exact h0.trans (h1.trans (h2.trans h3))
     rw [hsum c x, hsum d y]
     refine Fintype.sum_equiv β.toEquiv _ _ fun e ↦ ?_
@@ -684,11 +692,12 @@ variable (G : CoupledCellNetwork C)
 of an input isomorphism `β ∈ B(c, d)` (in particular `c ~_C d`) matching `R`-classes of input
 tails. -/
 def IsBalanced (R : Setoid C) : Prop :=
-  ∀ c d, R.r c d → ∃ β : G.InputEquiv c d, ∀ e : G.InputSet c, R.r e.1.1.1 (β e).1.1.1
+  ∀ c d, R.r c d → ∃ β : G.InputEquiv c d, ∀ e : G.InputSet c, R.r e.val.val.1 (β e).val.val.1
 
 @[simp, grind =] theorem isBalanced_iff (R : Setoid C) :
     G.IsBalanced R ↔
-      ∀ c d, R.r c d → ∃ β : G.InputEquiv c d, ∀ e : G.InputSet c, R.r e.1.1.1 (β e).1.1.1 :=
+      ∀ c d, R.r c d →
+        ∃ β : G.InputEquiv c d, ∀ e : G.InputSet c, R.r e.val.val.1 (β e).val.val.1 :=
   Iff.rfl
 
 /-- Every balanced equivalence relation refines cell equivalence (`R ≤ ~_C`). -/
@@ -767,7 +776,7 @@ theorem isBalanced_iff_adjMatrix_invariant [Fintype C] (R : Setoid C) :
   · rintro ⟨hR, hinv⟩ c d hcd
     classical
     let φ : ∀ x : C, G.InputSet x → Quotient G.edgeRel × Quotient R :=
-      fun _ e ↦ (Quotient.mk G.edgeRel e.1, Quotient.mk R e.1.1.1)
+      fun _ e ↦ (Quotient.mk G.edgeRel e.val, Quotient.mk R e.val.val.1)
     have hfib : ∀ z : Quotient G.edgeRel × Quotient R,
         Nonempty ({a : G.InputSet c // φ c a = z} ≃ {b : G.InputSet d // φ d b = z}) := by
       rintro ⟨ξ, K⟩
@@ -787,7 +796,8 @@ theorem isBalanced_iff_adjMatrix_invariant [Fintype C] (R : Setoid C) :
         { toFun := fun ⟨⟨⟨⟨j, _⟩, hj⟩, rfl⟩, ha⟩ ↦
             ⟨j, hj, (Prod.ext_iff.mp ha).1, (Prod.ext_iff.mp ha).2⟩
           invFun := fun j ↦
-            ⟨⟨⟨(j.1, x), j.2.choose⟩, rfl⟩, Prod.ext j.2.choose_spec.1 j.2.choose_spec.2⟩
+            ⟨⟨⟨(j.val, x), j.property.choose⟩, rfl⟩,
+              Prod.ext j.property.choose_spec.1 j.property.choose_spec.2⟩
           left_inv := fun ⟨⟨⟨⟨_, _⟩, _⟩, rfl⟩, _⟩ ↦ rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl }
       have hfc : Fintype.card {j : C // ∃ h : G.edge j c,
@@ -835,51 +845,54 @@ theorem isBalanced_ofEdgeColoring_iff {κ : Type*} [Fintype C] [DecidableEq κ]
   let G := ofEdgeColoring color loopless
   refine ⟨fun hbal c d hcd k u ↦ ?_, fun hcard c d hcd ↦ ?_⟩
   · obtain ⟨β, hβ⟩ := hbal c d hcd
-    let fw (x y : C) (γ : G.InputEquiv x y) (hγ : ∀ e : G.InputSet x, R.r e.1.1.1 (γ e).1.1.1)
+    let fw (x y : C) (γ : G.InputEquiv x y) (hγ : ∀ e : G.InputSet x,
+      R.r e.val.val.1 (γ e).val.val.1)
         (v : {w : C // color w x = some k ∧ R.r w u}) : {w : C // color w y = some k ∧ R.r w u} :=
-      let e : G.InputSet x := (G.inputSetEquiv x).symm ⟨v.1, by simp [G, v.2.1]⟩
-      ⟨(γ e).1.1.1, by
+      let e : G.InputSet x := (G.inputSetEquiv x).symm ⟨v.val, by simp [G, v.property.1]⟩
+      ⟨(γ e).val.val.1, by
         have hrel := γ.rel_edge e
-        change color (γ e).1.1.1 (γ e).1.1.2 = color e.1.1.1 e.1.1.2 at hrel
-        rw [(γ e).2, e.2] at hrel; exact hrel.trans v.2.1,
-        R.iseqv.trans (R.iseqv.symm (hγ e)) v.2.2⟩
-    have hβ' : ∀ e : G.InputSet d, R.r e.1.1.1 (β.symm e).1.1.1 := fun e ↦ by
+        change color (γ e).val.val.1 (γ e).val.val.2 = color e.val.val.1 e.val.val.2 at hrel
+        rw [(γ e).property, e.property] at hrel; exact hrel.trans v.property.1,
+        R.iseqv.trans (R.iseqv.symm (hγ e)) v.property.2⟩
+    have hβ' : ∀ e : G.InputSet d, R.r e.val.val.1 (β.symm e).val.val.1 := fun e ↦ by
       have h := hβ (β.symm e); rw [β.apply_symm_apply] at h; exact R.iseqv.symm h
     have heq : {v : C // color v c = some k ∧ R.r v u} ≃
         {v : C // color v d = some k ∧ R.r v u} :=
       { toFun := fw c d β hβ, invFun := fw d c β.symm hβ'
         left_inv := fun v ↦ Subtype.ext <| by
-          have hsub : (G.inputSetEquiv d).symm ⟨(fw c d β hβ v).1,
-              by simp [G, (fw c d β hβ v).2.1]⟩ =
-              β ((G.inputSetEquiv c).symm ⟨v.1, by simp [G, v.2.1]⟩) :=
-            Subtype.ext (Subtype.ext (Prod.ext rfl (β _).2.symm))
+          have hsub : (G.inputSetEquiv d).symm ⟨(fw c d β hβ v).val,
+              by simp [G, (fw c d β hβ v).property.1]⟩ =
+              β ((G.inputSetEquiv c).symm ⟨v.val, by simp [G, v.property.1]⟩) :=
+            Subtype.ext (Subtype.ext (Prod.ext rfl (β _).property.symm))
           dsimp only [fw]; rw [hsub, β.symm_apply_apply]; rfl
         right_inv := fun v ↦ Subtype.ext <| by
-          have hsub : (G.inputSetEquiv c).symm ⟨(fw d c β.symm hβ' v).1,
-              by simp [G, (fw d c β.symm hβ' v).2.1]⟩ =
-              β.symm ((G.inputSetEquiv d).symm ⟨v.1, by simp [G, v.2.1]⟩) :=
-            Subtype.ext (Subtype.ext (Prod.ext rfl (β.symm _).2.symm))
+          have hsub : (G.inputSetEquiv c).symm ⟨(fw d c β.symm hβ' v).val,
+              by simp [G, (fw d c β.symm hβ' v).property.1]⟩ =
+              β.symm ((G.inputSetEquiv d).symm ⟨v.val, by simp [G, v.property.1]⟩) :=
+            Subtype.ext (Subtype.ext (Prod.ext rfl (β.symm _).property.symm))
           dsimp only [fw]; rw [hsub, β.apply_symm_apply]; rfl }
     simpa [Fintype.card_subtype] using Fintype.card_congr heq
   · classical
     let φ : ∀ x : C, G.InputSet x → Option κ × Quotient R :=
-      fun x e ↦ (color e.1.1.1 x, Quotient.mk R e.1.1.1)
+      fun x e ↦ (color e.val.val.1 x, Quotient.mk R e.val.val.1)
     have hfib : ∀ z : Option κ × Quotient R,
         Nonempty ({a : G.InputSet c // φ c a = z} ≃ {b : G.InputSet d // φ d b = z}) := by
       rintro ⟨_ | k, K⟩
       · have hnone : ∀ x : C, IsEmpty {a : G.InputSet x // φ x a = (none, K)} := fun x ↦
           ⟨fun ⟨a, ha⟩ ↦ by
-            have ha' : (color a.1.1.1 x).isSome := (G.inputSetEquiv x a).2
-            have hna : color a.1.1.1 x = none := (Prod.ext_iff.mp ha).1
+            have ha' : (color a.val.val.1 x).isSome := (G.inputSetEquiv x a).property
+            have hna : color a.val.val.1 x = none := (Prod.ext_iff.mp ha).1
             simp [hna] at ha'⟩
         have := hnone c; have := hnone d; exact ⟨Equiv.equivOfIsEmpty _ _⟩
       · obtain ⟨u, rfl⟩ := Quotient.exists_rep K
         have hfc : ∀ x : C, {a : G.InputSet x // φ x a = (some k, Quotient.mk R u)} ≃
             {v : C // color v x = some k ∧ R.r v u} := fun x ↦
           { toFun := fun a ↦
-              ⟨a.1.1.1.1, (Prod.ext_iff.mp a.2).1, Quotient.exact (Prod.ext_iff.mp a.2).2⟩
+              ⟨a.val.val.val.1, (Prod.ext_iff.mp a.property).1,
+                Quotient.exact (Prod.ext_iff.mp a.property).2⟩
             invFun := fun v ↦
-              ⟨⟨⟨(v.1, x), by simp [G, v.2.1]⟩, rfl⟩, Prod.ext v.2.1 (Quotient.sound v.2.2)⟩
+              ⟨⟨⟨(v.val, x), by simp [G, v.property.1]⟩, rfl⟩,
+                Prod.ext v.property.1 (Quotient.sound v.property.2)⟩
             left_inv := fun ⟨⟨⟨⟨_, _⟩, _⟩, rfl⟩, _⟩ ↦ rfl
             right_inv := fun ⟨_, _⟩ ↦ rfl }
         have hcd' : Fintype.card {v : C // color v c = some k ∧ R.r v u} =
@@ -891,8 +904,8 @@ theorem isBalanced_ofEdgeColoring_iff {κ : Type*} [Fintype C] [DecidableEq κ]
     let eEquiv : G.InputSet c ≃ G.InputSet d := Equiv.ofFiberEquiv ψ
     refine ⟨⟨eEquiv, trivial, fun a ↦ ?_⟩, fun a ↦ ?_⟩
     · have hmap := congrArg Prod.fst (Equiv.ofFiberEquiv_map ψ a)
-      change color (eEquiv a).1.1.1 (eEquiv a).1.1.2 = color a.1.1.1 a.1.1.2
-      rw [(eEquiv a).2, a.2]; exact hmap
+      change color (eEquiv a).val.val.1 (eEquiv a).val.val.2 = color a.val.val.1 a.val.val.2
+      rw [(eEquiv a).property, a.property]; exact hmap
     · exact R.iseqv.symm (Quotient.exact (congrArg Prod.snd (Equiv.ofFiberEquiv_map ψ a)))
 
 /-- On a finite cell type, `ofEdgeColoring` is homogeneous iff every cell receives the same

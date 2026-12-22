@@ -1,6 +1,9 @@
 module
 
 public import PaperLib.Analysis.LocallyConvex.StrictInductive.Basic
+public import Mathlib.Topology.Metrizable.CompletelyMetrizable
+
+import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # The Dieudonné–Schwartz Theorem: Regularity, Completeness, Permanence, and Non-Baire
@@ -9,15 +12,15 @@ This module proves Parts (ii) and (iii) of the Dieudonné–Schwartz theorem on 
 locally convex inductive limits with closed steps, building on
 `PaperLib.Analysis.LocallyConvex.StrictInductive.Basic`:
 
-1. **Regularity** (`\label{thm:lc-si-ds-regular}`):
+1. **Regularity**:
    `LocallyConvex.IsStrictInductiveSystem.isRegularInductiveLimit`,
    `LocallyConvex.IsStrictInductiveSystem.isVonNBounded_iff_exists_subset`.
 2. **Real/`[RCLike 𝕜]` barrelled and bornological permanence**
-   (`\label{prop:lc-si-ds-permanence}`): `BarrelledSpace.of_rclike_real`, `BarrelledSpace.to_real`,
+: `BarrelledSpace.of_rclike_real`, `BarrelledSpace.to_real`,
    `BarrelledSpace.finalLocallyConvexTopology_rclike`, `BornologicalSpace.of_real`,
    `BornologicalSpace.finalLocallyConvexTopology_rclike`.
 3. **Completeness, barrelled/bornological permanence, and non-Baire**
-   (`\label{thm:lc-si-ds-three}`): `LocallyConvex.IsStrictInductiveSystem.completeSpace`,
+: `LocallyConvex.IsStrictInductiveSystem.completeSpace`,
    `LocallyConvex.IsStrictInductiveSystem.barrelledSpace_real`,
    `LocallyConvex.IsStrictInductiveSystem.barrelledSpace`,
    `LocallyConvex.IsStrictInductiveSystem.bornologicalSpace_real`,
@@ -47,6 +50,11 @@ locally convex inductive limits with closed steps, building on
   `LocallyConvex.IsStrictInductiveSystem.not_firstCountableTopology`,
   `LocallyConvex.IsStrictInductiveSystem.not_pseudoMetrizableSpace`,
   `LocallyConvex.IsStrictInductiveSystem.not_metrizableSpace`
+
+## References
+
+* Saak Gabriyelyan, *Limited type subsets of locally convex spaces*, arXiv:2403.02016 (2024)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -103,34 +111,35 @@ theorem isRegularInductiveLimit (hS : IsStrictInductiveSystem S τ) (hclosed : H
           have hmk : m < k := by by_contra! hkm; exact hb_not (hS.mono hkm hbk)
           exact ⟨⟨(k, b), hmk, hbB, hbk, hb_not⟩, trivial⟩
       let pick (m : ℕ) := (hstep_ex m).choose
-      let n : ℕ → ℕ := Nat.rec 0 fun _ prev ↦ (pick prev).1.1
-      let b : ℕ → E := fun j ↦ (pick (n j)).1.2
-      have hn_lt : ∀ j : ℕ, n j < n (j + 1) := fun j ↦ (pick (n j)).2.1
+      let n : ℕ → ℕ := Nat.rec 0 fun _ prev ↦ (pick prev).val.1
+      let b : ℕ → E := fun j ↦ (pick (n j)).val.2
+      have hn_lt : ∀ j : ℕ, n j < n (j + 1) := fun j ↦ (pick (n j)).property.1
       have hn_strict : StrictMono n := strictMono_nat_of_lt_succ hn_lt
       let P (j : ℕ) :=
         { W : Set (S (n j)) // W ∈ @nhds (S (n j)) (τ (n j)) 0 ∧ AbsConvex 𝕜 W }
       have hW_step : ∀ (j : ℕ) (w : P j), ∃ w' : P (j + 1),
-          Submodule.inclusion (hS.mono (hn_lt j).le) ⁻¹' w'.1 = w.1 ∧
+          Submodule.inclusion (hS.mono (hn_lt j).le) ⁻¹' w'.val = w.val ∧
             ((((j : ℝ) + 1)⁻¹ : ℝ) : 𝕜) •
-              (⟨b j, (pick (n j)).2.2.2.1⟩ : S (n (j + 1))) ∉ w'.1 :=
+              (⟨b j, (pick (n j)).property.2.2.1⟩ : S (n (j + 1))) ∉ w'.val :=
         fun j w ↦ by
           have hcl_j : @IsClosed (S (n (j + 1))) (τ (n (j + 1)))
               {x : S (n (j + 1)) | (x : E) ∈ S (n j)} :=
             (hS.isClosed_submodule hclosed (n j)).preimage
               (strictInductiveTopology_continuous_subtype S τ (n (j + 1)))
           have hnot_sc : (((((j : ℝ) + 1)⁻¹ : ℝ) : 𝕜) •
-              (⟨b j, (pick (n j)).2.2.2.1⟩ : S (n (j + 1))) : E) ∉ S (n j) := fun hmem ↦ by
+              (⟨b j, (pick (n j)).property.2.2.1⟩ : S (n (j + 1))) : E) ∉ S (n j) := fun hmem ↦ by
             have hpos : (0 : ℝ) < (j : ℝ) + 1 := by positivity
             have hmul :
                 (((j : ℝ) + 1 : ℝ) : 𝕜) • (((((j : ℝ) + 1)⁻¹ : ℝ) : 𝕜) • b j) ∈ S (n j) :=
               (S (n j)).smul_mem (((j : ℝ) + 1 : ℝ) : 𝕜) hmem
             rw [smul_smul, ← RCLike.ofReal_mul, mul_inv_cancel₀ hpos.ne', RCLike.ofReal_one,
               one_smul] at hmul
-            exact (pick (n j)).2.2.2.2 hmul
+            exact (pick (n j)).property.2.2.2 hmul
           obtain ⟨V, hV_nhds, hV_abs, hV_eq, hV_not⟩ :=
             hS.exists_absConvex_step_extension_avoid (hS.mono (hn_lt j).le) hcl_j
-              (hS.isInducing_inclusion_le (hn_lt j).le) w.2.1 w.2.2
-              (some ⟨((((j : ℝ) + 1)⁻¹ : ℝ) : 𝕜) • ⟨b j, (pick (n j)).2.2.2.1⟩, hnot_sc⟩)
+              (hS.isInducing_inclusion_le (hn_lt j).le) w.property.1 w.property.2
+              (some ⟨((((j : ℝ) + 1)⁻¹ : ℝ) : 𝕜) • ⟨b j, (pick (n j)).property.2.2.1⟩,
+                hnot_sc⟩)
           exact ⟨⟨V, hV_nhds, hV_abs⟩, hV_eq, hV_not _ rfl⟩
       let Wseq : ∀ j : ℕ, P j := Nat.rec ⟨Set.univ, Filter.univ_mem, AbsConvex.univ⟩
         fun j w ↦ (hW_step j w).choose
@@ -140,12 +149,13 @@ theorem isRegularInductiveLimit (hS : IsStrictInductiveSystem S τ) (hclosed : H
       obtain ⟨j, hjR⟩ := exists_nat_ge R
       have hj_norm : R ≤ ‖(((j : ℝ) + 1 : ℝ) : 𝕜)‖ := by
         rw [RCLike.norm_ofReal, abs_of_pos (by positivity)]; exact hjR.trans (lt_add_one _).le
-      have hbj_smul := hR (((j : ℝ) + 1 : ℝ) : 𝕜) hj_norm (pick (n j)).2.2.1
+      have hbj_smul := hR (((j : ℝ) + 1 : ℝ) : 𝕜) hj_norm (pick (n j)).property.2.1
       rw [mem_smul_set_iff_inv_smul_mem₀
         (by exact_mod_cast (by positivity : (0 : ℝ) < (j : ℝ) + 1).ne')] at hbj_smul
       have hbj_W : (S (n (j + 1))).subtype
-          (((((j : ℝ) + 1)⁻¹ : ℝ) : 𝕜) • (⟨b j, (pick (n j)).2.2.2.1⟩ : S (n (j + 1)))) ∈
-          ⋃ m : ℕ, (S (n m)).subtype '' (Wseq m).1 := by simpa using hbj_smul
+          (((((j : ℝ) + 1)⁻¹ : ℝ) : 𝕜) •
+            (⟨b j, (pick (n j)).property.2.2.1⟩ : S (n (j + 1)))) ∈
+          ⋃ m : ℕ, (S (n m)).subtype '' (Wseq m).val := by simpa using hbj_smul
       rw [← mem_preimage (f := (S (n (j + 1))).subtype), hW_pre_eq (j + 1)] at hbj_W
       exact (hW_step j (Wseq j)).choose_spec.2 hbj_W
   · let _ := τ N
@@ -187,8 +197,9 @@ theorem to_real {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
     BarrelledSpace ℝ E where
   continuous_of_lowerSemicontinuous p hp := by
     have : Nonempty (Metric.closedBall (0 : 𝕜) 1) := ⟨⟨0, Metric.mem_closedBall_self zero_le_one⟩⟩
-    let q_fun : E → ℝ := fun x ↦ ⨆ c : Metric.closedBall (0 : 𝕜) 1, p (c.1 • x)
-    have hbdd : ∀ x : E, BddAbove (Set.range fun c : Metric.closedBall (0 : 𝕜) 1 ↦ p (c.1 • x)) :=
+    let q_fun : E → ℝ := fun x ↦ ⨆ c : Metric.closedBall (0 : 𝕜) 1, p (c.val • x)
+    have hbdd : ∀ x : E,
+        BddAbove (Set.range fun c : Metric.closedBall (0 : 𝕜) 1 ↦ p (c.val • x)) :=
       fun x ↦ ⟨p x + p ((RCLike.I : 𝕜) • x), by
         rintro _ ⟨⟨c, hc⟩, rfl⟩
         rw [Metric.mem_closedBall, dist_zero_right] at hc
@@ -218,14 +229,14 @@ theorem to_real {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
       · simp [hq0]
       have hnr_pos : 0 < ‖r‖ := norm_pos_iff.mpr hr_ne
       refine ciSup_le fun c ↦ ?_
-      let c₀ : 𝕜 := c.1 * r * (‖r‖ : 𝕜)⁻¹
+      let c₀ : 𝕜 := c.val * r * (‖r‖ : 𝕜)⁻¹
       have hc₀ : c₀ ∈ Metric.closedBall (0 : 𝕜) 1 := by
-        have hc := c.2; rw [Metric.mem_closedBall, dist_zero_right] at hc ⊢
-        have hnorm : ‖c₀‖ = ‖c.1‖ := by
+        have hc := c.property; rw [Metric.mem_closedBall, dist_zero_right] at hc ⊢
+        have hnorm : ‖c₀‖ = ‖c.val‖ := by
           simp only [c₀, norm_mul, norm_inv, RCLike.norm_ofReal, abs_of_pos hnr_pos]
           field_simp [hnr_pos.ne']
         exact hnorm.symm ▸ hc
-      have hsmul_eq : c.1 • (r • x) = (‖r‖ : ℝ) • (c₀ • x) := by
+      have hsmul_eq : c.val • (r • x) = (‖r‖ : ℝ) • (c₀ • x) := by
         have hcoe_ne : ((‖r‖ : ℝ) : 𝕜) ≠ 0 := by simpa [RCLike.ofReal_eq_zero] using hnr_pos.ne'
         rw [smul_smul, RCLike.real_smul_eq_coe_smul (K := 𝕜), smul_smul]; congr 1
         dsimp only [c₀]; field_simp [hcoe_ne]
@@ -233,7 +244,7 @@ theorem to_real {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
       exact mul_le_mul_of_nonneg_left (le_ciSup (hbdd x) ⟨c₀, hc₀⟩) hnr_pos.le
     let q : Seminorm 𝕜 E := Seminorm.ofSMulLE q_fun hq0 hq_add hq_smul
     have hq_cont : Continuous q := q.continuous_of_lowerSemicontinuous
-      (lowerSemicontinuous_ciSup hbdd fun c ↦ hp.comp (continuous_const_smul c.1))
+      (lowerSemicontinuous_ciSup hbdd fun c ↦ hp.comp (continuous_const_smul c.val))
     have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
     refine Seminorm.continuous' (r := 1) (Filter.mem_of_superset (q.ball_mem_nhds hq_cont one_pos)
       fun x hx ↦ p.mem_closedBall_zero.mpr ?_)
@@ -278,7 +289,9 @@ theorem finalLocallyConvexTopology_rclike {ι : Type*} {E : ι → Type*}
     @BornologicalSpace 𝕜 F _ _ _
       (TauCeti.finalLocallyConvexTopology fun i ↦ (f i).restrictScalars ℝ) := by
   let _ : TopologicalSpace F := TauCeti.finalLocallyConvexTopology fun i ↦ (f i).restrictScalars ℝ
-  have : ContinuousSMul 𝕜 F := TauCeti.FinalLocallyConvexTopology.continuousSMul f
+  have : ContinuousSMul 𝕜 F :=
+    TauCeti.FinalLocallyConvexTopology.continuousSMul
+      (fun i ↦ (f i).restrictScalars ℝ) fun i c x ↦ (f i).map_smul c x
   have : ∀ i, BornologicalSpace ℝ (E i) := fun i ↦ BornologicalSpace.to_real (𝕜 := 𝕜)
   have : BornologicalSpace ℝ F :=
     TauCeti.FinalLocallyConvexTopology.bornologicalSpace fun i ↦ (f i).restrictScalars ℝ
@@ -361,15 +374,16 @@ private lemma absurd_of_forall_not_mem_add (hS : IsStrictInductiveSystem S τ)
   let U₀ : ℕ → { V : Set E // V ∈ 𝓝 (0 : E) ∧ AbsConvex 𝕜 V } := fun k ↦
     ⟨(hex_V k).choose, (hex_V k).choose_spec.1, (hex_V k).choose_spec.2.1⟩
   let V : ℕ → { V : Set E // V ∈ 𝓝 (0 : E) ∧ AbsConvex 𝕜 V } := Nat.rec (U₀ 0) fun k prev ↦
-    ⟨prev.1 ∩ (U₀ (k + 1)).1, inter_mem prev.2.1 (U₀ (k + 1)).2.1,
-      prev.2.2.inter (U₀ (k + 1)).2.2⟩
-  have hV_anti : Antitone (fun k ↦ (V k).1) := antitone_nat_of_succ_le fun _ ↦ inter_subset_left
-  have hV_not : ∀ k : ℕ, (S k : Set E) + (V k).1 ∉ ℱ := fun k hmem ↦ by
-    have hsub : (V k).1 ⊆ (U₀ k).1 := by
+    ⟨prev.val ∩ (U₀ (k + 1)).val, inter_mem prev.property.1 (U₀ (k + 1)).property.1,
+      prev.property.2.inter (U₀ (k + 1)).property.2⟩
+  have hV_anti : Antitone (fun k ↦ (V k).val) :=
+    antitone_nat_of_succ_le fun _ ↦ inter_subset_left
+  have hV_not : ∀ k : ℕ, (S k : Set E) + (V k).val ∉ ℱ := fun k hmem ↦ by
+    have hsub : (V k).val ⊆ (U₀ k).val := by
       cases k with | zero => exact Subset.rfl | succ k => exact inter_subset_right
     exact (hex_V k).choose_spec.2.2 (Filter.mem_of_superset hmem (Set.add_subset_add_left hsub))
-  let W : ℕ → Set E := Nat.rec (((1 / 2 : ℝ) : 𝕜) • ((V 0).1 ∩ (S 0 : Set E))) fun m prev ↦
-    prev + (((1 / 2 : ℝ) ^ (m + 2) : ℝ) : 𝕜) • ((V m).1 ∩ (S (m + 1) : Set E))
+  let W : ℕ → Set E := Nat.rec (((1 / 2 : ℝ) : 𝕜) • ((V 0).val ∩ (S 0 : Set E))) fun m prev ↦
+    prev + (((1 / 2 : ℝ) ^ (m + 2) : ℝ) : 𝕜) • ((V m).val ∩ (S (m + 1) : Set E))
   have hW_sub_S : ∀ m : ℕ, W m ⊆ (S m : Set E) := fun m ↦ by
     induction m with
     | zero => rintro _ ⟨x, hx, rfl⟩; exact (S 0).smul_mem _ hx.2
@@ -379,39 +393,41 @@ private lemma absurd_of_forall_not_mem_add (hS : IsStrictInductiveSystem S τ)
   have hW_abs : ∀ m : ℕ, AbsConvex 𝕜 (W m) := fun m ↦ by
     induction m with
     | zero =>
-      have h := (V 0).2.2.inter
+      have h := (V 0).property.2.inter
         ⟨by rintro c _ _ ⟨y, hy, rfl⟩; exact (S 0).smul_mem c hy, (S 0).convex⟩
       exact ⟨h.1.smul _, h.2.smul _⟩
     | succ m ih =>
-      have h := (V m).2.2.inter
+      have h := (V m).property.2.inter
         ⟨by rintro c _ _ ⟨y, hy, rfl⟩; exact (S (m + 1)).smul_mem c hy, (S (m + 1)).convex⟩
       exact ⟨ih.1.add (h.1.smul _), ih.2.add (h.2.smul _)⟩
   have hW_zero : ∀ m : ℕ, (0 : E) ∈ W m := fun m ↦ by
     induction m with
-    | zero => exact ⟨0, ⟨mem_of_mem_nhds (V 0).2.1, (S 0).zero_mem⟩, smul_zero _⟩
+    | zero => exact ⟨0, ⟨mem_of_mem_nhds (V 0).property.1, (S 0).zero_mem⟩, smul_zero _⟩
     | succ m ih =>
-      exact ⟨0, ih, 0, ⟨0, ⟨mem_of_mem_nhds (V m).2.1, (S (m + 1)).zero_mem⟩, smul_zero _⟩,
-        zero_add 0⟩
+      exact ⟨0, ih, 0,
+        ⟨0, ⟨mem_of_mem_nhds (V m).property.1, (S (m + 1)).zero_mem⟩, smul_zero _⟩, zero_add 0⟩
   have hW_mono : Monotone W := monotone_nat_of_le_succ fun m x hx ↦
-    ⟨x, hx, 0, ⟨0, ⟨mem_of_mem_nhds (V m).2.1, (S (m + 1)).zero_mem⟩, smul_zero _⟩, add_zero x⟩
+    ⟨x, hx, 0,
+      ⟨0, ⟨mem_of_mem_nhds (V m).property.1, (S (m + 1)).zero_mem⟩, smul_zero _⟩, add_zero x⟩
   have hW_nhds : ∀ m : ℕ, (S m).subtype ⁻¹' W m ∈ @nhds (S m) (τ m) 0 := fun m ↦ by
     cases m with
     | zero =>
       let _ := τ 0; have _ := hS.isTopologicalAddGroup 0; have _ := hS.continuousSMul 0
       have hpre := ((strictInductiveTopology_continuous_subtype S τ 0).tendsto' 0 0 rfl)
-        (V 0).2.1
+        (V 0).property.1
       refine Filter.mem_of_superset ((set_smul_mem_nhds_zero_iff
         (by norm_num : ((1 / 2 : ℝ) : 𝕜) ≠ 0)).mpr hpre) ?_
-      rintro x ⟨y, hy, rfl⟩; exact ⟨(y : E), ⟨hy, y.2⟩, rfl⟩
+      rintro x ⟨y, hy, rfl⟩; exact ⟨(y : E), ⟨hy, y.property⟩, rfl⟩
     | succ m =>
       let _ := τ (m + 1); have _ := hS.isTopologicalAddGroup (m + 1)
       have _ := hS.continuousSMul (m + 1)
       have hpre := ((strictInductiveTopology_continuous_subtype S τ (m + 1)).tendsto' 0 0 rfl)
-        (V m).2.1
+        (V m).property.1
       have hne : (((1 / 2 : ℝ) ^ (m + 2) : ℝ) : 𝕜) ≠ 0 := by
         exact_mod_cast (by positivity : (0 : ℝ) < (1 / 2 : ℝ) ^ (m + 2)).ne'
       refine Filter.mem_of_superset ((set_smul_mem_nhds_zero_iff hne).mpr hpre) ?_
-      rintro x ⟨y, hy, rfl⟩; exact ⟨0, hW_zero m, _, ⟨(y : E), ⟨hy, y.2⟩, rfl⟩, zero_add _⟩
+      rintro x ⟨y, hy, rfl⟩
+      exact ⟨0, hW_zero m, _, ⟨(y : E), ⟨hy, y.property⟩, rfl⟩, zero_add _⟩
   let W_union : Set E := ⋃ m : ℕ, W m
   have hWu_abs : AbsConvex 𝕜 W_union := by
     refine ⟨balanced_iUnion fun m ↦ (hW_abs m).1, convex_RCLike_iff_convex_real.mpr ?_⟩
@@ -422,7 +438,7 @@ private lemma absurd_of_forall_not_mem_add (hS : IsStrictInductiveSystem S τ)
   have hWu_nhds : W_union ∈ 𝓝 (0 : E) := hS.nhds_zero_of_absConvex_preimage_nhds hWu_abs
     fun m ↦ Filter.mem_of_superset (hW_nhds m) (preimage_mono (subset_iUnion W m))
   have hW_sub_add : ∀ k d : ℕ, W (k + d) ⊆ (S k : Set E) + (1 - (1 / 2 : ℝ) ^ (k + d + 1)) •
-      (V k).1 := fun k d ↦ by
+      (V k).val := fun k d ↦ by
     induction d with
     | zero =>
       cases k with
@@ -433,12 +449,12 @@ private lemma absurd_of_forall_not_mem_add (hS : IsStrictInductiveSystem S τ)
         exact ⟨x, hx.1, RCLike.real_smul_eq_coe_smul (K := 𝕜) (1 / 2 : ℝ) x⟩
       | succ k =>
         intro x hx
-        refine ⟨x, hW_sub_S (k + 1) hx, 0, ⟨0, mem_of_mem_nhds (V (k + 1)).2.1, smul_zero _⟩,
-          add_zero x⟩
+        refine ⟨x, hW_sub_S (k + 1) hx, 0,
+          ⟨0, mem_of_mem_nhds (V (k + 1)).property.1, smul_zero _⟩, add_zero x⟩
     | succ d ih =>
       rintro _ ⟨a, ha, b, ⟨y, hy, rfl⟩, rfl⟩
       rcases ih ha with ⟨s, hs, v, hv, hsv⟩
-      have hadd_smul := ((V k).2.2.2.lift ℝ).add_smul
+      have hadd_smul := ((V k).property.2.2.lift ℝ).add_smul
         (show (0 : ℝ) ≤ 1 - (1 / 2 : ℝ) ^ (k + d + 1) by
           linarith [pow_le_one₀ (by positivity : (0 : ℝ) ≤ 1 / 2) (by norm_num : (1 / 2 : ℝ) ≤ 1)
             (n := k + d + 1)])
@@ -447,22 +463,22 @@ private lemma absurd_of_forall_not_mem_add (hS : IsStrictInductiveSystem S τ)
           1 - (1 / 2 : ℝ) ^ (k + (d + 1) + 1) := by rw [← Nat.add_assoc k d 1, pow_succ]; ring
       rw [hsum_eq] at hadd_smul
       have hy_Vk : (((1 / 2 : ℝ) ^ (k + d + 2) : ℝ) : 𝕜) • y ∈
-          ((1 / 2 : ℝ) ^ (k + d + 2)) • (V k).1 :=
+          ((1 / 2 : ℝ) ^ (k + d + 2)) • (V k).val :=
         ⟨y, hV_anti (Nat.le_add_right k d) hy.1, RCLike.real_smul_eq_coe_smul (K := 𝕜) _ y⟩
       have hw_mem : v + (((1 / 2 : ℝ) ^ (k + d + 2) : ℝ) : 𝕜) • y ∈
-          (1 - (1 / 2 : ℝ) ^ (k + (d + 1) + 1)) • (V k).1 := by
+          (1 - (1 / 2 : ℝ) ^ (k + (d + 1) + 1)) • (V k).val := by
         rw [hadd_smul]
         exact Set.add_mem_add hv hy_Vk
       exact ⟨s, hs, v + (((1 / 2 : ℝ) ^ (k + d + 2) : ℝ) : 𝕜) • y, hw_mem, by
         change s + v = a at hsv; change s + (v + _) = a + _; rw [← add_assoc, hsv]; rfl⟩
-  have hWu_sub : ∀ k : ℕ, W_union ⊆ (S k : Set E) + (V k).1 := fun k x hx ↦ by
+  have hWu_sub : ∀ k : ℕ, W_union ⊆ (S k : Set E) + (V k).val := fun k x hx ↦ by
     rcases mem_iUnion.mp hx with ⟨m, hm⟩
     obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (le_max_left k m)
     have hm_max := hW_sub_add k d (hd ▸ hW_mono (le_max_right k m) hm)
     rcases hm_max with ⟨s, hs, _, ⟨v, hv, rfl⟩, rfl⟩
     refine ⟨s, hs, (1 - (1 / 2 : ℝ) ^ (k + d + 1)) • v, ?_, rfl⟩
     rw [RCLike.real_smul_eq_coe_smul (K := 𝕜)]
-    refine (V k).2.2.1.smul_mem ?_ hv
+    refine (V k).property.2.1.smul_mem ?_ hv
     rw [RCLike.norm_ofReal, abs_of_nonneg] <;>
       linarith [pow_le_one₀ (by positivity : (0 : ℝ) ≤ 1 / 2) (by norm_num : (1 / 2 : ℝ) ≤ 1)
         (n := k + d + 1), show (0 : ℝ) < (1 / 2 : ℝ) ^ (k + d + 1) by positivity]
@@ -529,7 +545,7 @@ private lemma interior_eq_empty_of_ne_top {M : Submodule 𝕜 E} (hM : M ≠ ⊤
   let _ := strictInductiveTopology S τ
   have : ContinuousSMul ℝ E := strictInductiveTopology_continuousSMul_real S τ
   by_contra hne
-  obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hne
   have hxM : x ∈ M := interior_subset hx
   have hM_nhds_0 : (M : Set E) ∈ 𝓝 (0 : E) := by
     have hpre : (fun y : E ↦ y + x) ⁻¹' (M : Set E) ∈ 𝓝 (0 : E) :=

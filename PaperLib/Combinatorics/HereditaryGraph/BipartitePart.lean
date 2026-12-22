@@ -132,10 +132,10 @@ instance instDecidableRelSwap (G : BipartiteGraph A B) [DecidableRel G.Adj] :
 /-- The induced bipartite subgraph $G[A', B'] = (A', B', \mathcal{E} \cap (A' \times B'))$ on vertex
 subsets $A' \subseteq A$ and $B' \subseteq B$. -/
 def induce (G : BipartiteGraph A B) (A' : Set A) (B' : Set B) : BipartiteGraph A' B' :=
-  ofAdj (fun a b ↦ G.Adj a.1 b.1)
+  ofAdj (fun a b ↦ G.Adj a.val b.val)
 
 @[simp, grind =] lemma induce_adj (G : BipartiteGraph A B) (A' : Set A) (B' : Set B)
-    (a : A') (b : B') : (G.induce A' B').Adj a b ↔ G.Adj a.1 b.1 := Iff.rfl
+    (a : A') (b : B') : (G.induce A' B').Adj a b ↔ G.Adj a.val b.val := Iff.rfl
 
 @[simp] lemma induce_compl (G : BipartiteGraph A B) (A' : Set A) (B' : Set B) :
     G.compl.induce A' B' = (G.induce A' B').compl := rfl
@@ -161,10 +161,10 @@ def comap (G : BipartiteGraph A₂ B₂) (f : A₁ → A₂) (g : B₁ → B₂)
 `BipartiteGraph.betweenParts G A B` is the bipartite graph $(A, B, \mathcal{E})$ whose edges are the
 pairs $(a, b) \in A \times B$ adjacent in $G$. -/
 def betweenParts {V : Type*} (G : SimpleGraph V) (A B : Set V) : BipartiteGraph A B :=
-  ofAdj (fun a b ↦ G.Adj a.1 b.1)
+  ofAdj (fun a b ↦ G.Adj a.val b.val)
 
 @[simp, grind =] lemma betweenParts_adj {V : Type*} (G : SimpleGraph V) (A B : Set V)
-    (a : A) (b : B) : (betweenParts G A B).Adj a b ↔ G.Adj a.1 b.1 := Iff.rfl
+    (a : A) (b : B) : (betweenParts G A B).Adj a b ↔ G.Adj a.val b.val := Iff.rfl
 
 @[simp] lemma betweenParts_swap {V : Type*} (G : SimpleGraph V) (A B : Set V) :
     (betweenParts G A B).swap = betweenParts G B A := ext_adj (fun _ _ ↦ G.adj_comm _ _)
@@ -176,7 +176,7 @@ lemma betweenParts_compl {V : Type*} (G : SimpleGraph V) {A B : Set V} (hAB : Di
   refine ext_adj (fun a b ↦ ?_)
   simp only [betweenParts_adj, SimpleGraph.compl_adj, compl_adj, ne_eq, and_iff_right_iff_imp]
   intro _ heq
-  exact Set.disjoint_left.mp hAB a.2 (heq ▸ b.2)
+  exact Set.disjoint_left.mp hAB a.property (heq ▸ b.property)
 
 /-- The underlying simple graph on $A \oplus B$ associated with a bipartite graph
 $G = (A, B, \mathcal{E})$, having edges only between `Sum.inl a` and `Sum.inr b` when
@@ -358,10 +358,10 @@ def induce (G : BipartiteGraph A B) (A' : Set A) (B' : Set B) : (G.induce A' B')
   map_rel_iff' := Iff.rfl
 
 @[simp] lemma induce_topEmbedding_apply (G : BipartiteGraph A B) (A' : Set A) (B' : Set B)
-    (a : A') : (induce G A' B').topEmbedding a = a.1 := rfl
+    (a : A') : (induce G A' B').topEmbedding a = a.val := rfl
 
 @[simp] lemma induce_botEmbedding_apply (G : BipartiteGraph A B) (A' : Set A) (B' : Set B)
-    (b : B') : (induce G A' B').botEmbedding b = b.1 := rfl
+    (b : B') : (induce G A' B').botEmbedding b = b.val := rfl
 
 /-- Inclusion of vertex subsets $A_1 \subseteq A_2 \subseteq A$ and $B_1 \subseteq B_2 \subseteq B$
 induces a bipartite embedding `(G.induce A₁ B₁).Embedding (G.induce A₂ B₂)`. -/
@@ -784,7 +784,7 @@ private lemma exists_embedding_fin_of_le_ncard [Finite B] {S : Set B} {s : ℕ} 
   have hF : Fintype S := Fintype.ofFinite S
   have hcard : s ≤ Fintype.card S := by simpa [Set.ncard, Nat.card_eq_fintype_card] using hs
   let e0 : Fin s ↪ S := (Fin.castLEEmb hcard).trans (Fintype.equivFin S).symm.toEmbedding
-  exact ⟨e0.trans (Function.Embedding.subtype _), fun j ↦ (e0 j).2⟩
+  exact ⟨e0.trans (Function.Embedding.subtype _), fun j ↦ (e0 j).property⟩
 
 private lemma le_ncard_of_injective_fin [Finite B] {S : Set B} {s : ℕ} (e : Fin s → B)
     (hinj : Function.Injective e) (he : ∀ j, e j ∈ S) : s ≤ S.ncard := by

@@ -168,9 +168,9 @@ theorem finprod_pullbackPlaceFactor {B : Place E → ℝ} (hBpos : ∀ v, 0 < B 
     (hasFiniteMulSupport_pullbackPlaceFactor E F hBfin)]
   refine finprod_congr fun v ↦ ?_
   have hrew : ∀ u : {u : Place F // placeComap E F u = v},
-      pullbackPlaceFactor E F B u.1 =
-        B v ^ ((placeLocalDeg E F u.1 : ℝ) / (Module.finrank E F : ℝ)) := fun u ↦ by
-    rw [pullbackPlaceFactor_def, u.2]
+      pullbackPlaceFactor E F B u.val =
+        B v ^ ((placeLocalDeg E F u.val : ℝ) / (Module.finrank E F : ℝ)) := fun u ↦ by
+    rw [pullbackPlaceFactor_def, u.property]
   simp_rw [hrew]
   exact finprod_rpow_placeLocalDeg_eq E F v (hBpos v)
 
@@ -579,7 +579,7 @@ theorem exists_vector_balance {ι : Type*} [Finite ι]
         Finset.card_image_of_injective _ Sum.inl_injective,
         Finset.card_image_of_injective _ Sum.inr_injective, Finset.card_univ]
     rw [finprod_eq_prod_of_mulSupport_subset _ hB₀_sub,
-      Finset.prod_congr rfl hTval, Finset.prod_const, hTcard, ← Real.exp_nat_mul]
+      Finset.prod_congr rfl hTval, Finset.prod_const, hTcard, ← Real.exp_natCast_mul]
     refine Real.exp_le_exp.mpr ?_
     have hle : (Np : ℝ) * (ε / ((Np : ℝ) + 1)) ≤ ε := by
       rw [mul_div_assoc', div_le_iff₀ (by positivity)]

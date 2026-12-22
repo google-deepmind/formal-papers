@@ -37,6 +37,12 @@ harmonic Ritz GMRES convergence bounds, and four explicit matrix witnesses.
   `Matrix.exists_gmresResidual_stagnation_unitary_fin_three`,
   `Matrix.exists_harmonicRitzValue_mem_spectrum_diag_fin_four`,
   `Matrix.exists_harmonicRitz_repeated_eigenvalue_sharpness_fin_nine`.
+
+## References
+
+* Victorita Dolean, Pierre Marchand, Axel Modave, Timothée Raynaud, *Preconditioning of GMRES
+  for Helmholtz problems with quasimodes*, arXiv:2511.04512 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -181,7 +187,7 @@ theorem IsGmresResidualPoly.unique_of_le_krylovBreakdownIdx {A : Matrix I I 𝕜
     rw [show Submodule.span 𝕜 (Set.range fun j : Fin l ↦ (A.toEuclideanLin ^ (j : ℕ)) r₀) =
         Module.End.krylovSubspace A.toEuclideanLin r₀ l by
       rw [Module.End.krylovSubspace_def]; congr 1; ext y; simp only [Set.mem_range, Set.mem_image,
-        Set.mem_Iio]; exact ⟨fun ⟨j, hj⟩ ↦ ⟨j.1, j.2, hj⟩, fun ⟨j, hj, hy⟩ ↦ ⟨⟨j, hj⟩, hy⟩⟩,
+        Set.mem_Iio]; exact ⟨fun ⟨j, hj⟩ ↦ ⟨j.val, j.isLt, hj⟩, fun ⟨j, hj, hy⟩ ↦ ⟨⟨j, hj⟩, hy⟩⟩,
       krylovSubspace_finrank_eq_of_le A r₀ hl, Fintype.card_fin]
   have hq_sum : q = ∑ j : Fin l, C (q.coeff (j : ℕ)) * X ^ (j : ℕ) := by
     conv_lhs => rw [Polynomial.as_sum_range' q l hq_nat, ← Fin.sum_univ_eq_sum_range]

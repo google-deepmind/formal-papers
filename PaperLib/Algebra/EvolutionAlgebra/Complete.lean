@@ -162,7 +162,7 @@ theorem not_isComplete_of_isPerfect {K : Type u} {E : Type v} [Field K] [IsAlgCl
     hcomp.isNaturalVector_of_mul_self_eq hu_idem.1 (c := 1) (by simpa using hu_idem.2)
   have hli_all : LinearIndependent K (fun i : s ↦ b₀ i * b₀ i) :=
     linearIndependent_mul_self_of_isPerfect b₀ hb₀ hperf
-  have hli_supp : LinearIndependent K (fun i : support b₀ u ↦ b₀ i.1 * b₀ i.1) :=
+  have hli_supp : LinearIndependent K (fun i : support b₀ u ↦ b₀ i.val * b₀ i.val) :=
     hli_all.comp Subtype.val Subtype.val_injective
   have hle : (support b₀ u).card ≤ 1 :=
     card_support_le_one_of_isNaturalVector_of_linearIndependent b₀ hb₀ hu_nv hli_supp
@@ -217,19 +217,19 @@ theorem isComplete_ofMatrix_one {K : Type u} [Field K] :
     let bS : Module.Basis (∅ : Set (⊥ : NonUnitalSubalgebra K A₁)) K
         (⊥ : NonUnitalSubalgebra K A₁) :=
       Module.Basis.mk (R := K) (M := (⊥ : NonUnitalSubalgebra K A₁))
-        (v := fun x : (∅ : Set (⊥ : NonUnitalSubalgebra K A₁)) ↦ x.1)
-        (fun _ _ _ ↦ Finsupp.ext fun x ↦ (Set.notMem_empty x.1 x.2).elim)
+        (v := fun x : (∅ : Set (⊥ : NonUnitalSubalgebra K A₁)) ↦ x.val)
+        (fun _ _ _ ↦ Finsupp.ext fun x ↦ (Set.notMem_empty x.val x.property).elim)
         (fun x _ ↦ by
-          have hx0 : x = 0 := Subtype.ext (NonUnitalAlgebra.mem_bot.mp x.2)
+          have hx0 : x = 0 := Subtype.ext (NonUnitalAlgebra.mem_bot.mp x.property)
           rw [hx0]
           exact Submodule.zero_mem _)
     let eqT : Fin 1 ≃ Set.range b₀ := Equiv.ofInjective b₀ b₀.injective
     let b' : Module.Basis (Set.range b₀) K A₁ := b₀.reindex eqT
     refine ⟨(∅ : Set (⊥ : NonUnitalSubalgebra K A₁)), bS,
-      fun x _ _ ↦ (Set.notMem_empty x.1 x.2).elim,
-      Set.range b₀, b', fun x ↦ (Set.notMem_empty x.1 x.2).elim,
-      fun t₁ t₂ ht ↦ ?_, fun x ↦ (Set.notMem_empty x.1 x.2).elim,
-      fun x ↦ (Set.notMem_empty x.1 x.2).elim⟩
+      fun x _ _ ↦ (Set.notMem_empty x.val x.property).elim,
+      Set.range b₀, b', fun x ↦ (Set.notMem_empty x.val x.property).elim,
+      fun t₁ t₂ ht ↦ ?_, fun x ↦ (Set.notMem_empty x.val x.property).elim,
+      fun x ↦ (Set.notMem_empty x.val x.property).elim⟩
     simp only [b', Module.Basis.reindex_apply]
     exact (isNaturalBasis_iff b₀).mp hb₀ _ _ (eqT.symm.injective.ne ht)
   · have hpos : 0 < Module.finrank K S.toSubmodule :=
@@ -324,17 +324,17 @@ private lemma isComplete_snd_of_ofMatrix_one_prod {K : Type u} {B : Type v} [Fie
     let u₀ : U₀ := ⟨e₁, hb₀.2.2⟩
     have hu₀_val : b₀ u₀ = e₁ := hb₀.2.1 u₀
     let U' := {u : U₀ // u ≠ u₀}
-    let y : U' → B := fun u ↦ (b₀ u.1).2
-    have hfst0 : ∀ u : U', (b₀ u.1).1 = 0 := by
+    let y : U' → B := fun u ↦ (b₀ u.val).2
+    have hfst0 : ∀ u : U', (b₀ u.val).1 = 0 := by
       intro u
-      have hmul0 : e₁ * b₀ u.1 = 0 := by
+      have hmul0 : e₁ * b₀ u.val = 0 := by
         rw [← hu₀_val]
-        exact (isNaturalBasis_iff b₀).mp hb₀.1 u₀ u.1 u.2.symm
-      have h0 : (b₀ u.1).1 0 = 0 := by
-        have h1 := congrArg (fun p : A₁ × B ↦ p.1 0) (he₁_mul (b₀ u.1))
+        exact (isNaturalBasis_iff b₀).mp hb₀.1 u₀ u.val u.property.symm
+      have h0 : (b₀ u.val).1 0 = 0 := by
+        have h1 := congrArg (fun p : A₁ × B ↦ p.1 0) (he₁_mul (b₀ u.val))
         rw [hmul0, Prod.fst_zero, ofMatrix_zero_apply, Prod.smul_fst, ofMatrix_smul_apply] at h1
         simpa [e₁, heA_zero] using h1.symm
-      rw [ofMatrix_one_eq_smul_stdBasis (b₀ u.1).1, h0, zero_smul]
+      rw [ofMatrix_one_eq_smul_stdBasis (b₀ u.val).1, h0, zero_smul]
     have hy_li : LinearIndependent K y := by
       rw [Fintype.linearIndependent_iff]
       intro g hg
@@ -349,19 +349,19 @@ private lemma isComplete_snd_of_ofMatrix_one_prod {K : Type u} {B : Type v} [Fie
           rw [← Fintype.sum_subtype_add_sum_subtype (fun u : U₀ ↦ u ≠ u₀)
             (fun u ↦ (if h : u = u₀ then (0 : K) else g ⟨u, h⟩) • (b₀ u).2)]
           have hpart1 : (∑ u : U',
-              (if h : u.1 = u₀ then (0 : K) else g ⟨u.1, h⟩) • (b₀ u.1).2) = 0 := by
+              (if h : u.val = u₀ then (0 : K) else g ⟨u.val, h⟩) • (b₀ u.val).2) = 0 := by
             refine Eq.trans (Finset.sum_congr rfl fun u _ ↦ ?_) hg
-            simp [y, u.2]
+            simp [y, u.property]
           have hpart2 : (∑ u : {u : U₀ // ¬ (u ≠ u₀)},
-              (if h : u.1 = u₀ then (0 : K) else g ⟨u.1, h⟩) • (b₀ u.1).2) = 0 := by
+              (if h : u.val = u₀ then (0 : K) else g ⟨u.val, h⟩) • (b₀ u.val).2) = 0 := by
             refine Finset.sum_eq_zero fun u _ ↦ ?_
-            have hu : u.1 = u₀ := Classical.not_not.mp u.2
+            have hu : u.val = u₀ := Classical.not_not.mp u.property
             simp [hu]
           rw [hpart1, hpart2, add_zero]
       have hcoef := (Fintype.linearIndependent_iff.mp b₀.linearIndependent) _ hg_all
       intro u
-      have hu := hcoef u.1
-      simpa [u.2] using hu
+      have hu := hcoef u.val
+      simpa [u.property] using hu
     have hy_card : Fintype.card U' = Module.finrank K B := by
       have hfin_prod : Fintype.card U₀ = Module.finrank K (A₁ × B) :=
         (Module.finrank_eq_card_basis b₀).symm
@@ -381,8 +381,8 @@ private lemma isComplete_snd_of_ofMatrix_one_prod {K : Type u} {B : Type v} [Fie
           ((finrank_span_eq_card hy_li).trans hy_card)).symm)
     refine IsEvolutionAlgebra.of_basis bB fun u₁ u₂ hne ↦ ?_
     rw [Module.Basis.mk_apply, Module.Basis.mk_apply]
-    have hmul0 : b₀ u₁.1 * b₀ u₂.1 = 0 :=
-      (isNaturalBasis_iff b₀).mp hb₀.1 u₁.1 u₂.1 (Subtype.coe_ne_coe.mpr hne)
+    have hmul0 : b₀ u₁.val * b₀ u₂.val = 0 :=
+      (isNaturalBasis_iff b₀).mp hb₀.1 u₁.val u₂.val (Subtype.coe_ne_coe.mpr hne)
     exact congrArg Prod.snd hmul0
   refine ⟨hB_evo, fun S' ↦ ?_⟩
   let S : NonUnitalSubalgebra K (A₁ × B) :=
@@ -438,8 +438,8 @@ private lemma isComplete_snd_of_ofMatrix_one_prod {K : Type u} {B : Type v} [Fie
     rw [ofMatrix_one_eq_smul_stdBasis (c t).1, h0, zero_smul]
   let U' := {u : U // u ≠ u₀}
   let T' := {t : T // t ≠ f u₀}
-  let vS : U' → S' := fun u ↦ ⟨(bS u.1 : A₁ × B).2, (bS u.1).2⟩
-  let vT : T' → B := fun t ↦ (c t.1).2
+  let vS : U' → S' := fun u ↦ ⟨(bS u.val : A₁ × B).2, (bS u.val).property⟩
+  let vT : T' → B := fun t ↦ (c t.val).2
   have hvS_li : LinearIndependent K vS := by
     rw [Fintype.linearIndependent_iff]
     intro g hg
@@ -460,22 +460,22 @@ private lemma isComplete_snd_of_ofMatrix_one_prod {K : Type u} {B : Type v} [Fie
         rw [← Fintype.sum_subtype_add_sum_subtype (fun u : U ↦ u ≠ u₀)
           (fun u ↦ (if h : u = u₀ then (0 : K) else g ⟨u, h⟩) • (bS u : A₁ × B).2)]
         have h1 : (∑ u : U',
-            (if h : u.1 = u₀ then (0 : K) else g ⟨u.1, h⟩) • (bS u.1 : A₁ × B).2) = 0 := by
+            (if h : u.val = u₀ then (0 : K) else g ⟨u.val, h⟩) • (bS u.val : A₁ × B).2) = 0 := by
           have hg' : (∑ u : U', g u • (vS u : B)) = 0 := by
             have h0 := congrArg Subtype.val hg
             rw [coe_sum_nonUnitalSubalgebra, ZeroMemClass.coe_zero] at h0
             exact h0
           refine Eq.trans (Finset.sum_congr rfl fun u _ ↦ ?_) hg'
-          simp [vS, u.2]
+          simp [vS, u.property]
         have h2 : (∑ u : {u : U // ¬ (u ≠ u₀)},
-            (if h : u.1 = u₀ then (0 : K) else g ⟨u.1, h⟩) • (bS u.1 : A₁ × B).2) = 0 := by
+            (if h : u.val = u₀ then (0 : K) else g ⟨u.val, h⟩) • (bS u.val : A₁ × B).2) = 0 := by
           refine Finset.sum_eq_zero fun u _ ↦ ?_
-          have hu : u.1 = u₀ := Classical.not_not.mp u.2
+          have hu : u.val = u₀ := Classical.not_not.mp u.property
           simp [hu]
         rw [h1, h2, add_zero]
     have hcoef := (Fintype.linearIndependent_iff.mp bS.linearIndependent) _ hg_all
     intro u
-    simpa [u.2] using hcoef u.1
+    simpa [u.property] using hcoef u.val
   have hvS_span : ⊤ ≤ Submodule.span K (Set.range vS) := by
     rintro ⟨y, hyS'⟩ _
     let pS : S := ⟨(0, y), hyS'⟩
@@ -491,7 +491,7 @@ private lemma isComplete_snd_of_ofMatrix_one_prod {K : Type u} {B : Type v} [Fie
       · intro u _ hu
         rw [Prod.smul_fst, ofMatrix_smul_apply, hfst_u_zero u hu, ofMatrix_zero_apply, mul_zero]
       · intro hni; exact (hni (Finset.mem_univ u₀)).elim
-    have hy_eq : (⟨y, hyS'⟩ : S') = ∑ u : U', bS.repr pS u.1 • vS u := by
+    have hy_eq : (⟨y, hyS'⟩ : S') = ∑ u : U', bS.repr pS u.val • vS u := by
       apply Subtype.ext
       dsimp only
       have h2 := congrArg (fun q : S ↦ (q : A₁ × B).2) hp_sum
@@ -500,9 +500,10 @@ private lemma isComplete_snd_of_ofMatrix_one_prod {K : Type u} {B : Type v} [Fie
       simp only [Prod.smul_snd] at h2
       rw [h2, ← Fintype.sum_subtype_add_sum_subtype (fun u : U ↦ u ≠ u₀)
         (fun u ↦ bS.repr pS u • (bS u : A₁ × B).2)]
-      have hpart2 : (∑ u : {u : U // ¬ (u ≠ u₀)}, bS.repr pS u.1 • (bS u.1 : A₁ × B).2) = 0 := by
+      have hpart2 : (∑ u : {u : U // ¬ (u ≠ u₀)}, bS.repr pS u.val • (bS u.val : A₁ × B).2) =
+          0 := by
         refine Finset.sum_eq_zero fun u _ ↦ ?_
-        have hu : u.1 = u₀ := Classical.not_not.mp u.2
+        have hu : u.val = u₀ := Classical.not_not.mp u.property
         rw [hu, hcoef₀, zero_smul]
       rw [hpart2, add_zero, coe_sum_nonUnitalSubalgebra]
       refine Finset.sum_congr rfl fun u _ ↦ ?_
@@ -523,18 +524,18 @@ private lemma isComplete_snd_of_ofMatrix_one_prod {K : Type u} {B : Type v} [Fie
         rw [← Fintype.sum_subtype_add_sum_subtype (fun t : T ↦ t ≠ f u₀)
           (fun t ↦ (if h : t = f u₀ then (0 : K) else g ⟨t, h⟩) • (c t).2)]
         have h1 : (∑ t : T',
-            (if h : t.1 = f u₀ then (0 : K) else g ⟨t.1, h⟩) • (c t.1).2) = 0 := by
+            (if h : t.val = f u₀ then (0 : K) else g ⟨t.val, h⟩) • (c t.val).2) = 0 := by
           refine Eq.trans (Finset.sum_congr rfl fun t _ ↦ ?_) hg
-          simp [vT, t.2]
+          simp [vT, t.property]
         have h2 : (∑ t : {t : T // ¬ (t ≠ f u₀)},
-            (if h : t.1 = f u₀ then (0 : K) else g ⟨t.1, h⟩) • (c t.1).2) = 0 := by
+            (if h : t.val = f u₀ then (0 : K) else g ⟨t.val, h⟩) • (c t.val).2) = 0 := by
           refine Finset.sum_eq_zero fun t _ ↦ ?_
-          have ht : t.1 = f u₀ := Classical.not_not.mp t.2
+          have ht : t.val = f u₀ := Classical.not_not.mp t.property
           simp [ht]
         rw [h1, h2, add_zero]
     have hcoef := (Fintype.linearIndependent_iff.mp c.linearIndependent) _ hg_all
     intro t
-    simpa [t.2] using hcoef t.1
+    simpa [t.property] using hcoef t.val
   have hvT_span : ⊤ ≤ Submodule.span K (Set.range vT) := by
     intro z _
     let p : A₁ × B := (0, z)
@@ -551,23 +552,23 @@ private lemma isComplete_snd_of_ofMatrix_one_prod {K : Type u} {B : Type v} [Fie
       · intro t _ ht
         rw [Prod.smul_fst, ofMatrix_smul_apply, hfst_t_zero t ht, ofMatrix_zero_apply, mul_zero]
       · intro hni; exact (hni (Finset.mem_univ (f u₀))).elim
-    have hz_eq : z = ∑ t : T', c.repr p t.1 • vT t := by
+    have hz_eq : z = ∑ t : T', c.repr p t.val • vT t := by
       have h2 := congrArg (fun q : A₁ × B ↦ q.2) hp_sum
       rw [Prod.snd_sum] at h2
       change z = ∑ t : T, (c.repr p t • c t).2 at h2
       simp only [Prod.smul_snd] at h2
       rw [h2, ← Fintype.sum_subtype_add_sum_subtype (fun t : T ↦ t ≠ f u₀)
         (fun t ↦ c.repr p t • (c t).2)]
-      have hpart2 : (∑ t : {t : T // ¬ (t ≠ f u₀)}, c.repr p t.1 • (c t.1).2) = 0 := by
+      have hpart2 : (∑ t : {t : T // ¬ (t ≠ f u₀)}, c.repr p t.val • (c t.val).2) = 0 := by
         refine Finset.sum_eq_zero fun t _ ↦ ?_
-        have ht : t.1 = f u₀ := Classical.not_not.mp t.2
+        have ht : t.val = f u₀ := Classical.not_not.mp t.property
         rw [ht, hcoef₀, zero_smul]
       rw [hpart2, add_zero]
     rw [hz_eq]
     exact Submodule.sum_mem _ fun t _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨t, rfl⟩)
   let bS' : Module.Basis U' K S' := Module.Basis.mk hvS_li hvS_span
   let bT' : Module.Basis T' K B := Module.Basis.mk hvT_li hvT_span
-  let f' : U' → T' := fun u ↦ ⟨f u.1, fun h ↦ u.2 (hf h)⟩
+  let f' : U' → T' := fun u ↦ ⟨f u.val, fun h ↦ u.property (hf h)⟩
   have hf' : Function.Injective f' := fun u₁ u₂ h ↦ Subtype.ext (hf (Subtype.mk.inj h))
   let eqU : U' ≃ Set.range bS' := Equiv.ofInjective bS' bS'.injective
   let eqT : T' ≃ Set.range bT' := Equiv.ofInjective bT' bT'.injective
@@ -579,17 +580,17 @@ private lemma isComplete_snd_of_ofMatrix_one_prod {K : Type u} {B : Type v} [Fie
   · apply Subtype.ext
     simp only [MulMemClass.coe_mul, ZeroMemClass.coe_zero, bS'', Module.Basis.reindex_apply,
       bS', Module.Basis.coe_mk, vS]
-    have hmul0 : (bS (eqU.symm u₁).1 : A₁ × B) * (bS (eqU.symm u₂).1 : A₁ × B) = 0 :=
+    have hmul0 : (bS (eqU.symm u₁).val : A₁ × B) * (bS (eqU.symm u₂).val : A₁ × B) = 0 :=
       congrArg Subtype.val ((isNaturalBasis_iff bS).mp hbS _ _
         (Subtype.coe_ne_coe.mpr (eqU.symm.injective.ne hu)))
     exact congrArg Prod.snd hmul0
   · simp only [bT'', Module.Basis.reindex_apply, bT', Module.Basis.coe_mk, vT]
-    have hmul0 : c (eqT.symm t₁).1 * c (eqT.symm t₂).1 = 0 :=
+    have hmul0 : c (eqT.symm t₁).val * c (eqT.symm t₂).val = 0 :=
       (isNaturalBasis_iff c).mp hc _ _ (Subtype.coe_ne_coe.mpr (eqT.symm.injective.ne ht))
     exact congrArg Prod.snd hmul0
   · simp only [bS'', bT'', f'', Module.Basis.reindex_apply, Equiv.symm_apply_apply,
       bS', bT', Module.Basis.coe_mk, vS, vT, f']
-    exact congrArg Prod.snd (hcompat (eqU.symm u).1)
+    exact congrArg Prod.snd (hcompat (eqU.symm u).val)
 
 end ModelCompletenessAndSplitting
 
@@ -602,10 +603,10 @@ private lemma lowerPower_map_projAnnihilator {ι K E : Type*} [Field K] [NonUnit
     (hb : IsNaturalBasis b) [Fintype {i : ι // b i * b i ≠ 0}] (r : ℕ) (hr : 1 ≤ r) :
     (NonAssocAlgebra.lowerPower K E r).map (projAnnihilator b hb :
       E →ₗ[K] OfMatrix (Matrix.of fun i j : {i : ι // b i * b i ≠ 0} ↦
-        structureMatrix b i.1 j.1)) ≤
+        structureMatrix b i.val j.val)) ≤
       NonAssocAlgebra.lowerPower K
         (OfMatrix (Matrix.of fun i j : {i : ι // b i * b i ≠ 0} ↦
-          structureMatrix b i.1 j.1)) r := by
+          structureMatrix b i.val j.val)) r := by
   induction r using Nat.strong_induction_on with
   | ind r ih =>
     rcases r with _ | _ | r
@@ -637,7 +638,8 @@ private lemma not_isNilpotent_projAnnihilator {ι K E : Type*} [Field K] [NonUni
     (b : Module.Basis ι K E) (hb : IsNaturalBasis b) [Fintype {i : ι // b i * b i ≠ 0}]
     (hnotnil : ¬ NonAssocAlgebra.IsNilpotent K E) :
     ¬ NonAssocAlgebra.IsNilpotent K
-      (OfMatrix (Matrix.of fun i j : {i : ι // b i * b i ≠ 0} ↦ structureMatrix b i.1 j.1)) := by
+      (OfMatrix (Matrix.of fun i j : {i : ι // b i * b i ≠ 0} ↦ structureMatrix b i.val j.val)) :=
+          by
   rintro ⟨k, hk, hbotF⟩
   apply hnotnil
   refine ⟨2 * k, by omega, le_bot_iff.mp ?_⟩
@@ -871,7 +873,7 @@ private theorem exists_iso_idem_ofMatrix {K : Type u} [Field K] [IsAlgClosed K]
           Fintype.card_subtype_lt (p := fun i : Fin n ↦ b i * b i ≠ 0) (x := j₀) (by simp [hj₀])
         simpa [p] using hlt
       let eqP : I ≃ Fin p := Fintype.equivFin I
-      let ωBarI : Matrix I I K := Matrix.of fun i j : I ↦ structureMatrix b i.1 j.1
+      let ωBarI : Matrix I I K := Matrix.of fun i j : I ↦ structureMatrix b i.val j.val
       let ωBar : Matrix (Fin p) (Fin p) K := ωBarI.submatrix eqP.symm eqP.symm
       let F := OfMatrix ωBar
       have hFI_comp : IsComplete K (OfMatrix ωBarI) :=
@@ -979,7 +981,7 @@ private theorem exists_iso_idem_ofMatrix {K : Type u} [Field K] [IsAlgClosed K]
               Fintype.card_subtype_lt (p := fun k : Fin n ↦ c k * c k ≠ 0) (x := k₀) (by simp [hk₀])
             simpa [pc] using hlt
           let eqPc : Ic ≃ Fin pc := Fintype.equivFin Ic
-          let ωBarCI : Matrix Ic Ic K := Matrix.of fun r s : Ic ↦ structureMatrix c r.1 s.1
+          let ωBarCI : Matrix Ic Ic K := Matrix.of fun r s : Ic ↦ structureMatrix c r.val s.val
           let ωBarC : Matrix (Fin pc) (Fin pc) K := ωBarCI.submatrix eqPc.symm eqPc.symm
           let Fc := OfMatrix ωBarC
           have hFcI_comp : IsComplete K (OfMatrix ωBarCI) :=

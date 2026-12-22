@@ -9,7 +9,8 @@ public import PaperLib.Analysis.Normed.PositiveSphere.LpConeExtension
 
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Convex.StrictConvexSpace
-import Mathlib.Analysis.Convex.Uniform
+import Mathlib.Analysis.Convex.Uniform.Function
+import Mathlib.Analysis.Convex.Uniform.Space
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -39,6 +40,11 @@ All results are proved under standard Lean axioms.
 
 * `MeasureTheory.Lp.existsUnique_linearIsometryEquiv_of_isNormAdditiveMap`
 * `MeasureTheory.Lp.existsUnique_isComplexLinearIsometricOrderIso_of_isNormAdditiveMap`
+
+## References
+
+* Min-Ruei Lin, *Metric Rigidity in Anchored Sobolev Spaces on Intervals*, arXiv:2607.27646
+  (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -208,15 +214,15 @@ private lemma injective_of_isNormAdditiveMap (hp1 : 1 < p) (hp_top : p ≠ ∞)
     Function.Injective φ := by
   let _ : StrictConvexSpace ℝ (Lp ℝ p μ) := Lp.strictConvexSpace hp1 hp_top
   intro x y hxy
-  have hnorm : ‖x.1 + y.1‖ = ‖x.1‖ + 1 := by
-    calc ‖x.1 + y.1‖
-        = ‖(φ x).1 + (φ y).1‖ := (isNormAdditiveMap_apply hφ x y).symm
-      _ = ‖(2 : ℝ) • (φ y).1‖ := by rw [hxy, two_smul]
-      _ = 2 := by rw [norm_smul, Real.norm_eq_abs, abs_of_pos two_pos, (φ y).2.1, mul_one]
-      _ = ‖x.1‖ + 1 := by rw [x.2.1]; norm_num
+  have hnorm : ‖x.val + y.val‖ = ‖x.val‖ + 1 := by
+    calc ‖x.val + y.val‖
+        = ‖(φ x).val + (φ y).val‖ := (isNormAdditiveMap_apply hφ x y).symm
+      _ = ‖(2 : ℝ) • (φ y).val‖ := by rw [hxy, two_smul]
+      _ = 2 := by rw [norm_smul, Real.norm_eq_abs, abs_of_pos two_pos, (φ y).property.1, mul_one]
+      _ = ‖x.val‖ + 1 := by rw [x.property.1]; norm_num
   ext1
-  have heq := eq_norm_smul_of_norm_add_eq y.2.1 hnorm
-  rw [x.2.1, one_smul] at heq
+  have heq := eq_norm_smul_of_norm_add_eq y.property.1 hnorm
+  rw [x.property.1, one_smul] at heq
   exact heq
 
 private lemma continuous_of_isNormAdditiveMap (hp1 : 1 < p) (hp_top : p ≠ ∞)
@@ -230,19 +236,19 @@ private lemma continuous_of_isNormAdditiveMap (hp1 : 1 < p) (hp_top : p ≠ ∞)
   obtain ⟨δ, hδ, huc⟩ := exists_forall_sphere_dist_add_le_two_sub (E := Lp ℝ p ν) hε
   refine ⟨δ, hδ, fun y hyx ↦ ?_⟩
   rw [Subtype.dist_eq, dist_eq_norm_sub] at hyx ⊢
-  have hsum_gt : 2 - δ < ‖(ψ y).1 + (ψ x).1‖ := by
-    have htwo : (2 : ℝ) = ‖(y.1 + x.1) + (x.1 - y.1)‖ := by
-      have halg : (y.1 + x.1) + (x.1 - y.1) = (2 : ℝ) • x.1 := by module
-      rw [halg, norm_smul, Real.norm_eq_abs, abs_of_pos two_pos, x.2.1, mul_one]
-    have htri : 2 ≤ ‖y.1 + x.1‖ + ‖y.1 - x.1‖ := by
-      calc (2 : ℝ) = ‖(y.1 + x.1) + (x.1 - y.1)‖ := htwo
-        _ ≤ ‖y.1 + x.1‖ + ‖x.1 - y.1‖ := norm_add_le _ _
-        _ = ‖y.1 + x.1‖ + ‖y.1 - x.1‖ := by rw [norm_sub_rev]
+  have hsum_gt : 2 - δ < ‖(ψ y).val + (ψ x).val‖ := by
+    have htwo : (2 : ℝ) = ‖(y.val + x.val) + (x.val - y.val)‖ := by
+      have halg : (y.val + x.val) + (x.val - y.val) = (2 : ℝ) • x.val := by module
+      rw [halg, norm_smul, Real.norm_eq_abs, abs_of_pos two_pos, x.property.1, mul_one]
+    have htri : 2 ≤ ‖y.val + x.val‖ + ‖y.val - x.val‖ := by
+      calc (2 : ℝ) = ‖(y.val + x.val) + (x.val - y.val)‖ := htwo
+        _ ≤ ‖y.val + x.val‖ + ‖x.val - y.val‖ := norm_add_le _ _
+        _ = ‖y.val + x.val‖ + ‖y.val - x.val‖ := by rw [norm_sub_rev]
     rw [isNormAdditiveMap_apply hψ y x]
     linarith
   by_contra hge
   push Not at hge
-  exact (not_le_of_gt hsum_gt) (huc (ψ y).2.1 (ψ x).2.1 hge)
+  exact (not_le_of_gt hsum_gt) (huc (ψ y).property.1 (ψ x).property.1 hge)
 
 omit [Fact (1 ≤ p)] in
 private lemma norm_rpow_add_eq_iff_inf_eq_zero (hp1 : 1 < p) (hp_top : p ≠ ∞)
@@ -288,15 +294,15 @@ private lemma norm_rpow_add_eq_iff_inf_eq_zero (hp1 : 1 < p) (hp_top : p ≠ ∞
 
 private lemma inf_eq_zero_iff_norm_add (hp1 : 1 < p) (hp_top : p ≠ ∞)
     {x y : NormedSpace.positiveUnitSphere (Lp ℝ p μ)} :
-    x.1 ⊓ y.1 = 0 ↔ ‖x.1 + y.1‖ = (2 : ℝ) ^ (1 / p.toReal) := by
+    x.val ⊓ y.val = 0 ↔ ‖x.val + y.val‖ = (2 : ℝ) ^ (1 / p.toReal) := by
   have hq0 : p.toReal ≠ 0 := (zero_lt_one.trans (one_lt_toReal hp1 hp_top)).ne'
-  rw [← norm_rpow_add_eq_iff_inf_eq_zero hp1 hp_top x.2.2 y.2.2, x.2.1, y.2.1, Real.one_rpow,
-    one_div]
+  rw [← norm_rpow_add_eq_iff_inf_eq_zero hp1 hp_top x.property.2 y.property.2, x.property.1,
+    y.property.1, Real.one_rpow, one_div]
   have htwo : (1 : ℝ) + 1 = 2 := by norm_num
   rw [htwo]
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, Real.rpow_inv_rpow (by norm_num) hq0]⟩
-  calc ‖x.1 + y.1‖
-      = (‖x.1 + y.1‖ ^ p.toReal) ^ p.toReal⁻¹ :=
+  calc ‖x.val + y.val‖
+      = (‖x.val + y.val‖ ^ p.toReal) ^ p.toReal⁻¹ :=
         (Real.rpow_rpow_inv (norm_nonneg _) hq0).symm
     _ = (2 : ℝ) ^ p.toReal⁻¹ := by rw [h]
 
@@ -305,7 +311,7 @@ private lemma map_inf_eq_zero_iff_of_isNormAdditiveMap (hp1 : 1 < p) (hp_top : p
       NormedSpace.positiveUnitSphere (Lp ℝ p ν)}
     (hψ : NormedSpace.IsNormAdditiveMap ψ)
     {x y : NormedSpace.positiveUnitSphere (Lp ℝ p μ)} :
-    (ψ x).1 ⊓ (ψ y).1 = 0 ↔ x.1 ⊓ y.1 = 0 := by
+    (ψ x).val ⊓ (ψ y).val = 0 ↔ x.val ⊓ y.val = 0 := by
   rw [inf_eq_zero_iff_norm_add hp1 hp_top, inf_eq_zero_iff_norm_add hp1 hp_top,
     isNormAdditiveMap_apply hψ x y]
 
@@ -317,21 +323,22 @@ variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
   {μ : Measure α} {ν : Measure β} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 private noncomputable def disjSphereComb (hp1 : 1 < p) (hp_top : p ≠ ∞)
-    {u v : NormedSpace.positiveUnitSphere (Lp ℝ p μ)} (huv : u.1 ⊓ v.1 = 0)
+    {u v : NormedSpace.positiveUnitSphere (Lp ℝ p μ)} (huv : u.val ⊓ v.val = 0)
     {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a ^ p.toReal + b ^ p.toReal = 1) :
     NormedSpace.positiveUnitSphere (Lp ℝ p μ) :=
-  ⟨a • u.1 + b • v.1, by
+  ⟨a • u.val + b • v.val, by
     rw [NormedSpace.mem_positiveUnitSphere_iff]
     have hq0 : p.toReal ≠ 0 := (zero_lt_one.trans (one_lt_toReal hp1 hp_top)).ne'
-    have hdisj : (a • u.1) ⊓ (b • v.1) = 0 := smul_inf_smul_eq_zero ha hb u.2.2 v.2.2 huv
-    have hrpow : ‖a • u.1 + b • v.1‖ ^ p.toReal = 1 := by
+    have hdisj : (a • u.val) ⊓ (b • v.val) = 0 :=
+      smul_inf_smul_eq_zero ha hb u.property.2 v.property.2 huv
+    have hrpow : ‖a • u.val + b • v.val‖ ^ p.toReal = 1 := by
       rw [(norm_rpow_add_eq_iff_inf_eq_zero hp1 hp_top
-          (smul_nonneg ha u.2.2) (smul_nonneg hb v.2.2)).mpr hdisj,
+          (smul_nonneg ha u.property.2) (smul_nonneg hb v.property.2)).mpr hdisj,
         norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg ha,
-        abs_of_nonneg hb, u.2.1, v.2.1, mul_one, mul_one, hab]
-    refine ⟨?_, add_nonneg (smul_nonneg ha u.2.2) (smul_nonneg hb v.2.2)⟩
-    calc ‖a • u.1 + b • v.1‖
-        = (‖a • u.1 + b • v.1‖ ^ p.toReal) ^ p.toReal⁻¹ :=
+        abs_of_nonneg hb, u.property.1, v.property.1, mul_one, mul_one, hab]
+    refine ⟨?_, add_nonneg (smul_nonneg ha u.property.2) (smul_nonneg hb v.property.2)⟩
+    calc ‖a • u.val + b • v.val‖
+        = (‖a • u.val + b • v.val‖ ^ p.toReal) ^ p.toReal⁻¹ :=
           (Real.rpow_rpow_inv (norm_nonneg _) hq0).symm
       _ = 1 := by rw [hrpow, Real.one_rpow]⟩
 
@@ -494,60 +501,62 @@ private lemma isNormAdditiveMap_disjSphereComb (hp1 : 1 < p) (hp_top : p ≠ ∞
     {ψ : NormedSpace.positiveUnitSphere (Lp ℝ p μ) →
       NormedSpace.positiveUnitSphere (Lp ℝ p ν)}
     (hψ : NormedSpace.IsNormAdditiveMap ψ)
-    {u v : NormedSpace.positiveUnitSphere (Lp ℝ p μ)} (huv : u.1 ⊓ v.1 = 0)
+    {u v : NormedSpace.positiveUnitSphere (Lp ℝ p μ)} (huv : u.val ⊓ v.val = 0)
     {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : a ^ p.toReal + b ^ p.toReal = 1) :
-    (ψ (disjSphereComb hp1 hp_top huv ha.le hb.le hab)).1 =
-      a • (ψ u).1 + b • (ψ v).1 := by
+    (ψ (disjSphereComb hp1 hp_top huv ha.le hb.le hab)).val =
+      a • (ψ u).val + b • (ψ v).val := by
   let q : ℝ := p.toReal
   have hq0 : 0 < q := zero_lt_one.trans (one_lt_toReal hp1 hp_top)
   let w := disjSphereComb hp1 hp_top huv ha.le hb.le hab
-  let u' : Lp ℝ p ν := (ψ u).1
-  let v' : Lp ℝ p ν := (ψ v).1
-  let w' : Lp ℝ p ν := (ψ w).1
+  let u' : Lp ℝ p ν := (ψ u).val
+  let v' : Lp ℝ p ν := (ψ v).val
+  let w' : Lp ℝ p ν := (ψ w).val
   have hu'v' : u' ⊓ v' = 0 :=
     (map_inf_eq_zero_iff_of_isNormAdditiveMap hp1 hp_top hψ).mpr huv
   have hwu_pow : ‖w' + u'‖ ^ q = (a + 1) ^ q + (1 - a ^ q) := by
-    have hwu_eq : w.1 + u.1 = (a + 1) • u.1 + b • v.1 := by
-      change (a • u.1 + b • v.1) + u.1 = (a + 1) • u.1 + b • v.1; module
-    have hdisj : ((a + 1) • u.1) ⊓ (b • v.1) = 0 :=
-      smul_inf_smul_eq_zero (by linarith) hb.le u.2.2 v.2.2 huv
+    have hwu_eq : w.val + u.val = (a + 1) • u.val + b • v.val := by
+      change (a • u.val + b • v.val) + u.val = (a + 1) • u.val + b • v.val; module
+    have hdisj : ((a + 1) • u.val) ⊓ (b • v.val) = 0 :=
+      smul_inf_smul_eq_zero (by linarith) hb.le u.property.2 v.property.2 huv
     rw [isNormAdditiveMap_apply hψ w u, hwu_eq,
       (norm_rpow_add_eq_iff_inf_eq_zero hp1 hp_top
-        (smul_nonneg (by linarith) u.2.2) (smul_nonneg hb.le v.2.2)).mpr hdisj,
+        (smul_nonneg (by linarith) u.property.2) (smul_nonneg hb.le v.property.2)).mpr hdisj,
       norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs,
-      abs_of_pos (by linarith), abs_of_pos hb, u.2.1, v.2.1, mul_one, mul_one]
+      abs_of_pos (by linarith), abs_of_pos hb, u.property.1, v.property.1, mul_one, mul_one]
     change (a + 1) ^ q + b ^ q = (a + 1) ^ q + (1 - a ^ q); linarith
   have hwv_pow : ‖w' + v'‖ ^ q = (b + 1) ^ q + (1 - b ^ q) := by
-    have hwv_eq : w.1 + v.1 = a • u.1 + (b + 1) • v.1 := by
-      change (a • u.1 + b • v.1) + v.1 = a • u.1 + (b + 1) • v.1; module
-    have hdisj : (a • u.1) ⊓ ((b + 1) • v.1) = 0 :=
-      smul_inf_smul_eq_zero ha.le (by linarith) u.2.2 v.2.2 huv
+    have hwv_eq : w.val + v.val = a • u.val + (b + 1) • v.val := by
+      change (a • u.val + b • v.val) + v.val = a • u.val + (b + 1) • v.val; module
+    have hdisj : (a • u.val) ⊓ ((b + 1) • v.val) = 0 :=
+      smul_inf_smul_eq_zero ha.le (by linarith) u.property.2 v.property.2 huv
     rw [isNormAdditiveMap_apply hψ w v, hwv_eq,
       (norm_rpow_add_eq_iff_inf_eq_zero hp1 hp_top
-        (smul_nonneg ha.le u.2.2) (smul_nonneg (by linarith) v.2.2)).mpr hdisj,
+        (smul_nonneg ha.le u.property.2) (smul_nonneg (by linarith) v.property.2)).mpr hdisj,
       norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs,
-      abs_of_pos ha, abs_of_pos (by linarith), u.2.1, v.2.1, mul_one, mul_one]
+      abs_of_pos ha, abs_of_pos (by linarith), u.property.1, v.property.1, mul_one, mul_one]
     change a ^ q + (b + 1) ^ q = (b + 1) ^ q + (1 - b ^ q); linarith
   obtain ⟨wA, wB, wC, hwA0, hwB0, hwC0, hdAB, hdAC, hdBC, huB, huC, hvA, hvC, hw_eq⟩ :=
     exists_disjoint_support_decomp (u' := u') (v' := v') (w' := w')
-      (ψ u).2.2 (ψ v).2.2 (ψ w).2.2 hu'v'
+      (ψ u).property.2 (ψ v).property.2 (ψ w).property.2 hu'v'
   have hd_ABC : wA ⊓ (wB + wC) = 0 := inf_add_eq_zero_of_inf_eq_zero hwA0 hwB0 hwC0 hdAB hdAC
   have hd_BAC : wB ⊓ (wA + wC) = 0 :=
     inf_add_eq_zero_of_inf_eq_zero hwB0 hwA0 hwC0 (inf_comm wA wB ▸ hdAB) hdBC
   have hxyz : ‖wA‖ ^ q + ‖wB‖ ^ q + ‖wC‖ ^ q = 1 := by
-    have h1 : ‖w'‖ ^ q = (1 : ℝ) := by rw [(ψ w).2.1, Real.one_rpow]
+    have h1 : ‖w'‖ ^ q = (1 : ℝ) := by rw [(ψ w).property.1, Real.one_rpow]
     have hrew : w' = wA + (wB + wC) := by rw [hw_eq, add_assoc]
     rw [hrew, (norm_rpow_add_eq_iff_inf_eq_zero hp1 hp_top hwA0 (add_nonneg hwB0 hwC0)).mpr hd_ABC,
       (norm_rpow_add_eq_iff_inf_eq_zero hp1 hp_top hwB0 hwC0).mpr hdBC] at h1
     linarith
   have ha1 : a ≤ 1 := rpow_le_one_of_le hq0 ha.le (by linarith [Real.rpow_nonneg hb.le q])
   have hb1 : b ≤ 1 := rpow_le_one_of_le hq0 hb.le (by linarith [Real.rpow_nonneg ha.le q])
-  have hcomp_u := decomp_component_le_and_eq hp1 hp_top (ψ u).2.1 (ψ u).2.2 hwA0
-    (add_nonneg hwB0 hwC0) hd_ABC (inf_add_eq_zero_of_inf_eq_zero (ψ u).2.2 hwB0 hwC0 huB huC)
+  have hcomp_u := decomp_component_le_and_eq hp1 hp_top (ψ u).property.1 (ψ u).property.2 hwA0
+    (add_nonneg hwB0 hwC0) hd_ABC
+    (inf_add_eq_zero_of_inf_eq_zero (ψ u).property.2 hwB0 hwC0 huB huC)
     (by rw [(norm_rpow_add_eq_iff_inf_eq_zero hp1 hp_top hwB0 hwC0).mpr hdBC]; linarith)
     ha.le ha1 (by simpa only [← add_assoc, ← hw_eq] using hwu_pow)
-  have hcomp_v := decomp_component_le_and_eq hp1 hp_top (ψ v).2.1 (ψ v).2.2 hwB0
-    (add_nonneg hwA0 hwC0) hd_BAC (inf_add_eq_zero_of_inf_eq_zero (ψ v).2.2 hwA0 hwC0 hvA hvC)
+  have hcomp_v := decomp_component_le_and_eq hp1 hp_top (ψ v).property.1 (ψ v).property.2 hwB0
+    (add_nonneg hwA0 hwC0) hd_BAC
+    (inf_add_eq_zero_of_inf_eq_zero (ψ v).property.2 hwA0 hwC0 hvA hvC)
     (by rw [(norm_rpow_add_eq_iff_inf_eq_zero hp1 hp_top hwA0 hwC0).mpr hdAC]; linarith)
     hb.le hb1 (by
       have hrew : wB + (wA + wC) = w' := by rw [hw_eq]; abel
@@ -582,7 +591,7 @@ private noncomputable def coneExtend
       NormedSpace.positiveUnitSphere (Lp ℝ p ν))
     (u : Lp ℝ p μ) : Lp ℝ p ν := by
   classical
-  exact if hu : 0 ≤ u ∧ u ≠ 0 then ‖u‖ • (ψ (toPosUnitSphere hu.1 hu.2)).1 else 0
+  exact if hu : 0 ≤ u ∧ u ≠ 0 then ‖u‖ • (ψ (toPosUnitSphere hu.1 hu.2)).val else 0
 
 private lemma coneExtend_zero
     (ψ : NormedSpace.positiveUnitSphere (Lp ℝ p μ) →
@@ -598,17 +607,17 @@ private lemma coneExtend_sphere
     (ψ : NormedSpace.positiveUnitSphere (Lp ℝ p μ) →
       NormedSpace.positiveUnitSphere (Lp ℝ p ν))
     (x : NormedSpace.positiveUnitSphere (Lp ℝ p μ)) :
-    coneExtend ψ x.1 = (ψ x).1 := by
+    coneExtend ψ x.val = (ψ x).val := by
   classical
-  have hx_ne : x.1 ≠ 0 := by
+  have hx_ne : x.val ≠ 0 := by
     intro h0
-    exact zero_ne_one ((by rw [h0, norm_zero] : ‖x.1‖ = 0).symm.trans x.2.1)
+    exact zero_ne_one ((by rw [h0, norm_zero] : ‖x.val‖ = 0).symm.trans x.property.1)
   dsimp only [coneExtend]
   split_ifs with h
   · have hsub : toPosUnitSphere h.1 h.2 = x := by
-      ext1; change ‖x.1‖⁻¹ • x.1 = x.1; simp [x.2.1]
-    rw [hsub, x.2.1, one_smul]
-  · exact False.elim (h ⟨x.2.2, hx_ne⟩)
+      ext1; change ‖x.val‖⁻¹ • x.val = x.val; simp [x.property.1]
+    rw [hsub, x.property.1, one_smul]
+  · exact False.elim (h ⟨x.property.2, hx_ne⟩)
 
 private lemma coneExtend_nonneg
     (ψ : NormedSpace.positiveUnitSphere (Lp ℝ p μ) →
@@ -617,7 +626,7 @@ private lemma coneExtend_nonneg
   classical
   dsimp only [coneExtend]
   split_ifs with h
-  · exact smul_nonneg (norm_nonneg u) (ψ _).2.2
+  · exact smul_nonneg (norm_nonneg u) (ψ _).property.2
   · exact le_rfl
 
 private lemma coneExtend_norm
@@ -627,7 +636,7 @@ private lemma coneExtend_norm
   classical
   dsimp only [coneExtend]
   split_ifs with h
-  · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (norm_nonneg u), (ψ _).2.1, mul_one]
+  · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (norm_nonneg u), (ψ _).property.1, mul_one]
   · have hu0 : u = 0 := by by_contra hne; exact h ⟨hu, hne⟩
     rw [hu0, norm_zero, norm_zero]
 
@@ -670,13 +679,13 @@ private lemma coneExtend_leftInv
   · rw [hu0, coneExtend_zero, coneExtend_zero]
   · have hn : 0 < ‖u‖ := norm_pos_iff.mpr hu0
     let xu := toPosUnitSphere hu hu0
-    have hu_eq : u = ‖u‖ • xu.1 := (smul_inv_smul₀ hn.ne' u).symm
+    have hu_eq : u = ‖u‖ • xu.val := (smul_inv_smul₀ hn.ne' u).symm
     calc coneExtend ψ₂ (coneExtend ψ₁ u)
-        = coneExtend ψ₂ (coneExtend ψ₁ (‖u‖ • xu.1)) :=
+        = coneExtend ψ₂ (coneExtend ψ₁ (‖u‖ • xu.val)) :=
           congrArg (fun z ↦ coneExtend ψ₂ (coneExtend ψ₁ z)) hu_eq
-      _ = ‖u‖ • (ψ₂ (ψ₁ xu)).1 := by
-          rw [coneExtend_smul ψ₁ hn.le xu.2.2, coneExtend_sphere ψ₁ xu,
-            coneExtend_smul ψ₂ hn.le (ψ₁ xu).2.2, coneExtend_sphere ψ₂ (ψ₁ xu)]
+      _ = ‖u‖ • (ψ₂ (ψ₁ xu)).val := by
+          rw [coneExtend_smul ψ₁ hn.le xu.property.2, coneExtend_sphere ψ₁ xu,
+            coneExtend_smul ψ₂ hn.le (ψ₁ xu).property.2, coneExtend_sphere ψ₂ (ψ₁ xu)]
       _ = u := by rw [hinv xu, ← hu_eq]
 
 private lemma coneExtend_continuousOn
@@ -707,19 +716,19 @@ private lemma coneExtend_continuousOn
       rw [norm_sub_rev] at htri
       linarith
     let xv := toPosUnitSphere hv (norm_pos_iff.mp hnv)
-    have hFu : coneExtend ψ u = ‖u‖ • (ψ xu).1 := by
-      rw [← coneExtend_sphere ψ xu, ← coneExtend_smul ψ hnu.le xu.2.2]
+    have hFu : coneExtend ψ u = ‖u‖ • (ψ xu).val := by
+      rw [← coneExtend_sphere ψ xu, ← coneExtend_smul ψ hnu.le xu.property.2]
       exact congrArg (coneExtend ψ) (smul_inv_smul₀ hnu.ne' u).symm
-    have hFv : coneExtend ψ v = ‖v‖ • (ψ xv).1 := by
-      rw [← coneExtend_sphere ψ xv, ← coneExtend_smul ψ hnv.le xv.2.2]
+    have hFv : coneExtend ψ v = ‖v‖ • (ψ xv).val := by
+      rw [← coneExtend_sphere ψ xv, ← coneExtend_smul ψ hnv.le xv.property.2]
       exact congrArg (coneExtend ψ) (smul_inv_smul₀ hnv.ne' v).symm
     have hdist_xv : dist xv xu < δ₁ := by
       rw [Subtype.dist_eq, dist_eq_norm_sub]
-      have hscaled : ‖u‖ * ‖xv.1 - xu.1‖ ≤ 2 * ‖v - u‖ := by
-        have hid : ‖u‖ • (xv.1 - xu.1) = (‖u‖ * ‖v‖⁻¹ - 1) • v + (v - u) := by
+      have hscaled : ‖u‖ * ‖xv.val - xu.val‖ ≤ 2 * ‖v - u‖ := by
+        have hid : ‖u‖ • (xv.val - xu.val) = (‖u‖ * ‖v‖⁻¹ - 1) • v + (v - u) := by
           change ‖u‖ • (‖v‖⁻¹ • v - ‖u‖⁻¹ • u) = (‖u‖ * ‖v‖⁻¹ - 1) • v + (v - u)
           rw [smul_sub, smul_smul, smul_inv_smul₀ hnu.ne']; module
-        have hn_eq : ‖‖u‖ • (xv.1 - xu.1)‖ = ‖u‖ * ‖xv.1 - xu.1‖ := by
+        have hn_eq : ‖‖u‖ • (xv.val - xu.val)‖ = ‖u‖ * ‖xv.val - xu.val‖ := by
           rw [norm_smul, Real.norm_eq_abs, abs_of_pos hnu]
         have h1 : ‖(‖u‖ * ‖v‖⁻¹ - 1) • v‖ = |‖u‖ - ‖v‖| := by
           have hmul : |‖u‖ * ‖v‖⁻¹ - 1| * ‖v‖ = |(‖u‖ * ‖v‖⁻¹ - 1) * ‖v‖| := by
@@ -735,24 +744,24 @@ private lemma coneExtend_continuousOn
               rw [abs_sub_comm]
               exact abs_norm_sub_norm_le v u
           _ = 2 * ‖v - u‖ := by ring
-      have hlt : ‖u‖ * ‖xv.1 - xu.1‖ < δ₁ * ‖u‖ := by linarith
+      have hlt : ‖u‖ * ‖xv.val - xu.val‖ < δ₁ * ‖u‖ := by linarith
       exact lt_of_mul_lt_mul_right (by simpa only [mul_comm] using hlt) hnu.le
-    have hψ_lt : ‖(ψ xv).1 - (ψ xu).1‖ < ε / (2 * ‖u‖) := by
+    have hψ_lt : ‖(ψ xv).val - (ψ xu).val‖ < ε / (2 * ‖u‖) := by
       simpa only [Subtype.dist_eq, dist_eq_norm_sub] using hψ_cont xv hdist_xv
     rw [hFv, hFu]
-    have hsplit : ‖v‖ • (ψ xv).1 - ‖u‖ • (ψ xu).1 =
-        (‖v‖ - ‖u‖) • (ψ xv).1 + ‖u‖ • ((ψ xv).1 - (ψ xu).1) := by module
-    have hmul_lt : ‖u‖ * ‖(ψ xv).1 - (ψ xu).1‖ < ε / 2 := by
-      calc ‖u‖ * ‖(ψ xv).1 - (ψ xu).1‖
+    have hsplit : ‖v‖ • (ψ xv).val - ‖u‖ • (ψ xu).val =
+        (‖v‖ - ‖u‖) • (ψ xv).val + ‖u‖ • ((ψ xv).val - (ψ xu).val) := by module
+    have hmul_lt : ‖u‖ * ‖(ψ xv).val - (ψ xu).val‖ < ε / 2 := by
+      calc ‖u‖ * ‖(ψ xv).val - (ψ xu).val‖
           < ‖u‖ * (ε / (2 * ‖u‖)) := mul_lt_mul_of_pos_left hψ_lt hnu
         _ = ε / 2 := by field_simp [hnu.ne']
-    calc ‖‖v‖ • (ψ xv).1 - ‖u‖ • (ψ xu).1‖
-        = ‖(‖v‖ - ‖u‖) • (ψ xv).1 + ‖u‖ • ((ψ xv).1 - (ψ xu).1)‖ := by rw [hsplit]
-      _ ≤ ‖(‖v‖ - ‖u‖) • (ψ xv).1‖ + ‖‖u‖ • ((ψ xv).1 - (ψ xu).1)‖ := norm_add_le _ _
-      _ = |‖v‖ - ‖u‖| + ‖u‖ * ‖(ψ xv).1 - (ψ xu).1‖ := by
+    calc ‖‖v‖ • (ψ xv).val - ‖u‖ • (ψ xu).val‖
+        = ‖(‖v‖ - ‖u‖) • (ψ xv).val + ‖u‖ • ((ψ xv).val - (ψ xu).val)‖ := by rw [hsplit]
+      _ ≤ ‖(‖v‖ - ‖u‖) • (ψ xv).val‖ + ‖‖u‖ • ((ψ xv).val - (ψ xu).val)‖ := norm_add_le _ _
+      _ = |‖v‖ - ‖u‖| + ‖u‖ * ‖(ψ xv).val - (ψ xu).val‖ := by
           rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs,
-            abs_of_pos hnu, (ψ xv).2.1, mul_one]
-      _ ≤ ‖v - u‖ + ‖u‖ * ‖(ψ xv).1 - (ψ xu).1‖ :=
+            abs_of_pos hnu, (ψ xv).property.1, mul_one]
+      _ ≤ ‖v - u‖ + ‖u‖ * ‖(ψ xv).val - (ψ xu).val‖ :=
           add_le_add (abs_norm_sub_norm_le v u) le_rfl
       _ < ε / 2 + ε / 2 := add_lt_add hd_e2 hmul_lt
       _ = ε := add_halves ε
@@ -785,7 +794,7 @@ private lemma coneExtend_disj_add (hp1 : 1 < p) (hp_top : p ≠ ∞)
       have hc_ne : c ≠ 0 := hc_pos.ne'
       let xu := toPosUnitSphere hu hu0
       let xv := toPosUnitSphere hv hv0
-      have hxu_xv : xu.1 ⊓ xv.1 = 0 :=
+      have hxu_xv : xu.val ⊓ xv.val = 0 :=
         smul_inf_smul_eq_zero (inv_nonneg.mpr hnu.le) (inv_nonneg.mpr hnv.le) hu hv huv
       let a : ℝ := ‖u‖ / c
       let b : ℝ := ‖v‖ / c
@@ -796,19 +805,19 @@ private lemma coneExtend_disj_add (hp1 : 1 < p) (hp_top : p ≠ ∞)
         rw [Real.div_rpow hnu.le hc_pos.le q, Real.div_rpow hnv.le hc_pos.le q,
           ← add_div, ← hpow_uv, div_self (Real.rpow_pos_of_pos hc_pos q).ne']
       let w := disjSphereComb hp1 hp_top hxu_xv ha.le hb.le hab
-      have huv_eq : u + v = c • w.1 := by
+      have huv_eq : u + v = c • w.val := by
         change u + v = c • (a • (‖u‖⁻¹ • u) + b • (‖v‖⁻¹ • v))
         rw [smul_add, smul_smul, smul_smul, smul_smul, smul_smul]
         have hc1 : c * a * ‖u‖⁻¹ = 1 := by dsimp only [a]; field_simp [hc_ne, hnu.ne']
         have hc2 : c * b * ‖v‖⁻¹ = 1 := by dsimp only [b]; field_simp [hc_ne, hnv.ne']
         rw [hc1, hc2, one_smul, one_smul]
-      have hFu : coneExtend ψ u = ‖u‖ • (ψ xu).1 := by
-        rw [← coneExtend_sphere ψ xu, ← coneExtend_smul ψ hnu.le xu.2.2]
+      have hFu : coneExtend ψ u = ‖u‖ • (ψ xu).val := by
+        rw [← coneExtend_sphere ψ xu, ← coneExtend_smul ψ hnu.le xu.property.2]
         exact congrArg (coneExtend ψ) (smul_inv_smul₀ hnu.ne' u).symm
-      have hFv : coneExtend ψ v = ‖v‖ • (ψ xv).1 := by
-        rw [← coneExtend_sphere ψ xv, ← coneExtend_smul ψ hnv.le xv.2.2]
+      have hFv : coneExtend ψ v = ‖v‖ • (ψ xv).val := by
+        rw [← coneExtend_sphere ψ xv, ← coneExtend_smul ψ hnv.le xv.property.2]
         exact congrArg (coneExtend ψ) (smul_inv_smul₀ hnv.ne' v).symm
-      rw [huv_eq, coneExtend_smul ψ hc_pos.le w.2.2, coneExtend_sphere ψ w,
+      rw [huv_eq, coneExtend_smul ψ hc_pos.le w.property.2, coneExtend_sphere ψ w,
         isNormAdditiveMap_disjSphereComb hp1 hp_top hψ hxu_xv ha hb hab,
         smul_add, smul_smul, smul_smul, hFu, hFv]
       have hd1 : c * a = ‖u‖ := by dsimp only [a]; field_simp [hc_ne]
@@ -825,7 +834,7 @@ theorem existsUnique_linearIsometryEquiv_of_isNormAdditiveMap
     (hsurj : Function.Surjective φ) (hφ : NormedSpace.IsNormAdditiveMap φ) :
     ∃! T : Lp ℝ p μ ≃ₗᵢ[ℝ] Lp ℝ p ν,
       (∀ u, 0 ≤ T u ↔ 0 ≤ u) ∧
-        ∀ x : NormedSpace.positiveUnitSphere (Lp ℝ p μ), T x.1 = (φ x).1 := by
+        ∀ x : NormedSpace.positiveUnitSphere (Lp ℝ p μ), T x.val = (φ x).val := by
   let e : NormedSpace.positiveUnitSphere (Lp ℝ p μ) ≃
       NormedSpace.positiveUnitSphere (Lp ℝ p ν) :=
     Equiv.ofBijective φ ⟨injective_of_isNormAdditiveMap hp1 hp_top hφ, hsurj⟩
@@ -839,12 +848,12 @@ theorem existsUnique_linearIsometryEquiv_of_isNormAdditiveMap
     (fun _ ↦ coneExtend_nonneg e) (fun _ ↦ coneExtend_nonneg e.symm)
     hFG hGF (coneExtend_norm e) (coneExtend_smul e) (coneExtend_continuousOn he_cont)
     (coneExtend_disj_add hp1 hp_top he_norm)
-  have hT_eq : ∀ x : NormedSpace.positiveUnitSphere (Lp ℝ p μ), T x.1 = (φ x).1 := fun x ↦ by
-    change linearIsometryEquivOfPositiveCone _ _ _ _ _ _ _ _ _ _ _ x.1 = (φ x).1
+  have hT_eq : ∀ x : NormedSpace.positiveUnitSphere (Lp ℝ p μ), T x.val = (φ x).val := fun x ↦ by
+    change linearIsometryEquivOfPositiveCone _ _ _ _ _ _ _ _ _ _ _ x.val = (φ x).val
     rw [linearIsometryEquivOfPositiveCone_apply_of_nonneg hp_top (coneExtend e)
       (coneExtend e.symm) (fun _ ↦ coneExtend_nonneg e) (fun _ ↦ coneExtend_nonneg e.symm)
       hFG hGF (coneExtend_norm e) (coneExtend_smul e) (coneExtend_continuousOn he_cont)
-      (coneExtend_disj_add hp1 hp_top he_norm) x.2.2]
+      (coneExtend_disj_add hp1 hp_top he_norm) x.property.2]
     exact coneExtend_sphere e x
   refine ⟨T, ⟨linearIsometryEquivOfPositiveCone_nonneg_iff hp_top (coneExtend e)
     (coneExtend e.symm) (fun _ ↦ coneExtend_nonneg e) (fun _ ↦ coneExtend_nonneg e.symm)
@@ -855,11 +864,11 @@ theorem existsUnique_linearIsometryEquiv_of_isNormAdditiveMap
     · simp [hu0]
     · have hn : 0 < ‖u‖ := norm_pos_iff.mpr hu0
       let xu := toPosUnitSphere hu hu0
-      have hu_eq : u = ‖u‖ • xu.1 := (smul_inv_smul₀ hn.ne' u).symm
-      calc S u = S (‖u‖ • xu.1) := congrArg S hu_eq
-        _ = ‖u‖ • S xu.1 := map_smul S _ _
-        _ = ‖u‖ • T xu.1 := by rw [hS_eq xu, hT_eq xu]
-        _ = T (‖u‖ • xu.1) := (map_smul T _ _).symm
+      have hu_eq : u = ‖u‖ • xu.val := (smul_inv_smul₀ hn.ne' u).symm
+      calc S u = S (‖u‖ • xu.val) := congrArg S hu_eq
+        _ = ‖u‖ • S xu.val := map_smul S _ _
+        _ = ‖u‖ • T xu.val := by rw [hS_eq xu, hT_eq xu]
+        _ = T (‖u‖ • xu.val) := (map_smul T _ _).symm
         _ = T u := congrArg T hu_eq.symm
   refine LinearIsometryEquiv.ext fun f ↦ ?_
   rw [eq_posPart_sub_negPart f, map_sub, map_sub, hcone _ le_sup_right, hcone _ le_sup_right]
@@ -874,7 +883,7 @@ theorem existsUnique_isComplexLinearIsometricOrderIso_of_isNormAdditiveMap
     (hsurj : Function.Surjective φ) (hφ : NormedSpace.IsNormAdditiveMap φ) :
     ∃! Φ : Lp ℂ p μ ≃ₗᵢ[ℂ] Lp ℂ p ν,
       NormedSpace.IsComplexLinearIsometricOrderIso Φ ∧
-        ∀ x : NormedSpace.positiveUnitSphere (Lp ℂ p μ), Φ x.1 = (φ x).1 := by
+        ∀ x : NormedSpace.positiveUnitSphere (Lp ℂ p μ), Φ x.val = (φ x).val := by
   let e₁ := realPositiveUnitSphereEquiv (μ := μ) (p := p)
   let e₂ := realPositiveUnitSphereEquiv (μ := ν) (p := p)
   let φ₀ : NormedSpace.positiveUnitSphere (Lp ℝ p μ) →
@@ -883,30 +892,31 @@ theorem existsUnique_isComplexLinearIsometricOrderIso_of_isNormAdditiveMap
   have hφ₀_norm : NormedSpace.IsNormAdditiveMap φ₀ := by
     rw [NormedSpace.isNormAdditiveMap_iff]
     intro u v
-    calc ‖(φ₀ u).1 + (φ₀ v).1‖
-        = ‖(φ (e₁ u)).1 + (φ (e₁ v)).1‖ :=
+    calc ‖(φ₀ u).val + (φ₀ v).val‖
+        = ‖(φ (e₁ u)).val + (φ (e₁ v)).val‖ :=
           isNormAdditiveMap_apply
             (isNormAdditiveMap_realPositiveUnitSphereEquiv_symm (μ := ν) (p := p))
             (φ (e₁ u)) (φ (e₁ v))
-      _ = ‖(e₁ u).1 + (e₁ v).1‖ := isNormAdditiveMap_apply hφ (e₁ u) (e₁ v)
-      _ = ‖u.1 + v.1‖ :=
+      _ = ‖(e₁ u).val + (e₁ v).val‖ := isNormAdditiveMap_apply hφ (e₁ u) (e₁ v)
+      _ = ‖u.val + v.val‖ :=
           isNormAdditiveMap_apply
             (isNormAdditiveMap_realPositiveUnitSphereEquiv (μ := μ) (p := p)) u v
   obtain ⟨T₀, ⟨hT₀_ord, hT₀_eq⟩, _⟩ :=
     existsUnique_linearIsometryEquiv_of_isNormAdditiveMap hp1 hp_top (φ := φ₀)
       (e₂.symm.surjective.comp (hsurj.comp e₁.surjective)) hφ₀_norm
   let Φ : Lp ℂ p μ ≃ₗᵢ[ℂ] Lp ℂ p ν := complexifyOrderIso T₀ hT₀_ord
-  have hΦ_sphere : ∀ x : NormedSpace.positiveUnitSphere (Lp ℂ p μ), Φ x.1 = (φ x).1 := fun x ↦ by
+  have hΦ_sphere : ∀ x : NormedSpace.positiveUnitSphere (Lp ℂ p μ),
+      Φ x.val = (φ x).val := fun x ↦ by
     let u : NormedSpace.positiveUnitSphere (Lp ℝ p μ) := e₁.symm x
     have hxu : x = e₁ u := (e₁.apply_symm_apply x).symm
-    have hval : x.1 = ofRealLI ℂ p μ u.1 :=
+    have hval : x.val = ofRealLI ℂ p μ u.val :=
       (congrArg Subtype.val hxu).trans (realPositiveUnitSphereEquiv_coe u)
-    calc Φ x.1 = complexifyOrderIso T₀ hT₀_ord (ofRealLI ℂ p μ u.1) := by rw [hval]
-      _ = ofRealLI ℂ p ν (T₀ u.1) := complexifyOrderIso_ofReal T₀ hT₀_ord u.1
-      _ = ofRealLI ℂ p ν (φ₀ u).1 := by rw [hT₀_eq u]
-      _ = (e₂ (φ₀ u)).1 := (realPositiveUnitSphereEquiv_coe (φ₀ u)).symm
-      _ = (φ x).1 := by
-          change (e₂ (e₂.symm (φ (e₁ u)))).1 = (φ x).1
+    calc Φ x.val = complexifyOrderIso T₀ hT₀_ord (ofRealLI ℂ p μ u.val) := by rw [hval]
+      _ = ofRealLI ℂ p ν (T₀ u.val) := complexifyOrderIso_ofReal T₀ hT₀_ord u.val
+      _ = ofRealLI ℂ p ν (φ₀ u).val := by rw [hT₀_eq u]
+      _ = (e₂ (φ₀ u)).val := (realPositiveUnitSphereEquiv_coe (φ₀ u)).symm
+      _ = (φ x).val := by
+          change (e₂ (e₂.symm (φ (e₁ u)))).val = (φ x).val
           rw [e₂.apply_symm_apply, ← hxu]
   refine ⟨Φ, ⟨complexifyOrderIso_isOrderIso T₀ hT₀_ord, hΦ_sphere⟩, fun Ψ ⟨_, hΨ_sphere⟩ ↦ ?_⟩
   have hlin := eq_of_eqOn_positiveUnitSphere Ψ.toLinearIsometry.toLinearMap

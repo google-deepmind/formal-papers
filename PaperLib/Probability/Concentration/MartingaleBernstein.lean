@@ -526,10 +526,11 @@ private lemma one_sided_bernstein_supermartingale [IsProbabilityMeasure μ]
         exists_prop]
     rw [this]; exact Finset.measurableSet_biUnion _ fun k _ ↦
       measurableSet_le measurable_const ((hZ_sm k).mono (ℱ.le k)).measurable
-  let τ : Ω → WithTop ℕ := fun ω ↦ (hittingBtwn Z (Set.Ici l) 0 R ω : ℕ)
+  let τ : Ω → WithTop ℕ := fun ω ↦ (Function.hittingBtwn (Z · ω) (Set.Ici l) 0 R : ℕ)
   have hτ : IsStoppingTime ℱ τ :=
     hZ_super.stronglyAdapted.adapted.isStoppingTime_hittingBtwn measurableSet_Ici
-  have hbdd : ∀ ω, τ ω ≤ R := fun ω ↦ WithTop.coe_le_coe.mpr (hittingBtwn_le ω)
+  have hbdd : ∀ ω, τ ω ≤ R := fun ω ↦
+    WithTop.coe_le_coe.mpr (Function.hittingBtwn_le (Z · ω) (Set.Ici l) 0 R)
   have hneg_τ : stoppedValue (-Z) τ = -stoppedValue Z τ := by ext ω; simp [stoppedValue]
   have host : ∫ ω, stoppedValue Z τ ω ∂μ ≤ ∫ ω, Z 0 ω ∂μ := by
     have h := hZ_super.neg.expected_stoppedValue_mono

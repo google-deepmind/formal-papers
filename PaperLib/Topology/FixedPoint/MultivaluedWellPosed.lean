@@ -39,6 +39,11 @@ well-posedness for multivalued contractions admitting a strict fixed point, and 
 - `Metric.isMultivaluedWeaklyPicard_Icc_half`, `Metric.not_isMultivaluedWellPosed_Icc_half`,
   `Metric.isMultivaluedContractionWith_closedBall_abs_half`,
   `Metric.isMultivaluedWellPosed_closedBall_abs_half`: `[Nontrivial]` witnesses on $\mathbb{R}$.
+
+## References
+
+* Farshid Khojasteh, *On the $(s,r)$-contractive multi-valued operator and affirmative answer to
+  an open question*, arXiv:2209.03404 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -441,17 +446,17 @@ theorem IsMultivaluedContractionWith.isMultivaluedWeaklyPicard {X : Type*} [Metr
   have hq_pos : 0 < q := hT.nonneg.trans_lt hLq
   have hq₁ : q < 1 := by dsimp [q]; linarith [hT.lt_one]
   have hnext : ∀ (n : ℕ) (p : {p : X × X // p.2 ∈ T p.1}),
-      ∃ z ∈ T p.1.2, dist p.1.2 z < L * dist p.1.1 p.1.2 + q ^ (n + 1) := by
+      ∃ z ∈ T p.val.2, dist p.val.2 z < L * dist p.val.1 p.val.2 + q ^ (n + 1) := by
     intro n p
-    have hlt : hausdorffDist (T p.1.1) (T p.1.2) < L * dist p.1.1 p.1.2 + q ^ (n + 1) :=
-      lt_of_le_of_lt (hT.hausdorffDist_le_mul p.1.1 p.1.2)
+    have hlt : hausdorffDist (T p.val.1) (T p.val.2) < L * dist p.val.1 p.val.2 + q ^ (n + 1) :=
+      lt_of_le_of_lt (hT.hausdorffDist_le_mul p.val.1 p.val.2)
         (lt_add_of_pos_right _ (pow_pos hq_pos (n + 1)))
-    exact (hT.isClosedBoundedValued.isClosedBounded p.1.1).exists_dist_lt_of_hausdorffDist_lt
-      (hT.isClosedBoundedValued.isClosedBounded p.1.2) p.2 hlt
+    exact (hT.isClosedBoundedValued.isClosedBounded p.val.1).exists_dist_lt_of_hausdorffDist_lt
+      (hT.isClosedBoundedValued.isClosedBounded p.val.2) p.property hlt
   let seq : ℕ → {p : X × X // p.2 ∈ T p.1} :=
-    Nat.rec ⟨(x₀, x₁), hx₁⟩ fun n p ↦ ⟨(p.1.2, (hnext n p).choose), (hnext n p).choose_spec.1⟩
-  let u : ℕ → X := fun n ↦ (seq n).1.1
-  have hu_mem : ∀ n, u (n + 1) ∈ T (u n) := fun n ↦ (seq n).2
+    Nat.rec ⟨(x₀, x₁), hx₁⟩ fun n p ↦ ⟨(p.val.2, (hnext n p).choose), (hnext n p).choose_spec.1⟩
+  let u : ℕ → X := fun n ↦ (seq n).val.1
+  have hu_mem : ∀ n, u (n + 1) ∈ T (u n) := fun n ↦ (seq n).property
   have hstep : ∀ n, dist (u (n + 1)) (u (n + 2)) ≤ L * dist (u n) (u (n + 1)) + q ^ (n + 1) :=
     fun n ↦ le_of_lt (hnext n (seq n)).choose_spec.2
   let C : ℝ := dist (u 0) (u 1) + q / (q - L)

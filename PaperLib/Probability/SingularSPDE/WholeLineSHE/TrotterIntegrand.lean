@@ -49,7 +49,7 @@ public lemma continuous_lineHeatKernel_sub_const {α r : ℝ} (hα : 0 < α) (hr
   ⟨min (trotterTime T N k) T, le_min (trotterTime_nonneg hT N k) hT.le, min_le_right _ _⟩
 
 public lemma trotterIdxTime_val {T : ℝ} (hT : 0 < T) {N k : ℕ} (hk : k ≤ N + 1) :
-    (trotterIdxTime hT N k).1 = trotterTime T N k :=
+    (trotterIdxTime hT N k).val = trotterTime T N k :=
   min_eq_left (trotterTime_le_T hT hk)
 
 /-- Cell-averaged space-time Trotter Walsh integrand approximating `lineSheMildIntegrand`. -/
@@ -399,7 +399,7 @@ public lemma hcont_step_le {μ : Measure Ω}
         Real.exp (w * |x|) * ∫ s in Ioc (trotterTime T N k) (trotterTime T N (k + 1)),
           (√(trotterTime T N m - s))⁻¹) := by
   intro tm
-  have htm_val : tm.1 = trotterTime T N m := trotterIdxTime_val hT hmT
+  have htm_val : tm.val = trotterTime T N m := trotterIdxTime_val hT hmT
   have hdt_pos : 0 < trotterDt T N := trotterDt_pos hT N
   have hk1_le : trotterTime T N (k + 1) ≤ trotterTime T N m := by
     rw [trotterTime_def, trotterTime_def]

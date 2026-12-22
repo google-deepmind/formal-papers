@@ -333,7 +333,7 @@ variable [FiniteDimensional k Λ]
 lemma IsTauRigid.of_iso {M N : ModuleCat.{u} Λ} [Module.Finite Λ M] [Module.Finite Λ N]
     (hM : IsTauRigid k M) (e : M ≅ N) : IsTauRigid k N := by
   rw [isTauRigid_iff] at hM ⊢
-  obtain ⟨eT⟩ := nonempty_iso_arTranslate_of_iso k e
+  obtain ⟨eT⟩ := nonempty_iso_arTranslate_of_iso k k e
   exact ⟨fun f g ↦ by
     have h1 := Subsingleton.elim (e.hom ≫ f ≫ eT.inv) (e.hom ≫ g ≫ eT.inv)
     have h2 := congrArg (fun φ ↦ e.inv ≫ φ ≫ eT.hom) h1
@@ -520,13 +520,14 @@ theorem hom_sub_hom_arTranslate_eq_sum_deltaVector [FiniteDimensional k Λ]
     let : IsNoetherian Λ X := isNoetherian_of_tower k inferInstance
     let : IsArtinian Λ X := isArtinian_of_tower k inferInstance
     ∑ i : Fin n, deltaVector Pfam U i * (endSimpleDim k Sfam i : ℤ) * (dimVector Sfam X i : ℤ) =
-      (Module.finrank k (U ⟶ X) : ℤ) - (Module.finrank k (X ⟶ arTranslate k U) : ℤ) := by
+      (Module.finrank k (U ⟶ X) : ℤ) - (Module.finrank k (X ⟶ arTranslate k k U) : ℤ) := by
   dsimp only
   have : IsArtinianRing Λ := IsArtinianRing.of_finite k Λ
   let : Module.Finite Λ U := Module.Finite.of_restrictScalars_finite k Λ U
   let : Module.Finite Λ X := Module.Finite.of_restrictScalars_finite k Λ X
   let : IsNoetherian Λ X := isNoetherian_of_tower k inferInstance
   let : IsArtinian Λ X := isArtinian_of_tower k inferInstance
+  have : Module.FinitePresentation Λ U := Module.finitePresentation_of_finite Λ U
   obtain ⟨pres, hpres⟩ := FiniteProjectivePresentation.exists_isMinimal (M := U)
   let : Module.Finite Λ pres.P₀ := pres.finite₀
   let : Module.Projective Λ pres.P₀ := pres.projective₀
@@ -588,20 +589,13 @@ theorem hom_sub_hom_arTranslate_eq_sum_deltaVector [FiniteDimensional k Λ]
   have hdim_UX : Module.finrank k (U ⟶ X) = Module.finrank k (LinearMap.ker pstar) := by
     rw [(ModuleCat.homLinearEquiv (S := k)).finrank_eq, hpstar_ker,
       LinearMap.finrank_range_of_inj hpi_inj]
-  obtain ⟨eT⟩ := nonempty_iso_arTranslate k U pres hpres
+  obtain ⟨eT⟩ := nonempty_iso_arTranslate k k U pres hpres
   have hdim_coker : Module.finrank k ((pres.P₁ →ₗ[Λ] X) ⧸ LinearMap.range pstar) =
-      Module.finrank k (X ⟶ arTranslate k U) := by
+      Module.finrank k (X ⟶ arTranslate k k U) := by
     have e1 := LinearMap.auslanderReitenHomCokernelDualEquiv (k := k) (N := X) (E := k) pres.p
-    let e0 := MatlisDual.equivLinearMap k k (AuslanderReitenTranspose pres.p)
-    let eMat : MatlisDual k k (AuslanderReitenTranspose pres.p) ≃ₗ[Λ]
-        AuslanderReitenTranslate k pres.p :=
-      { toFun := e0, invFun := e0.symm, left_inv := e0.left_inv, right_inv := e0.right_inv,
-        map_add' := e0.map_add,
-        map_smul' := fun a φ ↦ LinearMap.ext fun x ↦ by
-          rw [MatlisDual.smul_apply, RingHom.id_apply, AuslanderReitenTranslate.smul_apply] }
     have e2 : (X →ₗ[Λ] MatlisDual k k (AuslanderReitenTranspose pres.p)) ≃ₗ[k]
-        (X ⟶ arTranslate k U) :=
-      (LinearEquiv.homCongrRight k (S := X) (eMat.trans eT.symm.toLinearEquiv)).trans
+        (X ⟶ arTranslate k k U) :=
+      (LinearEquiv.homCongrRight k (S := X) eT.symm.toLinearEquiv).trans
         (ModuleCat.homLinearEquiv (S := k)).symm
     have hdual : Module.finrank k (Module.Dual k ((pres.P₁ →ₗ[Λ] X) ⧸ LinearMap.range pstar)) =
         Module.finrank k ((pres.P₁ →ₗ[Λ] X) ⧸ LinearMap.range pstar) :=
@@ -633,7 +627,7 @@ theorem pairDeltaVector_weighted_pairing_eq [FiniteDimensional k Λ]
     let : IsArtinian Λ X := isArtinian_of_tower k inferInstance
     ∑ i : Fin n,
         pairDeltaVector Pfam M P i * (endSimpleDim k Sfam i : ℤ) * (dimVector Sfam X i : ℤ) =
-      (Module.finrank k (M ⟶ X) : ℤ) - (Module.finrank k (X ⟶ arTranslate k M) : ℤ) -
+      (Module.finrank k (M ⟶ X) : ℤ) - (Module.finrank k (X ⟶ arTranslate k k M) : ℤ) -
         (Module.finrank k (P ⟶ X) : ℤ) := by
   dsimp only
   have : IsArtinianRing Λ := IsArtinianRing.of_finite k Λ
@@ -645,10 +639,16 @@ theorem pairDeltaVector_weighted_pairing_eq [FiniteDimensional k Λ]
     hPexh hSsimp hπcov M X
   have hPeq := hom_sub_hom_arTranslate_eq_sum_deltaVector k Pfam Sfam πfam hPfin hPneq
     hPexh hSsimp hπcov P X
-  have hP0 : IsZero (arTranslate k P) := (isZero_arTranslate_iff k P).mpr hP
-  have hSubP : Subsingleton (X ⟶ arTranslate k P) := ⟨fun a b ↦ hP0.eq_of_tgt a b⟩
-  have hfinP0 : Module.finrank k (X ⟶ arTranslate k P) = 0 := Module.finrank_zero_of_subsingleton
-  change _ = (Module.finrank k (P ⟶ X) : ℤ) - ↑(Module.finrank k (X ⟶ arTranslate k P)) at hPeq
+  have hE : ∀ 𝔪 : Ideal k, 𝔪.IsMaximal → Nontrivial (k ⧸ 𝔪 →ₗ[k] k) := fun 𝔪 h𝔪 ↦ by
+    have hbot : 𝔪 = ⊥ := (Ideal.eq_bot_or_top 𝔪).resolve_right h𝔪.ne_top
+    rw [hbot]
+    exact ⟨⟨(Submodule.quotEquivOfEqBot ⊥ rfl).toLinearMap, 0, fun h ↦
+      by simpa using LinearMap.congr_fun h (Submodule.Quotient.mk 1)⟩⟩
+  have hP0 : IsZero (arTranslate k k P) :=
+    (isZero_arTranslate_iff (A := Λ) (E := k) hE P).mpr hP
+  have hSubP : Subsingleton (X ⟶ arTranslate k k P) := ⟨fun a b ↦ hP0.eq_of_tgt a b⟩
+  have hfinP0 : Module.finrank k (X ⟶ arTranslate k k P) = 0 := Module.finrank_zero_of_subsingleton
+  change _ = (Module.finrank k (P ⟶ X) : ℤ) - ↑(Module.finrank k (X ⟶ arTranslate k k P)) at hPeq
   rw [hfinP0, Nat.cast_zero, sub_zero] at hPeq
   simp_rw [pairDeltaVector_apply, sub_mul, Finset.sum_sub_distrib]
   rw [hM, hPeq]

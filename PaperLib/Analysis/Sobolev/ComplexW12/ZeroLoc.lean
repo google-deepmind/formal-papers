@@ -71,6 +71,11 @@ proved under standard Lean axioms:
   `MeasureTheory.memW1p0Loc_prod_univ_of_mem_w1p0Submodule`,
   `MeasureTheory.memW12ZeroLoc_prod_univ_of_mem_w12ZeroSubmodule`.
 * `MeasureTheory.exists_nonzero_memW12ZeroLoc`, `MeasureTheory.not_memW12ZeroLoc_const_one_Ioo`.
+
+## References
+
+* Jay Gopalakrishnan, Michael Neunteufel, *Guided modes of helical waveguides*, arXiv:2506.03276
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,8 +142,7 @@ private lemma mem_restrictedTestClosure_iff {μ : Measure E} [μ.IsAddHaarMeasur
 theorem memW1p0Loc_zero (μ : Measure E) [μ.IsAddHaarMeasure] (Ω : Opens E) (p : ℝ≥0∞)
     [Fact (1 ≤ p)] : MemW1p0Loc μ Ω p 0 := fun W hW _ ↦ by
   refine ⟨0, ?_, (mem_restrictedTestClosure_iff hW).mpr (Submodule.zero_mem _)⟩
-  rw [show TauCeti.W1p.value (0 : TauCeti.W1p μ W p) = 0 by
-    rw [← TauCeti.W1p.valueL_apply, map_zero]]
+  rw [map_zero]
   exact Lp.coeFn_zero ℝ p (μ.restrict W)
 
 @[simp]
@@ -169,8 +173,7 @@ theorem MemW1p0Loc.add {u₁ u₂ : E → ℝ} (hu₁ : MemW1p0Loc μ Ω p u₁)
   refine ⟨v₁ + v₂, ?_, (mem_restrictedTestClosure_iff hW).mpr
     (Submodule.add_mem _ ((mem_restrictedTestClosure_iff hW).mp hm₁)
       ((mem_restrictedTestClosure_iff hW).mp hm₂))⟩
-  rw [show TauCeti.W1p.value (v₁ + v₂) = TauCeti.W1p.value v₁ + TauCeti.W1p.value v₂ by
-    rw [← TauCeti.W1p.valueL_apply, map_add, TauCeti.W1p.valueL_apply, TauCeti.W1p.valueL_apply]]
+  rw [map_add]
   filter_upwards [Lp.coeFn_add (TauCeti.W1p.value v₁) (TauCeti.W1p.value v₂), hv₁, hv₂]
     with x hx h1 h2
   rw [hx, Pi.add_apply, Pi.add_apply, h1, h2]
@@ -181,8 +184,7 @@ theorem MemW1p0Loc.neg {u : E → ℝ} (hu : MemW1p0Loc μ Ω p u) :
   obtain ⟨v, hv, hm⟩ := hu W hW hbdd
   refine ⟨-v, ?_, (mem_restrictedTestClosure_iff hW).mpr
     (Submodule.neg_mem _ ((mem_restrictedTestClosure_iff hW).mp hm))⟩
-  rw [show TauCeti.W1p.value (-v) = -TauCeti.W1p.value v by
-    rw [← TauCeti.W1p.valueL_apply, map_neg, TauCeti.W1p.valueL_apply]]
+  rw [map_neg]
   filter_upwards [Lp.coeFn_neg (TauCeti.W1p.value v), hv] with x hx h1
   rw [hx, Pi.neg_apply, Pi.neg_apply, h1]
 
@@ -197,8 +199,7 @@ theorem MemW1p0Loc.const_smul (c : ℝ) {u : E → ℝ} (hu : MemW1p0Loc μ Ω p
   obtain ⟨v, hv, hm⟩ := hu W hW hbdd
   refine ⟨c • v, ?_, (mem_restrictedTestClosure_iff hW).mpr
     (Submodule.smul_mem _ c ((mem_restrictedTestClosure_iff hW).mp hm))⟩
-  rw [show TauCeti.W1p.value (c • v) = c • TauCeti.W1p.value v by
-    rw [← TauCeti.W1p.valueL_apply, map_smul, TauCeti.W1p.valueL_apply]]
+  rw [map_smul]
   filter_upwards [Lp.coeFn_smul c (TauCeti.W1p.value v), hv] with x hx h1
   rw [hx, Pi.smul_apply, Pi.smul_apply, h1]
 
@@ -805,42 +806,42 @@ theorem memW12ZeroLoc_comp_diffeo_iff {Φ Ψ : E → E} {L c L' c' : ℝ}
     (memW1p0Loc_comp_diffeo_iff (u := fun y ↦ (u y).im) ENNReal.ofNat_ne_top hΦ hΨ hmapsΦ hmapsΨ
       hleft hright hbddΦ hbddΨ hL hc hdet hL' hc' hdet')
 
-/-- Weak-gradient chain rule under an injective `C¹` map `Φ : U → V` with nonvanishing Jacobian
+/-- Weak-gradient chain rule under a `C¹` map `Φ : U → V` with nonvanishing Jacobian
 determinant. -/
 theorem weakGrad_comp_diffeo_ae {Φ : E → E} {u : E → ℝ} {g : E → E}
     (hg : TauCeti.HasWeakFDerivOn μ V u (fun y ↦ innerSL ℝ (g y)))
-    (hΦ : ContDiffOn ℝ 1 Φ U) (hinj : Set.InjOn Φ U)
+    (hΦ : ContDiffOn ℝ 1 Φ U)
     (hdet : ∀ x ∈ (U : Set E), (fderiv ℝ Φ x).det ≠ 0) (hmaps : Set.MapsTo Φ U V) :
     weakGrad μ U (u ∘ Φ) =ᵐ[μ.restrict U]
       fun x ↦ (fderiv ℝ Φ x).adjoint (g (Φ x)) := by
   refine weakGrad_ae_eq_of_hasWeakFDerivOn
-    ((hg.comp_contDiffOn_diffeo hΦ hinj hdet hmaps).congr_ae_deriv (.of_forall fun x ↦ ?_))
+    ((hg.comp_contDiffOn_diffeo hΦ hdet hmaps).congr_ae_deriv (.of_forall fun x ↦ ?_))
   ext w; simp [ContinuousLinearMap.adjoint_inner_left]
 
 /-- Weak-gradient chain rule for `u ∈ MemW1p0Loc μ V p` pulled back along `Φ : U → V`. -/
 theorem MemW1p0Loc.weakGrad_comp_diffeo_ae {p : ℝ≥0∞} [Fact (1 ≤ p)] {Φ : E → E} {u : E → ℝ}
-    (hu : MemW1p0Loc μ V p u) (hΦ : ContDiffOn ℝ 1 Φ U) (hinj : Set.InjOn Φ U)
+    (hu : MemW1p0Loc μ V p u) (hΦ : ContDiffOn ℝ 1 Φ U)
     (hdet : ∀ x ∈ (U : Set E), (fderiv ℝ Φ x).det ≠ 0) (hmaps : Set.MapsTo Φ U V) :
     weakGrad μ U (u ∘ Φ) =ᵐ[μ.restrict U]
       fun x ↦ (fderiv ℝ Φ x).adjoint (weakGrad μ V u (Φ x)) :=
-  MeasureTheory.weakGrad_comp_diffeo_ae hu.hasWeakFDerivOn_weakGrad hΦ hinj hdet hmaps
+  MeasureTheory.weakGrad_comp_diffeo_ae hu.hasWeakFDerivOn_weakGrad hΦ hdet hmaps
 
 /-- Real-part weak-gradient chain rule for `u ∈ MemW12ZeroLoc μ V` pulled back along `Φ : U → V`. -/
 theorem MemW12ZeroLoc.weakGradRe_comp_diffeo_ae {Φ : E → E} {u : E → ℂ}
-    (hu : MemW12ZeroLoc μ V u) (hΦ : ContDiffOn ℝ 1 Φ U) (hinj : Set.InjOn Φ U)
+    (hu : MemW12ZeroLoc μ V u) (hΦ : ContDiffOn ℝ 1 Φ U)
     (hdet : ∀ x ∈ (U : Set E), (fderiv ℝ Φ x).det ≠ 0) (hmaps : Set.MapsTo Φ U V) :
     weakGradRe μ U (u ∘ Φ) =ᵐ[μ.restrict U]
       fun x ↦ (fderiv ℝ Φ x).adjoint (weakGradRe μ V u (Φ x)) :=
-  hu.re.weakGrad_comp_diffeo_ae hΦ hinj hdet hmaps
+  hu.re.weakGrad_comp_diffeo_ae hΦ hdet hmaps
 
 /-- Imaginary-part weak-gradient chain rule for `u ∈ MemW12ZeroLoc μ V` pulled back along
 `Φ : U → V`. -/
 theorem MemW12ZeroLoc.weakGradIm_comp_diffeo_ae {Φ : E → E} {u : E → ℂ}
-    (hu : MemW12ZeroLoc μ V u) (hΦ : ContDiffOn ℝ 1 Φ U) (hinj : Set.InjOn Φ U)
+    (hu : MemW12ZeroLoc μ V u) (hΦ : ContDiffOn ℝ 1 Φ U)
     (hdet : ∀ x ∈ (U : Set E), (fderiv ℝ Φ x).det ≠ 0) (hmaps : Set.MapsTo Φ U V) :
     weakGradIm μ U (u ∘ Φ) =ᵐ[μ.restrict U]
       fun x ↦ (fderiv ℝ Φ x).adjoint (weakGradIm μ V u (Φ x)) :=
-  hu.im.weakGrad_comp_diffeo_ae hΦ hinj hdet hmaps
+  hu.im.weakGrad_comp_diffeo_ae hΦ hdet hmaps
 
 end Diffeo
 
@@ -1138,14 +1139,16 @@ private lemma memLp_comp_fst_of_map_le {F : Type*} [NormedAddCommGroup F]
     (hmap : ((volume : Measure (WithLp 2 (E₁ × E₂))).restrict W).map
       (fun q : WithLp 2 (E₁ × E₂) ↦ (WithLp.ofLp q).1) ≤
       C • (volume : Measure E₁).restrict Ω₁)
-    (p : ℝ≥0∞) (f : Lp F p ((volume : Measure E₁).restrict Ω₁)) :
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] (f : Lp F p ((volume : Measure E₁).restrict Ω₁)) :
     MemLp (fun q : WithLp 2 (E₁ × E₂) ↦ f (WithLp.ofLp q).1) p (volume.restrict W) := by
   have hm_fst : AEMeasurable (fun q : WithLp 2 (E₁ × E₂) ↦ (WithLp.ofLp q).1)
       (volume.restrict W) :=
     (WithLp.prod_continuous_ofLp 2 E₁ E₂).fst.measurable.aemeasurable
-  exact (eLpNorm_comp_le_of_map_le_smul (g := f) hm_fst hmap p).trans_lt
-    (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg hC)
-      (Lp.eLpNorm_lt_top f))
+  have hp0 : p ≠ 0 := (lt_of_lt_of_le zero_lt_one (Fact.out : 1 ≤ p)).ne'
+  exact (memLp_iff_eLpNorm_of_ne_zero hp0).mpr <|
+    (eLpNorm_comp_le_of_map_le_smul (g := f) hm_fst hmap p).trans_lt
+      (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg hC)
+        (Lp.eLpNorm_lt_top f))
 
 private def prodSliceLiftAux {Ω₁ : Opens E₁} {W : Opens (WithLp 2 (E₁ × E₂))}
     {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -1221,9 +1224,9 @@ private lemma norm_prodSliceLiftAux_le {Ω₁ : Opens E₁} {W : Opens (WithLp 2
     exact hle1.trans (eLpNorm_comp_le_of_map_le_smul (g := TauCeti.W1p.gradient w) hm_fst hmap p)
   have hsum := TauCeti.W1p.norm_le_norm_value_add_norm_gradient (prodSliceLiftAux hW hC hmap w)
   have hv_le : ‖TauCeti.W1p.value w‖ ≤ ‖w‖ := by
-    rw [TauCeti.W1p.value_coe]; exact TauCeti.Sobolev1JetLp.norm_value_le w.1
+    rw [TauCeti.W1p.value_coe]; exact TauCeti.Sobolev1JetLp.norm_value_le w.val
   have hg_le : ‖TauCeti.W1p.gradient w‖ ≤ ‖w‖ := by
-    rw [TauCeti.W1p.gradient_coe]; exact TauCeti.Sobolev1JetLp.norm_gradient_le w.1
+    rw [TauCeti.W1p.gradient_coe]; exact TauCeti.Sobolev1JetLp.norm_gradient_le w.val
   have hcr_nn : 0 ≤ (C ^ (1 / p).toReal).toReal := ENNReal.toReal_nonneg
   nlinarith
 
@@ -1244,17 +1247,7 @@ private def prodSliceLiftL {Ω₁ : Opens E₁} {W : Opens (WithLp 2 (E₁ × E�
   LinearMap.mkContinuous
     { toFun := prodSliceLiftAux hW hC hmap
       map_add' w₁ w₂ := TauCeti.W1p.ext_value <| Lp.ext <| by
-        have hv_add : TauCeti.W1p.value (prodSliceLiftAux hW hC hmap w₁ +
-            prodSliceLiftAux hW hC hmap w₂) =
-            TauCeti.W1p.value (prodSliceLiftAux hW hC hmap w₁) +
-              TauCeti.W1p.value (prodSliceLiftAux hW hC hmap w₂) := by
-          rw [← TauCeti.W1p.valueL_apply, map_add, TauCeti.W1p.valueL_apply,
-            TauCeti.W1p.valueL_apply]
-        have hw_add : TauCeti.W1p.value (w₁ + w₂) =
-            TauCeti.W1p.value w₁ + TauCeti.W1p.value w₂ := by
-          rw [← TauCeti.W1p.valueL_apply, map_add, TauCeti.W1p.valueL_apply,
-            TauCeti.W1p.valueL_apply]
-        rw [hv_add]
+        rw [map_add]
         filter_upwards [value_prodSliceLiftAux_ae hW hC hmap (w₁ + w₂),
           Lp.coeFn_add (TauCeti.W1p.value (prodSliceLiftAux hW hC hmap w₁))
             (TauCeti.W1p.value (prodSliceLiftAux hW hC hmap w₂)),
@@ -1263,20 +1256,15 @@ private def prodSliceLiftL {Ω₁ : Opens E₁} {W : Opens (WithLp 2 (E₁ × E�
           ae_comp_of_map_absolutelyContinuous hm_fst hac
             (Lp.coeFn_add (TauCeti.W1p.value w₁) (TauCeti.W1p.value w₂))]
           with q h1 h2 h3 h4 h5
-        rw [h1, h2, Pi.add_apply, h3, h4, hw_add, h5, Pi.add_apply]
+        rw [h1, h2, Pi.add_apply, h3, h4, map_add, h5, Pi.add_apply]
       map_smul' a w := TauCeti.W1p.ext_value <| Lp.ext <| by
-        have hv_sm : TauCeti.W1p.value (a • prodSliceLiftAux hW hC hmap w) =
-            a • TauCeti.W1p.value (prodSliceLiftAux hW hC hmap w) := by
-          rw [← TauCeti.W1p.valueL_apply, map_smul, TauCeti.W1p.valueL_apply]
-        have hw_sm : TauCeti.W1p.value (a • w) = a • TauCeti.W1p.value w := by
-          rw [← TauCeti.W1p.valueL_apply, map_smul, TauCeti.W1p.valueL_apply]
-        rw [RingHom.id_apply, hv_sm]
+        rw [RingHom.id_apply, map_smul]
         filter_upwards [value_prodSliceLiftAux_ae hW hC hmap (a • w),
           Lp.coeFn_smul a (TauCeti.W1p.value (prodSliceLiftAux hW hC hmap w)),
           value_prodSliceLiftAux_ae hW hC hmap w,
           ae_comp_of_map_absolutelyContinuous hm_fst hac
             (Lp.coeFn_smul a (TauCeti.W1p.value w))] with q h1 h2 h3 h4
-        rw [h1, h2, Pi.smul_apply, h3, hw_sm, h4, Pi.smul_apply] }
+        rw [h1, h2, Pi.smul_apply, h3, map_smul, h4, Pi.smul_apply] }
     (2 * (C ^ (1 / p).toReal).toReal) (norm_prodSliceLiftAux_le hW hC hmap)
 
 /-- Cylindrical product lift for `w1p0Submodule`: lifting `u ∈ w1p0Submodule volume Ω₁ p` along

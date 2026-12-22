@@ -74,6 +74,11 @@ exponential-tilting tail bounds for families outside the near-central layers:
   `Finset.tendsto_card_filter_rpow_le_abs_sub_div_choose_half`,
   `Finset.tendsto_card_filter_rpow_lt_abs_sub_div_choose_half`:
   near-central Boolean cube Hoeffding tail bounds and $o(\binom{n}{\lfloor n / 2 \rfloor})$ limits.
+
+## References
+
+* Boris Bukh, *Set families with a forbidden subposet*, arXiv:0803.3840 (2008) (source licensed
+  under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -155,8 +160,7 @@ embeds weakly into the $2$-cube `Finset (Fin 2)`, while `Finset (Fin 2)` does no
 theorem isWeakSubposet_fin_two_finset_and_not :
     IsWeakSubposet (Fin 2) (Finset (Fin 2)) ∧ ¬ IsWeakSubposet (Finset (Fin 2)) (Fin 2) := by
   refine ⟨⟨fun i ↦ if i = 0 then ∅ else {0}, ?_, ?_⟩, fun h ↦ ?_⟩
-  · intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all
+  · decide
   · intro i j hij
     fin_cases i <;> fin_cases j <;> simp_all
   · have hle := h.card_le
@@ -193,7 +197,7 @@ lemma isPosetFree_iff {P : Type*} [Preorder P] {α : Type*} [Preorder α] {s : S
       fun x y hxy ↦ hf_mono hxy⟩
   · rintro h ⟨g, hg_inj, hg_mono⟩
     obtain ⟨x, hx⟩ := h (Subtype.val ∘ g) (Subtype.val_injective.comp hg_inj) hg_mono
-    exact hx (g x).2
+    exact hx (g x).property
 
 /-- The empty subset of any preorder is $P$-free whenever $P$ is nonempty. -/
 lemma isPosetFree_empty (P : Type*) [Preorder P] [Nonempty P] {α : Type*} [Preorder α] :
@@ -233,10 +237,10 @@ theorem isPosetFree_congr_poset {P₁ P₂ : Type*} [Preorder P₁] [Preorder P�
 theorem isPosetFree_image_orderEmbedding {β : Type*} [Preorder β] (e : α ↪o β) (s : Set α) :
     (e '' s).IsPosetFree P ↔ s.IsPosetFree P := by
   have h_iso : s ≃o (e '' s : Set β) :=
-    { toFun := fun x ↦ ⟨e x.1, mem_image_of_mem e x.2⟩
-      invFun := fun y ↦ ⟨y.2.choose, y.2.choose_spec.1⟩
-      left_inv := fun x ↦ Subtype.ext (e.injective (mem_image_of_mem e x.2).choose_spec.2)
-      right_inv := fun y ↦ Subtype.ext y.2.choose_spec.2
+    { toFun := fun x ↦ ⟨e x.val, mem_image_of_mem e x.property⟩
+      invFun := fun y ↦ ⟨y.property.choose, y.property.choose_spec.1⟩
+      left_inv := fun x ↦ Subtype.ext (e.injective (mem_image_of_mem e x.property).choose_spec.2)
+      right_inv := fun y ↦ Subtype.ext y.property.choose_spec.2
       map_rel_iff' := fun {x y} ↦ e.le_iff_le }
   exact not_congr (Order.isWeakSubposet_congr (OrderIso.refl P) h_iso.symm)
 
@@ -485,7 +489,7 @@ theorem posetEx_of_isEmpty (n : ℕ) (P : Type*) [Preorder P] [IsEmpty P] :
       not_and]
     intro ℱ hℱ _
     exact Set.not_isPosetFree_of_isEmpty P (ℱ : Set (Finset (Fin n))) hℱ
-  rw [posetEx, hempty, csSup_empty, Nat.bot_eq_zero]
+  rw [posetEx, hempty, sSup_empty, Nat.bot_eq_zero]
 
 /-- Upper-bound attainment for $\mathrm{ex}(n, P)$: whenever $P$ is nonempty, there exists a
 $P$-free family $\mathcal{F} \subseteq \mathcal{B}_n$ with $|\mathcal{F}| = \mathrm{ex}(n, P)$. -/
@@ -701,7 +705,8 @@ private lemma sum_exp_card_sub_half (n : ℕ) (t : ℝ) :
           (Real.exp (t / 2)) ^ k * (Real.exp (-(t / 2))) ^ (n - k) * (n.choose k : ℝ) := by
         refine sum_congr rfl fun k hk ↦ ?_
         have hkn : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
-        rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add, mul_comm _ (n.choose k : ℝ)]
+        rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul, ← Real.exp_add, mul_comm _
+            (n.choose k : ℝ)]
         congr 2
         rw [Nat.cast_sub hkn]
         ring
@@ -724,7 +729,7 @@ private lemma sum_exp_card_sub_half_le (n : ℕ) (t : ℝ) :
       ≤ (2 : ℝ) ^ n * (Real.exp ((t / 2) ^ 2 / 2)) ^ n :=
         mul_le_mul_of_nonneg_left hpow (by positivity)
     _ = (2 : ℝ) ^ n * Real.exp ((n : ℝ) * t ^ 2 / 8) := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         congr 2
         ring
 

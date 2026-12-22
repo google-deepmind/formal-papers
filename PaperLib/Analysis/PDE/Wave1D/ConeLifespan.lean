@@ -35,6 +35,12 @@ domains for one-dimensional wave propagation at speed $c > 0$.
 * `Wave1D.isConeUnionDomain_global_witness`, `Wave1D.isConeUnionDomain_lipschitz_witness`,
   `Wave1D.coneLifespanDomain_lipschitz_witness_ne_global`,
   `Wave1D.not_isConeUnionDomain_slab_closed_top_witness`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Jean-Pierre Eckmann, Farbod Hassani, Hatem Zaag, *Instabilities Appearing in Cosmological
+  Effective Field theories: When and How?*, arXiv:2205.01055 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -30,6 +30,12 @@ This module extends `PaperLib.NumericalAnalysis.NeuralNetwork.Operations` with:
 * `NeuralNetwork.ANN.reluSign`, `NeuralNetwork.ANN.ActivationPattern`,
   `NeuralNetwork.ANN.activationPattern`, `NeuralNetwork.ANN.activationPiece`.
 * `NeuralNetwork.ANN.convex_activationPiece`, `NeuralNetwork.ANN.exists_affine_on_activationPiece`.
+
+## References
+
+* Johannes Gründler, Moritz Maibaum, Philipp Petersen, *Certified and accurate computation of
+  function space norms of deep neural networks*, arXiv:2603.06431 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

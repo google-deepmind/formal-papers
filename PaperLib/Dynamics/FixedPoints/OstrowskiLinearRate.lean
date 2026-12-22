@@ -1,9 +1,10 @@
 module
 
-public import PaperLib.Analysis.FixedPoint.TailConvergence
 public import PaperLib.Analysis.Matrix.RealSpectralSplitting
-public import PaperLib.Optimization.Control.DiscreteLyapunov.Stein
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
+
+import PaperLib.Analysis.FixedPoint.TailConvergence
+import PaperLib.Dynamics.FixedPoints.OstrowskiStability
 
 /-!
 # Attracting Fixed Points and Ostrowski's Exact Linear Convergence Rate Theorem
@@ -17,13 +18,14 @@ W. C. Rheinboldt, *Methods for Solving Systems of Nonlinear Equations*, 2nd ed.,
 1. **Jacobian matrices, attracting fixed points, and R-factors (`namespace EuclideanSpace`,
    `namespace HasFDerivAt`)**: `jacobianMatrix`, `IsAttractingFixedPt`, and `rootConvFactor`.
 2. **Ostrowski attraction and R-factor upper bound (`namespace EuclideanSpace`)**: geometric decay
-   at every rate `q ∈ (ρ(J(x_*)), 1)` via Stein Lyapunov weighted norms, fixed-point attraction,
-   and `rootConvFactor φ xStar x₀ ≤ (jacobianMatrix φ xStar).realSpectralRadius`.
+   at every rate `q ∈ (ρ(J(x_*)), 1)` via `Dynamics.ostrowski_euclidean_local_linear_convergence`,
+   fixed-point attraction, and
+   `rootConvFactor φ xStar x₀ ≤ (jacobianMatrix φ xStar).realSpectralRadius`.
 3. **Exact linear R-convergence rate via Lyapunov invariant cones (`namespace EuclideanSpace`)**:
    when `0 < (jacobianMatrix φ xStar).realSpectralRadius < 1`, invariant cones around the peripheral
    eigenspace yield orbits whose `k`-th root error converges to `ρ(J(x_*))`.
-4. **Concrete `Fin 2` benchmarks (`namespace EuclideanSpace`)**: contraction witness and unit-radius
-   sharpness counterexample on `EuclideanSpace ℝ (Fin 2)`.
+4. **Concrete `Fin 2` benchmarks (`namespace EuclideanSpace`)**: contraction `example` witness and
+   unit-radius sharpness counterexample on `EuclideanSpace ℝ (Fin 2)`.
 
 ## Main declarations
 
@@ -40,11 +42,15 @@ W. C. Rheinboldt, *Methods for Solving Systems of Nonlinear Equations*, 2nd ed.,
   `EuclideanSpace.exists_orbit_tendsto_root_realSpectralRadius`,
   `EuclideanSpace.ostrowski_linear_convergence`,
   `EuclideanSpace.exists_ball_sSup_rootConvFactor_eq_realSpectralRadius`.
-- `EuclideanSpace.halfSmul_fin_two_ostrowski_witness`,
-  `EuclideanSpace.not_isAttractingFixedPt_id_fin_two`.
+- `EuclideanSpace.not_isAttractingFixedPt_id_fin_two`.
+
+## References
+
+* Tommi Muller, Elina Robeva, Konstantin Usevich, *Robust Eigenvectors of Symmetric Tensors*,
+  arXiv:2111.06880 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter
 open scoped BigOperators Matrix Topology
@@ -55,7 +61,7 @@ namespace EuclideanSpace
 
 /-- Jacobian matrix of `φ : EuclideanSpace ℝ n → EuclideanSpace ℝ n` at `x`, with `(i, j)`-th entry
 `(fderiv ℝ φ x (EuclideanSpace.single j 1)) i`. -/
-noncomputable def jacobianMatrix {n : Type*} [DecidableEq n]
+@[expose] noncomputable def jacobianMatrix {n : Type*} [DecidableEq n]
     (φ : EuclideanSpace ℝ n → EuclideanSpace ℝ n) (x : EuclideanSpace ℝ n) : Matrix n n ℝ :=
   Matrix.of fun i j ↦ (fderiv ℝ φ x (EuclideanSpace.single j 1)) i
 
@@ -106,8 +112,9 @@ namespace EuclideanSpace
 /-- A point `xStar` is an **attracting fixed point** of `φ` on `U` if `xStar ∈ U`,
 `φ xStar = xStar`, and some ball `Metric.ball xStar ε ⊆ U` (`ε > 0`) keeps every orbit in `U` and
 converging to `xStar`. -/
-def IsAttractingFixedPt {n : Type*} [Fintype n] (φ : EuclideanSpace ℝ n → EuclideanSpace ℝ n)
-    (U : Set (EuclideanSpace ℝ n)) (xStar : EuclideanSpace ℝ n) : Prop :=
+@[expose] def IsAttractingFixedPt {n : Type*} [Fintype n]
+    (φ : EuclideanSpace ℝ n → EuclideanSpace ℝ n) (U : Set (EuclideanSpace ℝ n))
+    (xStar : EuclideanSpace ℝ n) : Prop :=
   xStar ∈ U ∧ φ xStar = xStar ∧ ∃ ε > 0, Metric.ball xStar ε ⊆ U ∧
     ∀ x₀ ∈ Metric.ball xStar ε,
       (∀ k : ℕ, φ^[k] x₀ ∈ U) ∧ Tendsto (fun k : ℕ ↦ φ^[k] x₀) atTop (𝓝 xStar)
@@ -121,7 +128,7 @@ theorem isAttractingFixedPt_def {n : Type*} [Fintype n]
         ∀ x₀ ∈ Metric.ball xStar ε,
           (∀ k : ℕ, φ^[k] x₀ ∈ U) ∧ Tendsto (fun k : ℕ ↦ φ^[k] x₀) atTop (𝓝 xStar)) := rfl
 
-@[simp, grind =]
+@[grind =]
 theorem isAttractingFixedPt_iff {n : Type*} [Fintype n]
     {φ : EuclideanSpace ℝ n → EuclideanSpace ℝ n} {U : Set (EuclideanSpace ℝ n)}
     {xStar : EuclideanSpace ℝ n} :
@@ -150,7 +157,7 @@ theorem IsAttractingFixedPt.exists_ball {n : Type*} [Fintype n]
 
 /-- Root-convergence factor (R-factor) `limsup_{k → ∞} ‖φ^[k] x₀ - xStar‖ ^ (1 / k)` of the
 iteration `x_{k+1} = φ(x_k)` starting from `x₀`. -/
-noncomputable def rootConvFactor {n : Type*} [Fintype n]
+@[expose] noncomputable def rootConvFactor {n : Type*} [Fintype n]
     (φ : EuclideanSpace ℝ n → EuclideanSpace ℝ n) (xStar x₀ : EuclideanSpace ℝ n) : ℝ :=
   limsup (fun k : ℕ ↦ ‖φ^[k] x₀ - xStar‖ ^ ((1 : ℝ) / (k : ℝ))) atTop
 
@@ -183,73 +190,37 @@ theorem exists_ball_geom_bound_of_realSpectralRadius_lt_one {n : Type*} [Fintype
   let J := jacobianMatrix φ xStar
   have hρ_nn : 0 ≤ J.realSpectralRadius := J.realSpectralRadius_nonneg
   have hq_pos : 0 < q := lt_of_le_of_lt hρ_nn hq_gt
-  let q₁ : ℝ := (J.realSpectralRadius + q) / 2
-  have hq₁_gt : J.realSpectralRadius < q₁ := by dsimp [q₁]; linarith
-  have hq₁_lt : q₁ < q := by dsimp [q₁]; linarith
-  obtain ⟨P, hP, hJ_contract⟩ :=
-    Matrix.exists_posDef_weightedNorm_contraction J hq₁_gt (lt_of_le_of_lt hρ_nn hq₁_gt)
-  obtain ⟨m, M, hm_pos, hmM, hP_bds⟩ := hP.exists_weightedNorm_bounds
-  have hM_pos : 0 < M := lt_of_lt_of_le hm_pos hmM
-  let η : ℝ := (q - q₁) * m / M
   have hdiff : DifferentiableAt ℝ φ xStar :=
     (hφ.contDiffAt (hU.mem_nhds hxU)).differentiableAt one_ne_zero
-  obtain ⟨δ₁, hδ₁_pos, hδ₁⟩ := Metric.eventually_nhds_iff_ball.mp
-    (hdiff.hasFDerivAt.isLittleO.bound (div_pos (mul_pos (sub_pos.mpr hq₁_lt) hm_pos) hM_pos))
-  obtain ⟨δ₂, hδ₂_pos, hδ₂_sub⟩ := Metric.isOpen_iff.mp hU xStar hxU
-  let δ₀ : ℝ := min δ₁ δ₂
-  let ε : ℝ := m / M * δ₀
-  have hε_pos : 0 < ε := mul_pos (div_pos hm_pos hM_pos) (lt_min hδ₁_pos hδ₂_pos)
-  have hε_le_δ₀ : ε ≤ δ₀ := by
-    have hdiv_le : m / M ≤ 1 := (div_le_one hM_pos).mpr hmM
-    nlinarith [lt_min hδ₁_pos hδ₂_pos]
-  have hstep : ∀ x : EuclideanSpace ℝ n, ‖x - xStar‖ < δ₀ →
-      P.weightedNorm (φ x - xStar) ≤ q * P.weightedNorm (x - xStar) := fun x hx ↦ by
-    let rVec : EuclideanSpace ℝ n := φ x - xStar - fderiv ℝ φ xStar (x - xStar)
-    have hr_norm : ‖rVec‖ ≤ η * ‖x - xStar‖ := by
-      simpa [rVec, hfix] using hδ₁ x (by
-        rw [Metric.mem_ball, dist_eq_norm]; exact hx.trans_le (min_le_left _ _))
-    rw [fderiv_remainder_decomp φ xStar x]
-    calc P.weightedNorm (J.toEuclideanLin (x - xStar) + rVec)
-        ≤ P.weightedNorm (J.toEuclideanLin (x - xStar)) + P.weightedNorm rVec :=
-          Matrix.weightedNorm_add_le_of_posSemidef hP.posSemidef _ _
-      _ ≤ q₁ * P.weightedNorm (x - xStar) + M * (η * ‖x - xStar‖) :=
-          add_le_add (hJ_contract _) ((hP_bds rVec).2.trans
-            (mul_le_mul_of_nonneg_left hr_norm hM_pos.le))
-      _ = q₁ * P.weightedNorm (x - xStar) + (q - q₁) * (m * ‖x - xStar‖) := by
-          dsimp [η]; field_simp [hM_pos.ne']
-      _ ≤ q₁ * P.weightedNorm (x - xStar) + (q - q₁) * P.weightedNorm (x - xStar) :=
-          add_le_add le_rfl (mul_le_mul_of_nonneg_left (hP_bds (x - xStar)).1
-            (sub_nonneg.mpr hq₁_lt.le))
-      _ = q * P.weightedNorm (x - xStar) := by ring
-  refine ⟨ε, hε_pos, M / m, div_pos hM_pos hm_pos,
-    fun x hx ↦ hδ₂_sub (Metric.ball_subset_ball (hε_le_δ₀.trans (min_le_right _ _)) hx),
-    fun x₀ hx₀ ↦ ?_⟩
-  have hx₀_norm : ‖x₀ - xStar‖ < ε := by simpa [Metric.mem_ball, dist_eq_norm] using hx₀
-  have hx₀_P : P.weightedNorm (x₀ - xStar) < m * δ₀ :=
-    (hP_bds (x₀ - xStar)).2.trans_lt
-      ((mul_lt_mul_of_pos_left hx₀_norm hM_pos).trans_eq (by dsimp [ε]; field_simp [hM_pos.ne']))
-  have horbit : ∀ k : ℕ, P.weightedNorm (φ^[k] x₀ - xStar) ≤
-      q ^ k * P.weightedNorm (x₀ - xStar) ∧ ‖φ^[k] x₀ - xStar‖ < δ₀ := fun k ↦ by
-    induction k with
-    | zero => exact ⟨by simp, hx₀_norm.trans_le hε_le_δ₀⟩
-    | succ k ih =>
-      rw [Function.iterate_succ_apply']
-      have hnext_P : P.weightedNorm (φ (φ^[k] x₀) - xStar) ≤
-          q ^ (k + 1) * P.weightedNorm (x₀ - xStar) :=
-        (hstep _ ih.2).trans ((mul_le_mul_of_nonneg_left ih.1 hq_pos.le).trans_eq
-          (by rw [pow_succ']; ring))
-      have hP_lt : P.weightedNorm (φ (φ^[k] x₀) - xStar) < m * δ₀ :=
-        hnext_P.trans_lt ((mul_le_of_le_one_left (P.weightedNorm_nonneg _)
-          (pow_le_one₀ hq_pos.le hq_lt.le)).trans_lt hx₀_P)
-      exact ⟨hnext_P, lt_of_mul_lt_mul_left ((hP_bds _).1.trans_lt hP_lt) hm_pos.le⟩
-  intro k
-  obtain ⟨hP_k, hnorm_k⟩ := horbit k
-  refine ⟨hδ₂_sub (by
-      rw [Metric.mem_ball, dist_eq_norm]; exact hnorm_k.trans_le (min_le_right _ _)), ?_⟩
-  have h1 : m * ‖φ^[k] x₀ - xStar‖ ≤ M * q ^ k * ‖x₀ - xStar‖ :=
-    (hP_bds _).1.trans (hP_k.trans
-      ((mul_le_mul_of_nonneg_left (hP_bds _).2 (pow_nonneg hq_pos.le k)).trans_eq (by ring)))
-  exact ((le_div_iff₀' hm_pos).mpr h1).trans_eq (by ring)
+  have hDeriv : HasFDerivAt φ J.toEuclideanLin.toContinuousLinearMap xStar := by
+    convert hdiff.hasFDerivAt using 1
+    exact ContinuousLinearMap.ext fun v ↦ toEuclideanLin_jacobianMatrix φ xStar v
+  obtain ⟨δ, hδ_pos, C, hC_ge_one, hconv⟩ :=
+    Dynamics.ostrowski_euclidean_local_linear_convergence hfix hDeriv (hq_gt.trans hq_lt)
+      (sub_pos.mpr hq_gt)
+  have hC_pos : 0 < C := lt_of_lt_of_le zero_lt_one hC_ge_one
+  obtain ⟨δU, hδU_pos, hδU_sub⟩ := Metric.isOpen_iff.mp hU xStar hxU
+  let ε : ℝ := min δ (δU / C)
+  have hε_pos : 0 < ε := lt_min hδ_pos (div_pos hδU_pos hC_pos)
+  have hε_le_δU : ε ≤ δU := (min_le_right _ _).trans
+    ((div_le_iff₀ hC_pos).mpr (le_mul_of_one_le_right hδU_pos.le hC_ge_one))
+  refine ⟨ε, hε_pos, C, hC_pos,
+    fun x hx ↦ hδU_sub (Metric.ball_subset_ball hε_le_δU hx), fun x₀ hx₀ k ↦ ?_⟩
+  have hx₀_δ : x₀ ∈ Metric.ball xStar δ := Metric.ball_subset_ball (min_le_left _ _) hx₀
+  obtain ⟨hbound, _⟩ := hconv x₀ hx₀_δ
+  have hk_bound : ‖φ^[k] x₀ - xStar‖ ≤ C * q ^ k * ‖x₀ - xStar‖ := by
+    simpa [J, add_sub_cancel] using hbound k
+  refine ⟨hδU_sub ?_, hk_bound⟩
+  rw [Metric.mem_ball, dist_eq_norm]
+  have hx₀_norm : ‖x₀ - xStar‖ < δU / C := by
+    simpa [Metric.mem_ball, dist_eq_norm] using Metric.ball_subset_ball (min_le_right _ _) hx₀
+  calc ‖φ^[k] x₀ - xStar‖
+      ≤ C * q ^ k * ‖x₀ - xStar‖ := hk_bound
+    _ ≤ C * 1 * ‖x₀ - xStar‖ := mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_left (pow_le_one₀ hq_pos.le hq_lt.le) hC_pos.le) (norm_nonneg _)
+    _ = C * ‖x₀ - xStar‖ := by ring
+    _ < C * (δU / C) := mul_lt_mul_of_pos_left hx₀_norm hC_pos
+    _ = δU := mul_div_cancel₀ δU hC_pos.ne'
 
 /-- **R-linear root-convergence upper bound** under
 `(jacobianMatrix φ xStar).realSpectralRadius < 1`: there is an open ball
@@ -713,7 +684,7 @@ theorem exists_ball_sSup_rootConvFactor_eq_realSpectralRadius {n : Type*} [Finty
 /-- Concrete benchmark on `EuclideanSpace ℝ (Fin 2)`: the contraction `φ(x) = (1 / 2 : ℝ) • x` on
 `Set.univ` has `jacobianMatrix φ 0 = (1 / 2 : ℝ) • 1`, real spectral radius `1 / 2 ∈ (0, 1)`,
 attracting fixed point `0`, and exact linear convergence factor `1 / 2`. -/
-theorem halfSmul_fin_two_ostrowski_witness :
+example :
     let φ : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) := fun x ↦ (1 / 2 : ℝ) • x
     jacobianMatrix φ 0 = (1 / 2 : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ) ∧
       (jacobianMatrix φ 0).realSpectralRadius = 1 / 2 ∧ IsAttractingFixedPt φ Set.univ 0 ∧

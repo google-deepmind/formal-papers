@@ -48,6 +48,11 @@ algebra `torusVonNeumannAlgebra θ` acting on `TorusHilbert := lp (fun _ : ℤ �
 * `VonNeumannAlgebra.isInjective_torusVonNeumannAlgebra`,
   `VonNeumannAlgebra.isFactor_torusVonNeumannAlgebra`,
   `VonNeumannAlgebra.isTypeII1Factor_torusVonNeumannAlgebra`.
+
+## References
+
+* Michiya Mori, *On the shape of correlation matrices for unitaries*, arXiv:2308.03345 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,7 +124,7 @@ private noncomputable def torusLeftEquiv (θ : ℝ) (g : ℤ × ℤ) :
     ⟨fun x ↦ Complex.exp (Complex.I * ((-(θ * ((g.2 * (x.1 + g.1) : ℤ) : ℝ)) : ℝ) : ℂ)) *
         ξ (x + g),
       torus_memℓp_phase (fun x ↦ -(θ * ((g.2 * (x.1 + g.1) : ℤ) : ℝ))) (Equiv.addRight g) ξ⟩
-  map_add' _ _ := by ext x; simp [mul_add]; rfl
+  map_add' _ _ := by ext x; simp [mul_add]
   map_smul' c _ := by ext x; simp; ring
   left_inv ξ := by
     ext x
@@ -185,7 +190,7 @@ private lemma star_torusLeftCLM (θ : ℝ) (g : ℤ × ℤ) :
   have hL : ((torusLeftEquiv θ g).symm.toLinearIsometry.toContinuousLinearMap ξ) x =
       Complex.exp (Complex.I * ((-(θ * ((g.2 * (x.1 + g.1) : ℤ) : ℝ)) : ℝ) : ℂ)) *
         ξ (x + g) := rfl
-  rw [hL, smul_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, torusLeftCLM_apply,
+  rw [hL, smul_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, torusLeftCLM_apply,
     ← mul_assoc, ← Complex.exp_add, sub_neg_eq_add]
   congr 2; simp only [Prod.snd_neg]; push_cast; ring
 
@@ -193,8 +198,7 @@ private lemma torusLeftCLM_mul (θ : ℝ) (h g : ℤ × ℤ) :
     torusLeftCLM θ h * torusLeftCLM θ g =
       Complex.exp (-Complex.I * (θ : ℂ) * ((g.2 * h.1 : ℤ) : ℂ)) • torusLeftCLM θ (h + g) := by
   ext ξ x
-  simp only [mul_apply_eq_comp, torusLeftCLM_apply, smul_apply, lp.coeFn_smul, Pi.smul_apply,
-    smul_eq_mul]
+  simp only [mul_apply_eq_comp, torusLeftCLM_apply, smul_apply, smul_eq_mul]
   rw [← mul_assoc, ← mul_assoc, ← Complex.exp_add, ← Complex.exp_add, sub_add_eq_sub_sub]
   congr 2; simp only [Prod.fst_sub, Prod.snd_add]; push_cast; ring
 
@@ -216,7 +220,7 @@ private noncomputable def torusRightEquiv (θ : ℝ) (h : ℤ × ℤ) :
   invFun ξ :=
     ⟨fun x ↦ Complex.exp (Complex.I * ((θ * ((h.1 * (x.2 - h.2) : ℤ) : ℝ) : ℝ) : ℂ)) * ξ (x - h),
       torus_memℓp_phase (fun x ↦ θ * ((h.1 * (x.2 - h.2) : ℤ) : ℝ)) (Equiv.subRight h) ξ⟩
-  map_add' _ _ := by ext x; simp [mul_add]; rfl
+  map_add' _ _ := by ext x; simp [mul_add]
   map_smul' c _ := by ext x; simp; ring
   left_inv ξ := by
     ext x
@@ -281,7 +285,7 @@ private lemma torusRightCLM_torusDelta_zero (θ : ℝ) (g : ℤ × ℤ) :
     torusRightCLM θ (-g) (torusDelta (0, 0)) =
       Complex.exp (Complex.I * (θ : ℂ) * ((g.1 * g.2 : ℤ) : ℂ)) • torusDelta g := by
   ext x
-  rw [torusRightCLM_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, torusDelta_apply,
+  rw [torusRightCLM_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, torusDelta_apply,
     torusDelta_apply]
   by_cases hx : x = g
   · subst hx; simp [add_neg_cancel, Prod.zero_eq_mk, Prod.fst_neg, mul_comm]
@@ -344,28 +348,29 @@ $\tau_\theta(x) = \langle \delta_{(0,0)}, x \delta_{(0,0)} \rangle$
 on `torusVonNeumannAlgebra θ`. -/
 noncomputable def torusVonNeumannTrace (θ : ℝ) : torusVonNeumannAlgebra θ →ₚ[ℂ] ℂ :=
   PositiveLinearMap.mk₀
-    { toFun := fun x ↦ ⟪torusDelta (0, 0), x.1 (torusDelta (0, 0))⟫_ℂ
+    { toFun := fun x ↦ ⟪torusDelta (0, 0), x.val (torusDelta (0, 0))⟫_ℂ
       map_add' := fun x y ↦ by
-        change ⟪torusDelta (0, 0), (x.1 + y.1) (torusDelta (0, 0))⟫_ℂ = _
+        change ⟪torusDelta (0, 0), (x.val + y.val) (torusDelta (0, 0))⟫_ℂ = _
         rw [add_apply, inner_add_right]
       map_smul' := fun c x ↦ by
-        change ⟪torusDelta (0, 0), (c • x.1) (torusDelta (0, 0))⟫_ℂ = c * _
+        change ⟪torusDelta (0, 0), (c • x.val) (torusDelta (0, 0))⟫_ℂ = c * _
         rw [smul_apply, inner_smul_right] }
     fun _ hx ↦ (ContinuousLinearMap.nonneg_iff_isPositive.mp
       (Subtype.coe_le_coe.mpr hx)).inner_nonneg_right _
 
 /-- Vector-state evaluation of `torusVonNeumannTrace`. -/
 lemma torusVonNeumannTrace_apply (θ : ℝ) (x : torusVonNeumannAlgebra θ) :
-    torusVonNeumannTrace θ x = ⟪torusDelta (0, 0), x.1 (torusDelta (0, 0))⟫_ℂ := by rfl
+    torusVonNeumannTrace θ x = ⟪torusDelta (0, 0), x.val (torusDelta (0, 0))⟫_ℂ := by rfl
 
 private lemma torusVonNeumannTrace_conj (θ : ℝ) (g : ℤ × ℤ) (x : torusVonNeumannAlgebra θ) :
     torusVonNeumannTrace θ (torusLeftElem θ g * x * star (torusLeftElem θ g)) =
       torusVonNeumannTrace θ x := by
   rw [torusVonNeumannTrace_apply, torusVonNeumannTrace_apply]
-  have hcomm : x.1 (torusRightCLM θ g (torusDelta (0, 0))) =
-      torusRightCLM θ g (x.1 (torusDelta (0, 0))) :=
+  have hcomm : x.val (torusRightCLM θ g (torusDelta (0, 0))) =
+      torusRightCLM θ g (x.val (torusDelta (0, 0))) :=
     DFunLike.congr_fun
-      (mem_commutant_iff.mp (torusRightCLM_mem_commutant_torusVonNeumannAlgebra θ g) x.1 x.2)
+      (mem_commutant_iff.mp
+          (torusRightCLM_mem_commutant_torusVonNeumannAlgebra θ g) x.val x.property)
       (torusDelta (0, 0))
   let ζ : ℂ := Complex.exp (-Complex.I * (θ : ℂ) * ((g.1 * g.2 : ℤ) : ℂ))
   have hζ_norm : star ζ * ζ = 1 := by
@@ -375,21 +380,21 @@ private lemma torusVonNeumannTrace_conj (θ : ℝ) (g : ℤ × ℤ) (x : torusVo
       RCLike.star_def, Complex.conj_mul', norm_exp_I_mul_real]
     norm_num
   calc ⟪torusDelta (0, 0),
-        (torusLeftCLM θ g * x.1 * star (torusLeftCLM θ g)) (torusDelta (0, 0))⟫_ℂ
+        (torusLeftCLM θ g * x.val * star (torusLeftCLM θ g)) (torusDelta (0, 0))⟫_ℂ
       = ⟪star (torusLeftCLM θ g) (torusDelta (0, 0)),
-          x.1 (star (torusLeftCLM θ g) (torusDelta (0, 0)))⟫_ℂ := by
+          x.val (star (torusLeftCLM θ g) (torusDelta (0, 0)))⟫_ℂ := by
         simp only [mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
           ContinuousLinearMap.adjoint_inner_left]
     _ = ⟪ζ • torusRightCLM θ g (torusDelta (0, 0)),
-          x.1 (ζ • torusRightCLM θ g (torusDelta (0, 0)))⟫_ℂ := by
+          x.val (ζ • torusRightCLM θ g (torusDelta (0, 0)))⟫_ℂ := by
         rw [star_torusLeftCLM_torusDelta_zero]
     _ = (star ζ * ζ) * ⟪torusRightCLM θ g (torusDelta (0, 0)),
-          x.1 (torusRightCLM θ g (torusDelta (0, 0)))⟫_ℂ := by
+          x.val (torusRightCLM θ g (torusDelta (0, 0)))⟫_ℂ := by
         rw [map_smul, inner_smul_left, inner_smul_right, RCLike.star_def]; ring
     _ = ⟪torusRightCLM θ g (torusDelta (0, 0)),
-          torusRightCLM θ g (x.1 (torusDelta (0, 0)))⟫_ℂ := by
+          torusRightCLM θ g (x.val (torusDelta (0, 0)))⟫_ℂ := by
         rw [hζ_norm, one_mul, hcomm]
-    _ = ⟪torusDelta (0, 0), x.1 (torusDelta (0, 0))⟫_ℂ := by
+    _ = ⟪torusDelta (0, 0), x.val (torusDelta (0, 0))⟫_ℂ := by
         rw [torusRightCLM_coe, torusRightCLM_coe]
         exact (torusRightEquiv θ g).inner_map_map _ _
 
@@ -432,11 +437,11 @@ theorem isTracialState_torusVonNeumannTrace (θ : ℝ) :
   · let δ₀ := torusDelta (0, 0)
     let Tsub : StarSubalgebra ℂ (TorusHilbert →L[ℂ] TorusHilbert) :=
       { carrier := {a | a ∈ torusVonNeumannAlgebra θ ∧
-          ∀ b : torusVonNeumannAlgebra θ, ⟪δ₀, (a * b.1) δ₀⟫_ℂ = ⟪δ₀, (b.1 * a) δ₀⟫_ℂ}
+          ∀ b : torusVonNeumannAlgebra θ, ⟪δ₀, (a * b.val) δ₀⟫_ℂ = ⟪δ₀, (b.val * a) δ₀⟫_ℂ}
         mul_mem' := fun {a₁ a₂} ha₁ ha₂ ↦ ⟨mul_mem ha₁.1 ha₂.1, fun b ↦ by
           have h1 := ha₁.2 (⟨a₂, ha₂.1⟩ * b); have h2 := ha₂.2 (b * ⟨a₁, ha₁.1⟩)
-          change ⟪δ₀, (a₁ * (a₂ * b.1)) δ₀⟫_ℂ = ⟪δ₀, ((a₂ * b.1) * a₁) δ₀⟫_ℂ at h1
-          change ⟪δ₀, (a₂ * (b.1 * a₁)) δ₀⟫_ℂ = ⟪δ₀, ((b.1 * a₁) * a₂) δ₀⟫_ℂ at h2
+          change ⟪δ₀, (a₁ * (a₂ * b.val)) δ₀⟫_ℂ = ⟪δ₀, ((a₂ * b.val) * a₁) δ₀⟫_ℂ at h1
+          change ⟪δ₀, (a₂ * (b.val * a₁)) δ₀⟫_ℂ = ⟪δ₀, ((b.val * a₁) * a₂) δ₀⟫_ℂ at h2
           rw [mul_assoc, h1, mul_assoc, h2, mul_assoc]⟩
         one_mem' := ⟨one_mem _, fun _ ↦ by simp⟩
         add_mem' := fun {a₁ a₂} ha₁ ha₂ ↦ ⟨add_mem ha₁.1 ha₂.1, fun b ↦ by
@@ -445,18 +450,18 @@ theorem isTracialState_torusVonNeumannTrace (θ : ℝ) :
         algebraMap_mem' := fun c ↦ ⟨algebraMap_mem _ c, fun _ ↦ by
           simp [Algebra.algebraMap_eq_smul_one]⟩
         star_mem' := fun {a} ha ↦ ⟨star_mem ha.1, fun b ↦ by
-          have h1 : ⟪δ₀, (star a * b.1) δ₀⟫_ℂ = (starRingEnd ℂ) ⟪δ₀, (star b.1 * a) δ₀⟫_ℂ := by
+          have h1 : ⟪δ₀, (star a * b.val) δ₀⟫_ℂ = (starRingEnd ℂ) ⟪δ₀, (star b.val * a) δ₀⟫_ℂ := by
             rw [← inner_conj_symm]; congr 1
             rw [mul_apply_eq_comp, mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
               ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left,
               ← ContinuousLinearMap.adjoint_inner_right]
-          have h2 : ⟪δ₀, (b.1 * star a) δ₀⟫_ℂ = (starRingEnd ℂ) ⟪δ₀, (a * star b.1) δ₀⟫_ℂ := by
+          have h2 : ⟪δ₀, (b.val * star a) δ₀⟫_ℂ = (starRingEnd ℂ) ⟪δ₀, (a * star b.val) δ₀⟫_ℂ := by
             rw [← inner_conj_symm]; congr 1
             rw [mul_apply_eq_comp, mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
               ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.adjoint_inner_right,
               ContinuousLinearMap.adjoint_inner_left]
           have hb := ha.2 (star b)
-          change ⟪δ₀, (a * star b.1) δ₀⟫_ℂ = ⟪δ₀, (star b.1 * a) δ₀⟫_ℂ at hb
+          change ⟪δ₀, (a * star b.val) δ₀⟫_ℂ = ⟪δ₀, (star b.val * a) δ₀⟫_ℂ at hb
           rw [h1, h2, hb]⟩ }
     have hadj_le : StarAlgebra.adjoin ℂ (Set.range (torusLeftCLM θ)) ≤ Tsub :=
       StarAlgebra.adjoin_le fun _ ⟨g, hg⟩ ↦ hg ▸ ⟨torusLeftCLM_mem_torusVonNeumannAlgebra θ g,
@@ -464,8 +469,8 @@ theorem isTracialState_torusVonNeumannTrace (θ : ℝ) :
           have hconj := torusVonNeumannTrace_conj θ g (b * torusLeftElem θ g)
           have hu_star : torusLeftElem θ g * (b * torusLeftElem θ g) *
               star (torusLeftElem θ g) = torusLeftElem θ g * b := Subtype.ext <| by
-            change torusLeftCLM θ g * (b.1 * torusLeftCLM θ g) * star (torusLeftCLM θ g) =
-              torusLeftCLM θ g * b.1
+            change torusLeftCLM θ g * (b.val * torusLeftCLM θ g) * star (torusLeftCLM θ g) =
+              torusLeftCLM θ g * b.val
             rw [mul_assoc, mul_assoc, (Unitary.mem_iff.mp (torusLeftCLM_mem_unitary θ g)).2,
               mul_one]
           rw [hu_star, torusVonNeumannTrace_apply, torusVonNeumannTrace_apply] at hconj
@@ -474,39 +479,39 @@ theorem isTracialState_torusVonNeumannTrace (θ : ℝ) :
       change ‖lp.single (E := fun _ : ℤ × ℤ ↦ ℂ) 2 (0, 0) 1‖ = 1
       rw [lp.norm_single (by simp)]; simp
     apply eq_of_forall_dist_le; intro ε hε
-    let δ : ℝ := ε / (2 * (‖y.1‖ + 1))
-    obtain ⟨t, ht, happrox⟩ := exists_forall_norm_sub_apply_lt_of_mem_adjoin x.2
-      (fun b : Bool ↦ if b then y.1 δ₀ else δ₀) (div_pos hε (by positivity) : 0 < δ)
+    let δ : ℝ := ε / (2 * (‖y.val‖ + 1))
+    obtain ⟨t, ht, happrox⟩ := exists_forall_norm_sub_apply_lt_of_mem_adjoin x.property
+      (fun b : Bool ↦ if b then y.val δ₀ else δ₀) (div_pos hε (by positivity) : 0 < δ)
     have ht_eq := (hadj_le ht).2 y
     have hdiff : torusVonNeumannTrace θ (x * y) - torusVonNeumannTrace θ (y * x) =
-        ⟪δ₀, x.1 (y.1 δ₀) - t (y.1 δ₀)⟫_ℂ + ⟪y.1.adjoint δ₀, t δ₀ - x.1 δ₀⟫_ℂ := by
+        ⟪δ₀, x.val (y.val δ₀) - t (y.val δ₀)⟫_ℂ + ⟪y.val.adjoint δ₀, t δ₀ - x.val δ₀⟫_ℂ := by
       rw [torusVonNeumannTrace_apply, torusVonNeumannTrace_apply]
-      change ⟪δ₀, (x.1 * y.1) δ₀⟫_ℂ - ⟪δ₀, (y.1 * x.1) δ₀⟫_ℂ = _
+      change ⟪δ₀, (x.val * y.val) δ₀⟫_ℂ - ⟪δ₀, (y.val * x.val) δ₀⟫_ℂ = _
       simp only [mul_apply_eq_comp] at ht_eq ⊢
       rw [inner_sub_right, inner_sub_right, ContinuousLinearMap.adjoint_inner_left,
         ContinuousLinearMap.adjoint_inner_left, ht_eq]; ring
     rw [dist_eq_norm, hdiff]
-    have hbound1 : ‖⟪δ₀, x.1 (y.1 δ₀) - t (y.1 δ₀)⟫_ℂ‖ ≤ δ :=
+    have hbound1 : ‖⟪δ₀, x.val (y.val δ₀) - t (y.val δ₀)⟫_ℂ‖ ≤ δ :=
       (norm_inner_le_norm _ _).trans (by rw [hδ_norm, one_mul]; exact (happrox true).le)
-    have hbound2 : ‖⟪y.1.adjoint δ₀, t δ₀ - x.1 δ₀⟫_ℂ‖ ≤ ‖y.1‖ * δ :=
+    have hbound2 : ‖⟪y.val.adjoint δ₀, t δ₀ - x.val δ₀⟫_ℂ‖ ≤ ‖y.val‖ * δ :=
       (norm_inner_le_norm _ _).trans <|
-        (mul_le_mul_of_nonneg_right (y.1.adjoint.le_opNorm _) (norm_nonneg _)).trans <| by
+        (mul_le_mul_of_nonneg_right (y.val.adjoint.le_opNorm _) (norm_nonneg _)).trans <| by
           rw [LinearIsometryEquiv.norm_map, hδ_norm, mul_one, norm_sub_rev]
           exact mul_le_mul_of_nonneg_left (happrox false).le (norm_nonneg _)
     calc _ ≤ _ := norm_add_le _ _
-      _ ≤ δ + ‖y.1‖ * δ := add_le_add hbound1 hbound2
-      _ = (‖y.1‖ + 1) * δ := by ring
-      _ = ε / 2 := by dsimp [δ]; field_simp [(by positivity : (‖y.1‖ + 1 : ℝ) ≠ 0)]
+      _ ≤ δ + ‖y.val‖ * δ := add_le_add hbound1 hbound2
+      _ = (‖y.val‖ + 1) * δ := by ring
+      _ = ε / 2 := by dsimp [δ]; field_simp [(by positivity : (‖y.val‖ + 1 : ℝ) ≠ 0)]
       _ ≤ ε := by linarith
 
 /-- `torusVonNeumannTrace θ` is faithful on `torusVonNeumannAlgebra θ`. -/
 theorem isFaithful_torusVonNeumannTrace (θ : ℝ) : (torusVonNeumannTrace θ).IsFaithful := by
   intro x hx; rw [torusVonNeumannTrace_apply] at hx
-  have hinner : ⟪x.1 (torusDelta (0, 0)), x.1 (torusDelta (0, 0))⟫_ℂ = 0 := by
-    change ⟪torusDelta (0, 0), (star x.1 * x.1) (torusDelta (0, 0))⟫_ℂ = 0 at hx
+  have hinner : ⟪x.val (torusDelta (0, 0)), x.val (torusDelta (0, 0))⟫_ℂ = 0 := by
+    change ⟪torusDelta (0, 0), (star x.val * x.val) (torusDelta (0, 0))⟫_ℂ = 0 at hx
     simpa [mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
       ContinuousLinearMap.adjoint_inner_right] using hx
-  exact Subtype.ext (eq_zero_of_apply_torusDelta_zero θ x.2 (inner_self_eq_zero.mp hinner))
+  exact Subtype.ext (eq_zero_of_apply_torusDelta_zero θ x.property (inner_self_eq_zero.mp hinner))
 
 private lemma torusLeftCLM_conj_inner_norm_le (θ : ℝ)
     (T : TorusHilbert →L[ℂ] TorusHilbert) (ξ η : TorusHilbert) (g : ℤ × ℤ) :
@@ -768,30 +773,31 @@ theorem isInjective_torusVonNeumannAlgebra (θ : ℝ) : (torusVonNeumannAlgebra 
         simp
       rw [hcoeff1, map_smul, m.map_one, smul_eq_mul, mul_one]
     · refine Subtype.ext <| ContinuousLinearMap.ext fun ξ ↦ ext_inner_right ℂ fun η ↦ ?_
-      change ⟪torusMeanCLM θ m (b.1 * T) ξ, η⟫_ℂ = ⟪(b.1 * torusMeanCLM θ m T) ξ, η⟫_ℂ
-      have hradj : ⟪(b.1 * torusMeanCLM θ m T) ξ, η⟫_ℂ = ⟪torusMeanCLM θ m T ξ, star b.1 η⟫_ℂ := by
+      change ⟪torusMeanCLM θ m (b.val * T) ξ, η⟫_ℂ = ⟪(b.val * torusMeanCLM θ m T) ξ, η⟫_ℂ
+      have hradj : ⟪(b.val * torusMeanCLM θ m T) ξ, η⟫_ℂ =
+          ⟪torusMeanCLM θ m T ξ, star b.val η⟫_ℂ := by
         rw [mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_right,
           ← ContinuousLinearMap.star_eq_adjoint]
       rw [hradj, torusMeanCLM_inner, torusMeanCLM_inner]
       exact congrArg m <| ComplexUCB.ext fun g ↦ by
-        have hb_comm : torusLeftCLM θ (Multiplicative.toAdd g) * b.1 =
-            b.1 * torusLeftCLM θ (Multiplicative.toAdd g) :=
-          mem_commutant_iff.mp b.2 (torusLeftCLM θ (Multiplicative.toAdd g))
+        have hb_comm : torusLeftCLM θ (Multiplicative.toAdd g) * b.val =
+            b.val * torusLeftCLM θ (Multiplicative.toAdd g) :=
+          mem_commutant_iff.mp b.property (torusLeftCLM θ (Multiplicative.toAdd g))
             (torusLeftCLM_mem_torusVonNeumannAlgebra θ _)
-        change ⟪(torusLeftCLM θ (Multiplicative.toAdd g) * (b.1 * T) *
+        change ⟪(torusLeftCLM θ (Multiplicative.toAdd g) * (b.val * T) *
             star (torusLeftCLM θ (Multiplicative.toAdd g))) ξ, η⟫_ℂ =
           ⟪(torusLeftCLM θ (Multiplicative.toAdd g) * T *
-            star (torusLeftCLM θ (Multiplicative.toAdd g))) ξ, star b.1 η⟫_ℂ
-        rw [← mul_assoc (torusLeftCLM θ (Multiplicative.toAdd g)) b.1 T, hb_comm, mul_assoc b.1,
-          mul_assoc b.1, mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_right,
+            star (torusLeftCLM θ (Multiplicative.toAdd g))) ξ, star b.val η⟫_ℂ
+        rw [← mul_assoc (torusLeftCLM θ (Multiplicative.toAdd g)) b.val T, hb_comm, mul_assoc b.val,
+          mul_assoc b.val, mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_right,
           ← ContinuousLinearMap.star_eq_adjoint]
     · refine Subtype.ext <| ContinuousLinearMap.ext fun ξ ↦ ext_inner_right ℂ fun η ↦ ?_
-      change ⟪torusMeanCLM θ m (T * b.1) ξ, η⟫_ℂ = ⟪torusMeanCLM θ m T (b.1 ξ), η⟫_ℂ
+      change ⟪torusMeanCLM θ m (T * b.val) ξ, η⟫_ℂ = ⟪torusMeanCLM θ m T (b.val ξ), η⟫_ℂ
       rw [torusMeanCLM_inner, torusMeanCLM_inner]
       exact congrArg m <| ComplexUCB.ext fun g ↦ by
-        have hb_comm : b.1 * star (torusLeftCLM θ (Multiplicative.toAdd g)) =
-            star (torusLeftCLM θ (Multiplicative.toAdd g)) * b.1 := by
-          have hb_c := mem_commutant_iff.mp b.2 (torusLeftCLM θ (Multiplicative.toAdd g))
+        have hb_comm : b.val * star (torusLeftCLM θ (Multiplicative.toAdd g)) =
+            star (torusLeftCLM θ (Multiplicative.toAdd g)) * b.val := by
+          have hb_c := mem_commutant_iff.mp b.property (torusLeftCLM θ (Multiplicative.toAdd g))
             (torusLeftCLM_mem_torusVonNeumannAlgebra θ _)
           have hL : star (torusLeftCLM θ (Multiplicative.toAdd g)) *
               torusLeftCLM θ (Multiplicative.toAdd g) = 1 :=
@@ -799,26 +805,26 @@ theorem isInjective_torusVonNeumannAlgebra (θ : ℝ) : (torusVonNeumannAlgebra 
           have hR : torusLeftCLM θ (Multiplicative.toAdd g) *
               star (torusLeftCLM θ (Multiplicative.toAdd g)) = 1 :=
             (Unitary.mem_iff.mp (torusLeftCLM_mem_unitary θ _)).2
-          calc b.1 * star (torusLeftCLM θ (Multiplicative.toAdd g))
+          calc b.val * star (torusLeftCLM θ (Multiplicative.toAdd g))
               = (star (torusLeftCLM θ (Multiplicative.toAdd g)) *
                   torusLeftCLM θ (Multiplicative.toAdd g)) *
-                  b.1 * star (torusLeftCLM θ (Multiplicative.toAdd g)) := by rw [hL, one_mul]
+                  b.val * star (torusLeftCLM θ (Multiplicative.toAdd g)) := by rw [hL, one_mul]
             _ = star (torusLeftCLM θ (Multiplicative.toAdd g)) *
-                  (torusLeftCLM θ (Multiplicative.toAdd g) * b.1) *
+                  (torusLeftCLM θ (Multiplicative.toAdd g) * b.val) *
                   star (torusLeftCLM θ (Multiplicative.toAdd g)) := by simp only [mul_assoc]
             _ = star (torusLeftCLM θ (Multiplicative.toAdd g)) *
-                  (b.1 * torusLeftCLM θ (Multiplicative.toAdd g)) *
+                  (b.val * torusLeftCLM θ (Multiplicative.toAdd g)) *
                   star (torusLeftCLM θ (Multiplicative.toAdd g)) := by rw [hb_c]
-            _ = (star (torusLeftCLM θ (Multiplicative.toAdd g)) * b.1) *
+            _ = (star (torusLeftCLM θ (Multiplicative.toAdd g)) * b.val) *
                   (torusLeftCLM θ (Multiplicative.toAdd g) *
                     star (torusLeftCLM θ (Multiplicative.toAdd g))) := by simp only [mul_assoc]
-            _ = star (torusLeftCLM θ (Multiplicative.toAdd g)) * b.1 := by rw [hR, mul_one]
-        change ⟪(torusLeftCLM θ (Multiplicative.toAdd g) * (T * b.1) *
+            _ = star (torusLeftCLM θ (Multiplicative.toAdd g)) * b.val := by rw [hR, mul_one]
+        change ⟪(torusLeftCLM θ (Multiplicative.toAdd g) * (T * b.val) *
             star (torusLeftCLM θ (Multiplicative.toAdd g))) ξ, η⟫_ℂ =
           ⟪(torusLeftCLM θ (Multiplicative.toAdd g) * T *
-            star (torusLeftCLM θ (Multiplicative.toAdd g))) (b.1 ξ), η⟫_ℂ
-        rw [← mul_assoc (torusLeftCLM θ (Multiplicative.toAdd g)) T b.1,
-          mul_assoc (torusLeftCLM θ (Multiplicative.toAdd g) * T) b.1, hb_comm,
+            star (torusLeftCLM θ (Multiplicative.toAdd g))) (b.val ξ), η⟫_ℂ
+        rw [← mul_assoc (torusLeftCLM θ (Multiplicative.toAdd g)) T b.val,
+          mul_assoc (torusLeftCLM θ (Multiplicative.toAdd g) * T) b.val, hb_comm,
           ← mul_assoc (torusLeftCLM θ (Multiplicative.toAdd g) * T), mul_apply_eq_comp]
   exact (connes_injective_commutant_iff_proof (torusVonNeumannAlgebra θ)).mpr hE_inj
 
@@ -886,8 +892,7 @@ theorem isFactor_torusVonNeumannAlgebra {θ : ℝ} (hθ : Irrational (θ / (2 * 
       (torusDelta (0, 0)) = 0 := by
     ext g
     simp only [sub_apply, Algebra.algebraMap_eq_smul_one, smul_apply, one_apply_eq_self,
-      lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, lp.coeFn_zero,
-      Pi.zero_apply, sub_eq_zero]
+      smul_eq_mul, FunLike.coe_zero, Pi.zero_apply, sub_eq_zero]
     change ξ g = ξ (0, 0) * torusDelta (0, 0) g
     rw [torusDelta_apply]
     by_cases hg : g = (0, 0)
@@ -912,34 +917,34 @@ private lemma isNormalFaithfulSemifiniteTrace_torusVonNeumannTrace (θ : ℝ) :
   · rw [map_smul, smul_eq_mul, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
       zero_mul, sub_zero, ENNReal.ofReal_mul r.coe_nonneg, ENNReal.ofReal_coe_nnreal]
   · rw [(isTracialState_torusVonNeumannTrace θ).map_mul_comm (star x) x]
-  · have hx_nonneg : (0 : TorusHilbert →L[ℂ] TorusHilbert) ≤ x.1 := Subtype.coe_le_coe.mpr hx
+  · have hx_nonneg : (0 : TorusHilbert →L[ℂ] TorusHilbert) ≤ x.val := Subtype.coe_le_coe.mpr hx
     have hm_x := Complex.nonneg_iff.mp (map_nonneg (torusVonNeumannTrace θ) hx)
     have hx_tr0 : torusVonNeumannTrace θ x = 0 :=
       Complex.ext (le_antisymm (ENNReal.ofReal_eq_zero.mp h0) hm_x.1) hm_x.2.symm
     obtain ⟨y, hy⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hx_nonneg
     have hy0 : y (torusDelta (0, 0)) = 0 := by
       rw [← inner_self_eq_zero (𝕜 := ℂ)]
-      have h1 : ⟪torusDelta (0, 0), x.1 (torusDelta (0, 0))⟫_ℂ = 0 := by
+      have h1 : ⟪torusDelta (0, 0), x.val (torusDelta (0, 0))⟫_ℂ = 0 := by
         simpa [torusVonNeumannTrace_apply] using hx_tr0
       rwa [hy, mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
         ContinuousLinearMap.adjoint_inner_right] at h1
-    have hxδ : x.1 (torusDelta (0, 0)) = 0 := by
+    have hxδ : x.val (torusDelta (0, 0)) = 0 := by
       rw [hy, mul_apply_eq_comp, hy0, map_zero]
     have htr0 : torusVonNeumannTrace θ (star x * x) = 0 := by
       rw [torusVonNeumannTrace_apply]
-      change ⟪torusDelta (0, 0), (star x.1 * x.1) (torusDelta (0, 0))⟫_ℂ = 0
+      change ⟪torusDelta (0, 0), (star x.val * x.val) (torusDelta (0, 0))⟫_ℂ = 0
       rw [mul_apply_eq_comp, hxδ, map_zero, inner_zero_right]
     exact isFaithful_torusVonNeumannTrace θ x htr0
-  · have hle_sup : ⨆ s : S, D s.1 ≤ D x := iSup_le fun s ↦ ENNReal.ofReal_le_ofReal (by
-      have hsub := hre_nn (sub_nonneg.mpr (hlub.1 s.2))
+  · have hle_sup : ⨆ s : S, D s.val ≤ D x := iSup_le fun s ↦ ENNReal.ofReal_le_ofReal (by
+      have hsub := hre_nn (sub_nonneg.mpr (hlub.1 s.property))
       rw [map_sub, Complex.sub_re] at hsub; linarith)
     refine le_antisymm ?_ hle_sup
-    by_contra hlt; have hstrict : ⨆ s : S, D s.1 < D x := lt_of_not_ge hlt
+    by_contra hlt; have hstrict : ⨆ s : S, D s.val < D x := lt_of_not_ge hlt
     let ofCLM : (TorusHilbert →L[ℂ] TorusHilbert) → (TorusHilbert →WOT[ℂ] TorusHilbert) :=
       ContinuousLinearMapWOT.ofCLM
     let K_WOT : Set (TorusHilbert →WOT[ℂ] TorusHilbert) :=
       (ofCLM '' (torusVonNeumannAlgebra θ : Set (TorusHilbert →L[ℂ] TorusHilbert))) ∩
-        (ofCLM '' Set.Icc (0 : TorusHilbert →L[ℂ] TorusHilbert) x.1)
+        (ofCLM '' Set.Icc (0 : TorusHilbert →L[ℂ] TorusHilbert) x.val)
     have hK_compact : IsCompact K_WOT :=
       (ContinuousLinearMapWOT.isCompact_image_ofCLM_closedBall
           (0 : TorusHilbert →L[ℂ] TorusHilbert) ‖x‖).of_isClosed_subset
@@ -948,27 +953,27 @@ private lemma isNormalFaithfulSemifiniteTrace_torusVonNeumannTrace (θ : ℝ) :
         (by
           rintro _ ⟨_, ⟨T, hT_mem, rfl⟩⟩; refine ⟨T, ?_, rfl⟩
           rw [Metric.mem_closedBall, dist_zero_right]
-          have hx_nn : (0 : TorusHilbert →L[ℂ] TorusHilbert) ≤ x.1 :=
+          have hx_nn : (0 : TorusHilbert →L[ℂ] TorusHilbert) ≤ x.val :=
             Subtype.coe_le_coe.mpr ((hpos _ hne.some_mem).trans (hlub.1 hne.some_mem))
           exact (CStarAlgebra.norm_le_iff_le_algebraMap T (norm_nonneg x) hT_mem.1).mpr
             (hT_mem.2.trans (by
               simpa [Algebra.algebraMap_eq_smul_one, Complex.real_smul] using
                 hx_nn.isSelfAdjoint.le_algebraMap_norm_self)))
     let tails : S → Set (TorusHilbert →WOT[ℂ] TorusHilbert) := fun s ↦
-      closure (ofCLM '' {T : TorusHilbert →L[ℂ] TorusHilbert | ∃ a ∈ S, a.1 = T ∧ s.1 ≤ a})
+      closure (ofCLM '' {T : TorusHilbert →L[ℂ] TorusHilbert | ∃ a ∈ S, a.val = T ∧ s.val ≤ a})
     have ht_fin : ∀ F : Finset S, (K_WOT ∩ ⋂ s ∈ F, tails s).Nonempty := fun F ↦ by
-      have hbound : ∃ t ∈ S, ∀ s ∈ F, s.1 ≤ t := by
+      have hbound : ∃ t ∈ S, ∀ s ∈ F, s.val ≤ t := by
         classical
         induction F using Finset.induction_on with
         | empty => exact ⟨hne.some, hne.some_mem, fun _ h ↦ (Finset.notMem_empty _ h).elim⟩
         | @insert a F' _ ih =>
-            obtain ⟨t, htS, hFt⟩ := ih; obtain ⟨u, huS, hau, htu⟩ := hdir a.1 a.2 t htS
+            obtain ⟨t, htS, hFt⟩ := ih; obtain ⟨u, huS, hau, htu⟩ := hdir a.val a.property t htS
             exact ⟨u, huS, fun s hs ↦ (Finset.mem_insert.mp hs).elim (fun h ↦ h ▸ hau)
               fun hsF ↦ (hFt s hsF).trans htu⟩
       obtain ⟨t, htS, hFt⟩ := hbound
-      exact ⟨ofCLM t.1, ⟨⟨t.1, t.2, rfl⟩, ⟨t.1, ⟨Subtype.coe_le_coe.mpr (hpos t htS),
+      exact ⟨ofCLM t.val, ⟨⟨t.val, t.property, rfl⟩, ⟨t.val, ⟨Subtype.coe_le_coe.mpr (hpos t htS),
           Subtype.coe_le_coe.mpr (hlub.1 htS)⟩, rfl⟩⟩,
-        Set.mem_iInter₂.mpr fun s hs ↦ subset_closure ⟨t.1, ⟨t, htS, rfl, hFt s hs⟩, rfl⟩⟩
+        Set.mem_iInter₂.mpr fun s hs ↦ subset_closure ⟨t.val, ⟨t, htS, rfl, hFt s hs⟩, rfl⟩⟩
     have hnonempty : (K_WOT ∩ ⋂ s : S, tails s).Nonempty := by
       by_contra hempty
       rw [Set.not_nonempty_iff_eq_empty, ← Set.disjoint_iff_inter_eq_empty] at hempty
@@ -979,20 +984,20 @@ private lemma isNormalFaithfulSemifiniteTrace_torusVonNeumannTrace (θ : ℝ) :
     let y : torusVonNeumannAlgebra θ := ⟨y₀, hy₀_M⟩
     have hy₀_eq : y₀ = y₁ := ContinuousLinearMapWOT.ofCLM_injective (hy₀_w.trans hy₁_w.symm)
     have hsy : ∀ s ∈ S, s ≤ y := fun s hs ↦ by
-      have hsub : ofCLM '' {T : TorusHilbert →L[ℂ] TorusHilbert | ∃ a ∈ S, a.1 = T ∧ s ≤ a} ⊆
-          ofCLM '' Set.Ici s.1 := by
-        rintro _ ⟨T, ⟨a, _, rfl, hsa⟩, rfl⟩; exact ⟨a.1, Subtype.coe_le_coe.mpr hsa, rfl⟩
+      have hsub : ofCLM '' {T : TorusHilbert →L[ℂ] TorusHilbert | ∃ a ∈ S, a.val = T ∧ s ≤ a} ⊆
+          ofCLM '' Set.Ici s.val := by
+        rintro _ ⟨T, ⟨a, _, rfl, hsa⟩, rfl⟩; exact ⟨a.val, Subtype.coe_le_coe.mpr hsa, rfl⟩
       obtain ⟨T, hT_ici, hT_eq⟩ :=
         (ContinuousLinearMapWOT.isClosed_image_ofCLM_Ici.closure_subset_iff.mpr hsub)
           (hy₀_w ▸ Set.mem_iInter.mp hw_all ⟨s, hs⟩)
       have hTy : T = y₀ := ContinuousLinearMapWOT.ofCLM_injective hT_eq
-      exact Subtype.coe_le_coe.mp (show s.1 ≤ y₀ from hTy ▸ hT_ici)
-    have hy_le_x : y ≤ x := Subtype.coe_le_coe.mp (show y₀ ≤ x.1 from hy₀_eq ▸ hy₁_icc.2)
+      exact Subtype.coe_le_coe.mp (show s.val ≤ y₀ from hTy ▸ hT_ici)
+    have hy_le_x : y ≤ x := Subtype.coe_le_coe.mp (show y₀ ≤ x.val from hy₀_eq ▸ hy₁_icc.2)
     have hyx : y = x := le_antisymm hy_le_x (hlub.2 hsy)
-    have hx_cl : ofCLM x.1 ∈ closure (ofCLM '' (Subtype.val '' S)) := by
-      rw [← show y.1 = x.1 from congrArg Subtype.val hyx, hy₀_w]
+    have hx_cl : ofCLM x.val ∈ closure (ofCLM '' (Subtype.val '' S)) := by
+      rw [← show y.val = x.val from congrArg Subtype.val hyx, hy₀_w]
       refine closure_mono ?_ (Set.mem_iInter.mp hw_all ⟨hne.some, hne.some_mem⟩)
-      rintro _ ⟨T, ⟨a, haS, rfl, _⟩, rfl⟩; exact ⟨a.1, ⟨a, haS, rfl⟩, rfl⟩
+      rintro _ ⟨T, ⟨a, haS, rfl, _⟩, rfl⟩; exact ⟨a.val, ⟨a, haS, rfl⟩, rfl⟩
     let φ : (TorusHilbert →WOT[ℂ] TorusHilbert) → ℝ≥0∞ := fun T ↦
       ENNReal.ofReal
         (⟪torusDelta (0, 0), ContinuousLinearMapWOT.toCLM T (torusDelta (0, 0))⟫_ℂ).re
@@ -1001,7 +1006,7 @@ private lemma isNormalFaithfulSemifiniteTrace_torusVonNeumannTrace (θ : ℝ) :
         ContinuousLinearMapWOT.continuous_inner_apply continuous_id
           (torusDelta (0, 0)) (torusDelta (0, 0))
     have hφ_le := (isClosed_Iic.preimage hφ_cont).closure_subset_iff.mpr
-      (by rintro _ ⟨_, ⟨s, hsS, rfl⟩, rfl⟩; exact le_iSup (fun t : S ↦ D t.1) ⟨s, hsS⟩) hx_cl
+      (by rintro _ ⟨_, ⟨s, hsS, rfl⟩, rfl⟩; exact le_iSup (fun t : S ↦ D t.val) ⟨s, hsS⟩) hx_cl
     exact not_le_of_gt hstrict hφ_le
 
 private lemma corner_lower_bound_of_isMinimalProjection_t
@@ -1078,7 +1083,7 @@ private lemma eq_real_smul_of_isMinimalProjection_nonneg_t
     {M : VonNeumannAlgebra H} {p : M} (hp : StarProjection.IsMinimalProjection p)
     {x : M} (hx : 0 ≤ x) (hxp : x = p * x * p) : ∃ c : ℝ, x = (c : ℂ) • p := by
   have hp_proj := hp.isStarProjection
-  have hp_star_coe : star p.1 = p.1 := congrArg Subtype.val hp_proj.isSelfAdjoint.star_eq
+  have hp_star_coe : star p.val = p.val := congrArg Subtype.val hp_proj.isSelfAdjoint.star_eq
   have hpx : p * x = x := by rw [hxp, ← mul_assoc, ← mul_assoc, hp_proj.isIdempotentElem.eq]
   have hxp' : x * p = x := by rw [hxp, mul_assoc, hp_proj.isIdempotentElem.eq]
   have hcomm_px : Commute p x := hpx.trans hxp'.symm
@@ -1096,8 +1101,8 @@ private lemma eq_real_smul_of_isMinimalProjection_nonneg_t
     (Subtype.coe_le_coe.mpr hx).isSelfAdjoint.sub (by
       rw [IsSelfAdjoint, SetLike.val_smul, star_smul, Complex.star_def, Complex.conj_ofReal,
         hp_star_coe])
-  have hinner0 : ∀ v : H, ⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ = 0 := fun v ↦ by
-    have hre_abs : ∀ ε > 0, |(⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ).re| ≤ ε * ‖p.1 v‖ ^ 2 := by
+  have hinner0 : ∀ v : H, ⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ = 0 := fun v ↦ by
+    have hre_abs : ∀ ε > 0, |(⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ).re| ≤ ε * ‖p.val v‖ ^ 2 := by
       intro ε hε
       obtain ⟨t, htS, htc⟩ := Real.lt_sInf_add_pos hS_ne hε
       have hup : x ≤ ((c + ε : ℝ) : ℂ) • p := by
@@ -1110,40 +1115,40 @@ private lemma eq_real_smul_of_isMinimalProjection_nonneg_t
       have hlo : ((c - ε : ℝ) : ℂ) • p ≤ x :=
         corner_lower_bound_of_isMinimalProjection_t hp hx hxp hcomm_px
           (fun ht hxt ↦ csInf_le hS_bdd ⟨ht, hxt⟩) hε
-      have hp_inner : (⟪p.1 v, v⟫_ℂ).re = ‖p.1 v‖ ^ 2 := by
-        have h1 : ⟪p.1 v, v⟫_ℂ = ⟪p.1 v, p.1 v⟫_ℂ := by
-          conv_lhs => rw [← congrArg (fun a : M ↦ a.1 v) hp_proj.isIdempotentElem.eq]
-          change ⟪(p.1 * p.1) v, v⟫_ℂ = _
+      have hp_inner : (⟪p.val v, v⟫_ℂ).re = ‖p.val v‖ ^ 2 := by
+        have h1 : ⟪p.val v, v⟫_ℂ = ⟪p.val v, p.val v⟫_ℂ := by
+          conv_lhs => rw [← congrArg (fun a : M ↦ a.val v) hp_proj.isIdempotentElem.eq]
+          change ⟪(p.val * p.val) v, v⟫_ℂ = _
           rw [mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_right,
             ← ContinuousLinearMap.star_eq_adjoint, hp_star_coe]
-        rw [h1]; simpa [RCLike.re_to_complex] using inner_self_eq_norm_sq (𝕜 := ℂ) (p.1 v)
+        rw [h1]; simpa [RCLike.re_to_complex] using inner_self_eq_norm_sq (𝕜 := ℂ) (p.val v)
       have hpos1 := (ContinuousLinearMap.nonneg_iff_isPositive.mp
         (Subtype.coe_le_coe.mpr (sub_nonneg.mpr hup))).2 v
       have hpos2 := (ContinuousLinearMap.nonneg_iff_isPositive.mp
         (Subtype.coe_le_coe.mpr (sub_nonneg.mpr hlo))).2 v
-      have hsmul_re : ∀ r : ℝ, (⟪((r : ℂ) • p : M).1 v, v⟫_ℂ).re = r * ‖p.1 v‖ ^ 2 := fun r ↦ by
+      have hsmul_re : ∀ r : ℝ, (⟪((r : ℂ) • p : M).val v, v⟫_ℂ).re = r * ‖p.val v‖ ^ 2 := fun r ↦ by
         simp only [SetLike.val_smul, smul_apply, inner_smul_left, Complex.conj_ofReal,
           Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, hp_inner]
       simp only [ContinuousLinearMap.reApplyInnerSelf, AddSubgroupClass.coe_sub, sub_apply,
         inner_sub_left, RCLike.re_to_complex, Complex.sub_re, hsmul_re] at hpos1 hpos2
-      have hdiff_re : (⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ).re =
-          (⟪x.1 v, v⟫_ℂ).re - c * ‖p.1 v‖ ^ 2 := by
+      have hdiff_re : (⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ).re =
+          (⟪x.val v, v⟫_ℂ).re - c * ‖p.val v‖ ^ 2 := by
         simp only [AddSubgroupClass.coe_sub, sub_apply, inner_sub_left, Complex.sub_re, hsmul_re]
       rw [hdiff_re, abs_le]; constructor <;> nlinarith
-    have hre0 : (⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ).re = 0 := by
+    have hre0 : (⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ).re = 0 := by
       by_contra hne
-      have hpos : 0 < |(⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ).re| := abs_pos.mpr hne
-      by_cases hpv : ‖p.1 v‖ = 0
+      have hpos : 0 < |(⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ).re| := abs_pos.mpr hne
+      by_cases hpv : ‖p.val v‖ = 0
       · have h := hre_abs 1 zero_lt_one; rw [hpv, zero_pow two_ne_zero, mul_zero] at h; linarith
-      · have hvn : 0 < ‖p.1 v‖ ^ 2 := sq_pos_of_ne_zero hpv
-        have h := hre_abs (|(⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ).re| / (2 * ‖p.1 v‖ ^ 2))
+      · have hvn : 0 < ‖p.val v‖ ^ 2 := sq_pos_of_ne_zero hpv
+        have h := hre_abs (|(⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ).re| / (2 * ‖p.val v‖ ^ 2))
           (div_pos hpos (by positivity))
-        rw [show |(⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ).re| / (2 * ‖p.1 v‖ ^ 2) * ‖p.1 v‖ ^ 2 =
-          |(⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ).re| / 2 by field_simp [hvn.ne']] at h
+        rw [show |(⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ).re| / (2 * ‖p.val v‖ ^ 2) * ‖p.val v‖ ^ 2 =
+          |(⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ).re| / 2 by field_simp [hvn.ne']] at h
         linarith
-    have him0 : (⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ).im = 0 := by
-      have hsym : ⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ =
-          starRingEnd ℂ ⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ := by
+    have him0 : (⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ).im = 0 := by
+      have hsym : ⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ =
+          starRingEnd ℂ ⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ := by
         rw [inner_conj_symm]
         exact ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp hdiff_sa v v
       have him := congrArg Complex.im hsym; rw [Complex.conj_im] at him; linarith
@@ -1217,7 +1222,7 @@ private lemma not_finiteDimensional_torusVonNeumannAlgebra (θ : ℝ) :
     ¬ FiniteDimensional ℂ (torusVonNeumannAlgebra θ) := by
   intro hfin
   let ev : torusVonNeumannAlgebra θ →ₗ[ℂ] TorusHilbert :=
-    { toFun := fun x ↦ x.1 (torusDelta (0, 0)), map_add' := fun _ _ ↦ rfl,
+    { toFun := fun x ↦ x.val (torusDelta (0, 0)), map_add' := fun _ _ ↦ rfl,
       map_smul' := fun _ _ ↦ rfl }
   have hcomp : ev ∘ (fun n : ℤ ↦ torusLeftElem θ (n, 0)) =
       fun n : ℤ ↦ lp.single (E := fun _ : ℤ × ℤ ↦ ℂ) 2 (n, 0) 1 := by
@@ -1229,7 +1234,7 @@ private lemma not_finiteDimensional_torusVonNeumannAlgebra (θ : ℝ) :
   have hli : LinearIndependent ℂ (fun n : ℤ ↦ torusLeftElem θ (n, 0)) :=
     LinearIndependent.of_comp ev (hcomp ▸
       (lp.linearIndependent_single_one (ι := ℤ × ℤ) (𝕜 := ℂ) (p := 2)).comp _ hinj)
-  have : Finite ℤ := Cardinal.lt_aleph0_iff_finite.mp hli.lt_aleph0_of_finiteDimensional
+  have : Finite ℤ := Cardinal.mk_lt_aleph0_iff.mp hli.lt_aleph0_of_finiteDimensional
   exact Int.infinite.not_finite this
 
 /-- Whenever $\theta / (2\pi)$ is irrational, `torusVonNeumannAlgebra θ` with dimension function
@@ -1240,7 +1245,7 @@ theorem isTypeII1Factor_torusVonNeumannAlgebra {θ : ℝ} (hθ : Irrational (θ 
   have : Nontrivial TorusHilbert :=
     ⟨⟨torusDelta (0, 0), 0, fun h ↦ one_ne_zero (α := ℂ) (by
       have h1 := congrArg (fun f : TorusHilbert ↦ f (0, 0)) h
-      rw [torusDelta_apply, lp.coeFn_zero, Pi.zero_apply] at h1
+      rw [torusDelta_apply, FunLike.coe_zero, Pi.zero_apply] at h1
       simp at h1)⟩⟩
   let D : torusVonNeumannAlgebra θ → ℝ≥0∞ :=
     fun x ↦ ENNReal.ofReal (torusVonNeumannTrace θ x).re
@@ -1293,18 +1298,18 @@ theorem isTypeII1Factor_torusVonNeumannAlgebra {θ : ℝ} (hθ : Irrational (θ 
   · rintro ⟨p, hp, rfl⟩
     have hp_nn : (0 : torusVonNeumannAlgebra θ) ≤ p := by
       rw [← Subtype.coe_le_coe, ZeroMemClass.coe_zero,
-        show (p : _ →L[ℂ] _) = star p.1 * p.1 from
+        show (p : _ →L[ℂ] _) = star p.val * p.val from
           (congrArg Subtype.val (by rw [hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq] :
             star p * p = p)).symm]
-      exact star_mul_self_nonneg p.1
+      exact star_mul_self_nonneg p.val
     have h1p_nn : (0 : torusVonNeumannAlgebra θ) ≤ 1 - p := by
       rw [← Subtype.coe_le_coe, ZeroMemClass.coe_zero,
         show ((1 - p : torusVonNeumannAlgebra θ) : _ →L[ℂ] _) =
-            star (1 - p).1 * (1 - p).1 by
+            star (1 - p).val * (1 - p).val by
           exact (congrArg Subtype.val
             (by rw [hp.one_sub.isSelfAdjoint.star_eq, hp.one_sub.isIdempotentElem.eq] :
               star (1 - p) * (1 - p) = 1 - p)).symm]
-      exact star_mul_self_nonneg (1 - p).1
+      exact star_mul_self_nonneg (1 - p).val
     calc D p ≤ D 1 := hnfs.mono hp_nn (sub_nonneg.mp h1p_nn)
       _ = 1 := by simp [D, (isTracialState_torusVonNeumannTrace θ).map_one]
   · intro hr

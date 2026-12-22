@@ -58,6 +58,9 @@ an abstract non-threshold mass-profile separation counterexample.
   19 (2011), 15–27, doi:10.1142/s0218348x1100518x.
 - A. Parvate, A. D. Gangal, *Calculus on fractal subsets of real line — I: Formulation*, Fractals
   17 (2009), 53–81, doi:10.1142/s0218348x09004181.
+* Alireza Khalili Golmankhaneh, Palle E. T. Jørgensen, Dimiter Prodanov, *Fractal Calculus to
+  Derive Fractal Frenet Equations for Fractal Curves*, arXiv:2404.07996 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

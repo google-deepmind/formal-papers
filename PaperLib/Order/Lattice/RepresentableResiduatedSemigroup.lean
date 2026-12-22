@@ -72,6 +72,8 @@ All results are proved under standard Lean axioms.
   `doi:10.1016/s0049-237x(07)x8002-9`.
 * D. Rogozin, *The finite representation property for representable residuated semigroups*,
   `arXiv:2007.13079` (2020).
+* Szabolcs Mikulás, *Finite Model Properties for Residuated Semigroups*, arXiv:2211.11685 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -139,7 +141,7 @@ variable {V : Type u} {W : SetRel V V}
 theorem relPower_def (W : SetRel V V) : RelPower W = {x : SetRel V V // x ⊆ W} := rfl
 
 instance instSetLike (W : SetRel V V) : SetLike (RelPower W) (V × V) where
-  coe x := x.1
+  coe x := x.val
   coe_injective _ _ h := Subtype.ext h
 
 /-- Two elements of `RelPower W` are equal if they contain the same pairs. -/
@@ -160,7 +162,7 @@ instance instBoundedOrder (W : SetRel V V) : BoundedOrder (RelPower W) where
   bot := ⟨∅, Set.empty_subset W⟩
   bot_le _ _ hp := False.elim hp
   top := ⟨W, Set.Subset.rfl⟩
-  le_top x _ hp := x.2 hp
+  le_top x _ hp := x.property hp
 
 /-- Order in `RelPower W` is subset inclusion of the underlying binary relations. -/
 theorem le_iff {x y : RelPower W} : x ≤ y ↔ (x : SetRel V V) ⊆ (y : SetRel V V) := Iff.rfl
@@ -174,12 +176,12 @@ theorem le_iff {x y : RelPower W} : x ≤ y ↔ (x : SetRel V V) ⊆ (y : SetRel
 @[simp] theorem mem_top_iff (p : V × V) : p ∈ (⊤ : RelPower W) ↔ p ∈ W := Iff.rfl
 
 /-- Every pair in an element of `RelPower W` belongs to the ambient relation `W`. -/
-theorem mem_unit {x : RelPower W} {p : V × V} (hp : p ∈ x) : p ∈ W := x.2 hp
+theorem mem_unit {x : RelPower W} {p : V × V} (hp : p ∈ x) : p ∈ W := x.property hp
 
 /-- Every element of `RelPower W` is contained in `relField W ×ˢ relField W`. -/
 theorem subset_relField_prod_relField (x : RelPower W) :
     (x : SetRel V V) ⊆ relField W ×ˢ relField W :=
-  x.2.trans (ResiduatedSemigroup.subset_relField_prod_relField W)
+  x.property.trans (ResiduatedSemigroup.subset_relField_prod_relField W)
 
 /-- Relativized relational composition `(x ○ y) ∩ W` in `RelPower W`. -/
 @[expose] def relMul (x y : RelPower W) : RelPower W :=
@@ -218,7 +220,7 @@ variable {V : Type u} {W : SetRel V V} [W.IsTrans]
 theorem relMul_val_eq_comp (x y : RelPower W) :
     ((relMul x y : RelPower W) : SetRel V V) = (x : SetRel V V) ○ (y : SetRel V V) :=
   Set.Subset.antisymm Set.inter_subset_left fun ⟨_, _⟩ ⟨w, huw, hwv⟩ ↦
-    ⟨⟨w, huw, hwv⟩, W.trans (x.2 huw) (y.2 hwv)⟩
+    ⟨⟨w, huw, hwv⟩, W.trans (x.property huw) (y.property hwv)⟩
 
 /-- Partially ordered residuated semigroup structure on `RelPower W` when `W` is transitive. -/
 instance instResiduatedSemigroup : ResiduatedSemigroup (RelPower W) where
@@ -232,14 +234,14 @@ instance instResiduatedSemigroup : ResiduatedSemigroup (RelPower W) where
   ldiv := relLDiv
   rdiv := relRDiv
   mul_le_iff_le_rdiv x y z := by
-    refine ⟨fun h ⟨u, v⟩ huv ↦ (mem_relRDiv_iff z y (u, v)).mpr ⟨x.2 huv, fun w hvw ↦
-      h ((mem_relMul_iff x y (u, w)).mpr ⟨W.trans (x.2 huv) (y.2 hvw), v, huv, hvw⟩)⟩,
+    refine ⟨fun h ⟨u, v⟩ huv ↦ (mem_relRDiv_iff z y (u, v)).mpr ⟨x.property huv, fun w hvw ↦
+      h ((mem_relMul_iff x y (u, w)).mpr ⟨W.trans (x.property huv) (y.property hvw), v, huv, hvw⟩)⟩,
       fun h ⟨u, v⟩ huv ↦ ?_⟩
     rcases (mem_relMul_iff x y (u, v)).mp huv with ⟨_, w, huw, hwv⟩
     exact ((mem_relRDiv_iff z y (u, w)).mp (h huw)).2 v hwv
   mul_le_iff_le_ldiv x y z := by
-    refine ⟨fun h ⟨u, v⟩ huv ↦ (mem_relLDiv_iff x z (u, v)).mpr ⟨y.2 huv, fun w hwu ↦
-      h ((mem_relMul_iff x y (w, v)).mpr ⟨W.trans (x.2 hwu) (y.2 huv), u, hwu, huv⟩)⟩,
+    refine ⟨fun h ⟨u, v⟩ huv ↦ (mem_relLDiv_iff x z (u, v)).mpr ⟨y.property huv, fun w hwu ↦
+      h ((mem_relMul_iff x y (w, v)).mpr ⟨W.trans (x.property hwu) (y.property huv), u, hwu, huv⟩)⟩,
       fun h ⟨u, v⟩ huv ↦ ?_⟩
     rcases (mem_relMul_iff x y (u, v)).mp huv with ⟨_, w, huw, hwv⟩
     exact ((mem_relLDiv_iff x z (w, v)).mp (h hwv)).2 u huw
@@ -287,7 +289,7 @@ private def mapField {V₁ : Type u} {V₂ : Type v} {W₁ : SetRel V₁ V₁} {
     (x : RelPower W₁) : RelPower W₂ where
   val := {p : V₂ × V₂ | ∃ u v : relField W₁,
     (e u : V₂) = p.1 ∧ (e v : V₂) = p.2 ∧ ((u : V₁), (v : V₁)) ∈ x}
-  property := by rintro ⟨_, _⟩ ⟨u, v, rfl, rfl, huv⟩; exact (he u v).mp (x.2 huv)
+  property := by rintro ⟨_, _⟩ ⟨u, v, rfl, rfl, huv⟩; exact (he u v).mp (x.property huv)
 
 private theorem mem_mapField_apply {V₁ : Type u} {V₂ : Type v}
     {W₁ : SetRel V₁ V₁} {W₂ : SetRel V₂ V₂}
@@ -312,8 +314,8 @@ private theorem mapField_left_inv {V₁ : Type u} {V₂ : Type v}
     obtain rfl : u' = e u := (Subtype.ext hu).symm
     obtain rfl : v' = e v := (Subtype.ext hv).symm
     rw [← ha, ← hb, e.symm_apply_apply, e.symm_apply_apply]; exact huv
-  · refine ⟨e ⟨a, Or.inl ⟨b, x.2 hab⟩⟩, e ⟨b, Or.inr ⟨a, x.2 hab⟩⟩, ?_, ?_,
-      ⟨a, Or.inl ⟨b, x.2 hab⟩⟩, ⟨b, Or.inr ⟨a, x.2 hab⟩⟩, rfl, rfl, hab⟩ <;>
+  · refine ⟨e ⟨a, Or.inl ⟨b, x.property hab⟩⟩, e ⟨b, Or.inr ⟨a, x.property hab⟩⟩, ?_, ?_,
+      ⟨a, Or.inl ⟨b, x.property hab⟩⟩, ⟨b, Or.inr ⟨a, x.property hab⟩⟩, rfl, rfl, hab⟩ <;>
       exact congrArg Subtype.val (e.symm_apply_apply _)
 
 private theorem mapField_le_iff {V₁ : Type u} {V₂ : Type v}
@@ -322,8 +324,10 @@ private theorem mapField_le_iff {V₁ : Type u} {V₂ : Type v}
     (he : ∀ u v : relField W₁, ((u : V₁), (v : V₁)) ∈ W₁ ↔ ((e u : V₂), (e v : V₂)) ∈ W₂)
     (x y : RelPower W₁) : mapField e he x ≤ mapField e he y ↔ x ≤ y := by
   refine ⟨fun h ⟨a, b⟩ hab ↦ ?_, fun h ⟨_, _⟩ ⟨u, v, ha, hb, huv⟩ ↦ ⟨u, v, ha, hb, h huv⟩⟩
-  exact (mem_mapField_apply e he y ⟨a, Or.inl ⟨b, x.2 hab⟩⟩ ⟨b, Or.inr ⟨a, x.2 hab⟩⟩).mp
-    (h ((mem_mapField_apply e he x ⟨a, Or.inl ⟨b, x.2 hab⟩⟩ ⟨b, Or.inr ⟨a, x.2 hab⟩⟩).mpr hab))
+  exact (mem_mapField_apply e he y ⟨a, Or.inl ⟨b, x.property hab⟩⟩ ⟨b, Or.inr ⟨a, x.property
+      hab⟩⟩).mp
+    (h ((mem_mapField_apply e he x ⟨a, Or.inl ⟨b, x.property hab⟩⟩ ⟨b, Or.inr ⟨a, x.property
+        hab⟩⟩).mpr hab))
 
 private theorem mapField_mul {V₁ : Type u} {V₂ : Type v}
     {W₁ : SetRel V₁ V₁} {W₂ : SetRel V₂ V₂} [W₁.IsTrans] [W₂.IsTrans]
@@ -335,7 +339,7 @@ private theorem mapField_mul {V₁ : Type u} {V₂ : Type v}
   refine ⟨fun ⟨u, v, hu, hv, huv⟩ ↦ ?_,
     fun ⟨w', ⟨u₁, w₁, hu₁, hw₁, huw⟩, ⟨w₂, v₂, hw₂, hv₂, hwv⟩⟩ ↦ ?_⟩
   · rcases (mem_mul_iff x y ((u : V₁), (v : V₁))).mp huv with ⟨w, huw, hwv⟩
-    have hw : w ∈ relField W₁ := Or.inr ⟨(u : V₁), x.2 huw⟩
+    have hw : w ∈ relField W₁ := Or.inr ⟨(u : V₁), x.property huw⟩
     exact ⟨(e ⟨w, hw⟩ : V₂), hu ▸ (mem_mapField_apply e he x u ⟨w, hw⟩).mpr huw,
       hv ▸ (mem_mapField_apply e he y ⟨w, hw⟩ v).mpr hwv⟩
   · obtain rfl : w₁ = w₂ := e.injective (Subtype.ext (hw₁.trans hw₂.symm))
@@ -361,7 +365,7 @@ private theorem mapField_ldiv {V₁ : Type u} {V₂ : Type v}
     have hv : (e v : V₂) = b' := congrArg Subtype.val (e.apply_symm_apply _)
     refine ⟨u, v, hu, hv, (mem_ldiv_iff x y ((u : V₁), (v : V₁))).mpr
       ⟨(he u v).mpr (by rw [hu, hv]; exact hab), fun w hwu ↦ ?_⟩⟩
-    have hw : w ∈ relField W₁ := Or.inl ⟨(u : V₁), x.2 hwu⟩
+    have hw : w ∈ relField W₁ := Or.inl ⟨(u : V₁), x.property hwu⟩
     have h2 := hfor (e ⟨w, hw⟩ : V₂) ⟨⟨w, hw⟩, u, rfl, hu, hwu⟩
     dsimp only at h2; rw [← hv] at h2; exact (mem_mapField_apply e he y ⟨w, hw⟩ v).mp h2
 
@@ -385,7 +389,7 @@ private theorem mapField_rdiv {V₁ : Type u} {V₂ : Type v}
     have hv : (e v : V₂) = b' := congrArg Subtype.val (e.apply_symm_apply _)
     refine ⟨u, v, hu, hv, (mem_rdiv_iff x y ((u : V₁), (v : V₁))).mpr
       ⟨(he u v).mpr (by rw [hu, hv]; exact hab), fun w hvw ↦ ?_⟩⟩
-    have hw : w ∈ relField W₁ := Or.inr ⟨(v : V₁), y.2 hvw⟩
+    have hw : w ∈ relField W₁ := Or.inr ⟨(v : V₁), y.property hvw⟩
     have h2 := hfor (e ⟨w, hw⟩ : V₂) ⟨v, ⟨w, hw⟩, hv, rfl, hvw⟩
     dsimp only at h2; rw [← hu] at h2; exact (mem_mapField_apply e he x u ⟨w, hw⟩).mp h2
 
@@ -440,9 +444,9 @@ theorem isRepresentedBy_iff {A : Type u} [ResiduatedSemigroup A] {V : Type v}
   have hinj : Function.Injective f := fun x y h ↦
     le_antisymm ((hle x y).mp (le_of_eq h)) ((hle y x).mp (le_of_eq h.symm))
   let eqv : A ≃ S :=
-    { toFun := fun x ↦ ⟨f x, ⟨x, rfl⟩⟩, invFun := fun y ↦ Classical.choose y.2
+    { toFun := fun x ↦ ⟨f x, ⟨x, rfl⟩⟩, invFun := fun y ↦ Classical.choose y.property
       left_inv := fun x ↦ hinj (Classical.choose_spec (⟨x, rfl⟩ : f x ∈ S))
-      right_inv := fun y ↦ Subtype.ext (Classical.choose_spec y.2) }
+      right_inv := fun y ↦ Subtype.ext (Classical.choose_spec y.property) }
   exact ⟨S, ⟨Iso.mk eqv (isIso_iff.mpr ⟨fun x y ↦ hle x y, fun x y ↦ Subtype.ext (hmul x y),
     fun x y ↦ Subtype.ext (hldiv x y), fun x y ↦ Subtype.ext (hrdiv x y)⟩)⟩⟩
 
@@ -506,7 +510,8 @@ private theorem isRepresentedBy_skolem {A : Type u} [ResiduatedSemigroup A]
   let rdivS (a b : A) (u v : V) := skolemWit v₀ fun w : V ↦ (v, w) ∈ f b ∧ (u, w) ∉ f a
   let val := skolemVal sep mulS ldivS rdivS
   let W' : SetRel (SkolemIdx A) (SkolemIdx A) := Prod.map val val ⁻¹' W
-  let g (a : A) : RelPower W' := ⟨Prod.map val val ⁻¹' (f a : SetRel V V), fun _ hp ↦ (f a).2 hp⟩
+  let g (a : A) : RelPower W' :=
+      ⟨Prod.map val val ⁻¹' (f a : SetRel V V), fun _ hp ↦ (f a).property hp⟩
   have hg : ∀ (a : A) (i j : SkolemIdx A), (i, j) ∈ g a ↔ (val i, val j) ∈ f a :=
     fun _ _ _ ↦ Iff.rfl
   refine ⟨val, (isRepresentedBy_iff W').mpr ⟨g, fun a b ↦ ?_, fun a b ↦ ?_,
@@ -524,7 +529,7 @@ private theorem isRepresentedBy_skolem {A : Type u} [ResiduatedSemigroup A]
         ⟨val k, hik, hkj⟩⟩
   -- Step 3: preservation of left division via `ldivWit`.
   · ext ⟨i, j⟩; simp only [RelPower.mem_ldiv_iff, hg]
-    refine ⟨fun hij ↦ ⟨(f (ldiv a b)).2 hij, fun k hki ↦
+    refine ⟨fun hij ↦ ⟨(f (ldiv a b)).property hij, fun k hki ↦
       ((RelPower.mem_ldiv_iff (f a) (f b) (val i, val j)).mp (hldiv a b ▸ hij)).2 (val k) hki⟩,
       fun ⟨hijW, hfor⟩ ↦ Classical.byContradiction fun hnot ↦ ?_⟩
     have hex : ∃ w : V, (w, val i) ∈ f a ∧ (w, val j) ∉ f b := by
@@ -534,7 +539,7 @@ private theorem isRepresentedBy_skolem {A : Type u} [ResiduatedSemigroup A]
     exact hw.2 (hfor (.ldivWit a b i j) hw.1)
   -- Step 4: preservation of right division via `rdivWit`.
   · ext ⟨i, j⟩; simp only [RelPower.mem_rdiv_iff, hg]
-    refine ⟨fun hij ↦ ⟨(f (rdiv a b)).2 hij, fun k hjk ↦
+    refine ⟨fun hij ↦ ⟨(f (rdiv a b)).property hij, fun k hjk ↦
       ((RelPower.mem_rdiv_iff (f a) (f b) (val i, val j)).mp (hrdiv a b ▸ hij)).2 (val k) hjk⟩,
       fun ⟨hijW, hfor⟩ ↦ Classical.byContradiction fun hnot ↦ ?_⟩
     have hex : ∃ w : V, (val j, w) ∈ f b ∧ (val i, w) ∉ f a := by
@@ -547,7 +552,7 @@ private theorem isRepresentedBy_empty_ulift {A : Type u} [ResiduatedSemigroup A]
     {V : Type v} (W : SetRel V V) [W.IsTrans] [IsEmpty (relField W)]
     (W₀ : SetRel (ULift.{u} Empty) (ULift.{u} Empty)) [W₀.IsTrans]
     (hA : IsRepresentedBy A W) : IsRepresentedBy A W₀ := by
-  have : IsEmpty (relField W₀) := ⟨fun x ↦ x.1.down.elim⟩
+  have : IsEmpty (relField W₀) := ⟨fun x ↦ x.val.down.elim⟩
   exact isRepresentedBy_of_fieldEquiv (Equiv.equivOfIsEmpty (relField W) (relField W₀))
     (fun x ↦ IsEmpty.elim' inferInstance x) hA
 
@@ -557,13 +562,13 @@ private theorem isRepresentedBy_univ_relField {A : Type u} [ResiduatedSemigroup 
     IsRepresentedBy A (Set.univ : SetRel (relField W) (relField W)) := by
   let e : relField W ≃ relField (Set.univ : SetRel (relField W) (relField W)) :=
     { toFun := fun x ↦ ⟨x, Or.inl ⟨x, trivial⟩⟩
-      invFun := fun x ↦ x.1
+      invFun := fun x ↦ x.val
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have he : ∀ x y : relField W, ((x : V), (y : V)) ∈ W ↔
       ((e x : relField W), (e y : relField W)) ∈ (Set.univ : SetRel (relField W) (relField W)) :=
     fun x y ↦ iff_of_true (by
-      have hm : ((x : V), (y : V)) ∈ relField W ×ˢ relField W := ⟨x.2, y.2⟩
+      have hm : ((x : V), (y : V)) ∈ relField W ×ˢ relField W := ⟨x.property, y.property⟩
       rwa [← hW] at hm) trivial
   exact isRepresentedBy_of_fieldEquiv e he hrep
 
@@ -576,7 +581,7 @@ theorem isRepresentable_of_isRepresentedBy {A : Type u} [ResiduatedSemigroup A]
   · rcases hV with ⟨v₀⟩; rcases isRepresentedBy_skolem v₀ hA with ⟨val, hrep⟩
     exact ⟨SkolemIdx A, Prod.map val val ⁻¹' W, inferInstance, hrep⟩
   · have : IsEmpty V := not_nonempty_iff.mp hV
-    have : IsEmpty (relField W) := ⟨fun x ↦ IsEmpty.false x.1⟩
+    have : IsEmpty (relField W) := ⟨fun x ↦ IsEmpty.false x.val⟩
     exact ⟨ULift.{u} Empty, ∅, inferInstance, isRepresentedBy_empty_ulift W ∅ hA⟩
 
 /-- Representability is invariant under isomorphism of residuated semigroups. -/
@@ -619,7 +624,7 @@ theorem isSquareRepresentable_of_isSquareRepresentedBy {A : Type u} [ResiduatedS
     rcases isRepresentedBy_skolem (W := (Set.univ : SetRel U U)) u₀ hA with ⟨_, hrep⟩
     exact ⟨SkolemIdx A, hrep⟩
   · have : IsEmpty U := not_nonempty_iff.mp hU
-    have : IsEmpty (relField (Set.univ : SetRel U U)) := ⟨fun x ↦ IsEmpty.false x.1⟩
+    have : IsEmpty (relField (Set.univ : SetRel U U)) := ⟨fun x ↦ IsEmpty.false x.val⟩
     exact ⟨ULift.{u} Empty, isRepresentedBy_empty_ulift (Set.univ : SetRel U U) Set.univ hA⟩
 
 /-- Square representability is invariant under isomorphism of residuated semigroups. -/
@@ -750,10 +755,10 @@ theorem isFinitelyRepresentable_of_relField_finite {A : Type u} [ResiduatedSemig
   have : Finite (relField W) := hfin.to_subtype
   let e : relField W ≃ relField W' :=
     { toFun := fun x ↦ ⟨x, by
-        rcases x.2 with ⟨u, hu⟩ | ⟨u, hu⟩
-        · exact Or.inl ⟨⟨u, Or.inr ⟨x.1, hu⟩⟩, hu⟩
-        · exact Or.inr ⟨⟨u, Or.inl ⟨x.1, hu⟩⟩, hu⟩⟩
-      invFun := fun x ↦ x.1
+        rcases x.property with ⟨u, hu⟩ | ⟨u, hu⟩
+        · exact Or.inl ⟨⟨u, Or.inr ⟨x.val, hu⟩⟩, hu⟩
+        · exact Or.inr ⟨⟨u, Or.inl ⟨x.val, hu⟩⟩, hu⟩⟩
+      invFun := fun x ↦ x.val
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   exact isFinitelyRepresentable_of_isRepresentedBy_finite W'
@@ -918,7 +923,7 @@ def ValidIn (A : Type*) [ResiduatedSemigroup A] (φ : AtomicFormula α) : Prop :
 theorem holds_iso {A B : Type*} [ResiduatedSemigroup A] [ResiduatedSemigroup B]
     (e : Iso A B) (ρ : α → A) (φ : AtomicFormula α) :
     φ.Holds (e ∘ ρ) ↔ φ.Holds ρ := by
-  have he : IsHom (e : A → B) := e.2.isHom
+  have he : IsHom (e : A → B) := e.property.isHom
   rw [holds_iff, holds_iff, ← Term.map_eval he, ← Term.map_eval he, e.map_le_iff]
 
 end AtomicFormula

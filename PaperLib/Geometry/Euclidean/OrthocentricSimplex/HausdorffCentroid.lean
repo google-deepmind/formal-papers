@@ -65,6 +65,8 @@ the `n`-dimensional Hausdorff centroid of the closed interior `s.closedInterior`
   97–111, `doi:10.2140/pjm.1975.56.97`.
 - H. Federer, *Curvature Measures*, Trans. Amer. Math. Soc. **93** (1959), 418–491,
   `doi:10.1090/s0002-9947-1959-0110078-1`.
+* Oleg Mushkarov, Nikolai Nikolov, *On a geometric extremum problem for convex cones*,
+  arXiv:2502.19381 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

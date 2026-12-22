@@ -45,6 +45,11 @@ duality theorem identifying `(grsCode α v k).euclideanDual` with
   `TauCeti.hammingMinDist_reedSolomonCode_zmod_five`,
   `TauCeti.euclideanDual_reedSolomonCode_zmod_five`: concrete `[5, 3, 3]_5` Reed–Solomon MDS
   specialization and `[5, 2, 4]_5` GRS dual over `ZMod 5`.
+
+## References
+
+* Mwawi M. Nyirenda, Siaw-Lynn Ng, Keith M. Martin, *A Combinatorial Model of Interference in
+  Frequency Hopping Schemes*, arXiv:1508.02570 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,14 +71,14 @@ variable {F ι : Type*} [Field F]
 polynomial `f ∈ Polynomial.degreeLT F k` to `fun i ↦ (v i : F) * f.1.eval (α i)`. -/
 def grsEvalLinearMap (α : ι → F) (v : ι → Fˣ) (k : ℕ) :
     Polynomial.degreeLT F k →ₗ[F] (ι → F) where
-  toFun f i := (v i : F) * f.1.eval (α i)
+  toFun f i := (v i : F) * f.val.eval (α i)
   map_add' f g := by ext i; simp [mul_add]
   map_smul' c f := by ext i; simp [mul_left_comm]
 
 /-- Explicit linear-map constructor equation for `grsEvalLinearMap`. -/
 theorem grsEvalLinearMap_def (α : ι → F) (v : ι → Fˣ) (k : ℕ) :
     grsEvalLinearMap α v k =
-      { toFun := fun f i ↦ (v i : F) * f.1.eval (α i)
+      { toFun := fun f i ↦ (v i : F) * f.val.eval (α i)
         map_add' := fun f g ↦ by ext i; simp [mul_add]
         map_smul' := fun c f ↦ by ext i; simp [mul_left_comm] } := (rfl)
 
@@ -82,7 +87,7 @@ coordinate `i`. -/
 @[simp, grind =]
 theorem grsEvalLinearMap_apply (α : ι → F) (v : ι → Fˣ) (k : ℕ)
     (f : Polynomial.degreeLT F k) (i : ι) :
-    grsEvalLinearMap α v k f i = (v i : F) * f.1.eval (α i) := (rfl)
+    grsEvalLinearMap α v k f i = (v i : F) * f.val.eval (α i) := (rfl)
 
 /-- The **Generalized Reed–Solomon (GRS) code** `grsCode α v k ≤ ι → F` of degree bound `k`
 associated to evaluation locus `α : ι → F` and nonzero column multipliers `v : ι → Fˣ`. -/
@@ -187,8 +192,8 @@ theorem generatedBy_grsVandermonde (α : ι → F) (v : ι → Fˣ) (k : ℕ) :
   constructor
   · rintro ⟨a, rfl⟩
     let f := (Polynomial.degreeLTEquiv F k).symm a
-    refine ⟨f.1, f.2, fun i ↦ ?_⟩
-    rw [Polynomial.eval_eq_sum_degreeLTEquiv f.2, LinearEquiv.apply_symm_apply,
+    refine ⟨f.val, f.property, fun i ↦ ?_⟩
+    rw [Polynomial.eval_eq_sum_degreeLTEquiv f.property, LinearEquiv.apply_symm_apply,
       Matrix.vecMul_apply, dotProduct, Finset.mul_sum]
     exact Finset.sum_congr rfl fun r _ ↦ by simp [grsVandermonde_apply]; ring
   · rintro ⟨f, hf, hfx⟩
@@ -295,7 +300,7 @@ recovers the underlying word `x.1`. -/
 @[simp]
 theorem grsEvalLinearMap_grsEncodingEquiv_symm {α : ι → F} (hα : Function.Injective α)
     (v : ι → Fˣ) {k : ℕ} (hk : k ≤ Fintype.card ι) (x : grsCode α v k) :
-    grsEvalLinearMap α v k ((grsEncodingEquiv hα v hk).symm x) = x.1 := by
+    grsEvalLinearMap α v k ((grsEncodingEquiv hα v hk).symm x) = x.val := by
   rw [← coe_grsEncodingEquiv_apply hα v hk, LinearEquiv.apply_symm_apply]
 
 /-- When `α` is injective and `k ≤ Fintype.card ι`, `grsCode α v k` has exact dimension `k`. -/
@@ -321,7 +326,7 @@ theorem linearIndependent_row_grsVandermonde {α : ι → F} (hα : Function.Inj
     LinearIndependent F (grsVandermonde α v k).row := by
   have hrk : (grsVandermonde α v k).rank = k := by
     rw [← Matrix.finrank_generatedBy, generatedBy_grsVandermonde, finrank_grsCode hα v hk]
-  rw [Matrix.rank_eq_finrank_span_row] at hrk
+  rw [← Matrix.finrank_span_range_row] at hrk
   rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank, Fintype.card_fin]
   exact hrk.symm
 
@@ -343,11 +348,11 @@ theorem card_sub_add_one_le_hammingNorm_grsEvalLinearMap [DecidableEq F]
     {f : Polynomial.degreeLT F k} (hf0 : f ≠ 0) :
     Fintype.card ι - k + 1 ≤ hammingNorm (grsEvalLinearMap α v k f) := by
   classical
-  have hf_val : f.1 ≠ 0 := Subtype.coe_injective.ne hf0
-  have hdeg : f.1.natDegree < k :=
-    (Polynomial.natDegree_lt_iff_degree_lt hf_val).mpr (Polynomial.mem_degreeLT.mp f.2)
+  have hf_val : f.val ≠ 0 := Subtype.coe_injective.ne hf0
+  have hdeg : f.val.natDegree < k :=
+    (Polynomial.natDegree_lt_iff_degree_lt hf_val).mpr (Polynomial.mem_degreeLT.mp f.property)
   let Z : Finset ι := Finset.univ.filter fun i ↦ grsEvalLinearMap α v k f i = 0
-  have hZ_img : Finset.image α Z ⊆ f.1.roots.toFinset := by
+  have hZ_img : Finset.image α Z ⊆ f.val.roots.toFinset := by
     intro a ha
     obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp ha
     simp only [Z, Finset.mem_filter, Finset.mem_univ, true_and, grsEvalLinearMap_apply,
@@ -356,9 +361,9 @@ theorem card_sub_add_one_le_hammingNorm_grsEvalLinearMap [DecidableEq F]
     exact hi
   have hZ_card : Z.card ≤ k - 1 := by
     calc Z.card = (Finset.image α Z).card := (Finset.card_image_of_injective Z hα).symm
-      _ ≤ f.1.roots.toFinset.card := Finset.card_le_card hZ_img
-      _ ≤ Multiset.card f.1.roots := Multiset.toFinset_card_le _
-      _ ≤ f.1.natDegree := Polynomial.card_roots' f.1
+      _ ≤ f.val.roots.toFinset.card := Finset.card_le_card hZ_img
+      _ ≤ Multiset.card f.val.roots := Multiset.toFinset_card_le _
+      _ ≤ f.val.natDegree := Polynomial.card_roots' f.val
       _ ≤ k - 1 := by omega
   have hpart := Finset.card_filter_add_card_filter_not
     (s := (Finset.univ : Finset ι)) (fun i ↦ grsEvalLinearMap α v k f i = 0)

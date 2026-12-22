@@ -46,6 +46,11 @@ standard Lean axioms.
   `HilbertConjugation.isComplexSymmetric_complex_mul`,
   `HilbertConjugation.unilateralRightShift`, and
   `HilbertConjugation.not_isComplexSymmetric_unilateralShift`.
+
+## References
+
+* Pham Viet Hai, Waleed Noor, Osmar Reis Severiano, *Cyclicity of composition operators on the
+  Paley-Wiener spaces*, arXiv:2411.01339 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -195,7 +200,7 @@ noncomputable def lpTwoConj (ι : Type*) : HilbertConjugation (lp (fun _ : ι �
   let toFun : lp (fun _ : ι ↦ ℂ) 2 → lp (fun _ : ι ↦ ℂ) 2 := fun x ↦
     ⟨fun i ↦ conj (x i), by
       change Memℓp (fun i ↦ conj (x i)) 2
-      have hx : Memℓp (fun i ↦ (x i : ℂ)) 2 := x.2
+      have hx : Memℓp (fun i ↦ (x i : ℂ)) 2 := x.memℓp
       rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)] at hx ⊢
       simpa only [RCLike.norm_conj] using hx⟩
   let lin : lp (fun _ : ι ↦ ℂ) 2 →ₗ⋆[ℂ] lp (fun _ : ι ↦ ℂ) 2 :=
@@ -288,17 +293,17 @@ theorem exists_hilbertBasis_fixed [CompleteSpace H] (J : HilbertConjugation H) :
         norm_num at this
       have hins_orth : Orthonormal ℂ (Subtype.val : ↥(insert u S) → H) := by
         refine ⟨fun a ↦ ?_, fun a b hab ↦ ?_⟩
-        · rcases Set.mem_insert_iff.mp a.2 with ha | haS
+        · rcases Set.mem_insert_iff.mp a.property with ha | haS
           · simpa only [ha] using hu_norm
-          · exact hS_orth.1 ⟨a.1, haS⟩
-        · have hne : a.1 ≠ b.1 := fun h ↦ hab (Subtype.ext h)
+          · exact hS_orth.1 ⟨a.val, haS⟩
+        · have hne : a.val ≠ b.val := fun h ↦ hab (Subtype.ext h)
           dsimp only
-          rcases Set.mem_insert_iff.mp a.2 with ha | haS <;>
-            rcases Set.mem_insert_iff.mp b.2 with hb | hbS
+          rcases Set.mem_insert_iff.mp a.property with ha | haS <;>
+            rcases Set.mem_insert_iff.mp b.property with hb | hbS
           · exact False.elim (hne (ha.trans hb.symm))
-          · rw [ha, inner_eq_zero_symm]; exact hu_orth b.1 hbS
-          · rw [hb]; exact hu_orth a.1 haS
-          · exact hS_orth.2 (show (⟨a.1, haS⟩ : S) ≠ ⟨b.1, hbS⟩ from fun h ↦
+          · rw [ha, inner_eq_zero_symm]; exact hu_orth b.val hbS
+          · rw [hb]; exact hu_orth a.val haS
+          · exact hS_orth.2 (show (⟨a.val, haS⟩ : S) ≠ ⟨b.val, hbS⟩ from fun h ↦
               hne (congrArg (Subtype.val : S → H) h))
       have hins_mem : insert u S ∈ P := by
         refine ⟨hins_orth, ?_⟩
@@ -329,7 +334,7 @@ theorem exists_hilbertBasis_fixed [CompleteSpace H] (J : HilbertConjugation H) :
   let b : HilbertBasis S ℂ H := HilbertBasis.mkOfOrthogonalEqBot hS_orth hbot
   refine ⟨S, b, HilbertBasis.coe_mkOfOrthogonalEqBot hS_orth hbot, fun i ↦ ?_⟩
   rw [show b i = (i : H) from congrFun (HilbertBasis.coe_mkOfOrthogonalEqBot hS_orth hbot) i]
-  exact hS_fix i.1 i.2
+  exact hS_fix i.val i.property
 
 /-- Complex conjugation on $\mathbb{C}$ as a Hilbert conjugation. -/
 def complexConj : HilbertConjugation ℂ where
@@ -708,13 +713,13 @@ noncomputable def unilateralRightShift : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp
     { toFun := toFun
       map_add' := fun x y ↦ by
         ext n
-        rw [lp.coeFn_add, Pi.add_apply]
+        rw [FunLike.coe_add, Pi.add_apply]
         cases n with
         | zero => exact (add_zero (0 : ℂ)).symm
         | succ k => rfl
       map_smul' := fun c x ↦ by
         ext n
-        rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+        rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
         cases n with
         | zero => exact (mul_zero c).symm
         | succ k => rfl }
@@ -724,6 +729,7 @@ noncomputable def unilateralRightShift : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] lp
       change ‖toFun x‖ ≤ ‖x‖
       rw [lp.norm_eq_tsum_rpow h2, lp.norm_eq_tsum_rpow h2]
       refine le_of_eq (congrArg (· ^ (1 / (2 : ℝ≥0∞).toReal)) ?_)
+      simp only [toFun, lp.coe_mk]
       rw [((hf x).summable h2).tsum_eq_zero_add]
       simp [f]
 

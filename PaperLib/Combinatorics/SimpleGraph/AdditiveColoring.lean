@@ -63,6 +63,11 @@ colorings (lucky choosability) with the lucky choice number $\eta_\ell(G)$ on ca
   `SimpleGraph.luckyChoiceNumber_top_fin`.
 - **Concrete `[Nontrivial]` witnesses**: positive, negative, and separation witnesses on `Fin 2`
   and `Fin 3`.
+
+## References
+
+* Alex Koutsoutis, Joseph Koutsoutis, *An elementary proof of a tight $Δ+1$ bound for the
+  additive chromatic number*, arXiv:2610.30174 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -358,7 +363,7 @@ theorem additiveColorable_pow_two_card (G : SimpleGraph V) [Fintype V] :
     G.AdditiveColorable (2 ^ Fintype.card V) := by
   classical
   let e : V ≃ Fin (Fintype.card V) := Fintype.equivFin V
-  let g : V → ℕ := fun v ↦ (e v).1
+  let g : V → ℕ := fun v ↦ (e v).val
   have hginj : Function.Injective g := Fin.val_injective.comp e.injective
   refine additiveColorable_iff.mpr ⟨fun v ↦ 2 ^ g v, ⟨fun _ ↦ Nat.one_le_two_pow, ?_⟩, ?_⟩
   · intro u v huv heq
@@ -388,7 +393,7 @@ theorem additiveColorable_top_iff [Fintype V] {k : ℕ} :
       exact hf.2 (by omega)
     simpa using Fintype.card_le_of_injective g hginj
   · let e : V ≃ Fin (Fintype.card V) := Fintype.equivFin V
-    refine ⟨fun v ↦ (e v).1 + 1, isAdditiveColoring_top_iff.mpr ⟨fun _ ↦ by omega, ?_⟩, ?_⟩
+    refine ⟨fun v ↦ (e v).val + 1, isAdditiveColoring_top_iff.mpr ⟨fun _ ↦ by omega, ?_⟩, ?_⟩
     · intro u v huv; dsimp only at huv; exact e.injective (Fin.ext (by omega))
     · intro v; dsimp only; have := (e v).isLt; omega
 
@@ -396,15 +401,16 @@ private lemma connectedComponent_induce_neighborSum {G : SimpleGraph V} [Fintype
     [DecidableRel G.Adj] {M : Type*} [AddCommMonoid M] (comp : G.ConnectedComponent)
     [Fintype {v : V | G.connectedComponentMk v = comp}]
     (f₁ : V → M) (f₂ : {v : V | G.connectedComponentMk v = comp} → M)
-    (hagree : ∀ x, f₂ x = f₁ x.1) (x : {v : V | G.connectedComponentMk v = comp}) :
+    (hagree : ∀ x, f₂ x = f₁ x.val) (x : {v : V | G.connectedComponentMk v = comp}) :
     (G.induce {v : V | G.connectedComponentMk v = comp}).neighborSum f₂ x =
-      G.neighborSum f₁ x.1 := by
-  have hmapN : G.neighborFinset x.1 =
+      G.neighborSum f₁ x.val := by
+  have hmapN : G.neighborFinset x.val =
       ((G.induce {v : V | G.connectedComponentMk v = comp}).neighborFinset x).map
         (Function.Embedding.subtype _) := by
     ext u
     simp only [mem_neighborFinset, Finset.mem_map, Function.Embedding.coe_subtype, Subtype.exists]
-    exact ⟨fun hadj ↦ ⟨u, (ConnectedComponent.sound (Adj.reachable hadj.symm)).trans x.2, hadj,
+    exact ⟨fun hadj ↦ ⟨u, (ConnectedComponent.sound (Adj.reachable hadj.symm)).trans x.property,
+      hadj,
       rfl⟩, fun ⟨_, _, hadj, hu⟩ ↦ hu ▸ hadj⟩
   rw [neighborSum_def, neighborSum_def, hmapN, Finset.sum_map]
   exact Finset.sum_congr rfl fun y _ ↦ hagree y
@@ -419,11 +425,11 @@ theorem additiveColorable_iff_forall_connectedComponent (G : SimpleGraph V) [Fin
   let _ : Fintype V := Fintype.ofFinite V
   refine ⟨fun hG comp ↦ ?_, fun hcomps ↦ ?_⟩
   · obtain ⟨f, hf, hle⟩ := additiveColorable_iff.mp hG
-    refine additiveColorable_iff.mpr ⟨fun x ↦ f x.1, ⟨fun x ↦ hf.one_le x.1, ?_⟩,
-      fun x ↦ hle x.1⟩
+    refine additiveColorable_iff.mpr ⟨fun x ↦ f x.val, ⟨fun x ↦ hf.one_le x.val, ?_⟩,
+      fun x ↦ hle x.val⟩
     intro x y hxy
-    rw [connectedComponent_induce_neighborSum comp f (fun z ↦ f z.1) (fun _ ↦ rfl) x,
-      connectedComponent_induce_neighborSum comp f (fun z ↦ f z.1) (fun _ ↦ rfl) y]
+    rw [connectedComponent_induce_neighborSum comp f (fun z ↦ f z.val) (fun _ ↦ rfl) x,
+      connectedComponent_induce_neighborSum comp f (fun z ↦ f z.val) (fun _ ↦ rfl) y]
     exact hf.neighborSum_ne hxy
   · choose f hf hle using fun comp ↦ additiveColorable_iff.mp (hcomps comp)
     have hcast : ∀ {c₁ c₂ : G.ConnectedComponent} (hc : c₁ = c₂) (v : V)
@@ -437,7 +443,7 @@ theorem additiveColorable_iff_forall_connectedComponent (G : SimpleGraph V) [Fin
     have hvcomp : G.connectedComponentMk v = comp :=
       ConnectedComponent.sound (Adj.reachable huv.symm)
     have hagree : ∀ x : {w : V | G.connectedComponentMk w = comp},
-        f comp x = f (G.connectedComponentMk x.1) ⟨x.1, rfl⟩ :=
+        f comp x = f (G.connectedComponentMk x.val) ⟨x.val, rfl⟩ :=
       fun ⟨w, hw⟩ ↦ (hcast hw w rfl).symm
     rw [← connectedComponent_induce_neighborSum comp
         (fun w ↦ f (G.connectedComponentMk w) ⟨w, rfl⟩) (f comp) hagree ⟨u, rfl⟩,
@@ -678,7 +684,7 @@ theorem additiveChoosable_card_edgeFinset_add_one (G : SimpleGraph V) [Fintype V
   intro L hcard hpos
   let e : V ≃ Fin (Fintype.card V) := Fintype.equivFin V
   let maxIdx : V → V → ℕ := fun u v ↦
-    (symmDiff (G.neighborFinset u) (G.neighborFinset v)).sup (fun w ↦ (e w).1)
+    (symmDiff (G.neighborFinset u) (G.neighborFinset v)).sup (fun w ↦ (e w).val)
   let edgeMaxIdx : Sym2 V → ℕ :=
     Sym2.lift ⟨maxIdx, fun u v ↦ by simp only [maxIdx, symmDiff_comm]⟩
   have hsd_ne : ∀ {u v : V}, G.Adj u v →
@@ -686,7 +692,7 @@ theorem additiveChoosable_card_edgeFinset_add_one (G : SimpleGraph V) [Fintype V
     ⟨v, Finset.mem_symmDiff.mpr (Or.inl ⟨(G.mem_neighborFinset u v).mpr huv,
       fun hvv ↦ G.loopless.irrefl v ((G.mem_neighborFinset v v).mp hvv)⟩)⟩
   have hstep : ∀ k : ℕ, k ≤ Fintype.card V →
-      ∃ f : V → ℕ, (∀ v, (e v).1 < k → f v ∈ L v) ∧
+      ∃ f : V → ℕ, (∀ v, (e v).val < k → f v ∈ L v) ∧
         (∀ u v, G.Adj u v → maxIdx u v < k → G.neighborSum f u ≠ G.neighborSum f v) := by
     intro k hk
     induction k with
@@ -694,7 +700,7 @@ theorem additiveChoosable_card_edgeFinset_add_one (G : SimpleGraph V) [Fintype V
     | succ k ih =>
       obtain ⟨f, hmem, hsep⟩ := ih (Nat.le_of_succ_le hk)
       let x : V := e.symm ⟨k, hk⟩
-      have hex : (e x).1 = k := by simp [x]
+      have hex : (e x).val = k := by simp [x]
       let eqOnEdge : (V → ℕ) → Sym2 V → Prop := fun g ↦
         Sym2.lift ⟨fun u v ↦ G.neighborSum g u = G.neighborSum g v, fun _ _ ↦ propext eq_comm⟩
       let E_k : Finset (Sym2 V) := G.edgeFinset.filter (fun ed ↦ edgeMaxIdx ed = k)
@@ -708,8 +714,8 @@ theorem additiveChoosable_card_edgeFinset_add_one (G : SimpleGraph V) [Fintype V
         | _ u v =>
           have huv : G.Adj u v := G.mem_edgeFinset.mp hedge
           have hmax_uv : maxIdx u v = k := hmax
-          obtain ⟨w, hw, hwk⟩ := Finset.exists_mem_eq_sup _ (hsd_ne huv) (fun w ↦ (e w).1)
-          change maxIdx u v = (e w).1 at hwk
+          obtain ⟨w, hw, hwk⟩ := Finset.exists_mem_eq_sup _ (hsd_ne huv) (fun w ↦ (e w).val)
+          change maxIdx u v = (e w).val at hwk
           have hwx : w = x := e.injective (Fin.ext (by rw [← hwk, hmax_uv, hex]))
           refine Finset.card_le_one.mpr fun c₁ hc₁ c₂ hc₂ ↦
             update_neighborSum_eq_unique f (hwx ▸ hw) (Finset.mem_filter.mp hc₁).2
@@ -727,8 +733,8 @@ theorem additiveChoosable_card_edgeFinset_add_one (G : SimpleGraph V) [Fintype V
       refine ⟨Function.update f x c, fun v hv ↦ ?_, fun u v huv hmax ↦ ?_⟩
       · by_cases hvx : v = x
         · subst hvx; simpa using hcL
-        · have hvlt : (e v).1 < k := by
-            have hne : (e v).1 ≠ k := fun h ↦ hvx (e.injective (Fin.ext (h.trans hex.symm)))
+        · have hvlt : (e v).val < k := by
+            have hne : (e v).val ≠ k := fun h ↦ hvx (e.injective (Fin.ext (h.trans hex.symm)))
             omega
           rw [Function.update_of_ne hvx]; exact hmem v hvlt
       · by_cases hmk : maxIdx u v = k
@@ -738,15 +744,15 @@ theorem additiveChoosable_card_edgeFinset_add_one (G : SimpleGraph V) [Fintype V
         · have hmlt : maxIdx u v < k := by omega
           have hagree : ∀ w ∈ symmDiff (G.neighborFinset u) (G.neighborFinset v),
               Function.update f x c w = f w := fun w hw ↦ by
-            have hle : (e w).1 ≤ maxIdx u v := Finset.le_sup (f := fun w ↦ (e w).1) hw
+            have hle : (e w).val ≤ maxIdx u v := Finset.le_sup (f := fun w ↦ (e w).val) hw
             exact Function.update_of_ne (fun (hwx : w = x) ↦ by subst hwx; omega) c f
           rw [ne_eq, neighborSum_eq_congr_of_eqOn_symmDiff hagree]
           exact hsep u v huv hmlt
   obtain ⟨f, hmem, hsep⟩ := hstep (Fintype.card V) le_rfl
   refine ⟨f, ⟨fun v ↦ hpos v (f v) (hmem v (e v).isLt), fun u v huv ↦ hsep u v huv ?_⟩,
     fun v ↦ hmem v (e v).isLt⟩
-  obtain ⟨w, _, hwm⟩ := Finset.exists_mem_eq_sup _ (hsd_ne huv) (fun w ↦ (e w).1)
-  change maxIdx u v = (e w).1 at hwm
+  obtain ⟨w, _, hwm⟩ := Finset.exists_mem_eq_sup _ (hsd_ne huv) (fun w ↦ (e w).val)
+  change maxIdx u v = (e w).val at hwm
   rw [hwm]; exact (e w).isLt
 
 /-- The complete graph `⊤` on a finite type `V` is additively `k`-choosable if and only if
@@ -759,19 +765,19 @@ theorem additiveChoosable_top_iff [Fintype V] {k : ℕ} :
   intro L hcard hpos
   let e : V ≃ Fin (Fintype.card V) := Fintype.equivFin V
   have hstep : ∀ m : ℕ, m ≤ Fintype.card V →
-      ∃ f : V → ℕ, (∀ v, (e v).1 < m → f v ∈ L v) ∧
-        (∀ u v, (e u).1 < m → (e v).1 < m → f u = f v → u = v) := by
+      ∃ f : V → ℕ, (∀ v, (e v).val < m → f v ∈ L v) ∧
+        (∀ u v, (e u).val < m → (e v).val < m → f u = f v → u = v) := by
     intro m hm
     induction m with
     | zero => exact ⟨fun _ ↦ 0, fun _ h ↦ by omega, fun _ _ h ↦ by omega⟩
     | succ m ih =>
       obtain ⟨f, hmem, hinj⟩ := ih (Nat.le_of_succ_le hm)
       let x : V := e.symm ⟨m, hm⟩
-      have hex : (e x).1 = m := by simp [x]
-      let prev : Finset V := Finset.univ.filter fun v ↦ (e v).1 < m
+      have hex : (e x).val = m := by simp [x]
+      let prev : Finset V := Finset.univ.filter fun v ↦ (e v).val < m
       have hprev_card : prev.card = m := by
         have hfin : prev.card = (Finset.range m).card := by
-          refine Finset.card_nbij (fun v ↦ (e v).1) (fun v hv ↦ ?_)
+          refine Finset.card_nbij (fun v ↦ (e v).val) (fun v hv ↦ ?_)
             (fun _ _ _ _ h ↦ e.injective (Fin.ext h)) (fun j hj ↦ ?_)
           · exact Finset.mem_range.mpr (Finset.mem_filter.mp hv).2
           · have hjm : j < m := Finset.mem_range.mp hj
@@ -786,8 +792,8 @@ theorem additiveChoosable_top_iff [Fintype V] {k : ℕ} :
           _ ≤ k := hk
           _ = (L x).card := (hcard x).symm
       obtain ⟨c, hcL, hcnot⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
-      have hlt_of_ne : ∀ {v : V}, (e v).1 < m + 1 → v ≠ x → (e v).1 < m := fun {v} hv hvx ↦ by
-        have hne : (e v).1 ≠ m := fun h ↦ hvx (e.injective (Fin.ext (h.trans hex.symm)))
+      have hlt_of_ne : ∀ {v : V}, (e v).val < m + 1 → v ≠ x → (e v).val < m := fun {v} hv hvx ↦ by
+        have hne : (e v).val ≠ m := fun h ↦ hvx (e.injective (Fin.ext (h.trans hex.symm)))
         omega
       refine ⟨Function.update f x c, fun v hv ↦ ?_, fun u v hu hv huv ↦ ?_⟩
       · by_cases hvx : v = x

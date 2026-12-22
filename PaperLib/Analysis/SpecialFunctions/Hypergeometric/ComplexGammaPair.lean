@@ -38,6 +38,11 @@ Mellin--Barnes kernels.
   `Complex.complexPairGamma_zero_two`, `Complex.complexPairGamma_zero_neg_two`,
   `Complex.complexPairGamma_neg_I_neg_one`: concrete evaluations, non-vacuity, and sharpness
   witnesses.
+
+## References
+
+* Erdal Catak, Mustafa Mullahasanoglu, *More solutions to the decoration transformation*,
+  arXiv:2509.11842 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

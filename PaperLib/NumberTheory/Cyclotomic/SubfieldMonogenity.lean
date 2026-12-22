@@ -48,6 +48,9 @@ integers of $\mathbb{Q}(u)$ is $\mathbb{Z}[u]$ and hence $\mathbb{Q}(u)$ is mono
   abelian fields*, Nagoya Math. J. 168 (2002), 85–92
   (`IsPrimitiveRoot.integralClosure_adjoin_sub_inv_eq_adjoin_of_four_dvd` and
   `IsPrimitiveRoot.isMonogenic_adjoin_sub_inv_of_four_dvd`).
+* Michail Karatarakis, Sumandeep Kaur, *Monogenity of the irreducible factors of
+  $(k,t)$-Fibonacci and $(k,t)$-Lucas polynomials*, arXiv:2609.38844 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -62,37 +65,37 @@ relate integral combinations of powers of $\zeta + c \zeta^{-1}$ to polynomials 
 @[expose] noncomputable def cyclotomicShiftPoly (c : ℤ) (N : ℕ) (a : Fin (N + 1) → ℚ) :
     Polynomial ℚ :=
   ∑ k : Fin (N + 1),
-    Polynomial.C (a k) * Polynomial.X ^ (N - k.1) *
-      (Polynomial.X ^ 2 + Polynomial.C (c : ℚ)) ^ k.1
+    Polynomial.C (a k) * Polynomial.X ^ (N - k.val) *
+      (Polynomial.X ^ 2 + Polynomial.C (c : ℚ)) ^ k.val
 
 /-- Unfolding lemma for `cyclotomicShiftPoly`. -/
 theorem cyclotomicShiftPoly_def (c : ℤ) (N : ℕ) (a : Fin (N + 1) → ℚ) :
     cyclotomicShiftPoly c N a =
       ∑ k : Fin (N + 1),
-        Polynomial.C (a k) * Polynomial.X ^ (N - k.1) *
-          (Polynomial.X ^ 2 + Polynomial.C (c : ℚ)) ^ k.1 :=
+        Polynomial.C (a k) * Polynomial.X ^ (N - k.val) *
+          (Polynomial.X ^ 2 + Polynomial.C (c : ℚ)) ^ k.val :=
   rfl
 
 private lemma natDegree_cyclotomicShiftTerm_le (c : ℤ) (N : ℕ) (a : Fin (N + 1) → ℚ)
     (k : Fin (N + 1)) :
-    (Polynomial.C (a k) * Polynomial.X ^ (N - k.1) *
-      (Polynomial.X ^ 2 + Polynomial.C (c : ℚ)) ^ k.1).natDegree ≤ N + k.1 := by
-  have h1 : (Polynomial.C (a k) * Polynomial.X ^ (N - k.1)).natDegree ≤ N - k.1 :=
+    (Polynomial.C (a k) * Polynomial.X ^ (N - k.val) *
+      (Polynomial.X ^ 2 + Polynomial.C (c : ℚ)) ^ k.val).natDegree ≤ N + k.val := by
+  have h1 : (Polynomial.C (a k) * Polynomial.X ^ (N - k.val)).natDegree ≤ N - k.val :=
     (Polynomial.natDegree_mul_le).trans (by
       rw [Polynomial.natDegree_C, Polynomial.natDegree_X_pow, zero_add])
   have hquad : (Polynomial.X ^ 2 + Polynomial.C (c : ℚ)).natDegree ≤ 2 :=
     (Polynomial.natDegree_add_le _ _).trans (by
       rw [Polynomial.natDegree_X_pow, Polynomial.natDegree_C]; exact max_le le_rfl (Nat.zero_le 2))
-  have h2 : ((Polynomial.X ^ 2 + Polynomial.C (c : ℚ)) ^ k.1).natDegree ≤ 2 * k.1 :=
-    (Polynomial.natDegree_pow_le).trans ((Nat.mul_le_mul_left k.1 hquad).trans_eq (mul_comm _ _))
-  have hk : k.1 ≤ N := Nat.lt_succ_iff.mp k.2
+  have h2 : ((Polynomial.X ^ 2 + Polynomial.C (c : ℚ)) ^ k.val).natDegree ≤ 2 * k.val :=
+    (Polynomial.natDegree_pow_le).trans ((Nat.mul_le_mul_left k.val hquad).trans_eq (mul_comm _ _))
+  have hk : k.val ≤ N := Nat.lt_succ_iff.mp k.isLt
   exact (Polynomial.natDegree_mul_le).trans (by omega)
 
 /-- The degree of `cyclotomicShiftPoly c N a` is at most `2 * N`. -/
 theorem natDegree_cyclotomicShiftPoly_le (c : ℤ) (N : ℕ) (a : Fin (N + 1) → ℚ) :
     (cyclotomicShiftPoly c N a).natDegree ≤ 2 * N :=
   Polynomial.natDegree_sum_le_of_forall_le _ _ fun k _ ↦
-    (natDegree_cyclotomicShiftTerm_le c N a k).trans (by have := Nat.lt_succ_iff.mp k.2; omega)
+    (natDegree_cyclotomicShiftTerm_le c N a k).trans (by have := Nat.lt_succ_iff.mp k.isLt; omega)
 
 /-- The coefficient of `X ^ (2 * N)` in `cyclotomicShiftPoly c N a` is
 `a ⟨N, Nat.lt_succ_self N⟩`. -/
@@ -112,7 +115,7 @@ theorem coeff_cyclotomicShiftPoly_two_mul (c : ℤ) (N : ℕ) (a : Fin (N + 1) �
       rw [hq_monic.natDegree_pow, hq_deg, mul_comm]
     rw [← hqN_deg, Polynomial.coeff_natDegree, hqN_monic.leadingCoeff, mul_one]
   · intro k _ hk
-    have hk_lt : k.1 < N := lt_of_le_of_ne (Nat.lt_succ_iff.mp k.2) (fun h ↦ hk (Fin.ext h))
+    have hk_lt : k.val < N := lt_of_le_of_ne (Nat.lt_succ_iff.mp k.isLt) (fun h ↦ hk (Fin.ext h))
     exact Polynomial.coeff_eq_zero_of_natDegree_lt
       ((natDegree_cyclotomicShiftTerm_le c N a k).trans_lt (by omega))
   · simp
@@ -122,14 +125,14 @@ theorem coeff_cyclotomicShiftPoly_two_mul (c : ℤ) (N : ℕ) (a : Fin (N + 1) �
 theorem aeval_cyclotomicShiftPoly {L : Type*} [Field L] [CharZero L] {ζ : L} (hζ : ζ ≠ 0)
     (c : ℤ) (N : ℕ) (a : Fin (N + 1) → ℚ) :
     Polynomial.aeval ζ (cyclotomicShiftPoly c N a) =
-      ζ ^ N * ∑ k : Fin (N + 1), (a k : L) * (ζ + (c : L) * ζ⁻¹) ^ k.1 := by
+      ζ ^ N * ∑ k : Fin (N + 1), (a k : L) * (ζ + (c : L) * ζ⁻¹) ^ k.val := by
   rw [cyclotomicShiftPoly, map_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   simp only [map_mul, map_pow, map_add, Polynomial.aeval_C, Polynomial.aeval_X, map_intCast]
   have ha : (algebraMap ℚ L) (a k) = (a k : L) := rfl
   have hquad : ζ ^ 2 + (c : L) = ζ * (ζ + (c : L) * ζ⁻¹) := by field_simp
-  have hpow : ζ ^ N = ζ ^ (N - k.1) * ζ ^ k.1 := by
-    rw [← pow_add, Nat.sub_add_cancel (Nat.lt_succ_iff.mp k.2)]
+  have hpow : ζ ^ N = ζ ^ (N - k.val) * ζ ^ k.val := by
+    rw [← pow_add, Nat.sub_add_cancel (Nat.lt_succ_iff.mp k.isLt)]
   rw [ha, hquad, mul_pow, hpow]
   ring
 
@@ -177,7 +180,7 @@ theorem two_mul_finrank_adjoin_le_totient {L : Type*} [Field L] [CharZero L] {m 
     (hproper : ℚ⟮ζ + (c : L) * ζ⁻¹⟯ < ℚ⟮ζ⟯) :
     2 * Module.finrank ℚ ℚ⟮ζ + (c : L) * ζ⁻¹⟯ ≤ m.totient := by
   have : NeZero m := ⟨by omega⟩
-  have : IsCyclotomicExtension {m} ℚ ℚ⟮ζ⟯ := hζ.isCyclotomicExtension_adjoin_singleton
+  have : IsCyclotomicExtension {m} ℚ ℚ⟮ζ⟯ := hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
   have h_tot := IsCyclotomicExtension.Rat.finrank m ℚ⟮ζ⟯
   have h_tower := restrict_finrank_mul hproper.le
   have h2 := two_le_finrank_restrict_of_lt hm hζ c hproper
@@ -208,7 +211,7 @@ theorem adjoin_add_mul_inv_lt_iff {L : Type*} [Field L] [CharZero L] {m : ℕ} (
   · intro hproper
     let F : IntermediateField ℚ ℚ⟮ζ⟯ := IntermediateField.restrict hproper.le
     have : NeZero m := ⟨by omega⟩
-    have : IsCyclotomicExtension {m} ℚ ℚ⟮ζ⟯ := hζ.isCyclotomicExtension_adjoin_singleton
+    have : IsCyclotomicExtension {m} ℚ ℚ⟮ζ⟯ := hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
     have : FiniteDimensional ℚ ℚ⟮ζ⟯ := IntermediateField.adjoin.finiteDimensional hζ_rat
     have : FiniteDimensional F ℚ⟮ζ⟯ := FiniteDimensional.right ℚ F ℚ⟮ζ⟯
     have : IsGalois ℚ ℚ⟮ζ⟯ := IsCyclotomicExtension.isGalois {m} ℚ ℚ⟮ζ⟯
@@ -305,7 +308,7 @@ theorem isIntegral_adjoin_add_mul_inv {L : Type*} [Field L] [CharZero L] {m : �
 private theorem exists_intCast_eq_of_isIntegral_sum {L : Type*} [Field L] [CharZero L]
     {m : ℕ} (hm : 1 < m) {ζ : L} (hζ : IsPrimitiveRoot ζ m) (c : ℤ) :
     ∀ (N : ℕ) (a : Fin (N + 1) → ℚ), 2 * N < m.totient →
-      IsIntegral ℤ (∑ k : Fin (N + 1), (a k : L) * (ζ + (c : L) * ζ⁻¹) ^ k.1) →
+      IsIntegral ℤ (∑ k : Fin (N + 1), (a k : L) * (ζ + (c : L) * ζ⁻¹) ^ k.val) →
       ∀ k : Fin (N + 1), ∃ z : ℤ, (z : ℚ) = a k
   | 0, a, _, hα, k => by
     rw [Fin.sum_univ_one] at hα
@@ -317,17 +320,17 @@ private theorem exists_intCast_eq_of_isIntegral_sum {L : Type*} [Field L] [CharZ
     exact ⟨z, by simpa using hz⟩
   | N + 1, a, hdeg, hα, k => by
     set u : L := ζ + (c : L) * ζ⁻¹
-    set α : L := ∑ j : Fin (N + 2), (a j : L) * u ^ j.1
+    set α : L := ∑ j : Fin (N + 2), (a j : L) * u ^ j.val
     have hu_mem : u ∈ ℚ⟮ζ⟯ := add_mul_inv_mem_adjoin ζ c
     have hα_mem : α ∈ ℚ⟮ζ⟯ :=
-      sum_mem fun j _ ↦ mul_mem (by simp) (pow_mem hu_mem j.1)
+      sum_mem fun j _ ↦ mul_mem (by simp) (pow_mem hu_mem j.val)
     let γ : ℚ⟮ζ⟯ := ⟨ζ ^ (N + 1) * α,
       mul_mem (pow_mem (IntermediateField.mem_adjoin_simple_self ℚ ζ) _) hα_mem⟩
     have hγ_int : IsIntegral ℤ γ := by
       rw [← isIntegral_algebraMap_iff (R := ℤ) (A := ℚ⟮ζ⟯) (B := L)]
       exact ((hζ.isIntegral (by omega)).pow (N + 1)).mul hα
     have : NeZero m := ⟨by omega⟩
-    have : IsCyclotomicExtension {m} ℚ ℚ⟮ζ⟯ := hζ.isCyclotomicExtension_adjoin_singleton
+    have : IsCyclotomicExtension {m} ℚ ℚ⟮ζ⟯ := hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
     let ζ' : ℚ⟮ζ⟯ := IntermediateField.AdjoinSimple.gen ℚ ζ
     have hζ' : IsPrimitiveRoot ζ' m :=
       IsPrimitiveRoot.of_map_of_injective
@@ -337,7 +340,7 @@ private theorem exists_intCast_eq_of_isIntegral_sum {L : Type*} [Field L] [CharZ
       (IsCyclotomicExtension.Rat.isIntegralClosure_adjoin_singleton hζ').isIntegral_iff.mp hγ_int
     have hy_mem : (y : ℚ⟮ζ⟯) ∈ (Polynomial.aeval (R := ℤ) ζ').range := by
       rw [← Algebra.adjoin_singleton_eq_range_aeval ℤ ζ']
-      exact y.2
+      exact y.property
     obtain ⟨p, hp⟩ := hy_mem
     change Polynomial.aeval ζ' p = (y : ℚ⟮ζ⟯) at hp
     have hpL : Polynomial.aeval ζ p = ζ ^ (N + 1) * α := by
@@ -390,13 +393,13 @@ private theorem exists_intCast_eq_of_isIntegral_sum {L : Type*} [Field L] [CharZ
       rw [coeff_cyclotomicShiftPoly_two_mul, Polynomial.coeff_map, Int.coe_castRingHom] at hcoeff
       exact hcoeff.symm
     let a' : Fin (N + 1) → ℚ := fun j ↦ a j.castSucc
-    have hα' : IsIntegral ℤ (∑ j : Fin (N + 1), (a' j : L) * u ^ j.1) := by
+    have hα' : IsIntegral ℤ (∑ j : Fin (N + 1), (a' j : L) * u ^ j.val) := by
       have hsum : α =
-          (∑ j : Fin (N + 1), (a' j : L) * u ^ j.1) +
+          (∑ j : Fin (N + 1), (a' j : L) * u ^ j.val) +
             (a (Fin.last (N + 1)) : L) * u ^ (N + 1) := Fin.sum_univ_castSucc _
       have hlastL : ((f.coeff (2 * (N + 1)) : ℤ) : L) = (a (Fin.last (N + 1)) : L) := by
         simpa [Fin.last] using congrArg (algebraMap ℚ L) hlast
-      rw [show ∑ j : Fin (N + 1), (a' j : L) * u ^ j.1 =
+      rw [show ∑ j : Fin (N + 1), (a' j : L) * u ^ j.val =
           α - ((f.coeff (2 * (N + 1)) : ℤ) : L) * u ^ (N + 1) by
         rw [hsum, hlastL, add_sub_cancel_right]]
       exact hα.sub (by simpa using (isIntegral_algebraMap (R := ℤ) (A := L)
@@ -434,14 +437,14 @@ theorem integralClosure_adjoin_add_mul_inv_eq_adjoin {L : Type*} [Field L] [Char
   have hd_eq : pb.dim = N + 1 := (Nat.sub_add_cancel hd_pos).symm
   have hdeg : 2 * N < m.totient := by omega
   let a : Fin (N + 1) → ℚ := fun k ↦ pb.basis.repr x (Fin.cast hd_eq.symm k)
-  have hx_repr : x = ∑ k : Fin (N + 1), algebraMap ℚ ℚ⟮ζ + (c : L) * ζ⁻¹⟯ (a k) * uK ^ k.1 := by
+  have hx_repr : x = ∑ k : Fin (N + 1), algebraMap ℚ ℚ⟮ζ + (c : L) * ζ⁻¹⟯ (a k) * uK ^ k.val := by
     rw [(pb.basis.sum_repr x).symm]
     refine Fintype.sum_equiv (finCongr hd_eq) _ _ fun i ↦ ?_
     simp only [finCongr_apply, Algebra.smul_def, PowerBasis.basis_eq_pow, Fin.val_cast, a]
     rw [show Fin.cast hd_eq.symm (Fin.cast hd_eq i) = i from Fin.ext rfl]
     rfl
-  have hxL_int : IsIntegral ℤ (∑ k : Fin (N + 1), (a k : L) * (ζ + (c : L) * ζ⁻¹) ^ k.1) := by
-    have hxL : (x : L) = ∑ k : Fin (N + 1), (a k : L) * (ζ + (c : L) * ζ⁻¹) ^ k.1 := by
+  have hxL_int : IsIntegral ℤ (∑ k : Fin (N + 1), (a k : L) * (ζ + (c : L) * ζ⁻¹) ^ k.val) := by
+    have hxL : (x : L) = ∑ k : Fin (N + 1), (a k : L) * (ζ + (c : L) * ζ⁻¹) ^ k.val := by
       simpa [uK] using congrArg (algebraMap ℚ⟮ζ + (c : L) * ζ⁻¹⟯ L) hx_repr
     have hx_alg : IsIntegral ℤ (algebraMap ℚ⟮ζ + (c : L) * ζ⁻¹⟯ L x) :=
       (isIntegral_algebraMap_iff (R := ℤ)).mpr hx
@@ -449,7 +452,7 @@ theorem integralClosure_adjoin_add_mul_inv_eq_adjoin {L : Type*} [Field L] [Char
   obtain ⟨z, hz⟩ := Classical.axiom_of_choice
     (exists_intCast_eq_of_isIntegral_sum hm hζ c N a hdeg hxL_int)
   rw [hx_repr]
-  refine sum_mem fun k _ ↦ mul_mem ?_ (pow_mem (Algebra.self_mem_adjoin_singleton ℤ uK) k.1)
+  refine sum_mem fun k _ ↦ mul_mem ?_ (pow_mem (Algebra.self_mem_adjoin_singleton ℤ uK) k.val)
   rw [show algebraMap ℚ ℚ⟮ζ + (c : L) * ζ⁻¹⟯ (a k) =
       algebraMap ℤ ℚ⟮ζ + (c : L) * ζ⁻¹⟯ (z k) by rw [← hz k]; simp]
   exact Subalgebra.algebraMap_mem _ (z k)
@@ -469,7 +472,7 @@ theorem adjoin_singleton_eq_top_of_lt_cyclotomic {L : Type*} [Field L] [CharZero
   let uInt : 𝓞 K := ⟨uK, hζ.isIntegral_adjoin_add_mul_inv hm c⟩
   rw [eq_top_iff]
   rintro x -
-  have hx_mem : (x : K) ∈ integralClosure ℤ K := x.2
+  have hx_mem : (x : K) ∈ integralClosure ℤ K := x.property
   rw [hζ.integralClosure_adjoin_add_mul_inv_eq_adjoin hm c hproper] at hx_mem
   let ι : 𝓞 K →ₐ[ℤ] K := IsScalarTower.toAlgHom ℤ (𝓞 K) K
   have hmap : Subalgebra.map ι (Algebra.adjoin ℤ ({uInt} : Set (𝓞 K))) =

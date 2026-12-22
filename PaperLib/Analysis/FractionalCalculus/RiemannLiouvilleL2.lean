@@ -46,6 +46,12 @@ $\partial_t^\alpha = (J^\alpha)^{-1}$.
 - `MeasureTheory.memRLSobolev_rpow_div_gamma_smul`, `MeasureTheory.rlDeriv_rpow_div_gamma_smul_ae`,
   `MeasureTheory.memRLSobolev_rpow_div_gamma`, `MeasureTheory.rlDeriv_rpow_div_gamma_ae`,
   `MeasureTheory.not_memRLSobolev_const_one`, `MeasureTheory.memRLSobolev_const_one_of_lt_half`.
+
+## References
+
+* Ravshan Ashurov, Masahiro Yamamoto, *Uniqueness for an inverse problem of determining order
+  and temporal factor of the source for time-fractional evolution equations*, arXiv:2606.31113
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -548,8 +554,9 @@ theorem eLpNorm_causalConv_le {T : ℝ} {g : ℝ → ℝ} {h : ℝ → E} {p : �
 theorem MemLp.causalConv {T : ℝ} {g : ℝ → ℝ} {h : ℝ → E} {p : ℝ≥0∞}
     (hp : 1 ≤ p) (hg : IntegrableOn g (Ioo 0 T)) (hh : MemLp h p (volume.restrict (Ioo 0 T))) :
     MemLp (MeasureTheory.causalConv g h) p (volume.restrict (Ioo 0 T)) :=
-  lt_of_le_of_lt (eLpNorm_causalConv_le hp hg hh)
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hh.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr <|
+    lt_of_le_of_lt (eLpNorm_causalConv_le hp hg hh)
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hh.eLpNorm_lt_top)
 
 /-- Preservation of $L^1(0, T)$ integrability by `MeasureTheory.causalConv`. -/
 theorem IntegrableOn.causalConv {T : ℝ} {g : ℝ → ℝ} {h : ℝ → E}
@@ -1197,7 +1204,7 @@ private lemma continuous_convolution_of_memLp_two {g : ℝ → ℝ} {h : ℝ →
     rw [toReal_eNorm, ENNReal.toReal_mul] at h_toReal; simpa only [sub_smul] using h_toReal
   have hlim_eLp : Tendsto (fun x : ℝ ↦ eLpNorm (fun u ↦ g (u + (x - x₀)) - g u) 2 volume)
       (𝓝 x₀) (𝓝 0) :=
-    (hg.tendsto_eLpNorm_comp_add_sub one_le_two ENNReal.ofNat_ne_top).comp
+    (hg.tendsto_eLpNorm_comp_add_sub ENNReal.ofNat_ne_top).comp
       (by simpa only [sub_self, id_eq] using
         (tendsto_id : Tendsto id (𝓝 x₀) (𝓝 x₀)).sub_const x₀)
   refine squeeze_zero (fun _ ↦ norm_nonneg _) hbd ?_

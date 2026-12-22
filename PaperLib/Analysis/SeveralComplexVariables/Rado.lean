@@ -5,6 +5,8 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
+import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.Poisson.Integral
@@ -64,6 +66,11 @@ throughout `D`.
 * `Complex.differentiableOn_ne_zero_and_not_differentiableOn_if_inv`,
   `Complex.continuous_and_differentiableOn_ball_and_not_differentiableOn_max_norm_sub`: sharpness
   of the continuity hypothesis and of off-zero holomorphicity in Radó's theorem.
+
+## References
+
+* Anand Chavan, *Rigidity of Kobayashi isometries of a class of 2-dimensional Lempert
+  manifolds*, arXiv:2509.05480 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

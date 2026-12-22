@@ -3,6 +3,7 @@ module
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 
 /-!
@@ -24,6 +25,11 @@ standard Lean axioms.
 * `QuadraticForm.exists_nondegenerate_even_supmodule`: every finite-dimensional subspace of an
   infinite-dimensional nondegenerate quadratic space over a field of characteristic different from
   `2` is contained in an even-dimensional finite-dimensional nondegenerate subspace.
+
+## References
+
+* Nikita Arskyi, Oksana Bezushchak, *When Is a Bogolyubov Automorphism Inner?*, arXiv:2602.03993
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,12 +74,12 @@ private theorem exists_nondegenerate_supmodule_aux {F V : Type*} [Field F] [NeZe
           ((f.restrict U').radical).map U'.subtype ≤ ((f.restrict U).radical).map U.subtype := by
         intro z hz
         obtain ⟨z₀, hz₀, rfl⟩ := hz
-        obtain ⟨y, hy, w, hw, hsum⟩ := Submodule.mem_sup.mp z₀.2
+        obtain ⟨y, hy, w, hw, hsum⟩ := Submodule.mem_sup.mp z₀.property
         obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hw
         have hz₀_polar := (QuadraticMap.mem_radical_iff'.mp hz₀).2
         have hzu : QuadraticMap.polar f (z₀ : V) (u₀ : V) = 0 := by
           have hz0 : (f.restrict U') z₀ = 0 := (QuadraticMap.mem_radical_iff'.mp hz₀).1
-          have hadd := hz₀_polar ⟨u₀, Submodule.mem_sup_left u₀.2⟩
+          have hadd := hz₀_polar ⟨u₀, Submodule.mem_sup_left u₀.property⟩
           have hu_zero : f (u₀ : V) = 0 := (QuadraticMap.mem_radical_iff'.mp hu₀_rad).1
           change f ((z₀ : V) + (u₀ : V)) = f (u₀ : V) at hadd
           rw [QuadraticMap.polar, hadd, hu_zero, (show f (z₀ : V) = 0 from hz0), sub_self,
@@ -93,7 +99,7 @@ private theorem exists_nondegenerate_supmodule_aux {F V : Type*} [Field F] [NeZe
         refine ⟨⟨(z₀ : V), hz_in_U⟩, ?_, rfl⟩
         rw [SetLike.mem_coe, QuadraticMap.mem_radical_iff']
         refine ⟨(QuadraticMap.mem_radical_iff'.mp hz₀).1, fun x ↦ ?_⟩
-        exact (QuadraticMap.mem_radical_iff'.mp hz₀).2 ⟨x, Submodule.mem_sup_left x.2⟩
+        exact (QuadraticMap.mem_radical_iff'.mp hz₀).2 ⟨x, Submodule.mem_sup_left x.property⟩
       have hnot_mem : (u₀ : V) ∉ ((f.restrict U').radical).map U'.subtype := by
         rintro ⟨w₀, hw₀_rad, hw₀_eq⟩
         simp only [Submodule.coe_subtype] at hw₀_eq
@@ -165,7 +171,7 @@ theorem exists_nondegenerate_even_supmodule {F V : Type*} [Field F] [NeZero (2 :
       LinearMap.BilinForm.restrict_nondegenerate_sup_span_singleton f.polarBilin
         f.isSymm_polarBilin.isRefl U₁ hB_left (x₀ : V)
         (fun _ hy ↦ (mul_eq_zero.mp hy).resolve_right hBxx)
-        x₀.2
+        x₀.property
     have hsup_nd : (f.restrict (U₁ ⊔ (F ∙ (x₀ : V)))).Nondegenerate := by
       rw [← QuadraticMap.nondegenerate_polar_iff, QuadraticMap.polarBilin_restrict]
       exact hsup_nd_bilin
@@ -175,7 +181,7 @@ theorem exists_nondegenerate_even_supmodule {F V : Type*} [Field F] [NeZero (2 :
       intro z ⟨hz₁, hz₂⟩
       have hz_perp : z ∈ U₁_perp := by
         obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hz₂
-        exact U₁_perp.smul_mem c x₀.2
+        exact U₁_perp.smul_mem c x₀.property
       exact (Submodule.disjoint_def.mp hcompl.disjoint) z hz₁ hz_perp
     have hdim : Module.finrank F ↥(U₁ ⊔ (F ∙ (x₀ : V))) = Module.finrank F U₁ + 1 := by
       have h := Submodule.finrank_sup_add_finrank_inf_eq U₁ (F ∙ (x₀ : V))

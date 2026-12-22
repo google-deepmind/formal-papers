@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondexpL2
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.Lp.Adjoint
 import TauCeti.MeasureTheory.Function.Lp.Dual
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
 # Orthogonally Complemented Subspaces, Three-Valued Norm Duality, and Orthogonal Factors
@@ -47,6 +48,12 @@ orthogonally complemented subspaces, projection intertwining, and approximate or
   `MeasureTheory.IsOrthogFactor`, `MeasureTheory.IsOrthogFactorWithError.id_sub`,
   `MeasureTheory.IsOrthogFactorWithError.trans`,
   `MeasureTheory.exists_nontrivial_orthogComplemented_bool`.
+
+## References
+
+* Konstantinos Konstantos, Pavlos Motakis, *Orthogonal factors of operators on the Rosenthal
+  X_{p,w} spaces and the Bourgain-Rosenthal-Schechtman R_ω^p space*, arXiv:2401.09583 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -120,36 +127,43 @@ theorem IsLpBoundedOrthogProj.strongTypeBound {C : ℝ} {P : Lp ℝ 2 μ →L[�
       eLpNorm (P f : Ω → ℝ) p μ ≤ ENNReal.ofNNReal ⟨C, hP.2.1.le⟩ * eLpNorm (f : Ω → ℝ) p μ :=
   fun f hf ↦ by have h := hP.2.2 f hf; rwa [ENNReal.ofReal_eq_coe_nnreal hP.2.1.le] at h
 
+private lemma IsLpBoundedOrthogProj.memLp_apply [Fact (1 ≤ p)] {C : ℝ}
+    {P : Lp ℝ 2 μ →L[ℝ] Lp ℝ 2 μ} (hP : IsLpBoundedOrthogProj p C P)
+    {f : Lp ℝ 2 μ} (hf : MemLp (f : Ω → ℝ) p μ) : MemLp (P f : Ω → ℝ) p μ :=
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').mpr <|
+    (hP.2.2 f hf).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)
+
 /-- Continuous linear extension of a `p`-`C`-bounded orthogonal projection `P` to `Lᵖ(μ)`. -/
 def IsLpBoundedOrthogProj.extendLp [Fact (1 ≤ p)] {C : ℝ} {P : Lp ℝ 2 μ →L[ℝ] Lp ℝ 2 μ}
-    (hP : IsLpBoundedOrthogProj p C P) (hp : p ≠ ∞) : Lp ℝ p μ →L[ℝ] Lp ℝ p μ :=
-  ContinuousLinearMap.strongTypeExtension P ⟨C, hP.2.1.le⟩ hP.strongTypeBound hp
+    (hP : IsLpBoundedOrthogProj p C P) (_hp : p ≠ ∞) : Lp ℝ p μ →L[ℝ] Lp ℝ p μ :=
+  LinearMap.strongTypeExtension P.toLinearMap ⟨C, hP.2.1.le⟩ hP.strongTypeBound
 
 /-- Definitional unfolding of `IsLpBoundedOrthogProj.extendLp`. -/
 theorem IsLpBoundedOrthogProj.extendLp_def [Fact (1 ≤ p)] {C : ℝ} {P : Lp ℝ 2 μ →L[ℝ] Lp ℝ 2 μ}
     (hP : IsLpBoundedOrthogProj p C P) (hp : p ≠ ∞) : hP.extendLp hp =
-      ContinuousLinearMap.strongTypeExtension P ⟨C, hP.2.1.le⟩ hP.strongTypeBound hp := rfl
+      LinearMap.strongTypeExtension P.toLinearMap ⟨C, hP.2.1.le⟩ hP.strongTypeBound := rfl
 
 /-- The `Lᵖ` extension of a `p`-`C`-bounded orthogonal projection has operator norm at most `C`. -/
 theorem IsLpBoundedOrthogProj.norm_extendLp_le [Fact (1 ≤ p)] {C : ℝ}
     {P : Lp ℝ 2 μ →L[ℝ] Lp ℝ 2 μ} (hP : IsLpBoundedOrthogProj p C P) (hp : p ≠ ∞) :
     ‖hP.extendLp hp‖ ≤ C :=
-  ContinuousLinearMap.norm_strongTypeExtension_le P ⟨C, hP.2.1.le⟩ hP.strongTypeBound hp
+  LinearMap.norm_strongTypeExtension_le P.toLinearMap ⟨C, hP.2.1.le⟩ hP.strongTypeBound
 
 /-- On `L²(μ) ∩ Lᵖ(μ)`, `extendLp` agrees almost everywhere with `P`. -/
 theorem IsLpBoundedOrthogProj.extendLp_apply_of_memLp [Fact (1 ≤ p)] {C : ℝ}
     {P : Lp ℝ 2 μ →L[ℝ] Lp ℝ 2 μ} (hP : IsLpBoundedOrthogProj p C P) (hp : p ≠ ∞)
     (f : Lp ℝ 2 μ) (hf : MemLp (f : Ω → ℝ) p μ) :
     (hP.extendLp hp (hf.toLp f) : Ω → ℝ) =ᵐ[μ] P f :=
-  ContinuousLinearMap.strongTypeExtension_apply_of_memLp P ⟨C, hP.2.1.le⟩ hP.strongTypeBound hp f hf
+  LinearMap.strongTypeExtension_apply_of_memLp P.toLinearMap ⟨C, hP.2.1.le⟩ hP.strongTypeBound hp
+    f hf
 
 /-- Idempotence of the `Lᵖ` extension `extendLp`. -/
 theorem IsLpBoundedOrthogProj.extendLp_comp_self [Fact (1 ≤ p)] {C : ℝ}
     {P : Lp ℝ 2 μ →L[ℝ] Lp ℝ 2 μ} (hP : IsLpBoundedOrthogProj p C P) (hp : p ≠ ∞) :
     (hP.extendLp hp).comp (hP.extendLp hp) = hP.extendLp hp := by
-  refine ContinuousLinearMap.strongTypeExtension_unique_of_ae P ⟨C, hP.2.1.le⟩ hP.strongTypeBound
+  refine LinearMap.strongTypeExtension_unique_of_ae P.toLinearMap ⟨C, hP.2.1.le⟩ hP.strongTypeBound
     hp ((hP.extendLp hp).comp (hP.extendLp hp)) fun f hf ↦ ?_
-  have hPf := ContinuousLinearMap.memLp_apply_of_eLpNorm_le P ⟨C, hP.2.1.le⟩ hP.strongTypeBound f hf
+  have hPf := hP.memLp_apply hf
   rw [ContinuousLinearMap.comp_apply,
     Lp.ext ((hP.extendLp_apply_of_memLp hp f hf).trans hPf.coeFn_toLp.symm)]
   have h2 := hP.extendLp_apply_of_memLp hp (P f) hPf
@@ -159,22 +173,23 @@ theorem IsLpBoundedOrthogProj.extendLp_comp_self [Fact (1 ≤ p)] {C : ℝ}
 theorem IsLpBoundedOrthogProj.extendLp_eq_of_eq [Fact (1 ≤ p)] {C₁ C₂ : ℝ}
     {P : Lp ℝ 2 μ →L[ℝ] Lp ℝ 2 μ} (hP₁ : IsLpBoundedOrthogProj p C₁ P)
     (hP₂ : IsLpBoundedOrthogProj p C₂ P) (hp : p ≠ ∞) : hP₁.extendLp hp = hP₂.extendLp hp :=
-  ContinuousLinearMap.strongTypeExtension_unique_of_ae P ⟨C₂, hP₂.2.1.le⟩ hP₂.strongTypeBound hp
+  LinearMap.strongTypeExtension_unique_of_ae P.toLinearMap ⟨C₂, hP₂.2.1.le⟩ hP₂.strongTypeBound hp
     (hP₁.extendLp hp) (fun f hf ↦ hP₁.extendLp_apply_of_memLp hp f hf)
 
 /-- **Duality of `p`-`C`-bounded orthogonal projections**: on a `σ`-finite space, if `p, q` are
 Hölder conjugate with `q < ∞`, every `p`-`C`-bounded orthogonal projection is `q`-`C`-bounded. -/
 theorem IsLpBoundedOrthogProj.holderConjugate [SigmaFinite μ] [hpq : p.HolderConjugate q]
-    (hq : q ≠ ∞) {C : ℝ} {P : Lp ℝ 2 μ →L[ℝ] Lp ℝ 2 μ} (hP : IsLpBoundedOrthogProj p C P) :
+    (_hq : q ≠ ∞) {C : ℝ} {P : Lp ℝ 2 μ →L[ℝ] Lp ℝ 2 μ} (hP : IsLpBoundedOrthogProj p C P) :
     IsLpBoundedOrthogProj q C P := by
   have : q.HolderConjugate p := hpq.symm
   refine ⟨hP.1, hP.2.1, fun f _ ↦ ?_⟩
   refine ContinuousLinearMap.eLpNorm_le_of_eLpNorm_adjoint_le (p := q) (p' := p) (q := q) (q' := p)
-    P hq (fun g ↦ ?_) f
+    P (fun g ↦ ?_) f
   rw [hP.1.2.adjoint_eq]
   by_cases hg : MemLp (g : Ω → ℝ) p μ
   · exact hP.2.2 g hg
-  · rw [top_unique (not_lt.mp (mt memLp_iff.mpr hg)),
+  · have hp0 : p ≠ 0 := ENNReal.HolderConjugate.ne_zero p q
+    rw [top_unique (not_lt.mp (mt (memLp_iff_eLpNorm_of_ne_zero hp0).mpr hg)),
       ENNReal.mul_top (ENNReal.ofReal_pos.mpr hP.2.1).ne']; exact le_top
 
 /-- If `P` is `p`-`C`-bounded (`1 ≤ p`), then `I - P` is `p`-`(1 + C)`-bounded. -/
@@ -194,7 +209,7 @@ theorem IsLpBoundedOrthogProj.id_sub [Fact (1 ≤ p)] {C : ℝ} {P : Lp ℝ 2 μ
 theorem IsLpBoundedOrthogProj.extendLp_id_sub [Fact (1 ≤ p)] {C : ℝ} {P : Lp ℝ 2 μ →L[ℝ] Lp ℝ 2 μ}
     (hP : IsLpBoundedOrthogProj p C P) (hp : p ≠ ∞) :
     hP.id_sub.extendLp hp = ContinuousLinearMap.id ℝ (Lp ℝ p μ) - hP.extendLp hp := by
-  refine (ContinuousLinearMap.strongTypeExtension_unique_of_ae _ ⟨1 + C, hP.id_sub.2.1.le⟩
+  refine (LinearMap.strongTypeExtension_unique_of_ae _ ⟨1 + C, hP.id_sub.2.1.le⟩
     hP.id_sub.strongTypeBound hp (ContinuousLinearMap.id ℝ (Lp ℝ p μ) - hP.extendLp hp)
     fun f hf ↦ ?_).symm
   filter_upwards [Lp.coeFn_sub (hf.toLp f) (hP.extendLp hp (hf.toLp f)), hf.coeFn_toLp,
@@ -209,12 +224,16 @@ theorem IsLpBoundedOrthogProj.comp_of_comm {C D : ℝ} {P Q : Lp ℝ 2 μ →L[�
     (hP : IsLpBoundedOrthogProj p C P) (hQ : IsLpBoundedOrthogProj p D Q)
     (hcomm : P.comp Q = Q.comp P) : IsLpBoundedOrthogProj p (C * D) (P.comp Q) := by
   refine ⟨hP.1.comp_of_comm hQ.1 hcomm, mul_pos hP.2.1 hQ.2.1, fun f hf ↦ ?_⟩
-  have hQf := ContinuousLinearMap.memLp_apply_of_eLpNorm_le Q ⟨D, hQ.2.1.le⟩ hQ.strongTypeBound f hf
-  calc eLpNorm ((P.comp Q) f : Ω → ℝ) p μ
-      ≤ ENNReal.ofReal C * (ENNReal.ofReal D * eLpNorm (f : Ω → ℝ) p μ) :=
-        (hP.2.2 (Q f) hQf).trans (by gcongr; exact hQ.2.2 f hf)
-    _ = ENNReal.ofReal (C * D) * eLpNorm (f : Ω → ℝ) p μ := by
-        rw [← mul_assoc, ← ENNReal.ofReal_mul hP.2.1.le]
+  by_cases hp0 : p = 0
+  · rw [hp0, eLpNorm_exponent_zero (Lp.aestronglyMeasurable _),
+      eLpNorm_exponent_zero (Lp.aestronglyMeasurable _), mul_zero]
+  · have hQf : MemLp (Q f : Ω → ℝ) p μ := (memLp_iff_eLpNorm_of_ne_zero hp0).mpr <|
+      (hQ.2.2 f hf).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)
+    calc eLpNorm ((P.comp Q) f : Ω → ℝ) p μ
+        ≤ ENNReal.ofReal C * (ENNReal.ofReal D * eLpNorm (f : Ω → ℝ) p μ) :=
+          (hP.2.2 (Q f) hQf).trans (by gcongr; exact hQ.2.2 f hf)
+      _ = ENNReal.ofReal (C * D) * eLpNorm (f : Ω → ℝ) p μ := by
+          rw [← mul_assoc, ← ENNReal.ofReal_mul hP.2.1.le]
 
 /-- The `Lᵖ` extension of `P ∘ Q` for commuting `L²` projections equals
 `extendLp P ∘ extendLp Q`. -/
@@ -223,22 +242,12 @@ theorem IsLpBoundedOrthogProj.extendLp_comp_of_comm [Fact (1 ≤ p)] {C D : ℝ}
     (hQ : IsLpBoundedOrthogProj p D Q) (hcomm : P.comp Q = Q.comp P) (hp : p ≠ ∞) :
     (hP.comp_of_comm hQ hcomm).extendLp hp = (hP.extendLp hp).comp (hQ.extendLp hp) := by
   let hPQ := hP.comp_of_comm hQ hcomm
-  refine (ContinuousLinearMap.strongTypeExtension_unique_of_ae (P.comp Q) ⟨C * D, hPQ.2.1.le⟩
+  refine (LinearMap.strongTypeExtension_unique_of_ae (P.comp Q).toLinearMap ⟨C * D, hPQ.2.1.le⟩
     hPQ.strongTypeBound hp ((hP.extendLp hp).comp (hQ.extendLp hp)) fun f hf ↦ ?_).symm
-  have hQf := ContinuousLinearMap.memLp_apply_of_eLpNorm_le Q ⟨D, hQ.2.1.le⟩ hQ.strongTypeBound f hf
+  have hQf := hQ.memLp_apply hf
   rw [ContinuousLinearMap.comp_apply,
     Lp.ext ((hQ.extendLp_apply_of_memLp hp f hf).trans hQf.coeFn_toLp.symm)]
   exact hP.extendLp_apply_of_memLp hp (Q f) hQf
-
-private lemma dense_memLp_in_L2 {α : Type*} [MeasurableSpace α] (ν : Measure α) (r : ℝ≥0∞) :
-    Dense {g : Lp ℝ 2 ν | MemLp (g : α → ℝ) r ν} := by
-  refine (Lp.simpleFunc.dense (E := ℝ) (p := 2) (μ := ν) ENNReal.ofNat_ne_top).mono fun g hg ↦ ?_
-  refine Lp.simpleFunc.induction (by norm_num) ENNReal.ofNat_ne_top
-    (P := fun s ↦ MemLp (s : α → ℝ) r ν)
-    (fun c _ hA hνA ↦ (memLp_indicator_const r hA.nullMeasurableSet c (.inr hνA.ne)).ae_eq
-      (indicatorConstLp_coeFn (p := 2) (hs := hA) (hμs := hνA.ne) (c := c)).symm)
-    (fun s₁ s₂ hs₁ hs₂ _ h1 h2 ↦
-      (h1.add h2).ae_eq (Lp.coeFn_add (s₁.toLp hs₁ : Lp ℝ 2 ν) (s₂.toLp hs₂)).symm) ⟨g, hg⟩
 
 private lemma isClosed_range_of_idempotent {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (T : E →L[ℝ] E) (hT : T.comp T = T) : IsClosed (LinearMap.range T.toLinearMap : Set E) := by
@@ -256,20 +265,23 @@ def IsOrthogComplemented (p : ℝ≥0∞) [Fact (1 ≤ p)] (C : ℝ) (X : Submod
 private lemma range_extendLp_eq_closure_onIntersection [Fact (1 ≤ p)] (hp : p ≠ ∞) {C : ℝ}
     {P : Lp ℝ 2 μ →L[ℝ] Lp ℝ 2 μ} (hP : IsLpBoundedOrthogProj p C P) :
     LinearMap.range (hP.extendLp hp).toLinearMap =
-      (LinearMap.range (ContinuousLinearMap.strongTypeOnIntersection P ⟨C, hP.2.1.le⟩
+      (LinearMap.range (LinearMap.strongTypeOnIntersection P.toLinearMap ⟨C, hP.2.1.le⟩
         hP.strongTypeBound)).topologicalClosure := by
   refine le_antisymm ?_ (Submodule.topologicalClosure_minimal _ ?_
     (isClosed_range_of_idempotent _ (hP.extendLp_comp_self hp)))
   · rintro _ ⟨x, rfl⟩
     obtain ⟨u, hu_mem, hu_lim⟩ := mem_closure_iff_seq_limit.mp
-      (show x ∈ closure (lpTwoSubmodule (E := ℝ) (p := p) (μ := μ) : Set _) by
-        rw [(dense_lpTwoSubmodule hp).closure_eq]; trivial)
+      (show x ∈ closure (memLpSubmodule ℝ (E := ℝ) (p := p) (μ := μ) 2 : Set _) by
+        have hcoe : (memLpSubmodule ℝ (E := ℝ) (p := p) (μ := μ) 2 : Set _) =
+            {g : Lp ℝ p μ | MemLp (g : Ω → ℝ) 2 μ} := by
+          ext g; exact mem_memLpSubmodule
+        rw [hcoe, (Lp.dense_setOf_memLp hp 2).closure_eq]; trivial)
     rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe]
     exact mem_closure_iff_seq_limit.mpr ⟨fun n ↦ hP.extendLp hp (u n), fun n ↦ ⟨⟨u n, hu_mem n⟩,
-      (ContinuousLinearMap.strongTypeExtension_apply P ⟨C, hP.2.1.le⟩ hP.strongTypeBound hp
+      (LinearMap.strongTypeExtension_apply P.toLinearMap ⟨C, hP.2.1.le⟩ hP.strongTypeBound hp
         ⟨u n, hu_mem n⟩).symm⟩, ((hP.extendLp hp).continuous.tendsto x).comp hu_lim⟩
   · rintro _ ⟨f, rfl⟩
-    exact ⟨f.1, ContinuousLinearMap.strongTypeExtension_apply P ⟨C, hP.2.1.le⟩
+    exact ⟨f.val, LinearMap.strongTypeExtension_apply P.toLinearMap ⟨C, hP.2.1.le⟩
       hP.strongTypeBound hp f⟩
 
 /-- Characterization of `C`-orthogonal complementation as the `Lᵖ`-closure of `P(L² ∩ Lᵖ)`. -/
@@ -277,7 +289,7 @@ theorem isOrthogComplemented_iff_closure_range [Fact (1 ≤ p)] (hp : p ≠ ∞)
     (X : Submodule ℝ (Lp ℝ p μ)) :
     IsOrthogComplemented p C X ↔
       ∃ (P : Lp ℝ 2 μ →L[ℝ] Lp ℝ 2 μ) (hP : IsLpBoundedOrthogProj p C P),
-        X = (LinearMap.range (ContinuousLinearMap.strongTypeOnIntersection P ⟨C, hP.2.1.le⟩
+        X = (LinearMap.range (LinearMap.strongTypeOnIntersection P.toLinearMap ⟨C, hP.2.1.le⟩
           hP.strongTypeBound)).topologicalClosure :=
   ⟨fun ⟨_, _, P, hP, hX⟩ ↦ ⟨P, hP, hX.trans (range_extendLp_eq_closure_onIntersection hp hP)⟩,
    fun ⟨P, hP, hX⟩ ↦ ⟨hX ▸ Submodule.isClosed_topologicalClosure _, hp, P, hP,
@@ -292,11 +304,10 @@ private lemma range_L2_le_of_range_extendLp_le [Fact (1 ≤ p)] (hp : p ≠ ∞)
   have hcl : IsClosed (P₂.range : Set (Lp ℝ 2 μ)) := isClosed_range_of_idempotent P₂ hP₂.1.1
   obtain ⟨u, hu_mem, hu_lim⟩ := mem_closure_iff_seq_limit.mp
     (show f ∈ closure {g : Lp ℝ 2 μ | MemLp (g : Ω → ℝ) p μ} by
-      rw [(dense_memLp_in_L2 μ p).closure_eq]; trivial)
+      rw [(Lp.dense_setOf_memLp ENNReal.ofNat_ne_top p).closure_eq]; trivial)
   refine hcl.mem_of_tendsto ((P₁.continuous.tendsto f).comp hu_lim)
     (Eventually.of_forall fun n ↦ ?_)
-  have hP1u := ContinuousLinearMap.memLp_apply_of_eLpNorm_le P₁ ⟨C₁, hP₁.2.1.le⟩
-    hP₁.strongTypeBound (u n) (hu_mem n)
+  have hP1u := hP₁.memLp_apply (hu_mem n)
   rcases hsub ⟨(hu_mem n).toLp (u n), Lp.ext
       ((hP₁.extendLp_apply_of_memLp hp (u n) (hu_mem n)).trans hP1u.coeFn_toLp.symm)⟩ with ⟨y, hy⟩
   have hy' : hP₂.extendLp hp y = hP1u.toLp (P₁ (u n)) := hy
@@ -381,7 +392,7 @@ theorem IsOrthogComplemented.orthogProjLp_eq_of_eq [Fact (1 ≤ p)]
     (hX₁ : IsOrthogComplemented p C₁ X) (hX₂ : IsOrthogComplemented p C₂ X) :
     hX₁.orthogProjLp = hX₂.orthogProjLp := by
   have hP := hX₁.orthogProjL2_eq_of_eq hX₂
-  refine ContinuousLinearMap.strongTypeExtension_unique_of_ae hX₂.orthogProjL2
+  refine LinearMap.strongTypeExtension_unique_of_ae hX₂.orthogProjL2.toLinearMap
     ⟨C₂, hX₂.isLpBoundedOrthogProj_orthogProjL2.2.1.le⟩
     hX₂.isLpBoundedOrthogProj_orthogProjL2.strongTypeBound hX₂.ne_top hX₁.orthogProjLp fun f hf ↦ ?_
   rw [← hP]; exact hX₁.isLpBoundedOrthogProj_orthogProjL2.extendLp_apply_of_memLp hX₁.ne_top f hf
@@ -394,7 +405,7 @@ theorem IsOrthogComplemented.orthogProjLp_eq_extendLp [Fact (1 ≤ p)]
     hX.orthogProjLp = hP.extendLp hX.ne_top := by
   have hPeq := IsOrthogComplemented.proj_unique hX.ne_top
     hX.isLpBoundedOrthogProj_orthogProjL2 hP (hX.range_orthogProjLp.trans hrange.symm)
-  refine ContinuousLinearMap.strongTypeExtension_unique_of_ae P ⟨D, hP.2.1.le⟩ hP.strongTypeBound
+  refine LinearMap.strongTypeExtension_unique_of_ae P.toLinearMap ⟨D, hP.2.1.le⟩ hP.strongTypeBound
     hX.ne_top hX.orthogProjLp fun f hf ↦ ?_
   rw [← hPeq]; exact hX.isLpBoundedOrthogProj_orthogProjL2.extendLp_apply_of_memLp hX.ne_top f hf
 
@@ -414,13 +425,11 @@ theorem IsOrthogComplemented.orthogProjLp_comp_of_le [Fact (1 ≤ p)]
     obtain ⟨_, hYe⟩ := isStarProjection_iff_eq_starProjection_range.mp
       hY.isLpBoundedOrthogProj_orthogProjL2.1.isStarProjection
     rw [hXe, hYe]; exact Submodule.starProjection_comp_starProjection_of_le hsub
-  refine ContinuousLinearMap.strongTypeExtension_unique_of_ae hY.orthogProjL2
+  refine LinearMap.strongTypeExtension_unique_of_ae hY.orthogProjL2.toLinearMap
     ⟨D, hY.isLpBoundedOrthogProj_orthogProjL2.2.1.le⟩
     hY.isLpBoundedOrthogProj_orthogProjL2.strongTypeBound hY.ne_top
     (hY.orthogProjLp.comp hX.orthogProjLp) fun f hf ↦ ?_
-  have hXf := ContinuousLinearMap.memLp_apply_of_eLpNorm_le hX.orthogProjL2
-    ⟨C, hX.isLpBoundedOrthogProj_orthogProjL2.2.1.le⟩
-    hX.isLpBoundedOrthogProj_orthogProjL2.strongTypeBound f hf
+  have hXf := hX.isLpBoundedOrthogProj_orthogProjL2.memLp_apply hf
   have h1 : hX.orthogProjLp (hf.toLp f) = hXf.toLp (hX.orthogProjL2 f) :=
     Lp.ext ((hX.isLpBoundedOrthogProj_orthogProjL2.extendLp_apply_of_memLp hX.ne_top f hf).trans
       hXf.coeFn_toLp.symm)
@@ -448,9 +457,9 @@ theorem IsOrthogComplemented.inf_of_comm [Fact (1 ≤ p)]
       hX.isLpBoundedOrthogProj_orthogProjL2 hcomm.symm
     have hext₂ := hY.isLpBoundedOrthogProj_orthogProjL2.extendLp_comp_of_comm
       hX.isLpBoundedOrthogProj_orthogProjL2 hcomm.symm hp
-    refine hext₁.symm.trans ((ContinuousLinearMap.strongTypeExtension_unique_of_ae _
+    refine hext₁.symm.trans ((LinearMap.strongTypeExtension_unique_of_ae _
       ⟨D * C, hQP.2.1.le⟩ hQP.strongTypeBound hp (hPQ.extendLp hp) fun f hf ↦ ?_).trans hext₂)
-    simpa only [hcomm] using hPQ.extendLp_apply_of_memLp hp f hf
+    simpa only [ContinuousLinearMap.coe_coe, hcomm] using hPQ.extendLp_apply_of_memLp hp f hf
   have hrange : X ⊓ Y = LinearMap.range (hPQ.extendLp hp).toLinearMap := by
     rw [hext₁]; ext z; refine ⟨fun ⟨hzX, hzY⟩ ↦ ⟨z, ?_⟩, ?_⟩
     · change hX.orthogProjLp (hY.orthogProjLp z) = z
@@ -466,62 +475,63 @@ theorem IsOrthogComplemented.inf_of_comm [Fact (1 ≤ p)]
 
 private lemma starProjection_lpMeas_ae_eq_condExp {α : Type*} [m0 : MeasurableSpace α]
     {ν : Measure α} [IsFiniteMeasure ν] (B : {m : MeasurableSpace α // m ≤ m0}) (f : Lp ℝ 2 ν) :
-    let _ : Fact (B.1 ≤ m0) := ⟨B.2⟩
-    (((lpMeas ℝ ℝ B.1 2 ν).starProjection f : Lp ℝ 2 ν) : α → ℝ) =ᵐ[ν] ν[f | B.1] := by
+    let _ : Fact (B.val ≤ m0) := ⟨B.property⟩
+    (((lpMeas ℝ ℝ B.val 2 ν).starProjection f : Lp ℝ 2 ν) : α → ℝ) =ᵐ[ν] ν[f | B.val] := by
   intro _; rw [Submodule.starProjection_apply]
-  have h := (Lp.memLp f).condExpL2_ae_eq_condExp (𝕜 := ℝ) B.2
+  have h := (Lp.memLp f).condExpL2_ae_eq_condExp (𝕜 := ℝ) B.property
   rw [Lp.toLp_coeFn f (Lp.memLp f), condExpL2] at h; exact h
 
 private lemma isLpBoundedOrthogProj_starProjection_lpMeas {α : Type*} [m0 : MeasurableSpace α]
     {ν : Measure α} [IsFiniteMeasure ν] (B : {m : MeasurableSpace α // m ≤ m0})
     {r : ℝ≥0∞} [Fact (1 ≤ r)] :
-    let _ : Fact (B.1 ≤ m0) := ⟨B.2⟩
-    IsLpBoundedOrthogProj r 1 (lpMeas ℝ ℝ B.1 2 ν).starProjection := by
+    let _ : Fact (B.val ≤ m0) := ⟨B.property⟩
+    IsLpBoundedOrthogProj r 1 (lpMeas ℝ ℝ B.val 2 ν).starProjection := by
   intro _
-  exact ⟨⟨(lpMeas ℝ ℝ B.1 2 ν).isIdempotentElem_starProjection, isSelfAdjoint_starProjection _⟩,
+  exact ⟨⟨(lpMeas ℝ ℝ B.val 2 ν).isIdempotentElem_starProjection, isSelfAdjoint_starProjection _⟩,
     zero_lt_one, fun f _ ↦ by
       rw [ENNReal.ofReal_one, one_mul, eLpNorm_congr_ae (starProjection_lpMeas_ae_eq_condExp B f)]
-      exact eLpNorm_condExp_le_eLpNorm (m := B.1) (f : α → ℝ) Fact.out⟩
+      exact eLpNorm_condExp_le_eLpNorm (m := B.val) (f : α → ℝ) Fact.out⟩
 
 private lemma conjugate_orthogProj_of_sigma_iso [IsFiniteMeasure μ']
     [Fact (1 ≤ p)] {C : ℝ} {B : {m : MeasurableSpace Ω // m ≤ mΩ}}
     {B' : {m : MeasurableSpace Ω' // m ≤ mΩ'}}
-    (j : lpMeas ℝ ℝ B.1 p μ ≃ₗᵢ[ℝ] lpMeas ℝ ℝ B'.1 p μ')
-    (j₂ : lpMeas ℝ ℝ B.1 2 μ ≃ₗᵢ[ℝ] lpMeas ℝ ℝ B'.1 2 μ')
-    (hj₂_id : ∀ f : lpMeas ℝ ℝ B.1 2 μ,
-      ProbabilityTheory.IdentDistrib (f.1 : Ω → ℝ) ((j₂ f).1 : Ω' → ℝ) μ μ')
-    (hj_agree : ∀ (f : lpMeas ℝ ℝ B.1 p μ) (g : lpMeas ℝ ℝ B.1 2 μ),
-      (f.1 : Ω → ℝ) =ᵐ[μ] (g.1 : Ω → ℝ) → ((j f).1 : Ω' → ℝ) =ᵐ[μ'] ((j₂ g).1 : Ω' → ℝ))
+    (j : lpMeas ℝ ℝ B.val p μ ≃ₗᵢ[ℝ] lpMeas ℝ ℝ B'.val p μ')
+    (j₂ : lpMeas ℝ ℝ B.val 2 μ ≃ₗᵢ[ℝ] lpMeas ℝ ℝ B'.val 2 μ')
+    (hj₂_id : ∀ f : lpMeas ℝ ℝ B.val 2 μ,
+      ProbabilityTheory.IdentDistrib (f.val : Ω → ℝ) ((j₂ f).val : Ω' → ℝ) μ μ')
+    (hj_agree : ∀ (f : lpMeas ℝ ℝ B.val p μ) (g : lpMeas ℝ ℝ B.val 2 μ),
+      (f.val : Ω → ℝ) =ᵐ[μ] (g.val : Ω → ℝ) →
+        ((j f).val : Ω' → ℝ) =ᵐ[μ'] ((j₂ g).val : Ω' → ℝ))
     {Z : Submodule ℝ (Lp ℝ p μ)} {Z' : Submodule ℝ (Lp ℝ p μ')}
-    (hZ : IsOrthogComplemented p C Z) (hZle : Z ≤ lpMeas ℝ ℝ B.1 p μ)
-    (hZ'_iff : ∀ y : Lp ℝ p μ', y ∈ Z' ↔ ∃ z : Z, (j ⟨z.1, hZle z.2⟩).1 = y) :
+    (hZ : IsOrthogComplemented p C Z) (hZle : Z ≤ lpMeas ℝ ℝ B.val p μ)
+    (hZ'_iff : ∀ y : Lp ℝ p μ', y ∈ Z' ↔ ∃ z : Z, (j ⟨z.val, hZle z.property⟩).val = y) :
     ∃ hZ' : IsOrthogComplemented p C Z',
-      ∀ f : lpMeas ℝ ℝ B.1 p μ,
-        hZ'.orthogProjLp (j f).1 = (j ⟨hZ.orthogProjLp f.1, hZle (hZ.orthogProjLp_mem f.1)⟩).1 := by
+      ∀ f : lpMeas ℝ ℝ B.val p μ,
+        hZ'.orthogProjLp (j f).val =
+          (j ⟨hZ.orthogProjLp f.val, hZle (hZ.orthogProjLp_mem f.val)⟩).val := by
   have hp : p ≠ ∞ := hZ.ne_top
-  have : Fact (B.1 ≤ mΩ) := ⟨B.2⟩; have : Fact (B'.1 ≤ mΩ') := ⟨B'.2⟩
+  have : Fact (B.val ≤ mΩ) := ⟨B.property⟩; have : Fact (B'.val ≤ mΩ') := ⟨B'.property⟩
   let P := hZ.orthogProjL2; have hP := hZ.isLpBoundedOrthogProj_orthogProjL2
-  have hP_le : P.range ≤ lpMeas ℝ ℝ B.1 2 μ := by
-    have hcl : IsClosed (lpMeas ℝ ℝ B.1 2 μ : Set (Lp ℝ 2 μ)) :=
-      (isComplete_aestronglyMeasurable B.2).isClosed
+  have hP_le : P.range ≤ lpMeas ℝ ℝ B.val 2 μ := by
+    have hcl : IsClosed (lpMeas ℝ ℝ B.val 2 μ : Set (Lp ℝ 2 μ)) :=
+      (isComplete_aestronglyMeasurable B.property).isClosed
     rintro _ ⟨f, rfl⟩
     obtain ⟨u, hu_mem, hu_lim⟩ := mem_closure_iff_seq_limit.mp
       (show f ∈ closure {g : Lp ℝ 2 μ | MemLp (g : Ω → ℝ) p μ} by
-        rw [(dense_memLp_in_L2 μ p).closure_eq]; trivial)
+        rw [(Lp.dense_setOf_memLp ENNReal.ofNat_ne_top p).closure_eq]; trivial)
     refine hcl.mem_of_tendsto ((P.continuous.tendsto f).comp hu_lim)
       (Eventually.of_forall fun n ↦ ?_)
-    have hPu := ContinuousLinearMap.memLp_apply_of_eLpNorm_le P ⟨C, hP.2.1.le⟩ hP.strongTypeBound
-      (u n) (hu_mem n)
+    have hPu := hP.memLp_apply (hu_mem n)
     have hmemZ : hPu.toLp (P (u n)) ∈ Z := hZ.range_orthogProjLp ▸
       ⟨(hu_mem n).toLp (u n), Lp.ext
         ((hP.extendLp_apply_of_memLp hp (u n) (hu_mem n)).trans hPu.coeFn_toLp.symm)⟩
     exact mem_lpMeas_iff_aestronglyMeasurable.mpr
       ((mem_lpMeas_iff_aestronglyMeasurable.mp (hZle hmemZ)).congr hPu.coeFn_toLp)
-  let EB := (lpMeas ℝ ℝ B.1 2 μ).orthogonalProjectionOnto
-  let EB' := (lpMeas ℝ ℝ B'.1 2 μ').orthogonalProjectionOnto
+  let EB := (lpMeas ℝ ℝ B.val 2 μ).orthogonalProjectionOnto
+  let EB' := (lpMeas ℝ ℝ B'.val 2 μ').orthogonalProjectionOnto
   let Q : Lp ℝ 2 μ' →L[ℝ] Lp ℝ 2 μ' :=
-    (lpMeas ℝ ℝ B'.1 2 μ').subtypeL.comp (j₂.toLinearIsometry.toContinuousLinearMap.comp (EB.comp
-      (P.comp ((lpMeas ℝ ℝ B.1 2 μ).subtypeL.comp
+    (lpMeas ℝ ℝ B'.val 2 μ').subtypeL.comp (j₂.toLinearIsometry.toContinuousLinearMap.comp (EB.comp
+      (P.comp ((lpMeas ℝ ℝ B.val 2 μ).subtypeL.comp
         (j₂.symm.toLinearIsometry.toContinuousLinearMap.comp EB')))))
   have hEB_P : ∀ f : Lp ℝ 2 μ, (EB (P f) : Lp ℝ 2 μ) = P f := fun f ↦
     Submodule.starProjection_eq_self_iff.mpr (hP_le ⟨f, rfl⟩)
@@ -530,9 +540,9 @@ private lemma conjugate_orthogProj_of_sigma_iso [IsFiniteMeasure μ']
     · ext1 g
       change (j₂ (EB (P (j₂.symm (EB' (j₂ (EB (P (j₂.symm (EB' g))))))))) : Lp ℝ 2 μ') =
         (j₂ (EB (P (j₂.symm (EB' g)))) : Lp ℝ 2 μ')
-      have h1 : EB' ((j₂ (EB (P (j₂.symm (EB' g)))) : lpMeas ℝ ℝ B'.1 2 μ') : Lp ℝ 2 μ') =
+      have h1 : EB' ((j₂ (EB (P (j₂.symm (EB' g)))) : lpMeas ℝ ℝ B'.val 2 μ') : Lp ℝ 2 μ') =
           j₂ (EB (P (j₂.symm (EB' g)))) :=
-        Subtype.ext (Submodule.starProjection_eq_self_iff.mpr (j₂ _).2)
+        Subtype.ext (Submodule.starProjection_eq_self_iff.mpr (j₂ _).property)
       rw [h1, LinearIsometryEquiv.symm_apply_apply]
       have h2 := hEB_P (j₂.symm (EB' g))
       have h3 : P (P (j₂.symm (EB' g))) = P (j₂.symm (EB' g)) := DFunLike.congr_fun hP.1.1 _
@@ -545,29 +555,29 @@ private lemma conjugate_orthogProj_of_sigma_iso [IsFiniteMeasure μ']
         ← j₂.symm.inner_map_map, LinearIsometryEquiv.symm_apply_apply]
       change ⟪EB (P (j₂.symm (EB' f))), j₂.symm (EB' g)⟫_ℝ =
         ⟪j₂.symm (EB' f), EB (P (j₂.symm (EB' g)))⟫_ℝ
-      rw [Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right (K := lpMeas ℝ ℝ B.1 2 μ),
-        Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left (K := lpMeas ℝ ℝ B.1 2 μ)]
+      rw [Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right (K := lpMeas ℝ ℝ B.val 2 μ),
+        Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left (K := lpMeas ℝ ℝ B.val 2 μ)]
       exact hP.1.inner_eq _ _
   have hQ_bdd : IsLpBoundedOrthogProj p C Q := by
     refine ⟨hQ_orth, hP.2.1, fun g hg ↦ ?_⟩
-    have hEB'g_ae : ((EB' g : Lp ℝ 2 μ') : Ω' → ℝ) =ᵐ[μ'] μ'[g | B'.1] :=
+    have hEB'g_ae : ((EB' g : Lp ℝ 2 μ') : Ω' → ℝ) =ᵐ[μ'] μ'[g | B'.val] :=
       starProjection_lpMeas_ae_eq_condExp B' g
     have hEB'g_p : MemLp ((EB' g : Lp ℝ 2 μ') : Ω' → ℝ) p μ' :=
       (hg.condExp Fact.out).ae_eq hEB'g_ae.symm
     have hEB'g_norm : eLpNorm ((EB' g : Lp ℝ 2 μ') : Ω' → ℝ) p μ' ≤ eLpNorm (g : Ω' → ℝ) p μ' := by
       rw [eLpNorm_congr_ae hEB'g_ae]
-      exact eLpNorm_condExp_le_eLpNorm (m := B'.1) (g : Ω' → ℝ) Fact.out
-    let fB : lpMeas ℝ ℝ B.1 2 μ := j₂.symm (EB' g)
-    have hfB_id : ProbabilityTheory.IdentDistrib (fB.1 : Ω → ℝ) ((EB' g).1 : Ω' → ℝ) μ μ' := by
+      exact eLpNorm_condExp_le_eLpNorm (m := B'.val) (g : Ω' → ℝ) Fact.out
+    let fB : lpMeas ℝ ℝ B.val 2 μ := j₂.symm (EB' g)
+    have hfB_id : ProbabilityTheory.IdentDistrib (fB.val : Ω → ℝ) ((EB' g).val : Ω' → ℝ) μ μ' := by
       simpa [fB] using hj₂_id (j₂.symm (EB' g))
     calc eLpNorm (Q g : Ω' → ℝ) p μ'
-        = eLpNorm (P fB.1 : Ω → ℝ) p μ := by
-          rw [← hEB_P fB.1]; exact ((hj₂_id (EB (P fB.1))).eLpNorm_eq p).symm
-      _ ≤ ENNReal.ofReal C * eLpNorm ((EB' g).1 : Ω' → ℝ) p μ' := by
-          rw [← hfB_id.eLpNorm_eq p]; exact hP.2.2 fB.1 (hfB_id.symm.memLp_snd hEB'g_p)
+        = eLpNorm (P fB.val : Ω → ℝ) p μ := by
+          rw [← hEB_P fB.val]; exact ((hj₂_id (EB (P fB.val))).eLpNorm_eq p).symm
+      _ ≤ ENNReal.ofReal C * eLpNorm ((EB' g).val : Ω' → ℝ) p μ' := by
+          rw [← hfB_id.eLpNorm_eq p]; exact hP.2.2 fB.val (hfB_id.symm.memLp_snd hEB'g_p)
       _ ≤ ENNReal.ofReal C * eLpNorm (g : Ω' → ℝ) p μ' := by gcongr
-  let Ep' : Lp ℝ p μ' →L[ℝ] Lp ℝ p μ' := condExpLpCLM ℝ p B'.1 μ'
-  let Ep'Onto : Lp ℝ p μ' →L[ℝ] lpMeas ℝ ℝ B'.1 p μ' := LinearMap.mkContinuous
+  let Ep' : Lp ℝ p μ' →L[ℝ] Lp ℝ p μ' := condExpLpCLM ℝ p B'.val μ'
+  let Ep'Onto : Lp ℝ p μ' →L[ℝ] lpMeas ℝ ℝ B'.val p μ' := LinearMap.mkContinuous
     ({ toFun := fun g ↦ ⟨Ep' g, mem_lpMeas_iff_aestronglyMeasurable.mpr
         (aestronglyMeasurable_condExpLpCLM g)⟩
        map_add' := fun g₁ g₂ ↦ Subtype.ext (map_add Ep' g₁ g₂)
@@ -575,55 +585,58 @@ private lemma conjugate_orthogProj_of_sigma_iso [IsFiniteMeasure μ']
     1 (fun g ↦ by
       rw [LinearMap.coe_mk, AddHom.coe_mk, one_mul]
       exact (Ep'.le_opNorm g).trans (mul_le_of_le_one_left (norm_nonneg g) norm_condExpLpCLM_le))
-  let PzB : lpMeas ℝ ℝ B.1 p μ →L[ℝ] lpMeas ℝ ℝ B.1 p μ := LinearMap.mkContinuous
-    ({ toFun := fun f ↦ ⟨hZ.orthogProjLp f.1, hZle (hZ.orthogProjLp_mem f.1)⟩
-       map_add' := fun f₁ f₂ ↦ Subtype.ext (map_add hZ.orthogProjLp f₁.1 f₂.1)
-       map_smul' := fun c f ↦ Subtype.ext (map_smul hZ.orthogProjLp c f.1) } :
-      lpMeas ℝ ℝ B.1 p μ →ₗ[ℝ] lpMeas ℝ ℝ B.1 p μ)
-    C (fun f ↦ (hZ.orthogProjLp.le_opNorm f.1).trans
-      (mul_le_mul_of_nonneg_right hZ.norm_orthogProjLp_le (norm_nonneg f.1)))
+  let PzB : lpMeas ℝ ℝ B.val p μ →L[ℝ] lpMeas ℝ ℝ B.val p μ := LinearMap.mkContinuous
+    ({ toFun := fun f ↦ ⟨hZ.orthogProjLp f.val, hZle (hZ.orthogProjLp_mem f.val)⟩
+       map_add' := fun f₁ f₂ ↦ Subtype.ext (map_add hZ.orthogProjLp f₁.val f₂.val)
+       map_smul' := fun c f ↦ Subtype.ext (map_smul hZ.orthogProjLp c f.val) } :
+      lpMeas ℝ ℝ B.val p μ →ₗ[ℝ] lpMeas ℝ ℝ B.val p μ)
+    C (fun f ↦ (hZ.orthogProjLp.le_opNorm f.val).trans
+      (mul_le_mul_of_nonneg_right hZ.norm_orthogProjLp_le (norm_nonneg f.val)))
   let Qp : Lp ℝ p μ' →L[ℝ] Lp ℝ p μ' :=
-    (lpMeas ℝ ℝ B'.1 p μ').subtypeL.comp (j.toLinearIsometry.toContinuousLinearMap.comp
+    (lpMeas ℝ ℝ B'.val p μ').subtypeL.comp (j.toLinearIsometry.toContinuousLinearMap.comp
       (PzB.comp (j.symm.toLinearIsometry.toContinuousLinearMap.comp Ep'Onto)))
   have hQp_eq : Qp = hQ_bdd.extendLp hp := by
-    refine ContinuousLinearMap.strongTypeExtension_unique_of_ae Q ⟨C, hQ_bdd.2.1.le⟩
+    refine LinearMap.strongTypeExtension_unique_of_ae Q.toLinearMap ⟨C, hQ_bdd.2.1.le⟩
       hQ_bdd.strongTypeBound hp Qp fun g hg ↦ ?_
     have hEp'g : (Ep' (hg.toLp g) : Ω' → ℝ) =ᵐ[μ'] ((EB' g : Lp ℝ 2 μ') : Ω' → ℝ) :=
       ((coeFn_condExpLpCLM _).trans (condExp_congr_ae hg.coeFn_toLp)).trans
         (starProjection_lpMeas_ae_eq_condExp B' g).symm
-    let u_p : lpMeas ℝ ℝ B.1 p μ := j.symm (Ep'Onto (hg.toLp g))
-    let u_2 : lpMeas ℝ ℝ B.1 2 μ := j₂.symm (EB' g)
-    have hu2_p : MemLp (u_2.1 : Ω → ℝ) p μ :=
-      (show ProbabilityTheory.IdentDistrib (u_2.1 : Ω → ℝ) ((EB' g).1 : Ω' → ℝ) μ μ' by
+    let u_p : lpMeas ℝ ℝ B.val p μ := j.symm (Ep'Onto (hg.toLp g))
+    let u_2 : lpMeas ℝ ℝ B.val 2 μ := j₂.symm (EB' g)
+    have hu2_p : MemLp (u_2.val : Ω → ℝ) p μ :=
+      (show ProbabilityTheory.IdentDistrib (u_2.val : Ω → ℝ) ((EB' g).val : Ω' → ℝ) μ μ' by
         simpa [u_2] using hj₂_id u_2).symm.memLp_snd ((Lp.memLp (Ep' (hg.toLp g))).ae_eq hEp'g)
-    let u_p' : lpMeas ℝ ℝ B.1 p μ :=
-      ⟨hu2_p.toLp u_2.1, mem_lpMeas_iff_aestronglyMeasurable.mpr
+    let u_p' : lpMeas ℝ ℝ B.val p μ :=
+      ⟨hu2_p.toLp u_2.val, mem_lpMeas_iff_aestronglyMeasurable.mpr
         ((lpMeas.aestronglyMeasurable u_2).congr hu2_p.coeFn_toLp.symm)⟩
     have hu_eq : u_p = u_p' := (j.injective (Subtype.ext (Lp.ext (by
-      have h1 : ((j u_p').1 : Ω' → ℝ) =ᵐ[μ'] ((EB' g).1 : Ω' → ℝ) := by
+      have h1 : ((j u_p').val : Ω' → ℝ) =ᵐ[μ'] ((EB' g).val : Ω' → ℝ) := by
         simpa [u_2] using hj_agree u_p' u_2 hu2_p.coeFn_toLp
-      have h2 : ((j u_p).1 : Ω' → ℝ) = (Ep' (hg.toLp g) : Ω' → ℝ) := by simp [u_p, Ep'Onto]
+      have h2 : ((j u_p).val : Ω' → ℝ) = (Ep' (hg.toLp g) : Ω' → ℝ) := by simp [u_p, Ep'Onto]
       rw [h2]; exact h1.trans hEp'g.symm)))).symm
-    have hP_ae : ((hZ.orthogProjLp u_p.1 : Lp ℝ p μ) : Ω → ℝ) =ᵐ[μ] ((EB (P u_2.1)).1 : Ω → ℝ) := by
-      rw [hu_eq, hEB_P u_2.1]; exact hP.extendLp_apply_of_memLp hp u_2.1 hu2_p
-    exact hj_agree ⟨hZ.orthogProjLp u_p.1, hZle (hZ.orthogProjLp_mem u_p.1)⟩ (EB (P u_2.1)) hP_ae
+    have hP_ae :
+        ((hZ.orthogProjLp u_p.val : Lp ℝ p μ) : Ω → ℝ) =ᵐ[μ] ((EB (P u_2.val)).val : Ω → ℝ) := by
+      rw [hu_eq, hEB_P u_2.val]; exact hP.extendLp_apply_of_memLp hp u_2.val hu2_p
+    exact hj_agree ⟨hZ.orthogProjLp u_p.val, hZle (hZ.orthogProjLp_mem u_p.val)⟩ (EB (P u_2.val))
+      hP_ae
   have hrange : Z' = LinearMap.range (hQ_bdd.extendLp hp).toLinearMap := by
     rw [← hQp_eq]; ext y; rw [hZ'_iff]; refine ⟨?_, fun ⟨g, hg⟩ ↦
-      hg ▸ ⟨⟨hZ.orthogProjLp (j.symm (Ep'Onto g)).1, hZ.orthogProjLp_mem _⟩, rfl⟩⟩
-    rintro ⟨z, rfl⟩; refine ⟨(j ⟨z.1, hZle z.2⟩).1, ?_⟩
-    have hEj : Ep'Onto (j ⟨z.1, hZle z.2⟩).1 = j ⟨z.1, hZle z.2⟩ := Subtype.ext
-      (condExpLpCLM_of_aestronglyMeasurable' B'.2
-        (mem_lpMeas_iff_aestronglyMeasurable.mp (j ⟨z.1, hZle z.2⟩).2))
-    change (j (PzB (j.symm (Ep'Onto (j ⟨z.1, hZle z.2⟩).1)))).1 = _
+      hg ▸ ⟨⟨hZ.orthogProjLp (j.symm (Ep'Onto g)).val, hZ.orthogProjLp_mem _⟩, rfl⟩⟩
+    rintro ⟨z, rfl⟩; refine ⟨(j ⟨z.val, hZle z.property⟩).val, ?_⟩
+    have hEj : Ep'Onto (j ⟨z.val, hZle z.property⟩).val = j ⟨z.val, hZle z.property⟩ := Subtype.ext
+      (condExpLpCLM_of_aestronglyMeasurable' B'.property
+        (mem_lpMeas_iff_aestronglyMeasurable.mp (j ⟨z.val, hZle z.property⟩).property))
+    change (j (PzB (j.symm (Ep'Onto (j ⟨z.val, hZle z.property⟩).val)))).val = _
     rw [hEj, LinearIsometryEquiv.symm_apply_apply]
-    exact congrArg (fun u ↦ (j u).1) (Subtype.ext (hZ.orthogProjLp_apply_of_mem z.2))
+    exact congrArg (fun u ↦ (j u).val) (Subtype.ext (hZ.orthogProjLp_apply_of_mem z.property))
   have hZ' : IsOrthogComplemented p C Z' :=
     ⟨hrange ▸ isClosed_range_of_idempotent _ (hQ_bdd.extendLp_comp_self hp), hp, Q, hQ_bdd, hrange⟩
   refine ⟨hZ', fun f ↦ ?_⟩
   rw [hZ'.orthogProjLp_eq_extendLp hQ_bdd hrange.symm, ← hQp_eq]
-  have hEf : Ep'Onto (j f).1 = j f := Subtype.ext
-    (condExpLpCLM_of_aestronglyMeasurable' B'.2 (mem_lpMeas_iff_aestronglyMeasurable.mp (j f).2))
-  change (j (PzB (j.symm (Ep'Onto (j f).1)))).1 = _
+  have hEf : Ep'Onto (j f).val = j f := Subtype.ext
+    (condExpLpCLM_of_aestronglyMeasurable' B'.property
+      (mem_lpMeas_iff_aestronglyMeasurable.mp (j f).property))
+  change (j (PzB (j.symm (Ep'Onto (j f).val)))).val = _
   rw [hEf, LinearIsometryEquiv.symm_apply_apply]; rfl
 
 /-- **Transfer of orthogonal complementation across distributional isomorphisms**: every
@@ -638,7 +651,7 @@ theorem IsOrthogComplemented.of_distributionalIso [IsFiniteMeasure μ] [IsFinite
   exact (conjugate_orthogProj_of_sigma_iso j j₂ hj₂_id hj_agree hX hXle (fun y ↦
     ⟨fun hy ↦ ⟨e.symm ⟨y, hy⟩,
         (hj_ext _).trans (congrArg Subtype.val (e.apply_symm_apply ⟨y, hy⟩))⟩,
-     fun ⟨x, hx⟩ ↦ hx ▸ (hj_ext x ▸ (e x).2)⟩)).1
+     fun ⟨x, hx⟩ ↦ hx ▸ (hj_ext x ▸ (e x).property)⟩)).1
 
 /-- **Dual representation of `C`-orthogonally complemented subspaces**: for conjugate exponents
 `1 < p, q < ∞` on a finite measure space, if `X ≤ Lp ℝ p μ` is `C`-orthogonally complemented, then
@@ -646,56 +659,62 @@ theorem IsOrthogComplemented.of_distributionalIso [IsFiniteMeasure μ] [IsFinite
 `C`-isomorphic to `X_q` via the integral pairing. -/
 theorem IsOrthogComplemented.dualEquiv [IsFiniteMeasure μ]
     [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
-    (hp1 : 1 < p) (hp : p ≠ ∞) (hq : q ≠ ∞) {C : ℝ} {X : Submodule ℝ (Lp ℝ p μ)}
+    (_hp1 : 1 < p) (hp : p ≠ ∞) (hq : q ≠ ∞) {C : ℝ} {X : Submodule ℝ (Lp ℝ p μ)}
     (hX : IsOrthogComplemented p C X) :
     let hPq : IsLpBoundedOrthogProj q C hX.orthogProjL2 :=
       hX.isLpBoundedOrthogProj_orthogProjL2.holderConjugate hq
     let Xq : Submodule ℝ (Lp ℝ q μ) := LinearMap.range (hPq.extendLp hq).toLinearMap
     IsOrthogComplemented q C Xq ∧
       ∃ Φ : Xq ≃L[ℝ] StrongDual ℝ X,
-        (∀ (g : Xq) (x : X), Φ g x = ∫ ω, (g.1 : Ω → ℝ) ω * (x.1 : Ω → ℝ) ω ∂μ) ∧
+        (∀ (g : Xq) (x : X), Φ g x = ∫ ω, (g.val : Ω → ℝ) ω * (x.val : Ω → ℝ) ω ∂μ) ∧
         ‖(Φ : Xq →L[ℝ] StrongDual ℝ X)‖ ≤ 1 ∧
         ‖(Φ.symm : StrongDual ℝ X →L[ℝ] Xq)‖ ≤ C := by
   intro hPq Xq
   have hXq_compl : IsOrthogComplemented q C Xq :=
     ⟨isClosed_range_of_idempotent _ (hPq.extendLp_comp_self hq), hq, hX.orthogProjL2, hPq, rfl⟩
-  let D : Lp ℝ q μ ≃ₗᵢ[ℝ] StrongDual ℝ (Lp ℝ p μ) := Lp.dualEquiv ℝ μ q p hp1 hp
+  let D : Lp ℝ q μ ≃ₗᵢ[ℝ] StrongDual ℝ (Lp ℝ p μ) := Lp.dualEquiv ℝ μ q p hp
   have hpair : ∀ (g : Lp ℝ q μ) (f : Lp ℝ p μ),
       D (hPq.extendLp hq g) f = D g (hX.orthogProjLp f) := by
-    have hdense : ∀ (g : lpTwoSubmodule (E := ℝ) (p := q) (μ := μ))
-        (f : lpTwoSubmodule (E := ℝ) (p := p) (μ := μ)),
-        D (hPq.extendLp hq g.1) f.1 = D g.1 (hX.orthogProjLp f.1) := fun g f ↦ by
-      change Lp.dualEquiv ℝ μ q p hp1 hp (hPq.extendLp hq g.1) f.1 =
-        Lp.dualEquiv ℝ μ q p hp1 hp g.1 (hX.orthogProjLp f.1)
+    have hdense : ∀ (g : memLpSubmodule ℝ (E := ℝ) (p := q) (μ := μ) 2)
+        (f : memLpSubmodule ℝ (E := ℝ) (p := p) (μ := μ) 2),
+        D (hPq.extendLp hq g.val) f.val = D g.val (hX.orthogProjLp f.val) := fun g f ↦ by
+      change Lp.dualEquiv ℝ μ q p hp (hPq.extendLp hq g.val) f.val =
+        Lp.dualEquiv ℝ μ q p hp g.val (hX.orthogProjLp f.val)
       rw [Lp.dualEquiv_apply, Lp.dualEquiv_apply]
-      have hgp := (Lp.memLp g.1).ae_eq (lpTwoSubmodule.toL2_ae g).symm
-      have hfp := (Lp.memLp f.1).ae_eq (lpTwoSubmodule.toL2_ae f).symm
-      have hLg : (hPq.extendLp hq g.1 : Ω → ℝ) =ᵐ[μ] hX.orthogProjL2 (lpTwoSubmodule.toL2 g) :=
-        (Lp.ext (hgp.coeFn_toLp.trans (lpTwoSubmodule.toL2_ae g))) ▸
-          hPq.extendLp_apply_of_memLp hq (lpTwoSubmodule.toL2 g) hgp
-      have hRf : (hX.orthogProjLp f.1 : Ω → ℝ) =ᵐ[μ] hX.orthogProjL2 (lpTwoSubmodule.toL2 f) :=
-        (Lp.ext (hfp.coeFn_toLp.trans (lpTwoSubmodule.toL2_ae f))) ▸
+      have hgp := (Lp.memLp g.val).ae_eq (memLpSubmodule.toLp_ae g).symm
+      have hfp := (Lp.memLp f.val).ae_eq (memLpSubmodule.toLp_ae f).symm
+      have hLg : (hPq.extendLp hq g.val : Ω → ℝ) =ᵐ[μ] hX.orthogProjL2 (memLpSubmodule.toLp g) :=
+        (Lp.ext (hgp.coeFn_toLp.trans (memLpSubmodule.toLp_ae g))) ▸
+          hPq.extendLp_apply_of_memLp hq (memLpSubmodule.toLp g) hgp
+      have hRf : (hX.orthogProjLp f.val : Ω → ℝ) =ᵐ[μ] hX.orthogProjL2 (memLpSubmodule.toLp f) :=
+        (Lp.ext (hfp.coeFn_toLp.trans (memLpSubmodule.toLp_ae f))) ▸
           hX.isLpBoundedOrthogProj_orthogProjL2.extendLp_apply_of_memLp hX.ne_top
-            (lpTwoSubmodule.toL2 f) hfp
-      have hintL : ∫ ω, (hPq.extendLp hq g.1 : Ω → ℝ) ω * (f.1 : Ω → ℝ) ω ∂μ =
-          ⟪hX.orthogProjL2 (lpTwoSubmodule.toL2 g), lpTwoSubmodule.toL2 f⟫_ℝ := by
+            (memLpSubmodule.toLp f) hfp
+      have hintL : ∫ ω, (hPq.extendLp hq g.val : Ω → ℝ) ω * (f.val : Ω → ℝ) ω ∂μ =
+          ⟪hX.orthogProjL2 (memLpSubmodule.toLp g), memLpSubmodule.toLp f⟫_ℝ := by
         rw [L2.inner_def]; refine integral_congr_ae ?_
-        filter_upwards [hLg, lpTwoSubmodule.toL2_ae f] with ω h1 h2; simp [h1, h2, mul_comm]
-      have hintR : ∫ ω, (g.1 : Ω → ℝ) ω * (hX.orthogProjLp f.1 : Ω → ℝ) ω ∂μ =
-          ⟪lpTwoSubmodule.toL2 g, hX.orthogProjL2 (lpTwoSubmodule.toL2 f)⟫_ℝ := by
+        filter_upwards [hLg, memLpSubmodule.toLp_ae f] with ω h1 h2; simp [h1, h2, mul_comm]
+      have hintR : ∫ ω, (g.val : Ω → ℝ) ω * (hX.orthogProjLp f.val : Ω → ℝ) ω ∂μ =
+          ⟪memLpSubmodule.toLp g, hX.orthogProjL2 (memLpSubmodule.toLp f)⟫_ℝ := by
         rw [L2.inner_def]; refine integral_congr_ae ?_
-        filter_upwards [lpTwoSubmodule.toL2_ae g, hRf] with ω h1 h2; simp [h1, h2, mul_comm]
+        filter_upwards [memLpSubmodule.toLp_ae g, hRf] with ω h1 h2; simp [h1, h2, mul_comm]
       rw [hintL, hintR, hX.isLpBoundedOrthogProj_orthogProjL2.1.inner_eq]
-    have hstep1 : ∀ (g : lpTwoSubmodule (E := ℝ) (p := q) (μ := μ)) (f : Lp ℝ p μ),
-        D (hPq.extendLp hq g.1) f = D g.1 (hX.orthogProjLp f) := fun g f ↦ by
-      have hf_cl : f ∈ closure (lpTwoSubmodule (E := ℝ) (p := p) (μ := μ) : Set _) := by
-        rw [(dense_lpTwoSubmodule (E := ℝ) hp).closure_eq]; exact Set.mem_univ f
-      exact (isClosed_eq (D (hPq.extendLp hq g.1)).continuous
-        ((D g.1).continuous.comp hX.orthogProjLp.continuous)).closure_subset_iff.mpr
+    have hstep1 : ∀ (g : memLpSubmodule ℝ (E := ℝ) (p := q) (μ := μ) 2) (f : Lp ℝ p μ),
+        D (hPq.extendLp hq g.val) f = D g.val (hX.orthogProjLp f) := fun g f ↦ by
+      have hf_cl : f ∈ closure (memLpSubmodule ℝ (E := ℝ) (p := p) (μ := μ) 2 : Set _) := by
+        have hcoe : (memLpSubmodule ℝ (E := ℝ) (p := p) (μ := μ) 2 : Set _) =
+            {u : Lp ℝ p μ | MemLp (u : Ω → ℝ) 2 μ} := by
+          ext u; exact mem_memLpSubmodule
+        rw [hcoe, (Lp.dense_setOf_memLp hp 2).closure_eq]; exact Set.mem_univ f
+      exact (isClosed_eq (D (hPq.extendLp hq g.val)).continuous
+        ((D g.val).continuous.comp hX.orthogProjLp.continuous)).closure_subset_iff.mpr
         (fun x hx ↦ hdense g ⟨x, hx⟩) hf_cl
     intro g f
-    have hg_cl : g ∈ closure (lpTwoSubmodule (E := ℝ) (p := q) (μ := μ) : Set _) := by
-      rw [(dense_lpTwoSubmodule (E := ℝ) hq).closure_eq]; exact Set.mem_univ g
+    have hg_cl : g ∈ closure (memLpSubmodule ℝ (E := ℝ) (p := q) (μ := μ) 2 : Set _) := by
+      have hcoe : (memLpSubmodule ℝ (E := ℝ) (p := q) (μ := μ) 2 : Set _) =
+          {u : Lp ℝ q μ | MemLp (u : Ω → ℝ) 2 μ} := by
+        ext u; exact mem_memLpSubmodule
+      rw [hcoe, (Lp.dense_setOf_memLp hq 2).closure_eq]; exact Set.mem_univ g
     have hcl : IsClosed {v : Lp ℝ q μ | D (hPq.extendLp hq v) f = D v (hX.orthogProjLp f)} :=
       isClosed_eq (by fun_prop) (by fun_prop)
     exact hcl.closure_subset_iff.mpr (fun x hx ↦ hstep1 ⟨x, hx⟩ f) hg_cl
@@ -724,26 +743,28 @@ theorem IsOrthogComplemented.dualEquiv [IsFiniteMeasure μ]
   let G : StrongDual ℝ X →L[ℝ] Xq := LinearMap.mkContinuous Glin C hGbdd
   have hGF : ∀ g : Xq, G (F g) = g := fun g ↦ by
     ext1; apply D.injective; ext1 f
-    change D (hPq.extendLp hq (D.symm ((F g).comp PxOnto))) f = D g.1 f
+    change D (hPq.extendLp hq (D.symm ((F g).comp PxOnto))) f = D g.val f
     rw [hpair, LinearIsometryEquiv.apply_symm_apply, ContinuousLinearMap.comp_apply]
-    change D g.1 (hX.orthogProjLp (hX.orthogProjLp f)) = D g.1 f
+    change D g.val (hX.orthogProjLp (hX.orthogProjLp f)) = D g.val f
     rw [← ContinuousLinearMap.comp_apply hX.orthogProjLp, hX.orthogProjLp_comp_self, ← hpair]
-    rcases g.2 with ⟨z, hz⟩; have hz' : hPq.extendLp hq z = g.1 := hz
+    rcases g.property with ⟨z, hz⟩; have hz' : hPq.extendLp hq z = g.val := hz
     rw [← hz', ← ContinuousLinearMap.comp_apply, hPq.extendLp_comp_self hq]
   have hFG : ∀ φ : StrongDual ℝ X, F (G φ) = φ := fun φ ↦ by
-    ext1 x; change D (hPq.extendLp hq (D.symm (φ.comp PxOnto))) x.1 = φ x
+    ext1 x; change D (hPq.extendLp hq (D.symm (φ.comp PxOnto))) x.val = φ x
     rw [hpair, LinearIsometryEquiv.apply_symm_apply, ContinuousLinearMap.comp_apply]
-    congr 1; apply Subtype.ext; change hX.orthogProjLp (hX.orthogProjLp x.1) = x.1
+    congr 1; apply Subtype.ext; change hX.orthogProjLp (hX.orthogProjLp x.val) = x.val
     rw [← ContinuousLinearMap.comp_apply, hX.orthogProjLp_comp_self,
-      hX.orthogProjLp_apply_of_mem x.2]
+      hX.orthogProjLp_apply_of_mem x.property]
   let Φ : Xq ≃L[ℝ] StrongDual ℝ X :=
     { toLinearMap := F.toLinearMap, invFun := G, left_inv := hGF, right_inv := hFG,
       continuous_toFun := F.continuous, continuous_invFun := G.continuous }
   refine ⟨hXq_compl, Φ, fun g x ↦ ?_, ?_, ?_⟩
-  · change Lp.dualEquiv ℝ μ q p hp1 hp g.1 x.1 = _; exact Lp.dualEquiv_apply hp1 hp g.1 x.1
+  · change Lp.dualEquiv ℝ μ q p hp g.val x.val = _
+    exact Lp.dualEquiv_apply hp g.val x.val
   · refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun g ↦ ?_
     rw [one_mul]; refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg g) fun x ↦ ?_
-    change ‖D g.1 x.1‖ ≤ ‖g.1‖ * ‖x.1‖; simpa only [D.norm_map] using (D g.1).le_opNorm x.1
+    change ‖D g.val x.val‖ ≤ ‖g.val‖ * ‖x.val‖
+    simpa only [D.norm_map] using (D g.val).le_opNorm x.val
   · change ‖G‖ ≤ C
     exact LinearMap.mkContinuous_norm_le Glin hX.isLpBoundedOrthogProj_orthogProjL2.2.1.le hGbdd
 
@@ -760,44 +781,45 @@ theorem orthogProjLp_distributionalEmbedding_comp {Ω'' : Type*} [MeasurableSpac
     let hZ2 : IsOrthogComplemented p D j₂.range := hZ.of_distributionalIso j₂.isoRange
     let hZ12 : IsOrthogComplemented p D (j₁.comp j₂).range :=
       hZ.of_distributionalIso (j₁.comp j₂).isoRange
-    (j₁.comp j₂).symmRange ⟨hZ12.orthogProjLp x.1, hZ12.orthogProjLp_mem x.1⟩ =
+    (j₁.comp j₂).symmRange ⟨hZ12.orthogProjLp x.val, hZ12.orthogProjLp_mem x.val⟩ =
       j₂.symmRange ⟨hZ2.orthogProjLp
-        (j₁.symmRange ⟨hY1.orthogProjLp x.1, hY1.orthogProjLp_mem x.1⟩).1,
+        (j₁.symmRange ⟨hY1.orthogProjLp x.val, hY1.orthogProjLp_mem x.val⟩).val,
         hZ2.orthogProjLp_mem _⟩ := by
   intro hY1 hZ2 hZ12
   have hinter : ∀ y : Y,
-      (j₁ ⟨hZ2.orthogProjLp y.1, j₂.range_le (hZ2.orthogProjLp_mem y.1)⟩).1 =
-        hZ12.orthogProjLp (j₁ y).1 := by
+      (j₁ ⟨hZ2.orthogProjLp y.val, j₂.range_le (hZ2.orthogProjLp_mem y.val)⟩).val =
+        hZ12.orthogProjLp (j₁ y).val := by
     obtain ⟨BY, BX, hYle, _, Jp, J2, _, hJ2_id, hJ_ext, hJ_agree⟩ :=
       exists_distributional_extension_sigma hY.ne_top j₁.isoRange
     obtain ⟨hZ12', hconj⟩ := conjugate_orthogProj_of_sigma_iso (Z' := (j₁.comp j₂).range) Jp J2
       hJ2_id hJ_agree hZ2 (j₂.range_le.trans hYle) (fun w ↦
         ⟨fun hw ↦ by
           rw [DistributionalEmbedding.mem_range] at hw; rcases hw with ⟨z, hz⟩
-          exact ⟨⟨(j₂ z).1, j₂.mem_range.mpr ⟨z, rfl⟩⟩,
+          exact ⟨⟨(j₂ z).val, j₂.mem_range.mpr ⟨z, rfl⟩⟩,
             by simpa only [DistributionalEmbedding.isoRange_apply] using (hJ_ext (j₂ z)).trans hz⟩,
          fun ⟨⟨_, hu⟩, hw⟩ ↦ by
           rw [DistributionalEmbedding.mem_range] at hu ⊢; rcases hu with ⟨z, rfl⟩
           exact ⟨z, by simpa only [DistributionalEmbedding.isoRange_apply,
             DistributionalEmbedding.comp_apply] using (hJ_ext (j₂ z)).symm.trans hw⟩⟩)
     intro y
-    have h1 := hconj ⟨y.1, hYle y.2⟩
+    have h1 := hconj ⟨y.val, hYle y.property⟩
     rw [hZ12'.orthogProjLp_eq_of_eq hZ12, hJ_ext y] at h1
-    exact (hJ_ext ⟨hZ2.orthogProjLp y.1, j₂.range_le (hZ2.orthogProjLp_mem y.1)⟩).symm.trans h1.symm
-  have hcomp_proj : hZ12.orthogProjLp x.1 = hZ12.orthogProjLp (hY1.orthogProjLp x.1) :=
-    (DFunLike.congr_fun (hY1.orthogProjLp_comp_of_le hZ12 (j₁.range_comp_le j₂)) x.1).symm
-  let y : Y := j₁.symmRange ⟨hY1.orthogProjLp x.1, hY1.orthogProjLp_mem x.1⟩
-  have hL : hZ12.orthogProjLp x.1 =
-      (j₁ ⟨hZ2.orthogProjLp y.1, j₂.range_le (hZ2.orthogProjLp_mem y.1)⟩).1 := by
-    have hj1y : (j₁ y).1 = hY1.orthogProjLp x.1 := j₁.apply_symmRange _
+    exact (hJ_ext ⟨hZ2.orthogProjLp y.val, j₂.range_le (hZ2.orthogProjLp_mem y.val)⟩).symm.trans
+      h1.symm
+  have hcomp_proj : hZ12.orthogProjLp x.val = hZ12.orthogProjLp (hY1.orthogProjLp x.val) :=
+    (DFunLike.congr_fun (hY1.orthogProjLp_comp_of_le hZ12 (j₁.range_comp_le j₂)) x.val).symm
+  let y : Y := j₁.symmRange ⟨hY1.orthogProjLp x.val, hY1.orthogProjLp_mem x.val⟩
+  have hL : hZ12.orthogProjLp x.val =
+      (j₁ ⟨hZ2.orthogProjLp y.val, j₂.range_le (hZ2.orthogProjLp_mem y.val)⟩).val := by
+    have hj1y : (j₁ y).val = hY1.orthogProjLp x.val := j₁.apply_symmRange _
     rw [hcomp_proj, ← hj1y, hinter y]
-  let z : Z := j₂.symmRange ⟨hZ2.orthogProjLp y.1, hZ2.orthogProjLp_mem y.1⟩
-  have hL' : hZ12.orthogProjLp x.1 = ((j₁.comp j₂) z).1 := by
+  let z : Z := j₂.symmRange ⟨hZ2.orthogProjLp y.val, hZ2.orthogProjLp_mem y.val⟩
+  have hL' : hZ12.orthogProjLp x.val = ((j₁.comp j₂) z).val := by
     rw [hL, DistributionalEmbedding.comp_apply]
-    exact congrArg (fun u : Y ↦ (j₁ u).1) (Subtype.ext
-      (j₂.apply_symmRange ⟨hZ2.orthogProjLp y.1, hZ2.orthogProjLp_mem y.1⟩).symm)
-  have hsub : (⟨hZ12.orthogProjLp x.1, hZ12.orthogProjLp_mem x.1⟩ : (j₁.comp j₂).range) =
-      ⟨((j₁.comp j₂) z).1, (j₁.comp j₂).mem_range.mpr ⟨z, rfl⟩⟩ := Subtype.ext hL'
+    exact congrArg (fun u : Y ↦ (j₁ u).val) (Subtype.ext
+      (j₂.apply_symmRange ⟨hZ2.orthogProjLp y.val, hZ2.orthogProjLp_mem y.val⟩).symm)
+  have hsub : (⟨hZ12.orthogProjLp x.val, hZ12.orthogProjLp_mem x.val⟩ : (j₁.comp j₂).range) =
+      ⟨((j₁.comp j₂) z).val, (j₁.comp j₂).mem_range.mpr ⟨z, rfl⟩⟩ := Subtype.ext hL'
   rw [hsub, (j₁.comp j₂).symmRange_apply_self z]
 end OrthogComplemented
 /-- Every conditional expectation subspace `lpMeas ℝ ℝ m p μ` (`m ≤ m0`, `μ` finite, `1 ≤ p < ∞`)
@@ -810,7 +832,7 @@ theorem isOrthogComplemented_lpMeas {Ω : Type*} (m : MeasurableSpace Ω) {m0 : 
   let hP_bdd : IsLpBoundedOrthogProj p 1 (lpMeas ℝ ℝ m 2 μ).starProjection :=
     isLpBoundedOrthogProj_starProjection_lpMeas ⟨m, hm⟩
   have hExt : condExpLpCLM ℝ p m μ = hP_bdd.extendLp hp :=
-    ContinuousLinearMap.strongTypeExtension_unique_of_ae _ ⟨1, zero_le_one⟩ hP_bdd.strongTypeBound
+    LinearMap.strongTypeExtension_unique_of_ae _ ⟨1, zero_le_one⟩ hP_bdd.strongTypeBound
       hp (condExpLpCLM ℝ p m μ) fun f hf ↦ ((coeFn_condExpLpCLM _).trans
         (condExp_congr_ae hf.coeFn_toLp)).trans (starProjection_lpMeas_ae_eq_condExp ⟨m, hm⟩ f).symm
   have hrange : lpMeas ℝ ℝ m p μ = LinearMap.range (hP_bdd.extendLp hp).toLinearMap := by
@@ -905,7 +927,7 @@ theorem isOrthogComplemented_lpMeanZero [IsProbabilityMeasure μ] [Fact (1 ≤ p
   let hE₀ : IsLpBoundedOrthogProj p 1 (lpMeas ℝ ℝ ⊥ 2 μ).starProjection :=
     isLpBoundedOrthogProj_starProjection_lpMeas ⟨⊥, bot_le⟩
   have hExtE : hE₀.extendLp hp = condExpLpCLM ℝ p ⊥ μ :=
-    (ContinuousLinearMap.strongTypeExtension_unique_of_ae _ ⟨1, zero_le_one⟩ hE₀.strongTypeBound hp
+    (LinearMap.strongTypeExtension_unique_of_ae _ ⟨1, zero_le_one⟩ hE₀.strongTypeBound hp
       (condExpLpCLM ℝ p ⊥ μ) fun f hf ↦ ((coeFn_condExpLpCLM _).trans
         (condExp_congr_ae hf.coeFn_toLp)).trans
           (starProjection_lpMeas_ae_eq_condExp ⟨⊥, bot_le⟩ f).symm).symm
@@ -1114,16 +1136,16 @@ theorem DistributionalEmbedding.orthogCompress_apply [IsFiniteMeasure μ] [IsFin
     (T : X →L[ℝ] X) (y : Y) :
     let hYj := hY.of_distributionalIso j.isoRange
     j.orthogCompress hY T y =
-      j.symmRange ⟨hYj.orthogProjLp (T (j y)).1, hYj.orthogProjLp_mem (T (j y)).1⟩ := rfl
+      j.symmRange ⟨hYj.orthogProjLp (T (j y)).val, hYj.orthogProjLp_mem (T (j y)).val⟩ := rfl
 
 @[simp] theorem DistributionalEmbedding.orthogCompress_id [IsFiniteMeasure μ] [IsFiniteMeasure μ']
     [Fact (1 ≤ p)] {C : ℝ} {X : Submodule ℝ (Lp ℝ p μ)} {Y : Submodule ℝ (Lp ℝ p μ')}
     (j : DistributionalEmbedding p Y X) (hY : IsOrthogComplemented p C Y) :
     j.orthogCompress hY (ContinuousLinearMap.id ℝ X) = ContinuousLinearMap.id ℝ Y := by
   ext1 y; rw [j.orthogCompress_apply]
-  have hsub : (⟨(hY.of_distributionalIso j.isoRange).orthogProjLp (j y).1,
-      (hY.of_distributionalIso j.isoRange).orthogProjLp_mem (j y).1⟩ : j.range) =
-      ⟨(j y).1, j.mem_range.mpr ⟨y, rfl⟩⟩ :=
+  have hsub : (⟨(hY.of_distributionalIso j.isoRange).orthogProjLp (j y).val,
+      (hY.of_distributionalIso j.isoRange).orthogProjLp_mem (j y).val⟩ : j.range) =
+      ⟨(j y).val, j.mem_range.mpr ⟨y, rfl⟩⟩ :=
     Subtype.ext ((hY.of_distributionalIso j.isoRange).orthogProjLp_apply_of_mem
       (j.mem_range.mpr ⟨y, rfl⟩))
   rw [ContinuousLinearMap.id_apply]
@@ -1137,9 +1159,9 @@ theorem DistributionalEmbedding.orthogCompress_sub [IsFiniteMeasure μ] [IsFinit
   ext1 y
   rw [sub_apply, j.orthogCompress_apply, j.orthogCompress_apply, j.orthogCompress_apply, ← map_sub]
   congr 1; apply Subtype.ext
-  change (hY.of_distributionalIso j.isoRange).orthogProjLp ((T₁ (j y)).1 - (T₂ (j y)).1) =
-    (hY.of_distributionalIso j.isoRange).orthogProjLp (T₁ (j y)).1 -
-      (hY.of_distributionalIso j.isoRange).orthogProjLp (T₂ (j y)).1
+  change (hY.of_distributionalIso j.isoRange).orthogProjLp ((T₁ (j y)).val - (T₂ (j y)).val) =
+    (hY.of_distributionalIso j.isoRange).orthogProjLp (T₁ (j y)).val -
+      (hY.of_distributionalIso j.isoRange).orthogProjLp (T₂ (j y)).val
   exact map_sub _ _ _
 
 /-- Operator norm bound `‖orthogCompress j hY T‖ ≤ C * ‖T‖`. -/
@@ -1150,9 +1172,9 @@ theorem DistributionalEmbedding.norm_orthogCompress_le [IsFiniteMeasure μ] [IsF
   refine ContinuousLinearMap.opNorm_le_bound _
     (mul_nonneg hY.isLpBoundedOrthogProj_orthogProjL2.2.1.le (norm_nonneg T)) fun y ↦ ?_
   rw [j.orthogCompress_apply]; let hYj := hY.of_distributionalIso j.isoRange
-  calc ‖j.symmRange ⟨hYj.orthogProjLp (T (j y)).1, hYj.orthogProjLp_mem _⟩‖
-      ≤ ‖j.symmRange‖ * ‖hYj.orthogProjLp (T (j y)).1‖ := j.symmRange.le_opNorm _
-    _ ≤ 1 * (C * ‖(T (j y)).1‖) := by
+  calc ‖j.symmRange ⟨hYj.orthogProjLp (T (j y)).val, hYj.orthogProjLp_mem _⟩‖
+      ≤ ‖j.symmRange‖ * ‖hYj.orthogProjLp (T (j y)).val‖ := j.symmRange.le_opNorm _
+    _ ≤ 1 * (C * ‖(T (j y)).val‖) := by
         gcongr
         · exact j.norm_symmRange_le
         · exact (hYj.orthogProjLp.le_opNorm _).trans
@@ -1297,9 +1319,9 @@ theorem exists_nontrivial_orthogComplemented_bool {p : ℝ≥0∞} [Fact (1 ≤ 
     have h1 := hpt true; have h2 := hpt false
     simp only [r, ↓reduceIte, Bool.false_eq_true] at h1 h2; linarith
   · let f : lpMeas ℝ ℝ ⊥ p μ →ₗ[ℝ] (⊤ : Submodule ℝ (Lp ℝ p μ)) :=
-      { toFun := fun x ↦ ⟨x.1, trivial⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+      { toFun := fun x ↦ ⟨x.val, trivial⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     let j : DistributionalEmbedding p (lpMeas ℝ ℝ ⊥ p μ) (⊤ : Submodule ℝ (Lp ℝ p μ)) :=
-      ⟨f, fun x ↦ ProbabilityTheory.IdentDistrib.refl (Lp.aestronglyMeasurable x.1).aemeasurable⟩
+      ⟨f, fun x ↦ ProbabilityTheory.IdentDistrib.refl (Lp.aestronglyMeasurable x.val).aemeasurable⟩
     exact ⟨j, j.orthogCompress_id hX⟩
 end OrthogonalFactors
 end MeasureTheory

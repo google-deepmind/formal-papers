@@ -94,6 +94,11 @@ zero-dimensional point-ideal algebra:
   `MvPolynomial.isInterpolationSpace_witness_collinear_quad`,
   `MvPolynomial.card_eq_three_and_not_isInterpolationSpace_witness_collinear`,
   `MvPolynomial.lagrangeProjector_X_zero_sq_witness_triangle`.
+
+## References
+
+* Xiaoying Wang, Shugong Zhang, Tian Dong, *A Bivariate Preprocessing Paradigm for
+  Buchberger-Möller Algorithm*, arXiv:1001.1186 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -128,22 +133,23 @@ variable {σ K : Type*} [Field K]
 subset `Ξ : Finset (σ → K)`, bundled as a `K`-algebra homomorphism
 `MvPolynomial σ K →ₐ[K] (Ξ → K)`. -/
 noncomputable def evalOnFinset (Ξ : Finset (σ → K)) : MvPolynomial σ K →ₐ[K] (Ξ → K) :=
-  AlgHom.pi fun ξ : Ξ ↦ aeval ξ.1
+  AlgHom.pi fun ξ : Ξ ↦ aeval ξ.val
 
 /-- Function-level formula for `MvPolynomial.evalOnFinset`. -/
 theorem evalOnFinset_def (Ξ : Finset (σ → K)) (p : MvPolynomial σ K) :
-    evalOnFinset Ξ p = fun ξ ↦ aeval ξ.1 p :=
+    evalOnFinset Ξ p = fun ξ ↦ aeval ξ.val p :=
   rfl
 
 @[simp, grind =]
 theorem evalOnFinset_apply (Ξ : Finset (σ → K)) (p : MvPolynomial σ K) (ξ : Ξ) :
-    evalOnFinset Ξ p ξ = aeval ξ.1 p :=
+    evalOnFinset Ξ p ξ = aeval ξ.val p :=
   rfl
 
 /-- The ring-homomorphism kernel of `evalOnFinset Ξ` is the vanishing ideal of `Ξ`. -/
 @[simp]
 theorem ker_evalOnFinset (Ξ : Finset (σ → K)) :
-    RingHom.ker (evalOnFinset Ξ) = vanishingIdeal K (Ξ : Set (σ → K)) := by
+    RingHom.ker (evalOnFinset Ξ : MvPolynomial σ K →+* (Ξ → K)) =
+      vanishingIdeal K (Ξ : Set (σ → K)) := by
   ext p
   simp [RingHom.mem_ker, funext_iff]
 
@@ -164,15 +170,15 @@ satisfying `ξ i ≠ η i` is normalized into the linear factor
 noncomputable def lagrangePointIndicator (Ξ : Finset (σ → K)) (ξ : σ → K) : MvPolynomial σ K := by
   classical
   exact ∏ η ∈ (Ξ.erase ξ).attach,
-    let i := Classical.choose (Function.ne_iff.1 (Finset.ne_of_mem_erase η.2).symm)
-    C (ξ i - η.1 i)⁻¹ * (X i - C (η.1 i))
+    let i := Classical.choose (Function.ne_iff.1 (Finset.ne_of_mem_erase η.property).symm)
+    C (ξ i - η.val i)⁻¹ * (X i - C (η.val i))
 
 /-- Explicit product formula for `MvPolynomial.lagrangePointIndicator` over `(Ξ.erase ξ).attach`. -/
 theorem lagrangePointIndicator_def [DecidableEq (σ → K)] (Ξ : Finset (σ → K)) (ξ : σ → K) :
     lagrangePointIndicator Ξ ξ =
       ∏ η ∈ (Ξ.erase ξ).attach,
-        let i := Classical.choose (Function.ne_iff.1 (Finset.ne_of_mem_erase η.2).symm)
-        C (ξ i - η.1 i)⁻¹ * (X i - C (η.1 i)) :=
+        let i := Classical.choose (Function.ne_iff.1 (Finset.ne_of_mem_erase η.property).symm)
+        C (ξ i - η.val i)⁻¹ * (X i - C (η.val i)) :=
   Subsingleton.elim ‹DecidableEq (σ → K)› (Classical.decEq (σ → K)) ▸ rfl
 
 @[simp]
@@ -187,7 +193,8 @@ theorem lagrangePointIndicator_singleton (ξ : σ → K) :
   classical
   rw [lagrangePointIndicator_def]
   exact Finset.prod_eq_one fun η _ ↦
-    absurd (Finset.mem_singleton.1 (Finset.mem_of_mem_erase η.2)) (Finset.ne_of_mem_erase η.2)
+    absurd (Finset.mem_singleton.1 (Finset.mem_of_mem_erase η.property))
+      (Finset.ne_of_mem_erase η.property)
 
 /-- Evaluating `lagrangePointIndicator Ξ ξ` at `ξ` itself yields `1`. -/
 theorem aeval_lagrangePointIndicator_self (Ξ : Finset (σ → K)) (ξ : σ → K) :
@@ -195,9 +202,9 @@ theorem aeval_lagrangePointIndicator_self (Ξ : Finset (σ → K)) (ξ : σ → 
   classical
   rw [lagrangePointIndicator_def, map_prod]
   refine Finset.prod_eq_one fun η _ ↦ ?_
-  set i := Classical.choose (Function.ne_iff.1 (Finset.ne_of_mem_erase η.2).symm)
-  have hi : ξ i ≠ η.1 i :=
-    Classical.choose_spec (Function.ne_iff.1 (Finset.ne_of_mem_erase η.2).symm)
+  set i := Classical.choose (Function.ne_iff.1 (Finset.ne_of_mem_erase η.property).symm)
+  have hi : ξ i ≠ η.val i :=
+    Classical.choose_spec (Function.ne_iff.1 (Finset.ne_of_mem_erase η.property).symm)
   simp [inv_mul_cancel₀ (sub_ne_zero.2 hi)]
 
 /-- Evaluating `lagrangePointIndicator Ξ ξ` at any point `η ∈ Ξ` distinct from `ξ` yields `0`. -/
@@ -221,17 +228,17 @@ theorem aeval_lagrangePointIndicator {Ξ : Finset (σ → K)} {ξ η : σ → K}
 /-- Multivariate Lagrange point indicators `(lagrangePointIndicator Ξ ξ.1)_{ξ : Ξ}` are
 `K`-linearly independent in `MvPolynomial σ K`. -/
 theorem linearIndependent_lagrangePointIndicator (Ξ : Finset (σ → K)) :
-    LinearIndependent K (fun ξ : Ξ ↦ lagrangePointIndicator Ξ ξ.1) := by
+    LinearIndependent K (fun ξ : Ξ ↦ lagrangePointIndicator Ξ ξ.val) := by
   classical
   refine Fintype.linearIndependent_iff.2 fun c hc ξ ↦ ?_
-  have h := congr_arg (aeval ξ.1) hc
+  have h := congr_arg (aeval ξ.val) hc
   rw [map_sum, map_zero] at h
-  have hsum : (∑ η : Ξ, aeval ξ.1 (c η • lagrangePointIndicator Ξ η.1)) = c ξ := by
+  have hsum : (∑ η : Ξ, aeval ξ.val (c η • lagrangePointIndicator Ξ η.val)) = c ξ := by
     rw [Finset.sum_eq_single ξ]
     · rw [map_smul, aeval_lagrangePointIndicator_self, smul_eq_mul, mul_one]
     · intro η _ hηξ
       rw [map_smul,
-        aeval_lagrangePointIndicator_of_ne ξ.2 (fun heq ↦ hηξ (Subtype.ext heq).symm),
+        aeval_lagrangePointIndicator_of_ne ξ.property (fun heq ↦ hηξ (Subtype.ext heq).symm),
         smul_eq_mul, mul_zero]
     · intro hmem; exact absurd (Finset.mem_univ ξ) hmem
   exact hsum.symm.trans h
@@ -239,20 +246,20 @@ theorem linearIndependent_lagrangePointIndicator (Ξ : Finset (σ → K)) :
 /-- The sum of the multivariate Lagrange point indicators over `Ξ` is congruent to `1` modulo
 `vanishingIdeal K ↑Ξ`. -/
 theorem sum_lagrangePointIndicator_sub_one_mem_vanishingIdeal (Ξ : Finset (σ → K)) :
-    (∑ ξ ∈ Ξ.attach, lagrangePointIndicator Ξ ξ.1) - 1 ∈
+    (∑ ξ ∈ Ξ.attach, lagrangePointIndicator Ξ ξ.val) - 1 ∈
       vanishingIdeal K (Ξ : Set (σ → K)) := by
   rw [mem_vanishingIdeal_iff]
   intro η hη
   classical
-  have hsum : (∑ ξ ∈ Ξ.attach, aeval η (lagrangePointIndicator Ξ ξ.1)) = 1 := by
+  have hsum : (∑ ξ ∈ Ξ.attach, aeval η (lagrangePointIndicator Ξ ξ.val)) = 1 := by
     have hcongr :
-        (∑ ξ ∈ Ξ.attach, aeval η (lagrangePointIndicator Ξ ξ.1)) =
+        (∑ ξ ∈ Ξ.attach, aeval η (lagrangePointIndicator Ξ ξ.val)) =
           ∑ ξ ∈ Ξ.attach, if (⟨η, hη⟩ : Ξ) = ξ then (1 : K) else 0 := by
       refine Finset.sum_congr rfl fun ξ _ ↦ ?_
       rw [aeval_lagrangePointIndicator hη]
       by_cases h : (⟨η, hη⟩ : Ξ) = ξ
       · subst h; simp
-      · have hval : η ≠ ξ.1 := fun hv ↦ h (Subtype.ext hv)
+      · have hval : η ≠ ξ.val := fun hv ↦ h (Subtype.ext hv)
         simp [h, hval]
     rw [hcongr, Finset.sum_ite_eq]
     simp
@@ -261,20 +268,20 @@ theorem sum_lagrangePointIndicator_sub_one_mem_vanishingIdeal (Ξ : Finset (σ �
 /-- Evaluating the explicit Lagrange interpolant
 `∑ ξ ∈ Ξ.attach, C (f ξ) * lagrangePointIndicator Ξ ξ.1` on `Ξ` recovers `f`. -/
 theorem evalOnFinset_sum_lagrangePointIndicator (Ξ : Finset (σ → K)) (f : Ξ → K) :
-    evalOnFinset Ξ (∑ ξ ∈ Ξ.attach, C (f ξ) * lagrangePointIndicator Ξ ξ.1) = f := by
+    evalOnFinset Ξ (∑ ξ ∈ Ξ.attach, C (f ξ) * lagrangePointIndicator Ξ ξ.val) = f := by
   classical
   ext η
   rw [evalOnFinset_apply, map_sum]
   have hsum :
-      (∑ ξ ∈ Ξ.attach, aeval η.1 (C (f ξ) * lagrangePointIndicator Ξ ξ.1)) =
+      (∑ ξ ∈ Ξ.attach, aeval η.val (C (f ξ) * lagrangePointIndicator Ξ ξ.val)) =
         ∑ ξ ∈ Ξ.attach, if η = ξ then f ξ else 0 := by
     refine Finset.sum_congr rfl fun ξ _ ↦ ?_
     rw [map_mul, aeval_C, Algebra.algebraMap_self, RingHom.id_apply,
-      aeval_lagrangePointIndicator η.2]
+      aeval_lagrangePointIndicator η.property]
     by_cases h : η = ξ
     · subst h
       simp
-    · have hval : η.1 ≠ ξ.1 := fun hv ↦ h (Subtype.ext hv)
+    · have hval : η.val ≠ ξ.val := fun hv ↦ h (Subtype.ext hv)
       simp [h, hval]
   rw [hsum, Finset.sum_ite_eq]
   simp
@@ -284,7 +291,7 @@ by explicit multivariate Lagrange interpolation
 `∑ ξ ∈ Ξ.attach, C (f ξ) * lagrangePointIndicator Ξ ξ.1`. -/
 theorem evalOnFinset_surjective (Ξ : Finset (σ → K)) :
     Function.Surjective (evalOnFinset Ξ) :=
-  fun f ↦ ⟨∑ ξ ∈ Ξ.attach, C (f ξ) * lagrangePointIndicator Ξ ξ.1,
+  fun f ↦ ⟨∑ ξ ∈ Ξ.attach, C (f ξ) * lagrangePointIndicator Ξ ξ.val,
     evalOnFinset_sum_lagrangePointIndicator Ξ f⟩
 
 /-- Canonical `K`-algebra isomorphism between the coordinate ring
@@ -313,7 +320,7 @@ theorem quotientVanishingIdealAlgEquiv_mk (Ξ : Finset (σ → K)) (p : MvPolyno
 theorem quotientVanishingIdealAlgEquiv_symm_apply (Ξ : Finset (σ → K)) (f : Ξ → K) :
     (quotientVanishingIdealAlgEquiv Ξ).symm f =
       Ideal.Quotient.mk (vanishingIdeal K (Ξ : Set (σ → K)))
-        (∑ ξ ∈ Ξ.attach, C (f ξ) * lagrangePointIndicator Ξ ξ.1) := by
+        (∑ ξ ∈ Ξ.attach, C (f ξ) * lagrangePointIndicator Ξ ξ.val) := by
   apply (quotientVanishingIdealAlgEquiv Ξ).injective
   rw [AlgEquiv.apply_symm_apply, quotientVanishingIdealAlgEquiv_mk,
     evalOnFinset_sum_lagrangePointIndicator]
@@ -340,7 +347,7 @@ theorem mk_lagrangePointIndicator_mul_self (Ξ : Finset (σ → K)) (ξ : σ →
   apply (quotientVanishingIdealAlgEquiv Ξ).injective
   ext ζ
   simp only [map_mul, quotientVanishingIdealAlgEquiv_mk, Pi.mul_apply, evalOnFinset_apply,
-    aeval_lagrangePointIndicator ζ.2]
+    aeval_lagrangePointIndicator ζ.property]
   split_ifs <;> simp
 
 /-- Distinct multivariate Lagrange point indicator cosets are orthogonal in
@@ -353,7 +360,7 @@ theorem mk_lagrangePointIndicator_mul_of_ne (Ξ : Finset (σ → K)) {ξ η : σ
   apply (quotientVanishingIdealAlgEquiv Ξ).injective
   ext ζ
   simp only [map_mul, map_zero, quotientVanishingIdealAlgEquiv_mk, Pi.mul_apply, Pi.zero_apply,
-    evalOnFinset_apply, aeval_lagrangePointIndicator ζ.2]
+    evalOnFinset_apply, aeval_lagrangePointIndicator ζ.property]
   split_ifs with h1 h2
   · exact absurd (h1.symm.trans h2) hne
   · simp
@@ -364,7 +371,7 @@ theorem mk_lagrangePointIndicator_mul_of_ne (Ξ : Finset (σ → K)) {ξ η : σ
 `MvPolynomial σ K ⧸ vanishingIdeal K ↑Ξ`. -/
 theorem sum_mk_lagrangePointIndicator (Ξ : Finset (σ → K)) :
     ∑ ξ ∈ Ξ.attach,
-        Ideal.Quotient.mk (vanishingIdeal K (Ξ : Set (σ → K))) (lagrangePointIndicator Ξ ξ.1) =
+        Ideal.Quotient.mk (vanishingIdeal K (Ξ : Set (σ → K))) (lagrangePointIndicator Ξ ξ.val) =
       1 := by
   rw [← map_sum, ← sub_eq_zero, ← map_one (Ideal.Quotient.mk (vanishingIdeal K (Ξ : Set (σ → K)))),
     ← map_sub, Ideal.Quotient.eq_zero_iff_mem]
@@ -381,17 +388,18 @@ noncomputable def quotientVanishingIdealIndicatorBasis (Ξ : Finset (σ → K)) 
 theorem quotientVanishingIdealIndicatorBasis_apply (Ξ : Finset (σ → K)) (ξ : Ξ) :
     quotientVanishingIdealIndicatorBasis Ξ ξ =
       Ideal.Quotient.mk (vanishingIdeal K (Ξ : Set (σ → K)))
-        (lagrangePointIndicator Ξ ξ.1) := by
+        (lagrangePointIndicator Ξ ξ.val) := by
   classical
   apply (quotientVanishingIdealAlgEquiv Ξ).injective
   change quotientVanishingIdealAlgEquiv Ξ
       ((quotientVanishingIdealAlgEquiv Ξ).symm (Pi.basisFun K Ξ ξ)) = _
   rw [AlgEquiv.apply_symm_apply, quotientVanishingIdealAlgEquiv_mk]
   ext η
-  rw [Pi.basisFun_apply, Pi.single_apply, evalOnFinset_apply, aeval_lagrangePointIndicator η.2]
+  rw [Pi.basisFun_apply, Pi.single_apply, evalOnFinset_apply,
+    aeval_lagrangePointIndicator η.property]
   by_cases h : η = ξ
   · subst h; simp
-  · have hval : η.1 ≠ ξ.1 := fun hv ↦ h (Subtype.ext hv)
+  · have hval : η.val ≠ ξ.val := fun hv ↦ h (Subtype.ext hv)
     simp [h, hval]
 
 /-! ### 3. Multivariate interpolation spaces and Lagrange projectors -/
@@ -459,7 +467,7 @@ theorem evalLinearEquiv_def (h : IsInterpolationSpace Ξ P) :
 
 @[simp, grind =]
 theorem evalLinearEquiv_apply (h : IsInterpolationSpace Ξ P) (p : P) (ξ : Ξ) :
-    h.evalLinearEquiv p ξ = aeval ξ.1 (p : MvPolynomial σ K) :=
+    h.evalLinearEquiv p ξ = aeval ξ.val (p : MvPolynomial σ K) :=
   rfl
 
 @[simp, grind =]
@@ -513,7 +521,7 @@ theorem lagrangeProjector_def (h : IsInterpolationSpace Ξ P) :
 @[simp]
 theorem lagrangeProjector_mem (h : IsInterpolationSpace Ξ P) (q : MvPolynomial σ K) :
     h.lagrangeProjector q ∈ P :=
-  (h.evalLinearEquiv.symm (evalOnFinset Ξ q)).2
+  (h.evalLinearEquiv.symm (evalOnFinset Ξ q)).property
 
 @[simp, grind =]
 theorem aeval_lagrangeProjector (h : IsInterpolationSpace Ξ P) (q : MvPolynomial σ K) {ξ : σ → K}
@@ -632,7 +640,9 @@ theorem isInterpolationSpace_of_finrank_eq_card_of_disjoint
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     intro ⟨p, hp⟩ hker
     rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype,
-      AlgHom.toLinearMap_apply, ← RingHom.mem_ker, ker_evalOnFinset] at hker
+      AlgHom.toLinearMap_apply] at hker
+    change (evalOnFinset Ξ : MvPolynomial σ K →+* (Ξ → K)) p = 0 at hker
+    rw [← RingHom.mem_ker, ker_evalOnFinset] at hker
     exact Subtype.ext (Submodule.disjoint_def.1 hdisj p hp hker)
   have : Module.Finite K P := Module.Finite.of_injective _ hinj
   have hdim' : Module.finrank K P = Module.finrank K (Ξ → K) := by
@@ -660,14 +670,18 @@ theorem isInterpolationSpace_of_isCompl
   · rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     intro ⟨p, hp⟩ hker
     rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype,
-      AlgHom.toLinearMap_apply, ← RingHom.mem_ker, ker_evalOnFinset] at hker
+      AlgHom.toLinearMap_apply] at hker
+    change (evalOnFinset Ξ : MvPolynomial σ K →+* (Ξ → K)) p = 0 at hker
+    rw [← RingHom.mem_ker, ker_evalOnFinset] at hker
     exact Subtype.ext (Submodule.disjoint_def.1 hc.disjoint p hp hker)
   · obtain ⟨q, rfl⟩ := evalOnFinset_surjective Ξ f
     have hmem : q ∈ P ⊔ (vanishingIdeal K (Ξ : Set (σ → K))).restrictScalars K := by
       rw [hc.codisjoint.eq_top]; exact Submodule.mem_top
     obtain ⟨p, hp, v, hv, hpv⟩ := Submodule.mem_sup.1 hmem
     refine ⟨⟨p, hp⟩, ?_⟩
-    have hv0 : evalOnFinset Ξ v = 0 := by rwa [← RingHom.mem_ker, ker_evalOnFinset]
+    have hv0 : evalOnFinset Ξ v = 0 := by
+      change (evalOnFinset Ξ : MvPolynomial σ K →+* (Ξ → K)) v = 0
+      rwa [← RingHom.mem_ker, ker_evalOnFinset]
     calc ((evalOnFinset Ξ).toLinearMap.comp P.subtype) ⟨p, hp⟩
         = evalOnFinset Ξ p := rfl
       _ = evalOnFinset Ξ (p + v) - evalOnFinset Ξ v := by rw [map_add, add_sub_cancel_right]
@@ -695,20 +709,20 @@ unitriangular evaluation law `aeval (ξ i).1 (q j) = δ_{i, j}` whenever `i ≤ 
 def IsNewtonBasis (Ξ : Finset (σ → K)) (P : Submodule K (MvPolynomial σ K))
     (q : ι → MvPolynomial σ K) (ξ : ι ≃ Ξ) : Prop :=
   Submodule.span K (Set.range q) = P ∧
-    ∀ i j, i ≤ j → aeval (ξ i).1 (q j) = if i = j then 1 else 0
+    ∀ i j, i ≤ j → aeval (ξ i).val (q j) = if i = j then 1 else 0
 
 /-- Definitional formula for `MvPolynomial.IsNewtonBasis`. -/
 theorem isNewtonBasis_def (Ξ : Finset (σ → K)) (P : Submodule K (MvPolynomial σ K))
     (q : ι → MvPolynomial σ K) (ξ : ι ≃ Ξ) :
     IsNewtonBasis Ξ P q ξ ↔
       Submodule.span K (Set.range q) = P ∧
-        ∀ i j, i ≤ j → aeval (ξ i).1 (q j) = if i = j then 1 else 0 :=
+        ∀ i j, i ≤ j → aeval (ξ i).val (q j) = if i = j then 1 else 0 :=
   Iff.rfl
 
 private lemma eq_zero_of_unitriangular_aeval [Fintype ι] {Ξ : Finset (σ → K)}
     {q : ι → MvPolynomial σ K} {ξ : ι ≃ Ξ}
-    (htri : ∀ i j, i ≤ j → aeval (ξ i).1 (q j) = if i = j then 1 else 0)
-    {g : ι → K} (hg : ∀ i, aeval (ξ i).1 (∑ j, g j • q j) = 0) :
+    (htri : ∀ i j, i ≤ j → aeval (ξ i).val (q j) = if i = j then 1 else 0)
+    {g : ι → K} (hg : ∀ i, aeval (ξ i).val (∑ j, g j • q j) = 0) :
     ∀ i, g i = 0 := by
   classical
   intro i₀
@@ -720,7 +734,7 @@ private lemma eq_zero_of_unitriangular_aeval [Fintype ι] {Ξ : Finset (σ → K
   have hgm : g m ≠ 0 := (Finset.mem_filter.1 hm_mem).2
   have eval_m := hg m
   rw [map_sum] at eval_m
-  have hsum : (∑ j, aeval (ξ m).1 (g j • q j)) = g m := by
+  have hsum : (∑ j, aeval (ξ m).val (g j • q j)) = g m := by
     rw [Finset.sum_eq_single m]
     · rw [map_smul, htri m m le_rfl]
       simp
@@ -753,16 +767,16 @@ theorem mem_submodule (h : IsNewtonBasis Ξ P q ξ) (j : ι) : q j ∈ P :=
 
 /-- Upper unitriangular evaluation law `aeval (ξ i).1 (q j) = δ_{i, j}` for `i ≤ j`. -/
 theorem aeval_le (h : IsNewtonBasis Ξ P q ξ) {i j : ι} (hij : i ≤ j) :
-    aeval (ξ i).1 (q j) = if i = j then 1 else 0 :=
+    aeval (ξ i).val (q j) = if i = j then 1 else 0 :=
   h.2 i j hij
 
 /-- Diagonal normalization `aeval (ξ i).1 (q i) = 1` of a Newton basis. -/
-theorem aeval_self (h : IsNewtonBasis Ξ P q ξ) (i : ι) : aeval (ξ i).1 (q i) = 1 := by
+theorem aeval_self (h : IsNewtonBasis Ξ P q ξ) (i : ι) : aeval (ξ i).val (q i) = 1 := by
   simpa using h.aeval_le (i := i) (j := i) le_rfl
 
 /-- Strictly upper-triangular vanishing `aeval (ξ i).1 (q j) = 0` for `i < j`. -/
 theorem aeval_of_lt (h : IsNewtonBasis Ξ P q ξ) {i j : ι} (hij : i < j) :
-    aeval (ξ i).1 (q j) = 0 := by
+    aeval (ξ i).val (q j) = 0 := by
   simpa [hij.ne] using h.aeval_le hij.le
 
 /-- Every unitriangular Newton basis `q` is `K`-linearly independent in `MvPolynomial σ K`. -/
@@ -807,7 +821,7 @@ theorem isInterpolationSpace (h : IsNewtonBasis Ξ P q ξ) : IsInterpolationSpac
 `IsInterpolationSpace Ξ P` and an `ι`-indexed family `q` in `P` is upper unitriangular with respect
 to `ξ : ι ≃ Ξ`, then `q` automatically spans `P` and forms a Newton basis. -/
 theorem of_isInterpolationSpace (hP : IsInterpolationSpace Ξ P) (hq : ∀ j, q j ∈ P)
-    (htri : ∀ i j, i ≤ j → aeval (ξ i).1 (q j) = if i = j then 1 else 0) :
+    (htri : ∀ i j, i ≤ j → aeval (ξ i).val (q j) = if i = j then 1 else 0) :
     IsNewtonBasis Ξ P q ξ := by
   let : Fintype ι := Fintype.ofEquiv Ξ ξ.symm
   refine ⟨?_, htri⟩
@@ -927,8 +941,8 @@ theorem bmNewtonInterpolant_eq_sum_fin {σ K : Type*} [CommRing K] (pivots : Lis
     (newton : List (MvPolynomial σ K)) (f : MvPolynomial σ K) :
     bmNewtonInterpolant pivots newton f =
       ∑ k : Fin (min pivots.length newton.length),
-        C ((bmNewtonCoeffs pivots newton f)[k.1]'(by rw [length_bmNewtonCoeffs]; exact k.2)) *
-          (newton[k.1]'(lt_of_lt_of_le k.2 (Nat.min_le_right _ _))) := by
+        C ((bmNewtonCoeffs pivots newton f)[k.val]'(by rw [length_bmNewtonCoeffs]; exact k.isLt)) *
+          (newton[k.val]'(lt_of_lt_of_le k.isLt (Nat.min_le_right _ _))) := by
   induction pivots generalizing newton f with
   | nil => simp
   | cons ξ pivots ih =>
@@ -942,9 +956,9 @@ theorem bmNewtonInterpolant_eq_sum_fin {σ K : Type*} [CommRing K] (pivots : Lis
           have hmin : min (ξ :: pivots).length (q :: newton).length =
               min pivots.length newton.length + 1 := by simp [Nat.succ_min_succ]
           let term : Fin (min (ξ :: pivots).length (q :: newton).length) → MvPolynomial σ K :=
-            fun k ↦ C ((bmNewtonCoeffs (ξ :: pivots) (q :: newton) f)[k.1]'(by
-                rw [length_bmNewtonCoeffs]; exact k.2)) *
-              ((q :: newton)[k.1]'(lt_of_lt_of_le k.2 (Nat.min_le_right _ _)))
+            fun k ↦ C ((bmNewtonCoeffs (ξ :: pivots) (q :: newton) f)[k.val]'(by
+                rw [length_bmNewtonCoeffs]; exact k.isLt)) *
+              ((q :: newton)[k.val]'(lt_of_lt_of_le k.isLt (Nat.min_le_right _ _)))
           have hcongr : (∑ k, term k) = ∑ i : Fin (min pivots.length newton.length + 1),
               term (Fin.cast hmin.symm i) := (Fin.sum_congr' term hmin.symm).symm
           change C (aeval ξ f) * q + _ = ∑ k, term k
@@ -958,12 +972,12 @@ theorem getElem_bmNewtonCoeffs_eq_sub_sum {σ K : Type*} [CommRing K] (pivots : 
     (bmNewtonCoeffs pivots newton f)[k] =
       aeval (pivots[k]'(by rw [length_bmNewtonCoeffs] at hk; omega)) f -
         ∑ j : Fin k,
-          (bmNewtonCoeffs pivots newton f)[j.1]'(lt_trans j.2 hk) *
+          (bmNewtonCoeffs pivots newton f)[j.val]'(lt_trans j.isLt hk) *
             aeval (pivots[k]'(by rw [length_bmNewtonCoeffs] at hk; omega))
-              (newton[j.1]'(by
+              (newton[j.val]'(by
                 have hk' : k < min pivots.length newton.length := by
                   rwa [length_bmNewtonCoeffs] at hk
-                exact lt_trans j.2 (lt_of_lt_of_le hk' (Nat.min_le_right _ _)))) := by
+                exact lt_trans j.isLt (lt_of_lt_of_le hk' (Nat.min_le_right _ _)))) := by
   induction pivots generalizing newton f k with
   | nil => simp at hk
   | cons ξ pivots ih =>
@@ -996,7 +1010,7 @@ evaluation at every pivot point `ξ ∈ pivots`. -/
 theorem aeval_bmNewtonReduce_eq_zero {σ K : Type*} [CommRing K] {pivots : List (σ → K)}
     {newton : List (MvPolynomial σ K)} (hlen : pivots.length = newton.length)
     (htri : ∀ i j : Fin pivots.length, i ≤ j →
-      aeval pivots[i.1] (newton[j.1]'(hlen ▸ j.2)) = if i = j then 1 else 0)
+      aeval pivots[i.val] (newton[j.val]'(hlen ▸ j.isLt)) = if i = j then 1 else 0)
     (f : MvPolynomial σ K) {ξ : σ → K} (hξ : ξ ∈ pivots) :
     aeval ξ (bmNewtonReduce pivots newton f) = 0 := by
   induction pivots generalizing newton f with
@@ -1014,7 +1028,7 @@ theorem aeval_bmNewtonReduce_eq_zero {σ K : Type*} [CommRing K] {pivots : List 
               rw [map_sub, map_mul, aeval_C, Algebra.algebraMap_self, RingHom.id_apply, hq_head,
                 mul_one, sub_self]
             have hvanish : ∀ j : Fin pivots.length,
-                aeval ξ (newton[j.1]'(hlen' ▸ j.2)) = 0 := fun j ↦ by
+                aeval ξ (newton[j.val]'(hlen' ▸ j.isLt)) = 0 := fun j ↦ by
               have h0j : (0 : Fin (pivots.length + 1)) < j.succ := Fin.succ_pos j
               have hval := htri 0 j.succ h0j.le
               rw [ite_eq_right h0j.ne] at hval; simpa using hval
@@ -1022,7 +1036,7 @@ theorem aeval_bmNewtonReduce_eq_zero {σ K : Type*} [CommRing K] {pivots : List 
               bmNewtonInterpolant_eq_sum_fin, map_sum]
             refine Finset.sum_eq_zero fun k _ ↦ ?_
             rw [map_mul, aeval_C, Algebra.algebraMap_self, RingHom.id_apply,
-              hvanish ⟨k.1, lt_of_lt_of_le k.2 (Nat.min_le_left _ _)⟩, mul_zero]
+              hvanish ⟨k.val, lt_of_lt_of_le k.isLt (Nat.min_le_left _ _)⟩, mul_zero]
           · refine ih hlen' (fun i j hij ↦ ?_) (f - C (aeval η f) * q) hmem
             simpa [Fin.succ_le_succ_iff, Fin.succ_inj] using htri i.succ j.succ
               (Fin.succ_le_succ_iff.2 hij)
@@ -1032,7 +1046,7 @@ pivot point `ξ ∈ pivots`. -/
 theorem aeval_bmNewtonInterpolant_eq {σ K : Type*} [CommRing K] {pivots : List (σ → K)}
     {newton : List (MvPolynomial σ K)} (hlen : pivots.length = newton.length)
     (htri : ∀ i j : Fin pivots.length, i ≤ j →
-      aeval pivots[i.1] (newton[j.1]'(hlen ▸ j.2)) = if i = j then 1 else 0)
+      aeval pivots[i.val] (newton[j.val]'(hlen ▸ j.isLt)) = if i = j then 1 else 0)
     (f : MvPolynomial σ K) {ξ : σ → K} (hξ : ξ ∈ pivots) :
     aeval ξ (bmNewtonInterpolant pivots newton f) = aeval ξ f := by
   rw [bmNewtonInterpolant_def, map_sub, aeval_bmNewtonReduce_eq_zero hlen htri f hξ, sub_zero]
@@ -1043,26 +1057,28 @@ theorem nodup_of_unitriangular {σ K : Type*} [CommRing K] [Nontrivial K]
     {pivots : List (σ → K)} {newton : List (MvPolynomial σ K)}
     (hlen : pivots.length = newton.length)
     (htri : ∀ i j : Fin pivots.length, i ≤ j →
-      aeval pivots[i.1] (newton[j.1]'(hlen ▸ j.2)) = if i = j then 1 else 0) :
+      aeval pivots[i.val] (newton[j.val]'(hlen ▸ j.isLt)) = if i = j then 1 else 0) :
     pivots.Nodup := by
   rw [List.nodup_iff_injective_getElem]
   intro i j hij; dsimp only at hij
   by_contra hne
   rcases lt_or_gt_of_ne hne with hlt | hgt
-  · have h0 : aeval pivots[i.1] (newton[j.1]'(hlen ▸ j.2)) = 0 := by
+  · have h0 : aeval pivots[i.val] (newton[j.val]'(hlen ▸ j.isLt)) = 0 := by
       simpa [hlt.ne] using htri i j hlt.le
-    have h1 : aeval pivots[j.1] (newton[j.1]'(hlen ▸ j.2)) = 1 := by simpa using htri j j le_rfl
+    have h1 : aeval pivots[j.val] (newton[j.val]'(hlen ▸ j.isLt)) = 1 := by
+      simpa using htri j j le_rfl
     rw [hij] at h0; exact zero_ne_one (h0.symm.trans h1)
-  · have h0 : aeval pivots[j.1] (newton[i.1]'(hlen ▸ i.2)) = 0 := by
+  · have h0 : aeval pivots[j.val] (newton[i.val]'(hlen ▸ i.isLt)) = 0 := by
       simpa [hgt.ne] using htri j i hgt.le
-    have h1 : aeval pivots[i.1] (newton[i.1]'(hlen ▸ i.2)) = 1 := by simpa using htri i i le_rfl
+    have h1 : aeval pivots[i.val] (newton[i.val]'(hlen ▸ i.isLt)) = 1 := by
+      simpa using htri i i le_rfl
     rw [← hij] at h0; exact zero_ne_one (h0.symm.trans h1)
 
 /-- Canonical `Equiv` from `Fin pivots.length` onto `Ξ : Finset (σ → K)` induced by a duplicate-free
 list `pivots` enumerating `Ξ`. -/
 noncomputable def pivotsEquivOfNodup {σ K : Type*} {pivots : List (σ → K)} {Ξ : Finset (σ → K)}
     (hnodup : pivots.Nodup) (hmem : ∀ x, x ∈ pivots ↔ x ∈ Ξ) : Fin pivots.length ≃ Ξ :=
-  Equiv.ofBijective (fun i ↦ ⟨pivots[i.1], (hmem _).1 (List.getElem_mem _)⟩)
+  Equiv.ofBijective (fun i ↦ ⟨pivots[i.val], (hmem _).1 (List.getElem_mem _)⟩)
     ⟨fun i j hij ↦ List.nodup_iff_injective_getElem.1 hnodup (congrArg Subtype.val hij),
      fun ⟨x, hx⟩ ↦ let ⟨i, hi, hix⟩ := List.mem_iff_getElem.1 ((hmem x).2 hx)
       ⟨⟨i, hi⟩, Subtype.ext hix⟩⟩
@@ -1070,7 +1086,7 @@ noncomputable def pivotsEquivOfNodup {σ K : Type*} {pivots : List (σ → K)} {
 @[simp, grind =]
 theorem coe_pivotsEquivOfNodup_apply {σ K : Type*} {pivots : List (σ → K)} {Ξ : Finset (σ → K)}
     (hnodup : pivots.Nodup) (hmem : ∀ x, x ∈ pivots ↔ x ∈ Ξ) (i : Fin pivots.length) :
-    (pivotsEquivOfNodup hnodup hmem i : σ → K) = pivots[i.1] := rfl
+    (pivotsEquivOfNodup hnodup hmem i : σ → K) = pivots[i.val] := rfl
 
 /-- Any upper-unitriangular pair `(pivots, newton)` over a field `K` forms a bundled
 `MvPolynomial.IsNewtonBasis` on `Ξ` for `Submodule.span K {q | q ∈ newton}` whenever
@@ -1079,15 +1095,15 @@ theorem isNewtonBasis_of_unitriangular {σ K : Type*} [Field K] {pivots : List (
     {newton : List (MvPolynomial σ K)} {Ξ : Finset (σ → K)}
     (hlen : pivots.length = newton.length)
     (htri : ∀ i j : Fin pivots.length, i ≤ j →
-      aeval pivots[i.1] (newton[j.1]'(hlen ▸ j.2)) = if i = j then 1 else 0)
+      aeval pivots[i.val] (newton[j.val]'(hlen ▸ j.isLt)) = if i = j then 1 else 0)
     (hmem : ∀ x, x ∈ pivots ↔ x ∈ Ξ) :
     IsNewtonBasis Ξ (Submodule.span K {q | q ∈ newton})
-      (fun j : Fin pivots.length ↦ newton[j.1]'(hlen ▸ j.2))
+      (fun j : Fin pivots.length ↦ newton[j.val]'(hlen ▸ j.isLt))
       (pivotsEquivOfNodup (nodup_of_unitriangular hlen htri) hmem) := by
   refine ⟨?_, fun i j hij ↦ by simpa using htri i j hij⟩
   congr 1; ext p
   simp only [Set.mem_range, Set.mem_ofPred_eq, List.mem_iff_getElem]
-  exact ⟨fun ⟨j, hj⟩ ↦ ⟨j.1, hlen ▸ j.2, hj⟩, fun ⟨k, hk, hkp⟩ ↦ ⟨⟨k, hlen.symm ▸ hk⟩, hkp⟩⟩
+  exact ⟨fun ⟨j, hj⟩ ↦ ⟨j.val, hlen ▸ j.isLt, hj⟩, fun ⟨k, hk, hkp⟩ ↦ ⟨⟨k, hlen.symm ▸ hk⟩, hkp⟩⟩
 
 /-- When `(pivots, newton)` is upper unitriangular on `Ξ` and `newton` lies in an interpolation
 space `P` for `Ξ`, `bmNewtonInterpolant pivots newton f` coincides with `hP.lagrangeProjector f`. -/
@@ -1095,7 +1111,7 @@ theorem bmNewtonInterpolant_eq_lagrangeProjector {σ K : Type*} [Field K] {pivot
     {newton : List (MvPolynomial σ K)} {Ξ : Finset (σ → K)} {P : Submodule K (MvPolynomial σ K)}
     (hP : IsInterpolationSpace Ξ P) (hlen : pivots.length = newton.length)
     (htri : ∀ i j : Fin pivots.length, i ≤ j →
-      aeval pivots[i.1] (newton[j.1]'(hlen ▸ j.2)) = if i = j then 1 else 0)
+      aeval pivots[i.val] (newton[j.val]'(hlen ▸ j.isLt)) = if i = j then 1 else 0)
     (hmem : ∀ x, x ∈ pivots ↔ x ∈ Ξ) (hqP : ∀ q ∈ newton, q ∈ P) (f : MvPolynomial σ K) :
     bmNewtonInterpolant pivots newton f = hP.lagrangeProjector f := by
   symm

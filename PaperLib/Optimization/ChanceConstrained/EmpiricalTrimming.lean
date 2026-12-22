@@ -54,6 +54,11 @@ trimmings on measurable and metric spaces:
   `ChanceConstrained.isCompact_empiricalTrimmingSet_probabilityMeasure`,
   `ChanceConstrained.isCompact_empiricalTrimmingSet_wassersteinSpace`,
   `ChanceConstrained.dirac_two_notMem_empiricalTrimmingSet_real_fin3`.
+
+## References
+
+* Adrián Esteban-Pérez, Juan M. Morales, *Distributionally Robust Optimal Power Flow with
+  Contextual Information*, arXiv:2109.07896 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -442,18 +447,18 @@ theorem isCompact_empiricalTrimmingSet_probabilityMeasure {Ξ : Type*} [Topologi
   have hK : IsCompact K := isCompact_setOf_isEmpiricalTrimmingWeights N α
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   let f : K → ProbabilityMeasure Ξ := fun b ↦
-    ⟨finiteProbMeasure ξ b.1, isProbabilityMeasure_finiteProbMeasure ξ b.2.isWeightVec⟩
+    ⟨finiteProbMeasure ξ b.val, isProbabilityMeasure_finiteProbMeasure ξ b.property.isWeightVec⟩
   have hf_cont : Continuous f := by
     rw [ProbabilityMeasure.continuous_iff_forall_continuous_integral]
     intro g
     have hg : StronglyMeasurable (g : Ξ → ℝ) := g.continuous.measurable.stronglyMeasurable
     have heq : (fun b : K ↦ ∫ x, g x ∂(f b : Measure Ξ)) =
-        fun b : K ↦ ∑ i : Fin N, b.1 i * g (ξ i) := by
+        fun b : K ↦ ∑ i : Fin N, b.val i * g (ξ i) := by
       ext b
-      exact (integral_finiteProbMeasure_continuous ξ b.2.nonneg hg).2
+      exact (integral_finiteProbMeasure_continuous ξ b.property.nonneg hg).2
     rw [heq]
     exact continuous_finsetSum Finset.univ fun i _ ↦
-      ((continuous_apply i).comp continuous_subtype_val).mul continuous_const
+      ((continuous_apply i).comp continuous_subtypeVal).mul continuous_const
   have hrange : {μ : ProbabilityMeasure Ξ | (μ : Measure Ξ) ∈ empiricalTrimmingSet α ξ} =
       Set.range f := by
     ext μ
@@ -481,11 +486,11 @@ theorem isCompact_empiricalTrimmingSet_wassersteinSpace {Ξ : Type*} [PseudoMetr
   · obtain ⟨b₀, hb₀⟩ := hK_ne
     have hN : 0 < N := hb₀.domain_pos_le.1
     let i₀ : Fin N := ⟨0, hN⟩
-    have hm_mom : ∀ b : K, TauCeti.HasFiniteMoment 1 (finiteProbMeasure ξ b.1) := fun b ↦
-      b.2.isWeightVec.hasFiniteMoment_finiteProbMeasure ξ 1
+    have hm_mom : ∀ b : K, TauCeti.HasFiniteMoment 1 (finiteProbMeasure ξ b.val) := fun b ↦
+      b.property.isWeightVec.hasFiniteMoment_finiteProbMeasure ξ 1
     let f : K → TauCeti.WassersteinSpace 1 Ξ := fun b ↦
       TauCeti.WassersteinSpace.mk
-        ⟨finiteProbMeasure ξ b.1, isProbabilityMeasure_finiteProbMeasure ξ b.2.isWeightVec⟩
+        ⟨finiteProbMeasure ξ b.val, isProbabilityMeasure_finiteProbMeasure ξ b.property.isWeightVec⟩
         (hm_mom b)
     have hf_cont : Continuous f := by
       let D : ℝ := ∑ i : Fin N, dist (ξ i) (ξ i₀)
@@ -495,49 +500,51 @@ theorem isCompact_empiricalTrimmingSet_wassersteinSpace {Ξ : Type*} [PseudoMetr
       have hfin : (0 : ℝ) < (N : ℝ) * (D + 1) := by positivity
       refine ⟨ε / ((N : ℝ) * (D + 1)), div_pos hε hfin, fun b hb ↦ ?_⟩
       rw [TauCeti.WassersteinSpace.dist_def]
-      have hf_eq : ∀ w : K, ((f w : ProbabilityMeasure Ξ) : Measure Ξ) = finiteProbMeasure ξ w.1 :=
+      have hf_eq : ∀ w : K, ((f w : ProbabilityMeasure Ξ) : Measure Ξ) =
+          finiteProbMeasure ξ w.val :=
         fun w ↦ congrArg ProbabilityMeasure.toMeasure (TauCeti.WassersteinSpace.coe_mk _ _)
       rw [hf_eq b, hf_eq b₀']
-      let _ : IsProbabilityMeasure (finiteProbMeasure ξ b.1) :=
-        isProbabilityMeasure_finiteProbMeasure ξ b.2.isWeightVec
-      let _ : IsProbabilityMeasure (finiteProbMeasure ξ b₀'.1) :=
-        isProbabilityMeasure_finiteProbMeasure ξ b₀'.2.isWeightVec
+      let _ : IsProbabilityMeasure (finiteProbMeasure ξ b.val) :=
+        isProbabilityMeasure_finiteProbMeasure ξ b.property.isWeightVec
+      let _ : IsProbabilityMeasure (finiteProbMeasure ξ b₀'.val) :=
+        isProbabilityMeasure_finiteProbMeasure ξ b₀'.property.isWeightVec
       have hW_eq := TauCeti.wassersteinEDist_one_eq_iSup_apply_eq_zero
         (hm_mom b) (hm_mom b₀') (ξ i₀)
       have hbound : ∀ (g : Ξ → ℝ), LipschitzWith 1 g → g (ξ i₀) = 0 →
-          ENNReal.ofReal (∫ x, g x ∂finiteProbMeasure ξ b.1 -
-            ∫ x, g x ∂finiteProbMeasure ξ b₀'.1) ≤
+          ENNReal.ofReal (∫ x, g x ∂finiteProbMeasure ξ b.val -
+            ∫ x, g x ∂finiteProbMeasure ξ b₀'.val) ≤
             ENNReal.ofReal (D * dist b b₀') := fun g hg hg0 ↦ by
         apply ENNReal.ofReal_le_ofReal
-        have hint : ∀ w : K, ∫ x, g x ∂finiteProbMeasure ξ w.1 =
-            ∑ i : Fin N, w.1 i * g (ξ i) := fun w ↦ by
+        have hint : ∀ w : K, ∫ x, g x ∂finiteProbMeasure ξ w.val =
+            ∑ i : Fin N, w.val i * g (ξ i) := fun w ↦ by
           rw [finiteProbMeasure_def, integral_finsetSum_measure (fun i _ ↦
             (integrable_dirac' hg.continuous.measurable.stronglyMeasurable (by simp)).smul_measure
               ENNReal.ofReal_ne_top)]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [integral_smul_measure, integral_dirac' _ _
             hg.continuous.measurable.stronglyMeasurable,
-            ENNReal.toReal_ofReal (w.2.nonneg i), smul_eq_mul]
+            ENNReal.toReal_ofReal (w.property.nonneg i), smul_eq_mul]
         rw [hint b, hint b₀', ← Finset.sum_sub_distrib]
-        calc ∑ i : Fin N, (b.1 i * g (ξ i) - b₀'.1 i * g (ξ i))
-            = ∑ i : Fin N, (b.1 i - b₀'.1 i) * g (ξ i) :=
+        calc ∑ i : Fin N, (b.val i * g (ξ i) - b₀'.val i * g (ξ i))
+            = ∑ i : Fin N, (b.val i - b₀'.val i) * g (ξ i) :=
               Finset.sum_congr rfl fun i _ ↦ by ring
-          _ ≤ ∑ i : Fin N, |b.1 i - b₀'.1 i| * |g (ξ i)| :=
+          _ ≤ ∑ i : Fin N, |b.val i - b₀'.val i| * |g (ξ i)| :=
               Finset.sum_le_sum fun i _ ↦ (le_abs_self _).trans_eq (abs_mul _ _)
           _ ≤ ∑ i : Fin N, dist b b₀' * dist (ξ i) (ξ i₀) := by
               refine Finset.sum_le_sum fun i _ ↦ mul_le_mul ?_ ?_ (abs_nonneg _) dist_nonneg
-              · exact (Real.dist_eq (b.1 i) (b₀'.1 i)).symm.le.trans (dist_le_pi_dist b.1 b₀'.1 i)
+              · exact (Real.dist_eq (b.val i) (b₀'.val i)).symm.le.trans
+                  (dist_le_pi_dist b.val b₀'.val i)
               · simpa [hg0, Real.dist_eq] using hg.dist_le_mul (ξ i) (ξ i₀)
           _ = D * dist b b₀' := by
               rw [← Finset.mul_sum, mul_comm]
-      have hW_le : TauCeti.wassersteinEDist 1 (finiteProbMeasure ξ b.1)
-          (finiteProbMeasure ξ b₀'.1) ≤ ENNReal.ofReal (D * dist b b₀') := by
+      have hW_le : TauCeti.wassersteinEDist 1 (finiteProbMeasure ξ b.val)
+          (finiteProbMeasure ξ b₀'.val) ≤ ENNReal.ofReal (D * dist b b₀') := by
         rw [hW_eq]
         exact iSup₂_le fun g hg ↦ iSup_le fun hg0 ↦ hbound g hg hg0
-      have hreal : (TauCeti.wassersteinEDist 1 (finiteProbMeasure ξ b.1)
-          (finiteProbMeasure ξ b₀'.1)).toReal ≤ D * dist b b₀' := by
-        calc (TauCeti.wassersteinEDist 1 (finiteProbMeasure ξ b.1)
-              (finiteProbMeasure ξ b₀'.1)).toReal
+      have hreal : (TauCeti.wassersteinEDist 1 (finiteProbMeasure ξ b.val)
+          (finiteProbMeasure ξ b₀'.val)).toReal ≤ D * dist b b₀' := by
+        calc (TauCeti.wassersteinEDist 1 (finiteProbMeasure ξ b.val)
+              (finiteProbMeasure ξ b₀'.val)).toReal
             ≤ (ENNReal.ofReal (D * dist b b₀')).toReal :=
               ENNReal.toReal_mono ENNReal.ofReal_ne_top hW_le
           _ = D * dist b b₀' := ENNReal.toReal_ofReal (mul_nonneg hD_nonneg dist_nonneg)
@@ -552,7 +559,7 @@ theorem isCompact_empiricalTrimmingSet_wassersteinSpace {Ξ : Type*} [PseudoMetr
               mul_lt_mul_of_pos_left hb hfin
           _ = ε := mul_div_cancel₀ _ hfin.ne'
       exact hreal.trans_lt hlt
-    have hf_eq : ∀ w : K, ((f w : ProbabilityMeasure Ξ) : Measure Ξ) = finiteProbMeasure ξ w.1 :=
+    have hf_eq : ∀ w : K, ((f w : ProbabilityMeasure Ξ) : Measure Ξ) = finiteProbMeasure ξ w.val :=
       fun w ↦ congrArg ProbabilityMeasure.toMeasure (TauCeti.WassersteinSpace.coe_mk _ _)
     have hrange : {μ : TauCeti.WassersteinSpace 1 Ξ |
         ((μ : ProbabilityMeasure Ξ) : Measure Ξ) ∈ empiricalTrimmingSet α ξ} =

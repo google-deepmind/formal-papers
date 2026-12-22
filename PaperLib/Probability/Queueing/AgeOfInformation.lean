@@ -39,6 +39,12 @@ One Update?*, IEEE INFOCOM 2012):
   `ProbabilityTheory.strictMonoOn_mm1NormAverageAoI_Ico`,
   `ProbabilityTheory.isMinOn_mm1NormAverageAoI_mm1NormOptLoad`,
   `ProbabilityTheory.mm1NormOptLoad_bounds`.
+
+## References
+
+* Laura Crosara, Nicola Laurenti, Leonardo Badia, *It Is Rude to Ask a Sensor Its
+  Age-of-Information: Status Updates Against an Eavesdropping Node*, arXiv:2306.08475 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

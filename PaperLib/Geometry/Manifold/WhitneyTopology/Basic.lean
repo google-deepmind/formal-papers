@@ -45,6 +45,11 @@ on `C^∞⟮IM, M; IN, N⟯`; use `open scoped Manifold.WhitneyCInf` to activate
 - Concrete witnesses on `ℝ → ℝ`: `Manifold.isProperMap_contMDiffMap_id_real`,
   `Manifold.not_isProperMap_contMDiffMap_const_real`,
   `Manifold.exists_jetBasicOpen_sep_id_zero_real`.
+
+## References
+
+* Shunsuke Ichiki, *Non-density of $C^0$-stable mappings on non-compact manifolds*,
+  arXiv:2301.01553 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -246,10 +251,10 @@ theorem whitneyCInfTopology_le_manifoldWeakWhitneyTopology [T2Space M] :
   have he' : e' ∈ IsManifold.maximalAtlas IN ∞ N := IsManifold.chart_mem_maximalAtlas _
   let K_M : Set M := (extChartAt IM x).symm '' ((↑) '' K)
   have hK_M_compact : IsCompact K_M :=
-    (hK.image continuous_subtype_val).image_of_continuousOn
+    (hK.image continuous_subtypeVal).image_of_continuousOn
       ((continuousOn_extChartAt_symm x).mono (by
         rintro _ ⟨z, _, rfl⟩
-        exact z.2))
+        exact z.property))
   have hK_M_compl_open : IsOpen K_Mᶜ := hK_M_compact.isClosed.isOpen_compl
   let W : Set (JetCoordSpace E F m) :=
     (fun p : JetCoordSpace E F m ↦ p.2 ⟨m, Nat.lt_succ_self m⟩) ⁻¹' V
@@ -268,33 +273,33 @@ theorem whitneyCInfTopology_le_manifoldWeakWhitneyTopology [T2Space M] :
       by_cases hw : w ∈ K_M
       · obtain ⟨_, ⟨z, hzK, rfl⟩, rfl⟩ := hw
         refine Or.inr ((jetExt_mem_jetChartOpen_iff he he').mpr ⟨⟨?_, ?_⟩, ?_⟩)
-        · exact (extChartAt_source IM x) ▸ (extChartAt IM x).map_target z.2
+        · exact (extChartAt_source IM x) ▸ (extChartAt IM x).map_target z.property
         · exact (extChartAt_source IN y) ▸ (hf z hzK).1
-        · have hrinv : e.extend IM ((extChartAt IM x).symm z.1) = z.1 :=
-            (extChartAt IM x).right_inv z.2
+        · have hrinv : e.extend IM ((extChartAt IM x).symm z.val) = z.val :=
+            (extChartAt IM x).right_inv z.property
           have hiter : iteratedFDeriv ℝ m
-              (e'.extend IN ∘ f ∘ (e.extend IM).symm) (e.extend IM ((extChartAt IM x).symm z.1)) =
+              (e'.extend IN ∘ f ∘ (e.extend IM).symm) (e.extend IM ((extChartAt IM x).symm z.val)) =
               iteratedFDerivWithin ℝ m
-                (extChartAt IN y ∘ f ∘ (extChartAt IM x).symm) (extChartAt IM x).target z.1 := by
+                (extChartAt IN y ∘ f ∘ (extChartAt IM x).symm) (extChartAt IM x).target z.val := by
             rw [hrinv]
-            exact (iteratedFDerivWithin_of_isOpen m (isOpen_extChartAt_target x) z.2).symm
+            exact (iteratedFDerivWithin_of_isOpen m (isOpen_extChartAt_target x) z.property).symm
           simpa only [W, Set.mem_preimage, hiter] using (hf z hzK).2
       · exact Or.inl hw
     · intro hf z hzK
-      have hz_mem : (extChartAt IM x).symm z.1 ∈ K_M :=
-        ⟨z.1, ⟨z, hzK, rfl⟩, rfl⟩
-      rcases hf ((extChartAt IM x).symm z.1) with hnot | hchart
+      have hz_mem : (extChartAt IM x).symm z.val ∈ K_M :=
+        ⟨z.val, ⟨z, hzK, rfl⟩, rfl⟩
+      rcases hf ((extChartAt IM x).symm z.val) with hnot | hchart
       · exact False.elim (hnot hz_mem)
       · obtain ⟨⟨_, hfy⟩, hWmem⟩ := (jetExt_mem_jetChartOpen_iff he he').mp hchart
         refine ⟨(extChartAt_source IN y).symm ▸ hfy, ?_⟩
-        have hrinv : e.extend IM ((extChartAt IM x).symm z.1) = z.1 :=
-          (extChartAt IM x).right_inv z.2
+        have hrinv : e.extend IM ((extChartAt IM x).symm z.val) = z.val :=
+          (extChartAt IM x).right_inv z.property
         have hiter : iteratedFDerivWithin ℝ m
-            (extChartAt IN y ∘ f ∘ (extChartAt IM x).symm) (extChartAt IM x).target z.1 =
+            (extChartAt IN y ∘ f ∘ (extChartAt IM x).symm) (extChartAt IM x).target z.val =
             iteratedFDeriv ℝ m (e'.extend IN ∘ f ∘ (e.extend IM).symm)
-              (e.extend IM ((extChartAt IM x).symm z.1)) := by
+              (e.extend IM ((extChartAt IM x).symm z.val)) := by
           rw [hrinv]
-          exact iteratedFDerivWithin_of_isOpen m (isOpen_extChartAt_target x) z.2
+          exact iteratedFDerivWithin_of_isOpen m (isOpen_extChartAt_target x) z.property
         simpa only [W, Set.mem_preimage, hiter] using hWmem
   rw [heq]
   exact isOpen_jetBasicOpen hO
@@ -376,10 +381,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- Underlying smooth map of a proper smooth map. -/
 @[expose]
 def ProperSmoothMap.coe (f : ProperSmoothMap IM IN M N) : C^∞⟮IM, M; IN, N⟯ :=
-  f.1
+  f.val
 
 /-- Defining formula for `Manifold.ProperSmoothMap.coe`. -/
-theorem ProperSmoothMap.coe_def (f : ProperSmoothMap IM IN M N) : f.coe = f.1 := rfl
+theorem ProperSmoothMap.coe_def (f : ProperSmoothMap IM IN M N) : f.coe = f.val := rfl
 
 @[simp]
 theorem ProperSmoothMap.coe_mk (f : C^∞⟮IM, M; IN, N⟯) (hf : IsProperMap f) :
@@ -392,8 +397,8 @@ theorem ProperSmoothMap.coe_injective :
 
 /-- Every proper smooth map is proper as a function `M → N`. -/
 theorem ProperSmoothMap.isProperMap (f : ProperSmoothMap IM IN M N) :
-    IsProperMap (f.1 : M → N) :=
-  f.2
+    IsProperMap (f.val : M → N) :=
+  f.property
 
 /-- Every smooth map from a compact manifold `M` into a Hausdorff manifold `N` is proper. -/
 theorem isProperMap_of_compactSpace [CompactSpace M] [T2Space N] (f : C^∞⟮IM, M; IN, N⟯) :
@@ -418,17 +423,17 @@ attribute [local instance] whitneyCInfTopology
 Whitney $C^\infty$-topology. -/
 def properSmoothMapHomeomorphOfCompact [CompactSpace M] :
     ProperSmoothMap IM IN M N ≃ₜ C^∞⟮IM, M; IN, N⟯ where
-  toFun f := f.1
+  toFun f := f.val
   invFun f := ⟨f, isProperMap_of_compactSpace f⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := continuous_subtype_val
+  continuous_toFun := continuous_subtypeVal
   continuous_invFun := continuous_id.subtype_mk _
 
 @[simp]
 theorem properSmoothMapHomeomorphOfCompact_apply [CompactSpace M]
     (f : ProperSmoothMap IM IN M N) :
-    properSmoothMapHomeomorphOfCompact f = f.1 := by
+    properSmoothMapHomeomorphOfCompact f = f.val := by
   rfl
 
 @[simp]
@@ -510,46 +515,47 @@ theorem continuous_jetExt_of_contMDiff_prod
     (e.open_source.preimage continuous_snd).inter (e'.open_source.preimage hG.continuous)
   have hp₀_mem : (a₀, x₀) ∈ U_dom := ⟨mem_chart_source H x₀, mem_chart_source G_N (G a₀ x₀)⟩
   let Φ : U_dom → A × (extChartAt IM x₀).target := fun p ↦
-    (p.1.1, ⟨extChartAt IM x₀ p.1.2,
-      (extChartAt IM x₀).map_source ((extChartAt_source IM x₀).symm ▸ p.2.1)⟩)
+    (p.val.1, ⟨extChartAt IM x₀ p.val.2,
+      (extChartAt IM x₀).map_source ((extChartAt_source IM x₀).symm ▸ p.property.1)⟩)
   have hΦ_cont : Continuous Φ := by
-    refine (continuous_fst.comp continuous_subtype_val).prodMk ?_
+    refine (continuous_fst.comp continuous_subtypeVal).prodMk ?_
     refine Continuous.subtype_mk ?_ _
     have hcont : ContinuousOn (extChartAt IM x₀) e.source :=
       (continuousOn_extChartAt x₀).mono (by rw [extChartAt_source])
-    exact hcont.comp_continuous (continuous_snd.comp continuous_subtype_val) fun p ↦ p.2.1
+    exact hcont.comp_continuous (continuous_snd.comp continuous_subtypeVal) fun p ↦ p.property.1
   let S : Set (A × (extChartAt IM x₀).target) :=
-    { z | G z.1 ((extChartAt IM x₀).symm z.2.1) ∈ (extChartAt IN (G a₀ x₀)).source }
+    { z | G z.1 ((extChartAt IM x₀).symm z.2.val) ∈ (extChartAt IN (G a₀ x₀)).source }
   have hΦ_maps : ∀ p : U_dom, Φ p ∈ S := fun p ↦ by
-    have hx : p.1.2 ∈ (extChartAt IM x₀).source := (extChartAt_source IM x₀).symm ▸ p.2.1
-    change G p.1.1 ((extChartAt IM x₀).symm (extChartAt IM x₀ p.1.2)) ∈
+    have hx : p.val.2 ∈ (extChartAt IM x₀).source := (extChartAt_source IM x₀).symm ▸ p.property.1
+    change G p.val.1 ((extChartAt IM x₀).symm (extChartAt IM x₀ p.val.2)) ∈
       (extChartAt IN (G a₀ x₀)).source
     rw [(extChartAt IM x₀).left_inv hx, extChartAt_source]
-    exact p.2.2
+    exact p.property.2
   let liftJet : U_dom → jetChartDomain (IM := IM) (IN := IN) (r := k) e e' := fun p ↦
-    ⟨jetExt IM IN k (G p.1.1) p.1.2, (jetExt_mem_jetChartDomain_iff).mpr p.2⟩
+    ⟨jetExt IM IN k (G p.val.1) p.val.2, (jetExt_mem_jetChartDomain_iff).mpr p.property⟩
   have hcoord_cont : Continuous (jetChartCoord he he' ∘ liftJet) := by
     have hcoord_eq : (jetChartCoord he he' ∘ liftJet) = fun p : U_dom ↦
-        ((Φ p).2.1, fun m : Fin (k + 1) ↦
+        ((Φ p).2.val, fun m : Fin (k + 1) ↦
           iteratedFDerivWithin ℝ m
             (fun b ↦ extChartAt IN (G a₀ x₀) (G (Φ p).1 ((extChartAt IM x₀).symm b)))
-            (extChartAt IM x₀).target (Φ p).2.1) := by
+            (extChartAt IM x₀).target (Φ p).2.val) := by
       funext p
       rw [Function.comp_apply]
       dsimp only [liftJet]
       rw [jetChartCoord_jetExt he he']
       refine Prod.ext rfl ?_
       funext m
-      exact (iteratedFDerivWithin_of_isOpen (m : ℕ) (isOpen_extChartAt_target x₀) (Φ p).2.2).symm
+      exact (iteratedFDerivWithin_of_isOpen (m : ℕ) (isOpen_extChartAt_target x₀)
+          (Φ p).2.property).symm
     rw [hcoord_eq]
-    refine (continuous_subtype_val.comp (continuous_snd.comp hΦ_cont)).prodMk ?_
+    refine (continuous_subtypeVal.comp (continuous_snd.comp hΦ_cont)).prodMk ?_
     refine continuous_pi fun m ↦ ?_
     have hm_cont := hG.continuousOn_iteratedFDerivWithin_extChartAt x₀ (G a₀ x₀) (m : ℕ) (by simp)
     exact hm_cont.comp_continuous hΦ_cont hΦ_maps
   have hlift_cont : Continuous liftJet :=
     (isEmbedding_jetChartCoord he he').continuous_iff.mpr hcoord_cont
   have hU_contOn : ContinuousOn (fun p : A × M ↦ jetExt IM IN k (G p.1) p.2) U_dom :=
-    continuousOn_iff_continuous_domRestrict.mpr (continuous_subtype_val.comp hlift_cont)
+    continuousOn_iff_continuous_domRestrict.mpr (continuous_subtypeVal.comp hlift_cont)
   exact hU_contOn.continuousAt (hU_dom_open.mem_nhds hp₀_mem)
 
 /-- Compact-support jet containment: if a jointly smooth parameter family

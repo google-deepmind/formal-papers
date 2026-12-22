@@ -34,6 +34,12 @@ witnesses over $\mathbb{F}_2$.
 - `Rep.isGreenCorrespondent_permFinThree_zmod_two`,
   `Rep.not_isGreenCorrespondent_permFinThree_leftRegular_zmod_two`: concrete $\mathfrak{S}_3$
   witnesses over `ZMod 2`.
+
+## References
+
+* Morton E. Harris, *A Classification of the Isomorphism Types of Indecomposable and Simple
+  Modules that Refines the Green Theory in Finite Group Modular Representation Theory*,
+  arXiv:2501.17197 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -206,12 +212,12 @@ private lemma exists_notMem_le_inf_conj_smul_of_retract_mackeyOffDiag {P Q N : S
               ePN.toMonoidHom.comp ePN.symm.toMonoidHom = MonoidHom.id P)))
   have hU_rel := (hIndN_rel.of_iso eIndP).of_retract rUS.i rUS.r rUS.retract
   have hsub_le_P : (K_PN.map (P.subgroupOf N).subtype).map N.subtype ≤ P := by
-    rintro _ ⟨_, ⟨y, _, rfl⟩, rfl⟩; exact Subgroup.mem_subgroupOf.mp y.2
+    rintro _ ⟨_, ⟨y, _, rfl⟩, rfl⟩; exact Subgroup.mem_subgroupOf.mp y.property
   have heq_P := hP.eq_of_le_of_isRelProjective hsub_le_P hU_rel
   refine ⟨(n₀ : G) * g₀, fun hmem ↦ hg₀_not ?_, fun x hxP ↦ Subgroup.mem_inf.mpr ⟨hPQ hxP, ?_⟩⟩
-  · exact (by group : g₀ = (n₀ : G)⁻¹ * ((n₀ : G) * g₀)) ▸ N.mul_mem (N.inv_mem n₀.2) hmem
+  · exact (by group : g₀ = (n₀ : G)⁻¹ * ((n₀ : G) * g₀)) ▸ N.mul_mem (N.inv_mem n₀.property) hmem
   · obtain ⟨_, ⟨y, hyK, rfl⟩, rfl⟩ := heq_P.symm ▸ hxP
-    have hy_conj := (TauCeti.mem_conj_smul n₀ H₀ y.1).mp (Subgroup.mem_subgroupOf.mp hyK).2
+    have hy_conj := (TauCeti.mem_conj_smul n₀ H₀ y.val).mp (Subgroup.mem_subgroupOf.mp hyK).2
     have hy_g0 := (TauCeti.mem_conj_smul g₀ Q _).mp (Subgroup.mem_subgroupOf.mp hy_conj).2
     exact (TauCeti.mem_conj_smul ((n₀ : G) * g₀) Q _).mpr (by simpa [mul_assoc] using hy_g0)
 
@@ -267,12 +273,12 @@ theorem exists_greenCorrespondent_ind {Q N : Subgroup G}
   have : Module.Finite k L := module_finite_of_retract rLX
   have := (Rep.indecomposable_iff_isLocalRing_end_of_field L).mp hL_ind
   obtain ⟨j, ⟨rLj⟩⟩ := exists_retract_of_retract_biproduct rLX
-  obtain ⟨eLUj⟩ := nonempty_iso_of_retract_indecomposable hL_ind (hU_ind j.1) rLj
-  obtain ⟨P_j, hPj_le, hPj_vtx⟩ := Rep.exists_isGreenVertex_le Q (hU_ind j.1) (hU_relQ j.1)
-  have rResUj_X : Retract (FR.obj (U_fam j.1)) (FR.obj X) :=
+  obtain ⟨eLUj⟩ := nonempty_iso_of_retract_indecomposable hL_ind (hU_ind j.val) rLj
+  obtain ⟨P_j, hPj_le, hPj_vtx⟩ := Rep.exists_isGreenVertex_le Q (hU_ind j.val) (hU_relQ j.val)
+  have rResUj_X : Retract (FR.obj (U_fam j.val)) (FR.obj X) :=
     { i := FR.map (biproduct.ι (Subtype.restrict (· ≠ i₀) U_fam) j)
       r := FR.map (biproduct.π (Subtype.restrict (· ≠ i₀) U_fam) j)
-      retract := by rw [← FR.map_comp, biproduct.ι_π_self]; exact FR.map_id (U_fam j.1) }
+      retract := by rw [← FR.map_comp, biproduct.ι_π_self]; exact FR.map_id (U_fam j.val) }
   obtain ⟨g, hg_not, hPj_inf⟩ := exists_notMem_le_inf_conj_smul_of_retract_mackeyOffDiag
     hQleN hPj_le hPj_vtx hW.isRelProjective (rResUj_X.trans rResX_off)
   have hsub_Pj : Subgroup.IsSubconjugate P_j (Q ⊓ MulAut.conj g • Q) :=

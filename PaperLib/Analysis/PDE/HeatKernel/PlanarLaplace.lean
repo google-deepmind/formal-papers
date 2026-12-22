@@ -49,6 +49,12 @@ exterior masses of `TauCeti.heatKernel`, and radial origin convolution formulas:
   exact centered disk/exterior masses and origin Laplace formulas.
 * `MeasureTheory.integral_heatKernel_ball_two_sqrt`:
   parabolic disk witness on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Patrick Maheux, *Upper bounds for the blow-up time of the 2-D parabolic-elliptic
+  Patlak-Keller-Segel model of chemotaxis*, arXiv:2306.07076 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

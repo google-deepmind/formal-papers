@@ -38,6 +38,11 @@ simulator to `Dynamics.conwayLife`, `Dynamics.IsFiniteOscillator`, and
   `Dynamics.isFiniteOscillator_decodeBitboard_blinker5x5`,
   `Dynamics.safeBitboardStep_border_eq_none`: concrete period-`2` blinker and border-guard
   non-vacuity witnesses on a `5 × 5` bitboard.
+
+## References
+
+* Nico Brown, Carson Cheng, Tanner Jacobi, Maia Karpovich, Matthias Merzenich, et al., *Conway's
+  Game of Life is Omniperiodic*, arXiv:2312.02799 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

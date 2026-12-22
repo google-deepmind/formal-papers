@@ -46,6 +46,9 @@ functionals that are only Gâteaux differentiable with norm-to-weak* continuous 
 * N. Ghoussoub, *Duality and Perturbation Methods in Critical Point Theory*, Cambridge University
   Press, 1993.
 * M. Struwe, *Variational Methods*, Springer, 1996.
+* Lucas da Silva, Marco Souto, *A Generalized Choquard equation with weighted anisotropic
+  Stein-Weiss potential on nonreflexive Orlicz-Sobolev Spaces*, arXiv:2301.08899 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -670,7 +673,7 @@ theorem exists_pathSupremum_add_smul_le_of_hasWeakStarGateauxDeriv {K E : Type*}
     γ₀.continuous.comp (continuous_fst.comp continuous_snd)
   have hpt : Continuous (fun q : ℝ × P ↦ γ₀ q.2.1 + (q.1 * (q.2.2 : ℝ)) • W q.2.1) :=
     hγ_proj.add ((continuous_fst.mul
-      (continuous_subtype_val.comp (continuous_snd.comp continuous_snd))).smul
+      (continuous_subtypeVal.comp (continuous_snd.comp continuous_snd))).smul
         (W.continuous.comp (continuous_fst.comp continuous_snd)))
   have hcont_eval (p_map : ℝ × P → E) (hp : Continuous p_map) :
       Continuous (fun q : ℝ × P ↦ dφ (p_map q) (W q.2.1)) := by
@@ -717,7 +720,7 @@ theorem exists_pathSupremum_add_smul_le_of_hasWeakStarGateauxDeriv {K E : Type*}
     (fun u _ ↦ (hg_deriv u).continuousAt.continuousWithinAt) (fun u _ ↦ hg_deriv u)
   have hstep : φ ((γ₀ + t • W) w) ≤ φ (γ₀ w) + t * (dφ (γ₀ w) (W w) + (1 / 4) * δ) := by
     have hg1 : g 1 = φ ((γ₀ + t • W) w) := by
-      simp [g, ContinuousMap.add_apply, ContinuousMap.smul_apply]
+      simp [g, add_apply, smul_apply]
     have hg0 : g 0 = φ (γ₀ w) := by simp [g]
     linarith [hslope, mul_le_mul_of_nonneg_left (hFt_le w τ (Ioo_subset_Icc_self hτ)) ht_pos.le]
   by_cases hnear : pathSupremum φ γ₀ - δ ^ 2 ≤ φ (γ₀ w)

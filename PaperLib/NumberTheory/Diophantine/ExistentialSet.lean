@@ -127,7 +127,7 @@ private theorem exists_finset_mvPolynomial_of_poly {n : ℕ} {β : Type} (p : Po
     ∃ (B : Finset β) (P : MvPolynomial (Fin n ⊕ B) ℤ),
       ∀ (v : Fin n → ℕ) (t : β → ℕ),
         p (Sum.elim v t) =
-          MvPolynomial.eval (Sum.elim (fun i ↦ (v i : ℤ)) (fun b : B ↦ (t b.1 : ℤ))) P := by
+          MvPolynomial.eval (Sum.elim (fun i ↦ (v i : ℤ)) (fun b : B ↦ (t b.val : ℤ))) P := by
   classical
   have hBin {B₁ B₂ : Finset β} {f g : Poly (Fin n ⊕ β)} {P₁ : MvPolynomial (Fin n ⊕ B₁) ℤ}
       {P₂ : MvPolynomial (Fin n ⊕ B₂) ℤ} {op : ℤ → ℤ → ℤ}
@@ -136,26 +136,26 @@ private theorem exists_finset_mvPolynomial_of_poly {n : ℕ} {β : Type} (p : Po
       (hop : ∀ x Q₁ Q₂, MvPolynomial.eval x (opP Q₁ Q₂) =
         op (MvPolynomial.eval x Q₁) (MvPolynomial.eval x Q₂))
       (hP₁ : ∀ v t, f (Sum.elim v t) =
-        MvPolynomial.eval (Sum.elim (fun i ↦ (v i : ℤ)) (fun b : B₁ ↦ (t b.1 : ℤ))) P₁)
+        MvPolynomial.eval (Sum.elim (fun i ↦ (v i : ℤ)) (fun b : B₁ ↦ (t b.val : ℤ))) P₁)
       (hP₂ : ∀ v t, g (Sum.elim v t) =
-        MvPolynomial.eval (Sum.elim (fun i ↦ (v i : ℤ)) (fun b : B₂ ↦ (t b.1 : ℤ))) P₂) :
+        MvPolynomial.eval (Sum.elim (fun i ↦ (v i : ℤ)) (fun b : B₂ ↦ (t b.val : ℤ))) P₂) :
       ∃ (B : Finset β) (P : MvPolynomial (Fin n ⊕ B) ℤ), ∀ v t,
         op (f (Sum.elim v t)) (g (Sum.elim v t)) =
-          MvPolynomial.eval (Sum.elim (fun i ↦ (v i : ℤ)) (fun b : B ↦ (t b.1 : ℤ))) P := by
+          MvPolynomial.eval (Sum.elim (fun i ↦ (v i : ℤ)) (fun b : B ↦ (t b.val : ℤ))) P := by
     let ι₁ : Fin n ⊕ B₁ → Fin n ⊕ ↥(B₁ ∪ B₂) :=
-      Sum.map id fun b ↦ ⟨b.1, Finset.mem_union_left B₂ b.2⟩
+      Sum.map id fun b ↦ ⟨b.val, Finset.mem_union_left B₂ b.property⟩
     let ι₂ : Fin n ⊕ B₂ → Fin n ⊕ ↥(B₁ ∪ B₂) :=
-      Sum.map id fun b ↦ ⟨b.1, Finset.mem_union_right B₁ b.2⟩
+      Sum.map id fun b ↦ ⟨b.val, Finset.mem_union_right B₁ b.property⟩
     refine ⟨B₁ ∪ B₂, opP (MvPolynomial.rename ι₁ P₁) (MvPolynomial.rename ι₂ P₂), fun v t ↦ ?_⟩
-    have he₁ : (Sum.elim (fun i ↦ (v i : ℤ)) fun b : ↥(B₁ ∪ B₂) ↦ (t b.1 : ℤ)) ∘ ι₁ =
-        Sum.elim (fun i ↦ (v i : ℤ)) fun b : B₁ ↦ (t b.1 : ℤ) := by ext s; cases s <;> rfl
-    have he₂ : (Sum.elim (fun i ↦ (v i : ℤ)) fun b : ↥(B₁ ∪ B₂) ↦ (t b.1 : ℤ)) ∘ ι₂ =
-        Sum.elim (fun i ↦ (v i : ℤ)) fun b : B₂ ↦ (t b.1 : ℤ) := by ext s; cases s <;> rfl
+    have he₁ : (Sum.elim (fun i ↦ (v i : ℤ)) fun b : ↥(B₁ ∪ B₂) ↦ (t b.val : ℤ)) ∘ ι₁ =
+        Sum.elim (fun i ↦ (v i : ℤ)) fun b : B₁ ↦ (t b.val : ℤ) := by ext s; cases s <;> rfl
+    have he₂ : (Sum.elim (fun i ↦ (v i : ℤ)) fun b : ↥(B₁ ∪ B₂) ↦ (t b.val : ℤ)) ∘ ι₂ =
+        Sum.elim (fun i ↦ (v i : ℤ)) fun b : B₂ ↦ (t b.val : ℤ) := by ext s; cases s <;> rfl
     rw [hop, MvPolynomial.eval_rename, MvPolynomial.eval_rename, he₁, he₂, hP₁, hP₂]
   refine Poly.induction (C := fun p : Poly (Fin n ⊕ β) ↦
       ∃ (B : Finset β) (P : MvPolynomial (Fin n ⊕ B) ℤ), ∀ v t,
         p (Sum.elim v t) =
-          MvPolynomial.eval (Sum.elim (fun i ↦ (v i : ℤ)) (fun b : B ↦ (t b.1 : ℤ))) P)
+          MvPolynomial.eval (Sum.elim (fun i ↦ (v i : ℤ)) (fun b : B ↦ (t b.val : ℤ))) P)
     (fun s ↦ Sum.casesOn s (fun i ↦ ⟨∅, MvPolynomial.X (Sum.inl i), fun _ _ ↦ by simp⟩)
       fun b ↦ ⟨{b}, MvPolynomial.X (Sum.inr ⟨b, Finset.mem_singleton_self b⟩), fun _ _ ↦ by simp⟩)
     (fun c ↦ ⟨∅, MvPolynomial.C c, fun _ _ ↦ by simp⟩)
@@ -181,17 +181,17 @@ theorem isNatDiophantine_iff_dioph {n : ℕ} {S : Set (Fin n → ℕ)} :
     refine ⟨B.card, MvPolynomial.rename (Sum.map id e.symm) P, fun v ↦ (hp v).trans ?_⟩
     constructor
     · rintro ⟨t, ht⟩
-      refine ⟨fun j ↦ t (e j).1, ?_⟩
+      refine ⟨fun j ↦ t (e j).val, ?_⟩
       rw [MvPolynomial.eval_rename]
-      have hEq : (Sum.elim (fun i ↦ (v i : ℤ)) (fun j : Fin B.card ↦ (t (e j).1 : ℤ)) ∘
+      have hEq : (Sum.elim (fun i ↦ (v i : ℤ)) (fun j : Fin B.card ↦ (t (e j).val : ℤ)) ∘
           Sum.map id e.symm) =
-          Sum.elim (fun i ↦ (v i : ℤ)) (fun b : B ↦ (t b.1 : ℤ)) := by ext s; cases s <;> simp
+          Sum.elim (fun i ↦ (v i : ℤ)) (fun b : B ↦ (t b.val : ℤ)) := by ext s; cases s <;> simp
       rw [hEq, ← hB v t]; exact ht
     · rintro ⟨w, hw⟩
       let t : β → ℕ := fun b ↦ if hb : b ∈ B then w (e.symm ⟨b, hb⟩) else 0
       refine ⟨t, ?_⟩
       rw [hB v t]; rw [MvPolynomial.eval_rename] at hw
-      have hEq : Sum.elim (fun i ↦ (v i : ℤ)) (fun b : B ↦ (t b.1 : ℤ)) =
+      have hEq : Sum.elim (fun i ↦ (v i : ℤ)) (fun b : B ↦ (t b.val : ℤ)) =
           Sum.elim (fun i ↦ (v i : ℤ)) (fun j ↦ (w j : ℤ)) ∘ Sum.map id e.symm := by
         ext s; rcases s with i | ⟨b, hb⟩; · rfl
         simp [t]

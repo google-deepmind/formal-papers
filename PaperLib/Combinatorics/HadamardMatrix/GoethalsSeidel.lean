@@ -17,8 +17,8 @@ difference families over finite groups to `4 × 4` plug-in arrays, Hadamard and 
 matrices, and `Matrix.HadamardConjecture`:
 
 1. **Supplementary difference families, block complementation, and family order**:
-   `Finset.IsDifferenceFamily`, `Finset.addDiffCount_sdiff_univ`,
-   `Finset.IsDifferenceFamily.compl_update`, and `Finset.differenceFamilyOrder`.
+   `Finset.IsSuppDifferenceFamily`, `Finset.addDiffCount_sdiff_univ`,
+   `Finset.IsSuppDifferenceFamily.compl_update`, and `Finset.differenceFamilyOrder`.
 2. **Goethals–Seidel parameter sets, Lagrange's four-square theorem, and skew subsets**:
    `Finset.IsGoethalsSeidelParamSet`, `Finset.exists_isGoethalsSeidelParamSet_le_half`,
    `Finset.exists_isGoethalsSeidelParamSet`, `Finset.IsGoethalsSeidelDifferenceFamily`, and
@@ -32,6 +32,11 @@ matrices, and `Matrix.HadamardConjecture`:
    `Finset.GoethalsSeidelConjecture`, `Finset.CyclicGoethalsSeidelConjecture`, unconditional
    implications for `Matrix.HadamardConjecture`, and order-`28` skew-Hadamard and sharpness
    witnesses.
+
+## References
+
+* Dragomir Ž. Đoković, *Two classes of Hadamard matrices of Goethals-Seidel type*,
+  arXiv:2404.14375 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,42 +88,42 @@ section DifferenceFamily
 variable {ι G : Type*} [Fintype ι] [AddGroup G] [Fintype G] [DecidableEq G]
 
 /-- Supplementary `(v; k; lam)`-difference family on a finite additive group `G`. -/
-def IsDifferenceFamily (v : ℕ) (k : ι → ℕ) (lam : ℕ) (X : ι → Finset G) : Prop :=
+def IsSuppDifferenceFamily (v : ℕ) (k : ι → ℕ) (lam : ℕ) (X : ι → Finset G) : Prop :=
   Fintype.card G = v ∧ (∀ i, #(X i) = k i) ∧
     ∀ g : G, g ≠ 0 → ∑ i, addDiffCount (X i) (X i) g = lam
 
-/-- Definitional unfolding of `Finset.IsDifferenceFamily`. -/
-theorem isDifferenceFamily_def (v : ℕ) (k : ι → ℕ) (lam : ℕ) (X : ι → Finset G) :
-    IsDifferenceFamily v k lam X = (Fintype.card G = v ∧ (∀ i, #(X i) = k i) ∧
+/-- Definitional unfolding of `Finset.IsSuppDifferenceFamily`. -/
+theorem isSuppDifferenceFamily_def (v : ℕ) (k : ι → ℕ) (lam : ℕ) (X : ι → Finset G) :
+    IsSuppDifferenceFamily v k lam X = (Fintype.card G = v ∧ (∀ i, #(X i) = k i) ∧
       ∀ g : G, g ≠ 0 → ∑ i, addDiffCount (X i) (X i) g = lam) := by rfl
 
-/-- Logical characterization of `Finset.IsDifferenceFamily`. -/
-@[simp, grind =] theorem isDifferenceFamily_iff {v : ℕ} {k : ι → ℕ} {lam : ℕ}
+/-- Logical characterization of `Finset.IsSuppDifferenceFamily`. -/
+@[simp, grind =] theorem isSuppDifferenceFamily_iff {v : ℕ} {k : ι → ℕ} {lam : ℕ}
     {X : ι → Finset G} :
-    IsDifferenceFamily v k lam X ↔ Fintype.card G = v ∧ (∀ i, #(X i) = k i) ∧
+    IsSuppDifferenceFamily v k lam X ↔ Fintype.card G = v ∧ (∀ i, #(X i) = k i) ∧
       ∀ g : G, g ≠ 0 → ∑ i, addDiffCount (X i) (X i) g = lam := Iff.rfl
 
-/-- Group-order projection for `Finset.IsDifferenceFamily`. -/
-theorem IsDifferenceFamily.card_group {v : ℕ} {k : ι → ℕ} {lam : ℕ} {X : ι → Finset G}
-    (hX : IsDifferenceFamily v k lam X) : Fintype.card G = v := hX.1
+/-- Group-order projection for `Finset.IsSuppDifferenceFamily`. -/
+theorem IsSuppDifferenceFamily.card_group {v : ℕ} {k : ι → ℕ} {lam : ℕ} {X : ι → Finset G}
+    (hX : IsSuppDifferenceFamily v k lam X) : Fintype.card G = v := hX.1
 
-/-- Block-size projection for `Finset.IsDifferenceFamily`. -/
-theorem IsDifferenceFamily.card_block {v : ℕ} {k : ι → ℕ} {lam : ℕ} {X : ι → Finset G}
-    (hX : IsDifferenceFamily v k lam X) (i : ι) : #(X i) = k i := hX.2.1 i
+/-- Block-size projection for `Finset.IsSuppDifferenceFamily`. -/
+theorem IsSuppDifferenceFamily.card_block {v : ℕ} {k : ι → ℕ} {lam : ℕ} {X : ι → Finset G}
+    (hX : IsSuppDifferenceFamily v k lam X) (i : ι) : #(X i) = k i := hX.2.1 i
 
-/-- Total difference-count projection for `Finset.IsDifferenceFamily`. -/
-theorem IsDifferenceFamily.sum_addDiffCount_eq {v : ℕ} {k : ι → ℕ} {lam : ℕ} {X : ι → Finset G}
-    (hX : IsDifferenceFamily v k lam X) {g : G} (hg : g ≠ 0) :
+/-- Total difference-count projection for `Finset.IsSuppDifferenceFamily`. -/
+theorem IsSuppDifferenceFamily.sum_addDiffCount_eq {v : ℕ} {k : ι → ℕ} {lam : ℕ} {X : ι → Finset G}
+    (hX : IsSuppDifferenceFamily v k lam X) {g : G} (hg : g ≠ 0) :
     ∑ i, addDiffCount (X i) (X i) g = lam := hX.2.2 g hg
 
 /-- Every block size `k i` of a difference family on `G` satisfies `k i ≤ v`. -/
-theorem IsDifferenceFamily.card_block_le {v : ℕ} {k : ι → ℕ} {lam : ℕ} {X : ι → Finset G}
-    (hX : IsDifferenceFamily v k lam X) (i : ι) : k i ≤ v := by
+theorem IsSuppDifferenceFamily.card_block_le {v : ℕ} {k : ι → ℕ} {lam : ℕ} {X : ι → Finset G}
+    (hX : IsSuppDifferenceFamily v k lam X) (i : ι) : k i ≤ v := by
   rw [← hX.card_block i, ← hX.card_group]; exact card_le_univ (X i)
 
 /-- Quadratic counting identity `∑ i, k i * (k i - 1) = lam * (v - 1)`. -/
-theorem IsDifferenceFamily.sum_mul_sub_one_eq {v : ℕ} {k : ι → ℕ} {lam : ℕ} {X : ι → Finset G}
-    (hX : IsDifferenceFamily v k lam X) : ∑ i, k i * (k i - 1) = lam * (v - 1) := by
+theorem IsSuppDifferenceFamily.sum_mul_sub_one_eq {v : ℕ} {k : ι → ℕ} {lam : ℕ} {X : ι → Finset G}
+    (hX : IsSuppDifferenceFamily v k lam X) : ∑ i, k i * (k i - 1) = lam * (v - 1) := by
   calc ∑ i, k i * (k i - 1)
       = ∑ g ∈ (univ : Finset G).erase 0, ∑ i, addDiffCount (X i) (X i) g := by
           rw [sum_comm]
@@ -130,8 +135,8 @@ theorem IsDifferenceFamily.sum_mul_sub_one_eq {v : ℕ} {k : ι → ℕ} {lam : 
             smul_eq_mul, Nat.mul_comm]
 
 /-- Over a nontrivial group `G`, every block size satisfies `2 * k i₀ ≤ lam + v`. -/
-theorem IsDifferenceFamily.two_mul_le_add [Nontrivial G] {v : ℕ} {k : ι → ℕ} {lam : ℕ}
-    {X : ι → Finset G} (hX : IsDifferenceFamily v k lam X) (i₀ : ι) : 2 * k i₀ ≤ lam + v := by
+theorem IsSuppDifferenceFamily.two_mul_le_add [Nontrivial G] {v : ℕ} {k : ι → ℕ} {lam : ℕ}
+    {X : ι → Finset G} (hX : IsSuppDifferenceFamily v k lam X) (i₀ : ι) : 2 * k i₀ ≤ lam + v := by
   obtain ⟨g, hg⟩ := exists_ne (0 : G)
   have h := addDiffCount_sdiff_univ (X i₀) g; rw [hX.card_block i₀, hX.card_group] at h
   have hle : addDiffCount (X i₀) (X i₀) g ≤ lam := by
@@ -141,9 +146,9 @@ theorem IsDifferenceFamily.two_mul_le_add [Nontrivial G] {v : ℕ} {k : ι → �
   omega
 
 /-- Block complementation: replacing `X i₀` by `univ \ X i₀` over a nontrivial group `G`. -/
-theorem IsDifferenceFamily.compl_update [Nontrivial G] [DecidableEq ι] {v : ℕ} {k : ι → ℕ}
-    {lam : ℕ} {X : ι → Finset G} (hX : IsDifferenceFamily v k lam X) (i₀ : ι) :
-    IsDifferenceFamily v (Function.update k i₀ (v - k i₀)) (lam + v - 2 * k i₀)
+theorem IsSuppDifferenceFamily.compl_update [Nontrivial G] [DecidableEq ι] {v : ℕ} {k : ι → ℕ}
+    {lam : ℕ} {X : ι → Finset G} (hX : IsSuppDifferenceFamily v k lam X) (i₀ : ι) :
+    IsSuppDifferenceFamily v (Function.update k i₀ (v - k i₀)) (lam + v - 2 * k i₀)
       (Function.update X i₀ (univ \ X i₀)) := by
   refine ⟨hX.card_group, fun i ↦ ?_, fun g hg ↦ ?_⟩
   · by_cases hi : i = i₀
@@ -166,10 +171,10 @@ end DifferenceFamily
 
 /-- Single-block difference families on `[Unique ι]` coincide with `(v, k default, lam)`-difference
 sets. -/
-theorem isDifferenceFamily_unique_iff_isDifferenceSet {ι G : Type*} [Unique ι] [AddGroup G]
+theorem isSuppDifferenceFamily_unique_iff_isDifferenceSet {ι G : Type*} [Unique ι] [AddGroup G]
     [Fintype G] [DecidableEq G] {v : ℕ} {k : ι → ℕ} {lam : ℕ} {X : ι → Finset G} :
-    IsDifferenceFamily v k lam X ↔ (X default).IsDifferenceSet v (k default) lam := by
-  rw [isDifferenceFamily_iff, isDifferenceSet_iff_addDiffCount]
+    IsSuppDifferenceFamily v k lam X ↔ (X default).IsDifferenceSet v (k default) lam := by
+  rw [isSuppDifferenceFamily_iff, isDifferenceSet_iff_addDiffCount]
   exact and_congr_right fun _ ↦ and_congr ⟨fun h ↦ h default, fun h i ↦ Unique.eq_default i ▸ h⟩
     (forall_congr' fun _ ↦ imp_congr_right fun _ ↦ by rw [Fintype.sum_unique])
 
@@ -193,14 +198,15 @@ theorem differenceFamilyOrder_eq_natCast_iff {ι : Type*} [Fintype ι] {k : ι �
 end Finset
 
 namespace AddEquiv
-/-- Transporting blocks along `e : G ≃+ H` preserves and reflects `Finset.IsDifferenceFamily`. -/
-theorem isDifferenceFamily_map_iff {ι G H : Type*} [Fintype ι] [AddGroup G] [Fintype G]
+/-- Transporting blocks along `e : G ≃+ H` preserves and reflects
+`Finset.IsSuppDifferenceFamily`. -/
+theorem isSuppDifferenceFamily_map_iff {ι G H : Type*} [Fintype ι] [AddGroup G] [Fintype G]
     [DecidableEq G] [AddGroup H] [Fintype H] [DecidableEq H] (e : G ≃+ H) {v : ℕ}
     {k : ι → ℕ} {lam : ℕ} {X : ι → Finset G} :
-    Finset.IsDifferenceFamily v k lam (fun i ↦ (X i).map e.toEmbedding) ↔
-      Finset.IsDifferenceFamily v k lam X := by
+    Finset.IsSuppDifferenceFamily v k lam (fun i ↦ (X i).map e.toEmbedding) ↔
+      Finset.IsSuppDifferenceFamily v k lam X := by
   have hcard : Fintype.card H = Fintype.card G := Fintype.card_congr e.toEquiv.symm
-  simp only [Finset.isDifferenceFamily_iff, hcard, Finset.card_map]
+  simp only [Finset.isSuppDifferenceFamily_iff, hcard, Finset.card_map]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ⟨fun h g hg ↦ ?_, fun h g' hg' ↦ ?_⟩
   · simpa only [Finset.addDiffCount_map_addEquiv] using h (e g) (by simpa using hg)
   · rw [(e.apply_symm_apply g').symm]
@@ -208,11 +214,12 @@ theorem isDifferenceFamily_map_iff {ι G H : Type*} [Fintype ι] [AddGroup G] [F
 end AddEquiv
 
 namespace Equiv
-/-- Reindexing blocks along `σ : ι' ≃ ι` preserves and reflects `Finset.IsDifferenceFamily`. -/
-theorem isDifferenceFamily_comp_iff {ι ι' G : Type*} [Fintype ι] [Fintype ι'] [AddGroup G]
+/-- Reindexing blocks along `σ : ι' ≃ ι` preserves and reflects `Finset.IsSuppDifferenceFamily`. -/
+theorem isSuppDifferenceFamily_comp_iff {ι ι' G : Type*} [Fintype ι] [Fintype ι'] [AddGroup G]
     [Fintype G] [DecidableEq G] (σ : ι' ≃ ι) {v : ℕ} {k : ι → ℕ} {lam : ℕ} {X : ι → Finset G} :
-    Finset.IsDifferenceFamily v (k ∘ σ) lam (X ∘ σ) ↔ Finset.IsDifferenceFamily v k lam X := by
-  simp only [Finset.isDifferenceFamily_iff, Function.comp_apply]
+    Finset.IsSuppDifferenceFamily v (k ∘ σ) lam (X ∘ σ) ↔
+      Finset.IsSuppDifferenceFamily v k lam X := by
+  simp only [Finset.isSuppDifferenceFamily_iff, Function.comp_apply]
   refine and_congr_right fun _ ↦
     and_congr ⟨fun h i ↦ by simpa using h (σ.symm i), fun h i' ↦ h (σ i')⟩
       (forall_congr' fun g ↦ imp_congr_right fun _ ↦ ?_)
@@ -392,24 +399,24 @@ variable {G : Type*} [AddGroup G] [Fintype G] [DecidableEq G]
 /-- A `4`-block Goethals–Seidel difference family of order `v` on `G`. -/
 def IsGoethalsSeidelDifferenceFamily (v : ℕ) (k : Fin 4 → ℕ) (lam : ℕ)
     (X : Fin 4 → Finset G) : Prop :=
-  IsDifferenceFamily v k lam X ∧ differenceFamilyOrder k lam = (v : ℤ)
+  IsSuppDifferenceFamily v k lam X ∧ differenceFamilyOrder k lam = (v : ℤ)
 
 /-- Definitional unfolding of `Finset.IsGoethalsSeidelDifferenceFamily`. -/
 theorem isGoethalsSeidelDifferenceFamily_def (v : ℕ) (k : Fin 4 → ℕ) (lam : ℕ)
     (X : Fin 4 → Finset G) :
     IsGoethalsSeidelDifferenceFamily v k lam X =
-      (IsDifferenceFamily v k lam X ∧ differenceFamilyOrder k lam = (v : ℤ)) := by rfl
+      (IsSuppDifferenceFamily v k lam X ∧ differenceFamilyOrder k lam = (v : ℤ)) := by rfl
 
 /-- Logical characterization of `Finset.IsGoethalsSeidelDifferenceFamily`. -/
 @[simp, grind =] theorem isGoethalsSeidelDifferenceFamily_iff {v : ℕ} {k : Fin 4 → ℕ} {lam : ℕ}
     {X : Fin 4 → Finset G} :
     IsGoethalsSeidelDifferenceFamily v k lam X ↔
-      IsDifferenceFamily v k lam X ∧ differenceFamilyOrder k lam = (v : ℤ) := Iff.rfl
+      IsSuppDifferenceFamily v k lam X ∧ differenceFamilyOrder k lam = (v : ℤ) := Iff.rfl
 
-/-- Underlying `IsDifferenceFamily` projection. -/
-theorem IsGoethalsSeidelDifferenceFamily.isDifferenceFamily {v : ℕ} {k : Fin 4 → ℕ} {lam : ℕ}
+/-- Underlying `IsSuppDifferenceFamily` projection. -/
+theorem IsGoethalsSeidelDifferenceFamily.isSuppDifferenceFamily {v : ℕ} {k : Fin 4 → ℕ} {lam : ℕ}
     {X : Fin 4 → Finset G} (hX : IsGoethalsSeidelDifferenceFamily v k lam X) :
-    IsDifferenceFamily v k lam X := hX.1
+    IsSuppDifferenceFamily v k lam X := hX.1
 
 /-- Order equation `differenceFamilyOrder k lam = v`. -/
 theorem IsGoethalsSeidelDifferenceFamily.order_eq {v : ℕ} {k : Fin 4 → ℕ} {lam : ℕ}
@@ -1351,7 +1358,7 @@ theorem isSkewSubset_gsSevenFamily_zero : (gsSevenFamily 0).IsSkewSubset := by
 `ZMod 7`. -/
 theorem isGoethalsSeidelDifferenceFamily_gsSevenFamily :
     IsGoethalsSeidelDifferenceFamily 7 ![3, 2, 2, 2] 2 gsSevenFamily := by
-  rw [isGoethalsSeidelDifferenceFamily_iff, isDifferenceFamily_iff, gsSevenFamily_def]
+  rw [isGoethalsSeidelDifferenceFamily_iff, isSuppDifferenceFamily_iff, gsSevenFamily_def]
   exact ⟨⟨ZMod.card 7, by decide, by decide⟩, by decide⟩
 
 /-- Sharpness of `2 ≤ v` in `Finset.exists_isGoethalsSeidelParamSet_le_half` at `v = 1`. -/

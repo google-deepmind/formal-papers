@@ -15,7 +15,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Finite
 
 import Mathlib.Data.Int.Order.Units
 import Mathlib.SetTheory.Cardinal.Finite
-import TauCeti.Combinatorics.Graph.Connectivity.EdgeCut
+import TauCeti.Combinatorics.Graph.Connectivity.EdgeCut.Basic
+import TauCeti.Combinatorics.Graph.Connectivity.EdgeCut.Restriction
 
 /-!
 # Signed Simple Graphs on Fixed Ground Graphs, Vertex Switching, and Edge-Cut Equivalence
@@ -68,6 +69,12 @@ canonical bridges to both `SimpleGraph.SignedGraph V` and the signed multigraph 
   `SimpleGraph.card_switchingClass_of_connected`, `SimpleGraph.card_switchingClass`,
   `SimpleGraph.SignedOn.negEdgeSet_symmDiff_switch`,
   `SimpleGraph.SignedOn.isSwitchingEquiv_iff_isEdgeCut`.
+
+## References
+
+* Yousef Bagheri, Alireza Moghadamfar, Farzaneh Ramezani, *Concerning Some Properties of Signed
+  Graphs Associated With Specific Graphs*, arXiv:1909.06819 (2019) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -76,18 +83,35 @@ namespace SimpleGraph
 
 /-! ### 1. Signed Graphs on `Γ` and Canonical Bridge to `SimpleGraph.SignedGraph` -/
 
-/-- A signed graph with fixed underlying simple graph `Γ`, represented by an edge-sign function
-`sign : Γ.edgeSet → ℤˣ`. -/
-@[ext]
-structure SignedOn {V : Type*} (Γ : SimpleGraph V) where
-  /-- The sign (`+1` or `-1` in `ℤˣ`) assigned to each edge of `Γ`. -/
-  sign : Γ.edgeSet → ℤˣ
+/-- A signed graph with fixed underlying simple graph `Γ`, consolidated as the subtype of
+`SimpleGraph.SignedGraph V` with ground graph `Γ`. -/
+abbrev SignedOn {V : Type*} (Γ : SimpleGraph V) : Type _ :=
+  { S : SimpleGraph.SignedGraph V // S.ground = Γ }
 
 namespace SignedOn
 
 section Basics
 
 variable {V : Type*} {Γ : SimpleGraph V}
+
+/-- Construct a signed graph on `Γ` from an edge-sign function `sign : Γ.edgeSet → ℤˣ`. -/
+@[expose] def mk (sign : Γ.edgeSet → ℤˣ) : Γ.SignedOn := ⟨⟨Γ, sign⟩, rfl⟩
+
+/-- The edge-sign function `Γ.edgeSet → ℤˣ` assigned to `sg : Γ.SignedOn`. -/
+@[expose] def sign (sg : Γ.SignedOn) : Γ.edgeSet → ℤˣ :=
+  fun e ↦ sg.val.sign ⟨e.val, sg.property.symm ▸ e.property⟩
+
+@[simp]
+theorem sign_mk (f : Γ.edgeSet → ℤˣ) : (SignedOn.mk f).sign = f := rfl
+
+/-- Extensionality for `Γ.SignedOn`: two signed graphs on `Γ` coincide iff their `sign` maps
+coincide. -/
+@[ext]
+theorem ext {sg₁ sg₂ : Γ.SignedOn} (h : sg₁.sign = sg₂.sign) : sg₁ = sg₂ := by
+  rcases sg₁ with ⟨S₁, h₁⟩; rcases sg₂ with ⟨S₂, h₂⟩
+  refine Subtype.ext (SimpleGraph.SignedGraph.ext_edgeSign (h₁.trans h₂.symm) ?_)
+  intro u v hu₁ _
+  exact congrFun h ⟨s(u, v), Γ.mem_edgeSet.mpr (h₁ ▸ hu₁)⟩
 
 /-- Extensionality for `Γ.SignedOn` checked on adjacent vertex pairs. -/
 theorem ext_adj {sg₁ sg₂ : Γ.SignedOn}
@@ -101,14 +125,15 @@ theorem ext_adj {sg₁ sg₂ : Γ.SignedOn}
 def equivFun (Γ : SimpleGraph V) : Γ.SignedOn ≃ (Γ.edgeSet → ℤˣ) where
   toFun := SignedOn.sign
   invFun := SignedOn.mk
-  left_inv _ := rfl
+  left_inv _ := SignedOn.ext rfl
   right_inv _ := rfl
 
 @[simp]
 theorem equivFun_apply (sg : Γ.SignedOn) : equivFun Γ sg = sg.sign := by rfl
 
 @[simp]
-theorem equivFun_symm_apply (f : Γ.edgeSet → ℤˣ) : (equivFun Γ).symm f = ⟨f⟩ := by rfl
+theorem equivFun_symm_apply (f : Γ.edgeSet → ℤˣ) :
+    (equivFun Γ).symm f = SignedOn.mk f := by rfl
 
 /-- `Γ.SignedOn` is finite whenever `Γ.edgeSet` is finite. -/
 noncomputable instance instFintype [Fintype Γ.edgeSet] : Fintype Γ.SignedOn := by
@@ -120,11 +145,10 @@ instance instDecidableEq [DecidableEq (Γ.edgeSet → ℤˣ)] : DecidableEq Γ.S
 
 /-- The all-positive signed graph on `Γ`. -/
 @[expose]
-def allPos (Γ : SimpleGraph V) : Γ.SignedOn where
-  sign _ := 1
+def allPos (Γ : SimpleGraph V) : Γ.SignedOn := ⟨Γ.toAllPos, rfl⟩
 
 /-- Definitional unfolding of `SignedOn.allPos`. -/
-theorem allPos_def (Γ : SimpleGraph V) : allPos Γ = ⟨fun _ ↦ 1⟩ := rfl
+theorem allPos_def (Γ : SimpleGraph V) : allPos Γ = SignedOn.mk (fun _ ↦ 1) := rfl
 
 @[simp, grind =]
 theorem allPos_sign (Γ : SimpleGraph V) (e : Γ.edgeSet) : (allPos Γ).sign e = 1 := rfl
@@ -142,6 +166,11 @@ def toSimpleSignedGraph (sg : Γ.SignedOn) : SimpleGraph.SignedGraph V where
 theorem toSimpleSignedGraph_def (sg : Γ.SignedOn) :
     sg.toSimpleSignedGraph = ⟨Γ, sg.sign⟩ := rfl
 
+/-- Coinciding with the underlying subtype carrier `sg.1`. -/
+theorem toSimpleSignedGraph_eq_val (sg : Γ.SignedOn) :
+    sg.toSimpleSignedGraph = sg.val := by
+  rcases sg with ⟨⟨_, _⟩, rfl⟩; rfl
+
 @[simp]
 theorem toSimpleSignedGraph_ground (sg : Γ.SignedOn) :
     sg.toSimpleSignedGraph.ground = Γ := rfl
@@ -157,97 +186,95 @@ theorem toSimpleSignedGraph_edgeSign (sg : Γ.SignedOn) {u v : V} (h : Γ.Adj u 
 /-- `SignedOn.toSimpleSignedGraph` is injective. -/
 theorem toSimpleSignedGraph_injective :
     Function.Injective (toSimpleSignedGraph : Γ.SignedOn → SimpleGraph.SignedGraph V) := by
-  intro sg₁ sg₂ h
-  cases sg₁; cases sg₂
-  simp only [toSimpleSignedGraph, SimpleGraph.SignedGraph.mk.injEq, heq_eq_eq, true_and] at h
-  rw [h]
+  intro _ _ h
+  rw [toSimpleSignedGraph_eq_val, toSimpleSignedGraph_eq_val] at h
+  exact Subtype.ext h
 
 /-- Equivalence between `Γ.SignedOn` and `{S : SimpleGraph.SignedGraph V // S.ground = Γ}`. -/
 def signedOnEquivSimpleSubtype (Γ : SimpleGraph V) :
     Γ.SignedOn ≃ {S : SimpleGraph.SignedGraph V // S.ground = Γ} where
   toFun sg := ⟨sg.toSimpleSignedGraph, rfl⟩
-  invFun S := ⟨fun e ↦ S.1.sign ⟨e.1, S.2.symm ▸ e.2⟩⟩
-  left_inv _ := rfl
-  right_inv S := by rcases S with ⟨⟨g, s⟩, h⟩; simp only at h; subst h; rfl
+  invFun S := S
+  left_inv _ := SignedOn.ext rfl
+  right_inv S := by rcases S with ⟨⟨_, _⟩, rfl⟩; rfl
 
 @[simp]
 theorem signedOnEquivSimpleSubtype_apply (sg : Γ.SignedOn) :
-    (signedOnEquivSimpleSubtype Γ sg).1 = sg.toSimpleSignedGraph := by rfl
+    (signedOnEquivSimpleSubtype Γ sg).val = sg.toSimpleSignedGraph := by rfl
 
 @[simp]
 theorem signedOnEquivSimpleSubtype_symm_apply
     (S : {S : SimpleGraph.SignedGraph V // S.ground = Γ}) (e : Γ.edgeSet) :
-    ((signedOnEquivSimpleSubtype Γ).symm S).sign e = S.1.sign ⟨e.1, S.2.symm ▸ e.2⟩ := by rfl
+    ((signedOnEquivSimpleSubtype Γ).symm S).sign e =
+        S.val.sign ⟨e.val, S.property.symm ▸ e.property⟩ := by rfl
 
 /-- The set `E_sg⁺` of positive edges of `sg : Γ.SignedOn`. -/
-def posEdgeSet (sg : Γ.SignedOn) : Set (Sym2 V) :=
-  {e | ∃ he : e ∈ Γ.edgeSet, sg.sign ⟨e, he⟩ = 1}
+@[expose]
+def posEdgeSet (sg : Γ.SignedOn) : Set (Sym2 V) := sg.val.posEdgeSet
 
 /-- The set `E_sg⁻` of negative edges of `sg : Γ.SignedOn`. -/
-def negEdgeSet (sg : Γ.SignedOn) : Set (Sym2 V) :=
-  {e | ∃ he : e ∈ Γ.edgeSet, sg.sign ⟨e, he⟩ = -1}
+@[expose]
+def negEdgeSet (sg : Γ.SignedOn) : Set (Sym2 V) := sg.val.negEdgeSet
 
 /-- Definitional unfolding of `SignedOn.posEdgeSet`. -/
 theorem posEdgeSet_def (sg : Γ.SignedOn) :
-    sg.posEdgeSet = {e | ∃ he : e ∈ Γ.edgeSet, sg.sign ⟨e, he⟩ = 1} := by rfl
+    sg.posEdgeSet = {e | ∃ he : e ∈ Γ.edgeSet, sg.sign ⟨e, he⟩ = 1} := by
+  rcases sg with ⟨⟨_, _⟩, rfl⟩; rfl
 
 /-- Definitional unfolding of `SignedOn.negEdgeSet`. -/
 theorem negEdgeSet_def (sg : Γ.SignedOn) :
-    sg.negEdgeSet = {e | ∃ he : e ∈ Γ.edgeSet, sg.sign ⟨e, he⟩ = -1} := by rfl
+    sg.negEdgeSet = {e | ∃ he : e ∈ Γ.edgeSet, sg.sign ⟨e, he⟩ = -1} := by
+  rcases sg with ⟨⟨_, _⟩, rfl⟩; rfl
 
-@[simp, grind =]
+@[grind =]
 theorem mem_posEdgeSet_iff {sg : Γ.SignedOn} {e : Sym2 V} :
-    e ∈ sg.posEdgeSet ↔ ∃ he : e ∈ Γ.edgeSet, sg.sign ⟨e, he⟩ = 1 := by rfl
+    e ∈ sg.posEdgeSet ↔ ∃ he : e ∈ Γ.edgeSet, sg.sign ⟨e, he⟩ = 1 := by
+  rcases sg with ⟨⟨_, _⟩, rfl⟩; rfl
 
-@[simp, grind =]
+@[grind =]
 theorem mem_negEdgeSet_iff {sg : Γ.SignedOn} {e : Sym2 V} :
-    e ∈ sg.negEdgeSet ↔ ∃ he : e ∈ Γ.edgeSet, sg.sign ⟨e, he⟩ = -1 := by rfl
+    e ∈ sg.negEdgeSet ↔ ∃ he : e ∈ Γ.edgeSet, sg.sign ⟨e, he⟩ = -1 := by
+  rcases sg with ⟨⟨_, _⟩, rfl⟩; rfl
 
 /-- Positive edge sets are preserved by `SignedOn.toSimpleSignedGraph`. -/
 @[simp]
 theorem toSimpleSignedGraph_posEdgeSet (sg : Γ.SignedOn) :
     sg.toSimpleSignedGraph.posEdgeSet = sg.posEdgeSet := by
-  ext e
-  simp only [SimpleGraph.SignedGraph.mem_posEdgeSet_iff, toSimpleSignedGraph_ground,
-    toSimpleSignedGraph_sign, mem_posEdgeSet_iff]
+  rw [toSimpleSignedGraph_eq_val]; rfl
 
 /-- Negative edge sets are preserved by `SignedOn.toSimpleSignedGraph`. -/
 @[simp]
 theorem toSimpleSignedGraph_negEdgeSet (sg : Γ.SignedOn) :
     sg.toSimpleSignedGraph.negEdgeSet = sg.negEdgeSet := by
-  ext e
-  simp only [SimpleGraph.SignedGraph.mem_negEdgeSet_iff, toSimpleSignedGraph_ground,
-    toSimpleSignedGraph_sign, mem_negEdgeSet_iff]
+  rw [toSimpleSignedGraph_eq_val]; rfl
 
 /-- Membership in `sg.posEdgeSet` for an element of `Γ.edgeSet`. -/
 theorem coe_mem_posEdgeSet_iff {sg : Γ.SignedOn} {e : Γ.edgeSet} :
-    e.1 ∈ sg.posEdgeSet ↔ sg.sign e = 1 := ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨e.2, h⟩⟩
+    e.val ∈ sg.posEdgeSet ↔ sg.sign e = 1 :=
+  ⟨fun h ↦ (mem_posEdgeSet_iff.mp h).2, fun h ↦ mem_posEdgeSet_iff.mpr ⟨e.property, h⟩⟩
 
 /-- Membership in `sg.negEdgeSet` for an element of `Γ.edgeSet`. -/
 theorem coe_mem_negEdgeSet_iff {sg : Γ.SignedOn} {e : Γ.edgeSet} :
-    e.1 ∈ sg.negEdgeSet ↔ sg.sign e = -1 := ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨e.2, h⟩⟩
+    e.val ∈ sg.negEdgeSet ↔ sg.sign e = -1 :=
+  ⟨fun h ↦ (mem_negEdgeSet_iff.mp h).2, fun h ↦ mem_negEdgeSet_iff.mpr ⟨e.property, h⟩⟩
 
 /-- Every positive edge belongs to `Γ.edgeSet`. -/
 theorem posEdgeSet_subset_edgeSet (sg : Γ.SignedOn) : sg.posEdgeSet ⊆ Γ.edgeSet :=
-  fun _ ⟨he, _⟩ ↦ he
+  fun _ h ↦ (mem_posEdgeSet_iff.mp h).1
 
 /-- Every negative edge belongs to `Γ.edgeSet`. -/
 theorem negEdgeSet_subset_edgeSet (sg : Γ.SignedOn) : sg.negEdgeSet ⊆ Γ.edgeSet :=
-  fun _ ⟨he, _⟩ ↦ he
+  fun _ h ↦ (mem_negEdgeSet_iff.mp h).1
 
 /-- Positive and negative edge sets of `sg` are disjoint. -/
 theorem posEdgeSet_disjoint_negEdgeSet (sg : Γ.SignedOn) :
-    Disjoint sg.posEdgeSet sg.negEdgeSet := by
-  rw [Set.disjoint_left]; rintro e ⟨_, h1⟩ ⟨_, h2⟩; exact absurd (h1.symm.trans h2) (by decide)
+    Disjoint sg.posEdgeSet sg.negEdgeSet :=
+  sg.val.posEdgeSet_disjoint_negEdgeSet
 
 @[simp]
 theorem posEdgeSet_union_negEdgeSet (sg : Γ.SignedOn) :
     sg.posEdgeSet ∪ sg.negEdgeSet = Γ.edgeSet := by
-  ext e; simp only [Set.mem_union, mem_posEdgeSet_iff, mem_negEdgeSet_iff]
-  refine ⟨fun h ↦ h.elim (fun ⟨he, _⟩ ↦ he) (fun ⟨he, _⟩ ↦ he), fun he ↦ ?_⟩
-  rcases Int.units_eq_one_or (sg.sign ⟨e, he⟩) with h | h
-  · exact Or.inl ⟨he, h⟩
-  · exact Or.inr ⟨he, h⟩
+  simpa only [posEdgeSet, negEdgeSet, sg.property] using sg.val.posEdgeSet_union_negEdgeSet
 
 /-- The positive spanning subgraph `sg⁺` of `sg : Γ.SignedOn`. -/
 @[expose]
@@ -287,11 +314,13 @@ instance instDecidableRelNegGraphAdj [DecidableRel Γ.Adj] (sg : Γ.SignedOn) :
 
 @[simp]
 theorem edgeSet_posGraph (sg : Γ.SignedOn) : sg.posGraph.edgeSet = sg.posEdgeSet := by
-  ext e; induction e using Sym2.inductionOn with | _ u v => simp [SimpleGraph.mem_edgeSet]
+  ext e; induction e using Sym2.inductionOn with
+  | _ u v => simp [SimpleGraph.mem_edgeSet, mem_posEdgeSet_iff]
 
 @[simp]
 theorem edgeSet_negGraph (sg : Γ.SignedOn) : sg.negGraph.edgeSet = sg.negEdgeSet := by
-  ext e; induction e using Sym2.inductionOn with | _ u v => simp [SimpleGraph.mem_edgeSet]
+  ext e; induction e using Sym2.inductionOn with
+  | _ u v => simp [SimpleGraph.mem_edgeSet, mem_negEdgeSet_iff]
 
 /-- `sg.posGraph` is a spanning subgraph of `Γ`. -/
 theorem posGraph_le (sg : Γ.SignedOn) : sg.posGraph ≤ Γ := fun _ _ ⟨h, _⟩ ↦ h
@@ -329,7 +358,7 @@ theorem posGraph_adj_iff_adj_and_not_negGraph {sg : Γ.SignedOn} {u v : V} :
 theorem ext_negEdgeSet_iff {sg₁ sg₂ : Γ.SignedOn} :
     sg₁ = sg₂ ↔ sg₁.negEdgeSet = sg₂.negEdgeSet := by
   refine ⟨fun h ↦ h ▸ rfl, fun h ↦ SignedOn.ext (funext fun e ↦ ?_)⟩
-  have hmem : e.1 ∈ sg₁.negEdgeSet ↔ e.1 ∈ sg₂.negEdgeSet := by rw [h]
+  have hmem : e.val ∈ sg₁.negEdgeSet ↔ e.val ∈ sg₂.negEdgeSet := by rw [h]
   rw [coe_mem_negEdgeSet_iff, coe_mem_negEdgeSet_iff] at hmem
   rcases Int.units_eq_one_or (sg₁.sign e) with h1 | h1 <;>
     rcases Int.units_eq_one_or (sg₂.sign e) with h2 | h2
@@ -344,16 +373,16 @@ theorem ext_negGraph_iff {sg₁ sg₂ : Γ.SignedOn} : sg₁ = sg₂ ↔ sg₁.n
 
 /-- Construct a signed graph on `Γ` whose negative edges are `Γ ⊓ H`. -/
 @[expose]
-def ofNegGraph (Γ H : SimpleGraph V) [DecidableRel H.Adj] : Γ.SignedOn where
-  sign e := if e.1 ∈ H.edgeSet then -1 else 1
+def ofNegGraph (Γ H : SimpleGraph V) [DecidableRel H.Adj] : Γ.SignedOn :=
+  SignedOn.mk fun e ↦ if e.val ∈ H.edgeSet then -1 else 1
 
 /-- Definitional unfolding of `SignedOn.ofNegGraph`. -/
 theorem ofNegGraph_def (Γ H : SimpleGraph V) [DecidableRel H.Adj] :
-    ofNegGraph Γ H = ⟨fun e ↦ if e.1 ∈ H.edgeSet then -1 else 1⟩ := rfl
+    ofNegGraph Γ H = SignedOn.mk (fun e ↦ if e.val ∈ H.edgeSet then -1 else 1) := rfl
 
 @[simp, grind =]
 theorem ofNegGraph_sign (Γ H : SimpleGraph V) [DecidableRel H.Adj]
-    (e : Γ.edgeSet) : (ofNegGraph Γ H).sign e = if e.1 ∈ H.edgeSet then -1 else 1 := rfl
+    (e : Γ.edgeSet) : (ofNegGraph Γ H).sign e = if e.val ∈ H.edgeSet then -1 else 1 := rfl
 
 @[simp]
 theorem negGraph_ofNegGraph (Γ H : SimpleGraph V) [DecidableRel H.Adj] :
@@ -368,17 +397,17 @@ theorem negGraph_ofNegGraph_of_le (Γ : SimpleGraph V) {H : SimpleGraph V} [Deci
 
 /-- Construct a signed graph on `Γ` whose negative edges are `Γ.edgeSet ∩ F`. -/
 @[expose]
-def ofNegFinset [DecidableEq V] (Γ : SimpleGraph V) (F : Finset (Sym2 V)) : Γ.SignedOn where
-  sign e := if e.1 ∈ F then -1 else 1
+def ofNegFinset [DecidableEq V] (Γ : SimpleGraph V) (F : Finset (Sym2 V)) : Γ.SignedOn :=
+  SignedOn.mk fun e ↦ if e.val ∈ F then -1 else 1
 
 /-- Definitional unfolding of `SignedOn.ofNegFinset`. -/
 theorem ofNegFinset_def [DecidableEq V] (Γ : SimpleGraph V) (F : Finset (Sym2 V)) :
-    ofNegFinset Γ F = ⟨fun e ↦ if e.1 ∈ F then -1 else 1⟩ := rfl
+    ofNegFinset Γ F = SignedOn.mk (fun e ↦ if e.val ∈ F then -1 else 1) := rfl
 
 @[simp, grind =]
 theorem ofNegFinset_sign [DecidableEq V] (Γ : SimpleGraph V)
     (F : Finset (Sym2 V)) (e : Γ.edgeSet) :
-    (ofNegFinset Γ F).sign e = if e.1 ∈ F then -1 else 1 := rfl
+    (ofNegFinset Γ F).sign e = if e.val ∈ F then -1 else 1 := rfl
 
 @[simp]
 theorem negEdgeSet_ofNegFinset [DecidableEq V] (Γ : SimpleGraph V) (F : Finset (Sym2 V)) :
@@ -473,18 +502,20 @@ section MatrixAndSwitching
 variable {V : Type*} {Γ : SimpleGraph V}
 
 /-- The signed adjacency matrix `A(sg)` of `sg : Γ.SignedOn` over `ℤ`. -/
-def signedAdjMatrix [DecidableRel Γ.Adj] (sg : Γ.SignedOn) : Matrix V V ℤ :=
-  Matrix.of fun i j ↦ if h : Γ.Adj i j then (sg.sign ⟨s(i, j), Γ.mem_edgeSet.mpr h⟩ : ℤ) else 0
+@[expose]
+noncomputable def signedAdjMatrix [DecidableRel Γ.Adj] (sg : Γ.SignedOn) : Matrix V V ℤ :=
+  Matrix.of fun i j ↦
+    if h : Γ.Adj i j then (sg.sign ⟨s(i, j), Γ.mem_edgeSet.mpr h⟩ : ℤ) else 0
 
 /-- Definitional unfolding of `SignedOn.signedAdjMatrix`. -/
 theorem signedAdjMatrix_def [DecidableRel Γ.Adj] (sg : Γ.SignedOn) :
     sg.signedAdjMatrix = Matrix.of fun i j ↦
-      if h : Γ.Adj i j then (sg.sign ⟨s(i, j), Γ.mem_edgeSet.mpr h⟩ : ℤ) else 0 := by rfl
+      if h : Γ.Adj i j then (sg.sign ⟨s(i, j), Γ.mem_edgeSet.mpr h⟩ : ℤ) else 0 := rfl
 
 /-- Entry evaluation of `SignedOn.signedAdjMatrix`. -/
 theorem signedAdjMatrix_apply [DecidableRel Γ.Adj] (sg : Γ.SignedOn) (i j : V) :
     sg.signedAdjMatrix i j =
-      if h : Γ.Adj i j then (sg.sign ⟨s(i, j), Γ.mem_edgeSet.mpr h⟩ : ℤ) else 0 := by rfl
+      if h : Γ.Adj i j then (sg.sign ⟨s(i, j), Γ.mem_edgeSet.mpr h⟩ : ℤ) else 0 := rfl
 
 @[simp]
 theorem signedAdjMatrix_apply_of_adj [DecidableRel Γ.Adj] (sg : Γ.SignedOn) {i j : V}
@@ -515,15 +546,22 @@ theorem signedAdjMatrix_apply_piecewise [DecidableRel Γ.Adj] (sg : Γ.SignedOn)
       simp [h, hs]
   · simp [h]
 
+/-- `sg.toSimpleSignedGraph.adjMatrix ℤ` agrees with `sg.signedAdjMatrix`. -/
+theorem toSimpleSignedGraph_adjMatrix [DecidableRel Γ.Adj] (sg : Γ.SignedOn) :
+    sg.toSimpleSignedGraph.adjMatrix ℤ = sg.signedAdjMatrix := by
+  ext i j
+  by_cases h : Γ.Adj i j
+  · rw [SimpleGraph.SignedGraph.adjMatrix_apply_of_adj _ ℤ h, toSimpleSignedGraph_edgeSign,
+      signedAdjMatrix_apply_of_adj sg h]
+    simp
+  · rw [SimpleGraph.SignedGraph.adjMatrix_apply_of_not_adj _ ℤ h,
+      signedAdjMatrix_apply_of_not_adj sg h]
+
 /-- The signed adjacency matrix of `sg` is symmetric. -/
 theorem isSymm_signedAdjMatrix [DecidableRel Γ.Adj] (sg : Γ.SignedOn) :
     sg.signedAdjMatrix.IsSymm := by
-  ext i j; simp only [Matrix.transpose_apply]
-  by_cases h : Γ.Adj i j
-  · rw [signedAdjMatrix_apply_of_adj sg h.symm, signedAdjMatrix_apply_of_adj sg h]
-    congr 2; ext : 1; exact Sym2.eq_swap
-  · rw [signedAdjMatrix_apply_of_not_adj sg (fun hji ↦ h hji.symm),
-      signedAdjMatrix_apply_of_not_adj sg h]
+  rw [← toSimpleSignedGraph_adjMatrix]
+  exact sg.toSimpleSignedGraph.isSymm_adjMatrix ℤ
 
 /-- `SignedOn.signedAdjMatrix` is injective on `Γ.SignedOn`. -/
 theorem signedAdjMatrix_injective [DecidableRel Γ.Adj] :
@@ -532,51 +570,42 @@ theorem signedAdjMatrix_injective [DecidableRel Γ.Adj] :
   have hij := congr_fun (congr_fun h u) v
   rwa [signedAdjMatrix_apply_of_adj sg₁ huv, signedAdjMatrix_apply_of_adj sg₂ huv] at hij
 
-/-- `sg.toSimpleSignedGraph.adjMatrix ℤ` agrees with `sg.signedAdjMatrix`. -/
-theorem toSimpleSignedGraph_adjMatrix [DecidableRel Γ.Adj] (sg : Γ.SignedOn) :
-    sg.toSimpleSignedGraph.adjMatrix ℤ = sg.signedAdjMatrix := by
-  ext i j
-  by_cases h : Γ.Adj i j
-  · simp [sg.toSimpleSignedGraph.adjMatrix_apply_of_adj ℤ h, signedAdjMatrix_apply_of_adj sg h]
-  · simp [sg.toSimpleSignedGraph.adjMatrix_apply_of_not_adj ℤ h,
-      signedAdjMatrix_apply_of_not_adj sg h]
-
 /-- Switch a signed graph `sg : Γ.SignedOn` by a switching function `θ : V → ℤˣ`. -/
 @[expose]
-def switch (sg : Γ.SignedOn) (θ : V → ℤˣ) : Γ.SignedOn where
-  sign e := Sym2.lift ⟨fun u v ↦ θ u * sg.sign e * θ v, fun _ _ ↦ by dsimp only; ac_rfl⟩ e.1
+def switch (sg : Γ.SignedOn) (θ : V → ℤˣ) : Γ.SignedOn :=
+  ⟨sg.val.switchBy θ, sg.property⟩
 
 /-- Definitional unfolding of `SignedOn.switch`. -/
 theorem switch_def (sg : Γ.SignedOn) (θ : V → ℤˣ) :
-    sg.switch θ = ⟨fun e ↦ Sym2.lift
-      ⟨fun u v ↦ θ u * sg.sign e * θ v, fun _ _ ↦ by dsimp only; ac_rfl⟩ e.1⟩ := rfl
+    sg.switch θ = SignedOn.mk (fun e ↦ Sym2.lift
+      ⟨fun u v ↦ θ u * sg.sign e * θ v, fun _ _ ↦ by dsimp only; ac_rfl⟩ e.val) := by
+  rcases sg with ⟨⟨_, _⟩, rfl⟩
+  refine ext_adj fun u v _ ↦ mul_right_comm (θ u) (θ v) _
 
 @[simp, grind =]
 theorem switch_sign_mk (sg : Γ.SignedOn) (θ : V → ℤˣ) {u v : V}
     (h : Γ.Adj u v) :
     (sg.switch θ).sign ⟨s(u, v), Γ.mem_edgeSet.mpr h⟩ =
-      θ u * sg.sign ⟨s(u, v), Γ.mem_edgeSet.mpr h⟩ * θ v := rfl
+      θ u * sg.sign ⟨s(u, v), Γ.mem_edgeSet.mpr h⟩ * θ v := by
+  rcases sg with ⟨⟨_, _⟩, rfl⟩
+  exact mul_right_comm (θ u) (θ v) _
 
 /-- Potential switching commutes with `SignedOn.toSimpleSignedGraph`. -/
 @[simp]
 theorem toSimpleSignedGraph_switch (sg : Γ.SignedOn) (θ : V → ℤˣ) :
     (sg.switch θ).toSimpleSignedGraph = sg.toSimpleSignedGraph.switchBy θ := by
-  refine SimpleGraph.SignedGraph.ext_edgeSign rfl fun u v h₁ h₂ ↦ ?_
-  have h : Γ.Adj u v := h₁
-  rw [SimpleGraph.SignedGraph.edgeSign_switchBy _ θ h,
-    toSimpleSignedGraph_edgeSign (sg.switch θ) h, toSimpleSignedGraph_edgeSign sg h,
-    switch_sign_mk sg θ h]
+  rw [toSimpleSignedGraph_eq_val, toSimpleSignedGraph_eq_val]; rfl
 
 /-- Switching by the constant `+1` function leaves `sg` unchanged. -/
 @[simp]
 theorem switch_one (sg : Γ.SignedOn) : sg.switch 1 = sg :=
-  ext_adj fun u v huv ↦ by simp [switch_sign_mk sg 1 huv]
+  Subtype.ext sg.val.switchBy_one
 
 /-- Sequential switchings compose by pointwise multiplication of potentials. -/
 @[simp]
 theorem switch_switch (sg : Γ.SignedOn) (θ₁ θ₂ : V → ℤˣ) :
     (sg.switch θ₁).switch θ₂ = sg.switch (θ₁ * θ₂) :=
-  ext_adj fun u v huv ↦ by simp only [switch_sign_mk _ _ huv, Pi.mul_apply]; ac_rfl
+  Subtype.ext (sg.val.switchBy_switchBy θ₁ θ₂)
 
 /-- Negating a switching function `θ` leaves `sg.switch θ` unchanged. -/
 @[simp]
@@ -586,8 +615,8 @@ theorem switch_neg (sg : Γ.SignedOn) (θ : V → ℤˣ) : sg.switch (-θ) = sg.
 
 /-- Switching twice by the same switching function `θ` restores `sg`. -/
 theorem switch_switch_self (sg : Γ.SignedOn) (θ : V → ℤˣ) :
-    (sg.switch θ).switch θ = sg := by
-  rw [switch_switch, show θ * θ = 1 from funext fun v ↦ Int.units_mul_self (θ v), switch_one]
+    (sg.switch θ).switch θ = sg :=
+  Subtype.ext (sg.val.switchBy_self_eq θ)
 
 /-- Switching by a fixed `θ : V → ℤˣ` is injective on `Γ.SignedOn`. -/
 theorem switch_injective (θ : V → ℤˣ) :
@@ -624,7 +653,7 @@ theorem vertexSwitch_of_ne [DecidableEq V] {v w : V} (h : w ≠ v) :
 other edge signs. -/
 theorem SignedOn.switch_vertexSwitch_sign [DecidableEq V] (sg : Γ.SignedOn) (v : V)
     (e : Γ.edgeSet) :
-    (sg.switch (vertexSwitch v)).sign e = if v ∈ e.1 then -sg.sign e else sg.sign e := by
+    (sg.switch (vertexSwitch v)).sign e = if v ∈ e.val then -sg.sign e else sg.sign e := by
   rcases e with ⟨e, he⟩
   induction e using Sym2.inductionOn with
   | _ u w =>
@@ -674,13 +703,9 @@ theorem SignedOn.signedAdjMatrix_switch [Fintype V] [DecidableEq V] [DecidableRe
     (sg : Γ.SignedOn) (θ : V → ℤˣ) :
     (sg.switch θ).signedAdjMatrix =
       switchingDiagMatrix θ * sg.signedAdjMatrix * switchingDiagMatrix θ := by
-  ext i j
-  rw [switchingDiagMatrix_def, Matrix.mul_assoc, Matrix.diagonal_mul, Matrix.mul_diagonal]
-  by_cases h : Γ.Adj i j
-  · rw [SignedOn.signedAdjMatrix_apply_of_adj _ h, SignedOn.signedAdjMatrix_apply_of_adj _ h,
-      SignedOn.switch_sign_mk sg θ h]
-    simp only [Units.val_mul, mul_assoc]
-  · simp [SignedOn.signedAdjMatrix_apply_of_not_adj, h]
+  rw [← SignedOn.toSimpleSignedGraph_adjMatrix, ← SignedOn.toSimpleSignedGraph_adjMatrix,
+    SignedOn.toSimpleSignedGraph_switch, switchingDiagMatrix_def]
+  exact sg.toSimpleSignedGraph.adjMatrix_switchBy θ ℤ
 
 end VertexAndMatrixSwitching
 
@@ -884,7 +909,7 @@ private noncomputable def signedOnEquivSwitchingClassProdComponentSwitch
       (V → ℤˣ) → {θ : V → ℤˣ // ∀ c : Γ.ConnectedComponent, θ (compOut Γ c) = 1} :=
     fun θ ↦ ⟨fun v ↦ θ v * θ (compOut Γ (Γ.connectedComponentMk v)), fun c ↦ by
       dsimp only; rw [compOut_eq, Int.units_mul_self]⟩
-  have hnorm : ∀ (sg : Γ.SignedOn) (θ : V → ℤˣ), sg.switch (normalize θ).1 = sg.switch θ := by
+  have hnorm : ∀ (sg : Γ.SignedOn) (θ : V → ℤˣ), sg.switch (normalize θ).val = sg.switch θ := by
     intro sg θ; refine SignedOn.ext_adj fun u v huv ↦ ?_
     simp only [SignedOn.switch_sign_mk _ _ huv, normalize]
     rw [ConnectedComponent.connectedComponentMk_eq_of_adj huv]
@@ -897,10 +922,10 @@ private noncomputable def signedOnEquivSwitchingClassProdComponentSwitch
   let toP : Γ.SignedOn → {θ : V → ℤˣ // ∀ c : Γ.ConnectedComponent, θ (compOut Γ c) = 1} :=
     fun sg ↦ normalize (Quotient.exact (Quotient.out_eq (⟦sg⟧ : Γ.SwitchingClass))).choose
   have htoP : ∀ sg : Γ.SignedOn,
-      (Quotient.out (⟦sg⟧ : Γ.SwitchingClass)).switch (toP sg).1 = sg := fun sg ↦ by
+      (Quotient.out (⟦sg⟧ : Γ.SwitchingClass)).switch (toP sg).val = sg := fun sg ↦ by
     dsimp [toP]; rw [hnorm]
     exact (Quotient.exact (Quotient.out_eq (⟦sg⟧ : Γ.SwitchingClass))).choose_spec.symm
-  refine ⟨fun sg ↦ (⟦sg⟧, toP sg), fun p ↦ (Quotient.out p.1).switch p.2.1, htoP, ?_⟩
+  refine ⟨fun sg ↦ (⟦sg⟧, toP sg), fun p ↦ (Quotient.out p.1).switch p.2.val, htoP, ?_⟩
   rintro ⟨c, ⟨θ, hθ⟩⟩
   have hmk : (⟦(Quotient.out c).switch θ⟧ : Γ.SwitchingClass) = c :=
     (Quotient.sound (SignedOn.isSwitchingEquiv_symm ⟨θ, rfl⟩)).trans (Quotient.out_eq c)
@@ -908,10 +933,10 @@ private noncomputable def signedOnEquivSwitchingClassProdComponentSwitch
   have hsw := htoP ((Quotient.out c).switch θ); rw [hmk] at hsw
   let comp := Γ.connectedComponentMk v
   rcases (switch_eq_switch_iff_component (Quotient.out c)
-      (toP ((Quotient.out c).switch θ)).1 θ).mp hsw comp with hpos | hneg
+      (toP ((Quotient.out c).switch θ)).val θ).mp hsw comp with hpos | hneg
   · exact (hpos v rfl).symm
   · have h1 := hneg (compOut Γ comp) (compOut_eq Γ comp)
-    rw [hθ comp, (toP ((Quotient.out c).switch θ)).2 comp] at h1
+    rw [hθ comp, (toP ((Quotient.out c).switch θ)).property comp] at h1
     exact absurd h1 (by decide)
 
 private lemma card_switch_component_fixed_point [Fintype V] (Γ : SimpleGraph V) :
@@ -929,14 +954,14 @@ private lemma card_switch_component_fixed_point [Fintype V] (Γ : SimpleGraph V)
     simp only [roots, Finset.mem_image, Finset.mem_univ, true_and, eq_comm]
   let e : {θ : V → ℤˣ // ∀ c : Γ.ConnectedComponent, θ (compOut Γ c) = 1} ≃
       ({v : V // v ∉ roots} → ℤˣ) :=
-    { toFun := fun θ v ↦ θ.1 v.1
+    { toFun := fun θ v ↦ θ.val v.val
       invFun := fun f ↦ ⟨fun v ↦ if hv : v ∈ roots then 1 else f ⟨v, hv⟩,
         fun c ↦ by simp [(hmem (compOut Γ c)).mpr ⟨c, rfl⟩]⟩
       left_inv := fun θ ↦ Subtype.ext (funext fun v ↦ by
         by_cases hv : v ∈ roots
-        · obtain ⟨c, rfl⟩ := (hmem v).mp hv; simp [hv, θ.2 c]
+        · obtain ⟨c, rfl⟩ := (hmem v).mp hv; simp [hv, θ.property c]
         · simp [hv])
-      right_inv := fun f ↦ funext fun v ↦ by simp [v.2] }
+      right_inv := fun f ↦ funext fun v ↦ by simp [v.property] }
   rw [Nat.card_congr e, Nat.card_fun, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
     Fintype.card_units_int, Fintype.card_subtype_compl, Fintype.card_coe, hroots_card]
 

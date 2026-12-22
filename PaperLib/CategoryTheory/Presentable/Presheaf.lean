@@ -1,7 +1,13 @@
 module
 
-public import PaperLib.CategoryTheory.Monad.Presentable
+public import Mathlib.CategoryTheory.Localization.BousfieldTransfiniteComposition
+public import Mathlib.CategoryTheory.Monad.Coequalizer
+public import Mathlib.CategoryTheory.Monad.Limits
+public import Mathlib.CategoryTheory.Presentable.Adjunction
 public import Mathlib.CategoryTheory.Presentable.Finite
+public import Mathlib.CategoryTheory.Presentable.Presheaf
+public import Mathlib.CategoryTheory.Presentable.Type
+public import Mathlib.CategoryTheory.SmallObject.TransfiniteIteration
 public import Mathlib.CategoryTheory.Subfunctor.Basic
 
 /-!
@@ -52,9 +58,14 @@ presentable category has small subobject posets (`WellPowered`).
   `CategoryTheory.exists_isFinitelyPresentable_and_not_isFinitelyPresentable`: concrete
   `[Nontrivial]` positive and negative finite-presentability witnesses on
   `Discrete (ULift.{u} PUnit) ⥤ Type u`.
+
+## References
+
+* Axel Osmond, *On Diers theory of Spectrum I : Stable functors and right multi-adjoints*,
+  arXiv:2012.00853 (2020) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace CategoryTheory
 
@@ -69,13 +80,13 @@ functor category `C ⥤ Type u` is locally `κ`-presentable. -/
 instance instIsCardinalLocallyPresentableFunctorType (C : Type u) [SmallCategory C]
     (κ : Cardinal.{u}) [Fact κ.IsRegular] :
     IsCardinalLocallyPresentable (C ⥤ Type u) κ :=
-  isCardinalLocallyPresentable_functor κ C
+  Presheaf.instIsCardinalLocallyPresentableFunctorOfHasPullbacksOfEssentiallySmall κ C
 
 /-- For any small category `C : Type u`, the covariant functor category `C ⥤ Type u` is locally
 presentable relative to universe `u`. -/
 instance instIsLocallyPresentableFunctorType (C : Type u) [SmallCategory C] :
     IsLocallyPresentable.{u} (C ⥤ Type u) :=
-  isLocallyPresentable_functor C
+  Presheaf.instIsLocallyPresentableFunctorOfHasPullbacksOfEssentiallySmall C
 
 /-- For any small category `C : Type u`, the covariant functor category `C ⥤ Type u` is locally
 finitely presentable. -/
@@ -141,7 +152,7 @@ namespace Functor.Elements
 
 /-- Canonical cocone expressing a covariant functor `F : C ⥤ Type v` as a colimit over
 `F.Elementsᵒᵖ` of corepresentable functors `coyoneda.obj (op X)`. -/
-@[simps, implicit_reducible]
+@[expose, simps, implicit_reducible]
 def coyonedaCocone {C : Type u} [Category.{v} C] (F : C ⥤ Type v) :
     Cocone ((π F).op ⋙ coyoneda) where
   pt := F
@@ -164,7 +175,7 @@ lemma coyonedaCocone_def {C : Type u} [Category.{v} C] (F : C ⥤ Type v) :
 /-- Every covariant functor `F : C ⥤ Type v` is the colimit of corepresentable functors
 `coyoneda.obj (op X)` indexed by the opposite category `F.Elementsᵒᵖ` of its category of
 elements. -/
-@[simps]
+@[expose, simps]
 def isColimitCoyonedaCocone {C : Type u} [Category.{v} C] (F : C ⥤ Type v) :
     IsColimit (coyonedaCocone F) where
   desc s :=
@@ -233,7 +244,7 @@ private lemma spanSubfunctor_mono {C : Type u} [Category.{v} C] (F : C ⥤ Type 
 
 private abbrev spanDiagram {C : Type u} [SmallCategory C] (F : C ⥤ Type u) (κ : Cardinal.{u}) :
     HasCardinalLT.Set (Σ X : C, F.obj X) κ ⥤ (C ⥤ Type u) where
-  obj S := (spanSubfunctor F S.1).toFunctor
+  obj S := (spanSubfunctor F S.val).toFunctor
   map h := Subfunctor.homOfLe (spanSubfunctor_mono F (leOfHom h))
   map_id _ := by ext; rfl
   map_comp _ _ := by ext; rfl
@@ -241,7 +252,7 @@ private abbrev spanDiagram {C : Type u} [SmallCategory C] (F : C ⥤ Type u) (κ
 private abbrev spanCocone {C : Type u} [SmallCategory C] (F : C ⥤ Type u) (κ : Cardinal.{u}) :
     Cocone (spanDiagram F κ) where
   pt := F
-  ι.app S := (spanSubfunctor F S.1).ι
+  ι.app S := (spanSubfunctor F S.val).ι
   ι.naturality _ _ _ := by
     dsimp [spanDiagram]
     rw [Category.comp_id, Subfunctor.homOfLe_ι]
@@ -267,16 +278,16 @@ theorem isCardinalPresentable_functor_type_iff {C : Type u} [SmallCategory C]
   · obtain ⟨S, g, hg⟩ := IsCardinalPresentable.exists_hom_of_isColimit κ
       (isColimitSpanCocone F κ) (𝟙 F)
     refine hasCardinalLT_sigma F.obj κ hC fun Y ↦ ?_
-    have hHom (p : S.1) : HasCardinalLT (p.1.1 ⟶ Y) κ :=
+    have hHom (p : S.val) : HasCardinalLT (p.val.1 ⟶ Y) κ :=
       hArr.of_injective (fun f ↦ Arrow.mk f) fun f₁ f₂ hf ↦ by
         dsimp only at hf
         change (Arrow.mk f₁).hom = (Arrow.mk f₂).hom
         congr
-    refine (hasCardinalLT_sigma (fun p : S.1 ↦ (p.1.1 ⟶ Y)) κ S.2 hHom).of_surjective
-      (fun q ↦ F.map q.2 q.1.1.2) fun y ↦ ?_
-    have hy_eq : ((g.app Y y).1 : F.obj Y) = y := by
+    refine (hasCardinalLT_sigma (fun p : S.val ↦ (p.val.1 ⟶ Y)) κ S.property hHom).of_surjective
+      (fun q ↦ F.map q.2 q.1.val.2) fun y ↦ ?_
+    have hy_eq : ((g.app Y y).val : F.obj Y) = y := by
       simpa using congr_hom (congr_app hg Y) y
-    obtain ⟨p, hp, f, hf⟩ := (g.app Y y).2
+    obtain ⟨p, hp, f, hf⟩ := (g.app Y y).property
     exact ⟨⟨⟨p, hp⟩, f⟩, hf.trans hy_eq⟩
   · have hEl : HasCardinalLT (Arrow F.Elementsᵒᵖ) κ :=
       (hasCardinalLT_arrow_op_iff F.Elements κ).2 (hasCardinalLT_arrow_elements hF hArr)
@@ -344,7 +355,7 @@ section SmallSubobjects
 private lemma subobject_le_of_factors_colimit {K : Type u} [Category.{v} K]
     {P : ObjectProperty K} {κ : Cardinal.{w}} [Fact κ.IsRegular]
     (hP : P.IsCardinalFilteredGenerator κ) {B : K} {S₁ S₂ : Subobject B}
-    (h : ∀ (G : Subtype P) (f : G.1 ⟶ B), S₁.Factors f → S₂.Factors f) :
+    (h : ∀ (G : Subtype P) (f : G.val ⟶ B), S₁.Factors f → S₂.Factors f) :
     S₁ ≤ S₂ := by
   obtain ⟨J, _, _, ⟨p⟩⟩ := hP.exists_colimitsOfShape (S₁ : K)
   have hf (j : J) : S₂.Factors (p.ι.app j ≫ S₁.arrow) :=
@@ -371,9 +382,9 @@ theorem small_subobject_of_hasCardinalFilteredGenerator {K : Type u} [Category.{
     Small.{w} (Subobject B) := by
   obtain ⟨P, _, hP⟩ := HasCardinalFilteredGenerator.exists_small_generator K κ
   refine small_of_injective
-    (f := fun S : Subobject B ↦ { q : Σ G : Subtype P, (G.1 ⟶ B) | S.Factors q.2 }) ?_
+    (f := fun S : Subobject B ↦ { q : Σ G : Subtype P, (G.val ⟶ B) | S.Factors q.2 }) ?_
   intro S₁ S₂ hEq
-  have hIff : ∀ (G : Subtype P) (f : G.1 ⟶ B), S₁.Factors f ↔ S₂.Factors f :=
+  have hIff : ∀ (G : Subtype P) (f : G.val ⟶ B), S₁.Factors f ↔ S₂.Factors f :=
     fun G f ↦ by simpa [Set.ext_iff] using congrFun (congrArg Membership.mem hEq) ⟨G, f⟩
   exact le_antisymm
     (subobject_le_of_factors_colimit hP fun G f hf ↦ (hIff G f).1 hf)

@@ -46,6 +46,11 @@ norm of $(z I - A)^{-1}$ is bounded by the reciprocal distance from $z$ to $[m, 
   `Quadrature.dunfordSimplePoleApprox_witnessMatrix_twoPole`,
   `Quadrature.holomorphicCalculus_id_sub_dunfordSimplePoleApprox_witnessMatrix`: concrete
   $2 \times 2$ positive-definite Hermitian matrix witness $\mathrm{diag}(1/8, 1)$.
+
+## References
+
+* Andrew Horning, Lloyd N. Trefethen, *Quadrature formulas from rational approximations*,
+  arXiv:2507.14971 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -166,13 +171,13 @@ end NormedAlgebra
 
 /-- Total multiplicity-weighted arc length of a contour cycle `Γ : TauCeti.Contour.Cycle`. -/
 def cycleLength (Γ : Cycle) : ℝ :=
-  ∑ γ ∈ FreeAbelianGroup.support Γ,
-    |(FreeAbelianGroup.coeff γ Γ : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖
+  ∑ γ ∈ FreeAddCommGroup.support Γ,
+    |(FreeAddCommGroup.coeff γ Γ : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖
 
 /-- Explicit support-sum formula for `Quadrature.cycleLength`. -/
 theorem cycleLength_def (Γ : Cycle) :
-    cycleLength Γ = ∑ γ ∈ FreeAbelianGroup.support Γ,
-      |(FreeAbelianGroup.coeff γ Γ : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖ := rfl
+    cycleLength Γ = ∑ γ ∈ FreeAddCommGroup.support Γ,
+      |(FreeAddCommGroup.coeff γ Γ : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖ := rfl
 
 @[simp, grind =]
 theorem cycleLength_zero : cycleLength (0 : Cycle) = 0 := by simp [cycleLength]
@@ -355,7 +360,7 @@ theorem dunfordSimplePoleApprox_eq_cycleIntegral_sub (a : A) {U : Set ℂ} (hU :
     (2 * (Real.pi : ℂ) * Complex.I)⁻¹ •
         Cycle.integral (fun s ↦ (f s * r s) • resolvent a s) (Γ_out - Γ_in) =
       dunfordSimplePoleApprox a f poles res := by
-  have hV : IsOpen (U \ spectrum ℂ a) := hU.sdiff (spectrum.isClosed a)
+  have hV : IsOpen (U \ spectrum ℂ a) := hU.sdiff (spectrum.isClosed ℂ a)
   have hF : DifferentiableOn ℂ (fun s ↦ f s • resolvent a s) (U \ spectrum ℂ a) :=
     (hf.mono sdiff_subset).smul
       ((spectrum.differentiableOn_resolvent a).mono fun _ hz ↦ spectrum.notMem_iff.mp hz.2)

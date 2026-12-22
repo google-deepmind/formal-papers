@@ -461,33 +461,12 @@ theorem hasDerivAt_deriv_energy_exponentialVariation_compact
       have hGs : HasDerivAt (fun q ↦ G (q, t)) (H (s, t)) s :=
         HasFDerivAt.comp_hasDerivAt (f := fun q : ℝ ↦ (q, t)) s hGz
           ((hasDerivAt_id' s).prodMk (hasDerivAt_const s t))
-      have hGshift : (fun q ↦ G (s + q, t)) =ᶠ[𝓝 (0 : ℝ)]
-          fun q ↦ ‖curveVelocity I (F (s + q)) t‖ ^ 2 := by
-        filter_upwards [(continuous_const.add continuous_id).continuousAt.preimage_mem_nhds
-          (by simpa using hUo.mem_nhds hs)] with q hq
+      have hGev : (fun q ↦ G (q, t)) =ᶠ[𝓝 s] fun q ↦ ‖curveVelocity I (F q) t‖ ^ 2 := by
+        filter_upwards [hUo.mem_nhds hs] with q hq
         exact hGeq hq htW
-      have hGs0 : HasDerivAt (fun q ↦ G (s + q, t)) (H (s, t)) 0 := by
-        have hc := hGs.comp_of_eq (0 : ℝ) ((hasDerivAt_id' (0 : ℝ)).const_add s) (add_zero s).symm
-        simpa only [Function.comp_def, add_zero, mul_one] using hc
-      have hFshift : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2
-          (fun z : ℝ × ℝ ↦ F (s + z.1) z.2) (0, t) :=
-        ((hsurf hs htW).of_le (by norm_num)).comp_of_eq
-          ((contDiff_const.add contDiff_fst).prodMk contDiff_snd).contMDiff.contMDiffAt (by simp)
-      have hnorm_d := (hasDerivAt_norm_sq_curveVelocity (F := fun q ↦ F (s + q)) hFshift)
-        |>.congr_of_eventuallyEq hGshift
-      have heq_v : variationField I (fun q ↦ F (s + q)) =ᶠ[𝓝 t] Wf s := by
-        filter_upwards [hWo.mem_nhds htW] with r hr
-        have hd : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun q ↦ F q r) (s + 0) := by
-          rw [add_zero]
-          exact (((hsurf hs hr).comp s
-            (contDiff_prodMk_left r).contMDiff.contMDiffAt).mdifferentiableAt (by simp))
-        rw [variationField_apply]
-        have hc := curveVelocity_comp ((hasDerivAt_id' (0 : ℝ)).const_add s) hd
-        simp only [Function.comp_def, one_smul] at hc
-        rw [add_zero] at hc
-        exact hc
-      have hval := hGs0.unique hnorm_d
-      rw [hval, add_zero, alongCurve_congr cov (F s) _ heq_v]
+      have hnorm_d := (hasDerivAt_norm_sq_curveVelocity (F := F)
+        ((hsurf hs htW).of_le (by norm_num))).congr_of_eventuallyEq hGev
+      exact hGs.unique hnorm_d
     have hWf_sm : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I.tangent 2
         (fun z : ℝ × ℝ ↦ TotalSpace.mk' E (F z.1 z.2) (Wf z.1 z.2)) (0, t) := by
       have hswap : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 3 (fun z : ℝ × ℝ ↦ F z.2 z.1) (t, 0) :=

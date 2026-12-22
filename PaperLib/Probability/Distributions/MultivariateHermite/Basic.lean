@@ -11,6 +11,7 @@ import Mathlib.Data.Finset.NoncommProd
 import Mathlib.Data.Nat.Choose.Basic
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Data.Finsupp.Choose
+import TauCeti.Data.Finsupp.Multiset
 
 /-!
 # Multi-Index Combinatorics and Algebraic Correlated Multivariate Hermite Polynomials
@@ -20,9 +21,8 @@ polynomials over arbitrary commutative semirings and commutative rings:
 
 1. **Multi-index combinatorics and Leibniz rule** (`namespace Finsupp`, `namespace MvPolynomial`):
    multi-index binomial coefficients `Finsupp.multiChoose`, multi-index factorials
-   `Finsupp.multiFactorial`, subtraction of `Finsupp.degree`, unit-step multi-index induction
-   `Finsupp.induction_add_single`, total-degree bounds for `MvPolynomial.multiPDeriv`, and the
-   multi-index Leibniz rule `MvPolynomial.multiPDeriv_mul`.
+   `Finsupp.multiFactorial`, subtraction of `Finsupp.degree`, total-degree bounds for
+   `MvPolynomial.multiPDeriv`, and the multi-index Leibniz rule `MvPolynomial.multiPDeriv_mul`.
 2. **Algebraic correlated multivariate Hermite polynomials** (`namespace MvPolynomial`):
    for any symmetric precision matrix `P : Matrix ι ι R` over a commutative ring `R`, the
    precision linear forms `precisionLinearForm P i = ∑ j, P i j • X j`, the pairwise-commuting
@@ -37,8 +37,7 @@ polynomials over arbitrary commutative semirings and commutative rings:
   `Finsupp.multiChoose_add_single`, `Finsupp.multiChoose_sub_self`, `Finsupp.multiChoose_single`,
   `Finsupp.multiChoose_single_single`, `Finsupp.multiFactorial`, `Finsupp.multiFactorial_def`,
   `Finsupp.multiFactorial_zero`, `Finsupp.multiFactorial_single`, `Finsupp.multiFactorial_pos`,
-  `Finsupp.multiChoose_mul_multiFactorial`, `Finsupp.degree_tsub`,
-  `Finsupp.induction_add_single`.
+  `Finsupp.multiChoose_mul_multiFactorial`, `Finsupp.degree_tsub`.
 * **Multi-index partial derivatives and Leibniz rule**: `MvPolynomial.totalDegree_multiPDeriv_le`,
   `MvPolynomial.multiPDeriv_eq_zero_of_totalDegree_lt`, `MvPolynomial.multiPDeriv_C`,
   `MvPolynomial.multiPDeriv_eq_C_of_totalDegree_le`, `MvPolynomial.multiPDeriv_mul`.
@@ -63,6 +62,11 @@ polynomials over arbitrary commutative semirings and commutative rings:
   `MvPolynomial.correlatedHermite_diagonal_sq`, `MvPolynomial.correlatedHermite_one`.
 * **Witnesses**: `MvPolynomial.correlatedHermite_not_mul_of_offdiag_ne_zero`,
   `MvPolynomial.hermiteRaise_not_comm_of_not_isSymm`.
+
+## References
+
+* Laura Lyman, *Triple Products of Correlated Multivariate Hermite Polynomials*,
+  arXiv:2610.30204 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,7 +93,7 @@ theorem multiChoose_def (α A : ι →₀ ℕ) :
 
 /-- The multi-index binomial coefficient `multiChoose α A` vanishes whenever `¬ A ≤ α`. -/
 theorem multiChoose_eq_zero {α A : ι →₀ ℕ} (h : ¬ A ≤ α) : multiChoose α A = 0 :=
-  prod_choose_eq_zero h
+  prod_choose_eq_zero_iff.mpr h
 
 /-- Pascal's rule in coordinate `i` for `multiChoose`. -/
 theorem multiChoose_add_single (α A : ι →₀ ℕ) (i : ι) :
@@ -112,7 +116,7 @@ theorem multiChoose_sub_self {α A : ι →₀ ℕ} (h : A ≤ α) :
 
 @[grind =] theorem multiChoose_single_single [DecidableEq ι] (i j : ι) (m k : ℕ) :
     multiChoose (single i m) (single j k) = (if i = j then m else 0).choose k := by
-  rw [multiChoose_single, single_apply]
+  simp [single_apply, eq_comm]
 
 /-- The multi-index factorial `∏ j, (α j)!` of a finitely supported multi-index `α : ι →₀ ℕ`. -/
 def multiFactorial (α : ι →₀ ℕ) : ℕ := α.prod fun _ k ↦ k.factorial
@@ -151,19 +155,6 @@ theorem degree_tsub {α A : ι →₀ ℕ} (h : A ≤ α) :
     (α - A).degree = α.degree - A.degree := by
   have hdeg := congrArg Finsupp.degree (tsub_add_cancel_of_le h)
   rw [map_add] at hdeg; omega
-
-/-- Induction principle for multi-indices `α : ι →₀ ℕ` by adding a single unit coordinate
-`Finsupp.single i 1` at each step. -/
-theorem induction_add_single {p : (ι →₀ ℕ) → Prop} (h0 : p 0)
-    (hstep : ∀ α i, p α → p (α + single i 1)) (α : ι →₀ ℕ) : p α := by
-  induction α using Finsupp.induction with
-  | zero => exact h0
-  | single_add i k β hi hk ih =>
-    clear hi hk; induction k with
-    | zero => simpa using ih
-    | succ k ihk =>
-      rw [show single i (k + 1) + β = (single i k + β) + single i 1 by rw [single_add]; abel]
-      exact hstep _ i ihk
 
 end MultiIndexCombinatorics
 
@@ -230,7 +221,7 @@ private lemma finset_Iic_add_single_sum [DecidableEq ι] {M : Type*} [AddCommMon
           · exact hi
           · simpa [Finsupp.single_eq_of_ne hji] using hA j
       · have hAi : A i = α i + 1 := by
-          have h1 := hA i; simp only [Finsupp.add_apply, Finsupp.single_eq_same] at h1; omega
+          have h1 := hA i; simp only [add_apply, Finsupp.single_eq_same] at h1; omega
         refine Or.inr ⟨A - Finsupp.single i 1, ⟨fun j ↦ ?_, by simp [hAi]⟩,
           tsub_add_cancel_of_le (Finsupp.single_le_iff.mpr (by omega))⟩
         rcases eq_or_ne j i with rfl | hji
@@ -261,7 +252,7 @@ private lemma sum_Iic_shift_add_single [DecidableEq ι] {M : Type*} [AddCommMono
     refine Finset.mem_Iic.mpr fun j ↦ ?_
     rcases eq_or_ne j i with rfl | hji
     · have := hA.1 j
-      simp only [Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_eq_same] at this ⊢; omega
+      simp only [Finsupp.tsub_apply, add_apply, Finsupp.single_eq_same] at this ⊢; omega
     · simpa [Finsupp.single_eq_of_ne hji] using hA.1 j
   · rw [Finset.mem_coe, Finset.mem_filter] at hA1 hA2; dsimp only at heq
     rw [← tsub_add_cancel_of_le (Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr hA1.2)),
@@ -271,8 +262,8 @@ private lemma finsupp_tsub_tsub_single {α A : ι →₀ ℕ} {i : ι} (hAi : A 
     α - (A - Finsupp.single i 1) = α + Finsupp.single i 1 - A := by
   ext j
   rcases eq_or_ne j i with rfl | hji
-  · simp only [Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_eq_same]; omega
-  · rw [Finsupp.tsub_apply, Finsupp.tsub_apply, Finsupp.tsub_apply, Finsupp.add_apply,
+  · simp only [Finsupp.tsub_apply, add_apply, Finsupp.single_eq_same]; omega
+  · rw [Finsupp.tsub_apply, Finsupp.tsub_apply, Finsupp.tsub_apply, add_apply,
       Finsupp.single_eq_of_ne hji, tsub_zero, add_zero]
 
 private lemma sum_Iic_add_single_of_zero_above [DecidableEq ι] {M : Type*} [AddCommMonoid M]
@@ -331,7 +322,7 @@ theorem multiPDeriv_mul [DecidableEq ι] (α : ι →₀ ℕ) (f g : MvPolynomia
     multiPDeriv α (f * g) =
       ∑ A ∈ Finset.Iic α,
         Finsupp.multiChoose α A • (multiPDeriv A f * multiPDeriv (α - A) g) := by
-  refine Finsupp.induction_add_single ?_ (fun β i ih ↦ multiPDeriv_mul_add_single β i f g ih) α
+  refine Finsupp.induction_add_single_one α ?_ (fun i β ih ↦ multiPDeriv_mul_add_single β i f g ih)
   rw [show Finset.Iic (0 : ι →₀ ℕ) = {0} from by ext x; simp]; simp
 
 end MultiPDerivLeibniz
@@ -490,7 +481,7 @@ theorem hermiteRaiseOp_add [Fintype ι] {P : Matrix ι ι R} (hP : P.IsSymm) (α
     (fun i _ j _ _ ↦ (commute_hermiteRaise hP i j).pow_left (β i) |>.pow_right (β j))
     (fun i _ j _ _ ↦ (commute_hermiteRaise hP i j).pow_left (β i) |>.pow_right (α j))
   exact (Finset.noncommProd_congr rfl
-    (fun i _ ↦ by rw [Pi.mul_apply, Finsupp.add_apply, pow_add]) _).trans hmul
+    (fun i _ ↦ by rw [Pi.mul_apply, add_apply, pow_add]) _).trans hmul
 
 @[simp, grind =] theorem hermiteRaiseOp_single [Fintype ι] {P : Matrix ι ι R} (hP : P.IsSymm)
     (i : ι) (k : ℕ) : hermiteRaiseOp P (Finsupp.single i k) = (hermiteRaise P i) ^ k := by
@@ -549,9 +540,9 @@ theorem pderiv_correlatedHermite [Fintype ι] {P : Matrix ι ι R} (hP : P.IsSym
     pderiv j (correlatedHermite P α) =
       ∑ i : ι, (α i : R) • (C (P i j) * correlatedHermite P (α - Finsupp.single i 1)) := by
   classical
-  induction α using Finsupp.induction_add_single with
-  | h0 => simp [correlatedHermite_zero hP]
-  | hstep γ k ihm =>
+  induction α using Finsupp.induction_add_single_one with
+  | zero => simp [correlatedHermite_zero hP]
+  | add_single_one k γ ihm =>
     rw [correlatedHermite_add_single hP, ← hermiteRaise_apply, pderiv_hermiteRaise, ihm, map_sum]
     have hterm : ∀ i : ι,
         hermiteRaise P k ((γ i : R) • (C (P i j) * correlatedHermite P (γ - Finsupp.single i 1))) =
@@ -572,7 +563,7 @@ theorem pderiv_correlatedHermite [Fintype ι] {P : Matrix ι ι R} (hP : P.IsSym
           (C (P i j) * correlatedHermite P (γ + Finsupp.single k 1 - Finsupp.single i 1)) +
         (((Finsupp.single k 1 : ι →₀ ℕ) i : ℕ) : R) •
           (C (P i j) * correlatedHermite P (γ + Finsupp.single k 1 - Finsupp.single i 1)) :=
-      fun i ↦ by rw [Finsupp.add_apply, Nat.cast_add, add_smul]
+      fun i ↦ by rw [add_apply, Nat.cast_add, add_smul]
     simp_rw [hsplit]
     rw [Finset.sum_add_distrib]; congr 1
     rw [Finset.sum_eq_single k]
@@ -584,9 +575,9 @@ theorem pderiv_correlatedHermite [Fintype ι] {P : Matrix ι ι R} (hP : P.IsSym
 theorem totalDegree_correlatedHermite_le [Fintype ι] {P : Matrix ι ι R} (hP : P.IsSymm)
     (α : ι →₀ ℕ) :
     (correlatedHermite P α).totalDegree ≤ α.degree := by
-  induction α using Finsupp.induction_add_single with
-  | h0 => simp [correlatedHermite_zero hP]
-  | hstep β i ih =>
+  induction α using Finsupp.induction_add_single_one with
+  | zero => simp [correlatedHermite_zero hP]
+  | add_single_one i β ih =>
     rw [correlatedHermite_add_single hP, ← hermiteRaise_apply, map_add, Finsupp.degree_single]
     exact (totalDegree_hermiteRaise_le P i _).trans (Nat.add_le_add_right ih 1)
 
@@ -621,7 +612,6 @@ theorem coeff_aeval_precisionLinearForm_inv_correlatedHermite [Fintype ι] [Deci
     intro α hα β hdeg
     by_cases hα0 : α = 0
     · subst hα0; rw [correlatedHermite_zero hP, map_one, coeff_one]
-      by_cases hβ0 : β = 0 <;> simp [hβ0, eq_comm]
     · obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.mpr hα0
       have hle : Finsupp.single i 1 ≤ α :=
         Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hi))
@@ -630,7 +620,8 @@ theorem coeff_aeval_precisionLinearForm_inv_correlatedHermite [Fintype ι] [Deci
       have hγ_deg : γ.degree + 1 = α.degree := by
         simpa only [map_add, Finsupp.degree_single] using congrArg Finsupp.degree hγ_add
       rw [← hγ_add, correlatedHermite_add_single hP, map_sub, map_mul,
-        aeval_precisionLinearForm_inv hdet i, coeff_sub]
+        aeval_precisionLinearForm_inv hdet i, AddMonoidAlgebra.coeff_sub, FunLike.coe_sub,
+        Pi.sub_apply]
       have hderiv0 :
           (aeval (precisionLinearForm P⁻¹) (pderiv i (correlatedHermite P γ))).coeff β = 0 := by
         rw [pderiv_correlatedHermite hP, map_sum, coeff_sum]
@@ -643,7 +634,8 @@ theorem coeff_aeval_precisionLinearForm_inv_correlatedHermite [Fintype ι] [Deci
             simpa only [map_add, Finsupp.degree_single] using
               congrArg Finsupp.degree (tsub_add_cancel_of_le hle')
           have hne : β ≠ γ - Finsupp.single j 1 := fun heq ↦ by rw [heq] at hdeg; omega
-          rw [map_smul, map_mul, aeval_C, algebraMap_eq, coeff_smul, coeff_C_mul,
+          rw [map_smul, map_mul, aeval_C, algebraMap_eq, AddMonoidAlgebra.coeff_smul,
+            FunLike.coe_smul, Pi.smul_apply, coeff_C_mul,
             ih _ (by omega) (γ - Finsupp.single j 1) rfl β (by omega), ite_eq_right hne]
           simp
       rw [hderiv0, sub_zero, coeff_X_mul']
@@ -806,7 +798,7 @@ theorem hermiteRaiseOp_apply_eq_sum [Fintype ι] [DecidableEq ι] {P : Matrix ι
       ∑ q ∈ Finset.Iic α,
         ((-1 : R) ^ q.degree * (Finsupp.multiChoose α q : R)) •
           (correlatedHermite P (α - q) * multiPDeriv q f) := by
-  refine Finsupp.induction_add_single ?_ (fun β i ih ↦ hermiteRaiseOp_mul_step hP β i f ih) α
+  refine Finsupp.induction_add_single_one α ?_ (fun i β ih ↦ hermiteRaiseOp_mul_step hP β i f ih)
   rw [show Finset.Iic (0 : ι →₀ ℕ) = {0} from by ext x; simp]
   simp [hermiteRaiseOp_zero hP, correlatedHermite_zero hP]
 
@@ -874,7 +866,7 @@ theorem correlatedHermite_diagonal [Fintype ι] [DecidableEq ι] (d : ι → R) 
     rw [hprod_split, ← one_mul (∏ j ∈ Finset.univ.erase i, _),
       hermiteRaise_pow_mul_of_pderiv_zero _ i k 1 _ hpderiv0, ← hermiteRaiseOp_single hP,
       ← correlatedHermite_def, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
-    simp only [Finsupp.add_apply, Finsupp.single_eq_same, hβi, add_zero]
+    simp only [add_apply, Finsupp.single_eq_same, hβi, add_zero]
     exact congrArg (_ * ·) (Finset.prod_congr rfl fun j hj ↦ by
       rw [Finsupp.single_eq_of_ne (Finset.ne_of_mem_erase hj), zero_add])
 

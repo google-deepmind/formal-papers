@@ -996,18 +996,18 @@ private instance : HasBinaryProducts TriAlg :=
 
 private def TriAlg.eqObj {X Y : TriAlg} (f g : X ⟶ Y) : TriAlg :=
   { carrier := f.hom.eqLocus g.hom
-    tri := fun a b c ↦ ⟨X.tri a.1 b.1 c.1, by
-      change f.hom (X.tri a.1 b.1 c.1) = g.hom (X.tri a.1 b.1 c.1)
-      rw [f.map_tri, g.map_tri, a.2, b.2, c.2]⟩
+    tri := fun a b c ↦ ⟨X.tri a.val b.val c.val, by
+      change f.hom (X.tri a.val b.val c.val) = g.hom (X.tri a.val b.val c.val)
+      rw [f.map_tri, g.map_tri, a.property, b.property, c.property]⟩
     tri_add₁ := fun _ _ _ _ ↦ Subtype.ext (X.tri_add₁ _ _ _ _)
     tri_add₂ := fun _ _ _ _ ↦ Subtype.ext (X.tri_add₂ _ _ _ _)
     tri_add₃ := fun _ _ _ _ ↦ Subtype.ext (X.tri_add₃ _ _ _ _)
-    tri_self := fun x ↦ Subtype.ext (X.tri_self x.1) }
+    tri_self := fun x ↦ Subtype.ext (X.tri_self x.val) }
 
 private instance : HasEqualizers TriAlg :=
   let _ : ∀ {X Y : TriAlg} {f g : X ⟶ Y}, HasLimit (parallelPair f g) := fun {_ _ f g} ↦
     ⟨⟨⟨Fork.ofι (P := TriAlg.eqObj f g) ⟨(f.hom.eqLocus g.hom).subtype, fun _ _ _ ↦ rfl⟩
-        (TriAlg.hom_ext fun x ↦ x.2),
+        (TriAlg.hom_ext fun x ↦ x.property),
       Fork.IsLimit.mk _
         (fun s ↦ ⟨s.ι.hom.codRestrict (f.hom.eqLocus g.hom) (TriAlg.congr_hom s.condition),
           fun a b c ↦ Subtype.ext (s.ι.map_tri a b c)⟩)
@@ -1047,7 +1047,7 @@ private lemma TriAlg.exists_ker_lift {K A B : TriAlg} {k : K ⟶ A} {f : A ⟶ B
     ∃ x : K.carrier, k.hom x = a := by
   let l := KernelFork.IsLimit.lift' hk (TriAlg.elHom a)
     (by rw [TriAlg.elHom_comp, ha]; exact TriAlg.elHom_zero B)
-  exact ⟨l.1.hom (1 : ℤ), (TriAlg.congr_hom l.2 (1 : ℤ)).trans (TriAlg.elHom_one a)⟩
+  exact ⟨l.val.hom (1 : ℤ), (TriAlg.congr_hom l.property (1 : ℤ)).trans (TriAlg.elHom_one a)⟩
 
 private theorem TriAlg.isProtomodular : IsProtomodular TriAlg := by
   refine SplitShortExact.isProtomodular_of_forall_hom fun {S₁ S₂} φ _ _ ↦

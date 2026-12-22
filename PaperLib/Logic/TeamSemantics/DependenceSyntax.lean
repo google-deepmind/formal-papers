@@ -26,6 +26,23 @@ generated algebras, and the team-split tensor on `TeamDownset α`.
   `tensorOp_bot_right_of_isRegularlyGenerated`,
   `isInqBTensorHom_of_isHeytingHom_of_isRegularlyGenerated`, `TeamDownset.tensor`,
   `TeamDownset.instInqBTensorAlgebra`.
+
+## References
+
+* Jouko Vaananen (2007), Dependence Logic: A New Approach to Independence Friendly Logic,
+  Cambridge University Press — blank metadata in annotations JSONL and missing from module
+  docstring.
+* Fan Yang & Jouko Vaananen (2016), Propositional logics of dependence, Annals of Pure and
+  Applied Logic 167(7):557-589 — blank metadata in annotations JSONL and missing from module
+  docstring.
+* Ivano Ciardelli & Fausto Barbero (2019), Undefinability in inquisitive logic with tensor,
+  Journal of Philosophical Logic 48:291-314 — foundational source for InqB^tensor syntax, team
+  semantics, and conservativity over InqB.
+* Georgi Nakov & Davide Emilio Quadrellaro (2022/2023), algebraic semantics of inquisitive and
+  dependence logics (InqB^tensor-algebras) — named in docstring prose but lacks full
+  bibliographic citation and has blank metadata in annotations JSONL.
+* Haoyu Wang, Yanjing Wang, Yunsong Wang, *An Epistemic Interpretation of Tensor Disjunction*,
+  arXiv:2203.13970 (2022) (source licensed under CC BY 4.0).
 -/
 
 
@@ -388,7 +405,7 @@ def evalBool (w : PropAssignment P) : DepFormula P → Bool
 @[simp, grind =] theorem teamModels_singleton_iff (w : PropAssignment P) (φ : DepFormula P) :
     φ.TeamModels {w} ↔ φ.evalBool w = true := by
   induction φ with
-  | var _ => simp [evalBool] | bot => simp [evalBool, Set.singleton_ne_empty]
+  | var _ => simp [evalBool] | bot => simp [evalBool]
   | top => simp [evalBool] | and _ _ ih₁ ih₂ | or _ _ ih₁ ih₂ => simp [evalBool, ih₁, ih₂]
   | tensor ψ χ ih₁ ih₂ =>
     rw [teamModels_tensor, evalBool, Bool.or_eq_true, ← ih₁, ← ih₂]
@@ -412,7 +429,8 @@ def evalBool (w : PropAssignment P) : DepFormula P → Bool
 theorem teamModels_neg_iff_forall_singleton (t : PropTeam P) (φ : DepFormula P) :
     φ.neg.TeamModels t ↔ ∀ w ∈ t, ¬ φ.TeamModels {w} := by
   rw [teamModels_neg]
-  exact ⟨fun h w hw hwφ ↦ Set.singleton_ne_empty w (h {w} (Set.singleton_subset_iff.mpr hw) hwφ),
+  exact ⟨fun h w hw hwφ ↦
+      (Set.singleton_nonempty w).ne_empty (h {w} (Set.singleton_subset_iff.mpr hw) hwφ),
     fun h s hst hsφ ↦ Set.eq_empty_iff_forall_notMem.mpr fun w hws ↦
       h w (hst hws) (hsφ.anti (Set.singleton_subset_iff.mpr hws))⟩
 

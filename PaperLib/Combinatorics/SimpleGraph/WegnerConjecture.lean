@@ -106,6 +106,8 @@ All public declarations live in `namespace PaperLib.SimpleGraph`.
   doi:10.1016/j.ejc.2007.11.005.
 * G. Chartrand and P. Zhang (2008), *Chromatic Graph Theory*, Chapman and Hall/CRC,
   doi:10.1201/9780429438868.
+* Mateusz Krzyziński, Paweł Rzążewski, Szymon Tur, *Coloring squares of planar graphs with small
+  maximum degree*, arXiv:2105.11235 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -180,8 +182,8 @@ private lemma maxDegree_induce_le {V : Type*} [Fintype V] {G : SimpleGraph V}
   maxDegree_le_of_forall_degree_le _ _ fun v ↦
     (Finset.card_le_card_of_injOn Subtype.val
       (fun w hw ↦ Finset.mem_coe.mpr
-        ((mem_neighborFinset G v.1 w.1).mpr ((mem_neighborFinset (G.induce S) v w).mp hw)))
-      (fun _ _ _ _ h ↦ Subtype.ext h)).trans (G.degree_le_maxDegree v.1)
+        ((mem_neighborFinset G v.val w.val).mpr ((mem_neighborFinset (G.induce S) v w).mp hw)))
+      (fun _ _ _ _ h ↦ Subtype.ext h)).trans (G.degree_le_maxDegree v.val)
 
 private lemma edist_induce_connectedComponent_le {V : Type*} {G : SimpleGraph V}
     {C : G.ConnectedComponent} {u v : V} (hu : u ∈ C.supp) (hv : v ∈ C.supp) :
@@ -517,8 +519,8 @@ private lemma colorable_graphPower_two_acyclic_aux :
     let N₂ : Finset W := (G.graphPower 2).neighborFinset u
     have hdeg2_u : N₂.card ≤ G.maxDegree := degree_graphPower_two_le_of_degree_le_one G hu
     let used : Finset (Fin (G.maxDegree + 1)) := N₂.attach.image fun w ↦
-      c' ⟨w.1, fun hEq ↦ (G.graphPower 2).ne_of_adj
-        ((mem_neighborFinset (G.graphPower 2) u w.1).mp w.2) hEq.symm⟩
+      c' ⟨w.val, fun hEq ↦ (G.graphPower 2).ne_of_adj
+        ((mem_neighborFinset (G.graphPower 2) u w.val).mp w.property) hEq.symm⟩
     have hused_lt : used.card < (Finset.univ : Finset (Fin (G.maxDegree + 1))).card := by
       rw [Finset.card_fin]
       exact (Finset.card_image_le.trans

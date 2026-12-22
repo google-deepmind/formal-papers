@@ -39,6 +39,11 @@ $C_0(\Sigma; G)$ of continuous sections vanishing at infinity:
   `CStarAlgebra.EtaleGroupoid.LineFiber.unitFiberEquiv`.
 * `CStarAlgebra.EtaleGroupoid.IsContinuousSection`,
   `CStarAlgebra.EtaleGroupoid.VanishingAtInfinitySection`.
+
+## References
+
+* Adam H. Fuller, Pradyut Karmakar, *Fourier coefficients and rapid decay in reduced groupoid
+  C*-algebras*, arXiv:2412.05410 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -139,7 +144,7 @@ structure Twist.{u, v, w} (G : Type u) [Category.{v} G] [IsGroupoid G]
   /-- Continuity of multiplication in `Σ`. -/
   continuous_mul : Continuous
     (fun p : {p : carrier × carrier // (proj p.1).left = (proj p.2).right} ↦
-      mul p.1.1 p.1.2 p.2)
+      mul p.val.1 p.val.2 p.property)
   /-- `q` is an open map. -/
   isOpenMap_proj : IsOpenMap proj
   /-- `q` is surjective. -/
@@ -147,7 +152,7 @@ structure Twist.{u, v, w} (G : Type u) [Category.{v} G] [IsGroupoid G]
   /-- Local triviality over open bisections. -/
   locallyTrivial : ∀ γ : Quiver.Total G,
     ∃ (B : Set (Quiver.Total G)) (S : B → carrier),
-      IsOpenBisection B ∧ γ ∈ B ∧ Continuous S ∧ ∀ δ : B, proj (S δ) = δ.1
+      IsOpenBisection B ∧ γ ∈ B ∧ Continuous S ∧ ∀ δ : B, proj (S δ) = δ.val
 
 attribute [instance] Twist.instTop Twist.instT2 Twist.instLC
 
@@ -231,18 +236,18 @@ noncomputable def trivial [IsEtaleGroupoid G] [T2Space (Quiver.Total G)]
     (continuous_ginv.comp continuous_snd)
   continuous_mul :=
     Continuous.prodMk
-      ((continuous_fst.comp (continuous_fst.comp continuous_subtype_val)).mul
-        (continuous_fst.comp (continuous_snd.comp continuous_subtype_val)))
+      ((continuous_fst.comp (continuous_fst.comp continuous_subtypeVal)).mul
+        (continuous_fst.comp (continuous_snd.comp continuous_subtypeVal)))
       (IsEtaleGroupoid.continuous_gmul.comp
         ((Continuous.prodMk
-          (continuous_snd.comp (continuous_fst.comp continuous_subtype_val))
-          (continuous_snd.comp (continuous_snd.comp continuous_subtype_val))).subtype_mk
-          fun p ↦ p.2))
+          (continuous_snd.comp (continuous_fst.comp continuous_subtypeVal))
+          (continuous_snd.comp (continuous_snd.comp continuous_subtypeVal))).subtype_mk
+          fun p ↦ p.property))
   isOpenMap_proj := isOpenMap_snd
   surjective_proj γ := ⟨(1, γ), rfl⟩
   locallyTrivial γ := by
     obtain ⟨B, hB, hγB, _⟩ := exists_isOpenBisection_mem_subset isOpen_univ (Set.mem_univ γ)
-    exact ⟨B, fun δ ↦ (1, δ.1), hB, hγB, Continuous.prodMk continuous_const continuous_subtype_val,
+    exact ⟨B, fun δ ↦ (1, δ.val), hB, hγB, Continuous.prodMk continuous_const continuous_subtypeVal,
       fun _ ↦ rfl⟩
 
 end Twist
@@ -265,12 +270,12 @@ private lemma circle_mul_star_self (z : Circle) : (z : ℂ) * star (z : ℂ) = 1
 /-- Equivalence relation on `ℂ × E.Fiber γ` defining the associated line bundle fiber
 `(ℂ × Σ_γ) / 𝕋`. -/
 def lineFiberRel (E : Twist G) (γ : Quiver.Total G) (a b : ℂ × E.Fiber γ) : Prop :=
-  ∃ z : Circle, a.1 = star (z : ℂ) * b.1 ∧ E.smulCircle z b.2.1 = a.2.1
+  ∃ z : Circle, a.1 = star (z : ℂ) * b.1 ∧ E.smulCircle z b.2.val = a.2.val
 
 /-- The relation `lineFiberRel E γ` is an equivalence relation. -/
 theorem lineFiberSetoid_equivalence (E : Twist G) (γ : Quiver.Total G) :
     Equivalence (lineFiberRel E γ) where
-  refl a := ⟨1, by simp, E.one_smulCircle a.2.1⟩
+  refl a := ⟨1, by simp, E.one_smulCircle a.2.val⟩
   symm {a b} := by
     rintro ⟨z, hz1, hz2⟩
     refine ⟨z⁻¹, ?_, ?_⟩
@@ -309,7 +314,7 @@ theorem ind {motive : LineFiber E γ → Prop}
 
 /-- Equivariance `[z̄ w, z • σ] = [w, σ]` in `LineFiber E γ`. -/
 theorem mk_smulCircle (z : Circle) (w : ℂ) (σ : E.Fiber γ) :
-    mk (star (z : ℂ) * w) ⟨E.smulCircle z σ.1, (E.proj_smulCircle z σ.1).trans σ.2⟩ =
+    mk (star (z : ℂ) * w) ⟨E.smulCircle z σ.val, (E.proj_smulCircle z σ.val).trans σ.property⟩ =
       mk w σ :=
   Quotient.sound ⟨z, rfl, rfl⟩
 
@@ -317,23 +322,25 @@ theorem mk_smulCircle (z : Circle) (w : ℂ) (σ : E.Fiber γ) :
 theorem existsUnique_mk (v : LineFiber E γ) (σ : E.Fiber γ) : ∃! z : ℂ, mk z σ = v := by
   induction v using LineFiber.ind with
   | h w τ =>
-    obtain ⟨u, hu, _⟩ := E.existsUnique_smulCircle_of_proj_eq (τ.2.trans σ.2.symm)
+    obtain ⟨u, hu, _⟩ := E.existsUnique_smulCircle_of_proj_eq (τ.property.trans σ.property.symm)
     refine ⟨(u : ℂ) * w, ?_, fun z' hz' ↦ ?_⟩
     · dsimp only
       have heq : mk ((u : ℂ) * w) σ =
           mk (star (u : ℂ) * ((u : ℂ) * w))
-            ⟨E.smulCircle u σ.1, (E.proj_smulCircle u σ.1).trans σ.2⟩ :=
+            ⟨E.smulCircle u σ.val, (E.proj_smulCircle u σ.val).trans σ.property⟩ :=
         (mk_smulCircle u ((u : ℂ) * w) σ).symm
       have hsc : star (u : ℂ) * ((u : ℂ) * w) = w := by
         rw [← mul_assoc, circle_star_mul_self, one_mul]
-      have hσ : (⟨E.smulCircle u σ.1, (E.proj_smulCircle u σ.1).trans σ.2⟩ : E.Fiber γ) = τ :=
+      have hσ : (⟨E.smulCircle u σ.val,
+          (E.proj_smulCircle u σ.val).trans σ.property⟩ : E.Fiber γ) = τ :=
         Subtype.ext hu
       rw [heq, hsc, hσ]
     · obtain ⟨v₀, hv1, hv2⟩ := Quotient.exact hz'
-      have hv2' : E.smulCircle v₀⁻¹ σ.1 = τ.1 := by
+      have hv2' : E.smulCircle v₀⁻¹ σ.val = τ.val := by
         rw [← hv2, E.inv_smulCircle_smulCircle]
       have hv0 : v₀⁻¹ = u := by
-        obtain ⟨_, _, huniq⟩ := E.existsUnique_smulCircle_of_proj_eq (τ.2.trans σ.2.symm)
+        obtain ⟨_, _, huniq⟩ :=
+            E.existsUnique_smulCircle_of_proj_eq (τ.property.trans σ.property.symm)
         exact (huniq v₀⁻¹ hv2').trans (huniq u hu).symm
       have hv0' : v₀ = u⁻¹ := inv_eq_iff_eq_inv.mp hv0
       calc z' = star (v₀ : ℂ) * w := hv1
@@ -354,9 +361,9 @@ noncomputable def coord (σ : E.Fiber γ) (v : LineFiber E γ) : ℂ :=
 
 /-- Change-of-lift formula for `coord`: if `τ = u • σ`, then `coord τ v = ū * coord σ v`. -/
 theorem coord_smulCircle (u : Circle) (σ : E.Fiber γ) (v : LineFiber E γ) :
-    coord ⟨E.smulCircle u σ.1, (E.proj_smulCircle u σ.1).trans σ.2⟩ v =
+    coord ⟨E.smulCircle u σ.val, (E.proj_smulCircle u σ.val).trans σ.property⟩ v =
       star (u : ℂ) * coord σ v := by
-  let τ : E.Fiber γ := ⟨E.smulCircle u σ.1, (E.proj_smulCircle u σ.1).trans σ.2⟩
+  let τ : E.Fiber γ := ⟨E.smulCircle u σ.val, (E.proj_smulCircle u σ.val).trans σ.property⟩
   have h1 : mk (star (u : ℂ) * coord σ v) τ = mk (coord σ v) σ := mk_smulCircle u (coord σ v) σ
   rw [mk_coord] at h1
   exact ((Classical.choose_spec (existsUnique_mk v τ)).2 _ h1).symm
@@ -513,12 +520,13 @@ noncomputable instance instCompleteSpace : CompleteSpace (LineFiber E γ) :=
 
 /-- Formula for `mk z σ` in terms of `baseLift`. -/
 private theorem coord_baseLift_mk (z : ℂ) (σ : E.Fiber γ) :
-    ∃ u : Circle, E.smulCircle u (baseLift E γ).1 = σ.1 ∧
+    ∃ u : Circle, E.smulCircle u (baseLift E γ).val = σ.val ∧
       coord (baseLift E γ) (mk z σ) = (u : ℂ) * z := by
-  obtain ⟨u, hu, _⟩ := E.existsUnique_smulCircle_of_proj_eq (σ.2.trans (baseLift E γ).2.symm)
+  obtain ⟨u, hu, _⟩ :=
+      E.existsUnique_smulCircle_of_proj_eq (σ.property.trans (baseLift E γ).property.symm)
   refine ⟨u, hu, ?_⟩
-  have hσ : σ = ⟨E.smulCircle u (baseLift E γ).1,
-      (E.proj_smulCircle u (baseLift E γ).1).trans (baseLift E γ).2⟩ := Subtype.ext hu.symm
+  have hσ : σ = ⟨E.smulCircle u (baseLift E γ).val,
+      (E.proj_smulCircle u (baseLift E γ).val).trans (baseLift E γ).property⟩ := Subtype.ext hu.symm
   have h1 : mk ((u : ℂ) * z) (baseLift E γ) = mk z σ := by
     rw [hσ, ← mk_smulCircle u ((u : ℂ) * z) (baseLift E γ)]
     congr 1
@@ -536,7 +544,7 @@ private theorem coord_baseLift_mk (z : ℂ) (σ : E.Fiber γ) :
     inner ℂ (mk z₁ σ) (mk z₂ σ) = star z₁ * z₂ := by
   obtain ⟨u, hu, hc1⟩ := coord_baseLift_mk z₁ σ
   obtain ⟨u', hu', hc2⟩ := coord_baseLift_mk z₂ σ
-  rcases E.smulCircle_left_injective (baseLift E γ).1 (hu'.trans hu.symm) with rfl
+  rcases E.smulCircle_left_injective (baseLift E γ).val (hu'.trans hu.symm) with rfl
   change inner ℂ (coord (baseLift E γ) (mk z₁ σ)) (coord (baseLift E γ) (mk z₂ σ)) = _
   rw [hc1, hc2, RCLike.inner_apply, starRingEnd_apply, star_mul, mul_comm (star z₁)]
   calc (u' : ℂ) * z₂ * (star (u' : ℂ) * star z₁)
@@ -554,8 +562,8 @@ private theorem coord_baseLift_mk (z : ℂ) (σ : E.Fiber γ) :
   obtain ⟨u, hu, hc1⟩ := coord_baseLift_mk z₁ σ
   obtain ⟨u₂, hu₂, hc2⟩ := coord_baseLift_mk z₂ σ
   obtain ⟨u₃, hu₃, hc3⟩ := coord_baseLift_mk (z₁ + z₂) σ
-  rcases E.smulCircle_left_injective (baseLift E γ).1 (hu₂.trans hu.symm) with rfl
-  rcases E.smulCircle_left_injective (baseLift E γ).1 (hu₃.trans hu.symm) with rfl
+  rcases E.smulCircle_left_injective (baseLift E γ).val (hu₂.trans hu.symm) with rfl
+  rcases E.smulCircle_left_injective (baseLift E γ).val (hu₃.trans hu.symm) with rfl
   apply toComplexEquiv.injective
   have hadd : toComplexEquiv (mk z₁ σ + mk z₂ σ) =
       toComplexEquiv (mk z₁ σ) + toComplexEquiv (mk z₂ σ) := by
@@ -570,7 +578,7 @@ private theorem coord_baseLift_mk (z : ℂ) (σ : E.Fiber γ) :
     c • mk z σ = mk (c * z) σ := by
   obtain ⟨u, hu, hc1⟩ := coord_baseLift_mk z σ
   obtain ⟨u₂, hu₂, hc2⟩ := coord_baseLift_mk (c * z) σ
-  rcases E.smulCircle_left_injective (baseLift E γ).1 (hu₂.trans hu.symm) with rfl
+  rcases E.smulCircle_left_injective (baseLift E γ).val (hu₂.trans hu.symm) with rfl
   apply toComplexEquiv.injective
   change coord (baseLift E γ) (mk (c * coord (baseLift E γ) (mk z σ)) (baseLift E γ)) =
     coord (baseLift E γ) (mk (c * z) σ)
@@ -605,46 +613,51 @@ def fiberMul {α β : Quiver.Total G} (h : α.left = β.right) :
     LineFiber E α → LineFiber E β → LineFiber E (gmul α β h) :=
   Quotient.lift₂
     (fun p q ↦ mk (p.1 * q.1)
-      ⟨E.mul p.2.1 q.2.1 (by rw [p.2.2, q.2.2]; exact h),
-       (E.proj_mul p.2.1 q.2.1 _).trans (gmul_congr p.2.2 q.2.2 _ h)⟩)
+      ⟨E.mul p.2.val q.2.val (by rw [p.2.property, q.2.property]; exact h),
+       (E.proj_mul p.2.val q.2.val _).trans (gmul_congr p.2.property q.2.property _ h)⟩)
     (by
       rintro ⟨z₁, σ₁⟩ ⟨w₁, τ₁⟩ ⟨z₂, σ₂⟩ ⟨w₂, τ₂⟩ ⟨u, rfl, hu⟩ ⟨v, rfl, hv⟩
-      have hmul : E.mul σ₁.1 τ₁.1 (by rw [σ₁.2, τ₁.2]; exact h) =
-          E.smulCircle (u * v) (E.mul σ₂.1 τ₂.1 (by rw [σ₂.2, τ₂.2]; exact h)) :=
-        calc E.mul σ₁.1 τ₁.1 (by rw [σ₁.2, τ₁.2]; exact h)
-            = E.mul (E.smulCircle u σ₂.1) (E.smulCircle v τ₂.1)
-                (by rw [E.proj_smulCircle, E.proj_smulCircle]; rw [σ₂.2, τ₂.2]; exact h) := by
+      have hmul : E.mul σ₁.val τ₁.val (by rw [σ₁.property, τ₁.property]; exact h) =
+          E.smulCircle (u * v) (E.mul σ₂.val τ₂.val (by rw [σ₂.property, τ₂.property]; exact h)) :=
+        calc E.mul σ₁.val τ₁.val (by rw [σ₁.property, τ₁.property]; exact h)
+            = E.mul (E.smulCircle u σ₂.val) (E.smulCircle v τ₂.val)
+                (by rw [E.proj_smulCircle, E.proj_smulCircle]; rw [σ₂.property, τ₂.property];
+                    exact h) := by
                 congr 1
                 · exact hu.symm
                 · exact hv.symm
-          _ = E.smulCircle u (E.mul σ₂.1 (E.smulCircle v τ₂.1)
-                (by rw [E.proj_smulCircle]; rw [σ₂.2, τ₂.2]; exact h)) :=
-                E.smulCircle_mul_left u σ₂.1 (E.smulCircle v τ₂.1) _
-          _ = E.smulCircle u (E.smulCircle v (E.mul σ₂.1 τ₂.1 (by rw [σ₂.2, τ₂.2]; exact h))) := by
-                rw [E.smulCircle_mul_right v σ₂.1 τ₂.1 (by rw [σ₂.2, τ₂.2]; exact h)]
-          _ = E.smulCircle (u * v) (E.mul σ₂.1 τ₂.1 (by rw [σ₂.2, τ₂.2]; exact h)) :=
+          _ = E.smulCircle u (E.mul σ₂.val (E.smulCircle v τ₂.val)
+                (by rw [E.proj_smulCircle]; rw [σ₂.property, τ₂.property]; exact h)) :=
+                E.smulCircle_mul_left u σ₂.val (E.smulCircle v τ₂.val) _
+          _ = E.smulCircle u (E.smulCircle v (E.mul σ₂.val τ₂.val
+              (by rw [σ₂.property, τ₂.property]; exact h))) := by
+                rw [E.smulCircle_mul_right v σ₂.val τ₂.val
+                    (by rw [σ₂.property, τ₂.property]; exact h)]
+          _ = E.smulCircle (u * v) (E.mul σ₂.val τ₂.val
+              (by rw [σ₂.property, τ₂.property]; exact h)) :=
                 (E.mul_smulCircle u v _).symm
       have hsc : star (u : ℂ) * z₂ * (star (v : ℂ) * w₂) =
           star ((u * v : Circle) : ℂ) * (z₂ * w₂) := by
         rw [Circle.coe_mul, star_mul]; ring
       rw [hsc]
-      have hsub : (⟨E.mul σ₁.1 τ₁.1 (by rw [σ₁.2, τ₁.2]; exact h),
-            (E.proj_mul σ₁.1 τ₁.1 _).trans (gmul_congr σ₁.2 τ₁.2 _ h)⟩ : E.Fiber (gmul α β h)) =
-          ⟨E.smulCircle (u * v) (E.mul σ₂.1 τ₂.1 (by rw [σ₂.2, τ₂.2]; exact h)),
+      have hsub : (⟨E.mul σ₁.val τ₁.val (by rw [σ₁.property, τ₁.property]; exact h),
+            (E.proj_mul σ₁.val τ₁.val _).trans
+                (gmul_congr σ₁.property τ₁.property _ h)⟩ : E.Fiber (gmul α β h)) =
+          ⟨E.smulCircle (u * v) (E.mul σ₂.val τ₂.val (by rw [σ₂.property, τ₂.property]; exact h)),
             (E.proj_smulCircle (u * v) _).trans
-              ((E.proj_mul σ₂.1 τ₂.1 _).trans (gmul_congr σ₂.2 τ₂.2 _ h))⟩ :=
+              ((E.proj_mul σ₂.val τ₂.val _).trans (gmul_congr σ₂.property τ₂.property _ h))⟩ :=
         Subtype.ext hmul
       rw [hsub]
       exact mk_smulCircle (G := G) (u * v) (z₂ * w₂)
-        ⟨E.mul σ₂.1 τ₂.1 (by rw [σ₂.2, τ₂.2]; exact h),
-         (E.proj_mul σ₂.1 τ₂.1 _).trans (gmul_congr σ₂.2 τ₂.2 _ h)⟩)
+        ⟨E.mul σ₂.val τ₂.val (by rw [σ₂.property, τ₂.property]; exact h),
+         (E.proj_mul σ₂.val τ₂.val _).trans (gmul_congr σ₂.property τ₂.property _ h)⟩)
 
 /-- Evaluation of `fiberMul` on representatives. -/
 @[simp] theorem fiberMul_mk {α β : Quiver.Total G} (h : α.left = β.right)
     (z₁ z₂ : ℂ) (σ : E.Fiber α) (τ : E.Fiber β) :
     fiberMul h (mk z₁ σ) (mk z₂ τ) =
-      mk (z₁ * z₂) ⟨E.mul σ.1 τ.1 (by rw [σ.2, τ.2]; exact h),
-        (E.proj_mul σ.1 τ.1 _).trans (gmul_congr σ.2 τ.2 _ h)⟩ := rfl
+      mk (z₁ * z₂) ⟨E.mul σ.val τ.val (by rw [σ.property, τ.property]; exact h),
+        (E.proj_mul σ.val τ.val _).trans (gmul_congr σ.property τ.property _ h)⟩ := rfl
 
 /-- Norm multiplicativity `‖fiberMul h v w‖ = ‖v‖ * ‖w‖`. -/
 @[simp] theorem norm_fiberMul {α β : Quiver.Total G} (h : α.left = β.right)
@@ -689,8 +702,8 @@ theorem fiberMul_add_right {α β : Quiver.Total G} (h : α.left = β.right)
         rw [smul_mk]
       have h2 : c • fiberMul h (mk z₁ σ) (mk z₂ τ) =
           mk (c * (z₁ * z₂))
-            ⟨E.mul σ.1 τ.1 (by rw [σ.2, τ.2]; exact h),
-             (E.proj_mul σ.1 τ.1 _).trans (gmul_congr σ.2 τ.2 _ h)⟩ := by
+            ⟨E.mul σ.val τ.val (by rw [σ.property, τ.property]; exact h),
+             (E.proj_mul σ.val τ.val _).trans (gmul_congr σ.property τ.property _ h)⟩ := by
         rw [fiberMul_mk, smul_mk]
       rw [h1, h2, fiberMul_mk, mul_assoc]
 
@@ -706,8 +719,8 @@ theorem fiberMul_add_right {α β : Quiver.Total G} (h : α.left = β.right)
         rw [smul_mk]
       have h2 : c • fiberMul h (mk z₁ σ) (mk z₂ τ) =
           mk (c * (z₁ * z₂))
-            ⟨E.mul σ.1 τ.1 (by rw [σ.2, τ.2]; exact h),
-             (E.proj_mul σ.1 τ.1 _).trans (gmul_congr σ.2 τ.2 _ h)⟩ := by
+            ⟨E.mul σ.val τ.val (by rw [σ.property, τ.property]; exact h),
+             (E.proj_mul σ.val τ.val _).trans (gmul_congr σ.property τ.property _ h)⟩ := by
         rw [fiberMul_mk, smul_mk]
       rw [h1, h2, fiberMul_mk, mul_left_comm]
 
@@ -724,27 +737,27 @@ theorem fiberMul_add_right {α β : Quiver.Total G} (h : α.left = β.right)
 /-- Fiberwise conjugate-linear involution `L_γ → L_{γ⁻¹}`. -/
 noncomputable def fiberStar : LineFiber E γ → LineFiber E (ginv γ) :=
   Quotient.lift
-    (fun p ↦ mk (star p.1) ⟨E.inv p.2.1, (E.proj_inv p.2.1).trans (congrArg ginv p.2.2)⟩)
+    (fun p ↦ mk (star p.1) ⟨E.inv p.2.val, (E.proj_inv p.2.val).trans (congrArg ginv p.2.property)⟩)
     (by
       rintro ⟨z₁, σ₁⟩ ⟨z₂, σ₂⟩ ⟨u, rfl, hu⟩
-      have hinv : E.inv σ₁.1 = E.smulCircle u⁻¹ (E.inv σ₂.1) := by
+      have hinv : E.inv σ₁.val = E.smulCircle u⁻¹ (E.inv σ₂.val) := by
         rw [← hu, E.inv_smulCircle]
       have hsc : star (star (u : ℂ) * z₂) = star ((u⁻¹ : Circle) : ℂ) * star z₂ := by
         rw [Circle.coe_inv_eq_conj, RCLike.star_def, map_mul, starRingEnd_self_apply]
       rw [hsc]
-      have hsub : (⟨E.inv σ₁.1, (E.proj_inv σ₁.1).trans (congrArg ginv σ₁.2)⟩ :
+      have hsub : (⟨E.inv σ₁.val, (E.proj_inv σ₁.val).trans (congrArg ginv σ₁.property)⟩ :
             E.Fiber (ginv γ)) =
-          ⟨E.smulCircle u⁻¹ (E.inv σ₂.1),
+          ⟨E.smulCircle u⁻¹ (E.inv σ₂.val),
             (E.proj_smulCircle u⁻¹ _).trans
-              ((E.proj_inv σ₂.1).trans (congrArg ginv σ₂.2))⟩ := Subtype.ext hinv
+              ((E.proj_inv σ₂.val).trans (congrArg ginv σ₂.property))⟩ := Subtype.ext hinv
       rw [hsub]
       exact mk_smulCircle (G := G) u⁻¹ (star z₂)
-        ⟨E.inv σ₂.1, (E.proj_inv σ₂.1).trans (congrArg ginv σ₂.2)⟩)
+        ⟨E.inv σ₂.val, (E.proj_inv σ₂.val).trans (congrArg ginv σ₂.property)⟩)
 
 /-- Evaluation of `fiberStar` on representatives. -/
 @[simp] theorem fiberStar_mk (z : ℂ) (σ : E.Fiber γ) :
     fiberStar (mk z σ) =
-      mk (star z) ⟨E.inv σ.1, (E.proj_inv σ.1).trans (congrArg ginv σ.2)⟩ := rfl
+      mk (star z) ⟨E.inv σ.val, (E.proj_inv σ.val).trans (congrArg ginv σ.property)⟩ := rfl
 
 /-- Norm preservation `‖fiberStar v‖ = ‖v‖`. -/
 @[simp] theorem norm_fiberStar (v : LineFiber E γ) : ‖fiberStar v‖ = ‖v‖ := by
@@ -777,7 +790,7 @@ def fiberCast {γ₁ γ₂ : Quiver.Total G} (h : γ₁ = γ₂) (v : LineFiber 
 
 /-- Transport of a representative `[z, σ]` along an equality of base arrows. -/
 theorem fiberCast_mk {γ₁ γ₂ : Quiver.Total G} (h : γ₁ = γ₂) (z : ℂ) (σ : E.Fiber γ₁) :
-    fiberCast h (mk z σ) = mk z ⟨σ.1, σ.2.trans h⟩ := by
+    fiberCast h (mk z σ) = mk z ⟨σ.val, σ.property.trans h⟩ := by
   subst h; rfl
 
 omit [TopologicalSpace G] [TopologicalSpace (Quiver.Total G)] in
@@ -805,63 +818,68 @@ theorem inner_fiberMul_eq_inner_fiberStar {γ η : Quiver.Total G} (hη : γ.lef
     | h b τ =>
       induction v using LineFiber.ind with
       | h c ρ =>
-        have hproj1 : E.proj (E.mul τ.1 ρ.1 (by rw [τ.2, ρ.2]; simp)) = γ :=
-          (E.proj_mul τ.1 ρ.1 _).trans
-            ((gmul_congr τ.2 ρ.2 _ (by simp)).trans (gmul_ginv_gmul_right hη))
-        obtain ⟨z₁, hz₁, _⟩ := E.existsUnique_smulCircle_of_proj_eq (hproj1.trans σ.2.symm)
+        have hproj1 : E.proj (E.mul τ.val ρ.val (by rw [τ.property, ρ.property]; simp)) = γ :=
+          (E.proj_mul τ.val ρ.val _).trans
+            ((gmul_congr τ.property ρ.property _ (by simp)).trans (gmul_ginv_gmul_right hη))
+        obtain ⟨z₁, hz₁, _⟩ := E.existsUnique_smulCircle_of_proj_eq (hproj1.trans σ.property.symm)
         have hproj2 :
-            E.proj (E.mul (E.inv τ.1) σ.1 (by rw [E.proj_inv, τ.2, σ.2]; simp)) = η :=
-          (E.proj_mul (E.inv τ.1) σ.1 _).trans
-            ((gmul_congr ((E.proj_inv τ.1).trans (congrArg ginv τ.2)) σ.2 _ (by simp)).trans
+            E.proj (E.mul (E.inv τ.val) σ.val
+                (by rw [E.proj_inv, τ.property, σ.property]; simp)) = η :=
+          (E.proj_mul (E.inv τ.val) σ.val _).trans
+            ((gmul_congr ((E.proj_inv τ.val).trans (congrArg ginv τ.property)) σ.property _
+                (by simp)).trans
               (gmul_ginv_gmul_left hη))
-        obtain ⟨z₂, hz₂, _⟩ := E.existsUnique_smulCircle_of_proj_eq (hproj2.trans ρ.2.symm)
+        obtain ⟨z₂, hz₂, _⟩ := E.existsUnique_smulCircle_of_proj_eq (hproj2.trans ρ.property.symm)
         have hz2_eq : z₂ = z₁⁻¹ := by
-          have hstep1 : E.mul τ.1 (E.smulCircle z₂ ρ.1)
-              (by rw [E.proj_smulCircle, τ.2, ρ.2]; simp) = σ.1 := by
-            have hcomp1 : (E.proj τ.1).left = (E.proj (E.inv τ.1)).right := by
+          have hstep1 : E.mul τ.val (E.smulCircle z₂ ρ.val)
+              (by rw [E.proj_smulCircle, τ.property, ρ.property]; simp) = σ.val := by
+            have hcomp1 : (E.proj τ.val).left = (E.proj (E.inv τ.val)).right := by
               rw [E.proj_inv]; simp
-            have hcomp2 : (E.proj (E.inv τ.1)).left = (E.proj σ.1).right := by
-              rw [E.proj_inv, τ.2, σ.2]; simp
-            have hmul_eq : E.mul τ.1 (E.smulCircle z₂ ρ.1)
-                (by rw [E.proj_smulCircle, τ.2, ρ.2]; simp) =
-                E.mul τ.1 (E.mul (E.inv τ.1) σ.1 hcomp2)
+            have hcomp2 : (E.proj (E.inv τ.val)).left = (E.proj σ.val).right := by
+              rw [E.proj_inv, τ.property, σ.property]; simp
+            have hmul_eq : E.mul τ.val (E.smulCircle z₂ ρ.val)
+                (by rw [E.proj_smulCircle, τ.property, ρ.property]; simp) =
+                E.mul τ.val (E.mul (E.inv τ.val) σ.val hcomp2)
                   (by rw [E.proj_mul, gmul_right, hcomp1]) := by
               congr 1
-            have hassoc := E.mul_assoc τ.1 (E.inv τ.1) σ.1 hcomp1 hcomp2
-            have hcancel : E.mul (E.mul τ.1 (E.inv τ.1) hcomp1) σ.1
+            have hassoc := E.mul_assoc τ.val (E.inv τ.val) σ.val hcomp1 hcomp2
+            have hcancel : E.mul (E.mul τ.val (E.inv τ.val) hcomp1) σ.val
                 (by rw [E.proj_mul, gmul_left, hcomp2]) =
-                E.mul (E.unitEmbed 1 (E.proj σ.1).right) σ.1
+                E.mul (E.unitEmbed 1 (E.proj σ.val).right) σ.val
                   (by rw [E.proj_unitEmbed, gunit_left]) := by
               congr 1
-              exact (E.mul_inv_cancel τ.1).trans
-                (congrArg (E.unitEmbed 1) (by rw [τ.2, σ.2]; simp))
+              exact (E.mul_inv_cancel τ.val).trans
+                (congrArg (E.unitEmbed 1) (by rw [τ.property, σ.property]; simp))
             rw [hmul_eq, ← hassoc, hcancel, E.unitEmbed_one_mul]
-          have hstep2 : E.smulCircle (z₂ * z₁) σ.1 = σ.1 := by
+          have hstep2 : E.smulCircle (z₂ * z₁) σ.val = σ.val := by
             rw [E.mul_smulCircle, hz₁,
-              ← E.smulCircle_mul_right z₂ τ.1 ρ.1 (by rw [τ.2, ρ.2]; simp)]
+              ← E.smulCircle_mul_right z₂ τ.val ρ.val (by rw [τ.property, ρ.property]; simp)]
             exact hstep1
           have hmul1 : z₂ * z₁ = 1 :=
-            E.smulCircle_left_injective σ.1 (hstep2.trans (E.one_smulCircle σ.1).symm)
+            E.smulCircle_left_injective σ.val (hstep2.trans (E.one_smulCircle σ.val).symm)
           exact eq_inv_of_mul_eq_one_left hmul1
         rw [fiberMul_mk, fiberStar_mk, fiberMul_mk,
           fiberCast_mk (gmul_ginv_gmul_right hη), fiberCast_mk (gmul_ginv_gmul_left hη)]
         have hfib1 :
-            (⟨E.mul τ.1 ρ.1 (by rw [τ.2, ρ.2]; simp), hproj1⟩ : E.Fiber γ) =
-              ⟨E.smulCircle z₁ σ.1, (E.proj_smulCircle z₁ σ.1).trans σ.2⟩ :=
+            (⟨E.mul τ.val ρ.val (by rw [τ.property, ρ.property]; simp), hproj1⟩ : E.Fiber γ) =
+              ⟨E.smulCircle z₁ σ.val, (E.proj_smulCircle z₁ σ.val).trans σ.property⟩ :=
           Subtype.ext hz₁.symm
         have hfib2 :
-            (⟨E.mul (E.inv τ.1) σ.1 (by rw [E.proj_inv, τ.2, σ.2]; simp), hproj2⟩ :
+            (⟨E.mul (E.inv τ.val) σ.val
+                (by rw [E.proj_inv, τ.property, σ.property]; simp), hproj2⟩ :
               E.Fiber η) =
-              ⟨E.smulCircle z₂ ρ.1, (E.proj_smulCircle z₂ ρ.1).trans ρ.2⟩ :=
+              ⟨E.smulCircle z₂ ρ.val, (E.proj_smulCircle z₂ ρ.val).trans ρ.property⟩ :=
           Subtype.ext hz₂.symm
         rw [hfib1, hfib2]
-        have hrew1 : mk (b * c) ⟨E.smulCircle z₁ σ.1, (E.proj_smulCircle z₁ σ.1).trans σ.2⟩ =
+        have hrew1 : mk (b * c) ⟨E.smulCircle z₁ σ.val,
+            (E.proj_smulCircle z₁ σ.val).trans σ.property⟩ =
             mk ((z₁ : ℂ) * (b * c)) σ := by
           rw [← mk_smulCircle z₁ ((z₁ : ℂ) * (b * c)) σ]
           congr 1
           rw [← mul_assoc, RCLike.star_def, ← Circle.coe_inv_eq_conj, ← Circle.coe_mul,
             inv_mul_cancel, Circle.coe_one, one_mul]
-        have hrew2 : mk (star b * a) ⟨E.smulCircle z₂ ρ.1, (E.proj_smulCircle z₂ ρ.1).trans ρ.2⟩ =
+        have hrew2 : mk (star b * a) ⟨E.smulCircle z₂ ρ.val,
+            (E.proj_smulCircle z₂ ρ.val).trans ρ.property⟩ =
             mk ((z₂ : ℂ) * (star b * a)) ρ := by
           rw [← mk_smulCircle z₂ ((z₂ : ℂ) * (star b * a)) ρ]
           congr 1
@@ -887,8 +905,8 @@ with a continuous local lift `S : B → E.carrier`, the scalar coordinate `δ �
 is continuous on `B`. -/
 def IsContinuousSection (E : Twist G) (f : ∀ γ : Quiver.Total G, LineFiber E γ) : Prop :=
   ∀ (B : Set (Quiver.Total G)) (S : B → E.carrier),
-    IsOpenBisection B → Continuous S → ∀ hS : ∀ δ : B, E.proj (S δ) = δ.1,
-      Continuous (fun δ : B ↦ LineFiber.coord ⟨S δ, hS δ⟩ (f δ.1))
+    IsOpenBisection B → Continuous S → ∀ hS : ∀ δ : B, E.proj (S δ) = δ.val,
+      Continuous (fun δ : B ↦ LineFiber.coord ⟨S δ, hS δ⟩ (f δ.val))
 
 namespace IsContinuousSection
 
@@ -897,7 +915,7 @@ variable {E : Twist G}
 /-- The zero section is continuous. -/
 theorem zero : IsContinuousSection E (fun _ ↦ 0) := by
   intro B S _ _ hS
-  have h0 : (fun δ : B ↦ LineFiber.coord ⟨S δ, hS δ⟩ (0 : LineFiber E δ.1)) = fun _ ↦ 0 := by
+  have h0 : (fun δ : B ↦ LineFiber.coord ⟨S δ, hS δ⟩ (0 : LineFiber E δ.val)) = fun _ ↦ 0 := by
     ext δ
     rw [← LineFiber.mk_zero ⟨S δ, hS δ⟩, LineFiber.coord_mk]
   rw [h0]
@@ -908,12 +926,12 @@ theorem add {f g : ∀ γ : Quiver.Total G, LineFiber E γ}
     (hf : IsContinuousSection E f) (hg : IsContinuousSection E g) :
     IsContinuousSection E (fun γ ↦ f γ + g γ) := by
   intro B S hB hS hproj
-  have heq : (fun δ : B ↦ LineFiber.coord ⟨S δ, hproj δ⟩ (f δ.1 + g δ.1)) =
-      fun δ : B ↦ LineFiber.coord ⟨S δ, hproj δ⟩ (f δ.1) +
-        LineFiber.coord ⟨S δ, hproj δ⟩ (g δ.1) := by
+  have heq : (fun δ : B ↦ LineFiber.coord ⟨S δ, hproj δ⟩ (f δ.val + g δ.val)) =
+      fun δ : B ↦ LineFiber.coord ⟨S δ, hproj δ⟩ (f δ.val) +
+        LineFiber.coord ⟨S δ, hproj δ⟩ (g δ.val) := by
     ext δ
-    let σ : E.Fiber δ.1 := ⟨S δ, hproj δ⟩
-    conv_lhs => rw [← LineFiber.mk_coord σ (f δ.1), ← LineFiber.mk_coord σ (g δ.1),
+    let σ : E.Fiber δ.val := ⟨S δ, hproj δ⟩
+    conv_lhs => rw [← LineFiber.mk_coord σ (f δ.val), ← LineFiber.mk_coord σ (g δ.val),
       LineFiber.mk_add_mk, LineFiber.coord_mk]
   rw [heq]
   exact (hf B S hB hS hproj).add (hg B S hB hS hproj)
@@ -923,13 +941,13 @@ theorem smul_continuousMap {f : ∀ γ : Quiver.Total G, LineFiber E γ}
     (h : C(Quiver.Total G, ℂ)) (hf : IsContinuousSection E f) :
     IsContinuousSection E (fun γ ↦ h γ • f γ) := by
   intro B S hB hS hproj
-  have heq : (fun δ : B ↦ LineFiber.coord ⟨S δ, hproj δ⟩ (h δ.1 • f δ.1)) =
-      fun δ : B ↦ h δ.1 * LineFiber.coord ⟨S δ, hproj δ⟩ (f δ.1) := by
+  have heq : (fun δ : B ↦ LineFiber.coord ⟨S δ, hproj δ⟩ (h δ.val • f δ.val)) =
+      fun δ : B ↦ h δ.val * LineFiber.coord ⟨S δ, hproj δ⟩ (f δ.val) := by
     ext δ
-    let σ : E.Fiber δ.1 := ⟨S δ, hproj δ⟩
-    conv_lhs => rw [← LineFiber.mk_coord σ (f δ.1), LineFiber.smul_mk, LineFiber.coord_mk]
+    let σ : E.Fiber δ.val := ⟨S δ, hproj δ⟩
+    conv_lhs => rw [← LineFiber.mk_coord σ (f δ.val), LineFiber.smul_mk, LineFiber.coord_mk]
   rw [heq]
-  exact (h.continuous.comp continuous_subtype_val).mul (hf B S hB hS hproj)
+  exact (h.continuous.comp continuous_subtypeVal).mul (hf B S hB hS hproj)
 
 /-- Constant scalar multiplication preserves section continuity. -/
 theorem smul (c : ℂ) {f : ∀ γ : Quiver.Total G, LineFiber E γ}
@@ -955,13 +973,13 @@ theorem continuous_norm {f : ∀ γ : Quiver.Total G, LineFiber E γ}
   rw [continuous_iff_continuousAt]
   intro γ₀
   obtain ⟨B, S, hB, hγ₀B, hS, hproj⟩ := E.locallyTrivial γ₀
-  have hcontB : Continuous (fun δ : B ↦ ‖LineFiber.coord ⟨S δ, hproj δ⟩ (f δ.1)‖) :=
+  have hcontB : Continuous (fun δ : B ↦ ‖LineFiber.coord ⟨S δ, hproj δ⟩ (f δ.val)‖) :=
     (hf B S hB hS hproj).norm
-  have heq : (fun δ : B ↦ ‖f δ.1‖) = fun δ : B ↦ ‖LineFiber.coord ⟨S δ, hproj δ⟩ (f δ.1)‖ := by
+  have heq : (fun δ : B ↦ ‖f δ.val‖) = fun δ : B ↦ ‖LineFiber.coord ⟨S δ, hproj δ⟩ (f δ.val)‖ := by
     ext δ
-    conv_lhs => rw [← LineFiber.mk_coord ⟨S δ, hproj δ⟩ (f δ.1), LineFiber.norm_mk]
+    conv_lhs => rw [← LineFiber.mk_coord ⟨S δ, hproj δ⟩ (f δ.val), LineFiber.norm_mk]
   have hsub : ContinuousAt ((fun γ ↦ ‖f γ‖) ∘ Subtype.val) (⟨γ₀, hγ₀B⟩ : B) := by
-    change ContinuousAt (fun δ : B ↦ ‖f δ.1‖) ⟨γ₀, hγ₀B⟩
+    change ContinuousAt (fun δ : B ↦ ‖f δ.val‖) ⟨γ₀, hγ₀B⟩
     rw [heq]
     exact hcontB.continuousAt
   exact (hB.isOpen.isOpenEmbedding_subtypeVal.continuousAt_iff).mp hsub

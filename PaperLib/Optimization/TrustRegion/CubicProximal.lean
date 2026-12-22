@@ -63,6 +63,9 @@ closed-form minimization of cubic-plus-affine estimating sequence functions via
   `DOI:10.1007/s10957-021-01838-7`.
 - H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., Springer, 2017, `DOI:10.1007/978-3-319-48311-5`.
+* Yuntian Jiang, Chuwen Zhang, Bo Jiang, Yinyu Ye, *Accelerating Trust-Region Methods: An
+  Attempt to Balance Global and Local Efficiency*, arXiv:2511.00680 (2025) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 

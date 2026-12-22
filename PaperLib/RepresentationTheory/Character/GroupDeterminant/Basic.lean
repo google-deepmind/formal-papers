@@ -50,6 +50,8 @@ order `p ^ 2`.
   DOI: `10.1007/978-3-030-28300-1`.
 * J.-P. Serre, *Linear Representations of Finite Groups*, Grad. Texts in Math. **42**,
   Springer-Verlag, 1977, DOI: `10.1007/978-1-4684-9458-7`.
+* Chatchawan Panraksa, *The $5$-divisible integer group determinants for the elementary abelian
+  group of order 25*, arXiv:2608.04267 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,7 +151,7 @@ theorem groupMatrix_pow [Fintype G] [DecidableEq G] [Semiring R] (x : MonoidAlge
   | zero =>
     rw [pow_zero, pow_zero, ← groupMatrix_one (G := G) (R := R)]
     ext g h
-    simp [MonoidAlgebra.one_def, Finsupp.single_apply, eq_comm]
+    simp [MonoidAlgebra.one_def, Finsupp.single_apply]
   | succ k ih =>
     rw [pow_succ, ih, pow_succ, groupMatrix_mul_groupMatrix]
 

@@ -55,6 +55,11 @@ Dalal, Mukherjee, and Patra, *Discrete Mathematics* 347 (2024), 113728):
   `SimpleGraph.edist_le_edist_reducedGraph`, `SimpleGraph.Walk.toReducedGraph`,
   `SimpleGraph.edist_reducedGraph_eq_of_exists_walk_not_isUniversal`,
   `SimpleGraph.reducedGraphIsoOfUniversalVertsEmpty`.
+
+## References
+
+* Janko Bra ci c, Bojan Kuzma, *On the diameter of a super-order-commuting graph*,
+  arXiv:2401.14335 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -357,7 +362,7 @@ theorem reducedGraph_def (G : SimpleGraph V) :
 /-- Two reduced vertices are adjacent in `G.reducedGraph` iff they are adjacent in `G`. -/
 @[simp, grind =]
 theorem reducedGraph_adj {G : SimpleGraph V} {x y : G.ReducedVerts} :
-    G.reducedGraph.Adj x y ↔ G.Adj x.1 y.1 := Iff.rfl
+    G.reducedGraph.Adj x y ↔ G.Adj x.val y.val := Iff.rfl
 
 /-- The canonical graph embedding `G.reducedGraph ↪g G` given by subtype coercion. -/
 def reducedGraphEmbedding (G : SimpleGraph V) : G.reducedGraph ↪g G where
@@ -367,73 +372,74 @@ def reducedGraphEmbedding (G : SimpleGraph V) : G.reducedGraph ↪g G where
 /-- Coercion rule for `SimpleGraph.reducedGraphEmbedding`. -/
 @[simp]
 theorem reducedGraphEmbedding_apply (G : SimpleGraph V) (x : G.ReducedVerts) :
-    G.reducedGraphEmbedding x = x.1 := rfl
+    G.reducedGraphEmbedding x = x.val := rfl
 
 /-- Canonical graph isomorphism between `G.reducedGraph` and the `SimpleGraph` coerced from
 `G.deleteUniversalVerts`. -/
 def reducedGraphIsoDeleteUniversalVerts (G : SimpleGraph V) :
     G.reducedGraph ≃g G.deleteUniversalVerts.coe where
-  toFun x := ⟨x.1, ⟨trivial, x.2⟩⟩
-  invFun y := ⟨y.1, y.2.2⟩
+  toFun x := ⟨x.val, ⟨trivial, x.property⟩⟩
+  invFun y := ⟨y.val, y.property.2⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
   map_rel_iff' {x y} := by
-    simp [mem_universalVerts_iff, x.2, y.2]
+    simp [mem_universalVerts_iff, x.property, y.property]
 
 /-- Evaluation rule for `SimpleGraph.reducedGraphIsoDeleteUniversalVerts`. -/
 @[simp]
 theorem reducedGraphIsoDeleteUniversalVerts_apply (G : SimpleGraph V) (x : G.ReducedVerts) :
-    G.reducedGraphIsoDeleteUniversalVerts x = ⟨x.1, ⟨trivial, x.2⟩⟩ := rfl
+    G.reducedGraphIsoDeleteUniversalVerts x = ⟨x.val, ⟨trivial, x.property⟩⟩ := rfl
 
 /-- Inverse evaluation rule for `SimpleGraph.reducedGraphIsoDeleteUniversalVerts`. -/
 @[simp]
 theorem reducedGraphIsoDeleteUniversalVerts_symm_apply (G : SimpleGraph V)
     (y : G.deleteUniversalVerts.verts) :
-    G.reducedGraphIsoDeleteUniversalVerts.symm y = ⟨y.1, y.2.2⟩ := rfl
+    G.reducedGraphIsoDeleteUniversalVerts.symm y = ⟨y.val, y.property.2⟩ := rfl
 
 /-- Any graph isomorphism `φ : G ≃g H` restricts to a graph isomorphism
 `G.reducedGraph ≃g H.reducedGraph` on non-universal vertices. -/
 def Iso.reducedGraphIso {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g H) :
     G.reducedGraph ≃g H.reducedGraph where
-  toFun x := ⟨φ x.1, fun hd ↦ x.2 (φ.isUniversal_iff.mp hd)⟩
-  invFun y := ⟨φ.symm y.1, fun hd ↦ y.2 (φ.symm.isUniversal_iff.mp hd)⟩
-  left_inv x := Subtype.ext (φ.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (φ.apply_symm_apply y.1)
+  toFun x := ⟨φ x.val, fun hd ↦ x.property (φ.isUniversal_iff.mp hd)⟩
+  invFun y := ⟨φ.symm y.val, fun hd ↦ y.property (φ.symm.isUniversal_iff.mp hd)⟩
+  left_inv x := Subtype.ext (φ.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (φ.apply_symm_apply y.val)
   map_rel_iff' := φ.map_adj_iff
 
 /-- Applying `Iso.reducedGraphIso` maps `x` to `⟨φ x.1, _⟩`. -/
 @[simp]
 theorem Iso.reducedGraphIso_apply {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g H)
     (x : G.ReducedVerts) :
-    φ.reducedGraphIso x = ⟨φ x.1, fun hd ↦ x.2 (φ.isUniversal_iff.mp hd)⟩ := rfl
+    φ.reducedGraphIso x = ⟨φ x.val, fun hd ↦ x.property (φ.isUniversal_iff.mp hd)⟩ := rfl
 
 /-- Applying the inverse of `Iso.reducedGraphIso` maps `y` to `⟨φ.symm y.1, _⟩`. -/
 @[simp]
 theorem Iso.reducedGraphIso_symm_apply {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g H)
     (y : H.ReducedVerts) :
-    φ.reducedGraphIso.symm y = ⟨φ.symm y.1, fun hd ↦ y.2 (φ.symm.isUniversal_iff.mp hd)⟩ := rfl
+    φ.reducedGraphIso.symm y = ⟨φ.symm y.val, fun hd ↦ y.property (φ.symm.isUniversal_iff.mp hd)⟩ :=
+      rfl
 
 /-- Underlying vertex value of `φ.reducedGraphIso x`. -/
 theorem Iso.reducedGraphIso_coe {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g H)
-    (x : G.ReducedVerts) : (φ.reducedGraphIso x : W) = φ x.1 := rfl
+    (x : G.ReducedVerts) : (φ.reducedGraphIso x : W) = φ x.val := rfl
 
 /-- Underlying vertex value of `φ.reducedGraphIso.symm y`. -/
 theorem Iso.reducedGraphIso_symm_coe {G : SimpleGraph V} {H : SimpleGraph W} (φ : G ≃g H)
-    (y : H.ReducedVerts) : (φ.reducedGraphIso.symm y : V) = φ.symm y.1 := rfl
+    (y : H.ReducedVerts) : (φ.reducedGraphIso.symm y : V) = φ.symm y.val := rfl
 
 /-- Ambient extended distance in `G` never exceeds extended distance in `G.reducedGraph`. -/
 theorem edist_le_edist_reducedGraph (G : SimpleGraph V) (x y : G.ReducedVerts) :
-    G.edist x.1 y.1 ≤ G.reducedGraph.edist x y :=
+    G.edist x.val y.val ≤ G.reducedGraph.edist x y :=
   G.reducedGraphEmbedding.toHom.edist_le x y
 
 /-- Distance at most `1` is preserved and reflected between `G.reducedGraph` and `G`. -/
 theorem edist_reducedGraph_le_one_iff {G : SimpleGraph V} {x y : G.ReducedVerts} :
-    G.reducedGraph.edist x y ≤ 1 ↔ G.edist x.1 y.1 ≤ 1 := by
+    G.reducedGraph.edist x y ≤ 1 ↔ G.edist x.val y.val ≤ 1 := by
   rw [edist_le_one_iff_adj_or_eq, edist_le_one_iff_adj_or_eq, reducedGraph_adj, Subtype.ext_iff]
 
 /-- Distance equal to `1` is preserved and reflected between `G.reducedGraph` and `G`. -/
 theorem edist_reducedGraph_eq_one_iff {G : SimpleGraph V} {x y : G.ReducedVerts} :
-    G.reducedGraph.edist x y = 1 ↔ G.edist x.1 y.1 = 1 := by
+    G.reducedGraph.edist x y = 1 ↔ G.edist x.val y.val = 1 := by
   rw [edist_eq_one_iff_adj, edist_eq_one_iff_adj, reducedGraph_adj]
 
 /-- Lift an ambient walk `p : G.Walk u v` whose support avoids universal vertices to a walk in
@@ -461,18 +467,18 @@ theorem Walk.length_toReducedGraph {G : SimpleGraph V} {u v : V} (p : G.Walk u v
 /-- Any ambient walk in `G` between `x.1` and `y.1` avoiding universal vertices bounds
 `G.reducedGraph.edist x y` from above by its length. -/
 theorem edist_reducedGraph_le_length_of_forall_not_isUniversal {G : SimpleGraph V}
-    {x y : G.ReducedVerts} (p : G.Walk x.1 y.1) (hp : ∀ z ∈ p.support, ¬ G.IsUniversal z) :
+    {x y : G.ReducedVerts} (p : G.Walk x.val y.val) (hp : ∀ z ∈ p.support, ¬ G.IsUniversal z) :
     G.reducedGraph.edist x y ≤ p.length := by
-  have hlen := Walk.length_toReducedGraph p x.2 y.2 hp
-  exact hlen ▸ (p.toReducedGraph x.2 y.2 hp).edist_le
+  have hlen := Walk.length_toReducedGraph p x.property y.property hp
+  exact hlen ▸ (p.toReducedGraph x.property y.property hp).edist_le
 
 /-- If `G` admits a shortest walk between `x.1` and `y.1` whose support avoids `G.universalVerts`,
 then `G.reducedGraph.edist x y = G.edist x.1 y.1`. -/
 theorem edist_reducedGraph_eq_of_exists_walk_not_isUniversal {G : SimpleGraph V}
     {x y : G.ReducedVerts}
-    (h : ∃ p : G.Walk x.1 y.1, (p.length : ℕ∞) = G.edist x.1 y.1 ∧
+    (h : ∃ p : G.Walk x.val y.val, (p.length : ℕ∞) = G.edist x.val y.val ∧
       ∀ z ∈ p.support, ¬ G.IsUniversal z) :
-    G.reducedGraph.edist x y = G.edist x.1 y.1 := by
+    G.reducedGraph.edist x y = G.edist x.val y.val := by
   obtain ⟨p, hlen, hp⟩ := h
   exact le_antisymm (hlen ▸ edist_reducedGraph_le_length_of_forall_not_isUniversal p hp)
     (G.edist_le_edist_reducedGraph x y)
@@ -480,9 +486,9 @@ theorem edist_reducedGraph_eq_of_exists_walk_not_isUniversal {G : SimpleGraph V}
 /-- Distinct non-adjacent reduced vertices sharing a non-universal common neighbor lie at extended
 distance `2` in both `G.reducedGraph` and `G`. -/
 theorem edist_reducedGraph_eq_two_of_commonNeighbor_not_isUniversal {G : SimpleGraph V}
-    {x y : G.ReducedVerts} (hne : x ≠ y) (hnadj : ¬ G.Adj x.1 y.1)
-    {w : V} (hw : ¬ G.IsUniversal w) (hxw : G.Adj x.1 w) (hyw : G.Adj y.1 w) :
-    G.reducedGraph.edist x y = 2 ∧ G.edist x.1 y.1 = 2 :=
+    {x y : G.ReducedVerts} (hne : x ≠ y) (hnadj : ¬ G.Adj x.val y.val)
+    {w : V} (hw : ¬ G.IsUniversal w) (hxw : G.Adj x.val w) (hyw : G.Adj y.val w) :
+    G.reducedGraph.edist x y = 2 ∧ G.edist x.val y.val = 2 :=
   ⟨edist_eq_two_iff.mpr ⟨hne, hnadj, ⟨⟨w, hw⟩,
       G.reducedGraph.mem_commonNeighbors.mpr ⟨hxw, hyw⟩⟩⟩,
     edist_eq_two_iff.mpr ⟨mt Subtype.ext hne, hnadj,
@@ -491,10 +497,10 @@ theorem edist_reducedGraph_eq_two_of_commonNeighbor_not_isUniversal {G : SimpleG
 /-- Whenever `G` possesses a universal vertex `d`, any two distinct non-adjacent reduced vertices
 satisfy `G.edist x.1 y.1 = 2` in the ambient graph `G`. -/
 theorem edist_eq_two_of_isUniversal_of_not_adj {G : SimpleGraph V} {d : V} (hd : G.IsUniversal d)
-    {x y : G.ReducedVerts} (hne : x ≠ y) (hnadj : ¬ G.Adj x.1 y.1) :
-    G.edist x.1 y.1 = 2 := by
-  have hdx : d ≠ x.1 := fun h ↦ x.2 (h ▸ hd)
-  have hdy : d ≠ y.1 := fun h ↦ y.2 (h ▸ hd)
+    {x y : G.ReducedVerts} (hne : x ≠ y) (hnadj : ¬ G.Adj x.val y.val) :
+    G.edist x.val y.val = 2 := by
+  have hdx : d ≠ x.val := fun h ↦ x.property (h ▸ hd)
+  have hdy : d ≠ y.val := fun h ↦ y.property (h ▸ hd)
   exact edist_eq_two_iff.mpr ⟨mt Subtype.ext hne, hnadj,
     ⟨d, G.mem_commonNeighbors.mpr ⟨(hd hdx).symm, (hd hdy).symm⟩⟩⟩
 
@@ -502,7 +508,7 @@ theorem edist_eq_two_of_isUniversal_of_not_adj {G : SimpleGraph V} {d : V} (hd :
 isomorphism `G.reducedGraph ≃g G`. -/
 def reducedGraphIsoOfUniversalVertsEmpty {G : SimpleGraph V} (h : G.universalVerts = ∅) :
     G.reducedGraph ≃g G where
-  toFun x := x.1
+  toFun x := x.val
   invFun v := ⟨v, Set.eq_empty_iff_forall_notMem.mp h v⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := rfl
@@ -512,7 +518,7 @@ def reducedGraphIsoOfUniversalVertsEmpty {G : SimpleGraph V} (h : G.universalVer
 @[simp]
 theorem reducedGraphIsoOfUniversalVertsEmpty_apply {G : SimpleGraph V}
     (h : G.universalVerts = ∅) (x : G.ReducedVerts) :
-    G.reducedGraphIsoOfUniversalVertsEmpty h x = x.1 := rfl
+    G.reducedGraphIsoOfUniversalVertsEmpty h x = x.val := rfl
 
 /-- Inverse evaluation rule for `SimpleGraph.reducedGraphIsoOfUniversalVertsEmpty`. -/
 @[simp]
@@ -524,7 +530,7 @@ theorem reducedGraphIsoOfUniversalVertsEmpty_symm_apply {G : SimpleGraph V}
 /-- When `G.universalVerts = ∅`, `G.reducedGraph` preserves all extended distances of `G`. -/
 theorem edist_reducedGraph_eq_of_universalVerts_eq_empty {G : SimpleGraph V}
     (h : G.universalVerts = ∅) (x y : G.ReducedVerts) :
-    G.reducedGraph.edist x y = G.edist x.1 y.1 :=
+    G.reducedGraph.edist x y = G.edist x.val y.val :=
   ((G.reducedGraphIsoOfUniversalVertsEmpty h).edist_eq x y).symm
 
 /-- When `G.universalVerts = ∅`, `G.reducedGraph` has the same extended diameter as `G`. -/
@@ -556,10 +562,10 @@ theorem reducedGraph_starGraph_fin_four_eq_bot :
     (starGraph (0 : Fin 4)).reducedGraph = ⊥ := by
   ext x y
   simp only [reducedGraph_adj, starGraph_adj, bot_adj, iff_false, not_and, not_or]
-  have hx0 : x.1 ≠ 0 := fun h ↦
-    x.2 (by rw [← mem_universalVerts_iff, universalVerts_starGraph_fin_four]; exact h)
-  have hy0 : y.1 ≠ 0 := fun h ↦
-    y.2 (by rw [← mem_universalVerts_iff, universalVerts_starGraph_fin_four]; exact h)
+  have hx0 : x.val ≠ 0 := fun h ↦
+    x.property (by rw [← mem_universalVerts_iff, universalVerts_starGraph_fin_four]; exact h)
+  have hy0 : y.val ≠ 0 := fun h ↦
+    y.property (by rw [← mem_universalVerts_iff, universalVerts_starGraph_fin_four]; exact h)
   exact fun _ ↦ ⟨hx0, hy0⟩
 
 /-- The reduced graph of `starGraph (0 : Fin 4)` is disconnected. -/
@@ -578,7 +584,7 @@ theorem not_connected_reducedGraph_starGraph_fin_four :
 universal center `0`) while their reduced-graph distance is `⊤`. -/
 theorem edist_lt_edist_reducedGraph_starGraph_fin_four :
     ∃ x y : (starGraph (0 : Fin 4)).ReducedVerts,
-      (starGraph (0 : Fin 4)).edist x.1 y.1 = 2 ∧
+      (starGraph (0 : Fin 4)).edist x.val y.val = 2 ∧
       (starGraph (0 : Fin 4)).reducedGraph.edist x y = ⊤ := by
   have h0 : (starGraph (0 : Fin 4)).IsUniversal 0 := by
     rw [← mem_universalVerts_iff, universalVerts_starGraph_fin_four]; rfl
@@ -646,9 +652,9 @@ theorem universalVerts_finFiveBypassGraph :
 `2` witnesses exact distance preservation `edist = 2` between `1` and `3` in `reducedGraph`. -/
 theorem edist_reducedGraph_finFiveBypassGraph_one_three :
     ∃ x y : finFiveBypassGraph.ReducedVerts,
-      x.1 = 1 ∧ y.1 = 3 ∧
+      x.val = 1 ∧ y.val = 3 ∧
       finFiveBypassGraph.reducedGraph.edist x y = 2 ∧
-      finFiveBypassGraph.edist x.1 y.1 = 2 := by
+      finFiveBypassGraph.edist x.val y.val = 2 := by
   have h1 : ¬ finFiveBypassGraph.IsUniversal 1 := by
     rw [← mem_universalVerts_iff, universalVerts_finFiveBypassGraph]; decide
   have h2 : ¬ finFiveBypassGraph.IsUniversal 2 := by

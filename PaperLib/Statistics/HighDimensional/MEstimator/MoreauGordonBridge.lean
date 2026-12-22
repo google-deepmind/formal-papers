@@ -57,6 +57,11 @@ empirical M-estimation objectives to separable auxiliary Gaussian minimax progra
 ## Formalization notes
 
 None.
+
+## References
+
+* Pierre C. Bellec, Takuya Koriyama, *Error estimation and adaptive tuning for unregularized
+  robust M-estimator*, arXiv:2312.13257 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -628,7 +633,7 @@ private lemma bddBelow_sub_inner_iff {ρ : ℝ → ℝ} {n : ℕ} {R_w : ℝ}
     rintro ⟨M, hM⟩
     refine ⟨M - ‖a - b‖ * R_w, ?_⟩
     rintro _ ⟨w, rfl⟩
-    have hw_norm : ‖(w : EuclideanSpace ℝ (Fin n))‖ ≤ R_w := norm_le_of_mem_closedBall w.2
+    have hw_norm : ‖(w : EuclideanSpace ℝ (Fin n))‖ ≤ R_w := norm_le_of_mem_closedBall w.property
     have hdiff : |⟪a - b, (w : EuclideanSpace ℝ (Fin n))⟫| ≤ ‖a - b‖ * R_w :=
       (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left hw_norm (norm_nonneg _))
     have h1 := hM ⟨w, rfl⟩
@@ -662,7 +667,8 @@ private lemma abs_moreauGordonPsi_sub_le {ρ : ℝ → ℝ} {n p : ℕ} {R_w : �
           ⨅ w : Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) R_w,
             (shiftedEmpiricalLoss ρ δ w - ⟪b, (w : EuclideanSpace ℝ (Fin n))⟫) := by
         refine le_ciInf fun w ↦ ?_
-        have hw_norm : ‖(w : EuclideanSpace ℝ (Fin n))‖ ≤ R_w := norm_le_of_mem_closedBall w.2
+        have hw_norm : ‖(w : EuclideanSpace ℝ (Fin n))‖ ≤ R_w :=
+            norm_le_of_mem_closedBall w.property
         have hdiff : |⟪a - b, (w : EuclideanSpace ℝ (Fin n))⟫| ≤ R_w * ‖a - b‖ :=
           (abs_real_inner_le_norm _ _).trans
             ((mul_le_mul_of_nonneg_left hw_norm (norm_nonneg _)).trans_eq (mul_comm _ _))
@@ -713,7 +719,7 @@ theorem concaveOn_moreauGordonPsi (ρ : ℝ → ℝ) {n p : ℕ} (R_w : ℝ)
   rcases lt_or_ge R_w 0 with hRw | hRw
   · have : IsEmpty (Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) R_w) :=
       ⟨fun w ↦ by
-        have hw : ‖(w : EuclideanSpace ℝ (Fin n))‖ ≤ R_w := norm_le_of_mem_closedBall w.2
+        have hw : ‖(w : EuclideanSpace ℝ (Fin n))‖ ≤ R_w := norm_le_of_mem_closedBall w.property
         linarith [norm_nonneg (w : EuclideanSpace ℝ (Fin n))]⟩
     dsimp only; simp [moreauGordonPsi_def]
   · have : Nonempty (Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) R_w) :=
@@ -755,7 +761,7 @@ private lemma bddBelow_sub_inner_of_lip {ρ : ℝ → ℝ} {n : ℕ} (R_w : ℝ)
       shiftedEmpiricalLoss ρ δ w - ⟪y, (w : EuclideanSpace ℝ (Fin n))⟫) := by
   refine ⟨-((√(n : ℝ))⁻¹ + ‖y‖) * R_w, ?_⟩
   rintro _ ⟨w, rfl⟩
-  have hw_norm : ‖(w : EuclideanSpace ℝ (Fin n))‖ ≤ R_w := norm_le_of_mem_closedBall w.2
+  have hw_norm : ‖(w : EuclideanSpace ℝ (Fin n))‖ ≤ R_w := norm_le_of_mem_closedBall w.property
   have hloss := abs_shiftedEmpiricalLoss_sub_le hn hLip δ w 0
   rw [shiftedEmpiricalLoss_zero, sub_zero, sub_zero] at hloss
   have hinner := abs_real_inner_le_norm y (w : EuclideanSpace ℝ (Fin n))
@@ -809,10 +815,11 @@ private lemma abs_gordonMinMax_sub_le_of_continuousOn {α β : Type*}
       (∀ x ∈ S_x, BddAbove (range fun y : S_y ↦ L x y)) ∧
         BddBelow (range fun x : S_x ↦ ⨆ y : S_y, L x y) := by
     have hba : ∀ x ∈ S_x, BddAbove (range fun y : S_y ↦ L x y) := fun x hx ↦
-      ⟨M, forall_mem_range.2 fun y ↦ (abs_le.1 (hM x hx y.1 y.2)).2⟩
+      ⟨M, forall_mem_range.2 fun y ↦ (abs_le.1 (hM x hx y.val y.property)).2⟩
     obtain ⟨y₀, hy₀⟩ := hSy_ne
     refine ⟨hba, ⟨-M, forall_mem_range.2 fun x ↦ ?_⟩⟩
-    exact (abs_le.1 (hM x.1 x.2 y₀ hy₀)).1.trans (le_ciSup (hba x.1 x.2) ⟨y₀, hy₀⟩)
+    exact (abs_le.1 (hM x.val x.property y₀ hy₀)).1.trans (le_ciSup
+        (hba x.val x.property) ⟨y₀, hy₀⟩)
   obtain ⟨hb1, hl1⟩ := hb L₁ M₁ fun x hx y hy ↦ by
     simpa [Real.norm_eq_abs] using hM₁ (x, y) ⟨hx, hy⟩
   obtain ⟨hb2, hl2⟩ := hb L₂ M₂ fun x hx y hy ↦ by
@@ -825,8 +832,8 @@ private lemma abs_gordonMinMax_sub_le_of_continuousOn {α β : Type*}
     rw [gordonMinMax_def, gordonMinMax_def]
     have hlow : (⨅ x : S_x, ⨆ y : S_y, A x y) - δ ≤ ⨅ x : S_x, ⨆ y : S_y, B x y :=
       le_ciInf fun x ↦ sub_le_iff_le_add.2 <| (ciInf_le hlA x).trans <|
-        ciSup_le fun y ↦ (hAB x.1 x.2 y.1 y.2).trans <| by
-          have := le_ciSup (hB x.1 x.2) y; linarith
+        ciSup_le fun y ↦ (hAB x.val x.property y.val y.property).trans <| by
+          have := le_ciSup (hB x.val x.property) y; linarith
     linarith
   refine abs_sub_le_iff.2 ⟨hle hb2 hl1 fun x hx y hy ↦ ?_, hle hb1 hl2 fun x hx y hy ↦ ?_⟩
   · linarith [(abs_le.1 (hδ x hx y hy)).2]
@@ -949,7 +956,7 @@ private lemma iSup_closedBall_inner_sub_norm_mul {n : ℕ} {R b : ℝ} (hR : 0 �
   have hup : ∀ y : Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) R,
       ⟪(y : EuclideanSpace ℝ (Fin n)), a⟫ - b * ‖(y : EuclideanSpace ℝ (Fin n))‖ ≤
         R * max (‖a‖ - b) 0 := fun y ↦ by
-    have hy_norm : ‖(y : EuclideanSpace ℝ (Fin n))‖ ≤ R := norm_le_of_mem_closedBall y.2
+    have hy_norm : ‖(y : EuclideanSpace ℝ (Fin n))‖ ≤ R := norm_le_of_mem_closedBall y.property
     have hcs : ⟪(y : EuclideanSpace ℝ (Fin n)), a⟫ ≤ ‖(y : EuclideanSpace ℝ (Fin n))‖ * ‖a‖ :=
       (le_abs_self _).trans (abs_real_inner_le_norm _ _)
     have h1 : (‖a‖ - b) * ‖(y : EuclideanSpace ℝ (Fin n))‖ ≤
@@ -1038,26 +1045,26 @@ private lemma sion_shiftedLoss_closedBall_eq {ρ : ℝ → ℝ} {n : ℕ} {R_w R
     hW_ne hSy_ne hSy_comp hbdd_below hcont_w hconv_w hcont_y hconc_y
   have : Nonempty W := hW_ne.to_subtype
   have : Nonempty S_y := hSy_ne.to_subtype
-  have hlhs : GameTheory.maximinValue W S_y L = ⨆ y : S_y, ⨅ w : W, L w.1 y.1 := by
+  have hlhs : GameTheory.maximinValue W S_y L = ⨆ y : S_y, ⨅ w : W, L w.val y.val := by
     rw [GameTheory.maximinValue_def, iSup]; congr 1; ext r
     simp only [mem_image, mem_range, Subtype.exists, exists_prop]
     exact ⟨fun ⟨y, hy, hry⟩ ↦ ⟨y, hy, by rw [← hry, iInf]; congr 1; ext s; simp⟩,
       fun ⟨y, hy, hry⟩ ↦ ⟨y, hy, by rw [← hry, iInf]; congr 1; ext s; simp⟩⟩
   have hrhs : GameTheory.minimaxValue W S_y L =
-      ⨅ w : W, (shiftedEmpiricalLoss ρ δ w.1 + R_y * max (‖a - w.1‖ - b) 0) := by
+      ⨅ w : W, (shiftedEmpiricalLoss ρ δ w.val + R_y * max (‖a - w.val‖ - b) 0) := by
     have hsup (w : EuclideanSpace ℝ (Fin n)) : sSup ((fun y ↦ L w y) '' S_y) =
         shiftedEmpiricalLoss ρ δ w + R_y * max (‖a - w‖ - b) 0 := by
-      have hsup_bdd : BddAbove (range fun y : S_y ↦ ⟪y.1, a - w⟫ - b * ‖y.1‖) :=
+      have hsup_bdd : BddAbove (range fun y : S_y ↦ ⟪y.val, a - w⟫ - b * ‖y.val‖) :=
         ⟨R_y * max (‖a - w‖ - b) 0, forall_mem_range.2 fun y ↦ by
-          have hy_norm : ‖y.1‖ ≤ R_y := norm_le_of_mem_closedBall y.2
-          have hcs := (le_abs_self _).trans (abs_real_inner_le_norm y.1 (a - w))
-          have h1 : (‖a - w‖ - b) * ‖y.1‖ ≤ max (‖a - w‖ - b) 0 * ‖y.1‖ :=
+          have hy_norm : ‖y.val‖ ≤ R_y := norm_le_of_mem_closedBall y.property
+          have hcs := (le_abs_self _).trans (abs_real_inner_le_norm y.val (a - w))
+          have h1 : (‖a - w‖ - b) * ‖y.val‖ ≤ max (‖a - w‖ - b) 0 * ‖y.val‖ :=
             mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)
-          have h2 : max (‖a - w‖ - b) 0 * ‖y.1‖ ≤ max (‖a - w‖ - b) 0 * R_y :=
+          have h2 : max (‖a - w‖ - b) 0 * ‖y.val‖ ≤ max (‖a - w‖ - b) 0 * R_y :=
             mul_le_mul_of_nonneg_left hy_norm (le_max_right _ _)
           linarith [mul_comm (max (‖a - w‖ - b) 0) R_y]⟩
       have h1 : sSup ((fun y ↦ L w y) '' S_y) =
-          ⨆ y : S_y, (shiftedEmpiricalLoss ρ δ w + (⟪y.1, a - w⟫ - b * ‖y.1‖)) := by
+          ⨆ y : S_y, (shiftedEmpiricalLoss ρ δ w + (⟪y.val, a - w⟫ - b * ‖y.val‖)) := by
         rw [iSup]; congr 1; ext r; simp [L, add_sub_assoc]
       rw [h1, ← real_add_iSup _ hsup_bdd, iSup_closedBall_inner_sub_norm_mul hRy hb (a - w)]
     rw [GameTheory.minimaxValue_def, iInf]; congr 1; ext r
@@ -1104,14 +1111,14 @@ theorem shiftedEmpiricalLoss_le_iSup_gordonPrimalKernel {ρ : ℝ → ℝ} {n p 
       ⨆ y : Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) (√(n : ℝ))⁻¹,
         gordonPrimalKernel (moreauGordonPsi ρ R_w δ) G x y := by
     refine iSup_congr fun y ↦ ?_
-    rw [gordonPrimalKernel_moreauGordonPsi_eq_iInf hn hRw hLip δ G x y.1]
+    rw [gordonPrimalKernel_moreauGordonPsi_eq_iInf hn hRw hLip δ G x y.val]
     simp
   rw [← heq_lhs, hsion]
   have : Nonempty (Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) R_w) :=
     ⟨⟨0, Metric.mem_closedBall_self hRw⟩⟩
   refine le_ciInf fun w ↦ ?_
   rw [sub_zero, max_eq_left (norm_nonneg _)]
-  linarith [(abs_le.1 (abs_shiftedEmpiricalLoss_sub_le hn hLip δ (G.toEuclideanLin x) w.1)).2]
+  linarith [(abs_le.1 (abs_shiftedEmpiricalLoss_sub_le hn hLip δ (G.toEuclideanLin x) w.val)).2]
 
 /-- Exact primal dual equality when `‖G.toEuclideanLin x‖ ≤ R_w`. -/
 theorem iSup_gordonPrimalKernel_eq_shiftedEmpiricalLoss_of_norm_le {ρ : ℝ → ℝ} {n p : ℕ}
@@ -1125,17 +1132,18 @@ theorem iSup_gordonPrimalKernel_eq_shiftedEmpiricalLoss_of_norm_le {ρ : ℝ →
   have : Nonempty (Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) (√(n : ℝ))⁻¹) :=
     ⟨⟨0, Metric.mem_closedBall_self (by positivity)⟩⟩
   refine ciSup_le fun y ↦ ?_
-  rw [gordonPrimalKernel_moreauGordonPsi_eq_iInf hn hRw hLip δ G x y.1]
+  rw [gordonPrimalKernel_moreauGordonPsi_eq_iInf hn hRw hLip δ G x y.val]
   have hbdd' : BddBelow (range fun w : Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) R_w ↦
-      shiftedEmpiricalLoss ρ δ w + ⟪y.1, G.toEuclideanLin x - (w : EuclideanSpace ℝ (Fin n))⟫) := by
-    obtain ⟨M, hM⟩ := bddBelow_sub_inner_of_lip R_w hn hLip δ y.1
-    refine ⟨⟪y.1, G.toEuclideanLin x⟫ + M, ?_⟩
+      shiftedEmpiricalLoss ρ δ w +
+          ⟪y.val, G.toEuclideanLin x - (w : EuclideanSpace ℝ (Fin n))⟫) := by
+    obtain ⟨M, hM⟩ := bddBelow_sub_inner_of_lip R_w hn hLip δ y.val
+    refine ⟨⟪y.val, G.toEuclideanLin x⟫ + M, ?_⟩
     rintro _ ⟨w, rfl⟩
     have h1 := hM ⟨w, rfl⟩
     have hid : shiftedEmpiricalLoss ρ δ w +
-        ⟪y.1, G.toEuclideanLin x - (w : EuclideanSpace ℝ (Fin n))⟫ =
-        ⟪y.1, G.toEuclideanLin x⟫ +
-          (shiftedEmpiricalLoss ρ δ w - ⟪y.1, (w : EuclideanSpace ℝ (Fin n))⟫) := by
+        ⟪y.val, G.toEuclideanLin x - (w : EuclideanSpace ℝ (Fin n))⟫ =
+        ⟪y.val, G.toEuclideanLin x⟫ +
+          (shiftedEmpiricalLoss ρ δ w - ⟪y.val, (w : EuclideanSpace ℝ (Fin n))⟫) := by
       rw [inner_sub_right]; ring
     linarith
   have hmem : G.toEuclideanLin x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) R_w := by
@@ -1295,7 +1303,7 @@ theorem moreauGordon_shell_aux_lower {ρ : ℝ → ℝ} {n p : ℕ} {R_w β r_lo
               r_k * ‖WithLp.toLp 2 h_p‖) 0) := by
     have : Nonempty (Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) R_w) :=
       ⟨⟨0, Metric.mem_closedBall_self hRw⟩⟩
-    exact le_ciInf fun w ↦ shell_moreau_projection_le hn hLip hconv hβ hrk (norm_nonneg _) δ g w.1
+    exact le_ciInf fun w ↦ shell_moreau_projection_le hn hLip hconv hβ hrk (norm_nonneg _) δ g w.val
   have : Nonempty D := hD_ne.to_subtype
   have hSy_comp : IsCompact S_y := isCompact_closedBall 0 (√(n : ℝ))⁻¹
   have hSy_ne : S_y.Nonempty := ⟨0, Metric.mem_closedBall_self (by positivity)⟩
@@ -1303,19 +1311,20 @@ theorem moreauGordon_shell_aux_lower {ρ : ℝ → ℝ} {n p : ℕ} {R_w β r_lo
   rw [gordonAuxVal_def, gordonMinMax_def]
   refine le_ciInf fun h ↦ ?_
   have hbdd_sup : BddAbove (range fun y : S_y ↦
-      gordonAuxKernel (moreauGordonPsi ρ R_w δ) g h_p h.1 y.1) := by
-    have heq : (fun y ↦ gordonAuxKernel (moreauGordonPsi ρ R_w δ) g h_p h.1 y) =
-        fun y ↦ (‖h.1‖ * ⟪y, WithLp.toLp 2 g⟫ + ‖y‖ * ⟪h.1, WithLp.toLp 2 h_p⟫) +
-          (Function.uncurry (moreauGordonPsi (p := p) ρ R_w δ)) (h.1, y) := by
+      gordonAuxKernel (moreauGordonPsi ρ R_w δ) g h_p h.val y.val) := by
+    have heq : (fun y ↦ gordonAuxKernel (moreauGordonPsi ρ R_w δ) g h_p h.val y) =
+        fun y ↦ (‖h.val‖ * ⟪y, WithLp.toLp 2 g⟫ + ‖y‖ * ⟪h.val, WithLp.toLp 2 h_p⟫) +
+          (Function.uncurry (moreauGordonPsi (p := p) ρ R_w δ)) (h.val, y) := by
       ext y; rfl
-    have hc : ContinuousOn (fun y ↦ gordonAuxKernel (moreauGordonPsi ρ R_w δ) g h_p h.1 y) S_y := by
+    have hc : ContinuousOn (fun y ↦ gordonAuxKernel
+        (moreauGordonPsi ρ R_w δ) g h_p h.val y) S_y := by
       rw [heq]
       exact ((continuous_auxInner_eucl g h_p).comp (continuous_const.prodMk continuous_id)
         |>.continuousOn).add
-        ((continuousOn_moreauGordonPsi ρ hRw δ {h.1} S_y).comp
-          (continuousOn_const.prodMk continuousOn_id) fun y hy ↦ ⟨mem_singleton h.1, hy⟩)
+        ((continuousOn_moreauGordonPsi ρ hRw δ {h.val} S_y).comp
+          (continuousOn_const.prodMk continuousOn_id) fun y hy ↦ ⟨mem_singleton h.val, hy⟩)
     obtain ⟨M, hM⟩ := (hSy_comp.image_of_continuousOn hc).bddAbove
-    refine ⟨M, forall_mem_range.2 fun y ↦ hM ⟨y.1, y.2, rfl⟩⟩
+    refine ⟨M, forall_mem_range.2 fun y ↦ hM ⟨y.val, y.property, rfl⟩⟩
   have hsup_le :
       (⨆ y : S_y, ⨅ w : Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) R_w,
         (shiftedEmpiricalLoss ρ δ w +
@@ -1323,11 +1332,11 @@ theorem moreauGordon_shell_aux_lower {ρ : ℝ → ℝ} {n p : ℕ} {R_w β r_lo
             r_k • WithLp.toLp 2 g - (w : EuclideanSpace ℝ (Fin n))⟫ -
           (r_k * ‖WithLp.toLp 2 h_p‖) * ‖(y : EuclideanSpace ℝ (Fin n))‖)) -
       Δ * ((‖WithLp.toLp 2 g‖ + ‖WithLp.toLp 2 h_p‖) / √(n : ℝ)) ≤
-      ⨆ y : S_y, gordonAuxKernel (moreauGordonPsi ρ R_w δ) g h_p h.1 y.1 := by
+      ⨆ y : S_y, gordonAuxKernel (moreauGordonPsi ρ R_w δ) g h_p h.val y.val := by
     rw [sub_le_iff_le_add]
     refine ciSup_le fun y₀ ↦ ?_
-    have h1 := shell_aux_inner_lower hn hRw hLip hr_hi δ g h_p h.2.1 h.2.2
-      (norm_le_of_mem_closedBall y₀.2)
+    have h1 := shell_aux_inner_lower hn hRw hLip hr_hi δ g h_p h.property.1 h.property.2
+      (norm_le_of_mem_closedBall y₀.property)
     have h2 := le_ciSup hbdd_sup y₀
     dsimp only [r_k, Δ]
     dsimp only at h1
@@ -1400,7 +1409,7 @@ theorem moreauGordon_point_aux_upper {ρ : ℝ → ℝ} {n p : ℕ} {R_w R α κ
   have : Nonempty S_x := hSx_ne.to_subtype
   have : Nonempty S_y := hSy_ne.to_subtype
   have hbdd_below : BddBelow (range fun x : S_x ↦
-      ⨆ y : S_y, gordonAuxKernel (moreauGordonPsi ρ R_w δ) g h_p x.1 y.1) := by
+      ⨆ y : S_y, gordonAuxKernel (moreauGordonPsi ρ R_w δ) g h_p x.val y.val) := by
     have heq : Function.uncurry (gordonAuxKernel (moreauGordonPsi ρ R_w δ) g h_p) =
         (fun z : EuclideanSpace ℝ (Fin p) × EuclideanSpace ℝ (Fin n) ↦
           ‖z.1‖ * ⟪z.2, g_vec⟫ + ‖z.2‖ * ⟪z.1, h_p_vec⟫) +
@@ -1415,31 +1424,31 @@ theorem moreauGordon_point_aux_upper {ρ : ℝ → ℝ} {n p : ℕ} {R_w R α κ
     obtain ⟨y₀, hy₀⟩ := hSy_ne
     refine ⟨-M, forall_mem_range.2 fun x ↦ ?_⟩
     have hba : BddAbove (range fun y : S_y ↦
-        gordonAuxKernel (moreauGordonPsi ρ R_w δ) g h_p x.1 y.1) :=
+        gordonAuxKernel (moreauGordonPsi ρ R_w δ) g h_p x.val y.val) :=
       ⟨M, forall_mem_range.2 fun y ↦ by
-        simpa [Real.norm_eq_abs] using (abs_le.1 (hM (x.1, y.1) ⟨x.2, y.2⟩)).2⟩
-    exact (abs_le.1 (by simpa [Real.norm_eq_abs] using hM (x.1, y₀) ⟨x.2, hy₀⟩)).1.trans
+        simpa [Real.norm_eq_abs] using (abs_le.1 (hM (x.val, y.val) ⟨x.property, y.property⟩)).2⟩
+    exact (abs_le.1 (by simpa [Real.norm_eq_abs] using hM (x.val, y₀) ⟨x.property, hy₀⟩)).1.trans
       (le_ciSup hba ⟨y₀, hy₀⟩)
   rw [gordonAuxVal_def, gordonMinMax_def]
   refine (ciInf_le hbdd_below ⟨x₀, hx₀_mem⟩).trans (ciSup_le fun y ↦ ?_)
-  have hbdd_w := bddBelow_sub_inner_of_lip R_w hn hLip δ y.1
-  have hpsi : moreauGordonPsi ρ R_w δ x₀ y.1 ≤ shiftedEmpiricalLoss ρ δ w₀ - ⟪y.1, w₀⟫ := by
+  have hbdd_w := bddBelow_sub_inner_of_lip R_w hn hLip δ y.val
+  have hpsi : moreauGordonPsi ρ R_w δ x₀ y.val ≤ shiftedEmpiricalLoss ρ δ w₀ - ⟪y.val, w₀⟫ := by
     rw [moreauGordonPsi_def]; exact ciInf_le hbdd_w ⟨w₀, hw₀_mem⟩
-  have hy_norm : ‖y.1‖ ≤ (√(n : ℝ))⁻¹ := norm_le_of_mem_closedBall y.2
-  have hker : gordonAuxKernel (moreauGordonPsi ρ R_w δ) g h_p x₀ y.1 ≤
-      shiftedEmpiricalLoss ρ δ w₀ + (⟪y.1, -r_vec⟫ - (α * ‖h_p_vec‖) * ‖y.1‖) := by
+  have hy_norm : ‖y.val‖ ≤ (√(n : ℝ))⁻¹ := norm_le_of_mem_closedBall y.property
+  have hker : gordonAuxKernel (moreauGordonPsi ρ R_w δ) g h_p x₀ y.val ≤
+      shiftedEmpiricalLoss ρ δ w₀ + (⟪y.val, -r_vec⟫ - (α * ‖h_p_vec‖) * ‖y.val‖) := by
     rw [gordonAuxKernel_def, hx₀_norm, hx₀_inner]
-    have hinner_eq : α * ⟪y.1, g_vec⟫ - ⟪y.1, w₀⟫ = ⟪y.1, -r_vec⟫ := by
+    have hinner_eq : α * ⟪y.val, g_vec⟫ - ⟪y.val, w₀⟫ = ⟪y.val, -r_vec⟫ := by
       rw [hw₀_eq, inner_add_right, inner_smul_right, inner_neg_right]; ring
-    change α * ⟪y.1, g_vec⟫ + ‖y.1‖ * (-α * ‖h_p_vec‖) + moreauGordonPsi ρ R_w δ x₀ y.1 ≤ _
+    change α * ⟪y.val, g_vec⟫ + ‖y.val‖ * (-α * ‖h_p_vec‖) + moreauGordonPsi ρ R_w δ x₀ y.val ≤ _
     linarith
-  have hinner_bd : ⟪y.1, -r_vec⟫ - (α * ‖h_p_vec‖) * ‖y.1‖ ≤
+  have hinner_bd : ⟪y.val, -r_vec⟫ - (α * ‖h_p_vec‖) * ‖y.val‖ ≤
       max (√((n : ℝ)⁻¹ * ∑ i : Fin n,
           ((δ i - α * g i) - scalarProx (fun u ↦ κ * ρ u) (δ i - α * g i)) ^ 2) -
         α * (‖h_p_vec‖ / √(n : ℝ))) 0 := by
-    have hcs : ⟪y.1, -r_vec⟫ ≤ ‖y.1‖ * ‖r_vec‖ := by
-      simpa [norm_neg] using (le_abs_self _).trans (abs_real_inner_le_norm y.1 (-r_vec))
-    have h1 : (‖r_vec‖ - α * ‖h_p_vec‖) * ‖y.1‖ ≤
+    have hcs : ⟪y.val, -r_vec⟫ ≤ ‖y.val‖ * ‖r_vec‖ := by
+      simpa [norm_neg] using (le_abs_self _).trans (abs_real_inner_le_norm y.val (-r_vec))
+    have h1 : (‖r_vec‖ - α * ‖h_p_vec‖) * ‖y.val‖ ≤
         max (‖r_vec‖ - α * ‖h_p_vec‖) 0 * (√(n : ℝ))⁻¹ :=
       (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)).trans
         (mul_le_mul_of_nonneg_left hy_norm (le_max_right _ _))

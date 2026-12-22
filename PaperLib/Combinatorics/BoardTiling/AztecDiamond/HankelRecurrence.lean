@@ -41,6 +41,11 @@ over an arbitrary field `F`:
 * `Combinatorics.normSchroederHankel_add_two_mul`, `Combinatorics.normSchroederHankel_octahedron`,
   `Combinatorics.normSchroederHankel_ones`, `Combinatorics.hankel1_ones`: coupled 4-color
   octahedron recurrence and uniform Aztec-diamond specialization.
+
+## References
+
+* Grace Zhang, *Stable Cluster Variables*, arXiv:1810.03699 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -55,17 +60,17 @@ variable {F : Type*} [Field F]
 
 variable (F) in
 private def revMatrix (n : ℕ) : Matrix (Fin n) (Fin n) F :=
-  Matrix.of fun i j ↦ if i.1 + j.1 + 1 = n then 1 else 0
+  Matrix.of fun i j ↦ if i.val + j.val + 1 = n then 1 else 0
 
 private lemma mul_revMatrix_apply {m n : ℕ} (M : Matrix (Fin m) (Fin n) F)
     (i : Fin m) (j : Fin n) :
-    (M * revMatrix F n) i j = M i ⟨n - 1 - j.1, by omega⟩ := by
+    (M * revMatrix F n) i j = M i ⟨n - 1 - j.val, by omega⟩ := by
   rw [Matrix.mul_apply]
-  set r₀ : Fin n := ⟨n - 1 - j.1, by omega⟩
+  set r₀ : Fin n := ⟨n - 1 - j.val, by omega⟩
   rw [Finset.sum_eq_single r₀]
-  · simp [revMatrix, show r₀.1 + j.1 + 1 = n by dsimp [r₀]; omega]
+  · simp [revMatrix, show r₀.val + j.val + 1 = n by dsimp [r₀]; omega]
   · intro r _ hr
-    simp [revMatrix, show r.1 + j.1 + 1 ≠ n from fun heq ↦ hr (Fin.ext (by dsimp [r₀]; omega))]
+    simp [revMatrix, show r.val + j.val + 1 ≠ n from fun heq ↦ hr (Fin.ext (by dsimp [r₀]; omega))]
   · intro hmem; exact False.elim (hmem (Finset.mem_univ r₀))
 
 private lemma det_revMatrix_succ (n : ℕ) :
@@ -78,7 +83,7 @@ private lemma det_revMatrix_succ (n : ℕ) :
     rw [show revMatrix F (n + 1) 0 (Fin.last n) = 1 by simp [revMatrix], hsub, Fin.val_last,
       mul_one]
   · intro j _ hj
-    have hjlt : j.1 < n := Nat.lt_of_le_of_ne (Nat.le_of_lt_succ j.2) (fun h ↦ hj (Fin.ext h))
+    have hjlt : j.val < n := Nat.lt_of_le_of_ne (Nat.le_of_lt_succ j.isLt) (fun h ↦ hj (Fin.ext h))
     have h0 : revMatrix F (n + 1) 0 j = 0 := by
       simp only [revMatrix, Matrix.of_apply, Fin.val_zero, Nat.zero_add]
       exact ite_eq_right_iff.mpr fun h ↦ by omega
@@ -87,7 +92,7 @@ private lemma det_revMatrix_succ (n : ℕ) :
 
 private lemma det_of_left_cols_eq_one {p q : ℕ} (M : Matrix (Fin (p + q)) (Fin (p + q)) F)
     (hM : ∀ (i : Fin (p + q)) (j : Fin p),
-      M i (Fin.castAdd q j) = if i.1 = j.1 then 1 else 0) :
+      M i (Fin.castAdd q j) = if i.val = j.val then 1 else 0) :
     M.det = (Matrix.of fun i j : Fin q ↦ M (Fin.natAdd p i) (Fin.natAdd p j)).det := by
   have hblk : M.submatrix finSumFinEquiv finSumFinEquiv =
       Matrix.fromBlocks (1 : Matrix (Fin p) (Fin p) F)
@@ -96,7 +101,7 @@ private lemma det_of_left_cols_eq_one {p q : ℕ} (M : Matrix (Fin (p + q)) (Fin
     ext (i | i) (j | j)
     · simp [hM, Matrix.one_apply, Fin.ext_iff]
     · simp
-    · simp [hM, show p + i.1 ≠ j.1 by omega]
+    · simp [hM, show p + i.val ≠ j.val by omega]
     · simp
   have heq := congrArg Matrix.det hblk
   rwa [Matrix.det_submatrix_equiv_self, Matrix.det_fromBlocks_zero₂₁,
@@ -110,24 +115,24 @@ variable {F : Type*} [Field F]
 
 /-- Unshifted `(k + 1) × (k + 1)` Hankel determinant `det [S_{i + j}]_{0 ≤ i, j ≤ k}`. -/
 def hankel0 (y₀ y₁ y₂ y₃ : F) (k : ℕ) : F :=
-  (Matrix.of fun i j : Fin (k + 1) ↦ schroederSeq y₀ y₁ y₂ y₃ (i.1 + j.1)).det
+  (Matrix.of fun i j : Fin (k + 1) ↦ schroederSeq y₀ y₁ y₂ y₃ (i.val + j.val)).det
 
 /-- Definitional formula for `Combinatorics.hankel0`. -/
 theorem hankel0_def (y₀ y₁ y₂ y₃ : F) (k : ℕ) :
     hankel0 y₀ y₁ y₂ y₃ k =
-      (Matrix.of fun i j : Fin (k + 1) ↦ schroederSeq y₀ y₁ y₂ y₃ (i.1 + j.1)).det := by rfl
+      (Matrix.of fun i j : Fin (k + 1) ↦ schroederSeq y₀ y₁ y₂ y₃ (i.val + j.val)).det := by rfl
 
 @[simp, grind =]
 theorem hankel0_zero (y₀ y₁ y₂ y₃ : F) : hankel0 y₀ y₁ y₂ y₃ 0 = 1 := by simp [hankel0_def]
 
 /-- Once-shifted `k × k` Hankel determinant `det [S_{i + j + 1}]_{0 ≤ i, j < k}`. -/
 def hankel1 (y₀ y₁ y₂ y₃ : F) (k : ℕ) : F :=
-  (Matrix.of fun i j : Fin k ↦ schroederSeq y₀ y₁ y₂ y₃ (i.1 + j.1 + 1)).det
+  (Matrix.of fun i j : Fin k ↦ schroederSeq y₀ y₁ y₂ y₃ (i.val + j.val + 1)).det
 
 /-- Definitional formula for `Combinatorics.hankel1`. -/
 theorem hankel1_def (y₀ y₁ y₂ y₃ : F) (k : ℕ) :
     hankel1 y₀ y₁ y₂ y₃ k =
-      (Matrix.of fun i j : Fin k ↦ schroederSeq y₀ y₁ y₂ y₃ (i.1 + j.1 + 1)).det := by rfl
+      (Matrix.of fun i j : Fin k ↦ schroederSeq y₀ y₁ y₂ y₃ (i.val + j.val + 1)).det := by rfl
 
 @[simp, grind =]
 theorem hankel1_zero (y₀ y₁ y₂ y₃ : F) : hankel1 y₀ y₁ y₂ y₃ 0 = 1 := by simp [hankel1_def]
@@ -137,12 +142,12 @@ theorem hankel1_one (y₀ y₁ y₂ y₃ : F) : hankel1 y₀ y₁ y₂ y₃ 1 = 
 
 /-- Twice-shifted `k × k` Hankel determinant `det [S_{i + j + 2}]_{0 ≤ i, j < k}`. -/
 def hankel2 (y₀ y₁ y₂ y₃ : F) (k : ℕ) : F :=
-  (Matrix.of fun i j : Fin k ↦ schroederSeq y₀ y₁ y₂ y₃ (i.1 + j.1 + 2)).det
+  (Matrix.of fun i j : Fin k ↦ schroederSeq y₀ y₁ y₂ y₃ (i.val + j.val + 2)).det
 
 /-- Definitional formula for `Combinatorics.hankel2`. -/
 theorem hankel2_def (y₀ y₁ y₂ y₃ : F) (k : ℕ) :
     hankel2 y₀ y₁ y₂ y₃ k =
-      (Matrix.of fun i j : Fin k ↦ schroederSeq y₀ y₁ y₂ y₃ (i.1 + j.1 + 2)).det := by rfl
+      (Matrix.of fun i j : Fin k ↦ schroederSeq y₀ y₁ y₂ y₃ (i.val + j.val + 2)).det := by rfl
 
 @[simp, grind =]
 theorem hankel2_zero (y₀ y₁ y₂ y₃ : F) : hankel2 y₀ y₁ y₂ y₃ 0 = 1 := by simp [hankel2_def]
@@ -162,13 +167,14 @@ private lemma sum_range_odd (k : ℕ) : ∑ i ∈ Finset.range k, (2 * i + 1) = 
   | succ m ih => rw [Finset.sum_range_succ, ih]; ring
 
 private lemma det_scaled_hankel (a : ℕ → F) (u : F) (n shift dL dR : ℕ) :
-    (Matrix.of fun i j : Fin n ↦ u ^ (i.1 + dL + (j.1 + dR)) * a (i.1 + j.1 + shift)).det =
+    (Matrix.of fun i j : Fin n ↦ u ^ (i.val + dL + (j.val + dR)) * a (i.val + j.val + shift)).det =
       u ^ (∑ i ∈ Finset.range n, (i + dL) + ∑ j ∈ Finset.range n, (j + dR)) *
-        (Matrix.of fun i j : Fin n ↦ a (i.1 + j.1 + shift)).det := by
-  have hfac : (Matrix.of fun i j : Fin n ↦ u ^ (i.1 + dL + (j.1 + dR)) * a (i.1 + j.1 + shift)) =
-      Matrix.diagonal (fun i : Fin n ↦ u ^ (i.1 + dL)) *
-        (Matrix.of fun i j : Fin n ↦ a (i.1 + j.1 + shift)) *
-        Matrix.diagonal (fun j : Fin n ↦ u ^ (j.1 + dR)) := by
+        (Matrix.of fun i j : Fin n ↦ a (i.val + j.val + shift)).det := by
+  have hfac : (Matrix.of fun i j : Fin n ↦ u ^ (i.val + dL + (j.val + dR)) * a (i.val + j.val +
+      shift)) =
+      Matrix.diagonal (fun i : Fin n ↦ u ^ (i.val + dL)) *
+        (Matrix.of fun i j : Fin n ↦ a (i.val + j.val + shift)) *
+        Matrix.diagonal (fun j : Fin n ↦ u ^ (j.val + dR)) := by
     ext i j; rw [Matrix.mul_diagonal, Matrix.diagonal_mul]; simp only [Matrix.of_apply, pow_add]
     ring
   rw [hfac, Matrix.det_mul, Matrix.det_mul, Matrix.det_diagonal, Matrix.det_diagonal,
@@ -192,12 +198,12 @@ private lemma finSeqToeplitz_transpose_mul_eq_one {a b : ℕ → F}
   ext i j
   simp only [Matrix.transpose_apply, PaperLib.Matrix.finSeqToeplitz_apply, Matrix.one_apply]
   split_ifs with hji hij hij
-  · have hk : i.1 - j.1 = 0 := by have := Fin.ext_iff.mp hij; omega
-    have hconv := hab (i.1 - j.1)
+  · have hk : i.val - j.val = 0 := by have := Fin.ext_iff.mp hij; omega
+    have hconv := hab (i.val - j.val)
     rw [← Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y ↦ a y * b x), hk] at hconv
     simpa [hk, mul_comm] using hconv
-  · have hk : i.1 - j.1 ≠ 0 := fun h0 ↦ hij (Fin.ext (by omega))
-    have hconv := hab (i.1 - j.1)
+  · have hk : i.val - j.val ≠ 0 := fun h0 ↦ hij (Fin.ext (by omega))
+    have hconv := hab (i.val - j.val)
     rw [← Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y ↦ a y * b x),
       ite_eq_right hk] at hconv
     simpa [mul_comm] using hconv
@@ -207,7 +213,7 @@ private lemma finSeqToeplitz_transpose_mul_eq_one {a b : ℕ → F}
 private lemma hankel1_succ_eq_neg_one_pow_mul_det_recip (y₀ y₁ y₂ y₃ : F) (k : ℕ) :
     hankel1 y₀ y₁ y₂ y₃ (k + 1) =
       (-1 : F) ^ (k + 1) *
-        (Matrix.of fun i j : Fin (k + 1) ↦ schroederRecip y₀ y₁ y₂ y₃ (i.1 + j.1 + 1)).det := by
+        (Matrix.of fun i j : Fin (k + 1) ↦ schroederRecip y₀ y₁ y₂ y₃ (i.val + j.val + 1)).det := by
   set m := k + 1
   let S := schroederSeq y₀ y₁ y₂ y₃
   let g := schroederRecip y₀ y₁ y₂ y₃
@@ -238,19 +244,19 @@ private lemma hankel1_succ_eq_neg_one_pow_mul_det_recip (y₀ y₁ y₂ y₃ : F
   have hrev : ∀ a : ℕ → F,
       (((PaperLib.Matrix.finSeqToeplitz (m + m) a)ᵀ).submatrix
           finSumFinEquiv finSumFinEquiv).toBlocks₂₁ * revMatrix F m =
-        Matrix.of fun i j : Fin m ↦ a (i.1 + j.1 + 1) := fun a ↦ by
+        Matrix.of fun i j : Fin m ↦ a (i.val + j.val + 1) := fun a ↦ by
     ext i j; rw [mul_revMatrix_apply]
     simp only [Matrix.toBlocks₂₁, Matrix.submatrix_apply, finSumFinEquiv_apply_right,
       finSumFinEquiv_apply_left, Matrix.transpose_apply, PaperLib.Matrix.finSeqToeplitz_apply,
       Fin.le_def, Matrix.of_apply, Fin.val_natAdd, Fin.val_castAdd]
     rw [ite_eq_left_iff.mpr fun h ↦ absurd (by omega) h,
-      show m + i.1 - (m - 1 - j.1) = i.1 + j.1 + 1 by omega]
+      show m + i.val - (m - 1 - j.val) = i.val + j.val + 1 by omega]
   calc
     hankel1 y₀ y₁ y₂ y₃ m = (L'.toBlocks₂₁ * revMatrix F m).det := by rw [hrev S, hankel1_def]
     _ = L'.toBlocks₂₁.det * (revMatrix F m).det := Matrix.det_mul _ _
     _ = (-1 : F) ^ m * (G'.toBlocks₂₁ * revMatrix F m).det := by
       rw [hdet, mul_assoc, Matrix.det_mul]
-    _ = (-1 : F) ^ m * (Matrix.of fun i j : Fin m ↦ g (i.1 + j.1 + 1)).det := by rw [hrev g]
+    _ = (-1 : F) ^ m * (Matrix.of fun i j : Fin m ↦ g (i.val + j.val + 1)).det := by rw [hrev g]
 
 /-- **Shifted Hankel Determinant Identity A.** For every `k : ℕ`, `hankel1` at order `k + 1`
 decomposes in terms of the color-swapped `hankel0` and `hankel2` at order `k`. -/
@@ -262,10 +268,10 @@ theorem hankel1_succ (y₀ y₁ y₂ y₃ : F) (k : ℕ) :
   set u₁ : F := (y₀ * y₂)⁻¹
   let St := schroederSeq y₁ y₀ y₃ y₂
   let Q : Matrix (Fin (k + 1)) (Fin (k + 1)) F :=
-    Matrix.of fun i j ↦ u₁ ^ (i.1 + j.1) * St (i.1 + j.1)
+    Matrix.of fun i j ↦ u₁ ^ (i.val + j.val) * St (i.val + j.val)
   let P : Matrix (Fin (k + 1)) (Fin (k + 1)) F :=
     Q.updateRow 0 (Q 0 + fun j ↦ if j = 0 then y₁ else 0)
-  have hHg : (Matrix.of fun i j : Fin (k + 1) ↦ schroederRecip y₀ y₁ y₂ y₃ (i.1 + j.1 + 1)) =
+  have hHg : (Matrix.of fun i j : Fin (k + 1) ↦ schroederRecip y₀ y₁ y₂ y₃ (i.val + j.val + 1)) =
       -P := by
     ext i j; simp only [Matrix.of_apply, schroederRecip_succ, Matrix.neg_apply]
     by_cases hi : i = 0
@@ -276,8 +282,8 @@ theorem hankel1_succ (y₀ y₁ y₂ y₃ : F) (k : ℕ) :
       · subst hj
         simp only [Fin.val_zero, ↓reduceIte, pow_zero, one_mul, St, schroederSeq_zero]; ring
       · simp only [Fin.val_eq_zero_iff, hj, ↓reduceIte, sub_zero, add_zero]; rfl
-    · have hi' : i.1 ≠ 0 := Fin.val_ne_of_ne hi
-      simp only [P, Matrix.updateRow_ne hi, Q, Matrix.of_apply, show i.1 + j.1 ≠ 0 by omega,
+    · have hi' : i.val ≠ 0 := Fin.val_ne_of_ne hi
+      simp only [P, Matrix.updateRow_ne hi, Q, Matrix.of_apply, show i.val + j.val ≠ 0 by omega,
         ↓reduceIte, sub_zero]; rfl
   rw [hHg, Matrix.det_neg, Fintype.card_fin, ← mul_assoc, ← pow_add, ← two_mul,
     pow_mul, neg_one_sq, one_pow, one_mul]
@@ -292,11 +298,11 @@ theorem hankel1_succ (y₀ y₁ y₂ y₃ : F) (k : ℕ) :
     rw [Matrix.det_succ_row_zero, Finset.sum_eq_single (0 : Fin (k + 1))]
     · have hsub : (Q.updateRow 0 (fun j ↦ if j = 0 then y₁ else 0)).submatrix
           Fin.succ (0 : Fin (k + 1)).succAbove =
-          Matrix.of fun r s : Fin k ↦ u₁ ^ (r.1 + 1 + (s.1 + 1)) * St (r.1 + s.1 + 2) := by
+          Matrix.of fun r s : Fin k ↦ u₁ ^ (r.val + 1 + (s.val + 1)) * St (r.val + s.val + 2) := by
         ext r s
         simp only [Matrix.submatrix_apply, Fin.zero_succAbove, Matrix.updateRow_ne
           (Fin.succ_ne_zero r), Q, Matrix.of_apply, Fin.val_succ]
-        rw [show r.1 + 1 + (s.1 + 1) = r.1 + s.1 + 2 by omega]
+        rw [show r.val + 1 + (s.val + 1) = r.val + s.val + 2 by omega]
       have hsum : ∑ r ∈ Finset.range k, (r + 1) = ∑ i ∈ Finset.range (k + 1), i := by
         rw [Finset.sum_range_succ']; simp
       rw [hsub, det_scaled_hankel St u₁ k 2 1 1, ← hankel2_def, ← two_mul, hsum,
@@ -308,7 +314,7 @@ theorem hankel1_succ (y₀ y₁ y₂ y₃ : F) (k : ℕ) :
 private lemma hankel0_eq_neg_one_pow_mul_det_recip2 (y₀ y₁ y₂ y₃ : F) (k : ℕ) :
     hankel0 y₀ y₁ y₂ y₃ k =
       (-1 : F) ^ k *
-        (Matrix.of fun i j : Fin k ↦ schroederRecip y₀ y₁ y₂ y₃ (i.1 + j.1 + 2)).det := by
+        (Matrix.of fun i j : Fin k ↦ schroederRecip y₀ y₁ y₂ y₃ (i.val + j.val + 2)).det := by
   set m := k + (k + 1)
   let S := schroederSeq y₀ y₁ y₂ y₃
   let g := schroederRecip y₀ y₁ y₂ y₃
@@ -316,50 +322,51 @@ private lemma hankel0_eq_neg_one_pow_mul_det_recip2 (y₀ y₁ y₂ y₃ : F) (k
   let G := (PaperLib.Matrix.finSeqToeplitz m g)ᵀ
   let A : Matrix (Fin m) (Fin m) F :=
     Matrix.of fun i j ↦
-      if h : j.1 < k then (if i.1 = j.1 then 1 else 0) else L i ⟨j.1 - k, by omega⟩
-  let A₁₁ : Matrix (Fin (k + 1)) (Fin (k + 1)) F := Matrix.of fun i j ↦ S (k + i.1 - j.1)
+      if h : j.val < k then (if i.val = j.val then 1 else 0) else L i ⟨j.val - k, by omega⟩
+  let A₁₁ : Matrix (Fin (k + 1)) (Fin (k + 1)) F := Matrix.of fun i j ↦ S (k + i.val - j.val)
   have hAdet : A.det = A₁₁.det := by
-    rw [det_of_left_cols_eq_one A (fun i j ↦ by simp [A, j.2])]; congr 1; ext i j
-    simp only [A, Matrix.of_apply, Fin.val_natAdd, show ¬ k + j.1 < k by omega, ↓reduceDIte,
+    rw [det_of_left_cols_eq_one A (fun i j ↦ by simp [A, j.isLt])]; congr 1; ext i j
+    simp only [A, Matrix.of_apply, Fin.val_natAdd, show ¬ k + j.val < k by omega, ↓reduceDIte,
       L, Matrix.transpose_apply, PaperLib.Matrix.finSeqToeplitz_apply, Fin.le_def,
       Nat.add_sub_cancel_left]
     exact ite_eq_left_iff.mpr fun h ↦ absurd (by omega) h
-  have hGA_lt : ∀ (i : Fin m) {j : Fin m}, j.1 < k → (G * A) i j = G i j := fun i j hj ↦ by
+  have hGA_lt : ∀ (i : Fin m) {j : Fin m}, j.val < k → (G * A) i j = G i j := fun i j hj ↦ by
     rw [Matrix.mul_apply, Finset.sum_eq_single j]
     · simp [A, hj]
     · intro s _ hs; simp [A, hj, Fin.val_ne_of_ne hs]
     · intro hmem; exact False.elim (hmem (Finset.mem_univ j))
-  have hGA_ge : ∀ (i : Fin m) {j : Fin m}, k ≤ j.1 →
-      (G * A) i j = if i.1 = j.1 - k then 1 else 0 := fun i j hj ↦ by
-    have hGL : (G * L) i ⟨j.1 - k, by omega⟩ =
-        (1 : Matrix (Fin m) (Fin m) F) i ⟨j.1 - k, by omega⟩ := by
+  have hGA_ge : ∀ (i : Fin m) {j : Fin m}, k ≤ j.val →
+      (G * A) i j = if i.val = j.val - k then 1 else 0 := fun i j hj ↦ by
+    have hGL : (G * L) i ⟨j.val - k, by omega⟩ =
+        (1 : Matrix (Fin m) (Fin m) F) i ⟨j.val - k, by omega⟩ := by
       rw [finSeqToeplitz_transpose_mul_eq_one (sum_schroederRecip_mul_schroederSeq y₀ y₁ y₂ y₃)]
-    have hcol : (G * A) i j = (G * L) i ⟨j.1 - k, by omega⟩ := by
+    have hcol : (G * A) i j = (G * L) i ⟨j.val - k, by omega⟩ := by
       rw [Matrix.mul_apply, Matrix.mul_apply]
       exact Finset.sum_congr rfl fun s _ ↦ by simp [A, not_lt.mpr hj]
     rw [hcol, hGL]; simp [Matrix.one_apply, Fin.ext_iff]
   let ec : Fin ((k + 1) + k) ≃ Fin m := finCongr (Nat.add_comm (k + 1) k)
   let k₀ : Fin ((k + 1) + k) := ⟨k, by omega⟩
   let B := ((G * A).submatrix ec ec).submatrix id (finCycle k₀)
-  let D : Matrix (Fin k) (Fin k) F := Matrix.of fun i j ↦ g (k + 1 + i.1 - j.1)
+  let D : Matrix (Fin k) (Fin k) F := Matrix.of fun i j ↦ g (k + 1 + i.val - j.val)
   have hBdet : B.det = D.det := by
     rw [det_of_left_cols_eq_one B (fun i j ↦ by
       simp only [B, Matrix.submatrix_apply, id_eq]
-      have hval : (ec (finCycle k₀ (Fin.castAdd k j))).1 = j.1 + k := by
-        have hjlt : j.1 + k < k + 1 + k := by have := j.2; omega
+      have hval : (ec (finCycle k₀ (Fin.castAdd k j))).val = j.val + k := by
+        have hjlt : j.val + k < k + 1 + k := by have := j.isLt; omega
         simpa [ec, finCycle_apply, k₀, Fin.add_def] using Nat.mod_eq_of_lt hjlt
-      rw [hGA_ge _ (by rw [hval]; omega), hval, show (ec i).1 = i.1 from rfl, Nat.add_sub_cancel])]
+      rw [hGA_ge _ (by rw [hval]; omega), hval, show (ec i).val =
+          i.val from rfl, Nat.add_sub_cancel])]
     congr 1; ext i j
     simp only [B, Matrix.submatrix_apply, id_eq, Matrix.of_apply]
-    have hval : (ec (finCycle k₀ (Fin.natAdd (k + 1) j))).1 = j.1 := by
-      have hjlt := j.2
-      have hmod : (k + 1 + j.1 + k) % (k + 1 + k) = j.1 := by
-        rw [show k + 1 + j.1 + k = (k + 1 + k) + j.1 by omega, Nat.add_mod_left,
+    have hval : (ec (finCycle k₀ (Fin.natAdd (k + 1) j))).val = j.val := by
+      have hjlt := j.isLt
+      have hmod : (k + 1 + j.val + k) % (k + 1 + k) = j.val := by
+        rw [show k + 1 + j.val + k = (k + 1 + k) + j.val by omega, Nat.add_mod_left,
           Nat.mod_eq_of_lt (by omega)]
       simpa [ec, finCycle_apply, k₀, Fin.add_def] using hmod
-    rw [hGA_lt _ (by rw [hval]; exact j.2)]
+    rw [hGA_lt _ (by rw [hval]; exact j.isLt)]
     simp only [G, Matrix.transpose_apply, PaperLib.Matrix.finSeqToeplitz_apply, Fin.le_def, hval,
-      show (ec (Fin.natAdd (k + 1) i)).1 = k + 1 + i.1 from rfl]
+      show (ec (Fin.natAdd (k + 1) i)).val = k + 1 + i.val from rfl]
     exact ite_eq_left_iff.mpr fun h ↦ absurd (by omega) h
   have hsign : Equiv.Perm.sign (finCycle k₀) = 1 := by
     have heq : finCycle k₀ = (finRotate ((k + 1) + k)) ^ k :=
@@ -373,18 +380,19 @@ private lemma hankel0_eq_neg_one_pow_mul_det_recip2 (y₀ y₁ y₂ y₃ : F) (k
       det_finSeqToeplitz_transpose_of_zero_eq_one (schroederRecip_zero y₀ y₁ y₂ y₃), one_mul,
       hAdet]
   have hAD : A₁₁.det = D.det := hBdet2.symm.trans hBdet
-  have hArev : A₁₁ * revMatrix F (k + 1) = Matrix.of fun i j : Fin (k + 1) ↦ S (i.1 + j.1) := by
+  have hArev : A₁₁ * revMatrix F (k + 1) = Matrix.of fun i j : Fin (k + 1) ↦ S (i.val + j.val) := by
     ext i j; rw [mul_revMatrix_apply]
-    simp only [A₁₁, Matrix.of_apply, show k + i.1 - (k + 1 - 1 - j.1) = i.1 + j.1 by omega]
-  have hDrev : D * revMatrix F k = Matrix.of fun i j : Fin k ↦ g (i.1 + j.1 + 2) := by
+    simp only [A₁₁, Matrix.of_apply, show k + i.val - (k + 1 - 1 - j.val) = i.val + j.val by omega]
+  have hDrev : D * revMatrix F k = Matrix.of fun i j : Fin k ↦ g (i.val + j.val + 2) := by
     ext i j; rw [mul_revMatrix_apply]
-    simp only [D, Matrix.of_apply, show k + 1 + i.1 - (k - 1 - j.1) = i.1 + j.1 + 2 by omega]
+    simp only [D, Matrix.of_apply, show k + 1 + i.val - (k - 1 - j.val) =
+        i.val + j.val + 2 by omega]
   calc
     hankel0 y₀ y₁ y₂ y₃ k = (A₁₁ * revMatrix F (k + 1)).det := by rw [hArev, hankel0_def]
     _ = A₁₁.det * (revMatrix F (k + 1)).det := Matrix.det_mul _ _
     _ = D.det * ((-1 : F) ^ k * (revMatrix F k).det) := by rw [hAD, det_revMatrix_succ]
     _ = (-1 : F) ^ k * (D * revMatrix F k).det := by rw [Matrix.det_mul]; ring
-    _ = (-1 : F) ^ k * (Matrix.of fun i j : Fin k ↦ g (i.1 + j.1 + 2)).det := by rw [hDrev]
+    _ = (-1 : F) ^ k * (Matrix.of fun i j : Fin k ↦ g (i.val + j.val + 2)).det := by rw [hDrev]
 
 /-- **Shifted Hankel Determinant Identity B.** For every `k : ℕ`, the unshifted `(k + 1) × (k + 1)`
 Hankel determinant `hankel0` equals `(y₀ * y₂)⁻¹ ^ (k ^ 2)` times the color-swapped once-shifted
@@ -395,13 +403,14 @@ theorem hankel0_eq_pow_mul_hankel1 (y₀ y₁ y₂ y₃ : F) (k : ℕ) :
   set u₁ : F := (y₀ * y₂)⁻¹
   let St := schroederSeq y₁ y₀ y₃ y₂
   let M : Matrix (Fin k) (Fin k) F :=
-    Matrix.of fun i j ↦ u₁ ^ (i.1 + 1 + (j.1 + 0)) * St (i.1 + j.1 + 1)
-  have hrec : (Matrix.of fun i j : Fin k ↦ schroederRecip y₀ y₁ y₂ y₃ (i.1 + j.1 + 2)) = -M := by
+    Matrix.of fun i j ↦ u₁ ^ (i.val + 1 + (j.val + 0)) * St (i.val + j.val + 1)
+  have hrec : (Matrix.of fun i j : Fin k ↦ schroederRecip y₀ y₁ y₂ y₃ (i.val + j.val + 2)) =
+      -M := by
     ext i j; dsimp only [M]
     rw [Matrix.of_apply, Matrix.neg_apply, Matrix.of_apply,
-      show i.1 + j.1 + 2 = (i.1 + j.1 + 1) + 1 by omega, schroederRecip_succ,
+      show i.val + j.val + 2 = (i.val + j.val + 1) + 1 by omega, schroederRecip_succ,
       ite_eq_right_iff.mpr fun h ↦ by omega, sub_zero,
-      show i.1 + 1 + (j.1 + 0) = i.1 + j.1 + 1 by omega]
+      show i.val + 1 + (j.val + 0) = i.val + j.val + 1 by omega]
   rw [hrec, Matrix.det_neg, Fintype.card_fin, ← mul_assoc, ← pow_add, ← two_mul,
     pow_mul, neg_one_sq, one_pow, one_mul]
   dsimp only [M]
@@ -420,12 +429,12 @@ variable {F : Type*} [Field F]
 /-- Normalization roof product `∏_{r < k} ∏_{y < 2r + 1} schroederU y₀ y₁ y₂ y₃ y` converting
 Large Schröder Hankel determinants into the 4-color octahedron array. -/
 def schroederRoof (y₀ y₁ y₂ y₃ : F) (k : ℕ) : F :=
-  ∏ r : Fin k, ∏ y ∈ Finset.range (2 * r.1 + 1), schroederU y₀ y₁ y₂ y₃ y
+  ∏ r : Fin k, ∏ y ∈ Finset.range (2 * r.val + 1), schroederU y₀ y₁ y₂ y₃ y
 
 /-- Definitional formula for `Combinatorics.schroederRoof`. -/
 theorem schroederRoof_def (y₀ y₁ y₂ y₃ : F) (k : ℕ) :
     schroederRoof y₀ y₁ y₂ y₃ k =
-      ∏ r : Fin k, ∏ y ∈ Finset.range (2 * r.1 + 1), schroederU y₀ y₁ y₂ y₃ y := by rfl
+      ∏ r : Fin k, ∏ y ∈ Finset.range (2 * r.val + 1), schroederU y₀ y₁ y₂ y₃ y := by rfl
 
 @[simp, grind =]
 theorem schroederRoof_zero (y₀ y₁ y₂ y₃ : F) : schroederRoof y₀ y₁ y₂ y₃ 0 = 1 := by
@@ -489,7 +498,7 @@ private lemma hankel2_mul_hankel0_succ (y₀ y₁ y₂ y₃ : F) (m : ℕ) :
       hankel0 y₀ y₁ y₂ y₃ m * hankel2 y₀ y₁ y₂ y₃ (m + 1) -
         (hankel1 y₀ y₁ y₂ y₃ (m + 1)) ^ 2 := by
   let M : Matrix (Fin (m + 2)) (Fin (m + 2)) F :=
-    Matrix.of fun i j ↦ schroederSeq y₀ y₁ y₂ y₃ (i.1 + j.1)
+    Matrix.of fun i j ↦ schroederSeq y₀ y₁ y₂ y₃ (i.val + j.val)
   have hdj := Matrix.det_interiorCore_mul_det M
   have hcore : (Matrix.interiorCore M).det = hankel2 y₀ y₁ y₂ y₃ m := by
     rw [hankel2_def]; congr 1; ext i j

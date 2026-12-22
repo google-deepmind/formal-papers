@@ -58,6 +58,11 @@ Parabolic Aubin--Lions--Simon compactness in Gelfand evolution spaces is develop
   `TauCeti.W1p0.exists_norm_subcriticalEmbeddingL_le_add_norm_LpToL1`
 - `TauCeti.W1p0.exists_nontrivial_subcriticalEmbeddingL_Ioo`,
   `TauCeti.W1p0.not_isCompactOperator_sobolevEmbeddingL_euclideanSpace_fin_three`
+
+## References
+
+* Xian Xu, Baoxia Qin, *Solutions for Strongly Monotone Operator Equations in Riesz Spaces*,
+  arXiv:2607.03743 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,16 +85,17 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
 /-- Uniform `L^q(Ω)` control of `W^{1,p}_0(Ω)` values across the full subcritical range
 `p⁻¹ < q⁻¹ + (finrank ℝ E)⁻¹` on any bounded open set `Ω`, combining Hölder's inequality for
 `q ≤ p` with the finite-measure Riesz-potential Sobolev inequality for `p ≤ q < ∞`. -/
-theorem W1p0.exists_eLpNorm_value_le_of_subcritical [Nontrivial E] (hp : p ≠ ∞)
+theorem W1p0.exists_eLpNorm_value_le_of_subcritical [Nontrivial E] (_hp : p ≠ ∞)
     {q : ℝ≥0∞} (hq : q ≠ ∞) (hpq : p⁻¹ < q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹)
     (hOmega : IsBounded (Omega : Set E)) :
     ∃ C : ℝ≥0, ∀ u : W1p0 mu Omega p,
       eLpNorm (W1p.value (u : W1p mu Omega p)) q (mu.restrict Omega) ≤ C * ‖u‖ₑ := by
   have hfin : mu Omega ≠ ∞ := hOmega.measure_lt_top.ne
   rcases le_total q p with hqp | hpq'
-  · exact exists_eLpNorm_le_mul_enorm_of_ae_eq
-      (by rwa [Measure.restrict_apply_univ]) hqp W1p0.valueL
-      fun u ↦ by rw [W1p0.valueL_apply]
+  · exact exists_eLpNorm_le_mul_enorm_of_eLpNorm_le
+      (by rwa [Measure.restrict_apply_univ]) hqp (K := 1) fun u ↦ by
+        rw [ENNReal.coe_one, one_mul, ← Lp.eNorm_def]
+        exact W1p.enorm_value_le (u : W1p mu Omega p)
   · have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
     have hq0 : q ≠ 0 := (zero_lt_one.trans_le ((Fact.out : (1 : ℝ≥0∞) ≤ p).trans hpq')).ne'
     have hn0 : (finrank ℝ E : ℝ≥0∞) ≠ 0 := by exact_mod_cast finrank_pos.ne'
@@ -113,7 +119,7 @@ theorem W1p0.exists_eLpNorm_value_le_of_subcritical [Nontrivial E] (hp : p ≠ �
     calc eLpNorm (W1p.value (u : W1p mu Omega p)) q (mu.restrict Omega)
         ≤ A * ‖W1p.gradient (u : W1p mu Omega p)‖ₑ :=
           W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt
-            hp hfin hpq' rfl hgap ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.2)
+            hfin hpq' rfl hgap ((ClosedSubmodule.mem_toSubmodule_iff _ _).mp u.property)
       _ ≤ A * ‖u‖ₑ := by
           gcongr
           rw [← ofReal_norm, ← ofReal_norm]
@@ -125,8 +131,10 @@ theorem W1p0.memLp_value_of_subcritical [Nontrivial E] (hp : p ≠ ∞)
     {q : ℝ≥0∞} (hq : q ≠ ∞) (hpq : p⁻¹ < q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹)
     (hOmega : IsBounded (Omega : Set E)) (u : W1p0 mu Omega p) :
     MemLp (W1p.value (u : W1p mu Omega p)) q (mu.restrict Omega) := by
+  have : IsFiniteMeasure (mu.restrict Omega) :=
+    isFiniteMeasure_restrict.2 hOmega.measure_lt_top.ne
   obtain ⟨C, hC⟩ := W1p0.exists_eLpNorm_value_le_of_subcritical (mu := mu) hp hq hpq hOmega
-  exact (hC u).trans_lt (by finiteness)
+  exact memLp_iff_eLpNorm_of_isFiniteMeasure.2 ((hC u).trans_lt (by finiteness))
 
 private def W1p0.subcriticalEmbeddingₗ [Nontrivial E] (hp : p ≠ ∞)
     {q : ℝ≥0∞} (hq : q ≠ ∞) (hpq : p⁻¹ < q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹)
@@ -136,17 +144,12 @@ private def W1p0.subcriticalEmbeddingₗ [Nontrivial E] (hp : p ≠ ∞)
   map_add' u v := by
     rw [← MemLp.toLp_add]
     refine MemLp.toLp_congr _ _ ?_
-    have hval : W1p.value ((u : W1p mu Omega p) + (v : W1p mu Omega p)) =
-        W1p.value (u : W1p mu Omega p) + W1p.value (v : W1p mu Omega p) := by
-      simp only [← W1p.valueL_apply, map_add]
-    simp only [Submodule.coe_add, hval]
+    simp only [Submodule.coe_add, map_add]
     exact Lp.coeFn_add _ _
   map_smul' c u := by
     rw [← MemLp.toLp_const_smul]
     refine MemLp.toLp_congr _ _ ?_
-    have hval : W1p.value (c • (u : W1p mu Omega p)) = c • W1p.value (u : W1p mu Omega p) := by
-      simp only [← W1p.valueL_apply, map_smul]
-    simp only [RingHom.id_apply, Submodule.coe_smul, hval]
+    simp only [RingHom.id_apply, Submodule.coe_smul, map_smul]
     exact Lp.coeFn_smul _ _
 
 /-- The continuous linear subcritical Sobolev embedding `W^{1,p}_0(Ω) →L[ℝ] L^q(Ω)` on a bounded

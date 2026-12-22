@@ -62,6 +62,8 @@ All results are proved unconditionally under standard Lean axioms.
   `arXiv:math/0511078`.
 - E. Rio, *Asymptotic Theory of Weakly Dependent Random Processes*, Springer, Berlin, 2017,
   `doi:10.1007/978-3-662-54323-8`.
+* Luis Alvarez, Cristine Pinto, *A maximal inequality for local empirical processes under weak
+  dependence*, arXiv:2307.01328 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -320,7 +322,7 @@ theorem IsReversible.natProcessAlphaMixing_stdLazyKernel_le_exp
         ≤ (Real.exp (-(κ.bottleneckRatio π ^ 2 / 4))) ^ k :=
           pow_le_pow_left₀ hbase (Real.one_sub_le_exp_neg _) k
       _ = Real.exp ((k : ℝ) * (-(κ.bottleneckRatio π ^ 2 / 4))) :=
-          (Real.exp_nat_mul _ k).symm
+          (Real.exp_natCast_mul k _).symm
       _ = Real.exp (-(κ.bottleneckRatio π ^ 2 / 4) * (k : ℝ)) := by rw [mul_comm]
   exact (hrev.natProcessAlphaMixing_stdLazyKernel_le k).trans
     (mul_le_mul_of_nonneg_left hexp (by norm_num))
@@ -655,8 +657,8 @@ theorem natProcessAlphaMixing_prod_iid_le_exp_of_bound {Ω₁ Ω₂ E₁ E₂ : 
       (1 / 4 : ℝ) * Real.exp (-r * (k : ℝ)) := by
   have hgeom : ∀ j : ℕ, natProcessAlphaMixing X μ₁ j ≤ (1 / 4 : ℝ) * (Real.exp (-r)) ^ j := by
     intro j
-    simpa only [← Real.exp_nat_mul, mul_comm (j : ℝ) (-r)] using hbound j
-  simpa only [← Real.exp_nat_mul, mul_comm (k : ℝ) (-r)] using
+    simpa only [← Real.exp_natCast_mul, mul_comm (j : ℝ) (-r)] using hbound j
+  simpa only [← Real.exp_natCast_mul, mul_comm (k : ℝ) (-r)] using
     natProcessAlphaMixing_prod_iid_le_of_bound hX hY hindep hgeom k
 
 end IndependentProductStability

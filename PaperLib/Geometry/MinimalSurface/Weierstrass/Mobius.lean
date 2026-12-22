@@ -56,6 +56,11 @@ transformations, and algebraic classification of area-preserving Möbius transfo
 - `WeierstrassMinimalSurface.eq_su2_of_normalized_mobius_sphericalIsometry`,
   `WeierstrassMinimalSurface.eq_su2_of_normalized_mobius_sphericalIsometry_compl`,
   `WeierstrassMinimalSurface.exists_su2Mobius_of_mobius_sphericalIsometry`.
+
+## References
+
+* Ande M. Sonnet, Epifanio G. Virga, *Neutral Deformation Modes of Minimal Surfaces*,
+  arXiv:2510.12987 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

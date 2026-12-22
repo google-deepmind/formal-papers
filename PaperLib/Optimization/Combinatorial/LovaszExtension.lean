@@ -42,6 +42,12 @@ Lovász's characterization of submodularity via convexity of the extension:
   `lovasz_submodular_convex_tfae`.
 * `exists_isSubmodular_convexOn_lovaszExtension_fin_two`,
   `exists_not_convexOn_lovaszExtension_fin_two`.
+
+## References
+
+* Michał Boczek, Ondrej Hutník, Marek Kaluszka, *Choquet-Sugeno-like operator based on relation
+  and conditional aggregation operators*, arXiv:2102.00064 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

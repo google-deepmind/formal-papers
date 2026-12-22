@@ -5,7 +5,7 @@ public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.LFunct
 import PaperLib.NumberTheory.BernoulliPolynomial.LerchFourier
 import PaperLib.NumberTheory.LegendreSymbol.GaussSum
 import Mathlib.Tactic.NormNum.LegendreSymbol
-import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Conjugate
 
 /-!
@@ -52,6 +52,11 @@ This module develops two complementary arithmetic theories on $[1, \lfloor n/2 \
 * `Nat.halfIntervalCoprimeSum_two_eq_one`, `Nat.halfIntervalCoprimeSum_nine`,
   `Nat.halfIntervalCoprimeSum_twelve`, `DirichletCharacter.LFunction_two_kronecker_five`,
   `DirichletCharacter.LFunction_two_kronecker_eight`: concrete positive and sharpness witnesses.
+
+## References
+
+* Ján Mináč, Lyle Muller, Tung T. Nguyen, Nguyễn Duy Tân, *On the Paley graph of a quadratic
+  character*, arXiv:2212.02005 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -632,7 +637,7 @@ private lemma hasSum_kroneckerSym_sub_LFunction_two {D : ℤ} [NeZero D.natAbs]
     (hD : Int.IsFundamentalDiscr D) (hD_gt : 1 < D) :
     HasSum
       (fun m : {m : ℤ // m ≠ 0} ↦
-        (((-1 : ℂ) ^ m.1 - 1) * (TauCeti.kroneckerSym D m.1 : ℂ)) / (m.1 : ℂ) ^ 2)
+        (((-1 : ℂ) ^ m.val - 1) * (TauCeti.kroneckerSym D m.val : ℂ)) / (m.val : ℂ) ^ 2)
       (-4 * (1 - (TauCeti.kroneckerSym D 2 : ℂ) / 4) *
         (TauCeti.Multiquadratic.fundamentalDiscriminantCharCast ℂ D hD).LFunction 2) := by
   let χ := TauCeti.Multiquadratic.fundamentalDiscriminantCharCast ℂ D hD
@@ -708,7 +713,7 @@ private lemma hasSum_kroneckerSym_sub_LFunction_two {D : ℤ} [NeZero D.natAbs]
     { toFun := Sum.elim
         (fun k ↦ ⟨Int.ofNat (k + 1), Int.ofNat_ne_zero.mpr (Nat.succ_ne_zero k)⟩)
         (fun k ↦ ⟨Int.negSucc k, Int.negSucc_ne_zero k⟩)
-      invFun := fun m ↦ match m.1 with
+      invFun := fun m ↦ match m.val with
         | Int.ofNat k => Sum.inl (k - 1)
         | Int.negSucc k => Sum.inr k
       left_inv := fun x ↦ by rcases x with k | k <;> rfl
@@ -754,8 +759,8 @@ theorem sum_Icc_half_kroneckerSym_mul {D : ℤ} [NeZero D.natAbs]
       HasSum
         (fun m : {m : ℤ // m ≠ 0} ↦
           ((TauCeti.kroneckerSym D a : ℂ) *
-            Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (m.1 : ℂ) * ((a : ℝ) / n : ℂ))) *
-            (((-1 : ℂ) ^ m.1 - 1) / (m.1 : ℂ) ^ 2))
+            Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (m.val : ℂ) * ((a : ℝ) / n : ℂ))) *
+            (((-1 : ℂ) ^ m.val - 1) / (m.val : ℂ) ^ 2))
         ((2 * (Real.pi : ℂ) ^ 2) * ((TauCeti.kroneckerSym D a : ℂ) *
           ((bernoulliFun 2 (Int.fract ((a : ℝ) / n + 1 / 2)) : ℂ) -
             (bernoulliFun 2 (Int.fract ((a : ℝ) / n)) : ℂ)))) := by
@@ -776,14 +781,16 @@ theorem sum_Icc_half_kroneckerSym_mul {D : ℤ} [NeZero D.natAbs]
     rw [htarget] at hsub
     refine hsub.congr_fun fun m ↦ ?_
     have hexp_half :
-        Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (m.1 : ℂ) * (((a : ℝ) / n + 1 / 2 : ℝ) : ℂ)) =
-          (-1 : ℂ) ^ m.1 *
-            Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (m.1 : ℂ) * (((a : ℝ) / n : ℝ) : ℂ)) := by
-      rw [show 2 * (Real.pi : ℂ) * Complex.I * (m.1 : ℂ) * (((a : ℝ) / n + 1 / 2 : ℝ) : ℂ) =
-          (m.1 : ℂ) * ((Real.pi : ℂ) * Complex.I) +
-            2 * (Real.pi : ℂ) * Complex.I * (m.1 : ℂ) * (((a : ℝ) / n : ℝ) : ℂ) by
+        Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (m.val : ℂ) * (((a : ℝ) / n +
+            1 / 2 : ℝ) : ℂ)) =
+          (-1 : ℂ) ^ m.val *
+            Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (m.val : ℂ) *
+                (((a : ℝ) / n : ℝ) : ℂ)) := by
+      rw [show 2 * (Real.pi : ℂ) * Complex.I * (m.val : ℂ) * (((a : ℝ) / n + 1 / 2 : ℝ) : ℂ) =
+          (m.val : ℂ) * ((Real.pi : ℂ) * Complex.I) +
+            2 * (Real.pi : ℂ) * Complex.I * (m.val : ℂ) * (((a : ℝ) / n : ℝ) : ℂ) by
           push_cast; ring,
-        Complex.exp_add, Complex.exp_int_mul, Complex.exp_pi_mul_I]
+        Complex.exp_add, exp_intCast_mul, Complex.exp_pi_mul_I]
     push_cast at hexp_half ⊢; rw [hexp_half]; ring
   have hsum_all := hasSum_sum hdiff_has
   have hgauss (m : ℤ) :
@@ -829,13 +836,13 @@ theorem sum_Icc_half_kroneckerSym_mul {D : ℤ} [NeZero D.natAbs]
         (fun m : {m : ℤ // m ≠ 0} ↦
           ∑ a ∈ Finset.Icc 1 (n - 1),
             ((TauCeti.kroneckerSym D a : ℂ) *
-              Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (m.1 : ℂ) * ((a : ℝ) / n : ℂ))) *
-              (((-1 : ℂ) ^ m.1 - 1) / (m.1 : ℂ) ^ 2))
+              Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (m.val : ℂ) * ((a : ℝ) / n : ℂ))) *
+              (((-1 : ℂ) ^ m.val - 1) / (m.val : ℂ) ^ 2))
         ((Real.sqrt n : ℂ) * (-4 * (1 - (TauCeti.kroneckerSym D 2 : ℂ) / 4) *
           (TauCeti.Multiquadratic.fundamentalDiscriminantCharCast ℂ D hD).LFunction 2)) := by
     refine ((hasSum_kroneckerSym_sub_LFunction_two hD hD_gt).mul_left (Real.sqrt n : ℂ)).congr_fun
       fun m ↦ ?_
-    rw [← Finset.sum_mul, hgauss m.1]; ring
+    rw [← Finset.sum_mul, hgauss m.val]; ring
   have heq := hsum_all.unique hlhs
   rw [← Finset.mul_sum, sum_Icc_kroneckerSym_bernoulli_diff hD hD_gt] at heq
   have hcoef : (4 : ℂ) * (Real.pi : ℂ) ^ 2 / (n : ℂ) ≠ 0 := by positivity

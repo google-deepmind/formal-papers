@@ -50,6 +50,11 @@ $\mathbb{P}$-chain group.
   `Matroid.regularSumZeroChainGroup_isCocircuit_iff`,
   `Matroid.regularSumZero_isRepresentableOverSkewPartialField`,
   `Matroid.exists_rChainGroup_not_skewPartialFieldChainGroup`.
+
+## References
+
+* Amanda Cameron, *Kinser inequalities and related matroids*, arXiv:1401.0500 (2014) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -585,22 +590,22 @@ private noncomputable def mapChainLinear {R : Type*} [Ring R] {α β : Type*}
     {M : Matroid α} {N : Matroid β} (e : M.Iso N) : (α → R) →ₗ[R] (β → R) := by
   classical
   exact
-    { toFun := fun c b ↦ if hb : b ∈ N.E then c (e.toEquiv.symm ⟨b, hb⟩).1 else 0
+    { toFun := fun c b ↦ if hb : b ∈ N.E then c (e.toEquiv.symm ⟨b, hb⟩).val else 0
       map_add' := fun c₁ c₂ ↦ by ext b; by_cases hb : b ∈ N.E <;> simp [hb]
       map_smul' := fun r c ↦ by ext b; by_cases hb : b ∈ N.E <;> simp [hb] }
 
 private lemma mapChainLinear_apply_mem {R : Type*} [Ring R] {α β : Type*}
     {M : Matroid α} {N : Matroid β} (e : M.Iso N) (c : α → R) {b : β} (hb : b ∈ N.E) :
-    mapChainLinear e c b = c (e.toEquiv.symm ⟨b, hb⟩).1 := by
+    mapChainLinear e c b = c (e.toEquiv.symm ⟨b, hb⟩).val := by
   classical
-  change (if hb' : b ∈ N.E then c (e.toEquiv.symm ⟨b, hb'⟩).1 else 0) = _
+  change (if hb' : b ∈ N.E then c (e.toEquiv.symm ⟨b, hb'⟩).val else 0) = _
   simp [hb]
 
 private lemma mapChainLinear_apply_notMem {R : Type*} [Ring R] {α β : Type*}
     {M : Matroid α} {N : Matroid β} (e : M.Iso N) (c : α → R) {b : β} (hb : b ∉ N.E) :
     mapChainLinear e c b = 0 := by
   classical
-  change (if hb' : b ∈ N.E then c (e.toEquiv.symm ⟨b, hb'⟩).1 else 0) = 0
+  change (if hb' : b ∈ N.E then c (e.toEquiv.symm ⟨b, hb'⟩).val else 0) = 0
   simp [hb]
 
 private lemma support_mapChainLinear {R : Type*} [Ring R] {α β : Type*}
@@ -616,9 +621,9 @@ private lemma support_mapChainLinear {R : Type*} [Ring R] {α β : Type*}
       simp
     · exact absurd (mapChainLinear_apply_notMem e c hbN) hb
   · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
-    have hbN : (e.toEquiv x).1 ∈ N.E := (e.toEquiv x).2
+    have hbN : (e.toEquiv x).val ∈ N.E := (e.toEquiv x).property
     rw [mapChainLinear_apply_mem e c hbN]
-    have hsub : e.toEquiv.symm ⟨(e.toEquiv x).1, hbN⟩ = x := by
+    have hsub : e.toEquiv.symm ⟨(e.toEquiv x).val, hbN⟩ = x := by
       rw [e.toEquiv.symm_apply_eq]
     simpa [hsub] using hx
 
@@ -641,7 +646,7 @@ private noncomputable def mapChainGroup {R : Type*} [Ring R] {P : SkewPartialFie
           intro h0
           obtain ⟨a, ha⟩ := Function.support_nonempty_iff.mpr hc'_ne
           have haM : a ∈ M.E := C.toRChainGroup.support_subset_ground hc' ha
-          have ha' : (e.toEquiv ⟨a, haM⟩).1 ∈ Function.support (mapChainLinear e c') := by
+          have ha' : (e.toEquiv ⟨a, haM⟩).val ∈ Function.support (mapChainLinear e c') := by
             rw [support_mapChainLinear e, Matroid.Iso.image_def]
             exact ⟨e.toEquiv ⟨a, haM⟩, ⟨⟨a, haM⟩, ha, rfl⟩, rfl⟩
           rw [h0, Function.support_zero] at ha'
@@ -694,7 +699,7 @@ private lemma iso_isRepresentableOverSkewPartialField_fwd {α β R : Type*} [Rin
       · intro h0
         obtain ⟨x, hx⟩ := hc_elem.support_nonempty
         have hxA : x ∈ A.E := C.toRChainGroup.support_subset_ground hc_elem.1 hx
-        have hx' : (eAB.toEquiv ⟨x, hxA⟩).1 ∈ Function.support (mapChainLinear eAB c) := by
+        have hx' : (eAB.toEquiv ⟨x, hxA⟩).val ∈ Function.support (mapChainLinear eAB c) := by
           rw [support_mapChainLinear eAB, Matroid.Iso.image_def]
           exact ⟨eAB.toEquiv ⟨x, hxA⟩, ⟨⟨x, hxA⟩, hx, rfl⟩, rfl⟩
         rw [h0, Function.support_zero] at hx'
@@ -719,7 +724,7 @@ private lemma iso_isRepresentableOverSkewPartialField_fwd {α β R : Type*} [Rin
           intro h0
           obtain ⟨x, hx⟩ := Function.support_nonempty_iff.mpr hd_ne
           have hxA : x ∈ A.E := C.toRChainGroup.support_subset_ground hd_mem hx
-          have hx' : (eAB.toEquiv ⟨x, hxA⟩).1 ∈ Function.support (mapChainLinear eAB d) := by
+          have hx' : (eAB.toEquiv ⟨x, hxA⟩).val ∈ Function.support (mapChainLinear eAB d) := by
             rw [support_mapChainLinear eAB, Matroid.Iso.image_def]
             exact ⟨eAB.toEquiv ⟨x, hxA⟩, ⟨⟨x, hxA⟩, hx, rfl⟩, rfl⟩
           rw [h0, Function.support_zero] at hx'
@@ -1239,10 +1244,10 @@ theorem regularSumZero_isRepresentableOverSkewPartialField :
         (have hg1 : g 1 = 0 := by simp [v] at h0 h1; linarith) <;>
         (fin_cases i <;> simp [hg0, hg1])
     have hpair_sub : ∀ (a b : Fin 3), a ≠ b → (∀ x ∈ I, x = a ∨ x = b) →
-        LinearIndependent ℚ (fun x : I ↦ v x.1) := by
+        LinearIndependent ℚ (fun x : I ↦ v x.val) := by
       intro a b hab hsub
-      let f : I → Fin 2 := fun x ↦ if x.1 = a then 0 else 1
-      have hcomp : (fun x : I ↦ v x.1) = ![v a, v b] ∘ f := funext fun ⟨x, hx⟩ ↦ by
+      let f : I → Fin 2 := fun x ↦ if x.val = a then 0 else 1
+      have hcomp : (fun x : I ↦ v x.val) = ![v a, v b] ∘ f := funext fun ⟨x, hx⟩ ↦ by
         rcases hsub x hx with rfl | rfl
         · simp [f]
         · simp [f, hab.symm]

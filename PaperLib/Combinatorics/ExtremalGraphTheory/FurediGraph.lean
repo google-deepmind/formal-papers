@@ -26,39 +26,41 @@ $\mathrm{ex}(n, K_{2, t}) \sim \frac{1}{2}\sqrt{t - 1}\, n^{3/2}$ (`t ≥ 2`).
 `tendsto_extremalNumber_completeBipartiteGraph_two_div_rpow`,
 `extremalNumber_completeBipartiteGraph_two_isEquivalent`.
 
-## Source correspondence (`source/.../FurediGraph.tex`, `\label{sec:egt_furedi_graph}`)
-* `\label{def:egt_furedi_field_graph}`: `FurediNonzeroPair`, `furediSetoid`, `furediSetoid_apply`,
+## Source correspondence (`source/.../FurediGraph.tex`, )
+* `FurediNonzeroPair`, `furediSetoid`, `furediSetoid_apply`,
   `FurediVertex`, `instFintypeFurediVertex`, `furediFieldGraph`, `furediFieldGraph_def`,
   `furediFieldGraph_adj_mk`, `IsFurediSpecial`, `isFurediSpecial_def`, `isFurediSpecial_mk_iff`,
   `AreFurediCollinear`, `areFurediCollinear_mk_iff`, `areFurediCollinear_refl`.
-* `\label{prop:egt_furedi_degrees_special}`: `mul_card_furediVertex`, `card_furediVertex`,
+* `mul_card_furediVertex`, `card_furediVertex`,
   `degree_furediFieldGraph_of_not_special`, `degree_furediFieldGraph_of_special`,
   `card_isFurediSpecial_le`, `card_areFurediCollinear`,
   `le_two_mul_card_edgeFinset_furediFieldGraph`.
-* `\label{thm:egt_furedi_codegrees}`:
+*
   `card_commonNeighbors_furediFieldGraph_eq_zero_of_collinear`,
   `card_commonNeighbors_furediFieldGraph_eq_of_not_collinear`,
   `card_commonNeighbors_furediFieldGraph_le_sub_one_of_adj_special`,
   `card_commonNeighbors_furediFieldGraph_le`, `free_completeBipartiteGraph_two_furediFieldGraph`.
-* `\label{lem:egt_furedi_map_copy_count}`: `free_map_iff_of_forall_exists_adj`,
+* `free_map_iff_of_forall_exists_adj`,
   `labelledCopyCount_map_of_forall_exists_adj`, `copyCount_map_of_forall_exists_adj`.
-* `\label{prop:egt_furedi_prime_power}`: `furediPrimePower`, `furediPrimePower_def`,
+* `furediPrimePower`, `furediPrimePower_def`,
   `furediPrimePower_le`, `furediPrimePower_mem_of_isPrimePow`,
   `eventually_isPrimePow_furediPrimePower`, `tendsto_furediPrimePower_div_sqrt`,
   `exists_furediField_embedding`, `furediGraph`, `furediGraph_def`,
   `exists_field_embedding_furediGraph`, `free_completeBipartiteGraph_two_furediGraph`.
-* `\label{lem:egt_furedi_k2t_upper}`:
+*
   `two_mul_card_edgeFinset_le_of_free_completeBipartiteGraph_two`,
   `two_mul_extremalNumber_completeBipartiteGraph_two_le`.
-* `\label{thm:egt_furedi_asymptotic}`:
+*
   `tendsto_extremalNumber_completeBipartiteGraph_two_div_rpow`,
   `extremalNumber_completeBipartiteGraph_two_isEquivalent`.
-* `\label{ex:egt_furedi_witnesses}`: `card_furediVertex_zmod_three_two`,
+* `card_furediVertex_zmod_three_two`,
   `free_completeBipartiteGraph_two_three_furediFieldGraph_zmod_five`,
   `twenty_five_le_card_edgeFinset_furediFieldGraph_zmod_five_two`.
 
 ## References
 Z. Füredi, *J. Combin. Theory Ser. A* **75** (1996), 141–144; Kővári–Sós–Turán (1954).
+* Dániel Gerbner, *Generalized Turán problems for $K_{2,t}$*, arXiv:2107.10610 (2021) (source
+  licensed under CC0 1.0).
 -/
 public section
 noncomputable section
@@ -70,7 +72,7 @@ abbrev FurediNonzeroPair (K : Type*) [Zero K] : Type _ := {v : K × K // v ≠ (
 
 /-- Equivalence relation on `FurediNonzeroPair K` identifying `x` and `u • x` (`u ^ s = 1`). -/
 def furediSetoid (K : Type*) [Field K] (s : ℕ) : Setoid (FurediNonzeroPair K) where
-  r x y := ∃ u : K, u ≠ 0 ∧ u ^ s = 1 ∧ y.1 = (u * x.1.1, u * x.1.2)
+  r x y := ∃ u : K, u ≠ 0 ∧ u ^ s = 1 ∧ y.val = (u * x.val.1, u * x.val.2)
   iseqv := ⟨fun _ ↦ ⟨1, one_ne_zero, one_pow s, by simp⟩,
     fun ⟨u, hu, hus, hy⟩ ↦ ⟨u⁻¹, inv_ne_zero hu, by rw [inv_pow, hus, inv_one],
       by rw [hy]; ext <;> simp [inv_mul_cancel_left₀ hu]⟩,
@@ -92,12 +94,13 @@ private abbrev Pair (K : Type*) [Zero K] := FurediNonzeroPair K
 section FieldImplicit
 variable {K : Type*} [Field K] {s : ℕ}
 @[simp] theorem furediSetoid_apply (x y : FurediNonzeroPair K) :
-    furediSetoid K s x y ↔ ∃ u : K, u ≠ 0 ∧ u ^ s = 1 ∧ y.1 = (u * x.1.1, u * x.1.2) := Iff.rfl
+    furediSetoid K s x y ↔ ∃ u : K, u ≠ 0 ∧ u ^ s = 1 ∧ y.val = (u * x.val.1, u * x.val.2) :=
+        Iff.rfl
 
 private abbrev mkQ := Quotient.mk (furediSetoid K s)
 
 private def dotRel (s : ℕ) (x y : Pair K) : Prop :=
-  x.1.1 * y.1.1 + x.1.2 * y.1.2 ≠ 0 ∧ (x.1.1 * y.1.1 + x.1.2 * y.1.2) ^ s = 1
+  x.val.1 * y.val.1 + x.val.2 * y.val.2 ≠ 0 ∧ (x.val.1 * y.val.1 + x.val.2 * y.val.2) ^ s = 1
 
 private lemma dotRel_comm {x y : Pair K} : dotRel s x y ↔ dotRel s y x := by
   simp [dotRel, mul_comm]
@@ -105,8 +108,8 @@ private lemma dotRel_comm {x y : Pair K} : dotRel s x y ↔ dotRel s y x := by
 private lemma dotRel_wd_imp {x₁ y₁ x₂ y₂ : Pair K} (hx : furediSetoid K s x₁ x₂)
     (hy : furediSetoid K s y₁ y₂) (h : dotRel s x₁ y₁) : dotRel s x₂ y₂ := by
   rcases hx with ⟨u₁, hu₁, hus₁, hx₂⟩; rcases hy with ⟨u₂, hu₂, hus₂, hy₂⟩
-  have hd : x₂.1.1 * y₂.1.1 + x₂.1.2 * y₂.1.2 =
-      (u₁ * u₂) * (x₁.1.1 * y₁.1.1 + x₁.1.2 * y₁.1.2) := by rw [hx₂, hy₂]; ring
+  have hd : x₂.val.1 * y₂.val.1 + x₂.val.2 * y₂.val.2 =
+      (u₁ * u₂) * (x₁.val.1 * y₁.val.1 + x₁.val.2 * y₁.val.2) := by rw [hx₂, hy₂]; ring
   exact ⟨hd ▸ mul_ne_zero (mul_ne_zero hu₁ hu₂) h.1, by
     dsimp [dotRel] at h ⊢; rw [hd, mul_pow, mul_pow, hus₁, hus₂, one_mul, one_mul, h.2]⟩
 
@@ -119,10 +122,11 @@ private def liftRel (s : ℕ) (u v : FurediVertex K s) : Prop :=
 
 private lemma collinear_wd (s : ℕ) (x₁ y₁ x₂ y₂ : Pair K) (hx : furediSetoid K s x₁ x₂)
     (hy : furediSetoid K s y₁ y₂) :
-    (x₁.1.1 * y₁.1.2 - x₁.1.2 * y₁.1.1 = 0) = (x₂.1.1 * y₂.1.2 - x₂.1.2 * y₂.1.1 = 0) := by
+    (x₁.val.1 * y₁.val.2 - x₁.val.2 * y₁.val.1 = 0) =
+        (x₂.val.1 * y₂.val.2 - x₂.val.2 * y₂.val.1 = 0) := by
   rcases hx with ⟨u₁, hu₁, -, hx₂⟩; rcases hy with ⟨u₂, hu₂, -, hy₂⟩
-  rw [hx₂, hy₂, show (u₁ * x₁.1.1) * (u₂ * y₁.1.2) - (u₁ * x₁.1.2) * (u₂ * y₁.1.1) =
-    (u₁ * u₂) * (x₁.1.1 * y₁.1.2 - x₁.1.2 * y₁.1.1) by ring,
+  rw [hx₂, hy₂, show (u₁ * x₁.val.1) * (u₂ * y₁.val.2) - (u₁ * x₁.val.2) * (u₂ * y₁.val.1) =
+    (u₁ * u₂) * (x₁.val.1 * y₁.val.2 - x₁.val.2 * y₁.val.1) by ring,
     mul_eq_zero, or_iff_right (mul_ne_zero hu₁ hu₂)]
 end FieldImplicit
 /-- Füredi's algebraic graph over `K`: `⟦x⟧ ≠ ⟦y⟧` are adjacent iff `(x · y) ∈ μ_s(K)`. -/
@@ -140,7 +144,8 @@ theorem furediFieldGraph_def (K : Type*) [Field K] (s : ℕ) :
     furediFieldGraph K s = SimpleGraph.fromRel (fun u v : FurediVertex K s ↦
       ∃ x y : FurediNonzeroPair K, Quotient.mk (furediSetoid K s) x = u ∧
         Quotient.mk (furediSetoid K s) y = v ∧
-        x.1.1 * y.1.1 + x.1.2 * y.1.2 ≠ 0 ∧ (x.1.1 * y.1.1 + x.1.2 * y.1.2) ^ s = 1) := by
+        x.val.1 * y.val.1 + x.val.2 * y.val.2 ≠ 0 ∧
+            (x.val.1 * y.val.1 + x.val.2 * y.val.2) ^ s = 1) := by
   ext u v; induction u using Quotient.inductionOn with | h x =>
   induction v using Quotient.inductionOn with | h y =>
   change (_ ≠ _ ∧ dotRel s x y) ↔ _; rw [fromRel_adj]
@@ -154,29 +159,32 @@ variable {K : Type*} [Field K] {s : ℕ}
     (furediFieldGraph K s).Adj (Quotient.mk (furediSetoid K s) x)
       (Quotient.mk (furediSetoid K s) y) ↔
       Quotient.mk (furediSetoid K s) x ≠ Quotient.mk (furediSetoid K s) y ∧
-        x.1.1 * y.1.1 + x.1.2 * y.1.2 ≠ 0 ∧ (x.1.1 * y.1.1 + x.1.2 * y.1.2) ^ s = 1 := Iff.rfl
+        x.val.1 * y.val.1 + x.val.2 * y.val.2 ≠ 0 ∧
+            (x.val.1 * y.val.1 + x.val.2 * y.val.2) ^ s = 1 := Iff.rfl
 
 /-- A vertex `v = ⟦(a, b)⟧` is *special* if `a ^ 2 + b ^ 2 ≠ 0` and `(a ^ 2 + b ^ 2) ^ s = 1`. -/
 def IsFurediSpecial (v : FurediVertex K s) : Prop := liftRel s v v
 
 @[simp] theorem isFurediSpecial_mk_iff (x : FurediNonzeroPair K) :
     IsFurediSpecial (Quotient.mk (furediSetoid K s) x) ↔
-      x.1.1 * x.1.1 + x.1.2 * x.1.2 ≠ 0 ∧ (x.1.1 * x.1.1 + x.1.2 * x.1.2) ^ s = 1 := Iff.rfl
+      x.val.1 * x.val.1 + x.val.2 * x.val.2 ≠ 0 ∧
+          (x.val.1 * x.val.1 + x.val.2 * x.val.2) ^ s = 1 := Iff.rfl
 
 /-- Representative characterization of `SimpleGraph.IsFurediSpecial`. -/
 theorem isFurediSpecial_def (v : FurediVertex K s) : IsFurediSpecial v ↔
     ∃ x : FurediNonzeroPair K, Quotient.mk (furediSetoid K s) x = v ∧
-      x.1.1 * x.1.1 + x.1.2 * x.1.2 ≠ 0 ∧ (x.1.1 * x.1.1 + x.1.2 * x.1.2) ^ s = 1 := by
+      x.val.1 * x.val.1 + x.val.2 * x.val.2 ≠ 0 ∧
+          (x.val.1 * x.val.1 + x.val.2 * x.val.2) ^ s = 1 := by
   induction v using Quotient.inductionOn with | h x => exact ⟨fun h ↦ ⟨x, rfl, h⟩,
     fun ⟨_, hx, h⟩ ↦ dotRel_wd_imp (Quotient.exact hx) (Quotient.exact hx) h⟩
 
 /-- Two vertices `⟦x⟧, ⟦y⟧ ∈ FurediVertex K s` are *collinear* if `x.1 * y.2 - x.2 * y.1 = 0`. -/
 def AreFurediCollinear (u v : FurediVertex K s) : Prop :=
-  Quotient.liftOn₂ u v (fun x y ↦ x.1.1 * y.1.2 - x.1.2 * y.1.1 = 0) (collinear_wd s)
+  Quotient.liftOn₂ u v (fun x y ↦ x.val.1 * y.val.2 - x.val.2 * y.val.1 = 0) (collinear_wd s)
 
 @[simp] theorem areFurediCollinear_mk_iff (x y : FurediNonzeroPair K) :
     AreFurediCollinear (Quotient.mk (furediSetoid K s) x) (Quotient.mk (furediSetoid K s) y) ↔
-      x.1.1 * y.1.2 - x.1.2 * y.1.1 = 0 := Iff.rfl
+      x.val.1 * y.val.2 - x.val.2 * y.val.1 = 0 := Iff.rfl
 
 /-- Every vertex in `FurediVertex K s` is collinear with itself. -/
 @[simp] theorem areFurediCollinear_refl (u : FurediVertex K s) : AreFurediCollinear u u := by
@@ -187,25 +195,25 @@ private abbrev fG := furediFieldGraph
 private abbrev K2t (t : ℕ) := completeBipartiteGraph (Fin 2) (Fin t)
 
 private lemma smul_pair_ne {K : Type*} [Field K] {u : K} (hu : u ≠ 0) (x : Pair K) :
-    (u * x.1.1, u * x.1.2) ≠ (0, 0) := fun h ↦ x.2 <| by simp_all [Prod.ext_iff]
+    (u * x.val.1, u * x.val.2) ≠ (0, 0) := fun h ↦ x.property <| by simp_all [Prod.ext_iff]
 
 private lemma smul_pair_inj {K : Type*} [Field K] (x : Pair K) {u₁ u₂ : K}
-    (h : (u₁ * x.1.1, u₁ * x.1.2) = (u₂ * x.1.1, u₂ * x.1.2)) : u₁ = u₂ := by
-  rcases Prod.mk.inj h with ⟨h1, h2⟩; by_cases hx : x.1.1 = 0
-  · exact mul_right_cancel₀ (fun h0 ↦ x.2 (Prod.ext hx h0)) h2
+    (h : (u₁ * x.val.1, u₁ * x.val.2) = (u₂ * x.val.1, u₂ * x.val.2)) : u₁ = u₂ := by
+  rcases Prod.mk.inj h with ⟨h1, h2⟩; by_cases hx : x.val.1 = 0
+  · exact mul_right_cancel₀ (fun h0 ↦ x.property (Prod.ext hx h0)) h2
   · exact mul_right_cancel₀ hx h1
 
 private lemma unit_of_det_zero {K : Type*} [Field K] {x y : Pair K}
-    (hdet : x.1.1 * y.1.2 - x.1.2 * y.1.1 = 0) :
-    ∃ t : Kˣ, y.1 = (t.val * x.1.1, t.val * x.1.2) := by
-  by_cases ha : x.1.1 ≠ 0
-  · have hy2 : y.1.2 = (y.1.1 / x.1.1) * x.1.2 := by
+    (hdet : x.val.1 * y.val.2 - x.val.2 * y.val.1 = 0) :
+    ∃ t : Kˣ, y.val = (t.val * x.val.1, t.val * x.val.2) := by
+  by_cases ha : x.val.1 ≠ 0
+  · have hy2 : y.val.2 = (y.val.1 / x.val.1) * x.val.2 := by
       rw [div_mul_eq_mul_div, eq_div_iff ha]; linear_combination hdet
-    exact ⟨Units.mk0 _ fun h0 ↦ y.2 (Prod.ext (by simp_all) (by simp_all)),
+    exact ⟨Units.mk0 _ fun h0 ↦ y.property (Prod.ext (by simp_all) (by simp_all)),
       Prod.ext (div_mul_cancel₀ _ ha).symm hy2⟩
-  · push Not at ha; have hb : x.1.2 ≠ 0 := fun hb ↦ x.2 (Prod.ext ha hb)
-    have hy1 : y.1.1 = 0 := by simpa [ha, hb] using hdet
-    exact ⟨Units.mk0 (y.1.2 / x.1.2) (div_ne_zero (fun hy2 ↦ y.2 (Prod.ext hy1 hy2)) hb),
+  · push Not at ha; have hb : x.val.2 ≠ 0 := fun hb ↦ x.property (Prod.ext ha hb)
+    have hy1 : y.val.1 = 0 := by simpa [ha, hb] using hdet
+    exact ⟨Units.mk0 (y.val.2 / x.val.2) (div_ne_zero (fun hy2 ↦ y.property (Prod.ext hy1 hy2)) hb),
       Prod.ext (by simp [hy1, ha]) (div_mul_cancel₀ _ hb).symm⟩
 
 private lemma cramer_iff {K : Type*} [Field K] {a₁ b₁ a₂ b₂ : K} (c d α β : K)
@@ -257,14 +265,14 @@ private lemma card_raw_eq [DecidableEq K] (P : FurediVertex K s → Prop) [instP
       #((univ.filter fun x : Pair K ↦ P (mkQ (s := s) x)).filter fun a ↦ mkQ (s := s) a = v) =
         #(roots K s) := by
     induction v using Quotient.inductionOn with | h x₀ =>
-    symm; refine card_bij (fun u _ ↦ ⟨(u * x₀.1.1, u * x₀.1.2),
+    symm; refine card_bij (fun u _ ↦ ⟨(u * x₀.val.1, u * x₀.val.2),
         smul_pair_ne (mem_roots.mp ‹_›).1 x₀⟩) (fun u hu ↦ ?_)
       (fun _ _ _ _ h ↦ smul_pair_inj x₀ (congrArg Subtype.val h)) fun y hy ↦ by
         rcases (furediSetoid_apply x₀ y).mp (Quotient.exact (mem_filter.mp hy).2.symm) with
           ⟨u, hu0, hus, hy1⟩
         exact ⟨u, mem_roots.mpr ⟨hu0, hus⟩, Subtype.ext hy1.symm⟩
     · rcases mem_roots.mp hu with ⟨hu0, hus⟩
-      have heq : mkQ (s := s) ⟨(u * x₀.1.1, u * x₀.1.2), smul_pair_ne hu0 x₀⟩ = mkQ x₀ :=
+      have heq : mkQ (s := s) ⟨(u * x₀.val.1, u * x₀.val.2), smul_pair_ne hu0 x₀⟩ = mkQ x₀ :=
         (Quotient.sound ((furediSetoid_apply _ _).mpr ⟨u, hu0, hus, rfl⟩)).symm
       exact mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, by convert hv using 1⟩, heq⟩
   rw [card_eq_sum_card_fiberwise (t := univ.filter P) (f := mkQ)
@@ -272,22 +280,22 @@ private lemma card_raw_eq [DecidableEq K] (P : FurediVertex K s → Prop) [instP
     sum_congr rfl fun v hv ↦ hfib v (mem_filter.mp hv).2, sum_const, smul_eq_mul, mul_comm]
 
 private lemma card_line [DecidableEq K] (x : Pair K) {α : K} (hα : α ≠ 0) :
-    #(univ.filter fun y : Pair K ↦ x.1.1 * y.1.1 + x.1.2 * y.1.2 = α) = Fintype.card K := by
-  rw [← card_univ (α := K)]; by_cases ha : x.1.1 ≠ 0
-  · refine card_bij (fun y _ ↦ y.1.2) (fun _ _ ↦ mem_univ _) (fun _ hy₁ _ hy₂ h ↦ Subtype.ext <|
+    #(univ.filter fun y : Pair K ↦ x.val.1 * y.val.1 + x.val.2 * y.val.2 = α) = Fintype.card K := by
+  rw [← card_univ (α := K)]; by_cases ha : x.val.1 ≠ 0
+  · refine card_bij (fun y _ ↦ y.val.2) (fun _ _ ↦ mem_univ _) (fun _ hy₁ _ hy₂ h ↦ Subtype.ext <|
       Prod.ext (mul_left_cancel₀ ha <| by
         have h1 := (mem_filter.mp hy₁).2; have h2 := (mem_filter.mp hy₂).2
         rw [h] at h1; linear_combination h1 - h2) h) fun d _ ↦
-      ⟨⟨((α - x.1.2 * d) / x.1.1, d), fun h0 ↦ hα <| by
+      ⟨⟨((α - x.val.2 * d) / x.val.1, d), fun h0 ↦ hα <| by
         rcases Prod.mk.inj h0 with ⟨h1, rfl⟩
         rw [mul_zero, sub_zero, div_eq_zero_iff] at h1; exact h1.resolve_right ha⟩,
         mem_filter.mpr ⟨mem_univ _, by dsimp; field_simp [ha]; ring⟩, rfl⟩
-  · push Not at ha; have hb : x.1.2 ≠ 0 := fun hb ↦ x.2 (Prod.ext ha hb)
-    refine card_bij (fun y _ ↦ y.1.1) (fun _ _ ↦ mem_univ _) (fun _ hy₁ _ hy₂ h ↦ Subtype.ext <|
+  · push Not at ha; have hb : x.val.2 ≠ 0 := fun hb ↦ x.property (Prod.ext ha hb)
+    refine card_bij (fun y _ ↦ y.val.1) (fun _ _ ↦ mem_univ _) (fun _ hy₁ _ hy₂ h ↦ Subtype.ext <|
       Prod.ext h (mul_left_cancel₀ hb <| by
         have h1 := (mem_filter.mp hy₁).2; have h2 := (mem_filter.mp hy₂).2
         rw [ha, zero_mul, zero_add] at h1 h2; exact h1.trans h2.symm)) fun c _ ↦
-      ⟨⟨(c, α / x.1.2), fun h0 ↦ by simp_all⟩,
+      ⟨⟨(c, α / x.val.2), fun h0 ↦ by simp_all⟩,
         mem_filter.mpr ⟨mem_univ _, by simp [ha, mul_div_cancel₀ α hb]⟩, rfl⟩
 
 private lemma card_liftRel (v : FurediVertex K s) [inst : DecidablePred (liftRel s v)] :
@@ -297,11 +305,11 @@ private lemma card_liftRel (v : FurediVertex K s) [inst : DecidablePred (liftRel
   let S := univ.filter fun y : Pair K ↦ dotRel s x y
   have hraw : #S = #(roots K s) * Fintype.card K := by
     rw [card_eq_sum_card_fiberwise (s := S) (t := roots K s)
-      (f := fun y : Pair K ↦ x.1.1 * y.1.1 + x.1.2 * y.1.2) fun _ hy ↦
+      (f := fun y : Pair K ↦ x.val.1 * y.val.1 + x.val.2 * y.val.2) fun _ hy ↦
         mem_roots.mpr (mem_filter.mp hy).2, sum_congr rfl fun α hα ↦ by
         rcases mem_roots.mp hα with ⟨hα0, hαs⟩
-        rw [show (S.filter fun y ↦ x.1.1 * y.1.1 + x.1.2 * y.1.2 = α) =
-            univ.filter fun y ↦ x.1.1 * y.1.1 + x.1.2 * y.1.2 = α by
+        rw [show (S.filter fun y ↦ x.val.1 * y.val.1 + x.val.2 * y.val.2 = α) =
+            univ.filter fun y ↦ x.val.1 * y.val.1 + x.val.2 * y.val.2 = α by
           dsimp [S]; rw [filter_filter]; exact filter_congr fun _ _ ↦
             ⟨fun h ↦ h.2, fun h ↦ ⟨⟨h.symm ▸ hα0, h.symm ▸ hαs⟩, h⟩⟩, card_line x hα0],
       sum_const, smul_eq_mul]
@@ -323,21 +331,22 @@ private lemma card_bothLiftRel {u v : FurediVertex K s} (hncol : ¬AreFurediColl
   rw [Subsingleton.elim inst (Classical.decPred _)]; classical
   induction u using Quotient.inductionOn with | h x₁ =>
   induction v using Quotient.inductionOn with | h x₂ =>
-  have hΔ : x₁.1.1 * x₂.1.2 - x₁.1.2 * x₂.1.1 ≠ 0 := hncol
+  have hΔ : x₁.val.1 * x₂.val.2 - x₁.val.2 * x₂.val.1 ≠ 0 := hncol
   have hraw : #(univ.filter fun z : Pair K ↦ dotRel s x₁ z ∧ dotRel s x₂ z) =
       #(roots K s) * #(roots K s) := by
     rw [← card_product]; refine card_bij
-      (fun z _ ↦ (x₁.1.1 * z.1.1 + x₁.1.2 * z.1.2, x₂.1.1 * z.1.1 + x₂.1.2 * z.1.2))
+      (fun z _ ↦ (x₁.val.1 * z.val.1 + x₁.val.2 * z.val.2, x₂.val.1 * z.val.1 + x₂.val.2 * z.val.2))
       (fun _ hz ↦ mem_product.mpr ⟨mem_roots.mpr (mem_filter.mp hz).2.1,
         mem_roots.mpr (mem_filter.mp hz).2.2⟩) (fun z₁ _ z₂ _ h ↦ Subtype.ext <| Prod.ext
-        (((cramer_iff z₁.1.1 z₁.1.2 _ _ hΔ).mp (Prod.mk.inj h)).1.trans
-          ((cramer_iff z₂.1.1 z₂.1.2 _ _ hΔ).mp ⟨rfl, rfl⟩).1.symm)
-        (((cramer_iff z₁.1.1 z₁.1.2 _ _ hΔ).mp (Prod.mk.inj h)).2.trans
-          ((cramer_iff z₂.1.1 z₂.1.2 _ _ hΔ).mp ⟨rfl, rfl⟩).2.symm))
+        (((cramer_iff z₁.val.1 z₁.val.2 _ _ hΔ).mp (Prod.mk.inj h)).1.trans
+          ((cramer_iff z₂.val.1 z₂.val.2 _ _ hΔ).mp ⟨rfl, rfl⟩).1.symm)
+        (((cramer_iff z₁.val.1 z₁.val.2 _ _ hΔ).mp (Prod.mk.inj h)).2.trans
+          ((cramer_iff z₂.val.1 z₂.val.2 _ _ hΔ).mp ⟨rfl, rfl⟩).2.symm))
       fun ⟨α, β⟩ hαβ ↦ by
         rcases mem_product.mp hαβ with ⟨hα, hβ⟩
-        rcases (cramer_iff ((x₂.1.2 * α - x₁.1.2 * β) / (x₁.1.1 * x₂.1.2 - x₁.1.2 * x₂.1.1))
-          ((x₁.1.1 * β - x₂.1.1 * α) / (x₁.1.1 * x₂.1.2 - x₁.1.2 * x₂.1.1)) α β hΔ).mpr
+        rcases (cramer_iff ((x₂.val.2 * α - x₁.val.2 * β) / (x₁.val.1 * x₂.val.2 -
+            x₁.val.2 * x₂.val.1))
+          ((x₁.val.1 * β - x₂.val.1 * α) / (x₁.val.1 * x₂.val.2 - x₁.val.2 * x₂.val.1)) α β hΔ).mpr
           ⟨rfl, rfl⟩ with ⟨h1, h2⟩
         exact ⟨⟨(_, _), fun h0 ↦ (mem_roots.mp hα).1 <| by simp_all⟩, mem_filter.mpr ⟨mem_univ _,
           ⟨h1.symm ▸ (mem_roots.mp hα).1, h1.symm ▸ (mem_roots.mp hα).2⟩,
@@ -395,9 +404,9 @@ theorem card_isFurediSpecial_le (K : Type*) [Field K] [Fintype K] (s : ℕ)
     (univ.filter fun b : K ↦ b * b = p.1 - p.2 * p.2).image (p.2, ·)
   have hinj : #(univ.filter fun x : Pair K ↦ IsFurediSpecial (mkQ (s := s) x)) ≤ #U :=
     card_le_card_of_injOn Subtype.val (fun x hx ↦ mem_biUnion.mpr
-      ⟨(x.1.1 * x.1.1 + x.1.2 * x.1.2, x.1.1),
+      ⟨(x.val.1 * x.val.1 + x.val.2 * x.val.2, x.val.1),
         mem_product.mpr ⟨mem_roots.mpr (mem_filter.mp hx).2, mem_univ _⟩,
-        mem_image.mpr ⟨x.1.2, mem_filter.mpr ⟨mem_univ _, by ring⟩, Prod.eta x.1⟩⟩)
+        mem_image.mpr ⟨x.val.2, mem_filter.mpr ⟨mem_univ _, by ring⟩, Prod.eta x.val⟩⟩)
       fun _ _ _ _ h ↦ Subtype.ext h
   have hU : #U ≤ #(roots K s) * (2 * Fintype.card K) :=
     card_biUnion_le.trans <| (sum_le_sum fun _ _ ↦ card_image_le.trans (card_sq_le _)).trans <| by
@@ -413,10 +422,10 @@ theorem card_areFurediCollinear (K : Type*) [Field K] [Fintype K] {s : ℕ}
   rw [Subsingleton.elim inst (Classical.decPred _)]; classical
   induction u using Quotient.inductionOn with | h x =>
   have horb := card_raw_eq (AreFurediCollinear (mkQ (s := s) x))
-  have hraw : #(univ.filter fun y : Pair K ↦ x.1.1 * y.1.2 - x.1.2 * y.1.1 = 0) =
+  have hraw : #(univ.filter fun y : Pair K ↦ x.val.1 * y.val.2 - x.val.2 * y.val.1 = 0) =
       Fintype.card K - 1 := by
     rw [← Fintype.card_units]; symm; refine card_bij
-      (fun t : Kˣ ↦ fun _ ↦ ⟨(t.val * x.1.1, t.val * x.1.2), smul_pair_ne t.ne_zero x⟩)
+      (fun t : Kˣ ↦ fun _ ↦ ⟨(t.val * x.val.1, t.val * x.val.2), smul_pair_ne t.ne_zero x⟩)
       (fun _ _ ↦ by simp only [mem_filter, mem_univ, true_and]; ring)
       (fun _ _ _ _ h ↦ Units.ext (smul_pair_inj x (congrArg Subtype.val h))) fun y hy ↦
         let ⟨t, ht⟩ := unit_of_det_zero (mem_filter.mp hy).2; ⟨t, mem_univ _, Subtype.ext ht.symm⟩
@@ -454,8 +463,8 @@ theorem card_commonNeighbors_furediFieldGraph_eq_zero_of_collinear {u v : Furedi
   induction w using Quotient.inductionOn with | h z =>
   obtain ⟨t, ht⟩ := unit_of_det_zero (areFurediCollinear_mk_iff x₁ x₂ |>.mp hcol)
   rw [furediFieldGraph_adj_mk, furediFieldGraph_adj_mk] at hw
-  have hdot : x₂.1.1 * z.1.1 + x₂.1.2 * z.1.2 =
-      t.val * (x₁.1.1 * z.1.1 + x₁.1.2 * z.1.2) := by rw [ht]; ring
+  have hdot : x₂.val.1 * z.val.1 + x₂.val.2 * z.val.2 =
+      t.val * (x₁.val.1 * z.val.1 + x₁.val.2 * z.val.2) := by rw [ht]; ring
   have hp := congrArg (· ^ s) hdot; rw [mul_pow, hw.1.2.2, hw.2.2.2, mul_one] at hp
   exact huv (Quotient.sound ⟨t.val, t.ne_zero, hp.symm, ht⟩)
 
@@ -612,7 +621,7 @@ theorem furediPrimePower_mem_of_isPrimePow {n t : ℕ} (ht : 2 ≤ t)
     (t - 1) ∣ (furediPrimePower n t - 1) ∧ ((furediPrimePower n t) ^ 2 - 1) / (t - 1) ≤ n := by
   rcases (qSet n t).eq_empty_or_nonempty with hemp | hne; swap; · exact (qPow_mem ht hne).2
   exfalso; exact not_isPrimePow_zero ((show furediPrimePower n t = 0 by
-    rw [furediPrimePower]; dsimp [qSet] at hemp; rw [hemp, csSup_empty]; rfl) ▸ hq)
+    rw [furediPrimePower]; dsimp [qSet] at hemp; rw [hemp, _root_.sSup_empty]; rfl) ▸ hq)
 
 open scoped NumberField in
 private lemma exists_prime_ap {m : ℕ} (hm : 1 ≤ m) {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1) :

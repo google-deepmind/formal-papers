@@ -405,10 +405,10 @@ theorem exists_tritronquee_dispersion :
           push_cast; ring
         rw [hexp_arg, Complex.exp_add, Complex.exp_add]
         have h1 : Complex.exp (-(k : ℂ) * (Real.log κ : ℂ)) = ((κ : ℂ) ^ k)⁻¹ := by
-          rw [neg_mul, Complex.exp_neg, Complex.exp_nat_mul, ← Complex.ofReal_exp,
+          rw [neg_mul, Complex.exp_neg, exp_natCast_mul, ← Complex.ofReal_exp,
             Real.exp_log hκ_pos]
         have h2 : Complex.exp ((k : ℂ) * ((Real.pi : ℂ) * Complex.I)) = (-1 : ℂ) ^ k := by
-          rw [Complex.exp_nat_mul, Complex.exp_pi_mul_I]
+          rw [exp_natCast_mul, Complex.exp_pi_mul_I]
         rw [h1, h2]
       rw [complexBranchTerm_def]
       calc ((Real.sqrt 6 / 2 : ℝ) : ℂ) * preLog w *
@@ -488,7 +488,7 @@ theorem exists_tritronquee_dispersion :
       rw [hlog_x_c]; push_cast; ring
     have hp0 : preLog (ρ : ℂ) =
         ((x ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * (-((starRingEnd ℂ rotOmega) ^ 2)) := by
-      dsimp [preLog]; rw [hxr, conj_rotOmega, ← Complex.exp_nat_mul]
+      dsimp [preLog]; rw [hxr, conj_rotOmega, ← exp_natCast_mul]
       have hneg : -Complex.exp ((2 : ℕ) * (((-(2 * Real.pi / 5) : ℝ) : ℂ) * Complex.I)) =
           Complex.exp ((Real.pi : ℂ) * Complex.I +
             (2 : ℕ) * (((-(2 * Real.pi / 5) : ℝ) : ℂ) * Complex.I)) := by
@@ -496,7 +496,7 @@ theorem exists_tritronquee_dispersion :
       rw [hneg, ← Complex.exp_add]; congr 1; rw [hlog_x_c]; push_cast; ring
     have hp2 : preLog ((ρ : ℂ) + ((2 * Real.pi : ℝ) : ℂ) * Complex.I) =
         ((x ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * (-(rotOmega ^ 2)) := by
-      dsimp [preLog]; rw [hxr, rotOmega_def, ← Complex.exp_nat_mul]
+      dsimp [preLog]; rw [hxr, rotOmega_def, ← exp_natCast_mul]
       have hneg : -Complex.exp ((2 : ℕ) * (((2 * Real.pi / 5 : ℝ) : ℂ) * Complex.I)) =
           Complex.exp (-((Real.pi : ℂ) * Complex.I) +
             (2 : ℕ) * (((2 * Real.pi / 5 : ℝ) : ℂ) * Complex.I)) := by
@@ -847,7 +847,7 @@ theorem exists_tritronquee_dispersion :
             have hadd : ((n : ℂ) - (k : ℂ)) * ((ρ₀ : ℂ) + ((2 * Real.pi : ℝ) : ℂ) * Complex.I) =
                 ((n : ℂ) - (k : ℂ)) * ((ρ₀ : ℂ) + (0 : ℝ) * Complex.I) +
                 (m : ℂ) * (2 * Real.pi * Complex.I) := by simp [m]; ring
-            rw [hadd, Complex.exp_add, Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow,
+            rw [hadd, Complex.exp_add, exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow,
               mul_one]
           rw [hper, sub_self]
       rw [Finset.sum_congr rfl hterm_int, Finset.sum_ite_eq']
@@ -899,7 +899,7 @@ theorem exists_tritronquee_dispersion :
           have : (n : ℂ) * ((ρ : ℂ) + ((2 * Real.pi : ℝ) : ℂ) * Complex.I) =
               (n : ℂ) * (ρ : ℂ) + (n : ℂ) * (2 * Real.pi * Complex.I) := by push_cast; ring
           have h1 : Complex.exp ((n : ℂ) * (2 * Real.pi * Complex.I)) = 1 := by
-            rw [Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow]
+            rw [exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow]
           rw [this, Complex.exp_add, h1, mul_one]
         have hper_sum :
             ∑ k ∈ Finset.Icc 1 n, (ODE.painleveIAlpha k : ℂ) *
@@ -912,7 +912,7 @@ theorem exists_tritronquee_dispersion :
               -(k : ℂ) * (ρ : ℂ) + ((-(k : ℤ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
             push_cast; ring
           have h1 : Complex.exp (((-(k : ℤ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I)) = 1 := by
-            rw [Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow]
+            rw [exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow]
           rw [this, Complex.exp_add, h1, mul_one]
         have hsub : g_n (ρ : ℂ) - g_n ((ρ : ℂ) + ((2 * Real.pi : ℝ) : ℂ) * Complex.I) =
             Complex.exp ((n : ℂ) * (ρ : ℂ)) *

@@ -9,6 +9,8 @@ public import PaperLib.MeasureTheory.Geometric.PackingMeasure
 public import PaperLib.Topology.MetricSpace.LowerBoxDimension
 public import PaperLib.Topology.MetricSpace.ProductBoxDimension
 
+import Mathlib.Topology.Baire.CompleteMetrizable
+
 /-!
 # Modified Upper Box Dimension, Baire Category Packing Equalities, and Product Bounds
 
@@ -70,6 +72,8 @@ We establish four main groups of results:
   Cambridge Univ. Press, 1995, doi:10.1017/CBO9780511623813, ISBN 0-521-46576-1.
 - C. Tricot, *Two definitions of fractional dimension*, Math. Proc. Cambridge Philos. Soc. 91
   (1982), 57–74, doi:10.1017/S0305004100059119.
+* Jonathan M. Fraser, *On variants of the Furstenberg set problem*, arXiv:2409.03678 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,19 +93,20 @@ private lemma isClosedBallPacking_of_isSeparated {δ : ℝ} {A : Set X} {ρ : �
     (hρ_pos : 0 < ρ) (hρ_le : (ρ : ℝ) ≤ δ) {F : Finset X}
     (hFA : (F : Set X) ⊆ A) (hF_sep : IsSeparated ((2 * ρ : ℝ≥0) : ℝ≥0∞) (F : Set X)) :
     let e : Fin F.card ≃ F := (Finset.equivFin F).symm
-    IsClosedBallPacking δ A (fun i ↦ (e i).1) (fun _ ↦ (ρ : ℝ)) := by
+    IsClosedBallPacking δ A (fun i ↦ (e i).val) (fun _ ↦ (ρ : ℝ)) := by
   intro e
-  refine ⟨fun i ↦ hFA (e i).2, fun _ ↦ ⟨hρ_pos, hρ_le⟩,
+  refine ⟨fun i ↦ hFA (e i).property, fun _ ↦ ⟨hρ_pos, hρ_le⟩,
     fun i j hij ↦ disjoint_left.mpr fun z hzi hzj ↦ ?_⟩
   rw [mem_closedBall] at hzi hzj
-  have hx_ne : (e i).1 ≠ (e j).1 := (Subtype.val_injective.comp e.injective).ne hij
-  have hsep_ij : ((2 * ρ : ℝ≥0) : ℝ≥0∞) < edist (e i).1 (e j).1 := hF_sep (e i).2 (e j).2 hx_ne
+  have hx_ne : (e i).val ≠ (e j).val := (Subtype.val_injective.comp e.injective).ne hij
+  have hsep_ij : ((2 * ρ : ℝ≥0) : ℝ≥0∞) < edist (e i).val (e j).val :=
+      hF_sep (e i).property (e j).property hx_ne
   rw [edist_dist, ← ENNReal.ofReal_coe_nnreal, NNReal.coe_mul, NNReal.coe_ofNat] at hsep_ij
-  have h2ρ_lt : 2 * (ρ : ℝ) < dist (e i).1 (e j).1 := by
+  have h2ρ_lt : 2 * (ρ : ℝ) < dist (e i).val (e j).val := by
     by_contra! hle
     exact hsep_ij.not_ge (ENNReal.ofReal_le_ofReal hle)
-  have htri := dist_triangle (e i).1 z (e j).1
-  rw [dist_comm (e i).1 z] at htri
+  have htri := dist_triangle (e i).val z (e j).val
+  rw [dist_comm (e i).val z] at htri
   linarith
 
 private lemma finset_card_mul_rpow_le_of_packingPreMeasureAux_le {s : ℝ≥0} {δ₀ : ℝ} {A : Set X}
@@ -267,7 +272,7 @@ private lemma le_packingDim_of_baireSpace_of_forall_isOpen {E : Set X}
   refine le_iInf₂ fun A hEA ↦ ?_
   have : Nonempty E := hE_ne.to_subtype
   let F : ℕ → Set E := fun i ↦ ((↑) : E → X) ⁻¹' closure (A i)
-  have hF_closed : ∀ i, IsClosed (F i) := fun i ↦ isClosed_closure.preimage continuous_subtype_val
+  have hF_closed : ∀ i, IsClosed (F i) := fun i ↦ isClosed_closure.preimage continuous_subtypeVal
   have hF_cov : ⋃ i, F i = univ := by
     ext ⟨x, hxE⟩
     simp only [mem_iUnion, mem_preimage, mem_univ, iff_true, F]
@@ -276,7 +281,7 @@ private lemma le_packingDim_of_baireSpace_of_forall_isOpen {E : Set X}
   obtain ⟨i, ⟨y, hy⟩⟩ := nonempty_interior_of_iUnion_of_closed hF_closed hF_cov
   obtain ⟨U, hU_open, hU_eq⟩ := isOpen_induced_iff.mp (isOpen_interior (s := F i))
   have hEU_ne : (E ∩ U).Nonempty := by
-    refine ⟨y.1, y.2, ?_⟩
+    refine ⟨y.val, y.property, ?_⟩
     have hyU : y ∈ ((↑) : E → X) ⁻¹' U := hU_eq.symm ▸ hy
     exact hyU
   have hEU_sub : E ∩ U ⊆ closure (A i) := by

@@ -51,6 +51,12 @@ witnesses and non-SSP counterexamples.
   `ModifiedShuOsherTableau.not_hasSSPCoeff_of_outAlpha_zero_outBeta_one`,
   `nonSSPExplicitModifiedTableau`: canonical 3-stage SSP-RK3 modified Shu–Osher witness, internal
   amplification / damping witness, and non-SSP explicit separation witness.
+
+## References
+
+* Daniel Doehring, Gregor J. Gassner, Manuel Torrilhon, *Many-Stage Optimal Stabilized
+  Runge-Kutta Methods for Hyperbolic Partial Differential Equations*, arXiv:2402.12140 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -111,7 +117,7 @@ variable {s : ℕ} {K : Type*} [Semiring K]
 `(N ^ k) i j = 0` whenever `i.1 < j.1 + k`. -/
 theorem pow_apply_eq_zero_of_isStrictlyLower {N : Matrix (Fin s) (Fin s) K}
     (hN : N.IsStrictlyLower) :
-    ∀ {k : ℕ} {i j : Fin s}, i.1 < j.1 + k → (N ^ k) i j = 0
+    ∀ {k : ℕ} {i j : Fin s}, i.val < j.val + k → (N ^ k) i j = 0
   | 0, i, j, hij => by
     simp [Matrix.one_apply_ne (Fin.ne_of_lt (Fin.lt_def.mpr hij))]
   | k + 1, i, j, hij => by
@@ -125,12 +131,13 @@ theorem pow_apply_eq_zero_of_isStrictlyLower {N : Matrix (Fin s) (Fin s) K}
 theorem pow_eq_zero_of_isStrictlyLower {N : Matrix (Fin s) (Fin s) K} (hN : N.IsStrictlyLower) :
     N ^ s = 0 := by
   ext i j
-  exact pow_apply_eq_zero_of_isStrictlyLower hN (Nat.lt_of_lt_of_le i.2 (Nat.le_add_left s j.1))
+  exact pow_apply_eq_zero_of_isStrictlyLower hN (Nat.lt_of_lt_of_le i.isLt
+      (Nat.le_add_left s j.val))
 
 /-- Positive powers of a strictly lower-triangular matrix remain strictly lower-triangular. -/
 theorem isStrictlyLower_pow_of_pos {N : Matrix (Fin s) (Fin s) K} (hN : N.IsStrictlyLower)
     {k : ℕ} (hk : 0 < k) : (N ^ k).IsStrictlyLower := fun i j hij ↦
-  pow_apply_eq_zero_of_isStrictlyLower hN (by have : i.1 ≤ j.1 := Fin.le_def.mp hij; omega)
+  pow_apply_eq_zero_of_isStrictlyLower hN (by have : i.val ≤ j.val := Fin.le_def.mp hij; omega)
 
 /-- The product `L * N` of a lower-triangular matrix `L` (`∀ i j, i < j → L i j = 0`) and a
 strictly lower-triangular matrix `N` is strictly lower-triangular. -/
@@ -203,7 +210,7 @@ theorem isLower_inv_one_sub_of_isStrictlyLower {N : Matrix (Fin s) (Fin s) K}
     (hN : N.IsStrictlyLower) {i j : Fin s} (hij : i < j) : (1 - N)⁻¹ i j = 0 := by
   rw [inv_one_sub_eq_sum_pow_of_isStrictlyLower hN, Matrix.sum_apply]
   exact Finset.sum_eq_zero fun k _ ↦ pow_apply_eq_zero_of_isStrictlyLower hN
-    (Nat.lt_of_lt_of_le (Fin.lt_def.mp hij) (Nat.le_add_right j.1 k))
+    (Nat.lt_of_lt_of_le (Fin.lt_def.mp hij) (Nat.le_add_right j.val k))
 
 end StrictlyLowerCommRing
 
@@ -337,17 +344,17 @@ def stages (M : ModifiedShuOsherTableau s) (F : E → E) (h : ℝ) (u : E) : Fin
   | i =>
     M.v i • u +
       ∑ j : Fin s,
-        if _ : j.1 < i.1 then
+        if _ : j.val < i.val then
           M.alpha i j • M.stages F h u j + (h * M.beta i j) • F (M.stages F h u j)
         else 0
-termination_by i => i.1
+termination_by i => i.val
 
 /-- Definitional unfolding of `ModifiedShuOsherTableau.stages`. -/
 lemma stages_def (M : ModifiedShuOsherTableau s) (F : E → E) (h : ℝ) (u : E) :
     M.stages F h u = fun i ↦
       M.v i • u +
         ∑ j : Fin s,
-          if j.1 < i.1 then
+          if j.val < i.val then
             M.alpha i j • M.stages F h u j + (h * M.beta i j) • F (M.stages F h u j)
           else 0 := by
   ext i
@@ -360,7 +367,7 @@ lemma stages_def (M : ModifiedShuOsherTableau s) (F : E → E) (h : ℝ) (u : E)
     M.stages F h u i =
       M.v i • u +
         ∑ j : Fin s,
-          if j.1 < i.1 then
+          if j.val < i.val then
             M.alpha i j • M.stages F h u j + (h * M.beta i j) • F (M.stages F h u j)
           else 0 :=
   congrFun (M.stages_def F h u) i
@@ -401,11 +408,11 @@ def perturbedStages (M : ModifiedShuOsherTableau s) (F : E → E) (h : ℝ) (u :
   | i =>
     M.v i • u +
       (∑ j : Fin s,
-        if _ : j.1 < i.1 then
+        if _ : j.val < i.val then
           M.alpha i j • M.perturbedStages F h u e j +
             (h * M.beta i j) • F (M.perturbedStages F h u e j)
         else 0) + e i
-termination_by i => i.1
+termination_by i => i.val
 
 /-- Definitional unfolding of `ModifiedShuOsherTableau.perturbedStages`. -/
 lemma perturbedStages_def (M : ModifiedShuOsherTableau s) (F : E → E) (h : ℝ) (u : E)
@@ -413,7 +420,7 @@ lemma perturbedStages_def (M : ModifiedShuOsherTableau s) (F : E → E) (h : ℝ
     M.perturbedStages F h u e = fun i ↦
       M.v i • u +
         (∑ j : Fin s,
-          if j.1 < i.1 then
+          if j.val < i.val then
             M.alpha i j • M.perturbedStages F h u e j +
               (h * M.beta i j) • F (M.perturbedStages F h u e j)
           else 0) + e i := by
@@ -427,7 +434,7 @@ lemma perturbedStages_def (M : ModifiedShuOsherTableau s) (F : E → E) (h : ℝ
     M.perturbedStages F h u e i =
       M.v i • u +
         (∑ j : Fin s,
-          if j.1 < i.1 then
+          if j.val < i.val then
             M.alpha i j • M.perturbedStages F h u e j +
               (h * M.beta i j) • F (M.perturbedStages F h u e j)
           else 0) + e i :=
@@ -437,8 +444,8 @@ lemma perturbedStages_def (M : ModifiedShuOsherTableau s) (F : E → E) (h : ℝ
 @[simp, grind =] theorem perturbedStages_zero (M : ModifiedShuOsherTableau s) (F : E → E)
     (h : ℝ) (u : E) : M.perturbedStages F h u 0 = M.stages F h u := by
   ext i
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k →
-      M.perturbedStages F h u 0 m = M.stages F h u m from hrec i.1 i rfl
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k →
+      M.perturbedStages F h u 0 m = M.stages F h u m from hrec i.val i rfl
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ih =>
@@ -446,8 +453,8 @@ lemma perturbedStages_def (M : ModifiedShuOsherTableau s) (F : E → E) (h : ℝ
     rw [perturbedStages_apply, stages_apply, Pi.zero_apply, add_zero]
     congr 1
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases hj : j.1 < m.1
-    · simp [hj, ih j.1 (hm ▸ hj) j rfl]
+    by_cases hj : j.val < m.val
+    · simp [hj, ih j.val (hm ▸ hj) j rfl]
     · simp [hj]
 
 /-- Perturbed one-step output of a modified Shu–Osher tableau `M` with internal stage perturbations
@@ -549,20 +556,20 @@ theorem stages_convex_le_of_hasSSPCoeff {M : ModifiedShuOsherTableau s} {J : E �
     (hFE : ∀ τ ∈ Set.Icc 0 τ_FE, ∀ y : E, J (forwardEulerStep F τ y) ≤ J y)
     (hτ_FE : 0 ≤ τ_FE) (hh_nonneg : 0 ≤ h) (hh_le : h ≤ c * τ_FE) (u : E) (i : Fin s) :
     J (M.stages F h u i) ≤ J u := by
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k → J (M.stages F h u m) ≤ J u from hrec i.1 i rfl
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k → J (M.stages F h u m) ≤ J u from hrec i.val i rfl
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ih =>
     intro m hm
     rw [stages_apply]
     have hstage_eq :
-        (∑ j : Fin s, if j.1 < m.1 then
+        (∑ j : Fin s, if j.val < m.val then
             M.alpha m j • M.stages F h u j + (h * M.beta m j) • F (M.stages F h u j) else 0) =
           ∑ j : Fin s,
-            (M.alpha m j • (if j.1 < m.1 then M.stages F h u j else u) +
-              (h * M.beta m j) • F (if j.1 < m.1 then M.stages F h u j else u)) := by
+            (M.alpha m j • (if j.val < m.val then M.stages F h u j else u) +
+              (h * M.beta m j) • F (if j.val < m.val then M.stages F h u j else u)) := by
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      by_cases hj : j.1 < m.1
+      by_cases hj : j.val < m.val
       · simp [hj]
       · have hmj : m ≤ j := Fin.le_def.mpr (Nat.le_of_not_lt hj)
         simp [hj, hM.1 m j hmj, hM.2 m j hmj]
@@ -570,8 +577,8 @@ theorem stages_convex_le_of_hasSSPCoeff {M : ModifiedShuOsherTableau s} {J : E �
     refine convex_combo_forwardEuler_le hJ hFE hτ_FE hh_nonneg hh_le (hSSP.2.1 m)
       (fun j ↦ (hSSP.2.2.2.1 m j).1) (fun j ↦ (hSSP.2.2.2.1 m j).2.1)
       (fun j ↦ (hSSP.2.2.2.1 m j).2.2) (hRow.1 m) fun j ↦ ?_
-    by_cases hj : j.1 < m.1
-    · simpa [hj] using ih j.1 (hm ▸ hj) j rfl
+    by_cases hj : j.val < m.val
+    · simpa [hj] using ih j.val (hm ▸ hj) j rfl
     · simp [hj]
 
 /-- **Modified Shu–Osher Step Strong Stability**: under the hypotheses of
@@ -663,7 +670,7 @@ private lemma eq_stages_of_stageEq {M : ModifiedShuOsherTableau s} (hM : M.IsExp
       Y i = M.v i • u + ∑ j : Fin s, (M.alpha i j • Y j + (h * M.beta i j) • F (Y j))) :
     Y = M.stages F h u := by
   ext i
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k → Y m = M.stages F h u m from hrec i.1 i rfl
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k → Y m = M.stages F h u m from hrec i.val i rfl
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ih =>
@@ -671,8 +678,8 @@ private lemma eq_stages_of_stageEq {M : ModifiedShuOsherTableau s} (hM : M.IsExp
     rw [hY m, stages_apply]
     congr 1
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases hj : j.1 < m.1
-    · simp [hj, ih j.1 (hm ▸ hj) j rfl]
+    by_cases hj : j.val < m.val
+    · simp [hj, ih j.val (hm ▸ hj) j rfl]
     · have hmj : m ≤ j := Fin.le_def.mpr (Nat.le_of_not_lt hj)
       simp [hj, hM.1 m j hmj, hM.2 m j hmj]
 
@@ -979,18 +986,18 @@ theorem perturbedStages_sub_stages_eq {M : ModifiedShuOsherTableau s} (hM : M.Is
       dsimp only [δ]
       rw [perturbedStages_apply, stages_apply]
       have hdiff_sum :
-          (∑ j : Fin s, if j.1 < i.1 then
+          (∑ j : Fin s, if j.val < i.val then
               M.alpha i j • M.perturbedStages F h u e j +
                 (h * M.beta i j) • F (M.perturbedStages F h u e j)
             else 0) -
-          (∑ j : Fin s, if j.1 < i.1 then
+          (∑ j : Fin s, if j.val < i.val then
               M.alpha i j • M.stages F h u j +
                 (h * M.beta i j) • F (M.stages F h u j)
             else 0) =
           ∑ j : Fin s, ((M.alpha i j : ℂ) + z * (M.beta i j : ℂ)) • δ j := by
         rw [← Finset.sum_sub_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        by_cases hj : j.1 < i.1
+        by_cases hj : j.val < i.val
         · simp only [hj, ↓reduceIte, F, δ, z]
           exact real_smul_add_real_beta_smul (M.alpha i j) h (M.beta i j) μ _ _
         · have hij : i ≤ j := Fin.le_def.mpr (Nat.le_of_not_lt hj)
@@ -1080,20 +1087,20 @@ section CanonicalWitnesses
 Shu–Osher form (`v = (1, 0, 3/4)`, `outV = 1/3`, `α_{10} = β_{10} = 1`, `α_{21} = β_{21} = 1/4`,
 `α_{32} = β_{32} = 2/3`). -/
 noncomputable def shuOsherRK3Modified : ModifiedShuOsherTableau 3 where
-  alpha := Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 | 2, 1 => 1 / 4 | _, _ => 0
-  beta := Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 | 2, 1 => 1 / 4 | _, _ => 0
-  v := fun i ↦ match i.1 with | 0 => 1 | 1 => 0 | _ => 3 / 4
-  outAlpha := fun j ↦ match j.1 with | 2 => 2 / 3 | _ => 0
-  outBeta := fun j ↦ match j.1 with | 2 => 2 / 3 | _ => 0
+  alpha := Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 | 2, 1 => 1 / 4 | _, _ => 0
+  beta := Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 | 2, 1 => 1 / 4 | _, _ => 0
+  v := fun i ↦ match i.val with | 0 => 1 | 1 => 0 | _ => 3 / 4
+  outAlpha := fun j ↦ match j.val with | 2 => 2 / 3 | _ => 0
+  outBeta := fun j ↦ match j.val with | 2 => 2 / 3 | _ => 0
   outV := 1 / 3
 
 /-- Definitional unfolding of `shuOsherRK3Modified`. -/
 lemma shuOsherRK3Modified_def : shuOsherRK3Modified =
-    ⟨Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 | 2, 1 => 1 / 4 | _, _ => 0,
-      Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 | 2, 1 => 1 / 4 | _, _ => 0,
-      fun i ↦ match i.1 with | 0 => 1 | 1 => 0 | _ => 3 / 4,
-      fun j ↦ match j.1 with | 2 => 2 / 3 | _ => 0,
-      fun j ↦ match j.1 with | 2 => 2 / 3 | _ => 0,
+    ⟨Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 | 2, 1 => 1 / 4 | _, _ => 0,
+      Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 | 2, 1 => 1 / 4 | _, _ => 0,
+      fun i ↦ match i.val with | 0 => 1 | 1 => 0 | _ => 3 / 4,
+      fun j ↦ match j.val with | 2 => 2 / 3 | _ => 0,
+      fun j ↦ match j.val with | 2 => 2 / 3 | _ => 0,
       1 / 3⟩ := rfl
 
 @[simp, grind =] lemma shuOsherRK3Modified_alpha_of_le {i j : Fin 3} (hij : i ≤ j) :
@@ -1177,7 +1184,7 @@ theorem not_shuOsherRK3Modified_hasSSPCoeff_of_one_lt {c : ℝ} (hc : 1 < c) :
 
 private lemma shuOsherRK3Modified_inv_one_sub_alpha :
     (1 - shuOsherRK3Modified.alpha)⁻¹ =
-      Matrix.of fun i j : Fin 3 ↦ match i.1, j.1 with
+      Matrix.of fun i j : Fin 3 ↦ match i.val, j.val with
         | 0, 0 => 1 | 1, 0 => 1 | 1, 1 => 1 | 2, 0 => 1 / 4 | 2, 1 => 1 / 4 | 2, 2 => 1
         | _, _ => 0 := by
   refine Matrix.inv_eq_right_inv ?_
@@ -1228,7 +1235,7 @@ theorem shuOsherRK3Modified_step_eq_shuOsherStages {E : Type*} [AddCommGroup E] 
 
 private lemma shuOsherRK3Modified_internalStabilityMatrix_eq (z : ℂ) :
     shuOsherRK3Modified.internalStabilityMatrix z =
-      Matrix.of fun i j ↦ match i.1, j.1 with
+      Matrix.of fun i j ↦ match i.val, j.val with
         | 0, 0 => 1
         | 1, 0 => 1 + z
         | 1, 1 => 1
@@ -1320,16 +1327,16 @@ theorem shuOsherRK3Modified_internal_perturbation_witness {E : Type*} [NormedAdd
 `outBeta (Fin.last 1) = 1`, witnessing failure of `HasSSPCoeff c` for every `c > 0`. -/
 def nonSSPExplicitModifiedTableau : ModifiedShuOsherTableau 2 where
   alpha := 0
-  beta := Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 | _, _ => 0
+  beta := Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 | _, _ => 0
   v := fun _ ↦ 1
   outAlpha := fun _ ↦ 0
-  outBeta := fun j ↦ match j.1 with | 1 => 1 | _ => 0
+  outBeta := fun j ↦ match j.val with | 1 => 1 | _ => 0
   outV := 1
 
 /-- Definitional unfolding of `nonSSPExplicitModifiedTableau`. -/
 lemma nonSSPExplicitModifiedTableau_def : nonSSPExplicitModifiedTableau =
-    ⟨0, Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 | _, _ => 0,
-      fun _ ↦ 1, fun _ ↦ 0, fun j ↦ match j.1 with | 1 => 1 | _ => 0, 1⟩ := rfl
+    ⟨0, Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 | _, _ => 0,
+      fun _ ↦ 1, fun _ ↦ 0, fun j ↦ match j.val with | 1 => 1 | _ => 0, 1⟩ := rfl
 
 /-- `nonSSPExplicitModifiedTableau` is explicit and has row sums `1`, yet satisfies `HasSSPCoeff c`
 for no positive CFL number `c > 0`. -/

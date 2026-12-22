@@ -31,6 +31,12 @@ explicit polynomial sequence `Matrix.mclaughlinY` and closed-form power and trac
 * `Matrix.companionFinTwo`, `Matrix.companionFinTwo_def`, `Matrix.companionFinTwo_trace`,
   `Matrix.companionFinTwo_det`, `Matrix.trace_companionFinTwo_pow`: the `2 × 2` companion matrix
   `![![t, δ], ![-1, 0]]` of trace `t` and determinant `δ` and its power traces.
+
+## References
+
+* Rakesh Barai, Anuradha S. Garge, *Trace and discriminant criteria for a matrix to be a sum of
+  sixth and eighth powers of matrices*, arXiv:2012.13855 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

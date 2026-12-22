@@ -92,6 +92,8 @@ weight-space truncation over arbitrary semirings, all proved under standard Lean
   Stud. Math. **144**, Amer. Math. Soc., 2012, doi:10.1090/gsm/144.
 * Stuart Martin, *Schur Algebras and Representation Theory*, Cambridge Univ. Press, 1993,
   doi:10.1017/CBO9780511470899.
+* Di Wang, *Levi-type Schur-Sergeev duality for general linear super groups*, arXiv:2206.15213
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

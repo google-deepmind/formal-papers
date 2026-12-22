@@ -59,6 +59,12 @@ Braatz, *Automatica* 65 (2016), 126–136):
   `Convex.ConstrainedZonotope.subset_hypercubeSet_radius`,
   `Convex.ConstrainedZonotope.norm_sub_center_le_sqrt_mul_radius`,
   `Convex.disjoint_of_center_dist_gt_sqrt_mul_radius_add`
+
+## References
+
+* M. Umar B. Niazi, Michelle S. Chong, Amr Alanwar, Karl H. Johansson, *Secure Set-based State
+  Estimation for Safety-Critical Applications under Adversarial Attacks on Sensors*,
+  arXiv:2309.05075 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

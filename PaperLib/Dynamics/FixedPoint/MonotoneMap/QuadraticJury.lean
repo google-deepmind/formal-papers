@@ -57,6 +57,8 @@ semi-attracting equilibria) for planar maps $W : \mathbb{R} \times \mathbb{R} \t
   DOI `10.1007/0-387-27602-5`.
 - Robert H. Raible, *A simplification of Jury's tabular form*, IEEE Transactions on Automatic
   Control (1974), DOI `10.1109/tac.1974.1100574`.
+* Z.S. Boxonov, *Global Dynamics of a Discrete Mosquito Model with Allee Effect*,
+  arXiv:2407.01969 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

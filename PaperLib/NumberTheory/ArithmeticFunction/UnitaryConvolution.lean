@@ -59,6 +59,12 @@ unitary divisor power sums, and Cohen's unitary totient function:
   `ArithmeticFunction.unitaryTotient_apply_prime_pow`,
   `ArithmeticFunction.unitaryTotient_eq_prod_primeFactors`,
   `ArithmeticFunction.unitaryTotient_eq_totient_of_squarefree`.
+
+## References
+
+* Octavio A. Agustín-Aquino, *Wang-Sun Formula in
+  $\overrightarrow{GL}(\mathbb{Z}/2k\mathbb{Z})$*, arXiv:2207.14495 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -144,7 +150,7 @@ sending $d \mapsto \mathcal{P}(d)$ with inverse $S \mapsto \prod_{p \in S} p^{v_
 (`TauCeti.Nat.prodPrimePow`), built via `TauCeti.Nat.ExactDivisor.primeFactorsEquiv`. -/
 def unitaryDivisorsEquivPowersetPrimeFactors {n : ℕ} (hn : n ≠ 0) :
     n.unitaryDivisors ≃ n.primeFactors.powerset :=
-  Equiv.trans ⟨fun d ↦ ⟨d.1, (mem_unitaryDivisors_iff_isExactDivisor hn).mp d.2⟩,
+  Equiv.trans ⟨fun d ↦ ⟨d.val, (mem_unitaryDivisors_iff_isExactDivisor hn).mp d.property⟩,
       fun Q ↦ ⟨Q.val, (mem_unitaryDivisors_iff_isExactDivisor hn).mpr Q.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩ <|
     (TauCeti.Nat.ExactDivisor.primeFactorsEquiv n).trans
@@ -155,7 +161,7 @@ def unitaryDivisorsEquivPowersetPrimeFactors {n : ℕ} (hn : n ≠ 0) :
 @[simp, grind =]
 theorem coe_unitaryDivisorsEquivPowersetPrimeFactors {n : ℕ} (hn : n ≠ 0) (d : n.unitaryDivisors) :
     ((unitaryDivisorsEquivPowersetPrimeFactors hn d : n.primeFactors.powerset) : Finset ℕ) =
-      d.1.primeFactors := by simp [unitaryDivisorsEquivPowersetPrimeFactors]
+      d.val.primeFactors := by simp [unitaryDivisorsEquivPowersetPrimeFactors]
 
 /-- The inverse map of `unitaryDivisorsEquivPowersetPrimeFactors` sends a subset `S` of prime
 factors to `TauCeti.Nat.prodPrimePow n S.1`. -/
@@ -163,7 +169,7 @@ factors to `TauCeti.Nat.prodPrimePow n S.1`. -/
 theorem coe_unitaryDivisorsEquivPowersetPrimeFactors_symm {n : ℕ} (hn : n ≠ 0)
     (S : n.primeFactors.powerset) :
     ((unitaryDivisorsEquivPowersetPrimeFactors hn).symm S : ℕ) =
-      TauCeti.Nat.prodPrimePow n S.1 := by simp [unitaryDivisorsEquivPowersetPrimeFactors]
+      TauCeti.Nat.prodPrimePow n S.val := by simp [unitaryDivisorsEquivPowersetPrimeFactors]
 
 /-- For $n \ge 1$, the number of unitary divisors of $n$ is $2^{\omega(n)}$. -/
 theorem card_unitaryDivisors {n : ℕ} (hn : n ≠ 0) : #n.unitaryDivisors = 2 ^ ω n := by

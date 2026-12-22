@@ -59,6 +59,11 @@ Muir–Rogers theorem:
   `GenContFract.hankelDet_stieltjesPowerSeries_ne_zero`,
   `GenContFract.muirRogersCoeff_stieltjesPowerSeries`,
   `GenContFract.exists_rat_seq_hankelDet_ne_zero`.
+
+## References
+
+* Kiyoshi Sogo, *Divergent series in Gauss's diary and their extensions*, arXiv:2601.08456
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,11 +76,11 @@ variable {R : Type*} [CommRing R]
 
 /-- The even Hankel determinant $\det (c_{i+j})_{0 \le i, j \le m}$ of a sequence `c : ℕ → R`. -/
 def hankelDetEven (c : ℕ → R) (m : ℕ) : R :=
-  Matrix.det (Matrix.of fun i j : Fin (m + 1) ↦ c (i.1 + j.1))
+  Matrix.det (Matrix.of fun i j : Fin (m + 1) ↦ c (i.val + j.val))
 
 /-- The odd Hankel determinant $\det (c_{i+j+1})_{0 \le i, j \le m}$ of a sequence `c : ℕ → R`. -/
 def hankelDetOdd (c : ℕ → R) (m : ℕ) : R :=
-  Matrix.det (Matrix.of fun i j : Fin (m + 1) ↦ c (i.1 + j.1 + 1))
+  Matrix.det (Matrix.of fun i j : Fin (m + 1) ↦ c (i.val + j.val + 1))
 
 /-- The interleaved Hankel determinant sequence of `c : ℕ → R`, equal to
 `hankelDetEven c m` at `2 * m` and `hankelDetOdd c m` at `2 * m + 1`. -/
@@ -83,11 +88,11 @@ def hankelDet (c : ℕ → R) (n : ℕ) : R :=
   if n % 2 = 0 then hankelDetEven c (n / 2) else hankelDetOdd c (n / 2)
 
 theorem hankelDetEven_def (c : ℕ → R) (m : ℕ) :
-    hankelDetEven c m = Matrix.det (Matrix.of fun i j : Fin (m + 1) ↦ c (i.1 + j.1)) := by
+    hankelDetEven c m = Matrix.det (Matrix.of fun i j : Fin (m + 1) ↦ c (i.val + j.val)) := by
   rfl
 
 theorem hankelDetOdd_def (c : ℕ → R) (m : ℕ) :
-    hankelDetOdd c m = Matrix.det (Matrix.of fun i j : Fin (m + 1) ↦ c (i.1 + j.1 + 1)) := by
+    hankelDetOdd c m = Matrix.det (Matrix.of fun i j : Fin (m + 1) ↦ c (i.val + j.val + 1)) := by
   rfl
 
 theorem hankelDet_def (c : ℕ → R) (n : ℕ) :
@@ -625,50 +630,50 @@ section ForwardHankel
 variable {R : Type*} [CommRing R]
 
 private theorem sum_denPoly_mul_coeff_eq (e : ℕ → R) (d s m : ℕ) (i : Fin (m + 1))
-    (hdeg : ∀ t : ℕ, i.1 + 1 ≤ t → (stieltjesDenPoly e d).coeff t = 0) :
+    (hdeg : ∀ t : ℕ, i.val + 1 ≤ t → (stieltjesDenPoly e d).coeff t = 0) :
     ∑ r : Fin (m + 1),
-        (if r.1 ≤ i.1 then (stieltjesDenPoly e d).coeff (i.1 - r.1) else 0) *
-          PowerSeries.coeff (r.1 + s) (stieltjesPowerSeries e) =
-      PowerSeries.coeff (i.1 + s)
+        (if r.val ≤ i.val then (stieltjesDenPoly e d).coeff (i.val - r.val) else 0) *
+          PowerSeries.coeff (r.val + s) (stieltjesPowerSeries e) =
+      PowerSeries.coeff (i.val + s)
         ((stieltjesDenPoly e d : PowerSeries R) * stieltjesPowerSeries e) := by
   rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
     (fun a b ↦ PowerSeries.coeff a (stieltjesDenPoly e d : PowerSeries R) *
       PowerSeries.coeff b (stieltjesPowerSeries e))]
   have htrunc :
-      ∑ t ∈ Finset.range (i.1 + s + 1),
+      ∑ t ∈ Finset.range (i.val + s + 1),
           PowerSeries.coeff t (stieltjesDenPoly e d : PowerSeries R) *
-            PowerSeries.coeff (i.1 + s - t) (stieltjesPowerSeries e) =
-        ∑ t ∈ Finset.range (i.1 + 1),
+            PowerSeries.coeff (i.val + s - t) (stieltjesPowerSeries e) =
+        ∑ t ∈ Finset.range (i.val + 1),
           (stieltjesDenPoly e d).coeff t *
-            PowerSeries.coeff (i.1 + s - t) (stieltjesPowerSeries e) := by
+            PowerSeries.coeff (i.val + s - t) (stieltjesPowerSeries e) := by
     simp_rw [Polynomial.coeff_coe]
     symm
-    refine Finset.sum_subset (Finset.range_mono (show i.1 + 1 ≤ i.1 + s + 1 by omega)) ?_
+    refine Finset.sum_subset (Finset.range_mono (show i.val + 1 ≤ i.val + s + 1 by omega)) ?_
     intro t _ ht
     simp only [Finset.mem_range, not_lt] at ht
     rw [hdeg t ht, zero_mul]
   rw [htrunc]
   have hfin :
       ∑ r : Fin (m + 1),
-          (if r.1 ≤ i.1 then (stieltjesDenPoly e d).coeff (i.1 - r.1) else 0) *
-            PowerSeries.coeff (r.1 + s) (stieltjesPowerSeries e) =
-        ∑ r ∈ Finset.range (i.1 + 1),
-          (stieltjesDenPoly e d).coeff (i.1 - r) *
+          (if r.val ≤ i.val then (stieltjesDenPoly e d).coeff (i.val - r.val) else 0) *
+            PowerSeries.coeff (r.val + s) (stieltjesPowerSeries e) =
+        ∑ r ∈ Finset.range (i.val + 1),
+          (stieltjesDenPoly e d).coeff (i.val - r) *
             PowerSeries.coeff (r + s) (stieltjesPowerSeries e) := by
     rw [Fin.sum_univ_eq_sum_range
-      (fun r ↦ (if r ≤ i.1 then (stieltjesDenPoly e d).coeff (i.1 - r) else 0) *
+      (fun r ↦ (if r ≤ i.val then (stieltjesDenPoly e d).coeff (i.val - r) else 0) *
         PowerSeries.coeff (r + s) (stieltjesPowerSeries e))]
-    rw [← Finset.sum_subset (Finset.range_mono (show i.1 + 1 ≤ m + 1 by omega))]
+    rw [← Finset.sum_subset (Finset.range_mono (show i.val + 1 ≤ m + 1 by omega))]
     · refine Finset.sum_congr rfl fun r hr ↦ ?_
-      have hle : r ≤ i.1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
+      have hle : r ≤ i.val := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
       simp [hle]
     · intro r _ hr
-      have hgt : ¬ r ≤ i.1 := by
+      have hgt : ¬ r ≤ i.val := by
         simp only [Finset.mem_range] at hr
         omega
       simp [hgt]
   rw [hfin]
-  refine Finset.sum_nbij (fun r ↦ i.1 - r) ?_ ?_ ?_ ?_
+  refine Finset.sum_nbij (fun r ↦ i.val - r) ?_ ?_ ?_ ?_
   · intro r hr
     simp only [Finset.mem_range] at hr ⊢
     omega
@@ -678,26 +683,26 @@ private theorem sum_denPoly_mul_coeff_eq (e : ℕ → R) (d s m : ℕ) (i : Fin 
     omega
   · intro t ht
     simp only [Finset.mem_coe, Finset.mem_range] at ht
-    refine ⟨i.1 - t, ?_, ?_⟩
+    refine ⟨i.val - t, ?_, ?_⟩
     · simp only [Finset.mem_coe, Finset.mem_range]
       omega
     · dsimp only
       omega
   · intro r hr
     simp only [Finset.mem_range] at hr
-    have h2 : i.1 + s - (i.1 - r) = r + s := by omega
+    have h2 : i.val + s - (i.val - r) = r + s := by omega
     rw [h2]
 
 private theorem hankelDet_shifted_stieltjesPowerSeries (e : ℕ → R) (s m : ℕ) (hs : s ≤ 1) :
     Matrix.det
         (Matrix.of fun i j : Fin (m + 1) ↦
-          PowerSeries.coeff (i.1 + j.1 + s) (stieltjesPowerSeries e)) =
+          PowerSeries.coeff (i.val + j.val + s) (stieltjesPowerSeries e)) =
       ∏ i ∈ Finset.range (m + 1), ∏ k ∈ Finset.range (2 * i + s + 1), e k := by
   let H : Matrix (Fin (m + 1)) (Fin (m + 1)) R :=
-    Matrix.of fun i j ↦ PowerSeries.coeff (i.1 + j.1 + s) (stieltjesPowerSeries e)
+    Matrix.of fun i j ↦ PowerSeries.coeff (i.val + j.val + s) (stieltjesPowerSeries e)
   let L : Matrix (Fin (m + 1)) (Fin (m + 1)) R :=
     Matrix.of fun i r ↦
-      if r.1 ≤ i.1 then (stieltjesDenPoly e (2 * i.1 + s)).coeff (i.1 - r.1) else 0
+      if r.val ≤ i.val then (stieltjesDenPoly e (2 * i.val + s)).coeff (i.val - r.val) else 0
   have hL_tri : L.BlockTriangular OrderDual.toDual := by
     intro i r hir
     change i < r at hir
@@ -709,32 +714,32 @@ private theorem hankelDet_shifted_stieltjesPowerSeries (e : ℕ → R) (s m : �
     simp [L]
   have hLH_entry : ∀ i j : Fin (m + 1),
       (L * H) i j =
-        PowerSeries.coeff (i.1 + j.1 + s)
-          ((stieltjesDenPoly e (2 * i.1 + s) : PowerSeries R) * stieltjesPowerSeries e) := by
+        PowerSeries.coeff (i.val + j.val + s)
+          ((stieltjesDenPoly e (2 * i.val + s) : PowerSeries R) * stieltjesPowerSeries e) := by
     intro i j
     simp only [Matrix.mul_apply, L, H, Matrix.of_apply]
-    have hEq : i.1 + (j.1 + s) = i.1 + j.1 + s := by omega
+    have hEq : i.val + (j.val + s) = i.val + j.val + s := by omega
     rw [← hEq]
-    simpa [add_assoc] using sum_denPoly_mul_coeff_eq e (2 * i.1 + s) (j.1 + s) m i
-      (fun t ht ↦ stieltjesDenPoly_coeff_eq_zero e (2 * i.1 + s) t (by omega))
+    simpa [add_assoc] using sum_denPoly_mul_coeff_eq e (2 * i.val + s) (j.val + s) m i
+      (fun t ht ↦ stieltjesDenPoly_coeff_eq_zero e (2 * i.val + s) t (by omega))
   have hLH_tri : (L * H).BlockTriangular id := by
     intro i j hij
     change j < i at hij
     rw [hLH_entry]
-    have hnum : (stieltjesNumPoly e (2 * i.1 + s)).coeff (i.1 + j.1 + s) = 0 :=
-      stieltjesNumPoly_coeff_eq_zero e (2 * i.1 + s) (i.1 + j.1 + s) (by omega)
-    have hpade := stieltjesPowerSeries_pade_lt e (2 * i.1 + s) (i.1 + j.1 + s) (by omega)
+    have hnum : (stieltjesNumPoly e (2 * i.val + s)).coeff (i.val + j.val + s) = 0 :=
+      stieltjesNumPoly_coeff_eq_zero e (2 * i.val + s) (i.val + j.val + s) (by omega)
+    have hpade := stieltjesPowerSeries_pade_lt e (2 * i.val + s) (i.val + j.val + s) (by omega)
     rw [map_sub, Polynomial.coeff_coe, hnum, sub_zero] at hpade
     exact hpade
   have hLH_diag : ∀ i : Fin (m + 1),
-      (L * H) i i = ∏ k ∈ Finset.range (2 * i.1 + s + 1), e k := by
+      (L * H) i i = ∏ k ∈ Finset.range (2 * i.val + s + 1), e k := by
     intro i
     rw [hLH_entry]
-    have h2i : i.1 + i.1 + s = 2 * i.1 + s := by omega
+    have h2i : i.val + i.val + s = 2 * i.val + s := by omega
     rw [h2i]
-    have hnum : (stieltjesNumPoly e (2 * i.1 + s)).coeff (2 * i.1 + s) = 0 :=
-      stieltjesNumPoly_coeff_eq_zero e (2 * i.1 + s) (2 * i.1 + s) (by omega)
-    have hpade := stieltjesPowerSeries_pade_self e (2 * i.1 + s)
+    have hnum : (stieltjesNumPoly e (2 * i.val + s)).coeff (2 * i.val + s) = 0 :=
+      stieltjesNumPoly_coeff_eq_zero e (2 * i.val + s) (2 * i.val + s) (by omega)
+    have hpade := stieltjesPowerSeries_pade_self e (2 * i.val + s)
     rw [map_sub, Polynomial.coeff_coe, hnum, sub_zero] at hpade
     exact hpade
   have hdet : H.det = (L * H).det := by
@@ -820,33 +825,35 @@ private theorem det_sub_det_of_eq_except_last {R : Type*} [CommRing R] {m : ℕ}
 
 private theorem coeff_eq_of_hankel_shifted {d c : ℕ → K} {s m : ℕ}
     (hdet :
-      Matrix.det (Matrix.of fun i j : Fin (m + 2) ↦ d (i.1 + j.1 + s)) =
-        Matrix.det (Matrix.of fun i j : Fin (m + 2) ↦ c (i.1 + j.1 + s)))
-    (hsub_ne : Matrix.det (Matrix.of fun i j : Fin (m + 1) ↦ c (i.1 + j.1 + s)) ≠ 0)
+      Matrix.det (Matrix.of fun i j : Fin (m + 2) ↦ d (i.val + j.val + s)) =
+        Matrix.det (Matrix.of fun i j : Fin (m + 2) ↦ c (i.val + j.val + s)))
+    (hsub_ne : Matrix.det (Matrix.of fun i j : Fin (m + 1) ↦ c (i.val + j.val + s)) ≠ 0)
     (ih : ∀ r < 2 * (m + 1) + s, d r = c r) :
     d (2 * (m + 1) + s) = c (2 * (m + 1) + s) := by
-  let M : Matrix (Fin (m + 2)) (Fin (m + 2)) K := Matrix.of fun i j ↦ d (i.1 + j.1 + s)
-  let N : Matrix (Fin (m + 2)) (Fin (m + 2)) K := Matrix.of fun i j ↦ c (i.1 + j.1 + s)
+  let M : Matrix (Fin (m + 2)) (Fin (m + 2)) K := Matrix.of fun i j ↦ d (i.val + j.val + s)
+  let N : Matrix (Fin (m + 2)) (Fin (m + 2)) K := Matrix.of fun i j ↦ c (i.val + j.val + s)
   have hagree : ∀ i j : Fin (m + 2),
       (i ≠ Fin.last (m + 1) ∨ j ≠ Fin.last (m + 1)) → M i j = N i j := by
     intro i j hij
     simp only [M, N, Matrix.of_apply]
     apply ih
     rcases hij with hi | hj
-    · have hi' : i.1 < m + 1 := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) (fun h ↦ hi (Fin.ext h))
-      have hj' : j.1 ≤ m + 1 := Nat.lt_succ_iff.mp j.2
+    · have hi' : i.val < m + 1 :=
+      Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) (fun h ↦ hi (Fin.ext h))
+      have hj' : j.val ≤ m + 1 := Nat.lt_succ_iff.mp j.isLt
       omega
-    · have hi' : i.1 ≤ m + 1 := Nat.lt_succ_iff.mp i.2
-      have hj' : j.1 < m + 1 := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp j.2) (fun h ↦ hj (Fin.ext h))
+    · have hi' : i.val ≤ m + 1 := Nat.lt_succ_iff.mp i.isLt
+      have hj' : j.val < m + 1 :=
+        Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp j.isLt) (fun h ↦ hj (Fin.ext h))
       omega
   have hdiff := det_sub_det_of_eq_except_last M N hagree
   change M.det = N.det at hdet
   rw [hdet, sub_self] at hdiff
   have hsub : M.submatrix Fin.castSucc Fin.castSucc =
-      Matrix.of fun i j : Fin (m + 1) ↦ c (i.1 + j.1 + s) := by
+      Matrix.of fun i j : Fin (m + 1) ↦ c (i.val + j.val + s) := by
     ext i j
     simp only [Matrix.submatrix_apply, Fin.val_castSucc, M, Matrix.of_apply]
-    exact ih (i.1 + j.1 + s) (by omega)
+    exact ih (i.val + j.val + s) (by omega)
   rw [hsub] at hdiff
   have hlast : M (Fin.last (m + 1)) (Fin.last (m + 1)) -
       N (Fin.last (m + 1)) (Fin.last (m + 1)) = 0 := by
@@ -879,22 +886,22 @@ theorem stieltjesPowerSeries_muirRogersCoeff (c : ℕ → K) (hc : ∀ n, hankel
   | n + 2 =>
     rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
     · have hdet :
-          Matrix.det (Matrix.of fun i j : Fin (m + 2) ↦ d (i.1 + j.1 + 0)) =
-            Matrix.det (Matrix.of fun i j : Fin (m + 2) ↦ c (i.1 + j.1 + 0)) := by
+          Matrix.det (Matrix.of fun i j : Fin (m + 2) ↦ d (i.val + j.val + 0)) =
+            Matrix.det (Matrix.of fun i j : Fin (m + 2) ↦ c (i.val + j.val + 0)) := by
         simpa [hankelDetEven_def, d, e] using
           (hankelDetEven_stieltjesPowerSeries e (m + 1)).trans
             (prod_prod_muirRogersCoeff_even c hc (m + 1))
-      have hsub_ne : Matrix.det (Matrix.of fun i j : Fin (m + 1) ↦ c (i.1 + j.1 + 0)) ≠ 0 := by
+      have hsub_ne : Matrix.det (Matrix.of fun i j : Fin (m + 1) ↦ c (i.val + j.val + 0)) ≠ 0 := by
         simpa [hankelDetEven_def, hankelDet_two_mul] using hc (2 * m)
       have hres := coeff_eq_of_hankel_shifted hdet hsub_ne (fun r hr ↦ ih r (by omega))
       simpa [show 2 * (m + 1) + 0 = 2 * m + 2 by omega] using hres
     · have hdet :
-          Matrix.det (Matrix.of fun i j : Fin (m + 2) ↦ d (i.1 + j.1 + 1)) =
-            Matrix.det (Matrix.of fun i j : Fin (m + 2) ↦ c (i.1 + j.1 + 1)) := by
+          Matrix.det (Matrix.of fun i j : Fin (m + 2) ↦ d (i.val + j.val + 1)) =
+            Matrix.det (Matrix.of fun i j : Fin (m + 2) ↦ c (i.val + j.val + 1)) := by
         simpa [hankelDetOdd_def, d, e] using
           (hankelDetOdd_stieltjesPowerSeries e (m + 1)).trans
             (prod_prod_muirRogersCoeff_odd c hc (m + 1))
-      have hsub_ne : Matrix.det (Matrix.of fun i j : Fin (m + 1) ↦ c (i.1 + j.1 + 1)) ≠ 0 := by
+      have hsub_ne : Matrix.det (Matrix.of fun i j : Fin (m + 1) ↦ c (i.val + j.val + 1)) ≠ 0 := by
         simpa [hankelDetOdd_def, hankelDet_two_mul_add_one] using hc (2 * m + 1)
       have hres := coeff_eq_of_hankel_shifted hdet hsub_ne (fun r hr ↦ ih r (by omega))
       simpa [show 2 * (m + 1) + 1 = 2 * m + 1 + 2 by omega] using hres

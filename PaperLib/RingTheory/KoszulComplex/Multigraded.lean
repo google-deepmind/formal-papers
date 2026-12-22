@@ -48,6 +48,11 @@ depth lower bound `(d : ℕ∞) ≤ mvPolyGradedDepth K (Fin n) (idealFactor I J
   `MvPolynomial.mvPolyGradedDepth_pathIdealFactor_fin_three`,
   `MvPolynomial.satisfiesStanleyConjecture_pathIdealFactor_fin_three`: concrete `Fin 2` and
   `Fin 3` witnesses over `ℚ`.
+
+## References
+
+* Dorin Popescu, *Upper bounds of depth of monomial ideals*, arXiv:1206.3977 (2012) (source
+  licensed under CC-PDDC).
 -/
 
 public section
@@ -98,7 +103,7 @@ theorem finsetExpInt_nonneg (A : Finset σ) (k : σ) : 0 ≤ finsetExpInt A k :=
 /-- Set difference formula for `finsetExpInt` when `B ⊆ A`. -/
 theorem finsetExpInt_sdiff [DecidableEq σ] {A B : Finset σ} (hBA : B ⊆ A) :
     finsetExpInt (A \ B) = finsetExpInt A - finsetExpInt B := by
-  ext k; simp only [Finsupp.coe_sub, Pi.sub_apply, finsetExpInt_apply, Finset.mem_sdiff]
+  ext k; simp only [FunLike.coe_sub, Pi.sub_apply, finsetExpInt_apply, Finset.mem_sdiff]
   by_cases hkA : k ∈ A <;> by_cases hkB : k ∈ B
   · simp only [hkA, hkB, not_true_eq_false, and_false, ↓reduceIte, sub_self]
   · simp only [hkA, hkB, not_false_eq_true, and_self, ↓reduceIte, sub_zero]
@@ -109,11 +114,11 @@ theorem finsetExpInt_sdiff [DecidableEq σ] {A B : Finset σ} (hBA : B ⊆ A) :
 `finsetExpInt (A.erase i) + Finsupp.single i 1`. -/
 theorem finsetExpInt_erase_add_single [DecidableEq σ] {A : Finset σ} {i : σ} (hi : i ∈ A) :
     finsetExpInt (A.erase i) + Finsupp.single i (1 : ℤ) = finsetExpInt A := by
-  ext k; simp only [Finsupp.coe_add, Pi.add_apply, finsetExpInt_apply, Finsupp.single_apply,
+  ext k; simp only [FunLike.coe_add, Pi.add_apply, finsetExpInt_apply, Finsupp.single_apply,
     Finset.mem_erase]
   by_cases hki : k = i
   · subst hki; simp [hi]
-  · simp [hki, Ne.symm hki]
+  · simp [hki]
 
 /-- Inserting an element `i ∉ A` adds `Finsupp.single i 1` to `finsetExpInt A`. -/
 theorem finsetExpInt_insert_of_notMem [DecidableEq σ] {A : Finset σ} {i : σ} (hi : i ∉ A) :
@@ -165,7 +170,9 @@ theorem koszulCoeffProj_basis_tmul (p : ℕ) (s t : Set.powersetCard (Fin n) p) 
           ⊗ₜ[MvPolynomial (Fin n) K] y) =
       if t = s then y else 0 := by
   rw [koszulCoeffProj_tmul, Module.Basis.repr_self, Finsupp.single_apply]
-  split_ifs <;> simp
+  by_cases h : t = s
+  · subst h; simp
+  · simp [h, Ne.symm h]
 
 end CoeffProj
 
@@ -249,34 +256,32 @@ theorem koszulCoeffProj_koszulModuleDifferential (p : ℕ) (t : Set.powersetCard
   let φ : Module.Dual S (Fin n → S) := Fintype.linearCombination S (MvPolynomial.X : Fin n → S)
   refine TensorProduct.inductionOn z (fun x y ↦ ?_) fun z₁ z₂ h₁ h₂ ↦ ?_
   · rw [koszulModuleDifferential_tmul, koszulCoeffProj_tmul, b.koszulDifferential_eq_sum φ p x,
-      map_sum, Finsupp.coe_finsetSum, Finset.sum_apply, Finset.sum_smul]
+      map_sum, FunLike.coe_sum, Finset.sum_apply, Finset.sum_smul]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have hφ : φ (b i) = MvPolynomial.X i := by simp [φ, b]
-    rw [map_smul, Finsupp.smul_apply, hφ, smul_eq_mul, mul_smul]
+    rw [map_smul, _root_.smul_apply, hφ, smul_eq_mul, mul_smul]
     by_cases hi : i ∈ t.val
     · simp only [hi, ↓reduceDIte]
       suffices hzero : (b.exteriorPower p).repr (koszulDifferential (b.coord i) p x) t = 0 by
         rw [hzero, zero_smul, smul_zero]
       rw [← (b.exteriorPower (p + 1)).sum_repr x, map_sum, map_sum,
-        Finsupp.coe_finsetSum, Finset.sum_apply]
+        FunLike.coe_sum, Finset.sum_apply]
       refine Finset.sum_eq_zero fun u _ ↦ ?_
-      rw [map_smul, map_smul, Finsupp.smul_apply]
+      rw [map_smul, map_smul, _root_.smul_apply]
       by_cases hiu : i ∈ u.val
       · rw [b.koszulDifferential_coord_exteriorPower_basis_of_mem hiu, map_zsmul_unit,
-          Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_apply]
-        have hne : Set.powersetCard.ofCard (s := u.val.erase i)
-            (by simp [Finset.card_erase_of_mem hiu, Set.powersetCard.card_eq]) ≠ t := by
-          intro heq; have hmem : i ∈ t.val := hi; rw [← heq] at hmem; simp at hmem
+          Module.Basis.repr_self, _root_.smul_apply, Finsupp.single_apply]
+        have hne : t ≠ Set.powersetCard.eraseOfMem u hiu := by
+          intro heq; have hmem : i ∈ t.val := hi; rw [heq] at hmem; simp at hmem
         simp [hne]
       · rw [b.koszulDifferential_coord_exteriorPower_basis_of_notMem hiu, map_zero,
-          Finsupp.zero_apply, smul_zero]
+          _root_.zero_apply, smul_zero]
     · simp only [hi, ↓reduceDIte]
       let s : Set.powersetCard (Fin n) (p + 1) :=
         Set.powersetCard.ofCard (s := insert i t.val)
           (by rw [Finset.card_insert_of_notMem hi, t.prop])
       have his : i ∈ s.val := Finset.mem_insert_self i t.val
-      have her : Set.powersetCard.ofCard (s := s.val.erase i)
-          (by simp [Finset.card_erase_of_mem his, Set.powersetCard.card_eq]) = t := by
+      have her : Set.powersetCard.eraseOfMem s his = t := by
         ext k; simp [s, Finset.erase_insert hi]
       have hrepr := b.exteriorPower_basis_repr_koszulDifferential_coord x (i := i) (s := s) his
       rw [her] at hrepr
@@ -369,7 +374,7 @@ theorem koszulModulePiece_isInternal (ℳ : (Fin n →₀ ℤ) → Submodule K N
         ℳ (a - finsetExpInt s.val))).map e.toLinearMap) = koszulModulePiece ℳ p := by
     funext a; ext z
     simp only [Submodule.mem_map, Submodule.mem_pi, Set.mem_univ, forall_const,
-      LinearEquiv.coe_coe, mem_koszulModulePiece_iff]
+      LinearEquiv.coe_toLinearMap, mem_koszulModulePiece_iff]
     refine ⟨?_, fun hz ↦ ⟨(koszulCoeffEquiv K n N p) z, hz,
       (koszulCoeffEquiv K n N p).symm_apply_apply z⟩⟩
     rintro ⟨f, hf, rfl⟩ s
@@ -418,8 +423,8 @@ noncomputable def koszulMultigradedDifferential (ℳ : (Fin n →₀ ℤ) → Su
     koszulModulePiece ℳ (p + 1) a →ₗ[K] koszulModulePiece ℳ p a where
   toFun z := ⟨koszulModuleDifferential
     (Fintype.linearCombination (MvPolynomial (Fin n) K)
-      (MvPolynomial.X : Fin n → MvPolynomial (Fin n) K)) N p z.1,
-    koszulModuleDifferential_mem_koszulModulePiece ℳ z.2⟩
+      (MvPolynomial.X : Fin n → MvPolynomial (Fin n) K)) N p z.val,
+    koszulModuleDifferential_mem_koszulModulePiece ℳ z.property⟩
   map_add' z₁ z₂ := by ext; simp
   map_smul' c z := by ext; simp [LinearMap.map_smul_of_tower]
 
@@ -430,8 +435,8 @@ lemma koszulMultigradedDifferential_def (ℳ : (Fin n →₀ ℤ) → Submodule 
         koszulModulePiece ℳ (p + 1) a → koszulModulePiece ℳ p a) =
       fun z ↦ ⟨koszulModuleDifferential
         (Fintype.linearCombination (MvPolynomial (Fin n) K)
-          (MvPolynomial.X : Fin n → MvPolynomial (Fin n) K)) N p z.1,
-        koszulModuleDifferential_mem_koszulModulePiece ℳ z.2⟩ := by rfl
+          (MvPolynomial.X : Fin n → MvPolynomial (Fin n) K)) N p z.val,
+        koszulModuleDifferential_mem_koszulModulePiece ℳ z.property⟩ := by rfl
 
 /-- Evaluation of `koszulMultigradedDifferential` on underlying elements. -/
 @[simp, grind =]
@@ -443,7 +448,7 @@ theorem koszulMultigradedDifferential_apply (ℳ : (Fin n →₀ ℤ) → Submod
           ⊗[MvPolynomial (Fin n) K] N) =
       koszulModuleDifferential
         (Fintype.linearCombination (MvPolynomial (Fin n) K)
-          (MvPolynomial.X : Fin n → MvPolynomial (Fin n) K)) N p z.1 := by rfl
+          (MvPolynomial.X : Fin n → MvPolynomial (Fin n) K)) N p z.val := by rfl
 
 /-- Consecutive multigraded Koszul differentials compose to zero. -/
 @[simp]
@@ -593,7 +598,7 @@ theorem exactAt_koszulModuleComplex_iff_forall_exactAt_koszulMultigradedComplex
   · rw [LinearMap.exact_iff] at hex ⊢
     refine le_antisymm ?_ ?_
     · intro y hy
-      have hy_ker : y.1 ∈ LinearMap.ker
+      have hy_ker : y.val ∈ LinearMap.ker
           (koszulModuleDifferential (Fintype.linearCombination (MvPolynomial (Fin n) K)
             (MvPolynomial.X : Fin n → MvPolynomial (Fin n) K)) N k) :=
         congrArg Subtype.val (LinearMap.mem_ker.mp hy)
@@ -601,7 +606,7 @@ theorem exactAt_koszulModuleComplex_iff_forall_exactAt_koszulMultigradedComplex
       obtain ⟨x, hx⟩ := hy_ker
       refine ⟨DirectSum.decompose (koszulModulePiece ℳ (k + 2)) x a, Subtype.ext ?_⟩
       rw [koszulMultigradedDifferential_apply, decompose_koszulModuleDifferential, hx]
-      exact DirectSum.decompose_of_mem_same (koszulModulePiece ℳ (k + 1)) y.2
+      exact DirectSum.decompose_of_mem_same (koszulModulePiece ℳ (k + 1)) y.property
     · rintro _ ⟨x, rfl⟩; rw [LinearMap.mem_ker]; ext; simp
   · simp_rw [LinearMap.exact_iff] at hex; exact koszulModuleComplex_exact_of_multigraded ℳ k hex
 
@@ -657,7 +662,7 @@ theorem subsingleton_koszulModulePiece_idealFactor_of_neg
     Subsingleton (koszulModulePiece (idealFactorMultigradedPiece K I J) p a) := by
   refine ⟨fun z₁ z₂ ↦ ?_⟩
   suffices h0 : ∀ z ∈ koszulModulePiece (idealFactorMultigradedPiece K I J) p a, z = 0 by
-    exact Subtype.ext ((h0 z₁.1 z₁.2).trans (h0 z₂.1 z₂.2).symm)
+    exact Subtype.ext ((h0 z₁.val z₁.property).trans (h0 z₂.val z₂.property).symm)
   intro z hz
   obtain ⟨j, hj⟩ := hneg
   apply (koszulCoeffEquiv K n (idealFactor I J) p).injective
@@ -666,7 +671,7 @@ theorem subsingleton_koszulModulePiece_idealFactor_of_neg
   refine idealFactor_eq_zero_of_mem_piece_of_neg (j := j)
     ((mem_koszulModulePiece_iff.mp hz) s) ?_
   have hnn := finsetExpInt_nonneg s.val j
-  simp only [Finsupp.coe_sub, Pi.sub_apply]
+  simp only [FunLike.coe_sub, Pi.sub_apply]
   omega
 
 private lemma support_sub_single_one_of_two_le {α : Fin n →₀ ℕ} {j₀ : Fin n}
@@ -674,7 +679,7 @@ private lemma support_sub_single_one_of_two_le {α : Fin n →₀ ℕ} {j₀ : F
     (α - Finsupp.single j₀ 1).support = α.support := by
   ext k
   simp only [Finsupp.mem_support_iff, Finsupp.coe_tsub, Pi.sub_apply, Finsupp.single_apply]
-  by_cases hkj : j₀ = k
+  by_cases hkj : k = j₀
   · subst hkj; simp only [↓reduceIte]; omega
   · simp [hkj]
 
@@ -735,11 +740,13 @@ private lemma polyDivX_X_mul_of_ne {j₀ k : Fin n} (hkj : k ≠ j₀) (x : MvPo
       show (α + Finsupp.single k (1 : ℕ)) j₀ = α j₀ by simp [hkj]]
     split_ifs with h2
     · rw [X, monomial_mul_monomial, one_mul]; refine congrArg (monomial · c) ?_; ext j
-      simp only [Finsupp.coe_tsub, Finsupp.coe_add, Pi.sub_apply, Pi.add_apply,
+      simp only [Finsupp.coe_tsub, FunLike.coe_add, Pi.sub_apply, Pi.add_apply,
         Finsupp.single_apply]
-      by_cases hj : j₀ = j
-      · subst hj; simp [hkj]
-      · by_cases hkj_eq : k = j <;> simp [hj, hkj_eq, add_comm]
+      by_cases hj : j = j₀
+      · subst hj; simp [hkj.symm]
+      · by_cases hkj_eq : j = k
+        · subst hkj_eq; simp [hkj, add_comm]
+        · simp [hj, hkj_eq]
     · simp
   | add p q hp hq => rw [mul_add, map_add, map_add, mul_add, hp, hq]
 
@@ -750,9 +757,9 @@ noncomputable def idealFactorDivX {I J : Ideal (MvPolynomial (Fin n) K)}
     idealFactor I J →ₗ[K] idealFactor I J :=
   let fI : ↥(I : Submodule (MvPolynomial (Fin n) K) (MvPolynomial (Fin n) K)) →ₗ[K]
       ↥(I : Submodule (MvPolynomial (Fin n) K) (MvPolynomial (Fin n) K)) :=
-    { toFun := fun x ↦ ⟨polyDivX j₀ x.1, polyDivX_mem_ideal_of_squarefree hI j₀ x.2⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add (polyDivX j₀) x.1 y.1)
-      map_smul' := fun c x ↦ Subtype.ext (map_smul (polyDivX j₀) c x.1) }
+    { toFun := fun x ↦ ⟨polyDivX j₀ x.val, polyDivX_mem_ideal_of_squarefree hI j₀ x.property⟩
+      map_add' := fun x y ↦ Subtype.ext (map_add (polyDivX j₀) x.val y.val)
+      map_smul' := fun c x ↦ Subtype.ext (map_smul (polyDivX j₀) c x.val) }
   Submodule.mapQ
     ((Submodule.comap (I : Submodule (MvPolynomial (Fin n) K) (MvPolynomial (Fin n) K)).subtype
       (J : Submodule (MvPolynomial (Fin n) K) (MvPolynomial (Fin n) K))).restrictScalars K)
@@ -799,9 +806,9 @@ theorem idealFactorDivX_mem_piece {I J : Ideal (MvPolynomial (Fin n) K)}
     · refine mem_idealFactorMultigradedPiece_iff.mpr ⟨_, _, ?_, rfl⟩
       have hdeg : natToIntMultigrade (α - Finsupp.single j₀ 1) =
           natToIntMultigrade α - Finsupp.single j₀ 1 := by
-        ext k; simp only [natToIntMultigrade_apply, Finsupp.coe_tsub, Finsupp.coe_sub,
+        ext k; simp only [natToIntMultigrade_apply, Finsupp.coe_tsub, FunLike.coe_sub,
           Pi.sub_apply, Finsupp.single_apply]
-        by_cases hkj : j₀ = k
+        by_cases hkj : k = j₀
         · subst hkj; simp; omega
         · simp [hkj]
       exact hdeg ▸ monomial_mem_multigradedPiece _ _
@@ -819,19 +826,19 @@ theorem idealFactorDivX_X_smul_of_ne {I J : Ideal (MvPolynomial (Fin n) K)}
   let xk : MvPolynomial (Fin n) K := MvPolynomial.X k
   rw [← Submodule.Quotient.mk_smul]
   have hL : idealFactorDivX hI hJ j₀ (Submodule.Quotient.mk (xk • x)) =
-      Submodule.Quotient.mk ⟨polyDivX j₀ (xk * x.1),
-        polyDivX_mem_ideal_of_squarefree hI j₀ (I.mul_mem_left _ x.2)⟩ := by
-    change (Submodule.Quotient.mk ⟨polyDivX j₀ (xk • x.1), _⟩ : idealFactor I J) = _
+      Submodule.Quotient.mk ⟨polyDivX j₀ (xk * x.val),
+        polyDivX_mem_ideal_of_squarefree hI j₀ (I.mul_mem_left _ x.property)⟩ := by
+    change (Submodule.Quotient.mk ⟨polyDivX j₀ (xk • x.val), _⟩ : idealFactor I J) = _
     simp only [smul_eq_mul]
   have hR : xk • idealFactorDivX hI hJ j₀ (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨xk * polyDivX j₀ x.1,
-        I.mul_mem_left _ (polyDivX_mem_ideal_of_squarefree hI j₀ x.2)⟩ := by
-    change xk • (Submodule.Quotient.mk ⟨polyDivX j₀ x.1, _⟩ : idealFactor I J) = _
+      Submodule.Quotient.mk ⟨xk * polyDivX j₀ x.val,
+        I.mul_mem_left _ (polyDivX_mem_ideal_of_squarefree hI j₀ x.property)⟩ := by
+    change xk • (Submodule.Quotient.mk ⟨polyDivX j₀ x.val, _⟩ : idealFactor I J) = _
     rw [← Submodule.Quotient.mk_smul]
-    change (Submodule.Quotient.mk ⟨xk • polyDivX j₀ x.1, _⟩ : idealFactor I J) = _
+    change (Submodule.Quotient.mk ⟨xk • polyDivX j₀ x.val, _⟩ : idealFactor I J) = _
     simp only [smul_eq_mul]
   rw [hL, hR]
-  exact congrArg Submodule.Quotient.mk (Subtype.ext (polyDivX_X_mul_of_ne hkj x.1))
+  exact congrArg Submodule.Quotient.mk (Subtype.ext (polyDivX_X_mul_of_ne hkj x.val))
 
 /-- On `idealFactorMultigradedPiece K I J a` with `1 ≤ a j₀`, `idealFactorDivX j₀` is left
 inverse to multiplication by `X j₀`. -/
@@ -853,7 +860,7 @@ theorem idealFactorDivX_X_smul_self_of_one_le {I J : Ideal (MvPolynomial (Fin n)
         ⟨monomial (α + Finsupp.single j₀ 1) c, hmul ▸ I.mul_mem_left _ hα⟩ := Subtype.ext hmul
     rw [hsmul, idealFactorDivX_mk_monomial]
     have h2 : 2 ≤ (α + Finsupp.single j₀ (1 : ℕ)) j₀ := by
-      simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same]; omega
+      simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same]; omega
     simp only [h2, ↓reduceDIte]
     congr 1; exact Subtype.ext (congrArg (monomial · c) (by ext j; simp))
   · push Not at ha_nn; obtain ⟨j, hj⟩ := ha_nn
@@ -873,9 +880,9 @@ theorem X_smul_idealFactorDivX_of_two_le {I J : Ideal (MvPolynomial (Fin n) K)}
     congr 1; apply Subtype.ext
     change MvPolynomial.X j₀ * monomial (α - Finsupp.single j₀ 1) c = monomial α c
     rw [X, monomial_mul_monomial, one_mul]; refine congrArg (monomial · c) ?_; ext j
-    simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+    simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
       Finsupp.single_apply]
-    by_cases hjj₀ : j₀ = j
+    by_cases hjj₀ : j = j₀
     · subst hjj₀; simp; omega
     · simp [hjj₀]
   · push Not at ha_nn; obtain ⟨j, hj⟩ := ha_nn
@@ -894,7 +901,7 @@ private noncomputable def koszulHomotopyAux {N : Type w} [AddCommGroup N] [Modul
           (ExteriorAlgebra.basisEraseSign j₀ (insert j₀ s.val) : ℤ) •
             (b.exteriorPower (p + 1) (Set.powersetCard.ofCard (s := insert j₀ s.val)
               (by rw [Finset.card_insert_of_notMem hj, s.prop])) ⊗ₜ[S]
-              divX (koszulCoeffProj K n N p s z.1)),
+              divX (koszulCoeffProj K n N p s z.val)),
       by
         rw [mem_koszulModulePiece_iff]; intro t; rw [map_sum]
         refine Submodule.sum_mem _ fun s _ ↦ ?_
@@ -906,7 +913,7 @@ private noncomputable def koszulHomotopyAux {N : Type w} [AddCommGroup N] [Modul
           · have htdeg : a - finsetExpInt t.val =
                 (a - finsetExpInt s.val) - Finsupp.single j₀ 1 := by
               rw [← hst, Set.powersetCard.val_ofCard, finsetExpInt_insert_of_notMem hjs]; abel
-            exact htdeg ▸ hdiv_mem ((mem_koszulModulePiece_iff.mp z.2) s)
+            exact htdeg ▸ hdiv_mem ((mem_koszulModulePiece_iff.mp z.property) s)
           · exact Submodule.zero_mem _⟩
     map_add' := fun z₁ z₂ ↦ by
       ext; simp only [Submodule.coe_add, ← Finset.sum_add_distrib]
@@ -927,11 +934,11 @@ private lemma koszulCoeffProj_koszulHomotopyAux {N : Type w} [AddCommGroup N] [M
     (hdiv_mem : ∀ {b : Fin n →₀ ℤ} {y : N}, y ∈ ℳ b → divX y ∈ ℳ (b - Finsupp.single j₀ 1))
     (a : Fin n →₀ ℤ) (p : ℕ) (z : koszulModulePiece ℳ p a)
     (t : Set.powersetCard (Fin n) (p + 1)) :
-    koszulCoeffProj K n N (p + 1) t (koszulHomotopyAux ℳ j₀ divX hdiv_mem a p z).1 =
+    koszulCoeffProj K n N (p + 1) t (koszulHomotopyAux ℳ j₀ divX hdiv_mem a p z).val =
       if hj : j₀ ∈ t.val then
         (ExteriorAlgebra.basisEraseSign j₀ t.val : ℤ) •
           divX (koszulCoeffProj K n N p (Set.powersetCard.ofCard (s := t.val.erase j₀)
-            (by simp [Finset.card_erase_of_mem hj, Set.powersetCard.card_eq])) z.1)
+            (by simp [Finset.card_erase_of_mem hj, Set.powersetCard.card_eq])) z.val)
       else 0 := by
   change koszulCoeffProj K n N (p + 1) t (∑ s, _) = _; rw [map_sum]
   by_cases hj : j₀ ∈ t.val
@@ -1045,8 +1052,8 @@ private lemma homotopy_add_coord_of_mem {N : Type w} [AddCommGroup N] [Module K 
         (koszulMultigradedDifferential ℳ a (k + 1)
           (koszulHomotopyAux ℳ j₀ divX hdiv_mem a (k + 1) z) +
         koszulHomotopyAux ℳ j₀ divX hdiv_mem a k
-          (koszulMultigradedDifferential ℳ a k z)).1 =
-      koszulCoeffProj K n N (k + 1) t z.1 := by
+          (koszulMultigradedDifferential ℳ a k z)).val =
+      koszulCoeffProj K n N (k + 1) t z.val := by
   rw [Submodule.coe_add, map_add, koszulMultigradedDifferential_apply,
     koszulCoeffProj_koszulHomotopyAux]
   simp only [hj, ↓reduceDIte]
@@ -1055,10 +1062,10 @@ private lemma homotopy_add_coord_of_mem {N : Type w} [AddCommGroup N] [Module K 
   refine finset_sum_add_eq_single j₀ ?_ fun i hij ↦ ?_
   · simp only [hj, ↓reduceDIte, zero_add, Set.powersetCard.val_ofCard, Finset.mem_erase,
       ne_eq, not_true_eq_false, false_and, Finset.insert_erase hj, map_zsmul]
-    rw [koszulCoeffProj_congr (s₂ := t) (by simp) z.1, unit_zsmul_zsmul]
+    rw [koszulCoeffProj_congr (s₂ := t) (by simp) z.val, unit_zsmul_zsmul]
     have ha1 : 1 ≤ (a - finsetExpInt t.val) j₀ := by
-      simp only [Finsupp.coe_sub, Pi.sub_apply, finsetExpInt_apply, hj, ↓reduceIte]; omega
-    exact hdiv_self ha1 ((mem_koszulModulePiece_iff.mp z.2) t)
+      simp only [FunLike.coe_sub, Pi.sub_apply, finsetExpInt_apply, hj, ↓reduceIte]; omega
+    exact hdiv_self ha1 ((mem_koszulModulePiece_iff.mp z.property) t)
   · by_cases hit : i ∈ t.val
     · simp only [hit, ↓reduceDIte, Set.powersetCard.val_ofCard, Finset.mem_erase, hij,
         ne_eq, not_false_eq_true, true_and, map_zero, smul_zero, add_zero]
@@ -1069,8 +1076,8 @@ private lemma homotopy_add_coord_of_mem {N : Type w} [AddCommGroup N] [Module K 
           (by rw [Finset.card_insert_of_notMem (by simp [hit]),
                 Finset.card_erase_of_mem hj, t.prop]; omega)
       have h1 : ∀ {s₁ : Set.powersetCard (Fin n) (k + 1)}, s₁.val = u.val →
-          koszulCoeffProj K n N (k + 1) s₁ z.1 = koszulCoeffProj K n N (k + 1) u z.1 :=
-        fun h ↦ koszulCoeffProj_congr h z.1
+          koszulCoeffProj K n N (k + 1) s₁ z.val = koszulCoeffProj K n N (k + 1) u z.val :=
+        fun h ↦ koszulCoeffProj_congr h z.val
       rw [h1 (by
         ext m; simp only [Set.powersetCard.val_ofCard, Finset.mem_erase, Finset.mem_insert, u]
         exact ⟨fun ⟨hmj, hm⟩ ↦ hm.elim Or.inl fun hmt ↦ Or.inr ⟨hmj, hmt⟩,
@@ -1107,11 +1114,11 @@ private lemma koszulMultigradedDifferential_homotopy_add {N : Type w} [AddCommGr
     refine finset_sum_eq_single_val j₀ ?_ fun i hij ↦ ?_
     · simp only [hj, ↓reduceDIte, koszulCoeffProj_koszulHomotopyAux,
         Set.powersetCard.val_ofCard, Finset.mem_insert_self]
-      rw [koszulCoeffProj_congr (s₂ := t) (by simp [Finset.erase_insert hj]) z.1,
+      rw [koszulCoeffProj_congr (s₂ := t) (by simp [Finset.erase_insert hj]) z.val,
         zsmul_X_zsmul, ← Units.val_mul, Int.units_mul_self, Units.val_one, one_zsmul]
       have ha2 : 2 ≤ (a - finsetExpInt t.val) j₀ := by
-        simp only [Finsupp.coe_sub, Pi.sub_apply, finsetExpInt_apply, hj, ↓reduceIte]; omega
-      exact hX_div ha2 ((mem_koszulModulePiece_iff.mp z.2) t)
+        simp only [FunLike.coe_sub, Pi.sub_apply, finsetExpInt_apply, hj, ↓reduceIte]; omega
+      exact hX_div ha2 ((mem_koszulModulePiece_iff.mp z.property) t)
     · by_cases hit : i ∈ t.val
       · simp only [hit, ↓reduceDIte]
       · simp only [hit, ↓reduceDIte, koszulCoeffProj_koszulHomotopyAux,
@@ -1162,7 +1169,7 @@ theorem subsingleton_koszulModulePiece_idealFactor_of_squarefree_of_lt
     Subsingleton (koszulModulePiece (idealFactorMultigradedPiece K I J) p a) := by
   refine ⟨fun z₁ z₂ ↦ ?_⟩
   suffices h0 : ∀ z ∈ koszulModulePiece (idealFactorMultigradedPiece K I J) p a, z = 0 by
-    exact Subtype.ext ((h0 z₁.1 z₁.2).trans (h0 z₂.1 z₂.2).symm)
+    exact Subtype.ext ((h0 z₁.val z₁.property).trans (h0 z₂.val z₂.property).symm)
   intro z hz
   apply (koszulCoeffEquiv K n (idealFactor I J) p).injective; ext s
   rw [koszulCoeffEquiv_apply, koszulCoeffEquiv_apply, LinearMap.map_zero]
@@ -1178,7 +1185,7 @@ theorem subsingleton_koszulModulePiece_idealFactor_of_squarefree_of_lt
       · have hne : a j ≠ 1 := fun h1 ↦ hjA (Finset.mem_filter.mpr ⟨Finset.mem_univ j, h1⟩); omega
     have hsA : s.val ⊆ A := fun j hjs ↦ by
       have hnn := hneg j; have := (ha j).2
-      simp only [Finsupp.coe_sub, Pi.sub_apply, finsetExpInt_apply, hjs, ↓reduceIte] at hnn
+      simp only [FunLike.coe_sub, Pi.sub_apply, finsetExpInt_apply, hjs, ↓reduceIte] at hnn
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ j, by omega⟩
     have hdeg : a - finsetExpInt s.val = natToIntMultigrade (finsetExp (A \ s.val)) := by
       rw [← finsetExpInt_def, finsetExpInt_sdiff hsA, haA]
@@ -1252,7 +1259,8 @@ theorem le_mvPolyGradedDepth_idealFactor {n d : ℕ}
         induction y₁ using Submodule.Quotient.induction_on with | H x₁ =>
         induction y₂ using Submodule.Quotient.induction_on with | H x₂ =>
         exact congrArg Submodule.Quotient.mk (Subtype.ext
-          ((Ideal.mem_bot.mp (hIbot ▸ x₁.2)).trans (Ideal.mem_bot.mp (hIbot ▸ x₂.2)).symm))⟩
+          ((Ideal.mem_bot.mp (hIbot ▸ x₁.property)).trans
+            (Ideal.mem_bot.mp (hIbot ▸ x₂.property)).symm))⟩
 
 end IdealFactorKoszul
 
@@ -1328,15 +1336,14 @@ private lemma not_exactAt_one_of_single_mem_fin
   have hz_ker : z ∈ LinearMap.ker (koszulMultigradedDifferential ℳ (finsetExpInt A) 0) := by
     rw [LinearMap.mem_ker]; apply Subtype.ext; rw [koszulMultigradedDifferential_apply]
     apply (koszulCoeffEquiv ℚ m (idealFactor I J) 0).injective; ext s0
-    have hs0 : s0.val = ∅ := Finset.card_eq_zero.mp s0.prop
     rw [Submodule.coe_zero, koszulCoeffEquiv_apply, koszulCoeffEquiv_apply, map_zero,
       koszulCoeffProj_koszulModuleDifferential]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    have hi_not : i ∉ s0.val := by simp [hs0]
+    have hi_not : i ∉ s0.val := by simp
     simp only [hi_not, ↓reduceDIte]
     by_cases hij : i = j₀
     · rcases hij with rfl
-      rw [koszulCoeffProj_congr (s₂ := t0) (by ext k; simp [hs0, t0]) z.1]
+      rw [koszulCoeffProj_congr (s₂ := t0) (by ext k; simp [t0]) z.val]
       change (ExteriorAlgebra.basisEraseSign i _ : ℤ) • ((MvPolynomial.X i : S) •
         koszulCoeffProj ℚ m _ 1 t0 (b.exteriorPower 1 t0 ⊗ₜ[S] yB)) = 0
       rw [koszulCoeffProj_basis_tmul, ite_eq_left_iff.mpr (fun h ↦ absurd rfl h)]
@@ -1344,11 +1351,11 @@ private lemma not_exactAt_one_of_single_mem_fin
         rw [squarefreeMonomial_eq_monomial_finsetExp, squarefreeMonomial_eq_monomial_finsetExp,
           X, monomial_mul_monomial, one_mul]
         refine congrArg (monomial · (1 : ℚ)) ?_; ext k
-        simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply, finsetExp_apply, hB,
+        simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_apply, finsetExp_apply, hB,
           Finset.mem_erase]
         by_cases hki : k = i
         · subst hki; simp [hA]
-        · simp [hki, Ne.symm hki, hA]
+        · simp [hki, hA]
       have hXi : (MvPolynomial.X i : S) • yB = 0 := by
         rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap]
         change MvPolynomial.X i * squarefreeMonomial ℚ B ∈ J; rw [hmul]; exact hAJ
@@ -1357,7 +1364,7 @@ private lemma not_exactAt_one_of_single_mem_fin
           (by rw [Finset.card_insert_of_notMem hi_not, s0.prop]) := fun heq ↦ by
         have hmem : j₀ ∈ (Set.powersetCard.ofCard (s := insert i s0.val)
             (by rw [Finset.card_insert_of_notMem hi_not, s0.prop])).val := heq ▸ by simp [t0]
-        simp [hs0, Ne.symm hij] at hmem
+        simp [Ne.symm hij] at hmem
       change (ExteriorAlgebra.basisEraseSign i _ : ℤ) • ((MvPolynomial.X i : S) •
         koszulCoeffProj ℚ m _ 1 _ (b.exteriorPower 1 t0 ⊗ₜ[S] yB)) = 0
       rw [koszulCoeffProj_basis_tmul, ite_eq_right_iff.mpr (fun h ↦ absurd h hne),

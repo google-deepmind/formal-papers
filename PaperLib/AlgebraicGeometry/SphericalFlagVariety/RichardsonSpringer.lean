@@ -1,5 +1,7 @@
 module
 
+
+public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 public import TauCeti.GroupTheory.Coxeter.Bruhat
 public import TauCeti.GroupTheory.Perm.Coxeter
 
@@ -17,9 +19,9 @@ rank.
 
 - `CoxeterMatrix.IsDiagramAutomorphism`, `CoxeterMatrix.IsDiagramInvolution`: diagram automorphisms
   and involutive diagram automorphisms $\theta : B \simeq B$ preserving the Coxeter matrix entries.
-- `CoxeterSystem.diagramAut`: the canonical group automorphism $\tilde{\theta} : W \simeq_* W$
-  lifting a diagram automorphism $\theta$ on simple generators, preserving Coxeter length, descents,
-  reflections, Bruhat steps, and the Bruhat partial order.
+- `CoxeterSystem.length_diagramAut`, `CoxeterSystem.bruhatLE_diagramAut_iff`: extensions of
+  `CoxeterSystem.diagramAut` showing that the lifted automorphism $\tilde{\theta} : W \simeq_* W$
+  preserves Coxeter length, descents, reflections, Bruhat steps, and the Bruhat partial order.
 - `CoxeterSystem.IsTwistedInvolution`, `CoxeterSystem.twistedInvolutions`: the predicate
   $\tilde{\theta}(w) = w^{-1}$ and the set $\mathcal{I}(\theta)$ of $\theta$-twisted involutions.
 - `CoxeterSystem.richardsonSpringerStep`, `CoxeterSystem.richardsonSpringerWord`: the
@@ -42,7 +44,7 @@ variable {B : Type*}
 
 /-- A bijection $\theta : B \simeq B$ is a *diagram automorphism* of a Coxeter matrix $M$ if
 $M(\theta(i), \theta(j)) = M(i, j)$ for all $i, j \in B$. -/
-def IsDiagramAutomorphism (M : CoxeterMatrix B) (θ : B ≃ B) : Prop :=
+abbrev IsDiagramAutomorphism (M : CoxeterMatrix B) (θ : B ≃ B) : Prop :=
   ∀ i j : B, M (θ i) (θ j) = M i j
 
 /-- Definitional unfolding of `CoxeterMatrix.IsDiagramAutomorphism`. -/
@@ -52,7 +54,6 @@ theorem isDiagramAutomorphism_def (M : CoxeterMatrix B) (θ : B ≃ B) :
 
 /-- A bijection $\theta : B \simeq B$ is a diagram automorphism of $M$ if and only if
 $M(\theta(i), \theta(j)) = M(i, j)$ for all $i, j \in B$. -/
-@[grind =]
 theorem isDiagramAutomorphism_iff {M : CoxeterMatrix B} {θ : B ≃ B} :
     M.IsDiagramAutomorphism θ ↔ ∀ i j : B, M (θ i) (θ j) = M i j :=
   Iff.rfl
@@ -75,7 +76,7 @@ theorem IsDiagramAutomorphism.trans {M : CoxeterMatrix B} {θ₁ θ₂ : B ≃ B
 
 /-- A bijection $\theta : B \simeq B$ is a *diagram involution* of a Coxeter matrix $M$ if it is a
 diagram automorphism and satisfies $\theta(\theta(i)) = i$ for all $i \in B$. -/
-def IsDiagramInvolution (M : CoxeterMatrix B) (θ : B ≃ B) : Prop :=
+abbrev IsDiagramInvolution (M : CoxeterMatrix B) (θ : B ≃ B) : Prop :=
   M.IsDiagramAutomorphism θ ∧ Function.Involutive θ
 
 /-- Definitional unfolding of `CoxeterMatrix.IsDiagramInvolution`. -/
@@ -85,7 +86,6 @@ theorem isDiagramInvolution_def (M : CoxeterMatrix B) (θ : B ≃ B) :
 
 /-- A bijection $\theta : B \simeq B$ is a diagram involution of $M$ if and only if it is both a
 diagram automorphism of $M$ and an involution on $B$. -/
-@[grind =]
 theorem isDiagramInvolution_iff {M : CoxeterMatrix B} {θ : B ≃ B} :
     M.IsDiagramInvolution θ ↔ M.IsDiagramAutomorphism θ ∧ Function.Involutive θ :=
   Iff.rfl
@@ -149,104 +149,45 @@ theorem isLiftable_simple_comp {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ)
   rw [← hθ i j]
   exact cs.simple_mul_simple_pow (θ i) (θ j)
 
-/-- The canonical group automorphism $\tilde{\theta} : W \simeq_* W$ induced by a diagram
-automorphism $\theta$ of $M$, sending $s_i$ to $s_{\theta(i)}$ for every $i \in B$. -/
-def diagramAut {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ) : W ≃* W :=
-  MonoidHom.toMulEquiv
-    (cs.lift ⟨fun i ↦ cs.simple (θ i), cs.isLiftable_simple_comp hθ⟩)
-    (cs.lift ⟨fun i ↦ cs.simple (θ.symm i), cs.isLiftable_simple_comp hθ.symm⟩)
-    (cs.ext_simple fun i ↦ by simp)
-    (cs.ext_simple fun i ↦ by simp)
-
-/-- Definitional unfolding of `CoxeterSystem.diagramAut` in terms of `CoxeterSystem.lift`. -/
-theorem diagramAut_def {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ) :
-    cs.diagramAut hθ = MonoidHom.toMulEquiv
-      (cs.lift ⟨fun i ↦ cs.simple (θ i), cs.isLiftable_simple_comp hθ⟩)
-      (cs.lift ⟨fun i ↦ cs.simple (θ.symm i), cs.isLiftable_simple_comp hθ.symm⟩)
-      (cs.ext_simple fun i ↦ by simp)
-      (cs.ext_simple fun i ↦ by simp) :=
-  rfl
-
-/-- The lifted diagram automorphism $\tilde{\theta}$ sends each simple generator $s_i$ to
-$s_{\theta(i)}$. -/
-@[simp]
-theorem diagramAut_apply_simple {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ) (i : B) :
-    cs.diagramAut hθ (cs.simple i) = cs.simple (θ i) :=
-  cs.lift_apply_simple _ i
-
-/-- The inverse of the induced group automorphism $\tilde{\theta}$ is the lift of $\theta^{-1}$. -/
-theorem diagramAut_symm {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ) :
-    (cs.diagramAut hθ).symm = cs.diagramAut hθ.symm :=
-  rfl
-
 /-- Applying the inverse of the lifted automorphism $\tilde{\theta}$ to $w \in W$ coincides with
 applying the lift of $\theta^{-1}$. -/
 @[simp]
 theorem diagramAut_symm_apply {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ) (w : W) :
-    (cs.diagramAut hθ).symm w = cs.diagramAut hθ.symm w :=
-  rfl
+    (cs.diagramAut θ hθ).symm w = cs.diagramAut θ.symm hθ.symm w :=
+  congrArg (· w) (cs.diagramAut_symm θ hθ hθ.symm)
 
 /-- Left cancellation between the lifted diagram automorphisms $\widetilde{\theta^{-1}}$ and
 $\tilde{\theta}$: $\widetilde{\theta^{-1}}(\tilde{\theta}(w)) = w$ for all $w \in W$. -/
 @[simp]
 theorem diagramAut_symm_diagramAut {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ) (w : W) :
-    cs.diagramAut hθ.symm (cs.diagramAut hθ w) = w :=
-  (cs.diagramAut hθ).symm_apply_apply w
+    cs.diagramAut θ.symm hθ.symm (cs.diagramAut θ hθ w) = w := by
+  rw [← cs.diagramAut_symm_apply hθ, MulEquiv.symm_apply_apply]
 
 /-- Right cancellation between the lifted diagram automorphisms $\tilde{\theta}$ and
 $\widetilde{\theta^{-1}}$: $\tilde{\theta}(\widetilde{\theta^{-1}}(w)) = w$ for all $w \in W$. -/
 @[simp]
 theorem diagramAut_diagramAut_symm {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ) (w : W) :
-    cs.diagramAut hθ (cs.diagramAut hθ.symm w) = w :=
-  (cs.diagramAut hθ).apply_symm_apply w
-
-/-- The identity diagram automorphism on $B$ lifts to the identity automorphism of $W$. -/
-@[simp]
-theorem diagramAut_refl :
-    cs.diagramAut (CoxeterMatrix.isDiagramAutomorphism_refl M) = MulEquiv.refl W :=
-  MulEquiv.toMonoidHom_injective (cs.ext_simple fun i ↦ by simp)
-
-/-- Lifting diagram automorphisms commutes with composition of equivalences. -/
-theorem diagramAut_trans {θ₁ θ₂ : B ≃ B}
-    (h₁ : M.IsDiagramAutomorphism θ₁) (h₂ : M.IsDiagramAutomorphism θ₂) :
-    cs.diagramAut (h₁.trans h₂) = (cs.diagramAut h₁).trans (cs.diagramAut h₂) :=
-  MulEquiv.toMonoidHom_injective (cs.ext_simple fun i ↦ by simp)
+    cs.diagramAut θ hθ (cs.diagramAut θ.symm hθ.symm w) = w := by
+  rw [← cs.diagramAut_symm_apply hθ, MulEquiv.apply_symm_apply]
 
 /-- Uniqueness of the group automorphism lifting a diagram automorphism $\theta$: any group
 automorphism $\varphi : W \simeq_* W$ sending $s_i$ to $s_{\theta(i)}$ for all $i \in B$ equals
 $\tilde{\theta}$. -/
 theorem eq_diagramAut_of_apply_simple {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ)
     {φ : W ≃* W} (hφ : ∀ i : B, φ (cs.simple i) = cs.simple (θ i)) :
-    φ = cs.diagramAut hθ :=
-  MulEquiv.toMonoidHom_injective (cs.ext_simple fun i ↦ by simp [hφ i])
-
-/-- Uniqueness of the monoid homomorphism lifting a diagram automorphism $\theta$: any monoid
-homomorphism $\varphi : W \to_* W$ sending $s_i$ to $s_{\theta(i)}$ for all $i \in B$ equals
-$\tilde{\theta}$ as a monoid homomorphism. -/
-theorem monoidHom_eq_diagramAut_of_apply_simple {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ)
-    {φ : W →* W} (hφ : ∀ i : B, φ (cs.simple i) = cs.simple (θ i)) :
-    φ = (cs.diagramAut hθ).toMonoidHom :=
-  cs.ext_simple fun i ↦ by simp [hφ i]
-
-/-- Applying $\tilde{\theta}$ to the product of a word maps each letter via $\theta$. -/
-@[simp]
-theorem diagramAut_wordProd {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ) (ω : List B) :
-    cs.diagramAut hθ (cs.wordProd ω) = cs.wordProd (ω.map θ) := by
-  induction ω with
-  | nil => simp
-  | cons i ω ih =>
-    rw [List.map_cons, wordProd_cons, wordProd_cons, map_mul, diagramAut_apply_simple, ih]
+    φ = cs.diagramAut θ hθ :=
+  MulEquiv.toMonoidHom_injective (cs.eq_diagramAut_of_forall_apply_simple_eq θ hθ φ.toMonoidHom hφ)
 
 /-- The induced group automorphism $\tilde{\theta}$ preserves Coxeter length. -/
 @[simp]
 theorem length_diagramAut {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ) (w : W) :
-    cs.length (cs.diagramAut hθ w) = cs.length w :=
+    cs.length (cs.diagramAut θ hθ w) = cs.length w :=
   le_antisymm
-    (cs.length_apply_le_of_map_simple cs (cs.diagramAut hθ).toMonoidHom θ
-      (cs.diagramAut_apply_simple hθ) w)
+    (cs.length_apply_le_of_map_simple cs (cs.diagramAut θ hθ).toMonoidHom θ
+      (cs.diagramAut_simple θ hθ) w)
     (by
-      have h := cs.length_apply_le_of_map_simple cs (cs.diagramAut hθ.symm).toMonoidHom θ.symm
-        (cs.diagramAut_apply_simple hθ.symm) (cs.diagramAut hθ w)
+      have h := cs.length_apply_le_of_map_simple cs (cs.diagramAut θ.symm hθ.symm).toMonoidHom
+        θ.symm (cs.diagramAut_simple θ.symm hθ.symm) (cs.diagramAut θ hθ w)
       simpa using h)
 
 /-- The induced group automorphism $\tilde{\theta}$ carries left descents at $i$ to left descents
@@ -254,8 +195,8 @@ at $\theta(i)$. -/
 @[simp]
 theorem isLeftDescent_diagramAut_iff {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ)
     {w : W} {i : B} :
-    cs.IsLeftDescent (cs.diagramAut hθ w) (θ i) ↔ cs.IsLeftDescent w i := by
-  rw [cs.isLeftDescent_iff, cs.isLeftDescent_iff, ← cs.diagramAut_apply_simple hθ i,
+    cs.IsLeftDescent (cs.diagramAut θ hθ w) (θ i) ↔ cs.IsLeftDescent w i := by
+  rw [cs.isLeftDescent_iff, cs.isLeftDescent_iff, ← cs.diagramAut_simple θ hθ i,
     ← map_mul, cs.length_diagramAut, cs.length_diagramAut]
 
 /-- The induced group automorphism $\tilde{\theta}$ carries right descents at $i$ to right descents
@@ -263,58 +204,57 @@ at $\theta(i)$. -/
 @[simp]
 theorem isRightDescent_diagramAut_iff {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ)
     {w : W} {i : B} :
-    cs.IsRightDescent (cs.diagramAut hθ w) (θ i) ↔ cs.IsRightDescent w i := by
-  rw [cs.isRightDescent_iff, cs.isRightDescent_iff, ← cs.diagramAut_apply_simple hθ i,
+    cs.IsRightDescent (cs.diagramAut θ hθ w) (θ i) ↔ cs.IsRightDescent w i := by
+  rw [cs.isRightDescent_iff, cs.isRightDescent_iff, ← cs.diagramAut_simple θ hθ i,
     ← map_mul, cs.length_diagramAut, cs.length_diagramAut]
 
 private theorem isReflection_diagramAut {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ)
-    {t : W} (ht : cs.IsReflection t) : cs.IsReflection (cs.diagramAut hθ t) := by
+    {t : W} (ht : cs.IsReflection t) : cs.IsReflection (cs.diagramAut θ hθ t) := by
   obtain ⟨u, i, rfl⟩ := ht
-  exact ⟨cs.diagramAut hθ u, θ i, by simp⟩
+  exact ⟨cs.diagramAut θ hθ u, θ i, by simp⟩
 
 /-- The induced group automorphism $\tilde{\theta}$ preserves the set of Coxeter reflections. -/
 @[simp]
 theorem isReflection_diagramAut_iff {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ) {t : W} :
-    cs.IsReflection (cs.diagramAut hθ t) ↔ cs.IsReflection t :=
+    cs.IsReflection (cs.diagramAut θ hθ t) ↔ cs.IsReflection t :=
   ⟨fun h ↦ by simpa using cs.isReflection_diagramAut hθ.symm h, cs.isReflection_diagramAut hθ⟩
 
 private theorem bruhatStep_diagramAut {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ)
     {u v : W} (h : cs.BruhatStep u v) :
-    cs.BruhatStep (cs.diagramAut hθ u) (cs.diagramAut hθ v) := by
+    cs.BruhatStep (cs.diagramAut θ hθ u) (cs.diagramAut θ hθ v) := by
   obtain ⟨t, ht, rfl, hlt⟩ := cs.bruhatStep_iff.mp h
-  refine cs.bruhatStep_iff.mpr ⟨cs.diagramAut hθ t, cs.isReflection_diagramAut hθ ht,
+  refine cs.bruhatStep_iff.mpr ⟨cs.diagramAut θ hθ t, cs.isReflection_diagramAut hθ ht,
     map_mul _ _ _, ?_⟩
   rwa [cs.length_diagramAut, cs.length_diagramAut]
 
 /-- The induced group automorphism $\tilde{\theta}$ preserves directed edges of the Bruhat graph. -/
 @[simp]
 theorem bruhatStep_diagramAut_iff {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ) {u v : W} :
-    cs.BruhatStep (cs.diagramAut hθ u) (cs.diagramAut hθ v) ↔ cs.BruhatStep u v :=
+    cs.BruhatStep (cs.diagramAut θ hθ u) (cs.diagramAut θ hθ v) ↔ cs.BruhatStep u v :=
   ⟨fun h ↦ by simpa using cs.bruhatStep_diagramAut hθ.symm h, cs.bruhatStep_diagramAut hθ⟩
 
 private theorem bruhatLE_diagramAut {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ)
     {u v : W} (h : cs.BruhatLE u v) :
-    cs.BruhatLE (cs.diagramAut hθ u) (cs.diagramAut hθ v) := by
+    cs.BruhatLE (cs.diagramAut θ hθ u) (cs.diagramAut θ hθ v) := by
   rw [bruhatLE_iff_reflTransGen] at h ⊢
-  exact Relation.ReflTransGen.lift (cs.diagramAut hθ)
+  exact Relation.ReflTransGen.lift (cs.diagramAut θ hθ)
     (fun _ _ hxy ↦ cs.bruhatStep_diagramAut hθ hxy) u v h
 
 /-- The induced group automorphism $\tilde{\theta}$ is an order automorphism for the Bruhat
 order. -/
 @[simp]
 theorem bruhatLE_diagramAut_iff {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ) {u v : W} :
-    cs.BruhatLE (cs.diagramAut hθ u) (cs.diagramAut hθ v) ↔ cs.BruhatLE u v :=
+    cs.BruhatLE (cs.diagramAut θ hθ u) (cs.diagramAut θ hθ v) ↔ cs.BruhatLE u v :=
   ⟨fun h ↦ by simpa using cs.bruhatLE_diagramAut hθ.symm h, cs.bruhatLE_diagramAut hθ⟩
 
 /-- When $\theta$ is a diagram involution, its lift $\tilde{\theta}$ is an involutive group
 automorphism of $W$. -/
 theorem diagramAut_diagramAut_apply {θ : B ≃ B} (hθ : M.IsDiagramInvolution θ) (w : W) :
-    cs.diagramAut hθ.1 (cs.diagramAut hθ.1 w) = w := by
-  have heq : (cs.diagramAut hθ.1).trans (cs.diagramAut hθ.1) = MulEquiv.refl W := by
-    rw [← diagramAut_trans, ← diagramAut_refl]
-    congr 1
-    ext i
-    exact hθ.2 i
+    cs.diagramAut θ hθ.1 (cs.diagramAut θ hθ.1 w) = w := by
+  have htr : θ.trans θ = Equiv.refl B := by ext i; exact hθ.2 i
+  have heq : (cs.diagramAut θ hθ.1).trans (cs.diagramAut θ hθ.1) = MulEquiv.refl W := by
+    rw [cs.diagramAut_trans θ hθ.1 θ hθ.1 (hθ.1.trans hθ.1)]
+    simp [htr]
   exact congr($heq w)
 
 end DiagramAutomorphismLift
@@ -326,18 +266,18 @@ variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 /-- An element $w \in W$ is a *$\theta$-twisted involution* for a diagram automorphism $\theta$ if
 $\tilde{\theta}(w) = w^{-1}$. -/
 def IsTwistedInvolution {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ) (w : W) : Prop :=
-  cs.diagramAut hθ w = w⁻¹
+  cs.diagramAut θ hθ w = w⁻¹
 
 /-- Definitional unfolding of `CoxeterSystem.IsTwistedInvolution`. -/
 theorem isTwistedInvolution_def {θ : B ≃ B} (hθ : M.IsDiagramAutomorphism θ) (w : W) :
-    cs.IsTwistedInvolution hθ w = (cs.diagramAut hθ w = w⁻¹) :=
+    cs.IsTwistedInvolution hθ w = (cs.diagramAut θ hθ w = w⁻¹) :=
   rfl
 
 /-- An element $w \in W$ is a $\theta$-twisted involution if and only if
 $\tilde{\theta}(w) = w^{-1}$. -/
 @[grind =]
 theorem isTwistedInvolution_iff {θ : B ≃ B} {hθ : M.IsDiagramAutomorphism θ} {w : W} :
-    cs.IsTwistedInvolution hθ w ↔ cs.diagramAut hθ w = w⁻¹ :=
+    cs.IsTwistedInvolution hθ w ↔ cs.diagramAut θ hθ w = w⁻¹ :=
   Iff.rfl
 
 /-- The set $\mathcal{I}(\theta)$ of $\theta$-twisted involutions in $W$. -/
@@ -359,7 +299,7 @@ theorem mem_twistedInvolutions_iff {θ : B ≃ B} {hθ : M.IsDiagramAutomorphism
 /-- An element $w \in W$ is a $\theta$-twisted involution if and only if
 $w \tilde{\theta}(w) = 1$. -/
 theorem isTwistedInvolution_iff_mul_eq_one {θ : B ≃ B} {hθ : M.IsDiagramAutomorphism θ} {w : W} :
-    cs.IsTwistedInvolution hθ w ↔ w * cs.diagramAut hθ w = 1 := by
+    cs.IsTwistedInvolution hθ w ↔ w * cs.diagramAut θ hθ w = 1 := by
   rw [isTwistedInvolution_iff, mul_eq_one_iff_inv_eq, eq_comm]
 
 /-- The identity element $1 \in W$ is a $\theta$-twisted involution. -/
@@ -395,7 +335,7 @@ theorem IsTwistedInvolution.simple_mul_mul_simple {θ : B ≃ B} (hθ : M.IsDiag
     {w : W} (hw : cs.IsTwistedInvolution hθ.1 w) (i : B) :
     cs.IsTwistedInvolution hθ.1 (cs.simple i * w * cs.simple (θ i)) := by
   rw [isTwistedInvolution_iff] at hw ⊢
-  rw [map_mul, map_mul, diagramAut_apply_simple, diagramAut_apply_simple, hθ.2 i, hw]
+  rw [map_mul, map_mul, diagramAut_simple, diagramAut_simple, hθ.2 i, hw]
   simp [mul_assoc]
 
 /-- Descent symmetry for $\theta$-twisted involutions: for a diagram involution $\theta$ and
@@ -415,9 +355,9 @@ theorem IsTwistedInvolution.simple_mul_of_comm {θ : B ≃ B} (hθ : M.IsDiagram
   rw [isTwistedInvolution_iff] at hw
   rw [isTwistedInvolution_iff_mul_eq_one]
   calc
-    (cs.simple i * w) * cs.diagramAut hθ.1 (cs.simple i * w)
+    (cs.simple i * w) * cs.diagramAut θ hθ.1 (cs.simple i * w)
       = (w * cs.simple (θ i)) * (cs.simple (θ i) * w⁻¹) := by
-        rw [map_mul, diagramAut_apply_simple, hcomm, hw]
+        rw [map_mul, diagramAut_simple, hcomm, hw]
     _ = 1 := by simp [mul_assoc]
 
 end TwistedInvolutionClosure
@@ -859,13 +799,15 @@ open TauCeti
 /-- On $\mathfrak{S}_3$ (`TauCeti.permCoxeterSystem 3`, type $A_2$), the diagram involution
 $\mathrm{revPerm}$ lifts to conjugation by the longest permutation $\mathrm{revPerm}$. -/
 theorem permCoxeterSystem_three_diagramAut_eq_conj :
-    (permCoxeterSystem 3).diagramAut CoxeterMatrix.isDiagramInvolution_A_two_revPerm.1 =
+    (permCoxeterSystem 3).diagramAut Fin.revPerm
+        CoxeterMatrix.isDiagramInvolution_A_two_revPerm.1 =
       MulAut.conj (Fin.revPerm : Equiv.Perm (Fin 3)) := by
   refine MulEquiv.toMonoidHom_injective ((permCoxeterSystem 3).ext_simple fun i ↦ ?_)
-  change (permCoxeterSystem 3).diagramAut CoxeterMatrix.isDiagramInvolution_A_two_revPerm.1
-    ((permCoxeterSystem 3).simple i) =
-      MulAut.conj (Fin.revPerm : Equiv.Perm (Fin 3)) ((permCoxeterSystem 3).simple i)
-  rw [CoxeterSystem.diagramAut_apply_simple, permCoxeterSystem_simple (n := 3),
+  change (permCoxeterSystem 3).diagramAut Fin.revPerm
+      CoxeterMatrix.isDiagramInvolution_A_two_revPerm.1
+      ((permCoxeterSystem 3).simple i) =
+    MulAut.conj (Fin.revPerm : Equiv.Perm (Fin 3)) ((permCoxeterSystem 3).simple i)
+  rw [CoxeterSystem.diagramAut_simple, permCoxeterSystem_simple (n := 3),
     permCoxeterSystem_simple (n := 3), MulAut.conj_apply]
   fin_cases i <;>
     simp only [BraidGroup.transposition_eq_swap_castSucc_succ] <;> decide
@@ -884,7 +826,7 @@ theorem not_isTwistedInvolution_permCoxeterSystem_three_simple_zero :
     ¬ (permCoxeterSystem 3).IsTwistedInvolution
         CoxeterMatrix.isDiagramInvolution_A_two_revPerm.1
         ((permCoxeterSystem 3).simple 0) := by
-  rw [IsTwistedInvolution, diagramAut_apply_simple, inv_simple,
+  rw [IsTwistedInvolution, diagramAut_simple, inv_simple,
     permCoxeterSystem_simple (n := 3), permCoxeterSystem_simple (n := 3)]
   simp only [BraidGroup.transposition_eq_swap_castSucc_succ]
   decide

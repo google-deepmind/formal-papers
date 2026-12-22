@@ -82,6 +82,11 @@ Reusable ordered-graph infrastructure extending `PaperLib.Combinatorics.OrderedG
 `PaperLib.Combinatorics.OrderedGraph.TuranDensity` (Pach–Tardos interval chromatic number,
 ordered complete multipartite blow-ups, Bárány–Valtr / Balogh–Li–Treglown order separation, and
 ordered Erdős–Stone–Simonovits).
+
+## References
+
+* Andrea Freschi, Andrew Treglown, *Dirac-type results for tilings and coverings in ordered
+  graphs*, arXiv:2112.02909 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -427,19 +432,20 @@ private lemma intervalPrefixSum_add_le_prefixSum {r : ℕ} (sizes : Fin r → �
 
 private lemma exists_intervalBlock_index {r : ℕ} (sizes : Fin r → ℕ)
     (v : Fin (∑ i : Fin r, sizes i)) :
-    ∃ i : Fin r, intervalPrefixSum sizes i ≤ v.1 ∧ v.1 < intervalPrefixSum sizes i + sizes i := by
-  have hne : (Finset.univ.filter (fun i : Fin r ↦ intervalPrefixSum sizes i ≤ v.1)).Nonempty := by
+    ∃ i : Fin r, intervalPrefixSum sizes i ≤ v.val ∧
+        v.val < intervalPrefixSum sizes i + sizes i := by
+  have hne : (Finset.univ.filter (fun i : Fin r ↦ intervalPrefixSum sizes i ≤ v.val)).Nonempty := by
     have hr : 0 < r := by
       by_contra h0; have hr0 : r = 0 := by omega
       subst hr0; have hv := v.isLt; simp at hv
     refine ⟨⟨0, hr⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
     have hemp : Finset.univ.filter (· < (⟨0, hr⟩ : Fin r)) = ∅ := by ext j; simp [Fin.lt_def]
     simp [intervalPrefixSum_def, hemp]
-  let S := Finset.univ.filter (fun i : Fin r ↦ intervalPrefixSum sizes i ≤ v.1)
+  let S := Finset.univ.filter (fun i : Fin r ↦ intervalPrefixSum sizes i ≤ v.val)
   let i₀ := S.max' hne
   refine ⟨i₀, (Finset.mem_filter.mp (Finset.max'_mem S hne)).2, ?_⟩
   by_contra hge
-  have hge' : intervalPrefixSum sizes i₀ + sizes i₀ ≤ v.1 := Nat.le_of_not_lt hge
+  have hge' : intervalPrefixSum sizes i₀ + sizes i₀ ≤ v.val := Nat.le_of_not_lt hge
   have hni : i₀ ∉ Finset.univ.filter (· < i₀) := by simp
   by_cases hlast : (i₀ : ℕ) + 1 < r
   · let i₁ : Fin r := ⟨(i₀ : ℕ) + 1, hlast⟩
@@ -463,8 +469,8 @@ private lemma exists_intervalBlock_index {r : ℕ} (sizes : Fin r → ℕ)
 
 private lemma unique_intervalBlock_index {r : ℕ} (sizes : Fin r → ℕ)
     {v : Fin (∑ i : Fin r, sizes i)} {i j : Fin r}
-    (hi : intervalPrefixSum sizes i ≤ v.1 ∧ v.1 < intervalPrefixSum sizes i + sizes i)
-    (hj : intervalPrefixSum sizes j ≤ v.1 ∧ v.1 < intervalPrefixSum sizes j + sizes j) :
+    (hi : intervalPrefixSum sizes i ≤ v.val ∧ v.val < intervalPrefixSum sizes i + sizes i)
+    (hj : intervalPrefixSum sizes j ≤ v.val ∧ v.val < intervalPrefixSum sizes j + sizes j) :
     i = j := by
   by_contra hne
   rcases lt_or_gt_of_ne hne with hij | hji
@@ -474,14 +480,14 @@ private lemma unique_intervalBlock_index {r : ℕ} (sizes : Fin r → ℕ)
 /-- The canonical monotone map assigning each vertex of `Fin (∑ i, sizes i)` to the index
 `i : Fin r` of its consecutive interval block of length `sizes i`. -/
 def intervalPart {r : ℕ} (sizes : Fin r → ℕ) (v : Fin (∑ i : Fin r, sizes i)) : Fin r :=
-  (Finset.univ.filter (fun i : Fin r ↦ intervalPrefixSum sizes i ≤ v.1)).max' <| by
+  (Finset.univ.filter (fun i : Fin r ↦ intervalPrefixSum sizes i ≤ v.val)).max' <| by
     obtain ⟨i, hi, _⟩ := exists_intervalBlock_index sizes v
     exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩
 
 /-- Definitional expansion of `SimpleGraph.intervalPart`. -/
 theorem intervalPart_def {r : ℕ} (sizes : Fin r → ℕ) (v : Fin (∑ i : Fin r, sizes i)) :
     intervalPart sizes v =
-      (Finset.univ.filter (fun i : Fin r ↦ intervalPrefixSum sizes i ≤ v.1)).max'
+      (Finset.univ.filter (fun i : Fin r ↦ intervalPrefixSum sizes i ≤ v.val)).max'
         (by
           obtain ⟨i, hi, _⟩ := exists_intervalBlock_index sizes v
           exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩) := rfl
@@ -491,14 +497,14 @@ theorem intervalPart_def {r : ℕ} (sizes : Fin r → ℕ) (v : Fin (∑ i : Fin
 theorem intervalPart_eq_iff {r : ℕ} (sizes : Fin r → ℕ) (v : Fin (∑ i : Fin r, sizes i))
     (i : Fin r) :
     intervalPart sizes v = i ↔
-      intervalPrefixSum sizes i ≤ v.1 ∧ v.1 < intervalPrefixSum sizes i + sizes i := by
-  have hself : intervalPrefixSum sizes (intervalPart sizes v) ≤ v.1 ∧
-      v.1 < intervalPrefixSum sizes (intervalPart sizes v) + sizes (intervalPart sizes v) := by
+      intervalPrefixSum sizes i ≤ v.val ∧ v.val < intervalPrefixSum sizes i + sizes i := by
+  have hself : intervalPrefixSum sizes (intervalPart sizes v) ≤ v.val ∧
+      v.val < intervalPrefixSum sizes (intervalPart sizes v) + sizes (intervalPart sizes v) := by
     obtain ⟨j, hj₁, hj₂⟩ := exists_intervalBlock_index sizes v
-    let S := Finset.univ.filter (fun k : Fin r ↦ intervalPrefixSum sizes k ≤ v.1)
+    let S := Finset.univ.filter (fun k : Fin r ↦ intervalPrefixSum sizes k ≤ v.val)
     have hj_mem : j ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj₁⟩
     have hjle : j ≤ intervalPart sizes v := Finset.le_max' S j hj_mem
-    have hpart_le : intervalPrefixSum sizes (intervalPart sizes v) ≤ v.1 :=
+    have hpart_le : intervalPrefixSum sizes (intervalPart sizes v) ≤ v.val :=
       (Finset.mem_filter.mp (Finset.max'_mem S ⟨j, hj_mem⟩)).2
     rcases eq_or_lt_of_le hjle with rfl | hlt
     · exact ⟨hj₁, hj₂⟩
@@ -542,19 +548,19 @@ theorem lt_of_mem_intervalBlock {r : ℕ} (sizes : Fin r → ℕ) {i j : Fin r} 
 `j`-th element of `intervalBlock sizes i`. -/
 def intervalSigmaEquiv {r : ℕ} (sizes : Fin r → ℕ) :
     (Σ i : Fin r, Fin (sizes i)) ≃ Fin (∑ i : Fin r, sizes i) where
-  toFun p := ⟨intervalPrefixSum sizes p.1 + p.2.1,
+  toFun p := ⟨intervalPrefixSum sizes p.1 + p.2.val,
     lt_of_lt_of_le (Nat.add_lt_add_left p.2.isLt _) (intervalPrefixSum_add_le_sum sizes p.1)⟩
   invFun v := ⟨intervalPart sizes v,
-    ⟨v.1 - intervalPrefixSum sizes (intervalPart sizes v), by
+    ⟨v.val - intervalPrefixSum sizes (intervalPart sizes v), by
       have hv := (intervalPart_eq_iff sizes v (intervalPart sizes v)).mp rfl; omega⟩⟩
   left_inv p := by
     rcases p with ⟨i, j⟩
-    let v : Fin (∑ k : Fin r, sizes k) := ⟨intervalPrefixSum sizes i + j.1,
+    let v : Fin (∑ k : Fin r, sizes k) := ⟨intervalPrefixSum sizes i + j.val,
       lt_of_lt_of_le (Nat.add_lt_add_left j.isLt _) (intervalPrefixSum_add_le_sum sizes i)⟩
     have hpart : intervalPart sizes v = i :=
       (intervalPart_eq_iff sizes v i).mpr ⟨Nat.le_add_right _ _, Nat.add_lt_add_left j.isLt _⟩
     refine Sigma.ext hpart ((Fin.heq_ext_iff (congrArg sizes hpart)).mpr ?_)
-    change v.1 - intervalPrefixSum sizes (intervalPart sizes v) = j.1
+    change v.val - intervalPrefixSum sizes (intervalPart sizes v) = j.val
     rw [hpart]; dsimp [v]; omega
   right_inv v := by
     have hv := (intervalPart_eq_iff sizes v (intervalPart sizes v)).mp rfl
@@ -563,7 +569,7 @@ def intervalSigmaEquiv {r : ℕ} (sizes : Fin r → ℕ) :
 @[simp]
 theorem intervalSigmaEquiv_apply_val {r : ℕ} (sizes : Fin r → ℕ)
     (p : Σ i : Fin r, Fin (sizes i)) :
-    (intervalSigmaEquiv sizes p : ℕ) = intervalPrefixSum sizes p.1 + p.2.1 := rfl
+    (intervalSigmaEquiv sizes p : ℕ) = intervalPrefixSum sizes p.1 + p.2.val := rfl
 
 @[simp]
 theorem intervalPart_intervalSigmaEquiv {r : ℕ} (sizes : Fin r → ℕ)
@@ -583,16 +589,16 @@ theorem card_intervalBlock {r : ℕ} (sizes : Fin r → ℕ) (i : Fin r) :
   have hEq : intervalBlock sizes i =
       Finset.univ.map ⟨fun j : Fin (sizes i) ↦ intervalSigmaEquiv sizes ⟨i, j⟩,
         fun j₁ j₂ h ↦ by
-          have hv : intervalPrefixSum sizes i + j₁.1 = intervalPrefixSum sizes i + j₂.1 :=
+          have hv : intervalPrefixSum sizes i + j₁.val = intervalPrefixSum sizes i + j₂.val :=
             congrArg Fin.val h
           exact Fin.ext (by omega)⟩ := by
     ext v
     simp only [mem_intervalBlock, Finset.mem_map, Finset.mem_univ, true_and]
     refine ⟨fun hv ↦ ?_, fun ⟨j, hj⟩ ↦ hj ▸ intervalPart_intervalSigmaEquiv sizes ⟨i, j⟩⟩
     have hbounds := (intervalPart_eq_iff sizes v i).mp hv
-    exact ⟨⟨v.1 - intervalPrefixSum sizes i, by omega⟩,
+    exact ⟨⟨v.val - intervalPrefixSum sizes i, by omega⟩,
       Fin.ext (by
-        change intervalPrefixSum sizes i + (v.1 - intervalPrefixSum sizes i) = v.1
+        change intervalPrefixSum sizes i + (v.val - intervalPrefixSum sizes i) = v.val
         omega)⟩
   rw [hEq, Finset.card_map, Finset.card_univ, Fintype.card_fin]
 
@@ -653,7 +659,7 @@ theorem intervalChromaticNumber_orderedCompleteMultipartite {r : ℕ} (sizes : F
   · rw [le_intervalChromaticNumber_iff]
     intro k hk
     let f : P → Fin (∑ i : Fin r, sizes i) := fun i ↦
-      intervalSigmaEquiv sizes ⟨i.1, ⟨0, (Finset.mem_filter.mp i.2).2⟩⟩
+      intervalSigmaEquiv sizes ⟨i.val, ⟨0, (Finset.mem_filter.mp i.property).2⟩⟩
     have hpair : Pairwise (fun i j : P ↦ (orderedCompleteMultipartite sizes).Adj (f i) (f j)) :=
       fun _ _ hij ↦ by
         dsimp only
@@ -816,13 +822,13 @@ theorem orderedCompleteMultipartite_orderIso_of_partition {n r : ℕ}
       obtain ⟨j, hji, hwj⟩ := Finset.mem_biUnion.mp hw₁
       rw [Finset.mem_filter] at hji hw₂
       exact lt_irrefl w (hord j i hji.2 w hwj w hw₂.1)
-    have hcard_lt : #(Finset.univ.filter (fun w : Fin n ↦ w < u)) = u.1 := by
+    have hcard_lt : #(Finset.univ.filter (fun w : Fin n ↦ w < u)) = u.val := by
       have hEq : Finset.univ.filter (fun w : Fin n ↦ w < u) =
-          Finset.univ.map ⟨fun k : Fin u.1 ↦ ⟨k.1, k.isLt.trans u.isLt⟩,
+          Finset.univ.map ⟨fun k : Fin u.val ↦ ⟨k.val, k.isLt.trans u.isLt⟩,
             fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩ := by
         ext w
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
-        exact ⟨fun hw ↦ ⟨⟨w.1, hw⟩, Fin.ext rfl⟩, fun ⟨k, hk⟩ ↦ hk ▸ k.isLt⟩
+        exact ⟨fun hw ↦ ⟨⟨w.val, hw⟩, Fin.ext rfl⟩, fun ⟨k, hk⟩ ↦ hk ▸ k.isLt⟩
       rw [hEq, Finset.card_map, Finset.card_univ, Fintype.card_fin]
     have hcard_sub : #((V i).filter (· < u)) < #(V i) := by
       apply Finset.card_lt_card
@@ -832,7 +838,7 @@ theorem orderedCompleteMultipartite_orderIso_of_partition {n r : ℕ}
       exact lt_irrefl u (Finset.mem_filter.mp hu_mem).2
     have hval : (e u : ℕ) =
         intervalPrefixSum (fun j ↦ #(V j)) i + #((V i).filter (· < u)) := by
-      change u.1 = _
+      change u.val = _
       rw [← hcard_lt, hlt_set, Finset.card_union_of_disjoint hdisj_lt,
         Finset.card_biUnion (fun a _ b _ hab ↦ hdisj (Finset.mem_univ a) (Finset.mem_univ b) hab)]
       rfl
@@ -858,8 +864,8 @@ theorem orderedCompleteMultipartite_orderIso_of_partition {n r : ℕ}
 def orderedBlowup {k : ℕ} (G : SimpleGraph (Fin k)) (t : ℕ) : SimpleGraph (Fin (k * t)) where
   Adj u v :=
     if _ : 0 < t then
-      G.Adj ⟨u.1 / t, Nat.div_lt_of_lt_mul (mul_comm k t ▸ u.isLt)⟩
-            ⟨v.1 / t, Nat.div_lt_of_lt_mul (mul_comm k t ▸ v.isLt)⟩
+      G.Adj ⟨u.val / t, Nat.div_lt_of_lt_mul (mul_comm k t ▸ u.isLt)⟩
+            ⟨v.val / t, Nat.div_lt_of_lt_mul (mul_comm k t ▸ v.isLt)⟩
     else False
   symm.symm u v h := by
     by_cases ht : 0 < t
@@ -884,8 +890,8 @@ theorem orderedBlowup_def {k : ℕ} (G : SimpleGraph (Fin k)) (t : ℕ) :
       SimpleGraph.mk
         (fun u v : Fin (k * t) ↦
           if _ : 0 < t then
-            G.Adj ⟨u.1 / t, Nat.div_lt_of_lt_mul (mul_comm k t ▸ u.isLt)⟩
-                  ⟨v.1 / t, Nat.div_lt_of_lt_mul (mul_comm k t ▸ v.isLt)⟩
+            G.Adj ⟨u.val / t, Nat.div_lt_of_lt_mul (mul_comm k t ▸ u.isLt)⟩
+                  ⟨v.val / t, Nat.div_lt_of_lt_mul (mul_comm k t ▸ v.isLt)⟩
           else False)
         ⟨fun u v h ↦ by
           by_cases ht : 0 < t
@@ -900,16 +906,16 @@ theorem orderedBlowup_def {k : ℕ} (G : SimpleGraph (Fin k)) (t : ℕ) :
 theorem orderedBlowup_adj_of_pos {k : ℕ} (G : SimpleGraph (Fin k)) {t : ℕ} (ht : 0 < t)
     {u v : Fin (k * t)} :
     (orderedBlowup G t).Adj u v ↔
-      G.Adj ⟨u.1 / t, Nat.div_lt_of_lt_mul (mul_comm k t ▸ u.isLt)⟩
-            ⟨v.1 / t, Nat.div_lt_of_lt_mul (mul_comm k t ▸ v.isLt)⟩ := by
+      G.Adj ⟨u.val / t, Nat.div_lt_of_lt_mul (mul_comm k t ▸ u.isLt)⟩
+            ⟨v.val / t, Nat.div_lt_of_lt_mul (mul_comm k t ▸ v.isLt)⟩ := by
   change (if _ : 0 < t then _ else False) ↔ _; rw [dite_eq_left ht]
 
 @[simp]
 theorem orderedBlowup_zero {k : ℕ} (G : SimpleGraph (Fin k)) :
     orderedBlowup G 0 = ⊥ := by
   ext u v
-  have hu : u.1 < 0 := by simpa only [mul_zero] using u.isLt
-  exact (Nat.not_lt_zero u.1 hu).elim
+  have hu : u.val < 0 := by simpa only [mul_zero] using u.isLt
+  exact (Nat.not_lt_zero u.val hu).elim
 
 /-- The ordered uniform blow-up `orderedBlowup G t` is graph-isomorphic to
 `PaperLib.SimpleGraph.uniformBlowup G t`. -/
@@ -918,11 +924,11 @@ def orderedBlowupIsoUniformBlowup {k : ℕ} (G : SimpleGraph (Fin k)) (t : ℕ) 
   toEquiv := finProdFinEquiv.symm
   map_rel_iff' {u v} := by
     rcases Nat.eq_zero_or_pos t with rfl | ht
-    · have hu : u.1 < 0 := by simpa only [mul_zero] using u.isLt
-      exact (Nat.not_lt_zero u.1 hu).elim
+    · have hu : u.val < 0 := by simpa only [mul_zero] using u.isLt
+      exact (Nat.not_lt_zero u.val hu).elim
     · rw [orderedBlowup_adj_of_pos G ht, PaperLib.SimpleGraph.uniformBlowup_adj]
       have hdiv : ∀ w : Fin (k * t), (finProdFinEquiv.symm w).1 =
-          ⟨w.1 / t, Nat.div_lt_of_lt_mul (mul_comm k t ▸ w.isLt)⟩ := fun w ↦
+          ⟨w.val / t, Nat.div_lt_of_lt_mul (mul_comm k t ▸ w.isLt)⟩ := fun w ↦
         Fin.ext (by simp [finProdFinEquiv_symm_apply])
       rw [hdiv u, hdiv v]
 
@@ -938,34 +944,34 @@ theorem orderedBlowup_orderedCompleteMultipartite_orderIso {r : ℕ} (sizes : Fi
     Fin.castOrderIso hsum
   refine ⟨e, fun u v ↦ ?_⟩
   rcases Nat.eq_zero_or_pos t with rfl | ht
-  · have hu : u.1 < 0 := by simpa only [mul_zero] using u.isLt
-    exact (Nat.not_lt_zero u.1 hu).elim
+  · have hu : u.val < 0 := by simpa only [mul_zero] using u.isLt
+    exact (Nat.not_lt_zero u.val hu).elim
   · rw [orderedBlowup_adj_of_pos _ ht, orderedCompleteMultipartite_adj,
       orderedCompleteMultipartite_adj]
     have hpart : ∀ w : Fin ((∑ i : Fin r, sizes i) * t),
         intervalPart (fun i ↦ t * sizes i) (e w) =
-          intervalPart sizes ⟨w.1 / t, Nat.div_lt_of_lt_mul (mul_comm _ t ▸ w.isLt)⟩ := by
+          intervalPart sizes ⟨w.val / t, Nat.div_lt_of_lt_mul (mul_comm _ t ▸ w.isLt)⟩ := by
       intro w
       let w' : Fin (∑ i : Fin r, sizes i) :=
-        ⟨w.1 / t, Nat.div_lt_of_lt_mul (mul_comm _ t ▸ w.isLt)⟩
+        ⟨w.val / t, Nat.div_lt_of_lt_mul (mul_comm _ t ▸ w.isLt)⟩
       let i := intervalPart sizes w'
       have hw' := (intervalPart_eq_iff sizes w' i).mp rfl
       rw [intervalPart_eq_iff]
       have hpref : intervalPrefixSum (fun j ↦ t * sizes j) i = t * intervalPrefixSum sizes i := by
         simp only [intervalPrefixSum_def, Finset.mul_sum]
       rw [hpref]
-      have h1 : t * (w.1 / t) ≤ w.1 := Nat.mul_div_le w.1 t
-      have h2 : w.1 < t * (w.1 / t + 1) := by
-        have hmod := Nat.div_add_mod w.1 t; have hlt := Nat.mod_lt w.1 ht
+      have h1 : t * (w.val / t) ≤ w.val := Nat.mul_div_le w.val t
+      have h2 : w.val < t * (w.val / t + 1) := by
+        have hmod := Nat.div_add_mod w.val t; have hlt := Nat.mod_lt w.val ht
         rw [Nat.mul_add_one]; omega
-      have hlo : t * intervalPrefixSum sizes i ≤ t * (w.1 / t) := Nat.mul_le_mul_left t hw'.1
-      have hhi : t * (w.1 / t + 1) ≤ t * intervalPrefixSum sizes i + t * sizes i := by
-        calc t * (w.1 / t + 1)
+      have hlo : t * intervalPrefixSum sizes i ≤ t * (w.val / t) := Nat.mul_le_mul_left t hw'.1
+      have hhi : t * (w.val / t + 1) ≤ t * intervalPrefixSum sizes i + t * sizes i := by
+        calc t * (w.val / t + 1)
             ≤ t * (intervalPrefixSum sizes i + sizes i) :=
               Nat.mul_le_mul_left t (Nat.succ_le_of_lt hw'.2)
           _ = t * intervalPrefixSum sizes i + t * sizes i := Nat.mul_add _ _ _
-      change t * intervalPrefixSum sizes i ≤ w.1 ∧
-        w.1 < t * intervalPrefixSum sizes i + t * sizes i
+      change t * intervalPrefixSum sizes i ≤ w.val ∧
+        w.val < t * intervalPrefixSum sizes i + t * sizes i
       exact ⟨hlo.trans h1, lt_of_lt_of_le h2 hhi⟩
     rw [hpart u, hpart v]
 
@@ -977,20 +983,21 @@ theorem orderedBlowup_mul_orderIso {k : ℕ} (G : SimpleGraph (Fin k)) (t₁ t�
   let e : Fin ((k * t₁) * t₂) ≃o Fin (k * (t₁ * t₂)) := Fin.castOrderIso (Nat.mul_assoc k t₁ t₂)
   refine ⟨e, fun u v ↦ ?_⟩
   rcases Nat.eq_zero_or_pos t₁ with rfl | ht₁
-  · have hu : u.1 < 0 := by simpa only [mul_zero, zero_mul] using u.isLt
-    exact (Nat.not_lt_zero u.1 hu).elim
+  · have hu : u.val < 0 := by simpa only [mul_zero, zero_mul] using u.isLt
+    exact (Nat.not_lt_zero u.val hu).elim
   rcases Nat.eq_zero_or_pos t₂ with rfl | ht₂
-  · have hu : u.1 < 0 := by simpa only [mul_zero] using u.isLt
-    exact (Nat.not_lt_zero u.1 hu).elim
+  · have hu : u.val < 0 := by simpa only [mul_zero] using u.isLt
+    exact (Nat.not_lt_zero u.val hu).elim
   have ht₁₂ : 0 < t₁ * t₂ := Nat.mul_pos ht₁ ht₂
   rw [orderedBlowup_adj_of_pos _ ht₂, orderedBlowup_adj_of_pos _ ht₁,
     orderedBlowup_adj_of_pos _ ht₁₂]
   have hfin : ∀ w : Fin ((k * t₁) * t₂),
-      (⟨w.1 / t₂ / t₁, Nat.div_lt_of_lt_mul
+      (⟨w.val / t₂ / t₁, Nat.div_lt_of_lt_mul
         (mul_comm k t₁ ▸ Nat.div_lt_of_lt_mul (mul_comm (k * t₁) t₂ ▸ w.isLt))⟩ : Fin k) =
-      ⟨(e w).1 / (t₁ * t₂), Nat.div_lt_of_lt_mul (mul_comm k (t₁ * t₂) ▸ (e w).isLt)⟩ := fun w ↦ by
+      ⟨(e w).val / (t₁ * t₂), Nat.div_lt_of_lt_mul (mul_comm k (t₁ * t₂) ▸ (e w).isLt)⟩ :=
+          fun w ↦ by
     apply Fin.ext
-    change w.1 / t₂ / t₁ = w.1 / (t₁ * t₂)
+    change w.val / t₂ / t₁ = w.val / (t₁ * t₂)
     rw [Nat.div_div_eq_div_mul, mul_comm t₂ t₁]
   rw [hfin u, hfin v]
 
@@ -1005,7 +1012,7 @@ private lemma card_filter_le_orderEmb {α : Type*} [LinearOrder α] (s : Finset 
     #(s.filter (· ≤ s.orderEmbOfFin rfl ⟨m, hm⟩)) = m + 1 := by
   let x := s.orderEmbOfFin rfl ⟨m, hm⟩
   have hEq : s.filter (· ≤ x) =
-      Finset.univ.map ⟨fun j : Fin (m + 1) ↦ s.orderEmbOfFin rfl ⟨j.1, by omega⟩,
+      Finset.univ.map ⟨fun j : Fin (m + 1) ↦ s.orderEmbOfFin rfl ⟨j.val, by omega⟩,
         fun _ _ h ↦ Fin.ext (Fin.mk.inj ((s.orderEmbOfFin rfl).injective h))⟩ := by
     ext y
     simp only [Finset.mem_filter, Finset.mem_map, Finset.mem_univ, true_and]
@@ -1015,11 +1022,11 @@ private lemma card_filter_le_orderEmb {α : Type*} [LinearOrder α] (s : Finset 
       have hidx_eq : s.orderEmbOfFin rfl idx = y := by
         rw [← Finset.coe_orderIsoOfFin_apply]; simp [idx]
       have hidx_le : idx ≤ ⟨m, hm⟩ := by rw [← (s.orderEmbOfFin rfl).le_iff_le, hidx_eq]; exact hyx
-      exact ⟨⟨idx.1, Nat.lt_succ_of_le hidx_le⟩, hidx_eq⟩
+      exact ⟨⟨idx.val, Nat.lt_succ_of_le hidx_le⟩, hidx_eq⟩
     · rintro ⟨j, rfl⟩
       exact ⟨Finset.orderEmbOfFin_mem s rfl _,
-        (s.orderEmbOfFin rfl).monotone (show (⟨j.1, by omega⟩ : Fin #s) ≤ ⟨m, hm⟩ by
-          change j.1 ≤ m; omega)⟩
+        (s.orderEmbOfFin rfl).monotone (show (⟨j.val, by omega⟩ : Fin #s) ≤ ⟨m, hm⟩ by
+          change j.val ≤ m; omega)⟩
   rw [hEq, Finset.card_map, Finset.card_univ, Fintype.card_fin]
 
 private lemma card_filter_lt_le_of_le_orderEmb {α : Type*} [LinearOrder α] (s : Finset α)
@@ -1078,7 +1085,7 @@ theorem exists_ordered_subsets_of_finset_family {α : Type*} [LinearOrder α] {k
   | succ m ih =>
     rcases m with _ | m'
     · refine ⟨A, Equiv.refl _, fun _ ↦ Subset.rfl, fun _ ↦ by simp, fun i j hij ↦ ?_⟩
-      exact absurd (Fin.ext (by omega : i.1 = j.1) ▸ hij) (lt_irrefl _)
+      exact absurd (Fin.ext (by omega : i.val = j.val) ▸ hij) (lt_irrefl _)
     · have hstep : ∀ (i₀ : Fin (m' + 2)) (S₀ : Finset α) (A' : Fin (m' + 1) → Finset α),
           let swap0 : Equiv.Perm (Fin (m' + 2)) := Equiv.swap i₀ 0
           let restEmb : Fin (m' + 1) ↪ Fin (m' + 2) :=
@@ -1218,7 +1225,7 @@ private lemma isOrderedContained_of_completeEquipartiteGraph_isContained {h n r 
         fiber_rank_lt c huv hEq
       have hsame : ∀ {a b : Fin r} (hab : a = b) (x : Fin #(S (σ.symm a))),
           (S (σ.symm a)).orderEmbOfFin rfl x =
-            (S (σ.symm b)).orderEmbOfFin rfl ⟨x.1, hab ▸ x.isLt⟩ := by
+            (S (σ.symm b)).orderEmbOfFin rfl ⟨x.val, hab ▸ x.isLt⟩ := by
         rintro a _ rfl _; rfl
       dsimp only [g]
       rw [hsame hEq _]

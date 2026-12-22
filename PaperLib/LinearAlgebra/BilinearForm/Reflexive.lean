@@ -271,7 +271,7 @@ variable (R M N) in
 `C.1 + D.1` and `B` to `(⅟2 • (B + B.flip), ⅟2 • (B - B.flip))` when `[Invertible (2 : R)]`. -/
 def symmProdAltEquiv [Invertible (2 : R)] :
     (symmSubmodule R M N × altSubmodule R M N) ≃ₗ[R] LinearMap.BilinMap R M N where
-  toFun p := p.1.1 + p.2.1
+  toFun p := p.1.val + p.2.val
   map_add' _ _ := by simp only [Prod.fst_add, Submodule.coe_add, Prod.snd_add]; abel
   map_smul' _ _ := by
     simp only [Prod.smul_fst, SetLike.val_smul, Prod.smul_snd, RingHom.id_apply, smul_add]
@@ -674,24 +674,25 @@ variable (R M N) in
 `LinearMap.BilinMap.symmSubmodule R M N`. -/
 def symmBilinSubmoduleEquiv :
     symmetricSubmodule R (Fin 2) M N ≃ₗ[R] LinearMap.BilinMap.symmSubmodule R M N where
-  toFun m := ⟨m.1.toBilinMap, toBilinMap_mem_symmSubmodule_iff.mpr m.2⟩
+  toFun m := ⟨m.val.toBilinMap, toBilinMap_mem_symmSubmodule_iff.mpr m.property⟩
   map_add' _ _ := by ext x y; simp
   map_smul' _ _ := by ext x y; simp
-  invFun B := ⟨LinearMap.BilinMap.toMultilinearMap B.1, isSymmetric_toMultilinearMap_iff.mpr B.2⟩
-  left_inv m := Subtype.ext (LinearMap.BilinMap.toMultilinearMap_toBilinMap m.1)
-  right_inv B := Subtype.ext (LinearMap.BilinMap.toBilinMap_toMultilinearMap B.1)
+  invFun B := ⟨LinearMap.BilinMap.toMultilinearMap B.val, isSymmetric_toMultilinearMap_iff.mpr
+      B.property⟩
+  left_inv m := Subtype.ext (LinearMap.BilinMap.toMultilinearMap_toBilinMap m.val)
+  right_inv B := Subtype.ext (LinearMap.BilinMap.toBilinMap_toMultilinearMap B.val)
 
 /-- Coercing `MultilinearMap.symmBilinSubmoduleEquiv R M N m` to `BilinMap` returns
 `m.1.toBilinMap`. -/
 @[simp, grind =] theorem coe_symmBilinSubmoduleEquiv_apply (m : symmetricSubmodule R (Fin 2) M N) :
-    (symmBilinSubmoduleEquiv R M N m : LinearMap.BilinMap R M N) = m.1.toBilinMap := rfl
+    (symmBilinSubmoduleEquiv R M N m : LinearMap.BilinMap R M N) = m.val.toBilinMap := rfl
 
 /-- Coercing `(MultilinearMap.symmBilinSubmoduleEquiv R M N).symm B` to a multilinear map returns
 `LinearMap.BilinMap.toMultilinearMap B.1`. -/
 @[simp, grind =] theorem coe_symmBilinSubmoduleEquiv_symm_apply
     (B : LinearMap.BilinMap.symmSubmodule R M N) :
     ((symmBilinSubmoduleEquiv R M N).symm B : MultilinearMap (RingHom.id R) (fun _ : Fin 2 ↦ M) N) =
-      LinearMap.BilinMap.toMultilinearMap B.1 := rfl
+      LinearMap.BilinMap.toMultilinearMap B.val := rfl
 
 end SymmBilin
 end MultilinearMap
@@ -769,10 +770,10 @@ variable [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Modu
 def symmetricSubmoduleULiftEquiv :
     MultilinearMap.symmetricSubmodule R (ULift.{u} (Fin 2)) M N ≃ₗ[R]
       MultilinearMap.symmetricSubmodule R (Fin 2) M N where
-  toFun m := ⟨m.1.domDomCongr Equiv.ulift, m.2.domDomCongr Equiv.ulift⟩
+  toFun m := ⟨m.val.domDomCongr Equiv.ulift, m.property.domDomCongr Equiv.ulift⟩
   map_add' _ _ := by ext v; simp
   map_smul' _ _ := by ext v; simp
-  invFun m := ⟨m.1.domDomCongr Equiv.ulift.symm, m.2.domDomCongr Equiv.ulift.symm⟩
+  invFun m := ⟨m.val.domDomCongr Equiv.ulift.symm, m.property.domDomCongr Equiv.ulift.symm⟩
   left_inv _ := Subtype.ext <| MultilinearMap.ext fun _ ↦ rfl
   right_inv _ := Subtype.ext <| MultilinearMap.ext fun _ ↦ rfl
 
@@ -781,7 +782,7 @@ def symmetricSubmoduleULiftEquiv :
 @[simp, grind =] theorem coe_symmetricSubmoduleULiftEquiv_apply
     (m : MultilinearMap.symmetricSubmodule R (ULift.{u} (Fin 2)) M N) :
     (symmetricSubmoduleULiftEquiv R M N m : MultilinearMap (RingHom.id R) (fun _ : Fin 2 ↦ M) N) =
-      m.1.domDomCongr Equiv.ulift := rfl
+      m.val.domDomCongr Equiv.ulift := rfl
 
 /-- Coercing `(symmetricSubmoduleULiftEquiv R M N).symm m` to a multilinear map returns
 `m.1.domDomCongr Equiv.ulift.symm`. -/
@@ -789,7 +790,7 @@ def symmetricSubmoduleULiftEquiv :
     (m : MultilinearMap.symmetricSubmodule R (Fin 2) M N) :
     ((symmetricSubmoduleULiftEquiv R M N).symm m :
         MultilinearMap (RingHom.id R) (fun _ : ULift.{u} (Fin 2) ↦ M) N) =
-      m.1.domDomCongr Equiv.ulift.symm := rfl
+      m.val.domDomCongr Equiv.ulift.symm := rfl
 
 /-- Universe-polymorphic `R`-linear equivalence between linear maps out of
 `SymmetricPower R (ULift.{u} (Fin 2)) M` and `LinearMap.BilinMap.symmSubmodule R M N`. -/

@@ -45,6 +45,9 @@ binomial theorem `(apsIcc n).card = (n - 1).choose ((n - 1) / 2)`.
   DOI `10.1007/978-1-4939-3091-3`.
 - R. P. Stanley, *Enumerative Combinatorics*, Vol. 1, Cambridge University Press, 1997,
   DOI `10.1017/cbo9780511805967`.
+* Nicolle González, Pamela E. Harris, Gordon Rojas Kirby, Mariana Smit Vega Garcia, Bridget
+  Eileen Tenner, *Pinnacle sets of signed permutations*, arXiv:2301.02628 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -47,6 +47,12 @@ linear impedance).
   `ImpedanceNetwork.substEdge_imp_inr`, `ImpedanceNetwork.substEdge_src_inl`,
   `ImpedanceNetwork.substEdge_dst_inl`, `ImpedanceNetwork.LinearImpedance.substEdge`:
   non-loop edge substitution and preservation of two-terminal linear impedance.
+
+## References
+
+* Andrew Mackay, *Representation of arbitrary rational functions and polynomials by non-Foster
+  resistor-capacitor-inductor networks*, arXiv:2609.06047 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -93,9 +99,9 @@ private lemma seriesEmbed₂_eq_inl_iff [DecidableEq V₂] (N₁ : ImpedanceNetw
 
 private lemma seriesEmbed₂_eq_inr_iff [DecidableEq V₂] (N₁ : ImpedanceNetwork V₁ E₁ K)
     (N₂ : ImpedanceNetwork V₂ E₂ K) (v : V₂) (w : {w : V₂ // w ≠ N₂.source}) :
-    seriesEmbed₂ N₁ N₂ v = Sum.inr w ↔ v = w.1 := by
+    seriesEmbed₂ N₁ N₂ v = Sum.inr w ↔ v = w.val := by
   unfold seriesEmbed₂; split_ifs with h
-  · exact iff_of_false (by simp) (fun hv ↦ w.2 (hv ▸ h))
+  · exact iff_of_false (by simp) (fun hv ↦ w.property (hv ▸ h))
   · simp [Subtype.ext_iff]
 
 /-- Series composition of `N₁` and `N₂`, identifying `N₁.sink` with `N₂.source`. -/
@@ -158,7 +164,7 @@ private lemma edgeDiv_series_inl [AddCommGroup K] [Fintype E₁] [Fintype E₂]
 private lemma edgeDiv_series_inr [AddCommGroup K] [Fintype E₁] [Fintype E₂]
     [DecidableEq V₁] [DecidableEq V₂] (N₁ : ImpedanceNetwork V₁ E₁ K)
     (N₂ : ImpedanceNetwork V₂ E₂ K) (i : E₁ ⊕ E₂ → K) (w : {w : V₂ // w ≠ N₂.source}) :
-    (N₁.series N₂).edgeDiv i (Sum.inr w) = N₂.edgeDiv (i ∘ Sum.inr) w.1 := by
+    (N₁.series N₂).edgeDiv i (Sum.inr w) = N₂.edgeDiv (i ∘ Sum.inr) w.val := by
   rw [edgeDiv_def, edgeDiv_def, Fintype.sum_sum_type, Fintype.sum_sum_type]
   simp [series, seriesEmbed₂_eq_inr_iff]
 
@@ -174,7 +180,7 @@ theorem LinearImpedance.series [Field K] [Finite V₁] [Finite V₂]
     obtain ⟨hohm₁, hkcl₁⟩ := (isFlowState_iff _ _ _ _).mp hflow₁
     obtain ⟨hohm₂, hkcl₂⟩ := (isFlowState_iff _ _ _ _).mp hflow₂
     let c : K := φ₁ N₁.sink - φ₂ N₂.source
-    let φ : V₁ ⊕ {v : V₂ // v ≠ N₂.source} → K := Sum.elim φ₁ (fun w ↦ φ₂ w.1 + c)
+    let φ : V₁ ⊕ {v : V₂ // v ≠ N₂.source} → K := Sum.elim φ₁ (fun w ↦ φ₂ w.val + c)
     let i : E₁ ⊕ E₂ → K := Sum.elim i₁ i₂
     have hφ₂ : ∀ v₂ : V₂, φ (seriesEmbed₂ N₁ N₂ v₂) = φ₂ v₂ + c := fun v₂ ↦ by
       by_cases hv : v₂ = N₂.source <;> simp [seriesEmbed₂, hv, φ, c]
@@ -194,9 +200,9 @@ theorem LinearImpedance.series [Field K] [Finite V₁] [Finite V₂]
         by_cases hvs : v₁ = N₁.sink <;> by_cases hsrc : v₁ = N₁.source <;>
           simp [hvs, hsrc, N₁.source_ne_sink]
       | inr w =>
-        rw [edgeDiv_series_inr, show i ∘ Sum.inr = i₂ from rfl, hkcl₂ w.1, one_mul, one_mul,
+        rw [edgeDiv_series_inr, show i ∘ Sum.inr = i₂ from rfl, hkcl₂ w.val, one_mul, one_mul,
           series_source, series_sink]
-        simp only [unitDemand_def, Sum.inr_ne_inl, Sum.inr.injEq, Subtype.ext_iff, w.2,
+        simp only [unitDemand_def, Sum.inr_ne_inl, Sum.inr.injEq, Subtype.ext_iff, w.property,
           ↓reduceIte, zero_sub]
   · obtain ⟨hohm, hkcl⟩ := (isFlowState_iff _ _ _ _).mp hflow
     let φ₁ : V₁ → K := fun v₁ ↦ φ (Sum.inl v₁); let i₁ : E₁ → K := i ∘ Sum.inl
@@ -258,17 +264,17 @@ theorem embedTwo_eq_inr_iff {V : Type u} {V_int : Type u'} {V_M : Type v} {E_M :
     {K : Type w} [DecidableEq V_M] (M : ImpedanceNetwork V_M E_M K) (a b : V)
     {inj : {v : V_M // v ≠ M.source ∧ v ≠ M.sink} → V_int} (hinj : Function.Injective inj)
     (v : V_M) (w : {v : V_M // v ≠ M.source ∧ v ≠ M.sink}) :
-    embedTwo M a b inj v = Sum.inr (inj w) ↔ v = w.1 := by
+    embedTwo M a b inj v = Sum.inr (inj w) ↔ v = w.val := by
   unfold embedTwo embedBranch; split_ifs with hs ht
-  · exact iff_of_false (by simp) (fun hv ↦ w.2.1 (hv ▸ hs))
-  · exact iff_of_false (by simp) (fun hv ↦ w.2.2 (hv ▸ ht))
+  · exact iff_of_false (by simp) (fun hv ↦ w.property.1 (hv ▸ hs))
+  · exact iff_of_false (by simp) (fun hv ↦ w.property.2 (hv ▸ ht))
   · simp [hinj.eq_iff, Subtype.ext_iff]
 
 /-- Specialization of `embedTwo_eq_inr_iff` when `inj = id`. -/
 theorem embedTwo_eq_inr_id_iff {V : Type u} {V_M : Type v} {E_M : Type v'} {K : Type w}
     [DecidableEq V_M] (M : ImpedanceNetwork V_M E_M K) (a b : V) (v : V_M)
     (w : {v : V_M // v ≠ M.source ∧ v ≠ M.sink}) :
-    embedTwo M a b id v = Sum.inr w ↔ v = w.1 :=
+    embedTwo M a b id v = Sum.inr w ↔ v = w.val :=
   embedTwo_eq_inr_iff M a b Function.injective_id v w
 
 /-- `embedTwo` never hits an interior vertex `x` outside the range of `inj`. -/
@@ -302,7 +308,7 @@ theorem embedTwo_ohm {V : Type u} {V_int : Type u'} {V_M : Type v} {E_M : Type v
     {K : Type w} [CommRing K] [DecidableEq V_M] (M : ImpedanceNetwork V_M E_M K) {a b : V}
     (inj : {v : V_M // v ≠ M.source ∧ v ≠ M.sink} → V_int)
     (φ₀ : V → K) (φ_int : V_int → K) (φM : V_M → K) (iM : E_M → K) (β : K)
-    (hmatch : ∀ w, φ_int (inj w) = φ₀ b + β * (φM w.1 - φM M.sink))
+    (hmatch : ∀ w, φ_int (inj w) = φ₀ b + β * (φM w.val - φM M.sink))
     (hdiff : φ₀ a - φ₀ b = β * (φM M.source - φM M.sink))
     (hohm : ∀ e : E_M, iM e * M.imp e = φM (M.src e) - φM (M.dst e)) (e : E_M) :
     (β * iM e) * M.imp e =
@@ -327,7 +333,7 @@ theorem embedTwo_isFlowState {V : Type u} {V_int : Type u'} {V_M : Type v} {E_M 
     (φ : V ⊕ V_int → K) (iM : E_M → K)
     (hohm : ∀ e : E_M,
       iM e * M.imp e = φ (embedTwo M a b inj (M.src e)) - φ (embedTwo M a b inj (M.dst e)))
-    (hkcl : ∀ w : {v : V_M // v ≠ M.source ∧ v ≠ M.sink}, M.edgeDiv iM w.1 = 0) :
+    (hkcl : ∀ w : {v : V_M // v ≠ M.source ∧ v ≠ M.sink}, M.edgeDiv iM w.val = 0) :
     M.IsFlowState (M.edgeDiv iM M.source) (fun vM ↦ φ (embedTwo M a b inj vM)) iM :=
   (isFlowState_iff _ _ _ _).mpr ⟨hohm, M.kcl_of_internal_zero fun vM hs ht ↦ hkcl ⟨vM, hs, ht⟩⟩
 
@@ -408,7 +414,7 @@ private lemma edgeDiv_parallel_inr [AddCommGroup K] [Fintype E₁] [Fintype E₂
     [DecidableEq V₁] [DecidableEq V₂] (N₁ : ImpedanceNetwork V₁ E₁ K)
     (N₂ : ImpedanceNetwork V₂ E₂ K) (i : E₁ ⊕ E₂ → K)
     (w : {w : V₂ // w ≠ N₂.source ∧ w ≠ N₂.sink}) :
-    (N₁.parallel N₂).edgeDiv i (Sum.inr w) = N₂.edgeDiv (i ∘ Sum.inr) w.1 := by
+    (N₁.parallel N₂).edgeDiv i (Sum.inr w) = N₂.edgeDiv (i ∘ Sum.inr) w.val := by
   rw [edgeDiv_def, edgeDiv_def, Fintype.sum_sum_type, Fintype.sum_sum_type]
   simp [parallel, embedTwo_eq_inr_id_iff]
 
@@ -431,7 +437,7 @@ theorem LinearImpedance.parallel [Field K] [Finite V₁] [Finite V₂]
     have hβZ : β₁ * Z₁ = β₂ * Z₂ := by simp only [β₁, β₂]; field_simp [hsum]
     let φ₀ : V₁ → K := fun v₁ ↦ β₁ * φ₁ v₁
     let φ_int : {v : V₂ // v ≠ N₂.source ∧ v ≠ N₂.sink} → K :=
-      fun w ↦ β₁ * φ₁ N₁.sink + β₂ * (φ₂ w.1 - φ₂ N₂.sink)
+      fun w ↦ β₁ * φ₁ N₁.sink + β₂ * (φ₂ w.val - φ₂ N₂.sink)
     let i : E₁ ⊕ E₂ → K := Sum.elim (fun e₁ ↦ β₁ * i₁ e₁) (fun e₂ ↦ β₂ * i₂ e₂)
     refine ⟨Sum.elim φ₀ φ_int, i, (isFlowState_iff _ _ _ _).mpr ⟨fun e ↦ ?_, fun v ↦ ?_⟩⟩
     · cases e with
@@ -458,7 +464,8 @@ theorem LinearImpedance.parallel [Field K] [Finite V₁] [Finite V₂]
           · simp [hvs, hvt]
       | inr w =>
         rw [edgeDiv_parallel_inr, show i ∘ Sum.inr = fun e ↦ β₂ * i₂ e from rfl,
-          N₂.edgeDiv_const_mul, hkcl₂ w.1, one_mul, unitDemand_apply_of_ne w.2.1 w.2.2,
+          N₂.edgeDiv_const_mul, hkcl₂ w.val, one_mul,
+            unitDemand_apply_of_ne w.property.1 w.property.2,
           mul_zero, parallel_source, parallel_sink,
           unitDemand_apply_of_ne Sum.inr_ne_inl Sum.inr_ne_inl, one_mul]
   · obtain ⟨hohm, hkcl⟩ := (isFlowState_iff _ _ _ _).mp hflow
@@ -497,11 +504,11 @@ def substEdge [DecidableEq V_M] (N : ImpedanceNetwork V E K) (e₀ : E)
     (_hne : N.src e₀ ≠ N.dst e₀) (M : ImpedanceNetwork V_M E_M K) :
     ImpedanceNetwork (V ⊕ {v : V_M // v ≠ M.source ∧ v ≠ M.sink}) ({e : E // e ≠ e₀} ⊕ E_M) K
     where
-  src := Sum.elim (fun e ↦ Sum.inl (N.src e.1))
+  src := Sum.elim (fun e ↦ Sum.inl (N.src e.val))
     (fun eM ↦ embedTwo M (N.src e₀) (N.dst e₀) id (M.src eM))
-  dst := Sum.elim (fun e ↦ Sum.inl (N.dst e.1))
+  dst := Sum.elim (fun e ↦ Sum.inl (N.dst e.val))
     (fun eM ↦ embedTwo M (N.src e₀) (N.dst e₀) id (M.dst eM))
-  imp := Sum.elim (fun e ↦ N.imp e.1) M.imp
+  imp := Sum.elim (fun e ↦ N.imp e.val) M.imp
   source := Sum.inl N.source; sink := Sum.inl N.sink
   source_ne_sink := Sum.inl_injective.ne N.source_ne_sink
 
@@ -516,7 +523,7 @@ def substEdge [DecidableEq V_M] (N : ImpedanceNetwork V E K) (e₀ : E)
 @[simp, grind =] theorem substEdge_imp_inl [DecidableEq V_M]
     (N : ImpedanceNetwork V E K) (e₀ : E) (hne : N.src e₀ ≠ N.dst e₀)
     (M : ImpedanceNetwork V_M E_M K) (e : {e : E // e ≠ e₀}) :
-    (N.substEdge e₀ hne M).imp (Sum.inl e) = N.imp e.1 := by rfl
+    (N.substEdge e₀ hne M).imp (Sum.inl e) = N.imp e.val := by rfl
 
 @[simp, grind =] theorem substEdge_imp_inr [DecidableEq V_M]
     (N : ImpedanceNetwork V E K) (e₀ : E) (hne : N.src e₀ ≠ N.dst e₀)
@@ -526,12 +533,12 @@ def substEdge [DecidableEq V_M] (N : ImpedanceNetwork V E K) (e₀ : E)
 @[simp, grind =] theorem substEdge_src_inl [DecidableEq V_M]
     (N : ImpedanceNetwork V E K) (e₀ : E) (hne : N.src e₀ ≠ N.dst e₀)
     (M : ImpedanceNetwork V_M E_M K) (e : {e : E // e ≠ e₀}) :
-    (N.substEdge e₀ hne M).src (Sum.inl e) = Sum.inl (N.src e.1) := by rfl
+    (N.substEdge e₀ hne M).src (Sum.inl e) = Sum.inl (N.src e.val) := by rfl
 
 @[simp, grind =] theorem substEdge_dst_inl [DecidableEq V_M]
     (N : ImpedanceNetwork V E K) (e₀ : E) (hne : N.src e₀ ≠ N.dst e₀)
     (M : ImpedanceNetwork V_M E_M K) (e : {e : E // e ≠ e₀}) :
-    (N.substEdge e₀ hne M).dst (Sum.inl e) = Sum.inl (N.dst e.1) := by rfl
+    (N.substEdge e₀ hne M).dst (Sum.inl e) = Sum.inl (N.dst e.val) := by rfl
 
 private lemma edgeDiv_substEdge_inl [AddCommGroup K] [Fintype E] [Fintype E_M]
     [DecidableEq V] [DecidableEq E] [DecidableEq V_M] (N : ImpedanceNetwork V E K)
@@ -542,23 +549,24 @@ private lemma edgeDiv_substEdge_inl [AddCommGroup K] [Fintype E] [Fintype E_M]
         (if v = N.src e₀ then M.edgeDiv (i ∘ Sum.inr) M.source - β else 0) +
         (if v = N.dst e₀ then M.edgeDiv (i ∘ Sum.inr) M.sink + β else 0) := by
   let iN : E → K := fun e ↦ if he : e = e₀ then β else i (Sum.inl ⟨e, he⟩)
-  have hsub : ∀ p : E → V, (∑ e : {e : E // e ≠ e₀}, if p e.1 = v then i (Sum.inl e) else 0) =
+  have hsub : ∀ p : E → V, (∑ e : {e : E // e ≠ e₀}, if p e.val = v then i (Sum.inl e) else 0) =
       (∑ e : E, if p e = v then iN e else 0) - (if p e₀ = v then β else 0) := fun p ↦ by
     have h1 : (∑ e : E, if p e = v then iN e else 0) = (if p e₀ = v then β else 0) +
         ∑ e ∈ Finset.univ.erase e₀, if p e = v then iN e else 0 := by
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ e₀)]; simp [iN]
-    have h2 : (∑ e : {e : E // e ≠ e₀}, if p e.1 = v then i (Sum.inl e) else 0) =
+    have h2 : (∑ e : {e : E // e ≠ e₀}, if p e.val = v then i (Sum.inl e) else 0) =
         ∑ e ∈ Finset.univ.erase e₀, if p e = v then iN e else 0 :=
-      Finset.sum_bij (fun e _ ↦ e.1) (fun e _ ↦ Finset.mem_erase.mpr ⟨e.2, Finset.mem_univ _⟩)
+      Finset.sum_bij (fun e _ ↦ e.val) (fun e _ ↦ Finset.mem_erase.mpr ⟨e.property,
+        Finset.mem_univ _⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h) (fun e he ↦ ⟨⟨e, Finset.ne_of_mem_erase he⟩,
-          Finset.mem_univ _, rfl⟩) (fun e _ ↦ by simp [iN, e.2])
+          Finset.mem_univ _, rfl⟩) (fun e _ ↦ by simp [iN, e.property])
     rw [h2, h1]; abel
   rw [edgeDiv_def, Fintype.sum_sum_type, Fintype.sum_sum_type]
   simp only [substEdge, Sum.elim_inl, Sum.elim_inr, Sum.inl.injEq, embedTwo_eq_inl_iff,
     add_sub_add_comm]
   have hM := branchDiv_inl M hne (i ∘ Sum.inr) v
-  have hN : (∑ x : {e : E // e ≠ e₀}, if N.src x.1 = v then i (.inl x) else 0) -
-      (∑ x : {e : E // e ≠ e₀}, if N.dst x.1 = v then i (.inl x) else 0) =
+  have hN : (∑ x : {e : E // e ≠ e₀}, if N.src x.val = v then i (.inl x) else 0) -
+      (∑ x : {e : E // e ≠ e₀}, if N.dst x.val = v then i (.inl x) else 0) =
       N.edgeDiv iN v - ((if N.src e₀ = v then β else 0) - (if N.dst e₀ = v then β else 0)) := by
     rw [hsub N.src, hsub N.dst, edgeDiv_def]; abel
   change _ + ((∑ x : E_M, if (M.src x = M.source ∧ v = N.src e₀) ∨
@@ -576,7 +584,7 @@ private lemma edgeDiv_substEdge_inr [AddCommGroup K] [Fintype E] [Fintype E_M]
     [DecidableEq V] [DecidableEq E] [DecidableEq V_M] (N : ImpedanceNetwork V E K)
     (e₀ : E) (hne : N.src e₀ ≠ N.dst e₀) (M : ImpedanceNetwork V_M E_M K)
     (i : {e : E // e ≠ e₀} ⊕ E_M → K) (w : {w : V_M // w ≠ M.source ∧ w ≠ M.sink}) :
-    (N.substEdge e₀ hne M).edgeDiv i (Sum.inr w) = M.edgeDiv (i ∘ Sum.inr) w.1 := by
+    (N.substEdge e₀ hne M).edgeDiv i (Sum.inr w) = M.edgeDiv (i ∘ Sum.inr) w.val := by
   rw [edgeDiv_def, edgeDiv_def, Fintype.sum_sum_type, Fintype.sum_sum_type]
   simp [substEdge, embedTwo_eq_inr_id_iff]
 
@@ -595,11 +603,11 @@ theorem LinearImpedance.substEdge [Field K] [Finite V] [Finite V_M]
     obtain ⟨hohmM, hkclM⟩ := (isFlowState_iff _ _ _ _).mp hflowM
     let β : K := iN e₀
     let φ_int : {w : V_M // w ≠ M.source ∧ w ≠ M.sink} → K :=
-      fun w ↦ φN (N.dst e₀) + β * (φM w.1 - φM M.sink)
-    let i : {e : E // e ≠ e₀} ⊕ E_M → K := Sum.elim (fun e ↦ iN e.1) (fun eM ↦ β * iM eM)
+      fun w ↦ φN (N.dst e₀) + β * (φM w.val - φM M.sink)
+    let i : {e : E // e ≠ e₀} ⊕ E_M → K := Sum.elim (fun e ↦ iN e.val) (fun eM ↦ β * iM eM)
     refine ⟨Sum.elim φN φ_int, i, (isFlowState_iff _ _ _ _).mpr ⟨fun e ↦ ?_, fun v ↦ ?_⟩⟩
     · cases e with
-      | inl e' => simpa [i] using hohmN e'.1
+      | inl e' => simpa [i] using hohmN e'.val
       | inr eM =>
         dsimp [substEdge, i]; exact embedTwo_ohm M id φN φ_int φM iM β (fun _ ↦ rfl)
           (by rw [show φM M.source - φM M.sink = N.imp e₀ by simpa using hM.2 1 _ _ hflowM]
@@ -615,7 +623,8 @@ theorem LinearImpedance.substEdge [Field K] [Finite V] [Finite V_M]
         simp [substEdge_source, substEdge_sink, unitDemand_def]
       | inr w =>
         rw [edgeDiv_substEdge_inr, show i ∘ Sum.inr = fun eM ↦ β * iM eM from rfl,
-          M.edgeDiv_const_mul, hkclM w.1, one_mul, unitDemand_apply_of_ne w.2.1 w.2.2,
+          M.edgeDiv_const_mul, hkclM w.val, one_mul,
+            unitDemand_apply_of_ne w.property.1 w.property.2,
           mul_zero, substEdge_source, substEdge_sink,
           unitDemand_apply_of_ne Sum.inr_ne_inl Sum.inr_ne_inl, mul_zero]
   · obtain ⟨hohm, hkcl⟩ := (isFlowState_iff _ _ _ _).mp hflow

@@ -63,6 +63,12 @@ $v_2(\Delta_k) = 0$ when $k$ is even and $v_2(\Delta_k) = k - 1$ when $k$ is odd
   `PaperLib.Nat.multiplicity_two_kGenFibDiscrNum`,
   `PaperLib.Polynomial.padicValInt_two_discr_kGenFibCharPoly`: exact $2$-adic valuation of
   $\Delta_k$ and $\mathrm{discr}(g_k)$ for all $k \ge 2$.
+
+## References
+
+* Herbert Batte, Florian Luca, *The Discriminant of the Characteristic Polynomial of the $k$th
+  Fibonacci sequence is not a member of the $k$th Lucas sequence*, arXiv:2504.02514 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -278,7 +284,7 @@ private lemma add_one_pow_lt_three_mul_pow {k : ℕ} (hk : 1 ≤ k) :
         _ ≤ 1 / (Nat.factorial (j + 2) : ℚ) := by
             rw [div_le_div_iff₀ hden_pos hfac_pos, one_mul]
             exact hdescQ
-        _ ≤ 1 / (2 ^ (j + 1) : ℚ) := one_div_le_one_div_of_le (by positivity) h2pow
+        _ ≤ 1 / (2 ^ (j + 1) : ℚ) := by gcongr
         _ = (1 / 2 : ℚ) ^ (j + 1) := by rw [one_div, one_div, inv_pow]
     have hsum_lt : ∑ j ∈ Finset.range n, (1 / 2 : ℚ) ^ (j + 1) < 1 := by
       rw [sum_half_pow_succ]

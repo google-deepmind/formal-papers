@@ -40,6 +40,11 @@ $2 \le k \le p$, together with sharpness witnesses and a boundary counterexample
   `InformationTheory.Coding.isMDS_singleParityCheckCode_zmod_two_fin_three`,
   `InformationTheory.Coding.not_segre_lemma_of_tangents_add_three`:
   sharpness witnesses, concrete MDS witnesses, and boundary counterexample.
+
+## References
+
+* Tim L. Alderson, *Bounds on MLDR Codes Over ${\mathbb Z}_{p^t}$*, arXiv:2408.11107 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,7 +80,7 @@ theorem IsKArc.comp_injective {F : Type*} [Field F] {J J' : Type*} {k : ℕ}
     IsKArc F k (v ∘ f) := by
   intro s hs
   have himg : (f '' s).ncard = k := by rw [Set.ncard_image_of_injective s hf, hs]
-  exact (hv (f '' s) himg).comp (fun x ↦ ⟨f x.1, Set.mem_image_of_mem f x.2⟩)
+  exact (hv (f '' s) himg).comp (fun x ↦ ⟨f x.val, Set.mem_image_of_mem f x.property⟩)
     (fun _ _ h ↦ Subtype.ext (hf (congrArg Subtype.val h)))
 
 /-- Every MDS linear code of dimension `k` admits a `k`-arc `v : ι → Fin k → F` given by the
@@ -104,15 +109,15 @@ private lemma isMDS_generatedBy_of_isKArc {F J : Type*} [Field F] [DecidableEq F
   have hrk : G.rank = k := by
     apply le_antisymm
     · simpa only [Fintype.card_fin] using G.rank_le_card_height
-    · rw [← Matrix.rank_transpose, Matrix.rank_eq_finrank_span_row]
+    · rw [← Matrix.rank_transpose, ← Matrix.finrank_span_range_row]
       have hle : Submodule.span F (Set.range fun j : s ↦ G.col j) ≤
           Submodule.span F (Set.range Gᵀ.row) :=
-        Submodule.span_le.mpr (by rintro _ ⟨j, rfl⟩; exact Submodule.subset_span ⟨j.1, rfl⟩)
+        Submodule.span_le.mpr (by rintro _ ⟨j, rfl⟩; exact Submodule.subset_span ⟨j.val, rfl⟩)
       rw [hspan_col, top_le_iff] at hle
       rw [hle, finrank_top, Module.finrank_fin_fun]
   have hrow : LinearIndependent F G.row := by
     rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank, Fintype.card_fin]
-    exact hrk.symm.trans (Matrix.rank_eq_finrank_span_row G)
+    exact hrk.symm.trans (Matrix.finrank_span_range_row G).symm
   have hdim : Module.finrank F G.generatedBy = k := by rw [Matrix.finrank_generatedBy, hrk]
   have hne : G.generatedBy ≠ ⊥ := by
     intro h; rw [h, finrank_bot] at hdim; omega
@@ -317,7 +322,7 @@ private lemma augDet_swap {u : Fin (k - 2) → Fin k → F} (y z : Fin k → F) 
 private lemma augDet_mem_left {u : Fin (k - 2) → Fin k → F} (j : Fin (k - 2)) (z : Fin k → F) :
     augDet u (u j) z = 0 := by
   rw [augDet_def]
-  refine Matrix.det_zero_of_row_eq (i := ⟨j.1, by omega⟩) (j := ⟨k - 2, by omega⟩)
+  refine Matrix.det_zero_of_row_eq (i := ⟨j.val, by omega⟩) (j := ⟨k - 2, by omega⟩)
     (fun h ↦ by have h' := congrArg Fin.val h; dsimp at h'; omega) ?_
   ext m
   simp [j.isLt]
@@ -513,9 +518,9 @@ theorem segre_lemma_of_tangents {p : ℕ} [Fact p.Prime] {J : Type*} [Fintype J]
     · exact ⟨φ (v y) 0, ![1, (φ (v y) 0)⁻¹ * φ (v y) 1], mem_projLineReps.mpr (Or.inr ⟨_, rfl⟩),
         hw0, by ext i; fin_cases i <;> simp [← mul_assoc, mul_inv_cancel₀ hw0]⟩
   choose μ r hr_mem hμ_ne hr_eq using hnorm
-  let Simg : Finset (Fin 2 → ZMod p) := (Finset.univ \ A).attach.image fun y ↦ r y.1 y.2
+  let Simg : Finset (Fin 2 → ZMod p) := (Finset.univ \ A).attach.image fun y ↦ r y.val y.property
   have hSimg_sub : Simg ⊆ projLineReps p := fun u hu ↦ by
-    obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hu; exact hr_mem y.1 y.2
+    obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hu; exact hr_mem y.val y.property
   have hr_inj : ∀ y₁ (hy₁ : y₁ ∈ Finset.univ \ A) y₂ (hy₂ : y₂ ∈ Finset.univ \ A),
       r y₁ hy₁ = r y₂ hy₂ → y₁ = y₂ := by
     intro y₁ hy₁ y₂ hy₂ heq
@@ -532,7 +537,7 @@ theorem segre_lemma_of_tangents {p : ℕ} [Fact p.Prime] {J : Type*} [Fintype J]
   have hT_card : T.card = k - 3 := by
     have hSimg_card : Simg.card = p + 4 - k := by
       rw [Finset.card_image_of_injective _
-          (fun y₁ y₂ h ↦ Subtype.ext (hr_inj y₁.1 y₁.2 y₂.1 y₂.2 h)),
+          (fun y₁ y₂ h ↦ Subtype.ext (hr_inj y₁.val y₁.property y₂.val y₂.property h)),
         Finset.card_attach, hcompl_card]
     rw [Finset.card_sdiff_of_subset hSimg_sub, card_projLineReps p, hSimg_card]; omega
   let Q : MvPolynomial (Fin 2) (ZMod p) :=
@@ -550,8 +555,8 @@ theorem segre_lemma_of_tangents {p : ℕ} [Fact p.Prime] {J : Type*} [Fintype J]
     intro w
     simp only [Q, map_prod, map_sub, map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X]
     refine Finset.prod_congr rfl fun u _ ↦ ?_; rw [det_fin_two_vec]; ring
-  let μProd : ZMod p := ∏ y ∈ (Finset.univ \ A).attach, μ y.1 y.2
-  have hμProd_ne : μProd ≠ 0 := Finset.prod_ne_zero_iff.mpr fun y _ ↦ hμ_ne y.1 y.2
+  let μProd : ZMod p := ∏ y ∈ (Finset.univ \ A).attach, μ y.val y.property
+  have hμProd_ne : μProd ≠ 0 := Finset.prod_ne_zero_iff.mpr fun y _ ↦ hμ_ne y.val y.property
   let mExp : ℕ := p + 3 - k
   have hΔpow_ne : Δ ^ mExp ≠ 0 := pow_ne_zero mExp hΔ
   let C : ZMod p := ((-1 : ZMod p) ^ mExp * (-μProd)) / Δ ^ mExp
@@ -569,41 +574,45 @@ theorem segre_lemma_of_tangents {p : ℕ} [Fact p.Prime] {J : Type*} [Fintype J]
     (Finset.mem_sdiff.mp huT).2 (Finset.erase_subset _ _ huS)
   have hSimg_prod :
       (∏ y ∈ (Finset.univ \ A).erase x, Matrix.det ![φ (v y), φ (v x)]) =
-        (-1 : ZMod p) ^ mExp * (∏ y ∈ (Finset.univ \ A).attach.erase ⟨x, hx⟩, μ y.1 y.2) *
+        (-1 : ZMod p) ^ mExp * (∏ y ∈ (Finset.univ \ A).attach.erase ⟨x, hx⟩, μ y.val y.property) *
           ∏ u ∈ Simg.erase (r x hx), Matrix.det ![φ (v x), u] := by
     have hbij :
         (∏ y ∈ (Finset.univ \ A).erase x, Matrix.det ![φ (v y), φ (v x)]) =
           ∏ y ∈ (Finset.univ \ A).attach.erase ⟨x, hx⟩,
-            (-(μ y.1 y.2) * Matrix.det ![φ (v x), r y.1 y.2]) := by
+            (-(μ y.val y.property) * Matrix.det ![φ (v x), r y.val y.property]) := by
       refine Finset.prod_bij (fun (y : J) hy ↦ ⟨y, (Finset.mem_erase.mp hy).2⟩)
         (fun y hy ↦ Finset.mem_erase.mpr
           ⟨fun h ↦ (Finset.mem_erase.mp hy).1 (congrArg Subtype.val h), Finset.mem_attach _ _⟩)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun y hy ↦ ⟨y.1, Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp hy).1 (Subtype.ext h),
-          y.2⟩, rfl⟩)
+        (fun y hy ↦ ⟨y.val, Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp hy).1
+            (Subtype.ext h),
+          y.property⟩, rfl⟩)
         (fun y hy ↦ by
           rw [hr_eq y (Finset.mem_erase.mp hy).2, det_smul_left_vec, det_fin_two_vec,
             det_fin_two_vec]; ring)
     have hcard_er : ((Finset.univ \ A).attach.erase ⟨x, hx⟩).card = mExp := by
       rw [Finset.card_erase_of_mem hx_att, Finset.card_attach, hcompl_card]; omega
     have himg_er : Simg.erase (r x hx) =
-        ((Finset.univ \ A).attach.erase ⟨x, hx⟩).image (fun y ↦ r y.1 y.2) := by
+        ((Finset.univ \ A).attach.erase ⟨x, hx⟩).image (fun y ↦ r y.val y.property) := by
       ext u
       simp only [Simg, Finset.mem_erase, Finset.mem_image, Finset.mem_attach, true_and, and_true]
       constructor
       · rintro ⟨hne, y, hy⟩; exact ⟨y, fun h ↦ hne (by rw [← hy, h]), hy⟩
       · rintro ⟨y, hy, hyu⟩
-        exact ⟨fun h ↦ hy (Subtype.ext (hr_inj y.1 y.2 x hx (hyu.trans h))), y, hyu⟩
+        exact ⟨fun h ↦ hy (Subtype.ext (hr_inj y.val y.property x hx (hyu.trans h))), y, hyu⟩
     rw [hbij, Finset.prod_mul_distrib, mul_assoc]
-    have hneg_prod : (∏ y ∈ (Finset.univ \ A).attach.erase ⟨x, hx⟩, -(μ y.1 y.2)) =
-        (-1 : ZMod p) ^ mExp * ∏ y ∈ (Finset.univ \ A).attach.erase ⟨x, hx⟩, μ y.1 y.2 := by
-      have hterm : ∀ y : ↥(Finset.univ \ A), -(μ y.1 y.2) = (-1 : ZMod p) * μ y.1 y.2 :=
+    have hneg_prod : (∏ y ∈ (Finset.univ \ A).attach.erase ⟨x, hx⟩, -(μ y.val y.property)) =
+        (-1 : ZMod p) ^ mExp * ∏ y ∈
+            (Finset.univ \ A).attach.erase ⟨x, hx⟩, μ y.val y.property := by
+      have hterm : ∀ y : ↥(Finset.univ \ A), -(μ y.val y.property) =
+          (-1 : ZMod p) * μ y.val y.property :=
         fun _ ↦ neg_eq_neg_one_mul _
       rw [Finset.prod_congr rfl fun y _ ↦ hterm y, Finset.prod_mul_distrib, Finset.prod_const,
         hcard_er]
     rw [hneg_prod, mul_assoc]
     congr 1
-    rw [himg_er, Finset.prod_image (fun y₁ _ y₂ _ h ↦ Subtype.ext (hr_inj y₁.1 y₁.2 y₂.1 y₂.2 h))]
+    rw [himg_er, Finset.prod_image (fun y₁ _ y₂ _ h ↦ Subtype.ext
+        (hr_inj y₁.val y₁.property y₂.val y₂.property h))]
   have hprod_line : Q.eval (φ (v x)) * ∏ u ∈ Simg.erase (r x hx), Matrix.det ![φ (v x), u] =
       -(μ x hx) := by
     rw [hQ_eval, ← Finset.prod_union hdisj, hpart, hr_eq x hx]
@@ -614,9 +623,9 @@ theorem segre_lemma_of_tangents {p : ℕ} [Fact p.Prime] {J : Type*} [Fintype J]
     have hcard_er : ((Finset.univ \ A).erase x).card = mExp := by
       rw [Finset.card_erase_of_mem hx, hcompl_card]; omega
     simp_rw [hφ_det, Finset.prod_mul_distrib, Finset.prod_const, hcard_er]
-  have hμ_split : (-(μ x hx)) * ∏ y ∈ (Finset.univ \ A).attach.erase ⟨x, hx⟩, μ y.1 y.2 =
+  have hμ_split : (-(μ x hx)) * ∏ y ∈ (Finset.univ \ A).attach.erase ⟨x, hx⟩, μ y.val y.property =
       -μProd := by
-    rw [neg_mul, Finset.mul_prod_erase (Finset.univ \ A).attach (fun y ↦ μ y.1 y.2) hx_att]
+    rw [neg_mul, Finset.mul_prod_erase (Finset.univ \ A).attach (fun y ↦ μ y.val y.property) hx_att]
   rw [eq_div_iff hΔpow_ne]
   calc (Q.eval (φ (v x)) * ∏ y ∈ (Finset.univ \ A).erase x, augDet (v ∘ a) (v y) (v x)) *
         Δ ^ mExp
@@ -624,7 +633,7 @@ theorem segre_lemma_of_tangents {p : ℕ} [Fact p.Prime] {J : Type*} [Fintype J]
         rw [hprod_aug]; ring
     _ = (-1 : ZMod p) ^ mExp *
           ((Q.eval (φ (v x)) * ∏ u ∈ Simg.erase (r x hx), Matrix.det ![φ (v x), u]) *
-            ∏ y ∈ (Finset.univ \ A).attach.erase ⟨x, hx⟩, μ y.1 y.2) := by
+            ∏ y ∈ (Finset.univ \ A).attach.erase ⟨x, hx⟩, μ y.val y.property) := by
         rw [hSimg_prod]; ring
     _ = (-1 : ZMod p) ^ mExp * (-μProd) := by
         rw [hprod_line, hμ_split]
@@ -885,11 +894,11 @@ private lemma exists_perm_snocDet_eq_augDet {F J : Type*} [CommRing F] [Decidabl
       · rintro (rfl | hz)
         · exact ⟨⟨k - 2, by omega⟩, by simp [hA]⟩
         · obtain ⟨j, -, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hz)
-          exact ⟨⟨j.1, by omega⟩, by simp [hA, j.isLt]⟩
+          exact ⟨⟨j.val, by omega⟩, by simp [hA, j.isLt]⟩
     rw [ht_set, hA_set, ht, Finset.coe_insert]
   let e₁ : Fin (k - 1) ≃ Set.range t := Equiv.ofInjective t t.injective
   let e_rng : Set.range hA ≃ Set.range t :=
-    ⟨fun z ↦ ⟨z.1, hrange.symm ▸ z.2⟩, fun z ↦ ⟨z.1, hrange ▸ z.2⟩,
+    ⟨fun z ↦ ⟨z.val, hrange.symm ▸ z.property⟩, fun z ↦ ⟨z.val, hrange ▸ z.property⟩,
       fun _ ↦ Subtype.ext rfl, fun _ ↦ Subtype.ext rfl⟩
   let e₂ : Fin (k - 1) ≃ Set.range t := (Equiv.ofInjective hA hA_inj).trans e_rng
   let τ : Equiv.Perm (Fin (k - 1)) := e₁.trans e₂.symm
@@ -1083,10 +1092,10 @@ private lemma card_le_prime_add_one_of_le_half {p : ℕ} [Fact p.Prime] {J : Typ
       ∃ f : Fin m ↪ J, Finset.univ.map f = S := by
     intro m S hS
     let e := Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hS])
-    refine ⟨⟨fun i ↦ (e.symm i).1, Subtype.val_injective.comp e.symm.injective⟩, ?_⟩
+    refine ⟨⟨fun i ↦ (e.symm i).val, Subtype.val_injective.comp e.symm.injective⟩, ?_⟩
     ext x
     simp only [Finset.mem_map, Finset.mem_univ, Function.Embedding.coeFn_mk, true_and]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e.symm i).2, fun hx ↦ ⟨e ⟨x, hx⟩, by simp⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e.symm i).property, fun hx ↦ ⟨e ⟨x, hx⟩, by simp⟩⟩
   let g (T : Finset J) : ZMod p :=
     if h : T.card = k - 1 then
       let t := Classical.choose (hex_ord (k - 1) T h)
@@ -1113,19 +1122,20 @@ private lemma card_le_prime_add_one_of_le_half {p : ℕ} [Fact p.Prime] {J : Typ
     have hBA_card : Fintype.card ↥(B \ A) = (k - 3) + 2 := by
       rw [Fintype.card_coe, Finset.card_sdiff_of_subset hAB, hBcard, hAc]; omega
     have hlag := sum_mvPolynomial_eval_div_prod_det_eq_zero hBA_card (by rw [ZMod.card p]; omega)
-      (w := fun x : ↥(B \ A) ↦ φ (v x.1)) (fun r i hri ↦ by
+      (w := fun x : ↥(B \ A) ↦ φ (v x.val)) (fun r i hri ↦ by
         rw [hφ_det]
         exact mul_ne_zero hΔ (augDet_ne_zero_of_isKArc hk3 hv a
-          (by simpa [ha] using (Finset.mem_sdiff.mp r.2).2)
-          (by simpa [ha] using (Finset.mem_sdiff.mp i.2).2) (Subtype.coe_ne_coe.mpr hri))) hQ
+          (by simpa [ha] using (Finset.mem_sdiff.mp r.property).2)
+          (by simpa [ha] using (Finset.mem_sdiff.mp i.property).2) (Subtype.coe_ne_coe.mpr hri))) hQ
     have hlag' : ∑ x ∈ B \ A, Q.eval (φ (v x)) /
         ∏ r ∈ (B \ A).erase x, Matrix.det ![φ (v r), φ (v x)] = 0 := by
       rw [← hlag, ← Finset.sum_coe_sort (B \ A)]
       refine Finset.sum_congr rfl fun x _ ↦ ?_
       congr 1
       symm
-      refine Finset.prod_bij (fun (r : ↥(B \ A)) _ ↦ r.1)
-        (fun r hr ↦ Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp hr).1 (Subtype.ext h), r.2⟩)
+      refine Finset.prod_bij (fun (r : ↥(B \ A)) _ ↦ r.val)
+        (fun r hr ↦ Finset.mem_erase.mpr ⟨fun h ↦ (Finset.mem_erase.mp hr).1
+            (Subtype.ext h), r.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun r hr ↦ ⟨⟨r, (Finset.mem_erase.mp hr).2⟩, Finset.mem_erase.mpr
           ⟨fun h ↦ (Finset.mem_erase.mp hr).1 (congrArg Subtype.val h), Finset.mem_univ _⟩, rfl⟩)
@@ -1299,7 +1309,7 @@ theorem not_segre_lemma_of_tangents_add_three (p : ℕ) [Fact p.Prime] :
     let v : J → Fin k → ZMod p := 0
     let A : Finset J := Finset.univ.erase 0
     let a : Fin (k - 2) ↪ J :=
-      ⟨fun i ↦ ⟨i.1 + 1, by have := i.isLt; dsimp [k] at *; omega⟩,
+      ⟨fun i ↦ ⟨i.val + 1, by have := i.isLt; dsimp [k] at *; omega⟩,
         fun i j h ↦ Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega)⟩
     IsKArc (ZMod p) k v ∧ Fintype.card J = p + 2 ∧ Finset.univ.map a = A ∧
       ¬ ∃ (Q : MvPolynomial (Fin 2) (ZMod p))
@@ -1326,12 +1336,12 @@ theorem not_segre_lemma_of_tangents_add_three (p : ℕ) [Fact p.Prime] :
       refine ⟨?_, trivial⟩
       intro h0
       have hv0 := congrArg Fin.val h0
-      change i.1 + 1 = 0 at hv0
+      change i.val + 1 = 0 at hv0
       omega
     · rintro ⟨hj0, -⟩
-      have hj_pos : 0 < j.1 := Nat.pos_of_ne_zero (fun h ↦ hj0 (Fin.ext h))
-      refine ⟨⟨j.1 - 1, by have := j.isLt; dsimp [J, k] at *; omega⟩, Fin.ext ?_⟩
-      change (j.1 - 1) + 1 = j.1; omega
+      have hj_pos : 0 < j.val := Nat.pos_of_ne_zero (fun h ↦ hj0 (Fin.ext h))
+      refine ⟨⟨j.val - 1, by have := j.isLt; dsimp [J, k] at *; omega⟩, Fin.ext ?_⟩
+      change (j.val - 1) + 1 = j.val; omega
   · rintro ⟨Q, φ, Δ, C, hQ, -, hC, -, hfor⟩
     have h0mem : (0 : J) ∈ Finset.univ \ A := by simp [A]
     have h0eq := hfor 0 h0mem

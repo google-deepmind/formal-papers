@@ -71,6 +71,8 @@ inside `namespace Matrix.TProduct`:
   doi:10.1017/cbo9781139020411, ISBN 978-0-521-54823-6.
 - R. Bhatia, *Matrix Analysis*, Graduate Texts in Mathematics **169**, Springer, 1997,
   doi:10.1007/978-1-4612-0653-8.
+* Alaeddine Zahir, Khalide Jbilou, Ahmed Ratnani, *A low-rank non-convex norm method for
+  multiview graph clustering*, arXiv:2312.11157 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -54,6 +54,8 @@ standard Lean axioms.
 - R. K. Wojciechowski, *Stochastic completeness of graphs*, Ph.D. thesis, CUNY, 2008.
 - M. Keller, D. Lenz, and R. K. Wojciechowski, *Graphs and Discrete Dirichlet Spaces*,
   Grundlehren der mathematischen Wissenschaften 358, Springer, 2021.
+* Andrea Adriani, Alberto G. Setti, *The $ L^1 $-Liouville property on graphs*, arXiv:2305.01300
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -215,7 +217,7 @@ private lemma sum_domainHeatKernel_mul_le_one (hb : IsGraphWeight b) {m : X → 
     exact ⟨S, hSU, hr.le⟩
   refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
   by_cases hK : K.Nonempty
-  · choose S _ hS using fun (y : K) ε (hε : 0 < ε) ↦ hsup y.1 y.2 ε hε
+  · choose S _ hS using fun (y : K) ε (hε : 0 < ε) ↦ hsup y.val y.property ε hε
     let M : ℝ := ∑ y ∈ K, m y
     have hM : 0 < M := Finset.sum_pos (fun y _ ↦ hm y) hK
     let ε : ℝ := δ / M
@@ -295,7 +297,7 @@ theorem tendsto_dirichletHeatKernel_of_exhaustion (hb : IsGraphWeight b) {m : X 
         have hzU : z ∈ U := hTU hz
         rw [← huniv, Set.mem_iUnion] at hzU
         exact hzU
-      choose idx hidx using fun z : T ↦ hT_ex z.1 z.2
+      choose idx hidx using fun z : T ↦ hT_ex z.val z.property
       let N : ℕ := Finset.univ.sup idx
       have hTN : T ⊆ S N := fun z hz ↦
         hmono (Finset.le_sup (Finset.mem_univ ⟨z, hz⟩)) (hidx ⟨z, hz⟩)
@@ -426,11 +428,11 @@ theorem hasDerivAt_domainHeatKernel (hb : IsGraphWeight b) (hfin : IsLocallyFini
   have happrox' : ∀ (z : V₀) (q : ℚ) (n : ℕ), ∃ S : Finset X,
       (S : Set X) ⊆ U ∧
         (0 ≤ (q : ℝ) → (q : ℝ) ≤ T →
-          domainHeatKernel b m U q x z.1 - 1 / ((n : ℝ) + 1) ≤
-            dirichletHeatKernel b m S q x z.1) := by
+          domainHeatKernel b m U q x z.val - 1 / ((n : ℝ) + 1) ≤
+            dirichletHeatKernel b m S q x z.val) := by
     intro z q n
     by_cases hq : 0 ≤ (q : ℝ) ∧ (q : ℝ) ≤ T
-    · obtain ⟨S, hSU, hle⟩ := happrox z.1 z.2 q hq.1 hq.2 n
+    · obtain ⟨S, hSU, hle⟩ := happrox z.val z.property q hq.1 hq.2 n
       exact ⟨S, hSU, fun _ _ ↦ hle⟩
     · exact ⟨∅, by simp, fun hq0 hqT ↦ False.elim (hq ⟨hq0, hqT⟩)⟩
   choose S_pt hS_ptU hS_pt using happrox'

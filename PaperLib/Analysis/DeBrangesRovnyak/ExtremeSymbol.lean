@@ -17,7 +17,8 @@ import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.RingTheory.EuclideanDomain
 import TauCeti.Analysis.Complex.BranchLogRoot
-import TauCeti.Analysis.Complex.Herglotz
+import TauCeti.Analysis.Complex.Herglotz.Basic
+import TauCeti.Analysis.Complex.Herglotz.WeakConvergence
 import TauCeti.Analysis.Complex.Poisson.Integral
 import TauCeti.MeasureTheory.Measure.AddCircle
 
@@ -45,7 +46,7 @@ non-extremality of rational non-inner Schur functions.
 
 ## Source correspondence
 
-- `\label{prop:dbr-hinfty-boundary-bridge}`: `Complex.evalHInftyDisc`,
+- `Complex.evalHInftyDisc`,
   `Complex.hInftyBoundaryEquiv`, `Complex.norm_hInftyBoundaryEquiv`,
   `Complex.ae_hInftyBoundaryEquiv`, `Complex.diskFunction_toeplitz_hInftyBoundaryEquiv_zero`,
   `Complex.isInnerMultiplier_hInftyBoundaryEquiv_iff`,
@@ -54,24 +55,29 @@ non-extremality of rational non-inner Schur functions.
   `DeBrangesRovnyak.diskFunction_analyticToeplitz`,
   `DeBrangesRovnyak.adjoint_analyticToeplitz_reproducingKernel`,
   `TauCeti.HardySpace.norm_eq_iSup_sqrt_integral`.
-- `\label{thm:dbr-extreme-points}`: `Complex.boundaryDefectNegLogIntegral`,
+- `Complex.boundaryDefectNegLogIntegral`,
   `Complex.boundaryDefectNegLogIntegral_lt_top_iff`,
   `Complex.mem_extremePoints_closedBall_hInfty_iff`,
   `Complex.not_mem_extremePoints_closedBall_hInfty_iff`,
   `Complex.IsInnerElement.mem_extremePoints_closedBall`,
   `Complex.not_mem_extremePoints_closedBall_of_norm_lt_one`,
   `Complex.norm_evalHInftyDisc_lt_one_of_not_mem_extremePoints`.
-- `\label{thm:dbr-pythagorean-pair}`: `Complex.IsPythagoreanPair`,
+- `Complex.IsPythagoreanPair`,
   `Complex.existsUnique_isPythagoreanPair`, `Complex.pythagoreanMate`,
   `Complex.isPythagoreanPair_pythagoreanMate`, `Complex.eq_pythagoreanMate_of_isPythagoreanPair`,
   `Complex.IsPythagoreanPair.evalHInftyDisc_ne_zero`,
   `Complex.IsPythagoreanPair.adjoint_analyticToeplitz_comp_add_eq_one`,
   `Complex.IsPythagoreanPair.denseRange_analyticToeplitz`,
   `Complex.IsPythagoreanPair.injective_adjoint_analyticToeplitz`.
-- `\label{thm:dbr-szego-density}`: `Complex.not_mem_extremePoints_of_eval_le_defect`.
-- `\label{prop:dbr-rational-nonextreme}`: `Complex.IsRationalHInfty`,
+- `Complex.not_mem_extremePoints_of_eval_le_defect`.
+- `Complex.IsRationalHInfty`,
   `Complex.IsRationalHInfty.exists_coprime_ne_zero_closedBall`,
   `Complex.IsRationalHInfty.not_mem_extremePoints_of_not_isInnerElement`.
+
+## References
+
+* Emmanuel Fricain, Jaydeb Sarkar, *The Cowen-Douglas class and de Branges-Rovnyak spaces*,
+  arXiv:2504.04068 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,22 +101,23 @@ private lemma radialSeq_pos (n : ℕ) : 0 < radialSeq n := by
   have : (1 : ℝ) / ((n : ℝ) + 2) ≤ 1 / 2 := one_div_le_one_div_of_le (by norm_num) (by linarith)
   dsimp [radialSeq]; linarith
 private lemma radialSeq_lt_one (n : ℕ) : radialSeq n < 1 := sub_lt_self 1 (by positivity)
+private lemma tendsto_one_div_add_two :
+    Tendsto (fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) + 2)) atTop (𝓝 0) :=
+  ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp (tendsto_add_atTop_nat 1)).congr
+    fun n ↦ by simp only [Function.comp_apply, Nat.cast_add, Nat.cast_one]; ring
 private lemma tendsto_radialSeq : Tendsto radialSeq atTop (𝓝 1) := by
-  have h1 : Tendsto (fun n : ℕ ↦ 1 / ((n : ℝ) + 2)) atTop (𝓝 0) :=
-    ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp (tendsto_add_atTop_nat 1)).congr
-      fun n ↦ by simp only [Function.comp_apply, Nat.cast_add, Nat.cast_one]; ring
-  change Tendsto (fun n : ℕ ↦ 1 - 1 / ((n : ℝ) + 2)) atTop (𝓝 1)
-  simpa only [sub_zero] using (tendsto_const_nhds (x := (1 : ℝ))).sub h1
+  unfold radialSeq
+  simpa only [sub_zero] using (tendsto_const_nhds (x := (1 : ℝ))).sub tendsto_one_div_add_two
 private lemma tendsto_radialSeq_nhdsLT : Tendsto radialSeq atTop (𝓝[<] (1 : ℝ)) :=
   tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ tendsto_radialSeq
     (Eventually.of_forall radialSeq_lt_one)
 
 /-- Point evaluation $b(z)$ of $b \in H^\infty_b(B(0, 1))$ extended by zero outside $B(0, 1)$. -/
 noncomputable def evalHInftyDisc (b : HInftyBanachAlg (ball (0 : ℂ) 1)) (z : ℂ) : ℂ :=
-  bcfZeroExtend b.1 z
+  bcfZeroExtend b.val z
 /-- Explicit formula for `Complex.evalHInftyDisc`. -/
 theorem evalHInftyDisc_def (b : HInftyBanachAlg (ball (0 : ℂ) 1)) (z : ℂ) :
-    evalHInftyDisc b z = bcfZeroExtend b.1 z := by rfl
+    evalHInftyDisc b z = bcfZeroExtend b.val z := by rfl
 @[simp] theorem evalHInftyDisc_zero (z : ℂ) :
     evalHInftyDisc (0 : HInftyBanachAlg (ball (0 : ℂ) 1)) z = 0 := by
   by_cases hz : z ∈ ball (0 : ℂ) 1 <;> simp [evalHInftyDisc_def, hz]
@@ -137,7 +144,7 @@ theorem evalHInftyDisc_def (b : HInftyBanachAlg (ball (0 : ℂ) 1)) (z : ℂ) :
     evalHInftyDisc hInftyCoord z = z := bcfZeroExtend_hInftyCoord_of_mem hz
 /-- For every $b \in H^\infty_b(B(0, 1))$, `evalHInftyDisc b` is holomorphic on $B(0, 1)$. -/
 @[simp] theorem differentiableOn_evalHInftyDisc (b : HInftyBanachAlg (ball (0 : ℂ) 1)) :
-    DifferentiableOn ℂ (evalHInftyDisc b) (ball (0 : ℂ) 1) := b.2
+    DifferentiableOn ℂ (evalHInftyDisc b) (ball (0 : ℂ) 1) := b.property
 /-- Pointwise modulus bound $\|b(z)\| \le \|b\|$ for `Complex.evalHInftyDisc`. -/
 theorem norm_evalHInftyDisc_le (b : HInftyBanachAlg (ball (0 : ℂ) 1)) (z : ℂ) :
     ‖evalHInftyDisc b z‖ ≤ ‖b‖ := norm_bcfZeroExtend_le_norm b z
@@ -174,14 +181,15 @@ noncomputable def hInftyBoundaryEquiv :
     HInftyBanachAlg (ball (0 : ℂ) 1) ≃ₐ[ℂ] TauCeti.hardyMultiplierAlgebra where
   toFun b := ⟨hInftyToLp b, (hInftyToLp_mem_and_diskFunction b).1⟩
   invFun a := toHInftyBanachAlg
-    ⟨(TauCeti.toeplitz a.1 (TauCeti.hardyBasis 0)).differentiableOn_diskFunction, ‖a.1‖,
-      norm_nonneg a.1, fun _ hw ↦ TauCeti.norm_diskFunction_toeplitz_hardyBasis_zero_le a.2 hw⟩
+    ⟨(TauCeti.toeplitz a.val (TauCeti.hardyBasis 0)).differentiableOn_diskFunction, ‖a.val‖,
+      norm_nonneg a.val, fun _ hw ↦ TauCeti.norm_diskFunction_toeplitz_hardyBasis_zero_le
+          a.property hw⟩
   left_inv b := Subtype.ext <| BoundedContinuousFunction.ext fun z ↦ by
-    change (TauCeti.toeplitz (hInftyToLp b) (TauCeti.hardyBasis 0)).diskFunction z.1 = b.1 z
-    rw [(hInftyToLp_mem_and_diskFunction b).2 z.1 z.2, evalHInftyDisc_def,
-      bcfZeroExtend_of_mem b.1 z.2]
+    change (TauCeti.toeplitz (hInftyToLp b) (TauCeti.hardyBasis 0)).diskFunction z.val = b.val z
+    rw [(hInftyToLp_mem_and_diskFunction b).2 z.val z.property, evalHInftyDisc_def,
+      bcfZeroExtend_of_mem b.val z.property]
   right_inv a := Subtype.ext <| TauCeti.eq_of_eqOn_diskFunction_toeplitz
-    (hInftyToLp_mem_and_diskFunction _).1 a.2 fun w hw ↦ by
+    (hInftyToLp_mem_and_diskFunction _).1 a.property fun w hw ↦ by
       rw [(hInftyToLp_mem_and_diskFunction _).2 w hw, evalHInftyDisc_def,
         bcfZeroExtend_of_mem _ hw]; rfl
   map_mul' b₁ b₂ := Subtype.ext <| TauCeti.eq_of_eqOn_diskFunction_toeplitz
@@ -204,15 +212,13 @@ noncomputable def hInftyBoundaryEquiv :
         (TauCeti.hardyBasis 0)).diskFunction w
       rw [map_add, add_apply, TauCeti.HardySpace.diskFunction_add _ _ (mem_ball_zero_iff.mp hw),
         (hInftyToLp_mem_and_diskFunction b₁).2 w hw, (hInftyToLp_mem_and_diskFunction b₂).2 w hw]
-  commutes' c := Subtype.ext <| TauCeti.eq_of_eqOn_diskFunction_toeplitz
-    (hInftyToLp_mem_and_diskFunction _).1 (TauCeti.hardyMultiplierAlgebra.algebraMap_mem c)
-    fun w hw ↦ by
-      rw [(hInftyToLp_mem_and_diskFunction _).2 w hw, evalHInftyDisc_def,
-        bcfZeroExtend_of_mem _ hw]
-      change (algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) c).1 ⟨w, hw⟩ =
-        (TauCeti.toeplitz (algebraMap ℂ LinfT c) (TauCeti.hardyBasis 0)).diskFunction w
-      rw [TauCeti.toeplitz_algebraMap]
-      simp [Algebra.algebraMap_eq_smul_one, TauCeti.HardySpace.diskFunction_smul]
+  map_smul' c b := Subtype.ext <| TauCeti.eq_of_eqOn_diskFunction_toeplitz
+    (hInftyToLp_mem_and_diskFunction (c • b)).1
+    (Subalgebra.smul_mem _ (hInftyToLp_mem_and_diskFunction b).1 c) fun w hw ↦ by
+      rw [(hInftyToLp_mem_and_diskFunction (c • b)).2 w hw, evalHInftyDisc_smul]
+      change _ = (TauCeti.toeplitz (c • hInftyToLp b) (TauCeti.hardyBasis 0)).diskFunction w
+      rw [map_smul, smul_apply, TauCeti.HardySpace.diskFunction_smul,
+        (hInftyToLp_mem_and_diskFunction b).2 w hw]
 
 /-- The radial boundary multiplier of $b \in H^\infty_b(B(0, 1))$ agrees almost everywhere on
 $\mathbb{T}$ with `Complex.radialBoundaryValue b`. -/
@@ -236,17 +242,18 @@ theorem diskFunction_toeplitz_hInftyBoundaryEquiv_zero
     simpa [eLpNorm_exponent_top] using (eLpNorm_le_of_ae_bound (p := (∞ : ℝ≥0∞))
       (memLp_radialBoundaryValue b).aestronglyMeasurable
       (Eventually.of_forall (norm_radialBoundaryValue_le_norm b)))
-  · change ‖b.1 z‖ ≤ ‖(hInftyBoundaryEquiv b : LinfT)‖
-    rw [← bcfZeroExtend_of_mem b.1 z.2, ← evalHInftyDisc_def,
-      ← diskFunction_toeplitz_hInftyBoundaryEquiv_zero b z.2]
-    exact TauCeti.norm_diskFunction_toeplitz_hardyBasis_zero_le (hInftyBoundaryEquiv b).2 z.2
+  · change ‖b.val z‖ ≤ ‖(hInftyBoundaryEquiv b : LinfT)‖
+    rw [← bcfZeroExtend_of_mem b.val z.property, ← evalHInftyDisc_def,
+      ← diskFunction_toeplitz_hInftyBoundaryEquiv_zero b z.property]
+    exact TauCeti.norm_diskFunction_toeplitz_hardyBasis_zero_le
+        (hInftyBoundaryEquiv b).property z.property
 /-- `Complex.hInftyBoundaryEquiv` preserves and reflects inner elements. -/
 theorem isInnerMultiplier_hInftyBoundaryEquiv_iff {b : HInftyBanachAlg (ball (0 : ℂ) 1)} :
     TauCeti.IsInnerMultiplier (hInftyBoundaryEquiv b) ↔ IsInnerElement b := by
   rw [TauCeti.isInnerMultiplier_iff, isInnerElement_iff]
   refine ⟨fun ⟨_, hae⟩ ↦ ⟨by rw [← norm_hInftyBoundaryEquiv b,
-      (TauCeti.isInnerMultiplier_iff.mpr ⟨(hInftyBoundaryEquiv b).2, hae⟩).norm_eq_one], ?_⟩,
-    fun ⟨_, hae⟩ ↦ ⟨(hInftyBoundaryEquiv b).2, ?_⟩⟩
+      (TauCeti.isInnerMultiplier_iff.mpr ⟨(hInftyBoundaryEquiv b).property, hae⟩).norm_eq_one], ?_⟩,
+    fun ⟨_, hae⟩ ↦ ⟨(hInftyBoundaryEquiv b).property, ?_⟩⟩
   · have hbd : ∀ᵐ t ∂volume, (hInftyBoundaryEquiv b : LinfT) t = radialBoundaryValue b t := by
       rw [haar_vol]; exact ae_hInftyBoundaryEquiv b
     have h1 : ∀ᵐ t ∂volume, ‖(hInftyBoundaryEquiv b : LinfT) t‖ = 1 := by rw [haar_vol]; exact hae
@@ -260,19 +267,19 @@ theorem isInnerMultiplier_hInftyBoundaryEquiv_iff {b : HInftyBanachAlg (ball (0 
 private lemma coe_toeplitz_hInftyBoundaryEquiv_zero_ae (b : HInftyBanachAlg (ball (0 : ℂ) 1)) :
     ((TauCeti.toeplitz (hInftyBoundaryEquiv b) (TauCeti.hardyBasis 0) :
         TauCeti.HardySpace) : L2T) =ᵐ[μT] radialBoundaryValue b := by
-  rw [TauCeti.coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra (hInftyBoundaryEquiv b).2]
+  rw [TauCeti.coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra (hInftyBoundaryEquiv b).property]
   filter_upwards [Lp.multiplicationOperator_ae (hInftyBoundaryEquiv b : LinfT)
       ((TauCeti.hardyBasis 0 : TauCeti.HardySpace) : L2T),
-    coeFn_fourierLp (T := 1) 2 0, ae_hInftyBoundaryEquiv b] with t ht h0 hbd
-  rw [ht, TauCeti.coe_hardyBasis, coe_fourierBasis, Nat.cast_zero, h0, fourier_zero,
-    smul_eq_mul, mul_one, hbd]
+    AddCircle.coeFn_fourierLp (T := 1) 2 0, ae_hInftyBoundaryEquiv b] with t ht h0 hbd
+  rw [ht, TauCeti.coe_hardyBasis, AddCircle.coe_fourierBasis, Nat.cast_zero, h0,
+    AddCircle.fourier_zero, smul_eq_mul, mul_one, hbd]
 private lemma norm_diskFunction_le_of_ae_norm_le {g : TauCeti.HardySpace} {M : ℝ}
     (hae : ∀ᵐ s ∂μT, ‖(g : L2T) s‖ ≤ M) {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) :
     ‖g.diskFunction w‖ ≤ M := by
   have hpk_c : Continuous fun s : UnitAddCircle ↦ poissonKernel 0 w (toC s) :=
     (TauCeti.continuousOn_poissonKernel (c := 0) (w := w) (s := sphere 0 1) fun h ↦
       (mem_ball_zero_iff.mp hw).ne (mem_sphere_zero_iff_norm.mp h)).comp_continuous
-      (continuous_subtype_val.comp AddCircle.continuous_toCircle) fun _ ↦ by
+      (continuous_subtypeVal.comp AddCircle.continuous_toCircle) fun _ ↦ by
         rw [mem_sphere_zero_iff_norm, Circle.norm_coe]
   have hpk_1 : ∫ s : UnitAddCircle, poissonKernel 0 w (toC s) ∂μT = 1 := by
     have h := AddCircle.integral_haarAddCircle_comp_toCircle (T := 1) (poissonKernel 0 w) 0 1
@@ -301,9 +308,9 @@ theorem isOuterHardy_toeplitz_hInftyBoundaryEquiv_zero_of_isOuterElement
     TauCeti.IsOuterHardy (TauCeti.toeplitz (hInftyBoundaryEquiv b) (TauCeti.hardyBasis 0)) := by
   let f : TauCeti.HardySpace := TauCeti.toeplitz (hInftyBoundaryEquiv b) (TauCeti.hardyBasis 0)
   let z0 : ball (0 : ℂ) 1 := ⟨0, mem_ball_self zero_lt_one⟩
-  have hf0_eq : f.diskFunction 0 = b.1 z0 := by
-    rw [diskFunction_toeplitz_hInftyBoundaryEquiv_zero b z0.2, evalHInftyDisc_def,
-      bcfZeroExtend_of_mem b.1 z0.2]
+  have hf0_eq : f.diskFunction 0 = b.val z0 := by
+    rw [diskFunction_toeplitz_hInftyBoundaryEquiv_zero b z0.property, evalHInftyDisc_def,
+      bcfZeroExtend_of_mem b.val z0.property]
   have hf_ne : f ≠ 0 := fun h0 ↦ hb.apply_ne_zero z0 <| by
     rw [← hf0_eq, h0, TauCeti.HardySpace.diskFunction_zero]
   obtain ⟨b_bl, s_sg, g, hb_bl, hs_sg, hg, hfac⟩ := TauCeti.exists_canonical_factorization hf_ne
@@ -327,7 +334,7 @@ theorem isOuterHardy_toeplitz_hInftyBoundaryEquiv_zero_of_isOuterElement
     sub_eq_zero.mp <| (TauCeti.HardySpace.eqOn_diskFunction_zero_iff _).mp fun w hw ↦ by
       rw [TauCeti.HardySpace.diskFunction_sub _ _ (mem_ball_zero_iff.mp hw),
         diskFunction_toeplitz_hInftyBoundaryEquiv_zero G hw, evalHInftyDisc_def,
-        bcfZeroExtend_of_mem G.1 hw]; exact sub_self _
+        bcfZeroExtend_of_mem G.val hw]; exact sub_self _
   have hG_ne : G ≠ 0 := fun h0 ↦ hg.ne_zero <| by
     rw [← hG_eq, h0, map_zero, Subalgebra.coe_zero, map_zero, zero_apply]
   obtain ⟨C_in, V_out, hC_in, hV_out, hG_fac⟩ := exists_inner_outer_mul_eq hG_ne
@@ -339,25 +346,25 @@ theorem isOuterHardy_toeplitz_hInftyBoundaryEquiv_zero_of_isOuterElement
     have hmul := hLC.mul hLV; rw [← hG_fac] at hmul
     rw [hLV.radialBoundaryValue_eq, ← hg_t, hG_t, hmul.radialBoundaryValue_eq, norm_mul, hnC,
       one_mul]
-  have hV0_norm : ‖V_out.1 z0‖ = ‖b.1 z0‖ := by
+  have hV0_norm : ‖V_out.val z0‖ = ‖b.val z0‖ := by
     have hlog := hV_out.2.2.2.2.trans ((integral_congr_ae (hae_V.mono fun _ ht ↦
       congrArg Real.log ht)).trans hb.2.2.2.2.symm)
     rw [← Real.exp_log (norm_pos_iff.mpr (hV_out.apply_ne_zero z0)), hlog,
       Real.exp_log (norm_pos_iff.mpr (hb.apply_ne_zero z0))]
-  have hg0_le : ‖g.diskFunction 0‖ ≤ ‖b.1 z0‖ := by
-    change ‖G.1 z0‖ ≤ ‖b.1 z0‖; rw [hG_fac, Subalgebra.coe_mul, mul_apply, norm_mul, hV0_norm]
+  have hg0_le : ‖g.diskFunction 0‖ ≤ ‖b.val z0‖ := by
+    change ‖G.val z0‖ ≤ ‖b.val z0‖; rw [hG_fac, Subalgebra.coe_mul, mul_apply, norm_mul, hV0_norm]
     exact mul_le_of_le_one_left (norm_nonneg _)
-      ((BoundedContinuousFunction.norm_coe_le_norm C_in.1 z0).trans hC_in.norm_le_one)
+      ((BoundedContinuousFunction.norm_coe_le_norm C_in.val z0).trans hC_in.norm_le_one)
   let θ0 : TauCeti.HardySpace := TauCeti.toeplitz θ (TauCeti.hardyBasis 0)
-  have hprod0 : b.1 z0 = θ0.diskFunction 0 * g.diskFunction 0 := by
+  have hprod0 : b.val z0 = θ0.diskFunction 0 * g.diskFunction 0 := by
     rw [← hf0_eq, hfac_θ]
     exact TauCeti.diskFunction_toeplitz_apply hθ.mem_hardyMultiplierAlgebra g (by norm_num)
   have hθ0_ge : 1 ≤ ‖θ0.diskFunction 0‖ := (le_mul_iff_one_le_left
     (norm_pos_iff.mpr (hb.apply_ne_zero z0))).mp <| by
-      calc ‖b.1 z0‖ = ‖θ0.diskFunction 0‖ * ‖g.diskFunction 0‖ := by rw [hprod0, norm_mul]
-        _ ≤ ‖θ0.diskFunction 0‖ * ‖b.1 z0‖ := mul_le_mul_of_nonneg_left hg0_le (norm_nonneg _)
+      calc ‖b.val z0‖ = ‖θ0.diskFunction 0‖ * ‖g.diskFunction 0‖ := by rw [hprod0, norm_mul]
+        _ ≤ ‖θ0.diskFunction 0‖ * ‖b.val z0‖ := mul_le_mul_of_nonneg_left hg0_le (norm_nonneg _)
   have hθ0_const := Complex.eqOn_of_isPreconnected_of_isMaxOn_norm
-    (convex_ball (0 : ℂ) 1).isPreconnected isOpen_ball θ0.differentiableOn_diskFunction z0.2
+    (convex_ball (0 : ℂ) 1).isPreconnected isOpen_ball θ0.differentiableOn_diskFunction z0.property
     fun w hw ↦ ((TauCeti.norm_diskFunction_toeplitz_hardyBasis_zero_le
       hθ.mem_hardyMultiplierAlgebra hw).trans hθ.norm_eq_one.le).trans hθ0_ge
   let c : ℂ := θ0.diskFunction 0
@@ -413,7 +420,7 @@ theorem analyticToeplitz_def (b : Complex.HInftyBanachAlg (ball (0 : ℂ) 1)) :
 @[simp] theorem analyticToeplitz_hInftyCoord :
     analyticToeplitz Complex.hInftyCoord = hardyShift := by
   rw [analyticToeplitz_def, hardyShift_def]; congr 1
-  exact eq_of_eqOn_diskFunction_toeplitz (Complex.hInftyBoundaryEquiv _).2
+  exact eq_of_eqOn_diskFunction_toeplitz (Complex.hInftyBoundaryEquiv _).property
     ((fourierLp_mem_hardyMultiplierAlgebra_iff 1).mpr zero_le_one) fun w hw ↦ by
       rw [Complex.diskFunction_toeplitz_hInftyBoundaryEquiv_zero _ hw,
         Complex.evalHInftyDisc_hInftyCoord_of_mem hw, toeplitz_fourierLp_one_hardyBasis,
@@ -426,27 +433,29 @@ theorem analyticToeplitz_def (b : Complex.HInftyBanachAlg (ball (0 : ℂ) 1)) :
 theorem diskFunction_analyticToeplitz (b : Complex.HInftyBanachAlg (ball (0 : ℂ) 1))
     (f : HardySpace) {w : ℂ} (hw : ‖w‖ < 1) :
     (analyticToeplitz b f).diskFunction w = Complex.evalHInftyDisc b w * f.diskFunction w := by
-  rw [analyticToeplitz_def, diskFunction_toeplitz_apply (Complex.hInftyBoundaryEquiv b).2 f hw,
+  rw [analyticToeplitz_def, diskFunction_toeplitz_apply
+      (Complex.hInftyBoundaryEquiv b).property f hw,
     Complex.diskFunction_toeplitz_hInftyBoundaryEquiv_zero b (mem_ball_zero_iff.mpr hw)]
 /-- Eigenvalue action of `(analyticToeplitz b)†` on the Szegő reproducing kernel $k_w$. -/
 theorem adjoint_analyticToeplitz_reproducingKernel
     (b : Complex.HInftyBanachAlg (ball (0 : ℂ) 1)) (w : ball (0 : ℂ) 1) :
     ((analyticToeplitz b)†) (HardySpace.reproducingKernel w) =
       starRingEnd ℂ (Complex.evalHInftyDisc b w) • HardySpace.reproducingKernel w := by
-  rw [analyticToeplitz_def, adjoint_toeplitz_reproducingKernel (Complex.hInftyBoundaryEquiv b).2 w,
-    Complex.diskFunction_toeplitz_hInftyBoundaryEquiv_zero b w.2]
+  rw [analyticToeplitz_def, adjoint_toeplitz_reproducingKernel
+      (Complex.hInftyBoundaryEquiv b).property w,
+    Complex.diskFunction_toeplitz_hInftyBoundaryEquiv_zero b w.property]
 
 private lemma circleAverage_norm_sq_diskFunction_le (f : HardySpace) {r : ℝ} (hr0 : 0 < r)
     (hr1 : r < 1) : Real.circleAverage (fun w ↦ ‖f.diskFunction w‖ ^ 2) 0 r ≤ ‖f‖ ^ 2 := by
-  let c : ℕ → ℂ := fun n ↦ (r : ℂ) ^ n * fourierCoeff (f : L2T) n
+  let c : ℕ → ℂ := fun n ↦ (r : ℂ) ^ n * AddCircle.fourierCoeff (f : L2T) n
   have hc_bd (n : ℕ) : ‖c n‖ ≤ ‖f‖ * r ^ n := by
     rw [norm_mul, norm_pow, Complex.norm_of_nonneg hr0.le, mul_comm]
     exact mul_le_mul_of_nonneg_right (f.norm_fourierCoeff_le n) (pow_nonneg hr0.le n)
   have hsum_r : Summable fun n : ℕ ↦ ‖f‖ * r ^ n :=
     (summable_geometric_of_lt_one hr0.le hr1).mul_left ‖f‖
-  let gC : ℕ → C(UnitAddCircle, ℂ) := fun n ↦ c n • fourier (n : ℤ)
+  let gC : ℕ → C(UnitAddCircle, ℂ) := fun n ↦ c n • AddCircle.fourier (n : ℤ)
   have hgC_sum : Summable gC := Summable.of_norm_bounded hsum_r fun n ↦ by
-    rw [norm_smul, fourier_norm, mul_one]; exact hc_bd n
+    rw [norm_smul, AddCircle.fourier_norm, mul_one]; exact hc_bd n
   let fr : HardySpace := ∑' n : ℕ, c n • hardyBasis n
   have hfr_sum : Summable fun n : ℕ ↦ c n • hardyBasis n := Summable.of_norm_bounded hsum_r
     fun n ↦ by rw [norm_smul, hardyBasis.orthonormal.1 n, mul_one]; exact hc_bd n
@@ -460,11 +469,12 @@ private lemma circleAverage_norm_sq_diskFunction_le (f : HardySpace) {r : ℝ} (
   have hcoe : (fr : L2T) =ᵐ[μT] fun t ↦ f.diskFunction ((r : ℂ) * toC t) := by
     rw [show (fr : L2T) = ContinuousMap.toLp 2 μT ℂ (∑' n, gC n) by
       rw [← hardySubmodule.subtypeL_apply, ContinuousLinearMap.map_tsum _ hfr_sum,
-        ContinuousLinearMap.map_tsum _ hgC_sum]; congr 1; funext n; simp [gC, coe_fourierBasis]]
+        ContinuousLinearMap.map_tsum _ hgC_sum]; congr 1; funext n; simp [gC,
+            AddCircle.coe_fourierBasis]]
     filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) μT (∑' n, gC n)] with t ht
-    rw [ht]; refine (ContinuousMap.tsum_apply hgC_sum t).symm.trans ?_
+    rw [ht]; refine (tsum_apply hgC_sum t).trans ?_
     rw [HardySpace.diskFunction_def]; congr 1; funext n
-    simp only [gC, c, ContinuousMap.smul_apply, smul_eq_mul, fourier_apply, natCast_zsmul,
+    simp only [gC, c, smul_apply, smul_eq_mul, AddCircle.fourier_apply, natCast_zsmul,
       AddCircle.toCircle_nsmul, Circle.coe_pow]; ring
   have hfr_le : ‖fr‖ ^ 2 ≤ ‖f‖ ^ 2 := by
     have h1 := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) (hardyBasis.repr fr)
@@ -497,16 +507,17 @@ $\|f\| = \sup_{r \in (0, 1)} \sqrt{\frac{1}{2\pi} \int_0^{2\pi} |f(r e^{i\theta}
 theorem norm_eq_iSup_sqrt_integral (f : HardySpace) :
     ‖f‖ = ⨆ r : Set.Ioo (0 : ℝ) 1,
       √((2 * Real.pi)⁻¹ * ∫ θ in (0 : ℝ)..(2 * Real.pi),
-        ‖f.diskFunction ((r.1 : ℂ) * Complex.exp (Complex.I * θ))‖ ^ 2) := by
+        ‖f.diskFunction ((r.val : ℂ) * Complex.exp (Complex.I * θ))‖ ^ 2) := by
   let M : Set.Ioo (0 : ℝ) 1 → ℝ := fun r ↦ √((2 * Real.pi)⁻¹ *
-    ∫ θ in (0 : ℝ)..(2 * Real.pi), ‖f.diskFunction ((r.1 : ℂ) * Complex.exp (Complex.I * θ))‖ ^ 2)
+    ∫ θ in (0 : ℝ)..(2 * Real.pi), ‖f.diskFunction ((r.val : ℂ) * Complex.exp (Complex.I * θ))‖ ^ 2)
   have hM_eq (r : Set.Ioo (0 : ℝ) 1) :
-      M r = √(Real.circleAverage (fun w ↦ ‖f.diskFunction w‖ ^ 2) 0 r.1) := by
+      M r = √(Real.circleAverage (fun w ↦ ‖f.diskFunction w‖ ^ 2) 0 r.val) := by
     dsimp only [M]; rw [Real.circleAverage_def, smul_eq_mul]
     congr 3; ext θ; simp [circleMap, mul_comm Complex.I]
   have hM_le (r : Set.Ioo (0 : ℝ) 1) : M r ≤ ‖f‖ := by
     rw [hM_eq, ← Real.sqrt_sq (norm_nonneg f)]
-    exact Real.sqrt_le_sqrt (DeBrangesRovnyak.circleAverage_norm_sq_diskFunction_le f r.2.1 r.2.2)
+    exact Real.sqrt_le_sqrt
+        (DeBrangesRovnyak.circleAverage_norm_sq_diskFunction_le f r.property.1 r.property.2)
   have : Nonempty (Set.Ioo (0 : ℝ) 1) := ⟨⟨1 / 2, by norm_num⟩⟩
   have hbdd : BddAbove (Set.range M) := ⟨‖f‖, by rintro _ ⟨s, rfl⟩; exact hM_le s⟩
   refine le_antisymm ?_ (ciSup_le hM_le)
@@ -721,8 +732,8 @@ theorem norm_evalHInftyDisc_lt_one_of_not_mem_extremePoints {b : HInftyBanachAlg
     fun z _ ↦ (norm_evalHInftyDisc_le b z).trans (hb_norm.trans_eq heq.symm)
   have hb_eq : b = algebraMap ℂ _ (evalHInftyDisc b w) :=
     Subtype.ext <| BoundedContinuousFunction.ext fun z ↦ by
-      have hz := hconst z.2; rw [evalHInftyDisc_def, bcfZeroExtend_of_mem b.1 z.2] at hz
-      simpa [Algebra.algebraMap_eq_smul_one] using hz
+      simpa [evalHInftyDisc_def, bcfZeroExtend_of_mem b.val z.property,
+        Algebra.algebraMap_eq_smul_one] using hconst z.property
   rw [hb_eq]; exact (isInnerElement_algebraMap heq).mem_extremePoints_closedBall
 
 /-! ### Pythagorean pairs and canonical outer mates -/
@@ -778,7 +789,7 @@ private lemma coe_analyticToeplitz_apply_ae (a : HInftyBanachAlg (ball (0 : ℂ)
     ((DeBrangesRovnyak.analyticToeplitz a g : TauCeti.HardySpace) : L2T) =ᵐ[μT]
       fun t ↦ radialBoundaryValue a t * (g : L2T) t := by
   rw [DeBrangesRovnyak.analyticToeplitz_def,
-    TauCeti.coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra (hInftyBoundaryEquiv a).2]
+    TauCeti.coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra (hInftyBoundaryEquiv a).property]
   filter_upwards [Lp.multiplicationOperator_ae (hInftyBoundaryEquiv a : LinfT) (g : L2T),
     ae_hInftyBoundaryEquiv a] with t ht hbd
   rw [ht, smul_eq_mul, hbd]
@@ -810,7 +821,7 @@ private lemma exists_contraction_mul_eq_of_isOuterElement
     rw [← DeBrangesRovnyak.analyticToeplitz_hInftyCoord, ← ContinuousLinearMap.comp_apply,
       ← DeBrangesRovnyak.analyticToeplitz_mul, mul_comm, DeBrangesRovnyak.analyticToeplitz_mul,
       ContinuousLinearMap.comp_apply]
-  have hU_comm : Commute U (TauCeti.toeplitz (fourierLp (T := 1) ∞ 1)) := by
+  have hU_comm : Commute U (TauCeti.toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) := by
     rw [← TauCeti.hardyShift_def, Commute, SemiconjBy, ContinuousLinearMap.mul_def,
       ContinuousLinearMap.mul_def]
     refine ContinuousLinearMap.ext fun x ↦ hdense.induction (x := x) (fun y ⟨g, hg⟩ ↦ ?_)
@@ -840,9 +851,8 @@ private lemma isOuterElement_smul_circle {c : ℂ} (hc : ‖c‖ = 1)
     (hae_norm.and hv.2.2.1).mono fun t ⟨hn, hne⟩ ↦ norm_ne_zero_iff.mp (hn.trans_ne
       (norm_ne_zero_iff.mpr hne)),
     hv.2.2.2.1.congr (hae_norm.mono fun _ ht ↦ (congrArg Real.log ht).symm), ?_⟩
-  have h0 : ‖(c • v).1 ⟨0, mem_ball_self zero_lt_one⟩‖ =
-      ‖v.1 ⟨0, mem_ball_self zero_lt_one⟩‖ := by change ‖c * v.1 _‖ = _; rw [norm_mul, hc, one_mul]
-  rw [h0, hv.2.2.2.2]
+  rw [show ‖(c • v).val ⟨0, mem_ball_self zero_lt_one⟩‖ = ‖v.val ⟨0, mem_ball_self zero_lt_one⟩‖ by
+    change ‖c * v.val _‖ = _; rw [norm_mul, hc, one_mul], hv.2.2.2.2]
   exact integral_congr_ae (hae_norm.mono fun _ ht ↦ (congrArg Real.log ht).symm)
 
 /-- **Existence and Uniqueness of Pythagorean Mates.** Every non-extreme element
@@ -860,7 +870,7 @@ theorem existsUnique_isPythagoreanPair {b : HInftyBanachAlg (ball (0 : ℂ) 1)}
           (norm_radialBoundaryValue_le_norm b t).trans hb_norm])
           (by nlinarith [sq_nonneg ‖radialBoundaryValue b t‖])))
   rw [Real.exp_zero] at hv_norm
-  let z0 : ball (0 : ℂ) 1 := ⟨0, mem_ball_self zero_lt_one⟩; let v0 : ℂ := v.1 z0
+  let z0 : ball (0 : ℂ) 1 := ⟨0, mem_ball_self zero_lt_one⟩; let v0 : ℂ := v.val z0
   have hv0_pos : 0 < ‖v0‖ := norm_pos_iff.mpr (hv_out.apply_ne_zero z0)
   let c : ℂ := starRingEnd ℂ v0 / (‖v0‖ : ℂ)
   have hc_norm : ‖c‖ = 1 := by
@@ -868,7 +878,7 @@ theorem existsUnique_isPythagoreanPair {b : HInftyBanachAlg (ball (0 : ℂ) 1)}
       div_self hv0_pos.ne']
   let a₀ : HInftyBanachAlg (ball (0 : ℂ) 1) := c • v
   have ha₀_0 : evalHInftyDisc a₀ 0 = (‖v0‖ : ℂ) := by
-    rw [evalHInftyDisc_smul, evalHInftyDisc_def, bcfZeroExtend_of_mem v.1 z0.2]
+    rw [evalHInftyDisc_smul, evalHInftyDisc_def, bcfZeroExtend_of_mem v.val z0.property]
     change (starRingEnd ℂ v0 / (‖v0‖ : ℂ)) * v0 = (‖v0‖ : ℂ)
     rw [div_mul_eq_mul_div, Complex.conj_mul', sq, mul_div_cancel_right₀ _
       (Complex.ofReal_ne_zero.mpr hv0_pos.ne')]
@@ -881,12 +891,9 @@ theorem existsUnique_isPythagoreanPair {b : HInftyBanachAlg (ball (0 : ℂ) 1)}
       nlinarith [norm_nonneg (radialBoundaryValue b t),
         (norm_radialBoundaryValue_le_norm b t).trans hb_norm]
     rw [(hLv.smul c).radialBoundaryValue_eq, norm_mul, hc_norm, one_mul,
-      ← hLv.radialBoundaryValue_eq, hvt, ← Real.exp_nat_mul]
-    have hsq_exp : ((2 : ℕ) : ℝ) * ((1 / 2 : ℝ) * Real.log (1 - ‖radialBoundaryValue b t‖ ^ 2)) =
-        Real.log (1 - ‖radialBoundaryValue b t‖ ^ 2) := by ring
-    change Real.exp (((2 : ℕ) : ℝ) * (1 / 2 * Real.log (1 - ‖radialBoundaryValue b t‖ ^ 2))) +
-      ‖radialBoundaryValue b t‖ ^ 2 = 1
-    rw [hsq_exp, Real.exp_log hd_pos]; ring
+      ← hLv.radialBoundaryValue_eq, hvt, ← Real.exp_natCast_mul]
+    rw [show ((2 : ℕ) : ℝ) * (1 / 2 * Real.log (1 - ‖radialBoundaryValue b t‖ ^ 2)) =
+      Real.log (1 - ‖radialBoundaryValue b t‖ ^ 2) by ring, Real.exp_log hd_pos]; ring
   refine ⟨a₀, ha₀_pair, fun a₁ ha₁ ↦ ?_⟩
   have hae_eq : ∀ᵐ t : UnitAddCircle ∂volume,
       ‖radialBoundaryValue a₀ t‖ = ‖radialBoundaryValue a₁ t‖ := by
@@ -898,9 +905,10 @@ theorem existsUnique_isPythagoreanPair {b : HInftyBanachAlg (ball (0 : ℂ) 1)}
   have hprod0 : evalHInftyDisc φ₁ 0 * evalHInftyDisc φ₂ 0 = 1 := by
     have hval := congrArg (fun x ↦ evalHInftyDisc x 0) (by rw [mul_assoc, hφ₂_eq, hφ₁_eq] :
       (φ₁ * φ₂) * a₀ = a₀)
-    rw [evalHInftyDisc_mul_of_mem _ _ z0.2, evalHInftyDisc_mul_of_mem _ _ z0.2] at hval
+    rw [evalHInftyDisc_mul_of_mem _ _ z0.property,
+      evalHInftyDisc_mul_of_mem _ _ z0.property] at hval
     have ha₀_nz : evalHInftyDisc a₀ 0 ≠ 0 := by
-      rw [evalHInftyDisc_def, bcfZeroExtend_of_mem a₀.1 z0.2]
+      rw [evalHInftyDisc_def, bcfZeroExtend_of_mem a₀.val z0.property]
       exact ha₀_pair.2.2.1.apply_ne_zero z0
     exact mul_right_cancel₀ ha₀_nz (hval.trans (one_mul _).symm)
   have hφ₁_0_norm : 1 ≤ ‖evalHInftyDisc φ₁ 0‖ := by
@@ -908,10 +916,11 @@ theorem existsUnique_isPythagoreanPair {b : HInftyBanachAlg (ball (0 : ℂ) 1)}
     have h2 : ‖evalHInftyDisc φ₂ 0‖ ≤ 1 := (norm_evalHInftyDisc_le φ₂ 0).trans hφ₂_norm
     nlinarith [norm_nonneg (evalHInftyDisc φ₁ 0)]
   have hφ₁_const := Complex.eqOn_of_isPreconnected_of_isMaxOn_norm
-    (convex_ball (0 : ℂ) 1).isPreconnected isOpen_ball (differentiableOn_evalHInftyDisc φ₁) z0.2
+    (convex_ball (0 : ℂ) 1).isPreconnected isOpen_ball
+        (differentiableOn_evalHInftyDisc φ₁) z0.property
     fun w _ ↦ ((norm_evalHInftyDisc_le φ₁ w).trans hφ₁_norm).trans hφ₁_0_norm
   have h0_eq := congrArg (fun x ↦ evalHInftyDisc x 0) hφ₁_eq
-  rw [evalHInftyDisc_mul_of_mem _ _ z0.2] at h0_eq
+  rw [evalHInftyDisc_mul_of_mem _ _ z0.property] at h0_eq
   have ha₁_0 : evalHInftyDisc a₁ 0 = ((evalHInftyDisc a₁ 0).re : ℂ) :=
     Complex.ext rfl (by simp [ha₁.2.2.2.2.1])
   have ha₀_0' : evalHInftyDisc a₀ 0 = ((evalHInftyDisc a₀ 0).re : ℂ) :=
@@ -927,8 +936,8 @@ theorem existsUnique_isPythagoreanPair {b : HInftyBanachAlg (ball (0 : ℂ) 1)}
     rw [hdiv, Complex.norm_of_nonneg (div_nonneg hre₀.le hre₁.le)] at hn1
     rw [hdiv, hn1, Complex.ofReal_one]
   have hφ₁_one : φ₁ = 1 := Subtype.ext <| BoundedContinuousFunction.ext fun z ↦ by
-    have hz := (hφ₁_const z.2).trans hφ₁_0_val
-    rwa [evalHInftyDisc_def, bcfZeroExtend_of_mem φ₁.1 z.2] at hz
+    have hz := (hφ₁_const z.property).trans hφ₁_0_val
+    rwa [evalHInftyDisc_def, bcfZeroExtend_of_mem φ₁.val z.property] at hz
   rw [hφ₁_one, one_mul] at hφ₁_eq; exact hφ₁_eq
 
 /-- The canonical outer *Pythagorean mate* $a \in H^\infty_b(B(0, 1))$ associated to a non-extreme
@@ -975,7 +984,7 @@ theorem eq_pythagoreanMate_of_isPythagoreanPair {a b : HInftyBanachAlg (ball (0 
 /-- The outer mate $a$ in a Pythagorean pair $(a, b)$ vanishes nowhere on $B(0, 1)$. -/
 theorem IsPythagoreanPair.evalHInftyDisc_ne_zero {a b : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (h : IsPythagoreanPair a b) : ∀ w ∈ ball (0 : ℂ) 1, evalHInftyDisc a w ≠ 0 := fun w hw ↦ by
-  rw [evalHInftyDisc_def, bcfZeroExtend_of_mem a.1 hw]; exact h.2.2.1.apply_ne_zero ⟨w, hw⟩
+  rw [evalHInftyDisc_def, bcfZeroExtend_of_mem a.val hw]; exact h.2.2.1.apply_ne_zero ⟨w, hw⟩
 
 /-- Operator Pythagorean identity $T_a^\dagger T_a + T_b^\dagger T_b = 1$ on `TauCeti.HardySpace`.
 -/
@@ -987,9 +996,9 @@ theorem IsPythagoreanPair.adjoint_analyticToeplitz_comp_add_eq_one
   rw [DeBrangesRovnyak.analyticToeplitz_def, DeBrangesRovnyak.analyticToeplitz_def,
     TauCeti.adjoint_toeplitz, TauCeti.adjoint_toeplitz,
     TauCeti.toeplitz_comp_of_analytic (star α) α
-      ((TauCeti.mem_hardyMultiplierAlgebra_iff α).mp (hInftyBoundaryEquiv a).2),
+      ((TauCeti.mem_hardyMultiplierAlgebra_iff α).mp (hInftyBoundaryEquiv a).property),
     TauCeti.toeplitz_comp_of_analytic (star β) β
-      ((TauCeti.mem_hardyMultiplierAlgebra_iff β).mp (hInftyBoundaryEquiv b).2), ← map_add]
+      ((TauCeti.mem_hardyMultiplierAlgebra_iff β).mp (hInftyBoundaryEquiv b).property), ← map_add]
   have hone : star α * α + star β * β = 1 := Lp.ext <| by
     have hpy : ∀ᵐ t ∂μT, ‖radialBoundaryValue a t‖ ^ 2 + ‖radialBoundaryValue b t‖ ^ 2 = 1 :=
       haar_vol ▸ h.2.2.2.2.2
@@ -1052,8 +1061,8 @@ private lemma neg_log_eval_zero_le_harnack
     simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.I_re, mul_zero,
       Complex.ofReal_im, Complex.I_im, mul_one, sub_zero, add_zero] at h1
     have hcont : Continuous fun z : Circle ↦ ((z : ℂ) + ω) / ((z : ℂ) - ω) :=
-      (continuous_subtype_val.add continuous_const).div
-        (continuous_subtype_val.sub continuous_const) fun z hz ↦ by
+      (continuous_subtypeVal.add continuous_const).div
+        (continuous_subtypeVal.sub continuous_const) fun z hz ↦ by
           rw [sub_eq_zero] at hz
           have h1' : ‖(z : ℂ)‖ = 1 := Circle.norm_coe z
           rw [← hz, h1'] at hω_lt; exact lt_irrefl 1 hω_lt
@@ -1092,12 +1101,8 @@ private lemma eval_defect_step {b : HInftyBanachAlg (ball (0 : ℂ) 1)}
     rw [hw_def]; nlinarith [sq_nonneg ‖radialBoundaryValue b t‖]
   have hlow : 0 < 1 / (2 * ((n : ℝ) + 2)) := by positivity
   have hψ_pos (t : UnitAddCircle) : 1 / (2 * ((n : ℝ) + 2)) ≤ ψ t := by
-    dsimp only [ψ]
-    have h1 := div_le_div_of_nonneg_right (le_add_of_nonneg_left (hw_nn t) (a := 1 / ((n : ℝ) + 2)))
-      zero_le_two
-    have h2 : 1 / (2 * ((n : ℝ) + 2)) = (1 / ((n : ℝ) + 2)) / 2 := by
-      field_simp [show ((n : ℝ) + 2) ≠ 0 by positivity]
-    linarith
+    have : 1 / (2 * ((n : ℝ) + 2)) = (1 / ((n : ℝ) + 2)) / 2 := by rw [div_div, mul_comm]
+    dsimp only [ψ]; linarith [hw_nn t]
   have hψ_le1 (t : UnitAddCircle) : ψ t ≤ 1 := by
     have : (1 : ℝ) / ((n : ℝ) + 2) ≤ 1 / 2 := one_div_le_one_div_of_le (by norm_num) (by linarith)
     dsimp only [ψ]; linarith [hw_le1 t]
@@ -1143,7 +1148,7 @@ private lemma eval_defect_step {b : HInftyBanachAlg (ball (0 : ℂ) 1)}
         haar_vol ▸ hfn_bd.mono fun t ht ↦ by simpa [Pi.neg_apply] using ht
       filter_upwards [h1, hbd'] with t hmul_t hfn_t
       have hfn_sq : ‖radialBoundaryValue fn t‖ ^ 2 = ψ t := by
-        rw [hfn_t, ← Real.exp_nat_mul,
+        rw [hfn_t, ← Real.exp_natCast_mul,
           show ((2 : ℕ) : ℝ) * ((1 / 2 : ℝ) * Real.log (ψ t)) = Real.log (ψ t) by ring,
           Real.exp_log (lt_of_lt_of_le hlow (hψ_pos t))]
       have := congrArg (· ^ 2) hmul_t; rw [mul_pow, one_pow, hfn_sq] at this
@@ -1176,7 +1181,7 @@ private lemma eval_defect_step {b : HInftyBanachAlg (ball (0 : ℂ) 1)}
       diskFunction_toeplitz_hInftyBoundaryEquiv_zero hn hω
     rw [hud, ← mul_pow, ← norm_mul, hw1, norm_one, one_pow]
   have hfn_ω_nz (z : ℂ) (hz : z ∈ ball (0 : ℂ) 1) : evalHInftyDisc fn z ≠ 0 := by
-    rw [evalHInftyDisc_def, bcfZeroExtend_of_mem fn.1 hz]; exact hfn_out.apply_ne_zero ⟨z, hz⟩
+    rw [evalHInftyDisc_def, bcfZeroExtend_of_mem fn.val hz]; exact hfn_out.apply_ne_zero ⟨z, hz⟩
   have hlog_ω : -Real.log ‖evalHInftyDisc fn ω‖ ≤ (1 / 2 : ℝ) * Real.log (2 * K + 1) := by
     have h1 : 1 ≤ ‖evalHInftyDisc fn ω‖ ^ 2 * (2 * K + 1) := by
       have h2 := (hbd u).trans (mul_le_mul_of_nonneg_left hdef_le hK)
@@ -1189,8 +1194,8 @@ private lemma eval_defect_step {b : HInftyBanachAlg (ball (0 : ℂ) 1)}
       (div_nonneg (by positivity) (sub_pos.mpr (mem_ball_zero_iff.mp hω)).le))
   have hint_eq : ∫ t : UnitAddCircle, (-Real.log (ψ t)) =
       2 * (-Real.log ‖evalHInftyDisc fn 0‖) := by
-    have h0 : evalHInftyDisc fn 0 = fn.1 ⟨0, mem_ball_self zero_lt_one⟩ := by
-      rw [evalHInftyDisc_def, bcfZeroExtend_of_mem fn.1 (mem_ball_self zero_lt_one)]
+    have h0 : evalHInftyDisc fn 0 = fn.val ⟨0, mem_ball_self zero_lt_one⟩ := by
+      rw [evalHInftyDisc_def, bcfZeroExtend_of_mem fn.val (mem_ball_self zero_lt_one)]
     rw [h0, hfn_out.2.2.2.2, show 2 * -∫ t : UnitAddCircle, Real.log ‖radialBoundaryValue fn t‖ =
       ∫ t : UnitAddCircle, (-2 : ℝ) * Real.log ‖radialBoundaryValue fn t‖ by
         rw [integral_const_mul]; ring]
@@ -1228,12 +1233,7 @@ theorem not_mem_extremePoints_of_eval_le_defect {b : HInftyBanachAlg (ball (0 : 
     · rw [ite_eq_left hlt]
       have hwt_pos : 0 < w t := by dsimp only [w]; nlinarith [norm_nonneg (radialBoundaryValue b t)]
       have hlim_ψ : Tendsto (fun n : ℕ ↦ ψ n t) atTop (𝓝 (w t / 2)) := by
-        dsimp only [ψ]
-        have h0 : Tendsto (fun n : ℕ ↦ 1 / ((n : ℝ) + 2)) atTop (𝓝 0) :=
-          ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp
-            (tendsto_add_atTop_nat 1)).congr fun n ↦ by
-              simp only [Function.comp_apply, Nat.cast_add, Nat.cast_one]; ring
-        simpa using (tendsto_const_nhds.add h0).div_const 2
+        simpa [ψ] using (tendsto_const_nhds.add tendsto_one_div_add_two).div_const 2
       have hlim : Tendsto (fun n : ℕ ↦ ENNReal.ofReal (-Real.log (ψ n t))) atTop
           (𝓝 (ENNReal.ofReal (-Real.log (w t / 2)))) :=
         ENNReal.continuous_ofReal.continuousAt.tendsto.comp
@@ -1314,13 +1314,9 @@ theorem IsRationalHInfty.exists_coprime_ne_zero_closedBall
           hk (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hg_ne).mpr h0))
       rwa [← Nat.cofinite_eq_atTop]
     have hzk_lim : Tendsto zk atTop (𝓝 z) := by
-      have h1 : Tendsto (fun k : ℕ ↦ (1 : ℝ) / ((k : ℝ) + 2)) atTop (𝓝 0) :=
-        ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp
-          (tendsto_add_atTop_nat 1)).congr fun k ↦ by
-            simp only [Function.comp_apply, Nat.cast_add, Nat.cast_one]; ring
       have h0 : Tendsto (fun k : ℕ ↦ ((δ / ((k : ℝ) + 2) : ℝ) : ℂ)) atTop (𝓝 0) :=
         (Complex.continuous_ofReal.continuousAt.tendsto.comp
-          (by simpa using tendsto_const_nhds.mul h1 :
+          (by simpa using tendsto_const_nhds.mul tendsto_one_div_add_two :
             Tendsto (fun k : ℕ ↦ δ * (1 / ((k : ℝ) + 2))) atTop (𝓝 0))).congr fun k ↦ by
           simp only [Function.comp_apply]; ring_nf
       simpa [zk] using tendsto_const_nhds.add h0
@@ -1459,7 +1455,7 @@ theorem IsRationalHInfty.not_mem_extremePoints_of_not_isInnerElement
       simpa [div_self Real.two_pi_pos.ne'] using hci.comp_mul_left (c := 2 * Real.pi)
     rw [← (AddCircle.measurePreserving_mk 1 0).map_eq]
     refine (integrable_map_measure (Real.measurable_log.comp
-      (W.continuous.comp (continuous_subtype_val.comp AddCircle.continuous_toCircle)
+      (W.continuous.comp (continuous_subtypeVal.comp AddCircle.continuous_toCircle)
         ).norm.measurable).aestronglyMeasurable AddCircle.measurable_mk'.aemeasurable).mpr ?_
     have hfun : (fun x : ℝ ↦ Real.log ‖W.eval (toC (x : UnitAddCircle))‖) =
         fun x : ℝ ↦ Real.log ‖W.eval (circleMap 0 1 (2 * Real.pi * x))‖ := funext fun x ↦ by
@@ -1469,7 +1465,7 @@ theorem IsRationalHInfty.not_mem_extremePoints_of_not_isInnerElement
     rw [zero_add, hfun]; exact (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mp hint1
   have hq_log_int : Integrable (fun t : UnitAddCircle ↦ 2 * Real.log ‖q₀.eval (toC t)‖) volume :=
     (continuous_const.mul (Continuous.log (continuous_norm.comp (q₀.continuous.comp
-      (continuous_subtype_val.comp AddCircle.continuous_toCircle))) fun t ↦ norm_ne_zero_iff.mpr
+      (continuous_subtypeVal.comp AddCircle.continuous_toCircle))) fun t ↦ norm_ne_zero_iff.mpr
       (hq₀_nz (toC t) (by rw [mem_closedBall_zero_iff, Circle.norm_coe])))
       ).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   rw [not_mem_extremePoints_closedBall_hInfty_iff_integrable hb]

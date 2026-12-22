@@ -436,50 +436,57 @@ private lemma summable_divCount_mul_cpow {s : ℂ} (hs : 1 < s.re) :
   have hprod : Summable (fun p : ℕ × ℕ ↦ (p.1 : ℂ) ^ (-s) * (p.2 : ℂ) ^ (-s)) :=
     hprod_norm.of_norm
   have hfiber_zero : ∀ p : {p : ℕ × ℕ // p.1 * p.2 = 0},
-      (p.1.1 : ℂ) ^ (-s) * (p.1.2 : ℂ) ^ (-s) = 0 := fun p ↦ by
-    rcases mul_eq_zero.mp p.2 with h1 | h2
+      (p.val.1 : ℂ) ^ (-s) * (p.val.2 : ℂ) ^ (-s) = 0 := fun p ↦ by
+    rcases mul_eq_zero.mp p.property with h1 | h2
     · rw [h1, Nat.cast_zero, Complex.zero_cpow (neg_ne_zero.mpr hs0), zero_mul]
     · rw [h2, Nat.cast_zero, Complex.zero_cpow (neg_ne_zero.mpr hs0), mul_zero]
   have hfiber : ∀ n : ℕ, ∑' p : {p : ℕ × ℕ // p.1 * p.2 = n},
-      (p.1.1 : ℂ) ^ (-s) * (p.1.2 : ℂ) ^ (-s) = (divCount n : ℂ) * (n : ℂ) ^ (-s) := fun n ↦ by
+      (p.val.1 : ℂ) ^ (-s) * (p.val.2 : ℂ) ^ (-s) = (divCount n : ℂ) * (n : ℂ) ^ (-s) := fun n ↦ by
     by_cases hn : n = 0
     · subst hn; rw [divCount_zero, Nat.cast_zero, zero_mul]
       rw [tsum_congr hfiber_zero, tsum_zero]
     · set e : (Nat.divisors n) ≃ {p : ℕ × ℕ // p.1 * p.2 = n} :=
-        { toFun := fun d ↦ ⟨(d.1, n / d.1), Nat.mul_div_cancel' (Nat.mem_divisors.mp d.2).1⟩
-          invFun := fun p ↦ ⟨p.1.1, Nat.mem_divisors.mpr ⟨⟨p.1.2, p.2.symm⟩, hn⟩⟩
+        { toFun := fun d ↦ ⟨(d.val, n / d.val), Nat.mul_div_cancel'
+            (Nat.mem_divisors.mp d.property).1⟩
+          invFun := fun p ↦ ⟨p.val.1, Nat.mem_divisors.mpr ⟨⟨p.val.2, p.property.symm⟩, hn⟩⟩
           left_inv := fun _ ↦ Subtype.ext rfl
           right_inv := fun p ↦ Subtype.ext <| Prod.ext rfl <| by
             dsimp only
-            have hp1 : 0 < p.1.1 := Nat.pos_of_ne_zero fun h0 ↦ hn (by rw [← p.2, h0, zero_mul])
-            exact Nat.div_eq_of_eq_mul_right hp1 p.2.symm }
+            have hp1 : 0 < p.val.1 :=
+                Nat.pos_of_ne_zero fun h0 ↦ hn (by rw [← p.property, h0, zero_mul])
+            exact Nat.div_eq_of_eq_mul_right hp1 p.property.symm }
       rw [← Equiv.tsum_eq e, tsum_fintype]
       have hterm : ∀ d : Nat.divisors n,
-          ((e d).1.1 : ℂ) ^ (-s) * ((e d).1.2 : ℂ) ^ (-s) = (n : ℂ) ^ (-s) := fun d ↦ by
+          ((e d).val.1 : ℂ) ^ (-s) * ((e d).val.2 : ℂ) ^ (-s) = (n : ℂ) ^ (-s) := fun d ↦ by
         rw [← Complex.ofReal_natCast, ← Complex.ofReal_natCast,
-          ← Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _),
-          ← Complex.ofReal_mul, ← Nat.cast_mul, show (e d).1.1 * (e d).1.2 = n from (e d).2,
+          ← Complex.ofReal_mul_cpow (Nat.cast_nonneg _),
+          ← Complex.ofReal_mul, ← Nat.cast_mul, show (e d).val.1 * (e d).val.2 =
+              n from (e d).property,
           Complex.ofReal_natCast]
       simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul, divCount]
   have hfiber_norm : ∀ n : ℕ, ∑' p : {p : ℕ × ℕ // p.1 * p.2 = n},
-      ‖(p.1.1 : ℂ) ^ (-s) * (p.1.2 : ℂ) ^ (-s)‖ = ‖(divCount n : ℂ) * (n : ℂ) ^ (-s)‖ := fun n ↦ by
+      ‖(p.val.1 : ℂ) ^ (-s) * (p.val.2 : ℂ) ^ (-s)‖ = ‖(divCount n : ℂ) * (n : ℂ) ^ (-s)‖ :=
+          fun n ↦ by
     by_cases hn : n = 0
     · subst hn; rw [divCount_zero, Nat.cast_zero, zero_mul, norm_zero]
       rw [tsum_congr fun p ↦ by rw [hfiber_zero p, norm_zero], tsum_zero]
     · set e : (Nat.divisors n) ≃ {p : ℕ × ℕ // p.1 * p.2 = n} :=
-        { toFun := fun d ↦ ⟨(d.1, n / d.1), Nat.mul_div_cancel' (Nat.mem_divisors.mp d.2).1⟩
-          invFun := fun p ↦ ⟨p.1.1, Nat.mem_divisors.mpr ⟨⟨p.1.2, p.2.symm⟩, hn⟩⟩
+        { toFun := fun d ↦ ⟨(d.val, n / d.val), Nat.mul_div_cancel'
+            (Nat.mem_divisors.mp d.property).1⟩
+          invFun := fun p ↦ ⟨p.val.1, Nat.mem_divisors.mpr ⟨⟨p.val.2, p.property.symm⟩, hn⟩⟩
           left_inv := fun _ ↦ Subtype.ext rfl
           right_inv := fun p ↦ Subtype.ext <| Prod.ext rfl <| by
             dsimp only
-            have hp1 : 0 < p.1.1 := Nat.pos_of_ne_zero fun h0 ↦ hn (by rw [← p.2, h0, zero_mul])
-            exact Nat.div_eq_of_eq_mul_right hp1 p.2.symm }
+            have hp1 : 0 < p.val.1 :=
+                Nat.pos_of_ne_zero fun h0 ↦ hn (by rw [← p.property, h0, zero_mul])
+            exact Nat.div_eq_of_eq_mul_right hp1 p.property.symm }
       rw [← Equiv.tsum_eq e, tsum_fintype]
       have hterm : ∀ d : Nat.divisors n,
-          ‖((e d).1.1 : ℂ) ^ (-s) * ((e d).1.2 : ℂ) ^ (-s)‖ = ‖(n : ℂ) ^ (-s)‖ := fun d ↦ by
+          ‖((e d).val.1 : ℂ) ^ (-s) * ((e d).val.2 : ℂ) ^ (-s)‖ = ‖(n : ℂ) ^ (-s)‖ := fun d ↦ by
         rw [← Complex.ofReal_natCast, ← Complex.ofReal_natCast,
-          ← Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _),
-          ← Complex.ofReal_mul, ← Nat.cast_mul, show (e d).1.1 * (e d).1.2 = n from (e d).2,
+          ← Complex.ofReal_mul_cpow (Nat.cast_nonneg _),
+          ← Complex.ofReal_mul, ← Nat.cast_mul, show (e d).val.1 * (e d).val.2 =
+              n from (e d).property,
           Complex.ofReal_natCast]
       simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul,
         norm_mul, Complex.norm_natCast, divCount]

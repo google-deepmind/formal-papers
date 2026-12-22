@@ -64,6 +64,8 @@ resolving sets on canonical `Mathlib` `Digraph V` carriers under standard Lean a
   Marcel Dekker, 1998.
 * M. G. Karpovsky, K. Chakrabarty, and L. B. Levitin, "On a new class of codes for identifying
   vertices in graphs", *IEEE Trans. Inform. Theory* 44 (1998), no. 2, 599–611.
+* Debra Boutin, Victoria Horan Goliber, Mikko Pelto, *Identifying Codes on Directed De Bruijn
+  Graphs*, arXiv:1412.5842 (2014) (source licensed under CC0 1.0).
 -/
 
 public section

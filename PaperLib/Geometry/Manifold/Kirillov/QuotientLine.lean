@@ -68,6 +68,9 @@ All results are proved unconditionally under standard Lean axioms.
   Springer, 1993, doi:10.1007/978-3-662-02950-3.
 * Kirill C. H. Mackenzie, *General Theory of Lie Groupoids and Lie Algebroids*, Cambridge
   University Press, 2005, doi:10.1017/cbo9781107325883.
+* A. Bravetti, S. Grillo, J. C. Marrero, E. Padrón, *Kirillov structures and reduction of
+  Hamiltonian systems by scaling and standard symmetries*, arXiv:2307.04177 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,7 +89,7 @@ section Helpers
 variable {K : Type*} {V : K → Type*}
 
 private theorem mk_cast_snd {z : TotalSpace ℝ V} {y : K} (h : z.proj = y) :
-    (⟨y, h ▸ z.2⟩ : TotalSpace ℝ V) = z := by
+    (⟨y, h ▸ z.snd⟩ : TotalSpace ℝ V) = z := by
   cases z with
   | mk x v =>
     dsimp only at h
@@ -210,7 +213,7 @@ private theorem contMDiffOn_trivialization_snd
   refine (hcc.clm_apply hfst).congr_of_eventuallyEq ?_
   filter_upwards [hnbhd] with z hz
   have h1 := e₀.coordChangeL_apply (R := ℝ) e hz (e₀ z).2
-  rw [e₀.symm_apply_apply_mk hz.1 z.2] at h1
+  rw [e₀.symm_apply_apply_mk hz.1 z.snd] at h1
   exact h1.symm
 
 end SmoothTrivHelpers
@@ -244,11 +247,11 @@ structure SmoothLineBundleAction
   /-- Fiberwise additivity of `act g`. -/
   act_add : ∀ (g : G) (x : K) (v₁ v₂ : V x),
     act g ⟨x, v₁ + v₂⟩ =
-      ⟨g • x, (proj_act g ⟨x, v₁⟩ ▸ (act g ⟨x, v₁⟩).2) +
-        (proj_act g ⟨x, v₂⟩ ▸ (act g ⟨x, v₂⟩).2)⟩
+      ⟨g • x, (proj_act g ⟨x, v₁⟩ ▸ (act g ⟨x, v₁⟩).snd) +
+        (proj_act g ⟨x, v₂⟩ ▸ (act g ⟨x, v₂⟩).snd)⟩
   /-- Fiberwise scalar linearity of `act g`. -/
   act_smul : ∀ (g : G) (x : K) (c : ℝ) (v : V x),
-    act g ⟨x, c • v⟩ = ⟨g • x, c • (proj_act g ⟨x, v⟩ ▸ (act g ⟨x, v⟩).2)⟩
+    act g ⟨x, c • v⟩ = ⟨g • x, c • (proj_act g ⟨x, v⟩ ▸ (act g ⟨x, v⟩).snd)⟩
   /-- Joint smoothness of `(g, z) ↦ act g z`. -/
   contMDiff_act : ContMDiff (IG.prod (IK.prod 𝓘(ℝ, ℝ))) (IK.prod 𝓘(ℝ, ℝ)) ∞
     (fun p : G × TotalSpace ℝ V ↦ act p.1 p.2)
@@ -273,15 +276,15 @@ variable (act : SmoothLineBundleAction q_K V)
 
 /-- The fiberwise `ℝ`-linear map `V x →ₗ[ℝ] V (g • x)` induced by `act.act g`. -/
 def actFiber (g : G) (x : K) : V x →ₗ[ℝ] V (g • x) where
-  toFun v := act.proj_act g ⟨x, v⟩ ▸ (act.act g ⟨x, v⟩).2
+  toFun v := act.proj_act g ⟨x, v⟩ ▸ (act.act g ⟨x, v⟩).snd
   map_add' v₁ v₂ := by
-    have h1 : (⟨g • x, act.proj_act g ⟨x, v₁ + v₂⟩ ▸ (act.act g ⟨x, v₁ + v₂⟩).2⟩ :
+    have h1 : (⟨g • x, act.proj_act g ⟨x, v₁ + v₂⟩ ▸ (act.act g ⟨x, v₁ + v₂⟩).snd⟩ :
         TotalSpace ℝ V) = act.act g ⟨x, v₁ + v₂⟩ :=
       mk_cast_snd (act.proj_act g ⟨x, v₁ + v₂⟩)
     have h2 := h1.trans (act.act_add g x v₁ v₂)
     exact eq_of_heq (TotalSpace.mk.inj h2).2
   map_smul' c v := by
-    have h1 : (⟨g • x, act.proj_act g ⟨x, c • v⟩ ▸ (act.act g ⟨x, c • v⟩).2⟩ :
+    have h1 : (⟨g • x, act.proj_act g ⟨x, c • v⟩ ▸ (act.act g ⟨x, c • v⟩).snd⟩ :
         TotalSpace ℝ V) = act.act g ⟨x, c • v⟩ :=
       mk_cast_snd (act.proj_act g ⟨x, c • v⟩)
     have h2 := h1.trans (act.act_smul g x c v)
@@ -700,7 +703,7 @@ def descendEquivariantSection (h : fixedSectionSubmodule act.sectionAction) :
   toFun y :=
     (act.quotientLineCore.localTriv y).symmₗ ℝ y
       ((trivializationAt ℝ V (q_K.localSection y y)
-        ⟨q_K.localSection y y, h.1 (q_K.localSection y y)⟩).2)
+        ⟨q_K.localSection y y, h.val (q_K.localSection y y)⟩).2)
   contMDiff_toFun y₀ := by
     rw [Bundle.contMDiffAt_section_iff]
     let e₀ := trivializationAt ℝ V (q_K.localSection y₀ y₀)
@@ -708,22 +711,22 @@ def descendEquivariantSection (h : fixedSectionSubmodule act.sectionAction) :
     have hy₀ : y₀ ∈ act.chartOpen y₀ := act.mem_chartOpen_self y₀
     have hnbhd : act.chartOpen y₀ ∈ 𝓝 y₀ := (act.isOpen_chartOpen y₀).mem_nhds hy₀
     have hsmooth : ContMDiffAt IQ 𝓘(ℝ, ℝ) ∞
-        (fun y ↦ (e₀ ⟨q_K.localSection y₀ y, h.1 (q_K.localSection y₀ y)⟩).2) y₀ := by
+        (fun y ↦ (e₀ ⟨q_K.localSection y₀ y, h.val (q_K.localSection y₀ y)⟩).2) y₀ := by
       have hsec_smooth : ContMDiffAt IQ (IK.prod 𝓘(ℝ, ℝ)) ∞
-          (fun y ↦ (⟨q_K.localSection y₀ y, h.1 (q_K.localSection y₀ y)⟩ : TotalSpace ℝ V)) y₀ :=
-        (h.1.contMDiff _).comp y₀
+          (fun y ↦ (⟨q_K.localSection y₀ y, h.val (q_K.localSection y₀ y)⟩ : TotalSpace ℝ V)) y₀ :=
+        (h.val.contMDiff _).comp y₀
           ((q_K.contMDiffOn_localSection y₀).contMDiffAt
             ((q_K.isOpen_trivOpen y₀).mem_nhds hy₀.1))
       have hbase_nbhd : π ℝ V ⁻¹' e₀.baseSet ∈
-          𝓝 (⟨q_K.localSection y₀ y₀, h.1 (q_K.localSection y₀ y₀)⟩ : TotalSpace ℝ V) :=
+          𝓝 (⟨q_K.localSection y₀ y₀, h.val (q_K.localSection y₀ y₀)⟩ : TotalSpace ℝ V) :=
         (e₀.open_baseSet.preimage (FiberBundle.continuous_proj ℝ V)).mem_nhds hy₀.2
       have htriv_smooth : ContMDiffAt (IK.prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, ℝ) ∞
           (fun z : TotalSpace ℝ V ↦ (e₀ z).2)
-          ⟨q_K.localSection y₀ y₀, h.1 (q_K.localSection y₀ y₀)⟩ :=
+          ⟨q_K.localSection y₀ y₀, h.val (q_K.localSection y₀ y₀)⟩ :=
         (contMDiffOn_trivialization_snd (IK := IK) (V := V) e₀).contMDiffAt hbase_nbhd
       change ContMDiffAt IQ 𝓘(ℝ, ℝ) ∞
         ((fun z : TotalSpace ℝ V ↦ (e₀ z).2) ∘
-          fun y ↦ ⟨q_K.localSection y₀ y, h.1 (q_K.localSection y₀ y)⟩) y₀
+          fun y ↦ ⟨q_K.localSection y₀ y, h.val (q_K.localSection y₀ y)⟩) y₀
       exact htriv_smooth.comp y₀ hsec_smooth
     refine hsmooth.congr_of_eventuallyEq ?_
     filter_upwards [hnbhd] with y hy
@@ -733,61 +736,61 @@ def descendEquivariantSection (h : fixedSectionSubmodule act.sectionAction) :
       rw [act.baseSet_localTriv_quotientLineCore]; exact hy_self
     have h1 : ((act.quotientLineCore.localTriv y₀)
         ⟨y, (act.quotientLineCore.localTriv y).symmₗ ℝ y
-          ((ey ⟨q_K.localSection y y, h.1 (q_K.localSection y y)⟩).2)⟩).2 =
+          ((ey ⟨q_K.localSection y y, h.val (q_K.localSection y y)⟩).2)⟩).2 =
         act.coordChangeScalar y y₀ y *
-          ((ey ⟨q_K.localSection y y, h.1 (q_K.localSection y y)⟩).2) := by
+          ((ey ⟨q_K.localSection y y, h.val (q_K.localSection y y)⟩).2) := by
       rw [act.localTriv_quotientLineCore_eq_mul y₀ y,
         triv_snd_symmₗ (act.quotientLineCore.localTriv y) hy_base]
     change (trivializationAt ℝ act.QuotientLine y₀
         ⟨y, (act.quotientLineCore.localTriv y).symmₗ ℝ y
-          ((ey ⟨q_K.localSection y y, h.1 (q_K.localSection y y)⟩).2)⟩).2 = _
+          ((ey ⟨q_K.localSection y y, h.val (q_K.localSection y y)⟩).2)⟩).2 = _
     rw [act.trivializationAt_quotientLine, h1]
-    have heqv := (act.mem_fixedSectionSubmodule_iff h.1).mp h.2 (q_K.transition y y₀ y)
+    have heqv := (act.mem_fixedSectionSubmodule_iff h.val).mp h.property (q_K.transition y y₀ y)
       (q_K.localSection y y)
     have htr : q_K.transition y y₀ y • q_K.localSection y y = q_K.localSection y₀ y :=
       q_K.transition_smul_localSection hy_self.1 hy.1
-    have hsec_eq : h.1 (q_K.localSection y y) =
-        ((ey ⟨q_K.localSection y y, h.1 (q_K.localSection y y)⟩).2) •
+    have hsec_eq : h.val (q_K.localSection y y) =
+        ((ey ⟨q_K.localSection y y, h.val (q_K.localSection y y)⟩).2) •
           ey.symmₗ ℝ (q_K.localSection y y) 1 :=
-      (triv_snd_smul_symmₗ_one_eq ey hy_self.2 (h.1 (q_K.localSection y y))).symm
+      (triv_snd_smul_symmₗ_one_eq ey hy_self.2 (h.val (q_K.localSection y y))).symm
     have hact_eq : act.act (q_K.transition y y₀ y)
-        ⟨q_K.localSection y y, h.1 (q_K.localSection y y)⟩ =
-        ⟨q_K.localSection y₀ y, h.1 (q_K.localSection y₀ y)⟩ := by
+        ⟨q_K.localSection y y, h.val (q_K.localSection y y)⟩ =
+        ⟨q_K.localSection y₀ y, h.val (q_K.localSection y₀ y)⟩ := by
       rw [heqv]
-      exact congrArg (fun x ↦ (⟨x, h.1 x⟩ : TotalSpace ℝ V)) htr
+      exact congrArg (fun x ↦ (⟨x, h.val x⟩ : TotalSpace ℝ V)) htr
     have hproj_mem : q_K.transition y y₀ y • q_K.localSection y y ∈ e₀.baseSet := htr ▸ hy.2
-    calc act.coordChangeScalar y y₀ y * (ey ⟨q_K.localSection y y, h.1 (q_K.localSection y y)⟩).2
-        = (ey ⟨q_K.localSection y y, h.1 (q_K.localSection y y)⟩).2 *
+    calc act.coordChangeScalar y y₀ y * (ey ⟨q_K.localSection y y, h.val (q_K.localSection y y)⟩).2
+        = (ey ⟨q_K.localSection y y, h.val (q_K.localSection y y)⟩).2 *
             act.coordChangeScalar y y₀ y := mul_comm _ _
       _ = (e₀ (act.act (q_K.transition y y₀ y)
             ⟨q_K.localSection y y,
-              ((ey ⟨q_K.localSection y y, h.1 (q_K.localSection y y)⟩).2) •
+              ((ey ⟨q_K.localSection y y, h.val (q_K.localSection y y)⟩).2) •
                 ey.symmₗ ℝ (q_K.localSection y y) 1⟩)).2 := by
           rw [act.trivialization_act_smul e₀ (q_K.transition y y₀ y) hproj_mem]
           rfl
       _ = (e₀ (act.act (q_K.transition y y₀ y)
-            ⟨q_K.localSection y y, h.1 (q_K.localSection y y)⟩)).2 := by
+            ⟨q_K.localSection y y, h.val (q_K.localSection y y)⟩)).2 := by
           rw [← hsec_eq]
-      _ = (e₀ ⟨q_K.localSection y₀ y, h.1 (q_K.localSection y₀ y)⟩).2 := by
+      _ = (e₀ ⟨q_K.localSection y₀ y, h.val (q_K.localSection y₀ y)⟩).2 := by
           rw [hact_eq]
 
 /-- Compatibility of `descendEquivariantSection` with the canonical quotient map `quotientMk`:
 `(descendEquivariantSection h) (q_K.proj x) = quotientMk ⟨x, h x⟩`. -/
 theorem descendEquivariantSection_apply_proj (h : fixedSectionSubmodule act.sectionAction) (x : K) :
-    act.descendEquivariantSection h (q_K.proj x) = act.quotientMk ⟨x, h.1 x⟩ := by
+    act.descendEquivariantSection h (q_K.proj x) = act.quotientMk ⟨x, h.val x⟩ := by
   let y := q_K.proj x
   let ey := trivializationAt ℝ V (q_K.localSection y y)
   have hy : y ∈ q_K.trivOpen y := q_K.mem_trivOpen_self y
   have hback : (q_K.localCoord y x)⁻¹ • x = q_K.localSection y y := by
     rw [inv_smul_eq_iff, q_K.localCoord_smul_localSection y hy]
-  have heqv := (act.mem_fixedSectionSubmodule_iff h.1).mp h.2 (q_K.localCoord y x)⁻¹ x
+  have heqv := (act.mem_fixedSectionSubmodule_iff h.val).mp h.property (q_K.localCoord y x)⁻¹ x
   change (act.quotientLineCore.localTriv y).symmₗ ℝ y
-      ((ey ⟨q_K.localSection y y, h.1 (q_K.localSection y y)⟩).2) =
+      ((ey ⟨q_K.localSection y y, h.val (q_K.localSection y y)⟩).2) =
     (act.quotientLineCore.localTriv y).symmₗ ℝ y
-      ((ey (act.act (q_K.localCoord y x)⁻¹ ⟨x, h.1 x⟩)).2)
+      ((ey (act.act (q_K.localCoord y x)⁻¹ ⟨x, h.val x⟩)).2)
   rw [heqv]
   exact congrArg (fun z ↦ (act.quotientLineCore.localTriv y).symmₗ ℝ y ((ey z).2))
-    (congrArg (fun k ↦ (⟨k, h.1 k⟩ : TotalSpace ℝ V)) hback.symm)
+    (congrArg (fun k ↦ (⟨k, h.val k⟩ : TotalSpace ℝ V)) hback.symm)
 
 /-- Auxiliary total-space value of lifting a section `s ∈ Γ(V / G)` at `x ∈ K`. -/
 private def liftTotal (s : Cₛ^∞⟮IQ; ℝ, act.QuotientLine⟯) (x : K) : TotalSpace ℝ V :=
@@ -858,9 +861,9 @@ private theorem liftTotal_eq_in_chart (s : Cₛ^∞⟮IQ; ℝ, act.QuotientLine�
 /-- Lift a smooth section `s ∈ Γ(V / G)` to a `G`-equivariant smooth section of `V → K`. -/
 def liftToEquivariantSection (s : Cₛ^∞⟮IQ; ℝ, act.QuotientLine⟯) :
     fixedSectionSubmodule act.sectionAction :=
-  ⟨⟨fun x ↦ act.liftTotal_proj s x ▸ (act.liftTotal s x).2, by
+  ⟨⟨fun x ↦ act.liftTotal_proj s x ▸ (act.liftTotal s x).snd, by
     intro x₀
-    have hmk : (fun x : K ↦ TotalSpace.mk' ℝ x (act.liftTotal_proj s x ▸ (act.liftTotal s x).2)) =
+    have hmk : (fun x : K ↦ TotalSpace.mk' ℝ x (act.liftTotal_proj s x ▸ (act.liftTotal s x).snd)) =
         act.liftTotal s := by
       funext x
       exact mk_cast_snd (act.liftTotal_proj s x)
@@ -907,12 +910,12 @@ def liftToEquivariantSection (s : Cₛ^∞⟮IQ; ℝ, act.QuotientLine⟯) :
     exact act.liftTotal_eq_in_chart s hx⟩, by
     rw [act.mem_fixedSectionSubmodule_iff]
     intro g x
-    have hmk₁ : (⟨x, act.liftTotal_proj s x ▸ (act.liftTotal s x).2⟩ : TotalSpace ℝ V) =
+    have hmk₁ : (⟨x, act.liftTotal_proj s x ▸ (act.liftTotal s x).snd⟩ : TotalSpace ℝ V) =
         act.liftTotal s x := mk_cast_snd (act.liftTotal_proj s x)
-    have hmk₂ : (⟨g • x, act.liftTotal_proj s (g • x) ▸ (act.liftTotal s (g • x)).2⟩ :
+    have hmk₂ : (⟨g • x, act.liftTotal_proj s (g • x) ▸ (act.liftTotal s (g • x)).snd⟩ :
         TotalSpace ℝ V) = act.liftTotal s (g • x) := mk_cast_snd (act.liftTotal_proj s (g • x))
-    change act.act g ⟨x, act.liftTotal_proj s x ▸ (act.liftTotal s x).2⟩ =
-      ⟨g • x, act.liftTotal_proj s (g • x) ▸ (act.liftTotal s (g • x)).2⟩
+    change act.act g ⟨x, act.liftTotal_proj s x ▸ (act.liftTotal s x).snd⟩ =
+      ⟨g • x, act.liftTotal_proj s (g • x) ▸ (act.liftTotal s (g • x)).snd⟩
     rw [hmk₁, hmk₂]
     have hgx : q_K.proj (g • x) ∈ act.chartOpen (q_K.proj x) := by
       rw [q_K.proj_smul]; exact act.mem_chartOpen_self (q_K.proj x)
@@ -938,7 +941,7 @@ def liftToEquivariantSection (s : Cₛ^∞⟮IQ; ℝ, act.QuotientLine⟯) :
 /-- Total-space formula for `liftToEquivariantSection`:
 `⟨x, (liftToEquivariantSection s).1 x⟩ = liftTotal s x`. -/
 private theorem mk_liftToEquivariantSection (s : Cₛ^∞⟮IQ; ℝ, act.QuotientLine⟯) (x : K) :
-    (⟨x, (act.liftToEquivariantSection s).1 x⟩ : TotalSpace ℝ V) = act.liftTotal s x :=
+    (⟨x, (act.liftToEquivariantSection s).val x⟩ : TotalSpace ℝ V) = act.liftTotal s x :=
   mk_cast_snd (act.liftTotal_proj s x)
 
 /-- **Canonical `EquivariantLineBundleQuotient` of a smooth line-bundle `G`-representation**:
@@ -959,23 +962,23 @@ def toEquivariantLineBundleQuotient :
         have hy_base : y ∈ (act.quotientLineCore.localTriv y).baseSet := by
           rw [act.baseSet_localTriv_quotientLineCore]; exact hy
         have hcoord : ((act.quotientLineCore.localTriv y) ⟨y, act.descendEquivariantSection h y⟩).2
-            = (ey ⟨q_K.localSection y y, h.1 (q_K.localSection y y)⟩).2 :=
+            = (ey ⟨q_K.localSection y y, h.val (q_K.localSection y y)⟩).2 :=
           triv_snd_symmₗ (act.quotientLineCore.localTriv y) hy_base _
-        have hsec : ((ey ⟨q_K.localSection y y, h.1 (q_K.localSection y y)⟩).2) •
-            ey.symmₗ ℝ (q_K.localSection y y) 1 = h.1 (q_K.localSection y y) :=
-          triv_snd_smul_symmₗ_one_eq ey hy.2 (h.1 (q_K.localSection y y))
-        have heqv := (act.mem_fixedSectionSubmodule_iff h.1).mp h.2
+        have hsec : ((ey ⟨q_K.localSection y y, h.val (q_K.localSection y y)⟩).2) •
+            ey.symmₗ ℝ (q_K.localSection y y) 1 = h.val (q_K.localSection y y) :=
+          triv_snd_smul_symmₗ_one_eq ey hy.2 (h.val (q_K.localSection y y))
+        have heqv := (act.mem_fixedSectionSubmodule_iff h.val).mp h.property
           (q_K.localCoord y x) (q_K.localSection y y)
         have hback : q_K.localCoord y x • q_K.localSection y y = x :=
           q_K.localCoord_smul_localSection y hy.1
-        have htot : act.liftTotal (act.descendEquivariantSection h) x = ⟨x, h.1 x⟩ := by
+        have htot : act.liftTotal (act.descendEquivariantSection h) x = ⟨x, h.val x⟩ := by
           unfold liftTotal
           change act.act (q_K.localCoord y x)
               ⟨q_K.localSection y y,
                 ((act.quotientLineCore.localTriv y) ⟨y, act.descendEquivariantSection h y⟩).2 •
-                  ey.symmₗ ℝ (q_K.localSection y y) 1⟩ = ⟨x, h.1 x⟩
+                  ey.symmₗ ℝ (q_K.localSection y y) 1⟩ = ⟨x, h.val x⟩
           rw [hcoord, hsec, heqv]
-          exact congrArg (fun k ↦ (⟨k, h.1 k⟩ : TotalSpace ℝ V)) hback
+          exact congrArg (fun k ↦ (⟨k, h.val k⟩ : TotalSpace ℝ V)) hback
         exact eq_of_heq (TotalSpace.mk.inj (hmk.trans htot)).2
       right_inv := fun s ↦ ContMDiffSection.ext fun y ↦ by
         let ey := trivializationAt ℝ V (q_K.localSection y y)
@@ -985,7 +988,7 @@ def toEquivariantLineBundleQuotient :
         have hproj : q_K.proj (q_K.localSection y y) = y := q_K.proj_localSection hy.1
         have hmk := act.mk_liftToEquivariantSection s (q_K.localSection y y)
         have hval : (ey
-            ⟨q_K.localSection y y, (act.liftToEquivariantSection s).1 (q_K.localSection y y)⟩).2 =
+            ⟨q_K.localSection y y, (act.liftToEquivariantSection s).val (q_K.localSection y y)⟩).2 =
             ((act.quotientLineCore.localTriv y) ⟨y, s y⟩).2 := by
           have hmem : q_K.proj (q_K.localSection y y) ∈ act.chartOpen y := by
             rw [hproj]; exact hy
@@ -1005,21 +1008,21 @@ def toEquivariantLineBundleQuotient :
           rw [hpair, triv_snd_smul_symmₗ_one ey hy.2]
         change (act.quotientLineCore.localTriv y).symmₗ ℝ y
             ((ey ⟨q_K.localSection y y,
-              (act.liftToEquivariantSection s).1 (q_K.localSection y y)⟩).2) = s y
+              (act.liftToEquivariantSection s).val (q_K.localSection y y)⟩).2) = s y
         rw [hval, triv_symmₗ_snd (act.quotientLineCore.localTriv y) hy_base (s y)]
       map_add' := fun h₁ h₂ ↦ ContMDiffSection.ext fun y ↦ by
         let ey := trivializationAt ℝ V (q_K.localSection y y)
         have hy : y ∈ act.chartOpen y := act.mem_chartOpen_self y
         change (act.quotientLineCore.localTriv y).symmₗ ℝ y
             ((ey ⟨q_K.localSection y y,
-              h₁.1 (q_K.localSection y y) + h₂.1 (q_K.localSection y y)⟩).2) = _
+              h₁.val (q_K.localSection y y) + h₂.val (q_K.localSection y y)⟩).2) = _
         rw [(ey.linear ℝ hy.2).map_add, map_add]
         rfl
       map_smul' := fun c h ↦ ContMDiffSection.ext fun y ↦ by
         let ey := trivializationAt ℝ V (q_K.localSection y y)
         have hy : y ∈ act.chartOpen y := act.mem_chartOpen_self y
         change (act.quotientLineCore.localTriv y).symmₗ ℝ y
-            ((ey ⟨q_K.localSection y y, c • h.1 (q_K.localSection y y)⟩).2) = _
+            ((ey ⟨q_K.localSection y y, c • h.val (q_K.localSection y y)⟩).2) = _
         rw [(ey.linear ℝ hy.2).map_smul, map_smul]
         rfl }
   symm_smul_basic := fun f s ↦ ContMDiffSection.ext fun x ↦ by
@@ -1036,29 +1039,30 @@ def toEquivariantLineBundleQuotient :
       simpa only [smul_eq_mul] using
         ((act.quotientLineCore.localTriv y).linear ℝ hy_base).map_smul (f y) (s y)
     have htot : act.liftTotal (f • s) x =
-        ⟨x, f y • (act.liftToEquivariantSection s).1 x⟩ := by
+        ⟨x, f y • (act.liftToEquivariantSection s).val x⟩ := by
       unfold liftTotal
       change act.act (q_K.localCoord y x)
           ⟨q_K.localSection y y,
             ((act.quotientLineCore.localTriv y) ⟨y, (f • s) y⟩).2 •
               ey.symmₗ ℝ (q_K.localSection y y) 1⟩ =
-        ⟨x, f y • (act.liftToEquivariantSection s).1 x⟩
+        ⟨x, f y • (act.liftToEquivariantSection s).val x⟩
       rw [hcoord, mul_smul, ← act.mk_actFiber, map_smul]
       have hback : q_K.localCoord y x • q_K.localSection y y = x :=
         q_K.localCoord_smul_localSection y hy.1
       have hfiber : act.actFiber (q_K.localCoord y x) (q_K.localSection y y)
           (((act.quotientLineCore.localTriv y) ⟨y, s y⟩).2 •
             ey.symmₗ ℝ (q_K.localSection y y) 1) =
-          hback.symm ▸ (act.liftToEquivariantSection s).1 x := by
+          hback.symm ▸ (act.liftToEquivariantSection s).val x := by
         have hl := (act.mk_actFiber (q_K.localCoord y x) (q_K.localSection y y) _).trans h2.symm
-        have hr := mk_cast_snd (V := V) (z := ⟨x, (act.liftToEquivariantSection s).1 x⟩) hback.symm
+        have hr := mk_cast_snd (V := V) (z :=
+            ⟨x, (act.liftToEquivariantSection s).val x⟩) hback.symm
         exact eq_of_heq (TotalSpace.mk.inj (hl.trans hr.symm)).2
       rw [hfiber, ← cast_smul hback.symm]
-      exact mk_cast_snd (V := V) (z := ⟨x, f y • (act.liftToEquivariantSection s).1 x⟩) hback.symm
+      exact mk_cast_snd (V := V) (z := ⟨x, f y • (act.liftToEquivariantSection s).val x⟩) hback.symm
     have hfinal := h1.trans htot
     rw [ContMDiffSection.smul_apply, ContMDiffMap.comp_apply, q_K.projMap_apply]
-    change (act.liftToEquivariantSection (f • s)).1 x =
-      f y • (act.liftToEquivariantSection s).1 x
+    change (act.liftToEquivariantSection (f • s)).val x =
+      f y • (act.liftToEquivariantSection s).val x
     exact eq_of_heq (TotalSpace.mk.inj hfinal).2
   symm_apply_eq_zero_iff := fun s x ↦ by
     let y := q_K.proj x
@@ -1069,7 +1073,7 @@ def toEquivariantLineBundleQuotient :
     have hmk := act.mk_liftToEquivariantSection s x
     have hback : q_K.localCoord y x • q_K.localSection y y = x :=
       q_K.localCoord_smul_localSection y hy.1
-    have hEq : (⟨x, (act.liftToEquivariantSection s).1 x⟩ : TotalSpace ℝ V) =
+    have hEq : (⟨x, (act.liftToEquivariantSection s).val x⟩ : TotalSpace ℝ V) =
         ⟨q_K.localCoord y x • q_K.localSection y y,
           act.actFiber (q_K.localCoord y x) (q_K.localSection y y)
             (((act.quotientLineCore.localTriv y) ⟨y, s y⟩).2 •
@@ -1080,7 +1084,7 @@ def toEquivariantLineBundleQuotient :
       have h1 := triv_snd_symmₗ ey hy.2 1
       rw [h0, triv_snd_zero ey hy.2] at h1
       exact zero_ne_one h1
-    change (act.liftToEquivariantSection s).1 x = 0 ↔ s (q_K.proj x) = 0
+    change (act.liftToEquivariantSection s).val x = 0 ↔ s (q_K.proj x) = 0
     constructor
     · intro h0
       have hzero : act.actFiber (q_K.localCoord y x) (q_K.localSection y y)

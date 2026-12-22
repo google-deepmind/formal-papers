@@ -95,6 +95,8 @@ axioms).
   New York, 2004, Problem E16, ISBN 978-0-387-20860-2.
 - T. Tao, *Almost all orbits of the Collatz map attain almost bounded values*, Forum Math. Pi
   **10** (2022), e12, doi:10.1017/fmp.2022.8.
+* Shalom Eliahou, Jean-Louis Verger-Gaugry, *The number system in rational base $3/2$ and the
+  $3x+1$ problem*, arXiv:2504.13716 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

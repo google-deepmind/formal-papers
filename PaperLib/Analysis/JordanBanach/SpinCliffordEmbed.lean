@@ -921,26 +921,26 @@ theorem shirshovCohn_spinFactor_innerBilin.{u} {V : Type u} [NormedAddCommGroup 
       exact (hmem_M b.vec).mpr hb_eq
   let toPlane : ClosedJordanSubalgebra.adjoinTwo ℝ a b →ⱼ[ℝ]
       SpinFactor (innerBilin (EuclideanSpace ℝ (Fin 2))) :=
-    { toFun := fun x ↦ ⟨x.1.scalar, coord x.1.vec⟩
+    { toFun := fun x ↦ ⟨x.val.scalar, coord x.val.vec⟩
       map_one' := SpinFactor.ext rfl (map_zero coord)
       map_mul' := fun x y ↦ SpinFactor.ext
         (by
-          have hxM : x.1.vec ∈ M := hle_S x.2
-          have hyM : y.1.vec ∈ M := hle_S y.2
-          change x.1.scalar * y.1.scalar + inner ℝ x.1.vec y.1.vec =
-            x.1.scalar * y.1.scalar + inner ℝ (coord x.1.vec) (coord y.1.vec)
+          have hxM : x.val.vec ∈ M := hle_S x.property
+          have hyM : y.val.vec ∈ M := hle_S y.property
+          change x.val.scalar * y.val.scalar + inner ℝ x.val.vec y.val.vec =
+            x.val.scalar * y.val.scalar + inner ℝ (coord x.val.vec) (coord y.val.vec)
           rw [hinner_M hxM hyM])
         (by
-          change coord (x.1.scalar • y.1.vec + y.1.scalar • x.1.vec) =
-            x.1.scalar • coord y.1.vec + y.1.scalar • coord x.1.vec
+          change coord (x.val.scalar • y.val.vec + y.val.scalar • x.val.vec) =
+            x.val.scalar • coord y.val.vec + y.val.scalar • coord x.val.vec
           rw [map_add, map_smul, map_smul])
       map_zero' := SpinFactor.ext rfl (map_zero coord)
-      map_add' := fun x y ↦ SpinFactor.ext rfl (map_add coord x.1.vec y.1.vec)
-      map_smul' := fun r x ↦ SpinFactor.ext rfl (map_smul coord r x.1.vec) }
+      map_add' := fun x y ↦ SpinFactor.ext rfl (map_add coord x.val.vec y.val.vec)
+      map_smul' := fun r x ↦ SpinFactor.ext rfl (map_smul coord r x.val.vec) }
   have hiso_plane : Isometry toPlane :=
     AddMonoidHomClass.isometry_of_norm toPlane fun x ↦ by
-      have hxM : x.1.vec ∈ M := hle_S x.2
-      change |x.1.scalar| + ‖coord x.1.vec‖ = |x.1.scalar| + ‖x.1.vec‖
+      have hxM : x.val.vec ∈ M := hle_S x.property
+      change |x.val.scalar| + ‖coord x.val.vec‖ = |x.val.scalar| + ‖x.val.vec‖
       rw [hnorm_M hxM]
   let B : Type u :=
     EuclideanSpace ℂ (ULift.{u} (Fin 2)) →L[ℂ] EuclideanSpace ℂ (ULift.{u} (Fin 2))
@@ -976,7 +976,7 @@ def mk (f : ∀ i : ι, B i) (C : ℝ) (hC : ∀ i : ι, ‖f i‖ ≤ C) : Boun
 
 /-- Extensionality for `BoundedCStarPi ι B`. -/
 @[scoped ext]
-theorem ext {f g : BoundedCStarPi ι B} (h : ∀ i : ι, f.1 i = g.1 i) : f = g :=
+theorem ext {f g : BoundedCStarPi ι B} (h : ∀ i : ι, f.val i = g.val i) : f = g :=
   Subtype.ext (funext h)
 
 /-- In every unital complex $C^*$-algebra `C`, `‖(1 : C)‖ ≤ 1`. -/
@@ -1017,62 +1017,62 @@ scoped instance instOne : One (BoundedCStarPi ι B) :=
 
 /-- Pointwise addition in `BoundedCStarPi ι B`. -/
 scoped instance instAdd : Add (BoundedCStarPi ι B) :=
-  ⟨fun f g ↦ ⟨fun i ↦ f.1 i + g.1 i,
-    let ⟨Cf, hCf⟩ := f.2
-    let ⟨Cg, hCg⟩ := g.2
+  ⟨fun f g ↦ ⟨fun i ↦ f.val i + g.val i,
+    let ⟨Cf, hCf⟩ := f.property
+    let ⟨Cg, hCg⟩ := g.property
     ⟨Cf + Cg, fun i ↦ (norm_add_le _ _).trans (add_le_add (hCf i) (hCg i))⟩⟩⟩
 
 /-- Pointwise negation in `BoundedCStarPi ι B`. -/
 scoped instance instNeg : Neg (BoundedCStarPi ι B) :=
-  ⟨fun f ↦ ⟨fun i ↦ -f.1 i,
-    let ⟨Cf, hCf⟩ := f.2
-    ⟨Cf, fun i ↦ (norm_neg (f.1 i)).trans_le (hCf i)⟩⟩⟩
+  ⟨fun f ↦ ⟨fun i ↦ -f.val i,
+    let ⟨Cf, hCf⟩ := f.property
+    ⟨Cf, fun i ↦ (norm_neg (f.val i)).trans_le (hCf i)⟩⟩⟩
 
 /-- Pointwise subtraction in `BoundedCStarPi ι B`. -/
 scoped instance instSub : Sub (BoundedCStarPi ι B) :=
-  ⟨fun f g ↦ ⟨fun i ↦ f.1 i - g.1 i,
-    let ⟨Cf, hCf⟩ := f.2
-    let ⟨Cg, hCg⟩ := g.2
+  ⟨fun f g ↦ ⟨fun i ↦ f.val i - g.val i,
+    let ⟨Cf, hCf⟩ := f.property
+    let ⟨Cg, hCg⟩ := g.property
     ⟨Cf + Cg, fun i ↦ (norm_sub_le _ _).trans (add_le_add (hCf i) (hCg i))⟩⟩⟩
 
 /-- Pointwise multiplication in `BoundedCStarPi ι B`. -/
 scoped instance instMul : Mul (BoundedCStarPi ι B) :=
-  ⟨fun f g ↦ ⟨fun i ↦ f.1 i * g.1 i,
-    let ⟨Cf, hCf⟩ := f.2
-    let ⟨Cg, hCg⟩ := g.2
+  ⟨fun f g ↦ ⟨fun i ↦ f.val i * g.val i,
+    let ⟨Cf, hCf⟩ := f.property
+    let ⟨Cg, hCg⟩ := g.property
     ⟨max 0 Cf * max 0 Cg, fun i ↦
       (norm_mul_le _ _).trans (mul_le_mul ((hCf i).trans (le_max_right 0 Cf))
         ((hCg i).trans (le_max_right 0 Cg)) (norm_nonneg _) (le_max_left 0 Cf))⟩⟩⟩
 
 /-- Pointwise involution `star` in `BoundedCStarPi ι B`. -/
 scoped instance instStar : Star (BoundedCStarPi ι B) :=
-  ⟨fun f ↦ ⟨fun i ↦ star (f.1 i),
-    let ⟨Cf, hCf⟩ := f.2
-    ⟨Cf, fun i ↦ (norm_star (f.1 i)).trans_le (hCf i)⟩⟩⟩
+  ⟨fun f ↦ ⟨fun i ↦ star (f.val i),
+    let ⟨Cf, hCf⟩ := f.property
+    ⟨Cf, fun i ↦ (norm_star (f.val i)).trans_le (hCf i)⟩⟩⟩
 
 /-- Action of `ℕ` on `BoundedCStarPi ι B`. -/
 scoped instance instSMulNat : SMul ℕ (BoundedCStarPi ι B) :=
-  ⟨fun n f ↦ ⟨fun i ↦ n • f.1 i,
-    let ⟨Cf, hCf⟩ := f.2
+  ⟨fun n f ↦ ⟨fun i ↦ n • f.val i,
+    let ⟨Cf, hCf⟩ := f.property
     ⟨n * max 0 Cf, fun i ↦ by
-      change ‖n • f.1 i‖ ≤ n * max 0 Cf
+      change ‖n • f.val i‖ ≤ n * max 0 Cf
       rw [← Nat.cast_smul_eq_nsmul ℂ, norm_smul, Complex.norm_natCast]
       exact mul_le_mul_of_nonneg_left ((hCf i).trans (le_max_right 0 Cf)) (Nat.cast_nonneg n)⟩⟩⟩
 
 /-- Action of `ℤ` on `BoundedCStarPi ι B`. -/
 scoped instance instSMulInt : SMul ℤ (BoundedCStarPi ι B) :=
-  ⟨fun z f ↦ ⟨fun i ↦ z • f.1 i,
-    let ⟨Cf, hCf⟩ := f.2
+  ⟨fun z f ↦ ⟨fun i ↦ z • f.val i,
+    let ⟨Cf, hCf⟩ := f.property
     ⟨‖(z : ℂ)‖ * max 0 Cf, fun i ↦ by
-      change ‖z • f.1 i‖ ≤ ‖(z : ℂ)‖ * max 0 Cf
+      change ‖z • f.val i‖ ≤ ‖(z : ℂ)‖ * max 0 Cf
       rw [← Int.cast_smul_eq_zsmul ℂ, norm_smul]
       exact mul_le_mul_of_nonneg_left ((hCf i).trans (le_max_right 0 Cf)) (norm_nonneg (z : ℂ))⟩⟩⟩
 
 /-- Scalar multiplication by `ℂ` on `BoundedCStarPi ι B`. -/
 scoped instance instSMulComplex : SMul ℂ (BoundedCStarPi ι B) :=
-  ⟨fun c f ↦ ⟨fun i ↦ c • f.1 i,
-    let ⟨Cf, hCf⟩ := f.2
-    ⟨‖c‖ * max 0 Cf, fun i ↦ (norm_smul c (f.1 i)).trans_le
+  ⟨fun c f ↦ ⟨fun i ↦ c • f.val i,
+    let ⟨Cf, hCf⟩ := f.property
+    ⟨‖c‖ * max 0 Cf, fun i ↦ (norm_smul c (f.val i)).trans_le
       (mul_le_mul_of_nonneg_left ((hCf i).trans (le_max_right 0 Cf)) (norm_nonneg c))⟩⟩⟩
 
 /-- Natural-number cast in `BoundedCStarPi ι B`. -/
@@ -1086,26 +1086,26 @@ scoped instance instIntCast : IntCast (BoundedCStarPi ι B) :=
 /-- Supremum norm `‖f‖ = sSup (insert 0 (range fun i ↦ ‖f.1 i‖))` on `BoundedCStarPi ι B`
 (totalized by `insert 0` so empty index types safely evaluate to `0`). -/
 scoped instance instNorm : Norm (BoundedCStarPi ι B) :=
-  ⟨fun f ↦ sSup (Set.insert (0 : ℝ) (Set.range fun i : ι ↦ ‖f.1 i‖))⟩
+  ⟨fun f ↦ sSup (Set.insert (0 : ℝ) (Set.range fun i : ι ↦ ‖f.val i‖))⟩
 
 /-- Distance `dist f g = ‖f - g‖` on `BoundedCStarPi ι B`. -/
 scoped instance instDist : Dist (BoundedCStarPi ι B) := ⟨fun f g ↦ ‖f - g‖⟩
 
 private lemma bddAbove_normSet (f : BoundedCStarPi ι B) :
-    BddAbove (Set.insert (0 : ℝ) (Set.range fun i : ι ↦ ‖f.1 i‖)) := by
-  obtain ⟨C, hC⟩ := f.2
+    BddAbove (Set.insert (0 : ℝ) (Set.range fun i : ι ↦ ‖f.val i‖)) := by
+  obtain ⟨C, hC⟩ := f.property
   refine ⟨max 0 C, ?_⟩
   rintro x (rfl | ⟨i, rfl⟩)
   · exact le_max_left 0 C
   · exact (hC i).trans (le_max_right 0 C)
 
 /-- Coordinate norm bound `‖f.1 i‖ ≤ ‖f‖`. -/
-theorem norm_apply_le (f : BoundedCStarPi ι B) (i : ι) : ‖f.1 i‖ ≤ ‖f‖ :=
+theorem norm_apply_le (f : BoundedCStarPi ι B) (i : ι) : ‖f.val i‖ ≤ ‖f‖ :=
   le_csSup (bddAbove_normSet f) (Set.mem_insert_of_mem 0 ⟨i, rfl⟩)
 
 /-- Least-upper-bound characterization `‖f‖ ≤ r ↔ ∀ i, ‖f.1 i‖ ≤ r` for `0 ≤ r`. -/
 theorem norm_le_iff {f : BoundedCStarPi ι B} {r : ℝ} (hr : 0 ≤ r) :
-    ‖f‖ ≤ r ↔ ∀ i : ι, ‖f.1 i‖ ≤ r := by
+    ‖f‖ ≤ r ↔ ∀ i : ι, ‖f.val i‖ ≤ r := by
   refine ⟨fun h i ↦ (norm_apply_le f i).trans h, fun h ↦ csSup_le (Set.insert_nonempty 0 _) ?_⟩
   rintro x (rfl | ⟨i, rfl⟩)
   · exact hr
@@ -1151,7 +1151,7 @@ scoped instance instStarRing : StarRing (BoundedCStarPi ι B) where
 /-- Negation invariance `‖-f‖ = ‖f‖` on `BoundedCStarPi ι B`. -/
 theorem norm_neg' (f : BoundedCStarPi ι B) : ‖-f‖ = ‖f‖ :=
   le_antisymm ((norm_le_iff (norm_nonneg' f)).mpr fun i ↦
-    (norm_neg (f.1 i)).trans_le (norm_apply_le f i))
+    (norm_neg (f.val i)).trans_le (norm_apply_le f i))
     ((norm_le_iff (norm_nonneg' (-f))).mpr fun i ↦ by
       rw [← norm_neg]
       exact norm_apply_le (-f) i)
@@ -1170,7 +1170,7 @@ scoped instance instNormedRing : NormedRing (BoundedCStarPi ι B) where
   dist_triangle f g h := by
     change ‖f - h‖ ≤ ‖f - g‖ + ‖g - h‖
     exact (norm_le_iff (add_nonneg (norm_nonneg' _) (norm_nonneg' _))).mpr fun i ↦
-      (norm_sub_le_norm_sub_add_norm_sub (f.1 i) (g.1 i) (h.1 i)).trans
+      (norm_sub_le_norm_sub_add_norm_sub (f.val i) (g.val i) (h.val i)).trans
         (add_le_add (norm_apply_le (f - g) i) (norm_apply_le (g - h) i))
   eq_of_dist_eq_zero {f g} h0 :=
     ext fun i ↦ sub_eq_zero.mp (norm_le_zero_iff.mp ((norm_apply_le (f - g) i).trans_eq h0))
@@ -1179,7 +1179,7 @@ scoped instance instNormedRing : NormedRing (BoundedCStarPi ι B) where
     rw [neg_add_eq_sub, ← neg_sub g f, norm_neg']
   norm_mul_le f g :=
     (norm_le_iff (mul_nonneg (norm_nonneg' f) (norm_nonneg' g))).mpr fun i ↦
-      (norm_mul_le (f.1 i) (g.1 i)).trans
+      (norm_mul_le (f.val i) (g.val i)).trans
         (mul_le_mul (norm_apply_le f i) (norm_apply_le g i) (norm_nonneg _) (norm_nonneg' f))
 
 /-- `Algebra ℂ` structure on `BoundedCStarPi ι B`. -/
@@ -1193,27 +1193,27 @@ scoped instance instAlgebraComplex : Algebra ℂ (BoundedCStarPi ι B) where
       map_zero' := ext fun _ ↦ zero_smul ℂ 1
       map_add' := fun c d ↦ ext fun _ ↦ add_smul c d 1 }
   commutes' c f := ext fun i ↦ by
-    change (c • (1 : B i)) * f.1 i = f.1 i * (c • (1 : B i))
+    change (c • (1 : B i)) * f.val i = f.val i * (c • (1 : B i))
     rw [Algebra.smul_mul_assoc, one_mul, Algebra.mul_smul_comm, mul_one]
   smul_def' c f := ext fun i ↦ by
-    change c • f.1 i = (c • (1 : B i)) * f.1 i
+    change c • f.val i = (c • (1 : B i)) * f.val i
     rw [Algebra.smul_mul_assoc, one_mul]
 
 /-- `NormedAlgebra ℂ` structure on `BoundedCStarPi ι B`. -/
 scoped instance instNormedAlgebraComplex : NormedAlgebra ℂ (BoundedCStarPi ι B) where
   norm_smul_le c f :=
     (norm_le_iff (mul_nonneg (norm_nonneg c) (norm_nonneg' f))).mpr fun i ↦
-      (norm_smul c (f.1 i)).trans_le
+      (norm_smul c (f.val i)).trans_le
         (mul_le_mul_of_nonneg_left (norm_apply_le f i) (norm_nonneg c))
 
 /-- `StarModule ℂ` structure on `BoundedCStarPi ι B`. -/
 scoped instance instStarModuleComplex : StarModule ℂ (BoundedCStarPi ι B) where
-  star_smul c f := ext fun i ↦ star_smul c (f.1 i)
+  star_smul c f := ext fun i ↦ star_smul c (f.val i)
 
 /-- Completeness of `BoundedCStarPi ι B`. -/
 scoped instance instCompleteSpace : CompleteSpace (BoundedCStarPi ι B) :=
   Metric.complete_of_cauchySeq_tendsto fun u hu ↦ by
-    have hc_coord : ∀ i : ι, CauchySeq (fun n ↦ (u n).1 i) := fun i ↦ by
+    have hc_coord : ∀ i : ι, CauchySeq (fun n ↦ (u n).val i) := fun i ↦ by
       rw [Metric.cauchySeq_iff] at hu ⊢
       refine fun ε hε ↦ (hu ε hε).imp fun N hN m hm n hn ↦ ?_
       rw [dist_eq_norm]
@@ -1221,16 +1221,17 @@ scoped instance instCompleteSpace : CompleteSpace (BoundedCStarPi ι B) :=
         ((dist_eq_norm (u m) (u n)).symm.trans_lt (hN m hm n hn))
     choose lim hlim using fun i ↦ cauchySeq_tendsto_of_complete (hc_coord i)
     obtain ⟨N₀, hN₀⟩ := Metric.cauchySeq_iff.mp hu 1 zero_lt_one
-    obtain ⟨C₀, hC₀⟩ := (u N₀).2
+    obtain ⟨C₀, hC₀⟩ := (u N₀).property
     have hlim_bdd : ∀ i : ι, ‖lim i‖ ≤ max 0 C₀ + 1 := fun i ↦ by
-      have ht_norm : Tendsto (fun n ↦ ‖(u n).1 i - (u N₀).1 i‖) atTop (𝓝 ‖lim i - (u N₀).1 i‖) :=
+      have ht_norm : Tendsto (fun n ↦ ‖(u n).val i - (u N₀).val i‖) atTop (𝓝 ‖lim i -
+          (u N₀).val i‖) :=
         ((hlim i).sub tendsto_const_nhds).norm
-      have hle1 : ‖lim i - (u N₀).1 i‖ ≤ 1 :=
+      have hle1 : ‖lim i - (u N₀).val i‖ ≤ 1 :=
         le_of_tendsto ht_norm (Filter.eventually_atTop.mpr ⟨N₀, fun n hn ↦
           (norm_apply_le (u n - u N₀) i).trans
             ((dist_eq_norm (u n) (u N₀)).symm.trans_le (hN₀ n hn N₀ le_rfl).le)⟩)
-      have htri : ‖lim i‖ ≤ ‖(u N₀).1 i‖ + ‖lim i - (u N₀).1 i‖ := by
-        simpa only [add_sub_cancel] using norm_add_le ((u N₀).1 i) (lim i - (u N₀).1 i)
+      have htri : ‖lim i‖ ≤ ‖(u N₀).val i‖ + ‖lim i - (u N₀).val i‖ := by
+        simpa only [add_sub_cancel] using norm_add_le ((u N₀).val i) (lim i - (u N₀).val i)
       linarith [(hC₀ i).trans (le_max_right 0 C₀)]
     let L : BoundedCStarPi ι B := ⟨lim, max 0 C₀ + 1, hlim_bdd⟩
     refine ⟨L, Metric.tendsto_atTop.mpr fun ε hε ↦ ?_⟩
@@ -1282,7 +1283,7 @@ def boolBoundedSkew : BoundedCStarPi Bool (fun _ ↦ ℂ) :=
 /-- Non-degeneracy witness `boolBoundedAlt ≠ boolBoundedSkew`. -/
 theorem boolBoundedAlt_ne_boolBoundedSkew : boolBoundedAlt ≠ boolBoundedSkew := by
   intro h
-  have hf := congrArg (fun x : BoundedCStarPi Bool (fun _ ↦ ℂ) ↦ x.1 false) h
+  have hf := congrArg (fun x : BoundedCStarPi Bool (fun _ ↦ ℂ) ↦ x.val false) h
   norm_num [boolBoundedAlt, boolBoundedSkew] at hf
 
 /-- Assemble any indexed family of unital Jordan homomorphisms
@@ -1303,7 +1304,7 @@ def directSumJordanHom {A ι : Type*} [JBAlgebra A] {B : ι → Type*} [∀ i, C
      CStarAlgebra.mem_selfAdjointSubalgebra.mpr (by
        rw [NormSymAlg.ofNormSym_toNormSym, isSelfAdjoint_iff]
        exact BoundedCStarPi.ext fun i ↦
-         isSelfAdjoint_iff.mp (CStarAlgebra.mem_selfAdjointSubalgebra.mp (π i a).2))⟩
+         isSelfAdjoint_iff.mp (CStarAlgebra.mem_selfAdjointSubalgebra.mp (π i a).property))⟩
   map_one' := Subtype.ext <| NormSymAlg.ext <| BoundedCStarPi.ext fun i ↦ by
     change NormSymAlg.ofNormSym ((π i 1 : CStarAlgebra.selfAdjointSubalgebra (B i)) :
       NormSymAlg ℝ (B i)) = 1
@@ -1337,7 +1338,7 @@ theorem directSumJordanHom_coord {A ι : Type*} [JBAlgebra A] {B : ι → Type*}
     (a : A) (i : ι) :
     (NormSymAlg.ofNormSym ((directSumJordanHom π a :
         CStarAlgebra.selfAdjointSubalgebra (BoundedCStarPi ι B)) :
-      NormSymAlg ℝ (BoundedCStarPi ι B))).1 i =
+      NormSymAlg ℝ (BoundedCStarPi ι B))).val i =
       NormSymAlg.ofNormSym ((π i a : CStarAlgebra.selfAdjointSubalgebra (B i)) :
         NormSymAlg ℝ (B i)) := rfl
 
@@ -1362,7 +1363,7 @@ theorem isometry_directSumJordanHom_iff_separating {A ι : Type*} [JBAlgebra A] 
     ext1
     apply NormSymAlg.ext
     have hcoord := congrArg (fun z : CStarAlgebra.selfAdjointSubalgebra (BoundedCStarPi ι B) ↦
-      (NormSymAlg.ofNormSym (z : NormSymAlg ℝ (BoundedCStarPi ι B))).1 i) ha0
+      (NormSymAlg.ofNormSym (z : NormSymAlg ℝ (BoundedCStarPi ι B))).val i) ha0
     rw [directSumJordanHom_coord, ClosedJordanSubalgebra.coe_zero,
       NormSymAlg.ofNormSym_zero] at hcoord
     exact hcoord
@@ -1382,7 +1383,7 @@ theorem exists_isometry_cstarSelfAdjoint_iff_separating.{u} (A : Type u) [JBAlge
   · rintro ⟨B, instB, Φ, hΦ⟩ a ha
     exact ⟨B, instB, Φ, fun h0 ↦ ha (hΦ.injective (h0.trans (map_zero Φ).symm))⟩
   · let ι : Type u := {a : A // a ≠ 0}
-    choose C instC π hπ using fun i : ι ↦ hsep i.1 i.2
+    choose C instC π hπ using fun i : ι ↦ hsep i.val i.property
     refine ⟨BoundedCStarPi ι C, inferInstance, directSumJordanHom π, ?_⟩
     rw [isometry_directSumJordanHom_iff_separating]
     exact fun a ha ↦ ⟨⟨a, ha⟩, hπ ⟨a, ha⟩⟩

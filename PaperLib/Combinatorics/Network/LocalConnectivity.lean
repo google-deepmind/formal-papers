@@ -53,6 +53,11 @@ quiver theory (`TauCeti.Quiver.IsAcyclic`, `TauCeti.Quiver.IsSink`).
 * `deleteVertex`, `IsSink`, `IsAcyclic`, `IsSink.localEdgeConn_deleteVertex_eq`,
   `IsAcyclic.exists_isSink`, `IsAcyclic.exists_isSink_ne_or_isSink_root`,
   `IsAcyclic.exists_isSink_mem_or_isSink_root`: sink deletion and acyclicity.
+
+## References
+
+* Dávid Szeszlér, *On Some Algorithmic and Structural Results on Flames*, arXiv:2502.10052
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,7 +83,7 @@ abbrev restrictHom (F : Finset (Σ u v, Q u v)) (u v : V) : Type v :=
 /-- Every hom-type of `restrictHom F` is finite, without finiteness assumptions on `V` or `Q`. -/
 theorem finite_restrictHom (F : Finset (Σ u v, Q u v)) (u v : V) :
     Finite (restrictHom F u v) := by
-  refine Finite.of_injective (fun e : restrictHom F u v ↦ (⟨⟨u, v, e.1⟩, e.2⟩ : F)) ?_
+  refine Finite.of_injective (fun e : restrictHom F u v ↦ (⟨⟨u, v, e.val⟩, e.property⟩ : F)) ?_
   rintro ⟨e₁, he₁⟩ ⟨e₂, he₂⟩ h
   cases h
   rfl
@@ -86,30 +91,30 @@ theorem finite_restrictHom (F : Finset (Σ u v, Q u v)) (u v : V) :
 /-- Canonical embedding of the total arrow type of `restrictHom F` into `Σ u v, Q u v`. -/
 def arrowIncl (F : Finset (Σ u v, Q u v)) :
     (Σ u v, restrictHom F u v) ↪ (Σ u v, Q u v) where
-  toFun a := ⟨a.1, a.2.1, a.2.2.1⟩
+  toFun a := ⟨a.1, a.2.1, a.2.2.val⟩
   inj' := by rintro ⟨u₁, v₁, e₁, he₁⟩ ⟨u₂, v₂, e₂, he₂⟩ h; cases h; rfl
 
 @[simp]
 theorem arrowIncl_apply (F : Finset (Σ u v, Q u v)) (a : Σ u v, restrictHom F u v) :
-    arrowIncl F a = ⟨a.1, a.2.1, a.2.2.1⟩ := rfl
+    arrowIncl F a = ⟨a.1, a.2.1, a.2.2.val⟩ := rfl
 
 theorem arrowIncl_mem (F : Finset (Σ u v, Q u v)) (a : Σ u v, restrictHom F u v) :
-    arrowIncl F a ∈ F := a.2.2.2
+    arrowIncl F a ∈ F := a.2.2.property
 
 /-- Inclusion of arrow sets induces an embedding on restricted hom-types. -/
 def restrictHomEmbeddingOfSubset {F₁ F₂ : Finset (Σ u v, Q u v)} (h : F₁ ⊆ F₂) (u v : V) :
     restrictHom F₁ u v ↪ restrictHom F₂ u v where
-  toFun e := ⟨e.1, h e.2⟩
+  toFun e := ⟨e.val, h e.property⟩
   inj' := by rintro ⟨e₁, _⟩ ⟨e₂, _⟩ hEq; cases hEq; rfl
 
 @[simp]
 theorem restrictHomEmbeddingOfSubset_apply {F₁ F₂ : Finset (Σ u v, Q u v)} (h : F₁ ⊆ F₂)
-    {u v : V} (e : restrictHom F₁ u v) : (restrictHomEmbeddingOfSubset h u v e).1 = e.1 := rfl
+    {u v : V} (e : restrictHom F₁ u v) : (restrictHomEmbeddingOfSubset h u v e).val = e.val := rfl
 
 /-- The inclusion prefunctor from `restrictHom F₁` to `restrictHom F₂` when `F₁ ⊆ F₂`. -/
 def prefunctorOfSubset {F₁ F₂ : Finset (Σ u v, Q u v)} (h : F₁ ⊆ F₂) :
     @Prefunctor V ⟨restrictHom F₁⟩ V ⟨restrictHom F₂⟩ :=
-  @Prefunctor.mk V ⟨restrictHom F₁⟩ V ⟨restrictHom F₂⟩ id fun e ↦ ⟨e.1, h e.2⟩
+  @Prefunctor.mk V ⟨restrictHom F₁⟩ V ⟨restrictHom F₂⟩ id fun e ↦ ⟨e.val, h e.property⟩
 
 /-- Transport a directed walk along an inclusion of arrow subsets `F₁ ⊆ F₂`. -/
 def mapWalkOfSubset {F₁ F₂ : Finset (Σ u v, Q u v)} (h : F₁ ⊆ F₂) {s t : V}
@@ -123,7 +128,7 @@ theorem mapWalkOfSubset_nil {F₁ F₂ : Finset (Σ u v, Q u v)} (h : F₁ ⊆ F
 @[simp]
 theorem mapWalkOfSubset_cons {F₁ F₂ : Finset (Σ u v, Q u v)} (h : F₁ ⊆ F₂) {s t x : V}
     (p : ArrowWalk (restrictHom F₁) s t) (e : restrictHom F₁ t x) :
-    mapWalkOfSubset h (p.cons e) = (mapWalkOfSubset h p).cons ⟨e.1, h e.2⟩ := rfl
+    mapWalkOfSubset h (p.cons e) = (mapWalkOfSubset h p).cons ⟨e.val, h e.property⟩ := rfl
 
 @[simp]
 theorem vertices_mapWalkOfSubset {F₁ F₂ : Finset (Σ u v, Q u v)} (h : F₁ ⊆ F₂) {s t : V}
@@ -137,7 +142,8 @@ theorem length_mapWalkOfSubset {F₁ F₂ : Finset (Σ u v, Q u v)} (h : F₁ �
 
 theorem arrows_mapWalkOfSubset {F₁ F₂ : Finset (Σ u v, Q u v)} (h : F₁ ⊆ F₂) {s t : V}
     (p : ArrowWalk (restrictHom F₁) s t) :
-    (mapWalkOfSubset h p).arrows = p.arrows.map (fun a ↦ ⟨a.1, a.2.1, ⟨a.2.2.1, h a.2.2.2⟩⟩) := by
+    (mapWalkOfSubset h p).arrows =
+      p.arrows.map (fun a ↦ ⟨a.1, a.2.1, ⟨a.2.2.val, h a.2.2.property⟩⟩) := by
   induction p with
   | nil => simp
   | cons p e ih => simp [ih]
@@ -646,7 +652,8 @@ theorem card_le_localEdgeConn_of_paths {ι : Type*} [Fintype ι] {F : Finset (Σ
       r (mem_singleton_self r) v (mem_singleton_self v)
   have hcard : A.card = cutInDegree F X := by
     rw [cutInDegree_eq_arrowSum F X, arrowSum_one, Nat.cast_id]
-  calc Fintype.card ι ≤ A.card := card_le_card_of_not_reachableWithout hP hsep
+  calc Fintype.card ι ≤ A.card := by
+        simpa [Nat.card_eq_fintype_card] using natCard_le_card_of_not_reachableWithout hP hsep
     _ = cutInDegree F X := hcard
     _ = localEdgeConn F r v := hX.pairMinimumValue_eq.symm
 
@@ -1119,7 +1126,7 @@ theorem isSink_iff_outDegree_eq_zero [DecidableEq V] {F : Finset (Σ u v, Q u v)
 theorem isSink_iff_quiverIsSink {F : Finset (Σ u v, Q u v)} {t : V} :
     IsSink F t ↔ @TauCeti.Quiver.IsSink V ⟨restrictHom F⟩ t := by
   rw [isSink_iff, @TauCeti.Quiver.isSink_iff V ⟨restrictHom F⟩ t]
-  refine ⟨fun h b ↦ ⟨fun e ↦ h ⟨t, b, e.1⟩ e.2 rfl⟩, fun h ⟨u, v, e⟩ he hu ↦ ?_⟩
+  refine ⟨fun h b ↦ ⟨fun e ↦ h ⟨t, b, e.val⟩ e.property rfl⟩, fun h ⟨u, v, e⟩ he hu ↦ ?_⟩
   subst hu
   exact (h v).elim ⟨e, he⟩
 
@@ -1196,7 +1203,7 @@ theorem isAcyclic_iff {F : Finset (Σ u v, Q u v)} :
 theorem isAcyclic_empty : IsAcyclic (∅ : Finset (Σ u v, Q u v)) := by
   rw [isAcyclic_iff]
   have _ (u v : V) : IsEmpty (restrictHom (∅ : Finset (Σ x y, Q x y)) u v) :=
-    ⟨fun e ↦ notMem_empty _ e.2⟩
+    ⟨fun e ↦ notMem_empty _ e.property⟩
   exact @TauCeti.Quiver.IsAcyclic.of_isEmpty_hom V ⟨restrictHom ∅⟩ _
 
 /-- Acyclicity is downward closed under arrow subset inclusion. -/
@@ -1237,14 +1244,14 @@ theorem IsAcyclic.exists_isSink_ne_or_isSink_root [Finite V] {F : Finset (Σ u v
 theorem IsAcyclic.exists_mem_forall_notMem_of_nonempty {F : Finset (Σ u v, Q u v)}
     (h : IsAcyclic F) {S : Finset V} (hS : S.Nonempty) :
     ∃ t ∈ S, ∀ a ∈ F, a.1 = t → a.2.1 ∉ S := by
-  let Q' : {v // v ∈ S} → {v // v ∈ S} → Type v := fun u v ↦ restrictHom F u.1 v.1
+  let Q' : {v // v ∈ S} → {v // v ∈ S} → Type v := fun u v ↦ restrictHom F u.val v.val
   let φ : @Prefunctor {v // v ∈ S} ⟨Q'⟩ V ⟨restrictHom F⟩ :=
     @Prefunctor.mk {v // v ∈ S} ⟨Q'⟩ V ⟨restrictHom F⟩ Subtype.val fun e ↦ e
   have hacyc' : @TauCeti.Quiver.IsAcyclic {v // v ∈ S} ⟨Q'⟩ :=
     @Prefunctor.isAcyclic_of_codomain {v // v ∈ S} ⟨Q'⟩ V ⟨restrictHom F⟩ φ h
   have : Nonempty {v // v ∈ S} := ⟨⟨hS.choose, hS.choose_spec⟩⟩
   obtain ⟨t, ht⟩ := @TauCeti.Quiver.IsAcyclic.exists_isSink {v // v ∈ S} ⟨Q'⟩ _ _ hacyc'
-  refine ⟨t.1, t.2, fun ⟨u, w, e⟩ he hu hw ↦ ?_⟩
+  refine ⟨t.val, t.property, fun ⟨u, w, e⟩ he hu hw ↦ ?_⟩
   subst hu
   exact (@TauCeti.Quiver.IsSink.isEmpty_hom {v // v ∈ S} ⟨Q'⟩ t ht ⟨w, hw⟩).elim ⟨e, he⟩
 
@@ -1351,7 +1358,7 @@ theorem isSink_and_isAcyclic_witnesses :
       induction q with
       | nil => rfl
       | @cons u w q e ih =>
-        have he : (⟨u, w, e.1⟩ : Σ _ _ : Fin 3, Unit) ∈ chainThreeArcs := e.2
+        have he : (⟨u, w, e.val⟩ : Σ _ _ : Fin 3, Unit) ∈ chainThreeArcs := e.property
         have huw : u.val + 1 = w.val := by
           simp only [chainThreeArcs, mem_insert, mem_singleton] at he
           rcases he with he | he <;> cases he <;> decide

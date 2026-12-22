@@ -33,6 +33,12 @@ pairs of `1`-factors on $9$ vertices up to isomorphism.
   `isConnected_union_and_isIso_canonicalNine_of_card_eq_nine`,
   `isUniformConnectedOneFactorization_of_card_eq_nine`.
 - `TauCeti.UniformHypergraph.exists_pairOverlap_witnesses_fin_nine`.
+
+## References
+
+* Barbara Maenhaut, Jeremy Mitchell, Anna Puskas, *An Infinite Family of Connected
+  1-Factorisations of Complete 3-Uniform Hypergraphs*, arXiv:2307.13196 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -392,8 +398,8 @@ private lemma exists_indexed_edges_of_isOneFactor [Fintype V] {m : ℕ}
     omega
   let eF : Fin m ≃ {e : Finset V // e ∈ F.edges} :=
     (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hcard])).symm
-  let A : Fin m → Finset V := fun i ↦ (eF i).1
-  have hmem : ∀ i, A i ∈ F.edges := fun i ↦ (eF i).2
+  let A : Fin m → Finset V := fun i ↦ (eF i).val
+  have hmem : ∀ i, A i ∈ F.edges := fun i ↦ (eF i).property
   have hinj : Function.Injective A := Subtype.val_injective.comp eF.injective
   refine ⟨A, hmem, fun i ↦ F.edge_card _ (hmem i), hinj,
     fun i j hij ↦ hF.disjoint_of_ne (hmem i) (hmem j) (fun h ↦ hij (hinj h)),

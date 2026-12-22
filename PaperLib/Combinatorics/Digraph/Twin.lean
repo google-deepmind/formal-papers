@@ -36,6 +36,11 @@ equivalently if `D.inEquivClass v ∩ D.outEquivClass v = {v}` for every vertex 
   `Digraph.Iso.image_inEquivClass`, `Digraph.Iso.isTwinFree_iff`,
   `Digraph.Iso.toPermHom`, `Digraph.Iso.injective_toPermHom`
 - `Digraph.exists_fin_two_isTwinFree`, `Digraph.exists_fin_two_not_isTwinFree`
+
+## References
+
+* Vineeth Chintala, *Centrality and Partition of Idempotents*, arXiv:2311.08404 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

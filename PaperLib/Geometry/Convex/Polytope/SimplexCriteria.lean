@@ -233,10 +233,10 @@ theorem isSimplex_iff_ncard_extremePoints {E : Type*} [NormedAddCommGroup E] [No
   · have hV : hfin.toFinset.card = Module.finrank ℝ E + 1 := by
       rwa [Set.ncard_eq_toFinset_card _ hfin] at hcard
     let e := (finCongr hV.symm).trans hfin.toFinset.equivFin.symm
-    let p : Fin (Module.finrank ℝ E + 1) → E := fun i ↦ (e i).1
+    let p : Fin (Module.finrank ℝ E + 1) → E := fun i ↦ (e i).val
     have hrange : Set.range p = P.extremePoints ℝ := by
       rw [← hfin.coe_toFinset]; ext x; simp only [Set.mem_range, Finset.mem_coe, p]
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
     exact ⟨⟨p, by rw [affineIndependent_iff_finrank_vectorSpan_eq ℝ p (Fintype.card_fin _),
       hrange, vectorSpan_extremePoints_eq hP, finrank_vectorSpan_of_interior_nonempty hPint]⟩,
       by rw [Affine.Simplex.closedSimplex_def, hrange, ← hP.convexHull_extremePoints]⟩

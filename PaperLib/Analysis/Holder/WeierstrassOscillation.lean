@@ -39,6 +39,12 @@ differentiability on `ℝ`.
 * `Monofractal.exists_holderOnWith_weierstrassFunction`,
   `Monofractal.not_differentiableAt_weierstrassFunction`: global Hölder continuity on compact
   intervals with nonempty interior and global nowhere differentiability on `ℝ`.
+
+## References
+
+* Faustin Adiceam, Volodymyr Pavlenkov, Evgeniy Zorin, *Rational Points near Monofractal Curves
+  and the Strong Oscillation Principle*, arXiv:2609.16377 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -231,7 +231,7 @@ theorem HasMonoSumSetProd.of_injective {κ κ' : Type*} {N : ℕ} {c : Finset.Ic
 
 /-- Monotonicity of `Combinatorics.HasMonoSumSetProd` under enlarging `1..N` to `1..M`. -/
 theorem HasMonoSumSetProd.mono {κ : Type*} {N M : ℕ} (hNM : N ≤ M) {c : Finset.Icc 1 M → κ}
-    (h : HasMonoSumSetProd N (fun u ↦ c ⟨u.1, Finset.Icc_subset_Icc_right hNM u.2⟩)) :
+    (h : HasMonoSumSetProd N (fun u ↦ c ⟨u.val, Finset.Icc_subset_Icc_right hNM u.property⟩)) :
     HasMonoSumSetProd M c := by
   rcases h with ⟨col, x₁, x₂, y₁, y₂, hx₁, hx₂, hy₁, hy₂, hsub, hc⟩
   exact ⟨col, x₁, x₂, y₁, y₂, hx₁, hx₂, hy₁, hy₂,
@@ -262,7 +262,7 @@ lemma isSumSetProdRamsey_def (N : ℕ) (κ : Type*) :
 /-- The empty interval `Finset.Icc 1 0` never satisfies `Combinatorics.IsSumSetProdRamsey`. -/
 theorem not_isSumSetProdRamsey_zero (κ : Type*) : ¬ IsSumSetProdRamsey 0 κ := by
   intro h
-  have hc0 : Finset.Icc 1 0 → κ := fun u ↦ by have hu := u.2; simp at hu
+  have hc0 : Finset.Icc 1 0 → κ := fun u ↦ by have hu := u.property; simp at hu
   rcases h hc0 with ⟨_, x₁, x₂, y₁, y₂, _, _, _, _, hsub, _⟩
   have hmem := hsub (subset_sumSetProdSet_left x₁ x₂ y₁ y₂ (fst_mem_sumTriple x₁ x₂))
   simp at hmem
@@ -279,7 +279,7 @@ theorem IsSumSetProdRamsey.four_le {N : ℕ} {κ : Type*} [Nonempty κ]
 /-- Upward monotonicity of `Combinatorics.IsSumSetProdRamsey` in the horizon `N`. -/
 theorem IsSumSetProdRamsey.mono {N M : ℕ} {κ : Type*}
     (h : IsSumSetProdRamsey N κ) (hNM : N ≤ M) : IsSumSetProdRamsey M κ :=
-  fun c ↦ (h (fun u ↦ c ⟨u.1, Finset.Icc_subset_Icc_right hNM u.2⟩)).mono hNM
+  fun c ↦ (h (fun u ↦ c ⟨u.val, Finset.Icc_subset_Icc_right hNM u.property⟩)).mono hNM
 
 /-- Contravariant monotonicity of `Combinatorics.IsSumSetProdRamsey` along an injective palette map
 `f : κ → κ'`. -/
@@ -303,7 +303,7 @@ theorem isSumSetProdRamsey_iff_nat {N : ℕ} {κ : Type*} :
   constructor
   · intro h
     refine ⟨h.pos, fun c ↦ ?_⟩
-    rcases h (fun u ↦ c u.1) with ⟨col, x₁, x₂, y₁, y₂, hx₁, hx₂, hy₁, hy₂, hsub, hc⟩
+    rcases h (fun u ↦ c u.val) with ⟨col, x₁, x₂, y₁, y₂, hx₁, hx₂, hy₁, hy₂, hsub, hc⟩
     exact ⟨col, x₁, x₂, y₁, y₂, hx₁, hx₂, hy₁, hy₂, hsub, fun z hz ↦ hc z hz⟩
   · rintro ⟨hN, hall⟩ c
     have h1 : 1 ∈ Finset.Icc 1 N := Finset.mem_Icc.mpr ⟨le_rfl, hN⟩
@@ -379,7 +379,7 @@ private lemma exists_schur_gt_of_mem_closure (M : ℕ+) {p : Ultrafilter ℕ+}
   exact ⟨x₁, x₂, hx₁M, hx₂_gt, hx₁A, hx₂A, hx₁₂A⟩
 
 private lemma pnat_mul_add (a u v : ℕ+) : a * (u + v) = a * u + a * v :=
-  Subtype.ext (Nat.mul_add a.1 u.1 v.1)
+  Subtype.ext (Nat.mul_add a.val u.val v.val)
 
 private lemma ultraMul_pure_mem_addIdempotents (a : ℕ+) {e : Ultrafilter ℕ+}
     (he : e ∈ addIdempotents) : Ultrafilter.ultraMul (pure a) e ∈ addIdempotents := by
@@ -504,24 +504,24 @@ theorem exists_isSumSetProdRamsey (κ : Type*) [Finite κ] : ∃ N : ℕ, IsSumS
     have _ : DiscreteTopology κ := ⟨rfl⟩
     by_contra! hbad
     let F : ℕ → Set (ℕ+ → κ) := fun N ↦
-      {g : ℕ+ → κ | ¬ HasMonoSumSetProd N (fun u ↦ g ⟨u.1, (Finset.mem_Icc.mp u.2).1⟩)}
+      {g : ℕ+ → κ | ¬ HasMonoSumSetProd N (fun u ↦ g ⟨u.val, (Finset.mem_Icc.mp u.property).1⟩)}
     have hF_anti : ∀ N, F (N + 1) ⊆ F N := fun N _ hg hmono ↦ hg (hmono.mono (Nat.le_succ N))
     have hF_ne : ∀ N, (F N).Nonempty := fun N ↦ by
       obtain ⟨c, hc⟩ : ∃ c : Finset.Icc 1 N → κ, ¬ HasMonoSumSetProd N c := by
         simpa [IsSumSetProdRamsey] using hbad N
       let g : ℕ+ → κ := fun n ↦ if hn : (n : ℕ) ∈ Finset.Icc 1 N then c ⟨(n : ℕ), hn⟩ else col₀
       refine ⟨g, ?_⟩
-      have hres : (fun u : Finset.Icc 1 N ↦ g ⟨u.1, (Finset.mem_Icc.mp u.2).1⟩) = c := by
+      have hres : (fun u : Finset.Icc 1 N ↦ g ⟨u.val, (Finset.mem_Icc.mp u.property).1⟩) = c := by
         ext u
-        have hu : (u : ℕ) ∈ Finset.Icc 1 N := u.2
+        have hu : (u : ℕ) ∈ Finset.Icc 1 N := u.property
         change (if hn : (u : ℕ) ∈ Finset.Icc 1 N then c ⟨(u : ℕ), hn⟩ else col₀) = c u
         simp only [hu, ↓reduceDIte, Subtype.coe_eta]
-      change ¬ HasMonoSumSetProd N (fun u ↦ g ⟨u.1, (Finset.mem_Icc.mp u.2).1⟩)
+      change ¬ HasMonoSumSetProd N (fun u ↦ g ⟨u.val, (Finset.mem_Icc.mp u.property).1⟩)
       rwa [hres]
     have hF_closed : ∀ N, IsClosed (F N) := fun N ↦ by
       have hcont : Continuous (fun (g : ℕ+ → κ) (u : Finset.Icc 1 N) ↦
-          g ⟨u.1, (Finset.mem_Icc.mp u.2).1⟩) :=
-        continuous_pi fun u ↦ continuous_apply (⟨u.1, (Finset.mem_Icc.mp u.2).1⟩ : ℕ+)
+          g ⟨u.val, (Finset.mem_Icc.mp u.property).1⟩) :=
+        continuous_pi fun u ↦ continuous_apply (⟨u.val, (Finset.mem_Icc.mp u.property).1⟩ : ℕ+)
       exact (isClosed_discrete {c : Finset.Icc 1 N → κ | ¬ HasMonoSumSetProd N c}).preimage hcont
     obtain ⟨g, hg⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed F
       hF_anti hF_ne (hF_closed 0).isCompact hF_closed
@@ -609,7 +609,7 @@ theorem twenty_five_le_sumSetProdRamsey_two : 25 ≤ sumSetProdRamsey 2 := by
   have hlt : 24 < sumSetProdRamsey 2 := by
     rw [lt_sumSetProdRamsey_iff]
     intro h24
-    let c : Finset.Icc 1 24 → Fin 2 := fun u ↦ if u.1 = 2 ∨ u.1 = 3 then 1 else 0
+    let c : Finset.Icc 1 24 → Fin 2 := fun u ↦ if u.val = 2 ∨ u.val = 3 then 1 else 0
     rcases h24 c with ⟨⟨col, hcol⟩, x₁, x₂, y₁, y₂, hx₁, hx₂, hy₁, hy₂, hsub, hc⟩
     have hprod : (x₁ + x₂) * (y₁ + y₂) ≤ 24 :=
       (sumSetProdSet_subset_Icc_iff hx₁ hx₂ hy₁ hy₂).mp hsub

@@ -109,7 +109,7 @@ theorem sphericalDist_self {R : ℝ} (hR : 0 ≤ R) (p : sphere (0 : E) R) :
   · simp
   · have hp : (p : E) ≠ 0 := by
       intro h0
-      have hnorm : ‖(p : E)‖ = R := mem_sphere_zero_iff_norm.1 p.2
+      have hnorm : ‖(p : E)‖ = R := mem_sphere_zero_iff_norm.1 p.property
       rw [h0, norm_zero] at hnorm
       exact hpos.ne hnorm
     simp [InnerProductGeometry.angle_self hp]
@@ -123,8 +123,8 @@ theorem sphericalDist_eq_zero_iff {R : ℝ} (hR : 0 < R) (p q : sphere (0 : E) R
   have hang : InnerProductGeometry.angle (p : E) (q : E) = 0 :=
     h.resolve_left hR.ne'
   obtain ⟨_, r, hr, hq⟩ := InnerProductGeometry.angle_eq_zero_iff.1 hang
-  have hp_norm : ‖(p : E)‖ = R := mem_sphere_zero_iff_norm.1 p.2
-  have hq_norm : ‖(q : E)‖ = R := mem_sphere_zero_iff_norm.1 q.2
+  have hp_norm : ‖(p : E)‖ = R := mem_sphere_zero_iff_norm.1 p.property
+  have hq_norm : ‖(q : E)‖ = R := mem_sphere_zero_iff_norm.1 q.property
   have hr_eq : r = 1 := by
     rw [hq, norm_smul, Real.norm_of_nonneg hr.le, hp_norm] at hq_norm
     exact mul_right_cancel₀ hR.ne' (hq_norm.trans (one_mul R).symm)
@@ -268,22 +268,22 @@ subspaces of `E`. -/
 def greatSubsphereSubspaceEquiv {R : ℝ} (hR : 0 < R) (k : ℕ) :
     {S : Set (sphere (0 : E) R) // IsGreatSubsphere R k S} ≃
       {W : Submodule ℝ E // Module.finrank ℝ W = k + 1} where
-  toFun S := ⟨Submodule.span ℝ ((Subtype.val : sphere (0 : E) R → E) '' S.1),
-    finrank_span_coe_of_isGreatSubsphere hR S.2⟩
-  invFun W := ⟨{p : sphere (0 : E) R | (p : E) ∈ W.1},
-    isGreatSubsphere_of_finrank_eq R W.2⟩
-  left_inv S := Subtype.ext (sphere_inter_span_coe_of_isGreatSubsphere hR S.2)
-  right_inv W := Subtype.ext (span_coe_sphere_inter_submodule hR W.1)
+  toFun S := ⟨Submodule.span ℝ ((Subtype.val : sphere (0 : E) R → E) '' S.val),
+    finrank_span_coe_of_isGreatSubsphere hR S.property⟩
+  invFun W := ⟨{p : sphere (0 : E) R | (p : E) ∈ W.val},
+    isGreatSubsphere_of_finrank_eq R W.property⟩
+  left_inv S := Subtype.ext (sphere_inter_span_coe_of_isGreatSubsphere hR S.property)
+  right_inv W := Subtype.ext (span_coe_sphere_inter_submodule hR W.val)
 
 /-- Definitional characterization of `Metric.greatSubsphereSubspaceEquiv`. -/
 theorem greatSubsphereSubspaceEquiv_def {R : ℝ} (hR : 0 < R) (k : ℕ) :
     greatSubsphereSubspaceEquiv (E := E) hR k =
-      { toFun := fun S ↦ ⟨Submodule.span ℝ ((Subtype.val : sphere (0 : E) R → E) '' S.1),
-          finrank_span_coe_of_isGreatSubsphere hR S.2⟩
-        invFun := fun W ↦ ⟨{p : sphere (0 : E) R | (p : E) ∈ W.1},
-          isGreatSubsphere_of_finrank_eq R W.2⟩
-        left_inv := fun S ↦ Subtype.ext (sphere_inter_span_coe_of_isGreatSubsphere hR S.2)
-        right_inv := fun W ↦ Subtype.ext (span_coe_sphere_inter_submodule hR W.1) } :=
+      { toFun := fun S ↦ ⟨Submodule.span ℝ ((Subtype.val : sphere (0 : E) R → E) '' S.val),
+          finrank_span_coe_of_isGreatSubsphere hR S.property⟩
+        invFun := fun W ↦ ⟨{p : sphere (0 : E) R | (p : E) ∈ W.val},
+          isGreatSubsphere_of_finrank_eq R W.property⟩
+        left_inv := fun S ↦ Subtype.ext (sphere_inter_span_coe_of_isGreatSubsphere hR S.property)
+        right_inv := fun W ↦ Subtype.ext (span_coe_sphere_inter_submodule hR W.val) } :=
   (rfl)
 
 /-- Forward evaluation of `Metric.greatSubsphereSubspaceEquiv` takes the linear span of the ambient
@@ -292,7 +292,7 @@ image. -/
 theorem coe_greatSubsphereSubspaceEquiv_apply {R : ℝ} (hR : 0 < R) (k : ℕ)
     (S : {S : Set (sphere (0 : E) R) // IsGreatSubsphere R k S}) :
     (greatSubsphereSubspaceEquiv hR k S : Submodule ℝ E) =
-      Submodule.span ℝ ((Subtype.val : sphere (0 : E) R → E) '' S.1) :=
+      Submodule.span ℝ ((Subtype.val : sphere (0 : E) R → E) '' S.val) :=
   (rfl)
 
 /-- Inverse evaluation of `Metric.greatSubsphereSubspaceEquiv` intersects the subspace with
@@ -301,7 +301,7 @@ theorem coe_greatSubsphereSubspaceEquiv_apply {R : ℝ} (hR : 0 < R) (k : ℕ)
 theorem coe_greatSubsphereSubspaceEquiv_symm_apply {R : ℝ} (hR : 0 < R) (k : ℕ)
     (W : {W : Submodule ℝ E // Module.finrank ℝ W = k + 1}) :
     ((greatSubsphereSubspaceEquiv hR k).symm W : Set (sphere (0 : E) R)) =
-      {p : sphere (0 : E) R | (p : E) ∈ W.1} :=
+      {p : sphere (0 : E) R | (p : E) ∈ W.val} :=
   (rfl)
 
 /-- Linear isometry equivalences preserve the property of being a great `k`-subsphere. -/
@@ -333,7 +333,7 @@ theorem isGreatSubsphere_image_sphereEquiv (e : E ≃ₗᵢ[ℝ] F) (R : ℝ) (k
         have hv' : e v = (q : F) := hveq
         refine ⟨⟨v, ?_⟩, hv, Subtype.ext ?_⟩
         · rw [← e.map_mem_sphere_iff R v, hv']
-          exact q.2
+          exact q.property
         · rw [LinearIsometryEquiv.coe_sphereEquiv_apply]
           exact hv'
 
@@ -368,30 +368,30 @@ noncomputable def greatSubsphereEquivSphere (R : ℝ) {k : ℕ} (W : Submodule �
     (hW : Module.finrank ℝ W = k + 1) :
     {p : sphere (0 : E) R // (p : E) ∈ W} ≃ sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) R where
   toFun p :=
-    ⟨greatSubsphereLinearIsometryEquiv W hW ⟨(p.1 : E), p.2⟩, by
+    ⟨greatSubsphereLinearIsometryEquiv W hW ⟨(p.val : E), p.property⟩, by
       rw [mem_sphere_zero_iff_norm, (greatSubsphereLinearIsometryEquiv W hW).norm_map]
-      exact mem_sphere_zero_iff_norm.1 p.1.2⟩
+      exact mem_sphere_zero_iff_norm.1 p.val.property⟩
   invFun y :=
-    ⟨⟨((greatSubsphereLinearIsometryEquiv W hW).symm y.1 : E), by
+    ⟨⟨((greatSubsphereLinearIsometryEquiv W hW).symm y.val : E), by
       rw [mem_sphere_zero_iff_norm]
       calc
-        ‖((greatSubsphereLinearIsometryEquiv W hW).symm y.1 : E)‖
-            = ‖(greatSubsphereLinearIsometryEquiv W hW).symm y.1‖ := rfl
+        ‖((greatSubsphereLinearIsometryEquiv W hW).symm y.val : E)‖
+            = ‖(greatSubsphereLinearIsometryEquiv W hW).symm y.val‖ := rfl
         _ = ‖(y : EuclideanSpace ℝ (Fin (k + 1)))‖ :=
-            (greatSubsphereLinearIsometryEquiv W hW).symm.norm_map y.1
-        _ = R := mem_sphere_zero_iff_norm.1 y.2⟩,
-      ((greatSubsphereLinearIsometryEquiv W hW).symm y.1).2⟩
+            (greatSubsphereLinearIsometryEquiv W hW).symm.norm_map y.val
+        _ = R := mem_sphere_zero_iff_norm.1 y.property⟩,
+      ((greatSubsphereLinearIsometryEquiv W hW).symm y.val).property⟩
   left_inv p := by
     apply Subtype.ext
     apply Subtype.ext
     change (((greatSubsphereLinearIsometryEquiv W hW).symm
-      (greatSubsphereLinearIsometryEquiv W hW ⟨(p.1 : E), p.2⟩) : W) : E) = (p.1 : E)
+      (greatSubsphereLinearIsometryEquiv W hW ⟨(p.val : E), p.property⟩) : W) : E) = (p.val : E)
     simp
   right_inv y := by
     apply Subtype.ext
     change greatSubsphereLinearIsometryEquiv W hW
-      ⟨(((greatSubsphereLinearIsometryEquiv W hW).symm y.1 : W) : E),
-        ((greatSubsphereLinearIsometryEquiv W hW).symm y.1).2⟩ = y.1
+      ⟨(((greatSubsphereLinearIsometryEquiv W hW).symm y.val : W) : E),
+        ((greatSubsphereLinearIsometryEquiv W hW).symm y.val).property⟩ = y.val
     simp
 
 /-- Ambient Euclidean coordinates of `Metric.greatSubsphereEquivSphere R W hW p`. -/
@@ -399,15 +399,15 @@ noncomputable def greatSubsphereEquivSphere (R : ℝ) {k : ℕ} (W : Submodule �
 theorem coe_greatSubsphereEquivSphere_apply (R : ℝ) {k : ℕ} (W : Submodule ℝ E)
     (hW : Module.finrank ℝ W = k + 1) (p : {p : sphere (0 : E) R // (p : E) ∈ W}) :
     (greatSubsphereEquivSphere R W hW p : EuclideanSpace ℝ (Fin (k + 1))) =
-      greatSubsphereLinearIsometryEquiv W hW ⟨(p.1 : E), p.2⟩ :=
+      greatSubsphereLinearIsometryEquiv W hW ⟨(p.val : E), p.property⟩ :=
   (rfl)
 
 /-- Ambient coordinates in `E` of `(Metric.greatSubsphereEquivSphere R W hW).symm y`. -/
 @[simp, grind =]
 theorem coe_greatSubsphereEquivSphere_symm_apply (R : ℝ) {k : ℕ} (W : Submodule ℝ E)
     (hW : Module.finrank ℝ W = k + 1) (y : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) R) :
-    (((greatSubsphereEquivSphere R W hW).symm y).1 : E) =
-      ((greatSubsphereLinearIsometryEquiv W hW).symm y.1 : E) :=
+    (((greatSubsphereEquivSphere R W hW).symm y).val : E) =
+      ((greatSubsphereLinearIsometryEquiv W hW).symm y.val : E) :=
   (rfl)
 
 /-- `Metric.greatSubsphereEquivSphere` preserves ambient chordal distance `dist`. -/
@@ -459,21 +459,21 @@ theorem greatSubsphereIsometryEquivSphere_symm_apply (R : ℝ) {k : ℕ}
 theorem sphericalDist_greatSubsphereEquivSphere (R : ℝ) {k : ℕ} (W : Submodule ℝ E)
     (hW : Module.finrank ℝ W = k + 1) (p q : {p : sphere (0 : E) R // (p : E) ∈ W}) :
     sphericalDist R (greatSubsphereEquivSphere R W hW p) (greatSubsphereEquivSphere R W hW q) =
-      sphericalDist R p.1 q.1 := by
+      sphericalDist R p.val q.val := by
   rw [sphericalDist_apply, sphericalDist_apply, coe_greatSubsphereEquivSphere_apply,
     coe_greatSubsphereEquivSphere_apply]
   congr 1
   exact ((greatSubsphereLinearIsometryEquiv W hW).toLinearIsometry.angle_map
-    ⟨(p.1 : E), p.2⟩ ⟨(q.1 : E), q.2⟩).trans
-    (Submodule.angle_coe (⟨(p.1 : E), p.2⟩ : W) (⟨(q.1 : E), q.2⟩ : W)).symm
+    ⟨(p.val : E), p.property⟩ ⟨(q.val : E), q.property⟩).trans
+    (Submodule.angle_coe (⟨(p.val : E), p.property⟩ : W) (⟨(q.val : E), q.property⟩ : W)).symm
 
 /-- The inverse of `Metric.greatSubsphereEquivSphere` preserves intrinsic geodesic distance
 `sphericalDist R`. -/
 theorem sphericalDist_greatSubsphereEquivSphere_symm (R : ℝ) {k : ℕ}
     (W : Submodule ℝ E) (hW : Module.finrank ℝ W = k + 1)
     (x y : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) R) :
-    sphericalDist R ((greatSubsphereEquivSphere R W hW).symm x).1
-        ((greatSubsphereEquivSphere R W hW).symm y).1 =
+    sphericalDist R ((greatSubsphereEquivSphere R W hW).symm x).val
+        ((greatSubsphereEquivSphere R W hW).symm y).val =
       sphericalDist R x y := by
   have h := sphericalDist_greatSubsphereEquivSphere R W hW
     ((greatSubsphereEquivSphere R W hW).symm x) ((greatSubsphereEquivSphere R W hW).symm y)

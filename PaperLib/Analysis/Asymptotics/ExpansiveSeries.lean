@@ -39,6 +39,11 @@ Reusable Layer 3 asymptotic theorems built on `PaperLib.Analysis.Asymptotics.Reg
   `Asymptotics.isEquivalent_boseEinsteinSum_of_gt`,
   `Asymptotics.tsum_pnat_rpow_inv_eq_riemannZeta_re`
 * `Asymptotics.exists_tsum_rpow_exp_sin_sq_lower_bound`
+
+## References
+
+* Konstantinos Panagiotou, Leon Ramzews, *Cluster Statistics in Expansive Combinatorial
+  Structures*, arXiv:2208.00925 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -164,7 +169,7 @@ private lemma summable_rpow_mul_exp_nat (α : ℝ) {χ : ℝ} (hχ : 0 < χ) :
     ((eventually_ge_atTop 1).mono fun k hk ↦ ?_)
   have hk0 : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr (by omega)
   rw [Real.norm_eq_abs, abs_of_pos (mul_pos (Real.rpow_pos_of_pos hk0 _) (Real.exp_pos _)),
-    ← Real.exp_nat_mul, show Real.exp (-χ * (k : ℝ)) = Real.exp (-(χ / 2) * (k : ℝ)) *
+    ← Real.exp_natCast_mul, show Real.exp (-χ * (k : ℝ)) = Real.exp (-(χ / 2) * (k : ℝ)) *
       Real.exp ((k : ℝ) * -(χ / 2)) by rw [← Real.exp_add]; congr 1; ring, ← mul_assoc]
   exact mul_le_mul_of_nonneg_right ((mul_le_mul_of_nonneg_right
     (rpow_le_one_add_max (by exact_mod_cast hk) α) (Real.exp_nonneg _)).trans (hC _ hk0.le))
@@ -619,7 +624,7 @@ theorem IsSlowlyVarying.isBigO_tsum_tail_rpow_exp {h : ℝ → ℝ} (hh : IsSlow
       nlinarith
     have hexp_le : Real.exp (-β n * x) ≤ Real.exp (-β n * s n) *
         Real.exp (-(1 / 2) * (β n * (m : ℝ))) * Real.exp (-(β n / 2)) ^ m := by
-      rw [← Real.exp_nat_mul, ← Real.exp_add, ← Real.exp_add]
+      rw [← Real.exp_natCast_mul, ← Real.exp_add, ← Real.exp_add]
       exact Real.exp_le_exp.mpr (by
         have : s n + (m : ℝ) ≤ x := by dsimp only [x]; push_cast; linarith
         nlinarith)
@@ -994,7 +999,7 @@ theorem isEquivalent_boseEinsteinSum_of_eq {γ β : ℝ} (hβ : β = 1 + γ) :
           rwa [mul_inv_cancel₀ hχ.ne'] at this
         have hexp : Real.exp (-(1 / 2) * (χ * ((m + N + 1 : ℕ) : ℝ))) ≤
             Real.exp (-(χ / 2)) ^ m := by
-          rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.mpr (by push_cast; nlinarith)
+          rw [← Real.exp_natCast_mul]; exact Real.exp_le_exp.mpr (by push_cast; nlinarith)
         exact ((mul_le_mul_of_nonneg_left (htail_est _ hu1) hχ.le).trans_eq (by ring)).trans
           (mul_le_mul_of_nonneg_left hexp (mul_pos hχ hCtail_pos).le)
       have hnn (m : ℕ) : 0 ≤ χ * φ (χ * ((m + N + 1 : ℕ) : ℝ)) :=

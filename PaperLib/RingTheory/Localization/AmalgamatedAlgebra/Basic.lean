@@ -24,29 +24,41 @@ idealization (trivial square-zero extension) `TrivSqZeroExt A M` with an amalgam
 
 ## Main definitions
 
-- `PaperLib.RingHom.amalgamatedCodomain`, `PaperLib.RingHom.amalgamatedCodomainRestrict`: the
-  intermediate subring $f(A) + J \le B$ and corestriction of `f` to $f(A) + J$.
+- `PaperLib.RingHom.amalgamatedCodomain`, `PaperLib.RingHom.amalgamatedCodomainRestrict`,
+  `PaperLib.RingHom.amalgamatedCodomainBotEquiv`, `PaperLib.RingHom.amalgamatedCodomainIdEquiv`:
+  the intermediate subring $f(A) + J \le B$, corestriction of `f`, and boundary/identity
+  equivalences.
 - `PaperLib.RingHom.amalgamatedSubring`, `PaperLib.RingHom.mkAmalgamated`: the amalgamated algebra
   $A \bowtie^f J \le A \times B$ and its element constructor `(a, f a + j)`.
 - `PaperLib.RingHom.amalgamatedFst`, `PaperLib.RingHom.amalgamatedDiag`,
   `PaperLib.RingHom.amalgamatedSnd`: the first projection, diagonal section, and surjective second
   projection onto $f(A) + J$.
+- `PaperLib.RingHom.amalgamatedSubringTopEquiv`,
+  `PaperLib.RingHom.amalgamatedSubringOfComapEqBotEquiv`,
+  `PaperLib.RingHom.amalgamatedSubringBotEquiv`: boundary and injectivity equivalences for
+  $A \bowtie^f J$.
 - `PaperLib.Ideal.amalgamatedDuplication`: D'Anna–Fontana amalgamated duplication $A \bowtie I$.
 - `PaperLib.TrivSqZeroExt.amalgamatedRingEquiv`: Nagata idealization ring equivalence
   $A \oplus M \simeq+* A \bowtie^{\iota_1} \ker(\pi)$.
 
 ## Main results
 
-- `PaperLib.RingHom.mem_amalgamatedCodomain_iff`, `PaperLib.RingHom.charP_amalgamatedCodomain_iff`,
-  `PaperLib.RingHom.ringChar_amalgamatedCodomain`: membership characterization and characteristic
-  preservation for $f(A) + J$.
+- `PaperLib.RingHom.mem_amalgamatedCodomain_iff`, `PaperLib.RingHom.range_le_amalgamatedCodomain`,
+  `PaperLib.RingHom.amalgamatedCodomain_mono`, `PaperLib.RingHom.amalgamatedCodomain_top`,
+  `PaperLib.RingHom.amalgamatedCodomain_bot`, `PaperLib.RingHom.charP_amalgamatedCodomain_iff`,
+  `PaperLib.RingHom.ringChar_amalgamatedCodomain`: membership, monotonicity, boundary, and
+  characteristic preservation for $f(A) + J$.
 - `PaperLib.RingHom.mem_amalgamatedSubring_iff`, `PaperLib.RingHom.mkAmalgamated_pow`,
-  `PaperLib.RingHom.exists_mkAmalgamated_eq`, `PaperLib.RingHom.amalgamatedFst_surjective`,
+  `PaperLib.RingHom.exists_mkAmalgamated_eq`, `PaperLib.RingHom.amalgamatedSubring_mono`,
+  `PaperLib.RingHom.amalgamatedSubring_top`, `PaperLib.RingHom.amalgamatedFst_surjective`,
   `PaperLib.RingHom.amalgamatedDiag_injective`, `PaperLib.RingHom.amalgamatedSnd_surjective`,
+  `PaperLib.RingHom.mem_ker_amalgamatedFst_iff`, `PaperLib.RingHom.mem_ker_amalgamatedSnd_iff`,
+  `PaperLib.RingHom.amalgamatedSnd_injective_iff`,
   `PaperLib.RingHom.instNontrivialAmalgamatedSubring`,
   `PaperLib.RingHom.charP_amalgamatedSubring_iff`,
   `PaperLib.RingHom.ringChar_amalgamatedSubring`: element characterization, power formula,
-  projection/section properties, nontriviality, and characteristic preservation for $A \bowtie^f J$.
+  projection/kernel/section properties, nontriviality, and characteristic preservation for
+  $A \bowtie^f J$.
 - `PaperLib.TrivSqZeroExt.amalgamatedFst_amalgamatedRingEquiv`,
   `PaperLib.TrivSqZeroExt.amalgamatedRingEquiv_inl`,
   `PaperLib.TrivSqZeroExt.amalgamatedRingEquiv_inr`: compatibility of the Nagata idealization
@@ -61,6 +73,8 @@ idealization (trivial square-zero extension) `TrivSqZeroExt A M` with an amalgam
   Journal of Pure and Applied Algebra (2013), DOI `10.1016/j.jpaa.2013.11.003`.
 - Samir Kabbaj, Khalid Louartiti, and Mohammed Tamekkante, *Bi-amalgamated algebras along ideals*,
   Journal of Commutative Algebra **9** (2017), no. 1, 65–87, DOI `10.1216/jca-2017-9-1-65`.
+* Mohammad Hamoda, Mohammed Issoual, *On weakly $(m,n)-$closed $\delta-$primary ideals of
+  commutative rings*, arXiv:2212.01916 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,6 +171,48 @@ theorem subtype_comp_amalgamatedCodomainRestrict :
     (amalgamatedCodomain f J).subtype.comp (amalgamatedCodomainRestrict f J) = f :=
   rfl
 
+/-- The range of `f` is contained in `amalgamatedCodomain f J`. -/
+theorem range_le_amalgamatedCodomain :
+    f.range ≤ amalgamatedCodomain f J := by
+  rintro _ ⟨a, rfl⟩
+  exact apply_mem_amalgamatedCodomain f J a
+
+/-- Monotonicity of `amalgamatedCodomain f` in the two-sided ideal `J`. -/
+theorem amalgamatedCodomain_mono {J₁ J₂ : Ideal B} [J₁.IsTwoSided] [J₂.IsTwoSided]
+    (h : J₁ ≤ J₂) :
+    amalgamatedCodomain f J₁ ≤ amalgamatedCodomain f J₂ := by
+  rintro b ⟨a, hb⟩
+  exact ⟨a, h hb⟩
+
+/-- The amalgamated codomain along `⊤` is all of `B`. -/
+@[simp]
+theorem amalgamatedCodomain_top : amalgamatedCodomain f (⊤ : Ideal B) = ⊤ :=
+  eq_top_iff.mpr fun _ _ ↦ ⟨0, trivial⟩
+
+/-- The amalgamated codomain along `⊥` coincides with `f.range`. -/
+@[simp]
+theorem amalgamatedCodomain_bot : amalgamatedCodomain f (⊥ : Ideal B) = f.range := by
+  ext b
+  exact ⟨fun ⟨a, ha⟩ ↦ ⟨a, (sub_eq_zero.mp ha).symm⟩,
+    fun ⟨a, ha⟩ ↦ ⟨a, sub_eq_zero.mpr ha.symm⟩⟩
+
+/-- Ring equivalence identifying `amalgamatedCodomain f ⊥` with `f.range`. -/
+@[expose] def amalgamatedCodomainBotEquiv :
+    amalgamatedCodomain f (⊥ : Ideal B) ≃+* f.range :=
+  RingEquiv.subringCongr (amalgamatedCodomain_bot f)
+
+/-- Coercion to `B` of `amalgamatedCodomainBotEquiv f x`. -/
+@[simp, grind =]
+theorem coe_amalgamatedCodomainBotEquiv (x : amalgamatedCodomain f (⊥ : Ideal B)) :
+    (amalgamatedCodomainBotEquiv f x : B) = x :=
+  rfl
+
+/-- Coercion to `B` of `(amalgamatedCodomainBotEquiv f).symm x`. -/
+@[simp, grind =]
+theorem coe_amalgamatedCodomainBotEquiv_symm (x : f.range) :
+    ((amalgamatedCodomainBotEquiv f).symm x : B) = x :=
+  rfl
+
 /-- For the identity homomorphism on `A`, `amalgamatedCodomain (RingHom.id A) I` is the top
 subring `⊤`. -/
 @[simp]
@@ -164,6 +220,51 @@ theorem amalgamatedCodomain_id (I : Ideal A) [I.IsTwoSided] :
     amalgamatedCodomain (_root_.RingHom.id A) I = ⊤ := by
   ext a
   exact ⟨fun _ ↦ trivial, fun _ ↦ ⟨a, by simp⟩⟩
+
+/-- Canonical ring isomorphism identifying `amalgamatedCodomain (RingHom.id A) I` with `A`. -/
+@[expose] def amalgamatedCodomainIdEquiv (I : Ideal A) [I.IsTwoSided] :
+    amalgamatedCodomain (_root_.RingHom.id A) I ≃+* A where
+  toFun y := y.val
+  invFun a := ⟨a, a, by simp⟩
+  left_inv _ := Subtype.ext rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+  map_add' _ _ := rfl
+
+/-- Definitional characterization of `amalgamatedCodomainIdEquiv` as the subring inclusion. -/
+theorem amalgamatedCodomainIdEquiv_def (I : Ideal A) [I.IsTwoSided] :
+    (amalgamatedCodomainIdEquiv I : amalgamatedCodomain (_root_.RingHom.id A) I →+* A) =
+      (amalgamatedCodomain (_root_.RingHom.id A) I).subtype :=
+  rfl
+
+/-- Applying `amalgamatedCodomainIdEquiv I` returns the underlying element `(y : A)`. -/
+@[simp, grind =]
+theorem amalgamatedCodomainIdEquiv_apply {I : Ideal A} [I.IsTwoSided]
+    (y : amalgamatedCodomain (_root_.RingHom.id A) I) :
+    amalgamatedCodomainIdEquiv I y = (y : A) :=
+  rfl
+
+/-- Coercing `(amalgamatedCodomainIdEquiv I).symm a` to `A` returns `a`. -/
+@[simp, grind =]
+theorem amalgamatedCodomainIdEquiv_symm_apply {I : Ideal A} [I.IsTwoSided] (a : A) :
+    ((amalgamatedCodomainIdEquiv I).symm a : A) = a :=
+  rfl
+
+/-- `RingHomInvPair` instance for `amalgamatedCodomainIdEquiv I` and its inverse. -/
+instance instRingHomInvPairAmalgamatedCodomainIdEquiv (I : Ideal A) [I.IsTwoSided] :
+    RingHomInvPair
+      (amalgamatedCodomainIdEquiv I : amalgamatedCodomain (_root_.RingHom.id A) I →+* A)
+      ((amalgamatedCodomainIdEquiv I).symm : A →+* amalgamatedCodomain (_root_.RingHom.id A) I) :=
+  RingHomInvPair.of_ringEquiv (amalgamatedCodomainIdEquiv I)
+
+/-- Symmetric `RingHomInvPair` instance for `(amalgamatedCodomainIdEquiv I).symm`. -/
+instance instRingHomInvPairAmalgamatedCodomainIdEquivSymm (I : Ideal A) [I.IsTwoSided] :
+    RingHomInvPair
+      ((amalgamatedCodomainIdEquiv I).symm : A →+* amalgamatedCodomain (_root_.RingHom.id A) I)
+      (amalgamatedCodomainIdEquiv I : amalgamatedCodomain (_root_.RingHom.id A) I →+* A) :=
+  RingHomInvPair.symm
+    (amalgamatedCodomainIdEquiv I : amalgamatedCodomain (_root_.RingHom.id A) I →+* A)
+    ((amalgamatedCodomainIdEquiv I).symm : A →+* amalgamatedCodomain (_root_.RingHom.id A) I)
 
 /-- The subring `amalgamatedCodomain f J` has characteristic `p` if and only if `B` has
 characteristic `p`. -/
@@ -313,8 +414,41 @@ theorem mkAmalgamated_eq_zero_iff (a : A) {j : B} (hj : j ∈ J) :
 /-- Every element of `amalgamatedSubring f J` has the form `mkAmalgamated f J a hj`. -/
 theorem exists_mkAmalgamated_eq (x : amalgamatedSubring f J) :
     ∃ (a : A) (j : B) (hj : j ∈ J), mkAmalgamated f J a hj = x :=
-  ⟨(x : A × B).1, (x : A × B).2 - f (x : A × B).1, x.2,
+  ⟨(x : A × B).1, (x : A × B).2 - f (x : A × B).1, x.property,
     Subtype.ext (Prod.ext rfl (add_sub_cancel (f (x : A × B).1) (x : A × B).2))⟩
+
+/-- Monotonicity of `amalgamatedSubring f` in the two-sided ideal `J`. -/
+theorem amalgamatedSubring_mono {J₁ J₂ : Ideal B} [J₁.IsTwoSided] [J₂.IsTwoSided]
+    (h : J₁ ≤ J₂) :
+    amalgamatedSubring f J₁ ≤ amalgamatedSubring f J₂ :=
+  fun _ hx ↦ h hx
+
+/-- Amalgamation along the improper ideal `⊤` equals `⊤ : Subring (A × B)`. -/
+@[simp]
+theorem amalgamatedSubring_top : amalgamatedSubring f (⊤ : Ideal B) = ⊤ :=
+  eq_top_iff.mpr fun _ _ ↦ trivial
+
+/-- Ring equivalence identifying `amalgamatedSubring f ⊤` with `A × B`. -/
+@[expose] def amalgamatedSubringTopEquiv :
+    amalgamatedSubring f (⊤ : Ideal B) ≃+* A × B where
+  toFun x := x.val
+  invFun p := ⟨p, trivial⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+  map_add' _ _ := rfl
+
+/-- Evaluating `amalgamatedSubringTopEquiv f x` returns `x.val`. -/
+@[simp, grind =]
+theorem amalgamatedSubringTopEquiv_apply (x : amalgamatedSubring f (⊤ : Ideal B)) :
+    amalgamatedSubringTopEquiv f x = x.val :=
+  rfl
+
+/-- Coercing `(amalgamatedSubringTopEquiv f).symm p` to `A × B` returns `p`. -/
+@[simp, grind =]
+theorem coe_amalgamatedSubringTopEquiv_symm (p : A × B) :
+    ((amalgamatedSubringTopEquiv f).symm p : A × B) = p :=
+  rfl
 
 end AmalgamatedSubring
 
@@ -396,14 +530,14 @@ theorem amalgamatedDiag_injective : Function.Injective (amalgamatedDiag f J) :=
 @[expose] def amalgamatedSnd : amalgamatedSubring f J →+* amalgamatedCodomain f J :=
   ((_root_.RingHom.snd A B).comp (amalgamatedSubring f J).subtype).codRestrict
     (amalgamatedCodomain f J) fun x ↦
-      mem_amalgamatedCodomain_iff_sub.mpr ⟨(x : A × B).1, x.2⟩
+      mem_amalgamatedCodomain_iff_sub.mpr ⟨(x : A × B).1, x.property⟩
 
 /-- Definitional unfolding of `PaperLib.RingHom.amalgamatedSnd`. -/
 theorem amalgamatedSnd_def :
     amalgamatedSnd f J =
       ((_root_.RingHom.snd A B).comp (amalgamatedSubring f J).subtype).codRestrict
         (amalgamatedCodomain f J) fun x ↦
-          mem_amalgamatedCodomain_iff_sub.mpr ⟨(x : A × B).1, x.2⟩ :=
+          mem_amalgamatedCodomain_iff_sub.mpr ⟨(x : A × B).1, x.property⟩ :=
   rfl
 
 /-- Coercing `amalgamatedSnd f J x` to `B` yields `(x : A × B).2`. -/
@@ -430,6 +564,111 @@ is surjective. -/
 theorem amalgamatedSnd_surjective : Function.Surjective (amalgamatedSnd f J) := by
   rintro ⟨b, a, hb⟩
   exact ⟨⟨(a, b), hb⟩, Subtype.ext rfl⟩
+
+/-- `RingHomSurjective` instance for `PaperLib.RingHom.amalgamatedFst f J`. -/
+instance instRingHomSurjectiveAmalgamatedFst :
+    RingHomSurjective (amalgamatedFst f J) :=
+  ⟨amalgamatedFst_surjective f J⟩
+
+/-- `RingHomSurjective` instance for `PaperLib.RingHom.amalgamatedSnd f J`. -/
+instance instRingHomSurjectiveAmalgamatedSnd :
+    RingHomSurjective (amalgamatedSnd f J) :=
+  ⟨amalgamatedSnd_surjective f J⟩
+
+/-- Coordinate characterization of membership in `_root_.RingHom.ker (amalgamatedFst f J)`. -/
+theorem mem_ker_amalgamatedFst_iff {x : amalgamatedSubring f J} :
+    x ∈ _root_.RingHom.ker (amalgamatedFst f J) ↔ (x : A × B).1 = 0 ∧ (x : A × B).2 ∈ J := by
+  rw [_root_.RingHom.mem_ker, amalgamatedFst_apply]
+  refine ⟨fun hx ↦ ⟨hx, ?_⟩, fun hx ↦ hx.1⟩
+  have hmem : (x : A × B).2 - f (x : A × B).1 ∈ J := x.property
+  rwa [hx, map_zero, sub_zero] at hmem
+
+/-- Coordinate characterization of membership in `_root_.RingHom.ker (amalgamatedSnd f J)`. -/
+theorem mem_ker_amalgamatedSnd_iff {x : amalgamatedSubring f J} :
+    x ∈ _root_.RingHom.ker (amalgamatedSnd f J) ↔
+      (x : A × B).1 ∈ J.comap f ∧ (x : A × B).2 = 0 := by
+  rw [_root_.RingHom.mem_ker, Subtype.ext_iff, coe_amalgamatedSnd, ZeroMemClass.coe_zero,
+    Ideal.mem_comap]
+  refine ⟨fun hx ↦ ⟨?_, hx⟩, fun hx ↦ hx.2⟩
+  have hmem : (x : A × B).2 - f (x : A × B).1 ∈ J := x.property
+  rw [hx, zero_sub] at hmem
+  exact J.neg_mem_iff.mp hmem
+
+/-- The second projection `amalgamatedSnd f J` is injective if and only if `J.comap f = ⊥`. -/
+theorem amalgamatedSnd_injective_iff :
+    Function.Injective (amalgamatedSnd f J) ↔ J.comap f = ⊥ := by
+  rw [injective_iff_map_eq_zero]
+  constructor
+  · intro hinj
+    refine le_bot_iff.mp fun a ha ↦ ?_
+    rw [Ideal.mem_comap] at ha
+    have hmem : (a, (0 : B)) ∈ amalgamatedSubring f J := by
+      rw [mem_amalgamatedSubring_iff_sub]
+      change (0 : B) - f a ∈ J
+      rw [zero_sub]
+      exact J.neg_mem ha
+    have hx : (⟨(a, 0), hmem⟩ : amalgamatedSubring f J) = 0 :=
+      hinj _ (Subtype.ext rfl)
+    exact congrArg (fun z : amalgamatedSubring f J ↦ (z : A × B).1) hx
+  · intro hbot x hx
+    have hx' : x ∈ _root_.RingHom.ker (amalgamatedSnd f J) := hx
+    rw [mem_ker_amalgamatedSnd_iff, hbot, Ideal.mem_bot] at hx'
+    exact Subtype.ext (Prod.ext hx'.1 hx'.2)
+
+/-- When `J.comap f = ⊥`, `amalgamatedSnd f J` induces a ring isomorphism
+`amalgamatedSubring f J ≃+* amalgamatedCodomain f J`. -/
+@[expose] noncomputable def amalgamatedSubringOfComapEqBotEquiv {f : A →+* B} {J : Ideal B}
+    [J.IsTwoSided] (h : J.comap f = ⊥) :
+    amalgamatedSubring f J ≃+* amalgamatedCodomain f J :=
+  RingEquiv.ofBijective (amalgamatedSnd f J)
+    ⟨(amalgamatedSnd_injective_iff f J).mpr h, amalgamatedSnd_surjective f J⟩
+
+/-- Evaluating `amalgamatedSubringOfComapEqBotEquiv h` equals `amalgamatedSnd f J`. -/
+@[simp, grind =]
+theorem amalgamatedSubringOfComapEqBotEquiv_apply {f : A →+* B} {J : Ideal B} [J.IsTwoSided]
+    (h : J.comap f = ⊥) (x : amalgamatedSubring f J) :
+    amalgamatedSubringOfComapEqBotEquiv h x = amalgamatedSnd f J x :=
+  rfl
+
+/-- The second coordinate of `(amalgamatedSubringOfComapEqBotEquiv h).symm y` is `y`. -/
+@[simp, grind =]
+theorem amalgamatedSubringOfComapEqBotEquiv_symm_snd {f : A →+* B} {J : Ideal B} [J.IsTwoSided]
+    (h : J.comap f = ⊥) (y : amalgamatedCodomain f J) :
+    ((amalgamatedSubringOfComapEqBotEquiv h).symm y : A × B).2 = y := by
+  have hy := (amalgamatedSubringOfComapEqBotEquiv h).apply_symm_apply y
+  rw [amalgamatedSubringOfComapEqBotEquiv_apply] at hy
+  exact congrArg Subtype.val hy
+
+/-- Applying `(amalgamatedSubringOfComapEqBotEquiv h).symm` to `amalgamatedSnd f J x` returns
+`x`. -/
+@[simp]
+theorem amalgamatedSubringOfComapEqBotEquiv_symm_apply {f : A →+* B} {J : Ideal B} [J.IsTwoSided]
+    (h : J.comap f = ⊥) (x : amalgamatedSubring f J) :
+    (amalgamatedSubringOfComapEqBotEquiv h).symm (amalgamatedSnd f J x) = x :=
+  (amalgamatedSubringOfComapEqBotEquiv h).symm_apply_apply x
+
+/-- Ring equivalence identifying `amalgamatedSubring f ⊥` with `A`. -/
+@[expose] def amalgamatedSubringBotEquiv : amalgamatedSubring f (⊥ : Ideal B) ≃+* A where
+  toFun := amalgamatedFst f (⊥ : Ideal B)
+  invFun := amalgamatedDiag f (⊥ : Ideal B)
+  left_inv x := Subtype.ext (Prod.ext rfl (by
+    have hx : (x : A × B).2 - f (x : A × B).1 = 0 := Ideal.mem_bot.mp x.property
+    exact (sub_eq_zero.mp hx).symm))
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+  map_add' _ _ := rfl
+
+/-- Evaluating `amalgamatedSubringBotEquiv f x` returns `(x : A × B).1`. -/
+@[simp, grind =]
+theorem amalgamatedSubringBotEquiv_apply (x : amalgamatedSubring f (⊥ : Ideal B)) :
+    amalgamatedSubringBotEquiv f x = (x : A × B).1 :=
+  rfl
+
+/-- Evaluating `(amalgamatedSubringBotEquiv f).symm a` returns `amalgamatedDiag f ⊥ a`. -/
+@[simp, grind =]
+theorem amalgamatedSubringBotEquiv_symm_apply (a : A) :
+    (amalgamatedSubringBotEquiv f).symm a = amalgamatedDiag f (⊥ : Ideal B) a :=
+  rfl
 
 /-- Whenever `A` is nontrivial, the amalgamated algebra `amalgamatedSubring f J` is nontrivial. -/
 instance instNontrivialAmalgamatedSubring [Nontrivial A] :
@@ -505,7 +744,7 @@ sending `x` to `(x.fst, x)` and `(a, x)` back to `x`. -/
     have hy :
         (y : A × _root_.TrivSqZeroExt A M).2 - inl (y : A × _root_.TrivSqZeroExt A M).1 ∈
           kerIdeal A M :=
-      y.2
+      y.property
     rw [mem_kerIdeal_iff, fst_sub, fst_inl, sub_eq_zero] at hy
     exact hy
   map_mul' _ _ := Subtype.ext rfl
@@ -524,7 +763,7 @@ theorem amalgamatedRingEquiv_def :
           have hy :
               (y : A × _root_.TrivSqZeroExt A M).2 - inl (y : A × _root_.TrivSqZeroExt A M).1 ∈
                 kerIdeal A M :=
-            y.2
+            y.property
           rw [mem_kerIdeal_iff, fst_sub, fst_inl, sub_eq_zero] at hy
           exact hy
         map_mul' := fun _ _ ↦ Subtype.ext rfl

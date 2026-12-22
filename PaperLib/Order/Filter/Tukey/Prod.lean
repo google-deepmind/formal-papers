@@ -45,14 +45,14 @@ join-semilattices (`SemilatticeSup`).
 
 ## Source correspondence
 
-- `\label{prop:tukey_cofinal_subtype}`:
+-
   `PaperLib.Order.IsCofinalFor.isRelativeTukeyQuotient_id`,
   `PaperLib.Order.IsCofinalFor.relTukeyGe`, `PaperLib.Order.relTukeyEquiv_of_isCofinalFor`,
   `PaperLib.Order.IsCofinal.isTukeyQuotient_subtypeVal`,
   `PaperLib.Order.IsCofinal.tukeyEquiv_subtype`,
   `PaperLib.Order.OrderIso.isRelativeTukeyQuotient_of_mapsTo`,
   `PaperLib.Order.OrderIso.relTukeyEquiv_of_image_eq`.
-- `\label{thm:tukey_products_and_semilattices}`:
+-
   `PaperLib.Order.IsRelativeTukeyQuotient.prodMap`, `PaperLib.Order.IsTukeyQuotient.prodMap`,
   `PaperLib.Order.IsRelativeTukeyMap.prodMap`, `PaperLib.Order.IsTukeyMap.prodMap`,
   `PaperLib.Order.IsRelativeGaloisTukeyConnection.prodMap`,
@@ -73,6 +73,11 @@ join-semilattices (`SemilatticeSup`).
   `PaperLib.Order.relTukeyEquiv_prod_self_of_supClosed`, `PaperLib.Order.tukeyEquiv_prod_self`,
   `PaperLib.Order.relTukeyEquiv_pi_const_of_supClosed`,
   `PaperLib.Order.tukeyEquiv_fun_of_finite`.
+
+## References
+
+* Xuan Gong, Dekui Peng, *Cofinal types of topological groups*, arXiv:2605.25445 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,7 +129,7 @@ theorem IsCofinal.tukeyEquiv_subtype {P : Type*} [Preorder P] {C : Set P}
     ⟨Subtype.val, IsCofinal.isTukeyQuotient_subtypeVal hC⟩, ?_⟩
   rw [tukeyGe_iff_exists_forall_exists_le]
   refine ⟨fun p ↦ ⟨(hC p).choose, (hC p).choose_spec.1⟩, fun c₀ ↦ ?_⟩
-  exact ⟨c₀.1, fun p hp ↦ hp.trans (hC p).choose_spec.2⟩
+  exact ⟨c₀.val, fun p hp ↦ hp.trans (hC p).choose_spec.2⟩
 
 /-- An order isomorphism $e : P \simeq_o Q$ whose inverse maps $Q'$ into $P'$ is a relative Tukey
 quotient from $(P', P)$ to $(Q', Q)$. -/

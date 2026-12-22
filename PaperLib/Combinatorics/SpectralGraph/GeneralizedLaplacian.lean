@@ -5,10 +5,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Analysis.Matrix.Interlacing
-public import PaperLib.Combinatorics.SpectralGraph.LaplacianRayleigh
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 
 import PaperLib.LinearAlgebra.Matrix.SymmetricPerron
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 
 /-!
 # Generalized Laplacians, Ground-State Positivity, and Neighborhood-Union Eigenvalue Bounds
@@ -17,7 +19,7 @@ This module develops spectral graph theory for generalized Laplacians (Colin de 
 of simple graphs and neighborhood-union upper bounds on maximum combinatorial Laplacian
 eigenvalues, building on `Mathlib.Combinatorics.SimpleGraph.LapMatrix`,
 `PaperLib.Analysis.Matrix.Interlacing`,
-`PaperLib.Combinatorics.SpectralGraph.LaplacianRayleigh`,
+`TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues`,
 `TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible`, and
 `PaperLib.LinearAlgebra.Matrix.SymmetricPerron`:
 
@@ -37,7 +39,7 @@ eigenvalues, building on `Mathlib.Combinatorics.SimpleGraph.LapMatrix`,
    $M \mathbf{1} = 0$.
 3. **Das's neighborhood-union upper bound** (Das, 2003): `SimpleGraph.maxNeighborUnionCard`
    ($\max_{\{u,v\} \in E(G)} |N_G(u) \cup N_G(v)|$), structural bounds and isomorphism invariance,
-   and $\lambda_{\max}(G) \le \nu_\cup(G) \le |V|$.
+   and $\lambda_{\max}(G) \le \nu_\cup(G)$.
 4. **Concrete benchmark and sharpness witnesses**: disconnected root-multiplicity counterexample on
    `⊥ : SimpleGraph (Fin 2)`, non-zero-row-sum generalized Laplacian witness on
    `⊤ : SimpleGraph (Fin 2)`, and tightness of Das's bound on `⊤ : SimpleGraph (Fin 3)` strictly
@@ -68,14 +70,18 @@ eigenvalues, building on `Mathlib.Combinatorics.SimpleGraph.LapMatrix`,
   `maxNeighborUnionCard_def`, `maxNeighborUnionCard_bot`, `maxNeighborUnionCard_le_card`,
   `le_maxNeighborUnionCard_of_adj`, `maxNeighborUnionCard_le_two_mul_of_forall_degree_le`,
   `maxNeighborUnionCard_top`, `Iso.maxNeighborUnionCard_eq`,
-  `maxLapEigenvalue_le_maxNeighborUnionCard`,
-  `eigenvaluesInc_last_lapMatrix_le_maxNeighborUnionCard`,
-  `maxLapEigenvalue_le_card_of_maxNeighborUnion`.
+  `largestLapEigenvalue_le_maxNeighborUnionCard`,
+  `eigenvaluesInc_last_lapMatrix_le_maxNeighborUnionCard`.
 - **Benchmark and sharpness witnesses (`SimpleGraph`)**:
   `rootMultiplicity_zero_lapMatrix_bot_fin_two`, `genLapFinTwoWitness`,
   `isGeneralizedLaplacian_genLapFinTwoWitness`, `genLapFinTwoWitness_mulVec_one_ne_zero`,
-  `maxNeighborUnionCard_top_fin_three`, `maxLapEigenvalue_top_fin_three_tight`,
+  `maxNeighborUnionCard_top_fin_three`, `largestLapEigenvalue_top_fin_three_tight`,
   `maxNeighborUnionCard_top_fin_three_lt_two_mul_degree`.
+
+## References
+
+* Hsin-Lun Li, *The multilayer garbage disposal game*, arXiv:2412.15942 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -406,7 +412,7 @@ private lemma eigenvaluesInc_eq_shift_sub_eigenvalues₀ {G : SimpleGraph V} {M 
   have hanti : Antitone μ := fun r s hrs ↦
     sub_le_sub_left (hA.eigenvalues₀_antitone (Fin.rev_le_rev.mpr hrs)) c
   have heq := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis hTM finrank_euclideanSpace
-    w hanti hw
+    w.toBasis hanti hw
   simpa only [Matrix.IsHermitian.eigenvaluesInc_def, Matrix.IsHermitian.eigenvalues₀, μ,
     Fin.rev_rev] using congr_fun heq k.rev
 
@@ -688,18 +694,14 @@ theorem Iso.maxNeighborUnionCard_eq {V W : Type*} [Fintype V] [Fintype W] {G : S
     G.maxNeighborUnionCard = H.maxNeighborUnionCard :=
   le_antisymm e.maxNeighborUnionCard_le e.symm.maxNeighborUnionCard_le
 
-/-- **Das's neighborhood-union upper bound** (Das, 2003): for every finite simple graph `G`,
-`G.maxLapEigenvalue ≤ G.maxNeighborUnionCard`. -/
-theorem maxLapEigenvalue_le_maxNeighborUnionCard {V : Type*} [Fintype V] (G : SimpleGraph V) :
-    G.maxLapEigenvalue ≤ (G.maxNeighborUnionCard : ℝ) := by
-  classical
-  by_cases hμ : G.maxLapEigenvalue ≤ 0
+/-- **Das's neighborhood-union upper bound** (Das, 2003): for every finite nonempty simple graph
+`G`, `G.largestLapEigenvalue ≤ G.maxNeighborUnionCard`. -/
+theorem largestLapEigenvalue_le_maxNeighborUnionCard {V : Type*} [Fintype V] [DecidableEq V]
+    [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj] :
+    G.largestLapEigenvalue ≤ (G.maxNeighborUnionCard : ℝ) := by
+  by_cases hμ : G.largestLapEigenvalue ≤ 0
   · exact hμ.trans (Nat.cast_nonneg _)
   push Not at hμ
-  have hneV : Nonempty V := by
-    by_contra h
-    have : IsEmpty V := not_nonempty_iff.mp h
-    simp [maxLapEigenvalue_isEmpty G] at hμ
   have hn : 0 < Fintype.card V := Fintype.card_pos
   let hH := G.isHermitian_lapMatrix ℝ
   let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))
@@ -709,17 +711,17 @@ theorem maxLapEigenvalue_le_maxNeighborUnionCard {V : Type*} [Fintype V] (G : Si
     have hnorm := hH.eigenvectorBasis.orthonormal.1 i₀
     have hz : hH.eigenvectorBasis i₀ = 0 := PiLp.ext fun v ↦ congr_fun h0 v
     simp [hz] at hnorm
-  have hx_eig : G.lapMatrix ℝ *ᵥ x = G.maxLapEigenvalue • x := by
-    have heq : hH.eigenvalues i₀ = G.maxLapEigenvalue := by
-      rw [maxLapEigenvalue_def]
-      simp [hn, Matrix.IsHermitian.eigenvalues, i₀, e]
+  have hx_eig : G.lapMatrix ℝ *ᵥ x = G.largestLapEigenvalue • x := by
+    have heq : hH.eigenvalues i₀ = G.largestLapEigenvalue := by
+      rw [largestLapEigenvalue_def, lapEigenvalues_def]
+      simp [Matrix.IsHermitian.eigenvalues, i₀, e]
     simpa [heq, x] using hH.mulVec_eigenvectorBasis i₀
   have hLx_ne : G.lapMatrix ℝ *ᵥ x ≠ 0 := by
     rw [hx_eig]
     exact smul_ne_zero hμ.ne' hx_ne
   let S : Finset (V × V) := Finset.univ.filter fun p : V × V ↦ G.Adj p.1 p.2
   have hS : S.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     apply hLx_ne
     rw [G.lapMatrix_mulVec_eq_zero_iff_forall_adj]
@@ -741,13 +743,13 @@ theorem maxLapEigenvalue_le_maxNeighborUnionCard {V : Type*} [Fintype V] (G : Si
     have h2 : x v - x u ≤ 0 := (hmax_adj huv.symm).trans hle
     linarith
   have hdiff :
-      G.maxLapEigenvalue * (x i - x j) =
+      G.largestLapEigenvalue * (x i - x j) =
         (∑ u ∈ G.neighborFinset i, (x i - x u)) + ∑ v ∈ G.neighborFinset j, (x v - x j) := by
     have hi := congr_fun hx_eig i
     have hj := congr_fun hx_eig j
     rw [G.lapMatrix_mulVec_apply', Pi.smul_apply, smul_eq_mul] at hi hj
-    calc G.maxLapEigenvalue * (x i - x j)
-          = G.maxLapEigenvalue * x i - G.maxLapEigenvalue * x j := mul_sub _ _ _
+    calc G.largestLapEigenvalue * (x i - x j)
+          = G.largestLapEigenvalue * x i - G.largestLapEigenvalue * x j := mul_sub _ _ _
       _ = (∑ u ∈ G.neighborFinset i, (x i - x u)) - ∑ v ∈ G.neighborFinset j, (x j - x v) := by
             rw [hi, hj]
       _ = (∑ u ∈ G.neighborFinset i, (x i - x u)) + ∑ v ∈ G.neighborFinset j, (x v - x j) := by
@@ -774,7 +776,7 @@ theorem maxLapEigenvalue_le_maxNeighborUnionCard {V : Type*} [Fintype V] (G : Si
       · simp only [f, hwi, hwj, ↓reduceIte]; linarith
       · simp only [f, hwi, hwj, ↓reduceIte, zero_add]
         exact hmax_adj ((G.mem_neighborFinset j w).mp hwj).symm
-  have hmul_le : G.maxLapEigenvalue * (x i - x j) ≤ (U.card : ℝ) * (x i - x j) := by
+  have hmul_le : G.largestLapEigenvalue * (x i - x j) ≤ (U.card : ℝ) * (x i - x j) := by
     rw [hdiff, ← hU_sum]
     calc ∑ w ∈ U, f w ≤ ∑ _w ∈ U, (x i - x j) := Finset.sum_le_sum hf_le
       _ = (U.card : ℝ) * (x i - x j) := by rw [Finset.sum_const, nsmul_eq_mul]
@@ -788,15 +790,17 @@ theorem eigenvaluesInc_last_lapMatrix_le_maxNeighborUnionCard {V : Type*} [Finty
     (G.isHermitian_lapMatrix ℝ).eigenvaluesInc
         ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ ≤
       (G.maxNeighborUnionCard : ℝ) := by
-  rw [Matrix.IsHermitian.eigenvaluesInc_def, ← G.ascLapEigenvalue_apply,
-    G.ascLapEigenvalue_last_eq_maxLapEigenvalue]
-  exact maxLapEigenvalue_le_maxNeighborUnionCard G
-
-/-- Every finite simple graph `G` satisfies `G.maxLapEigenvalue ≤ Fintype.card V`. -/
-theorem maxLapEigenvalue_le_card_of_maxNeighborUnion {V : Type*} [Fintype V] (G : SimpleGraph V) :
-    G.maxLapEigenvalue ≤ (Fintype.card V : ℝ) :=
-  (maxLapEigenvalue_le_maxNeighborUnionCard G).trans
-    (Nat.cast_le.mpr (maxNeighborUnionCard_le_card G))
+  have heq : (G.isHermitian_lapMatrix ℝ).eigenvaluesInc
+        ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ =
+      G.largestLapEigenvalue := by
+    rw [Matrix.IsHermitian.eigenvaluesInc_def, largestLapEigenvalue_def, lapEigenvalues_def]
+    congr 1
+    ext
+    simp only [Fin.val_rev]
+    have := Fintype.card_pos (α := V)
+    omega
+  rw [heq]
+  exact largestLapEigenvalue_le_maxNeighborUnionCard G
 
 end MaxNeighborUnion
 
@@ -847,23 +851,25 @@ theorem maxNeighborUnionCard_top_fin_three :
     (⊤ : SimpleGraph (Fin 3)).maxNeighborUnionCard = 3 := by
   rw [maxNeighborUnionCard_top, Fintype.card_fin]
 
-/-- **Tightness of Das's bound on `K₃`**: `(⊤ : SimpleGraph (Fin 3)).maxLapEigenvalue = 3`, matching
-`SimpleGraph.maxNeighborUnionCard_top_fin_three`. -/
-theorem maxLapEigenvalue_top_fin_three_tight :
-    (⊤ : SimpleGraph (Fin 3)).maxLapEigenvalue = 3 := by
+/-- **Tightness of Das's bound on `K₃`**: `(⊤ : SimpleGraph (Fin 3)).largestLapEigenvalue = 3`,
+matching `SimpleGraph.maxNeighborUnionCard_top_fin_three`. -/
+theorem largestLapEigenvalue_top_fin_three_tight :
+    (⊤ : SimpleGraph (Fin 3)).largestLapEigenvalue = 3 := by
   refine le_antisymm ?_ ?_
-  · simpa using maxLapEigenvalue_le_card_of_maxNeighborUnion (⊤ : SimpleGraph (Fin 3))
+  · have hle := largestLapEigenvalue_le_maxNeighborUnionCard (⊤ : SimpleGraph (Fin 3))
+    rwa [maxNeighborUnionCard_top_fin_three] at hle
   · let u : Fin 3 → ℝ := ![1, -1, 0]
-    have hu_ne : u ≠ 0 := fun h0 ↦ by
-      have := congr_fun h0 0
-      simp [u] at this
+    have hu_pos : 0 < u ⬝ᵥ u := by
+      simp [u, dotProduct, Fin.sum_univ_three]
     have heig : (⊤ : SimpleGraph (Fin 3)).lapMatrix ℝ *ᵥ u = (3 : ℝ) • u := by
       ext i
       fin_cases i <;>
         simp [u, lapMatrix, degMatrix, IsRegularOfDegree.top.degree_eq,
           Matrix.mulVec, dotProduct, Fin.sum_univ_three] <;>
         norm_num
-    exact le_maxLapEigenvalue_of_eigenvector (⊤ : SimpleGraph (Fin 3)) hu_ne heig
+    have hray := (⊤ : SimpleGraph (Fin 3)).dotProduct_mulVec_lapMatrix_le u
+    rw [heig, dotProduct_smul, smul_eq_mul] at hray
+    exact le_of_mul_le_mul_right hray hu_pos
 
 /-- On `⊤ : SimpleGraph (Fin 3)`, Das's neighborhood-union bound `3` is strictly tighter than the
 maximum-degree bound `2 * degree v = 4` at every vertex `v : Fin 3`. -/

@@ -4,6 +4,7 @@ public import PaperLib.Combinatorics.HypergraphRegularity.InducedRemoval.LoebFub
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
+import PaperLib.Combinatorics.HypergraphRegularity.LoebFubini
 
 /-!
 # Face `σ`-Algebras and the Loeb Hypergraph Counting Lemma
@@ -11,7 +12,8 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 This module defines the lower-arity coordinate `σ`-algebras `faceSigma` and `lowerSigma`
 on `UltraTuple N U k` and proves conditional expectation replacement
 (`loeb_integral_replace_subset`) and the Loeb hypergraph counting lemma (`loeb_counting_lemma`)
-for arbitrary uniformity `r`.
+for arbitrary uniformity `r`, factored onto
+`LoebProduct.loeb_counting_prod_eq_condExp_of_measurePreserving`.
 -/
 
 public section
@@ -77,7 +79,7 @@ lemma comap_reindex_le_faceSigma (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ) �
     funext x; ext i
     change x (φ i) = x ((S.orderEmbOfFin rfl) ((S.orderIsoOfFin rfl).symm ⟨φ i, hφS i⟩))
     have hval : (S.orderEmbOfFin rfl) ((S.orderIsoOfFin rfl).symm ⟨φ i, hφS i⟩) = φ i := by
-      change ((S.orderIsoOfFin rfl) ((S.orderIsoOfFin rfl).symm ⟨φ i, hφS i⟩)).1 = φ i
+      change ((S.orderIsoOfFin rfl) ((S.orderIsoOfFin rfl).symm ⟨φ i, hφS i⟩)).val = φ i
       simp
     rw [hval]
   rw [hcomp, ← MeasurableSpace.comap_comp]
@@ -137,7 +139,7 @@ lie in `S`. -/
 theorem ae_measurable_slice_reindex_faceSigma (hN : ∀ n, 0 < N n)
     (hU : (U : Filter ℕ) ≤ atTop) {j l p : ℕ} {φ : Fin p → Fin (j + l)}
     (hφ : Function.Injective φ) {S : Finset (Fin j)}
-    (hS : ∀ a : Fin p, (h : (φ a).1 < j) → (⟨(φ a).1, h⟩ : Fin j) ∈ S)
+    (hS : ∀ a : Fin p, (h : (φ a).val < j) → (⟨(φ a).val, h⟩ : Fin j) ∈ S)
     {g : UltraTuple N U p → ℝ} {C : ℝ}
     (hg : Measurable[loebMeasurableSpace hN U p] g) (hbound : ∀ x, |g x| ≤ C) :
     ∀ᵐ z ∂(loebMeasure hN hU l),
@@ -145,8 +147,8 @@ theorem ae_measurable_slice_reindex_faceSigma (hN : ∀ n, 0 < N n)
   classical
   let _ : MeasurableSpace (UltraTuple N U l) := loebMeasurableSpace hN U l
   let _ : MeasurableSpace (UltraTuple N U p) := loebMeasurableSpace hN U p
-  let L : Finset (Fin p) := Finset.univ.filter fun a : Fin p ↦ (φ a).1 < j
-  let R : Finset (Fin p) := Finset.univ.filter fun a : Fin p ↦ j ≤ (φ a).1
+  let L : Finset (Fin p) := Finset.univ.filter fun a : Fin p ↦ (φ a).val < j
+  let R : Finset (Fin p) := Finset.univ.filter fun a : Fin p ↦ j ≤ (φ a).val
   let _ : MeasurableSpace (UltraTuple N U (#L + #R)) := loebMeasurableSpace hN U (#L + #R)
   let _ : MeasurableSpace (UltraTuple N U #R) := loebMeasurableSpace hN U #R
   have hdisj : Disjoint L R := by
@@ -157,7 +159,7 @@ theorem ae_measurable_slice_reindex_faceSigma (hN : ∀ n, 0 < N n)
   have hunion : L ∪ R = Finset.univ := by
     ext a
     simp only [L, R, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-    exact lt_or_ge (φ a).1 j
+    exact lt_or_ge (φ a).val j
   have hcard : #L + #R = p := by
     rw [← Finset.card_union_of_disjoint hdisj, hunion, Finset.card_univ, Fintype.card_fin]
   let toFun : Fin (#L + #R) → Fin p :=
@@ -186,12 +188,12 @@ theorem ae_measurable_slice_reindex_faceSigma (hN : ∀ n, 0 < N n)
     ((Fintype.bijective_iff_injective_and_card toFun).mpr
       ⟨htoFun_inj, by simp [Fintype.card_fin, hcard]⟩)
   let φ₁ : Fin #L → Fin j := fun a ↦
-    ⟨(φ (L.orderEmbOfFin rfl a)).1,
+    ⟨(φ (L.orderEmbOfFin rfl a)).val,
       (Finset.mem_filter.mp (L.orderEmbOfFin_mem rfl a)).2⟩
   let φ₂ : Fin #R → Fin l := fun b ↦
-    ⟨(φ (R.orderEmbOfFin rfl b)).1 - j, by
+    ⟨(φ (R.orderEmbOfFin rfl b)).val - j, by
       have hge := (Finset.mem_filter.mp (R.orderEmbOfFin_mem rfl b)).2
-      have hlt := (φ (R.orderEmbOfFin rfl b)).2
+      have hlt := (φ (R.orderEmbOfFin rfl b)).isLt
       omega⟩
   have hφ₁ : Function.Injective φ₁ := by
     intro a₁ a₂ h
@@ -202,7 +204,7 @@ theorem ae_measurable_slice_reindex_faceSigma (hN : ∀ n, 0 < N n)
     intro b₁ b₂ h
     have hge₁ := (Finset.mem_filter.mp (R.orderEmbOfFin_mem rfl b₁)).2
     have hge₂ := (Finset.mem_filter.mp (R.orderEmbOfFin_mem rfl b₂)).2
-    have hval : (φ (R.orderEmbOfFin rfl b₁)).1 = (φ (R.orderEmbOfFin rfl b₂)).1 := by
+    have hval : (φ (R.orderEmbOfFin rfl b₁)).val = (φ (R.orderEmbOfFin rfl b₂)).val := by
       have := congrArg Fin.val h; dsimp only [φ₂] at this; omega
     exact (R.orderEmbOfFin rfl).injective (hφ (Fin.ext hval))
   have hfactor : ∀ (y : UltraTuple N U j) (z : UltraTuple N U l),
@@ -222,7 +224,7 @@ theorem ae_measurable_slice_reindex_faceSigma (hN : ∀ n, 0 < N n)
       · change ((appendTuple y z).reindex φ).coords (σ (Fin.natAdd #L b)) =
           (appendTuple (y.reindex φ₁) (z.reindex φ₂)).coords (Fin.natAdd #L b)
         have hσb : σ (Fin.natAdd #L b) = R.orderEmbOfFin rfl b := by simp [σ, toFun]
-        have hge : j ≤ (φ (R.orderEmbOfFin rfl b)).1 :=
+        have hge : j ≤ (φ (R.orderEmbOfFin rfl b)).val :=
           (Finset.mem_filter.mp (R.orderEmbOfFin_mem rfl b)).2
         have hidx : φ (R.orderEmbOfFin rfl b) = Fin.natAdd j (φ₂ b) := by
           ext; simp only [Fin.val_natAdd, φ₂]; omega
@@ -359,17 +361,465 @@ theorem loeb_integral_mul_eq_condExp (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ
     _ = ∫ y, f' y * gz y ∂μj :=
         integral_congr_ae (hae_ce.symm.mono fun y hy ↦ by dsimp only; rw [hy])
 
-private lemma prod_abs_le_prod {ι : Type*} (s : Finset ι) {a b : ι → ℝ}
-    (hab : ∀ i ∈ s, |a i| ≤ b i) : |∏ i ∈ s, a i| ≤ ∏ i ∈ s, b i := by
+section LoebProductBridge
+
+private def fullProjTuple {m : ℕ}
+    (ω : LoebProduct.FullSpace (fun n (_ : Fin m) ↦ Fin (N n)) U) : UltraTuple N U m :=
+  mkUltraTuple (fun n i ↦ ω.atStage n ⟨i, Finset.mem_univ i⟩)
+
+private lemma fullProjTuple_preimage_internalSet {m : ℕ}
+    (A : ∀ n : ℕ, Finset (Fin m → Fin (N n))) :
+    fullProjTuple ⁻¹' internalSet U A =
+      LoebProduct.intSet (fun n (_ : Fin m) ↦ Fin (N n)) U Finset.univ
+        (fun n ↦ {t | (fun i ↦ t ⟨i, Finset.mem_univ i⟩) ∈ A n}) := by
+  ext ω
+  simp only [Set.mem_preimage, fullProjTuple, mkUltraTuple_mem_internalSet_iff,
+    LoebProduct.mem_intSet, Set.mem_ofPred_eq]
+  rfl
+
+private lemma loebFullMeasure_preimage_fullProjTuple_internalSet (hN : ∀ n, 0 < N n)
+    (hU : (U : Filter ℕ) ≤ atTop) {m : ℕ} (A : ∀ n : ℕ, Finset (Fin m → Fin (N n)))
+    (hNE : ∀ n (t : Fin m), Nonempty ((fun n _ ↦ Fin (N n)) n t)) :
+    @LoebProduct.loebFullMeasure m (fun n _ ↦ Fin (N n)) (fun _ _ ↦ inferInstance) hNE U hU
+        (fullProjTuple ⁻¹' internalSet U A) =
+      loebMeasure hN hU m (internalSet U A) := by
   classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert x s hx ih =>
-    rw [Finset.prod_insert hx, Finset.prod_insert hx, abs_mul]
-    have h1 := hab x (Finset.mem_insert_self x s)
-    have h2 := ih fun i hi ↦ hab i (Finset.mem_insert_of_mem hi)
-    have hb0 : 0 ≤ b x := (abs_nonneg _).trans h1
-    exact mul_le_mul h1 h2 (abs_nonneg _) hb0
+  let V : ℕ → Fin m → Type := fun n _ ↦ Fin (N n)
+  let hFin : ∀ n t, Fintype (V n t) := fun _ _ ↦ inferInstance
+  let B : ∀ n, Set (@LoebProduct.Coord m V Finset.univ n) :=
+    fun n ↦ {t | (fun i ↦ t ⟨i, Finset.mem_univ i⟩) ∈ A n}
+  rw [fullProjTuple_preimage_internalSet, LoebProduct.loebFullMeasure,
+    @LoebProduct.loebMeasure_intSet m V hFin hNE U hU Finset.univ B, loebMeasure_internalSet hN hU]
+  congr 1
+  change ultraLim U (fun n ↦ @LoebProduct.finProb m V hFin Finset.univ n (B n)) = _
+  refine ultraLim_congr (Eventually.of_forall fun n ↦ ?_)
+  let e : (Fin m → Fin (N n)) ≃ @LoebProduct.Coord m V Finset.univ n :=
+    { toFun := fun x t ↦ x t.val
+      invFun := fun t i ↦ t ⟨i, Finset.mem_univ i⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
+  have himg : e '' (↑(A n) : Set (Fin m → Fin (N n))) = B n := by
+    ext t
+    simp only [Set.mem_image, Finset.mem_coe, B, Set.mem_ofPred_eq, e, Equiv.coe_fn_mk]
+    exact ⟨fun ⟨x, hx, hxt⟩ ↦ hxt ▸ hx, fun ht ↦ ⟨fun i ↦ t ⟨i, Finset.mem_univ i⟩, ht, rfl⟩⟩
+  have hncard : (B n).ncard = #(A n) := by
+    rw [← himg, Set.ncard_image_of_injective _ e.injective, Set.ncard_coe_finset]
+  have hdom : Fintype.card (@LoebProduct.Coord m V Finset.univ n) = (N n) ^ m := by
+    rw [Fintype.card_congr e.symm, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
+  dsimp only
+  rw [@LoebProduct.finProb_eq_div m V hFin Finset.univ n _, hncard, hdom, Nat.cast_pow]
+
+private lemma measurePreserving_fullProjTuple (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ) ≤ atTop)
+    (m : ℕ) (hNE : ∀ n (t : Fin m), Nonempty ((fun n _ ↦ Fin (N n)) n t)) :
+    @MeasurePreserving
+      (LoebProduct.FullSpace (fun n (_ : Fin m) ↦ Fin (N n)) U) (UltraTuple N U m)
+      (@LoebProduct.instMeasurableSpaceSpace m (fun n _ ↦ Fin (N n))
+        (fun _ _ ↦ inferInstance) hNE U Finset.univ)
+      (loebMeasurableSpace hN U m) (fullProjTuple (N := N) (U := U))
+      (@LoebProduct.loebFullMeasure m (fun n _ ↦ Fin (N n))
+        (fun _ _ ↦ inferInstance) hNE U hU)
+      (loebMeasure hN hU m) := by
+  let V : ℕ → Fin m → Type := fun n _ ↦ Fin (N n)
+  let hFin : ∀ n t, Fintype (V n t) := fun _ _ ↦ inferInstance
+  let mFull := @LoebProduct.instMeasurableSpaceSpace m V hFin hNE U Finset.univ
+  let mM := loebMeasurableSpace hN U m
+  let μFull := @LoebProduct.loebFullMeasure m V hFin hNE U hU
+  let μM := loebMeasure hN hU m
+  have hnull : ∀ E, μM E = 0 → μFull (fullProjTuple ⁻¹' E) = 0 := by
+    intro E hE0
+    refine le_antisymm (ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_) zero_le
+    obtain ⟨A, hEA, hsum⟩ := exists_internal_cover hN hU E (ENNReal.coe_ne_zero.mpr hε.ne')
+    calc μFull (fullProjTuple ⁻¹' E)
+        ≤ μFull (⋃ i, fullProjTuple ⁻¹' internalSet U (A i)) :=
+          measure_mono ((Set.preimage_mono hEA).trans_eq Set.preimage_iUnion)
+      _ ≤ ∑' i, μFull (fullProjTuple ⁻¹' internalSet U (A i)) := measure_iUnion_le _
+      _ = ∑' i, μM (internalSet U (A i)) :=
+          tsum_congr fun i ↦ loebFullMeasure_preimage_fullProjTuple_internalSet hN hU (A i) hNE
+      _ ≤ μM E + ↑ε := hsum
+      _ = 0 + ↑ε := by rw [hE0]
+  have hmeas : @Measurable _ _ mFull mM (fullProjTuple (N := N) (U := U)) := by
+    intro T hT
+    obtain ⟨A, hA⟩ := exists_internal_ae_eq hN hU hT
+    have h0 : μFull (symmDiff (fullProjTuple ⁻¹' T) (fullProjTuple ⁻¹' internalSet U A)) = 0 :=
+      hnull _ hA
+    have hdiff_meas : MeasurableSet[mFull]
+        (symmDiff (fullProjTuple ⁻¹' T) (fullProjTuple ⁻¹' internalSet U A)) :=
+      @LoebProduct.measurableSet_of_loebMeasure_eq_zero m V hFin hNE U hU Finset.univ _ h0
+    have hA_meas : MeasurableSet[mFull] (fullProjTuple ⁻¹' internalSet U A) := by
+      rw [fullProjTuple_preimage_internalSet]
+      exact @LoebProduct.measurableSet_of_isInternal m V hFin hNE U Finset.univ _
+        (LoebProduct.isInternal_intSet V U Finset.univ _)
+    have hEq : fullProjTuple ⁻¹' T = symmDiff (fullProjTuple ⁻¹' internalSet U A)
+        (symmDiff (fullProjTuple ⁻¹' T) (fullProjTuple ⁻¹' internalSet U A)) := by
+      ext ω; simp only [Set.mem_symmDiff, Set.mem_preimage]
+      by_cases h1 : fullProjTuple ω ∈ T <;>
+        by_cases h2 : fullProjTuple ω ∈ internalSet U A <;> simp [h1, h2]
+    rw [hEq]
+    exact (hA_meas.diff hdiff_meas).union (hdiff_meas.diff hA_meas)
+  refine ⟨hmeas, ?_⟩
+  ext T hT
+  rw [@Measure.map_apply _ _ mFull mM μFull (fullProjTuple (N := N) (U := U)) hmeas T hT]
+  obtain ⟨A, hA⟩ := exists_internal_ae_eq hN hU hT
+  have h0 : μFull (symmDiff (fullProjTuple ⁻¹' T) (fullProjTuple ⁻¹' internalSet U A)) = 0 :=
+    hnull _ hA
+  have hL : μFull (fullProjTuple ⁻¹' T) = μFull (fullProjTuple ⁻¹' internalSet U A) :=
+    measure_congr (ae_eq_set.mpr ⟨measure_mono_null Set.subset_union_left h0,
+      measure_mono_null Set.subset_union_right h0⟩)
+  have hR : μM T = μM (internalSet U A) :=
+    measure_congr (ae_eq_set.mpr ⟨measure_mono_null Set.subset_union_left hA,
+      measure_mono_null Set.subset_union_right hA⟩)
+  rw [hL, hR, loebFullMeasure_preimage_fullProjTuple_internalSet hN hU A hNE]
+
+private lemma comap_reindex_fullProjTuple_le (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ) ≤ atTop)
+    {m q : ℕ} (φ : Fin q → Fin m) (hφ : Function.Injective φ)
+    (hNE : ∀ n (t : Fin m), Nonempty ((fun n _ ↦ Fin (N n)) n t)) :
+    (MeasurableSpace.comap (UltraTuple.reindex (N := N) (U := U) φ)
+        (loebMeasurableSpace hN U q)).comap (fullProjTuple (N := N) (U := U)) ≤
+      @LoebProduct.subSigma m (fun n _ ↦ Fin (N n)) (fun _ _ ↦ inferInstance) hNE U
+        (Finset.univ.image φ) := by
+  let V : ℕ → Fin m → Type := fun n _ ↦ Fin (N n)
+  let hFin : ∀ n t, Fintype (V n t) := fun _ _ ↦ inferInstance
+  let S : Finset (Fin m) := Finset.univ.image φ
+  let mS := @LoebProduct.instMeasurableSpaceSpace m V hFin hNE U S
+  let μS := @LoebProduct.loebMeasure m V hFin hNE U hU S
+  let mFull := @LoebProduct.instMeasurableSpaceSpace m V hFin hNE U Finset.univ
+  let mQ := loebMeasurableSpace hN U q
+  let μQ := loebMeasure hN hU q
+  let mM := loebMeasurableSpace hN U m
+  let projQ : LoebProduct.Space V U S → UltraTuple N U q := fun z ↦
+    mkUltraTuple fun n i ↦ z.atStage n ⟨φ i, Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩
+  have hcomp : (UltraTuple.reindex (N := N) (U := U) φ) ∘ fullProjTuple =
+      projQ ∘ LoebProduct.projFull V U S := by
+    funext ω; ext i
+    exact mkUltraVertex_eq_iff.mpr (Eventually.of_forall fun n ↦ rfl)
+  have hpre_int : ∀ A : ∀ n, Finset (Fin q → Fin (N n)),
+      projQ ⁻¹' internalSet U A = LoebProduct.intSet V U S
+        (fun n ↦ {t | (fun i ↦ t ⟨φ i, Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩) ∈ A n}) :=
+    fun A ↦ by
+      ext z
+      simp only [Set.mem_preimage, projQ, mkUltraTuple_mem_internalSet_iff, LoebProduct.mem_intSet,
+        Set.mem_ofPred_eq]
+      rfl
+  have hmp_full := measurePreserving_fullProjTuple hN hU m hNE
+  have hmp_re := measurePreserving_reindex (N := N) (U := U) hN hU hφ
+  have hmeas_int : ∀ A : ∀ n, Finset (Fin q → Fin (N n)),
+      μS (projQ ⁻¹' internalSet U A) = μQ (internalSet U A) := by
+    intro A
+    have hpre_proj : LoebProduct.projFull V U S ⁻¹' (projQ ⁻¹' internalSet U A) =
+        fullProjTuple ⁻¹' (UltraTuple.reindex φ ⁻¹' internalSet U A) := by
+      rw [← Set.preimage_comp, ← hcomp, Set.preimage_comp]
+    have hproj_eq :
+        @LoebProduct.loebFullMeasure m V hFin hNE U hU
+          (LoebProduct.projFull V U S ⁻¹' (projQ ⁻¹' internalSet U A)) =
+        μS (projQ ⁻¹' internalSet U A) := by
+      rw [hpre_int]
+      exact @LoebProduct.loebMeasure_preimage_projFull m V hFin hNE U hU S _
+        (@LoebProduct.measurableSet_of_isInternal m V hFin hNE U S _
+          (LoebProduct.isInternal_intSet V U S _))
+    have hpre_re : MeasurableSet[mM] (UltraTuple.reindex (N := N) (U := U) φ ⁻¹' internalSet U A) :=
+      hmp_re.measurable (measurableSet_internalSet hN A)
+    have h1 := @MeasurePreserving.measure_preimage _ _ mFull mM _ _ fullProjTuple hmp_full _
+      (@MeasurableSet.nullMeasurableSet _ mM _ _ hpre_re)
+    have h2 := @MeasurePreserving.measure_preimage _ _ mM mQ _ _ (UltraTuple.reindex φ) hmp_re _
+      (@MeasurableSet.nullMeasurableSet _ mQ _ _ (measurableSet_internalSet hN A))
+    rw [← hproj_eq, hpre_proj, h1, h2]
+  have hnull : ∀ E, μQ E = 0 → μS (projQ ⁻¹' E) = 0 := by
+    intro E hE0
+    refine le_antisymm (ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_) zero_le
+    obtain ⟨A, hEA, hsum⟩ := exists_internal_cover hN hU E (ENNReal.coe_ne_zero.mpr hε.ne')
+    calc μS (projQ ⁻¹' E)
+        ≤ μS (⋃ i, projQ ⁻¹' internalSet U (A i)) :=
+          measure_mono ((Set.preimage_mono hEA).trans_eq Set.preimage_iUnion)
+      _ ≤ ∑' i, μS (projQ ⁻¹' internalSet U (A i)) := measure_iUnion_le _
+      _ = ∑' i, μQ (internalSet U (A i)) := tsum_congr fun i ↦ hmeas_int (A i)
+      _ ≤ μQ E + ↑ε := hsum
+      _ = 0 + ↑ε := by rw [hE0]
+  have hmeas_projQ : @Measurable _ _ mS mQ projQ := by
+    intro T hT
+    obtain ⟨A, hA⟩ := exists_internal_ae_eq hN hU hT
+    have h0 : μS (symmDiff (projQ ⁻¹' T) (projQ ⁻¹' internalSet U A)) = 0 := hnull _ hA
+    have hdiff_meas : MeasurableSet[mS] (symmDiff (projQ ⁻¹' T) (projQ ⁻¹' internalSet U A)) :=
+      @LoebProduct.measurableSet_of_loebMeasure_eq_zero m V hFin hNE U hU S _ h0
+    have hA_meas : MeasurableSet[mS] (projQ ⁻¹' internalSet U A) := by
+      rw [hpre_int]
+      exact @LoebProduct.measurableSet_of_isInternal m V hFin hNE U S _
+        (LoebProduct.isInternal_intSet V U S _)
+    have hEq : projQ ⁻¹' T = symmDiff (projQ ⁻¹' internalSet U A)
+        (symmDiff (projQ ⁻¹' T) (projQ ⁻¹' internalSet U A)) := by
+      ext z; simp only [Set.mem_symmDiff, Set.mem_preimage]
+      by_cases h1 : projQ z ∈ T <;>
+        by_cases h2 : projQ z ∈ internalSet U A <;> simp [h1, h2]
+    rw [hEq]
+    exact (hA_meas.diff hdiff_meas).union (hdiff_meas.diff hA_meas)
+  rw [MeasurableSpace.comap_comp, hcomp, ← MeasurableSpace.comap_comp]
+  exact MeasurableSpace.comap_mono (g := LoebProduct.projFull V U S)
+    (@Measurable.comap_le _ _ mS mQ projQ hmeas_projQ)
+
+private lemma loeb_counting_core (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ) ≤ atTop)
+    {r m : ℕ} (F : Finset (Finset (Fin m))) (hF : ∀ e ∈ F, #e = r)
+    (f f' : Finset (Fin m) → UltraTuple N U r → ℝ) (Cf Cf' : Finset (Fin m) → ℝ)
+    (hf : ∀ e ∈ F, Measurable[loebMeasurableSpace hN U r] (f e))
+    (hbf : ∀ e ∈ F, ∀ y, |f e y| ≤ Cf e)
+    (hf' : ∀ e ∈ F, Measurable[lowerSigma hN U r] (f' e))
+    (hbf' : ∀ e ∈ F, ∀ y, |f' e y| ≤ Cf' e)
+    (hae_ce : ∀ e ∈ F,
+      let _ : MeasurableSpace (UltraTuple N U r) := loebMeasurableSpace hN U r
+      f' e =ᵐ[loebMeasure hN hU r] (loebMeasure hN hU r)[f e | lowerSigma hN U r])
+    {κ : Type*} (K : Finset κ) {q : κ → ℕ}
+    (ψ : ∀ k : κ, Fin (q k) → Fin m) (hψ : ∀ k, Function.Injective (ψ k))
+    (hmiss : ∀ e ∈ F, ∀ k ∈ K, ¬ (e ⊆ Finset.univ.image (ψ k)))
+    (h : ∀ k : κ, UltraTuple N U (q k) → ℝ) (Ch : κ → ℝ)
+    (hh : ∀ k, Measurable[loebMeasurableSpace hN U (q k)] (h k))
+    (hbh : ∀ k x, |h k x| ≤ Ch k) :
+    ∫ x, (∏ e ∈ F.attach, f e.val (x.reindex (e.val.orderEmbOfFin (hF e.val e.property)))) *
+        (∏ k ∈ K, h k (x.reindex (ψ k))) ∂(loebMeasure hN hU m) =
+      ∫ x, (∏ e ∈ F.attach, f' e.val (x.reindex (e.val.orderEmbOfFin (hF e.val e.property)))) *
+        (∏ k ∈ K, h k (x.reindex (ψ k))) ∂(loebMeasure hN hU m) := by
+  classical
+  let V : ℕ → Fin m → Type := fun n _ ↦ Fin (N n)
+  let hFin : ∀ n t, Fintype (V n t) := fun _ _ ↦ inferInstance
+  let hNE : ∀ n t, Nonempty (V n t) := fun n _ ↦ ⟨⟨0, hN n⟩⟩
+  let _ : MeasurableSpace (UltraTuple N U m) := loebMeasurableSpace hN U m
+  let μm := loebMeasure hN hU m
+  let _ : IsProbabilityMeasure μm := isProbabilityMeasure_loebMeasure hN hU
+  let _ : MeasurableSpace (LoebProduct.FullSpace V U) :=
+    @LoebProduct.instMeasurableSpaceSpace m V hFin hNE U Finset.univ
+  let μfull := @LoebProduct.loebFullMeasure m V hFin hNE U hU
+  let _ : IsProbabilityMeasure μfull :=
+    @LoebProduct.instIsProbabilityMeasureLoeb m V hFin hNE U hU Finset.univ
+  let p : LoebProduct.FullSpace V U → UltraTuple N U m := fullProjTuple (N := N) (U := U)
+  have hp : MeasurePreserving p μfull μm := measurePreserving_fullProjTuple hN hU m hNE
+  have hF_anti : ∀ e₁ ∈ F, ∀ e₂ ∈ F, e₁ ≠ e₂ → ¬ (e₁ ⊆ e₂) := fun e₁ he₁ e₂ he₂ hne hsub ↦
+    hne (Finset.eq_of_subset_of_card_le hsub (by rw [hF e₁ he₁, hF e₂ he₂]))
+  let mS : Finset (Fin m) → MeasurableSpace (UltraTuple N U m) := fun e ↦
+    if he : #e = r then
+      MeasurableSpace.comap (UltraTuple.reindex (e.orderEmbOfFin he)) (loebMeasurableSpace hN U r)
+    else ⊥
+  let mL : Finset (Fin m) → MeasurableSpace (UltraTuple N U m) := fun e ↦
+    if he : #e = r then
+      MeasurableSpace.comap (UltraTuple.reindex (e.orderEmbOfFin he)) (lowerSigma hN U r)
+    else ⊥
+  have hmS_le : ∀ e ∈ F, mS e ≤ loebMeasurableSpace hN U m := fun e he ↦ by
+    simp only [mS, hF e he, ↓reduceDIte]
+    let _ : MeasurableSpace (UltraTuple N U r) := loebMeasurableSpace hN U r
+    exact (measurePreserving_reindex hN hU
+      (e.orderEmbOfFin (hF e he)).injective).measurable.comap_le
+  have hmL_le : ∀ e ∈ F, mL e ≤ loebMeasurableSpace hN U m := fun e he ↦ by
+    have hsub : mL e ≤ mS e := by
+      simp only [mL, mS, hF e he, ↓reduceDIte]
+      exact MeasurableSpace.comap_mono (lowerSigma_le_loeb hN hU r)
+    exact hsub.trans (hmS_le e he)
+  have hmS_comap : ∀ e ∈ F, (mS e).comap p ≤
+      @LoebProduct.subSigma m V hFin hNE U e := fun e he ↦ by
+    simp only [mS, hF e he, ↓reduceDIte]
+    have himg : Finset.univ.image (e.orderEmbOfFin (hF e he)) = e := by
+      ext a; simp only [Finset.mem_image, Finset.mem_univ, true_and]
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ Finset.orderEmbOfFin_mem e (hF e he) i,
+        fun ha ↦ ⟨(e.orderIsoOfFin (hF e he)).symm ⟨a, ha⟩, by
+          change ((e.orderIsoOfFin (hF e he))
+            ((e.orderIsoOfFin (hF e he)).symm ⟨a, ha⟩)).val = a
+          simp⟩⟩
+    have hsub := comap_reindex_fullProjTuple_le hN hU (e.orderEmbOfFin (hF e he))
+      (e.orderEmbOfFin (hF e he)).injective hNE
+    rwa [himg] at hsub
+  have hmL_comap : ∀ e ∈ F, (mL e).comap p ≤
+      @LoebProduct.ssubSigma m V hFin hNE U e := fun e he ↦ by
+    have hre : #e = r := hF e he
+    simp only [mL, hre, ↓reduceDIte, lowerSigma]
+    simp_rw [MeasurableSpace.comap_iSup]
+    refine iSup₂_le fun T' hT' ↦ ?_
+    let φT : Fin #T' → Fin m := e.orderEmbOfFin hre ∘ T'.orderEmbOfFin rfl
+    have hφT : Function.Injective φT :=
+      (e.orderEmbOfFin hre).injective.comp (T'.orderEmbOfFin rfl).injective
+    have hcomp_all : UltraTuple.reindex (N := N) (U := U) (T'.orderEmbOfFin rfl) ∘
+        UltraTuple.reindex (e.orderEmbOfFin hre) ∘ p = UltraTuple.reindex φT ∘ p := rfl
+    rw [faceSigma, MeasurableSpace.comap_comp, MeasurableSpace.comap_comp, hcomp_all,
+      ← MeasurableSpace.comap_comp]
+    have hle := comap_reindex_fullProjTuple_le hN hU φT hφT hNE
+    have hsub : Finset.univ.image φT ⊆ e := fun a ha ↦ by
+      rcases Finset.mem_image.mp ha with ⟨i, _, rfl⟩
+      exact e.orderEmbOfFin_mem hre _
+    have hcard : #(Finset.univ.image φT) < #e := by
+      rw [Finset.card_image_of_injective _ hφT, Finset.card_univ, Fintype.card_fin, hre]
+      exact hT'
+    have hssub : Finset.univ.image φT ⊂ e :=
+      Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun hEq ↦ hcard.ne (congrArg Finset.card hEq)⟩
+    exact hle.trans (@LoebProduct.subSigma_le_ssubSigma m V hFin hNE U _ _ hssub)
+  have hraw : ∀ e ∈ F, @LoebProduct.rawSsubSigma m V U e ≤ (mL e).comap p := by
+    intro e he
+    have hre : #e = r := hF e he
+    refine iSup₂_le fun T hT ↦ MeasurableSpace.generateFrom_le ?_
+    rintro _ ⟨B, rfl⟩
+    have hTe : T ⊂ e := Finset.mem_ssubsets.mp hT
+    let T' : Finset (Fin r) := Finset.univ.filter fun i ↦ e.orderEmbOfFin hre i ∈ T
+    have hT'_lt : #T' < r := by
+      obtain ⟨a, hae, haT⟩ := Finset.exists_of_ssubset hTe
+      let i₀ : Fin r := (e.orderIsoOfFin hre).symm ⟨a, hae⟩
+      have hi₀ : i₀ ∉ T' := by
+        simp only [T', Finset.mem_filter, Finset.mem_univ, true_and]
+        have hval : e.orderEmbOfFin hre i₀ = a := by
+          change ((e.orderIsoOfFin hre) ((e.orderIsoOfFin hre).symm ⟨a, hae⟩)).val = a
+          simp
+        rwa [hval]
+      have hssub : T' ⊂ Finset.univ := Finset.ssubset_univ_iff.mpr fun hEq ↦
+        hi₀ (hEq.symm ▸ Finset.mem_univ i₀)
+      simpa using Finset.card_lt_card hssub
+    let fT : Fin #T' → T := fun u ↦
+      ⟨e.orderEmbOfFin hre (T'.orderEmbOfFin rfl u),
+        (Finset.mem_filter.mp (T'.orderEmbOfFin_mem rfl u)).2⟩
+    have hfT_inj : Function.Injective fT := fun u₁ u₂ h ↦ by
+      have hval := congrArg Subtype.val h
+      exact (T'.orderEmbOfFin rfl).injective ((e.orderEmbOfFin hre).injective hval)
+    have hfT_surj : Function.Surjective fT := fun ⟨t, ht⟩ ↦ by
+      let i : Fin r := (e.orderIsoOfFin hre).symm ⟨t, hTe.1 ht⟩
+      have hval : e.orderEmbOfFin hre i = t := by
+        change ((e.orderIsoOfFin hre) ((e.orderIsoOfFin hre).symm ⟨t, hTe.1 ht⟩)).val = t
+        simp
+      have hiT' : i ∈ T' := Finset.mem_filter.mpr ⟨Finset.mem_univ i, hval.symm ▸ ht⟩
+      let u : Fin #T' := (T'.orderIsoOfFin rfl).symm ⟨i, hiT'⟩
+      refine ⟨u, Subtype.ext ?_⟩
+      have hu : T'.orderEmbOfFin rfl u = i := by
+        change ((T'.orderIsoOfFin rfl) ((T'.orderIsoOfFin rfl).symm ⟨i, hiT'⟩)).val = i
+        simp
+      simp [fT, hu, hval]
+    let eT : Fin #T' ≃ T := Equiv.ofBijective fT ⟨hfT_inj, hfT_surj⟩
+    let A' : ∀ n, Finset (Fin #T' → Fin (N n)) := fun n ↦
+      Finset.univ.filter fun u ↦ (fun t ↦ u (eT.symm t)) ∈ B n
+    let S_set : Set (UltraTuple N U r) :=
+      UltraTuple.reindex (T'.orderEmbOfFin rfl) ⁻¹' internalSet U A'
+    have hS_meas : MeasurableSet[lowerSigma hN U r] S_set :=
+      faceSigma_le_lowerSigma hN hT'_lt _
+        ⟨internalSet U A', measurableSet_internalSet hN A', rfl⟩
+    have hPre : LoebProduct.projFull V U T ⁻¹' LoebProduct.intSet V U T B =
+        p ⁻¹' (UltraTuple.reindex (e.orderEmbOfFin hre) ⁻¹' S_set) := by
+      ext ω
+      have hre_eq : ((p ω).reindex (e.orderEmbOfFin hre)).reindex (T'.orderEmbOfFin rfl) =
+          mkUltraTuple (fun n u ↦ (LoebProduct.projFull V U T ω).atStage n (eT u)) := by
+        ext u
+        exact mkUltraVertex_eq_iff.mpr (Eventually.of_forall fun n ↦ rfl)
+      simp only [Set.mem_preimage, LoebProduct.mem_intSet, S_set, hre_eq,
+        mkUltraTuple_mem_internalSet_iff, A', Finset.mem_filter, Finset.mem_univ, true_and]
+      refine Filter.eventually_congr (Eventually.of_forall fun n ↦ ?_)
+      have hfun : (fun t : T ↦ (LoebProduct.projFull V U T ω).atStage n (eT (eT.symm t))) =
+          (LoebProduct.projFull V U T ω).atStage n :=
+        funext fun t ↦ congrArg ((LoebProduct.projFull V U T ω).atStage n) (eT.apply_symm_apply t)
+      rw [hfun]
+    rw [hPre]
+    refine ⟨UltraTuple.reindex (e.orderEmbOfFin hre) ⁻¹' S_set, ?_, rfl⟩
+    have hmL_eq : mL e =
+        MeasurableSpace.comap (UltraTuple.reindex (e.orderEmbOfFin hre)) (lowerSigma hN U r) :=
+      dite_eq_left_of_eq_true (eq_true hre)
+    rw [hmL_eq]
+    exact ⟨S_set, hS_meas, rfl⟩
+  have h_ae : ∀ e ∈ F, ∀ E, MeasurableSet[@LoebProduct.ssubSigma m V hFin hNE U e] E →
+      ∃ E₀, MeasurableSet[(mL e).comap p] E₀ ∧
+        @LoebProduct.loebFullMeasure m V hFin hNE U hU (symmDiff E E₀) = 0 := fun e he _ hE ↦
+    @LoebProduct.exists_comap_ssubSigma_ae_eq_of_raw_le m V hFin hNE U hU _ p e (mL e)
+      (hraw e he) _ hE
+  let g : Finset (Fin m) → UltraTuple N U m → ℝ := fun e x ↦
+    if he : #e = r then f e (x.reindex (e.orderEmbOfFin he)) else 0
+  let g' : Finset (Fin m) → UltraTuple N U m → ℝ := fun e x ↦
+    if he : #e = r then f' e (x.reindex (e.orderEmbOfFin he)) else 0
+  have hg_meas : ∀ e ∈ F, @Measurable _ _ (mS e) _ (g e) := fun e he ↦ by
+    have hre := hF e he
+    have heq : g e = f e ∘ UltraTuple.reindex (e.orderEmbOfFin hre) := funext fun x ↦ by
+      dsimp only [g, Function.comp_def]; rw [dite_eq_left_of_eq_true (eq_true hre)]
+    have hmS_eq : mS e =
+        MeasurableSpace.comap (UltraTuple.reindex (e.orderEmbOfFin hre))
+          (loebMeasurableSpace hN U r) := dite_eq_left_of_eq_true (eq_true hre)
+    rw [heq, hmS_eq]
+    exact (hf e he).comp (comap_measurable _)
+  have hg'_meas : ∀ e ∈ F, @Measurable _ _ (mL e) _ (g' e) := fun e he ↦ by
+    have hre := hF e he
+    have heq : g' e = f' e ∘ UltraTuple.reindex (e.orderEmbOfFin hre) := funext fun x ↦ by
+      dsimp only [g', Function.comp_def]; rw [dite_eq_left_of_eq_true (eq_true hre)]
+    have hmL_eq : mL e =
+        MeasurableSpace.comap (UltraTuple.reindex (e.orderEmbOfFin hre)) (lowerSigma hN U r) :=
+      dite_eq_left_of_eq_true (eq_true hre)
+    rw [heq, hmL_eq]
+    exact (hf' e he).comp (comap_measurable _)
+  have hg_bdd : ∀ e ∈ F, ∃ C, ∀ x, |g e x| ≤ C := fun e he ↦ by
+    refine ⟨Cf e, fun x ↦ ?_⟩
+    simp only [g, hF e he, ↓reduceDIte]
+    exact hbf e he _
+  have hg'_bdd : ∀ e ∈ F, ∃ C, ∀ x, |g' e x| ≤ C := fun e he ↦ by
+    refine ⟨Cf' e, fun x ↦ ?_⟩
+    simp only [g', hF e he, ↓reduceDIte]
+    exact hbf' e he _
+  have hce : ∀ e ∈ F, g' e =ᵐ[μm] μm[g e | mL e] := fun e he ↦ by
+    have hre := hF e he
+    let _ : MeasurableSpace (UltraTuple N U r) := loebMeasurableSpace hN U r
+    let μr := loebMeasure hN hU r
+    let _ : IsProbabilityMeasure μr := isProbabilityMeasure_loebMeasure hN hU
+    let qe := UltraTuple.reindex (N := N) (U := U) (e.orderEmbOfFin hre)
+    have hmp_e : MeasurePreserving qe μm μr :=
+      measurePreserving_reindex hN hU (e.orderEmbOfFin hre).injective
+    have hce1 : (fun x ↦ f' e (qe x)) =ᵐ[μm] (fun x ↦ μr[f e | lowerSigma hN U r] (qe x)) :=
+      hmp_e.quasiMeasurePreserving.ae (hae_ce e he)
+    have hf_int : Integrable (f e) μr :=
+      Integrable.of_bound (hf e he).aestronglyMeasurable (Cf e)
+        (Eventually.of_forall (hbf e he))
+    have hce2 : μm[f e ∘ qe | (lowerSigma hN U r).comap qe] =ᵐ[μm]
+        (μr[f e | lowerSigma hN U r]) ∘ qe := by
+      have hm_le : (lowerSigma hN U r).comap qe ≤ loebMeasurableSpace hN U m :=
+        (MeasurableSpace.comap_mono (lowerSigma_le_loeb hN hU r)).trans hmp_e.measurable.comap_le
+      have hce_smeas : StronglyMeasurable[(lowerSigma hN U r).comap qe]
+          ((μr[f e | lowerSigma hN U r]) ∘ qe) :=
+        (stronglyMeasurable_condExp (μ := μr) (m := lowerSigma hN U r)
+          (f := f e)).comp_measurable (measurable_iff_comap_le.mpr le_rfl)
+      refine (ae_eq_condExp_of_forall_setIntegral_eq hm_le
+        (hmp_e.integrable_comp_of_integrable hf_int)
+        (fun _ _ _ ↦ (hmp_e.integrable_comp_of_integrable
+          (integrable_condExp (μ := μr) (m := lowerSigma hN U r) (f := f e))).integrableOn) ?_
+        hce_smeas.aestronglyMeasurable).symm
+      rintro _ ⟨s, hs, rfl⟩ _
+      have hset (k : UltraTuple N U r → ℝ) (hk : AEStronglyMeasurable k μr) :
+          ∫ x in qe ⁻¹' s, k (qe x) ∂μm = ∫ y in s, k y ∂μr := by
+        rw [← hmp_e.map_eq] at hk ⊢
+        exact (setIntegral_map ((lowerSigma_le_loeb hN hU r) s hs) hk hmp_e.aemeasurable).symm
+      exact (hset _ (integrable_condExp (μ := μr) (m := lowerSigma hN U r)
+          (f := f e)).aestronglyMeasurable).trans
+        ((setIntegral_condExp (lowerSigma_le_loeb hN hU r) hf_int hs).trans
+          (hset (f e) hf_int.aestronglyMeasurable).symm)
+    have hg_eq : g e = f e ∘ qe := funext fun x ↦ by
+      dsimp only [g, Function.comp_def, qe]; rw [dite_eq_left_of_eq_true (eq_true hre)]
+    have hg'_eq : g' e = fun x ↦ f' e (qe x) := funext fun x ↦ by
+      dsimp only [g', qe]; rw [dite_eq_left_of_eq_true (eq_true hre)]
+    have hmL_eq : mL e = (lowerSigma hN U r).comap qe := dite_eq_left_of_eq_true (eq_true hre)
+    rw [hg_eq, hg'_eq, hmL_eq]
+    exact hce1.trans hce2.symm
+  let T : κ → Finset (Fin m) := fun k ↦ Finset.univ.image (ψ k)
+  let mT : κ → MeasurableSpace (UltraTuple N U m) := fun k ↦
+    MeasurableSpace.comap (UltraTuple.reindex (ψ k)) (loebMeasurableSpace hN U (q k))
+  have hmT_le : ∀ k ∈ K, mT k ≤ loebMeasurableSpace hN U m := fun k _ ↦ by
+    let _ : MeasurableSpace (UltraTuple N U (q k)) := loebMeasurableSpace hN U (q k)
+    exact (measurePreserving_reindex hN hU (hψ k)).measurable.comap_le
+  have hmT_comap : ∀ k ∈ K, (mT k).comap p ≤ @LoebProduct.subSigma m V hFin hNE U (T k) :=
+    fun k _ ↦ comap_reindex_fullProjTuple_le hN hU (ψ k) (hψ k) hNE
+  have hh_meas : ∀ k ∈ K, @Measurable _ _ (mT k) _ (fun x ↦ h k (x.reindex (ψ k))) :=
+    fun k _ ↦ (hh k).comp (comap_measurable _)
+  have hh_bdd : ∀ k ∈ K, ∃ C, ∀ x : UltraTuple N U m, |h k (x.reindex (ψ k))| ≤ C :=
+    fun k _ ↦ ⟨Ch k, fun x ↦ hbh k (x.reindex (ψ k))⟩
+  have hmain := @LoebProduct.loeb_counting_prod_eq_condExp_of_measurePreserving
+    m V hFin hNE U hU (UltraTuple N U m) (loebMeasurableSpace hN U m) μm _ p hp F hF_anti
+    mS mL hmS_le hmL_le hmS_comap hmL_comap h_ae g g' hg_meas hg_bdd hg'_meas hg'_bdd hce
+    κ K T hmiss mT hmT_le hmT_comap (fun k x ↦ h k (x.reindex (ψ k))) hh_meas hh_bdd
+  have hLHS : (fun x : UltraTuple N U m ↦
+        (∏ e ∈ F.attach, f e.val (x.reindex (e.val.orderEmbOfFin (hF e.val e.property)))) *
+          (∏ k ∈ K, h k (x.reindex (ψ k)))) =
+      fun x ↦ (∏ e ∈ F, g e x) * (∏ k ∈ K, h k (x.reindex (ψ k))) := by
+    funext x; rw [← Finset.prod_attach F (fun e ↦ g e x)]
+    congr 1; exact Finset.prod_congr rfl fun e _ ↦ by simp [g, hF e.val e.property]
+  have hRHS : (fun x : UltraTuple N U m ↦
+        (∏ e ∈ F.attach, f' e.val (x.reindex (e.val.orderEmbOfFin (hF e.val e.property)))) *
+          (∏ k ∈ K, h k (x.reindex (ψ k)))) =
+      fun x ↦ (∏ e ∈ F, g' e x) * (∏ k ∈ K, h k (x.reindex (ψ k))) := by
+    funext x; rw [← Finset.prod_attach F (fun e ↦ g' e x)]
+    congr 1; exact Finset.prod_congr rfl fun e _ ↦ by simp [g', hF e.val e.property]
+  rw [hLHS, hRHS]
+  exact hmain
+
+end LoebProductBridge
 
 /-- Replacing a single factor `f (x|_e)` by a bounded `lowerSigma`-measurable conditional
 expectation `f' (x|_e)` when multiplied by any finite product of factors `g i (x|_{φ i})` each
@@ -392,104 +842,22 @@ theorem loeb_integral_replace_subset (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ
         (∏ i : ι, g i (x.reindex (φ i))) ∂(loebMeasure hN hU m) =
       ∫ x, f' (x.reindex (e.orderEmbOfFin he)) *
         (∏ i : ι, g i (x.reindex (φ i))) ∂(loebMeasure hN hU m) := by
-  classical
-  have hce : #eᶜ = m - j := by rw [Finset.card_compl, Fintype.card_fin, he]
-  have hjle : j ≤ m := he ▸ (Finset.card_le_univ e).trans_eq (Fintype.card_fin m)
-  let toFun : Fin (j + (m - j)) → Fin m :=
-    Fin.addCases (motive := fun _ ↦ Fin m)
-      (fun a ↦ e.orderEmbOfFin he a) (fun b ↦ eᶜ.orderEmbOfFin hce b)
-  have htoFun_inj : Function.Injective toFun := by
-    intro u v
-    refine Fin.addCases (fun a₁ ↦ ?_) (fun b₁ ↦ ?_) u
-    · refine Fin.addCases (fun a₂ ↦ ?_) (fun b₂ ↦ ?_) v
-      · intro h; simp only [toFun, Fin.addCases_left] at h
-        exact congrArg (Fin.castAdd (m - j)) ((e.orderEmbOfFin he).injective h)
-      · intro h; simp only [toFun, Fin.addCases_left, Fin.addCases_right] at h
-        have h1 := e.orderEmbOfFin_mem he a₁
-        have h2 := Finset.mem_compl.mp (eᶜ.orderEmbOfFin_mem hce b₂)
-        rw [h] at h1; exact absurd h1 h2
-    · refine Fin.addCases (fun a₂ ↦ ?_) (fun b₂ ↦ ?_) v
-      · intro h; simp only [toFun, Fin.addCases_left, Fin.addCases_right] at h
-        have h1 := e.orderEmbOfFin_mem he a₂
-        have h2 := Finset.mem_compl.mp (eᶜ.orderEmbOfFin_mem hce b₁)
-        rw [← h] at h1; exact absurd h1 h2
-      · intro h; simp only [toFun, Fin.addCases_right] at h
-        exact congrArg (Fin.natAdd j) ((eᶜ.orderEmbOfFin hce).injective h)
-  let σ : Fin (j + (m - j)) ≃ Fin m := Equiv.ofBijective toFun
-    ((Fintype.bijective_iff_injective_and_card toFun).mpr
-      ⟨htoFun_inj, by simp [Fintype.card_fin, Nat.add_sub_of_le hjle]⟩)
-  let G : UltraTuple N U (j + (m - j)) → ℝ :=
-    fun w ↦ ∏ i : ι, g i (w.reindex (σ.symm ∘ φ i))
-  have hG_meas : Measurable[loebMeasurableSpace hN U (j + (m - j))] G := by
-    let _ : MeasurableSpace (UltraTuple N U (j + (m - j))) :=
-      loebMeasurableSpace hN U (j + (m - j))
-    refine Finset.measurable_prod Finset.univ fun i _ ↦ ?_
-    let _ : MeasurableSpace (UltraTuple N U (p i)) := loebMeasurableSpace hN U (p i)
-    exact (hg i).comp (measurePreserving_reindex hN hU (σ.symm.injective.comp (hφ i))).measurable
-  have hG_bound : ∀ w, |G w| ≤ ∏ i : ι, Cg i := fun w ↦
-    prod_abs_le_prod Finset.univ fun i _ ↦ hbg i _
-  have hG_slice : ∀ᵐ z ∂(loebMeasure hN hU (m - j)),
-      Measurable[lowerSigma hN U j] (fun y ↦ G (appendTuple y z)) := by
-    let _ : MeasurableSpace (UltraTuple N U (m - j)) := loebMeasurableSpace hN U (m - j)
-    have hfactor_slice : ∀ i : ι, ∀ᵐ z ∂(loebMeasure hN hU (m - j)),
-        Measurable[lowerSigma hN U j]
-          (fun y ↦ g i ((appendTuple y z).reindex (σ.symm ∘ φ i))) := by
-      intro i
-      obtain ⟨a₀, ha₀, hne⟩ := hmiss i
-      let i₀ : Fin j := (e.orderIsoOfFin he).symm ⟨a₀, ha₀⟩
-      let S : Finset (Fin j) := Finset.univ.erase i₀
-      have hS_lt : #S < j := by
-        simpa [S, Fintype.card_fin] using Finset.card_erase_lt_of_mem (Finset.mem_univ i₀)
-      have hS_in : ∀ t : Fin (p i), (h : ((σ.symm ∘ φ i) t).1 < j) →
-          (⟨((σ.symm ∘ φ i) t).1, h⟩ : Fin j) ∈ S := by
-        intro t h
-        refine Finset.mem_erase.mpr ⟨?_, Finset.mem_univ _⟩
-        intro heq
-        have hidx : (σ.symm ∘ φ i) t = Fin.castAdd (m - j) i₀ := by
-          ext; simpa using congrArg Fin.val heq
-        have hσ_eq : φ i t = σ (Fin.castAdd (m - j) i₀) := by
-          rw [← hidx]; simp
-        have hσ_val : σ (Fin.castAdd (m - j) i₀) = e.orderEmbOfFin he i₀ := by
-          simp [σ, toFun]
-        have hval : e.orderEmbOfFin he i₀ = a₀ := by
-          change ((e.orderIsoOfFin he) ((e.orderIsoOfFin he).symm ⟨a₀, ha₀⟩)).1 = a₀
-          simp
-        exact hne t (hσ_eq.trans (hσ_val.trans hval))
-      have hae_i := ae_measurable_slice_reindex_faceSigma hN hU
-        (σ.symm.injective.comp (hφ i)) hS_in (hg i) (hbg i)
-      exact hae_i.mono fun z hz ↦ hz.mono (faceSigma_le_lowerSigma hN hS_lt) le_rfl
-    refine (ae_all_iff.mpr hfactor_slice).mono fun z hz ↦ ?_
-    let _ : MeasurableSpace (UltraTuple N U j) := lowerSigma hN U j
-    exact Finset.measurable_prod Finset.univ fun i _ ↦ hz i
-  have hLHS : ∫ x, f (x.reindex (e.orderEmbOfFin he)) *
-        (∏ i : ι, g i (x.reindex (φ i))) ∂(loebMeasure hN hU m) =
-      ∫ w, f (w.reindex (Fin.castAdd (m - j))) * G w ∂(loebMeasure hN hU (j + (m - j))) := by
-    rw [← integral_reindex_equiv hN hU σ]
-    congr 1; funext x
-    have h1 : (x.reindex σ).reindex (Fin.castAdd (m - j)) = x.reindex (e.orderEmbOfFin he) := by
-      ext a; change x (σ (Fin.castAdd (m - j) a)) = x (e.orderEmbOfFin he a)
-      simp [σ, toFun]
-    have h2 : G (x.reindex σ) = ∏ i : ι, g i (x.reindex (φ i)) := by
-      dsimp only [G]
-      refine Finset.prod_congr rfl fun i _ ↦ ?_
-      congr 1; ext t; simp
-    rw [h1, h2]
-  have hRHS : ∫ x, f' (x.reindex (e.orderEmbOfFin he)) *
-        (∏ i : ι, g i (x.reindex (φ i))) ∂(loebMeasure hN hU m) =
-      ∫ w, f' (w.reindex (Fin.castAdd (m - j))) * G w ∂(loebMeasure hN hU (j + (m - j))) := by
-    rw [← integral_reindex_equiv hN hU σ]
-    congr 1; funext x
-    have h1 : (x.reindex σ).reindex (Fin.castAdd (m - j)) = x.reindex (e.orderEmbOfFin he) := by
-      ext a; change x (σ (Fin.castAdd (m - j) a)) = x (e.orderEmbOfFin he a)
-      simp [σ, toFun]
-    have h2 : G (x.reindex σ) = ∏ i : ι, g i (x.reindex (φ i)) := by
-      dsimp only [G]
-      refine Finset.prod_congr rfl fun i _ ↦ ?_
-      congr 1; ext t; simp
-    rw [h1, h2]
-  rw [hLHS, hRHS]
-  exact loeb_integral_mul_eq_condExp hN hU (lowerSigma_le_loeb hN hU j)
-    hf hbf hf' hbf' hae_ce hG_meas hG_bound hG_slice
+  have hmiss' : ∀ e' ∈ ({e} : Finset (Finset (Fin m))), ∀ i ∈ (Finset.univ : Finset ι),
+      ¬ (e' ⊆ Finset.univ.image (φ i)) := by
+    intro e' he' i _ hsub
+    rw [Finset.mem_singleton] at he'
+    subst he'
+    obtain ⟨a, hae, hne⟩ := hmiss i
+    rcases Finset.mem_image.mp (hsub hae) with ⟨t, _, ht⟩
+    exact hne t ht
+  have hcore := loeb_counting_core hN hU {e}
+    (fun _ h ↦ by rw [Finset.mem_singleton.mp h, he]) (fun _ ↦ f) (fun _ ↦ f') (fun _ ↦ Cf)
+    (fun _ ↦ Cf') (fun _ _ ↦ hf) (fun _ _ ↦ hbf) (fun _ _ ↦ hf') (fun _ _ ↦ hbf')
+    (fun _ _ ↦ hae_ce) Finset.univ φ hφ hmiss' g Cg hg hbg
+  have hattach : ({e} : Finset (Finset (Fin m))).attach = {⟨e, Finset.mem_singleton_self e⟩} := by
+    ext ⟨a, ha⟩
+    simp [Finset.mem_singleton.mp ha]
+  simpa only [hattach, Finset.prod_singleton] using hcore
 
 /-- **Loeb Hypergraph Counting Lemma** (with optional lower-arity weight product):
 for any family `F` of `r`-element subsets of `Fin m`, any finite family of lower-arity factors
@@ -511,126 +879,21 @@ theorem loeb_counting_lemma (hN : ∀ n, 0 < N n) (hU : (U : Filter ℕ) ≤ atT
     (h : ∀ k : κ, UltraTuple N U (q k) → ℝ) (Ch : κ → ℝ)
     (hh : ∀ k, Measurable[loebMeasurableSpace hN U (q k)] (h k))
     (hbh : ∀ k x, |h k x| ≤ Ch k) :
-    ∫ x, (∏ e ∈ F.attach, f e.1 (x.reindex (e.1.orderEmbOfFin (hF e.1 e.2)))) *
+    ∫ x, (∏ e ∈ F.attach, f e.val (x.reindex (e.val.orderEmbOfFin (hF e.val e.property)))) *
         (∏ k : κ, h k (x.reindex (ψ k))) ∂(loebMeasure hN hU m) =
-      ∫ x, (∏ e ∈ F.attach, f' e.1 (x.reindex (e.1.orderEmbOfFin (hF e.1 e.2)))) *
+      ∫ x, (∏ e ∈ F.attach, f' e.val (x.reindex (e.val.orderEmbOfFin (hF e.val e.property)))) *
         (∏ k : κ, h k (x.reindex (ψ k))) ∂(loebMeasure hN hU m) := by
-  classical
-  suffices hstep : ∀ S : Finset {e // e ∈ F},
-      ∫ x, (∏ e ∈ F.attach,
-          (if e ∈ S then f' e.1 else f e.1) (x.reindex (e.1.orderEmbOfFin (hF e.1 e.2)))) *
-        (∏ k : κ, h k (x.reindex (ψ k))) ∂(loebMeasure hN hU m) =
-      ∫ x, (∏ e ∈ F.attach, f e.1 (x.reindex (e.1.orderEmbOfFin (hF e.1 e.2)))) *
-        (∏ k : κ, h k (x.reindex (ψ k))) ∂(loebMeasure hN hU m) by
-    have hfull := hstep F.attach
-    refine hfull.symm.trans ?_
-    congr 1; funext x; congr 1
-    refine Finset.prod_congr rfl fun e he ↦ ?_
-    simp [he]
-  intro S
-  induction S using Finset.induction_on with
-  | empty => simp
-  | @insert e₀ S he₀ ih =>
-    rw [← ih]
-    let ι₁ := {e : {e // e ∈ F} // e ≠ e₀}
-    let ι := Sum ι₁ κ
-    let p : ι → ℕ := Sum.elim (fun _ ↦ r) q
-    let φ : ∀ i : ι, Fin (p i) → Fin m :=
-      Sum.rec (fun i ↦ i.1.1.orderEmbOfFin (hF i.1.1 i.1.2)) ψ
-    let g : ∀ i : ι, UltraTuple N U (p i) → ℝ :=
-      Sum.rec (fun i ↦ if i.1 ∈ S then f' i.1.1 else f i.1.1) h
-    let Cg : ι → ℝ :=
-      Sum.elim (fun i ↦ if i.1 ∈ S then Cf' i.1.1 else Cf i.1.1) Ch
-    have hφ : ∀ i : ι, Function.Injective (φ i) := by
-      rintro (i | k)
-      · exact (i.1.1.orderEmbOfFin (hF i.1.1 i.1.2)).injective
-      · exact hψ k
-    have hg : ∀ i : ι, Measurable[loebMeasurableSpace hN U (p i)] (g i) := by
-      rintro (i | k)
-      · change Measurable[loebMeasurableSpace hN U r] (if i.1 ∈ S then f' i.1.1 else f i.1.1)
-        by_cases hi : i.1 ∈ S
-        · simp only [hi, ↓reduceIte]
-          exact (hf' i.1.1 i.1.2).mono (lowerSigma_le_loeb hN hU r) le_rfl
-        · simp only [hi, ↓reduceIte]; exact hf i.1.1 i.1.2
-      · exact hh k
-    have hbg : ∀ i : ι, ∀ y, |g i y| ≤ Cg i := by
-      rintro (i | k) y
-      · change |(if i.1 ∈ S then f' i.1.1 else f i.1.1) y| ≤
-            if i.1 ∈ S then Cf' i.1.1 else Cf i.1.1
-        by_cases hi : i.1 ∈ S
-        · simp only [hi, ↓reduceIte]; exact hbf' i.1.1 i.1.2 y
-        · simp only [hi, ↓reduceIte]; exact hbf i.1.1 i.1.2 y
-      · exact hbh k y
-    have hmiss : ∀ i : ι, ∃ a ∈ e₀.1, ∀ t : Fin (p i), φ i t ≠ a := by
-      rintro (i | k)
-      · have hne : e₀.1 ≠ i.1.1 := fun h ↦ i.2 (Subtype.ext h.symm)
-        have hnsub : ¬ e₀.1 ⊆ i.1.1 := fun hsub ↦
-          hne (Finset.eq_of_subset_of_card_le hsub (by rw [hF e₀.1 e₀.2, hF i.1.1 i.1.2]))
-        obtain ⟨a, ha0, hani⟩ := Finset.not_subset.mp hnsub
-        refine ⟨a, ha0, fun t ht ↦ hani ?_⟩
-        rw [← ht]
-        exact i.1.1.orderEmbOfFin_mem (hF i.1.1 i.1.2) t
-      · have hcard_lt : #(Finset.univ.image (ψ k)) < #e₀.1 := by
-          calc #(Finset.univ.image (ψ k)) ≤ #(Finset.univ : Finset (Fin (q k))) :=
-                Finset.card_image_le
-            _ = q k := by simp
-            _ < r := hq k
-            _ = #e₀.1 := (hF e₀.1 e₀.2).symm
-        have hnsub : ¬ e₀.1 ⊆ Finset.univ.image (ψ k) := fun hsub ↦
-          not_le_of_gt hcard_lt (Finset.card_le_card hsub)
-        obtain ⟨a, ha0, hani⟩ := Finset.not_subset.mp hnsub
-        refine ⟨a, ha0, fun t ht ↦ hani (Finset.mem_image.mpr ⟨t, Finset.mem_univ t, ht⟩)⟩
-    have hprod_split : ∀ (h₀ : UltraTuple N U r → ℝ) (x : UltraTuple N U m),
-        h₀ (x.reindex (e₀.1.orderEmbOfFin (hF e₀.1 e₀.2))) *
-          (∏ i : ι, g i (x.reindex (φ i))) =
-        (∏ e ∈ F.attach,
-          (if e = e₀ then h₀ else if e ∈ S then f' e.1 else f e.1)
-            (x.reindex (e.1.orderEmbOfFin (hF e.1 e.2)))) *
-        (∏ k : κ, h k (x.reindex (ψ k))) := by
-      intro h₀ x
-      rw [Fintype.prod_sum_type, ← mul_assoc]
-      congr 1
-      rw [← Finset.mul_prod_erase F.attach _ (Finset.mem_attach F e₀)]
-      simp only [↓reduceIte]
-      congr 1
-      refine Finset.prod_bij (fun (i : ι₁) _ ↦ i.1) ?_ ?_ ?_ ?_
-      · intro i _; exact Finset.mem_erase.mpr ⟨i.2, Finset.mem_attach F i.1⟩
-      · intro i₁ _ i₂ _ h; exact Subtype.ext h
-      · intro e he
-        have hne := (Finset.mem_erase.mp he).1
-        exact ⟨⟨e, hne⟩, Finset.mem_univ _, rfl⟩
-      · intro i _
-        simp only [i.2, ↓reduceIte, g, φ]; rfl
-    have hL : (fun x : UltraTuple N U m ↦ (∏ e ∈ F.attach,
-          (if e ∈ insert e₀ S then f' e.1 else f e.1)
-            (x.reindex (e.1.orderEmbOfFin (hF e.1 e.2)))) *
-          (∏ k : κ, h k (x.reindex (ψ k)))) =
-        fun x : UltraTuple N U m ↦ f' e₀.1 (x.reindex (e₀.1.orderEmbOfFin (hF e₀.1 e₀.2))) *
-          (∏ i : ι, g i (x.reindex (φ i))) := by
-      funext x
-      rw [hprod_split (f' e₀.1) x]
-      congr 1
-      refine Finset.prod_congr rfl fun e _ ↦ ?_
-      by_cases h : e = e₀
-      · subst h; simp
-      · simp [h]
-    have hR : (fun x : UltraTuple N U m ↦ (∏ e ∈ F.attach,
-          (if e ∈ S then f' e.1 else f e.1)
-            (x.reindex (e.1.orderEmbOfFin (hF e.1 e.2)))) *
-          (∏ k : κ, h k (x.reindex (ψ k)))) =
-        fun x : UltraTuple N U m ↦ f e₀.1 (x.reindex (e₀.1.orderEmbOfFin (hF e₀.1 e₀.2))) *
-          (∏ i : ι, g i (x.reindex (φ i))) := by
-      funext x
-      rw [hprod_split (f e₀.1) x]
-      congr 1
-      refine Finset.prod_congr rfl fun e _ ↦ ?_
-      by_cases h : e = e₀
-      · subst h; simp [he₀]
-      · simp [h]
-    rw [hL, hR]
-    exact (loeb_integral_replace_subset hN hU e₀.1 (hF e₀.1 e₀.2)
-      (hf e₀.1 e₀.2) (hbf e₀.1 e₀.2) (hf' e₀.1 e₀.2) (hbf' e₀.1 e₀.2) (hae_ce e₀.1 e₀.2)
-      φ hφ hmiss g Cg hg hbg).symm
+  have hmiss : ∀ e ∈ F, ∀ k ∈ (Finset.univ : Finset κ), ¬ (e ⊆ Finset.univ.image (ψ k)) := by
+    intro e he k _ hsub
+    have hcard : #(Finset.univ.image (ψ k)) < #e := by
+      calc #(Finset.univ.image (ψ k)) ≤ #(Finset.univ : Finset (Fin (q k))) :=
+            Finset.card_image_le
+        _ = q k := by simp
+        _ < r := hq k
+        _ = #e := (hF e he).symm
+    exact not_le_of_gt hcard (Finset.card_le_card hsub)
+  exact loeb_counting_core hN hU F hF f f' Cf Cf' hf hbf hf' hbf' hae_ce Finset.univ
+    ψ hψ hmiss h Ch hh hbh
 
 end LoebCounting
 

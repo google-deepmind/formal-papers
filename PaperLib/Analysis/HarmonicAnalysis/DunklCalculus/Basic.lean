@@ -30,6 +30,11 @@ deformed Weyl relations, twisted Leibniz rule, `[D_i, D_j] = 0`, and `[D_i, r^m]
   `DunklCalculus.dunklOp_mul`, `DunklCalculus.dunklOp_comm`,
   `DunklCalculus.commutatorOp_dunklOp_dunklOp`, `DunklCalculus.commutatorOp_dunklOp_radialZPowOp`,
   `DunklCalculus.dunklOp_coordOp_one_apply`.
+
+## References
+
+* Christiane Quesne, *Dynamical and invariance algebras of the $d$-dimensional Dunkl-Coulomb
+  problem*, arXiv:2410.07862 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -333,7 +338,8 @@ theorem reflOp_def : reflOp d i = (SmoothMap.compCLM ℂ (coordRefl d i)
   rfl
 
 @[simp, grind =] theorem reflOp_apply :
-    reflOp d i f x = f ⟨coordRefl d i x.1, coordRefl_mem_regularLocusOpens_iff.mpr x.2⟩ := by
+    reflOp d i f x =
+        f ⟨coordRefl d i x.val, coordRefl_mem_regularLocusOpens_iff.mpr x.property⟩ := by
   rw [reflOp_def]
   exact SmoothMap.compCLM_apply ℂ (coordRefl d i) (coordRefl d i).contDiff.contDiffOn
     (mapsTo_coordRefl_regularLocusOpens d i) f x
@@ -363,7 +369,7 @@ def coordOp : Module.End ℂ (SmoothMap (regularLocusOpens d) ℂ) :=
 theorem coordOp_def : coordOp d i = mulBySmooth (SmoothMap.ofContDiff (fun y ↦ (y i : ℂ))
     (Complex.ofRealCLM.contDiff.comp (EuclideanSpace.proj (𝕜 := ℝ) i).contDiff)) := by rfl
 
-@[simp, grind =] theorem coordOp_apply : coordOp d i f x = (x.1 i : ℂ) * f x := by
+@[simp, grind =] theorem coordOp_apply : coordOp d i f x = (x.val i : ℂ) * f x := by
   rw [coordOp_def, mulBySmooth_apply]; rfl
 
 /-- Zero-extension formula `(coordOp d i f).extend y = (y i : ℂ) * f.extend y` on `ℝᵈ`. -/
@@ -387,7 +393,7 @@ theorem coordInvOp_def : coordInvOp d i =
         (s := regularLocusOpens d)).inv fun _ hy ↦
           Complex.ofReal_ne_zero.mpr (mem_regularLocusOpens_iff.mp hy i))) := by rfl
 
-@[simp, grind =] theorem coordInvOp_apply : coordInvOp d i f x = (x.1 i : ℂ)⁻¹ * f x := by
+@[simp, grind =] theorem coordInvOp_apply : coordInvOp d i f x = (x.val i : ℂ)⁻¹ * f x := by
   rw [coordInvOp_def, mulBySmooth_apply]; rfl
 
 /-- Zero-extension formula `(coordInvOp d i f).extend y = (y i : ℂ)⁻¹ * f.extend y` on `ℝᵈ`. -/
@@ -404,7 +410,7 @@ def radialSqOp : Module.End ℂ (SmoothMap (regularLocusOpens d) ℂ) := ∑ j :
 theorem radialSqOp_def : radialSqOp d = ∑ j : Fin d, coordOp d j ^ 2 := by rfl
 
 @[simp, grind =] theorem radialSqOp_apply :
-    radialSqOp d f x = ((‖x.1‖ ^ 2 : ℝ) : ℂ) * f x := by
+    radialSqOp d f x = ((‖x.val‖ ^ 2 : ℝ) : ℂ) * f x := by
   let ev : SmoothMap (regularLocusOpens d) ℂ →+ ℂ :=
     { toFun := fun u ↦ u x
       map_zero' := by simp
@@ -413,7 +419,7 @@ theorem radialSqOp_def : radialSqOp d = ∑ j : Fin d, coordOp d j ^ 2 := by rfl
     map_sum ev (fun j ↦ (coordOp d j ^ 2) f) Finset.univ
   rw [radialSqOp_def, LinearMap.sum_apply, hsum0]
   have hsum : ∑ j : Fin d, (coordOp d j ^ 2) f x =
-      (∑ j : Fin d, ((x.1 j ^ 2 : ℝ) : ℂ)) * f x := by
+      (∑ j : Fin d, ((x.val j ^ 2 : ℝ) : ℂ)) * f x := by
     rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp [sq, mul_apply_eq_comp, mul_assoc]
   rw [hsum, ← Complex.ofReal_sum, EuclideanSpace.norm_sq_eq]; congr 1; push_cast
@@ -436,7 +442,7 @@ theorem partialOp_def : partialOp d i =
     (SmoothMap.partialDerivCLM (Ω := regularLocusOpens d) (F := ℂ) ℂ i).toLinearMap := by rfl
 
 @[simp, grind =] theorem partialOp_apply :
-    partialOp d i f x = fderiv ℝ f.extend x.1 (EuclideanSpace.single i 1) :=
+    partialOp d i f x = fderiv ℝ f.extend x.val (EuclideanSpace.single i 1) :=
   SmoothMap.lineDerivCLM_apply_eq_fderiv ℂ (EuclideanSpace.single i 1) f x
 
 /-- Classical product rule `∂_i(f * g) = (∂_i f) * g + f * (∂_i g)` on
@@ -494,7 +500,7 @@ def radialOp : Module.End ℂ (SmoothMap (regularLocusOpens d) ℂ) :=
 theorem radialOp_def : radialOp d = mulBySmooth (SmoothMap.ofContDiffOn (fun y ↦ (‖y‖ : ℂ))
     (contDiffOn_norm_coe_regularLocusOpens d)) := by rfl
 
-@[simp, grind =] theorem radialOp_apply : radialOp d f x = (‖x.1‖ : ℂ) * f x := by
+@[simp, grind =] theorem radialOp_apply : radialOp d f x = (‖x.val‖ : ℂ) * f x := by
   rw [radialOp_def, mulBySmooth_apply, SmoothMap.ofContDiffOn_apply]
 
 /-- Zero-extension formula `(radialOp d f).extend y = (‖y‖ : ℂ) * f.extend y` on `ℝᵈ`. -/
@@ -519,7 +525,7 @@ theorem radialInvOp_def : radialInvOp d =
           (mem_regularLocusOpens_iff_mem_regularLocus.mp hy)))) := by
   rfl
 
-@[simp, grind =] theorem radialInvOp_apply : radialInvOp d f x = (‖x.1‖ : ℂ)⁻¹ * f x := by
+@[simp, grind =] theorem radialInvOp_apply : radialInvOp d f x = (‖x.val‖ : ℂ)⁻¹ * f x := by
   rw [radialInvOp_def, mulBySmooth_apply, SmoothMap.ofContDiffOn_apply]
 
 /-- Zero-extension formula `(radialInvOp d f).extend y = (‖y‖ : ℂ)⁻¹ * f.extend y` on `ℝᵈ`. -/
@@ -540,7 +546,7 @@ theorem radialZPowOp_def : radialZPowOp d m =
       (contDiffOn_norm_zpow_regularLocusOpens d m)) := by rfl
 
 @[simp, grind =] theorem radialZPowOp_apply :
-    radialZPowOp d m f x = ((‖x.1‖ ^ m : ℝ) : ℂ) * f x := by
+    radialZPowOp d m f x = ((‖x.val‖ ^ m : ℝ) : ℂ) * f x := by
   rw [radialZPowOp_def, mulBySmooth_apply, SmoothMap.ofContDiffOn_apply]
 
 /-- Zero-extension formula `(radialZPowOp d m f).extend y = ((‖y‖ ^ m : ℝ) : ℂ) * f.extend y`. -/
@@ -560,7 +566,8 @@ theorem extend_radialZPowOp (y : EuclideanSpace ℝ (Fin d)) :
 theorem radialZPowOp_add : radialZPowOp d (m + n) = radialZPowOp d m * radialZPowOp d n := by
   ext f x
   rw [mul_apply_eq_comp, radialZPowOp_apply, radialZPowOp_apply, radialZPowOp_apply]
-  have hn0 : (‖x.1‖ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (norm_ne_zero_of_mem_regularLocus x.2)
+  have hn0 : (‖x.val‖ : ℂ) ≠ 0 :=
+      Complex.ofReal_ne_zero.mpr (norm_ne_zero_of_mem_regularLocus x.property)
   push_cast; rw [zpow_add₀ hn0, mul_assoc]
 
 /-- Nonnegative integer radial powers agree with operator powers `r^k`. -/
@@ -593,9 +600,9 @@ theorem dunklOp_def : dunklOp μ i =
 
 /-- Explicit pointwise formula `(D_i f)(x) = ∂_i f(x) + μ_i x_i⁻¹ (f(x) - f(σ_i x))` on `Ω_d`. -/
 theorem dunklOp_apply (f : SmoothMap (regularLocusOpens d) ℂ) (x : regularLocusOpens d) :
-    dunklOp μ i f x = fderiv ℝ f.extend x.1 (EuclideanSpace.single i 1) +
-      (μ i : ℂ) * (x.1 i : ℂ)⁻¹ *
-        (f x - f ⟨coordRefl d i x.1, coordRefl_mem_regularLocusOpens_iff.mpr x.2⟩) := by
+    dunklOp μ i f x = fderiv ℝ f.extend x.val (EuclideanSpace.single i 1) +
+      (μ i : ℂ) * (x.val i : ℂ)⁻¹ *
+        (f x - f ⟨coordRefl d i x.val, coordRefl_mem_regularLocusOpens_iff.mpr x.property⟩) := by
   simp only [dunklOp_def, LinearMap.add_apply, LinearMap.smul_apply, mul_apply_eq_comp,
     LinearMap.sub_apply, one_apply_eq_self, IsAddApply.add_apply, IsSMulApply.smul_apply,
     partialOp_apply, coordInvOp_apply, IsSubApply.sub_apply, reflOp_apply]; ring
@@ -636,7 +643,7 @@ theorem coordOp_comm_coordInvOp : coordOp d i * coordInvOp d j = coordInvOp d j 
   (commutatorOp_eq_zero_iff_mul _ _).mp (commutatorOp_mulBySmooth _ _)
 
 @[simp] theorem coordOp_mul_coordInvOp : coordOp d i * coordInvOp d i = 1 := by
-  ext f x; have hxi : (x.1 i : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (x.2 i)
+  ext f x; have hxi : (x.val i : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (x.property i)
   rw [mul_apply_eq_comp, coordOp_apply, coordInvOp_apply, one_apply_eq_self, ← mul_assoc,
     mul_inv_cancel₀ hxi, one_mul]
 
@@ -697,14 +704,14 @@ end WeylNe
 private theorem partialOp_reflOp_apply (d : ℕ) (i j : Fin d)
     (f : SmoothMap (regularLocusOpens d) ℂ) (x : regularLocusOpens d) :
     partialOp d j (reflOp d i f) x =
-      fderiv ℝ f.extend (coordRefl d i x.1) (coordRefl d i (EuclideanSpace.single j 1)) := by
+      fderiv ℝ f.extend (coordRefl d i x.val) (coordRefl d i (EuclideanSpace.single j 1)) := by
   rw [partialOp_apply]
   let L := (coordRefl d i).toContinuousLinearEquiv.toContinuousLinearMap
   have hcomp : (reflOp d i f).extend = f.extend ∘ L := by
     funext y; exact extend_reflOp d i f y
-  have hdf : HasFDerivAt (f.extend ∘ L) ((fderiv ℝ f.extend (coordRefl d i x.1)).comp L) x.1 :=
-    ((f.contDiffAt_extend (coordRefl_mem_regularLocusOpens_iff.mpr x.2)).differentiableAt
-      (by simp)).hasFDerivAt.comp x.1 L.hasFDerivAt
+  have hdf : HasFDerivAt (f.extend ∘ L) ((fderiv ℝ f.extend (coordRefl d i x.val)).comp L) x.val :=
+    ((f.contDiffAt_extend (coordRefl_mem_regularLocusOpens_iff.mpr x.property)).differentiableAt
+      (by simp)).hasFDerivAt.comp x.val L.hasFDerivAt
   rw [hcomp, hdf.fderiv]; rfl
 
 private theorem coordRefl_single (d : ℕ) (i j : Fin d) :
@@ -762,8 +769,8 @@ theorem commutatorOp_partialOp_coordOp (d : ℕ) (i j : Fin d) :
   rw [commutatorOp_apply, h1, partialOp_mul]
   have hd : partialOp d i ψ x = if i = j then 1 else 0 := by
     rw [partialOp_apply]
-    have heq : ψ.extend =ᶠ[nhds x.1] (Complex.ofRealCLM.comp (EuclideanSpace.proj j)) :=
-      Filter.eventuallyEq_of_mem ((regularLocusOpens d).isOpen.mem_nhds x.2)
+    have heq : ψ.extend =ᶠ[nhds x.val] (Complex.ofRealCLM.comp (EuclideanSpace.proj j)) :=
+      Filter.eventuallyEq_of_mem ((regularLocusOpens d).isOpen.mem_nhds x.property)
         fun y hy ↦ by simp [ψ, SmoothMap.extend_apply_of_mem _ hy]
     rw [heq.fderiv_eq, ContinuousLinearMap.fderiv]
     change ((EuclideanSpace.single i (1 : ℝ) j : ℝ) : ℂ) = if i = j then 1 else 0
@@ -1008,12 +1015,12 @@ theorem commutatorOp_dunklOp_radialZPowOp : commutatorOp (dunklOp μ i) (radialZ
   rw [hmul, commutatorOp_dunklOp_mulBySmooth_of_reflOp_eq μ hrefl]; ext g x
   simp only [mulBySmooth_apply, LinearMap.smul_apply, mul_apply_eq_comp, IsSMulApply.smul_apply,
     coordOp_apply, radialZPowOp_apply, partialOp_apply]
-  have heq : φ.extend =ᶠ[nhds x.1]
+  have heq : φ.extend =ᶠ[nhds x.val]
       (Complex.ofRealCLM ∘ fun y : EuclideanSpace ℝ (Fin d) ↦ ‖y‖ ^ m) :=
-    Filter.eventuallyEq_of_mem ((regularLocusOpens d).isOpen.mem_nhds x.2)
+    Filter.eventuallyEq_of_mem ((regularLocusOpens d).isOpen.mem_nhds x.property)
       fun y hy ↦ by simp [φ, SmoothMap.extend_apply_of_mem _ hy]
-  have hdf := Complex.ofRealCLM.hasFDerivAt.comp x.1
-    (hasFDerivAt_norm_zpow_real (ne_zero_of_mem_regularLocus x.2) m)
+  have hdf := Complex.ofRealCLM.hasFDerivAt.comp x.val
+    (hasFDerivAt_norm_zpow_real (ne_zero_of_mem_regularLocus x.property) m)
   rw [heq.fderiv_eq, hdf.fderiv]
   simp only [ContinuousLinearMap.comp_apply, smul_apply, innerSL_apply_apply,
     EuclideanSpace.inner_single_right, RCLike.conj_to_real, one_mul, smul_eq_mul,

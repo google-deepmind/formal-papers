@@ -58,6 +58,9 @@ for non-convex unit-modulus quadratic optimization over `Matrix n n ℂ`.
   Cambridge University Press (2012), `doi:10.1017/cbo9781139020411`.
 - S. P. Boyd and L. Vandenberghe, *Convex Optimization*,
   Cambridge University Press (2004), `doi:10.1017/cbo9780511804441`.
+* Jinlei Xu, Zhengyu Zhu, Zheng Chu, Hehao Niu, Pei Xiao, et al., *Sum Secrecy Rate Maximization
+  for IRS-aided Multi-Cluster MIMO-NOMA Terahertz Systems*, arXiv:2305.08527 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,7 +171,7 @@ section RankOneCharacterization
 
 /-- A complex `n × n` matrix `X` is positive semidefinite with `X.rank = 1` if and only if
 `X = Matrix.vecMulVec θ (star θ)` for some nonzero `θ : n → ℂ`. -/
-theorem posSemidef_and_rank_eq_one_iff_exists_vecMulVec_ne_zero {n : Type*} [Fintype n]
+theorem posSemidef_and_rank_eq_one_iff_exists_vecMulVec_ne_zero {n : Type*} [Finite n]
     {X : _root_.Matrix n n ℂ} :
     X.PosSemidef ∧ X.rank = 1 ↔
       ∃ θ : n → ℂ, θ ≠ 0 ∧ X = _root_.Matrix.vecMulVec θ (star θ) := by
@@ -193,7 +196,7 @@ theorem posSemidef_and_rank_eq_one_iff_exists_vecMulVec_ne_zero {n : Type*} [Fin
 /-- For a nonempty finite index type `n`, a complex `n × n` matrix `X` is positive semidefinite of
 rank `1` with all diagonal entries equal to `1` if and only if `X = Matrix.vecMulVec θ (star θ)`
 for some unit-modulus vector `θ : n → ℂ` (`∀ i, ‖θ i‖ = 1`). -/
-theorem posSemidef_rank_one_diag_one_iff_unit_modulus {n : Type*} [Fintype n] [Nonempty n]
+theorem posSemidef_rank_one_diag_one_iff_unit_modulus {n : Type*} [Finite n] [Nonempty n]
     {X : _root_.Matrix n n ℂ} :
     X.PosSemidef ∧ X.rank = 1 ∧ (∀ i, X i i = 1) ↔
       ∃ θ : n → ℂ, (∀ i, ‖θ i‖ = 1) ∧ X = _root_.Matrix.vecMulVec θ (star θ) := by
@@ -274,7 +277,7 @@ theorem vecMulVec_self_eq_iff_exists_unit_smul {n : Type*} {θ₁ θ₂ : n → 
 
 /-- An element `X : Matrix.HermFrobenius n` is positive semidefinite with `X.toMatrix.rank ≤ 1`
 if and only if `X = Matrix.HermFrobenius.outerSelf v` for some `v : EuclideanSpace ℂ n`. -/
-theorem HermFrobenius.posSemidef_and_rank_le_one_iff_exists_outerSelf {n : Type*} [Fintype n]
+theorem HermFrobenius.posSemidef_and_rank_le_one_iff_exists_outerSelf {n : Type*} [Finite n]
     {X : _root_.Matrix.HermFrobenius n} :
     X.toMatrix.PosSemidef ∧ X.toMatrix.rank ≤ 1 ↔
       ∃ v : EuclideanSpace ℂ n, X = _root_.Matrix.HermFrobenius.outerSelf v := by
@@ -288,7 +291,7 @@ theorem HermFrobenius.posSemidef_and_rank_le_one_iff_exists_outerSelf {n : Type*
 /-- An element `X : Matrix.HermFrobenius n` is positive semidefinite with `X.toMatrix.rank = 1`
 if and only if `X = Matrix.HermFrobenius.outerSelf v` for some nonzero `v : EuclideanSpace ℂ n`. -/
 theorem HermFrobenius.posSemidef_and_rank_eq_one_iff_exists_outerSelf_ne_zero {n : Type*}
-    [Fintype n] {X : _root_.Matrix.HermFrobenius n} :
+    [Finite n] {X : _root_.Matrix.HermFrobenius n} :
     X.toMatrix.PosSemidef ∧ X.toMatrix.rank = 1 ↔
       ∃ v : EuclideanSpace ℂ n, v ≠ 0 ∧ X = _root_.Matrix.HermFrobenius.outerSelf v := by
   rw [posSemidef_and_rank_eq_one_iff_exists_vecMulVec_ne_zero]
@@ -355,7 +358,7 @@ theorem posSemidef_vecMulVec_unitModulusNormalize {n : Type*} (θ : n → ℂ) :
 
 /-- For nonempty finite `n`, the outer product of `PaperLib.Optimization.unitModulusNormalize θ`
 has rank `1`. -/
-theorem rank_vecMulVec_unitModulusNormalize {n : Type*} [Fintype n] [Nonempty n] (θ : n → ℂ) :
+theorem rank_vecMulVec_unitModulusNormalize {n : Type*} [Finite n] [Nonempty n] (θ : n → ℂ) :
     (Matrix.vecMulVec (unitModulusNormalize θ) (star (unitModulusNormalize θ))).rank = 1 :=
   (PaperLib.Matrix.posSemidef_rank_one_diag_one_iff_unit_modulus.mpr
     ⟨unitModulusNormalize θ, norm_unitModulusNormalize θ, rfl⟩).2.1
@@ -369,7 +372,7 @@ is `1`. -/
 
 /-- Objective image equivalence between rank-one unit-diagonal Hermitian PSD matrices and
 unit-modulus vectors `θ : n → ℂ` for nonempty finite `n`. -/
-theorem image_rankOne_diag_one_eq_image_unitModulus {n : Type*} [Fintype n] [Nonempty n]
+theorem image_rankOne_diag_one_eq_image_unitModulus {n : Type*} [Finite n] [Nonempty n]
     (φ : Matrix n n ℂ → ℝ) (C : Matrix n n ℂ → Prop) :
     φ '' {X : Matrix n n ℂ | X.PosSemidef ∧ X.rank = 1 ∧ (∀ i, X i i = 1) ∧ C X} =
       (fun θ : n → ℂ ↦ φ (Matrix.vecMulVec θ (star θ))) ''
@@ -388,7 +391,7 @@ theorem image_rankOne_diag_one_eq_image_unitModulus {n : Type*} [Fintype n] [Non
 /-- Semidefinite relaxation (SDR) upper bound: dropping `X.rank = 1` from the unit-diagonal
 Hermitian PSD feasible set `{X | X.PosSemidef ∧ (∀ i, X i i = 1) ∧ C X}` cannot decrease the
 supremum of `φ`. -/
-theorem sSup_rankOne_le_sSup_sdr {n : Type*} [Fintype n]
+theorem sSup_rankOne_le_sSup_sdr {n : Type*}
     (φ : Matrix n n ℂ → ℝ) (C : Matrix n n ℂ → Prop)
     (hbdd : BddAbove (φ '' {X : Matrix n n ℂ | X.PosSemidef ∧ (∀ i, X i i = 1) ∧ C X}))
     (hne : {X : Matrix n n ℂ | X.PosSemidef ∧ X.rank = 1 ∧ (∀ i, X i i = 1) ∧ C X}.Nonempty) :
@@ -398,7 +401,7 @@ theorem sSup_rankOne_le_sSup_sdr {n : Type*} [Fintype n]
 
 /-- Exactness of semidefinite relaxation (SDR): if an SDR maximizer `XStar` has `XStar.rank = 1`,
 then the rank-one supremum equals the SDR supremum. -/
-theorem sSup_rankOne_eq_sSup_sdr_of_rank_one_opt {n : Type*} [Fintype n]
+theorem sSup_rankOne_eq_sSup_sdr_of_rank_one_opt {n : Type*}
     (φ : Matrix n n ℂ → ℝ) (C : Matrix n n ℂ → Prop) (XStar : Matrix n n ℂ)
     (hpsd : XStar.PosSemidef) (hrank : XStar.rank = 1)
     (hdiag : ∀ i, XStar i i = 1) (hC : C XStar)
@@ -421,7 +424,7 @@ theorem sSup_rankOne_eq_sSup_sdr_of_rank_one_opt {n : Type*} [Fintype n]
 
 /-- Exactness of semidefinite relaxation (SDR) stated directly via attainment of the relaxed
 supremum `φ XStar = sSup (φ '' S_sdr)` by a rank-one feasible matrix `XStar`. -/
-theorem sSup_rankOne_eq_sSup_sdr_of_sSup_eq {n : Type*} [Fintype n]
+theorem sSup_rankOne_eq_sSup_sdr_of_sSup_eq {n : Type*}
     (φ : Matrix n n ℂ → ℝ) (C : Matrix n n ℂ → Prop) (XStar : Matrix n n ℂ)
     (hbdd : BddAbove (φ '' {X : Matrix n n ℂ | X.PosSemidef ∧ (∀ i, X i i = 1) ∧ C X}))
     (hpsd : XStar.PosSemidef) (hrank : XStar.rank = 1)

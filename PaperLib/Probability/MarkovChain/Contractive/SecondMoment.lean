@@ -40,6 +40,11 @@ Markov chains `X_{t+1} = \Delta(X_t) + Z_t` on separable real Hilbert spaces.
 - `ProbabilityTheory.Kernel.witness_halfContraction_gaussian_stationary_secondMoment` and
   `ProbabilityTheory.Kernel.witness_zeroDrift_gaussian_stationary_secondMoment`: exact `4 / 3`
   vs `1` stationary variance witnesses for 1D Gaussian chains.
+
+## References
+
+* Mostafa Haghir Chehreghani, *Persistent Gaussian Perturbations Prevent Oversmoothing in
+  Recurrent Graph Neural Networks*, arXiv:2607.28185 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

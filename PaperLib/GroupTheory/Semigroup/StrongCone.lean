@@ -59,6 +59,11 @@ band $B$:
   `Semigroup.exists_not_isStrongCone_twoLevelNormalBand`,
   `Semigroup.not_hasUniqueIso_nonemptySubCat_fin_three`,
   `Semigroup.not_hasUniqueRetraction_nonemptySubCat_fin_three`.
+
+## References
+
+* C S Preenu, A R Rajan, K S Zeenath, *Partial Order in the Normal Category Arising from Normal
+  Bands*, arXiv:2105.01135 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -331,12 +336,13 @@ theorem principalCone_app_iso (x : B) {a b : B} (ha : IsIdempotentElem a)
         (principalCone x).app (LeftIdealCat.mkObj hb) := by
   obtain ⟨haba, _⟩ := greenJ_iff.mp ((nonempty_iso_mkObj_iff_greenJ ha hb).mp hIso)
   refine LeftIdealCat.Hom.ext_val fun y ↦ ?_
-  have hy : y.1 * a = y.1 := ha.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp y.2)
+  have hy : y.val * a = y.val :=
+      ha.mul_eq_left_of_greenLLE (mem_leftPrincipalIdeal_iff.mp y.property)
   simp only [LeftIdealCat.comp_toFun, LeftIdealCat.rMor_toFun_coe, principalCone_app_toFun_coe]
-  calc y.1 * x = (y.1 * a) * x := by rw [hy]
-    _ = y.1 * ((a * b * a) * x) := by rw [haba, mul_assoc]
-    _ = y.1 * (a * a * b * x) := by rw [mul_middle_comm a b a x]
-    _ = y.1 * (a * b) * x := by rw [mul_self]; simp only [mul_assoc]
+  calc y.val * x = (y.val * a) * x := by rw [hy]
+    _ = y.val * ((a * b * a) * x) := by rw [haba, mul_assoc]
+    _ = y.val * (a * a * b * x) := by rw [mul_middle_comm a b a x]
+    _ = y.val * (a * b) * x := by rw [mul_self]; simp only [mul_assoc]
 
 /-- Every principal cone `principalCone x` in `LeftIdealCat B` of a normal band $B$ is a strong
 cone. -/
@@ -467,7 +473,7 @@ theorem mem_strongConeSubsemigroup_iff (hSC1 : HasUniqueIso C) {γ : Cone C} :
 /-- Under (SC1), the strong-cone subsemigroup `strongConeSubsemigroup hSC1` is a band. -/
 theorem isBand_strongConeSubsemigroup (hSC1 : HasUniqueIso C) :
     IsBand (strongConeSubsemigroup hSC1) := fun γ ↦
-  Subtype.ext (isIdempotentElem_of_isStrongCone hSC1 γ.2)
+  Subtype.ext (isIdempotentElem_of_isStrongCone hSC1 γ.property)
 
 private lemma incl_comp_eqToHom_retraction {a₁ a₂ b : C} (ha : a₁ = a₂)
     (h₁ : subLE a₁ b) (h₂ : subLE a₂ b) {q : b ⟶ a₁} (hq : incl h₁ ≫ q = 𝟙 a₁) :
@@ -548,34 +554,36 @@ theorem isNormalBand_strongConeSubsemigroup (hSC1 : HasUniqueIso C)
   isBand := isBand_strongConeSubsemigroup hSC1
   mul_normal γ δ η := Subtype.ext <| by
     obtain ⟨hx1, ⟨y1, hy1, hxy1⟩, ⟨z1, hz1, hxz1⟩⟩ :=
-      strongCone_quad_vertex_mem_common (γ := γ.1) (δ := δ.1) (η := η.1)
+      strongCone_quad_vertex_mem_common (γ := γ.val) (δ := δ.val) (η := η.val)
     obtain ⟨hx2, ⟨y2, hy2, hxy2⟩, ⟨z2, hz2, hxz2⟩⟩ :=
-      strongCone_quad_vertex_mem_common (γ := γ.1) (δ := η.1) (η := δ.1)
-    have hv : (γ.1 * δ.1 * η.1 * γ.1).vertex = (γ.1 * η.1 * δ.1 * γ.1).vertex :=
-      subLE_antisymm (strongCone_quad_vertex_le hSC1 γ.2 η.2 δ.2 hx1 hz1 hy1 hxz1 hxy1)
-        (strongCone_quad_vertex_le hSC1 γ.2 δ.2 η.2 hx2 hz2 hy2 hxz2 hxy2)
-    have hγi : γ.1 * γ.1 = γ.1 := isIdempotentElem_of_isStrongCone hSC1 γ.2
-    have hs1 : IsStrongCone (γ.1 * δ.1 * η.1 * γ.1) :=
-      isStrongCone_mul hSC1 (isStrongCone_mul hSC1 (isStrongCone_mul hSC1 γ.2))
-    have hs2 : IsStrongCone (γ.1 * η.1 * δ.1 * γ.1) :=
-      isStrongCone_mul hSC1 (isStrongCone_mul hSC1 (isStrongCone_mul hSC1 γ.2))
-    change γ.1 * δ.1 * η.1 * γ.1 = γ.1 * η.1 * δ.1 * γ.1
-    exact eq_of_rees_le_of_vertex_eq hSC1 hSC2 γ.2 hs1 hs2
-      (by rw [mul_assoc (γ.1 * δ.1 * η.1), hγi]) (by simp only [← mul_assoc, hγi])
-      (by rw [mul_assoc (γ.1 * η.1 * δ.1), hγi]) (by simp only [← mul_assoc, hγi]) hv
+      strongCone_quad_vertex_mem_common (γ := γ.val) (δ := η.val) (η := δ.val)
+    have hv : (γ.val * δ.val * η.val * γ.val).vertex = (γ.val * η.val * δ.val * γ.val).vertex :=
+      subLE_antisymm (strongCone_quad_vertex_le hSC1 γ.property η.property δ.property hx1 hz1 hy1
+          hxz1 hxy1)
+        (strongCone_quad_vertex_le hSC1 γ.property δ.property η.property hx2 hz2 hy2 hxz2 hxy2)
+    have hγi : γ.val * γ.val = γ.val := isIdempotentElem_of_isStrongCone hSC1 γ.property
+    have hs1 : IsStrongCone (γ.val * δ.val * η.val * γ.val) :=
+      isStrongCone_mul hSC1 (isStrongCone_mul hSC1 (isStrongCone_mul hSC1 γ.property))
+    have hs2 : IsStrongCone (γ.val * η.val * δ.val * γ.val) :=
+      isStrongCone_mul hSC1 (isStrongCone_mul hSC1 (isStrongCone_mul hSC1 γ.property))
+    change γ.val * δ.val * η.val * γ.val = γ.val * η.val * δ.val * γ.val
+    exact eq_of_rees_le_of_vertex_eq hSC1 hSC2 γ.property hs1 hs2
+      (by rw [mul_assoc (γ.val * δ.val * η.val), hγi]) (by simp only [← mul_assoc, hγi])
+      (by rw [mul_assoc (γ.val * η.val * δ.val), hγi]) (by simp only [← mul_assoc, hγi]) hv
 
 private lemma strongCone_greenLLE_iff (hSC1 : HasUniqueIso C)
-    {γ δ : strongConeSubsemigroup hSC1} : GreenLLE γ δ ↔ subLE γ.1.vertex δ.1.vertex := by
+    {γ δ : strongConeSubsemigroup hSC1} : GreenLLE γ δ ↔ subLE γ.val.vertex δ.val.vertex := by
   rw [(isBand_strongConeSubsemigroup hSC1).greenLLE_iff]
-  refine ⟨fun h ↦ cone_greenLLE_iff.mp ((congrArg Subtype.val h) ▸ greenLLE_mul_left γ.1 δ.1),
+  refine ⟨fun h ↦ cone_greenLLE_iff.mp ((congrArg Subtype.val h) ▸ greenLLE_mul_left γ.val δ.val),
     fun hsub ↦ Subtype.ext ?_⟩
-  have hδ : δ.1.app γ.1.vertex = incl hsub := by
-    rw [← δ.1.naturality hsub, cone_app_vertex_eq_id_of_isStrongCone hSC1 δ.2, Category.comp_id]
-  have hfac : (𝟙 γ.1.vertex) ≫ incl hsub = δ.1.app γ.1.vertex :=
+  have hδ : δ.val.app γ.val.vertex = incl hsub := by
+    rw [← δ.val.naturality hsub, cone_app_vertex_eq_id_of_isStrongCone hSC1 δ.property,
+        Category.comp_id]
+  have hfac : (𝟙 γ.val.vertex) ≫ incl hsub = δ.val.app γ.val.vertex :=
     (Category.id_comp _).trans hδ.symm
-  have hv : im (δ.1.app γ.1.vertex) = γ.1.vertex := im_eq_of_epi_comp_incl (𝟙 _) hsub hfac
+  have hv : im (δ.val.app γ.val.vertex) = γ.val.vertex := im_eq_of_epi_comp_incl (𝟙 _) hsub hfac
   refine Cone.ext_of_vertex_eq hv fun c ↦ ?_
-  change (γ.1.app c ≫ epiPart (δ.1.app γ.1.vertex)) ≫ eqToHom hv = γ.1.app c
+  change (γ.val.app c ≫ epiPart (δ.val.app γ.val.vertex)) ≫ eqToHom hv = γ.val.app c
   rw [Category.assoc, epiPart_eq_of_epi_comp_incl (𝟙 _) hsub hfac, Category.comp_id]
 
 private lemma strongCone_eqToHom_comp_incl_eq {a₁ a₂ b₁ b₂ : C} (ha : a₁ = a₂) (hb : b₁ = b₂)
@@ -619,7 +627,7 @@ private lemma strongCone_compEpi_epiPart_comp_incl_eq {c₁ c₂ : C} (γ : Cone
 @[expose]
 def strongConeLeftIdealObj (hSC1 : HasUniqueIso C) (hSC3 : HasStrongConeAtEveryObj C)
     (c : C) : LeftIdealCat (strongConeSubsemigroup hSC1) where
-  carrier := {γ : strongConeSubsemigroup hSC1 | subLE γ.1.vertex c}
+  carrier := {γ : strongConeSubsemigroup hSC1 | subLE γ.val.vertex c}
   exists_idempotent' := by
     obtain ⟨ε, hεv, hεs⟩ := hSC3 c
     refine ⟨⟨ε, hεs⟩, Subtype.ext (isIdempotentElem_of_isStrongCone hSC1 hεs), Set.ext fun γ ↦ ?_⟩
@@ -629,26 +637,26 @@ def strongConeLeftIdealObj (hSC1 : HasUniqueIso C) (hSC3 : HasStrongConeAtEveryO
 theorem strongConeLeftIdealObj_carrier (hSC1 : HasUniqueIso C)
     (hSC3 : HasStrongConeAtEveryObj C) (c : C) :
     (strongConeLeftIdealObj hSC1 hSC3 c).carrier =
-      {γ : strongConeSubsemigroup hSC1 | subLE γ.1.vertex c} := rfl
+      {γ : strongConeSubsemigroup hSC1 | subLE γ.val.vertex c} := rfl
 
 /-- The chosen idempotent generator of `strongConeLeftIdealObj hSC1 hSC3 c` has vertex `c`. -/
 theorem strongConeLeftIdealObj_gen_vertex (hSC1 : HasUniqueIso C)
     (hSC3 : HasStrongConeAtEveryObj C) (c : C) :
-    (strongConeLeftIdealObj hSC1 hSC3 c).gen.1.vertex = c := by
+    (strongConeLeftIdealObj hSC1 hSC3 c).gen.val.vertex = c := by
   obtain ⟨εc, hεcv, hεcs⟩ := hSC3 c
   have hmem : (⟨εc, hεcs⟩ : strongConeSubsemigroup hSC1) ∈
       (strongConeLeftIdealObj hSC1 hSC3 c).carrier := by
     change subLE εc.vertex c; rw [hεcv]; exact subLE_refl c
   rw [(strongConeLeftIdealObj hSC1 hSC3 c).carrier_eq_gen, mem_leftPrincipalIdeal_iff,
     strongCone_greenLLE_iff, hεcv] at hmem
-  exact subLE_antisymm (strongConeLeftIdealObj hSC1 hSC3 c).genMem.2 hmem
+  exact subLE_antisymm (strongConeLeftIdealObj hSC1 hSC3 c).genMem.property hmem
 
 /-- Every cone belonging to an object `I : LeftIdealCat (strongConeSubsemigroup hSC1)` has vertex
 bounded by `I.gen.1.vertex`. -/
 theorem mem_strongConeLeftIdeal_subLE_gen {hSC1 : HasUniqueIso C}
     {I : LeftIdealCat (strongConeSubsemigroup hSC1)} (x : I.carrier) :
-    subLE x.1.1.vertex I.gen.1.vertex :=
-  (strongCone_greenLLE_iff hSC1).mp (mem_leftPrincipalIdeal_iff.mp (I.carrier_eq_gen ▸ x.2))
+    subLE x.val.val.vertex I.gen.val.vertex :=
+  (strongCone_greenLLE_iff hSC1).mp (mem_leftPrincipalIdeal_iff.mp (I.carrier_eq_gen ▸ x.property))
 
 /-- Under (SC1) and (SC3), any normal category $C$ is isomorphic as a normal category to
 `LeftIdealCat (strongConeSubsemigroup hSC1)`. -/
@@ -660,8 +668,9 @@ noncomputable def strongConeLeftIdealCatNormalCatIso (hSC1 : HasUniqueIso C)
     { obj := strongConeLeftIdealObj hSC1 hSC3
       map := fun {c₁ c₂} f ↦
         { toFun := fun x ↦
-            ⟨⟨x.1.1.compEpi (epiPart (incl x.2 ≫ f)), isStrongCone_compEpi hSC1 x.1.2 _⟩,
-              im_subLE (incl x.2 ≫ f)⟩
+            ⟨⟨x.val.val.compEpi (epiPart
+                (incl x.property ≫ f)), isStrongCone_compEpi hSC1 x.val.property _⟩,
+              im_subLE (incl x.property ≫ f)⟩
           exists_mul_right' := by
             obtain ⟨ε₁, hε₁v, hε₁s⟩ := hSC3 c₁
             have hε₁id := cone_app_vertex_eq_id_of_isStrongCone hSC1 hε₁s
@@ -669,35 +678,37 @@ noncomputable def strongConeLeftIdealCatNormalCatIso (hSC1 : HasUniqueIso C)
             have hηs : IsStrongCone η := isStrongCone_compEpi hSC1 hε₁s _
             have hηv : subLE η.vertex c₂ := im_subLE f
             refine ⟨⟨η, hηs⟩, fun x ↦ Subtype.ext ?_⟩
-            have hγ : subLE x.1.1.vertex c₁ := x.2
-            have hε₁_app : ε₁.app x.1.1.vertex ≫ eqToHom hε₁v = incl hγ := by
+            have hγ : subLE x.val.val.vertex c₁ := x.property
+            have hε₁_app : ε₁.app x.val.val.vertex ≫ eqToHom hε₁v = incl hγ := by
               subst hε₁v; rw [eqToHom_refl, Category.comp_id, ← ε₁.naturality hγ, hε₁id,
                 Category.comp_id]
-            have hη_fac : η.app x.1.1.vertex ≫ incl hηv = incl hγ ≫ f := by
-              change (ε₁.app x.1.1.vertex ≫ eqToHom hε₁v ≫ epiPart f) ≫ incl (im_subLE f) = _
-              rw [← Category.assoc (ε₁.app x.1.1.vertex) (eqToHom hε₁v), hε₁_app,
+            have hη_fac : η.app x.val.val.vertex ≫ incl hηv = incl hγ ≫ f := by
+              change (ε₁.app x.val.val.vertex ≫ eqToHom hε₁v ≫ epiPart f) ≫ incl (im_subLE f) = _
+              rw [← Category.assoc (ε₁.app x.val.val.vertex) (eqToHom hε₁v), hε₁_app,
                 Category.assoc, epiPart_comp_incl]
-            have hfac_tot : epiPart (η.app x.1.1.vertex) ≫
-                incl (subLE_trans (im_subLE (η.app x.1.1.vertex)) hηv) = incl hγ ≫ f := by
-              rw [← incl_comp (im_subLE (η.app x.1.1.vertex)) hηv, ← Category.assoc,
+            have hfac_tot : epiPart (η.app x.val.val.vertex) ≫
+                incl (subLE_trans (im_subLE (η.app x.val.val.vertex)) hηv) = incl hγ ≫ f := by
+              rw [← incl_comp (im_subLE (η.app x.val.val.vertex)) hηv, ← Category.assoc,
                 epiPart_comp_incl, hη_fac]
-            have hEpi : Epi (epiPart (η.app x.1.1.vertex)) := epi_epiPart (η.app x.1.1.vertex)
+            have hEpi : Epi (epiPart (η.app x.val.val.vertex)) :=
+                epi_epiPart (η.app x.val.val.vertex)
             refine Cone.ext_of_vertex_eq
-              (@im_eq_of_epi_comp_incl C _ _ _ _ _ _ (epiPart (η.app x.1.1.vertex)) hEpi _ hfac_tot)
+              (@im_eq_of_epi_comp_incl C _ _ _ _ _ _ (epiPart
+                  (η.app x.val.val.vertex)) hEpi _ hfac_tot)
               fun d ↦ ?_
-            change (x.1.1.app d ≫ epiPart (incl hγ ≫ f)) ≫ eqToHom _ =
-              x.1.1.app d ≫ epiPart (η.app x.1.1.vertex)
+            change (x.val.val.app d ≫ epiPart (incl hγ ≫ f)) ≫ eqToHom _ =
+              x.val.val.app d ≫ epiPart (η.app x.val.val.vertex)
             rw [Category.assoc,
-              @epiPart_eq_of_epi_comp_incl C _ _ _ _ _ _ (epiPart (η.app x.1.1.vertex)) hEpi _
+              @epiPart_eq_of_epi_comp_incl C _ _ _ _ _ _ (epiPart (η.app x.val.val.vertex)) hEpi _
                 hfac_tot] }
       map_id := fun c ↦ LeftIdealCat.Hom.ext_val fun x ↦ Subtype.ext <| by
-        have hγ : subLE x.1.1.vertex c := x.2
-        have hfac : (𝟙 x.1.1.vertex) ≫ incl hγ = incl hγ ≫ 𝟙 c := by simp
+        have hγ : subLE x.val.val.vertex c := x.property
+        have hfac : (𝟙 x.val.val.vertex) ≫ incl hγ = incl hγ ≫ 𝟙 c := by simp
         refine Cone.ext_of_vertex_eq (im_eq_of_epi_comp_incl (𝟙 _) hγ hfac) fun d ↦ ?_
-        change (x.1.1.app d ≫ epiPart (incl hγ ≫ 𝟙 c)) ≫ eqToHom _ = x.1.1.app d
+        change (x.val.val.app d ≫ epiPart (incl hγ ≫ 𝟙 c)) ≫ eqToHom _ = x.val.val.app d
         rw [Category.assoc, epiPart_eq_of_epi_comp_incl (𝟙 _) hγ hfac, Category.comp_id]
       map_comp := fun {c₁ c₂ c₃} f g ↦ LeftIdealCat.Hom.ext_val fun x ↦ Subtype.ext <| by
-        have hγ : subLE x.1.1.vertex c₁ := x.2
+        have hγ : subLE x.val.val.vertex c₁ := x.property
         have hassoc : (incl hγ ≫ f) ≫ g = incl hγ ≫ f ≫ g := Category.assoc _ _ _
         have him₁ := im_comp_eq (incl hγ ≫ f) g
         have him₂ := strongCone_im_eq_of_hom_eq hassoc.symm
@@ -711,17 +722,18 @@ noncomputable def strongConeLeftIdealCatNormalCatIso (hSC1 : HasUniqueIso C)
             _ = _ := by
                 rw [strongCone_epiPart_eq_of_hom_eq hassoc.symm,
                   epiPart_comp_eq (incl hγ ≫ f) g]
-        change (x.1.1.app d ≫ epiPart (incl hγ ≫ f ≫ g)) ≫ eqToHom him =
-          (x.1.1.app d ≫ epiPart (incl hγ ≫ f)) ≫ epiPart (incl (im_subLE (incl hγ ≫ f)) ≫ g)
-        rw [Category.assoc (x.1.1.app d), hepi, Category.assoc] }
+        change (x.val.val.app d ≫ epiPart (incl hγ ≫ f ≫ g)) ≫ eqToHom him =
+          (x.val.val.app d ≫ epiPart (incl hγ ≫ f)) ≫ epiPart (incl (im_subLE (incl hγ ≫ f)) ≫ g)
+        rw [Category.assoc (x.val.val.app d), hepi, Category.assoc] }
   inverse :=
-    { obj := fun I ↦ I.gen.1.vertex
+    { obj := fun I ↦ I.gen.val.vertex
       map := fun {I _} φ ↦
-        (φ.toFun I.genMem).1.1.app I.gen.1.vertex ≫
+        (φ.toFun I.genMem).val.val.app I.gen.val.vertex ≫
           incl (mem_strongConeLeftIdeal_subLE_gen (φ.toFun I.genMem))
       map_id := fun I ↦ by
-        change I.gen.1.app I.gen.1.vertex ≫ incl (subLE_refl I.gen.1.vertex) = 𝟙 I.gen.1.vertex
-        rw [cone_app_vertex_eq_id_of_isStrongCone hSC1 I.gen.2, incl_self, Category.comp_id]
+        change I.gen.val.app I.gen.val.vertex ≫ incl (subLE_refl I.gen.val.vertex) =
+            𝟙 I.gen.val.vertex
+        rw [cone_app_vertex_eq_id_of_isStrongCone hSC1 I.gen.property, incl_self, Category.comp_id]
       map_comp := fun {I J _} φ ψ ↦ by
         exact (strongCone_app_comp_incl_congr
           (congrArg Subtype.val (LeftIdealCat.toFun_coe_eq_mul_genMem ψ (φ.toFun I.genMem)))
@@ -733,13 +745,13 @@ noncomputable def strongConeLeftIdealCatNormalCatIso (hSC1 : HasUniqueIso C)
   functor_obj_inv I := by
     ext γ; rw [I.carrier_eq_gen, mem_leftPrincipalIdeal_iff, strongCone_greenLLE_iff]; rfl
   inv_map_functor {c₁ c₂} f := by
-    let ε₁ := (strongConeLeftIdealObj hSC1 hSC3 c₁).gen.1
+    let ε₁ := (strongConeLeftIdealObj hSC1 hSC3 c₁).gen.val
     have hε₁_id := cone_app_vertex_eq_id_of_isStrongCone hSC1
-      (strongConeLeftIdealObj hSC1 hSC3 c₁).gen.2
+      (strongConeLeftIdealObj hSC1 hSC3 c₁).gen.property
     have hv₁ := strongConeLeftIdealObj_gen_vertex hSC1 hSC3 c₁
     have hv₂ := strongConeLeftIdealObj_gen_vertex hSC1 hSC3 c₂
-    have hε₁_sub : subLE ε₁.vertex c₁ := (strongConeLeftIdealObj hSC1 hSC3 c₁).genMem.2
-    have hγ₂ : subLE (im (incl hε₁_sub ≫ f)) (strongConeLeftIdealObj hSC1 hSC3 c₂).gen.1.vertex :=
+    have hε₁_sub : subLE ε₁.vertex c₁ := (strongConeLeftIdealObj hSC1 hSC3 c₁).genMem.property
+    have hγ₂ : subLE (im (incl hε₁_sub ≫ f)) (strongConeLeftIdealObj hSC1 hSC3 c₂).gen.val.vertex :=
       hv₂.symm ▸ im_subLE (incl hε₁_sub ≫ f)
     have hincl_eq : incl hγ₂ ≫ eqToHom hv₂ = incl (im_subLE (incl hε₁_sub ≫ f)) := by
       rw [← strongCone_eqToHom_comp_incl_eq rfl hv₂ hγ₂ (im_subLE (incl hε₁_sub ≫ f)),
@@ -749,36 +761,37 @@ noncomputable def strongConeLeftIdealCatNormalCatIso (hSC1 : HasUniqueIso C)
     rw [hε₁_id, Category.id_comp, Category.assoc, hincl_eq, epiPart_comp_incl,
       strongCone_incl_eq_eqToHom hε₁_sub hv₁, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
   functor_map_inv {I _} φ := LeftIdealCat.Hom.ext_val fun x ↦ Subtype.ext <| by
-    let γ : Cone C := (φ.toFun I.genMem).1.1
+    let γ : Cone C := (φ.toFun I.genMem).val.val
     have hγ₂ := mem_strongConeLeftIdeal_subLE_gen (φ.toFun I.genMem)
     simp only [LeftIdealCat.comp_toFun, LeftIdealCat.eqToHom_toFun_coe]
-    have hI_eq : I = strongConeLeftIdealObj hSC1 hSC3 I.gen.1.vertex := by
+    have hI_eq : I = strongConeLeftIdealObj hSC1 hSC3 I.gen.val.vertex := by
       ext δ; rw [I.carrier_eq_gen, mem_leftPrincipalIdeal_iff, strongCone_greenLLE_iff]; rfl
-    have hy_eq : ((eqToHom hI_eq).toFun x).1 = x.1 := LeftIdealCat.eqToHom_toFun_coe hI_eq x
+    have hy_eq : ((eqToHom hI_eq).toFun x).val = x.val := LeftIdealCat.eqToHom_toFun_coe hI_eq x
     generalize ((eqToHom hI_eq).toFun x) = y at hy_eq ⊢
     rcases y with ⟨y₁, hy₂⟩
     dsimp only at hy_eq
     subst hy_eq
-    change x.1.1.compEpi (epiPart (incl hy₂ ≫ γ.app I.gen.1.vertex ≫ incl hγ₂)) = (φ.toFun x).1.1
+    change x.val.val.compEpi (epiPart (incl hy₂ ≫ γ.app I.gen.val.vertex ≫ incl hγ₂)) =
+        (φ.toFun x).val.val
     rw [congrArg Subtype.val (LeftIdealCat.toFun_coe_eq_mul_genMem φ x),
       ← Category.assoc (incl hy₂), γ.naturality hy₂]
-    exact strongCone_compEpi_epiPart_comp_incl_eq x.1.1 (γ.app x.1.1.vertex) hγ₂
+    exact strongCone_compEpi_epiPart_comp_incl_eq x.val.val (γ.app x.val.val.vertex) hγ₂
   isInclusionPreserving_functor := ⟨fun {c₁ c₂} h ↦ by
     have hsub : subLE (strongConeLeftIdealObj hSC1 hSC3 c₁)
         (strongConeLeftIdealObj hSC1 hSC3 c₂) := fun _ hγ ↦ subLE_trans hγ h
     refine ⟨hsub, LeftIdealCat.Hom.ext_val fun x ↦ Subtype.ext ?_⟩
-    have hγ : subLE x.1.1.vertex c₁ := x.2
-    have hfac : (𝟙 x.1.1.vertex) ≫ incl (subLE_trans hγ h) = incl hγ ≫ incl h := by
+    have hγ : subLE x.val.val.vertex c₁ := x.property
+    have hfac : (𝟙 x.val.val.vertex) ≫ incl (subLE_trans hγ h) = incl hγ ≫ incl h := by
       rw [Category.id_comp, incl_comp]
     refine Cone.ext_of_vertex_eq (im_eq_of_epi_comp_incl (𝟙 _) (subLE_trans hγ h) hfac) fun d ↦ ?_
-    change (x.1.1.app d ≫ epiPart (incl hγ ≫ incl h)) ≫ eqToHom _ = x.1.1.app d
+    change (x.val.val.app d ≫ epiPart (incl hγ ≫ incl h)) ≫ eqToHom _ = x.val.val.app d
     rw [Category.assoc, epiPart_eq_of_epi_comp_incl (𝟙 _) (subLE_trans hγ h) hfac,
       Category.comp_id]⟩
   isInclusionPreserving_inverse := ⟨fun {I _} hIJ ↦ by
-    have hsub := mem_strongConeLeftIdeal_subLE_gen ⟨I.gen, hIJ I.genMem.2⟩
+    have hsub := mem_strongConeLeftIdeal_subLE_gen ⟨I.gen, hIJ I.genMem.property⟩
     refine ⟨hsub, ?_⟩
-    change I.gen.1.app I.gen.1.vertex ≫ incl hsub = incl hsub
-    rw [cone_app_vertex_eq_id_of_isStrongCone hSC1 I.gen.2, Category.id_comp]⟩
+    change I.gen.val.app I.gen.val.vertex ≫ incl hsub = incl hsub
+    rw [cone_app_vertex_eq_id_of_isStrongCone hSC1 I.gen.property, Category.id_comp]⟩
 
 @[simp]
 theorem strongConeLeftIdealCatNormalCatIso_functor_obj (hSC1 : HasUniqueIso C)
@@ -791,7 +804,7 @@ theorem strongConeLeftIdealCatNormalCatIso_inverse_obj_mkObj (hSC1 : HasUniqueIs
     (hSC3 : HasStrongConeAtEveryObj C) {ε : strongConeSubsemigroup hSC1}
     (hε : IsIdempotentElem ε) :
     (strongConeLeftIdealCatNormalCatIso hSC1 hSC3).inverse.obj (LeftIdealCat.mkObj hε) =
-      ε.1.vertex := by
+      ε.val.vertex := by
   have hL : GreenL (LeftIdealCat.mkObj hε).gen ε :=
     greenL_iff_leftPrincipalIdeal_eq.mpr (LeftIdealCat.mkObj hε).carrier_eq_gen.symm
   exact subLE_antisymm ((strongCone_greenLLE_iff hSC1).mp hL.1)
@@ -881,19 +894,20 @@ theorem exists_not_isStrongCone_twoLevelNormalBand :
   let γ : Cone (LeftIdealCat TwoLevelNormalBand) :=
     { vertex := A₀
       app := fun I ↦
-        { toFun := fun x ↦ ⟨x.1 * u I, mem_leftPrincipalIdeal_iff.mpr <|
+        { toFun := fun x ↦ ⟨x.val * u I, mem_leftPrincipalIdeal_iff.mpr <|
             IsNormalBand.isBand.greenLLE_iff.mpr (by rw [mul_assoc, hu_mul])⟩
           exists_mul_right' := ⟨u I, fun _ ↦ rfl⟩ }
       naturality' := fun {I J} hIJ ↦ LeftIdealCat.Hom.ext_val fun x ↦ by
-        change x.1 * u J = x.1 * u I
+        change x.val * u J = x.val * u I
         by_cases hI : r₀ ∈ I.carrier
         · simp only [u, hI, hIJ hI, ↓reduceIte]
         · by_cases hJ : r₀ ∈ J.carrier
           · simp only [u, hI, hJ, ↓reduceIte]
-            rcases twoLevelNormalBand_cases x.1 with hx | hx | ⟨l, r, hx⟩
-            · exact False.elim (hI (by change twoLevelTop false ∈ I.carrier; rw [← hx]; exact x.2))
+            rcases twoLevelNormalBand_cases x.val with hx | hx | ⟨l, r, hx⟩
+            · exact False.elim (hI
+                (by change twoLevelTop false ∈ I.carrier; rw [← hx]; exact x.property))
             · have hr₁J : r₁ ∈ J.carrier :=
-                hIJ (by change twoLevelTop true ∈ I.carrier; rw [← hx]; exact x.2)
+                hIJ (by change twoLevelTop true ∈ I.carrier; rw [← hx]; exact x.property)
               have hm₀ : r₀ * J.gen = r₀ := J.mul_gen_eq ⟨r₀, hJ⟩
               have hm₁ : r₁ * J.gen = r₁ := J.mul_gen_eq ⟨r₁, hr₁J⟩
               rcases twoLevelNormalBand_cases J.gen with hg | hg | ⟨l, r, hg⟩
@@ -916,7 +930,7 @@ theorem exists_not_isStrongCone_twoLevelNormalBand :
           ((IsNormalBand.nonempty_iso_mkObj_iff_greenJ hr₁ hr₀).mpr
             (IsNormalBand.greenJ_iff.mpr ⟨rfl, rfl⟩))
         have hEq : ({ toFun := fun x : A₁.carrier ↦
-                        ⟨x.1 * u A₁, mem_leftPrincipalIdeal_iff.mpr <|
+                        ⟨x.val * u A₁, mem_leftPrincipalIdeal_iff.mpr <|
                           IsNormalBand.isBand.greenLLE_iff.mpr (by rw [mul_assoc, hu_mul])⟩
                       exists_mul_right' := ⟨u A₁, fun _ ↦ rfl⟩ } : A₁ ⟶ A₀) =
             LeftIdealCat.rMor hr₁ hr₀ (r₁ * r₀)
@@ -942,14 +956,14 @@ theorem not_hasUniqueIso_nonemptySubCat_fin_three :
   intro hSC1
   let a : NonemptySubCat (Fin 3) := ⟨{0, 1}, ⟨0, Or.inl rfl⟩⟩
   let τ : a ⟶ a := InducedCategory.homMk (TypeCat.ofHom fun x ↦
-    if x.1 = 0 then ⟨1, Or.inr rfl⟩ else ⟨0, Or.inl rfl⟩)
+    if x.val = 0 then ⟨1, Or.inr rfl⟩ else ⟨0, Or.inl rfl⟩)
   have hττ : τ ≫ τ = 𝟙 a := by
     ext ⟨i, hi⟩; fin_cases i
     · simp [τ]
     · simp [τ]
     · exact False.elim (by simp [a] at hi)
   have hEq : τ = 𝟙 a := hSC1 τ (𝟙 a) ⟨⟨τ, hττ, hττ⟩⟩ inferInstance
-  have h01 := congrArg (fun f : a ⟶ a ↦ (f.hom ⟨0, Or.inl rfl⟩).1) hEq
+  have h01 := congrArg (fun f : a ⟶ a ↦ (f.hom ⟨0, Or.inl rfl⟩).val) hEq
   simp [τ] at h01
 
 /-- Negative witness: `NonemptySubCat (Fin 3)` fails (SC2) (`Semigroup.HasUniqueRetraction`) via
@@ -961,9 +975,9 @@ theorem not_hasUniqueRetraction_nonemptySubCat_fin_three :
   let b : NonemptySubCat (Fin 3) := ⟨Set.univ, ⟨0, Set.mem_univ _⟩⟩
   have hab : subLE a b := fun _ _ ↦ Set.mem_univ _
   let q₀ : b ⟶ a := InducedCategory.homMk (TypeCat.ofHom fun x ↦
-    if x.1 = 1 then ⟨1, Or.inr rfl⟩ else ⟨0, Or.inl rfl⟩)
+    if x.val = 1 then ⟨1, Or.inr rfl⟩ else ⟨0, Or.inl rfl⟩)
   let q₁ : b ⟶ a := InducedCategory.homMk (TypeCat.ofHom fun x ↦
-    if x.1 = 0 then ⟨0, Or.inl rfl⟩ else ⟨1, Or.inr rfl⟩)
+    if x.val = 0 then ⟨0, Or.inl rfl⟩ else ⟨1, Or.inr rfl⟩)
   have hq₀ : incl hab ≫ q₀ = 𝟙 a := by
     ext ⟨i, hi⟩; fin_cases i
     · rfl
@@ -975,7 +989,7 @@ theorem not_hasUniqueRetraction_nonemptySubCat_fin_three :
     · rfl
     · exact False.elim (by simp [a] at hi)
   have hEq : q₀ = q₁ := hSC2 hab q₀ q₁ hq₀ hq₁
-  have h2 := congrArg (fun f : b ⟶ a ↦ (f.hom ⟨2, Set.mem_univ 2⟩).1) hEq
+  have h2 := congrArg (fun f : b ⟶ a ↦ (f.hom ⟨2, Set.mem_univ 2⟩).val) hEq
   simp [q₀, q₁] at h2
 
 end Witnesses

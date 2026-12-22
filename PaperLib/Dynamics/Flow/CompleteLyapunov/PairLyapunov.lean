@@ -53,6 +53,11 @@ finite-dimensional real inner product space, under standard Lean axioms:
 * `ODE.IsLyapunovOn.eq_of_chainTransitiveRelOn_of_image_subset_zero_one`
 * `ODE.exists_pairLyapunovOn_of_notMem_chainRecurrentSetOn`,
   `ODE.exists_pairLyapunovOn_of_not_chainTransitiveRelOn`
+
+## References
+
+* Peter Giesl, Sigurdur Hafstein, Stefan Suhr, *Existence of complete Lyapunov functions with
+  prescribed orbital derivative*, arXiv:2107.00634 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -37,6 +37,12 @@ z)$,
 the recurrence $\Gamma(z + 1) = z \Gamma(z)$, and the circular-hyperbolic relations
 $\sin(i w) = i \sinh(w)$ and $\sin(\pi / 2 + i w) = \cosh(w)$. All proofs use standard Lean
 axioms.
+
+## References
+
+* Xiaowei Wang, *A New Series Representation Involving Root Of Unity For The Values Of Riemann
+  Zeta Function At Integer Arguments*, arXiv:2010.07112 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 namespace Complex

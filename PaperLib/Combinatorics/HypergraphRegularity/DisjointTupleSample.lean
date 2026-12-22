@@ -62,7 +62,7 @@ theorem card_filter_hits_le_quarter_mean {α : Type*} [Fintype α] [DecidableEq 
       h1 ▸ pow_le_pow_left₀ (sum_nonneg fun _ _ ↦ by split_ifs <;> positivity) h2 m
   have h4 : (N * Real.exp (-p / 2)) ^ m =
       N ^ m * (Real.exp (-(m : ℝ) * p / 4) * Real.exp (-(m : ℝ) * p / 4)) := by
-    rw [mul_pow, ← Real.exp_nat_mul, ← Real.exp_add]; congr 2; ring
+    rw [mul_pow, ← Real.exp_natCast_mul, ← Real.exp_add]; congr 2; ring
   nlinarith [Real.exp_pos (-(m : ℝ) * p / 4)]
 
 /-- Total number of coordinate-level collisions between distinct tuples in

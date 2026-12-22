@@ -692,7 +692,7 @@ theorem integrableOn_exp_half_mul_riemannXiKernel_mul_cos (t : ℝ) :
   refine hint_exp.mono' (hcont.aestronglyMeasurable measurableSet_Ioi) ?_
   refine ae_restrict_of_forall_mem measurableSet_Ioi fun u (hu : 0 < u) ↦ ?_
   have hsq_ge : 2 * u ≤ Real.exp u ^ 2 := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     have h := Real.add_one_le_exp ((2 : ℕ) * u)
     push_cast at h ⊢
     linarith

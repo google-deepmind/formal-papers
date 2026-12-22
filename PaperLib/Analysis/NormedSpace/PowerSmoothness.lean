@@ -39,6 +39,11 @@ Hilbert-space specializations.
   `NormedSpace.isQSmoothWith_real_two`, `NormedSpace.isQSmoothBregmanWith_real_two_one`,
   `NormedSpace.isQSmoothWith_real`, `NormedSpace.not_isQSmooth_pi_fin_two`,
   `NormedSpace.not_isQSmooth_euclidean_fin_two_of_two_lt`.
+
+## References
+
+* B. Jin, Z. Kereta, *On the Convergence of Stochastic Gradient Descent for Linear Inverse
+  Problems in Banach Spaces*, arXiv:2302.05197 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -684,7 +689,7 @@ theorem isClosed_toWeakDual_dualitySetP {p : ℝ} (hp : 1 < p) (x : E) :
     · rintro ⟨hgx, hgn⟩; exact ⟨WeakDual.toStrongDual g,
         (mem_dualitySetP_iff_norm_le_of_one_lt hp).mpr ⟨hgx, hgn⟩, rfl⟩
   rw [heq]
-  exact (isClosed_singleton.preimage (WeakDual.eval_continuous x)).inter
+  exact (isClosed_singleton.preimage (WeakDual.continuous_eval continuous_id x)).inter
     (WeakDual.isClosed_closedBall (0 : StrongDual ℝ E) (‖x‖ ^ (p - 1)))
 
 variable [IsSmoothNorm E]

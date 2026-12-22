@@ -35,6 +35,12 @@ strict-refinement well-foundedness, and non-vacuity on `Nat.Partition 4`.
   and reverse strict-refinement well-foundedness under standard Lean axioms.
 - `Nat.Partition.exists_strictRefines_and_incomparable_four`: concrete strict refinement and
   incomparable partition pair in `Nat.Partition 4`.
+
+## References
+
+* Darij Grinberg, Ekaterina A. Vassilieva, *The left-to-right minima basis of the group algebra
+  of the symmetric group (updated version)*, arXiv:2601.02952 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

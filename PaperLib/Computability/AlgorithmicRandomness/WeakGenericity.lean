@@ -72,7 +72,7 @@ prefix-complexity density drops along every infinite computable set of lengths:
 
 namespace Computability
 
-open TauCeti.ArithmeticalHierarchy PaperLib.ArithmeticalHierarchy
+open TauCeti.ArithmeticalHierarchy
 
 section DenseAndMeeting
 

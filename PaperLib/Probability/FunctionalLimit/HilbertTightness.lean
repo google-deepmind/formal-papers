@@ -63,6 +63,11 @@ covariance operators in nuclear norm on separable real Hilbert spaces:
   `ProbabilityTheory.toContinuousLinearMap_empiricalCovarianceNuclear_apply`,
   `ProbabilityTheory.empiricalCovarianceNuclear_eq_sub`,
   `ProbabilityTheory.tendsto_empiricalCovariance_nuclear`.
+
+## References
+
+* Siegfried Hörmann, Thomas Kuenzer, Gregory Rice, *Estimating the conditional distribution in
+  functional regression problems*, arXiv:2105.01412 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -206,13 +211,14 @@ theorem isTightMeasureSet_hilbert_iff_of_hilbertBasis
     have hF_choice : ∀ y ∈ F, ∃ s : Finset ι, ‖basisTailCLM b s y‖ < δ / 2 := fun y _ ↦
       ((tendsto_norm_basisTailCLM b y).eventually (gt_mem_nhds (half_pos hδ))).exists
     choose s_of hs_of using hF_choice
-    let s : Finset ι := F.attach.biUnion fun y ↦ s_of y.1 y.2
+    let s : Finset ι := F.attach.biUnion fun y ↦ s_of y.val y.property
     refine ⟨s, fun μ hμ ↦ (measure_mono fun x hx ↦ ?_).trans (hK_meas μ hμ)⟩
     intro hxK
     obtain ⟨y, hyF, hxy⟩ := Set.mem_iUnion₂.mp (hF_cov hxK)
     have hyF' : y ∈ F := hF_fin.mem_toFinset.mpr hyF
     have hys : s_of y hyF' ⊆ s :=
-      Finset.subset_biUnion_of_mem (fun z : F ↦ s_of z.1 z.2) (Finset.mem_attach F ⟨y, hyF'⟩)
+      Finset.subset_biUnion_of_mem (fun z : F ↦ s_of z.val z.property)
+          (Finset.mem_attach F ⟨y, hyF'⟩)
     have htail_y : ‖basisTailCLM b s y‖ < δ / 2 :=
       (norm_basisTailCLM_mono b hys y).trans_lt (hs_of y hyF')
     have htail_xy : ‖basisTailCLM b s (x - y)‖ < δ / 2 :=
@@ -251,7 +257,7 @@ theorem isTightMeasureSet_hilbert_iff_of_hilbertBasis
         FiniteDimensional.span_of_finite ℝ (Finset.finite_toSet _)
       have : ProperSpace V := FiniteDimensional.proper ℝ V
       have hVK : IsCompact ((Subtype.val : V → H) '' Metric.closedBall (0 : V) R) :=
-        (isCompact_closedBall (0 : V) R).image continuous_subtype_val
+        (isCompact_closedBall (0 : V) R).image continuous_subtypeVal
       obtain ⟨t, ht_fin, ht_cov⟩ := Metric.totallyBounded_iff.mp hVK.totallyBounded (ρ / 2)
         (half_pos hρ)
       refine ⟨t, ht_fin, fun x hx ↦ ?_⟩

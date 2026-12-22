@@ -93,6 +93,11 @@ witnesses.
   `PaperLib.Optimization.gaussianSmooth_half_norm_sq`,
   `PaperLib.Optimization.lt_gaussianSmooth_half_norm_sq`: closed-form quadratic evaluation and
   positive-scale strict smoothing bias witness.
+
+## References
+
+* Chen Xu, *Progressive Power Homotopy for Non-convex Optimization*, arXiv:2601.15915 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

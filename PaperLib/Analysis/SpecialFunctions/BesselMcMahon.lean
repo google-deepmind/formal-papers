@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Analysis.SpecialFunctions.BesselInterlacing
 
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import PaperLib.Analysis.SpecialFunctions.HankelLargeArg
 import PaperLib.Analysis.SpecialFunctions.Sinc
 
@@ -51,6 +52,12 @@ the sharp `+π` phase shift at the critical order `ν = -1`:
   `Real.besselJNatZero_zero_one_le`, `Real.besselJNatZero_zero_one_lt_iff`,
   `Real.tendsto_besselJOrderZero_neg_one_sub_besselMcMahonApprox_atTop`,
   `Real.not_tendsto_besselJOrderZero_neg_one_sub_besselMcMahonApprox_nhds_zero`.
+
+## References
+
+* S. V. Talalov, *On the group-theoretical approach to energy quantization of a perturbed vortex
+  ring: spectrum calculating in the pipe-type domain*, arXiv:2403.06441 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

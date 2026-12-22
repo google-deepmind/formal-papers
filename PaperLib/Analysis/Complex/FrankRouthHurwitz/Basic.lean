@@ -32,6 +32,12 @@ and openness of the Hurwitz locus.
   `Polynomial.isOpen_setOf_roots_mem_openLeftHalfPlaneAt`,
   `Polynomial.isOpen_setOf_isComplexHurwitzStable_monicCoeffPoly`: continuity of the maximal
   root real part and openness of the shifted and standard Hurwitz loci in `Fin n → ℂ`.
+
+## References
+
+* Anthony Hastir, Riccardo Muolo, *A generalized Routh-Hurwitz criterion for the stability
+  analysis of polynomials with complex coefficients: application to the PI-control of vibrating
+  structures*, arXiv:2307.02823 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

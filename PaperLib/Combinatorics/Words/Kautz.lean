@@ -39,6 +39,12 @@ directed shifts preserving the no-equal-adjacent-letters constraint.
   `Digraph.kautzDigraph_finThree_two_witness`:
   unconditional strong connectivity and `diam ≤ k`, length-`(k + 1)` global reachability and
   exact diameter `k` for `3 ≤ |α|` and `1 ≤ k`, sharpness at `|α| = 2`, and `K(2, 2)` witness.
+
+## References
+
+* Josep Fàbrega, Jaume Martí-Farré, Xavier Munoz, *Distance-layer structure of the De Bruijn and
+  Kautz digraphs: analysis and application to deflection routing (with examples and remarks)*,
+  arXiv:2203.09918 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -63,20 +69,20 @@ def mk {k : ℕ} (w : List α) (hlen : w.length = k) (hchain : w.IsChain (· ≠
 
 /-- Underlying word `List α` of a vertex in `Digraph.KautzVertex α k`. -/
 def val {k : ℕ} (u : KautzVertex α k) : List α :=
-  u.1
+  Subtype.val u
 
 /-- Definitional unfolding of `KautzVertex.val`. -/
-lemma val_def {k : ℕ} (u : KautzVertex α k) : u.val = u.1 :=
+lemma val_def {k : ℕ} (u : KautzVertex α k) : u.val = u.val :=
   rfl
 
 /-- Length of the underlying word of `u : KautzVertex α k`. -/
 @[simp, grind =]
 lemma length_val {k : ℕ} (u : KautzVertex α k) : u.val.length = k :=
-  u.2.1
+  u.property.1
 
 /-- Distinct consecutive letters property of the underlying word of `u : KautzVertex α k`. -/
 lemma isChain_val {k : ℕ} (u : KautzVertex α k) : u.val.IsChain (· ≠ ·) :=
-  u.2.2
+  u.property.2
 
 /-- Extensionality for `Digraph.KautzVertex α k` via the underlying word. -/
 @[ext]
@@ -105,14 +111,14 @@ def equivTuple (α : Type*) (k : ℕ) :
     KautzVertex α k ≃
       { f : Fin k → α // ∀ (i : ℕ) (h : i + 1 < k), f ⟨i, by omega⟩ ≠ f ⟨i + 1, h⟩ } where
   toFun u :=
-    ⟨fun i ↦ u.val[i.1]'(by rw [u.length_val]; exact i.2), fun i h ↦
+    ⟨fun i ↦ u.val[i.val]'(by rw [u.length_val]; exact i.isLt), fun i h ↦
       List.isChain_iff_getElem.mp u.isChain_val i (by rw [u.length_val]; exact h)⟩
   invFun f :=
-    mk (List.ofFn f.1) List.length_ofFn <| by
+    mk (List.ofFn f.val) List.length_ofFn <| by
       rw [List.isChain_iff_getElem]
       intro i hi
       rw [List.length_ofFn] at hi
-      simpa using f.2 i hi
+      simpa using f.property i hi
   left_inv u := by
     ext1
     apply List.ext_getElem (by simp)
@@ -125,19 +131,19 @@ def equivTuple (α : Type*) (k : ℕ) :
 /-- Evaluation of `KautzVertex.equivTuple`. -/
 @[simp, grind =]
 lemma equivTuple_apply {k : ℕ} (u : KautzVertex α k) (i : Fin k) :
-    (equivTuple α k u).1 i = u.val[i.1]'(by rw [u.length_val]; exact i.2) :=
+    (equivTuple α k u).val i = u.val[i.val]'(by rw [u.length_val]; exact i.isLt) :=
   rfl
 
 /-- Evaluation of `(KautzVertex.equivTuple).symm`. -/
 @[simp, grind =]
 lemma equivTuple_symm_apply {k : ℕ}
     (f : { f : Fin k → α // ∀ (i : ℕ) (h : i + 1 < k), f ⟨i, by omega⟩ ≠ f ⟨i + 1, h⟩ }) :
-    (equivTuple α k).symm f = mk (List.ofFn f.1) List.length_ofFn
+    (equivTuple α k).symm f = mk (List.ofFn f.val) List.length_ofFn
       (by
         rw [List.isChain_iff_getElem]
         intro i hi
         rw [List.length_ofFn] at hi
-        simpa using f.2 i hi) :=
+        simpa using f.property i hi) :=
   rfl
 
 /-- Canonical snoc equivalence identifying `Digraph.KautzVertex α (k + 1)` with pairs `(u, b)` in
@@ -158,12 +164,12 @@ def snocEquiv (α : Type*) (k : ℕ) :
       rw [← hb]
       exact u.isChain_val.rel_getLast_dropLast hdl_ne⟩
   invFun p :=
-    mk (p.1.1.val ++ [p.1.2]) (by simp [p.1.1.length_val]) <|
+    mk (p.val.1.val ++ [p.val.2]) (by simp [p.val.1.length_val]) <|
       List.isChain_append.mpr
-        ⟨p.1.1.isChain_val, .singleton _, fun b hb _ hy ↦ by
+        ⟨p.val.1.isChain_val, .singleton _, fun b hb _ hy ↦ by
           rw [List.head?_singleton, Option.mem_some_iff] at hy
           rw [← hy]
-          exact p.2 b hb⟩
+          exact p.property b hb⟩
   left_inv u := by
     ext1
     exact List.dropLast_append_getLast _
@@ -177,14 +183,14 @@ def snocEquiv (α : Type*) (k : ℕ) :
 /-- Evaluation of `KautzVertex.snocEquiv` on the prefix vertex. -/
 @[simp, grind =]
 lemma snocEquiv_apply_fst {k : ℕ} (u : KautzVertex α (k + 1)) :
-    (snocEquiv α k u).1.1.val = u.val.dropLast := by
+    (snocEquiv α k u).val.1.val = u.val.dropLast := by
   simp [snocEquiv]
 
 /-- Evaluation of `(KautzVertex.snocEquiv).symm`. -/
 @[simp, grind =]
 lemma snocEquiv_symm_apply {k : ℕ}
     (p : { p : KautzVertex α k × α // ∀ b ∈ p.1.val.getLast?, b ≠ p.2 }) :
-    ((snocEquiv α k).symm p).val = p.1.1.val ++ [p.1.2] := by
+    ((snocEquiv α k).symm p).val = p.val.1.val ++ [p.val.2] := by
   simp [snocEquiv]
 
 /-- Finite vertex set instance on `Digraph.KautzVertex α k` over a finite alphabet `α`. -/
@@ -221,8 +227,8 @@ lemma card_succ [Fintype α] {k : ℕ} (hk : 1 ≤ k) :
   let eSigma :
       { p : KautzVertex α k × α // ∀ b ∈ p.1.val.getLast?, b ≠ p.2 } ≃
         (u : KautzVertex α k) × { a : α // ∀ b ∈ u.val.getLast?, b ≠ a } :=
-    { toFun := fun p ↦ ⟨p.1.1, p.1.2, p.2⟩
-      invFun := fun q ↦ ⟨(q.1, q.2.1), q.2.2⟩
+    { toFun := fun p ↦ ⟨p.val.1, p.val.2, p.property⟩
+      invFun := fun q ↦ ⟨(q.1, q.2.val), q.2.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Fintype.card_congr eSigma, Fintype.card_sigma]
@@ -242,7 +248,7 @@ lemma card_succ [Fintype α] {k : ℕ} (hk : 1 ≤ k) :
         right_inv := fun _ ↦ rfl }
     rw [Fintype.card_congr ec, Fintype.card_subtype_compl]
     simp
-  exact (Finset.sum_congr rfl fun u _ ↦ hterm u).trans (by simp [Finset.sum_const, smul_eq_mul])
+  exact (Finset.sum_congr rfl fun u _ ↦ hterm u).trans (by simp [Finset.sum_const])
 
 /-- Over a finite alphabet `α`, for `1 ≤ k`, `Digraph.KautzVertex α k` has cardinality
 `Fintype.card α * (Fintype.card α - 1) ^ (k - 1)`. -/
@@ -727,13 +733,14 @@ sliding-window walk of `m` edges in `Digraph.kautzDigraph α k`. -/
 def wordToKautzWalk {k m : ℕ} (hk : 1 ≤ k)
     (w : { w : List α // w.length = k + m ∧ w.IsChain (· ≠ ·) }) :
     KautzWalk α k m :=
-  ⟨wordToKautzVertices w.1 w.2.1 w.2.2, isKautzWalk_wordToKautzVertices hk w.1 w.2.1 w.2.2⟩
+  ⟨wordToKautzVertices w.val w.property.1 w.property.2, isKautzWalk_wordToKautzVertices hk w.val
+      w.property.1 w.property.2⟩
 
 /-- Underlying vertex list of `List.wordToKautzWalk`. -/
 @[simp, grind =]
 lemma wordToKautzWalk_val {k m : ℕ} (hk : 1 ≤ k)
     (w : { w : List α // w.length = k + m ∧ w.IsChain (· ≠ ·) }) :
-    (wordToKautzWalk hk w).1 = wordToKautzVertices w.1 w.2.1 w.2.2 :=
+    (wordToKautzWalk hk w).val = wordToKautzVertices w.val w.property.1 w.property.2 :=
   rfl
 
 /-- Reconstruction of a finite word from a vertex list in `Digraph.KautzVertex α k` by
@@ -840,13 +847,13 @@ lemma isChain_kautzVerticesToWord {k : ℕ} (hk : 1 ≤ k) :
 `Digraph.KautzWalk α k m`. -/
 def kautzWalkToWord {k m : ℕ} (hk : 1 ≤ k) (W : KautzWalk α k m) :
     { w : List α // w.length = k + m ∧ w.IsChain (· ≠ ·) } :=
-  ⟨kautzVerticesToWord W.1, length_kautzVerticesToWord_of_isKautzWalk hk W.2,
-    isChain_kautzVerticesToWord hk W.2.2⟩
+  ⟨kautzVerticesToWord W.val, length_kautzVerticesToWord_of_isKautzWalk hk W.property,
+    isChain_kautzVerticesToWord hk W.property.2⟩
 
 /-- Underlying word of `List.kautzWalkToWord`. -/
 @[simp, grind =]
 lemma kautzWalkToWord_val {k m : ℕ} (hk : 1 ≤ k) (W : KautzWalk α k m) :
-    (kautzWalkToWord hk W).1 = kautzVerticesToWord W.1 :=
+    (kautzWalkToWord hk W).val = kautzVerticesToWord W.val :=
   rfl
 
 private lemma drop_kautzVerticesToWord {k : ℕ} (hk : 1 ≤ k) :
@@ -949,15 +956,15 @@ private lemma wordToKautzWalk_kautzWalkToWord {k m : ℕ} (hk : 1 ≤ k)
     (W : KautzWalk α k m) :
     wordToKautzWalk hk (kautzWalkToWord hk W) = W := by
   ext1
-  have hlenW := W.2.1
-  have hchainW := W.2.2
+  have hlenW := W.property.1
+  have hchainW := W.property.2
   apply ext_getElem
   · simp only [wordToKautzWalk_val, length_wordToKautzVertices, hlenW]
   · intro i hi1 hi2
     ext1
     simp only [wordToKautzWalk_val, kautzWalkToWord_val] at hi1 ⊢
     rw [getElem_wordToKautzVertices _ _ _ i hi1]
-    exact drop_take_kautzVerticesToWord hk W.1 hchainW i hi2
+    exact drop_take_kautzVerticesToWord hk W.val hchainW i hi2
 
 /-- Canonical sliding-window bijection between non-repetitive words of length `k + m` over `α`
 and directed walks of `m` edges in `Digraph.kautzDigraph α k` (`k ≥ 1`). -/
@@ -966,7 +973,7 @@ def kautzWalkEquiv (α : Type*) {k : ℕ} (hk : 1 ≤ k) (m : ℕ) :
   toFun := wordToKautzWalk hk
   invFun := kautzWalkToWord hk
   left_inv w := by
-    exact Subtype.ext (kautzVerticesToWord_wordToKautzVertices hk w.1 w.2.1 w.2.2)
+    exact Subtype.ext (kautzVerticesToWord_wordToKautzVertices hk w.val w.property.1 w.property.2)
   right_inv W := by exact wordToKautzWalk_kautzWalkToWord hk W
 
 /-- Forward evaluation of `List.kautzWalkEquiv`. -/
@@ -984,34 +991,34 @@ lemma kautzWalkEquiv_symm_apply {k : ℕ} (hk : 1 ≤ k) (m : ℕ) (W : KautzWal
 
 lemma kautzWalkEquiv_apply_val {k : ℕ} (hk : 1 ≤ k) (m : ℕ)
     (w : { w : List α // w.length = k + m ∧ w.IsChain (· ≠ ·) }) :
-    (kautzWalkEquiv α hk m w).1 = wordToKautzVertices w.1 w.2.1 w.2.2 :=
+    (kautzWalkEquiv α hk m w).val = wordToKautzVertices w.val w.property.1 w.property.2 :=
   rfl
 
 lemma kautzWalkEquiv_symm_apply_val {k : ℕ} (hk : 1 ≤ k) (m : ℕ) (W : KautzWalk α k m) :
-    ((kautzWalkEquiv α hk m).symm W).1 = kautzVerticesToWord W.1 :=
+    ((kautzWalkEquiv α hk m).symm W).val = kautzVerticesToWord W.val :=
   rfl
 
 /-- Under `List.kautzWalkEquiv`, a length-`k` vertex word `u.val` occurs as a contiguous factor
 of the word associated to a walk `W` if and only if `u` appears among the vertices of `W`. -/
 theorem infix_kautzWalkToWord_iff_mem {k m : ℕ} (hk : 1 ≤ k)
     (W : KautzWalk α k m) (u : KautzVertex α k) :
-    u.val <:+: ((kautzWalkEquiv α hk m).symm W).1 ↔ u ∈ W.1 := by
+    u.val <:+: ((kautzWalkEquiv α hk m).symm W).val ↔ u ∈ W.val := by
   let w := (kautzWalkEquiv α hk m).symm W
   have hW : W = kautzWalkEquiv α hk m w := ((kautzWalkEquiv α hk m).apply_symm_apply W).symm
   constructor
   · rintro ⟨l, r, hlr⟩
-    have hw_len : ((kautzWalkEquiv α hk m).symm W).1.length = k + m := w.2.1
+    have hw_len : ((kautzWalkEquiv α hk m).symm W).val.length = k + m := w.property.1
     have hl_le : l.length ≤ m := by
       have hlen_eq := congrArg length hlr
       simp only [length_append, u.length_val, hw_len] at hlen_eq
       omega
-    have hl_lt : l.length < (wordToKautzVertices w.1 w.2.1 w.2.2).length := by
+    have hl_lt : l.length < (wordToKautzVertices w.val w.property.1 w.property.2).length := by
       rw [length_wordToKautzVertices]; omega
-    have hget := getElem_wordToKautzVertices w.1 w.2.1 w.2.2 l.length hl_lt
-    have hdrop_take : (w.1.drop l.length).take k = u.val := by
-      have hsplit : w.1 = l ++ (u.val ++ r) := by rw [← hlr, append_assoc]
+    have hget := getElem_wordToKautzVertices w.val w.property.1 w.property.2 l.length hl_lt
+    have hdrop_take : (w.val.drop l.length).take k = u.val := by
+      have hsplit : w.val = l ++ (u.val ++ r) := by rw [← hlr, append_assoc]
       rw [hsplit, drop_left, take_left' u.length_val]
-    have heq_u : (wordToKautzVertices w.1 w.2.1 w.2.2)[l.length]'hl_lt = u := by
+    have heq_u : (wordToKautzVertices w.val w.property.1 w.property.2)[l.length]'hl_lt = u := by
       ext1
       exact hget.trans hdrop_take
     rw [hW, kautzWalkEquiv_apply_val, ← heq_u]
@@ -1019,12 +1026,12 @@ theorem infix_kautzWalkToWord_iff_mem {k m : ℕ} (hk : 1 ≤ k)
   · intro hmem
     rw [hW, kautzWalkEquiv_apply_val] at hmem
     obtain ⟨i, hi, heq⟩ := getElem_of_mem hmem
-    have hget := getElem_wordToKautzVertices w.1 w.2.1 w.2.2 i hi
-    have hu_eq : u.val = (w.1.drop i).take k := by
+    have hget := getElem_wordToKautzVertices w.val w.property.1 w.property.2 i hi
+    have hu_eq : u.val = (w.val.drop i).take k := by
       rw [← heq]
       exact hget
     rw [hu_eq]
-    exact (take_prefix k (w.1.drop i)).isInfix.trans (drop_suffix i w.1).isInfix
+    exact (take_prefix k (w.val.drop i)).isInfix.trans (drop_suffix i w.val).isInfix
 
 end KautzSlidingWindowBijection
 
@@ -1040,39 +1047,44 @@ variable {α : Type*}
 to `v` and `KautzWalk α k m` walks with endpoints `u` and `v`. -/
 noncomputable def arrowWalkLengthKautzEquiv (α : Type*) {k m : ℕ} (u v : KautzVertex α k) :
     { p : TauCeti.ArrowWalk (kautzDigraph α k).AdjHom u v // p.length = m } ≃
-      { W : KautzWalk α k m // W.1.head? = some u ∧ W.1.getLast? = some v } where
+      { W : KautzWalk α k m // W.val.head? = some u ∧ W.val.getLast? = some v } where
   toFun p :=
-    ⟨⟨(arrowWalkEquiv (kautzDigraph α k) u v p.1).1, by
-        have hlen1 : (arrowWalkEquiv (kautzDigraph α k) u v p.1).1.length = p.1.length + 1 :=
-          (congrArg List.length (arrowWalkEquiv_apply_coe p.1)).trans
-            (@Quiver.Path.vertices_length _ ⟨(kautzDigraph α k).AdjHom⟩ u v p.1)
-        exact ⟨hlen1.trans (congrArg (· + 1) p.2),
-          (arrowWalkEquiv (kautzDigraph α k) u v p.1).2.1⟩⟩,
-      (arrowWalkEquiv (kautzDigraph α k) u v p.1).2.2⟩
+    ⟨⟨(arrowWalkEquiv (kautzDigraph α k) u v p.val).val, by
+        have hlen1 : (arrowWalkEquiv (kautzDigraph α k) u v p.val).val.length = p.val.length + 1 :=
+          (congrArg List.length (arrowWalkEquiv_apply_coe p.val)).trans
+            (@Quiver.Path.vertices_length _ ⟨(kautzDigraph α k).AdjHom⟩ u v p.val)
+        exact ⟨hlen1.trans (congrArg (· + 1) p.property),
+          (arrowWalkEquiv (kautzDigraph α k) u v p.val).property.1⟩⟩,
+      (arrowWalkEquiv (kautzDigraph α k) u v p.val).property.2⟩
   invFun W :=
-    ⟨(arrowWalkEquiv (kautzDigraph α k) u v).symm ⟨W.1.1, W.1.2.2, W.2⟩, by
+    ⟨(arrowWalkEquiv (kautzDigraph α k) u v).symm ⟨W.val.val, W.val.property.2, W.property⟩, by
       have hvert :
-          ((arrowWalkEquiv (kautzDigraph α k) u v).symm ⟨W.1.1, W.1.2.2, W.2⟩).vertices = W.1.1 :=
+          ((arrowWalkEquiv (kautzDigraph α k) u v).symm ⟨W.val.val, W.val.property.2,
+              W.property⟩).vertices = W.val.val :=
         vertices_arrowWalkEquiv_symm_apply _
       have hlen1 :
-          ((arrowWalkEquiv (kautzDigraph α k) u v).symm ⟨W.1.1, W.1.2.2, W.2⟩).vertices.length =
-            ((arrowWalkEquiv (kautzDigraph α k) u v).symm ⟨W.1.1, W.1.2.2, W.2⟩).length + 1 :=
+          ((arrowWalkEquiv (kautzDigraph α k) u v).symm ⟨W.val.val, W.val.property.2,
+              W.property⟩).vertices.length =
+            ((arrowWalkEquiv (kautzDigraph α k) u v).symm ⟨W.val.val, W.val.property.2,
+                W.property⟩).length + 1 :=
         @Quiver.Path.vertices_length _ ⟨(kautzDigraph α k).AdjHom⟩ u v _
       have hlen2 :
-          ((arrowWalkEquiv (kautzDigraph α k) u v).symm ⟨W.1.1, W.1.2.2, W.2⟩).vertices.length =
-            W.1.1.length :=
+          ((arrowWalkEquiv (kautzDigraph α k) u v).symm ⟨W.val.val, W.val.property.2,
+              W.property⟩).vertices.length =
+            W.val.val.length :=
         congrArg List.length hvert
-      have hlen3 : W.1.1.length = m + 1 := W.1.2.1
+      have hlen3 : W.val.val.length = m + 1 := W.val.property.1
       omega⟩
   left_inv p := by
     ext
     change (arrowWalkEquiv (kautzDigraph α k) u v).symm
-      (arrowWalkEquiv (kautzDigraph α k) u v p.1) = p.1
-    exact (arrowWalkEquiv (kautzDigraph α k) u v).symm_apply_apply p.1
+      (arrowWalkEquiv (kautzDigraph α k) u v p.val) = p.val
+    exact (arrowWalkEquiv (kautzDigraph α k) u v).symm_apply_apply p.val
   right_inv W := by
     ext1; ext1
     change ((arrowWalkEquiv (kautzDigraph α k) u v)
-      ((arrowWalkEquiv (kautzDigraph α k) u v).symm ⟨W.1.1, W.1.2.2, W.2⟩)).1 = W.1.1
+      ((arrowWalkEquiv (kautzDigraph α k) u v).symm ⟨W.val.val, W.val.property.2,
+          W.property⟩)).val = W.val.val
     rw [(arrowWalkEquiv (kautzDigraph α k) u v).apply_symm_apply]
 
 /-- For `k ≥ 1`, there exists an `m`-edge directed walk from `u` to `v` in `kautzDigraph α k` if
@@ -1085,53 +1097,55 @@ theorem exists_arrowWalk_kautzDigraph_iff_exists_word {k m : ℕ} (hk : 1 ≤ k)
   constructor
   · rintro ⟨p, hp⟩
     let q := arrowWalkLengthKautzEquiv α u v ⟨p, hp⟩
-    let w := (List.kautzWalkEquiv α hk m).symm q.1
-    refine ⟨w.1, w.2.1, w.2.2, ?_, ?_⟩
-    · have h0 := List.drop_take_kautzVerticesToWord hk q.1.1 q.1.2.2 0 (by rw [q.1.2.1]; omega)
-      have hhead := q.2.1
-      have hlen : q.1.1.length = m + 1 := q.1.2.1
-      have hne : q.1.1 ≠ [] := by intro h0'; rw [h0', List.length_nil] at hlen; omega
-      have hhead' : q.1.1.head hne = u := by
+    let w := (List.kautzWalkEquiv α hk m).symm q.val
+    refine ⟨w.val, w.property.1, w.property.2, ?_, ?_⟩
+    · have h0 := List.drop_take_kautzVerticesToWord hk q.val.val q.val.property.2 0
+        (by rw [q.val.property.1]; omega)
+      have hhead := q.property.1
+      have hlen : q.val.val.length = m + 1 := q.val.property.1
+      have hne : q.val.val ≠ [] := by intro h0'; rw [h0', List.length_nil] at hlen; omega
+      have hhead' : q.val.val.head hne = u := by
         rw [List.head?_eq_some_head hne, Option.some.injEq] at hhead; exact hhead
-      have hq0 : q.1.1[0]'(by omega) = u := (List.head_eq_getElem hne).symm.trans hhead'
+      have hq0 : q.val.val[0]'(by omega) = u := (List.head_eq_getElem hne).symm.trans hhead'
       simpa [w, hq0] using h0
-    · have hm := List.drop_take_kautzVerticesToWord hk q.1.1 q.1.2.2 m (by rw [q.1.2.1]; omega)
-      have hlast := q.2.2
-      have hlen : q.1.1.length = m + 1 := q.1.2.1
-      have hne : q.1.1 ≠ [] := by intro h0'; rw [h0', List.length_nil] at hlen; omega
-      have hlast' : q.1.1.getLast hne = v := by
+    · have hm := List.drop_take_kautzVerticesToWord hk q.val.val q.val.property.2 m
+        (by rw [q.val.property.1]; omega)
+      have hlast := q.property.2
+      have hlen : q.val.val.length = m + 1 := q.val.property.1
+      have hne : q.val.val ≠ [] := by intro h0'; rw [h0', List.length_nil] at hlen; omega
+      have hlast' : q.val.val.getLast hne = v := by
         rw [List.getLast?_eq_some_getLast hne, Option.some.injEq] at hlast; exact hlast
-      have hidx : q.1.1.length - 1 = m := by rw [hlen]; omega
-      have hqm : q.1.1[m]'(by omega) = v := by
-        calc q.1.1[m]'(by omega) = q.1.1[q.1.1.length - 1]'(by omega) := by
+      have hidx : q.val.val.length - 1 = m := by rw [hlen]; omega
+      have hqm : q.val.val[m]'(by omega) = v := by
+        calc q.val.val[m]'(by omega) = q.val.val[q.val.val.length - 1]'(by omega) := by
               congr 1; exact hidx.symm
-          _ = q.1.1.getLast hne := (List.getLast_eq_getElem hne).symm
+          _ = q.val.val.getLast hne := (List.getLast_eq_getElem hne).symm
           _ = v := hlast'
-      have htake : ((w.1.drop m).take k) = w.1.drop m :=
-        List.take_of_length_le (by simp [w.2.1])
+      have htake : ((w.val.drop m).take k) = w.val.drop m :=
+        List.take_of_length_le (by simp [w.property.1])
       rw [← htake]
       simpa [w, hqm] using hm
   · rintro ⟨w, hw, hchain, htake, hdrop⟩
     let W := List.kautzWalkEquiv α hk m ⟨w, hw, hchain⟩
-    have hhead : W.1.head? = some u := by
-      have hlen : W.1.length = m + 1 := W.2.1
-      have hne : W.1 ≠ [] := by intro h0; rw [h0, List.length_nil] at hlen; omega
-      have h0 : (W.1[0]'(by omega)).val = u.val := by
+    have hhead : W.val.head? = some u := by
+      have hlen : W.val.length = m + 1 := W.property.1
+      have hne : W.val ≠ [] := by intro h0; rw [h0, List.length_nil] at hlen; omega
+      have h0 : (W.val[0]'(by omega)).val = u.val := by
         simp only [W, List.kautzWalkEquiv_apply_val, List.getElem_wordToKautzVertices,
           List.drop_zero, htake]
       rw [List.head?_eq_some_head hne, Option.some.injEq, List.head_eq_getElem]
       exact KautzVertex.ext h0
-    have hlast : W.1.getLast? = some v := by
-      have hlen : W.1.length = m + 1 := W.2.1
-      have hne : W.1 ≠ [] := by intro h0; rw [h0, List.length_nil] at hlen; omega
-      have hm_eq : (W.1[W.1.length - 1]'(by omega)).val = v.val := by
+    have hlast : W.val.getLast? = some v := by
+      have hlen : W.val.length = m + 1 := W.property.1
+      have hne : W.val ≠ [] := by intro h0; rw [h0, List.length_nil] at hlen; omega
+      have hm_eq : (W.val[W.val.length - 1]'(by omega)).val = v.val := by
         simp only [W, List.kautzWalkEquiv_apply_val, List.getElem_wordToKautzVertices,
           List.length_wordToKautzVertices, Nat.add_sub_cancel, hdrop,
           List.take_of_length_le v.length_val.le]
       rw [List.getLast?_eq_some_getLast hne, Option.some.injEq, List.getLast_eq_getElem]
       exact KautzVertex.ext hm_eq
     let p := (arrowWalkLengthKautzEquiv α u v).symm ⟨W, hhead, hlast⟩
-    exact ⟨p.1, p.2⟩
+    exact ⟨p.val, p.property⟩
 
 private lemma exists_arrowWalk_le_k_kautzDigraph (α : Type*) (k : ℕ) (u v : KautzVertex α k) :
     ∃ p : TauCeti.ArrowWalk (kautzDigraph α k).AdjHom u v, p.length ≤ k := by

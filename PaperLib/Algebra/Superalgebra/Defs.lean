@@ -123,7 +123,7 @@ theorem proj_def (i : ZMod 2) :
     proj ℳ i x = (DirectSum.decompose ℳ x i : M) := rfl
 
 /-- The parity-`i` homogeneous projection maps every element into `ℳ i`. -/
-theorem proj_mem (i : ZMod 2) (x : M) : proj ℳ i x ∈ ℳ i := (DirectSum.decompose ℳ x i).2
+theorem proj_mem (i : ZMod 2) (x : M) : proj ℳ i x ∈ ℳ i := (DirectSum.decompose ℳ x i).property
 
 /-- The parity-`i` homogeneous projection fixes every element of `ℳ i`. -/
 @[simp, grind =] theorem proj_of_mem_same {i : ZMod 2} {x : M} (hx : x ∈ ℳ i) : proj ℳ i x = x :=
@@ -147,8 +147,10 @@ theorem proj_proj_of_ne {i j : ZMod 2} (hij : i ≠ j) (x : M) : proj ℳ i (pro
   | zero => simp
   | @homogeneous i m =>
     rcases eq_zero_or_eq_one i with rfl | rfl
-    · simp [proj_of_mem_same ℳ m.2, proj_of_mem_ne ℳ m.2 (by decide : (0 : ZMod 2) ≠ 1)]
-    · simp [proj_of_mem_same ℳ m.2, proj_of_mem_ne ℳ m.2 (by decide : (1 : ZMod 2) ≠ 0)]
+    · simp [proj_of_mem_same ℳ m.property, proj_of_mem_ne ℳ m.property (by decide : (0 : ZMod 2) ≠
+      1)]
+    · simp [proj_of_mem_same ℳ m.property, proj_of_mem_ne ℳ m.property (by decide : (1 : ZMod 2) ≠
+      0)]
   | add x y hx hy => rw [map_add, map_add, add_add_add_comm, hx, hy]
 
 /-- An element belongs to `ℳ i` if and only if it is fixed by the projection `proj ℳ i`. -/
@@ -241,13 +243,13 @@ instance instDecompositionProdGrading : DirectSum.Decomposition (prodGrading R M
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.fst_apply, LinearMap.snd_apply, LinearMap.id_apply]
       rcases eq_zero_or_eq_one i with rfl | rfl
-      · have hy2 : (y : M₀ × M₁).2 = 0 := (mem_prodGrading_zero_iff R M₀ M₁).mp y.2
+      · have hy2 : (y : M₀ × M₁).2 = 0 := (mem_prodGrading_zero_iff R M₀ M₁).mp y.property
         have h0 : ((LinearMap.inl R M₀ M₁).codRestrict (prodGrading R M₀ M₁ 0)
             (fun x ↦ by simp) (y : M₀ × M₁).1) = y := Subtype.ext (Prod.ext rfl hy2.symm)
         have h1 : ((LinearMap.inr R M₀ M₁).codRestrict (prodGrading R M₀ M₁ 1)
             (fun x ↦ by simp) (y : M₀ × M₁).2) = 0 := Subtype.ext (Prod.ext rfl hy2)
         rw [h0, h1, map_zero, add_zero]
-      · have hy1 : (y : M₀ × M₁).1 = 0 := (mem_prodGrading_one_iff R M₀ M₁).mp y.2
+      · have hy1 : (y : M₀ × M₁).1 = 0 := (mem_prodGrading_one_iff R M₀ M₁).mp y.property
         have h0 : ((LinearMap.inl R M₀ M₁).codRestrict (prodGrading R M₀ M₁ 0)
             (fun x ↦ by simp) (y : M₀ × M₁).1) = 0 := Subtype.ext (Prod.ext hy1 rfl)
         have h1 : ((LinearMap.inr R M₀ M₁).codRestrict (prodGrading R M₀ M₁ 1)
@@ -309,7 +311,7 @@ instance instDecompositionPurelyEvenGrading :
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.id_apply]
       rcases eq_zero_or_eq_one i with rfl | rfl
       · rfl
-      · have hy : y = 0 := Subtype.ext ((mem_purelyEvenGrading_one_iff R M).mp y.2)
+      · have hy : y = 0 := Subtype.ext ((mem_purelyEvenGrading_one_iff R M).mp y.property)
         subst hy
         simp only [Submodule.coe_zero, map_zero])
 
@@ -367,13 +369,13 @@ variable {R A : Type*} [Semiring R] [Ring A] [Module R A]
 `𝒜 : ZMod 2 → Submodule R A` if `D` is homogeneous of degree `d` and satisfies the graded Leibniz
 rule `D (a * b) = D a * b + (-1) ^ (d * i) • (a * D b)` for all `a ∈ 𝒜 i` and `b : A`. -/
 def IsSuperderivation (𝒜 : ZMod 2 → Submodule R A) (d : ZMod 2) (D : A →ₗ[R] A) : Prop :=
-  TauCeti.LinearMap.IsHomogeneous D 𝒜 𝒜 d ∧
+  LinearMap.IsHomogeneous D 𝒜 𝒜 d ∧
     ∀ ⦃i : ZMod 2⦄ ⦃a : A⦄, a ∈ 𝒜 i → ∀ b : A, D (a * b) = D a * b + koszulSign d i • (a * D b)
 
 /-- Definitional unfolding of `IsSuperderivation 𝒜 d D`. -/
 theorem isSuperderivation_def (𝒜 : ZMod 2 → Submodule R A) (d : ZMod 2) (D : A →ₗ[R] A) :
     IsSuperderivation 𝒜 d D =
-      (TauCeti.LinearMap.IsHomogeneous D 𝒜 𝒜 d ∧
+      (LinearMap.IsHomogeneous D 𝒜 𝒜 d ∧
         ∀ ⦃i : ZMod 2⦄ ⦃a : A⦄, a ∈ 𝒜 i → ∀ b : A,
           D (a * b) = D a * b + koszulSign d i • (a * D b)) := rfl
 
@@ -381,7 +383,7 @@ theorem isSuperderivation_def (𝒜 : ZMod 2 → Submodule R A) (d : ZMod 2) (D 
 @[simp, grind =] theorem isSuperderivation_iff {𝒜 : ZMod 2 → Submodule R A} {d : ZMod 2}
     {D : A →ₗ[R] A} :
     IsSuperderivation 𝒜 d D ↔
-      TauCeti.LinearMap.IsHomogeneous D 𝒜 𝒜 d ∧
+      LinearMap.IsHomogeneous D 𝒜 𝒜 d ∧
         ∀ (i : ZMod 2) (a : A), a ∈ 𝒜 i → ∀ b : A,
           D (a * b) = D a * b + koszulSign d i • (a * D b) :=
   ⟨fun ⟨h₁, h₂⟩ ↦ ⟨h₁, fun _ _ ha b ↦ h₂ ha b⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, fun _ _ ha b ↦ h₂ _ _ ha b⟩⟩
@@ -389,7 +391,7 @@ theorem isSuperderivation_def (𝒜 : ZMod 2 → Submodule R A) (d : ZMod 2) (D 
 /-- Homogeneity of a superderivation of parity `d`. -/
 theorem IsSuperderivation.isHomogeneous {𝒜 : ZMod 2 → Submodule R A} {d : ZMod 2}
     {D : A →ₗ[R] A} (hD : IsSuperderivation 𝒜 d D) :
-    TauCeti.LinearMap.IsHomogeneous D 𝒜 𝒜 d := hD.1
+    LinearMap.IsHomogeneous D 𝒜 𝒜 d := hD.1
 
 /-- A superderivation of parity `d` maps `𝒜 i` into `𝒜 (i + d)`. -/
 theorem IsSuperderivation.map_mem {𝒜 : ZMod 2 → Submodule R A} {d i : ZMod 2}
@@ -440,7 +442,8 @@ theorem bodyIdeal_def (𝒜 : ZMod 2 → Submodule R A) : bodyIdeal 𝒜 = Ideal
 the image of the odd submodule. -/
 theorem map_bodyIdeal {B F : Type*} [Semiring B] [FunLike F A B] [RingHomClass F A B] (f : F)
     (𝒜 : ZMod 2 → Submodule R A) :
-    (bodyIdeal 𝒜).map f = Ideal.span (f '' (𝒜 1 : Set A)) := Ideal.map_span f (𝒜 1 : Set A)
+    (bodyIdeal 𝒜).map f = Ideal.span (f '' (𝒜 1 : Set A)) := by
+  simpa [bodyIdeal] using Ideal.map_span (RingHomClass.toRingHom f) (𝒜 1 : Set A)
 
 /-- Every odd homogeneous element lies in the canonical body ideal. -/
 theorem mem_bodyIdeal_of_mem_one {𝒜 : ZMod 2 → Submodule R A} {x : A} (hx : x ∈ 𝒜 1) :

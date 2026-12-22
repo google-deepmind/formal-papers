@@ -49,6 +49,12 @@ without closedness or continuity hypotheses), this module provides:
 * `StrictConvexOn.mul_log_open_interval_strict_jensen_witness`,
   `Convex.affine_map_average_eq_nonconstant_witness`,
   `ProbabilityTheory.sq_variance_gap_tight_witness`
+
+## References
+
+* Shankhadeep Mondal, P. D. Johnson, R. N. Mohapatra, David Guinovart, *Jensen-type inequalities
+  on pairs of measure spaces and their applications*, arXiv:2609.14359 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

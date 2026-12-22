@@ -63,6 +63,11 @@ Domain-agnostic ODE averaging theory under standard Lean axioms, extending
   `ODE.exists_exp_attracting_averaging_trigSum_of_isHurwitzStable`.
 * `ODE.averaging_linear_cos_real_witness`, `ODE.not_isKBMVectorFieldOn_sin_log`,
   `ODE.not_isKBMVectorFieldOn_sin_log_sphere_witness`.
+
+## References
+
+* A. I. Komech, E. A. Kopylova, *On single-frequency asymptotics for the Maxwell-Bloch
+  equations: pure states*, arXiv:2603.17888 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -595,9 +600,9 @@ theorem exists_lipschitzOn_of_compact_local {X Y α ι : Type*}
     (hbdd : ∃ B : ℝ, ∀ t ∈ S, ∀ x ∈ M, ∀ z ∈ M, dist (v t x) (v t z) ≤ B) :
     ∃ L : ℝ≥0, ∀ t ∈ S, LipschitzOnWith L (v t) M := by
   choose L_loc hL_loc using hloc; obtain ⟨s, hs_cover⟩ := hM.elim_finite_subcover U hU_open hU_cover
-  have hs_cov' : M ⊆ ⋃ i : s, U i.1 := fun x hx ↦
+  have hs_cov' : M ⊆ ⋃ i : s, U i.val := fun x hx ↦
     let ⟨i, hi, hxi⟩ := mem_iUnion₂.mp (hs_cover hx); mem_iUnion.mpr ⟨⟨i, hi⟩, hxi⟩
-  obtain ⟨δ, hδ_pos, hδ⟩ := lebesgue_number_lemma_of_metric hM (fun i : s ↦ hU_open i.1) hs_cov'
+  obtain ⟨δ, hδ_pos, hδ⟩ := lebesgue_number_lemma_of_metric hM (fun i : s ↦ hU_open i.val) hs_cov'
   obtain ⟨B₀, hB₀⟩ := hbdd; let B : ℝ := max B₀ 0
   let L_tail : ℝ≥0 := ⟨B / δ, div_nonneg (le_max_right _ _) hδ_pos.le⟩
   refine ⟨max (s.sup L_loc) L_tail, fun t ht x hx z hz ↦ ?_⟩
@@ -1072,7 +1077,7 @@ private lemma exists_exp_attracting_averaging_innerProductSpace
   have hut_sq : ‖ut‖ ^ 2 ≤ (Real.sqrt (c₂ / c₁) * ‖u0‖ * Real.exp (-ε * μ * t)) ^ 2 +
       (4 * c₂ * Real.sqrt (c₂ / c₁) * K_err * ε) ^ 2 := by
     have hsq_exp : (Real.exp (-ε * μ * t)) ^ 2 = Real.exp (-ε * (1 / (4 * c₂)) * t) := by
-      rw [← Real.exp_nat_mul]; congr 1; dsimp [μ]; ring
+      rw [← Real.exp_natCast_mul]; congr 1; dsimp [μ]; ring
     rw [mul_pow, mul_pow, Real.sq_sqrt (div_pos hc₂ hc₁).le, hsq_exp,
       mul_pow, mul_pow, mul_pow, mul_pow, Real.sq_sqrt (div_pos hc₂ hc₁).le]
     calc ‖ut‖ ^ 2 ≤ B.lyapunovQuadratic ut / c₁ :=

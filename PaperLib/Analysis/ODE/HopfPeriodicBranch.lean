@@ -17,7 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.ContinuousMap.Algebra
 import TauCeti.Analysis.Calculus.ContinuousMap.Local
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Operator.Exponential
@@ -63,6 +63,12 @@ smooth branch of equilibria `xStar : ℝ → E`:
 - `ODE.exists_periodicOrbit_branch_of_splitting`: periodic-orbit branch under spectral splitting.
 - `ODE.harmonicOscillatorField`, `ODE.harmonicOscillatorField_periodic_witness`,
   `ODE.radialContractionField`, `ODE.radialContractionField_no_periodic_witness`.
+
+## References
+
+* Marat Rafikov, Alexandre Molter, João Inácio Moreira Bezerra, Elvira Rafikova, Maria Cristina
+  Varriale, *Chaotic dynamics of the sugarcane borer-two parasitoid agroecosystem with
+  seasonality*, arXiv:2211.00108 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -131,12 +137,12 @@ private lemma eq_exp_of_volterra_eq [CompleteSpace E] {T : ℝ} {B : E →L[ℝ]
       have hproj : g_int r = B (y r) := by
         change B (γ (Set.projIcc 0 1 zero_le_one r)) = B (y r)
         rw [← hy_eq (Set.projIcc 0 1 zero_le_one r), Set.coe_projIcc,
-          min_eq_right (hr.2.le.trans t.2.2), max_eq_right hr.1]
+          min_eq_right (hr.2.le.trans t.property.2), max_eq_right hr.1]
       simpa [hproj] using (hy_hd r).hasDerivWithinAt)
     (fun _ _ ↦ mem_univ _)
     (fun r _ ↦ (hw_hd r).continuousAt.continuousWithinAt)
     (fun r _ ↦ (hw_hd r).hasDerivWithinAt)
-    (fun _ _ ↦ mem_univ _) (by simp [y, w]) ⟨t.2.1, le_rfl⟩
+    (fun _ _ ↦ mem_univ _) (by simp [y, w]) ⟨t.property.1, le_rfl⟩
 
 /-- On a real Banach space `E`, `ODE.volterraLinear T₀ A₀` is invertible as a continuous linear
 operator on `C(unitInterval, E)`. -/
@@ -145,11 +151,11 @@ theorem isInvertible_volterraLinear [CompleteSpace E] (T₀ : ℝ) (A₀ : E →
   let E_pos : C(unitInterval, E →L[ℝ] E) :=
     ⟨fun t ↦ NormedSpace.exp (((t : ℝ) * T₀) • A₀),
       (NormedSpace.contDiff_exp ℝ (k := 1)).continuous.comp
-        ((continuous_subtype_val.mul continuous_const).smul continuous_const)⟩
+        ((continuous_subtypeVal.mul continuous_const).smul continuous_const)⟩
   let E_neg : C(unitInterval, E →L[ℝ] E) :=
     ⟨fun t ↦ NormedSpace.exp ((-((t : ℝ) * T₀)) • A₀),
       (NormedSpace.contDiff_exp ℝ (k := 1)).continuous.comp
-        ((continuous_subtype_val.mul continuous_const).neg.smul continuous_const)⟩
+        ((continuous_subtypeVal.mul continuous_const).neg.smul continuous_const)⟩
   let P_A : C(unitInterval, E) →L[ℝ] C(unitInterval, E) :=
     ContinuousMap.applyContinuousLinearMap (ContinuousMap.const unitInterval A₀)
   let R : C(unitInterval, E) →L[ℝ] C(unitInterval, E) :=
@@ -170,14 +176,14 @@ theorem isInvertible_volterraLinear [CompleteSpace E] (T₀ : ℝ) (A₀ : E →
     let Φ : ℝ → E := fun t ↦ T₀ • NormedSpace.exp ((t * T₀) • A₀) (G t)
     have hΦ_eq (t : unitInterval) : R ψ t = ψ t + Φ (t : ℝ) := by
       simp only [R, P_A, E_pos, E_neg, add_apply, ContinuousLinearMap.id_apply, smul_apply,
-        ContinuousLinearMap.comp_apply, ContinuousMap.add_apply, ContinuousMap.smul_apply,
+        ContinuousLinearMap.comp_apply, add_apply, smul_apply,
         ContinuousMap.applyContinuousLinearMap_apply, ContinuousMap.coe_mk,
         ContinuousMap.unitIntervalIntegral_apply, ContinuousMap.const_apply, Φ, G]
       refine congrArg (fun u ↦ ψ t + T₀ • NormedSpace.exp (((t : ℝ) * T₀) • A₀) u)
         (intervalIntegral.integral_congr fun s hs ↦ ?_)
-      rw [Set.uIcc_of_le t.2.1] at hs
+      rw [Set.uIcc_of_le t.property.1] at hs
       have hs_proj : ((Set.projIcc 0 1 zero_le_one s : unitInterval) : ℝ) = s := by
-        rw [Set.coe_projIcc, min_eq_right (hs.2.trans t.2.2), max_eq_right hs.1]
+        rw [Set.coe_projIcc, min_eq_right (hs.2.trans t.property.2), max_eq_right hs.1]
       simp [g_int, ψ_ext, hs_proj]
     have hΦ_hd (t : ℝ) : HasDerivAt Φ (T₀ • A₀ (ψ_ext t + Φ t)) t := by
       have hG_hd : HasDerivAt G (g_int t) t :=
@@ -205,10 +211,10 @@ theorem isInvertible_volterraLinear [CompleteSpace E] (T₀ : ℝ) (A₀ : E →
     have hint_eq : (∫ s in (0 : ℝ)..(t : ℝ), A₀ (R ψ (Set.projIcc 0 1 zero_le_one s))) =
         ∫ s in (0 : ℝ)..(t : ℝ), A₀ (ψ_ext s + Φ s) := by
       refine intervalIntegral.integral_congr fun s hs ↦ ?_
-      rw [Set.uIcc_of_le t.2.1] at hs
+      rw [Set.uIcc_of_le t.property.1] at hs
       rw [hΦ_eq (Set.projIcc 0 1 zero_le_one s)]
       have hs_proj : ((Set.projIcc 0 1 zero_le_one s : unitInterval) : ℝ) = s := by
-        rw [Set.coe_projIcc, min_eq_right (hs.2.trans t.2.2), max_eq_right hs.1]
+        rw [Set.coe_projIcc, min_eq_right (hs.2.trans t.property.2), max_eq_right hs.1]
       simp [ψ_ext, hs_proj]
     rw [volterraLinear_apply, hint_eq, hftc, hΦ_eq t, add_sub_cancel_right]
   have hinj : Function.Injective (volterraLinear T₀ A₀) := by
@@ -217,15 +223,16 @@ theorem isInvertible_volterraLinear [CompleteSpace E] (T₀ : ℝ) (A₀ : E →
     have h0 := eq_exp_of_volterra_eq (T := T₀) (B := A₀) (γ := γ₁ - γ₂) (z₀ := (0 : E))
       fun t ↦ by
         have ht := congrArg (· t) hsub
-        rw [volterraLinear_apply, ContinuousMap.zero_apply, sub_eq_zero] at ht
+        rw [volterraLinear_apply, zero_apply, sub_eq_zero] at ht
         rw [zero_add]; exact ht
     ext t
     have ht := h0 t
-    simp only [ContinuousMap.sub_apply, map_zero] at ht
+    simp only [sub_apply, map_zero] at ht
     exact sub_eq_zero.mp ht
   let e : C(unitInterval, E) ≃L[ℝ] C(unitInterval, E) :=
-    ContinuousLinearEquiv.equivOfInverse (volterraLinear T₀ A₀) R
-      (fun γ ↦ hinj (hright (volterraLinear T₀ A₀ γ))) hright
+    ContinuousLinearEquiv.ofContinuousLinearMap (volterraLinear T₀ A₀) R
+      (by ext γ t; exact congrArg (· t) (hright γ))
+      (by ext γ t; exact congrArg (· t) (hinj (hright (volterraLinear T₀ A₀ γ))))
   exact ⟨e, rfl⟩
 
 /-- The complexification of `NormedSpace.exp (t • B)` (`0 ≤ t`) acts on any complex eigenvector
@@ -376,7 +383,7 @@ theorem exists_rescaled_poincare_displacement [CompleteSpace E]
         map_smul' := fun _ _ ↦ by ext <;> simp }
       1 fun p ↦ (ContinuousMap.norm_le _ (by positivity)).mpr fun _ ↦ by simp
   let segS : C(unitInterval, (ℝ × ℝ × E) × ℝ) :=
-    ⟨fun s ↦ (0, (s : ℝ)), continuous_const.prodMk continuous_subtype_val⟩
+    ⟨fun s ↦ (0, (s : ℝ)), continuous_const.prodMk continuous_subtypeVal⟩
   have hW_H_open : IsOpen W_H := isOpen_iff_mem_nhds.mpr fun p hp ↦ by
     have hev := ContinuousMap.eventually_mapsTo isCompact_univ hW_seg_open
       (f := segL p + segS) fun s _ ↦ by simpa [segL, segS] using hp s
@@ -396,7 +403,7 @@ theorem exists_rescaled_poincare_displacement [CompleteSpace E]
       (hfd_cd.comp (by fun_prop : ContDiff ℝ k φ_seg).contDiffOn fun _ hq ↦ hq).clm_apply
         (by fun_prop : ContDiff ℝ k fun q : (ℝ × ℝ × E) × ℝ ↦ ((0 : ℝ), q.1.2.2)).contDiffOn
     exact TauCeti.contDiffOn_integral_smul_of_contDiffOn (μ := (volume : Measure unitInterval))
-      (integrable_const (1 : ℝ)) continuous_subtype_val hW_seg_open hF_cd fun _ hp ↦ hp
+      (integrable_const (1 : ℝ)) continuous_subtypeVal hW_seg_open hF_cd fun _ hp ↦ hp
   have hH_zero : ∀ μ ∈ U', ∀ z : E, H (0, μ, z) = A μ z := fun μ hμ z ↦ by
     simpa [H] using DFunLike.congr_fun (hg_fd0 μ hμ) z
   have hH_smul : ∀ p ∈ W_H, p.1 • H p = g (p.2.1, p.1 • p.2.2) := fun ⟨ε, μ, z⟩ hp ↦ by
@@ -471,7 +478,7 @@ theorem exists_rescaled_poincare_displacement [CompleteSpace E]
   let γ₀ : C(unitInterval, E) :=
     ⟨fun t ↦ NormedSpace.exp (((t : ℝ) * T₀) • A μ₀) u₀,
       ((NormedSpace.contDiff_exp ℝ (k := 1)).continuous.comp
-        ((continuous_subtype_val.mul continuous_const).smul continuous_const)).clm_apply
+        ((continuous_subtypeVal.mul continuous_const).smul continuous_const)).clm_apply
         continuous_const⟩
   set Ω_F : Set ((ℝ × ℝ × ℝ × E) × C(unitInterval, E)) :=
     {q | ((q.1.1, q.1.2.1), q.2) ∈ Ω_N}
@@ -501,19 +508,19 @@ theorem exists_rescaled_poincare_displacement [CompleteSpace E]
     have hNH0 : N_H ((0, μ₀), γ₀) =
         ContinuousMap.applyContinuousLinearMap (ContinuousMap.const unitInterval (A μ₀)) γ₀ := by
       ext s; rw [hNH_apply ((0, μ₀), γ₀) hp₀_mem s, hH_zero μ₀ ⟨hμ₀, hx₀⟩]; simp
-    simp only [F_V, p₀, hNH0, add_zero, mul_one, ContinuousMap.sub_apply,
-      ContinuousMap.smul_apply, ContinuousMap.unitIntervalIntegral_apply,
+    simp only [F_V, p₀, hNH0, add_zero, mul_one, sub_apply,
+      smul_apply, ContinuousMap.unitIntervalIntegral_apply,
       ContinuousMap.applyContinuousLinearMap_apply, ContinuousMap.const_apply,
-      ContinuousMap.zero_apply]
+      zero_apply]
     have hduh := ContinuousLinearMap.exp_smul_apply_sub_eq_intervalIntegral
       (T₀ • A μ₀) (t : ℝ) u₀
     have hint_eq : (T₀ • ∫ s in (0 : ℝ)..(t : ℝ), A μ₀ (γ₀ (Set.projIcc 0 1 zero_le_one s))) =
         ∫ s in (0 : ℝ)..(t : ℝ), NormedSpace.exp (s • (T₀ • A μ₀)) ((T₀ • A μ₀) u₀) := by
       rw [← intervalIntegral.integral_smul]
       refine intervalIntegral.integral_congr fun s hs ↦ ?_
-      rw [Set.uIcc_of_le t.2.1] at hs
+      rw [Set.uIcc_of_le t.property.1] at hs
       have hs_proj : ((Set.projIcc 0 1 zero_le_one s : unitInterval) : ℝ) = s := by
-        rw [Set.coe_projIcc, min_eq_right (hs.2.trans t.2.2), max_eq_right hs.1]
+        rw [Set.coe_projIcc, min_eq_right (hs.2.trans t.property.2), max_eq_right hs.1]
       have hcomm : T₀ • A μ₀ (NormedSpace.exp ((s * T₀) • A μ₀) u₀) =
           NormedSpace.exp (s • (T₀ • A μ₀)) ((T₀ • A μ₀) u₀) := by
         have hd1 := (hasDerivAt_exp_smul_const (T₀ • A μ₀) s).clm_apply (hasDerivAt_const s u₀)
@@ -595,8 +602,8 @@ theorem exists_rescaled_poincare_displacement [CompleteSpace E]
         ∫ s in (0 : ℝ)..(t : ℝ), A μ (γSol (0, μ, τ, z) (Set.projIcc 0 1 zero_le_one s)) := by
       intro t
       have ht := congrArg (· t) hsol
-      simp only [F_V, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
-        ContinuousMap.unitIntervalIntegral_apply, ContinuousMap.zero_apply] at ht
+      simp only [F_V, sub_apply, smul_apply,
+        ContinuousMap.unitIntervalIntegral_apply, zero_apply] at ht
       have hconst : constCLM z t = z := rfl
       rw [hconst, sub_sub, sub_eq_zero] at ht
       rw [ht]
@@ -662,8 +669,8 @@ theorem exists_rescaled_poincare_displacement [CompleteSpace E]
       set s : unitInterval := ⟨t / T, ⟨div_nonneg ht.1 hT_pos.le, (div_le_one hT_pos).mpr ht.2⟩⟩
       have hsT : (s : ℝ) * T = t := div_mul_cancel₀ t hT_pos.ne'
       have hFV_s := congrArg (· s) hsol
-      simp only [F_V, p, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
-        ContinuousMap.unitIntervalIntegral_apply, ContinuousMap.zero_apply] at hFV_s
+      simp only [F_V, p, sub_apply, smul_apply,
+        ContinuousMap.unitIntervalIntegral_apply, zero_apply] at hFV_s
       have hconst : constCLM z s = z := rfl
       rw [hconst, sub_sub, sub_eq_zero] at hFV_s
       have hNH_int : (∫ u in (0 : ℝ)..(s : ℝ),
@@ -687,7 +694,7 @@ theorem exists_rescaled_poincare_displacement [CompleteSpace E]
       rw [zero_add] at ht
       set s : unitInterval := ⟨t / T, ⟨div_nonneg ht.1 hT_pos.le, (div_le_one hT_pos).mpr ht.2⟩⟩
       have hproj : Set.projIcc 0 1 zero_le_one (t / T) = s := by
-        ext; rw [Set.coe_projIcc, min_eq_right s.2.2, max_eq_right s.2.1]
+        ext; rw [Set.coe_projIcc, min_eq_right s.property.2, max_eq_right s.property.1]
       have hrhs : ε • h_int t = f μ (x_seg t) := by
         simp only [h_int, hproj]
         rw [hH_smul (ε, μ, γSol p s) (hdom s), hx_val t ht]
@@ -965,7 +972,7 @@ theorem exists_periodicOrbit_branch_of_splitting
         Submodule.add_mem _ (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
           (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
       have hw_mem : -((d.1 • w_rem + eW d.2.2 : W) : F) ∈ W :=
-        W.neg_mem (d.1 • w_rem + eW d.2.2).2
+        W.neg_mem (d.1 • w_rem + eW d.2.2).property
       have heq_neg : (d.1 * α_re) • u₀ + (d.1 * α_im - d.2.1 * (2 * Real.pi)) • v₀ =
           -((d.1 • w_rem + eW d.2.2 : W) : F) := eq_neg_of_add_eq_zero_left h0
       have hp0 : (d.1 * α_re) • u₀ + (d.1 * α_im - d.2.1 * (2 * Real.pi)) • v₀ = 0 :=

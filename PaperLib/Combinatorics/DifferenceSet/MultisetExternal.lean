@@ -45,6 +45,11 @@ non-disjoint and classical regimes (`Multiset.IsMulNonDisjointMGSEDF`,
     in any finite abelian group, every non-disjoint MGSEDF (resp. GSEDF) is automatically a
     non-disjoint MGPSEDF (resp. GPSEDF).
 - **Concrete `[Nontrivial]` witnesses**: positive and negative witnesses on `ZMod 4` and `ZMod 5`.
+
+## References
+
+* Sophie Huczynska, Sophie Hume, *New results on non-disjoint and classical strong external
+  difference families*, arXiv:2403.16284 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

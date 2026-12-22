@@ -6,8 +6,13 @@ public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Covering.Vitali
 import TauCeti.MeasureTheory.Integral.Average
-import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Basic
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
+import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Integral.Prod.Lp
+import TauCeti.MeasureTheory.Integral.Prod.MulLog
+import TauCeti.MeasureTheory.Integral.Prod.Support
+import TauCeti.MeasureTheory.Integral.Prod.Swap
+import TauCeti.MeasureTheory.Integral.Prod.WeightedSeries
 
 /-!
 # Hardy–Littlewood Maximal Theory on Doubling Metric Measure Spaces
@@ -17,10 +22,10 @@ pseudometric spaces and globally doubling metric measure spaces
 (`MeasureTheory.IsDoublingMeasureWith` and `MeasureTheory.IsDoublingMeasure`). We establish the
 rational-radius reduction of the centered maximal operator, measurability under $s$-finite measures
 on second-countable opens-measurable spaces and without $s$-finiteness under globally doubling
-measures on separable opens-measurable spaces, sublinearity and $L^\infty$ endpoint bounds for the
-uncentered maximal operator, pointwise $C^3$-comparability between centered and uncentered maximal
-operators, the weak-type $(1, 1)$ Hardy–Littlewood maximal inequalities via bounded-radius Vitali
-$4r$-covering and monotone exhaustion, and the Marcinkiewicz strong-type $(p, p)$ integral,
+measures on separable opens-measurable spaces, positive homogeneity and $L^\infty$ endpoint bounds
+for the uncentered maximal operator, pointwise $C^3$-comparability between centered and uncentered
+maximal operators, the weak-type $(1, 1)$ Hardy–Littlewood maximal inequalities via bounded-radius
+Vitali $4r$-covering and monotone exhaustion, and the Marcinkiewicz strong-type $(p, p)$ integral,
 `eLpNorm`, and `MemLp` bounds for $1 < p \le \infty$.
 
 ## Main declarations
@@ -29,11 +34,8 @@ $4r$-covering and monotone exhaustion, and the Marcinkiewicz strong-type $(p, p)
   `TauCeti.aemeasurable_maximalFunction_of_sFinite`: rational-radius supremum formula on arbitrary
   pseudometric measure spaces and measurability of `TauCeti.maximalFunction` for $s$-finite
   measures on second-countable opens-measurable spaces.
-* `TauCeti.uncenteredMaximalFunction_mono_ae`, `TauCeti.uncenteredMaximalFunction_congr_ae`,
-  `TauCeti.uncenteredMaximalFunction_enorm`, `TauCeti.uncenteredMaximalFunction_le_eLpNormEssSup`,
-  `TauCeti.uncenteredMaximalFunction_const_smul`, `TauCeti.uncenteredMaximalFunction_zero`,
-  `TauCeti.uncenteredMaximalFunction_add_le`: sublinearity, almost-everywhere invariance, and
-  pointwise $L^\infty$ endpoint bound for `TauCeti.uncenteredMaximalFunction`.
+* `TauCeti.uncenteredMaximalFunction_const_smul`, `TauCeti.uncenteredMaximalFunction_zero`:
+  positive homogeneity and zero vanishing for `TauCeti.uncenteredMaximalFunction`.
 * `MeasureTheory.IsDoublingMeasureWith.uncenteredMaximalFunction_le`,
   `MeasureTheory.IsDoublingMeasureWith.measurable_maximalFunction`,
   `MeasureTheory.IsDoublingMeasureWith.aemeasurable_maximalFunction`: pointwise comparability
@@ -50,7 +52,7 @@ $4r$-covering and monotone exhaustion, and the Marcinkiewicz strong-type $(p, p)
   inequalities and almost-everywhere finiteness on separable opens-measurable doubling spaces.
 * `TauCeti.eLpNorm_uncenteredMaximalFunction_top_le`,
   `TauCeti.eLpNorm_maximalFunction_le_eLpNorm_uncenteredMaximalFunction`,
-  `TauCeti.eLpNorm_maximalFunction_top_le`,
+  `TauCeti.eLpNorm_maximalFunction_top_le_of_sFinite`,
   `MeasureTheory.IsDoublingMeasureWith.eLpNorm_maximalFunction_le_eLpNorm_uncenteredMaximalFunction`
   and `MeasureTheory.IsDoublingMeasureWith.eLpNorm_maximalFunction_top_le`: `eLpNorm` monotonicity
   and $L^\infty$ seminorm endpoints on opens-measurable $s$-finite and doubling spaces.
@@ -68,6 +70,11 @@ $4r$-covering and monotone exhaustion, and the Marcinkiewicz strong-type $(p, p)
   `MeasureTheory.MemLp.uncenteredMaximalFunction`,
   `MeasureTheory.MemLp.maximalFunction`: strong-type $(p, p)$ `eLpNorm` bounds and `MemLp`
   preservation for $1 < p \le \infty$ on separable opens-measurable doubling spaces.
+
+## References
+
+* Cong Hoang, Kabe Moen, Carlos Pérez, *A new look at subrepresentation formulas*,
+  arXiv:2406.13772 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,7 +84,7 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
-/-! ### 1. Rational-Radius Reduction, Measurability, and Uncentered Sublinearity -/
+/-! ### 1. Rational-Radius Reduction, Measurability, and Uncentered Homogeneity -/
 
 section RationalReduction
 
@@ -98,33 +105,35 @@ theorem maximalFunction_eq_iSup_rat (μ : Measure X) (f : X → F) (x : X) :
     simp [htop] at hSr
   have hmul : S * μ (ball x r) < ∫⁻ y in ball x r, ‖f y‖ₑ ∂μ := ENNReal.mul_lt_of_lt_div hSr
   let I := {q : ℚ // 0 < q ∧ (q : ℝ) < r}
-  have hball : ball x r = ⋃ q : I, ball x (q.1 : ℝ) := by
+  have hball : ball x r = ⋃ q : I, ball x (q.val : ℝ) := by
     ext y
     simp only [mem_ball, mem_iUnion]
-    refine ⟨fun hy ↦ ?_, fun ⟨q, hq⟩ ↦ hq.trans q.2.2⟩
+    refine ⟨fun hy ↦ ?_, fun ⟨q, hq⟩ ↦ hq.trans q.property.2⟩
     obtain ⟨q, hq_lo, hq_hi⟩ := exists_rat_btwn (max_lt hr hy)
     exact ⟨⟨q, Rat.cast_pos.mp ((le_max_left 0 _).trans_lt hq_lo), hq_hi⟩,
       (le_max_right 0 _).trans_lt hq_lo⟩
-  have hdir : Directed (· ⊆ ·) (fun q : I ↦ ball x (q.1 : ℝ)) := fun q₁ q₂ ↦
-    ⟨⟨max q₁.1 q₂.1, lt_max_of_lt_left q₁.2.1, by rw [Rat.cast_max]; exact max_lt q₁.2.2 q₂.2.2⟩,
-      ball_subset_ball (by exact_mod_cast le_max_left q₁.1 q₂.1),
-      ball_subset_ball (by exact_mod_cast le_max_right q₁.1 q₂.1)⟩
-  have hmul' : S * μ (ball x r) < ⨆ q : I, ∫⁻ y in ball x (q.1 : ℝ), ‖f y‖ₑ ∂μ :=
+  have hdir : Directed (· ⊆ ·) (fun q : I ↦ ball x (q.val : ℝ)) := fun q₁ q₂ ↦
+    ⟨⟨max q₁.val q₂.val, lt_max_of_lt_left q₁.property.1, by
+        rw [Rat.cast_max]
+        exact max_lt q₁.property.2 q₂.property.2⟩,
+      ball_subset_ball (by exact_mod_cast le_max_left q₁.val q₂.val),
+      ball_subset_ball (by exact_mod_cast le_max_right q₁.val q₂.val)⟩
+  have hmul' : S * μ (ball x r) < ⨆ q : I, ∫⁻ y in ball x (q.val : ℝ), ‖f y‖ₑ ∂μ :=
     hmul.trans_eq (by rw [hball, setLIntegral_iUnion_of_directed _ hdir])
   obtain ⟨q, hq_int⟩ := lt_iSup_iff.mp hmul'
-  have hsub_q : ball x (q.1 : ℝ) ⊆ ball x r := ball_subset_ball q.2.2.le
-  have hμq_top : μ (ball x (q.1 : ℝ)) ≠ ∞ := ne_top_of_le_ne_top hμr_top (measure_mono hsub_q)
-  have hmul_q : S * μ (ball x (q.1 : ℝ)) < ∫⁻ y in ball x (q.1 : ℝ), ‖f y‖ₑ ∂μ :=
+  have hsub_q : ball x (q.val : ℝ) ⊆ ball x r := ball_subset_ball q.property.2.le
+  have hμq_top : μ (ball x (q.val : ℝ)) ≠ ∞ := ne_top_of_le_ne_top hμr_top (measure_mono hsub_q)
+  have hmul_q : S * μ (ball x (q.val : ℝ)) < ∫⁻ y in ball x (q.val : ℝ), ‖f y‖ₑ ∂μ :=
     (mul_le_mul_right (measure_mono hsub_q) S).trans_lt hq_int
-  have hμq_zero : μ (ball x (q.1 : ℝ)) ≠ 0 := by
+  have hμq_zero : μ (ball x (q.val : ℝ)) ≠ 0 := by
     intro hzero
     rw [setLIntegral_measure_zero _ _ hzero] at hmul_q
     exact not_lt_zero hmul_q
-  have hlt_avg : S < ⨍⁻ y in ball x (q.1 : ℝ), ‖f y‖ₑ ∂μ := by
+  have hlt_avg : S < ⨍⁻ y in ball x (q.val : ℝ), ‖f y‖ₑ ∂μ := by
     rw [setLAverage_eq]
     exact (ENNReal.lt_div_iff_mul_lt (.inl hμq_zero) (.inl hμq_top)).mpr hmul_q
   exact hlt_avg.not_ge (le_iSup₂ (f := fun (r : ℚ) (_ : 0 < r) ↦
-    ⨍⁻ y in ball x (r : ℝ), ‖f y‖ₑ ∂μ) q.1 q.2.1)
+    ⨍⁻ y in ball x (r : ℝ), ‖f y‖ₑ ∂μ) q.val q.property.1)
 
 end RationalReduction
 
@@ -166,76 +175,28 @@ theorem aemeasurable_maximalFunction_of_sFinite [SFinite μ] {f : X → F}
 
 end OpensMeasurable
 
-section UncenteredSublinear
+section UncenteredHomogeneity
 
-variable {X F F' : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [ENorm F] [ENorm F']
-  {μ : Measure X} {f : X → F} {g : X → F'} {x : X}
-
-/-- If `‖f y‖ₑ ≤ ‖g y‖ₑ` for `μ`-almost every `y`, then
-`uncenteredMaximalFunction μ f x ≤ uncenteredMaximalFunction μ g x`. -/
-theorem uncenteredMaximalFunction_mono_ae (h : ∀ᵐ y ∂μ, ‖f y‖ₑ ≤ ‖g y‖ₑ) :
-    uncenteredMaximalFunction μ f x ≤ uncenteredMaximalFunction μ g x :=
-  uncenteredMaximalFunction_le fun _ _ hx ↦
-    (setLAverage_mono_ae _ h).trans (setLAverage_le_uncenteredMaximalFunction μ g hx)
-
-/-- Functions whose extended norms agree `μ`-almost everywhere have identical uncentered maximal
-functions everywhere. -/
-theorem uncenteredMaximalFunction_congr_ae (h : ∀ᵐ y ∂μ, ‖f y‖ₑ = ‖g y‖ₑ) :
-    uncenteredMaximalFunction μ f x = uncenteredMaximalFunction μ g x :=
-  le_antisymm (uncenteredMaximalFunction_mono_ae (h.mono fun _ hy ↦ hy.le))
-    (uncenteredMaximalFunction_mono_ae (h.mono fun _ hy ↦ hy.ge))
-
-/-- Replacing `f` by its pointwise extended norm leaves `uncenteredMaximalFunction` unchanged. -/
-@[simp]
-theorem uncenteredMaximalFunction_enorm (μ : Measure X) (f : X → F) :
-    uncenteredMaximalFunction μ (fun x ↦ ‖f x‖ₑ) = uncenteredMaximalFunction μ f :=
-  funext fun _ ↦ uncenteredMaximalFunction_congr_ae (.of_forall fun _ ↦ by simp)
-
-/-- Pointwise $L^\infty$ endpoint bound: `uncenteredMaximalFunction μ f x ≤ eLpNormEssSup f μ`. -/
-theorem uncenteredMaximalFunction_le_eLpNormEssSup (μ : Measure X) (f : X → F) (x : X) :
-    uncenteredMaximalFunction μ f x ≤ eLpNormEssSup f μ := by
-  rw [eLpNormEssSup_eq_essSup_eNorm]
-  exact uncenteredMaximalFunction_le fun _ _ _ ↦ setLAverage_le_essSup _ _
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
 
 /-- Positive homogeneity of `uncenteredMaximalFunction` under scalar multiplication. -/
 @[simp]
-theorem uncenteredMaximalFunction_const_smul {𝕜 : Type*} [NNNorm 𝕜] [SMul 𝕜 F] [ENormSMulClass 𝕜 F]
-    (μ : Measure X) (c : 𝕜) (f : X → F) (x : X) :
+theorem uncenteredMaximalFunction_const_smul {F : Type*} [ENorm F] {𝕜 : Type*} [NNNorm 𝕜]
+    [SMul 𝕜 F] [ENormSMulClass 𝕜 F] (μ : Measure X) (c : 𝕜) (f : X → F) (x : X) :
     uncenteredMaximalFunction μ (c • f) x = ‖c‖ₑ * uncenteredMaximalFunction μ f x := by
   rw [uncenteredMaximalFunction_def, uncenteredMaximalFunction_def]
   simp only [Pi.smul_apply, eNorm_smul, ENNReal.mul_iSup]
   exact iSup_congr fun y ↦ iSup_congr fun r ↦ iSup_congr fun _ ↦ by
     rw [laverage_eq', laverage_eq', lintegral_const_mul' _ _ eNorm_ne_top]
 
-section AddMonoid
-
-variable {G : Type*} [TopologicalSpace G] [ESeminormedAddMonoid G] {f₁ f₂ : X → G}
-
 /-- The uncentered maximal function of the zero map vanishes everywhere. -/
 @[simp]
-theorem uncenteredMaximalFunction_zero (μ : Measure X) (x : X) :
+theorem uncenteredMaximalFunction_zero {G : Type*} [TopologicalSpace G] [ESeminormedAddMonoid G]
+    (μ : Measure X) (x : X) :
     uncenteredMaximalFunction μ (0 : X → G) x = 0 :=
   le_antisymm (uncenteredMaximalFunction_le fun _ _ _ ↦ by simp) zero_le
 
-/-- Subadditivity of `uncenteredMaximalFunction`: only `y ↦ ‖f₁ y‖ₑ` need be `μ`-almost everywhere
-measurable. -/
-theorem uncenteredMaximalFunction_add_le (hf₁ : AEMeasurable (fun y ↦ ‖f₁ y‖ₑ) μ) (x : X) :
-    uncenteredMaximalFunction μ (f₁ + f₂) x ≤
-      uncenteredMaximalFunction μ f₁ x + uncenteredMaximalFunction μ f₂ x := by
-  refine uncenteredMaximalFunction_le fun y r hx ↦ ?_
-  calc ⨍⁻ z in ball y r, ‖(f₁ + f₂) z‖ₑ ∂μ
-    _ ≤ ⨍⁻ z in ball y r, (‖f₁ z‖ₑ + ‖f₂ z‖ₑ) ∂μ :=
-      setLAverage_mono_ae _ (.of_forall fun z ↦ eNorm_add_le (f₁ z) (f₂ z))
-    _ = ⨍⁻ z in ball y r, ‖f₁ z‖ₑ ∂μ + ⨍⁻ z in ball y r, ‖f₂ z‖ₑ ∂μ := by
-      rw [setLAverage_eq, setLAverage_eq, setLAverage_eq, lintegral_add_left' hf₁.restrict,
-        ENNReal.add_div]
-    _ ≤ uncenteredMaximalFunction μ f₁ x + uncenteredMaximalFunction μ f₂ x :=
-      add_le_add (setLAverage_le_uncenteredMaximalFunction μ f₁ hx)
-        (setLAverage_le_uncenteredMaximalFunction μ f₂ hx)
-
-end AddMonoid
-
-end UncenteredSublinear
+end UncenteredHomogeneity
 
 section EndpointTop
 
@@ -267,7 +228,7 @@ theorem eLpNorm_maximalFunction_le_eLpNorm_uncenteredMaximalFunction {X F : Type
 
 /-- Strong $L^\infty$ `eLpNorm` endpoint for `maximalFunction` on a second-countable
 opens-measurable pseudometric space with an $s$-finite measure `μ`. -/
-theorem eLpNorm_maximalFunction_top_le {X F : Type*} [PseudoMetricSpace X]
+theorem eLpNorm_maximalFunction_top_le_of_sFinite {X F : Type*} [PseudoMetricSpace X]
     [SecondCountableTopology X] [MeasurableSpace X] [OpensMeasurableSpace X] [TopologicalSpace F]
     [ENorm F] {μ : Measure X} [SFinite μ] {f : X → F} (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ) :
     eLpNorm (maximalFunction μ f) ⊤ μ ≤ eLpNorm f ⊤ μ :=
@@ -661,7 +622,8 @@ theorem MemLp.uncenteredMaximalFunction {G : Type*} [TopologicalSpace G] [Contin
     [IsDoublingMeasure μ] {f : X → G} {p : ℝ≥0∞} (hf : MemLp f p μ) (hp : 1 < p) :
     MemLp (TauCeti.uncenteredMaximalFunction μ f) p μ := by
   let hC := isDoublingMeasureWith_doublingMeasureConstant μ
-  refine memLp_iff.mpr ((hC.eLpNorm_uncenteredMaximalFunction_le_of_one_lt f hp).trans_lt ?_)
+  refine (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp)).mpr
+    ((hC.eLpNorm_uncenteredMaximalFunction_le_of_one_lt f hp).trans_lt ?_)
   refine ENNReal.mul_lt_top ?_ hf.eLpNorm_lt_top
   split_ifs with hp_top
   · exact ENNReal.one_lt_top
@@ -774,7 +736,8 @@ theorem MemLp.maximalFunction {G : Type*} [TopologicalSpace G] [ContinuousENorm 
     MemLp (TauCeti.maximalFunction μ f) p μ := by
   have hfe : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ := hf.aestronglyMeasurable.eNorm
   let hC := isDoublingMeasureWith_doublingMeasureConstant μ
-  refine memLp_iff.mpr ((hC.eLpNorm_maximalFunction_le_of_one_lt hfe hp).trans_lt ?_)
+  refine (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp)).mpr
+    ((hC.eLpNorm_maximalFunction_le_of_one_lt hfe hp).trans_lt ?_)
   refine ENNReal.mul_lt_top ?_ hf.eLpNorm_lt_top
   split_ifs with hp_top
   · exact ENNReal.one_lt_top

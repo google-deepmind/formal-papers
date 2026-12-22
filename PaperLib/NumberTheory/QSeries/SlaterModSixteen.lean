@@ -35,6 +35,11 @@ nonvanishing:
   `QCalculus.hasSum_slaterModSixteenOdd`,
   `QCalculus.tsum_slaterModSixteenOdd_eq_quintupleProduct`,
   `QCalculus.tsum_slaterModSixteenOdd_ne_zero`.
+
+## References
+
+* Darlison Nyirenda, Molatelo Rapudi, *Some consequences of Glaisher's map and a generalization
+  of Sylvester's theorem*, arXiv:2209.10274 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

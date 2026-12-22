@@ -58,6 +58,11 @@ consequences:
   `PaperLib.ArithmeticFunction.not_mertensConjecture`,
   `PaperLib.ArithmeticFunction.gt_2500_smallestMertensCounterexample_unconditional`,
   `PaperLib.ArithmeticFunction.exists_nat_squarefree_smallestMertensCounterexample_gt_2500`
+
+## References
+
+* Seungki Kim, Phong Q. Nguyen, *On counterexamples to the Mertens conjecture*, arXiv:2502.21021
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,7 +122,7 @@ theorem exp_add_sqrt_le_exp_six_and_lt_2500 {y : ℝ} (hy0 : 0 ≤ y) (hy4 : y �
     Real.exp_le_exp.mpr (by linarith), ?_⟩
   have hexp1 : Real.exp 1 < 3 := Real.exp_one_lt_d9.trans (by norm_num)
   have hexp6 : Real.exp 6 = Real.exp 1 ^ 6 := by
-    rw [← Real.exp_nat_mul]; norm_num
+    rw [← Real.exp_natCast_mul]; norm_num
   rw [hexp6]
   calc Real.exp 1 ^ 6 < 3 ^ 6 := pow_lt_pow_left₀ hexp1 (Real.exp_pos 1).le (by decide)
     _ < 2500 := by norm_num

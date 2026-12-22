@@ -67,6 +67,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   Lemmas 4.16–4.17 and Theorem 7.1, `doi:10.1007/s00026-019-00485-0`, `arXiv:1807.08605`.
 * M. Ronan, *Lectures on Buildings*, Updated and revised ed., University of Chicago Press, 2009,
   Proposition 2.6, ISBN 978-0-226-72529-1.
+* Megan Masters, *Computations of $\tilde{A}_2$ Bruhat intervals via shadows*, arXiv:2607.21054
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -227,15 +229,16 @@ theorem wall_injective_on_reflections :
 @[expose] noncomputable def reflectionEquivWall :
     {r : W // cs.IsReflection r} ≃ {H : Set (Set W) // ∃ r, cs.IsReflection r ∧ H = cs.wall r} :=
   Equiv.ofBijective
-    (fun r ↦ ⟨cs.wall r.1, r.1, r.2, rfl⟩)
+    (fun r ↦ ⟨cs.wall r.val, r.val, r.property, rfl⟩)
     ⟨fun r₁ r₂ h ↦
-        Subtype.ext (cs.wall_injective_on_reflections r₁.2 r₂.2 (congrArg Subtype.val h)),
+        Subtype.ext (cs.wall_injective_on_reflections r₁.property r₂.property
+          (congrArg Subtype.val h)),
      fun ⟨_H, r, hr, hH⟩ ↦ ⟨⟨r, hr⟩, Subtype.ext hH.symm⟩⟩
 
 /-- Evaluation of `CoxeterSystem.reflectionEquivWall`. -/
 @[simp]
 theorem reflectionEquivWall_apply (r : {r : W // cs.IsReflection r}) :
-    (cs.reflectionEquivWall r).1 = cs.wall r.1 := by
+    (cs.reflectionEquivWall r).val = cs.wall r.val := by
   rfl
 
 /-! ### Combinatorial galleries -/

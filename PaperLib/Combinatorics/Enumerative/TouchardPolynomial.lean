@@ -36,6 +36,11 @@ complementary $r$-Bell numbers, Dil–Kurt's $k!$-weighted shifted ordered Bell 
 - `Nat.WilfBellConjecture`, `Nat.wilfBellConjecture_def`, `Nat.wilfBellConjecture_iff`,
   `Nat.complementaryBell_ne_zero_of_le_five`, `Nat.complementaryBell_two`: Wilf's complementary Bell
   nonvanishing conjecture, verified small-$n$ range $n \le 5$, and sharpness witness at $n = 2$.
+
+## References
+
+* Yahia Djemmada, Levent Kargın, Mümün Can, *Partial Deranged Bell Numbers and Their
+  Combinatorial Properties*, arXiv:2507.21643 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

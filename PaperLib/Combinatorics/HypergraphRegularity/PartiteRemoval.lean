@@ -6,27 +6,24 @@ public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Fintype.Pi
 public import TauCeti.Combinatorics.Hypergraph.Basic
 
-import PaperLib.Combinatorics.HypergraphRegularity.LoebRemoval
-import Mathlib.Algebra.BigOperators.Field
+import PaperLib.Combinatorics.HypergraphRegularity.PartiteSimplexRemoval
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.EquivFin
-import Mathlib.Logic.Equiv.Fin.Basic
-import Mathlib.Tactic.FieldSimp
+import Mathlib.Data.Set.Card
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
 
 /-!
 # General Partite Hypergraph Removal Lemma
 
 This module proves the general partite `r`-uniform hypergraph removal lemma (Tao 2006) with
 arbitrary (possibly unequal or empty) vertex-class sizes, under standard Lean axioms, by reducing
-to the equal-class partite removal lemma `TauCeti.UniformHypergraph.partite_hypergraph_removal` via
-a product blow-up and averaging argument (together with a direct product argument for `r = 1`).
+to the Loeb-product partite hypergraph removal lemma
+`LoebProduct.partite_hypergraph_removal_of_family`.
 
 ## Main declarations
 
@@ -49,6 +46,9 @@ a product blow-up and averaging argument (together with a direct product argumen
 
 * T. Tao, *A variant of the hypergraph removal lemma*, J. Combin. Theory Ser. A 113 (2006),
   1257–1280.
+* Ayush Basu, Christian Reiher, Vojtěch Rödl, Mathias Schacht, *Regularity method for
+  hypergraphs with $4$-cycle-free links*, arXiv:2608.24740 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -58,242 +58,6 @@ open Finset
 namespace TauCeti.UniformHypergraph
 
 universe u
-
-/-! ### Blow-up and averaging helpers for `partite_removal_heterogeneous` -/
-
-section HeterogeneousHelpers
-
-/-- Exact product-blow-up equivalence `V i × Fin (N / |V i|) ≃ Fin N` when `N = ∏ j, |V j|`. -/
-private noncomputable def blowUpEquiv {s : ℕ} (V : Fin s → Type u) [∀ i, Fintype (V i)]
-    (i : Fin s) :
-    V i × Fin ((∏ j : Fin s, Fintype.card (V j)) / Fintype.card (V i)) ≃
-      Fin (∏ j : Fin s, Fintype.card (V j)) := by
-  have hdvd : Fintype.card (V i) ∣ ∏ j : Fin s, Fintype.card (V j) :=
-    Finset.dvd_prod_of_mem (fun j ↦ Fintype.card (V j)) (Finset.mem_univ i)
-  have hmul : Fintype.card (V i) * ((∏ j : Fin s, Fintype.card (V j)) / Fintype.card (V i)) =
-      ∏ j : Fin s, Fintype.card (V j) :=
-    Nat.mul_div_cancel' hdvd
-  exact (Equiv.prodCongr (Fintype.equivFin (V i)) (Equiv.refl _)).trans
-    (finProdFinEquiv.trans (finCongr hmul))
-
-/-- Canonical dependent singleton-tuple constructor `V i → (∀ j : ({i} : Finset (Fin s)), V j.1)`
-sending `v` to the unique tuple taking value `v` at `i`. -/
-private def singletonTuple {s : ℕ} {V : Fin s → Type u} {i : Fin s} (v : V i) :
-    ∀ j : ({i} : Finset (Fin s)), V j.1 :=
-  fun j ↦ Eq.recOn (Finset.mem_singleton.mp j.2).symm v
-
-@[simp]
-private lemma singletonTuple_apply_self {s : ℕ} {V : Fin s → Type u} {i : Fin s} (v : V i) :
-    singletonTuple v ⟨i, Finset.mem_singleton_self i⟩ = v :=
-  rfl
-
-private lemma eq_singletonTuple {s : ℕ} {V : Fin s → Type u} {i : Fin s}
-    (u : ∀ j : ({i} : Finset (Fin s)), V j.1) :
-    singletonTuple (u ⟨i, Finset.mem_singleton_self i⟩) = u := by
-  funext ⟨j, hj⟩
-  have hji : j = i := Finset.mem_singleton.mp hj
-  cases hji
-  rfl
-
-/-- In the `1`-uniform case (`r = 1`), if every edge `{i}` of `F` has more than `ε * |V i|`
-elements in `H {i}`, then the number of partite copies of `F` exceeds `min (ε ^ s) 1 / 2 * ∏ |V i|`.
--/
-private lemma partite_removal_heterogeneous_one {s : ℕ}
-    (F : UniformHypergraph 1 (Fin s)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ : ℝ, 0 < δ ∧
-      ∀ (V : Fin s → Type u) [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
-        (H : ∀ e : Finset (Fin s), Finset (∀ i : e, V i)),
-        (#(Finset.univ.filter fun ψ : ∀ i : Fin s, V i ↦
-          ∀ e ∈ F.edges, (fun i : e ↦ ψ i.1) ∈ H e) : ℝ) ≤
-          δ * ∏ i : Fin s, (Fintype.card (V i) : ℝ) →
-        ∃ D : ∀ e : Finset (Fin s), Finset (∀ i : e, V i),
-          (∀ e ∈ F.edges, D e ⊆ H e) ∧
-          (∀ e ∈ F.edges, (#(D e) : ℝ) ≤ ε * ∏ i ∈ e, (Fintype.card (V i) : ℝ)) ∧
-          ∀ ψ : ∀ i : Fin s, V i, ¬ ∀ e ∈ F.edges, (fun i : e ↦ ψ i.1) ∈ H e \ D e := by
-  classical
-  have hmin_pos : 0 < min (ε ^ s) 1 := lt_min (pow_pos hε s) zero_lt_one
-  refine ⟨min (ε ^ s) 1 / 2, by positivity, fun V _ _ H hcopy ↦ ?_⟩
-  have hprod_nonneg : ∀ e : Finset (Fin s), 0 ≤ ε * ∏ i ∈ e, (Fintype.card (V i) : ℝ) :=
-    fun e ↦ mul_nonneg hε.le (Finset.prod_nonneg fun _ _ ↦ Nat.cast_nonneg _)
-  by_cases hzero : ∃ i : Fin s, Fintype.card (V i) = 0
-  · rcases hzero with ⟨i₀, hi₀⟩
-    refine ⟨fun _ ↦ ∅, fun _ _ ↦ Finset.empty_subset _,
-      fun e _ ↦ by simpa using hprod_nonneg e, fun ψ _ ↦ ?_⟩
-    exact (Fintype.card_eq_zero_iff.mp hi₀).false (ψ i₀)
-  push Not at hzero
-  have hpos : ∀ i : Fin s, 0 < Fintype.card (V i) := fun i ↦ Nat.pos_of_ne_zero (hzero i)
-  by_cases hsmall : ∃ e₀ ∈ F.edges, (#(H e₀) : ℝ) ≤ ε * ∏ i ∈ e₀, (Fintype.card (V i) : ℝ)
-  · rcases hsmall with ⟨e₀, he₀, hle⟩
-    refine ⟨fun e ↦ if e = e₀ then H e else ∅, ?_, ?_, ?_⟩
-    · intro e _
-      dsimp only
-      split_ifs with h
-      · exact Finset.Subset.rfl
-      · exact Finset.empty_subset _
-    · intro e _
-      dsimp only
-      split_ifs with h
-      · subst h; exact hle
-      · simpa using hprod_nonneg e
-    · intro ψ hψ
-      have hmem := hψ e₀ he₀
-      simp at hmem
-  -- Otherwise every edge `e ∈ F.edges` has density strictly greater than `ε`.
-  push Not at hsmall
-  let A : ∀ i : Fin s, Finset (V i) := fun i ↦
-    if ({i} : Finset (Fin s)) ∈ F.edges then
-      Finset.univ.filter fun v : V i ↦ singletonTuple v ∈ H {i}
-    else
-      Finset.univ
-  have hA_card : ∀ i : Fin s,
-      min ε 1 * (Fintype.card (V i) : ℝ) < (#(A i) : ℝ) ∨
-        (#(A i) : ℝ) = (Fintype.card (V i) : ℝ) := by
-    intro i
-    dsimp [A]
-    split_ifs with hi
-    · left
-      have hbij : #(Finset.univ.filter fun v : V i ↦ singletonTuple v ∈ H {i}) = #(H {i}) := by
-        refine Finset.card_bij (fun v _ ↦ singletonTuple v) ?_ ?_ ?_
-        · intro v hv
-          exact (Finset.mem_filter.mp hv).2
-        · intro v₁ _ v₂ _ heq
-          have hval := congrFun heq ⟨i, Finset.mem_singleton_self i⟩
-          simpa using hval
-        · intro u hu
-          refine ⟨u ⟨i, Finset.mem_singleton_self i⟩, ?_, eq_singletonTuple u⟩
-          refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-          rwa [eq_singletonTuple u]
-      rw [hbij]
-      have hgt := hsmall {i} hi
-      rw [Finset.prod_singleton] at hgt
-      calc min ε 1 * (Fintype.card (V i) : ℝ)
-          ≤ ε * (Fintype.card (V i) : ℝ) :=
-            mul_le_mul_of_nonneg_right (min_le_left _ _) (Nat.cast_nonneg _)
-        _ < (#(H {i}) : ℝ) := hgt
-    · right
-      simp
-  have hA_ge : ∀ i : Fin s, min ε 1 * (Fintype.card (V i) : ℝ) ≤ (#(A i) : ℝ) := by
-    intro i
-    rcases hA_card i with hlt | heq
-    · exact hlt.le
-    · rw [heq]
-      have hmin : min ε 1 ≤ 1 := min_le_right _ _
-      nlinarith [Nat.cast_nonneg (α := ℝ) (Fintype.card (V i))]
-  have hcopy_eq : #(Finset.univ.filter fun ψ : ∀ i : Fin s, V i ↦
-        ∀ e ∈ F.edges, (fun i : e ↦ ψ i.1) ∈ H e) =
-      ∏ i : Fin s, #(A i) := by
-    rw [← Fintype.card_piFinset]
-    congr 1
-    ext ψ
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fintype.mem_piFinset]
-    constructor
-    · intro hψ i
-      dsimp [A]
-      split_ifs with hi
-      · refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-        have hmem := hψ {i} hi
-        have heq_t : singletonTuple (ψ i) = (fun j : ({i} : Finset (Fin s)) ↦ ψ j.1) :=
-          eq_singletonTuple (fun j : ({i} : Finset (Fin s)) ↦ ψ j.1)
-        rwa [heq_t]
-      · exact Finset.mem_univ _
-    · intro hψ e he
-      obtain ⟨i, rfl⟩ := Finset.card_eq_one.mp (F.edge_card e he)
-      have hi := hψ i
-      dsimp [A] at hi
-      simp only [he, ↓reduceIte, Finset.mem_filter, Finset.mem_univ, true_and] at hi
-      have heq_t : singletonTuple (ψ i) = (fun j : ({i} : Finset (Fin s)) ↦ ψ j.1) :=
-        eq_singletonTuple (fun j : ({i} : Finset (Fin s)) ↦ ψ j.1)
-      rwa [← heq_t]
-  have hprod_pos : (0 : ℝ) < ∏ i : Fin s, (Fintype.card (V i) : ℝ) :=
-    Finset.prod_pos fun i _ ↦ by exact_mod_cast hpos i
-  have hprod_ge : (min ε 1) ^ s * ∏ i : Fin s, (Fintype.card (V i) : ℝ) ≤
-      (#(Finset.univ.filter fun ψ : ∀ i : Fin s, V i ↦
-        ∀ e ∈ F.edges, (fun i : e ↦ ψ i.1) ∈ H e) : ℝ) := by
-    rw [hcopy_eq, Nat.cast_prod]
-    calc (min ε 1) ^ s * ∏ i : Fin s, (Fintype.card (V i) : ℝ)
-        = (∏ _i : Fin s, min ε 1) * ∏ i : Fin s, (Fintype.card (V i) : ℝ) := by
-            rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-      _ = ∏ i : Fin s, (min ε 1 * (Fintype.card (V i) : ℝ)) := by
-            rw [Finset.prod_mul_distrib]
-      _ ≤ ∏ i : Fin s, (#(A i) : ℝ) := by
-            refine Finset.prod_le_prod₀ (fun i _ ↦ ?_) (fun i _ ↦ hA_ge i)
-            have hmin1_pos : 0 < min ε 1 := lt_min hε zero_lt_one
-            positivity
-  have hmin_pow_le : min (ε ^ s) 1 ≤ (min ε 1) ^ s := by
-    by_cases hε1 : ε ≤ 1
-    · rw [min_eq_left hε1, min_eq_left (pow_le_one₀ hε.le hε1)]
-    · push Not at hε1
-      rw [min_eq_right hε1.le, one_pow]
-      exact min_le_right _ _
-  have hlt : min (ε ^ s) 1 / 2 * ∏ i : Fin s, (Fintype.card (V i) : ℝ) <
-      (min ε 1) ^ s * ∏ i : Fin s, (Fintype.card (V i) : ℝ) := by
-    refine mul_lt_mul_of_pos_right ?_ hprod_pos
-    linarith
-  linarith [hcopy, hprod_ge, hlt]
-
-/-- Double-counting identity for shift-sliced deletions in the product blow-up. -/
-private lemma sum_shift_slice_card_eq {s N : ℕ} {V : Fin s → Type u}
-    [∀ i, DecidableEq (V i)]
-    {q : Fin s → ℕ} (eEquiv : ∀ i : Fin s, V i × Fin (q i) ≃ Fin N)
-    (H : ∀ e : Finset (Fin s), Finset (∀ i : e, V i))
-    (H'_b : ∀ e : Finset (Fin s), Finset (e → Fin N))
-    (e : Finset (Fin s)) :
-    let H_b : Finset (e → Fin N) :=
-      Finset.univ.filter fun u : e → Fin N ↦ (fun i : e ↦ ((eEquiv i.1).symm (u i)).1) ∈ H e
-    ∑ a : (∀ i : Fin s, Fin (q i)),
-        #((H e).filter fun u ↦ (fun i : e ↦ eEquiv i.1 (u i, a i.1)) ∈ H_b \ H'_b e) =
-      (∏ i ∈ eᶜ, q i) * #(H_b \ H'_b e) := by
-  classical
-  intro H_b
-  let ec : Finset (Fin s) := eᶜ
-  rw [← Finset.card_sigma]
-  have hcard_rhs : (∏ i ∈ ec, q i) * #(H_b \ H'_b e) =
-      #((Finset.univ : Finset (∀ i : ec, Fin (q i.1))) ×ˢ (H_b \ H'_b e)) := by
-    rw [Finset.card_product, Finset.card_univ, Fintype.card_pi]
-    simp [Finset.prod_attach]
-  rw [hcard_rhs]
-  refine Finset.card_bij
-    (fun (p : Σ _ : (∀ i : Fin s, Fin (q i)), (∀ i : e, V i)) _ ↦
-      (fun i : ec ↦ p.1 i.1, fun i : e ↦ eEquiv i.1 (p.2 i, p.1 i.1))) ?_ ?_ ?_
-  · intro ⟨a, u⟩ hp
-    have hu := (Finset.mem_sigma.mp hp).2
-    exact Finset.mem_product.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hu).2⟩
-  · intro ⟨a₁, u₁⟩ _ ⟨a₂, u₂⟩ _ heq
-    have h1 : (fun i : ec ↦ a₁ i.1) = (fun i : ec ↦ a₂ i.1) := congrArg Prod.fst heq
-    have h2 : (fun i : e ↦ eEquiv i.1 (u₁ i, a₁ i.1)) =
-        (fun i : e ↦ eEquiv i.1 (u₂ i, a₂ i.1)) := congrArg Prod.snd heq
-    have ha : a₁ = a₂ := by
-      funext i
-      by_cases hi : i ∈ e
-      · have hpair := (eEquiv i).injective (congrFun h2 ⟨i, hi⟩)
-        exact congrArg Prod.snd hpair
-      · exact congrFun h1 ⟨i, Finset.mem_compl.mpr hi⟩
-    subst ha
-    congr 1
-    funext ⟨i, hi⟩
-    have hpair := (eEquiv i).injective (congrFun h2 ⟨i, hi⟩)
-    exact congrArg Prod.fst hpair
-  · intro ⟨b, w⟩ hbw
-    have hw := (Finset.mem_product.mp hbw).2
-    have hw_Hb : w ∈ H_b := (Finset.mem_sdiff.mp hw).1
-    let a : ∀ i : Fin s, Fin (q i) := fun i ↦
-      if hi : i ∈ e then ((eEquiv i).symm (w ⟨i, hi⟩)).2
-      else b ⟨i, Finset.mem_compl.mpr hi⟩
-    let u : ∀ i : e, V i := fun i ↦ ((eEquiv i.1).symm (w i)).1
-    refine ⟨⟨a, u⟩, ?_, ?_⟩
-    · refine Finset.mem_sigma.mpr ⟨Finset.mem_univ _, ?_⟩
-      refine Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hw_Hb).2, ?_⟩
-      convert hw using 1
-      funext ⟨i, hi⟩
-      simp [a, u, hi]
-    · apply Prod.ext
-      · funext ⟨i, hi⟩
-        have hnot : i ∉ e := Finset.mem_compl.mp hi
-        simp [a, hnot]
-      · funext ⟨i, hi⟩
-        simp [a, u, hi]
-
-end HeterogeneousHelpers
 
 /-! ### General partite removal lemma (tuple-family form) -/
 
@@ -311,18 +75,16 @@ theorem partite_removal_heterogeneous {r s : ℕ} (hr : 1 ≤ r)
       ∀ (V : Fin s → Type u) [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
         (H : ∀ e : Finset (Fin s), Finset (∀ i : e, V i)),
         (#(Finset.univ.filter fun ψ : ∀ i : Fin s, V i ↦
-          ∀ e ∈ F.edges, (fun i : e ↦ ψ i.1) ∈ H e) : ℝ) ≤
+          ∀ e ∈ F.edges, (fun i : e ↦ ψ i.val) ∈ H e) : ℝ) ≤
           δ * ∏ i : Fin s, (Fintype.card (V i) : ℝ) →
         ∃ D : ∀ e : Finset (Fin s), Finset (∀ i : e, V i),
           (∀ e ∈ F.edges, D e ⊆ H e) ∧
           (∀ e ∈ F.edges, (#(D e) : ℝ) ≤ ε * ∏ i ∈ e, (Fintype.card (V i) : ℝ)) ∧
-          ∀ ψ : ∀ i : Fin s, V i, ¬ ∀ e ∈ F.edges, (fun i : e ↦ ψ i.1) ∈ H e \ D e := by
+          ∀ ψ : ∀ i : Fin s, V i, ¬ ∀ e ∈ F.edges, (fun i : e ↦ ψ i.val) ∈ H e \ D e := by
   classical
-  rcases eq_or_lt_of_le hr with rfl | hr2
-  · exact partite_removal_heterogeneous_one F hε
-  obtain ⟨δ, hδ, hrem⟩ :=
-    partite_hypergraph_removal hr2 F.edges F.edge_card hF hε
-  refine ⟨δ, hδ, fun V _ _ H hcopy ↦ ?_⟩
+  obtain ⟨δ, hδ_pos, hrem⟩ :=
+    LoebProduct.partite_hypergraph_removal_of_family (m := s) (k := r) hr F.edges F.edge_card hF hε
+  refine ⟨δ, hδ_pos, fun V _ _ H hcopy ↦ ?_⟩
   have hprod_nonneg : ∀ e : Finset (Fin s), 0 ≤ ε * ∏ i ∈ e, (Fintype.card (V i) : ℝ) :=
     fun e ↦ mul_nonneg hε.le (Finset.prod_nonneg fun _ _ ↦ Nat.cast_nonneg _)
   by_cases hzero : ∃ i : Fin s, Fintype.card (V i) = 0
@@ -332,154 +94,56 @@ theorem partite_removal_heterogeneous {r s : ℕ} (hr : 1 ≤ r)
     exact (Fintype.card_eq_zero_iff.mp hi₀).false (ψ i₀)
   push Not at hzero
   have hpos : ∀ i : Fin s, 0 < Fintype.card (V i) := fun i ↦ Nat.pos_of_ne_zero (hzero i)
-  -- Blow up every vertex class `V i` to uniform size `N = ∏ j, |V j|`.
-  let N : ℕ := ∏ j : Fin s, Fintype.card (V j)
-  have hN_pos : 0 < N := Finset.prod_pos fun j _ ↦ hpos j
-  let q : Fin s → ℕ := fun i ↦ N / Fintype.card (V i)
-  have hmul : ∀ i : Fin s, Fintype.card (V i) * q i = N := fun i ↦
-    Nat.mul_div_cancel' (Finset.dvd_prod_of_mem (fun j ↦ Fintype.card (V j)) (Finset.mem_univ i))
-  have hq_pos : ∀ i : Fin s, 0 < q i := fun i ↦ by
-    have := hmul i
-    by_contra h0
-    rw [Nat.eq_zero_of_not_pos h0, mul_zero] at this
-    omega
-  let eEquiv : ∀ i : Fin s, V i × Fin (q i) ≃ Fin N := fun i ↦ blowUpEquiv V i
-  let H_b : ∀ e : Finset (Fin s), Finset (e → Fin N) := fun e ↦
-    Finset.univ.filter fun u : e → Fin N ↦ (fun i : e ↦ ((eEquiv i.1).symm (u i)).1) ∈ H e
-  -- Step 1: Count partite copies in the blow-up `H_b`.
-  have hcopy_b_nat :
-      ∀ (dp : DecidablePred fun x : Fin s → Fin N ↦ ∀ S ∈ F.edges, (fun i : S ↦ x i.1) ∈ H_b S),
-      #(@Finset.filter _ _ dp Finset.univ) =
-        #(Finset.univ.filter fun ψ : ∀ i : Fin s, V i ↦
-          ∀ e ∈ F.edges, (fun i : e ↦ ψ i.1) ∈ H e) * ∏ i : Fin s, q i := fun dp ↦ by
-    let S_orig := Finset.univ.filter fun ψ : ∀ i : Fin s, V i ↦
-      ∀ e ∈ F.edges, (fun i : e ↦ ψ i.1) ∈ H e
-    have hcard_prod : #(S_orig ×ˢ (Finset.univ : Finset (∀ i : Fin s, Fin (q i)))) =
-        #S_orig * ∏ i : Fin s, q i := by
-      rw [Finset.card_product, Finset.card_univ, Fintype.card_pi]
-      simp
-    rw [← hcard_prod]
-    symm
-    refine Finset.card_bij
-      (fun (p : (∀ i : Fin s, V i) × (∀ i : Fin s, Fin (q i))) _ ↦
-        fun i : Fin s ↦ eEquiv i (p.1 i, p.2 i)) ?_ ?_ ?_
-    · intro ⟨ψ, a⟩ hp
-      have hψ := (Finset.mem_filter.mp (Finset.mem_product.mp hp).1).2
-      refine (@Finset.mem_filter _ _ dp Finset.univ _).mpr ⟨Finset.mem_univ _, fun e he ↦ ?_⟩
-      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-      simpa using hψ e he
-    · intro ⟨ψ₁, a₁⟩ _ ⟨ψ₂, a₂⟩ _ heq
-      apply Prod.ext
-      · funext i
-        exact congrArg Prod.fst ((eEquiv i).injective (congrFun heq i))
-      · funext i
-        exact congrArg Prod.snd ((eEquiv i).injective (congrFun heq i))
-    · intro x hx
-      have hx' := ((@Finset.mem_filter _ _ dp Finset.univ x).mp hx).2
-      refine ⟨(fun i ↦ ((eEquiv i).symm (x i)).1, fun i ↦ ((eEquiv i).symm (x i)).2), ?_, ?_⟩
-      · refine Finset.mem_product.mpr ⟨?_, Finset.mem_univ _⟩
-        refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun e he ↦ ?_⟩
-        exact (Finset.mem_filter.mp (hx' e he)).2
-      · funext i
-        simp
-  have hcopy_b :
-      ∀ (dp : DecidablePred fun x : Fin s → Fin N ↦ ∀ S ∈ F.edges, (fun i : S ↦ x i.1) ∈ H_b S),
-      (#(@Finset.filter _ _ dp Finset.univ) : ℝ) ≤ δ * (N : ℝ) ^ s := fun dp ↦ by
-    rw [hcopy_b_nat dp, Nat.cast_mul, Nat.cast_prod]
-    have hprod_N : (∏ i : Fin s, (Fintype.card (V i) : ℝ)) * (∏ i : Fin s, (q i : ℝ)) =
-        (N : ℝ) ^ s := by
-      rw [← Finset.prod_mul_distrib]
-      have hterm : ∀ i : Fin s, (Fintype.card (V i) : ℝ) * (q i : ℝ) = (N : ℝ) := fun i ↦ by
-        exact_mod_cast hmul i
-      simp [hterm]
-    calc (#(Finset.univ.filter fun ψ : ∀ i : Fin s, V i ↦
-              ∀ e ∈ F.edges, (fun i : e ↦ ψ i.1) ∈ H e) : ℝ) * ∏ i : Fin s, (q i : ℝ)
-        ≤ (δ * ∏ i : Fin s, (Fintype.card (V i) : ℝ)) * ∏ i : Fin s, (q i : ℝ) :=
-          mul_le_mul_of_nonneg_right hcopy (Finset.prod_nonneg fun _ _ ↦ Nat.cast_nonneg _)
-      _ = δ * ((∏ i : Fin s, (Fintype.card (V i) : ℝ)) * ∏ i : Fin s, (q i : ℝ)) := by ring
-      _ = δ * (N : ℝ) ^ s := by rw [hprod_N]
-  -- Step 2: Apply equal-class partite hypergraph removal to `H_b`.
-  obtain ⟨H'_b, _hH'_sub, hH'_dens, hH'_free⟩ := hrem N hN_pos H_b (hcopy_b _)
-  -- Step 3: For each shift `a : ∀ i, Fin (q i)`, define the slice deletion `D_a`.
-  let D_a : (∀ i : Fin s, Fin (q i)) → ∀ e : Finset (Fin s), Finset (∀ i : e, V i) :=
-    fun a e ↦ (H e).filter fun u ↦ (fun i : e ↦ eEquiv i.1 (u i, a i.1)) ∈ H_b e \ H'_b e
-  have hDa_free : ∀ (a : ∀ i : Fin s, Fin (q i)) (ψ : ∀ i : Fin s, V i),
-      ¬ ∀ e ∈ F.edges, (fun i : e ↦ ψ i.1) ∈ H e \ D_a a e := by
-    intro a ψ hψ
-    apply hH'_free (fun i ↦ eEquiv i (ψ i, a i))
-    intro e he
+  let Vfin : Fin s → Type := fun i ↦ Fin (Fintype.card (V i))
+  let eV : ∀ i : Fin s, V i ≃ Vfin i := fun i ↦ Fintype.equivFin (V i)
+  let eAll : (∀ i : Fin s, V i) ≃ (∀ i : Fin s, Vfin i) := Equiv.piCongrRight eV
+  let Hset : ∀ e : Finset (Fin s), Set (∀ i : e, Vfin i) := fun e ↦
+    {u | (fun i : e ↦ (eV i.val).symm (u i)) ∈ H e}
+  have hSimp_set : {x : ∀ i, Vfin i | ∀ e ∈ F.edges, (fun i : e ↦ x i.val) ∈ Hset e} =
+      eAll '' (Finset.univ.filter fun ψ : ∀ i : Fin s, V i ↦
+        ∀ e ∈ F.edges, (fun i : e ↦ ψ i.val) ∈ H e : Set (∀ i : Fin s, V i)) := by
+    ext x
+    simp only [Set.mem_ofPred_eq, Set.mem_image, Finset.mem_coe, Finset.mem_filter,
+      Finset.mem_univ, true_and, Hset]
+    constructor
+    · intro hx
+      refine ⟨eAll.symm x, fun e he ↦ ?_, eAll.apply_symm_apply x⟩
+      simpa [eAll] using hx e he
+    · rintro ⟨ψ, hψ, rfl⟩ e he
+      simpa [eAll] using hψ e he
+  have hSimp : ({x : ∀ i, Vfin i | ∀ e ∈ F.edges, (fun i : e ↦ x i.val) ∈ Hset e}.ncard : ℝ) ≤
+      δ * (Fintype.card (∀ i, Vfin i) : ℝ) := by
+    rw [hSimp_set, Set.ncard_image_of_injective _ eAll.injective, Set.ncard_coe_finset]
+    have hcard_eq : Fintype.card (∀ i, Vfin i) = ∏ i : Fin s, Fintype.card (V i) := by
+      rw [Fintype.card_pi]; simp [Vfin]
+    rw [hcard_eq, Nat.cast_prod]
+    convert hcopy
+  obtain ⟨Dset, hDset_card, hDset_free⟩ :=
+    @hrem Vfin inferInstance (fun i ↦ ⟨⟨0, hpos i⟩⟩) Hset hSimp
+  let D : ∀ e : Finset (Fin s), Finset (∀ i : e, V i) := fun e ↦
+    (H e).filter fun u ↦ (fun i : e ↦ eV i.val (u i)) ∈ Dset e
+  refine ⟨D, fun e _ ↦ Finset.filter_subset _ _, fun e he ↦ ?_, fun ψ hψ ↦ ?_⟩
+  · let eEdge : (∀ i : e, V i) ≃ (∀ i : e, Vfin i) := Equiv.piCongrRight fun i ↦ eV i.val
+    have hIm : eEdge '' (D e : Set (∀ i : e, V i)) ⊆ Dset e := by
+      rintro _ ⟨u, hu, rfl⟩
+      simp only [Finset.mem_coe, D, Finset.mem_filter] at hu
+      exact hu.2
+    have hcard_le : (#(D e) : ℝ) ≤ ((Dset e).ncard : ℝ) := by
+      rw [← Set.ncard_coe_finset, ← Set.ncard_image_of_injective _ eEdge.injective]
+      exact_mod_cast Set.ncard_le_ncard hIm (Set.toFinite _)
+    have hcard_e : (Fintype.card (∀ i : e, Vfin i) : ℝ) =
+        ∏ i ∈ e, (Fintype.card (V i) : ℝ) := by
+      rw [Fintype.card_pi, Finset.prod_coe_sort e (fun i ↦ Fintype.card (Vfin i)), Nat.cast_prod]
+      simp [Vfin]
+    rw [← hcard_e]
+    exact hcard_le.trans (hDset_card e he)
+  · obtain ⟨e, he, hnot⟩ := hDset_free (eAll ψ)
+    apply hnot
     have hmem := Finset.mem_sdiff.mp (hψ e he)
-    have hHb : (fun i : e ↦ eEquiv i.1 (ψ i.1, a i.1)) ∈ H_b e := by
-      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-      simpa using hmem.1
-    by_contra hnot
-    exact hmem.2 (Finset.mem_filter.mpr ⟨hmem.1, Finset.mem_sdiff.mpr ⟨hHb, hnot⟩⟩)
-  -- Step 4: Average the total normalized deletion weight over all shifts `a`.
-  let Q : ℝ := ∏ i : Fin s, (q i : ℝ)
-  have hQ_pos : 0 < Q := Finset.prod_pos fun i _ ↦ by exact_mod_cast hq_pos i
-  let wt : (∀ i : Fin s, Fin (q i)) → ℝ := fun a ↦
-    ∑ e ∈ F.edges, (#(D_a a e) : ℝ) / ∏ i ∈ e, (Fintype.card (V i) : ℝ)
-  have hsum_wt : ∑ a : (∀ i : Fin s, Fin (q i)), wt a ≤ Q * ε := by
-    have hterm : ∀ e ∈ F.edges,
-        (∑ a : (∀ i : Fin s, Fin (q i)),
-          (#(D_a a e) : ℝ) / ∏ i ∈ e, (Fintype.card (V i) : ℝ)) =
-          Q * ((#(H_b e \ H'_b e) : ℝ) / (N : ℝ) ^ r) := by
-      intro e he
-      rw [← Finset.sum_div]
-      have hcast : (∑ a : (∀ i : Fin s, Fin (q i)), (#(D_a a e) : ℝ)) =
-          (∏ i ∈ eᶜ, (q i : ℝ)) * (#(H_b e \ H'_b e) : ℝ) := by
-        exact_mod_cast sum_shift_slice_card_eq eEquiv H H'_b e
-      rw [hcast]
-      have hQ_split : Q = (∏ i ∈ e, (q i : ℝ)) * (∏ i ∈ eᶜ, (q i : ℝ)) := by
-        dsimp [Q]
-        rw [← Finset.prod_union disjoint_compl_right, Finset.union_compl]
-      have hNe : (∏ i ∈ e, (Fintype.card (V i) : ℝ)) * (∏ i ∈ e, (q i : ℝ)) = (N : ℝ) ^ r := by
-        rw [← Finset.prod_mul_distrib]
-        have hmulR : ∀ i ∈ e, (Fintype.card (V i) : ℝ) * (q i : ℝ) = (N : ℝ) := fun i _ ↦ by
-          exact_mod_cast hmul i
-        rw [Finset.prod_congr rfl hmulR, Finset.prod_const, F.edge_card e he]
-      have hV_pos : (0 : ℝ) < ∏ i ∈ e, (Fintype.card (V i) : ℝ) :=
-        Finset.prod_pos fun i _ ↦ by exact_mod_cast hpos i
-      have hqe_pos : (0 : ℝ) < ∏ i ∈ e, (q i : ℝ) :=
-        Finset.prod_pos fun i _ ↦ by exact_mod_cast hq_pos i
-      rw [hQ_split, ← hNe]
-      field_simp [hV_pos.ne', hqe_pos.ne']
-    calc ∑ a : (∀ i : Fin s, Fin (q i)), wt a
-        = ∑ e ∈ F.edges, ∑ a : (∀ i : Fin s, Fin (q i)),
-            (#(D_a a e) : ℝ) / ∏ i ∈ e, (Fintype.card (V i) : ℝ) := by
-          dsimp [wt]
-          rw [Finset.sum_comm]
-      _ = ∑ e ∈ F.edges, Q * ((#(H_b e \ H'_b e) : ℝ) / (N : ℝ) ^ r) :=
-          Finset.sum_congr rfl hterm
-      _ = Q * ∑ e ∈ F.edges, (#(H_b e \ H'_b e) : ℝ) / (N : ℝ) ^ r := by
-          rw [← Finset.mul_sum]
-      _ ≤ Q * ε := mul_le_mul_of_nonneg_left hH'_dens hQ_pos.le
-  -- Pigeonhole: some shift `a₀` satisfies `wt a₀ ≤ ε`.
-  have hshift : ∃ a₀ : (∀ i : Fin s, Fin (q i)), wt a₀ ≤ ε := by
-    by_contra hnone
-    push Not at hnone
-    have hcard_univ : (#(Finset.univ : Finset (∀ i : Fin s, Fin (q i))) : ℝ) = Q := by
-      rw [Finset.card_univ, Fintype.card_pi]
-      simp [Q]
-    have hne_univ : (Finset.univ : Finset (∀ i : Fin s, Fin (q i))).Nonempty :=
-      ⟨fun i ↦ ⟨0, hq_pos i⟩, Finset.mem_univ _⟩
-    have hgt : Q * ε < ∑ a : (∀ i : Fin s, Fin (q i)), wt a := by
-      calc Q * ε = ∑ _a : (∀ i : Fin s, Fin (q i)), ε := by
-              rw [Finset.sum_const, nsmul_eq_mul, hcard_univ]
-        _ < ∑ a : (∀ i : Fin s, Fin (q i)), wt a :=
-              Finset.sum_lt_sum_of_nonempty hne_univ fun a _ ↦ hnone a
-    linarith [hsum_wt, hgt]
-  rcases hshift with ⟨a₀, ha₀⟩
-  refine ⟨D_a a₀, fun e _ ↦ Finset.filter_subset _ _, ?_, hDa_free a₀⟩
-  intro e he
-  have hVe_pos : (0 : ℝ) < ∏ i ∈ e, (Fintype.card (V i) : ℝ) :=
-    Finset.prod_pos fun i _ ↦ by exact_mod_cast hpos i
-  have hterm_le : (#(D_a a₀ e) : ℝ) / ∏ i ∈ e, (Fintype.card (V i) : ℝ) ≤ wt a₀ :=
-    Finset.single_le_sum (f := fun e' ↦ (#(D_a a₀ e') : ℝ) /
-      ∏ i ∈ e', (Fintype.card (V i) : ℝ))
-      (fun e' _ ↦ div_nonneg (Nat.cast_nonneg _)
-        (Finset.prod_nonneg fun _ _ ↦ Nat.cast_nonneg _)) he
-  exact (div_le_iff₀ hVe_pos).mp (hterm_le.trans ha₀)
+    refine ⟨?_, ?_⟩
+    · simpa [Hset, eAll] using hmem.1
+    · intro hin
+      exact hmem.2 (Finset.mem_filter.mpr ⟨hmem.1, hin⟩)
 
 /-! ### Transversal copies and partitioned hypergraph removal -/
 
@@ -556,19 +220,19 @@ section DisjointPartsHelpers
 /-- Image of a dependent vertex-class tuple `u : ∀ i : e, {w : W // w ∈ V i.1}` as a `Finset W`. -/
 private def tupleImage {s : ℕ} {W : Type u} [DecidableEq W]
     (V : Fin s → Finset W) (e : Finset (Fin s))
-    (u : ∀ i : e, {w : W // w ∈ V i.1}) : Finset W :=
-  e.attach.image fun i ↦ (u i).1
+    (u : ∀ i : e, {w : W // w ∈ V i.val}) : Finset W :=
+  e.attach.image fun i ↦ (u i).val
 
 private lemma mem_tupleImage_iff {s : ℕ} {W : Type u} [DecidableEq W]
     {V : Fin s → Finset W} {e : Finset (Fin s)}
-    {u : ∀ i : e, {w : W // w ∈ V i.1}} {w : W} :
-    w ∈ tupleImage V e u ↔ ∃ (i : Fin s) (hi : i ∈ e), (u ⟨i, hi⟩).1 = w := by
+    {u : ∀ i : e, {w : W // w ∈ V i.val}} {w : W} :
+    w ∈ tupleImage V e u ↔ ∃ (i : Fin s) (hi : i ∈ e), (u ⟨i, hi⟩).val = w := by
   simp only [tupleImage, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
 
 private lemma tupleImage_restrict {s : ℕ} {W : Type u} [DecidableEq W]
     {V : Fin s → Finset W} (e : Finset (Fin s)) (ψ : Fin s → W)
     (hψ : ∀ i, ψ i ∈ V i) :
-    tupleImage V e (fun i : e ↦ ⟨ψ i.1, hψ i.1⟩) = e.image ψ := by
+    tupleImage V e (fun i : e ↦ ⟨ψ i.val, hψ i.val⟩) = e.image ψ := by
   ext w
   rw [mem_tupleImage_iff, Finset.mem_image]
   exact ⟨fun ⟨i, hi, hw⟩ ↦ ⟨i, hi, hw⟩, fun ⟨i, hi, hw⟩ ↦ ⟨i, hi, hw⟩⟩
@@ -581,25 +245,25 @@ private lemma tupleImage_injective {s : ℕ} {W : Type u} [DecidableEq W]
     Function.Injective (tupleImage V e) := by
   intro u₁ u₂ heq
   funext ⟨i, hi⟩
-  have hmem : (u₁ ⟨i, hi⟩).1 ∈ tupleImage V e u₂ := by
+  have hmem : (u₁ ⟨i, hi⟩).val ∈ tupleImage V e u₂ := by
     rw [← heq, mem_tupleImage_iff]
     exact ⟨i, hi, rfl⟩
   rcases mem_tupleImage_iff.mp hmem with ⟨j, hj, hval⟩
   have hij : j = i := by
     by_contra hne
-    exact Finset.disjoint_left.mp (hdisj hne) (u₂ ⟨j, hj⟩).2 (hval ▸ (u₁ ⟨i, hi⟩).2)
+    exact Finset.disjoint_left.mp (hdisj hne) (u₂ ⟨j, hj⟩).property (hval ▸ (u₁ ⟨i, hi⟩).property)
   subst hij
   exact Subtype.ext hval.symm
 
 /-- Edge-indexed tuple family on subtypes `{w : W // w ∈ V i}` induced by `H.edges`. -/
 private def tupEdges {r s : ℕ} {W : Type u} [DecidableEq W]
     (V : Fin s → Finset W) (H : UniformHypergraph r W)
-    (e : Finset (Fin s)) : Finset (∀ i : e, {w : W // w ∈ V i.1}) :=
+    (e : Finset (Fin s)) : Finset (∀ i : e, {w : W // w ∈ V i.val}) :=
   Finset.univ.filter fun u ↦ tupleImage V e u ∈ H.edges
 
 private lemma mem_tupEdges_iff {r s : ℕ} {W : Type u} [DecidableEq W]
     {V : Fin s → Finset W} {H : UniformHypergraph r W}
-    {e : Finset (Fin s)} {u : ∀ i : e, {w : W // w ∈ V i.1}} :
+    {e : Finset (Fin s)} {u : ∀ i : e, {w : W // w ∈ V i.val}} :
     u ∈ tupEdges V H e ↔ tupleImage V e u ∈ H.edges := by
   simp [tupEdges]
 
@@ -610,17 +274,17 @@ private lemma card_tuple_copies_eq_transversalCopyCount {r s : ℕ}
     (F : UniformHypergraph r (Fin s)) (H : UniformHypergraph r W)
     (V : Fin s → Finset W)
     (dp : DecidablePred fun ψ : ∀ i : Fin s, {w : W // w ∈ V i} ↦
-      ∀ e ∈ F.edges, (fun i : e ↦ ψ i.1) ∈ tupEdges V H e) :
+      ∀ e ∈ F.edges, (fun i : e ↦ ψ i.val) ∈ tupEdges V H e) :
     #(@Finset.filter _ _ dp Finset.univ) = transversalCopyCount F H V := by
   rw [transversalCopyCount_def]
-  refine Finset.card_bij (fun ψ _ ↦ fun i : Fin s ↦ (ψ i).1) ?_ ?_ ?_
+  refine Finset.card_bij (fun ψ _ ↦ fun i : Fin s ↦ (ψ i).val) ?_ ?_ ?_
   · intro ψ hψ
     have hψ' := ((@Finset.mem_filter _ _ dp Finset.univ ψ).mp hψ).2
     refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
     rw [isTransversalCopy_iff, isHom_iff]
-    refine ⟨fun i ↦ (ψ i).2, fun e he ↦ ?_⟩
+    refine ⟨fun i ↦ (ψ i).property, fun e he ↦ ?_⟩
     have hmem := mem_tupEdges_iff.mp (hψ' e he)
-    rwa [tupleImage_restrict e (fun i ↦ (ψ i).1) (fun i ↦ (ψ i).2)] at hmem
+    rwa [tupleImage_restrict e (fun i ↦ (ψ i).val) (fun i ↦ (ψ i).property)] at hmem
   · intro ψ₁ _ ψ₂ _ heq
     funext i
     exact Subtype.ext (congrFun heq i)
@@ -636,13 +300,13 @@ private lemma card_tuple_copies_eq_transversalCopyCount {r s : ℕ}
 /-- Extraction of hyperedge subset `E' ⊆ H.edges` from tuple deletions `D` on subtypes. -/
 private def deletedHyperedges {s : ℕ} {W : Type u} [DecidableEq W]
     (F_edges : Finset (Finset (Fin s))) (V : Fin s → Finset W)
-    (D : ∀ e : Finset (Fin s), Finset (∀ i : e, {w : W // w ∈ V i.1})) :
+    (D : ∀ e : Finset (Fin s), Finset (∀ i : e, {w : W // w ∈ V i.val})) :
     Finset (Finset W) :=
   F_edges.biUnion fun e ↦ (D e).image (tupleImage V e)
 
 private lemma deletedHyperedges_subset {r s : ℕ} {W : Type u} [DecidableEq W]
     {F : UniformHypergraph r (Fin s)} {H : UniformHypergraph r W} {V : Fin s → Finset W}
-    {D : ∀ e : Finset (Fin s), Finset (∀ i : e, {w : W // w ∈ V i.1})}
+    {D : ∀ e : Finset (Fin s), Finset (∀ i : e, {w : W // w ∈ V i.val})}
     (hD_sub : ∀ e ∈ F.edges, D e ⊆ tupEdges V H e) :
     deletedHyperedges F.edges V D ⊆ H.edges := by
   intro f hf
@@ -653,7 +317,7 @@ private lemma deletedHyperedges_subset {r s : ℕ} {W : Type u} [DecidableEq W]
 private lemma deletedHyperedges_filter_eq {r s : ℕ} {W : Type u} [DecidableEq W]
     {F : UniformHypergraph r (Fin s)} {V : Fin s → Finset W}
     (hdisj : Pairwise fun i j ↦ Disjoint (V i) (V j))
-    (D : ∀ e : Finset (Fin s), Finset (∀ i : e, {w : W // w ∈ V i.1}))
+    (D : ∀ e : Finset (Fin s), Finset (∀ i : e, {w : W // w ∈ V i.val}))
     {e : Finset (Fin s)} (he : e ∈ F.edges) :
     (deletedHyperedges F.edges V D).filter (fun f ↦ f ⊆ e.biUnion V) =
       (D e).image (tupleImage V e) := by
@@ -664,12 +328,12 @@ private lemma deletedHyperedges_filter_eq {r s : ℕ} {W : Type u} [DecidableEq 
     rcases Finset.mem_image.mp hf' with ⟨u, hu, rfl⟩
     have he'_sub : e' ⊆ e := by
       intro i hi
-      have hmem_img : (u ⟨i, hi⟩).1 ∈ tupleImage V e' u :=
+      have hmem_img : (u ⟨i, hi⟩).val ∈ tupleImage V e' u :=
         mem_tupleImage_iff.mpr ⟨i, hi, rfl⟩
       rcases Finset.mem_biUnion.mp (hfsub hmem_img) with ⟨j, hj, hwj⟩
       have hij : i = j := by
         by_contra hne
-        exact Finset.disjoint_left.mp (hdisj hne) (u ⟨i, hi⟩).2 hwj
+        exact Finset.disjoint_left.mp (hdisj hne) (u ⟨i, hi⟩).property hwj
       rwa [hij]
     have he'_eq : e' = e :=
       Finset.eq_of_subset_of_card_le he'_sub (by rw [F.edge_card e' he', F.edge_card e he])
@@ -680,7 +344,7 @@ private lemma deletedHyperedges_filter_eq {r s : ℕ} {W : Type u} [DecidableEq 
     rcases Finset.mem_image.mp hf with ⟨u, _, rfl⟩
     intro w hw
     rcases mem_tupleImage_iff.mp hw with ⟨i, hi, rfl⟩
-    exact Finset.mem_biUnion.mpr ⟨i, hi, (u ⟨i, hi⟩).2⟩
+    exact Finset.mem_biUnion.mpr ⟨i, hi, (u ⟨i, hi⟩).property⟩
 
 end DisjointPartsHelpers
 
@@ -714,7 +378,7 @@ theorem partite_removal_of_disjoint_parts {r s : ℕ} (hr : 1 ≤ r)
     Finset.prod_congr rfl fun i _ ↦ by rw [Fintype.card_coe (V i)]
   have hcopy_le :
       ∀ (dp : DecidablePred fun ψ : ∀ i : Fin s, {w : W // w ∈ V i} ↦
-        ∀ e ∈ F.edges, (fun i : e ↦ ψ i.1) ∈ tupEdges V H e),
+        ∀ e ∈ F.edges, (fun i : e ↦ ψ i.val) ∈ tupEdges V H e),
       (#(@Finset.filter _ _ dp Finset.univ) : ℝ) ≤
         δ * ∏ i : Fin s, (Fintype.card {w : W // w ∈ V i} : ℝ) := fun dp ↦ by
     rw [card_tuple_copies_eq_transversalCopyCount F H V dp, hprod_V]
@@ -859,7 +523,7 @@ theorem partite_removal_zero_eps_false {r s : ℕ} (hr : 1 ≤ r)
     have hcard_ec : #(Finset.univ : Finset (ec → Fin M)) = M ^ #ec := by
       rw [Finset.card_univ, Fintype.card_fun, Fintype.card_coe, Fintype.card_fin]
     rw [← hcard_ec]
-    refine Finset.card_le_card_of_injOn (fun ψ ↦ fun i : ec ↦ (ψ i.1).down.2)
+    refine Finset.card_le_card_of_injOn (fun ψ ↦ fun i : ec ↦ (ψ i.val).down.2)
       (fun _ _ ↦ Finset.mem_univ _) ?_
     intro ψ₁ hψ₁ ψ₂ hψ₂ heq
     have htc₁ := isTransversalCopy_iff.mp (Finset.mem_filter.mp hψ₁).2

@@ -20,7 +20,7 @@ matrix theory, squarefree moduli govern three closely connected problems over $\
    `Matrix.setOf_isCyclicRoot_one`, `Matrix.setOf_isCyclicRoot_two`,
    `Matrix.ncard_setOf_isCyclicRoot_two`, `Matrix.bjorckSaffariConjectureAt_one`,
    `Matrix.bjorckSaffariConjectureAt_two`).
-2. **Principal minors of cyclic Fourier matrices and the Caragea–Lee conjecture**
+2. **Principal minors of cyclic Fourier matrices**
    (`ZMod.stdAddCharPrincipalSubmatrix`, `ZMod.FourierPrincipalMinorConjectureAt`,
    `ZMod.FourierPrincipalMinorConjecture`): non-vanishing of all principal minors of the standard
    additive character matrix $(\mathrm{stdAddChar}(j k))_{j, k \in \mathbb{Z}/n\mathbb{Z}}$ for
@@ -33,7 +33,7 @@ matrix theory, squarefree moduli govern three closely connected problems over $\
    (`ZMod.fourierPrincipalMinorConjectureAt_one`,
    `ZMod.fourierPrincipalMinorConjectureAt_of_prime`), and the sharpness counterexample on
    $\mathbb{Z}/4\mathbb{Z}$ (`ZMod.exists_det_stdAddCharPrincipalSubmatrix_eq_zero_four`).
-3. **Product-of-cyclics character sums and Zhou's finite abelian disjoint support conjecture**
+3. **Product-of-cyclics character sums and finite abelian disjoint Fourier supports**
    (`ZMod.prodCharSum`, `ZMod.AbelianDisjointFourierSupportConjectureFor`,
    `ZMod.AbelianDisjointFourierSupportConjecture`): $\mathbb{C}$-linearity on
    $G = \prod_{k=0}^{d-1} \mathbb{Z}/n_k\mathbb{Z}$, direct-factor zero-extension of self-disjoint
@@ -42,7 +42,7 @@ matrix theory, squarefree moduli govern three closely connected problems over $\
    $p^2 \mid n$ (`ZMod.exists_disjoint_support_charSum_of_sq_dvd`), unconditional existence of
    self-disjoint signals whenever some factor modulus is non-squarefree
    (`ZMod.exists_disjoint_support_prodCharSum_of_not_squarefree_coord`), equivalence of the
-   single-factor abelian conjecture with the Caragea–Lee conjecture
+   single-factor abelian conjecture with the cyclic Fourier principal minor conjecture
    (`ZMod.abelianDisjointFourierSupportConjectureFor_fin_one_iff`), and unconditional proofs for
    $d = 0$, $\mathbb{Z}/1\mathbb{Z}$, $\mathbb{Z}/p\mathbb{Z}$ ($p$ prime), and
    $\mathbb{Z}/4\mathbb{Z}$.
@@ -55,7 +55,7 @@ matrix theory, squarefree moduli govern three closely connected problems over $\
 * `ZMod.stdAddCharPrincipalSubmatrix`, `ZMod.FourierPrincipalMinorConjectureAt`,
   `ZMod.FourierPrincipalMinorConjecture`, `ZMod.fourierPrincipalMinorConjectureAt_iff_nonempty`:
   principal submatrices of $(\mathrm{stdAddChar}(j k))_{j, k \in \mathbb{Z}/n\mathbb{Z}}$ and the
-  Caragea–Lee Fourier principal minor conjecture.
+  Fourier principal minor conjecture.
 * `ZMod.forall_det_stdAddCharPrincipalSubmatrix_ne_zero_iff`,
   `ZMod.forall_det_stdAddCharPrincipalSubmatrix_ne_zero_iff_dft`: equivalence between non-vanishing
   of all principal minors and absence of non-zero signals with self-disjoint Fourier support.
@@ -74,6 +74,29 @@ matrix theory, squarefree moduli govern three closely connected problems over $\
   `ZMod.abelianDisjointFourierSupportConjectureFor_fin_one_four`: product-of-cyclics character sum,
   finite abelian disjoint Fourier support conjecture, coordinate lifting, square-divisor witnesses,
   and unconditional base cases under standard Lean axioms.
+
+## References
+
+* R. J. Evans and I. M. Isaacs, *Generalized Vandermonde determinants and roots of unity of prime
+  order*, Proc. Amer. Math. Soc. **58** (1976), 51–54.
+* G. Björck, *Functions of modulus 1 on $\mathbb{Z}_n$ whose Fourier transforms have constant
+  modulus, and cyclic $n$-roots*, Recent Advances in Fourier Analysis and Its Applications,
+  Springer, 1990, 131–140.
+* G. Björck and R. Fröberg, *A faster way to count the solutions of inhomogeneous systems of
+  algebraic equations, with applications to cyclic $n$-roots*, J. Symbolic Comput. **12** (1991),
+  329–336.
+* G. Björck and B. Saffari, *New classes of finite unimodular sequences with unimodular Fourier
+  transforms. Circulant Hadamard matrices with complex entries*, C. R. Acad. Sci. Paris Sér. I
+  Math. **320** (1995), 319–324.
+* J. C. Lagarias and Y. Wang, *Spectral sets and factorizations of finite abelian groups*,
+  J. Funct. Anal. **145** (1997), 73–98.
+* A. Terras, *Fourier Analysis on Finite Groups and Applications*, Cambridge University Press, 1999.
+* W. Tadej and K. Życzkowski, *A concise guide to complex Hadamard matrices*, Open Syst. Inf. Dyn.
+  **13** (2006), 133–177.
+* S. Ghobber and P. Jaming, *On uncertainty principles in the finite dimensional setting*,
+  Linear Algebra Appl. **435** (2011), 751–768.
+* J. J. Benedetto, K. Cordwell, and M. Magsino, *CAZAC sequences and Haagerup's characterization
+  of cyclic $N$-roots*, New Trends in Applied Harmonic Analysis, Vol. 2, Springer, 2019, 1–43.
 -/
 
 public section
@@ -88,8 +111,9 @@ section BjorckSaffari
 
 /-- **Björck–Saffari conjecture at order `n`** (G. Björck and B. Saffari, *New classes of finite
 unimodular sequences with unimodular Fourier transforms. Circulant Hadamard matrices with complex
-entries*, C. R. Acad. Sci. Paris Sér. I Math. 320 (1995), 319–324): the set of cyclic `n`-roots in
-`Fin n → ℂ` (`Matrix.IsCyclicRoot n`) is finite if and only if `n` is squarefree. -/
+entries*, C. R. Acad. Sci. Paris Sér. I Math. 320 (1995), 319–324): the set of cyclic
+`n`-roots in `Fin n → ℂ` (`Matrix.IsCyclicRoot n`) is finite if and only if `n` is
+squarefree. -/
 def BjorckSaffariConjectureAt (n : ℕ) : Prop :=
   {z : Fin n → ℂ | Matrix.IsCyclicRoot n z}.Finite ↔ Squarefree n
 
@@ -119,7 +143,7 @@ theorem bjorckSaffariConjecture_def :
   rfl
 
 /-- Unfolding equivalence for `Matrix.BjorckSaffariConjecture`. -/
-@[simp, grind =]
+@[grind =]
 theorem bjorckSaffariConjecture_iff :
     BjorckSaffariConjecture ↔ ∀ n : ℕ, 1 ≤ n → BjorckSaffariConjectureAt n := by
   rfl
@@ -129,8 +153,8 @@ predicate. -/
 theorem not_isCyclicRoot_zero (z : Fin 0 → ℂ) : ¬ Matrix.IsCyclicRoot 0 z := by
   simp [Matrix.isCyclicRoot_iff]
 
-/-- At `n = 0`, `Matrix.BjorckSaffariConjectureAt 0` is false because `Fin 0 → ℂ` is a subsingleton
-(hence `{z | IsCyclicRoot 0 z} = ∅` is finite) while `0` is not squarefree. -/
+/-- At `n = 0`, `Matrix.BjorckSaffariConjectureAt 0` is false because `Fin 0 → ℂ` is a
+subsingleton (hence `{z | IsCyclicRoot 0 z} = ∅` is finite) while `0` is not squarefree. -/
 theorem bjorckSaffariConjectureAt_zero : ¬ BjorckSaffariConjectureAt 0 := by
   simp [BjorckSaffariConjectureAt, Set.finite_empty]
 
@@ -138,7 +162,8 @@ theorem bjorckSaffariConjectureAt_zero : ¬ BjorckSaffariConjectureAt 0 := by
 theorem isCyclicRoot_one_iff (z : Fin 1 → ℂ) :
     Matrix.IsCyclicRoot 1 z ↔ z 0 = 1 := by
   rw [Matrix.isCyclicRoot_iff]
-  refine ⟨fun h ↦ by simpa using h.2.2, fun hz ↦ ⟨Nat.zero_lt_one, ?_, by simpa using hz⟩⟩
+  refine ⟨fun h ↦ by simpa using h.2.2,
+    fun hz ↦ ⟨Nat.zero_lt_one, ?_, by simpa using hz⟩⟩
   intro k hk1 hklt
   omega
 
@@ -251,7 +276,7 @@ end Matrix
 
 namespace ZMod
 
-/-! ### 2. Principal Submatrices of Fourier Matrices and the Caragea–Lee Conjecture -/
+/-! ### 2. Principal Submatrices of Fourier Matrices and Disjoint Fourier Supports -/
 
 section PrincipalMinors
 
@@ -295,7 +320,7 @@ theorem stdAddCharPrincipalSubmatrix_singleton_det {n : ℕ} [NeZero n] (a : ZMo
     let e : ({a} : Finset (ZMod n)) ≃ Fin 1 :=
       Equiv.ofUnique ({a} : Finset (ZMod n)) (Fin 1)
     rw [← Matrix.det_reindex_self e, Matrix.det_fin_one]
-    have he : (e.symm 0 : ZMod n) = a := Finset.mem_singleton.mp (e.symm 0).2
+    have he : (e.symm 0 : ZMod n) = a := Finset.mem_singleton.mp (e.symm 0).property
     simp [he]
   refine ⟨hdet, ?_⟩
   rw [hdet]
@@ -322,9 +347,8 @@ theorem det_neg_stdAddChar_submatrix_eq_star {n : ℕ} [NeZero n] (s : Finset (Z
     simp [Matrix.conjTranspose_apply, stdAddChar_neg_eq_star, mul_comm]
   rw [hmat, Matrix.det_conjTranspose]
 
-/-- **Caragea–Lee Fourier principal minor conjecture at order `n`** (A. Caragea and D. G. Lee,
-*On the principal minors of Fourier matrices*, `arXiv:2409.09793`, 2025): if `n` is squarefree,
-then every principal minor of the `n × n` Fourier character matrix on `ZMod n` is non-zero. -/
+/-- **Fourier principal minor conjecture at order `n`**: if `n` is squarefree, then every
+principal minor of the `n × n` Fourier character matrix on `ZMod n` is non-zero. -/
 def FourierPrincipalMinorConjectureAt (n : ℕ) [NeZero n] : Prop :=
   Squarefree n → ∀ s : Finset (ZMod n), (stdAddCharPrincipalSubmatrix s).det ≠ 0
 
@@ -335,7 +359,7 @@ theorem fourierPrincipalMinorConjectureAt_def (n : ℕ) [NeZero n] :
   rfl
 
 /-- Unfolding equivalence for `ZMod.FourierPrincipalMinorConjectureAt`. -/
-@[simp, grind =]
+@[grind =]
 theorem fourierPrincipalMinorConjectureAt_iff {n : ℕ} [NeZero n] :
     FourierPrincipalMinorConjectureAt n ↔
       (Squarefree n → ∀ s : Finset (ZMod n), (stdAddCharPrincipalSubmatrix s).det ≠ 0) := by
@@ -353,9 +377,8 @@ theorem fourierPrincipalMinorConjectureAt_iff_nonempty {n : ℕ} [NeZero n] :
   · simp
   · exact h hsq s hs
 
-/-- **Caragea–Lee Fourier principal minor conjecture** (A. Caragea and D. G. Lee, *On the principal
-minors of Fourier matrices*, `arXiv:2409.09793`, 2025): for every positive squarefree integer `n`,
-all principal minors of the `n × n` Fourier character matrix on `ZMod n` are non-zero. -/
+/-- **Fourier principal minor conjecture**: for every positive squarefree integer `n`, all principal
+minors of the `n × n` Fourier character matrix on `ZMod n` are non-zero. -/
 def FourierPrincipalMinorConjecture : Prop :=
   ∀ (n : ℕ) [NeZero n], FourierPrincipalMinorConjectureAt n
 
@@ -366,15 +389,15 @@ theorem fourierPrincipalMinorConjecture_def :
   rfl
 
 /-- Unfolding equivalence for `ZMod.FourierPrincipalMinorConjecture`. -/
-@[simp, grind =]
+@[grind =]
 theorem fourierPrincipalMinorConjecture_iff :
     FourierPrincipalMinorConjecture ↔
       ∀ (n : ℕ) [NeZero n], FourierPrincipalMinorConjectureAt n := by
   rfl
 
 /-- All principal minors of the `n × n` character matrix `(stdAddChar (i * j))` on `ZMod n` are
-non-zero if and only if there is no non-zero signal `f : ZMod n → ℂ` whose support is disjoint from
-the support of its positive-phase Fourier transform `t ↦ ∑ x, f x * stdAddChar (x * t)`. -/
+non-zero if and only if there is no non-zero signal `f : ZMod n → ℂ` whose support is disjoint
+from the support of its positive-phase Fourier transform `t ↦ ∑ x, f x * stdAddChar (x * t)`. -/
 theorem forall_det_stdAddCharPrincipalSubmatrix_ne_zero_iff {n : ℕ} [NeZero n] :
     (∀ s : Finset (ZMod n), (stdAddCharPrincipalSubmatrix s).det ≠ 0) ↔
       ¬ ∃ f : ZMod n → ℂ, f ≠ 0 ∧
@@ -384,16 +407,16 @@ theorem forall_det_stdAddCharPrincipalSubmatrix_ne_zero_iff {n : ℕ} [NeZero n]
   constructor
   · rintro hdet ⟨f, hf_ne, hdisj⟩
     let s : Finset (ZMod n) := (Function.support f).toFinset
-    let v : s → ℂ := fun i ↦ f i.1
+    let v : s → ℂ := fun i ↦ f i.val
     have hmul : (stdAddCharPrincipalSubmatrix s).mulVec v = 0 := by
       ext i
       simp only [Matrix.mulVec, dotProduct, stdAddCharPrincipalSubmatrix_apply, Pi.zero_apply, v]
       have hsum_s :
-          ∑ j : s, ZMod.stdAddChar ((i : ZMod n) * (j : ZMod n)) * f j.1 =
+          ∑ j : s, ZMod.stdAddChar ((i : ZMod n) * (j : ZMod n)) * f j.val =
             ∑ x ∈ s, f x * ZMod.stdAddChar (x * (i : ZMod n)) := by
         rw [← Finset.sum_coe_sort s]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [mul_comm (f j.1), mul_comm (i : ZMod n) j.1]
+        rw [mul_comm (f j.val), mul_comm (i : ZMod n) j.val]
       have hsum_univ :
           ∑ x ∈ s, f x * ZMod.stdAddChar (x * (i : ZMod n)) =
             ∑ x : ZMod n, f x * ZMod.stdAddChar (x * (i : ZMod n)) := by
@@ -402,7 +425,7 @@ theorem forall_det_stdAddCharPrincipalSubmatrix_ne_zero_iff {n : ℕ} [NeZero n]
           simpa [s, Function.mem_support] using hx
         simp [hfx]
       have hi_supp : (i : ZMod n) ∈ Function.support f :=
-        (Set.mem_toFinset).mp i.2
+        (Set.mem_toFinset).mp i.property
       have hi_not :
           (i : ZMod n) ∉
             Function.support (fun t : ZMod n ↦ ∑ x : ZMod n, f x * ZMod.stdAddChar (x * t)) :=
@@ -423,8 +446,8 @@ theorem forall_det_stdAddCharPrincipalSubmatrix_ne_zero_iff {n : ℕ} [NeZero n]
       obtain ⟨i, hi⟩ := Function.ne_iff.mp hv_ne
       intro hf0
       apply hi
-      have hval := congrFun hf0 i.1
-      simpa [f, i.2] using hval
+      have hval := congrFun hf0 i.val
+      simpa [f, i.property] using hval
     have hdisj :
         Disjoint (Function.support f)
           (Function.support fun t : ZMod n ↦ ∑ x : ZMod n, f x * ZMod.stdAddChar (x * t)) := by
@@ -444,7 +467,7 @@ theorem forall_det_stdAddCharPrincipalSubmatrix_ne_zero_iff {n : ℕ} [NeZero n]
         rw [hsub, ← Finset.sum_coe_sort s]
         simp only [Matrix.mulVec, dotProduct, stdAddCharPrincipalSubmatrix_apply, f]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        simp [j.2, mul_comm]
+        simp [j.property, mul_comm]
       have hzero : (stdAddCharPrincipalSubmatrix s).mulVec v ⟨t, hts⟩ = 0 :=
         congrFun hmul ⟨t, hts⟩
       exact ht_hat (hsum_eq.trans hzero)
@@ -474,7 +497,8 @@ theorem forall_det_stdAddCharPrincipalSubmatrix_ne_zero_iff_dft {n : ℕ} [NeZer
         rw [smul_eq_mul, star_mul, ← stdAddChar_neg_eq_star, mul_comm]
       have hsupp_dft :
           Function.support (𝓕 fun x ↦ star (f x)) =
-            Function.support (fun t : ZMod n ↦ ∑ x : ZMod n, f x * ZMod.stdAddChar (x * t)) := by
+            Function.support (fun t : ZMod n ↦
+              ∑ x : ZMod n, f x * ZMod.stdAddChar (x * t)) := by
         ext t
         rw [Function.mem_support, Function.mem_support, hdft_star t, ne_eq, star_eq_zero]
       rwa [hsupp_f, hsupp_dft]
@@ -492,7 +516,8 @@ theorem forall_det_stdAddCharPrincipalSubmatrix_ne_zero_iff_dft {n : ℕ} [NeZer
         refine Finset.sum_congr rfl fun x _ ↦ ?_
         rw [smul_eq_mul, star_mul, stdAddChar_neg_eq_star, star_star, mul_comm]
       have hsupp_pos :
-          Function.support (fun t : ZMod n ↦ ∑ x : ZMod n, star (g x) * ZMod.stdAddChar (x * t)) =
+          Function.support (fun t : ZMod n ↦
+              ∑ x : ZMod n, star (g x) * ZMod.stdAddChar (x * t)) =
             Function.support (𝓕 g) := by
         ext t
         rw [Function.mem_support, Function.mem_support, hpos_star t, ne_eq, star_eq_zero]
@@ -514,7 +539,7 @@ theorem det_stdAddCharPrincipalSubmatrix_one (s : Finset (ZMod 1)) :
     rw [(stdAddCharPrincipalSubmatrix_singleton_det (0 : ZMod 1)).1]
     simp
 
-/-- Unconditional validity of the Caragea–Lee conjecture at `n = 1` in Lean with standard
+/-- Unconditional validity of `ZMod.FourierPrincipalMinorConjectureAt 1` under standard Lean
 axioms. -/
 theorem fourierPrincipalMinorConjectureAt_one : FourierPrincipalMinorConjectureAt 1 := by
   intro _ s
@@ -537,14 +562,14 @@ theorem det_stdAddCharPrincipalSubmatrix_ne_zero {p : ℕ} [Fact p.Prime] (s : F
     Subtype.coe_injective.comp e.injective
   exact ZMod.det_stdAddChar_submatrix_ne_zero hinj hinj
 
-/-- Unconditional validity of the Caragea–Lee Fourier principal minor conjecture for every prime
-modulus `p` under standard Lean axioms. -/
+/-- Unconditional validity of `ZMod.FourierPrincipalMinorConjectureAt p` for every prime modulus
+`p` under standard Lean axioms. -/
 theorem fourierPrincipalMinorConjectureAt_of_prime {p : ℕ} [Fact p.Prime] :
     FourierPrincipalMinorConjectureAt p :=
   fun _ s ↦ det_stdAddCharPrincipalSubmatrix_ne_zero s
 
-/-- For prime `p`, no non-zero signal `f : ZMod p → ℂ` has support disjoint from the support of its
-positive-phase Fourier character sum. -/
+/-- For prime `p`, no non-zero signal `f : ZMod p → ℂ` has support disjoint from the support of
+its positive-phase Fourier character sum. -/
 theorem not_exists_disjoint_support_charSum_of_prime {p : ℕ} [Fact p.Prime] :
     ¬ ∃ f : ZMod p → ℂ, f ≠ 0 ∧
       Disjoint (Function.support f)
@@ -567,16 +592,16 @@ theorem exists_det_stdAddCharPrincipalSubmatrix_eq_zero_four :
   refine Matrix.det_zero_of_row_eq hne ?_
   ext j
   have hj : (j : ZMod 4) = 0 ∨ (j : ZMod 4) = 2 := by
-    have hjmem : (j : ZMod 4) ∈ ({0, 2} : Finset (ZMod 4)) := j.2
+    have hjmem : (j : ZMod 4) ∈ ({0, 2} : Finset (ZMod 4)) := j.property
     rwa [Finset.mem_insert, Finset.mem_singleton] at hjmem
   rcases hj with hj0 | hj2
   · simp [i₀, i₂, hj0]
   · have h22 : (2 : ZMod 4) * 2 = 0 := by decide
     simp [i₀, i₂, hj2, h22]
 
-/-- Explicit two-impulse signal `δ₀ - δ₂` on `ZMod 4` having support `{0, 2}` disjoint from the
-support `{1, 3}` of its positive-phase Fourier transform. -/
-theorem disjoint_support_charSum_four_witness :
+/-- Explicit two-impulse signal `δ₀ - δ₂` on `ZMod 4` having support `{0, 2}` disjoint from
+the support `{1, 3}` of its positive-phase Fourier transform. -/
+private theorem disjoint_support_charSum_four_witness :
     let f : ZMod 4 → ℂ := Pi.single 0 1 - Pi.single 2 1
     f ≠ 0 ∧
       Function.support f = {0, 2} ∧
@@ -620,7 +645,7 @@ theorem disjoint_support_charSum_four_witness :
 
 end PrincipalMinors
 
-/-! ### 4. Product-of-Cyclics Character Sums and Zhou's Finite Abelian Conjecture -/
+/-! ### 4. Product-of-Cyclics Character Sums and Finite Abelian Disjoint Supports -/
 
 section AbelianProduct
 
@@ -684,10 +709,9 @@ theorem prodCharSum_sub {d : ℕ} {n : Fin d → ℕ} [∀ k, NeZero (n k)]
     prodCharSum (f - g) = prodCharSum f - prodCharSum g := by
   rw [sub_eq_add_neg, prodCharSum_add, prodCharSum_neg, ← sub_eq_add_neg]
 
-/-- **Finite abelian disjoint Fourier support conjecture for `n : Fin d → ℕ`** (W. Zhou,
-*On number of cyclic `n`-roots and disjointness of Fourier supports*, `arXiv:2608.06335`, 2026):
-a non-zero function `f` on `G = ∀ k : Fin d, ZMod (n k)` has spatial support disjoint from the
-support of `prodCharSum f` if and only if the group order `∏ k, n k` is not squarefree. -/
+/-- **Finite abelian disjoint Fourier support conjecture for `n : Fin d → ℕ`**: a non-zero
+function `f` on `G = ∀ k : Fin d, ZMod (n k)` has spatial support disjoint from the support of
+`prodCharSum f` if and only if the group order `∏ k, n k` is not squarefree. -/
 def AbelianDisjointFourierSupportConjectureFor {d : ℕ} (n : Fin d → ℕ) [∀ k, NeZero (n k)] :
     Prop :=
   (∃ f : (∀ k : Fin d, ZMod (n k)) → ℂ,
@@ -704,7 +728,7 @@ theorem abelianDisjointFourierSupportConjectureFor_def {d : ℕ} (n : Fin d → 
   rfl
 
 /-- Unfolding equivalence for `ZMod.AbelianDisjointFourierSupportConjectureFor`. -/
-@[simp, grind =]
+@[grind =]
 theorem abelianDisjointFourierSupportConjectureFor_iff {d : ℕ} {n : Fin d → ℕ}
     [∀ k, NeZero (n k)] :
     AbelianDisjointFourierSupportConjectureFor n ↔
@@ -713,12 +737,12 @@ theorem abelianDisjointFourierSupportConjectureFor_iff {d : ℕ} {n : Fin d → 
         ¬ Squarefree (∏ k : Fin d, n k)) := by
   rfl
 
-/-- **Global finite abelian disjoint Fourier support conjecture** (W. Zhou, *On number of cyclic
-`n`-roots and disjointness of Fourier supports*, `arXiv:2608.06335`, 2026): for every finite
-product of positive-order cyclic groups `∏ k : Fin d, ZMod (n k)`, a non-zero signal with
-self-disjoint Fourier support exists if and only if `∏ k, n k` is not squarefree. -/
+/-- **Global finite abelian disjoint Fourier support conjecture**: for every finite product of
+positive-order cyclic groups `∏ k : Fin d, ZMod (n k)`, a non-zero signal with self-disjoint
+Fourier support exists if and only if `∏ k, n k` is not squarefree. -/
 def AbelianDisjointFourierSupportConjecture : Prop :=
-  ∀ (d : ℕ) (n : Fin d → ℕ) [∀ k, NeZero (n k)], AbelianDisjointFourierSupportConjectureFor n
+  ∀ (d : ℕ) (n : Fin d → ℕ) [∀ k, NeZero (n k)],
+    AbelianDisjointFourierSupportConjectureFor n
 
 /-- Definitional expansion of `ZMod.AbelianDisjointFourierSupportConjecture`. -/
 theorem abelianDisjointFourierSupportConjecture_def :
@@ -728,7 +752,7 @@ theorem abelianDisjointFourierSupportConjecture_def :
   rfl
 
 /-- Unfolding equivalence for `ZMod.AbelianDisjointFourierSupportConjecture`. -/
-@[simp, grind =]
+@[grind =]
 theorem abelianDisjointFourierSupportConjecture_iff :
     AbelianDisjointFourierSupportConjecture ↔
       ∀ (d : ℕ) (n : Fin d → ℕ) [∀ k, NeZero (n k)],
@@ -817,9 +841,9 @@ theorem exists_disjoint_support_prodCharSum_of_coord {d : ℕ} {n : Fin d → �
   rw [hchar t] at hhat_ne
   exact hnot_hat hhat_ne
 
-/-- **Square-divisor two-impulse construction on `ZMod n`**: whenever `p ≥ 2` and `p ^ 2 ∣ n`, the
-difference `δ₀ - δ_{(n / p : ZMod n)}` is non-zero and has spatial support `{0, (n / p : ZMod n)}`
-disjoint from the support of its positive-phase Fourier character sum. -/
+/-- **Square-divisor two-impulse construction on `ZMod n`**: whenever `p ≥ 2` and `p ^ 2 ∣ n`,
+the difference `δ₀ - δ_{(n / p : ZMod n)}` is non-zero and has spatial support
+`{0, (n / p : ZMod n)}` disjoint from the support of its positive-phase Fourier character sum. -/
 theorem exists_disjoint_support_charSum_of_sq_dvd {n p : ℕ} [NeZero n]
     (hp : 2 ≤ p) (hdvd : p ^ 2 ∣ n) :
     let g : ZMod n → ℂ := Pi.single 0 1 - Pi.single ((n / p : ℕ) : ZMod n) 1
@@ -913,9 +937,8 @@ theorem exists_disjoint_support_prodCharSum_of_not_squarefree_coord {d : ℕ} {n
   obtain ⟨g, hg_ne, hdisj⟩ := exists_disjoint_support_charSum_of_not_squarefree hnsq
   exact exists_disjoint_support_prodCharSum_of_coord k₀ hg_ne hdisj
 
-/-- On a single cyclic factor `Fin 1 → ℕ`, Zhou's finite abelian disjoint Fourier support
-conjecture is unconditionally equivalent to the Caragea–Lee Fourier principal minor conjecture at
-`n 0`. -/
+/-- On a single cyclic factor `Fin 1 → ℕ`, `ZMod.AbelianDisjointFourierSupportConjectureFor n`
+is unconditionally equivalent to `ZMod.FourierPrincipalMinorConjectureAt (n 0)`. -/
 theorem abelianDisjointFourierSupportConjectureFor_fin_one_iff (n : Fin 1 → ℕ)
     [∀ k, NeZero (n k)] :
     AbelianDisjointFourierSupportConjectureFor n ↔ FourierPrincipalMinorConjectureAt (n 0) := by

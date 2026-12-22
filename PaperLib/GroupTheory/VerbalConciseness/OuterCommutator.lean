@@ -56,6 +56,12 @@ witnesses on `Equiv.Perm (Fin 4)` and `Equiv.Perm (Fin 3)`.
 * **Concrete `[Nontrivial]` witnesses**:
   `Group.solvableTree_two_perm_fin_four_witness`,
   `Group.nilpotentTree_two_perm_fin_three_witness`.
+
+## References
+
+* Gustavo A. Fernández-Alcober, Matteo Pintonello, *Conciseness on normal subgroups and new
+  concise words from outer commutator words*, arXiv:2404.00023 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -677,8 +683,8 @@ private def treesOfArity : ℕ → List OuterCommutatorTree
   | 1 => [.leaf]
   | r + 2 =>
     (List.finRange (r + 1)).flatMap fun q ↦
-      (treesOfArity (q.1 + 1)).flatMap fun l ↦
-        (treesOfArity (r + 1 - q.1)).map fun r' ↦ .comm l r'
+      (treesOfArity (q.val + 1)).flatMap fun l ↦
+        (treesOfArity (r + 1 - q.val)).map fun r' ↦ .comm l r'
 termination_by r => r
 decreasing_by
   · have := q.isLt; omega
@@ -722,7 +728,8 @@ private theorem mem_treesOfArity :
 instance instFiniteSubtypeArity (r : ℕ) : Finite { t : OuterCommutatorTree // t.arity = r } := by
   refine Finite.of_injective
     (fun t : { t : OuterCommutatorTree // t.arity = r } ↦
-      (⟨t.1, mem_treesOfArity r t.1 t.2⟩ : { t : OuterCommutatorTree // t ∈ treesOfArity r }))
+      (⟨t.val, mem_treesOfArity r t.val t.property⟩ : { t : OuterCommutatorTree // t ∈
+          treesOfArity r }))
     ?_
   intro a b h
   exact Subtype.ext (congrArg (Subtype.val : { t // t ∈ treesOfArity r } → _) h)
@@ -940,8 +947,8 @@ theorem exists_outerCommutatorTree_of_isOuterCommutatorOn {α : Type*} {A : Set 
   induction hw with
   | of a =>
     refine ⟨.leaf, ⟨fun _ ↦ a, fun i j _ ↦ ?_⟩, ?_, ?_⟩
-    · have hi : i.1 = 0 := Nat.lt_one_iff.mp i.2
-      have hj : j.1 = 0 := Nat.lt_one_iff.mp j.2
+    · have hi : i.val = 0 := Nat.lt_one_iff.mp i.isLt
+      have hj : j.val = 0 := Nat.lt_one_iff.mp j.isLt
       exact Fin.ext (hi.trans hj.symm)
     · ext x
       simp only [Set.mem_range, Set.mem_singleton_iff]

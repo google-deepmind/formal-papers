@@ -73,6 +73,11 @@ under standard Lean axioms for mutually independent `ℕ`-valued Bernoulli seque
   `ProbabilityTheory.not_ae_limsup_bernoulliLilRatio_eq_one_of_zero`,
   `ProbabilityTheory.not_ae_limsup_bernoulliLilRatio_eq_one_of_one`: product-measure witness and
   endpoint sharpness at `p = 0` and `p = 1`.
+
+## References
+
+* Sanghoon Kwon, *Exact renewal laws for minimal common-denominator profiles in simultaneous
+  Laurent-series approximation*, arXiv:2608.06299 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -143,8 +148,8 @@ private lemma ae_le_one_of_hasLaw_bernoulli {Ω : Type*} [MeasurableSpace Ω]
 private lemma ae_abs_cast_sub_le_one_of_hasLaw_bernoulli {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {p : unitInterval} {Y : Ω → ℕ} (hY : HasLaw Y (bernoulliMeasure 1 0 p) P) :
     ∀ᵐ ω ∂P, |(Y ω : ℝ) - (p : ℝ)| ≤ 1 := by
-  have hp0 : 0 ≤ (p : ℝ) := p.2.1
-  have hp1 : (p : ℝ) ≤ 1 := p.2.2
+  have hp0 : 0 ≤ (p : ℝ) := p.property.1
+  have hp1 : (p : ℝ) ≤ 1 := p.property.2
   filter_upwards [ae_eq_zero_or_one_of_hasLaw_bernoulli hY] with ω hω
   rcases hω with h0 | h1
   · rw [h0, Nat.cast_zero, zero_sub, abs_neg, abs_of_nonneg hp0]; exact hp1
@@ -220,21 +225,21 @@ private lemma iIndepFun_sum_finset_of_disjoint {Ω : Type*} [MeasurableSpace Ω]
     have hind_pair := hindep.indepFun_finset (T j₀) (S.biUnion T) hdisj_j0 hmeas
     let φ : (T j₀ → ℕ) → ℕ := fun v ↦ ∑ i : T j₀, v i
     let ψ : (S.biUnion T → ℕ) → (S → ℕ) := fun w j ↦
-      ∑ i : T j.1, w ⟨i.1, Finset.mem_biUnion.mpr ⟨j.1, j.2, i.2⟩⟩
+      ∑ i : T j.val, w ⟨i.val, Finset.mem_biUnion.mpr ⟨j.val, j.property, i.property⟩⟩
     have hφ : Measurable φ := by unfold φ; fun_prop
     have hψ : Measurable ψ := by unfold ψ; fun_prop
     have hind_comp := hind_pair.comp hφ hψ
     have hB_eq : φ ∘ (fun ω (i : T j₀) ↦ X i ω) = B j₀ := by
       ext ω; dsimp only [φ, B, Function.comp_apply]; rw [Finset.univ_eq_attach]
       exact (T j₀).sum_attach fun i ↦ X i ω
-    have hBS_eq : ψ ∘ (fun ω (i : S.biUnion T) ↦ X i ω) = fun ω (j : S) ↦ B j.1 ω := by
+    have hBS_eq : ψ ∘ (fun ω (i : S.biUnion T) ↦ X i ω) = fun ω (j : S) ↦ B j.val ω := by
       ext ω j; dsimp only [ψ, B, Function.comp_apply]; rw [Finset.univ_eq_attach]
-      exact (T j.1).sum_attach fun i ↦ X i ω
+      exact (T j.val).sum_attach fun i ↦ X i ω
     rw [hB_eq, hBS_eq] at hind_comp
-    have hrest_meas : MeasurableSet (Set.univ.pi fun j : S ↦ sets j.1) :=
-      MeasurableSet.univ_pi fun j ↦ hsets_S j.1 j.2
+    have hrest_meas : MeasurableSet (Set.univ.pi fun j : S ↦ sets j.val) :=
+      MeasurableSet.univ_pi fun j ↦ hsets_S j.val j.property
     have hrest_pre :
-        ((fun ω (j : S) ↦ B j.1 ω) ⁻¹' (Set.univ.pi fun j : S ↦ sets j.1)) =
+        ((fun ω (j : S) ↦ B j.val ω) ⁻¹' (Set.univ.pi fun j : S ↦ sets j.val)) =
           ⋂ j ∈ S, B j ⁻¹' sets j := by ext ω; simp
     rw [Finset.set_biInter_insert, Finset.prod_insert hj₀, ← hrest_pre,
       hind_comp.measure_inter_preimage_eq_mul _ _ hsets_j0 hrest_meas, hrest_pre, ih hsets_S]
@@ -251,7 +256,7 @@ theorem hasLaw_sum_finset_bernoulli {ι : Type*} {p : unitInterval} {X : ι → 
     (hindep : iIndepFun X P) (hX : ∀ i, HasLaw (X i) (bernoulliMeasure 1 0 p) P) (s : Finset ι) :
     HasLaw (fun ω ↦ ∑ i ∈ s, X i ω) (binomial s.card p) P := by
   have h := TauCeti.Probability.iIndepFun.hasLaw_sum_bernoulli (hindep.restrict s)
-    (fun i : s ↦ hX i.1)
+    (fun i : s ↦ hX i.val)
   have hsum : (fun ω ↦ ∑ i : s, s.restrict X i ω) = fun ω ↦ ∑ i ∈ s, X i ω := by
     ext ω; dsimp only [Finset.restrict]; rw [Finset.univ_eq_attach]
     exact s.sum_attach fun i ↦ X i ω

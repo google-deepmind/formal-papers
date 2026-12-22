@@ -31,6 +31,12 @@ parts, `eigenBasis` completeness, and `sturm_oscillation`.
   `n`-th Dirichlet eigenvalue at `q = 0`.
 * `SturmLiouville.neumann_eigval_Ioo_pi`:
   `eigval Real.pi_pos (Real.pi / 2) (Real.pi / 2) 0 n = n ^ 2`.
+
+## References
+
+* Y. Sh. Ilyasov, N. F. Valeev, *On an inverse spectral problem and a generalized Sturm's nodal
+  theorem for nonlinear boundary value problems*, arXiv:1809.00229 (2018) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -58,7 +64,7 @@ private lemma exists_smooth_eigenpair_Ioo_pi (α β lam : ℝ) {f f' : ℝ → �
     (hne : ∃ x ∈ Set.Ioo (0 : ℝ) Real.pi, f x ≠ 0) :
     ∃ U : EnergySpace Real.pi_pos α β,
       energyValL Real.pi_pos α β U ≠ 0 ∧
-      (∀ t : Set.Icc (0 : ℝ) Real.pi, energyRepL Real.pi_pos α β U t = f t.1) ∧
+      (∀ t : Set.Icc (0 : ℝ) Real.pi, energyRepL Real.pi_pos α β U t = f t.val) ∧
       (∀ v : EnergySpace Real.pi_pos α β,
         slBilinForm Real.pi_pos α β 0 U v =
           lam * ⟪energyValL Real.pi_pos α β U, energyValL Real.pi_pos α β v⟫_ℝ) := by
@@ -78,14 +84,14 @@ private lemma exists_smooth_eigenpair_Ioo_pi (α β lam : ℝ) {f f' : ℝ → �
     (p := (2 : ℝ≥0∞)) hf.contDiffOn h0_mem h1_mem h2_mem
   let u₁ : IntervalH1 0 Real.pi := TauCeti.Wkp.lowerOrder 1 w
   let fC : C(Set.Icc (0 : ℝ) Real.pi, ℝ) :=
-    ⟨fun t ↦ f t.1, hf.continuous.comp continuous_subtype_val⟩
+    ⟨fun t ↦ f t.val, hf.continuous.comp continuous_subtypeVal⟩
   have hrep_u₁ : TauCeti.W1p.intervalRepresentativeL Real.pi_pos u₁ = fC := by
     apply (TauCeti.W1p.intervalRepresentativeL_eq_iff Real.pi_pos u₁ fC).2
     rw [TauCeti.Wkp.value_lowerOrder_one]
     filter_upwards [hw0, ae_restrict_mem measurableSet_Ioo] with x hx hxI
     rw [hx, ContinuousMap.coe_mk, projIcc_of_mem Real.pi_pos.le (Ioo_subset_Icc_self hxI)]
   have hrep_pt : ∀ t : Set.Icc (0 : ℝ) Real.pi,
-      TauCeti.W1p.intervalRepresentativeL Real.pi_pos u₁ t = f t.1 := fun t ↦
+      TauCeti.W1p.intervalRepresentativeL Real.pi_pos u₁ t = f t.val := fun t ↦
     congrArg (fun g : C(Set.Icc (0 : ℝ) Real.pi, ℝ) ↦ g t) hrep_u₁
   have hu_mem : u₁ ∈ energySubmodule Real.pi_pos α β := by
     rw [mem_energySubmodule_iff]
@@ -105,18 +111,18 @@ private lemma exists_smooth_eigenpair_Ioo_pi (α β lam : ℝ) {f f' : ℝ → �
         rw [hβ, zero_pow two_ne_zero, zero_add] at h1sq
         intro hc; rw [hc, zero_pow two_ne_zero] at h1sq; exact zero_ne_one h1sq)
   let U : EnergySpace Real.pi_pos α β := ⟨u₁, hu_mem⟩
-  have hU_rep : ∀ t : Set.Icc (0 : ℝ) Real.pi, energyRepL Real.pi_pos α β U t = f t.1 :=
+  have hU_rep : ∀ t : Set.Icc (0 : ℝ) Real.pi, energyRepL Real.pi_pos α β U t = f t.val :=
     fun t ↦ hrep_pt t
   let dw : IntervalH1 0 Real.pi := TauCeti.Wkp.derivW1pL 0 Real.pi 2 w
   let f'C : C(Set.Icc (0 : ℝ) Real.pi, ℝ) :=
-    ⟨fun t ↦ f' t.1, hf'.continuous.comp continuous_subtype_val⟩
+    ⟨fun t ↦ f' t.val, hf'.continuous.comp continuous_subtypeVal⟩
   have hrep_dw : TauCeti.W1p.intervalRepresentativeL Real.pi_pos dw = f'C := by
     apply (TauCeti.W1p.intervalRepresentativeL_eq_iff Real.pi_pos dw f'C).2
     rw [TauCeti.Wkp.value_derivW1pL]
     filter_upwards [hw1, ae_restrict_mem measurableSet_Ioo] with x hx hxI
     rw [hx, h1 x, ContinuousMap.coe_mk, projIcc_of_mem Real.pi_pos.le (Ioo_subset_Icc_self hxI)]
   have hdw_pt : ∀ t : Set.Icc (0 : ℝ) Real.pi,
-      TauCeti.W1p.intervalRepresentativeL Real.pi_pos dw t = f' t.1 := fun t ↦
+      TauCeti.W1p.intervalRepresentativeL Real.pi_pos dw t = f' t.val := fun t ↦
     congrArg (fun g : C(Set.Icc (0 : ℝ) Real.pi, ℝ) ↦ g t) hrep_dw
   have hgrad_u₁ : (TauCeti.W1p.gradient u₁ : ℝ → ℝ) =ᵐ[
       MeasureTheory.volume.restrict (Set.Ioo (0 : ℝ) Real.pi)] f' :=
@@ -196,7 +202,7 @@ private lemma exists_smooth_eigenpair_Ioo_pi (α β lam : ℝ) {f f' : ℝ → �
         f' 0 * energyRepL Real.pi_pos α β v ⟨0, left_mem_Icc.2 Real.pi_pos.le⟩ = 0 := by
       split_ifs with hα
       · have hv0 : energyRepL Real.pi_pos α β v ⟨0, left_mem_Icc.2 Real.pi_pos.le⟩ = 0 :=
-          (mem_energySubmodule_iff Real.pi_pos α β v.1).mp v.2 |>.1 hα
+          (mem_energySubmodule_iff Real.pi_pos α β v.val).mp v.property |>.1 hα
         rw [hv0, mul_zero, sub_zero, neg_zero]
       · have hquot : f' 0 = -(Real.cos α / Real.sin α * f 0) := by
           field_simp [hα]; linarith
@@ -207,7 +213,7 @@ private lemma exists_smooth_eigenpair_Ioo_pi (α β lam : ℝ) {f f' : ℝ → �
         0 := by
       split_ifs with hβ
       · have hvpi : energyRepL Real.pi_pos α β v ⟨Real.pi, right_mem_Icc.2 Real.pi_pos.le⟩ = 0 :=
-          (mem_energySubmodule_iff Real.pi_pos α β v.1).mp v.2 |>.2 hβ
+          (mem_energySubmodule_iff Real.pi_pos α β v.val).mp v.property |>.2 hβ
         rw [hvpi, mul_zero, add_zero]
       · have hquot : f' Real.pi = -(Real.cos β / Real.sin β * f Real.pi) := by
           field_simp [hβ]; linarith
@@ -227,7 +233,7 @@ private lemma exists_smooth_eigenpair_Ioo_pi (α β lam : ℝ) {f f' : ℝ → �
 private lemma eigval_eq_of_smooth_roots {α β lam : ℝ} {f : ℝ → ℝ} {n : ℕ}
     (U : EnergySpace Real.pi_pos α β)
     (hU_ne : energyValL Real.pi_pos α β U ≠ 0)
-    (hU_rep : ∀ t : Set.Icc (0 : ℝ) Real.pi, energyRepL Real.pi_pos α β U t = f t.1)
+    (hU_rep : ∀ t : Set.Icc (0 : ℝ) Real.pi, energyRepL Real.pi_pos α β U t = f t.val)
     (hU_eig : ∀ v : EnergySpace Real.pi_pos α β,
       slBilinForm Real.pi_pos α β 0 U v =
         lam * ⟪energyValL Real.pi_pos α β U, energyValL Real.pi_pos α β v⟫_ℝ)
@@ -267,7 +273,7 @@ private lemma eigval_eq_of_smooth_roots {α β lam : ℝ} {f : ℝ → ℝ} {n :
     have hpt : (c • energyRepL Real.pi_pos α β (eigvec Real.pi_pos α β 0 m))
         (projIcc 0 Real.pi Real.pi_pos.le x) = f x := by
       rw [← map_smul, ← hc, projIcc_of_mem Real.pi_pos.le (Ioo_subset_Icc_self hx), hU_rep]
-    simpa only [ContinuousMap.smul_apply, smul_eq_mul] using hpt
+    simpa only [smul_apply, smul_eq_mul] using hpt
   have hmn : m = n := hasExactRoots_unique hrep_f hroots
   subst hmn
   exact ⟨hlam_eq, c, hc_ne, hc⟩
@@ -392,7 +398,7 @@ private lemma dirichlet_smooth_witness (n : ℕ) :
     ∃ U : EnergySpace Real.pi_pos 0 0,
       energyValL Real.pi_pos 0 0 U ≠ 0 ∧
       (∀ t : Set.Icc (0 : ℝ) Real.pi,
-        energyRepL Real.pi_pos 0 0 U t = Real.sin (((n : ℝ) + 1) * t.1)) ∧
+        energyRepL Real.pi_pos 0 0 U t = Real.sin (((n : ℝ) + 1) * t.val)) ∧
       (∀ v : EnergySpace Real.pi_pos 0 0,
         slBilinForm Real.pi_pos 0 0 0 U v =
           ((n : ℝ) + 1) ^ 2 * ⟪energyValL Real.pi_pos 0 0 U, energyValL Real.pi_pos 0 0 v⟫_ℝ) := by
@@ -516,7 +522,7 @@ theorem dirichlet_eigvalDeriv_Ioo_pi (n : ℕ) (h : IntervalL2 0 Real.pi) :
     have hpt : Real.sin (((n : ℝ) + 1) * x) =
         c * energyRepL Real.pi_pos 0 0 (eigvec Real.pi_pos 0 0 0 n)
           (projIcc 0 Real.pi Real.pi_pos.le x) := by
-      rw [← hU_rep ⟨x, Ioo_subset_Icc_self hxI⟩, hc, map_smul, ContinuousMap.smul_apply,
+      rw [← hU_rep ⟨x, Ioo_subset_Icc_self hxI⟩, hc, map_smul, smul_apply,
         smul_eq_mul, projIcc_of_mem Real.pi_pos.le (Ioo_subset_Icc_self hxI)]
     rw [hpt]
     field_simp [hc_ne]

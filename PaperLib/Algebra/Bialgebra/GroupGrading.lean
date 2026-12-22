@@ -27,7 +27,7 @@ witnesses over `ℚ` including `DualNumber ℚ` and the nonabelian group algebra
   `Algebra.GroupGrading.forall_map_mem_iff_map_eq`, `Algebra.GroupGrading.Isomorphic`,
   `Algebra.GroupGrading.isomorphic_iff_map_eq`, `Algebra.GroupGrading.isomorphicSetoid`:
   automatic inverse homogeneity and grading isomorphism equivalence relation.
-- `TauCeti.ComoduleAlgebra.ext`, `Algebra.GroupGrading.toComoduleAlgebra`,
+- `Algebra.GroupGrading.toComoduleAlgebra`,
   `Algebra.GroupGrading.ofComoduleAlgebra`,
   `TauCeti.ComoduleAlgebra.groupGradingEquivComoduleAlgebra`,
   `Algebra.GroupGrading.isomorphic_iff_nonempty_comoduleEquiv`: Montgomery's bijection between
@@ -38,25 +38,16 @@ witnesses over `ℚ` including `DualNumber ℚ` and the nonabelian group algebra
   `Algebra.GroupGrading.not_isomorphic_dualNumberParity_trivial`,
   `Algebra.GroupGrading.permThreeNonabelian_witness`: concrete positive, negative, and nonabelian
   `[Nontrivial]` witnesses over `ℚ`.
+
+## References
+
+* G. Militaru, *The automorphisms group and the classification of gradings of finite dimensional
+  associative algebras*, arXiv:2105.12669 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
 
 open scoped DirectSum TensorProduct
-
-namespace TauCeti.ComoduleAlgebra
-
-/-- Two right `H`-comodule algebra structures on the same `R`-algebra `A` are equal iff their
-underlying right `H`-comodule coactions coincide. -/
-theorem ext {R : Type*} {H : Type*} {A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
-    [Semiring A] [Algebra R A] {c₁ c₂ : ComoduleAlgebra R H A}
-    (h : c₁.toComodule.coact = c₂.toComodule.coact) : c₁ = c₂ := by
-  cases c₁
-  cases c₂
-  congr
-  exact Comodule.ext h
-
-end TauCeti.ComoduleAlgebra
 
 namespace Algebra
 
@@ -145,10 +136,10 @@ theorem one_mem_of_isInternal {R G A : Type*} [CommSemiring R] [Group G] [Semiri
           y * (u s : A) := by
         rw [DirectSum.decompose_sum, DFinsupp.finsetSum_apply, Submodule.coe_sum,
           Finset.sum_eq_single s]
-        · rw [DirectSum.decompose_of_mem 𝒜 (hMul hy (u s).2), DirectSum.of_eq_same]
+        · rw [DirectSum.decompose_of_mem 𝒜 (hMul hy (u s).property), DirectSum.of_eq_same]
         · intro t _ hts
           have hne : τ * s ≠ τ * t := fun h ↦ hts (mul_left_cancel h.symm)
-          rw [DirectSum.decompose_of_mem 𝒜 (hMul hy (u t).2),
+          rw [DirectSum.decompose_of_mem 𝒜 (hMul hy (u t).property),
             DirectSum.of_eq_of_ne (τ * t) (τ * s) _ hne]
           rfl
         · intro hns; exact absurd hmem hns
@@ -162,7 +153,7 @@ theorem one_mem_of_isInternal {R G A : Type*} [CommSemiring R] [Group G] [Semiri
       (u s : A) = (1 : A) * (u s : A) := (one_mul _).symm
       _ = (∑ τ ∈ u.support, (u τ : A)) * (u s : A) := by rw [← hu_sum]
       _ = ∑ τ ∈ u.support, (u τ : A) * (u s : A) := Finset.sum_mul _ _ _
-      _ = 0 := Finset.sum_eq_zero fun τ _ ↦ hkill_hom hs (u τ).2
+      _ = 0 := Finset.sum_eq_zero fun τ _ ↦ hkill_hom hs (u τ).property
   have h1eq : (1 : A) = (u 1 : A) := by
     rw [hu_sum]
     by_cases h1 : (1 : G) ∈ u.support
@@ -172,7 +163,7 @@ theorem one_mem_of_isInternal {R G A : Type*} [CommSemiring R] [Group G] [Semiri
       rw [hu0]
       exact Finset.sum_eq_zero fun s hs ↦ hkill fun heq ↦ h1 (heq ▸ hs)
   rw [h1eq]
-  exact (u 1).2
+  exact (u 1).property
 
 /-- Construct a `GroupGrading` indexed by a group `G` from an internal direct-sum decomposition
 `A = ⨁ g, 𝒜 g` satisfying `𝒜 g * 𝒜 h ⊆ 𝒜 (g * h)`; the condition `1 ∈ 𝒜 1` follows
@@ -214,7 +205,7 @@ noncomputable def trivial : GroupGrading R G A where
           by_cases hh : h = 1
           · subst hh; rw [DirectSum.of_eq_same]
           · have hv : (v : A) = 0 := by
-              have := v.2
+              have := v.property
               simp only [c, hh, ↓reduceIte, Submodule.mem_bot] at this
               exact this
             have hof : ((DirectSum.of (fun h ↦ c h) h v) 1 : A) = 0 := by
@@ -227,9 +218,11 @@ noncomputable def trivial : GroupGrading R G A where
       · by_cases hg : g = 1
         · subst hg; exact (hval x).symm.trans (hxy.trans (hval y))
         · have hx0 : (x g : A) = 0 := by
-            have := (x g).2; simp only [c, hg, ↓reduceIte, Submodule.mem_bot] at this; exact this
+            have := (x g).property; simp only [c, hg, ↓reduceIte, Submodule.mem_bot] at this;
+                exact this
           have hy0 : (y g : A) = 0 := by
-            have := (y g).2; simp only [c, hg, ↓reduceIte, Submodule.mem_bot] at this; exact this
+            have := (y g).property; simp only [c, hg, ↓reduceIte, Submodule.mem_bot] at this;
+                exact this
           exact hx0.trans hy0.symm
       · refine ⟨DirectSum.of (fun h ↦ c h) 1 ⟨a, by simp [c]⟩, ?_⟩
         rw [DirectSum.coeAddMonoidHom_of]
@@ -280,15 +273,15 @@ private lemma isInternal_comp_equiv {R ι κ M : Type*} [Semiring R] [AddCommMon
     DirectSum.toAddMonoid fun i ↦ DirectSum.of (fun k ↦ c k) (e i)
   let bwd : (⨁ k : κ, c k) →+ ⨁ i : ι, c (e i) :=
     DirectSum.toAddMonoid fun k ↦
-      { toFun := fun v ↦ DirectSum.of (fun i ↦ c (e i)) (e.symm k) ⟨v.1, by simp⟩
+      { toFun := fun v ↦ DirectSum.of (fun i ↦ c (e i)) (e.symm k) ⟨v.val, by simp⟩
         map_zero' := by
           change (DirectSum.of (fun i ↦ c (e i)) (e.symm k)) (0 : c (e (e.symm k))) = 0
           rw [map_zero]
         map_add' := fun u w ↦ by
-          have had : (⟨(u + w : c k), by rw [e.apply_symm_apply]; exact (u + w).2⟩ :
+          have had : (⟨(u + w : c k), by rw [e.apply_symm_apply]; exact (u + w).property⟩ :
               c (e (e.symm k))) =
-              ⟨u.1, by rw [e.apply_symm_apply]; exact u.2⟩ +
-                ⟨w.1, by rw [e.apply_symm_apply]; exact w.2⟩ := Subtype.ext rfl
+              ⟨u.val, by rw [e.apply_symm_apply]; exact u.property⟩ +
+                ⟨w.val, by rw [e.apply_symm_apply]; exact w.property⟩ := Subtype.ext rfl
           rw [had, map_add] }
   have hfb : ∀ z, fwd (bwd z) = z := fun z ↦ by
     induction z using DirectSum.induction_on with
@@ -401,9 +394,9 @@ private noncomputable def mapDirectSumByAlgEquiv (𝒜 ℬ : GroupGrading R G A)
     (⨁ g : G, 𝒜 g) →+ ⨁ g : G, ℬ g :=
   DirectSum.toAddMonoid fun g ↦
     (DirectSum.of (fun h ↦ ℬ h) g).comp
-      { toFun := fun v ↦ ⟨w v, hw g v.1 v.2⟩
+      { toFun := fun v ↦ ⟨w v, hw g v.val v.property⟩
         map_zero' := Subtype.ext (map_zero w)
-        map_add' := fun a b ↦ Subtype.ext (map_add w a.1 b.1) }
+        map_add' := fun a b ↦ Subtype.ext (map_add w a.val b.val) }
 
 private lemma coeAddMonoidHom_mapDirectSumByAlgEquiv (𝒜 ℬ : GroupGrading R G A)
     (w : A ≃ₐ[R] A) (hw : ∀ g a, a ∈ 𝒜 g → w a ∈ ℬ g) [DecidableEq G] (z : ⨁ g : G, 𝒜 g) :
@@ -467,7 +460,7 @@ theorem symm_map_mem (𝒜 ℬ : GroupGrading R G A) (w : A ≃ₐ[R] A)
       rw [hz0]
       exact Finset.sum_eq_zero fun h hh ↦ hkill h fun heq ↦ hg (heq ▸ hh)
   rw [hsum]
-  exact (z g).2
+  exact (z g).property
 
 /-- A forward degree-preserving algebra automorphism satisfies `w a ∈ ℬ g ↔ a ∈ 𝒜 g`. -/
 theorem map_mem_iff (𝒜 ℬ : GroupGrading R G A) (w : A ≃ₐ[R] A)
@@ -562,8 +555,8 @@ noncomputable def toComoduleAlgebra (𝒜 : GroupGrading R G A) :
     conv_rhs => rw [ha, hb, map_sum, map_sum, Finset.sum_mul]
     simp_rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun g _ ↦ Finset.sum_congr rfl fun h _ ↦ ?_
-    have hga := (DirectSum.decompose (𝒜 : G → Submodule R A) a g).2
-    have hhb := (DirectSum.decompose (𝒜 : G → Submodule R A) b h).2
+    have hga := (DirectSum.decompose (𝒜 : G → Submodule R A) a g).property
+    have hhb := (DirectSum.decompose (𝒜 : G → Submodule R A) b h).property
     have hprod := 𝒜.mul_mem hga hhb
     have hg_co : TauCeti.Comodule.coact (R := R) (C := MonoidAlgebra R G)
         (DirectSum.decompose (𝒜 : G → Submodule R A) a g : A) =
@@ -641,8 +634,8 @@ theorem toComoduleAlgebra_ofComoduleAlgebra
   have huniq : c.toComodule =
       (ofComoduleAlgebra c).isInternal.monoidAlgebraComodule :=
     DirectSum.IsInternal.monoidAlgebraComodule_unique _ c.toComodule fun g v ↦
-      (@TauCeti.Comodule.mem_weightSpace R G A _ _ _ c.toComodule g v.1).mp v.2
-  exact congrArg (fun x : TauCeti.Comodule R (MonoidAlgebra R G) A ↦ x.coact) huniq.symm
+      (@TauCeti.Comodule.mem_weightSpace R G A _ _ _ c.toComodule g v.val).mp v.property
+  exact huniq.symm
 
 variable (R G A) in
 /-- **Montgomery's bijection**: internal `G`-gradings on an `R`-algebra `A` are in canonical
@@ -674,17 +667,20 @@ theorem groupGradingEquivComoduleAlgebra_symm_apply
       @TauCeti.Comodule.weightSpace R G A _ _ _ c.toComodule g := rfl
 
 /-- Under Montgomery's correspondence, the trivial `G`-grading corresponds to the trivial right
-`R[G]`-comodule algebra `TauCeti.ComoduleAlgebra.trivial`. -/
+`R[G]`-comodule algebra `TauCeti.Comodule.isRightComoduleAlgebra_trivial.toComoduleAlgebra`. -/
 theorem toComoduleAlgebra_trivial :
     (GroupGrading.trivial R G A).toComoduleAlgebra =
-      TauCeti.ComoduleAlgebra.trivial R (MonoidAlgebra R G) A := by
+      (TauCeti.Comodule.isRightComoduleAlgebra_trivial (R := R) (C := MonoidAlgebra R G)
+        (A := A)).toComoduleAlgebra := by
   apply TauCeti.ComoduleAlgebra.ext
+  apply TauCeti.Comodule.ext
   ext a
   have hmem : a ∈ GroupGrading.trivial R G A 1 := by simp
   have hco := coact_toComoduleAlgebra_of_mem (GroupGrading.trivial R G A) hmem
   change (GroupGrading.trivial R G A).toComodule.coact a =
-    (TauCeti.ComoduleAlgebra.trivial R (MonoidAlgebra R G) A).toComodule.coact a
-  rw [hco, TauCeti.ComoduleAlgebra.toComodule_trivial, ← MonoidAlgebra.one_def]
+    (TauCeti.Comodule.isRightComoduleAlgebra_trivial (R := R) (C := MonoidAlgebra R G)
+      (A := A)).toComoduleAlgebra.toComodule.coact a
+  rw [hco, TauCeti.IsRightComoduleAlgebra.toComoduleAlgebra_toComodule, ← MonoidAlgebra.one_def]
   exact (TauCeti.Comodule.trivial_coact_apply (R := R) (C := MonoidAlgebra R G) a).symm
 
 /-- Two `G`-gradings on `A` are isomorphic as gradings if and only if their associated right
@@ -707,7 +703,7 @@ theorem isomorphic_iff_nonempty_comoduleEquiv (𝒜 ℬ : GroupGrading R G A) :
     rw [map_sum, map_sum, map_sum, map_sum]
     refine Finset.sum_congr rfl fun g _ ↦ ?_
     have hmem : (DirectSum.decompose (𝒜 : G → Submodule R A) a g : A) ∈ 𝒜 g :=
-      (DirectSum.decompose (𝒜 : G → Submodule R A) a g).2
+      (DirectSum.decompose (𝒜 : G → Submodule R A) a g).property
     have hcoA := coact_toComoduleAlgebra_of_mem 𝒜 hmem
     have hcoB := coact_toComoduleAlgebra_of_mem ℬ (hw g _ hmem)
     change ℬ.toComodule.coact (w (DirectSum.decompose (𝒜 : G → Submodule R A) a g : A)) =
@@ -751,7 +747,7 @@ noncomputable def monoidAlgebraSelf : GroupGrading R G (MonoidAlgebra R G) where
         | zero => simp
         | of h v =>
           rw [DirectSum.coeAddMonoidHom_of]
-          obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp v.2
+          obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp v.property
           by_cases hhg : h = g
           · subst hhg; rw [DirectSum.of_eq_same]
           · rw [DirectSum.of_apply]
@@ -762,8 +758,8 @@ noncomputable def monoidAlgebraSelf : GroupGrading R G (MonoidAlgebra R G) where
               (DirectSum.coeAddMonoidHom c _).coeff g =
             (↑(_ : c g) : MonoidAlgebra R G).coeff g + (↑(_ : c g) : MonoidAlgebra R G).coeff g
           rw [hx, hy]
-      obtain ⟨rx, hrx⟩ := Submodule.mem_span_singleton.mp (x g).2
-      obtain ⟨ry, hry⟩ := Submodule.mem_span_singleton.mp (y g).2
+      obtain ⟨rx, hrx⟩ := Submodule.mem_span_singleton.mp (x g).property
+      obtain ⟨ry, hry⟩ := Submodule.mem_span_singleton.mp (y g).property
       have hcg := (hcoeff x).symm.trans (congrArg (fun p : MonoidAlgebra R G ↦ p.coeff g) hxy)
         |>.trans (hcoeff y)
       rw [← hrx, ← hry] at hcg ⊢
@@ -797,6 +793,7 @@ theorem toComoduleAlgebra_monoidAlgebraSelf :
     (monoidAlgebraSelf R G).toComoduleAlgebra =
       TauCeti.ComoduleAlgebra.instSelf R (MonoidAlgebra R G) := by
   apply TauCeti.ComoduleAlgebra.ext
+  apply TauCeti.Comodule.ext
   refine MonoidAlgebra.lhom_ext' fun g ↦ LinearMap.ext fun r ↦ ?_
   simp only [LinearMap.comp_apply, MonoidAlgebra.lsingle_apply]
   have hr : r • MonoidAlgebra.single g (1 : R) = MonoidAlgebra.single g r := by
@@ -858,13 +855,13 @@ noncomputable def dualNumberParity :
               abel
           have hsum := (hexpand x).symm.trans (hxy.trans (hexpand y))
           obtain ⟨a1, ha1⟩ := Submodule.mem_span_singleton.mp <| by
-            have := (x 1).2; simpa [c] using this
+            have := (x 1).property; simpa [c] using this
           obtain ⟨a2, ha2⟩ := Submodule.mem_span_singleton.mp <| by
-            have := (x σ).2; simpa [c, hσ] using this
+            have := (x σ).property; simpa [c, hσ] using this
           obtain ⟨b1, hb1⟩ := Submodule.mem_span_singleton.mp <| by
-            have := (y 1).2; simpa [c] using this
+            have := (y 1).property; simpa [c] using this
           obtain ⟨b2, hb2⟩ := Submodule.mem_span_singleton.mp <| by
-            have := (y σ).2; simpa [c, hσ] using this
+            have := (y σ).property; simpa [c, hσ] using this
           rw [← ha1, ← ha2, ← hb1, ← hb2] at hsum
           have hfst := congrArg TrivSqZeroExt.fst hsum
           have hsnd := congrArg TrivSqZeroExt.snd hsum

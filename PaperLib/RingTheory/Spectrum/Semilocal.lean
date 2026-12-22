@@ -13,10 +13,10 @@ import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 # Semilocal Commutative Rings, Prime Avoidance, and Chinese Remainder Splitting
 
 This module develops the structural, spectral, and radical theory of semilocal commutative rings
-(modeled canonically via `Finite (MaximalSpectrum R)` and `{M : Ideal R | M.IsMaximal}.Finite`):
+(modeled canonically via `Finite (MaximalSpectrum R)` and `{M: Ideal R | M.IsMaximal}.Finite`):
 
 1. **Finite-infimum prime avoidance and strict superprime containment
-   (`\label{prop:semilocal-prime-avoidance}`)**: over any commutative semiring `R`, a prime ideal
+**: over any commutative semiring `R`, a prime ideal
    `P` contains the infimum `sInf S` of a finite family `S` of ideals if and only if `Q ≤ P` for
    some `Q ∈ S` (`Ideal.sInf_le_isPrime_iff_of_finite`, holding unconditionally even when `S = ∅`);
    consequently `P < sInf S` whenever `P < Q` for all `Q ∈ S` (`Ideal.IsPrime.lt_sInf_of_finite`).
@@ -24,22 +24,22 @@ This module develops the structural, spectral, and radical theory of semilocal c
    contained in the intersection of all primes strictly above `P`
    (`Ideal.IsPrime.lt_sInf_strictSuperprimes_of_finite_maximalSpectrum`).
 2. **Permanence of finite maximal spectra and function-ring products
-   (`\label{prop:semilocal-permanence}`)**: stability of `Finite (MaximalSpectrum R)` under
+**: stability of `Finite (MaximalSpectrum R)` under
    surjective ring homomorphisms, quotients, ring equivalences, binary products (via the Zariski
    coproduct homeomorphism `MaximalSpectrum.homeomorphSumProd`), and finite indexed products
    (`MaximalSpectrum.instFinitePi`); zero-dimensionality of arbitrary field-valued function rings
    `ι → K` (`Ring.krullDimLE_zero_pi_field`), coordinate evaluation maximal ideals
    (`MaximalSpectrum.evalKerMaximal`), and the sharp characterization
    `Finite (MaximalSpectrum (ι → K)) ↔ Finite ι` (`MaximalSpectrum.finite_pi_field_iff`).
-3. **Chinese Remainder splitting and the Bass–Lam theorem (`\label{thm:semilocal-bass-lam}`)**:
+3. **Chinese Remainder splitting and the Bass–Lam theorem**:
    for any semilocal commutative ring `R`, `R ⧸ Ring.jacobson R` splits via the Chinese Remainder
    isomorphism `MaximalSpectrum.quotientJacobsonEquivPi` into the finite product of residue fields
-   `∀ m : MaximalSpectrum R, R ⧸ m.asIdeal`, making `R ⧸ Ring.jacobson R` reduced, Artinian, and
+   `∀ m: MaximalSpectrum R, R ⧸ m.asIdeal`, making `R ⧸ Ring.jacobson R` reduced, Artinian, and
    semisimple; conversely, via `TauCeti`'s `Ideal.finite_setOfPred_isMaximal_and_le`,
    `Finite (MaximalSpectrum R) ↔ IsArtinianRing (R ⧸ Ring.jacobson R)`
    (`MaximalSpectrum.finite_iff_isArtinianRing_quotient_jacobson` and
    `MaximalSpectrum.semilocal_tfae`).
-4. **One-dimensional integral domains (`\label{thm:semilocal-dim-one}`)**: over any integral domain
+4. **One-dimensional integral domains**: over any integral domain
    `R` that is not a field, `Finite (MaximalSpectrum R)` forces `Ring.jacobson R ≠ ⊥`
    (`Ring.jacobson_ne_bot_of_finite_maximalSpectrum`); when `Ring.KrullDimLE 1 R` and
    `Ring.jacobson R ≠ ⊥`, every maximal ideal is a minimal prime of `Ring.jacobson R`
@@ -47,7 +47,7 @@ This module develops the structural, spectral, and radical theory of semilocal c
    the converse `MaximalSpectrum.finite_of_jacobson_ne_bot`, the sharp equivalence
    `MaximalSpectrum.finite_iff_jacobson_ne_bot`, and the four-way equivalence
    `MaximalSpectrum.semilocal_krullDimLE_one_tfae`.
-5. **Domain-authentic `[Nontrivial]` witnesses (`\label{rem:semilocal-witnesses}`)**: the non-local
+5. **Domain-authentic `[Nontrivial]` witnesses**: the non-local
    semilocal ring `ℚ × ℚ` (`Nat.card (MaximalSpectrum (ℚ × ℚ)) = 2`, `¬ IsLocalRing (ℚ × ℚ)`),
    infinite maximal spectra on `ℤ` (`Int.instInfiniteMaximalSpectrum`) and `ℕ → ℚ`, and
    existential `[Nontrivial]` witnesses.
@@ -175,7 +175,7 @@ theorem isMaximal_prod_top_iff {P : Ideal R} :
     fun h ↦ ⟨⟨fun htop ↦ h.ne_top (prod_eq_top_iff.mp htop).1, fun K hK ↦ ?_⟩⟩⟩
   · have hlt : Ideal.prod P (⊤ : Ideal S) < Ideal.prod I (⊤ : Ideal S) :=
       lt_of_le_of_ne (prod_mono_left hPI.le) fun heq ↦ hPI.ne (prod_inj.mp heq).1
-    exact (prod_eq_top_iff.mp (h.1.2 _ hlt)).1
+    exact (prod_eq_top_iff.mp (h.out.2 _ hlt)).1
   · rw [ideal_prod_eq K] at hK ⊢
     have hJ : map (RingHom.snd R S) K = ⊤ :=
       top_unique fun s _ ↦ (hK.le (⟨P.zero_mem, Submodule.mem_top⟩ : (0, s) ∈ prod P ⊤)).2
@@ -184,7 +184,7 @@ theorem isMaximal_prod_top_iff {P : Ideal R} :
     rw [hJ] at hK ⊢
     have hPI : P < map (RingHom.fst R S) K :=
       lt_of_le_of_ne hleI fun heq ↦ hK.ne (heq ▸ rfl)
-    rw [h.1.2 _ hPI, prod_top_top]
+    rw [h.out.2 _ hPI, prod_top_top]
 
 /-- In a binary product of semirings `R × S`, the ideal `R × Q` is maximal if and only if `Q` is a
 maximal ideal of `S`. -/
@@ -195,7 +195,7 @@ theorem isMaximal_top_prod_iff {Q : Ideal S} :
     fun h ↦ ⟨⟨fun htop ↦ h.ne_top (prod_eq_top_iff.mp htop).2, fun K hK ↦ ?_⟩⟩⟩
   · have hlt : Ideal.prod (⊤ : Ideal R) Q < Ideal.prod (⊤ : Ideal R) J :=
       lt_of_le_of_ne (prod_mono_right hQJ.le) fun heq ↦ hQJ.ne (prod_inj.mp heq).2
-    exact (prod_eq_top_iff.mp (h.1.2 _ hlt)).2
+    exact (prod_eq_top_iff.mp (h.out.2 _ hlt)).2
   · rw [ideal_prod_eq K] at hK ⊢
     have hI : map (RingHom.fst R S) K = ⊤ :=
       top_unique fun r _ ↦ (hK.le (⟨Submodule.mem_top, Q.zero_mem⟩ : (r, 0) ∈ prod ⊤ Q)).1
@@ -204,7 +204,7 @@ theorem isMaximal_top_prod_iff {Q : Ideal S} :
     rw [hI] at hK ⊢
     have hQJ : Q < map (RingHom.snd R S) K :=
       lt_of_le_of_ne hleJ fun heq ↦ hK.ne (heq ▸ rfl)
-    rw [h.1.2 _ hQJ, prod_top_top]
+    rw [h.out.2 _ hQJ, prod_top_top]
 
 end ProdMaximal
 

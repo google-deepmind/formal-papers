@@ -60,7 +60,7 @@ private lemma isUnit_det_iff_rank_eq_card {K r : Type*} [Field K] [Fintype r] [D
 /-- **Nonsingular minor criterion.** Over any field `K`, for an index type `r` of cardinality
 `A.rank`, a square submatrix `A.submatrix S T` has unit determinant if and only if its rank equals
 `A.rank`. -/
-theorem isUnit_det_submatrix_iff_rank_eq {K m n r : Type*} [Field K] [Fintype n]
+theorem isUnit_det_submatrix_iff_rank_eq {K m n r : Type*} [Field K]
     [Fintype r] [DecidableEq r] {A : Matrix m n K} {S : r → m} {T : r → n}
     (hr : Fintype.card r = A.rank) :
     IsUnit (A.submatrix S T).det ↔ (A.submatrix S T).rank = A.rank := by
@@ -68,7 +68,7 @@ theorem isUnit_det_submatrix_iff_rank_eq {K m n r : Type*} [Field K] [Fintype n]
 
 /-- If `Fintype.card r = A.rank` and `A.submatrix S T` has unit determinant, then the column
 submatrix `A.submatrix id T` preserves the rank of `A`. -/
-theorem rank_submatrix_col_eq_of_isUnit_det {K m n r : Type*} [Field K] [Fintype n]
+theorem rank_submatrix_col_eq_of_isUnit_det {K m n r : Type*} [Field K] [Finite n]
     [Fintype r] [DecidableEq r] {A : Matrix m n K} {S : r → m} {T : r → n}
     (hr : Fintype.card r = A.rank) (hdet : IsUnit (A.submatrix S T).det) :
     (A.submatrix id T).rank = A.rank := by
@@ -80,7 +80,7 @@ theorem rank_submatrix_col_eq_of_isUnit_det {K m n r : Type*} [Field K] [Fintype
 
 /-- If `Fintype.card r = A.rank` and `A.submatrix S T` has unit determinant, then the row
 submatrix `A.submatrix S id` preserves the rank of `A`. -/
-theorem rank_submatrix_row_eq_of_isUnit_det {K m n r : Type*} [Field K] [Fintype n]
+theorem rank_submatrix_row_eq_of_isUnit_det {K m n r : Type*} [Field K] [Finite n]
     [Fintype r] [DecidableEq r] {A : Matrix m n K} {S : r → m} {T : r → n}
     (hr : Fintype.card r = A.rank) (hdet : IsUnit (A.submatrix S T).det) :
     (A.submatrix S id).rank = A.rank := by
@@ -93,7 +93,7 @@ theorem rank_submatrix_row_eq_of_isUnit_det {K m n r : Type*} [Field K] [Fintype
 /-- **Existence of a nonsingular basis minor.** Over any field `K`, every matrix `A` with finitely
 many rows and columns admits embeddings `S : Fin A.rank ↪ m` and `T : Fin A.rank ↪ n` such that
 `A.submatrix S T` has unit determinant. -/
-theorem exists_row_col_basis_submatrix {K m n : Type*} [Field K] [Finite m] [Fintype n]
+theorem exists_row_col_basis_submatrix {K m n : Type*} [Field K] [Finite m] [Finite n]
     (A : Matrix m n K) :
     ∃ (S : Fin A.rank ↪ m) (T : Fin A.rank ↪ n), IsUnit (A.submatrix S T).det := by
   obtain ⟨S, T, hdet⟩ := (le_rank_iff_exists_det_submatrix_ne_zero (A := A)).mp le_rfl
@@ -102,7 +102,7 @@ theorem exists_row_col_basis_submatrix {K m n : Type*} [Field K] [Finite m] [Fin
 /-- **Existence of a row basis submatrix.** Over any field `K`, every matrix `A` with finitely many
 rows and columns admits an embedding `S : Fin A.rank ↪ m` such that
 `(A.submatrix S id).rank = A.rank`. -/
-theorem exists_row_basis_submatrix {K m n : Type*} [Field K] [Finite m] [Fintype n]
+theorem exists_row_basis_submatrix {K m n : Type*} [Field K] [Finite m] [Finite n]
     (A : Matrix m n K) :
     ∃ S : Fin A.rank ↪ m, (A.submatrix S id).rank = A.rank := by
   obtain ⟨S, T, hdet⟩ := exists_row_col_basis_submatrix A
@@ -111,7 +111,7 @@ theorem exists_row_basis_submatrix {K m n : Type*} [Field K] [Finite m] [Fintype
 /-- **Existence of a column basis submatrix.** Over any field `K`, every matrix `A` with finitely
 many rows and columns admits an embedding `T : Fin A.rank ↪ n` such that
 `(A.submatrix id T).rank = A.rank`. -/
-theorem exists_col_basis_submatrix {K m n : Type*} [Field K] [Finite m] [Fintype n]
+theorem exists_col_basis_submatrix {K m n : Type*} [Field K] [Finite m] [Finite n]
     (A : Matrix m n K) :
     ∃ T : Fin A.rank ↪ n, (A.submatrix id T).rank = A.rank := by
   obtain ⟨S, T, hdet⟩ := exists_row_col_basis_submatrix A
@@ -121,7 +121,7 @@ theorem exists_col_basis_submatrix {K m n : Type*} [Field K] [Finite m] [Fintype
 `A.submatrix S id` has full row rank `Fintype.card r`, then there exists a column embedding
 `T : r ↪ n` such that `A.submatrix S T` has unit determinant. -/
 theorem exists_col_submatrix_isUnit_det_of_row_rank_eq {K m n r : Type*} [Field K]
-    [Fintype n] [Fintype r] [DecidableEq r] {A : Matrix m n K} {S : r → m}
+    [Finite n] [Fintype r] [DecidableEq r] {A : Matrix m n K} {S : r → m}
     (hS : (A.submatrix S id).rank = Fintype.card r) :
     ∃ T : r ↪ n, IsUnit (A.submatrix S T).det := by
   have hli : LinearIndependent K (A.submatrix S id).row :=
@@ -137,7 +137,6 @@ theorem exists_row_submatrix_isUnit_det_of_col_rank_eq {K m n r : Type*} [Field 
     [Finite m] [Fintype r] [DecidableEq r] {A : Matrix m n K} {T : r → n}
     (hT : (A.submatrix id T).rank = Fintype.card r) :
     ∃ S : r ↪ m, IsUnit (A.submatrix S T).det := by
-  have := Fintype.ofFinite m
   have hT' : (Aᵀ.submatrix T id).rank = Fintype.card r := by
     simpa only [← transpose_submatrix, rank_transpose] using hT
   obtain ⟨S, hS⟩ := exists_col_submatrix_isUnit_det_of_row_rank_eq hT'
@@ -237,7 +236,7 @@ section FactorizationInvariance
 /-- **Exact column-basis factorization of `A`.** Over any field `K`, if `Fintype.card r = A.rank`
 and `A.submatrix S T` has unit determinant, then
 `A.submatrix id T * ((A.submatrix S T)⁻¹ * A.submatrix S id) = A`. -/
-theorem submatrix_col_mul_inv_mul_submatrix_eq {K m n r : Type*} [Field K] [Fintype n]
+theorem submatrix_col_mul_inv_mul_submatrix_eq {K m n r : Type*} [Field K] [Finite n]
     [Fintype r] [DecidableEq r] {A : Matrix m n K} {S : r → m} {T : r → n}
     (hr : Fintype.card r = A.rank) (hdet : IsUnit (A.submatrix S T).det) :
     A.submatrix id T * ((A.submatrix S T)⁻¹ * A.submatrix S id) = A := by
@@ -270,7 +269,7 @@ theorem eq_inv_mul_submatrix_of_submatrix_col_mul_eq {R m n r : Type*} [CommRing
 /-- **Nonsingularity of any row-basis × column-basis intersection.** Over any field `K`, if
 `Fintype.card r = A.rank` and both `A.submatrix S id` and `A.submatrix id T` have rank `A.rank`,
 then `A.submatrix S T` has unit determinant. -/
-theorem isUnit_det_submatrix_of_rank_eq {K m n r : Type*} [Field K] [Fintype n]
+theorem isUnit_det_submatrix_of_rank_eq {K m n r : Type*} [Field K] [Finite n]
     [Fintype r] [DecidableEq r] {A : Matrix m n K} {S : r → m} {T : r → n}
     (hr : Fintype.card r = A.rank)
     (hS : (A.submatrix S id).rank = A.rank) (hT : (A.submatrix id T).rank = A.rank) :
@@ -307,7 +306,7 @@ theorem isUnit_det_submatrix_of_rank_eq {K m n r : Type*} [Field K] [Fintype n]
 /-- **Row-and-column basis characterization of nonsingular rank-sized minors.** Over any field `K`,
 if `Fintype.card r = A.rank`, then `A.submatrix S T` has unit determinant if and only if both
 `A.submatrix S id` and `A.submatrix id T` have rank `A.rank`. -/
-theorem isUnit_det_submatrix_iff_row_col_rank_eq {K m n r : Type*} [Field K] [Fintype n]
+theorem isUnit_det_submatrix_iff_row_col_rank_eq {K m n r : Type*} [Field K] [Finite n]
     [Fintype r] [DecidableEq r] {A : Matrix m n K} {S : r → m} {T : r → n}
     (hr : Fintype.card r = A.rank) :
     IsUnit (A.submatrix S T).det ↔
@@ -320,7 +319,7 @@ theorem isUnit_det_submatrix_iff_row_col_rank_eq {K m n r : Type*} [Field K] [Fi
 Over any field `K`, if `Fintype.card r = A.rank` and both `A.submatrix S₁ T` and
 `A.submatrix S₂ T` have unit determinant, then `(A.submatrix S₁ T)⁻¹ * A.submatrix S₁ id`
 coincides with `(A.submatrix S₂ T)⁻¹ * A.submatrix S₂ id`. -/
-theorem inv_mul_submatrix_eq_of_isUnit_det {K m n r : Type*} [Field K] [Fintype n]
+theorem inv_mul_submatrix_eq_of_isUnit_det {K m n r : Type*} [Field K] [Finite n]
     [Fintype r] [DecidableEq r] {A : Matrix m n K} {S₁ S₂ : r → m} {T : r → n}
     (hr : Fintype.card r = A.rank)
     (h₁ : IsUnit (A.submatrix S₁ T).det) (h₂ : IsUnit (A.submatrix S₂ T).det) :
@@ -334,7 +333,7 @@ Over any field `K`, if `Fintype.card r = A.rank` and `A.submatrix S₁ id`,
 `A.submatrix S₂ id`, and `A.submatrix id T` all have rank `A.rank`, then
 `(A.submatrix S₁ T)⁻¹ * A.submatrix S₁ id` coincides with
 `(A.submatrix S₂ T)⁻¹ * A.submatrix S₂ id`. -/
-theorem inv_mul_submatrix_eq_of_rank_eq {K m n r : Type*} [Field K] [Fintype n]
+theorem inv_mul_submatrix_eq_of_rank_eq {K m n r : Type*} [Field K] [Finite n]
     [Fintype r] [DecidableEq r] {A : Matrix m n K} {S₁ S₂ : r → m} {T : r → n}
     (hr : Fintype.card r = A.rank)
     (hS₁ : (A.submatrix S₁ id).rank = A.rank) (hS₂ : (A.submatrix S₂ id).rank = A.rank)
@@ -349,7 +348,7 @@ theorem inv_mul_submatrix_eq_of_rank_eq {K m n r : Type*} [Field K] [Fintype n]
 `Fintype.card r = A.rank` and both `A.submatrix S₁ T` and `A.submatrix S₂ T` have unit
 determinant, then the Cramer ratio `(A.submatrix S (Function.update T k j)).det /
 (A.submatrix S T).det` takes the same value for `S₁` and `S₂`. -/
-theorem det_submatrix_update_div_eq_of_isUnit_det {K m n r : Type*} [Field K] [Fintype n]
+theorem det_submatrix_update_div_eq_of_isUnit_det {K m n r : Type*} [Field K] [Finite n]
     [Fintype r] [DecidableEq r] {A : Matrix m n K} {S₁ S₂ : r → m} {T : r → n}
     (hr : Fintype.card r = A.rank)
     (h₁ : IsUnit (A.submatrix S₁ T).det) (h₂ : IsUnit (A.submatrix S₂ T).det)
@@ -364,7 +363,7 @@ star-ordered field `R` (such as `ℚ`, `ℝ`, or `ℂ`), if `Fintype.card r = A.
 `A.submatrix S T` has unit determinant, then
 `(A.submatrix S T)⁻¹ * A.submatrix S id = (A.submatrix id T).pinv * A`. -/
 theorem inv_mul_submatrix_eq_pinv_mul {R m n r : Type*} [Field R] [PartialOrder R]
-    [StarRing R] [StarOrderedRing R] [Fintype m] [Fintype n] [Fintype r] [DecidableEq r]
+    [StarRing R] [StarOrderedRing R] [Fintype m] [Finite n] [Fintype r] [DecidableEq r]
     {A : Matrix m n R} {S : r → m} {T : r → n}
     (hr : Fintype.card r = A.rank) (hdet : IsUnit (A.submatrix S T).det) :
     (A.submatrix S T)⁻¹ * A.submatrix S id = (A.submatrix id T).pinv * A := by

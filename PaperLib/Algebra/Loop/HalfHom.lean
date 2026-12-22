@@ -35,6 +35,11 @@ that every Moufang loop of exponent two is an abelian group.
   `Loop.IsMoufang.mul_assoc_of_sq_eq_one`, `Loop.IsMoufang.commGroupOfSqEqOne`: Moufang loop
   characterizations, four Moufang laws, nuclei, half-isomorphism symmetry, and Chein's
   exponent-two theorem.
+
+## References
+
+* Mikhail Muzychuk, Christian Pech, Andrew Woldar, *Classification of thin Jordan schemes*,
+  arXiv:2509.04068 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

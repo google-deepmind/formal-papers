@@ -66,6 +66,11 @@ separating witnesses on `Fin 2`, `Fin 3`, and `Fin 4`:
   `Digraph.twinClass_bot_fin_two_unique`, `Digraph.exists_fin_two_twinQuotient_iso_self`,
   `Digraph.exists_fin_three_nontrivial_twinAutSubgroup`,
   `Digraph.exists_fin_four_not_injective_orbitQuotientActHom`
+
+## References
+
+* Annachiara Korchmaros, *Automorphisms and quotients of 2-colored quasi best match graphs*,
+  arXiv:2502.18944 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -419,15 +424,15 @@ theorem orbitQuotient_adj_mk {D : Digraph V} {Γ : Subgroup (D.Iso D)} {u v : V}
     (D.orbitQuotient Γ).Adj ⟦u⟧ ⟦v⟧ ↔ ∃ γ : Γ, D.Adj u (γ • v) := by
   rw [orbitQuotient_mk_adj_iff]; constructor
   · rintro ⟨u', ⟨γ₁, rfl⟩, v', ⟨γ₂, rfl⟩, hadj⟩
-    exact ⟨γ₁⁻¹ * γ₂, by simpa [Subgroup.smul_def, mul_smul] using (γ₁⁻¹).1.map_rel_iff.mpr hadj⟩
+    exact ⟨γ₁⁻¹ * γ₂, by simpa [Subgroup.smul_def, mul_smul] using (γ₁⁻¹).val.map_rel_iff.mpr hadj⟩
   · rintro ⟨γ, hadj⟩; exact ⟨u, MulAction.mem_orbit_self u, γ • v, MulAction.mem_orbit v γ, hadj⟩
 
 /-- Symmetric single-automorphism characterization of adjacency in `D.orbitQuotient Γ`. -/
 theorem orbitQuotient_adj_mk_left {D : Digraph V} {Γ : Subgroup (D.Iso D)} {u v : V} :
     (D.orbitQuotient Γ).Adj ⟦u⟧ ⟦v⟧ ↔ ∃ γ : Γ, D.Adj (γ • u) v := by
   rw [orbitQuotient_adj_mk]
-  exact ⟨fun ⟨γ, hadj⟩ ↦ ⟨γ⁻¹, by simpa [Subgroup.smul_def] using (γ⁻¹).1.map_rel_iff.mpr hadj⟩,
-    fun ⟨γ, hadj⟩ ↦ ⟨γ⁻¹, by simpa [Subgroup.smul_def] using (γ⁻¹).1.map_rel_iff.mpr hadj⟩⟩
+  exact ⟨fun ⟨γ, hadj⟩ ↦ ⟨γ⁻¹, by simpa [Subgroup.smul_def] using (γ⁻¹).val.map_rel_iff.mpr hadj⟩,
+    fun ⟨γ, hadj⟩ ↦ ⟨γ⁻¹, by simpa [Subgroup.smul_def] using (γ⁻¹).val.map_rel_iff.mpr hadj⟩⟩
 
 /-- Canonical surjective digraph homomorphism `D → D.orbitQuotient Γ`. -/
 def orbitQuotientHom (D : Digraph V) (Γ : Subgroup (D.Iso D)) : D.Hom (D.orbitQuotient Γ) :=
@@ -441,9 +446,9 @@ def orbitQuotientBotIso (D : Digraph V) : (D.orbitQuotient ⊥).Iso D where
   toFun := Quotient.lift id fun _ _ ⟨⟨γ, hγ⟩, h⟩ ↦ by
     obtain rfl : γ = 1 := Subgroup.mem_bot.mp hγ; simpa [Subgroup.smul_def] using h.symm
   invFun v := ⟦v⟧
-  left_inv q := Quotient.inductionOn' q fun _ ↦ rfl
+  left_inv q := Quotient.inductionOn q fun _ ↦ rfl
   right_inv _ := rfl
-  map_rel_iff' := fun {a b} ↦ Quotient.inductionOn₂' a b fun u v ↦ by
+  map_rel_iff' := fun {a b} ↦ Quotient.inductionOn₂ a b fun u v ↦ by
     change D.Adj u v ↔ (D.orbitQuotient ⊥).Adj ⟦u⟧ ⟦v⟧; rw [orbitQuotient_adj_mk]
     exact ⟨fun hadj ↦ ⟨1, by simpa using hadj⟩,
       fun ⟨⟨γ, hγ⟩, hadj⟩ ↦ by simpa [Subgroup.mem_bot.mp hγ] using hadj⟩
@@ -458,7 +463,8 @@ def orbitQuotientBotIso (D : Digraph V) : (D.orbitQuotient ⊥).Iso D where
 D.orbitQuotient Δ`. -/
 def orbitQuotientHomOfLe (D : Digraph V) {Γ Δ : Subgroup (D.Iso D)} (hΓΔ : Γ ≤ Δ) :
     (D.orbitQuotient Γ).Hom (D.orbitQuotient Δ) where
-  toFun := Quotient.map' id fun _ _ h ↦ by rcases h with ⟨γ, rfl⟩; exact ⟨⟨γ.1, hΓΔ γ.2⟩, rfl⟩
+  toFun := Quotient.map' id fun _ _ h ↦ by rcases h with ⟨γ, rfl⟩; exact ⟨⟨γ.val, hΓΔ γ.property⟩,
+      rfl⟩
   map_rel' := by rintro a b ⟨u, v, rfl, rfl, huv⟩; exact quotientSetoid_adj_of_adj huv
 
 @[simp] theorem orbitQuotientHomOfLe_mk (D : Digraph V) {Γ Δ : Subgroup (D.Iso D)} (hΓΔ : Γ ≤ Δ)
@@ -467,7 +473,7 @@ def orbitQuotientHomOfLe (D : Digraph V) {Γ Δ : Subgroup (D.Iso D)} (hΓΔ : �
 /-- The coarsening homomorphism `Digraph.orbitQuotientHomOfLe` is surjective. -/
 theorem surjective_orbitQuotientHomOfLe (D : Digraph V) {Γ Δ : Subgroup (D.Iso D)} (hΓΔ : Γ ≤ Δ) :
     Surjective (D.orbitQuotientHomOfLe hΓΔ) :=
-  fun q ↦ Quotient.inductionOn' q fun v ↦ ⟨⟦v⟧, rfl⟩
+  fun q ↦ Quotient.inductionOn q fun v ↦ ⟨⟦v⟧, rfl⟩
 
 /-- General coarsening coherence: for `Γ ≤ Δ`, the quotient of `D.orbitQuotient Γ` by the kernel
 equivalence of `D.orbitQuotientHomOfLe hΓΔ` is isomorphic to `D.orbitQuotient Δ`. -/
@@ -478,10 +484,10 @@ def orbitQuotientCoherenceIso (D : Digraph V) {Γ Δ : Subgroup (D.Iso D)} (hΓ�
   invFun := Quotient.lift (fun v : V ↦ ⟦(⟦v⟧ : MulAction.orbitRel.Quotient Γ V)⟧) fun u v h ↦
     Quotient.sound (show D.orbitQuotientHomOfLe hΓΔ ⟦u⟧ = D.orbitQuotientHomOfLe hΓΔ ⟦v⟧ from
       Quotient.sound h)
-  left_inv q := Quotient.inductionOn' q fun a ↦ Quotient.inductionOn' a fun _ ↦ rfl
-  right_inv q := Quotient.inductionOn' q fun _ ↦ rfl
-  map_rel_iff' := fun {q₁ q₂} ↦ Quotient.inductionOn₂' q₁ q₂ fun a b ↦
-    Quotient.inductionOn₂' a b fun u v ↦ by
+  left_inv q := Quotient.inductionOn q fun a ↦ Quotient.inductionOn a fun _ ↦ rfl
+  right_inv q := Quotient.inductionOn q fun _ ↦ rfl
+  map_rel_iff' := fun {q₁ q₂} ↦ Quotient.inductionOn₂ q₁ q₂ fun a b ↦
+    Quotient.inductionOn₂ a b fun u v ↦ by
       change (D.orbitQuotient Δ).Adj ⟦u⟧ ⟦v⟧ ↔
         ((D.orbitQuotient Γ).quotientSetoid (Setoid.ker (D.orbitQuotientHomOfLe hΓΔ))).Adj
           ⟦⟦u⟧⟧ ⟦⟦v⟧⟧
@@ -490,11 +496,13 @@ def orbitQuotientCoherenceIso (D : Digraph V) {Γ Δ : Subgroup (D.Iso D)} (hΓ�
         rcases hadj with ⟨u', hu', v', hv', hrel⟩
         exact ⟨⟦u'⟧, ⟦v'⟧, Quotient.sound hu', Quotient.sound hv', quotientSetoid_adj_of_adj hrel⟩
       · rintro ⟨a', b', ha', hb', hadj⟩
-        refine Quotient.inductionOn₂' a' b' (fun u' v' ha' hb' hadj ↦ ?_) ha' hb' hadj
+        refine Quotient.inductionOn₂ a' b' (fun u' v' ha' hb' hadj ↦ ?_) ha' hb' hadj
         rw [orbitQuotient_mk_adj_iff] at hadj ⊢
         rcases hadj with ⟨u'', ⟨γ₁, rfl⟩, v'', ⟨γ₂, rfl⟩, hrel⟩
-        exact ⟨γ₁ • u', MulAction.mem_orbit_trans ⟨⟨γ₁.1, hΓΔ γ₁.2⟩, rfl⟩ (Quotient.exact ha'),
-          γ₂ • v', MulAction.mem_orbit_trans ⟨⟨γ₂.1, hΓΔ γ₂.2⟩, rfl⟩ (Quotient.exact hb'), hrel⟩
+        exact ⟨γ₁ • u', MulAction.mem_orbit_trans ⟨⟨γ₁.val, hΓΔ γ₁.property⟩, rfl⟩
+            (Quotient.exact ha'),
+          γ₂ • v', MulAction.mem_orbit_trans ⟨⟨γ₂.val, hΓΔ γ₂.property⟩, rfl⟩
+              (Quotient.exact hb'), hrel⟩
 
 @[simp] theorem orbitQuotientCoherenceIso_mk (D : Digraph V) {Γ Δ : Subgroup (D.Iso D)}
     (hΓΔ : Γ ≤ Δ) (v : V) :
@@ -513,28 +521,29 @@ def orbitQuotientActHom (D : Digraph V) {N G : Subgroup (D.Iso D)} (hNG : N ≤ 
   have hnorm := (Subgroup.normal_subgroupOf_iff hNG).mp inferInstance
   refine QuotientGroup.lift (N.subgroupOf G)
     { toFun := fun g ↦
-        { toFun := Quotient.map' (g.1 • ·) fun u v ⟨n, hn⟩ ↦
-            ⟨⟨g.1 * n.1 * g.1⁻¹, hnorm n.1 g.1 n.2 g.2⟩,
+        { toFun := Quotient.map' (g.val • ·) fun u v ⟨n, hn⟩ ↦
+            ⟨⟨g.val * n.val * g.val⁻¹, hnorm n.val g.val n.property g.property⟩,
               by simp [Subgroup.smul_def, mul_smul, ← hn]⟩
-          invFun := Quotient.map' (g.1⁻¹ • ·) fun u v ⟨n, hn⟩ ↦
-            ⟨⟨g.1⁻¹ * n.1 * g.1, by simpa using hnorm n.1 g⁻¹.1 n.2 g⁻¹.2⟩,
+          invFun := Quotient.map' (g.val⁻¹ • ·) fun u v ⟨n, hn⟩ ↦
+            ⟨⟨g.val⁻¹ * n.val * g.val, by simpa using hnorm n.val g⁻¹.val n.property g⁻¹.property⟩,
               by simp [Subgroup.smul_def, mul_smul, ← hn]⟩
-          left_inv q := Quotient.inductionOn' q fun v ↦
-            congrArg (Quotient.mk (MulAction.orbitRel N V)) (inv_smul_smul g.1 v)
-          right_inv q := Quotient.inductionOn' q fun v ↦
-            congrArg (Quotient.mk (MulAction.orbitRel N V)) (smul_inv_smul g.1 v)
-          map_rel_iff' := fun {a b} ↦ Quotient.inductionOn₂' a b fun u v ↦ by
-            change (D.orbitQuotient N).Adj ⟦g.1 • u⟧ ⟦g.1 • v⟧ ↔ (D.orbitQuotient N).Adj ⟦u⟧ ⟦v⟧
+          left_inv q := Quotient.inductionOn q fun v ↦
+            congrArg (Quotient.mk (MulAction.orbitRel N V)) (inv_smul_smul g.val v)
+          right_inv q := Quotient.inductionOn q fun v ↦
+            congrArg (Quotient.mk (MulAction.orbitRel N V)) (smul_inv_smul g.val v)
+          map_rel_iff' := fun {a b} ↦ Quotient.inductionOn₂ a b fun u v ↦ by
+            change (D.orbitQuotient N).Adj ⟦g.val • u⟧ ⟦g.val • v⟧ ↔ (D.orbitQuotient N).Adj ⟦u⟧ ⟦v⟧
             rw [orbitQuotient_adj_mk, orbitQuotient_adj_mk]
-            exact ⟨fun ⟨n, h⟩ ↦ ⟨⟨g.1⁻¹ * n.1 * g.1, by simpa using hnorm n.1 g⁻¹.1 n.2 g⁻¹.2⟩,
-                by simpa [Subgroup.smul_def, mul_smul] using g.1⁻¹.map_rel_iff.mpr h⟩,
-              fun ⟨n, h⟩ ↦ ⟨⟨g.1 * n.1 * g.1⁻¹, hnorm n.1 g.1 n.2 g.2⟩,
-                by simpa [Subgroup.smul_def, mul_smul] using g.1.map_rel_iff.mpr h⟩⟩ }
-      map_one' := RelIso.ext fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl
-      map_mul' := fun _ _ ↦ RelIso.ext fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl }
-    (fun g hg ↦ RelIso.ext fun q ↦ Quotient.inductionOn' q fun x ↦ by
-      change (⟦g.1 • x⟧ : MulAction.orbitRel.Quotient N V) = ⟦x⟧
-      exact Quotient.sound ⟨⟨g.1, (Subgroup.mem_subgroupOf).mp hg⟩, rfl⟩)
+            exact ⟨fun ⟨n, h⟩ ↦ ⟨⟨g.val⁻¹ * n.val * g.val, by
+                simpa using hnorm n.val g⁻¹.val n.property g⁻¹.property⟩,
+                by simpa [Subgroup.smul_def, mul_smul] using g.val⁻¹.map_rel_iff.mpr h⟩,
+              fun ⟨n, h⟩ ↦ ⟨⟨g.val * n.val * g.val⁻¹, hnorm n.val g.val n.property g.property⟩,
+                by simpa [Subgroup.smul_def, mul_smul] using g.val.map_rel_iff.mpr h⟩⟩ }
+      map_one' := RelIso.ext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
+      map_mul' := fun _ _ ↦ RelIso.ext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl }
+    (fun g hg ↦ RelIso.ext fun q ↦ Quotient.inductionOn q fun x ↦ by
+      change (⟦g.val • x⟧ : MulAction.orbitRel.Quotient N V) = ⟦x⟧
+      exact Quotient.sound ⟨⟨g.val, (Subgroup.mem_subgroupOf).mp hg⟩, rfl⟩)
 
 @[simp] theorem orbitQuotientActHom_mk_apply (D : Digraph V) {N G : Subgroup (D.Iso D)}
     (hNG : N ≤ G) [(N.subgroupOf G).Normal] (g : G) (v : V) :
@@ -549,8 +558,8 @@ theorem orbitRel_orbitQuotientActHom_range {D : Digraph V} {N G : Subgroup (D.Is
   · rintro ⟨⟨φ, gq, rfl⟩, hφ⟩; refine QuotientGroup.induction_on gq (fun g hφ ↦ ?_) hφ
     change D.orbitQuotientActHom hNG (g : G ⧸ N.subgroupOf G) ⟦v⟧ = ⟦u⟧ at hφ
     rw [orbitQuotientActHom_mk_apply, Quotient.eq] at hφ; rcases hφ with ⟨n, hn⟩
-    refine ⟨⟨n.1⁻¹, hNG (N.inv_mem n.2)⟩ * g, ?_⟩
-    simpa [Subgroup.smul_def, mul_smul] using congrArg (n.1⁻¹ • ·) hn.symm
+    refine ⟨⟨n.val⁻¹, hNG (N.inv_mem n.property)⟩ * g, ?_⟩
+    simpa [Subgroup.smul_def, mul_smul] using congrArg (n.val⁻¹ • ·) hn.symm
   · rintro ⟨g, rfl⟩; refine ⟨⟨D.orbitQuotientActHom hNG (g : G ⧸ N.subgroupOf G), ⟨g, rfl⟩⟩, ?_⟩
     change D.orbitQuotientActHom hNG (g : G ⧸ N.subgroupOf G) ⟦v⟧ = ⟦g • v⟧
     rw [orbitQuotientActHom_mk_apply]; rfl
@@ -562,15 +571,15 @@ def orbitQuotientOrbitQuotientIso (D : Digraph V) {N G : Subgroup (D.Iso D)} (hN
     ((D.orbitQuotient N).orbitQuotient (D.orbitQuotientActHom hNG).range).Iso
       (D.orbitQuotient G) where
   toFun := Quotient.lift (Quotient.lift (fun v : V ↦ (⟦v⟧ : MulAction.orbitRel.Quotient G V))
-    fun _ _ ⟨n, h⟩ ↦ Quotient.sound ⟨⟨n.1, hNG n.2⟩, h⟩) fun a b h ↦
-      Quotient.inductionOn₂' a b (fun _ _ h ↦ Quotient.sound
+    fun _ _ ⟨n, h⟩ ↦ Quotient.sound ⟨⟨n.val, hNG n.property⟩, h⟩) fun a b h ↦
+      Quotient.inductionOn₂ a b (fun _ _ h ↦ Quotient.sound
         ((orbitRel_orbitQuotientActHom_range hNG).mp h)) h
   invFun := Quotient.lift (fun v : V ↦ ⟦(⟦v⟧ : MulAction.orbitRel.Quotient N V)⟧)
     fun _ _ h ↦ Quotient.sound ((orbitRel_orbitQuotientActHom_range hNG).mpr h)
-  left_inv q := Quotient.inductionOn' q fun a ↦ Quotient.inductionOn' a fun _ ↦ rfl
-  right_inv q := Quotient.inductionOn' q fun _ ↦ rfl
-  map_rel_iff' := fun {q₁ q₂} ↦ Quotient.inductionOn₂' q₁ q₂ fun a b ↦
-    Quotient.inductionOn₂' a b fun u v ↦ by
+  left_inv q := Quotient.inductionOn q fun a ↦ Quotient.inductionOn a fun _ ↦ rfl
+  right_inv q := Quotient.inductionOn q fun _ ↦ rfl
+  map_rel_iff' := fun {q₁ q₂} ↦ Quotient.inductionOn₂ q₁ q₂ fun a b ↦
+    Quotient.inductionOn₂ a b fun u v ↦ by
       change (D.orbitQuotient G).Adj ⟦u⟧ ⟦v⟧ ↔
         ((D.orbitQuotient N).orbitQuotient (D.orbitQuotientActHom hNG).range).Adj ⟦⟦u⟧⟧ ⟦⟦v⟧⟧
       rw [orbitQuotient_mk_adj_iff, orbitQuotient_mk_adj_iff]; constructor
@@ -578,10 +587,10 @@ def orbitQuotientOrbitQuotientIso (D : Digraph V) {N G : Subgroup (D.Iso D)} (hN
         exact ⟨⟦u'⟧, (orbitRel_orbitQuotientActHom_range hNG).mpr hu',
           ⟦v'⟧, (orbitRel_orbitQuotientActHom_range hNG).mpr hv', quotientSetoid_adj_of_adj hrel⟩
       · rintro ⟨a', ha', b', hb', hadj⟩
-        refine Quotient.inductionOn₂' a' b' (fun u' v' ha' hb' hadj ↦ ?_) ha' hb' hadj
+        refine Quotient.inductionOn₂ a' b' (fun u' v' ha' hb' hadj ↦ ?_) ha' hb' hadj
         rw [orbitQuotient_mk_adj_iff] at hadj; rcases hadj with ⟨u'', hu'', v'', hv'', hrel⟩
         have hG : ∀ {x y : V}, x ∈ MulAction.orbit N y → x ∈ MulAction.orbit G y :=
-          fun {x y} hxy ↦ by rcases hxy with ⟨n, rfl⟩; exact ⟨⟨n.1, hNG n.2⟩, rfl⟩
+          fun {x y} hxy ↦ by rcases hxy with ⟨n, rfl⟩; exact ⟨⟨n.val, hNG n.property⟩, rfl⟩
         exact ⟨u'', MulAction.mem_orbit_trans (hG hu'')
             ((orbitRel_orbitQuotientActHom_range hNG).mp ha'),
           v'', MulAction.mem_orbit_trans (hG hv'')
@@ -672,7 +681,7 @@ theorem TwinClass.sameNeighbor_of_mem_carrier {D : Digraph V} {C : D.TwinClass} 
 /-- Canonical decomposition of `V` as the disjoint union of twin-class carriers. -/
 def twinClassSigmaEquiv (D : Digraph V) : V ≃ Σ C : D.TwinClass, C.carrier where
   toFun v := ⟨D.toTwinClass v, v, rfl⟩
-  invFun p := p.2.1
+  invFun p := p.2.val
   left_inv _ := rfl
   right_inv := by rintro ⟨C, v, rfl⟩; rfl
 
@@ -707,7 +716,7 @@ theorem twinQuotientHom_surjective (D : Digraph V) : Surjective D.twinQuotientHo
 /-- The twin quotient `D.twinQuotient` is unconditionally twin-free for every digraph `D`. -/
 theorem isTwinFree_twinQuotient (D : Digraph V) : D.twinQuotient.IsTwinFree := by
   rw [isTwinFree_iff]; intro C₁ C₂ hout hin
-  refine Quotient.inductionOn₂' C₁ C₂ (fun u v hout hin ↦ Quotient.sound ?_) hout hin
+  refine Quotient.inductionOn₂ C₁ C₂ (fun u v hout hin ↦ Quotient.sound ?_) hout hin
   change D.SameNeighbor u v; rw [sameNeighbor_iff, sameOutNeighbor_iff, sameInNeighbor_iff]
   exact ⟨fun w ↦ by simpa only [twinQuotient_adj_mk] using sameOutNeighbor_iff.mp hout ⟦w⟧,
     fun w ↦ by simpa only [twinQuotient_adj_mk] using sameInNeighbor_iff.mp hin ⟦w⟧⟩
@@ -746,7 +755,7 @@ noncomputable def twinClassPerm (D : Digraph V) (C : D.TwinClass) :
             have hw : ∀ w : V, D.SameNeighbor (Equiv.Perm.ofSubtype σ w) w := fun w ↦ by
               by_cases h : w ∈ C.carrier
               · exact TwinClass.sameNeighbor_of_mem_carrier
-                  (by rw [Equiv.Perm.ofSubtype_apply_of_mem σ h]; exact (σ ⟨w, h⟩).2) h
+                  (by rw [Equiv.Perm.ofSubtype_apply_of_mem σ h]; exact (σ ⟨w, h⟩).property) h
               · rw [Equiv.Perm.ofSubtype_apply_of_not_mem σ h]
             exact (sameOutNeighbor_iff.mp (hw u).sameOutNeighbor _).trans
               (sameInNeighbor_iff.mp (hw v).sameInNeighbor u) }
@@ -770,7 +779,7 @@ theorem twinClassPerm_apply_of_mem {D : Digraph V} {C : D.TwinClass} (σ : Equiv
 /-- `Digraph.twinClassPerm D C` is injective. -/
 theorem injective_twinClassPerm (D : Digraph V) (C : D.TwinClass) :
     Injective (D.twinClassPerm C) := fun _ _ h ↦ Equiv.ext fun x ↦ Subtype.ext <| by
-  simpa only [twinClassPerm_apply_coe] using DFunLike.congr_fun h x.1
+  simpa only [twinClassPerm_apply_coe] using DFunLike.congr_fun h x.val
 
 /-- The subgroup of `D.Iso D` consisting of automorphisms supported inside `C.carrier`. -/
 noncomputable def twinClassAut (D : Digraph V) (C : D.TwinClass) : Subgroup (D.Iso D) :=
@@ -834,33 +843,34 @@ theorem twinClassAut_le_twinAutSubgroup (D : Digraph V) (C : D.TwinClass) :
     D.twinClassAut C ≤ D.twinAutSubgroup := by
   rintro _ ⟨τ, rfl⟩ v; by_cases hv : v ∈ C.carrier
   · exact TwinClass.sameNeighbor_of_mem_carrier
-      (by rw [twinClassPerm_apply_of_mem _ hv]; exact (τ ⟨v, hv⟩).2) hv
+      (by rw [twinClassPerm_apply_of_mem _ hv]; exact (τ ⟨v, hv⟩).property) hv
   · rw [twinClassPerm_apply_of_not_mem _ hv]
 
 /-- Canonical unconditional isomorphism `D.twinAutSubgroup ≃* ∀ C, Equiv.Perm C.carrier`. -/
 def twinAutSubgroupEquiv (D : Digraph V) :
     D.twinAutSubgroup ≃* ((C : D.TwinClass) → Equiv.Perm C.carrier) where
-  toFun σ C := Equiv.Perm.subtypePerm σ.1.toEquiv fun v ↦ by
-    change D.toTwinClass (σ.1 v) = C ↔ D.toTwinClass v = C; rw [toTwinClass_eq_iff.mpr (σ.2 v)]
+  toFun σ C := Equiv.Perm.subtypePerm σ.val.toEquiv fun v ↦ by
+    change D.toTwinClass (σ.val v) = C ↔
+        D.toTwinClass v = C; rw [toTwinClass_eq_iff.mpr (σ.property v)]
   invFun f :=
     ⟨{ toEquiv := D.twinClassSigmaEquiv.trans
           ((Equiv.sigmaCongrRight f).trans D.twinClassSigmaEquiv.symm)
        map_rel_iff' := fun {u v} ↦ by
-         have hu := toTwinClass_eq_iff.mp (f (D.toTwinClass u) ⟨u, rfl⟩).2
-         have hv := toTwinClass_eq_iff.mp (f (D.toTwinClass v) ⟨v, rfl⟩).2
+         have hu := toTwinClass_eq_iff.mp (f (D.toTwinClass u) ⟨u, rfl⟩).property
+         have hv := toTwinClass_eq_iff.mp (f (D.toTwinClass v) ⟨v, rfl⟩).property
          exact (sameOutNeighbor_iff.mp hu.sameOutNeighbor _).trans
            (sameInNeighbor_iff.mp hv.sameInNeighbor u) },
-     fun v ↦ toTwinClass_eq_iff.mp (f (D.toTwinClass v) ⟨v, rfl⟩).2⟩
+     fun v ↦ toTwinClass_eq_iff.mp (f (D.toTwinClass v) ⟨v, rfl⟩).property⟩
   left_inv _ := Subtype.ext (RelIso.ext fun _ ↦ rfl)
   right_inv _ := funext fun _ ↦ Equiv.ext fun ⟨_, hv⟩ ↦ Subtype.ext (by subst hv; rfl)
   map_mul' _ _ := funext fun _ ↦ Equiv.ext fun ⟨_, _⟩ ↦ rfl
 
 @[simp] theorem twinAutSubgroupEquiv_apply (D : Digraph V) (σ : D.twinAutSubgroup)
-    (C : D.TwinClass) (x : C.carrier) : (D.twinAutSubgroupEquiv σ C x : V) = σ.1 x.1 := rfl
+    (C : D.TwinClass) (x : C.carrier) : (D.twinAutSubgroupEquiv σ C x : V) = σ.val x.val := rfl
 
 @[simp] theorem twinAutSubgroupEquiv_symm_apply (D : Digraph V)
     (f : (C : D.TwinClass) → Equiv.Perm C.carrier) (v : V) :
-    ((D.twinAutSubgroupEquiv.symm f : D.twinAutSubgroup).1 v) =
+    ((D.twinAutSubgroupEquiv.symm f : D.twinAutSubgroup).val v) =
       (f (D.toTwinClass v) ⟨v, TwinClass.mem_carrier_self D v⟩ : V) := rfl
 
 /-- The family `D.twinClassAut` is supremum-independent in `Subgroup (D.Iso D)`. -/
@@ -912,13 +922,13 @@ private lemma noncommProd_twinClassAut_apply {D : Digraph V} [DecidableEq D.Twin
     · simp only [Finset.mem_insert, hvC, true_or, ↓reduceIte, hnot]; rw [hvC]
     · by_cases hvs : D.toTwinClass v ∈ s
       · have hsame : D.SameNeighbor ((g (D.toTwinClass v) : D.Iso D) v) v :=
-          D.twinClassAut_le_twinAutSubgroup (D.toTwinClass v) (g (D.toTwinClass v)).2 v
+          D.twinClassAut_le_twinAutSubgroup (D.toTwinClass v) (g (D.toTwinClass v)).property v
         have hnotC' : (g (D.toTwinClass v) : D.Iso D) v ∉ C.carrier := by
           rw [TwinClass.mem_carrier, toTwinClass_eq_iff.mpr hsame]; exact hvC
         simp only [Finset.mem_insert, hvC, false_or, hvs, ↓reduceIte]
-        exact (mem_twinClassAut_iff_eq_self.mp (g C).2) _ hnotC'
+        exact (mem_twinClassAut_iff_eq_self.mp (g C).property) _ hnotC'
       · simp only [Finset.mem_insert, hvC, hvs, or_self, ↓reduceIte]
-        exact (mem_twinClassAut_iff_eq_self.mp (g C).2) _ hvC
+        exact (mem_twinClassAut_iff_eq_self.mp (g C).property) _ hvC
 
 /-- When `D.TwinClass` is finite, `D.twinAutSubgroup = ⨆ C, D.twinClassAut C`. -/
 theorem twinAutSubgroup_eq_iSup (D : Digraph V) [Finite D.TwinClass] :
@@ -930,10 +940,10 @@ theorem twinAutSubgroup_eq_iSup (D : Digraph V) [Finite D.TwinClass] :
     fun C ↦ (D.twinClassAutEquiv C).symm (D.twinAutSubgroupEquiv ⟨σ, hσ⟩ C)
   let hcomm : ((Finset.univ : Finset D.TwinClass) : Set D.TwinClass).Pairwise
       (Commute on fun C ↦ (g C : D.Iso D)) :=
-    fun C₁ _ C₂ _ hne ↦ commute_twinClassAut D hne _ _ (g C₁).2 (g C₂).2
+    fun C₁ _ C₂ _ hne ↦ commute_twinClassAut D hne _ _ (g C₁).property (g C₂).property
   have hp_mem : Finset.univ.noncommProd (fun C ↦ (g C : D.Iso D)) hcomm ∈
       ⨆ C : D.TwinClass, D.twinClassAut C :=
-    Subgroup.noncommProd_mem _ _ fun C _ ↦ Subgroup.mem_iSup_of_mem C (g C).2
+    Subgroup.noncommProd_mem _ _ fun C _ ↦ Subgroup.mem_iSup_of_mem C (g C).property
   have hp_eq : Finset.univ.noncommProd (fun C ↦ (g C : D.Iso D)) hcomm = σ := RelIso.ext fun v ↦ by
     rw [noncommProd_twinClassAut_apply g Finset.univ hcomm v]
     simp only [Finset.mem_univ, ↓reduceIte, g, twinClassAutEquiv_symm_apply]
@@ -960,13 +970,13 @@ def orbitQuotientTwinAutIso (D : Digraph V) :
     (D.orbitQuotient D.twinAutSubgroup).Iso D.twinQuotient where
   toFun := Quotient.map' id fun _ _ h ↦ mem_orbit_twinAutSubgroup_iff.mp h
   invFun := Quotient.map' id fun _ _ h ↦ mem_orbit_twinAutSubgroup_iff.mpr h
-  left_inv q := Quotient.inductionOn' q fun _ ↦ rfl
-  right_inv q := Quotient.inductionOn' q fun _ ↦ rfl
-  map_rel_iff' := fun {a b} ↦ Quotient.inductionOn₂' a b fun u v ↦ by
+  left_inv q := Quotient.inductionOn q fun _ ↦ rfl
+  right_inv q := Quotient.inductionOn q fun _ ↦ rfl
+  map_rel_iff' := fun {a b} ↦ Quotient.inductionOn₂ a b fun u v ↦ by
     change D.twinQuotient.Adj ⟦u⟧ ⟦v⟧ ↔ (D.orbitQuotient D.twinAutSubgroup).Adj ⟦u⟧ ⟦v⟧
     rw [twinQuotient_adj_mk, orbitQuotient_adj_mk]
     exact ⟨fun hadj ↦ ⟨1, by simpa using hadj⟩,
-      fun ⟨γ, hadj⟩ ↦ (sameInNeighbor_iff.mp (γ.2 v).sameInNeighbor u).mp hadj⟩
+      fun ⟨γ, hadj⟩ ↦ (sameInNeighbor_iff.mp (γ.property v).sameInNeighbor u).mp hadj⟩
 
 @[simp] theorem orbitQuotientTwinAutIso_apply (D : Digraph V) (v : V) :
     D.orbitQuotientTwinAutIso ⟦v⟧ = ⟦v⟧ := rfl
@@ -980,13 +990,13 @@ def twinQuotientIsoHom (D : Digraph V) : (D.Iso D) →* (D.twinQuotient.Iso D.tw
     { toFun := Quotient.map' φ fun u v h ↦ (φ.sameNeighbor_iff u v).mpr h
       invFun := Quotient.map' φ.symm fun u v h ↦
         (Iso.sameNeighbor_iff (D := D) (E := D) φ.symm u v).mpr h
-      left_inv q := Quotient.inductionOn' q fun v ↦ congrArg D.toTwinClass (φ.symm_apply_apply v)
-      right_inv q := Quotient.inductionOn' q fun v ↦ congrArg D.toTwinClass (φ.apply_symm_apply v)
-      map_rel_iff' := fun {a b} ↦ Quotient.inductionOn₂' a b fun u v ↦ by
+      left_inv q := Quotient.inductionOn q fun v ↦ congrArg D.toTwinClass (φ.symm_apply_apply v)
+      right_inv q := Quotient.inductionOn q fun v ↦ congrArg D.toTwinClass (φ.apply_symm_apply v)
+      map_rel_iff' := fun {a b} ↦ Quotient.inductionOn₂ a b fun u v ↦ by
         change D.twinQuotient.Adj ⟦φ u⟧ ⟦φ v⟧ ↔ D.twinQuotient.Adj ⟦u⟧ ⟦v⟧
         simp only [twinQuotient_adj_mk, φ.map_rel_iff] }
-  map_one' := RelIso.ext fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl
-  map_mul' _ _ := RelIso.ext fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl
+  map_one' := RelIso.ext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
+  map_mul' _ _ := RelIso.ext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
 
 @[simp] theorem twinQuotientIsoHom_mk (D : Digraph V) (φ : D.Iso D) (v : V) :
     D.twinQuotientIsoHom φ ⟦v⟧ = ⟦φ v⟧ := rfl
@@ -1113,7 +1123,7 @@ private lemma noncommProd_fix_compl_apply_of_not_mem {D : Digraph V} {ι : Type*
     rw [Finset.noncommProd_insert_of_notMem _ _ _ _ hnot]
     change (f j : D.Iso D) ((s.noncommProd (fun k ↦ (f k : D.Iso D)) _) v) = v
     rw [ih _ fun k hk ↦ hv k (Finset.mem_insert_of_mem hk),
-      hfix j _ (f j).2 v (hv j (Finset.mem_insert_self j s))]
+      hfix j _ (f j).property v (hv j (Finset.mem_insert_self j s))]
 
 private lemma noncommProd_fix_compl_apply_of_mem {D : Digraph V} {ι : Type*}
     {X : ι → Set V} {H : ι → Subgroup (D.Iso D)} (hdisj : Pairwise (Disjoint on X))
@@ -1133,8 +1143,8 @@ private lemma noncommProd_fix_compl_apply_of_mem {D : Digraph V} {ι : Type*}
       have hne : i ≠ j := fun heq ↦ hnot (heq ▸ his')
       have hfv : (f i : D.Iso D) v ∉ X j := Set.disjoint_left.mp (hdisj hne) <| by
         by_contra hnoti
-        exact hnoti (((f i : D.Iso D).injective (hfix i _ (f i).2 _ hnoti)).symm ▸ hv)
-      exact hfix j _ (f j).2 _ hfv
+        exact hnoti (((f i : D.Iso D).injective (hfix i _ (f i).property _ hnoti)).symm ▸ hv)
+      exact hfix j _ (f j).property _ hfv
 
 /-- Evaluation of `disjointSuppPiEquiv` on a vertex `v ∈ X i`. -/
 theorem disjointSuppPiEquiv_apply_of_mem {D : Digraph V} {ι : Type*} [Fintype ι] {X : ι → Set V}
@@ -1179,7 +1189,7 @@ end TwinAutomorphisms
 section Witnesses
 /-- On `Fin 2`, the empty digraph `⊥` collapses to a unique twin equivalence class. -/
 theorem twinClass_bot_fin_two_unique : Nonempty (Unique (⊥ : Digraph (Fin 2)).TwinClass) := by
-  refine ⟨{ default := ⟦0⟧, uniq := fun C ↦ Quotient.inductionOn' C fun v ↦ Quotient.sound ?_ }⟩
+  refine ⟨{ default := ⟦0⟧, uniq := fun C ↦ Quotient.inductionOn C fun v ↦ Quotient.sound ?_ }⟩
   change (⊥ : Digraph (Fin 2)).SameNeighbor v 0
   rw [sameNeighbor_iff, sameOutNeighbor_iff, sameInNeighbor_iff]; simp
 
@@ -1197,8 +1207,8 @@ theorem exists_fin_two_twinQuotient_iso_self :
       first | rfl | exact (hnotOut hout).elim | exact (hnotOut hout.symm).elim
   let φ : D.twinQuotient.Iso D :=
     { toFun := Quotient.lift id fun _ _ h ↦ htf h.sameOutNeighbor h.sameInNeighbor
-      invFun := D.toTwinClass, left_inv q := Quotient.inductionOn' q fun _ ↦ rfl, right_inv _ := rfl
-      map_rel_iff' := fun {a b} ↦ Quotient.inductionOn₂' a b fun u v ↦ by
+      invFun := D.toTwinClass, left_inv q := Quotient.inductionOn q fun _ ↦ rfl, right_inv _ := rfl
+      map_rel_iff' := fun {a b} ↦ Quotient.inductionOn₂ a b fun u v ↦ by
         change D.Adj u v ↔ D.twinQuotient.Adj ⟦u⟧ ⟦v⟧; exact twinQuotient_adj_mk.symm }
   exact ⟨D, hne, ⟨⟨D.toTwinClass 0, D.toTwinClass 1, hne⟩⟩, ⟨φ⟩⟩
 
@@ -1218,7 +1228,7 @@ theorem exists_fin_three_nontrivial_twinAutSubgroup :
   have hσ_mem : σ ∈ D.twinAutSubgroup := fun v ↦ by
     fin_cases v <;> first | exact h01.symm | exact h01 | exact SameNeighbor.refl D 2
   have hσ_ne : (⟨σ, hσ_mem⟩ : D.twinAutSubgroup) ≠ 1 := fun h ↦ Fin.zero_ne_one
-    ((congrArg (fun τ : D.twinAutSubgroup ↦ τ.1 0) h).symm.trans (Equiv.swap_apply_left 0 1))
+    ((congrArg (fun τ : D.twinAutSubgroup ↦ τ.val 0) h).symm.trans (Equiv.swap_apply_left 0 1))
   exact ⟨D, h01, h02, ⟨⟨⟨σ, hσ_mem⟩, 1, hσ_ne⟩⟩,
     ⟨⟨D.toTwinClass 0, D.toTwinClass 2, mt toTwinClass_eq_iff.mp h02⟩⟩⟩
 
@@ -1265,7 +1275,7 @@ theorem exists_fin_four_not_injective_orbitQuotientActHom :
   have hnot_inj : ¬ Injective (D.orbitQuotientActHom hNG) := by
     intro hinj; let gτ : G := ⟨τ₀, trivial⟩
     have himg : D.orbitQuotientActHom hNG (gτ : G ⧸ N.subgroupOf G) = 1 := by
-      refine RelIso.ext fun q ↦ Quotient.inductionOn' q fun x ↦ ?_
+      refine RelIso.ext fun q ↦ Quotient.inductionOn q fun x ↦ ?_
       rw [orbitQuotientActHom_mk_apply, RelIso.one_apply]
       refine Quotient.sound ?_; change τ₀ x ∈ MulAction.orbit N x
       fin_cases x <;> first

@@ -784,10 +784,10 @@ private lemma weierstrassP_lemniscatic_conj (z : ℂ) :
     exact mem_lemniscatic_lattice_iff.mpr
       ⟨⟨m, by simpa using hm⟩, ⟨-n, by simpa using congrArg Neg.neg hn⟩⟩
   let e : lemniscatic.lattice ≃ lemniscatic.lattice :=
-    { toFun := fun l ↦ ⟨starRingEnd ℂ l.1, hconj l.1 l.2⟩
-      invFun := fun l ↦ ⟨starRingEnd ℂ l.1, hconj l.1 l.2⟩
-      left_inv := fun l ↦ Subtype.ext (starRingEnd_self_apply l.1)
-      right_inv := fun l ↦ Subtype.ext (starRingEnd_self_apply l.1) }
+    { toFun := fun l ↦ ⟨starRingEnd ℂ l.val, hconj l.val l.property⟩
+      invFun := fun l ↦ ⟨starRingEnd ℂ l.val, hconj l.val l.property⟩
+      left_inv := fun l ↦ Subtype.ext (starRingEnd_self_apply l.val)
+      right_inv := fun l ↦ Subtype.ext (starRingEnd_self_apply l.val) }
   have h1 : HasSum (fun l : lemniscatic.lattice ↦
       starRingEnd ℂ (1 / (z - l) ^ 2 - 1 / (l : ℂ) ^ 2)) (starRingEnd ℂ (℘[lemniscatic] z)) :=
     (lemniscatic.hasSum_weierstrassP z).map (starRingEnd ℂ).toAddMonoidHom

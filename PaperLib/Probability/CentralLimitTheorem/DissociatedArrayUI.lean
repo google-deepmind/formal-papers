@@ -20,6 +20,11 @@ import TauCeti.Probability.Independence.InfinitePi
 Uniform integrability of `((S n - E[S n]) / √Var[S n; P])^2` across all variance regimes for
 square-integrable jointly exchangeable, jointly dissociated real arrays, and the joint-limit
 `(n, m) → (∞, ∞)` CLT for i.i.d. copies of `S n`. Standard Lean axioms only.
+
+## References
+
+* Daniel Gaigall, Stefan Weber, *Jointly Exchangeable Collective Risk Models: Interaction,
+  Structure, and Limit Theorems*, arXiv:2504.06287 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -358,7 +363,8 @@ private lemma integral_prod_noise_eq_zero_of_isolated {ι : Type*} {F : I × I �
       Set.mem_singleton_iff, reduceCtorEq, NoiseIndex.cell.injEq, false_or, hpair_set]
     intro heq; rcases Sym2.eq_iff.mp heq with ⟨ha, hb⟩ | ⟨ha, hb⟩ <;> rcases hv with rfl | rfl <;>
       omega
-  let hmem (j : ↥(s.erase k)) := hj_mem j.1 (Finset.mem_erase.mp j.2).2 (Finset.mem_erase.mp j.2).1
+  let hmem (j : ↥(s.erase k)) :=
+      hj_mem j.val (Finset.mem_erase.mp j.property).2 (Finset.mem_erase.mp j.property).1
   let G (y : ↥Sᶜ → I) := ∏ j ∈ (s.erase k).attach,
     F (y ⟨_, (hmem j).1⟩, y ⟨_, (hmem j).2.1⟩, y ⟨_, (hmem j).2.2⟩)
   have hG : Measurable G := Finset.measurable_prod _ fun _ _ ↦ hF_meas.comp (by fun_prop)
@@ -450,9 +456,9 @@ private lemma integral_pow_four_offDiag_le {F : I × I × I → ℝ} (hF_meas : 
       obtain ⟨hq_mem, hq_card⟩ := Finset.mem_filter.mp hq
       have hq_pair (j : Fin 4) := mem_offDiagPairs.mp ((Fintype.mem_piFinset.mp hq_mem) j)
       let φ (i : Fin 4) : ℕ :=
-        if h : i.1 < (verts q).card then ((verts q).equivFin.symm ⟨i.1, h⟩ : ℕ) else (q 0).1
+        if h : i.val < (verts q).card then ((verts q).equivFin.symm ⟨i.val, h⟩ : ℕ) else (q 0).1
       let idx (x : ℕ) : Fin 4 := if h : x ∈ verts q then
-        ⟨((verts q).equivFin ⟨x, h⟩).1, ((verts q).equivFin ⟨x, h⟩).isLt.trans_le hq_card⟩
+        ⟨((verts q).equivFin ⟨x, h⟩).val, ((verts q).equivFin ⟨x, h⟩).isLt.trans_le hq_card⟩
         else 0
       have hφ_idx {x : ℕ} (hx : x ∈ verts q) : φ (idx x) = x := by
         have hi := ((verts q).equivFin ⟨x, hx⟩).isLt
@@ -463,7 +469,7 @@ private lemma integral_pow_four_offDiag_le {F : I × I × I → ℝ} (hF_meas : 
         funext fun j ↦ Prod.ext (hφ_idx (Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ _, by simp⟩))
           (hφ_idx (Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ _, by simp⟩))⟩
       dsimp only [φ]; split_ifs with h
-      · obtain ⟨j, hj⟩ := Finset.mem_biUnion.mp ((verts q).equivFin.symm ⟨i.1, h⟩).2
+      · obtain ⟨j, hj⟩ := Finset.mem_biUnion.mp ((verts q).equivFin.symm ⟨i.val, h⟩).property
         rcases Finset.mem_insert.mp hj.2 with h1 | h1
         · exact Finset.mem_range.mpr (h1 ▸ (hq_pair j).1)
         · exact Finset.mem_range.mpr ((Finset.mem_singleton.mp h1) ▸ (hq_pair j).2.1)

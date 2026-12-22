@@ -64,6 +64,12 @@ Lipschitzness and demonstrating the necessity of common inward hypertangent dire
   `VariationalAnalysis.not_isDirectionallyLipschitzAlongAt_realCbrt_zero_one`,
   `VariationalAnalysis.isDirectionallyLipschitz_realCbrt`,
   `VariationalAnalysis.not_isLocalMin_realCbrt_add_mul_infDist_Ici_zero`.
+
+## References
+
+* G. C. Bento, J. X. Cruz Neto, J. O. Lopes, B. S. Mordukhovich, P. R. Silva Filho, *Regularized
+  Multiobjective Optimization with Directionally Lipschitzian Data*, arXiv:2511.16336 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

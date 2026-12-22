@@ -30,6 +30,11 @@ with its $\mathbb{Z}$-action, Haar invariance, and binomial polynomial orbits.
   `UnitAddTorus.skewShiftZPow_torusMk`, `UnitAddTorus.natDegree_skewShiftPolyVec`,
   `UnitAddTorus.degree_skewShiftPolyVec`, `UnitAddTorus.leadingCoeff_skewShiftPolyVec`,
   `UnitAddTorus.eval_skewShiftPolyVec_intCast`, `UnitAddTorus.abs_intBinom_le_add_pow`.
+
+## References
+
+* David Blessing, J. D. Mireles James, *Weighted Birkhoff Averages and the Parameterization
+  Method*, arXiv:2306.16597 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -312,11 +317,11 @@ open MeasureTheory Polynomial
 
 /-- The torus skew-shift $T_\omega : (\mathbb{R}/\mathbb{Z})^b \to (\mathbb{R}/\mathbb{Z})^b$. -/
 def skewShift (b : ℕ) (ω : UnitAddCircle) (x : UnitAddTorus (Fin b)) : UnitAddTorus (Fin b) :=
-  fun i ↦ if i.1 = 0 then x i + ω else x i + x ⟨i.1 - 1, by omega⟩
+  fun i ↦ if i.val = 0 then x i + ω else x i + x ⟨i.val - 1, by omega⟩
 
 /-- Definitional formula for `UnitAddTorus.skewShift`. -/
 lemma skewShift_def (b : ℕ) (ω : UnitAddCircle) (x : UnitAddTorus (Fin b)) :
-    skewShift b ω x = fun i ↦ if i.1 = 0 then x i + ω else x i + x ⟨i.1 - 1, by omega⟩ := rfl
+    skewShift b ω x = fun i ↦ if i.val = 0 then x i + ω else x i + x ⟨i.val - 1, by omega⟩ := rfl
 
 /-- Evaluation of `UnitAddTorus.skewShift` at coordinate `0` on `Fin (b + 1)`. -/
 @[simp, grind =]
@@ -333,36 +338,36 @@ lemma skewShift_apply_succ {b : ℕ} (ω : UnitAddCircle) (x : UnitAddTorus (Fin
 @[fun_prop]
 theorem continuous_skewShift (b : ℕ) (ω : UnitAddCircle) : Continuous (skewShift b ω) := by
   refine continuous_pi fun i ↦ ?_
-  by_cases hi : i.1 = 0
+  by_cases hi : i.val = 0
   · simp_rw [show ∀ x, skewShift b ω x i = x i + ω from fun x ↦ by simp [skewShift, hi]]; fun_prop
-  · simp_rw [show ∀ x, skewShift b ω x i = x i + x ⟨i.1 - 1, by omega⟩ from
+  · simp_rw [show ∀ x, skewShift b ω x i = x i + x ⟨i.val - 1, by omega⟩ from
       fun x ↦ by simp [skewShift, hi]]; fun_prop
 
 /-- Explicit continuous inverse of `UnitAddTorus.skewShift b ω`. -/
 def skewShiftInv (b : ℕ) (ω : UnitAddCircle) (y : UnitAddTorus (Fin b)) : UnitAddTorus (Fin b) :=
-  fun i ↦ (∑ r ∈ Finset.range (i.1 + 1), ((-1 : ℤ) ^ r) • y ⟨i.1 - r, by omega⟩) +
-    ((-1 : ℤ) ^ (i.1 + 1)) • ω
+  fun i ↦ (∑ r ∈ Finset.range (i.val + 1), ((-1 : ℤ) ^ r) • y ⟨i.val - r, by omega⟩) +
+    ((-1 : ℤ) ^ (i.val + 1)) • ω
 
 /-- Definitional formula for `UnitAddTorus.skewShiftInv`. -/
 lemma skewShiftInv_def (b : ℕ) (ω : UnitAddCircle) (y : UnitAddTorus (Fin b)) :
     skewShiftInv b ω y = fun i ↦
-      (∑ r ∈ Finset.range (i.1 + 1), ((-1 : ℤ) ^ r) • y ⟨i.1 - r, by omega⟩) +
-        ((-1 : ℤ) ^ (i.1 + 1)) • ω := rfl
+      (∑ r ∈ Finset.range (i.val + 1), ((-1 : ℤ) ^ r) • y ⟨i.val - r, by omega⟩) +
+        ((-1 : ℤ) ^ (i.val + 1)) • ω := rfl
 
 /-- Coordinate evaluation of `UnitAddTorus.skewShiftInv`. -/
 @[simp, grind =]
 lemma skewShiftInv_apply (b : ℕ) (ω : UnitAddCircle) (y : UnitAddTorus (Fin b)) (i : Fin b) :
     skewShiftInv b ω y i =
-      (∑ r ∈ Finset.range (i.1 + 1), ((-1 : ℤ) ^ r) • y ⟨i.1 - r, by omega⟩) +
-        ((-1 : ℤ) ^ (i.1 + 1)) • ω := rfl
+      (∑ r ∈ Finset.range (i.val + 1), ((-1 : ℤ) ^ r) • y ⟨i.val - r, by omega⟩) +
+        ((-1 : ℤ) ^ (i.val + 1)) • ω := rfl
 
 /-- Continuity of `UnitAddTorus.skewShiftInv b ω`. -/
 @[fun_prop]
 theorem continuous_skewShiftInv (b : ℕ) (ω : UnitAddCircle) : Continuous (skewShiftInv b ω) := by
   refine continuous_pi fun i ↦ ?_
   change Continuous fun y : UnitAddTorus (Fin b) ↦
-    (∑ r ∈ Finset.range (i.1 + 1), ((-1 : ℤ) ^ r) • y ⟨i.1 - r, by omega⟩) +
-      ((-1 : ℤ) ^ (i.1 + 1)) • ω
+    (∑ r ∈ Finset.range (i.val + 1), ((-1 : ℤ) ^ r) • y ⟨i.val - r, by omega⟩) +
+      ((-1 : ℤ) ^ (i.val + 1)) • ω
   fun_prop
 
 private lemma skewShiftInv_apply_succ_val {b : ℕ} (ω : UnitAddCircle) (y : UnitAddTorus (Fin b))
@@ -462,17 +467,17 @@ theorem measurePreserving_skewShift (b : ℕ) (ω : UnitAddCircle) :
       (volume : Measure (UnitAddTorus (Fin b))) (volume : Measure (UnitAddTorus (Fin b))) := by
   let f : UnitAddTorus (Fin b) →+ UnitAddTorus (Fin b) :=
     { toFun := skewShift b 0
-      map_zero' := by ext i; by_cases hi : i.1 = 0 <;> simp [skewShift, hi]
+      map_zero' := by ext i; by_cases hi : i.val = 0 <;> simp [skewShift, hi]
       map_add' := fun x y ↦ by
-        ext i; by_cases hi : i.1 = 0
+        ext i; by_cases hi : i.val = 0
         · simp [skewShift, hi]
         · simp [skewShift, hi]; abel }
   have hmp_lin : MeasurePreserving f
       (volume : Measure (UnitAddTorus (Fin b))) (volume : Measure (UnitAddTorus (Fin b))) :=
     f.measurePreserving (continuous_skewShift b 0) (fun y ↦ ⟨skewShiftInv b 0 y,
       skewShift_skewShiftInv 0 y⟩) rfl
-  rw [show skewShift b ω = (fun y ↦ y + fun i : Fin b ↦ if i.1 = 0 then ω else 0) ∘ f by
-    ext x i; by_cases hi : i.1 = 0 <;> simp [f, skewShift, hi]]
+  rw [show skewShift b ω = (fun y ↦ y + fun i : Fin b ↦ if i.val = 0 then ω else 0) ∘ f by
+    ext x i; by_cases hi : i.val = 0 <;> simp [f, skewShift, hi]]
   exact (measurePreserving_add_right (volume : Measure (UnitAddTorus (Fin b))) _).comp hmp_lin
 
 /-- Every integer iterate `UnitAddTorus.skewShiftZPow b ω n` preserves Haar measure `volume`. -/
@@ -677,14 +682,14 @@ theorem abs_intBinom_le_add_pow {b : ℕ} (n : ℤ) {r : ℕ} (hr : r ≤ b) :
 
 /-- Coordinate polynomial vector describing the `n`-step orbit of `skewShift b ω` on `torusMk x`. -/
 noncomputable def skewShiftPolyVec (b : ℕ) (ω : ℝ) (x : Fin b → ℝ) (i : Fin b) : Polynomial ℝ :=
-  (∑ r ∈ Finset.range (i.1 + 1), Polynomial.C (x ⟨i.1 - r, by omega⟩) * binomPoly r) +
-    Polynomial.C ω * binomPoly (i.1 + 1)
+  (∑ r ∈ Finset.range (i.val + 1), Polynomial.C (x ⟨i.val - r, by omega⟩) * binomPoly r) +
+    Polynomial.C ω * binomPoly (i.val + 1)
 
 /-- Definitional formula for `UnitAddTorus.skewShiftPolyVec`. -/
 lemma skewShiftPolyVec_def (b : ℕ) (ω : ℝ) (x : Fin b → ℝ) (i : Fin b) :
     skewShiftPolyVec b ω x i =
-      (∑ r ∈ Finset.range (i.1 + 1), Polynomial.C (x ⟨i.1 - r, by omega⟩) * binomPoly r) +
-        Polynomial.C ω * binomPoly (i.1 + 1) := rfl
+      (∑ r ∈ Finset.range (i.val + 1), Polynomial.C (x ⟨i.val - r, by omega⟩) * binomPoly r) +
+        Polynomial.C ω * binomPoly (i.val + 1) := rfl
 
 private lemma eval_finset_sum_poly {ι : Type*} (s : Finset ι) (f : ι → Polynomial ℝ) (t : ℝ) :
     (∑ r ∈ s, f r).eval t = ∑ r ∈ s, (f r).eval t := by rw [← coe_evalRingHom, map_sum]
@@ -731,7 +736,7 @@ theorem skewShiftZPow_torusMk (b : ℕ) (ω : ℝ) (x : Fin b → ℝ) (n : ℤ)
   | zero =>
     have h0 : ∀ i : Fin b, (skewShiftPolyVec b ω x i).eval 0 = x i := fun i ↦ by
       rw [skewShiftPolyVec_def, eval_add, eval_finset_sum_poly, eval_mul, eval_C,
-        eval_binomPoly_zero, ite_eq_right (fun h ↦ absurd h (Nat.succ_ne_zero i.1)), mul_zero,
+        eval_binomPoly_zero, ite_eq_right (fun h ↦ absurd h (Nat.succ_ne_zero i.val)), mul_zero,
         add_zero, Finset.sum_eq_single 0 (fun r _ hr0 ↦ by simp [hr0]) (by simp)]; simp
     simp only [skewShiftZPow_zero, Int.cast_zero, h0]
   | succ k ih =>
@@ -745,38 +750,39 @@ theorem skewShiftZPow_torusMk (b : ℕ) (ω : ℝ) (x : Fin b → ℝ) (n : ℤ)
       show (1 : ℤ) + (-(k : ℤ) - 1) = -(k : ℤ) by ring, ih]; exact hstep.symm
 
 private lemma natDegree_sum_skewShiftPolyVec_lt (b : ℕ) (x : Fin b → ℝ) (i : Fin b) :
-    (∑ r ∈ Finset.range (i.1 + 1), Polynomial.C (x ⟨i.1 - r, by omega⟩) * binomPoly r).natDegree <
-      i.1 + 1 := by
+    (∑ r ∈ Finset.range (i.val +
+        1), Polynomial.C (x ⟨i.val - r, by omega⟩) * binomPoly r).natDegree <
+      i.val + 1 := by
   refine (natDegree_sum_le _ _).trans_lt ?_; rw [Finset.fold_max_lt]
-  exact ⟨Nat.succ_pos i.1, fun r hr ↦
+  exact ⟨Nat.succ_pos i.val, fun r hr ↦
     (natDegree_C_mul_le _ _).trans_lt (by simpa [natDegree_binomPoly] using Finset.mem_range.mp hr)⟩
 
 /-- Whenever `ω ≠ 0`, `skewShiftPolyVec b ω x i` has exact `natDegree = i.1 + 1`. -/
 theorem natDegree_skewShiftPolyVec {b : ℕ} {ω : ℝ} (hω : ω ≠ 0) (x : Fin b → ℝ) (i : Fin b) :
-    (skewShiftPolyVec b ω x i).natDegree = i.1 + 1 := by
+    (skewShiftPolyVec b ω x i).natDegree = i.val + 1 := by
   rw [skewShiftPolyVec_def]
-  have hdeg_lead : (Polynomial.C ω * binomPoly (i.1 + 1)).natDegree = i.1 + 1 := by
+  have hdeg_lead : (Polynomial.C ω * binomPoly (i.val + 1)).natDegree = i.val + 1 := by
     rw [natDegree_C_mul hω, natDegree_binomPoly]
   rw [natDegree_add_eq_right_of_natDegree_lt
     ((natDegree_sum_skewShiftPolyVec_lt b x i).trans_eq hdeg_lead.symm), hdeg_lead]
 
 /-- Whenever `ω ≠ 0`, `skewShiftPolyVec b ω x i` has exact `degree = (i.1 + 1 : ℕ)`. -/
 theorem degree_skewShiftPolyVec {b : ℕ} {ω : ℝ} (hω : ω ≠ 0) (x : Fin b → ℝ) (i : Fin b) :
-    (skewShiftPolyVec b ω x i).degree = (i.1 + 1 : ℕ) := by
+    (skewShiftPolyVec b ω x i).degree = (i.val + 1 : ℕ) := by
   have hne : skewShiftPolyVec b ω x i ≠ 0 := fun h0 ↦ by
     have hdeg := natDegree_skewShiftPolyVec hω x i; rw [h0, natDegree_zero] at hdeg; omega
   rw [degree_eq_natDegree hne, natDegree_skewShiftPolyVec hω x i]
 
 /-- Whenever `ω ≠ 0`, `skewShiftPolyVec b ω x i` has leading coefficient `ω / (i.1 + 1)!`. -/
 theorem leadingCoeff_skewShiftPolyVec {b : ℕ} {ω : ℝ} (hω : ω ≠ 0) (x : Fin b → ℝ) (i : Fin b) :
-    (skewShiftPolyVec b ω x i).leadingCoeff = ω / ((i.1 + 1).factorial : ℝ) := by
+    (skewShiftPolyVec b ω x i).leadingCoeff = ω / ((i.val + 1).factorial : ℝ) := by
   rw [skewShiftPolyVec_def]
-  have hdeg_lt : (∑ r ∈ Finset.range (i.1 + 1),
-      Polynomial.C (x ⟨i.1 - r, by omega⟩) * binomPoly r).degree <
-      (Polynomial.C ω * binomPoly (i.1 + 1)).degree := by
+  have hdeg_lt : (∑ r ∈ Finset.range (i.val + 1),
+      Polynomial.C (x ⟨i.val - r, by omega⟩) * binomPoly r).degree <
+      (Polynomial.C ω * binomPoly (i.val + 1)).degree := by
     rw [degree_C_mul hω, degree_binomPoly]
     exact degree_le_natDegree.trans_lt (Nat.cast_lt.mpr (natDegree_sum_skewShiftPolyVec_lt b x i))
-  have hnz : (Polynomial.C ω).leadingCoeff * (binomPoly (i.1 + 1)).leadingCoeff ≠ 0 := by
+  have hnz : (Polynomial.C ω).leadingCoeff * (binomPoly (i.val + 1)).leadingCoeff ≠ 0 := by
     rw [leadingCoeff_C, leadingCoeff_binomPoly]
     exact mul_ne_zero hω (inv_ne_zero (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)))
   rw [leadingCoeff_add_of_degree_lt hdeg_lt, leadingCoeff_mul' hnz, leadingCoeff_C,
@@ -785,8 +791,8 @@ theorem leadingCoeff_skewShiftPolyVec {b : ℕ} {ω : ℝ} (hω : ω ≠ 0) (x :
 /-- **Affine-in-`x` integer-binomial evaluation formula** for `skewShiftPolyVec b ω x i`. -/
 theorem eval_skewShiftPolyVec_intCast (b : ℕ) (ω : ℝ) (x : Fin b → ℝ) (i : Fin b) (n : ℤ) :
     (skewShiftPolyVec b ω x i).eval (n : ℝ) =
-      (∑ r ∈ Finset.range (i.1 + 1), (intBinom n r : ℝ) * x ⟨i.1 - r, by omega⟩) +
-        ω * (intBinom n (i.1 + 1) : ℝ) := by
+      (∑ r ∈ Finset.range (i.val + 1), (intBinom n r : ℝ) * x ⟨i.val - r, by omega⟩) +
+        ω * (intBinom n (i.val + 1) : ℝ) := by
   rw [skewShiftPolyVec_def, eval_add, eval_finset_sum_poly, eval_mul, eval_C,
     intCast_intBinom_eq_eval_binomPoly]
   exact congrArg₂ (· + ·) (Finset.sum_congr rfl fun r _ ↦ by

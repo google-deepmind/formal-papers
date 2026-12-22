@@ -258,13 +258,13 @@ private lemma pad_basicAnalyticUnit {m k₁ k₂ : ℕ} (hk : k₁ ≤ k₂) {B 
   constructor
   · rintro ⟨y, hy⟩
     have hxy := finAppend_mem_unitCube_iff.mp (hB.subset_unitCube hy)
-    let y' : Fin k₂ → ℝ := fun j ↦ if hj : j.1 < k₁ then y ⟨j.1, hj⟩ else 0
+    let y' : Fin k₂ → ℝ := fun j ↦ if hj : j.val < k₁ then y ⟨j.val, hj⟩ else 0
     have hy' : y' ∈ unitCube k₂ := by
       rw [mem_unitCube_iff]
       intro j
       dsimp only [y']
       split_ifs with hj
-      · exact mem_unitCube_iff.mp hxy.2 ⟨j.1, hj⟩
+      · exact mem_unitCube_iff.mp hxy.2 ⟨j.val, hj⟩
       · norm_num
     refine ⟨y', finAppend_mem_unitCube_iff.mpr ⟨hxy.1, hy'⟩, ?_⟩
     have hcomp : Fin.append x y' ∘ σ = Fin.append x y := by

@@ -59,19 +59,19 @@ theorem memHook_iff_rowLen_le {d l : ℕ} {D : YoungDiagram} :
 $D_1 \in H(d, l)$. -/
 theorem MemHook.mono {d l : ℕ} {D₁ D₂ : YoungDiagram} (hD : D₁ ≤ D₂) (h : D₂.MemHook d l) :
     D₁.MemHook d l := fun hc ↦ h (hD hc)
-/-- Every cell $x \in \mathrm{rectangle}(r, c)$ has hook length at most $r + c$. -/
-theorem hookLength_rectangle_le {r c : ℕ} {x : ℕ × ℕ} (hx : x ∈ rectangle r c) :
-    (rectangle r c).hookLength x ≤ r + c := by
-  rcases x with ⟨i, j⟩; obtain ⟨hi, hj⟩ := mem_rectangle_iff.mp hx
-  rw [hookLength_def, armLength_def, legLength_def, rowLen_rectangle, colLen_rectangle_eq_ite]
-  simp only [hi, hj, ↓reduceIte]; omega
+/-- Every cell $x \in \mathrm{rect}(r, c)$ has hook length at most $r + c$. -/
+theorem hookLength_rectangle_le {r c : ℕ} {x : ℕ × ℕ} (hx : x ∈ rect r c) :
+    (rect r c).hookLength x ≤ r + c := by
+  have ⟨hi, hj⟩ := mem_rect.mp hx
+  rw [hookLength_rect hx]
+  omega
 /-- A Young diagram $D$ avoids $H(d, l)$ iff $D$ contains the $(d + 1) \times (l + 1)$ rectangle. -/
 theorem not_memHook_iff_rectangle_le {d l : ℕ} {D : YoungDiagram} :
-    ¬ D.MemHook d l ↔ rectangle (d + 1) (l + 1) ≤ D := by
+    ¬ D.MemHook d l ↔ rect (d + 1) (l + 1) ≤ D := by
   rw [memHook_iff, not_not]
   refine ⟨fun h ⟨i, j⟩ hx ↦ ?_,
-    fun h ↦ h (mem_rectangle_iff.mpr ⟨Nat.lt_succ_self d, Nat.lt_succ_self l⟩)⟩
-  obtain ⟨hi, hj⟩ := mem_rectangle_iff.mp hx
+    fun h ↦ h (mem_rect.mpr ⟨Nat.lt_succ_self d, Nat.lt_succ_self l⟩)⟩
+  obtain ⟨hi, hj⟩ := mem_rect.mp hx
   exact D.up_left_mem (Nat.lt_succ_iff.mp hi) (Nat.lt_succ_iff.mp hj) h
 end YoungDiagram
 
@@ -88,35 +88,35 @@ theorem memHook_iff {d l n : ℕ} {μ : n.Partition} :
 /-- `μ.MemHook d l` holds iff row `d` of `YoungDiagram.ofPartition μ` has length at most `l`. -/
 theorem memHook_iff_rowLen_le {d l n : ℕ} {μ : n.Partition} :
     μ.MemHook d l ↔ (YoungDiagram.ofPartition μ).rowLen d ≤ l := YoungDiagram.memHook_iff_rowLen_le
-/-- A partition $\mu$ avoids $H(d, l)$ iff $D(\mu)$ contains `rectangle (d + 1) (l + 1)`. -/
+/-- A partition $\mu$ avoids $H(d, l)$ iff $D(\mu)$ contains `rect (d + 1) (l + 1)`. -/
 theorem not_memHook_iff_rectangle_le {d l n : ℕ} {μ : n.Partition} :
-    ¬ μ.MemHook d l ↔ YoungDiagram.rectangle (d + 1) (l + 1) ≤ YoungDiagram.ofPartition μ :=
+    ¬ μ.MemHook d l ↔ YoungDiagram.rect (d + 1) (l + 1) ≤ YoungDiagram.ofPartition μ :=
   YoungDiagram.not_memHook_iff_rectangle_le
 /-- The $r \times c$ rectangular partition $(c^r) \vdash r c$. -/
 def rectangle (r c : ℕ) : (r * c).Partition :=
-  (YoungDiagram.rectangle r c).toPartition (YoungDiagram.card_rectangle r c)
+  (YoungDiagram.rect r c).toPartition (YoungDiagram.card_rect r c)
 /-- Definitional unfolding of `Nat.Partition.rectangle`. -/
 theorem rectangle_def (r c : ℕ) :
-    rectangle r c = (YoungDiagram.rectangle r c).toPartition (YoungDiagram.card_rectangle r c) :=
+    rectangle r c = (YoungDiagram.rect r c).toPartition (YoungDiagram.card_rect r c) :=
   (rfl)
 @[simp, grind =]
 theorem ofPartition_rectangle (r c : ℕ) : YoungDiagram.ofPartition (rectangle r c) =
-    YoungDiagram.rectangle r c := by rw [rectangle_def, YoungDiagram.ofPartition_toPartition]
+    YoungDiagram.rect r c := by rw [rectangle_def, YoungDiagram.ofPartition_toPartition]
 @[grind =]
 theorem rowLen_rectangle (r c i : ℕ) :
     (YoungDiagram.ofPartition (rectangle r c)).rowLen i = if i < r then c else 0 := by
-  rw [ofPartition_rectangle, YoungDiagram.rowLen_rectangle]
+  rw [ofPartition_rectangle, YoungDiagram.rowLen_rect]
 @[grind =]
 theorem colLen_rectangle (r c j : ℕ) :
     (YoungDiagram.ofPartition (rectangle r c)).colLen j = if j < c then r else 0 := by
-  rw [ofPartition_rectangle, YoungDiagram.colLen_rectangle_eq_ite]
+  rw [ofPartition_rectangle, YoungDiagram.colLen_rect]
 /-- The $m \times m$ square partition $(m^m) \vdash m^2$. -/
 def square (m : ℕ) : (m * m).Partition := rectangle m m
 /-- Definitional unfolding of `Nat.Partition.square`. -/
 theorem square_def (m : ℕ) : square m = rectangle m m := (rfl)
 @[simp, grind =]
 theorem ofPartition_square (m : ℕ) : YoungDiagram.ofPartition (square m) =
-    YoungDiagram.rectangle m m := by rw [square_def, ofPartition_rectangle]
+    YoungDiagram.rect m m := by rw [square_def, ofPartition_rectangle]
 end Nat.Partition
 
 /-! ### Conjugation of Row Symmetrizers, Column Antisymmetrizers, and Young Symmetrizers -/
@@ -191,7 +191,7 @@ theorem centralCharElement_def (k : Type*) [Ring k] {n : ℕ} (μ : n.Partition)
 @[simp, grind =]
 theorem centralCharElement_coeff (k : Type*) [Ring k] {n : ℕ} (μ : n.Partition)
     (σ : Equiv.Perm (Fin n)) : (centralCharElement k μ).coeff σ = (spechtChar μ σ : k) := by
-  rw [centralCharElement_def, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [centralCharElement_def, MonoidAlgebra.coeff_sum, sum_apply]
   exact (Finset.sum_eq_single σ (fun b _ hb ↦ by simp [hb.symm])
     (fun h ↦ absurd (Finset.mem_univ σ) h)).trans (by simp)
 @[simp]
@@ -480,19 +480,19 @@ private theorem eq_symm_of_forall_lt_rowIndex_eq {μ : YoungDiagram}
     fun hj_ne ↦ not_le_of_gt hj (Finset.min'_le S j
       (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hp_down hpk hj, hj_ne⟩))
   set c₁ := t₁.toTableau.symm k; set c₂ := t₂.toTableau.symm k
-  have hr : c₁.1.1 = c₂.1.1 := by
+  have hr : c₁.val.1 = c₂.val.1 := by
     have hk := hrow k hpk; rwa [YoungTableau.rowIndex_def, YoungTableau.rowIndex_def] at hk
-  rcases lt_or_gt_of_ne (fun hc : c₁.1.2 = c₂.1.2 ↦ hk_ne (Subtype.ext (Prod.ext hr hc))) with
+  rcases lt_or_gt_of_ne (fun hc : c₁.val.2 = c₂.val.2 ↦ hk_ne (Subtype.ext (Prod.ext hr hc))) with
       hc_lt | hc_gt
   · have hst : t₂ c₁ < k := by
-      have h1 := t₂.row_strict hc_lt ((μ.mem_cells c₂.1).mp c₂.2)
-      rwa [show (⟨(c₂.1.1, c₁.1.2), _⟩ : ↥μ.cells) = c₁ from Subtype.ext (Prod.ext hr.symm rfl),
+      have h1 := t₂.row_strict hc_lt ((μ.mem_cells c₂.val).mp c₂.property)
+      rwa [show (⟨(c₂.val.1, c₁.val.2), _⟩ : ↥μ.cells) = c₁ from Subtype.ext (Prod.ext hr.symm rfl),
         show t₂ c₂ = k from t₂.toTableau.apply_symm_apply k] at h1
     exact hst.ne (t₁.toTableau.symm.injective
       ((hk_min (t₂ c₁) hst).trans (t₂.toTableau.symm_apply_apply c₁)))
   · have hst : t₁ c₂ < k := by
-      have h1 := t₁.row_strict hc_gt ((μ.mem_cells c₁.1).mp c₁.2)
-      rwa [show (⟨(c₁.1.1, c₂.1.2), _⟩ : ↥μ.cells) = c₂ from Subtype.ext (Prod.ext hr rfl),
+      have h1 := t₁.row_strict hc_gt ((μ.mem_cells c₁.val).mp c₁.property)
+      rwa [show (⟨(c₁.val.1, c₂.val.2), _⟩ : ↥μ.cells) = c₂ from Subtype.ext (Prod.ext hr rfl),
         show t₁ c₁ = k from t₁.toTableau.apply_symm_apply k] at h1
     exact hst.ne (t₂.toTableau.symm.injective
       ((hk_min (t₁ c₂) hst).symm.trans (t₁.toTableau.symm_apply_apply c₂)))
@@ -529,37 +529,37 @@ theorem rowMeetsColumnTwice_of_rowIndexLt {μ : YoungDiagram} {t₁ t₂ : Stand
   obtain ⟨k, hprev, hrow_lt⟩ := hlt
   have hprev_cell := eq_symm_of_forall_lt_rowIndex_eq (· < k) (fun hm hj ↦ hj.trans hm) hprev
   set c₁ := t₁.toTableau.symm k; set c₂ := t₂.toTableau.symm k
-  have hrow_lt' : c₁.1.1 < c₂.1.1 := by
+  have hrow_lt' : c₁.val.1 < c₂.val.1 := by
     change YoungTableau.rowIndex t₁.toTableau k < YoungTableau.rowIndex t₂.toTableau k at hrow_lt
     rwa [YoungTableau.rowIndex_def, YoungTableau.rowIndex_def] at hrow_lt
-  have hcol_lt : c₂.1.2 < c₁.1.2 := by
+  have hcol_lt : c₂.val.2 < c₁.val.2 := by
     by_contra hge
-    have hmem_mid := μ.up_left_mem hrow_lt'.le le_rfl ((μ.mem_cells c₂.1).mp c₂.2)
-    let mid : ↥μ.cells := ⟨(c₁.1.1, c₂.1.2), (μ.mem_cells _).mpr hmem_mid⟩
+    have hmem_mid := μ.up_left_mem hrow_lt'.le le_rfl ((μ.mem_cells c₂.val).mp c₂.property)
+    let mid : ↥μ.cells := ⟨(c₁.val.1, c₂.val.2), (μ.mem_cells _).mpr hmem_mid⟩
     have hmid_lt : t₂ mid < k := by
-      have h1 := t₂.col_strict hrow_lt' ((μ.mem_cells c₂.1).mp c₂.2)
+      have h1 := t₂.col_strict hrow_lt' ((μ.mem_cells c₂.val).mp c₂.property)
       rwa [show t₂ c₂ = k from t₂.toTableau.apply_symm_apply k] at h1
     have hc₁_le_mid : t₂ c₁ ≤ t₂ mid := by
       rcases eq_or_lt_of_le (not_lt.mp hge) with heq | hlt_col
       · rw [show c₁ = mid from Subtype.ext (Prod.ext rfl heq)]
       · have h1 := t₂.row_strict hlt_col hmem_mid
-        rw [show (⟨(c₁.1.1, c₁.1.2), _⟩ : ↥μ.cells) = c₁ from Subtype.ext rfl,
-          show (⟨(c₁.1.1, c₂.1.2), hmem_mid⟩ : ↥μ.cells) = mid from Subtype.ext rfl] at h1
+        rw [show (⟨(c₁.val.1, c₁.val.2), _⟩ : ↥μ.cells) = c₁ from Subtype.ext rfl,
+          show (⟨(c₁.val.1, c₂.val.2), hmem_mid⟩ : ↥μ.cells) = mid from Subtype.ext rfl] at h1
         exact h1.le
     have hc₁_lt : t₂ c₁ < k := lt_of_le_of_lt hc₁_le_mid hmid_lt
     exact hc₁_lt.ne (t₁.toTableau.symm.injective
       ((hprev_cell (t₂ c₁) hc₁_lt).trans (t₂.toTableau.symm_apply_apply c₁)))
-  have hd_mem := μ.up_left_mem le_rfl hcol_lt.le ((μ.mem_cells c₁.1).mp c₁.2)
-  let d : ↥μ.cells := ⟨(c₁.1.1, c₂.1.2), (μ.mem_cells _).mpr hd_mem⟩
+  have hd_mem := μ.up_left_mem le_rfl hcol_lt.le ((μ.mem_cells c₁.val).mp c₁.property)
+  let d : ↥μ.cells := ⟨(c₁.val.1, c₂.val.2), (μ.mem_cells _).mpr hd_mem⟩
   have hd_lt : t₁ d < k := by
-    have h1 := t₁.row_strict hcol_lt ((μ.mem_cells c₁.1).mp c₁.2)
+    have h1 := t₁.row_strict hcol_lt ((μ.mem_cells c₁.val).mp c₁.property)
     rwa [show t₁ c₁ = k from t₁.toTableau.apply_symm_apply k] at h1
   refine (YoungTableau.rowMeetsColumnTwice_def _ _).mpr ⟨t₁ d, k, hd_lt.ne, ?_, ?_⟩
   · change YoungTableau.rowIndex t₁.toTableau (t₁.toTableau d) =
       YoungTableau.rowIndex t₁.toTableau k
     rw [YoungTableau.rowIndex_apply, YoungTableau.rowIndex_def]
   · rw [YoungTableau.colIndex_def, ← hprev_cell (t₁ d) hd_lt]
-    change (t₁.toTableau.symm (t₁.toTableau d)).1.2 = _
+    change (t₁.toTableau.symm (t₁.toTableau d)).val.2 = _
     rw [t₁.toTableau.symm_apply_apply, YoungTableau.colIndex_def]
 /-- When $t_1 < t_2$ in `RowIndexLt`, $c_{t_2} c_{t_1} = 0$ in $k[S_{|\mu|}]$. -/
 theorem youngSymmetrizerOver_mul_eq_zero_of_rowIndexLt (k : Type*) [Semiring k] [Algebra ℚ k]
@@ -907,7 +907,8 @@ private theorem exists_subgroupCharSum_eq_mul_of_le {R G : Type*} [CommRing R] [
   classical
   let H_K : Subgroup K := H.subgroupOf K
   let _ : Fintype H_K := Fintype.ofFinite H_K; let _ : Fintype (K ⧸ H_K) := Fintype.ofFinite _
-  let eqv : H_K ≃ H := ⟨fun hk ↦ ⟨(hk.1 : G), hk.2⟩, fun h ↦ ⟨⟨h.1, hHK h.2⟩, h.2⟩,
+  let eqv : H_K ≃ H :=
+      ⟨fun hk ↦ ⟨(hk.val : G), hk.property⟩, fun h ↦ ⟨⟨h.val, hHK h.property⟩, h.property⟩,
     fun _ ↦ Subtype.ext (Subtype.ext rfl), fun _ ↦ Subtype.ext rfl⟩
   refine ⟨∑ q : K ⧸ H_K, χ (q.out : K) • MonoidAlgebra.of R G (q.out : K),
     ∑ q : K ⧸ H_K, χ ((q.out : K) : G)⁻¹ • MonoidAlgebra.of R G ((q.out : K) : G)⁻¹, ?_, ?_⟩
@@ -938,8 +939,8 @@ theorem exists_youngSymmetrizer_eq_mul_mapDomain_mul {R : Type*} [CommRing R]
   classical
   let ι := Equiv.Perm.embedOfEmbedding e
   have hcell : ∀ i : Fin D₁.card, (t₂.symm (e i) : ℕ × ℕ) = (t₁.symm i : ℕ × ℕ) := fun i ↦ by
-    let c := t₁.symm i; have h1 := ht c.1 ((D₁.mem_cells c.1).mp c.2)
-    rw [show (⟨c.1, _⟩ : ↥D₁.cells) = c from Subtype.ext rfl, t₁.apply_symm_apply] at h1
+    let c := t₁.symm i; have h1 := ht c.val ((D₁.mem_cells c.val).mp c.property)
+    rw [show (⟨c.val, _⟩ : ↥D₁.cells) = c from Subtype.ext rfl, t₁.apply_symm_apply] at h1
     rw [← h1, t₂.symm_apply_apply]
   have hrow_map : (rowSubgroup t₁).map ι ≤ rowSubgroup t₂ := by
     rintro _ ⟨σ, hσ, rfl⟩; change σ ∈ rowSubgroup t₁ at hσ; rw [mem_rowSubgroup] at hσ ⊢; intro x
@@ -958,9 +959,10 @@ theorem exists_youngSymmetrizer_eq_mul_mapDomain_mul {R : Type*} [CommRing R]
         (subgroupCharSum (χ₂.comp ι) H₁) = subgroupCharSum χ₂ (H₁.map ι) := fun χ₂ H₁ _ _ ↦ by
     change MonoidAlgebra.mapDomainRingHom R ι (subgroupCharSum (χ₂.comp ι) H₁) = _
     rw [subgroupCharSum_def, subgroupCharSum_def, map_sum]
-    exact Fintype.sum_bijective (fun h : H₁ ↦ (⟨ι h.1, Subgroup.mem_map_of_mem ι h.2⟩ : H₁.map ι))
+    exact Fintype.sum_bijective (fun h : H₁ ↦
+        (⟨ι h.val, Subgroup.mem_map_of_mem ι h.property⟩ : H₁.map ι))
       ⟨fun _ _ h ↦ Subtype.ext (Equiv.Perm.embedOfEmbedding_injective e (congrArg Subtype.val h)),
-       fun k ↦ let ⟨g, hg, hgi⟩ := Subgroup.mem_map.mp k.2; ⟨⟨g, hg⟩, Subtype.ext hgi⟩⟩ _ _
+       fun k ↦ let ⟨g, hg, hgi⟩ := Subgroup.mem_map.mp k.property; ⟨⟨g, hg⟩, Subtype.ext hgi⟩⟩ _ _
       fun _ ↦ by simp [MonoidAlgebra.of_apply]
   let χ_sgn := (Units.coeHom R).comp (signLinearCharacter R (Fin D₂.card))
   obtain ⟨a, _, ha, _⟩ := exists_subgroupCharSum_eq_mul_of_le (1 : _ →* R) hrow_map
@@ -1104,7 +1106,7 @@ private theorem eq_zero_of_forall_asAlgebraHom_spechtModule_eq_zero {m : ℕ}
         (YoungDiagram.ofPartition ν)).toRepresentation (φ.symm z) = 0 from by
       rw [show φ.symm z = MonoidAlgebra.domCongr ℚ ℚ e.symm z from rfl,
         Representation.asAlgebraHom_domCongr]; exact hz ν, LinearMap.zero_apply] at hθ
-    have hmul := congrArg (fun u : YoungTableau.spechtIdeal t.toTableau ↦ φ u.1)
+    have hmul := congrArg (fun u : YoungTableau.spechtIdeal t.toTableau ↦ φ u.val)
       ((YoungTableau.spechtIdealEquivSpechtSubrepresentation t.toTableau).injective
         (hθ.trans (map_zero _).symm))
     change φ ((YoungTableau.spechtIdealRep t.toTableau).ρ.asAlgebraHom (φ.symm z) _) = _ at hmul
@@ -1129,7 +1131,7 @@ private theorem centralIdempotent_rat_mul_mapDomain_finCastSuccHom_eq_zero {n : 
       (spechtModule (R := ℚ) lam)
     let e := FDRep.isoToLinearEquiv iso; refine LinearMap.ext fun v ↦ ?_
     let S := Representation.directSum fun θ : {θ : n.Partition //
-      YoungDiagram.ofPartition θ ≤ YoungDiagram.ofPartition lam} ↦ (spechtModule (R := ℚ) θ.1).ρ
+      YoungDiagram.ofPartition θ ≤ YoungDiagram.ofPartition lam} ↦ (spechtModule (R := ℚ) θ.val).ρ
     have hinter : ∀ (a : MonoidAlgebra ℚ (Equiv.Perm (Fin n))) (w : X),
         e (Representation.asAlgebraHom (FDRep.ρ X) a w) =
           Representation.asAlgebraHom (FDRep.of S).ρ a (e w) := fun a w ↦ by
@@ -1141,23 +1143,23 @@ private theorem centralIdempotent_rat_mul_mapDomain_finCastSuccHom_eq_zero {n : 
           (LinearMap.congr_fun (FDRep.Iso.conj_ρ iso g) (e w)).symm
     have hdir : ∀ (a : MonoidAlgebra ℚ (Equiv.Perm (Fin n))) (θ : {θ : n.Partition //
         YoungDiagram.ofPartition θ ≤ YoungDiagram.ofPartition lam})
-        (u : spechtModule (R := ℚ) θ.1), Representation.asAlgebraHom S a (DirectSum.of _ θ u) =
-          DirectSum.of _ θ (Representation.asAlgebraHom (spechtModule (R := ℚ) θ.1).ρ a u) := by
+        (u : spechtModule (R := ℚ) θ.val), Representation.asAlgebraHom S a (DirectSum.of _ θ u) =
+          DirectSum.of _ θ (Representation.asAlgebraHom (spechtModule (R := ℚ) θ.val).ρ a u) := by
       intro a θ u; induction a using MonoidAlgebra.induction_linear with
       | zero => simp | add _ _ hx₁ hx₂ => simp only [map_add, LinearMap.add_apply, hx₁, hx₂]
       | single g r =>
         simp only [Representation.asAlgebraHom_single, LinearMap.smul_apply, S,
           Representation.directSum_apply, DirectSum.lmap_of]
         exact ((DirectSum.lof ℚ _ (fun θ : {θ : n.Partition // YoungDiagram.ofPartition θ ≤
-          YoungDiagram.ofPartition lam} ↦ spechtModule (R := ℚ) θ.1) θ).map_smul r
-          ((spechtModule (R := ℚ) θ.1).ρ g u)).symm
+          YoungDiagram.ofPartition lam} ↦ spechtModule (R := ℚ) θ.val) θ).map_smul r
+          ((spechtModule (R := ℚ) θ.val).ρ g u)).symm
     have hzero : Representation.asAlgebraHom (FDRep.of S).ρ (centralIdempotent ℚ μ) (e v) = 0 := by
       rw [FDRep.of_ρ']; induction e v using DirectSum.induction_on with
       | zero => simp | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂, add_zero]
       | of θ u =>
         rw [hdir, centralIdempotent_eq_spechtCentralIdempotent,
           asAlgebraHom_spechtCentralIdempotent_spechtModule,
-          ite_eq_right (fun (h : μ = θ.1) ↦ hD (h ▸ θ.2)), LinearMap.zero_apply, map_zero]
+          ite_eq_right (fun (h : μ = θ.val) ↦ hD (h ▸ θ.property)), LinearMap.zero_apply, map_zero]
     exact e.injective ((hinter (centralIdempotent ℚ μ) v).trans (hzero.trans (map_zero e).symm))
   · rw [ite_eq_right hν, Module.End.mul_eq_comp, LinearMap.zero_comp]
 
@@ -1183,7 +1185,7 @@ private theorem centralIdempotent_rat_mul_mapDomain_centralIdempotent_eq_zero {n
   | zero =>
     intro lam hD e; let e₀ : Fin n ↪ Fin (n + 0) := Fin.castAddEmb 0; refine hconj lam e₀ e ?_
     have he₀ : Equiv.Perm.embedOfEmbedding e₀ = MonoidHom.id _ := by
-      ext σ x; change Fin.val (Equiv.Perm.embedOfEmbedding e₀ σ (e₀ ⟨x.1, x.2⟩)) = _
+      ext σ x; change Fin.val (Equiv.Perm.embedOfEmbedding e₀ σ (e₀ ⟨x.val, x.isLt⟩)) = _
       rw [Equiv.Perm.embedOfEmbedding_apply_image]; rfl
     rw [he₀, MonoidHom.coe_id, MonoidAlgebra.mapDomain_id]
     exact centralIdempotent_mul_of_ne ℚ fun hne ↦ hD (by subst hne; exact le_rfl)
@@ -1257,17 +1259,18 @@ theorem real_pow_lt_finrank_spechtModule_square {q : ℝ} (hq : 0 < q) {m : ℕ}
     pow_lt_pow_left₀ (by simpa [N, sq, Nat.cast_mul] using hmq) (by positivity) hN_pos.ne'
   have hstir : ((N : ℝ) / Real.exp 1) ^ N ≤ (N.factorial : ℝ) := by
     have h := Real.pow_div_factorial_le_exp (N : ℝ) (Nat.cast_nonneg N) N
-    rw [← mul_one (N : ℝ), Real.exp_nat_mul, mul_one, div_le_iff₀ (by positivity), mul_comm] at h
+    rw [← mul_one (N : ℝ), Real.exp_natCast_mul, mul_one, div_le_iff₀
+        (by positivity), mul_comm] at h
     rwa [div_pow, div_le_iff₀ (pow_pos (Real.exp_pos 1) N)]
   have hhook : (N.factorial : ℝ) ≤
       (Module.finrank ℚ (spechtModule (R := ℚ) (Nat.Partition.square m)) : ℝ) *
         (2 * (m : ℝ)) ^ N := by
     have hhl := finrank_spechtModule_mul_prod_hookLength (Nat.Partition.square m)
-    have hprod : (∏ c ∈ (YoungDiagram.rectangle m m).cells,
-        (YoungDiagram.rectangle m m).hookLength c) ≤ (2 * m) ^ N := by
+    have hprod : (∏ c ∈ (YoungDiagram.rect m m).cells,
+        (YoungDiagram.rect m m).hookLength c) ≤ (2 * m) ^ N := by
       refine (Finset.prod_le_prod fun c hc ↦
         (YoungDiagram.hookLength_rectangle_le hc).trans_eq (two_mul m).symm).trans_eq ?_
-      rw [Finset.prod_const]; congr 1; exact YoungDiagram.card_rectangle m m
+      rw [Finset.prod_const]; congr 1; exact YoungDiagram.card_rect m m
     rw [← Nat.Partition.ofPartition_square] at hprod
     exact_mod_cast (by rw [← hhl]; exact Nat.mul_le_mul_left _ hprod :
       N.factorial ≤ Module.finrank ℚ (spechtModule (R := ℚ) (Nat.Partition.square m)) * (2 * m) ^ N)
@@ -1306,9 +1309,9 @@ open TauCeti
 /-- Concrete square-Specht degree witness: $f^{(2, 2)} = 2$. -/
 theorem finrank_spechtModule_square_two :
     Module.finrank ℚ (spechtModule (R := ℚ) (Nat.Partition.square 2)) = 2 := by
-  have hrow : (YoungDiagram.rectangle 2 2).rowLens = [2, 2] := by
-    rw [show YoungDiagram.rectangle 2 2 = YoungDiagram.ofRowLens [2, 2] (by decide) from by
-      ext ⟨i, j⟩; simp only [YoungDiagram.mem_cells, YoungDiagram.mem_rectangle_iff,
+  have hrow : (YoungDiagram.rect 2 2).rowLens = [2, 2] := by
+    rw [show YoungDiagram.rect 2 2 = YoungDiagram.ofRowLens [2, 2] (by decide) from by
+      ext ⟨i, j⟩; simp only [YoungDiagram.mem_cells, YoungDiagram.mem_rect,
         YoungDiagram.mem_ofRowLens]; rcases i with _ | _ | i <;> simp,
       YoungDiagram.rowLens_ofRowLens_eq_self]; simp
   have hsort : (Nat.Partition.square 2).parts.sort (· ≥ ·) = [2, 2] := by

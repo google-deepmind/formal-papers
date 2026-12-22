@@ -54,6 +54,12 @@ decidability on automatic graphs, and the Erdős–Grünwald–Weiszfeld Euleria
   `Computability.realize_oneWayEulerianDegreeSentence_iff`,
   `Computability.decideCountingFOSentence_natRay_oneWay`,
   `Computability.decideCountingFOSentence_natRay_twoWay`.
+
+## References
+
+* Nicanor Carrasco-Vargas, Valentino Delle Rose, Cristóbal Rojas, *Paths, Ends and The
+  Separation Problem for Infinite Graphs*, arXiv:2409.03113 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -457,8 +463,9 @@ def equivFormulaCode (n : ℕ) :
   toFun φ := ⟨φ.toPostfix, by
     have h := (parseFormulaStep_foldl φ.toPostfix []).1
     rw [foldl_parseFormulaStep_toPostfix] at h; exact h.symm⟩
-  invFun c := decodeFormulaAux (c.1.foldl parseFormulaStep (some [])) (by
-    have h := (parseFormulaStep_foldl c.1 []).1; simp only [List.map_nil] at h; exact h.trans c.2)
+  invFun c := decodeFormulaAux (c.val.foldl parseFormulaStep (some [])) (by
+    have h := (parseFormulaStep_foldl c.val []).1; simp only [List.map_nil] at h; exact h.trans
+        c.property)
   left_inv φ := by
     dsimp only; generalize_proofs hm; revert hm
     rw [foldl_parseFormulaStep_toPostfix]; intro _; rfl
@@ -474,7 +481,7 @@ def equivFormulaCode (n : ℕ) :
 
 @[simp]
 theorem equivFormulaCode_val {n : ℕ} (φ : CountingFOFormula n) :
-    (equivFormulaCode n φ).1 = φ.toPostfix := (rfl)
+    (equivFormulaCode n φ).val = φ.toPostfix := (rfl)
 
 /-- `Primcodable` instance on `CountingFOFormula n` (including `CountingFOSentence` at `n = 0`). -/
 instance instPrimcodableCountingFOFormula (n : ℕ) : Primcodable (CountingFOFormula n) :=
@@ -734,8 +741,8 @@ private def snocSigmaEquiv {n : ℕ} (u : Fin n → List α) (M : FinDFA (Fin (n
     rw [FinDFA.evalBool_def, convSnocWord_def, FinDFA.eval_append]
   exact (Equiv.subtypeEquivRight hM'_snoc).trans
     ((convSnocEquiv u hM'valid).trans
-      ⟨fun bz ↦ ⟨bz.1.1, bz.1.2, hconv bz.1.1 bz.1.2 ▸ bz.2⟩,
-       fun s ↦ ⟨(s.1, s.2.1), (hconv s.1 s.2.1).symm ▸ s.2.2⟩,
+      ⟨fun bz ↦ ⟨bz.val.1, bz.val.2, hconv bz.val.1 bz.val.2 ▸ bz.property⟩,
+       fun s ↦ ⟨(s.1, s.2.val), (hconv s.1 s.2.val).symm ▸ s.2.property⟩,
        fun ⟨⟨_, _⟩, _⟩ ↦ rfl, fun ⟨_, _, _⟩ ↦ rfl⟩)
 
 /-- Exact specification of `projInfDFA`: on any `n`-tuple `u`, `projInfDFA M` accepts
@@ -968,7 +975,7 @@ theorem evalBool_projOddDFA_padTuple [Fintype α] {n : ℕ} (M : FinDFA (Fin (n 
           projShortTailSum M' q := by
     let U : Set ((Fin (padTuple u).length → Option α) × List α) := {bz | bz.2 ∈ T (prefEv bz.1)}
     rw [Set.ncard_congr' ((snocSigmaEquiv u M).trans
-      ⟨fun s ↦ ⟨(s.1, s.2.1), s.2.2⟩, fun bz ↦ ⟨bz.1.1, bz.1.2, bz.2⟩,
+      ⟨fun s ↦ ⟨(s.1, s.2.val), s.2.property⟩, fun bz ↦ ⟨bz.val.1, bz.val.2, bz.property⟩,
        fun ⟨_, _, _⟩ ↦ rfl, fun ⟨⟨_, _⟩, _⟩ ↦ rfl⟩ : _ ≃ U)]
     have hUunion : U = ⋃ b : Fin (padTuple u).length → Option α, (Prod.mk b) '' T (prefEv b) := by
       ext ⟨b, z⟩; simp [U]
@@ -1049,29 +1056,31 @@ private noncomputable def compileFiberEquiv {V : Type u} {G : SimpleGraph V} {k 
     (hP : IsAutomaticPresentation G P h) (φ : CountingFOFormula (n + 1))
     (u : Fin n → {w : List (Fin k) // (canonicalDomainDFA P).evalBool w = true})
     (ih : ∀ u' : Fin (n + 1) → {w : List (Fin k) // (canonicalDomainDFA P).evalBool w = true},
-      (compileFormula P φ).evalBool (padTuple fun i ↦ (u' i).1) = true ↔
+      (compileFormula P φ).evalBool (padTuple fun i ↦ (u' i).val) = true ↔
         φ.Realize G (canonicalEquiv hP ∘ u')) :
     ({w : List (Fin k) |
       (((canonicalDomainDFA P).liftOption.comap fun a ↦ a (Fin.last n)).prodInter
-        (compileFormula P φ)).evalBool (padTuple (Fin.snoc (fun i ↦ (u i).1) w)) = true} : Set _) ≃
+        (compileFormula P φ)).evalBool (padTuple (Fin.snoc (fun i ↦ (u i).val) w)) =
+            true} : Set _) ≃
       ({x : V | φ.Realize G (Fin.snoc (canonicalEquiv hP ∘ u) x)} : Set V) := by
   let C := {w : List (Fin k) // (canonicalDomainDFA P).evalBool w = true}
   have hiff : ∀ w : List (Fin k),
       (((canonicalDomainDFA P).liftOption.comap fun a ↦ a (Fin.last n)).prodInter
-        (compileFormula P φ)).evalBool (padTuple (Fin.snoc (fun i ↦ (u i).1) w)) = true ↔
+        (compileFormula P φ)).evalBool (padTuple (Fin.snoc (fun i ↦ (u i).val) w)) = true ↔
       ∃ hw : (canonicalDomainDFA P).evalBool w = true,
         φ.Realize G (Fin.snoc (canonicalEquiv hP ∘ u) (canonicalEquiv hP ⟨w, hw⟩)) := fun w ↦ by
     rw [FinDFA.evalBool_prodInter, Bool.and_eq_true, FinDFA.evalBool_comap,
       FinDFA.evalBool_liftOption, List.filterMap_map]
     change (canonicalDomainDFA P).evalBool
-        ((padTuple (Fin.snoc (fun i ↦ (u i).1) w)).filterMap fun a ↦ a (Fin.last n)) = true ∧ _ ↔ _
+        ((padTuple (Fin.snoc (fun i ↦ (u i).val) w)).filterMap fun a ↦ a (Fin.last n)) = true ∧
+            _ ↔ _
     rw [filterMap_padTuple, Fin.snoc_last]
     have hbody : ∀ hw : (canonicalDomainDFA P).evalBool w = true,
-        (compileFormula P φ).evalBool (padTuple (Fin.snoc (fun i ↦ (u i).1) w)) = true ↔
+        (compileFormula P φ).evalBool (padTuple (Fin.snoc (fun i ↦ (u i).val) w)) = true ↔
           φ.Realize G (Fin.snoc (canonicalEquiv hP ∘ u) (canonicalEquiv hP ⟨w, hw⟩)) := fun hw ↦ by
       let w' : C := ⟨w, hw⟩
-      have hsnoc : Fin.snoc (fun i ↦ (u i).1) w =
-          fun i ↦ (@Fin.snoc n (fun _ ↦ C) u w' i).1 :=
+      have hsnoc : Fin.snoc (fun i ↦ (u i).val) w =
+          fun i ↦ (@Fin.snoc n (fun _ ↦ C) u w' i).val :=
         funext fun i ↦ Fin.lastCases (by simp [w']) (fun _ ↦ by simp) i
       have henv : canonicalEquiv hP ∘ @Fin.snoc n (fun _ ↦ C) u w' =
           Fin.snoc (canonicalEquiv hP ∘ u) (canonicalEquiv hP w') :=
@@ -1079,12 +1088,13 @@ private noncomputable def compileFiberEquiv {V : Type u} {G : SimpleGraph V} {k 
       rw [hsnoc, ih, henv]
     exact ⟨fun ⟨hw, hc⟩ ↦ ⟨hw, (hbody hw).mp hc⟩, fun ⟨hw, hr⟩ ↦ ⟨hw, (hbody hw).mpr hr⟩⟩
   exact (Equiv.subtypeEquivRight hiff).trans
-    { toFun := fun w ↦ ⟨canonicalEquiv hP ⟨w.1, w.2.1⟩, w.2.2⟩
+    { toFun := fun w ↦ ⟨canonicalEquiv hP ⟨w.val, w.property.1⟩, w.property.2⟩
       invFun := fun x ↦
-        let w := (canonicalEquiv hP).symm x.1
-        ⟨w.1, w.2, by
-          have hw : canonicalEquiv hP ⟨w.1, w.2⟩ = x.1 := (canonicalEquiv hP).apply_symm_apply x.1
-          rw [hw]; exact x.2⟩
+        let w := (canonicalEquiv hP).symm x.val
+        ⟨w.val, w.property, by
+          have hw : canonicalEquiv hP ⟨w.val, w.property⟩ = x.val :=
+              (canonicalEquiv hP).apply_symm_apply x.val
+          rw [hw]; exact x.property⟩
       left_inv := fun ⟨w, hw, _⟩ ↦ by
         apply Subtype.ext; dsimp only
         exact congrArg Subtype.val ((canonicalEquiv hP).symm_apply_apply ⟨w, hw⟩)
@@ -1099,18 +1109,18 @@ theorem evalBool_compileFormula_padTuple {V : Type u} {G : SimpleGraph V} {k : �
     {h : {w : List (Fin k) // P.domainDFA.evalBool w = true} → V}
     (hP : IsAutomaticPresentation G P h) {n : ℕ} (φ : CountingFOFormula n)
     (u : Fin n → {w : List (Fin k) // (canonicalDomainDFA P).evalBool w = true}) :
-    (compileFormula P φ).evalBool (padTuple fun i ↦ (u i).1) = true ↔
+    (compileFormula P φ).evalBool (padTuple fun i ↦ (u i).val) = true ↔
       φ.Realize G (canonicalEquiv hP ∘ u) := by
   induction φ with
   | falsum => simp [compileFormula, FinDFA.evalBool_def]
   | @eq m i j =>
-    have hcomp : ((fun r : Fin m ↦ (u r).1) ∘ ![i, j]) = ![(u i).1, (u j).1] :=
+    have hcomp : ((fun r : Fin m ↦ (u r).val) ∘ ![i, j]) = ![(u i).val, (u j).val] :=
       funext fun r ↦ Fin.cases rfl (fun s ↦ Fin.cases rfl (fun t ↦ nomatch t) s) r
     simp only [compileFormula, evalBool_reindexCoords_padTuple, FinDFA.evalBool_comap, hcomp,
       ← padPair_eq_map_padTuple, eqDFA_evalBool_padPair_canonical_iff hP,
       CountingFOFormula.realize_eq, Function.comp_apply, (canonicalEquiv hP).injective.eq_iff]
   | @adj m i j =>
-    have hcomp : ((fun r : Fin m ↦ (u r).1) ∘ ![i, j]) = ![(u i).1, (u j).1] :=
+    have hcomp : ((fun r : Fin m ↦ (u r).val) ∘ ![i, j]) = ![(u i).val, (u j).val] :=
       funext fun r ↦ Fin.cases rfl (fun s ↦ Fin.cases rfl (fun t ↦ nomatch t) s) r
     simp only [compileFormula, evalBool_reindexCoords_padTuple, FinDFA.evalBool_comap, hcomp,
       ← padPair_eq_map_padTuple, ← adj_canonicalEquiv_iff hP, CountingFOFormula.realize_adj,
@@ -1118,8 +1128,8 @@ theorem evalBool_compileFormula_padTuple {V : Type u} {G : SimpleGraph V} {k : �
   | imp φ ψ ihφ ihψ =>
     simp only [compileFormula, FinDFA.evalBool_prod, ← FinDFA.evalBool_def,
       CountingFOFormula.realize_imp, ← ihφ u, ← ihψ u]
-    cases (compileFormula P φ).evalBool (padTuple fun i ↦ (u i).1) <;>
-      cases (compileFormula P ψ).evalBool (padTuple fun i ↦ (u i).1) <;> simp
+    cases (compileFormula P φ).evalBool (padTuple fun i ↦ (u i).val) <;>
+      cases (compileFormula P ψ).evalBool (padTuple fun i ↦ (u i).val) <;> simp
   | ex φ ih =>
     simp only [compileFormula, evalBool_projLastDFA_padTuple, CountingFOFormula.realize_ex]
     exact ((nonempty_subtype).symm.trans (compileFiberEquiv hP φ u ih).nonempty_congr).trans
@@ -1158,7 +1168,7 @@ theorem decideCountingFOSentence_eq_true_iff {V : Type u} {G : SimpleGraph V} {k
     (hP : IsAutomaticPresentation G P h) (σ : CountingFOSentence) :
     decideCountingFOSentence P σ = true ↔ CountingFOSentence.Realize G σ := by
   let u₀ : Fin 0 → {w : List (Fin k) // (canonicalDomainDFA P).evalBool w = true} := Fin.elim0
-  have hu : ([] : List (Fin 0 → Option (Fin k))) = padTuple (fun i : Fin 0 ↦ (u₀ i).1) :=
+  have hu : ([] : List (Fin 0 → Option (Fin k))) = padTuple (fun i : Fin 0 ↦ (u₀ i).val) :=
     (padTuple_zero _).symm
   have henv : (canonicalEquiv hP ∘ u₀ : Fin 0 → V) = Fin.elim0 := funext fun i ↦ i.elim0
   rw [decideCountingFOSentence_def, hu, evalBool_compileFormula_padTuple hP σ u₀, henv,
@@ -1328,8 +1338,8 @@ theorem primrec_decideCountingFOSentence :
       decideCountingFOSentence x.1.2 x.2 := by
   let : Primcodable { toks // IsFormulaCode 0 toks } :=
     Primcodable.subtype (primrecPred_isFormulaCode 0)
-  have hf : Primrec fun σ : CountingFOSentence ↦ (equivFormulaCode 0 σ).1 :=
-    Primrec.subtype_val.comp (Primrec.of_equiv (e := equivFormulaCode 0))
+  have hf : Primrec fun σ : CountingFOSentence ↦ (equivFormulaCode 0 σ).val :=
+    Primrec.subtypeVal.comp (Primrec.of_equiv (e := equivFormulaCode 0))
   refine (primrec₂_rawDecide.comp
     (primrec_equivSigmaPresentationTable_val.comp Primrec.fst) (hf.comp Primrec.snd)).of_eq ?_
   rintro ⟨⟨k, P⟩, σ⟩
@@ -1390,10 +1400,8 @@ private theorem adj01_set_eq_neighborSet {V : Type u} (G : SimpleGraph V) (v : V
   ext x
   change G.Adj (@Fin.snoc 1 (fun _ ↦ V) (@Fin.snoc 0 (fun _ ↦ V) Fin.elim0 v) x 0)
     (@Fin.snoc 1 (fun _ ↦ V) (@Fin.snoc 0 (fun _ ↦ V) Fin.elim0 v) x 1) ↔ G.Adj v x
-  have h0 : (0 : Fin 2) = (0 : Fin 1).castSucc := rfl
-  have h1 : (1 : Fin 2) = Fin.last 1 := rfl
-  have h00 : (0 : Fin 1) = Fin.last 0 := rfl
-  rw [h0, h1, Fin.snoc_castSucc, Fin.snoc_last, h00, Fin.snoc_last]
+  rw [show (0 : Fin 2) = (0 : Fin 1).castSucc from rfl, show (1 : Fin 2) = Fin.last 1 from rfl,
+    Fin.snoc_castSucc, Fin.snoc_last, show (0 : Fin 1) = Fin.last 0 from rfl, Fin.snoc_last]
 
 private theorem neighborSet_infinite_iff_eDegree_eq_top {V : Type u} (G : SimpleGraph V) (v : V) :
     (G.neighborSet v).Infinite ↔ (Graph.ofSimpleGraph G).eDegree v = ⊤ := by
@@ -1464,11 +1472,9 @@ theorem decideCountingFOSentence_natRay_oneWay :
   rw [decideCountingFOSentence_eq_true_iff isAutomaticPresentation_natRayGraph,
     realize_oneWayEulerianDegreeSentence_iff]
   refine Or.inl ⟨0, ?_, fun v hv ↦ ?_⟩
-  · dsimp only
-    rw [← neighborSet_ncard_eq_degree, natRay_neighborSet_zero, Set.ncard_singleton]
+  · dsimp only; rw [← neighborSet_ncard_eq_degree, natRay_neighborSet_zero, Set.ncard_singleton]
     exact ⟨0, rfl⟩
-  · dsimp only at hv
-    rcases v with _ | m
+  · dsimp only at hv; rcases v with _ | m
     · rfl
     · rw [← neighborSet_ncard_eq_degree, natRay_neighborSet_succ, Set.ncard_pair (by omega)] at hv
       rcases hv with ⟨k, hk⟩; omega

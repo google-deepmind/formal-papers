@@ -51,6 +51,11 @@ of prime reciprocals in invertible residue classes modulo `q`, and density-1 sie
   `union_range_two_add_two_four_subset_pos`,
   `hasAsymptoticDensity_union_range_two_add_two_four`,
   `not_hasAsymptoticDensity_union_range_two_add_two_four_one`.
+
+## References
+
+* Melvyn B. Nathanson, *Curious convergent series of integers with missing digits*,
+  arXiv:2006.13345 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -834,7 +839,7 @@ theorem not_summable_one_div_prime_modEq {q r : ℕ} (hq : q ≠ 0) (hcop : Nat.
   intro hsum
   apply not_summable_one_div_prime_natCast_eq ((ZMod.isUnit_iff_coprime r q).mpr hcop)
   exact ((Equiv.subtypeEquivRight fun p ↦ and_congr_right fun _ ↦
-    ZMod.natCast_eq_natCast_iff p r q).summable_iff (f := fun p ↦ (1 : ℝ) / (p.1 : ℝ))).mpr hsum
+    ZMod.natCast_eq_natCast_iff p r q).summable_iff (f := fun p ↦ (1 : ℝ) / (p.val : ℝ))).mpr hsum
 
 end DirichletPrimesInAP
 
@@ -905,10 +910,12 @@ theorem hasAsymptoticDensity_one_of_forall_large_prime_natCast_eq {q : ℕ} [NeZ
     HasAsymptoticDensity S 1 := by
   obtain ⟨N, hN⟩ := hS
   exact hasAsymptoticDensity_one_of_pairwise_coprime_single_range
-    (α := {p : ℕ // N ≤ p ∧ p.Prime ∧ (p : ZMod q) = a}) (m := fun p ↦ p.1)
-    (fun p ↦ p.2.2.1.ne_zero)
-    (fun p₁ p₂ hne ↦ (Nat.coprime_primes p₁.2.2.1 p₂.2.2.1).mpr fun h ↦ hne (Subtype.ext h))
-    (not_summable_one_div_prime_ge_natCast_eq ha N) (fun p ↦ hN p.1 p.2.1 p.2.2.1 p.2.2.2)
+    (α := {p : ℕ // N ≤ p ∧ p.Prime ∧ (p : ZMod q) = a}) (m := fun p ↦ p.val)
+    (fun p ↦ p.property.2.1.ne_zero)
+    (fun p₁ p₂ hne ↦ (Nat.coprime_primes p₁.property.2.1 p₂.property.2.1).mpr fun h ↦ hne
+        (Subtype.ext h))
+    (not_summable_one_div_prime_ge_natCast_eq ha N)
+        (fun p ↦ hN p.val p.property.1 p.property.2.1 p.property.2.2)
 
 /-- **Dirichlet Prime-AP Density-1 Sieve (`ModEq` form)**: if $q \ne 0$, $\gcd(\beta, q) = 1$, and
 all sufficiently large primes $p \equiv \beta \pmod{q}$ admit $\{p k + b_p\} \subseteq S$, then

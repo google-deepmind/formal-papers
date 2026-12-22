@@ -169,7 +169,7 @@ lemma cubeProdWeight_pos_iff_rel {n : ℕ} {t : Fin n → ℝ} (ht : ∀ i, t i 
 private lemma sum_cubeProdWeight_coord {n : ℕ} (t : Fin n → ℝ) (i : Fin n) :
     ∑ a ∈ Finset.univ.filter (fun a : Fin n → Bool ↦ a i = true), cubeProdWeight t a = t i := by
   let e : {a : Fin n → Bool // a i = true} ≃ ({j : Fin n // j ≠ i} → Bool) :=
-    { toFun := fun a j ↦ a.1 j.1
+    { toFun := fun a j ↦ a.val j.val
       invFun := fun f ↦ ⟨fun j ↦ if hj : j = i then true else f ⟨j, hj⟩, by simp⟩
       left_inv := fun ⟨a, ha⟩ ↦ Subtype.ext (funext fun j ↦ by
         by_cases hj : j = i
@@ -177,13 +177,13 @@ private lemma sum_cubeProdWeight_coord {n : ℕ} (t : Fin n → ℝ) (i : Fin n)
         · simp [hj])
       right_inv := fun f ↦ funext fun ⟨j, hj⟩ ↦ by simp [hj] }
   have hsub : ∑ a ∈ Finset.univ.filter (fun a : Fin n → Bool ↦ a i = true), cubeProdWeight t a =
-      ∑ a : {a : Fin n → Bool // a i = true}, cubeProdWeight t a.1 :=
+      ∑ a : {a : Fin n → Bool // a i = true}, cubeProdWeight t a.val :=
     Finset.sum_subtype (Finset.univ.filter fun a : Fin n → Bool ↦ a i = true)
       (fun _ ↦ by simp) (fun a ↦ cubeProdWeight t a)
   rw [hsub]
   have h1 : ∀ a : {a : Fin n → Bool // a i = true},
-      cubeProdWeight t a.1 = t i * ∏ j : {j : Fin n // j ≠ i},
-        if e a j then t j.1 else 1 - t j.1 := by
+      cubeProdWeight t a.val = t i * ∏ j : {j : Fin n // j ≠ i},
+        if e a j then t j.val else 1 - t j.val := by
     intro ⟨a, ha⟩
     unfold cubeProdWeight
     rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
@@ -194,11 +194,11 @@ private lemma sum_cubeProdWeight_coord {n : ℕ} (t : Fin n → ℝ) (i : Fin n)
       (fun j ↦ if a j then t j else 1 - t j)
   simp_rw [h1, ← Finset.mul_sum]
   have hsum : (∑ a : {a : Fin n → Bool // a i = true},
-      ∏ j : {j : Fin n // j ≠ i}, if e a j then t j.1 else 1 - t j.1) = 1 := by
+      ∏ j : {j : Fin n // j ≠ i}, if e a j then t j.val else 1 - t j.val) = 1 := by
     rw [Fintype.sum_equiv e _ (fun f ↦ ∏ j : {j : Fin n // j ≠ i},
-      if f j then t j.1 else 1 - t j.1) (fun _ ↦ rfl)]
+      if f j then t j.val else 1 - t j.val) (fun _ ↦ rfl)]
     simpa using (Fintype.prod_sum
-      (fun (j : {j : Fin n // j ≠ i}) (b : Bool) ↦ if b then t j.1 else 1 - t j.1)).symm
+      (fun (j : {j : Fin n // j ≠ i}) (b : Bool) ↦ if b then t j.val else 1 - t j.val)).symm
   rw [hsum, mul_one]
 
 /-- `cubePoint φ` is injective on coordinate vectors `Fin n → ℝ`. -/
@@ -678,35 +678,35 @@ theorem exists_minimal_cube (x : CubeCompletion G) :
   let lift : (Fin F.card → Bool) → (Fin m → Bool) := fun a j ↦
     if hj : j ∈ F then a (e.symm ⟨j, hj⟩) else decide (s j = 1)
   have hlift_inj : Function.Injective lift := fun a b hab ↦ funext fun i ↦ by
-    have := congrFun hab (e i).1
-    simp only [lift, (e i).2, ↓reduceDIte] at this
+    have := congrFun hab (e i).val
+    simp only [lift, (e i).property, ↓reduceDIte] at this
     simpa only [Subtype.coe_eta, Equiv.symm_apply_apply] using this
   let φ : (Fin F.card → Bool) ↪ V := ⟨fun a ↦ ψ (lift a), ψ.injective.comp hlift_inj⟩
-  let t : Fin F.card → ℝ := fun i ↦ s (e i).1
-  have ht : ∀ i, t i ∈ Ioo (0 : ℝ) 1 := fun i ↦ (Finset.mem_filter.1 (e i).2).2
+  let t : Fin F.card → ℝ := fun i ↦ s (e i).val
+  have ht : ∀ i, t i ∈ Ioo (0 : ℝ) 1 := fun i ↦ (Finset.mem_filter.1 (e i).property).2
   have hφ : IsInducedCube G φ := fun a b ↦ by
     rw [show φ a = ψ (lift a) from rfl, show φ b = ψ (lift b) from rfl, hψ]
     constructor
     · rintro ⟨j, hj⟩
       by_cases hjF : j ∈ F
       · refine ⟨e.symm ⟨j, hjF⟩, funext fun i ↦ ?_⟩
-        have := congrFun hj (e i).1
+        have := congrFun hj (e i).val
         by_cases hi : i = e.symm ⟨j, hjF⟩
         · subst hi
           simp only [Equiv.apply_symm_apply, PaperLib.CubicalComplex.flipCoord_self] at this ⊢
           simpa [lift, hjF] using this
-        · have hne : (e i).1 ≠ j := fun h ↦
+        · have hne : (e i).val ≠ j := fun h ↦
             hi ((e.eq_symm_apply).2 (Subtype.ext h))
           rw [PaperLib.CubicalComplex.flipCoord_ne _ hne] at this
           rw [PaperLib.CubicalComplex.flipCoord_ne _ hi]
-          simpa [lift, (e i).2] using this
+          simpa [lift, (e i).property] using this
       · exfalso
         have := congrFun hj j
         simp [lift, hjF] at this
     · rintro ⟨i, rfl⟩
-      refine ⟨(e i).1, funext fun j ↦ ?_⟩
-      by_cases hj : j = (e i).1
-      · subst hj; simp [lift, (e i).2]
+      refine ⟨(e i).val, funext fun j ↦ ?_⟩
+      by_cases hj : j = (e i).val
+      · subst hj; simp [lift, (e i).property]
       · rw [PaperLib.CubicalComplex.flipCoord_ne _ hj]
         by_cases hjF : j ∈ F
         · have hne : e.symm ⟨j, hjF⟩ ≠ i := fun h ↦ hj (by rw [← h]; simp)
@@ -730,14 +730,14 @@ theorem exists_minimal_cube (x : CubeCompletion G) :
     rw [houtside, mul_one]
     have hsub : ∏ x ∈ Finset.univ.filter (fun j ↦ j ∈ F),
           (if lift a x = true then s x else 1 - s x) =
-        ∏ x : F, (if lift a x.1 = true then s x.1 else 1 - s x.1) := by
+        ∏ x : F, (if lift a x.val = true then s x.val else 1 - s x.val) := by
       have hfeq : Finset.univ.filter (fun j ↦ j ∈ F) = F := by ext j; simp
       rw [hfeq]
       exact Finset.prod_subtype F (fun _ ↦ Iff.rfl)
         (fun x ↦ if lift a x = true then s x else 1 - s x)
     rw [hsub]
     refine Fintype.prod_equiv e _ _ fun i ↦ ?_
-    simp [lift, t, (e i).2]
+    simp [lift, t, (e i).property]
   have hrange : Set.range φ = x.supp := by
     ext v; simp only [mem_range, mem_supp_iff, hx]
     constructor
@@ -752,7 +752,7 @@ theorem exists_minimal_cube (x : CubeCompletion G) :
       obtain ⟨c, rfl⟩ := hv_range
       rw [cubePoint_apply_eq] at hpos
       have hc := (cubeProdWeight_pos_iff hs c).1 hpos
-      refine ⟨fun i ↦ c (e i).1, congrArg ψ (funext fun j ↦ ?_)⟩
+      refine ⟨fun i ↦ c (e i).val, congrArg ψ (funext fun j ↦ ?_)⟩
       by_cases hjF : j ∈ F
       · simp [lift, hjF]
       · simp only [lift, hjF, ↓reduceDIte]

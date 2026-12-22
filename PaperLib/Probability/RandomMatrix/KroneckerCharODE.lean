@@ -21,6 +21,12 @@ Pointwise characteristic-function differential-equation estimate and integrated 
 approximation for the centered log-determinant mutual information of diagonal Kronecker-structured
 complex Gaussian channels, proved uniformly under the canonical spectral and aspect-ratio
 regularity hypotheses. All results are proved under standard Lean axioms.
+
+## References
+
+* Anastasios Papazafeiropoulos, Pandelis Kourtessis, Dimitra I. Kaklamani, Iakovos S. Venieris,
+  *Ergodic Mutual Information and Outage Probability for SIM-Assisted Holographic MIMO
+  Communications*, arXiv:2510.20307 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

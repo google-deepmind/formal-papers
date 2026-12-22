@@ -31,6 +31,11 @@ multiplicities to $D \star \mathbb{Z}_{\{0\}}^k$.
   $a^{\star (m + 1)}$ and sortjoin with $k$ copies of $\mathbb{N}$ ($d \star \mathbb{Z}_{\{0\}}^k$).
 * `Beatty.natSeq_succ_eq_sortJoinNat`: sortjoin representation of positive-index Beatty sequences
   with slope $1 / (k + 1) < \alpha < 1 / k$.
+
+## References
+
+* Geremias Polanco, *Decomposition of Beatty and Complementary Sequences*, arXiv:2305.15361
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

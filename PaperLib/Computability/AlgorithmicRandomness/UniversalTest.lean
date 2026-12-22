@@ -186,7 +186,7 @@ theorem IsMartinLofRandom.shift {X : ℕ → Bool} (hX : IsMartinLofRandom X) :
     intro m
     let S : Set (List Bool) := {σ : List Bool | R (m, σ)}
     let M : Set (List Bool) := minimalPrefixes S
-    have hsub : W m ⊆ ⋃ σ : M, PiNat.wordCylinder (b :: σ.1) := by
+    have hsub : W m ⊆ ⋃ σ : M, PiNat.wordCylinder (b :: σ.val) := by
       intro Z hZ; rw [hW_eq m] at hZ
       rcases Set.mem_iUnion₂.mp hZ with ⟨σ, hσ, hZσ⟩
       obtain ⟨ρ, hρM, hρσ⟩ := exists_mem_minimalPrefixes_isPrefix (S := S) hσ
@@ -194,11 +194,11 @@ theorem IsMartinLofRandom.shift {X : ℕ → Bool} (hX : IsMartinLofRandom X) :
         (List.cons_prefix_cons.mpr ⟨rfl, hρσ⟩).wordCylinder_subset hZσ⟩
     have : Countable M := M.to_countable
     calc fairCoinMeasure (W m)
-        ≤ fairCoinMeasure (⋃ σ : M, PiNat.wordCylinder (b :: σ.1)) :=
+        ≤ fairCoinMeasure (⋃ σ : M, PiNat.wordCylinder (b :: σ.val)) :=
           MeasureTheory.measure_mono hsub
-      _ ≤ ∑' σ : M, fairCoinMeasure (PiNat.wordCylinder (b :: σ.1)) :=
+      _ ≤ ∑' σ : M, fairCoinMeasure (PiNat.wordCylinder (b :: σ.val)) :=
           MeasureTheory.measure_iUnion_le _
-      _ = (2 : ℝ≥0∞)⁻¹ * ∑' σ : M, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length := by
+      _ = (2 : ℝ≥0∞)⁻¹ * ∑' σ : M, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length := by
           rw [← ENNReal.tsum_mul_left]; congr 1; ext σ; simp [pow_succ']
       _ = (2 : ℝ≥0∞)⁻¹ * fairCoinMeasure (V m) := by
           rw [← fairCoinMeasure_biUnion_of_isPrefixFree (isPrefixFree_minimalPrefixes S),
@@ -241,22 +241,22 @@ theorem IsMartinLofRandom.of_shift {X : ℕ → Bool}
       rcases Set.mem_iUnion₂.mp hZ with ⟨_, ⟨τ, hτT, rfl⟩, hZτ⟩
       rw [hVEq (m + 1)]
       exact Set.mem_iUnion₂.mpr ⟨b :: τ, minimalPrefixes_subset _ hτT, hZτ⟩
-    let ι : T → bT := fun τ ↦ ⟨b :: τ.1, ⟨τ.1, τ.2, rfl⟩⟩
+    let ι : T → bT := fun τ ↦ ⟨b :: τ.val, ⟨τ.val, τ.property, rfl⟩⟩
     have hι_inj : Function.Injective ι := fun _ _ h ↦
       Subtype.ext (List.cons.inj (Subtype.mk.inj h)).2
-    have hι_supp : Function.support (fun σ : bT ↦ (2 : ℝ≥0∞)⁻¹ ^ σ.1.length) ⊆ Set.range ι := by
+    have hι_supp : Function.support (fun σ : bT ↦ (2 : ℝ≥0∞)⁻¹ ^ σ.val.length) ⊆ Set.range ι := by
       rintro ⟨_, τ, hτ, rfl⟩ _; exact ⟨⟨τ, hτ⟩, rfl⟩
     have hle : (2 : ℝ≥0∞)⁻¹ * fairCoinMeasure (U m) ≤
         (2 : ℝ≥0∞)⁻¹ * (2 : ℝ≥0∞)⁻¹ ^ m := by
       calc (2 : ℝ≥0∞)⁻¹ * fairCoinMeasure (U m)
-          = (2 : ℝ≥0∞)⁻¹ * ∑' τ : T, (2 : ℝ≥0∞)⁻¹ ^ τ.1.length := by
+          = (2 : ℝ≥0∞)⁻¹ * ∑' τ : T, (2 : ℝ≥0∞)⁻¹ ^ τ.val.length := by
             have hUeq : U m = ⋃ τ ∈ T, PiNat.wordCylinder τ := by
               simpa [U, T] using (biUnion_minimalPrefixes_wordCylinder
                 {τ : List Bool | R (m + 1, b :: τ)}).symm
             rw [hUeq, fairCoinMeasure_biUnion_of_isPrefixFree hT_pf]
-        _ = ∑' τ : T, (2 : ℝ≥0∞)⁻¹ ^ (ι τ).1.length := by
+        _ = ∑' τ : T, (2 : ℝ≥0∞)⁻¹ ^ (ι τ).val.length := by
             rw [← ENNReal.tsum_mul_left]; congr 1; ext τ; simp [ι, pow_succ']
-        _ = ∑' σ : bT, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length :=
+        _ = ∑' σ : bT, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length :=
             Function.Injective.tsum_eq hι_inj hι_supp
         _ = fairCoinMeasure (⋃ σ ∈ bT, PiNat.wordCylinder σ) :=
             (fairCoinMeasure_biUnion_of_isPrefixFree hbT_pf).symm
@@ -832,7 +832,7 @@ theorem exists_not_capturesSolovay :
 `∑' p : {x | R x}, 2⁻¹ ^ |p.2| ≠ ⊤`, then every Martin-Löf random `X` belongs to
 `PiNat.wordCylinder p.2` for only finitely many `p` satisfying `R p`. -/
 theorem solovay_finite_of_isMartinLofRandom {R : ℕ × List Bool → Prop} (hR : REPred R)
-    (hsum : (∑' p : {x : ℕ × List Bool | R x}, (2 : ℝ≥0∞)⁻¹ ^ p.1.2.length) ≠ ⊤)
+    (hsum : (∑' p : {x : ℕ × List Bool | R x}, (2 : ℝ≥0∞)⁻¹ ^ p.val.2.length) ≠ ⊤)
     {X : ℕ → Bool} (hX : IsMartinLofRandom X) :
     {p : ℕ × List Bool | R p ∧ X ∈ PiNat.wordCylinder p.2}.Finite := by
   let Q (a : ℕ × List Bool) : Prop :=
@@ -856,16 +856,16 @@ theorem solovay_finite_of_isMartinLofRandom {R : ℕ × List Bool → Prop} (hR 
       fun ⟨p, hdec, henc, h2, hRp⟩ ↦ ?_⟩
     rw [hdec]; exact ⟨⟨rfl, henc, h2⟩, hRp⟩
   have hS_ce : IsUniformCEOpenSeq S := isUniformCEOpenSeq_iff.mpr ⟨Q, hQ_re, fun _ ↦ rfl⟩
-  let ι : {x : ℕ × List Bool | R x} → ℕ := fun q ↦ Encodable.encode q.1
+  let ι : {x : ℕ × List Bool | R x} → ℕ := fun q ↦ Encodable.encode q.val
   have hι_inj : Function.Injective ι := Encodable.encode_injective.comp Subtype.val_injective
   have hS_apply : ∀ q : {x : ℕ × List Bool | R x},
-      fairCoinMeasure (S (ι q)) = (2 : ℝ≥0∞)⁻¹ ^ q.1.2.length := by
+      fairCoinMeasure (S (ι q)) = (2 : ℝ≥0∞)⁻¹ ^ q.val.2.length := by
     intro q
-    have hSq : S (ι q) = PiNat.wordCylinder q.1.2 := by
+    have hSq : S (ι q) = PiNat.wordCylinder q.val.2 := by
       ext Y
       simp only [S, Q, ι, Encodable.encodek, Option.some.injEq, Set.mem_iUnion, exists_prop]
       refine ⟨fun ⟨σ, ⟨p, hp, _, hσ, _⟩, hY⟩ ↦ ?_,
-        fun hY ↦ ⟨q.1.2, ⟨q.1, rfl, rfl, rfl, q.2⟩, hY⟩⟩
+        fun hY ↦ ⟨q.val.2, ⟨q.val, rfl, rfl, rfl, q.property⟩, hY⟩⟩
       cases hp; cases hσ; exact hY
     rw [hSq, fairCoinMeasure_wordCylinder]
   have hsupp : Function.support (fun z ↦ fairCoinMeasure (S z)) ⊆ Set.range ι := by
@@ -875,7 +875,7 @@ theorem solovay_finite_of_isMartinLofRandom {R : ℕ × List Bool → Prop} (hR 
       rintro ⟨_, ⟨p, -, henc, -, hRp⟩, -⟩; exact hnot ⟨⟨p, hRp⟩, henc⟩
     simp [hSz]
   have htsum_eq : (∑' z : ℕ, fairCoinMeasure (S z)) =
-      ∑' q : {x : ℕ × List Bool | R x}, (2 : ℝ≥0∞)⁻¹ ^ q.1.2.length := by
+      ∑' q : {x : ℕ × List Bool | R x}, (2 : ℝ≥0∞)⁻¹ ^ q.val.2.length := by
     rw [← Function.Injective.tsum_eq hι_inj hsupp]; congr 1; ext q; exact hS_apply q
   have hS_sol : IsSolovayTest S := ⟨hS_ce, htsum_eq ▸ hsum⟩
   have hnot_cap : ¬ CapturesSolovay S X := isMartinLofRandom_iff_forall_solovay.mp hX S hS_sol
@@ -890,7 +890,7 @@ theorem solovay_finite_of_isMartinLofRandom {R : ℕ × List Bool → Prop} (hR 
 every Martin-Löf random `X` belongs to `PiNat.wordCylinder σ` for only finitely many `σ`
 with `A σ`. -/
 theorem finite_wordCylinder_of_rePred_tsum_ne_top {A : List Bool → Prop} (hA : REPred A)
-    (hsum : (∑' σ : {σ : List Bool | A σ}, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length) ≠ ⊤)
+    (hsum : (∑' σ : {σ : List Bool | A σ}, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length) ≠ ⊤)
     {X : ℕ → Bool} (hX : IsMartinLofRandom X) :
     {σ : List Bool | A σ ∧ X ∈ PiNat.wordCylinder σ}.Finite := by
   let R (p : ℕ × List Bool) : Prop := p.1 = 0 ∧ A p.2
@@ -899,12 +899,12 @@ theorem finite_wordCylinder_of_rePred_tsum_ne_top {A : List Bool → Prop} (hA :
   have hR : REPred R :=
     (rePred_and_left hc0 (rePred_comp hA Computable.snd)).of_eq fun p ↦ by simp [R]
   let e : {σ : List Bool | A σ} ≃ {x : ℕ × List Bool | R x} :=
-    { toFun := fun σ ↦ ⟨(0, σ.1), ⟨rfl, σ.2⟩⟩
-      invFun := fun p ↦ ⟨p.1.2, p.2.2⟩
+    { toFun := fun σ ↦ ⟨(0, σ.val), ⟨rfl, σ.property⟩⟩
+      invFun := fun p ↦ ⟨p.val.2, p.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, hk, _⟩ ↦ Subtype.ext (Prod.ext hk.symm rfl) }
-  have hsumR : (∑' p : {x : ℕ × List Bool | R x}, (2 : ℝ≥0∞)⁻¹ ^ p.1.2.length) ≠ ⊤ :=
-    (Equiv.tsum_eq e (fun p : {x : ℕ × List Bool | R x} ↦ (2 : ℝ≥0∞)⁻¹ ^ p.1.2.length)) ▸ hsum
+  have hsumR : (∑' p : {x : ℕ × List Bool | R x}, (2 : ℝ≥0∞)⁻¹ ^ p.val.2.length) ≠ ⊤ :=
+    (Equiv.tsum_eq e (fun p : {x : ℕ × List Bool | R x} ↦ (2 : ℝ≥0∞)⁻¹ ^ p.val.2.length)) ▸ hsum
   have hfin := solovay_finite_of_isMartinLofRandom hR hsumR hX
   have hinj : Function.Injective (fun σ : List Bool ↦ ((0 : ℕ), σ)) := fun _ _ h ↦
     (Prod.mk.inj h).2
@@ -913,7 +913,7 @@ theorem finite_wordCylinder_of_rePred_tsum_ne_top {A : List Bool → Prop} (hA :
 /-- If an r.e. predicate `A : List Bool → Prop` satisfies `∑' σ : {σ | A σ}, 2⁻¹ ^ |σ| ≠ ⊤`, then
 for every Martin-Löf random `X`, `A (prefixWord X n)` holds for only finitely many `n : ℕ`. -/
 theorem finite_prefixWord_of_rePred_tsum_ne_top {A : List Bool → Prop} (hA : REPred A)
-    (hsum : (∑' σ : {σ : List Bool | A σ}, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length) ≠ ⊤)
+    (hsum : (∑' σ : {σ : List Bool | A σ}, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length) ≠ ⊤)
     {X : ℕ → Bool} (hX : IsMartinLofRandom X) :
     {n : ℕ | A (prefixWord X n)}.Finite := by
   have hfin := finite_wordCylinder_of_rePred_tsum_ne_top hA hsum hX

@@ -6,7 +6,7 @@ public import Mathlib.NumberTheory.Harmonic.Defs
 public import Mathlib.Probability.Process.HittingTime
 public import PaperLib.Probability.CoveringHittingTimes.MeanHitting
 
-import TauCeti.Probability.Distributions.Uniform.Finite
+import PaperLib.Probability.CoveringHittingTimes.PartialCouponCollector
 import TauCeti.Data.Finset.Basic
 import Mathlib.Data.Finset.Powerset
 import Mathlib.NumberTheory.Harmonic.Bounds
@@ -71,6 +71,12 @@ on `ℕ → α`:
   `MeasureTheory.toReal_lintegral_familyHittingTime_fin_two_singleton_univ`,
   `MeasureTheory.lintegral_familyHittingTime_univ_eq_zero`:
   concrete non-vacuity and `∅ ∈ ℱ` boundary witnesses under standard Lean axioms.
+
+## References
+
+* Avital Boruchovsky, Ohad Elishco, Ryan Gabrys, Anina Gruica, Itzhak Tamo, et al., *Making It
+  to First: The Random Access Problem in DNA Storage*, arXiv:2501.12274 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -134,11 +140,11 @@ theorem measurable_prefixFinset {α : Type*} [DecidableEq α] [MeasurableSpace �
 enters a target family `ℱ : Set (Finset α)`, starting from step `0`. -/
 noncomputable def familyHittingTime {α : Type*} [DecidableEq α] (ℱ : Set (Finset α))
     (ω : ℕ → α) : WithTop ℕ :=
-  hittingAfter (fun m x ↦ prefixFinset x m) ℱ 0 ω
+  Function.hittingAfter (prefixFinset ω) ℱ 0
 
 /-- Definitional expansion of `MeasureTheory.familyHittingTime`. -/
 theorem familyHittingTime_def {α : Type*} [DecidableEq α] (ℱ : Set (Finset α)) (ω : ℕ → α) :
-    familyHittingTime ℱ ω = hittingAfter (fun m x ↦ prefixFinset x m) ℱ 0 ω := by
+    familyHittingTime ℱ ω = Function.hittingAfter (prefixFinset ω) ℱ 0 := by
   rfl
 
 /-- For an upward-closed family `ℱ : Set (Finset α)`, the hitting time `familyHittingTime ℱ ω` is
@@ -148,14 +154,14 @@ theorem coe_succ_le_familyHittingTime_iff {α : Type*} [DecidableEq α] {ℱ : S
     (hUp : IsUpperSet ℱ) (ω : ℕ → α) (k : ℕ) :
     ((k + 1 : ℕ) : WithTop ℕ) ≤ familyHittingTime ℱ ω ↔ prefixFinset ω k ∉ ℱ := by
   rw [familyHittingTime_def]
-  have hle : (((k + 1 : ℕ) : WithTop ℕ) ≤ hittingAfter (fun m x ↦ prefixFinset x m) ℱ 0 ω) ↔
-      ¬ (hittingAfter (fun m x ↦ prefixFinset x m) ℱ 0 ω ≤ (WithTop.some k)) := by
-    cases hittingAfter (fun m x ↦ prefixFinset x m) ℱ 0 ω with
+  have hle : (((k + 1 : ℕ) : WithTop ℕ) ≤ Function.hittingAfter (prefixFinset ω) ℱ 0) ↔
+      ¬ (Function.hittingAfter (prefixFinset ω) ℱ 0 ≤ (WithTop.some k)) := by
+    cases Function.hittingAfter (prefixFinset ω) ℱ 0 with
     | top => simp
     | coe n =>
       exact WithTop.coe_le_coe.trans
         ((show k + 1 ≤ n ↔ ¬ n ≤ k by omega).trans WithTop.coe_le_coe.not.symm)
-  rw [hle, hittingAfter_le_iff]
+  rw [hle, Function.hittingAfter_le_iff]
   constructor
   · intro h hk
     exact h ⟨k, ⟨Nat.zero_le k, le_rfl⟩, hk⟩
@@ -168,9 +174,7 @@ theorem familyHittingTime_eq_zero_of_empty_mem {α : Type*} [DecidableEq α] {�
     (hEmpty : ∅ ∈ ℱ) (ω : ℕ → α) :
     familyHittingTime ℱ ω = 0 := by
   rw [familyHittingTime_def]
-  refine le_antisymm ?_ (le_hittingAfter ω)
-  exact hittingAfter_le_of_mem (u := fun m x ↦ prefixFinset x m) (s := ℱ) (n := 0) (i := 0)
-    (ω := ω) le_rfl (by simpa using hEmpty)
+  exact Function.hittingAfter_eq_start (by simpa using hEmpty)
 
 /-- On a finite discrete measurable state space `α`, `familyHittingTime ℱ` is measurable on
 `ℕ → α` for every family `ℱ : Set (Finset α)`. -/
@@ -183,7 +187,7 @@ theorem measurable_familyHittingTime {α : Type*} [Finite α] [DecidableEq α] [
     intro m
     let g : (∀ _i : Finset.Iic m, α) → Finset α := fun y ↦
       (Finset.range m).attach.image fun j ↦
-        y ⟨j.1, Finset.mem_Iic.mpr (Nat.le_of_lt (Finset.mem_range.mp j.2))⟩
+        y ⟨j.val, Finset.mem_Iic.mpr (Nat.le_of_lt (Finset.mem_range.mp j.property))⟩
     have hg : Measurable g := measurable_of_countable g
     have heq : (fun ω : ℕ → α ↦ prefixFinset ω m) =
         g ∘ Preorder.frestrictLe (π := fun _ : ℕ ↦ α) m := by
@@ -204,22 +208,28 @@ end PrefixAndHitting
 section IidUniform
 
 /-- The infinite i.i.d. uniform product probability measure on `ℕ → α` for a finite nonempty
-measurable state space `α`. -/
+measurable state space `α`, factored onto `ProbabilityTheory.uniformOnSeqMeasure`. -/
+@[nolint unusedArguments]
 noncomputable def iidUniformMeasure (α : Type*) [Fintype α] [Nonempty α] [MeasurableSpace α] :
     Measure (ℕ → α) :=
-  Measure.infinitePiNat fun _ ↦ uniformOn (Set.univ : Set α)
+  uniformOnSeqMeasure α
 
 /-- Definitional expansion of `MeasureTheory.iidUniformMeasure`. -/
 theorem iidUniformMeasure_def (α : Type*) [Fintype α] [Nonempty α] [MeasurableSpace α] :
     iidUniformMeasure α = Measure.infinitePiNat fun _ ↦ uniformOn (Set.univ : Set α) := by
-  rfl
+  have : IsProbabilityMeasure (uniformOn (Set.univ : Set α)) :=
+    isProbabilityMeasure_uniformOn' Set.finite_univ Set.univ_nonempty MeasurableSet.univ
+  change uniformOnSeqMeasure α = _
+  rw [uniformOnSeqMeasure_def]
+  exact IsProjectiveLimit.unique (Measure.isProjectiveLimit_infinitePi _)
+    (Measure.isProjectiveLimit_infinitePiNat _)
 
 /-- For a finite nonempty measurable state space `α`, `iidUniformMeasure α` is a probability
 measure on `ℕ → α`. -/
 instance isProbabilityMeasure_iidUniformMeasure (α : Type*) [Fintype α] [Nonempty α]
     [MeasurableSpace α] :
     IsProbabilityMeasure (iidUniformMeasure α) := by
-  rw [iidUniformMeasure_def]
+  change IsProbabilityMeasure (uniformOnSeqMeasure α)
   infer_instance
 
 /-- Under `iidUniformMeasure α`, the real probability that the first `k` samples all fall inside a
@@ -228,20 +238,16 @@ theorem iidUniformMeasure_prefixFinset_subset {α : Type*} [Fintype α] [Nonempt
     [MeasurableSpace α] [DiscreteMeasurableSpace α] (T : Finset α) (k : ℕ) :
     (iidUniformMeasure α).real {ω | prefixFinset ω k ⊆ T} =
       ((T.card : ℝ) / Fintype.card α) ^ k := by
-  let I : Finset ℕ := Finset.range k
-  let E : Set (I → α) := Set.univ.pi fun _ : I ↦ (T : Set α)
-  have hEm : MeasurableSet E :=
-    MeasurableSet.univ_pi fun _ ↦ T.measurableSet
-  have hpre : {ω : ℕ → α | prefixFinset ω k ⊆ T} = I.restrict ⁻¹' E := by
+  have hset : {ω : ℕ → α | prefixFinset ω k ⊆ T} = {ω : ℕ → α | ∀ j < k, ω j ∉ Tᶜ} := by
     ext ω
-    simp [I, E, prefixFinset_def, Finset.image_subset_iff]
-  have hprob : (iidUniformMeasure α) {ω | prefixFinset ω k ⊆ T} =
-      ∏ _i : I, uniformOn (Set.univ : Set α) (T : Set α) := by
-    rw [hpre, iidUniformMeasure_def, ← Measure.map_apply (Finset.measurable_restrict I) hEm,
-      Measure.infinitePiNat_map_restrict (fun _ : ℕ ↦ uniformOn (Set.univ : Set α)) I,
-      Measure.pi_pi]
-  rw [measureReal_def, hprob, Finset.prod_const, Finset.card_univ, Fintype.card_coe,
-    Finset.card_range, ENNReal.toReal_pow, ← measureReal_def, Finset.uniformOn_univ_real_finset]
+    simp [prefixFinset_def, Finset.image_subset_iff]
+  rw [show iidUniformMeasure α = uniformOnSeqMeasure α from rfl, hset,
+    uniformOnSeqMeasure_forall_lt_not_mem_real Tᶜ k, Finset.card_compl,
+    Nat.cast_sub (Finset.card_le_univ T)]
+  have hn0 : (Fintype.card α : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  congr 1
+  field_simp [hn0]
+  ring
 
 private lemma sum_powerset_neg_one_pow_card_sub_indicator {α : Type*} [DecidableEq α]
     (R S : Finset α) :

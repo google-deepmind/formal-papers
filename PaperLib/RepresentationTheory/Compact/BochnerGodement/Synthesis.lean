@@ -244,7 +244,7 @@ private lemma sum_bochnerTerm_eq_fourierSynthesis (models : ι → IrrepModel �
     (A : ∀ i : ι, EuclideanSpace ℂ (Fin (models i).dim) →L[ℂ]
       EuclideanSpace ℂ (Fin (models i).dim)) :
     ∑ i ∈ S, bochnerTerm (models i) (A i) = fourierSynthesis models S A := by
-  ext x; rw [ContinuousMap.sum_apply, fourierSynthesis_apply]
+  ext x; rw [sum_apply, fourierSynthesis_apply]
   exact Finset.sum_congr rfl fun i _ ↦ bochnerTerm_apply (models i) (A i) x
 
 /-- **Single-block Fourier inversion for `bochnerTerm`:**

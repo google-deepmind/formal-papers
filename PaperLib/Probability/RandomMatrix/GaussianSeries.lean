@@ -10,7 +10,9 @@ import Mathlib.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
 # Symmetric Gaussian Matrix Series and the Oliveira–Tropp Operator-Norm Bound
@@ -863,7 +865,7 @@ theorem integral_opNorm_gaussianMatrixSeries_le
     have h1 : Real.sqrt (2 * p : ℝ) ^ (2 * p) = (2 * p : ℝ) ^ p := by
       rw [pow_mul, Real.sq_sqrt (by positivity : 0 ≤ (2 * p : ℝ))]
     have h2 : Real.exp (Real.log k / (2 * p : ℝ)) ^ (2 * p) = (k : ℝ) := by
-      rw [← Real.exp_nat_mul]
+      rw [← exp_natCast_mul]
       have hexp_arg : ((2 * p : ℕ) : ℝ) * (Real.log k / (2 * p : ℝ)) = Real.log k := by
         push_cast
         have h2p : (2 * (p : ℝ)) ≠ 0 := by positivity
@@ -878,7 +880,7 @@ theorem integral_opNorm_gaussianMatrixSeries_le
       5 * Real.sqrt (Real.log k) := by
     refine (sq_le_sq₀ (by positivity) (by positivity)).mp ?_
     rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity : 0 ≤ (2 * p : ℝ)),
-      Real.sq_sqrt hlogk_pos.le, ← Real.exp_nat_mul]
+      Real.sq_sqrt hlogk_pos.le, ← exp_natCast_mul]
     have harg : (2 : ℕ) * (Real.log k / (2 * p : ℝ)) = Real.log k / (p : ℝ) := by
       push_cast; field_simp
     rw [harg]

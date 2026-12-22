@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Data.Rat.FactorialDigits
 
+import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Data.Finsupp.Order
 import Mathlib.Order.SuccPred.Nat
@@ -57,7 +58,7 @@ private lemma support_finsetSum_eq_biUnion {ι : Type*} (s : Finset ι) (d : ι 
 lemma isFactorialDigits_sum_of_le {ι : Type*} {s : Finset ι} {d : ι → ℤ →₀ ℕ}
     (hle : ∀ t : ℤ, (∑ i ∈ s, d i t) ≤ t.natAbs) : IsFactorialDigits (∑ i ∈ s, d i) := by
   rw [isFactorialDigits_iff]
-  intro t; rw [Finsupp.finsetSum_apply]; exact hle t
+  intro t; rw [sum_apply]; exact hle t
 
 /-- Scalar multiple $p \bullet d$ satisfies `Rat.IsFactorialDigits` when $p \cdot d(t) \le |t|$. -/
 lemma isFactorialDigits_nsmul_of_le {p : ℕ} {d : ℤ →₀ ℕ}
@@ -240,7 +241,7 @@ theorem factorialDigits_nsmul_add_nsmul {β γ : ℚ} {k p q : ℕ}
     (hk : ∀ t ∈ β.factorialDom ∪ γ.factorialDom, k ≤ t.natAbs) (hp : p ≤ k) (hq : q ≤ k) :
     (p • β + q • γ).factorialDigits = p • β.factorialDigits + q • γ.factorialDigits := by
   refine factorialDigits_of_isFactorialDigits (isFactorialDigits_add_of_le fun t ↦ ?_) ?_
-  · simp only [Finsupp.coe_nsmul, Pi.smul_apply, smul_eq_mul]
+  · simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     by_cases htβ : t ∈ β.factorialDom
     · have hγ0 : γ.factorialDigits t = 0 := by
         have := Finset.disjoint_left.mp hd htβ; rwa [mem_factorialDom, not_not] at this
@@ -558,7 +559,7 @@ private lemma factorialDigits_symm_pair {k : ℕ} (hk : 1 ≤ k) :
 private lemma factorialDomNeg_symm_pair {k : ℕ} (hk : 1 ≤ k) :
     (factorialBasis (-(k : ℤ)) + factorialBasis (k : ℤ)).factorialDomNeg = {-(k : ℤ)} := by
   ext t; simp only [mem_factorialDomNeg, mem_factorialDom, factorialDigits_symm_pair hk,
-    Finsupp.coe_add, Pi.add_apply, mem_singleton]
+    FunLike.coe_add, Pi.add_apply, mem_singleton]
   by_cases h1 : t = -(k : ℤ)
   · subst h1; rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne (by omega)]; omega
   · by_cases h2 : t = (k : ℤ)
@@ -568,7 +569,7 @@ private lemma factorialDomNeg_symm_pair {k : ℕ} (hk : 1 ≤ k) :
 private lemma factorialDomPos_symm_pair {k : ℕ} (hk : 1 ≤ k) :
     (factorialBasis (-(k : ℤ)) + factorialBasis (k : ℤ)).factorialDomPos = {(k : ℤ)} := by
   ext t; simp only [mem_factorialDomPos, mem_factorialDom, factorialDigits_symm_pair hk,
-    Finsupp.coe_add, Pi.add_apply, mem_singleton]
+    FunLike.coe_add, Pi.add_apply, mem_singleton]
   by_cases h1 : t = -(k : ℤ)
   · subst h1; rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne (by omega)]; omega
   · by_cases h2 : t = (k : ℤ)

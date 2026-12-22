@@ -21,6 +21,11 @@ lattice non-frame sharpness.
 - Concrete witnesses & sharpness (`Gabor`):
   `exists_gaborFrame_indicator_unitCube_finTwo`,
   `not_isHilbertFrame_indicator_unitCube_of_one_lt`.
+
+## References
+
+* Philipp Grohs, Lukas Liehr, *Non-uniqueness theory in sampled STFT phase retrieval*,
+  arXiv:2207.05628 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1145,7 +1150,7 @@ theorem exists_gaborSetFrame_of_memEuclidWienerSpace {g : EuclideanSpace ℝ (Fi
         {z | (∃ k : Fin d → ℤ, z.1 = α • euclidIntVec k) ∧
           (∃ m : Fin d → ℤ, z.2 = β • euclidIntVec m)}
       ∃ A B : ℝ, InnerProductSpace.IsHilbertFrame ℂ
-        (fun z : ↥ℒ ↦ euclidTimeFreqShiftLp z.1.1 z.1.2 (hg.memLp_two.toLp g)) A B := by
+        (fun z : ↥ℒ ↦ euclidTimeFreqShiftLp z.val.1 z.val.2 (hg.memLp_two.toLp g)) A B := by
   obtain ⟨β₀, hβ₀, hframe⟩ := exists_gaborFrame_of_memEuclidWienerSpace hg hα ha hbounds
   refine ⟨β₀, hβ₀, fun β hβ hβle ↦ ?_⟩
   obtain ⟨A, B, hf⟩ := hframe β hβ hβle
@@ -1156,12 +1161,14 @@ theorem exists_gaborSetFrame_of_memEuclidWienerSpace {g : EuclideanSpace ℝ (Fi
     ⟨(α • euclidIntVec km.1, β • euclidIntVec km.2), ⟨⟨km.1, rfl⟩, ⟨km.2, rfl⟩⟩⟩
   have hφ_bij : Function.Bijective φ :=
     ⟨fun ⟨k₁, m₁⟩ ⟨k₂, m₂⟩ h ↦ Prod.ext
-        (euclidIntVec_injective (smul_right_injective _ hα.ne' (congrArg (fun z : ↥ℒ ↦ z.1.1) h)))
-        (euclidIntVec_injective (smul_right_injective _ hβ.ne' (congrArg (fun z : ↥ℒ ↦ z.1.2) h))),
+        (euclidIntVec_injective
+          (smul_right_injective _ hα.ne' (congrArg (fun z : ↥ℒ ↦ z.val.1) h)))
+        (euclidIntVec_injective
+          (smul_right_injective _ hβ.ne' (congrArg (fun z : ↥ℒ ↦ z.val.2) h))),
       fun ⟨⟨_, _⟩, ⟨⟨k, hk⟩, ⟨m, hm⟩⟩⟩ ↦ ⟨(k, m), Subtype.ext (Prod.ext hk.symm hm.symm)⟩⟩
   let σ : ↥ℒ ≃ (Fin d → ℤ) × (Fin d → ℤ) := (Equiv.ofBijective φ hφ_bij).symm
   refine ⟨A, B, ?_⟩
-  have hcomp : (fun z : ↥ℒ ↦ euclidTimeFreqShiftLp z.1.1 z.1.2 (hg.memLp_two.toLp g)) =
+  have hcomp : (fun z : ↥ℒ ↦ euclidTimeFreqShiftLp z.val.1 z.val.2 (hg.memLp_two.toLp g)) =
       (fun km : (Fin d → ℤ) × (Fin d → ℤ) ↦
         euclidTimeFreqShiftLp (α • euclidIntVec km.1) (β • euclidIntVec km.2)
           (hg.memLp_two.toLp g)) ∘ σ := funext fun z ↦ by

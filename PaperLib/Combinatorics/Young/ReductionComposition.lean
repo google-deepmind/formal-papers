@@ -35,9 +35,14 @@ deduces the injectivity of `redFinset` and `redCol`:
   `SymplecticTableau.watanabeStep_eq_redCol`: Watanabe Proposition 4.4.1 and Corollary 4.4.3.
 - `SymplecticTableau.redFinset_injOn_card`, `SymplecticTableau.redCol_toColFinset_injective`,
   `SymplecticTableau.redCol_sigma_injective`: injectivity of single-column symplectic reduction.
+
+## References
+
+* Olga Azenhas, *The inverse reduction map of a symplectic column by decreasing the rank by
+  one*, arXiv:2607.25976 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SymplecticTableau
 
@@ -58,9 +63,9 @@ private theorem paritySwap_of_odd {x : ℕ} (hx : ¬ Even x) : paritySwap x = x 
   rfl
 
 private theorem ofColFinset_singleton_apply {m a : ℕ} (ha : a ∈ range m) :
-    (ofColFinset {a} (singleton_subset_iff.mpr ha) (card_singleton a)).1 0 0 = a := by
+    (ofColFinset {a} (singleton_subset_iff.mpr ha) (card_singleton a)).val 0 0 = a := by
   have hmem :
-      (ofColFinset {a} (singleton_subset_iff.mpr ha) (card_singleton a)).1 0 0 ∈
+      (ofColFinset {a} (singleton_subset_iff.mpr ha) (card_singleton a)).val 0 0 ∈
         toColFinset (ofColFinset {a} (singleton_subset_iff.mpr ha) (card_singleton a)) :=
     (mem_toColFinset _).mpr ⟨0, by simp, rfl⟩
   rw [toColFinset_ofColFinset, mem_singleton] at hmem
@@ -99,12 +104,12 @@ private theorem heq_toColFinset_eq {m t₁ t₂ : ℕ} (ht : t₁ = t₂)
 /-- Detaches the largest (bottom-most) entry of a nonempty single-column tableau `T` of height
 `l + 1`, producing a pair `(a, T')` where `a` is a height-1 column strictly exceeding all entries of
 `T'`. -/
-def colSplitTop {m l : ℕ} (T : BoundedSSYT m (vertical (l + 1))) :
+@[expose] def colSplitTop {m l : ℕ} (T : BoundedSSYT m (vertical (l + 1))) :
     {p : BoundedSSYT m (vertical 1) × BoundedSSYT m (vertical l) //
-      ∀ x ∈ toColFinset p.2, x < p.1.1 0 0} :=
-  ⟨(ofColFinset {T.1 l 0} (singleton_subset_iff.mpr (mem_range.mpr (T.property l 0 (by simp))))
+      ∀ x ∈ toColFinset p.2, x < p.1.val 0 0} :=
+  ⟨(ofColFinset {T.val l 0} (singleton_subset_iff.mpr (mem_range.mpr (T.property l 0 (by simp))))
       (card_singleton _),
-    ofColFinset ((toColFinset T).erase (T.1 l 0))
+    ofColFinset ((toColFinset T).erase (T.val l 0))
       ((erase_subset _ _).trans (toColFinset_subset_range T))
       (by
         rw [card_erase_of_mem ((mem_toColFinset T).mpr ⟨l, by simp, rfl⟩),
@@ -120,41 +125,41 @@ def colSplitTop {m l : ℕ} (T : BoundedSSYT m (vertical (l + 1))) :
 /-- Entry finset of the top singleton column produced by `colSplitTop`. -/
 @[simp, grind =]
 theorem toColFinset_colSplitTop_fst {m l : ℕ} (T : BoundedSSYT m (vertical (l + 1))) :
-    toColFinset (colSplitTop T).1.1 = {T.1 l 0} := by
+    toColFinset (colSplitTop T).val.1 = {T.val l 0} := by
   simp [colSplitTop]
 
 /-- Entry finset of the remaining sub-column produced by `colSplitTop`. -/
 @[simp, grind =]
 theorem toColFinset_colSplitTop_snd {m l : ℕ} (T : BoundedSSYT m (vertical (l + 1))) :
-    toColFinset (colSplitTop T).1.2 = (toColFinset T).erase (T.1 l 0) := by
+    toColFinset (colSplitTop T).val.2 = (toColFinset T).erase (T.val l 0) := by
   simp [colSplitTop]
 
 private theorem colSplitTop_fst_apply {m l : ℕ} (T : BoundedSSYT m (vertical (l + 1))) :
-    (colSplitTop T).1.1.1 0 0 = T.1 l 0 := by
-  have hmem : (colSplitTop T).1.1.1 0 0 ∈ toColFinset (colSplitTop T).1.1 :=
+    (colSplitTop T).val.1.val 0 0 = T.val l 0 := by
+  have hmem : (colSplitTop T).val.1.val 0 0 ∈ toColFinset (colSplitTop T).val.1 :=
     (mem_toColFinset _).mpr ⟨0, by simp, rfl⟩
   rw [toColFinset_colSplitTop_fst, mem_singleton] at hmem
   exact hmem
 
 /-- Adjoins a height-1 column `p.1` strictly below a height-`t` column `p.2` at the bottom,
 producing a single-column tableau of height `t + 1`. -/
-def colAppendTop {m t : ℕ}
+@[expose] def colAppendTop {m t : ℕ}
     (p : {p : BoundedSSYT m (vertical 1) × BoundedSSYT m (vertical t) //
-      ∀ x ∈ toColFinset p.2, x < p.1.1 0 0}) :
+      ∀ x ∈ toColFinset p.2, x < p.1.val 0 0}) :
     BoundedSSYT m (vertical (t + 1)) :=
-  let a := p.1.1.1 0 0
-  have ha_mem : a ∈ range m := mem_range.mpr (p.1.1.property 0 0 (by simp))
-  have ha_not : a ∉ toColFinset p.1.2 := fun h ↦ lt_irrefl a (p.2 a h)
-  ofColFinset (insert a (toColFinset p.1.2))
-    (insert_subset ha_mem (toColFinset_subset_range p.1.2))
+  let a := p.val.1.val 0 0
+  have ha_mem : a ∈ range m := mem_range.mpr (p.val.1.property 0 0 (by simp))
+  have ha_not : a ∉ toColFinset p.val.2 := fun h ↦ lt_irrefl a (p.property a h)
+  ofColFinset (insert a (toColFinset p.val.2))
+    (insert_subset ha_mem (toColFinset_subset_range p.val.2))
     (by rw [card_insert_of_notMem ha_not, card_toColFinset])
 
 /-- Entry finset of `colAppendTop p`. -/
 @[simp, grind =]
 theorem toColFinset_colAppendTop {m t : ℕ}
     (p : {p : BoundedSSYT m (vertical 1) × BoundedSSYT m (vertical t) //
-      ∀ x ∈ toColFinset p.2, x < p.1.1 0 0}) :
-    toColFinset (colAppendTop p) = insert (p.1.1.1 0 0) (toColFinset p.1.2) := by
+      ∀ x ∈ toColFinset p.2, x < p.1.val 0 0}) :
+    toColFinset (colAppendTop p) = insert (p.val.1.val 0 0) (toColFinset p.val.2) := by
   simp [colAppendTop]
 
 /-- Left inverse relation between `colAppendTop` and `colSplitTop`. -/
@@ -169,15 +174,15 @@ theorem colAppendTop_colSplitTop {m l : ℕ} (T : BoundedSSYT m (vertical (l + 1
 @[simp, grind =]
 theorem colSplitTop_colAppendTop {m t : ℕ}
     (p : {p : BoundedSSYT m (vertical 1) × BoundedSSYT m (vertical t) //
-      ∀ x ∈ toColFinset p.2, x < p.1.1 0 0}) :
+      ∀ x ∈ toColFinset p.2, x < p.1.val 0 0}) :
     colSplitTop (colAppendTop p) = p := by
   apply Subtype.ext
-  have h_eq : (colAppendTop p).1 t 0 = p.1.1.1 0 0 := by
+  have h_eq : (colAppendTop p).val t 0 = p.val.1.val 0 0 := by
     let T := colAppendTop p
-    have ht : T.1 t 0 ∈ insert (p.1.1.1 0 0) (toColFinset p.1.2) := by
+    have ht : T.val t 0 ∈ insert (p.val.1.val 0 0) (toColFinset p.val.2) := by
       rw [← toColFinset_colAppendTop p]
       exact (mem_toColFinset T).mpr ⟨t, by simp, rfl⟩
-    have ha : p.1.1.1 0 0 ∈ toColFinset T := by
+    have ha : p.val.1.val 0 0 ∈ toColFinset T := by
       rw [toColFinset_colAppendTop]; exact mem_insert_self _ _
     obtain ⟨i, hi, hie⟩ := (mem_toColFinset T).mp ha
     rcases eq_or_lt_of_le (by omega : i ≤ t) with rfl | hlt
@@ -186,7 +191,7 @@ theorem colSplitTop_colAppendTop {m t : ℕ}
       rw [hie] at hlt2
       rcases mem_insert.mp ht with h | h
       · omega
-      · exact absurd (hlt2.trans (p.2 _ h)) (lt_irrefl _)
+      · exact absurd (hlt2.trans (p.property _ h)) (lt_irrefl _)
   ext1 <;> apply toColFinset_injective
   · rw [toColFinset_colSplitTop_fst, h_eq]
     ext z
@@ -197,24 +202,24 @@ theorem colSplitTop_colAppendTop {m t : ℕ}
       obtain rfl : i = 0 := by omega
       rfl
   · rw [toColFinset_colSplitTop_snd, toColFinset_colAppendTop, h_eq, erase_insert]
-    exact fun h ↦ lt_irrefl _ (p.2 _ h)
+    exact fun h ↦ lt_irrefl _ (p.property _ h)
 
 /-- Parity-swapped complement map `K : BoundedSSYT (2 * n) (vertical 1) →
 BoundedSSYT (2 * n) (vertical (2 * n - 1))`. -/
-def colK {n : ℕ} (T : BoundedSSYT (2 * n) (vertical 1)) :
+@[expose] def colK {n : ℕ} (T : BoundedSSYT (2 * n) (vertical 1)) :
     BoundedSSYT (2 * n) (vertical (2 * n - 1)) :=
-  colComplement (paritySwap (T.1 0 0))
+  colComplement (paritySwap (T.val 0 0))
     ((paritySwap_lt_two_mul_iff _ _).mpr (T.property 0 0 (by simp)))
 
 /-- Entry finset of `colK T`. -/
 @[simp, grind =]
 theorem toColFinset_colK {n : ℕ} (T : BoundedSSYT (2 * n) (vertical 1)) :
-    toColFinset (colK T) = (range (2 * n)).erase (paritySwap (T.1 0 0)) :=
+    toColFinset (colK T) = (range (2 * n)).erase (paritySwap (T.val 0 0)) :=
   toColFinset_colComplement _ _
 
 /-- Inverse of `colK`, extracting the parity swap of the unique missing element in
 `Finset.range (2 * n)`. -/
-def colKInv {n : ℕ} (hn : 0 < n) (T : BoundedSSYT (2 * n) (vertical (2 * n - 1))) :
+@[expose] def colKInv {n : ℕ} (hn : 0 < n) (T : BoundedSSYT (2 * n) (vertical (2 * n - 1))) :
     BoundedSSYT (2 * n) (vertical 1) :=
   let miss := range (2 * n) \ toColFinset T
   have hmiss : miss.card = 1 := by
@@ -252,7 +257,7 @@ theorem toColFinset_colKInv {n : ℕ} (hn : 0 < n)
 theorem colKInv_colK {n : ℕ} (hn : 0 < n) (T : BoundedSSYT (2 * n) (vertical 1)) :
     colKInv hn (colK T) = T := by
   apply toColFinset_injective
-  have hx : paritySwap (T.1 0 0) < 2 * n :=
+  have hx : paritySwap (T.val 0 0) < 2 * n :=
     (paritySwap_lt_two_mul_iff _ _).mpr (T.property 0 0 (by simp))
   rw [toColFinset_colKInv hn (colK T) hx (toColFinset_colK T), paritySwap_paritySwap]
   ext z
@@ -274,8 +279,8 @@ theorem colK_colKInv {n : ℕ} (hn : 0 < n) (T : BoundedSSYT (2 * n) (vertical (
   obtain ⟨hx_lt, hT_eq⟩ :=
     erase_unique_of_card_sdiff_one (toColFinset_subset_range T) hmiss hne
   apply toColFinset_injective
-  have h0 : (colKInv hn T).1 0 0 = paritySwap ((range (2 * n) \ toColFinset T).min' hne) := by
-    have hmem : (colKInv hn T).1 0 0 ∈ toColFinset (colKInv hn T) :=
+  have h0 : (colKInv hn T).val 0 0 = paritySwap ((range (2 * n) \ toColFinset T).min' hne) := by
+    have hmem : (colKInv hn T).val 0 0 ∈ toColFinset (colKInv hn T) :=
       (mem_toColFinset _).mpr ⟨0, by simp, rfl⟩
     rw [toColFinset_colKInv hn T hx_lt hT_eq, mem_singleton] at hmem
     exact hmem
@@ -284,7 +289,7 @@ theorem colK_colKInv {n : ℕ} (hn : 0 < n) (T : BoundedSSYT (2 * n) (vertical (
 
 /-- Terminal projection `π` mapping the length-2 non-symplectic column `(0, 1)` to `∅` and
 leaving all other single-column tableaux unchanged. -/
-def colPi {n : ℕ} (p : Σ t, BoundedSSYT (2 * n) (vertical t)) :
+@[expose] def colPi {n : ℕ} (p : Σ t, BoundedSSYT (2 * n) (vertical t)) :
     Σ t, BoundedSSYT (2 * n) (vertical t) :=
   if _ : p.1 = 2 ∧ toColFinset p.2 = {0, 1} then
     ⟨0, ofColFinset ∅ (empty_subset _) card_empty⟩
@@ -326,7 +331,7 @@ private theorem toColFinset_colPi {n : ℕ} (p : Σ t, BoundedSSYT (2 * n) (vert
 
 /-- The pre-projection step of Watanabe's inductive decomposition on a finset `s ⊆ range (2 * n)`
 (before applying `colPi`), computing `(a, s') ↦ (s(a)^∨, s') ↦ R ↦ (red, id) ↦ R ↦ (b_t, b')`. -/
-def watanabePreStepFinset (n : ℕ) (s : Finset ℕ) (hs : s.Nonempty) : ℕ × Finset ℕ :=
+@[expose] def watanabePreStepFinset (n : ℕ) (s : Finset ℕ) (hs : s.Nonempty) : ℕ × Finset ℕ :=
   let a := s.max' hs
   let s' := s.erase a
   let k0 := (range (2 * n)).erase (paritySwap a)
@@ -348,12 +353,13 @@ private theorem watanabePreStepFinset_pos {n : ℕ} {s : Finset ℕ} (hs : s.Non
       let kb := columnRMatrixFinset (redFinset cd.1) cd.2
       (paritySwap ((range (2 * n) \ kb.1).min' hne), kb.2) := by
   rw [watanabePreStepFinset]
+  dsimp only
   split_ifs with h
   · rfl
   · exact absurd hne h
 
 /-- The full Watanabe composition on finsets (applying `colPi`). -/
-def watanabeStepFinset (n : ℕ) (s : Finset ℕ) (hs : s.Nonempty) : Finset ℕ :=
+@[expose] def watanabeStepFinset (n : ℕ) (s : Finset ℕ) (hs : s.Nonempty) : Finset ℕ :=
   let res := watanabePreStepFinset n s hs
   let b := insert res.1 res.2
   if b.card = 2 ∧ b = {0, 1} then ∅ else b
@@ -842,6 +848,7 @@ theorem watanabeStepFinset_eq {n : ℕ} {s : Finset ℕ} (hs : s.Nonempty)
     watanabeStepFinset n s hs = redFinset s := by
   have ⟨_, hpre⟩ := watanabePreStepFinset_eq hs hs_sub hs_card
   rw [watanabeStepFinset]
+  dsimp only
   rw [hpre]
   by_cases h1 : Even s.card ∧ s = range s.card
   · rw [ite_eq_left_iff.mpr fun h ↦ absurd h1 h]
@@ -857,7 +864,7 @@ theorem watanabeStepFinset_eq {n : ℕ} {s : Finset ℕ} (hs : s.Nonempty)
     · rfl
 
 private theorem max'_toColFinset {m l : ℕ} (T : BoundedSSYT m (vertical (l + 1)))
-    (hne : (toColFinset T).Nonempty) : (toColFinset T).max' hne = T.1 l 0 := by
+    (hne : (toColFinset T).Nonempty) : (toColFinset T).max' hne = T.val l 0 := by
   refine le_antisymm (max'_le _ _ _ fun z hz ↦ ?_)
     (le_max' _ _ ((mem_toColFinset T).mpr ⟨l, by simp, rfl⟩))
   obtain ⟨i, hi, rfl⟩ := (mem_toColFinset T).mp hz
@@ -898,28 +905,28 @@ private theorem watanabe_kb_card_sdiff {n : ℕ} {s : Finset ℕ} (hs : s.Nonemp
 private theorem watanabe_pre_step_cols_eq {n l : ℕ} (hn_pos : 0 < n)
     (T : BoundedSSYT (2 * n) (vertical (l + 2))) (hne : (toColFinset T).Nonempty) :
     let p := colSplitTop T
-    let cd := columnRMatrix (colK p.1.1, p.1.2)
+    let cd := columnRMatrix (colK p.val.1, p.val.2)
     let kb := columnRMatrix (redCol cd.1, cd.2)
     let btop := colKInv hn_pos kb.1
-    watanabePreStepFinset n (toColFinset T) hne = (btop.1 0 0, toColFinset kb.2) := by
+    watanabePreStepFinset n (toColFinset T) hne = (btop.val 0 0, toColFinset kb.2) := by
   intro p cd kb btop
   have hmax := max'_toColFinset T hne
-  have htop_fst : p.1.1.1 0 0 = T.1 (l + 1) 0 := colSplitTop_fst_apply T
+  have htop_fst : p.val.1.val 0 0 = T.val (l + 1) 0 := colSplitTop_fst_apply T
   have hk_eq : toColFinset kb.1 =
       (columnRMatrixFinset (redFinset (columnRMatrixFinset
-        ((range (2 * n)).erase (paritySwap (T.1 (l + 1) 0)))
-        ((toColFinset T).erase (T.1 (l + 1) 0))).1)
+        ((range (2 * n)).erase (paritySwap (T.val (l + 1) 0)))
+        ((toColFinset T).erase (T.val (l + 1) 0))).1)
         (columnRMatrixFinset
-        ((range (2 * n)).erase (paritySwap (T.1 (l + 1) 0)))
-        ((toColFinset T).erase (T.1 (l + 1) 0))).2).1 := by
+        ((range (2 * n)).erase (paritySwap (T.val (l + 1) 0)))
+        ((toColFinset T).erase (T.val (l + 1) 0))).2).1 := by
     simp [kb, cd, p, htop_fst]
   have hb_eq : toColFinset kb.2 =
       (columnRMatrixFinset (redFinset (columnRMatrixFinset
-        ((range (2 * n)).erase (paritySwap (T.1 (l + 1) 0)))
-        ((toColFinset T).erase (T.1 (l + 1) 0))).1)
+        ((range (2 * n)).erase (paritySwap (T.val (l + 1) 0)))
+        ((toColFinset T).erase (T.val (l + 1) 0))).1)
         (columnRMatrixFinset
-        ((range (2 * n)).erase (paritySwap (T.1 (l + 1) 0)))
-        ((toColFinset T).erase (T.1 (l + 1) 0))).2).2 := by
+        ((range (2 * n)).erase (paritySwap (T.val (l + 1) 0)))
+        ((toColFinset T).erase (T.val (l + 1) 0))).2).2 := by
     simp [kb, cd, p, htop_fst]
   have hmiss : (range (2 * n) \ toColFinset kb.1).card = 1 := by
     rw [card_sdiff_of_subset (toColFinset_subset_range kb.1), card_range, card_toColFinset]
@@ -927,8 +934,8 @@ private theorem watanabe_pre_step_cols_eq {n l : ℕ} (hn_pos : 0 < n)
   have hmiss_ne : (range (2 * n) \ toColFinset kb.1).Nonempty := card_pos.mp (by omega)
   obtain ⟨hy_lt, hkb_er⟩ :=
     erase_unique_of_card_sdiff_one (toColFinset_subset_range kb.1) hmiss hmiss_ne
-  have hbt_eq : btop.1 0 0 = paritySwap ((range (2 * n) \ toColFinset kb.1).min' hmiss_ne) := by
-    have hmem : btop.1 0 0 ∈ toColFinset btop :=
+  have hbt_eq : btop.val 0 0 = paritySwap ((range (2 * n) \ toColFinset kb.1).min' hmiss_ne) := by
+    have hmem : btop.val 0 0 ∈ toColFinset btop :=
       (mem_toColFinset _).mpr ⟨0, by simp, rfl⟩
     rw [toColFinset_colKInv hn_pos kb.1 hy_lt hkb_er, mem_singleton] at hmem
     exact hmem
@@ -941,17 +948,17 @@ private theorem watanabe_pre_step_cols_eq {n l : ℕ} (hn_pos : 0 < n)
 (vertical (l + 2))` (Watanabe Corollary 4.4.3), executing
 `colPi ∘ colAppendTop ∘ (colKInv, id) ∘ columnRMatrix ∘ (redCol, id) ∘ columnRMatrix ∘ (colK, id) ∘
 colSplitTop`. -/
-def watanabeStep (n : ℕ) {l : ℕ} (T : BoundedSSYT (2 * n) (vertical (l + 2))) :
+@[expose] def watanabeStep (n : ℕ) {l : ℕ} (T : BoundedSSYT (2 * n) (vertical (l + 2))) :
     Σ t, BoundedSSYT (2 * n) (vertical t) :=
   have hn_pos : 0 < n := by
-    have hlt0 : T.1 0 0 < T.1 1 0 := T.strictMono_colZero Nat.zero_lt_one (by simp)
-    have hbd1 : T.1 1 0 < 2 * n := T.property 1 0 (by simp)
+    have hlt0 : T.val 0 0 < T.val 1 0 := T.strictMono_colZero Nat.zero_lt_one (by simp)
+    have hbd1 : T.val 1 0 < 2 * n := T.property 1 0 (by simp)
     omega
   let p := colSplitTop T
-  let cd := columnRMatrix (colK p.1.1, p.1.2)
+  let cd := columnRMatrix (colK p.val.1, p.val.2)
   let kb := columnRMatrix (redCol cd.1, cd.2)
   let btop := colKInv hn_pos kb.1
-  have hlt : ∀ x ∈ toColFinset kb.2, x < btop.1 0 0 := by
+  have hlt : ∀ x ∈ toColFinset kb.2, x < btop.val 0 0 := by
     have hne : (toColFinset T).Nonempty := card_pos.mp (by rw [card_toColFinset]; omega)
     have ⟨hpre_lt, _⟩ := watanabePreStepFinset_eq hne (toColFinset_subset_range T)
       (by rw [card_toColFinset]; omega)
@@ -993,8 +1000,8 @@ private theorem eq_of_insert_lt_eq {a₁ a₂ : ℕ} {b₁ b₂ : Finset ℕ}
 theorem watanabeStep_eq_redCol {n l : ℕ} (T : BoundedSSYT (2 * n) (vertical (l + 2))) :
     watanabeStep n T = ⟨redColLen T, redCol T⟩ := by
   have hn_pos : 0 < n := by
-    have hlt0 : T.1 0 0 < T.1 1 0 := T.strictMono_colZero Nat.zero_lt_one (by simp)
-    have hbd1 : T.1 1 0 < 2 * n := T.property 1 0 (by simp)
+    have hlt0 : T.val 0 0 < T.val 1 0 := T.strictMono_colZero Nat.zero_lt_one (by simp)
+    have hbd1 : T.val 1 0 < 2 * n := T.property 1 0 (by simp)
     omega
   have hne : (toColFinset T).Nonempty := card_pos.mp (by rw [card_toColFinset]; omega)
   have hstep := watanabeStepFinset_eq hne (toColFinset_subset_range T)
@@ -1005,10 +1012,10 @@ theorem watanabeStep_eq_redCol {n l : ℕ} (T : BoundedSSYT (2 * n) (vertical (l
     dsimp only
     rw [toColFinset_colAppendTop]
     let p := colSplitTop T
-    let cd := columnRMatrix (colK p.1.1, p.1.2)
+    let cd := columnRMatrix (colK p.val.1, p.val.2)
     let kb := columnRMatrix (redCol cd.1, cd.2)
     let btop := colKInv hn_pos kb.1
-    have hcard_b : (insert (btop.1 0 0) (toColFinset kb.2)).card = redColLen cd.1 + 1 := by
+    have hcard_b : (insert (btop.val 0 0) (toColFinset kb.2)).card = redColLen cd.1 + 1 := by
       rw [card_insert_of_notMem, card_toColFinset]
       have ⟨hpre_lt, _⟩ := watanabePreStepFinset_eq hne (toColFinset_subset_range T)
         (by rw [card_toColFinset]; omega)

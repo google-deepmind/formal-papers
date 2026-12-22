@@ -160,13 +160,13 @@ def castLEHom {m n : ℕ} (h : m ≤ n) :
     ⟨Equiv.Perm.extendDomainHom (Fin.castLEEmb h).toEquivRange (σ : Equiv.Perm (Fin m)), by
       rw [Equiv.Perm.mem_alternatingGroup, Equiv.Perm.extendDomainHom_apply,
         Equiv.Perm.sign_extendDomain]
-      exact Equiv.Perm.mem_alternatingGroup.mp σ.2⟩
+      exact Equiv.Perm.mem_alternatingGroup.mp σ.property⟩
   map_one' := by
     ext : 1
     exact map_one (Equiv.Perm.extendDomainHom (Fin.castLEEmb h).toEquivRange)
   map_mul' σ τ := by
     ext : 1
-    exact map_mul (Equiv.Perm.extendDomainHom (Fin.castLEEmb h).toEquivRange) σ.1 τ.1
+    exact map_mul (Equiv.Perm.extendDomainHom (Fin.castLEEmb h).toEquivRange) σ.val τ.val
 
 /-- Unfolded permutation value of `alternatingGroup.castLEHom`. -/
 theorem coe_castLEHom {m n : ℕ} (h : m ≤ n) (σ : alternatingGroup (Fin m)) :
@@ -208,7 +208,7 @@ theorem castLEHom_comp {k m n : ℕ} (h₁ : k ≤ m) (h₂ : m ≤ n) :
     (castLEHom h₂).comp (castLEHom h₁) = castLEHom (h₁.trans h₂) := by
   ext σ j
   by_cases hj₁ : (j : ℕ) < k
-  · let i : Fin k := ⟨j.1, hj₁⟩
+  · let i : Fin k := ⟨j.val, hj₁⟩
     have hj_k : j = Fin.castLE (h₁.trans h₂) i := by ext; rfl
     have hj_m : j = Fin.castLE h₂ (Fin.castLE h₁ i) := by ext; rfl
     rw [MonoidHom.comp_apply]
@@ -218,7 +218,7 @@ theorem castLEHom_comp {k m n : ℕ} (h₁ : k ≤ m) (h₂ : m ≤ n) :
     rfl
   · have hkj : k ≤ (j : ℕ) := Nat.le_of_not_lt hj₁
     by_cases hj₂ : (j : ℕ) < m
-    · let i' : Fin m := ⟨j.1, hj₂⟩
+    · let i' : Fin m := ⟨j.val, hj₂⟩
       have hj_m : j = Fin.castLE h₂ i' := by ext; rfl
       rw [MonoidHom.comp_apply]
       conv_lhs => rw [hj_m]
@@ -334,7 +334,7 @@ theorem exists_injective_multiplicative_zmod_five_fin_five :
     ⟨finRotate 5, Equiv.Perm.finRotate_bit1_mem_alternatingGroup (n := 2)⟩
   have hord : orderOf c = 5 := by
     rw [Subgroup.orderOf_mk, (isCycle_finRotate (n := 3)).orderOf,
-      support_finRotate, Finset.card_univ, Fintype.card_fin]
+      supportFinset_finRotate, Finset.card_univ, Fintype.card_fin]
   have hcard : Nat.card (Subgroup.zpowers c) = 5 := by
     rw [Nat.card_zpowers, hord]
   let g : Subgroup.zpowers c := ⟨c, Subgroup.mem_zpowers c⟩

@@ -19,7 +19,10 @@ import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Nonlinear Composition, Lattice Operations, and Moser Truncations on `H¹(M)`
@@ -54,6 +57,11 @@ compactness framework of `PaperLib.Analysis.Sobolev.SharpSobolev.ManifoldH1Ops`:
   `TauCeti.Manifold.SobolevH1.toLp_truncPowH1_ae`,
   `TauCeti.Manifold.SobolevH1.toLp_truncPowTestH1_ae`,
   `TauCeti.Manifold.SobolevH1.dirichletForm_truncPowH1_le`
+
+## References
+
+* Juncheng Wei, Zetian Yan, Zikai Ye, *Sharp improved Sobolev inequalities on $\mathbb{S}^n$*,
+  arXiv:2610.23069 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -772,8 +780,9 @@ private theorem tendsto_moserApprox {q L : ℝ} (hq : 1 ≤ q) (hL : 0 < L) (t :
       (fun n ↦ Filter.Eventually.of_forall fun r ↦ by
         have ⟨h0, h1⟩ := moserDeriv_nonneg_and_le hq hL (hδ n) (hδ1 n) r
         rwa [Real.norm_of_nonneg h0]) ?_
-    filter_upwards [ae_restrict_of_ae (compl_mem_ae_iff.2 (measure_singleton (0 : ℝ))),
-      ae_restrict_of_ae (compl_mem_ae_iff.2 (measure_singleton L))] with r hr0 hrL
+    filter_upwards
+      [ae_restrict_of_ae (MeasureTheory.compl_mem_ae_iff.2 (measure_singleton (0 : ℝ))),
+        ae_restrict_of_ae (MeasureTheory.compl_mem_ae_iff.2 (measure_singleton L))] with r hr0 hrL
     have ha := hstep r hr0
     have hrL' : r ≠ L := fun h ↦ hrL (mem_singleton_iff.2 h)
     have hb := hstep (L - r) (sub_ne_zero.2 hrL'.symm)

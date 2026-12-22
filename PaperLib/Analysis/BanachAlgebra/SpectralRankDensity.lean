@@ -43,6 +43,11 @@ Jacobson-semisimple complex unital Banach algebras:
 * `BanachAlgebra.spectralRank_eq_iSup_units`,
   `BanachAlgebra.iSup_encard_not_isUnit_add_le_spectralRank`,
   `BanachAlgebra.spectralRank_eq_iff_iSup_isUnit_add`.
+
+## References
+
+* Francois Schulz, *Banach algebra mappings preserving the invertibility of linear pencils*,
+  arXiv:2402.03950 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,7 +81,7 @@ private lemma exists_inj_range_eq_of_encard_eq' {S : Set ℂ} {n : ℕ} (hS : S.
   let e : Fin n ≃ hfin.toFinset := (Fintype.equivFinOfCardEq (by simp [hcard])).symm
   refine ⟨fun i ↦ (e i : ℂ), fun i j hij ↦ e.injective (Subtype.ext hij), ?_⟩
   ext z
-  exact ⟨by rintro ⟨i, rfl⟩; exact hfin.mem_toFinset.mp (e i).2,
+  exact ⟨by rintro ⟨i, rfl⟩; exact hfin.mem_toFinset.mp (e i).property,
     fun hz ↦ ⟨e.symm ⟨z, hfin.mem_toFinset.mpr hz⟩, by simp⟩⟩
 
 private lemma exists_radius_separating' {n : ℕ} {f : Fin n → ℂ} (hf_inj : Function.Injective f)
@@ -389,41 +394,41 @@ private lemma exists_matrix_embedding_corner (hJ : Ring.jacobson A = ⊥) {n : �
     rw [h0, mul_zero] at h
     exact h.symm
   have hcoord : ∀ (w : hP.Corner) (i j : Fin n),
-      ∃ c : ℂ, p i * w.1 * p j = c • e i j ∧ (¬rel i j → c = 0) := by
+      ∃ c : ℂ, p i * w.val * p j = c • e i j ∧ (¬rel i j → c = 0) := by
     intro w i j
     by_cases hij : rel i j
-    · obtain ⟨c, hc⟩ := (hp (rep i)).2.2 (v i * w.1 * u j)
+    · obtain ⟨c, hc⟩ := (hp (rep i)).2.2 (v i * w.val * u j)
       refine ⟨c, ?_, fun h ↦ absurd hij h⟩
-      have hvwu : v i * w.1 * u j = c • p (rep i) := by
-        calc v i * w.1 * u j = p (rep i) * (v i * w.1 * u j) * p (rep i) := by
+      have hvwu : v i * w.val * u j = c • p (rep i) := by
+        calc v i * w.val * u j = p (rep i) * (v i * w.val * u j) * p (rep i) := by
               rw [← mul_assoc (p (rep i)), ← mul_assoc (p (rep i)), hv_l i,
                 mul_assoc _ (u j), hrep_eq hij, hu_r j]
           _ = c • p (rep i) := hc
-      calc p i * w.1 * p j = (u i * v i) * w.1 * (u j * v j) := by rw [huv i, huv j]
-        _ = u i * (v i * w.1 * u j) * v j := by simp only [mul_assoc]
+      calc p i * w.val * p j = (u i * v i) * w.val * (u j * v j) := by rw [huv i, huv j]
+        _ = u i * (v i * w.val * u j) * v j := by simp only [mul_assoc]
         _ = u i * (c • p (rep i)) * v j := by rw [hvwu]
         _ = c • e i j := by
             rw [mul_smul_comm, smul_mul_assoc, hu_r i]; simp only [e, hij, ↓reduceIte]
     · refine ⟨0, ?_, fun _ ↦ rfl⟩
       rw [zero_smul]
       by_contra hne
-      exact hij ⟨w.1, hne⟩
+      exact hij ⟨w.val, hne⟩
   let coeff : hP.Corner → Fin n → Fin n → ℂ := fun w i j ↦ Classical.choose (hcoord w i j)
-  have hcoeff_eq : ∀ w i j, p i * w.1 * p j = coeff w i j • e i j :=
+  have hcoeff_eq : ∀ w i j, p i * w.val * p j = coeff w i j • e i j :=
     fun w i j ↦ (Classical.choose_spec (hcoord w i j)).1
   have hcoeff_zero : ∀ w i j, ¬rel i j → coeff w i j = 0 :=
     fun w i j ↦ (Classical.choose_spec (hcoord w i j)).2
   have hcoeff_unique : ∀ (w : hP.Corner) (i j : Fin n) (c : ℂ),
-      p i * w.1 * p j = c • e i j → (¬rel i j → c = 0) → coeff w i j = c := fun w i j c hc h0 ↦ by
+      p i * w.val * p j = c • e i j → (¬rel i j → c = 0) → coeff w i j = c := fun w i j c hc h0 ↦ by
     by_cases hij : rel i j
     · have hsub : (coeff w i j - c) • e i j = 0 := by
         rw [sub_smul, ← hcoeff_eq, hc, sub_self]
       exact sub_eq_zero.mp ((smul_eq_zero.mp hsub).resolve_right (he_ne hij))
     · rw [hcoeff_zero w i j hij, h0 hij]
-  have hrecon : ∀ w : hP.Corner, w.1 = ∑ i, ∑ j, coeff w i j • e i j := fun w ↦ by
-    calc w.1 = (∑ i, p i) * w.1 * (∑ j, p j) := by
+  have hrecon : ∀ w : hP.Corner, w.val = ∑ i, ∑ j, coeff w i j • e i j := fun w ↦ by
+    calc w.val = (∑ i, p i) * w.val * (∑ j, p j) := by
           rw [IsIdempotentElem.mul_corner_val hP w, IsIdempotentElem.corner_val_mul hP w]
-      _ = ∑ i, ∑ j, p i * w.1 * p j := by
+      _ = ∑ i, ∑ j, p i * w.val * p j := by
             rw [Finset.sum_mul, Finset.sum_mul]
             refine Finset.sum_congr rfl fun i _ ↦ Finset.mul_sum _ _ _
       _ = ∑ i, ∑ j, coeff w i j • e i j := by
@@ -444,16 +449,16 @@ private lemma exists_matrix_embedding_corner (hJ : Ring.jacobson A = ⊥) {n : �
         ext i k
         simp only [Matrix.of_apply, Matrix.mul_apply]
         refine hcoeff_unique (w₁ * w₂) i k (∑ j, coeff w₁ i j * coeff w₂ j k) ?_ fun hnot ↦ ?_
-        · calc p i * (w₁ * w₂).1 * p k
-              = p i * w₁.1 * ((∑ j, p j) * w₂.1 * p k) := by
+        · calc p i * (w₁ * w₂).val * p k
+              = p i * w₁.val * ((∑ j, p j) * w₂.val * p k) := by
                   rw [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.mul_corner_val hP w₂]
                   simp only [mul_assoc]
-            _ = ∑ j, (p i * w₁.1 * p j) * (p j * w₂.1 * p k) := by
+            _ = ∑ j, (p i * w₁.val * p j) * (p j * w₂.val * p k) := by
                   rw [Finset.sum_mul, Finset.sum_mul, Finset.mul_sum]
                   refine Finset.sum_congr rfl fun j _ ↦ ?_
-                  calc p i * w₁.1 * (p j * w₂.1 * p k)
-                      = p i * w₁.1 * ((p j * p j) * w₂.1 * p k) := by rw [(hp j).1]
-                    _ = (p i * w₁.1 * p j) * (p j * w₂.1 * p k) := by simp only [mul_assoc]
+                  calc p i * w₁.val * (p j * w₂.val * p k)
+                      = p i * w₁.val * ((p j * p j) * w₂.val * p k) := by rw [(hp j).1]
+                    _ = (p i * w₁.val * p j) * (p j * w₂.val * p k) := by simp only [mul_assoc]
             _ = ∑ j, (coeff w₁ i j • e i j) * (coeff w₂ j k • e j k) := by
                   refine Finset.sum_congr rfl fun j _ ↦ by rw [hcoeff_eq, hcoeff_eq]
             _ = (∑ j, coeff w₁ i j * coeff w₂ j k) • e i k := by
@@ -944,16 +949,16 @@ theorem spectralRank_eq_iSup_units (hJ : Ring.jacobson A = ⊥) (a : A) :
       rw [hp_spec i₀, Set.mem_singleton_iff]; exact (hf0 i₀).symm
     rw [spectrum.notMem_iff, map_zero, zero_sub, IsUnit.neg_iff] at h0not
     obtain ⟨b₀u, hb₀u⟩ := h0not
-    have hb₀_inv : (↑b₀u⁻¹ : (hp_idem i₀).Corner).1 * b = p i₀ := by
+    have hb₀_inv : (↑b₀u⁻¹ : (hp_idem i₀).Corner).val * b = p i₀ := by
       have h1 := congrArg Subtype.val b₀u.inv_mul
       rw [IsIdempotentElem.Corner.val_mul, hb₀u, IsIdempotentElem.val_compress,
         IsIdempotentElem.Corner.val_one] at h1
-      calc (↑b₀u⁻¹ : (hp_idem i₀).Corner).1 * b
-          = (↑b₀u⁻¹ : (hp_idem i₀).Corner).1 * p i₀ * b := by
+      calc (↑b₀u⁻¹ : (hp_idem i₀).Corner).val * b
+          = (↑b₀u⁻¹ : (hp_idem i₀).Corner).val * p i₀ * b := by
               rw [(hp_idem i₀).corner_val_mul]
-        _ = (↑b₀u⁻¹ : (hp_idem i₀).Corner).1 * ((p i₀ * p i₀) * b) := by
+        _ = (↑b₀u⁻¹ : (hp_idem i₀).Corner).val * ((p i₀ * p i₀) * b) := by
               rw [(hp_idem i₀).eq, mul_assoc]
-        _ = (↑b₀u⁻¹ : (hp_idem i₀).Corner).1 * (p i₀ * b * p i₀) := by
+        _ = (↑b₀u⁻¹ : (hp_idem i₀).Corner).val * (p i₀ * b * p i₀) := by
               congr 1
               calc p i₀ * p i₀ * b = p i₀ * (p i₀ * b) := mul_assoc _ _ _
                 _ = p i₀ * (b * p i₀) := by rw [(hp_comm i₀).eq]
@@ -1002,7 +1007,7 @@ theorem spectralRank_eq_iSup_units (hJ : Ring.jacobson A = ⊥) (a : A) :
         ht.2 (Set.mem_insert_of_mem 0 (Or.inl ⟨t * (c - α), h, mul_div_cancel_right₀ t hαw0⟩))
       have htβF : t * (c - β) ∉ F := fun h ↦
         ht.2 (Set.mem_insert_of_mem 0 (Or.inr ⟨t * (c - β), h, mul_div_cancel_right₀ t hβw0⟩))
-      let g : A := (1 - p i₀) + ((t • w) * (↑b₀u⁻¹ : (hp_idem i₀).Corner)).1
+      let g : A := (1 - p i₀) + ((t • w) * (↑b₀u⁻¹ : (hp_idem i₀).Corner)).val
       have hg_comm : Commute (p i₀) g := by
         change p i₀ * g = g * p i₀
         have h1 : p i₀ * (1 - p i₀) = 0 := by rw [mul_sub, mul_one, (hp_idem i₀).eq, sub_self]
@@ -1024,13 +1029,13 @@ theorem spectralRank_eq_iSup_units (hJ : Ring.jacobson A = ⊥) (a : A) :
             exact ((IsUnit.mk0 t ht0).map (algebraMap ℂ (hp_idem i₀).Corner)).mul hw_unit
           exact htw.mul b₀u⁻¹.isUnit
         · have hc2 : (hp_idem i₀).one_sub.compress g = 1 := Subtype.ext <| by
-            have h2 : (1 - p i₀) * ((t • w) * (↑b₀u⁻¹ : (hp_idem i₀).Corner)).1 = 0 := by
+            have h2 : (1 - p i₀) * ((t • w) * (↑b₀u⁻¹ : (hp_idem i₀).Corner)).val = 0 := by
               rw [sub_mul, one_mul, (hp_idem i₀).mul_corner_val, sub_self]
             simp only [IsIdempotentElem.val_compress, IsIdempotentElem.Corner.val_one, g, mul_add,
               h2, add_zero, (hp_idem i₀).one_sub.eq]
           rw [hc2]; exact isUnit_one
       obtain ⟨gu, hgu⟩ := hg_unit
-      have hgb : g * b = (1 - p i₀) * b + (t • w).1 := by
+      have hgb : g * b = (1 - p i₀) * b + (t • w).val := by
         simp only [g, add_mul, IsIdempotentElem.Corner.val_mul, mul_assoc, hb₀_inv,
           (hp_idem i₀).corner_val_mul]
       have hgb_comm : Commute (p i₀) (g * b) := by
@@ -1049,7 +1054,7 @@ theorem spectralRank_eq_iSup_units (hJ : Ring.jacobson A = ⊥) (a : A) :
           (hp_idem i₀).mul_corner_val, (hp_idem i₀).corner_val_mul]
       have hcomp2 : (hp_idem i₀).one_sub.compress (g * b) =
           (hp_idem i₀).one_sub.compress b := Subtype.ext <| by
-        have h2 : (1 - p i₀) * (t • w).1 = 0 := by
+        have h2 : (1 - p i₀) * (t • w).val = 0 := by
           rw [sub_mul, one_mul, (hp_idem i₀).mul_corner_val, sub_self]
         rw [IsIdempotentElem.val_compress, IsIdempotentElem.val_compress, hgb, mul_add, add_mul, h2,
           zero_mul, add_zero, ← mul_assoc, (hp_idem i₀).one_sub.eq]
@@ -1139,12 +1144,12 @@ theorem spectralRank_eq_iSup_units (hJ : Ring.jacobson A = ⊥) (a : A) :
     have ht0 : t ≠ 0 := fun h ↦ ht.2 (h ▸ Set.mem_insert 0 _)
     have htf_ne : ∀ i, t * f i ≠ -1 := fun i heq ↦
       ht.2 (Set.mem_insert_of_mem 0 ⟨i, ((eq_div_iff (hf0 i)).mpr heq).symm⟩)
-    let g : A := t • P + (↑yu⁻¹ : hQ_idem.Corner).1
+    let g : A := t • P + (↑yu⁻¹ : hQ_idem.Corner).val
     have hPQ : P * (1 - P) = 0 := by rw [mul_sub, mul_one, hP_idem.eq, sub_self]
     have hQP : (1 - P) * P = 0 := by rw [sub_mul, one_mul, hP_idem.eq, sub_self]
-    have hP_y : P * (↑yu⁻¹ : hQ_idem.Corner).1 = 0 := by
+    have hP_y : P * (↑yu⁻¹ : hQ_idem.Corner).val = 0 := by
       rw [← hQ_idem.mul_corner_val (↑yu⁻¹), ← mul_assoc, hPQ, zero_mul]
-    have hy_P : (↑yu⁻¹ : hQ_idem.Corner).1 * P = 0 := by
+    have hy_P : (↑yu⁻¹ : hQ_idem.Corner).val * P = 0 := by
       rw [← hQ_idem.corner_val_mul (↑yu⁻¹), mul_assoc, hQP, mul_zero]
     have hg_comm : Commute P g := by
       change P * g = g * P
@@ -1166,19 +1171,19 @@ theorem spectralRank_eq_iSup_units (hJ : Ring.jacobson A = ⊥) (a : A) :
         (↑yu⁻¹ : hQ_idem.Corner) * hQ_idem.compress b := Subtype.ext <| by
       rw [IsIdempotentElem.val_compress, IsIdempotentElem.Corner.val_mul,
         IsIdempotentElem.val_compress]
-      have hQ_gb : (1 - P) * (g * b) = (↑yu⁻¹ : hQ_idem.Corner).1 * b := by
+      have hQ_gb : (1 - P) * (g * b) = (↑yu⁻¹ : hQ_idem.Corner).val * b := by
         calc (1 - P) * (g * b)
-            = (1 - P) * (t • (P * b) + (↑yu⁻¹ : hQ_idem.Corner).1 * b) := by
+            = (1 - P) * (t • (P * b) + (↑yu⁻¹ : hQ_idem.Corner).val * b) := by
                 simp only [g, add_mul, smul_mul_assoc]
-          _ = t • (((1 - P) * P) * b) + ((1 - P) * (↑yu⁻¹ : hQ_idem.Corner).1) * b := by
+          _ = t • (((1 - P) * P) * b) + ((1 - P) * (↑yu⁻¹ : hQ_idem.Corner).val) * b := by
                 rw [mul_add, mul_smul_comm, ← mul_assoc (1 - P) P b, ← mul_assoc (1 - P) _ b]
-          _ = (↑yu⁻¹ : hQ_idem.Corner).1 * b := by
+          _ = (↑yu⁻¹ : hQ_idem.Corner).val * b := by
                 rw [hQP, zero_mul, smul_zero, zero_add, hQ_idem.mul_corner_val]
       calc (1 - P) * (g * b) * (1 - P)
-          = (↑yu⁻¹ : hQ_idem.Corner).1 * b * (1 - P) := by rw [hQ_gb]
-        _ = ((↑yu⁻¹ : hQ_idem.Corner).1 * (1 - P)) * b * (1 - P) := by
+          = (↑yu⁻¹ : hQ_idem.Corner).val * b * (1 - P) := by rw [hQ_gb]
+        _ = ((↑yu⁻¹ : hQ_idem.Corner).val * (1 - P)) * b * (1 - P) := by
               rw [hQ_idem.corner_val_mul]
-        _ = (↑yu⁻¹ : hQ_idem.Corner).1 * ((1 - P) * b * (1 - P)) := by simp only [mul_assoc]
+        _ = (↑yu⁻¹ : hQ_idem.Corner).val * ((1 - P) * b * (1 - P)) := by simp only [mul_assoc]
     have hspec_gb : spectrum ℂ (g * b) =
         spectrum ℂ (hP_idem.compress (g * b)) ∪ spectrum ℂ (hQ_idem.compress (g * b)) :=
       spectrum_eq_union_compress_of_commute hP_idem hgb_comm
@@ -1187,7 +1192,7 @@ theorem spectralRank_eq_iSup_units (hJ : Ring.jacobson A = ⊥) (a : A) :
       rw [mul_sub, Algebra.algebraMap_eq_smul_one, mul_smul_comm, mul_one]
       have hpi : p i * (g * b) = (t * f i) • p i := by
         have hPgb : P * (g * b) = ∑ j, (t * f j) • p j := by
-          calc P * (g * b) = t • (P * P * b) + (P * (↑yu⁻¹ : hQ_idem.Corner).1) * b := by
+          calc P * (g * b) = t • (P * P * b) + (P * (↑yu⁻¹ : hQ_idem.Corner).val) * b := by
                 simp only [g, add_mul, mul_add, smul_mul_assoc, mul_smul_comm, mul_assoc]
             _ = t • (P * b) := by rw [hP_idem.eq, hP_y, zero_mul, add_zero]
             _ = ∑ j, (t * f j) • p j := by

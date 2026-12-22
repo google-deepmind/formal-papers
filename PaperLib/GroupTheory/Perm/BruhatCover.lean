@@ -7,7 +7,7 @@ public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.TypeA.Basic
 
 import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Tactic.Group
+import PaperLib.GroupTheory.Perm.BruhatTableau.Basic
 
 /-!
 # Type-A Bruhat Covering Relations, Root Heights, and Parabolic Longest-Element Covers
@@ -53,27 +53,10 @@ section BruhatCoverSwap
 
 variable {n : ℕ}
 
-private theorem conj_swap_eq (w : Equiv.Perm (Fin n)) (a b : Fin n) :
-    w * Equiv.swap a b * w⁻¹ = Equiv.swap (w a) (w b) := by
-  rw [Equiv.mul_swap_eq_swap_mul, mul_assoc, mul_inv_cancel, mul_one]
-
 /-- Reflections of `TauCeti.permCoxeterSystem n` are transpositions `Equiv.swap i j` (`i < j`). -/
 theorem isReflection_permCoxeterSystem_iff {t : Equiv.Perm (Fin n)} :
-    (permCoxeterSystem n).IsReflection t ↔ ∃ i j : Fin n, i < j ∧ t = Equiv.swap i j := by
-  constructor
-  · rintro ⟨w, k, rfl⟩
-    rw [permCoxeterSystem_simple, BraidGroup.transposition_eq_swap, conj_swap_eq]
-    rcases lt_or_gt_of_ne (w.injective.ne (BraidGroup.strand_ne_strandSucc k)) with h | h
-    · exact ⟨w (BraidGroup.strand k), w (BraidGroup.strandSucc k), h, rfl⟩
-    · exact ⟨w (BraidGroup.strandSucc k), w (BraidGroup.strand k), h, Equiv.swap_comm _ _⟩
-  · rintro ⟨i, j, hij, rfl⟩
-    let k : Fin (n - 1) := ⟨i.val, by have := j.isLt; have : i.val < j.val := hij; omega⟩
-    refine ⟨Equiv.swap (BraidGroup.strandSucc k) j, k, ?_⟩
-    have hui : Equiv.swap (BraidGroup.strandSucc k) j i = i := Equiv.swap_apply_of_ne_of_ne
-      (fun h ↦ by have := congrArg Fin.val h; simp [BraidGroup.val_strandSucc, k] at this) hij.ne
-    rw [permCoxeterSystem_simple, BraidGroup.transposition_eq_swap, conj_swap_eq,
-      show BraidGroup.strand k = i from Fin.ext (BraidGroup.val_strand k), hui,
-      Equiv.swap_apply_left]
+    (permCoxeterSystem n).IsReflection t ↔ ∃ i j : Fin n, i < j ∧ t = Equiv.swap i j :=
+  Equiv.Perm.isReflection_permCoxeterSystem_iff
 
 /-- Ordered transpositions `Equiv.swap i j` (`i < j`) uniquely determine their endpoints. -/
 theorem swap_eq_swap_iff_of_lt {i j i' j' : Fin n} (hij : i < j) (hij' : i' < j') :
@@ -95,11 +78,6 @@ theorem eq_of_mul_swap_eq_mul_swap {w' : Equiv.Perm (Fin n)} {i j i' j' : Fin n}
     i = i' ∧ j = j' :=
   (swap_eq_swap_iff_of_lt hij hij').mp (mul_left_cancel h)
 
-private theorem sum_erase_two {i j : Fin n} (hij : i ≠ j) (f : Fin n → ℤ) :
-    (∑ x : Fin n, f x) = f i + f j + ∑ x ∈ (Finset.univ.erase i).erase j, f x := by
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), ← Finset.add_sum_erase _ _
-    (Finset.mem_erase.mpr ⟨hij.symm, Finset.mem_univ j⟩), add_assoc]
-
 /-- **Exact transposition length-shift formula in `Equiv.Perm (Fin n)`**: for `i < j` with
 `w' i < w' j`, `ℓ(w' * swap i j) = ℓ(w') + 1 + 2 * #{k | i < k < j ∧ w' i < w' k < w' j}`. -/
 theorem permCoxeterSystem_length_mul_swap_of_lt (w' : Equiv.Perm (Fin n)) {i j : Fin n}
@@ -108,55 +86,8 @@ theorem permCoxeterSystem_length_mul_swap_of_lt (w' : Equiv.Perm (Fin n)) {i j :
       (permCoxeterSystem n).length w' + 1 +
         2 * (Finset.univ.filter fun k : Fin n ↦
           i < k ∧ k < j ∧ w' i < w' k ∧ w' k < w' j).card := by
-  let w := w' * Equiv.swap i j
-  let ind : Equiv.Perm (Fin n) → Fin n → Fin n → ℤ :=
-    fun σ a b ↦ if a < b ∧ σ b < σ a then 1 else 0
-  let g : Fin n → Fin n → ℤ := fun a b ↦ ind w a b - ind w' a b
-  let S : Finset (Fin n) := (Finset.univ.erase i).erase j
-  have hlen (σ : Equiv.Perm (Fin n)) :
-      ((permCoxeterSystem n).length σ : ℤ) = ∑ a : Fin n, ∑ b : Fin n, ind σ a b := by
-    rw [permCoxeterSystem_length_eq_card_inversion, Finset.card_filter, Nat.cast_sum,
-      Fintype.sum_prod_type]
-    exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ by simp [ind]
-  have hwi : w i = w' j := by simp [w]
-  have hwj : w j = w' i := by simp [w]
-  have hwn : ∀ x ∈ S, w x = w' x := fun x hx ↦ by
-    simp only [S, Finset.mem_erase, Finset.mem_univ, and_true] at hx
-    simp [w, Equiv.swap_apply_of_ne_of_ne hx.2 hx.1]
-  have hg0 : ∀ a b, ¬ a < b → g a b = 0 := fun a b h ↦ by simp [g, ind, h]
-  have hS : (∑ a ∈ S, ∑ b : Fin n, g a b) = ∑ a ∈ S, (g a i + g a j) :=
-    Finset.sum_congr rfl fun a ha ↦ by rw [sum_erase_two hij.ne (g a),
-      Finset.sum_eq_zero fun b hb ↦ by simp [g, ind, hwn a ha, hwn b hb], add_zero]
-  have hdiff : ((permCoxeterSystem n).length (w' * Equiv.swap i j) : ℤ) -
-      ((permCoxeterSystem n).length w' : ℤ) =
-      g i j + ∑ k ∈ S, (g i k + g j k + g k i + g k j) := by
-    rw [hlen (w' * Equiv.swap i j), hlen w']; simp_rw [← Finset.sum_sub_distrib, g]
-    rw [sum_erase_two hij.ne (fun a ↦ ∑ b : Fin n, g a b), sum_erase_two hij.ne (g i),
-      sum_erase_two hij.ne (g j), hg0 i i (lt_irrefl _), hg0 j i hij.not_gt, hg0 j j (lt_irrefl _),
-      hS]; simp only [Finset.sum_add_distrib]; ring
-  have hterm : (∑ k ∈ S, (g i k + g j k + g k i + g k j)) =
-      2 * ((Finset.univ.filter fun k : Fin n ↦
-        i < k ∧ k < j ∧ w' i < w' k ∧ w' k < w' j).card : ℤ) := by
-    rw [Finset.card_filter, Nat.cast_sum, Finset.mul_sum, sum_erase_two hij.ne (fun k : Fin n ↦
-      (2 : ℤ) * ↑(if i < k ∧ k < j ∧ w' i < w' k ∧ w' k < w' j then (1 : ℕ) else 0))]
-    simp only [lt_irrefl, false_and, and_false, ite_false, Nat.cast_zero, mul_zero, zero_add]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    have hne : k ≠ j ∧ k ≠ i := by simpa [S] using hk
-    rcases lt_trichotomy k i with hki | rfl | hik
-    · simp only [g, ind, hki, hki.trans hij, hki.not_gt, (hki.trans hij).not_gt, true_and,
-        false_and, ite_false, Nat.cast_zero, hwn k hk, hwi, hwj]; ring
-    · exact absurd rfl hne.2
-    · rcases lt_trichotomy k j with hkj | rfl | hjk
-      · simp only [g, ind, hik, hkj, hik.not_gt, hkj.not_gt, true_and, false_and, ite_false,
-          hwn k hk, hwi, hwj]
-        rcases lt_or_gt_of_ne (w'.injective.ne hne.2) with h1 | h1 <;>
-          rcases lt_or_gt_of_ne (w'.injective.ne hne.1) with h2 | h2 <;>
-          first | exact absurd (h1.trans (hw.trans h2)) (lt_irrefl _)
-                | simp [h1, h2, h1.not_gt, h2.not_gt]
-      · exact absurd rfl hne.1
-      · simp only [g, ind, hij.trans hjk, hjk, (hij.trans hjk).not_gt, hjk.not_gt, true_and,
-          false_and, ite_false, Nat.cast_zero, hwn k hk, hwi, hwj]; ring
-  rw [show g i j = 1 by simp [g, ind, hij, hwi, hwj, hw, hw.not_gt], hterm] at hdiff; omega
+  rw [← Equiv.Perm.rightBetweennessSet_def]
+  exact Equiv.Perm.length_mul_swap_eq w' hij hw
 
 /-- If `i < j` and `w' j < w' i`, right multiplication by `Equiv.swap i j` shortens `w'`. -/
 theorem permCoxeterSystem_length_mul_swap_lt_of_gt (w' : Equiv.Perm (Fin n)) {i j : Fin n}
@@ -190,28 +121,21 @@ theorem permCoxeterSystem_bruhatCover_iff {w' w : Equiv.Perm (Fin n)} :
   refine ⟨fun ⟨hle, hlen⟩ ↦ ?_, fun ⟨i, j, hij, hEq, hw'lt, hnobet⟩ ↦ ?_⟩
   · obtain ⟨z, hw'z, hzw, _⟩ := hle.exists_bruhatStep_of_ne (fun h ↦ by subst h; omega)
     have : w' = z := by by_contra hne; have := hw'z.length_lt_of_ne hne; omega
-    subst this; obtain ⟨t, ht, rfl, hlt⟩ := (permCoxeterSystem n).bruhatStep_iff.mp hzw
-    obtain ⟨i, j, hij, hs⟩ := isReflection_permCoxeterSystem_iff.mp
-      (by simpa using ht.conj w'⁻¹ : (permCoxeterSystem n).IsReflection (w'⁻¹ * t * w'))
-    have heq : t * w' = w' * Equiv.swap i j := by rw [← hs]; group
-    rw [heq] at hlt hlen
-    have hw'lt : w' i < w' j := (permCoxeterSystem_length_lt_mul_swap_iff w' hij).mp hlt
-    have hshift := permCoxeterSystem_length_mul_swap_of_lt w' hij hw'lt
-    have hc : (Finset.univ.filter fun k : Fin n ↦
-        i < k ∧ k < j ∧ w' i < w' k ∧ w' k < w' j).card = 0 := by omega
-    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff] at hc
-    exact ⟨i, j, hij, heq, hw'lt,
-      fun k hik hkj h ↦ hc (Finset.mem_univ k) ⟨hik, hkj, h.1, h.2⟩⟩
+    subst this
+    obtain ⟨i, j, hij, hw'lt, rfl⟩ := Equiv.Perm.bruhatStep_iff_exists_mul_swap.mp hzw
+    have hshift := Equiv.Perm.length_mul_swap_eq w' hij hw'lt
+    have hc : (Equiv.Perm.rightBetweennessSet w' i j).card = 0 := by omega
+    rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem] at hc
+    exact ⟨i, j, hij, rfl, hw'lt, fun k hik hkj h ↦
+      hc k (Equiv.Perm.mem_rightBetweennessSet.mpr ⟨hik, hkj, h.1, h.2⟩)⟩
   · subst hEq
-    have hc : (Finset.univ.filter fun k : Fin n ↦
-        i < k ∧ k < j ∧ w' i < w' k ∧ w' k < w' j).card = 0 :=
-      Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun k _ ⟨h1, h2, h3, h4⟩ ↦
-        hnobet k h1 h2 ⟨h3, h4⟩)
-    have hshift := permCoxeterSystem_length_mul_swap_of_lt w' hij hw'lt
+    have hc : (Equiv.Perm.rightBetweennessSet w' i j).card = 0 :=
+      Finset.card_eq_zero.mpr (Finset.eq_empty_iff_forall_notMem.mpr fun k hk ↦ by
+        rcases Equiv.Perm.mem_rightBetweennessSet.mp hk with ⟨h1, h2, h3, h4⟩
+        exact hnobet k h1 h2 ⟨h3, h4⟩)
+    have hshift := Equiv.Perm.length_mul_swap_eq w' hij hw'lt
     rw [hc, mul_zero, add_zero] at hshift
-    exact ⟨((permCoxeterSystem n).bruhatStep_iff.mpr ⟨w' * Equiv.swap i j * w'⁻¹,
-      (isReflection_permCoxeterSystem_iff.mpr ⟨i, j, hij, rfl⟩).conj w', by group, by omega⟩
-      ).bruhatLE, hshift.symm⟩
+    exact ⟨((Equiv.Perm.bruhatStep_mul_swap_iff w' hij).mpr hw'lt).bruhatLE, hshift.symm⟩
 
 /-- Björner–Brenti covering characterization in a standard parabolic quotient `W^Θ`. -/
 theorem permCoxeterSystem_minimalCosetRepCovBy_iff {Θ : Set (Fin (n - 1))}
@@ -400,32 +324,8 @@ theorem isMinimalCosetRep_permCoxeterSystem_iff {n : ℕ} {Θ : Set (Fin (n - 1)
 
 /-- `Fin.revPerm` is the longest element of `TauCeti.permCoxeterSystem n`. -/
 theorem isLongest_revPerm_permCoxeterSystem (n : ℕ) :
-    (permCoxeterSystem n).IsLongest (Fin.revPerm : Equiv.Perm (Fin n)) := by
-  rw [CoxeterSystem.isLongest_iff]; intro u; let w₀ : Equiv.Perm (Fin n) := Fin.revPerm
-  change (permCoxeterSystem n).length (u * w₀) + (permCoxeterSystem n).length u =
-    (permCoxeterSystem n).length w₀
-  simp only [permCoxeterSystem_length_eq_card_inversion]
-  let e : Fin n × Fin n ≃ Fin n × Fin n :=
-    (Equiv.prodComm (Fin n) (Fin n)).trans (Equiv.prodCongr w₀ w₀)
-  have hrev : (Finset.univ.filter fun p : Fin n × Fin n ↦
-      p.1 < p.2 ∧ (u * w₀) p.2 < (u * w₀) p.1).card =
-      (Finset.univ.filter fun p : Fin n × Fin n ↦ p.1 < p.2 ∧ u p.1 < u p.2).card :=
-    Finset.card_bij (fun p _ ↦ e p)
-      (fun _ h ↦ Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, by simpa [e, w₀] using (Finset.mem_filter.mp h).2⟩)
-      (fun _ _ _ _ h ↦ e.injective h)
-      (fun p h ↦ ⟨e.symm p, Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, by simpa [e, w₀] using (Finset.mem_filter.mp h).2⟩,
-        e.apply_symm_apply p⟩)
-  have htop : (Finset.univ.filter fun p : Fin n × Fin n ↦ p.1 < p.2 ∧ w₀ p.2 < w₀ p.1) =
-      Finset.univ.filter fun p : Fin n × Fin n ↦ p.1 < p.2 :=
-    Finset.filter_congr fun p _ ↦ by simp [w₀]
-  rw [hrev, htop, ← Finset.card_union_of_disjoint (Finset.disjoint_left.mpr fun p h1 h2 ↦
-    lt_asymm (Finset.mem_filter.mp h1).2.2 (Finset.mem_filter.mp h2).2.2)]
-  congr 1; ext ⟨a, b⟩
-  simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-  exact ⟨by rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h, fun hab ↦
-    (lt_or_gt_of_ne (u.injective.ne hab.ne)).imp (⟨hab, ·⟩) (⟨hab, ·⟩)⟩
+    (permCoxeterSystem n).IsLongest (Fin.revPerm : Equiv.Perm (Fin n)) :=
+  Equiv.Perm.isLongest_permCoxeterSystem_revPerm n
 
 /-- Standard parabolic index set `Θ ⊆ Fin (n - 1)` determined by a block-boundary sequence
 `d : Fin (k + 2) → ℕ`: `i ∈ Θ` when `i + 1` is not an interior break `d (r + 1)`. -/

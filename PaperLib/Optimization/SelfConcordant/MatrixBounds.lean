@@ -44,6 +44,11 @@ self-concordant and strongly self-concordant Newton analyses:
 - `Matrix.quadFormSandwich_nonDiag_fin_two`,
   `Matrix.not_transpose_mul_self_le_of_quadForm_bounds_fin_two`,
   `Matrix.not_sub_mul_inv_mul_sub_le_of_not_isSymm_fin_two`.
+
+## References
+
+* Nick Tsipinakis, Panos Parpas, *Convergence rates of Newton's method for strongly
+  self-concordant minimization*, arXiv:2507.23558 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

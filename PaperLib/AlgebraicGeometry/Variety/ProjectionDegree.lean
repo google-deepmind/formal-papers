@@ -53,6 +53,11 @@ their generic fiber degree under standard Lean axioms:
   `AlgebraicGeometry.finiteDimensional_fractionRing_of_dominant`,
   `AlgebraicGeometry.affineProjDegree_pos`: generic fiber degree, finiteness of the fraction-field
   extension, and strict positivity for dominant projections.
+
+## References
+
+* Vahagn Aslanyan, *Complex solutions of polynomial equations on the unit circle*,
+  arXiv:2409.12867 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,7 +86,7 @@ private lemma isIrreducible_subtype_preimage_of_subset {K σ : Type*} [Field K]
     obtain ⟨x₁, hx₁, hxU₁⟩ := h1
     obtain ⟨x₂, hx₂, hxU₂⟩ := h2
     obtain ⟨z, hzZ, hz1, hz2⟩ := hZ_irr.isPreirreducible U₁ U₂ hU₁ hU₂
-      ⟨x₁.1, hx₁, hxU₁⟩ ⟨x₂.1, hx₂, hxU₂⟩
+      ⟨x₁.val, hx₁, hxU₁⟩ ⟨x₂.val, hx₂, hxU₂⟩
     exact ⟨⟨z, hZV hzZ⟩, hzZ, hz1, hz2⟩
 
 /-- Over an algebraically closed field `K` and finite coordinate index `σ`, the Zariski subspace
@@ -120,7 +125,7 @@ theorem topologicalKrullDim_subspace_eq_ringKrullDim_quotient
       ⟨Subtype.val ⁻¹' MvPolynomial.zeroLocus K (P_of q),
         isIrreducible_subtype_preimage_of_subset (hZ_sub q)
           (isIrreducible_affineZariski_of_zeroLocus_isPrime (hP_prime q) (hZ_van q)),
-        (isClosed_affineZariski_zeroLocus (P_of q)).preimage continuous_subtype_val⟩
+        (isClosed_affineZariski_zeroLocus (P_of q)).preimage continuous_subtypeVal⟩
   have hemb : StrictMono emb := by
     intro q₁ q₂ hlt
     have hlt_ideal : (OrderDual.ofDual q₂).asIdeal < (OrderDual.ofDual q₁).asIdeal := hlt
@@ -200,8 +205,8 @@ theorem exists_injective_zariskiClosure_image_proj_eq_univ
     rw [htrdeg, Cardinal.mk_fintype] at hc
     exact_mod_cast hc
   let e : Fin d ≃ t := (Fintype.equivFinOfCardEq hcard_t).symm
-  let κ : Fin d → Fin n := fun i ↦ Classical.choose (hts (e i).2)
-  have hκ_eq (i : Fin d) : xCoord (κ i) = (e i : A) := Classical.choose_spec (hts (e i).2)
+  let κ : Fin d → Fin n := fun i ↦ Classical.choose (hts (e i).property)
+  have hκ_eq (i : Fin d) : xCoord (κ i) = (e i : A) := Classical.choose_spec (hts (e i).property)
   have hκ_inj : Function.Injective κ := by
     intro i₁ i₂ h
     apply e.injective
@@ -308,9 +313,9 @@ private lemma exists_common_denom_tensor {R A K₀ : Type*} [CommRing R] [IsDoma
     subst hx hy
     refine ⟨s₁ * s₂, (s₂ : R) • a₁ + (s₁ : R) • a₂, ?_⟩
     have hs₁ : algebraMap R K₀ s₁ ≠ 0 :=
-      IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors s₁.2
+      IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors s₁.property
     have hs₂ : algebraMap R K₀ s₂ ≠ 0 :=
-      IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors s₂.2
+      IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors s₂.property
     rw [TensorProduct.tmul_add, ← TensorProduct.smul_tmul, ← TensorProduct.smul_tmul]
     congr 1
     · rw [Submonoid.coe_mul, map_mul, mul_inv, Algebra.smul_def]
@@ -380,7 +385,7 @@ theorem affineProjDegree_eq_finrank_fractionRing {K σ τ : Type*} [Field K]
     intro z hz
     obtain ⟨s, a, rfl⟩ := exists_common_denom_tensor z
     have hsK : algebraMap R K₀ s ≠ 0 :=
-      IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors s.2
+      IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors s.property
     have hsL : mapKL (algebraMap R K₀ s) ≠ 0 := fun h0 ↦
       hsK (mapKL.injective (h0.trans mapKL.map_zero.symm))
     rw [hΨ_tmul, map_inv₀, mul_eq_zero, inv_eq_zero] at hz
@@ -402,22 +407,22 @@ theorem affineProjDegree_eq_finrank_fractionRing {K σ τ : Type*} [Field K]
     have hbL_ne : algebraMap A L b ≠ 0 := fun h0 ↦
       hb0 ((IsFractionRing.injective A L) (h0.trans (map_zero _).symm))
     let mulB : Ψ.range →ₗ[K₀] Ψ.range :=
-      { toFun := fun y ↦ ⟨algebraMap A L b * y.1, hmul_mem_range b y.2⟩
+      { toFun := fun y ↦ ⟨algebraMap A L b * y.val, hmul_mem_range b y.property⟩
         map_add' := fun y₁ y₂ ↦ Subtype.ext (mul_add _ _ _)
         map_smul' := fun c y ↦ Subtype.ext (by
-          change algebraMap A L b * (mapKL c * y.1) = mapKL c * (algebraMap A L b * y.1)
+          change algebraMap A L b * (mapKL c * y.val) = mapKL c * (algebraMap A L b * y.val)
           ring) }
     have hmulB_inj : Function.Injective mulB := fun y₁ y₂ heq ↦
       Subtype.ext (mul_left_cancel₀ hbL_ne (congrArg Subtype.val heq))
     have h1_mem : (1 : L) ∈ Ψ.range := ⟨1 ⊗ₜ[R] 1, by simp [hΨ_tmul]⟩
     obtain ⟨inv_b, hinv_b⟩ := (LinearMap.injective_iff_surjective.1 hmulB_inj) ⟨1, h1_mem⟩
-    obtain ⟨z_inv, hz_inv⟩ := hmul_mem_range a inv_b.2
+    obtain ⟨z_inv, hz_inv⟩ := hmul_mem_range a inv_b.property
     refine ⟨z_inv, ?_⟩
-    have hmul_one : algebraMap A L b * inv_b.1 = 1 := by
+    have hmul_one : algebraMap A L b * inv_b.val = 1 := by
       simpa [mulB] using congrArg Subtype.val hinv_b
     rw [hz_inv, eq_div_iff hbL_ne]
-    calc algebraMap A L a * inv_b.1 * algebraMap A L b
-        = algebraMap A L a * (algebraMap A L b * inv_b.1) := by ring
+    calc algebraMap A L a * inv_b.val * algebraMap A L b
+        = algebraMap A L a * (algebraMap A L b * inv_b.val) := by ring
       _ = algebraMap A L a := by rw [hmul_one, mul_one]
   by_cases hfd : FiniteDimensional K₀ L
   · have _ : FiniteDimensional K₀ L := hfd

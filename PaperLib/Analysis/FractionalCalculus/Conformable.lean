@@ -48,9 +48,15 @@ and develops the traveling-wave coordinate reduction through second sequential o
   `iteratedDeriv_comp_conformableWaveCoord_space`:
   conformable traveling-wave coordinate $\xi_{k, \alpha}(x, t) = x + k t^\alpha / \alpha$,
   first- and second-order sequential time reductions, and spatial translation invariance.
+
+## References
+
+* Erdogan Mehmet Ozkan, *On exact solutions of some important nonlinear conformable
+  time-fractional differential equations*, arXiv:2104.14499 (2021) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped ContDiff Topology
@@ -63,6 +69,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The conformable difference quotient `ε⁻¹ • (f (t + ε * t ^ (1 - α)) - f t)` of order `α`
 for `f : ℝ → E` at `t` with step `ε`. At `ε = 0`, totalized scalar inversion gives `0`. -/
+@[expose]
 noncomputable def conformableDiffQuot (α : ℝ) (f : ℝ → E) (t ε : ℝ) : E :=
   ε⁻¹ • (f (t + ε * t ^ (1 - α)) - f t)
 
@@ -88,6 +95,7 @@ theorem conformableDiffQuot_real_apply (α : ℝ) (f : ℝ → ℝ) (t ε : ℝ)
 
 /-- `f : ℝ → E` has conformable derivative `f'` of order `α` at `t` if the conformable difference
 quotient `conformableDiffQuot α f t ε` tends to `f'` as `ε → 0` with `ε ≠ 0`. -/
+@[expose]
 def HasConformableDerivAt (α : ℝ) (f : ℝ → E) (f' : E) (t : ℝ) : Prop :=
   Filter.Tendsto (conformableDiffQuot α f t) (nhdsWithin 0 {0}ᶜ) (nhds f')
 
@@ -115,6 +123,7 @@ theorem HasConformableDerivAt.unique {α : ℝ} {f : ℝ → E} {f₁' f₂' : E
 
 /-- `f : ℝ → E` is `α`-conformably differentiable at `t` if it admits a conformable derivative
 of order `α` at `t`. -/
+@[expose]
 def ConformableDifferentiableAt (α : ℝ) (f : ℝ → E) (t : ℝ) : Prop :=
   ∃ f' : E, HasConformableDerivAt α f f' t
 
@@ -134,6 +143,7 @@ theorem HasConformableDerivAt.conformableDifferentiableAt {α : ℝ} {f : ℝ �
 
 /-- The order-`α` conformable derivative of `f : ℝ → E` at `t`, or `0` if `f` is not
 `α`-conformably differentiable at `t`. -/
+@[expose]
 noncomputable def conformableDeriv (α : ℝ) (f : ℝ → E) (t : ℝ) : E := by
   classical exact if h : ConformableDifferentiableAt α f t then h.choose else 0
 
@@ -165,6 +175,7 @@ theorem conformableDeriv_zero_of_not_conformableDifferentiableAt {α : ℝ} {f :
   rw [conformableDeriv_def, dite_eq_right h]
 
 /-- The `n`-fold sequential conformable derivative of order `α` of `f : ℝ → E`. -/
+@[expose]
 noncomputable def iteratedConformableDeriv : ℕ → ℝ → (ℝ → E) → ℝ → E
   | 0, _, f => f
   | n + 1, α, f => conformableDeriv α (iteratedConformableDeriv n α f)
@@ -623,6 +634,7 @@ end Calculus
 section TravelingWave
 
 /-- The conformable traveling-wave coordinate `ξ_{k, α}(x, t) = x + k * (t ^ α / α)`. -/
+@[expose]
 noncomputable def conformableWaveCoord (k α x t : ℝ) : ℝ :=
   x + k * (t ^ α / α)
 

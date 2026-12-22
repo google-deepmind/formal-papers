@@ -23,7 +23,7 @@ multiplication of elliptic curves over $\mathbb{Q}$ under standard Lean axioms, 
 the Baker–Heegner–Stark completeness pillar the complete classification of rational CM
 $j$-invariants:
 
-1. **Algebraic-analytic CM bridge and sharpness witnesses (`\label{prop:rational-cm-zfc-bridge}`)**:
+1. **Algebraic-analytic CM bridge and sharpness witnesses**:
    - geometric isogeny and $j$-invariant invariance of `WeierstrassCurve.HasGeometricCM` over any
      field;
    - unconditional necessity over $\mathbb{Q}$
@@ -38,7 +38,7 @@ $j$-invariants:
      $j = -6912 / 23$), and a quadratic number-field sharpness witness at $\Delta = 15$
      ($h(-15) = 2$) exhibiting a CM curve whose $j$-invariant is irrational.
 2. **Complete classification of rational CM $j$-invariants
-   (`\label{thm:rational-cm-j-invariants-iff}`)**: `@[megatheorem_corollary]` equivalence
+**: `@[megatheorem_corollary]` equivalence
    `E.HasGeometricCM ↔ E.j ∈ WeierstrassCurve.rationalCMJInvariants` for every elliptic curve
    $E / \mathbb{Q}$ (depending on
    `PaperLib.NumberTheory.ClassGroup.effective_imagQuad_classNumber_bounds.1`),
@@ -58,6 +58,11 @@ $j$-invariants:
 - `WeierstrassCurve.hasGeometricCM_rat_iff`,
   `WeierstrassCurve.setOf_hasGeometricCM_j_rat`,
   `WeierstrassCurve.ncard_setOf_hasGeometricCM_j_rat`.
+
+## References
+
+* Adrian Barquero-Sanchez, Jimmy Calvo-Monge, *The density and distribution of CM elliptic
+  curves over $\mathbb{Q}$*, arXiv:2411.13526 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -720,7 +725,7 @@ private lemma mem_heegnerOrderDiscriminants_of_card_eq_one_aux
   have hΔ_eq : Δ = f ^ 2 * n := by
     rw [hD₀_eq] at hDeq
     exact_mod_cast (by linarith : (Δ : ℤ) = (f : ℤ) ^ 2 * (n : ℤ))
-  have : Fact (¬ IsSquare (-(n : ℤ))) := Int.instFactNotIsSquareNegNatCast n
+  have : Fact (¬ IsSquare (-(n : ℤ))) := TauCeti.instFactNotIsSquareNegNatCast n
   let K := QuadraticAlgebra ℚ ((-(n : ℤ) : ℤ) : ℚ) 0
   have hK : Module.finrank ℚ K = 2 := QuadraticAlgebra.finrank_eq_two _ _
   have hdiscr : NumberField.discr K = -(n : ℤ) := by

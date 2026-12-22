@@ -30,6 +30,11 @@ characterizations, and the vacuous belief sharpness witness under standard Lean 
   finitely additive belief functions on Boolean algebras.
 - `MeasureTheory.vacuousBelief`, `MeasureTheory.isBeliefFunction_vacuousBelief`,
   `MeasureTheory.not_isFinitelyAdditive_vacuousBelief`: non-vacuity and sharpness witness.
+
+## References
+
+* Nino Guallart, *Modal Semantics for Reasoning with Probability and Uncertainty*,
+  arXiv:2404.15461 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,7 +66,7 @@ private lemma powerset_singleton_erase_empty {ι : Type*} [DecidableEq ι] (i : 
   simp only [Finset.mem_erase, ne_eq, Finset.mem_powerset, Finset.subset_singleton_iff,
     Finset.mem_singleton]
   exact ⟨fun ⟨h0, h⟩ ↦ h.resolve_left h0,
-    fun h ↦ ⟨h.symm ▸ Finset.singleton_ne_empty i, Or.inr h⟩⟩
+    fun h ↦ ⟨h.symm ▸ (Finset.singleton_nonempty i).ne_empty, Or.inr h⟩⟩
 
 private lemma indicator_nonneg_of_nonneg {α : Type*} {s : Set α} {g : α → ℝ}
     (hg : ∀ x : α, 0 ≤ g x) (x : α) : 0 ≤ s.indicator g x := by
@@ -89,7 +94,7 @@ private lemma sum_powerset_erase_empty_insert {ι : Type*} [DecidableEq ι] {i :
       · exact Or.inr ⟨K, hK, rfl⟩
     · rintro (⟨hJ0, hJ⟩ | ⟨K, hK, rfl⟩)
       · exact ⟨hJ0, Or.inl hJ⟩
-      · exact ⟨Finset.insert_ne_empty i K, Or.inr ⟨K, hK, rfl⟩⟩
+      · exact ⟨(Finset.insert_nonempty i K).ne_empty, Or.inr ⟨K, hK, rfl⟩⟩
   have hdisj' : Disjoint (t.powerset.erase ∅) (t.powerset.image (insert i)) :=
     hdisj.mono_left (Finset.erase_subset ∅ t.powerset)
   have hinj : Set.InjOn (insert i) (t.powerset : Set (Finset ι)) := by
@@ -230,7 +235,7 @@ theorem sup_eq_inclusionExclusion {α ι : Type*} [BooleanAlgebra α] [Decidable
         (-1 : ℝ) ^ ((insert i J).card + 1) * f ((insert i J).inf A) = -f (A i ⊓ t.sup A) := by
       rw [hinf_sup, ih (fun j ↦ A i ⊓ A j), ← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun J hJ ↦ ?_
-      have hJne : J.Nonempty := Finset.nonempty_iff_ne_empty.2 (Finset.mem_erase.1 hJ).1
+      have hJne : J.Nonempty := Finset.ne_empty_iff_nonempty.1 (Finset.mem_erase.1 hJ).1
       have hiJ : i ∉ J := fun h ↦ hi (Finset.mem_powerset.1 (Finset.mem_erase.1 hJ).2 h)
       rw [Finset.card_insert_of_notMem hiJ, Finset.inf_insert,
         ← finset_inf_inf_left (A i) hJne A, pow_succ]
@@ -374,7 +379,7 @@ theorem inclusionExclusion_le {α ι : Type*} [BooleanAlgebra α] [DecidableEq �
   let φ : Fin s.card ↪ ι := ⟨fun k ↦ (e.symm k : ι), Subtype.val_injective.comp e.symm.injective⟩
   have hmain := hf.2.2.2 (Finset.card_pos.2 hs) (A ∘ φ)
   have hsup : (Finset.univ : Finset (Fin s.card)).sup (A ∘ φ) = s.sup A := by
-    refine le_antisymm (Finset.sup_le fun k _ ↦ Finset.le_sup (f := A) (e.symm k).2)
+    refine le_antisymm (Finset.sup_le fun k _ ↦ Finset.le_sup (f := A) (e.symm k).property)
       (Finset.sup_le fun x hx ↦ ?_)
     have hmem : e ⟨x, hx⟩ ∈ (Finset.univ : Finset (Fin s.card)) := Finset.mem_univ _
     simpa [φ] using Finset.le_sup (f := A ∘ φ) hmem
@@ -386,7 +391,7 @@ theorem inclusionExclusion_le {α ι : Type*} [BooleanAlgebra α] [DecidableEq �
       have hKne : K ≠ ∅ := (Finset.mem_erase.1 hK).1
       refine Finset.mem_erase.2 ⟨by simpa using hKne, Finset.mem_powerset.2 fun x hx ↦ ?_⟩
       rcases Finset.mem_map.1 hx with ⟨k, _, rfl⟩
-      exact (e.symm k).2
+      exact (e.symm k).property
     · intro K₁ _ K₂ _ h12
       exact Finset.map_inj.1 h12
     · intro J hJ

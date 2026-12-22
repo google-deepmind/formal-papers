@@ -2,9 +2,11 @@ module
 
 public import PaperLib.Analysis.Matrix.Perturbation
 public import Mathlib.Analysis.InnerProductSpace.SingularValues
+public import TauCeti.Analysis.Matrix.L2OpNorm
 
-import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
-import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -35,6 +37,12 @@ $\kappa_2(A)$, and Frobenius–spectral rank bounds.
   `Matrix.frobenius_norm_le_sqrt_rank_mul_opNorm_toEuclideanLin`,
   `Matrix.frobenius_norm_sandwich_opNorm_toEuclideanCLM`,
   `Matrix.l2_opNorm_and_l2CondNumber_eq_singularValues`.
+
+## References
+
+* Sridhar Chellappa, Lihong Feng, Valentin de la Rubia, Peter Benner, *Inf-Sup-Constant-Free
+  State Error Estimator for Model Order Reduction of Parametric Systems in Electromagnetics*,
+  arXiv:2104.12802 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,10 +191,8 @@ section GeneralRCLike
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
 private lemma norm_toEuclideanLin_le_l2_opNorm_mul {m' : Type*} [Fintype m']
-    (M : Matrix m' n 𝕜) (v : EuclideanSpace 𝕜 n) : ‖M.toEuclideanLin v‖ ≤ ‖M‖ * ‖v‖ := by
-  have h := M.l2_opNorm_mulVec v
-  have heq : (EuclideanSpace.equiv m' 𝕜).symm (M *ᵥ v.ofLp) = M.toEuclideanLin v := rfl
-  rwa [heq] at h
+    (M : Matrix m' n 𝕜) (v : EuclideanSpace 𝕜 n) : ‖M.toEuclideanLin v‖ ≤ ‖M‖ * ‖v‖ :=
+  M.l2_opNorm_mulVec v.ofLp
 
 private lemma inv_toEuclideanLin_toEuclideanLin_eq_self {A : Matrix n n 𝕜} (hA : IsUnit A)
     (v : EuclideanSpace 𝕜 n) : A⁻¹.toEuclideanLin (A.toEuclideanLin v) = v := by
@@ -746,11 +752,6 @@ theorem l2_opNorm_le_sqrt_sum_norm_sq_and_le_sqrt_rank_mul {m n 𝕜 : Type*} [R
   rw [← frobenius_norm_eq_sqrt_sum_norm_sq A]
   exact frobenius_norm_sandwich_opNorm_toEuclideanLin A
 
-/-- The Euclidean spectral norm of `A` equals `(toEuclideanLin A).singularValues 0`. -/
-theorem l2_opNorm_eq_singularValues_zero {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
-    [DecidableEq n] (A : Matrix m n 𝕜) : ‖A‖ = (toEuclideanLin A).singularValues 0 :=
-  LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero (toEuclideanLin A)
-
 /-- For nonsingular `A : Matrix (Fin n) (Fin n) 𝕜` with `[NeZero n]`, the smallest singular value
 `(toEuclideanLin A).singularValues (n - 1)` is strictly positive. -/
 theorem singularValues_pred_pos_of_isUnit {𝕜 : Type*} [RCLike 𝕜] {n : ℕ} [NeZero n]
@@ -788,8 +789,9 @@ theorem l2_opNorm_inv_eq_inv_singularValues_pred {𝕜 : Type*} [RCLike 𝕜] {n
             (star V : Matrix (Fin n) (Fin n) 𝕜)) * Dinv * (star U : Matrix (Fin n) (Fin n) 𝕜) := by
           rw [hSVD, hD_def]; simp only [Matrix.mul_assoc, Unitary.coe_star]
       _ = 1 := by
-          rw [Unitary.mul_star_self_of_mem V.2, Matrix.mul_one, Matrix.mul_assoc _ D Dinv, hDDinv,
-            Matrix.mul_one, Unitary.mul_star_self_of_mem U.2]
+          rw [Unitary.mul_star_self_of_mem V.property, Matrix.mul_one, Matrix.mul_assoc _ D Dinv,
+            hDDinv,
+            Matrix.mul_one, Unitary.mul_star_self_of_mem U.property]
   rw [hAinv_eq, CStarRing.norm_mul_coe_unitary, CStarRing.norm_coe_unitary_mul,
     l2_opNorm_diagonal]
   change ‖fun i : Fin n ↦ (((σ i)⁻¹ : ℝ) : 𝕜)‖ = (σ i_last)⁻¹

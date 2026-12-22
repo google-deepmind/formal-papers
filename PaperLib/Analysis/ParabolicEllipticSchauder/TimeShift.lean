@@ -16,7 +16,7 @@ and temporal exponential gauge conjugations on parabolic Hölder spaces over clo
    its closed-slab restriction `ParabolicSpaceTime.slabTimeShift`, and the induced linear isometric
    equivalences `HolderSpace.slabTimeShiftLIE`, `ParabolicC1HolderSpace.timeShiftLIE`, and
    `ParabolicC2HolderSpace.timeShiftLIE`, preserving spatial derivatives and `timeDerivL` with
-   positive sign and intertwining `spatialTrace`, `spatialOperatorL`, `parabolicOperatorL`,
+   positive sign and intertwining `spatialTraceL`, `spatialOperatorL`, `parabolicOperatorL`,
    `backwardParabolicOperatorL`, `euclideanParabolicOperatorL`, and
    `euclideanBackwardParabolicOperatorL`.
 2. **Temporal exponential gauge conjugation**: the smooth weight
@@ -118,9 +118,9 @@ slab `E × [a', b']` onto `E × [a, b]`, where `a' = a - s` and `b' = b - s`. -/
 def slabTimeShift (s : ℝ) {a b a' b' : ℝ} (ha : a' = a - s) (hb : b' = b - s) :
     slab (E := E) a' b' ≃ᵢ slab (E := E) a b where
   toFun p := ⟨timeShift s p, by
-    rw [← mem_preimage, preimage_timeShift_slab, ← ha, ← hb]; exact p.2⟩
+    rw [← mem_preimage, preimage_timeShift_slab, ← ha, ← hb]; exact p.property⟩
   invFun q := ⟨timeShift (-s) q, by
-    obtain ⟨hq₁, hq₂⟩ := mem_slab.mp q.2
+    obtain ⟨hq₁, hq₂⟩ := mem_slab.mp q.property
     rw [mem_slab, time_timeShift, mem_Icc]; subst ha hb; exact ⟨by linarith, by linarith⟩⟩
   left_inv p := Subtype.ext (by
     change timeShift (-s) (timeShift s (p : ParabolicSpaceTime E)) = p
@@ -134,7 +134,7 @@ def slabTimeShift (s : ℝ) {a b a' b' : ℝ} (ha : a' = a - s) (hb : b' = b - s
 theorem slabTimeShift_def (s : ℝ) {a b a' b' : ℝ} (ha : a' = a - s) (hb : b' = b - s)
     (p : slab (E := E) a' b') :
     slabTimeShift s ha hb p = ⟨timeShift s p, by
-      rw [← mem_preimage, preimage_timeShift_slab, ← ha, ← hb]; exact p.2⟩ := by rfl
+      rw [← mem_preimage, preimage_timeShift_slab, ← ha, ← hb]; exact p.property⟩ := by rfl
 
 /-- Coercion of `slabTimeShift s ha hb p` to `ParabolicSpaceTime E` equals `timeShift s p`. -/
 @[simp, grind =] theorem coe_slabTimeShift (s : ℝ) {a b a' b' : ℝ}
@@ -145,7 +145,7 @@ theorem slabTimeShift_def (s : ℝ) {a b a' b' : ℝ} (ha : a' = a - s) (hb : b'
 @[simp, grind =] theorem slabTimeShift_slabMk (s : ℝ) {a b a' b' : ℝ}
     (ha : a' = a - s) (hb : b' = b - s) (x : E) (t : Icc a' b') :
     slabTimeShift s ha hb (slabMk x t) = slabMk x ⟨(t : ℝ) + s, by
-      obtain ⟨h₁, h₂⟩ := t.2; subst ha hb; exact ⟨by linarith, by linarith⟩⟩ := by
+      obtain ⟨h₁, h₂⟩ := t.property; subst ha hb; exact ⟨by linarith, by linarith⟩⟩ := by
   apply Subtype.ext; apply ParabolicSpaceTime.ext <;> simp
 
 /-- The inverse of `slabTimeShift s` is `slabTimeShift (-s)`. -/
@@ -227,8 +227,11 @@ private theorem holderWith_exp_time_sub {t₀ t₁ : ℝ} (hα : α ≤ 1) (μ :
   rcases le_or_gt (dist p q) 1 with hpq | hpq
   · rcases eq_or_lt_of_le (dist_nonneg (x := p) (y := q)) with hd0 | hdpos
     · rw [dist_eq_zero.mp hd0.symm, dist_self]; positivity
-    · have ht := abs_time_sub_le_dist_of_dist_le_one (p : ParabolicSpaceTime E) q hpq
-      have h1 := hlipIcc.dist_le_mul _ (mem_slab.mp p.2) _ (mem_slab.mp q.2)
+    · have ht : |(p : ParabolicSpaceTime E).time - (q : ParabolicSpaceTime E).time| ≤ dist p q := by
+        have hsq := abs_time_sub_le_dist_sq (p : ParabolicSpaceTime E) q
+        rw [← Subtype.dist_eq] at hsq
+        nlinarith
+      have h1 := hlipIcc.dist_le_mul _ (mem_slab.mp p.property) _ (mem_slab.mp q.property)
       rw [Real.dist_eq] at h1
       calc dist (Real.exp (μ * ((p : ParabolicSpaceTime E).time - t₀)))
             (Real.exp (μ * ((q : ParabolicSpaceTime E).time - t₀)))
@@ -244,8 +247,8 @@ private theorem holderWith_exp_time_sub {t₀ t₁ : ℝ} (hα : α ≤ 1) (μ :
         ≤ ‖Real.exp (μ * ((p : ParabolicSpaceTime E).time - t₀))‖ +
           ‖Real.exp (μ * ((q : ParabolicSpaceTime E).time - t₀))‖ := dist_le_norm_add_norm _ _
       _ ≤ (M : ℝ) + M := add_le_add
-          (by rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact hbound _ (mem_slab.mp p.2))
-          (by rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact hbound _ (mem_slab.mp q.2))
+          (by rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact hbound _ (mem_slab.mp p.property))
+          (by rw [Real.norm_of_nonneg (Real.exp_pos _).le]; exact hbound _ (mem_slab.mp q.property))
       _ = (2 * (M : ℝ)) * 1 := by ring
       _ ≤ (((‖μ‖₊ + 2) * M : ℝ≥0) : ℝ) * dist p q ^ (α : ℝ) := by
           push_cast
@@ -258,11 +261,11 @@ private def expTimeHolder {t₀ t₁ : ℝ} (hα : α ≤ 1) (μ : ℝ) :
     (BoundedContinuousFunction.ofNormedAddCommGroup
       (fun p : slab (E := E) t₀ t₁ ↦ Real.exp (μ * ((p : ParabolicSpaceTime E).time - t₀)))
       (Real.continuous_exp.comp
-        (continuous_const.mul ((continuous_time.comp continuous_subtype_val).sub continuous_const)))
+        (continuous_const.mul ((continuous_time.comp continuous_subtypeVal).sub continuous_const)))
       (Real.exp (max 0 (μ * (t₁ - t₀))))
       (fun p ↦ by
         rw [Real.norm_of_nonneg (Real.exp_pos _).le]
-        exact exp_mul_time_sub_le μ (mem_slab.mp p.2)))
+        exact exp_mul_time_sub_le μ (mem_slab.mp p.property)))
     (by
       rw [BoundedContinuousFunction.coe_ofNormedAddCommGroup]
       exact (holderWith_exp_time_sub hα μ).memHolder)
@@ -277,20 +280,22 @@ private def expTimeHolder {t₀ t₁ : ℝ} (hα : α ≤ 1) (μ : ℝ) :
 pointwise multiplication by `p ↦ exp (μ (p.time - t₀))`, with inverse parameter `-μ`. -/
 def expTimeGaugeCLE {t₀ t₁ : ℝ} (hα : α ≤ 1) (μ : ℝ) :
     HolderSpace α (slab (E := E) t₀ t₁) F ≃L[ℝ] HolderSpace α (slab (E := E) t₀ t₁) F :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     ((ContinuousLinearMap.lsmul ℝ ℝ (E := F)).compHolder₂ (expTimeHolder hα μ))
     ((ContinuousLinearMap.lsmul ℝ ℝ (E := F)).compHolder₂ (expTimeHolder hα (-μ)))
-    (fun f ↦ by
-      ext p; simp only [ContinuousLinearMap.compHolder₂_apply, ContinuousLinearMap.lsmul_apply,
-        expTimeHolder_apply, smul_smul, ← Real.exp_add]
-      have hexp : -μ * ((p : ParabolicSpaceTime E).time - t₀) +
-          μ * ((p : ParabolicSpaceTime E).time - t₀) = 0 := by ring
-      rw [hexp, Real.exp_zero, one_smul])
-    (fun f ↦ by
-      ext p; simp only [ContinuousLinearMap.compHolder₂_apply, ContinuousLinearMap.lsmul_apply,
+    (ContinuousLinearMap.ext fun f ↦ by
+      ext p; simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        ContinuousLinearMap.compHolder₂_apply, ContinuousLinearMap.lsmul_apply,
         expTimeHolder_apply, smul_smul, ← Real.exp_add]
       have hexp : μ * ((p : ParabolicSpaceTime E).time - t₀) +
           -μ * ((p : ParabolicSpaceTime E).time - t₀) = 0 := by ring
+      rw [hexp, Real.exp_zero, one_smul])
+    (ContinuousLinearMap.ext fun f ↦ by
+      ext p; simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        ContinuousLinearMap.compHolder₂_apply, ContinuousLinearMap.lsmul_apply,
+        expTimeHolder_apply, smul_smul, ← Real.exp_add]
+      have hexp : -μ * ((p : ParabolicSpaceTime E).time - t₀) +
+          μ * ((p : ParabolicSpaceTime E).time - t₀) = 0 := by ring
       rw [hexp, Real.exp_zero, one_smul])
 
 /-- Definitional unfolding of `HolderSpace.expTimeGaugeCLE hα μ f` as a function on the slab. -/
@@ -354,7 +359,7 @@ section TimeShift
 variable {a b a' b' : ℝ}
 
 private def shiftIcc (s : ℝ) (ha : a' = a - s) (hb : b' = b - s) (t : Icc a' b') : Icc a b :=
-  ⟨(t : ℝ) + s, by obtain ⟨h₁, h₂⟩ := t.2; subst ha hb; exact ⟨by linarith, by linarith⟩⟩
+  ⟨(t : ℝ) + s, by obtain ⟨h₁, h₂⟩ := t.property; subst ha hb; exact ⟨by linarith, by linarith⟩⟩
 
 private theorem lipschitzWith_shiftIcc (s : ℝ) (ha : a' = a - s) (hb : b' = b - s) :
     LipschitzWith 1 (shiftIcc s ha hb) :=
@@ -449,25 +454,26 @@ theorem timeShiftLIE_symm (s : ℝ) (ha : a' = a - s) (hb : b' = b - s) :
       HolderSpace.slabTimeShiftLIE s ha hb (spatialFDerivL f) := by
   rw [timeShiftLIE_eq_aux, shiftAux, spatialFDerivL_mk]
 
-/-- Spatial trace at `t ∈ [a', b']` of `timeShiftLIE s ha hb f` equals `f.spatialTrace (t + s)`. -/
-@[simp] theorem spatialTrace_timeShiftLIE (s : ℝ) (ha : a' = a - s) (hb : b' = b - s)
+/-- Spatial trace at `t ∈ [a', b']` of `timeShiftLIE s ha hb f` equals `spatialTraceL (t + s) f`. -/
+@[simp] theorem spatialTraceL_timeShiftLIE (s : ℝ) (ha : a' = a - s) (hb : b' = b - s)
     (f : ParabolicC1HolderSpace α E F a b) (t : Icc a' b') :
-    (timeShiftLIE s ha hb f).spatialTrace t = f.spatialTrace ⟨(t : ℝ) + s, by
-      obtain ⟨h₁, h₂⟩ := t.2; subst ha hb; exact ⟨by linarith, by linarith⟩⟩ := by ext x; simp
+    spatialTraceL t (timeShiftLIE s ha hb f) = spatialTraceL ⟨(t : ℝ) + s, by
+      obtain ⟨h₁, h₂⟩ := t.property; subst ha hb; exact ⟨by linarith, by linarith⟩⟩ f := by
+  ext x; simp
 
-/-- Initial trace at `a'` of `timeShiftLIE s ha hb f` equals `f.spatialTrace` at `a`. -/
-theorem spatialTrace_timeShiftLIE_left (s : ℝ) (ha : a' = a - s) (hb : b' = b - s)
+/-- Initial trace at `a'` of `timeShiftLIE s ha hb f` equals `spatialTraceL` at `a`. -/
+theorem spatialTraceL_timeShiftLIE_left (s : ℝ) (ha : a' = a - s) (hb : b' = b - s)
     (hab : a ≤ b) (f : ParabolicC1HolderSpace α E F a b) :
-    (timeShiftLIE s ha hb f).spatialTrace ⟨a', left_mem_Icc.mpr (by linarith)⟩ =
-      f.spatialTrace ⟨a, left_mem_Icc.mpr hab⟩ := by
-  rw [spatialTrace_timeShiftLIE]; congr 1; ext; dsimp only; linarith
+    spatialTraceL ⟨a', left_mem_Icc.mpr (by linarith)⟩ (timeShiftLIE s ha hb f) =
+      spatialTraceL ⟨a, left_mem_Icc.mpr hab⟩ f := by
+  rw [spatialTraceL_timeShiftLIE]; congr 2; ext; dsimp only; linarith
 
-/-- Terminal trace at `b'` of `timeShiftLIE s ha hb f` equals `f.spatialTrace` at `b`. -/
-theorem spatialTrace_timeShiftLIE_right (s : ℝ) (ha : a' = a - s) (hb : b' = b - s)
+/-- Terminal trace at `b'` of `timeShiftLIE s ha hb f` equals `spatialTraceL` at `b`. -/
+theorem spatialTraceL_timeShiftLIE_right (s : ℝ) (ha : a' = a - s) (hb : b' = b - s)
     (hab : a ≤ b) (f : ParabolicC1HolderSpace α E F a b) :
-    (timeShiftLIE s ha hb f).spatialTrace ⟨b', right_mem_Icc.mpr (by linarith)⟩ =
-      f.spatialTrace ⟨b, right_mem_Icc.mpr hab⟩ := by
-  rw [spatialTrace_timeShiftLIE]; congr 1; ext; dsimp only; linarith
+    spatialTraceL ⟨b', right_mem_Icc.mpr (by linarith)⟩ (timeShiftLIE s ha hb f) =
+      spatialTraceL ⟨b, right_mem_Icc.mpr hab⟩ f := by
+  rw [spatialTraceL_timeShiftLIE]; congr 2; ext; dsimp only; linarith
 
 end TimeShift
 
@@ -503,19 +509,19 @@ private def shiftAux (s : ℝ) {a b a' b' : ℝ} (ha : a' = a - s) (hb : b' = b 
     (HolderSpace.slabTimeShiftLIE s ha hb (timeDerivL f))
     (fun t x ↦ by
       simpa using f.hasSpatialFDerivAt ⟨(t : ℝ) + s, by
-        obtain ⟨h₁, h₂⟩ := t.2; subst ha hb; exact ⟨by linarith, by linarith⟩⟩ x)
+        obtain ⟨h₁, h₂⟩ := t.property; subst ha hb; exact ⟨by linarith, by linarith⟩⟩ x)
     (fun t x ↦ by
       simpa using f.hasSpatialSecondFDerivAt ⟨(t : ℝ) + s, by
-        obtain ⟨h₁, h₂⟩ := t.2; subst ha hb; exact ⟨by linarith, by linarith⟩⟩ x)
+        obtain ⟨h₁, h₂⟩ := t.property; subst ha hb; exact ⟨by linarith, by linarith⟩⟩ x)
     (fun x t ↦ by
       have ht_mem : (t : ℝ) + s ∈ Icc a b := by
-        obtain ⟨h₁, h₂⟩ := t.2; subst ha hb; exact ⟨by linarith, by linarith⟩
+        obtain ⟨h₁, h₂⟩ := t.property; subst ha hb; exact ⟨by linarith, by linarith⟩
       have hcomp := HasDerivWithinAt.scomp (t : ℝ)
         (f.hasTimeDerivWithinAt x ⟨(t : ℝ) + s, ht_mem⟩)
         ((hasDerivWithinAt_id (t : ℝ) (Icc a' b')).add_const s)
         (fun τ hτ ↦ by dsimp only [id]; subst ha hb; exact ⟨by linarith [hτ.1], by linarith [hτ.2]⟩)
       rw [one_smul] at hcomp; rw [HolderSpace.slabTimeShiftLIE_apply, slabTimeShift_slabMk]
-      refine hcomp.congr_of_mem (fun τ hτ ↦ ?_) t.2
+      refine hcomp.congr_of_mem (fun τ hτ ↦ ?_) t.property
       have hτ_mem : τ + s ∈ Icc a b := by
         subst ha hb; exact ⟨by linarith [hτ.1], by linarith [hτ.2]⟩
       simp [timeExtension_def, projIcc_of_mem hab'.le hτ, projIcc_of_mem hab.le hτ_mem])
@@ -614,29 +620,30 @@ theorem timeShiftLIE_symm (s : ℝ) {a b a' b' : ℝ} (ha : a' = a - s) (hb : b'
       HolderSpace.slabTimeShiftLIE s ha hb (timeDerivL f) := by
   rw [timeShiftLIE_eq_aux, shiftAux, timeDerivL_mk]
 
-/-- Spatial trace at `t ∈ [a', b']` of `timeShiftLIE s ha hb hab' f` equals `f.spatialTrace` at
+/-- Spatial trace at `t ∈ [a', b']` of `timeShiftLIE s ha hb hab' f` equals `spatialTraceL` at
 `t + s ∈ [a, b]`. -/
-@[simp] theorem spatialTrace_timeShiftLIE (s : ℝ) {a b a' b' : ℝ}
+@[simp] theorem spatialTraceL_timeShiftLIE (s : ℝ) {a b a' b' : ℝ}
     (ha : a' = a - s) (hb : b' = b - s) {hab : a < b} (hab' : a' < b')
     (f : ParabolicC2HolderSpace α E F hab) (t : Icc a' b') :
-    (timeShiftLIE s ha hb hab' f).spatialTrace t = f.spatialTrace ⟨(t : ℝ) + s, by
-      obtain ⟨h₁, h₂⟩ := t.2; subst ha hb; exact ⟨by linarith, by linarith⟩⟩ := by ext x; simp
+    spatialTraceL t (timeShiftLIE s ha hb hab' f) = spatialTraceL ⟨(t : ℝ) + s, by
+      obtain ⟨h₁, h₂⟩ := t.property; subst ha hb; exact ⟨by linarith, by linarith⟩⟩ f := by
+  ext x; simp
 
-/-- Initial trace at `a'` of `timeShiftLIE s ha hb hab' f` equals `f.spatialTrace` at `a`. -/
-theorem spatialTrace_timeShiftLIE_left (s : ℝ) {a b a' b' : ℝ}
+/-- Initial trace at `a'` of `timeShiftLIE s ha hb hab' f` equals `spatialTraceL` at `a`. -/
+theorem spatialTraceL_timeShiftLIE_left (s : ℝ) {a b a' b' : ℝ}
     (ha : a' = a - s) (hb : b' = b - s) {hab : a < b} (hab' : a' < b')
     (f : ParabolicC2HolderSpace α E F hab) :
-    (timeShiftLIE s ha hb hab' f).spatialTrace ⟨a', left_mem_Icc.mpr hab'.le⟩ =
-      f.spatialTrace ⟨a, left_mem_Icc.mpr hab.le⟩ := by
-  rw [spatialTrace_timeShiftLIE]; congr 1; ext; dsimp only; linarith
+    spatialTraceL ⟨a', left_mem_Icc.mpr hab'.le⟩ (timeShiftLIE s ha hb hab' f) =
+      spatialTraceL ⟨a, left_mem_Icc.mpr hab.le⟩ f := by
+  rw [spatialTraceL_timeShiftLIE]; congr 2; ext; dsimp only; linarith
 
-/-- Terminal trace at `b'` of `timeShiftLIE s ha hb hab' f` equals `f.spatialTrace` at `b`. -/
-theorem spatialTrace_timeShiftLIE_right (s : ℝ) {a b a' b' : ℝ}
+/-- Terminal trace at `b'` of `timeShiftLIE s ha hb hab' f` equals `spatialTraceL` at `b`. -/
+theorem spatialTraceL_timeShiftLIE_right (s : ℝ) {a b a' b' : ℝ}
     (ha : a' = a - s) (hb : b' = b - s) {hab : a < b} (hab' : a' < b')
     (f : ParabolicC2HolderSpace α E F hab) :
-    (timeShiftLIE s ha hb hab' f).spatialTrace ⟨b', right_mem_Icc.mpr hab'.le⟩ =
-      f.spatialTrace ⟨b, right_mem_Icc.mpr hab.le⟩ := by
-  rw [spatialTrace_timeShiftLIE]; congr 1; ext; dsimp only; linarith
+    spatialTraceL ⟨b', right_mem_Icc.mpr hab'.le⟩ (timeShiftLIE s ha hb hab' f) =
+      spatialTraceL ⟨b, right_mem_Icc.mpr hab.le⟩ f := by
+  rw [spatialTraceL_timeShiftLIE]; congr 2; ext; dsimp only; linarith
 
 /-- `spatialOperatorL` intertwines `timeShiftLIE` and `HolderSpace.slabTimeShiftLIE`. -/
 theorem spatialOperatorL_timeShiftLIE (hα : α ≤ 1) (s : ℝ) {a b a' b' : ℝ}
@@ -757,7 +764,7 @@ def expTimeWeight (hα : α ≤ 1) (μ : ℝ) : ParabolicC2HolderSpace α E ℝ 
           (μ * Real.exp (μ * ((t : ℝ) - t₀))) t := by
         simpa [mul_comm] using (((hasDerivAt_id (t : ℝ)).sub_const t₀).const_mul μ).exp
       have hval : (μ • w₀) (slabMk x t) = μ * Real.exp (μ * ((t : ℝ) - t₀)) := by simp [w₀]
-      rw [hval]; refine hd.hasDerivWithinAt.congr_of_mem (fun s hs ↦ ?_) t.2
+      rw [hval]; refine hd.hasDerivWithinAt.congr_of_mem (fun s hs ↦ ?_) t.property
       simp [w₀, timeExtension_def, projIcc_of_mem ht.le hs])
 
 /-- Definitional unfolding of `expTimeWeight hα μ` as `p ↦ exp (μ (p.time - t₀))`. -/
@@ -792,22 +799,24 @@ theorem expTimeWeight_def (hα : α ≤ 1) (μ : ℝ) :
 pointwise by `p ↦ exp (μ (p.time - t₀))`, with inverse given by `-μ`. -/
 def expTimeGaugeCLE (hα : α ≤ 1) (μ : ℝ) :
     ParabolicC2HolderSpace α E F ht ≃L[ℝ] ParabolicC2HolderSpace α E F ht :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     ((ContinuousLinearMap.lsmul ℝ ℝ (E := F)).compParabolicC2Holder₂ hα
       (expTimeWeight (E := E) (ht := ht) hα μ))
     ((ContinuousLinearMap.lsmul ℝ ℝ (E := F)).compParabolicC2Holder₂ hα
       (expTimeWeight (E := E) (ht := ht) hα (-μ)))
-    (fun u ↦ by
-      ext p; simp only [ContinuousLinearMap.compParabolicC2Holder₂_apply,
-        ContinuousLinearMap.lsmul_apply, expTimeWeight_apply, smul_smul, ← Real.exp_add]
-      have hexp : -μ * ((p : ParabolicSpaceTime E).time - t₀) +
-          μ * ((p : ParabolicSpaceTime E).time - t₀) = 0 := by ring
-      rw [hexp, Real.exp_zero, one_smul])
-    (fun u ↦ by
-      ext p; simp only [ContinuousLinearMap.compParabolicC2Holder₂_apply,
-        ContinuousLinearMap.lsmul_apply, expTimeWeight_apply, smul_smul, ← Real.exp_add]
+    (ContinuousLinearMap.ext fun u ↦ by
+      ext p; simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        ContinuousLinearMap.compParabolicC2Holder₂_apply, ContinuousLinearMap.lsmul_apply,
+        expTimeWeight_apply, smul_smul, ← Real.exp_add]
       have hexp : μ * ((p : ParabolicSpaceTime E).time - t₀) +
           -μ * ((p : ParabolicSpaceTime E).time - t₀) = 0 := by ring
+      rw [hexp, Real.exp_zero, one_smul])
+    (ContinuousLinearMap.ext fun u ↦ by
+      ext p; simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        ContinuousLinearMap.compParabolicC2Holder₂_apply, ContinuousLinearMap.lsmul_apply,
+        expTimeWeight_apply, smul_smul, ← Real.exp_add]
+      have hexp : -μ * ((p : ParabolicSpaceTime E).time - t₀) +
+          μ * ((p : ParabolicSpaceTime E).time - t₀) = 0 := by ring
       rw [hexp, Real.exp_zero, one_smul])
 
 private theorem expTimeGaugeCLE_eq_aux (hα : α ≤ 1) (μ : ℝ) (u : ParabolicC2HolderSpace α E F ht) :
@@ -882,25 +891,25 @@ theorem expTimeGaugeCLE_add (hα : α ≤ 1) (μ ν : ℝ) :
     valueHolderL_apply, smul_add]
   rw [smul_comm]
 
-/-- Spatial trace at `t ∈ [t₀, t₁]` of `expTimeGaugeCLE hα μ u` scales `u.spatialTrace t` by
+/-- Spatial trace at `t ∈ [t₀, t₁]` of `expTimeGaugeCLE hα μ u` scales `spatialTraceL t u` by
 `exp (μ (t - t₀))`. -/
-@[simp] theorem spatialTrace_expTimeGaugeCLE (hα : α ≤ 1) (μ : ℝ)
+@[simp] theorem spatialTraceL_expTimeGaugeCLE (hα : α ≤ 1) (μ : ℝ)
     (u : ParabolicC2HolderSpace α E F ht) (t : Icc t₀ t₁) :
-    (expTimeGaugeCLE hα μ u).spatialTrace t =
-      Real.exp (μ * ((t : ℝ) - t₀)) • u.spatialTrace t := by ext x; simp
+    spatialTraceL t (expTimeGaugeCLE hα μ u) =
+      Real.exp (μ * ((t : ℝ) - t₀)) • spatialTraceL t u := by ext x; simp
 
 /-- Initial trace invariance: at `t₀`, `expTimeGaugeCLE hα μ` preserves the spatial trace. -/
-theorem spatialTrace_expTimeGaugeCLE_left (hα : α ≤ 1) (μ : ℝ)
+theorem spatialTraceL_expTimeGaugeCLE_left (hα : α ≤ 1) (μ : ℝ)
     (u : ParabolicC2HolderSpace α E F ht) :
-    (expTimeGaugeCLE hα μ u).spatialTrace ⟨t₀, left_mem_Icc.mpr ht.le⟩ =
-      u.spatialTrace ⟨t₀, left_mem_Icc.mpr ht.le⟩ := by simp
+    spatialTraceL ⟨t₀, left_mem_Icc.mpr ht.le⟩ (expTimeGaugeCLE hα μ u) =
+      spatialTraceL ⟨t₀, left_mem_Icc.mpr ht.le⟩ u := by simp
 
 /-- Terminal trace scaling: at `t₁`, `expTimeGaugeCLE hα μ` scales the spatial trace by
 `exp (μ (t₁ - t₀))`. -/
-theorem spatialTrace_expTimeGaugeCLE_right (hα : α ≤ 1) (μ : ℝ)
+theorem spatialTraceL_expTimeGaugeCLE_right (hα : α ≤ 1) (μ : ℝ)
     (u : ParabolicC2HolderSpace α E F ht) :
-    (expTimeGaugeCLE hα μ u).spatialTrace ⟨t₁, right_mem_Icc.mpr ht.le⟩ =
-      Real.exp (μ * (t₁ - t₀)) • u.spatialTrace ⟨t₁, right_mem_Icc.mpr ht.le⟩ := by simp
+    spatialTraceL ⟨t₁, right_mem_Icc.mpr ht.le⟩ (expTimeGaugeCLE hα μ u) =
+      Real.exp (μ * (t₁ - t₀)) • spatialTraceL ⟨t₁, right_mem_Icc.mpr ht.le⟩ u := by simp
 
 /-- Temporal exponential gauge conjugation of `parabolicOperatorL`: multiplying `u` by
 `exp (μ (t - t₀))` shifts the zeroth-order operator coefficient `C` by `-μ • id`. -/

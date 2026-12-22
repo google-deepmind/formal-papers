@@ -825,18 +825,19 @@ theorem seriesStuffle_invOneSubYT (c : ℚ) {F : PowerSeries HoffmanAlgebra}
     change (seriesBilinearLift hoffmanStuffle _ _).coeff m = _
     rw [coeff_seriesBilinearLift_C_left, coeff_invOneSubYT, map_smul]
   have hsingle (ks : List ℕ+) :
-      seriesStuffle (PowerSeries.C (MonoidAlgebra.single (hoffmanPosIndexEquiv ks).1 1))
+      seriesStuffle (PowerSeries.C (MonoidAlgebra.single (hoffmanPosIndexEquiv ks).val 1))
           (invOneSubYT c) =
-        ikzStuffleEquiv c (PowerSeries.C (MonoidAlgebra.single (hoffmanPosIndexEquiv ks).1 1)) *
+        ikzStuffleEquiv c (PowerSeries.C (MonoidAlgebra.single (hoffmanPosIndexEquiv ks).val 1)) *
           invOneSubYT c := by
     induction ks with
     | nil =>
-      rw [show PowerSeries.C (MonoidAlgebra.single (hoffmanPosIndexEquiv []).1 (1 : ℚ)) = 1
+      rw [show PowerSeries.C (MonoidAlgebra.single (hoffmanPosIndexEquiv []).val (1 : ℚ)) = 1
           from rfl, map_one (ikzStuffleEquiv c), one_mul, seriesStuffle_one_left]
       intro n; rw [coeff_invOneSubYT]
       exact Submodule.smul_mem _ _ (hoffmanY_pow_mem_hoffmanOne n)
     | cons a us ih =>
-      let wIdx (vs : List ℕ+) : HoffmanAlgebra := MonoidAlgebra.single (hoffmanPosIndexEquiv vs).1 1
+      let wIdx (vs : List ℕ+) : HoffmanAlgebra :=
+          MonoidAlgebra.single (hoffmanPosIndexEquiv vs).val 1
       have hpos_one (m : ℕ) : hoffmanY ^ m = wIdx (List.replicate m 1) := by
         induction m with
         | zero => rfl
@@ -846,8 +847,8 @@ theorem seriesStuffle_invOneSubYT (c : ℚ) {F : PowerSeries HoffmanAlgebra}
             List.map_cons, hoffmanWordOfIndex_cons, PNat.val_ofNat, Nat.sub_self, pow_zero, mul_one,
             hoffmanY_def, MonoidAlgebra.single_mul_single, one_mul]
       have hsingle_cons (b : ℕ+) (vs : List ℕ+) :
-          MonoidAlgebra.single (hoffmanPosIndexEquiv (b :: vs)).1 (1 : ℚ) =
-            hoffmanZ b.val * MonoidAlgebra.single (hoffmanPosIndexEquiv vs).1 1 := by
+          MonoidAlgebra.single (hoffmanPosIndexEquiv (b :: vs)).val (1 : ℚ) =
+            hoffmanZ b.val * MonoidAlgebra.single (hoffmanPosIndexEquiv vs).val 1 := by
         rw [hoffmanPosIndexEquiv_apply, List.map_cons, hoffmanWordOfIndex_cons, hoffmanZ_def,
           hoffmanY_def, show hoffmanX ^ (b.val - 1) =
             MonoidAlgebra.single (FreeMonoid.of .x ^ (b.val - 1)) 1 by
@@ -864,8 +865,9 @@ theorem seriesStuffle_invOneSubYT (c : ℚ) {F : PowerSeries HoffmanAlgebra}
             map_sub, map_add, PowerSeries.coeff_one, ite_true, PowerSeries.coeff_zero_C,
             PowerSeries.coeff_zero_X, mul_zero, sub_zero, add_zero, one_mul, mul_one, hcoeff_C,
             pow_zero, one_smul]
-          rw [hoffmanStuffle_one_right (single_mem_hoffmanOne (hoffmanPosIndexEquiv (a :: us)).2 1),
-            hoffmanStuffle_one_right (single_mem_hoffmanOne (hoffmanPosIndexEquiv us).2 1),
+          rw [hoffmanStuffle_one_right (single_mem_hoffmanOne (hoffmanPosIndexEquiv
+              (a :: us)).property 1),
+            hoffmanStuffle_one_right (single_mem_hoffmanOne (hoffmanPosIndexEquiv us).property 1),
             hsingle_cons]
         | succ n =>
           rw [sub_mul, one_mul, map_sub, mul_assoc, PowerSeries.coeff_C_mul,
@@ -942,10 +944,10 @@ theorem seriesStuffle_invOneSubYT (c : ℚ) {F : PowerSeries HoffmanAlgebra}
     refine Finset.sum_congr rfl fun w hw ↦ ?_
     have hw1 := mem_hoffmanOne_iff.mp hh w (Finsupp.mem_support_iff.mp hw)
     let kw := hoffmanPosIndexEquiv.symm ⟨w, hw1⟩
-    have hkw : (hoffmanPosIndexEquiv kw).1 = w :=
+    have hkw : (hoffmanPosIndexEquiv kw).val = w :=
       congr_arg Subtype.val (hoffmanPosIndexEquiv.apply_symm_apply ⟨w, hw1⟩)
     rw [show MonoidAlgebra.single w (h.coeff w) =
-          h.coeff w • MonoidAlgebra.single (hoffmanPosIndexEquiv kw).1 1 by
+          h.coeff w • MonoidAlgebra.single (hoffmanPosIndexEquiv kw).val 1 by
         rw [hkw, MonoidAlgebra.smul_single, smul_eq_mul, mul_one],
       powerSeries_C_smul, map_smul, LinearMap.smul_apply, map_smul, smul_mul_assoc, hsingle kw]
   apply PowerSeries.ext; intro n

@@ -1,6 +1,8 @@
 module
 
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Nilpotent
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Quotient
 public import TauCeti.RepresentationTheory.Continuous.LeftRegular.Basic
 
 /-!
@@ -225,7 +227,7 @@ theorem exists_isSymmetricProb [Nontrivial G] : ∃ μ : ℝ[G], μ.IsSymmetricP
   obtain ⟨g, hg⟩ := exists_ne (1 : G)
   set μ : ℝ[G] := (2⁻¹ : ℝ) • (MonoidAlgebra.single g 1 + MonoidAlgebra.single g⁻¹ 1)
   refine ⟨μ, ⟨fun x ↦ ?_, ?_, fun x ↦ ?_⟩, fun hμ1 ↦ ?_⟩
-  · simp only [μ, coeff_smul, coeff_add, coeff_single, Finsupp.smul_apply, Finsupp.add_apply,
+  · simp only [μ, coeff_smul, coeff_add, coeff_single, _root_.smul_apply, _root_.add_apply,
       smul_eq_mul]
     have hx1 : 0 ≤ (Finsupp.single g (1 : ℝ)) x := by by_cases h : g = x <;> simp [h]
     have hx2 : 0 ≤ (Finsupp.single g⁻¹ (1 : ℝ)) x := by by_cases h : g⁻¹ = x <;> simp [h]
@@ -233,10 +235,9 @@ theorem exists_isSymmetricProb [Nontrivial G] : ∃ μ : ℝ[G], μ.IsSymmetricP
   · have haug : MonoidAlgebra.augmentation ℝ G μ = 1 := by simp [μ, map_add]; norm_num
     conv_lhs at haug => rw [← MonoidAlgebra.sum_coeff_single μ]
     rw [Finsupp.sum, _root_.map_sum] at haug; simpa [Finsupp.sum] using haug
-  · simp only [μ, coeff_smul, coeff_add, coeff_single, Finsupp.smul_apply, Finsupp.add_apply,
+  · simp only [μ, coeff_smul, coeff_add, coeff_single, _root_.smul_apply, _root_.add_apply,
       smul_eq_mul, Finsupp.single_apply]
-    have h1 : (g = x⁻¹) ↔ (g⁻¹ = x) := by rw [← inv_inj, inv_inv]
-    simp [h1, inv_inj, add_comm]
+    simp [inv_eq_iff_eq_inv, add_comm]
   · have hc : μ.coeff 1 = (1 : ℝ[G]).coeff 1 := congrArg (fun z : ℝ[G] ↦ z.coeff 1) hμ1
     simp [μ, hg] at hc
 

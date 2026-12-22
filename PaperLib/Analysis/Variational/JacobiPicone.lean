@@ -8,7 +8,7 @@ public import PaperLib.Analysis.ODE.Sturm
 
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Real.Pi.Bounds
-import TauCeti.Analysis.Fourier.SineSeries
+import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -36,6 +36,11 @@ Wirtinger inequality, and Rayleigh–Ritz variational bounds.
   `Variational.rayleigh_le_sturmRayleighQuotient`,
   `Variational.sturmRayleighQuotient_eq_eigenvalue_iff`: Rayleigh–Ritz criteria.
 * `Variational.exists_jacobiPicone_witnesses`: concrete witnesses on `[0, 1]`, `[0, π]`, `[0, 4]`.
+
+## References
+
+* Joseph Ryan, *When action is not least for systems with action-dependent Lagrangians*,
+  arXiv:2205.10318 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

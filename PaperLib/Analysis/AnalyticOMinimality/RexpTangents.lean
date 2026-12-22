@@ -697,20 +697,20 @@ theorem exists_tangWord_stabilize {P k r : ℕ}
         rw [← Finset.sum_attach W₀]
         refine Finset.sum_congr rfl fun u _ ↦ ?_
         have hmul : TauCeti.analyticGerms.ofAnalyticAt
-            (fun y ↦ cf u.1 y * evalExpPoly le_rfl (tangWord h u.1 F) y)
-            ((hcf_an u.1).mul (analyticOnNhd_evalExpPoly le_rfl _ z₀ (Set.mem_univ _))) =
-            TauCeti.analyticGerms.ofAnalyticAt (cf u.1) (hcf_an u.1) * gGerm u.1 :=
-          TauCeti.analyticGerms.ofAnalyticAt_mul (cf u.1) _ (hcf_an u.1) _
-        rw [hmul, hcf_eq u.1]
-        simp [u.2, smul_eq_mul]
+            (fun y ↦ cf u.val y * evalExpPoly le_rfl (tangWord h u.val F) y)
+            ((hcf_an u.val).mul (analyticOnNhd_evalExpPoly le_rfl _ z₀ (Set.mem_univ _))) =
+            TauCeti.analyticGerms.ofAnalyticAt (cf u.val) (hcf_an u.val) * gGerm u.val :=
+          TauCeti.analyticGerms.ofAnalyticAt_mul (cf u.val) _ (hcf_an u.val) _
+        rw [hmul, hcf_eq u.val]
+        simp [u.property, smul_eq_mul]
       have hge := congrArg (fun φ : TauCeti.analyticGerms ℝ z₀ ↦ (φ : Filter.Germ (𝓝 z₀) ℝ))
         hsum_germ.symm
       rw [TauCeti.analyticGerms.coe_ofAnalyticAt, TauCeti.analyticGerms.coe_ofAnalyticAt] at hge
       exact Filter.Germ.coe_eq.mp hge
-    choose cMat hcMat_an hcMat_ev using fun w : W₁ ↦ hmem_span w.1 w.2
+    choose cMat hcMat_an hcMat_ev using fun w : W₁ ↦ hmem_span w.val w.property
     have hU_ev : ∀ᶠ z in 𝓝 z₀, ∀ w : W₁,
         (∀ u ∈ W₀, AnalyticAt ℝ (cMat w u) z) ∧
-        evalExpPoly le_rfl (tangWord h w.1 F) z =
+        evalExpPoly le_rfl (tangWord h w.val F) z =
           ∑ u ∈ W₀, cMat w u z * evalExpPoly le_rfl (tangWord h u F) z := by
       refine ((Finset.eventually_all Finset.univ).mpr fun w _ ↦
         (hcMat_ev w).and ((Finset.eventually_all W₀).mpr fun u hu ↦
@@ -734,19 +734,19 @@ theorem exists_tangWord_stabilize {P k r : ℕ}
       rcases hgw with ⟨γ, hγ⟩
       choose α hα_an hα_eq using fun u : W₀ ↦ TauCeti.analyticGerms.exists_ofAnalyticAt (γ u)
       have hfg_ev : evalExpPoly le_rfl (tangWord h w F) =ᶠ[𝓝 z]
-          fun y ↦ ∑ u : W₀, α u y * evalExpPoly le_rfl (tangWord h u.1 F) y := by
+          fun y ↦ ∑ u : W₀, α u y * evalExpPoly le_rfl (tangWord h u.val F) y := by
         have hsum_g : TauCeti.analyticGerms.ofAnalyticAt
-            (fun y ↦ ∑ u : W₀, α u y * evalExpPoly le_rfl (tangWord h u.1 F) y)
+            (fun y ↦ ∑ u : W₀, α u y * evalExpPoly le_rfl (tangWord h u.val F) y)
             (Finset.analyticAt_fun_sum Finset.univ fun u _ ↦ (hα_an u).mul
               (analyticOnNhd_evalExpPoly le_rfl _ z (Set.mem_univ _))) = gZ w := by
           rw [← hγ, ofAnalyticAt_finset_sum z Finset.univ
-            (fun u y ↦ α u y * evalExpPoly le_rfl (tangWord h u.1 F) y)
+            (fun u y ↦ α u y * evalExpPoly le_rfl (tangWord h u.val F) y)
             (fun u ↦ (hα_an u).mul (analyticOnNhd_evalExpPoly le_rfl _ z (Set.mem_univ _)))]
           refine Finset.sum_congr rfl fun u _ ↦ ?_
           have hmul : TauCeti.analyticGerms.ofAnalyticAt
-              (fun y ↦ α u y * evalExpPoly le_rfl (tangWord h u.1 F) y)
+              (fun y ↦ α u y * evalExpPoly le_rfl (tangWord h u.val F) y)
               ((hα_an u).mul (analyticOnNhd_evalExpPoly le_rfl _ z (Set.mem_univ _))) =
-              TauCeti.analyticGerms.ofAnalyticAt (α u) (hα_an u) * gZ u.1 :=
+              TauCeti.analyticGerms.ofAnalyticAt (α u) (hα_an u) * gZ u.val :=
             TauCeti.analyticGerms.ofAnalyticAt_mul (α u) _ (hα_an u) _
           rw [hmul, hα_eq u, smul_eq_mul]
         have hge := congrArg (fun φ : TauCeti.analyticGerms ℝ z ↦ (φ : Filter.Germ (𝓝 z) ℝ))
@@ -756,8 +756,8 @@ theorem exists_tangWord_stabilize {P k r : ℕ}
       have hD_ev := tangAnalyticDeriv_congr_eventuallyEq h j hfg_ev
       have hterm_ev : ∀ᶠ y in 𝓝 z,
           evalExpPoly le_rfl (tangWord h (j :: w) F) y =
-            ∑ u : W₀, (tangAnalyticDeriv h j (α u) y * evalExpPoly le_rfl (tangWord h u.1 F) y +
-              α u y * evalExpPoly le_rfl (tangWord h (j :: u.1) F) y) := by
+            ∑ u : W₀, (tangAnalyticDeriv h j (α u) y * evalExpPoly le_rfl (tangWord h u.val F) y +
+              α u y * evalExpPoly le_rfl (tangWord h (j :: u.val) F) y) := by
         have hall_α : ∀ᶠ y in 𝓝 z, ∀ u : W₀, DifferentiableAt ℝ (α u) y :=
           ((Finset.eventually_all Finset.univ).mpr fun u _ ↦
             (hα_an u).eventually_analyticAt.mono fun _ ha ↦ ha.differentiableAt).mono
@@ -766,23 +766,23 @@ theorem exists_tangWord_stabilize {P k r : ℕ}
         rw [tangWord, ← tangAnalyticDeriv_evalExpPoly, hy]
         have hlin : ∀ s : Finset W₀,
             tangAnalyticDeriv h j
-              (fun x ↦ ∑ u ∈ s, α u x * evalExpPoly le_rfl (tangWord h u.1 F) x) y =
-            ∑ u ∈ s, (tangAnalyticDeriv h j (α u) y * evalExpPoly le_rfl (tangWord h u.1 F) y +
-              α u y * evalExpPoly le_rfl (tangWord h (j :: u.1) F) y) := by
+              (fun x ↦ ∑ u ∈ s, α u x * evalExpPoly le_rfl (tangWord h u.val F) x) y =
+            ∑ u ∈ s, (tangAnalyticDeriv h j (α u) y * evalExpPoly le_rfl (tangWord h u.val F) y +
+              α u y * evalExpPoly le_rfl (tangWord h (j :: u.val) F) y) := by
           intro s; classical
           induction s using Finset.induction_on with
           | empty => simp [tangAnalyticDeriv, coordPartial]
           | insert a s ha ih =>
             have hadd_f : (fun x ↦ ∑ u ∈ insert a s,
-                α u x * evalExpPoly le_rfl (tangWord h u.1 F) x) =
-                fun x ↦ α a x * evalExpPoly le_rfl (tangWord h a.1 F) x +
-                  ∑ u ∈ s, α u x * evalExpPoly le_rfl (tangWord h u.1 F) x :=
+                α u x * evalExpPoly le_rfl (tangWord h u.val F) x) =
+                fun x ↦ α a x * evalExpPoly le_rfl (tangWord h a.val F) x +
+                  ∑ u ∈ s, α u x * evalExpPoly le_rfl (tangWord h u.val F) x :=
               funext fun x ↦ Finset.sum_insert ha
             have ha_d : DifferentiableAt ℝ
-                (fun x ↦ α a x * evalExpPoly le_rfl (tangWord h a.1 F) x) y :=
+                (fun x ↦ α a x * evalExpPoly le_rfl (tangWord h a.val F) x) y :=
               (hαy a).mul (analyticOnNhd_evalExpPoly le_rfl _ y (Set.mem_univ _)).differentiableAt
             have hs_d : DifferentiableAt ℝ
-                (fun x ↦ ∑ u ∈ s, α u x * evalExpPoly le_rfl (tangWord h u.1 F) x) y :=
+                (fun x ↦ ∑ u ∈ s, α u x * evalExpPoly le_rfl (tangWord h u.val F) x) y :=
               DifferentiableAt.fun_sum fun u _ ↦ (hαy u).mul
                 (analyticOnNhd_evalExpPoly le_rfl _ y (Set.mem_univ _)).differentiableAt
             rw [hadd_f, tangAnalyticDeriv_add h j ha_d hs_d, ih, Finset.sum_insert ha,
@@ -792,77 +792,79 @@ theorem exists_tangWord_stabilize {P k r : ℕ}
             simp only [tangWord]
             ring
         exact hlin Finset.univ
-      have hju_in : ∀ u : W₀, gZ (j :: u.1) ∈ Jz := by
+      have hju_in : ∀ u : W₀, gZ (j :: u.val) ∈ Jz := by
         intro u
-        have hu_len := mem_wordsBetween_iff.mp u.2
-        by_cases hlt : u.1.length < K₀
-        · refine Ideal.subset_span ⟨j :: u.1, ?_, rfl⟩
+        have hu_len := mem_wordsBetween_iff.mp u.property
+        by_cases hlt : u.val.length < K₀
+        · refine Ideal.subset_span ⟨j :: u.val, ?_, rfl⟩
           rw [Finset.mem_coe, mem_wordsBetween_iff]; simp; omega
-        · have heqK : (j :: u.1).length = K₀ + 1 := by simp; omega
-          have hmemW₁ : j :: u.1 ∈ W₁ := mem_wordsBetween_iff.mpr ⟨by omega, by omega⟩
-          let w₁ : W₁ := ⟨j :: u.1, hmemW₁⟩
-          have hev_z : evalExpPoly le_rfl (tangWord h (j :: u.1) F) =ᶠ[𝓝 z]
+        · have heqK : (j :: u.val).length = K₀ + 1 := by simp; omega
+          have hmemW₁ : j :: u.val ∈ W₁ := mem_wordsBetween_iff.mpr ⟨by omega, by omega⟩
+          let w₁ : W₁ := ⟨j :: u.val, hmemW₁⟩
+          have hev_z : evalExpPoly le_rfl (tangWord h (j :: u.val) F) =ᶠ[𝓝 z]
               fun y ↦ ∑ v ∈ W₀, cMat w₁ v y * evalExpPoly le_rfl (tangWord h v F) y :=
             Filter.eventually_of_mem (hU_open.mem_nhds hzU) fun y hy ↦ (hU_prop y hy w₁).2
           have hc_an_z : ∀ v ∈ W₀, AnalyticAt ℝ (cMat w₁ v) z := (hU_prop z hzU w₁).1
-          have hg_eq : gZ (j :: u.1) =
-              ∑ v ∈ W₀.attach, TauCeti.analyticGerms.ofAnalyticAt (cMat w₁ v.1)
-                (hc_an_z v.1 v.2) * gZ v.1 := by
-            have h1 : gZ (j :: u.1) = TauCeti.analyticGerms.ofAnalyticAt
-                (fun y ↦ ∑ v ∈ W₀.attach, cMat w₁ v.1 y * evalExpPoly le_rfl (tangWord h v.1 F) y)
-                (Finset.analyticAt_fun_sum W₀.attach fun v _ ↦ (hc_an_z v.1 v.2).mul
+          have hg_eq : gZ (j :: u.val) =
+              ∑ v ∈ W₀.attach, TauCeti.analyticGerms.ofAnalyticAt (cMat w₁ v.val)
+                (hc_an_z v.val v.property) * gZ v.val := by
+            have h1 : gZ (j :: u.val) = TauCeti.analyticGerms.ofAnalyticAt
+                (fun y ↦ ∑ v ∈ W₀.attach, cMat w₁ v.val y * evalExpPoly le_rfl
+                    (tangWord h v.val F) y)
+                (Finset.analyticAt_fun_sum W₀.attach fun v _ ↦ (hc_an_z v.val v.property).mul
                   (analyticOnNhd_evalExpPoly le_rfl _ z (Set.mem_univ _))) := by
               refine TauCeti.analyticGerms.ofAnalyticAt_congr ?_
               filter_upwards [hev_z] with y hy
               rw [hy, ← Finset.sum_attach W₀]
             rw [h1, ofAnalyticAt_finset_sum z W₀.attach
-              (fun v y ↦ cMat w₁ v.1 y * evalExpPoly le_rfl (tangWord h v.1 F) y)
-              (fun v ↦ (hc_an_z v.1 v.2).mul
+              (fun v y ↦ cMat w₁ v.val y * evalExpPoly le_rfl (tangWord h v.val F) y)
+              (fun v ↦ (hc_an_z v.val v.property).mul
                 (analyticOnNhd_evalExpPoly le_rfl _ z (Set.mem_univ _)))]
             refine Finset.sum_congr rfl fun v _ ↦ ?_
-            exact TauCeti.analyticGerms.ofAnalyticAt_mul (cMat w₁ v.1) _ (hc_an_z v.1 v.2) _
+            exact TauCeti.analyticGerms.ofAnalyticAt_mul (cMat w₁ v.val) _
+                (hc_an_z v.val v.property) _
           rw [hg_eq]
-          exact Jz.sum_mem fun v _ ↦ Jz.mul_mem_left _ (Ideal.subset_span ⟨v.1, v.2, rfl⟩)
+          exact Jz.sum_mem fun v _ ↦ Jz.mul_mem_left _ (Ideal.subset_span ⟨v.val, v.property, rfl⟩)
       have hg_jw : gZ (j :: w) =
           ∑ u : W₀,
             (TauCeti.analyticGerms.ofAnalyticAt (tangAnalyticDeriv h j (α u))
-                (analyticAt_tangAnalyticDeriv h j (hα_an u)) * gZ u.1 +
-              TauCeti.analyticGerms.ofAnalyticAt (α u) (hα_an u) * gZ (j :: u.1)) := by
+                (analyticAt_tangAnalyticDeriv h j (hα_an u)) * gZ u.val +
+              TauCeti.analyticGerms.ofAnalyticAt (α u) (hα_an u) * gZ (j :: u.val)) := by
         have h1 : gZ (j :: w) = TauCeti.analyticGerms.ofAnalyticAt
             (fun y ↦ ∑ u : W₀,
-              (tangAnalyticDeriv h j (α u) y * evalExpPoly le_rfl (tangWord h u.1 F) y +
-                α u y * evalExpPoly le_rfl (tangWord h (j :: u.1) F) y))
+              (tangAnalyticDeriv h j (α u) y * evalExpPoly le_rfl (tangWord h u.val F) y +
+                α u y * evalExpPoly le_rfl (tangWord h (j :: u.val) F) y))
             (Finset.analyticAt_fun_sum Finset.univ fun u _ ↦
               ((analyticAt_tangAnalyticDeriv h j (hα_an u)).mul
                 (analyticOnNhd_evalExpPoly le_rfl _ z (Set.mem_univ _))).add
               ((hα_an u).mul (analyticOnNhd_evalExpPoly le_rfl _ z (Set.mem_univ _)))) :=
           TauCeti.analyticGerms.ofAnalyticAt_congr hterm_ev
         rw [h1, ofAnalyticAt_finset_sum z Finset.univ
-          (fun u y ↦ tangAnalyticDeriv h j (α u) y * evalExpPoly le_rfl (tangWord h u.1 F) y +
-            α u y * evalExpPoly le_rfl (tangWord h (j :: u.1) F) y)
+          (fun u y ↦ tangAnalyticDeriv h j (α u) y * evalExpPoly le_rfl (tangWord h u.val F) y +
+            α u y * evalExpPoly le_rfl (tangWord h (j :: u.val) F) y)
           (fun u ↦
             ((analyticAt_tangAnalyticDeriv h j (hα_an u)).mul
               (analyticOnNhd_evalExpPoly le_rfl _ z (Set.mem_univ _))).add
             ((hα_an u).mul (analyticOnNhd_evalExpPoly le_rfl _ z (Set.mem_univ _))))]
         refine Finset.sum_congr rfl fun u _ ↦ ?_
         have hadd := TauCeti.analyticGerms.ofAnalyticAt_add
-          (fun y ↦ tangAnalyticDeriv h j (α u) y * evalExpPoly le_rfl (tangWord h u.1 F) y)
-          (fun y ↦ α u y * evalExpPoly le_rfl (tangWord h (j :: u.1) F) y)
+          (fun y ↦ tangAnalyticDeriv h j (α u) y * evalExpPoly le_rfl (tangWord h u.val F) y)
+          (fun y ↦ α u y * evalExpPoly le_rfl (tangWord h (j :: u.val) F) y)
           ((analyticAt_tangAnalyticDeriv h j (hα_an u)).mul
             (analyticOnNhd_evalExpPoly le_rfl _ z (Set.mem_univ _)))
           ((hα_an u).mul (analyticOnNhd_evalExpPoly le_rfl _ z (Set.mem_univ _)))
         have hm1 := TauCeti.analyticGerms.ofAnalyticAt_mul (tangAnalyticDeriv h j (α u))
-          (evalExpPoly le_rfl (tangWord h u.1 F))
+          (evalExpPoly le_rfl (tangWord h u.val F))
           (analyticAt_tangAnalyticDeriv h j (hα_an u))
           (analyticOnNhd_evalExpPoly le_rfl _ z (Set.mem_univ _))
         have hm2 := TauCeti.analyticGerms.ofAnalyticAt_mul (α u)
-          (evalExpPoly le_rfl (tangWord h (j :: u.1) F))
+          (evalExpPoly le_rfl (tangWord h (j :: u.val) F))
           (hα_an u)
           (analyticOnNhd_evalExpPoly le_rfl _ z (Set.mem_univ _))
         exact hadd.trans (congrArg₂ (· + ·) hm1 hm2)
       rw [hg_jw]
       exact Jz.sum_mem fun u _ ↦ Jz.add_mem
-        (Jz.mul_mem_left _ (Ideal.subset_span ⟨u.1, u.2, rfl⟩))
+        (Jz.mul_mem_left _ (Ideal.subset_span ⟨u.val, u.property, rfl⟩))
         (Jz.mul_mem_left _ (hju_in u))
     have hall_in : ∀ w : List (Fin r), m₀ ≤ w.length → gZ w ∈ Jz := by
       intro w hw
@@ -889,7 +891,7 @@ theorem exists_tangWord_stabilize {P k r : ℕ}
       exact hvanish u hu_len.1 hu_len.2
     simpa [gZ, analyticGermEval_ofAnalyticAt] using heval0 (gZ w) hmem
   choose Kloc Uloc hKloc_ge hUloc_open hz_in hUloc_prop using
-    fun z : unitCube N ↦ hlocal z.1 z.2
+    fun z : unitCube N ↦ hlocal z.val z.property
   have hcov : unitCube N ⊆ ⋃ z : unitCube N, Uloc z :=
     fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hz_in ⟨x, hx⟩⟩
   have hcomp_cube : IsCompact (unitCube N) := by
@@ -1023,11 +1025,9 @@ private theorem exists_ift_chart_evalExpPoly_raw {P k r : ℕ} (h : Fin k → Ex
   let eLin : (Fin k → ℝ) ≃ₗ[ℝ] (Fin k → ℝ) :=
     LinearEquiv.ofLinearMap (Matrix.toLin' Jmat) (Matrix.toLin' Jmat⁻¹)
       (LinearMap.ext fun v ↦ by
-        simp [Matrix.toLin'_apply, Matrix.mulVec_mulVec,
-          Matrix.mul_nonsing_inv Jmat hJmat_unit])
+        simp [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv Jmat hJmat_unit])
       (LinearMap.ext fun v ↦ by
-        simp [Matrix.toLin'_apply, Matrix.mulVec_mulVec,
-          Matrix.nonsing_inv_mul Jmat hJmat_unit])
+        simp [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul Jmat hJmat_unit])
   let eCLM : (Fin k → ℝ) ≃L[ℝ] (Fin k → ℝ) := eLin.toContinuousLinearEquiv
   have hinr_eq : ContinuousLinearMap.pi df_i ∘L ContinuousLinearMap.inr ℝ (Fin r → ℝ) (Fin k → ℝ) =
       (eCLM : (Fin k → ℝ) →L[ℝ] (Fin k → ℝ)) := by

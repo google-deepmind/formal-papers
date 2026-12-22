@@ -19,6 +19,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Markova's Classification of Finite-Dimensional Associative Algebras of Length One
@@ -266,20 +267,20 @@ private theorem divisionRing_finrank_le_two_of_forall_mul_mem_span {D : Type*} [
       (Submodule.mem_span_singleton_self 1)))
       (Submodule.mem_sup_right (Submodule.smul_mem _ β (Submodule.mem_span_singleton_self a)))
   let Lz : U₂ →ₗ[F] U₂ :=
-    { toFun := fun x ↦ ⟨z * x.1, hmulU₂ z hzU₂ x.1 x.2⟩
-      map_add' := fun x y ↦ Subtype.ext (mul_add z x.1 y.1)
-      map_smul' := fun r x ↦ Subtype.ext (mul_smul_comm r z x.1) }
+    { toFun := fun x ↦ ⟨z * x.val, hmulU₂ z hzU₂ x.val x.property⟩
+      map_add' := fun x y ↦ Subtype.ext (mul_add z x.val y.val)
+      map_smul' := fun r x ↦ Subtype.ext (mul_smul_comm r z x.val) }
   have hLz_inj : Function.Injective Lz := fun x y hxy ↦
     Subtype.ext (mul_left_cancel₀ hz0 (congrArg Subtype.val hxy))
   rcases (LinearMap.injective_iff_surjective.mp hLz_inj)
     ⟨1, Submodule.mem_sup_left (Submodule.mem_span_singleton_self 1)⟩ with ⟨w, hw⟩
-  have hzw : z * w.1 = 1 := congrArg Subtype.val hw
-  have hw_eq_inv : w.1 = z⁻¹ := by
-    calc w.1 = z⁻¹ * (z * w.1) := by rw [← mul_assoc, inv_mul_cancel₀ hz0, one_mul]
+  have hzw : z * w.val = 1 := congrArg Subtype.val hw
+  have hw_eq_inv : w.val = z⁻¹ := by
+    calc w.val = z⁻¹ * (z * w.val) := by rw [← mul_assoc, inv_mul_cancel₀ hz0, one_mul]
       _ = z⁻¹ := by rw [hzw, mul_one]
-  have hwz : w.1 * z = 1 := by rw [hw_eq_inv, inv_mul_cancel₀ hz0]
-  have hb_eq : b = w.1 * (z * b) := by rw [← mul_assoc, hwz, one_mul]
-  exact hb (hb_eq ▸ hmulU₂ w.1 w.2 _ hzb)
+  have hwz : w.val * z = 1 := by rw [hw_eq_inv, inv_mul_cancel₀ hz0]
+  have hb_eq : b = w.val * (z * b) := by rw [← mul_assoc, hwz, one_mul]
+  exact hb (hb_eq ▸ hmulU₂ w.val w.property _ hzb)
 
 /-- Step 2c (Block count bound): if `∀ i : Fin m, D i` satisfies
 `∀ x y, x * y ∈ Submodule.span F {1, x, y}`, then `m ≤ 3`; moreover, if `m = 3`, then
@@ -808,7 +809,7 @@ private def matrixFinOneAlgEquiv {D : Type*} [Semiring D] [Algebra F D] {d : ℕ
   right_inv _ := rfl
   map_mul' M N := by subst hd; simp [Matrix.mul_apply]
   map_add' _ _ := rfl
-  commutes' r := by subst hd; simp [Algebra.algebraMap_eq_smul_one]
+  map_smul' _ _ := rfl
 
 /-- **Markova's classification theorem**: a finite-dimensional unital associative `F`-algebra `A`
 over an arbitrary field `F` has `NonAssocAlgebra.algLength F A = 1` if and only if `A` satisfies
@@ -857,7 +858,7 @@ theorem algLength_eq_one_iff_markova [FiniteDimensional F A] :
           right_inv := fun _ ↦ rfl
           map_mul' := fun _ _ ↦ rfl
           map_add' := fun _ _ ↦ rfl
-          commutes' := fun _ ↦ rfl }
+          map_smul' := fun _ _ ↦ rfl }
       let eQD : (A ⧸ Ring.jacobson A) ≃ₐ[F] D 0 := ePi.trans eD0
       have hd_le2 : Module.finrank F (D 0) ≤ 2 :=
         divisionRing_finrank_le_two_of_forall_mul_mem_span
@@ -881,13 +882,16 @@ theorem algLength_eq_one_iff_markova [FiniteDimensional F A] :
           invFun := fun p i ↦ match i with | 0 => p.1 | 1 => p.2
           left_inv := fun f ↦ by ext i; fin_cases i <;> rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl, map_mul' := fun _ _ ↦ rfl
-          map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl }
+          map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
       let eQP : (A ⧸ Ring.jacobson A) ≃ₐ[F] D 0 × D 1 := ePi.trans eProd
       rcases prod_two_divisionRings_finrank_eq_one
         (forall_mul_mem_span_of_surjective eQP.toAlgHom eQP.surjective hmulQ) with ⟨hd0, hd1_eq⟩
       let eQFF : (A ⧸ Ring.jacobson A) ≃ₐ[F] F × F :=
-        eQP.trans (AlgEquiv.prodCongr (algEquivSelfOfFinrankEqOne hd0)
-          (algEquivSelfOfFinrankEqOne hd1_eq))
+        eQP.trans (AlgEquiv.prodCongr
+          ((Algebra.ofId F (D 0)).algEquivOfFinrankEq
+            ((Module.finrank_self F).trans hd0.symm)).symm
+          ((Algebra.ofId F (D 1)).algEquivOfFinrankEq
+            ((Module.finrank_self F).trans hd1_eq.symm)).symm)
       by_cases hJ : Ring.jacobson A = ⊥
       · exact Or.inl ⟨(AlgEquiv.quotientBot F A).symm.trans
           ((Ideal.quotientEquivAlgOfEq F hJ.symm).trans eQFF)⟩
@@ -899,11 +903,16 @@ theorem algLength_eq_one_iff_markova [FiniteDimensional F A] :
           invFun := fun p i ↦ match i with | 0 => p.1 | 1 => p.2.1 | 2 => p.2.2
           left_inv := fun f ↦ by ext i; fin_cases i <;> rfl
           right_inv := fun ⟨_, _, _⟩ ↦ rfl, map_mul' := fun _ _ ↦ rfl
-          map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl }
+          map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
       let eQ3 : (A ⧸ Ring.jacobson A) ≃ₐ[F] F × F × F :=
-        (ePi.trans eProd3).trans (AlgEquiv.prodCongr (algEquivSelfOfFinrankEqOne (hd_all1 0))
-          (AlgEquiv.prodCongr (algEquivSelfOfFinrankEqOne (hd_all1 1))
-            (algEquivSelfOfFinrankEqOne (hd_all1 2))))
+        (ePi.trans eProd3).trans (AlgEquiv.prodCongr
+          ((Algebra.ofId F (D 0)).algEquivOfFinrankEq
+            ((Module.finrank_self F).trans (hd_all1 0).symm)).symm
+          (AlgEquiv.prodCongr
+            ((Algebra.ofId F (D 1)).algEquivOfFinrankEq
+              ((Module.finrank_self F).trans (hd_all1 1).symm)).symm
+            ((Algebra.ofId F (D 2)).algEquivOfFinrankEq
+              ((Module.finrank_self F).trans (hd_all1 2).symm)).symm))
       have hJ : Ring.jacobson A = ⊥ := jacobson_eq_bot_of_quotient_prod3 hmul eQ3
       exact Or.inr (Or.inr (Or.inl ⟨hcard2,
         ⟨(AlgEquiv.quotientBot F A).symm.trans

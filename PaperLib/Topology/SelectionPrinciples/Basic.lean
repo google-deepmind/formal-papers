@@ -364,9 +364,9 @@ variable {X : Type*} {𝒜 : Set (Set X)}
 private lemma exists_finset_not_subset_of_finite_proper {ℬ : Set (Set X)} (hℬ : ℬ.Finite)
     (huniv : Set.univ ∉ ℬ) : ∃ F : Finset X, ∀ W ∈ ℬ, ¬ ((F : Set X) ⊆ W) := by
   classical
-  choose f hf using fun W : ℬ ↦ show ∃ y : X, y ∉ W.1 by
-    by_contra hall; push Not at hall; exact huniv (Set.eq_univ_iff_forall.mpr hall ▸ W.2)
-  exact ⟨hℬ.toFinset.attach.image fun W ↦ f ⟨W.1, hℬ.mem_toFinset.mp W.2⟩, fun W hW hsub ↦
+  choose f hf using fun W : ℬ ↦ show ∃ y : X, y ∉ W.val by
+    by_contra hall; push Not at hall; exact huniv (Set.eq_univ_iff_forall.mpr hall ▸ W.property)
+  exact ⟨hℬ.toFinset.attach.image fun W ↦ f ⟨W.val, hℬ.mem_toFinset.mp W.property⟩, fun W hW hsub ↦
     hf ⟨W, hW⟩ (hsub (Finset.mem_coe.mpr (Finset.mem_image.mpr
       ⟨⟨W, hℬ.mem_toFinset.mpr hW⟩, Finset.mem_attach _ _, rfl⟩)))⟩
 
@@ -388,11 +388,12 @@ private lemma largeCover_of_row_filter {Row : Type*} (rowSlice : Row → ℕ →
     ∃ row : ℕ → Row, (∀ n, P n (row n)) ∧ (⋃ n, ⋃ k, rowSlice (row n) k) ∈ largeCoversIn 𝒜 := by
   classical
   choose step hstepP hstepAvoid using fun (n : ℕ) (prev : ∀ i, i < n → Row) ↦ show ∃ r : Row,
-      P n r ∧ ∀ k W x, W ∈ rowSlice r k → x ∈ W → ∀ i j : Fin n, W ∉ rowSlice (prev i.1 i.2) j by
+      P n r ∧ ∀ k W x, W ∈ rowSlice r k → x ∈ W →
+          ∀ i j : Fin n, W ∉ rowSlice (prev i.val i.isLt) j by
     obtain ⟨F, hF⟩ := exists_finset_not_subset_of_finite_proper
-      (Set.finite_iUnion fun p : Fin n × Fin n ↦ hfin (prev p.1.1 p.1.2) p.2) fun hB ↦
+      (Set.finite_iUnion fun p : Fin n × Fin n ↦ hfin (prev p.1.val p.1.isLt) p.2) fun hB ↦
         let ⟨⟨i, j⟩, hij⟩ := Set.mem_iUnion.mp hB
-        (isProperCover_iff.mp (mem_properCoversIn_iff.mp (hcov (prev i.1 i.2))).2).2
+        (isProperCover_iff.mp (mem_properCoversIn_iff.mp (hcov (prev i.val i.isLt))).2).2
           (Set.mem_iUnion.mpr ⟨j, hij⟩)
     obtain ⟨r, hPr, hrF⟩ := hnext n F
     exact ⟨r, hPr, fun k W x hW hx i j hij ↦
@@ -408,10 +409,11 @@ private lemma largeCover_of_row_filter {Row : Type*} (rowSlice : Row → ℕ →
           (isProperCover_iff.mp (mem_properCoversIn_iff.mp (hcov (row n))).2).2 hn⟩,
         fun x ↦ by_contra fun hfinS ↦ ?_⟩⟩⟩
   rw [Set.not_infinite] at hfinS; let S := {W ∈ ⋃ n, ⋃ k, rowSlice (row n) k | x ∈ W}
-  choose fi fj hfj using fun W : S ↦ show ∃ i j, W.1 ∈ rowSlice (row i) j from
-    let ⟨i, hi⟩ := Set.mem_iUnion.mp W.2.1; let ⟨j, hj⟩ := Set.mem_iUnion.mp hi; ⟨i, j, hj⟩
+  choose fi fj hfj using fun W : S ↦ show ∃ i j, W.val ∈ rowSlice (row i) j from
+    let ⟨i, hi⟩ := Set.mem_iUnion.mp W.property.1; let ⟨j, hj⟩ := Set.mem_iUnion.mp hi; ⟨i, j, hj⟩
   let M : Finset ℕ := hfinS.toFinset.attach.image fun W ↦
-    max (fi ⟨W.1, hfinS.mem_toFinset.mp W.2⟩) (fj ⟨W.1, hfinS.mem_toFinset.mp W.2⟩) + 1
+    max (fi ⟨W.val, hfinS.mem_toFinset.mp W.property⟩)
+        (fj ⟨W.val, hfinS.mem_toFinset.mp W.property⟩) + 1
   obtain ⟨W, hW, hxW⟩ := (mem_properCoversIn_iff.mp (hcov (row (M.sup id)))).2.exists_mem x
   let ⟨k, hk⟩ := Set.mem_iUnion.mp (hrow _ ▸ hW)
   have hWS : W ∈ S := ⟨Set.mem_iUnion.mpr ⟨M.sup id, hW⟩, hxW⟩
@@ -462,14 +464,15 @@ theorem hasSingleSelection_properCoversIn_iff_largeCoversIn {Φ : Set (Set (Set 
   refine ⟨fun h U hU ↦ ?_, fun h ↦ h.mono Set.Subset.rfl (largeCoversIn_subset_properCoversIn 𝒜)⟩
   obtain ⟨row, hrowP, hlarge⟩ := largeCover_of_row_filter (𝒜 := 𝒜)
     (Row := {u : ℕ → Set X // Set.range u ∈ properCoversIn 𝒜})
-    (fun r k ↦ {r.1 k}) (fun n r ↦ ∀ m, r.1 m ∈ U (Nat.pair n m)) (fun _ _ ↦ Set.finite_singleton _)
-    (fun r ↦ by simpa [Set.iUnion_singleton_eq_range] using r.2) fun n F ↦ by
+    (fun r k ↦ {r.val k}) (fun n r ↦ ∀ m, r.val m ∈ U (Nat.pair n m))
+        (fun _ _ ↦ Set.finite_singleton _)
+    (fun r ↦ by simpa [Set.iUnion_singleton_eq_range] using r.property) fun n F ↦ by
       obtain ⟨u, hu, hrng⟩ := h (fun m ↦ {W ∈ U (Nat.pair n m) | (F : Set X) ⊆ W})
         fun m ↦ hΦ _ (hU _) F
       exact ⟨⟨u, hrng⟩, fun m ↦ (hu m).1, fun m _ hW _ _ ↦ hW ▸ (hu m).2⟩
-  exact ⟨fun k ↦ (row (Nat.unpair k).1).1 (Nat.unpair k).2,
+  exact ⟨fun k ↦ (row (Nat.unpair k).1).val (Nat.unpair k).2,
     fun k ↦ by simpa [Nat.pair_unpair] using hrowP (Nat.unpair k).1 (Nat.unpair k).2,
-    (range_unpair_eq fun n m ↦ (row n).1 m) ▸ by
+    (range_unpair_eq fun n m ↦ (row n).val m) ▸ by
       simpa only [Set.iUnion_singleton_eq_range] using hlarge⟩
 
 /-- If $\Phi$ is closed under finite-set filtering, then
@@ -481,15 +484,16 @@ theorem hasFinSelection_properCoversIn_iff_largeCoversIn {Φ : Set (Set (Set X))
   refine ⟨fun h U hU ↦ ?_, fun h ↦ h.mono Set.Subset.rfl (largeCoversIn_subset_properCoversIn 𝒜)⟩
   obtain ⟨row, hrowP, hlarge⟩ := largeCover_of_row_filter (𝒜 := 𝒜)
     (Row := {V : ℕ → Set (Set X) // (∀ m, (V m).Finite) ∧ (⋃ m, V m) ∈ properCoversIn 𝒜})
-    (fun r k ↦ r.1 k) (fun n r ↦ ∀ m, r.1 m ⊆ U (Nat.pair n m)) (fun r k ↦ r.2.1 k) (fun r ↦ r.2.2)
+    (fun r k ↦ r.val k) (fun n r ↦ ∀ m, r.val m ⊆ U (Nat.pair n m)) (fun r k ↦ r.property.1 k)
+        (fun r ↦ r.property.2)
     fun n F ↦ by
       obtain ⟨V, hV, hun⟩ := h (fun m ↦ {W ∈ U (Nat.pair n m) | (F : Set X) ⊆ W})
         fun m ↦ hΦ _ (hU _) F
       exact ⟨⟨V, fun m ↦ (hV m).2, hun⟩, fun m _ hW ↦ ((hV m).1 hW).1,
         fun m _ hW _ _ ↦ ((hV m).1 hW).2⟩
-  exact ⟨fun k ↦ (row (Nat.unpair k).1).1 (Nat.unpair k).2,
+  exact ⟨fun k ↦ (row (Nat.unpair k).1).val (Nat.unpair k).2,
     fun k ↦ ⟨by simpa [Nat.pair_unpair] using hrowP (Nat.unpair k).1 (Nat.unpair k).2,
-      (row (Nat.unpair k).1).2.1 _⟩, (iUnion_unpair_eq fun n m ↦ (row n).1 m) ▸ hlarge⟩
+      (row (Nat.unpair k).1).property.1 _⟩, (iUnion_unpair_eq fun n m ↦ (row n).val m) ▸ hlarge⟩
 
 /-- If $\Phi$ is closed under finite-set filtering, then
 $U_{\mathrm{fin}}(\Phi, \mathcal{O}(\mathcal{A})) \iff
@@ -504,9 +508,9 @@ theorem hasUnionFinSelection_properCoversIn_iff_largeCoversIn {Φ : Set (Set (Se
   obtain ⟨row, hrowP, hlarge⟩ := largeCover_of_row_filter (𝒜 := 𝒜)
     (Row := {V : ℕ → Set (Set X) // (∀ m, (V m).Finite) ∧
       Set.range (fun m ↦ ⋃₀ V m) ∈ properCoversIn 𝒜})
-    (fun r k ↦ {⋃₀ r.1 k}) (fun n r ↦ ∀ m, r.1 m ⊆ U (Nat.pair n m))
+    (fun r k ↦ {⋃₀ r.val k}) (fun n r ↦ ∀ m, r.val m ⊆ U (Nat.pair n m))
     (fun _ _ ↦ Set.finite_singleton _)
-    (fun r ↦ by simpa [Set.iUnion_singleton_eq_range] using r.2.2) fun n F ↦ by
+    (fun r ↦ by simpa [Set.iUnion_singleton_eq_range] using r.property.2) fun n F ↦ by
       obtain ⟨V, hV, hres⟩ := h (fun m ↦ {W ∈ U (Nat.pair n m) | (F : Set X) ⊆ W})
         fun m ↦ hΦ _ (hU _) F
       exact ⟨⟨V, fun m ↦ (hV m).2, hres.elim id fun ⟨m, hm⟩ ↦
@@ -514,9 +518,10 @@ theorem hasUnionFinSelection_properCoversIn_iff_largeCoversIn {Φ : Set (Set (Se
         fun m _ hW ↦ ((hV m).1 hW).1, fun m _ hW _ hx ↦
           let ⟨Z, hZ, _⟩ := Set.mem_sUnion.mp (hW ▸ hx)
           hW ▸ (((hV m).1 hZ).2.trans (Set.subset_sUnion_of_mem hZ))⟩
-  exact ⟨fun k ↦ (row (Nat.unpair k).1).1 (Nat.unpair k).2,
+  exact ⟨fun k ↦ (row (Nat.unpair k).1).val (Nat.unpair k).2,
     fun k ↦ ⟨by simpa [Nat.pair_unpair] using hrowP (Nat.unpair k).1 (Nat.unpair k).2,
-      (row (Nat.unpair k).1).2.1 _⟩, Or.inl ((range_unpair_eq fun n m ↦ ⋃₀ (row n).1 m) ▸ by
+      (row (Nat.unpair k).1).property.1 _⟩, Or.inl ((range_unpair_eq fun n m ↦ ⋃₀
+          (row n).val m) ▸ by
         simpa only [Set.iUnion_singleton_eq_range] using hlarge)⟩
 
 /-- $S_1(\Omega_{\mathrm{cnt}}, \mathcal{O}) \iff S_1(\Omega_{\mathrm{cnt}}, \Lambda)$. -/
@@ -686,7 +691,7 @@ private lemma hasFinSelection_gamma_iff_both {Φ : Set (Set (Set X))}
 
 private lemma lift_refinement_sUnion {W U Y : Set (Set X)} (hRef : IsRefinement W U)
     (hYW : Y ⊆ W) (hYfin : Y.Finite) : ∃ V ⊆ U, V.Finite ∧ ⋃₀ Y ⊆ ⋃₀ V := by
-  choose f hfU hfsub using fun Z : Y ↦ (isRefinement_iff.mp hRef) Z.1 (hYW Z.2)
+  choose f hfU hfsub using fun Z : Y ↦ (isRefinement_iff.mp hRef) Z.val (hYW Z.property)
   exact ⟨Set.range f, fun _ ⟨Z, hZ⟩ ↦ hZ ▸ hfU Z,
     have : Finite Y := hYfin.to_subtype; Set.finite_range f, fun _ hx ↦
     let ⟨Z, hZ, hxZ⟩ := Set.mem_sUnion.mp hx
@@ -943,7 +948,7 @@ theorem hasFinSelection_gammaCoversIn_proper_iff_hasUnionFinSelection
 private lemma lift_finite_sUnion {U V' : Set (Set X)} (hV'fin : V'.Finite)
     (hch : ∀ W ∈ V', ∃ F ⊆ U, F.Finite ∧ ⋃₀ F = W) : ∃ V ⊆ U, V.Finite ∧ ⋃₀ V = ⋃₀ V' := by
   classical
-  choose F hFsub hFfin hFcov using fun W : V' ↦ hch W.1 W.2
+  choose F hFsub hFfin hFcov using fun W : V' ↦ hch W.val W.property
   refine ⟨⋃ W : V', F W, Set.iUnion_subset hFsub,
     have : Finite V' := hV'fin.to_subtype; Set.finite_iUnion hFfin, ?_⟩
   rw [Set.sUnion_iUnion]; ext x; simp only [Set.mem_iUnion, Set.mem_sUnion, Subtype.exists]
@@ -1062,8 +1067,9 @@ theorem not_hasUnionFinSelection_properOpenCovers_of_not_compactSpace {X : Type*
   have h𝒰open : ∀ W ∈ 𝒰, IsOpen W := fun _ ⟨i, hi⟩ ↦ hi ▸ hUo i
   have h𝒰nofin : ∀ F ⊆ 𝒰, F.Finite → ⋃₀ F ≠ Set.univ := fun F hFsub hFfin hFcov ↦ by
     classical
-    choose idx hidx using fun W : F ↦ hFsub W.2
-    refine hUnofin (hFfin.toFinset.attach.image fun W ↦ idx ⟨W.1, hFfin.mem_toFinset.mp W.2⟩)
+    choose idx hidx using fun W : F ↦ hFsub W.property
+    refine hUnofin (hFfin.toFinset.attach.image fun W ↦ idx ⟨W.val, hFfin.mem_toFinset.mp
+        W.property⟩)
       fun x _ ↦ ?_
     rcases Set.mem_sUnion.mp (hFcov.symm ▸ Set.mem_univ x) with ⟨W, hW, hxW⟩
     exact Set.mem_biUnion (Finset.mem_image.mpr
@@ -1100,14 +1106,14 @@ theorem zeroDimensionalSpace_puncturedUltrafilterNat (p : Ultrafilter ℕ) :
     (ultrafilterBasis_is_basis.induced (Subtype.val : PuncturedUltrafilterNat p → Ultrafilter ℕ))
   rintro _ ⟨_, ⟨s, rfl⟩, rfl⟩
   exact IsClopen.preimage ⟨ultrafilter_isClosed_basic s, ultrafilter_isOpen_basic s⟩
-    continuous_subtype_val
+    continuous_subtypeVal
 
 /-- Removing a non-principal ultrafilter from $\beta\mathbb{N}$ yields a non-compact space. -/
 theorem not_compactSpace_puncturedUltrafilterNat {p : Ultrafilter ℕ} (hp : ∀ n : ℕ, p ≠ pure n) :
     ¬ CompactSpace (PuncturedUltrafilterNat p) := fun _ ↦ by
   have hcl : IsClosed ({p}ᶜ : Set (Ultrafilter ℕ)) :=
     (show Set.range (Subtype.val : PuncturedUltrafilterNat p → Ultrafilter ℕ) = {p}ᶜ by
-      ext u; simp) ▸ (isCompact_range continuous_subtype_val).isClosed
+      ext u; simp) ▸ (isCompact_range continuous_subtypeVal).isClosed
   obtain ⟨n, hn⟩ := denseRange_pure.exists_mem_open
     (by simpa only [compl_compl] using hcl.isOpen_compl) (Set.singleton_nonempty p)
   exact hp n (Set.mem_singleton_iff.mp hn).symm
@@ -1145,21 +1151,21 @@ theorem countablyCompactSpace_puncturedUltrafilterNat (p : Ultrafilter ℕ) :
   choose nextM hgt nextD hmem hnotp hdisj using hstep
   let St := {t : ℕ × Set ℕ × Set ℕ // t.2.1 ∈ v t.1 ∧ t.2.2 ∉ p ∧ t.2.1 ⊆ t.2.2}
   let build : ℕ → St := Nat.rec ⟨(m₀, D₀, D₀), hD₀v, hD₀p, Set.Subset.rfl⟩ fun _ s ↦
-    ⟨(nextM s.1.1 s.1.2.2 s.2.2.1, nextD s.1.1 s.1.2.2 s.2.2.1,
-      s.1.2.2 ∪ nextD s.1.1 s.1.2.2 s.2.2.1), hmem _ _ s.2.2.1,
-      fun hun ↦ (Ultrafilter.union_mem_iff.mp hun).elim s.2.2.1 (hnotp _ _ s.2.2.1),
+    ⟨(nextM s.val.1 s.val.2.2 s.property.2.1, nextD s.val.1 s.val.2.2 s.property.2.1,
+      s.val.2.2 ∪ nextD s.val.1 s.val.2.2 s.property.2.1), hmem _ _ s.property.2.1,
+      fun hun ↦ (Ultrafilter.union_mem_iff.mp hun).elim s.property.2.1 (hnotp _ _ s.property.2.1),
       Set.subset_union_right⟩
-  have hφ : StrictMono (fun k ↦ (build k).1.1) :=
-    strictMono_nat_of_lt_succ fun k ↦ hgt _ _ (build k).2.2.1
-  have hU : Monotone (fun k ↦ (build k).1.2.2) :=
+  have hφ : StrictMono (fun k ↦ (build k).val.1) :=
+    strictMono_nat_of_lt_succ fun k ↦ hgt _ _ (build k).property.2.1
+  have hU : Monotone (fun k ↦ (build k).val.2.2) :=
     monotone_nat_of_le_succ fun _ ↦ Set.subset_union_left
-  have hD : Pairwise fun i j ↦ Disjoint (build i).1.2.1 (build j).1.2.1 := by
+  have hD : Pairwise fun i j ↦ Disjoint (build i).val.2.1 (build j).val.2.1 := by
     intro i j hij; wlog hlt : i < j generalizing i j
     · exact (this hij.symm (lt_of_le_of_ne (Nat.le_of_not_lt hlt) hij.symm)).symm
     obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_zero_of_lt hlt)
-    exact (hdisj (build k).1.1 (build k).1.2.2 (build k).2.2.1).symm.mono_left
-      ((build i).2.2.2.trans (hU (Nat.lt_succ_iff.mp hlt)))
-  let E : ℕ → Set ℕ := fun r ↦ ⋃ k, (build (2 * k + r)).1.2.1
+    exact (hdisj (build k).val.1 (build k).val.2.2 (build k).property.2.1).symm.mono_left
+      ((build i).property.2.2.trans (hU (Nat.lt_succ_iff.mp hlt)))
+  let E : ℕ → Set ℕ := fun r ↦ ⋃ k, (build (2 * k + r)).val.2.1
   have hnot_both : E 0 ∉ p ∨ E 1 ∉ p := by_contra fun hboth ↦ by
     push Not at hboth
     have hEd : Disjoint (E 0) (E 1) := Set.disjoint_left.mpr fun _ hxe hxo ↦
@@ -1167,13 +1173,13 @@ theorem countablyCompactSpace_puncturedUltrafilterNat (p : Ultrafilter ℕ) :
       Set.disjoint_left.mp (hD (show 2 * i + 0 ≠ 2 * j + 1 by omega)) hi hj
     exact Ultrafilter.empty_notMem (hEd.inter_eq ▸ Filter.inter_mem hboth.1 hboth.2)
   have hcontra : ∀ r : ℕ, E r ∉ p → False := fun r hEp ↦ by
-    have hψ : StrictMono (fun k ↦ (build (2 * k + r)).1.1) := hφ.comp fun _ _ h ↦ by omega
+    have hψ : StrictMono (fun k ↦ (build (2 * k + r)).val.1) := hφ.comp fun _ _ h ↦ by omega
     obtain ⟨k, hk⟩ := (hv_tendsto.comp hψ.tendsto_atTop |>.eventually
       ((ultrafilter_isOpen_basic (E r)ᶜ).mem_nhds
         (Ultrafilter.compl_mem_iff_notMem.mpr hEp))).exists
     exact Ultrafilter.empty_notMem (Set.inter_compl_self (E r) ▸ Filter.inter_mem
-      (Filter.mem_of_superset (build (2 * k + r)).2.1
-        (Set.subset_iUnion (fun j ↦ (build (2 * j + r)).1.2.1) k)) hk)
+      (Filter.mem_of_superset (build (2 * k + r)).property.1
+        (Set.subset_iUnion (fun j ↦ (build (2 * j + r)).val.2.1) k)) hk)
   exact hnot_both.elim (hcontra 0) (hcontra 1)
 
 /-- There exists an infinite zero-dimensional Hausdorff space satisfying

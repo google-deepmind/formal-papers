@@ -38,6 +38,12 @@ $A^\top r \in \mathbb{Z}^\kappa$ (respectively $A^\top r \in \mathbb{Q}^\kappa$)
   `Matrix.denseRange_intAddMulVec_finTwo_diag_sqrt_two`,
   `Matrix.not_denseRange_intAddMulVec_finTwo_proj`: concrete one-dimensional and two-dimensional
   positive and negative witnesses.
+
+## References
+
+* Maria V. Bartmeyer, Paulo L. Dattori da Silva, Rafael B. Gonzalez, *Global hypoellipticity for
+  perturbations of complex vector fields on the torus*, arXiv:2602.21159 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

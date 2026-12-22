@@ -20,9 +20,6 @@ establishes their spectral truncation bounds and the tracial Chebyshev inequalit
 
 ## Main declarations
 
-* `VonNeumannAlgebra.starProjection_iInf_mem`, `VonNeumannAlgebra.starProjection_inf_mem`,
-  `VonNeumannAlgebra.starProjection_topologicalClosure_sup_mem`: closure of concrete von Neumann
-  algebras under orthogonal projections onto intersections and closed sums of subspaces.
 * `VonNeumannAlgebra.projMeet`, `VonNeumannAlgebra.projJoin`, `VonNeumannAlgebra.projInfFamily`,
   `VonNeumannAlgebra.projSupFamily`: binary meet and join and indexed infimum and supremum of
   projections inside `M`, together with De Morgan's law `VonNeumannAlgebra.one_sub_projInfFamily`
@@ -64,7 +61,7 @@ def spectralSetLe (a : H →L[ℂ] H) (lam : ℝ) : Set (spectrum ℂ a) :=
 /-- The lower spectral set `spectralSetLe a lam` is measurable in `spectrum ℂ a`. -/
 lemma measurableSet_spectralSetLe (a : H →L[ℂ] H) (lam : ℝ) :
     MeasurableSet (spectralSetLe a lam) :=
-  (isClosed_Icc.preimage (Complex.continuous_re.comp continuous_subtype_val)).measurableSet
+  (isClosed_Icc.preimage (Complex.continuous_re.comp continuous_subtypeVal)).measurableSet
 end SubspaceHelpers
 
 /-! ### Section 1: Projection Lattice, Kaplansky Parallelogram, and Tracial Subadditivity -/
@@ -88,16 +85,12 @@ lemma hasOrthogonalProjection_iInf {ι : Sort*} (U : ι → Submodule ℂ H)
 /-- The intersection of two subspaces admitting orthogonal projections admits an orthogonal
 projection. -/
 lemma hasOrthogonalProjection_inf (U V : Submodule ℂ H)
-    [U.HasOrthogonalProjection] [V.HasOrthogonalProjection] : (U ⊓ V).HasOrthogonalProjection := by
-  let F : Bool → Submodule ℂ H := fun b ↦ if b then U else V
-  have : ∀ b, (F b).HasOrthogonalProjection := fun b ↦ by cases b <;> dsimp [F] <;> infer_instance
-  exact (by ext x; simp [F, Bool.forall_bool, and_comm] : U ⊓ V = ⨅ b, F b) ▸
-    hasOrthogonalProjection_iInf F
+    [U.HasOrthogonalProjection] [V.HasOrthogonalProjection] : (U ⊓ V).HasOrthogonalProjection :=
+  Submodule.HasOrthogonalProjection.inf U V
 
-/-- If $(U_i)_i$ is a family of closed subspaces of $H$ whose orthogonal projections belong to $M$,
-then the orthogonal projection onto $\bigcap_i U_i$ belongs to $M$. -/
-theorem starProjection_iInf_mem {ι : Sort*} {M : VonNeumannAlgebra H} (U : ι → Submodule ℂ H)
-    [∀ i, (U i).HasOrthogonalProjection] (hM : ∀ i, (U i).starProjection ∈ M) :
+private theorem starProjection_iInf_mem {ι : Sort*} {M : VonNeumannAlgebra H}
+    (U : ι → Submodule ℂ H) [∀ i, (U i).HasOrthogonalProjection]
+    (hM : ∀ i, (U i).starProjection ∈ M) :
     let _ := hasOrthogonalProjection_iInf U; (⨅ i, U i).starProjection ∈ M := by
   let _ := hasOrthogonalProjection_iInf U
   rw [← M.commutant_commutant, mem_commutant_iff]; intro y hy
@@ -115,8 +108,7 @@ theorem starProjection_iInf_mem {ι : Sort*} {M : VonNeumannAlgebra H} (U : ι �
         ((ContinuousLinearMap.isReducing_iff_mem_invtSubmodule_adjoint.mp (hred i)).2
           ((@Submodule.mem_iInf ℂ H _ _ _ _ U v).mp hv i)))⟩
 
-/-- If $P_U, P_V \in M$ for closed subspaces $U, V \subseteq H$, then $P_{U \cap V} \in M$. -/
-theorem starProjection_inf_mem {M : VonNeumannAlgebra H} (U V : Submodule ℂ H)
+private theorem starProjection_inf_mem {M : VonNeumannAlgebra H} (U V : Submodule ℂ H)
     [U.HasOrthogonalProjection] [V.HasOrthogonalProjection]
     (hU : U.starProjection ∈ M) (hV : V.starProjection ∈ M) :
     let _ := hasOrthogonalProjection_inf U V; (U ⊓ V).starProjection ∈ M := by
@@ -127,10 +119,8 @@ theorem starProjection_inf_mem {M : VonNeumannAlgebra H} (U V : Submodule ℂ H)
   rw [starProjection_congr_eq (by ext x; simp [F, Bool.forall_bool, and_comm] : U ⊓ V = ⨅ b, F b)]
   exact starProjection_iInf_mem F fun b ↦ by cases b <;> simpa [F]
 
-/-- If $P_U, P_V \in M$ for closed subspaces $U, V \subseteq H$, then
-$P_{\overline{U + V}} \in M$. -/
-theorem starProjection_topologicalClosure_sup_mem {M : VonNeumannAlgebra H} (U V : Submodule ℂ H)
-    [U.HasOrthogonalProjection] [V.HasOrthogonalProjection]
+private theorem starProjection_topologicalClosure_sup_mem {M : VonNeumannAlgebra H}
+    (U V : Submodule ℂ H) [U.HasOrthogonalProjection] [V.HasOrthogonalProjection]
     (hU : U.starProjection ∈ M) (hV : V.starProjection ∈ M) :
     (U ⊔ V).topologicalClosure.starProjection ∈ M := by
   let _ := hasOrthogonalProjection_inf Uᗮ Vᗮ
@@ -149,9 +139,10 @@ variable {M : VonNeumannAlgebra H}
 noncomputable def projMeet (p q : M) : M :=
   let U := (p : H →L[ℂ] H).range.topologicalClosure
   let V := (q : H →L[ℂ] H).range.topologicalClosure; let _ := hasOrthogonalProjection_inf U V
-  ⟨(U ⊓ V).starProjection, starProjection_inf_mem U V
-    (M.starProjection_topologicalClosure_range_mem p.2)
-    (M.starProjection_topologicalClosure_range_mem q.2)⟩
+  ⟨(U ⊓ V).starProjection, by
+    exact starProjection_inf_mem U V
+      (M.starProjection_topologicalClosure_range_mem p.property)
+      (M.starProjection_topologicalClosure_range_mem q.property)⟩
 
 /-- Definitional unfolding of `projMeet`. -/
 lemma projMeet_def (p q : M) :
@@ -163,10 +154,10 @@ lemma projMeet_def (p q : M) :
 \overline{\mathrm{ran}\, q}}$ inside $M$. -/
 noncomputable def projJoin (p q : M) : M :=
   ⟨((p : H →L[ℂ] H).range.topologicalClosure ⊔
-      (q : H →L[ℂ] H).range.topologicalClosure).topologicalClosure.starProjection,
-    starProjection_topologicalClosure_sup_mem _ _
-      (M.starProjection_topologicalClosure_range_mem p.2)
-      (M.starProjection_topologicalClosure_range_mem q.2)⟩
+      (q : H →L[ℂ] H).range.topologicalClosure).topologicalClosure.starProjection, by
+    exact starProjection_topologicalClosure_sup_mem _ _
+      (M.starProjection_topologicalClosure_range_mem p.property)
+      (M.starProjection_topologicalClosure_range_mem q.property)⟩
 
 /-- Definitional unfolding of `projJoin`. -/
 lemma projJoin_def (p q : M) : ((projJoin p q : M) : H →L[ℂ] H) =
@@ -177,8 +168,9 @@ lemma projJoin_def (p q : M) : ((projJoin p q : M) : H →L[ℂ] H) =
 $\bigcap_i \overline{\mathrm{ran}\, q_i}$ inside $M$. -/
 noncomputable def projInfFamily {ι : Type*} (q : ι → M) : M :=
   let _ := hasOrthogonalProjection_iInf (fun i ↦ (q i : H →L[ℂ] H).range.topologicalClosure)
-  ⟨(⨅ i, (q i : H →L[ℂ] H).range.topologicalClosure).starProjection,
-    starProjection_iInf_mem _ fun i ↦ M.starProjection_topologicalClosure_range_mem (q i).2⟩
+  ⟨(⨅ i, (q i : H →L[ℂ] H).range.topologicalClosure).starProjection, by
+    exact starProjection_iInf_mem _ fun i ↦
+      M.starProjection_topologicalClosure_range_mem (q i).property⟩
 
 /-- Definitional unfolding of `projInfFamily`. -/
 lemma projInfFamily_def {ι : Type*} (q : ι → M) :
@@ -197,7 +189,7 @@ noncomputable def projSupFamily {ι : Type*} (q : ι → M) : M :=
       Submodule.starProjection_orthogonal']
     refine sub_mem (one_mem M) (starProjection_iInf_mem _ fun i ↦ ?_)
     rw [Submodule.starProjection_orthogonal']
-    exact sub_mem (one_mem M) (M.starProjection_topologicalClosure_range_mem (q i).2)⟩
+    exact sub_mem (one_mem M) (M.starProjection_topologicalClosure_range_mem (q i).property)⟩
 
 /-- Definitional unfolding of `projSupFamily`. -/
 lemma projSupFamily_def {ι : Type*} (q : ι → M) : ((projSupFamily q : M) : H →L[ℂ] H) =
@@ -355,7 +347,8 @@ theorem murrayVonNeumannEquiv_projJoin_sub_projMeet {p q : M}
       hq'.isIdempotentElem).submodule_topologicalClosure_eq, ← hq_eq]
   let T : H →L[ℂ] H := (1 - (q : H →L[ℂ] H)) * (p : H →L[ℂ] H)
   have hT_eq : T = (1 - V.starProjection) * U.starProjection := by rw [hpU, hqV]
-  let u : M := ⟨T.polarFactor, M.polarFactor_mem (mul_mem (sub_mem (one_mem M) q.2) p.2)⟩
+  let u : M := ⟨T.polarFactor, M.polarFactor_mem (mul_mem (sub_mem
+      (one_mem M) q.property) p.property)⟩
   refine ⟨star u, Subtype.ext ?_, Subtype.ext ?_⟩
   · rw [star_star]
     change T.polarFactor * star T.polarFactor = (U ⊔ V).topologicalClosure.starProjection - q
@@ -466,14 +459,14 @@ theorem spectralPVM_proj_spectralSetLe_bounds (a : H →L[ℂ] H) (ha : 0 ≤ a)
     E * a * E ≤ (lam : ℂ) • E ∧ (lam : ℂ) • (1 - E) ≤ (1 - E) * a * (1 - E) := by
   let _ : IsStarNormal a := ha.isSelfAdjoint.isStarNormal
   have hsr : SpectrumRestricts a Complex.reCLM := ha.isSelfAdjoint.spectrumRestricts
-  have hreal : ∀ z : spectrum ℂ a, ((z : ℂ).re : ℂ) = (z : ℂ) := fun z ↦ hsr.rightInvOn z.2
+  have hreal : ∀ z : spectrum ℂ a, ((z : ℂ).re : ℂ) = (z : ℂ) := fun z ↦ hsr.rightInvOn z.property
   have hnonneg : ∀ z : spectrum ℂ a, 0 ≤ (z : ℂ).re := fun z ↦ by
-    rcases (hsr.algebraMap_image.symm ▸ z.2 : (z : ℂ) ∈ algebraMap ℝ ℂ '' spectrum ℝ a) with
+    rcases (hsr.algebraMap_image.symm ▸ z.property : (z : ℂ) ∈ algebraMap ℝ ℂ '' spectrum ℝ a) with
       ⟨r, hr, hrz⟩
     exact (by rw [← hrz]; simp : (z : ℂ).re = r) ▸ spectrum_nonneg_of_nonneg ha hr
   let B := spectralSetLe a lam
   have hB : MeasurableSet B := measurableSet_spectralSetLe a lam
-  let idSym := BoundedBorelFunction.ofContinuousMap ((ContinuousMap.id ℂ).restrict (spectrum ℂ a))
+  let idSym := a.spectrumId
   let indB := BoundedBorelFunction.indicator B hB 1
   let indBc := BoundedBorelFunction.indicator Bᶜ hB.compl 1
   have hc1 : Continuous fun z : spectrum ℂ a ↦ lam - (z : ℂ).re := by fun_prop
@@ -485,32 +478,28 @@ theorem spectralPVM_proj_spectralSetLe_bounds (a : H →L[ℂ] H) (ha : 0 ≤ a)
       ⟨fun z : spectrum ℂ a ↦ ((lam - (z : ℂ).re : ℝ) : ℂ), Complex.continuous_ofReal.comp hc1⟩) =
       (lam : ℂ) • indB - indB * idSym * indB := by
     apply BoundedBorelFunction.ext; intro z; by_cases hz : z ∈ B
-    · simp only [indB, idSym, BoundedBorelFunction.sub_apply, BoundedBorelFunction.smul_apply,
-        BoundedBorelFunction.mul_apply, BoundedBorelFunction.indicator_apply,
-        Set.indicator_of_mem hz, BoundedBorelFunction.one_apply,
-        BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
-        ContinuousMap.id_apply, mul_one, one_mul]
+    · simp only [indB, idSym, sub_apply, smul_apply, mul_apply,
+        BoundedBorelFunction.indicator_apply, Set.indicator_of_mem hz, one_apply,
+        BoundedBorelFunction.ofContinuousMap_apply, ContinuousLinearMap.spectrumId_apply,
+        smul_eq_mul, mul_one, one_mul]
       change ((lam - (z : ℂ).re : ℝ) : ℂ) = ↑lam - ↑z; rw [Complex.ofReal_sub, hreal z]
-    · simp only [indB, BoundedBorelFunction.sub_apply, BoundedBorelFunction.smul_apply,
-        BoundedBorelFunction.mul_apply, BoundedBorelFunction.indicator_apply,
-        Set.indicator_of_notMem hz, mul_zero, zero_mul, sub_zero]
+    · simp only [indB, sub_apply, smul_apply, mul_apply, BoundedBorelFunction.indicator_apply,
+        Set.indicator_of_notMem hz, smul_zero, zero_mul, sub_zero]
   have heq2 : BoundedBorelFunction.indicator Bᶜ hB.compl (BoundedBorelFunction.ofContinuousMap
       ⟨fun z : spectrum ℂ a ↦ (((z : ℂ).re - lam : ℝ) : ℂ), Complex.continuous_ofReal.comp hc2⟩) =
       indBc * idSym * indBc - (lam : ℂ) • indBc := by
     apply BoundedBorelFunction.ext; intro z; by_cases hz : z ∈ Bᶜ
-    · simp only [indBc, idSym, BoundedBorelFunction.sub_apply, BoundedBorelFunction.smul_apply,
-        BoundedBorelFunction.mul_apply, BoundedBorelFunction.indicator_apply,
-        Set.indicator_of_mem hz, BoundedBorelFunction.one_apply,
-        BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
-        ContinuousMap.id_apply, mul_one, one_mul]
+    · simp only [indBc, idSym, sub_apply, smul_apply, mul_apply,
+        BoundedBorelFunction.indicator_apply, Set.indicator_of_mem hz, one_apply,
+        BoundedBorelFunction.ofContinuousMap_apply, ContinuousLinearMap.spectrumId_apply,
+        smul_eq_mul, mul_one, one_mul]
       change (((z : ℂ).re - lam : ℝ) : ℂ) = ↑z - ↑lam; rw [Complex.ofReal_sub, hreal z]
-    · simp only [indBc, BoundedBorelFunction.sub_apply, BoundedBorelFunction.smul_apply,
-        BoundedBorelFunction.mul_apply, BoundedBorelFunction.indicator_apply,
-        Set.indicator_of_notMem hz, mul_zero, zero_mul, sub_zero]
+    · simp only [indBc, sub_apply, smul_apply, mul_apply, BoundedBorelFunction.indicator_apply,
+        Set.indicator_of_notMem hz, smul_zero, zero_mul, sub_zero]
   rw [heq1, map_sub, map_smul, map_mul, map_mul, a.borelCalculus_indicator hB,
-    a.borelCalculus_restrict_id] at hpos1
+    a.borelCalculus_spectrumId] at hpos1
   rw [heq2, map_sub, map_smul, map_mul, map_mul, a.borelCalculus_indicator hB.compl,
-    a.spectralPVM.proj_compl B hB, a.borelCalculus_restrict_id] at hpos2
+    a.spectralPVM.proj_compl B hB, a.borelCalculus_spectrumId] at hpos2
   exact ⟨sub_nonneg.mp hpos1, sub_nonneg.mp hpos2⟩
 
 private lemma spectral_clm_eq_one_of_le (a : H →L[ℂ] H) (ha : 0 ≤ a) {lam : ℝ}
@@ -523,7 +512,7 @@ private lemma spectral_clm_eq_one_of_le (a : H →L[ℂ] H) (ha : 0 ≤ a) {lam 
     (by simpa [Algebra.algebraMap_eq_smul_one, Complex.real_smul] using hle)
   have huniv : spectralSetLe a lam = Set.univ := by
     ext z; simp only [spectralSetLe, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
-    rcases (hsr.algebraMap_image.symm ▸ z.2 : (z : ℂ) ∈ algebraMap ℝ ℂ '' spectrum ℝ a) with
+    rcases (hsr.algebraMap_image.symm ▸ z.property : (z : ℂ) ∈ algebraMap ℝ ℂ '' spectrum ℝ a) with
       ⟨r, hr, hrz⟩
     exact (by rw [← hrz]; simp : (z : ℂ).re = r) ▸ ⟨spectrum_nonneg_of_nonneg ha hr, hspec r hr⟩
   exact (a.spectralPVM.proj_congr huniv (measurableSet_spectralSetLe a lam)
@@ -537,7 +526,7 @@ noncomputable def spectralProjLe (x : M) (hx : 0 ≤ x) (lam : ℝ) : M :=
   let _ : IsStarNormal a := (Subtype.coe_le_coe.mpr hx).isSelfAdjoint.isStarNormal
   ⟨a.spectralPVM.proj (spectralSetLe a lam) (measurableSet_spectralSetLe a lam), by
     rw [← M.commutant_commutant, mem_commutant_iff]; intro y hy
-    exact ((a.forall_commute_spectralPVM_proj_iff y).mpr (mem_commutant_iff.mp hy a x.2).symm
+    exact ((a.forall_commute_spectralPVM_proj_iff y).mpr (mem_commutant_iff.mp hy a x.property).symm
       (spectralSetLe a lam) (measurableSet_spectralSetLe a lam)).eq⟩
 
 /-- Definitional unfolding of `spectralProjLe`. -/

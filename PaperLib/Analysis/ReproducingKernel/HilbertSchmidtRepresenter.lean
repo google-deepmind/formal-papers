@@ -61,6 +61,11 @@ finite-sample operator regression on real Hilbert spaces:
   `ContinuousLinearMap.smul_sq_trace_le_sq_hilbertSchmidtNorm_comp_adjoint`,
   `Matrix.trace_mul_kronecker_vec`, `Matrix.kronecker_le_kronecker`,
   `Matrix.smul_sq_one_le_kronecker`, `Matrix.smul_sq_trace_mul_le_trace_mul_kronecker`.
+
+## References
+
+* Brayan M. Shali, Henk J. van Waarde, *Kernel-based identification of nonlinear
+  port-Hamiltonian systems*, arXiv:2606.12163 (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

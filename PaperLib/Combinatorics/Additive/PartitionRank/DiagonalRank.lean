@@ -33,6 +33,11 @@ partition rank and slice rank equal to `Fintype.card B`.
   is a single mode slice (`HasSliceRankLe T 1`), every nonzero tensor has `sliceRank T = 1`, and
   `sliceRank T < Fintype.card B` whenever `2 ≤ Fintype.card B`, showing that `2 ≤ Fintype.card ι`
   cannot be relaxed to `Fintype.card ι = 1` in `IsDiagonalTensor.sliceRank_eq_card`.
+
+## References
+
+* Ayşegül Kula, Mohamed Omar, Jonah Stockwell, Mckinley Xie, *Multiple Distance Ramsey Bounds
+  For Graphs in Euclidean Spaces*, arXiv:2608.05860 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -51,7 +56,7 @@ theorem sliceRank_le_card [Nonempty ι] (T : (ι → B) → R) :
   classical
   let i₀ : ι := Classical.arbitrary ι
   let S : B → (ι → B) → R := fun b x ↦
-    (if x i₀ = b then (1 : R) else 0) * T (insertCoord i₀ b (fun j ↦ x j.1))
+    (if x i₀ = b then (1 : R) else 0) * T (insertCoord i₀ b (fun j ↦ x j.val))
   have hS : ∀ b : B, IsModeSlice i₀ (S b) := fun b ↦
     ⟨fun u ↦ if u = b then (1 : R) else 0,
       fun w ↦ T (insertCoord i₀ b w), fun _ ↦ rfl⟩
@@ -77,9 +82,9 @@ section SubspaceLargeSupport
 
 variable {F : Type*} [Field F] {B : Type*}
 
-/-- **Pivot-basis lemma (`\label{lem:pr-subspace-large-support}(a)`)**: every finite-dimensional
-`d`-dimensional subspace `V ≤ B → F` admits `d` pairwise distinct pivot coordinates `b : Fin d ↪ B`
-and `d` vectors `e : Fin d → V` satisfying `(e r : B → F) (b s) = δ_{r, s}`. -/
+/-- **Pivot-basis lemma (`(a)`)**: every finite-dimensional
+`d`-dimensional subspace `V ≤ B → F` admits `d` pairwise distinct pivot coordinates `b: Fin d ↪ B`
+and `d` vectors `e: Fin d → V` satisfying `(e r: B → F) (b s) = δ_{r, s}`. -/
 private theorem exists_pivot_basis_of_finrank_eq :
     ∀ (d : ℕ) (V : Submodule F (B → F)) [Module.Finite F V], Module.finrank F V = d →
       ∃ (b : Fin d ↪ B) (e : Fin d → V),
@@ -93,14 +98,14 @@ private theorem exists_pivot_basis_of_finrank_eq :
     have hWV : W ≤ V := by
       rw [Submodule.span_le]
       rintro _ ⟨r, rfl⟩
-      exact (bas r.castSucc).2
+      exact (bas r.castSucc).property
     have hli : LinearIndependent F f :=
       (bas.linearIndependent.comp Fin.castSucc (Fin.castSucc_injective d)).map'
         V.subtype (Submodule.ker_subtype V)
     have hW : Module.finrank F W = d := by
       simpa [W] using finrank_span_eq_card hli
     let v : B → F := (bas (Fin.last d) : B → F)
-    have hvV : v ∈ V := (bas (Fin.last d)).2
+    have hvV : v ∈ V := (bas (Fin.last d)).property
     have hvW : v ∉ W := by
       intro hmem
       rw [Submodule.mem_span_range_iff_exists_fun] at hmem
@@ -114,13 +119,13 @@ private theorem exists_pivot_basis_of_finrank_eq :
       Module.Finite.of_injective (Submodule.inclusion hWV) (Submodule.inclusion_injective hWV)
     obtain ⟨b, w, hbw⟩ := exists_pivot_basis_of_finrank_eq d W hW
     let u : B → F := v - ∑ r : Fin d, v (b r) • (w r : B → F)
-    have huV : u ∈ V := V.sub_mem hvV (V.sum_mem fun r _ ↦ V.smul_mem _ (hWV (w r).2))
+    have huV : u ∈ V := V.sub_mem hvV (V.sum_mem fun r _ ↦ V.smul_mem _ (hWV (w r).property))
     have hu0 : u ≠ 0 := by
       intro heq
       have hv_eq : v = ∑ r : Fin d, v (b r) • (w r : B → F) := sub_eq_zero.mp heq
       apply hvW
       rw [hv_eq]
-      exact W.sum_mem fun r _ ↦ W.smul_mem _ (w r).2
+      exact W.sum_mem fun r _ ↦ W.smul_mem _ (w r).property
     have hub : ∀ s : Fin d, u (b s) = 0 := by
       intro s
       simp only [u, Pi.sub_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hbw,
@@ -142,7 +147,7 @@ private theorem exists_pivot_basis_of_finrank_eq :
     let e_last : V := ⟨(u b_last)⁻¹ • u, V.smul_mem _ huV⟩
     let e_cast : Fin d → V := fun r ↦
       ⟨(w r : B → F) - (w r : B → F) b_last • (e_last : B → F),
-        V.sub_mem (hWV (w r).2) (V.smul_mem _ e_last.2)⟩
+        V.sub_mem (hWV (w r).property) (V.smul_mem _ e_last.property)⟩
     let e' : Fin (d + 1) → V := Fin.snoc e_cast e_last
     refine ⟨⟨bFun, hbFun⟩, e', fun r s ↦ ?_⟩
     refine Fin.lastCases ?_ (fun r₀ ↦ ?_) r <;> refine Fin.lastCases ?_ (fun s₀ ↦ ?_) s
@@ -151,7 +156,7 @@ private theorem exists_pivot_basis_of_finrank_eq :
     · simp [e', bFun, e_cast, e_last, inv_mul_cancel₀ hub_last, Fin.castSucc_ne_last]
     · simp [e', bFun, e_cast, e_last, hbw r₀ s₀, hub s₀, Fin.castSucc_inj]
 
-/-- **Large-support lemma (`\label{lem:pr-subspace-large-support}(b)`)**: every subspace
+/-- **Large-support lemma (`(b)`)**: every subspace
 `V ≤ B → F` contains a vector `h ∈ V` whose support has cardinality at least `Module.finrank F V`.
 -/
 private theorem exists_finset_subset_support_of_finrank_le [Fintype B] [DecidableEq F]
@@ -159,7 +164,7 @@ private theorem exists_finset_subset_support_of_finrank_le [Fintype B] [Decidabl
     ∃ h ∈ V, Module.finrank F V ≤ (Finset.univ.filter fun b : B ↦ h b ≠ 0).card := by
   obtain ⟨b, e, hbe⟩ := exists_pivot_basis_of_finrank_eq (Module.finrank F V) V rfl
   let h : V := ∑ r : Fin (Module.finrank F V), e r
-  refine ⟨(h : B → F), h.2, ?_⟩
+  refine ⟨(h : B → F), h.property, ?_⟩
   have hsub : Finset.univ.map b ⊆ Finset.univ.filter fun x : B ↦ (h : B → F) x ≠ 0 := by
     intro x hx
     rcases Finset.mem_map.mp hx with ⟨s, -, rfl⟩
@@ -188,15 +193,15 @@ private theorem sum_mul_insertCoord_const_of_isDiagonalTensor
   · rw [hconst]
   · intro b _ hb
     have hT0 : T (insertCoord i₀ b (fun _ : {j : ι // j ≠ i₀} ↦ c)) = 0 := by
-      refine hT.eq_zero_of_ne (i := i₀) (j := j₁.1) ?_
-      simpa [j₁.2] using hb
+      refine hT.eq_zero_of_ne (i := i₀) (j := j₁.val) ?_
+      simpa [j₁.property] using hb
     simp [hT0]
   · intro hc; exact False.elim (hc (Finset.mem_univ c))
 
 /-- Inductive core of Naslund's partition rank lower bound
-(`\label{thm:pr-diagonal-partition-rank}`): for every `k ≥ 2`, every finite index set `ι` with
+: for every `k ≥ 2`, every finite index set `ι` with
 `Fintype.card ι = k`, every finite alphabet `B`, every field `F`, and every diagonal tensor
-`T : (ι → B) → F`, any decomposition of `T` as a sum of `r` partition-rank-one tensors satisfies
+`T: (ι → B) → F`, any decomposition of `T` as a sum of `r` partition-rank-one tensors satisfies
 `Fintype.card B ≤ r`. -/
 private theorem card_le_of_sum_isPartitionRankOne.{u, v, w}
     (k : ℕ) :
@@ -218,13 +223,14 @@ private theorem card_le_of_sum_isPartitionRankOne.{u, v, w}
       rw [this, Finset.card_erase_of_mem (Finset.mem_univ i₀), Finset.card_univ]; omega
     have hex : ∀ s : Fin r, ∃ (C : Set ι) (_ : i₀ ∈ C) (_ : Cᶜ.Nonempty)
         (u : (C → B) → F) (v : (↑Cᶜ → B) → F),
-        ∀ x : ι → B, P s x = u (fun j ↦ x j.1) * v (fun j ↦ x j.1) := by
+        ∀ x : ι → B, P s x = u (fun j ↦ x j.val) * v (fun j ↦ x j.val) := by
       intro s
       obtain ⟨A, ⟨a, ha⟩, hAc, f, g, hfg⟩ := isPartitionRankOne_iff_bipartition.mp (hP s)
       by_cases hi₀ : i₀ ∈ A
       · exact ⟨A, hi₀, hAc, f, g, hfg⟩
       · exact ⟨Aᶜ, hi₀, ⟨a, not_not.mpr ha⟩, g,
-          fun w ↦ f (fun j : A ↦ w ⟨j.1, not_not.mpr j.2⟩), fun x ↦ by rw [hfg x, mul_comm]⟩
+          fun w ↦ f (fun j : A ↦ w ⟨j.val, not_not.mpr j.property⟩), fun x ↦ by rw [hfg x,
+              mul_comm]⟩
     choose C hCi₀ hCc u v hP_eq using hex
     let M₁ : Finset (Fin r) := Finset.univ.filter fun s ↦ C s = {i₀}
     let M₂ : Finset (Fin r) := Finset.univ.filter fun s ↦ C s ≠ {i₀}
@@ -234,7 +240,7 @@ private theorem card_le_of_sum_isPartitionRankOne.{u, v, w}
       rw [← Finset.card_union_of_disjoint hdisj, hunion, Finset.card_univ, Fintype.card_fin]
     let uTilde : Fin r → B → F := fun s b ↦ u s (fun _ ↦ b)
     let vTilde : Fin r → ({j : ι // j ≠ i₀} → B) → F := fun s w ↦
-      v s (fun j : ↑(C s)ᶜ ↦ w ⟨j.1, fun hji ↦ j.2 (hji ▸ hCi₀ s)⟩)
+      v s (fun j : ↑(C s)ᶜ ↦ w ⟨j.val, fun hji ↦ j.property (hji ▸ hCi₀ s)⟩)
     have hP_M₁ : ∀ {s : Fin r}, s ∈ M₁ → ∀ (b : B) (y : {j : ι // j ≠ i₀} → B),
         P s (insertCoord i₀ b y) = uTilde s b * vTilde s y := by
       intro s hs b y
@@ -248,7 +254,7 @@ private theorem card_le_of_sum_isPartitionRankOne.{u, v, w}
         have hji₀ : j ≠ i₀ := fun hEq ↦ hj (hEq ▸ hCi₀ s)
         simp [hji₀]
     let L : (B → F) →ₗ[F] (M₁ → F) :=
-      { toFun := fun h s ↦ ∑ b : B, h b * uTilde s.1 b
+      { toFun := fun h s ↦ ∑ b : B, h b * uTilde s.val b
         map_add' := fun h₁ h₂ ↦ by ext s; simp [add_mul, Finset.sum_add_distrib]
         map_smul' := fun c h ↦ by ext s; simp [mul_assoc, Finset.mul_sum] }
     let V : Submodule F (B → F) := LinearMap.ker L
@@ -316,32 +322,32 @@ private theorem card_le_of_sum_isPartitionRankOne.{u, v, w}
       have hScard : Fintype.card S = (Finset.univ.filter fun b : B ↦ h b ≠ 0).card :=
         Fintype.card_subtype _
       let Th : ({j : ι // j ≠ i₀} → S) → F := fun y ↦
-        ∑ b : B, h b * T (insertCoord i₀ b (fun j ↦ (y j).1))
+        ∑ b : B, h b * T (insertCoord i₀ b (fun j ↦ (y j).val))
       have hTh_diag : IsDiagonalTensor Th := by
         refine ⟨fun c ↦ ?_, fun y hy a₁ a₂ ↦ ?_⟩
         · dsimp [Th]
-          rw [sum_mul_insertCoord_const_of_isDiagonalTensor hT i₀ j₁ h c.1]
-          exact mul_ne_zero c.2 (hT.diag_ne_zero c.1)
-        · have hex_b : ∃ b : B, h b * T (insertCoord i₀ b (fun j ↦ (y j).1)) ≠ 0 := by
+          rw [sum_mul_insertCoord_const_of_isDiagonalTensor hT i₀ j₁ h c.val]
+          exact mul_ne_zero c.property (hT.diag_ne_zero c.val)
+        · have hex_b : ∃ b : B, h b * T (insertCoord i₀ b (fun j ↦ (y j).val)) ≠ 0 := by
             by_contra! hall; exact hy (Finset.sum_eq_zero fun b _ ↦ hall b)
           rcases hex_b with ⟨b, hb⟩
-          have heq : (y a₁).1 = (y a₂).1 := by
-            simpa [a₁.2, a₂.2] using hT.2 _ (right_ne_zero_of_mul hb) a₁.1 a₂.1
+          have heq : (y a₁).val = (y a₂).val := by
+            simpa [a₁.property, a₂.property] using hT.2 _ (right_ne_zero_of_mul hb) a₁.val a₂.val
           exact Subtype.ext heq
       let eM₂ : Fin M₂.card ≃ M₂ := (M₂.equivFin).symm
       let Q : Fin M₂.card → ({j : ι // j ≠ i₀} → S) → F := fun idx y ↦
-        ∑ b : B, h b * P (eM₂ idx).1 (insertCoord i₀ b (fun j ↦ (y j).1))
+        ∑ b : B, h b * P (eM₂ idx).val (insertCoord i₀ b (fun j ↦ (y j).val))
       have hTh_sum : Th = ∑ idx : Fin M₂.card, Q idx := by
         ext y; dsimp [Th]
-        rw [hcontract h hhV (fun j ↦ (y j).1), ← Finset.sum_coe_sort M₂, Finset.sum_apply]
+        rw [hcontract h hhV (fun j ↦ (y j).val), ← Finset.sum_coe_sort M₂, Finset.sum_apply]
         exact (Equiv.sum_comp eM₂ (fun s : M₂ ↦
-          ∑ b : B, h b * P s.1 (insertCoord i₀ b (fun j ↦ (y j).1)))).symm
+          ∑ b : B, h b * P s.val (insertCoord i₀ b (fun j ↦ (y j).val)))).symm
       have hQ : ∀ idx : Fin M₂.card, IsPartitionRankOne (Q idx) := by
         intro idx
-        let s : Fin r := (eM₂ idx).1
-        have hsM₂ : C s ≠ {i₀} := (Finset.mem_filter.mp (eM₂ idx).2).2
+        let s : Fin r := (eM₂ idx).val
+        have hsM₂ : C s ≠ {i₀} := (Finset.mem_filter.mp (eM₂ idx).property).2
         rw [isPartitionRankOne_iff_bipartition]
-        let C' : Set {j : ι // j ≠ i₀} := {j : {j : ι // j ≠ i₀} | j.1 ∈ C s}
+        let C' : Set {j : ι // j ≠ i₀} := {j : {j : ι // j ≠ i₀} | j.val ∈ C s}
         have hC'ne : C'.Nonempty := by
           by_contra hemp; rw [Set.not_nonempty_iff_eq_empty] at hemp; apply hsM₂; ext j
           refine ⟨fun hjC ↦ ?_, fun hj ↦ hj ▸ hCi₀ s⟩
@@ -352,24 +358,24 @@ private theorem card_le_of_sum_isPartitionRankOne.{u, v, w}
           exact ⟨⟨j₂, fun hEq ↦ hj₂' (hEq ▸ hCi₀ s)⟩, hj₂'⟩
         let f' : (C' → S) → F := fun w ↦
           ∑ b : B, h b * u s (fun j : C s ↦
-            if hj : j.1 = i₀ then b else (w ⟨⟨j.1, hj⟩, j.2⟩).1)
+            if hj : j.val = i₀ then b else (w ⟨⟨j.val, hj⟩, j.property⟩).val)
         let g' : (↑C'ᶜ → S) → F := fun z ↦
-          v s (fun j : ↑(C s)ᶜ ↦ (z ⟨⟨j.1, fun hji ↦ j.2 (hji ▸ hCi₀ s)⟩, j.2⟩).1)
+          v s (fun j : ↑(C s)ᶜ ↦ (z ⟨⟨j.val, fun hji ↦ j.property (hji ▸ hCi₀ s)⟩, j.property⟩).val)
         refine ⟨C', hC'ne, hC'cne, f', g', fun y ↦ ?_⟩
         dsimp [Q, s, f', g']; rw [Finset.sum_mul]
         refine Finset.sum_congr rfl fun b _ ↦ ?_
-        rw [hP_eq (eM₂ idx).1, ← mul_assoc]
+        rw [hP_eq (eM₂ idx).val, ← mul_assoc]
         congr 1
         · congr 2; ext ⟨j, hj⟩; by_cases hji₀ : j = i₀ <;> simp [hji₀]
         · congr 1; ext ⟨j, hj⟩
-          have hji₀ : j ≠ i₀ := fun hEq ↦ hj (hEq ▸ hCi₀ (eM₂ idx).1)
+          have hji₀ : j ≠ i₀ := fun hEq ↦ hj (hEq ▸ hCi₀ (eM₂ idx).val)
           simp [hji₀]
       have hIH := ih (k - 1) (by omega) (by omega) hJcard hTh_diag hQ hTh_sum
       omega
 
-/-- **Naslund's partition rank lower bound (`\label{thm:pr-diagonal-partition-rank}`)**:
+/-- **Naslund's partition rank lower bound**:
 for every finite index set `ι` with `2 ≤ Fintype.card ι`, every finite alphabet `B`, every field
-`F`, and every diagonal tensor `T : (ι → B) → F`, one has `Fintype.card B ≤ partitionRank T`. -/
+`F`, and every diagonal tensor `T: (ι → B) → F`, one has `Fintype.card B ≤ partitionRank T`. -/
 theorem card_le_partitionRank_of_isDiagonalTensor
     {ι B F : Type*} [Fintype ι] (hι : 2 ≤ Fintype.card ι) [Fintype B] [Field F]
     {T : (ι → B) → F} (hT : IsDiagonalTensor T) :

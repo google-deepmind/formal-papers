@@ -42,6 +42,11 @@ $\mathrm{Re}(s) > 1$.
   `NumberField.LSeries_polyaLogRecurrence_eq`: the Pólya--Ostrowski norm recurrence $b_K(n)$,
   divisor-sum and Chebyshev-$\psi_K$ partial-sum identities, and Dirichlet series identity on
   $\mathrm{Re}(s) > 1$.
+
+## References
+
+* Brian Diaz, *Bhargava Gamma functions for determinant-admissible sets*, arXiv:2607.26321
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -525,7 +530,7 @@ theorem sum_Icc_polyaLogRecurrence_eq_sum_primePsi (K : Type*) [Field K] [Number
         ∑ k ∈ Finset.Icc 1 n, if A ∈ TauCeti.primePowersLE K ((n : ℝ) / (k : ℝ)) then 1 else 0 := by
     intro A _
     set m : ℕ := Ideal.absNorm (A : Ideal (𝓞 K))
-    have hm_pos : 0 < m := Ideal.absNorm_pos_of_nonZeroDivisors A.1
+    have hm_pos : 0 < m := Ideal.absNorm_pos_of_nonZeroDivisors A.val
     have hA_norm : (m : ℝ) =
         (Ideal.absNorm (TauCeti.primePowerBase A).asIdeal : ℝ) ^ TauCeti.primePowerExponent A := by
       have hA_eq : (A : Ideal (𝓞 K)) =

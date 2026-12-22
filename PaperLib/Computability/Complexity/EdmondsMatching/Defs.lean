@@ -1,12 +1,13 @@
 module
 
-public import CslibFrontier.Computability.Complexity.Classes.P
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.IntBinary
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Option
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Structure
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Unary
+public import Mathlib.Algebra.Order.Group.Int
+public import Mathlib.Algebra.Order.Group.Unbundled.Abs
+public import Mathlib.Data.Nat.Bits
+public import Mathlib.Logic.Embedding.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.List.GetD
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
 # Edmonds' Maximum Weight Matching Algorithm: Definitions, Invariants, and Duality
@@ -51,7 +52,124 @@ public section
 
 namespace PaperLib.Complexity.Edmonds
 
-open Cslib.Complexity Turing.MultiTapeTM ComputableInPolyTime
+/-! ### Binary encodings for flat algorithm state -/
+
+private def frameBits : List Bool → List Bool
+  | [] => [false, false]
+  | b :: bs => true :: b :: frameBits bs
+
+private lemma frameBits_append_inj :
+    ∀ {a b r₁ r₂ : List Bool}, frameBits a ++ r₁ = frameBits b ++ r₂ → a = b ∧ r₁ = r₂
+  | [], [], _, _, h => by
+    simp only [frameBits, List.cons_append, List.nil_append, List.cons.injEq, true_and] at h
+    exact ⟨rfl, h⟩
+  | [], _ :: _, _, _, h => by simp [frameBits] at h
+  | _ :: _, [], _, _, h => by simp [frameBits] at h
+  | a :: as, b :: bs, r₁, r₂, h => by
+    simp only [frameBits, List.cons_append, List.cons.injEq, true_and] at h
+    rcases h with ⟨rfl, hrest⟩
+    rcases frameBits_append_inj hrest with ⟨rfl, rfl⟩
+    exact ⟨rfl, rfl⟩
+
+private def ofBits : List Bool → ℕ
+  | [] => 0
+  | b :: bs => 2 * ofBits bs + if b then 1 else 0
+
+private lemma ofBits_bits (n : ℕ) : ofBits n.bits = n := by
+  induction n using Nat.binaryRec with
+  | zero => simp [ofBits]
+  | bit b n ih =>
+    by_cases h : n = 0 ∧ b = false
+    · rcases h with ⟨rfl, rfl⟩; simp [ofBits]
+    · rw [Nat.bits_append_bit n b (fun hn ↦ by cases b <;> simp_all)]
+      simp only [ofBits, ih, Nat.bit_val]
+      cases b <;> simp
+
+private lemma frameBits_eq_flatMap :
+    ∀ w : List Bool, frameBits w = w.flatMap (fun b => [true, b]) ++ [false, false]
+  | [] => rfl
+  | b :: bs => by simp [frameBits, frameBits_eq_flatMap bs]
+
+/-- Single-bit encoding of `Bool` as `List Bool`. -/
+@[expose] def encBool : Bool ↪ List Bool where
+  toFun b := [b]
+  inj' _ _ h := (List.cons.inj h).1
+
+/-- Binary encoding of `ℕ` as `List Bool`. -/
+@[expose] def encNat : ℕ ↪ List Bool where
+  toFun := Nat.bits
+  inj' a b h := by simpa [ofBits_bits] using congrArg ofBits h
+
+/-- Signed binary encoding of `ℤ` as `List Bool`. -/
+@[expose] def encIntBin : ℤ ↪ List Bool where
+  toFun
+    | .ofNat n => false :: n.bits
+    | .negSucc n => true :: n.bits
+  inj' a b h := by
+    cases a <;> cases b <;> simp only [List.cons.injEq, Bool.false_eq_true, Bool.true_eq_false,
+      false_and, true_and] at h
+    · exact congrArg Int.ofNat (by simpa [ofBits_bits] using congrArg ofBits h)
+    · exact congrArg Int.negSucc (by simpa [ofBits_bits] using congrArg ofBits h)
+
+/-- Tagged binary encoding of `Option α` as `List Bool`. -/
+@[expose] def encOption {α : Type*} (e : α ↪ List Bool) : Option α ↪ List Bool where
+  toFun
+    | none => [false]
+    | some a => true :: e a
+  inj' a b h := by
+    cases a <;> cases b <;> simp only [List.cons.injEq, Bool.false_eq_true, Bool.true_eq_false,
+      false_and, true_and] at h
+    · rfl
+    · exact congrArg some (e.injective h)
+
+/-- Framed binary pair encoding on `List Bool`. -/
+@[expose] def encPair {α β : Type*} (e₁ : α ↪ List Bool) (e₂ : β ↪ List Bool) :
+    α × β ↪ List Bool where
+  toFun p := ((e₁ p.1).flatMap (fun b => [true, b]) ++ [false, false]) ++ e₂ p.2
+  inj' p q h := by
+    dsimp only at h
+    rw [← frameBits_eq_flatMap, ← frameBits_eq_flatMap] at h
+    rcases frameBits_append_inj h with ⟨h1, h2⟩
+    exact Prod.ext (e₁.injective h1) (e₂.injective h2)
+
+private def encListAux {α : Type*} (e : α ↪ List Bool) : List α → List Bool
+  | [] => [false]
+  | a :: as => true :: frameBits (e a) ++ encListAux e as
+
+private lemma encListAux_eq_flatMap {α : Type*} (e : α ↪ List Bool) :
+    ∀ l : List α,
+      encListAux e l =
+        l.flatMap (fun a => true :: ((e a).flatMap (fun b => [true, b]) ++ [false, false])) ++
+          [false]
+  | [] => rfl
+  | a :: as => by simp [encListAux, frameBits_eq_flatMap, encListAux_eq_flatMap e as]
+
+private lemma encListAux_inj {α : Type*} (e : α ↪ List Bool) :
+    Function.Injective (encListAux e) := by
+  intro l₁
+  induction l₁ with
+  | nil =>
+    intro l₂ h
+    cases l₂ with
+    | nil => rfl
+    | cons _ _ => simp [encListAux] at h
+  | cons a as ih =>
+    intro l₂ h
+    cases l₂ with
+    | nil => simp [encListAux] at h
+    | cons b bs =>
+      simp only [encListAux, List.cons_append, List.cons.injEq, true_and] at h
+      rcases frameBits_append_inj h with ⟨hab, hrest⟩
+      exact congrArg₂ List.cons (e.injective hab) (ih hrest)
+
+/-- Framed binary list encoding on `List Bool`. -/
+@[expose] def encList {α : Type*} (e : α ↪ List Bool) : List α ↪ List Bool where
+  toFun l :=
+    l.flatMap (fun a => true :: ((e a).flatMap (fun b => [true, b]) ++ [false, false])) ++ [false]
+  inj' l₁ l₂ h := by
+    dsimp only at h
+    rw [← encListAux_eq_flatMap, ← encListAux_eq_flatMap] at h
+    exact encListAux_inj e h
 
 /-! ### Core flat data structures and encodings -/
 
@@ -79,13 +197,13 @@ abbrev encNatList : List ℕ ↪ List Bool := encList encNat
 abbrev encNatPairList : List (ℕ × ℕ) ↪ List Bool := encList (encPair encNat encNat)
 
 /-- Binary encoding of a `Blossom`. -/
-enc_structure encBlossom : Blossom where
-  bid : encNat, members : encNatList, cycle : encNatList,
-  cycleEdges : encNatPairList, z : encIntBin
-
-attribute [fun_prop] encBlossom_bid_polyTime encBlossom_members_polyTime
-  encBlossom_cycle_polyTime encBlossom_cycleEdges_polyTime encBlossom_z_polyTime
-  encBlossom_mk_polyTime
+@[expose] def encBlossom : Blossom ↪ List Bool :=
+  let e := encPair encNat
+    (encPair encNatList (encPair encNatList (encPair encNatPairList encIntBin)))
+  ⟨fun B => e (B.bid, B.members, B.cycle, B.cycleEdges, B.z), fun B₁ B₂ h => by
+    have h' := e.injective h
+    simp only [Prod.mk.injEq] at h'
+    exact Blossom.ext h'.1 h'.2.1 h'.2.2.1 h'.2.2.2.1 h'.2.2.2.2⟩
 
 /-- A node in the current alternating forest on surface pseudonodes. -/
 @[ext]
@@ -109,13 +227,12 @@ abbrev encOptNat : Option ℕ ↪ List Bool := encOption encNat
 abbrev encNatPair : ℕ × ℕ ↪ List Bool := encPair encNat encNat
 
 /-- Binary encoding of a `TreeNode`. -/
-enc_structure encTreeNode : TreeNode where
-  pid : encNat, isOdd : encBool, parent : encOptNat,
-  parentEdge : encNatPair, root : encNat
-
-attribute [fun_prop] encTreeNode_pid_polyTime encTreeNode_isOdd_polyTime
-  encTreeNode_parent_polyTime encTreeNode_parentEdge_polyTime encTreeNode_root_polyTime
-  encTreeNode_mk_polyTime
+@[expose] def encTreeNode : TreeNode ↪ List Bool :=
+  let e := encPair encNat (encPair encBool (encPair encOptNat (encPair encNatPair encNat)))
+  ⟨fun t => e (t.pid, t.isOdd, t.parent, t.parentEdge, t.root), fun t₁ t₂ h => by
+    have h' := e.injective h
+    simp only [Prod.mk.injEq] at h'
+    exact TreeNode.ext h'.1 h'.2.1 h'.2.2.1 h'.2.2.2.1 h'.2.2.2.2⟩
 
 /-- Complete flat state of Edmonds' primal-dual maximum-weight perfect matching algorithm. -/
 @[ext]
@@ -142,13 +259,13 @@ abbrev encBlossomList : List Blossom ↪ List Bool := encList encBlossom
 abbrev encTreeNodeList : List TreeNode ↪ List Bool := encList encTreeNode
 
 /-- Binary encoding of `EdmondsState`. -/
-enc_structure encEdmondsState : EdmondsState where
-  matching : encNatPairList, y : encIntList, blossoms : encBlossomList,
-  tree : encTreeNodeList, nextBid : encNat
-
-attribute [fun_prop] encEdmondsState_matching_polyTime encEdmondsState_y_polyTime
-  encEdmondsState_blossoms_polyTime encEdmondsState_tree_polyTime
-  encEdmondsState_nextBid_polyTime encEdmondsState_mk_polyTime
+@[expose] def encEdmondsState : EdmondsState ↪ List Bool :=
+  let e := encPair encNatPairList
+    (encPair encIntList (encPair encBlossomList (encPair encTreeNodeList encNat)))
+  ⟨fun s => e (s.matching, s.y, s.blossoms, s.tree, s.nextBid), fun s₁ s₂ h => by
+    have h' := e.injective h
+    simp only [Prod.mk.injEq] at h'
+    exact EdmondsState.ext h'.1 h'.2.1 h'.2.2.1 h'.2.2.2.1 h'.2.2.2.2⟩
 
 /-! ### Basic lookup, slack, and graph helpers -/
 
@@ -932,7 +1049,7 @@ edges present in `st.matching`, and every pseudonode appears in at most one pare
     B.cycle.Nodup ∧ 3 ≤ B.cycle.length ∧ B.cycle.length % 2 = 1 ∧
     B.cycleEdges.length = B.cycle.length ∧
     (∀ c ∈ B.cycle, c < N ∨ ∃ idx', ∃ hlt : idx' < idx,
-      (st.blossoms[idx']'(hlt.trans hidx)).bid = c) ∧
+      (st.blossoms[idx']'(Nat.lt_trans hlt hidx)).bid = c) ∧
     (∀ i < B.cycle.length, ∀ j < B.cycle.length, i ≠ j →
       ∀ v, v ∈ membersOf N st.blossoms (B.cycle.getD i 0) →
         v ∉ membersOf N st.blossoms (B.cycle.getD j 0)) ∧

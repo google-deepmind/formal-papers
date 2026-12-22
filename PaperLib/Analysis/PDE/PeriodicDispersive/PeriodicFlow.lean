@@ -51,6 +51,11 @@ ODEs.
 Semigroup/ODE flow infrastructure on bounded periodic functions for regularized nonlinear
 dispersive PDEs, combining Picard--Lindelöf global existence in `C⁰(ℝ / Tℤ)` with resolvent
 smoothing and planar partial-derivative bootstrapping.
+
+## References
+
+* Qifeng Zhang, Tong Yan, Guang-hua Gao, *The energy method for high-order invariants in shallow
+  water wave equations*, arXiv:2301.00990 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -548,7 +553,7 @@ theorem smooth_of_dispersive_ode {T : ℝ} (hT : 0 < T)
   obtain ⟨K_R, hFR_lip⟩ := lipschitzWith_of_compact_support_deriv (hF_R.of_le (by simp)) hF_R_supp
   let P_c0 : periodicC0 T →L[ℝ] periodicC0 T := P.restrict hP_mem
   let V : periodicC0 T → periodicC0 T := fun f ↦
-    -P_c0 ⟨(f : ℝ →ᵇ ℝ).comp F_R hFR_lip, fun x ↦ by simp [f.2 x]⟩
+    -P_c0 ⟨(f : ℝ →ᵇ ℝ).comp F_R hFR_lip, fun x ↦ by simp [f.property x]⟩
   have hV_lip : LipschitzWith (‖P_c0‖₊ * K_R) V :=
     P_c0.lipschitzWith.neg.comp (LipschitzWith.of_dist_le_mul fun f g ↦ by
       change dist ((f : ℝ →ᵇ ℝ).comp F_R hFR_lip) ((g : ℝ →ᵇ ℝ).comp F_R hFR_lip) ≤
@@ -562,7 +567,7 @@ theorem smooth_of_dispersive_ode {T : ℝ} (hT : 0 < T)
       ((V (γ s) : periodicC0 T) : ℝ →ᵇ ℝ) x = Φ_op (fun y ↦ F_R (u s y)) x := by
     intro s x
     have hper : Function.Periodic ((γ s : ℝ →ᵇ ℝ).comp F_R hFR_lip) T := fun y ↦ by
-      simp [(γ s).2 y]
+      simp [(γ s).property y]
     exact hΦ_P _ hper x
   let evalCLM (x : ℝ) : periodicC0 T →L[ℝ] ℝ :=
     (BoundedContinuousFunction.evalCLM ℝ x).comp (periodicC0 T).subtypeL
@@ -623,7 +628,7 @@ theorem smooth_of_dispersive_ode {T : ℝ} (hT : 0 < T)
         hFR_lip.continuous.comp (γ s : ℝ →ᵇ ℝ).continuous
       have hf_per : Function.Periodic (fun z ↦ F_R (u s z)) T := fun z ↦ by
         dsimp only [u]
-        rw [(γ s).2 z]
+        rw [(γ s).property z]
       exact hΨ_deriv (fun z ↦ F_R (u s z)) hf_cont hf_per y
     let f : ℝ → ℝ → ℝ := fun y s ↦ Φ (s, y)
     have hf1 : ContinuousOn f.uncurry (Set.univ ×ˢ Set.uIcc 0 p.1) :=
@@ -640,7 +645,7 @@ theorem smooth_of_dispersive_ode {T : ℝ} (hT : 0 < T)
         funext q
         exact hfderiv_eq q.2 q.1
       rw [h_eq']
-      exact ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).continuous.comp
+      exact ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).continuous.comp
         (hΨ_cont.comp (continuous_snd.prodMk continuous_fst))).continuousOn
     have hint_fd := intervalIntegral.hasFDerivAt_integral_of_continuousOn_fderiv
       (f := f) (μ := volume) (x₀ := p.2) (u := Set.univ) Filter.univ_mem (a := 0) (b := p.1)
@@ -654,7 +659,7 @@ theorem smooth_of_dispersive_ode {T : ℝ} (hT : 0 < T)
           funext s
           exact hfderiv_eq s p.2
         rw [h_eq']
-        exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).continuous.comp
+        exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).continuous.comp
           (hΨ_cont.comp (continuous_id.prodMk continuous_const))
       exact hc.intervalIntegrable 0 p.1
     have heval_comm := (ContinuousLinearMap.apply ℝ ℝ (1 : ℝ)).intervalIntegral_comp_comm hfd_int
@@ -682,7 +687,7 @@ theorem smooth_of_dispersive_ode {T : ℝ} (hT : 0 < T)
     have hint_k : ContDiff ℝ k (fun p : ℝ × ℝ ↦ ∫ σ in (0 : ℝ)..1, p.1 * Ψ (p.1 * σ, p.2)) :=
       ContDiff.parametric_intervalIntegral hintegrand
     exact (hu₀_d.comp contDiff_snd).add hint_k
-  refine ⟨u, hsmooth, fun t ↦ (γ t).2, fun x ↦ ?_, fun t x ↦ hdt (t, x)⟩
+  refine ⟨u, hsmooth, fun t ↦ (γ t).property, fun x ↦ ?_, fun t x ↦ hdt (t, x)⟩
   have hγ0 : γ 0 = u₀_c0 := ODE.globalSolution_zero V hV_lip u₀_c0
   dsimp only [u]
   rw [hγ0, hu₀_eq x]

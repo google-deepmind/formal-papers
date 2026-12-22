@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.Analysis.KasparovAssembly.IndexPairing.ShiftWitness
 public import PaperLib.Analysis.OperatorAlgebraClassification.ToeplitzAlgebra
 public import TauCeti.Analysis.Fourier.Hardy.Toeplitz
 
@@ -53,6 +52,11 @@ multiplicativity, boundary Hardy intertwining, and three-way Loewner positivity 
 - `PaperLib.LaurentPolynomial.toeplitzSeqOp_nonneg_tfae`,
   `PaperLib.LaurentPolynomial.scalarToeplitzSeqOp_nonneg_tfae`: `List.TFAE` positivity
   equivalences.
+
+## References
+
+* Yurii Savchuk, Konrad Schmüdgen, *A noncommutative version of the Fejér-Riesz theorem*,
+  arXiv:0908.3805 (2009) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -329,7 +333,7 @@ private theorem sum_rootOfUnity_zpow {N : ℕ} (hN : 0 < N) {d : ℤ} (hd : |d| 
     rw [hsum]
     have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
     have hωN : ω ^ N = 1 := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have harg : (N : ℂ) * (2 * Real.pi * Complex.I / N) = 2 * Real.pi * Complex.I := by
         field_simp
       rw [harg, Complex.exp_two_pi_mul_I]
@@ -339,7 +343,7 @@ private theorem sum_rootOfUnity_zpow {N : ℕ} (hN : 0 < N) {d : ℤ} (hd : |d| 
     have hζ1 : ζ ≠ 1 := by
       intro h1
       have hζexp : ζ = Complex.exp ((d : ℂ) * (2 * Real.pi * Complex.I / N)) :=
-        (Complex.exp_int_mul _ d).symm
+        (Complex.exp_intCast_mul d _).symm
       rw [hζexp, Complex.exp_eq_one_iff] at h1
       obtain ⟨m, hm⟩ := h1
       have hpi0 : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, Complex.I_ne_zero]
@@ -409,7 +413,7 @@ circle if and only if all of its coefficients vanish. -/
     have hlt : ((m - k).natAbs : ℤ) < (N : ℤ) := by exact_mod_cast Nat.lt_succ_of_le hle
     rwa [Int.natCast_natAbs] at hlt
   rw [← sum_rootsOfUnity_unitCircleEval p k hN hsupp, _root_.AddMonoidAlgebra.coeff_zero,
-    Finsupp.coe_zero, Pi.zero_apply]
+    FunLike.coe_zero, Pi.zero_apply]
   simp [fun r : Fin N ↦ h _ (norm_rootOfUnity_pow N r)]
 
 /-- Two Laurent polynomials with coefficients in a ring module over `ℂ` are equal whenever their
@@ -534,9 +538,9 @@ def vecHardyEmbed (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] 
     lp (fun _ : ℕ ↦ H) 2 →ₗᵢ[ℂ] lp (fun _ : ℤ ↦ H) 2 where
   toFun ξ := ⟨fun k : ℤ ↦ if 0 ≤ k then ξ k.toNat else 0, memℓp_vecHardyEmbed ξ⟩
   map_add' _ _ := by
-    ext k; simp only [_root_.lp.coeFn_add, Pi.add_apply]; by_cases hk : 0 ≤ k <;> simp [hk]
+    ext k; simp only [FunLike.coe_add, Pi.add_apply]; by_cases hk : 0 ≤ k <;> simp [hk]
   map_smul' _ _ := by
-    ext k; simp only [_root_.lp.coeFn_smul, Pi.smul_apply, RingHom.id_apply]
+    ext k; simp only [FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply]
     by_cases hk : 0 ≤ k <;> simp [hk]
   norm_map' ξ :=
     let emb : lp (fun _ : ℤ ↦ H) 2 :=
@@ -630,7 +634,7 @@ open _root_.LaurentPolynomial
 /-- Implicit-instance `DFunLike` lookup on `StarAlgHom` (matching `RingHom.instFunLike`), enabling
 coercion and dot notation when carrier type parameters are inferred from the argument. -/
 @[macro_inline]
-local instance (priority := high) StarAlgHom.instFunLikeImplicit {R A B : Type*}
+local instance instStarAlgHomFunLikeImplicit {R A B : Type*}
     {_ : CommSemiring R} {_ : Semiring A} {_ : Algebra R A} {_ : Star A} {_ : Semiring B}
     {_ : Algebra R B} {_ : Star B} : DFunLike (A →⋆ₐ[R] B) A (fun _ ↦ B) :=
   @StarAlgHom.instFunLike R A B ‹_› ‹_› ‹_› ‹_› ‹_› ‹_› ‹_›
@@ -682,7 +686,7 @@ private theorem star_bilateralShiftMonoidHom (n : ℤ) :
   exact ((PaperLib.lp.vecBilateralShiftBy H n).inner_map_map _ η).symm
 
 section ElaborateLaurentSeqRep
-attribute [-instance] lp.instModuleSubtypePreLpMemAddSubgroup lp.instNormedSpace in
+attribute [-instance] lp.instModule lp.instNormedSpace in
 /-- Unital `⋆`-algebra representation of operator-valued Laurent polynomials
 `p : (H →L[ℂ] H)[T;T⁻¹]` as bounded bilateral Laurent operators on `lp (fun _ : ℤ ↦ H) 2`. -/
 def laurentSeqRep :
@@ -729,14 +733,14 @@ is `p.coeff (i - j)`. -/
     ⟪lp.single 2 i v, laurentSeqRep p (lp.single 2 j w)⟫_ℂ = ⟪v, p.coeff (i - j) w⟫_ℂ := by
   induction p using _root_.LaurentPolynomial.induction_on' with
   | add _ _ h₁ h₂ =>
-    rw [map_add, add_apply, inner_add_right, h₁, h₂, AddMonoidAlgebra.coeff_add, Finsupp.coe_add,
+    rw [map_add, add_apply, inner_add_right, h₁, h₂, AddMonoidAlgebra.coeff_add, FunLike.coe_add,
       Pi.add_apply, add_apply, inner_add_right]
   | C_mul_T n A =>
     rw [← single_eq_C_mul_T, lp.inner_single_left, laurentSeqRep_single_apply_coord,
       lp.coeFn_single, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
     by_cases h : i - n = j
     · rw [h]; simp [show n = i - j by omega]
-    · rw [Pi.single_eq_of_ne h]; simp [show n ≠ i - j by omega]
+    · rw [Pi.single_eq_of_ne h]; simp [show i - j ≠ n by omega]
 
 /-- `laurentSeqRep` sends `T 1` to the vector-valued bilateral right shift
 `PaperLib.lp.vecBilateralShift H`. -/
@@ -888,7 +892,7 @@ theorem laurentSeqRep_comp_vecHardyEmbedCLM_of_coeff_neg_eq_zero
   split_ifs with hk
   · rw [PaperLib.lp.adjoint_vecHardyEmbedCLM_apply, Int.toNat_of_nonneg hk]
   · conv_lhs => rw [(AddMonoidAlgebra.sum_coeff_single q).symm]
-    rw [Finsupp.sum, map_sum, sum_apply, lp.coeFn_sum, Finset.sum_apply]
+    rw [Finsupp.sum, map_sum, sum_apply, FunLike.coe_sum, Finset.sum_apply]
     refine Finset.sum_eq_zero fun m hm ↦ ?_
     have hm0 : 0 ≤ m := by
       by_contra hm_neg; exact (Finsupp.mem_support_iff.mp hm) (hq m (lt_of_not_ge hm_neg))
@@ -1091,22 +1095,20 @@ private theorem ext_clm_of_inner_single_one
   refine (hhasSum.mapL A).unique ((hhasSum.mapL B).congr_fun fun n ↦ ?_)
   have hsmul : lp.single (E := fun _ : ℕ ↦ ℂ) 2 n (ξ n) =
       (ξ n) • lp.single (E := fun _ : ℕ ↦ ℂ) 2 n (1 : ℂ) := by
-    ext m; by_cases hmn : m = n <;> simp [lp.coeFn_single, hmn]
+    ext m; by_cases hmn : m = n <;> simp [hmn]
   change A (lp.single 2 n (ξ n)) = B (lp.single 2 n (ξ n))
   rw [hsmul, map_smul, map_smul, hsingle n]
 
-/-- `scalarToeplitzSeqOp` maps `T (n : ℤ)` (`n : ℕ`) to `lp.unilateralShift ^ n`. -/
+/-- `scalarToeplitzSeqOp` maps `T (n : ℤ)` (`n : ℕ`) to `CStarAlgebra.shiftOp ℂ ^ n`. -/
 @[simp] theorem scalarToeplitzSeqOp_T_natCast (n : ℕ) :
-    scalarToeplitzSeqOp (T (n : ℤ)) = lp.unilateralShift ^ n := by
+    scalarToeplitzSeqOp (T (n : ℤ)) = CStarAlgebra.shiftOp ℂ ^ n := by
   have hT : scalarToOpLaurent ℂ (T (n : ℤ)) = T (n : ℤ) := _root_.LaurentPolynomial.ext fun k ↦ by
     rw [coeff_scalarToOpLaurent, T_apply, T_apply]; split_ifs <;> simp
-  have hshift : CStarAlgebra.shiftOp ℂ = lp.unilateralShift := by
-    ext ξ (_ | k) <;> simp [CStarAlgebra.shiftOp_apply_zero, CStarAlgebra.shiftOp_apply_succ]
-  rw [scalarToeplitzSeqOp_eq, hT, toeplitzSeqOp_T_natCast, hshift]
+  rw [scalarToeplitzSeqOp_eq, hT, toeplitzSeqOp_T_natCast]
 
-/-- `scalarToeplitzSeqOp` maps `T (-(n : ℤ))` (`n : ℕ`) to `star (lp.unilateralShift ^ n)`. -/
+/-- `scalarToeplitzSeqOp` maps `T (-(n : ℤ))` (`n : ℕ`) to `star (CStarAlgebra.shiftOp ℂ ^ n)`. -/
 @[simp] theorem scalarToeplitzSeqOp_T_neg_natCast (n : ℕ) :
-    scalarToeplitzSeqOp (T (-(n : ℤ))) = star (lp.unilateralShift ^ n) := by
+    scalarToeplitzSeqOp (T (-(n : ℤ))) = star (CStarAlgebra.shiftOp ℂ ^ n) := by
   rw [← star_T, ← star_scalarToeplitzSeqOp, scalarToeplitzSeqOp_T_natCast]
 
 @[simp] theorem scalarToeplitzSeqOp_C (c : ℂ) :
@@ -1119,11 +1121,11 @@ trigonometric polynomial `∑ k, p_k • fourierLp ∞ k`. -/
 @[expose]
 def laurentToCircleLinf (p : ℂ[T;T⁻¹]) :
     Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)) :=
-  p.coeff.sum fun k c ↦ c • fourierLp (T := 1) ∞ k
+  p.coeff.sum fun k c ↦ c • AddCircle.fourierLp (T := 1) ∞ k
 
 /-- Definitional formula for `laurentToCircleLinf`. -/
 theorem laurentToCircleLinf_def (p : ℂ[T;T⁻¹]) :
-    laurentToCircleLinf p = p.coeff.sum fun k c ↦ c • fourierLp (T := 1) ∞ k := (rfl)
+    laurentToCircleLinf p = p.coeff.sum fun k c ↦ c • AddCircle.fourierLp (T := 1) ∞ k := (rfl)
 
 @[simp, grind =] theorem laurentToCircleLinf_zero :
     laurentToCircleLinf (0 : ℂ[T;T⁻¹]) = 0 := by simp [laurentToCircleLinf_def]
@@ -1135,9 +1137,9 @@ theorem laurentToCircleLinf_def (p : ℂ[T;T⁻¹]) :
   exact Finsupp.sum_add_index' (fun _ ↦ zero_smul _ _) fun _ _ _ ↦ add_smul _ _ _
 
 @[simp, grind =] theorem laurentToCircleLinf_C_mul_T (c : ℂ) (k : ℤ) :
-    laurentToCircleLinf (C c * T k) = c • fourierLp (T := 1) ∞ k := by
+    laurentToCircleLinf (C c * T k) = c • AddCircle.fourierLp (T := 1) ∞ k := by
   rw [← single_eq_C_mul_T, laurentToCircleLinf_def, AddMonoidAlgebra.coeff_single,
-    Finsupp.sum_single_index (h := fun m x ↦ x • fourierLp (T := 1) ∞ m) (zero_smul _ _)]
+    Finsupp.sum_single_index (h := fun m x ↦ x • AddCircle.fourierLp (T := 1) ∞ m) (zero_smul _ _)]
 
 @[simp, grind =] theorem laurentToCircleLinf_smul (c : ℂ) (p : ℂ[T;T⁻¹]) :
     laurentToCircleLinf (c • p) = c • laurentToCircleLinf p := by
@@ -1149,11 +1151,11 @@ theorem laurentToCircleLinf_def (p : ℂ[T;T⁻¹]) :
       laurentToCircleLinf_C_mul_T, mul_smul]
 
 @[simp, grind =] theorem laurentToCircleLinf_C (c : ℂ) :
-    laurentToCircleLinf (C c) = c • fourierLp (T := 1) ∞ 0 := by
+    laurentToCircleLinf (C c) = c • AddCircle.fourierLp (T := 1) ∞ 0 := by
   simpa using laurentToCircleLinf_C_mul_T c 0
 
 @[simp, grind =] theorem laurentToCircleLinf_T (k : ℤ) :
-    laurentToCircleLinf (T k : ℂ[T;T⁻¹]) = fourierLp (T := 1) ∞ k := by
+    laurentToCircleLinf (T k : ℂ[T;T⁻¹]) = AddCircle.fourierLp (T := 1) ∞ k := by
   simpa using laurentToCircleLinf_C_mul_T 1 k
 
 @[simp, grind =] theorem laurentToCircleLinf_star (p : ℂ[T;T⁻¹]) :
@@ -1167,19 +1169,19 @@ theorem laurentToCircleLinf_def (p : ℂ[T;T⁻¹]) :
 
 /-- The `k`-th Fourier coefficient of `laurentToCircleLinf p` is `p.coeff k`. -/
 @[simp] theorem fourierCoeff_laurentToCircleLinf (p : ℂ[T;T⁻¹]) (k : ℤ) :
-    fourierCoeff (laurentToCircleLinf p) k = p.coeff k := by
+    AddCircle.fourierCoeff (laurentToCircleLinf p) k = p.coeff k := by
   induction p using _root_.LaurentPolynomial.induction_on' with
   | add _ _ h₁ h₂ =>
-    rw [laurentToCircleLinf_add, fourierCoeff_congr_ae (Lp.coeFn_add _ _),
-      fourierCoeff.add ((Lp.memLp _).integrable le_top) ((Lp.memLp _).integrable le_top),
-      Pi.add_apply, h₁, h₂, AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply]
+    rw [laurentToCircleLinf_add, AddCircle.fourierCoeff_congr_ae (Lp.coeFn_add _ _),
+      AddCircle.fourierCoeff_add ((Lp.memLp _).integrable le_top) ((Lp.memLp _).integrable le_top),
+      Pi.add_apply, h₁, h₂, AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply]
   | C_mul_T n c =>
-    rw [laurentToCircleLinf_C_mul_T, fourierCoeff_congr_ae (Lp.coeFn_smul c _),
-      fourierCoeff.const_smul, TauCeti.fourierCoeff_fourierLp, ← single_eq_C_mul_T,
+    rw [laurentToCircleLinf_C_mul_T, AddCircle.fourierCoeff_congr_ae (Lp.coeFn_smul c _),
+      AddCircle.fourierCoeff_const_smul, TauCeti.fourierCoeff_fourierLp, ← single_eq_C_mul_T,
       AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
     by_cases hnk : k = n
     · subst hnk; simp
-    · simp [hnk, Ne.symm hnk]
+    · simp [hnk]
 
 /-- **Unitary intertwining with boundary Hardy-space Toeplitz operators**: conjugating
 `TauCeti.toeplitz (laurentToCircleLinf p)` on `TauCeti.HardySpace` by `TauCeti.hardyBasis.repr`

@@ -69,9 +69,14 @@ that the hyperreal field `ℝ*` (`Hyperreal`) is a non-Archimedean real closed f
   `Filter.Germ.not_isRealClosed_hyperfilter_rat`
 - `Hyperreal.instIsRealClosed`, `Hyperreal.not_archimedean`,
   `Hyperreal.isRealClosed_and_not_archimedean`
+
+## References
+
+* Manuel Bodirsky, Mario Kummer, Andreas Thom, *Spectrahedral Shadows and Completely Positive
+  Maps on Real Closed Fields*, arXiv:2206.06312 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Polynomial
 
@@ -93,7 +98,7 @@ section CoercionAndInduction
 variable {α : Type*} {l : Filter α} {R : α → Type*}
 
 /-- Canonical quotient projection from dependent sections `(i : α) → R i` to `l.Product R`. -/
-@[coe]
+@[coe, expose]
 def ofPi (f : (i : α) → R i) : l.Product R :=
   @Quotient.mk' _ (l.productSetoid R) f
 
@@ -102,8 +107,8 @@ theorem ofPi_def (f : (i : α) → R i) :
     ofPi (l := l) f = @Quotient.mk' _ (l.productSetoid R) f :=
   rfl
 
-/-- High-priority coercion from dependent sections `(i : α) → R i` to `l.Product R` via `ofPi`. -/
-instance (priority := high) instCoeTC : CoeTC ((i : α) → R i) (l.Product R) :=
+/-- Canonical coercion from dependent sections `(i : α) → R i` to `l.Product R` via `ofPi`. -/
+instance instCoeTC : CoeTC ((i : α) → R i) (l.Product R) :=
   ⟨ofPi⟩
 
 /-- `Quot.mk` on `(i : α) → R i` simplifies to coercion `(f : l.Product R)`. -/
@@ -120,20 +125,20 @@ theorem mk'_eq_coe (l : Filter α) (f : (i : α) → R i) :
 @[elab_as_elim]
 theorem inductionOn (x : l.Product R) {p : l.Product R → Prop}
     (h : ∀ f : (i : α) → R i, p f) : p x :=
-  Quotient.inductionOn' x h
+  Quotient.inductionOn x h
 
 /-- Binary quotient induction principle for `l.Product R`. -/
 @[elab_as_elim]
 theorem inductionOn₂ (x y : l.Product R) {p : l.Product R → l.Product R → Prop}
     (h : ∀ f g : (i : α) → R i, p f g) : p x y :=
-  Quotient.inductionOn₂' x y h
+  Quotient.inductionOn₂ x y h
 
 /-- Ternary quotient induction principle for `l.Product R`. -/
 @[elab_as_elim]
 theorem inductionOn₃ (x y z : l.Product R)
     {p : l.Product R → l.Product R → l.Product R → Prop}
     (h : ∀ f g k : (i : α) → R i, p f g k) : p x y z :=
-  Quotient.inductionOn₃' x y z h
+  Quotient.inductionOn₃ x y z h
 
 /-- Two dependent sections define the same element of `l.Product R` iff they agree `l`-eventually.
 -/
@@ -264,6 +269,7 @@ theorem coe_natCast [∀ i, NatCast (R i)] (n : ℕ) : ((n : (i : α) → R i) :
 theorem coe_intCast [∀ i, IntCast (R i)] (z : ℤ) : ((z : (i : α) → R i) : l.Product R) = z := rfl
 
 /-- Canonical quotient ring homomorphism `((i : α) → R i) →+* l.Product R`. -/
+@[expose]
 def coeRingHom (l : Filter α) (R : α → Type*) [∀ i, CommRing (R i)] :
     ((i : α) → R i) →+* l.Product R where
   toFun := ofPi
@@ -588,7 +594,7 @@ theorem isRealClosed_iff [∀ i, Field (R i)] :
       rw [h1, ← coe_zero, coe_eq]
       filter_upwards [hnot] with i hi
       simp only [s, dite_eq_left hi]; exact hi.choose_spec
-    exact IsSemireal.one_add_ne_zero (IsSumSq.sum_sq Finset.univ _) hsum
+    exact IsSumSq.one_add_ne_zero (IsSumSq.sum_sq Finset.univ _) hsum
   · by_contra hnot
     rw [← Ultrafilter.eventually_not] at hnot
     simp only [not_forall, not_or] at hnot
@@ -634,7 +640,7 @@ theorem isRealClosed_of_eventually [∀ i, Field (R i)]
     IsRealClosed ((φ : Filter α).Product R) := by
   rw [isRealClosed_iff]
   refine ⟨fun k ↦ h.mono fun i hrc s ↦
-      @IsSemireal.one_add_ne_zero (R i) _ _ _ _ hrc.toIsSemireal _ (IsSumSq.sum_sq Finset.univ s),
+      @IsSumSq.one_add_ne_zero (R i) _ _ _ _ hrc.toIsSemireal _ (IsSumSq.sum_sq Finset.univ s),
     h.mono fun i hrc x ↦ @IsRealClosed.isSquare_or_isSquare_neg (R i) _ hrc x,
     fun d hd ↦ h.mono fun i hrc f hfd ↦
       @IsRealClosed.exists_isRoot_of_odd_natDegree (R i) _ hrc f (hfd.symm ▸ hd)⟩
@@ -657,12 +663,13 @@ section ProductEquivAndSemireal
 variable {α β : Type*}
 
 /-- Canonical ring isomorphism between `Germ l β` and `l.Product (fun _ : α ↦ β)`. -/
+@[expose]
 def productRingEquiv (l : Filter α) (β : Type*) [CommRing β] :
     Germ l β ≃+* l.Product (fun _ : α ↦ β) where
   toFun := @Quotient.map' _ _ (germSetoid l β) (l.productSetoid fun _ ↦ β) id fun _ _ h ↦ h
   invFun := @Quotient.map' _ _ (l.productSetoid fun _ ↦ β) (germSetoid l β) id fun _ _ h ↦ h
   left_inv x := Germ.inductionOn x fun _ ↦ rfl
-  right_inv x := Quotient.inductionOn' x fun _ ↦ rfl
+  right_inv x := Quotient.inductionOn x fun _ ↦ rfl
   map_mul' x y := Germ.inductionOn₂ x y fun _ _ ↦ rfl
   map_add' x y := Germ.inductionOn₂ x y fun _ _ ↦ rfl
 
@@ -754,6 +761,7 @@ theorem isRealClosed_iff [Field β] : IsRealClosed (Germ (φ : Filter α) β) �
   }
 
 /-- Canonical ring homomorphism embedding constant elements `β` into `Germ l β`. -/
+@[expose]
 def constRingHom {l : Filter α} [NonAssocSemiring β] : β →+* Germ l β where
   toFun := const
   map_one' := rfl

@@ -49,6 +49,8 @@ each part `X ∈ P.parts`, there exists a second partition `Q` of `V` into at mo
 
 - D. Conlon and J. Fox, *Bounds for graph regularity and removal lemmas*, Geom. Funct. Anal. **22**
   (2012), 1191–1256, Lemma 8.1.
+* Ema Skottova, Raphael Steiner, *Critical edge sets in vertex-critical graphs*,
+  arXiv:2508.08703 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -301,8 +303,8 @@ private noncomputable def bucketIdx (M : ℕ) (hM : 0 < M) (X : Finset V) (y : V
   ⟨min ⌊(G.edgeDensity {y} X : ℝ) * M⌋₊ (M - 1), by omega⟩
 
 private lemma bucketIdx_bounds {M : ℕ} (hM : 0 < M) (X : Finset V) (y : V) :
-    ((bucketIdx G M hM X y).1 : ℝ) / M ≤ (G.edgeDensity {y} X : ℝ) ∧
-      (G.edgeDensity {y} X : ℝ) ≤ (((bucketIdx G M hM X y).1 : ℝ) + 1) / M := by
+    ((bucketIdx G M hM X y).val : ℝ) / M ≤ (G.edgeDensity {y} X : ℝ) ∧
+      (G.edgeDensity {y} X : ℝ) ≤ (((bucketIdx G M hM X y).val : ℝ) + 1) / M := by
   set d : ℝ := (G.edgeDensity {y} X : ℝ)
   have hd0 : 0 ≤ d := Rat.cast_nonneg.mpr (G.edgeDensity_nonneg _ _)
   have hd1 : d ≤ 1 := by dsimp [d]; exact_mod_cast G.edgeDensity_le_one {y} X
@@ -355,73 +357,73 @@ private lemma oneSidedEnergy_le_one (P : Finpartition (univ : Finset V)) :
     _ = 1 := by rw [sum_const, card_univ, nsmul_eq_mul]; field_simp
 
 private lemma sum_edgeDensity_fiber {P Q : Finpartition (univ : Finset V)} (h : Q ≤ P) (y : V) :
-    ∑ B : Q.parts, (#B.1 / (Fintype.card V : ℝ) ^ 2) * (G.edgeDensity {y} B.1 : ℝ) *
-        G.edgeDensity {y} (refinementParent h B).1 =
-      ∑ A : P.parts, (#A.1 / (Fintype.card V : ℝ) ^ 2) * (G.edgeDensity {y} A.1 : ℝ) ^ 2 := by
+    ∑ B : Q.parts, (#B.val / (Fintype.card V : ℝ) ^ 2) * (G.edgeDensity {y} B.val : ℝ) *
+        G.edgeDensity {y} (refinementParent h B).val =
+      ∑ A : P.parts, (#A.val / (Fintype.card V : ℝ) ^ 2) * (G.edgeDensity {y} A.val : ℝ) ^ 2 := by
   rw [← Finset.sum_fiberwise Finset.univ (refinementParent h)]
   refine sum_congr rfl fun A _ ↦ ?_
   have hinter :
-      ∑ B with refinementParent h B = A, (#(G.interedges {y} B.1) : ℝ) =
-        #(G.interedges {y} A.1) := by
+      ∑ B with refinementParent h B = A, (#(G.interedges {y} B.val) : ℝ) =
+        #(G.interedges {y} A.val) := by
     have hdisj := Q.pairwiseDisjoint_subtype_val (Set.univ : Set Q.parts)
     exact_mod_cast (G.card_interedges_biUnion_right {y} _ Subtype.val
       (fun a _ b _ hab ↦ hdisj (Set.mem_univ a) (Set.mem_univ b) hab)).symm.trans
       (by rw [biUnion_filter_refinementParent_eq h A])
   calc
     ∑ B with refinementParent h B = A,
-        (#B.1 / (Fintype.card V : ℝ) ^ 2) * (G.edgeDensity {y} B.1 : ℝ) *
-          G.edgeDensity {y} (refinementParent h B).1
-        = (∑ B with refinementParent h B = A, (#(G.interedges {y} B.1) : ℝ)) *
-            ((G.edgeDensity {y} A.1 : ℝ) / (Fintype.card V : ℝ) ^ 2) := by
+        (#B.val / (Fintype.card V : ℝ) ^ 2) * (G.edgeDensity {y} B.val : ℝ) *
+          G.edgeDensity {y} (refinementParent h B).val
+        = (∑ B with refinementParent h B = A, (#(G.interedges {y} B.val) : ℝ)) *
+            ((G.edgeDensity {y} A.val : ℝ) / (Fintype.card V : ℝ) ^ 2) := by
           rw [sum_mul]
           refine sum_congr rfl fun B hB ↦ ?_
-          have hcard := G.card_mul_card_mul_edgeDensity_real {y} B.1
+          have hcard := G.card_mul_card_mul_edgeDensity_real {y} B.val
           simp only [card_singleton, Nat.cast_one, one_mul] at hcard
           rw [(mem_filter.mp hB).2, ← hcard]; ring
-    _ = (#A.1 / (Fintype.card V : ℝ) ^ 2) * (G.edgeDensity {y} A.1 : ℝ) ^ 2 := by
+    _ = (#A.val / (Fintype.card V : ℝ) ^ 2) * (G.edgeDensity {y} A.val : ℝ) ^ 2 := by
           rw [hinter]
-          have hcard := G.card_mul_card_mul_edgeDensity_real {y} A.1
+          have hcard := G.card_mul_card_mul_edgeDensity_real {y} A.val
           simp only [card_singleton, Nat.cast_one, one_mul] at hcard
           rw [← hcard]; ring
 
 private lemma sum_edgeDensity_parent_sq {P Q : Finpartition (univ : Finset V)} (h : Q ≤ P) (y : V) :
-    ∑ B : Q.parts, (#B.1 / (Fintype.card V : ℝ) ^ 2) *
-        (G.edgeDensity {y} (refinementParent h B).1 : ℝ) ^ 2 =
-      ∑ A : P.parts, (#A.1 / (Fintype.card V : ℝ) ^ 2) * (G.edgeDensity {y} A.1 : ℝ) ^ 2 := by
+    ∑ B : Q.parts, (#B.val / (Fintype.card V : ℝ) ^ 2) *
+        (G.edgeDensity {y} (refinementParent h B).val : ℝ) ^ 2 =
+      ∑ A : P.parts, (#A.val / (Fintype.card V : ℝ) ^ 2) * (G.edgeDensity {y} A.val : ℝ) ^ 2 := by
   rw [← Finset.sum_fiberwise Finset.univ (refinementParent h)]
   refine sum_congr rfl fun A _ ↦ ?_
   calc
     ∑ B with refinementParent h B = A,
-        (#B.1 / (Fintype.card V : ℝ) ^ 2) *
-          (G.edgeDensity {y} (refinementParent h B).1 : ℝ) ^ 2
-        = (∑ B with refinementParent h B = A, (#B.1 : ℝ)) *
-            ((G.edgeDensity {y} A.1 : ℝ) ^ 2 / (Fintype.card V : ℝ) ^ 2) := by
+        (#B.val / (Fintype.card V : ℝ) ^ 2) *
+          (G.edgeDensity {y} (refinementParent h B).val : ℝ) ^ 2
+        = (∑ B with refinementParent h B = A, (#B.val : ℝ)) *
+            ((G.edgeDensity {y} A.val : ℝ) ^ 2 / (Fintype.card V : ℝ) ^ 2) := by
           rw [sum_mul]
           refine sum_congr rfl fun B hB ↦ ?_
           rw [(mem_filter.mp hB).2]; ring
-    _ = (#A.1 / (Fintype.card V : ℝ) ^ 2) * (G.edgeDensity {y} A.1 : ℝ) ^ 2 := by
+    _ = (#A.val / (Fintype.card V : ℝ) ^ 2) * (G.edgeDensity {y} A.val : ℝ) ^ 2 := by
           rw [← Nat.cast_sum, sum_card_filter_refinementParent_eq h A]; ring
 
 private lemma oneSidedEnergy_defect_sq {P Q : Finpartition (univ : Finset V)} (h : Q ≤ P) :
-    ∑ y : V, ∑ B : Q.parts, (#B.1 / (Fintype.card V : ℝ) ^ 2) *
-        ((G.edgeDensity {y} B.1 : ℝ) -
-          G.edgeDensity {y} (refinementParent h B).1) ^ 2 =
+    ∑ y : V, ∑ B : Q.parts, (#B.val / (Fintype.card V : ℝ) ^ 2) *
+        ((G.edgeDensity {y} B.val : ℝ) -
+          G.edgeDensity {y} (refinementParent h B).val) ^ 2 =
       G.oneSidedEnergy Q - G.oneSidedEnergy P := by
   have hrow (y : V) :
-      ∑ B : Q.parts, (#B.1 / (Fintype.card V : ℝ) ^ 2) *
-          ((G.edgeDensity {y} B.1 : ℝ) -
-            G.edgeDensity {y} (refinementParent h B).1) ^ 2 =
+      ∑ B : Q.parts, (#B.val / (Fintype.card V : ℝ) ^ 2) *
+          ((G.edgeDensity {y} B.val : ℝ) -
+            G.edgeDensity {y} (refinementParent h B).val) ^ 2 =
         (∑ B ∈ Q.parts, (#B / (Fintype.card V : ℝ) ^ 2) * (G.edgeDensity {y} B : ℝ) ^ 2) -
         (∑ A ∈ P.parts, (#A / (Fintype.card V : ℝ) ^ 2) * (G.edgeDensity {y} A : ℝ) ^ 2) := by
     have hexp :
-        ∑ B : Q.parts, (#B.1 / (Fintype.card V : ℝ) ^ 2) *
-            ((G.edgeDensity {y} B.1 : ℝ) -
-              G.edgeDensity {y} (refinementParent h B).1) ^ 2 =
-          (∑ B : Q.parts, (#B.1 / (Fintype.card V : ℝ) ^ 2) * (G.edgeDensity {y} B.1 : ℝ) ^ 2) -
-            2 * ∑ B : Q.parts, (#B.1 / (Fintype.card V : ℝ) ^ 2) *
-              (G.edgeDensity {y} B.1 : ℝ) * G.edgeDensity {y} (refinementParent h B).1 +
-            ∑ B : Q.parts, (#B.1 / (Fintype.card V : ℝ) ^ 2) *
-              (G.edgeDensity {y} (refinementParent h B).1 : ℝ) ^ 2 := by
+        ∑ B : Q.parts, (#B.val / (Fintype.card V : ℝ) ^ 2) *
+            ((G.edgeDensity {y} B.val : ℝ) -
+              G.edgeDensity {y} (refinementParent h B).val) ^ 2 =
+          (∑ B : Q.parts, (#B.val / (Fintype.card V : ℝ) ^ 2) * (G.edgeDensity {y} B.val : ℝ) ^ 2) -
+            2 * ∑ B : Q.parts, (#B.val / (Fintype.card V : ℝ) ^ 2) *
+              (G.edgeDensity {y} B.val : ℝ) * G.edgeDensity {y} (refinementParent h B).val +
+            ∑ B : Q.parts, (#B.val / (Fintype.card V : ℝ) ^ 2) *
+              (G.edgeDensity {y} (refinementParent h B).val : ℝ) ^ 2 := by
       simp only [← sum_sub_distrib, ← sum_add_distrib, mul_sum]
       refine sum_congr rfl fun _ _ ↦ by ring
     rw [hexp, sum_edgeDensity_fiber G h y, sum_edgeDensity_parent_sq G h y,
@@ -445,21 +447,21 @@ private lemma oneSidedEnergy_inf_sub_le (P' Q : Finpartition (univ : Finset V)) 
   classical
   let badR : Finset (Finset V) := R.parts.filter (fun Z ↦ ∀ x ∈ Z, ¬ Q.part x ⊆ P'.part x)
   have hdiff_le (y : V) (Z : R.parts) :
-      ((G.edgeDensity {y} Z.1 : ℝ) -
-          G.edgeDensity {y} (refinementParent hRQ Z).1) ^ 2 ≤
-        if Z.1 ∈ badR then 1 else 0 := by
-    by_cases hZ : Z.1 = (refinementParent hRQ Z).1
+      ((G.edgeDensity {y} Z.val : ℝ) -
+          G.edgeDensity {y} (refinementParent hRQ Z).val) ^ 2 ≤
+        if Z.val ∈ badR then 1 else 0 := by
+    by_cases hZ : Z.val = (refinementParent hRQ Z).val
     · rw [hZ, sub_self, sq, mul_zero]; split_ifs <;> norm_num
-    · have hmem : Z.1 ∈ badR := by
-        refine mem_filter.mpr ⟨Z.2, fun x hxZ hsub ↦ hZ ?_⟩
-        rw [← R.part_eq_of_mem Z.2 hxZ, part_inf, inter_eq_right.mpr hsub,
+    · have hmem : Z.val ∈ badR := by
+        refine mem_filter.mpr ⟨Z.property, fun x hxZ hsub ↦ hZ ?_⟩
+        rw [← R.part_eq_of_mem Z.property hxZ, part_inf, inter_eq_right.mpr hsub,
           part_eq_refinementParent hRQ Z hxZ]
       rw [ite_eq_left hmem, ← sq_abs]
-      have h0Z : (0 : ℝ) ≤ G.edgeDensity {y} Z.1 := by exact_mod_cast G.edgeDensity_nonneg _ _
-      have h1Z : (G.edgeDensity {y} Z.1 : ℝ) ≤ 1 := by exact_mod_cast G.edgeDensity_le_one _ _
-      have h0P : (0 : ℝ) ≤ G.edgeDensity {y} (refinementParent hRQ Z).1 := by
+      have h0Z : (0 : ℝ) ≤ G.edgeDensity {y} Z.val := by exact_mod_cast G.edgeDensity_nonneg _ _
+      have h1Z : (G.edgeDensity {y} Z.val : ℝ) ≤ 1 := by exact_mod_cast G.edgeDensity_le_one _ _
+      have h0P : (0 : ℝ) ≤ G.edgeDensity {y} (refinementParent hRQ Z).val := by
         exact_mod_cast G.edgeDensity_nonneg _ _
-      have h1P : (G.edgeDensity {y} (refinementParent hRQ Z).1 : ℝ) ≤ 1 := by
+      have h1P : (G.edgeDensity {y} (refinementParent hRQ Z).val : ℝ) ≤ 1 := by
         exact_mod_cast G.edgeDensity_le_one _ _
       exact pow_le_one₀ (abs_nonneg _) (abs_le.mpr ⟨by linarith, by linarith⟩)
   have hsub_univ : badR.biUnion id ⊆ {x ∈ (univ : Finset V) | ¬ Q.part x ⊆ P'.part x} := by
@@ -467,11 +469,11 @@ private lemma oneSidedEnergy_inf_sub_le (P' Q : Finpartition (univ : Finset V)) 
     obtain ⟨Z, hZ, hxZ⟩ := mem_biUnion.mp hx
     exact mem_filter.mpr ⟨mem_univ x, (mem_filter.mp hZ).2 x hxZ⟩
   have hcard_bad :
-      ∑ Z : R.parts, (if Z.1 ∈ badR then (#Z.1 : ℝ) else 0) ≤
+      ∑ Z : R.parts, (if Z.val ∈ badR then (#Z.val : ℝ) else 0) ≤
         #{x ∈ (univ : Finset V) | ¬ Q.part x ⊆ P'.part x} := by
     have hdisj : (badR : Set (Finset V)).PairwiseDisjoint id :=
       fun _ hA _ hB hAB ↦ R.disjoint (mem_filter.mp hA).1 (mem_filter.mp hB).1 hAB
-    calc ∑ Z : R.parts, (if Z.1 ∈ badR then (#Z.1 : ℝ) else 0)
+    calc ∑ Z : R.parts, (if Z.val ∈ badR then (#Z.val : ℝ) else 0)
         = ∑ Z ∈ R.parts, (if Z ∈ badR then (#Z : ℝ) else 0) :=
           sum_coe_sort R.parts (fun Z ↦ if Z ∈ badR then (#Z : ℝ) else 0)
       _ = ∑ Z ∈ R.parts with Z ∈ badR, (#Z : ℝ) := (sum_filter _ _).symm
@@ -484,12 +486,12 @@ private lemma oneSidedEnergy_inf_sub_le (P' Q : Finpartition (univ : Finset V)) 
           Nat.cast_le.mpr (card_le_card hsub_univ)
   rw [← G.oneSidedEnergy_defect_sq hRQ]
   calc
-    ∑ y : V, ∑ Z : R.parts, (#Z.1 / (Fintype.card V : ℝ) ^ 2) *
-        ((G.edgeDensity {y} Z.1 : ℝ) - G.edgeDensity {y} (refinementParent hRQ Z).1) ^ 2
-        ≤ ∑ _y : V, ∑ Z : R.parts, (#Z.1 / (Fintype.card V : ℝ) ^ 2) *
-            (if Z.1 ∈ badR then (1 : ℝ) else 0) := by
+    ∑ y : V, ∑ Z : R.parts, (#Z.val / (Fintype.card V : ℝ) ^ 2) *
+        ((G.edgeDensity {y} Z.val : ℝ) - G.edgeDensity {y} (refinementParent hRQ Z).val) ^ 2
+        ≤ ∑ _y : V, ∑ Z : R.parts, (#Z.val / (Fintype.card V : ℝ) ^ 2) *
+            (if Z.val ∈ badR then (1 : ℝ) else 0) := by
           gcongr with y _ Z _; exact hdiff_le y Z
-    _ = ((Fintype.card V : ℝ) * ∑ Z : R.parts, if Z.1 ∈ badR then (#Z.1 : ℝ) else 0) /
+    _ = ((Fintype.card V : ℝ) * ∑ Z : R.parts, if Z.val ∈ badR then (#Z.val : ℝ) else 0) /
           (Fintype.card V : ℝ) ^ 2 := by
           rw [sum_const, card_univ, nsmul_eq_mul, mul_sum, mul_sum, sum_div]
           refine sum_congr rfl fun Z _ ↦ ?_
@@ -646,7 +648,7 @@ private lemma isEpsRegular_of_isGoodPart_extension {ε : ℝ} (hε₀ : 0 < ε) 
           · exact hy.2 ⟨mem_univ y, hy_cls⟩
         rw [hempty, card_empty, Nat.cast_zero]; positivity
     have hX'_ne : X'.Nonempty := hX.mono hXX'
-    set c : ℝ := (j.1 : ℝ) / M + ε / 16
+    set c : ℝ := (j.val : ℝ) / M + ε / 16
     refine ⟨hX'_ne, hY_ne, c - ε / 2, fun A' hA'X' B' hB'Y hA'_card hB'_card ↦ ?_⟩
     set A : Finset V := A' ∩ X
     set B₀ : Finset V := B' ∩ B j
@@ -698,22 +700,23 @@ private lemma isEpsRegular_of_isGoodPart_extension {ε : ℝ} (hε₀ : 0 < ε) 
         ((div_le_iff₀ hB'_pos).mpr hBsdiff_le)
     have herr4 : |(G.edgeDensity X B₀ : ℝ) - c| ≤ ε / 16 := by
       have hB₀_pos : (0 : ℝ) < #B₀ := Nat.cast_pos.mpr hB₀_ne.card_pos
-      have hsum_lo : (#B₀ : ℝ) * ((j.1 : ℝ) / M) ≤ ∑ y ∈ B₀, (G.edgeDensity {y} X : ℝ) := by
+      have hsum_lo : (#B₀ : ℝ) * ((j.val : ℝ) / M) ≤ ∑ y ∈ B₀, (G.edgeDensity {y} X : ℝ) := by
         rw [← nsmul_eq_mul, ← sum_const]
         refine sum_le_sum fun y hy ↦ ?_
         have hidx : G.bucketIdx M hM_pos X y = j := (mem_filter.mp (mem_inter.mp hy).2).2
         simpa only [hidx] using (G.bucketIdx_bounds hM_pos X y).1
       have hsum_hi : ∑ y ∈ B₀, (G.edgeDensity {y} X : ℝ) ≤
-          (#B₀ : ℝ) * ((j.1 : ℝ) / M + 1 / M) := by
+          (#B₀ : ℝ) * ((j.val : ℝ) / M + 1 / M) := by
         rw [← nsmul_eq_mul, ← sum_const]
         refine sum_le_sum fun y hy ↦ ?_
         have hidx : G.bucketIdx M hM_pos X y = j := (mem_filter.mp (mem_inter.mp hy).2).2
         have hbd := (G.bucketIdx_bounds hM_pos X y).2
         rw [hidx] at hbd
-        linarith [show ((j.1 : ℝ) + 1) / M = (j.1 : ℝ) / M + 1 / M by ring]
+        linarith [show ((j.val : ℝ) + 1) / M = (j.val : ℝ) / M + 1 / M by ring]
       rw [G.sum_edgeDensity_singleton_eq X B₀] at hsum_lo hsum_hi
-      have hd_lo : (j.1 : ℝ) / M ≤ (G.edgeDensity X B₀ : ℝ) := le_of_mul_le_mul_left hsum_lo hB₀_pos
-      have hd_hi : (G.edgeDensity X B₀ : ℝ) ≤ (j.1 : ℝ) / M + 1 / M :=
+      have hd_lo : (j.val : ℝ) / M ≤ (G.edgeDensity X B₀ : ℝ) :=
+        le_of_mul_le_mul_left hsum_lo hB₀_pos
+      have hd_hi : (G.edgeDensity X B₀ : ℝ) ≤ (j.val : ℝ) / M + 1 / M :=
         le_of_mul_le_mul_left hsum_hi hB₀_pos
       dsimp [c]
       rw [abs_le]; constructor <;> linarith
@@ -860,8 +863,8 @@ private lemma oneSidedEnergy_split_bad_parts {P : Finpartition (univ : Finset V)
   have hP'P : P' ≤ P := bind_le P piece
   have hP'_card : #P'.parts ≤ 2 * #P.parts := by
     rw [card_bind]
-    calc ∑ X ∈ P.parts.attach, #(piece X.1 X.2).parts
-        ≤ ∑ _X ∈ P.parts.attach, 2 := sum_le_sum fun X _ ↦ hpiece_card X.1 X.2
+    calc ∑ X ∈ P.parts.attach, #(piece X.val X.property).parts
+        ≤ ∑ _X ∈ P.parts.attach, 2 := sum_le_sum fun X _ ↦ hpiece_card X.val X.property
       _ = 2 * #P.parts := by rw [sum_const, card_attach, smul_eq_mul, mul_comm]
   refine ⟨P', hP'P, hP'_card, ?_⟩
   have hwA_mem {X : Finset V} (hb : X ∈ badParts) : witnessA X ∈ P'.parts := by
@@ -876,22 +879,22 @@ private lemma oneSidedEnergy_split_bad_parts {P : Finpartition (univ : Finset V)
   let contrib : Finset V → ℝ := fun Z ↦
     if hZ : Z ∈ P'.parts then (#Z / (Fintype.card V : ℝ) ^ 2) *
       ∑ y : V, ((G.edgeDensity {y} Z : ℝ) -
-        G.edgeDensity {y} (refinementParent hP'P ⟨Z, hZ⟩).1) ^ 2 else 0
+        G.edgeDensity {y} (refinementParent hP'P ⟨Z, hZ⟩).val) ^ 2 else 0
   have hcontrib_val {Z : Finset V} (hZ : Z ∈ P'.parts) :
       contrib Z = (#Z / (Fintype.card V : ℝ) ^ 2) *
         ∑ y : V, ((G.edgeDensity {y} Z : ℝ) -
-          G.edgeDensity {y} (refinementParent hP'P ⟨Z, hZ⟩).1) ^ 2 := by
+          G.edgeDensity {y} (refinementParent hP'P ⟨Z, hZ⟩).val) ^ 2 := by
     dsimp [contrib]; split_ifs; rfl
   have hdefect_eq : G.oneSidedEnergy P' - G.oneSidedEnergy P = ∑ Z ∈ P'.parts, contrib Z := by
     rw [← G.oneSidedEnergy_defect_sq hP'P, sum_comm, ← sum_coe_sort P'.parts]
     refine sum_congr rfl fun Z _ ↦ ?_
-    simp only [contrib, Z.2, ↓reduceDIte, mul_sum]
+    simp only [contrib, Z.property, ↓reduceDIte, mul_sum]
   have hP_pos : (0 : ℝ) < #P.parts :=
     Nat.cast_pos.mpr (card_pos.mpr (P.parts_nonempty univ_nonempty.ne_empty))
   have hX_gain {X : Finset V} (hb : X ∈ badParts) :
       (1 / (2 * (#P.parts : ℝ))) * (ε ^ 3 * γ / 128) ≤ contrib (witnessA X) := by
     have hAmem : witnessA X ∈ P'.parts := hwA_mem hb
-    have hpar : (refinementParent hP'P ⟨witnessA X, hAmem⟩).1 = X :=
+    have hpar : (refinementParent hP'P ⟨witnessA X, hAmem⟩).val = X :=
       congrArg Subtype.val
         ((refinementParent_eq_iff (A := ⟨X, hsub hb⟩) hP'P).mpr (hwA_sub hb))
     rw [hcontrib_val hAmem, hpar]
@@ -914,8 +917,8 @@ private lemma oneSidedEnergy_split_bad_parts {P : Finpartition (univ : Finset V)
       _ ≤ (#badParts : ℝ) * ((1 / (2 * (#P.parts : ℝ))) * (ε ^ 3 * γ / 128)) := by gcongr
       _ = ∑ _X ∈ badParts, (1 / (2 * (#P.parts : ℝ))) * (ε ^ 3 * γ / 128) := by
           rw [sum_const, nsmul_eq_mul]
-      _ ≤ ∑ X ∈ badParts.attach, contrib (witnessA X.1) := by
-          rw [← sum_attach badParts]; exact sum_le_sum fun X _ ↦ hX_gain X.2
+      _ ≤ ∑ X ∈ badParts.attach, contrib (witnessA X.val) := by
+          rw [← sum_attach badParts]; exact sum_le_sum fun X _ ↦ hX_gain X.property
       _ = ∑ Z ∈ badParts.image witnessA, contrib Z :=
           (sum_attach badParts (fun X ↦ contrib (witnessA X))).trans
             (sum_image (f := contrib) hwA_inj).symm
@@ -1270,11 +1273,11 @@ private lemma conlonFox_numeric_bound {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε 
   have ha_exp : (a : ℝ) ≤ Real.exp (36 * x) := by
     calc (a : ℝ) ≤ x ^ 36 := ha_le
       _ ≤ (Real.exp x) ^ 36 := pow_le_pow_left₀ hx0.le (by linarith [Real.add_one_le_exp x]) 36
-      _ = Real.exp (36 * x) := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp (36 * x) := by rw [← Real.exp_natCast_mul]; norm_num
   have haK_exp : (a : ℝ) ^ K ≤ Real.exp (x ^ 42) := by
     have h36 : (36 : ℝ) ≤ x ^ 6 := hpow_ge 6 (by norm_num)
     calc (a : ℝ) ^ K ≤ (Real.exp (36 * x)) ^ K := pow_le_pow_left₀ (Nat.cast_nonneg _) ha_exp K
-      _ = Real.exp ((K : ℕ) * (36 * x)) := (Real.exp_nat_mul (36 * x) K).symm
+      _ = Real.exp ((K : ℕ) * (36 * x)) := (Real.exp_natCast_mul K (36 * x)).symm
       _ ≤ Real.exp (x ^ 35 * (36 * x)) := by rw [Real.exp_le_exp]; gcongr
       _ ≤ Real.exp (x ^ 42) := by
           rw [Real.exp_le_exp]; calc x ^ 35 * (36 * x) = 36 * x ^ 36 := by ring
@@ -1294,7 +1297,7 @@ private lemma conlonFox_numeric_bound {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε 
   rw [hrpow]
   calc 100 * ((a : ℝ) ^ K) ^ 2
       ≤ Real.exp (x ^ 7) * (Real.exp (x ^ 42)) ^ 2 := by gcongr
-    _ = Real.exp (x ^ 7 + (2 : ℕ) * x ^ 42) := by rw [← Real.exp_nat_mul, ← Real.exp_add]
+    _ = Real.exp (x ^ 7 + (2 : ℕ) * x ^ 42) := by rw [← Real.exp_natCast_mul, ← Real.exp_add]
     _ < Real.exp (x ^ 60) := by exact_mod_cast Real.exp_lt_exp.mpr hpow60
 
 end Main
@@ -1352,20 +1355,22 @@ theorem conlonFox_oneSided_regularity {V : Type*} [Fintype V] [DecidableEq V]
         fun X hX ↦ ?_⟩
     obtain ⟨u, -, rfl⟩ := mem_bot_iff.mp hX
     let nbr : Finset V := univ.filter (G.Adj u)
-    let Q : Finpartition (univ : Finset V) := Finpartition.bipartition nbr
+    let Q : Finpartition (univ : Finset V) := Finpartition.splitPartition univ nbr
     refine ⟨Q, ?_, fun Y hY ↦ ?_⟩
     · have h2 : (2 : ℝ) ≤ conlonFoxConst / ε := by
         rw [le_div_iff₀ hε₀, conlonFoxConst]; linarith
-      exact (Nat.cast_le.mpr (card_parts_bipartition_le nbr)).trans h2
+      exact (Nat.cast_le.mpr (card_parts_splitPartition_le univ nbr)).trans h2
     · have hY_ne := Q.nonempty_of_mem_parts hY
-      have hY_mem : Y ∈ ({nbr, nbrᶜ} : Finset (Finset V)) := by
-        dsimp [Q] at hY; rw [parts_bipartition] at hY; exact (mem_erase.mp hY).2
+      have hY_mem : Y ∈ ({nbr, univ \ nbr} : Finset (Finset V)) := by
+        dsimp [Q] at hY
+        rw [parts_splitPartition, inf_eq_right.mpr (subset_univ nbr)] at hY
+        exact (mem_erase.mp hY).2
       rcases mem_insert.mp hY_mem with rfl | hYc
       · exact isEpsRegular_singleton_of_const_adj G hε₀ u hY_ne
           (Or.inl fun y hy ↦ (mem_filter.mp hy).2)
       · rw [mem_singleton.mp hYc] at hY_ne ⊢
         exact isEpsRegular_singleton_of_const_adj G hε₀ u hY_ne
-          (Or.inr fun y hy ↦ by simpa [nbr] using Finset.mem_compl.mp hy)
+          (Or.inr fun y hy ↦ by simpa [nbr] using (mem_sdiff.mp hy).2)
   · push Not at hsmall
     classical
     have hV_nonempty : Nonempty V := by

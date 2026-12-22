@@ -433,7 +433,7 @@ theorem isQuotientCollapse_arcCollapse :
       have hz_arg : Complex.arg z = θ := by
         have h1 : Complex.arg z = Complex.arg (Complex.exp ((θ : ℂ) * Complex.I)) := by
           simp only [z]
-          exact Complex.arg_real_mul _ hwn
+          exact Complex.arg_ofReal_mul hwn _
         rw [h1, arg_exp_of_mem_Ioc (by linarith [(abs_lt.mp hθ_lt).1, Real.pi_pos])
           (by linarith [(abs_lt.mp hθ_lt).2, Real.pi_pos])]
       refine ⟨z, ?_⟩
@@ -640,9 +640,11 @@ noncomputable def diameterPath : _root_.Path (-1 : ℂ) (1 : ℂ) where
 
 lemma injective_upperSemicircleLeft : Injective upperSemicircleLeft := fun s t hst ↦ by
   have hs := arg_exp_of_mem_Ioc (θ := (1 - (s : ℝ) / 2) * π)
-    (by nlinarith [s.2.1, s.2.2, Real.pi_pos]) (by nlinarith [s.2.1, s.2.2, Real.pi_pos])
+    (by nlinarith [s.property.1, s.property.2, Real.pi_pos])
+        (by nlinarith [s.property.1, s.property.2, Real.pi_pos])
   have ht := arg_exp_of_mem_Ioc (θ := (1 - (t : ℝ) / 2) * π)
-    (by nlinarith [t.2.1, t.2.2, Real.pi_pos]) (by nlinarith [t.2.1, t.2.2, Real.pi_pos])
+    (by nlinarith [t.property.1, t.property.2, Real.pi_pos])
+        (by nlinarith [t.property.1, t.property.2, Real.pi_pos])
   have hEq : (1 - (s : ℝ) / 2) * π = (1 - (t : ℝ) / 2) * π := by
     rw [← hs, ← ht]; exact congrArg Complex.arg hst
   apply Subtype.ext
@@ -650,9 +652,11 @@ lemma injective_upperSemicircleLeft : Injective upperSemicircleLeft := fun s t h
 
 lemma injective_upperSemicircleRight : Injective upperSemicircleRight := fun s t hst ↦ by
   have hs := arg_exp_of_mem_Ioc (θ := ((1 - (s : ℝ)) / 2) * π)
-    (by nlinarith [s.2.1, s.2.2, Real.pi_pos]) (by nlinarith [s.2.1, s.2.2, Real.pi_pos])
+    (by nlinarith [s.property.1, s.property.2, Real.pi_pos])
+        (by nlinarith [s.property.1, s.property.2, Real.pi_pos])
   have ht := arg_exp_of_mem_Ioc (θ := ((1 - (t : ℝ)) / 2) * π)
-    (by nlinarith [t.2.1, t.2.2, Real.pi_pos]) (by nlinarith [t.2.1, t.2.2, Real.pi_pos])
+    (by nlinarith [t.property.1, t.property.2, Real.pi_pos])
+        (by nlinarith [t.property.1, t.property.2, Real.pi_pos])
   have hEq : ((1 - (s : ℝ)) / 2) * π = ((1 - (t : ℝ)) / 2) * π := by
     rw [← hs, ← ht]; exact congrArg Complex.arg hst
   apply Subtype.ext
@@ -671,13 +675,15 @@ lemma range_upperSemicircleLeft_union_right :
     · refine ⟨mem_sphere_zero_iff_norm.mpr (Complex.norm_exp_ofReal_mul_I _), ?_⟩
       change 0 ≤ (Complex.exp ((((1 - (t : ℝ) / 2) * π : ℝ) : ℂ) * Complex.I)).im
       rw [Complex.exp_ofReal_mul_I_im]
-      exact Real.sin_nonneg_of_nonneg_of_le_pi (by nlinarith [t.2.1, t.2.2, Real.pi_pos])
-        (by nlinarith [t.2.1, t.2.2, Real.pi_pos])
+      exact Real.sin_nonneg_of_nonneg_of_le_pi
+          (by nlinarith [t.property.1, t.property.2, Real.pi_pos])
+        (by nlinarith [t.property.1, t.property.2, Real.pi_pos])
     · refine ⟨mem_sphere_zero_iff_norm.mpr (Complex.norm_exp_ofReal_mul_I _), ?_⟩
       change 0 ≤ (Complex.exp (((((1 - (t : ℝ)) / 2) * π : ℝ) : ℂ) * Complex.I)).im
       rw [Complex.exp_ofReal_mul_I_im]
-      exact Real.sin_nonneg_of_nonneg_of_le_pi (by nlinarith [t.2.1, t.2.2, Real.pi_pos])
-        (by nlinarith [t.2.1, t.2.2, Real.pi_pos])
+      exact Real.sin_nonneg_of_nonneg_of_le_pi
+          (by nlinarith [t.property.1, t.property.2, Real.pi_pos])
+        (by nlinarith [t.property.1, t.property.2, Real.pi_pos])
   · rintro ⟨hz_sph, hz_im⟩
     have hnorm := mem_sphere_zero_iff_norm.mp hz_sph
     have harg_nn : 0 ≤ Complex.arg z := Complex.arg_nonneg_iff.mpr hz_im
@@ -720,12 +726,14 @@ lemma range_upperSemicircleLeft_inter_right :
   constructor
   · rintro ⟨⟨s, rfl⟩, ⟨t, ht⟩⟩
     have hs := arg_exp_of_mem_Ioc (θ := (1 - (s : ℝ) / 2) * π)
-      (by nlinarith [s.2.1, s.2.2, Real.pi_pos]) (by nlinarith [s.2.1, s.2.2, Real.pi_pos])
+      (by nlinarith [s.property.1, s.property.2, Real.pi_pos])
+          (by nlinarith [s.property.1, s.property.2, Real.pi_pos])
     have ht' := arg_exp_of_mem_Ioc (θ := ((1 - (t : ℝ)) / 2) * π)
-      (by nlinarith [t.2.1, t.2.2, Real.pi_pos]) (by nlinarith [t.2.1, t.2.2, Real.pi_pos])
+      (by nlinarith [t.property.1, t.property.2, Real.pi_pos])
+          (by nlinarith [t.property.1, t.property.2, Real.pi_pos])
     have hEq : (1 - (s : ℝ) / 2) * π = ((1 - (t : ℝ)) / 2) * π := by
       rw [← hs, ← ht']; exact congrArg Complex.arg ht.symm
-    have hs1 : (s : ℝ) = 1 := by nlinarith [s.2.2, t.2.1, Real.pi_pos]
+    have hs1 : (s : ℝ) = 1 := by nlinarith [s.property.2, t.property.1, Real.pi_pos]
     have hseq : s = 1 := Subtype.ext hs1
     rw [hseq, upperSemicircleLeft.target]
     rfl
@@ -794,8 +802,8 @@ lemma norm_gt_one_starSeg {z : ℂ} (hz : z ∈ stdArc (π / 6)) {t : I} (ht : t
   have hsq_z : z.re ^ 2 + z.im ^ 2 = 1 :=
     Complex.re_sq_add_im_sq_of_mem_sphere (mem_sphere_zero_iff_norm.mpr hnorm)
   have hre : (4 / 5 : ℝ) < z.re := re_gt_four_fifths_of_mem_stdArc_pi_div_six hz
-  have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 (fun h ↦ ht (Subtype.ext h))
-  have ht_nn : 0 ≤ (t : ℝ) := t.2.1
+  have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 (fun h ↦ ht (Subtype.ext h))
+  have ht_nn : 0 ≤ (t : ℝ) := t.property.1
   have hre_s : (starSeg z t).re = 2 * (1 - (t : ℝ)) + (t : ℝ) * z.re := by
     simp [starSeg]; ring
   have him_s : (starSeg z t).im = (t : ℝ) * z.im := by
@@ -825,8 +833,8 @@ lemma starSeg_inter_eq_two {z₁ z₂ : ℂ}
   by_cases h0' : (t₂ : ℝ) = 0
   · have : t₂ = 0 := Subtype.ext h0'; rw [← ht₂, this, (starSeg z₂).source]
   exfalso
-  have ht1_pos : 0 < (t₁ : ℝ) := lt_of_le_of_ne t₁.2.1 (Ne.symm h0)
-  have ht2_pos : 0 < (t₂ : ℝ) := lt_of_le_of_ne t₂.2.1 (Ne.symm h0')
+  have ht1_pos : 0 < (t₁ : ℝ) := lt_of_le_of_ne t₁.property.1 (Ne.symm h0)
+  have ht2_pos : 0 < (t₂ : ℝ) := lt_of_le_of_ne t₂.property.1 (Ne.symm h0')
   let lam : ℝ := (t₂ : ℝ) / (t₁ : ℝ)
   have hlam_ne : lam ≠ 1 := by
     intro h1
@@ -941,9 +949,10 @@ private lemma range_starMidPath : range starMidPath = stdArc (π / 6) := by
     refine ⟨Complex.norm_exp_ofReal_mul_I _, ?_⟩
     change |Complex.arg
         (Complex.exp ((((1 - 2 * (t : ℝ)) * (π / 6) : ℝ) : ℂ) * Complex.I))| ≤ π / 6
-    rw [arg_exp_of_mem_Ioc (by nlinarith [t.2.1, t.2.2, Real.pi_pos])
-      (by nlinarith [t.2.1, t.2.2, Real.pi_pos]), abs_le]
-    exact ⟨by nlinarith [t.2.1, t.2.2, Real.pi_pos], by nlinarith [t.2.1, t.2.2, Real.pi_pos]⟩
+    rw [arg_exp_of_mem_Ioc (by nlinarith [t.property.1, t.property.2, Real.pi_pos])
+      (by nlinarith [t.property.1, t.property.2, Real.pi_pos]), abs_le]
+    exact ⟨by nlinarith [t.property.1, t.property.2, Real.pi_pos], by nlinarith [t.property.1,
+        t.property.2, Real.pi_pos]⟩
   · rintro ⟨hnorm, harg⟩
     rcases abs_le.mp harg with ⟨h1, h2⟩
     let t : I := ⟨(1 - Complex.arg z / (π / 6)) / 2,
@@ -971,18 +980,19 @@ private lemma range_starBotPath : range starBotPath = stdComplArc (π / 6) := by
     let θ : ℝ := π / 6 + (t : ℝ) * (5 * π / 3)
     change π / 6 ≤ |Complex.arg (Complex.exp ((θ : ℂ) * Complex.I))|
     by_cases hle : θ ≤ π
-    · rw [arg_exp_of_mem_Ioc (by dsimp [θ]; nlinarith [t.2.1, Real.pi_pos]) hle,
-        abs_of_pos (by dsimp [θ]; nlinarith [t.2.1, Real.pi_pos])]
-      dsimp [θ]; nlinarith [t.2.1, Real.pi_pos]
+    · rw [arg_exp_of_mem_Ioc (by dsimp [θ]; nlinarith [t.property.1, Real.pi_pos]) hle,
+        abs_of_pos (by dsimp [θ]; nlinarith [t.property.1, Real.pi_pos])]
+      dsimp [θ]; nlinarith [t.property.1, Real.pi_pos]
     · push Not at hle
       have hEq : Complex.exp ((θ : ℂ) * Complex.I) =
           Complex.exp (((θ - 2 * π : ℝ) : ℂ) * Complex.I) := by
         have hargEq : ((θ : ℂ) * Complex.I) =
             (((θ - 2 * π : ℝ) : ℂ) * Complex.I) + 2 * π * Complex.I := by push_cast; ring
         rw [hargEq, Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
-      rw [hEq, arg_exp_of_mem_Ioc (by linarith) (by dsimp [θ]; nlinarith [t.2.2, Real.pi_pos]),
-        abs_of_neg (by dsimp [θ]; nlinarith [t.2.2, Real.pi_pos])]
-      dsimp [θ]; nlinarith [t.2.2, Real.pi_pos]
+      rw [hEq, arg_exp_of_mem_Ioc (by linarith)
+          (by dsimp [θ]; nlinarith [t.property.2, Real.pi_pos]),
+        abs_of_neg (by dsimp [θ]; nlinarith [t.property.2, Real.pi_pos])]
+      dsimp [θ]; nlinarith [t.property.2, Real.pi_pos]
   · rintro ⟨hnorm, harg⟩
     rcases le_or_gt 0 (Complex.arg z) with hnn | hneg
     · have hge : π / 6 ≤ Complex.arg z := by rwa [abs_of_nonneg hnn] at harg
@@ -1033,7 +1043,7 @@ private lemma starTriad : IsThetaTriad starTopPath starMidPath starBotPath := by
     split_ifs at hst with hs ht ht
     · have h2st := congrArg Subtype.val (h1 hst)
       exact Subtype.ext (by dsimp at h2st; linarith)
-    · let s' : I := ⟨2 * (s : ℝ), ⟨by linarith [s.2.1], by linarith⟩⟩
+    · let s' : I := ⟨2 * (s : ℝ), ⟨by linarith [s.property.1], by linarith⟩⟩
       have hmem : (starSeg starTopPt).symm s' ∈ ({2} : Set ℂ) :=
         hinter ▸ ⟨mem_range_self _, hst ▸ mem_range_self _⟩
       have h1s := congrArg Subtype.val (h1 (mem_singleton_iff.mp hmem |>.trans
@@ -1041,7 +1051,7 @@ private lemma starTriad : IsThetaTriad starTopPath starMidPath starBotPath := by
       have h2t := congrArg Subtype.val (h2 ((mem_singleton_iff.mp hmem).symm.trans hst |>.symm.trans
         (starSeg starBotPt).source.symm))
       exact Subtype.ext (by dsimp [s'] at h1s h2t; linarith)
-    · let t' : I := ⟨2 * (t : ℝ), ⟨by linarith [t.2.1], by linarith⟩⟩
+    · let t' : I := ⟨2 * (t : ℝ), ⟨by linarith [t.property.1], by linarith⟩⟩
       have hmem : (starSeg starTopPt).symm t' ∈ ({2} : Set ℂ) :=
         hinter ▸ ⟨mem_range_self _, hst.symm ▸ mem_range_self _⟩
       have h1t := congrArg Subtype.val (h1 (mem_singleton_iff.mp hmem |>.trans
@@ -1053,9 +1063,11 @@ private lemma starTriad : IsThetaTriad starTopPath starMidPath starBotPath := by
       exact Subtype.ext (by dsimp at h2st; linarith)
   have hinj_mid : Injective starMidPath := fun s t hst ↦ by
     have hs := arg_exp_of_mem_Ioc (θ := (1 - 2 * (s : ℝ)) * (π / 6))
-      (by nlinarith [s.2.1, s.2.2, Real.pi_pos]) (by nlinarith [s.2.1, s.2.2, Real.pi_pos])
+      (by nlinarith [s.property.1, s.property.2, Real.pi_pos])
+          (by nlinarith [s.property.1, s.property.2, Real.pi_pos])
     have ht := arg_exp_of_mem_Ioc (θ := (1 - 2 * (t : ℝ)) * (π / 6))
-      (by nlinarith [t.2.1, t.2.2, Real.pi_pos]) (by nlinarith [t.2.1, t.2.2, Real.pi_pos])
+      (by nlinarith [t.property.1, t.property.2, Real.pi_pos])
+          (by nlinarith [t.property.1, t.property.2, Real.pi_pos])
     have hEq : (1 - 2 * (s : ℝ)) * (π / 6) = (1 - 2 * (t : ℝ)) * (π / 6) := by
       rw [← hs, ← ht]; exact congrArg Complex.arg hst
     exact Subtype.ext (by nlinarith [Real.pi_pos])
@@ -1073,7 +1085,8 @@ private lemma starTriad : IsThetaTriad starTopPath starMidPath starBotPath := by
     have hlt : |((t : ℝ) - (s : ℝ)) * (5 * π / 3)| < 2 * π := by
       rw [abs_mul, abs_of_pos (by linarith [Real.pi_pos] : (0 : ℝ) < 5 * π / 3)]
       have : |(t : ℝ) - (s : ℝ)| ≤ 1 :=
-        abs_le.mpr ⟨by linarith [s.2.2, t.2.1], by linarith [s.2.1, t.2.2]⟩
+        abs_le.mpr ⟨by linarith [s.property.2, t.property.1], by linarith [s.property.1,
+            t.property.2]⟩
       nlinarith [Real.pi_pos]
     obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.mp hsub
     have hk_real : ((t : ℝ) - (s : ℝ)) * (5 * π / 3) = (k : ℝ) * (2 * π) := by
@@ -1163,11 +1176,11 @@ private lemma starMid_crosscut :
         · have hre := re_gt_four_fifths_of_mem_stdArc_pi_div_six starTopPt_mem_stdArc
           have : (starSeg starTopPt t).re = 2 * (1 - (t : ℝ)) + (t : ℝ) * starTopPt.re := by
             simp [starSeg]; ring
-          rw [this]; nlinarith [t.2.1, t.2.2]
+          rw [this]; nlinarith [t.property.1, t.property.2]
         · have hre := re_gt_four_fifths_of_mem_stdArc_pi_div_six starBotPt_mem_stdArc
           have : (starSeg starBotPt t).re = 2 * (1 - (t : ℝ)) + (t : ℝ) * starBotPt.re := by
             simp [starSeg]; ring
-          rw [this]; nlinarith [t.2.1, t.2.2]
+          rw [this]; nlinarith [t.property.1, t.property.2]
       · rw [range_starMidPath] at hz
         linarith [re_gt_four_fifths_of_mem_stdArc_pi_div_six hz]
     let ray : Set ℂ := (fun r : ℝ ↦ (r : ℂ)) '' Iic (-1)
@@ -1258,7 +1271,7 @@ theorem starSeg_range_subset_filledHull_starOuterCurve {z : ℂ} (hz : z ∈ std
     have hmem : z ∈ range starMidPath := range_starMidPath.symm ▸ hz
     obtain ⟨t, rfl⟩ := hmem
     refine ⟨t, ?_, rfl⟩
-    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.2 with rfl | rfl | ht
+    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.property with rfl | rfl | ht
     · exact (htop starMidPath.source).elim
     · exact (hbot starMidPath.target).elim
     · exact ht
@@ -1317,7 +1330,7 @@ theorem starSeg_range_subset_filledHull_starOuterCurve {z : ℂ} (hz : z ∈ std
       · exact (mem_jordanInside_iff.mp hz_in).2 hC
       · exact mem_jordanOutside_iff.mp hO (mem_jordanInside_iff.mp hz_in).1
   rintro _ ⟨t, rfl⟩
-  rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.2 with rfl | rfl | ht
+  rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.property with rfl | rfl | ht
   · rw [(starSeg z).source]
     exact subset_filledHull (Or.inl (Or.inl (starSeg starTopPt).source_mem_range))
   · rw [(starSeg z).target]

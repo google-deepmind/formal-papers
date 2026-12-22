@@ -23,6 +23,11 @@ under standard Lean axioms.
   unconditional zero non-vacuity witnesses on any time set `I`.
 * `PDE.TwoComponentDP.not_isHamiltonianSolutionOn_const_of_ne_zero_rho`: non-stationary
   sharpness witness for nonzero initial density.
+
+## References
+
+* Jinlu Li, Min Li, Weipeng Zhu, *Ill-posedness for the two component Degasperis-Procesi
+  equation in critical Besov space*, arXiv:2204.14151 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

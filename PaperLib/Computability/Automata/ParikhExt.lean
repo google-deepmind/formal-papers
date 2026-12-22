@@ -8,6 +8,7 @@ module
 public import Mathlib.Computability.DFA
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import PaperLib.Combinatorics.LatticePolytope.PolyhedralSet
+public import PaperLib.Computability.Automata.PiecewiseExcluding
 
 import Mathlib.Algebra.BigOperators.Fin
 
@@ -68,6 +69,8 @@ and every description constructor (`PaperLib.DFA.flowPolyhedralDesc`,
 * J. Esparza, P. Ganty, S. Kiefer, and M. Luttenberger, *Parikh's theorem: a simple and direct
   automaton construction*, *Inform. Process. Lett.* **111** (2011), no. 12, 614–619,
   doi:10.1016/j.ipl.2011.03.019, Zbl 1260.68203, arXiv:1006.3825.
+* Alex Evetts, Maarten Lathouwers, *Twisted conjugacy growth series of virtually abelian
+  groups*, arXiv:2410.18753 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -84,13 +87,19 @@ open _root_.PolyhedralSet
 
 section ParikhVectors
 
-/-- The Parikh vector of a word over `Fin r`, recording the multiplicity of each letter in `ℤ`. -/
+/-- The Parikh vector of a word over `Fin r`, recording the multiplicity of each letter in `ℤ`
+as the integer cast of `List.countVec`. -/
 def parikhVector {r : ℕ} (w : List (Fin r)) : Fin r → ℤ :=
-  fun a ↦ (w.count a : ℤ)
+  fun a ↦ (w.countVec a : ℤ)
 
 /-- Definitional unfolding lemma for `PaperLib.DFA.parikhVector`. -/
 theorem parikhVector_def {r : ℕ} (w : List (Fin r)) :
     parikhVector w = fun a ↦ (w.count a : ℤ) := by
+  rfl
+
+/-- Relating `PaperLib.DFA.parikhVector` to the canonical `ℕ`-valued `List.countVec`. -/
+theorem parikhVector_eq_intCast_countVec {r : ℕ} (w : List (Fin r)) :
+    parikhVector w = fun a ↦ (w.countVec a : ℤ) := by
   rfl
 
 /-- Coordinatewise evaluation of `PaperLib.DFA.parikhVector`. -/
@@ -103,7 +112,7 @@ theorem parikhVector_apply {r : ℕ} (w : List (Fin r)) (a : Fin r) :
 @[simp]
 theorem parikhVector_nil {r : ℕ} : parikhVector ([] : List (Fin r)) = 0 := by
   ext a
-  simp [parikhVector_apply]
+  simp [parikhVector]
 
 /-- Parikh vectors are additive under word concatenation. -/
 @[simp]
@@ -120,6 +129,18 @@ def parikhImage {r : ℕ} (L : Language (Fin r)) : Set (Fin r → ℤ) :=
 theorem parikhImage_def {r : ℕ} (L : Language (Fin r)) :
     parikhImage L = parikhVector '' L := by
   rfl
+
+/-- `PaperLib.DFA.parikhImage` is the coordinatewise `ℤ`-cast of the `List.countVec` image. -/
+theorem parikhImage_eq_intCast_image_countVec {r : ℕ} (L : Language (Fin r)) :
+    parikhImage L =
+      (fun v : Fin r → ℕ ↦ fun a ↦ (v a : ℤ)) '' (List.countVec '' (L : Set (List (Fin r)))) := by
+  ext z
+  simp only [parikhImage, Set.mem_image]
+  constructor
+  · rintro ⟨w, hw, rfl⟩
+    exact ⟨w.countVec, ⟨w, hw, rfl⟩, rfl⟩
+  · rintro ⟨v, ⟨w, hw, rfl⟩, rfl⟩
+    exact ⟨w, hw, rfl⟩
 
 /-- Membership characterization for `PaperLib.DFA.parikhImage`. -/
 @[grind =]

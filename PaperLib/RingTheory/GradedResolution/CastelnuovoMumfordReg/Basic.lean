@@ -70,7 +70,7 @@ private theorem eq_C_constantCoeff_of_mem_grade_zero
   rw [MvPolynomial.coeff_C]
   split_ifs with hs
   · subst hs; exact (MvPolynomial.constantCoeff_eq a).symm
-  · refine ha.coeff_eq_zero fun hdeg ↦ hs (Finsupp.ext fun i ↦ ?_).symm
+  · refine ha.coeff_eq_zero fun hdeg ↦ hs (Finsupp.ext fun i ↦ ?_)
     by_contra hi
     exact hi ((Finset.sum_eq_zero_iff.mp hdeg) i (Finsupp.mem_support_iff.mpr hi))
 
@@ -916,7 +916,7 @@ noncomputable def shortComplexOfIdeal
       (LinearMap.isHomogeneous_def.mpr fun _ a ha ↦ by
         rw [InternalGrading.ofDecomposition_piece] at ha
         rw [add_zero, mem_quotientObj_piece_iff]; exact ⟨a, ha, rfl⟩))
-    (GradedModuleCat.hom_ext (LinearMap.ext fun x ↦ Ideal.Quotient.eq_zero_iff_mem.mpr x.2))
+    (GradedModuleCat.hom_ext (LinearMap.ext fun x ↦ Ideal.Quotient.eq_zero_iff_mem.mpr x.property))
 
 /-- The canonical sequence `0 ⟶ I ⟶ R ⟶ R ⧸ I ⟶ 0` is short exact in `GradedModuleCat`. -/
 theorem shortExact_shortComplexOfIdeal
@@ -948,7 +948,7 @@ theorem castelnuovoMumfordReg_bot
     (hbot : (⊥ : Ideal (MvPolynomial (Fin n) K)).IsHomogeneous (mvPolynomialIntegerGrade K n)) :
     Ideal.castelnuovoMumfordReg (⊥ : Ideal (MvPolynomial (Fin n) K)) hbot = ⊥ :=
   castelnuovoMumfordReg_of_isZero ((IsZero.iff_id_eq_zero _).mpr
-    (GradedModuleCat.hom_ext (LinearMap.ext fun x ↦ Subtype.ext x.2)))
+    (GradedModuleCat.hom_ext (LinearMap.ext fun x ↦ Subtype.ext x.property)))
 
 /-- The unit ideal `⊤` has Castelnuovo–Mumford regularity `0`. -/
 @[simp]
@@ -984,9 +984,9 @@ private theorem le_span_X_of_isHomogeneous_ne_top
     · rcases DirectSum.decompose (mvPolynomialIntegerGrade K n) f p with ⟨c, hc⟩
       rw [mvPolynomialIntegerGrade_of_neg K n hlt] at hc; simp [show c = 0 from hc]
     · exact constantCoeff_eq_zero_of_mem_grade_pos hgt
-        (DirectSum.decompose (mvPolynomialIntegerGrade K n) f p).2
+        (DirectSum.decompose (mvPolynomialIntegerGrade K n) f p).property
   have hdec0 := eq_C_constantCoeff_of_mem_grade_zero
-    (DirectSum.decompose (mvPolynomialIntegerGrade K n) f 0).2
+    (DirectSum.decompose (mvPolynomialIntegerGrade K n) f 0).property
   rw [hconst_eq] at hdec0; rw [hdec0] at hf0
   by_contra hc
   apply hItop; rw [Ideal.eq_top_iff_one]
@@ -1034,8 +1034,9 @@ theorem castelnuovoMumfordReg_eq_quotient_add_one
       rcases lt_or_eq_of_le (show p ≤ 0 by omega) with hlt | rfl
       · rw [mvPolynomialIntegerGrade_of_neg K n hlt] at hx
         exact (Submodule.mem_bot K).mpr (Subtype.ext hx)
-      · have hconst : MvPolynomial.constantCoeff x.1 = 0 :=
-          RingHom.mem_ker.mp ((MvPolynomial.ker_constantCoeff (σ := Fin n) (R := K)) ▸ hle_m x.2)
+      · have hconst : MvPolynomial.constantCoeff x.val = 0 :=
+          RingHom.mem_ker.mp ((MvPolynomial.ker_constantCoeff (σ := Fin n) (R :=
+              K)) ▸ hle_m x.property)
         have hxC := eq_C_constantCoeff_of_mem_grade_zero hx
         rw [hconst, map_zero] at hxC; exact (Submodule.mem_bot K).mpr (Subtype.ext hxC)
     have hnsub : ¬ Subsingleton (GradedModuleCat.ofIdeal (mvPolynomialIntegerGrade K n) I hI) :=

@@ -59,6 +59,11 @@ contour cycle $\gamma$, the Cauchy jump identity and a nested contour pair $(\Ga
   `Quadrature.witnessIntervalWeightedIntegral_eq_cycleIntegral`,
   `Quadrature.witnessNorm_intervalWeightedIntegral_sub_quadratureSum_le`: concrete witness on
   $[-1, 1]$ with $w \equiv 1$ and $\Gamma = C(0, 2)$.
+
+## References
+
+* Andrew Horning, Lloyd N. Trefethen, *Quadrature formulas from rational approximations*,
+  arXiv:2507.14971 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -304,7 +309,7 @@ private theorem integrableOn_arc_cycle_kernel {γ : ℝ → ℂ} {a b : ℝ} {w 
     (hw : IntervalIntegrable (fun t ↦ w (γ t) * deriv γ t) MeasureTheory.volume a b)
     {U : Set ℂ} {f : ℂ → ℂ} (hf : ContinuousOn f U) {Γ : Cycle} (hΓU : Γ.IsIn U)
     (hγ_sub : ∀ t ∈ Set.uIcc a b, γ t ∈ U \ Cycle.trace Γ)
-    {η : PiecewiseC1ClosedCurve} (hη : η ∈ FreeAbelianGroup.support Γ) :
+    {η : AbsolutelyContinuousClosedCurve} (hη : η ∈ FreeAddCommGroup.support Γ) :
     IntegrableOn (fun p : ℝ × ℝ ↦ deriv η p.1 * f (η p.1) * (w (γ p.2) * deriv γ p.2) /
       (η p.1 - γ p.2)) (Ι η.a η.b ×ˢ Ι a b) := by
   have hfst : ContinuousOn (fun p : ℝ × ℝ ↦ p.1) (uIcc η.a η.b ×ˢ uIcc a b) :=
@@ -343,7 +348,7 @@ private theorem intervalIntegrable_arc_cycle_inner {γ : ℝ → ℂ} {a b : ℝ
     (hw : IntervalIntegrable (fun t ↦ w (γ t) * deriv γ t) MeasureTheory.volume a b)
     {U : Set ℂ} {f : ℂ → ℂ} (hf : ContinuousOn f U) {Γ : Cycle} (hΓU : Γ.IsIn U)
     (hγ_sub : ∀ t ∈ Set.uIcc a b, γ t ∈ U \ Cycle.trace Γ)
-    {η : PiecewiseC1ClosedCurve} (hη : η ∈ FreeAbelianGroup.support Γ) :
+    {η : AbsolutelyContinuousClosedCurve} (hη : η ∈ FreeAddCommGroup.support Γ) :
     IntervalIntegrable (fun t ↦ (w (γ t) * deriv γ t) *
       ∫ r in η.a..η.b, deriv η r * (f (η r) / (η r - γ t))) MeasureTheory.volume a b := by
   have h := integrableOn_arc_cycle_kernel hγ hw hf hΓU hγ_sub hη
@@ -384,7 +389,7 @@ theorem arcWeightedIntegral_eq_inv_two_pi_I_mul_cycleIntegral {γ : ℝ → ℂ}
     arcWeightedIntegral γ a b w f =
       (2 * (Real.pi : ℂ) * Complex.I)⁻¹ *
         Cycle.integral (fun s ↦ f s * cauchyTransformArc γ a b w s) Γ := by
-  have hswap : ∀ η ∈ FreeAbelianGroup.support Γ,
+  have hswap : ∀ η ∈ FreeAddCommGroup.support Γ,
       (∫ r in η.a..η.b, deriv η r • (f (η r) * cauchyTransformArc γ a b w (η r))) =
         ∫ t in a..b, (w (γ t) * deriv γ t) *
           ∫ r in η.a..η.b, deriv η r * (f (η r) / (η r - γ t)) := by
@@ -406,21 +411,21 @@ theorem arcWeightedIntegral_eq_inv_two_pi_I_mul_cycleIntegral {γ : ℝ → ℂ}
       Cycle.integral (fun s ↦ f s * cauchyTransformArc γ a b w s) Γ =
         ∫ t in a..b, (w (γ t) * deriv γ t) * Cycle.integral (fun s ↦ f s / (s - γ t)) Γ := by
     rw [Cycle.integral_eq_sum_support]
-    calc ∑ η ∈ FreeAbelianGroup.support Γ,
-          FreeAbelianGroup.coeff η Γ •
+    calc ∑ η ∈ FreeAddCommGroup.support Γ,
+          FreeAddCommGroup.coeff η Γ •
             ∫ r in η.a..η.b, deriv η r • (f (η r) * cauchyTransformArc γ a b w (η r))
-        = ∑ η ∈ FreeAbelianGroup.support Γ,
-            ∫ t in a..b, (FreeAbelianGroup.coeff η Γ : ℂ) • ((w (γ t) * deriv γ t) *
+        = ∑ η ∈ FreeAddCommGroup.support Γ,
+            ∫ t in a..b, (FreeAddCommGroup.coeff η Γ : ℂ) • ((w (γ t) * deriv γ t) *
               ∫ r in η.a..η.b, deriv η r * (f (η r) / (η r - γ t))) := by
           refine Finset.sum_congr rfl fun η hη ↦ ?_
           rw [hswap η hη, ← Int.cast_smul_eq_zsmul ℂ, intervalIntegral.integral_smul]
-      _ = ∫ t in a..b, ∑ η ∈ FreeAbelianGroup.support Γ,
-            (FreeAbelianGroup.coeff η Γ : ℂ) • ((w (γ t) * deriv γ t) *
+      _ = ∫ t in a..b, ∑ η ∈ FreeAddCommGroup.support Γ,
+            (FreeAddCommGroup.coeff η Γ : ℂ) • ((w (γ t) * deriv γ t) *
               ∫ r in η.a..η.b, deriv η r * (f (η r) / (η r - γ t))) := by
           symm
           exact intervalIntegral.integral_finsetSum fun η hη ↦
             (intervalIntegrable_arc_cycle_inner hγ hw hf.continuousOn hΓU hγ_sub hη).smul
-              (FreeAbelianGroup.coeff η Γ : ℂ)
+              (FreeAddCommGroup.coeff η Γ : ℂ)
       _ = ∫ t in a..b, (w (γ t) * deriv γ t) * Cycle.integral (fun s ↦ f s / (s - γ t)) Γ := by
           refine intervalIntegral.integral_congr fun t _ ↦ ?_
           rw [Cycle.integral_eq_sum_support, Finset.mul_sum]
@@ -527,13 +532,13 @@ theorem quadratureSum_congr {n : ℕ} {f g : ℂ → ℂ} {poles res : Fin n →
 $\sum_\eta |\mathrm{coeff}(\eta, \Gamma)| \int_{\mathcal{I}(\eta.a, \eta.b)}
 \|g(\eta(t))\| \|\eta'(t)\|\,dt$ of `g` along a cycle `Γ`. -/
 def cycleL1Norm (g : ℂ → ℂ) (Γ : Cycle) : ℝ :=
-  ∑ η ∈ FreeAbelianGroup.support Γ,
-    |(FreeAbelianGroup.coeff η Γ : ℝ)| * ∫ t in Ι η.a η.b, ‖g (η t)‖ * ‖deriv η t‖
+  ∑ η ∈ FreeAddCommGroup.support Γ,
+    |(FreeAddCommGroup.coeff η Γ : ℝ)| * ∫ t in Ι η.a η.b, ‖g (η t)‖ * ‖deriv η t‖
 
 /-- Explicit support-sum formula for `Quadrature.cycleL1Norm`. -/
 theorem cycleL1Norm_def (g : ℂ → ℂ) (Γ : Cycle) :
-    cycleL1Norm g Γ = ∑ η ∈ FreeAbelianGroup.support Γ,
-      |(FreeAbelianGroup.coeff η Γ : ℝ)| * ∫ t in Ι η.a η.b, ‖g (η t)‖ * ‖deriv η t‖ := rfl
+    cycleL1Norm g Γ = ∑ η ∈ FreeAddCommGroup.support Γ,
+      |(FreeAddCommGroup.coeff η Γ : ℝ)| * ∫ t in Ι η.a η.b, ‖g (η t)‖ * ‖deriv η t‖ := rfl
 
 @[simp, grind =]
 theorem cycleL1Norm_zero (g : ℂ → ℂ) : cycleL1Norm g (0 : Cycle) = 0 := by simp [cycleL1Norm]
@@ -593,7 +598,7 @@ private theorem norm_inv_two_pi_I' : ‖(2 * (Real.pi : ℂ) * Complex.I)⁻¹�
 private theorem norm_cycleIntegral_mul_le_cycleL1Norm_mul {g h : ℂ → ℂ} {Γ : Cycle} {M : ℝ}
     (hg : ContinuousOn g (Cycle.trace Γ)) (hM : ∀ s ∈ Cycle.trace Γ, ‖h s‖ ≤ M) :
     ‖Cycle.integral (fun s ↦ h s * g s) Γ‖ ≤ cycleL1Norm g Γ * M := by
-  have hgen : ∀ η ∈ FreeAbelianGroup.support Γ,
+  have hgen : ∀ η ∈ FreeAddCommGroup.support Γ,
       ‖∫ t in η.a..η.b, deriv η t • (h (η t) * g (η t))‖ ≤
         (∫ t in Ι η.a η.b, ‖g (η t)‖ * ‖deriv η t‖) * M := by
     intro η hη
@@ -840,8 +845,8 @@ private theorem continuousOn_cauchyTransformCycle {γ : Cycle} {w : ℂ → ℂ}
     (hdisj : ∀ s ∈ S, s ∉ Cycle.trace γ) : ContinuousOn (cauchyTransformCycle γ w) S := by
   have hdiff : DifferentiableOn ℂ (cauchyTransformCycle γ w) (Cycle.trace γ)ᶜ := by
     intro s hs
-    have hsum_eq : cauchyTransformCycle γ w = fun s' ↦ ∑ η ∈ FreeAbelianGroup.support γ,
-        (FreeAbelianGroup.coeff η γ : ℂ) * cauchyTransformArc η η.a η.b w s' := by
+    have hsum_eq : cauchyTransformCycle γ w = fun s' ↦ ∑ η ∈ FreeAddCommGroup.support γ,
+        (FreeAddCommGroup.coeff η γ : ℂ) * cauchyTransformArc η η.a η.b w s' := by
       funext s'
       rw [cauchyTransformCycle_def, Cycle.integral_eq_sum_support]
       refine Finset.sum_congr rfl fun η _ ↦ ?_
@@ -1108,10 +1113,10 @@ theorem witnessCauchyTransformInterval_sub_simplePoleRat_le :
     exact div_le_div₀ (by positivity) hle (by positivity) (by linarith)
   exact (intervalIntegral.norm_integral_le_of_norm_le_const hpt).trans_eq (by norm_num)
 
-/-- Exact arc length `4π` of the one-generator circle cycle `FreeAbelianGroup.of (circleCurve 0 2)`.
+/-- Exact arc length `4π` of the one-generator circle cycle `FreeAddCommGroup.of (circleCurve 0 2)`.
 -/
 theorem witnessCycleLength_circleCurve_zero_two :
-    cycleLength (FreeAbelianGroup.of (circleCurve 0 2)) = 4 * Real.pi := by
+    cycleLength (FreeAddCommGroup.of (circleCurve 0 2)) = 4 * Real.pi := by
   have heq : EqOn (circleCurve 0 2) (circleMap 0 2) (Set.uIoo 0 (2 * Real.pi)) :=
     fun _ ht ↦ circleCurve_apply (Set.uIoo_subset_uIcc_self ht)
   have hlen : ∫ t in Ι 0 (2 * Real.pi), ‖deriv (circleCurve 0 2) t‖ = 4 * Real.pi := by
@@ -1122,8 +1127,8 @@ theorem witnessCycleLength_circleCurve_zero_two :
     rw [Set.uIoc_of_le Real.two_pi_pos.le, ← intervalIntegral.integral_of_le Real.two_pi_pos.le,
       intervalIntegral.integral_congr_uIoo hderiv, intervalIntegral.integral_const, smul_eq_mul]
     ring
-  rw [cycleLength_def, FreeAbelianGroup.support_of, Finset.sum_singleton,
-    FreeAbelianGroup.coeff_of_self]
+  rw [cycleLength_def, FreeAddCommGroup.support_of, Finset.sum_singleton,
+    FreeAddCommGroup.coeff_of_self]
   simp [hlen]
 
 /-- Concrete non-vacuity witness for `Quadrature.norm_intervalWeightedIntegral_sub_quadratureSum_le`

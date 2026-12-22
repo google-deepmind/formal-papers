@@ -45,6 +45,11 @@ This module develops two combinatorial tools used in percolation and random-grap
   `SimpleGraph.k3PlusDegTwoGraph`, `SimpleGraph.isVertexConnected_k3PlusDegTwoGraph_two`,
   `SimpleGraph.k3PlusDegOneGraph`, `SimpleGraph.not_isVertexConnected_k3PlusDegOneGraph_two`,
   `SimpleGraph.isVertexConnected_top_fin_seven_via_expansion`
+
+## References
+
+* Sahar Diskin, Anna Geisler, *Minimum degree $k$ and $k$-connectedness usually arrive
+  together*, arXiv:2409.14398 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -260,14 +265,14 @@ private lemma length_gt_of_lt_ncard {v : V} {T : G.Subgraph} {hv : v ∈ T.verts
     obtain ⟨y, hyV, hy_not⟩ := hex_y
     obtain ⟨p⟩ := hT.connected ⟨v, hv⟩ ⟨y, hyV⟩
     have hvL : v ∈ L := mem_bfsPrefix_zero G (k + 1)
-    have hbd : ∃ (a b : T.verts), T.coe.Adj a b ∧ a.1 ∈ L ∧ b.1 ∉ L := by
-      have : ∀ {u w : T.verts} (q : T.coe.Walk u w), u.1 ∈ L → w.1 ∉ L →
-          ∃ a b : T.verts, T.coe.Adj a b ∧ a.1 ∈ L ∧ b.1 ∉ L := by
+    have hbd : ∃ (a b : T.verts), T.coe.Adj a b ∧ a.val ∈ L ∧ b.val ∉ L := by
+      have : ∀ {u w : T.verts} (q : T.coe.Walk u w), u.val ∈ L → w.val ∉ L →
+          ∃ a b : T.verts, T.coe.Adj a b ∧ a.val ∈ L ∧ b.val ∉ L := by
         intro u w q huL hwL
         induction q with
         | nil => exact (hwL huL).elim
         | @cons u z w huz q' ihq =>
-          by_cases hzL : z.1 ∈ L
+          by_cases hzL : z.val ∈ L
           · exact ihq hzL hwL
           · exact ⟨u, z, huz, huL, hzL⟩
       exact this p hvL hy_not
@@ -325,23 +330,24 @@ private noncomputable def encodeSubtree {v : V} (d : ℕ) {m : ℕ} (T : G.Subgr
   classical
   have hlen : (bfsPrefix G v T hv hT m).length = m := (bfsPrefix_length_eq G v T hv hT hm hcard).1
   exact Finset.univ.filter fun p : Fin m × Fin d ↦
-    ∃ (hp : p.2.1 <
-        (nbrList G ((bfsPrefix G v T hv hT m)[p.1.1]'(p.1.2.trans_eq hlen.symm))).length),
-      (nbrList G ((bfsPrefix G v T hv hT m)[p.1.1]'(p.1.2.trans_eq hlen.symm)))[p.2.1] ∈
-        treeChildrenList G T hv hT ((bfsPrefix G v T hv hT m)[p.1.1]'(p.1.2.trans_eq hlen.symm))
+    ∃ (hp : p.2.val <
+        (nbrList G ((bfsPrefix G v T hv hT m)[p.1.val]'(p.1.isLt.trans_eq hlen.symm))).length),
+      (nbrList G ((bfsPrefix G v T hv hT m)[p.1.val]'(p.1.isLt.trans_eq hlen.symm)))[p.2.val] ∈
+        treeChildrenList G T hv hT
+          ((bfsPrefix G v T hv hT m)[p.1.val]'(p.1.isLt.trans_eq hlen.symm))
 
 private lemma mem_encodeSubtree_iff {v : V} (d : ℕ) {m : ℕ} {T : G.Subgraph} {hv : v ∈ T.verts}
     {hT : T.coe.IsTree} {hm : 1 ≤ m} {hcard : T.verts.ncard = m} {p : Fin m × Fin d} :
     p ∈ encodeSubtree G d T hv hT hm hcard ↔
-      ∃ (hi : p.1.1 < (bfsPrefix G v T hv hT m).length)
-        (hj : p.2.1 < (nbrList G (bfsPrefix G v T hv hT m)[p.1.1]).length),
-        (nbrList G (bfsPrefix G v T hv hT m)[p.1.1])[p.2.1] ∈
-          treeChildrenList G T hv hT (bfsPrefix G v T hv hT m)[p.1.1] := by
+      ∃ (hi : p.1.val < (bfsPrefix G v T hv hT m).length)
+        (hj : p.2.val < (nbrList G (bfsPrefix G v T hv hT m)[p.1.val]).length),
+        (nbrList G (bfsPrefix G v T hv hT m)[p.1.val])[p.2.val] ∈
+          treeChildrenList G T hv hT (bfsPrefix G v T hv hT m)[p.1.val] := by
   classical
   have hlen : (bfsPrefix G v T hv hT m).length = m := (bfsPrefix_length_eq G v T hv hT hm hcard).1
   dsimp only [encodeSubtree]
   rw [Finset.mem_filter]
-  exact ⟨fun ⟨_, hj, hmem⟩ ↦ ⟨p.1.2.trans_eq hlen.symm, hj, hmem⟩,
+  exact ⟨fun ⟨_, hj, hmem⟩ ↦ ⟨p.1.isLt.trans_eq hlen.symm, hj, hmem⟩,
     fun ⟨_, hj, hmem⟩ ↦ ⟨Finset.mem_univ p, hj, hmem⟩⟩
 
 private lemma card_encodeSubtree {v : V} {d m : ℕ} (hd : ∀ u : V, G.degree u ≤ d)
@@ -359,7 +365,7 @@ private lemma card_encodeSubtree {v : V} {d m : ℕ} (hd : ∀ u : V, G.degree u
   refine Finset.card_bij
     (fun p hp ↦
       have hp' := (mem_encodeSubtree_iff G d).mp hp
-      (nbrList G (L[p.1.1]'hp'.1))[p.2.1]'hp'.2.1)
+      (nbrList G (L[p.1.val]'hp'.1))[p.2.val]'hp'.2.1)
     (fun p hp ↦ by
       have hp' := (mem_encodeSubtree_iff G d).mp hp
       obtain ⟨_, hw, hch⟩ := (mem_treeChildrenList G).mp hp'.2.2
@@ -370,14 +376,16 @@ private lemma card_encodeSubtree {v : V} {d m : ℕ} (hd : ∀ u : V, G.degree u
       obtain ⟨hi₂, hj₂, hmem₂⟩ := (mem_encodeSubtree_iff G d).mp hp₂
       obtain ⟨_, hw₁, hch₁⟩ := (mem_treeChildrenList G).mp hmem₁
       obtain ⟨hu₂, _, hch₂⟩ := (mem_treeChildrenList G).mp hmem₂
-      have hch₂' : hT.IsChild ⟨v, hv⟩ ⟨L[p₂.1.1]'hi₂, hu₂⟩
-          ⟨(nbrList G (L[p₁.1.1]'hi₁))[p₁.2.1]'hj₁, hw₁⟩ := by
+      have hch₂' : hT.IsChild ⟨v, hv⟩ ⟨L[p₂.1.val]'hi₂, hu₂⟩
+          ⟨(nbrList G (L[p₁.1.val]'hi₁))[p₁.2.val]'hj₁, hw₁⟩ := by
         convert hch₂ using 2
-      have hpar : L[p₁.1.1]'hi₁ = L[p₂.1.1]'hi₂ := congrArg Subtype.val (hch₁.unique_parent hch₂')
+      have hpar : L[p₁.1.val]'hi₁ = L[p₂.1.val]'hi₂ :=
+        congrArg Subtype.val (hch₁.unique_parent hch₂')
       have hi : p₁.1 = p₂.1 :=
         Fin.ext ((hnodupL.getElem_inj_iff (hi := hi₁) (hj := hi₂)).mp hpar)
-      have heq' : (nbrList G (L[p₁.1.1]'hi₁))[p₁.2.1]'hj₁ =
-          (nbrList G (L[p₁.1.1]'hi₁))[p₂.2.1]'(by simpa [hi] using hj₂) := by simpa [hi] using heq
+      have heq' : (nbrList G (L[p₁.1.val]'hi₁))[p₁.2.val]'hj₁ =
+          (nbrList G (L[p₁.1.val]'hi₁))[p₂.2.val]'(by simpa [hi] using hj₂) := by
+        simpa [hi] using heq
       have hj : p₁.2 = p₂.2 := Fin.ext
         (((nodup_nbrList G _).getElem_inj_iff (hi := hj₁)
           (hj := by simpa [hi] using hj₂)).mp heq')
@@ -398,14 +406,14 @@ private lemma card_encodeSubtree {v : V} {d m : ℕ} (hd : ∀ u : V, G.degree u
 
 private lemma filterMap_zipIdx_eq_filter {α : Type*} :
     ∀ (xs : List α) (offset : ℕ) (p : α → Bool) (f : α → ℕ → Option α),
-      (∀ (i : Fin xs.length), f xs[i] (offset + i.1) = if p xs[i] then some xs[i] else none) →
+      (∀ (i : Fin xs.length), f xs[i] (offset + i.val) = if p xs[i] then some xs[i] else none) →
       (xs.zipIdx offset).filterMap (fun x ↦ f x.1 x.2) = xs.filter p
   | [], _, _, _, _ => rfl
   | a :: xs, offset, p, f, hf => by
     have h0 : f a offset = if p a then some a else none := by simpa using hf ⟨0, by simp⟩
     have hrest : ∀ (i : Fin xs.length),
-        f xs[i] ((offset + 1) + i.1) = if p xs[i] then some xs[i] else none := fun i ↦ by
-      have hi := hf ⟨i.1 + 1, Nat.succ_lt_succ i.2⟩
+        f xs[i] ((offset + 1) + i.val) = if p xs[i] then some xs[i] else none := fun i ↦ by
+      have hi := hf ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩
       simpa [add_assoc, add_left_comm, add_comm] using hi
     have ih := filterMap_zipIdx_eq_filter xs (offset + 1) p f hrest
     rw [List.zipIdx_cons, List.filterMap_cons]
@@ -474,10 +482,10 @@ private lemma decodePrefix_encodeSubtree {v : V} {d m : ℕ} (hd : ∀ u : V, G.
         if (⟨k, hk_lt⟩, ⟨j, hj⟩) ∈ encodeSubtree G d T hv hT hm hcard then some w else none
       else none
     refine (filterMap_zipIdx_eq_filter xs 0 p f fun i ↦ ?_).trans rfl
-    have hi_len : i.1 < xs.length := i.2
-    have hi_d : i.1 < d := hi_len.trans_le ((length_nbrList G _).symm ▸ hd _)
+    have hi_len : i.val < xs.length := i.isLt
+    have hi_d : i.val < d := hi_len.trans_le ((length_nbrList G _).symm ▸ hd _)
     have hmem_iff :
-        (⟨k, hk_lt⟩, ⟨i.1, hi_d⟩) ∈ encodeSubtree G d T hv hT hm hcard ↔ p xs[i.1] = true := by
+        (⟨k, hk_lt⟩, ⟨i.val, hi_d⟩) ∈ encodeSubtree G d T hv hT hm hcard ↔ p xs[i.val] = true := by
       rw [mem_encodeSubtree_iff]
       simp only [p, decide_eq_true_eq]
       constructor
@@ -488,10 +496,10 @@ private lemma decodePrefix_encodeSubtree {v : V} {d m : ℕ} (hd : ∀ u : V, G.
         simpa [xs, hget_eq] using (mem_treeChildrenList G).mpr hch
     dsimp only [f]
     simp only [zero_add, hi_d, ↓reduceDIte]
-    by_cases h1 : (⟨k, hk_lt⟩, ⟨i.1, hi_d⟩) ∈ encodeSubtree G d T hv hT hm hcard
-    · have hp1 : p xs[i.1] = true := hmem_iff.mp h1
+    by_cases h1 : (⟨k, hk_lt⟩, ⟨i.val, hi_d⟩) ∈ encodeSubtree G d T hv hT hm hcard
+    · have hp1 : p xs[i.val] = true := hmem_iff.mp h1
       simp [h1, hp1]
-    · have hp0 : p xs[i.1] = false := Bool.eq_false_iff.mpr (mt hmem_iff.mpr h1)
+    · have hp0 : p xs[i.val] = false := Bool.eq_false_iff.mpr (mt hmem_iff.mpr h1)
       simp [h1, hp0]
 
 private lemma encodeSubtree_inj {v : V} {d m : ℕ} (hd : ∀ u : V, G.degree u ≤ d)
@@ -514,10 +522,10 @@ private lemma encodeSubtree_inj {v : V} {d m : ℕ} (hd : ∀ u : V, G.degree u 
         (hcard : T.verts.ncard = m) (ha : a ∈ T.verts) (hb : b ∈ T.verts),
         hT.IsChild ⟨v, hv⟩ ⟨a, ha⟩ ⟨b, hb⟩ ↔
           ∃ (i : Fin m) (j : Fin d), (i, j) ∈ encodeSubtree G d T hv hT hm hcard ∧
-            ∃ (hi : i.1 < (bfsPrefix G v T hv hT m).length)
-              (hj : j.1 < (nbrList G (bfsPrefix G v T hv hT m)[i.1]).length),
-              (bfsPrefix G v T hv hT m)[i.1] = a ∧
-                (nbrList G (bfsPrefix G v T hv hT m)[i.1])[j.1] = b := by
+            ∃ (hi : i.val < (bfsPrefix G v T hv hT m).length)
+              (hj : j.val < (nbrList G (bfsPrefix G v T hv hT m)[i.val]).length),
+              (bfsPrefix G v T hv hT m)[i.val] = a ∧
+                (nbrList G (bfsPrefix G v T hv hT m)[i.val])[j.val] = b := by
       intro T hv hT hcard ha hb
       obtain ⟨hlen, hmem, -⟩ := bfsPrefix_length_eq G v T hv hT hm hcard
       constructor
@@ -535,8 +543,10 @@ private lemma encodeSubtree_inj {v : V} {d m : ℕ} (hd : ∀ u : V, G.degree u 
       · rintro ⟨i, j, hij, _, _, hia, hjb⟩
         obtain ⟨_, _, hmemc⟩ := (mem_encodeSubtree_iff G d).mp hij
         obtain ⟨huV, hwV, hch⟩ := (mem_treeChildrenList G).mp hmemc
-        have hu_eq : (⟨(bfsPrefix G v T hv hT m)[i.1], huV⟩ : T.verts) = ⟨a, ha⟩ := Subtype.ext hia
-        have hw_eq : (⟨(nbrList G (bfsPrefix G v T hv hT m)[i.1])[j.1], hwV⟩ : T.verts) = ⟨b, hb⟩ :=
+        have hu_eq : (⟨(bfsPrefix G v T hv hT m)[i.val], huV⟩ : T.verts) = ⟨a, ha⟩ :=
+          Subtype.ext hia
+        have hw_eq :
+            (⟨(nbrList G (bfsPrefix G v T hv hT m)[i.val])[j.val], hwV⟩ : T.verts) = ⟨b, hb⟩ :=
           Subtype.ext hjb
         rwa [← hu_eq, ← hw_eq]
     rw [hchar hv₁ hT₁ hcard₁ ha₁ hb₁, hchar hv₂ hT₂ hcard₂ ha₂ hb₂, heq, hbfs]
@@ -599,7 +609,7 @@ private lemma pow_div_factorial_le_exp_pow (k : ℕ) :
       have h2 : (k + 2 : ℝ) / (k + 1 : ℝ) ≤ Real.exp (1 / (k + 1 : ℝ)) := by
         rw [h1]; exact Real.add_one_le_exp (1 / (k + 1 : ℝ))
       have h3 := pow_le_pow_left₀ (by positivity) h2 (k + 1)
-      rw [← Real.exp_nat_mul] at h3
+      rw [← Real.exp_natCast_mul] at h3
       have h4 : ((k + 1 : ℕ) : ℝ) * (1 / (k + 1 : ℝ)) = 1 := by push_cast; field_simp [hk1]
       rwa [h4] at h3
     rw [show ((k + 1 : ℕ) : ℝ) + 1 = (k : ℝ) + 2 by push_cast; ring, hstep, pow_succ (Real.exp 1)]
@@ -649,14 +659,15 @@ theorem isVertexConnected_of_induce_subset {V : Type*} {G : SimpleGraph V} {C₀
   have hpre₀ : ((G.induce C₀).induce s₀ᶜ).Preconnected :=
     (isVertexConnected_iff.mp hC₀).2 hs₀
   let φ : (G.induce C₀).induce s₀ᶜ →g G.induce sᶜ :=
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩
       map_rel' := id }
-  have hjoin : ∀ u : (sᶜ : Set V), ∃ w : (sᶜ : Set V), w.1 ∈ C₀ ∧ (G.induce sᶜ).Reachable u w := by
+  have hjoin : ∀ u : (sᶜ : Set V),
+      ∃ w : (sᶜ : Set V), w.val ∈ C₀ ∧ (G.induce sᶜ).Reachable u w := by
     intro u
-    by_cases huC : u.1 ∈ C₀
+    by_cases huC : u.val ∈ C₀
     · exact ⟨u, huC, Reachable.refl u⟩
-    · have hlt : s.encard < (G.neighborSet u.1 ∩ C₀).encard := hs.trans_le (hdeg u.1 huC)
-      have hnsub : ¬ (G.neighborSet u.1 ∩ C₀ ⊆ s) := fun hsub ↦
+    · have hlt : s.encard < (G.neighborSet u.val ∩ C₀).encard := hs.trans_le (hdeg u.val huC)
+      have hnsub : ¬ (G.neighborSet u.val ∩ C₀ ⊆ s) := fun hsub ↦
         hlt.not_ge (Set.encard_le_encard hsub)
       obtain ⟨w, ⟨hwN, hwC⟩, hws⟩ := Set.not_subset.mp hnsub
       exact ⟨⟨w, hws⟩, hwC, (show (G.induce sᶜ).Adj u ⟨w, hws⟩ from hwN).reachable⟩
@@ -664,7 +675,7 @@ theorem isVertexConnected_of_induce_subset {V : Type*} {G : SimpleGraph V} {C₀
   obtain ⟨u', hu'C, huu'⟩ := hjoin u
   obtain ⟨v', hv'C, hvv'⟩ := hjoin v
   have hu'v' : (G.induce sᶜ).Reachable u' v' :=
-    (hpre₀ ⟨⟨u'.1, hu'C⟩, u'.2⟩ ⟨⟨v'.1, hv'C⟩, v'.2⟩).map φ
+    (hpre₀ ⟨⟨u'.val, hu'C⟩, u'.property⟩ ⟨⟨v'.val, hv'C⟩, v'.property⟩).map φ
   exact huu'.trans (hu'v'.trans hvv'.symm)
 
 /-- **Expansion criterion for `k`-vertex-connectivity**: a finite `d`-regular graph satisfying a
@@ -705,8 +716,8 @@ theorem isVertexConnected_of_edgeBoundary_expansion {V : Type*} [Fintype V] {G :
   let U' : Set V := if A.ncard ≤ B.ncard then B else A
   have hU_pos : 0 < U.ncard := (Set.ncard_pos (Set.toFinite U)).mpr <| by
     dsimp only [U]; split_ifs
-    · exact ⟨x.1, x.2, Reachable.refl x⟩
-    · exact ⟨y.1, y.2, fun ⟨_, hr⟩ ↦ hxy hr⟩
+    · exact ⟨x.val, x.property, Reachable.refl x⟩
+    · exact ⟨y.val, y.property, fun ⟨_, hr⟩ ↦ hxy hr⟩
   have hU_sub : U ⊆ sᶜ := by dsimp only [U]; split_ifs <;> [exact hAsub; exact Set.sdiff_subset]
   have hUU'_disj : Disjoint U U' := by
     dsimp only [U, U']; split_ifs <;>
@@ -808,7 +819,7 @@ theorem rootedSubtrees_top_fin_three :
       cases p with
       | nil => exact (hx0 rfl).elim
       | @cons _ w _ h0w _ =>
-        rcases (hxverts ▸ w.2 : w.1 ∈ ({0, x} : Set (Fin 3))) with hw0 | rfl
+        rcases (hxverts ▸ w.property : w.val ∈ ({0, x} : Set (Fin 3))) with hw0 | rfl
         · exact ((T.coe.ne_of_adj h0w) (Subtype.ext hw0.symm)).elim
         · exact h0w
     have hTeq : ∀ {z : Fin 3} (hzverts : T.verts = {0, z}) (hTz : T.Adj 0 z)
@@ -867,8 +878,8 @@ is `2`-vertex-connected, obtained by gluing `3` (with `2` neighbors in `{0, 1, 2
 theorem isVertexConnected_k3PlusDegTwoGraph_two : k3PlusDegTwoGraph.IsVertexConnected 2 := by
   let C₀ : Set (Fin 4) := {0, 1, 2}
   have hC₀_iso : k3PlusDegTwoGraph.induce C₀ ≃g (⊤ : SimpleGraph (Fin 3)) :=
-    { toFun := fun ⟨x, hx⟩ ↦ ⟨x.1, by rcases hx with rfl | rfl | rfl <;> decide⟩
-      invFun := fun i ↦ ⟨⟨i.1, by omega⟩, by fin_cases i <;> simp [C₀]⟩
+    { toFun := fun ⟨x, hx⟩ ↦ ⟨x.val, by rcases hx with rfl | rfl | rfl <;> decide⟩
+      invFun := fun i ↦ ⟨⟨i.val, by omega⟩, by fin_cases i <;> simp [C₀]⟩
       left_inv := fun _ ↦ Subtype.ext (Fin.ext rfl)
       right_inv := fun _ ↦ Fin.ext rfl
       map_rel_iff' := by

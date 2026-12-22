@@ -51,6 +51,8 @@ standard Lean axioms: for a convex polytope `P ⊆ E` with `(interior P).Nonempt
 * R. Schneider, *Convex bodies: the Brunn-Minkowski theory*, 2nd expanded edition, Encyclopedia of
   Mathematics and its Applications 151, Cambridge University Press, Cambridge, 2014,
   Sections 2.4 and 5.4, doi:10.1017/CBO9781139003858, ISBN 978-1-107-60101-7, zbl:1287.52001.
+* Michael Borinsky, Zeno Capatti, Eric Laenen, Alexandre Salas-Bernárdez, *Flow-oriented
+  perturbation theory*, arXiv:2210.05532 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,7 +136,7 @@ private lemma linearMap_det_id_add_smulRight {E : Type*} [NormedAddCommGroup E]
       | succ j =>
         simp only [f, Fin.cons_zero, Fin.cons_succ, (Fin.succ_ne_zero j).symm, ↓reduceIte]
         have hja : ⟪(bU j : E), a⟫_ℝ = 0 :=
-          Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bU j).2
+          Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bU j).property
         have hja' : ⟪a, (bU j : E)⟫_ℝ = 0 := by rwa [real_inner_comm]
         simp [e₀, real_inner_smul_left, hja']
     | succ i =>
@@ -142,7 +144,7 @@ private lemma linearMap_det_id_add_smulRight {E : Type*} [NormedAddCommGroup E]
       | zero =>
         simp only [f, Fin.cons_zero, Fin.cons_succ, Fin.succ_ne_zero, ↓reduceIte]
         have hia : ⟪(bU i : E), a⟫_ℝ = 0 :=
-          Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bU i).2
+          Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bU i).property
         simp [e₀, real_inner_smul_right, hia]
       | succ j =>
         simp only [f, Fin.cons_succ, Fin.succ_inj]
@@ -160,7 +162,7 @@ private lemma linearMap_det_id_add_smulRight {E : Type*} [NormedAddCommGroup E]
     LinearMap.toMatrix b_onb.toBasis b_onb.toBasis T
   have hT_succ (j : Fin n) : T (b_onb j.succ) = b_onb j.succ := by
     have hja : ⟪a, (bU j : E)⟫_ℝ = 0 :=
-      Submodule.mem_orthogonal_singleton_iff_inner_right.mp (bU j).2
+      Submodule.mem_orthogonal_singleton_iff_inner_right.mp (bU j).property
     simp [T, hb_apply, f, LinearMap.smulRight_apply, hja]
   have hM_low : M.IsLowerTriangular := by
     intro i j hij
@@ -220,7 +222,7 @@ private lemma lift_orthoProjCLM_eq {E : Type*} [NormedAddCommGroup E] [InnerProd
       ((c - ⟪(orthoProjCLM v hv (c • u + (z : E)) : E), u⟫_ℝ) / ⟪v, u⟫_ℝ) • v =
       c • u + (z : E) := by
   have hzu : ⟪(z : E), u⟫_ℝ = 0 :=
-    Submodule.mem_orthogonal_singleton_iff_inner_left.mp z.2
+    Submodule.mem_orthogonal_singleton_iff_inner_left.mp z.property
   have hproj := orthoProjCLM_apply v hv (c • u + (z : E))
   have hinner : ⟪c • u + (z : E) - ⟪v, c • u + (z : E)⟫_ℝ • v, u⟫_ℝ =
       c - ⟪v, c • u + (z : E)⟫_ℝ * ⟪v, u⟫_ℝ := by
@@ -269,7 +271,7 @@ private lemma hyperplane_proj_measure_scale {E : Type*} [NormedAddCommGroup E]
   have hR_apply (z : U) (s : ℝ) :
       R (ΦU (z, s)) = ΦW (orthoProjCLM v hv (z : E), s) := by
     have hzu : ⟪u, (z : E)⟫_ℝ = 0 :=
-      Submodule.mem_orthogonal_singleton_iff_inner_right.mp z.2
+      Submodule.mem_orthogonal_singleton_iff_inner_right.mp z.property
     have hA1 : A₁ (ΦU (z, s)) = (z : E) + s • v := by
       simp only [A₁, ΦU, TauCeti.orthogonalLineEquiv_apply, LinearMap.add_apply,
         LinearMap.id_apply, LinearMap.smulRight_apply, ContinuousLinearMap.coe_coe,
@@ -385,14 +387,14 @@ private lemma facet_proj_integral_eq {E : Type*} [NormedAddCommGroup E] [InnerPr
   let lift : W → E := fun y ↦ (y : E) + ((c - ⟪(y : E), u⟫_ℝ) / ⟪v, u⟫_ℝ) • v
   have hι_emb : IsClosedEmbedding ι := (TauCeti.isometry_smul_add_coe c).isClosedEmbedding
   have hA_cont : Continuous A :=
-    (orthoProjCLM v hv).continuous.comp (continuous_const.add continuous_subtype_val)
+    (orthoProjCLM v hv).continuous.comp (continuous_const.add continuous_subtypeVal)
   have hι_range : Set.range ι = {x : E | ⟪x, u⟫_ℝ = c} := by
     ext x
     simp only [Set.mem_range, Set.mem_ofPred_eq, ι]
     constructor
     · rintro ⟨z, rfl⟩
       have hzu : ⟪(z : E), u⟫_ℝ = 0 :=
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp z.2
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp z.property
       simp [inner_add_left, real_inner_smul_left, hu, hzu]
     · intro hx
       refine ⟨⟨x - c • u, ?_⟩, by simp⟩
@@ -516,7 +518,7 @@ private lemma proper_affineSubspace_volume_eq_zero {W : Type*} [NormedAddCommGro
   · rw [h, measure_empty]
   · rw [(A.convex).addHaar_eq_zero_iff_interior_eq_empty]
     by_contra hint
-    obtain ⟨p, hp⟩ := Set.nonempty_iff_ne_empty.mpr hint
+    obtain ⟨p, hp⟩ := Set.ne_empty_iff_nonempty.mp hint
     have htop : affineSpan ℝ (A : Set W) = ⊤ :=
       eq_top_iff.mpr ((isOpen_interior.affineSpan_eq_top ⟨p, hp⟩).symm.le.trans
         (affineSpan_mono ℝ interior_subset))
@@ -642,25 +644,25 @@ private lemma eventually_mem_polytope_iff_of_mem_intrinsicInterior_facet {E : Ty
     rw [← hu₀_eq]
     exact ((hu₀_prop Fsub).2.2.2 x hxF).symm
   have hlt_other : ∀ G : {G : Set E // _root_.Convex.IsFacet P G},
-      G.1 ≠ F → ⟪x, u₀ G⟫_ℝ < c₀ G := by
+      G.val ≠ F → ⟪x, u₀ G⟫_ℝ < c₀ G := by
     intro G hGF
     have hxP : x ∈ P := hF.isFace.subset hxF
     have hle : ⟪x, u₀ G⟫_ℝ ≤ c₀ G := by
       rw [hP_rep] at hxP
       exact Set.mem_iInter.mp hxP G
     refine lt_of_le_of_ne hle fun heq ↦ hGF ?_
-    have hxG : x ∈ G.1 := by
+    have hxG : x ∈ G.val := by
       rw [(hu₀_prop G).2.2.1, _root_.Convex.mem_supportFaceSet_iff]
       refine ⟨hxP, fun y hyP ↦ ?_⟩
       rw [hP_rep] at hyP
       exact (Set.mem_iInter.mp hyP G).trans_eq heq.symm
     have hmin : F = _root_.Convex.minimalFace P x :=
       (_root_.Convex.eq_minimalFace_iff_mem_intrinsicInterior hP hF.isFace hxP).mpr hx
-    have hFG : F ⊆ G.1 := hmin ▸ _root_.Convex.minimalFace_subset G.2.isFace hxG
-    exact (eq_of_isFacet_subset_isFacet hP hF G.2 hFG).symm
+    have hFG : F ⊆ G.val := hmin ▸ _root_.Convex.minimalFace_subset G.property.isFace hxG
+    exact (eq_of_isFacet_subset_isFacet hP hF G.property hFG).symm
   have : Finite {G : Set E // _root_.Convex.IsFacet P G} := hP.finite_facets.to_subtype
   have hev : ∀ᶠ z in 𝓝 x, ∀ G : {G : Set E // _root_.Convex.IsFacet P G},
-      G.1 ≠ F → ⟪z, u₀ G⟫_ℝ < c₀ G :=
+      G.val ≠ F → ⟪z, u₀ G⟫_ℝ < c₀ G :=
     Filter.eventually_all.mpr fun G ↦ Filter.eventually_all.mpr fun hGF ↦
       ((continuous_id.inner continuous_const).continuousAt).eventually_lt
         continuousAt_const (hlt_other G hGF)
@@ -671,7 +673,7 @@ private lemma eventually_mem_polytope_iff_of_mem_intrinsicInterior_facet {E : Ty
     have hFmem := h Fsub
     rwa [hu₀_eq, hc₀_eq] at hFmem
   · intro hzu G
-    by_cases hGF : G.1 = F
+    by_cases hGF : G.val = F
     · have hGsub : G = Fsub := Subtype.ext hGF
       rw [hGsub, hu₀_eq, hc₀_eq]
       exact hzu
@@ -794,7 +796,7 @@ private lemma exists_facet_mem_intrinsicInterior_of_notMem_interior {E : Type*}
   have hxF : x ∈ F := hmin_sub (_root_.Convex.mem_minimalFace P x)
   have hF_cl : IsClosed F := (isCompact_isFacet hP hPint hF).isClosed
   have hF_ic : intrinsicClosure ℝ F = F :=
-    (hF_cl.preimage continuous_subtype_val).intrinsicClosure
+    (hF_cl.preimage continuous_subtypeVal).intrinsicClosure
   have hx_ic : x ∈ intrinsicClosure ℝ F := hF_ic.symm ▸ hxF
   rw [← intrinsicClosure_sdiff_intrinsicFrontier F]
   exact ⟨hx_ic, fun hfr ↦ hxB (hB F hF x hfr)⟩
@@ -809,7 +811,7 @@ private lemma mem_intrinsicInterior_facet_of_proj_eq {E : Type*} [NormedAddCommG
     x ∈ intrinsicInterior ℝ F := by
   have hF_cl : IsClosed F := (isCompact_isFacet hP hPint hF).isClosed
   have hF_ic : intrinsicClosure ℝ F = F :=
-    (hF_cl.preimage continuous_subtype_val).intrinsicClosure
+    (hF_cl.preimage continuous_subtypeVal).intrinsicClosure
   rw [← intrinsicClosure_sdiff_intrinsicFrontier F, hF_ic]
   exact ⟨hxF, fun hfr ↦ hyB (hB F hF x hfr)⟩
 
@@ -975,8 +977,9 @@ private lemma polytope_fourier_divergence_unit {E : Type*} [NormedAddCommGroup E
         ∫ x in P, Complex.exp (-(2 * Real.pi * Complex.I) * (⟪ξ, x⟫_ℝ : ℂ))
           ∂μHE[Module.finrank ℝ E] =
       ∑ F ∈ (_root_.Convex.facetsFinset P).attach,
-        (⟪facetUnitNormal hP hPint ((_root_.Convex.mem_facetsFinset_iff hP).mp F.2), v⟫_ℝ : ℂ) *
-          ∫ x in F.1, Complex.exp (-(2 * Real.pi * Complex.I) * (⟪ξ, x⟫_ℝ : ℂ))
+        (⟪facetUnitNormal hP hPint
+            ((_root_.Convex.mem_facetsFinset_iff hP).mp F.property), v⟫_ℝ : ℂ) *
+          ∫ x in F.val, Complex.exp (-(2 * Real.pi * Complex.I) * (⟪ξ, x⟫_ℝ : ℂ))
             ∂μHE[Module.finrank ℝ E - 1] := by
   classical
   let W := (ℝ ∙ v)ᗮ
@@ -1017,28 +1020,31 @@ private lemma polytope_fourier_divergence_unit {E : Type*} [NormedAddCommGroup E
           (∫ t in {t : ℝ | (y : E) + t • v ∈ P}, g ((y : E) + t • v)) ∂(volume : Measure W) := by
     rw [hLHS_fubini, ← integral_const_mul]
   let uOf (F : {G : Set E // G ∈ _root_.Convex.facetsFinset P}) : E :=
-    facetUnitNormal hP hPint ((_root_.Convex.mem_facetsFinset_iff hP).mp F.2)
+    facetUnitNormal hP hPint ((_root_.Convex.mem_facetsFinset_iff hP).mp F.property)
   let cOf (F : {G : Set E // G ∈ _root_.Convex.facetsFinset P}) : ℝ :=
-    facetPlaneConst ((_root_.Convex.mem_facetsFinset_iff hP).mp F.2) (uOf F)
+    facetPlaneConst ((_root_.Convex.mem_facetsFinset_iff hP).mp F.property) (uOf F)
   let liftOf (F : {G : Set E // G ∈ _root_.Convex.facetsFinset P}) (y : W) : E :=
     (y : E) + ((cOf F - ⟪(y : E), uOf F⟫_ℝ) / ⟪v, uOf F⟫_ℝ) • v
   let posTerm (F : {G : Set E // G ∈ _root_.Convex.facetsFinset P}) (y : W) : ℂ :=
-    if 0 < ⟪uOf F, v⟫_ℝ then (orthoProjCLM v hv '' F.1).indicator (fun y ↦ g (liftOf F y)) y else 0
+    if 0 < ⟪uOf F, v⟫_ℝ then (orthoProjCLM v hv '' F.val).indicator (fun y ↦ g
+        (liftOf F y)) y else 0
   let negTerm (F : {G : Set E // G ∈ _root_.Convex.facetsFinset P}) (y : W) : ℂ :=
-    if ⟪uOf F, v⟫_ℝ < 0 then (orthoProjCLM v hv '' F.1).indicator (fun y ↦ g (liftOf F y)) y else 0
+    if ⟪uOf F, v⟫_ℝ < 0 then (orthoProjCLM v hv '' F.val).indicator (fun y ↦ g
+        (liftOf F y)) y else 0
   have hterm_int (F : {G : Set E // G ∈ _root_.Convex.facetsFinset P}) :
       Integrable (fun y : W ↦ posTerm F y - negTerm F y) (volume : Measure W) := by
-    have hF_fac : _root_.Convex.IsFacet P F.1 := (_root_.Convex.mem_facetsFinset_iff hP).mp F.2
-    have hF_cpt : IsCompact F.1 := isCompact_isFacet hP hPint hF_fac
-    have himg_cpt : IsCompact (orthoProjCLM v hv '' F.1) :=
+    have hF_fac : _root_.Convex.IsFacet P F.val :=
+        (_root_.Convex.mem_facetsFinset_iff hP).mp F.property
+    have hF_cpt : IsCompact F.val := isCompact_isFacet hP hPint hF_fac
+    have himg_cpt : IsCompact (orthoProjCLM v hv '' F.val) :=
       hF_cpt.image (orthoProjCLM v hv).continuous
     have hcont_lift : Continuous (fun y : W ↦ g (liftOf F y)) := by
       dsimp only [liftOf]
-      exact hg_cont.comp (continuous_subtype_val.add
+      exact hg_cont.comp (continuous_subtypeVal.add
         ((Continuous.div_const
-          (continuous_const.sub (continuous_subtype_val.inner continuous_const)) _).smul
+          (continuous_const.sub (continuous_subtypeVal.inner continuous_const)) _).smul
           continuous_const))
-    have hind_int : Integrable ((orthoProjCLM v hv '' F.1).indicator (fun y ↦ g (liftOf F y)))
+    have hind_int : Integrable ((orthoProjCLM v hv '' F.val).indicator (fun y ↦ g (liftOf F y)))
         (volume : Measure W) :=
       (hcont_lift.continuousOn.integrableOn_compact himg_cpt).integrable_indicator
         himg_cpt.isClosed.measurableSet
@@ -1055,25 +1061,26 @@ private lemma polytope_fourier_divergence_unit {E : Type*} [NormedAddCommGroup E
     exact hp_int.sub hn_int
   have hRHS_eq_int :
       ∑ F ∈ (_root_.Convex.facetsFinset P).attach,
-          (⟪uOf F, v⟫_ℝ : ℂ) * ∫ x in F.1, g x ∂μHE[Module.finrank ℝ E - 1] =
+          (⟪uOf F, v⟫_ℝ : ℂ) * ∫ x in F.val, g x ∂μHE[Module.finrank ℝ E - 1] =
         ∫ y : W, ∑ F ∈ (_root_.Convex.facetsFinset P).attach, (posTerm F y - negTerm F y)
           ∂(volume : Measure W) := by
     rw [MeasureTheory.integral_finsetSum _ (fun F _ ↦ hterm_int F)]
     refine Finset.sum_congr rfl fun F _ ↦ ?_
-    have hF_fac : _root_.Convex.IsFacet P F.1 := (_root_.Convex.mem_facetsFinset_iff hP).mp F.2
-    have hF_cpt : IsCompact F.1 := isCompact_isFacet hP hPint hF_fac
+    have hF_fac : _root_.Convex.IsFacet P F.val :=
+        (_root_.Convex.mem_facetsFinset_iff hP).mp F.property
+    have hF_cpt : IsCompact F.val := isCompact_isFacet hP hPint hF_fac
     have hu_norm : ‖uOf F‖ = 1 := facetUnitNormal_norm hP hPint hF_fac
-    have hu_mem : uOf F ∈ _root_.Convex.normalCone P F.1 :=
+    have hu_mem : uOf F ∈ _root_.Convex.normalCone P F.val :=
       facetUnitNormal_mem_normalCone hP hPint hF_fac
-    have hF_sub : F.1 ⊆ {x : E | ⟪x, uOf F⟫_ℝ = cOf F} :=
+    have hF_sub : F.val ⊆ {x : E | ⟪x, uOf F⟫_ℝ = cOf F} :=
       subset_hyperplane_of_mem_normalCone hF_fac hu_mem
     rcases lt_trichotomy ⟪uOf F, v⟫_ℝ 0 with hneg | hzero | hpos
     · have hp0 : posTerm F = 0 :=
         funext fun y ↦ ite_eq_right_iff.mpr fun h ↦ absurd h (not_lt_of_gt hneg)
-      have hn1 : negTerm F = (orthoProjCLM v hv '' F.1).indicator (fun y ↦ g (liftOf F y)) :=
+      have hn1 : negTerm F = (orthoProjCLM v hv '' F.val).indicator (fun y ↦ g (liftOf F y)) :=
         funext fun y ↦ ite_eq_left_iff.mpr fun h ↦ absurd hneg h
       have hsub_eq : (fun y ↦ posTerm F y - negTerm F y) =
-          fun y ↦ -((orthoProjCLM v hv '' F.1).indicator (fun y ↦ g (liftOf F y)) y) :=
+          fun y ↦ -((orthoProjCLM v hv '' F.val).indicator (fun y ↦ g (liftOf F y)) y) :=
         funext fun y ↦ by simp [hp0, hn1]
       rw [hsub_eq, integral_neg,
         integral_indicator (hF_cpt.image (orthoProjCLM v hv).continuous).isClosed.measurableSet,
@@ -1089,12 +1096,12 @@ private lemma polytope_fourier_divergence_unit {E : Type*} [NormedAddCommGroup E
         funext fun y ↦ by simp [hp0, hn0]
       rw [hsub_eq, integral_zero, hzero]
       simp
-    · have hp1 : posTerm F = (orthoProjCLM v hv '' F.1).indicator (fun y ↦ g (liftOf F y)) :=
+    · have hp1 : posTerm F = (orthoProjCLM v hv '' F.val).indicator (fun y ↦ g (liftOf F y)) :=
         funext fun y ↦ ite_eq_left_iff.mpr fun h ↦ absurd hpos h
       have hn0 : negTerm F = 0 :=
         funext fun y ↦ ite_eq_right_iff.mpr fun h ↦ absurd h (not_lt_of_gt hpos)
       have hsub_eq : (fun y ↦ posTerm F y - negTerm F y) =
-          fun y ↦ (orthoProjCLM v hv '' F.1).indicator (fun y ↦ g (liftOf F y)) y :=
+          fun y ↦ (orthoProjCLM v hv '' F.val).indicator (fun y ↦ g (liftOf F y)) y :=
         funext fun y ↦ by simp [hp1, hn0]
       rw [hsub_eq,
         integral_indicator (hF_cpt.image (orthoProjCLM v hv).continuous).isClosed.measurableSet,
@@ -1108,10 +1115,11 @@ private lemma polytope_fourier_divergence_unit {E : Type*} [NormedAddCommGroup E
     simpa [not_not] using hB_null
   filter_upwards [hae] with y hyB
   have h_lift_eq (F : {G : Set E // G ∈ _root_.Convex.facetsFinset P}) (huv : ⟪uOf F, v⟫_ℝ ≠ 0)
-      {x : E} (hxF : x ∈ F.1) (hx_proj : orthoProjCLM v hv x = y) :
+      {x : E} (hxF : x ∈ F.val) (hx_proj : orthoProjCLM v hv x = y) :
       liftOf F y = x := by
-    have hF_fac : _root_.Convex.IsFacet P F.1 := (_root_.Convex.mem_facetsFinset_iff hP).mp F.2
-    have hu_mem : uOf F ∈ _root_.Convex.normalCone P F.1 :=
+    have hF_fac : _root_.Convex.IsFacet P F.val :=
+        (_root_.Convex.mem_facetsFinset_iff hP).mp F.property
+    have hu_mem : uOf F ∈ _root_.Convex.normalCone P F.val :=
       facetUnitNormal_mem_normalCone hP hPint hF_fac
     have hx_plane : ⟪x, uOf F⟫_ℝ = cOf F :=
       subset_hyperplane_of_mem_normalCone hF_fac hu_mem hxF
@@ -1139,9 +1147,10 @@ private lemma polytope_fourier_divergence_unit {E : Type*} [NormedAddCommGroup E
     have hsum_zero :
         ∑ F ∈ (_root_.Convex.facetsFinset P).attach, (posTerm F y - negTerm F y) = 0 := by
       refine Finset.sum_eq_zero fun F _ ↦ ?_
-      have hy_not_img : y ∉ orthoProjCLM v hv '' F.1 := by
+      have hy_not_img : y ∉ orthoProjCLM v hv '' F.val := by
         rintro ⟨x, hxF, hx_proj⟩
-        have hF_fac : _root_.Convex.IsFacet P F.1 := (_root_.Convex.mem_facetsFinset_iff hP).mp F.2
+        have hF_fac : _root_.Convex.IsFacet P F.val :=
+            (_root_.Convex.mem_facetsFinset_iff hP).mp F.property
         have hx_decomp : x = (y : E) + ⟪v, x⟫_ℝ • v := by
           calc x = (x - ⟪v, x⟫_ℝ • v) + ⟪v, x⟫_ℝ • v := (sub_add_cancel _ _).symm
             _ = (orthoProjCLM v hv x : E) + ⟪v, x⟫_ℝ • v := by rw [orthoProjCLM_apply]
@@ -1194,7 +1203,7 @@ private lemma polytope_fourier_divergence_unit {E : Type*} [NormedAddCommGroup E
       inner_neg_of_sInf_mem_facet hP hPint hFa_fac hv y hxa_ii
     have hpos_sum : ∑ F ∈ (_root_.Convex.facetsFinset P).attach, posTerm F y = g xb := by
       rw [Finset.sum_eq_single FbSub]
-      · have hy_img : y ∈ orthoProjCLM v hv '' FbSub.1 :=
+      · have hy_img : y ∈ orthoProjCLM v hv '' FbSub.val :=
           ⟨xb, intrinsicInterior_subset hxb_ii, hxb_proj⟩
         dsimp only [posTerm]
         rw [ite_eq_left_iff.mpr (fun h ↦ absurd hFb_pos h), Set.indicator_of_mem hy_img,
@@ -1205,9 +1214,9 @@ private lemma polytope_fourier_divergence_unit {E : Type*} [NormedAddCommGroup E
         · refine Set.indicator_of_notMem ?_ _
           rintro ⟨x, hxF, hx_proj⟩
           apply hF_ne
-          have hF_fac : _root_.Convex.IsFacet P F.1 :=
-            (_root_.Convex.mem_facetsFinset_iff hP).mp F.2
-          have hx_ii : x ∈ intrinsicInterior ℝ F.1 :=
+          have hF_fac : _root_.Convex.IsFacet P F.val :=
+            (_root_.Convex.mem_facetsFinset_iff hP).mp F.property
+          have hx_ii : x ∈ intrinsicInterior ℝ F.val :=
             mem_intrinsicInterior_facet_of_proj_eq hP hPint hF_fac hv hB_prop hxF
               (hx_proj.symm ▸ hyB)
           have hx_decomp : x = (y : E) + ⟪v, x⟫_ℝ • v := by
@@ -1218,10 +1227,10 @@ private lemma polytope_fourier_divergence_unit {E : Type*} [NormedAddCommGroup E
             eq_sSup_of_mem_intrinsicInterior_facet_pos hP hPint hF_fac hv huv_pos y
               (hx_decomp ▸ hx_ii)
           have hx_eq_xb : x = xb := by rw [hx_decomp, ht_eq]
-          have hmin1 : F.1 = _root_.Convex.minimalFace P x :=
+          have hmin1 : F.val = _root_.Convex.minimalFace P x :=
             (_root_.Convex.eq_minimalFace_iff_mem_intrinsicInterior hP hF_fac.isFace
               (hF_fac.isFace.subset hxF)).mpr hx_ii
-          have hmin2 : FbSub.1 = _root_.Convex.minimalFace P xb :=
+          have hmin2 : FbSub.val = _root_.Convex.minimalFace P xb :=
             (_root_.Convex.eq_minimalFace_iff_mem_intrinsicInterior hP hFb_fac.isFace hxb_P).mpr
               hxb_ii
           exact Subtype.ext (hmin1.trans (hx_eq_xb ▸ hmin2.symm))
@@ -1230,7 +1239,7 @@ private lemma polytope_fourier_divergence_unit {E : Type*} [NormedAddCommGroup E
         exact absurd (Finset.mem_attach _ FbSub) hmem
     have hneg_sum : ∑ F ∈ (_root_.Convex.facetsFinset P).attach, negTerm F y = g xa := by
       rw [Finset.sum_eq_single FaSub]
-      · have hy_img : y ∈ orthoProjCLM v hv '' FaSub.1 :=
+      · have hy_img : y ∈ orthoProjCLM v hv '' FaSub.val :=
           ⟨xa, intrinsicInterior_subset hxa_ii, hxa_proj⟩
         dsimp only [negTerm]
         rw [ite_eq_left_iff.mpr (fun h ↦ absurd hFa_neg h), Set.indicator_of_mem hy_img,
@@ -1241,9 +1250,9 @@ private lemma polytope_fourier_divergence_unit {E : Type*} [NormedAddCommGroup E
         · refine Set.indicator_of_notMem ?_ _
           rintro ⟨x, hxF, hx_proj⟩
           apply hF_ne
-          have hF_fac : _root_.Convex.IsFacet P F.1 :=
-            (_root_.Convex.mem_facetsFinset_iff hP).mp F.2
-          have hx_ii : x ∈ intrinsicInterior ℝ F.1 :=
+          have hF_fac : _root_.Convex.IsFacet P F.val :=
+            (_root_.Convex.mem_facetsFinset_iff hP).mp F.property
+          have hx_ii : x ∈ intrinsicInterior ℝ F.val :=
             mem_intrinsicInterior_facet_of_proj_eq hP hPint hF_fac hv hB_prop hxF
               (hx_proj.symm ▸ hyB)
           have hx_decomp : x = (y : E) + ⟪v, x⟫_ℝ • v := by
@@ -1254,10 +1263,10 @@ private lemma polytope_fourier_divergence_unit {E : Type*} [NormedAddCommGroup E
             eq_sInf_of_mem_intrinsicInterior_facet_neg hP hPint hF_fac hv huv_neg y
               (hx_decomp ▸ hx_ii)
           have hx_eq_xa : x = xa := by rw [hx_decomp, ht_eq]
-          have hmin1 : F.1 = _root_.Convex.minimalFace P x :=
+          have hmin1 : F.val = _root_.Convex.minimalFace P x :=
             (_root_.Convex.eq_minimalFace_iff_mem_intrinsicInterior hP hF_fac.isFace
               (hF_fac.isFace.subset hxF)).mpr hx_ii
-          have hmin2 : FaSub.1 = _root_.Convex.minimalFace P xa :=
+          have hmin2 : FaSub.val = _root_.Convex.minimalFace P xa :=
             (_root_.Convex.eq_minimalFace_iff_mem_intrinsicInterior hP hFa_fac.isFace hxa_P).mpr
               hxa_ii
           exact Subtype.ext (hmin1.trans (hx_eq_xa ▸ hmin2.symm))
@@ -1293,15 +1302,16 @@ theorem polytope_fourier_divergence {E : Type*} [NormedAddCommGroup E] [InnerPro
             ∫ x in F, Complex.exp (-(2 * Real.pi * Complex.I) * (⟪ξ, x⟫_ℝ : ℂ))
               ∂μHE[Module.finrank ℝ E - 1] =
         ∑ F ∈ (_root_.Convex.facetsFinset P).attach,
-          (⟪facetUnitNormal hP hPint ((_root_.Convex.mem_facetsFinset_iff hP).mp F.2), v⟫_ℝ : ℂ) *
-            ∫ x in F.1, Complex.exp (-(2 * Real.pi * Complex.I) * (⟪ξ, x⟫_ℝ : ℂ))
+          (⟪facetUnitNormal hP hPint
+              ((_root_.Convex.mem_facetsFinset_iff hP).mp F.property), v⟫_ℝ : ℂ) *
+            ∫ x in F.val, Complex.exp (-(2 * Real.pi * Complex.I) * (⟪ξ, x⟫_ℝ : ℂ))
               ∂μHE[Module.finrank ℝ E - 1] := by
     rw [← Finset.sum_attach (_root_.Convex.facetsFinset P) fun F ↦
       (⟪u F, v⟫_ℝ : ℂ) *
         ∫ x in F, Complex.exp (-(2 * Real.pi * Complex.I) * (⟪ξ, x⟫_ℝ : ℂ))
           ∂μHE[Module.finrank ℝ E - 1]]
     refine Finset.sum_congr rfl fun F _ ↦ ?_
-    rw [hu_eq F.1 ((_root_.Convex.mem_facetsFinset_iff hP).mp F.2)]
+    rw [hu_eq F.val ((_root_.Convex.mem_facetsFinset_iff hP).mp F.property)]
   rw [hRHS_eq]
   by_cases hv : v = 0
   · subst hv
@@ -1329,21 +1339,23 @@ theorem polytope_fourier_divergence {E : Type*} [NormedAddCommGroup E] [InnerPro
     dsimp only [I_P] at hL
     have hR :
         (‖v‖ : ℂ) * ∑ F ∈ (_root_.Convex.facetsFinset P).attach,
-            (⟪facetUnitNormal hP hPint ((_root_.Convex.mem_facetsFinset_iff hP).mp F.2),
+            (⟪facetUnitNormal hP hPint ((_root_.Convex.mem_facetsFinset_iff hP).mp F.property),
               ‖v‖⁻¹ • v⟫_ℝ : ℂ) *
-              ∫ x in F.1, Complex.exp (-(2 * Real.pi * Complex.I) * (⟪ξ, x⟫_ℝ : ℂ))
+              ∫ x in F.val, Complex.exp (-(2 * Real.pi * Complex.I) * (⟪ξ, x⟫_ℝ : ℂ))
                 ∂μHE[Module.finrank ℝ E - 1] =
           ∑ F ∈ (_root_.Convex.facetsFinset P).attach,
-            (⟪facetUnitNormal hP hPint ((_root_.Convex.mem_facetsFinset_iff hP).mp F.2), v⟫_ℝ : ℂ) *
-              ∫ x in F.1, Complex.exp (-(2 * Real.pi * Complex.I) * (⟪ξ, x⟫_ℝ : ℂ))
+            (⟪facetUnitNormal hP hPint
+                ((_root_.Convex.mem_facetsFinset_iff hP).mp F.property), v⟫_ℝ : ℂ) *
+              ∫ x in F.val, Complex.exp (-(2 * Real.pi * Complex.I) * (⟪ξ, x⟫_ℝ : ℂ))
                 ∂μHE[Module.finrank ℝ E - 1] := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun F _ ↦ ?_
       have hinner :
-          (‖v‖ : ℂ) * (⟪facetUnitNormal hP hPint ((_root_.Convex.mem_facetsFinset_iff hP).mp F.2),
+          (‖v‖ : ℂ) * (⟪facetUnitNormal hP hPint
+              ((_root_.Convex.mem_facetsFinset_iff hP).mp F.property),
             ‖v‖⁻¹ • v⟫_ℝ : ℂ) =
           (⟪facetUnitNormal hP hPint
-            ((_root_.Convex.mem_facetsFinset_iff hP).mp F.2), v⟫_ℝ : ℂ) := by
+            ((_root_.Convex.mem_facetsFinset_iff hP).mp F.property), v⟫_ℝ : ℂ) := by
         rw [real_inner_smul_right]
         push_cast
         rw [← mul_assoc, mul_inv_cancel₀ (Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hv)),
@@ -1358,14 +1370,14 @@ theorem polytope_fourier_divergence_subtype {E : Type*} [NormedAddCommGroup E]
     {P : Set E} (hP : _root_.Convex.IsPolytope P) (hPint : (interior P).Nonempty)
     [Fintype {F : Set E // _root_.Convex.IsFacet P F}]
     (u : {F : Set E // _root_.Convex.IsFacet P F} → E)
-    (hu : ∀ F, ‖u F‖ = 1 ∧ u F ∈ _root_.Convex.normalCone P F.1)
+    (hu : ∀ F, ‖u F‖ = 1 ∧ u F ∈ _root_.Convex.normalCone P F.val)
     (ξ v : E) :
     -(2 * (Real.pi : ℂ) * Complex.I * (⟪ξ, v⟫_ℝ : ℂ)) *
         ∫ x in P, Complex.exp (-(2 * Real.pi * Complex.I) * (⟪ξ, x⟫_ℝ : ℂ))
           ∂μHE[Module.finrank ℝ E] =
       ∑ F : {F : Set E // _root_.Convex.IsFacet P F},
         (⟪u F, v⟫_ℝ : ℂ) *
-          ∫ x in F.1, Complex.exp (-(2 * Real.pi * Complex.I) * (⟪ξ, x⟫_ℝ : ℂ))
+          ∫ x in F.val, Complex.exp (-(2 * Real.pi * Complex.I) * (⟪ξ, x⟫_ℝ : ℂ))
             ∂μHE[Module.finrank ℝ E - 1] := by
   classical
   let u' : Set E → E := fun F ↦ if hF : _root_.Convex.IsFacet P F then u ⟨F, hF⟩ else 0
@@ -1378,7 +1390,7 @@ theorem polytope_fourier_divergence_subtype {E : Type*} [NormedAddCommGroup E]
   rw [hdiv, Finset.sum_subtype (_root_.Convex.facetsFinset P)
     (fun F ↦ _root_.Convex.mem_facetsFinset_iff hP)]
   refine Finset.sum_congr rfl fun F _ ↦ ?_
-  simp only [u', F.2, ↓reduceDIte]
+  simp only [u', F.property, ↓reduceDIte]
 
 end DivergenceTheorem
 

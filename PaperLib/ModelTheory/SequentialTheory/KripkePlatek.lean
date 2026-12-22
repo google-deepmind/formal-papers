@@ -731,7 +731,7 @@ theorem realize_isLevyDelta0_classSubstructure_iff {M : Set ZFSet.{u}} [ZFSet.Is
       | var x =>
         rcases x with e | i
         · exact e.elim
-        · change (xs i : ZFSet.{u}) ∈ M; exact (xs i).2
+        · change (xs i : ZFSet.{u}) ∈ M; exact (xs i).property
       | func f _ => exact f.elim
     rw [ht]
     refine ⟨fun h x hx ↦ ?_, fun h x hx ↦ ?_⟩
@@ -767,36 +767,37 @@ theorem hereditarilyFinite_models_kripkePlatekTheory :
     rcases h with rfl | rfl | rfl | rfl
     · rw [realize_kpExtensionality_iff]; intro x y hxy
       refine Subtype.ext (ZFSet.ext fun z ↦ ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩)
-      · have hzM : z ∈ M := ZFSet.IsTransitiveClass.mem_of_mem x.2 hz
+      · have hzM : z ∈ M := ZFSet.IsTransitiveClass.mem_of_mem x.property hz
         exact (hxy ⟨z, hzM⟩).1 hz
-      · have hzM : z ∈ M := ZFSet.IsTransitiveClass.mem_of_mem y.2 hz
+      · have hzM : z ∈ M := ZFSet.IsTransitiveClass.mem_of_mem y.property hz
         exact (hxy ⟨z, hzM⟩).2 hz
     · rw [realize_kpEmptySet_iff]
       exact ⟨⟨∅, (mem_M_iff ∅).2 (ZFSet.empty_mem_hereditarilyLt le_rfl)⟩,
-        fun y hy ↦ ZFSet.notMem_empty y.1 hy⟩
+        fun y hy ↦ ZFSet.notMem_empty y.val hy⟩
     · rw [realize_kpPairing_iff]; intro x y
-      refine ⟨⟨{x.1, y.1}, (mem_M_iff _).2 (ZFSet.upair_mem_hereditarilyLt le_rfl
-        ((mem_M_iff _).1 x.2) ((mem_M_iff _).1 y.2))⟩, fun z ↦ ?_⟩
-      change z.1 ∈ ({x.1, y.1} : ZFSet.{0}) ↔ z = x ∨ z = y
+      refine ⟨⟨{x.val, y.val}, (mem_M_iff _).2 (ZFSet.upair_mem_hereditarilyLt le_rfl
+        ((mem_M_iff _).1 x.property) ((mem_M_iff _).1 y.property))⟩, fun z ↦ ?_⟩
+      change z.val ∈ ({x.val, y.val} : ZFSet.{0}) ↔ z = x ∨ z = y
       rw [ZFSet.mem_pair, Subtype.ext_iff, Subtype.ext_iff]
     · rw [realize_kpUnion_iff]; intro x
-      refine ⟨⟨ZFSet.sUnion x.1, (mem_M_iff _).2 (ZFSet.sUnion_mem_hereditarilyLt
-        ((mem_M_iff _).1 x.2))⟩, fun z ↦ ?_⟩
-      change z.1 ∈ ZFSet.sUnion x.1 ↔ ∃ y : M, y.1 ∈ x.1 ∧ z.1 ∈ y.1
+      refine ⟨⟨ZFSet.sUnion x.val, (mem_M_iff _).2 (ZFSet.sUnion_mem_hereditarilyLt
+        ((mem_M_iff _).1 x.property))⟩, fun z ↦ ?_⟩
+      change z.val ∈ ZFSet.sUnion x.val ↔ ∃ y : M, y.val ∈ x.val ∧ z.val ∈ y.val
       rw [ZFSet.mem_sUnion]
-      exact ⟨fun ⟨y, hyx, hzy⟩ ↦ ⟨⟨y, ZFSet.IsTransitiveClass.mem_of_mem x.2 hyx⟩, hyx, hzy⟩,
-        fun ⟨y, hyx, hzy⟩ ↦ ⟨y.1, hyx, hzy⟩⟩
+      exact ⟨fun ⟨y, hyx, hzy⟩ ↦ ⟨⟨y, ZFSet.IsTransitiveClass.mem_of_mem x.property hyx⟩, hyx, hzy⟩,
+        fun ⟨y, hyx, hzy⟩ ↦ ⟨y.val, hyx, hzy⟩⟩
   · rw [realize_kpSeparationSentence_iff]; intro p a
-    let S : ZFSet.{0} := a.1.sep fun z ↦ φ.Realize Empty.elim
-      (Fin.snoc (Fin.snoc (fun i ↦ (p i : ZFSet.{0})) a.1) z)
-    have hSM : S ∈ M := (mem_M_iff _).2 (ZFSet.sep_mem_hereditarilyLt _ ((mem_M_iff _).1 a.2))
+    let S : ZFSet.{0} := a.val.sep fun z ↦ φ.Realize Empty.elim
+      (Fin.snoc (Fin.snoc (fun i ↦ (p i : ZFSet.{0})) a.val) z)
+    have hSM : S ∈ M :=
+        (mem_M_iff _).2 (ZFSet.sep_mem_hereditarilyLt _ ((mem_M_iff _).1 a.property))
     refine ⟨⟨S, hSM⟩, fun z ↦ ?_⟩
     let xs : Fin (k + 2) → M := Fin.snoc (Fin.snoc p a) z
-    change z.1 ∈ S ↔ z.1 ∈ a.1 ∧ φ.Realize Empty.elim xs
+    change z.val ∈ S ↔ z.val ∈ a.val ∧ φ.Realize Empty.elim xs
     rw [ZFSet.mem_sep]
     refine and_congr_right fun _ ↦ ?_
     have hzM : (fun i : Fin (k + 2) ↦ (xs i : ZFSet.{0})) =
-        Fin.snoc (Fin.snoc (fun i ↦ (p i : ZFSet.{0})) a.1) z.1 := by
+        Fin.snoc (Fin.snoc (fun i ↦ (p i : ZFSet.{0})) a.val) z.val := by
       funext i; dsimp only [xs]
       refine Fin.lastCases ?_ (Fin.lastCases ?_ fun j ↦ ?_) i
       · simp only [Fin.snoc_last]
@@ -806,48 +807,49 @@ theorem hereditarilyFinite_models_kripkePlatekTheory :
       (by rw [hzM]) |>.symm
   · rw [realize_kpCollectionSentence_iff]; intro p a hcol
     classical
-    choose f hf using fun x : {x : ZFSet.{0} // x ∈ a.1} ↦
-      hcol ⟨x.1, ZFSet.IsTransitiveClass.mem_of_mem a.2 x.2⟩ x.2
-    let b : ZFSet.{0} := ZFSet.range fun x : {x : ZFSet.{0} // x ∈ a.1} ↦ (f x).1
-    have hb_eq : ∀ z : ZFSet.{0}, z ∈ b ↔ ∃ x : {x : ZFSet.{0} // x ∈ a.1},
-        (f x).1 = z := fun z ↦ ZFSet.mem_range
+    choose f hf using fun x : {x : ZFSet.{0} // x ∈ a.val} ↦
+      hcol ⟨x.val, ZFSet.IsTransitiveClass.mem_of_mem a.property x.property⟩ x.property
+    let b : ZFSet.{0} := ZFSet.range fun x : {x : ZFSet.{0} // x ∈ a.val} ↦ (f x).val
+    have hb_eq : ∀ z : ZFSet.{0}, z ∈ b ↔ ∃ x : {x : ZFSet.{0} // x ∈ a.val},
+        (f x).val = z := fun z ↦ ZFSet.mem_range
     have hbM : b ∈ M := by
       rw [mem_M_iff, ZFSet.mem_hereditarilyLt_iff_hereditarily Cardinal.isRegular_aleph0]
       refine ZFSet.hereditarily_iff_transitiveClosure.2 ⟨?_, fun z hz ↦ ?_⟩
-      · have hle : b.card ≤ a.1.card := by
+      · have hle : b.card ≤ a.val.card := by
           have hle1 : Cardinal.lift.{1, 0} b.card ≤
-              Cardinal.mk {x : ZFSet.{0} // x ∈ a.1} := by
+              Cardinal.mk {x : ZFSet.{0} // x ∈ a.val} := by
             rw [← ZFSet.cardinalMk_coe_sort]
             have hsub : (b : Set ZFSet.{0}) ⊆
-                Set.range fun x : {x : ZFSet.{0} // x ∈ a.1} ↦ (f x).1 := by
+                Set.range fun x : {x : ZFSet.{0} // x ∈ a.val} ↦ (f x).val := by
               intro z hz; exact (hb_eq z).1 hz
             exact (Cardinal.mk_le_mk_of_subset hsub).trans Cardinal.mk_range_le
-          have hle2 : Cardinal.mk {x : ZFSet.{0} // x ∈ a.1} = Cardinal.lift.{1, 0} a.1.card :=
+          have hle2 : Cardinal.mk {x : ZFSet.{0} // x ∈ a.val} = Cardinal.lift.{1, 0} a.val.card :=
             ZFSet.cardinalMk_coe_sort
           rw [hle2, Cardinal.lift_le] at hle1; exact hle1
-        exact hle.trans_lt (ZFSet.card_lt_of_mem_hereditarilyLt ((mem_M_iff _).1 a.2))
+        exact hle.trans_lt (ZFSet.card_lt_of_mem_hereditarilyLt ((mem_M_iff _).1 a.property))
       · rcases ZFSet.mem_transitiveClosure_iff_mem_or.1 hz with hz | ⟨w, hw, hzw⟩
         · obtain ⟨x, rfl⟩ := (hb_eq z).1 hz
-          exact ZFSet.card_lt_of_mem_hereditarilyLt ((mem_M_iff (f x).1).1 (f x).2)
+          exact ZFSet.card_lt_of_mem_hereditarilyLt ((mem_M_iff (f x).val).1 (f x).property)
         · obtain ⟨x, rfl⟩ := (hb_eq w).1 hw
-          have hfx_tc : (f x).1.transitiveClosure.card < Cardinal.aleph0 :=
-            ZFSet.mem_hereditarilyLt_iff.1 ((mem_M_iff (f x).1).1 (f x).2)
+          have hfx_tc : (f x).val.transitiveClosure.card < Cardinal.aleph0 :=
+            ZFSet.mem_hereditarilyLt_iff.1 ((mem_M_iff (f x).val).1 (f x).property)
           exact (ZFSet.card_mono ((ZFSet.isTransitive_transitiveClosure _).subset_of_mem
             hzw)).trans_lt hfx_tc
     refine ⟨⟨b, hbM⟩, fun x hxa ↦ ?_⟩
-    have hfx := hf ⟨x.1, hxa⟩
-    refine ⟨f ⟨x.1, hxa⟩, (hb_eq _).2 ⟨⟨x.1, hxa⟩, rfl⟩, ?_⟩
-    simpa [show (⟨x.1, ZFSet.IsTransitiveClass.mem_of_mem a.2 hxa⟩ : M) = x from Subtype.ext rfl]
+    have hfx := hf ⟨x.val, hxa⟩
+    refine ⟨f ⟨x.val, hxa⟩, (hb_eq _).2 ⟨⟨x.val, hxa⟩, rfl⟩, ?_⟩
+    simpa [show (⟨x.val, ZFSet.IsTransitiveClass.mem_of_mem a.property hxa⟩ : M) =
+        x from Subtype.ext rfl]
       using hfx
   · rw [realize_kpFoundationSentence_iff]; intro p ⟨x, hx⟩
     let S : Set ZFSet.{0} := {z : ZFSet.{0} | ∃ hz : z ∈ M,
       φ.Realize Empty.elim (Fin.snoc p ⟨z, hz⟩)}
-    have hS : S.Nonempty := ⟨x.1, x.2, hx⟩
+    have hS : S.Nonempty := ⟨x.val, x.property, hx⟩
     let m := WellFounded.min ZFSet.mem_wf S hS
     have hm : m ∈ S := WellFounded.min_mem ZFSet.mem_wf S hS
     obtain ⟨hmM, hφm⟩ := hm
     refine ⟨⟨m, hmM⟩, hφm, fun y hyx hφy ↦ ?_⟩
-    exact WellFounded.not_lt_min ZFSet.mem_wf S ⟨y.2, hφy⟩ hyx
+    exact WellFounded.not_lt_min ZFSet.mem_wf S ⟨y.property, hφy⟩ hyx
 
 /-- Kripke–Platek set theory `kripkePlatekTheory` is satisfiable (modeled on
 `H_{ℵ₀} = V_ω`). -/

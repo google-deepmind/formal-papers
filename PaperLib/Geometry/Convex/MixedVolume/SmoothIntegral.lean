@@ -50,16 +50,16 @@ private lemma sphere_val_ne_zero {E : Type*} [NormedAddCommGroup E] (u : Metric.
 `{1, ..., n - 1}` of `Fin n`. -/
 def tailIdx {n : ℕ} (hn : 1 ≤ n) (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1)
     (j : Fin (Module.finrank ℝ (ℝ ∙ (u : EuclideanSpace ℝ (Fin n)))ᗮ)) : Fin n :=
-  ⟨(finCongr (finrank_orth_span_sphere hn u) j).1 + 1, by omega⟩
+  ⟨(finCongr (finrank_orth_span_sphere hn u) j).val + 1, by omega⟩
 
 theorem tailIdx_def {n : ℕ} (hn : 1 ≤ n) (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1)
     (j : Fin (Module.finrank ℝ (ℝ ∙ (u : EuclideanSpace ℝ (Fin n)))ᗮ)) :
-    tailIdx hn u j = ⟨(finCongr (finrank_orth_span_sphere hn u) j).1 + 1, by omega⟩ := (rfl)
+    tailIdx hn u j = ⟨(finCongr (finrank_orth_span_sphere hn u) j).val + 1, by omega⟩ := (rfl)
 
 @[simp, grind =]
 theorem val_tailIdx {n : ℕ} (hn : 1 ≤ n) (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1)
     (j : Fin (Module.finrank ℝ (ℝ ∙ (u : EuclideanSpace ℝ (Fin n)))ᗮ)) :
-    (tailIdx hn u j).1 = j.1 + 1 := (rfl)
+    (tailIdx hn u j).val = j.val + 1 := (rfl)
 
 private lemma isC2Plus_finset_sum_pos {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] {s : Finset ι} (hs : s.Nonempty) {K : ι → ConvexBody E}
@@ -101,7 +101,7 @@ theorem smoothMixedIntegral_def {n : ℕ} (hn : 1 ≤ n)
 `K i` (`i.1 ≠ 0`) are `C²_+`. -/
 theorem integrable_smoothMixedIntegrand {n : ℕ} (hn : 1 ≤ n)
     {K : Fin n → ConvexBody (EuclideanSpace ℝ (Fin n))}
-    (hK : ∀ i : Fin n, i.1 ≠ 0 → (K i).IsC2Plus) :
+    (hK : ∀ i : Fin n, i.val ≠ 0 → (K i).IsC2Plus) :
     Integrable (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
       (K ⟨0, hn⟩).innerSupportFun (u : EuclideanSpace ℝ (Fin n)) *
         LinearMap.mixedDiscriminant
@@ -121,13 +121,13 @@ theorem integrable_smoothMixedIntegrand {n : ℕ} (hn : 1 ≤ n)
           have h1 := (K ⟨0, hn⟩).abs_supportFun_sub_le (InnerProductSpace.toDual ℝ E x)
             (InnerProductSpace.toDual ℝ E y)
           rwa [← map_sub, LinearIsometryEquiv.norm_map] at h1).continuous
-    exact hcont.comp continuous_subtype_val
+    exact hcont.comp continuous_subtypeVal
   have hcont2 : Continuous fun u : S ↦
       LinearMap.mixedDiscriminant
         (fun j ↦ tangentialHessian (K (tailIdx hn u j)).innerSupportFun (u : E)) :=
     continuous_mixedDiscriminant_tangentialHessian hn
-      (F := fun k ↦ (K ⟨k.1 + 1, by omega⟩).innerSupportFun)
-      (fun k ↦ (isC2Plus_iff.mp (hK ⟨k.1 + 1, by omega⟩ (by simp))).1)
+      (F := fun k ↦ (K ⟨k.val + 1, by omega⟩).innerSupportFun)
+      (fun k ↦ (isC2Plus_iff.mp (hK ⟨k.val + 1, by omega⟩ (by simp))).1)
       (fun k x c hc ↦ (K _).innerSupportFun_smul_of_nonneg x hc)
   exact (hcont1.mul hcont2).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 
@@ -143,7 +143,7 @@ private lemma sum_powerset_neg_one_pow_card {α : Type*} [DecidableEq α] (s : F
         exact Finset.sum_congr rfl fun t ht ↦ by
           rw [Finset.card_insert_of_notMem (fun h ↦ ha (Finset.mem_powerset.mp ht h)), pow_succ]
           ring
-      rw [hneg, add_neg_cancel, ite_eq_right_iff.mpr fun h ↦ (Finset.insert_ne_empty a s h).elim]
+      rw [hneg, add_neg_cancel, ite_eq_right (Finset.insert_nonempty a s).ne_empty]
     · intro x hx y hy hxy
       have hx' : a ∉ x := fun h ↦ ha (Finset.mem_powerset.mp hx h)
       have hy' : a ∉ y := fun h ↦ ha (Finset.mem_powerset.mp hy h)
@@ -206,21 +206,21 @@ private lemma volume_sum_smul_isC2Plus_pos {n m : ℕ} (hn : 1 ≤ n)
         funext (innerSupportFun_smul (ht r).le (K r)),
       tangentialHessian_const_mul_of_contDiffOn (hK_diff r) (t r) (sphere_val_ne_zero u)]
   let splitEquiv : (Fin n → Fin m) ≃ (Fin m × (Fin (n - 1) → Fin m)) :=
-    { toFun := fun j ↦ (j ⟨0, hn⟩, fun k ↦ j ⟨k.1 + 1, by omega⟩)
-      invFun := fun p i ↦ if h : i.1 = 0 then p.1 else p.2 ⟨i.1 - 1, by omega⟩
+    { toFun := fun j ↦ (j ⟨0, hn⟩, fun k ↦ j ⟨k.val + 1, by omega⟩)
+      invFun := fun p i ↦ if h : i.val = 0 then p.1 else p.2 ⟨i.val - 1, by omega⟩
       left_inv := fun j ↦ funext fun i ↦ by
-        by_cases h : i.1 = 0
+        by_cases h : i.val = 0
         · simp only [h, ↓reduceDIte]; congr 1; exact Fin.ext h.symm
         · simp only [h, ↓reduceDIte]; congr 1; exact Fin.ext (by dsimp; omega)
       right_inv := fun ⟨r, f⟩ ↦ Prod.ext (by simp) (funext fun k ↦ by simp) }
   have hprod_split (j : Fin n → Fin m) :
       (∏ i : Fin n, t (j i)) =
-        t (j ⟨0, hn⟩) * ∏ k : Fin (n - 1), t (j ⟨k.1 + 1, by omega⟩) := by
+        t (j ⟨0, hn⟩) * ∏ k : Fin (n - 1), t (j ⟨k.val + 1, by omega⟩) := by
     let e0 : Fin n ≃ Option (Fin (n - 1)) :=
-      { toFun := fun i ↦ if h : i.1 = 0 then none else some ⟨i.1 - 1, by omega⟩
-        invFun := fun o ↦ o.elim ⟨0, hn⟩ fun k ↦ ⟨k.1 + 1, by omega⟩
+      { toFun := fun i ↦ if h : i.val = 0 then none else some ⟨i.val - 1, by omega⟩
+        invFun := fun o ↦ o.elim ⟨0, hn⟩ fun k ↦ ⟨k.val + 1, by omega⟩
         left_inv := fun i ↦ by
-          by_cases h : i.1 = 0
+          by_cases h : i.val = 0
           · simp only [h, ↓reduceDIte, Option.elim_none]; exact Fin.ext h.symm
           · simp only [h, ↓reduceDIte, Option.elim_some]; exact Fin.ext (by dsimp; omega)
         right_inv := fun o ↦ by cases o <;> simp }
@@ -678,7 +678,7 @@ private lemma integrableOn_collarIntegrand {n : ℕ} (hn : 1 ≤ n)
       rw [Fin.sum_univ_two]; simp [F2]
     rw [hsum, det_sum_smul_eq_sum_linearMap_mixedDiscriminant (finrank_orth_span_sphere hn u)]
   have hcont_h2 : Continuous fun u : S ↦ h₂ (u : E) :=
-    h₂_diff.continuousOn.comp_continuous continuous_subtype_val sphere_val_ne_zero
+    h₂_diff.continuousOn.comp_continuous continuous_subtypeVal sphere_val_ne_zero
   have hdet_nonneg (x : E) (hx : x ∈ U) :
       0 ≤ LinearMap.det (tangentialHessian h₁ (‖x‖⁻¹ • x) +
         (‖x‖ - 1) • tangentialHessian h₂ (‖x‖⁻¹ • x)) := by
@@ -712,33 +712,34 @@ private lemma integrableOn_collarIntegrand {n : ℕ} (hn : 1 ≤ n)
   refine Integrable.mono'
     (integrableOn_const (C := max B₀ 0 * (max B₁ 0 * max t 1 ^ (n - 1))) measure_ball_lt_top.ne)
     ?_ ?_
-  · let projU : U → S := fun x ↦ ⟨‖x.1‖⁻¹ • x.1, mem_sphere_zero_iff_norm.mpr
-      (norm_inv_smul_self_eq_one (norm_pos_iff.mp (lt_trans zero_lt_one x.2)))⟩
+  · let projU : U → S := fun x ↦ ⟨‖x.val‖⁻¹ • x.val, mem_sphere_zero_iff_norm.mpr
+      (norm_inv_smul_self_eq_one (norm_pos_iff.mp (lt_trans zero_lt_one x.property)))⟩
     have hprojU : Continuous projU := Continuous.subtype_mk
-      (((continuous_norm.comp continuous_subtype_val).inv₀ fun x ↦
-        by change ‖x.1‖ ≠ 0; exact (lt_trans zero_lt_one x.2).ne').smul continuous_subtype_val) _
+      (((continuous_norm.comp continuous_subtypeVal).inv₀ fun x ↦
+        by change ‖x.val‖ ≠ 0; exact
+            (lt_trans zero_lt_one x.property).ne').smul continuous_subtypeVal) _
     let g : E → ℝ := fun x ↦ ‖x‖⁻¹ ^ (n - 1) * (h₂ (‖x‖⁻¹ • x) *
       LinearMap.det (tangentialHessian h₁ (‖x‖⁻¹ • x) +
         (‖x‖ - 1) • tangentialHessian h₂ (‖x‖⁻¹ • x)))
     have hg_cont : ContinuousOn g U := by
       rw [continuousOn_iff_continuous_domRestrict, show U.domRestrict g = fun x : U ↦
-          ‖x.1‖⁻¹ ^ (n - 1) * ((fun u : S ↦ h₂ (u : E)) (projU x) *
+          ‖x.val‖⁻¹ ^ (n - 1) * ((fun u : S ↦ h₂ (u : E)) (projU x) *
             ∑ j : Fin (n - 1) → Fin 2, D_md j (projU x) *
-              ∏ i : Fin (n - 1), (if j i = 0 then (1 : ℝ) else ‖x.1‖ - 1)) from
+              ∏ i : Fin (n - 1), (if j i = 0 then (1 : ℝ) else ‖x.val‖ - 1)) from
         funext fun x ↦ by
-          simp only [Set.domRestrict_apply, g, ← hdet_poly (projU x) (‖x.1‖ - 1)]; rfl]
-      have h1 : Continuous fun x : U ↦ ‖x.1‖⁻¹ ^ (n - 1) :=
-        ((continuous_norm.comp continuous_subtype_val).inv₀ fun x ↦
-          by change ‖x.1‖ ≠ 0; exact (lt_trans zero_lt_one x.2).ne').pow _
+          simp only [Set.domRestrict_apply, g, ← hdet_poly (projU x) (‖x.val‖ - 1)]; rfl]
+      have h1 : Continuous fun x : U ↦ ‖x.val‖⁻¹ ^ (n - 1) :=
+        ((continuous_norm.comp continuous_subtypeVal).inv₀ fun x ↦
+          by change ‖x.val‖ ≠ 0; exact (lt_trans zero_lt_one x.property).ne').pow _
       have hfac (j : Fin (n - 1) → Fin 2) (i : Fin (n - 1)) :
-          Continuous fun x : U ↦ if j i = 0 then (1 : ℝ) else ‖x.1‖ - 1 := by
+          Continuous fun x : U ↦ if j i = 0 then (1 : ℝ) else ‖x.val‖ - 1 := by
         by_cases h : j i = 0
         · simp only [h, ↓reduceIte]; exact continuous_const
         · simp only [h, ↓reduceIte]
-          exact (continuous_norm.comp continuous_subtype_val).sub continuous_const
+          exact (continuous_norm.comp continuous_subtypeVal).sub continuous_const
       have hsum_c : Continuous fun x : U ↦
           ∑ j : Fin (n - 1) → Fin 2, D_md j (projU x) *
-            ∏ i : Fin (n - 1), (if j i = 0 then (1 : ℝ) else ‖x.1‖ - 1) := by
+            ∏ i : Fin (n - 1), (if j i = 0 then (1 : ℝ) else ‖x.val‖ - 1) := by
         have := fun j ↦ (hcont_md j).comp hprojU; fun_prop
       exact h1.mul ((hcont_h2.comp hprojU).mul hsum_c)
     exact ((aestronglyMeasurable_indicator_iff hU_open.measurableSet).mpr
@@ -931,12 +932,12 @@ private lemma inner_mixedDiscriminant_integral_eq_zero {n : ℕ} (hn : 2 ≤ n)
     have hcontD := continuous_det_tangentialHessian hn1 hM
     have hint_w : Integrable (fun u : S ↦
         ⟪w, (u : E)⟫ * LinearMap.det (tangentialHessian M.innerSupportFun (u : E))) σ :=
-      ((continuous_const.inner continuous_subtype_val).mul hcontD).integrable_of_hasCompactSupport
+      ((continuous_const.inner continuous_subtypeVal).mul hcontD).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
     have hint_M : Integrable (fun u : S ↦
         M.innerSupportFun (u : E) *
           LinearMap.det (tangentialHessian M.innerSupportFun (u : E))) σ :=
-      ((hM_diff.continuousOn.comp_continuous continuous_subtype_val sphere_val_ne_zero).mul
+      ((hM_diff.continuousOn.comp_continuous continuous_subtypeVal sphere_val_ne_zero).mul
         hcontD).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
     have hrew : (fun u : S ↦ (w +ᵥ M).innerSupportFun (u : E) *
           LinearMap.det (tangentialHessian (w +ᵥ M).innerSupportFun (u : E))) =
@@ -993,7 +994,7 @@ private lemma inner_mixedDiscriminant_integral_eq_zero {n : ℕ} (hn : 2 ≤ n)
             (∑ k ∈ I, T_body k).innerSupportFun from
             (funext fun x ↦ innerSupportFun_finset_sum I T_body x).symm]
       simp_rw [heq_det]
-      exact (((continuous_const.inner continuous_subtype_val).mul
+      exact (((continuous_const.inner continuous_subtypeVal).mul
         (continuous_det_tangentialHessian hn1 hMc2)).const_mul
           _).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
     · rw [Finset.not_nonempty_iff_eq_empty.mp hI]
@@ -1023,19 +1024,19 @@ private lemma inner_mixedDiscriminant_integral_eq_zero {n : ℕ} (hn : 2 ≤ n)
 
 private def twoBodyTail {n : ℕ} (K L : ConvexBody (EuclideanSpace ℝ (Fin n))) :
     Fin n → ConvexBody (EuclideanSpace ℝ (Fin n)) :=
-  fun i ↦ if i.1 = 0 then K else if i.1 = 1 then L else K
+  fun i ↦ if i.val = 0 then K else if i.val = 1 then L else K
 
 /-- Translation invariance of `smoothMixedIntegral` in slot `0` (`n ≥ 2`, `C²_+` tail bodies). -/
 theorem smoothMixedIntegral_vadd_first {n : ℕ} (hn : 2 ≤ n)
     (w : EuclideanSpace ℝ (Fin n)) {M : ConvexBody (EuclideanSpace ℝ (Fin n))}
     {T : Fin n → ConvexBody (EuclideanSpace ℝ (Fin n))}
-    (hT : ∀ i : Fin n, i.1 ≠ 0 → (T i).IsC2Plus) :
+    (hT : ∀ i : Fin n, i.val ≠ 0 → (T i).IsC2Plus) :
     smoothMixedIntegral (by omega) (Function.update T ⟨0, by omega⟩ (w +ᵥ M)) =
       smoothMixedIntegral (by omega) (Function.update T ⟨0, by omega⟩ M) := by
   let E := EuclideanSpace ℝ (Fin n); let S := Metric.sphere (0 : E) 1
   have hn1 : 1 ≤ n := by omega
-  let T_body : Fin (n - 1) → ConvexBody E := fun k ↦ T ⟨k.1 + 1, by omega⟩
-  have hT_c2 (k : Fin (n - 1)) : (T_body k).IsC2Plus := hT ⟨k.1 + 1, by omega⟩ (by simp)
+  let T_body : Fin (n - 1) → ConvexBody E := fun k ↦ T ⟨k.val + 1, by omega⟩
+  have hT_c2 (k : Fin (n - 1)) : (T_body k).IsC2Plus := hT ⟨k.val + 1, by omega⟩ (by simp)
   unfold smoothMixedIntegral; congr 1
   have htail (X : ConvexBody E) (u : S) (j : Fin (Module.finrank ℝ (ℝ ∙ (u : E))ᗮ)) :
       Function.update T ⟨0, hn1⟩ X (tailIdx hn1 u j) =
@@ -1061,7 +1062,7 @@ theorem smoothMixedIntegral_vadd_first {n : ℕ} (hn : 2 ≤ n)
       LinearMap.mixedDiscriminant (fun j ↦ tangentialHessian
         (T_body (finCongr (finrank_orth_span_sphere hn1 u) j)).innerSupportFun (u : E)))
       (volume : Measure E).toSphere :=
-    ((continuous_const.inner continuous_subtype_val).mul hcont_md).integrable_of_hasCompactSupport
+    ((continuous_const.inner continuous_subtypeVal).mul hcont_md).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   have hint2 := integrable_smoothMixedIntegrand hn1 (K := Function.update T ⟨0, hn1⟩ M)
     fun i hi ↦ by
@@ -1157,7 +1158,7 @@ theorem smoothMixedIntegral_two_body_le_of_zero_mem_interior {n : ℕ} (hn : 2 �
     (h0L : (0 : EuclideanSpace ℝ (Fin n)) ∈ interior (L : Set (EuclideanSpace ℝ (Fin n)))) :
     smoothMixedIntegral (by omega) (Function.update (fun _ ↦ K) ⟨0, by omega⟩ L) ≤
       smoothMixedIntegral (by omega)
-        (fun i ↦ if i.1 = 0 then K else if i.1 = 1 then L else K) := by
+        (fun i ↦ if i.val = 0 then K else if i.val = 1 then L else K) := by
   let E := EuclideanSpace ℝ (Fin n); let S := Metric.sphere (0 : E) 1
   have hn1 : 1 ≤ n := by omega
   have : CompactSpace S := isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
@@ -1192,7 +1193,7 @@ theorem smoothMixedIntegral_two_body_le_of_zero_mem_interior {n : ℕ} (hn : 2 �
       exact Finset.sum_congr rfl fun _ _ ↦ by ring
     dsimp only [I_sph]; simp_rw [hpt]
     rw [MeasureTheory.integral_finsetSum _ fun j _ ↦ by
-      refine (((isC2Plus_iff.mp hL).1.continuousOn.comp_continuous continuous_subtype_val
+      refine (((isC2Plus_iff.mp hL).1.continuousOn.comp_continuous continuous_subtypeVal
         sphere_val_ne_zero).mul (continuous_mixedDiscriminant_tangentialHessian hn1
           (fun k ↦ (isC2Plus_iff.mp (hF2_c2 (j k))).1)
           (fun k x c hc ↦ (F2 (j k)).innerSupportFun_smul_of_nonneg x hc))
@@ -1270,7 +1271,7 @@ theorem smoothMixedIntegral_two_body_le_of_zero_mem_interior {n : ℕ} (hn : 2 �
             smoothMixedIntegral hn1 (twoBodyTail K L) := by
         intro r hr
         have hr_ne : r ≠ ⟨0, hn1⟩ := Finset.ne_of_mem_erase hr
-        have hr_val_ne : r.1 ≠ 0 := fun h ↦ hr_ne (Fin.ext h)
+        have hr_val_ne : r.val ≠ 0 := fun h ↦ hr_ne (Fin.ext h)
         unfold smoothMixedIntegral; congr 1
         refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
         have h0_eq : (F2 ∘ fun i : Fin n ↦ if i = r then (1 : Fin 2) else 0) ⟨0, hn1⟩ =
@@ -1281,42 +1282,42 @@ theorem smoothMixedIntegral_two_body_le_of_zero_mem_interior {n : ℕ} (hn : 2 �
         let m_orth := Module.finrank ℝ (ℝ ∙ (u : E))ᗮ
         let e_orth := finCongr (finrank_orth_span_sphere hn1 u)
         let σ_orth : Equiv.Perm (Fin m_orth) :=
-          e_orth.trans ((Equiv.swap (⟨0, by omega⟩ : Fin (n - 1)) ⟨r.1 - 1, by omega⟩).trans
+          e_orth.trans ((Equiv.swap (⟨0, by omega⟩ : Fin (n - 1)) ⟨r.val - 1, by omega⟩).trans
             e_orth.symm)
         rw [← LinearMap.mixedDiscriminant_comp_perm _ σ_orth]
         congr 1; funext j
         rw [Function.comp_apply]
         refine congrArg (fun B : ConvexBody E ↦ tangentialHessian B.innerSupportFun (u : E)) ?_
-        let sw : Equiv.Perm (Fin (n - 1)) := Equiv.swap ⟨0, by omega⟩ ⟨r.1 - 1, by omega⟩
+        let sw : Equiv.Perm (Fin (n - 1)) := Equiv.swap ⟨0, by omega⟩ ⟨r.val - 1, by omega⟩
         set k : Fin (n - 1) := e_orth j
         have he_σ : e_orth (σ_orth j) = sw k := by
           change e_orth (e_orth.symm (sw k)) = sw k
           exact e_orth.apply_symm_apply (sw k)
-        have hval_σ : (tailIdx hn1 u (σ_orth j)).1 = (sw k).1 + 1 := by
+        have hval_σ : (tailIdx hn1 u (σ_orth j)).val = (sw k).val + 1 := by
           rw [val_tailIdx]; exact congrArg (· + 1) (congrArg Fin.val he_σ)
-        have hval_j : (tailIdx hn1 u j).1 = k.1 + 1 := val_tailIdx hn1 u j
+        have hval_j : (tailIdx hn1 u j).val = k.val + 1 := val_tailIdx hn1 u j
         by_cases hk0 : k = ⟨0, by omega⟩
-        · have hsw : sw k = ⟨r.1 - 1, by omega⟩ := by rw [hk0]; exact Equiv.swap_apply_left _ _
+        · have hsw : sw k = ⟨r.val - 1, by omega⟩ := by rw [hk0]; exact Equiv.swap_apply_left _ _
           have h1 : tailIdx hn1 u (σ_orth j) = r := Fin.ext (by rw [hval_σ, hsw]; dsimp; omega)
-          have h2 : (tailIdx hn1 u j).1 = 1 := by rw [hval_j, hk0]
+          have h2 : (tailIdx hn1 u j).val = 1 := by rw [hval_j, hk0]
           rw [Function.comp_apply, h1]
           simp only [F2, twoBodyTail, h2, ↓reduceIte, one_ne_zero]
-        · by_cases hkr : k = ⟨r.1 - 1, by omega⟩
-          · have hr1_ne : (⟨r.1 - 1, by omega⟩ : Fin (n - 1)) ≠ ⟨0, by omega⟩ :=
+        · by_cases hkr : k = ⟨r.val - 1, by omega⟩
+          · have hr1_ne : (⟨r.val - 1, by omega⟩ : Fin (n - 1)) ≠ ⟨0, by omega⟩ :=
               fun h ↦ hk0 (hkr.trans h)
             have hsw : sw k = ⟨0, by omega⟩ := by rw [hkr]; exact Equiv.swap_apply_right _ _
             have hne_r : tailIdx hn1 u (σ_orth j) ≠ r := fun h ↦ hr1_ne (Fin.ext (by
               have := congrArg Fin.val h; rw [hval_σ, hsw] at this; dsimp at this ⊢; omega))
-            have h2_0 : (tailIdx hn1 u j).1 ≠ 0 := by rw [hval_j]; omega
-            have h2_1 : (tailIdx hn1 u j).1 ≠ 1 := fun h ↦ hr1_ne (Fin.ext (by
+            have h2_0 : (tailIdx hn1 u j).val ≠ 0 := by rw [hval_j]; omega
+            have h2_1 : (tailIdx hn1 u j).val ≠ 1 := fun h ↦ hr1_ne (Fin.ext (by
               rw [hval_j, hkr] at h; dsimp at h ⊢; omega))
             rw [Function.comp_apply]
             simp only [F2, hne_r, ↓reduceIte, twoBodyTail, h2_0, h2_1]
           · have hsw : sw k = k := Equiv.swap_apply_of_ne_of_ne hk0 hkr
             have hne_r : tailIdx hn1 u (σ_orth j) ≠ r := fun h ↦ hkr (Fin.ext (by
               have := congrArg Fin.val h; rw [hval_σ, hsw] at this; dsimp at this ⊢; omega))
-            have h2_0 : (tailIdx hn1 u j).1 ≠ 0 := by rw [hval_j]; omega
-            have h2_1 : (tailIdx hn1 u j).1 ≠ 1 := fun h ↦ hk0 (Fin.ext (by
+            have h2_0 : (tailIdx hn1 u j).val ≠ 0 := by rw [hval_j]; omega
+            have h2_1 : (tailIdx hn1 u j).val ≠ 1 := fun h ↦ hk0 (Fin.ext (by
               rw [hval_j] at h; dsimp; omega))
             rw [Function.comp_apply]
             simp only [F2, hne_r, ↓reduceIte, twoBodyTail, h2_0, h2_1]

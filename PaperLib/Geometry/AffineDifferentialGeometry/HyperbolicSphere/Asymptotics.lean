@@ -25,6 +25,11 @@ asymptotic sharp cones, and the Legendre duality package for hyperbolic affine s
   `TauCeti.exists_compact_fundamentalSet_of_isDivisibleConvexCone`.
 - `TauCeti.HasUniqueAsymptoticSharpCone`, `TauCeti.hasUniqueAsymptoticSharpCone_of_exists`,
   `TauCeti.HasLegendreDualInOpenDualCone`.
+
+## References
+
+* Pablo López-Rivera, *A uniform rate of convergence for the entropic potentials in the
+  quadratic Euclidean setting*, arXiv:2502.00084 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -222,15 +227,16 @@ theorem isProperMap_asymptoticProj [FiniteDimensional ℝ V] {C : Set V} (hC : I
       by_contra fun hxC ↦ Set.notMem_empty x ((not_nonempty_iff_eq_empty.mp he) ▸ ⟨hxC, hxS⟩)) :
       (C_Xᶜ ∩ S).Nonempty).mono (inter_subset_inter_left S hC_sub)
   let K_nz : Set {v : V // v ≠ 0} :=
-    {u | u.1 ∈ closure C ∧ u.1 ∈ sphere (0 : V) 1} ∩ (Projectivization.mk' ℝ) ⁻¹' (Subtype.val '' K)
+    {u | u.val ∈ closure C ∧
+        u.val ∈ sphere (0 : V) 1} ∩ (Projectivization.mk' ℝ) ⁻¹' (Subtype.val '' K)
   have hK_vec_comp : IsCompact (Subtype.val '' K_nz) :=
     ((Topology.IsEmbedding.subtypeVal.isCompact_iff.mpr (by
       rw [Set.image_preimage_eq_iff.mpr fun v hv ↦ ⟨⟨v, fun h0 ↦ by simp [h0] at hv⟩, rfl⟩]
       exact isCompact_sphere 0 1)).of_isClosed_subset
-      (((isClosed_closure.preimage continuous_subtype_val).inter
-        (isClosed_sphere.preimage continuous_subtype_val)).inter ((hK.image
-        continuous_subtype_val).isClosed.preimage (Projectivization.continuous_mk' (K := ℝ))))
-      fun _ hu ↦ hu.1.2).image continuous_subtype_val
+      (((isClosed_closure.preimage continuous_subtypeVal).inter
+        (isClosed_sphere.preimage continuous_subtypeVal)).inter ((hK.image
+        continuous_subtypeVal).isClosed.preimage (Projectivization.continuous_mk' (K := ℝ))))
+      fun _ hu ↦ hu.1.2).image continuous_subtypeVal
   let g : X → V := fun x ↦ ‖f x‖⁻¹ • f x
   have hg_maps : ∀ x ∈ S, g x ∈ Subtype.val '' K_nz := fun x hxS ↦ by
     have hfx_ne := hC.ne_zero (hf.mem_cone x); have hn : 0 < ‖f x‖ := norm_pos_iff.mpr hfx_ne
@@ -244,7 +250,7 @@ theorem isProperMap_asymptoticProj [FiniteDimensional ℝ V] {C : Set V} (hC : I
     hK_vec_comp.exists_clusterPt (f := Filter.map g (cocompact X ⊓ 𝓟 S))
       (Filter.le_principal_iff.mpr
         (Filter.mem_map.mpr (Filter.mem_inf_of_right (Filter.mem_principal.mpr hg_maps))))
-  obtain ⟨w, _, hwC, hmk⟩ := mem_projectivizeCone_iff.mp q.2
+  obtain ⟨w, _, hwC, hmk⟩ := mem_projectivizeCone_iff.mp q.property
   obtain ⟨a, ha_pos, ha⟩ := exists_pos_smul_of_mk_eq_mk hC hwC hu_cl
     (by rw [hmk, hq_eq, Projectivization.mk'_eq_mk])
   have hu_C : u ∈ C := (by rw [ha, smul_smul, inv_mul_cancel₀ ha_pos.ne', one_smul] : u = a⁻¹ • w) ▸
@@ -268,7 +274,7 @@ noncomputable def asymptoticProjectiveHomeomorph [FiniteDimensional ℝ V] {C : 
       exact (hray (f x₂) (hf.mem_cone x₂)).unique
         ⟨a, ha_pos, ha⟩ ⟨1, zero_lt_one, (one_smul ℝ _).symm⟩,
     fun q ↦ by
-      obtain ⟨v, _, hvC, hmk⟩ := mem_projectivizeCone_iff.mp q.2
+      obtain ⟨v, _, hvC, hmk⟩ := mem_projectivizeCone_iff.mp q.property
       obtain ⟨x, ⟨t, _, hfx⟩, -⟩ := hray v hvC
       exact ⟨x, Subtype.ext (by dsimp only [πf]; rw [← hmk, Projectivization.mk_eq_mk_iff']
                                 exact ⟨t, hfx.symm⟩)⟩⟩
@@ -306,17 +312,17 @@ theorem exists_compact_fundamentalSet_of_isDivisibleConvexCone [FiniteDimensiona
     rwa [Topology.IsEmbedding.subtypeVal.isCompact_iff, Subtype.image_preimage_coe,
       inter_eq_right.mpr hK₀_sub]
   refine ⟨φ.symm '' (Subtype.val ⁻¹' K₀), hK'.image φ.symm.continuous, fun x ↦ ?_⟩
-  obtain ⟨γ, z, hzK₀, hcov⟩ := hK₀_cov (φ x).1 (φ x).2
+  obtain ⟨γ, z, hzK₀, hcov⟩ := hK₀_cov (φ x).val (φ x).property
   let q : X := φ.symm ⟨z, hK₀_sub hzK₀⟩
   have hq_val : (φ q : ℙ ℝ V) = z := congrArg Subtype.val (φ.apply_symm_apply ⟨z, hK₀_sub hzK₀⟩)
-  change γ.1 • z = (φ x : ℙ ℝ V) at hcov
+  change γ.val • z = (φ x : ℙ ℝ V) at hcov
   rw [← hq_val] at hcov
   dsimp only [φ] at hcov
   rw [coe_asymptoticProjectiveHomeomorph_apply, coe_asymptoticProjectiveHomeomorph_apply,
     Projectivization.smul_mk] at hcov
   obtain ⟨t, ht_pos, hfx⟩ := exists_pos_smul_of_mk_eq_mk hC (hf.mem_cone x)
-    (subset_closure (hCΓ.1.2.1 γ.1 γ.2 (f q) (hf.mem_cone q))) hcov.symm
-  exact ⟨γ.1, γ.2, q, ⟨⟨z, hK₀_sub hzK₀⟩, hzK₀, rfl⟩, t, ht_pos, hfx⟩
+    (subset_closure (hCΓ.1.2.1 γ.val γ.property (f q) (hf.mem_cone q))) hcov.symm
+  exact ⟨γ.val, γ.property, q, ⟨⟨z, hK₀_sub hzK₀⟩, hzK₀, rfl⟩, t, ht_pos, hfx⟩
 
 /-- Unique asymptotic sharp cone predicate. -/
 def HasUniqueAsymptoticSharpCone (f : X → V) : Prop :=

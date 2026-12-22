@@ -56,6 +56,11 @@ and records base cases and hypothesis-sharpness witnesses under standard Lean ax
   `PDE.not_exists_nonneg_isOnePhaseStefanSolution_of_neg_flux`: explicit base cases and
   hypothesis-sharpness witnesses.
 
+## References
+
+* Shumon Koga, Cenk Demir, Miroslav Krstic, *Event-Triggered Safe Stabilizing Boundary Control
+  for the Stefan PDE System with Actuator Dynamics*, arXiv:2210.01454 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -69,7 +74,7 @@ open Filter MeasureTheory Set
 section MainTheorem
 
 /-- **Cannon–Fasano–Primicerio global classical existence and uniqueness for the one-dimensional
-one-phase Stefan problem** (`\label{thm:ops-wp-cannon-fasano-primicerio}`; J. R. Cannon, *The
+one-phase Stefan problem** (; J. R. Cannon, *The
 One-Dimensional Heat Equation*, Ch. 17, Thms. 17.3.1 & 17.4.1, 1984; A. Fasano and M. Primicerio,
 *J. Math. Anal. Appl.* 57, 694–723, 1977; A. Friedman, *Partial Differential Equations of
 Parabolic Type*, Ch. 8, 1964; S. C. Gupta, *The Classical Stefan Problem*, Ch. 3–4, 2017):
@@ -283,7 +288,7 @@ theorem exists_isOnePhaseStefanSolution_with_bounds
   exact ⟨hs_eq.symm, fun t ht ↦ (hT_eq t ht).symm⟩
 
 /-- **Well-posedness, positivity, differential enthalpy balance, and linear interface bounds for
-continuous bounded nonnegative fluxes** (`\label{cor:ops-wp-continuous-flux-well-posed}`): when
+continuous bounded nonnegative fluxes**: when
 $q$ is continuous on $[0, \infty)$ with $0 \le q(t) \le Q$, the unique classical solution satisfies
 $\dot{H}(t) = q(t)$ within $[0, \infty)$ and the global two-sided interface bound
 $s_0 \le s(t) \le s_0 + \frac{\beta}{\alpha}\int_0^{s_0}(T_0(x) - T_{\mathrm{m}})\,\mathrm{d}x +

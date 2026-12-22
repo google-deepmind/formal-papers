@@ -67,6 +67,11 @@ real-scalar sharpness counterexample on `C([0, 1], ℝ)`:
   `realUnitIntervalIntegral_exists_eval`,
   `realUnitIntervalIntegral_isLocalHom`,
   `realUnitIntervalIntegral_not_multiplicative`.
+
+## References
+
+* Antonio M. Peralta, *A note on 2-local representations of C$^*$-algebras*, arXiv:1312.6850
+  (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -112,7 +117,9 @@ private lemma unitizationLiftL1_ne_zero_of_isUnit {A : Type*} [NonUnitalNormedRi
     {u : WithLp 1 (Unitization ℂ A)} (hu : IsUnit u) :
     unitizationLiftL1 φ u ≠ 0 := by
   intro hzero
-  have hu' : IsUnit (WithLp.ofLp u) := hu.map (WithLp.unitizationAlgEquiv ℂ).toRingHom
+  have hu' : IsUnit (WithLp.ofLp u) :=
+    hu.map ((WithLp.unitizationAlgEquiv (𝕜 := ℂ) (A := A) ℂ).toRingEquiv :
+      WithLp 1 (Unitization ℂ A) →+* Unitization ℂ A)
   set r : ℂ := (WithLp.ofLp u).fst
   set a : A := (WithLp.ofLp u).snd
   have hφa : φ a = -r := eq_neg_of_add_eq_zero_right hzero
@@ -426,9 +433,9 @@ noncomputable def realUnitIntervalIntegral : C(Set.Icc (0 : ℝ) 1, ℝ) →ₗ[
     have hg : IntervalIntegrable (fun t ↦ g (Set.projIcc (0 : ℝ) 1 zero_le_one t))
         MeasureTheory.volume 0 1 :=
       (g.continuous.comp continuous_projIcc).intervalIntegrable 0 1
-    simpa only [ContinuousMap.add_apply] using intervalIntegral.integral_add hf hg
+    simpa only [add_apply] using intervalIntegral.integral_add hf hg
   map_smul' c f := by
-    simpa only [ContinuousMap.smul_apply, smul_eq_mul, RingHom.id_apply] using
+    simpa only [smul_apply, smul_eq_mul, RingHom.id_apply] using
       intervalIntegral.integral_const_mul c (fun t ↦ f (Set.projIcc (0 : ℝ) 1 zero_le_one t))
 
 /-- Definitional unfolding of `realUnitIntervalIntegral`. -/
@@ -476,7 +483,7 @@ theorem realUnitIntervalIntegral_not_multiplicative :
     ∃ f : C(Set.Icc (0 : ℝ) 1, ℝ),
       realUnitIntervalIntegral (f * f) ≠
         realUnitIntervalIntegral f * realUnitIntervalIntegral f := by
-  let f : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtype_val⟩
+  let f : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
   refine ⟨f, ?_⟩
   have hf1 : realUnitIntervalIntegral f = 1 / 2 := by
     rw [realUnitIntervalIntegral_apply]

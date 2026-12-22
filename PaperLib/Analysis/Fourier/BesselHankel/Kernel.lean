@@ -13,7 +13,22 @@ import Mathlib.MeasureTheory.Integral.Gamma
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.RingTheory.Polynomial.Pochhammer
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Balance
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CircleOfConvergence
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Contiguous
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CubeArgument
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.LargeParameter
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.ProductZeroOne
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.UnitArgumentThreeTerm
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.WellPoisedSums
 
 /-!
 # Canonical Unitary Hankel Kernel, Gaussian Formula, and Weber's Second Exponential Integral
@@ -280,9 +295,9 @@ theorem measurable_hankelKernel {N : ℕ} (α : Fin N → ℝ) :
   simp only [hankelKernel_def]
   exact Finset.measurable_prod Finset.univ fun j _ ↦
     (measurable_hankelKernel1D (α j)).comp
-      ((((EuclideanSpace.proj j).continuous.comp continuous_subtype_val).measurable.comp
+      ((((EuclideanSpace.proj j).continuous.comp continuous_subtypeVal).measurable.comp
         measurable_fst).mul (((EuclideanSpace.proj j).continuous.comp
-          continuous_subtype_val).measurable.comp measurable_snd))
+          continuous_subtypeVal).measurable.comp measurable_snd))
 
 /-- One-dimensional integral Hankel transform on `(0, ∞)` with weight `x^α`. -/
 def hankelIntegral1D (α : ℝ) (f : ℝ → ℂ) (ξ : ℝ) : ℂ :=

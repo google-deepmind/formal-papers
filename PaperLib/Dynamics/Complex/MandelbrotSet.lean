@@ -4,6 +4,7 @@ public import PaperLib.Dynamics.Complex.GreenFunction
 
 import PaperLib.Dynamics.Complex.KoenigsLinearization
 import PaperLib.Dynamics.Complex.Multiplier.Invariance
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.OpenMapping
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Analysis.Complex.BranchLogRoot
@@ -49,6 +50,11 @@ characterizations and interior inclusions of $\mathcal{C}_1$ and $\mathcal{B}_2$
   `Complex.disjoint_mainCardioid_periodTwoBulb`,
   `Complex.periodTwoBulb_subset_interior_mandelbrotSet`: Fatou's critical-orbit theorem, attracting
   cycle uniqueness, and hyperbolic component characterizations.
+
+## References
+
+* Suzanne Boyd, Alexander J. Mitchell, *The Boundedness Locus and baby Mandelbrot sets for some
+  generalized McMullen maps*, arXiv:2206.10102 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

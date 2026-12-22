@@ -72,6 +72,12 @@ valued in a complex normed space `E`:
 - `MeasureTheory.exists_mem_mellinDomain_one`,
   `MeasureTheory.exists_notMem_mellinDomain_one`: non-vacuity and non-tautology witnesses for
   `mellinDomain` on `ℝ → ℂ`.
+
+## References
+
+* Duc Trong Dang, Van Ha Hoang, Phuc Hung Thai, *Nonparametric density estimation for stationary
+  processes under multiplicative measurement errors*, arXiv:2403.13410 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -63,8 +63,8 @@ private lemma exists_cyclic_arcs_of_isJordanCurve
     (V : Finset S) (hV_sub : (V : Set S) ⊆ C) (hV_card : 2 ≤ V.card) :
     ∃ (vert : Fin V.card ≃ V) (arcs : Fin V.card → C(I, S)),
       (∀ j, Function.Injective (arcs j)) ∧
-      (∀ j, arcs j 0 = (vert j).1) ∧
-      (∀ j, arcs j 1 = (vert ⟨(j.val + 1) % V.card, Nat.mod_lt _ (by omega)⟩).1) ∧
+      (∀ j, arcs j 0 = (vert j).val) ∧
+      (∀ j, arcs j 1 = (vert ⟨(j.val + 1) % V.card, Nat.mod_lt _ (by omega)⟩).val) ∧
       (∀ j, ∀ t ∈ Ioo (0 : I) 1, arcs j t ∉ V) ∧
       (∀ j₁ j₂, j₁ ≠ j₂ →
         ∀ t₁ ∈ Ioo (0 : I) 1, ∀ t₂ : I, arcs j₁ t₁ ≠ arcs j₂ t₂) ∧
@@ -72,11 +72,11 @@ private lemma exists_cyclic_arcs_of_isJordanCurve
   classical
   obtain ⟨hCirc⟩ := isJordanCurve_iff.mp hC
   let circToS : Circle → S := fun c ↦ (hCirc.symm c : S)
-  have hcirc_cont : Continuous circToS := continuous_subtype_val.comp hCirc.symm.continuous
+  have hcirc_cont : Continuous circToS := continuous_subtypeVal.comp hCirc.symm.continuous
   have hcirc_inj : Function.Injective circToS := fun _ _ h ↦ hCirc.symm.injective (Subtype.ext h)
   have hcirc_rng : range circToS = C := by
     ext x; constructor
-    · rintro ⟨c, rfl⟩; exact (hCirc.symm c).2
+    · rintro ⟨c, rfl⟩; exact (hCirc.symm c).property
     · intro hx
       exact ⟨hCirc ⟨x, hx⟩, congrArg Subtype.val (hCirc.symm_apply_apply ⟨x, hx⟩)⟩
   let ang : Circle → ℝ := fun c ↦
@@ -95,9 +95,9 @@ private lemma exists_cyclic_arcs_of_isJordanCurve
     · rw [Circle.exp_add, Circle.exp_arg, Circle.exp_two_pi, mul_one]
   have hang_inj : Function.Injective ang := fun c₁ c₂ h ↦ by
     rw [← hang_exp c₁, ← hang_exp c₂, h]
-  let cOfV : V → Circle := fun v ↦ hCirc ⟨v.1, hV_sub v.2⟩
-  have hcOfV : ∀ v : V, circToS (cOfV v) = v.1 := fun v ↦
-    congrArg Subtype.val (hCirc.symm_apply_apply ⟨v.1, hV_sub v.2⟩)
+  let cOfV : V → Circle := fun v ↦ hCirc ⟨v.val, hV_sub v.property⟩
+  have hcOfV : ∀ v : V, circToS (cOfV v) = v.val := fun v ↦
+    congrArg Subtype.val (hCirc.symm_apply_apply ⟨v.val, hV_sub v.property⟩)
   have hcOfV_inj : Function.Injective cOfV := fun v₁ v₂ h ↦
     Subtype.ext (by rw [← hcOfV v₁, ← hcOfV v₂, h])
   let Θ : Finset ℝ := V.attach.image fun v ↦ ang (cOfV v)
@@ -109,7 +109,7 @@ private lemma exists_cyclic_arcs_of_isJordanCurve
   let θ : ℕ → ℝ := fun j ↦
     if h : j < m then (eΘ ⟨j, h⟩ : ℝ) else (eΘ ⟨0, by omega⟩ : ℝ) + 2 * π
   have hθ_mem : ∀ j : Fin m, θ j.val ∈ Ico (0 : ℝ) (2 * π) := fun j ↦ by
-    have hmem : (eΘ j : ℝ) ∈ Θ := (eΘ j).2
+    have hmem : (eΘ j : ℝ) ∈ Θ := (eΘ j).property
     obtain ⟨v, -, hv⟩ := Finset.mem_image.mp hmem
     have : θ j.val = (eΘ j : ℝ) := by simp [θ, j.isLt]
     rw [this, ← hv]; exact hang_mem _
@@ -135,13 +135,13 @@ private lemma exists_cyclic_arcs_of_isJordanCurve
         simp [θ, hjeq, show 0 < m by omega]
       linarith
   have hθ_V_ex : ∀ j : Fin m, ∃ v : V, ang (cOfV v) = θ j.val := fun j ↦ by
-    have hmem : (eΘ j : ℝ) ∈ Θ := (eΘ j).2
+    have hmem : (eΘ j : ℝ) ∈ Θ := (eΘ j).property
     obtain ⟨v, -, hv⟩ := Finset.mem_image.mp hmem
     exact ⟨v, by simp [θ, j.isLt, hv]⟩
   let vertFun : Fin m → V := fun j ↦ (hθ_V_ex j).choose
   have hvert_ang : ∀ j : Fin m, ang (cOfV (vertFun j)) = θ j.val :=
     fun j ↦ (hθ_V_ex j).choose_spec
-  have hvert_val : ∀ j : Fin m, circToS (Circle.exp (θ j.val)) = (vertFun j).1 := fun j ↦ by
+  have hvert_val : ∀ j : Fin m, circToS (Circle.exp (θ j.val)) = (vertFun j).val := fun j ↦ by
     rw [← hvert_ang j, hang_exp, hcOfV]
   have hvert_inj : Function.Injective vertFun := fun j₁ j₂ h ↦ by
     have hθeq : θ j₁.val = θ j₂.val :=
@@ -157,8 +157,8 @@ private lemma exists_cyclic_arcs_of_isJordanCurve
   let arcs : Fin m → C(I, S) := fun j ↦
     ⟨fun t ↦ circToS (Circle.exp (lin j t)),
       hcirc_cont.comp (Circle.exp.continuous.comp
-        (((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-          (continuous_subtype_val.mul continuous_const)))⟩
+        (((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+          (continuous_subtypeVal.mul continuous_const)))⟩
   have hlin_mono : ∀ j : Fin m, ∀ t₁ t₂ : I, t₁ < t₂ → lin j t₁ < lin j t₂ := by
     intro j t₁ t₂ h
     have hstep : 0 < θ (j.val + 1) - θ j.val := sub_pos.mpr (hθ_strict _ _ (by omega) j.isLt)
@@ -173,7 +173,7 @@ private lemma exists_cyclic_arcs_of_isJordanCurve
       θ j.val ≤ lin j t ∧ lin j t ≤ θ (j.val + 1) := fun j t ↦ by
     have hstep : 0 ≤ θ (j.val + 1) - θ j.val :=
       (sub_pos.mpr (hθ_strict _ _ (by omega) j.isLt)).le
-    have h0 : (0 : ℝ) ≤ (t : ℝ) := t.2.1; have h1 : (t : ℝ) ≤ 1 := t.2.2
+    have h0 : (0 : ℝ) ≤ (t : ℝ) := t.property.1; have h1 : (t : ℝ) ≤ 1 := t.property.2
     dsimp only [lin]; constructor <;> nlinarith
   have hlin_range : ∀ j : Fin m, ∀ t : I,
       θ 0 ≤ lin j t ∧ lin j t ≤ θ 0 + 2 * π := fun j t ↦ by
@@ -217,12 +217,12 @@ private lemma exists_cyclic_arcs_of_isJordanCurve
     · exact (hlin_mono j t₁ t₂ hlt).ne heq
     · exact (hlin_mono j t₂ t₁ hgt).ne heq.symm
   · intro j
-    change circToS (Circle.exp (lin j 0)) = (vertFun j).1
+    change circToS (Circle.exp (lin j 0)) = (vertFun j).val
     have : lin j 0 = θ j.val := by dsimp only [lin]; simp
     rw [this, hvert_val]
   · intro j
     change circToS (Circle.exp (lin j 1)) =
-      (vertFun ⟨(j.val + 1) % m, Nat.mod_lt _ (by omega)⟩).1
+      (vertFun ⟨(j.val + 1) % m, Nat.mod_lt _ (by omega)⟩).val
     have h1 : lin j 1 = θ (j.val + 1) := by dsimp only [lin]; simp
     rw [h1]
     by_cases hlt : j.val + 1 < m
@@ -355,13 +355,13 @@ theorem exists_two_arcs_of_isJordanCurve {S : Type*} [TopologicalSpace S]
     Fin.ext (by simp [j0, j1, hV_card])
   have h10_next : (⟨(j1.val + 1) % V.card, Nat.mod_lt _ (by omega)⟩ : Fin V.card) = j0 :=
     Fin.ext (by simp [j0, j1, hV_card])
-  have hmem0 : (vert j0).1 = p ∨ (vert j0).1 = q := by
-    have h := (vert j0).2
+  have hmem0 : (vert j0).val = p ∨ (vert j0).val = q := by
+    have h := (vert j0).property
     simp only [V, Finset.mem_insert, Finset.mem_singleton] at h; exact h
-  have hmem1 : (vert j1).1 = p ∨ (vert j1).1 = q := by
-    have h := (vert j1).2
+  have hmem1 : (vert j1).val = p ∨ (vert j1).val = q := by
+    have h := (vert j1).property
     simp only [V, Finset.mem_insert, Finset.mem_singleton] at h; exact h
-  have hne01 : (vert j0).1 ≠ (vert j1).1 :=
+  have hne01 : (vert j0).val ≠ (vert j1).val :=
     fun h ↦ hj01 (vert.injective (Subtype.ext h))
   have hmk : ∀ (a₀ a₁ : C(I, S)),
       Function.Injective a₀ → Function.Injective a₁ →
@@ -388,7 +388,8 @@ theorem exists_two_arcs_of_isJordanCurve {S : Type*} [TopologicalSpace S]
         · by_cases ht1 : t₁ = 1
           · right; rw [ht1]; exact γ₁.target
           · exfalso
-            exact hdis t₁ ⟨lt_of_le_of_ne t₁.2.1 (Ne.symm ht0), lt_of_le_of_ne t₁.2.2 ht1⟩
+            exact hdis t₁ ⟨lt_of_le_of_ne t₁.property.1
+                (Ne.symm ht0), lt_of_le_of_ne t₁.property.2 ht1⟩
               t₂ ht₂.symm
       · rintro (rfl | rfl)
         · exact ⟨⟨0, γ₁.source⟩, ⟨0, γ₂.source⟩⟩
@@ -409,12 +410,12 @@ theorem exists_two_arcs_of_isJordanCurve {S : Type*} [TopologicalSpace S]
       · exact Or.inl hj
       · exact Or.inr hj
   rcases hmem0 with hv0 | hv0
-  · have hv1 : (vert j1).1 = q := hmem1.resolve_left (fun h ↦ hne01 (hv0.trans h.symm))
+  · have hv1 : (vert j1).val = q := hmem1.resolve_left (fun h ↦ hne01 (hv0.trans h.symm))
     exact hmk (arcs j0) (arcs j1) (hinj j0) (hinj j1)
       ((h0 j0).trans hv0) ((h1 j0).trans (h01_next ▸ hv1))
       ((h0 j1).trans hv1) ((h1 j1).trans (h10_next ▸ hv0))
       (hdisj j0 j1 hj01) hcov2
-  · have hv1 : (vert j1).1 = p := hmem1.resolve_right (fun h ↦ hne01 (hv0.trans h.symm))
+  · have hv1 : (vert j1).val = p := hmem1.resolve_right (fun h ↦ hne01 (hv0.trans h.symm))
     exact hmk (arcs j1) (arcs j0) (hinj j1) (hinj j0)
       ((h0 j1).trans hv1) ((h1 j1).trans (h10_next ▸ hv0))
       ((h0 j0).trans hv0) ((h1 j0).trans (h01_next ▸ hv1))
@@ -565,17 +566,17 @@ theorem exists_truncate_vertex
   have hCv_J : IsJordanCurve C_v :=
     hΓ_J.image hψ'.continuous.continuousOn hψ'.injective.injOn
   -- Step 3: Crossing points `pPt e` and cyclic subdivision of `C_v`.
-  let pPt : G.incEdges v → S := fun e ↦ G.orientFrom v e.1 (m e)
+  let pPt : G.incEdges v → S := fun e ↦ G.orientFrom v e.val (m e)
   have hpPt_mem_Cv : ∀ e : G.incEdges v, pPt e ∈ C_v := fun e ↦ (hm_cross e).2.1
   have hpPt_notV : ∀ e : G.incEdges v, pPt e ∉ G.verts := fun e ↦ by
-    obtain ⟨s, hs, hse⟩ := G.orientFrom_mem_Ioo_iff v e.1 (hm_cross e).1
-    exact fun hV ↦ G.edge_open_disjoint_verts e.1 s hs (hse ▸ hV)
+    obtain ⟨s, hs, hse⟩ := G.orientFrom_mem_Ioo_iff v e.val (hm_cross e).1
+    exact fun hV ↦ G.edge_open_disjoint_verts e.val s hs (hse ▸ hV)
   have hpPt_inj : Function.Injective pPt := fun e₁ e₂ h ↦ by
     by_contra hne
-    have hne1 : e₁.1 ≠ e₂.1 := fun h1 ↦ hne (Subtype.ext h1)
-    obtain ⟨s₁, hs₁, hse₁⟩ := G.orientFrom_mem_Ioo_iff v e₁.1 (hm_cross e₁).1
-    obtain ⟨s₂, hs₂, hse₂⟩ := G.orientFrom_mem_Ioo_iff v e₂.1 (hm_cross e₂).1
-    exact G.edge_open_disjoint_edge e₁.1 e₂.1 hne1 s₁ hs₁ s₂
+    have hne1 : e₁.val ≠ e₂.val := fun h1 ↦ hne (Subtype.ext h1)
+    obtain ⟨s₁, hs₁, hse₁⟩ := G.orientFrom_mem_Ioo_iff v e₁.val (hm_cross e₁).1
+    obtain ⟨s₂, hs₂, hse₂⟩ := G.orientFrom_mem_Ioo_iff v e₂.val (hm_cross e₂).1
+    exact G.edge_open_disjoint_edge e₁.val e₂.val hne1 s₁ hs₁ s₂
       (hse₁.symm.trans (h.trans hse₂))
   let P : Finset S := Finset.univ.image pPt
   have hP_card : P.card = (G.incEdges v).card := by
@@ -615,21 +616,21 @@ theorem exists_truncate_vertex
         · exact (Set.disjoint_left.mp (he_avoid e he) (mem_range_self t) hx_cb).elim
     · intro hxP
       obtain ⟨e, -, rfl⟩ := Finset.mem_image.mp hxP
-      have hmem : pPt e ∈ range (G.edge e.1) := by
-        rw [← G.range_orientFrom v e.1]; exact mem_range_self (m e)
+      have hmem : pPt e ∈ range (G.edge e.val) := by
+        rw [← G.range_orientFrom v e.val]; exact mem_range_self (m e)
       obtain ⟨t, ht⟩ := hmem
-      exact ⟨(G.mem_carrier_iff _).mpr (Or.inr ⟨e.1, t, ht⟩), hpPt_mem_Cv e⟩
+      exact ⟨(G.mem_carrier_iff _).mpr (Or.inr ⟨e.val, t, ht⟩), hpPt_mem_Cv e⟩
   obtain ⟨vert, arcs, harcs_inj, harcs_0, harcs_1, harcs_open, harcs_disj, harcs_cov⟩ :=
     exists_cyclic_arcs_of_isJordanCurve hCv_J P hP_sub_Cv (by omega)
   -- Step 4: Define truncated edges and build `G' : EmbeddedSurfaceGraph S`.
   let tailParam : G.incEdges v → C(I, I) := fun e ↦
     ⟨fun t ↦ ⟨(1 - (t : ℝ)) * (m e : ℝ) + (t : ℝ),
-      ⟨by have h0 : (0 : ℝ) ≤ (t : ℝ) := t.2.1; have h1 : (t : ℝ) ≤ 1 := t.2.2
-          nlinarith [(m e).2.1],
-       by have h0 : (0 : ℝ) ≤ (t : ℝ) := t.2.1; have h1 : (t : ℝ) ≤ 1 := t.2.2
-          nlinarith [(m e).2.2]⟩⟩,
-      (((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-        continuous_subtype_val).subtype_mk _⟩
+      ⟨by have h0 : (0 : ℝ) ≤ (t : ℝ) := t.property.1; have h1 : (t : ℝ) ≤ 1 := t.property.2
+          nlinarith [(m e).property.1],
+       by have h0 : (0 : ℝ) ≤ (t : ℝ) := t.property.1; have h1 : (t : ℝ) ≤ 1 := t.property.2
+          nlinarith [(m e).property.2]⟩⟩,
+      (((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+        continuous_subtypeVal).subtype_mk _⟩
   have htail_val : ∀ e (t : I),
       (tailParam e t : ℝ) = (1 - (t : ℝ)) * (m e : ℝ) + (t : ℝ) := fun _ _ ↦ rfl
   have htail_0 : ∀ e, tailParam e 0 = m e := fun e ↦ Subtype.ext (by rw [htail_val]; simp)
@@ -691,8 +692,8 @@ theorem exists_truncate_vertex
               Finset.mem_union_left _ (Finset.mem_erase.mpr ⟨h1ne, (G.edge_endpoints e).2⟩)⟩
         | inr j =>
           dsimp only [Sum.elim]
-          exact ⟨Finset.mem_union_right _ (harcs_0 j ▸ (vert j).2),
-            Finset.mem_union_right _ (harcs_1 j ▸ (vert _).2)⟩
+          exact ⟨Finset.mem_union_right _ (harcs_0 j ▸ (vert j).property),
+            Finset.mem_union_right _ (harcs_1 j ▸ (vert _).property)⟩
       edge_open_disjoint_verts := fun i t ht hV ↦ by
         cases h : finSumFinEquiv.symm i with
         | inl e =>
@@ -767,7 +768,7 @@ theorem exists_truncate_vertex
                 obtain ⟨s, hs⟩ := hm; exact (G.mem_carrier_iff _).mpr (Or.inr ⟨e, s, hs⟩)
               refine ⟨hmemG, fun hin ↦ ?_⟩
               have hgt : m ⟨e, he⟩ < tailParam ⟨e, he⟩ t := by
-                have htpos : (0 : ℝ) < (t : ℝ) := lt_of_le_of_ne t.2.1 (Ne.symm fun h0 ↦
+                have htpos : (0 : ℝ) < (t : ℝ) := lt_of_le_of_ne t.property.1 (Ne.symm fun h0 ↦
                   ht0 (Subtype.ext h0))
                 have hm1 : (m ⟨e, he⟩ : ℝ) < 1 := (hm_cross ⟨e, he⟩).1.2
                 change (m ⟨e, he⟩ : ℝ) < (1 - (t : ℝ)) * (m ⟨e, he⟩ : ℝ) + (t : ℝ)
@@ -795,7 +796,7 @@ theorem exists_truncate_vertex
               sub_pos.mpr (hm_cross ⟨e, he⟩).1.2
             let u : I := ⟨((s : ℝ) - (m ⟨e, he⟩ : ℝ)) / (1 - (m ⟨e, he⟩ : ℝ)),
               div_nonneg (sub_nonneg.mpr hle) hm1.le,
-              (div_le_one hm1).mpr (by linarith [s.2.2])⟩
+              (div_le_one hm1).mpr (by linarith [s.property.2])⟩
             have htu : tailParam ⟨e, he⟩ u = s := Subtype.ext (by
               rw [htail_val]; dsimp only [u]; field_simp [hm1.ne']; ring)
             refine (G'.mem_carrier_iff _).mpr (Or.inr ⟨finSumFinEquiv (Sum.inl e), u, ?_⟩)
@@ -830,7 +831,7 @@ theorem exists_truncate_vertex
             have hyV : G.edge e 1 ∈ G.verts := (G.edge_endpoints e).2
             exact hv_avoid _ (Finset.mem_erase.mpr ⟨hyv, hyV⟩) hy_cb
           · have hsub := range_edge_subset_of_mem_isJordanCurve G hCG hC e
-              ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩ hyC
+              ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩ hyC
             rcases (G.mem_incEdges_iff v e).mp he with h0 | h1
             · exact hvC (hsub ⟨0, h0⟩)
             · exact hvC (hsub ⟨1, h1⟩)
@@ -898,17 +899,17 @@ theorem exists_truncate_vertex
                     ((hm_cross ⟨e₂, he₂⟩).2.2.1 t hlt)
             have hW_conn : IsConnected W := by
               have hI1 : IsConnected (Icc (0 : I) (m ⟨e₁, he₁⟩)) :=
-                ⟨⟨0, le_rfl, (m ⟨e₁, he₁⟩).2.1⟩, isPreconnected_Icc⟩
+                ⟨⟨0, le_rfl, (m ⟨e₁, he₁⟩).property.1⟩, isPreconnected_Icc⟩
               have hI2 : IsConnected (Icc (0 : I) (m ⟨e₂, he₂⟩)) :=
-                ⟨⟨0, le_rfl, (m ⟨e₂, he₂⟩).2.1⟩, isPreconnected_Icc⟩
+                ⟨⟨0, le_rfl, (m ⟨e₂, he₂⟩).property.1⟩, isPreconnected_Icc⟩
               have h1 : IsConnected W₁ :=
                 hI1.image _ (G.orientFrom v e₁).continuous.continuousOn
               have h2 : IsConnected W₂ :=
                 hI2.image _ (G.orientFrom v e₂).continuous.continuousOn
               have hv1 : v ∈ W₁ :=
-                ⟨0, ⟨le_rfl, (m ⟨e₁, he₁⟩).2.1⟩, G.orientFrom_zero he₁⟩
+                ⟨0, ⟨le_rfl, (m ⟨e₁, he₁⟩).property.1⟩, G.orientFrom_zero he₁⟩
               have hv2 : v ∈ W₂ :=
-                ⟨0, ⟨le_rfl, (m ⟨e₂, he₂⟩).2.1⟩, G.orientFrom_zero he₂⟩
+                ⟨0, ⟨le_rfl, (m ⟨e₂, he₂⟩).property.1⟩, G.orientFrom_zero he₂⟩
               exact IsConnected.union (H := ⟨v, hv1, hv2⟩) h1 h2
             have hW_diff_conn : IsConnected (W \ {p₁, p₂}) := by
               have hW1' :
@@ -927,7 +928,7 @@ theorem exists_truncate_vertex
                         change p₂ ∈ G.verts
                         rw [← h2, ht0, G.orientFrom_zero he₁]; exact hv)
                     · have htIoo : t ∈ Ioo (0 : I) 1 :=
-                        ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0),
+                        ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0),
                           lt_trans ht.2 (hm_cross ⟨e₁, he₁⟩).1.2⟩
                       obtain ⟨s₁, hs₁, hse₁⟩ := G.orientFrom_mem_Ioo_iff v e₁ htIoo
                       obtain ⟨s₂, -, hse₂⟩ :=
@@ -949,7 +950,7 @@ theorem exists_truncate_vertex
                         change p₁ ∈ G.verts
                         rw [← h1, ht0, G.orientFrom_zero he₂]; exact hv)
                     · have htIoo : t ∈ Ioo (0 : I) 1 :=
-                        ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0),
+                        ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0),
                           lt_trans ht.2 (hm_cross ⟨e₂, he₂⟩).1.2⟩
                       obtain ⟨s₂, hs₂, hse₂⟩ := G.orientFrom_mem_Ioo_iff v e₂ htIoo
                       obtain ⟨s₁, -, hse₁⟩ :=
@@ -985,7 +986,7 @@ theorem exists_truncate_vertex
                   rintro ⟨⟨_, hynot⟩, hyA, hyB⟩
                   exact hynot (hI ▸ ⟨hyA, hyB⟩))
               have hv_in_Wdiff : v ∈ W \ {p₁, p₂} :=
-                ⟨Or.inl ⟨0, ⟨le_rfl, (m ⟨e₁, he₁⟩).2.1⟩, G.orientFrom_zero he₁⟩,
+                ⟨Or.inl ⟨0, ⟨le_rfl, (m ⟨e₁, he₁⟩).property.1⟩, G.orientFrom_zero he₁⟩,
                   hv_not_pair⟩
               have hv_notB : v ∉ range γB := fun hvB ↦ hv_not_pair (hI ▸ ⟨hvA, hvB⟩)
               have hdiff_sub : W \ {p₁, p₂} ⊆ range γA :=
@@ -1028,12 +1029,12 @@ theorem exists_truncate_vertex
                 exact hWsub_conn.image _ γAHomeo.symm.continuous.continuousOn
               have h0T : (0 : I) ∈ T := by
                 change γA 0 ∈ W; rw [γA.source]
-                exact Or.inl ⟨m ⟨e₁, he₁⟩, ⟨(m ⟨e₁, he₁⟩).2.1, le_rfl⟩, rfl⟩
+                exact Or.inl ⟨m ⟨e₁, he₁⟩, ⟨(m ⟨e₁, he₁⟩).property.1, le_rfl⟩, rfl⟩
               have h1T : (1 : I) ∈ T := by
                 change γA 1 ∈ W; rw [γA.target]
-                exact Or.inr ⟨m ⟨e₂, he₂⟩, ⟨(m ⟨e₂, he₂⟩).2.1, le_rfl⟩, rfl⟩
+                exact Or.inr ⟨m ⟨e₂, he₂⟩, ⟨(m ⟨e₂, he₂⟩).property.1, le_rfl⟩, rfl⟩
               rintro _ ⟨t, rfl⟩
-              exact hT_conn.Icc_subset h0T h1T ⟨t.2.1, t.2.2⟩
+              exact hT_conn.Icc_subset h0T h1T ⟨t.property.1, t.property.2⟩
             have hxB : x ∈ range γB := by
               have hxU : x ∈ range γA ∪ range γB := hU ▸ hxC
               exact hxU.resolve_left (fun hxA ↦ hx_not_fill (hW_sub_fill (hγA_eq_W ▸ hxA)))
@@ -1053,7 +1054,7 @@ theorem exists_truncate_vertex
                     have hs_le : s ≤ m ⟨e, he⟩ := by
                       by_contra hgt; push Not at hgt
                       exact (hm_cross ⟨e, he⟩).2.2.2 s hgt (hs ▸ hy_fill)
-                    have hs_pos : (0 : I) < s := lt_of_le_of_ne s.2.1 (Ne.symm fun h0 ↦
+                    have hs_pos : (0 : I) < s := lt_of_le_of_ne s.property.1 (Ne.symm fun h0 ↦
                       hyv (hs.symm.trans (h0 ▸ G.orientFrom_zero he)))
                     have hs_lt1 : s < 1 := lt_of_le_of_lt hs_le (hm_cross ⟨e, he⟩).1.2
                     obtain ⟨u, hu, hsu⟩ := G.orientFrom_mem_Ioo_iff v e ⟨hs_pos, hs_lt1⟩
@@ -1063,8 +1064,8 @@ theorem exists_truncate_vertex
                         ⟨u, hu, hsu.symm.trans hs⟩
                     have hyW : G.edge e t ∈ W := by
                       rcases hee with rfl | rfl
-                      · exact Or.inl ⟨s, ⟨s.2.1, hs_le⟩, hs⟩
-                      · exact Or.inr ⟨s, ⟨s.2.1, hs_le⟩, hs⟩
+                      · exact Or.inl ⟨s, ⟨s.property.1, hs_le⟩, hs⟩
+                      · exact Or.inr ⟨s, ⟨s.property.1, hs_le⟩, hs⟩
                     exact hI ▸ ⟨hγA_eq_W.symm ▸ hyW, hyB⟩
                   · exact (Set.disjoint_left.mp (he_avoid e he) (mem_range_self t) hy_cb).elim
               · rintro (rfl | rfl)
@@ -1174,7 +1175,7 @@ theorem exists_truncate_vertex
           have ht1 : t = 1 := by
             by_contra h1
             obtain ⟨s, hs, hse⟩ := G.orientFrom_mem_Ioo_iff v e
-              ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 h1⟩
+              ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 h1⟩
             exact G.edge_open_disjoint_verts e s hs (hse.symm.trans ht ▸ hw_V)
           exact ht1 ▸ ht
         · exact he
@@ -1202,18 +1203,19 @@ theorem exists_truncate_vertex
               · exact Or.inr (hs1 ▸ hs)
               · exfalso
                 exact G.edge_open_disjoint_verts e s
-                  ⟨lt_of_le_of_ne s.2.1 (Ne.symm hs0), lt_of_le_of_ne s.2.2 hs1⟩ (hs ▸ hw_V)
+                  ⟨lt_of_le_of_ne s.property.1 (Ne.symm hs0), lt_of_le_of_ne s.property.2 hs1⟩
+                      (hs ▸ hw_V)
           · exact hi
         | inr j =>
           rw [h] at hi; simp only [Sum.elim_inr] at hi
           rcases hi with h0 | h1
-          · exact (hw_not_P (h0 ▸ harcs_0 j ▸ (vert j).2)).elim
-          · exact (hw_not_P (h1 ▸ harcs_1 j ▸ (vert _).2)).elim
+          · exact (hw_not_P (h0 ▸ harcs_0 j ▸ (vert j).property)).elim
+          · exact (hw_not_P (h1 ▸ harcs_1 j ▸ (vert _).property)).elim
     have hdeg_new : ∀ w ∈ P, (G'.incEdges w).card = 3 := by
       intro w hwP
       obtain ⟨e_w, -, rfl⟩ := Finset.mem_image.mp hwP
       let k : Fin P.card := vert.symm ⟨pPt e_w, hwP⟩
-      have hk_val : (vert k).1 = pPt e_w := congrArg Subtype.val (vert.apply_symm_apply _)
+      have hk_val : (vert k).val = pPt e_w := congrArg Subtype.val (vert.apply_symm_apply _)
       let kPrev : Fin P.card := ⟨(k.val + P.card - 1) % P.card, Nat.mod_lt _ (by omega)⟩
       have hkPrev_next :
           (⟨(kPrev.val + 1) % P.card, Nat.mod_lt _ (by omega)⟩ : Fin P.card) = k := by
@@ -1234,7 +1236,7 @@ theorem exists_truncate_vertex
         · rw [hk0, zero_add, Nat.mod_eq_of_lt (by omega)] at hv'; omega
         · have hsub : k.val + P.card - 1 = (k.val - 1) + P.card := by omega
           rw [hsub, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)] at hv'; omega
-      let iE : Fin G'.numEdges := finSumFinEquiv (Sum.inl e_w.1)
+      let iE : Fin G'.numEdges := finSumFinEquiv (Sum.inl e_w.val)
       let iOut : Fin G'.numEdges := finSumFinEquiv (Sum.inr k)
       let iIn : Fin G'.numEdges := finSumFinEquiv (Sum.inr kPrev)
       have heq_set : G'.incEdges (pPt e_w) = {iE, iOut, iIn} := by
@@ -1282,9 +1284,10 @@ theorem exists_truncate_vertex
               right; right; dsimp only [iIn]; rw [← hj]; exact (Equiv.symm_apply_eq _).mp h
         · rintro (rfl | rfl | rfl)
           · left
-            change Sum.elim truncEdge arcs (finSumFinEquiv.symm (finSumFinEquiv (Sum.inl e_w.1))) 0
+            change Sum.elim truncEdge arcs (finSumFinEquiv.symm (finSumFinEquiv
+                (Sum.inl e_w.val))) 0
               = pPt e_w
-            simp only [Equiv.symm_apply_apply, Sum.elim_inl, truncEdge, e_w.2, ↓reduceDIte,
+            simp only [Equiv.symm_apply_apply, Sum.elim_inl, truncEdge, e_w.property, ↓reduceDIte,
               ContinuousMap.comp_apply, htail_0]
             rfl
           · left

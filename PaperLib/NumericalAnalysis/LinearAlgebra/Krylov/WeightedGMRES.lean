@@ -36,6 +36,12 @@ Greenbaum--Pták--Strakoš realization theorem in `PrescribedGMRES`).
   `Matrix.sq_energyNorm_sub_weightedGmresIterate_sub_succ`.
 - `Matrix.IsBlockUpperTriangular`, `Matrix.isNestedResidualBasis_iff_exists_isBlockUpperTriangular`.
 - `Matrix.exists_weightedGmresIterate_fin_two`, `Matrix.exists_isBlockUpperTriangular_fin_two`.
+
+## References
+
+* Pierre Matalon, Nicole Spillane, *Any nonincreasing convergence curves are simultaneously
+  possible for GMRES and weighted GMRES, as well as for left and right preconditioned GMRES*,
+  arXiv:2506.17193 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -488,7 +494,7 @@ private lemma krylovSubspace_eq_span_fin (f : Module.End 𝕜 (EuclideanSpace �
     f.krylovSubspace b k = Submodule.span 𝕜 (Set.range fun j : Fin k ↦ (f ^ (j : ℕ)) b) := by
   rw [Module.End.krylovSubspace_def]; congr 1; ext x
   simp only [Set.mem_image, Set.mem_Iio, Set.mem_range]
-  exact ⟨fun ⟨j, hj, hx⟩ ↦ ⟨⟨j, hj⟩, hx⟩, fun ⟨j, hx⟩ ↦ ⟨j.1, j.2, hx⟩⟩
+  exact ⟨fun ⟨j, hj, hx⟩ ↦ ⟨⟨j, hj⟩, hx⟩, fun ⟨j, hx⟩ ↦ ⟨j.val, j.isLt, hx⟩⟩
 
 private lemma linearIndependent_pow_apply_fin_breakdown (A : Matrix I I 𝕜)
     (b : EuclideanSpace 𝕜 I) :
@@ -587,11 +593,11 @@ private lemma span_gramSchmidtNormed_castLE {E : Type*} [NormedAddCommGroup E]
   have himg (f : Fin k → E) :
       Set.range (fun j : Fin i ↦ f (Fin.castLE hi j)) = f '' {j : Fin k | (j : ℕ) < i} := by
     ext y; simp only [Set.mem_range, Set.mem_image, Set.mem_ofPred_eq]
-    exact ⟨fun ⟨j, hj⟩ ↦ ⟨Fin.castLE hi j, j.2, hj⟩,
-      fun ⟨j, hj, hy⟩ ↦ ⟨⟨j.1, hj⟩, by simpa using hy⟩⟩
+    exact ⟨fun ⟨j, hj⟩ ↦ ⟨Fin.castLE hi j, j.isLt, hj⟩,
+      fun ⟨j, hj, hy⟩ ↦ ⟨⟨j.val, hj⟩, by simpa using hy⟩⟩
   rw [himg, himg, InnerProductSpace.span_gramSchmidtNormed]
   rcases eq_or_lt_of_le hi with rfl | hlt
-  · rw [show {j : Fin i | (j : ℕ) < i} = Set.univ from Set.eq_univ_of_forall fun j ↦ j.2,
+  · rw [show {j : Fin i | (j : ℕ) < i} = Set.univ from Set.eq_univ_of_forall fun j ↦ j.isLt,
       Set.image_univ, Set.image_univ, InnerProductSpace.span_gramSchmidt]
   · rw [show {j : Fin k | (j : ℕ) < i} = Set.Iio ⟨i, hlt⟩ from rfl,
       InnerProductSpace.span_gramSchmidt_Iio]
@@ -713,28 +719,28 @@ theorem eq_smul_of_isNestedResidualBasis_weightedOrthonormal {M A : Matrix I I �
     (ho₁ : ∀ i j : Fin m, M.weightedInner (w₁ i) (w₁ j) = if i = j then 1 else 0)
     (ho₂ : ∀ i j : Fin m, M.weightedInner (w₂ i) (w₂ j) = if i = j then 1 else 0)
     (j : Fin m) : ∃ c : 𝕜, ‖c‖ = 1 ∧ w₂ j = c • w₁ j := by
-  have hj1 : j.1 + 1 ≤ m := j.2
+  have hj1 : j.val + 1 ≤ m := j.isLt
   have hw₂_mem : w₂ j ∈ Submodule.span 𝕜
-      (Set.range fun l : Fin (j.1 + 1) ↦ w₁ (Fin.castLE hj1 l)) := by
-    rw [hw₁.2 (j.1 + 1) hj1, ← hw₂.2 (j.1 + 1) hj1]
-    exact Submodule.subset_span ⟨⟨j.1, Nat.lt_succ_self _⟩, rfl⟩
-  have hexp := weightedInner_sum_eq_self_of_mem_span (fun a b : Fin (j.1 + 1) ↦ by
+      (Set.range fun l : Fin (j.val + 1) ↦ w₁ (Fin.castLE hj1 l)) := by
+    rw [hw₁.2 (j.val + 1) hj1, ← hw₂.2 (j.val + 1) hj1]
+    exact Submodule.subset_span ⟨⟨j.val, Nat.lt_succ_self _⟩, rfl⟩
+  have hexp := weightedInner_sum_eq_self_of_mem_span (fun a b : Fin (j.val + 1) ↦ by
     simpa [Fin.ext_iff] using ho₁ (Fin.castLE hj1 a) (Fin.castLE hj1 b)) hw₂_mem
-  have horth_lt (l : Fin j.1) : M.weightedInner (w₁ (Fin.castLE j.2.le l)) (w₂ j) = 0 := by
+  have horth_lt (l : Fin j.val) : M.weightedInner (w₁ (Fin.castLE j.isLt.le l)) (w₂ j) = 0 := by
     obtain ⟨c, hc⟩ := Submodule.mem_span_range_iff_exists_fun 𝕜 |>.mp (show
-      w₁ (Fin.castLE j.2.le l) ∈
-        Submodule.span 𝕜 (Set.range fun r : Fin j.1 ↦ w₂ (Fin.castLE j.2.le r)) from by
-      rw [hw₂.2 j.1 j.2.le, ← hw₁.2 j.1 j.2.le]; exact Submodule.subset_span ⟨l, rfl⟩)
+      w₁ (Fin.castLE j.isLt.le l) ∈
+        Submodule.span 𝕜 (Set.range fun r : Fin j.val ↦ w₂ (Fin.castLE j.isLt.le r)) from by
+      rw [hw₂.2 j.val j.isLt.le, ← hw₁.2 j.val j.isLt.le]; exact Submodule.subset_span ⟨l, rfl⟩)
     rw [← hc]; simp only [weightedInner_def, sum_inner, inner_smul_left]
     refine Finset.sum_eq_zero fun r _ ↦ ?_
     rw [← weightedInner_def, ho₂ _ j,
-      ite_eq_right (fun h ↦ r.isLt.ne (congr_arg Fin.val h) : Fin.castLE j.2.le r ≠ j),
+      ite_eq_right (fun h ↦ r.isLt.ne (congr_arg Fin.val h) : Fin.castLE j.isLt.le r ≠ j),
       mul_zero]
-  have hsum_single : ∑ l : Fin (j.1 + 1),
+  have hsum_single : ∑ l : Fin (j.val + 1),
       M.weightedInner (w₁ (Fin.castLE hj1 l)) (w₂ j) • w₁ (Fin.castLE hj1 l) =
       M.weightedInner (w₁ j) (w₂ j) • w₁ j := by
     rw [Fin.sum_univ_castSucc, Finset.sum_eq_zero (fun l _ ↦ by
-      simpa using congr_arg (· • w₁ (Fin.castLE j.2.le l)) (horth_lt l)), zero_add]; rfl
+      simpa using congr_arg (· • w₁ (Fin.castLE j.isLt.le l)) (horth_lt l)), zero_add]; rfl
   rw [hsum_single] at hexp; refine ⟨M.weightedInner (w₁ j) (w₂ j), ?_, hexp.symm⟩
   have hnorm_one (u : EuclideanSpace 𝕜 I) (hu : M.weightedInner u u = 1) :
       M.energyNorm u = 1 := by
@@ -878,14 +884,14 @@ theorem sq_energyNorm_sub_weightedGmresIterate_eq_sum {M A : Matrix I I 𝕜} (h
         (if (j : ℕ) < min k m then ‖M.weightedInner (w j) b‖ ^ 2 else 0) +
           (if k ≤ (j : ℕ) then ‖M.weightedInner (w j) b‖ ^ 2 else 0) := by
       rcases lt_or_ge (j : ℕ) k with hjk | hkj
-      · simp [lt_min hjk j.2, not_le.mpr hjk]
+      · simp [lt_min hjk j.isLt, not_le.mpr hjk]
       · simp [not_lt.mpr ((min_le_left k m).trans hkj), hkj]
     rw [Finset.sum_congr rfl (fun j _ ↦ hpart j), Finset.sum_add_distrib]
     congr 1; rw [← Finset.sum_filter]
     exact (Finset.sum_bij (fun j _ ↦ Fin.castLE (min_le_right k m) j)
-      (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩)
+      (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩)
       (fun _ _ _ _ h ↦ Fin.castLE_injective _ h)
-      (fun j hj ↦ ⟨⟨j.1, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
+      (fun j hj ↦ ⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
       (fun _ _ ↦ rfl)).symm
   linarith
 
@@ -913,7 +919,7 @@ theorem sq_energyNorm_sub_weightedGmresIterate_sub_succ {M A : Matrix I I 𝕜} 
       · simp [Nat.le_of_lt hgt, hgt]
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   · refine Finset.sum_eq_zero fun i _ ↦ ?_
-    have hij : (i : ℕ) < j := lt_of_lt_of_le i.2 (not_lt.mp hj)
+    have hij : (i : ℕ) < j := lt_of_lt_of_le i.isLt (not_lt.mp hj)
     simp [not_le.mpr hij, not_le.mpr (hij.trans (Nat.lt_succ_self j))]
 
 end NestedResidualBasis
@@ -926,18 +932,18 @@ variable {𝕜 : Type*}
 /-- A square matrix $T \in M_{n \times n}(\mathbb{K})$ is **$m$-block upper triangular** if its
 first $m$ columns vanish strictly below the diagonal ($T_{i j} = 0$ for $j < m$ and $j < i$). -/
 def IsBlockUpperTriangular {n : ℕ} [Zero 𝕜] (m : ℕ) (T : Matrix (Fin n) (Fin n) 𝕜) :
-    Prop := ∀ i j : Fin n, j.1 < m → j.1 < i.1 → T i j = 0
+    Prop := ∀ i j : Fin n, j.val < m → j.val < i.val → T i j = 0
 
 /-- Definitional expansion of `Matrix.IsBlockUpperTriangular`. -/
 theorem isBlockUpperTriangular_def {n : ℕ} [Zero 𝕜] (m : ℕ)
     (T : Matrix (Fin n) (Fin n) 𝕜) :
     IsBlockUpperTriangular m T ↔
-      ∀ i j : Fin n, j.1 < m → j.1 < i.1 → T i j = 0 := by rfl
+      ∀ i j : Fin n, j.val < m → j.val < i.val → T i j = 0 := by rfl
 
 /-- Characterization of `Matrix.IsBlockUpperTriangular`. -/
 @[simp, grind =] theorem isBlockUpperTriangular_iff {n : ℕ} [Zero 𝕜] (m : ℕ)
     (T : Matrix (Fin n) (Fin n) 𝕜) :
-    IsBlockUpperTriangular m T ↔ ∀ i j : Fin n, j.1 < m → j.1 < i.1 → T i j = 0 := by rfl
+    IsBlockUpperTriangular m T ↔ ∀ i j : Fin n, j.val < m → j.val < i.val → T i j = 0 := by rfl
 
 /-- The identity matrix is $m$-block upper triangular for every $m$. -/
 theorem isBlockUpperTriangular_one {n : ℕ} [Zero 𝕜] [One 𝕜] (m : ℕ) :
@@ -981,19 +987,19 @@ theorem isNestedResidualBasis_iff_exists_isBlockUpperTriangular [RCLike 𝕜] {n
       dsimp only [T]; rw [← Matrix.mul_assoc,
         mul_nonsing_inv W (W.isUnit_iff_isUnit_det.mp hW), Matrix.one_mul]
     refine ⟨T, (Matrix.isUnit_nonsing_inv_iff.mpr hW).mul hW', fun i j hjm hij ↦ ?_, hWT⟩
-    have hj1 : j.1 + 1 ≤ m := hjm
+    have hj1 : j.val + 1 ≤ m := hjm
     obtain ⟨c, hc⟩ := Submodule.mem_span_range_iff_exists_fun 𝕜 |>.mp (show
       colW' j ∈ Submodule.span 𝕜
-        (Set.range fun l : Fin (j.1 + 1) ↦ colW (Fin.castLE (hj1.trans hm) l)) from by
-      have hw_j : colW' j ∈ Submodule.span 𝕜 (Set.range fun l : Fin (j.1 + 1) ↦
+        (Set.range fun l : Fin (j.val + 1) ↦ colW (Fin.castLE (hj1.trans hm) l)) from by
+      have hw_j : colW' j ∈ Submodule.span 𝕜 (Set.range fun l : Fin (j.val + 1) ↦
           WithLp.toLp 2 (fun r ↦ W' r (Fin.castLE hm (Fin.castLE hj1 l)))) :=
-        Submodule.subset_span ⟨⟨j.1, Nat.lt_succ_self _⟩, rfl⟩
-      rwa [hw'.2 (j.1 + 1) hj1, ← hw.2 (j.1 + 1) hj1] at hw_j)
+        Submodule.subset_span ⟨⟨j.val, Nat.lt_succ_self _⟩, rfl⟩
+      rwa [hw'.2 (j.val + 1) hj1, ← hw.2 (j.val + 1) hj1] at hw_j)
     have hcol_T : colW' j = W.toEuclideanLin (WithLp.toLp 2 (fun r ↦ T r j)) := by
       rw [hcolW', hWT, toEuclideanLin, toLpLin_mul_same, LinearMap.comp_apply,
         ← toEuclideanLin, toEuclideanLin_single_eq_toLp]
-    rw [← hc, show ∑ l : Fin (j.1 + 1), c l • colW (Fin.castLE (hj1.trans hm) l) =
-      W.toEuclideanLin (∑ l : Fin (j.1 + 1), c l • EuclideanSpace.single
+    rw [← hc, show ∑ l : Fin (j.val + 1), c l • colW (Fin.castLE (hj1.trans hm) l) =
+      W.toEuclideanLin (∑ l : Fin (j.val + 1), c l • EuclideanSpace.single
         (Fin.castLE (hj1.trans hm) l) 1) by simp only [map_sum, map_smul, ← hcolW]] at hcol_T
     have hi_eval := congr_arg (fun v : EuclideanSpace 𝕜 (Fin n) ↦ v i)
       (injective_toEuclideanLin hW hcol_T)
@@ -1021,8 +1027,8 @@ theorem isNestedResidualBasis_iff_exists_isBlockUpperTriangular [RCLike 𝕜] {n
         rw [toEuclideanLin_single_eq_toLp, hvec, map_sum]; simp only [map_smul, ← hcolW]
       rw [hcol_T]; refine Submodule.sum_mem _ fun r _ ↦ ?_
       by_cases hri : (r : ℕ) < i
-      · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨r.1, hri⟩, rfl⟩)
-      · rw [hT r _ (lt_of_lt_of_le j.2 hi) (lt_of_lt_of_le j.2 (not_lt.mp hri)), zero_smul]
+      · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨r.val, hri⟩, rfl⟩)
+      · rw [hT r _ (lt_of_lt_of_le j.isLt hi) (lt_of_lt_of_le j.isLt (not_lt.mp hri)), zero_smul]
         exact Submodule.zero_mem _
     refine Submodule.eq_of_le_of_finrank_eq hle ?_
     have hli₁ := hli_W'.comp (Fin.castLE (hi.trans hm)) (Fin.castLE_injective _)

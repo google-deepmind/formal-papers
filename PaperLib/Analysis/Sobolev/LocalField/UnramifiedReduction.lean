@@ -15,6 +15,11 @@ Jacobian $|z|_L^{-2}$, transfers Kelvin invariance to $D^\alpha$ on $K^n$ (on ge
 integrable functions, $\mathcal{H}_\infty(K^n)$, and $\mathcal{D}(K^n \setminus \{0\})$), and
 verifies a concrete witness on $\mathbb{Q}_2(\zeta_3)$ over $\mathbb{Q}_2$, all under standard
 Lean axioms.
+
+## References
+
+* Alexandra V. Antoniouk, Anatoly N. Kochubei, *Non-Archimedean Kelvin Transformation*,
+  arXiv:2511.02858 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -556,7 +561,7 @@ private lemma rieszPotential_inv_integrand_ae_eq [MeasurableSpace L] [BorelSpace
           (normalizedAbsoluteValue L (x⁻¹ * z - 1) : ℝ) ^ (γ - 1)) • f z := by
   have hne0 : ∀ᵐ z : L ∂(localAddHaar L), z ≠ 0 := by
     rw [ae_iff]
-    simpa using addHaar_singleton_eq_zero_of_isNonarchimedeanLocalField (localAddHaar L) 0
+    simp
   filter_upwards [hne0] with z hz
   have hz0 : (0 : ℝ) < (normalizedAbsoluteValue L z : ℝ) :=
     NNRat.cast_pos.mpr ((normalizedAbsoluteValue L).pos hz)
@@ -851,7 +856,7 @@ private lemma fieldKelvin_vladimirov_integrand_ae_eq [MeasurableSpace L] [BorelS
                 (normalizedAbsoluteValue L x⁻¹ : ℝ) ^ (γ - 1)) : ℝ) : ℂ)) := by
   have hne0 : ∀ᵐ z : L ∂(localAddHaar L), z ≠ 0 := by
     rw [ae_iff]
-    simpa using addHaar_singleton_eq_zero_of_isNonarchimedeanLocalField (localAddHaar L) 0
+    simp
   filter_upwards [hne0] with z hz
   have hx0 : (0 : ℝ) < (normalizedAbsoluteValue L x : ℝ) :=
     NNRat.cast_pos.mpr ((normalizedAbsoluteValue L).pos hx)

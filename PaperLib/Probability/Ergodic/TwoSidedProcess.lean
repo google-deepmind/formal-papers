@@ -44,6 +44,11 @@ upper bounds for extended subadditive cocycles.
   `ProbabilityTheory.isTwoSidedStationaryProcess_constBool`,
   `ProbabilityTheory.not_isTwoSidedErgodicProcess_constBool`,
   `ProbabilityTheory.exists_nontrivial_isTwoSidedErgodicProcess`: concrete witnesses on `Bool`.
+
+## References
+
+* László Györfi, Attila Lovas, Miklós Rásonyi, *On the strong stability of ergodic iterations*,
+  arXiv:2304.04657 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -555,12 +560,12 @@ theorem ergodic_twoSidedShift_of_iIndepFun (m : Measure (ℤ → α)) [IsProbabi
     let sk : Finset ℤ := s.map (addIntEmbedding (k : ℤ))
     have hind_pair := hindep.indepFun_finset s sk (hN k hk) (fun i ↦ measurable_pi_apply i)
     let idxMap : s → sk := fun i ↦
-      Subtype.mk (i.1 + (k : ℤ)) (Finset.mem_map_of_mem (addIntEmbedding (k : ℤ)) i.2)
+      Subtype.mk (i.val + (k : ℤ)) (Finset.mem_map_of_mem (addIntEmbedding (k : ℤ)) i.property)
     let reidx : (∀ _ : sk, α) → (∀ _ : s, α) := fun y i ↦ y (idxMap i)
-    have hind_gk : IndepFun s.restrict (reidx ∘ fun (x : ℤ → α) (j : sk) ↦ x j.1) m :=
+    have hind_gk : IndepFun s.restrict (reidx ∘ fun (x : ℤ → α) (j : sk) ↦ x j.val) m :=
       hind_pair.comp measurable_id (Measurable.of_eval fun i ↦ measurable_pi_apply (idxMap i))
     have hpre_eq : (twoSidedShift α)^[k] ⁻¹' cylinder s S =
-        (reidx ∘ fun (x : ℤ → α) (j : sk) ↦ x j.1) ⁻¹' S := by
+        (reidx ∘ fun (x : ℤ → α) (j : sk) ↦ x j.val) ⁻¹' S := by
       ext x; simp [cylinder, Finset.restrict_def, reidx, idxMap]
     have hmul : m (cylinder s S ∩ (twoSidedShift α)^[k] ⁻¹' cylinder s S) =
         m (cylinder s S) * m ((twoSidedShift α)^[k] ⁻¹' cylinder s S) := by
@@ -637,7 +642,7 @@ private lemma pathLaw_toOneSided_twoSidedExtensionLaw {X : ℕ → Ω → α}
       measurable_bilateralToTwoSidedPath]
   have hcomp : ((fun (x : ℤ → α) (n : ℕ) ↦ x n) ∘ bilateralToTwoSidedPath (α := α)) =
       bilateralProj (TauCeti.Probability.shift α) 0 := by
-    ext y n; change (y.1 (n : ℤ)) 0 = (y.1 0) n
+    ext y n; change (y.val (n : ℤ)) 0 = (y.val 0) n
     have hiter := bilateralExtension_iterate_val y 0 n
     rw [zero_add] at hiter; rw [← hiter, TauCeti.Probability.shift_iterate_apply, zero_add]
   rw [hcomp]; exact (measurePreserving_bilateralProj hX.measurePreserving_shift 0).map_eq

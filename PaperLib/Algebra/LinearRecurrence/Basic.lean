@@ -24,8 +24,8 @@ hypothesis, and the C-finite sequence predicate with concrete witnesses over `�
   for `LinearRecurrence.toInit`.
 * `LinearRecurrence.solSpace_fg`: finite generation of the solution submodule over any commutative
   semiring.
-* `LinearRecurrence.map`, `LinearRecurrence.IsSolution.map`, `LinearRecurrence.charPoly_map`:
-  pushforward of a linear recurrence along a ring homomorphism.
+* `LinearRecurrence.map_id`, `LinearRecurrence.map_comp`: functoriality of `LinearRecurrence.map`
+  along ring homomorphisms.
 * `LinearRecurrence.charPoly_order_zero`, `LinearRecurrence.charPoly_coeff_of_lt`,
   `LinearRecurrence.charPoly_coeff_zero_of_order_pos`: degree-zero and coefficient formulas for
   the characteristic polynomial.
@@ -50,12 +50,17 @@ hypothesis, and the C-finite sequence predicate with concrete witnesses over `�
 * `lem:shift-invariance`: `LinearRecurrence.IsSolution.shift`,
   `LinearRecurrence.shift_mem_solSpace`, `LinearRecurrence.solSpace_fg`
 * `prop:charpoly-divisibility`: `LinearRecurrence.IsSolution.of_charPoly_dvd`,
-  `LinearRecurrence.solSpace_le_of_charPoly_dvd`, `LinearRecurrence.map`,
-  `LinearRecurrence.IsSolution.map`, `LinearRecurrence.charPoly_map`
+  `LinearRecurrence.solSpace_le_of_charPoly_dvd`, `LinearRecurrence.map_id`,
+  `LinearRecurrence.map_comp`
 * `prop:zero-root-shift`: `LinearRecurrence.isSolution_iff_shift_of_charPoly_eq_X_pow_mul`
 * `thm:general-closed-form`:
   `LinearRecurrence.isSolution_iff_exists_eq_sum_eval_mul_pow_of_ge_rootMultiplicity_zero`
 * `def:c-finite-sequence`: `LinearRecurrence.IsCFinite`, `LinearRecurrence.isCFinite_iff`
+
+## References
+
+* Joshua Cooper, Grant Fickes, *Recurrence Ranks and Moment Sequences*, arXiv:2101.00302 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,7 +86,7 @@ theorem shift_mem_solSpace {E : LinearRecurrence R} {u : ℕ → R} (hu : u ∈ 
 /-- Evaluating `E.toInit u` at `i : Fin E.order` returns the `i`-th term of `u`. -/
 @[simp, grind =]
 theorem toInit_apply (E : LinearRecurrence R) (u : E.solSpace) (i : Fin E.order) :
-    E.toInit u i = u.1 i :=
+    E.toInit u i = u.val i :=
   rfl
 
 /-- The underlying sequence of `E.toInit.symm init` is `E.mkSol init`. -/
@@ -96,46 +101,11 @@ theorem solSpace_fg (E : LinearRecurrence R) : E.solSpace.FG := by
   have : Module.Finite R E.solSpace := Module.Finite.of_basis E.basis
   exact Submodule.FG.of_finite
 
-section Map
-
-variable {S : Type*} [CommSemiring S]
-
-/-- Pushforward of a linear recurrence along a ring homomorphism `f : R →+* S`, applying `f` to
-each recurrence coefficient while preserving the order. -/
-@[expose]
-def map (f : R →+* S) (E : LinearRecurrence R) : LinearRecurrence S :=
-  ⟨E.order, f ∘ E.coeffs⟩
-
-/-- Explicit constructor formula for `LinearRecurrence.map`. -/
-theorem map_def (f : R →+* S) (E : LinearRecurrence R) :
-    E.map f = ⟨E.order, f ∘ E.coeffs⟩ :=
-  rfl
-
-/-- Pushing a linear recurrence forward along a ring homomorphism preserves its order. -/
-@[simp, grind =]
-theorem map_order (f : R →+* S) (E : LinearRecurrence R) :
-    (E.map f).order = E.order :=
-  rfl
-
-/-- The `i`-th coefficient of `E.map f` is `f` applied to the `i`-th coefficient of `E`. -/
-@[simp, grind =]
-theorem map_coeffs (f : R →+* S) (E : LinearRecurrence R) (i : Fin (E.map f).order) :
-    (E.map f).coeffs i = f (E.coeffs (i.cast (map_order f E))) :=
-  rfl
-
-/-- Pushing a solution `u` of `E` forward along `f : R →+* S` yields a solution of `E.map f`. -/
-theorem IsSolution.map (f : R →+* S) {E : LinearRecurrence R} {u : ℕ → R} (hu : E.IsSolution u) :
-    (E.map f).IsSolution (f ∘ u) := by
-  intro n
-  change f (u (n + E.order)) = ∑ i : Fin E.order, f (E.coeffs i) * f (u (n + i))
-  simp only [hu n, map_sum, map_mul]
-
-end Map
-
 /-- Pushing a linear recurrence forward along the identity ring homomorphism is the identity. -/
 @[simp]
 theorem map_id (E : LinearRecurrence R) : E.map (RingHom.id R) = E := by
   rcases E with ⟨d, c⟩
+  rw [map_mk]
   rfl
 
 /-- Functoriality of `LinearRecurrence.map` with respect to composition of ring homomorphisms. -/
@@ -143,6 +113,7 @@ theorem map_comp {S T : Type*} [CommSemiring S] [CommSemiring T] (g : S →+* T)
     (E : LinearRecurrence R) :
     (E.map f).map g = E.map (g.comp f) := by
   rcases E with ⟨d, c⟩
+  rw [map_mk, map_mk, map_mk]
   rfl
 
 /-- A sequence `u : ℕ → R` is C-finite (constant-recursive) if it satisfies some homogeneous
@@ -179,14 +150,6 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
-/-- Pushing a linear recurrence forward along a ring homomorphism maps its characteristic
-polynomial via `Polynomial.map`. -/
-@[simp]
-theorem charPoly_map {S : Type*} [CommRing S] (f : R →+* S) (E : LinearRecurrence R) :
-    (E.map f).charPoly = E.charPoly.map f := by
-  simp only [charPoly, Polynomial.map_sub, Polynomial.map_monomial, map_one, Polynomial.map_sum]
-  rfl
-
 /-- Every order-zero linear recurrence has characteristic polynomial `1`. -/
 @[simp]
 theorem charPoly_order_zero (c : Fin 0 → R) :
@@ -196,14 +159,14 @@ theorem charPoly_order_zero (c : Fin 0 → R) :
 /-- For `k < E.order`, the degree-`k` coefficient of `E.charPoly` is `-E.coeffs ⟨k, hk⟩`. -/
 theorem charPoly_coeff_of_lt {E : LinearRecurrence R} {k : ℕ} (hk : k < E.order) :
     E.charPoly.coeff k = -E.coeffs ⟨k, hk⟩ := by
-  rw [charPoly, coeff_sub, coeff_monomial, Finsupp.single_apply, ite_eq_right hk.ne', zero_sub,
+  rw [charPoly, coeff_sub, coeff_monomial, Finsupp.single_apply, ite_eq_right hk.ne, zero_sub,
     finsetSum_coeff]
   have hsum : ∑ i : Fin E.order, (monomial (i : ℕ) (E.coeffs i)).coeff k = E.coeffs ⟨k, hk⟩ := by
     rw [Finset.sum_eq_single ⟨k, hk⟩]
     · simp
     · intro i _ hne
       rw [coeff_monomial, Finsupp.single_apply, ite_eq_right]
-      exact fun hval ↦ hne (Fin.ext hval)
+      exact fun hval ↦ hne (Fin.ext hval.symm)
     · intro hmem
       exact False.elim (hmem (Finset.mem_univ _))
   rw [hsum]
@@ -252,14 +215,14 @@ theorem charPoly_ofMonic {P : R[X]} (hP : P.Monic) :
     rw [coeff_sub, coeff_monomial, Finsupp.single_eq_same, finsetSum_coeff, hP.coeff_natDegree,
       sub_eq_self]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [coeff_monomial, Finsupp.single_apply, ite_eq_right i.isLt.ne]
+    rw [coeff_monomial, Finsupp.single_apply, ite_eq_right i.isLt.ne']
   · rw [coeff_eq_zero_of_natDegree_lt hk]
     change ((monomial P.natDegree 1 : R[X]) -
         ∑ i : Fin P.natDegree, monomial (i : ℕ) (-P.coeff i)).coeff k = 0
-    rw [coeff_sub, coeff_monomial, Finsupp.single_apply, ite_eq_right hk.ne, zero_sub,
+    rw [coeff_sub, coeff_monomial, Finsupp.single_apply, ite_eq_right hk.ne', zero_sub,
       finsetSum_coeff, neg_eq_zero]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [coeff_monomial, Finsupp.single_apply, ite_eq_right (i.isLt.trans hk).ne]
+    rw [coeff_monomial, Finsupp.single_apply, ite_eq_right (i.isLt.trans hk).ne']
 
 /-- Over a nontrivial commutative ring, `ofMonic` is a left inverse to `charPoly`. -/
 @[simp]

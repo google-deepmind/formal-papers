@@ -42,6 +42,11 @@ Hermite Gaussian Fourier identity underlying saddle-point Edgeworth expansions o
 * `ProbabilityTheory.integrable_pow_mul_cexp_neg_half_sq`,
   `ProbabilityTheory.gaussian_fourier_hermite`: Gaussian integrability and Fourier identity for
   probabilists' Hermite polynomials.
+
+## References
+
+* Emmanuel Kammerer, *Depth profile of depth-weighted trees with bounded weights*,
+  arXiv:2607.05366 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -439,7 +444,7 @@ theorem gaussian_fourier_hermite (m : ℕ) (x : ℝ) :
     · dsimp only [J]; rw [gaussian_fourier_hermite_integral_rec (k + 1) x]; push_cast; ring
     · dsimp only [H]
       have hhe := congrArg (Polynomial.aeval x) (Polynomial.hermite_add_two k)
-      simp only [map_sub, map_mul, Polynomial.aeval_X, nsmul_eq_mul] at hhe
+      simp only [map_sub, map_mul, Polynomial.aeval_X] at hhe
       have hhe' : (Polynomial.aeval x (Polynomial.hermite (k + 2)) : ℝ) =
           x * (Polynomial.aeval x (Polynomial.hermite (k + 1)) : ℝ) -
             ((k : ℝ) + 1) * (Polynomial.aeval x (Polynomial.hermite k) : ℝ) := by

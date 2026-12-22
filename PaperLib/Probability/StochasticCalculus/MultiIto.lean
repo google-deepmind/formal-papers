@@ -53,6 +53,12 @@ independent filtered Brownian motions (`ProbabilityTheory.IsFilteredIndepPreBrow
   `ProbabilityTheory.IsFilteredIndepPreBrownian.martingale_sq_indepMultiIto_sub_quadVar`,
   `ProbabilityTheory.IsFilteredIndepPreBrownian.condExp_sq_indepMultiIto_sub`
 * `ProbabilityTheory.IsFilteredIndepPreBrownian.integral_sSup_abs_indepMultiIto_le_bdg`
+
+## References
+
+* Chiara Amorino, Jacek Malecki, Radomyra Shevchenko, *Drift parameter estimation for
+  interacting particle systems with singular repulsion*, arXiv:2610.20090 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -457,7 +463,7 @@ private lemma exists_common_grid_simpleHolding
     have hmem0 : (0 : ℝ≥0) ∈ Set.range e := by
       rw [Finset.range_orderEmbOfFin]; exact Finset.mem_insert_self 0 _
     obtain ⟨k, hk⟩ := hmem0
-    have hle0 : e ⟨0, hm_pos⟩ ≤ 0 := hk ▸ e.monotone (Nat.zero_le k.1)
+    have hle0 : e ⟨0, hm_pos⟩ ≤ 0 := hk ▸ e.monotone (Nat.zero_le k.val)
     simp only [σ, hm_pos, ↓reduceDIte]
     exact le_antisymm hle0 zero_le
   have hσ_mem (x : ℝ≥0) (hx : x ∈ S) : ∃ j ≤ n, σ j = x := by
@@ -872,7 +878,7 @@ theorem martingale_itoIntegral_mul_of_ne (hB : IsFilteredIndepPreBrownian ℱ B 
   let M₂ := hBj.itoIntegral K
   have hM₁ : Martingale M₁ ℱ P := hBi.martingale_itoIntegral hci hH
   have hM₂ : Martingale M₂ ℱ P := hBj.martingale_itoIntegral hcj hK
-  refine ⟨fun t ↦ (hM₁.stronglyAdapted t).mul (hM₂.stronglyAdapted t), fun s t hst ↦ ?_⟩
+  refine ⟨fun t ↦ (hM₁.stronglyAdapted t).mul (hM₂.stronglyAdapted t), fun {s t} hst ↦ ?_⟩
   let D₁ := M₁ t - M₁ s
   let D₂ := M₂ t - M₂ s
   have hS₁ : MemLp (M₁ s) 2 P := hBi.memLp_itoIntegral hci hH s

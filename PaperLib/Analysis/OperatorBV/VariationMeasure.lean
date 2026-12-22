@@ -57,6 +57,11 @@ vector measure `m : VectorMeasure E W` (`HasADerivMeasure` and `aDerivMeasure`):
   `OperatorBV.MemBVA.aDerivMeasure_eq_zero_iff_aTotalVariationOn_eq_zero`.
 * `OperatorBV.aDerivMeasure_const`, `OperatorBV.aDerivMeasure_const_unitBall2D_eq_zero`,
   `OperatorBV.aDerivMeasure_fullGrad_id_unitBall2D`.
+
+## References
+
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,7 +108,7 @@ private theorem restrict_eq_self_of_variation_compl_eq_zero {m : VectorMeasure X
     (hs : MeasurableSet s) (h : m.variation sᶜ = 0) : m.restrict s = m := by
   ext t ht; rw [VectorMeasure.restrict_apply _ hs ht]
   have hzero : m (t ∩ sᶜ) = 0 := by
-    rw [← eNorm_eq_zero, ← le_zero_iff, ← h]
+    rw [← eNorm_eq_zero, ← nonpos_iff_eq_zero, ← h]
     exact (VectorMeasure.eNorm_measure_le_variation m _).trans (measure_mono inter_subset_right)
   calc m (t ∩ s) = m (t ∩ s) + m (t ∩ sᶜ) := by rw [hzero, add_zero]
     _ = m (t ∩ s ∪ t ∩ sᶜ) := (m.of_union
@@ -114,7 +119,7 @@ private theorem restrict_eq_self_of_variation_compl_eq_zero {m : VectorMeasure X
 private theorem restrict_eq_zero_of_variation_eq_zero {m : VectorMeasure X F} {s : Set X}
     (hs : MeasurableSet s) (h : m.variation s = 0) : m.restrict s = 0 := by
   ext t ht
-  rw [VectorMeasure.restrict_apply _ hs ht, zero_apply, ← eNorm_eq_zero, ← le_zero_iff, ← h]
+  rw [VectorMeasure.restrict_apply _ hs ht, zero_apply, ← eNorm_eq_zero, ← nonpos_iff_eq_zero, ← h]
   exact (VectorMeasure.eNorm_measure_le_variation m _).trans (measure_mono inter_subset_right)
 
 private theorem vectorMeasure_restrict_add (m₁ m₂ : VectorMeasure X F) (s : Set X) :
@@ -196,7 +201,7 @@ private lemma zeroExt_coe {Ω : Opens E} (f : C_c(Ω, ℝ)) (x : Ω) : zeroExt f
   Subtype.val_injective.extend_apply _ _ x
 
 private lemma zeroExt_of_notMem {Ω : Opens E} (f : C_c(Ω, ℝ)) {x : E} (hx : x ∉ (Ω : Set E)) :
-    zeroExt f x = 0 := Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.2)
+    zeroExt f x = 0 := Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
 
 private lemma zeroExt_add {Ω : Opens E} (f g : C_c(Ω, ℝ)) (x : E) :
     zeroExt (f + g) x = zeroExt f x + zeroExt g x := by
@@ -215,11 +220,11 @@ private lemma continuous_zeroExt {Ω : Opens E} (f : C_c(Ω, ℝ)) : Continuous 
 
 private lemma tsupport_zeroExt_subset {Ω : Opens E} (f : C_c(Ω, ℝ)) :
     tsupport (zeroExt f) ⊆ (↑) '' tsupport f :=
-  f.hasCompactSupport.tsupport_extend_zero_subset continuous_subtype_val
+  f.hasCompactSupport.tsupport_extend_zero_subset continuous_subtypeVal
 
 private lemma isCompact_image_tsupport {Ω : Opens E} (f : C_c(Ω, ℝ)) :
     IsCompact (((↑) : Ω → E) '' tsupport f) :=
-  f.hasCompactSupport.isCompact.image continuous_subtype_val
+  f.hasCompactSupport.isCompact.image continuous_subtypeVal
 
 private lemma zeroExt_toCompactlySupportedContinuousMap [NormedSpace ℝ E] {Ω : Opens E}
     (φ : 𝓓(Ω, ℝ)) (x : E) : zeroExt φ.toCompactlySupportedContinuousMap x = φ x := by
@@ -486,7 +491,7 @@ private theorem signedMeasure_eq_zero_of_restrict_domain_of_forall_testFunction 
   have _ := Measure.Regular.comap' j.posPart hemb; have _ := Measure.Regular.comap' j.negPart hemb
   have hφ_eq (φ : 𝓓(Ω, ℝ)) : ∫ x : Ω, φ x ∂ν₁ = ∫ x : Ω, φ x ∂ν₂ := by
     have hmap (ν : Measure E) : ∫ x : Ω, φ x ∂(ν.comap Subtype.val) = ∫ y, φ y ∂ν := by
-      rw [← integral_map continuous_subtype_val.aemeasurable φ.continuous.aestronglyMeasurable,
+      rw [← integral_map continuous_subtypeVal.aemeasurable φ.continuous.aestronglyMeasurable,
         hemb.measurableEmbedding.map_comap, Subtype.range_coe]
       exact setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by simp [φ.zero_on_compl hy]
     have hσφ := h φ
@@ -500,11 +505,12 @@ private theorem signedMeasure_eq_zero_of_restrict_domain_of_forall_testFunction 
       refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero_norm (fun n ↦ ?_) (by
         simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (ν.real Set.univ)))
       have hφi : Integrable (fun x : Ω ↦ φ n x) ν := Integrable.of_bound
-        ((φ n).continuous.comp continuous_subtype_val).aestronglyMeasurable
-        ‖(φ n : E →ᵇ ℝ)‖ (.of_forall fun x ↦ (φ n : E →ᵇ ℝ).norm_coe_le_norm x)
+        ((φ n).continuous.comp continuous_subtypeVal).aestronglyMeasurable
+        ‖(φ n).toBoundedContinuousFunction‖
+        (.of_forall fun x ↦ (φ n).toBoundedContinuousFunction.norm_coe_le_norm x)
       rw [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _), ← integral_sub hφi f.integrable]
       have hbd : ∀ x : Ω, ‖(φ n x : ℝ) - f x‖ ≤ 1 / ((n : ℝ) + 1) := fun x ↦ by
-        rw [Real.norm_eq_abs, ← zeroExt_coe f x]; exact hφ n x.1
+        rw [Real.norm_eq_abs, ← zeroExt_coe f x]; exact hφ n x.val
       exact (norm_integral_le_of_norm_le_const (μ := ν) (C := 1 / ((n : ℝ) + 1))
         (.of_forall hbd)).trans_eq (by rw [mul_comm]; ring)
     have ht₁ : Tendsto (fun n ↦ ∫ x : Ω, φ n x ∂ν₁) atTop (𝓝 (∫ x : Ω, f x ∂ν₁)) := ht ν₁
@@ -683,12 +689,12 @@ variable {E V W : Type*}
   {m : VectorMeasure E W}
 
 private theorem exists_isFiniteMeasure_regular_of_abs_le (Ω : Opens E) {C : ℝ} (hC : 0 ≤ C)
-    (T : 𝓓(Ω, ℝ) →ₗ[ℝ] ℝ) (hT : ∀ φ : 𝓓(Ω, ℝ), |T φ| ≤ C * ‖(φ : E →ᵇ ℝ)‖) :
+    (T : 𝓓(Ω, ℝ) →ₗ[ℝ] ℝ) (hT : ∀ φ : 𝓓(Ω, ℝ), |T φ| ≤ C * ‖φ.toBoundedContinuousFunction‖) :
     ∃ ν₁ ν₂ : Measure Ω, IsFiniteMeasure ν₁ ∧ IsFiniteMeasure ν₂ ∧
       ν₁.Regular ∧ ν₂.Regular ∧ ∀ φ : 𝓓(Ω, ℝ), T φ = ∫ x, φ x ∂ν₁ - ∫ x, φ x ∂ν₂ := by
   have hT_bound (φ : 𝓓(Ω, ℝ)) {c : ℝ} (hc0 : 0 ≤ c) (hc : ∀ x, |φ x| ≤ c) : |T φ| ≤ C * c :=
     (hT φ).trans (mul_le_mul_of_nonneg_left ((BoundedContinuousFunction.norm_le hc0).2
-      fun x ↦ by simpa using hc x) hC)
+      fun x ↦ by simpa [TestFunction.coe_toBoundedContinuousFunction] using hc x) hC)
   let approx (f : C_c(Ω, ℝ)) : ℕ → 𝓓(Ω, ℝ) := (exists_approx_testFunction Ω f).choose
   have happrox (f : C_c(Ω, ℝ)) := (exists_approx_testFunction Ω f).choose_spec
   have h0 := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
@@ -757,7 +763,7 @@ private theorem exists_isFiniteMeasure_regular_of_abs_le (Ω : Opens E) {C : ℝ
   have hcompact_le (K : Set Ω) (hK : IsCompact K) :
       ν₁ K ≤ ENNReal.ofReal C ∧ ν₂ K ≤ ENNReal.ofReal C := by
     obtain ⟨χ, hχ1, hχ01⟩ := TestFunction.exists_eventually_eq_one (n := (⊤ : ℕ∞))
-      (hK.image continuous_subtype_val) (Subtype.coe_image_subset _ _)
+      (hK.image continuous_subtypeVal) (Subtype.coe_image_subset _ _)
     let f : C_c(Ω, ℝ) := χ.toCompactlySupportedContinuousMap
     have hfa (x : Ω) : f x = χ x := TestFunction.toCompactlySupportedContinuousMap_apply χ x
     have hf0 (x : Ω) : 0 ≤ f x := hfa x ▸ (hχ01 x).1
@@ -813,11 +819,13 @@ theorem MemBVA.exists_hasADerivMeasure (hu : MemBVA A μ Ω u) :
           dsimp only [Φ]; rw [map_smul]
           exact firstOrderApply_smul _ c ((Φ j φ).contDiff.differentiable (by simp) x),
           real_inner_smul_right, integral_const_mul, smul_eq_mul]; simp }
-    have hT (φ : 𝓓(Ω, ℝ)) : |T φ| ≤ (aTotalVariationOn A μ Ω u).toReal * ‖(φ : E →ᵇ ℝ)‖ := by
+    have hT (φ : 𝓓(Ω, ℝ)) :
+        |T φ| ≤ (aTotalVariationOn A μ Ω u).toReal * ‖φ.toBoundedContinuousFunction‖ := by
       have hbound := ofReal_abs_integral_le_ofReal_mul_aTotalVariationOn (A := A) (μ := μ)
-        (u := u) (toTestFunctionOne (Φ j φ)) (c := ‖(φ : E →ᵇ ℝ)‖) fun x ↦ by
-        change ‖φ x • bW j‖ ≤ ‖(φ : E →ᵇ ℝ)‖
-        rw [norm_smul, bW.orthonormal.1 j, mul_one]; exact (φ : E →ᵇ ℝ).norm_coe_le_norm x
+        (u := u) (toTestFunctionOne (Φ j φ)) (c := ‖φ.toBoundedContinuousFunction‖) fun x ↦ by
+        change ‖φ x • bW j‖ ≤ ‖φ.toBoundedContinuousFunction‖
+        rw [norm_smul, bW.orthonormal.1 j, mul_one]
+        exact φ.toBoundedContinuousFunction.norm_coe_le_norm x
       rw [show |T φ| = |∫ x, ⟪u x, firstOrderApply (adjointSymbolCLM A)
           (toTestFunctionOne (Φ j φ)) x⟫_ℝ ∂μ| by
         dsimp only [T, LinearMap.coe_mk, AddHom.coe_mk]; exact abs_neg _]
@@ -838,8 +846,8 @@ theorem MemBVA.exists_hasADerivMeasure (hu : MemBVA A μ Ω u) :
         ext x; simp
       have hmap (ν : Measure Ω) [IsFiniteMeasure ν] :
           (ν.map Subtype.val).real (s ∩ (Ω : Set E)) = (ν.map Subtype.val).real s := by
-        simp only [measureReal_def, Measure.map_apply continuous_subtype_val.measurable
-          (hs.inter Ω.isOpen.measurableSet), Measure.map_apply continuous_subtype_val.measurable hs,
+        simp only [measureReal_def, Measure.map_apply continuous_subtypeVal.measurable
+          (hs.inter Ω.isOpen.measurableSet), Measure.map_apply continuous_subtypeVal.measurable hs,
           hpre]
       rw [Measure.toSignedMeasure_sub_apply (hs.inter Ω.isOpen.measurableSet),
         Measure.toSignedMeasure_sub_apply hs, hmap (ν₁ j), hmap (ν₂ j)]
@@ -867,8 +875,8 @@ theorem MemBVA.exists_hasADerivMeasure (hu : MemBVA A μ Ω u) :
         Integrable (fun x ↦ (φj j : E → ℝ) x) (ν.map Subtype.val) :=
       (φj j).continuous.integrable_of_hasCompactSupport (φj j).hasCompactSupport
     rw [VectorMeasure.integral_mul_toSignedMeasure_sub (hintM (ν₁ j)) (hintM (ν₂ j)),
-      integral_map continuous_subtype_val.aemeasurable (φj j).continuous.aestronglyMeasurable,
-      integral_map continuous_subtype_val.aemeasurable (φj j).continuous.aestronglyMeasurable,
+      integral_map continuous_subtypeVal.aemeasurable (φj j).continuous.aestronglyMeasurable,
+      integral_map continuous_subtypeVal.aemeasurable (φj j).continuous.aestronglyMeasurable,
       ← hrep j (φj j), neg_neg]
 
 /-- Canonical $\mathbb{A}$-derivative vector measure of `u` on `Ω` when `MemBVA`, else `0`. -/
@@ -1053,18 +1061,18 @@ theorem HasADerivMeasure.variation_le_aTotalVariationOn (hm : HasADerivMeasure A
   set ε : ℝ := D / (3 * (P.card : ℝ) + 1)
   have hε : 0 < ε := div_pos (sub_pos.mpr hreal_lt) (by positivity)
   have _ : m.variation.Regular := Measure.Regular.of_sigmaCompactSpace_of_isLocallyFiniteMeasure _
-  choose K hKp hK hKm using fun p : P ↦ (hPmeas p.1 p.2).exists_isCompact_sdiff_lt
+  choose K hKp hK hKm using fun p : P ↦ (hPmeas p.val p.property).exists_isCompact_sdiff_lt
     (μ := m.variation) (measure_ne_top m.variation _) (ENNReal.ofReal_pos.mpr hε).ne'
   obtain ⟨δ₀, hδ₀, hthick⟩ := exists_thickenings_pairwiseDisjoint K hK fun i j hij ↦
-    (hPdisj i.2 j.2 (Subtype.coe_ne_coe.mpr hij)).mono (hKp i) (hKp j)
+    (hPdisj i.property j.property (Subtype.coe_ne_coe.mpr hij)).mono (hKp i) (hKp j)
   choose Wset hKW hWo hWm using fun p : P ↦
     (hK p).exists_isOpen_lt_add (μ := m.variation) (ENNReal.ofReal_pos.mpr hε).ne'
   let Vset : P → Set E := fun p ↦ Wset p ∩ Metric.thickening δ₀ (K p) ∩ (U : Set E)
   have hVo (p : P) : IsOpen (Vset p) := ((hWo p).inter isOpen_thickening).inter U.isOpen
   have hKV (p : P) : K p ⊆ Vset p := subset_inter (subset_inter (hKW p)
-    (self_subset_thickening hδ₀ (K p))) ((hKp p).trans (hPU p.1 p.2))
+    (self_subset_thickening hδ₀ (K p))) ((hKp p).trans (hPU p.val p.property))
   choose χ hχ01 hχ1 hχV using fun p : P ↦ TestFunction.exists_cutoff_tsupport_subset
-    (n := (⊤ : ℕ∞)) (hK p) (hVo p) (hKV p) (fun _ h ↦ h.2)
+    (n := (⊤ : ℕ∞)) (hK p) ((hVo p).mem_nhdsSet.mpr (hKV p)) ((hKp p).trans (hPU p.val p.property))
   let ψ : P → 𝓓(U, W) := fun p ↦
     TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ (unitDir (m (K p)))) (χ p)
   let φ : 𝓓(U, W) := -∑ p : P, ψ p
@@ -1080,8 +1088,9 @@ theorem HasADerivMeasure.variation_le_aTotalVariationOn (hm : HasADerivMeasure A
             hp₀ (hχV q hm)]
       · intro hm; exact absurd (Finset.mem_univ p₀) hm
     · push Not at hex; simp [fun p ↦ image_eq_zero_of_notMem_tsupport fun hm ↦ hex p (hχV p hm)]
-  have hterm (p : P) : ‖m p.1‖ - 2 * ε ≤ ∫ᵛ x, ψ p x ∂[innerSL ℝ; m] :=
-    cutoff_pair_lower_bound m (hPmeas p.1 p.2) (hKp p) (hK p) (hVo p) (hKV p) hε.le (hKm p).le
+  have hterm (p : P) : ‖m p.val‖ - 2 * ε ≤ ∫ᵛ x, ψ p x ∂[innerSL ℝ; m] :=
+    cutoff_pair_lower_bound m (hPmeas p.val p.property) (hKp p) (hK p) (hVo p) (hKV p) hε.le
+        (hKm p).le
       ((measure_mono (sdiff_subset_sdiff_left fun x (hx : x ∈ Vset p) ↦ hx.1.1)).trans
         (measure_sdiff_lt_of_lt_add (hK p).isClosed.measurableSet.nullMeasurableSet (hKW p)
           (measure_ne_top _ _) (hWm p)).le) (χ p) (hχ01 p) (hχ1 p) (hχV p)
@@ -1097,7 +1106,7 @@ theorem HasADerivMeasure.variation_le_aTotalVariationOn (hm : HasADerivMeasure A
       ∫ x, ⟪u x, firstOrderApply (adjointSymbolCLM A) (toTestFunctionOne φ) x⟫_ℝ ∂μ := by
     rw [hint_pair]
     have hsum_le := Finset.sum_le_sum fun p (_ : p ∈ Finset.univ) ↦ hterm p
-    have hcard : ∑ p : P, (‖m p.1‖ - 2 * ε) = (∑ p ∈ P, ‖m p‖) - 2 * (P.card : ℝ) * ε := by
+    have hcard : ∑ p : P, (‖m p.val‖ - 2 * ε) = (∑ p ∈ P, ‖m p‖) - 2 * (P.card : ℝ) * ε := by
       rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_coe,
         Finset.sum_coe_sort P fun p ↦ ‖m p‖, nsmul_eq_mul]; ring
     have hlt_D : 2 * (P.card : ℝ) * ε < D := by

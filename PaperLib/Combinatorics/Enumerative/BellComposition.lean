@@ -53,9 +53,18 @@ formulas `Calculus.iteratedDerivWithin_comp_eq_sum_incompleteBellPoly` and
 - `Calculus.iteratedDerivWithin_comp_eq_sum_incompleteBellPoly`,
   `Calculus.iteratedDerivWithin_comp_eq_sum_incompleteBellPoly_Icc`,
   `Calculus.iteratedDeriv_comp_eq_sum_incompleteBellPoly`,
-  `Calculus.iteratedDeriv_comp_eq_sum_incompleteBellPoly_Icc`,
-  `Combinatorics.exists_faaDiBrunoBell_witness`: analytic Faà di Bruno formulas in terms of
-  incomplete Bell polynomials and rational/real witnesses.
+  `Calculus.iteratedDeriv_comp_eq_sum_incompleteBellPoly_Icc`: analytic Faà di Bruno formulas in
+  terms of incomplete Bell polynomials.
+
+## References
+
+- L. Comtet, *Advanced Combinatorics*, Springer, 1974.
+- R. P. Stanley, *Enumerative Combinatorics*, Vol. 2, Cambridge Univ. Press, 1999.
+- E. T. Bell, *Exponential polynomials*, Ann. of Math. **35** (1934), no. 2, 258–277.
+- G. Constantine and T. Savits, *A multivariate Faa di Bruno formula with applications*, Trans.
+  Amer. Math. Soc. **348** (1996), 503–520.
+- W. P. Johnson, *The curious history of Faà di Bruno's formula*, Amer. Math. Monthly **109**
+  (2002), 217–234.
 -/
 
 public section
@@ -112,7 +121,7 @@ private lemma toFinpartition_parts {n : ℕ} (c : OrderedFinpartition n) :
 
 private def ofFinpartitionMax {n : ℕ}
     (P : Finpartition (Finset.univ : Finset (Fin n))) : Finset (Fin n) :=
-  P.parts.attach.image (fun B ↦ B.1.max' (P.nonempty_of_mem_parts B.2))
+  P.parts.attach.image (fun B ↦ B.val.max' (P.nonempty_of_mem_parts B.property))
 
 private lemma ofFinpartitionMax_card {n : ℕ}
     (P : Finpartition (Finset.univ : Finset (Fin n))) :
@@ -120,11 +129,11 @@ private lemma ofFinpartitionMax_card {n : ℕ}
   rw [ofFinpartitionMax, Finset.card_image_of_injective, Finset.card_attach]
   intro B₁ B₂ h
   dsimp only at h
-  have hmem₁ : B₁.1.max' (P.nonempty_of_mem_parts B₁.2) ∈ B₁.1 := Finset.max'_mem _ _
-  have hmem₂ : B₁.1.max' (P.nonempty_of_mem_parts B₁.2) ∈ B₂.1 := by
+  have hmem₁ : B₁.val.max' (P.nonempty_of_mem_parts B₁.property) ∈ B₁.val := Finset.max'_mem _ _
+  have hmem₂ : B₁.val.max' (P.nonempty_of_mem_parts B₁.property) ∈ B₂.val := by
     rw [h]
     exact Finset.max'_mem _ _
-  exact Subtype.ext (P.eq_of_mem_parts B₁.2 B₂.2 hmem₁ hmem₂)
+  exact Subtype.ext (P.eq_of_mem_parts B₁.property B₂.property hmem₁ hmem₂)
 
 private def maxEmb {n : ℕ} (P : Finpartition (Finset.univ : Finset (Fin n))) :
     Fin P.parts.card ↪o Fin n :=
@@ -140,10 +149,10 @@ private lemma part_maxEmb_max' {n : ℕ}
     (P.part (maxEmb P m)).max' (P.nonempty_of_mem_parts (part_maxEmb_mem P m)) = maxEmb P m := by
   have hmem : maxEmb P m ∈ ofFinpartitionMax P := Finset.orderEmbOfFin_mem _ _ m
   rcases Finset.mem_image.mp hmem with ⟨B, _, hB⟩
-  have hBmem : maxEmb P m ∈ B.1 := by
+  have hBmem : maxEmb P m ∈ B.val := by
     rw [← hB]
     exact Finset.max'_mem _ _
-  have hpart : P.part (maxEmb P m) = B.1 := P.part_eq_of_mem B.2 hBmem
+  have hpart : P.part (maxEmb P m) = B.val := P.part_eq_of_mem B.property hBmem
   have hmax : ∀ {S T : Finset (Fin n)} (_ : S = T) (h₁ : S.Nonempty) (h₂ : T.Nonempty),
       S.max' h₁ = T.max' h₂ := by
     rintro S _ rfl _ _
@@ -229,7 +238,7 @@ private lemma ofFinpartition_toFinpartition {n : ℕ} (c : OrderedFinpartition n
       (Finset.le_max' _ _ (Finset.mem_image_of_mem (c.emb m)
         (Finset.mem_univ ⟨c.partSize m - 1, Nat.sub_one_lt_of_lt (c.partSize_pos m)⟩)))
     rcases Finset.mem_image.mp hy with ⟨r, _, rfl⟩
-    exact (c.emb_strictMono m).monotone (Nat.le_pred_of_lt r.2)
+    exact (c.emb_strictMono m).monotone (Nat.le_pred_of_lt r.isLt)
   have hPparts : P.parts =
       Finset.univ.image (fun m : Fin c.length ↦ Finset.univ.image (c.emb m)) :=
     toFinpartition_parts c
@@ -459,6 +468,7 @@ theorem incompleteBellPoly_eq_sum_orderedFinpartition (n k : ℕ) (x : ℕ → R
   · intro c _
     exact (OrderedFinpartition.equivFinpartition_prod_card n c x).symm
 
+omit [Algebra ℚ R] in
 /-- Truncated binomial triangular recurrence for incomplete Bell polynomials:
 for $k \le n$,
 $B_{n + 1, k + 1}(x) = \sum_{j = 0}^{n - k} \binom{n}{j} x_{j + 1} B_{n - j, k}(x)$. -/
@@ -872,7 +882,7 @@ theorem derivation_incompleteBellPoly {R A : Type*} [CommRing R] [Algebra ℚ R]
 
 /-- A derivation annihilates the zero-block incomplete Bell polynomial $B_{n, 0}(x)$. -/
 theorem derivation_incompleteBellPoly_zero {R A : Type*} [CommRing R]
-    [CommRing A] [Algebra R A] [Algebra ℚ A]
+    [CommRing A] [Algebra R A]
     (D : Derivation R A A) (n : ℕ) (x : ℕ → A) :
     D (incompleteBellPoly n 0 x) = 0 := by
   cases n with
@@ -1311,13 +1321,12 @@ private lemma iteratedDeriv_exp_add_sq_three :
     incompleteBellPoly_three_three, hf1, hf2, hf3]
   norm_num
 
-/-- Non-vacuity witness combining:
-1. the multivariate polynomial partial derivative identity for `B_{4, 2}(X)`,
-2. vanishing of $B_{3, 2}$ and $2$-associated Stirling agreement $B_{4, 2}(0, 1, 1, \dots) =
-   S_2(4, 2) = 3$ when $x_1 = 0$, and
-3. the smooth real Faà di Bruno composition derivative
-   $(\exp(t^2 + t))'''(0) = 7$. -/
-theorem exists_faaDiBrunoBell_witness :
+-- Non-vacuity witness combining:
+-- 1. the multivariate polynomial partial derivative identity for `B_{4, 2}(X)`,
+-- 2. vanishing of $B_{3, 2}$ and $2$-associated Stirling agreement
+--    $B_{4, 2}(0, 1, 1, \dots) = S_2(4, 2) = 3$ when $x_1 = 0$, and
+-- 3. the smooth real Faà di Bruno composition derivative $(\exp(t^2 + t))'''(0) = 7$.
+example :
     MvPolynomial.pderiv 2
         (incompleteBellPoly 4 2 (MvPolynomial.X : ℕ → MvPolynomial ℕ ℚ)) =
       6 * MvPolynomial.X 2 ∧

@@ -30,6 +30,11 @@ Foundational analytic framework for the two-dimensional Mumford–Shah functiona
 - `MeasureTheory.IsNormalizedSet`, `MeasureTheory.msDirichletEnergy`,
   `MeasureTheory.IsMSDirichletAdmissible`, `MeasureTheory.IsMSDirichletMinimizer`,
   `MeasureTheory.IsNormalizedMSDirichletMinimizer`: normalized crack sets and Dirichlet minimizers.
+
+## References
+
+* Francesco Deangelis, Camillo De Lellis, Matteo Focardi, *A remark on the global minimality of
+  the cracktip*, arXiv:2610.33900 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,7 +259,8 @@ theorem exists_ae_eq_const_of_dirichletEnergyOn_eq_zero {D : Set ℂ}
   have hWc : IsCompact (closure (W : Set ℂ)) := (isCompact_closedBall x (r / 2)).of_isClosed_subset
     isClosed_closure closure_ball_subset_closedBall
   have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨by norm_num⟩
-  obtain ⟨v, hv, hvg⟩ := hu.exists_w1p hDu hWc (hWcl.trans hDΩ)
+  obtain ⟨v, hv, hvg⟩ :=
+    (TauCeti.memWkpLoc_one_iff_memW1pLoc.mp hu).exists_w1p hDu hWc (hWcl.trans hDΩ)
   have hgrad0 : TauCeti.W1p.gradient v = 0 := by
     apply Lp.ext
     filter_upwards [hvg, ae_mono (Measure.restrict_mono (subset_closure.trans hWcl) le_rfl) hDu0,

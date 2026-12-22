@@ -2,6 +2,7 @@ module
 
 public import PaperLib.NumberTheory.ExponentialSum.KusminLandau
 
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
 /-!

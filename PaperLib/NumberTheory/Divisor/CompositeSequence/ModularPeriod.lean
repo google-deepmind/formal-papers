@@ -48,6 +48,11 @@ residue-class reduction (`PaperLib.Nat.isEventuallyPrimeFree_pow_div_of_cert`).
   `PaperLib.Nat.isEventuallyPrimeFree_pow_div_of_all_residues`,
   `PaperLib.Nat.isEventuallyPrimeFree_pow_div_of_cert`: fast certified residue-class reduction with
   concrete test witnesses `(t, d) = (6, 56)` and `(18, 252)`.
+
+## References
+
+* Dan Ismailescu, Yunkyu James Lee, *Polynomially growing integer sequences all whose terms are
+  composite*, arXiv:2501.04851 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

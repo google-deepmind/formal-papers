@@ -34,6 +34,12 @@ witnesses.
   cofinite-ray finiteness and prime-power characterizations on `ℕ+`, with concrete witnesses
   `ArithmeticFunction.arcDigraph_succ_witness` and
   `ArithmeticFunction.exists_pnat_prime_pow_witness`.
+
+## References
+
+* Phakhinkon Napp Phunphayap, Passawan Noppakaew, Prapanpong Pongsriiam, *Directed graphs of
+  integers with arcs determined by an arithmetic function*, arXiv:2303.13017 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

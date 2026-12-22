@@ -81,9 +81,9 @@ private lemma dworkConnMatrix_isDiffSemisimple (p m : ℕ) [Fact p.Prime] (hm : 
     positivity
   let r_c : PosReal := dworkRadius p (m + 1) (dworkC p)
   let r_b : PosReal := dworkRadius p (m + 1) (dworkB p)
-  have hr_c : 1 < r_c.1 := one_lt_dworkRadius_dworkC p m
-  have hr_b : 1 < r_b.1 := one_lt_dworkRadius (Nat.succ_pos m) hB_pos
-  have hr_bc : r_b.1 ≤ (PosReal.pow r_c p).1 :=
+  have hr_c : 1 < r_c.val := one_lt_dworkRadius_dworkC p m
+  have hr_b : 1 < r_b.val := one_lt_dworkRadius (Nat.succ_pos m) hB_pos
+  have hr_bc : r_b.val ≤ (PosReal.pow r_c p).val :=
     (dworkRadius_mono (p := p) (n := m + 1) dworkB_le_p_mul_dworkC).trans_eq
       (dworkRadius_mul p (m + 1) (dworkC p))
   obtain ⟨c₀, hc₀_eq⟩ := exists_norm_rpow_quarter p
@@ -94,14 +94,14 @@ private lemma dworkConnMatrix_isDiffSemisimple (p m : ℕ) [Fact p.Prime] (hm : 
   let α : ℂ_[p] := (dworkGammaSigned p s / c₀) ^ (m + 1)
   have happrox := dworkConnMatrix_norm_approx_at_b (p := p) (m := m) s hc₀_eq
   dsimp only at happrox
-  have hα : ‖α‖ * r_b.1 = 1 := by
+  have hα : ‖α‖ * r_b.val = 1 := by
     have hu := happrox.1
     rwa [norm_smul, TateDisk.norm_T] at hu
   have hG_ss_p := isDiffSemisimple_of_dwork_data (p := p) (n := m + 1) (by omega)
     hr_c hr_b hr_bc (dworkConnMatrixAtPow p m s) (dworkFrobMatrixP p m s)
     (dworkConnMatrixAtPow_evalZero p m s) (dworkFrobMatrixP_evalZero_det_ne_zero p m s)
     (dworkFrobMatrixP_ode p m s) c₀ α hc₀ hα (fun i j => by
-      have hcoef : c₀ ^ ((i.1 : ℤ) - (j.1 : ℤ) - 1) = c₀⁻¹ * c₀ ^ i.1 * c₀⁻¹ ^ j.1 := by
+      have hcoef : c₀ ^ ((i.val : ℤ) - (j.val : ℤ) - 1) = c₀⁻¹ * c₀ ^ i.val * c₀⁻¹ ^ j.val := by
         rw [zpow_sub₀ hc₀_ne, zpow_sub₀ hc₀_ne, zpow_natCast, zpow_natCast, zpow_one, inv_pow]
         field_simp [hc₀_ne]
       have hres : TateDisk.restrict hr_bc (dworkConnMatrixAtPow p m s i j) =
@@ -110,10 +110,10 @@ private lemma dworkConnMatrix_isDiffSemisimple (p m : ℕ) [Fact p.Prime] (hm : 
       have hjord : jordanShiftMatrix ℂ_[p] (m + 1) i j • (1 : TateDisk p r_b) =
           jordanShiftMatrix (TateDisk p r_b) (m + 1) i j := by
         rw [jordanShiftMatrix_apply, jordanShiftMatrix_apply]
-        by_cases hij : i.1 = j.1 + 1
+        by_cases hij : i.val = j.val + 1
         · simp only [hij, ↓reduceIte, one_smul]
         · simp only [hij, ↓reduceIte, zero_smul]
-      have hcond : (i.1 = 0 ∧ j.1 = m + 1 - 1) ↔ (i = 0 ∧ j = Fin.last m) :=
+      have hcond : (i.val = 0 ∧ j.val = m + 1 - 1) ↔ (i = 0 ∧ j = Fin.last m) :=
         ⟨fun ⟨h1, h2⟩ => ⟨Fin.ext h1, Fin.ext (by simp only [Fin.val_last]; omega)⟩,
           fun ⟨h1, h2⟩ => ⟨by rw [h1]; rfl, by rw [h2]; simp⟩⟩
       have hlt : (p : ℝ) ^ (-(1 : ℝ) / 4) < 1 :=
@@ -124,7 +124,7 @@ private lemma dworkConnMatrix_isDiffSemisimple (p m : ℕ) [Fact p.Prime] (hm : 
         (PosReal.one_lt_pow (one_lt_dworkRadiusQ p m d) (Nat.pow_pos hp.pos))) =
       (dworkConnMatrixAtPow p m s).map
         (ofTateDiskField (p := p) (PosReal.one_lt_pow hr_c hp.pos)) := by
-    have hr_pc : 1 < (dworkRadius p (m + 1) ((p : ℝ) * dworkC p)).1 :=
+    have hr_pc : 1 < (dworkRadius p (m + 1) ((p : ℝ) * dworkC p)).val :=
       one_lt_dworkRadius (Nat.succ_pos m) (mul_pos hp_pos dworkC_pos)
     ext i j
     simp only [Matrix.map_apply, G_s]
@@ -257,11 +257,11 @@ private lemma momentZeta_poly_bound {p m d k : ℕ} [Fact p.Prime]
   have hq : 2 ≤ q := two_le_prime_pow p hd
   have hq_pos : 0 < q := by omega
   let r_q : PosReal := dworkRadiusQ p m d
-  have hr_q : 1 < r_q.1 := one_lt_dworkRadiusQ p m d
+  have hr_q : 1 < r_q.val := one_lt_dworkRadiusQ p m d
   let N : ℕ := (m + 1) ^ (2 * k)
   let eIdx : (Fin (2 * k) → Fin (m + 1)) ≃ Fin N :=
     Fintype.equivFinOfCardEq (by simp [N])
-  let sSign : Fin (2 * k) → ℤˣ := fun i => if i.1 < k then 1 else -1
+  let sSign : Fin (2 * k) → ℤˣ := fun i => if i.val < k then 1 else -1
   let G_fac : Fin (2 * k) → Matrix (Fin (m + 1)) (Fin (m + 1)) (TateDisk p (PosReal.pow r_q q)) :=
     fun r => (dworkConnMatrix dworkB_le_p_mul_dworkC le_rfl (sSign r)).map
       (TateDisk.restrict (dworkRadiusQ_pow_le p m hd))
@@ -348,9 +348,9 @@ private lemma momentZeta_poly_bound {p m d k : ℕ} [Fact p.Prime]
       rw [Matrix.map_apply, TateDisk.evalZero_apply, TateDisk.coeff_restrict,
         ← TateDisk.evalZero_apply]
       exact dworkConnMatrix_evalZero dworkB_le_p_mul_dworkC le_rfl (sSign r) i j
-  have hM0_lower : ∀ r (i j : Fin (m + 1)), i.1 < j.1 → TateDisk.evalZero (M_fac r i j) = 0 :=
+  have hM0_lower : ∀ r (i j : Fin (m + 1)), i.val < j.val → TateDisk.evalZero (M_fac r i j) = 0 :=
     fun r i j hij => dworkFrobMatrixQ_evalZero_eq_zero_of_lt p m (sSign r) d hij
-  have hM0_diag : ∀ r (j : Fin (m + 1)), TateDisk.evalZero (M_fac r j j) = (q : ℂ_[p]) ^ j.1 :=
+  have hM0_diag : ∀ r (j : Fin (m + 1)), TateDisk.evalZero (M_fac r j j) = (q : ℂ_[p]) ^ j.val :=
     fun r j => dworkFrobMatrixQ_evalZero_diag p m (sSign r) d j
   have hss_fac : ∀ r : Fin (2 * k),
       IsDiffSemisimple (DiffMod.ofMatrix (overconvergentFieldDeriv p)
@@ -448,7 +448,7 @@ theorem deligne_hyperKloosterman_bound_proof
       -- Extract complex Frobenius eigenvalues `α : Fin (m + 1) → ℂ`
       let M₀ : Matrix (Fin (m + 1)) (Fin (m + 1)) ℂ_[p] :=
         (dworkFrobMatrixQ p m 1 d).map
-          (TateDisk.eval (teichLift p (a₀ : FqSubfield p d 1).1)
+          (TateDisk.eval (teichLift p (a₀ : FqSubfield p d 1).val)
             ((norm_teichLift_le_one _).trans (one_lt_dworkRadiusQ p m d).le))
       obtain ⟨α, hα⟩ := exists_complex_roots_of_padic_matrix_trace hd a₀
         (dworkTheta_one_pow_p (p := p)) (dworkTheta_one_ne_one (p := p))

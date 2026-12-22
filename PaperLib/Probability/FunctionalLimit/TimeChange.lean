@@ -44,6 +44,11 @@ on $D([0, \infty), \mathbb{R})$ (`SkorokhodSpace ℝ`):
   `ProbabilityTheory.SkorokhodSpace.tendstoInDistribution_comp_timeChange_add`,
   `ProbabilityTheory.SkorokhodSpace.tendstoInDistribution_of_uniform_approx_on_Iic`,
   `ProbabilityTheory.SkorokhodSpace.tendstoInMeasure_sup_abs_compTimeChange_sub`
+
+## References
+
+* Nicolas Curien, *Erd\"os-R\'enyi Poissonized*, arXiv:2211.01828 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -341,12 +346,13 @@ theorem aemeasurable_iff_eval {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   rcases isEmpty_or_nonempty Ω with hΩ | ⟨⟨_⟩⟩
   · exact (Measurable.of_discrete (f := f)).aemeasurable
   let Q := {q : ℚ // 0 ≤ q}
-  let g (q : Q) : Ω → ℝ := (hf (Real.toNNReal (q.1 : ℝ))).mk (fun ω ↦ f ω (Real.toNNReal (q.1 : ℝ)))
-  have hg_meas (q : Q) : Measurable (g q) := (hf (Real.toNNReal (q.1 : ℝ))).measurable_mk
-  let M (q : Q) : Set Ω := toMeasurable P {ω | f ω (Real.toNNReal (q.1 : ℝ)) ≠ g q ω}
+  let g (q : Q) : Ω → ℝ :=
+      (hf (Real.toNNReal (q.val : ℝ))).mk (fun ω ↦ f ω (Real.toNNReal (q.val : ℝ)))
+  have hg_meas (q : Q) : Measurable (g q) := (hf (Real.toNNReal (q.val : ℝ))).measurable_mk
+  let M (q : Q) : Set Ω := toMeasurable P {ω | f ω (Real.toNNReal (q.val : ℝ)) ≠ g q ω}
   let N : Set Ω := ⋃ q : Q, M q
   have hN_null : P N = 0 := measure_iUnion_null fun q ↦
-    (measure_toMeasurable _).trans (ae_iff.mp (hf (Real.toNNReal (q.1 : ℝ))).ae_eq_mk)
+    (measure_toMeasurable _).trans (ae_iff.mp (hf (Real.toNNReal (q.val : ℝ))).ae_eq_mk)
   have hN_meas : MeasurableSet N := MeasurableSet.iUnion fun _ ↦ measurableSet_toMeasurable _ _
   classical
   let f' : Ω → SkorokhodSpace ℝ := fun ω ↦ if ω ∈ N then 0 else f ω
@@ -360,7 +366,7 @@ theorem aemeasurable_iff_eval {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     · simp [f', hm, hω]
     · have heq (m : ℕ) : hm m ω = f ω (Real.toNNReal ((approxRightRat m t : ℚ) : ℝ)) := by
         let q : Q := ⟨approxRightRat m t, approxRightRat_nonneg m t⟩
-        have hfg : f ω (Real.toNNReal (q.1 : ℝ)) = g q ω := by
+        have hfg : f ω (Real.toNNReal (q.val : ℝ)) = g q ω := by
           by_contra hne; exact hω (mem_iUnion.mpr ⟨q, subset_toMeasurable _ _ hne⟩)
         simp [hm, hω, q, hfg]
       simp_rw [heq]
@@ -385,8 +391,8 @@ private lemma continuous_iff_rat_uniform_on_skorokhod (x : SkorokhodSpace ℝ) :
       ∀ N k : ℕ, ∃ m : ℕ,
         ∀ q : {q : ℚ // 0 ≤ q ∧ (q : ℝ) ≤ (N : ℝ) + 1},
           ∀ r : {r : ℚ // 0 ≤ r ∧ (r : ℝ) ≤ (N : ℝ) + 1},
-            |(q.1 : ℝ) - (r.1 : ℝ)| < 1 / ((m : ℝ) + 1) →
-              |x (Real.toNNReal (q.1 : ℝ)) - x (Real.toNNReal (r.1 : ℝ))| ≤
+            |(q.val : ℝ) - (r.val : ℝ)| < 1 / ((m : ℝ) + 1) →
+              |x (Real.toNNReal (q.val : ℝ)) - x (Real.toNNReal (r.val : ℝ))| ≤
                 1 / ((k : ℝ) + 1) := by
   constructor
   · intro hx N k
@@ -394,12 +400,13 @@ private lemma continuous_iff_rat_uniform_on_skorokhod (x : SkorokhodSpace ℝ) :
       hx.continuousOn
     obtain ⟨δ, hδ, hxδ⟩ := Metric.uniformContinuousOn_iff.mp huc (1 / ((k : ℝ) + 1)) (by positivity)
     obtain ⟨m, hm⟩ := exists_nat_one_div_lt hδ; refine ⟨m, fun q r hqr ↦ ?_⟩
-    have hdist : dist (Real.toNNReal (q.1 : ℝ)) (Real.toNNReal (r.1 : ℝ)) < δ := by
-      rw [NNReal.dist_eq, Real.coe_toNNReal _ (by exact_mod_cast q.2.1),
-        Real.coe_toNNReal _ (by exact_mod_cast r.2.1)]
+    have hdist : dist (Real.toNNReal (q.val : ℝ)) (Real.toNNReal (r.val : ℝ)) < δ := by
+      rw [NNReal.dist_eq, Real.coe_toNNReal _ (by exact_mod_cast q.property.1),
+        Real.coe_toNNReal _ (by exact_mod_cast r.property.1)]
       exact hqr.trans hm
-    simpa [Real.dist_eq] using (hxδ _ (Real.toNNReal_le_iff_le_coe.mpr (by simpa using q.2.2))
-      _ (Real.toNNReal_le_iff_le_coe.mpr (by simpa using r.2.2)) hdist).le
+    simpa [Real.dist_eq] using (hxδ _ (Real.toNNReal_le_iff_le_coe.mpr
+        (by simpa using q.property.2))
+      _ (Real.toNNReal_le_iff_le_coe.mpr (by simpa using r.property.2)) hdist).le
   · intro h; rw [Metric.continuous_iff]; intro t ε hε
     let N : ℕ := ⌊(t : ℝ)⌋₊; have ht_lt : (t : ℝ) < (N : ℝ) + 1 := Nat.lt_floor_add_one (t : ℝ)
     obtain ⟨k, hk⟩ := exists_nat_one_div_lt (half_pos hε); obtain ⟨m, hm⟩ := h N k
@@ -437,14 +444,14 @@ private lemma continuous_iff_rat_uniform_on_skorokhod (x : SkorokhodSpace ℝ) :
       hxt (by rw [Set.mem_Ioi, ← NNReal.coe_lt_coe, htr_coe]; exact hr₀_gt) (by
         rw [NNReal.dist_eq, htr_coe, abs_of_pos (sub_pos.mpr hr₀_gt)]
         linarith [hr₀_lt.trans_le ((min_le_left _ _).trans (min_le_right _ _))])
-    have hqr_dist : |(q.1 : ℝ) - (r.1 : ℝ)| < δ₀ := by
+    have hqr_dist : |(q.val : ℝ) - (r.val : ℝ)| < δ₀ := by
       have hqs : dist (q₀ : ℝ) (s : ℝ) < δ₀ / 4 := by
         rw [Real.dist_eq, abs_of_pos (sub_pos.mpr hq₀_gt)]
         linarith [hq₀_lt.trans_le (min_le_right _ _)]
       have htr' : dist (t : ℝ) (r₀ : ℝ) < δ₀ / 4 := by
         rw [Real.dist_eq, abs_sub_comm, abs_of_pos (sub_pos.mpr hr₀_gt)]
         linarith [hr₀_lt.trans_le (min_le_right _ _)]
-      calc |(q.1 : ℝ) - (r.1 : ℝ)| = dist (q₀ : ℝ) (r₀ : ℝ) := (Real.dist_eq _ _).symm
+      calc |(q.val : ℝ) - (r.val : ℝ)| = dist (q₀ : ℝ) (r₀ : ℝ) := (Real.dist_eq _ _).symm
         _ ≤ dist (q₀ : ℝ) (s : ℝ) + dist (s : ℝ) (t : ℝ) + dist (t : ℝ) (r₀ : ℝ) :=
           dist_triangle4 _ _ _ _
         _ < δ₀ / 4 + δ₀ / 2 + δ₀ / 4 := add_lt_add (add_lt_add hqs hs_diff) htr'
@@ -462,9 +469,9 @@ theorem measurableSet_continuous :
       ⋂ (N : ℕ) (k : ℕ), ⋃ (m : ℕ),
         ⋂ (q : {q : ℚ // 0 ≤ q ∧ (q : ℝ) ≤ (N : ℝ) + 1}),
           ⋂ (r : {r : ℚ // 0 ≤ r ∧ (r : ℝ) ≤ (N : ℝ) + 1}),
-            ⋂ (_ : |(q.1 : ℝ) - (r.1 : ℝ)| < 1 / ((m : ℝ) + 1)),
+            ⋂ (_ : |(q.val : ℝ) - (r.val : ℝ)| < 1 / ((m : ℝ) + 1)),
               {x : SkorokhodSpace ℝ |
-                |x (Real.toNNReal (q.1 : ℝ)) - x (Real.toNNReal (r.1 : ℝ))| ≤
+                |x (Real.toNNReal (q.val : ℝ)) - x (Real.toNNReal (r.val : ℝ))| ≤
                   1 / ((k : ℝ) + 1)} := by
     ext x; simp only [Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_iUnion]
     exact continuous_iff_rat_uniform_on_skorokhod x
@@ -548,12 +555,12 @@ private lemma iInter_skThickening_eq {F : Set (SkorokhodSpace ℝ)} (hF : IsClos
   rw [skThickening, mem_closure_iff_nhds_basis (nhds_hasBasis z)] at hzk
   obtain ⟨w, ⟨y, hyF, hyw⟩, ⟨γ, hγ⟩⟩ := hzk ((k : ℝ≥0), 1 / ((k : ℝ) + 1)) (by positivity)
   refine ⟨y, hyF, ⟨γ, max_lt ?_ ?_⟩⟩
-  · exact ((ciSup_le fun t ↦ abs_coe_sub_le_timeDistortion γ (t.2.trans hTk)).trans
+  · exact ((ciSup_le fun t ↦ abs_coe_sub_le_timeDistortion γ (t.property.trans hTk)).trans
       (le_max_left _ _)).trans_lt (hγ.trans (hkε.trans (half_lt_self hε)))
   · have hds : distSupAt z y γ T ≤ distSupAt z w γ (k : ℝ≥0) + 1 / ((k : ℝ) + 1) :=
-      ciSup_le fun t ↦ (dist_triangle _ (w t.1) _).trans
-        (add_le_add (dist_le_distSupAt z w γ (t.2.trans hTk))
-          (by rw [dist_comm]; exact (hyw t.1 (t.2.trans hTk)).le))
+      ciSup_le fun t ↦ (dist_triangle _ (w t.val) _).trans
+        (add_le_add (dist_le_distSupAt z w γ (t.property.trans hTk))
+          (by rw [dist_comm]; exact (hyw t.val (t.property.trans hTk)).le))
     have hγ2 : distSupAt z w γ (k : ℝ≥0) < 1 / ((k : ℝ) + 1) := (le_max_right _ _).trans_lt hγ
     linarith
 

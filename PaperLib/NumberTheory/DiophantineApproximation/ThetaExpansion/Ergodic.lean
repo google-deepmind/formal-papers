@@ -53,6 +53,8 @@ ergodic.
   J. Funct. Spaces **2014** (2014), Art. ID 980461, `doi:10.1155/2014/980461`.
 * G. I. Sebe, *A near-optimal solution to the Gauss–Kuzmin–Lévy problem for $\theta$-expansions*,
   J. Number Theory **171** (2017), 43–55, `doi:10.1016/j.jnt.2016.07.003`.
+* Andreas Rusu, Gabriela Ileana Sebe, *Hausdorff Dimension of Growth Rate Level Sets in
+  $θ$-expansions*, arXiv:2604.00587 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

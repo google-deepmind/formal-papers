@@ -90,9 +90,9 @@ private lemma char_in_normal_is_normal' {G : Type*} [Group G] {F : Subgroup G} [
   refine ⟨fun x hx g ↦ ?_⟩
   obtain ⟨y, hy, rfl⟩ := hx
   let e : F ≃* F :=
-    { toFun := fun a ↦ ⟨g * a.1 * g⁻¹, ‹F.Normal›.conj_mem a.1 a.2 g⟩
+    { toFun := fun a ↦ ⟨g * a.val * g⁻¹, ‹F.Normal›.conj_mem a.val a.property g⟩
       invFun := fun a ↦
-        ⟨g⁻¹ * a.1 * g, by simpa using ‹F.Normal›.conj_mem a.1 a.2 g⁻¹⟩
+        ⟨g⁻¹ * a.val * g, by simpa using ‹F.Normal›.conj_mem a.val a.property g⁻¹⟩
       left_inv := fun a ↦ Subtype.ext (by group)
       right_inv := fun a ↦ Subtype.ext (by group)
       map_mul' := fun a b ↦ Subtype.ext (by simp only [Subgroup.coe_mul]; group) }
@@ -160,11 +160,11 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
         rwa [hWF_bot, Subgroup.mem_bot] at hmem
       have hW_fin : Finite W := by
         have : Finite (G ⧸ H) := Subgroup.finite_quotient_of_finiteIndex
-        let φ : W → G ⧸ H := fun x ↦ QuotientGroup.mk x.1
+        let φ : W → G ⧸ H := fun x ↦ QuotientGroup.mk x.val
         have hφ : Function.Injective φ := fun a b h ↦ by
-          have hdiff : a.1⁻¹ * b.1 ∈ H := QuotientGroup.eq.mp h
-          have hdiffW : a.1⁻¹ * b.1 ∈ W := W.mul_mem (W.inv_mem a.2) b.2
-          have h1 : a.1⁻¹ * b.1 ∈ W ⊓ H := ⟨hdiffW, hdiff⟩
+          have hdiff : a.val⁻¹ * b.val ∈ H := QuotientGroup.eq.mp h
+          have hdiffW : a.val⁻¹ * b.val ∈ W := W.mul_mem (W.inv_mem a.property) b.property
+          have h1 : a.val⁻¹ * b.val ∈ W ⊓ H := ⟨hdiffW, hdiff⟩
           rw [hWH_bot, Subgroup.mem_bot] at h1
           exact Subtype.ext (inv_mul_eq_one.mp h1)
         exact Finite.of_injective φ hφ
@@ -211,7 +211,7 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
       have hmem : ⁅y, x⁆ ∈ K_F ⊓ Subgroup.upperCentralSeries F (i_min - 1) := ⟨hc1, hc2⟩
       rwa [hi_prev, Subgroup.mem_bot] at hmem
     intro hbot
-    have hmem : x.1 ∈ W ⊓ A := ⟨hx.1.1, ⟨x, hxZ, rfl⟩⟩
+    have hmem : x.val ∈ W ⊓ A := ⟨hx.1.1, ⟨x, hxZ, rfl⟩⟩
     rw [hbot, Subgroup.mem_bot] at hmem
     exact hx_ne (Subtype.ext hmem)
   -- Step 3: F ≤ w*(G) (every z ∈ F is marginal for w)!
@@ -226,17 +226,18 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
       inWidth_mul (inWidth_evalWord w _) (inWidth_inv (inWidth_evalWord w _))
     obtain ⟨y₀, hy₀⟩ := evalWord_shift_wordProd F w hzF g i
     have hfF : ∀ m : ℤ, f m ∈ F := fun m ↦ by
-      rw [show f m = (List.ofFn fun j ↦ (y₀ j).1 ^ m).prod from hy₀ m]
+      rw [show f m = (List.ofFn fun j ↦ (y₀ j).val ^ m).prod from hy₀ m]
       refine Subgroup.list_prod_mem F fun a ha ↦ ?_
       obtain ⟨j, rfl⟩ := List.mem_ofFn.mp ha
-      exact F.zpow_mem (y₀ j).2 m
+      exact F.zpow_mem (y₀ j).property m
     obtain ⟨rF, C_F, _, _⟩ := exists_centralCyclicSeries_through (H := F) ⊥
-    have hfD : ∀ k : ℤ, (groupDelta^[centralWordFullDeltaBound rF (wordRep w).length]
+    have hfD : ∀ k : ℤ, (groupDelta^[centralWordFullDeltaBound rF (FreeGroup.toWord w).length]
         fun m ↦ f (k * m)) = fun _ ↦ 1 := by
       intro k
       obtain ⟨yk, hyk⟩ := evalWord_shift_wordProd F w (F.zpow_mem hzF k) g i
       have hfun : (fun m : ℤ ↦ f (k * m)) =
-          fun m ↦ F.subtype (List.ofFn fun j : Fin (wordRep w).length ↦ yk j ^ m).prod := by
+          fun m ↦ F.subtype
+            (List.ofFn fun j : Fin (FreeGroup.toWord w).length ↦ yk j ^ m).prod := by
         funext m
         have hkm : f (k * m) = FreeGroup.evalWord w (Function.update g i ((z ^ k) ^ m * g i)) *
             (FreeGroup.evalWord w g)⁻¹ := by simp [f, zpow_mul]
@@ -244,8 +245,8 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
         rfl
       rw [hfun]
       have hmap := map_groupDelta_iterate F.subtype
-        (fun m ↦ (List.ofFn fun j : Fin (wordRep w).length ↦ yk j ^ m).prod)
-        (centralWordFullDeltaBound rF (wordRep w).length)
+        (fun m ↦ (List.ofFn fun j : Fin (FreeGroup.toWord w).length ↦ yk j ^ m).prod)
+        (centralWordFullDeltaBound rF (FreeGroup.toWord w).length)
       rw [← hmap, centralCyclicSeries_wordProd_delta_eq_one_full C_F yk]
       funext _; simp
     exact staircase_contradiction F hF_tf hmin f hfF hf0 hf1 hfW hfD
@@ -257,7 +258,7 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
       rw [Subgroup.nilpotent_iff_lowerCentralSeries]
       refine ⟨max R 1, eq_bot_iff.mpr fun x hx ↦ ?_⟩
       rw [Subgroup.mem_bot]
-      have hxF : x.1 ∈ F := by
+      have hxF : x.val ∈ F := by
         have hle1 : Subgroup.lowerCentralSeries (⊤ : Subgroup (W ⊓ H : Subgroup G)) (max R 1) ≤
             Subgroup.lowerCentralSeries (⊤ : Subgroup (W ⊓ H : Subgroup G)) 1 :=
           Subgroup.lowerCentralSeries_antitone (⊤ : Subgroup (W ⊓ H : Subgroup G))
@@ -270,13 +271,13 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
           exact Subgroup.commutator_mono le_top le_top
         exact hcommH (hmap1 ⟨x, hx1, rfl⟩)
       by_contra hxne
-      have hxF_ne : (⟨x.1, hxF⟩ : F) ≠ 1 :=
+      have hxF_ne : (⟨x.val, hxF⟩ : F) ≠ 1 :=
         fun h1 ↦ hxne (Subtype.ext (congrArg (Subtype.val : F → G) h1))
       obtain ⟨N_F, hNF_char, hNF_fi, hxNF, hNF_p⟩ :=
         gruenberg_exists_char_pgroup_quotient hF_no_p' hxF_ne
       let N : Subgroup G := N_F.map F.subtype
       have hN_norm : N.Normal := char_in_normal_is_normal' N_F
-      have hN_le_F : N ≤ F := by rintro _ ⟨a, _, rfl⟩; exact a.2
+      have hN_le_F : N ≤ F := by rintro _ ⟨a, _, rfl⟩; exact a.property
       have hN_sub : N.subgroupOf F = N_F := by
         ext a
         simp only [Subgroup.mem_subgroupOf, N, Subgroup.mem_map, Subgroup.coe_subtype,
@@ -300,15 +301,15 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
       have hWbar_le_Dbar : W.map π ≤ Dbar := by
         rw [Group.map_verbalSubgroup_of_surjective π (QuotientGroup.mk'_surjective N)]
         exact (verbalSubgroup_le_of_sup_marginal hDbar_sup hFbar_marg).trans (by
-          rintro _ ⟨a, _, rfl⟩; exact a.2)
+          rintro _ ⟨a, _, rfl⟩; exact a.property)
       have hWH_map_le : (W ⊓ H).map π ≤ Cbar := by
         rw [hCbar_eq]
         exact le_inf ((Subgroup.map_mono inf_le_left).trans hWbar_le_Dbar)
           (Subgroup.map_mono inf_le_right)
       let ψ : (W ⊓ H : Subgroup G) →* Cbar :=
-        { toFun := fun a ↦ ⟨π a.1, hWH_map_le ⟨a.1, a.2, rfl⟩⟩
+        { toFun := fun a ↦ ⟨π a.val, hWH_map_le ⟨a.val, a.property, rfl⟩⟩
           map_one' := Subtype.ext (map_one π)
-          map_mul' := fun a b ↦ Subtype.ext (map_mul π a.1 b.1) }
+          map_mul' := fun a b ↦ Subtype.ext (map_mul π a.val b.val) }
       have hmap_lcs : ∀ t : ℕ,
           (Subgroup.lowerCentralSeries (⊤ : Subgroup (W ⊓ H : Subgroup G)) t).map ψ ≤
           Subgroup.lowerCentralSeries (⊤ : Subgroup Cbar) t := by
@@ -319,8 +320,8 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
         Subgroup.lowerCentralSeries_antitone (⊤ : Subgroup Cbar) (le_max_left R 1)
           (hmap_lcs (max R 1) ⟨x, hx, rfl⟩)
       rw [lowerCentralSeries_eq_bot_of_centralCyclicSeries S_Cbar, Subgroup.mem_bot] at hψx_in
-      have hπx1 : π x.1 = 1 := congrArg Subtype.val hψx_in
-      have hxN : x.1 ∈ N := (QuotientGroup.eq_one_iff x.1).mp hπx1
+      have hπx1 : π x.val = 1 := congrArg Subtype.val hψx_in
+      have hxN : x.val ∈ N := (QuotientGroup.eq_one_iff x.val).mp hπx1
       exact hxNF (hN_sub ▸ hxN)
     have hWH_norm : (W ⊓ H).Normal := inferInstance
     exact hF_max (W ⊓ H) hWH_norm inf_le_right hWH_nil
@@ -337,21 +338,21 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
     obtain ⟨yH, hyH⟩ := evalWord_shift_wordProd H w hh₀ g i
     have hfF : ∀ m : ℤ, f m ∈ F := fun m ↦ by
       have hmH : f m ∈ H := by
-        rw [show f m = (List.ofFn fun j ↦ (yH j).1 ^ m).prod from hyH m]
+        rw [show f m = (List.ofFn fun j ↦ (yH j).val ^ m).prod from hyH m]
         refine Subgroup.list_prod_mem H fun a ha ↦ ?_
         obtain ⟨j, rfl⟩ := List.mem_ofFn.mp ha
-        exact H.zpow_mem (yH j).2 m
+        exact H.zpow_mem (yH j).property m
       exact hWH_le_F ⟨inWidth_mem_verbalSubgroup (hfW m), hmH⟩
-    have hfD : ∀ k : ℤ, (groupDelta^[centralWordFullDeltaBound R (wordRep w).length]
+    have hfD : ∀ k : ℤ, (groupDelta^[centralWordFullDeltaBound R (FreeGroup.toWord w).length]
         fun m ↦ f (k * m)) = fun _ ↦ 1 := by
       intro k
       funext z₀
-      set D_R := centralWordFullDeltaBound R (wordRep w).length
+      set D_R := centralWordFullDeltaBound R (FreeGroup.toWord w).length
       have hvalF : (groupDelta^[D_R] fun m ↦ f (k * m)) z₀ ∈ F := by
         have hfn : (fun m : ℤ ↦ f (k * m)) =
             fun m ↦ F.subtype ⟨f (k * m), hfF (k * m)⟩ := rfl
         rw [hfn, ← map_groupDelta_iterate F.subtype]
-        exact ((groupDelta^[D_R] fun m ↦ (⟨f (k * m), hfF (k * m)⟩ : F)) z₀).2
+        exact ((groupDelta^[D_R] fun m ↦ (⟨f (k * m), hfF (k * m)⟩ : F)) z₀).property
       by_contra hval_ne
       have hvalF_ne : (⟨(groupDelta^[D_R] fun m ↦ f (k * m)) z₀, hvalF⟩ : F) ≠ 1 :=
         fun h1 ↦ hval_ne (congrArg Subtype.val h1)
@@ -359,7 +360,7 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
         gruenberg_exists_char_pgroup_quotient hF_no_p' hvalF_ne
       let N : Subgroup G := N_F.map F.subtype
       have hN_norm : N.Normal := char_in_normal_is_normal' N_F
-      have hN_le_F : N ≤ F := by rintro _ ⟨a, _, rfl⟩; exact a.2
+      have hN_le_F : N ≤ F := by rintro _ ⟨a, _, rfl⟩; exact a.property
       have hN_sub : N.subgroupOf F = N_F := by
         ext a
         simp only [Subgroup.mem_subgroupOf, N, Subgroup.mem_map, Subgroup.coe_subtype,
@@ -381,7 +382,7 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
         rintro _ ⟨a, ha, rfl⟩
         exact isMarginal_map π (QuotientGroup.mk'_surjective N) (hF_marg a ha)
       -- Factor π(g j) = d j * fg j (d j ∈ Dbar, fg j ∈ Fbar) and π(h₀^k) = c₀ * f₀ (c₀ ∈ Cbar).
-      have hfac_DF : ∀ x : G ⧸ N, ∃ d : Dbar, ∃ f' ∈ F.map π, d.1 * f' = x := fun x ↦ by
+      have hfac_DF : ∀ x : G ⧸ N, ∃ d : Dbar, ∃ f' ∈ F.map π, d.val * f' = x := fun x ↦ by
         have hx : x ∈ Dbar ⊔ F.map π := hDbar_sup.symm ▸ Subgroup.mem_top _
         have hle : Dbar ⊔ F.map π ≤
             { carrier := {t | ∃ d ∈ Dbar, ∃ f' ∈ F.map π, d * f' = t}
@@ -403,10 +404,10 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
         exact ⟨⟨d, hd⟩, f', hf', hEq⟩
       choose d fg hfg hdfg using fun j : Fin n ↦ hfac_DF (π (g j))
       obtain ⟨c₀D, f₀, hf₀F, hcf₀⟩ := hfac_DF (π (h₀ ^ k))
-      have hc₀_in_C : c₀D.1 ∈ Cbar := by
+      have hc₀_in_C : c₀D.val ∈ Cbar := by
         rw [hCbar_eq]
-        refine ⟨c₀D.2, ?_⟩
-        have h1 : c₀D.1 = π (h₀ ^ k) * f₀⁻¹ := by rw [← hcf₀]; group
+        refine ⟨c₀D.property, ?_⟩
+        have h1 : c₀D.val = π (h₀ ^ k) * f₀⁻¹ := by rw [← hcf₀]; group
         rw [h1]
         exact (H.map π).mul_mem ⟨h₀ ^ k, H.zpow_mem hh₀ k, rfl⟩
           ((H.map π).inv_mem (Subgroup.map_mono hFH hf₀F))
@@ -426,39 +427,39 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
           · simp [hji]
         rw [h1]
         have hev_base : FreeGroup.evalWord w (fun j ↦ π (g j)) =
-            FreeGroup.evalWord w (fun j ↦ (d j).1) := by
-          have hg' : (fun j ↦ π (g j)) = fun j ↦ (d j).1 * fg j :=
+            FreeGroup.evalWord w (fun j ↦ (d j).val) := by
+          have hg' : (fun j ↦ π (g j)) = fun j ↦ (d j).val * fg j :=
             funext fun j ↦ (hdfg j).symm
-          rw [hg', evalWord_eq_of_marginal_mul_right hFbar_marg (fun j ↦ (d j).1) fg hfg]
-        have hpow_fac : ∃ fm ∈ F.map π, (π (h₀ ^ k)) ^ m = c₀D.1 ^ m * fm := by
+          rw [hg', evalWord_eq_of_marginal_mul_right hFbar_marg (fun j ↦ (d j).val) fg hfg]
+        have hpow_fac : ∃ fm ∈ F.map π, (π (h₀ ^ k)) ^ m = c₀D.val ^ m * fm := by
           have hq : QuotientGroup.mk (s := F.map π) (π (h₀ ^ k)) =
-              QuotientGroup.mk c₀D.1 := by
+              QuotientGroup.mk c₀D.val := by
             rw [QuotientGroup.eq]
-            have : (π (h₀ ^ k))⁻¹ * c₀D.1 = f₀⁻¹ := by rw [← hcf₀]; group
+            have : (π (h₀ ^ k))⁻¹ * c₀D.val = f₀⁻¹ := by rw [← hcf₀]; group
             rw [this]; exact (F.map π).inv_mem hf₀F
           have hqm : QuotientGroup.mk (s := F.map π) ((π (h₀ ^ k)) ^ m) =
-              QuotientGroup.mk (c₀D.1 ^ m) := by
+              QuotientGroup.mk (c₀D.val ^ m) := by
             rw [QuotientGroup.mk_zpow, QuotientGroup.mk_zpow, hq]
-          have hdiff : (c₀D.1 ^ m)⁻¹ * (π (h₀ ^ k)) ^ m ∈ F.map π :=
+          have hdiff : (c₀D.val ^ m)⁻¹ * (π (h₀ ^ k)) ^ m ∈ F.map π :=
             QuotientGroup.eq.mp hqm.symm
-          exact ⟨(c₀D.1 ^ m)⁻¹ * (π (h₀ ^ k)) ^ m, hdiff, by group⟩
+          exact ⟨(c₀D.val ^ m)⁻¹ * (π (h₀ ^ k)) ^ m, hdiff, by group⟩
         obtain ⟨fm, hfm, hpow_eq⟩ := hpow_fac
         have hev_shift : FreeGroup.evalWord w (Function.update (fun j ↦ π (g j)) i
               ((π (h₀ ^ k)) ^ m * π (g i))) =
             FreeGroup.evalWord w
-              (Function.update (fun j ↦ (d j).1) i (c₀D.1 ^ m * (d i).1)) := by
+              (Function.update (fun j ↦ (d j).val) i (c₀D.val ^ m * (d i).val)) := by
           let f_upd : Fin n → G ⧸ N :=
-            Function.update fg i ((d i).1⁻¹ * fm * (d i).1 * fg i)
+            Function.update fg i ((d i).val⁻¹ * fm * (d i).val * fg i)
           have hf_upd : ∀ j, f_upd j ∈ F.map π := fun j ↦ by
             by_cases hji : j = i
             · subst hji
               simp only [f_upd, Function.update_self]
               exact (F.map π).mul_mem
-                (by simpa using hFbar_norm.conj_mem fm hfm (d j).1⁻¹) (hfg j)
+                (by simpa using hFbar_norm.conj_mem fm hfm (d j).val⁻¹) (hfg j)
             · simp only [f_upd, Function.update_of_ne hji]; exact hfg j
           have hfun_eq : Function.update (fun j ↦ π (g j)) i ((π (h₀ ^ k)) ^ m * π (g i)) =
               fun j ↦
-                Function.update (fun j ↦ (d j).1) i (c₀D.1 ^ m * (d i).1) j * f_upd j := by
+                Function.update (fun j ↦ (d j).val) i (c₀D.val ^ m * (d i).val) j * f_upd j := by
             funext j
             by_cases hji : j = i
             · subst hji
@@ -476,11 +477,12 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
       have hC_in_D_norm : (Cbar.subgroupOf Dbar).Normal := by
         have hHbar_n : (H.map π).Normal := hH_n.map π (QuotientGroup.mk'_surjective N)
         refine ⟨fun a ha g' ↦ ?_⟩
-        change (g' * a * g'⁻¹).1 ∈ Cbar
+        change (g' * a * g'⁻¹).val ∈ Cbar
         rw [hCbar_eq] at ha ⊢
-        exact ⟨(g' * a * g'⁻¹).2, hHbar_n.conj_mem a.1 ha.2 g'.1⟩
+        exact ⟨(g' * a * g'⁻¹).property, hHbar_n.conj_mem a.val ha.2 g'.val⟩
       obtain ⟨yC, hyC⟩ := evalWord_shift_wordProd (Cbar.subgroupOf Dbar) w hc₀_in_C d i
-      let yCbar : Fin (wordRep w).length → Cbar := fun j ↦ ⟨(yC j).1.1, (yC j).2⟩
+      let yCbar : Fin (FreeGroup.toWord w).length → Cbar :=
+        fun j ↦ ⟨(yC j).val.val, (yC j).property⟩
       have hπf_eq : (fun m : ℤ ↦ π (f (k * m))) =
           fun m ↦ Cbar.subtype (List.ofFn fun j ↦ yCbar j ^ m).prod := by
         funext m
@@ -499,13 +501,13 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
     exact staircase_contradiction F hF_tf hmin f hfF hf0 hf1 hfW hfD
   -- Step 6: Final contradiction via Schur–Zassenhaus on Dbar / Kbar!
   obtain ⟨z, ⟨hzW, hzA⟩, hz_ne⟩ := exists_ne_one_of_ne_bot hWA_ne
-  have hzF : z ∈ F := by obtain ⟨a, _, rfl⟩ := hzA; exact a.2
+  have hzF : z ∈ F := by obtain ⟨a, _, rfl⟩ := hzA; exact a.property
   have hzF_ne : (⟨z, hzF⟩ : F) ≠ 1 := fun h1 ↦ hz_ne (congrArg Subtype.val h1)
   obtain ⟨N_F, hNF_char, hNF_fi, hzNF, hNF_p⟩ :=
     gruenberg_exists_char_pgroup_quotient hF_no_p' hzF_ne
   let N : Subgroup G := N_F.map F.subtype
   have hN_norm : N.Normal := char_in_normal_is_normal' N_F
-  have hN_le_F : N ≤ F := by rintro _ ⟨a, _, rfl⟩; exact a.2
+  have hN_le_F : N ≤ F := by rintro _ ⟨a, _, rfl⟩; exact a.property
   have hN_sub : N.subgroupOf F = N_F := by
     ext a
     simp only [Subgroup.mem_subgroupOf, N, Subgroup.mem_map, Subgroup.coe_subtype,
@@ -529,13 +531,13 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
   have hWbar_le_DbarW : W.map π ≤ (Group.verbalSubgroup Dbar {w}).map Dbar.subtype := by
     rw [Group.map_verbalSubgroup_of_surjective π (QuotientGroup.mk'_surjective N)]
     exact verbalSubgroup_le_of_sup_marginal hDbar_sup hFbar_marg
-  have hπz_DbarW : ∃ zD : Dbar, zD ∈ Group.verbalSubgroup Dbar {w} ∧ zD.1 = π z := by
+  have hπz_DbarW : ∃ zD : Dbar, zD ∈ Group.verbalSubgroup Dbar {w} ∧ zD.val = π z := by
     obtain ⟨zD, hzDW, hzDeq⟩ := hWbar_le_DbarW ⟨z, hzW, rfl⟩
     exact ⟨zD, hzDW, hzDeq⟩
   obtain ⟨zD, hzDW, hzDeq⟩ := hπz_DbarW
   have hπz_Cbar : π z ∈ Cbar := by
     rw [hCbar_eq]
-    exact ⟨hzDeq ▸ zD.2, ⟨z, hFH hzF, rfl⟩⟩
+    exact ⟨hzDeq ▸ zD.property, ⟨z, hFH hzF, rfl⟩⟩
   have hπz_ne : (⟨π z, hπz_Cbar⟩ : Cbar) ≠ 1 := fun h1 ↦ by
     have h2 : π z = 1 := congrArg Subtype.val h1
     exact hzNF (hN_sub ▸ (QuotientGroup.eq_one_iff z).mp h2)
@@ -545,17 +547,17 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
   -- Embed Cbar ≃* Cbar.subgroupOf Dbar ◁ Dbar and push K_C to Kbar ◁ Dbar!
   have hC_le_D : Cbar ≤ Dbar := hCbar_eq ▸ inf_le_left
   let eCD : Cbar ≃* Cbar.subgroupOf Dbar :=
-    { toFun := fun a ↦ ⟨⟨a.1, hC_le_D a.2⟩, a.2⟩
-      invFun := fun a ↦ ⟨a.1.1, a.2⟩
+    { toFun := fun a ↦ ⟨⟨a.val, hC_le_D a.property⟩, a.property⟩
+      invFun := fun a ↦ ⟨a.val.val, a.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl }
   have hC_in_D_norm : (Cbar.subgroupOf Dbar).Normal := by
     have hHbar_n : (H.map π).Normal := hH_n.map π (QuotientGroup.mk'_surjective N)
     refine ⟨fun a ha g' ↦ ?_⟩
-    change (g' * a * g'⁻¹).1 ∈ Cbar
+    change (g' * a * g'⁻¹).val ∈ Cbar
     rw [hCbar_eq] at ha ⊢
-    exact ⟨(g' * a * g'⁻¹).2, hHbar_n.conj_mem a.1 ha.2 g'.1⟩
+    exact ⟨(g' * a * g'⁻¹).property, hHbar_n.conj_mem a.val ha.2 g'.val⟩
   let K_CD : Subgroup (Cbar.subgroupOf Dbar) := K_C.map eCD.toMonoidHom
   have hKCD_char : K_CD.Characteristic := by
     refine Subgroup.characteristic_iff_comap_eq.mpr fun α ↦ ?_
@@ -588,14 +590,15 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
   have hP_norm : P.Normal := hC_in_D_norm.map qE (QuotientGroup.mk'_surjective Kbar)
   -- P ≃* Cbar ⧸ K_C is a finite p-group!
   let φP : Cbar →* P :=
-    { toFun := fun a ↦ ⟨qE ⟨a.1, hC_le_D a.2⟩, ⟨⟨a.1, hC_le_D a.2⟩, a.2, rfl⟩⟩
+    { toFun := fun a ↦
+        ⟨qE ⟨a.val, hC_le_D a.property⟩, ⟨⟨a.val, hC_le_D a.property⟩, a.property, rfl⟩⟩
       map_one' := Subtype.ext (map_one qE)
       map_mul' := fun a b ↦
-        Subtype.ext (map_mul qE (⟨a.1, hC_le_D a.2⟩ : Dbar) ⟨b.1, hC_le_D b.2⟩) }
+        Subtype.ext (map_mul qE (⟨a.val, hC_le_D a.property⟩ : Dbar) ⟨b.val, hC_le_D b.property⟩) }
   have hφP_ker : φP.ker = K_C := by
     ext a
     rw [MonoidHom.mem_ker, Subtype.ext_iff]
-    change qE ⟨a.1, hC_le_D a.2⟩ = 1 ↔ a ∈ K_C
+    change qE ⟨a.val, hC_le_D a.property⟩ = 1 ↔ a ∈ K_C
     rw [QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
     simp only [Kbar, K_CD, Subgroup.mem_map, Subgroup.coe_subtype, MulEquiv.coe_toMonoidHom]
     constructor
@@ -605,7 +608,7 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
     · intro ha
       exact ⟨eCD a, ⟨a, ha, rfl⟩, rfl⟩
   have hφP_surj : Function.Surjective φP := fun ⟨_, ⟨d, hd, rfl⟩⟩ ↦
-    ⟨⟨d.1, hd⟩, Subtype.ext rfl⟩
+    ⟨⟨d.val, hd⟩, Subtype.ext rfl⟩
   let eP : (Cbar ⧸ K_C) ≃* P :=
     (QuotientGroup.quotientMulEquivOfEq hφP_ker.symm).trans
       (QuotientGroup.quotientKerEquivOfSurjective φP hφP_surj)
@@ -626,9 +629,9 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
     constructor
     · rintro ⟨a, ha, had⟩
       have hdiff : a⁻¹ * d ∈ Kbar := QuotientGroup.eq.mp had
-      have hdiffC : (a⁻¹ * d).1 ∈ Cbar := by
-        obtain ⟨b, _, hbEq⟩ := hdiff; exact hbEq ▸ b.2
-      have hd_eq : d.1 = a.1 * (a⁻¹ * d).1 := by simp
+      have hdiffC : (a⁻¹ * d).val ∈ Cbar := by
+        obtain ⟨b, _, hbEq⟩ := hdiff; exact hbEq ▸ b.property
+      have hd_eq : d.val = a.val * (a⁻¹ * d).val := by simp
       rw [hd_eq]; exact Cbar.mul_mem ha hdiffC
     · intro hd; exact ⟨d, hd, rfl⟩
   let eI : (Dbar ⧸ Cbar.subgroupOf Dbar) ≃* (E ⧸ P) :=
@@ -654,14 +657,14 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
     rintro _ ⟨a, haC, rfl⟩
     refine isMarginal_map qE (QuotientGroup.mk'_surjective Kbar) ?_
     intro gD j
-    have haH : a.1 ∈ H.map π := (hCbar_eq ▸ haC).2
+    have haH : a.val ∈ H.map π := (hCbar_eq ▸ haC).2
     obtain ⟨h₀, hh₀, haEq⟩ := haH
-    have hmarg_Gbar : IsMarginal (G ⧸ N) w a.1 :=
+    have hmarg_Gbar : IsMarginal (G ⧸ N) w a.val :=
       haEq ▸ isMarginal_map π (QuotientGroup.mk'_surjective N) (hH_marg h₀ hh₀)
     apply Dbar.subtype_injective
     rw [FreeGroup.map_evalWord, FreeGroup.map_evalWord]
     have hcomp : Dbar.subtype ∘ Function.update gD j (a * gD j) =
-        Function.update (Dbar.subtype ∘ gD) j (a.1 * (Dbar.subtype ∘ gD) j) := by
+        Function.update (Dbar.subtype ∘ gD) j (a.val * (Dbar.subtype ∘ gD) j) := by
       funext r
       by_cases hrj : r = j
       · subst hrj; simp
@@ -671,11 +674,11 @@ private lemma false_of_minimal_counterexample {G : Type*} [Group G] [Group.IsVir
   -- Hence verbalSubgroup E {w} ≤ T, so qE zD ∈ T ⊓ P = ⊥, forcing z ∈ K_C, contradiction!
   have hWE_le_T : Group.verbalSubgroup E {w} ≤ T :=
     (verbalSubgroup_le_of_sup_marginal hTP_sup hP_marg).trans (by
-      rintro _ ⟨t, _, rfl⟩; exact t.2)
+      rintro _ ⟨t, _, rfl⟩; exact t.property)
   have hqz_W : qE zD ∈ Group.verbalSubgroup E {w} := by
     rw [← Group.map_verbalSubgroup_of_surjective qE (QuotientGroup.mk'_surjective Kbar)]
     exact ⟨zD, hzDW, rfl⟩
-  have hqz_P : qE zD ∈ P := ⟨zD, by change zD.1 ∈ Cbar; rw [hzDeq]; exact hπz_Cbar, rfl⟩
+  have hqz_P : qE zD ∈ P := ⟨zD, by change zD.val ∈ Cbar; rw [hzDeq]; exact hπz_Cbar, rfl⟩
   have hqz_bot : qE zD = 1 := by
     have hmem : qE zD ∈ T ⊓ P := ⟨hWE_le_T hqz_W, hqz_P⟩
     rwa [hTP_inf, Subgroup.mem_bot] at hmem

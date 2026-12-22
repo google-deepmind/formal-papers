@@ -2,20 +2,21 @@ module
 
 public import PaperLib.Dynamics.Minimal.Equicontinuous.Basic
 public import PaperLib.Dynamics.Minimal.StrictlyAI
-public import PaperLib.Meta.Megatheorem
 
+import PaperLib.Dynamics.Topological.Minimal.Veech.Tower
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Topology.Compactification.OnePoint.Sphere
 import Mathlib.Topology.Instances.Rat
 import Mathlib.Topology.Metrizable.Uniformity
 import Mathlib.Topology.UniformSpace.Compact
 import Mathlib.Topology.UniformSpace.HeineCantor
+import Mathlib.Topology.UniformSpace.OfCompactT2
 
 /-!
 # The Veech Structure Theorem for Point-Distal Flows
 
-This module states the Veech–Ellis structure theorem for metrizable point-distal flows of countable
-groups and proves its foundational base case, hypothesis-sharpness counterexample, and Veech's
+This module proves the Veech–Ellis structure theorem for metrizable point-distal flows of countable
+groups, its equicontinuous base case, a sharpness counterexample, and Veech's
 nontrivial equicontinuous factor theorem:
 1. **Equicontinuous base case** (`PaperLib.MulAction.isStrictlyAI_of_isUniformEquicontinuous`,
    proved under standard Lean axioms): every nonempty compact metrizable minimal uniformly
@@ -26,7 +27,7 @@ nontrivial equicontinuous factor theorem:
    under standard Lean axioms): there exists a countable group acting minimally and proximally on
    the circle $S^1$ (hence without distal points) admitting no minimal strictly almost-isometric
    extension.
-3. **Veech–Ellis structure megatheorem**
+3. **Veech–Ellis structure theorem**
    (`PaperLib.MulAction.exists_isStrictlyAI_almostOneToOneFactor`): every minimal action of a
    countable group on a compact metrizable uniform space possessing a distal point admits a compact
    metrizable minimal strictly almost-isometric almost one-to-one extension.
@@ -42,11 +43,26 @@ nontrivial equicontinuous factor theorem:
 - `PaperLib.MulAction.exists_isStrictlyAI_almostOneToOneFactor`
 - `PaperLib.MulAction.exists_nontrivial_equicontinuous_factor_of_isPointDistal`
 
-## Source correspondence
+## Proof of the structure theorem
 
-- Literature: W. A. Veech, *Point-distal flows*, Amer. J. Math. 92 (1970), 205–242 (Theorems 1.2
-  and 6.1); R. Ellis, *The Veech structure theorem*, Trans. Amer. Math. Soc. 186 (1973), 203–218
-  (Theorem 7.3); J. de Vries, *Elements of Topological Dynamics*, Kluwer, 1993 (Theorem VI.4.26).
+The proof uses a minimal left ideal as a common domain for all stages. The relative
+equicontinuity argument is in `Veech.Relative`. The construction and termination of
+the tower are in `Veech.Tower`. Lean proof of the structure theorem by
+Chunqing Liu, Chuyu Liu.
+
+## References
+
+* W. A. Veech, *Point-distal flows*, Amer. J. Math. 92 (1970), 205–242.
+  The original structure theorem assumes a residual set of distal points.
+  Theorem 6.1 gives the nontrivial equicontinuous factor. DOI 10.2307/2373504.
+* R. Ellis, *The Veech structure theorem*, Trans. Amer. Math. Soc. 186 (1973), 203–218.
+  Ellis removes the residuality hypothesis. See Proposition 1.3 on open point-distal extensions.
+  DOI 10.1090/S0002-9947-1973-0350712-1.
+* J. de Vries, *Elements of Topological Dynamics*, Kluwer Academic Publishers (1993),
+  Chapter VI, Theorem 4.26 and Remark 4.29 for the metrizable structure theorem.
+  DOI 10.1007/978-94-015-8171-4.
+* Su Gao, Hanfeng Li, Ruiwen Li, *On the denseness of distal points*, arXiv:2607.26446 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -143,109 +159,109 @@ theorem isStrictlyAI_of_isUniformEquicontinuous {G : Type*} {X : Type u} [Group 
     exists_invariant_metric_of_isUniformEquicontinuous (G := G) (X := X)
   let α₁ : Ordinal.{0} := Order.succ (0 : Ordinal.{0})
   have hα₁_ne : α₁ ≠ 0 := (Order.lt_succ (0 : Ordinal.{0})).ne'
-  have cInst : ∀ i : Set.Iic α₁, CompactSpace {x : X // i.1 = 0 → x = x₀} := fun i ↦ by
-    by_cases hi : i.1 = 0
-    · have hcpt : IsCompact {x : X | i.1 = 0 → x = x₀} := by
+  have cInst : ∀ i : Set.Iic α₁, CompactSpace {x : X // i.val = 0 → x = x₀} := fun i ↦ by
+    by_cases hi : i.val = 0
+    · have hcpt : IsCompact {x : X | i.val = 0 → x = x₀} := by
         convert isCompact_singleton (x := x₀) using 1
         ext x; simp [hi]
       exact isCompact_iff_compactSpace.mp hcpt
-    · have hcpt : IsCompact {x : X | i.1 = 0 → x = x₀} := by
+    · have hcpt : IsCompact {x : X | i.val = 0 → x = x₀} := by
         convert isCompact_univ (X := X) using 1
         ext x; simp [hi]
       exact isCompact_iff_compactSpace.mp hcpt
-  let smulFn (i : Set.Iic α₁) (g : G) (z : {x : X // i.1 = 0 → x = x₀}) :
-      {x : X // i.1 = 0 → x = x₀} :=
-    if hi : i.1 = 0 then ⟨x₀, fun _ ↦ rfl⟩ else ⟨g • z.1, fun h0 ↦ absurd h0 hi⟩
-  let aInst : ∀ i : Set.Iic α₁, MulAction G {x : X // i.1 = 0 → x = x₀} := fun i ↦
+  let smulFn (i : Set.Iic α₁) (g : G) (z : {x : X // i.val = 0 → x = x₀}) :
+      {x : X // i.val = 0 → x = x₀} :=
+    if hi : i.val = 0 then ⟨x₀, fun _ ↦ rfl⟩ else ⟨g • z.val, fun h0 ↦ absurd h0 hi⟩
+  let aInst : ∀ i : Set.Iic α₁, MulAction G {x : X // i.val = 0 → x = x₀} := fun i ↦
     { smul := smulFn i
       one_smul z := Subtype.ext (by
-        change (smulFn i 1 z).1 = z.1
+        change (smulFn i 1 z).val = z.val
         dsimp only [smulFn]
         split_ifs with hi
-        · exact (z.2 hi).symm
-        · exact one_smul G z.1)
+        · exact (z.property hi).symm
+        · exact one_smul G z.val)
       mul_smul g₁ g₂ z := Subtype.ext (by
-        change (smulFn i (g₁ * g₂) z).1 = (smulFn i g₁ (smulFn i g₂ z)).1
+        change (smulFn i (g₁ * g₂) z).val = (smulFn i g₁ (smulFn i g₂ z)).val
         dsimp only [smulFn]
         split_ifs with hi
         · rfl
-        · exact mul_smul g₁ g₂ z.1) }
+        · exact mul_smul g₁ g₂ z.val) }
   have csInst : ∀ i : Set.Iic α₁,
-      @ContinuousConstSMul G {x : X // i.1 = 0 → x = x₀} inferInstance (aInst i).toSMul := fun i ↦
+      @ContinuousConstSMul G {x : X // i.val = 0 → x = x₀} inferInstance (aInst i).toSMul := fun i ↦
     { continuous_const_smul g := by
         change Continuous (smulFn i g)
-        by_cases hi : i.1 = 0
+        by_cases hi : i.val = 0
         · have heq : smulFn i g = fun _ ↦ ⟨x₀, fun _ ↦ rfl⟩ := by
             ext z; simp [smulFn, hi]
           rw [heq]; exact continuous_const
-        · have heq : smulFn i g = fun z ↦ ⟨g • z.1, fun h0 ↦ absurd h0 hi⟩ := by
+        · have heq : smulFn i g = fun z ↦ ⟨g • z.val, fun h0 ↦ absurd h0 hi⟩ := by
             ext z; simp [smulFn, hi]
           rw [heq]
-          exact Continuous.subtype_mk ((continuous_const_smul g).comp continuous_subtype_val) _ }
+          exact Continuous.subtype_mk ((continuous_const_smul g).comp continuous_subtypeVal) _ }
   have minInst : ∀ i : Set.Iic α₁,
-      @MulAction.IsMinimal G {x : X // i.1 = 0 → x = x₀} _ inferInstance (aInst i) := fun i ↦ by
+      @MulAction.IsMinimal G {x : X // i.val = 0 → x = x₀} _ inferInstance (aInst i) := fun i ↦ by
     let _ := aInst i
-    by_cases hi : i.1 = 0
-    · refine @MulAction.IsMinimal.mk G {x : X // i.1 = 0 → x = x₀} _ inferInstance (aInst i)
+    by_cases hi : i.val = 0
+    · refine @MulAction.IsMinimal.mk G {x : X // i.val = 0 → x = x₀} _ inferInstance (aInst i)
         fun z ↦ dense_iff_closure_eq.mpr (Set.eq_univ_of_forall fun w ↦ subset_closure ?_)
       refine ⟨1, Subtype.ext ?_⟩
-      have hw : w.1 = x₀ := w.2 hi
-      change (smulFn i 1 z).1 = w.1
+      have hw : w.val = x₀ := w.property hi
+      change (smulFn i 1 z).val = w.val
       simp [smulFn, hi, hw]
-    · let e_i : X ≃ₜ {x : X // i.1 = 0 → x = x₀} :=
+    · let e_i : X ≃ₜ {x : X // i.val = 0 → x = x₀} :=
         { toFun x := ⟨x, fun h0 ↦ absurd h0 hi⟩
-          invFun z := z.1
+          invFun z := z.val
           left_inv _ := rfl
           right_inv _ := Subtype.ext rfl
           continuous_toFun := Continuous.subtype_mk continuous_id _
-          continuous_invFun := continuous_subtype_val }
+          continuous_invFun := continuous_subtypeVal }
       exact MulAction.IsMinimal.of_surjective_equivariant (M := G) (N := G) (φ := fun g ↦ g)
         e_i.continuous e_i.surjective fun g x ↦ Subtype.ext (by
-          change g • x = (smulFn i g (e_i x)).1
+          change g • x = (smulFn i g (e_i x)).val
           simp [smulFn, e_i, hi])
   let pr : ∀ ⦃i j : Set.Iic α₁⦄, i ≤ j →
-      {x : X // j.1 = 0 → x = x₀} → {x : X // i.1 = 0 → x = x₀} := fun i j _ z ↦
-    if hi : i.1 = 0 then ⟨x₀, fun _ ↦ rfl⟩ else ⟨z.1, fun h0 ↦ absurd h0 hi⟩
-  have hne_of_le : ∀ {i j : Set.Iic α₁}, i ≤ j → i.1 ≠ 0 → j.1 ≠ 0 :=
+      {x : X // j.val = 0 → x = x₀} → {x : X // i.val = 0 → x = x₀} := fun i j _ z ↦
+    if hi : i.val = 0 then ⟨x₀, fun _ ↦ rfl⟩ else ⟨z.val, fun h0 ↦ absurd h0 hi⟩
+  have hne_of_le : ∀ {i j : Set.Iic α₁}, i ≤ j → i.val ≠ 0 → j.val ≠ 0 :=
     fun hij hi hj0 ↦ hi (le_antisymm ((Subtype.mk_le_mk.mp hij).trans_eq hj0) zero_le)
   have hpr_fac : ∀ ⦃i j : Set.Iic α₁⦄ (hij : i ≤ j),
-      @IsFactorMap G {x : X // j.1 = 0 → x = x₀} {x : X // i.1 = 0 → x = x₀}
+      @IsFactorMap G {x : X // j.val = 0 → x = x₀} {x : X // i.val = 0 → x = x₀}
         inferInstance inferInstance (aInst j).toSMul (aInst i).toSMul (pr hij) := fun i j hij ↦ by
     let _ := aInst i; let _ := aInst j
     refine isFactorMap_iff.mpr ⟨?_, ?_, ?_⟩
-    · by_cases hi : i.1 = 0
-      · have heq : pr hij = fun _ ↦ (⟨x₀, fun _ ↦ rfl⟩ : {x : X // i.1 = 0 → x = x₀}) := by
+    · by_cases hi : i.val = 0
+      · have heq : pr hij = fun _ ↦ (⟨x₀, fun _ ↦ rfl⟩ : {x : X // i.val = 0 → x = x₀}) := by
           ext z; simp [pr, hi]
         rw [heq]; exact continuous_const
       · have heq : pr hij =
-            fun z ↦ (⟨z.1, fun h0 ↦ absurd h0 hi⟩ : {x : X // i.1 = 0 → x = x₀}) := by
+            fun z ↦ (⟨z.val, fun h0 ↦ absurd h0 hi⟩ : {x : X // i.val = 0 → x = x₀}) := by
           ext z; simp [pr, hi]
-        rw [heq]; exact Continuous.subtype_mk continuous_subtype_val _
+        rw [heq]; exact Continuous.subtype_mk continuous_subtypeVal _
     · intro w
-      by_cases hi : i.1 = 0
+      by_cases hi : i.val = 0
       · refine ⟨⟨x₀, fun _ ↦ rfl⟩, Subtype.ext ?_⟩
-        simp [pr, hi, w.2 hi]
-      · have hj : j.1 ≠ 0 := hne_of_le hij hi
-        refine ⟨⟨w.1, fun h0 ↦ absurd h0 hj⟩, Subtype.ext ?_⟩
+        simp [pr, hi, w.property hi]
+      · have hj : j.val ≠ 0 := hne_of_le hij hi
+        refine ⟨⟨w.val, fun h0 ↦ absurd h0 hj⟩, Subtype.ext ?_⟩
         simp [pr, hi]
     · intro g z
       ext
-      change (pr hij (smulFn j g z)).1 = (smulFn i g (pr hij z)).1
-      by_cases hi : i.1 = 0
+      change (pr hij (smulFn j g z)).val = (smulFn i g (pr hij z)).val
+      by_cases hi : i.val = 0
       · simp [pr, smulFn, hi]
-      · have hj : j.1 ≠ 0 := hne_of_le hij hi
+      · have hj : j.val ≠ 0 := hne_of_le hij hi
         simp [pr, smulFn, hi, hj]
-  have hpr_refl : ∀ (i : Set.Iic α₁) (z : {x : X // i.1 = 0 → x = x₀}), pr (le_refl i) z = z :=
+  have hpr_refl : ∀ (i : Set.Iic α₁) (z : {x : X // i.val = 0 → x = x₀}), pr (le_refl i) z = z :=
     fun i z ↦ by
-      ext; by_cases hi : i.1 = 0
-      · simp [pr, hi, z.2 hi]
+      ext; by_cases hi : i.val = 0
+      · simp [pr, hi, z.property hi]
       · simp [pr, hi]
   have hpr_comp : ∀ ⦃i j k : Set.Iic α₁⦄ (hij : i ≤ j) (hjk : j ≤ k)
-      (z : {x : X // k.1 = 0 → x = x₀}), pr hij (pr hjk z) = pr (hij.trans hjk) z :=
+      (z : {x : X // k.val = 0 → x = x₀}), pr hij (pr hjk z) = pr (hij.trans hjk) z :=
     fun i j k hij hjk z ↦ by
-      ext; by_cases hi : i.1 = 0
+      ext; by_cases hi : i.val = 0
       · simp [pr, hi]
-      · have hj : j.1 ≠ 0 := hne_of_le hij hi
+      · have hj : j.val ≠ 0 := hne_of_le hij hi
         simp [pr, hi, hj]
   have hstep : ∀ (β : Ordinal.{0}) (hβ : β < α₁),
       @IsAlmostOneToOneFactor G _ _ inferInstance inferInstance (aInst _).toSMul (aInst _).toSMul
@@ -257,41 +273,43 @@ theorem isStrictlyAI_of_isUniformEquicontinuous {G : Type*} {X : Type u} [Group 
     have hβ0 : β = 0 := le_antisymm (Order.lt_succ_iff.mp hβ) zero_le
     let i₀ : Set.Iic α₁ := ⟨β, hβ.le⟩
     let i₁ : Set.Iic α₁ := ⟨Order.succ β, Order.succ_le_of_lt hβ⟩
-    have hi₁_ne : i₁.1 ≠ 0 := by
+    have hi₁_ne : i₁.val ≠ 0 := by
       change Order.succ β ≠ 0
       rw [hβ0]; exact hα₁_ne
     let _ := aInst i₀; let _ := aInst i₁
     right
     refine isIsometricFactor_iff.mpr ⟨hpr_fac (show i₀ ≤ i₁ from Order.le_succ β), ?_⟩
-    refine ⟨fun p ↦ d (p.1.1.1, p.1.2.1), ?_, fun _ ↦ hd_nonneg _,
-      fun z ↦ hd_refl z.1, fun p hp ↦ Subtype.ext (hd_eq _ _ hp),
-      fun _ ↦ hd_symm _ _, fun z₁ z₂ z₃ _ _ ↦ hd_tri z₁.1 z₂.1 z₃.1,
+    refine ⟨fun p ↦ d (p.val.1.val, p.val.2.val), ?_, fun _ ↦ hd_nonneg _,
+      fun z ↦ hd_refl z.val, fun p hp ↦ Subtype.ext (hd_eq _ _ hp),
+      fun _ ↦ hd_symm _ _, fun z₁ z₂ z₃ _ _ ↦ hd_tri z₁.val z₂.val z₃.val,
       fun g z₁ z₂ _ _ ↦ ?_⟩
     · exact hd_cont.comp
-        ((continuous_subtype_val.comp (continuous_fst.comp continuous_subtype_val)).prodMk
-          (continuous_subtype_val.comp (continuous_snd.comp continuous_subtype_val)))
-    · have hg₁ : (g • z₁).1 = g • z₁.1 := by
-        change (smulFn i₁ g z₁).1 = g • z₁.1
+        ((continuous_subtypeVal.comp (continuous_fst.comp continuous_subtypeVal)).prodMk
+          (continuous_subtypeVal.comp (continuous_snd.comp continuous_subtypeVal)))
+    · have hg₁ : (g • z₁).val = g • z₁.val := by
+        change (smulFn i₁ g z₁).val = g • z₁.val
         simp [smulFn, hi₁_ne]
-      have hg₂ : (g • z₂).1 = g • z₂.1 := by
-        change (smulFn i₁ g z₂).1 = g • z₂.1
+      have hg₂ : (g • z₂).val = g • z₂.val := by
+        change (smulFn i₁ g z₂).val = g • z₂.val
         simp [smulFn, hi₁_ne]
       dsimp only
       rw [hg₁, hg₂]
-      exact hd_inv g z₁.1 z₂.1
+      exact hd_inv g z₁.val z₂.val
   have hlim : ∀ (β : Ordinal.{0}) (hβ : β ≤ α₁), Order.IsSuccLimit β →
-      Bijective (fun (x : {x : X // (⟨β, hβ⟩ : Set.Iic α₁).1 = 0 → x = x₀}) ↦
+      Bijective (fun (x : {x : X // (⟨β, hβ⟩ : Set.Iic α₁).val = 0 → x = x₀}) ↦
         (⟨fun (γ : Set.Iio β) ↦
-            pr (show (⟨γ.1, γ.2.le.trans hβ⟩ : Set.Iic α₁) ≤ ⟨β, hβ⟩ from γ.2.le) x,
+            pr (show (⟨γ.val, γ.property.le.trans hβ⟩ : Set.Iic α₁) ≤
+              ⟨β, hβ⟩ from γ.property.le) x,
           fun ⦃γ₁ γ₂ : Set.Iio β⦄ (h₁₂ : γ₁ ≤ γ₂) ↦ hpr_comp
-            (show (⟨γ₁.1, γ₁.2.le.trans hβ⟩ : Set.Iic α₁) ≤
-              ⟨γ₂.1, γ₂.2.le.trans hβ⟩ from h₁₂)
-            (show (⟨γ₂.1, γ₂.2.le.trans hβ⟩ : Set.Iic α₁) ≤
-              ⟨β, hβ⟩ from γ₂.2.le) x⟩ :
-          {f : ∀ γ : Set.Iio β, {x : X // (⟨γ.1, γ.2.le.trans hβ⟩ : Set.Iic α₁).1 = 0 → x = x₀} //
+            (show (⟨γ₁.val, γ₁.property.le.trans hβ⟩ : Set.Iic α₁) ≤
+              ⟨γ₂.val, γ₂.property.le.trans hβ⟩ from h₁₂)
+            (show (⟨γ₂.val, γ₂.property.le.trans hβ⟩ : Set.Iic α₁) ≤
+              ⟨β, hβ⟩ from γ₂.property.le) x⟩ :
+          {f : ∀ γ : Set.Iio β,
+              {x : X // (⟨γ.val, γ.property.le.trans hβ⟩ : Set.Iic α₁).val = 0 → x = x₀} //
             ∀ ⦃γ₁ γ₂ : Set.Iio β⦄ (h₁₂ : γ₁ ≤ γ₂),
-              pr (show (⟨γ₁.1, γ₁.2.le.trans hβ⟩ : Set.Iic α₁) ≤
-                ⟨γ₂.1, γ₂.2.le.trans hβ⟩ from h₁₂) (f γ₂) = f γ₁})) := fun β hβ hβlim ↦ by
+              pr (show (⟨γ₁.val, γ₁.property.le.trans hβ⟩ : Set.Iic α₁) ≤
+                ⟨γ₂.val, γ₂.property.le.trans hβ⟩ from h₁₂) (f γ₂) = f γ₁})) := fun β hβ hβlim ↦ by
     exfalso
     rcases lt_or_eq_of_le hβ with hlt | rfl
     · have h0 : β = 0 := le_antisymm (Order.lt_succ_iff.mp hlt) zero_le
@@ -300,19 +318,19 @@ theorem isStrictlyAI_of_isUniformEquicontinuous {G : Type*} {X : Type u} [Group 
     · exact Order.not_isSuccLimit_succ (0 : Ordinal.{0}) hβlim
   let i_top : Set.Iic α₁ := ⟨α₁, Set.mem_Iic.mpr le_rfl⟩
   let _ := aInst i_top
-  let topHomeo : {x : X // i_top.1 = 0 → x = x₀} ≃ₜ X :=
-    { toFun z := z.1
+  let topHomeo : {x : X // i_top.val = 0 → x = x₀} ≃ₜ X :=
+    { toFun z := z.val
       invFun x := ⟨x, fun h0 ↦ absurd h0 hα₁_ne⟩
       left_inv _ := Subtype.ext rfl
       right_inv _ := rfl
-      continuous_toFun := continuous_subtype_val
+      continuous_toFun := continuous_subtypeVal
       continuous_invFun := Continuous.subtype_mk continuous_id _ }
   exact isStrictlyAI_iff.mpr ⟨{
     α := α₁
-    space := fun i ↦ {x : X // i.1 = 0 → x = x₀}
+    space := fun i ↦ {x : X // i.val = 0 → x = x₀}
     instUniform := fun _ ↦ inferInstance
     instCompact := cInst
-    instMetrizable := fun i ↦ MetrizableSpace.subtype {x : X | i.1 = 0 → x = x₀}
+    instMetrizable := fun i ↦ MetrizableSpace.subtype {x : X | i.val = 0 → x = x₀}
     instAction := aInst
     instContSMul := csInst
     instMinimal := minInst
@@ -323,10 +341,10 @@ theorem isStrictlyAI_of_isUniformEquicontinuous {G : Type*} {X : Type u} [Group 
     step := hstep
     limit_bijective := hlim
     nonempty_zero := ⟨⟨x₀, fun _ ↦ rfl⟩⟩
-    subsingleton_zero := ⟨fun z₁ z₂ ↦ Subtype.ext ((z₁.2 rfl).trans (z₂.2 rfl).symm)⟩
+    subsingleton_zero := ⟨fun z₁ z₂ ↦ Subtype.ext ((z₁.property rfl).trans (z₂.property rfl).symm)⟩
     topHomeomorph := topHomeo
     topHomeomorph_smul := fun g z ↦ by
-      change (smulFn i_top g z).1 = g • z.1
+      change (smulFn i_top g z).val = g • z.val
       simp [smulFn, i_top, hα₁_ne]
   }⟩
 
@@ -339,7 +357,7 @@ section SharpnessCounterexample
 private lemma countable_subgroup_closure {H : Type*} [Group H] {S : Set H} (hS : S.Countable) :
     Countable (Subgroup.closure S) := by
   have : Countable S := hS.to_subtype
-  let stepFn : S × Bool → H → H := fun p acc ↦ (if p.2 then p.1.1 else p.1.1⁻¹) * acc
+  let stepFn : S × Bool → H → H := fun p acc ↦ (if p.2 then p.1.val else p.1.val⁻¹) * acc
   let evalWord : List (S × Bool) → H := fun w ↦ w.foldr stepFn 1
   have heval_append : ∀ w₁ w₂ : List (S × Bool),
       evalWord (w₁ ++ w₂) = evalWord w₁ * evalWord w₂ := by
@@ -396,14 +414,14 @@ theorem exists_isMinimal_not_exists_isStrictlyAI_almostOneToOneFactor :
   let τ : ℚ → (S₀ ≃ₜ S₀) := fun q ↦ conj₀ (Homeomorph.addRight (q : ℝ)).onePointCongr
   let δ : S₀ ≃ₜ S₀ := conj₀ (Homeomorph.mulLeft₀ (1 / 2 : ℝ) (by norm_num)).onePointCongr
   let σ : S₀ ≃ₜ S₀ :=
-    { toFun v := ⟨-v.1, by simp [mem_sphere_zero_iff_norm.mp v.2]⟩
-      invFun v := ⟨-v.1, by simp [mem_sphere_zero_iff_norm.mp v.2]⟩
-      left_inv v := Subtype.ext (neg_neg v.1)
-      right_inv v := Subtype.ext (neg_neg v.1)
-      continuous_toFun := Continuous.subtype_mk continuous_subtype_val.neg fun v ↦ by
-        simp [mem_sphere_zero_iff_norm.mp v.2]
-      continuous_invFun := Continuous.subtype_mk continuous_subtype_val.neg fun v ↦ by
-        simp [mem_sphere_zero_iff_norm.mp v.2] }
+    { toFun v := ⟨-v.val, by simp [mem_sphere_zero_iff_norm.mp v.property]⟩
+      invFun v := ⟨-v.val, by simp [mem_sphere_zero_iff_norm.mp v.property]⟩
+      left_inv v := Subtype.ext (neg_neg v.val)
+      right_inv v := Subtype.ext (neg_neg v.val)
+      continuous_toFun := Continuous.subtype_mk continuous_subtypeVal.neg fun v ↦ by
+        simp [mem_sphere_zero_iff_norm.mp v.property]
+      continuous_invFun := Continuous.subtype_mk continuous_subtypeVal.neg fun v ↦ by
+        simp [mem_sphere_zero_iff_norm.mp v.property] }
   let genSet : Set (S₀ ≃ₜ S₀) := {δ, σ} ∪ Set.range τ
   let G_sub : Subgroup (S₀ ≃ₜ S₀) := Subgroup.closure genSet
   have hCountG : Countable G_sub := countable_subgroup_closure
@@ -419,13 +437,13 @@ theorem exists_isMinimal_not_exists_isStrictlyAI_almostOneToOneFactor :
       have h01 : ((0 : ℝ) : OnePoint ℝ) = ((1 : ℝ) : OnePoint ℝ) := e.injective h
       exact zero_ne_one (OnePoint.coe_injective h01)⟩
   let actG : MulAction G_sub X :=
-    { smul g x := ULift.up (g.1 x.down)
+    { smul g x := ULift.up (g.val x.down)
       one_smul x := congrArg ULift.up rfl
       mul_smul _ _ _ := rfl }
   let _ := hMetX; let _ := hCptX; let _ := actG
   have hContG : ContinuousConstSMul G_sub X :=
     ⟨fun g ↦ Homeomorph.ulift.symm.continuous.comp
-      (g.1.continuous.comp Homeomorph.ulift.continuous)⟩
+      (g.val.continuous.comp Homeomorph.ulift.continuous)⟩
   let gδ : G_sub := ⟨δ, Subgroup.subset_closure (Or.inl (Set.mem_insert _ _))⟩
   let gσ : G_sub := ⟨σ, Subgroup.subset_closure (Or.inl (Set.mem_insert_of_mem _ rfl))⟩
   let gτ : ℚ → G_sub := fun q ↦ ⟨τ q, Subgroup.subset_closure (Or.inr ⟨q, rfl⟩)⟩
@@ -452,14 +470,14 @@ theorem exists_isMinimal_not_exists_isStrictlyAI_almostOneToOneFactor :
       change e (((1 / 2 : ℝ) * ((1 / 2 : ℝ) ^ n * t) : ℝ) : OnePoint ℝ) = _
       rw [← mul_assoc, ← pow_succ']
   have hσ_invol : ∀ p : X, gσ • (gσ • p) = p := fun ⟨v⟩ ↦
-    congrArg ULift.up (Subtype.ext (neg_neg v.1))
+    congrArg ULift.up (Subtype.ext (neg_neg v.val))
   have hσ_ne : ∀ p : X, gσ • p ≠ p := fun ⟨v⟩ h ↦ by
-    have hv : -v.1 = v.1 := congrArg (fun z : X ↦ z.down.1) h
-    have hsum : (2 : ℝ) • v.1 = 0 := by
+    have hv : -v.val = v.val := congrArg (fun z : X ↦ z.down.val) h
+    have hsum : (2 : ℝ) • v.val = 0 := by
       rw [two_smul]
       exact add_eq_zero_iff_eq_neg.mpr hv.symm
-    have hnorm1 : ‖v.1‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
-    have hnorm2 : ‖(2 : ℝ) • v.1‖ = 0 := by rw [hsum, norm_zero]
+    have hnorm1 : ‖v.val‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
+    have hnorm2 : ‖(2 : ℝ) • v.val‖ = 0 := by rw [hsum, norm_zero]
     rw [norm_smul, Real.norm_ofNat, hnorm1, mul_one] at hnorm2
     norm_num at hnorm2
   obtain ⟨r₀, hr₀⟩ : ∃ r₀ : ℝ, gσ • e (∞ : OnePoint ℝ) = e (r₀ : OnePoint ℝ) := by
@@ -553,18 +571,29 @@ end SharpnessCounterexample
 
 /-! ### 3. The Veech–Ellis Structure Theorem and Equicontinuous Factor Corollary -/
 
-/-- **Veech–Ellis Structure Theorem for Metrizable Point-Distal Flows** (Veech 1970, *Amer. J.
-Math.* 92, 205–242, Thm. 1.2; Ellis 1973, *Trans. Amer. Math. Soc.* 186, 203–218, Thm. 7.3;
-de Vries 1993, *Elements of Topological Dynamics*, Thm. VI.4.26): every minimal continuous action of
-a countable group $G$ on a compact metrizable uniform space $X$ possessing at least one distal point
-admits a compact metrizable minimal strictly almost-isometric (`AI`) almost one-to-one extension. -/
-megatheorem exists_isStrictlyAI_almostOneToOneFactor
+/-- **Veech–Ellis structure theorem.** Every minimal continuous action of a countable
+group on a compact metrizable uniform space with a distal point admits a compact
+metrizable minimal strictly almost-isometric almost one-to-one extension.
+
+Veech (1970, DOI 10.2307/2373504) assumes residuality in the original structure
+theorem. See also his Theorem 6.1 for the factor corollary. Ellis (1973,
+DOI 10.1090/S0002-9947-1973-0350712-1) removes the residuality hypothesis, with
+Proposition 1.3 treating open point-distal extensions. For the absolute case see
+de Vries (1993, Chapter VI, Theorem 4.26 and Remark 4.29,
+DOI 10.1007/978-94-015-8171-4). -/
+theorem exists_isStrictlyAI_almostOneToOneFactor
     {G : Type*} {X : Type u} [Group G] [Countable G] [UniformSpace X] [CompactSpace X]
     [MetrizableSpace X] [MulAction G X] [ContinuousConstSMul G X]
     [MulAction.IsMinimal G X] (hdist : ∃ x₀ : X, IsDistalPt G x₀) :
     ∃ (Y : Type u) (_ : UniformSpace Y) (_ : CompactSpace Y)
       (_ : MetrizableSpace Y) (_ : MulAction G Y) (_ : ContinuousConstSMul G Y),
-      MulAction.IsMinimal G Y ∧ IsStrictlyAI G Y ∧ ∃ π : Y → X, IsAlmostOneToOneFactor G π
+      MulAction.IsMinimal G Y ∧ IsStrictlyAI G Y ∧ ∃ π : Y → X, IsAlmostOneToOneFactor G π := by
+  obtain ⟨x, hx⟩ := hdist
+  let : Small.{u} G := Countable.toSmall _
+  obtain ⟨M, top, sem, base, fr, cp, t2, ed, ac, cs, mi, model, f, hf, hbase⟩ :=
+    Veech.exists_minimalIdeal_isFactorMap hx
+  exact Veech.exists_isStrictlyAI_almostOneToOneFactor_of_minimalIdeal
+    (base := base) hf (hbase.symm ▸ hx)
 
 section EquicontinuousFactorCorollary
 
@@ -650,8 +679,8 @@ private lemma exists_succ_stage_subsingleton_to_nontrivial
   · intro δ hlim _ hδ_le hnt hsub
     exfalso
     have hPi : Subsingleton
-        (∀ γ : Set.Iio δ, T.space ⟨γ.1, Set.mem_Iic.mpr (γ.2.le.trans hδ_le)⟩) :=
-      @Pi.instSubsingleton _ _ fun γ ↦ hsub γ.1 γ.2
+        (∀ γ : Set.Iio δ, T.space ⟨γ.val, Set.mem_Iic.mpr (γ.property.le.trans hδ_le)⟩) :=
+      @Pi.instSubsingleton _ _ fun γ ↦ hsub γ.val γ.property
     let _ := hPi
     have hSubδ : Subsingleton (T.space ⟨δ, Set.mem_Iic.mpr hδ_le⟩) :=
       (T.limit_bijective δ hδ_le hlim).injective.subsingleton
@@ -659,8 +688,9 @@ private lemma exists_succ_stage_subsingleton_to_nontrivial
 
 /-- **Veech's Nontrivial Equicontinuous Factor Theorem**: every minimal continuous action of a
 countable group $G$ on a nontrivial compact metrizable uniform space $X$ possessing at least one
-distal point admits a nontrivial compact metrizable minimal uniformly equicontinuous factor. -/
-@[megatheorem_corollary]
+distal point admits a nontrivial compact metrizable minimal uniformly equicontinuous factor.
+See Veech (1970, Theorem 6.1, DOI 10.2307/2373504) and de Vries (1993, Chapter VI,
+Corollary 4.13, DOI 10.1007/978-94-015-8171-4). -/
 theorem exists_nontrivial_equicontinuous_factor_of_isPointDistal
     {G : Type*} {X : Type u} [Group G] [Countable G] [UniformSpace X] [CompactSpace X]
     [MetrizableSpace X] [Nontrivial X] [MulAction G X] [ContinuousConstSMul G X]
@@ -750,5 +780,19 @@ theorem exists_nontrivial_equicontinuous_factor_of_isPointDistal
     inferInstance, hEquicZ, f, isFactorMap_iff.mpr ⟨hf_cont, hf_surj, hf_smul⟩⟩
 
 end EquicontinuousFactorCorollary
+
+/-- The two-point permutation action realizes the joint hypotheses, including nontriviality. -/
+private theorem two_point_action :
+    let _ : UniformSpace (Fin 2) := uniformSpaceOfCompactR1
+    MulAction.IsMinimal (Equiv.Perm (Fin 2)) (Fin 2) ∧
+      ∃ x : Fin 2, IsDistalPt (Equiv.Perm (Fin 2)) x := by
+  intro u
+  constructor
+  · exact ⟨fun p q ↦ subset_closure ⟨Equiv.swap p q, Equiv.swap_apply_left p q⟩⟩
+  · refine ⟨0, isDistalPt_iff.mpr fun y h ↦ ?_⟩
+    obtain ⟨z, hz⟩ := proximal_iff_exists_mem_closure_orbit_diagonal.mp h
+    rw [(Set.toFinite _).isClosed.closure_eq] at hz
+    obtain ⟨g, hg⟩ := hz
+    exact g.injective ((congrArg Prod.fst hg).trans (congrArg Prod.snd hg).symm)
 
 end PaperLib.MulAction

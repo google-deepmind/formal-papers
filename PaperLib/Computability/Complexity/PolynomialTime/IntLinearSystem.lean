@@ -45,6 +45,8 @@ deterministic polynomial time (`ComputableInPolyTime`).
 - C. S. Iliopoulos, *Worst-case complexity bounds on algorithms for computing the canonical
   structure of finite abelian groups and the Hermite and Smith normal forms of an integer matrix*,
   SIAM J. Comput. 18 (1989), no. 4, 658–669, doi:10.1137/0218045.
+* Demian Banakh, Lorenzo Ciardo, Marcin Kozik, Jan Tułowiecki, *Classical Simulation of Quantum
+  CSP Strategies*, arXiv:2503.23206 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,20 +100,20 @@ theorem intLinearSystemFeasible_eq_true_iff {m n : ℕ} (A : Matrix (Fin m) (Fin
     set D : ℕ := (bareissDet s).natAbs
     have hD : 0 < D := Int.natAbs_pos.mpr hd_ne
     set topA : Matrix (Fin r) (Fin n) ℤ :=
-      (A.submatrix σ τ).submatrix (fun k : Fin r ↦ ⟨k.1, lt_of_lt_of_le k.2 hr_m⟩) id
-    set topB : Fin r → ℤ := fun k ↦ (b ∘ σ) ⟨k.1, lt_of_lt_of_le k.2 hr_m⟩
+      (A.submatrix σ τ).submatrix (fun k : Fin r ↦ ⟨k.val, lt_of_lt_of_le k.isLt hr_m⟩) id
+    set topB : Fin r → ℤ := fun k ↦ (b ∘ σ) ⟨k.val, lt_of_lt_of_le k.isLt hr_m⟩
     set tList := modTriangExtractT r (modTriangRun r n D (bareissTopA m n s))
     set T : Matrix (Fin r) (Fin r) ℤ :=
-      Matrix.of fun k j ↦ (tList.getD (k.1 * r + j.1) 0 : ℤ)
+      Matrix.of fun k j ↦ (tList.getD (k.val * r + j.val) 0 : ℤ)
     obtain ⟨hlow, hdiag, _, hspan, hbasis⟩ :=
       modTriangRun_spec hD topA (bareissTopA m n s) htopA_enc
-    have hT_entry : ∀ k j : Fin r, (tList.getD (k.1 * r + j.1) 0 : ℤ) = T k j :=
+    have hT_entry : ∀ k j : Fin r, (tList.getD (k.val * r + j.val) 0 : ℤ) = T k j :=
       fun _ _ ↦ rfl
     have hfwd := modForwardAccepts_eq_true_iff hD T tList (bareissTopB m n s) topB
       hT_entry hlow (fun j ↦ (hdiag j).1) hbasis htopB_enc
     rw [hfwd, hspan topB, htrue hcons, PaperLib.Matrix.exists_int_mulVec_iff_mod_det topA topB hr_n]
     have hD_det :
-        (topA.submatrix id (fun k : Fin r ↦ ⟨k.1, lt_of_lt_of_le k.2 hr_n⟩)).det.natAbs = D :=
+        (topA.submatrix id (fun k : Fin r ↦ ⟨k.val, lt_of_lt_of_le k.isLt hr_n⟩)).det.natAbs = D :=
       congrArg Int.natAbs hd_eq.symm
     rw [hD_det]
 
@@ -180,19 +182,19 @@ theorem computableInPolyTime_intLinearSystemFeasible :
 private example :
     intLinearSystemFeasible 2 3
       (encodeAugMatrix (Matrix.of fun (i : Fin 2) (j : Fin 3) ↦
-        match i.1, j.1 with
+        match i.val, j.val with
         | 0, 0 => (2 : ℤ) | 0, 1 => 0 | 0, 2 => 3
         | 1, 0 => 0 | 1, 1 => 2 | _, _ => 1)
-      (fun i : Fin 2 ↦ if i.1 = 0 then (5 : ℤ) else 7)) = true := by
+      (fun i : Fin 2 ↦ if i.val = 0 then (5 : ℤ) else 7)) = true := by
   rw [intLinearSystemFeasible_eq_true_iff]
-  refine ⟨fun j : Fin 3 ↦ match j.1 with | 0 => -2 | 1 => 2 | _ => 3, ?_⟩
+  refine ⟨fun j : Fin 3 ↦ match j.val with | 0 => -2 | 1 => 2 | _ => 3, ?_⟩
   ext i
   fin_cases i <;> decide
 
 private example :
     intLinearSystemFeasible 1 2
       (encodeAugMatrix (Matrix.of fun (_ : Fin 1) (j : Fin 2) ↦
-        if j.1 = 0 then (2 : ℤ) else 4)
+        if j.val = 0 then (2 : ℤ) else 4)
       (fun _ : Fin 1 ↦ (3 : ℤ))) = false := by
   rw [Bool.eq_false_iff]
   intro h

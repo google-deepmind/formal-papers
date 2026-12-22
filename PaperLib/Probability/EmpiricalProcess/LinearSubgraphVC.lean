@@ -36,6 +36,11 @@ via Haussler's packing lemma and Dudley's metric entropy integral.
 - `exists_nontrivial_polyhedron_extremePoints_witness`,
   `exists_nontrivial_hasVCLinearSubgraphDimLe_separation`,
   `exists_nontrivial_hu_kallus_mao_witness`: `[Nontrivial]` witnesses.
+
+## References
+
+* Michael Huang, Vishal Gupta, *Decision-Focused Learning with Directional Gradients*,
+  arXiv:2402.03256 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -443,17 +448,17 @@ private lemma coveringNumber_polyhedral_le {α ι : Type*} [Fintype ι] {K n m �
         exact mul_le_mul_of_nonneg_right hIdiff_card (sq_nonneg D)) (by positivity)).trans_eq ?_)
     dsimp [s]; field_simp
   let C_img : Finset (EmpiricalL2 x) := Finset.univ.image fun c : Set.range part ↦
-    toEmpiricalL2 x (h (Classical.choose c.2))
+    toEmpiricalL2 x (h (Classical.choose c.property))
   have hC_sub : (C_img : Set (EmpiricalL2 x)) ⊆ toEmpiricalL2 x '' Set.range h := fun _ hc ↦ by
     obtain ⟨c, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hc); exact ⟨_, ⟨_, rfl⟩, rfl⟩
   have hC_cov : Metric.IsCover (Real.toNNReal ε) (toEmpiricalL2 x '' Set.range h)
       (C_img : Set (EmpiricalL2 x)) := by
     rw [Metric.isCover_iff_subset_iUnion_closedBall]; rintro _ ⟨_, ⟨u, rfl⟩, rfl⟩
     let c : Set.range part := ⟨part u, u, rfl⟩
-    refine Set.mem_iUnion₂.mpr ⟨toEmpiricalL2 x (h (Classical.choose c.2)),
+    refine Set.mem_iUnion₂.mpr ⟨toEmpiricalL2 x (h (Classical.choose c.property)),
       Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ c)), ?_⟩
     rw [Metric.mem_closedBall, dist_toEmpiricalL2, Real.coe_toNNReal ε hε.le]
-    exact hL2_le u (Classical.choose c.2) (Classical.choose_spec c.2).symm
+    exact hL2_le u (Classical.choose c.property) (Classical.choose_spec c.property).symm
   have hcov : ((Metric.coveringNumber (Real.toNNReal ε)
       (toEmpiricalL2 x '' Set.range h)).toNat : ℝ) ≤ p_num := Nat.cast_le.mpr <|
     (ENat.toNat_le_of_le_natCast ((Metric.IsCover.coveringNumber_le_encard hC_sub

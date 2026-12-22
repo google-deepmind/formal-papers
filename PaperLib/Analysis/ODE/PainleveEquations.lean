@@ -65,6 +65,11 @@ negative solution witnesses under standard Lean axioms.
   `ODE.isPainleveIIIOn_rpow_neg_third`, `ODE.not_isPainleveIII_const_one`,
   `ODE.isPainleveIV_neg_two_mul`, `ODE.isPainleveIVOn_neg_two_mul_sub_inv`,
   `ODE.not_isPainleveIV_const_one`.
+
+## References
+
+* Maciej Błaszak, *Nonhomogeneous Dispersive Water Waves and Painlev\'{e} equations*,
+  arXiv:2106.07388 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -43,6 +43,12 @@ distributional transform `distributionalTransform`.
   `ProbabilityTheory.jointCdf_map_distributionalTransform`,
   `ProbabilityTheory.ae_unitQuantile_distributionalTransform_eq`: Rüschendorf's randomized
   distributional transform, uniformity, comonotone joint CDF, and almost-sure quantile recovery.
+
+## References
+
+* Ross Maller, Sidney Resnick, Soudabeh Shemehsavar, *Exact and Asymptotic Tests for Sufficient
+  Followup in Censored Survival Data*, arXiv:2109.02817 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -207,7 +213,7 @@ theorem unitCdfLeft_le_self {F : ℝ → ℝ} (hF : IsUnitCdf F) (y : ℝ) : uni
   split_ifs with hy0 hy1
   · exact (hF.mem_Icc y).1
   · rw [hF.eq_one_of_one_le hy1.le]
-  · have := nonempty_rat_lt y; exact ciSup_le fun q ↦ hF.monotone q.2.le
+  · have := nonempty_rat_lt y; exact ciSup_le fun q ↦ hF.monotone q.property.le
 
 /-- For any unit-interval CDF `F` and `x < y`, `F x ≤ unitCdfLeft F y`. -/
 theorem le_unitCdfLeft_of_lt {F : ℝ → ℝ} (hF : IsUnitCdf F) {x y : ℝ} (hxy : x < y) :
@@ -244,7 +250,7 @@ theorem unitCdfLeft_eq_sSup_Iio {F : ℝ → ℝ} (hF : IsUnitCdf F) (y : ℝ) :
   split_ifs with hy0 hy1
   · exact (hF.mem_Icc (y - 1)).1.trans (le_csSup hbdd ⟨y - 1, sub_one_lt y, rfl⟩)
   · rw [← hF.eq_one_of_one_le le_rfl]; exact le_csSup hbdd ⟨1, hy1, rfl⟩
-  · have := nonempty_rat_lt y; exact ciSup_le fun q ↦ le_csSup hbdd ⟨(q : ℝ), q.2, rfl⟩
+  · have := nonempty_rat_lt y; exact ciSup_le fun q ↦ le_csSup hbdd ⟨(q : ℝ), q.property, rfl⟩
 
 /-- Every unit-interval CDF left limit is Borel measurable. -/
 theorem measurable_unitCdfLeft {F : ℝ → ℝ} (hF : IsUnitCdf F) : Measurable (unitCdfLeft F) :=
@@ -271,8 +277,8 @@ theorem measurable_unitCdfLeft_uncurry {α : Type*} [MeasurableSpace α] {K : α
       have hbdd2 := bddAbove_range_rat_lt (hK_cdf a) y
       have := nonempty_rat_lt y
       refine le_antisymm (ciSup_le fun q ↦ ?_) (ciSup_le fun q ↦ ?_)
-      · calc K a q = (if (q.1 : ℝ) < y then K a q.1 else 0) := by simp [q.2]
-          _ ≤ ⨆ r : ℚ, if (r : ℝ) < y then K a r else 0 := le_ciSup hbdd1 q.1
+      · calc K a q = (if (q.val : ℝ) < y then K a q.val else 0) := by simp [q.property]
+          _ ≤ ⨆ r : ℚ, if (r : ℝ) < y then K a r else 0 := le_ciSup hbdd1 q.val
       · split_ifs with hq
         · exact le_ciSup hbdd2 ⟨q, hq⟩
         · exact ((hK_cdf a).mem_Icc (0 : ℚ)).1.trans
@@ -558,7 +564,8 @@ private lemma monotone_condCdf_right (C : Copula) (u : ℝ) : Monotone (C.condCd
         not_lt.mpr (hv1.trans h12), not_le.mpr hv2, ↓reduceIte]
       have : Nonempty {q : ℚ // v₂ < (q : ℝ) ∧ (q : ℝ) ≤ 1} :=
         ⟨⟨1, by exact_mod_cast hv2, by norm_num⟩⟩
-      exact le_ciInf fun q ↦ ciInf_le (bddBelow_clamp_rat C u v₁) ⟨q.1, h12.trans_lt q.2.1, q.2.2⟩
+      exact le_ciInf fun q ↦ ciInf_le
+          (bddBelow_clamp_rat C u v₁) ⟨q.val, h12.trans_lt q.property.1, q.property.2⟩
 
 /-- For every `u : ℝ`, the conditional CDF slice `C.condCdf u` satisfies `IsUnitCdf`. -/
 theorem isUnitCdf_condCdf (C : Copula) (u : ℝ) : IsUnitCdf (C.condCdf u) := by
@@ -579,14 +586,14 @@ theorem isUnitCdf_condCdf (C : Copula) (u : ℝ) : IsUnitCdf (C.condCdf u) := by
         simp only [condCdf_def, not_lt.mpr hv0, not_le.mpr hv1, ↓reduceIte]
         exact lt_add_of_pos_right _ hε
       obtain ⟨q, hq⟩ := exists_lt_of_ciInf_lt hlt
-      refine ⟨(q : ℝ) - v, sub_pos.mpr q.2.1, fun y hy hdist ↦ ?_⟩
+      refine ⟨(q : ℝ) - v, sub_pos.mpr q.property.1, fun y hy hdist ↦ ?_⟩
       rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hy)] at hdist
       have hyq : y < (q : ℝ) := by linarith
       have hmono : C.condCdf u v ≤ C.condCdf u y := monotone_condCdf_right C u hy
       have hupper : C.condCdf u y ≤ max 0 (min (deriv (fun x ↦ C.cdf x (q : ℝ)) u) 1) := by
-        simp only [condCdf_def, not_lt.mpr (hv0.trans hy), not_le.mpr (hyq.trans_le q.2.2),
+        simp only [condCdf_def, not_lt.mpr (hv0.trans hy), not_le.mpr (hyq.trans_le q.property.2),
           ↓reduceIte]
-        exact ciInf_le (bddBelow_clamp_rat C u y) ⟨q.1, hyq, q.2.2⟩
+        exact ciInf_le (bddBelow_clamp_rat C u y) ⟨q.val, hyq, q.property.2⟩
       rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hmono)]; linarith
 
 /-- For every `v : ℝ`, the map `u ↦ C.condCdf u v` is Borel measurable. -/
@@ -655,7 +662,7 @@ theorem isCopulaKernel_condCdf (C : Copula) : IsCopulaKernel C C.condCdf := by
         simp only [condCdf_def, not_lt.mpr hv.1, not_le.mpr hv1, ↓reduceIte]
         exact lt_add_of_pos_right _ hε
       obtain ⟨r, hr⟩ := exists_lt_of_ciInf_lt hlt
-      obtain ⟨N, hN⟩ := eventually_atTop.mp (hq_lim.eventually (gt_mem_nhds r.2.1))
+      obtain ⟨N, hN⟩ := eventually_atTop.mp (hq_lim.eventually (gt_mem_nhds r.property.1))
       refine ⟨N, fun n hn ↦ ?_⟩
       have hle_gn : C.condCdf x v ≤ g n x := by
         simp only [condCdf_def, not_lt.mpr hv.1, not_le.mpr hv1, ↓reduceIte]
@@ -702,9 +709,10 @@ theorem jointCdf_map_condQuantile_of_isCopulaKernel {C : Copula} {K : ℝ → �
     jointCdf ((unitUniformMeasure.prod unitUniformMeasure).map
         fun p : ℝ × ℝ ↦ (p.1, unitQuantile (K p.1) p.2)) x y = C.cdf x y := by
   let K' : ℝ → ℝ → ℝ := fun u v ↦ K (Set.projIcc 0 1 zero_le_one u) v
-  have hK'_cdf : ∀ u, IsUnitCdf (K' u) := fun u ↦ hK.isUnitCdf (Set.projIcc 0 1 zero_le_one u).2
+  have hK'_cdf : ∀ u, IsUnitCdf (K' u) :=
+      fun u ↦ hK.isUnitCdf (Set.projIcc 0 1 zero_le_one u).property
   have hK'_meas : ∀ v, Measurable (fun u ↦ K' u v) :=
-    fun v ↦ (hK.measurable_left v).comp (continuous_subtype_val.comp continuous_projIcc).measurable
+    fun v ↦ (hK.measurable_left v).comp (continuous_subtypeVal.comp continuous_projIcc).measurable
   let Φ' : ℝ × ℝ → ℝ × ℝ := fun p ↦ (p.1, unitQuantile (K' p.1) p.2)
   have hΦ'_meas : Measurable Φ' :=
     measurable_fst.prodMk (measurable_unitQuantile_uncurry hK'_cdf hK'_meas)

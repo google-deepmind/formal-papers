@@ -42,6 +42,11 @@ $2|F|^3 - 3|F|^2 - 3|F| - 1$ ($\mathrm{char}(F) \ne 2$) and $2|F|^3 - 2|F|^2 - 3
   `AddChar.sum_unit_norm_kloostermanSum_pow_four`: inversive shift quadruple counting and exact
   Kloosterman fourth moments across all characteristics, with `ZMod 2`, `ZMod 3`, and `ZMod 5`
   witnesses.
+
+## References
+
+* Alex Iosevich, Gail Jardine, Brian McDonald, *Cycles of arbitrary length in distance graphs on
+  $\mathbb{F}_q^d$*, arXiv:2101.00748 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

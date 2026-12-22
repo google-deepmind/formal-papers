@@ -33,6 +33,8 @@ embeddability `≤`, and non-degeneracy on nonzero factors.
 - R. Laver, *On Fraïssé's order type conjecture*, Ann. of Math. (2) 93 (1971), 89–111,
   DOI: 10.2307/1970754.
 - E. Harzheim, *Ordered Sets*, Springer, 2005, DOI: 10.1007/b104891.
+* Jennifer Brown, Ricardo Suárez, *The countable condensation on linear orders*,
+  arXiv:2509.14614 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

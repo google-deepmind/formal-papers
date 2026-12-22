@@ -36,6 +36,11 @@ $\int_0^\phi (\cos\theta)^{-1/2}\,\mathrm{d}\theta = 2 F(\phi / 2, \sqrt{2})$.
   `Real.incompleteEllipticF_pi_div_four_sqrt_two_pos`: half-angle reduction of
   $\int_0^\phi (\cos\theta)^{-1/2}\,\mathrm{d}\theta$ to $2 F(\phi / 2, \sqrt{2})$ and
   positivity at $(\pi / 4, \sqrt{2})$.
+
+## References
+
+* Antonio J. Bárcenas-Luque, Mark G. Blyth, *The Moffatt-Pukhnachev flow: a new twist on an old
+  problem*, arXiv:2508.21525 (2025) (source licensed under CC BY 4.0).
 -/
 
 open MeasureTheory Set intervalIntegral

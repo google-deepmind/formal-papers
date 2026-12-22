@@ -30,6 +30,11 @@ weak PDE satisfaction, and uniform exponential decay at rate $\lambda_0 > 0$.
 * `KimuraDrift.isKimuraWeakSolution_kimuraWeakTrajectory`,
   `KimuraDrift.kimuraWeakTrajectory_exponential_decay`: weak solution verification and uniform
   exponential convergence to fixation equilibria.
+
+## References
+
+* Chenghua Duan, Chun Liu, Xingye Yue, *The Cumulative Distribution Function Based Method for
+  Random Drift Model*, arXiv:2310.17117 (2023) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 

@@ -34,6 +34,11 @@ homomorphisms (`LeftBraceHom`) and isomorphisms (`LeftBraceEquiv`).
 - `LeftBraceHom`, `LeftBraceHom.id`, `LeftBraceHom.comp`, `LeftBraceHom.map_lambda`,
   `LeftBraceEquiv`, `LeftBraceEquiv.refl`, `LeftBraceEquiv.symm`, `LeftBraceEquiv.trans`,
   `LeftBraceEquiv.map_lambda`: bundled homomorphisms and isomorphisms of left braces.
+
+## References
+
+* Nishant, Manoj K. Yadav, *Cohomology, Extensions and Automorphisms of Skew Braces*,
+  arXiv:2102.12235 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -33,6 +33,11 @@ and parameter plane identifications with $\mathbb{C}$:
   `WeierstrassMinimalSurface.trace_tangentProjector`,
   `WeierstrassMinimalSurface.sum_sq_eq_trace_mul_self`,
   `WeierstrassMinimalSurface.frobeniusNormSq_tangentProjector`.
+
+## References
+
+* Ande M. Sonnet, Epifanio G. Virga, *Neutral Deformation Modes of Minimal Surfaces*,
+  arXiv:2510.12987 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -92,6 +92,8 @@ sharpness counterexample, all proved under standard Lean axioms:
   1627–1654.
 - C. Favre and J. Rivera-Letelier, *Équidistribution quantitative des points de petite hauteur sur
   la droite projective*, Math. Ann. **335** (2006), 311–361.
+* Piyush Kumar Jha, R. Thangadurai, *On Lehmer's Problem*, arXiv:2610.33631 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -222,20 +224,21 @@ theorem contDiff_circleAngularProfile_shiftedCircleLog {c : ℂ} (hc : 1 < ‖c�
 /-- **Jensen circle average for `shiftedCircleLog`.** When $1 < \|c\|$, integrating
 `shiftedCircleLog c (fourier 1 θ)` over `UnitAddCircle` gives $\log \|c\|$. -/
 theorem integral_shiftedCircleLog_eq_log_norm {c : ℂ} (hc : 1 < ‖c‖) :
-    ∫ θ : UnitAddCircle, shiftedCircleLog c (fourier 1 θ) = Real.log ‖c‖ := by
+    ∫ θ : UnitAddCircle, shiftedCircleLog c (AddCircle.fourier 1 θ) = Real.log ‖c‖ := by
   have hpre := AddCircle.intervalIntegral_preimage (T := (1 : ℝ)) 0
-    (fun θ : UnitAddCircle ↦ shiftedCircleLog c (fourier 1 θ))
+    (fun θ : UnitAddCircle ↦ shiftedCircleLog c (AddCircle.fourier 1 θ))
   rw [zero_add] at hpre
   rw [← hpre]
-  have hint_eq : (∫ t in (0 : ℝ)..1, shiftedCircleLog c (fourier 1 (t : UnitAddCircle))) =
+  have hint_eq : (∫ t in (0 : ℝ)..1, shiftedCircleLog c (AddCircle.fourier 1 (t : UnitAddCircle))) =
       ∫ t in (0 : ℝ)..1, Real.log ‖Polynomial.eval (circleMap 0 1 (2 * Real.pi * t))
         (X + C c : ℂ[X])‖ := by
     refine intervalIntegral.integral_congr fun t _ ↦ ?_
-    have hnorm : ‖(fourier 1 (t : UnitAddCircle) : ℂ)‖ = 1 := by
-      rw [fourier_apply]; exact Circle.norm_coe _
+    have hnorm : ‖(AddCircle.fourier 1 (t : UnitAddCircle) : ℂ)‖ = 1 := by
+      rw [AddCircle.fourier_apply]; exact Circle.norm_coe _
     rw [shiftedCircleLog_of_norm_eq_one hnorm]
     congr 2
-    simp only [fourier_coe_apply, Complex.ofReal_one, div_one, circleMap, zero_add, one_mul,
+    simp only [AddCircle.fourier_coe_apply, Complex.ofReal_one, div_one, circleMap, zero_add,
+        one_mul,
       Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C, add_comm c]
     congr 2; push_cast; ring
   rw [hint_eq]
@@ -313,18 +316,19 @@ private lemma shiftedCircleFourierCoeff_neg (c : ℝ) (k : ℕ) :
   rw [← Int.negSucc_eq]; rfl
 
 private lemma hasSum_shiftedCircleFourierCoeff {c : ℝ} (hc : 1 < |c|) (x : UnitAddCircle) :
-    HasSum (fun n : ℤ ↦ fourier n x • shiftedCircleFourierCoeff c n)
+    HasSum (fun n : ℤ ↦ AddCircle.fourier n x • shiftedCircleFourierCoeff c n)
       (angularDerivOnCircle (shiftedCircleLog (c : ℂ)) x) := by
   have hc_pos : 0 < |c| := zero_lt_one.trans hc
   have hc_cne : (c : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (abs_pos.mp hc_pos)
   have hinv_lt : |c|⁻¹ < 1 := inv_lt_one_of_one_lt₀ hc
   obtain ⟨t, rfl⟩ := QuotientAddGroup.mk'_surjective (AddSubgroup.zmultiples (1 : ℝ)) x
-  change HasSum (fun n : ℤ ↦ fourier n (t : UnitAddCircle) • shiftedCircleFourierCoeff c n)
+  change HasSum (fun n : ℤ ↦ AddCircle.fourier n
+      (t : UnitAddCircle) • shiftedCircleFourierCoeff c n)
     (angularDerivOnCircle (shiftedCircleLog (c : ℂ)) (t : UnitAddCircle))
-  let u : ℂ := fourier 1 (t : UnitAddCircle)
-  let v : ℂ := fourier (-1) (t : UnitAddCircle)
-  have hu_norm : ‖u‖ = 1 := by simp [u, fourier_apply, Circle.norm_coe]
-  have hv_norm : ‖v‖ = 1 := by simp [v, fourier_apply, Circle.norm_coe]
+  let u : ℂ := AddCircle.fourier 1 (t : UnitAddCircle)
+  let v : ℂ := AddCircle.fourier (-1) (t : UnitAddCircle)
+  have hu_norm : ‖u‖ = 1 := by simp [u, AddCircle.fourier_apply, Circle.norm_coe]
+  have hv_norm : ‖v‖ = 1 := by simp [v, AddCircle.fourier_apply, Circle.norm_coe]
   have hw_cne : ∀ w : ℂ, ‖w‖ = 1 → (c : ℂ) + w ≠ 0 := fun w hw h0 ↦ by
     have h1 := congrArg norm (eq_neg_of_add_eq_zero_left h0)
     rw [Complex.norm_real, Real.norm_eq_abs, norm_neg, hw] at h1; linarith
@@ -334,53 +338,53 @@ private lemma hasSum_shiftedCircleFourierCoeff {c : ℝ} (hc : 1 < |c|) (x : Uni
   have hcu_ne := hw_cne u hu_norm
   have hcv_ne := hw_cne v hv_norm
   have huv : u * v = 1 := by
-    simp [u, v, fourier_apply, ← Circle.coe_mul, ← AddCircle.toCircle_add]
+    simp [u, v, AddCircle.fourier_apply, ← Circle.coe_mul, ← AddCircle.toCircle_add]
   have hgeom_eq : ∀ w : ℂ, (c : ℂ) + w ≠ 0 →
       (w * (c : ℂ)⁻¹) * (1 - -(w * (c : ℂ)⁻¹))⁻¹ = w / ((c : ℂ) + w) := fun w hw ↦ by
     have h1 : 1 - -(w * (c : ℂ)⁻¹) = ((c : ℂ) + w) / (c : ℂ) := by field_simp [hc_cne]; ring
     rw [h1, inv_div]; field_simp [hc_cne, hw]
-  have hsum_pos : HasSum (fun k : ℕ ↦ fourier ((k : ℤ) + 1) (t : UnitAddCircle) •
+  have hsum_pos : HasSum (fun k : ℕ ↦ AddCircle.fourier ((k : ℤ) + 1) (t : UnitAddCircle) •
         shiftedCircleFourierCoeff c ((k : ℤ) + 1))
       ((Real.pi * Complex.I) * (u / ((c : ℂ) + u))) := by
     have hgeom := (hasSum_geometric_of_norm_lt_one (hwr u hu_norm)).mul_left
       ((Real.pi * Complex.I) * (u * (c : ℂ)⁻¹))
-    have hterm : (fun k : ℕ ↦ fourier ((k : ℤ) + 1) (t : UnitAddCircle) •
+    have hterm : (fun k : ℕ ↦ AddCircle.fourier ((k : ℤ) + 1) (t : UnitAddCircle) •
           shiftedCircleFourierCoeff c ((k : ℤ) + 1)) =
         fun k : ℕ ↦ ((Real.pi * Complex.I) * (u * (c : ℂ)⁻¹)) * (-(u * (c : ℂ)⁻¹)) ^ k := by
       ext k; rw [shiftedCircleFourierCoeff_pos c k, smul_eq_mul]
-      have hf : (fourier ((k : ℤ) + 1) (t : UnitAddCircle) : ℂ) = u ^ (k + 1) := by
+      have hf : (AddCircle.fourier ((k : ℤ) + 1) (t : UnitAddCircle) : ℂ) = u ^ (k + 1) := by
         rw [← Nat.cast_succ]
         have h := torusEmbed_apply_zpow (fun _ : Fin 1 ↦ (t : UnitAddCircle)) 0
           ((k + 1 : ℕ) : ℤ)
         rw [torusEmbed_apply, zpow_natCast] at h; exact h.symm
       rw [hf, pow_succ, pow_succ]; ring
     rw [← hterm, mul_assoc, hgeom_eq u hcu_ne] at hgeom; exact hgeom
-  have hsum_neg : HasSum (fun k : ℕ ↦ fourier (-((k : ℤ) + 1)) (t : UnitAddCircle) •
+  have hsum_neg : HasSum (fun k : ℕ ↦ AddCircle.fourier (-((k : ℤ) + 1)) (t : UnitAddCircle) •
         shiftedCircleFourierCoeff c (-((k : ℤ) + 1)))
       (-(Real.pi * Complex.I) * (v / ((c : ℂ) + v))) := by
     have hgeom := (hasSum_geometric_of_norm_lt_one (hwr v hv_norm)).mul_left
       (-(Real.pi * Complex.I) * (v * (c : ℂ)⁻¹))
-    have hterm : (fun k : ℕ ↦ fourier (-((k : ℤ) + 1)) (t : UnitAddCircle) •
+    have hterm : (fun k : ℕ ↦ AddCircle.fourier (-((k : ℤ) + 1)) (t : UnitAddCircle) •
           shiftedCircleFourierCoeff c (-((k : ℤ) + 1))) =
         fun k : ℕ ↦ (-(Real.pi * Complex.I) * (v * (c : ℂ)⁻¹)) * (-(v * (c : ℂ)⁻¹)) ^ k := by
       ext k; rw [shiftedCircleFourierCoeff_neg c k, smul_eq_mul]
-      have hf : (fourier (-((k : ℤ) + 1)) (t : UnitAddCircle) : ℂ) = v ^ (k + 1) := by
+      have hf : (AddCircle.fourier (-((k : ℤ) + 1)) (t : UnitAddCircle) : ℂ) = v ^ (k + 1) := by
         have h1 := torusEmbed_apply_zpow (fun _ : Fin 1 ↦ (t : UnitAddCircle)) 0 (-1)
         have h2 := torusEmbed_apply_zpow (fun _ : Fin 1 ↦ (t : UnitAddCircle)) 0
           (-((k : ℤ) + 1))
         simp only [torusEmbed_apply] at h1 h2
-        have hv_eq : v = (fourier 1 (t : UnitAddCircle) : ℂ) ^ (-1 : ℤ) := h1.symm
+        have hv_eq : v = (AddCircle.fourier 1 (t : UnitAddCircle) : ℂ) ^ (-1 : ℤ) := h1.symm
         rw [hv_eq, ← zpow_natCast, ← zpow_mul, ← h2]; congr 1; omega
       rw [hf, pow_succ, pow_succ]; ring
     rw [← hterm, mul_assoc, hgeom_eq v hcv_ne] at hgeom; exact hgeom
   have htot := HasSum.of_add_one_of_neg_add_one
-    (f := fun n : ℤ ↦ fourier n (t : UnitAddCircle) • shiftedCircleFourierCoeff c n)
+    (f := fun n : ℤ ↦ AddCircle.fourier n (t : UnitAddCircle) • shiftedCircleFourierCoeff c n)
     hsum_pos hsum_neg
   rw [shiftedCircleFourierCoeff_zero c, smul_zero, add_zero] at htot
   let cos_t : ℝ := Real.cos (2 * Real.pi * t)
   let sin_t : ℝ := Real.sin (2 * Real.pi * t)
   have hu_trig : u = (cos_t : ℂ) + (sin_t : ℂ) * Complex.I := by
-    simp only [u, fourier_coe_apply, Complex.ofReal_one, div_one]
+    simp only [u, AddCircle.fourier_coe_apply, Complex.ofReal_one, div_one]
     rw [show 2 * (Real.pi : ℂ) * Complex.I * (1 : ℤ) * t =
       ((2 * Real.pi * t : ℝ) : ℂ) * Complex.I by push_cast; ring,
       Complex.exp_mul_I, Complex.ofReal_cos, Complex.ofReal_sin]
@@ -416,9 +420,9 @@ theorem angularDerivFourierL1_shiftedCircleLog_ofReal {c : ℝ} (hc : 1 < |c|) :
     angularDerivFourierL1 (shiftedCircleLog (c : ℂ)) = 2 * Real.pi / (|c| - 1) := by
   have hc_pos : 0 < |c| := zero_lt_one.trans hc
   have hinv_lt : |c|⁻¹ < 1 := inv_lt_one_of_one_lt₀ hc
-  have hfc : fourierCoeff (angularDerivOnCircle (shiftedCircleLog (c : ℂ))) =
+  have hfc : AddCircle.fourierCoeff (angularDerivOnCircle (shiftedCircleLog (c : ℂ))) =
       shiftedCircleFourierCoeff c :=
-    fourierCoeff_eq_of_hasSum (hasSum_shiftedCircleFourierCoeff hc)
+    AddCircle.fourierCoeff_eq_of_hasSum (hasSum_shiftedCircleFourierCoeff hc)
   rw [angularDerivFourierL1_def, hfc]
   have hnorm_pos : ∀ k : ℕ,
       ‖shiftedCircleFourierCoeff c ((k : ℤ) + 1)‖ = Real.pi * |c|⁻¹ * (|c|⁻¹) ^ k := fun k ↦ by
@@ -520,7 +524,7 @@ theorem angularDerivFourierL1_log_norm :
     change angularDerivOnCircle (fun z : ℂ ↦ Real.log ‖z‖) (t : UnitAddCircle) = 0
     rw [angularDerivOnCircle_coe, circleAngularProfile_log_norm, deriv_const]; simp
   rw [angularDerivFourierL1_def, hderiv]
-  simp [fourierCoeff_const]
+  simp [AddCircle.fourierCoeff_const]
 
 private lemma half_lt_log_two : (1 / 2 : ℝ) < Real.log 2 := by
   have h := Real.add_one_lt_exp (by norm_num : (-1 / 2 : ℝ) ≠ 0)
@@ -547,7 +551,7 @@ theorem quantitative_bound_rat_log_norm {q : ℚ} (hq0 : q ≠ 0)
     (hh : NumberField.absLogHeight₁ (q : ℂ) ≤ 1) :
     |(((minpoly ℚ (q : ℂ)).natDegree : ℝ)⁻¹ *
         ∑ β ∈ ((minpoly ℚ (q : ℂ)).aroots ℂ).toFinset, Real.log ‖β‖) -
-      ∫ θ : UnitAddCircle, Real.log ‖(fourier 1 θ : ℂ)‖| <
+      ∫ θ : UnitAddCircle, Real.log ‖(AddCircle.fourier 1 θ : ℂ)‖| <
       (2 * 1 + 16 * angularDerivFourierL1 (fun z : ℂ ↦ Real.log ‖z‖)) *
         Real.sqrt (4 * NumberField.absLogHeight₁ (q : ℂ) +
           64 * Real.log (((minpoly ℚ (q : ℂ)).natDegree : ℝ) + 1) /
@@ -555,7 +559,7 @@ theorem quantitative_bound_rat_log_norm {q : ℚ} (hq0 : q ≠ 0)
   have hmin : minpoly ℚ (q : ℂ) = X - C q := minpoly.eq_X_sub_C ℂ q
   have haroots : ((minpoly ℚ (q : ℂ)).aroots ℂ).toFinset = {(q : ℂ)} := by
     rw [hmin, Polynomial.aroots_X_sub_C]; rfl
-  have hint0 : (∫ θ : UnitAddCircle, Real.log ‖(fourier 1 θ : ℂ)‖) = 0 := by simp
+  have hint0 : (∫ θ : UnitAddCircle, Real.log ‖(AddCircle.fourier 1 θ : ℂ)‖) = 0 := by simp
   rw [haroots, hmin, Polynomial.natDegree_X_sub_C, Finset.sum_singleton, Nat.cast_one, inv_one,
     one_mul, hint0, sub_zero, angularDerivFourierL1_log_norm, mul_zero, add_zero, mul_one,
     div_one, show (1 : ℝ) + 1 = 2 by norm_num]
@@ -596,13 +600,12 @@ theorem quantitative_bound_two_log_norm :
     NumberField.absLogHeight₁ (2 : ℂ) ≤ 1 ∧
       |(((minpoly ℚ (2 : ℂ)).natDegree : ℝ)⁻¹ *
           ∑ β ∈ ((minpoly ℚ (2 : ℂ)).aroots ℂ).toFinset, Real.log ‖β‖) -
-        ∫ θ : UnitAddCircle, Real.log ‖(fourier 1 θ : ℂ)‖| <
+        ∫ θ : UnitAddCircle, Real.log ‖(AddCircle.fourier 1 θ : ℂ)‖| <
         (2 * 1 + 16 * angularDerivFourierL1 (fun z : ℂ ↦ Real.log ‖z‖)) *
           Real.sqrt (4 * NumberField.absLogHeight₁ (2 : ℂ) +
             64 * Real.log (((minpoly ℚ (2 : ℂ)).natDegree : ℝ) + 1) /
               ((minpoly ℚ (2 : ℂ)).natDegree : ℝ)) := by
-  have hh2 : NumberField.absLogHeight₁ (2 : ℂ) = Real.log 2 := by
-    have h := absLogHeight₁_ratCast_eq_log_max 2; norm_num at h; exact h
+  have hh2 : NumberField.absLogHeight₁ (2 : ℂ) = Real.log 2 := by simp
   have hle : NumberField.absLogHeight₁ (2 : ℂ) ≤ 1 := by rw [hh2]; exact log_two_lt_one.le
   exact ⟨hle, by simpa using quantitative_bound_rat_log_norm (q := 2) (by norm_num) hle⟩
 
@@ -619,7 +622,7 @@ theorem exists_large_height_violating_quantitative_bound :
                 ((minpoly ℚ ξ).natDegree : ℝ)) <
           |(((minpoly ℚ ξ).natDegree : ℝ)⁻¹ *
               ∑ β ∈ ((minpoly ℚ ξ).aroots ℂ).toFinset, F β) -
-            ∫ θ : UnitAddCircle, F (fourier 1 θ)| := by
+            ∫ θ : UnitAddCircle, F (AddCircle.fourier 1 θ)| := by
   let q : ℚ := (2 : ℚ) ^ 100; let ξ : ℂ := (q : ℂ); let F : ℂ → ℝ := fun z ↦ Real.log ‖z‖
   have hmin : minpoly ℚ ξ = X - C q := minpoly.eq_X_sub_C ℂ q
   have haroots : ((minpoly ℚ ξ).aroots ℂ).toFinset = {ξ} := by
@@ -636,7 +639,7 @@ theorem exists_large_height_violating_quantitative_bound :
     have h := TauCeti.log_mahlerMeasure_eq_mul_absLogHeight₁ ξ
     rw [hmin, Polynomial.natDegree_X_sub_C, Nat.cast_one, one_mul, hq_mah, Real.log_pow] at h
     exact h.symm
-  have hint0 : (∫ θ : UnitAddCircle, F (fourier 1 θ)) = 0 := by simp [F]
+  have hint0 : (∫ θ : UnitAddCircle, F (AddCircle.fourier 1 θ)) = 0 := by simp [F]
   have hFξ : F ξ = 100 * Real.log 2 := by
     dsimp only [F, ξ, q]; push_cast; rw [norm_pow, Complex.norm_ofNat, Real.log_pow]; norm_num
   rw [haroots, hmin, Polynomial.natDegree_X_sub_C, Finset.sum_singleton, Nat.cast_one, inv_one,
@@ -685,23 +688,23 @@ private lemma aroots_minpoly_ne_zero {ξ : ℂ} (hξ : IsAlgebraic ℚ ξ) (hne 
 
 private lemma fourierCoeff_circleAngularProfile_eq {F : ℂ → ℝ}
     (hC1 : ContDiff ℝ 1 (circleAngularProfile F)) {n : ℤ} (hn : n ≠ 0) :
-    fourierCoeff (fun θ : UnitAddCircle ↦ ((F (fourier 1 θ) : ℝ) : ℂ)) n =
-      fourierCoeff (angularDerivOnCircle F) n / (2 * Real.pi * Complex.I * (n : ℂ)) := by
+    AddCircle.fourierCoeff (fun θ : UnitAddCircle ↦ ((F (AddCircle.fourier 1 θ) : ℝ) : ℂ)) n =
+      AddCircle.fourierCoeff (angularDerivOnCircle F) n / (2 * Real.pi * Complex.I * (n : ℂ)) := by
   let g : ℝ → ℂ := fun t ↦ (circleAngularProfile F t : ℂ)
   have hg : ContDiff ℝ 1 g := Complex.ofRealCLM.contDiff.comp hC1
   have hg_per : Function.Periodic g 1 :=
     (periodic_circleAngularProfile F).comp (fun x : ℝ ↦ (x : ℂ))
-  have hg_eq : ∀ t : ℝ, g t = ((F (fourier 1 (t : UnitAddCircle)) : ℝ) : ℂ) := fun t ↦ by
-    dsimp only [g]; congr 2; rw [circleAngularProfile_apply, fourier_coe_apply]
+  have hg_eq : ∀ t : ℝ, g t = ((F (AddCircle.fourier 1 (t : UnitAddCircle)) : ℝ) : ℂ) := fun t ↦ by
+    dsimp only [g]; congr 2; rw [circleAngularProfile_apply, AddCircle.fourier_coe_apply]
     congr 1; push_cast; ring
   have hd : ∀ t : ℝ, iteratedDeriv 1 g t = angularDerivOnCircle F (t : UnitAddCircle) := fun t ↦ by
     rw [iteratedDeriv_one, angularDerivOnCircle_coe]
     exact ((hC1.differentiable one_ne_zero).differentiableAt.hasDerivAt.ofReal_comp).deriv
   have hderiv := TauCeti.fourierCoeffOn_iteratedDeriv hg hg_per 0 n (j := 1) le_rfl
   rw [TauCeti.fourierCoeff_eq_fourierCoeffOn 0
-    (fun θ : UnitAddCircle ↦ ((F (fourier 1 θ) : ℝ) : ℂ)) n, ← funext hg_eq]
-  have hcoeff1 : fourierCoeff (angularDerivOnCircle F) n =
-      fourierCoeffOn (by norm_num : (0 : ℝ) < 0 + 1) (iteratedDeriv 1 g) n := by
+    (fun θ : UnitAddCircle ↦ ((F (AddCircle.fourier 1 θ) : ℝ) : ℂ)) n, ← funext hg_eq]
+  have hcoeff1 : AddCircle.fourierCoeff (angularDerivOnCircle F) n =
+      AddCircle.fourierCoeffOn (by norm_num : (0 : ℝ) < 0 + 1) (iteratedDeriv 1 g) n := by
     rw [TauCeti.fourierCoeff_eq_fourierCoeffOn 0 (angularDerivOnCircle F) n, funext hd]
   rw [hcoeff1, hderiv]
   simp only [Complex.ofReal_one, div_one, pow_one]
@@ -714,57 +717,61 @@ private lemma hasSum_fourier_circleAngularProfile_sub {F : ℂ → ℝ}
     HasSum
       (fun n : ℤ ↦
         (if n = 0 then (0 : ℂ) else
-          fourierCoeff (angularDerivOnCircle F) n / (2 * Real.pi * Complex.I * (n : ℂ))) *
-          fourier n (t : UnitAddCircle))
-      (((circleAngularProfile F t - ∫ θ : UnitAddCircle, F (fourier 1 θ) : ℝ) : ℂ)) := by
-  have hcomp_eq : (fun s : ℝ ↦ ((F (fourier 1 (s : UnitAddCircle)) : ℝ) : ℂ)) =
+          AddCircle.fourierCoeff (angularDerivOnCircle F) n / (2 * Real.pi * Complex.I * (n : ℂ))) *
+          AddCircle.fourier n (t : UnitAddCircle))
+      (((circleAngularProfile F t - ∫ θ : UnitAddCircle, F (AddCircle.fourier 1 θ) : ℝ) : ℂ)) := by
+  have hcomp_eq : (fun s : ℝ ↦ ((F (AddCircle.fourier 1 (s : UnitAddCircle)) : ℝ) : ℂ)) =
       fun s ↦ ((circleAngularProfile F s : ℝ) : ℂ) := by
-    ext s; rw [circleAngularProfile_apply, fourier_coe_apply]; congr 3; push_cast; ring
-  have hf₁_cont : Continuous (fun θ : UnitAddCircle ↦ ((F (fourier 1 θ) : ℝ) : ℂ)) := by
+    ext s; rw [circleAngularProfile_apply, AddCircle.fourier_coe_apply]; congr 3; push_cast; ring
+  have hf₁_cont : Continuous (fun θ : UnitAddCircle ↦ ((F (AddCircle.fourier 1 θ) : ℝ) : ℂ)) := by
     rw [(QuotientAddGroup.isQuotientMap_mk (AddSubgroup.zmultiples (1 : ℝ))).continuous_iff]
-    change Continuous (fun s : ℝ ↦ ((F (fourier 1 (s : UnitAddCircle)) : ℝ) : ℂ))
+    change Continuous (fun s : ℝ ↦ ((F (AddCircle.fourier 1 (s : UnitAddCircle)) : ℝ) : ℂ))
     rw [hcomp_eq]; exact Complex.continuous_ofReal.comp hC2.continuous
-  let c : ℂ := ((∫ η : UnitAddCircle, F (fourier 1 η) : ℝ) : ℂ)
+  let c : ℂ := ((∫ η : UnitAddCircle, F (AddCircle.fourier 1 η) : ℝ) : ℂ)
   let φ : C(UnitAddCircle, ℂ) :=
-    ⟨fun θ ↦ ((F (fourier 1 θ) : ℝ) : ℂ) - c, hf₁_cont.sub continuous_const⟩
-  have hfc_sub : ∀ n : ℤ, fourierCoeff (φ : UnitAddCircle → ℂ) n =
-      fourierCoeff (fun θ : UnitAddCircle ↦ ((F (fourier 1 θ) : ℝ) : ℂ)) n -
-        fourierCoeff (fun _ : UnitAddCircle ↦ c) n := fun n ↦ by
-    simp only [fourierCoeff_eq_intervalIntegral _ n 0, one_div, inv_one, one_smul]
-    have hcont1 : Continuous (fun x : ℝ ↦ (fourier (-n) (x : UnitAddCircle) : ℂ) *
-        ((F (fourier 1 (x : UnitAddCircle)) : ℝ) : ℂ)) :=
-      ((fourier (-n)).continuous.comp (AddCircle.continuous_mk' 1)).mul
+    ⟨fun θ ↦ ((F (AddCircle.fourier 1 θ) : ℝ) : ℂ) - c, hf₁_cont.sub continuous_const⟩
+  have hfc_sub : ∀ n : ℤ, AddCircle.fourierCoeff (φ : UnitAddCircle → ℂ) n =
+      AddCircle.fourierCoeff (fun θ : UnitAddCircle ↦ ((F (AddCircle.fourier 1 θ) : ℝ) : ℂ)) n -
+        AddCircle.fourierCoeff (fun _ : UnitAddCircle ↦ c) n := fun n ↦ by
+    simp only [AddCircle.fourierCoeff_eq_intervalIntegral _ n 0, one_div, inv_one, one_smul]
+    have hcont1 : Continuous (fun x : ℝ ↦ (AddCircle.fourier (-n) (x : UnitAddCircle) : ℂ) *
+        ((F (AddCircle.fourier 1 (x : UnitAddCircle)) : ℝ) : ℂ)) :=
+      ((AddCircle.fourier (-n)).continuous.comp (AddCircle.continuous_mk' 1)).mul
         (hf₁_cont.comp (AddCircle.continuous_mk' 1))
-    have hcont2 : Continuous (fun x : ℝ ↦ (fourier (-n) (x : UnitAddCircle) : ℂ) * c) :=
-      ((fourier (-n)).continuous.comp (AddCircle.continuous_mk' 1)).mul continuous_const
-    rw [show (fun x : ℝ ↦ (fourier (-n) (x : UnitAddCircle) : ℂ) • φ x) = fun x : ℝ ↦
-      (fourier (-n) (x : UnitAddCircle) : ℂ) * ((F (fourier 1 (x : UnitAddCircle)) : ℝ) : ℂ) -
-        (fourier (-n) (x : UnitAddCircle) : ℂ) * c from funext fun x ↦ by
+    have hcont2 : Continuous (fun x : ℝ ↦ (AddCircle.fourier (-n) (x : UnitAddCircle) : ℂ) * c) :=
+      ((AddCircle.fourier (-n)).continuous.comp (AddCircle.continuous_mk' 1)).mul continuous_const
+    rw [show (fun x : ℝ ↦ (AddCircle.fourier (-n) (x : UnitAddCircle) : ℂ) • φ x) = fun x : ℝ ↦
+      (AddCircle.fourier (-n) (x : UnitAddCircle) : ℂ) * ((F (AddCircle.fourier 1
+          (x : UnitAddCircle)) : ℝ) : ℂ) -
+        (AddCircle.fourier (-n) (x : UnitAddCircle) : ℂ) * c from funext fun x ↦ by
       simp [φ, smul_eq_mul, mul_sub]]
     exact intervalIntegral.integral_sub (hcont1.intervalIntegrable _ _)
       (hcont2.intervalIntegrable _ _)
-  have hfc0 : fourierCoeff (φ : UnitAddCircle → ℂ) 0 = 0 := by
-    rw [hfc_sub 0, fourierCoeff_eq_intervalIntegral _ 0 0, one_div, inv_one, one_smul, zero_add]
-    have hf_int : Integrable (fun θ : UnitAddCircle ↦ F (fourier 1 θ)) :=
+  have hfc0 : AddCircle.fourierCoeff (φ : UnitAddCircle → ℂ) 0 = 0 := by
+    rw [hfc_sub 0, AddCircle.fourierCoeff_eq_intervalIntegral _ 0 0, one_div, inv_one, one_smul,
+        zero_add]
+    have hf_int : Integrable (fun θ : UnitAddCircle ↦ F (AddCircle.fourier 1 θ)) :=
       (Complex.continuous_re.comp hf₁_cont).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
-    have hcoe_int : (∫ x in (0 : ℝ)..1, (fourier (-0) (x : UnitAddCircle) : ℂ) •
-        ((F (fourier 1 (x : UnitAddCircle)) : ℝ) : ℂ)) = c := by
-      rw [show (fun x : ℝ ↦ (fourier (-0) (x : UnitAddCircle) : ℂ) •
-          ((F (fourier 1 (x : UnitAddCircle)) : ℝ) : ℂ)) =
-          fun x : ℝ ↦ ((F (fourier 1 (x : UnitAddCircle)) : ℝ) : ℂ) from funext fun _ ↦ by simp]
+    have hcoe_int : (∫ x in (0 : ℝ)..1, (AddCircle.fourier (-0) (x : UnitAddCircle) : ℂ) •
+        ((F (AddCircle.fourier 1 (x : UnitAddCircle)) : ℝ) : ℂ)) = c := by
+      rw [show (fun x : ℝ ↦ (AddCircle.fourier (-0) (x : UnitAddCircle) : ℂ) •
+          ((F (AddCircle.fourier 1 (x : UnitAddCircle)) : ℝ) : ℂ)) =
+          fun x : ℝ ↦ ((F (AddCircle.fourier 1
+              (x : UnitAddCircle)) : ℝ) : ℂ) from funext fun _ ↦ by simp]
       have hpre := AddCircle.intervalIntegral_preimage (T := (1 : ℝ)) 0
-        (fun θ : UnitAddCircle ↦ ((F (fourier 1 θ) : ℝ) : ℂ))
+        (fun θ : UnitAddCircle ↦ ((F (AddCircle.fourier 1 θ) : ℝ) : ℂ))
       rw [zero_add] at hpre; rw [hpre]; exact Complex.ofRealCLM.integral_comp_comm hf_int
-    rw [hcoe_int, fourierCoeff_const, Pi.single_eq_same, sub_self]
-  have hfc_eq : ∀ n : ℤ, fourierCoeff (φ : UnitAddCircle → ℂ) n =
+    rw [hcoe_int, AddCircle.fourierCoeff_const, Pi.single_eq_same, sub_self]
+  have hfc_eq : ∀ n : ℤ, AddCircle.fourierCoeff (φ : UnitAddCircle → ℂ) n =
       if n = 0 then 0 else
-        fourierCoeff (angularDerivOnCircle F) n / (2 * Real.pi * Complex.I * (n : ℂ)) := fun n ↦ by
+        AddCircle.fourierCoeff (angularDerivOnCircle F) n / (2 * Real.pi * Complex.I *
+            (n : ℂ)) := fun n ↦ by
     rcases eq_or_ne n 0 with rfl | hn
     · simpa using hfc0
-    · rw [ite_eq_right hn, hfc_sub n, fourierCoeff_const, Pi.single_eq_of_ne hn, sub_zero]
+    · rw [ite_eq_right hn, hfc_sub n, AddCircle.fourierCoeff_const, Pi.single_eq_of_ne hn, sub_zero]
       exact fourierCoeff_circleAngularProfile_eq (hC2.of_le (by norm_num)) hn
-  have hsum_norm : Summable (fun n : ℤ ↦ ‖fourierCoeff (φ : UnitAddCircle → ℂ) n‖) := by
+  have hsum_norm : Summable (fun n : ℤ ↦ ‖AddCircle.fourierCoeff (φ : UnitAddCircle → ℂ) n‖) := by
     refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
       (summable_norm_fourierCoeff_angularDerivOnCircle hC2)
     rw [hfc_eq n]; rcases eq_or_ne n 0 with rfl | hn
@@ -774,34 +781,36 @@ private lemma hasSum_fourier_circleAngularProfile_sub {F : ℂ → ℝ}
       have h1_le_n : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
       exact div_le_self (norm_nonneg _) (by nlinarith [Real.two_le_pi])
   have heval := (ContinuousMap.evalCLM ℂ (t : UnitAddCircle)).hasSum
-    (hasSum_fourier_series_of_summable hsum_norm.of_norm)
+    (AddCircle.hasSum_fourier_series_of_summable hsum_norm.of_norm)
   have hterm : (fun n : ℤ ↦ (ContinuousMap.evalCLM ℂ (t : UnitAddCircle))
-      (fourierCoeff (φ : UnitAddCircle → ℂ) n • fourier n)) =
+      (AddCircle.fourierCoeff (φ : UnitAddCircle → ℂ) n • AddCircle.fourier n)) =
       fun n : ℤ ↦ (if n = 0 then (0 : ℂ) else
-        fourierCoeff (angularDerivOnCircle F) n / (2 * Real.pi * Complex.I * (n : ℂ))) *
-        fourier n (t : UnitAddCircle) := by
-    ext n; change fourierCoeff (φ : UnitAddCircle → ℂ) n * (fourier n (t : UnitAddCircle) : ℂ) = _
+        AddCircle.fourierCoeff (angularDerivOnCircle F) n / (2 * Real.pi * Complex.I * (n : ℂ))) *
+        AddCircle.fourier n (t : UnitAddCircle) := by
+    ext n; change AddCircle.fourierCoeff (φ : UnitAddCircle →
+        ℂ) n * (AddCircle.fourier n (t : UnitAddCircle) : ℂ) = _
     rw [hfc_eq n]
   have hval : (ContinuousMap.evalCLM ℂ (t : UnitAddCircle)) φ =
-      ((circleAngularProfile F t - ∫ θ : UnitAddCircle, F (fourier 1 θ) : ℝ) : ℂ) := by
-    change ((F (fourier 1 (t : UnitAddCircle)) : ℝ) : ℂ) - c = _
-    dsimp only [c]; rw [Complex.ofReal_sub, circleAngularProfile_apply, fourier_coe_apply]
+      ((circleAngularProfile F t - ∫ θ : UnitAddCircle, F (AddCircle.fourier 1 θ) : ℝ) : ℂ) := by
+    change ((F (AddCircle.fourier 1 (t : UnitAddCircle)) : ℝ) : ℂ) - c = _
+    dsimp only [c]; rw [Complex.ofReal_sub, circleAngularProfile_apply, AddCircle.fourier_coe_apply]
     congr 3; push_cast; ring
   rwa [hterm, hval] at heval
 
 private lemma circleAngularProfile_eq_integral_of_angularDerivFourierL1_eq_zero {F : ℂ → ℝ}
     (hC2 : ContDiff ℝ 2 (circleAngularProfile F)) (hz : angularDerivFourierL1 F = 0)
-    (t : ℝ) : circleAngularProfile F t = ∫ θ : UnitAddCircle, F (fourier 1 θ) := by
-  have hfc0 : ∀ n : ℤ, fourierCoeff (angularDerivOnCircle F) n = 0 := by
+    (t : ℝ) : circleAngularProfile F t = ∫ θ : UnitAddCircle, F (AddCircle.fourier 1 θ) := by
+  have hfc0 : ∀ n : ℤ, AddCircle.fourierCoeff (angularDerivOnCircle F) n = 0 := by
     have hsum := summable_norm_fourierCoeff_angularDerivOnCircle hC2
     rw [angularDerivFourierL1_def] at hz
     intro n
-    have hle : ‖fourierCoeff (angularDerivOnCircle F) n‖ ≤ 0 :=
+    have hle : ‖AddCircle.fourierCoeff (angularDerivOnCircle F) n‖ ≤ 0 :=
       (hsum.le_tsum n fun _ _ ↦ norm_nonneg _).trans_eq hz
     exact norm_eq_zero.mp (le_antisymm hle (norm_nonneg _))
   have hsum := hasSum_fourier_circleAngularProfile_sub hC2 t
   simp_rw [hfc0, zero_div, ite_self, zero_mul] at hsum
-  have h0 : ((circleAngularProfile F t - ∫ θ : UnitAddCircle, F (fourier 1 θ) : ℝ) : ℂ) = 0 :=
+  have h0 : ((circleAngularProfile F t -
+      ∫ θ : UnitAddCircle, F (AddCircle.fourier 1 θ) : ℝ) : ℂ) = 0 :=
     hsum.unique hasSum_zero
   exact sub_eq_zero.mp (Complex.ofReal_injective h0)
 
@@ -818,7 +827,7 @@ private lemma logPolarDist_self_div_norm {z : ℂ} (hz : z ≠ 0) :
   simp [Real.sqrt_sq_eq_abs]
 
 private lemma exists_unitAddCircle_fourier_eq_div_norm {z : ℂ} (hz : z ≠ 0) :
-    ∃ t : ℝ, (fourier 1 (t : UnitAddCircle) : ℂ) = z / (‖z‖ : ℂ) := by
+    ∃ t : ℝ, (AddCircle.fourier 1 (t : UnitAddCircle) : ℂ) = z / (‖z‖ : ℂ) := by
   refine ⟨Complex.arg (z / (‖z‖ : ℂ)) / (2 * Real.pi), ?_⟩
   set u : ℂ := z / (‖z‖ : ℂ)
   have hu_norm : ‖u‖ = 1 := by
@@ -826,7 +835,7 @@ private lemma exists_unitAddCircle_fourier_eq_div_norm {z : ℂ} (hz : z ≠ 0) 
   have harg_eq : 2 * (Real.pi : ℂ) * Complex.I * (1 : ℤ) *
       ((Complex.arg u / (2 * Real.pi) : ℝ) : ℂ) = (Complex.arg u : ℂ) * Complex.I := by
     push_cast; field_simp [Real.pi_ne_zero]
-  rw [fourier_coe_apply, Complex.ofReal_one, div_one, harg_eq]
+  rw [AddCircle.fourier_coe_apply, Complex.ofReal_one, div_one, harg_eq]
   simpa [hu_norm] using Complex.norm_mul_exp_arg_mul_I u
 
 section TopologyScope
@@ -836,9 +845,10 @@ private lemma tendsto_Icc_erase_zero_trigPolyEval {F : ℂ → ℝ}
     (hC2 : ContDiff ℝ 2 (circleAngularProfile F)) {z : ℂ} (hz : z ≠ 0) :
     Filter.Tendsto
       (fun N : ℕ ↦ PaperLib.Fourier.trigPolyEval
-        (fun n ↦ fourierCoeff (angularDerivOnCircle F) n / (2 * Real.pi * Complex.I * (n : ℂ)))
+        (fun n ↦ AddCircle.fourierCoeff (angularDerivOnCircle F) n / (2 * Real.pi * Complex.I *
+            (n : ℂ)))
         ((Finset.Icc (-(N : ℤ)) (N : ℤ)).erase 0) (z / (‖z‖ : ℂ)))
-      Filter.atTop (𝓝 (F (z / (‖z‖ : ℂ)) - ∫ θ : UnitAddCircle, F (fourier 1 θ))) := by
+      Filter.atTop (𝓝 (F (z / (‖z‖ : ℂ)) - ∫ θ : UnitAddCircle, F (AddCircle.fourier 1 θ))) := by
   obtain ⟨t, ht⟩ := exists_unitAddCircle_fourier_eq_div_norm hz
   have hhas := hasSum_fourier_circleAngularProfile_sub hC2 t
   have hS_tend : Filter.Tendsto (fun N : ℕ ↦ Finset.Icc (-(N : ℤ)) (N : ℤ))
@@ -848,23 +858,25 @@ private lemma tendsto_Icc_erase_zero_trigPolyEval {F : ℂ → ℝ}
       exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
   have hlim_c := Complex.reCLM.continuous.continuousAt.tendsto.comp (hhas.comp hS_tend)
   have hprof : circleAngularProfile F t = F (z / (‖z‖ : ℂ)) := by
-    rw [← ht, circleAngularProfile_apply, fourier_coe_apply, Complex.ofReal_one, div_one]
+    rw [← ht, circleAngularProfile_apply, AddCircle.fourier_coe_apply, Complex.ofReal_one, div_one]
     congr 2; push_cast; ring
   have hfn_eq : (Complex.reCLM ∘ (fun s : Finset ℤ ↦ ∑ n ∈ s,
       (if n = 0 then (0 : ℂ) else
-        fourierCoeff (angularDerivOnCircle F) n / (2 * Real.pi * Complex.I * (n : ℂ))) *
-        fourier n (t : UnitAddCircle)) ∘ fun N : ℕ ↦ Finset.Icc (-(N : ℤ)) (N : ℤ)) =
+        AddCircle.fourierCoeff (angularDerivOnCircle F) n / (2 * Real.pi * Complex.I * (n : ℂ))) *
+        AddCircle.fourier n (t : UnitAddCircle)) ∘ fun N : ℕ ↦ Finset.Icc (-(N : ℤ)) (N : ℤ)) =
       fun N : ℕ ↦ PaperLib.Fourier.trigPolyEval
-        (fun n ↦ fourierCoeff (angularDerivOnCircle F) n / (2 * Real.pi * Complex.I * (n : ℂ)))
+        (fun n ↦ AddCircle.fourierCoeff (angularDerivOnCircle F) n / (2 * Real.pi * Complex.I *
+            (n : ℂ)))
         ((Finset.Icc (-(N : ℤ)) (N : ℤ)).erase 0) (z / (‖z‖ : ℂ)) := by
     ext N
     have h0_mem : (0 : ℤ) ∈ Finset.Icc (-(N : ℤ)) (N : ℤ) :=
       Finset.mem_Icc.mpr ⟨by omega, by omega⟩
     have hsum_erase : ∑ n ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), (if n = 0 then (0 : ℂ) else
-          fourierCoeff (angularDerivOnCircle F) n / (2 * Real.pi * Complex.I * (n : ℂ))) *
-          fourier n (t : UnitAddCircle) =
-        ∑ n ∈ (Finset.Icc (-(N : ℤ)) (N : ℤ)).erase 0, (fourierCoeff (angularDerivOnCircle F) n /
-          (2 * Real.pi * Complex.I * (n : ℂ))) * fourier n (t : UnitAddCircle) := by
+          AddCircle.fourierCoeff (angularDerivOnCircle F) n / (2 * Real.pi * Complex.I * (n : ℂ))) *
+          AddCircle.fourier n (t : UnitAddCircle) =
+        ∑ n ∈ (Finset.Icc (-(N : ℤ)) (N : ℤ)).erase 0, (AddCircle.fourierCoeff
+            (angularDerivOnCircle F) n /
+          (2 * Real.pi * Complex.I * (n : ℂ))) * AddCircle.fourier n (t : UnitAddCircle) := by
       rw [← Finset.add_sum_erase _ _ h0_mem]; simp only [ite_true, zero_mul, zero_add]
       exact Finset.sum_congr rfl fun n hn ↦ by
         rw [ite_eq_right_iff.mpr fun h ↦ (Finset.ne_of_mem_erase hn h).elim]
@@ -899,14 +911,14 @@ theorem dandrea_narvaez_sombra_one_dim {ξ : ℂ} (hξ : IsAlgebraic ℚ ξ) (hn
     (hC2 : ContDiff ℝ 2 (circleAngularProfile F)) :
     |(((minpoly ℚ ξ).natDegree : ℝ)⁻¹ *
         ∑ β ∈ ((minpoly ℚ ξ).aroots ℂ).toFinset, F β) -
-      ∫ θ : UnitAddCircle, F (fourier 1 θ)| ≤
+      ∫ θ : UnitAddCircle, F (AddCircle.fourier 1 θ)| ≤
       (2 * L + 16 * angularDerivFourierL1 F) *
         Real.sqrt (4 * NumberField.absLogHeight₁ ξ +
           64 * Real.log (((minpoly ℚ ξ).natDegree : ℝ) + 1) /
             ((minpoly ℚ ξ).natDegree : ℝ)) := by
   let R : Finset ℂ := ((minpoly ℚ ξ).aroots ℂ).toFinset
   let d : ℝ := ((minpoly ℚ ξ).natDegree : ℝ)
-  let I : ℝ := ∫ θ : UnitAddCircle, F (fourier 1 θ)
+  let I : ℝ := ∫ θ : UnitAddCircle, F (AddCircle.fourier 1 θ)
   let Q : ℝ := 4 * NumberField.absLogHeight₁ ξ + 64 * Real.log (d + 1) / d
   have hd_eq : R.card = (minpoly ℚ ξ).natDegree := card_aroots_minpoly_eq hξ
   have hd_pos : 0 < d := Nat.cast_pos.mpr (minpoly.natDegree_pos hξ.isIntegral)
@@ -954,7 +966,7 @@ theorem dandrea_narvaez_sombra_one_dim {ξ : ℂ} (hξ : IsAlgebraic ℚ ξ) (hn
     linarith [hdiff_le, hL_sq, mul_nonneg hL_nn hsqrtQ_nn]
   have hang : |d⁻¹ * ∑ β ∈ R, F (β / (‖β‖ : ℂ)) - I| ≤
       16 * angularDerivFourierL1 F * Real.sqrt Q := by
-    let c : ℤ → ℂ := fun n ↦ fourierCoeff (angularDerivOnCircle F) n
+    let c : ℤ → ℂ := fun n ↦ AddCircle.fourierCoeff (angularDerivOnCircle F) n
     let b : ℤ → ℂ := fun n ↦ c n / (2 * Real.pi * Complex.I * (n : ℂ))
     let S : ℕ → Finset ℤ := fun N ↦ (Finset.Icc (-(N : ℤ)) (N : ℤ)).erase 0
     have hsum_raw : ∀ s : Finset ℂ, (∀ β ∈ s, β ≠ 0) → Filter.Tendsto
@@ -1007,7 +1019,7 @@ theorem dandrea_narvaez_sombra_int_poly {P : ℤ[X]} (hmon : P.Monic) (hirr : Ir
     {F : ℂ → ℝ} {L : ℝ} (hLip : IsLogPolarLipschitzWith L F)
     (hC2 : ContDiff ℝ 2 (circleAngularProfile F)) :
     |((P.natDegree : ℝ)⁻¹ * ∑ β ∈ (P.aroots ℂ).toFinset, F β) -
-        ∫ θ : UnitAddCircle, F (fourier 1 θ)| ≤
+        ∫ θ : UnitAddCircle, F (AddCircle.fourier 1 θ)| ≤
       (2 * L + 16 * angularDerivFourierL1 F) *
         Real.sqrt ((4 * Real.log ((P.map (Int.castRingHom ℂ)).mahlerMeasure) +
           64 * Real.log ((P.natDegree : ℝ) + 1)) / (P.natDegree : ℝ)) := by

@@ -73,6 +73,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * J. Liao, L. Sankar, F. P. Calmon, and V. Y. F. Tan, "Hypothesis testing under maximal leakage
   privacy constraints," *IEEE International Symposium on Information Theory (ISIT)*, 2017,
   doi:10.1109/isit.2017.8006634, arXiv:1701.07099.
+* Shodasakshari Vidya, Chandan Anand, Prasad Krishnan, *Weak Private Information Retrieval for
+  Graph-based Storage*, arXiv:2607.21014 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

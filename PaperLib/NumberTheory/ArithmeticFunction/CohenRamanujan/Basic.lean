@@ -69,6 +69,8 @@ Ramanujan sums:
   358–359, `doi:10.2307/2304963`.
 - P. J. McCarthy, *Introduction to Arithmetical Functions*, Springer, 1986,
   `doi:10.1007/978-1-4613-8620-9`.
+* Arya Chandran, K Vishnu Namboothiri, *Some asymptotic formulae involving Cohen-Ramanujan
+  expansions*, arXiv:2303.09363 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,8 +189,8 @@ private theorem lcm_pow {l k s : ℕ} : (l.lcm k) ^ s = (l ^ s).lcm (k ^ s) := b
   refine Nat.eq_of_factorization_eq (pow_ne_zero s hlcm)
     (Nat.lcm_ne_zero (pow_ne_zero s hl) (pow_ne_zero s hk)) fun p ↦ ?_
   rw [Nat.factorization_pow, Nat.factorization_lcm (pow_ne_zero s hl) (pow_ne_zero s hk),
-    Nat.factorization_pow, Nat.factorization_pow, Finsupp.smul_apply, Finsupp.sup_apply,
-    Finsupp.smul_apply, Finsupp.smul_apply, Nat.factorization_lcm hl hk, Finsupp.sup_apply,
+    Nat.factorization_pow, Nat.factorization_pow, smul_apply, Finsupp.sup_apply,
+    smul_apply, smul_apply, Nat.factorization_lcm hl hk, Finsupp.sup_apply,
     smul_eq_mul, smul_eq_mul, smul_eq_mul]
   rcases le_total (l.factorization p) (k.factorization p) with h | h
   · rw [sup_eq_right.mpr h, sup_eq_right.mpr (Nat.mul_le_mul_left s h)]
@@ -312,8 +314,8 @@ private theorem gcd_pow_left_right {s : ℕ} (m n : ℕ) :
     (Nat.gcd_ne_zero_left (pow_ne_zero s hm)) fun p ↦ ?_
   rw [Nat.factorization_pow, Nat.factorization_gcd (pow_ne_zero s hm) (pow_ne_zero s hn),
     Nat.factorization_gcd hm hn, Nat.factorization_pow, Nat.factorization_pow,
-    Finsupp.smul_apply, Finsupp.inf_apply, Finsupp.inf_apply, Finsupp.smul_apply,
-    Finsupp.smul_apply, smul_eq_mul, smul_eq_mul, smul_eq_mul]
+    smul_apply, Finsupp.inf_apply, Finsupp.inf_apply, smul_apply,
+    smul_apply, smul_eq_mul, smul_eq_mul, smul_eq_mul]
   rcases le_total (m.factorization p) (n.factorization p) with h | h
   · rw [inf_eq_left.mpr h, inf_eq_left.mpr (Nat.mul_le_mul_left s h)]
   · rw [inf_eq_right.mpr h, inf_eq_right.mpr (Nat.mul_le_mul_left s h)]
@@ -480,7 +482,7 @@ theorem isPowerFree_pow_dvd_iff {s k m d : ℕ} (hs : 1 ≤ s) (hk : IsPowerFree
     by_cases hp : p.Prime
     · have hle := (Nat.factorization_le_iff_dvd (pow_ne_zero s hd0) hmk0).mpr hdvd p
       rw [Nat.factorization_pow, Nat.factorization_mul (pow_ne_zero s hm0) hk.1,
-        Nat.factorization_pow, Finsupp.add_apply, Finsupp.smul_apply, Finsupp.smul_apply,
+        Nat.factorization_pow, add_apply, smul_apply, smul_apply,
         smul_eq_mul, smul_eq_mul] at hle
       have hk_lt : k.factorization p < s := by
         by_contra hge
@@ -744,23 +746,23 @@ theorem sum_divisors_kleeTotient_pow {s n : ℕ} (hs : 1 ≤ s) (hn : 1 ≤ n) :
 /-- Identification of Klee's totient on $s$-th powers with Jordan's totient:
 for $1 \le s$ and $r \in \mathbb{N}$, $\Phi_s(r^s) = J_s(r)$. -/
 theorem kleeTotient_pow_eq_jordanTotient {s : ℕ} (hs : 1 ≤ s) (r : ℕ) :
-    kleeTotient s (r ^ s) = jordanTotient s r := by
+    (kleeTotient s (r ^ s) : ℤ) = jordanTotient s r := by
   induction r using Nat.strong_induction_on with
   | ind r ih =>
     rcases eq_or_ne r 0 with rfl | hr0
-    · rw [zero_pow (by omega), _root_.ArithmeticFunction.map_zero, jordanTotient_zero]
+    · rw [zero_pow (by omega), _root_.ArithmeticFunction.map_zero,
+        _root_.ArithmeticFunction.map_zero, Nat.cast_zero]
     · have hr1 : 1 ≤ r := Nat.pos_of_ne_zero hr0
-      have h1 := sum_divisors_kleeTotient_pow hs hr1
-      have h2 := sum_divisors_jordanTotient s r
-      rw [_root_.ArithmeticFunction.pow_apply, ite_eq_right (fun h ↦ hr0 h.2)] at h2
+      have h1 : ∑ d ∈ r.divisors, (kleeTotient s (d ^ s) : ℤ) = (r : ℤ) ^ s := by
+        exact_mod_cast sum_divisors_kleeTotient_pow hs hr1
+      have h2 := sum_divisors_jordanTotient s hr0
       rw [← Nat.insert_self_properDivisors hr0, Finset.sum_insert Nat.self_notMem_properDivisors]
         at h1 h2
-      have hprop : ∑ d ∈ r.properDivisors, kleeTotient s (d ^ s) =
+      have hprop : ∑ d ∈ r.properDivisors, (kleeTotient s (d ^ s) : ℤ) =
           ∑ d ∈ r.properDivisors, jordanTotient s d :=
         Finset.sum_congr rfl fun d hd ↦ ih d (Nat.mem_properDivisors.mp hd).2
       rw [hprop] at h1
-      have heq := h1.trans h2.symm
-      exact Nat.add_right_cancel heq
+      exact add_right_cancel (h1.trans h2.symm)
 
 /-- Möbius summation formula for Klee's totient: for $1 \le s$ and $1 \le n$,
 $\Phi_s(n) = \sum_{d^s \mid n} \mu(d)\,\lfloor n / d^s \rfloor$. -/

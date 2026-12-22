@@ -799,19 +799,19 @@ theorem isResiduallyFinite_group_iff {G : Type u} [Group G] :
     fun h a b hab ↦ ?_⟩
   · obtain ⟨P, _, finP, φ, hφ⟩ := h g 1 hg; have : Finite P := finP
     let R : Set P := Set.range φ
-    have hmul : ∀ {x : G} {r : R}, φ x * r.1 ∈ R := by
+    have hmul : ∀ {x : G} {r : R}, φ x * r.val ∈ R := by
       rintro x ⟨_, y, rfl⟩; exact ⟨x * y, map_mul φ x y⟩
-    have hcan : ∀ (x y : G) (r : R), x * y = 1 → φ x * (φ y * r.1) = r.1 := by
+    have hcan : ∀ (x y : G) (r : R), x * y = 1 → φ x * (φ y * r.val) = r.val := by
       rintro x y ⟨_, z, rfl⟩ hxy; rw [← mul_assoc, ← map_mul, hxy, ← map_mul, one_mul]
     let act : G →* Equiv.Perm R :=
-      { toFun := fun x ↦ ⟨fun r ↦ ⟨φ x * r.1, hmul⟩, fun r ↦ ⟨φ x⁻¹ * r.1, hmul⟩,
+      { toFun := fun x ↦ ⟨fun r ↦ ⟨φ x * r.val, hmul⟩, fun r ↦ ⟨φ x⁻¹ * r.val, hmul⟩,
           fun r ↦ Subtype.ext (hcan x⁻¹ x r (inv_mul_cancel x)),
           fun r ↦ Subtype.ext (hcan x x⁻¹ r (mul_inv_cancel x))⟩
         map_one' := by ext ⟨_, y, rfl⟩; change φ 1 * φ y = φ y; rw [← map_mul, one_mul]
         map_mul' := fun x y ↦ by
           ext ⟨_, z, rfl⟩; change φ (x * y) * φ z = φ x * (φ y * φ z); rw [map_mul, mul_assoc] }
     refine ⟨act.ker, Subgroup.finiteIndex_ker act, fun hgker ↦ separatesHom_iff.mp hφ 1 rfl ?_⟩
-    have hev := congrArg (fun σ : Equiv.Perm R ↦ (σ ⟨φ 1, ⟨1, rfl⟩⟩).1) hgker
+    have hev := congrArg (fun σ : Equiv.Perm R ↦ (σ ⟨φ 1, ⟨1, rfl⟩⟩).val) hgker
     change φ g * φ 1 = φ 1 at hev; rwa [← map_mul, mul_one] at hev
   · have : Group.ResiduallyFinite G := h
     obtain ⟨H, hH⟩ := Group.exists_finiteIndexNormalSubgroup_of_residuallyFinite a b hab
@@ -833,10 +833,10 @@ private instance instFiniteClampFin (m : ℕ) : Finite (ClampFin m) :=
   Finite.of_injective ClampFin.val fun ⟨_⟩ ⟨_⟩ h ↦ congrArg ClampFin.mk h
 
 private instance instSemigroupClampFin (m : ℕ) : Semigroup (ClampFin m) where
-  mul a b := ⟨⟨min m (a.val.1 + b.val.1 + 1), by omega⟩⟩
+  mul a b := ⟨⟨min m (a.val.val + b.val.val + 1), by omega⟩⟩
   mul_assoc a b c := congrArg ClampFin.mk <| Fin.ext <| by
-    change min m (min m (a.val.1 + b.val.1 + 1) + c.val.1 + 1) =
-      min m (a.val.1 + min m (b.val.1 + c.val.1 + 1) + 1); omega
+    change min m (min m (a.val.val + b.val.val + 1) + c.val.val + 1) =
+      min m (a.val.val + min m (b.val.val + c.val.val + 1) + 1); omega
 
 private abbrev pnatVal (x : Multiplicative ℕ+) : ℕ := (Multiplicative.toAdd x : ℕ+)
 
@@ -883,7 +883,7 @@ theorem isWeaklySubsemigroupSeparable_of_isResiduallyFinite_of_mulHom_pnat
       {y ∈ (Subsemigroup.closure (A : Set S) : Set S) | m < pnatVal (φ y)} :=
     ⟨ClampFin m, inferInstance, inferInstance, (pnatToClampFinHom m).comp φ,
       separatesHom_iff.mpr fun y hy hxy ↦ by
-        have hval := congrArg (fun z : ClampFin m ↦ z.val.1) hxy
+        have hval := congrArg (fun z : ClampFin m ↦ z.val.val) hxy
         change min m (m - 1) = min m (pnatVal (φ y) - 1) at hval
         have : 0 < m := (Multiplicative.toAdd (φ s)).pos
         have : m < pnatVal (φ y) := hy.2; omega⟩

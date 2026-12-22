@@ -68,14 +68,14 @@ theorem DarbouxAtlas.le_integralTopForm_sphere_of_nonconstant
       (¬ ∀ x y, v x = v y) →
       ħ ≤ integralTopForm
         (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation
-        (SmoothForm.mpullback v hv σ).1 := by
+        (SmoothForm.mpullback v hv σ).val := by
   obtain ⟨δ_M, hδ_M, C_M, hC_M, -, hmean⟩ := A.exists_manifold_mean_value htame
   refine ⟨δ_M, hδ_M, fun v hv hv_hol hv_nc ↦ ?_⟩
   by_contra hlt
   push Not at hlt
   set E := integralTopForm
     (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation
-    (SmoothForm.mpullback v hv σ).1
+    (SmoothForm.mpullback v hv σ).val
   let u : ℂ → M := v ∘ stereoSphere
   have hu_sm : ContMDiff 𝓘(ℝ, ℂ) I' ∞ u := hv.comp contMDiff_stereoSphere
   have hu_hol : IsPseudoholomorphic complexAlmostComplexStructure J u :=
@@ -283,13 +283,21 @@ theorem annular_neck_energy_decay {om : SymplecticForm V} {J₀ : AlmostComplexS
       rw [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos s)]
       exact hmul
     exact ⟨h1, h2, h3⟩
+  have hA_closed : IsClosed A :=
+    (isClosed_le continuous_const (continuous_id.sub continuous_const).norm).inter
+      (isClosed_le (continuous_id.sub continuous_const).norm continuous_const)
+  have hA_comp : IsCompact A := (isCompact_closedBall z₀ b).of_isClosed_subset hA_closed
+    (fun z hz ↦ by simpa [mem_closedBall, dist_eq_norm] using hz.2)
+  have hf_int : IntegrableOn (fun z ↦ ‖fderiv ℝ u z 1‖ ^ 2) A :=
+    hf_cont.integrableOn_compact hA_comp
   have hF_eq (s : ℝ) (hs : s ∈ Icc (0 : ℝ) T) :
       F s = ∫ z in {z : ℂ | a * Real.exp s ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ b * Real.exp (-s)},
         ‖fderiv ℝ u z 1‖ ^ 2 := by
     obtain ⟨h1, h2, h3⟩ := hbounds s hs
     have hsub : {z : ℂ | a * Real.exp s ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ b * Real.exp (-s)} ⊆ A :=
       fun z hz ↦ ⟨h1.trans hz.1, hz.2.trans h3⟩
-    exact (integral_annulus_eq_integral_circleMap (ha.le.trans h1) h2 (hf_cont.mono hsub)).symm
+    exact (integral_annulus_eq_integral_circleMap (ha.le.trans h1) h2
+      (hf_int.mono_set hsub)).symm
   let β : ℝ := 2 * c / (1 + M) ^ 2
   have hM1 : 0 < 1 + M := by linarith
   have hβ_pos : 0 < β := by positivity

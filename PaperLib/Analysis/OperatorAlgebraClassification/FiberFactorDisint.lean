@@ -195,7 +195,7 @@ private lemma layer_cake_central_approx (sk : CountableSkeleton H N)
   have hP_bd := globalCentralOp_nonneg_and_le_one sk hE hσ hσ_mem
   have hy0 : 0 ≤ y := Subtype.coe_le_coe.mp hP_bd.1
   have hy_cent : IsCentral y := fun a ↦
-    Subtype.ext (globalCentralOp_comm_N sk hE hσ hσ_mem a.2)
+    Subtype.ext (globalCentralOp_comm_N sk hE hσ hσ_mem a.property)
   have hn_pos : 0 < r + 1 := Nat.succ_pos r
   obtain ⟨_, hlow, hup⟩ := layer_cake_bounds (.one N) hy0 (by simp) hn_pos
   let δ : ℝ := ‖y‖ / (r + 1 : ℕ)
@@ -204,7 +204,7 @@ private lemma layer_cake_central_approx (sk : CountableSkeleton H N)
     isCentralStarProjection_spectralProjGt hy0 hy_cent _
   have hq_ex : ∀ k, ∃ (F : Set CantorSpace) (hF : MeasurableSet F),
       (q k : H →L[ℂ] H) = cantorProj sk hF := fun k ↦
-    central_proj_eq_cantorProj sk (q k).1 (q k).2
+    central_proj_eq_cantorProj sk (q k).val (q k).property
       (isStarProjection_coe (hq_cent k).isStarProjection)
       fun a ha ↦ (congrArg Subtype.val ((hq_cent k).mul_comm ⟨a, ha⟩)).symm
   choose F hF hq_eq using hq_ex

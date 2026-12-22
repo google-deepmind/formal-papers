@@ -52,6 +52,11 @@ pedal points, and interior angle-bisector lines and reflections over Euclidean a
   `EuclideanGeometry.collinear_pedalPoint_unitCircleRightTriangle_neg_I`,
   `EuclideanGeometry.not_collinear_pedalPoint_unitCircleRightTriangle_zero`: positive and negative
   Wallace-Simson benchmarks in `ℂ`.
+
+## References
+
+* Michael Q. Rieck, *The Deltoid Curve and Triangle Transformations*, arXiv:2307.09219 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

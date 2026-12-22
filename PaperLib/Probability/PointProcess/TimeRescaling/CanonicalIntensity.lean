@@ -19,6 +19,12 @@ respect to its natural restriction filtration `poissonRestrictionFiltration`.
 ## Main declarations
 
 - `ProbabilityTheory.isStochasticIntensity_invRescale`
+
+## References
+
+* Kotaro Sakuraba, Wataru Kurebayashi, Masato Hisakado, Shintaro Mori, *Self-exciting negative
+  binomial distribution process and critical properties of intensity distribution*,
+  arXiv:2301.06726 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,19 +99,19 @@ private lemma integral_Ioi_indicator_sub_min_expMeasure {c₀ d : ℝ} (hc₀ : 
 private lemma setIntegral_prefix_exp_eq_zero {n : ℕ} {C : Set (Fin n → ℝ≥0)}
     (hC : MeasurableSet C) {g : (Fin n → ℝ≥0) → ℝ → ℝ} (hg : Measurable (uncurry g))
     (hint : Integrable (fun e : ℕ → ℝ≥0 ↦ (C ×ˢ (univ : Set ℝ)).indicator (uncurry g)
-      (fun i : Fin n ↦ e i.1, (e n : ℝ))) (Measure.infinitePi fun _ : ℕ ↦ nnrealExpMeasure 1))
+      (fun i : Fin n ↦ e i.val, (e n : ℝ))) (Measure.infinitePi fun _ : ℕ ↦ nnrealExpMeasure 1))
     (hzero : ∀ w ∈ C, ∫ x : ℝ, g w x ∂(expMeasure 1) = 0) :
     ∫ e : ℕ → ℝ≥0, (C ×ˢ (univ : Set ℝ)).indicator (uncurry g)
-      (fun i : Fin n ↦ e i.1, (e n : ℝ))
+      (fun i : Fin n ↦ e i.val, (e n : ℝ))
       ∂(Measure.infinitePi fun _ : ℕ ↦ nnrealExpMeasure 1) = 0 := by
   let P_exp := Measure.infinitePi fun _ : ℕ ↦ nnrealExpMeasure 1
   have := isProbabilityMeasure_nnrealExpMeasure zero_lt_one
-  let π : (ℕ → ℝ≥0) → (Fin n → ℝ≥0) := fun e i ↦ e i.1
-  have hπ : Measurable π := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+  let π : (ℕ → ℝ≥0) → (Fin n → ℝ≥0) := fun e i ↦ e i.val
+  have hπ : Measurable π := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   have hprod_law : P_exp.map (fun e ↦ (π e, e n)) = (P_exp.map π).prod (nnrealExpMeasure 1) := by
     have hind := indepFun_domRestrict_infinitePi (fun _ : ℕ ↦ nnrealExpMeasure 1)
       (S := {k | k < n}) (T := {n}) (Set.disjoint_singleton_right.mpr (by simp))
-    let f1 : (↥({k : ℕ | k < n}) → ℝ≥0) → (Fin n → ℝ≥0) := fun z i ↦ z ⟨i.1, i.isLt⟩
+    let f1 : (↥({k : ℕ | k < n}) → ℝ≥0) → (Fin n → ℝ≥0) := fun z i ↦ z ⟨i.val, i.isLt⟩
     have hf1 : Measurable f1 := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply _
     let f2 : (↥({n} : Set ℕ) → ℝ≥0) → ℝ≥0 := fun z ↦ z ⟨n, mem_singleton _⟩
     have hf2 : Measurable f2 := measurable_pi_apply _
@@ -187,7 +193,7 @@ private lemma measurable_integratedIntensity_aux {α : Type*} (m₀ : Measurable
       else 0 else 0
   have hg_part_meas (K : ℕ) : Measurable (g_part K) :=
     (Finset.measurable_sum _ fun n _ ↦ ((hΛ_meas n).comp (measurable_snd.prodMk
-      ((measurable_pi_iff.mpr fun j ↦ hmin_meas j.1).comp measurable_fst))).ite
+      ((measurable_pi_iff.mpr fun j ↦ hmin_meas j.val).comp measurable_fst))).ite
       (measurableSet_eq_fun hNmap_meas measurable_const) measurable_const).ite
       ((measurableSet_lt measurable_const measurable_snd).inter
         (measurableSet_lt measurable_snd measurable_const)) measurable_const
@@ -198,12 +204,12 @@ private lemma measurable_integratedIntensity_aux {α : Type*} (m₀ : Measurable
     · have hN_eq : ⌊cnt_lim (y, s)⌋₊ = ⌊(M y).real (Ioc 0 s)⌋₊ := by
         dsimp only [cnt_lim]; rw [ite_eq_left hs]
       have htrunc_eq (j : Fin ⌊(M y).real (Ioc 0 s)⌋₊) :
-          min (countingJumpTime (M y) j.1) (ENNReal.ofReal t) = countingJumpTime (M y) j.1 := by
+          min (countingJumpTime (M y) j.val) (ENNReal.ofReal t) = countingJumpTime (M y) j.val := by
         obtain ⟨hint, _, hfin⟩ := hord y
         obtain ⟨n, _, hn_eq⟩ := orderly_count_nat hint hfin hs.1.le
         have hle_n : ⌊(M y).real (Ioc 0 s)⌋₊ ≤ n := by rw [hn_eq]; simp
         exact min_eq_left (((orderly_count_eq_iff hint hfin n hs.1.le).mp hn_eq).1
-          ⟨j.1, lt_of_lt_of_le j.isLt hle_n⟩ |>.trans (ENNReal.ofReal_le_ofReal hs.2.le))
+          ⟨j.val, lt_of_lt_of_le j.isLt hle_n⟩ |>.trans (ENNReal.ofReal_le_ofReal hs.2.le))
       refine tendsto_atTop_of_eventually_const (i₀ := ⌊cnt_lim (y, s)⌋₊ + 1) fun K hK ↦ ?_
       dsimp only [g_part, g_lim]; rw [ite_eq_left hs, ite_eq_left hs,
         Finset.sum_eq_single ⌊cnt_lim (y, s)⌋₊ (fun _ _ hn ↦ ite_eq_right hn.symm)
@@ -270,7 +276,7 @@ private lemma jumpCompTerm_eq_sub_min {n : ℕ} {t : ℝ} (ht : 0 ≤ t) {e : �
       rw [show invRescalePrefix Λ e 0 = Fin.elim0 from rfl]
       simpa using integral_invRescaleTime_zero hΛ_pos hΛ_loc hΛ_div e
     | succ m =>
-      have hpref : invRescalePrefix Λ e (m + 1) = fun j : Fin (m + 1) ↦ invRescaleTime Λ e j.1 :=
+      have hpref : invRescalePrefix Λ e (m + 1) = fun j : Fin (m + 1) ↦ invRescaleTime Λ e j.val :=
         funext (invRescalePrefix_eq_invRescaleTime Λ e (m + 1))
       simpa [hpref] using integral_invRescaleTime_succ hΛ_pos hΛ_loc hΛ_div e m
   simp only [jumpCompTerm, min_eq_left hprev]
@@ -321,7 +327,7 @@ private lemma measurable_jumpCompTerm (n : ℕ) (t : ℝ)
   have hpref : Measurable (fun e : ℕ → ℝ≥0 ↦ invRescalePrefix Λ e n) :=
     measurable_pi_iff.mpr fun j ↦ by
       simp_rw [invRescalePrefix_eq_invRescaleTime]
-      exact measurable_invRescaleTime hΛ_meas hΛ_pos hΛ_loc hΛ_div j.1
+      exact measurable_invRescaleTime hΛ_meas hΛ_pos hΛ_loc hΛ_div j.val
   exact (measurable_const.ite (measurableSet_le (hτ n) measurable_const) measurable_const).sub
     (measurable_setIntegral_Ioc_endpoints ha ((hτ n).min measurable_const)
       ((hΛ_meas n).comp (measurable_fst.prodMk (hpref.comp measurable_snd))))
@@ -380,7 +386,7 @@ private lemma integrable_and_summable_jumpCompTerm {t : ℝ} (ht : 0 ≤ t) :
         P_exp := by
       have hind_pi := indepFun_domRestrict_infinitePi (fun _ : ℕ ↦ nnrealExpMeasure 1)
         (S := {m + 1}) (T := {k | k < m + 1}) (Set.disjoint_singleton_left.mpr (by simp))
-      let toF (z : ↥({k : ℕ | k < m + 1}) → ℝ≥0) : Fin (m + 1) → ℝ≥0 := fun i ↦ z ⟨i.1, i.isLt⟩
+      let toF (z : ↥({k : ℕ | k < m + 1}) → ℝ≥0) : Fin (m + 1) → ℝ≥0 := fun i ↦ z ⟨i.val, i.isLt⟩
       have htoF : Measurable toF := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply _
       let f1 : (↥({m + 1} : Set ℕ) → ℝ≥0) → ℝ := fun z ↦ 1 + (z ⟨m + 1, mem_singleton _⟩ : ℝ)
       have hf1 : Measurable f1 := by fun_prop
@@ -485,7 +491,7 @@ private lemma tsum_jumpCompTerm_eq {e : ℕ → ℝ≥0} (he : e ∈ nonexplosiv
       have hcnt : (invRescaleMeasure Λ e).real (Ioc 0 u) = (n : ℝ) := by
         have hpt0 : 0 ≤ pt n := by cases n <;> simp [pt, ENNReal.toReal_nonneg]
         have hu0 : 0 ≤ u := (le_min hpt0 ht).trans hu.1.le
-        have hle_pt (j : Fin n) : (invRescaleTime Λ e j.1).toReal ≤ pt n := by
+        have hle_pt (j : Fin n) : (invRescaleTime Λ e j.val).toReal ≤ pt n := by
           cases n with
           | zero => exact Fin.elim0 j
           | succ m =>
@@ -493,7 +499,7 @@ private lemma tsum_jumpCompTerm_eq {e : ℕ → ℝ≥0} (he : e ∈ nonexplosiv
               (monotone_invRescaleTime hΛ_pos hΛ_loc hΛ_div e (Nat.le_of_lt_succ j.isLt))
             simpa [pt] using hm
         refine (orderly_count_eq_iff hint hfin n hu0).mpr ⟨fun j ↦ ?_, ?_⟩
-        · rw [hjump j.1, ← ENNReal.ofReal_toReal (hτ_fin j.1)]
+        · rw [hjump j.val, ← ENNReal.ofReal_toReal (hτ_fin j.val)]
           exact ENNReal.ofReal_le_ofReal ((hle_pt j).trans (ha_eq ▸ hu.1.le))
         · have hpos_n : 0 < (invRescaleTime Λ e n).toReal :=
             hu0.trans_lt (hu.2.trans_le (min_le_left _ _))
@@ -501,7 +507,7 @@ private lemma tsum_jumpCompTerm_eq {e : ℕ → ℝ≥0} (he : e ∈ nonexplosiv
           exact (ENNReal.ofReal_lt_ofReal_iff hpos_n).mpr (hu.2.trans_le (min_le_left _ _))
       have hpref : invRescalePrefix Λ e n =
           fun j : Fin n ↦ countingJumpTime (invRescaleMeasure Λ e) j :=
-        funext fun j ↦ by rw [invRescalePrefix_eq_invRescaleTime, hjump j.1]
+        funext fun j ↦ by rw [invRescalePrefix_eq_invRescaleTime, hjump j.val]
       rw [invRescaleIntensity_def, hcnt, Nat.floor_natCast]; exact congrArg (Λ n u) hpref
     have hteles (k : ℕ) (hk : k ≤ N) :
         ∑ j ∈ Finset.range (k + 1), ∫ u in Ioc (min (pt j) t)
@@ -598,7 +604,7 @@ private lemma setIntegral_jumpCompTerm_eq {E : Set (Measure ℝ)} (hE : Measurab
     setIntegral_eq_zero_of_forall_eq_zero fun e he ↦
       jumpCompTerm_eq_zero_of_lt hΛ_pos hΛ_loc hΛ_div he.2
   rw [heq₁, heq₂_s, add_zero]
-  let π : (ℕ → ℝ≥0) → (Fin n → ℝ≥0) := fun e i ↦ e i.1
+  let π : (ℕ → ℝ≥0) → (Fin n → ℝ≥0) := fun e i ↦ e i.val
   let τw (w : Fin n → ℝ≥0) (j : ℕ) : ℝ≥0∞ := invRescaleTime Λ (truncPrefix n w) j
   have hτw_meas (j : ℕ) : Measurable (fun w ↦ τw w j) :=
     (measurable_invRescaleTime hΛ_meas hΛ_pos hΛ_loc hΛ_div j).comp (measurable_truncPrefix n)
@@ -610,12 +616,12 @@ private lemma setIntegral_jumpCompTerm_eq {E : Set (Measure ℝ)} (hE : Measurab
     exact (hτw_eq e j.isLt).symm
   have hpref_w_meas : Measurable (fun w ↦ invRescalePrefix Λ (truncPrefix n w) n) :=
     measurable_pi_iff.mpr fun j ↦ by
-      simp_rw [invRescalePrefix_eq_invRescaleTime]; exact hτw_meas j.1
+      simp_rw [invRescalePrefix_eq_invRescaleTime]; exact hτw_meas j.val
   let Φ (m : ℕ) (w : Fin n → ℝ≥0) : Measure ℝ :=
-    (Measure.sum fun k : Fin m ↦ Measure.dirac (τw w k.1).toReal).restrict (Ioc 0 s)
+    (Measure.sum fun k : Fin m ↦ Measure.dirac (τw w k.val).toReal).restrict (Ioc 0 s)
   have hΦ_meas (m : ℕ) : Measurable (Φ m) := (measurable_restrict_set measurableSet_Ioc).comp <|
     Measure.measurable_sum.comp (measurable_pi_iff.mpr fun k ↦
-      Measure.measurable_dirac.comp (hτw_meas k.1).ennreal_toReal)
+      Measure.measurable_dirac.comp (hτw_meas k.val).ennreal_toReal)
   have hrestrict_eq {m : ℕ} (hm : m ≤ n) (e : ℕ → ℝ≥0) (hlt : s < (invRescaleTime Λ e m).toReal) :
       (invRescaleMeasure Λ e).restrict (Ioc 0 s) = Φ m (π e) := by
     have hfin := invRescaleTime_ne_top hΛ_pos hΛ_loc hΛ_div e
@@ -626,7 +632,7 @@ private lemma setIntegral_jumpCompTerm_eq {E : Set (Measure ℝ)} (hE : Measurab
       Measure.sum_apply _ (hU.inter measurableSet_Ioc),
       tsum_eq_sum (s := Finset.range m) fun k hk ↦ ?_, tsum_fintype, ← Fin.sum_univ_eq_sum_range]
     · exact Finset.sum_congr rfl fun k _ ↦ by
-        rw [ite_eq_left (hfin k.1), hτw_eq e (k.isLt.trans_le hm)]
+        rw [ite_eq_left (hfin k.val), hτw_eq e (k.isLt.trans_le hm)]
     · have hlt_k := hlt.trans_le (ENNReal.toReal_mono (hfin k)
         (hmono (not_lt.mp (Finset.mem_range.not.mp hk))))
       have hnot : (invRescaleTime Λ e k).toReal ∉ U ∩ Ioc 0 s := fun hm' ↦ hlt_k.not_ge hm'.2.2
@@ -773,17 +779,17 @@ private lemma setIntegral_jumpCompTerm_eq {E : Set (Measure ℝ)} (hE : Measurab
 theorem isStochasticIntensity_invRescale :
     let P_exp := Measure.infinitePi fun _ : ℕ ↦ nnrealExpMeasure 1
     let P_can : Measure ↥(nonexplosivePosSeq Λ) := P_exp.comap Subtype.val
-    let M_can : ↥(nonexplosivePosSeq Λ) → Measure ℝ := fun y ↦ invRescaleMeasure Λ y.1
+    let M_can : ↥(nonexplosivePosSeq Λ) → Measure ℝ := fun y ↦ invRescaleMeasure Λ y.val
     IsStochasticIntensity (poissonRestrictionFiltration M_can) P_can
-      (fun t y ↦ (M_can y).real (Ioc 0 t)) (fun t y ↦ invRescaleIntensity Λ t y.1) := by
+      (fun t y ↦ (M_can y).real (Ioc 0 t)) (fun t y ↦ invRescaleIntensity Λ t y.val) := by
   intro P_exp P_can M_can
   obtain ⟨_, hS_emb, hProb_can, hP_map⟩ :=
     nonexplosivePosSeq_prob_data hΛ_meas hΛ_pos hΛ_loc hΛ_div hΛ_lin
   have := hProb_can
   have hM_meas : Measurable M_can :=
-    (measurable_invRescaleMeasure hΛ_meas hΛ_pos hΛ_loc hΛ_div).comp measurable_subtype_coe
+    (measurable_invRescaleMeasure hΛ_meas hΛ_pos hΛ_loc hΛ_div).comp measurable_subtypeVal
   let ℱ_can := poissonRestrictionFiltration (m := inferInstance) M_can
-  let lam_can : ℝ → ↥(nonexplosivePosSeq Λ) → ℝ := fun t y ↦ invRescaleIntensity Λ t y.1
+  let lam_can : ℝ → ↥(nonexplosivePosSeq Λ) → ℝ := fun t y ↦ invRescaleIntensity Λ t y.val
   let H_can : ℝ → ↥(nonexplosivePosSeq Λ) → ℝ := fun t y ↦ (M_can y).real (Ioc 0 t)
   have hadap_M := adapted_measureReal_Ioc_poissonRestrictionFiltration hM_meas
   have hadap_int : Adapted ℱ_can (integratedIntensity lam_can) := fun t ↦ by
@@ -793,7 +799,7 @@ theorem isStochasticIntensity_invRescale :
       exact @measurable_const ℝ _ _ (ℱ_can t) _
     · exact measurable_integratedIntensity_aux (ℱ_can t) hΛ_meas ht
         (fun y ↦ let ⟨h1, h2, h3, _⟩ :=
-          invRescaleMeasure_path_orderly hΛ_pos hΛ_loc hΛ_div y.2; ⟨h1, h2, h3⟩)
+          invRescaleMeasure_path_orderly hΛ_pos hΛ_loc hΛ_div y.property; ⟨h1, h2, h3⟩)
         (fun k ↦ measurable_min_countingJumpTime_of_adapted
           (fun s _ ↦ adapted_Ioc_poissonRestrictionFiltration hM_meas s) k ht.le)
   have hcomp_meas (t : ℝ) : Measurable (compensatedCount H_can lam_can t) :=
@@ -853,8 +859,9 @@ theorem isStochasticIntensity_invRescale :
       exact (h0.sub (hcomp_int t)).congr (Eventually.of_forall fun y ↦ by
         simp only [Pi.sub_apply, Function.comp_apply, compensatedCount_apply, H_can, M_can]; ring)
   refine ⟨fun t ht y ↦ (hΛ_pos _ t _ ht).le, fun t ht y ↦
-      integrableOn_invRescaleIntensity_of_mem hΛ_pos hΛ_loc hΛ_div y.2 ht, hadap_int, hlam_int,
-      (hadap_M.stronglyAdapted.sub hadap_int.stronglyAdapted), fun s t hst ↦ ?_⟩
+      integrableOn_invRescaleIntensity_of_mem hΛ_pos hΛ_loc hΛ_div y.property ht, hadap_int,
+          hlam_int,
+      (hadap_M.stronglyAdapted.sub hadap_int.stronglyAdapted), fun {s t} hst ↦ ?_⟩
   rcases le_or_gt t 0 with ht | ht
   · have h1 : compensatedCount H_can lam_can t = 0 := by
       ext y; simp [compensatedCount_apply, H_can, Ioc_eq_empty (not_lt.mpr ht)]
@@ -899,8 +906,8 @@ theorem isStochasticIntensity_invRescale :
         rw [show (fun y : ↥(nonexplosivePosSeq Λ) ↦ (M_can y).restrict (Ioc 0 u)) ⁻¹' E =
             Subtype.val ⁻¹' B_exp from rfl, ← integral_indicator (hS_emb.measurable hB_exp),
           show (Subtype.val ⁻¹' B_exp).indicator (compensatedCount H_can lam_can r) =
-            fun y ↦ (B_exp.indicator (f_exp r)) y.1 from funext fun y ↦ by
-              by_cases hy : y.1 ∈ B_exp
+            fun y ↦ (B_exp.indicator (f_exp r)) y.val from funext fun y ↦ by
+              by_cases hy : y.val ∈ B_exp
               · rw [Set.indicator_of_mem hy,
                   Set.indicator_of_mem (show y ∈ Subtype.val ⁻¹' B_exp from hy)]
                 exact (hS_emb.injective.extend_apply _ _ y).symm

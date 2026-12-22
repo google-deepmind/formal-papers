@@ -1222,7 +1222,7 @@ private lemma comul_mem_map_rightCoideal {R A B : Type*} [CommSemiring R] [Semir
   obtain ⟨w, hw⟩ := hS ha
   let g : S.toSubmodule →ₗ[R] T.toSubmodule :=
     ((f : A →ₗ[R] B).comp S.toSubmodule.subtype).codRestrict T.toSubmodule
-      fun x ↦ hT ▸ Subalgebra.mem_map.mpr ⟨x.1, x.2, rfl⟩
+      fun x ↦ hT ▸ Subalgebra.mem_map.mpr ⟨x.val, x.property, rfl⟩
   refine ⟨TensorProduct.map g (f : A →ₗ[R] B) w, ?_⟩
   have hg : T.toSubmodule.subtype.comp g = (f : A →ₗ[R] B).comp S.toSubmodule.subtype := by
     ext; rfl
@@ -1408,7 +1408,7 @@ theorem equitableBorel_two_noncomm :
   have h2 : (2 : ℂ) ≠ 0 := two_ne_zero
   have hd : (2 : ℂ) - (2 : ℂ)⁻¹ ≠ 0 := by norm_num
   intro h
-  have h00 := congrArg (fun u : equitableBorel ℂ 2 ↦ equitableLadderRep h2 hd 1 u.1 0 0) h
+  have h00 := congrArg (fun u : equitableBorel ℂ 2 ↦ equitableLadderRep h2 hd 1 u.val 0 0) h
   simp only [Subalgebra.coe_mul, map_mul, equitableLadderRep_y, equitableLadderRep_z,
     Matrix.mul_apply] at h00
   simp at h00; norm_num at h00

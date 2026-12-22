@@ -711,10 +711,10 @@ theorem IsClassK.infinite_sphereJuliaSet_of_empty {f : OnePoint ℂ → OnePoint
   have hback_J : ∀ x : OnePoint ℂ, f x ∈ J → x ∈ J := fun _ hfx ↦
     (hf.mem_sphereJuliaSet_iff_apply_mem (by simp)).mpr hfx
   have _ : Finite J := hfin.to_subtype
-  let gJ : J → J := fun x ↦ ⟨f x.1, hmaps_J x.2⟩
+  let gJ : J → J := fun x ↦ ⟨f x.val, hmaps_J x.property⟩
   have hgJ_surj : Function.Surjective gJ := fun y ↦ by
-    obtain ⟨x, hx⟩ := hF_surj y.1
-    exact ⟨⟨x, hback_J x (hx ▸ y.2)⟩, Subtype.ext hx⟩
+    obtain ⟨x, hx⟩ := hF_surj y.val
+    exact ⟨⟨x, hback_J x (hx ▸ y.property)⟩, Subtype.ext hx⟩
   let permJ : Equiv.Perm J :=
     Equiv.ofBijective gJ ⟨Finite.injective_iff_surjective.mpr hgJ_surj, hgJ_surj⟩
   obtain ⟨i, j, hij_ne, hij_eq⟩ := Finite.exists_ne_map_eq_of_infinite
@@ -723,7 +723,7 @@ theorem IsClassK.infinite_sphereJuliaSet_of_empty {f : OnePoint ℂ → OnePoint
   · exact this j i hij_ne.symm hij_eq.symm (lt_of_le_of_ne (not_lt.mp hij) hij_ne.symm)
   let q : ℕ := j - i
   have hq_pos : 0 < q := Nat.sub_pos_of_lt hij
-  have hperm_iter : ∀ n : ℕ, ∀ x : J, ((permJ^[n] x).1 : OnePoint ℂ) = f^[n] x.1 := by
+  have hperm_iter : ∀ n : ℕ, ∀ x : J, ((permJ^[n] x).val : OnePoint ℂ) = f^[n] x.val := by
     intro n
     induction n with
     | zero => exact fun _ ↦ rfl

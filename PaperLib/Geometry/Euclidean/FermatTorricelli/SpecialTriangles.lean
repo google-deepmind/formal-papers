@@ -21,6 +21,11 @@ boundary sharpness of the `< 2π / 3` angle condition:
   `EuclideanGeometry.fermatObj_unitI_eq`.
 - `EuclideanGeometry.not_isStrictFermatPoint_boundaryHex`,
   `EuclideanGeometry.arg_boundaryHex_ne_arg_torricelliPoint`.
+
+## References
+
+* Jayadev S. Athreya, David Aulicino, Harry Richman, *Counting Tripods on the Torus*,
+  arXiv:2111.01891 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -180,7 +185,7 @@ theorem arg_boundaryHex_ne_arg_torricelliPoint :
       conj_torricelliRoot_sq, neg_neg, ← two_mul]
     norm_num
   have harg_u : Complex.arg (torricelliPoint 1 (torricelliRoot ^ 2)) = π / 3 := by
-    rw [hu, Complex.arg_real_mul _ (by positivity), torricelliRoot_def, Complex.exp_mul_I]
+    rw [hu, Complex.arg_ofReal_mul (by positivity), torricelliRoot_def, Complex.exp_mul_I]
     exact Complex.arg_cos_add_sin_mul_I ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
   have harg0 : Complex.arg (torricelliFermatPoint 0 1 (torricelliRoot ^ 2)) = 0 := by
     rw [hP0, Complex.arg_zero]

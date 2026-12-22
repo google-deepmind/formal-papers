@@ -30,6 +30,12 @@ to positive-semidefinite matrices `A : Matrix ι ι ℝ`:
    joint Borel measurability in `(A, u)`, and coordinatewise clamping on `[-D, D]^ι` for
    nonnegative diagonal matrices.
 4. **Non-vacuity and sharpness witnesses** on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Dingzhi Yu, Rui Pan, Yuxing Liu, Difan Zou, Tong Zhang, *StoSignSGD: Unbiased Structural
+  Stochasticity Fixes SignSGD for Training Large Language Models*, arXiv:2604.15416 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

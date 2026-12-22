@@ -69,6 +69,8 @@ spatial Birkhoff–Khinchin theorem (`ae_tendsto_fieldShift_avg_condExp`,
 - A. Tempelman, *Ergodic Theorems for Group Actions*, Kluwer Academic Publishers, 1992.
 - U. Krengel, *Ergodic Theorems*, De Gruyter Studies in Mathematics **6**, Walter de Gruyter,
   Berlin, 1985, Chapter 6.
+* Mads Stehr, Anders Rønn-Nielsen, *Extremes of regularly varying stochastic volatility fields*,
+  arXiv:2301.10113 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

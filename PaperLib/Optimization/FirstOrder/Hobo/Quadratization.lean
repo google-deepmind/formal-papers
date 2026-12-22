@@ -36,6 +36,12 @@ quadratic penalty reduction for cubic monomials over `ℝ`.
 - **Benchmark & sharpness**: `rosenbergBenchMatrix`, `rosenbergBenchLinear`, `rosenbergSharpLinear`,
   `isQUBOMinSol_rosenbergBench_iff`, `isCubicMonomialMinSol_rosenbergSharp_iff`,
   `isQUBOMinSol_rosenbergSharp_boundary`, `quboObj_rosenbergSharp_spurious_neg`.
+
+## References
+
+* Richard Tanburn, Emile Okada, Nikesh S. Dattani, *Reducing multi-qubit interactions in
+  adiabatic quantum computation. Part 1: The "deduc-reduc" method and its application to quantum
+  factorization of numbers*, arXiv:1508.04816 (2015) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -250,7 +256,7 @@ theorem pseudoBooleanDeg_quadIndexExtend_le_two [Fintype V] [Zero R] (q : QuadIn
 
 /-- Restricting an order-`2`-bounded `c` to `QuadIndex V` and zero-extending recovers `c`. -/
 theorem quadIndexExtend_restrict_eq_of_isOrderBounded [Zero R] {c : Finset V → R}
-    (hc : IsOrderBounded 2 c) : quadIndexExtend (fun S : QuadIndex V ↦ c S.1) = c := by
+    (hc : IsOrderBounded 2 c) : quadIndexExtend (fun S : QuadIndex V ↦ c S.val) = c := by
   ext S; by_cases hS : S.card ≤ 2
   · simp [hS]
   · rw [quadIndexExtend_of_two_lt_card _ (not_le.mp hS),
@@ -271,7 +277,7 @@ theorem evalPseudoBoolean_quadIndexExtend [Fintype V] (q : QuadIndex V → ℝ) 
   rw [hsplit]
   exact Finset.sum_bij (fun S hS ↦ (⟨S, (Finset.mem_filter.mp hS).2⟩ : QuadIndex V))
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun T _ ↦ ⟨T.1, Finset.mem_filter.mpr ⟨Finset.mem_univ T.1, T.2⟩, Subtype.ext rfl⟩)
+    (fun T _ ↦ ⟨T.val, Finset.mem_filter.mpr ⟨Finset.mem_univ T.val, T.property⟩, Subtype.ext rfl⟩)
     (fun S hS ↦ by rw [quadIndexExtend_of_card_le_two q (Finset.mem_filter.mp hS).2])
 
 /-- **Identical `R^V` QUBO Realization**: whenever `IsOrderBounded 2 c` holds over `R`, there exist
@@ -321,7 +327,7 @@ theorem exists_quboPoly_eq_evalPseudoBoolean_of_isOrderBounded [Fintype V] [Comm
 theorem isOrderBounded_two_iff_exists_quadIndexExtend [Fintype V] [CommRing R] {c : Finset V → R} :
     IsOrderBounded 2 c ↔ ∃ q : QuadIndex V → R, ∀ x : V → R, IsBinaryVec x →
       evalPseudoBoolean c x = evalPseudoBoolean (quadIndexExtend q) x := by
-  refine ⟨fun hc ↦ ⟨fun S ↦ c S.1, fun x _ ↦ by
+  refine ⟨fun hc ↦ ⟨fun S ↦ c S.val, fun x _ ↦ by
     rw [quadIndexExtend_restrict_eq_of_isOrderBounded hc]⟩, fun ⟨q, hq⟩ ↦ ?_⟩
   rw [(evalPseudoBoolean_eq_on_binary_iff c _).mp hq]; exact isOrderBounded_two_quadIndexExtend q
 
@@ -333,7 +339,7 @@ theorem isOrderBounded_two_iff_exists_quboPoly [Fintype V] [CommRing R] {c : Fin
   · obtain ⟨A, b, c₀, hall⟩ := exists_quboPoly_eq_evalPseudoBoolean_of_isOrderBounded hc
     exact ⟨A, b, c₀, fun x _ ↦ (hall x).symm⟩
   · rw [isOrderBounded_two_iff_exists_quadIndexExtend]
-    refine ⟨fun S ↦ quboToPseudoBoolean A b c₀ S.1, fun x hx ↦ ?_⟩
+    refine ⟨fun S ↦ quboToPseudoBoolean A b c₀ S.val, fun x hx ↦ ?_⟩
     rw [quadIndexExtend_restrict_eq_of_isOrderBounded
       (isOrderBounded_two_quboToPseudoBoolean A b c₀),
       evalPseudoBoolean_quboToPseudoBoolean A b c₀ hx, hA x hx]
@@ -368,9 +374,9 @@ theorem not_exists_quboPoly_eq_on_binary_of_two_lt_deg [Fintype V] [CommRing R] 
 /-- **Symmetric Zero-Diagonal QUBO Realization** via `quadToMatrix` on all of `V → ℝ`. -/
 theorem quboObj_quadToMatrix_eq_evalPseudoBoolean [Fintype V] [DecidableEq V] {c : Finset V → ℝ}
     (hc : IsOrderBounded 2 c) (x : V → ℝ) :
-    quboObj (quadToMatrix (fun S ↦ c S.1)) (fun v ↦ c {v}) (c ∅) x = evalPseudoBoolean c x := by
-  have hq := (evalQuadForm_eq_quboObj (fun S : QuadIndex V ↦ c S.1) x).symm
-  have hext := evalPseudoBoolean_quadIndexExtend (fun S : QuadIndex V ↦ c S.1) x
+    quboObj (quadToMatrix (fun S ↦ c S.val)) (fun v ↦ c {v}) (c ∅) x = evalPseudoBoolean c x := by
+  have hq := (evalQuadForm_eq_quboObj (fun S : QuadIndex V ↦ c S.val) x).symm
+  have hext := evalPseudoBoolean_quadIndexExtend (fun S : QuadIndex V ↦ c S.val) x
   rw [quadIndexExtend_restrict_eq_of_isOrderBounded hc] at hext; exact hq.trans hext.symm
 
 /-- Over `ℝ`, `IsOrderBounded 2 c` holds iff `c` agrees on `{0, 1}^V` with some `quboObj`. -/

@@ -53,6 +53,11 @@ non-vacuity witnesses over `ZMod 2`.
   `QMatroid.trivial_fin_two_zmod_two_isIrreducible_piDirectSum`,
   `QMatroid.trivial_fin_two_zmod_two_unique_decomp`,
   `QMatroid.uniform_zmod_two_swap_unique_decomp_perm`.
+
+## References
+
+* Heide Gluesing-Luerssen, Benjamin Jany, *Decompositions of q-Matroids Using Cyclic Flats*,
+  arXiv:2302.02260 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -125,8 +130,8 @@ private noncomputable def restrictMapSubtypeEquiv {E : Type*} [AddCommGroup E] [
   map_rk' V := by
     rw [restrict_rk_apply, restrict_rk_apply, restrict_rk_apply]
     congr 1; ext y; simp only [Submodule.mem_map, Submodule.coe_subtype]
-    refine ⟨fun ⟨_, ⟨u, huV, rfl⟩, hy⟩ ↦ ⟨u.1, ⟨u, huV, rfl⟩, hy⟩, ?_⟩
-    rintro ⟨_, ⟨u, huV, rfl⟩, rfl⟩; exact ⟨⟨u.1, ⟨u, u.2, rfl⟩⟩, ⟨u, huV, rfl⟩, rfl⟩
+    refine ⟨fun ⟨_, ⟨u, huV, rfl⟩, hy⟩ ↦ ⟨u.val, ⟨u, huV, rfl⟩, hy⟩, ?_⟩
+    rintro ⟨_, ⟨u, huV, rfl⟩, rfl⟩; exact ⟨⟨u.val, ⟨u, u.property, rfl⟩⟩, ⟨u, huV, rfl⟩, rfl⟩
 
 private noncomputable def equivRestrictAux {A B : Type*} [AddCommGroup A] [Module F A]
     [FiniteDimensional F A] [AddCommGroup B] [Module F B] [FiniteDimensional F B]
@@ -140,9 +145,9 @@ private noncomputable def equivRestrictAux {A B : Type*} [AddCommGroup A] [Modul
         (X.map e.toLinearEquiv.toLinearMap).subtype =
         (V.map X.subtype).map e.toLinearEquiv.toLinearMap := by
       ext y; simp only [Submodule.mem_map, Submodule.coe_subtype]
-      refine ⟨fun ⟨_, ⟨u, huV, rfl⟩, hy⟩ ↦ ⟨u.1, ⟨u, huV, rfl⟩, hy⟩, ?_⟩
+      refine ⟨fun ⟨_, ⟨u, huV, rfl⟩, hy⟩ ↦ ⟨u.val, ⟨u, huV, rfl⟩, hy⟩, ?_⟩
       rintro ⟨_, ⟨u, huV, rfl⟩, rfl⟩
-      exact ⟨⟨e.toLinearEquiv u.1, ⟨u.1, u.2, rfl⟩⟩, ⟨u, huV, rfl⟩, rfl⟩
+      exact ⟨⟨e.toLinearEquiv u.val, ⟨u.val, u.property, rfl⟩⟩, ⟨u, huV, rfl⟩, rfl⟩
     rw [restrict_rk_apply, restrict_rk_apply, hmap, e.map_rk]
 
 private lemma eq_of_finrank_zero_aux {E : Type*} [AddCommGroup E] [Module F E]
@@ -199,7 +204,7 @@ private lemma map_piSnocLinearEquiv_prod {F : Type*} [DivisionRing F] {t : ℕ}
     ((Submodule.pi Set.univ fun i : Fin t ↦ U i.castSucc).prod (U (Fin.last t))).map
       (piSnocLinearEquiv F E).toLinearMap = Submodule.pi Set.univ U := by
   ext f; simp only [Submodule.mem_map, Submodule.mem_prod, Submodule.mem_pi, Set.mem_univ,
-    forall_true_left, LinearEquiv.coe_coe, piSnocLinearEquiv_apply]
+    forall_true_left, LinearEquiv.coe_toLinearMap, piSnocLinearEquiv_apply]
   refine ⟨?_, fun hf ↦ ⟨(Fin.init f, f (Fin.last t)), ⟨fun j ↦ hf j.castSucc, hf (Fin.last t)⟩,
     (piSnocLinearEquiv F E).apply_symm_apply f⟩⟩
   rintro ⟨⟨g, x⟩, ⟨hg, hx⟩, rfl⟩ i
@@ -259,7 +264,7 @@ private lemma map_piAddLinearEquiv_prod {F : Type*} [DivisionRing F] {t₁ t₂ 
       (Submodule.pi Set.univ fun j : Fin t₂ ↦ U (Fin.natAdd t₁ j))).map
       (piAddLinearEquiv F E).toLinearMap = Submodule.pi Set.univ U := by
   ext h; simp only [Submodule.mem_map, Submodule.mem_prod, Submodule.mem_pi, Set.mem_univ,
-    forall_true_left, LinearEquiv.coe_coe, piAddLinearEquiv_apply]
+    forall_true_left, LinearEquiv.coe_toLinearMap, piAddLinearEquiv_apply]
   refine ⟨?_, fun hh ↦ ⟨(fun i ↦ h (Fin.castAdd t₂ i), fun j ↦ h (Fin.natAdd t₁ j)),
     ⟨fun i ↦ hh (Fin.castAdd t₂ i), fun j ↦ hh (Fin.natAdd t₁ j)⟩,
     (piAddLinearEquiv F E).apply_symm_apply h⟩⟩
@@ -543,7 +548,7 @@ noncomputable def piDirectSumCongrEquiv {t s : ℕ} {E₁ : Fin t → Type u₁}
         Submodule.pi Set.univ (fun i ↦ (U₂ (e i)).map (f i).toLinearEquiv.symm.toLinearMap) := by
     intro U₂; ext x
     simp only [Submodule.mem_map, Submodule.mem_pi, Set.mem_univ, forall_true_left,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     refine ⟨fun ⟨y, hy, hx⟩ i ↦ hx ▸ ⟨y (e i), hy (e i), rfl⟩,
       fun hx ↦ ⟨φ x, fun j ↦ ?_, φ.symm_apply_apply x⟩⟩
     obtain ⟨i, rfl⟩ := e.surjective j
@@ -570,7 +575,7 @@ noncomputable def piDirectSumCongrEquiv {t s : ℕ} {E₁ : Fin t → Type u₁}
         have hU₂_eval : ∀ i : Fin t, U₂ (e i) = (U₁ i).map (f i).toLinearEquiv.toLinearMap := by
           intro i; ext b
           simp only [U₂, Submodule.mem_map, Submodule.mem_pi, Set.mem_univ, forall_true_left,
-            LinearMap.proj_apply, LinearEquiv.coe_coe]
+            LinearMap.proj_apply, LinearEquiv.coe_toLinearMap]
           refine ⟨fun ⟨_, ⟨x, hx, rfl⟩, hb⟩ ↦ ⟨x i, hx i, (hφ_apply x i).symm.trans hb⟩, ?_⟩
           rintro ⟨a, ha, rfl⟩
           refine ⟨φ (Pi.single i a), ⟨Pi.single i a, fun k ↦ ?_, rfl⟩, ?_⟩
@@ -711,7 +716,7 @@ theorem map_piInternalLinearEquiv_pi {F E : Type*} [DivisionRing F] [AddCommGrou
       ⨆ i : Fin t, (U i).map (Z i).subtype := by
   refine le_antisymm ?_ (iSup_le fun i ↦ ?_)
   · rintro _ ⟨f, hf, rfl⟩
-    rw [LinearEquiv.coe_coe, piInternalLinearEquiv_apply]
+    rw [LinearEquiv.coe_toLinearMap, piInternalLinearEquiv_apply]
     exact Submodule.sum_mem _ fun i _ ↦
       le_iSup (fun j ↦ (U j).map (Z j).subtype) i ⟨f i, hf i (Set.mem_univ i), rfl⟩
   · rintro _ ⟨u, hu, rfl⟩
@@ -719,7 +724,7 @@ theorem map_piInternalLinearEquiv_pi {F E : Type*} [DivisionRing F] [AddCommGrou
     · rcases eq_or_ne j i with rfl | hne
       · simpa using hu
       · simp [Pi.single_eq_of_ne hne]
-    · rw [LinearEquiv.coe_coe, piInternalLinearEquiv_apply, Finset.sum_eq_single i]
+    · rw [LinearEquiv.coe_toLinearMap, piInternalLinearEquiv_apply, Finset.sum_eq_single i]
       · simp
       · intro j _ hne; simp [Pi.single_eq_of_ne hne]
       · intro hi; exact absurd (Finset.mem_univ i) hi
@@ -1249,9 +1254,9 @@ private lemma exists_split_three_of_isIrreducible {F : Type*} [Field F] {t : ℕ
     · exact Or.inr (Or.inr h3)
   let sumEquiv : ({i : Fin t // pT i} ⊕ {i : Fin t // pF i}) ⊕ {i : Fin t // pU i} ≃ Fin t :=
     { toFun := fun x ↦ match x with
-        | Sum.inl (Sum.inl i) => i.1
-        | Sum.inl (Sum.inr i) => i.1
-        | Sum.inr i => i.1
+        | Sum.inl (Sum.inl i) => i.val
+        | Sum.inl (Sum.inr i) => i.val
+        | Sum.inr i => i.val
       invFun := fun i ↦
         if h1 : pT i then Sum.inl (Sum.inl ⟨i, h1⟩)
         else if h2 : pF i then Sum.inl (Sum.inr ⟨i, h2⟩)
@@ -1273,20 +1278,20 @@ private lemma exists_split_three_of_isIrreducible {F : Type*} [Field F] {t : ℕ
       ((Equiv.sumCongr (finSumFinEquiv.symm.trans (Equiv.sumCongr eT.symm eF.symm))
         eU.symm).trans sumEquiv)
   have hσ_T : ∀ k : Fin a, pT (σ (Fin.castAdd c (Fin.castAdd b k))) := fun k ↦ by
-    have hval : σ (Fin.castAdd c (Fin.castAdd b k)) = (eT.symm k).1 := by
+    have hval : σ (Fin.castAdd c (Fin.castAdd b k)) = (eT.symm k).val := by
       simp only [σ, Equiv.trans_apply, finSumFinEquiv_symm_apply_castAdd, Equiv.sumCongr_apply,
         Sum.map_inl]; rfl
-    rw [hval]; exact (eT.symm k).2
+    rw [hval]; exact (eT.symm k).property
   have hσ_F : ∀ k : Fin b, pF (σ (Fin.castAdd c (Fin.natAdd a k))) := fun k ↦ by
-    have hval : σ (Fin.castAdd c (Fin.natAdd a k)) = (eF.symm k).1 := by
+    have hval : σ (Fin.castAdd c (Fin.natAdd a k)) = (eF.symm k).val := by
       simp only [σ, Equiv.trans_apply, finSumFinEquiv_symm_apply_castAdd,
         finSumFinEquiv_symm_apply_natAdd, Equiv.sumCongr_apply, Sum.map_inl, Sum.map_inr]; rfl
-    rw [hval]; exact (eF.symm k).2
+    rw [hval]; exact (eF.symm k).property
   have hσ_U : ∀ k : Fin c, pU (σ (Fin.natAdd (a + b) k)) := fun k ↦ by
-    have hval : σ (Fin.natAdd (a + b) k) = (eU.symm k).1 := by
+    have hval : σ (Fin.natAdd (a + b) k) = (eU.symm k).val := by
       simp only [σ, Equiv.trans_apply, finSumFinEquiv_symm_apply_natAdd, Equiv.sumCongr_apply,
         Sum.map_inr]; rfl
-    rw [hval]; exact (eU.symm k).2
+    rw [hval]; exact (eU.symm k).property
   have hT_eqv : ∀ k : Fin a, (M (σ (Fin.castAdd c (Fin.castAdd b k)))).IsEquiv (trivial F F) :=
     fun k ↦ by
       have hk := hσ_T k

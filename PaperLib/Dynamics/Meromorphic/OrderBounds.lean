@@ -68,6 +68,12 @@ distribution theory and Nevanlinna order of growth:
   `Dynamics.poleSeriesCriticalExponentLE_le_bound_of_isFiniteNevanlinnaOrder`,
   `Dynamics.poleSeriesCriticalExponent_eq_zero_of_nevanlinnaOrder_eq_zero`,
   `Dynamics.poleSeriesCriticalExponentLE_eq_zero_of_nevanlinnaOrder_eq_zero`
+
+## References
+
+* Volker Mayer, Mariusz Urbański, *The exact value of Hausdorff dimension of escaping sets of
+  class $\mathcal{B}$ meromorphic functions*, arXiv:2103.02254 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -327,7 +333,7 @@ theorem summable_poleMultiplicity_mul_norm_rpow_neg_of_hasOrderLE {f : ℂ → �
   have hshell_bounds : ∀ a : ↥P_far,
       (2 : ℝ) ^ shellIdx a ≤ ‖(a : ℂ)‖ ∧ ‖(a : ℂ)‖ < (2 : ℝ) ^ (shellIdx a + 1) := by
     intro a
-    have ha1 : 1 ≤ ‖(a : ℂ)‖ := a.2.2
+    have ha1 : 1 ≤ ‖(a : ℂ)‖ := a.property.2
     have ha_pos : 0 < ‖(a : ℂ)‖ := zero_lt_one.trans_le ha1
     have hquot_nonneg : 0 ≤ Real.log ‖(a : ℂ)‖ / Real.log 2 :=
       div_nonneg (Real.log_nonneg ha1) hlog2_pos.le
@@ -473,7 +479,7 @@ theorem summable_norm_rpow_neg_of_hasOrderLE {f : ℂ → ℂ} {ρ σ : ℝ} (h�
   refine Summable.of_nonneg_of_le (fun a ↦ Real.rpow_nonneg (norm_nonneg (a : ℂ)) _) (fun a ↦ ?_)
     (summable_poleMultiplicity_mul_norm_rpow_neg_of_hasOrderLE hρ hord hρσ)
   have hm_ge1 : (1 : ℝ) ≤ (poleMultiplicity f (a : ℂ) : ℝ) :=
-    Nat.one_le_cast.mpr (mem_meromorphicPoles_iff.mp a.2.1)
+    Nat.one_le_cast.mpr (mem_meromorphicPoles_iff.mp a.property.1)
   exact le_mul_of_one_le_left (Real.rpow_nonneg (norm_nonneg (a : ℂ)) _) hm_ge1
 
 /-- **Lower bound on Nevanlinna order from pole-series divergence.** If
@@ -580,7 +586,7 @@ theorem poleSeriesSummable_of_hasOrderLE {f : ℂ → ℂ} (hfB : InClassB f) {S
           (div_nonneg (poleScale_nonneg f (a : ℂ)) (Real.rpow_nonneg (norm_nonneg _) _)) _)
         (fun a ↦ ?_) (harea_far.add hpole_far)
       dsimp [u_term]
-      have ha_ge_e : Real.exp 1 ≤ ‖(a : ℂ)‖ := a.2.2
+      have ha_ge_e : Real.exp 1 ≤ ‖(a : ℂ)‖ := a.property.2
       have ha_pos : 0 < ‖(a : ℂ)‖ := (Real.exp_pos 1).trans_le ha_ge_e
       have hlog_ge1 : 1 ≤ Real.log ‖(a : ℂ)‖ := (Real.le_log_iff_exp_le ha_pos).mpr ha_ge_e
       have hlog_pos : 0 < Real.log ‖(a : ℂ)‖ := zero_lt_one.trans_le hlog_ge1

@@ -36,6 +36,11 @@ interpretation of `Language.arithmetic` on the finite von Neumann ordinals insid
 - `FirstOrder.SetTheory.repPred1`, `FirstOrder.SetTheory.repPred2`,
   `FirstOrder.SetTheory.repPred3`, `FirstOrder.SetTheory.repFun1`: universe-polymorphic strong
   and functional representability of computable predicates and functions in $\mathsf{KP}$.
+
+## References
+
+* Philippe Balbiani, Çigdem Gencer, *Four intuitionistic modal connectives*, arXiv:2606.07348
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

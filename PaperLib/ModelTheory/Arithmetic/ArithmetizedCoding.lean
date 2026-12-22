@@ -117,7 +117,7 @@ private lemma definable₁_of_boundedFormula {k : ℕ}
     BoundedFormula.realize_castLE_of_eq (Nat.zero_add (k + 1)), BoundedFormula.realize_relabel]
   refine iff_of_eq (congr_arg₂ (BoundedFormula.Realize φ) (Subsingleton.elim _ _) ?_)
   ext i; simp only [Function.comp_apply]
-  rw [show Fin.cast (Nat.zero_add (k + 1)) (Fin.natAdd 0 i) = i from Fin.ext (Nat.zero_add i.1)]
+  rw [show Fin.cast (Nat.zero_add (k + 1)) (Fin.natAdd 0 i) = i from Fin.ext (Nat.zero_add i.val)]
   refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp [g]
 
 end RealizeSubstHelpers

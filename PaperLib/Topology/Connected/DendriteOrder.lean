@@ -43,6 +43,12 @@ complementary-component order formula, and the existence of endpoints in complem
   `TopologicalSpace.IsDendrite.two_le_encard_endPoints`: endpoints in complementary components.
 - `TopologicalSpace.IsTopologicalTree.isDendrite`, `TopologicalSpace.ordinaryPoints_unitInterval`,
   `TopologicalSpace.branchPoints_unitInterval`: topological-tree bridge and interval witnesses.
+
+## References
+
+* Jorge M. Martínez-Montejano, Héctor Méndez, Yajaida N. Velázquez-Inzunza, *The hyperspace ω(f)
+  when f is a transitive dendrite mapping*, arXiv:2502.02778 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -330,8 +336,8 @@ theorem IsDendrite.mengerOrderLe_iff_complComponents_encard_le (hX : IsDendrite 
       simpa [Nat.cast_add, Nat.cast_one] using Order.add_one_le_of_lt hlt
     obtain ⟨T, hT_sub, hT_card⟩ := Set.exists_subset_encard_eq hle
     have hT_fin : T.Finite := Set.finite_of_encard_le_coe hT_card.le
-    have hx_ex : ∀ C : T, ∃ x : X, x ∈ C.1 := fun C ↦ by
-      obtain ⟨y, hy, hyC⟩ := mem_complComponents_iff.mp (hT_sub C.2)
+    have hx_ex : ∀ C : T, ∃ x : X, x ∈ C.val := fun C ↦ by
+      obtain ⟨y, hy, hyC⟩ := mem_complComponents_iff.mp (hT_sub C.property)
       exact ⟨y, hyC ▸ mem_connectedComponentIn hy⟩
     choose x hxC using hx_ex
     let V : Set X := (Set.range x)ᶜ
@@ -340,20 +346,20 @@ theorem IsDendrite.mengerOrderLe_iff_complComponents_encard_le (hX : IsDendrite 
       exact (Set.finite_range x).isClosed.isOpen_compl
     have hpV : p ∈ V := by
       rintro ⟨C, hCx⟩
-      obtain ⟨y, _, hCeq⟩ := mem_complComponents_iff.mp (hT_sub C.2)
+      obtain ⟨y, _, hCeq⟩ := mem_complComponents_iff.mp (hT_sub C.property)
       exact connectedComponentIn_subset ({p}ᶜ : Set X) y (hCeq ▸ hxC C) hCx
     obtain ⟨U, hUo, hpU, hUV, hfr⟩ := hmenger V (hV_open.mem_nhds hpV)
-    have hb_ex : ∀ C : T, ∃ b : X, b ∈ C.1 ∩ frontier U := fun C ↦ by
-      obtain ⟨y, _, hCeq⟩ := mem_complComponents_iff.mp (hT_sub C.2)
-      have hC_pre : IsPreconnected C.1 := hCeq ▸ isPreconnected_connectedComponentIn
-      have hp_cl : p ∈ closure C.1 := hX.mem_closure_complComponent (hT_sub C.2)
+    have hb_ex : ∀ C : T, ∃ b : X, b ∈ C.val ∩ frontier U := fun C ↦ by
+      obtain ⟨y, _, hCeq⟩ := mem_complComponents_iff.mp (hT_sub C.property)
+      have hC_pre : IsPreconnected C.val := hCeq ▸ isPreconnected_connectedComponentIn
+      have hp_cl : p ∈ closure C.val := hX.mem_closure_complComponent (hT_sub C.property)
       obtain ⟨u, huU, huC⟩ := mem_closure_iff.mp hp_cl U hUo hpU
       have hx_not_U : x C ∉ U := fun h ↦ hUV h (mem_range_self C)
       exact hC_pre.inter_frontier_nonempty ⟨u, huC, huU⟩ ⟨x C, hxC C, hx_not_U⟩
     choose b hbC hb_fr using hb_ex
     have hb_inj : Function.Injective b := fun C₁ C₂ h_eq ↦ by
-      obtain ⟨y₁, _, hC₁⟩ := mem_complComponents_iff.mp (hT_sub C₁.2)
-      obtain ⟨y₂, _, hC₂⟩ := mem_complComponents_iff.mp (hT_sub C₂.2)
+      obtain ⟨y₁, _, hC₁⟩ := mem_complComponents_iff.mp (hT_sub C₁.property)
+      obtain ⟨y₂, _, hC₂⟩ := mem_complComponents_iff.mp (hT_sub C₂.property)
       have h1 : b C₁ ∈ connectedComponentIn ({p}ᶜ : Set X) y₁ := hC₁ ▸ hbC C₁
       have h2 : b C₁ ∈ connectedComponentIn ({p}ᶜ : Set X) y₂ := h_eq.symm ▸ (hC₂ ▸ hbC C₂)
       exact Subtype.ext (hC₁.symm.trans ((connectedComponentIn_eq h1).trans
@@ -375,11 +381,12 @@ theorem IsDendrite.mengerOrderLe_iff_complComponents_encard_le (hX : IsDendrite 
       hX.exists_isOpen_isConnected_closure_subset_frontier_finite hWo hpW
     have hcc_fin : (complComponents ({p} : Set X)).Finite := Set.finite_of_encard_le_coe hcard
     let F_ne : Set (Set X) := {C ∈ complComponents ({p} : Set X) | (C ∩ frontier V₀).Nonempty}
-    have hr_ex : ∀ C : F_ne, ∃ r : X, r ∈ C.1 ∧ ∀ b ∈ C.1 ∩ frontier V₀, r ∈ dendriteArc p b :=
+    have hr_ex : ∀ C : F_ne,
+        ∃ r : X, r ∈ C.val ∧ ∀ b ∈ C.val ∩ frontier V₀, r ∈ dendriteArc p b :=
       fun C ↦ by
-        have hBC_fin : (C.1 ∩ frontier V₀).Finite := hfrV₀_fin.subset inter_subset_right
-        have hBC_ne : (hBC_fin.toFinset).Nonempty := hBC_fin.toFinset_nonempty.mpr C.2.2
-        obtain ⟨r, hrC, hr_all⟩ := hX.exists_common_branch_point C.2.1 hBC_ne
+        have hBC_fin : (C.val ∩ frontier V₀).Finite := hfrV₀_fin.subset inter_subset_right
+        have hBC_ne : (hBC_fin.toFinset).Nonempty := hBC_fin.toFinset_nonempty.mpr C.property.2
+        obtain ⟨r, hrC, hr_all⟩ := hX.exists_common_branch_point C.property.1 hBC_ne
           fun b hb ↦ (hBC_fin.mem_toFinset.mp hb).1
         exact ⟨r, hrC, fun b hb ↦ hr_all b (hBC_fin.mem_toFinset.mpr hb)⟩
     choose r hrC hr_arc using hr_ex
@@ -391,7 +398,7 @@ theorem IsDendrite.mengerOrderLe_iff_complComponents_encard_le (hX : IsDendrite 
     have hR_closed : IsClosed R := hR_fin.isClosed
     have hp_not_R : p ∉ R := by
       rintro ⟨C, hCp⟩
-      obtain ⟨y, _, hCeq⟩ := mem_complComponents_iff.mp C.2.1
+      obtain ⟨y, _, hCeq⟩ := mem_complComponents_iff.mp C.property.1
       exact connectedComponentIn_subset ({p}ᶜ : Set X) y (hCeq ▸ hrC C) hCp
     let U : Set X := connectedComponentIn (Rᶜ) p
     have hUo : IsOpen U := hR_closed.isOpen_compl.connectedComponentIn
@@ -654,26 +661,26 @@ theorem IsDendrite.nonempty_inter_endPoints_connectedComponentIn_compl (hX : IsD
       obtain ⟨z₀, hz₀C, rfl⟩ := hc𝒮 hs₀
       exact ⟨z₀, hz₀C, hs₀⟩
     have : Nonempty S := hS_ne.to_subtype
-    have hdir : Directed (· ⊇ ·) (fun y : S ↦ F y.1) := fun y₁ y₂ ↦ by
-      rcases hchain.total y₁.2.2 y₂.2.2 with h12 | h21
+    have hdir : Directed (· ⊇ ·) (fun y : S ↦ F y.val) := fun y₁ y₂ ↦ by
+      rcases hchain.total y₁.property.2 y₂.property.2 with h12 | h21
       · refine ⟨y₂, fun z hz ↦ ?_, Subset.rfl⟩
         dsimp only at hz ⊢
-        rw [hF_eq y₁.1 y₁.2.1] at ⊢
-        rw [hF_eq y₂.1 y₂.2.1] at hz
-        have hsub2 : dendriteArc p₀ y₂.1 ⊆ dendriteArc p₀ z :=
+        rw [hF_eq y₁.val y₁.property.1] at ⊢
+        rw [hF_eq y₂.val y₂.property.1] at hz
+        have hsub2 : dendriteArc p₀ y₂.val ⊆ dendriteArc p₀ z :=
           hX.dendriteArc_subset_of_isPreconnected
             (hX.isContinuum_dendriteArc p₀ z).isPreconnected (hX.fst_mem_dendriteArc p₀ z) hz
-        exact hsub2 (h12 (hX.snd_mem_dendriteArc p₀ y₁.1))
+        exact hsub2 (h12 (hX.snd_mem_dendriteArc p₀ y₁.val))
       · refine ⟨y₁, Subset.rfl, fun z hz ↦ ?_⟩
         dsimp only at hz ⊢
-        rw [hF_eq y₂.1 y₂.2.1] at ⊢
-        rw [hF_eq y₁.1 y₁.2.1] at hz
-        have hsub1 : dendriteArc p₀ y₁.1 ⊆ dendriteArc p₀ z :=
+        rw [hF_eq y₂.val y₂.property.1] at ⊢
+        rw [hF_eq y₁.val y₁.property.1] at hz
+        have hsub1 : dendriteArc p₀ y₁.val ⊆ dendriteArc p₀ z :=
           hX.dendriteArc_subset_of_isPreconnected
             (hX.isContinuum_dendriteArc p₀ z).isPreconnected (hX.fst_mem_dendriteArc p₀ z) hz
-        exact hsub1 (h21 (hX.snd_mem_dendriteArc p₀ y₂.1))
+        exact hsub1 (h21 (hX.snd_mem_dendriteArc p₀ y₂.val))
     obtain ⟨z_star, hz_star⟩ := (isContinuum_iInter_of_directed
-      (fun y : S ↦ hF_cont y.1 y.2.1) hdir).nonempty
+      (fun y : S ↦ hF_cont y.val y.property.1) hdir).nonempty
     obtain ⟨y₀, hy₀S⟩ := hS_ne
     have hzC : z_star ∈ C := hF_sub_C y₀ hy₀S.1 (mem_iInter.mp hz_star ⟨y₀, hy₀S⟩)
     refine ⟨dendriteArc p₀ z_star, ⟨z_star, hzC, rfl⟩, fun A hA ↦ ?_⟩
@@ -745,7 +752,7 @@ theorem IsTopologicalTree.isDendrite (hX : IsTopologicalTree X) : IsDendrite X :
     hX.metrizableSpace⟩, hX.nontrivial, fun C hC ↦ ?_⟩
   obtain ⟨e⟩ := TauCeti.isJordanCurve_iff.mp hC
   obtain ⟨_, ⟨α₁, α₂, hα₁, hα₂, hne⟩, _⟩ := Path.exists_distinct_arcs_circle
-  let φ : Circle → X := fun z ↦ (e.symm z).1
+  let φ : Circle → X := fun z ↦ (e.symm z).val
   have hφ_emb : Topology.IsEmbedding φ :=
     Topology.IsEmbedding.subtypeVal.comp e.symm.isEmbedding
   let x₀ : X := φ 1
@@ -778,8 +785,8 @@ private lemma mengerOrderLe_unitInterval_two (t : unitInterval) :
   let b : ℝ := (t : ℝ) + r
   let U : Set unitInterval := {u : unitInterval | a < (u : ℝ) ∧ (u : ℝ) < b}
   have hUo : IsOpen U :=
-    (isOpen_Ioi.preimage continuous_subtype_val).inter
-      (isOpen_Iio.preimage continuous_subtype_val)
+    (isOpen_Ioi.preimage continuous_subtypeVal).inter
+      (isOpen_Iio.preimage continuous_subtypeVal)
   have htU : t ∈ U := ⟨by dsimp [a]; linarith, by dsimp [b]; linarith⟩
   have hUV : U ⊆ V := fun u hu ↦ hball (by
     rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, abs_lt]
@@ -787,8 +794,8 @@ private lemma mengerOrderLe_unitInterval_two (t : unitInterval) :
     constructor <;> linarith [hu.1, hu.2])
   have hcl_U : closure U ⊆ {u : unitInterval | a ≤ (u : ℝ) ∧ (u : ℝ) ≤ b} := by
     refine closure_minimal (fun u hu ↦ ⟨hu.1.le, hu.2.le⟩) ?_
-    exact (isClosed_Ici.preimage continuous_subtype_val).inter
-      (isClosed_Iic.preimage continuous_subtype_val)
+    exact (isClosed_Ici.preimage continuous_subtypeVal).inter
+      (isClosed_Iic.preimage continuous_subtypeVal)
   have hfr_img : (Subtype.val '' frontier U) ⊆ ({a, b} : Set ℝ) := by
     rintro _ ⟨u, hu, rfl⟩
     rw [hUo.frontier_eq] at hu

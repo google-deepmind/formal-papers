@@ -10,7 +10,7 @@ import TauCeti.MeasureTheory.Constructions.Pi
 # Empirical Increasing-Tuple $U$-Statistics, Sparse Variance, and Fourth Central Moments
 
 Finite-sample moment and concentration inequalities for empirical increasing-tuple $U$-statistics
-$U_{n, d}(h; x) = \binom{n}{d}^{-1} \sum_{e : \mathrm{Fin}\,d \hookrightarrow_o \mathrm{Fin}\,n}
+$U_{n, d}(h; x) = \binom{n}{d}^{-1} \sum_{e: \mathrm{Fin}\,d \hookrightarrow_o \mathrm{Fin}\,n}
 h(x \circ e)$: incidence counts on `Fin d ↪o Fin n`, equivalence with `orderedUStatistic` for
 symmetric kernels (`IsSymmetricKernel`), sparse graphical-model variance bounds over overlapping
 order embeddings, graph-theoretic four-tuple overlap counting yielding exact $O(n^{-2})$ fourth
@@ -19,20 +19,20 @@ across $p$ coordinates, and explicit Rademacher non-vacuity, tightness, and shar
 
 ## Main declarations
 
-- Sec. 1 (`\label{def:empirical_u_stat}`): `card_orderEmbedding_fin`,
+- Sec. 1: `card_orderEmbedding_fin`,
   `card_orderEmbedding_mem_range`, `empiricalUStat`, `empiricalUStat_eq_orderedUStatistic`,
   `measurable_empiricalUStat`, `memLp_empiricalUStat`, `integrable_empiricalUStat`,
   `integral_empiricalUStat_eq`.
-- Sec. 2 (`\label{prop:sparse_order_emb_variance}`): `overlappingOrderEmbPairs`,
+- Sec. 2: `overlappingOrderEmbPairs`,
   `card_overlappingOrderEmbPairs_le_pow`, `variance_sum_orderEmbedding_le_mul_choose_sq`,
   `variance_sum_orderEmbedding_le_pow_mul`, `variance_sum_orderEmbedding_le_two_mul_pow_mul`,
   `variance_sum_orderEmbedding_le_of_indepFun`, `integral_sq_sum_orderEmbedding_le_pow_mul`,
   `variance_avg_orderEmbedding_le`, `variance_empiricalUStat_le`.
-- Sec. 3 (`\label{lem:non_isolated_four_tuples_card}`): `HasNonIsolatedOverlap`,
+- Sec. 3: `HasNonIsolatedOverlap`,
   `nonIsolatedFourTuples`, `card_nonIsolatedFourTuples_le_nat`,
   `card_nonIsolatedFourTuples_le_real`, `card_nonIsolatedFourTuples_div_le`,
   `card_nonIsolatedFourTuples_div_le_seven`.
-- Sec. 4 (`\label{thm:u_stat_fourth_moment_and_tail}`):
+- Sec. 4:
   `integral_pow_four_sum_orderEmbedding_le_card`, `integral_pow_four_avg_orderEmbedding_le`,
   `integral_prod_fin4_eq_zero_of_not_hasNonIsolatedOverlap`, `integral_sub_pow_four_le_sixteen_mul`,
   `integral_empiricalUStat_sub_pow_four_le`, `integral_empiricalUStat_sub_pow_four_le_seven`,
@@ -40,9 +40,14 @@ across $p$ coordinates, and explicit Rademacher non-vacuity, tightness, and shar
   `integral_empiricalUStat_sub_pow_four_pi_le`, `measureReal_abs_empiricalUStat_sub_ge_le`,
   `measureReal_abs_empiricalUStat_sub_ge_le_seven`,
   `measureReal_exists_abs_empiricalUStat_sub_ge_le`.
-- Sec. 5 (`\label{prop:u_stat_fourth_moment_witnesses}`):
+- Sec. 5:
   `exists_empiricalUStat_fourth_moment_witness`, `exists_variance_sum_orderEmbedding_tight_witness`,
   `empiricalUStat_const_lt_witness`, `empiricalUStat_ne_orderedUStatistic_of_not_symmetric`.
+
+## References
+
+* Jakob R. Juergens, *Jackknife Variance Estimation for Hájek-Dominated Generalized
+  U-Statistics*, arXiv:2509.12356 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -98,10 +103,10 @@ private def orderEmbFinEquivPowersetCard (d n : ℕ) : (Fin d ↪o Fin n) ≃
     {s : Finset (Fin n) // s ∈ (Finset.univ : Finset (Fin n)).powersetCard d} where
   toFun e := ⟨Finset.univ.image e,
     Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, card_image_inj e.injective⟩⟩
-  invFun s := s.1.orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2
+  invFun s := s.val.orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2
   left_inv e := (Finset.orderEmbOfFin_unique' (card_image_inj e.injective) fun i ↦
     Finset.mem_image_of_mem _ (Finset.mem_univ i)).symm
-  right_inv s := Subtype.ext (image_orderEmbOfFin (Finset.mem_powersetCard.mp s.2).2)
+  right_inv s := Subtype.ext (image_orderEmbOfFin (Finset.mem_powersetCard.mp s.property).2)
 
 /-- The cardinality of $\mathrm{Fin}\,d \hookrightarrow_o \mathrm{Fin}\,n$ is $\binom{n}{d}$. -/
 @[simp, grind =] theorem card_orderEmbedding_fin (d n : ℕ) :
@@ -425,8 +430,8 @@ theorem variance_empiricalUStat_le {S : Type*} [MeasurableSpace S] [IsProbabilit
   simpa only [empiricalUStat_def, Function.comp_def] using
     variance_avg_orderEmbedding_le hd hdn hmem
       (fun e f hd' ↦ ((hX_indep.indepFun_finset _ _ ((disjoint_image_univ_iff_range e f).mpr hd')
-        hX_meas).comp (hφ e) (hφ f) : (fun ω ↦ φ e (fun s ↦ X s.1 ω)) ⟂ᵢ[P]
-          (fun ω ↦ φ f (fun s ↦ X s.1 ω))).covariance_eq_zero (hmem e) (hmem f)) hV
+        hX_meas).comp (hφ e) (hφ f) : (fun ω ↦ φ e (fun s ↦ X s.val ω)) ⟂ᵢ[P]
+          (fun ω ↦ φ f (fun s ↦ X s.val ω))).covariance_eq_zero (hmem e) (hmem f)) hV
 
 end SparseVariance
 
@@ -514,7 +519,7 @@ private lemma card_star_fourTuples_le {d n : ℕ} (hd : 1 ≤ d) (c : Fin 4) :
   rw [Finset.card_eq_sum_card_fiberwise (f := fun t : Fin 4 → E ↦ t c) (t := Finset.univ)
     (fun _ _ ↦ Finset.mem_univ _)]
   refine (Finset.sum_le_sum fun e _ ↦ ((Finset.card_le_card_of_injOn (s := S.filter fun t ↦ t c = e)
-    (t := Fintype.piFinset fun _ : J ↦ nbr e) (fun t (j : J) ↦ t j.1)
+    (t := Fintype.piFinset fun _ : J ↦ nbr e) (fun t (j : J) ↦ t j.val)
     (fun t ht ↦ by
       simp only [Finset.mem_coe, Fintype.mem_piFinset, nbr, Finset.mem_filter, Finset.mem_univ,
         true_and]
@@ -695,21 +700,21 @@ theorem integral_prod_fin4_eq_zero_of_not_hasNonIsolatedOverlap
   let F₁ : (S₁ → S) → ℝ := fun u ↦
     g (t k₀) (fun i ↦ u ⟨t k₀ i, Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩)
   let F₂ : (S₂ → S) → ℝ := fun u ↦ ∏ j ∈ (Finset.univ.erase k₀).attach,
-    g (t j.1) (fun i ↦ u ⟨t j.1 i, Finset.mem_biUnion.mpr
-      ⟨j.1, j.2, Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩⟩)
+    g (t j.val) (fun i ↦ u ⟨t j.val i, Finset.mem_biUnion.mpr
+      ⟨j.val, j.property, Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩⟩)
   have hF₁ : Measurable F₁ := (hg_meas _).comp (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _)
   have hF₂ : Measurable F₂ := Finset.measurable_fun_prod _ fun j _ ↦
-    (hg_meas (t j.1)).comp (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _)
-  have hind : (fun ω ↦ F₁ (fun s : S₁ ↦ X s.1 ω)) ⟂ᵢ[P] (fun ω ↦ F₂ (fun s : S₂ ↦ X s.1 ω)) :=
+    (hg_meas (t j.val)).comp (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _)
+  have hind : (fun ω ↦ F₁ (fun s : S₁ ↦ X s.val ω)) ⟂ᵢ[P] (fun ω ↦ F₂ (fun s : S₂ ↦ X s.val ω)) :=
     (hX_indep.indepFun_finset S₁ S₂ hdisj hX_meas).comp hF₁ hF₂
   simp_rw [show ∀ ω, ∏ k : Fin 4, g (t k) (fun i ↦ X (t k i) ω) =
-      F₁ (fun s : S₁ ↦ X s.1 ω) * F₂ (fun s : S₂ ↦ X s.1 ω) from fun ω ↦ by
+      F₁ (fun s : S₁ ↦ X s.val ω) * F₂ (fun s : S₂ ↦ X s.val ω) from fun ω ↦ by
     rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k₀)]
     exact congrArg _ (Finset.prod_attach _ fun j ↦ g (t j) (fun i ↦ X (t j i) ω)).symm]
   rw [hind.integral_fun_mul_eq_mul_integral
-      (hF₁.comp (measurable_pi_iff.mpr fun s ↦ hX_meas s.1)).aestronglyMeasurable
-      (hF₂.comp (measurable_pi_iff.mpr fun s ↦ hX_meas s.1)).aestronglyMeasurable,
-    show ∫ ω, F₁ (fun s : S₁ ↦ X s.1 ω) ∂P = 0 from hmean (t k₀), zero_mul]
+      (hF₁.comp (measurable_pi_iff.mpr fun s ↦ hX_meas s.val)).aestronglyMeasurable
+      (hF₂.comp (measurable_pi_iff.mpr fun s ↦ hX_meas s.val)).aestronglyMeasurable,
+    show ∫ ω, F₁ (fun s : S₁ ↦ X s.val ω) ∂P = 0 from hmean (t k₀), zero_mul]
 
 /-- Centering inequality for fourth moments on a probability space:
 $\int (f - \int f\,\mathrm{d}P)^4\,\mathrm{d}P \le 16 \int f^4\,\mathrm{d}P$. -/

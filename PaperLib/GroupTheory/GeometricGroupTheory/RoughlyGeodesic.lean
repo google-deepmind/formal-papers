@@ -205,7 +205,7 @@ theorem not_isRoughlyGeodesic_subtype_two_pow :
   obtain ⟨i, hiN, hlo, hhi_not⟩ :=
     exists_lt_of_zero_of_not N (P := fun i ↦ (γ i).val ≤ (2 : ℝ) ^ m) h0_le hN_gt
   have hhi : (2 : ℝ) ^ m < (γ (i + 1)).val := not_le.mp hhi_not
-  obtain ⟨k, hk⟩ := (γ (i + 1)).2
+  obtain ⟨k, hk⟩ := (γ (i + 1)).property
   have hmk : m + 1 ≤ k := by
     by_contra! hkm
     linarith [pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (Nat.lt_succ_iff.mp hkm)]
@@ -820,7 +820,7 @@ instance instMetricSpaceThreeRayStar : MetricSpace ThreeRayStar where
     · simp only [h, ↓reduceIte] at h0
       have hnat : x.val.2 + y.val.2 = 0 := by exact_mod_cast h0
       have ⟨hx0, hy0⟩ : x.val.2 = 0 ∧ y.val.2 = 0 := by omega
-      exact absurd ((x.2 hx0).trans (y.2 hy0).symm) h
+      exact absurd ((x.property hx0).trans (y.property hy0).symm) h
 
 private lemma dist_threeRayStar_def (x y : ThreeRayStar) :
     dist x y = if x.val.1 = y.val.1 then |(x.val.2 : ℝ) - (y.val.2 : ℝ)|
@@ -832,7 +832,7 @@ private lemma threeRayPt_depth (b : Fin 3) (n : ℕ) : (threeRayPt b n).val.2 = 
 private lemma threeRayPt_eq_self (x : ThreeRayStar) : threeRayPt x.val.1 x.val.2 = x := by
   by_cases hx0 : x.val.2 = 0
   · refine Subtype.ext (Prod.ext ?_ (threeRayPt_depth _ _))
-    rw [hx0, x.2 hx0]; rfl
+    rw [hx0, x.property hx0]; rfl
   · exact Subtype.ext (Prod.ext (by simp [threeRayPt, hx0]) (threeRayPt_depth _ _))
 
 private lemma dist_threeRayPt_same (b : Fin 3) (m n : ℕ) :

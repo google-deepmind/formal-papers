@@ -147,8 +147,8 @@ theorem linearIndependent_coordMon :
   rw [linearIndependent_iff']
   intro s g hg ⟨p1, p2⟩ hp
   have hcoeff := congrArg (fun f : YuCoordRing k Λ₀ ↦ (f.coeff p1).coeff p2) hg
-  simp only [AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_smul, Finset.sum_apply',
-    Finsupp.smul_apply, smul_eq_mul, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
+  simp only [AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_smul, _root_.sum_apply,
+    _root_.smul_apply, smul_eq_mul, AddMonoidAlgebra.coeff_zero, _root_.zero_apply] at hcoeff
   have hsingle : ∀ q ∈ s, g q * (((coordMon q.1 q.2 : YuCoordRing k Λ₀).coeff p1).coeff p2) =
       if q = (p1, p2) then g (p1, p2) else 0 := by
     rintro ⟨q1, q2⟩ _
@@ -161,7 +161,7 @@ theorem linearIndependent_coordMon :
       · have hqp : (q1, q2) ≠ (q1, p2) := fun h ↦ h2 (congrArg Prod.snd h)
         simp [h2, hqp]
     · have hqp : (q1, q2) ≠ (p1, p2) := fun h ↦ h1 (congrArg Prod.fst h)
-      simp [h1, hqp]
+      simp [Ne.symm h1, hqp]
   rw [Finset.sum_congr rfl hsingle, Finset.sum_ite_eq' s (p1, p2)] at hcoeff
   simpa [hp] using hcoeff
 
@@ -171,10 +171,10 @@ theorem eq_sum_coordMon (f : YuCoordRing k Λ₀) :
       ((f.coeff ℓ).coeff x) • (coordMon ℓ x : YuCoordRing k Λ₀) := by
   ext ℓ x
   simp only [coordMon, Polynomial.coeff_monomial_apply, AddMonoidAlgebra.coeff_sum,
-    AddMonoidAlgebra.coeff_smul, Finset.sum_apply', Finsupp.smul_apply, smul_eq_mul]
+    AddMonoidAlgebra.coeff_smul, _root_.sum_apply, _root_.smul_apply, smul_eq_mul]
   have h1 : ∀ ℓ' ∈ f.support,
       ∑ x' ∈ (f.coeff ℓ').coeff.support, (f.coeff ℓ').coeff x' *
-        ((if ℓ' = ℓ then AddMonoidAlgebra.single x' (1 : k) else 0).coeff x) =
+        ((if ℓ = ℓ' then AddMonoidAlgebra.single x' (1 : k) else 0).coeff x) =
       if ℓ' = ℓ then (f.coeff ℓ).coeff x else 0 := by
     intro ℓ' _
     by_cases hℓ : ℓ' = ℓ
@@ -189,7 +189,7 @@ theorem eq_sum_coordMon (f : YuCoordRing k Λ₀) :
         refine Finset.sum_eq_zero fun y hy ↦ ?_
         have hne : y ≠ x := fun h ↦ hx (h ▸ hy)
         simp [hne]
-    · simp [hℓ]
+    · simp [hℓ, Ne.symm hℓ]
   rw [Finset.sum_congr rfl h1, Finset.sum_ite_eq' f.support ℓ]
   by_cases hℓ : ℓ ∈ f.support
   · simp [hℓ]
@@ -218,7 +218,7 @@ noncomputable def coordRingEquivLocalization {r : ℕ} (e : Module.Basis (Fin r)
     { toFun := fun x ↦ ∏ i : Fin r, ((u i ^ (e.repr (Multiplicative.toAdd x) i) : Sˣ) : S)
       map_one' := by simp
       map_mul' := fun x y ↦ by
-        simp only [toAdd_mul, map_add, Finsupp.add_apply, zpow_add, Units.val_mul,
+        simp only [toAdd_mul, map_add, _root_.add_apply, zpow_add, Units.val_mul,
           Finset.prod_mul_distrib] }
   let φ_alg : AddMonoidAlgebra k Λ₀ →ₐ[k] S := AddMonoidAlgebra.lift k S Λ₀ φ_add
   let φ : YuCoordRing k Λ₀ →ₐ[k] S :=
@@ -350,9 +350,9 @@ theorem isCohenMacaulay_yuCoordRing : TauCeti.Ring.IsCohenMacaulay (YuCoordRing 
             exact hx (Localization.mk_zero s)
           have hap : a ∈ p.primeCompl := by
             change a ∉ p; rw [hbot]; exact ha0
-          refine ⟨Localization.mk s.1 ⟨a, hap⟩, ?_⟩
-          rw [Localization.mk_mul, mul_comm a s.1]
-          exact Localization.mk_self ⟨s.1 * a, p.primeCompl.mul_mem s.2 hap⟩ }
+          refine ⟨Localization.mk s.val ⟨a, hap⟩, ?_⟩
+          rw [Localization.mk_mul, mul_comm a s.val]
+          exact Localization.mk_self ⟨s.val * a, p.primeCompl.mul_mem s.property hap⟩ }
     let _ : Field (Localization.AtPrime p) := hfield.toField
     exact Module.isCohenMacaulay_of_krullDimLE_zero
   have hcm_mv : TauCeti.Ring.IsCohenMacaulay (MvPolynomial (Fin (r + 1)) k) :=
@@ -398,7 +398,7 @@ private theorem annihilator_quotient_eq {R : Type*} [CommRing R] (I : Ideal R) :
     rw [mul_one] at h1
     exact Ideal.Quotient.eq_zero_iff_mem.mp h1
   · intro hr q
-    induction q using Quotient.inductionOn' with | h x =>
+    induction q using Quotient.inductionOn with | h x =>
     change Ideal.Quotient.mk I (r * x) = 0
     exact Ideal.Quotient.eq_zero_iff_mem.mpr (I.mul_mem_right x hr)
 
@@ -472,7 +472,7 @@ theorem associatedPrimes_quotient_ofList_and_height (rs : List (YuCoordRing k Λ
     have hJ_map : (J.localized Q.primeCompl).map eR.toLinearMap =
         (J.map (algebraMap B S) : Submodule S S) := by
       ext x
-      simp only [Submodule.mem_map, LinearEquiv.coe_coe]
+      simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap]
       constructor
       · rintro ⟨y, hy, rfl⟩
         rcases hy with ⟨b, hbJ, s, rfl⟩
@@ -504,8 +504,8 @@ theorem associatedPrimes_quotient_ofList_and_height (rs : List (YuCoordRing k Λ
         (Submodule.mapQ (J.map (algebraMap B S)) (J.localized Q.primeCompl) eR.symm.toLinearMap
           (by
             intro x hx
-            rw [Submodule.mem_comap, LinearEquiv.coe_coe, hJ_comap, Submodule.mem_comap,
-              LinearEquiv.coe_coe, eR.apply_symm_apply]
+            rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, hJ_comap, Submodule.mem_comap,
+              LinearEquiv.coe_toLinearMap, eR.apply_symm_apply]
             exact hx))
         (by
           apply LinearMap.ext; intro x
@@ -527,13 +527,15 @@ theorem associatedPrimes_quotient_ofList_and_height (rs : List (YuCoordRing k Λ
         apply hannQ
         rw [Submodule.mem_annihilator]
         intro q _
-        induction q using Quotient.inductionOn' with | h x =>
+        induction q using Quotient.inductionOn with | h x =>
         change Ideal.Quotient.mk J (r * x) = 0
         exact Ideal.Quotient.eq_zero_iff_mem.mpr (J.mul_mem_right x hr)
       let S := Localization.AtPrime Q
+      have : Q.IsPrime := hQprime
       have hmax_ass : IsLocalRing.maximalIdeal S ∈
           associatedPrimes S (LocalizedModule Q.primeCompl (B ⧸ J)) :=
-        (TauCeti.maximalIdeal_mem_associatedPrimes_localizedModule_iff).mpr hQ
+        (LinearMap.maximalIdeal_mem_associatedPrimes_iff_of_isLocalizedModule
+          (LocalizedModule.mkLinearMap Q.primeCompl (B ⧸ J)) (IsNoetherian.noetherian Q)).mpr hQ
       let eqv := hloc_equiv Q
       have hmax_ass' : IsLocalRing.maximalIdeal S ∈
           associatedPrimes S
@@ -579,7 +581,7 @@ theorem associatedPrimes_quotient_ofList_and_height (rs : List (YuCoordRing k Λ
       rw [Ring.krullDimLE_zero_iff]
       intro q hq
       have hq_comap : (q.comap (Ideal.Quotient.mk (J.map (algebraMap B S)))).IsPrime :=
-        Ideal.comap_isPrime _ q
+        hq.comap _
       set P' := q.comap (Ideal.Quotient.mk (J.map (algebraMap B S)))
       have hJleP' : J.map (algebraMap B S) ≤ P' := by
         intro x hx
@@ -588,7 +590,7 @@ theorem associatedPrimes_quotient_ofList_and_height (rs : List (YuCoordRing k Λ
       have hP'_eq : P' = IsLocalRing.maximalIdeal S := by
         refine le_antisymm (IsLocalRing.le_maximalIdeal hq_comap.ne_top) ?_
         set P₀ := P'.under B
-        have hP₀_prime : P₀.IsPrime := Ideal.comap_isPrime _ P'
+        have hP₀_prime : P₀.IsPrime := hq_comap.comap _
         have hJP₀ : J ≤ P₀ := fun x hx ↦ hJleP' (Ideal.mem_map_of_mem _ hx)
         have hP₀Q : P₀ ≤ Q := by
           calc P₀ = P'.under B := rfl
@@ -630,7 +632,7 @@ section GradedBlowup
 /-- The set of degree-1 monomials `{ X^ℓ e^x : ℓ < L₀, x ∈ Ω }` in `YuCoordRing k Λ₀`. -/
 noncomputable def yuDegOneSet (k : Type*) [Field k] {n : ℕ} (Λ₀ : Submodule ℤ (Fin n → ℤ))
     (L₀ : ℕ) (Ω : Set (Fin n → ℤ)) : Set (YuCoordRing k Λ₀) :=
-  { f | ∃ ℓ < L₀, ∃ x : Λ₀, x.1 ∈ Ω ∧ f = coordMon ℓ x }
+  { f | ∃ ℓ < L₀, ∃ x : Λ₀, x.val ∈ Ω ∧ f = coordMon ℓ x }
 
 /-- The degree-1 `k`-subspace `V₁ = span_k { X^ℓ e^x : ℓ < L₀, x ∈ Ω }`. -/
 noncomputable def yuDegOneSubmodule (k : Type*) [Field k] {n : ℕ} (Λ₀ : Submodule ℤ (Fin n → ℤ))
@@ -668,7 +670,7 @@ theorem yuDegOneSet_finite (L₀ : ℕ) {Ω : Set (Fin n → ℤ)} (hΩ : Ω.Fin
   refine (hprod.image fun p : ℕ × (Fin n → ℤ) ↦
     if hx : p.2 ∈ Λ₀ then (coordMon p.1 ⟨p.2, hx⟩ : YuCoordRing k Λ₀) else 0).subset ?_
   rintro f ⟨ℓ, hℓ, x, hxΩ, rfl⟩
-  exact ⟨(ℓ, x.1), ⟨hℓ, hxΩ⟩, by simp [x.2]⟩
+  exact ⟨(ℓ, x.val), ⟨hℓ, hxΩ⟩, by simp [x.property]⟩
 
 private theorem one_mem_submodule_one :
     (1 : YuCoordRing k Λ₀) ∈ (1 : Submodule k (YuCoordRing k Λ₀)) :=
@@ -679,7 +681,7 @@ theorem yuDegOneSubmodule_pow_eq_span {L₀ : ℕ} (hL₀ : 1 ≤ L₀) {Ω : Se
     (hΩΛ : Ω ⊆ (Λ₀ : Set (Fin n → ℤ))) (m : ℕ) :
     yuDegOneSubmodule k Λ₀ L₀ Ω ^ m =
       Submodule.span k
-        { f : YuCoordRing k Λ₀ | ∃ ℓ ≤ m * (L₀ - 1), ∃ x : Λ₀, x.1 ∈ sumset m Ω ∧
+        { f : YuCoordRing k Λ₀ | ∃ ℓ ≤ m * (L₀ - 1), ∃ x : Λ₀, x.val ∈ sumset m Ω ∧
             f = coordMon ℓ x } := by
   induction m with
   | zero =>
@@ -709,7 +711,7 @@ theorem yuDegOneSubmodule_pow_eq_span {L₀ : ℕ} (hL₀ : 1 ≤ L₀) {Ω : Se
       · rw [Nat.succ_mul]; omega
       · rw [mem_sumset] at hx₁ ⊢
         rcases hx₁ with ⟨v, hv, hvsum⟩
-        refine ⟨Fin.snoc v x₂.1, fun i ↦ ?_, ?_⟩
+        refine ⟨Fin.snoc v x₂.val, fun i ↦ ?_, ?_⟩
         · refine Fin.lastCases ?_ (fun j ↦ ?_) i
           · simpa using hx₂
           · simpa [Fin.snoc_castSucc] using hv j
@@ -759,34 +761,34 @@ theorem finrank_yuDegOneSubmodule_pow {L₀ : ℕ} (hL₀ : 1 ≤ L₀) {Ω : Se
     rcases hx with ⟨v, hv, rfl⟩
     exact Submodule.sum_mem Λ₀ fun i _ ↦ hΩΛ (hv i)
   let ι := Fin (m * (L₀ - 1) + 1) × hsum_fin.toFinset
-  let f : ι → ℕ × Λ₀ := fun p ↦ (p.1.1, ⟨p.2.1, hsumΛ (hsum_fin.mem_toFinset.mp p.2.2)⟩)
+  let f : ι → ℕ × Λ₀ := fun p ↦ (p.1.val, ⟨p.2.val, hsumΛ (hsum_fin.mem_toFinset.mp p.2.property)⟩)
   let b : ι → YuCoordRing k Λ₀ :=
     (fun q : ℕ × Λ₀ ↦ (coordMon q.1 q.2 : YuCoordRing k Λ₀)) ∘ f
   have hb_mem : ∀ p : ι, b p ∈ yuDegOneSubmodule k Λ₀ L₀ Ω ^ m := by
     intro p
     rw [yuDegOneSubmodule_pow_eq_span hL₀ hΩΛ m]
-    exact Submodule.subset_span ⟨p.1.1, by omega,
-      ⟨p.2.1, hsumΛ (hsum_fin.mem_toFinset.mp p.2.2)⟩,
-      hsum_fin.mem_toFinset.mp p.2.2, rfl⟩
+    exact Submodule.subset_span ⟨p.1.val, by omega,
+      ⟨p.2.val, hsumΛ (hsum_fin.mem_toFinset.mp p.2.property)⟩,
+      hsum_fin.mem_toFinset.mp p.2.property, rfl⟩
   let bSub : ι → ↥(yuDegOneSubmodule k Λ₀ L₀ Ω ^ m) := fun p ↦ ⟨b p, hb_mem p⟩
   have hb_li : LinearIndependent k bSub := by
     have hinj : Function.Injective f := by
       intro p₁ p₂ h
-      have h1 : p₁.1.1 = p₂.1.1 := congrArg Prod.fst h
-      have h2 : p₁.2.1 = p₂.2.1 := congrArg (fun q : ℕ × Λ₀ ↦ q.2.1) h
+      have h1 : p₁.1.val = p₂.1.val := congrArg Prod.fst h
+      have h2 : p₁.2.val = p₂.2.val := congrArg (fun q : ℕ × Λ₀ ↦ q.2.val) h
       exact Prod.ext (Fin.ext h1) (Subtype.ext h2)
     have hli_amb : LinearIndependent k b :=
       (linearIndependent_coordMon (k := k) (Λ₀ := Λ₀)).comp f hinj
     exact hli_amb.of_comp (yuDegOneSubmodule k Λ₀ L₀ Ω ^ m).subtype
   have hb_span : ⊤ ≤ Submodule.span k (Set.range bSub) := by
     intro y _
-    have hy : y.1 ∈ Submodule.span k (Set.range b) := by
-      have hy' := (yuDegOneSubmodule_pow_eq_span (k := k) (Λ₀ := Λ₀) hL₀ hΩΛ m).le y.2
+    have hy : y.val ∈ Submodule.span k (Set.range b) := by
+      have hy' := (yuDegOneSubmodule_pow_eq_span (k := k) (Λ₀ := Λ₀) hL₀ hΩΛ m).le y.property
       refine Submodule.span_mono ?_ hy'
       rintro g ⟨ℓ, hℓ, x, hx, rfl⟩
       have hℓ' : ℓ < m * (L₀ - 1) + 1 := by omega
-      have hx' : x.1 ∈ hsum_fin.toFinset := hsum_fin.mem_toFinset.mpr hx
-      exact ⟨(⟨ℓ, hℓ'⟩, ⟨x.1, hx'⟩), rfl⟩
+      have hx' : x.val ∈ hsum_fin.toFinset := hsum_fin.mem_toFinset.mpr hx
+      exact ⟨(⟨ℓ, hℓ'⟩, ⟨x.val, hx'⟩), rfl⟩
     have hmap : (Submodule.span k (Set.range bSub)).map (yuDegOneSubmodule k Λ₀ L₀ Ω ^ m).subtype =
         Submodule.span k (Set.range b) := by
       rw [Submodule.map_span, ← Set.range_comp]
@@ -809,7 +811,7 @@ theorem isNoetherianRing_yuGradedRing (L₀ : ℕ) {Ω : Set (Fin n → ℤ)} (h
     (R := k) (B := YuCoordRing k Λ₀) (yuDegOneSet k Λ₀ L₀ Ω)
   have hfin : (Set.range fun b : yuDegOneSet k Λ₀ L₀ Ω ↦
       TauCeti.coeffSubalgebra.monomial (fun m ↦ Submodule.span k (yuDegOneSet k Λ₀ L₀ Ω) ^ m) 1 b
-        (by rw [pow_one]; exact Submodule.subset_span b.2)).Finite := by
+        (by rw [pow_one]; exact Submodule.subset_span b.property)).Finite := by
     have _ : Finite (yuDegOneSet k Λ₀ L₀ Ω) := (yuDegOneSet_finite L₀ hΩfin).to_subtype
     exact Set.finite_range _
   have hft : Algebra.FiniteType k
@@ -833,7 +835,7 @@ theorem yuDegOneSubmodule_monotone {L₀ : ℕ} (hL₀ : 1 ≤ L₀) {Ω : Set (
 `⨆ m, V₁^m = ⊤` in `YuCoordRing k Λ₀`. -/
 theorem iSup_yuDegOneSubmodule_pow_eq_top {r : ℕ} (e : Module.Basis (Fin r) ℤ Λ₀)
     {L₀ : ℕ} (hL₀ : 2 ≤ L₀) {Ω : Set (Fin n → ℤ)} (h0 : 0 ∈ Ω)
-    (he_pos : ∀ i : Fin r, (e i).1 ∈ Ω) (he_neg : ∀ i : Fin r, -(e i).1 ∈ Ω) :
+    (he_pos : ∀ i : Fin r, (e i).val ∈ Ω) (he_neg : ∀ i : Fin r, -(e i).val ∈ Ω) :
     (⨆ m : ℕ, yuDegOneSubmodule k Λ₀ L₀ Ω ^ m) = ⊤ := by
   rw [eq_top_iff]
   intro f _
@@ -971,8 +973,8 @@ theorem isSMulRegular_quotient_iff_mul_mem {R : Type*} [CommRing R] {H : Ideal R
       exact Ideal.Quotient.eq_zero_iff_mem.mpr hx
     exact Ideal.Quotient.eq_zero_iff_mem.mp (hreg h0)
   · intro hmul x y hxy
-    induction x using Quotient.inductionOn' with | h u =>
-    induction y using Quotient.inductionOn' with | h v =>
+    induction x using Quotient.inductionOn with | h u =>
+    induction y using Quotient.inductionOn with | h v =>
     have h0 : a • Ideal.Quotient.mk H (u - v) = 0 := by
       rw [map_sub, smul_sub, sub_eq_zero]; exact hxy
     have hmem : a * (u - v) ∈ H := Ideal.Quotient.eq_zero_iff_mem.mp h0
@@ -1011,14 +1013,14 @@ theorem exists_X_pow_mul_mem_ofList_of_mem_homogenizeIdeal
       (TauCeti.coeffSubalgebra.X (fun m ↦ yuDegOneSubmodule k Λ₀ L₀ Ω ^ m)
           (by rw [pow_one]; exact one_mem_yuDegOneSubmodule hL₀ h0)) ^ N * f ∈
         Ideal.ofList (gs.attach.map fun g ↦
-          TauCeti.coeffSubalgebra.monomial (fun m ↦ yuDegOneSubmodule k Λ₀ L₀ Ω ^ m) 1 g.1
-            (by rw [pow_one]; exact hgs g.1 g.2)) := by
+          TauCeti.coeffSubalgebra.monomial (fun m ↦ yuDegOneSubmodule k Λ₀ L₀ Ω ^ m) 1 g.val
+            (by rw [pow_one]; exact hgs g.val g.property)) := by
   let R := YuGradedRing k Λ₀ L₀ Ω
   let T : R := TauCeti.coeffSubalgebra.X (fun m ↦ yuDegOneSubmodule k Λ₀ L₀ Ω ^ m)
     (by rw [pow_one]; exact one_mem_yuDegOneSubmodule hL₀ h0)
   let I : Ideal R := Ideal.ofList (gs.attach.map fun g ↦
-    TauCeti.coeffSubalgebra.monomial (fun m ↦ yuDegOneSubmodule k Λ₀ L₀ Ω ^ m) 1 g.1
-      (by rw [pow_one]; exact hgs g.1 g.2))
+    TauCeti.coeffSubalgebra.monomial (fun m ↦ yuDegOneSubmodule k Λ₀ L₀ Ω ^ m) 1 g.val
+      (by rw [pow_one]; exact hgs g.val g.property))
   have hmono := yuDegOneSubmodule_monotone (k := k) (Λ₀ := Λ₀) hL₀ h0
   have hcomp : ∀ (m : ℕ) (b : YuCoordRing k Λ₀) (hbV : b ∈ yuDegOneSubmodule k Λ₀ L₀ Ω ^ m),
       b ∈ Ideal.ofList gs →
@@ -1042,8 +1044,8 @@ theorem exists_X_pow_mul_mem_ofList_of_mem_homogenizeIdeal
         ∑ i : Fin s,
           TauCeti.coeffSubalgebra.monomial (fun j ↦ yuDegOneSubmodule k Λ₀ L₀ Ω ^ j) (D + m) (c i)
             (hmono (Nat.le_add_right D m) (hN_ge i)) *
-          TauCeti.coeffSubalgebra.monomial (fun j ↦ yuDegOneSubmodule k Λ₀ L₀ Ω ^ j) 1 (x i).1
-            (by rw [pow_one]; exact hgs (x i).1 (x i).2) := by
+          TauCeti.coeffSubalgebra.monomial (fun j ↦ yuDegOneSubmodule k Λ₀ L₀ Ω ^ j) 1 (x i).val
+            (by rw [pow_one]; exact hgs (x i).val (x i).property) := by
       apply Subtype.ext
       rw [Subalgebra.coe_mul, Subalgebra.coe_pow, TauCeti.coeffSubalgebra.coe_X,
         TauCeti.coeffSubalgebra.coe_monomial, AddSubmonoidClass.coe_finsetSum]
@@ -1058,15 +1060,15 @@ theorem exists_X_pow_mul_mem_ofList_of_mem_homogenizeIdeal
     refine I.sum_mem fun i _ ↦ I.mul_mem_left _ ?_
     refine Ideal.subset_span ?_
     change _ ∈ List.map _ _
-    exact List.mem_map.mpr ⟨⟨(x i).1, (x i).2⟩, List.mem_attach _ _, rfl⟩
+    exact List.mem_map.mpr ⟨⟨(x i).val, (x i).property⟩, List.mem_attach _ _, rfl⟩
   have hf_mem : ∀ m, (f : Polynomial (YuCoordRing k Λ₀)).coeff m ∈
-      yuDegOneSubmodule k Λ₀ L₀ Ω ^ m := TauCeti.mem_coeffSubalgebra_iff.mp f.2
+      yuDegOneSubmodule k Λ₀ L₀ Ω ^ m := TauCeti.mem_coeffSubalgebra_iff.mp f.property
   have hterm : ∀ m ∈ (f : Polynomial (YuCoordRing k Λ₀)).support,
       ∃ N : ℕ, T ^ N * TauCeti.coeffSubalgebra.monomial
         (fun j ↦ yuDegOneSubmodule k Λ₀ L₀ Ω ^ j) m
         ((f : Polynomial (YuCoordRing k Λ₀)).coeff m) (hf_mem m) ∈ I := fun m _ ↦
     hcomp m _ (hf_mem m) (hf m)
-  choose N hN using fun m : (f : Polynomial (YuCoordRing k Λ₀)).support ↦ hterm m.1 m.2
+  choose N hN using fun m : (f : Polynomial (YuCoordRing k Λ₀)).support ↦ hterm m.val m.property
   set M : ℕ := Finset.univ.sup N
   refine ⟨M, ?_⟩
   have hf_sum : f = ∑ m ∈ (f : Polynomial (YuCoordRing k Λ₀)).support,
@@ -1107,7 +1109,7 @@ noncomputable def localizedModuleQuotEquivOfSat {R : Type*} [CommRing R]
   have hsurj : Function.Surjective ψ := by
     intro y
     induction y using LocalizedModule.induction_on with | h q s =>
-    induction q using Quotient.inductionOn' with | h r =>
+    induction q using Quotient.inductionOn with | h r =>
     refine ⟨LocalizedModule.mk (Ideal.Quotient.mk I r) s, ?_⟩
     rw [hψ_mk]
     exact congrArg (fun z ↦ LocalizedModule.mk z s) (Submodule.factor_mk hIH r)
@@ -1115,14 +1117,14 @@ noncomputable def localizedModuleQuotEquivOfSat {R : Type*} [CommRing R]
     rw [injective_iff_map_eq_zero]
     intro x hx
     induction x using LocalizedModule.induction_on with | h q s =>
-    induction q using Quotient.inductionOn' with | h r =>
+    induction q using Quotient.inductionOn with | h r =>
     rw [hψ_mk, ← LocalizedModule.zero_mk s, LocalizedModule.mk_eq] at hx
     rcases hx with ⟨u, hu⟩
     simp only [smul_zero] at hu
-    have hrH : u.1 * (s.1 * r) ∈ H := by
+    have hrH : u.val * (s.val * r) ∈ H := by
       have hfac : φ (Ideal.Quotient.mk I r) = Ideal.Quotient.mk H r := Submodule.factor_mk hIH r
-      have h0 : Ideal.Quotient.mk H (u.1 * (s.1 * r)) = 0 := by
-        change u.1 • s.1 • φ (Ideal.Quotient.mk I r) = 0 at hu
+      have h0 : Ideal.Quotient.mk H (u.val * (s.val * r)) = 0 := by
+        change u.val • s.val • φ (Ideal.Quotient.mk I r) = 0 at hu
         rw [hfac] at hu
         exact hu
       exact Ideal.Quotient.eq_zero_iff_mem.mp h0
@@ -1131,7 +1133,7 @@ noncomputable def localizedModuleQuotEquivOfSat {R : Type*} [CommRing R]
     rw [← LocalizedModule.zero_mk s, LocalizedModule.mk_eq]
     refine ⟨⟨T ^ N, hTN⟩ * u, ?_⟩
     simp only [smul_zero]
-    change Ideal.Quotient.mk I ((T ^ N * u.1) * (s.1 * r)) = 0
+    change Ideal.Quotient.mk I ((T ^ N * u.val) * (s.val * r)) = 0
     rw [mul_assoc]
     exact Ideal.Quotient.eq_zero_iff_mem.mpr hN
   exact LinearEquiv.ofBijective ψ ⟨hinj, hsurj⟩

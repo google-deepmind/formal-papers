@@ -11,6 +11,7 @@ import PaperLib.Analysis.Matrix.HermitianInverse
 import Mathlib.Algebra.Order.Rearrangement
 import Mathlib.Analysis.Convex.Birkhoff
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Unitary Overlap Matrices, Ruhe's Trace Inequalities, and the Bushell–Trustrum Bound
@@ -68,6 +69,8 @@ All results are proved under standard Lean axioms.
 - R. Bhatia, *Matrix Analysis*, Springer, New York, 1997, `doi:10.1007/978-1-4612-0653-8`.
 - R. A. Horn and C. R. Johnson, *Matrix Analysis*, Cambridge University Press, 2012,
   `doi:10.1017/cbo9781139020411`.
+* Andreas A. Bock, Martin S. Andersen, *A New Matrix Truncation Method for Improving Approximate
+  Factorisation Preconditioners*, arXiv:2312.06417 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

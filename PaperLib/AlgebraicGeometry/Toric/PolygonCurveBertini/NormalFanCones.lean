@@ -645,7 +645,7 @@ def PlanarLatticePolygon.rayDualEquiv {S L : Finset (Fin 2 → ℤ)} (D : Planar
     (i : Fin D.r) :
     dualSemigroup (isIntegralLattice_intCast 2) (D.rayCone i) ≃+ (ℕ × ℤ) where
   toFun χ :=
-    let m := planarCharEquiv.symm χ.1
+    let m := planarCharEquiv.symm χ.val
     ((planarDot m (D.n i)).toNat, finTwoDet m (D.rayBasisVec i))
   invFun p :=
     ⟨planarCharEquiv ((p.1 : ℤ) • D.rayBasisVec i + p.2 • D.w i),
@@ -655,17 +655,17 @@ def PlanarLatticePolygon.rayDualEquiv {S L : Finset (Fin 2 → ℤ)} (D : Planar
         exact Nat.cast_nonneg p.1)⟩
   left_inv χ := by
     apply Subtype.ext; apply AddMonoidHom.ext; intro n
-    have hm : 0 ≤ planarDot (planarCharEquiv.symm χ.1) (D.n i) := by
-      have hχ : planarCharEquiv (planarCharEquiv.symm χ.1) ∈
+    have hm : 0 ≤ planarDot (planarCharEquiv.symm χ.val) (D.n i) := by
+      have hχ : planarCharEquiv (planarCharEquiv.symm χ.val) ∈
           dualSemigroup (isIntegralLattice_intCast 2) (D.rayCone i) := by
-        simp [χ.2]
+        simp [χ.property]
       exact (D.mem_dualSemigroup_rayCone i _).1 hχ
-    have heq : (((planarDot (planarCharEquiv.symm χ.1) (D.n i)).toNat : ℤ) • D.rayBasisVec i +
-        finTwoDet (planarCharEquiv.symm χ.1) (D.rayBasisVec i) • D.w i) =
-        planarCharEquiv.symm χ.1 := by
+    have heq : (((planarDot (planarCharEquiv.symm χ.val) (D.n i)).toNat : ℤ) • D.rayBasisVec i +
+        finTwoDet (planarCharEquiv.symm χ.val) (D.rayBasisVec i) • D.w i) =
+        planarCharEquiv.symm χ.val := by
       rw [Int.toNat_of_nonneg hm]
-      exact (D.rayCoordEquiv i).left_inv (planarCharEquiv.symm χ.1)
-    change planarCharEquiv _ n = χ.1 n
+      exact (D.rayCoordEquiv i).left_inv (planarCharEquiv.symm χ.val)
+    change planarCharEquiv _ n = χ.val n
     rw [heq]; simp
   right_inv p := by
     ext
@@ -681,22 +681,22 @@ def PlanarLatticePolygon.rayDualEquiv {S L : Finset (Fin 2 → ℤ)} (D : Planar
       simp only [finTwoDet_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hdet ⊢
       linear_combination p.2 * hdet
   map_add' χ₁ χ₂ := by
-    have hm1 : 0 ≤ planarDot (planarCharEquiv.symm χ₁.1) (D.n i) := by
-      have hχ : planarCharEquiv (planarCharEquiv.symm χ₁.1) ∈
-          dualSemigroup (isIntegralLattice_intCast 2) (D.rayCone i) := by simp [χ₁.2]
+    have hm1 : 0 ≤ planarDot (planarCharEquiv.symm χ₁.val) (D.n i) := by
+      have hχ : planarCharEquiv (planarCharEquiv.symm χ₁.val) ∈
+          dualSemigroup (isIntegralLattice_intCast 2) (D.rayCone i) := by simp [χ₁.property]
       exact (D.mem_dualSemigroup_rayCone i _).1 hχ
-    have hm2 : 0 ≤ planarDot (planarCharEquiv.symm χ₂.1) (D.n i) := by
-      have hχ : planarCharEquiv (planarCharEquiv.symm χ₂.1) ∈
-          dualSemigroup (isIntegralLattice_intCast 2) (D.rayCone i) := by simp [χ₂.2]
+    have hm2 : 0 ≤ planarDot (planarCharEquiv.symm χ₂.val) (D.n i) := by
+      have hχ : planarCharEquiv (planarCharEquiv.symm χ₂.val) ∈
+          dualSemigroup (isIntegralLattice_intCast 2) (D.rayCone i) := by simp [χ₂.property]
       exact (D.mem_dualSemigroup_rayCone i _).1 hχ
     ext
-    · change (planarDot (planarCharEquiv.symm (χ₁.1 + χ₂.1)) (D.n i)).toNat =
-        (planarDot (planarCharEquiv.symm χ₁.1) (D.n i)).toNat +
-        (planarDot (planarCharEquiv.symm χ₂.1) (D.n i)).toNat
+    · change (planarDot (planarCharEquiv.symm (χ₁.val + χ₂.val)) (D.n i)).toNat =
+        (planarDot (planarCharEquiv.symm χ₁.val) (D.n i)).toNat +
+        (planarDot (planarCharEquiv.symm χ₂.val) (D.n i)).toNat
       rw [map_add, planarDot_add_left]; omega
-    · change finTwoDet (planarCharEquiv.symm (χ₁.1 + χ₂.1)) (D.rayBasisVec i) =
-        finTwoDet (planarCharEquiv.symm χ₁.1) (D.rayBasisVec i) +
-        finTwoDet (planarCharEquiv.symm χ₂.1) (D.rayBasisVec i)
+    · change finTwoDet (planarCharEquiv.symm (χ₁.val + χ₂.val)) (D.rayBasisVec i) =
+        finTwoDet (planarCharEquiv.symm χ₁.val) (D.rayBasisVec i) +
+        finTwoDet (planarCharEquiv.symm χ₂.val) (D.rayBasisVec i)
       rw [map_add]; simp only [finTwoDet_apply, Pi.add_apply]; ring
 
 /-- Unimodular `ℂ`-algebra isomorphism identifying the ray chart coordinate ring
@@ -850,14 +850,14 @@ theorem PlanarLatticePolygon.rayCoordEquiv_apply {S L : Finset (Fin 2 → ℤ)}
 theorem PlanarLatticePolygon.rayDualEquiv_apply_fst {S L : Finset (Fin 2 → ℤ)}
     (D : PlanarLatticePolygon S L) (i : Fin D.r)
     (χ : dualSemigroup (isIntegralLattice_intCast 2) (D.rayCone i)) :
-    (D.rayDualEquiv i χ).1 = (planarDot (planarCharEquiv.symm χ.1) (D.n i)).toNat := by
+    (D.rayDualEquiv i χ).1 = (planarDot (planarCharEquiv.symm χ.val) (D.n i)).toNat := by
   rfl
 
 /-- Second coordinate of `D.rayDualEquiv i`. -/
 theorem PlanarLatticePolygon.rayDualEquiv_apply_snd {S L : Finset (Fin 2 → ℤ)}
     (D : PlanarLatticePolygon S L) (i : Fin D.r)
     (χ : dualSemigroup (isIntegralLattice_intCast 2) (D.rayCone i)) :
-    (D.rayDualEquiv i χ).2 = finTwoDet (planarCharEquiv.symm χ.1) (D.rayBasisVec i) := by
+    (D.rayDualEquiv i χ).2 = finTwoDet (planarCharEquiv.symm χ.val) (D.rayBasisVec i) := by
   rfl
 
 /-- Intersecting `D.vertexCone i` with `ker (realCharacter (D.w i))` gives the face `D.rayCone i`.
@@ -888,8 +888,8 @@ theorem PlanarLatticePolygon.vertexCone_inf_ker_w {S L : Finset (Fin 2 → ℤ)}
     have ha0 : (a : ℝ) = 0 := by
       have hpos : (0 : ℝ) < (planarDot (D.w i) (D.n prev) : ℝ) := Int.cast_pos.mpr hdot_pi
       change (a : ℝ) * (planarDot (D.w i) (D.n prev) : ℝ) = 0 at hv_ker
-      nlinarith [a.2]
-    rw [show a = 0 from Subtype.ext ha0, zero_smul, zero_add]
+      nlinarith [a.val_nonneg]
+    rw [show a = 0 from Nonneg.ext ha0, zero_smul, zero_add]
     exact Submodule.mem_span_singleton.mpr ⟨b, rfl⟩
   · intro v hv
     obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.mp hv
@@ -930,8 +930,8 @@ theorem PlanarLatticePolygon.vertexCone_inf_ker_neg_prev_w {S L : Finset (Fin 2 
     have hb0 : (b : ℝ) = 0 := by
       have hpos : (0 : ℝ) < (planarDot (-D.w prev) (D.n i) : ℝ) := Int.cast_pos.mpr hdot_ip
       change (b : ℝ) * (planarDot (-D.w prev) (D.n i) : ℝ) = 0 at hv_ker
-      nlinarith [b.2]
-    rw [show b = 0 from Subtype.ext hb0, zero_smul, add_zero]
+      nlinarith [b.val_nonneg]
+    rw [show b = 0 from Nonneg.ext hb0, zero_smul, add_zero]
     exact Submodule.mem_span_singleton.mpr ⟨a, rfl⟩
   · intro v hv
     obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hv

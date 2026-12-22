@@ -37,6 +37,11 @@ propagation speed, positivity ball characterization, topological support, and sp
   `TauCeti.PDE.tsupport_barenblattProfile`, `TauCeti.PDE.continuous_barenblattProfile`:
   self-similar scaling, positivity ball characterization, non-vacuity and compact-support
   witnesses, closed-ball topological support, and spatial continuity.
+
+## References
+
+* Menahem Krief, Ryan G. McClarren, *A unified theory of the self-similar supersonic Marshak
+  wave problem*, arXiv:2405.04981 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

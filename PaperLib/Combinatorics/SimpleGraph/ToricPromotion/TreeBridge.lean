@@ -39,6 +39,11 @@ return lemma, and Defant's tree theorem for toric promotion on finite trees:
 - `SimpleGraph.IsTree.toricPromotion_edge_return_cyc_card`
 - `SimpleGraph.IsTree.toricOrbitLength_eq`
 - `SimpleGraph.IsTree.toricOrbitLength_eq_of_two_le`
+
+## References
+
+* Kerry Seekamp, *Orbits of toric promotion on bridge sums*, arXiv:2512.00692 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -120,13 +125,13 @@ private lemma toricPromotion_iterate_label {V : Type*} [Fintype V] (G : SimpleGr
       ih, toricPromotion_label, ← s.finRotate_label]
 
 private lemma finRotate_iterate_val {N : ℕ} [NeZero N] (i : Fin N) (k : ℕ) :
-    ((finRotate N)^[k] i).1 = (i.1 + k) % N := by
+    ((finRotate N)^[k] i).val = (i.val + k) % N := by
   induction k with
   | zero => simp [Nat.mod_eq_of_lt i.isLt]
   | succ k ih =>
     rw [Function.iterate_succ_apply', finRotate_apply]
     rcases eq_or_ne N 1 with rfl | hne
-    · have hi0 : i.1 = 0 := by omega
+    · have hi0 : i.val = 0 := by omega
       have hlt := ((finRotate 1)^[k] i + 1).isLt; omega
     · have hN2 : 2 ≤ N := by have := NeZero.pos N; omega
       rw [Fin.val_add, ih, fin_val_one hN2, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc]
@@ -184,11 +189,11 @@ private lemma card_dvd_toricOrbitLength {V : Type*} [Fintype V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (s : ToricState V) :
     Fintype.card V ∣ G.toricOrbitLength s := by
   have hnz : NeZero (Fintype.card V) := s.neZeroCard
-  have hlbl := congrArg (fun x : ToricState V ↦ x.label.1) (G.iterate_toricOrbitLength s)
+  have hlbl := congrArg (fun x : ToricState V ↦ x.label.val) (G.iterate_toricOrbitLength s)
   rw [toricPromotion_iterate_label, finRotate_iterate_val] at hlbl
-  have hcong : s.label.1 + G.toricOrbitLength s ≡ s.label.1 + 0 [MOD Fintype.card V] := by
+  have hcong : s.label.val + G.toricOrbitLength s ≡ s.label.val + 0 [MOD Fintype.card V] := by
     simpa [Nat.ModEq, Nat.mod_eq_of_lt s.label.isLt] using hlbl
-  exact Nat.modEq_zero_iff_dvd.mp (Nat.ModEq.add_left_cancel' s.label.1 hcong)
+  exact Nat.modEq_zero_iff_dvd.mp (Nat.ModEq.add_left_cancel' s.label.val hcong)
 
 private def BridgeReturn {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (u v : V) (B : Set V) (x : ToricState V) (t m ν : ℕ) : Prop :=
@@ -349,10 +354,10 @@ private lemma treeReturn_final_state {V_S V_T : Type*} [Fintype V_S] [Fintype V_
   let rhs := ToricState.cyc^[ν] ((x.swapVertices (.inl s₀) (.inr p₀)).advanceLabel)
   have hlabel : (G.toricPromotion^[L + 1] x).label = rhs.label := by
     rw [toricPromotion_iterate_label]; apply Fin.ext; rw [finRotate_iterate_val]
-    have hrhs_lbl : rhs.label.1 = (x.label.1 + (ν + 1)) % N := by
+    have hrhs_lbl : rhs.label.val = (x.label.val + (ν + 1)) % N := by
       simp only [rhs, ToricState.cyc_iterate_label, ToricState.advanceLabel_label,
         finRotate_iterate_val]
-      rw [show ((x.swapVertices (.inl s₀) (.inr p₀)).nextLabel).1 = (x.label.1 + 1) % N from by
+      rw [show ((x.swapVertices (.inl s₀) (.inr p₀)).nextLabel).val = (x.label.val + 1) % N from by
             rw [swapVertices_nextLabel, x.nextLabel_eq_add_one, Fin.val_add, fin_val_one hN2],
         Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc, add_comm 1 ν]
     rw [hrhs_lbl]
@@ -361,9 +366,9 @@ private lemma treeReturn_final_state {V_S V_T : Type*} [Fintype V_S] [Fintype V_
         dsimp [L]; calc m * (N - 1) + 1 + m = m * ((N - 1) + 1) + 1 := by ring
           _ = m * N + 1 := by rw [Nat.sub_add_cancel (by omega)]
       rw [h1, show ν + 1 + m = 1 * N + 1 by omega]; simp [Nat.ModEq]
-    change (x.label.1 + (L + 1)) % N = (x.label.1 + (ν + 1)) % N
+    change (x.label.val + (L + 1)) % N = (x.label.val + (ν + 1)) % N
     simpa [Nat.ModEq, Nat.add_assoc] using
-      Nat.ModEq.add_left x.label.1 (Nat.ModEq.add_right_cancel' m hcong)
+      Nat.ModEq.add_left x.label.val (Nat.ModEq.add_right_cancel' m hcong)
   have hstep0 : ∀ z, x.stepDelta G z = 0 := fun z ↦ by
     rcases hmove with ⟨hc, hn, hadj⟩; change G.Adj (.inl s₀) (.inr p₀) at hadj
     rw [ToricState.stepDelta_def, hc, hn]; simp [hadj]
@@ -432,15 +437,15 @@ private lemma treeReturn_final_state {V_S V_T : Type*} [Fintype V_S] [Fintype V_
     rw [Function.iterate_succ_apply', hret.toricPromotion_eq, ToricState.advanceLabel_labeling]
   rw [hnext]; apply Int.natCast_inj.mp
   have hmod := cumDisp_mod_card_eq_labeling G x L z
-  have hrhs : (rhs.labeling z).1 =
-      (((x.swapVertices (.inl s₀) (.inr p₀)).labeling z).1 + ν) % Fintype.card (V_S ⊕ V_T) := by
+  have hrhs : (rhs.labeling z).val =
+      (((x.swapVertices (.inl s₀) (.inr p₀)).labeling z).val + ν) % Fintype.card (V_S ⊕ V_T) := by
     simp only [rhs, ToricState.cyc_iterate_labeling_apply, ToricState.advanceLabel_labeling,
       finRotate_iterate_val]
   rcases hmove with ⟨hc0, hn0, -⟩
   have hl_s0 : x.labeling (.inl s₀) = x.label := (labeling_eq_label_iff_coin_eq x _).mpr hc0
   have hl_p0 : x.labeling (.inr p₀) = x.nextLabel :=
     (labeling_eq_nextLabel_iff_nextCoin_eq x _).mpr hn0
-  have hnl_mod : ((x.nextLabel.1 : ℤ)) = ((x.label.1 : ℤ) + 1) % (N : ℤ) := by
+  have hnl_mod : ((x.nextLabel.val : ℤ)) = ((x.label.val : ℤ) + 1) % (N : ℤ) := by
     rw [x.nextLabel_eq_add_one, Fin.val_add, fin_val_one hN2]; norm_cast
   have hz_N : (N : ℤ) = (ν : ℤ) + (m : ℤ) := by omega
   dsimp only [N, m, ν] at *
@@ -491,17 +496,17 @@ private lemma strictly_mono_interval {f : ℕ → ℕ} (hf : ∀ r, f r < f (r +
 
 private lemma pos_step_of_offset {V : Type*} [Fintype V] {c v : V} (hN2 : 2 ≤ Fintype.card V)
     {s s' : ToricState V} (hs_coin : s.coin = c) (hs_next : s.nextCoin = v)
-    (hs'_coin : s'.coin = c) (hs'_v : (s'.labeling v - s'.label).1 = Fintype.card V - 1)
+    (hs'_coin : s'.coin = c) (hs'_v : (s'.labeling v - s'.label).val = Fintype.card V - 1)
     (hs'_other : ∀ u, u ≠ c → u ≠ v →
-      (s'.labeling u - s'.label).1 = (s.labeling u - s.label).1 - 1) :
+      (s'.labeling u - s'.label).val = (s.labeling u - s.label).val - 1) :
     let pos : ToricState V → V → Fin (Fintype.card V - 1) := fun t w ↦
-      ⟨((t.labeling w - t.label).1 - 1) % (Fintype.card V - 1),
+      ⟨((t.labeling w - t.label).val - 1) % (Fintype.card V - 1),
         Nat.mod_lt _ (Nat.sub_pos_of_lt hN2)⟩
     ∀ u, u ≠ c → pos s' u = (finRotate (Fintype.card V - 1)).symm (pos s u) := by
   intro pos u huc
   have hnz : NeZero (Fintype.card V) := s.neZeroCard
   have hpos_val : ∀ (t : ToricState V) (w : V), t.coin = c → w ≠ c →
-      (pos t w).1 = (t.labeling w - t.label).1 - 1 ∧ 1 ≤ (t.labeling w - t.label).1 := by
+      (pos t w).val = (t.labeling w - t.label).val - 1 ∧ 1 ≤ (t.labeling w - t.label).val := by
     intro t w htc hwc
     have hne0 : t.labeling w - t.label ≠ 0 := fun h ↦ hwc <|
       ((labeling_eq_label_iff_coin_eq t w).mp (sub_eq_zero.mp h)).symm.trans htc
@@ -510,10 +515,10 @@ private lemma pos_step_of_offset {V : Type*} [Fintype V] {c v : V} (hN2 : 2 ≤ 
   obtain ⟨hps_val, hps_ge1⟩ := hpos_val s u hs_coin huc
   obtain ⟨hps'_val, _⟩ := hpos_val s' u hs'_coin huc
   have hsymm_val : ∀ a : Fin (Fintype.card V - 1),
-      ((finRotate (Fintype.card V - 1)).symm a).1 =
-        if a.1 = 0 then Fintype.card V - 2 else a.1 - 1 := fun a ↦ by
+      ((finRotate (Fintype.card V - 1)).symm a).val =
+        if a.val = 0 then Fintype.card V - 2 else a.val - 1 := fun a ↦ by
     have ha_lt := a.isLt
-    by_cases ha0 : a.1 = 0
+    by_cases ha0 : a.val = 0
     · simp only [ha0, ↓reduceIte]
       have ha_eq : a = ⟨0, Nat.sub_pos_of_lt hN2⟩ := Fin.ext ha0
       have hrot : (finRotate (Fintype.card V - 1)).symm a =
@@ -532,7 +537,7 @@ private lemma pos_step_of_offset {V : Type*} [Fintype V] {c v : V} (hN2 : 2 ≤ 
       rw [finRotate_symm_apply, Fin.val_sub_one_of_ne_zero (Fin.ne_of_val_ne ha0)]
   apply Fin.ext; rw [hsymm_val]
   by_cases huv : u = v
-  · have hps0 : (pos s u).1 = 0 := by
+  · have hps0 : (pos s u).val = 0 := by
       have h1 : s.labeling u - s.label = 1 := sub_eq_iff_eq_add.mpr (by
         rw [add_comm, ← s.nextLabel_eq_add_one,
           labeling_eq_nextLabel_iff_nextCoin_eq, hs_next, huv])
@@ -542,13 +547,13 @@ private lemma pos_step_of_offset {V : Type*} [Fintype V] {c v : V} (hN2 : 2 ≤ 
       have h' : s.labeling u = s.nextLabel := by
         rw [s.nextLabel_eq_add_one, add_comm]; exact sub_eq_iff_eq_add.mp h
       exact ((labeling_eq_nextLabel_iff_nextCoin_eq s u).mp h').symm.trans hs_next
-    have ha_ge2 : 2 ≤ (s.labeling u - s.label).1 := by
-      have hne1 : (s.labeling u - s.label).1 ≠ 1 := fun h ↦
+    have ha_ge2 : 2 ≤ (s.labeling u - s.label).val := by
+      have hne1 : (s.labeling u - s.label).val ≠ 1 := fun h ↦
         ha_ne1 (Fin.ext (h.trans (fin_val_one hN2).symm))
       omega
     have hlt_a := (s.labeling u - s.label).isLt
     rw [hps'_val, hs'_other u huc huv, hps_val]
-    simp [show (s.labeling u - s.label).1 - 1 ≠ 0 by omega]
+    simp [show (s.labeling u - s.label).val - 1 ≠ 0 by omega]
 
 private lemma notMem_inr_bridgeReachSet {V_S V_T : Type*} {T : SimpleGraph V_T} {p₀ z : V_T}
     (hT : T.IsTree) (hzs : T.Adj p₀ z) :
@@ -567,7 +572,7 @@ private noncomputable def branchSplitIso {V_S V_T : Type*} (S : SimpleGraph V_S)
   let B := T.bridgeReachSet z p₀
   have hp₀_not : p₀ ∉ B := (hT.isBridge_of_adj hzs).notMem_bridgeReachSet_swap
   refine
-    { toFun := fun a ↦ match a with | .inl y => y.1 | .inr w => .inr w.1
+    { toFun := fun a ↦ match a with | .inl y => y.val | .inr w => .inr w.val
       invFun := fun a ↦ match a with
         | .inl u => .inl ⟨.inl u, by simp⟩
         | .inr w => if hw : w ∈ B then .inr ⟨w, hw⟩
@@ -615,7 +620,7 @@ private noncomputable def edgeSplitIso {V : Type*} (T : SimpleGraph V) (hT : T.I
   classical
   have hbr := hT.isBridge_of_adj huv
   refine
-    { toFun := fun a ↦ match a with | .inl y => y.1 | .inr w => w.1
+    { toFun := fun a ↦ match a with | .inl y => y.val | .inr w => w.val
       invFun := fun a ↦ if ha : a ∈ T.bridgeReachSet u v then .inl ⟨a, ha⟩
         else .inr ⟨a, (hT.connected.preconnected.mem_bridgeReachSet_swap_iff_notMem hbr a).mpr ha⟩
       left_inv := fun a ↦ by
@@ -661,7 +666,7 @@ private lemma bridgeReturn_branch_step {V_S V_T : Type*} [Fintype V_S] [Fintype 
     let N := Fintype.card (V_S ⊕ V_T)
     let dur := 1 + (T.bridgeReachSet z p₀).ncard * (N - 1)
     let pos : ToricState (V_S ⊕ V_T) → (V_S ⊕ V_T) → Fin (N - 1) := fun t w ↦
-      ⟨((t.labeling w - t.label).1 - 1) % (N - 1), Nat.mod_lt _ (Nat.sub_pos_of_lt hN2)⟩
+      ⟨((t.labeling w - t.label).val - 1) % (N - 1), Nat.mod_lt _ (Nat.sub_pos_of_lt hN2)⟩
     ((bridgeJoin S T s₀ p₀).toricPromotion^[dur] s).coin = .inr p₀ ∧
     (∀ u, u ≠ .inr p₀ →
       pos ((bridgeJoin S T s₀ p₀).toricPromotion^[dur] s) u =
@@ -683,7 +688,7 @@ private lemma bridgeReturn_branch_step {V_S V_T : Type*} [Fintype V_S] [Fintype 
     rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
   have hB_img : e '' Set.range Sum.inr = Sum.inr '' B := by
     ext a; constructor
-    · rintro ⟨_, ⟨w, rfl⟩, hwa⟩; exact ⟨w.1, w.2, hwa⟩
+    · rintro ⟨_, ⟨w, rfl⟩, hwa⟩; exact ⟨w.val, w.property, hwa⟩
     · rintro ⟨w, hw, rfl⟩; exact ⟨.inr ⟨w, hw⟩, ⟨⟨w, hw⟩, rfl⟩, rfl⟩
   have hret_G := bridgeReturn_of_iso e hB_img (hret_sub inferInstance)
   have he_id : e.symm.toEquiv.trans e.toEquiv = Equiv.refl _ :=
@@ -707,10 +712,10 @@ private lemma bridgeReturn_branch_step {V_S V_T : Type*} [Fintype V_S] [Fintype 
     rw [ToricState.swapVertices_labeling_apply_left, hswap_nl,
       (labeling_eq_nextLabel_iff_nextCoin_eq s (.inr z)).mpr hs_next]
   have hs'_pos : ∀ u, u ≠ .inr p₀ →
-      (fun t w ↦ (⟨((t.labeling w - t.label).1 - 1) % (N - 1),
+      (fun t w ↦ (⟨((t.labeling w - t.label).val - 1) % (N - 1),
         Nat.mod_lt _ (Nat.sub_pos_of_lt hN2)⟩ : Fin (N - 1)))
         (G.toricPromotion^[Fintype.card ↥B * (N - 1) + 1] s) u =
-        (finRotate (N - 1)).symm (⟨((s.labeling u - s.label).1 - 1) % (N - 1),
+        (finRotate (N - 1)).symm (⟨((s.labeling u - s.label).val - 1) % (N - 1),
           Nat.mod_lt _ (Nat.sub_pos_of_lt hN2)⟩) := by
     refine pos_step_of_offset hN2 hs_coin hs_next hs'_coin ?_ ?_
     · have := s.neZeroCard
@@ -748,9 +753,9 @@ private lemma bridgeReturn_nonadj_step {V_S V_T : Type*} [Fintype V_S] [Fintype 
     let G := bridgeJoin S T s₀ p₀; let N := Fintype.card (V_S ⊕ V_T)
     (G.toricPromotion^[1] s).coin = .inr p₀ ∧
     (∀ u, u ≠ .inr p₀ →
-      (⟨(((G.toricPromotion^[1] s).labeling u - (G.toricPromotion^[1] s).label).1 - 1) % (N - 1),
+      (⟨(((G.toricPromotion^[1] s).labeling u - (G.toricPromotion^[1] s).label).val - 1) % (N - 1),
         Nat.mod_lt _ (Nat.sub_pos_of_lt hN2)⟩ : Fin (N - 1)) =
-      (finRotate (N - 1)).symm ⟨((s.labeling u - s.label).1 - 1) % (N - 1),
+      (finRotate (N - 1)).symm ⟨((s.labeling u - s.label).val - 1) % (N - 1),
         Nat.mod_lt _ (Nat.sub_pos_of_lt hN2)⟩) ∧
     (∀ k, k < 1 → (∃ w : V_T, (G.toricPromotion^[k] s).coin = .inr w) ∧
       ¬ (G.toricPromotion^[k] s).MovesTo G (.inr p₀) (.inl s₀)) := by
@@ -763,9 +768,9 @@ private lemma bridgeReturn_nonadj_step {V_S V_T : Type*} [Fintype V_S] [Fintype 
   have hs'_coin : (G.toricPromotion s).coin = .inr p₀ := by
     rw [toricPromotion_coin_of_not_adj G s hnadj, hs_coin]
   have hs'_pos : ∀ u : V_S ⊕ V_T, u ≠ .inr p₀ →
-      (⟨(((G.toricPromotion^[1] s).labeling u - (G.toricPromotion^[1] s).label).1 - 1) % (N - 1),
+      (⟨(((G.toricPromotion^[1] s).labeling u - (G.toricPromotion^[1] s).label).val - 1) % (N - 1),
         Nat.mod_lt _ (Nat.sub_pos_of_lt hN2)⟩ : Fin (N - 1)) =
-      (finRotate (N - 1)).symm ⟨((s.labeling u - s.label).1 - 1) % (N - 1),
+      (finRotate (N - 1)).symm ⟨((s.labeling u - s.label).val - 1) % (N - 1),
         Nat.mod_lt _ (Nat.sub_pos_of_lt hN2)⟩ := by
     refine pos_step_of_offset hN2 hs_coin hs_next hs'_coin ?_ ?_
     · have := s.neZeroCard
@@ -813,10 +818,10 @@ private lemma bridgeReturn_core.{u} (m : ℕ) :
     have hx₁_eq : x₁ = x.advanceLabel := hmove.toricPromotion_eq
     have hx₁_coin : x₁.coin = .inr p₀ := hmove.toricPromotion_coin
     let pos : ToricState (V_S ⊕ V_T) → (V_S ⊕ V_T) → Fin (N - 1) := fun t v ↦
-      ⟨((t.labeling v - t.label).1 - 1) % (N - 1), Nat.mod_lt _ (Nat.sub_pos_of_lt hN2)⟩
+      ⟨((t.labeling v - t.label).val - 1) % (N - 1), Nat.mod_lt _ (Nat.sub_pos_of_lt hN2)⟩
     have hpos_val : ∀ (t : ToricState (V_S ⊕ V_T)) (v : V_S ⊕ V_T), t.coin = .inr p₀ →
-        v ≠ .inr p₀ → (pos t v).1 = (t.labeling v - t.label).1 - 1 ∧
-          1 ≤ (t.labeling v - t.label).1 := fun t v htc hvc ↦ by
+        v ≠ .inr p₀ → (pos t v).val = (t.labeling v - t.label).val - 1 ∧
+          1 ≤ (t.labeling v - t.label).val := fun t v htc hvc ↦ by
       have hne0 : t.labeling v - t.label ≠ 0 := fun h ↦ hvc <|
         ((labeling_eq_label_iff_coin_eq t v).mp (sub_eq_zero.mp h)).symm.trans htc
       have hlt := (t.labeling v - t.label).isLt
@@ -829,33 +834,33 @@ private lemma bridgeReturn_core.{u} (m : ℕ) :
         ← sub_eq_iff_eq_add, Fin.ext_iff, Fin.ext_iff, Fin.val_zero, fin_val_one hN2, hpv]
       omega
     let e_pos : {v : V_S ⊕ V_T // v ≠ .inr p₀} ≃ Fin (N - 1) := by
-      refine Equiv.ofBijective (fun v ↦ pos x₁ v.1)
+      refine Equiv.ofBijective (fun v ↦ pos x₁ v.val)
         ((Fintype.bijective_iff_injective_and_card _).mpr ⟨fun a b hab ↦ ?_, ?_⟩)
-      · obtain ⟨h1, ha1⟩ := hpos_val x₁ a.1 hx₁_coin a.2
-        obtain ⟨h2, hb1⟩ := hpos_val x₁ b.1 hx₁_coin b.2
-        have hsub : x₁.labeling a.1 - x₁.label = x₁.labeling b.1 - x₁.label := by
+      · obtain ⟨h1, ha1⟩ := hpos_val x₁ a.val hx₁_coin a.property
+        obtain ⟨h2, hb1⟩ := hpos_val x₁ b.val hx₁_coin b.property
+        have hsub : x₁.labeling a.val - x₁.label = x₁.labeling b.val - x₁.label := by
           apply Fin.ext; have := congrArg Fin.val hab; rw [h1, h2] at this; omega
         exact Subtype.ext (x₁.labeling.injective (by
-          rw [← sub_add_cancel (x₁.labeling a.1) x₁.label, hsub, sub_add_cancel]))
+          rw [← sub_add_cancel (x₁.labeling a.val) x₁.label, hsub, sub_add_cancel]))
       · rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq, Fintype.card_fin]
     have hpos_s0 : pos x₁ (.inl s₀) = ⟨N - 2, by omega⟩ := by
       have hl : x₁.labeling (.inl s₀) - x₁.label = -1 := by
         rcases hmove with ⟨hc, -, -⟩
         rw [hx₁_eq, ToricState.advanceLabel_labeling, ToricState.advanceLabel_label,
           x.nextLabel_eq_add_one, (labeling_eq_label_iff_coin_eq x _).mpr hc]; abel
-      apply Fin.ext; change (pos x₁ (.inl s₀)).1 = N - 2
+      apply Fin.ext; change (pos x₁ (.inl s₀)).val = N - 2
       rw [(hpos_val x₁ (.inl s₀) hx₁_coin (by simp)).1, hl, Fin.val_neg]
       split_ifs with h0
       · have h1 : ((1 : Fin N) : ℕ) = 0 := congrArg Fin.val h0
         rw [fin_val_one hN2] at h1; omega
       · dsimp only [N]; rw [fin_val_one hN2]; omega
-    have hv_last : (e_pos.symm ⟨N - 2, by omega⟩).1 = .inl s₀ := by
+    have hv_last : (e_pos.symm ⟨N - 2, by omega⟩).val = .inl s₀ := by
       have h : e_pos ⟨.inl s₀, by simp⟩ = ⟨N - 2, by omega⟩ := hpos_s0
       exact congrArg Subtype.val (e_pos.symm_apply_eq.mpr h.symm)
     let f_dur : (V_S ⊕ V_T) → ℕ := fun v ↦ match v with
       | .inl _ => 1
       | .inr z => if T.Adj p₀ z then 1 + (T.bridgeReachSet z p₀).ncard * (N - 1) else 1
-    let macroStep : ℕ → ℕ := fun r ↦ if hr : r < N - 1 then f_dur (e_pos.symm ⟨r, hr⟩).1 else 1
+    let macroStep : ℕ → ℕ := fun r ↦ if hr : r < N - 1 then f_dur (e_pos.symm ⟨r, hr⟩).val else 1
     let t_seq : ℕ → ℕ := fun r ↦ 1 + ∑ j ∈ Finset.range r, macroStep j
     have ht_seq_0 : t_seq 0 = 1 := by simp [t_seq]
     have ht_seq_succ : ∀ r, t_seq (r + 1) = t_seq r + macroStep r := fun r ↦ by
@@ -863,7 +868,7 @@ private lemma bridgeReturn_core.{u} (m : ℕ) :
     have ht_seq_mono : ∀ r, t_seq r < t_seq (r + 1) := fun r ↦ by
       have hpos : 1 ≤ macroStep r := by
         dsimp [macroStep]; split_ifs with hr
-        · cases (e_pos.symm ⟨r, hr⟩).1 with
+        · cases (e_pos.symm ⟨r, hr⟩).val with
           | inl _ => simp [f_dur]
           | inr z => dsimp [f_dur]; split_ifs <;> omega
         · omega
@@ -871,27 +876,27 @@ private lemma bridgeReturn_core.{u} (m : ℕ) :
     have ht_seq_last : t_seq (N - 2) = m * (N - 1) := by
       have hlast_step : macroStep (N - 2) = 1 := by
         simp [macroStep, show N - 2 < N - 1 by omega, hv_last, f_dur]
-      have hsum1 : t_seq (N - 2) = ∑ r : Fin (N - 1), f_dur (e_pos.symm r).1 := by
+      have hsum1 : t_seq (N - 2) = ∑ r : Fin (N - 1), f_dur (e_pos.symm r).val := by
         rw [show t_seq (N - 2) = ∑ j ∈ Finset.range (N - 1), macroStep j from by
             rw [show N - 1 = (N - 2) + 1 by omega, Finset.sum_range_succ, hlast_step]
             dsimp [t_seq]; omega, ← Fin.sum_univ_eq_sum_range]
         exact Finset.sum_congr rfl fun r _ ↦ by simp [macroStep, r.isLt]
-      rw [hsum1, Fintype.sum_equiv e_pos.symm _ (fun v ↦ f_dur v.1) (fun _ ↦ rfl)]
+      rw [hsum1, Fintype.sum_equiv e_pos.symm _ (fun v ↦ f_dur v.val) (fun _ ↦ rfl)]
       let g_extra : (V_S ⊕ V_T) → ℕ := fun v ↦ match v with
         | .inl _ => 0 | .inr z => if T.Adj p₀ z then (T.bridgeReachSet z p₀).ncard * (N - 1) else 0
-      have hsum4 : ∑ v : {v : V_S ⊕ V_T // v ≠ .inr p₀}, f_dur v.1 =
-          (N - 1) + ∑ v : {v : V_S ⊕ V_T // v ≠ .inr p₀}, g_extra v.1 := by
+      have hsum4 : ∑ v : {v : V_S ⊕ V_T // v ≠ .inr p₀}, f_dur v.val =
+          (N - 1) + ∑ v : {v : V_S ⊕ V_T // v ≠ .inr p₀}, g_extra v.val := by
         have hf_split : ∀ v : V_S ⊕ V_T, f_dur v = 1 + g_extra v := fun v ↦ by
           cases v with | inl _ => rfl | inr z => dsimp [f_dur, g_extra]; split_ifs <;> rfl
         simp_rw [hf_split, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
           Fintype.card_subtype_compl, Fintype.card_subtype_eq, smul_eq_mul, mul_one]; rfl
-      have hsum5 : ∑ v : {v : V_S ⊕ V_T // v ≠ .inr p₀}, g_extra v.1 =
+      have hsum5 : ∑ v : {v : V_S ⊕ V_T // v ≠ .inr p₀}, g_extra v.val =
           ∑ z ∈ T.neighborFinset p₀, (T.bridgeReachSet z p₀).ncard * (N - 1) := by
         have hsplit : ∑ v : V_S ⊕ V_T, g_extra v =
-            ∑ v : {v : V_S ⊕ V_T // v ≠ .inr p₀}, g_extra v.1 := by
+            ∑ v : {v : V_S ⊕ V_T // v ≠ .inr p₀}, g_extra v.val := by
           rw [← Fintype.sum_subtype_add_sum_subtype (· ≠ .inr p₀) g_extra,
-            show ∑ v : {v : V_S ⊕ V_T // ¬ v ≠ .inr p₀}, g_extra v.1 = 0 from
-              Finset.sum_eq_zero fun v _ ↦ by rw [not_not.mp v.2]; simp [g_extra], add_zero]
+            show ∑ v : {v : V_S ⊕ V_T // ¬ v ≠ .inr p₀}, g_extra v.val = 0 from
+              Finset.sum_eq_zero fun v _ ↦ by rw [not_not.mp v.property]; simp [g_extra], add_zero]
         rw [← hsplit, Fintype.sum_sum_type]
         simp only [g_extra, Finset.sum_const_zero, zero_add, ← Finset.sum_filter]
         exact Finset.sum_congr (by ext z; simp [mem_neighborFinset]) fun z _ ↦ by simp
@@ -953,9 +958,9 @@ private lemma bridgeReturn_core.{u} (m : ℕ) :
         exact ⟨hstep.1, hstep.2.1, hstep.2.2,
           fun z hz hzs ↦ (hbr_case ⟨z, hz, hzs⟩).elim, fun _ ↦ rfl⟩
     have hj_lt_of_ne :
-        ∀ {v : V_S ⊕ V_T} (hv : v ≠ .inr p₀), v ≠ .inl s₀ → (e_pos ⟨v, hv⟩).1 < N - 2 := by
+        ∀ {v : V_S ⊕ V_T} (hv : v ≠ .inr p₀), v ≠ .inl s₀ → (e_pos ⟨v, hv⟩).val < N - 2 := by
       intro v hv hvs0; have hlt := (e_pos ⟨v, hv⟩).isLt
-      have hne : (e_pos ⟨v, hv⟩).1 ≠ N - 2 := fun heq ↦ hvs0 <| by
+      have hne : (e_pos ⟨v, hv⟩).val ≠ N - 2 := fun heq ↦ hvs0 <| by
         have he : (⟨N - 2, by omega⟩ : Fin (N - 1)) = e_pos ⟨v, hv⟩ := (Fin.ext heq).symm
         exact (congrArg Subtype.val (e_pos.symm_apply_eq.mpr he)).symm.trans hv_last
       omega
@@ -967,13 +972,13 @@ private lemma bridgeReturn_core.{u} (m : ℕ) :
       | zero => exact ⟨hx₁_coin, fun v _ ↦ by simp [ht_seq_0, x₁]⟩
       | succ r ih_r =>
         obtain ⟨hcr, hpr⟩ := ih_r (by omega)
-        set s_r := G.toricPromotion^[t_seq r] x; let v_r := (e_pos.symm ⟨r, by omega⟩).1
-        have hv_ne : v_r ≠ .inr p₀ := (e_pos.symm ⟨r, by omega⟩).2
+        set s_r := G.toricPromotion^[t_seq r] x; let v_r := (e_pos.symm ⟨r, by omega⟩).val
+        have hv_ne : v_r ≠ .inr p₀ := (e_pos.symm ⟨r, by omega⟩).property
         have hv_s0 : v_r ≠ .inl s₀ := fun h ↦ by
-          have h1 : (e_pos ⟨v_r, hv_ne⟩).1 = r :=
+          have h1 : (e_pos ⟨v_r, hv_ne⟩).val = r :=
             congrArg Fin.val (e_pos.apply_symm_apply ⟨r, by omega⟩)
-          have h2 : (e_pos ⟨v_r, hv_ne⟩).1 = N - 2 := by
-            change (pos x₁ v_r).1 = N - 2; rw [h, hpos_s0, Fin.val_mk]
+          have h2 : (e_pos ⟨v_r, hv_ne⟩).val = N - 2 := by
+            change (pos x₁ v_r).val = N - 2; rw [h, hpos_s0, Fin.val_mk]
           omega
         have hv_next : s_r.nextCoin = v_r := by
           rw [← hpos_zero s_r v_r hcr hv_ne, hpr v_r hv_ne]
@@ -997,16 +1002,16 @@ private lemma bridgeReturn_core.{u} (m : ℕ) :
       hL_eq ▸ hret_end
     have hinterval_spec : ∀ j (hj : j < N - 2),
         (G.toricPromotion^[t_seq j] x).coin = .inr p₀ ∧
-        (G.toricPromotion^[t_seq j] x).nextCoin = (e_pos.symm ⟨j, by omega⟩).1 ∧
-        (e_pos.symm ⟨j, by omega⟩).1 ≠ .inr p₀ ∧ (e_pos.symm ⟨j, by omega⟩).1 ≠ .inl s₀ := by
+        (G.toricPromotion^[t_seq j] x).nextCoin = (e_pos.symm ⟨j, by omega⟩).val ∧
+        (e_pos.symm ⟨j, by omega⟩).val ≠ .inr p₀ ∧ (e_pos.symm ⟨j, by omega⟩).val ≠ .inl s₀ := by
       intro j hj; obtain ⟨hcj, hpj⟩ := hs_seq j (by omega)
-      let v_j := (e_pos.symm ⟨j, by omega⟩).1
-      have hv_ne : v_j ≠ .inr p₀ := (e_pos.symm ⟨j, by omega⟩).2
+      let v_j := (e_pos.symm ⟨j, by omega⟩).val
+      have hv_ne : v_j ≠ .inr p₀ := (e_pos.symm ⟨j, by omega⟩).property
       have hv_s0 : v_j ≠ .inl s₀ := fun h ↦ by
-        have h1 : (e_pos ⟨v_j, hv_ne⟩).1 = j :=
+        have h1 : (e_pos ⟨v_j, hv_ne⟩).val = j :=
           congrArg Fin.val (e_pos.apply_symm_apply ⟨j, by omega⟩)
-        have h2 : (e_pos ⟨v_j, hv_ne⟩).1 = N - 2 := by
-          change (pos x₁ v_j).1 = N - 2; rw [h, hpos_s0, Fin.val_mk]
+        have h2 : (e_pos ⟨v_j, hv_ne⟩).val = N - 2 := by
+          change (pos x₁ v_j).val = N - 2; rw [h, hpos_s0, Fin.val_mk]
         omega
       have hv_next : (G.toricPromotion^[t_seq j] x).nextCoin = v_j := by
         rw [← hpos_zero _ v_j hcj hv_ne, hpj v_j hv_ne]
@@ -1016,9 +1021,9 @@ private lemma bridgeReturn_core.{u} (m : ℕ) :
       exact ⟨hcj, hv_next, hv_ne, hv_s0⟩
     have hinterval_coin : ∀ k', 1 ≤ k' → k' < t_seq (N - 2) →
         (∃ j', ∃ (hj' : j' < N - 2), k' = t_seq j' ∧ (G.toricPromotion^[k'] x).coin = .inr p₀ ∧
-          (G.toricPromotion^[k'] x).nextCoin = (e_pos.symm ⟨j', by omega⟩).1) ∨
+          (G.toricPromotion^[k'] x).nextCoin = (e_pos.symm ⟨j', by omega⟩).val) ∨
         (∃ j', ∃ (hj' : j' < N - 2), ∃ z',
-          (e_pos.symm ⟨j', by omega⟩).1 = .inr z' ∧ T.Adj p₀ z' ∧
+          (e_pos.symm ⟨j', by omega⟩).val = .inr z' ∧ T.Adj p₀ z' ∧
           t_seq j' < k' ∧ k' < t_seq (j' + 1) ∧
           (G.toricPromotion^[k'] x).coin ∈ Sum.inr '' T.bridgeReachSet z' p₀) := by
       intro k' hk1 hk2
@@ -1026,12 +1031,12 @@ private lemma bridgeReturn_core.{u} (m : ℕ) :
         (by simpa [ht_seq_0] using hk1) hk2
       obtain ⟨hcj', hv_next', hv_ne', hv_s0'⟩ := hinterval_spec j' hj'
       have hstep' := hmacroStep_spec (G.toricPromotion^[t_seq j'] x)
-        (e_pos.symm ⟨j', by omega⟩).1 hcj' hv_next' hv_ne' hv_s0'
-      have hdur_eq' : f_dur (e_pos.symm ⟨j', by omega⟩).1 = macroStep j' := by
+        (e_pos.symm ⟨j', by omega⟩).val hcj' hv_next' hv_ne' hv_s0'
+      have hdur_eq' : f_dur (e_pos.symm ⟨j', by omega⟩).val = macroStep j' := by
         simp [macroStep, show j' < N - 1 by omega]
       by_cases hk_eq : k' = t_seq j'
       · exact Or.inl ⟨j', hj', hk_eq, hk_eq ▸ hcj', hk_eq ▸ hv_next'⟩
-      · by_cases hbr' : ∃ z' : V_T, (e_pos.symm ⟨j', by omega⟩).1 = .inr z' ∧ T.Adj p₀ z'
+      · by_cases hbr' : ∃ z' : V_T, (e_pos.symm ⟨j', by omega⟩).val = .inr z' ∧ T.Adj p₀ z'
         · obtain ⟨z', hz'_eq, hzs'⟩ := hbr'
           have hmem := (hstep'.2.2.2.1 z' hz'_eq hzs').1 (k' - t_seq j') (by omega)
             (by rw [ht_seq_succ] at hjk2; rw [hdur_eq']; omega)
@@ -1077,9 +1082,9 @@ private lemma bridgeReturn_core.{u} (m : ℕ) :
           exact hnot_before k' hk'.1 (by rw [hL_eq]; exact lt_of_le_of_ne hk'.2.1 hkne)
             ⟨hk'.2.2.1, hk'.2.2.2, (bridgeJoin_adj_inr_inl S T s₀ p₀ p₀ s₀).mpr ⟨rfl, rfl⟩⟩
         · have hy_ne : y ≠ .inr p₀ := fun h ↦ hwy (by rw [hwp, h])
-          let j := (e_pos ⟨y, hy_ne⟩).1
+          let j := (e_pos ⟨y, hy_ne⟩).val
           have hj_lt : j < N - 2 := hj_lt_of_ne hy_ne hys
-          have hvj_eq : (e_pos.symm ⟨j, by omega⟩).1 = y :=
+          have hvj_eq : (e_pos.symm ⟨j, by omega⟩).val = y :=
             congrArg Subtype.val (e_pos.symm_apply_eq.mpr (Fin.ext rfl))
           obtain ⟨hcj, hv_next, -, -⟩ := hinterval_spec j hj_lt
           have ht_lt : t_seq j < t_seq (N - 2) :=
@@ -1103,14 +1108,14 @@ private lemma bridgeReturn_core.{u} (m : ℕ) :
         simp only [Set.mem_iUnion, mem_neighborSet] at hw_c
         obtain ⟨z, hzs, hwz⟩ := hw_c
         have hz_ne : (.inr z : V_S ⊕ V_T) ≠ .inr p₀ := fun h ↦ hzs.ne' (Sum.inr.inj h)
-        let j := (e_pos ⟨.inr z, hz_ne⟩).1
-        have hvj_eq : (e_pos.symm ⟨j, hj_lt_of_ne hz_ne (by simp) |>.trans (by omega)⟩).1 =
+        let j := (e_pos ⟨.inr z, hz_ne⟩).val
+        have hvj_eq : (e_pos.symm ⟨j, hj_lt_of_ne hz_ne (by simp) |>.trans (by omega)⟩).val =
             .inr z := congrArg Subtype.val (e_pos.symm_apply_eq.mpr (Fin.ext rfl))
         obtain ⟨hcj, hv_next, hv_ne, hv_s0⟩ := hinterval_spec j (hj_lt_of_ne hz_ne (by simp))
         have hstep := hmacroStep_spec (G.toricPromotion^[t_seq j] x)
-          (e_pos.symm ⟨j, by omega⟩).1 hcj hv_next hv_ne hv_s0
+          (e_pos.symm ⟨j, by omega⟩).val hcj hv_next hv_ne hv_s0
         obtain ⟨r, hr, huniq_r⟩ := (hstep.2.2.2.1 z hvj_eq hzs).2 w hwz y hwy
-        have hdur_eq : f_dur (e_pos.symm ⟨j, by omega⟩).1 = macroStep j := by
+        have hdur_eq : f_dur (e_pos.symm ⟨j, by omega⟩).val = macroStep j := by
           simp [macroStep, show j < N - 1 by omega]
         have htr_le : t_seq j + r ≤ t_seq (N - 2) := le_trans
           (Nat.le_of_lt (by rw [ht_seq_succ, ← hdur_eq]; omega))
@@ -1299,7 +1304,7 @@ theorem IsTree.toricPromotion_edge_return {V : Type*} [Fintype V] {T : SimpleGra
   have hbr_G := bridgeReturn_bridgeJoin S' T' u₀ v₀ hT' (x.mapEquiv e.symm.toEquiv) t hmove'
   have hB : e '' Set.range Sum.inr = (T.edgeSide v u : Set V) := by
     ext a; rw [coe_edgeSide_eq_bridgeReachSet]
-    exact ⟨fun ⟨_, ⟨w, rfl⟩, hwa⟩ ↦ hwa ▸ w.2, fun ha ↦ ⟨.inr ⟨a, ha⟩, ⟨⟨a, ha⟩, rfl⟩, rfl⟩⟩
+    exact ⟨fun ⟨_, ⟨w, rfl⟩, hwa⟩ ↦ hwa ▸ w.property, fun ha ↦ ⟨.inr ⟨a, ha⟩, ⟨⟨a, ha⟩, rfl⟩, rfl⟩⟩
   have hbr_T := bridgeReturn_of_iso e hB hbr_G
   dsimp only [BridgeReturn] at hbr_T
   rw [ToricState.mapEquiv_trans, show e.symm.toEquiv.trans e.toEquiv = Equiv.refl _ from
@@ -1358,7 +1363,7 @@ private lemma exists_cross_before_orbit {V : Type*} [Fintype V]
         induction d with | zero => intro _; exact le_rfl | succ d ihd =>
           intro hd; exact le_trans (hmono (k + d) (by omega)) (ihd (by omega))
       have h' := hdec (L - k) (by omega); rw [Nat.add_sub_of_le hk] at h'; have := hanti k hk; omega
-    let d := (x.labeling v₀ - x.label).1
+    let d := (x.labeling v₀ - x.label).val
     have hd_ge1 : 1 ≤ d := Nat.pos_of_ne_zero (Fin.val_ne_of_ne fun h ↦ huv₀.ne.symm <|
       ((labeling_eq_label_iff_coin_eq x v₀).mp (sub_eq_zero.mp h)).symm)
     have hd_lt : d < m := (x.labeling v₀ - x.label).isLt

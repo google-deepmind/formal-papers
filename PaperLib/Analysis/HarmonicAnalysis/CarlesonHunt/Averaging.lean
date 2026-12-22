@@ -553,7 +553,7 @@ lemma memLp_carlesonKernelK (K : ℕ) {q : ℝ≥0∞} (hq : 1 ≤ q) :
       rw [← ENNReal.toReal_one]
       exact ENNReal.toReal_mono hq_top hq
     have hq_pos : 0 < q.toReal := by linarith
-    rw [memLp_iff,
+    rw [memLp_iff_eLpNorm_of_ne_zero hq0,
       eLpNorm_eq_eLpNorm' hq0 hq_top (continuous_carlesonKernelK K).aestronglyMeasurable,
       eLpNorm'_eq_lintegral_eNorm]
     refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_

@@ -82,6 +82,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 * C. C. Mac Duffee, *The Theory of Matrices*, Ergebnisse der Mathematik und ihrer
   Grenzgebiete 2, Springer, Berlin, 1933, ISBN 978-3-642-98421-1,
   doi:10.1007/978-3-642-99234-6.
+* K. Mahesh Krishna, *Modular Bourgain-Tzafriri Restricted Invertibility Conjectures and
+  Johnson-Lindenstrauss Flattening Conjecture*, arXiv:2208.05223 (2022) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 

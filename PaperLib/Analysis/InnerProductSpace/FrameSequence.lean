@@ -41,6 +41,11 @@ if `0 < A ≤ B` and the frame inequalities hold on its closed linear span
 - Witnesses (`InnerProductSpace`): `shiftedBasisL2`, `isParsevalFrameSequence_shiftedBasisL2`,
   `single_zero_notMem_topologicalClosure_shiftedBasisL2`, `not_isHilbertFrame_shiftedBasisL2`,
   `exists_parsevalFrameSequence_not_isHilbertFrame_l2`, `exists_bessel_reconstruction_sharpness`.
+
+## References
+
+* Prasadini Mahapatra, Divya Singh, *Properties of translates of frames on Vilenkin group*,
+  arXiv:2205.06248 (2022) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -207,7 +212,7 @@ theorem isFrameSequenceWithBounds_iff_isHilbertFrame_subtype {v : ι → H} {A B
         A B := by
   simp only [isFrameSequenceWithBounds_iff, isHilbertFrame_iff]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ⟨fun h y ↦ ?_, fun h x hx ↦ ?_⟩
-  · simpa [Submodule.coe_inner] using h (y : H) y.2
+  · simpa [Submodule.coe_inner] using h (y : H) y.property
   · simpa [Submodule.coe_inner] using h ⟨x, hx⟩
 
 /-- Every `(A, B)`-Hilbert frame on `H` is an `(A, B)`-frame sequence in `H`. -/
@@ -557,7 +562,7 @@ theorem isFrameSequenceWithBounds_iff_synthesis_orth_ker {v : ι → H} {A B : �
       refine (le_inv_mul_iff₀ (Real.sqrt_pos.mpr hA)).mpr ?_
       rw [← Real.sqrt_sq (norm_nonneg (T_orth c)), ← Real.sqrt_sq (norm_nonneg c),
         ← Real.sqrt_mul hA.le]
-      exact Real.sqrt_le_sqrt (hker_bd c.1 c.2).1
+      exact Real.sqrt_le_sqrt (hker_bd c.val c.property).1
   have hrange_eq : T.range = T_orth.range := by
     refine le_antisymm ?_ ?_
     · rintro y ⟨c, rfl⟩

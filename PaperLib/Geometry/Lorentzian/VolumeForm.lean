@@ -45,6 +45,11 @@ symmetric nondegenerate metric, together with algebraic exterior-power dualities
   `Lorentzian.wedge_two_one_apply`, `Lorentzian.wedge_one_two_apply`:
   musical flat 1-forms of tangent vectors and smooth vector fields, and three-vector evaluations of
   wedge products of 1-forms and 2-forms.
+
+## References
+
+* Govind Menon, Rakshak Adhikari, *Further Results on Null and Force-free Electromagnetic
+  Fields*, arXiv:2603.14046 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,7 +207,7 @@ tangent spaces. -/
 theorem bijective_toBilinForm (x : M) :
     Function.Bijective (g x).toBilinForm := by
   have hinj : Function.Injective (g x).toBilinForm := fun u v huv ↦
-    (g.isInvertible x).bijective.injective
+    (g.isStrong.isInvertible x).bijective.injective
       (ContinuousLinearMap.ext fun w ↦ LinearMap.congr_fun huv w)
   exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     Subspace.dual_finrank_eq.symm).mp hinj⟩
@@ -376,13 +381,13 @@ def metricVolumeForm {n : ℕ} (o : Orientation I M (Fin n)) (hn : Module.finran
 /-- Pointwise coercion of `metricVolumeForm` to `metricVolumeFormAt`. -/
 theorem metricVolumeForm_coe {n : ℕ} (o : Orientation I M (Fin n))
     (hn : Module.finrank ℝ E = n) (x : M) :
-    (metricVolumeForm g o hn).1 x = metricVolumeFormAt g o hn x := by
+    (metricVolumeForm g o hn).val x = metricVolumeFormAt g o hn x := by
   rfl
 
 @[simp]
 theorem metricVolumeForm_apply {n : ℕ} (o : Orientation I M (Fin n))
     (hn : Module.finrank ℝ E = n) (x : M) (v : Fin n → TangentSpace I x) :
-    (metricVolumeForm g o hn).1 x v = metricVolumeFormAt g o hn x v := by
+    (metricVolumeForm g o hn).val x v = metricVolumeFormAt g o hn x v := by
   rfl
 
 /-- On any positively oriented basis `b` of `T_x M`, `metricVolumeForm` evaluates to the square
@@ -390,7 +395,7 @@ root of the absolute value of the Gram determinant of `b`. -/
 theorem metricVolumeForm_apply_of_orientation {n : ℕ} (o : Orientation I M (Fin n))
     (hn : Module.finrank ℝ E = n) {x : M} (b : Module.Basis (Fin n) ℝ (TangentSpace I x))
     (hb : b.orientation = o.orientationAt x) :
-    (metricVolumeForm g o hn).1 x b =
+    (metricVolumeForm g o hn).val x b =
       Real.sqrt |(Matrix.of fun i j ↦ g x (b i) (b j)).det| := by
   rw [metricVolumeForm_apply, metricVolumeFormAt_apply_of_basis g o hn x b, ← hb,
     _root_.Orientation.signBasis_orientation, Units.val_one, Int.cast_one, one_mul]
@@ -398,14 +403,14 @@ theorem metricVolumeForm_apply_of_orientation {n : ℕ} (o : Orientation I M (Fi
 /-- The metric volume form is nowhere vanishing on `M`. -/
 theorem metricVolumeForm_ne_zero {n : ℕ} (o : Orientation I M (Fin n))
     (hn : Module.finrank ℝ E = n) (x : M) :
-    (metricVolumeForm g o hn).1 x ≠ 0 := by
+    (metricVolumeForm g o hn).val x ≠ 0 := by
   let B := Module.finBasisOfFinrankEq ℝ E hn
   let hx := FiberBundle.mem_baseSet_trivializationAt' (F := E) (E := TangentSpace I) x
   let b := (trivializationAt E (TangentSpace I) x).basisAt B hx
   intro hzero
   have hval := metricVolumeFormAt_apply_of_basis g o hn x b
   rw [← metricVolumeForm_apply, hzero] at hval
-  simp only [ContinuousAlternatingMap.coe_zero, Pi.zero_apply] at hval
+  simp only [FunLike.coe_zero, Pi.zero_apply] at hval
   have hdet : (Matrix.of fun i j ↦ g x (b i) (b j)).det ≠ 0 := by
     convert (LinearMap.BilinForm.nondegenerate_iff_det_ne_zero b).1 (g.nondegenerate x)
     ext i j
@@ -424,7 +429,7 @@ theorem metricVolumeForm_tetrad_sq (o : Orientation I M (Fin 4)) (h4 : Module.fi
     (hss : g x s s = 1) (hαα : g x α α = 1) (hnl : g x n l = -1)
     (hll : g x l l = 0) (hnn : g x n n = 0) (hsl : g x s l = 0)
     (hsα : g x s α = 0) (hsn : g x s n = 0) (hlα : g x l α = 0) (hαn : g x α n = 0) :
-    ((metricVolumeForm g o h4).1 x ![s, l, α, n]) ^ 2 = 1 := by
+    ((metricVolumeForm g o h4).val x ![s, l, α, n]) ^ 2 = 1 := by
   have hln : g x l n = -1 := (g.apply_comm x l n).trans hnl
   have hls : g x l s = 0 := (g.apply_comm x l s).trans hsl
   have hαs : g x α s = 0 := (g.apply_comm x α s).trans hsα
@@ -501,14 +506,14 @@ def flatForm (X : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) : SmoothFo
 @[simp]
 theorem flatForm_apply (X : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) (x : M)
     (w : Fin 1 → TangentSpace I x) :
-    (flatForm g X).1 x w = g x (X x) (w 0) := by
+    (flatForm g X).val x w = g x (X x) (w 0) := by
   rfl
 
 /-- Pointwise identification of the smooth wedge product of two flat 1-forms with the paired wedge
 of `flatOneFormAt`. -/
 theorem wedge_flat_eq_pairedWedge
     (U V : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) (x : M) :
-    (SmoothForm.wedge (flatForm g U) (flatForm g V)).1 x =
+    (SmoothForm.wedge (flatForm g U) (flatForm g V)).val x =
       ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
         (ContinuousLinearMap.mul ℝ ℝ).continuous₂
         (flatOneFormAt g (U x)) (flatOneFormAt g (V x)) := by
@@ -521,9 +526,9 @@ omit [FiniteDimensional ℝ E] g in
 /-- Pointwise evaluation of the wedge product of a 2-form and a 1-form on three tangent vectors. -/
 theorem wedge_two_one_apply (η : SmoothForm I M ℝ 2) (θ : SmoothForm I M ℝ 1) (x : M)
     (u₀ u₁ u₂ : TangentSpace I x) :
-    (η.wedge θ).1 x ![u₀, u₁, u₂] =
-      η.1 x ![u₀, u₁] * θ.1 x ![u₂] - η.1 x ![u₀, u₂] * θ.1 x ![u₁] +
-        η.1 x ![u₁, u₂] * θ.1 x ![u₀] := by
+    (η.wedge θ).val x ![u₀, u₁, u₂] =
+      η.val x ![u₀, u₁] * θ.val x ![u₂] - η.val x ![u₀, u₂] * θ.val x ![u₁] +
+        η.val x ![u₁, u₂] * θ.val x ![u₀] := by
   rw [SmoothForm.wedge_apply]
   have h2 : ∀ f : Fin 2 → TangentSpace I x, f = ![f 0, f 1] := fun f ↦
     funext fun i ↦ by fin_cases i <;> rfl
@@ -532,8 +537,8 @@ theorem wedge_two_one_apply (η : SmoothForm I M ℝ 2) (θ : SmoothForm I M ℝ
   simp_rw [h2 (fun i ↦ ![u₀, u₁, u₂] _), h1 (fun j ↦ ![u₀, u₁, u₂] _)]
   simp only [Nat.factorial_two, Nat.factorial_one, Finset.univ_perm_fin_succ, Finset.sum_map,
     Fintype.sum_prod_type, Fin.sum_univ_three, Fin.sum_univ_two, Fintype.sum_unique]
-  have hswap : ∀ a b : TangentSpace I x, η.1 x ![b, a] = -η.1 x ![a, b] := fun a b ↦ by
-    simpa [Matrix.cons_swap] using (η.1 x).map_swap ![a, b] Fin.zero_ne_one
+  have hswap : ∀ a b : TangentSpace I x, η.val x ![b, a] = -η.val x ![a, b] := fun a b ↦ by
+    simpa [Matrix.cons_swap] using (η.val x).map_swap ![a, b] Fin.zero_ne_one
   have hp1 : (Equiv.Perm.decomposeFin.symm (0, Equiv.swap (0 : Fin 2) 1)) 2 = 1 := by decide
   have hp2 : (Equiv.Perm.decomposeFin.symm (2, Equiv.swap (0 : Fin 2) 1)) 2 = 1 := by decide
   have hp3 : (Equiv.Perm.decomposeFin.symm (1, Equiv.swap (0 : Fin 2) 1)) 2 = 0 := by decide
@@ -546,9 +551,9 @@ omit [FiniteDimensional ℝ E] g in
 /-- Pointwise evaluation of the wedge product of a 1-form and a 2-form on three tangent vectors. -/
 theorem wedge_one_two_apply (θ : SmoothForm I M ℝ 1) (η : SmoothForm I M ℝ 2) (x : M)
     (u₀ u₁ u₂ : TangentSpace I x) :
-    (θ.wedge η).1 x ![u₀, u₁, u₂] =
-      θ.1 x ![u₀] * η.1 x ![u₁, u₂] - θ.1 x ![u₁] * η.1 x ![u₀, u₂] +
-        θ.1 x ![u₂] * η.1 x ![u₀, u₁] := by
+    (θ.wedge η).val x ![u₀, u₁, u₂] =
+      θ.val x ![u₀] * η.val x ![u₁, u₂] - θ.val x ![u₁] * η.val x ![u₀, u₂] +
+        θ.val x ![u₂] * η.val x ![u₀, u₁] := by
   have hcomm := SmoothForm.wedge_comm θ η x ![u₀, u₁, u₂]
   have hcast : (![u₀, u₁, u₂] ∘ Fin.cast (Nat.add_comm 2 1) :
       Fin (2 + 1) → TangentSpace I x) = ![u₀, u₁, u₂] :=

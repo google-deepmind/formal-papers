@@ -687,10 +687,10 @@ theorem nonsingular_algebraic_tfae {n K : Type*} [Fintype n] [DecidableEq n] [Fi
     exact forall_congr' fun x ↦ by rw [mem_nullSpace_iff]
   -- Step 2: Column/row linear independence and non-vanishing determinant ↔ full rank / unit.
   tfae_have 5 ↔ 11 := by
-    rw [rank_eq_finrank_span_cols, linearIndependent_iff_card_eq_finrank_span, Set.finrank,
+    rw [← finrank_span_range_col, linearIndependent_iff_card_eq_finrank_span, Set.finrank,
       eq_comm]
   tfae_have 6 ↔ 11 := by
-    rw [rank_eq_finrank_span_row, linearIndependent_iff_card_eq_finrank_span, Set.finrank,
+    rw [← finrank_span_range_row, linearIndependent_iff_card_eq_finrank_span, Set.finrank,
       eq_comm]
   tfae_have 1 ↔ 7 := by
     rw [isUnit_iff_isUnit_det, isUnit_iff_ne_zero]

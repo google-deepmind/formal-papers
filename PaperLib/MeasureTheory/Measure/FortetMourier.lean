@@ -69,6 +69,12 @@ Measures and their Applications to Structured Population Models*, Cambridge Univ
   `MeasureTheory.FortetMourierMeasure.withDensityBounded`,
   `MeasureTheory.FortetMourierMeasure.withDensityBoundedCLM`,
   `MeasureTheory.FortetMourierMeasure.norm_withDensityBounded_boundedLipschitz_le`.
+
+## References
+
+* Sander C. Hille, Rainey Lyons, Adrian Muntean, *Invariance properties of the solution operator
+  for measure-valued semilinear transport equations*, arXiv:2501.18026 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

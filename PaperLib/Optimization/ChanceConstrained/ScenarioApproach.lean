@@ -182,9 +182,9 @@ private lemma subsetSplitEquiv_snd_forall_iff {Ξ : Type*} [MeasurableSpace Ξ] 
   let hcard_c : Fintype.card {j : Fin m // j ∉ I} = m - k := by
     rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe, hIk]
   let eIc : Fin (m - k) ≃ {j : Fin m // j ∉ I} := (Fintype.equivFinOfCardEq hcard_c).symm
-  have happly : ∀ q : Fin (m - k), (subsetSplitEquiv Ξ I hIk D).2 q = D (eIc q).1 := fun _ ↦ rfl
+  have happly : ∀ q : Fin (m - k), (subsetSplitEquiv Ξ I hIk D).2 q = D (eIc q).val := fun _ ↦ rfl
   simp only [happly]
-  refine ⟨fun h j hj ↦ ?_, fun h q ↦ h (eIc q).1 (eIc q).2⟩
+  refine ⟨fun h j hj ↦ ?_, fun h q ↦ h (eIc q).val (eIc q).property⟩
   have hq := h (eIc.symm ⟨j, hj⟩)
   rwa [eIc.apply_symm_apply] at hq
 
@@ -469,7 +469,7 @@ theorem prob_violationProb_gt_le_scenarioTailBound_of_card_le {Xset : Set X} {J 
     (hsol : ∀ k, k ≤ d ∨ k = N →
       Measurable fun D' : Fin k → Ξ ↦ scenarioSolution Xset J g D' Finset.univ)
     (hSk_meas : ∀ k : Fin (d + 1),
-      MeasurableSet {D' : Fin k.1 → Ξ |
+      MeasurableSet {D' : Fin k.val → Ξ |
         (∃ x, IsScenarioUniqueMinimizer Xset J g D' Finset.univ x) ∧
           supportConstraints Xset J g D' = Finset.univ})
     {ε : ℝ} (hε : ε ∈ Set.Icc (0 : ℝ) 1) :
@@ -479,14 +479,14 @@ theorem prob_violationProb_gt_le_scenarioTailBound_of_card_le {Xset : Set X} {J 
   by_cases hdN : d ≤ N
   · let V_k : (k : ℕ) → (Fin k → Ξ) → ℝ := fun _ D' ↦
       violationProb Phat g (scenarioSolution Xset J g D' Finset.univ)
-    let S_k : ∀ k : Fin (d + 1), Set (Fin k.1 → Ξ) := fun k ↦
+    let S_k : ∀ k : Fin (d + 1), Set (Fin k.val → Ξ) := fun k ↦
       {D' | (∃ x, IsScenarioUniqueMinimizer Xset J g D' Finset.univ x) ∧
         supportConstraints Xset J g D' = Finset.univ}
     let μ : Fin (d + 1) → Measure ℝ := fun k ↦
-      Measure.map (V_k k.1) ((Measure.pi fun _ : Fin k.1 ↦ Phat).restrict (S_k k))
-    have hV_k_meas : ∀ k : Fin (d + 1), Measurable (V_k k.1) := fun k ↦
+      Measure.map (V_k k.val) ((Measure.pi fun _ : Fin k.val ↦ Phat).restrict (S_k k))
+    have hV_k_meas : ∀ k : Fin (d + 1), Measurable (V_k k.val) := fun k ↦
       measurable_violationProb_scenarioSolution Xset J g Phat hm_joint Finset.univ
-        (hsol k.1 (Or.inl (Nat.lt_succ_iff.mp k.2)))
+        (hsol k.val (Or.inl (Nat.lt_succ_iff.mp k.isLt)))
     have hfin : ∀ k : Fin (d + 1), IsFiniteMeasure (μ k) := fun k ↦ by
       dsimp only [μ]
       infer_instance
@@ -546,21 +546,21 @@ theorem prob_violationProb_gt_le_scenarioTailBound_of_card_le {Xset : Set X} {J 
             (∀ j ∉ I, g (scenarioSolution Xset J g D I) (D j) ≤ 0) ∧
             V_k I.card (subsample D I) ∈ B}
         (∀ I : Finset (Fin m), I.card ≤ d → MeasurableSet (E_I I)) ∧
-        (∑ k : Fin (d + 1), (m.choose k.1 : ℝ) *
-          ∫ u in B, (1 - u) ^ (m - k.1) ∂(μ k)) =
+        (∑ k : Fin (d + 1), (m.choose k.val : ℝ) *
+          ∫ u in B, (1 - u) ^ (m - k.val) ∂(μ k)) =
         (Measure.pi fun _ : Fin m ↦ Phat).real
           (⋃ I ∈ Finset.univ.filter (fun I : Finset (Fin m) ↦ I.card ≤ d), E_I I) := by
       intro m hm B hBm E_I
-      have hterm : ∀ (k : Fin (d + 1)) (I : Finset (Fin m)) (hIk : I.card = k.1),
+      have hterm : ∀ (k : Fin (d + 1)) (I : Finset (Fin m)) (hIk : I.card = k.val),
           MeasurableSet (E_I I) ∧
           (Measure.pi fun _ : Fin m ↦ Phat).real (E_I I) =
-            ∫ u in B, (1 - u) ^ (m - k.1) ∂(μ k) := by
+            ∫ u in B, (1 - u) ^ (m - k.val) ∂(μ k) := by
         intro k I hIk
-        let A_k : Set (Fin k.1 → Ξ) := S_k k ∩ (V_k k.1) ⁻¹' B
+        let A_k : Set (Fin k.val → Ξ) := S_k k ∩ (V_k k.val) ⁻¹' B
         have hAm : MeasurableSet A_k := (hSk_meas k).inter (hBm.preimage (hV_k_meas k))
         obtain ⟨hEm, hprob⟩ := measureReal_subsetSplit_event Xset J g Phat hm_joint I hIk
-          (hsol k.1 (Or.inl (Nat.lt_succ_iff.mp k.2))) hAm
-        let eCast : (Fin k.1 → Ξ) ≃ᵐ (Fin I.card → Ξ) :=
+          (hsol k.val (Or.inl (Nat.lt_succ_iff.mp k.isLt))) hAm
+        let eCast : (Fin k.val → Ξ) ≃ᵐ (Fin I.card → Ξ) :=
           MeasurableEquiv.piCongrLeft (fun _ ↦ Ξ) (finCongr hIk.symm)
         have hset_eq : E_I I =
             {D : Fin m → Ξ | (eCast.symm (subsample D I)) ∈ A_k ∧
@@ -577,11 +577,11 @@ theorem prob_violationProb_gt_le_scenarioTailBound_of_card_le {Xset : Set X} {J 
           tauto
         rw [hset_eq]
         refine ⟨hEm, hprob.trans ?_⟩
-        have hmap_eq : ∫ u in B, (1 - u) ^ (m - k.1) ∂(μ k) =
-            ∫ D' in (V_k k.1) ⁻¹' B, (1 - V_k k.1 D') ^ (m - k.1)
-              ∂((Measure.pi fun _ : Fin k.1 ↦ Phat).restrict (S_k k)) := by
+        have hmap_eq : ∫ u in B, (1 - u) ^ (m - k.val) ∂(μ k) =
+            ∫ D' in (V_k k.val) ⁻¹' B, (1 - V_k k.val D') ^ (m - k.val)
+              ∂((Measure.pi fun _ : Fin k.val ↦ Phat).restrict (S_k k)) := by
           refine setIntegral_map hBm ?_ (hV_k_meas k).aemeasurable
-          exact ((continuous_const.sub continuous_id).pow (m - k.1)).aestronglyMeasurable
+          exact ((continuous_const.sub continuous_id).pow (m - k.val)).aestronglyMeasurable
         rw [hmap_eq, Measure.restrict_restrict (hBm.preimage (hV_k_meas k)), inter_comm]
       have hE_meas : ∀ I : Finset (Fin m), I.card ≤ d → MeasurableSet (E_I I) := fun I hI ↦
         (hterm ⟨I.card, Nat.lt_succ_of_le hI⟩ I rfl).1
@@ -613,7 +613,7 @@ theorem prob_violationProb_gt_le_scenarioTailBound_of_card_le {Xset : Set X} {J 
           (fun I _ ↦ measure_ne_top _ _)
       rw [hbi]
       have hpow_disj : Set.PairwiseDisjoint ↑(Finset.univ : Finset (Fin (d + 1)))
-          (fun k : Fin (d + 1) ↦ (Finset.univ : Finset (Fin m)).powersetCard k.1) := by
+          (fun k : Fin (d + 1) ↦ (Finset.univ : Finset (Fin m)).powersetCard k.val) := by
         intro k₁ _ k₂ _ hne
         dsimp only [Function.onFun]
         rw [Finset.disjoint_left]
@@ -622,24 +622,24 @@ theorem prob_violationProb_gt_le_scenarioTailBound_of_card_le {Xset : Set X} {J 
         exact hne (Fin.ext (hI₁.2.symm.trans hI₂.2))
       have hpow_eq : Finset.univ.filter (fun I : Finset (Fin m) ↦ I.card ≤ d) =
           Finset.univ.biUnion
-            (fun k : Fin (d + 1) ↦ (Finset.univ : Finset (Fin m)).powersetCard k.1) := by
+            (fun k : Fin (d + 1) ↦ (Finset.univ : Finset (Fin m)).powersetCard k.val) := by
         ext I
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion,
           Finset.mem_powersetCard]
         exact ⟨fun h ↦ ⟨⟨I.card, Nat.lt_succ_of_le h⟩, ⟨Finset.subset_univ _, rfl⟩⟩,
-          fun ⟨k, _, hk⟩ ↦ hk ▸ Nat.lt_succ_iff.mp k.2⟩
+          fun ⟨k, _, hk⟩ ↦ hk ▸ Nat.lt_succ_iff.mp k.isLt⟩
       rw [hpow_eq, Finset.sum_biUnion hpow_disj]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hcongr : ∑ I ∈ (Finset.univ : Finset (Fin m)).powersetCard k.1,
+      have hcongr : ∑ I ∈ (Finset.univ : Finset (Fin m)).powersetCard k.val,
           (Measure.pi fun _ : Fin m ↦ Phat).real (E_I I) =
-          ∑ _I ∈ (Finset.univ : Finset (Fin m)).powersetCard k.1,
-            ∫ u in B, (1 - u) ^ (m - k.1) ∂(μ k) := by
+          ∑ _I ∈ (Finset.univ : Finset (Fin m)).powersetCard k.val,
+            ∫ u in B, (1 - u) ^ (m - k.val) ∂(μ k) := by
         refine Finset.sum_congr rfl fun I hI ↦ ?_
         exact (hterm k I (Finset.mem_powersetCard.mp hI).2).2
       rw [hcongr, Finset.sum_const, Finset.card_powersetCard, Finset.card_fin, nsmul_eq_mul]
     have hmom : ∀ m ≥ d,
-        (∑ k : Fin (d + 1), (m.choose k.1 : ℝ) *
-          ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) ^ (m - k.1) ∂(μ k)) = 1 := by
+        (∑ k : Fin (d + 1), (m.choose k.val : ℝ) *
+          ∫ u in Set.Icc (0 : ℝ) 1, (1 - u) ^ (m - k.val) ∂(μ k)) = 1 := by
       intro m hm
       obtain ⟨hE_meas, hsum⟩ := hsplit_sum hm measurableSet_Icc
       rw [hsum]
@@ -750,7 +750,7 @@ theorem prob_violationProb_gt_le_scenarioTailBound {Xset : Set X} (hX : Convex �
     (hsol : ∀ k, k ≤ Module.finrank ℝ X ∨ k = N →
       Measurable fun D' : Fin k → Ξ ↦ scenarioSolution Xset J g D' Finset.univ)
     (hSk_meas : ∀ k : Fin (Module.finrank ℝ X + 1),
-      MeasurableSet {D' : Fin k.1 → Ξ |
+      MeasurableSet {D' : Fin k.val → Ξ |
         (∃ x, IsScenarioUniqueMinimizer Xset J g D' Finset.univ x) ∧
           supportConstraints Xset J g D' = Finset.univ})
     {ε : ℝ} (hε : ε ∈ Set.Icc (0 : ℝ) 1) :
@@ -790,7 +790,7 @@ theorem prob_violationProb_gt_le_scenarioTailBound_rvd {Xset : Set X} (hX : Conv
     (hsol : ∀ k, k ≤ Module.finrank ℝ X ∨ k = N →
       Measurable fun D' : Fin k → Ξ ↦ scenarioSolution Xset J g D' Finset.univ)
     (hSk_meas : ∀ k : Fin (Module.finrank ℝ X + 1),
-      MeasurableSet {D' : Fin k.1 → Ξ |
+      MeasurableSet {D' : Fin k.val → Ξ |
         (∃ x, IsScenarioUniqueMinimizer Xset J g D' Finset.univ x) ∧
           supportConstraints Xset J g D' = Finset.univ})
     {P : Measure Ξ} (hP : P ∈ rvdAmbiguityBall Phat M) {ε : ℝ} (hε : ε ∈ Set.Icc (0 : ℝ) 1) :
@@ -820,7 +820,7 @@ theorem expectedViolationProb_scenario_le_rvd {Xset : Set X} (hX : Convex ℝ Xs
     (hsol : ∀ k, k ≤ Module.finrank ℝ X ∨ k = N →
       Measurable fun D' : Fin k → Ξ ↦ scenarioSolution Xset J g D' Finset.univ)
     (hSk_meas : ∀ k : Fin (Module.finrank ℝ X + 1),
-      MeasurableSet {D' : Fin k.1 → Ξ |
+      MeasurableSet {D' : Fin k.val → Ξ |
         (∃ x, IsScenarioUniqueMinimizer Xset J g D' Finset.univ x) ∧
           supportConstraints Xset J g D' = Finset.univ})
     {P : Measure Ξ} (hP : P ∈ rvdAmbiguityBall Phat M) :

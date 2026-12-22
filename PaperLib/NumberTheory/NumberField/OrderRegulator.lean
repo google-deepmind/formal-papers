@@ -54,6 +54,11 @@ regulator bound $R(O) \ge \frac{1}{16}\bigl(\log(\Delta(O) / 4)\bigr)^2$:
   `NumberField.OrderRegulator.CubicWitnessField`,
   `NumberField.OrderRegulator.cusick_bound_maximal_cubicWitnessField`,
   `NumberField.OrderRegulator.cusick_bound_intAddMulOrder_two`
+
+## References
+
+* Nguyen-Thi Dang, Nihar Gargava, Jialun Li, *Density of shapes of periodic tori in the cubic
+  case*, arXiv:2502.12754 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,7 +104,7 @@ private lemma inv_mem_toRingOfIntegers_of_mem (O : NumberFieldOrder K) {u : (�
   have hq : aeval (u : 𝓞 K) p.divX ∈ O.toRingOfIntegers := by
     have hmap := (aeval_algHom_apply O.toRingOfIntegers.val
       (⟨(u : 𝓞 K), hu⟩ : O.toRingOfIntegers) p.divX).symm
-    simpa [hmap] using (aeval (⟨(u : 𝓞 K), hu⟩ : O.toRingOfIntegers) p.divX).2
+    simpa [hmap] using (aeval (⟨(u : 𝓞 K), hu⟩ : O.toRingOfIntegers) p.divX).property
   have hc2 : (algebraMap ℤ (𝓞 K) (p.coeff 0)) ^ 2 = 1 := by
     rcases TauCeti.NumberField.Units.coeff_zero_minpoly_eq_one_or_neg_one u with hc | hc <;>
       { dsimp [p]; rw [hc]; simp }
@@ -114,7 +119,8 @@ private lemma inv_mem_toRingOfIntegers_of_mem (O : NumberFieldOrder K) {u : (�
 @[simp, grind =] theorem mem_unitSubgroup_iff (O : NumberFieldOrder K) {u : (𝓞 K)ˣ} :
     u ∈ O.unitSubgroup ↔ ((u : 𝓞 K) : K) ∈ O.toSubalgebra := by
   rw [unitSubgroup_def]
-  refine ⟨fun ⟨w, hw⟩ ↦ hw ▸ O.mem_toRingOfIntegers.mp (w : O.toRingOfIntegers).2, fun hu ↦ ?_⟩
+  refine ⟨fun ⟨w, hw⟩ ↦ hw ▸ O.mem_toRingOfIntegers.mp (w : O.toRingOfIntegers).property,
+    fun hu ↦ ?_⟩
   have h₁ : (u : 𝓞 K) ∈ O.toRingOfIntegers := O.mem_toRingOfIntegers.mpr hu
   exact ⟨⟨⟨u, h₁⟩, ⟨(u⁻¹ : (𝓞 K)ˣ), O.inv_mem_toRingOfIntegers_of_mem h₁⟩,
     Subtype.ext u.mul_inv, Subtype.ext u.inv_mul⟩, Units.ext rfl⟩
@@ -127,7 +133,7 @@ theorem neg_one_mem_unitSubgroup (O : NumberFieldOrder K) : (-1 : (𝓞 K)ˣ) �
 @[simp] theorem unitSubgroup_maximal : (maximalNumberFieldOrder K).unitSubgroup = ⊤ := by
   ext u
   simp only [mem_unitSubgroup_iff, maximalNumberFieldOrder_toSubalgebra, Subgroup.mem_top, iff_true]
-  exact (u : 𝓞 K).2
+  exact (u : 𝓞 K).property
 
 /-- Inclusion of orders induces inclusion of their embedded unit subgroups. -/
 theorem unitSubgroup_mono {O₁ O₂ : NumberFieldOrder K} (h : O₁.toSubalgebra ≤ O₂.toSubalgebra) :
@@ -136,15 +142,15 @@ theorem unitSubgroup_mono {O₁ O₂ : NumberFieldOrder K} (h : O₁.toSubalgebr
 
 /-- The canonical multiplicative isomorphism `O.toSubalgebraˣ ≃* O.unitSubgroup`. -/
 def unitsMulEquivUnitSubgroup (O : NumberFieldOrder K) : O.toSubalgebraˣ ≃* O.unitSubgroup where
-  toFun u := ⟨⟨⟨(u : O.toSubalgebra), O.le_ringOfIntegers (u : O.toSubalgebra).2⟩,
+  toFun u := ⟨⟨⟨(u : O.toSubalgebra), O.le_ringOfIntegers (u : O.toSubalgebra).property⟩,
     ⟨((u⁻¹ : O.toSubalgebraˣ) : O.toSubalgebra),
-      O.le_ringOfIntegers ((u⁻¹ : O.toSubalgebraˣ) : O.toSubalgebra).2⟩,
+      O.le_ringOfIntegers ((u⁻¹ : O.toSubalgebraˣ) : O.toSubalgebra).property⟩,
     RingOfIntegers.ext <| by push_cast; exact congrArg Subtype.val u.mul_inv,
     RingOfIntegers.ext <| by push_cast; exact congrArg Subtype.val u.inv_mul⟩,
-    O.mem_unitSubgroup_iff.mpr (u : O.toSubalgebra).2⟩
-  invFun u := ⟨⟨((u : (𝓞 K)ˣ) : K), O.mem_unitSubgroup_iff.mp u.2⟩,
+    O.mem_unitSubgroup_iff.mpr (u : O.toSubalgebra).property⟩
+  invFun u := ⟨⟨((u : (𝓞 K)ˣ) : K), O.mem_unitSubgroup_iff.mp u.property⟩,
     ⟨((((u : (𝓞 K)ˣ)⁻¹ : (𝓞 K)ˣ) : 𝓞 K) : K),
-      O.mem_unitSubgroup_iff.mp (O.unitSubgroup.inv_mem u.2)⟩,
+      O.mem_unitSubgroup_iff.mp (O.unitSubgroup.inv_mem u.property)⟩,
     Subtype.ext (by simp), Subtype.ext (by simp)⟩
   left_inv _ := Units.ext (Subtype.ext rfl)
   right_inv _ := Subtype.ext (Units.ext (RingOfIntegers.ext rfl))
@@ -262,18 +268,22 @@ private theorem neg_one_mem_torsion_units : (-1 : (𝓞 K)ˣ) ∈ torsion K :=
 section TotallyReal
 variable [IsTotallyReal K]
 
+private theorem torsion_eq_one_or_neg_one_of_isTotallyReal (x : torsion K) :
+    (x : (𝓞 K)ˣ) = 1 ∨ (x : (𝓞 K)ˣ) = -1 :=
+  TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_torsionOrder_eq_two
+    (TauCeti.NumberField.Units.torsionOrder_eq_two_of_isReal
+      (IsTotallyReal.isReal (w₀ (K := K)))) x
+
 /-- In a totally real number field, every torsion unit of `𝓞 K` belongs to `O.unitSubgroup`. -/
 theorem torsion_le_unitSubgroup (O : NumberFieldOrder K) :
     torsion K ≤ O.unitSubgroup := fun u hu ↦ by
-  rcases TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_isReal
-      (IsTotallyReal.isReal (w₀ (K := K))) ⟨u, hu⟩ with h | h
+  rcases torsion_eq_one_or_neg_one_of_isTotallyReal ⟨u, hu⟩ with h | h
   · change u = 1 at h; rw [h]; exact O.unitSubgroup.one_mem
   · change u = -1 at h; rw [h]; exact O.neg_one_mem_unitSubgroup
 
 private theorem torsion_eq_zpowers_neg_one : torsion K = Subgroup.zpowers (-1 : (𝓞 K)ˣ) := by
   refine le_antisymm (fun u hu ↦ ?_) (Subgroup.zpowers_le.mpr neg_one_mem_torsion_units)
-  rcases TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_isReal
-      (IsTotallyReal.isReal (w₀ (K := K))) ⟨u, hu⟩ with h | h
+  rcases torsion_eq_one_or_neg_one_of_isTotallyReal ⟨u, hu⟩ with h | h
   · change u = 1 at h; rw [h]; exact Subgroup.one_mem _
   · change u = -1 at h; rw [h]; exact Subgroup.mem_zpowers _
 
@@ -290,8 +300,7 @@ private theorem torsion_eq_zpowers_neg_one : torsion K = Subgroup.zpowers (-1 : 
       refine (pow_eq_one_iff_of_nonneg (apply_nonneg w _) hm_pos.ne').mp ?_
       rw [← norm_embedding_eq, ← norm_pow, ← map_pow, ← RingOfIntegers.coe_eq_algebraMap,
         ← map_pow, ← Units.val_pow_eq_pow_val, hm1]; simp
-    rcases TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_isReal
-        (IsTotallyReal.isReal (w₀ (K := K))) ⟨φ u, hu'⟩ with h | h
+    rcases torsion_eq_one_or_neg_one_of_isTotallyReal ⟨φ u, hu'⟩ with h | h
     · exact Or.inl (hφ_inj (by change φ u = 1 at h; simpa [φ] using h))
     · change φ u = -1 at h; exact Or.inr (hφ_inj (h.trans (by ext; simp [φ])))
   · rintro (rfl | rfl)
@@ -339,7 +348,7 @@ private theorem prodIntUnitsToOrderUnits_bijective (O : NumberFieldOrder K) {n :
       Int.cast_injective) (mul_left_cancel heq))
   · intro u
     have hmem : logEmbedding K (Additive.ofMul (φ u)) ∈ O.logUnitLattice :=
-      O.mem_logUnitLattice_iff.mpr ⟨φ u, (O.unitsMulEquivUnitSubgroup u).2, rfl⟩
+      O.mem_logUnitLattice_iff.mpr ⟨φ u, (O.unitsMulEquivUnitSubgroup u).property, rfl⟩
     let c : Fin n → ℤ := fun i ↦ b.repr ⟨logEmbedding K (Additive.ofMul (φ u)), hmem⟩ i
     have hsum : ∑ i, c i • (b i : logSpace K) = logEmbedding K (Additive.ofMul (φ u)) := by
       have h := congrArg Subtype.val (b.sum_repr ⟨logEmbedding K (Additive.ofMul (φ u)), hmem⟩)
@@ -348,8 +357,7 @@ private theorem prodIntUnitsToOrderUnits_bijective (O : NumberFieldOrder K) {n :
     have hker : φ (p⁻¹ * u) ∈ torsion K := by
       rw [← dirichletUnitTheorem.logEmbedding_eq_zero_iff, map_mul, map_inv, ofMul_mul, ofMul_inv,
         map_add, map_neg, hlog_prod c, hsum, neg_add_cancel]
-    rcases TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_isReal
-        (IsTotallyReal.isReal (w₀ (K := K))) ⟨φ (p⁻¹ * u), hker⟩ with h1 | h1
+    rcases torsion_eq_one_or_neg_one_of_isTotallyReal ⟨φ (p⁻¹ * u), hker⟩ with h1 | h1
     · refine ⟨(Multiplicative.ofAdd c, 1), ?_⟩
       rw [prodIntUnitsToOrderUnits_apply, toAdd_ofAdd, map_one, mul_one]
       change φ (p⁻¹ * u) = 1 at h1
@@ -369,7 +377,7 @@ private theorem exists_bijective_prodIntUnitsToOrderUnits (O : NumberFieldOrder 
   have hex : ∀ i, ∃ v : O.toSubalgebraˣ,
       logEmbedding K (Additive.ofMul (O.unitsMulEquivUnitSubgroup v : (𝓞 K)ˣ)) =
         (b i : logSpace K) := fun i ↦ by
-    obtain ⟨u, hu, hbu⟩ := O.mem_logUnitLattice_iff.mp (b i).2
+    obtain ⟨u, hu, hbu⟩ := O.mem_logUnitLattice_iff.mp (b i).property
     exact ⟨O.unitsMulEquivUnitSubgroup.symm ⟨u, hu⟩, by
       rw [show (O.unitsMulEquivUnitSubgroup (O.unitsMulEquivUnitSubgroup.symm ⟨u, hu⟩) : (𝓞 K)ˣ) = u
         from congrArg Subtype.val (O.unitsMulEquivUnitSubgroup.apply_symm_apply ⟨u, hu⟩), hbu]⟩
@@ -527,7 +535,7 @@ theorem regOfFamily_eq_index_mul_regulator (O : NumberFieldOrder K)
     fun i ↦ (O.unitsMulEquivUnitSubgroup (u i) : (𝓞 K)ˣ)
   let H : Subgroup (𝓞 K)ˣ := Subgroup.closure (Set.range u') ⊔ torsion K
   have hHO : H ≤ O.unitSubgroup := sup_le (Subgroup.closure_le _ |>.mpr <| by
-    rintro _ ⟨i, rfl⟩; exact (O.unitsMulEquivUnitSubgroup (u i)).2) O.torsion_le_unitSubgroup
+    rintro _ ⟨i, rfl⟩; exact (O.unitsMulEquivUnitSubgroup (u i)).property) O.torsion_le_unitSubgroup
   have hregK : regOfFamily u' = (H.index : ℝ) * NumberField.Units.regulator K :=
     (div_eq_iff (NumberField.Units.regulator_ne_zero K)).mp (regOfFamily_div_regulator u')
   let e : O.toSubalgebraˣ ≃* O.unitSubgroup := O.unitsMulEquivUnitSubgroup
@@ -602,7 +610,7 @@ theorem covolume_euclideanLogUnitLattice (O : NumberFieldOrder K) :
   have hmem_max : ∀ x : TauCeti.euclideanLogSpace K, x ∈ TauCeti.euclideanUnitLattice K ↔
       TauCeti.euclideanLogCoordinates K x ∈ unitLattice K := fun x ↦ by
     rw [TauCeti.mem_euclideanUnitLattice_iff, TauCeti.fullUnitLattice_eq_comap]
-    simp only [← SetLike.mem_coe, ZLattice.coe_comap, Set.mem_preimage, LinearEquiv.coe_coe,
+    simp only [← SetLike.mem_coe, ZLattice.coe_comap, Set.mem_preimage, LinearEquiv.coe_toLinearMap,
       LinearEquiv.coe_toContinuousLinearEquiv,
       TauCeti.euclideanLogCoordinates_eq_unitLogCoordinates]
   have hle : O.euclideanLogUnitLattice ≤ TauCeti.euclideanUnitLattice K := fun x hx ↦
@@ -774,7 +782,7 @@ private lemma vandermonde_sq_le_four_mul_exp_of_sorted (s₁ s₂ s₃ : ℝ)
   have habs_le := (abs_vandermonde_three_le_of_abs_ge h12 h23).trans (hexp ▸ hlt2)
   have hsq : ((s₁ - s₂) * (s₁ - s₃) * (s₂ - s₃)) ^ 2 ≤ (2 * Real.exp (y₁ - y₃)) ^ 2 := by
     rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) habs_le 2
-  refine hsq.trans_eq ?_; rw [mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat]; ring
+  refine hsq.trans_eq ?_; rw [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat]; ring
 
 private lemma vandermonde_sq_bound_of_prod_abs_eq_one {r₀ r₁ r₂ : ℝ}
     (h0 : r₀ ≠ 0) (h1 : r₁ ≠ 0) (h2 : r₂ ≠ 0) (hprod : |r₀| * |r₁| * |r₂| = 1) :
@@ -823,7 +831,8 @@ private theorem exists_nonzero_mem_rank_two_zlattice_norm_pow_four_le
   let S : Set (E × E) :=
     {p | p.1 ∈ L ∧ p.2 ∈ L ∧ ‖p.1‖ ^ 2 * ‖p.2‖ ^ 2 - (@inner ℝ E _ p.1 p.2) ^ 2 = V ^ 2}
   let R : ℝ := ‖(b 0 : E)‖ + ‖(b 1 : E)‖; let T : Set (E × E) := {p ∈ S | ‖p.1‖ + ‖p.2‖ ≤ R}
-  have hT_ne : T.Nonempty := ⟨((b 0 : E), (b 1 : E)), ⟨(b 0).2, (b 1).2, hb_det⟩, le_rfl⟩
+  have hT_ne : T.Nonempty :=
+    ⟨((b 0 : E), (b 1 : E)), ⟨(b 0).property, (b 1).property, hb_det⟩, le_rfl⟩
   have hB_fin := L.toAddSubgroup.finite_inter (Metric.isBounded_closedBall (x := (0 : E)) (r := R))
   have hT_fin : T.Finite := (hB_fin.prod hB_fin).subset <| by
     rintro ⟨v₁, v₂⟩ ⟨⟨hv₁, hv₂, -⟩, hsum⟩
@@ -955,7 +964,7 @@ theorem log_norm_sq_ge_of_mem_unitSubgroup_of_cubic (O : NumberFieldOrder K)
     rw [← IsScalarTower.algebraMap_apply ℤ ℚ ℂ, eq_intCast] at hpb
     have hprod_pb := Algebra.discr_powerBasis_eq_prod ℚ ℂ θ.powerBasis ((finCongr hdim).trans eℂ)
     have hgen_θ : θ.powerBasis.gen = (u : K) := θ.powerBasis_gen
-    rw [Complex.ofReal_intCast]; change ((minpoly ℤ θ.1).discr : ℂ) = _
+    rw [Complex.ofReal_intCast]; change ((minpoly ℤ θ.val).discr : ℂ) = _
     rw [← hpb, hprod_pb, hgen_θ]
     have hg' : ∀ i : Fin θ.powerBasis.dim, ((finCongr hdim).trans eℂ) i (u : K) =
         (σ (finCongr hdim i) (u : K) : ℂ) := fun _ ↦ rfl
@@ -1068,7 +1077,7 @@ scoped instance instCharZeroCubicWitnessField : CharZero CubicWitnessField :=
 private def cubicWitnessAlgEquiv :
     AdjoinRoot (X ^ 3 - 4 * X - 1 : ℚ[X]) ≃ₐ[ℚ] CubicWitnessField :=
   let _ : Fact (Irreducible (X ^ 3 - 4 * X - 1 : ℚ[X])) := ⟨irreducible_cubicWitnessPoly⟩
-  { RingEquiv.refl _ with commutes' := fun q ↦ RingHom.congr_fun rfl q }
+  AlgEquiv.ofCommutes (RingEquiv.refl _) fun _ ↦ rfl
 
 /-- `CubicWitnessField` has degree `3` over `ℚ`. -/
 theorem finrank_cubicWitnessField : Module.finrank ℚ CubicWitnessField = 3 := by
@@ -1116,7 +1125,7 @@ theorem discr_cubicWitnessField : _root_.NumberField.discr CubicWitnessField = 2
   have hp_discr : pℤ.discr = 229 := by
     dsimp [pℤ]; rw [Polynomial.discr_of_degree_eq_three (by compute_degree <;> norm_num)]
     norm_num [coeff_sub, coeff_X_pow, coeff_X, coeff_one, coeff_ofNat_mul]
-  have hsf : Squarefree (minpoly ℤ θ.1).discr := by
+  have hsf : Squarefree (minpoly ℤ θ.val).discr := by
     rw [hmin_ℤ, hp_discr]; exact Int.squarefree_natAbs.mp (by norm_num : Nat.Prime 229).squarefree
   have hd := θ.discr_minpoly_eq_index_sq_mul_discr
   rw [hmin_ℤ, hp_discr, θ.index_eq_one_of_squarefree_discr hsf] at hd; norm_num at hd; exact hd.symm

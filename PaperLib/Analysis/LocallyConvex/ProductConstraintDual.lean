@@ -70,6 +70,12 @@ convex and variational analysis:
   `LocallyConvex.not_exists_strongDual_pi_nat_single_eq_one`,
   `LocallyConvex.hasFDerivAt_prodPiMap_sample`,
   `LocallyConvex.sampleNormalMultiplier_witness`.
+
+## References
+
+* Ewa M. Bednarczuk, Krzysztof W. Leśniewski, Krzysztof E. Rutkowski,
+  *Mangasarian-Fromovitz-type constraint qualification and optimality conditions for smooth
+  infinite programming problems*, arXiv:2412.19642 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1063,7 +1069,7 @@ theorem strongDualPiEquivFinsupp_natTwoZeroSubThreeFive :
   refine ⟨hrep, ?_⟩
   rw [hrep]
   ext n
-  simp only [Finsupp.mem_support_iff, Finsupp.add_apply, Finset.mem_insert,
+  simp only [Finsupp.mem_support_iff, add_apply, Finset.mem_insert,
     Finset.mem_singleton, Finsupp.single_apply]
   by_cases h0 : n = 0 <;> by_cases h5 : n = 5 <;> simp [h0, h5, eq_comm]
 

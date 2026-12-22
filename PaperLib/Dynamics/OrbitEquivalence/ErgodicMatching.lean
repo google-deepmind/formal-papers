@@ -177,9 +177,9 @@ private lemma measurableSet_ncard_lt_eq (F : Setoid X) [F.IsCountablyMeasurablyG
       · intro hk
         have hk' : k ≤ hS_fin.toFinset.card := by rwa [← Set.ncard_eq_toFinset_card S hS_fin]
         have hex : ∀ i : Fin k, ∃ m : ℕ,
-            ψ m y ∈ S ∧ {z ∈ hS_fin.toFinset | f z < f (ψ m y)}.card = i.1 := fun i ↦ by
+            ψ m y ∈ S ∧ {z ∈ hS_fin.toFinset | f z < f (ψ m y)}.card = i.val := fun i ↦ by
           obtain ⟨z, hz_mem, hz_card⟩ :=
-            exists_mem_finset_card_lt_eq hf_inj hS_fin.toFinset rfl (i.2.trans_le hk')
+            exists_mem_finset_card_lt_eq hf_inj hS_fin.toFinset rfl (i.isLt.trans_le hk')
           have hzS : z ∈ S := hS_fin.mem_toFinset.1 hz_mem
           obtain ⟨m, rfl⟩ := (hψ_iff y z).1 hzS.1
           exact ⟨m, hzS, hz_card⟩
@@ -247,11 +247,11 @@ theorem measure_preimage_minProj_eq {μ : Measure X}
     · exact absurd hrk (hlt_imp hy₁ hy₂ hlt).ne
     · exact hf_inj heq
     · exact absurd hrk.symm (hlt_imp hy₂ hy₁ hgt).ne
-  have hrk_exists : ∀ (t : X) (j : Fin N), ∃ y : X, F t y ∧ y ∈ Xset j.1 := fun t j ↦ by
+  have hrk_exists : ∀ (t : X) (j : Fin N), ∃ y : X, F t y ∧ y ∈ Xset j.val := fun t j ↦ by
     have hcard_fin : (hfin t).toFinset.card = N := by
       rw [← Set.ncard_eq_toFinset_card _ (hfin t), hcard t]
     obtain ⟨y, hy_mem, hy_card⟩ :=
-      exists_mem_finset_card_lt_eq hf_inj (hfin t).toFinset hcard_fin j.2
+      exists_mem_finset_card_lt_eq hf_inj (hfin t).toFinset hcard_fin j.isLt
     have hty : F t y := (hfin t).mem_toFinset.1 hy_mem
     have hset : {z : X | F y z ∧ f z < f y} = ((hfin t).toFinset.filter fun z ↦ f z < f y) := by
       ext z; simp only [mem_ofPred_eq, Finset.coe_filter, Finite.mem_toFinset]
@@ -260,13 +260,13 @@ theorem measure_preimage_minProj_eq {μ : Measure X}
     dsimp only [Xset, rk]
     rw [mem_ofPred_eq, hset, Set.ncard_coe_finset, hy_card]
   let σ : Fin N → X → X := fun j x ↦ (hrk_exists x j).choose
-  have hσ_spec : ∀ (j : Fin N) (x : X), F x (σ j x) ∧ σ j x ∈ Xset j.1 :=
+  have hσ_spec : ∀ (j : Fin N) (x : X), F x (σ j x) ∧ σ j x ∈ Xset j.val :=
     fun j x ↦ (hrk_exists x j).choose_spec
   let θ : Fin N → PartialBorelEquiv F := fun j ↦
     { toFun := σ j
       invFun := π
       source := T
-      target := Xset j.1
+      target := Xset j.val
       map_source' := fun x _ ↦ (hσ_spec j x).2
       map_target' := fun y _ ↦ minProj_mem_minTransversal F hfin f hf_inj y
       left_inv' := fun x hx ↦
@@ -275,10 +275,10 @@ theorem measure_preimage_minProj_eq {μ : Measure X}
         hrk_unique (hσ_spec j (π y)).1 (F.symm (rel_minProj F hfin f hf_inj y))
           ((hσ_spec j (π y)).2.trans hy.symm)
       measurableSet_source := hT_meas
-      measurableSet_target := hXset_meas j.1
+      measurableSet_target := hXset_meas j.val
       measurable_toFun := fun A hA ↦ by
-        have hpre : (fun x : T ↦ σ j x.1) ⁻¹' A =
-            ⋃ m : ℕ, (fun x : T ↦ ψ m x.1) ⁻¹' (A ∩ Xset j.1) := by
+        have hpre : (fun x : T ↦ σ j x.val) ⁻¹' A =
+            ⋃ m : ℕ, (fun x : T ↦ ψ m x.val) ⁻¹' (A ∩ Xset j.val) := by
           ext ⟨x, hx⟩; simp only [mem_preimage, mem_iUnion, mem_inter_iff]; constructor
           · intro hxA
             obtain ⟨m, hm⟩ := (hψ_iff x (σ j x)).1 (hσ_spec j x).1
@@ -288,8 +288,8 @@ theorem measure_preimage_minProj_eq {μ : Measure X}
             rwa [← hrk_unique hrel (hσ_spec j x).1 (hmX.trans (hσ_spec j x).2.symm)]
         rw [hpre]
         exact MeasurableSet.iUnion fun m ↦
-          (hA.inter (hXset_meas j.1)).preimage ((hψ_meas m).comp measurable_subtype_coe)
-      measurable_invFun := hπ_meas.comp measurable_subtype_coe
+          (hA.inter (hXset_meas j.val)).preimage ((hψ_meas m).comp measurable_subtypeVal)
+      measurable_invFun := hπ_meas.comp measurable_subtypeVal
       rel_toFun := fun x _ ↦ (hσ_spec j x).1 }
   have hpre_eq : π ⁻¹' B = ⋃ j ∈ (Finset.univ : Finset (Fin N)), (θ j).toPartialEquiv '' B := by
     ext y; simp only [mem_preimage, Finset.mem_univ, iUnion_true, mem_iUnion]; constructor
@@ -299,7 +299,7 @@ theorem measure_preimage_minProj_eq {μ : Measure X}
         exact Set.ncard_lt_ncard
           ⟨fun z hz ↦ hz.1, fun hsub ↦ lt_irrefl (f y) (hsub (F.refl y)).2⟩ (hfin y)
       let j : Fin N := ⟨rk y, hrk_lt⟩
-      exact ⟨j, π y, hyB, (θ j).right_inv (rfl : rk y = j.1)⟩
+      exact ⟨j, π y, hyB, (θ j).right_inv (rfl : rk y = j.val)⟩
     · rintro ⟨j, b, hbB, rfl⟩
       have hleft : π ((θ j).toPartialEquiv b) = b := (θ j).left_inv (hB_sub hbB)
       rwa [hleft]
@@ -308,8 +308,8 @@ theorem measure_preimage_minProj_eq {μ : Measure X}
     intro j₁ _ j₂ _ hne
     rw [Function.onFun, Set.disjoint_left]
     rintro _ ⟨b₁, _, rfl⟩ ⟨b₂, _, heq⟩
-    have hrk₁ : rk (σ j₁ b₁) = j₁.1 := (hσ_spec j₁ b₁).2
-    have hrk₂ : rk (σ j₂ b₂) = j₂.1 := (hσ_spec j₂ b₂).2
+    have hrk₁ : rk (σ j₁ b₁) = j₁.val := (hσ_spec j₁ b₁).2
+    have hrk₂ : rk (σ j₂ b₂) = j₂.val := (hσ_spec j₂ b₂).2
     have heq' : σ j₂ b₂ = σ j₁ b₁ := heq
     exact hne (Fin.ext (by rw [← hrk₁, ← heq', hrk₂]))
   rw [hpre_eq, measure_biUnion_finset hdisj fun j _ ↦
@@ -341,9 +341,9 @@ variable {X : Type*} [MeasurableSpace X]
 private lemma measurable_piecewise_disjoint {S : ℕ → Set X} {g : ℕ → X → X}
     (hS_meas : ∀ k, MeasurableSet (S k))
     (hg_inter : ∀ k {U : Set X}, MeasurableSet U → MeasurableSet (S k ∩ g k ⁻¹' U))
-    {f : (⋃ k, S k) → X} (hf_eq : ∀ k (x : (⋃ n, S n)), x.1 ∈ S k → f x = g k x.1) :
+    {f : (⋃ k, S k) → X} (hf_eq : ∀ k (x : (⋃ n, S n)), x.val ∈ S k → f x = g k x.val) :
     Measurable f := fun U hU ↦ by
-  rw [← (MeasurableEmbedding.subtype_coe (MeasurableSet.iUnion hS_meas)).measurableSet_image]
+  rw [← (MeasurableEmbedding.subtypeVal (MeasurableSet.iUnion hS_meas)).measurableSet_image]
   have himg : Subtype.val '' (f ⁻¹' U) = ⋃ k, S k ∩ g k ⁻¹' U := by
     ext x; constructor
     · rintro ⟨⟨x, hx⟩, hxU, rfl⟩
@@ -416,8 +416,8 @@ private lemma target_glueDisjointPartialBorelEquiv {E : Setoid X} (φ : ℕ → 
 
 private def ergodicMatchingStep {E : Setoid X}
     (ψ : ℕ → PartialBorelEquiv E) (A B : Set X) (k : ℕ) : Set X × Set X :=
-  let remA := A \ ⋃ i : Fin k, (ergodicMatchingStep ψ A B i.1).1
-  let remB := B \ ⋃ i : Fin k, (ergodicMatchingStep ψ A B i.1).2
+  let remA := A \ ⋃ i : Fin k, (ergodicMatchingStep ψ A B i.val).1
+  let remB := B \ ⋃ i : Fin k, (ergodicMatchingStep ψ A B i.val).2
   let Ak := remA ∩ ((ψ k).source ∩ ψ k ⁻¹' remB)
   (Ak, ψ k '' Ak)
 termination_by k
@@ -436,7 +436,7 @@ theorem IsErgodic.exists_partialBorelEquiv_ae_eq {μ : Measure X} [IsFiniteMeasu
   let Aseq : ℕ → Set X := fun k ↦ (ergodicMatchingStep ψ A B k).1
   let Bseq : ℕ → Set X := fun k ↦ (ergodicMatchingStep ψ A B k).2
   have hstep : ∀ k, Aseq k =
-      (A \ ⋃ i : Fin k, Aseq i.1) ∩ ((ψ k).source ∩ ψ k ⁻¹' (B \ ⋃ i : Fin k, Bseq i.1)) ∧
+      (A \ ⋃ i : Fin k, Aseq i.val) ∩ ((ψ k).source ∩ ψ k ⁻¹' (B \ ⋃ i : Fin k, Bseq i.val)) ∧
       Bseq k = ψ k '' Aseq k := fun k ↦ by
     dsimp only [Aseq, Bseq]
     rw [ergodicMatchingStep]
@@ -452,10 +452,10 @@ theorem IsErgodic.exists_partialBorelEquiv_ae_eq {μ : Measure X} [IsFiniteMeasu
     induction k using Nat.strong_induction_on with
     | ind n ih =>
       obtain ⟨hAn, hBn⟩ := hstep n
-      have hremA : MeasurableSet (A \ ⋃ i : Fin n, Aseq i.1) :=
-        hA.diff (MeasurableSet.iUnion fun i : Fin n ↦ (ih i.1 i.2).1)
-      have hremB : MeasurableSet (B \ ⋃ i : Fin n, Bseq i.1) :=
-        hB.diff (MeasurableSet.iUnion fun i : Fin n ↦ (ih i.1 i.2).2)
+      have hremA : MeasurableSet (A \ ⋃ i : Fin n, Aseq i.val) :=
+        hA.diff (MeasurableSet.iUnion fun i : Fin n ↦ (ih i.val i.isLt).1)
+      have hremB : MeasurableSet (B \ ⋃ i : Fin n, Bseq i.val) :=
+        hB.diff (MeasurableSet.iUnion fun i : Fin n ↦ (ih i.val i.isLt).2)
       have hAn_meas : MeasurableSet (Aseq n) :=
         hAn ▸ hremA.inter ((ψ n).measurableSet_source_inter_preimage hremB)
       exact ⟨hAn_meas, hBn ▸ (ψ n).measurableSet_image_of_subset_source hAn_meas (hAB_sub n).2.1⟩
@@ -514,9 +514,9 @@ theorem IsErgodic.exists_partialBorelEquiv_ae_eq {μ : Measure X} [IsFiniteMeasu
       rw [(hstep k).1]
       refine ⟨⟨hxAinf.1, fun hmem ↦ ?_⟩, hxk, hyB.1, fun hmem ↦ ?_⟩
       · obtain ⟨i, hxi⟩ := mem_iUnion.1 hmem
-        exact hxAinf.2 (mem_iUnion.2 ⟨i.1, hxi⟩)
+        exact hxAinf.2 (mem_iUnion.2 ⟨i.val, hxi⟩)
       · obtain ⟨i, hyi⟩ := mem_iUnion.1 hmem
-        exact hyB.2 (mem_iUnion.2 ⟨i.1, hyi⟩)
+        exact hyB.2 (mem_iUnion.2 ⟨i.val, hyi⟩)
     exact hxAinf.2 (mem_iUnion.2 ⟨k, hxAk⟩)
   have hAinf_zero : μ Ainf = 0 := by
     rcases herg hS_meas hS_inv with hS0 | hSc0

@@ -80,7 +80,7 @@ private theorem lexWeight_add (m n : Fin 2 →₀ ℕ) :
   apply ofLex.injective
   change (-((m + n) 0 : ℤ), -((m + n) 1 : ℤ)) =
     (-(m 0 : ℤ) + -(n 0 : ℤ), -(m 1 : ℤ) + -(n 1 : ℤ))
-  simp only [Finsupp.add_apply, Nat.cast_add, Prod.mk.injEq]; omega
+  simp only [add_apply, Nat.cast_add, Prod.mk.injEq]; omega
 
 private theorem lexWeight_injective : Function.Injective lexWeight := by
   intro m n h
@@ -402,7 +402,7 @@ private theorem mvLexPolyValuation_sub_leading_lt {k : Type u} [Field k]
   have hr_ne_m : r ≠ m := by
     rintro rfl
     exact MvPolynomial.mem_support_iff.mp hr (by
-      simp only [h, MvPolynomial.coeff_sub, MvPolynomial.coeff_C_mul]; ring)
+      simp only [h, AddMonoidAlgebra.coeff_sub, sub_apply, MvPolynomial.coeff_C_mul]; ring)
   have hr_le : toLex (m 0, m 1) ≤ toLex (r 0, r 1) := by
     by_cases hrf : r ∈ f.support; · exact hminf r hrf
     by_cases hrg : r ∈ g.support; · exact hming r hrg
@@ -426,17 +426,17 @@ noncomputable def residueFieldMvLexEquiv (k : Type u) [Field k] :
       obtain ⟨⟨f, g⟩, hx_eq⟩ := IsLocalization.mk'_surjective
         (nonZeroDivisors (MvPolynomial (Fin 2) k)) (x : FractionRing (MvPolynomial (Fin 2) k))
       dsimp only at hx_eq
-      have hg0 : (g : MvPolynomial (Fin 2) k) ≠ 0 := nonZeroDivisors.ne_zero g.2
+      have hg0 : (g : MvPolynomial (Fin 2) k) ≠ 0 := nonZeroDivisors.ne_zero g.property
       have hf0 : f ≠ 0 := fun hf0 ↦ hx0 (by rw [← hx_eq, hf0, IsLocalization.mk'_zero])
       have hx_div : (x : FractionRing (MvPolynomial (Fin 2) k)) =
           algebraMap (MvPolynomial (Fin 2) k) _ f /
             algebraMap (MvPolynomial (Fin 2) k) _ (g : MvPolynomial (Fin 2) k) := by
         rw [← hx_eq, IsFractionRing.mk'_eq_div]
       have hgv : 0 < mvLexPolyValuation k g :=
-        zero_lt_iff.mpr ((mvLexPolyValuation_eq_zero_iff k).not.mpr hg0)
+        pos_iff_ne_zero.mpr ((mvLexPolyValuation_eq_zero_iff k).not.mpr hg0)
       have hval_le : mvLexPolyValuation k f ≤ mvLexPolyValuation k g := by
         have hv : mvLexValuation k (x : FractionRing (MvPolynomial (Fin 2) k)) ≤ 1 :=
-          (Valuation.mem_valuationSubring_iff _ _).mp x.2
+          (Valuation.mem_valuationSubring_iff _ _).mp x.property
         rw [hx_div, map_div₀, mvLexValuation_algebraMap, mvLexValuation_algebraMap] at hv
         exact (div_le_one₀ hgv).mp hv
       rcases lt_or_eq_of_le hval_le with hlt | heq
@@ -629,7 +629,7 @@ noncomputable def residueFieldTAdicEquiv (k : Type u) [Field k] :
     ⟨RingHom.injective (coeffToTAdicResidue k), fun r ↦ by
       obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective r
       obtain ⟨n, d, hnd⟩ := (Polynomial.idealX k).exists_primeCompl_mul_eq_of_integer
-        (x : RatFunc k) ((Valuation.mem_valuationSubring_iff _ _).mp x.2)
+        (x : RatFunc k) ((Valuation.mem_valuationSubring_iff _ _).mp x.property)
       have hmem (q : k[X]) : algebraMap k[X] (RatFunc k) q ∈ (tAdicValuation k).valuationSubring :=
         (Valuation.mem_valuationSubring_iff _ _).mpr ((Polynomial.idealX k).valuation_le_one q)
       have hres_mul := congr_arg (IsLocalRing.residue _)
@@ -638,7 +638,7 @@ noncomputable def residueFieldTAdicEquiv (k : Type u) [Field k] :
       rw [map_mul, residue_algebraMap_eq_coeffToTAdicResidue,
         residue_algebraMap_eq_coeffToTAdicResidue] at hres_mul
       have hd0 : (d : k[X]).coeff 0 ≠ 0 := fun hc0 ↦
-        d.2 (Ideal.mem_span_singleton.mpr (Polynomial.X_dvd_iff.mpr hc0))
+        d.property (Ideal.mem_span_singleton.mpr (Polynomial.X_dvd_iff.mpr hc0))
       refine ⟨n.coeff 0 / (d : k[X]).coeff 0, ?_⟩
       rw [map_div₀]
       exact (eq_div_of_mul_eq ((map_ne_zero_iff _ (RingHom.injective _)).mpr hd0) hres_mul).symm⟩

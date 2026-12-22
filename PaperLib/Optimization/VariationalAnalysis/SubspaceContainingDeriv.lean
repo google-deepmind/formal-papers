@@ -69,6 +69,12 @@ Gfrerer–Outrata polyhedral normal-cone calculus:
 - `VariationalAnalysis.prodSubmoduleL2_top_bot_mem_scDerivative_normalCone_Iic_zero`,
   `VariationalAnalysis.prodSubmoduleL2_bot_top_mem_scDerivative_normalCone_Iic_zero`,
   `VariationalAnalysis.prodSubmoduleL2_top_top_notMem_scDerivative_normalCone_Iic_zero`.
+
+## References
+
+* Tran T. A. Nghia, Nghia V. Vo, Khoa V. H. Vu, *Nonsmooth Newton methods with effective
+  subspaces for polyhedral regularization*, arXiv:2511.16514 (2025) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -114,11 +120,11 @@ theorem prodSubmoduleL2_eq_preimage (L₁ L₂ : Submodule ℝ H) :
 theorem finrank_prodSubmoduleL2 [Module.Finite ℝ H] (L₁ L₂ : Submodule ℝ H) :
     Module.finrank ℝ (prodSubmoduleL2 L₁ L₂) = Module.finrank ℝ L₁ + Module.finrank ℝ L₂ := by
   let e : prodSubmoduleL2 L₁ L₂ ≃ₗ[ℝ] L₁ × L₂ :=
-    { toFun := fun p ↦ (⟨p.1.fst, p.2.1⟩, ⟨p.1.snd, p.2.2⟩)
-      invFun := fun r ↦ ⟨WithLp.toLp 2 (r.1.1, r.2.1), ⟨r.1.2, r.2.2⟩⟩
+    { toFun := fun p ↦ (⟨p.val.fst, p.property.1⟩, ⟨p.val.snd, p.property.2⟩)
+      invFun := fun r ↦ ⟨WithLp.toLp 2 (r.1.val, r.2.val), ⟨r.1.property, r.2.property⟩⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
-      left_inv := fun p ↦ Subtype.ext (toLp_fst_snd p.1)
+      left_inv := fun p ↦ Subtype.ext (toLp_fst_snd p.val)
       right_inv := fun _ ↦ rfl }
   rw [e.finrank_eq, Module.finrank_prod]
 
@@ -163,13 +169,13 @@ theorem swapSubmoduleL2_swapSubmoduleL2 (S : Submodule ℝ (WithLp 2 (H × H))) 
 theorem finrank_swapSubmoduleL2 (S : Submodule ℝ (WithLp 2 (H × H))) :
     Module.finrank ℝ (swapSubmoduleL2 S) = Module.finrank ℝ S :=
   LinearEquiv.finrank_eq
-    { toFun := fun p ↦ ⟨WithLp.toLp 2 (p.1.snd, p.1.fst), p.2⟩
-      invFun := fun q ↦ ⟨WithLp.toLp 2 (q.1.snd, q.1.fst), by
+    { toFun := fun p ↦ ⟨WithLp.toLp 2 (p.val.snd, p.val.fst), p.property⟩
+      invFun := fun q ↦ ⟨WithLp.toLp 2 (q.val.snd, q.val.fst), by
         simp [mem_swapSubmoduleL2_iff, toLp_fst_snd]⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
-      left_inv := fun p ↦ Subtype.ext (toLp_fst_snd p.1)
-      right_inv := fun q ↦ Subtype.ext (toLp_fst_snd q.1) }
+      left_inv := fun p ↦ Subtype.ext (toLp_fst_snd p.val)
+      right_inv := fun q ↦ Subtype.ext (toLp_fst_snd q.val) }
 
 end ProductSubspacesAlgebra
 
@@ -565,11 +571,12 @@ private lemma exists_pos_forall_notMem_pointedCone {ι : Type*}
     linarith
   choose δ hδ hsep using hex
   by_cases hbad : bad.Nonempty
-  · let δ₀ : ℝ := bad.attach.inf' (Finset.attach_nonempty_iff.mpr hbad) fun S ↦ δ S.1 S.2
-    refine ⟨δ₀, (Finset.lt_inf'_iff _).mpr fun S _ ↦ hδ S.1 S.2, fun S hSI hvnot w hw ↦ ?_⟩
+  · let δ₀ : ℝ := bad.attach.inf' (Finset.attach_nonempty_iff.mpr hbad) fun S ↦ δ S.val S.property
+    refine ⟨δ₀, (Finset.lt_inf'_iff _).mpr fun S _ ↦ hδ S.val S.property, fun S hSI hvnot w hw ↦ ?_⟩
     have hS : S ∈ bad := Finset.mem_filter.mpr ⟨hSI, hvnot⟩
     exact hsep S hS w (hw.trans_le
-      (Finset.inf'_le (fun T : {T // T ∈ bad} ↦ δ T.1 T.2) (Finset.mem_attach bad ⟨S, hS⟩)))
+      (Finset.inf'_le (fun T : {T // T ∈ bad} ↦ δ T.val T.property)
+          (Finset.mem_attach bad ⟨S, hS⟩)))
   · rw [Finset.not_nonempty_iff_eq_empty] at hbad
     refine ⟨1, zero_lt_one, fun S hSI hvnot _ _ ↦ False.elim ?_⟩
     have hS : S ∈ bad := Finset.mem_filter.mpr ⟨hSI, hvnot⟩
@@ -587,12 +594,12 @@ omit [FiniteDimensional ℝ H] in
 private lemma inner_eq_zero_of_mem_pointedCone {ι : Type*} (a : ι → H) (J : Finset ι)
     {v x : H} (hv : v ∈ PointedCone.hull ℝ (a '' (J : Set ι)))
     (hx : ∀ i ∈ J, ⟪a i, x⟫_ℝ = 0) : ⟪v, x⟫_ℝ = 0 := by
-  rw [show a '' (J : Set ι) = Set.range (fun j : J ↦ a j.1) by ext y; simp] at hv
+  rw [show a '' (J : Set ι) = Set.range (fun j : J ↦ a j.val) by ext y; simp] at hv
   obtain ⟨μ, hμ⟩ := (Submodule.mem_span_range_iff_exists_fun (Nonneg ℝ)).mp hv
   rw [← hμ, sum_inner]
   refine Finset.sum_eq_zero fun j _ ↦ ?_
-  change ⟪(μ j : ℝ) • a j.1, x⟫_ℝ = 0
-  rw [real_inner_smul_left, hx j.1 j.2, mul_zero]
+  change ⟪(μ j : ℝ) • a j.val, x⟫_ℝ = 0
+  rw [real_inner_smul_left, hx j.val j.property, mul_zero]
 
 private lemma polyhedralCone_exposedFace_witness {m : ℕ} (a : Fin m → H)
     {v : H} (hv : v ∈ Optimization.polarCone {x : H | ∀ i : Fin m, ⟪a i, x⟫_ℝ ≤ 0})
@@ -748,13 +755,13 @@ theorem exists_polyhedralCone_exposedFace_local_normalCone_iff {m : ℕ} (a : Fi
   have hL_orth_eq : Lᗮ = Submodule.span ℝ (a '' (IF : Set (Fin m))) := by
     rw [hL_eq, Submodule.orthogonal_orthogonal]
   let T : (IF → ℝ) →ₗ[ℝ] Lᗮ :=
-    { toFun := fun c ↦ ⟨∑ j : IF, c j • a j.1, hL_orth_eq ▸ Submodule.sum_mem _ fun j _ ↦
-        Submodule.smul_mem _ (c j) (Submodule.subset_span ⟨j.1, j.2, rfl⟩)⟩
+    { toFun := fun c ↦ ⟨∑ j : IF, c j • a j.val, hL_orth_eq ▸ Submodule.sum_mem _ fun j _ ↦
+        Submodule.smul_mem _ (c j) (Submodule.subset_span ⟨j.val, j.property, rfl⟩)⟩
       map_add' := fun _ _ ↦ Subtype.ext (by simp [add_smul, Finset.sum_add_distrib])
       map_smul' := fun _ _ ↦ Subtype.ext (by simp [Finset.smul_sum, smul_smul]) }
   have hT_surj : LinearMap.range T = ⊤ := Submodule.eq_top_iff'.mpr fun ⟨z, hz⟩ ↦ by
     rw [hL_orth_eq,
-      show a '' (IF : Set (Fin m)) = Set.range (fun j : IF ↦ a j.1) by ext y; simp] at hz
+      show a '' (IF : Set (Fin m)) = Set.range (fun j : IF ↦ a j.val) by ext y; simp] at hz
     obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp hz
     exact ⟨c, Subtype.ext hc⟩
   obtain ⟨Slin, hTS⟩ := LinearMap.exists_rightInverse_of_surjective T hT_surj
@@ -797,7 +804,7 @@ theorem exists_polyhedralCone_exposedFace_local_normalCone_iff {m : ℕ} (a : Fi
       rw [show ⟪a i, x⟫_ℝ = ⟪a i, x₀⟫_ℝ + ⟪a i, x - x₀⟫_ℝ by rw [← inner_add_right, add_sub_cancel],
         hx₀_eq i hi, hdx, add_zero]
     let c : IF → ℝ := Sclm ⟨w - v₀, hwL⟩
-    have hc_sum : ∑ j : IF, c j • a j.1 = w - v₀ :=
+    have hc_sum : ∑ j : IF, c j • a j.val = w - v₀ :=
       congrArg Subtype.val (LinearMap.congr_fun hTS ⟨w - v₀, hwL⟩)
     have hc_bound : ∀ j : IF, |c j| ≤ 1 := fun j ↦ by
       have h1 : |c j| ≤ ‖Sclm‖ * ‖w - v₀‖ :=
@@ -807,10 +814,10 @@ theorem exists_polyhedralCone_exposedFace_local_normalCone_iff {m : ℕ} (a : Fi
       have h3 : ‖Sclm‖ * (1 / (‖Sclm‖ + 1)) ≤ 1 := by
         rw [mul_one_div, div_le_one (by positivity)]; linarith
       exact h1.trans (h2.trans h3)
-    have hw_rep : w = ∑ j : IF, (1 + c j) • a j.1 := by
-      calc w = (∑ j : IF, a j.1) + ∑ j : IF, c j • a j.1 := by
+    have hw_rep : w = ∑ j : IF, (1 + c j) • a j.val := by
+      calc w = (∑ j : IF, a j.val) + ∑ j : IF, c j • a j.val := by
             rw [Finset.sum_coe_sort IF a, hc_sum, add_sub_cancel]
-        _ = ∑ j : IF, (1 + c j) • a j.1 := by
+        _ = ∑ j : IF, (1 + c j) • a j.val := by
             rw [← Finset.sum_add_distrib]
             exact Finset.sum_congr rfl fun j _ ↦ by rw [add_smul, one_smul]
     refine Optimization.mem_normalCone_iff.mpr ⟨fun i ↦ ?_, fun y hyK ↦ ?_⟩
@@ -819,8 +826,8 @@ theorem exists_polyhedralCone_exposedFace_local_normalCone_iff {m : ℕ} (a : Fi
       · exact (h_inact x hx_inact i hi).le
     · rw [hw_rep, sum_inner]
       refine Finset.sum_nonpos fun j _ ↦ ?_
-      rw [real_inner_smul_left, inner_sub_right, hx_act j.1 j.2, sub_zero]
-      exact mul_nonpos_of_nonneg_of_nonpos (by linarith [(abs_le.mp (hc_bound j)).1]) (hyK j.1)
+      rw [real_inner_smul_left, inner_sub_right, hx_act j.val j.property, sub_zero]
+      exact mul_nonpos_of_nonneg_of_nonpos (by linarith [(abs_le.mp (hc_bound j)).1]) (hyK j.val)
 
 omit [FiniteDimensional ℝ H] in
 private lemma mem_normalCone_cone_smul_iff {m : ℕ} (a : Fin m → H) {t : ℝ} (ht : 0 < t)
@@ -1005,29 +1012,29 @@ private lemma posTangentConeAt_halfspaceInter {m : ℕ} (a : Fin m → H) (b : F
       exact (hslack _ hnorm i hi).le
 
 private lemma exists_linearIndependent_coord_bound {ι : Type*} [Finite ι] (g : ι → H) :
-    ∃ M ≥ (0 : ℝ), ∀ (S : Finset ι), LinearIndependent ℝ (fun k : S ↦ g k.1) →
+    ∃ M ≥ (0 : ℝ), ∀ (S : Finset ι), LinearIndependent ℝ (fun k : S ↦ g k.val) →
       ∀ (μ : ι → ℝ), ∀ k ∈ S, |μ k| ≤ M * ‖∑ j ∈ S, μ j • g j‖ := by
   classical
   have := Fintype.ofFinite ι
   let bound : Finset ι → ℝ := fun S ↦
-    if hS : LinearIndependent ℝ (fun k : S ↦ g k.1) then
+    if hS : LinearIndependent ℝ (fun k : S ↦ g k.val) then
       ‖((Module.Basis.span hS).equivFun.toLinearMap).toContinuousLinearMap‖
     else 0
   have hbn : ∀ S, 0 ≤ bound S := fun S ↦ by dsimp only [bound]; split_ifs <;> positivity
   refine ⟨∑ S : Finset ι, bound S, Finset.sum_nonneg fun S _ ↦ hbn S, fun S hS μ k hk ↦ ?_⟩
   let b := Module.Basis.span hS
   let Φ := b.equivFun.toLinearMap.toContinuousLinearMap
-  have hmem : ∑ j ∈ S, μ j • g j ∈ Submodule.span ℝ (Set.range (fun j : S ↦ g j.1)) :=
+  have hmem : ∑ j ∈ S, μ j • g j ∈ Submodule.span ℝ (Set.range (fun j : S ↦ g j.val)) :=
     Submodule.sum_mem _ fun j hj ↦ Submodule.smul_mem _ (μ j) (Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩)
-  have hval : (⟨∑ j ∈ S, μ j • g j, hmem⟩ : Submodule.span ℝ (Set.range (fun j : S ↦ g j.1))) =
-      b.equivFun.symm (fun j : S ↦ μ j.1) := by
+  have hval : (⟨∑ j ∈ S, μ j • g j, hmem⟩ : Submodule.span ℝ (Set.range (fun j : S ↦ g j.val))) =
+      b.equivFun.symm (fun j : S ↦ μ j.val) := by
     apply Subtype.ext
     rw [Module.Basis.equivFun_symm_apply, Submodule.coe_sum]
     simp_rw [Submodule.coe_smul]
     rw [← Finset.sum_coe_sort S (fun j ↦ μ j • g j)]
     exact Finset.sum_congr rfl fun j _ ↦
-      congrArg (μ j.1 • ·) (congrArg Subtype.val (Module.Basis.span_apply hS j)).symm
-  have hcoord : Φ ⟨∑ j ∈ S, μ j • g j, hmem⟩ = fun j : S ↦ μ j.1 := by
+      congrArg (μ j.val • ·) (congrArg Subtype.val (Module.Basis.span_apply hS j)).symm
+  have hcoord : Φ ⟨∑ j ∈ S, μ j • g j, hmem⟩ = fun j : S ↦ μ j.val := by
     change b.equivFun _ = _; rw [hval, b.equivFun.apply_symm_apply]
   have hle : |μ k| ≤ bound S * ‖∑ j ∈ S, μ j • g j‖ := by
     have h1 : |μ k| = ‖Φ ⟨∑ j ∈ S, μ j • g j, hmem⟩ ⟨k, hk⟩‖ := by rw [hcoord]; rfl
@@ -1040,13 +1047,13 @@ private lemma criticalCone_eq_option_halfspace {m : ℕ} (a : Fin m → H) (b : 
     {xBar zBar : H}
     (hzBar : zBar ∈ Optimization.normalCone {x : H | ∀ i, ⟪a i, x⟫_ℝ ≤ b i} xBar) :
     let I₀ : Finset (Fin m) := Finset.univ.filter fun i ↦ ⟪a i, xBar⟫_ℝ = b i
-    let g : Option I₀ → H := fun j ↦ j.elim (-zBar) (fun i ↦ a i.1)
+    let g : Option I₀ → H := fun j ↦ j.elim (-zBar) (fun i ↦ a i.val)
     posTangentConeAt {x : H | ∀ i, ⟪a i, x⟫_ℝ ≤ b i} xBar ∩ {d : H | ⟪zBar, d⟫_ℝ = 0} =
       {d : H | ∀ j : Option I₀, ⟪g j, d⟫_ℝ ≤ 0} := by
   classical
   rw [Optimization.mem_normalCone_iff] at hzBar
   let I₀ : Finset (Fin m) := Finset.univ.filter fun i ↦ ⟪a i, xBar⟫_ℝ = b i
-  let g : Option I₀ → H := fun j ↦ j.elim (-zBar) (fun i ↦ a i.1)
+  let g : Option I₀ → H := fun j ↦ j.elim (-zBar) (fun i ↦ a i.val)
   obtain ⟨c₀, hc₀_nonneg, hc₀_inact, hz_eq⟩ :=
     TauCeti.mem_active_cone_of_forall_inner_le_zero a b hzBar.1 hzBar.2
   have hz_sum : zBar = ∑ i ∈ I₀, c₀ i • a i := by
@@ -1056,7 +1063,7 @@ private lemma criticalCone_eq_option_halfspace {m : ℕ} (a : Fin m → H) (b : 
   rw [posTangentConeAt_halfspaceInter a b hzBar.1]
   ext d; simp only [mem_inter_iff, mem_ofPred_eq, Option.forall]
   refine ⟨fun ⟨hd, hdz⟩ ↦ ⟨by change ⟪-zBar, d⟫_ℝ ≤ 0; rw [inner_neg_left, hdz, neg_zero],
-      fun i ↦ hd i.1 (Finset.mem_filter.mp i.2).2⟩,
+      fun i ↦ hd i.val (Finset.mem_filter.mp i.property).2⟩,
     fun ⟨hneg, hd⟩ ↦ ⟨fun i hi ↦ hd ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩⟩, ?_⟩⟩
   have hle : ⟪zBar, d⟫_ℝ ≤ 0 := by
     rw [hz_sum, sum_inner]
@@ -1079,7 +1086,7 @@ private lemma exists_polyhedral_local_normalCone_eq_criticalCone {m : ℕ} (a : 
   let K : Set H := posTangentConeAt C xBar ∩ {d : H | ⟪zBar, d⟫_ℝ = 0}
   have hzBar' := Optimization.mem_normalCone_iff.mp hzBar
   let I₀ : Finset (Fin m) := Finset.univ.filter fun i ↦ ⟪a i, xBar⟫_ℝ = b i
-  let g : Option I₀ → H := fun j ↦ j.elim (-zBar) (fun i ↦ a i.1)
+  let g : Option I₀ → H := fun j ↦ j.elim (-zBar) (fun i ↦ a i.val)
   have htan : posTangentConeAt C xBar = {d : H | ∀ i ∈ I₀, ⟪a i, d⟫_ℝ ≤ 0} := by
     rw [posTangentConeAt_halfspaceInter a b hzBar'.1]; ext d; simp [I₀]
   have hK_eq : K = {d : H | ∀ j : Option I₀, ⟪g j, d⟫_ℝ ≤ 0} :=
@@ -1168,12 +1175,14 @@ private lemma exists_polyhedral_local_normalCone_eq_criticalCone {m : ℕ} (a : 
           rw [real_inner_smul_left]
           by_cases hμ0 : μ (some i) = 0
           · rw [hμ0, zero_mul]
-          · have hact_u : ⟪a i.1, u⟫_ℝ = 0 := by
+          · have hact_u : ⟪a i.val, u⟫_ℝ = 0 := by
               by_contra hne
-              exact hμ0 (hμ_supp (some i) (hc_inact (some i) (lt_of_le_of_ne (huI₀ i.1 i.2) hne)))
-            have hle_y : ⟪a i.1, y - (xBar + u)⟫_ℝ ≤ 0 := by
-              rw [inner_sub_right, inner_add_right, (Finset.mem_filter.mp i.2).2, hact_u, add_zero]
-              linarith [hyC i.1]
+              exact hμ0 (hμ_supp (some i) (hc_inact (some i) (lt_of_le_of_ne
+                  (huI₀ i.val i.property) hne)))
+            have hle_y : ⟪a i.val, y - (xBar + u)⟫_ℝ ≤ 0 := by
+              rw [inner_sub_right, inner_add_right,
+                  (Finset.mem_filter.mp i.property).2, hact_u, add_zero]
+              linarith [hyC i.val]
             exact mul_nonpos_of_nonneg_of_nonpos (hμ_nonneg (some i)) hle_y
       linarith [mul_nonpos_of_nonneg_of_nonpos (by linarith : 0 ≤ 1 - μ none) hyz]
 
@@ -1201,7 +1210,7 @@ theorem prodSubmoduleL2_orthogonal_subset_innerLimitingNormalCone_normalCone
   classical
   obtain ⟨m, a, b, rfl⟩ := TauCeti.isConvexPolyhedron_iff_exists_inner_le.mp hC
   let I₀ : Finset (Fin m) := Finset.univ.filter fun i ↦ ⟪a i, xBar⟫_ℝ = b i
-  let g : Option I₀ → H := fun j ↦ j.elim (-zBar) (fun i ↦ a i.1)
+  let g : Option I₀ → H := fun j ↦ j.elim (-zBar) (fun i ↦ a i.val)
   let e : Fin (Fintype.card (Option I₀)) ≃ Option I₀ := (Fintype.equivFin (Option I₀)).symm
   have hKeq : posTangentConeAt {x : H | ∀ i, ⟪a i, x⟫_ℝ ≤ b i} xBar ∩ {d : H | ⟪zBar, d⟫_ℝ = 0} =
       {d : H | ∀ j : Fin (Fintype.card (Option I₀)), ⟪g (e j), d⟫_ℝ ≤ 0} := by
@@ -1249,7 +1258,7 @@ theorem prodSubmoduleL2_mem_scDerivative_normalCone
   classical
   obtain ⟨m, a, b, rfl⟩ := TauCeti.isConvexPolyhedron_iff_exists_inner_le.mp hC
   let I₀ : Finset (Fin m) := Finset.univ.filter fun i ↦ ⟪a i, xBar⟫_ℝ = b i
-  let g : Option I₀ → H := fun j ↦ j.elim (-zBar) (fun i ↦ a i.1)
+  let g : Option I₀ → H := fun j ↦ j.elim (-zBar) (fun i ↦ a i.val)
   let e : Fin (Fintype.card (Option I₀)) ≃ Option I₀ := (Fintype.equivFin (Option I₀)).symm
   have hKeq : posTangentConeAt {x : H | ∀ i, ⟪a i, x⟫_ℝ ≤ b i} xBar ∩ {d : H | ⟪zBar, d⟫_ℝ = 0} =
       {d : H | ∀ j : Fin (Fintype.card (Option I₀)), ⟪g (e j), d⟫_ℝ ≤ 0} := by

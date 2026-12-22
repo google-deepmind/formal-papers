@@ -52,6 +52,11 @@ witnesses.
   `Complex.not_isHalfPlaneCarlesonMeasureWith_volume_restrict`,
   `Complex.not_isHalfPlaneCarlesonMeasure_volume_restrict`,
   `Complex.exists_not_isHalfPlaneCarlesonMeasure`.
+
+## References
+
+* I. Chalendar, J.R. Partington, *Boundedness and compactness of weighted composition operators
+  and monomial operators*, arXiv:2212.02172 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -361,25 +366,25 @@ private lemma measure_le_of_isPreconnected_isOpen {C : ℝ≥0} {ν : Measure �
   obtain ⟨f, hf⟩ := exists_surjective_nat S
   have hne : ∀ k : ℕ, (Finset.range (k + 1)).Nonempty :=
     fun k ↦ ⟨0, Finset.mem_range.mpr (Nat.succ_pos k)⟩
-  let a : ℕ → ℝ := fun k ↦ (Finset.range (k + 1)).inf' (hne k) (fun i ↦ ((f i).1.1 : ℝ))
-  let b : ℕ → ℝ := fun k ↦ (Finset.range (k + 1)).sup' (hne k) (fun i ↦ ((f i).1.2 : ℝ))
+  let a : ℕ → ℝ := fun k ↦ (Finset.range (k + 1)).inf' (hne k) (fun i ↦ ((f i).val.1 : ℝ))
+  let b : ℕ → ℝ := fun k ↦ (Finset.range (k + 1)).sup' (hne k) (fun i ↦ ((f i).val.2 : ℝ))
   have ha_mem : ∀ k : ℕ, a k ∈ J := fun k ↦ by
-    obtain ⟨i, _, hi⟩ := Finset.exists_mem_eq_inf' (hne k) (fun i ↦ ((f i).1.1 : ℝ))
-    dsimp only [a]; rw [hi]; exact (f i).2.2 ⟨le_rfl, (f i).2.1.le⟩
+    obtain ⟨i, _, hi⟩ := Finset.exists_mem_eq_inf' (hne k) (fun i ↦ ((f i).val.1 : ℝ))
+    dsimp only [a]; rw [hi]; exact (f i).property.2 ⟨le_rfl, (f i).property.1.le⟩
   have hb_mem : ∀ k : ℕ, b k ∈ J := fun k ↦ by
-    obtain ⟨i, _, hi⟩ := Finset.exists_mem_eq_sup' (hne k) (fun i ↦ ((f i).1.2 : ℝ))
-    dsimp only [b]; rw [hi]; exact (f i).2.2 ⟨(f i).2.1.le, le_rfl⟩
+    obtain ⟨i, _, hi⟩ := Finset.exists_mem_eq_sup' (hne k) (fun i ↦ ((f i).val.2 : ℝ))
+    dsimp only [b]; rw [hi]; exact (f i).property.2 ⟨(f i).property.1.le, le_rfl⟩
   have hab_lt : ∀ k : ℕ, a k < b k := fun k ↦ by
     have h0 : 0 ∈ Finset.range (k + 1) := Finset.mem_range.mpr (Nat.succ_pos k)
-    exact (Finset.inf'_le (fun i ↦ ((f i).1.1 : ℝ)) h0).trans_lt
-      ((f 0).2.1.trans_le (Finset.le_sup' (fun i ↦ ((f i).1.2 : ℝ)) h0))
+    exact (Finset.inf'_le (fun i ↦ ((f i).val.1 : ℝ)) h0).trans_lt
+      ((f 0).property.1.trans_le (Finset.le_sup' (fun i ↦ ((f i).val.2 : ℝ)) h0))
   have hIcc_sub : ∀ k : ℕ, Icc (a k) (b k) ⊆ J := fun k ↦
     (isPreconnected_iff_ordConnected.mp hJ_conn).out (ha_mem k) (hb_mem k)
   have hmono : Monotone (fun k ↦ Icc (a k) (b k)) := fun m n hmn _ hz ↦ by
     have hsub : Finset.range (m + 1) ⊆ Finset.range (n + 1) :=
       Finset.range_mono (Nat.succ_le_succ hmn)
-    exact ⟨(Finset.inf'_mono (fun i ↦ ((f i).1.1 : ℝ)) hsub (hne m)).trans hz.1,
-      hz.2.trans (Finset.sup'_mono (fun i ↦ ((f i).1.2 : ℝ)) hsub (hne m))⟩
+    exact ⟨(Finset.inf'_mono (fun i ↦ ((f i).val.1 : ℝ)) hsub (hne m)).trans hz.1,
+      hz.2.trans (Finset.sup'_mono (fun i ↦ ((f i).val.2 : ℝ)) hsub (hne m))⟩
   have hcov : J = ⋃ k : ℕ, Icc (a k) (b k) := by
     refine Subset.antisymm (fun x hx ↦ ?_) (iUnion_subset hIcc_sub)
     obtain ⟨r, hr0, hrU⟩ := Metric.isOpen_iff.mp hJ_open x hx
@@ -390,11 +395,11 @@ private lemma measure_le_of_isPreconnected_isOpen {C : ℝ≥0} {ν : Measure �
     obtain ⟨k, hk⟩ := hf ⟨(q₁, q₂), hpS⟩
     have hk_mem : k ∈ Finset.range (k + 1) := Finset.mem_range.mpr (Nat.lt_succ_self k)
     have ha_le : a k ≤ (q₁ : ℝ) := by
-      have := Finset.inf'_le (fun i ↦ ((f i).1.1 : ℝ)) hk_mem
-      rwa [show ((f k).1.1 : ℝ) = (q₁ : ℝ) from congrArg (fun p : S ↦ (p.1.1 : ℝ)) hk] at this
+      have := Finset.inf'_le (fun i ↦ ((f i).val.1 : ℝ)) hk_mem
+      rwa [show ((f k).val.1 : ℝ) = (q₁ : ℝ) from congrArg (fun p : S ↦ (p.val.1 : ℝ)) hk] at this
     have hb_ge : (q₂ : ℝ) ≤ b k := by
-      have := Finset.le_sup' (fun i ↦ ((f i).1.2 : ℝ)) hk_mem
-      rwa [show ((f k).1.2 : ℝ) = (q₂ : ℝ) from congrArg (fun p : S ↦ (p.1.2 : ℝ)) hk] at this
+      have := Finset.le_sup' (fun i ↦ ((f i).val.2 : ℝ)) hk_mem
+      rwa [show ((f k).val.2 : ℝ) = (q₂ : ℝ) from congrArg (fun p : S ↦ (p.val.2 : ℝ)) hk] at this
     exact mem_iUnion.mpr ⟨k, ha_le.trans hq₁.le, hq₂.le.trans hb_ge⟩
   conv_lhs => rw [hcov, hmono.measure_iUnion]
   refine iSup_le fun k ↦ (hIcc (a k) (b k) (hab_lt k)).trans ?_
@@ -1019,7 +1024,7 @@ theorem memLp_canonicalExt_of_isHalfPlaneCarlesonMeasure {μ : Measure ℂ}
     (hμ : IsHalfPlaneCarlesonMeasure μ) (F : HalfPlaneH2Space) :
     MemLp (canonicalExt F) 2 μ := by
   obtain ⟨C, hC⟩ := hμ
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
     (measurable_canonicalExt F).stronglyMeasurable.aestronglyMeasurable]
   simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
   exact (hC.lintegral_canonicalExt_sq_le F).trans_lt

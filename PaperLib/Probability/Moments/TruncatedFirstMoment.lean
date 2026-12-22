@@ -23,6 +23,11 @@ mixed-atom benchmark probability measure `mixedAtomUniformMeasure`.
   `ProbabilityTheory.eq_of_condSetMean_Iic_eq_of_iff`,
   `ProbabilityTheory.eq_of_condSetMean_Icc_eq_of_iff`.
 - `ProbabilityTheory.mixedAtomUniformMeasure`.
+
+## References
+
+* Dawid Tarłowski, *Conditional uncorrelation equals independence*, arXiv:2406.01849 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

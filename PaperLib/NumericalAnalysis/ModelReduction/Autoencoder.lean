@@ -38,6 +38,12 @@ non-intrusive autoencoder / deep-learning reduced-order modeling (POD-DL-ROM):
   `PaperLib.ReducedOrder.infPodDLError`,
   `PaperLib.ReducedOrder.exists_podDLScheme_zero_error_lt_linearPod`,
   `PaperLib.ReducedOrder.exists_piecewisePodDLScheme_zero_error`.
+
+## References
+
+* Martina Cracco, Giovanni Stabile, Andrea Lario, Armin Sheidani, Martin Larcher, et al., *Deep
+  learning-based reduced-order methods for fast transient dynamics*, arXiv:2212.07737 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -239,18 +245,18 @@ theorem leftSingularBasis_def (D : Matrix.FullSVD N_h N_s) (N : ℕ) (hN : N ≤
 
 private lemma leftSingularBasis_mul_transpose (D : Matrix.FullSVD N_h N_s) (N : ℕ) (hN : N ≤ N_h) :
     leftSingularBasis D N hN * (leftSingularBasis D N hN)ᵀ =
-      D.U * Matrix.diagonal (fun a : Fin N_h ↦ if a.1 < N then (1 : ℝ) else 0) * D.Uᵀ := by
+      D.U * Matrix.diagonal (fun a : Fin N_h ↦ if a.val < N then (1 : ℝ) else 0) * D.Uᵀ := by
   ext i j; rw [Matrix.mul_apply, Matrix.mul_apply]
   have hrhs : ∑ a : Fin N_h,
-      (D.U * Matrix.diagonal (fun c : Fin N_h ↦ if c.1 < N then (1 : ℝ) else 0)) i a * D.Uᵀ a j =
-      ∑ a ∈ Finset.univ.filter (fun a : Fin N_h ↦ a.1 < N), D.U i a * D.U j a := by
+      (D.U * Matrix.diagonal (fun c : Fin N_h ↦ if c.val < N then (1 : ℝ) else 0)) i a * D.Uᵀ a j =
+      ∑ a ∈ Finset.univ.filter (fun a : Fin N_h ↦ a.val < N), D.U i a * D.U j a := by
     rw [Finset.sum_filter]; refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [Matrix.mul_diagonal, Matrix.transpose_apply]; split_ifs <;> ring
   rw [hrhs]
   exact Finset.sum_nbij (fun b : Fin N ↦ Fin.castLE hN b)
-    (fun b _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.2⟩)
+    (fun b _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.isLt⟩)
     (fun _ _ _ _ h ↦ Fin.castLE_injective hN h)
-    (fun a ha ↦ ⟨⟨a.1, (Finset.mem_filter.mp ha).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+    (fun a ha ↦ ⟨⟨a.val, (Finset.mem_filter.mp ha).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
     (fun _ _ ↦ rfl)
 
 variable {S : Matrix (Fin N_h) (Fin N_s) ℝ} {D : Matrix.FullSVD N_h N_s}
@@ -270,12 +276,12 @@ theorem isOrthonormalCols_leftSingularBasis (hD : D.IsFullSVD S) (N : ℕ) (hN :
 `N ≤ N_h`, `‖S - V * Vᵀ * S‖ ^ 2 = ∑_{i ≥ N} D.s i ^ 2`. -/
 theorem frobenius_norm_sub_leftSingularBasis_proj_sq (hD : D.IsFullSVD S) (N : ℕ) (hN : N ≤ N_h) :
     ‖S - leftSingularBasis D N hN * (leftSingularBasis D N hN)ᵀ * S‖ ^ 2 =
-      ∑ i ∈ Finset.univ.filter (fun i : Fin (min N_h N_s) ↦ N ≤ i.1), D.s i ^ 2 := by
+      ∑ i ∈ Finset.univ.filter (fun i : Fin (min N_h N_s) ↦ N ≤ i.val), D.s i ^ 2 := by
   rcases (D.isFullSVD_iff S).mp hD with ⟨hU_orth, hV_orth, _, _, hS_eq⟩
   have hU : D.Uᵀ * D.U = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin N_h) ℝ).mp hU_orth
   have hV : D.Vᵀ * D.V = 1 := (Matrix.mem_orthogonalGroup_iff' (Fin N_s) ℝ).mp hV_orth
-  let P := Matrix.diagonal fun a : Fin N_h ↦ if a.1 < N then (1 : ℝ) else 0
-  let Q := Matrix.diagonal fun a : Fin N_h ↦ if N ≤ a.1 then (1 : ℝ) else 0
+  let P := Matrix.diagonal fun a : Fin N_h ↦ if a.val < N then (1 : ℝ) else 0
+  let Q := Matrix.diagonal fun a : Fin N_h ↦ if N ≤ a.val then (1 : ℝ) else 0
   let T : Matrix (Fin N_h) (Fin N_s) ℝ := Q * D.sigmaMatrix
   have hdiff : S - leftSingularBasis D N hN * (leftSingularBasis D N hN)ᵀ * S =
       D.U * T * D.Vᵀ := by
@@ -308,28 +314,30 @@ theorem frobenius_norm_sub_leftSingularBasis_proj_sq (hD : D.IsFullSVD S) (N : �
     exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ (sq (T a b)).symm
   rw [hdiff, hnorm_T]
   have hinner : ∀ a : Fin N_h, (∑ b : Fin N_s, T a b ^ 2) =
-      if ha : N ≤ a.1 ∧ a.1 < N_s then D.s ⟨a.1, Nat.lt_min.2 ⟨a.2, ha.2⟩⟩ ^ 2 else 0 := fun a ↦ by
-    simp_rw [show ∀ b : Fin N_s, T a b = (if N ≤ a.1 then (1 : ℝ) else 0) * D.sigmaMatrix a b from
+      if ha : N ≤ a.val ∧
+          a.val < N_s then D.s ⟨a.val, Nat.lt_min.2 ⟨a.isLt, ha.2⟩⟩ ^ 2 else 0 := fun a ↦ by
+    simp_rw [show ∀ b : Fin N_s, T a b = (if N ≤ a.val then (1 : ℝ) else 0) * D.sigmaMatrix a b from
       fun b ↦ Matrix.diagonal_mul _ _ a b]
-    by_cases ha : N ≤ a.1 ∧ a.1 < N_s
-    · rw [dite_eq_left_of_eq_true (eq_true ha), Finset.sum_eq_single ⟨a.1, ha.2⟩]
+    by_cases ha : N ≤ a.val ∧ a.val < N_s
+    · rw [dite_eq_left_of_eq_true (eq_true ha), Finset.sum_eq_single ⟨a.val, ha.2⟩]
       · simp [ha.1, Matrix.FullSVD.sigmaMatrix_apply]
       · intro b _ hb
-        simp [Matrix.FullSVD.sigmaMatrix_apply, show a.1 ≠ b.1 from fun h ↦ hb (Fin.ext h.symm)]
+        simp [Matrix.FullSVD.sigmaMatrix_apply, show a.val ≠ b.val from fun h ↦ hb (Fin.ext h.symm)]
       · intro h; exact absurd (Finset.mem_univ _) h
     · rw [dite_eq_right_of_eq_false (eq_false ha)]; refine Finset.sum_eq_zero fun b _ ↦ ?_
-      by_cases hNa : N ≤ a.1
-      · simp [Matrix.FullSVD.sigmaMatrix_apply, show a.1 ≠ b.1 from fun h ↦ ha ⟨hNa, h ▸ b.2⟩]
+      by_cases hNa : N ≤ a.val
+      · simp [Matrix.FullSVD.sigmaMatrix_apply, show a.val ≠ b.val from fun h ↦ ha ⟨hNa, h ▸
+          b.isLt⟩]
       · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hNa]; ring
   simp_rw [hinner]
-  rw [← Finset.sum_subset (s₁ := Finset.univ.filter fun a : Fin N_h ↦ N ≤ a.1 ∧ a.1 < N_s)
+  rw [← Finset.sum_subset (s₁ := Finset.univ.filter fun a : Fin N_h ↦ N ≤ a.val ∧ a.val < N_s)
     (Finset.subset_univ _)]
   · exact Finset.sum_bij
-      (fun a ha ↦ ⟨a.1, Nat.lt_min.2 ⟨a.2, (Finset.mem_filter.mp ha).2.2⟩⟩)
+      (fun a ha ↦ ⟨a.val, Nat.lt_min.2 ⟨a.isLt, (Finset.mem_filter.mp ha).2.2⟩⟩)
       (fun a ha ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp ha).2.1⟩)
       (fun _ _ _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-      (fun i hi ↦ ⟨⟨i.1, (Nat.lt_min.mp i.2).1⟩, Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2, (Nat.lt_min.mp i.2).2⟩, Fin.ext rfl⟩)
+      (fun i hi ↦ ⟨⟨i.val, (Nat.lt_min.mp i.isLt).1⟩, Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2, (Nat.lt_min.mp i.isLt).2⟩, Fin.ext rfl⟩)
       (fun a ha ↦ dite_eq_left_of_eq_true (eq_true (Finset.mem_filter.mp ha).2))
   · intro a _ ha; exact dite_eq_right_of_eq_false (eq_false (by simpa using ha))
 
@@ -337,7 +345,7 @@ theorem frobenius_norm_sub_leftSingularBasis_proj_sq (hD : D.IsFullSVD S) (N : �
 theorem frobenius_norm_sub_leftSingularBasis_proj_sq_eq_rank_filter (hD : D.IsFullSVD S)
     (N : ℕ) (hN : N ≤ N_h) :
     ‖S - leftSingularBasis D N hN * (leftSingularBasis D N hN)ᵀ * S‖ ^ 2 =
-      ∑ i ∈ Finset.univ.filter (fun i : Fin (min N_h N_s) ↦ N ≤ i.1 ∧ i.1 < S.rank),
+      ∑ i ∈ Finset.univ.filter (fun i : Fin (min N_h N_s) ↦ N ≤ i.val ∧ i.val < S.rank),
         D.s i ^ 2 := by
   rw [frobenius_norm_sub_leftSingularBasis_proj_sq hD N hN]; symm
   refine Finset.sum_subset
@@ -351,7 +359,7 @@ theorem frobenius_norm_sub_leftSingularBasis_proj_sq_eq_rank_filter (hD : D.IsFu
 /-- Unsquared Frobenius norm of the `leftSingularBasis` projection residual. -/
 theorem frobenius_norm_sub_leftSingularBasis_proj (hD : D.IsFullSVD S) (N : ℕ) (hN : N ≤ N_h) :
     ‖S - leftSingularBasis D N hN * (leftSingularBasis D N hN)ᵀ * S‖ =
-      Real.sqrt (∑ i ∈ Finset.univ.filter (fun i : Fin (min N_h N_s) ↦ N ≤ i.1), D.s i ^ 2) := by
+      Real.sqrt (∑ i ∈ Finset.univ.filter (fun i : Fin (min N_h N_s) ↦ N ≤ i.val), D.s i ^ 2) := by
   rw [← frobenius_norm_sub_leftSingularBasis_proj_sq hD N hN, Real.sqrt_sq (norm_nonneg _)]
 
 /-- **Mirsky–Eckart–Young Frobenius optimality of `leftSingularBasis` over rank-`≤ N` matrices.** -/
@@ -392,12 +400,12 @@ theorem frobenius_norm_sq_eq_sum_sq_singularValues (hD : D.IsFullSVD S) :
   have h0 := frobenius_norm_sub_leftSingularBasis_proj_sq hD 0 (Nat.zero_le N_h)
   have hzero : leftSingularBasis D 0 (Nat.zero_le N_h) *
       (leftSingularBasis D 0 (Nat.zero_le N_h))ᵀ * S = 0 := by ext i j; simp [Matrix.mul_apply]
-  simpa only [hzero, sub_zero, show Finset.univ.filter (fun i : Fin (min N_h N_s) ↦ 0 ≤ i.1) =
+  simpa only [hzero, sub_zero, show Finset.univ.filter (fun i : Fin (min N_h N_s) ↦ 0 ≤ i.val) =
     Finset.univ by ext i; simp] using h0
 
 /-- Relative tail singular-value energy equals `‖S - V * Vᵀ * S‖ ^ 2 / ‖S‖ ^ 2`. -/
 theorem tail_singularValues_div_eq_frobenius_rel_sq (hD : D.IsFullSVD S) (N : ℕ) (hN : N ≤ N_h) :
-    (∑ i ∈ Finset.univ.filter (fun i : Fin (min N_h N_s) ↦ N ≤ i.1), D.s i ^ 2) /
+    (∑ i ∈ Finset.univ.filter (fun i : Fin (min N_h N_s) ↦ N ≤ i.val), D.s i ^ 2) /
         (∑ i : Fin (min N_h N_s), D.s i ^ 2) =
       ‖S - leftSingularBasis D N hN * (leftSingularBasis D N hN)ᵀ * S‖ ^ 2 / ‖S‖ ^ 2 := by
   rw [frobenius_norm_sub_leftSingularBasis_proj_sq hD N hN,
@@ -406,7 +414,7 @@ theorem tail_singularValues_div_eq_frobenius_rel_sq (hD : D.IsFullSVD S) (N : �
 /-- For `S ≠ 0`, `‖S - V * Vᵀ * S‖ ^ 2 / ‖S‖ ^ 2 ≤ ε ↔ ∑_{i ≥ N} D.s i ^ 2 ≤ ε * ∑_i D.s i ^ 2`. -/
 theorem frobenius_rel_sq_le_iff (hD : D.IsFullSVD S) (hS : S ≠ 0) (N : ℕ) (hN : N ≤ N_h) (ε : ℝ) :
     ‖S - leftSingularBasis D N hN * (leftSingularBasis D N hN)ᵀ * S‖ ^ 2 / ‖S‖ ^ 2 ≤ ε ↔
-      (∑ i ∈ Finset.univ.filter (fun i : Fin (min N_h N_s) ↦ N ≤ i.1), D.s i ^ 2) ≤
+      (∑ i ∈ Finset.univ.filter (fun i : Fin (min N_h N_s) ↦ N ≤ i.val), D.s i ^ 2) ≤
         ε * ∑ i : Fin (min N_h N_s), D.s i ^ 2 := by
   have hS_pos : 0 < ‖S‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hS)
   rw [← tail_singularValues_div_eq_frobenius_rel_sq hD N hN,
@@ -459,34 +467,34 @@ end ANN
 /-- Lift an `Autoencoder N₁ n` to ambient dimension `N₂` (`N₁ ≤ N₂`). -/
 def liftAmbient {N₁ n : ℕ} (ae : Autoencoder N₁ n) (N₂ : ℕ) (hN : N₁ ≤ N₂) : Autoencoder N₂ n :=
   ⟨fun c ↦ ae.encode fun i ↦ c (Fin.castLE hN i),
-   fun z j ↦ if hj : j.1 < N₁ then ae.decode z ⟨j.1, hj⟩ else 0⟩
+   fun z j ↦ if hj : j.val < N₁ then ae.decode z ⟨j.val, hj⟩ else 0⟩
 
 theorem liftAmbient_def {N₁ n : ℕ} (ae : Autoencoder N₁ n) (N₂ : ℕ) (hN : N₁ ≤ N₂) :
     ae.liftAmbient N₂ hN = ⟨fun c ↦ ae.encode fun i ↦ c (Fin.castLE hN i),
-      fun z j ↦ if hj : j.1 < N₁ then ae.decode z ⟨j.1, hj⟩ else 0⟩ := by rfl
+      fun z j ↦ if hj : j.val < N₁ then ae.decode z ⟨j.val, hj⟩ else 0⟩ := by rfl
 
 /-- Lift an `Autoencoder N n₁` to latent dimension `n₂` (`n₁ ≤ n₂`). -/
 def liftLatent {N n₁ : ℕ} (ae : Autoencoder N n₁) (n₂ : ℕ) (hn : n₁ ≤ n₂) : Autoencoder N n₂ :=
-  ⟨fun c k ↦ if hk : k.1 < n₁ then ae.encode c ⟨k.1, hk⟩ else 0,
+  ⟨fun c k ↦ if hk : k.val < n₁ then ae.encode c ⟨k.val, hk⟩ else 0,
    fun z ↦ ae.decode fun i ↦ z (Fin.castLE hn i)⟩
 
 theorem liftLatent_def {N n₁ : ℕ} (ae : Autoencoder N n₁) (n₂ : ℕ) (hn : n₁ ≤ n₂) :
-    ae.liftLatent n₂ hn = ⟨fun c k ↦ if hk : k.1 < n₁ then ae.encode c ⟨k.1, hk⟩ else 0,
+    ae.liftLatent n₂ hn = ⟨fun c k ↦ if hk : k.val < n₁ then ae.encode c ⟨k.val, hk⟩ else 0,
       fun z ↦ ae.decode fun i ↦ z (Fin.castLE hn i)⟩ := by rfl
 
 @[simp, grind =] theorem reconstruct_liftLatent {N n₁ : ℕ} (ae : Autoencoder N n₁) (n₂ : ℕ)
     (hn : n₁ ≤ n₂) (c : Fin N → ℝ) :
     (ae.liftLatent n₂ hn).reconstruct c = ae.reconstruct c := by
-  rw [reconstruct_def, reconstruct_def, liftLatent_def]; dsimp only; congr 1; ext i; simp [i.2]
+  rw [reconstruct_def, reconstruct_def, liftLatent_def]; dsimp only; congr 1; ext i; simp [i.isLt]
 end Autoencoder
 
 /-- Linear coordinate-truncation autoencoder `ℝ^N → ℝ^n → ℝ^N` (`n ≤ N`). -/
 def linearTruncAutoencoder (N n : ℕ) (hn : n ≤ N) : Autoencoder N n :=
-  ⟨fun c i ↦ c (Fin.castLE hn i), fun z j ↦ if hj : j.1 < n then z ⟨j.1, hj⟩ else 0⟩
+  ⟨fun c i ↦ c (Fin.castLE hn i), fun z j ↦ if hj : j.val < n then z ⟨j.val, hj⟩ else 0⟩
 
 theorem linearTruncAutoencoder_def (N n : ℕ) (hn : n ≤ N) :
     linearTruncAutoencoder N n hn =
-      ⟨fun c i ↦ c (Fin.castLE hn i), fun z j ↦ if hj : j.1 < n then z ⟨j.1, hj⟩ else 0⟩ := by
+      ⟨fun c i ↦ c (Fin.castLE hn i), fun z j ↦ if hj : j.val < n then z ⟨j.val, hj⟩ else 0⟩ := by
   rfl
 
 @[simp, grind =] theorem encode_linearTruncAutoencoder (N n : ℕ) (hn : n ≤ N) (c : Fin N → ℝ)
@@ -494,7 +502,7 @@ theorem linearTruncAutoencoder_def (N n : ℕ) (hn : n ≤ N) :
 
 @[simp, grind =] theorem decode_linearTruncAutoencoder (N n : ℕ) (hn : n ≤ N) (z : Fin n → ℝ)
     (j : Fin N) :
-    (linearTruncAutoencoder N n hn).decode z j = if hj : j.1 < n then z ⟨j.1, hj⟩ else 0 := by
+    (linearTruncAutoencoder N n hn).decode z j = if hj : j.val < n then z ⟨j.val, hj⟩ else 0 := by
   rfl
 
 /-- A POD–Deep-Learning (POD-DL) reduced-order scheme with full-order dimension `N_h`, POD dimension
@@ -783,7 +791,7 @@ theorem norm_toLp_sub_podMatrixProj_sq_sub_eq {N_h N₁ N₂ : ℕ} {V : Matrix 
     (hV : V.IsOrthonormalCols) (h : N₁ ≤ N₂) (u : Fin N_h → ℝ) :
     ‖WithLp.toLp 2 (u - podMatrixProj (V.submatrix id (Fin.castLE h)) u)‖ ^ 2 -
         ‖WithLp.toLp 2 (u - podMatrixProj V u)‖ ^ 2 =
-      ∑ j ∈ Finset.univ.filter (fun j : Fin N₂ ↦ N₁ ≤ j.1), (podMatrixEncode V u j) ^ 2 := by
+      ∑ j ∈ Finset.univ.filter (fun j : Fin N₂ ↦ N₁ ≤ j.val), (podMatrixEncode V u j) ^ 2 := by
   let V₁ := V.submatrix id (Fin.castLE h)
   have hV₁ : V₁.IsOrthonormalCols := isOrthonormalCols_submatrix_castLE hV h
   change ‖WithLp.toLp 2 u - WithLp.toLp 2 (podMatrixProj V₁ u)‖ ^ 2 -
@@ -793,17 +801,17 @@ theorem norm_toLp_sub_podMatrixProj_sq_sub_eq {N_h N₁ N₂ : ℕ} {V : Matrix 
     norm_sub_podProject_sq (orthonormal_toLp_col hV)]
   simp_rw [inner_toLp_col_eq_podMatrixEncode]
   have hhead : (∑ i : Fin N₁, (podMatrixEncode V₁ u i) ^ 2) =
-      ∑ j ∈ Finset.univ.filter (fun j : Fin N₂ ↦ j.1 < N₁), (podMatrixEncode V u j) ^ 2 :=
+      ∑ j ∈ Finset.univ.filter (fun j : Fin N₂ ↦ j.val < N₁), (podMatrixEncode V u j) ^ 2 :=
     Finset.sum_nbij (fun i : Fin N₁ ↦ Fin.castLE h i)
-      (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩)
+      (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩)
       (fun _ _ _ _ heq ↦ Fin.castLE_injective h heq)
-      (fun j hj ↦ ⟨⟨j.1, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+      (fun j hj ↦ ⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
       (fun _ _ ↦ rfl)
   have hpart : (∑ j : Fin N₂, (podMatrixEncode V u j) ^ 2) =
-      (∑ j ∈ Finset.univ.filter (fun j : Fin N₂ ↦ j.1 < N₁), (podMatrixEncode V u j) ^ 2) +
-      (∑ j ∈ Finset.univ.filter (fun j : Fin N₂ ↦ N₁ ≤ j.1), (podMatrixEncode V u j) ^ 2) := by
+      (∑ j ∈ Finset.univ.filter (fun j : Fin N₂ ↦ j.val < N₁), (podMatrixEncode V u j) ^ 2) +
+      (∑ j ∈ Finset.univ.filter (fun j : Fin N₂ ↦ N₁ ≤ j.val), (podMatrixEncode V u j) ^ 2) := by
     simpa [not_lt] using (Finset.sum_filter_add_sum_filter_not Finset.univ
-      (fun j : Fin N₂ ↦ j.1 < N₁) (fun j ↦ (podMatrixEncode V u j) ^ 2)).symm
+      (fun j : Fin N₂ ↦ j.val < N₁) (fun j ↦ (podMatrixEncode V u j) ^ 2)).symm
   rw [hhead, hpart]; ring
 
 /-- **Monotonicity (antitonicity) of Euclidean `L^2` POD projection error in `N`.** -/
@@ -814,24 +822,24 @@ theorem norm_toLp_sub_podMatrixProj_le_submatrix {N_h N₁ N₂ : ℕ}
       ‖WithLp.toLp 2 (u - podMatrixProj (V.submatrix id (Fin.castLE h)) u)‖ := by
   refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
   have hdiff := norm_toLp_sub_podMatrixProj_sq_sub_eq hV h u
-  linarith [Finset.sum_nonneg (s := Finset.univ.filter fun j : Fin N₂ ↦ N₁ ≤ j.1)
+  linarith [Finset.sum_nonneg (s := Finset.univ.filter fun j : Fin N₂ ↦ N₁ ≤ j.val)
     fun j _ ↦ sq_nonneg (podMatrixEncode V u j)]
 
 private lemma podMatrixDecode_zeroPad_eq {N_h N₁ N₂ : ℕ} (V₂ : Matrix (Fin N_h) (Fin N₂) ℝ)
     (hN : N₁ ≤ N₂) (c₁ : Fin N₁ → ℝ) :
-    podMatrixDecode V₂ (fun j : Fin N₂ ↦ if hj : j.1 < N₁ then c₁ ⟨j.1, hj⟩ else 0) =
+    podMatrixDecode V₂ (fun j : Fin N₂ ↦ if hj : j.val < N₁ then c₁ ⟨j.val, hj⟩ else 0) =
       podMatrixDecode (V₂.submatrix id (Fin.castLE hN)) c₁ := by
   rw [podMatrixDecode_eq_sum_smul_col, podMatrixDecode_eq_sum_smul_col, ← Finset.sum_subset
-    (s₁ := Finset.univ.filter fun j : Fin N₂ ↦ j.1 < N₁) (Finset.subset_univ _)]
+    (s₁ := Finset.univ.filter fun j : Fin N₂ ↦ j.val < N₁) (Finset.subset_univ _)]
   · symm
     refine Finset.sum_nbij (fun i : Fin N₁ ↦ Fin.castLE hN i)
-      (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩)
+      (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩)
       (fun _ _ _ _ heq ↦ Fin.castLE_injective hN heq)
-      (fun j hj ↦ ⟨⟨j.1, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+      (fun j hj ↦ ⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
       fun i _ ↦ ?_
-    have hi : (Fin.castLE hN i).1 < N₁ := i.2
+    have hi : (Fin.castLE hN i).val < N₁ := i.isLt
     rw [dite_eq_left_of_eq_true (eq_true hi)]; rfl
-  · intro j _ hj; simp [show ¬ j.1 < N₁ by simpa using hj]
+  · intro j _ hj; simp [show ¬ j.val < N₁ by simpa using hj]
 
 /-- **Subsumption of `n`-mode linear POD (`n ≤ N`) by `linearTruncAutoencoder`.** -/
 theorem podMatrixDecode_linearTruncAutoencoder_reconstruct {N_h N n : ℕ}
@@ -922,14 +930,14 @@ theorem infPodDLError_anti_latent {N n₁ n₂ : ℕ} (t : Fin N_t → ℝ) (μ 
   have hne : Nonempty (Autoencoder N n₁ × (ℝ → P → (Fin n₁ → ℝ))) := ⟨(⟨0, 0⟩, 0)⟩
   refine le_csInf (Set.range_nonempty _) ?_; rintro _ ⟨⟨ae₁, reg₁⟩, rfl⟩
   let reg₂ : ℝ → P → (Fin n₂ → ℝ) := fun τ p m ↦
-    if hm : m.1 < n₁ then reg₁ τ p ⟨m.1, hm⟩ else 0
+    if hm : m.val < n₁ then reg₁ τ p ⟨m.val, hm⟩ else 0
   refine (csInf_le (bddBelow_range_sum_sq fun _ ↦ by positivity)
     ⟨(ae₁.liftLatent n₂ hn, reg₂), rfl⟩).trans_eq
     (Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_)
   rw [PodDLScheme.eval_def, PodDLScheme.eval_def, Autoencoder.liftLatent_def]; dsimp only [reg₂]
-  have hres : (fun i : Fin n₁ ↦ if hm : (Fin.castLE hn i).1 < n₁ then
-      reg₁ (t j) (μ k) ⟨(Fin.castLE hn i).1, hm⟩ else 0) = reg₁ (t j) (μ k) := by
-    ext i; simp [i.2]
+  have hres : (fun i : Fin n₁ ↦ if hm : (Fin.castLE hn i).val < n₁ then
+      reg₁ (t j) (μ k) ⟨(Fin.castLE hn i).val, hm⟩ else 0) = reg₁ (t j) (μ k) := by
+    ext i; simp [i.isLt]
   rw [hres]
 end InfimalErrors
 
@@ -972,7 +980,7 @@ theorem exists_podDLScheme_zero_error_lt_linearPod :
       simp [D, Matrix.FullSVD.eval_def, Matrix.FullSVD.sigmaMatrix_apply]
   have hle := frobenius_norm_sub_leftSingularBasis_proj_sq_le hD (by decide : 1 ≤ 2) hZ
   rw [frobenius_norm_sub_leftSingularBasis_proj_sq hD 1 (by decide : 1 ≤ 2),
-    show Finset.univ.filter (fun idx : Fin (min 2 2) ↦ 1 ≤ idx.1) = {⟨1, by decide⟩} by
+    show Finset.univ.filter (fun idx : Fin (min 2 2) ↦ 1 ≤ idx.val) = {⟨1, by decide⟩} by
       ext idx; fin_cases idx <;> simp] at hle
   simp only [Finset.sum_singleton, D, one_pow] at hle
   have h1le :

@@ -43,6 +43,11 @@ This module develops compact metric-space thermodynamic formalism infrastructure
   `Dynamics.tendsto_expGrowthSup_metricBowenSepSum_eq_topologicalPressure`,
   `Dynamics.topologicalPressure_univ_ne_bot`, `Dynamics.expGrowthSup_metricBowenSepSum_lt_top`,
   `Dynamics.metricBowen_bool_shift_witness`.
+
+## References
+
+* Fangzhou Cai, *Feldman-Katok pseudo-orbits and topological pressure*, arXiv:2305.04057 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -141,7 +146,7 @@ theorem exists_pos_delta_chain_of_continuous {X : Type*} [MetricSpace X] [Compac
     · refine ⟨u / 4, by positivity, by linarith, fun _ _ _ i hi ↦ ?_⟩
       omega
     · choose w hw_pos hw_uc using fun i : Fin N ↦
-        Metric.uniformContinuous_iff.mp (huc i.1 i.2) u hu
+        Metric.uniformContinuous_iff.mp (huc i.val i.isLt) u hu
       have hne : (Finset.univ : Finset (Fin N)).Nonempty :=
         ⟨⟨0, Nat.pos_of_ne_zero hN0⟩, Finset.mem_univ _⟩
       let m : ℝ := Finset.univ.inf' hne (fun i : Fin N ↦ min (w i) (u / 2))
@@ -167,12 +172,12 @@ theorem exists_pos_delta_chain_of_continuous {X : Type*} [MetricSpace X] [Compac
       intro u hu
       obtain ⟨v, hv0, hvu, huc_v⟩ := hstep u hu
       obtain ⟨g, hg0, hg_mono, hglast, hg_uc⟩ := ih v hv0
-      let f : Fin (M + 2) → ℝ := fun i ↦ if hi : i.1 < M + 1 then g ⟨i.1, hi⟩ else u
+      let f : Fin (M + 2) → ℝ := fun i ↦ if hi : i.val < M + 1 then g ⟨i.val, hi⟩ else u
       have hcast : ∀ a : Fin (M + 1), f a.castSucc = g a := fun a ↦ by
         dsimp only [f]
         split_ifs with h
         · rfl
-        · exact absurd a.2 h
+        · exact absurd a.isLt h
       have hf_last : f (Fin.last (M + 1)) = u := by
         dsimp only [f]
         split_ifs with h
@@ -180,17 +185,17 @@ theorem exists_pos_delta_chain_of_continuous {X : Type*} [MetricSpace X] [Compac
         · rfl
       have hf_mono : StrictMono f := by
         intro a b hab
-        by_cases hb : b.1 = M + 1
+        by_cases hb : b.val = M + 1
         · have hba : b = Fin.last (M + 1) := Fin.ext hb
           rw [hba, hf_last]
-          let a' : Fin (M + 1) := ⟨a.1, by omega⟩
+          let a' : Fin (M + 1) := ⟨a.val, by omega⟩
           rw [show a = a'.castSucc from Fin.ext rfl, hcast]
           calc g a' ≤ g ⟨M, Nat.lt_succ_self M⟩ :=
                 hg_mono.monotone (Fin.le_def.mpr (by dsimp [a']; omega))
             _ = v := hglast
             _ < u := hvu.trans (half_lt_self hu)
-        · let a' : Fin (M + 1) := ⟨a.1, by omega⟩
-          let b' : Fin (M + 1) := ⟨b.1, by omega⟩
+        · let a' : Fin (M + 1) := ⟨a.val, by omega⟩
+          let b' : Fin (M + 1) := ⟨b.val, by omega⟩
           rw [show a = a'.castSucc from Fin.ext rfl, show b = b'.castSucc from Fin.ext rfl,
             hcast, hcast]
           exact hg_mono (Fin.lt_def.mpr hab)
@@ -200,12 +205,12 @@ theorem exists_pos_delta_chain_of_continuous {X : Type*} [MetricSpace X] [Compac
       have hf_last' : f ⟨M + 1, Nat.lt_succ_self (M + 1)⟩ = u := hf_last
       refine ⟨f, hf0, hf_mono, hf_last', ?_⟩
       intro k x y hxy i hi
-      by_cases hk : k.1 < M
-      · let k' : Fin M := ⟨k.1, hk⟩
+      by_cases hk : k.val < M
+      · let k' : Fin M := ⟨k.val, hk⟩
         rw [show k.castSucc = (k'.castSucc).castSucc from Fin.ext rfl, hcast] at hxy
         rw [show k.succ = (k'.succ).castSucc from Fin.ext rfl, hcast]
         exact hg_uc k' hxy i hi
-      · have hk_eq : k.1 = M := by omega
+      · have hk_eq : k.val = M := by omega
         rw [show k.castSucc = (⟨M, Nat.lt_succ_self M⟩ : Fin (M + 1)).castSucc from
           Fin.ext hk_eq, hcast, hglast] at hxy
         rw [show k.succ = Fin.last (M + 1) from Fin.ext (by dsimp; omega), hf_last]
@@ -230,7 +235,7 @@ theorem exists_pos_delta_chain_of_continuous {X : Type*} [MetricSpace X] [Compac
       · exact le_rfl
     linarith
   · intro k
-    have hN : 0 < N := Nat.zero_lt_of_lt k.2
+    have hN : 0 < N := Nat.zero_lt_of_lt k.isLt
     have h1 : gapMin ≤ Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, hN⟩⟩)
         fun j : Fin N ↦ δseq j.succ - δseq j.castSucc := by
       dsimp [gapMin]
@@ -419,7 +424,7 @@ theorem metricBowenSepSum_le_exp_mul_metricBowenSpanSum {T : X → X} (f : C(X, 
                     | zero => omega
                     | succ m =>
                       exact Finset.le_sup'
-                        (fun k : Fin (m + 1) ↦ dist (T^[k.1] x) (T^[k.1] (φ x)))
+                        (fun k : Fin (m + 1) ↦ dist (T^[k.val] x) (T^[k.val] (φ x)))
                         (Finset.mem_univ ⟨i, hi'⟩)
                 _ ≤ ε := (hφ x hx).2
           _ = n * osc := by rw [Finset.sum_const, Finset.card_range, _root_.nsmul_eq_mul]
@@ -469,7 +474,7 @@ private lemma exists_card_base_isStrictBowenSeparated {T : X → X} {F : Set X} 
         obtain ⟨y, hy, hyz⟩ := hz
         exact ⟨y, hc_fin.mem_toFinset.mpr hy, by simpa [Metric.mem_ball] using hyz⟩
       choose assign hass_mem hass_lt using hcov
-      let sig : X → (Fin n → {y // y ∈ cf}) := fun x i ↦ ⟨assign (T^[i.1] x), hass_mem _⟩
+      let sig : X → (Fin n → {y // y ∈ cf}) := fun x i ↦ ⟨assign (T^[i.val] x), hass_mem _⟩
       have hinj : Set.InjOn sig (u : Set X) := fun x hx y hy hxy ↦ by
         by_contra hne
         obtain ⟨k, hk, hdist⟩ : ∃ k < n, ε < dist (T^[k] x) (T^[k] y) := by
@@ -479,7 +484,7 @@ private lemma exists_card_base_isStrictBowenSeparated {T : X → X} {F : Set X} 
           | succ m =>
             rw [bowenDist_succ, Finset.lt_sup'_iff] at hbw
             obtain ⟨i, _, hi⟩ := hbw
-            exact ⟨i.1, i.2, hi⟩
+            exact ⟨i.val, i.isLt, hi⟩
         have heq : assign (T^[k] x) = assign (T^[k] y) :=
           congrArg Subtype.val (congrFun hxy ⟨k, hk⟩)
         have h1 : dist (T^[k] x) (assign (T^[k] x)) < ε / 2 := hass_lt _
@@ -606,9 +611,9 @@ private lemma spanPartitionSum_metricEntourage_sandwich {T : X → X}
       | succ m =>
         rw [bowenDist_succ, Finset.sup'_le_iff]
         intro k _
-        have hmem : T^[k.1] x ∈ (metricEntourage ε).ball (T^[k.1] y) := by
+        have hmem : T^[k.val] x ∈ (metricEntourage ε).ball (T^[k.val] y) := by
           simpa [SetRel.mem_ball, mem_metricEntourage_iff] using
-            mem_dynEntourage.mp hxy k.1 k.2
+            mem_dynEntourage.mp hxy k.val k.isLt
         exact (mem_metricEntourage_iff.mp hmem).le
     have hle := metricBowenSpanSum_le_of_isClosedBowenSpanning (f := f) (s := 1) hsp
     simpa only [one_mul] using hle
@@ -623,7 +628,7 @@ private lemma spanPartitionSum_metricEntourage_sandwich {T : X → X}
       | zero => exact absurd hk (Nat.not_lt_zero k)
       | succ m =>
         have hk_le : dist (T^[k] x) (T^[k] y) ≤ bowenDist T (m + 1) x y :=
-          Finset.le_sup' (fun j : Fin (m + 1) ↦ dist (T^[j.1] x) (T^[j.1] y))
+          Finset.le_sup' (fun j : Fin (m + 1) ↦ dist (T^[j.val] x) (T^[j.val] y))
             (Finset.mem_univ ⟨k, hk⟩)
         exact (hk_le.trans hxy).trans_lt (lt_two_mul_self hε)
     have hle := spanPartitionSum_le_of_isDynSpanningOf (φ := f) hsp
@@ -782,7 +787,7 @@ theorem expGrowthSup_metricBowenSepSum_lt_top (T : X → X) (f : C(X, ℝ)) (F :
       _ = ENNReal.ofReal (Real.exp (r * (n : ℝ))) := by
           have hpow : ((N : ℝ≥0∞) ^ n) =
               ENNReal.ofReal (Real.exp (Real.log (N : ℝ) * (n : ℝ))) := by
-            rw [mul_comm, Real.exp_nat_mul, Real.exp_log hN_real_pos,
+            rw [mul_comm, Real.exp_natCast_mul, Real.exp_log hN_real_pos,
               ENNReal.ofReal_pow hN_real_pos.le, ENNReal.ofReal_natCast]
           rw [hpow, ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
           congr 2; dsimp [r]; ring
@@ -822,8 +827,8 @@ theorem metricBowen_bool_shift_witness :
     have hy_eq : y = fun _ ↦ false := Set.mem_singleton_iff.mp hy
     subst hy_eq
     have hd : dist (fun _ : ℕ ↦ true) (fun _ : ℕ ↦ false) ≤ 1 / 2 := by
-      have h0 := (Finset.le_sup' (fun k : Fin 2 ↦ dist ((oneSidedShift (A := Bool))^[k.1]
-        (fun _ ↦ true)) ((oneSidedShift (A := Bool))^[k.1] (fun _ ↦ false)))
+      have h0 := (Finset.le_sup' (fun k : Fin 2 ↦ dist ((oneSidedShift (A := Bool))^[k.val]
+        (fun _ ↦ true)) ((oneSidedShift (A := Bool))^[k.val] (fun _ ↦ false)))
         (Finset.mem_univ 0)).trans hle
       simpa [Fin.val_zero] using h0
     have h1 : dist (fun _ : ℕ ↦ true) (fun _ : ℕ ↦ false) = 1 :=
@@ -837,8 +842,8 @@ theorem metricBowen_bool_shift_witness :
     classical
     let embed : (Fin n → Bool) → (ℕ → Bool) := fun w k ↦ if hk : k < n then w ⟨k, hk⟩ else false
     have hinj : Function.Injective embed := fun w₁ w₂ h ↦ funext fun i ↦ by
-      have hi := congrFun h i.1
-      simpa [embed, i.2] using hi
+      have hi := congrFun h i.val
+      simpa [embed, i.isLt] using hi
     let E : Finset (ℕ → Bool) := (Finset.univ : Finset (Fin n → Bool)).image embed
     have hE_sep : IsStrictBowenSeparated (oneSidedShift (A := Bool)) Set.univ n (1 / 2) E := by
       refine ⟨Set.subset_univ _, fun x hx y hy hxy ↦ ?_⟩
@@ -849,11 +854,11 @@ theorem metricBowen_bool_shift_witness :
         by_contra! hsame
         exact hne_w (funext hsame)
       obtain ⟨i, hi_ne⟩ := hex_i
-      have h0 : (oneSidedShift (A := Bool))^[i.1] (embed w₁) 0 ≠
-          (oneSidedShift (A := Bool))^[i.1] (embed w₂) 0 := by
-        simp [embed, oneSidedShift_iterate_apply, i.2, hi_ne]
-      have hd1 : dist ((oneSidedShift (A := Bool))^[i.1] (embed w₁))
-          ((oneSidedShift (A := Bool))^[i.1] (embed w₂)) = 1 := dist_bool_eq_one_of_zero_ne h0
+      have h0 : (oneSidedShift (A := Bool))^[i.val] (embed w₁) 0 ≠
+          (oneSidedShift (A := Bool))^[i.val] (embed w₂) 0 := by
+        simp [embed, oneSidedShift_iterate_apply, i.isLt, hi_ne]
+      have hd1 : dist ((oneSidedShift (A := Bool))^[i.val] (embed w₁))
+          ((oneSidedShift (A := Bool))^[i.val] (embed w₂)) = 1 := dist_bool_eq_one_of_zero_ne h0
       cases n with
       | zero => omega
       | succ m =>
@@ -880,7 +885,8 @@ theorem metricBowen_bool_shift_witness :
   refine ⟨hnot, hsep_pow, ?_⟩
   have hpow_eq : (fun n : ℕ ↦ (2 : ℝ≥0∞) ^ n) =
       fun n : ℕ ↦ ENNReal.ofReal (Real.exp (Real.log 2 * (n : ℝ))) := funext fun n ↦ by
-    rw [mul_comm, Real.exp_nat_mul, Real.exp_log (by norm_num), ENNReal.ofReal_pow (by norm_num)]
+    rw [mul_comm, Real.exp_natCast_mul, Real.exp_log (by norm_num), ENNReal.ofReal_pow
+        (by norm_num)]
     norm_num
   have hlog : (Real.log 2 : EReal) ≤
       expGrowthSup (metricBowenSepSum (oneSidedShift (A := Bool)) (0 : C(ℕ → Bool, ℝ))

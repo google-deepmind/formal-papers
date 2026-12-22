@@ -22,9 +22,12 @@ one-dimensional falling-factorial weighted binomial sum.
   `r : R` and `k : ℤ`, vanishing for `k < 0` and coinciding with `Ring.choose r k.toNat` for
   `0 ≤ k`.
 - `Combinatorics.zChoose_natCast_right`, `Combinatorics.zChoose_of_neg`,
+  `Combinatorics.zChoose_of_nonneg`, `Combinatorics.zChoose_negSucc`,
   `Combinatorics.zChoose_natCast`, `Combinatorics.zChoose_zero_right`,
   `Combinatorics.zChoose_one_right`, `Combinatorics.zChoose_zero_left`,
-  `Combinatorics.zChoose_succ_succ`: boundary values and global Pascal recurrence.
+  `Combinatorics.zChoose_succ_succ`, `Combinatorics.map_zChoose`,
+  `Combinatorics.zChoose_add_sum_range`: boundary values, homomorphism preservation, global Pascal
+  recurrence, and diagonal telescoping.
 - `Combinatorics.intCast_mul_zChoose`, `Combinatorics.intCast_mul_sub_one_mul_zChoose`,
   `Combinatorics.intCast_mul_sub_one_mul_sub_two_mul_zChoose`: unconditional one-, two-, and
   three-step absorption identities holding for all `r : R` and `k : ℤ`.
@@ -32,6 +35,11 @@ one-dimensional falling-factorial weighted binomial sum.
   natural arguments with integer-shifted lower index.
 - `Combinatorics.sum_Iic_descFactorial_mul_choose`: one-dimensional falling-factorial weighted
   binomial sum $\sum_{j = 0}^d (j)_{(m)} \binom{d}{j} = (d)_{(m)} 2^{d - m}$.
+
+## References
+
+* M. J. Kronenburg, *Some Generalized Multi-sum Chu-Vandermonde Identities*, arXiv:2111.11864
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -42,12 +50,13 @@ namespace Combinatorics
 
 section ZChoose
 
-variable {R : Type*} [NonAssocRing R] [Pow R ℕ] [BinomialRing R]
+variable {R : Type*} [AddCommGroupWithOne R] [Pow R ℕ] [BinomialRing R]
 
-/-- Polynomial-convention binomial coefficient $\binom{r}{k}$ for an element `r` of a binomial
-ring and an arbitrary integer lower index `k : ℤ`. It equals `Ring.choose r k.toNat` when `0 ≤ k`
-and `0` when `k < 0`. -/
-def zChoose (r : R) (k : ℤ) : R :=
+/-- Polynomial-convention binomial coefficient $\binom{r}{k}$ for an element `r` of an additive
+abelian group with `1` equipped with binomial operations (in particular any binomial ring) and an
+arbitrary integer lower index `k : ℤ`. It equals `Ring.choose r k.toNat` when `0 ≤ k` and `0` when
+`k < 0`. -/
+@[expose] def zChoose (r : R) (k : ℤ) : R :=
   if 0 ≤ k then Ring.choose r k.toNat else 0
 
 /-- Definitional unfolding of `Combinatorics.zChoose`. -/
@@ -64,6 +73,24 @@ theorem zChoose_natCast_right (r : R) (k : ℕ) : zChoose r (k : ℤ) = Ring.cho
 @[simp, grind =]
 theorem zChoose_of_neg (r : R) {k : ℤ} (hk : k < 0) : zChoose r k = 0 := by
   simp [zChoose, not_le.mpr hk]
+
+/-- For nonnegative integer lower indices `0 ≤ k`, `Combinatorics.zChoose r k` agrees with
+`Ring.choose r k.toNat`. -/
+theorem zChoose_of_nonneg (r : R) {k : ℤ} (hk : 0 ≤ k) :
+    zChoose r k = Ring.choose r k.toNat := by
+  simp [zChoose, hk]
+
+/-- At a negative integer lower index `Int.negSucc n`, `Combinatorics.zChoose r (Int.negSucc n)`
+vanishes. -/
+@[grind =]
+theorem zChoose_negSucc (r : R) (n : ℕ) : zChoose r (Int.negSucc n) = 0 := by
+  simp [zChoose]
+
+end ZChoose
+
+section ZChooseRing
+
+variable {R : Type*} [NonAssocRing R] [Pow R ℕ] [BinomialRing R]
 
 /-- Compatibility of `Combinatorics.zChoose` with `Nat.choose` on natural-number arguments. -/
 @[grind =]
@@ -103,11 +130,42 @@ theorem zChoose_succ_succ [NatPowAssoc R] (r : R) (k : ℤ) :
   · obtain ⟨m, rfl⟩ : ∃ m : ℕ, k = (m : ℕ) := ⟨k.toNat, by omega⟩
     exact_mod_cast Ring.choose_succ_succ r m
 
-end ZChoose
+end ZChooseRing
+
+section RingHom
+
+/-- Ring homomorphisms between binomial rings preserve `Combinatorics.zChoose`. -/
+theorem map_zChoose {R S F : Type*} [Ring R] [Ring S] [BinomialRing R] [BinomialRing S]
+    [FunLike F R S] [RingHomClass F R S] (f : F) (r : R) (k : ℤ) :
+    f (zChoose r k) = zChoose (f r) k := by
+  by_cases hk : 0 ≤ k
+  · rw [zChoose_of_nonneg r hk, zChoose_of_nonneg (f r) hk, Ring.map_choose]
+  · have hneg : k < 0 := not_le.mp hk
+    simp [zChoose_of_neg _ hneg]
+
+end RingHom
 
 section Absorption
 
 variable {R : Type*} [CommRing R] [BinomialRing R]
+
+/-- Unconditional diagonal Pascal telescoping sum for `Combinatorics.zChoose`. -/
+theorem zChoose_add_sum_range (r : R) (k : ℤ) (N : ℕ) :
+    zChoose r (k - 1) + ∑ j ∈ Finset.range N, zChoose (r + (j : R)) (k + (j : ℤ)) =
+      zChoose (r + (N : R)) (k + (N : ℤ) - 1) := by
+  induction N with
+  | zero =>
+    simp
+  | succ N ih =>
+    rw [Finset.sum_range_succ, ← add_assoc, ih]
+    have harg : k + (N : ℤ) - 1 = (k + (N : ℤ)) - 1 := by ring
+    rw [harg]
+    have hpas :
+        zChoose (r + (N : R)) ((k + (N : ℤ)) - 1) + zChoose (r + (N : R)) (k + (N : ℤ)) =
+          zChoose ((r + (N : R)) + 1) (k + (N : ℤ)) := by
+      simpa [sub_add_cancel] using (zChoose_succ_succ (r + (N : R)) ((k + (N : ℤ)) - 1)).symm
+    rw [hpas]
+    congr 1 <;> push_cast <;> ring
 
 /-- Unconditional one-step absorption identity: $k \binom{r}{k} = r \binom{r - 1}{k - 1}$ for all
 `r : R` and `k : ℤ`. -/

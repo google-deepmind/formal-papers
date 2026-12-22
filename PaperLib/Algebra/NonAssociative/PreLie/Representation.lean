@@ -2,18 +2,23 @@ module
 
 public import PaperLib.Algebra.NonAssoc.LeftSymmetric
 public import PaperLib.Algebra.NonAssociative.RotaBaxter.PreLie
+public import PaperLib.Algebra.NonAssociative.RotaBaxter.PreLieModule
 
 /-!
 # Pre-Lie Representations, Semidirect Products, and Nijenhuis Deformations
 
 This module develops the coordinate-free theory of representations (bimodules), semidirect
 products, and Nijenhuis operator deformations of left-symmetric (left pre-Lie) algebras over an
-arbitrary commutative ring `R`, without characteristic or invertibility assumptions.
+arbitrary commutative ring `R`, without characteristic or invertibility assumptions. Typeclass
+representations (`LeftPreLieAlgebra.IsRepresentation`) are factored directly onto the canonical
+`LeftPreLieAlgebra.IsLeftPreLieModule` class from
+`PaperLib.Algebra.NonAssociative.RotaBaxter.PreLieModule`.
 
 ## Main declarations
 
 - `LinearMap.IsLeftSymmetricRep`, `LeftPreLieAlgebra.IsRepresentation`: representations `(ρ, μ)` of
-  an `R`-bilinear multiplication `mul` and of a Mathlib `LeftPreLieAlgebra R A`.
+  an `R`-bilinear multiplication `mul` and of a Mathlib `LeftPreLieAlgebra R A` (factored onto
+  `LeftPreLieAlgebra.IsLeftPreLieModule`).
 - `LinearMap.IsLeftSymmetric.isLeftSymmetricRep_regular`,
   `LeftPreLieAlgebra.isRepresentation_regular`, `LinearMap.isLeftSymmetricRep_zero`,
   `LeftPreLieAlgebra.isRepresentation_mulLeftLieHom_zero`: regular, zero, and left-action
@@ -37,9 +42,14 @@ arbitrary commutative ring `R`, without characteristic or invertibility assumpti
 - `LinearMap.nonScalarPreLieNijenhuis`, `LinearMap.nonPreLieNijenhuis`,
   `LinearMap.not_isLeftSymmetricRep_self_nonAssocLeftSymmMul`: characteristic-free separation
   witnesses over any nontrivial commutative ring `R`.
+
+## References
+
+* Shanshan Liu, Liangyun Chen, *Deformations and abelian extensions of compatible pre-Lie
+  algebras*, arXiv:2302.07178 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 /-! ### 1. Bilinear and Typeclass Pre-Lie Representations -/
 
@@ -51,7 +61,8 @@ variable {R g V : Type*} [CommRing R] [AddCommGroup g] [Module R g] [AddCommGrou
 `R`-bilinear multiplication `mul : g →ₗ[R] g →ₗ[R] g` on `V` if `ρ` preserves the commutator
 bracket `commBracket mul` and `(ρ, μ)` satisfies the right pre-Lie bimodule identity
 `μ y ∘ₗ μ x - μ (mul x y) = μ y ∘ₗ ρ x - ρ x ∘ₗ μ y`. -/
-def IsLeftSymmetricRep (mul : g →ₗ[R] g →ₗ[R] g) (ρ μ : g →ₗ[R] Module.End R V) : Prop :=
+@[expose] def IsLeftSymmetricRep (mul : g →ₗ[R] g →ₗ[R] g) (ρ μ : g →ₗ[R] Module.End R V) :
+    Prop :=
   (∀ x y : g, ρ (commBracket mul x y) = ρ x ∘ₗ ρ y - ρ y ∘ₗ ρ x) ∧
     (∀ x y : g, μ y ∘ₗ μ x - μ (mul x y) = μ y ∘ₗ ρ x - ρ x ∘ₗ μ y)
 
@@ -61,7 +72,8 @@ theorem isLeftSymmetricRep_def (mul : g →ₗ[R] g →ₗ[R] g) (ρ μ : g →�
       (∀ x y : g, ρ (commBracket mul x y) = ρ x ∘ₗ ρ y - ρ y ∘ₗ ρ x) ∧
         (∀ x y : g, μ y ∘ₗ μ x - μ (mul x y) = μ y ∘ₗ ρ x - ρ x ∘ₗ μ y) := Iff.rfl
 
-@[simp, grind =]
+/-- Characterization of `LinearMap.IsLeftSymmetricRep`. -/
+@[grind =]
 theorem isLeftSymmetricRep_iff {mul : g →ₗ[R] g →ₗ[R] g} {ρ μ : g →ₗ[R] Module.End R V} :
     IsLeftSymmetricRep mul ρ μ ↔
       (∀ x y : g, ρ (commBracket mul x y) = ρ x ∘ₗ ρ y - ρ y ∘ₗ ρ x) ∧
@@ -106,34 +118,15 @@ theorem IsLeftSymmetricRep.mu_mul_apply {mul : g →ₗ[R] g →ₗ[R] g}
 
 /-- The trivial pair `(0, 0)` is a representation of every `R`-bilinear multiplication `mul`. -/
 theorem isLeftSymmetricRep_zero (mul : g →ₗ[R] g →ₗ[R] g) :
-    IsLeftSymmetricRep mul (0 : g →ₗ[R] Module.End R V) 0 := by simp
+    IsLeftSymmetricRep mul (0 : g →ₗ[R] Module.End R V) 0 := by
+  rw [isLeftSymmetricRep_iff]; simp
 
 /-- A pair `(ρ, 0)` with vanishing right action is a pre-Lie representation if and only if `ρ`
 preserves the commutator bracket. -/
 theorem isLeftSymmetricRep_zero_right_iff {mul : g →ₗ[R] g →ₗ[R] g}
     {ρ : g →ₗ[R] Module.End R V} :
     IsLeftSymmetricRep mul ρ 0 ↔ ∀ x y : g, ρ (commBracket mul x y) = ρ x ∘ₗ ρ y - ρ y ∘ₗ ρ x := by
-  simp
-
-/-- Regular representation: for any left-symmetric `R`-bilinear multiplication `mul`, its left
-and right multiplication maps `(mul, mul.flip)` form a representation of `mul` on `g`. -/
-theorem IsLeftSymmetric.isLeftSymmetricRep_regular {mul : g →ₗ[R] g →ₗ[R] g}
-    (h : IsLeftSymmetric mul) : IsLeftSymmetricRep mul mul mul.flip := by
-  rw [isLeftSymmetricRep_def]
-  refine ⟨fun x y ↦ ?_, fun x y ↦ ?_⟩
-  · ext z
-    have hl := h x y z
-    simp only [mulAssociator_apply] at hl
-    simp only [commBracket_apply, map_sub, LinearMap.sub_apply, LinearMap.comp_apply]
-    exact eq_of_sub_eq_zero (by
-      calc
-        mul (mul x y) z - mul (mul y x) z - (mul x (mul y z) - mul y (mul x z))
-          = (mul (mul x y) z - mul x (mul y z)) - (mul (mul y x) z - mul y (mul x z)) := by abel
-        _ = 0 := sub_eq_zero.mpr hl)
-  · ext z
-    have hr := h z x y
-    simp only [mulAssociator_apply] at hr
-    simp only [LinearMap.sub_apply, LinearMap.comp_apply, flip_apply]; exact hr
+  rw [isLeftSymmetricRep_iff]; simp
 
 /-- Sub-adjacent Lie representation: for any pre-Lie representation `(ρ, μ)` of `mul`, the
 difference `ρ - μ` intertwines `commBracket mul` with the commutator of endomorphisms. -/
@@ -153,34 +146,71 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 variable {R A V : Type*} [CommRing R] [LeftPreLieRing A] [LeftPreLieAlgebra R A]
   [AddCommGroup V] [Module R V]
 
-/-- A representation `(ρ, μ)` of a Mathlib `LeftPreLieAlgebra R A` on an `R`-module `V`, defined as
-`LinearMap.IsLeftSymmetricRep (LinearMap.mul R A) ρ μ`. -/
-def IsRepresentation (ρ μ : A →ₗ[R] Module.End R V) : Prop :=
-  LinearMap.IsLeftSymmetricRep (LinearMap.mul R A) ρ μ
+/-- Equivalence between `LeftPreLieAlgebra.IsLeftPreLieModule` and
+`LinearMap.IsLeftSymmetricRep (LinearMap.mul R A)`. -/
+theorem isLeftPreLieModule_iff_isLeftSymmetricRep (ρ μ : A →ₗ[R] Module.End R V) :
+    IsLeftPreLieModule ρ μ ↔ LinearMap.IsLeftSymmetricRep (LinearMap.mul R A) ρ μ := by
+  rw [isLeftPreLieModule_iff, LinearMap.isLeftSymmetricRep_iff]
+  refine ⟨fun ⟨h₁, h₂⟩ ↦ ⟨fun x y ↦ ?_, fun x y ↦ ?_⟩,
+    fun ⟨h₁, h₂⟩ ↦ ⟨fun x y ↦ ?_, fun x y ↦ ?_⟩⟩
+  · ext v
+    have hv := LinearMap.congr_fun (h₁ x y) v
+    simpa only [LinearMap.commBracket_mul_apply, LieRing.of_associative_ring_bracket,
+      LinearMap.sub_apply, mul_apply_eq_comp, LinearMap.comp_apply] using hv
+  · ext v
+    have hv := LinearMap.congr_fun (h₂ x y) v
+    simp only [LieRing.of_associative_ring_bracket, LinearMap.sub_apply, mul_apply_eq_comp,
+      LinearMap.comp_apply] at hv
+    simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.mul_apply']
+    grind
+  · ext v
+    have hv := LinearMap.congr_fun (h₁ x y) v
+    simpa only [LinearMap.commBracket_mul_apply, LieRing.of_associative_ring_bracket,
+      LinearMap.sub_apply, mul_apply_eq_comp, LinearMap.comp_apply] using hv
+  · ext v
+    have hv := LinearMap.congr_fun (h₂ x y) v
+    simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.mul_apply'] at hv
+    simp only [LieRing.of_associative_ring_bracket, LinearMap.sub_apply, mul_apply_eq_comp,
+      LinearMap.comp_apply]
+    grind
 
-/-- Definitional unfolding of `LeftPreLieAlgebra.IsRepresentation`. -/
+/-- A representation `(ρ, μ)` of a Mathlib `LeftPreLieAlgebra R A` on an `R`-module `V`, factored
+directly onto `LeftPreLieAlgebra.IsLeftPreLieModule`. -/
+@[expose] def IsRepresentation (ρ μ : A →ₗ[R] Module.End R V) : Prop :=
+  IsLeftPreLieModule ρ μ
+
+/-- Equivalence characterizing `LeftPreLieAlgebra.IsRepresentation` in terms of
+`LinearMap.IsLeftSymmetricRep`. -/
 theorem isRepresentation_def (ρ μ : A →ₗ[R] Module.End R V) :
-    IsRepresentation ρ μ ↔ LinearMap.IsLeftSymmetricRep (LinearMap.mul R A) ρ μ := Iff.rfl
+    IsRepresentation ρ μ ↔ LinearMap.IsLeftSymmetricRep (LinearMap.mul R A) ρ μ :=
+  isLeftPreLieModule_iff_isLeftSymmetricRep ρ μ
 
-@[simp, grind =] theorem isRepresentation_iff {ρ μ : A →ₗ[R] Module.End R V} :
+/-- Characterization of `LeftPreLieAlgebra.IsRepresentation`. -/
+@[grind =] theorem isRepresentation_iff {ρ μ : A →ₗ[R] Module.End R V} :
     IsRepresentation ρ μ ↔
       (∀ x y : A, ρ ⁅x, y⁆ = ρ x ∘ₗ ρ y - ρ y ∘ₗ ρ x) ∧
         (∀ x y : A, μ y ∘ₗ μ x - μ (x * y) = μ y ∘ₗ ρ x - ρ x ∘ₗ μ y) := by
-  simp only [isRepresentation_def, LinearMap.isLeftSymmetricRep_iff,
-    LinearMap.commBracket_mul_apply, LinearMap.mul_apply']
+  rw [isRepresentation_def, LinearMap.isLeftSymmetricRep_iff]
+  simp only [LinearMap.commBracket_mul_apply, LinearMap.mul_apply']
 
 /-- Viewing `LeftPreLieAlgebra.IsRepresentation` as `LinearMap.IsLeftSymmetricRep`. -/
 theorem IsRepresentation.isLeftSymmetricRep {ρ μ : A →ₗ[R] Module.End R V}
-    (h : IsRepresentation ρ μ) : LinearMap.IsLeftSymmetricRep (LinearMap.mul R A) ρ μ := h
+    (h : IsRepresentation ρ μ) : LinearMap.IsLeftSymmetricRep (LinearMap.mul R A) ρ μ :=
+  (isRepresentation_def ρ μ).mp h
 
 /-- Left-action Lie bracket law `ρ ⁅x, y⁆ = ρ x ∘ₗ ρ y - ρ y ∘ₗ ρ x` for a representation. -/
 theorem IsRepresentation.map_lie {ρ μ : A →ₗ[R] Module.End R V} (h : IsRepresentation ρ μ)
-    (x y : A) : ρ ⁅x, y⁆ = ρ x ∘ₗ ρ y - ρ y ∘ₗ ρ x := (isRepresentation_iff.mp h).1 x y
+    (x y : A) : ρ ⁅x, y⁆ = ρ x ∘ₗ ρ y - ρ y ∘ₗ ρ x := by
+  ext v
+  have hv := LinearMap.congr_fun
+    (@IsLeftPreLieModule.map_lie_theta _ _ _ _ _ _ _ _ ρ μ h x y) v
+  simpa only [LieRing.of_associative_ring_bracket, LinearMap.sub_apply, mul_apply_eq_comp,
+    LinearMap.comp_apply] using hv
 
 /-- Right-action operator law `μ y ∘ₗ μ x - μ (x * y) = μ y ∘ₗ ρ x - ρ x ∘ₗ μ y`. -/
 theorem IsRepresentation.mu_comp_mu {ρ μ : A →ₗ[R] Module.End R V} (h : IsRepresentation ρ μ)
     (x y : A) : μ y ∘ₗ μ x - μ (x * y) = μ y ∘ₗ ρ x - ρ x ∘ₗ μ y :=
-  (isRepresentation_iff.mp h).2 x y
+  h.isLeftSymmetricRep.mu_comp_mu x y
 
 /-- Solved form `μ (x * y) = μ y ∘ₗ μ x - μ y ∘ₗ ρ x + ρ x ∘ₗ μ y` for a representation. -/
 theorem IsRepresentation.mu_mul_eq {ρ μ : A →ₗ[R] Module.End R V} (h : IsRepresentation ρ μ)
@@ -188,20 +218,20 @@ theorem IsRepresentation.mu_mul_eq {ρ μ : A →ₗ[R] Module.End R V} (h : IsR
   h.isLeftSymmetricRep.mu_mul_eq x y
 
 /-- Regular representation `(LinearMap.mul R A, (LinearMap.mul R A).flip)` of a left pre-Lie
-`R`-algebra `A` on itself. -/
+`R`-algebra `A` on itself, inherited from `isLeftPreLieModule_adjoint`. -/
 theorem isRepresentation_regular :
     IsRepresentation (LinearMap.mul R A) (LinearMap.mul R A).flip :=
-  (LeftPreLieAlgebra.isLeftSymmetric_mul (R := R) (A := A)).isLeftSymmetricRep_regular
+  isLeftPreLieModule_adjoint
 
-/-- Zero representation `(0, 0)` of a left pre-Lie `R`-algebra `A` on any `R`-module `V`. -/
+/-- Zero representation `(0, 0)` of a left pre-Lie `R`-algebra `A` on any `R`-module `V`,
+inherited from `isLeftPreLieModule_trivial`. -/
 theorem isRepresentation_zero : IsRepresentation (0 : A →ₗ[R] Module.End R V) 0 :=
-  LinearMap.isLeftSymmetricRep_zero (LinearMap.mul R A)
+  isLeftPreLieModule_trivial
 
 /-- Left multiplication `(mulLeftLieHom R A, 0)` with zero right action forms a representation of
 `A` on itself. -/
 theorem isRepresentation_mulLeftLieHom_zero :
     IsRepresentation (mulLeftLieHom R A).toLinearMap 0 := by
-  rw [isRepresentation_iff]
   refine ⟨fun x y ↦ ?_, fun x y ↦ by simp⟩
   ext z
   have hl := DFunLike.congr_fun ((mulLeftLieHom R A).map_lie (x := x) (y := y)) z
@@ -209,23 +239,22 @@ theorem isRepresentation_mulLeftLieHom_zero :
     LinearMap.sub_apply, mul_apply_eq_comp, LinearMap.comp_apply] using hl
 
 /-- Bundled Lie algebra homomorphism `ρ - μ : A →ₗ⁅R⁆ Module.End R V` from the sub-adjacent Lie
-algebra of `A` induced by a pre-Lie representation `(ρ, μ)`. -/
-def IsRepresentation.subLieHom {ρ μ : A →ₗ[R] Module.End R V} (h : IsRepresentation ρ μ) :
-    A →ₗ⁅R⁆ Module.End R V :=
-  { ρ - μ with
-    map_lie' := fun {x y} ↦ by
-      change (ρ - μ) ⁅x, y⁆ = ⁅(ρ - μ) x, (ρ - μ) y⁆
-      ext v
-      have hs := DFunLike.congr_fun (h.isLeftSymmetricRep.sub_map_commBracket x y) v
-      simpa only [LinearMap.commBracket_mul_apply, LieRing.of_associative_ring_bracket,
-        LinearMap.sub_apply, mul_apply_eq_comp, LinearMap.comp_apply] using hs }
+algebra of `A` induced by a pre-Lie representation `(ρ, μ)`, defined via
+`IsLeftPreLieModule.diffLieHom`. -/
+@[expose] def IsRepresentation.subLieHom {ρ μ : A →ₗ[R] Module.End R V}
+    (h : IsRepresentation ρ μ) : A →ₗ⁅R⁆ Module.End R V :=
+  @IsLeftPreLieModule.diffLieHom _ _ _ _ _ _ _ _ ρ μ h
 
 /-- Definitional unfolding of `LeftPreLieAlgebra.IsRepresentation.subLieHom`. -/
 theorem IsRepresentation.subLieHom_def {ρ μ : A →ₗ[R] Module.End R V}
-    (h : IsRepresentation ρ μ) : (h.subLieHom : A →ₗ[R] Module.End R V) = ρ - μ := rfl
+    (h : IsRepresentation ρ μ) : (h.subLieHom : A →ₗ[R] Module.End R V) = ρ - μ := by
+  ext x v
+  exact LinearMap.congr_fun
+    (@IsLeftPreLieModule.diffLieHom_apply _ _ _ _ _ _ _ _ ρ μ h x) v
 
 @[simp, grind =] theorem IsRepresentation.subLieHom_apply {ρ μ : A →ₗ[R] Module.End R V}
-    (h : IsRepresentation ρ μ) (x : A) : h.subLieHom x = ρ x - μ x := rfl
+    (h : IsRepresentation ρ μ) (x : A) : h.subLieHom x = ρ x - μ x :=
+  @IsLeftPreLieModule.diffLieHom_apply _ _ _ _ _ _ _ _ ρ μ h x
 
 /-- On the regular representation, `subLieHom` recovers the adjoint representation
 `LieAlgebra.ad R A` of the sub-adjacent Lie algebra. -/
@@ -242,7 +271,8 @@ variable {R g g' V V' : Type*} [CommRing R] [AddCommGroup g] [Module R g]
 
 /-- Pushforward of an `R`-bilinear multiplication `mul : g →ₗ[R] g →ₗ[R] g` along an `R`-linear
 equivalence `e₁ : g ≃ₗ[R] g'`. -/
-def conjBilin (e₁ : g ≃ₗ[R] g') (mul : g →ₗ[R] g →ₗ[R] g) : g' →ₗ[R] g' →ₗ[R] g' :=
+@[expose] def conjBilin (e₁ : g ≃ₗ[R] g') (mul : g →ₗ[R] g →ₗ[R] g) :
+    g' →ₗ[R] g' →ₗ[R] g' :=
   LinearMap.mk₂ R (fun x' y' ↦ e₁ (mul (e₁.symm x') (e₁.symm y')))
     (fun x₁ x₂ y ↦ by simp)
     (fun r x y ↦ by simp)
@@ -285,7 +315,7 @@ theorem isLeftSymmetric_conjBilin_iff (e₁ : g ≃ₗ[R] g') {mul : g →ₗ[R]
 
 /-- Pushforward of an operator family `ρ : g →ₗ[R] Module.End R V` along `e₁ : g ≃ₗ[R] g'` and
 `e₂ : V ≃ₗ[R] V'`, sending `x' ↦ e₂.conj (ρ (e₁.symm x'))`. -/
-def conjEndHom (e₁ : g ≃ₗ[R] g') (e₂ : V ≃ₗ[R] V') (ρ : g →ₗ[R] Module.End R V) :
+@[expose] def conjEndHom (e₁ : g ≃ₗ[R] g') (e₂ : V ≃ₗ[R] V') (ρ : g →ₗ[R] Module.End R V) :
     g' →ₗ[R] Module.End R V' :=
   (e₂.conj : Module.End R V ≃ₗ[R] Module.End R V').toLinearMap ∘ₗ ρ ∘ₗ e₁.symm.toLinearMap
 
@@ -330,6 +360,36 @@ theorem isLeftSymmetricRep_conj_iff (e₁ : g ≃ₗ[R] g') (e₂ : V ≃ₗ[R] 
 end Transfer
 end LinearEquiv
 
+namespace LinearMap
+section Regular
+variable {R g : Type*} [CommRing R] [AddCommGroup g] [Module R g]
+
+/-- Regular representation: for any left-symmetric `R`-bilinear multiplication `mul`, its left
+and right multiplication maps `(mul, mul.flip)` form a representation of `mul` on `g`, derived
+from `LeftPreLieAlgebra.isLeftPreLieModule_adjoint` on `BilinAlg mul`. -/
+theorem IsLeftSymmetric.isLeftSymmetricRep_regular {mul : g →ₗ[R] g →ₗ[R] g}
+    (h : IsLeftSymmetric mul) : IsLeftSymmetricRep mul mul mul.flip := by
+  let instRing := BilinAlg.leftPreLieRing h
+  let instAlg := BilinAlg.leftPreLieAlgebra (R := R) h
+  have hadj := (@LeftPreLieAlgebra.isLeftPreLieModule_iff_isLeftSymmetricRep R (BilinAlg mul)
+    (BilinAlg mul) _ instRing instAlg _ _
+    (@LinearMap.mul R (BilinAlg mul) _ _ _ _ _)
+    (@LinearMap.mul R (BilinAlg mul) _ _ _ _ _).flip).mp
+    (@LeftPreLieAlgebra.isLeftPreLieModule_adjoint R (BilinAlg mul) _ instRing instAlg)
+  have hconj := (LinearEquiv.isLeftSymmetricRep_conj_iff
+    (ofBilinAlg mul) (ofBilinAlg mul)).mpr hadj
+  have hmul : (ofBilinAlg mul).conjBilin (@LinearMap.mul R (BilinAlg mul) _ _ _ _ _) = mul := by
+    ext x y; rfl
+  have hleft : (ofBilinAlg mul).conjEndHom (ofBilinAlg mul)
+      (@LinearMap.mul R (BilinAlg mul) _ _ _ _ _) = mul := by
+    ext x y; rfl
+  have hright : (ofBilinAlg mul).conjEndHom (ofBilinAlg mul)
+      (@LinearMap.mul R (BilinAlg mul) _ _ _ _ _).flip = mul.flip := by
+    ext x y; rfl
+  rwa [hmul, hleft, hright] at hconj
+end Regular
+end LinearMap
+
 /-! ### 2. Semidirect Product of a Pre-Lie Algebra and a Representation -/
 
 namespace LinearMap
@@ -338,7 +398,7 @@ variable {R g V : Type*} [CommRing R] [AddCommGroup g] [Module R g] [AddCommGrou
 
 /-- Semidirect product `R`-bilinear multiplication on `g × V` given by
 `(x, u) · (y, v) = (mul x y, ρ x v + μ y u)`. -/
-def preLieSemidirectBilin (mul : g →ₗ[R] g →ₗ[R] g) (ρ μ : g →ₗ[R] Module.End R V) :
+@[expose] def preLieSemidirectBilin (mul : g →ₗ[R] g →ₗ[R] g) (ρ μ : g →ₗ[R] Module.End R V) :
     (g × V) →ₗ[R] (g × V) →ₗ[R] (g × V) :=
   LinearMap.mk₂ R (fun p q ↦ (mul p.1 q.1, ρ p.1 q.2 + μ q.1 p.2))
     (fun p₁ p₂ q ↦ by ext <;> simp; abel)
@@ -538,7 +598,7 @@ instance instSMulCommClass [SMulCommClass R A A] :
 
 variable (ρ μ) in
 /-- Canonical `R`-linear equivalence `Semidirect ρ μ ≃ₗ[R] A × V`. -/
-def toProd : Semidirect ρ μ ≃ₗ[R] A × V where
+@[expose] def toProd : Semidirect ρ μ ≃ₗ[R] A × V where
   toFun x := (x.fst, x.snd)
   invFun p := ⟨p.1, p.2⟩
   left_inv _ := rfl
@@ -552,7 +612,7 @@ def toProd : Semidirect ρ μ ≃ₗ[R] A × V where
 
 variable (ρ μ) in
 /-- Canonical non-unital `R`-algebra projection `Semidirect ρ μ →ₙₐ[R] A`. -/
-def fstHom : Semidirect ρ μ →ₙₐ[R] A where
+@[expose] def fstHom : Semidirect ρ μ →ₙₐ[R] A where
   toFun x := x.fst
   map_add' _ _ := rfl
   map_zero' := rfl
@@ -563,7 +623,7 @@ def fstHom : Semidirect ρ μ →ₙₐ[R] A where
 
 variable (ρ μ) in
 /-- Canonical `R`-linear inclusion `V →ₗ[R] Semidirect ρ μ` as an abelian fiber ideal. -/
-def inr : V →ₗ[R] Semidirect ρ μ where
+@[expose] def inr : V →ₗ[R] Semidirect ρ μ where
   toFun v := ⟨0, v⟩
   map_add' v₁ v₂ := by ext <;> simp
   map_smul' r v := by ext <;> simp
@@ -585,7 +645,7 @@ instance instLeftPreLieRing [h : Fact (IsRepresentation ρ μ)] :
     LeftPreLieRing (Semidirect ρ μ) where
   assoc_symm' x y z := by
     have hls := (LinearMap.isLeftSymmetric_preLieSemidirectBilin_iff (mul := LinearMap.mul R A)
-      (ρ := ρ) (μ := μ)).mpr ⟨LeftPreLieAlgebra.isLeftSymmetric_mul, h.out⟩
+      (ρ := ρ) (μ := μ)).mpr ⟨LeftPreLieAlgebra.isLeftSymmetric_mul, h.out.isLeftSymmetricRep⟩
     have hxyz := hls (x.fst, x.snd) (y.fst, y.snd) (z.fst, z.snd)
     simp only [LinearMap.mulAssociator_apply, LinearMap.preLieSemidirectBilin_apply,
       LinearMap.mul_apply'] at hxyz
@@ -631,7 +691,7 @@ variable {R g : Type*} [CommRing R] [AddCommGroup g] [Module R g]
 /-- An `R`-linear endomorphism `N : Module.End R g` is a Nijenhuis operator for an `R`-bilinear
 multiplication `mul : g →ₗ[R] g →ₗ[R] g` if
 `mul (N x) (N y) = N (mul (N x) y + mul x (N y) - N (mul x y))` for all `x, y : g`. -/
-def IsBilinNijenhuis (mul : g →ₗ[R] g →ₗ[R] g) (N : Module.End R g) : Prop :=
+@[expose] def IsBilinNijenhuis (mul : g →ₗ[R] g →ₗ[R] g) (N : Module.End R g) : Prop :=
   ∀ x y : g, mul (N x) (N y) = N (mul (N x) y + mul x (N y) - N (mul x y))
 
 /-- Definitional unfolding of `LinearMap.IsBilinNijenhuis`. -/
@@ -639,7 +699,8 @@ theorem isBilinNijenhuis_def (mul : g →ₗ[R] g →ₗ[R] g) (N : Module.End R
     IsBilinNijenhuis mul N ↔
       ∀ x y : g, mul (N x) (N y) = N (mul (N x) y + mul x (N y) - N (mul x y)) := Iff.rfl
 
-@[simp, grind =] theorem isBilinNijenhuis_iff {mul : g →ₗ[R] g →ₗ[R] g} {N : Module.End R g} :
+/-- Characterization of `LinearMap.IsBilinNijenhuis`. -/
+@[grind =] theorem isBilinNijenhuis_iff {mul : g →ₗ[R] g →ₗ[R] g} {N : Module.End R g} :
     IsBilinNijenhuis mul N ↔
       ∀ x y : g, mul (N x) (N y) = N (mul (N x) y + mul x (N y) - N (mul x y)) := Iff.rfl
 
@@ -650,11 +711,13 @@ theorem IsBilinNijenhuis.map_mul_eq {mul : g →ₗ[R] g →ₗ[R] g} {N : Modul
 
 /-- The zero endomorphism is Nijenhuis for every `R`-bilinear multiplication `mul`. -/
 theorem isBilinNijenhuis_zero (mul : g →ₗ[R] g →ₗ[R] g) :
-    IsBilinNijenhuis mul (0 : Module.End R g) := by simp
+    IsBilinNijenhuis mul (0 : Module.End R g) := by
+  rw [isBilinNijenhuis_iff]; simp
 
 /-- The identity endomorphism is Nijenhuis for every `R`-bilinear multiplication `mul`. -/
 theorem isBilinNijenhuis_id (mul : g →ₗ[R] g →ₗ[R] g) :
-    IsBilinNijenhuis mul LinearMap.id := by simp
+    IsBilinNijenhuis mul LinearMap.id := by
+  rw [isBilinNijenhuis_iff]; simp
 
 /-- Any scalar multiple `c • N` of a bilinear Nijenhuis operator `N` is again Nijenhuis. -/
 theorem IsBilinNijenhuis.smul {mul : g →ₗ[R] g →ₗ[R] g} {N : Module.End R g}
@@ -736,7 +799,8 @@ theorem isBilinNijenhuis_forall_linear_comb_iff {mul₁ mul₂ : g →ₗ[R] g �
 
 /-- Deformed `R`-bilinear multiplication `x ·_N y = mul (N x) y + mul x (N y) - N (mul x y)`
 associated to `mul` and `N : Module.End R g`. -/
-def nijenhuisBilin (mul : g →ₗ[R] g →ₗ[R] g) (N : Module.End R g) : g →ₗ[R] g →ₗ[R] g :=
+@[expose] def nijenhuisBilin (mul : g →ₗ[R] g →ₗ[R] g) (N : Module.End R g) :
+    g →ₗ[R] g →ₗ[R] g :=
   LinearMap.mk₂ R (fun x y ↦ mul (N x) y + mul x (N y) - N (mul x y))
     (fun x₁ x₂ y ↦ by simp only [map_add, LinearMap.add_apply]; abel)
     (fun c x y ↦ by simp only [map_smul, LinearMap.smul_apply, smul_add, smul_sub])
@@ -850,7 +914,7 @@ theorem IsBilinNijenhuis.isLeftSymmetric_nijenhuisBilin {mul : g →ₗ[R] g →
 
 /-- Bundled non-unital `R`-algebra homomorphism
 `BilinAlg (nijenhuisBilin mul N) →ₙₐ[R] BilinAlg mul` induced by a Nijenhuis operator `N`. -/
-def IsBilinNijenhuis.toBilinAlgHom {mul : g →ₗ[R] g →ₗ[R] g} {N : Module.End R g}
+@[expose] def IsBilinNijenhuis.toBilinAlgHom {mul : g →ₗ[R] g →ₗ[R] g} {N : Module.End R g}
     (hN : IsBilinNijenhuis mul N) :
     BilinAlg (nijenhuisBilin mul N) →ₙₐ[R] BilinAlg mul where
   toFun x := ⟨N x.val⟩
@@ -895,7 +959,7 @@ theorem isLeftSymmetric_nijenhuisBilin {N : Module.End R A}
 
 /-- Bundled non-unital `R`-algebra homomorphism from the Nijenhuis-deformed left pre-Lie algebra
 `BilinAlg (nijenhuisBilin (LinearMap.mul R A) N)` into `A`. -/
-def nijenhuisHom {N : Module.End R A}
+@[expose] def nijenhuisHom {N : Module.End R A}
     (hN : LinearMap.IsBilinNijenhuis (LinearMap.mul R A) N) :
     LinearMap.BilinAlg (LinearMap.nijenhuisBilin (LinearMap.mul R A) N) →ₙₐ[R] A where
   toFun x := N x.val
@@ -919,7 +983,7 @@ variable (R : Type*) [CommRing R]
 
 /-- Non-scalar Nijenhuis operator `(x₁, x₂) ↦ (0, x₁)` on the non-associative left-symmetric
 algebra `(R × R, nonAssocLeftSymmMul R)`. -/
-def nonScalarPreLieNijenhuis : Module.End R (R × R) where
+@[expose] def nonScalarPreLieNijenhuis : Module.End R (R × R) where
   toFun x := (0, x.1)
   map_add' x y := by ext <;> simp
   map_smul' r x := by ext <;> simp
@@ -964,7 +1028,7 @@ theorem nijenhuisBilin_nonScalarPreLieNijenhuis_ne [Nontrivial R] :
 
 /-- Coordinate-shift endomorphism `(x₁, x₂) ↦ (x₂, 0)` on `R × R`, failing the Nijenhuis identity
 on `nonAssocLeftSymmMul R`. -/
-def nonPreLieNijenhuis : Module.End R (R × R) where
+@[expose] def nonPreLieNijenhuis : Module.End R (R × R) where
   toFun x := (x.2, 0)
   map_add' x y := by ext <;> simp
   map_smul' r x := by ext <;> simp

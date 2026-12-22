@@ -45,6 +45,11 @@ and zero products of finite families of entrywise nonnegative square matrices:
   `NFA.prod_map_indicatorMatrix_eq_zero_iff`, `NFA.isUnambiguous_iff_prod_indicatorMatrix_le_one`:
   bidirectional equivalence between nonnegative matrix mortality and NFA mortality, and matrix
   characterization of unambiguous NFAs.
+
+## References
+
+* Andrew Ryzhikov, *On shortest products for nonnegative matrix mortality*, arXiv:2405.19622
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -359,11 +364,11 @@ theorem mortalityThreshold_le_two_pow_sub_one [Fintype σ] (hM : M.IsMortal) :
     have hpos : 1 ≤ 2 ^ Fintype.card σ := Nat.one_le_two_pow
     omega
   obtain ⟨i, j, hij, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt
-    (fun t : Fin (w.length + 1) ↦ M.evalFrom Set.univ (w.take t.1)) (by simpa using hcard_lt)
-  wlog hlt : i.1 < j.1 generalizing i j
+    (fun t : Fin (w.length + 1) ↦ M.evalFrom Set.univ (w.take t.val)) (by simpa using hcard_lt)
+  wlog hlt : i.val < j.val generalizing i j
   · exact this j i hij.symm heq.symm (lt_of_le_of_ne (le_of_not_gt hlt) (Fin.val_ne_of_ne hij.symm))
-  have hj_le : j.1 ≤ w.length := Nat.lt_succ_iff.mp j.isLt
-  let w' := w.take i.1 ++ w.drop j.1
+  have hj_le : j.val ≤ w.length := Nat.lt_succ_iff.mp j.isLt
+  let w' := w.take i.val ++ w.drop j.val
   have hw' : M.IsMortalWord w' := by
     rw [isMortalWord_def, evalFrom_append, heq, ← evalFrom_append, List.take_append_drop]
     exact hw
@@ -412,7 +417,7 @@ theorem maxMortalityThreshold_le_two_pow_sub_one (n m : ℕ) :
   rw [maxMortalityThreshold_def]
   rcases Set.eq_empty_or_nonempty
       {t : ℕ | ∃ M : NFA (Fin m) (Fin n), M.IsMortal ∧ M.mortalityThreshold = t} with he | hne
-  · rw [he, csSup_empty]
+  · rw [he, sSup_empty]
     exact Nat.zero_le _
   · refine csSup_le hne ?_
     rintro t ⟨M, hM, rfl⟩
@@ -424,8 +429,8 @@ theorem maxMortalityThreshold_mono_right (n : ℕ) {m₁ m₂ : ℕ} (hm₁ : 1 
   refine csSup_le (nonempty_mortalityThreshold_set_of_pos n hm₁) ?_
   rintro t ⟨M, hM, rfl⟩
   let π : Fin m₂ → Fin m₁ := fun j ↦
-    if h : j.1 < m₁ then ⟨j.1, h⟩ else ⟨0, hm₁⟩
-  let ι : Fin m₁ → Fin m₂ := fun i ↦ ⟨i.1, lt_of_lt_of_le i.isLt hle⟩
+    if h : j.val < m₁ then ⟨j.val, h⟩ else ⟨0, hm₁⟩
+  let ι : Fin m₁ → Fin m₂ := fun i ↦ ⟨i.val, lt_of_lt_of_le i.isLt hle⟩
   have hπι : ∀ i : Fin m₁, π (ι i) = i := fun i ↦ by simp [π, ι, i.isLt]
   let M' : NFA (Fin m₂) (Fin n) := ⟨fun q b ↦ M.step q (π b), Set.univ, Set.univ⟩
   have heval : ∀ (S : Set (Fin n)) (w : List (Fin m₂)),
@@ -626,15 +631,15 @@ private theorem finite_path [Finite σ] (M : NFA α σ) :
       infer_instance
   | a :: u, i, j => by
     classical
-    let e : M.Path i j (a :: u) ≃ Σ r : {r : σ // r ∈ M.step i a}, M.Path r.1 j u :=
+    let e : M.Path i j (a :: u) ≃ Σ r : {r : σ // r ∈ M.step i a}, M.Path r.val j u :=
       { toFun := fun p ↦ match p with | Path.cons r _ _ _ _ hr rest => ⟨⟨r, hr⟩, rest⟩
         invFun := fun ⟨⟨r, hr⟩, rest⟩ ↦ Path.cons r i j a u hr rest
         left_inv := fun p ↦ by cases p; rfl
         right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl }
     let _ : Fintype {r : σ // r ∈ M.step i a} := Fintype.ofFinite _
-    let _ (r : {r : σ // r ∈ M.step i a}) : Fintype (M.Path r.1 j u) := by
-      have := finite_path M u r.1 j
-      exact Fintype.ofFinite (M.Path r.1 j u)
+    let _ (r : {r : σ // r ∈ M.step i a}) : Fintype (M.Path r.val j u) := by
+      have := finite_path M u r.val j
+      exact Fintype.ofFinite (M.Path r.val j u)
     exact Finite.of_equiv _ e.symm
 
 /-- Over `ℕ`, the `(i, j)`-entry of `(w.map (M.indicatorMatrix (R := ℕ))).prod` equals the number
@@ -659,19 +664,19 @@ theorem prod_map_indicatorMatrix_nat_eq_card_path [Fintype σ] [DecidableEq σ]
       simp [hij, Nat.card_eq_fintype_card, Fintype.card_eq_zero]
   | cons a w ih =>
     rw [List.map_cons, List.prod_cons, Matrix.mul_apply]
-    let e : M.Path i j (a :: w) ≃ Σ k : {k : σ // k ∈ M.step i a}, M.Path k.1 j w :=
+    let e : M.Path i j (a :: w) ≃ Σ k : {k : σ // k ∈ M.step i a}, M.Path k.val j w :=
       { toFun := fun p ↦ match p with
           | Path.cons k _ _ _ _ hk rest => ⟨⟨k, hk⟩, rest⟩
         invFun := fun ⟨⟨k, hk⟩, rest⟩ ↦ Path.cons k i j a w hk rest
         left_inv := fun p ↦ by cases p; rfl
         right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl }
-    have : ∀ k : {k : σ // k ∈ M.step i a}, Finite (M.Path k.1 j w) :=
-      fun k ↦ finite_path M w k.1 j
+    have : ∀ k : {k : σ // k ∈ M.step i a}, Finite (M.Path k.val j w) :=
+      fun k ↦ finite_path M w k.val j
     let f : σ → ℕ := fun k ↦ ((w.map (M.indicatorMatrix (R := ℕ))).prod) k j
     rw [Nat.card_congr e, Nat.card_sigma]
     simp only [← ih]
     change ∑ k : σ, M.indicatorMatrix (R := ℕ) a i k * f k =
-      ∑ k : {k : σ // k ∈ M.step i a}, f k.1
+      ∑ k : {k : σ // k ∈ M.step i a}, f k.val
     rw [← Finset.sum_subtype (Finset.univ.filter (· ∈ M.step i a)) (by simp) f,
       Finset.sum_filter]
     refine Finset.sum_congr rfl fun k _ ↦ ?_

@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Uniform.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Cdf
 
 /-!
@@ -18,8 +19,8 @@ import TauCeti.Probability.Cdf
 This module develops interval-overlap expectations via cumulative distribution functions and
 convolution identities for sums of independent real random variables with densities, building on
 `ProbabilityTheory.IsCdf` (`PaperLib.Probability.Cdf.Basic`), `MeasureTheory.Measure.cdf_conv`
-(`TauCeti.Probability.Cdf`), `TauCeti.Probability.integral_withDensity_ofReal`
-(`TauCeti.Probability.Density`), and `TauCeti.Probability.uniformMeasure`
+(`TauCeti.Probability.Cdf`), `TauCeti.MeasureTheory.integral_withDensity_ofReal`
+(`TauCeti.MeasureTheory.Integral.Bochner.WithDensity`), and `TauCeti.Probability.uniformMeasure`
 (`TauCeti.Probability.Distributions.Uniform.Basic`):
 
 1. **Interval-overlap length and expected overlap via CDF**:
@@ -57,6 +58,12 @@ convolution identities for sums of independent real random variables with densit
   `ProbabilityTheory.exists_withDensity_eq_measure_of_hasDerivWithinAt_Ioi`,
   `ProbabilityTheory.hasLaw_const_mul_of_survival`: half-line density recovery from
   right-derivatives and rescaled survival CDF formula.
+
+## References
+
+* Meysam Masoudi, Amin Azari, Emre Altug Yavuz, Cicek Cavdar, *Grant-free Radio Access IoT
+  Networks: Scalability Analysis in Coexistence Scenarios*, arXiv:1711.00581 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -384,7 +391,7 @@ theorem cdf_conv_withDensity (ν : Measure ℝ) [IsProbabilityMeasure ν] {g : �
   let μg : Measure ℝ := volume.withDensity fun y ↦ ENNReal.ofReal (g y)
   have hμg : IsProbabilityMeasure μg := hg_prob
   rw [Measure.conv_comm ν μg, Measure.cdf_conv μg ν x,
-    TauCeti.Probability.integral_withDensity_ofReal hg_meas hg_nn (fun y ↦ cdf ν (x - y)),
+    TauCeti.MeasureTheory.integral_withDensity_ofReal hg_meas hg_nn (fun y ↦ cdf ν (x - y)),
     cdfPdfConv_def]
   refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
   dsimp only

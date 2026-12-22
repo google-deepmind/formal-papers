@@ -75,6 +75,8 @@ on standard Lean axioms.
   *Planar graphs have bounded queue-number*, Journal of the ACM 67(4), Article 22.
 * M. A. Bekos, M. Gronemann, and C. N. Raftopoulou (2023),
   *An improved upper bound on the queue number of planar graphs*, Algorithmica 85(2), 544–562.
+* Sergey Pupyrev, *A Gap in the 42-Queue Layout Algorithm for Planar Graphs*, arXiv:2608.05508
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -147,7 +149,7 @@ private lemma connected_in_of_preconnected_induce {G : SimpleGraph V} {P : Set V
   change z ∈ (w.map (SimpleGraph.Embedding.induce P).toHom).support at hz
   rw [Walk.support_map, List.mem_map] at hz
   rcases hz with ⟨a, _, rfl⟩
-  exact a.2
+  exact a.property
 
 /-- A set `P` is a vertical path from `root` iff its intersection with every BFS layer is a
 subsingleton and `G.induce P` is preconnected. -/
@@ -849,10 +851,10 @@ theorem IsNextLevelComponent.exists_parent_adj {H : SimpleGraph W} {R : Set W} {
 
 private lemma walk_mem_of_closed {H : SimpleGraph W} {s C : Set W}
     (hclosed : ∀ ⦃x y : W⦄, x ∈ C → y ∈ s → H.Adj x y → y ∈ C)
-    {a b : s} (w : (H.induce s).Walk a b) (ha : a.1 ∈ C) : b.1 ∈ C := by
+    {a b : s} (w : (H.induce s).Walk a b) (ha : a.val ∈ C) : b.val ∈ C := by
   induction w with
   | nil => exact ha
-  | @cons u v _ huv q ih => exact ih (hclosed ha v.2 huv)
+  | @cons u v _ huv q ih => exact ih (hclosed ha v.property huv)
 
 private lemma walk_support_mem_supp {G : SimpleGraph W} (D : G.ConnectedComponent)
     {a b : W} (w : G.Walk a b) (ha : a ∈ D.supp) : ∀ z ∈ w.support, z ∈ D.supp := by
@@ -889,7 +891,7 @@ theorem isNextLevelComponent_iff_exists_connectedComponent
       exact walk_mem_of_closed (fun a b ha hb hadj ↦ hC.closed_in_nextLevel ha hb hadj) w hx₀
   · rintro ⟨D, rfl⟩
     refine ⟨?_, ?_, ?_, ?_⟩
-    · rcases D.nonempty_supp with ⟨x, hx⟩; exact ⟨x.1, x, hx, rfl⟩
+    · rcases D.nonempty_supp with ⟨x, hx⟩; exact ⟨x.val, x, hx, rfl⟩
     · rintro x ⟨⟨x, hxs⟩, _, rfl⟩; exact hxs
     · rintro x y ⟨⟨x, hxs⟩, hx, rfl⟩ ⟨⟨y, hys⟩, hy, rfl⟩
       rcases D.reachable_of_mem_supp hx hy with ⟨w⟩

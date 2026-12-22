@@ -14,10 +14,12 @@ import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.MaximumPrinciple.Weak
 import TauCeti.Analysis.Sobolev.W1p.Mollification
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -126,7 +128,7 @@ theorem gradient_w1pTrunc_ae {t : ℝ} (ht : 0 ≤ t) (u : W1p mu Omega 2) :
       fun x ↦ W1p.gradient u x - W1p.gradient (W1p.posPartAbove (by norm_num) ht u) x := by
     have hgrad : W1p.gradient (w1pTrunc ht u) =
         W1p.gradient u - W1p.gradient (W1p.posPartAbove (by norm_num) ht u) := by
-      rw [w1pTrunc_def, ← W1p.gradientL_apply, map_sub, W1p.gradientL_apply, W1p.gradientL_apply]
+      rw [w1pTrunc_def, map_sub]
     rw [hgrad]
     exact Lp.coeFn_sub (W1p.gradient u) (W1p.gradient (W1p.posPartAbove (by norm_num) ht u))
   filter_upwards [hsub, W1p.gradient_posPartAbove_ae (by norm_num) ht u,
@@ -154,15 +156,6 @@ theorem w1pInf_mem_w1p0Submodule {u v : W1p mu Omega 2}
   (w1p0Submodule mu Omega 2).sub_mem hu
     (W1p.posPart_mem_w1p0Submodule (by norm_num) ((w1p0Submodule mu Omega 2).sub_mem hu hv))
 
-/-- If `u ≥ 0` a.e. on `Omega`, then `W1p.posPart u = u`. -/
-theorem posPart_eq_self_of_ae_nonneg {u : W1p mu Omega 2}
-    (hu : ∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value u x) :
-    W1p.posPart (by norm_num) u = u := by
-  refine W1p.ext_value (Lp.ext ?_)
-  filter_upwards [W1p.value_posPart (by norm_num) u ▸ Lp.coeFn_posPart (W1p.value u), hu]
-    with x hx h0
-  rw [hx, max_eq_left h0]
-
 /-- If `u ≤ t` a.e. on `Omega` (`0 ≤ t`), then `w1pTrunc ht u = u`. -/
 theorem w1pTrunc_eq_self_of_ae_le {t : ℝ} (ht : 0 ≤ t) {u : W1p mu Omega 2}
     (hu : ∀ᵐ x ∂mu.restrict Omega, W1p.value u x ≤ t) :
@@ -177,45 +170,17 @@ theorem mem_w1p0Submodule_of_nonneg_of_le_mem {η M : W1p mu Omega 2}
     (hη_nn : ∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value η x)
     (hηM : ∀ᵐ x ∂mu.restrict Omega, W1p.value η x ≤ W1p.value M x)
     (hM : M ∈ w1p0Submodule mu Omega 2) :
-    η ∈ w1p0Submodule mu Omega 2 := by
-  let F : W1p mu Omega 2 → W1p mu Omega 2 := fun z ↦ w1pInf η (W1p.posPart (by norm_num) z)
-  have hclosed : IsClosed (F ⁻¹' (w1p0Submodule mu Omega 2 : Set (W1p mu Omega 2))) :=
-    (w1p0Submodule mu Omega 2).isClosed.preimage
-      (continuous_w1pInf.comp (continuous_const.prodMk (W1p.continuous_posPart (by norm_num))))
-  have htest : ∀ φ : 𝓓(Omega, ℝ),
-      W1p.ofTestFunctionₗ mu Omega 2 φ ∈
-        F ⁻¹' (w1p0Submodule mu Omega 2 : Set (W1p mu Omega 2)) := fun φ ↦ by
-    refine W1p.mem_w1p0Submodule_of_isCompact (by norm_num)
-      φ.hasCompactSupport φ.tsupport_subset ?_
-    filter_upwards [
-      value_w1pInf_ae η (W1p.posPart (by norm_num) (W1p.ofTestFunctionₗ mu Omega 2 φ)),
-      hη_nn,
-      W1p.value_posPart (by norm_num) (W1p.ofTestFunctionₗ mu Omega 2 φ) ▸
-        Lp.coeFn_posPart (W1p.value (W1p.ofTestFunctionₗ mu Omega 2 φ)),
-      W1p.value_ofTestFunctionₗ_ae (mu := mu) (Omega := Omega) (p := 2) φ]
-      with x hinf h0 hφp hφv hxK
-    have hφ0 :
-        W1p.value (W1p.posPart (by norm_num) (W1p.ofTestFunctionₗ mu Omega 2 φ)) x = 0 := by
-      rw [hφp, hφv, image_eq_zero_of_notMem_tsupport hxK, max_self]
-    rw [hinf, hφ0]
-    exact le_antisymm (min_le_right _ _) (le_min h0 le_rfl)
-  have hFM : F M ∈ w1p0Submodule mu Omega 2 := w1p0Submodule_subset_of_isClosed hclosed htest hM
-  have hFM_eq : F M = η := W1p.ext_value <| Lp.ext <| by
-    have hM_nn : ∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value M x := by
-      filter_upwards [hη_nn, hηM] with x h0 hle; exact h0.trans hle
-    dsimp only [F]
-    rw [posPart_eq_self_of_ae_nonneg hM_nn]
-    filter_upwards [value_w1pInf_ae η M, hηM] with x hinf hle
-    rw [hinf, min_eq_left hle]
-  rwa [hFM_eq] at hFM
+    η ∈ w1p0Submodule mu Omega 2 :=
+  W1p.mem_w1p0Submodule_of_nonneg_of_le (by norm_num) hM hη_nn hηM
 
 /-- If `u - g ∈ W_0^{1,2}` and `(g - w)⁺ ∈ W_0^{1,2}`, then `(u - w)⁺ ∈ W_0^{1,2}`. -/
 theorem posPart_sub_mem_w1p0Submodule {u g w : W1p mu Omega 2}
     (hu : u - g ∈ w1p0Submodule mu Omega 2)
     (hgw : W1p.posPart (by norm_num) (g - w) ∈ w1p0Submodule mu Omega 2) :
     W1p.posPart (by norm_num) (u - w) ∈ w1p0Submodule mu Omega 2 := by
-  refine mem_w1p0Submodule_of_nonneg_of_le_mem ?_ ?_
+  refine W1p.mem_w1p0Submodule_of_nonneg_of_le (by norm_num)
     ((w1p0Submodule mu Omega 2).add_mem (W1p.posPart_mem_w1p0Submodule (by norm_num) hu) hgw)
+    ?_ ?_
   · filter_upwards [W1p.value_posPart (by norm_num) (u - w) ▸ Lp.coeFn_posPart (W1p.value (u - w))]
       with x hx
     rw [hx]; exact le_max_right _ _
@@ -502,12 +467,13 @@ theorem mem_capAdmissibleSet_of_ae_ge_one_nhd
 theorem posPart_mem_capAdmissibleSet {K : Set E} {B : Opens E} (hK : IsCompact K)
     (hKB : K ⊆ (B : Set E)) {u : W1p0 mu B 2} (hu : u ∈ capAdmissibleSet mu K B) :
     (⟨W1p.posPart (by norm_num) (u : W1p mu B 2),
-      W1p.posPart_mem_w1p0Submodule (by norm_num) u.2⟩ : W1p0 mu B 2) ∈
+      W1p.posPart_mem_w1p0Submodule (by norm_num) u.property⟩ : W1p0 mu B 2) ∈
         capAdmissibleSet mu K B := by
   let F : W1p0 mu B 2 → W1p0 mu B 2 := fun v ↦
-    ⟨W1p.posPart (by norm_num) (v : W1p mu B 2), W1p.posPart_mem_w1p0Submodule (by norm_num) v.2⟩
+    ⟨W1p.posPart (by norm_num) (v : W1p mu B 2), W1p.posPart_mem_w1p0Submodule
+        (by norm_num) v.property⟩
   have hF_cont : Continuous F :=
-    ((W1p.continuous_posPart (by norm_num)).comp continuous_subtype_val).subtype_mk _
+    ((W1p.continuous_posPart (by norm_num)).comp continuous_subtypeVal).subtype_mk _
   have hclosed : IsClosed (F ⁻¹' capAdmissibleSet mu K B) :=
     (isClosed_capAdmissibleSet K B).preimage hF_cont
   refine (closure_minimal ?_ hclosed) hu
@@ -532,12 +498,12 @@ theorem posPart_mem_capAdmissibleSet {K : Set E} {B : Opens E} (hK : IsCompact K
 /-- Upper truncation at `1` (`min(u, 1)`) preserves `capAdmissibleSet`. -/
 theorem w1pTrunc_one_mem_capAdmissibleSet {K : Set E} {B : Opens E} (hK : IsCompact K)
     (hKB : K ⊆ (B : Set E)) {u : W1p0 mu B 2} (hu : u ∈ capAdmissibleSet mu K B) :
-    (⟨w1pTrunc zero_le_one (u : W1p mu B 2), w1pTrunc_mem_w1p0Submodule zero_le_one u.2⟩ :
+    (⟨w1pTrunc zero_le_one (u : W1p mu B 2), w1pTrunc_mem_w1p0Submodule zero_le_one u.property⟩ :
       W1p0 mu B 2) ∈ capAdmissibleSet mu K B := by
   let F : W1p0 mu B 2 → W1p0 mu B 2 := fun v ↦
-    ⟨w1pTrunc zero_le_one (v : W1p mu B 2), w1pTrunc_mem_w1p0Submodule zero_le_one v.2⟩
+    ⟨w1pTrunc zero_le_one (v : W1p mu B 2), w1pTrunc_mem_w1p0Submodule zero_le_one v.property⟩
   have hF_cont : Continuous F :=
-    ((continuous_w1pTrunc zero_le_one).comp continuous_subtype_val).subtype_mk _
+    ((continuous_w1pTrunc zero_le_one).comp continuous_subtypeVal).subtype_mk _
   have hclosed : IsClosed (F ⁻¹' capAdmissibleSet mu K B) :=
     (isClosed_capAdmissibleSet K B).preimage hF_cont
   refine (closure_minimal ?_ hclosed) hu
@@ -560,12 +526,13 @@ theorem w1pTrunc_one_mem_capAdmissibleSet {K : Set E} {B : Opens E} (hK : IsComp
 theorem w1pInf_mem_capAdmissibleSet {K : Set E} {B : Opens E} (hK : IsCompact K)
     (hKB : K ⊆ (B : Set E)) {u v : W1p0 mu B 2}
     (hu : u ∈ capAdmissibleSet mu K B) (hv : v ∈ capAdmissibleSet mu K B) :
-    (⟨w1pInf (u : W1p mu B 2) (v : W1p mu B 2), w1pInf_mem_w1p0Submodule u.2 v.2⟩ :
+    (⟨w1pInf (u : W1p mu B 2) (v : W1p mu B 2), w1pInf_mem_w1p0Submodule u.property v.property⟩ :
       W1p0 mu B 2) ∈ capAdmissibleSet mu K B := by
   let F : W1p0 mu B 2 × W1p0 mu B 2 → W1p0 mu B 2 := fun p ↦
-    ⟨w1pInf (p.1 : W1p mu B 2) (p.2 : W1p mu B 2), w1pInf_mem_w1p0Submodule p.1.2 p.2.2⟩
+    ⟨w1pInf (p.1 : W1p mu B 2)
+        (p.2 : W1p mu B 2), w1pInf_mem_w1p0Submodule p.1.property p.2.property⟩
   have hF_cont : Continuous F :=
-    (continuous_w1pInf.comp (continuous_subtype_val.prodMap continuous_subtype_val)).subtype_mk _
+    (continuous_w1pInf.comp (continuous_subtypeVal.prodMap continuous_subtypeVal)).subtype_mk _
   have hclosed : IsClosed (F ⁻¹' capAdmissibleSet mu K B) :=
     (isClosed_capAdmissibleSet K B).preimage hF_cont
   have hprod : (u, v) ∈ closure (capSmoothSet mu K B ×ˢ capSmoothSet mu K B) := by
@@ -599,10 +566,11 @@ theorem add_nonneg_mem_capAdmissibleSet {K : Set E} {B : Opens E} (hK : IsCompac
     (hη : ∀ᵐ x ∂mu.restrict B, 0 ≤ W1p.value (η : W1p mu B 2) x) :
     u + η ∈ capAdmissibleSet mu K B := by
   let P : W1p0 mu B 2 → W1p0 mu B 2 := fun v ↦
-    ⟨W1p.posPart (by norm_num) (v : W1p mu B 2), W1p.posPart_mem_w1p0Submodule (by norm_num) v.2⟩
+    ⟨W1p.posPart (by norm_num) (v : W1p mu B 2), W1p.posPart_mem_w1p0Submodule
+        (by norm_num) v.property⟩
   have hP_cont : Continuous P :=
-    ((W1p.continuous_posPart (by norm_num)).comp continuous_subtype_val).subtype_mk _
-  have hηP : P η = η := Subtype.ext (posPart_eq_self_of_ae_nonneg hη)
+    ((W1p.continuous_posPart (by norm_num)).comp continuous_subtypeVal).subtype_mk _
+  have hηP : P η = η := Subtype.ext (W1p.posPart_eq_self_of_ae_nonneg (by norm_num) hη)
   rw [← hηP]
   -- Fix `u ∈ capAdmissibleSet`, first show `u + P ψ ∈ capAdmissibleSet` for test functions `ψ`.
   have hstep : ∀ ψ : 𝓓(B, ℝ),
@@ -652,9 +620,9 @@ theorem add_nonneg_mem_capAdmissibleSet {K : Set E} {B : Opens E} (hK : IsCompac
         Subtype.val '' {z : W1p0 mu B 2 | u + P z ∈ capAdmissibleSet mu K B} := by
       ext w; simp
     rw [h1]
-    exact (w1p0Submodule mu B 2).isClosed.isClosedMap_subtype_val _ hcl_sub
+    exact (w1p0Submodule mu B 2).isClosed.isClosedMap_subtypeVal _ hcl_sub
   have hmem := w1p0Submodule_subset_of_isClosed hcl_η
-    (fun ψ ↦ ⟨W1p.ofTestFunctionₗ_mem_w1p0Submodule ψ, hstep ψ⟩) η.2
+    (fun ψ ↦ ⟨W1p.ofTestFunctionₗ_mem_w1p0Submodule ψ, hstep ψ⟩) η.property
   exact hmem.2
 
 /-- Adding any zero-extended function from `W_0^{1,2}(B \ K, mu)` preserves `capAdmissibleSet`. -/
@@ -716,9 +684,9 @@ theorem add_extendByZero_mem_capAdmissibleSet {K : Set E} {B : Opens E} (hK : Is
           u + W1p0.extendByZeroL hU z ∈ capAdmissibleSet mu K B} := by
       ext w; simp
     rw [h1]
-    exact (w1p0Submodule mu U 2).isClosed.isClosedMap_subtype_val _ hcl_sub
+    exact (w1p0Submodule mu U 2).isClosed.isClosedMap_subtypeVal _ hcl_sub
   exact (w1p0Submodule_subset_of_isClosed hcl_η
-    (fun ψ ↦ ⟨W1p.ofTestFunctionₗ_mem_w1p0Submodule ψ, hstep ψ⟩) η.2).2
+    (fun ψ ↦ ⟨W1p.ofTestFunctionₗ_mem_w1p0Submodule ψ, hstep ψ⟩) η.property).2
 
 /-- Sum of two nonnegative admissible functions for `K₁` and `K₂` is admissible for `K₁ ∪ K₂`. -/
 theorem add_mem_capAdmissibleSet_union {K₁ K₂ : Set E} {B : Opens E}
@@ -729,11 +697,12 @@ theorem add_mem_capAdmissibleSet_union {K₁ K₂ : Set E} {B : Opens E}
     (h2nn : ∀ᵐ x ∂mu.restrict B, 0 ≤ W1p.value (u₂ : W1p mu B 2) x) :
     u₁ + u₂ ∈ capAdmissibleSet mu (K₁ ∪ K₂) B := by
   let P : W1p0 mu B 2 → W1p0 mu B 2 := fun v ↦
-    ⟨W1p.posPart (by norm_num) (v : W1p mu B 2), W1p.posPart_mem_w1p0Submodule (by norm_num) v.2⟩
+    ⟨W1p.posPart (by norm_num) (v : W1p mu B 2), W1p.posPart_mem_w1p0Submodule
+        (by norm_num) v.property⟩
   have hP_cont : Continuous P :=
-    ((W1p.continuous_posPart (by norm_num)).comp continuous_subtype_val).subtype_mk _
-  have h1P : P u₁ = u₁ := Subtype.ext (posPart_eq_self_of_ae_nonneg h1nn)
-  have h2P : P u₂ = u₂ := Subtype.ext (posPart_eq_self_of_ae_nonneg h2nn)
+    ((W1p.continuous_posPart (by norm_num)).comp continuous_subtypeVal).subtype_mk _
+  have h1P : P u₁ = u₁ := Subtype.ext (W1p.posPart_eq_self_of_ae_nonneg (by norm_num) h1nn)
+  have h2P : P u₂ = u₂ := Subtype.ext (W1p.posPart_eq_self_of_ae_nonneg (by norm_num) h2nn)
   rw [← h1P, ← h2P]
   let F : W1p0 mu B 2 × W1p0 mu B 2 → W1p0 mu B 2 := fun p ↦ P p.1 + P p.2
   have hF_cont : Continuous F := (hP_cont.comp continuous_fst).add (hP_cont.comp continuous_snd)
@@ -836,10 +805,8 @@ private lemma norm_gradient_ofTestFunctionₗ_sq (B : Opens E) (φ : 𝓓(B, ℝ
 theorem dirichletCapacity_le_of_mem_capAdmissibleSet {K : Set E} {B : Opens E}
     {u : W1p0 mu B 2} (hu : u ∈ capAdmissibleSet mu K B) :
     dirichletCapacity mu K B ≤ ENNReal.ofReal (‖W1p.gradient (u : W1p mu B 2)‖ ^ 2) := by
-  have hcont_grad : Continuous (fun v : W1p0 mu B 2 ↦ W1p.gradient (v : W1p mu B 2)) := by
-    have h := (W1p.gradientL (mu := mu) (Omega := B) (p := 2)).continuous.comp
-      (continuous_subtype_val : Continuous fun v : W1p0 mu B 2 ↦ (v : W1p mu B 2))
-    simpa only [Function.comp_def, W1p.gradientL_apply] using h
+  have hcont_grad : Continuous (fun v : W1p0 mu B 2 ↦ W1p.gradient (v : W1p mu B 2)) :=
+    (W1p.gradient (mu := mu) (Omega := B) (p := 2)).continuous.comp continuous_subtypeVal
   have hcl : IsClosed {v : W1p0 mu B 2 |
       dirichletCapacity mu K B ≤ ENNReal.ofReal (‖W1p.gradient (v : W1p mu B 2)‖ ^ 2)} :=
     isClosed_le continuous_const (ENNReal.continuous_ofReal.comp (hcont_grad.norm.pow 2))
@@ -899,8 +866,7 @@ theorem exists_mem_capSmoothSet_norm_gradient_sq_lt {K : Set E} {B : Opens E}
     have hnorm_ψ : ‖W1p.gradient (v : W1p mu B 2)‖ ^ 2 =
         (1 + t) ^ 2 * ‖W1p.gradient (W1p.ofTestFunctionₗ mu B 2 φ)‖ ^ 2 := by
       change ‖W1p.gradient (W1p.ofTestFunctionₗ mu B 2 ((1 + t) • φ))‖ ^ 2 = _
-      rw [map_smul, ← W1p.gradientL_apply, map_smul, norm_smul,
-        Real.norm_of_nonneg (by positivity), mul_pow, W1p.gradientL_apply]
+      rw [map_smul, map_smul, norm_smul, Real.norm_of_nonneg (by positivity), mul_pow]
     rw [hnorm_ψ]
     exact (mul_lt_mul_of_pos_left hnorm_φ (by positivity)).trans ht_bound
 
@@ -919,9 +885,7 @@ theorem memLp_energyIntegrand_of_elliptic {ι : Type*} [Fintype ι] [DecidableEq
     MemLp (fun x ↦ energyIntegrand (a x)
       ((0 : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) x) ((0 : EuclideanSpace ℝ ι → ℝ) x))
       ⊤ (mu.restrict B) :=
-  memLp_energyIntegrand_of_bounds (b := 0) (c := 0) (beta := 0) (gamma := 0)
-    hell.upper_nonneg ha aestronglyMeasurable_const aestronglyMeasurable_const
-    (fun x hx η ξ ↦ hell.upper_bound hx η ξ) (fun _ _ ↦ by simp) (fun _ _ ↦ by simp)
+  hell.memLp_energyIntegrand_zero_zero ha
 
 /-- Negation in the right slot of `energyFormH1`. -/
 theorem energyFormH1_neg_right {ι : Type*} [Fintype ι]
@@ -941,9 +905,8 @@ theorem energyFormH1_sub_right_capacitary_potential {ι : Type*} [Fintype ι]
     {c : EuclideanSpace ℝ ι → ℝ}
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ∞ (mu.restrict B))
     (u v₁ v₂ : W1p mu B 2) :
-    energyFormH1 a b c u (v₁ - v₂) = energyFormH1 a b c u v₁ - energyFormH1 a b c u v₂ := by
-  rw [← energyFormH1L_apply hcoeff, map_sub]
-  simp only [energyFormH1L_apply]
+    energyFormH1 a b c u (v₁ - v₂) = energyFormH1 a b c u v₁ - energyFormH1 a b c u v₂ :=
+  energyFormH1_sub_right hcoeff u v₁ v₂
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
   {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
@@ -955,13 +918,13 @@ private lemma continuous_energyFormH1_diag {B : Opens (EuclideanSpace ℝ ι)}
     (ha : AEStronglyMeasurable a (mu.restrict B)) :
     Continuous (fun v : W1p0 mu B 2 ↦
       energyFormH1 a 0 0 (v : W1p mu B 2) (v : W1p mu B 2)) := by
-  have hcoeff := memLp_energyIntegrand_of_elliptic hell ha
+  have hcoeff := hell.memLp_energyIntegrand_zero_zero ha
   have heq : (fun v : W1p0 mu B 2 ↦ energyFormH1 a 0 0 (v : W1p mu B 2) (v : W1p mu B 2)) =
       fun v : W1p0 mu B 2 ↦ energyFormH1L hcoeff (v : W1p mu B 2) (v : W1p mu B 2) := by
     ext v; exact (energyFormH1L_apply hcoeff _ _).symm
   rw [heq]
   exact ((energyFormH1L hcoeff).continuous₂).comp
-    (continuous_subtype_val.prodMk continuous_subtype_val)
+    (continuous_subtypeVal.prodMk continuous_subtypeVal)
 
 /-- Upper bound `energyFormH1 a 0 0 u u ≤ Lam * ‖∇u‖^2`. -/
 theorem energyFormH1_self_le_mul_norm_gradient_sq {B : Opens (EuclideanSpace ℝ ι)}
@@ -969,7 +932,7 @@ theorem energyFormH1_self_le_mul_norm_gradient_sq {B : Opens (EuclideanSpace ℝ
     (hell : UniformlyEllipticOn (B : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict B)) (u : W1p mu B 2) :
     energyFormH1 a 0 0 u u ≤ Lam * ‖W1p.gradient u‖ ^ 2 := by
-  have hcoeff := memLp_energyIntegrand_of_elliptic hell ha
+  have hcoeff := hell.memLp_energyIntegrand_zero_zero ha
   rw [energyFormH1_zero_zero_eq_setIntegral, ← Lp.integral_norm_sq_eq_norm_sq, ← integral_const_mul]
   refine integral_mono_ae
     ((integrable_energyIntegrand_jetField hcoeff u u).congr (Eventually.of_forall fun _ ↦ by simp))
@@ -982,15 +945,6 @@ theorem energyFormH1_self_le_mul_norm_gradient_sq {B : Opens (EuclideanSpace ℝ
         simpa [matrixBilinearForm_apply] using hup
     _ = Lam * ‖W1p.gradient u x‖ ^ 2 := by ring
 
-/-- Lower bound `lam * ‖∇u‖^2 ≤ energyFormH1 a 0 0 u u`. -/
-theorem mul_norm_gradient_sq_le_energyFormH1_self {B : Opens (EuclideanSpace ℝ ι)}
-    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
-    (hell : UniformlyEllipticOn (B : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict B)) (u : W1p mu B 2) :
-    lam * ‖W1p.gradient u‖ ^ 2 ≤ energyFormH1 a 0 0 u u :=
-  hell.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift (b := 0) (c := 0) (gamma := 0)
-    ha aestronglyMeasurable_const (fun _ _ ↦ rfl) (fun _ _ ↦ by simp) (fun _ _ ↦ le_rfl) u
-
 /-- Parallelogram identity for the symmetric energy form `energyFormH1 a 0 0`. -/
 private lemma energyFormH1_parallelogram {B : Opens (EuclideanSpace ℝ ι)}
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
@@ -1001,15 +955,18 @@ private lemma energyFormH1_parallelogram {B : Opens (EuclideanSpace ℝ ι)}
     energyFormH1 a 0 0 (x - y) (x - y) +
         4 * energyFormH1 a 0 0 ((2 : ℝ)⁻¹ • (x + y)) ((2 : ℝ)⁻¹ • (x + y)) =
       2 * energyFormH1 a 0 0 x x + 2 * energyFormH1 a 0 0 y y := by
-  have hcoeff := memLp_energyIntegrand_of_elliptic hell ha
+  have hcoeff : MemLp (fun x ↦ energyIntegrand (a x)
+      ((0 : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) x) ((0 : EuclideanSpace ℝ ι → ℝ) x))
+      ⊤ (mu.restrict B) :=
+    hell.memLp_energyIntegrand_zero_zero ha
   have hsym_ae : ∀ᵐ z ∂mu.restrict (B : Set (EuclideanSpace ℝ ι)), (a z).IsSymm :=
     (ae_restrict_mem B.isOpen.measurableSet).mono hsym
   have hsym_xy : energyFormH1 a 0 0 y x = energyFormH1 a 0 0 x y :=
     energyFormH1_comm_of_isSymm_ae hsym_ae y x
   have h1 : energyFormH1 a 0 0 (x - y) (x - y) =
       energyFormH1 a 0 0 x x - 2 * energyFormH1 a 0 0 x y + energyFormH1 a 0 0 y y := by
-    rw [energyFormH1_sub_left hcoeff, energyFormH1_sub_right_capacitary_potential hcoeff,
-      energyFormH1_sub_right_capacitary_potential hcoeff, hsym_xy]
+    rw [energyFormH1_sub_left hcoeff, energyFormH1_sub_right hcoeff,
+      energyFormH1_sub_right hcoeff, hsym_xy]
     ring
   have h2 : 4 * energyFormH1 a 0 0 ((2 : ℝ)⁻¹ • (x + y)) ((2 : ℝ)⁻¹ • (x + y)) =
       energyFormH1 a 0 0 x x + 2 * energyFormH1 a 0 0 x y + energyFormH1 a 0 0 y y := by
@@ -1165,7 +1122,10 @@ theorem capPotential_variational_ineq
     0 ≤ energyFormH1 a 0 0 (capPotential hB hK hKB hell ha hsym : W1p mu B 2)
       ((z - capPotential hB hK hKB hell ha hsym : W1p0 mu B 2) : W1p mu B 2) := by
   set w := capPotential hB hK hKB hell ha hsym
-  have hcoeff := memLp_energyIntegrand_of_elliptic hell ha
+  have hcoeff : MemLp (fun x ↦ energyIntegrand (a x)
+      ((0 : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) x) ((0 : EuclideanSpace ℝ ι → ℝ) x))
+      ⊤ (mu.restrict B) :=
+    hell.memLp_energyIntegrand_zero_zero ha
   have hw_mem : w ∈ capAdmissibleSet mu K B := capPotential_mem hB hK hKB hell ha hsym
   have hsym_ae : ∀ᵐ x ∂mu.restrict (B : Set (EuclideanSpace ℝ ι)), (a x).IsSymm :=
     (ae_restrict_mem B.isOpen.measurableSet).mono hsym
@@ -1221,7 +1181,9 @@ theorem capPotential_energy_comparable_dirichletCapacity
       simpa [ENNReal.toReal_ofReal (sq_nonneg _)] using
         ENNReal.toReal_mono ENNReal.ofReal_ne_top h
     exact (mul_le_mul_of_nonneg_left hcap_le hell.pos.le).trans
-      (mul_norm_gradient_sq_le_energyFormH1_self hell ha (w : W1p mu B 2))
+      (hell.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift (b := 0) (c := 0) (gamma := 0)
+        ha aestronglyMeasurable_const (fun _ _ ↦ rfl) (fun _ _ ↦ by simp) (fun _ _ ↦ le_rfl)
+        (w : W1p mu B 2))
   · refine le_of_forall_pos_le_add fun ε hε ↦ ?_
     have hLam_pos : 0 < Lam := hell.pos.trans_le hell.le
     obtain ⟨v, hv_smooth, hv_lt⟩ :=
@@ -1246,12 +1208,12 @@ theorem capPotential_nonneg_ae
     ∀ᵐ x ∂mu.restrict B, 0 ≤ W1p.value (capPotential hB hK hKB hell ha hsym : W1p mu B 2) x := by
   set w := capPotential hB hK hKB hell ha hsym
   let wp : W1p0 mu B 2 := ⟨W1p.posPart (by norm_num) (w : W1p mu B 2),
-    W1p.posPart_mem_w1p0Submodule (by norm_num) w.2⟩
+    W1p.posPart_mem_w1p0Submodule (by norm_num) w.property⟩
   have hwp_mem : wp ∈ capAdmissibleSet mu K B :=
     posPart_mem_capAdmissibleSet hK hKB (capPotential_mem hB hK hKB hell ha hsym)
   have hvar := capPotential_variational_ineq hB hK hKB hell ha hsym hwp_mem
   let wn : W1p0 mu B 2 := ⟨W1p.posPart (by norm_num) (-(w : W1p mu B 2)),
-    W1p.posPart_mem_w1p0Submodule (by norm_num) ((w1p0Submodule mu B 2).neg_mem w.2)⟩
+    W1p.posPart_mem_w1p0Submodule (by norm_num) ((w1p0Submodule mu B 2).neg_mem w.property)⟩
   have hdiff : ((wp - w : W1p0 mu B 2) : W1p mu B 2) = (wn : W1p mu B 2) := by
     refine W1p.ext_value (Lp.ext ?_)
     filter_upwards [W1p.value_sub_ae (wp : W1p mu B 2) (w : W1p mu B 2),
@@ -1300,18 +1262,18 @@ theorem capPotential_le_one_ae
     ∀ᵐ x ∂mu.restrict B, W1p.value (capPotential hB hK hKB hell ha hsym : W1p mu B 2) x ≤ 1 := by
   set w := capPotential hB hK hKB hell ha hsym
   let wt : W1p0 mu B 2 := ⟨w1pTrunc zero_le_one (w : W1p mu B 2),
-    w1pTrunc_mem_w1p0Submodule zero_le_one w.2⟩
+    w1pTrunc_mem_w1p0Submodule zero_le_one w.property⟩
   have hwt_mem : wt ∈ capAdmissibleSet mu K B :=
     w1pTrunc_one_mem_capAdmissibleSet hK hKB (capPotential_mem hB hK hKB hell ha hsym)
   have hvar := capPotential_variational_ineq hB hK hKB hell ha hsym hwt_mem
   let ex : W1p0 mu B 2 := ⟨W1p.posPartAbove (by norm_num) zero_le_one (w : W1p mu B 2),
-    W1p.posPartAbove_mem_w1p0Submodule (by norm_num) zero_le_one w.2⟩
+    W1p.posPartAbove_mem_w1p0Submodule (by norm_num) zero_le_one w.property⟩
   have hdiff : ((wt - w : W1p0 mu B 2) : W1p mu B 2) = -(ex : W1p mu B 2) := by
     change w1pTrunc zero_le_one (w : W1p mu B 2) - (w : W1p mu B 2) =
       -W1p.posPartAbove (by norm_num) zero_le_one (w : W1p mu B 2)
     rw [w1pTrunc_def]; abel
   rw [hdiff, energyFormH1_neg_right] at hvar
-  have hcoeff := memLp_energyIntegrand_of_elliptic hell ha
+  have hcoeff := hell.memLp_energyIntegrand_zero_zero ha
   have hvar' : energyFormH1 a 0 0 (w : W1p mu B 2)
       (W1p.posPartAbove (by norm_num) zero_le_one (w : W1p mu B 2)) ≤ 0 := by
     change 0 ≤ -energyFormH1 a 0 0 (w : W1p mu B 2)
@@ -1409,7 +1371,10 @@ theorem capPotential_le_of_inf_mem_capAdmissibleSet
     ∀ᵐ x ∂mu.restrict B,
       W1p.value (capPotential hB hK hKB hell ha hsym : W1p mu B 2) x ≤ W1p.value z x := by
   set w := capPotential hB hK hKB hell ha hsym
-  have hcoeff := memLp_energyIntegrand_of_elliptic hell ha
+  have hcoeff : MemLp (fun x ↦ energyIntegrand (a x)
+      ((0 : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) x) ((0 : EuclideanSpace ℝ ι → ℝ) x))
+      ⊤ (mu.restrict B) :=
+    hell.memLp_energyIntegrand_zero_zero ha
   obtain ⟨hm_w1p0, hm_cap⟩ := hinf_mem
   let m : W1p0 mu B 2 := ⟨w1pInf (w : W1p mu B 2) z, hm_w1p0⟩
   let η : W1p0 mu B 2 := w - m
@@ -1459,7 +1424,10 @@ theorem capPotential_le_add_of_subset_union
   set w := capPotential hB hK hKB hell ha hsym
   set w₁ := capPotential hB hK₁ hK₁B hell ha hsym
   set w₂ := capPotential hB hK₂ hK₂B hell ha hsym
-  have hcoeff := memLp_energyIntegrand_of_elliptic hell ha
+  have hcoeff : MemLp (fun x ↦ energyIntegrand (a x)
+      ((0 : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) x) ((0 : EuclideanSpace ℝ ι → ℝ) x))
+      ⊤ (mu.restrict B) :=
+    hell.memLp_energyIntegrand_zero_zero ha
   have hsum_cap : w₁ + w₂ ∈ capAdmissibleSet mu K B :=
     capAdmissibleSet_anti_left hsub B
       (add_mem_capAdmissibleSet_union hK₁ hK₂ hK₁B hK₂B
@@ -1477,7 +1445,7 @@ theorem capPotential_le_add_of_subset_union
       (capPotential_isSupersolution hB hK₁ hK₁B hell ha hsym v hv)
       (capPotential_isSupersolution hB hK₂ hK₂B hell ha hsym v hv)
   have hle := capPotential_le_of_inf_mem_capAdmissibleSet hB hK hKB hell ha hsym hsum_sup
-    ⟨w1pInf_mem_w1p0Submodule w.2 (w₁ + w₂).2,
+    ⟨w1pInf_mem_w1p0Submodule w.property (w₁ + w₂).property,
       w1pInf_mem_capAdmissibleSet hK hKB (capPotential_mem hB hK hKB hell ha hsym) hsum_cap⟩
   filter_upwards [hle, W1p.value_add_ae (w₁ : W1p mu B 2) (w₂ : W1p mu B 2)] with x hx hadd
   exact hx.trans_eq hadd

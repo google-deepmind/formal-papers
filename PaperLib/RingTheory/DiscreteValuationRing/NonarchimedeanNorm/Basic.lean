@@ -564,16 +564,16 @@ noncomputable def ofBasis {F : Type*} [Field F] (v : AddValuation F (WithTop ℝ
   map_eq_top_iff' s := by
     rw [← top_le_iff, le_iInf_withTop_iff]
     refine ⟨fun h ↦ b.repr.injective ?_, fun h i ↦ by subst h; simp⟩
-    ext i; rw [_root_.map_zero, Finsupp.zero_apply]
+    ext i; rw [_root_.map_zero, zero_apply]
     rcases WithTop.add_eq_top.mp (top_le_iff.mp (h i)) with hv | ht
     · exact v.top_iff.mp hv
     · exact (WithTop.coe_ne_top ht).elim
   map_smul' a s := by
-    simp_rw [LinearEquiv.map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, v.map_mul,
+    simp_rw [LinearEquiv.map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, v.map_mul,
       add_assoc]
     exact iInf_withTop_const_add (v a) _
   min_le_map_add' x y := by
-    rw [le_iInf_withTop_iff]; intro i; rw [_root_.map_add, Finsupp.coe_add, Pi.add_apply]
+    rw [le_iInf_withTop_iff]; intro i; rw [_root_.map_add, FunLike.coe_add, Pi.add_apply]
     rcases v.map_add' (b.repr x i) (b.repr y i) with h | h
     · exact le_trans (le_trans (min_le_left _ _) (iInf_withTop_le _ i)) (add_le_add_left h _)
     · exact le_trans (le_trans (min_le_right _ _) (iInf_withTop_le _ i)) (add_le_add_left h _)
@@ -603,20 +603,20 @@ variable {F : Type*} [Field F] (v : AddValuation F (WithTop ℝ))
 /-- A decreasing `ℝ`-indexed filtration `ℱ : ℝ → AddSubgroup V` compatible with `v`: antitone,
 left-continuous, exhaustive, separated, and valuation-compatible under scalar multiplication. -/
 def IsVectorSpaceFiltration (ℱ : ℝ → AddSubgroup V) : Prop :=
-  Antitone ℱ ∧ (∀ l : ℝ, (⨅ μ : {μ : ℝ // μ < l}, ℱ μ.1) = ℱ l) ∧
+  Antitone ℱ ∧ (∀ l : ℝ, (⨅ μ : {μ : ℝ // μ < l}, ℱ μ.val) = ℱ l) ∧
   (⨆ l : ℝ, ℱ l) = ⊤ ∧ (⨅ l : ℝ, ℱ l) = ⊥ ∧
   (∀ (a : F) (s : V) (μ l : ℝ), (μ : WithTop ℝ) ≤ v a → s ∈ ℱ l → a • s ∈ ℱ (μ + l))
 
 lemma isVectorSpaceFiltration_def (ℱ : ℝ → AddSubgroup V) :
     IsVectorSpaceFiltration v ℱ =
-      (Antitone ℱ ∧ (∀ l : ℝ, (⨅ μ : {μ : ℝ // μ < l}, ℱ μ.1) = ℱ l) ∧
+      (Antitone ℱ ∧ (∀ l : ℝ, (⨅ μ : {μ : ℝ // μ < l}, ℱ μ.val) = ℱ l) ∧
         (⨆ l : ℝ, ℱ l) = ⊤ ∧ (⨅ l : ℝ, ℱ l) = ⊥ ∧
         (∀ (a : F) (s : V) (μ l : ℝ), (μ : WithTop ℝ) ≤ v a → s ∈ ℱ l → a • s ∈ ℱ (μ + l))) :=
   rfl
 
 @[simp, grind =] lemma isVectorSpaceFiltration_iff (ℱ : ℝ → AddSubgroup V) :
     IsVectorSpaceFiltration v ℱ ↔
-      Antitone ℱ ∧ (∀ l : ℝ, (⨅ μ : {μ : ℝ // μ < l}, ℱ μ.1) = ℱ l) ∧
+      Antitone ℱ ∧ (∀ l : ℝ, (⨅ μ : {μ : ℝ // μ < l}, ℱ μ.val) = ℱ l) ∧
       (⨆ l : ℝ, ℱ l) = ⊤ ∧ (⨅ l : ℝ, ℱ l) = ⊥ ∧
       (∀ (a : F) (s : V) (μ l : ℝ), (μ : WithTop ℝ) ≤ v a → s ∈ ℱ l → a • s ∈ ℱ (μ + l)) :=
   Iff.rfl
@@ -825,7 +825,7 @@ private lemma finite_range_trivAddVal [Module.Finite F V]
     {r : WithTop ℝ | ∃ s : V, s ≠ 0 ∧ χ s = r}.Finite := by
   by_contra hinf
   obtain ⟨S, hSsub, hScard⟩ := Set.Infinite.exists_subset_card_eq hinf (Module.finrank F V + 1)
-  choose f hfne hfeq using fun r : S ↦ hSsub r.2
+  choose f hfne hfeq using fun r : S ↦ hSsub r.property
   have hle := (linearIndependent_of_inj_trivAddVal χ hfne fun a b (hab : χ (f a) = χ (f b)) ↦
     Subtype.ext (by rw [← hfeq a, ← hfeq b, hab])).fintype_card_le_finrank
   rw [Fintype.card_coe, hScard] at hle; omega
@@ -867,8 +867,8 @@ theorem exists_diagonalizes_trivAddVal [Module.Finite F V]
         have hmem : m < ψ e₀ := (ht.symm ▸ Submodule.mem_top : e₀ ∈ W')
         exact lt_irrefl m (he₀m ▸ hmem)
       let ψW' : NonarchimedeanNorm (trivAddVal F) W' :=
-        ⟨fun x ↦ ψ x.1, ψ.map_zero, fun x ↦ by simp [ψ.map_eq_top_iff],
-          fun a x ↦ ψ.map_smul a x.1, fun x y ↦ ψ.min_le_map_add x.1 y.1⟩
+        ⟨fun x ↦ ψ x.val, ψ.map_zero, fun x ↦ by simp [ψ.map_eq_top_iff],
+          fun a x ↦ ψ.map_smul a x.val, fun x y ↦ ψ.min_le_map_add x.val y.val⟩
       obtain ⟨bW', hbW'⟩ :=
         ih (Module.finrank F W') (hdim ▸ Submodule.finrank_lt hW'_ne) W' rfl ψW'
       obtain ⟨U, hWU⟩ := Submodule.exists_isCompl W'
@@ -884,12 +884,12 @@ theorem exists_diagonalizes_trivAddVal [Module.Finite F V]
         simp [bSum, Module.Basis.map_repr, Module.Basis.prod_repr_inl]
       have hreprR : ∀ j, bSum.repr (eqWU (w, u)) (Sum.inr j) = bU.repr u j := fun j ↦ by
         simp [bSum, Module.Basis.map_repr, Module.Basis.prod_repr_inr]
-      have hu_val : ∀ x : U, x ≠ 0 → ψ x.1 = m := fun x hx ↦
+      have hu_val : ∀ x : U, x ≠ 0 → ψ x.val = m := fun x hx ↦
         le_antisymm (le_of_not_gt fun hlt ↦ hx (Subtype.ext <| (Submodule.mem_bot F).mp <|
-          hWU.inf_eq_bot ▸ (⟨hlt, x.2⟩ : x.1 ∈ W' ⊓ U))) (hm_le x.1)
-      have hψW' : ∀ x : W', ψW' x = ψ x.1 := fun _ ↦ rfl
+          hWU.inf_eq_bot ▸ (⟨hlt, x.property⟩ : x.val ∈ W' ⊓ U))) (hm_le x.val)
+      have hψW' : ∀ x : W', ψW' x = ψ x.val := fun _ ↦ rfl
       by_cases hu0 : u = 0
-      · subst hu0; have heq : eqWU (w, 0) = w.1 := by simp [eqWU]
+      · subst hu0; have heq : eqWU (w, 0) = w.val := by simp [eqWU]
         rw [heq, ← hψW' w, hbW' w]
         refine le_antisymm ((le_iInf_withTop_iff _ _).mpr fun k ↦ ?_)
           ((le_iInf_withTop_iff _ _).mpr fun i ↦ le_trans (iInf_withTop_le _ (Sum.inl i)) (by
@@ -898,7 +898,8 @@ theorem exists_diagonalizes_trivAddVal [Module.Finite F V]
         · rw [← heq, hreprL]; simpa [bSum, eqWU, hψW'] using iInf_withTop_le _ i
         · rw [← heq, hreprR]; simp
       · have hval_s : ψ (eqWU (w, u)) = m := by
-          change ψ (w.1 + u.1) = m; rw [ψ.map_add_eq_right_of_lt (hu_val u hu0 ▸ w.2), hu_val u hu0]
+          change ψ (w.val + u.val) =
+            m; rw [ψ.map_add_eq_right_of_lt (hu_val u hu0 ▸ w.property), hu_val u hu0]
         rw [hval_s]
         refine le_antisymm ((le_iInf_withTop_iff _ _).mpr fun k ↦
           le_trans (hm_le (bSum k)) (le_add_of_nonneg_left (trivAddVal_nonneg _))) ?_

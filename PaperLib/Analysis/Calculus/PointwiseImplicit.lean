@@ -49,6 +49,11 @@ horizontal slice $x \mapsto F(x, g(x_1))$ is continuous at $x_1$.
 * `ImplicitFunction.not_unique_zero_discontinuous_deriv_witness`: sharpness counterexample
   $F(x, y) = y$ if $x = 0$ else $0$ showing that continuity of $D_2 F$ at $(x_0, y_0)$ cannot be
   dropped.
+
+## References
+
+* Evgueni Dinvay, *Travelling waves in the Boussinesq type systems*, arXiv:2011.09543 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

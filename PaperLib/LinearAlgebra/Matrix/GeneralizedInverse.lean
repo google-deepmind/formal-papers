@@ -518,8 +518,9 @@ private lemma range_domRestrict_mulVecLin {K l m q : Type*} [Field K] [Fintype m
 `B : Matrix m n K`, and `C : Matrix n p K`, one has
 `(A * B).rank + (B * C).rank ≤ B.rank + (A * B * C).rank`. -/
 theorem rank_mul_add_rank_mul_le {K l m n p : Type*} [Field K] [Fintype m] [Fintype n]
-    [Fintype p] (A : Matrix l m K) (B : Matrix m n K) (C : Matrix n p K) :
+    [Finite p] (A : Matrix l m K) (B : Matrix m n K) (C : Matrix n p K) :
     (A * B).rank + (B * C).rank ≤ B.rank + (A * B * C).rank := by
+  have := Fintype.ofFinite p
   let f : (m → K) →ₗ[K] (l → K) := A.mulVecLin
   let U : Submodule K (m → K) := LinearMap.range B.mulVecLin
   let W : Submodule K (m → K) := LinearMap.range (B * C).mulVecLin
@@ -528,9 +529,9 @@ theorem rank_mul_add_rank_mul_le {K l m n p : Type*} [Field K] [Fintype m] [Fint
     rw [mulVecLin_mul]
     exact LinearMap.range_comp_le_range C.mulVecLin B.mulVecLin
   have hrU : Module.finrank K (LinearMap.range (f.domRestrict U)) = (A * B).rank := by
-    rw [range_domRestrict_mulVecLin A B, Matrix.rank]
+    rw [range_domRestrict_mulVecLin A B, finrank_range_mulVecLin]
   have hrW : Module.finrank K (LinearMap.range (f.domRestrict W)) = (A * B * C).rank := by
-    rw [range_domRestrict_mulVecLin A (B * C), ← Matrix.mul_assoc, Matrix.rank]
+    rw [range_domRestrict_mulVecLin A (B * C), ← Matrix.mul_assoc, finrank_range_mulVecLin]
   have hU := (f.domRestrict U).finrank_range_add_finrank_ker
   have hW := (f.domRestrict W).finrank_range_add_finrank_ker
   have hker : Module.finrank K (LinearMap.ker (f.domRestrict W)) ≤
@@ -541,15 +542,15 @@ theorem rank_mul_add_rank_mul_le {K l m n p : Type*} [Field K] [Fintype m] [Fint
     rintro _ ⟨⟨x, hxW⟩, hxker, rfl⟩
     refine ⟨⟨x, hWU hxW⟩, ?_, rfl⟩
     simpa only [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.domRestrict_apply] using hxker
-  have hUrank : Module.finrank K U = B.rank := rfl
-  have hWrank : Module.finrank K W = (B * C).rank := rfl
+  have hUrank : Module.finrank K U = B.rank := finrank_range_mulVecLin B
+  have hWrank : Module.finrank K W = (B * C).rank := finrank_range_mulVecLin (B * C)
   rw [hrU, hUrank] at hU
   rw [hrW, hWrank] at hW
   omega
 
 /-- **Sylvester's rank inequality.** Over a field `K`, for `A : Matrix l m K` and
 `B : Matrix m n K`, one has `A.rank + B.rank ≤ Fintype.card m + (A * B).rank`. -/
-theorem rank_add_rank_le_card_add_rank_mul {K l m n : Type*} [Field K] [Fintype m] [Fintype n]
+theorem rank_add_rank_le_card_add_rank_mul {K l m n : Type*} [Field K] [Fintype m] [Finite n]
     (A : Matrix l m K) (B : Matrix m n K) :
     A.rank + B.rank ≤ Fintype.card m + (A * B).rank := by
   classical
@@ -604,16 +605,16 @@ theorem IsInnerInverse.rank_eq_iff_isReflexiveInverse {A : Matrix m n K} {G : Ma
   let U : Submodule K (n → K) := LinearMap.range G.mulVecLin
   let f : U →ₗ[K] (m → K) := A.mulVecLin.domRestrict U
   have hrf : Module.finrank K (LinearMap.range f) = A.rank := by
-    rw [range_domRestrict_mulVecLin A G, ← Matrix.rank, h.rank_mul_left]
+    rw [range_domRestrict_mulVecLin A G, finrank_range_mulVecLin, h.rank_mul_left]
   have hUf : Module.finrank K U = A.rank := by
-    rwa [← Matrix.rank]
+    rwa [finrank_range_mulVecLin]
   have hsum := f.finrank_range_add_finrank_ker
   rw [hrf, hUf] at hsum
   have hker0 : Module.finrank K (LinearMap.ker f) = 0 := by omega
   have hker : LinearMap.ker f = ⊥ := Submodule.finrank_eq_zero.mp hker0
   classical
-  refine Matrix.toLin'.injective (LinearMap.ext fun x ↦ ?_)
-  simp only [Matrix.toLin'_apply]
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun x ↦ ?_)
+  simp only [Matrix.mulVecLin_apply]
   have hvU : (G * A * G) *ᵥ x - G *ᵥ x ∈ U := by
     refine ⟨(A * G) *ᵥ x - x, ?_⟩
     rw [mulVecLin_apply, mulVec_sub, mulVec_mulVec, ← Matrix.mul_assoc]

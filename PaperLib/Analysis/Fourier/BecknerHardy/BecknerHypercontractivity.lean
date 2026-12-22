@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.Analysis.Fourier.HausdorffYoungLp
+public import Mathlib.Analysis.Fourier.FourierTransform
 public import PaperLib.Probability.Distributions.HermiteLpNorm
 
 import PaperLib.Analysis.BooleanFunction.ChaosAsymptotics
@@ -29,6 +29,11 @@ supporting Beckner's sharp Hausdorff–Young theorem:
   on `ℝ`.
 
 All declarations are proved under standard Lean axioms.
+
+## References
+
+* Nicola Garofalo, *Dispersive equations with invariant measures*, arXiv:2509.23466 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -44,7 +49,7 @@ namespace MeasureTheory
 
 /-- The sharp one-dimensional Beckner ratio `R_p`, equal to `1` for `p ≤ 1` or `p = ⊤` and to
 `p ^ (1 / p) / (p') ^ (1 / p')` for `1 < p < ⊤`. -/
-def becknerRatio (p : ℝ≥0∞) : ℝ :=
+@[expose] def becknerRatio (p : ℝ≥0∞) : ℝ :=
   if p ≤ 1 ∨ p = ⊤ then 1
   else p.toReal ^ (1 / p.toReal) / p.conjExponent.toReal ^ (1 / p.conjExponent.toReal)
 
@@ -56,7 +61,7 @@ theorem becknerRatio_def (p : ℝ≥0∞) :
 
 /-- **Beckner's sharp one-dimensional Hausdorff–Young constant** `B_p = √R_p`, equal to `1` at
 `p = 1` and `p = 2` and strictly less than `1` for `1 < p < 2`. -/
-def becknerConst (p : ℝ≥0∞) : ℝ :=
+@[expose] def becknerConst (p : ℝ≥0∞) : ℝ :=
   Real.sqrt (becknerRatio p)
 
 /-- Definitional unfolding of `becknerConst`. -/
@@ -509,10 +514,11 @@ lemma integrable_poly_mul_gaussian (P : Polynomial ℝ) (α : ℝ) :
       cexp (-(Real.pi : ℂ) * (u : ℂ) ^ 2)) :=
   (polyGaussianSchwartz P α).integrable.congr (ae_of_all _ (polyGaussianSchwartz_apply P α))
 
-lemma memLp_poly_mul_gaussian (P : Polynomial ℝ) (α : ℝ) (r : ℝ≥0∞) :
+lemma memLp_poly_mul_gaussian (P : Polynomial ℝ) (α : ℝ) (r : ℝ≥0∞) (hr : r ≠ 0) :
     MemLp (fun u : ℝ ↦ ((Polynomial.eval (α * u) P : ℝ) : ℂ) *
       cexp (-(Real.pi : ℂ) * (u : ℂ) ^ 2)) r volume :=
-  ((polyGaussianSchwartz P α).memLp r volume).ae_eq (ae_of_all _ (polyGaussianSchwartz_apply P α))
+  ((polyGaussianSchwartz P α).memLp r hr volume).ae_eq
+    (ae_of_all _ (polyGaussianSchwartz_apply P α))
 
 private lemma hasDerivAt_poly_mul_gaussian (P : Polynomial ℝ) (α u : ℝ) :
     HasDerivAt (fun t : ℝ ↦ ((Polynomial.eval (α * t) P : ℝ) : ℂ) *
@@ -619,15 +625,16 @@ private lemma fourier_hermite_gaussian_raw {p : ℝ} (hp1 : 1 < p) :
             fun z : ℝ ↦ Polynomial.aeval z (Polynomial.hermite (m + 1)) from
             funext (TauCeti.eval_hermiteℝ (m + 1))]
           have hd_int := Polynomial.hasDerivAt_aeval (Polynomial.hermite (m + 1)) x
-          rwa [Polynomial.derivative_hermite_succ, map_nsmul, nsmul_eq_mul,
+          rw [Polynomial.derivative_hermite_add_one, map_mul, map_add, map_natCast, map_one,
             ← TauCeti.eval_hermiteℝ] at hd_int
+          simpa only [Nat.cast_add, Nat.cast_one] using hd_int
         rw [Polynomial.eval_mul, Polynomial.eval_C,
           ((TauCeti.hermiteℝ (m + 1)).hasDerivAt x).unique hd_eval]
       have hrec_three : ∀ x : ℝ, Polynomial.eval x (TauCeti.hermiteℝ (m + 2)) =
           x * Polynomial.eval x (TauCeti.hermiteℝ (m + 1)) -
             ((m + 1 : ℕ) : ℝ) * Polynomial.eval x (TauCeti.hermiteℝ m) := fun x ↦ by
-        rw [TauCeti.eval_hermiteℝ, Polynomial.hermite_add_two, map_sub, map_mul,
-          Polynomial.aeval_X, map_nsmul, nsmul_eq_mul, TauCeti.eval_hermiteℝ, TauCeti.eval_hermiteℝ]
+        rw [TauCeti.eval_hermiteℝ, Polynomial.hermite_add_two]
+        simp
       have hGm2_eq : G (m + 2) =
           ((((m + 1 : ℕ) : ℝ) * (p - 1) : ℝ) : ℂ) • G m +
             (-(p / α : ℝ) : ℂ) • deriv (G (m + 1)) := by

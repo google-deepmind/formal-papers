@@ -45,6 +45,12 @@ bound for operator-valued Schur functions on the open unit disk `Metric.ball (0 
 - **Finite-horizon Toeplitz contraction**: `ContinuousLinearMap.isUnit_one_add_mul_star`,
   `ContinuousLinearMap.differentiableOn_defectQuot`,
   `ContinuousLinearMap.norm_taylorCoeff_defectQuot_le_one`.
+
+## References
+
+* Goutam Haldar, Kawsar Ali, Sujoy Majumder, Dilip Chandra Pramanik, *Bohr-type inequalities for
+  certain integral transforms of operator-valued analytic functions on shifted disc*,
+  arXiv:2610.05194 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

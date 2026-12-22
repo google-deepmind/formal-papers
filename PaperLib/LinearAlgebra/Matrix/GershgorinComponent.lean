@@ -63,6 +63,12 @@ arbitrary separated clusters and connected components of the Gershgorin union re
   `Matrix.exists_map_univ_eq_roots_charpoly_and_mem_connectedComponentIn`.
 - `Matrix.gershgorinRegion_cluster_threeByThree_witness`,
   `Matrix.gershgorinRegion_diameter_sharpness_twoByTwo_witness`.
+
+## References
+
+* Daniel Falkowski, Carl-Fredrik Lidgren, *Conjugating by singular operators: On the boundedness
+  of similarity transforms near singular points*, arXiv:2410.19161 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -426,7 +432,7 @@ private lemma locally_constant_homotopy_root_count (A : Matrix n n ℂ) {S T : S
   · rw [Set.not_nonempty_iff_eq_empty] at hL_ne
     have hR₀_empty : R₀ = ∅ := by
       by_contra hne
-      obtain ⟨μ, hμ⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨μ, hμ⟩ := Finset.ne_empty_iff_nonempty.mp hne
       have hpt : μ + (ε : ℂ) ∈ L := Or.inr (Set.mem_biUnion hμ (by
         rw [mem_sphere_iff_norm]; simp [Complex.norm_real, abs_of_pos hε_pos]))
       rw [hL_ne] at hpt
@@ -452,18 +458,18 @@ private lemma eq_on_Icc_zero_one_of_locally_constant {f : ℝ → ℕ}
     (hloc : ∀ t₀ ∈ Set.Icc (0 : ℝ) 1, ∃ δ > 0, ∀ t ∈ Set.Icc (0 : ℝ) 1, dist t t₀ < δ →
       f t = f t₀) :
     f 1 = f 0 := by
-  let g : Set.Icc (0 : ℝ) 1 → ℕ := fun x ↦ f x.1
+  let g : Set.Icc (0 : ℝ) 1 → ℕ := fun x ↦ f x.val
   let W : Set (Set.Icc (0 : ℝ) 1) := {x | g x = f 0}
   have hW_open : IsOpen W := by
     rw [Metric.isOpen_iff]
     intro x hx
-    obtain ⟨δ, hδ_pos, hδ⟩ := hloc x.1 x.2
-    exact ⟨δ, hδ_pos, fun y hy ↦ (hδ y.1 y.2 hy).trans hx⟩
+    obtain ⟨δ, hδ_pos, hδ⟩ := hloc x.val x.property
+    exact ⟨δ, hδ_pos, fun y hy ↦ (hδ y.val y.property hy).trans hx⟩
   have hW_closed : IsClosed W := by
     rw [← isOpen_compl_iff, Metric.isOpen_iff]
     intro x hx
-    obtain ⟨δ, hδ_pos, hδ⟩ := hloc x.1 x.2
-    exact ⟨δ, hδ_pos, fun y hy hgy ↦ hx ((hδ y.1 y.2 hy).symm.trans hgy)⟩
+    obtain ⟨δ, hδ_pos, hδ⟩ := hloc x.val x.property
+    exact ⟨δ, hδ_pos, fun y hy hgy ↦ hx ((hδ y.val y.property hy).symm.trans hgy)⟩
   have hpre : PreconnectedSpace (Set.Icc (0 : ℝ) 1) :=
     Subtype.preconnectedSpace isPreconnected_Icc
   have hW_ne : W.Nonempty := ⟨⟨0, Set.left_mem_Icc.mpr zero_le_one⟩, rfl⟩
@@ -975,7 +981,7 @@ theorem exists_eigenvalue_mem_connectedComponentIn_gershgorinRegion
       Module.End.HasEigenvalue (Matrix.toLin' A) μ := by
   obtain ⟨μ, hμC, hroot⟩ := exists_isRoot_charpoly_mem_connectedComponentIn_gershgorinRegion hz
   refine ⟨μ, hμC, ?_⟩
-  rw [Module.End.hasEigenvalue_iff_mem_spectrum, Matrix.spectrum_toLin',
+  rw [Module.End.hasEigenvalue_iff_mem_spectrum, Matrix.toLin'_apply', Matrix.spectrum_mulVecLin,
     Matrix.mem_spectrum_iff_isRoot_charpoly]
   exact hroot
 

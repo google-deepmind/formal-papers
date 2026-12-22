@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Polynomial.Moments.SublevelCorridor
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.LocallyUniformLimit
@@ -59,6 +60,8 @@ None. See `PaperLib.Analysis.Polynomial.Moments.Basic` and
   DOI: 10.1137/1.9780898719260.
 - K. Schmüdgen, *The Moment Problem*, Grad. Texts in Math. 277, Springer, 2017,
   DOI: 10.1007/978-3-319-64546-9.
+* Greg Markowsky, Dylan Phung, *Remarks on results by Müger and Tuset on the moments of
+  polynomials*, arXiv:2011.06344 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -245,7 +248,7 @@ private lemma eqOn_logCorridor_of_eqOn_rightHalfStrip {r₀ ε₀ σ_inf : ℝ} 
   have hu₁_T : u₁ ∈ T := PaperLib.Complex.mem_logCorridor.mpr (Or.inr hu₁_plus.2)
   have hev : G₁ =ᶠ[𝓝 u₁] G₂ := by
     filter_upwards [hT_plus_open.mem_nhds hu₁_plus] with v hv using heq v hv.1 hv.2
-  exact (hG₁.analyticOnNhd hT_open).eqOn_of_preconnected_of_eventuallyEq
+  exact AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq (hG₁.analyticOnNhd hT_open)
     (hG₂.analyticOnNhd hT_open)
     (PaperLib.Complex.isConnected_logCorridor hr₀ ε₀).isPreconnected hu₁_T hev
 

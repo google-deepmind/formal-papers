@@ -44,6 +44,11 @@ monomorphisms (`CategoryTheory.StrongMono`) with unique diagonal lifting
   `MorphismProperty.monomorphisms_eq_urlp_strongEpimorphisms_of_hasFactorization`: bridge between
   `Limits.HasStrongEpiMonoFactorisations` and `MorphismProperty.HasFactorization`, together with
   Galois saturation under factorizability.
+
+## References
+
+* Wieslaw Kubiś, *Universal monoid actions: the power of freedom*, arXiv:2307.15937 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

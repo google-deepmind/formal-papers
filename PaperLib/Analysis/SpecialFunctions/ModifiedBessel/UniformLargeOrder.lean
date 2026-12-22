@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Asymptotics
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Connection
@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # Debye Uniform Large-Order Asymptotic Bounds for `Real.besselI`
@@ -50,6 +51,11 @@ results.
 * `Real.besselI_one_half_half_eq`, `Real.not_exists_const_mul_le_besselI_neg_three_halves`,
   `Real.not_exists_const_mul_exp_le_besselI_mul_one`: explicit evaluation at `ν = 1 / 2, z = 1`
   and sharpness results for the positive-order hypothesis and the `1 / √ν` prefactor.
+
+## References
+
+* Adeel Mahmood, Aaron B. Wagner, *Channel Coding for Gaussian Channels With Mean and Variance
+  Constraints*, arXiv:2501.10953 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set Topology

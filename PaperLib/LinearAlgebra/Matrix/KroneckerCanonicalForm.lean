@@ -553,7 +553,7 @@ private def kroneckerEpsColEquiv {p m n : ℕ} (ε : Fin p → ℕ)
   let e_split : (Σ i : Fin p, Fin (ε i)) ⊕ Fin p ≃ Σ i : Fin p, Fin (ε i + 1) :=
     { toFun := fun x ↦ match x with
         | Sum.inl ⟨k, j⟩ => ⟨k, j.castSucc⟩ | Sum.inr k => ⟨k, Fin.last (ε k)⟩
-      invFun := fun ⟨k, j⟩ ↦ if h : (j : ℕ) < ε k then Sum.inl ⟨k, ⟨j.1, h⟩⟩ else Sum.inr k
+      invFun := fun ⟨k, j⟩ ↦ if h : (j : ℕ) < ε k then Sum.inl ⟨k, ⟨j.val, h⟩⟩ else Sum.inr k
       left_inv := by rintro (⟨k, j⟩ | k) <;> simp
       right_inv := by
         rintro ⟨k, j⟩
@@ -689,7 +689,7 @@ theorem rank_kroneckerEpsPencilE {p m n : ℕ} {K : Type*} [Field K]
       (by simpa [Matrix.mul_assoc] using
         Matrix.rank_mul_le_left (kroneckerEpsPencilE (R := K) ε hm hn * uQ.val) uQ.inv)
       (Matrix.rank_mul_le_left _ _)
-  rw [hrank_eq, hEQ, Matrix.rank]
+  rw [hrank_eq, hEQ, ← Matrix.finrank_range_mulVecLin]
   have hsurj : Function.Surjective
       (horizCat hmp (1 : Matrix (Fin m) (Fin m) K) (0 : Matrix (Fin m) (Fin p) K)).mulVecLin := by
     intro y
@@ -985,9 +985,9 @@ private theorem exists_isSimilar_jordanNormalMatrix_partition {p n : ℕ} {K : T
   let e_σ := Fintype.equivFin {i : Fin p // ¬(μ i ≠ 0)}
   let pf := Fintype.card {i : Fin p // μ i ≠ 0}
   let pσ := Fintype.card {i : Fin p // ¬(μ i ≠ 0)}
-  let rf : Fin pf → ℕ := fun i ↦ r (e_f.symm i).1
-  let μf : Fin pf → K := fun i ↦ μ (e_f.symm i).1
-  let rσ : Fin pσ → ℕ := fun j ↦ r (e_σ.symm j).1
+  let rf : Fin pf → ℕ := fun i ↦ r (e_f.symm i).val
+  let μf : Fin pf → K := fun i ↦ μ (e_f.symm i).val
+  let rσ : Fin pσ → ℕ := fun j ↦ r (e_σ.symm j).val
   let nf := ∑ i, rf i
   let nσ := ∑ j, rσ j
   let e_part : Fin p ≃ Fin (pf + pσ) :=
@@ -1014,7 +1014,7 @@ private theorem exists_isSimilar_jordanNormalMatrix_partition {p n : ℕ} {K : T
     rw [← Fintype.sum_sum_type]
     exact Fintype.sum_equiv finSumFinEquiv _ _ (fun x ↦ by simp [r'])
   refine ⟨nf, nσ, pf, pσ, rf, μf, rσ, rfl, rfl, hdim,
-    fun i ↦ hr _, fun i ↦ (e_f.symm i).2, fun j ↦ hr _, ?_⟩
+    fun i ↦ hr _, fun i ↦ (e_f.symm i).property, fun j ↦ hr _, ?_⟩
   have hsim1 : IsSimilar (jordanNormalMatrix r μ hsum) (jordanNormalMatrix r' μ' hsum') :=
     isSimilar_jordanNormalMatrix_equiv hsum hsum' e_part hr_eq hμ_eq
   let e := blockDiag2SigmaEquiv rf rσ rfl rfl hdim r' (fun _ ↦ rfl) hsum'

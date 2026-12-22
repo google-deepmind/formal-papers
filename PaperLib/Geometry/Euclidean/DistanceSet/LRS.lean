@@ -52,6 +52,11 @@ finite-dimensional real inner product spaces:
   `Set.IsDistanceSet.ncard_le`: general finite-dimensional Euclidean $s$-distance set bounds.
 * `EuclideanSpace.exists_isDistanceSet_equilateral`: nontrivial witness in
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Hiroshi Nozaki, *Bounds for sets with few distances distinct modulo a prime ideal*,
+  arXiv:2203.04492 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -312,7 +317,7 @@ theorem evalMatrix_apply (K : Type*) [CommSemiring K] {d : ℕ} {ι : Type*}
 
 private noncomputable def evalPointsLin (K : Type*) [CommSemiring K] {d : ℕ} {ι : Type*}
     (pt : ι → Fin d → K) (W : Submodule K (MvPolynomial (Fin d) K)) : W →ₗ[K] (ι → K) where
-  toFun p i := eval (pt i) p.1
+  toFun p i := eval (pt i) p.val
   map_add' p q := by ext i; simp
   map_smul' c p := by ext i; simp [smul_eq_C_mul]
 
@@ -367,24 +372,24 @@ private lemma card_le_bbs_of_finset_euclidean {d : ℕ} {F : Finset (EuclideanSp
     F.card ≤ (d + S.card).choose S.card + (d + S.card - 1).choose (S.card - 1) := by
   classical
   let f : F → distancePolySpace ℝ d S.card := fun x ↦
-    ⟨∏ a ∈ S, (∑ i : Fin d, (X i - C (x.1 i)) ^ 2 - C a),
-      prod_sqDiff_sub_C_mem_distancePolySpace d (fun i ↦ x.1 i) (fun a ↦ a) S⟩
+    ⟨∏ a ∈ S, (∑ i : Fin d, (X i - C (x.val i)) ^ 2 - C a),
+      prod_sqDiff_sub_C_mem_distancePolySpace d (fun i ↦ x.val i) (fun a ↦ a) S⟩
   have hli : LinearIndependent ℝ f := by
     rw [Fintype.linearIndependent_iff]
     intro c hc y
-    have hpoly : ∑ x : F, c x • (f x).1 = 0 := by
+    have hpoly : ∑ x : F, c x • (f x).val = 0 := by
       have h0 := congrArg Subtype.val hc
       simpa using h0
-    have hev := congrArg (eval (fun i ↦ y.1 i)) hpoly
+    have hev := congrArg (eval (fun i ↦ y.val i)) hpoly
     simp only [map_sum, smul_eq_C_mul, map_mul, eval_C, map_zero] at hev
-    have heval_xy : ∀ x : F, eval (fun i ↦ y.1 i) (f x).1 =
-        ∏ a ∈ S, (‖y.1 - x.1‖ ^ 2 - a) := fun x ↦ by
+    have heval_xy : ∀ x : F, eval (fun i ↦ y.val i) (f x).val =
+        ∏ a ∈ S, (‖y.val - x.val‖ ^ 2 - a) := fun x ↦ by
       simp only [f, map_prod, map_sub, eval_C]
       refine Finset.prod_congr rfl fun a _ ↦ ?_
-      have hevs : eval (fun i ↦ y.1 i) (∑ i : Fin d, (X i - C (x.1 i)) ^ 2) =
-          ‖y.1 - x.1‖ ^ 2 := by
+      have hevs : eval (fun i ↦ y.val i) (∑ i : Fin d, (X i - C (x.val i)) ^ 2) =
+          ‖y.val - x.val‖ ^ 2 := by
         simpa [RingHom.id_apply] using
-          eval_sqDiff_of_euclideanSpace ℝ (RingHom.id ℝ) x.1 y.1
+          eval_sqDiff_of_euclideanSpace ℝ (RingHom.id ℝ) x.val y.val
       rw [hevs]
     simp_rw [heval_xy] at hev
     rw [Finset.sum_eq_single y] at hev
@@ -394,10 +399,10 @@ private lemma card_le_bbs_of_finset_euclidean {d : ℕ} {F : Finset (EuclideanSp
         Finset.prod_ne_zero_iff.mpr fun a ha ↦ neg_ne_zero.mpr (hS0 a ha)
       exact (mul_eq_zero.mp hev).resolve_right hprod_ne
     · intro x _ hxy
-      have hmem : ‖y.1 - x.1‖ ^ 2 ∈ (S : Set ℝ) := by
-        refine hdist ⟨y.1, y.2, x.1, x.2, fun h ↦ hxy (Subtype.ext h.symm), ?_⟩
+      have hmem : ‖y.val - x.val‖ ^ 2 ∈ (S : Set ℝ) := by
+        refine hdist ⟨y.val, y.property, x.val, x.property, fun h ↦ hxy (Subtype.ext h.symm), ?_⟩
         rw [dist_eq_norm]
-      have hprod0 : ∏ a ∈ S, (‖y.1 - x.1‖ ^ 2 - a) = 0 :=
+      have hprod0 : ∏ a ∈ S, (‖y.val - x.val‖ ^ 2 - a) = 0 :=
         Finset.prod_eq_zero (Finset.mem_coe.mp hmem) (sub_self _)
       rw [hprod0, mul_zero]
     · intro hy

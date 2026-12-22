@@ -180,7 +180,7 @@ lemma cauchyTowerTrans_rho (ctx : RegularLocalPBasisDecomp k R p D) {e₁ e₂ :
 lemma cauchyTowerTrans_XW (ctx : RegularLocalPBasisDecomp k R p D) {e₁ e₂ : ℕ} (h : e₁ ≤ e₂)
     (w : (cauchyTowerStage ctx e₁).W) :
     cauchyTowerTrans ctx e₁ e₂ h (stageXW (cauchyTowerStage ctx e₁) w) =
-      stageXW (cauchyTowerStage ctx e₂) ⟨w.1, cauchyTowerW_mono ctx h w.2⟩ := by
+      stageXW (cauchyTowerStage ctx e₂) ⟨w.val, cauchyTowerW_mono ctx h w.property⟩ := by
   induction e₂ with
   | zero =>
     have h0 : e₁ = 0 := by omega
@@ -260,7 +260,8 @@ theorem cauchyTower_cauchy (ctx : RegularLocalPBasisDecomp k R p D) :
         (Set.range (algebraMap k (stageA (cauchyTowerStage ctx e'))) ∪
           Set.range (fun x : stageA (cauchyTowerStage ctx e') ↦ x ^ p) ∪
           Set.range (fun w : (cauchyTowerStage ctx e).W ↦
-            stageXW (cauchyTowerStage ctx e') ⟨w.1, (cauchyTowerStep ctx e).hW_le w.2⟩)) ≤ S := by
+            stageXW (cauchyTowerStage ctx e') ⟨w.val,
+                (cauchyTowerStep ctx e).hW_le w.property⟩)) ≤ S := by
       refine Subring.closure_le.mpr (Set.union_subset (Set.union_subset ?_ ?_) ?_)
       · rintro _ ⟨c, rfl⟩
         change f₁ (algebraMap k _ c) - f₀ (algebraMap k _ c) ∈ I
@@ -275,8 +276,10 @@ theorem cauchyTower_cauchy (ctx : RegularLocalPBasisDecomp k R p D) :
         rw [← hpow]
         exact Ideal.pow_mem_pow (ih e' x) p
       · rintro _ ⟨w, rfl⟩
-        change f₁ (stageXW (cauchyTowerStage ctx e') ⟨w.1, (cauchyTowerStep ctx e).hW_le w.2⟩) -
-          f₀ (stageXW (cauchyTowerStage ctx e') ⟨w.1, (cauchyTowerStep ctx e).hW_le w.2⟩) ∈ I
+        change f₁ (stageXW (cauchyTowerStage ctx e') ⟨w.val,
+            (cauchyTowerStep ctx e).hW_le w.property⟩) -
+          f₀ (stageXW (cauchyTowerStage ctx e') ⟨w.val,
+              (cauchyTowerStep ctx e).hW_le w.property⟩) ∈ I
         dsimp only [f₁, f₀, AlgHom.comp_apply]
         rw [cauchyTowerTrans_XW, cauchyTowerTrans_XW, stagePhiA_XW, stagePhiA_XW, sub_self]
         exact Ideal.zero_mem _
@@ -419,10 +422,10 @@ lemma cauchyLimStage_residue (ctx : RegularLocalPBasisDecomp k R p D) (e : ℕ)
 `ctx.s w`. -/
 lemma cauchyLimStage_XW (ctx : RegularLocalPBasisDecomp k R p D) (e : ℕ)
     (w : (cauchyTowerStage ctx e).W) :
-    cauchyLimStage ctx e (stageXW (cauchyTowerStage ctx e) w) = ctx.s w.1 := by
+    cauchyLimStage ctx e (stageXW (cauchyTowerStage ctx e) w) = ctx.s w.val := by
   refine cauchySeq_limit_unique ctx e (stageXW (cauchyTowerStage ctx e) w)
     (cauchyLimStage_approx ctx e _) fun n ↦ ?_
-  have hseq : cauchySeq ctx e (stageXW (cauchyTowerStage ctx e) w) n = ctx.s w.1 := by
+  have hseq : cauchySeq ctx e (stageXW (cauchyTowerStage ctx e) w) n = ctx.s w.val := by
     dsimp only [cauchySeq]
     rw [cauchyTowerTrans_XW, stagePhiA_XW]
   rw [hseq, sub_self]
@@ -843,15 +846,15 @@ lemma cauchyColimit_fiberDimLE {d : ℕ} (ctx : RegularLocalPBasisDecomp k R p (
           (PrimeSpectrum.comap (algebraMap (cauchyColimit ctx) R) ⁻¹' {⟨q, hq⟩}) := by
         refine ⟨fun P₁ P₂ ↦ Subtype.ext (PrimeSpectrum.ext ?_)⟩
         have hP_eq : ∀ P : PrimeSpectrum.comap (algebraMap (cauchyColimit ctx) R) ⁻¹' {⟨q, hq⟩},
-            P.1.asIdeal = maximalIdeal R := fun P ↦ by
-          have hcomap : P.1.asIdeal.comap (algebraMap (cauchyColimit ctx) R) =
+            P.val.asIdeal = maximalIdeal R := fun P ↦ by
+          have hcomap : P.val.asIdeal.comap (algebraMap (cauchyColimit ctx) R) =
               maximalIdeal (cauchyColimit ctx) := by
-            have := congrArg PrimeSpectrum.asIdeal P.2
+            have := congrArg PrimeSpectrum.asIdeal P.property
             exact this.trans hqmax
-          have hle : maximalIdeal R ≤ P.1.asIdeal := by
+          have hle : maximalIdeal R ≤ P.val.asIdeal := by
             rw [← cauchyColimit_map_maximalIdeal ctx, ← hcomap]
             exact Ideal.map_comap_le
-          exact ((maximalIdeal.isMaximal R).eq_of_le P.1.isPrime.ne_top hle).symm
+          exact ((maximalIdeal.isMaximal R).eq_of_le P.val.isPrime.ne_top hle).symm
         rw [hP_eq P₁, hP_eq P₂]
       have hl0 : l.length = 0 := by
         by_contra hne
@@ -863,17 +866,17 @@ lemma cauchyColimit_fiberDimLE {d : ℕ} (ctx : RegularLocalPBasisDecomp k R p (
       omega
     · have hlt_q : q < maximalIdeal (cauchyColimit ctx) :=
         lt_of_le_of_ne (le_maximalIdeal hq.ne_top) hqmax
-      obtain ⟨a, ha_max, ha_not⟩ := IsConcreteLE.exists_of_lt hlt_q
+      obtain ⟨a, ha_max, ha_not⟩ := exists_mem_notMem_of_lt hlt_q
       let mR : PrimeSpectrum R := ⟨maximalIdeal R, (maximalIdeal.isMaximal R).isPrime⟩
-      have hlast_lt : l.last.1 < mR := by
-        refine lt_of_le_of_ne (le_maximalIdeal l.last.1.isPrime.ne_top) fun heq ↦ ha_not ?_
-        have hcomap : l.last.1.asIdeal.comap (algebraMap (cauchyColimit ctx) R) = q :=
-          congrArg PrimeSpectrum.asIdeal l.last.2
+      have hlast_lt : l.last.val < mR := by
+        refine lt_of_le_of_ne (le_maximalIdeal l.last.val.isPrime.ne_top) fun heq ↦ ha_not ?_
+        have hcomap : l.last.val.asIdeal.comap (algebraMap (cauchyColimit ctx) R) = q :=
+          congrArg PrimeSpectrum.asIdeal l.last.property
         rw [← hcomap, Ideal.mem_comap]
         have h1 : algebraMap (cauchyColimit ctx) R a ∈ maximalIdeal R := by
           rw [← cauchyColimit_map_maximalIdeal ctx]
           exact Ideal.mem_map_of_mem _ ha_max
-        have heq_ideal : l.last.1.asIdeal = maximalIdeal R := congrArg PrimeSpectrum.asIdeal heq
+        have heq_ideal : l.last.val.asIdeal = maximalIdeal R := congrArg PrimeSpectrum.asIdeal heq
         rwa [heq_ideal]
       let lR : LTSeries (PrimeSpectrum R) := l.map Subtype.val fun _ _ h ↦ h
       let lR' : LTSeries (PrimeSpectrum R) := lR.snoc mR hlast_lt
@@ -893,29 +896,29 @@ noncomputable def cauchyWInf (ctx : RegularLocalPBasisDecomp k R p D) : Set (Res
 /-- Distinguished lift `x_w ∈ A_∞` for each `w ∈ W_∞`. -/
 noncomputable def cauchyXWInf (ctx : RegularLocalPBasisDecomp k R p D) (w : cauchyWInf ctx) :
     cauchyColimit ctx :=
-  let e : ℕ := (Set.mem_iUnion.mp w.2).choose
-  let hw : w.1 ∈ (cauchyTowerStage ctx e).W := (Set.mem_iUnion.mp w.2).choose_spec
-  cauchyOf ctx e (stageXW (cauchyTowerStage ctx e) ⟨w.1, hw⟩)
+  let e : ℕ := (Set.mem_iUnion.mp w.property).choose
+  let hw : w.val ∈ (cauchyTowerStage ctx e).W := (Set.mem_iUnion.mp w.property).choose_spec
+  cauchyOf ctx e (stageXW (cauchyTowerStage ctx e) ⟨w.val, hw⟩)
 
 /-- The colimit lift `cauchyXWInf` of `w ∈ W_e` equals the image of `stageXW` from stage `e`. -/
 lemma cauchyXWInf_eq (ctx : RegularLocalPBasisDecomp k R p D) (e : ℕ)
     (w : (cauchyTowerStage ctx e).W) :
-    cauchyXWInf ctx ⟨w.1, Set.mem_iUnion.mpr ⟨e, w.2⟩⟩ =
+    cauchyXWInf ctx ⟨w.val, Set.mem_iUnion.mpr ⟨e, w.property⟩⟩ =
       cauchyOf ctx e (stageXW (cauchyTowerStage ctx e) w) := by
-  have hw_mem : w.1 ∈ cauchyWInf ctx := Set.mem_iUnion.mpr ⟨e, w.2⟩
+  have hw_mem : w.val ∈ cauchyWInf ctx := Set.mem_iUnion.mpr ⟨e, w.property⟩
   change cauchyOf ctx (Set.mem_iUnion.mp hw_mem).choose
       (stageXW (cauchyTowerStage ctx (Set.mem_iUnion.mp hw_mem).choose)
-        ⟨w.1, (Set.mem_iUnion.mp hw_mem).choose_spec⟩) =
+        ⟨w.val, (Set.mem_iUnion.mp hw_mem).choose_spec⟩) =
     cauchyOf ctx e (stageXW (cauchyTowerStage ctx e) w)
   set e₀ := (Set.mem_iUnion.mp hw_mem).choose
-  set hw₀ : w.1 ∈ (cauchyTowerStage ctx e₀).W := (Set.mem_iUnion.mp hw_mem).choose_spec
+  set hw₀ : w.val ∈ (cauchyTowerStage ctx e₀).W := (Set.mem_iUnion.mp hw_mem).choose_spec
   rw [← cauchyOf_comp_trans ctx (le_max_left e₀ e),
     ← cauchyOf_comp_trans ctx (le_max_right e₀ e),
     cauchyTowerTrans_XW, cauchyTowerTrans_XW]
 
 /-- The limit map `φ_∞` sends each distinguished lift `cauchyXWInf ctx w` to `ctx.s w`. -/
 lemma cauchyPhiInf_XWInf (ctx : RegularLocalPBasisDecomp k R p D) (w : cauchyWInf ctx) :
-    cauchyPhiInf ctx (cauchyXWInf ctx w) = ctx.s w.1 := by
+    cauchyPhiInf ctx (cauchyXWInf ctx w) = ctx.s w.val := by
   dsimp only [cauchyXWInf]
   rw [cauchyPhiInf_of, cauchyLimStage_XW]
 
@@ -985,7 +988,7 @@ lemma cauchyColimit_subring_gen (ctx : RegularLocalPBasisDecomp k R p D) :
         Set.range (fun x : stageA (cauchyTowerStage ctx (e + 1)) ↦ x ^ p) ∪
         Set.range (fun w : (cauchyTowerStage ctx e).W ↦
           stageXW (cauchyTowerStage ctx (e + 1))
-            ⟨w.1, (cauchyTowerStep ctx e).hW_le w.2⟩)) ≤ S_pre := by
+            ⟨w.val, (cauchyTowerStep ctx e).hW_le w.property⟩)) ≤ S_pre := by
     refine Subring.closure_le.mpr (Set.union_subset (Set.union_subset ?_ ?_) ?_)
     · rintro _ ⟨c, rfl⟩
       change cauchyOf ctx (e + 1) (algebraMap k _ c) ∈ T
@@ -997,8 +1000,9 @@ lemma cauchyColimit_subring_gen (ctx : RegularLocalPBasisDecomp k R p D) :
       exact Subring.subset_closure (Or.inl (Or.inr ⟨cauchyOf ctx (e + 1) x, rfl⟩))
     · rintro _ ⟨w, rfl⟩
       change cauchyOf ctx (e + 1)
-        (stageXW (cauchyTowerStage ctx (e + 1)) ⟨w.1, (cauchyTowerStep ctx e).hW_le w.2⟩) ∈ T
-      rw [← cauchyXWInf_eq ctx (e + 1) ⟨w.1, (cauchyTowerStep ctx e).hW_le w.2⟩]
+        (stageXW (cauchyTowerStage ctx (e +
+            1)) ⟨w.val, (cauchyTowerStep ctx e).hW_le w.property⟩) ∈ T
+      rw [← cauchyXWInf_eq ctx (e + 1) ⟨w.val, (cauchyTowerStep ctx e).hW_le w.property⟩]
       exact Subring.subset_closure (Or.inr ⟨_, rfl⟩)
   exact hle ((cauchyTowerStep ctx e).hψ_mem a)
 
@@ -1016,7 +1020,7 @@ theorem exists_cauchy_colimit_charP_caseII {d : ℕ} (ctx : RegularLocalPBasisDe
       ∃ (Winf : Set (ResidueField R)) (xW : Winf → Ainf),
         PIndep p (ResidueField R) (algebraMap k (ResidueField R) '' ctx.Λ₀ ∪ Winf) ∧
         Disjoint (algebraMap k (ResidueField R) '' ctx.Λ₀) Winf ∧
-        (∀ w : Winf, algebraMap Ainf R (xW w) = ctx.s w.1) ∧
+        (∀ w : Winf, algebraMap Ainf R (xW w) = ctx.s w.val) ∧
         Subring.closure
           (Set.range (algebraMap k Ainf) ∪ Set.range (fun z : Ainf ↦ z ^ p) ∪ Set.range xW) =
           ⊤ := by

@@ -58,6 +58,13 @@ with positive and hypothesis-sharpness witnesses:
   `s n = 0`, `M = 0`, `r n = 1`, `t n = n * (n + 3) / (2 * (n + 1))` showing `Summable r` is
   essential in Maingé's boundedness lemma even when `0 < σ n < 1`, `∑ σ n = ∞`, and
   `s n ≤ σ n * M`.
+
+## References
+
+* Chinedu Izuchukwu, Simeon Reich, Yekini Shehu, Adeolu Taiwo, *Strong Convergence of
+  Forward–Reflected–Backward Splitting Methods for Solving Monotone Inclusions with Applications
+  to Image Restoration and Optimal Control*, arXiv:2208.06871 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

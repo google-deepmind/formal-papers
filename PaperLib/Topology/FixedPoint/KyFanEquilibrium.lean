@@ -29,6 +29,12 @@ minimax equilibrium inequality on nonempty compact convex sets.
   `exists_isKyFanEquilibriumPtOn_of_concaveOn`, `exists_mem_forall_le_of_concaveOn`,
   `exists_isKyFanEquilibriumPtOn_Icc`: unconditional Ky Fan minimax equilibrium theorems in general
   real topological vector spaces and real intervals.
+
+## References
+
+* Peter U. Nwokoro, Maria A. Onyido, Markjoe O. Uba, Cyril I. Udeani, *A hybrid scheme for fixed
+  points of a countable family of generalized non-expansive-type maps and generalized mixed
+  equilibrium problems*, arXiv:2509.23076 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -128,8 +134,8 @@ theorem exists_mem_forall_mem_of_isCompact_of_fip [TopologicalSpace E] {X K : Se
   · rcases hK_ne with ⟨y₀, hy₀⟩
     exact ⟨y₀, hy₀, fun _ hx ↦ False.elim hx⟩
   · have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-    let S : X → Set K := fun x ↦ ((↑) : K → E) ⁻¹' F x.1
-    have hS_closed : ∀ x : X, IsClosed (S x) := fun x ↦ hclosed x.1 x.2
+    let S : X → Set K := fun x ↦ ((↑) : K → E) ⁻¹' F x.val
+    have hS_closed : ∀ x : X, IsClosed (S x) := fun x ↦ hclosed x.val x.property
     have hS_fip : ∀ t : Finset X, (⋂ x ∈ t, S x).Nonempty := by
       intro t
       rcases t.eq_empty_or_nonempty with rfl | ht_ne
@@ -139,13 +145,13 @@ theorem exists_mem_forall_mem_of_isCompact_of_fip [TopologicalSpace E] {X K : Se
         let A : Set E := (↑) '' (t : Set X)
         have hAX : A ⊆ X := by
           rintro z ⟨x, -, rfl⟩
-          exact x.2
+          exact x.property
         rcases hfip A hAX (t.finite_toSet.image Subtype.val)
           ((Finset.coe_nonempty.mpr ht_ne).image Subtype.val) with ⟨y, hy⟩
         rcases ht_ne with ⟨x₀, hx₀⟩
-        have hyK : y ∈ K := (Set.mem_iInter₂.mp hy x₀.1 ⟨x₀, hx₀, rfl⟩).2
+        have hyK : y ∈ K := (Set.mem_iInter₂.mp hy x₀.val ⟨x₀, hx₀, rfl⟩).2
         exact ⟨⟨y, hyK⟩,
-          Set.mem_iInter₂.mpr fun x hx ↦ (Set.mem_iInter₂.mp hy x.1 ⟨x, hx, rfl⟩).1⟩
+          Set.mem_iInter₂.mpr fun x hx ↦ (Set.mem_iInter₂.mp hy x.val ⟨x, hx, rfl⟩).1⟩
     have : Nonempty X := hX_ne.to_subtype
     rcases CompactSpace.iInter_nonempty hS_closed hS_fip with ⟨⟨y, hyK⟩, hyS⟩
     exact ⟨y, hyK, fun x hx ↦ Set.mem_iInter.mp hyS ⟨x, hx⟩⟩
@@ -298,9 +304,9 @@ theorem IsKKMMapOn.nonempty_iInter_inter_convexHull_range {E : Type*} [AddCommGr
   have hb_mem : ∀ w ∈ kkmSimplex ι, ∑ i, w i • v i ∈ H := fun w hw ↦ by
     obtain ⟨s, -, -, hmem⟩ := exists_finset_pos_mem_convexHull_image v hw
     exact convexHull_mono (Set.image_subset_range v (s : Set ι)) hmem
-  let b : kkmSimplex ι → H := fun w ↦ ⟨∑ i, w.1 i • v i, hb_mem w.1 w.2⟩
+  let b : kkmSimplex ι → H := fun w ↦ ⟨∑ i, w.val i • v i, hb_mem w.val w.property⟩
   have hb_cont : Continuous b := (continuous_finsetSum _ fun i _ ↦
-    ((continuous_apply i).comp continuous_subtype_val).smul continuous_const).subtype_mk _
+    ((continuous_apply i).comp continuous_subtypeVal).smul continuous_const).subtype_mk _
   have : CompactSpace (kkmSimplex ι) := isCompact_iff_compactSpace.mp (isCompact_kkmSimplex ι)
   let C : ι → Set (ι → ℝ) := fun i ↦ {w | ∃ hw : w ∈ kkmSimplex ι, (b ⟨w, hw⟩ : E) ∈ F (v i)}
   have hC_closed : ∀ i, IsClosed (C i) := fun i ↦ by
@@ -308,7 +314,7 @@ theorem IsKKMMapOn.nonempty_iInter_inter_convexHull_range {E : Type*} [AddCommGr
       ext w
       simp [C]
     rw [hC_eq]
-    exact (((hclosed i).preimage hb_cont).isCompact.image continuous_subtype_val).isClosed
+    exact (((hclosed i).preimage hb_cont).isCompact.image continuous_subtypeVal).isClosed
   have hC_ne : ∀ i, (C i).Nonempty := fun i ↦ by
     refine ⟨fun j ↦ if j = i then 1 else 0, ⟨fun j ↦ ?_, by simp⟩, ?_⟩
     · by_cases hj : j = i <;> simp [hj]
@@ -321,7 +327,7 @@ theorem IsKKMMapOn.nonempty_iInter_inter_convexHull_range {E : Type*} [AddCommGr
     rcases Set.mem_iUnion₂.mp hb_union with ⟨_, ⟨i, hi_s, rfl⟩, hmem⟩
     exact ⟨i, hs_pos i hi_s, hw, hmem⟩
   obtain ⟨w, hw, hall⟩ := exists_mem_kkmSimplex_forall_mem_of_isClosed hC_closed hC_ne hcov
-  exact ⟨(b ⟨w, hw⟩ : E), Set.mem_iInter.mpr fun i ↦ (hall i).choose_spec, (b ⟨w, hw⟩).2⟩
+  exact ⟨(b ⟨w, hw⟩ : E), Set.mem_iInter.mpr fun i ↦ (hall i).choose_spec, (b ⟨w, hw⟩).property⟩
 
 /-- Finite-subset KKM theorem with subspace-closed values: let $E$ be a real topological vector
 space, $(F(x))_{x \in X}$ be a KKM map on $X \subseteq E$, and $A \subseteq X$ be a finite nonempty
@@ -338,12 +344,12 @@ theorem IsKKMMapOn.nonempty_biInter_inter_convexHull_of_isClosed_preimage {E : T
     ext x
     simp [Set.Finite.mem_toFinset]
   have hclosed' : ∀ i : hAfin.toFinset,
-      IsClosed (((↑) : convexHull ℝ (Set.range ((↑) : hAfin.toFinset → E)) → E) ⁻¹' F i.1) := by
+      IsClosed (((↑) : convexHull ℝ (Set.range ((↑) : hAfin.toFinset → E)) → E) ⁻¹' F i.val) := by
     intro i
     rw [hrange]
-    exact hclosed i.1 (hAfin.mem_toFinset.mp i.2)
+    exact hclosed i.val (hAfin.mem_toFinset.mp i.property)
   obtain ⟨y, hy_inter, hy_hull⟩ := hF.nonempty_iInter_inter_convexHull_range
-    (fun i : hAfin.toFinset ↦ hAX (hAfin.mem_toFinset.mp i.2)) hclosed'
+    (fun i : hAfin.toFinset ↦ hAX (hAfin.mem_toFinset.mp i.property)) hclosed'
   rw [hrange] at hy_hull
   refine ⟨y, Set.mem_iInter₂.mpr fun x hxA ↦ ?_, hy_hull⟩
   exact Set.mem_iInter.mp hy_inter ⟨x, hAfin.mem_toFinset.mpr hxA⟩
@@ -358,7 +364,7 @@ theorem IsKKMMapOn.nonempty_biInter_inter_convexHull {E : Type*} [AddCommGroup E
     (hclosed : ∀ x ∈ A, IsClosed (F x)) :
     ((⋂ x ∈ A, F x) ∩ convexHull ℝ A).Nonempty :=
   hF.nonempty_biInter_inter_convexHull_of_isClosed_preimage hAX hAfin hAne fun x hx ↦
-    (hclosed x hx).preimage continuous_subtype_val
+    (hclosed x hx).preimage continuous_subtypeVal
 
 /-- Let $E$ be a real topological vector space, $K \subseteq E$ be convex, $X \subseteq K$, and
 $(F(x))_{x \in X}$ be a KKM map on $X$ such that each $F(x)$ ($x \in X$) has closed preimage in $K$.
@@ -399,7 +405,7 @@ theorem IsKKMMapOn.exists_mem_Icc_forall_mem {a b : ℝ} (hab : a ≤ b) {F : �
     (hF : IsKKMMapOn (Set.Icc a b) F) (hclosed : ∀ x ∈ Set.Icc a b, IsClosed (F x)) :
     ∃ y ∈ Set.Icc a b, ∀ x ∈ Set.Icc a b, y ∈ F x :=
   hF.exists_mem_forall_mem_of_isCompact Set.Subset.rfl (Set.nonempty_Icc.mpr hab) isCompact_Icc
-    (convex_Icc a b) fun x hx ↦ (hclosed x hx).preimage continuous_subtype_val
+    (convex_Icc a b) fun x hx ↦ (hclosed x hx).preimage continuous_subtypeVal
 
 end KKMIntersectionTheorem
 
@@ -442,7 +448,7 @@ lemma isClosed_preimage_kyFanLevelSet_of_lowerSemicontinuousOn [TopologicalSpace
     IsClosed (((↑) : K → E) ⁻¹' kyFanLevelSet K φ x) := by
   have heq : ((↑) : K → E) ⁻¹' kyFanLevelSet K φ x = (K.domRestrict (φ x)) ⁻¹' Set.Iic 0 := by
     ext y
-    exact ⟨fun hy ↦ hy.2, fun hy ↦ ⟨y.2, hy⟩⟩
+    exact ⟨fun hy ↦ hy.2, fun hy ↦ ⟨y.property, hy⟩⟩
   rw [heq]
   exact (lowerSemicontinuous_restrict_iff.mpr h).isClosed_preimage 0
 
@@ -700,6 +706,6 @@ theorem exists_isKyFanEquilibriumPtOn_Icc {a b : ℝ} (hab : a ≤ b) {φ : ℝ 
     (hclosed : ∀ x ∈ Set.Icc a b, IsClosed (kyFanLevelSet (Set.Icc a b) φ x)) :
     ∃ yStar : ℝ, IsKyFanEquilibriumPtOn (Set.Icc a b) φ yStar :=
   exists_isKyFanEquilibriumPtOn (Set.nonempty_Icc.mpr hab) isCompact_Icc (convex_Icc a b) hdiag
-    hpos_conv fun x hx ↦ (hclosed x hx).preimage continuous_subtype_val
+    hpos_conv fun x hx ↦ (hclosed x hx).preimage continuous_subtypeVal
 
 end KyFanMinimaxInequality

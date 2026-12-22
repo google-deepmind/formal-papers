@@ -75,6 +75,12 @@ finite-field `q`-potent criterion `A ^ q = A`.
   `not_isDiagonalizable_companionFinTwo_zero_one_of_forall_sq_ne_neg_one`,
   `isSemisimple_and_not_isDiagonalizable_companionFinTwo_rat`,
   `isSemisimple_and_not_isDiagonalizable_companionFinTwo_zmod3`.
+
+## References
+
+* Peter Danchev, Esther García, Miguel Gómez Lozano, *Matrices over finite fields of odd
+  characteristic as sums of diagonalizable and square-zero matrices*, arXiv:2507.05762 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -202,7 +208,7 @@ theorem _root_.LinearEquiv.isDiagonalizable_conj_iff {V₂ : Type*} [AddCommGrou
     · apply e.injective
       rw [h, map_smul, e.apply_symm_apply]
     · rintro ⟨x, hx, rfl⟩
-      simp only [LinearEquiv.coe_coe, e.symm_apply_apply, hx, map_smul]
+      simp only [LinearEquiv.coe_toLinearMap, e.symm_apply_apply, hx, map_smul]
   simp only [isDiagonalizable_iff, heig, ← Submodule.map_iSup]
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, Submodule.map_top, LinearEquiv.range]⟩
   have hcomap := congr_arg (Submodule.comap (e : V →ₗ[R] V₂)) h
@@ -723,7 +729,9 @@ theorem isDiagonalizable_iff_exists_basis {A : Matrix n n R} :
         rw [Module.Basis.equiv_symm, Equiv.refl_symm, Module.Basis.equiv_apply, Equiv.refl_apply]
       have heb : e (b i) = Pi.basisFun R n i := by
         rw [Module.Basis.equiv_apply, Equiv.refl_apply]
-      rw [LinearEquiv.conj_apply_apply, hesymm, toLin'_apply, hb i, map_smul, heb, toLin'_apply]
+      rw [LinearEquiv.conj_apply_apply, hesymm]
+      change e (A *ᵥ b i) = Matrix.diagonal d *ᵥ Pi.basisFun R n i
+      rw [hb i, map_smul, heb]
       ext j
       by_cases hij : j = i <;> simp [Pi.basisFun_apply, mulVec_single, hij]
     have horb : Matrix.diagonal d ∈ MulAction.orbit (ConjAct (GL n R)) A :=
@@ -818,7 +826,7 @@ variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
 private lemma toLin'_aeval (A : Matrix n n K) (p : K[X]) :
     (Matrix.toLin' (Polynomial.aeval A p) : Module.End K (n → K)) =
       Polynomial.aeval (Matrix.toLin' A : Module.End K (n → K)) p :=
-  (Polynomial.aeval_algHom_apply Matrix.toLinAlgEquiv'.toAlgHom A p).symm
+  (Polynomial.aeval_algHom_apply (Matrix.toLinAlgEquiv' (R := K) (n := n)).toAlgHom A p).symm
 
 /-- Over a field `K`, a square matrix `A : Matrix n n K` is diagonalizable if and only if its
 associated linear endomorphism `Matrix.toLin' A` is diagonalizable. -/
@@ -933,9 +941,7 @@ theorem aeval_prod_X_sub_C_eq_zero_iff {A : Matrix n n K} {s : Finset K} :
             _ = M := by simp
         map_mul' := fun M N ↦ by simp [Matrix.mul_assoc]
         map_add' := fun M N ↦ by simp [mul_add, add_mul]
-        commutes' := fun r ↦ by
-          rw [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.smul_mul, mul_one,
-            Units.inv_mul] }
+        map_smul' := fun r M ↦ by simp }
     have hφ := AlgEquiv.spectrum_eq φ A
     change spectrum K (((u⁻¹ : GL n K) : Matrix n n K) * A * (u : Matrix n n K)) =
       spectrum K A at hφ

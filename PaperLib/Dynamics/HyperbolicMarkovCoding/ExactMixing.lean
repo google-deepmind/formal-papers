@@ -35,6 +35,11 @@ both `IsExact` and `IsKMixing`, establishes `IsExact → IsKMixing → IsStrongl
   `MeasureTheory.MeasurePreserving.isKMixing_conjugate_iff`,
   `MeasureTheory.not_isKMixing_id_of_exists_measure_ne`: factor descent, conjugacy invariance, and
   identity non-K-mixing witness.
+
+## References
+
+* Demi Allen, Simon Baker, Balázs Bárány, *Recurrence rates for shifts of finite type*,
+  arXiv:2209.01919 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -594,18 +599,17 @@ theorem IsKMixing.isStronglyMixing (h : IsKMixing T μ) : IsStronglyMixing T μ 
   refine ⟨h.measurePreserving, fun A B hA hB ↦ ?_⟩
   rw [Metric.tendsto_atTop]
   intro ε hε
-  let P : Finpartition (Set.univ : Set X) := Finpartition.bipartition A
+  let P : Finpartition (Set.univ : Set X) := Finpartition.splitPartition Set.univ A
   have hP : ∀ C ∈ P.parts, MeasurableSet C := fun _ ↦
-    Finpartition.measurableSet_of_mem_bipartition hA
+    Finpartition.measurableSet_of_mem_splitPartition MeasurableSet.univ hA
   obtain ⟨M, hM⟩ := h.tendsto_uniform hB hP hε
   refine ⟨M, fun n hn ↦ ?_⟩
   have hAm0 : MeasurableSet[MeasurableSpace.generateFrom (P.parts : Set (Set X))] A := by
     by_cases hAne : A = ∅
     · subst hAne; exact @MeasurableSet.empty _ (MeasurableSpace.generateFrom _)
-    · exact @MeasurableSpace.measurableSet_generateFrom _ _ _ (by
-        rw [Finset.mem_coe, Finpartition.parts_bipartition A, Set.bot_eq_empty, Finset.mem_erase,
-          Finset.mem_insert]
-        exact ⟨hAne, Or.inl rfl⟩)
+    · exact @MeasurableSpace.measurableSet_generateFrom _ _ _
+        (Finset.mem_coe.mpr
+          (Finpartition.mem_parts_splitPartition_of_ne_bot (Set.subset_univ A) hAne))
   have hAn : MeasurableSet[shiftedFutureSigma T
       (MeasurableSpace.generateFrom (P.parts : Set (Set X))) n] (T^[n] ⁻¹' A) :=
     (le_iSup (fun k : ℕ ↦ (MeasurableSpace.generateFrom (P.parts : Set (Set X))).comap
@@ -677,15 +681,14 @@ theorem not_isKMixing_id_of_exists_measure_ne (μ : Measure X)
     ¬ IsKMixing id μ := by
   intro hkm
   obtain ⟨A, hAm, hA0, hAc0⟩ := hA
-  let P : Finpartition (Set.univ : Set X) := Finpartition.bipartition A
+  let P : Finpartition (Set.univ : Set X) := Finpartition.splitPartition Set.univ A
   have hP : ∀ C ∈ P.parts, MeasurableSet C := fun _ ↦
-    Finpartition.measurableSet_of_mem_bipartition hAm
+    Finpartition.measurableSet_of_mem_splitPartition MeasurableSet.univ hAm
   have hAne : A ≠ ∅ := fun h ↦ hA0 (by rw [h, measure_empty])
-  have hA_gen : MeasurableSet[MeasurableSpace.generateFrom (P.parts : Set (Set X))] A := by
-    exact @MeasurableSpace.measurableSet_generateFrom _ _ _ (by
-      rw [Finset.mem_coe, Finpartition.parts_bipartition A, Set.bot_eq_empty, Finset.mem_erase,
-        Finset.mem_insert]
-      exact ⟨hAne, Or.inl rfl⟩)
+  have hA_gen : MeasurableSet[MeasurableSpace.generateFrom (P.parts : Set (Set X))] A :=
+    @MeasurableSpace.measurableSet_generateFrom _ _ _
+      (Finset.mem_coe.mpr
+        (Finpartition.mem_parts_splitPartition_of_ne_bot (Set.subset_univ A) hAne))
   have htail : MeasurableSet[partitionTailSigma id P] A := by
     rw [partitionTailSigma_def, MeasurableSpace.measurableSet_iInf]
     intro m

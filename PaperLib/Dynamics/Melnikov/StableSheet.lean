@@ -40,6 +40,9 @@ tail family on `[T, +∞)` from `PaperLib.Dynamics.Melnikov.StableTail` at a fix
 * N. Malhotra and S. Wiggins, *Geometric structures, lobe dynamics, and Lagrangian transport in
   flows with aperiodic time-dependence, with applications to Rossby wave flow*, J. Nonlinear Sci.
   8 (1998), 401–456.
+* Stephen Wiggins, *Lobe Dynamics, Phase-Space Transport, and Non-Adiabatic Leakage Thresholds
+  in the Nonautonomous Kerr-Cat Qubit*, arXiv:2604.24042 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -1108,7 +1111,8 @@ theorem exists_primary_stable_sheet
       (fun σ _ ↦ by
         dsimp only [w_s]
         have hexp1 : Real.exp (-(3 * α₀ / 4) * (σ.toNNReal : ℝ)) ≤ 1 :=
-          Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg (by linarith) σ.toNNReal.2)
+          Real.exp_le_one_iff.2
+            (mul_nonpos_of_nonpos_of_nonneg (by linarith) σ.toNNReal.val_nonneg)
         have hz_n : ‖z_tail ε (γ_ε ε) (T + t₀) (w_T ε t₀ (d_s ε t₀)).1 σ.toNNReal‖ ≤ 2 * r_ξ1 :=
           (((hz_bd_t0 σ.toNNReal).1).trans (mul_le_mul_of_nonneg_left hexp1 (by positivity))).trans
             ((mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hwT1_bd zero_le_two)

@@ -61,6 +61,11 @@ Euclidean closed balls embedded in a finite-dimensional real inner product space
   `EuclideanSpace.sum_norm_starProjection_basisFun_coordAxis_fin_two_eq_finrank`,
   `EuclideanSpace.sum_norm_starProjection_basisFun_diagLine_fin_two`,
   `EuclideanSpace.finrank_lt_sum_norm_starProjection_basisFun_diagLine_fin_two`
+
+## References
+
+* Oscar Leong, Yann Traonmilin, *A Recovery Theory for Diffusion Priors: Deterministic Analysis
+  of the Implicit Prior Algorithm*, arXiv:2509.20511 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -114,9 +119,9 @@ theorem volume_closedBall_eq_ofReal (n : ℕ) {R : ℝ} (hR : 0 ≤ R) :
   cases n with
   | zero =>
     have hball : closedBall (0 : EuclideanSpace ℝ (Fin 0)) R =
-        parallelepiped (EuclideanSpace.basisFun (Fin 0) ℝ) := by
+        parallelepiped ℝ (EuclideanSpace.basisFun (Fin 0) ℝ) := by
       ext x
-      simp [Subsingleton.elim x 0, parallelepiped, hR]
+      simp [Subsingleton.elim x 0, hR]
     rw [hball, (EuclideanSpace.basisFun (Fin 0) ℝ).volume_parallelepiped]
     simp
   | succ m =>
@@ -149,7 +154,7 @@ theorem image_closedBall_subspaceIsometry {k : ℕ} (W : Submodule ℝ E)
   ext y
   constructor
   · rintro ⟨x, hx, rfl⟩
-    refine ⟨(T x).2, ?_⟩
+    refine ⟨(T x).property, ?_⟩
     rw [mem_closedBall, dist_zero_right] at hx ⊢
     change ‖T x‖ ≤ R
     rwa [T.norm_map]
@@ -167,7 +172,7 @@ theorem image_ball_subspaceIsometry {k : ℕ} (W : Submodule ℝ E)
   ext y
   constructor
   · rintro ⟨x, hx, rfl⟩
-    refine ⟨(T x).2, ?_⟩
+    refine ⟨(T x).property, ?_⟩
     rw [mem_ball, dist_zero_right] at hx ⊢
     change ‖T x‖ < R
     rwa [T.norm_map]
@@ -186,7 +191,7 @@ theorem euclideanHausdorffMeasure_subspace_inter_closedBall {k : ℕ} (W : Submo
       ENNReal.ofReal (unitBallVolume k * R ^ k) := by
   let T : EuclideanSpace ℝ (Fin k) ≃ₗᵢ[ℝ] W :=
     ((stdOrthonormalBasis ℝ W).reindex (finCongr hk)).repr.symm
-  have hiso : Isometry (W.subtype ∘ T) := isometry_subtype_coe.comp T.isometry
+  have hiso : Isometry (W.subtype ∘ T) := isometry_subtypeVal.comp T.isometry
   rw [← image_closedBall_subspaceIsometry W T R, hiso.euclideanHausdorffMeasure_image,
     EuclideanSpace.euclideanHausdorffMeasure_eq_volume, volume_closedBall_eq_ofReal k hR]
 
@@ -295,7 +300,7 @@ private lemma setIntegral_abs_inner_closedBall_innerProductSpace {E : Type*}
   let b : OrthonormalBasis (Fin (k - 1)) ℝ (ℝ ∙ u)ᗮ :=
     (stdOrthonormalBasis ℝ (ℝ ∙ u)ᗮ).reindex (finCongr hrank_orth)
   have horth_b (y : EuclideanSpace ℝ (Fin (k - 1))) : inner ℝ (b.repr.symm y : E) u = 0 :=
-    Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b.repr.symm y).2
+    Submodule.mem_orthogonal_singleton_iff_inner_left.mp (b.repr.symm y).property
   let Φ : WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (k - 1))) ≃ₗᵢ[ℝ] E :=
     { toFun := fun p ↦ p.fst • u + (b.repr.symm p.snd : E)
       invFun := fun x ↦ WithLp.toLp 2 (inner ℝ x u, b.repr ((ℝ ∙ u)ᗮ.orthogonalProjectionOnto x))
@@ -483,9 +488,9 @@ private lemma restrict_euclideanHausdorffMeasure_subspace_closedBall {E : Type*}
     μHE[Module.finrank ℝ W].restrict ((W : Set E) ∩ closedBall (0 : E) R) =
       (volume.restrict (closedBall (0 : W) R)).map (Subtype.val : W → E) := by
   rw [inter_comm, ← Measure.restrict_restrict measurableSet_closedBall,
-    ← Subtype.range_coe (s := (W : Set E)), ← isometry_subtype_coe.map_euclideanHausdorffMeasure,
+    ← Subtype.range_coe (s := (W : Set E)), ← isometry_subtypeVal.map_euclideanHausdorffMeasure,
     InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := W),
-    Measure.restrict_map measurable_subtype_coe measurableSet_closedBall]
+    Measure.restrict_map measurable_subtypeVal measurableSet_closedBall]
   congr 2
 
 private lemma setAverage_subspace_closedBall_eq {E : Type*}
@@ -497,11 +502,11 @@ private lemma setAverage_subspace_closedBall_eq {E : Type*}
       volume (closedBall (0 : W) R) := by
     have h1 := congrArg (fun m : Measure E ↦ m univ)
       (restrict_euclideanHausdorffMeasure_subspace_closedBall W R)
-    simpa [Measure.map_apply measurable_subtype_coe MeasurableSet.univ] using h1
+    simpa [Measure.map_apply measurable_subtypeVal MeasurableSet.univ] using h1
   rw [setAverage_eq, setAverage_eq, Measure.real_def, Measure.real_def, hmeas_eq]
   congr 1
   rw [restrict_euclideanHausdorffMeasure_subspace_closedBall W R,
-    isometry_subtype_coe.isClosedEmbedding.measurableEmbedding.integral_map]
+    isometry_subtypeVal.isClosedEmbedding.measurableEmbedding.integral_map]
 
 /-- Expected absolute inner product with a unit vector `u ∈ W` over the centered subspace closed
 ball `W ∩ closedBall 0 R` under `k`-dimensional Euclidean Hausdorff measure `μHE[k]`. -/
@@ -547,7 +552,7 @@ theorem sum_norm_sq_starProjection_basisFun {N : ℕ}
                   (EuclideanSpace.basisFun (Fin N) ℝ n)).symm
         _ = inner ℝ ((b i : W) : EuclideanSpace ℝ (Fin N))
               (EuclideanSpace.basisFun (Fin N) ℝ n) := by
-                rw [W.starProjection_eq_self_iff.mpr (b i).2]
+                rw [W.starProjection_eq_self_iff.mpr (b i).property]
     rw [hsym]
   simp_rw [hterm]
   rw [Finset.sum_comm]

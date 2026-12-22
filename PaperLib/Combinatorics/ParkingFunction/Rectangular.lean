@@ -57,6 +57,11 @@ parking process on `ZMod (n + 1)` by double-counting shifted preference pairs `(
   `Combinatorics.card_rectParkingFunctions`:
   exact enumeration `(rectParkingFunctions m n).card = (n - m + 1) * (n + 1) ^ (m - 1)` for
   `1 ≤ m ≤ n` and uniform formula for all `m ≤ n`.
+
+## References
+
+* Spencer Daugherty, Pamela E. Harris, Ian Klein, Matt McClinton, *Metered Parking Functions*,
+  arXiv:2406.12941 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,27 +73,27 @@ namespace Combinatorics
 /-- A preference vector `x : Fin m → Fin n` is a *rectangular `(m, n)`-parking function* if `m ≤ n`
 and for every slot threshold `j : Fin n`, `m + j.1 + 1 ≤ n + #{i : Fin m | x i ≤ j}`. -/
 def IsRectParkingFunction {m n : ℕ} (x : Fin m → Fin n) : Prop :=
-  m ≤ n ∧ ∀ j : Fin n, m + j.1 + 1 ≤ n + (Finset.univ.filter fun i : Fin m ↦ x i ≤ j).card
+  m ≤ n ∧ ∀ j : Fin n, m + j.val + 1 ≤ n + (Finset.univ.filter fun i : Fin m ↦ x i ≤ j).card
 
 /-- Definitional unfolding of `Combinatorics.IsRectParkingFunction`. -/
 theorem isRectParkingFunction_def {m n : ℕ} (x : Fin m → Fin n) :
     IsRectParkingFunction x =
       (m ≤ n ∧
-        ∀ j : Fin n, m + j.1 + 1 ≤ n + (Finset.univ.filter fun i : Fin m ↦ x i ≤ j).card) := by
+        ∀ j : Fin n, m + j.val + 1 ≤ n + (Finset.univ.filter fun i : Fin m ↦ x i ≤ j).card) := by
   rfl
 
 /-- Characterization of `Combinatorics.IsRectParkingFunction` by prefix counts. -/
 theorem isRectParkingFunction_iff {m n : ℕ} {x : Fin m → Fin n} :
     IsRectParkingFunction x ↔
       m ≤ n ∧
-        ∀ j : Fin n, m + j.1 + 1 ≤ n + (Finset.univ.filter fun i : Fin m ↦ x i ≤ j).card := by
+        ∀ j : Fin n, m + j.val + 1 ≤ n + (Finset.univ.filter fun i : Fin m ↦ x i ≤ j).card := by
   rfl
 
 /-- Decidability instance for `Combinatorics.IsRectParkingFunction`. -/
 instance instDecidableIsRectParkingFunction {m n : ℕ} (x : Fin m → Fin n) :
     Decidable (IsRectParkingFunction x) :=
   decidable_of_iff
-    (m ≤ n ∧ ∀ j : Fin n, m + j.1 + 1 ≤ n + (Finset.univ.filter fun i : Fin m ↦ x i ≤ j).card)
+    (m ≤ n ∧ ∀ j : Fin n, m + j.val + 1 ≤ n + (Finset.univ.filter fun i : Fin m ↦ x i ≤ j).card)
     isRectParkingFunction_iff.symm
 
 /-- Integer-inequality reformulation of `Combinatorics.IsRectParkingFunction`: at least
@@ -96,7 +101,7 @@ instance instDecidableIsRectParkingFunction {m n : ℕ} (x : Fin m → Fin n) :
 theorem isRectParkingFunction_iff_int_le {m n : ℕ} {x : Fin m → Fin n} :
     IsRectParkingFunction x ↔
       m ≤ n ∧ ∀ j : Fin n,
-        (m : ℤ) - n + (j.1 + 1) ≤ ((Finset.univ.filter fun i : Fin m ↦ x i ≤ j).card : ℤ) := by
+        (m : ℤ) - n + (j.val + 1) ≤ ((Finset.univ.filter fun i : Fin m ↦ x i ≤ j).card : ℤ) := by
   rw [isRectParkingFunction_iff]
   refine and_congr_right fun _ ↦ forall_congr' fun j ↦ ?_
   omega
@@ -106,7 +111,7 @@ slot `j : Fin n`, at most `n - (j.1 + 1)` cars strictly exceed `j`. -/
 theorem isRectParkingFunction_iff_card_gt_le {m n : ℕ} {x : Fin m → Fin n} :
     IsRectParkingFunction x ↔
       m ≤ n ∧ ∀ j : Fin n,
-        j.1 + 1 + (Finset.univ.filter fun i : Fin m ↦ j < x i).card ≤ n := by
+        j.val + 1 + (Finset.univ.filter fun i : Fin m ↦ j < x i).card ≤ n := by
   rw [isRectParkingFunction_iff]
   refine and_congr_right fun _ ↦ forall_congr' fun j ↦ ?_
   have hpart :
@@ -200,14 +205,14 @@ theorem isRectParkingFunction_postcomp_castLE {m n n' : ℕ} (hn : n ≤ n') {x 
     IsRectParkingFunction (fun i : Fin m ↦ Fin.castLE hn (x i)) := by
   rw [isRectParkingFunction_iff] at hx ⊢
   refine ⟨hx.1.trans hn, fun j ↦ ?_⟩
-  by_cases hj : j.1 < n
+  by_cases hj : j.val < n
   · have hfilt :
         (Finset.univ.filter fun i : Fin m ↦ Fin.castLE hn (x i) ≤ j) =
-          Finset.univ.filter fun i : Fin m ↦ x i ≤ ⟨j.1, hj⟩ := by
+          Finset.univ.filter fun i : Fin m ↦ x i ≤ ⟨j.val, hj⟩ := by
       ext i
       simp [Fin.le_def]
     rw [hfilt]
-    have h0 := hx.2 ⟨j.1, hj⟩
+    have h0 := hx.2 ⟨j.val, hj⟩
     dsimp only at h0
     omega
   · have hfull :
@@ -215,37 +220,37 @@ theorem isRectParkingFunction_postcomp_castLE {m n n' : ℕ} (hn : n ≤ n') {x 
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def, Fin.val_castLE,
         iff_true]
-      have hxi := (x i).2
+      have hxi := (x i).isLt
       omega
     rw [hfull, Finset.card_univ, Fintype.card_fin]
     omega
 
 private theorem card_filter_le_fin {m : ℕ} (k : Fin m) :
-    (Finset.univ.filter fun i : Fin m ↦ i ≤ k).card = k.1 + 1 := by
-  rw [← Finset.card_range (k.1 + 1)]
-  refine Finset.card_bij (fun i _ ↦ i.1)
+    (Finset.univ.filter fun i : Fin m ↦ i ≤ k).card = k.val + 1 := by
+  rw [← Finset.card_range (k.val + 1)]
+  refine Finset.card_bij (fun i _ ↦ i.val)
     (fun i hi ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.mem_filter.mp hi).2))
     (fun _ _ _ _ h ↦ Fin.ext h)
-    (fun r hr ↦ ⟨⟨r, lt_of_lt_of_le (Finset.mem_range.mp hr) k.2⟩,
+    (fun r hr ↦ ⟨⟨r, lt_of_lt_of_le (Finset.mem_range.mp hr) k.isLt⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)⟩, rfl⟩)
 
 private theorem card_filter_lt_fin {m : ℕ} (k : Fin m) :
-    (Finset.univ.filter fun i : Fin m ↦ i < k).card = k.1 := by
-  rw [← Finset.card_range k.1]
-  refine Finset.card_bij (fun i _ ↦ i.1)
+    (Finset.univ.filter fun i : Fin m ↦ i < k).card = k.val := by
+  rw [← Finset.card_range k.val]
+  refine Finset.card_bij (fun i _ ↦ i.val)
     (fun i hi ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
     (fun _ _ _ _ h ↦ Fin.ext h)
-    (fun r hr ↦ ⟨⟨r, (Finset.mem_range.mp hr).trans k.2⟩,
+    (fun r hr ↦ ⟨⟨r, (Finset.mem_range.mp hr).trans k.isLt⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hr⟩, rfl⟩)
 
 private theorem isRectParkingFunction_of_perm_le {m n : ℕ} {x : Fin m → Fin n} (hmn : m ≤ n)
-    (σ : Equiv.Perm (Fin m)) (hσ : ∀ i : Fin m, (x (σ i)).1 ≤ n - m + i.1) :
+    (σ : Equiv.Perm (Fin m)) (hσ : ∀ i : Fin m, (x (σ i)).val ≤ n - m + i.val) :
     IsRectParkingFunction x := by
   rw [← isRectParkingFunction_comp_equiv x σ, isRectParkingFunction_iff]
   refine ⟨hmn, fun j ↦ ?_⟩
-  by_cases hj : m + j.1 + 1 ≤ n
+  by_cases hj : m + j.val + 1 ≤ n
   · omega
-  · let k : Fin m := ⟨j.1 - (n - m), by omega⟩
+  · let k : Fin m := ⟨j.val - (n - m), by omega⟩
     have hsub :
         (Finset.univ.filter fun i : Fin m ↦ i ≤ k) ⊆
           Finset.univ.filter fun i : Fin m ↦ (x ∘ σ) i ≤ j := by
@@ -253,7 +258,7 @@ private theorem isRectParkingFunction_of_perm_le {m n : ℕ} {x : Fin m → Fin 
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Function.comp_apply,
         Fin.le_def] at hi ⊢
       have hxi := hσ i
-      have hik : i.1 ≤ j.1 - (n - m) := hi
+      have hik : i.val ≤ j.val - (n - m) := hi
       omega
     have hcard := Finset.card_le_card hsub
     rw [card_filter_le_fin] at hcard
@@ -265,7 +270,7 @@ if `m ≤ n` and its nondecreasing rearrangement `x ∘ Tuple.sort x` satisfies
 `(x (Tuple.sort x i)).1 ≤ n - m + i.1` for every `i : Fin m`. -/
 theorem isRectParkingFunction_iff_comp_sort_le {m n : ℕ} (x : Fin m → Fin n) :
     IsRectParkingFunction x ↔
-      m ≤ n ∧ ∀ i : Fin m, (x (Tuple.sort x i)).1 ≤ n - m + i.1 := by
+      m ≤ n ∧ ∀ i : Fin m, (x (Tuple.sort x i)).val ≤ n - m + i.val := by
   constructor
   · intro hx
     have hmn : m ≤ n := hx.1
@@ -274,8 +279,8 @@ theorem isRectParkingFunction_iff_comp_sort_le {m n : ℕ} (x : Fin m → Fin n)
     have hmono : Monotone (x ∘ Tuple.sort x) := Tuple.monotone_sort x
     refine ⟨hmn, fun i ↦ ?_⟩
     by_contra hnot
-    have hlt_val : n - m + i.1 < (x (Tuple.sort x i)).1 := lt_of_not_ge hnot
-    let j : Fin n := ⟨n - m + i.1, hlt_val.trans (x (Tuple.sort x i)).2⟩
+    have hlt_val : n - m + i.val < (x (Tuple.sort x i)).val := lt_of_not_ge hnot
+    let j : Fin n := ⟨n - m + i.val, hlt_val.trans (x (Tuple.sort x i)).isLt⟩
     have hsub :
         (Finset.univ.filter fun k : Fin m ↦ (x ∘ Tuple.sort x) k ≤ j) ⊆
           Finset.univ.filter fun k : Fin m ↦ k < i := by
@@ -283,7 +288,7 @@ theorem isRectParkingFunction_iff_comp_sort_le {m n : ℕ} (x : Fin m → Fin n)
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
       by_contra hkge
       have hle : (x ∘ Tuple.sort x) i ≤ j := (hmono (le_of_not_gt hkge)).trans hk
-      have hle_val : (x (Tuple.sort x i)).1 ≤ n - m + i.1 := hle
+      have hle_val : (x (Tuple.sort x i)).val ≤ n - m + i.val := hle
       omega
     have hcard := Finset.card_le_card hsub
     rw [card_filter_lt_fin] at hcard
@@ -298,7 +303,7 @@ if `m ≤ n` and some permutation of its coordinates satisfies `(x (σ i)).1 ≤
 `i : Fin m`. -/
 theorem isRectParkingFunction_iff_exists_perm_le {m n : ℕ} (x : Fin m → Fin n) :
     IsRectParkingFunction x ↔
-      m ≤ n ∧ ∃ σ : Equiv.Perm (Fin m), ∀ i : Fin m, (x (σ i)).1 ≤ n - m + i.1 := by
+      m ≤ n ∧ ∃ σ : Equiv.Perm (Fin m), ∀ i : Fin m, (x (σ i)).val ≤ n - m + i.val := by
   constructor
   · intro hx
     have h := (isRectParkingFunction_iff_comp_sort_le x).mp hx
@@ -521,7 +526,7 @@ private theorem parkSpot_injective {m n : ℕ} (hm : m ≤ n + 1) (w : Fin m →
       exact Finset.mem_image_of_mem _ (Finset.mem_univ _)
     · simp only [parkSpot, h₁, h₂, dite_false] at heq
       have hcp := ih (by omega) (w ∘ Fin.castSucc) heq
-      have hv : (i₁.castPred h₁).1 = (i₂.castPred h₂).1 := congrArg Fin.val hcp
+      have hv : (i₁.castPred h₁).val = (i₂.castPred h₂).val := congrArg Fin.val hcp
       exact Fin.ext hv
 
 private theorem exists_subset_parkCircle_parkSpot {m n : ℕ} (hm : m ≤ n + 1)
@@ -567,11 +572,11 @@ private theorem val_parkSpot_bounds_of_notMem {m n : ℕ} (hm : m ≤ n + 1)
   omega
 
 private def embedZMod {m n : ℕ} (x : Fin m → Fin n) : Fin m → ZMod (n + 1) :=
-  fun i ↦ ((x i).1 : ZMod (n + 1))
+  fun i ↦ ((x i).val : ZMod (n + 1))
 
 private theorem val_embedZMod {m n : ℕ} (x : Fin m → Fin n) (i : Fin m) :
-    (embedZMod x i).val = (x i).1 :=
-  ZMod.val_natCast_of_lt (Nat.lt_succ_of_lt (x i).2)
+    (embedZMod x i).val = (x i).val :=
+  ZMod.val_natCast_of_lt (Nat.lt_succ_of_lt (x i).isLt)
 
 private theorem embedZMod_injective {m n : ℕ} : Function.Injective (@embedZMod m n) := by
   intro x y hxy
@@ -601,14 +606,14 @@ private theorem exists_embedZMod_of_notMem_parkCircle {m n : ℕ} (hmn : m ≤ n
   have hinj : Function.Injective (fun i : Fin m ↦ (parkSpot w i).val) :=
     fun i₁ i₂ h ↦ parkSpot_injective (by omega) w (ZMod.val_injective (n + 1) h)
   have hle :
-      (Finset.univ.filter fun i : Fin m ↦ j < x i).card ≤ (Finset.Ico (j.1 + 1) n).card := by
+      (Finset.univ.filter fun i : Fin m ↦ j < x i).card ≤ (Finset.Ico (j.val + 1) n).card := by
     refine Finset.card_le_card_of_injOn (fun i : Fin m ↦ (parkSpot w i).val)
       (fun i hi ↦ ?_) (fun _ _ _ _ h ↦ hinj h)
-    have hgt : j.1 < (w i).val := (Finset.mem_filter.mp hi).2
+    have hgt : j.val < (w i).val := (Finset.mem_filter.mp hi).2
     exact Finset.mem_coe.mpr
       (Finset.mem_Ico.mpr ⟨lt_of_lt_of_le hgt (hbounds i).1, (hbounds i).2⟩)
   rw [Nat.card_Ico] at hle
-  have hj := j.2
+  have hj := j.isLt
   omega
 
 private theorem notMem_parkCircle_embedZMod {m n : ℕ} {x : Fin m → Fin n}

@@ -114,6 +114,8 @@ space $W$ over a division ring $K$:
   DOI: `10.1017/9781009057226`.
 - Z. Tang and Z.-X. Wan, *Symplectic graphs and their automorphisms*, European J. Combin. 27 (2006),
   no. 1, 38–50. DOI: `10.1016/j.ejc.2004.08.002`.
+* Dean Crnković, Maarten De Boeck, Francesco Pavese, Andrea Švob, *q-Analogs of divisible design
+  graphs and Deza graphs*, arXiv:2405.13230 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,34 +148,34 @@ theorem coe_lineVertex {w : W} (hw : w ≠ 0) :
     (lineVertex K hw : Submodule K W) = K ∙ w := by rfl
 
 /-- Every vertex has nonzero underlying subspace. -/
-theorem vertex_ne_bot (X : Vertex K W) : X.1 ≠ ⊥ := fun hbot ↦ by
-  have h1 : Module.finrank K X.1 = 1 := X.2
+theorem vertex_ne_bot (X : Vertex K W) : X.val ≠ ⊥ := fun hbot ↦ by
+  have h1 : Module.finrank K X.val = 1 := X.property
   rw [hbot, finrank_bot] at h1
   exact Nat.zero_ne_one h1
 
 /-- Any nonzero vector contained in a vertex $X$ spans $X$. -/
-theorem span_singleton_eq_of_mem {X : Vertex K W} {w : W} (hw : w ≠ 0) (hwX : w ∈ X.1) :
-    K ∙ w = X.1 := by
-  have : FiniteDimensional K X.1 :=
-    Module.finite_of_finrank_pos (by rw [X.2]; exact Nat.zero_lt_one)
+theorem span_singleton_eq_of_mem {X : Vertex K W} {w : W} (hw : w ≠ 0) (hwX : w ∈ X.val) :
+    K ∙ w = X.val := by
+  have : FiniteDimensional K X.val :=
+    Module.finite_of_finrank_pos (by rw [X.property]; exact Nat.zero_lt_one)
   exact Submodule.eq_of_le_of_finrank_eq
     (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hwX))
-    ((finrank_span_singleton hw).trans X.2.symm)
+    ((finrank_span_singleton hw).trans X.property.symm)
 
 /-- Every vertex is spanned by some nonzero vector. -/
-theorem exists_span_singleton_eq (X : Vertex K W) : ∃ w : W, w ≠ 0 ∧ K ∙ w = X.1 := by
+theorem exists_span_singleton_eq (X : Vertex K W) : ∃ w : W, w ≠ 0 ∧ K ∙ w = X.val := by
   obtain ⟨w, hwX, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (vertex_ne_bot X)
   exact ⟨w, hw0, span_singleton_eq_of_mem hw0 hwX⟩
 
 /-- Containment between two vertices is equivalent to equality. -/
-theorem vertex_le_iff_eq {X Y : Vertex K W} : X.1 ≤ Y.1 ↔ X = Y := by
+theorem vertex_le_iff_eq {X Y : Vertex K W} : X.val ≤ Y.val ↔ X = Y := by
   refine ⟨fun hle ↦ ?_, fun h ↦ h ▸ le_rfl⟩
-  have : FiniteDimensional K Y.1 :=
-    Module.finite_of_finrank_pos (by rw [Y.2]; exact Nat.zero_lt_one)
-  exact Subtype.ext (Submodule.eq_of_le_of_finrank_eq hle (X.2.trans Y.2.symm))
+  have : FiniteDimensional K Y.val :=
+    Module.finite_of_finrank_pos (by rw [Y.property]; exact Nat.zero_lt_one)
+  exact Subtype.ext (Submodule.eq_of_le_of_finrank_eq hle (X.property.trans Y.property.symm))
 
 /-- Distinct vertices meet trivially. -/
-theorem vertex_inf_eq_bot {X Y : Vertex K W} (hne : X ≠ Y) : X.1 ⊓ Y.1 = ⊥ := by
+theorem vertex_inf_eq_bot {X Y : Vertex K W} (hne : X ≠ Y) : X.val ⊓ Y.val = ⊥ := by
   by_contra hne_bot
   obtain ⟨w, hw, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne_bot
   exact hne (Subtype.ext ((span_singleton_eq_of_mem hw0 hw.1).symm.trans
@@ -181,13 +183,13 @@ theorem vertex_inf_eq_bot {X Y : Vertex K W} (hne : X ≠ Y) : X.1 ⊓ Y.1 = ⊥
 
 /-- The span of two distinct vertices is a $2$-dimensional subspace. -/
 theorem finrank_sup_vertex {X Y : Vertex K W} (hne : X ≠ Y) :
-    Module.finrank K ↥(X.1 ⊔ Y.1) = 2 := by
-  have : FiniteDimensional K X.1 :=
-    Module.finite_of_finrank_pos (by rw [X.2]; exact Nat.zero_lt_one)
-  have : FiniteDimensional K Y.1 :=
-    Module.finite_of_finrank_pos (by rw [Y.2]; exact Nat.zero_lt_one)
-  have h := Submodule.finrank_sup_add_finrank_inf_eq X.1 Y.1
-  rw [vertex_inf_eq_bot hne, finrank_bot, X.2, Y.2] at h
+    Module.finrank K ↥(X.val ⊔ Y.val) = 2 := by
+  have : FiniteDimensional K X.val :=
+    Module.finite_of_finrank_pos (by rw [X.property]; exact Nat.zero_lt_one)
+  have : FiniteDimensional K Y.val :=
+    Module.finite_of_finrank_pos (by rw [Y.property]; exact Nat.zero_lt_one)
+  have h := Submodule.finrank_sup_add_finrank_inf_eq X.val Y.val
+  rw [vertex_inf_eq_bot hne, finrank_bot, X.property, Y.property] at h
   omega
 
 /-- A *subspace graph* on a vector space $W$ over a division ring $K$ is a set $\mathcal{E}$ of
@@ -210,18 +212,18 @@ theorem IsSubspaceGraph.mono {E₁ E₂ : Set (Submodule K W)} (hE₂ : IsSubspa
 /-- Two vertices $X, Y$ are *adjacent* in a family $\mathcal{E}$ of subspaces if $X \ne Y$ and
 $X \sqcup Y \in \mathcal{E}$. -/
 def Adj (E : Set (Submodule K W)) (X Y : Vertex K W) : Prop :=
-  X ≠ Y ∧ X.1 ⊔ Y.1 ∈ E
+  X ≠ Y ∧ X.val ⊔ Y.val ∈ E
 
 theorem adj_iff {E : Set (Submodule K W)} {X Y : Vertex K W} :
-    Adj E X Y ↔ X ≠ Y ∧ X.1 ⊔ Y.1 ∈ E := Iff.rfl
+    Adj E X Y ↔ X ≠ Y ∧ X.val ⊔ Y.val ∈ E := Iff.rfl
 
 theorem Adj.ne {E : Set (Submodule K W)} {X Y : Vertex K W} (h : Adj E X Y) : X ≠ Y := h.1
 
 theorem Adj.sup_mem {E : Set (Submodule K W)} {X Y : Vertex K W} (h : Adj E X Y) :
-    X.1 ⊔ Y.1 ∈ E := h.2
+    X.val ⊔ Y.val ∈ E := h.2
 
 theorem Adj.symm {E : Set (Submodule K W)} {X Y : Vertex K W} (h : Adj E X Y) : Adj E Y X :=
-  ⟨h.1.symm, sup_comm (a := X.1) (b := Y.1) ▸ h.2⟩
+  ⟨h.1.symm, sup_comm (a := X.val) (b := Y.val) ▸ h.2⟩
 
 theorem adj_comm {E : Set (Submodule K W)} {X Y : Vertex K W} : Adj E X Y ↔ Adj E Y X :=
   ⟨Adj.symm, Adj.symm⟩
@@ -297,13 +299,13 @@ theorem commonNeighbors_simpleGraph_eq (E : Set (Submodule K W)) {X Y : Vertex K
 /-- The neighborhood carrier $\widehat{N}_{\mathcal{E}}(X) \subseteq W$ of a vertex $X$: zero
 together with all vectors lying in some vertex of $N_{\mathcal{E}}(X)$. -/
 def nhdCarrier (E : Set (Submodule K W)) (X : Vertex K W) : Set W :=
-  {w | w = 0 ∨ ∃ Y ∈ closedNhd E X, w ∈ Y.1}
+  {w | w = 0 ∨ ∃ Y ∈ closedNhd E X, w ∈ Y.val}
 
 theorem nhdCarrier_def (E : Set (Submodule K W)) (X : Vertex K W) :
-    nhdCarrier E X = {w | w = 0 ∨ ∃ Y ∈ closedNhd E X, w ∈ Y.1} := by rfl
+    nhdCarrier E X = {w | w = 0 ∨ ∃ Y ∈ closedNhd E X, w ∈ Y.val} := by rfl
 
 theorem mem_nhdCarrier_iff {E : Set (Submodule K W)} {X : Vertex K W} {w : W} :
-    w ∈ nhdCarrier E X ↔ w = 0 ∨ ∃ Y ∈ closedNhd E X, w ∈ Y.1 := Iff.rfl
+    w ∈ nhdCarrier E X ↔ w = 0 ∨ ∃ Y ∈ closedNhd E X, w ∈ Y.val := Iff.rfl
 
 theorem zero_mem_nhdCarrier (E : Set (Submodule K W)) (X : Vertex K W) :
     (0 : W) ∈ nhdCarrier E X := Or.inl rfl
@@ -335,13 +337,13 @@ subspaces are precisely the closed neighborhood $N_{\mathcal{E}}(X)$. -/
 def IsRegular (E : Set (Submodule K W)) (k : ℕ) : Prop :=
   IsSubspaceGraph E ∧
     ∀ X : Vertex K W, ∃ P : Submodule K W,
-      Module.finrank K P = k + 1 ∧ ∀ Y : Vertex K W, Y ∈ closedNhd E X ↔ Y.1 ≤ P
+      Module.finrank K P = k + 1 ∧ ∀ Y : Vertex K W, Y ∈ closedNhd E X ↔ Y.val ≤ P
 
 theorem isRegular_iff {E : Set (Submodule K W)} {k : ℕ} :
     IsRegular E k ↔
       IsSubspaceGraph E ∧
         ∀ X : Vertex K W, ∃ P : Submodule K W,
-          Module.finrank K P = k + 1 ∧ ∀ Y : Vertex K W, Y ∈ closedNhd E X ↔ Y.1 ≤ P :=
+          Module.finrank K P = k + 1 ∧ ∀ Y : Vertex K W, Y ∈ closedNhd E X ↔ Y.val ≤ P :=
   Iff.rfl
 
 /-- Every $k$-regular subspace graph is a subspace graph. -/
@@ -363,46 +365,46 @@ theorem IsRegular.finrank_nhdSubspace {E : Set (Submodule K W)} {k : ℕ}
 $Y \le \Pi_X$. -/
 theorem IsRegular.mem_closedNhd_iff_le_nhdSubspace {E : Set (Submodule K W)} {k : ℕ}
     (hreg : IsRegular E k) {X Y : Vertex K W} :
-    Y ∈ closedNhd E X ↔ Y.1 ≤ hreg.nhdSubspace X := (hreg.2 X).choose_spec.2 Y
+    Y ∈ closedNhd E X ↔ Y.val ≤ hreg.nhdSubspace X := (hreg.2 X).choose_spec.2 Y
 
 /-- In a $k$-regular subspace graph, $N_{\mathcal{E}}(X) = \{Y \in \mathrm{Vertex}(K, W) :
 Y \le \Pi_X\}$. -/
 theorem IsRegular.closedNhd_eq {E : Set (Submodule K W)} {k : ℕ}
     (hreg : IsRegular E k) (X : Vertex K W) :
-    closedNhd E X = {Y : Vertex K W | Y.1 ≤ hreg.nhdSubspace X} :=
+    closedNhd E X = {Y : Vertex K W | Y.val ≤ hreg.nhdSubspace X} :=
   Set.ext fun _ ↦ hreg.mem_closedNhd_iff_le_nhdSubspace
 
 /-- Uniqueness of the closed neighborhood subspace: any subspace $P \le W$ whose $1$-dimensional
 subspaces coincide with $N_{\mathcal{E}}(X)$ equals $\Pi_X$. -/
 theorem IsRegular.nhdSubspace_unique {E : Set (Submodule K W)} {k : ℕ}
     (hreg : IsRegular E k) {X : Vertex K W} {P : Submodule K W}
-    (hP : ∀ Y : Vertex K W, Y ∈ closedNhd E X ↔ Y.1 ≤ P) :
+    (hP : ∀ Y : Vertex K W, Y ∈ closedNhd E X ↔ Y.val ≤ P) :
     P = hreg.nhdSubspace X := by
   ext w
   by_cases hw : w = 0
   · subst hw; simp only [Submodule.zero_mem]
-  · have h1 : w ∈ P ↔ (lineVertex K hw).1 ≤ P := by
+  · have h1 : w ∈ P ↔ (lineVertex K hw).val ≤ P := by
       rw [coe_lineVertex, Submodule.span_le, Set.singleton_subset_iff]; rfl
-    have h2 : w ∈ hreg.nhdSubspace X ↔ (lineVertex K hw).1 ≤ hreg.nhdSubspace X := by
+    have h2 : w ∈ hreg.nhdSubspace X ↔ (lineVertex K hw).val ≤ hreg.nhdSubspace X := by
       rw [coe_lineVertex, Submodule.span_le, Set.singleton_subset_iff]; rfl
     rw [h1, h2, ← hP, hreg.mem_closedNhd_iff_le_nhdSubspace]
 
 /-- Every vertex $X$ is contained in its closed neighborhood subspace $\Pi_X$. -/
 theorem IsRegular.le_nhdSubspace_self {E : Set (Submodule K W)} {k : ℕ}
-    (hreg : IsRegular E k) (X : Vertex K W) : X.1 ≤ hreg.nhdSubspace X :=
+    (hreg : IsRegular E k) (X : Vertex K W) : X.val ≤ hreg.nhdSubspace X :=
   hreg.mem_closedNhd_iff_le_nhdSubspace.mp (self_mem_closedNhd E X)
 
 /-- Symmetry of closed neighborhood containment: $Y \le \Pi_X \iff X \le \Pi_Y$. -/
 theorem IsRegular.le_nhdSubspace_comm {E : Set (Submodule K W)} {k : ℕ}
     (hreg : IsRegular E k) {X Y : Vertex K W} :
-    Y.1 ≤ hreg.nhdSubspace X ↔ X.1 ≤ hreg.nhdSubspace Y := by
+    Y.val ≤ hreg.nhdSubspace X ↔ X.val ≤ hreg.nhdSubspace Y := by
   rw [← hreg.mem_closedNhd_iff_le_nhdSubspace, ← hreg.mem_closedNhd_iff_le_nhdSubspace,
     mem_closedNhd_comm]
 
 /-- In a $k$-regular subspace graph, $X$ and $Y$ are adjacent iff $X \ne Y$ and $Y \le \Pi_X$. -/
 theorem IsRegular.adj_iff_ne_and_le_nhdSubspace {E : Set (Submodule K W)} {k : ℕ}
     (hreg : IsRegular E k) {X Y : Vertex K W} :
-    Adj E X Y ↔ X ≠ Y ∧ Y.1 ≤ hreg.nhdSubspace X := by
+    Adj E X Y ↔ X ≠ Y ∧ Y.val ≤ hreg.nhdSubspace X := by
   rw [← hreg.mem_closedNhd_iff_le_nhdSubspace, mem_closedNhd_iff]
   refine ⟨fun h ↦ ⟨h.ne, Or.inr h⟩, ?_⟩
   rintro ⟨hne, rfl | h⟩
@@ -413,7 +415,7 @@ theorem IsRegular.adj_iff_ne_and_le_nhdSubspace {E : Set (Submodule K W)} {k : �
 edge of $\mathcal{E}$ if and only if $e \le \Pi_X$. -/
 theorem IsRegular.mem_iff_le_nhdSubspace {E : Set (Submodule K W)} {k : ℕ}
     (hreg : IsRegular E k) {X : Vertex K W} {e : Submodule K W}
-    (he : Module.finrank K e = 2) (hXe : X.1 ≤ e) :
+    (he : Module.finrank K e = 2) (hXe : X.val ≤ e) :
     e ∈ E ↔ e ≤ hreg.nhdSubspace X := by
   have : FiniteDimensional K e :=
     Module.finite_of_finrank_pos (by rw [he]; exact Nat.zero_lt_two)
@@ -422,27 +424,27 @@ theorem IsRegular.mem_iff_le_nhdSubspace {E : Set (Submodule K W)} {k : ℕ}
     by_cases hw : w = 0
     · exact hw ▸ Submodule.zero_mem _
     · let Y : Vertex K W := lineVertex K hw
-      have hYe : Y.1 ≤ e := Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hwe)
-      have hYle : Y.1 ≤ hreg.nhdSubspace X := by
+      have hYe : Y.val ≤ e := Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hwe)
+      have hYle : Y.val ≤ hreg.nhdSubspace X := by
         by_cases hXY : X = Y
         · exact hXY ▸ hreg.le_nhdSubspace_self X
-        · have hsup : X.1 ⊔ Y.1 = e := Submodule.eq_of_le_of_finrank_eq (sup_le hXe hYe)
+        · have hsup : X.val ⊔ Y.val = e := Submodule.eq_of_le_of_finrank_eq (sup_le hXe hYe)
             ((finrank_sup_vertex hXY).trans he.symm)
           exact (hreg.adj_iff_ne_and_le_nhdSubspace.mp ⟨hXY, hsup ▸ heE⟩).2
       exact hYle (Submodule.mem_span_singleton_self w)
   · intro hle
-    have : FiniteDimensional K X.1 :=
-      Module.finite_of_finrank_pos (by rw [X.2]; exact Nat.zero_lt_one)
-    have hnotle : ¬ e ≤ X.1 := fun heX ↦ by
+    have : FiniteDimensional K X.val :=
+      Module.finite_of_finrank_pos (by rw [X.property]; exact Nat.zero_lt_one)
+    have hnotle : ¬ e ≤ X.val := fun heX ↦ by
       have hdim := Submodule.finrank_mono heX
-      rw [he, X.2] at hdim; omega
-    obtain ⟨w, hwe, hwX⟩ := IsConcreteLE.not_le_iff_exists.mp hnotle
-    have hw0 : w ≠ 0 := fun h ↦ hwX (h ▸ Submodule.zero_mem X.1)
+      rw [he, X.property] at hdim; omega
+    obtain ⟨w, hwe, hwX⟩ := not_le_iff_exists_mem_notMem.mp hnotle
+    have hw0 : w ≠ 0 := fun h ↦ hwX (h ▸ Submodule.zero_mem X.val)
     let Y : Vertex K W := lineVertex K hw0
     have hXY : X ≠ Y := fun h ↦ hwX (h ▸ Submodule.mem_span_singleton_self w)
-    have hYe : Y.1 ≤ e := Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hwe)
+    have hYe : Y.val ≤ e := Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hwe)
     have hadj : Adj E X Y := hreg.adj_iff_ne_and_le_nhdSubspace.mpr ⟨hXY, hYe.trans hle⟩
-    have hsup : X.1 ⊔ Y.1 = e := Submodule.eq_of_le_of_finrank_eq (sup_le hXe hYe)
+    have hsup : X.val ⊔ Y.val = e := Submodule.eq_of_le_of_finrank_eq (sup_le hXe hYe)
       ((finrank_sup_vertex hXY).trans he.symm)
     exact hsup ▸ hadj.sup_mem
 
@@ -498,11 +500,11 @@ theorem IsRegular.two_le_finrank_nhdSubspace_inf_of_adj {E : Set (Submodule K W)
     Module.finite_of_finrank_pos (by rw [hreg.finrank_nhdSubspace X]; exact Nat.succ_pos k)
   have : FiniteDimensional K ↥(hreg.nhdSubspace X ⊓ hreg.nhdSubspace Y) :=
     Submodule.finiteDimensional_inf_left (hreg.nhdSubspace X) (hreg.nhdSubspace Y)
-  have hle : X.1 ⊔ Y.1 ≤ hreg.nhdSubspace X ⊓ hreg.nhdSubspace Y :=
+  have hle : X.val ⊔ Y.val ≤ hreg.nhdSubspace X ⊓ hreg.nhdSubspace Y :=
     sup_le (le_inf (hreg.le_nhdSubspace_self X) (hreg.adj_iff_ne_and_le_nhdSubspace.mp hadj.symm).2)
       (le_inf (hreg.adj_iff_ne_and_le_nhdSubspace.mp hadj).2 (hreg.le_nhdSubspace_self Y))
   calc
-    2 = Module.finrank K ↥(X.1 ⊔ Y.1) := (finrank_sup_vertex hadj.ne).symm
+    2 = Module.finrank K ↥(X.val ⊔ Y.val) := (finrank_sup_vertex hadj.ne).symm
     _ ≤ Module.finrank K ↥(hreg.nhdSubspace X ⊓ hreg.nhdSubspace Y) := Submodule.finrank_mono hle
 
 /-- If $W$ has at least one vertex, the regularity parameter $k$ is uniquely determined. -/
@@ -577,11 +579,11 @@ theorem card_vertex [Fintype (Vertex K W)] :
 
 /-- The number of vertices contained in a subspace $U \le W$ is $\binom{\dim_K U}{1}_q$. -/
 theorem ncard_vertex_le (U : Submodule K W) :
-    ({Y : Vertex K W | Y.1 ≤ U}).ncard = qBinom (Fintype.card K) (Module.finrank K U) 1 := by
+    ({Y : Vertex K W | Y.val ≤ U}).ncard = qBinom (Fintype.card K) (Module.finrank K U) 1 := by
   rw [Set.ncard_ofPred]
-  let e : {Y : Vertex K W // Y.1 ≤ U} ≃ {w : Submodule K W // w ≤ U ∧ Module.finrank K w = 1} :=
-    { toFun := fun Y ↦ ⟨Y.1.1, Y.2, Y.1.2⟩
-      invFun := fun w ↦ ⟨⟨w.1, w.2.2⟩, w.2.1⟩
+  let e : {Y : Vertex K W // Y.val ≤ U} ≃ {w : Submodule K W // w ≤ U ∧ Module.finrank K w = 1} :=
+    { toFun := fun Y ↦ ⟨Y.val.val, Y.property, Y.val.property⟩
+      invFun := fun w ↦ ⟨⟨w.val, w.property.2⟩, w.property.1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr e, Submodule.natCard_le_and_finrank_eq U 1, Nat.card_eq_fintype_card]
@@ -600,7 +602,7 @@ theorem IsRegular.ncard_commonNeighbors_add_two_of_adj {E : Set (Submodule K W)}
     · exact ⟨self_mem_closedNhd E Z, Or.inr hadj.symm⟩
     · exact ⟨Or.inr hadj, self_mem_closedNhd E Z⟩
   have hinter : closedNhd E X ∩ closedNhd E Y =
-      {Z : Vertex K W | Z.1 ≤ hreg.nhdSubspace X ⊓ hreg.nhdSubspace Y} := by
+      {Z : Vertex K W | Z.val ≤ hreg.nhdSubspace X ⊓ hreg.nhdSubspace Y} := by
     ext Z
     simp only [Set.mem_inter_iff, hreg.mem_closedNhd_iff_le_nhdSubspace, Set.mem_ofPred_eq,
       le_inf_iff]
@@ -629,7 +631,7 @@ theorem IsRegular.ncard_commonNeighbors_of_not_adj {E : Set (Submodule K W)} {k 
   have hYnot : Y ∉ closedNhd E X := by
     rw [mem_closedNhd_iff]; rintro (h | h); exacts [hne h.symm, hnadj h]
   have hset : (simpleGraph E).commonNeighbors X Y =
-      {Z : Vertex K W | Z.1 ≤ hreg.nhdSubspace X ⊓ hreg.nhdSubspace Y} := by
+      {Z : Vertex K W | Z.val ≤ hreg.nhdSubspace X ⊓ hreg.nhdSubspace Y} := by
     rw [commonNeighbors_simpleGraph_eq E hne]
     ext Z
     simp only [Set.mem_sdiff, Set.mem_inter_iff, Set.mem_insert_iff, Set.mem_singleton_iff,
@@ -693,28 +695,29 @@ theorem IsRegular.mul_ncard_edges_eq {E : Set (Submodule K W)} {k : ℕ}
   have hEfin : E.Finite := Set.toFinite E
   let Ef : Finset (Submodule K W) := hEfin.toFinset
   have hEcard : E.ncard = Ef.card := Set.ncard_eq_toFinset_card E hEfin
-  have hlhs : ∑ e ∈ Ef, ∑ X : Vertex K W, (if X.1 ≤ e then (1 : ℕ) else 0) =
+  have hlhs : ∑ e ∈ Ef, ∑ X : Vertex K W, (if X.val ≤ e then (1 : ℕ) else 0) =
       qBinom (Fintype.card K) 2 1 * E.ncard := by
     have hinner : ∀ e ∈ Ef,
-        ∑ X : Vertex K W, (if X.1 ≤ e then (1 : ℕ) else 0) = qBinom (Fintype.card K) 2 1 := by
+        ∑ X : Vertex K W, (if X.val ≤ e then (1 : ℕ) else 0) = qBinom (Fintype.card K) 2 1 := by
       intro e he
       have heE : e ∈ E := hEfin.mem_toFinset.mp he
       rw [Finset.sum_boole, Nat.cast_id]
-      have hset : (↑(Finset.univ.filter (fun X : Vertex K W ↦ X.1 ≤ e)) : Set (Vertex K W)) =
-          {X : Vertex K W | X.1 ≤ e} := by ext X; simp
+      have hset : (↑(Finset.univ.filter (fun X : Vertex K W ↦ X.val ≤ e)) : Set (Vertex K W)) =
+          {X : Vertex K W | X.val ≤ e} := by ext X; simp
       rw [← Set.ncard_coe_finset, hset, ncard_vertex_le, hreg.1 e heE]
     rw [Finset.sum_congr rfl hinner, Finset.sum_const, smul_eq_mul, hEcard, mul_comm]
-  have hrhs : ∑ X : Vertex K W, ∑ e ∈ Ef, (if X.1 ≤ e then (1 : ℕ) else 0) =
+  have hrhs : ∑ X : Vertex K W, ∑ e ∈ Ef, (if X.val ≤ e then (1 : ℕ) else 0) =
       qBinom (Fintype.card K) (Module.finrank K W) 1 * qBinom (Fintype.card K) k 1 := by
     have hinner : ∀ X : Vertex K W,
-        ∑ e ∈ Ef, (if X.1 ≤ e then (1 : ℕ) else 0) = qBinom (Fintype.card K) k 1 := by
+        ∑ e ∈ Ef, (if X.val ≤ e then (1 : ℕ) else 0) = qBinom (Fintype.card K) k 1 := by
       intro X
       rw [Finset.sum_boole, Nat.cast_id]
-      have hfilt : Ef.filter (fun e ↦ X.1 ≤ e) =
+      have hfilt : Ef.filter (fun e ↦ X.val ≤ e) =
           Finset.univ.filter (fun e : Submodule K W ↦
-            X.1 ≤ e ∧ e ≤ hreg.nhdSubspace X ∧ Module.finrank K e = Module.finrank K X.1 + 1) := by
+            X.val ≤ e ∧ e ≤ hreg.nhdSubspace X ∧
+                Module.finrank K e = Module.finrank K X.val + 1) := by
         ext e
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, X.2]
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, X.property]
         constructor
         · rintro ⟨heEf, hXe⟩
           have heE : e ∈ E := hEfin.mem_toFinset.mp heEf
@@ -723,7 +726,7 @@ theorem IsRegular.mul_ncard_edges_eq {E : Set (Submodule K W)} {k : ℕ}
         · rintro ⟨hXe, heP, hdim⟩
           exact ⟨hEfin.mem_toFinset.mpr ((hreg.mem_iff_le_nhdSubspace hdim hXe).mpr heP), hXe⟩
       rw [hfilt, Submodule.card_le_and_le_and_finrank_eq (hreg.le_nhdSubspace_self X) 1,
-        hreg.finrank_nhdSubspace X, X.2, Nat.add_sub_cancel]
+        hreg.finrank_nhdSubspace X, X.property, Nat.add_sub_cancel]
     rw [Finset.sum_congr rfl fun X _ ↦ hinner X, Finset.sum_const, Finset.card_univ, smul_eq_mul,
       card_vertex]
   rw [← hlhs, ← hrhs, Finset.sum_comm]
@@ -832,14 +835,14 @@ theorem closedNhd_emptyGraph (X : Vertex K W) : closedNhd (emptyGraph K W) X = {
 
 /-- The empty subspace graph on $W$ is $0$-regular. -/
 theorem isRegular_emptyGraph : IsRegular (emptyGraph K W) 0 := by
-  refine ⟨isSubspaceGraph_emptyGraph, fun X ↦ ⟨X.1, X.2, fun Y ↦ ?_⟩⟩
+  refine ⟨isSubspaceGraph_emptyGraph, fun X ↦ ⟨X.val, X.property, fun Y ↦ ?_⟩⟩
   rw [closedNhd_emptyGraph, Set.mem_singleton_iff, vertex_le_iff_eq]
 
 /-- The empty set $\emptyset$ of subspaces of $W$ is a $0$-regular subspace graph. -/
 theorem isRegular_empty : IsRegular (∅ : Set (Submodule K W)) 0 := isRegular_emptyGraph
 
 theorem nhdSubspace_emptyGraph (X : Vertex K W) :
-    (isRegular_emptyGraph (K := K) (W := W)).nhdSubspace X = X.1 := by
+    (isRegular_emptyGraph (K := K) (W := W)).nhdSubspace X = X.val := by
   refine ((isRegular_emptyGraph (K := K) (W := W)).nhdSubspace_unique ?_).symm
   intro Y; rw [closedNhd_emptyGraph, Set.mem_singleton_iff, vertex_le_iff_eq]
 
@@ -904,7 +907,7 @@ theorem mem_spreadUnion_iff {S : Set (Submodule K W)}
 /-- Every vertex $X$ lies in a unique member of a spread $S$. -/
 theorem exists_unique_mem_spread_of_vertex {n : ℕ} {S : Set (Submodule K W)}
     (hS : Projectivization.IsSpread n S) (X : Vertex K W) :
-    ∃! U : Submodule K W, U ∈ S ∧ X.1 ≤ U := by
+    ∃! U : Submodule K W, U ∈ S ∧ X.val ≤ U := by
   obtain ⟨w, hw0, hspan⟩ := exists_span_singleton_eq X
   obtain ⟨U, hUS, hwU⟩ := hS.2 w hw0
   refine ⟨U, ⟨hUS, hspan ▸ Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hwU)⟩, ?_⟩
@@ -925,19 +928,20 @@ theorem isSubspaceGraph_spreadUnion {S : Set (Submodule K W)}
 private lemma closedNhd_spreadUnion_iff_of_mem_spread {n k : ℕ} {S : Set (Submodule K W)}
     {F : ∀ U : Submodule K W, Set (Submodule K U)}
     (hS : Projectivization.IsSpread n S) (hF : ∀ U ∈ S, IsRegular (F U) k)
-    {U : Submodule K W} (hUS : U ∈ S) {X : Vertex K W} (hXU : X.1 ≤ U) (Y : Vertex K W) :
+    {U : Submodule K W} (hUS : U ∈ S) {X : Vertex K W} (hXU : X.val ≤ U) (Y : Vertex K W) :
     Y ∈ closedNhd (spreadUnion S F) X ↔
-      Y.1 ≤ ((hF U hUS).nhdSubspace
-        ⟨X.1.comap U.subtype, (Submodule.comapSubtypeEquivOfLe hXU).finrank_eq.trans X.2⟩).map
+      Y.val ≤ ((hF U hUS).nhdSubspace
+        ⟨X.val.comap U.subtype,
+            (Submodule.comapSubtypeEquivOfLe hXU).finrank_eq.trans X.property⟩).map
           U.subtype := by
   let X_U : Vertex K U :=
-    ⟨X.1.comap U.subtype, (Submodule.comapSubtypeEquivOfLe hXU).finrank_eq.trans X.2⟩
+    ⟨X.val.comap U.subtype, (Submodule.comapSubtypeEquivOfLe hXU).finrank_eq.trans X.property⟩
   let P_U : Submodule K U := (hF U hUS).nhdSubspace X_U
-  have hXmap : X_U.1.map U.subtype = X.1 := by
+  have hXmap : X_U.val.map U.subtype = X.val := by
     rw [Submodule.map_comap_subtype, inf_eq_right.mpr hXU]
-  have huniqU : ∀ U' ∈ S, X.1 ≤ U' → U' = U := fun U' hU'S hXU' ↦
+  have huniqU : ∀ U' ∈ S, X.val ≤ U' → U' = U := fun U' hU'S hXU' ↦
     (exists_unique_mem_spread_of_vertex hS X).unique ⟨hU'S, hXU'⟩ ⟨hUS, hXU⟩
-  change Y ∈ closedNhd (spreadUnion S F) X ↔ Y.1 ≤ P_U.map U.subtype
+  change Y ∈ closedNhd (spreadUnion S F) X ↔ Y.val ≤ P_U.map U.subtype
   constructor
   · intro hY
     rw [mem_closedNhd_iff] at hY
@@ -945,32 +949,32 @@ private lemma closedNhd_spreadUnion_iff_of_mem_spread {n k : ℕ} {S : Set (Subm
     · rw [hYX, ← hXmap]
       exact Submodule.map_mono ((hF U hUS).le_nhdSubspace_self X_U)
     · obtain ⟨U', hU'S, e', he'F, hmap⟩ := mem_spreadUnion_iff.mp hadj.sup_mem
-      have hXU' : X.1 ≤ U' := le_sup_left.trans (hmap.symm ▸ Submodule.map_subtype_le U' e')
+      have hXU' : X.val ≤ U' := le_sup_left.trans (hmap.symm ▸ Submodule.map_subtype_le U' e')
       have hU'eq : U' = U := huniqU U' hU'S hXU'
       subst U'
-      have hYU : Y.1 ≤ U := le_sup_right.trans (hmap.symm ▸ Submodule.map_subtype_le U e')
+      have hYU : Y.val ≤ U := le_sup_right.trans (hmap.symm ▸ Submodule.map_subtype_le U e')
       let Y_U : Vertex K U :=
-        ⟨Y.1.comap U.subtype, (Submodule.comapSubtypeEquivOfLe hYU).finrank_eq.trans Y.2⟩
-      have hYmap : Y_U.1.map U.subtype = Y.1 := by
+        ⟨Y.val.comap U.subtype, (Submodule.comapSubtypeEquivOfLe hYU).finrank_eq.trans Y.property⟩
+      have hYmap : Y_U.val.map U.subtype = Y.val := by
         rw [Submodule.map_comap_subtype, inf_eq_right.mpr hYU]
       have hneU : X_U ≠ Y_U := fun h ↦ hadj.ne (Subtype.ext (by rw [← hXmap, ← hYmap, h]))
-      have hsupU : X_U.1 ⊔ Y_U.1 = e' := by
-        have hmap_eq : (X_U.1 ⊔ Y_U.1).map U.subtype = e'.map U.subtype := by
+      have hsupU : X_U.val ⊔ Y_U.val = e' := by
+        have hmap_eq : (X_U.val ⊔ Y_U.val).map U.subtype = e'.map U.subtype := by
           rw [Submodule.map_sup, hXmap, hYmap, hmap]
         have hcom := congrArg (Submodule.comap U.subtype) hmap_eq
         rwa [Submodule.comap_map_eq_of_injective U.injective_subtype,
           Submodule.comap_map_eq_of_injective U.injective_subtype] at hcom
-      have hYle : Y_U.1 ≤ P_U :=
+      have hYle : Y_U.val ≤ P_U :=
         ((hF U hUS).adj_iff_ne_and_le_nhdSubspace.mp ⟨hneU, hsupU ▸ he'F⟩).2
       rw [← hYmap]
       exact Submodule.map_mono hYle
   · intro hYle
-    have hYU : Y.1 ≤ U := hYle.trans (Submodule.map_subtype_le U P_U)
+    have hYU : Y.val ≤ U := hYle.trans (Submodule.map_subtype_le U P_U)
     let Y_U : Vertex K U :=
-      ⟨Y.1.comap U.subtype, (Submodule.comapSubtypeEquivOfLe hYU).finrank_eq.trans Y.2⟩
-    have hYmap : Y_U.1.map U.subtype = Y.1 := by
+      ⟨Y.val.comap U.subtype, (Submodule.comapSubtypeEquivOfLe hYU).finrank_eq.trans Y.property⟩
+    have hYmap : Y_U.val.map U.subtype = Y.val := by
       rw [Submodule.map_comap_subtype, inf_eq_right.mpr hYU]
-    have hYUle : Y_U.1 ≤ P_U := by
+    have hYUle : Y_U.val ≤ P_U := by
       have h := Submodule.comap_mono (f := U.subtype) hYle
       rwa [Submodule.comap_map_eq_of_injective U.injective_subtype] at h
     have hYcl : Y_U ∈ closedNhd (F U) X_U :=
@@ -979,8 +983,8 @@ private lemma closedNhd_spreadUnion_iff_of_mem_spread {n k : ℕ} {S : Set (Subm
     rcases hYcl with hEq | hadjU
     · exact Or.inl (Subtype.ext (by rw [← hYmap, ← hXmap, hEq]))
     · refine Or.inr ⟨fun h ↦ hadjU.ne (Subtype.ext (congrArg (fun Z : Vertex K W ↦
-        Z.1.comap U.subtype) h)), ?_⟩
-      refine mem_spreadUnion_iff.mpr ⟨U, hUS, X_U.1 ⊔ Y_U.1, hadjU.sup_mem, ?_⟩
+        Z.val.comap U.subtype) h)), ?_⟩
+      refine mem_spreadUnion_iff.mpr ⟨U, hUS, X_U.val ⊔ Y_U.val, hadjU.sup_mem, ?_⟩
       rw [Submodule.map_sup, hXmap, hYmap]
 
 /-- If $S$ is an $n$-spread of $W$ and $F(U)$ is a $k$-regular subspace graph on each $U \in S$,
@@ -992,7 +996,7 @@ theorem isRegular_spreadUnion {n k : ℕ} {S : Set (Submodule K W)}
   refine ⟨isSubspaceGraph_spreadUnion fun U hU ↦ (hF U hU).1, fun X ↦ ?_⟩
   obtain ⟨U, ⟨hUS, hXU⟩, -⟩ := exists_unique_mem_spread_of_vertex hS X
   let X_U : Vertex K U :=
-    ⟨X.1.comap U.subtype, (Submodule.comapSubtypeEquivOfLe hXU).finrank_eq.trans X.2⟩
+    ⟨X.val.comap U.subtype, (Submodule.comapSubtypeEquivOfLe hXU).finrank_eq.trans X.property⟩
   refine ⟨((hF U hUS).nhdSubspace X_U).map U.subtype, ?_,
     closedNhd_spreadUnion_iff_of_mem_spread hS hF hUS hXU⟩
   rw [(Submodule.equivMapOfInjective U.subtype U.injective_subtype _).symm.finrank_eq]
@@ -1004,10 +1008,11 @@ $F(U)$. -/
 theorem nhdSubspace_spreadUnion {n k : ℕ} {S : Set (Submodule K W)}
     {F : ∀ U : Submodule K W, Set (Submodule K U)}
     (hS : Projectivization.IsSpread n S) (hF : ∀ U ∈ S, IsRegular (F U) k)
-    {U : Submodule K W} (hUS : U ∈ S) {X : Vertex K W} (hXU : X.1 ≤ U) :
+    {U : Submodule K W} (hUS : U ∈ S) {X : Vertex K W} (hXU : X.val ≤ U) :
     (isRegular_spreadUnion hS hF).nhdSubspace X =
       ((hF U hUS).nhdSubspace
-        ⟨X.1.comap U.subtype, (Submodule.comapSubtypeEquivOfLe hXU).finrank_eq.trans X.2⟩).map
+        ⟨X.val.comap U.subtype,
+            (Submodule.comapSubtypeEquivOfLe hXU).finrank_eq.trans X.property⟩).map
           U.subtype :=
   ((isRegular_spreadUnion hS hF).nhdSubspace_unique
     (closedNhd_spreadUnion_iff_of_mem_spread hS hF hUS hXU)).symm
@@ -1029,22 +1034,22 @@ theorem not_connected_spreadUnion [FiniteDimensional K W] {n : ℕ} {S : Set (Su
   have hnot_top : ¬ (⊤ : Submodule K W) ≤ U₁ := fun htop ↦ by
     have hle := Submodule.finrank_mono htop
     rw [finrank_top, hS.1.1 U₁ hU₁S] at hle; omega
-  obtain ⟨w₂, -, hw₂U₁⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_top
+  obtain ⟨w₂, -, hw₂U₁⟩ := not_le_iff_exists_mem_notMem.mp hnot_top
   have hw₂ : w₂ ≠ 0 := fun h ↦ hw₂U₁ (h ▸ Submodule.zero_mem U₁)
   let X₁ : Vertex K W := lineVertex K hw₁
   let X₂ : Vertex K W := lineVertex K hw₂
-  have hX₁U₁ : X₁.1 ≤ U₁ := Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hw₁U₁)
+  have hX₁U₁ : X₁.val ≤ U₁ := Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hw₁U₁)
   have hstep : ∀ {X Y : Vertex K W},
-      (simpleGraph (spreadUnion S F)).Adj X Y → X.1 ≤ U₁ → Y.1 ≤ U₁ := by
+      (simpleGraph (spreadUnion S F)).Adj X Y → X.val ≤ U₁ → Y.val ≤ U₁ := by
     intro X Y hadj hXU₁
     obtain ⟨U, hUS, e', -, hmap⟩ := mem_spreadUnion_iff.mp hadj.sup_mem
-    have hXU : X.1 ≤ U := le_sup_left.trans (hmap.symm ▸ Submodule.map_subtype_le U e')
+    have hXU : X.val ≤ U := le_sup_left.trans (hmap.symm ▸ Submodule.map_subtype_le U e')
     have hUeq : U = U₁ :=
       (exists_unique_mem_spread_of_vertex hS X).unique ⟨hUS, hXU⟩ ⟨hU₁S, hXU₁⟩
     subst hUeq
     exact le_sup_right.trans (hmap.symm ▸ Submodule.map_subtype_le U e')
   have hwalk : ∀ {X Y : Vertex K W},
-      (simpleGraph (spreadUnion S F)).Walk X Y → X.1 ≤ U₁ → Y.1 ≤ U₁ := by
+      (simpleGraph (spreadUnion S F)).Walk X Y → X.val ≤ U₁ → Y.val ≤ U₁ := by
     intro X Y p
     induction p with
     | nil => exact id
@@ -1078,21 +1083,22 @@ private lemma map_linearEquiv_injective (e : W₁ ≃ₗ[K] W₂) :
 
 /-- The bijection on vertices induced by a linear equivalence $e : W_1 \simeq_K W_2$. -/
 def mapVertex (e : W₁ ≃ₗ[K] W₂) : Vertex K W₁ ≃ Vertex K W₂ where
-  toFun X := ⟨X.1.map e.toLinearMap, by rw [LinearEquiv.finrank_map_eq, X.2]⟩
-  invFun Y := ⟨Y.1.map e.symm.toLinearMap, by rw [LinearEquiv.finrank_map_eq, Y.2]⟩
+  toFun X := ⟨X.val.map e.toLinearMap, by rw [LinearEquiv.finrank_map_eq, X.property]⟩
+  invFun Y := ⟨Y.val.map e.symm.toLinearMap, by rw [LinearEquiv.finrank_map_eq, Y.property]⟩
   left_inv X := Subtype.ext (by ext x; simp)
   right_inv Y := Subtype.ext (by ext y; simp)
 
 theorem mapVertex_def (e : W₁ ≃ₗ[K] W₂) (X : Vertex K W₁) :
-    mapVertex e X = ⟨X.1.map e.toLinearMap, by rw [LinearEquiv.finrank_map_eq, X.2]⟩ := by rfl
+    mapVertex e X = ⟨X.val.map e.toLinearMap, by rw [LinearEquiv.finrank_map_eq, X.property]⟩ :=
+        by rfl
 
 @[simp, grind =]
 theorem coe_mapVertex (e : W₁ ≃ₗ[K] W₂) (X : Vertex K W₁) :
-    (mapVertex e X : Submodule K W₂) = X.1.map e.toLinearMap := by rfl
+    (mapVertex e X : Submodule K W₂) = X.val.map e.toLinearMap := by rfl
 
 @[simp, grind =]
 theorem coe_mapVertex_symm (e : W₁ ≃ₗ[K] W₂) (Y : Vertex K W₂) :
-    ((mapVertex e).symm Y : Submodule K W₁) = Y.1.map e.symm.toLinearMap := by rfl
+    ((mapVertex e).symm Y : Submodule K W₁) = Y.val.map e.symm.toLinearMap := by rfl
 
 theorem mapVertex_refl : mapVertex (LinearEquiv.refl K W₁) = Equiv.refl (Vertex K W₁) := by
   ext X x; simp
@@ -1268,7 +1274,7 @@ theorem not_isConnected_emptyGraph_zmod_two_fin_three :
   let X₁ : Vertex (ZMod 2) (Fin 3 → ZMod 2) := lineVertex (ZMod 2) h1
   let X₂ : Vertex (ZMod 2) (Fin 3 → ZMod 2) := lineVertex (ZMod 2) h2
   have hne : X₁ ≠ X₂ := fun heq ↦ by
-    have hmem : (![(1 : ZMod 2), 0, 0] : Fin 3 → ZMod 2) ∈ X₂.1 :=
+    have hmem : (![(1 : ZMod 2), 0, 0] : Fin 3 → ZMod 2) ∈ X₂.val :=
       heq ▸ Submodule.mem_span_singleton_self _
     rw [coe_lineVertex, Submodule.mem_span_singleton] at hmem
     obtain ⟨c, hc⟩ := hmem

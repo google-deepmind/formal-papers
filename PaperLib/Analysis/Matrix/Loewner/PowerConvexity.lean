@@ -31,7 +31,7 @@ power laws beyond the concave $[0, 1]$ regime:
 
 ## Source correspondence
 
-- `\label{thm:an-matrix-loewner-rpow}`: `Matrix.convexOn_posSemidef_rpow`,
+- `Matrix.convexOn_posSemidef_rpow`,
   `Matrix.PosSemidef.rpow_one_sub_smul_add_smul_le`, `Matrix.antitoneOn_posDef_rpow`,
   `Matrix.PosDef.rpow_le_rpow_of_mem_Icc_neg_one_zero`,
   `Matrix.convexOn_posDef_rpow_neg_one_zero`,

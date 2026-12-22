@@ -120,7 +120,7 @@ theorem HasMonoArithProg.of_zero {N : ℕ} {k : κ → ℕ} {c : Fin N → κ} {
 /-- A single point `x : Fin N` witnesses `Nat.HasMonoArithProg` whenever `k (c x) ≤ 1`. -/
 theorem HasMonoArithProg.of_one {N : ℕ} {k : κ → ℕ} {c : Fin N → κ} (x : Fin N)
     (hk : k (c x) ≤ 1) : HasMonoArithProg N k c := by
-  refine ⟨c x, x.1, 1, Nat.zero_lt_one, fun u hu ↦ ?_⟩
+  refine ⟨c x, x.val, 1, Nat.zero_lt_one, fun u hu ↦ ?_⟩
   obtain rfl : u = 0 := by omega
   exact ⟨by simp, by simp⟩
 
@@ -187,23 +187,24 @@ theorem hasMonoArithProg_comp_rev_iff {N : ℕ} {k : κ → ℕ} {c : Fin N → 
 /-- The step-preserving `+ 1` shift equivalence between `Fin N` (`{0, ..., N - 1}`) and the closed
 positive integer interval `{x : ℕ // 1 ≤ x ∧ x ≤ N}`. -/
 def finEquivIccOne (N : ℕ) : Fin N ≃ {x : ℕ // 1 ≤ x ∧ x ≤ N} where
-  toFun x := ⟨x.1 + 1, Nat.succ_le_succ (Nat.zero_le x.1), Nat.succ_le_of_lt x.2⟩
-  invFun y := ⟨y.1 - 1, by omega⟩
+  toFun x := ⟨x.val + 1, Nat.succ_le_succ (Nat.zero_le x.val), Nat.succ_le_of_lt x.isLt⟩
+  invFun y := ⟨y.val - 1, by omega⟩
   left_inv x := by ext; simp
-  right_inv y := by ext; have := y.2.1; simp; omega
+  right_inv y := by ext; have := y.property.1; simp; omega
 
 /-- Definitional formula for `Nat.finEquivIccOne`. -/
 theorem finEquivIccOne_def (N : ℕ) (x : Fin N) :
-    finEquivIccOne N x = ⟨x.1 + 1, Nat.succ_le_succ (Nat.zero_le x.1), Nat.succ_le_of_lt x.2⟩ :=
+    finEquivIccOne N x =
+      ⟨x.val + 1, Nat.succ_le_succ (Nat.zero_le x.val), Nat.succ_le_of_lt x.isLt⟩ :=
   rfl
 
 /-- Underlying natural-number value of `Nat.finEquivIccOne N x`. -/
 @[simp, grind =] theorem coe_finEquivIccOne_apply {N : ℕ} (x : Fin N) :
-    (finEquivIccOne N x : ℕ) = x.1 + 1 := rfl
+    (finEquivIccOne N x : ℕ) = x.val + 1 := rfl
 
 /-- Underlying natural-number value of `(Nat.finEquivIccOne N).symm y`. -/
 @[simp, grind =] theorem val_finEquivIccOne_symm_apply {N : ℕ} (y : {x : ℕ // 1 ≤ x ∧ x ≤ N}) :
-    ((finEquivIccOne N).symm y).1 = y.1 - 1 := rfl
+    ((finEquivIccOne N).symm y).val = y.val - 1 := rfl
 
 /-- Pulling back a coloring `c : {x : ℕ // 1 ≤ x ∧ x ≤ N} → κ` along `Nat.finEquivIccOne`
 identifies positive-step monochromatic progressions in `Fin N` with those in `{1, ..., N}`. -/
@@ -355,21 +356,21 @@ theorem exists_isArithProgRamsey [Finite κ] (k : κ → ℕ) : ∃ N : ℕ, IsA
   have hkB : ∀ i : κ, k i ≤ B := fun i ↦ le_trans (hK ⟨i, rfl⟩) (le_max_left K 2)
   obtain ⟨n, hn⟩ := Combinatorics.Line.exists_fin_mono_line (Fin B) κ
   refine ⟨n * (B - 1) + 1, fun c ↦ ?_⟩
-  have hv_lt : ∀ v : Fin n → Fin B, ∑ j : Fin n, (v j).1 < n * (B - 1) + 1 := by
+  have hv_lt : ∀ v : Fin n → Fin B, ∑ j : Fin n, (v j).val < n * (B - 1) + 1 := by
     intro v
-    have hle : ∑ j : Fin n, (v j).1 ≤ ∑ _j : Fin n, (B - 1) :=
-      Finset.sum_le_sum fun j _ ↦ Nat.le_sub_one_of_lt (v j).2
+    have hle : ∑ j : Fin n, (v j).val ≤ ∑ _j : Fin n, (B - 1) :=
+      Finset.sum_le_sum fun j _ ↦ Nat.le_sub_one_of_lt (v j).isLt
     have hconst : (∑ _j : Fin n, (B - 1)) = n * (B - 1) := by simp
     omega
-  obtain ⟨l, i, hi⟩ := hn (fun v ↦ c ⟨∑ j : Fin n, (v j).1, hv_lt v⟩)
+  obtain ⟨l, i, hi⟩ := hn (fun v ↦ c ⟨∑ j : Fin n, (v j).val, hv_lt v⟩)
   obtain ⟨a, d, hd, _, hsum⟩ := Combinatorics.Line.exists_sum_apply_eq_add_nsmul l Fin.val
   refine ⟨i, a, d, hd, fun u hu ↦ ?_⟩
   let x : Fin B := ⟨u, lt_of_lt_of_le hu (hkB i)⟩
-  have hx_eq : ∑ j : Fin n, (l x j).1 = a + u * d := by
+  have hx_eq : ∑ j : Fin n, (l x j).val = a + u * d := by
     simpa [nsmul_eq_mul, Nat.mul_comm] using hsum x
   have hltN : a + u * d < n * (B - 1) + 1 := hx_eq ▸ hv_lt (l x)
   have hfin : (⟨a + u * d, hltN⟩ : Fin (n * (B - 1) + 1)) =
-      ⟨∑ j : Fin n, (l x j).1, hv_lt (l x)⟩ := by ext; exact hx_eq.symm
+      ⟨∑ j : Fin n, (l x j).val, hv_lt (l x)⟩ := by ext; exact hx_eq.symm
   exact ⟨hltN, by simpa [hfin] using hi x⟩
 
 /-- Nonemptiness of the set of progression-Ramsey thresholds for any finite color palette. -/
@@ -485,7 +486,7 @@ private lemma exists_brauer_fin_aux {k : ℕ} (hk : 2 ≤ k) :
       ⟨Nat.mul_pos hz1 hd₀, le_trans (Nat.mul_le_mul_right d₀ hzNr) hNr_d₀⟩
     classical
     by_cases hhit : ∃ z : {x : ℕ // 1 ≤ x ∧ x ≤ Nr},
-        c ⟨z.1 * d₀, hz_mem z.1 z.2.1 z.2.2⟩ = i₀
+        c ⟨z.val * d₀, hz_mem z.val z.property.1 z.property.2⟩ = i₀
     · obtain ⟨⟨z, hz1, hzNr⟩, hcz⟩ := hhit
       have hd_mem : 1 ≤ z * d₀ ∧ z * d₀ ≤ N := hz_mem z hz1 hzNr
       have hspan : a₀ + (k - 1) * (z * d₀) ≤ N := by
@@ -502,7 +503,7 @@ private lemma exists_brauer_fin_aux {k : ℕ} (hk : 2 ≤ k) :
     · push Not at hhit
       let eSub : {j : Fin (r + 1) // j ≠ i₀} ≃ Fin r := (finSuccAboveEquiv i₀).symm
       let c' : {x : ℕ // 1 ≤ x ∧ x ≤ Nr} → Fin r :=
-        fun z ↦ eSub ⟨c ⟨z.1 * d₀, hz_mem z.1 z.2.1 z.2.2⟩, hhit z⟩
+        fun z ↦ eSub ⟨c ⟨z.val * d₀, hz_mem z.val z.property.1 z.property.2⟩, hhit z⟩
       obtain ⟨a₁, d₁, j₁, ha₁, hd₁, hd₁_le, hspan₁, ⟨hd₁_mem, hcd₁⟩, hprog₁⟩ := hNr c'
       let i₁ : {j : Fin (r + 1) // j ≠ i₀} := eSub.symm j₁
       have hd_mem : 1 ≤ d₁ * d₀ ∧ d₁ * d₀ ≤ N := hz_mem d₁ hd₁ hd₁_le
@@ -510,11 +511,11 @@ private lemma exists_brauer_fin_aux {k : ℕ} (hk : 2 ≤ k) :
         have hcalc : a₁ * d₀ + (k - 1) * (d₁ * d₀) = (a₁ + (k - 1) * d₁) * d₀ := by
           rw [Nat.add_mul, Nat.mul_assoc]
         exact hcalc ▸ le_trans (Nat.mul_le_mul_right d₀ hspan₁) hNr_d₀
-      have hcd : c ⟨d₁ * d₀, hd_mem⟩ = i₁.1 := by
+      have hcd : c ⟨d₁ * d₀, hd_mem⟩ = i₁.val := by
         have hsub : eSub ⟨c ⟨d₁ * d₀, hd_mem⟩, hhit ⟨d₁, hd₁_mem⟩⟩ = eSub i₁ := by
           simpa [c', i₁] using hcd₁
         exact congrArg Subtype.val (eSub.injective hsub)
-      refine ⟨a₁ * d₀, d₁ * d₀, i₁.1, Nat.mul_pos ha₁ hd₀, hd_mem.1, hd_mem.2, hspan,
+      refine ⟨a₁ * d₀, d₁ * d₀, i₁.val, Nat.mul_pos ha₁ hd₀, hd_mem.1, hd_mem.2, hspan,
         ⟨hd_mem, hcd⟩, fun u hu ↦ ?_⟩
       obtain ⟨hmem₁, hcu₁⟩ := hprog₁ u hu
       have hcalc : a₁ * d₀ + u * (d₁ * d₀) = (a₁ + u * d₁) * d₀ := by
@@ -558,7 +559,7 @@ theorem exists_fin_mono_arithProg_with_diff {κ : Type*} [Finite κ] {k : ℕ} (
         c d = i ∧ ∀ u : ℕ, u < k → c (a + u * d) = i := by
   obtain ⟨N, hN, hbrauer⟩ := exists_mono_arithProg_with_diff_iccOne (κ := κ) hk
   refine ⟨N, hN, fun c ↦ ?_⟩
-  obtain ⟨a, d, i, ha, hd, hdN, hspan, ⟨_, hcd⟩, hprog⟩ := hbrauer (fun x ↦ c x.1)
+  obtain ⟨a, d, i, ha, hd, hdN, hspan, ⟨_, hcd⟩, hprog⟩ := hbrauer (fun x ↦ c x.val)
   exact ⟨a, d, i, ha, hd, hdN, hspan, hcd, fun u hu ↦ (hprog u hu).2⟩
 
 /-- **Infinitary Brauer's theorem** on `ℕ+`: for every finite color type `κ`, every `1 ≤ k`, and
@@ -567,9 +568,9 @@ every coloring `c : ℕ+ → κ`, there exist `a, d : ℕ+` and a color `i : κ`
 theorem exists_mono_arithProg_with_diff {κ : Type*} [Finite κ] {k : ℕ} (hk : 1 ≤ k)
     (c : ℕ+ → κ) :
     ∃ (a d : ℕ+) (i : κ), c d = i ∧
-      ∀ u : ℕ, u < k → c ⟨(a : ℕ) + u * (d : ℕ), Nat.add_pos_left a.2 _⟩ = i := by
+      ∀ u : ℕ, u < k → c ⟨(a : ℕ) + u * (d : ℕ), Nat.add_pos_left a.property _⟩ = i := by
   obtain ⟨N, _, hbrauer⟩ := exists_mono_arithProg_with_diff_iccOne (κ := κ) hk
-  obtain ⟨a, d, i, ha, hd, _, _, ⟨_, hcd⟩, hprog⟩ := hbrauer (fun x ↦ c ⟨x.1, x.2.1⟩)
+  obtain ⟨a, d, i, ha, hd, _, _, ⟨_, hcd⟩, hprog⟩ := hbrauer (fun x ↦ c ⟨x.val, x.property.1⟩)
   exact ⟨⟨a, ha⟩, ⟨d, hd⟩, i, hcd, fun u hu ↦ (hprog u hu).2⟩
 
 end Brauer
@@ -613,23 +614,23 @@ theorem exists_fin_mono_homothetic_copy {κ : Type*} [Finite κ] (m : ℕ)
     obtain ⟨n, hn⟩ := Line.exists_fin_mono_line F κ
     let N : ℕ := n * B + 1
     refine ⟨N, Nat.succ_pos _, fun c ↦ ?_⟩
-    have hv_lt : ∀ (v : Fin n → F) (r : Fin m), ∑ j : Fin n, (v j).1 r < N := by
+    have hv_lt : ∀ (v : Fin n → F) (r : Fin m), ∑ j : Fin n, (v j).val r < N := by
       intro v r
-      have hle : ∑ j : Fin n, (v j).1 r ≤ ∑ _j : Fin n, B :=
-        Finset.sum_le_sum fun j _ ↦ hB (v j).1 (v j).2 r
+      have hle : ∑ j : Fin n, (v j).val r ≤ ∑ _j : Fin n, B :=
+        Finset.sum_le_sum fun j _ ↦ hB (v j).val (v j).property r
       have hconst : (∑ _j : Fin n, B) = n * B := by simp
       omega
-    obtain ⟨l, i, hi⟩ := hn (fun v ↦ c (fun r ↦ ⟨∑ j : Fin n, (v j).1 r, hv_lt v r⟩))
+    obtain ⟨l, i, hi⟩ := hn (fun v ↦ c (fun r ↦ ⟨∑ j : Fin n, (v j).val r, hv_lt v r⟩))
     obtain ⟨a, d, hd, _, hsum⟩ :=
       Line.exists_sum_apply_eq_add_nsmul l (Subtype.val : F → Fin m → ℕ)
     refine ⟨a, d, i, hd, fun x hx ↦ ?_⟩
     let y : F := ⟨x, hx⟩
-    have hcoord : ∀ r : Fin m, ∑ j : Fin n, (l y j).1 r = a r + d * x r := fun r ↦ by
+    have hcoord : ∀ r : Fin m, ∑ j : Fin n, (l y j).val r = a r + d * x r := fun r ↦ by
       simpa [y, Finset.sum_apply, Pi.add_apply, Pi.smul_apply, nsmul_eq_mul] using
         congrFun (hsum y) r
     have hltN : ∀ r : Fin m, a r + d * x r < N := fun r ↦ hcoord r ▸ hv_lt (l y) r
     have hpt : (fun r : Fin m ↦ (⟨a r + d * x r, hltN r⟩ : Fin N)) =
-        (fun r : Fin m ↦ ⟨∑ j : Fin n, (l y j).1 r, hv_lt (l y) r⟩) := by
+        (fun r : Fin m ↦ ⟨∑ j : Fin n, (l y j).val r, hv_lt (l y) r⟩) := by
       funext r; ext; exact (hcoord r).symm
     exact ⟨hltN, by simpa [hpt] using hi y⟩
 
@@ -757,9 +758,9 @@ theorem isArithProgRamsey_three_two : IsArithProgRamsey 3 (fun _ : Fin 2 ↦ 2) 
   · by_cases h12 : c 1 = c 2
     · exact hpair (c 1) 1 1 Nat.zero_lt_one (by omega) (by omega) rfl h12.symm
     · have h02 : c 0 = c 2 := by
-        have hc0 := (c 0).2; have hc1 := (c 1).2; have hc2 := (c 2).2
-        have h01' : (c 0).1 ≠ (c 1).1 := fun h ↦ h01 (Fin.ext h)
-        have h12' : (c 1).1 ≠ (c 2).1 := fun h ↦ h12 (Fin.ext h)
+        have hc0 := (c 0).isLt; have hc1 := (c 1).isLt; have hc2 := (c 2).isLt
+        have h01' : (c 0).val ≠ (c 1).val := fun h ↦ h01 (Fin.ext h)
+        have h12' : (c 1).val ≠ (c 2).val := fun h ↦ h12 (Fin.ext h)
         ext; omega
       exact hpair (c 0) 0 2 (by omega) (by omega) (by omega) rfl h02.symm
 
@@ -772,15 +773,15 @@ theorem isArithProgRamsey_three_two : IsArithProgRamsey 3 (fun _ : Fin 2 ↦ 2) 
 
 /-- The explicit `2`-coloring `(0, 0, 1, 1, 0, 0, 1, 1)` on `Fin 8`, given by `x ↦ (x / 2) % 2`,
 which avoids monochromatic `3`-term arithmetic progressions. -/
-def twoThreeLowerColoring (x : Fin 8) : Fin 2 := ⟨(x.1 / 2) % 2, Nat.mod_lt _ (by omega)⟩
+def twoThreeLowerColoring (x : Fin 8) : Fin 2 := ⟨(x.val / 2) % 2, Nat.mod_lt _ (by omega)⟩
 
 /-- Definitional formula for `Nat.twoThreeLowerColoring`. -/
 theorem twoThreeLowerColoring_def (x : Fin 8) :
-    twoThreeLowerColoring x = ⟨(x.1 / 2) % 2, Nat.mod_lt _ (by omega)⟩ := rfl
+    twoThreeLowerColoring x = ⟨(x.val / 2) % 2, Nat.mod_lt _ (by omega)⟩ := rfl
 
 /-- Underlying natural-number color value of `Nat.twoThreeLowerColoring x`. -/
 @[simp, grind =] theorem val_twoThreeLowerColoring (x : Fin 8) :
-    (twoThreeLowerColoring x).1 = (x.1 / 2) % 2 := rfl
+    (twoThreeLowerColoring x).val = (x.val / 2) % 2 := rfl
 
 /-- `Nat.twoThreeLowerColoring` avoids monochromatic `3`-term arithmetic progressions in `Fin 8`. -/
 theorem not_hasMonoArithProg_twoThreeLowerColoring :
@@ -789,9 +790,9 @@ theorem not_hasMonoArithProg_twoThreeLowerColoring :
   obtain ⟨h0, hc0⟩ := hu 0 (show 0 < 3 by omega)
   obtain ⟨h1, hc1⟩ := hu 1 (show 1 < 3 by omega)
   obtain ⟨h2, hc2⟩ := hu 2 (show 2 < 3 by omega)
-  have hv0 : (a / 2) % 2 = i.1 := by simpa using congrArg Fin.val hc0
-  have hv1 : ((a + d) / 2) % 2 = i.1 := by simpa using congrArg Fin.val hc1
-  have hv2 : ((a + 2 * d) / 2) % 2 = i.1 := by simpa using congrArg Fin.val hc2
+  have hv0 : (a / 2) % 2 = i.val := by simpa using congrArg Fin.val hc0
+  have hv1 : ((a + d) / 2) % 2 = i.val := by simpa using congrArg Fin.val hc1
+  have hv2 : ((a + 2 * d) / 2) % 2 = i.val := by simpa using congrArg Fin.val hc2
   have ha2d : a + 2 * d < 8 := h2
   omega
 
@@ -866,7 +867,7 @@ theorem isArithProgRamsey_nine_two_three : IsArithProgRamsey 9 (fun _ : Fin 2 �
 `2`-coloring of `Fin 8` admitting a monochromatic `3`-term arithmetic progression. -/
 theorem exists_surjective_hasMonoArithProg_eight_two_three :
     ∃ c : Fin 8 → Fin 2, Function.Surjective c ∧ HasMonoArithProg 8 (fun _ : Fin 2 ↦ 3) c := by
-  let c : Fin 8 → Fin 2 := fun x ↦ if x.1 < 3 then 0 else 1
+  let c : Fin 8 → Fin 2 := fun x ↦ if x.val < 3 then 0 else 1
   refine ⟨c, ?_, 0, 0, 1, Nat.zero_lt_one, fun u hu ↦ ?_⟩
   · rintro ⟨_ | _ | n, hn⟩
     · exact ⟨0, by simp [c]⟩

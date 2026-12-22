@@ -52,6 +52,11 @@ finite-dimensional $\mathbb{F}_p$-vector spaces $(V, B)$ equipped with a bilinea
   `BooleanFunction.IsNonWeaklyRegularBent`, `BooleanFunction.IsBentTypePlus`,
   `BooleanFunction.IsBentTypeMinus`: $p$-ary bent functions, KSW representation, and dual/sign
   classification.
+
+## References
+
+* Rumi Melih Pelen, *Three Weight Ternary Linear Codes from Non-Weakly Regular Bent Functions*,
+  arXiv:2201.07113 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,7 +81,7 @@ lemma pRootOfUnity_def (p : ℕ) :
 /-- Raising `BooleanFunction.pRootOfUnity p` to the $p$-th power yields $1$ whenever $p \ne 0$. -/
 lemma pRootOfUnity_pow (p : ℕ) (hp : p ≠ 0) :
     pRootOfUnity p ^ p = 1 := by
-  rw [pRootOfUnity_def, ← Complex.exp_nat_mul]
+  rw [pRootOfUnity_def, ← Complex.exp_natCast_mul]
   have hpC : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hp
   have hmul : (p : ℂ) * (2 * Real.pi * Complex.I / p) = 2 * Real.pi * Complex.I := by
     field_simp
@@ -122,7 +127,7 @@ lemma pRootOfUnityZMod_eq_stdAddChar (p : ℕ) [NeZero p] (a : ZMod p) :
     pRootOfUnityZMod p a = ZMod.stdAddChar a := by
   have ha : a = ((a.val : ℤ) : ZMod p) := by simp
   conv_rhs => rw [ha, ZMod.stdAddChar_coe]
-  rw [pRootOfUnityZMod_def, pRootOfUnity_def, ← Complex.exp_nat_mul]
+  rw [pRootOfUnityZMod_def, pRootOfUnity_def, ← Complex.exp_natCast_mul]
   congr 1
   push_cast
   ring
@@ -682,7 +687,7 @@ private theorem exists_cyclotomic_ksw_and_parity {p : ℕ} [Fact p.Prime] (hp2 :
     rw [Equiv.apply_symm_apply] at h1
     exact h1.symm
   let τ₀ : 𝓞 K →+* 𝓞 K :=
-    { toFun := fun x ↦ ⟨τ_alg (x : K), IsIntegral.map τ_alg x.2⟩
+    { toFun := fun x ↦ ⟨τ_alg (x : K), IsIntegral.map τ_alg x.property⟩
       map_one' := Subtype.ext (map_one τ_alg)
       map_mul' := fun x y ↦ Subtype.ext (map_mul τ_alg (x : K) (y : K))
       map_zero' := Subtype.ext (map_zero τ_alg)
@@ -887,7 +892,7 @@ private theorem exists_cyclotomic_ksw_and_parity {p : ℕ} [Fact p.Prime] (hp2 :
     · exact Or.inl (sub_eq_zero.mp h1)
     · exact Or.inr (eq_neg_of_add_eq_zero_left h2)
   obtain ⟨s₀, c₀, hu_form⟩ :
-      ∃ (s₀ : Bool) (c₀ : ZMod p), (u⁻¹ : (𝓞 K)ˣ).1 = (if s₀ then 1 else -1) * ζ₀ ^ c₀.val := by
+      ∃ (s₀ : Bool) (c₀ : ZMod p), (u⁻¹ : (𝓞 K)ˣ).val = (if s₀ then 1 else -1) * ζ₀ ^ c₀.val := by
     rcases hu_cases with h1 | hneg1
     · have hinv1 : ((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) ^ p = 1 := by
         have hmul : (u : 𝓞 K) * ((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) = 1 := by

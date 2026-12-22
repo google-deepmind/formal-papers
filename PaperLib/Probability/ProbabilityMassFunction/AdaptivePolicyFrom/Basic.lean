@@ -53,6 +53,11 @@ All results are proved under standard Lean axioms.
 * `ProbabilityTheory.isProbDist_sum_mul_ge_of_antitone`,
   `ProbabilityTheory.prodTypeDist_sum_mul_ge_of_antitone`,
   `ProbabilityTheory.prodPMF_sum_mul_ge_of_antitone`.
+
+## References
+
+* Shaojie Tang, *Constrained Stochastic Submodular Maximization with State-Dependent Costs*,
+  arXiv:2111.06037 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -735,9 +740,9 @@ private lemma prodTypeDist_sum_mul_ge_of_antitone_aux :
     have hcard' : Fintype.card {j : I // j ≠ i₀} = n := by
       rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq]
       omega
-    let α' : {j : I // j ≠ i₀} → Type _ := fun j ↦ α j.1
-    let P' : ∀ j : {j : I // j ≠ i₀}, α' j → ℝ := fun j a ↦ P j.1 a
-    have hP' : ∀ j : {j : I // j ≠ i₀}, IsProbDist (P' j) := fun j ↦ hP j.1
+    let α' : {j : I // j ≠ i₀} → Type _ := fun j ↦ α j.val
+    let P' : ∀ j : {j : I // j ≠ i₀}, α' j → ℝ := fun j a ↦ P j.val a
+    have hP' : ∀ j : {j : I // j ≠ i₀}, IsProbDist (P' j) := fun j ↦ hP j.val
     let F : OtherTypes α i₀ → ℝ := fun xo ↦
       ∑ a : α i₀, P i₀ a * f (extendProfile i₀ a xo)
     let G : OtherTypes α i₀ → ℝ := fun xo ↦

@@ -46,6 +46,11 @@ spectral filter properties of the Bessel inverse multiplier `(1 + |\omega|^2)^{-
   `Optimization.RealAngularSobolev.angularSobolevMirrorTrajectory_succ`:
   whole-space Sobolev potential, Fenchel conjugate, inverse mirror map, and Fourier-division
   equivalence on $E$.
+
+## References
+
+* Jeongbin Jo, *Fourier-Diagonalized Natural Gradients and Sobolev Mirror Descent*,
+  arXiv:2607.01634 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

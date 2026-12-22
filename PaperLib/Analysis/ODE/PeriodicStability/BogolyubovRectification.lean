@@ -19,6 +19,11 @@ and the exact rectification ODE identity, proved under standard Lean axioms:
 ## Main declarations
 
 * `ODE.exists_bogolyubov_rectification_field`
+
+## References
+
+* Ivan Polekhin, *Asymptotically Stable Non-Falling Solutions of the Kapitza-Whitney Pendulum*,
+  arXiv:2205.12057 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -315,9 +320,9 @@ private lemma exists_tube_radius_and_bounds_rect {T : ℝ} (hT : 0 < T)
     · exact False.elim hz_ball
   let Sf := S.filter (· ∈ K₀)
   let r_tub : ℝ := Sf.attach.inf' (Finset.Nonempty.attach hSne)
-    fun z ↦ Classical.choose (hex_rad z.1 (Finset.mem_filter.mp z.2).2) / 2
+    fun z ↦ Classical.choose (hex_rad z.val (Finset.mem_filter.mp z.property).2) / 2
   have hr_tub : 0 < r_tub := (Finset.lt_inf'_iff _).mpr fun z _ ↦
-    half_pos (Classical.choose_spec (hex_rad z.1 (Finset.mem_filter.mp z.2).2)).1
+    half_pos (Classical.choose_spec (hex_rad z.val (Finset.mem_filter.mp z.property).2)).1
   let K_tub : Set (ℝ × ℝ) := (fun p : (ℝ × ℝ) × (ℝ × ℝ) ↦ p.1 + p.2) ''
     (K₀ ×ˢ Metric.closedBall (0 : ℝ × ℝ) r_tub)
   have hK_cpt : IsCompact K_tub :=
@@ -331,7 +336,7 @@ private lemma exists_tube_radius_and_bounds_rect {T : ℝ} (hT : 0 < T)
       have h1 : dist z₀ z < ρz / 2 := hz_ball
       have h2 : dist (z₀ + w) z₀ ≤ r_tub := by simpa [dist_eq_norm] using hw
       have h3 : r_tub ≤ ρz / 2 := Finset.inf'_le (f := fun u : Sf ↦
-        Classical.choose (hex_rad u.1 (Finset.mem_filter.mp u.2).2) / 2)
+        Classical.choose (hex_rad u.val (Finset.mem_filter.mp u.property).2) / 2)
         (Finset.mem_attach Sf ⟨z, Finset.mem_filter.mpr ⟨hzS, hzK⟩⟩)
       exact hρz.2 ((dist_triangle (z₀ + w) z₀ z).trans (by linarith))
     · exact False.elim hz_ball

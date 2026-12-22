@@ -127,7 +127,7 @@ private lemma euclideanHausdorffMeasure_inter_hyperplanes_eq_zero {u v : E}
   have hpre : (fun y : (ℝ ∙ u)ᗮ ↦ a • u + (y : E)) ⁻¹' {x : E | ⟪x, v⟫_ℝ = b} =
       {y : (ℝ ∙ u)ᗮ | ⟪y, v_perp⟫_ℝ = b - a * ⟪u, v⟫_ℝ} := by
     ext y
-    have hyu : ⟪(y : E), u⟫_ℝ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+    have hyu : ⟪(y : E), u⟫_ℝ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
     simp only [mem_preimage, mem_ofPred_eq, inner_add_left,
       real_inner_smul_left, Submodule.coe_inner, v_perp, inner_sub_right,
       real_inner_smul_right, hyu, mul_zero, sub_zero]
@@ -215,7 +215,7 @@ private lemma variationMeasure_and_polarDensity_halfSpace
           (TauCeti.variationMeasure volume U (H.indicator (1 : E → ℝ))) := by
         refine ⟨fun C hC ↦ ?_⟩
         rw [hvar_eq, hme.comap_apply]
-        exact (hC.image continuous_subtype_val).measure_lt_top
+        exact (hC.image continuous_subtypeVal).measure_lt_top
       have := U.isOpen.locallyCompactSpace
       infer_instance
     exact continuous_const.locallyIntegrable
@@ -240,7 +240,7 @@ private lemma variationMeasure_and_polarDensity_halfSpace
           (H.indicator (1 : E → ℝ)) =
         ∫ x, ⟪φ x, -u⟫_ℝ ∂((TauCeti.variationMeasure volume U
           (H.indicator (1 : E → ℝ))).map ((↑) : U → E)) := by
-      rw [integral_map measurable_subtype_coe.aemeasurable
+      rw [integral_map measurable_subtypeVal.aemeasurable
         ((φ.continuous.inner continuous_const).aestronglyMeasurable)]
     rw [hmap_int, hmap]
     simp_rw [inner_neg_right]
@@ -411,7 +411,7 @@ theorem integral_outerNormal_of_polytope {ι : Type*} [Fintype ι]
     obtain ⟨hHmap, hHpol⟩ := variationMeasure_and_polarDensity_halfSpace (hu_norm i) (h i) (U i)
     have hmap_val : (lam.restrict (((↑) : (⊤ : Opens E) → E) ⁻¹' (U i : Set E))).map
           ((↑) : (⊤ : Opens E) → E) = μHE[finrank ℝ E - 1].restrict (W i) := by
-      rw [← hmapU, Measure.map_map measurable_subtype_coe (continuous_inclusion _).measurable]
+      rw [← hmapU, Measure.map_map measurable_subtypeVal (continuous_inclusion _).measurable]
       change lamU.map ((↑) : U i → E) = _
       rw [hlamU_eq]
       exact hHmap
@@ -421,14 +421,14 @@ theorem integral_outerNormal_of_polytope {ι : Type*} [Fintype ι]
           lam.restrict (((↑) : (⊤ : Opens E) → E) ⁻¹' (U i : Set E))
             ((((↑) : (⊤ : Opens E) → E) ⁻¹' (W i))ᶜ) = 0 := by
         rw [← preimage_compl,
-          ← Measure.map_apply measurable_subtype_coe (hW_meas i).compl, hmap_val,
+          ← Measure.map_apply measurable_subtypeVal (hW_meas i).compl, hmap_val,
           Measure.restrict_apply (hW_meas i).compl, compl_inter_self, measure_empty]
       have hmem_ae : ∀ᵐ x ∂lam.restrict (((↑) : (⊤ : Opens E) → E) ⁻¹' (U i : Set E)),
           x ∈ ((↑) : (⊤ : Opens E) → E) ⁻¹' (W i) := ae_iff.mpr hcompl_zero
       calc lam.restrict (((↑) : (⊤ : Opens E) → E) ⁻¹' (W i))
           = (lam.restrict (((↑) : (⊤ : Opens E) → E) ⁻¹' (U i : Set E))).restrict
               (((↑) : (⊤ : Opens E) → E) ⁻¹' (W i)) := by
-              rw [Measure.restrict_restrict (measurable_subtype_coe (hW_meas i)), ← preimage_inter,
+              rw [Measure.restrict_restrict (measurable_subtypeVal (hW_meas i)), ← preimage_inter,
                 inter_eq_left.mpr inter_subset_left]
         _ = lam.restrict (((↑) : (⊤ : Opens E) → E) ⁻¹' (U i : Set E)) :=
               Measure.restrict_eq_self_of_ae_mem hmem_ae
@@ -496,7 +496,7 @@ theorem integral_outerNormal_of_polytope {ι : Type*} [Fintype ι]
           ∫ y : (⊤ : Opens E),
             ⟪φ_top y, TauCeti.polarDensity volume ⊤ ((K : Set E).indicator (1 : E → ℝ)) y⟫_ℝ
             ∂lam.restrict (((↑) : (⊤ : Opens E) → E) ⁻¹' (U i : Set E)) := by
-        rw [← integral_indicator (measurable_subtype_coe (U i).isOpen.measurableSet)]
+        rw [← integral_indicator (measurable_subtypeVal (U i).isOpen.measurableSet)]
         refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
         by_cases hy : (y : E) ∈ (U i : Set E)
         · simp [hy]
@@ -505,7 +505,7 @@ theorem integral_outerNormal_of_polytope {ι : Type*} [Fintype ι]
           (fun y : (⊤ : Opens E) ↦ ⟪φ_top (y : E),
             TauCeti.polarDensity volume ⊤ ((K : Set E).indicator (1 : E → ℝ)) y⟫_ℝ)
           (lamU.map (inclusion (SetLike.coe_subset_coe.2 (le_top : U i ≤ ⊤)))) :=
-        (φ_top.continuous.comp continuous_subtype_val).aestronglyMeasurable.inner
+        (φ_top.continuous.comp continuous_subtypeVal).aestronglyMeasurable.inner
           TauCeti.measurable_polarDensity.aestronglyMeasurable
       rw [hint_res, ← hmapU]
       exact integral_map (continuous_inclusion _).measurable.aemeasurable haesm
@@ -529,7 +529,7 @@ theorem integral_outerNormal_of_polytope {ι : Type*} [Fintype ι]
     have hac := TauCeti.map_variationMeasure_absolutelyContinuous_euclideanHausdorffMeasure
       (μ := volume) (Ω := ⊤) (s := (K : Set E))
     have h0 := hac hR_null
-    rwa [Measure.map_apply measurable_subtype_coe hR_meas] at h0
+    rwa [Measure.map_apply measurable_subtypeVal hR_meas] at h0
   have hlam_compl_zero : lam ((⋃ i : ι, ((↑) : (⊤ : Opens E) → E) ⁻¹' (W i))ᶜ) = 0 := by
     have hsub : (⋃ i : ι, ((↑) : (⊤ : Opens E) → E) ⁻¹' (W i))ᶜ ⊆
         {x : (⊤ : Opens E) | (x : E) ∉ TauCeti.reducedBoundary volume ⊤ (K : Set E)} ∪
@@ -556,7 +556,7 @@ theorem integral_outerNormal_of_polytope {ι : Type*} [Fintype ι]
       ∫ x in ⋃ i : ι, ((↑) : (⊤ : Opens E) → E) ⁻¹' (W i),
         g (TauCeti.outerNormal volume ⊤ (K : Set E) x) ∂lam := by
     rw [Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr hlam_compl_zero)]
-  rw [hset_int, integral_iUnion_fintype (fun i ↦ measurable_subtype_coe (hW_meas i))
+  rw [hset_int, integral_iUnion_fintype (fun i ↦ measurable_subtypeVal (hW_meas i))
     (fun i j hij ↦ (hW_disj hij).preimage _) (fun i ↦ hg_int.integrableOn)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   obtain ⟨hmap_i, hnorm_i⟩ := hlocal i
@@ -573,7 +573,7 @@ theorem integral_outerNormal_of_polytope {ι : Type*} [Fintype ι]
           have h1 : (lam.restrict (((↑) : (⊤ : Opens E) → E) ⁻¹' (W i))).map
               ((↑) : (⊤ : Opens E) → E) univ = μHE[finrank ℝ E - 1].restrict (W i) univ := by
             rw [hmap_i]
-          rw [Measure.map_apply measurable_subtype_coe MeasurableSet.univ, preimage_univ,
+          rw [Measure.map_apply measurable_subtypeVal MeasurableSet.univ, preimage_univ,
             Measure.restrict_apply_univ, Measure.restrict_apply_univ] at h1
           exact h1
         have hF_eq_W : μHE[finrank ℝ E - 1] (F i) = μHE[finrank ℝ E - 1] (W i) := by
@@ -762,7 +762,7 @@ theorem lpProjectionSupport_rpow_linfUnitBall (n : ℕ) {p : ℝ} (hp : 0 < p)
               left_inv := fun y ↦ by
                 ext k
                 have hyi : (y : EuclideanSpace ℝ (Fin (m + 1))) i = 0 := by
-                  have h := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+                  have h := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
                   rw [EuclideanSpace.inner_single_right] at h
                   simpa using h
                 by_cases hk : k = i
@@ -771,7 +771,7 @@ theorem lpProjectionSupport_rpow_linfUnitBall (n : ℕ) {p : ℝ} (hp : 0 < p)
               right_inv := fun z ↦ by ext j; simp
               norm_map' := fun y ↦ by
                 have hyi : (y : EuclideanSpace ℝ (Fin (m + 1))) i = 0 := by
-                  have h := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+                  have h := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
                   rw [EuclideanSpace.inner_single_right] at h
                   simpa using h
                 change ‖WithLp.toLp 2 (fun j : Fin m ↦
@@ -786,7 +786,7 @@ theorem lpProjectionSupport_rpow_linfUnitBall (n : ℕ) {p : ℝ} (hp : 0 < p)
           ext y
           have hyi : (y : EuclideanSpace ℝ (Fin (m + 1))) i = 0 := by
             have hy2 : (y : EuclideanSpace ℝ (Fin (m + 1))) ∈
-                (ℝ ∙ EuclideanSpace.single i (1 : ℝ))ᗮ := horth ▸ y.2
+                (ℝ ∙ EuclideanSpace.single i (1 : ℝ))ᗮ := horth ▸ y.property
             have h := Submodule.mem_orthogonal_singleton_iff_inner_left.mp hy2
             rw [EuclideanSpace.inner_single_right] at h
             simpa using h
@@ -876,7 +876,7 @@ theorem integral_pi_rademacherMeasure (n : ℕ) (f : (Fin n → ℝ) → ℝ) :
             ext x; simp only [mem_ofPred_eq, Set.mem_univ_pi]
             exact ⟨fun hx j ↦ by by_cases h : j = i <;> simp [h, hx], fun h ↦ by simpa using h i⟩
           rw [hcyl, Measure.pi_pi]
-          exact Finset.prod_eq_zero (Finset.mem_univ i) (by simpa using hrad_null)
+          exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp)
       let T : Finset (ℝ × (Fin m → ℝ)) := ({(1 : ℝ), -1} : Finset ℝ) ×ˢ S
       have hT_null : (TauCeti.Probability.rademacherMeasure.prod
           (Measure.pi fun _ : Fin m ↦ TauCeti.Probability.rademacherMeasure))
@@ -1026,7 +1026,7 @@ theorem lpProjectionSupport_rpow_l1UnitBall {n : ℕ} (hn : 1 ≤ n) {p : ℝ} (
         { toFun := fun y ↦
             ⟨WithLp.toLp 2 (fun i ↦ sgn (ε i) * (y : EuclideanSpace ℝ (Fin (m + 1))) i), by
               rw [mem_zeroSumSubspace]
-              have hy := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+              have hy := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
               rw [hinner_u] at hy
               exact (mul_eq_zero.mp hy).resolve_left (inv_ne_zero hsqrtN_pos.ne')⟩
           map_add' := fun _ _ ↦ by ext i; simp [mul_add]
@@ -1044,7 +1044,7 @@ theorem lpProjectionSupport_rpow_l1UnitBall {n : ℕ} (hn : 1 ≤ n) {p : ℝ} (
                 rw [← mul_assoc, ← sq, hsgn_sq, one_mul]
               change (Real.sqrt N)⁻¹ * ∑ i : Fin (m + 1),
                   sgn (ε i) * (sgn (ε i) * (z : EuclideanSpace ℝ (Fin (m + 1))) i) = 0
-              rw [hsum, mem_zeroSumSubspace.mp z.2, mul_zero]⟩
+              rw [hsum, mem_zeroSumSubspace.mp z.property, mul_zero]⟩
           left_inv := fun y ↦ by
             ext i
             change sgn (ε i) * (sgn (ε i) * (y : EuclideanSpace ℝ (Fin (m + 1))) i) = _
@@ -1073,7 +1073,7 @@ theorem lpProjectionSupport_rpow_l1UnitBall {n : ℕ} (hn : 1 ≤ n) {p : ℝ} (
           ext y
           have hsum_y : ∑ i : Fin (m + 1),
               sgn (ε i) * (y : EuclideanSpace ℝ (Fin (m + 1))) i = 0 := by
-            have hy := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+            have hy := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
             rw [hinner_u] at hy
             exact (mul_eq_zero.mp hy).resolve_left (inv_ne_zero hsqrtN_pos.ne')
           have hcoord : ∀ i : Fin (m + 1),
@@ -1242,7 +1242,7 @@ theorem lpProjectionSupport_rpow_centeredSimplex {n : ℕ} (hn : 1 ≤ n) {p : �
       have hy_zero : ∀ y : (ℝ ∙ u i)ᗮ,
           ((y : zeroSumSubspace (m + 2)) : EuclideanSpace ℝ (Fin (m + 2))) i = 0 := fun y ↦ by
         have h : ⟪(y : zeroSumSubspace (m + 2)), centeredSimplexNormal (m + 1) i⟫_ℝ = 0 :=
-          Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+          Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
         rw [inner_centeredSimplexNormal, hcast_m1] at h
         have hne : -Real.sqrt ((N + 1) / N) ≠ 0 :=
           neg_ne_zero.mpr (Real.sqrt_pos.mpr (by positivity)).ne'
@@ -1252,7 +1252,7 @@ theorem lpProjectionSupport_rpow_centeredSimplex {n : ℕ} (hn : 1 ≤ n) {p : �
             ⟨WithLp.toLp 2 (fun j : Fin (m + 1) ↦
               ((y : zeroSumSubspace (m + 2)) : EuclideanSpace ℝ (Fin (m + 2))) (i.succAbove j)), by
               rw [mem_zeroSumSubspace]
-              have hsum := mem_zeroSumSubspace.mp (y : zeroSumSubspace (m + 2)).2
+              have hsum := mem_zeroSumSubspace.mp (y : zeroSumSubspace (m + 2)).property
               rw [Fin.sum_univ_succAbove _ i, hy_zero y, zero_add] at hsum
               exact hsum⟩
           map_add' := fun _ _ ↦ by ext j; rfl
@@ -1262,7 +1262,7 @@ theorem lpProjectionSupport_rpow_centeredSimplex {n : ℕ} (hn : 1 ≤ n) {p : �
                 (fun j : Fin (m + 1) ↦ (z : EuclideanSpace ℝ (Fin (m + 1))) j)), by
               rw [mem_zeroSumSubspace, Fin.sum_univ_succAbove _ i]
               simp only [Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove, zero_add]
-              exact mem_zeroSumSubspace.mp z.2⟩, by
+              exact mem_zeroSumSubspace.mp z.property⟩, by
               rw [Submodule.mem_orthogonal_singleton_iff_inner_left,
                 show u i = centeredSimplexNormal (m + 1) i from rfl, inner_centeredSimplexNormal]
               simp⟩

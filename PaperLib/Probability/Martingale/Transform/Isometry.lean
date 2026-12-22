@@ -46,6 +46,13 @@ predictable transforms, together with canonical fair-coin sharpness witnesses:
 * `MeasureTheory.exists_nontrivial_martingaleTransform_pos_l2`,
   `MeasureTheory.exists_anticipating_not_martingale_martingaleTransform`: non-vacuity and
   non-tautology witnesses on `Bool`.
+
+## References
+
+* Jean-Baptiste Fest, Audrey Repetti, Emilie Chouzenoux, *A stochastic use of the
+  Kurdyka-Lojasiewicz property: Investigation of optimization algorithms behaviours in a
+  non-convex differentiable framework*, arXiv:2302.06447 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -309,7 +316,7 @@ theorem Martingale.martingale_quadraticVariation_sub_predictableQuadVariation
       Integrable (fun ω ↦ quadraticVariation M n ω - predictableQuadVariation M ℱ μ n ω) μ :=
     fun n ↦ (integrable_quadraticVariation_of_memLp_two hL2 n).sub
       (integrable_predictableQuadVariation M ℱ μ n)
-  refine ⟨hadp, fun s t hst ↦ ?_⟩
+  refine ⟨hadp, fun {s t} hst ↦ ?_⟩
   induction t, hst using Nat.le_induction with
   | base => exact (condExp_of_stronglyMeasurable (ℱ.le s) (hadp s) (hint s)).eventuallyEq
   | succ k hsk ih =>
@@ -695,7 +702,7 @@ theorem exists_anticipating_not_martingale_martingaleTransform :
       | true => simp
     rw [hpre, MeasurableSpace.measurableSet_bot_iff] at hset
     rcases hset with h_empty | h_univ
-    · exact Set.singleton_ne_empty true h_empty
+    · exact (Set.singleton_nonempty true).ne_empty h_empty
     · exact Bool.false_ne_true (Set.mem_singleton_iff.mp (h_univ.symm ▸ Set.mem_univ false))
   · intro hmg
     have heq := hmg.setIntegral_eq (Nat.zero_le 1) (s := Set.univ) MeasurableSet.univ

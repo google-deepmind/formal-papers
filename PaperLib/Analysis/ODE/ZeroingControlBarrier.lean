@@ -7,6 +7,7 @@ module
 public import PaperLib.Analysis.ODE.AutonomousFlow
 public import PaperLib.Analysis.ODE.ControlBarrier
 public import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
+import Mathlib.Analysis.Calculus.Deriv.Linear
 
 /-!
 # Extended Class-$\mathcal{K}$ Functions and Zeroing Control Barrier Functions
@@ -32,9 +33,9 @@ control barrier functions (ZCBFs) on real normed spaces:
      `ODE.zeroingCbfQp_eq_nominal_of_mem` of the minimum-norm CBF safety filter in a Hilbert
      control space.
 4. **Non-vacuity and sharpness witnesses (`Witnesses`)**:
-   - active planar zeroing CBF and QP witness `ODE.exists_zeroingControlBarrier_witness`, plus
-     boundary counterexamples `ODE.not_isExtendedClassK_const_zero` and
-     `ODE.not_isForwardInvariant_zeroingSafeSet_of_violated_descent`.
+   - boundary counterexamples `ODE.not_isExtendedClassK_const_zero` and
+     `ODE.not_isForwardInvariant_zeroingSafeSet_of_violated_descent`, plus an internal planar
+     zeroing CBF and QP non-vacuity check.
 
 ## Main declarations
 
@@ -44,11 +45,17 @@ control barrier functions (ZCBFs) on real normed spaces:
 * `ODE.isForwardInvariantOn_zeroingSafeSet_of_fderiv`,
   `ODE.isForwardInvariantOn_zeroingSafeSet_of_zcb`, `ODE.safe_trajectory_of_zcb`.
 * `ODE.existsUnique_zeroingCbfQp`, `ODE.zeroingCbfQp_eq_nominal_of_mem`.
-* `ODE.exists_zeroingControlBarrier_witness`, `ODE.not_isExtendedClassK_const_zero`,
+* `ODE.not_isExtendedClassK_const_zero`,
   `ODE.not_isForwardInvariant_zeroingSafeSet_of_violated_descent`.
+
+## References
+
+* Oswin So, Zachary Serlin, Makai Mann, Jake Gonzales, Kwesi Rutledge, et al., *How to Train
+  Your Neural Control Barrier Function: Learning Safety Filters for Complex Input-Constrained
+  Systems*, arXiv:2310.15478 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Metric Set Topology
 
@@ -60,7 +67,7 @@ section ExtendedClassK
 
 /-- Extended class-$\mathcal{K}$: continuous, strictly increasing functions `α : ℝ → ℝ` with
 `α 0 = 0`. -/
-def IsExtendedClassK (α : ℝ → ℝ) : Prop :=
+@[expose] def IsExtendedClassK (α : ℝ → ℝ) : Prop :=
   Continuous α ∧ α 0 = 0 ∧ StrictMono α
 
 /-- Definitional equality for `ODE.IsExtendedClassK`. -/
@@ -157,7 +164,7 @@ section ZeroingCBF
 variable {E U : Type*}
 
 /-- Sublevel safe set `{x ∈ X | B x ≤ 0}` of a scalar zeroing barrier function `B`. -/
-def zeroingSafeSet (X : Set E) (B : E → ℝ) : Set E :=
+@[expose] def zeroingSafeSet (X : Set E) (B : E → ℝ) : Set E :=
   {x ∈ X | B x ≤ 0}
 
 /-- Definitional equality for `ODE.zeroingSafeSet`. -/
@@ -170,7 +177,7 @@ theorem zeroingSafeSet_def (X : Set E) (B : E → ℝ) :
 
 /-- Admissible control set at `x` for a scalar zeroing CBF `B` on control-affine dynamics
 `f(x) + g(x) u` with comparison function `α` and input constraint set `Uset`. -/
-noncomputable def zeroingCbfInputSet [NormedAddCommGroup E] [NormedSpace ℝ E]
+@[expose] noncomputable def zeroingCbfInputSet [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup U] [NormedSpace ℝ U]
     (f : E → E) (g : E → U →L[ℝ] E) (B : E → ℝ) (α : ℝ → ℝ) (Uset : Set U) (x : E) : Set U :=
   {u ∈ Uset | fderiv ℝ B x (f x + g x u) ≤ -α (B x)}
@@ -193,7 +200,7 @@ theorem zeroingCbfInputSet_def [NormedAddCommGroup E] [NormedSpace ℝ E]
 extended class-$\mathcal{K}$ function `α`, and input constraint set `Uset`:
 `B` is differentiable on `X`, strictly positive on `A`, and admits a feasible CBF control at
 every `x ∈ X` with `B x ≤ 0`. -/
-def IsZeroingControlBarrier [NormedAddCommGroup E] [NormedSpace ℝ E]
+@[expose] def IsZeroingControlBarrier [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup U] [NormedSpace ℝ U]
     (f : E → E) (g : E → U →L[ℝ] E) (X A : Set E) (B : E → ℝ) (α : ℝ → ℝ)
     (Uset : Set U) : Prop :=
@@ -382,8 +389,8 @@ theorem existsUnique_zeroingCbfQp [NormedAddCommGroup U] [InnerProductSpace ℝ 
   · have hv_eq : ‖u_nom - v‖ = ⨅ w : K, ‖u_nom - w‖ := by
       refine le_antisymm (le_ciInf fun w ↦ ?_)
         (ciInf_le ⟨0, Set.forall_mem_range.2 fun _ ↦ norm_nonneg _⟩ (⟨v, hv_mem⟩ : K))
-      rw [norm_sub_rev, ← norm_sub_rev w.1 u_nom]
-      exact hv_min w.1 w.2
+      rw [norm_sub_rev, ← norm_sub_rev w.val u_nom]
+      exact hv_min w.val w.property
     have h1 := (norm_eq_iInf_iff_real_inner_le_zero hK_conv hustar_mem).mp hustar_min v hv_mem
     have h2 := (norm_eq_iInf_iff_real_inner_le_zero hK_conv hv_mem).mp hv_eq ustar hustar_mem
     have hsq : ‖ustar - v‖ ^ 2 ≤ 0 := by
@@ -457,7 +464,7 @@ theorem not_isForwardInvariant_zeroingSafeSet_of_violated_descent :
 /-- **Non-vacuity witness**: an actuated planar control-affine system on `EuclideanSpace ℝ (Fin 2)`
 with box control constraints `[-1, 1]` and half-space avoid set `{z | 0 < z 0}` admits a valid
 zeroing CBF, closed-loop forward invariance, and a unique CBF-QP safety filter. -/
-theorem exists_zeroingControlBarrier_witness :
+private theorem exists_zeroingControlBarrier_witness :
     ∃ (f : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2))
       (g : EuclideanSpace ℝ (Fin 2) → ℝ →L[ℝ] EuclideanSpace ℝ (Fin 2))
       (X A : Set (EuclideanSpace ℝ (Fin 2))) (B : EuclideanSpace ℝ (Fin 2) → ℝ)

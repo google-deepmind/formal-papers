@@ -6,7 +6,6 @@ public import Mathlib.Combinatorics.SimpleGraph.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.StronglyRegular
 
-import CslibFrontier.Tactic.FinsetCard
 import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Tactic.FinCases
 
@@ -85,7 +84,15 @@ private lemma card_sub_two_not_three_missing {α : Type*} [Fintype α] {s : Fins
     {a b c : α} (hs : s.card = Fintype.card α - 2)
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (ha : a ∉ s) (hb : b ∉ s) (hc : c ∉ s) : False := by
   classical
-  finset_card
+  have hsub : ({a, b, c} : Finset α) ⊆ Finset.univ \ s := fun x hx ↦ by
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    rcases hx with rfl | rfl | rfl <;> simp [ha, hb, hc]
+  have hle := Finset.card_le_card hsub
+  have h1 := Finset.card_sdiff_add_card_eq_card (Finset.subset_univ s)
+  simp only [Finset.card_insert_of_notMem, Finset.mem_insert, Finset.mem_singleton,
+    Finset.card_singleton, Finset.card_univ, hab, hac, hbc, or_self, not_false_eq_true,
+      hs] at hle h1
+  omega
 
 private lemma card_sub_three_not_four_missing {α : Type*} [Fintype α] {s : Finset α}
     {a b c d : α} (hn : 3 ≤ Fintype.card α) (hs : s.card = Fintype.card α - 3)
@@ -105,7 +112,10 @@ private lemma reducedRow_cand_card {α : Type*} [Fintype α] [DecidableEq α]
     simp [eval_ne_col_of_reducedRow hrow hi]
   have himg : (Finset.univ.image (fun r ↦ F r i j)).card = Fintype.card α - 2 := by
     rw [Finset.card_image_of_injective _ (inj_eval_of_reducedRow hF hrow hi), Finset.card_fin]
-  finset_card
+  have hsub : Finset.univ.image (fun r ↦ F r i j) ⊆ Finset.univ.erase j := fun x hx ↦
+    Finset.mem_erase.mpr ⟨fun h ↦ hj (h ▸ hx), Finset.mem_univ _⟩
+  have h1 := Finset.card_sdiff_add_card_eq_card hsub
+  rw [Finset.card_erase_of_mem (Finset.mem_univ j), Finset.card_univ, himg] at h1; omega
 
 private lemma reducedRow_row_inj {α : Type*} [Fintype α] {e : α}
     {F : Fin (Fintype.card α - 2) → LatinSquare α} (hF : AreMutuallyOrthogonal F)
@@ -307,17 +317,17 @@ a complete family of `|α| - 1` mutually orthogonal Latin squares on `α`. -/
 theorem exists_extend_mols_sub_two_to_sub_one {α : Type*} [Fintype α]
     {F : Fin (Fintype.card α - 2) → LatinSquare α} (hF : AreMutuallyOrthogonal F) :
     ∃ G : Fin (Fintype.card α - 1) → LatinSquare α,
-      AreMutuallyOrthogonal G ∧ ∀ r : Fin (Fintype.card α - 2), G ⟨r.1, by omega⟩ = F r := by
+      AreMutuallyOrthogonal G ∧ ∀ r : Fin (Fintype.card α - 2), G ⟨r.val, by omega⟩ = F r := by
   by_cases hn : 2 ≤ Fintype.card α
   · obtain ⟨L, hL⟩ := exists_orthogonal_mate_of_card_sub_two hn hF
     let G : Fin (Fintype.card α - 1) → LatinSquare α := fun k ↦
-      if hk : k.1 < Fintype.card α - 2 then F ⟨k.1, hk⟩ else L
+      if hk : k.val < Fintype.card α - 2 then F ⟨k.val, hk⟩ else L
     refine ⟨G, fun j k hjk ↦ ?_, fun r ↦ by simp [G, r.isLt]⟩
     dsimp only [G]
     split_ifs with hj hk hk
     · exact hF (fun heq ↦ hjk (Fin.ext (Fin.mk.inj heq)))
-    · exact hL ⟨j.1, hj⟩
-    · exact (hL ⟨k.1, hk⟩).symm
+    · exact hL ⟨j.val, hj⟩
+    · exact (hL ⟨k.val, hk⟩).symm
     · have := j.isLt; have := k.isLt; exact (hjk (Fin.ext (by omega))).elim
   · refine ⟨fun k ↦ False.elim (by have := k.isLt; omega), fun j _ _ ↦ ?_, fun r ↦ ?_⟩
     · exact False.elim (by have := j.isLt; omega)
@@ -490,7 +500,8 @@ theorem isRegularOfDegree_nonCollinearGraph {α : Type*} [Fintype α] (hn : 3 �
       Finset.mem_filter, true_and, not_not]
   have hcard_sum : ((nonCollinearGraph F).neighborFinset p).card + S.card =
       Fintype.card α * Fintype.card α := by
-    finset_card [Fintype.card_prod α α]
+    rw [hpart, Finset.card_sdiff_add_card_eq_card (Finset.subset_univ S), Finset.card_univ,
+      Fintype.card_prod]
   rw [nonAdjFinset_card_eq hn hF p] at hcard_sum
   zify [show 1 ≤ Fintype.card α by omega] at hcard_sum ⊢
   linarith
@@ -511,7 +522,12 @@ private lemma commonNeighbors_nonAdj_inter_eq {α : Type*} [Fintype α] [Decidab
     simp only [Set.mem_toFinset, SimpleGraph.mem_commonNeighbors, Finset.mem_sdiff,
       Finset.mem_univ, Finset.mem_union, Finset.mem_filter, true_and, Sp, Sq, not_or, not_not]
   rw [hcn]
-  finset_card [Fintype.card_prod α α, nonAdjFinset_card_eq hn hF p, nonAdjFinset_card_eq hn hF q]
+  have h1 := Finset.card_sdiff_add_card_eq_card (Finset.subset_univ (Sp ∪ Sq))
+  have h2 := Finset.card_union_add_card_inter Sp Sq
+  rw [Finset.card_univ, Fintype.card_prod] at h1
+  rw [nonAdjFinset_card_eq hn hF p, nonAdjFinset_card_eq hn hF q] at h2
+  change _ + _ = _ + (Sp ∩ Sq).card
+  omega
 
 private noncomputable def lineCrossPt {α : Type*} {m : ℕ} {F : Fin m → LatinSquare α}
     (hF : AreMutuallyOrthogonal F) (p q : α × α) {c₁ c₂ : Fin 2 ⊕ Fin m} (hc : c₁ ≠ c₂) :
@@ -695,8 +711,13 @@ private lemma sum_inter_card_comm {V : Type*} [Fintype V] [DecidableEq V]
   rw [hL, hR, Finset.sum_comm]
 
 private lemma eq_pair_of_card_two {α : Type*} [DecidableEq α] {s : Finset α} {u v : α}
-    (huv : u ≠ v) (hu : u ∈ s) (hv : v ∈ s) (hc : s.card = 2) : s = {u, v} := by
-  finset_card
+    (huv : u ≠ v) (hu : u ∈ s) (hv : v ∈ s) (hc : s.card = 2) : s = {u, v} :=
+  (Finset.eq_of_subset_of_card_le
+    (fun x hx ↦ by
+      rcases Finset.mem_insert.mp hx with rfl | hx
+      · exact hu
+      · exact (Finset.mem_singleton.mp hx) ▸ hv)
+    (by simp [huv, hc])).symm
 
 private lemma card_add_le_card_sub_two {α : Type*} {s₁ s₂ A : Finset α}
     {a₁ a₂ : α} (h₁ : s₁ ⊆ A) (h₂ : s₂ ⊆ A) (hd : Disjoint s₁ s₂)
@@ -708,40 +729,69 @@ private lemma card_add_le_card_sub_two {α : Type*} {s₁ s₂ A : Finset α}
   have hsub : s₁ ∪ s₂ ⊆ A := Finset.union_subset h₁ h₂
   have hna₁ : a₁ ∉ s₁ ∪ s₂ := by simp [h11, h12]
   have hna₂ : a₂ ∉ s₁ ∪ s₂ := by simp [h21, h22]
-  clear h₁ h₂ hd h11 h12 h21 h22
-  generalize s₁ ∪ s₂ = U at hsub hna₁ hna₂ ⊢
-  finset_card
+  have hle := Finset.card_le_card (Finset.insert_subset ha₁ (Finset.insert_subset ha₂ hsub))
+  rw [Finset.card_insert_of_notMem (by simp [hne, hna₁]), Finset.card_insert_of_notMem hna₂] at hle
+  omega
 
 private lemma card_erase_sdiff_inter {α : Type*} [DecidableEq α] {A N : Finset α} {a : α}
     (ha : a ∈ A) (haN : a ∉ N) : ((A.erase a) \ (N ∩ A)).card + (N ∩ A).card + 1 = A.card := by
-  finset_card
+  have hsub : N ∩ A ⊆ A.erase a := fun x hx ↦
+    Finset.mem_erase.mpr ⟨fun h ↦ haN (h ▸ (Finset.mem_inter.mp hx).1), (Finset.mem_inter.mp hx).2⟩
+  have h1 := Finset.card_sdiff_add_card_eq_card hsub
+  have h2 := Finset.card_erase_add_one ha
+  omega
 
 private lemma card_erase_erase {α : Type*} [DecidableEq α] {A : Finset α} {a b : α}
     (ha : a ∈ A) (hb : b ∈ A) (hne : a ≠ b) : ((A.erase a).erase b).card + 2 = A.card := by
-  finset_card
+  have h1 := Finset.card_erase_add_one (Finset.mem_erase.mpr ⟨hne.symm, hb⟩)
+  have h2 := Finset.card_erase_add_one ha
+  omega
 
 private lemma not_subset_of_mem_notMem_card_le {α : Type*} {C I : Finset α}
     {p : α} (hsub : C ⊆ I) (hpI : p ∈ I) (hpC : p ∉ C) (hle : I.card ≤ C.card) : False := by
   classical
-  finset_card
+  have h1 := Finset.card_le_card (Finset.insert_subset hpI hsub)
+  rw [Finset.card_insert_of_notMem hpC] at h1
+  omega
 
 private lemma insert_eq_of_subset_card {α : Type*} [DecidableEq α] {I R : Finset α} {u : α}
-    (hsub : insert u I ⊆ R) (hu : u ∉ I) (hcard : I.card + 1 = R.card) : insert u I = R := by
-  finset_card
+    (hsub : insert u I ⊆ R) (hu : u ∉ I) (hcard : I.card + 1 = R.card) : insert u I = R :=
+  Finset.eq_of_subset_of_card_le hsub (by rw [Finset.card_insert_of_notMem hu]; omega)
 
 private lemma erase_eq_insert_of_subset_card {α : Type*} [DecidableEq α] {Q I : Finset α}
     {q y : α} (hsub : Q.erase q ⊆ insert y I) (hq : q ∈ Q) (hy : y ∉ I)
     (hcard : I.card + 2 = Q.card) : Q.erase q = insert y I := by
-  finset_card
+  have h1 := Finset.card_erase_add_one hq
+  exact Finset.eq_of_subset_of_card_le hsub (by rw [Finset.card_insert_of_notMem hy]; omega)
 
 private lemma ne_of_inter_eq_singleton {α : Type*} [DecidableEq α] {O Q : Finset α} {q : α}
     (hint : O ∩ Q = {q}) (hQ : 2 ≤ Q.card) : O ≠ Q := by
-  finset_card
+  rintro rfl
+  simp only [Finset.inter_self] at hint
+  rw [hint, Finset.card_singleton] at hQ
+  omega
 
 private lemma card_inter_sdiff_insert {α : Type*} [DecidableEq α] {H Nx Na : Finset α} {x : α}
     (hxH : x ∈ H) (hxNx : x ∉ Nx) (hxNa : x ∈ Na) :
     (Na ∩ (H ∩ Nx)).card + (Na ∩ (H \ insert x (H ∩ Nx))).card + 1 = (H ∩ Na).card := by
-  finset_card
+  have h1 : Na ∩ (H ∩ Nx) ∪ Na ∩ (H \ insert x (H ∩ Nx)) = (H ∩ Na).erase x := by
+    ext y
+    simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff, Finset.mem_insert,
+      Finset.mem_erase]
+    constructor
+    · rintro (⟨hNa, hH, hNx⟩ | ⟨hNa, hH, hnot⟩)
+      · exact ⟨fun hy ↦ hxNx (hy ▸ hNx), hH, hNa⟩
+      · exact ⟨fun hy ↦ hnot (Or.inl hy), hH, hNa⟩
+    · rintro ⟨hne, hH, hNa⟩
+      by_cases hNx : y ∈ Nx
+      · exact Or.inl ⟨hNa, hH, hNx⟩
+      · exact Or.inr ⟨hNa, hH, fun h ↦ h.elim (fun h ↦ hne h) (fun h ↦ hNx h.2)⟩
+  have hd : Disjoint (Na ∩ (H ∩ Nx)) (Na ∩ (H \ insert x (H ∩ Nx))) :=
+    Finset.disjoint_left.mpr fun y hy1 hy2 ↦
+      (Finset.mem_sdiff.mp (Finset.mem_inter.mp hy2).2).2
+        (Finset.mem_insert_of_mem (Finset.mem_inter.mp hy1).2)
+  rw [← Finset.card_union_of_disjoint hd, h1,
+    Finset.card_erase_add_one (Finset.mem_inter.mpr ⟨hxH, hxNa⟩)]
 
 private lemma srg_A_split_and_nonadj {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] {n : ℕ} (hn : 5 ≤ n)
@@ -843,12 +893,33 @@ private lemma shrikhande_clique_ge_six {V : Type*} [Fintype V] [DecidableEq V]
 private lemma card_inter_sdiff_insert_notMem {α : Type*} [DecidableEq α] {H A Ny : Finset α}
     {x : α} (hA : A ⊆ H) (hxNy : x ∉ Ny) :
     (Ny ∩ A).card + (Ny ∩ (H \ insert x A)).card = (H ∩ Ny).card := by
-  finset_card
+  have h1 : Ny ∩ A ∪ Ny ∩ (H \ insert x A) = H ∩ Ny := by
+    ext y
+    simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff, Finset.mem_insert]
+    constructor
+    · rintro (⟨hNy, hyA⟩ | ⟨hNy, hyH, _⟩)
+      · exact ⟨hA hyA, hNy⟩
+      · exact ⟨hyH, hNy⟩
+    · rintro ⟨hyH, hNy⟩
+      by_cases hyA : y ∈ A
+      · exact Or.inl ⟨hNy, hyA⟩
+      · exact Or.inr ⟨hNy, hyH, fun h ↦ h.elim (fun h ↦ hxNy (h ▸ hNy)) (fun h ↦ hyA h)⟩
+  have hd : Disjoint (Ny ∩ A) (Ny ∩ (H \ insert x A)) :=
+    Finset.disjoint_left.mpr fun y hy1 hy2 ↦
+      (Finset.mem_sdiff.mp (Finset.mem_inter.mp hy2).2).2
+        (Finset.mem_insert_of_mem (Finset.mem_inter.mp hy1).2)
+  rw [← Finset.card_union_of_disjoint hd, h1]
 
 private lemma eq_erase_erase_of_card_two {α : Type*} [DecidableEq α] {B N : Finset α} {b b' : α}
     (hB : B.card = 4) (hN : (N ∩ B).card = 2) (hb : b ∈ B) (hb' : b' ∈ B) (hne : b ≠ b')
     (hnb : b ∉ N) (hnb' : b' ∉ N) : N ∩ B = (B.erase b).erase b' := by
-  finset_card
+  have hsub : N ∩ B ⊆ (B.erase b).erase b' := fun x hx ↦
+    Finset.mem_erase.mpr
+      ⟨fun h ↦ hnb' (h ▸ (Finset.mem_inter.mp hx).1),
+        Finset.mem_erase.mpr ⟨fun h ↦ hnb (h ▸ (Finset.mem_inter.mp hx).1),
+          (Finset.mem_inter.mp hx).2⟩⟩
+  have hc := card_erase_erase hb hb' hne
+  exact Finset.eq_of_subset_of_card_le hsub (by omega)
 
 private lemma shrikhande_clique_eq_five {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -945,7 +1016,11 @@ private lemma isClique_neighborFinset_inter_of_srg {V : Type*} [Fintype V] [Deci
   have hA_card : A.card = n - 2 := hl p x hpx
   have hB_card : B.card = n - 1 := by
     have hH := hreg p
-    finset_card
+    have h1 := Finset.card_sdiff_add_card_eq_card
+      (Finset.insert_subset hxH (Finset.inter_subset_left : A ⊆ H))
+    rw [Finset.card_insert_of_notMem hxA, hA_card, hH] at h1
+    change (H \ insert x (H ∩ G.neighborFinset x)).card = n - 1
+    omega
   have hy_A_le : ∀ y ∈ B, (G.neighborFinset y ∩ A).card ≤ 1 := fun y hy ↦ by
     obtain ⟨hyH, hy_not⟩ := Finset.mem_sdiff.mp hy
     have hyx : y ≠ x := fun h ↦ hy_not (Finset.mem_insert.mpr (Or.inl h))
@@ -955,8 +1030,17 @@ private lemma isClique_neighborFinset_inter_of_srg {V : Type*} [Fintype V] [Deci
     have hp_xy : p ∈ G.neighborFinset x ∩ G.neighborFinset y :=
       Finset.mem_inter.mpr ⟨(nf_iff G).mpr hpx.symm, (nf_iff G).mpr ((nf_iff G).mp hyH).symm⟩
     have hmxy := hm x y hyx.symm hnot
-    clear hxH hxA hA_card hB_card hy hyH hy_not hyx hnot
-    finset_card
+    have hsub : insert p (G.neighborFinset y ∩ A) ⊆ G.neighborFinset x ∩ G.neighborFinset y :=
+      fun w hw ↦ by
+        rcases Finset.mem_insert.mp hw with rfl | hw
+        · exact hp_xy
+        · exact Finset.mem_inter.mpr
+            ⟨(Finset.mem_inter.mp (Finset.mem_inter.mp hw).2).2, (Finset.mem_inter.mp hw).1⟩
+    have hpA : p ∉ G.neighborFinset y ∩ A := fun h ↦
+      hp_not_H (Finset.mem_inter.mp (Finset.mem_inter.mp h).2).1
+    have hle := Finset.card_le_card hsub
+    rw [Finset.card_insert_of_notMem hpA, hmxy] at hle
+    omega
   have he_AB : ∑ a ∈ A, (G.neighborFinset a ∩ B).card ≤ n - 1 := by
     rw [sum_inter_card_comm]
     calc ∑ y ∈ B, (G.neighborFinset y ∩ A).card ≤ ∑ _y ∈ B, 1 :=
@@ -1011,10 +1095,27 @@ private lemma isClique_opposite_of_nClique {V : Type*} [Fintype V] [DecidableEq 
     (hQ_clique hq (Finset.mem_of_mem_erase hy) (Finset.mem_erase.mp hy).left.symm)
   have hq_not_Nq : q ∉ G.neighborFinset q := G.notMem_neighborFinset_self q
   have hreg_q := hreg q
-  have hRq_card : Rq.card = n - 1 := by finset_card
-  have hcard_ins : (insert q Rq).card = n := by finset_card
-  have hinter : insert q Rq ∩ Q = {q} := by finset_card
-  obtain ⟨y₀, hy₀⟩ : (Q.erase q).Nonempty := by finset_card
+  have hRq_card : Rq.card = n - 1 := by
+    have h1 := Finset.card_sdiff_add_card_eq_card hQ_sub
+    have h2 := Finset.card_erase_add_one hq
+    change (G.neighborFinset q \ Q.erase q).card = n - 1
+    omega
+  have hcard_ins : (insert q Rq).card = n := by
+    rw [Finset.card_insert_of_notMem (fun h ↦ hq_not_Nq (Finset.mem_sdiff.mp h).1), hRq_card]
+    omega
+  have hinter : insert q Rq ∩ Q = {q} := by
+    ext w
+    simp only [Finset.mem_inter, Finset.mem_insert, Finset.mem_sdiff, Finset.mem_erase,
+      Finset.mem_singleton, Rq]
+    constructor
+    · rintro ⟨rfl | ⟨_, hnot⟩, hwQ⟩
+      · rfl
+      · by_contra hne
+        exact hnot ⟨hne, hwQ⟩
+    · rintro rfl
+      exact ⟨Or.inl rfl, hq⟩
+  obtain ⟨y₀, hy₀⟩ : (Q.erase q).Nonempty :=
+    Finset.card_pos.mp (by have := Finset.card_erase_add_one hq; omega)
   have hy₀_adj : G.Adj q y₀ := (nf_iff G).mp (hQ_sub hy₀)
   have hCy₀_eq : insert y₀ (G.neighborFinset q ∩ G.neighborFinset y₀) = Q.erase q :=
     (erase_eq_insert_of_subset_card (fun w hw ↦ by
@@ -1076,12 +1177,16 @@ private lemma two_nCliques_eq_of_inter_two {V : Type*} [Fintype V] [DecidableEq 
           (nf_iff G).mpr (hC hv (Finset.mem_of_mem_erase (Finset.mem_erase.mp hw).right)
             (Finset.mem_erase.mp hw).left.symm)⟩
     have hlu := hl u v hadj
-    clear hc₁ hc₂ hu₁ hu₂ hv₁ hv₂ hC₁ hC₂
-    generalize G.neighborFinset u ∩ G.neighborFinset v = I at hsub hlu ⊢
-    finset_card
+    have h1 := card_erase_erase hu hv huv
+    exact Finset.eq_of_subset_of_card_le hsub (by omega)
   have heq := (erase_eq hC₁ hc₁ hu₁ hv₁).trans (erase_eq hC₂ hc₂ hu₂ hv₂).symm
-  clear erase_eq hl hC₁ hC₂ hc₁ hc₂ hadj
-  finset_card
+  ext w
+  by_cases hwu : w = u
+  · subst hwu; simp [hu₁, hu₂]
+  · by_cases hwv : w = v
+    · subst hwv; simp [hv₁, hv₂]
+    · have := Finset.ext_iff.mp heq w
+      simpa [Finset.mem_erase, hwu, hwv] using this
 
 private lemma opp_pairwiseDisjoint {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] {n : ℕ}
@@ -1259,7 +1364,7 @@ theorem exists_extend_mols_sub_three_to_sub_one {α : Type*} [Fintype α]
     (hne4 : Fintype.card α ≠ 4) {F : Fin (Fintype.card α - 3) → LatinSquare α}
     (hF : AreMutuallyOrthogonal F) :
     ∃ G : Fin (Fintype.card α - 1) → LatinSquare α,
-      AreMutuallyOrthogonal G ∧ ∀ r : Fin (Fintype.card α - 3), G ⟨r.1, by omega⟩ = F r := by
+      AreMutuallyOrthogonal G ∧ ∀ r : Fin (Fintype.card α - 3), G ⟨r.val, by omega⟩ = F r := by
   have of_prime : ∀ {p : ℕ}, Nat.Prime p → Fintype.card α = p → p ≤ 3 →
       ∃ G : Fin (Fintype.card α - 1) → LatinSquare α,
         AreMutuallyOrthogonal G ∧ ∀ r : Fin (Fintype.card α - 3), G ⟨r.val, by omega⟩ = F r := by
@@ -1318,14 +1423,14 @@ theorem not_exists_extend_add_zmod_four :
       ¬ ∃ G : Fin (Fintype.card (ZMod 4) - 1) → LatinSquare (ZMod 4),
           AreMutuallyOrthogonal G ∧
             ∀ r : Fin (Fintype.card (ZMod 4) - 3),
-              G ⟨r.1, by omega⟩ = LatinSquare.add (ZMod 4) := by
+              G ⟨r.val, by omega⟩ = LatinSquare.add (ZMod 4) := by
   refine ⟨fun j k hjk ↦ ?_, ?_⟩
   · have hcard : Fintype.card (ZMod 4) = 4 := ZMod.card 4
     have := j.isLt; have := k.isLt
     exact (hjk (Fin.ext (by omega))).elim
   · rintro ⟨G, hG, hExt⟩
     let r₀ : Fin (Fintype.card (ZMod 4) - 3) := ⟨0, by rw [ZMod.card 4]; decide⟩
-    let k₀ : Fin (Fintype.card (ZMod 4) - 1) := ⟨r₀.1, by omega⟩
+    let k₀ : Fin (Fintype.card (ZMod 4) - 1) := ⟨r₀.val, by omega⟩
     let k₁ : Fin (Fintype.card (ZMod 4) - 1) := ⟨1, by rw [ZMod.card 4]; decide⟩
     have hne : k₀ ≠ k₁ := fun h ↦ by
       have hv := congrArg Fin.val h

@@ -117,7 +117,7 @@ private theorem saks_lemma_aux [Finite ι] {T : SimpleGraph ι} (hT : T.IsTree)
         exact ⟨fun hx ↦ hsub_U t₀ ht₀ hx, fun hx ↦ Set.mem_singleton_iff.1 (hU_eq ▸ hx) ▸
             ht_mem t₀ ht₀⟩
     · -- Choose `f ∈ E_U` minimizing `μ f`
-      have hE_ne : E_U.Nonempty := Finset.nonempty_iff_ne_empty.2 hE_empty
+      have hE_ne : E_U.Nonempty := Finset.ne_empty_iff_nonempty.1 hE_empty
       obtain ⟨f, hf_mem, hf_min⟩ := E_U.exists_min_image μ hE_ne
       have hf_filter := (Finset.mem_filter.1 hf_mem).2
       rcases f with ⟨u₁, u₂⟩
@@ -1091,7 +1091,7 @@ theorem isLocation_inter_part {G : Hypergraph α β}
     dsimp only
     rw [hord_eq]
     exact separationOrder_le_locationOrder henl.isLocation_right (henl.part_subset hp hq)
-  · rw [Set.not_nonempty_iff_eq_empty.1 hne, csSup_empty]
+  · rw [Set.not_nonempty_iff_eq_empty.1 hne, sSup_empty]
     exact Nat.zero_le _
 
 private theorem isLocation_part_union_swap {G : Hypergraph α β}

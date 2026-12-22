@@ -44,6 +44,12 @@ Predictive Control (MPC) on canonical `Matrix` carriers over $\mathbb{R}$:
   `SteadyStateMPC.optimal_cost_decrease`, `SteadyStateMPC.optimal_cost_antitone`.
 - `SteadyStateMPC.continuous_cost`, `SteadyStateMPC.exists_isOptimal_of_isFeasible`.
 - `SteadyStateMPC.tendsto_closedLoop_of_isOptimal`.
+
+## References
+
+* Mohsen Amiri, Mehdi Hosseinzadeh, *Closed-Loop Model Identification and MPC-based Navigation
+  of Quadcopters: A Case Study of Parrot Bebop 2*, arXiv:2404.07267 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -63,17 +69,17 @@ variable {n_x n_u n_y n_θ : Type*} [Fintype n_x] [Fintype n_u] [Fintype n_y] [F
 step and appending `v : n_u → ℝ` at the final index `N - 1`. -/
 def shiftControl {n_u : Type*} {N : ℕ} (u : Fin N → (n_u → ℝ)) (v : n_u → ℝ) :
     Fin N → (n_u → ℝ) :=
-  fun s ↦ if h : s.1 + 1 < N then u ⟨s.1 + 1, h⟩ else v
+  fun s ↦ if h : s.val + 1 < N then u ⟨s.val + 1, h⟩ else v
 
 /-- Definitional formula for `SteadyStateMPC.shiftControl`. -/
 theorem shiftControl_def {n_u : Type*} {N : ℕ} (u : Fin N → (n_u → ℝ)) (v : n_u → ℝ) :
-    shiftControl u v = fun s ↦ if h : s.1 + 1 < N then u ⟨s.1 + 1, h⟩ else v := rfl
+    shiftControl u v = fun s ↦ if h : s.val + 1 < N then u ⟨s.val + 1, h⟩ else v := rfl
 
 /-- For indices `s` with `s.1 + 1 < N`, `shiftControl u v s` equals `u ⟨s.1 + 1, h⟩`. -/
 @[simp, grind =]
 lemma shiftControl_of_lt {n_u : Type*} {N : ℕ} (u : Fin N → (n_u → ℝ)) (v : n_u → ℝ)
-    {s : Fin N} (h : s.1 + 1 < N) :
-    shiftControl u v s = u ⟨s.1 + 1, h⟩ := by
+    {s : Fin N} (h : s.val + 1 < N) :
+    shiftControl u v s = u ⟨s.val + 1, h⟩ := by
   simp [shiftControl, h]
 
 /-- At the final index `N - 1` (for `0 < N`), `shiftControl u v` evaluates to `v`. -/
@@ -138,9 +144,9 @@ theorem isFeasible_shiftControl [DecidableEq n_u] {sys : TrackingPlant n_x n_u n
   let xN := predState sys x u sys.N
   let v := terminalControl sys xN θ
   refine (isFeasible_iff).mpr ⟨fun s ↦ ?_, ?_⟩
-  · by_cases hs : s.1 + 1 < sys.N
+  · by_cases hs : s.val + 1 < sys.N
     · rw [shiftControl_of_lt u v hs]
-      exact hfeas.control_mem ⟨s.1 + 1, hs⟩
+      exact hfeas.control_mem ⟨s.val + 1, hs⟩
     · have hs_lt := s.isLt
       have hs_eq : s = ⟨sys.N - 1, Nat.sub_lt hN Nat.one_pos⟩ := by
         ext
@@ -208,7 +214,7 @@ section CostDecrease
 variable {n_x n_u n_y n_θ : Type*} [Fintype n_x] [Fintype n_u] [Fintype n_y] [Fintype n_θ]
 
 private lemma sum_fin_eq_of_add_one {M : ℕ} {N : ℕ} (hN : M + 1 = N) (f : Fin N → ℝ) :
-    (∑ s : Fin N, f s) = ∑ i : Fin (M + 1), f ⟨i.1, hN ▸ i.isLt⟩ := by
+    (∑ s : Fin N, f s) = ∑ i : Fin (M + 1), f ⟨i.val, hN ▸ i.isLt⟩ := by
   subst hN
   rfl
 
@@ -231,37 +237,37 @@ theorem cost_shiftControl_eq [DecidableEq n_x] [DecidableEq n_u]
   have hM : M + 1 = sys.N := Nat.sub_add_cancel hN
   have hsum_x' :
       (∑ s : Fin sys.N, quadForm sys.Qx (predState sys x' (shiftControl u v) s - sys.M *ᵥ θ)) =
-        (∑ i : Fin M, quadForm sys.Qx (predState sys x u (i.1 + 1) - sys.M *ᵥ θ)) +
+        (∑ i : Fin M, quadForm sys.Qx (predState sys x u (i.val + 1) - sys.M *ᵥ θ)) +
           quadForm sys.Qx (xN - sys.M *ᵥ θ) := by
     rw [sum_fin_eq_of_add_one hM, Fin.sum_univ_castSucc]
     congr 1
     · refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hi : (Fin.castSucc i).1 ≤ sys.N - 1 := by simp; omega
+      have hi : (Fin.castSucc i).val ≤ sys.N - 1 := by simp; omega
       rw [predState_shiftControl_of_lt sys hN u v rfl hi, Fin.val_castSucc]
     · rw [Fin.val_last, predState_shiftControl_of_lt sys hN u v rfl le_rfl, hM]
   have hsum_x :
       (∑ s : Fin sys.N, quadForm sys.Qx (predState sys x u s - sys.M *ᵥ θ)) =
         quadForm sys.Qx (x - sys.M *ᵥ θ) +
-          ∑ i : Fin M, quadForm sys.Qx (predState sys x u (i.1 + 1) - sys.M *ᵥ θ) := by
+          ∑ i : Fin M, quadForm sys.Qx (predState sys x u (i.val + 1) - sys.M *ᵥ θ) := by
     rw [sum_fin_eq_of_add_one hM, Fin.sum_univ_succ]
     congr 1
   have hsum_u' :
       (∑ s : Fin sys.N, quadForm sys.Qu (shiftControl u v s - sys.W *ᵥ θ)) =
-        (∑ i : Fin M, quadForm sys.Qu (u ⟨i.1 + 1, by omega⟩ - sys.W *ᵥ θ)) +
+        (∑ i : Fin M, quadForm sys.Qu (u ⟨i.val + 1, by omega⟩ - sys.W *ᵥ θ)) +
           quadForm sys.Qu (v - sys.W *ᵥ θ) := by
     rw [sum_fin_eq_of_add_one hM, Fin.sum_univ_castSucc]
     congr 1
     · refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hi : (Fin.castSucc i).1 + 1 < sys.N := by simp; omega
+      have hi : (Fin.castSucc i).val + 1 < sys.N := by simp; omega
       rw [shiftControl_of_lt u v hi]
       simp [Fin.val_castSucc]
-    · have hlast : (⟨(Fin.last M).1, hM ▸ (Fin.last M).isLt⟩ : Fin sys.N) =
+    · have hlast : (⟨(Fin.last M).val, hM ▸ (Fin.last M).isLt⟩ : Fin sys.N) =
           ⟨sys.N - 1, Nat.sub_lt hN Nat.one_pos⟩ := rfl
       rw [hlast, shiftControl_last hN u v]
   have hsum_u :
       (∑ s : Fin sys.N, quadForm sys.Qu (u s - sys.W *ᵥ θ)) =
         quadForm sys.Qu (u ⟨0, hN⟩ - sys.W *ᵥ θ) +
-          ∑ i : Fin M, quadForm sys.Qu (u ⟨i.1 + 1, by omega⟩ - sys.W *ᵥ θ) := by
+          ∑ i : Fin M, quadForm sys.Qu (u ⟨i.val + 1, by omega⟩ - sys.W *ᵥ θ) := by
     rw [sum_fin_eq_of_add_one hM, Fin.sum_univ_succ]
     rfl
   have hterm :
@@ -428,7 +434,7 @@ theorem continuous_cost (sys : TrackingPlant n_x n_u n_y n_θ) (r : n_y → ℝ)
   have h1 : Continuous (fun p : (n_θ → ℝ) × (Fin sys.N → (n_u → ℝ)) ↦
       ∑ s : Fin sys.N, quadForm sys.Qx (predState sys x p.2 s - sys.M *ᵥ p.1)) :=
     continuous_sum Finset.univ _ fun s _ ↦ (continuous_quadForm sys.Qx).comp
-      (((continuous_predState_joint sys s.1).comp (hx_const.prodMk hu)).sub hMθ)
+      (((continuous_predState_joint sys s.val).comp (hx_const.prodMk hu)).sub hMθ)
   have h2 : Continuous (fun p : (n_θ → ℝ) × (Fin sys.N → (n_u → ℝ)) ↦
       ∑ s : Fin sys.N, quadForm sys.Qu (p.2 s - sys.W *ᵥ p.1)) :=
     continuous_sum Finset.univ _ fun s _ ↦
@@ -665,7 +671,7 @@ private lemma tendsto_cost_joint (sys : TrackingPlant n_x n_u n_y n_θ) (r : n_y
       (𝓝 (∑ s : Fin sys.N, quadForm sys.Qx (predState sys x₀ u₀ s - sys.M *ᵥ θ₀))) :=
     tendsto_sum Finset.univ _ _ fun s _ ↦
       ((continuous_quadForm sys.Qx).tendsto _).comp
-        ((tendsto_predState_joint sys s.1 hx hu).sub hMθ)
+        ((tendsto_predState_joint sys s.val hx hu).sub hMθ)
   have h2 : Tendsto (fun a ↦ ∑ s : Fin sys.N,
       quadForm sys.Qu (fu a s - sys.W *ᵥ fθ a)) l
       (𝓝 (∑ s : Fin sys.N, quadForm sys.Qu (u₀ s - sys.W *ᵥ θ₀))) :=
@@ -929,7 +935,7 @@ theorem tendsto_closedLoop_of_isOptimal [DecidableEq n_x] [DecidableEq n_u]
               quadForm sys.Qx (predState sys (sys.M *ᵥ θ_bar) u_cand s - sys.M *ᵥ θ_ε)) =
             ∑ _ : Fin sys.N, ε ^ 2 * quadForm sys.Qx (sys.M *ᵥ θ_bar - x_des) := by
         refine Finset.sum_congr rfl fun s _ ↦ ?_
-        rw [hpred_steady s.1 s.isLt.le, hM_diff, quadForm_smul]
+        rw [hpred_steady s.val s.isLt.le, hM_diff, quadForm_smul]
       have hsum_u_eq :
           (∑ s : Fin sys.N, quadForm sys.Qu (u_cand s - sys.W *ᵥ θ_ε)) = 0 := by
         refine Finset.sum_eq_zero fun s _ ↦ ?_

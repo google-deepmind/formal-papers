@@ -49,6 +49,11 @@ stability, `ℓ¹` RKHS membership, concrete witnesses, and parameter-boundary s
   `RKHS.isMercerKernel_dcKernel_half_third`, `RKHS.isStableKernel_dcKernel_half_third`,
   `RKHS.isMercerKernel_ssKernel_half`, `RKHS.isStableKernel_ssKernel_half`,
   `RKHS.not_isStableKernel_tcKernel_one`, `RKHS.not_isMercerKernel_dcKernel_half_two`.
+
+## References
+
+* Mohammad Khosravi, Roy S. Smith, *Regularized Identification with Internal Positivity
+  Side-Information*, arXiv:2111.00407 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -251,12 +256,14 @@ theorem isMercerKernel_dcKernel {β γ : ℝ} (hβ : 0 ≤ β) (hγ : |γ| ≤ 1
           omega
       rw [heq]
       exact TauCeti.posSemidef_prod_symmDiff (𝕜 := ℝ) Finset.range (fun _ ↦ hγ)
+    let v : ℕ → ℝ := fun s ↦ Real.sqrt β ^ s
     have heq : Matrix.of (dcKernel β γ) =
-        fun s t : ℕ ↦ (star (Real.sqrt β ^ s) * Real.sqrt β ^ t) * γ ^ (s - t : ℤ).natAbs := by
+        (Matrix.vecMulVec (star v) v).hadamard (fun s t : ℕ ↦ γ ^ (s - t : ℤ).natAbs) := by
       ext s t
-      rw [Matrix.of_apply, dcKernel_eq_sqrt_mul hβ, star_trivial]
+      rw [Matrix.of_apply, dcKernel_eq_sqrt_mul hβ]
+      simp [v, Matrix.hadamard, Matrix.vecMulVec]
     rw [heq]
-    exact (TauCeti.posSemidef_rankOne (fun s : ℕ ↦ Real.sqrt β ^ s)).hadamard hsymmDiff
+    exact (Matrix.posSemidef_vecMulVec_star_self v).hadamard hsymmDiff
 
 private lemma intervalIntegral_max_sub_mul_max_sub {a b : ℝ}
     (ha0 : 0 ≤ a) (hab : a ≤ b) (hb1 : b ≤ 1) :

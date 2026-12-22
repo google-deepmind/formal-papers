@@ -3,45 +3,48 @@ module
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.BoundedVariation.Perimeter
 public import TauCeti.Analysis.BoundedVariation.VariationMeasure
-public import TauCeti.MeasureTheory.Covering.EssentialBoundary
+public import TauCeti.Geometry.Euclidean.Volume.SurfaceArea
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Ball
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.LineSection
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Real
 
 import Mathlib.Analysis.Convex.Gauge
-import Mathlib.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.BoundedVariation.Ball
 import TauCeti.Analysis.BoundedVariation.Coarea
-import TauCeti.Analysis.BoundedVariation.Convex
 import TauCeti.Analysis.BoundedVariation.Dilation
 import TauCeti.Analysis.BoundedVariation.Translation
 import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Convex.Gauge.Basic
 import TauCeti.Analysis.Convex.Measure
-import TauCeti.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import TauCeti.Analysis.InnerProductSpace.NormDet.Compression
+import TauCeti.Analysis.InnerProductSpace.NormDet.Derivative
+import TauCeti.Analysis.InnerProductSpace.NormDet.Hyperplane
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 import TauCeti.MeasureTheory.Function.Coarea.Basic
 import TauCeti.MeasureTheory.Function.Coarea.Eilenberg
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # Perimeter and Boundary Hausdorff Measure of Convex Sets
 
 This module identifies the De Giorgi distributional perimeter `TauCeti.perimeter volume U Ω` of any
-open convex set `Ω` (bounded or unbounded, in any finite-dimensional real inner product space `E`)
-with the `(dim E - 1)`-dimensional Euclidean Hausdorff measure `μHE[dim E - 1] (frontier Ω ∩ U)` of
-its topological boundary, and deduces inclusion monotonicity of boundary Hausdorff measure, upper
-Ahlfors regularity on balls, equality of the essential and topological boundaries, and
-identification of the distributional variation measure `|Dχ_Ω|` with
-`μHE[dim E - 1].restrict (frontier Ω)`.
+open convex set `Ω` (bounded or unbounded, in any finite-dimensional real inner product space `E`,
+including dimensions `0` and `1`) with the `(dim E - 1)`-dimensional Euclidean Hausdorff measure
+`μHE[dim E - 1] (frontier Ω ∩ U)` of its topological boundary, and deduces upper Ahlfors regularity
+on balls, open-set equality of the essential and topological boundaries, and identification of the
+distributional variation measure `|Dχ_Ω|` with `μHE[dim E - 1].restrict (frontier Ω)`.
 
 ## Proof outline
 
-1. **Frontier localization of perimeter** (`MeasureTheory.perimeter_eq_zero_of_disjoint_frontier`,
-   `MeasureTheory.perimeter_congr_of_inter_frontier_eq`): On an open set disjoint from `frontier s`,
-   `s` agrees with `univ` on `interior s` and with `∅` on `(closure s)ᶜ`, so subadditivity on open
-   sets forces `P(s; W) = 0`. Hence `P(s; U)` depends only on `U ∩ frontier s`.
-2. **Gauge coarea identification** (`Convex.perimeter_eq_euclideanHausdorffMeasure_frontier_inter`):
+1. **Frontier localization of perimeter** (`MeasureTheory.perimeter_congr_of_inter_frontier_eq`):
+   By `TauCeti.perimeter_eq_of_frontier_inter_subset`, `P(s; U)` depends only on
+   `U ∩ frontier s`.
+2. **Gauge coarea identification**
+   (`Convex.perimeter_eq_euclideanHausdorffMeasure_frontier_inter_of_isOpen`):
    After translating an interior point to `0`, the Minkowski gauge `g = gauge Ω` is globally
    Lipschitz, positively `1`-homogeneous, satisfies `frontier Ω = {g = 1}`, and has surjective
    Fréchet derivative at every differentiability point with `g x > 0`
@@ -51,34 +54,28 @@ identification of the distributional variation measure `|Dχ_Ω|` with
    formula (`lintegral_euclideanHausdorffMeasure_inter_preimage_eq_lintegral_normDet_adjoint_fderiv`
    in `MeasureTheory`) yield the same gradient integral `∫⁻ x in A_U, ‖fderiv ℝ g x‖ₑ`. Scaling
    homogeneity pulls out the common positive finite factor `∫⁻ t in Ioo 1 2, t ^ (n - 1)`,
-   identifying `P(Ω; U) = μHE[n - 1] (frontier Ω ∩ U)` directly, even for unbounded `Ω` and infinite
-   perimeter.
-3. **Monotonicity and upper Ahlfors regularity**: Combining the identification with
-   `Convex.perimeter_le_of_subset` and `TauCeti.perimeter_ball` gives
-   `μHE[n - 1] (frontier A) ≤ μHE[n - 1] (frontier B)` under convex inclusion `A ⊆ B` with `B`
-   bounded, and `μHE[n - 1] (frontier Ω ∩ ball c r) ≤ n * ω_n * r ^ (n - 1)` for every open convex
-   `Ω`, center `c`, and radius `r > 0`.
+   identifying `P(Ω; U) = μHE[n - 1] (frontier Ω ∩ U)` directly, even for unbounded `Ω`, infinite
+   perimeter, and dimension `≤ 1`.
+3. **Upper Ahlfors regularity and variation measure**: Combining the identification with
+   `Convex.euclideanHausdorffMeasure_frontier_le` and `TauCeti.perimeter_ball` gives
+   `μHE[n - 1] (frontier Ω ∩ ball c r) ≤ n * ω_n * r ^ (n - 1)` for every open convex `Ω`,
+   center `c`, and radius `r > 0`, as well as local finiteness and identification of `|Dχ_Ω|`.
 
 ## Main declarations
 
-- `frontier_inter_isOpen_subset`, `frontier_inter_isOpen_inter_eq`: frontier localization under
-  intersection with an open set.
-- `MeasureTheory.perimeter_eq_zero_of_disjoint_frontier`,
-  `MeasureTheory.perimeter_congr_of_inter_frontier_eq`: De Giorgi perimeter depends only on the
+- `frontier_inter_isOpen_subset`: frontier localization under intersection with an open set.
+- `MeasureTheory.perimeter_congr_of_inter_frontier_eq`: De Giorgi perimeter depends only on the
   intersection of the open domain with `frontier s`.
-- `Convex.essentialBoundary_eq_frontier`,
-  `Convex.essentialBoundary_eq_frontier_of_nonempty_interior`: the essential boundary of a convex
-  set with nonempty interior (or any open convex set) equals its topological frontier.
-- `Convex.perimeter_eq_euclideanHausdorffMeasure_frontier_inter`,
-  `Convex.perimeter_eq_euclideanHausdorffMeasure_frontier`,
+- `Convex.essentialBoundary_eq_frontier_of_isOpen`: the essential boundary of any open convex set
+  (including `∅`) equals its topological frontier.
+- `Convex.perimeter_eq_euclideanHausdorffMeasure_frontier_inter_of_isOpen`,
+  `Convex.perimeter_eq_euclideanHausdorffMeasure_frontier_of_isOpen`,
   `Convex.perimeter_eq_euclideanHausdorffMeasure_frontier_inter_of_nonempty_interior`,
   `Convex.perimeter_eq_euclideanHausdorffMeasure_frontier_of_nonempty_interior`: exact identity
-  `TauCeti.perimeter volume U Ω = μHE[finrank ℝ E - 1] (frontier Ω ∩ U)`.
+  `TauCeti.perimeter volume U Ω = μHE[finrank ℝ E - 1] (frontier Ω ∩ U)` in all dimensions for
+  bounded or unbounded convex sets.
 - `Convex.map_variationMeasure_eq_euclideanHausdorffMeasure_restrict_frontier`: identification of
   the distributional perimeter measure `|Dχ_Ω|` with `μHE[finrank ℝ E - 1].restrict (frontier Ω)`.
-- `Convex.euclideanHausdorffMeasure_frontier_le_of_subset`,
-  `Convex.euclideanHausdorffMeasure_frontier_le_of_isOpen_of_subset`: monotonicity of boundary
-  Hausdorff measure under convex inclusion.
 - `Convex.euclideanHausdorffMeasure_frontier_inter_ball_le_frontier_ball`,
   `Convex.euclideanHausdorffMeasure_frontier_inter_ball_le_sphere`,
   `Convex.euclideanHausdorffMeasure_frontier_inter_ball_le`,
@@ -88,6 +85,12 @@ identification of the distributional variation measure `|Dχ_Ω|` with
   `Convex.euclideanHausdorffMeasure_frontier_halfSpace_inter_ball_le_euclideanFinTwo`,
   `Convex.not_perimeter_eq_euclideanHausdorffMeasure_frontier_segment_euclideanFinTwo`:
   non-vacuity and sharpness witnesses in `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Olivier Pironneau, Pierre-Henri Tournier, *Simulation of the 3D Radiative Transfer with
+  Anisotropic Scattering for Convective Trails*, arXiv:2306.05833 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -106,22 +109,8 @@ variable {X : Type*} [TopologicalSpace X]
 /-- Intersecting a set with an open set `U` preserves every boundary point lying in `U`:
 `frontier s ∩ U ⊆ frontier (s ∩ U)`. -/
 theorem frontier_inter_isOpen_subset {s U : Set X} (hU : IsOpen U) :
-    frontier s ∩ U ⊆ frontier (s ∩ U) := by
-  rintro x ⟨⟨hxcl, hxint⟩, hxU⟩
-  refine ⟨mem_closure_iff.2 fun V hV hxV ↦ ?_, fun hmem ↦ hxint ?_⟩
-  · obtain ⟨y, hyVU, hys⟩ := mem_closure_iff.1 hxcl (V ∩ U) (hV.inter hU) ⟨hxV, hxU⟩
-    exact ⟨y, hyVU.1, hys, hyVU.2⟩
-  · rw [interior_inter] at hmem
-    exact hmem.1
-
-/-- Inside an open set `U`, the frontier of `s ∩ U` coincides with `frontier s ∩ U`. -/
-theorem frontier_inter_isOpen_inter_eq {s U : Set X} (hU : IsOpen U) :
-    frontier (s ∩ U) ∩ U = frontier s ∩ U := by
-  refine Subset.antisymm ?_ (subset_inter (frontier_inter_isOpen_subset hU) inter_subset_right)
-  rintro x ⟨⟨hxcl, hxint⟩, hxU⟩
-  refine ⟨⟨closure_mono inter_subset_left hxcl, fun hmem ↦ hxint ?_⟩, hxU⟩
-  rw [interior_inter, hU.interior_eq]
-  exact ⟨hmem, hxU⟩
+    frontier s ∩ U ⊆ frontier (s ∩ U) :=
+  (frontier_inter_open_inter hU).symm.subset.trans inter_subset_left
 
 end FrontierLocalization
 
@@ -132,80 +121,19 @@ namespace MeasureTheory
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
-/-- If an open set `W` is disjoint from `frontier s`, then `s` has perimeter zero in `W`. -/
-theorem perimeter_eq_zero_of_disjoint_frontier {s : Set E} {W : Opens E}
-    (hs : NullMeasurableSet s μ) (hW : Disjoint (W : Set E) (frontier s)) :
-    TauCeti.perimeter μ W s = 0 := by
-  let W₁ : Opens E := W ⊓ ⟨interior s, isOpen_interior⟩
-  let W₂ : Opens E := W ⊓ ⟨(closure s)ᶜ, isClosed_closure.isOpen_compl⟩
-  have hsup : W₁ ⊔ W₂ = W := by
-    ext x
-    simp only [Opens.coe_sup, Opens.coe_inf, Opens.coe_mk, mem_union, mem_inter_iff, mem_compl_iff,
-      W₁, W₂]
-    refine ⟨fun hx ↦ hx.elim And.left And.left, fun hxW ↦ ?_⟩
-    by_cases hxi : x ∈ interior s
-    · exact Or.inl ⟨hxW, hxi⟩
-    · refine Or.inr ⟨hxW, fun hxc ↦ ?_⟩
-      exact hW.le_bot ⟨hxW, hxc, hxi⟩
-  have h1 : TauCeti.perimeter μ W₁ s = 0 := by
-    have heq : s ∩ (W₁ : Set E) = univ ∩ (W₁ : Set E) := by
-      ext x
-      simp only [mem_inter_iff, mem_univ, true_and, and_iff_right_iff_imp, W₁, Opens.coe_inf,
-        Opens.coe_mk]
-      exact fun hx ↦ interior_subset hx.2
-    rw [TauCeti.perimeter_congr_of_inter_eq heq, TauCeti.perimeter_univ]
-  have h2 : TauCeti.perimeter μ W₂ s = 0 := by
-    have heq : s ∩ (W₂ : Set E) = ∅ ∩ (W₂ : Set E) := by
-      ext x
-      simp only [mem_inter_iff, mem_empty_iff_false, false_and, iff_false, not_and, W₂,
-        Opens.coe_inf, Opens.coe_mk, mem_compl_iff]
-      exact fun hxs _ hxnc ↦ hxnc (subset_closure hxs)
-    rw [TauCeti.perimeter_congr_of_inter_eq heq, TauCeti.perimeter_empty]
-  have hli : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) (W₁ ⊔ W₂ : Opens E) μ :=
-    locallyIntegrableOn_indicator_const (hs.mono Measure.restrict_le_self) 1
-  have hle : TauCeti.perimeter μ W s ≤ TauCeti.perimeter μ W₁ s + TauCeti.perimeter μ W₂ s := by
-    rw [← hsup, TauCeti.perimeter_def, TauCeti.perimeter_def, TauCeti.perimeter_def]
-    exact TauCeti.totalVariationOn_sup_le hli
-  exact nonpos_iff_eq_zero.1 (hle.trans_eq (by rw [h1, h2, add_zero]))
-
-private lemma perimeter_eq_of_subset_inter_frontier {s : Set E} {U W : Opens E}
-    (hs : NullMeasurableSet s μ) (hWU : W ≤ U) (hfront : (U : Set E) ∩ frontier s ⊆ W) :
-    TauCeti.perimeter μ U s = TauCeti.perimeter μ W s := by
-  refine le_antisymm ?_ (TauCeti.perimeter_mono hWU)
-  let U' : Opens E := U ⊓ ⟨(frontier s)ᶜ, isClosed_frontier.isOpen_compl⟩
-  have hsup : W ⊔ U' = U := by
-    ext x
-    simp only [Opens.coe_sup, Opens.coe_inf, Opens.coe_mk, mem_union, mem_inter_iff, mem_compl_iff,
-      U']
-    refine ⟨fun hx ↦ hx.elim (fun h ↦ hWU h) And.left, fun hxU ↦ ?_⟩
-    by_cases hxf : x ∈ frontier s
-    · exact Or.inl (hfront ⟨hxU, hxf⟩)
-    · exact Or.inr ⟨hxU, hxf⟩
-  have hdisj : Disjoint (U' : Set E) (frontier s) :=
-    Set.disjoint_left.2 fun _ hx hxf ↦ hx.2 hxf
-  have h0 : TauCeti.perimeter μ U' s = 0 := perimeter_eq_zero_of_disjoint_frontier hs hdisj
-  have hli : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) (W ⊔ U' : Opens E) μ :=
-    locallyIntegrableOn_indicator_const (hs.mono Measure.restrict_le_self) 1
-  calc TauCeti.perimeter μ U s
-      = TauCeti.perimeter μ (W ⊔ U') s := by rw [hsup]
-    _ ≤ TauCeti.perimeter μ W s + TauCeti.perimeter μ U' s := by
-        simp_rw [TauCeti.perimeter_def]
-        exact TauCeti.totalVariationOn_sup_le hli
-    _ = TauCeti.perimeter μ W s := by rw [h0, add_zero]
-
 /-- **Frontier locality of perimeter.** For a null-measurable set `s`, the De Giorgi perimeter
 `TauCeti.perimeter μ U s` depends only on the intersection `U ∩ frontier s`. -/
 theorem perimeter_congr_of_inter_frontier_eq {s : Set E} {U V : Opens E}
     (hs : NullMeasurableSet s μ)
     (hUV : (U : Set E) ∩ frontier s = (V : Set E) ∩ frontier s) :
     TauCeti.perimeter μ U s = TauCeti.perimeter μ V s := by
-  have h1 : TauCeti.perimeter μ U s = TauCeti.perimeter μ (U ⊓ V) s :=
-    perimeter_eq_of_subset_inter_frontier hs inf_le_left fun x hx ↦
-      ⟨hx.1, (hUV ▸ hx).1⟩
-  have h2 : TauCeti.perimeter μ V s = TauCeti.perimeter μ (U ⊓ V) s :=
-    perimeter_eq_of_subset_inter_frontier hs inf_le_right fun x hx ↦
-      ⟨(hUV.symm ▸ hx).1, hx.1⟩
-  rw [h1, h2]
+  have h1 : TauCeti.perimeter μ (U ⊓ V) s = TauCeti.perimeter μ U s :=
+    TauCeti.perimeter_eq_of_frontier_inter_subset (hs.mono Measure.restrict_le_self) inf_le_left
+      fun x hx ↦ ⟨hx.2, ((Set.ext_iff.1 hUV x).1 ⟨hx.2, hx.1⟩).1⟩
+  have h2 : TauCeti.perimeter μ (U ⊓ V) s = TauCeti.perimeter μ V s :=
+    TauCeti.perimeter_eq_of_frontier_inter_subset (hs.mono Measure.restrict_le_self) inf_le_right
+      fun x hx ↦ ⟨((Set.ext_iff.1 hUV x).2 ⟨hx.2, hx.1⟩).1, hx.2⟩
+  rw [← h1, h2]
 
 end MeasureTheory
 
@@ -215,7 +143,7 @@ namespace Convex
 
 section EssentialBoundary
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
@@ -225,155 +153,15 @@ private lemma frontier_interior_eq_frontier {C : Set E} (hC : Convex ℝ C)
   rw [frontier, frontier, interior_interior]
   exact congrArg (· \ interior C) (hC.closure_interior_eq_closure_of_nonempty_interior hCi)
 
-/-- **Essential boundary of a convex set with nonempty interior.** Against any additive Haar
-measure `μ`, the essential boundary of a convex set `C` with nonempty interior equals its
-topological frontier. -/
-theorem essentialBoundary_eq_frontier_of_nonempty_interior {C : Set E} (hC : Convex ℝ C)
-    (hCi : (interior C).Nonempty) :
-    TauCeti.essentialBoundary μ C = frontier C := by
-  refine Subset.antisymm (TauCeti.essentialBoundary_subset_frontier (μ := μ) (s := C))
-    fun x hx ↦ ?_
-  have hx_not_int : x ∉ interior C := hx.2
-  have hmem_cl : x ∈ closure C := hx.1
-  -- Show `x ∉ essentialInterior μ C` using a supporting hyperplane at `x`.
-  have hnot_ess_int : x ∉ TauCeti.essentialInterior μ C := by
-    intro hint
-    have htend : Tendsto (fun r ↦ μ (C ∩ closedBall x r) / μ (closedBall x r)) (𝓝[>] 0) (𝓝 1) :=
-      TauCeti.hasDensityAt_iff.1 (TauCeti.mem_essentialInterior.1 hint)
-    obtain ⟨f, hfx⟩ := geometric_hahn_banach_open_point hC.interior isOpen_interior hx_not_int
-    set ν : E := (InnerProductSpace.toDual ℝ E).symm f
-    have hν0 : ν ≠ 0 := by
-      intro h0
-      obtain ⟨y₀, hy₀⟩ := hCi
-      have hf0 : f = 0 := by
-        have := congrArg (InnerProductSpace.toDual ℝ E) h0
-        simpa [ν] using this
-      have := hfx y₀ hy₀
-      simp [hf0] at this
-    have hsub_le : C ⊆ {y : E | ⟪y, ν⟫ ≤ ⟪x, ν⟫} := by
-      intro y hy
-      have hycl : y ∈ closure (interior C) := by
-        rw [hC.closure_interior_eq_closure_of_nonempty_interior hCi]
-        exact subset_closure hy
-      have hcl : closure (interior C) ⊆ {z : E | f z ≤ f x} :=
-        closure_minimal (fun z hz ↦ (hfx z hz).le) (isClosed_le f.continuous continuous_const)
-      have hle : f y ≤ f x := hcl hycl
-      change ⟪y, ν⟫ ≤ ⟪x, ν⟫
-      rw [real_inner_comm ν y, real_inner_comm ν x]
-      simpa [ν] using hle
-    have hbound : ∀ᶠ r : ℝ in 𝓝[>] 0,
-        μ (C ∩ closedBall x r) / μ (closedBall x r) ≤ 1 / 2 := by
-      filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
-      have hB0 : μ (closedBall x r) ≠ 0 := (measure_closedBall_pos μ x hr).ne'
-      have hBtop : μ (closedBall x r) ≠ ∞ := measure_closedBall_lt_top.ne
-      have hhyper0 : μ {y : E | ⟪y, ν⟫ = ⟪x, ν⟫} = 0 := by
-        have hsub : {y : E | ⟪y, ν⟫ = ⟪x, ν⟫} = x +ᵥ ((ℝ ∙ ν)ᗮ : Set E) := by
-          ext y
-          simp only [mem_ofPred_eq, mem_vadd_set, SetLike.mem_coe,
-            Submodule.mem_orthogonal_singleton_iff_inner_right]
-          refine ⟨fun h ↦ ⟨y - x, ?_, by simp⟩, ?_⟩
-          · rw [real_inner_comm, inner_sub_left, h, sub_self]
-          · rintro ⟨w, hw, rfl⟩
-            rw [vadd_eq_add, add_comm, inner_add_left, real_inner_comm ν w, hw, zero_add]
-        rw [hsub, measure_vadd]
-        refine Measure.addHaar_submodule μ _ fun htop ↦ hν0 ?_
-        have hmem : ν ∈ (ℝ ∙ ν)ᗮ := htop ▸ trivial
-        exact inner_self_eq_zero.1 (Submodule.mem_orthogonal_singleton_iff_inner_right.1 hmem)
-      have hle_lt : μ (C ∩ closedBall x r) ≤ μ ({y : E | ⟪y, ν⟫ < ⟪x, ν⟫} ∩ closedBall x r) := by
-        calc μ (C ∩ closedBall x r)
-            ≤ μ ({y : E | ⟪y, ν⟫ ≤ ⟪x, ν⟫} ∩ closedBall x r) :=
-              measure_mono (inter_subset_inter_left _ hsub_le)
-          _ ≤ μ ({y : E | ⟪y, ν⟫ < ⟪x, ν⟫} ∩ closedBall x r ∪ {y : E | ⟪y, ν⟫ = ⟪x, ν⟫}) := by
-              refine measure_mono fun y ⟨hyle, hyB⟩ ↦ ?_
-              rcases lt_or_eq_of_le (show ⟪y, ν⟫ ≤ ⟪x, ν⟫ from hyle) with hlt | heq
-              · exact Or.inl ⟨hlt, hyB⟩
-              · exact Or.inr heq
-          _ ≤ μ ({y : E | ⟪y, ν⟫ < ⟪x, ν⟫} ∩ closedBall x r) + μ {y : E | ⟪y, ν⟫ = ⟪x, ν⟫} :=
-              measure_union_le _ _
-          _ = μ ({y : E | ⟪y, ν⟫ < ⟪x, ν⟫} ∩ closedBall x r) := by rw [hhyper0, add_zero]
-      calc μ (C ∩ closedBall x r) / μ (closedBall x r)
-          ≤ μ ({y : E | ⟪y, ν⟫ < ⟪x, ν⟫} ∩ closedBall x r) / μ (closedBall x r) :=
-            ENNReal.div_le_div_right hle_lt _
-        _ = 1 / 2 := by
-            rw [μ.addHaar_setOf_inner_lt_inter_closedBall hν0 rfl, ENNReal.div_right_comm,
-              ENNReal.div_self hB0 hBtop]
-    have hlim : (1 : ℝ≥0∞) ≤ 1 / 2 := le_of_tendsto htend hbound
-    have hlt : (1 / 2 : ℝ≥0∞) < 1 := ENNReal.half_lt_self one_ne_zero ENNReal.one_ne_top
-    exact not_lt_of_ge hlim hlt
-  -- Show `x ∉ essentialExterior μ C` using a homothetic inner cone from `ball x₀ ρ ⊆ interior C`.
-  have hnot_ess_ext : x ∉ TauCeti.essentialExterior μ C := by
-    intro hext
-    have htend : Tendsto (fun r ↦ μ (C ∩ closedBall x r) / μ (closedBall x r)) (𝓝[>] 0) (𝓝 0) :=
-      TauCeti.hasDensityAt_iff.1 (TauCeti.mem_essentialExterior.1 hext)
-    obtain ⟨x₀, hx₀⟩ := hCi
-    obtain ⟨ρ, hρ, hball⟩ := Metric.mem_nhds_iff.1 (isOpen_interior.mem_nhds hx₀)
-    set L : ℝ := ‖x₀ - x‖ + ρ
-    have hL : 0 < L := by positivity
-    have hρL : 0 < ρ / L := div_pos hρ hL
-    have hbound : ∀ᶠ r : ℝ in 𝓝[>] 0,
-        ENNReal.ofReal ((ρ / L) ^ finrank ℝ E) ≤
-          μ (C ∩ closedBall x r) / μ (closedBall x r) := by
-      filter_upwards [Ioo_mem_nhdsGT hL] with r ⟨hr, hrL⟩
-      set t : ℝ := r / L
-      have ht0 : 0 < t := div_pos hr hL
-      have ht1 : t < 1 := (div_lt_one hL).2 hrL
-      let c : E := (1 - t) • x + t • x₀
-      have hsub_C : ball c (t * ρ) ⊆ C := by
-        intro z hz
-        rw [mem_ball, dist_eq_norm] at hz
-        set w : E := x₀ + t⁻¹ • (z - c)
-        have hw : w ∈ ball x₀ ρ := by
-          rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg
-            (inv_nonneg.2 ht0.le)]
-          exact (inv_mul_lt_iff₀ ht0).2 hz
-        have hzw : z = (1 - t) • x + t • w := by
-          simp only [w, c, smul_add, smul_inv_smul₀ ht0.ne']
-          abel
-        have hmem_int : z ∈ interior C := by
-          rw [hzw]
-          exact hC.combo_closure_interior_mem_interior hmem_cl (hball hw)
-            (sub_nonneg.2 ht1.le) ht0 (by ring)
-        exact interior_subset hmem_int
-      have hsub_B : ball c (t * ρ) ⊆ closedBall x r := by
-        intro z hz
-        rw [mem_ball, dist_eq_norm] at hz
-        rw [mem_closedBall, dist_eq_norm]
-        have hcx : c - x = t • (x₀ - x) := by
-          simp only [c, sub_smul, one_smul, smul_sub]
-          abel
-        have hnorm_cx : ‖c - x‖ = t * ‖x₀ - x‖ := by
-          rw [hcx, norm_smul, Real.norm_of_nonneg ht0.le]
-        calc ‖z - x‖ = ‖(z - c) + (c - x)‖ := by abel_nf
-          _ ≤ ‖z - c‖ + ‖c - x‖ := norm_add_le _ _
-          _ ≤ t * ρ + t * ‖x₀ - x‖ := add_le_add hz.le hnorm_cx.le
-          _ = t * L := by simp only [L]; ring
-          _ = r := div_mul_cancel₀ r hL.ne'
-      have hratio : μ (ball c (t * ρ)) / μ (closedBall x r) =
-          ENNReal.ofReal ((ρ / L) ^ finrank ℝ E) := by
-        rw [Measure.addHaar_ball_of_pos μ c (mul_pos ht0 hρ),
-          Measure.addHaar_closedBall μ x hr.le,
-          show t * ρ = r * (ρ / L) by simp only [t]; ring,
-          mul_pow, ENNReal.ofReal_mul (by positivity), mul_assoc,
-          ENNReal.mul_div_mul_left _ _ (ENNReal.ofReal_pos.2 (pow_pos hr _)).ne'
-            ENNReal.ofReal_ne_top]
-        have h1 : μ (ball (0 : E) 1) ≠ 0 := (measure_ball_pos μ 0 one_pos).ne'
-        have h2 : μ (ball (0 : E) 1) ≠ ∞ := measure_ball_lt_top.ne
-        rw [ENNReal.mul_div_cancel_right h1 h2]
-      rw [← hratio]
-      exact ENNReal.div_le_div_right (measure_mono (subset_inter hsub_C hsub_B)) _
-    have hlim : ENNReal.ofReal ((ρ / L) ^ finrank ℝ E) ≤ 0 := ge_of_tendsto htend hbound
-    exact (ENNReal.ofReal_pos.2 (pow_pos hρL _)).not_ge hlim
-  exact TauCeti.mem_essentialBoundary.2 ⟨hnot_ess_int, hnot_ess_ext⟩
-
 /-- **Essential boundary of an open convex set.** Against any additive Haar measure `μ`, the
-essential boundary of any open convex set `Ω` equals its topological frontier. -/
-theorem essentialBoundary_eq_frontier {Ω : Set E} (hΩ : Convex ℝ Ω) (hΩ_open : IsOpen Ω) :
+essential boundary of any open convex set `Ω` (including `∅`) equals its topological frontier. -/
+theorem essentialBoundary_eq_frontier_of_isOpen {Ω : Set E} (hΩ : Convex ℝ Ω) (hΩ_open : IsOpen Ω) :
     TauCeti.essentialBoundary μ Ω = frontier Ω := by
   rcases Ω.eq_empty_or_nonempty with rfl | hne
   · rw [frontier_empty]
     exact subset_empty_iff.1
       ((TauCeti.essentialBoundary_subset_frontier (μ := μ) (s := ∅)).trans (by simp))
-  · exact hΩ.essentialBoundary_eq_frontier_of_nonempty_interior (by rwa [hΩ_open.interior_eq])
+  · exact hΩ.essentialBoundary_eq_frontier (by rwa [hΩ_open.interior_eq])
 
 end EssentialBoundary
 
@@ -615,8 +403,8 @@ private lemma perimeter_eq_euclideanHausdorffMeasure_frontier_inter_of_zero_mem 
       -- On `V`, `frontier {t < g} ⊆ {g = t} ⊆ A`, so `P({t < g}; A) = P({t < g}; V)`.
       have hmeas_gt : NullMeasurableSet {x : E | t < g x} volume :=
         (isOpen_lt continuous_const hg_cont).measurableSet.nullMeasurableSet
-      have hfront_sub : (V : Set E) ∩ frontier {x : E | t < g x} ⊆ (A : Set E) := by
-        rintro x ⟨hxV, hxcl, hxint⟩
+      have hfront_sub : frontier {x : E | t < g x} ∩ (V : Set E) ⊆ (A : Set E) := by
+        rintro x ⟨⟨hxcl, hxint⟩, hxV⟩
         have hsub_le : {y : E | t < g y} ⊆ {y : E | t ≤ g y} :=
           fun _ (hy : t < g _) ↦ show t ≤ g _ from hy.le
         have hgt_le : t ≤ g x :=
@@ -632,7 +420,8 @@ private lemma perimeter_eq_euclideanHausdorffMeasure_frontier_inter_of_zero_mem 
         exact ⟨hxV, hgx ▸ ht.1, hgx ▸ ht.2⟩
       have hloc : TauCeti.perimeter volume A {x : E | t < g x} =
           TauCeti.perimeter volume V {x : E | t < g x} :=
-        (perimeter_eq_of_subset_inter_frontier hmeas_gt inf_le_left hfront_sub).symm
+        TauCeti.perimeter_eq_of_frontier_inter_subset
+          (hmeas_gt.mono Measure.restrict_le_self) inf_le_left hfront_sub
       -- Replace `{t < g}` by its complement `{g ≤ t} = t • closure Ω =ᵐ t • Ω`.
       have hcompl : ({x : E | t < g x} : Set E)ᶜ = t • closure Ω := by
         ext x
@@ -689,11 +478,11 @@ private lemma perimeter_eq_euclideanHausdorffMeasure_frontier_inter_of_zero_mem 
   exact (ENNReal.mul_right_inj hC0 hCtop).1 heq
 
 /-- **Perimeter equals boundary Hausdorff measure for open convex sets (localized).** For any open
-convex set `Ω` (bounded or unbounded) in a finite-dimensional real inner product space `E` and any
-open set `U : Opens E`,
+convex set `Ω` (bounded or unbounded) in a finite-dimensional real inner product space `E` (of any
+dimension, including `0` and `1`) and any open set `U : Opens E`,
 `TauCeti.perimeter volume U Ω = μHE[Module.finrank ℝ E - 1] (frontier Ω ∩ U)`. -/
-theorem perimeter_eq_euclideanHausdorffMeasure_frontier_inter {Ω : Set E} (hΩ : Convex ℝ Ω)
-    (hΩ_open : IsOpen Ω) (U : Opens E) :
+theorem perimeter_eq_euclideanHausdorffMeasure_frontier_inter_of_isOpen {Ω : Set E}
+    (hΩ : Convex ℝ Ω) (hΩ_open : IsOpen Ω) (U : Opens E) :
     TauCeti.perimeter volume U Ω = μHE[finrank ℝ E - 1] (frontier Ω ∩ U) := by
   rcases subsingleton_or_nontrivial E with hsub | _
   · rcases Ω.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
@@ -732,12 +521,12 @@ theorem perimeter_eq_euclideanHausdorffMeasure_frontier_inter {Ω : Set E} (hΩ 
         ← hiso.euclideanHausdorffMeasure_image, hfront]
 
 /-- **Perimeter equals boundary Hausdorff measure for open convex sets (global).** For any open
-convex set `Ω` in a finite-dimensional real inner product space `E`,
-`TauCeti.perimeter volume ⊤ Ω = μHE[Module.finrank ℝ E - 1] (frontier Ω)`. -/
-theorem perimeter_eq_euclideanHausdorffMeasure_frontier {Ω : Set E} (hΩ : Convex ℝ Ω)
+convex set `Ω` (bounded or unbounded, in any dimension) in a finite-dimensional real inner product
+space `E`, `TauCeti.perimeter volume ⊤ Ω = μHE[Module.finrank ℝ E - 1] (frontier Ω)`. -/
+theorem perimeter_eq_euclideanHausdorffMeasure_frontier_of_isOpen {Ω : Set E} (hΩ : Convex ℝ Ω)
     (hΩ_open : IsOpen Ω) :
     TauCeti.perimeter volume ⊤ Ω = μHE[finrank ℝ E - 1] (frontier Ω) := by
-  simpa using hΩ.perimeter_eq_euclideanHausdorffMeasure_frontier_inter hΩ_open ⊤
+  simpa using hΩ.perimeter_eq_euclideanHausdorffMeasure_frontier_inter_of_isOpen hΩ_open ⊤
 
 /-- **Perimeter equals boundary Hausdorff measure for convex sets with nonempty interior
 (localized).** -/
@@ -749,7 +538,7 @@ theorem perimeter_eq_euclideanHausdorffMeasure_frontier_inter_of_nonempty_interi
     refine measure_mono_null (fun x ⟨hxC, hxi⟩ ↦ ?_) (hC.addHaar_frontier volume)
     exact ⟨subset_closure hxC, hxi⟩
   rw [TauCeti.perimeter_congr_ae (ae_restrict_of_ae hae),
-    hC.interior.perimeter_eq_euclideanHausdorffMeasure_frontier_inter isOpen_interior U,
+    hC.interior.perimeter_eq_euclideanHausdorffMeasure_frontier_inter_of_isOpen isOpen_interior U,
     frontier_interior_eq_frontier hC hCi]
 
 /-- **Perimeter equals boundary Hausdorff measure for convex sets with nonempty interior
@@ -761,57 +550,22 @@ theorem perimeter_eq_euclideanHausdorffMeasure_frontier_of_nonempty_interior {C 
 
 end GaugeCoarea
 
-/-! ### 5. Monotonicity, Upper Ahlfors Regularity, and Variation Measure -/
+/-! ### 5. Upper Ahlfors Regularity and Variation Measure -/
 
-section MonotonicityAndAhlfors
+section AhlforsAndVariation
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-/-- **Monotonicity of boundary Hausdorff measure under convex inclusion (nonempty interior).** If
-`A` and `B` are convex subsets of `E` with `A ⊆ B`, `(interior A).Nonempty`, and `B` bounded, then
-`μHE[dim E - 1] (frontier A) ≤ μHE[dim E - 1] (frontier B)`. -/
-theorem euclideanHausdorffMeasure_frontier_le_of_subset {A B : Set E} (hA : Convex ℝ A)
-    (hB : Convex ℝ B) (hAi : (interior A).Nonempty) (hBb : Bornology.IsBounded B) (hAB : A ⊆ B) :
-    μHE[finrank ℝ E - 1] (frontier A) ≤ μHE[finrank ℝ E - 1] (frontier B) := by
-  have hBi : (interior B).Nonempty := hAi.mono (interior_mono hAB)
-  have hB_ae : B =ᵐ[volume] interior B := by
-    refine ae_eq_set.2 ⟨?_, by rw [sdiff_eq_empty.2 interior_subset, measure_empty]⟩
-    refine measure_mono_null (fun x ⟨hxB, hxi⟩ ↦ ?_) (hB.addHaar_frontier volume)
-    exact ⟨subset_closure hxB, hxi⟩
-  have hB_nm : NullMeasurableSet B volume :=
-    isOpen_interior.measurableSet.nullMeasurableSet.congr hB_ae.symm
-  rw [← hA.perimeter_eq_euclideanHausdorffMeasure_frontier_of_nonempty_interior hAi,
-    ← hB.perimeter_eq_euclideanHausdorffMeasure_frontier_of_nonempty_interior hBi]
-  exact hA.perimeter_le_of_subset hAB hB_nm hBb.measure_lt_top.ne
-
-/-- **Monotonicity of boundary Hausdorff measure under convex inclusion (open `A`).** If `A` is
-open and convex, `B` is bounded and convex, and `A ⊆ B`, then
-`μHE[dim E - 1] (frontier A) ≤ μHE[dim E - 1] (frontier B)`. No nonemptiness hypothesis is
-needed. -/
-theorem euclideanHausdorffMeasure_frontier_le_of_isOpen_of_subset {A B : Set E} (hA : Convex ℝ A)
-    (hAo : IsOpen A) (hB : Convex ℝ B) (hBb : Bornology.IsBounded B) (hAB : A ⊆ B) :
-    μHE[finrank ℝ E - 1] (frontier A) ≤ μHE[finrank ℝ E - 1] (frontier B) := by
-  rcases A.eq_empty_or_nonempty with rfl | hAne
-  · simp
-  · exact hA.euclideanHausdorffMeasure_frontier_le_of_subset hB (by rwa [hAo.interior_eq]) hBb hAB
-
-/-- A bounded open convex set has finite boundary `(dim E - 1)`-dimensional Hausdorff measure. -/
-theorem euclideanHausdorffMeasure_frontier_lt_top_of_isOpen {Ω : Set E} (hΩ : Convex ℝ Ω)
-    (hΩo : IsOpen Ω) (hΩb : Bornology.IsBounded Ω) :
-    μHE[finrank ℝ E - 1] (frontier Ω) < ∞ := by
-  rw [← hΩ.perimeter_eq_euclideanHausdorffMeasure_frontier hΩo]
-  exact hΩ.perimeter_lt_top (μ := volume) hΩb
 
 /-- **Ball-trace boundary bound for open convex sets.** For any open convex set `Ω` (bounded or
 unbounded), any center `c : E`, and any radius `r : ℝ`,
 `μHE[dim E - 1] (frontier Ω ∩ ball c r) ≤ μHE[dim E - 1] (frontier (ball c r))`. -/
 theorem euclideanHausdorffMeasure_frontier_inter_ball_le_frontier_ball {Ω : Set E}
-    (hΩ : Convex ℝ Ω) (hΩo : IsOpen Ω) (c : E) (r : ℝ) :
+    (hΩ : Convex ℝ Ω) (_hΩo : IsOpen Ω) (c : E) (r : ℝ) :
     μHE[finrank ℝ E - 1] (frontier Ω ∩ ball c r) ≤ μHE[finrank ℝ E - 1] (frontier (ball c r)) :=
   (measure_mono (frontier_inter_isOpen_subset isOpen_ball)).trans <|
-    (hΩ.inter (convex_ball c r)).euclideanHausdorffMeasure_frontier_le_of_isOpen_of_subset
-      (hΩo.inter isOpen_ball) (convex_ball c r) isBounded_ball inter_subset_right
+    (hΩ.inter (convex_ball c r)).euclideanHausdorffMeasure_frontier_le inter_subset_right
+      isBounded_ball (finrank ℝ E - 1)
 
 /-- **Sphere comparison for open convex boundaries.** In a finite-dimensional real inner
 product space `E`, for any open convex `Ω`, center `c : E`, and `r > 0`,
@@ -833,7 +587,8 @@ theorem euclideanHausdorffMeasure_frontier_inter_ball_le {Ω : Set E} (hΩ : Con
       ≤ μHE[finrank ℝ E - 1] (frontier (ball c r)) :=
         hΩ.euclideanHausdorffMeasure_frontier_inter_ball_le_frontier_ball hΩo c r
     _ = TauCeti.perimeter volume ⊤ (ball c r) :=
-        ((convex_ball c r).perimeter_eq_euclideanHausdorffMeasure_frontier isOpen_ball).symm
+        ((convex_ball c r).perimeter_eq_euclideanHausdorffMeasure_frontier_of_isOpen
+          isOpen_ball).symm
     _ = finrank ℝ E * ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * volume (ball (0 : E) 1) :=
         TauCeti.perimeter_ball hr
 
@@ -843,7 +598,7 @@ theorem euclideanHausdorffMeasure_frontier_inter_ball_lt_top {Ω : Set E} (hΩ :
     (hΩo : IsOpen Ω) (c : E) (r : ℝ) :
     μHE[finrank ℝ E - 1] (frontier Ω ∩ ball c r) < ∞ :=
   (hΩ.euclideanHausdorffMeasure_frontier_inter_ball_le_frontier_ball hΩo c r).trans_lt <|
-    (convex_ball c r).euclideanHausdorffMeasure_frontier_lt_top_of_isOpen isOpen_ball isBounded_ball
+    (convex_ball c r).euclideanHausdorffMeasure_frontier_lt_top isBounded_ball
 
 /-- The restriction of `μHE[dim E - 1]` to the frontier of an open convex set is locally finite. -/
 theorem isLocallyFiniteMeasure_euclideanHausdorffMeasure_restrict_frontier {Ω : Set E}
@@ -869,26 +624,29 @@ theorem map_variationMeasure_eq_euclideanHausdorffMeasure_restrict_frontier {Ω 
     intro K hK _
     obtain ⟨r, -, hKr⟩ := hK.isBounded.subset_ball_lt 0 0
     refine ⟨⟨ball 0 r, isOpen_ball⟩, hKr, ?_⟩
-    rw [← TauCeti.perimeter_def, hΩ.perimeter_eq_euclideanHausdorffMeasure_frontier_inter hΩo]
+    rw [← TauCeti.perimeter_def,
+      hΩ.perimeter_eq_euclideanHausdorffMeasure_frontier_inter_of_isOpen hΩo]
     exact (hΩ.euclideanHausdorffMeasure_frontier_inter_ball_lt_top hΩo 0 r).ne
   refine Measure.ext_of_generateFrom_of_iUnion {W : Set E | IsOpen W}
     (fun k : ℕ ↦ ball (0 : E) k) BorelSpace.measurable_eq isPiSystem_isOpen
     (iUnion_ball_nat (0 : E)) (fun _ ↦ isOpen_ball) (fun k ↦ ?_) (fun W hW ↦ ?_)
-  · rw [Measure.map_apply continuous_subtype_val.measurable measurableSet_ball]
+  · rw [Measure.map_apply continuous_subtypeVal.measurable measurableSet_ball]
     change (TauCeti.variationMeasure volume (⊤ : Opens E) (Ω.indicator 1))
         (((↑) : (⊤ : Opens E) → E) ⁻¹' ((⟨ball 0 k, isOpen_ball⟩ : Opens E) : Set E)) ≠ ∞
     rw [TauCeti.variationMeasure_preimage_coe hloc hfin (U := ⟨ball 0 k, isOpen_ball⟩) (by simp),
-      ← TauCeti.perimeter_def, hΩ.perimeter_eq_euclideanHausdorffMeasure_frontier_inter hΩo]
+      ← TauCeti.perimeter_def,
+      hΩ.perimeter_eq_euclideanHausdorffMeasure_frontier_inter_of_isOpen hΩo]
     exact (hΩ.euclideanHausdorffMeasure_frontier_inter_ball_lt_top hΩo 0 k).ne
-  · rw [Measure.map_apply continuous_subtype_val.measurable hW.measurableSet]
+  · rw [Measure.map_apply continuous_subtypeVal.measurable hW.measurableSet]
     change (TauCeti.variationMeasure volume (⊤ : Opens E) (Ω.indicator 1))
         (((↑) : (⊤ : Opens E) → E) ⁻¹' ((⟨W, hW⟩ : Opens E) : Set E)) = _
     rw [TauCeti.variationMeasure_preimage_coe hloc hfin (U := ⟨W, hW⟩) (by simp),
-      ← TauCeti.perimeter_def, hΩ.perimeter_eq_euclideanHausdorffMeasure_frontier_inter hΩo,
+      ← TauCeti.perimeter_def,
+      hΩ.perimeter_eq_euclideanHausdorffMeasure_frontier_inter_of_isOpen hΩo,
       Measure.restrict_apply hW.measurableSet, inter_comm]
     rfl
 
-end MonotonicityAndAhlfors
+end AhlforsAndVariation
 
 /-! ### 6. Non-Vacuity and Sharpness Witnesses -/
 
@@ -912,13 +670,13 @@ theorem perimeter_eq_euclideanHausdorffMeasure_frontier_ball_euclideanFinTwo :
   have h1 : TauCeti.perimeter volume ⊤ (ball (0 : EuclideanSpace ℝ (Fin 2)) 1) =
       μHE[1] (frontier (ball (0 : EuclideanSpace ℝ (Fin 2)) 1)) := by
     simpa [finrank_euclideanSpace_fin] using
-      (convex_ball (0 : EuclideanSpace ℝ (Fin 2)) 1).perimeter_eq_euclideanHausdorffMeasure_frontier
-        isOpen_ball
+      (convex_ball (0 : EuclideanSpace ℝ (Fin 2))
+        1).perimeter_eq_euclideanHausdorffMeasure_frontier_of_isOpen isOpen_ball
   have h2 : TauCeti.perimeter volume ⊤ (ball (0 : EuclideanSpace ℝ (Fin 2)) 2) =
       μHE[1] (frontier (ball (0 : EuclideanSpace ℝ (Fin 2)) 2)) := by
     simpa [finrank_euclideanSpace_fin] using
-      (convex_ball (0 : EuclideanSpace ℝ (Fin 2)) 2).perimeter_eq_euclideanHausdorffMeasure_frontier
-        isOpen_ball
+      (convex_ball (0 : EuclideanSpace ℝ (Fin 2))
+        2).perimeter_eq_euclideanHausdorffMeasure_frontier_of_isOpen isOpen_ball
   have hv1 : μHE[1] (frontier (ball (0 : EuclideanSpace ℝ (Fin 2)) 1)) =
       ENNReal.ofReal (2 * Real.pi) := by
     rw [← h1, TauCeti.perimeter_ball one_pos, finrank_euclideanSpace_fin,

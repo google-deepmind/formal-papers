@@ -9,7 +9,7 @@ public import PaperLib.AlgebraicGeometry.NonarchimedeanMongeAmpere.MabuchiEnergy
 public import PaperLib.Geometry.ComplexGeometricAnalysis.MabuchiEnergy.AubinEnergy
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.FubiniStudy
 
-import PaperLib.Geometry.Symplectic.Cohomology
+import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Assoc
 
@@ -84,10 +84,9 @@ private lemma funSMulₗ_wedge_left {k l : ℕ} (f : C^∞⟮𝓘(ℝ, E), M; �
     SmoothForm.funSMulₗ f (SmoothForm.wedge α β) =
       SmoothForm.wedge (SmoothForm.funSMulₗ f α) β := by
   ext x v
-  rw [SmoothForm.coe_funSMulₗ, ContinuousAlternatingMap.smul_apply, SmoothForm.coe_wedge,
-    SmoothForm.coe_wedge, RoughForm.wedge_apply, RoughForm.wedge_apply, SmoothForm.coe_funSMulₗ]
-  simp only [ContinuousAlternatingMap.smul_apply, smul_mul_assoc,
-    smul_comm (Equiv.Perm.sign _) (f x)]
+  rw [SmoothForm.coe_funSMulₗ, smul_apply, SmoothForm.coe_wedge, SmoothForm.coe_wedge,
+    RoughForm.wedge_apply, RoughForm.wedge_apply, SmoothForm.coe_funSMulₗ]
+  simp only [smul_apply, smul_mul_assoc, smul_comm (Equiv.Perm.sign _) (f x)]
   rw [← Finset.smul_sum, smul_comm (f x)]
 
 /-- Curvature two-form `t • σ` or `t • σ + realIDelDelBar E φ` used in slot `i` of the `j`-th
@@ -103,13 +102,13 @@ private lemma deligneSummand_update_add [CompactSpace M] (σ : SmoothTwoForm �
     (x y : ℝ × C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
         (SmoothForm.funSMulₗ (Function.update p k (x + y) j).2
-          (wedgeProd (deligneSlotCurv σ j (Function.update p k (x + y))))).1 =
+          (wedgeProd (deligneSlotCurv σ j (Function.update p k (x + y))))).val =
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
           (SmoothForm.funSMulₗ (Function.update p k x j).2
-            (wedgeProd (deligneSlotCurv σ j (Function.update p k x)))).1 +
+            (wedgeProd (deligneSlotCurv σ j (Function.update p k x)))).val +
         integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
           (SmoothForm.funSMulₗ (Function.update p k y j).2
-            (wedgeProd (deligneSlotCurv σ j (Function.update p k y)))).1 := by
+            (wedgeProd (deligneSlotCurv σ j (Function.update p k y)))).val := by
   set o := (complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))
   by_cases hkj : k = j
   · subst hkj
@@ -148,11 +147,11 @@ private lemma deligneSummand_update_smul (σ : SmoothTwoForm 𝓘(ℝ, E) M) {n 
     (x : ℝ × C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
         (SmoothForm.funSMulₗ (Function.update p k (c • x) j).2
-          (wedgeProd (deligneSlotCurv σ j (Function.update p k (c • x))))).1 =
+          (wedgeProd (deligneSlotCurv σ j (Function.update p k (c • x))))).val =
       c * integralTopForm
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
         (SmoothForm.funSMulₗ (Function.update p k x j).2
-          (wedgeProd (deligneSlotCurv σ j (Function.update p k x)))).1 := by
+          (wedgeProd (deligneSlotCurv σ j (Function.update p k x)))).val := by
   set o := (complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))
   by_cases hkj : k = j
   · subst hkj
@@ -190,12 +189,12 @@ def archimedeanDelignePairing [CompactSpace M] (σ : SmoothTwoForm 𝓘(ℝ, E) 
     integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
       (SmoothForm.funSMulₗ (p j).2 (wedgeProd fun i : Fin n ↦
         if (j.succAbove i).val < j.val then (p (j.succAbove i)).1 • σ
-        else (p (j.succAbove i)).1 • σ + realIDelDelBar E (p (j.succAbove i)).2)).1
+        else (p (j.succAbove i)).1 • σ + realIDelDelBar E (p (j.succAbove i)).2)).val
   map_update_add' p k x y := by
     change (n.factorial : ℝ)⁻¹ * ∑ j : Fin (n + 1),
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
         (SmoothForm.funSMulₗ (Function.update p k (x + y) j).2
-          (wedgeProd (deligneSlotCurv σ j (Function.update p k (x + y))))).1 = _
+          (wedgeProd (deligneSlotCurv σ j (Function.update p k (x + y))))).val = _
     rw [Finset.sum_congr rfl fun j _ ↦ deligneSummand_update_add σ hn j k p x y,
       Finset.sum_add_distrib, mul_add]
     rfl
@@ -203,11 +202,11 @@ def archimedeanDelignePairing [CompactSpace M] (σ : SmoothTwoForm 𝓘(ℝ, E) 
     change (n.factorial : ℝ)⁻¹ * ∑ j : Fin (n + 1),
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
         (SmoothForm.funSMulₗ (Function.update p k (c • x) j).2
-          (wedgeProd (deligneSlotCurv σ j (Function.update p k (c • x))))).1 =
+          (wedgeProd (deligneSlotCurv σ j (Function.update p k (c • x))))).val =
       c * ((n.factorial : ℝ)⁻¹ * ∑ j : Fin (n + 1),
         integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
           (SmoothForm.funSMulₗ (Function.update p k x j).2
-            (wedgeProd (deligneSlotCurv σ j (Function.update p k x)))).1)
+            (wedgeProd (deligneSlotCurv σ j (Function.update p k x)))).val)
     rw [Finset.sum_congr rfl fun j _ ↦ deligneSummand_update_smul σ hn j k p c x,
       ← Finset.mul_sum]; ring
 
@@ -219,7 +218,7 @@ theorem archimedeanDelignePairing_apply [CompactSpace M] (σ : SmoothTwoForm �
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
         (SmoothForm.funSMulₗ (p j).2 (wedgeProd fun i : Fin n ↦
           if (j.succAbove i).val < j.val then (p (j.succAbove i)).1 • σ
-          else (p (j.succAbove i)).1 • σ + realIDelDelBar E (p (j.succAbove i)).2)).1 := (rfl)
+          else (p (j.succAbove i)).1 • σ + realIDelDelBar E (p (j.succAbove i)).2)).val := (rfl)
 
 /-- Evaluating `archimedeanDelignePairing` with `(0, v)` in slot `0` collapses to the `j = 0`
 integral `(1 / n!) ∫_M v ∧ ⋀_i (t_i σ + i ∂ ∂bar φ_i)`. -/
@@ -230,14 +229,14 @@ theorem archimedeanDelignePairing_cons_zero [CompactSpace M] (σ : SmoothTwoForm
       (n.factorial : ℝ)⁻¹ *
         integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
           (SmoothForm.funSMulₗ v
-            (wedgeProd fun i : Fin n ↦ (q i).1 • σ + realIDelDelBar E (q i).2)).1 := by
+            (wedgeProd fun i : Fin n ↦ (q i).1 • σ + realIDelDelBar E (q i).2)).val := by
   let p : Fin (n + 1) → ℝ × C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ := Fin.cons ((0 : ℝ), v) q
   have hzero : deligneSlotCurv σ 0 p =
       fun i : Fin n ↦ (q i).1 • σ + realIDelDelBar E (q i).2 := by
     ext i; simp [deligneSlotCurv, p]
   have hsucc : ∀ k : Fin n,
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (SmoothForm.funSMulₗ (p k.succ).2 (wedgeProd (deligneSlotCurv σ k.succ p))).1 = 0 :=
+        (SmoothForm.funSMulₗ (p k.succ).2 (wedgeProd (deligneSlotCurv σ k.succ p))).val = 0 :=
     fun k ↦ by
       let i₀ : Fin n := ⟨0, lt_of_le_of_lt (Nat.zero_le _) k.isLt⟩
       have hw : wedgeProd (deligneSlotCurv σ k.succ p) = 0 := by
@@ -247,7 +246,7 @@ theorem archimedeanDelignePairing_cons_zero [CompactSpace M] (σ : SmoothTwoForm
       rw [hw, map_zero, Submodule.coe_zero, integralTopForm_zero]
   change (n.factorial : ℝ)⁻¹ * ∑ j : Fin (n + 1),
     integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-      (SmoothForm.funSMulₗ (p j).2 (wedgeProd (deligneSlotCurv σ j p))).1 = _
+      (SmoothForm.funSMulₗ (p j).2 (wedgeProd (deligneSlotCurv σ j p))).val = _
   rw [Fin.sum_univ_succ, Finset.sum_eq_zero fun k _ ↦ hsucc k, add_zero, hzero]
   rfl
 
@@ -263,7 +262,7 @@ theorem isSymmetric_archimedeanDelignePairing [CompactSpace M] [T2Space M]
     let a₁ : Fin (n + 1) := ⟨a + 1, ha⟩
     let sw : Equiv.Perm (Fin (n + 1)) := Equiv.swap a₀ a₁
     let S : (Fin (n + 1) → ℝ × C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) → Fin (n + 1) → ℝ := fun q j ↦
-      integralTopForm o (SmoothForm.funSMulₗ (q j).2 (wedgeProd (deligneSlotCurv σ j q))).1
+      integralTopForm o (SmoothForm.funSMulₗ (q j).2 (wedgeProd (deligneSlotCurv σ j q))).val
     change (n.factorial : ℝ)⁻¹ * ∑ j : Fin (n + 1), S (u ∘ sw) j =
       (n.factorial : ℝ)⁻¹ * ∑ j : Fin (n + 1), S u j
     congr 1
@@ -381,11 +380,11 @@ theorem isSymmetric_archimedeanDelignePairing [CompactSpace M] [T2Space M]
           (h1 : deligneSlotCurv σ a₁ q ∘ π_p = Fin.cons ((q a₀).1 • σ) ξ),
           S q a₀ + S q a₁ =
             integralTopForm o (L (SmoothForm.wedge
-                (SmoothForm.funSMulₗ (q a₀).2 ((q a₁).1 • σ)) Θ)).1 +
+                (SmoothForm.funSMulₗ (q a₀).2 ((q a₁).1 • σ)) Θ)).val +
               integralTopForm o (L (SmoothForm.wedge
-                (SmoothForm.funSMulₗ (q a₀).2 (realIDelDelBar E (q a₁).2)) Θ)).1 +
+                (SmoothForm.funSMulₗ (q a₀).2 (realIDelDelBar E (q a₁).2)) Θ)).val +
               integralTopForm o (L (SmoothForm.wedge
-                (SmoothForm.funSMulₗ (q a₁).2 ((q a₀).1 • σ)) Θ)).1 := by
+                (SmoothForm.funSMulₗ (q a₁).2 ((q a₀).1 • σ)) Θ)).val := by
         intro q h0 h1; dsimp [S]
         rw [← wedgeProd_comp_perm (deligneSlotCurv σ a₀ q) π_p, h0,
           ← wedgeProd_comp_perm (deligneSlotCurv σ a₁ q) π_p, h1,
@@ -421,7 +420,7 @@ private lemma archimedean_pureMongeAmpere_eq [CompactSpace M] (σ : SmoothTwoFor
     AlgebraicGeometry.pureMongeAmpere (σ.archimedeanDelignePairing hn) deligneInr deligneBase ψ v =
       (n.factorial : ℝ)⁻¹ *
         integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-          (SmoothForm.funSMulₗ v ((σ.perturbedForm ψ).wedgePow n)).1 := by
+          (SmoothForm.funSMulₗ v ((σ.perturbedForm ψ).wedgePow n)).val := by
   rw [AlgebraicGeometry.pureMongeAmpere_apply]
   change σ.archimedeanDelignePairing hn (Fin.cons ((0 : ℝ), v) _) = _
   rw [archimedeanDelignePairing_cons_zero]
@@ -451,7 +450,7 @@ theorem archimedeanMongeAmpereEnergy_eq_deligne [CompactSpace M] (σ : SmoothTwo
             (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
               (by omega : 2 * j.val + 2 * (n - j.val) = 2 * n)
               (SmoothForm.funSMulₗ φ (SmoothForm.wedge
-                ((σ.perturbedForm φ).wedgePow j.val) (σ.wedgePow (n - j.val))))).1 := fun j ↦ by
+                ((σ.perturbedForm φ).wedgePow j.val) (σ.wedgePow (n - j.val))))).val := fun j ↦ by
     change σ.archimedeanDelignePairing hn (Fin.cons ((0 : ℝ), φ) _) = _
     rw [archimedeanDelignePairing_cons_zero]; congr 1
     have hcurv : (fun i : Fin n ↦
@@ -487,7 +486,7 @@ private lemma archimedeanMongeAmpereEnergy_perturbedForm_eq_deligne [CompactSpac
               (by omega : 2 * j.val + 2 * (n - j.val) = 2 * n)
               (SmoothForm.funSMulₗ η (SmoothForm.wedge
                 (((σ.perturbedForm ψ).perturbedForm η).wedgePow j.val)
-                ((σ.perturbedForm ψ).wedgePow (n - j.val))))).1 := fun j ↦ by
+                ((σ.perturbedForm ψ).wedgePow (n - j.val))))).val := fun j ↦ by
     change σ.archimedeanDelignePairing hn (Fin.cons ((0 : ℝ), η) _) = _
     rw [archimedeanDelignePairing_cons_zero]; congr 1
     have hcurv : (fun i : Fin n ↦
@@ -518,8 +517,8 @@ private lemma archimedeanAubinI_eq_deligne [CompactSpace M] (σ : SmoothTwoForm 
   let F₁ := SmoothForm.funSMulₗ (φ - ψ) ((σ.perturbedForm ψ).wedgePow n)
   let F₂ := SmoothForm.funSMulₗ (φ - ψ) ((σ.perturbedForm φ).wedgePow n)
   have hsub : (SmoothForm.funSMulₗ (φ - ψ)
-      ((σ.perturbedForm ψ).wedgePow n - (σ.perturbedForm φ).wedgePow n)).1 =
-      F₁.1 + ((-1 : ℝ) • F₂).1 := by
+      ((σ.perturbedForm ψ).wedgePow n - (σ.perturbedForm φ).wedgePow n)).val =
+      F₁.val + ((-1 : ℝ) • F₂).val := by
     rw [map_sub]; ext x v; simp [F₁, F₂, sub_eq_add_neg]
   rw [hsub, integralTopForm_add_of_compactSpace o (F₁.isSmoothForm.of_le bot_le)
     (((-1 : ℝ) • F₂).isSmoothForm.of_le bot_le), SmoothForm.smul_toRoughForm,
@@ -555,7 +554,7 @@ theorem hasDerivAt_archimedeanMongeAmpereEnergy [CompactSpace M] [T2Space M]
     HasDerivAt (fun t : ℝ ↦ σ.archimedeanMongeAmpereEnergy hn (φ + t • v))
       ((n.factorial : ℝ)⁻¹ *
         integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-          (SmoothForm.funSMulₗ v ((σ.perturbedForm (φ + t₀ • v)).wedgePow n)).1) t₀ := by
+          (SmoothForm.funSMulₗ v ((σ.perturbedForm (φ + t₀ • v)).wedgePow n)).val) t₀ := by
   have hfun : (fun t : ℝ ↦ σ.archimedeanMongeAmpereEnergy hn (φ + t • v)) =
       fun t : ℝ ↦ AlgebraicGeometry.mongeAmpereEnergy (σ.archimedeanDelignePairing hn)
         deligneInr deligneBase (φ + t • v) :=
@@ -572,7 +571,7 @@ theorem deriv_archimedeanMongeAmpereEnergy_zero [CompactSpace M] [T2Space M]
     deriv (fun t : ℝ ↦ σ.archimedeanMongeAmpereEnergy hn (φ + t • v)) 0 =
       (n.factorial : ℝ)⁻¹ *
         integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-          (SmoothForm.funSMulₗ v ((σ.perturbedForm φ).wedgePow n)).1 := by
+          (SmoothForm.funSMulₗ v ((σ.perturbedForm φ).wedgePow n)).val := by
   simpa using (hasDerivAt_archimedeanMongeAmpereEnergy hσ_closed hσ_inv hn φ v 0).deriv
 
 private lemma isVerticallySemipositive_deligne_of_archimedean [CompactSpace M] [T2Space M]
@@ -627,21 +626,21 @@ theorem isArchimedeanVerticallySemipositive_of_le_one [CompactSpace M] [T2Space 
   let W₂ : SmoothForm 𝓘(ℝ, E) M ℝ 2 := SmoothForm.funSMulₗ v (realIDelDelBar E v)
   have hex : W₁ + W₂ ∈ exactForms 𝓘(ℝ, E) M 2 := by
     rw [← funSMul_realHalfDC_mextDeriv v v, exactForms_succ, LinearMap.mem_range]; exact ⟨_, rfl⟩
-  have hint_ex : integralTopForm o (W₁ + W₂).1 = 0 :=
-    integralTopForm_eq_zero_of_mem_exactForms (by omega) o hex
+  have hint_ex : integralTopForm o (W₁ + W₂).val = 0 :=
+    integralTopForm_eq_zero_of_mem_exactForms o hex
   have hcast_eq : (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
       (by omega : 2 + 2 * (1 - 1) = 2 * 1)
-      (SmoothForm.wedge W₂ (wedgeProd fun i : Fin 0 ↦ σ.perturbedForm (φ i)))).1 = W₂.1 := by
+      (SmoothForm.wedge W₂ (wedgeProd fun i : Fin 0 ↦ σ.perturbedForm (φ i)))).val = W₂.val := by
     ext x u; rw [SmoothForm.cast_apply, SmoothForm.coe_wedge]
-    have h0 : (wedgeProd fun i : Fin 0 ↦ σ.perturbedForm (φ i)).1 =
+    have h0 : (wedgeProd fun i : Fin 0 ↦ σ.perturbedForm (φ i)).val =
         RoughForm.ofFunction 𝓘(ℝ, E) fun _ ↦ (1 : ℝ) := by funext y; ext w; simp
     rw [h0, RoughForm.wedge_apply_zero_right, RoughForm.ofFunction_apply, mul_one]
-    exact congrArg (W₂.1 x) (funext fun _ ↦ rfl)
+    exact congrArg (W₂.val x) (funext fun _ ↦ rfl)
   rw [hcast_eq]
-  have hsum_int : integralTopForm o W₁.1 + integralTopForm o W₂.1 = 0 := by
+  have hsum_int : integralTopForm o W₁.val + integralTopForm o W₂.val = 0 := by
     rw [← integralTopForm_add_of_compactSpace o (W₁.isSmoothForm.of_le bot_le)
       (W₂.isSmoothForm.of_le bot_le), ← Submodule.coe_add, hint_ex]
-  rw [show -integralTopForm o W₂.1 = integralTopForm o W₁.1 by linarith]
+  rw [show -integralTopForm o W₂.val = integralTopForm o W₁.val by linarith]
   have : NeZero (2 * 1) := ⟨by omega⟩
   refine integralTopForm_nonneg o fun x b hb ↦ ?_
   let c : Module.Basis (Fin 1) ℂ E := Module.finBasisOfFinrankEq ℂ E hn
@@ -654,12 +653,12 @@ theorem isArchimedeanVerticallySemipositive_of_le_one [CompactSpace M] [T2Space 
     exact c.complexOrientation_eq_reindex hn.symm
   have hdet_pos : 0 < b₀.det b :=
     (b₀.orientation_eq_iff_det_pos b).mp (hb₀_orient.trans hb.symm)
-  have hb_eval : W₁.1 x b = b₀.det b * W₁.1 x b₀ := by
-    have heq := (W₁.1 x).toAlternatingMap.eq_smul_basis_det b₀
+  have hb_eval : W₁.val x b = b₀.det b * W₁.val x b₀ := by
+    have heq := (W₁.val x).toAlternatingMap.eq_smul_basis_det b₀
     have hval := congrArg (fun A : E [⋀^Fin (2 * 1)]→ₗ[ℝ] ℝ ↦ A b) heq
-    change W₁.1 x b = W₁.1 x b₀ * b₀.det b at hval
+    change W₁.val x b = W₁.val x b₀ * b₀.det b at hval
     linarith
-  have hb₀_eval : 0 ≤ W₁.1 x b₀ := by
+  have hb₀_eval : 0 ≤ W₁.val x b₀ := by
     have hb00 : b₀ 0 = c 0 := by
       have hsymm0 : (complexRealIndexEquiv 1).symm 0 = (0, 0) :=
         (complexRealIndexEquiv 1).injective <| by
@@ -682,9 +681,9 @@ theorem isArchimedeanVerticallySemipositive_of_le_one [CompactSpace M] [T2Space 
     have hJ1 : ofComplexManifold E M x v1 = -v0 := by
       change ofComplexManifold E M x (Complex.I • c 0) = -(c 0)
       rw [ofComplexManifold_apply, smul_smul, Complex.I_mul_I, neg_one_smul]
-    have hw_eq : W₁.1 x (b₀ : Fin 2 → TangentSpace 𝓘(ℝ, E) x) =
-        W₁.1 x ![v0, v1] := congrArg (W₁.1 x) heta
-    rw [show W₁.1 x b₀ = W₁.1 x ![v0, v1] from hw_eq]
+    have hw_eq : W₁.val x (b₀ : Fin 2 → TangentSpace 𝓘(ℝ, E) x) =
+        W₁.val x ![v0, v1] := congrArg (W₁.val x) heta
+    rw [show W₁.val x b₀ = W₁.val x ![v0, v1] from hw_eq]
     dsimp only [W₁]
     rw [SmoothForm.wedge_apply_one_one, mextDerivₗ_apply,
       SmoothForm.coe_ofFunction, mextDeriv_ofFunction,

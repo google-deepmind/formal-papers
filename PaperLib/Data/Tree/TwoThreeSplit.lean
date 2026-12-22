@@ -79,6 +79,9 @@ unconditionally under standard Lean axioms.
 - R. E. Tarjan, *Amortized computational complexity*,
   SIAM Journal on Algebraic and Discrete Methods 6(2) (1985), 306–318,
   doi:10.1137/0606031.
+* Piotr Frydrych, *The Extremum Stack as Optimal Memory for Rate-Independent Sequence Models:
+  Information-Theoretic Foundations and Online Complexity*, arXiv:2606.05245 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

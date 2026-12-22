@@ -39,6 +39,8 @@ equivalently `(∑_{A ∈ L} #(A * H)) - (L.length - 1) * #H ≤ #L.prod`.
   Cambridge University Press (2006), Ch. 5, doi:10.1017/cbo9780511755149.
 - D. J. Grynkiewicz, *Structural Additive Theory*, Developments in Mathematics 30, Springer
   (2013), doi:10.1007/978-3-319-00416-7.
+* Guoqing Wang, Yang Zhao, *On Bass' conjecture of the small Davenport constant*,
+  arXiv:2502.13409 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

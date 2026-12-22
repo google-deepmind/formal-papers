@@ -42,6 +42,11 @@ linear pullbacks `pullbackHermitian`, and rank-preserving bihomogeneous homogeni
   `MvPolynomial.hermitianHomogenize_one_hermitianFormPoly`,
   `MvPolynomial.hermitianRank_hermitianHomogenize_eq`
 * `MvPolynomial.exists_hermitianPoly_witnesses`
+
+## References
+
+* Yun Gao, Sui-Chung Ng, *On the rank of Hermitian polynomials and the SOS Conjecture*,
+  arXiv:2112.11655 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -542,7 +547,7 @@ private lemma exists_signedSOS_of_support_subset {P : MvPolynomial (Fin n ⊕ Fi
   let pair (α β : Fin n →₀ ℕ) := Finsupp.sumFinsuppEquivProdFinsupp.symm (α, β)
   let H : (S → ℂ) →ₛₗ[starRingEnd ℂ] (S → ℂ) →ₗ[ℂ] ℂ :=
     LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ)
-      (fun x y ↦ ∑ α : S, ∑ β : S, P.coeff (pair α.1 β.1) * star (x β) * y α)
+      (fun x y ↦ ∑ α : S, ∑ β : S, P.coeff (pair α.val β.val) * star (x β) * y α)
       (fun _ _ _ ↦ by
         simp only [Pi.add_apply, star_add, ← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring)
@@ -556,33 +561,34 @@ private lemma exists_signedSOS_of_support_subset {P : MvPolynomial (Fin n ⊕ Fi
         simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
         exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring)
   have hH_symm : H.IsSymm := ⟨fun x y ↦ by
-    change star (∑ α : S, ∑ β : S, P.coeff (pair α.1 β.1) * star (x β) * y α) =
-      ∑ α : S, ∑ β : S, P.coeff (pair α.1 β.1) * star (y β) * x α
+    change star (∑ α : S, ∑ β : S, P.coeff (pair α.val β.val) * star (x β) * y α) =
+      ∑ α : S, ∑ β : S, P.coeff (pair α.val β.val) * star (y β) * x α
     simp only [star_sum, star_mul', star_star]; rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun α _ ↦ Finset.sum_congr rfl fun β _ ↦ ?_
-    rw [← hP.coeff_swap (pair β.1 α.1), mapDomain_swap_pair]; ring⟩
+    rw [← hP.coeff_swap (pair β.val α.val), mapDomain_swap_pair]; ring⟩
   obtain ⟨p, q, t, e, he⟩ := hH_symm.exists_hasHermitianSignature
   let f : (S → ℂ) ≃ₗ[ℂ] (Fin (p + q + t) → ℂ) := e.symm
   have hf_eq (x y : S → ℂ) : H x y = LinearMap.indefiniteHermitianForm p q t (f x) (f y) := by
     simpa [f] using he (f x) (f y)
   let g (k : Fin (p + q + t)) : MvPolynomial (Fin n) ℂ :=
-    ∑ α : S, monomial α.1 (f (Pi.single α 1) k)
+    ∑ α : S, monomial α.val (f (Pi.single α 1) k)
   let hPos (i : Fin p) := g ⟨i.val, by omega⟩
   let hNeg (j : Fin q) := g ⟨p + j.val, by omega⟩
-  have hcoeff_g (k : Fin (p + q + t)) (α : S) : (g k).coeff α.1 = f (Pi.single α 1) k := by
+  have hcoeff_g (k : Fin (p + q + t)) (α : S) : (g k).coeff α.val = f (Pi.single α 1) k := by
     simp only [g, coeff_sum, coeff_monomial]
-    rw [Finset.sum_eq_single α (fun β _ h ↦ by simp [Subtype.coe_ne_coe.mpr h])
+    rw [Finset.sum_eq_single α (fun β _ h ↦ by simp [h.symm])
       (fun h ↦ (h (Finset.mem_univ α)).elim)]; simp
   have hsupp_g (k : Fin (p + q + t)) : (g k).support ⊆ S := fun α hα ↦ by
     by_contra hnot; refine (mem_support_iff.mp hα) ?_
     simp only [g, coeff_sum, coeff_monomial]
-    exact Finset.sum_eq_zero fun β _ ↦ ite_eq_right fun h : β.1 = α ↦ hnot (h ▸ β.2)
+    exact Finset.sum_eq_zero fun β _ ↦ ite_eq_right fun h : α = β.val ↦ hnot (h.symm ▸ β.property)
   have hli_g : LinearIndependent ℂ g := by
     rw [Fintype.linearIndependent_iff]; intro c hc k₀
     have hα0 (α : S) : ∑ k, c k * f (Pi.single α 1) k = 0 := by
-      have h0 := congrArg (fun q : MvPolynomial (Fin n) ℂ ↦ q.coeff α.1) hc
-      simpa only [coeff_sum, coeff_smul, smul_eq_mul, hcoeff_g,
-        AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] using h0
+      have h0 := congrArg (fun q : MvPolynomial (Fin n) ℂ ↦ q.coeff α.val) hc
+      simpa only [coeff_sum, AddMonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply,
+        smul_eq_mul, hcoeff_g, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero,
+        Pi.zero_apply] using h0
     have hall (y : S → ℂ) : ∑ k, c k * f y k = 0 := by
       conv_lhs => rw [pi_eq_sum_single y, map_sum]
       simp only [map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
@@ -611,11 +617,11 @@ private lemma exists_signedSOS_of_support_subset {P : MvPolynomial (Fin n ⊕ Fi
     let z : Fin n → ℂ := x ∘ Sum.inl; let w : Fin n → ℂ := star (x ∘ Sum.inr)
     have hx : x = Sum.elim z (star w) := by ext s; cases s <;> simp [z, w]
     rw [hx]
-    let vx : S → ℂ := fun β ↦ eval w (monomial β.1 1)
-    let vy : S → ℂ := fun α ↦ eval z (monomial α.1 1)
+    let vx : S → ℂ := fun β ↦ eval w (monomial β.val 1)
+    let vy : S → ℂ := fun α ↦ eval z (monomial α.val 1)
     have hP_eq_H : eval (Sum.elim z (star w)) P = H vx vy := by
       change eval (Sum.elim z (star w)) P =
-        ∑ α : S, ∑ β : S, P.coeff (pair α.1 β.1) * star (vx β) * vy α
+        ∑ α : S, ∑ β : S, P.coeff (pair α.val β.val) * star (vx β) * vy α
       have hterm (α β : Fin n →₀ ℕ) :
           P.coeff (pair α β) * star (eval w (monomial β 1)) * eval z (monomial α 1) =
             eval (Sum.elim z (star w)) (monomial (pair α β) (P.coeff (pair α β))) := by
@@ -640,8 +646,8 @@ private lemma exists_signedSOS_of_support_subset {P : MvPolynomial (Fin n ⊕ Fi
             rw [Finset.sum_map, Finset.sum_product]; rfl
         _ = _ := by simp only [← Finset.sum_coe_sort S, vx, vy, hterm]
     have hfg (u : Fin n → ℂ) (k : Fin (p + q + t)) :
-        f (fun α : S ↦ eval u (monomial α.1 1)) k = eval u (g k) := by
-      conv_lhs => rw [pi_eq_sum_single (fun α : S ↦ eval u (monomial α.1 1)), map_sum]
+        f (fun α : S ↦ eval u (monomial α.val 1)) k = eval u (g k) := by
+      conv_lhs => rw [pi_eq_sum_single (fun α : S ↦ eval u (monomial α.val 1)), map_sum]
       simp only [g, map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, map_sum,
         eval_monomial, one_mul, mul_comm]
     rw [hP_eq_H, hf_eq vx vy, LinearMap.indefiniteHermitianForm_apply, map_sub, map_sum, map_sum]
@@ -772,7 +778,7 @@ private lemma signedSOS_transition {p₁ q₁ p₂ q₂ : ℕ}
           change N k₁ l • M l k' • b₁ k' = _; rw [smul_smul]
     have h2 := congrArg (fun x ↦ b₁.repr x k₂) h1
     rw [map_sum] at h2
-    change _ = (Finsupp.applyAddHom k₂) (∑ x, _) at h2
+    change _ = (FunLike.evalAddMonoidHom (Fin (p₁ + q₁) →₀ ℂ) k₂) (∑ x, _) at h2
     rw [map_sum, Finset.sum_eq_single k₂
       (fun _ _ h ↦ by simp [Module.Basis.repr_self, h])
       (fun h ↦ (h (Finset.mem_univ k₂)).elim)] at h2
@@ -787,7 +793,7 @@ private lemma signedSOS_transition {p₁ q₁ p₂ q₂ : ℕ}
           change M l₁ k • N k l' • b₂ l' = _; rw [smul_smul]
     have h2 := congrArg (fun x ↦ b₂.repr x l₂) h1
     rw [map_sum] at h2
-    change _ = (Finsupp.applyAddHom l₂) (∑ x, _) at h2
+    change _ = (FunLike.evalAddMonoidHom (Fin (p₂ + q₂) →₀ ℂ) l₂) (∑ x, _) at h2
     rw [map_sum, Finset.sum_eq_single l₂
       (fun _ _ h ↦ by simp [Module.Basis.repr_self, h])
       (fun h ↦ (h (Finset.mem_univ l₂)).elim)] at h2
@@ -1211,9 +1217,9 @@ theorem hermitianHomogenize_mul {n d₁ d₂ : ℕ} {P Q : MvPolynomial (Fin n �
   have hd₁₂ : ∀ s ∈ (P * Q).support, holoDeg s ≤ d₁ + d₂ ∧ antiHoloDeg s ≤ d₁ + d₂ := fun s hs ↦ by
     obtain ⟨a, ha, b, hb, rfl⟩ := Finset.mem_add.mp (support_mul P Q hs)
     refine ⟨?_, ?_⟩
-    · simp only [holoDeg_def, Finsupp.coe_add, Pi.add_apply, Finset.sum_add_distrib]
+    · simp only [holoDeg_def, FunLike.coe_add, Pi.add_apply, Finset.sum_add_distrib]
       exact Nat.add_le_add (hd₁ a ha).1 (hd₂ b hb).1
-    · simp only [antiHoloDeg_def, Finsupp.coe_add, Pi.add_apply, Finset.sum_add_distrib]
+    · simp only [antiHoloDeg_def, FunLike.coe_add, Pi.add_apply, Finset.sum_add_distrib]
       exact Nat.add_le_add (hd₁ a ha).2 (hd₂ b hb).2
   refine MvPolynomial.funext_set (fun _ ↦ {c : ℂ | c ≠ 0}) (fun _ ↦ infinite_ne_zero_complex)
     fun x hx ↦ ?_

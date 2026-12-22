@@ -5,7 +5,9 @@ public import PaperLib.Analysis.IntegralEquation.Compact
 public import PaperLib.Analysis.LocallyCompactQuantumGroups.FubiniTensor.Basic
 public import PaperLib.MeasureTheory.Measure.Atomless
 public import Mathlib.Topology.ContinuousMap.Compact
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 
 import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 import TauCeti.Analysis.InnerProductSpace.L2.Product
@@ -89,9 +91,9 @@ private noncomputable def atomlessSplitChain [IsAtomless μ] {s : Set Ω}
   | n + 1 =>
     let cur := atomlessSplitChain hs hpos hfin n
     let hR := Classical.choose_spec
-      (exists_disjoint_split_lt_top cur.2.1 cur.2.2.2.1 cur.2.2.2.2)
+      (exists_disjoint_split_lt_top cur.property.1 cur.property.2.2.1 cur.property.2.2.2)
     let hspec := Classical.choose_spec hR
-    ⟨Classical.choose hR, hspec.2.1, hspec.2.2.2.1.trans cur.2.2.1,
+    ⟨Classical.choose hR, hspec.2.1, hspec.2.2.2.1.trans cur.property.2.1,
       hspec.2.2.2.2.2.2.2.1, hspec.2.2.2.2.2.2.2.2⟩
 
 /-- Given an atomless measure `μ` and a measurable set `s` of positive measure, there exists a
@@ -104,13 +106,15 @@ theorem exists_pairwiseDisjoint_pos_measure_subset [IsAtomless μ] {s : Set Ω}
   obtain ⟨s₀, hs₀, hs₀s, hpos₀, hfin₀⟩ := IsSemifinite.exists_pos_lt_top hs hpos
   let chain := atomlessSplitChain hs₀ hpos₀ hfin₀
   let step (n : ℕ) :=
-    exists_disjoint_split_lt_top (chain n).2.1 (chain n).2.2.2.1 (chain n).2.2.2.2
+    exists_disjoint_split_lt_top (chain n).property.1 (chain n).property.2.2.1
+        (chain n).property.2.2.2
   have hspec (n : ℕ) := Classical.choose_spec (Classical.choose_spec (step n))
-  have hR_eq (n : ℕ) : (chain (n + 1)).1 = Classical.choose (Classical.choose_spec (step n)) := rfl
-  have hanti : Antitone (fun n ↦ (chain n).1) :=
+  have hR_eq (n : ℕ) : (chain (n + 1)).val =
+      Classical.choose (Classical.choose_spec (step n)) := rfl
+  have hanti : Antitone (fun n ↦ (chain n).val) :=
     antitone_nat_of_succ_le fun n ↦ (hR_eq n).symm ▸ (hspec n).2.2.2.1
   exact ⟨fun n ↦ Classical.choose (step n), fun n ↦ (hspec n).1,
-    fun n ↦ ((hspec n).2.2.1.trans (chain n).2.2.1).trans hs₀s,
+    fun n ↦ ((hspec n).2.2.1.trans (chain n).property.2.1).trans hs₀s,
     Pairwise.of_lt fun m n hmn ↦
       ((hR_eq m).symm ▸ (hspec m).2.2.2.2.1).mono_right ((hspec n).2.2.1.trans (hanti hmn)),
     fun n ↦ ⟨(hspec n).2.2.2.2.2.1, (hspec n).2.2.2.2.2.2.1⟩⟩
@@ -257,7 +261,7 @@ theorem coeFn_continuousRealToLpTop (μ : Measure Ω) (g : C(Ω, ℝ)) :
 /-- The $L^\infty$ norm of `continuousRealToLpTop μ g` is bounded by the sup norm `‖g‖`. -/
 theorem norm_continuousRealToLpTop_le (μ : Measure Ω) (g : C(Ω, ℝ)) :
     ‖continuousRealToLpTop μ g‖ ≤ ‖g‖ := by
-  refine Lp.norm_top_le_of_ae_bound (norm_nonneg g) ?_
+  refine Lp.norm_le_of_ae_bound_top (norm_nonneg g) ?_
   filter_upwards [coeFn_continuousRealToLpTop μ g] with x hx
   rw [hx, Complex.norm_real]; exact ContinuousMap.norm_coe_le_norm g x
 
@@ -416,8 +420,7 @@ theorem spectrum_continuousRealMulCLM (μ : Measure Ω) [IsSemifinite μ] [μ.Is
         Pi.sub_apply, halg, hg, Algebra.algebraMap_self_apply, sub_mul]
     have hmul_one : Lp.multiplicationOperator (E := ℂ) (1 : Lp ℂ ∞ μ) =
         (1 : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) := by
-      simpa [ContinuousLinearMap.one_def] using
-        Lp.multiplicationOperator_algebraMap (E := ℂ) (μ := μ) (1 : ℂ)
+      simp [ContinuousLinearMap.one_def]
     refine spectrum.mem_iff.mp hz ⟨⟨A, Lp.multiplicationOperator b, ?_, ?_⟩, rfl⟩
     · rw [hA_eq, ContinuousLinearMap.mul_def,
         Lp.multiplicationOperator_comp_multiplicationOperator, hab, hmul_one]
@@ -1177,7 +1180,8 @@ def fiberMulLeftCLM (g : Lp ℂ ∞ ν₁) : Lp ℂ 2 (ν₁.prod ν₂) →L[�
 
 /-- Definitional unfolding of `fiberMulLeftCLM`. -/
 theorem fiberMulLeftCLM_def (g : Lp ℂ ∞ ν₁) :
-    fiberMulLeftCLM ν₁ ν₂ g = partialLeftCLM ν₂ (Lp.multiplicationOperator g) := by rfl
+    fiberMulLeftCLM ν₁ ν₂ g =
+      partialLeftCLM ν₂ (Lp.multiplicationOperator (E := ℂ) (p := 2) g) := by rfl
 
 /-- Right fiber multiplication operator $I \mathbin{\widehat{\otimes}} M_h$ on
 $L^2(\nu_1 \otimes \nu_2; \mathbb{C})$ for $h \in L^\infty(\nu_2; \mathbb{C})$. -/
@@ -1186,7 +1190,8 @@ def fiberMulRightCLM (h : Lp ℂ ∞ ν₂) : Lp ℂ 2 (ν₁.prod ν₂) →L[�
 
 /-- Definitional unfolding of `fiberMulRightCLM`. -/
 theorem fiberMulRightCLM_def (h : Lp ℂ ∞ ν₂) :
-    fiberMulRightCLM ν₁ ν₂ h = partialRightCLM ν₁ (Lp.multiplicationOperator h) := by rfl
+    fiberMulRightCLM ν₁ ν₂ h =
+      partialRightCLM ν₁ (Lp.multiplicationOperator (E := ℂ) (p := 2) h) := by rfl
 
 private theorem fiberMulLeftCLM_eq_multiplicationOperator (g : Lp ℂ ∞ ν₁) :
     fiberMulLeftCLM ν₁ ν₂ g = Lp.multiplicationOperator (liftFstLpTop ν₁ ν₂ g) := by
@@ -1301,7 +1306,7 @@ theorem commute_channelRightCLM_fiberMulLeftCLM (k₀ : C(Ω₁ × Ω₂, ℝ))
     (K₂ : Lp ℂ 2 ν₂ →L[ℂ] Lp ℂ 2 ν₂) (g : Lp ℂ ∞ ν₁) :
     Commute (channelRightCLM ν₁ ν₂ k₀ K₂) (fiberMulLeftCLM ν₁ ν₂ g) :=
   (commute_continuousRealMulCLM_fiberMulLeftCLM ν₁ ν₂ k₀ g).sub_left
-    (commute_partialLeftCLM_partialRightCLM (Lp.multiplicationOperator g) K₂).symm
+    (commute_partialLeftCLM_partialRightCLM (Lp.multiplicationOperator (E := ℂ) (p := 2) g) K₂).symm
 
 @[simp, grind =] theorem adjoint_channelLeftCLM (k₀ : C(Ω₁ × Ω₂, ℝ))
     (K₁ : Lp ℂ 2 ν₁ →L[ℂ] Lp ℂ 2 ν₁) :
@@ -1354,7 +1359,7 @@ theorem unitIccSubtypeMeasure_def :
 private theorem unitIccSubtypeMeasure_apply (s : Set (Set.Icc (0 : ℝ) 1)) :
     unitIccSubtypeMeasure s = volume (Subtype.val '' s) := by
   rw [unitIccSubtypeMeasure_def]
-  exact (MeasurableEmbedding.subtype_coe measurableSet_Icc).comap_apply _ _
+  exact (MeasurableEmbedding.subtypeVal measurableSet_Icc).comap_apply _ _
 
 /-- `unitIccSubtypeMeasure` on compact `Set.Icc (0 : ℝ) 1` is a probability measure. -/
 instance instIsProbabilityMeasureUnitIccSubtype : IsProbabilityMeasure unitIccSubtypeMeasure := by
@@ -1381,7 +1386,7 @@ instance instIsOpenPosMeasureUnitIccSubtype : unitIccSubtypeMeasure.IsOpenPosMea
       by linarith [hy.2, min_le_right (1 : ℝ) ((x : ℝ) + ε)]⟩
   have hlt : max 0 ((x : ℝ) - ε) < min 1 ((x : ℝ) + ε) := by
     simp only [lt_min_iff, max_lt_iff]
-    exact ⟨⟨by norm_num, by linarith [x.2.2]⟩, ⟨by linarith [x.2.1], by linarith⟩⟩
+    exact ⟨⟨by norm_num, by linarith [x.property.2]⟩, ⟨by linarith [x.property.1], by linarith⟩⟩
   have hpos : 0 < volume (Set.Ioo (max 0 ((x : ℝ) - ε)) (min 1 ((x : ℝ) + ε))) := by
     rw [Real.volume_Ioo]; exact ENNReal.ofReal_pos.mpr (sub_pos.mpr hlt)
   exact (hpos.trans_le (measure_mono hsub)).ne'
@@ -1389,7 +1394,7 @@ instance instIsOpenPosMeasureUnitIccSubtype : unitIccSubtypeMeasure.IsOpenPosMea
 -- Positive witness on compact `[0, 1]`: for $g(x) = x$, both the spectrum and Fredholm essential
 -- spectrum of `continuousRealMulCLM unitIccSubtypeMeasure g` equal $\iota([0, 1])$.
 example :
-    let g : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtype_val⟩
+    let g : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
     spectrum ℂ (continuousRealMulCLM unitIccSubtypeMeasure g) =
         Complex.ofReal '' Set.Icc (0 : ℝ) 1 ∧
       ContinuousLinearMap.essentialSpectrum ℂ (continuousRealMulCLM unitIccSubtypeMeasure g) =

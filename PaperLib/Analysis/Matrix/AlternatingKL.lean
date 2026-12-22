@@ -31,6 +31,11 @@ standard Lean axioms.
   `Matrix.exists_unique_isMinOn_and_tendsto_sinkhornPair_of_approxScalable`,
   `Matrix.IsDiagonalScaling.tendsto_sinkhornPair`: Csiszár–Tusnády fixed-point and convergence
   theorems.
+
+## References
+
+* Koyo Hayashi, Hiroshi Hirai, Keiya Sakabe, *Finding Hall Blockers by Matrix Scaling*,
+  arXiv:2204.07425 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

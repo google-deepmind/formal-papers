@@ -75,24 +75,24 @@ instance instFintypeStampCrease (m n : ℕ) : Fintype (StampCrease m n) :=
 `0` left, `1` top, `2` right, `3` bottom. -/
 def stampVertexMV {m n : ℕ} (f : MVAssignment (StampCrease m n))
     (r : Fin (m - 1)) (c : Fin (n - 1)) : MVAssignment (Fin 4)
-  | ⟨0, _⟩ => f (.horiz r ⟨c.1, by omega⟩) | ⟨1, _⟩ => f (.vert ⟨r.1, by omega⟩ c)
-  | ⟨2, _⟩ => f (.horiz r ⟨c.1 + 1, by omega⟩) | ⟨3, _⟩ => f (.vert ⟨r.1 + 1, by omega⟩ c)
+  | ⟨0, _⟩ => f (.horiz r ⟨c.val, by omega⟩) | ⟨1, _⟩ => f (.vert ⟨r.val, by omega⟩ c)
+  | ⟨2, _⟩ => f (.horiz r ⟨c.val + 1, by omega⟩) | ⟨3, _⟩ => f (.vert ⟨r.val + 1, by omega⟩ c)
 
 @[simp, grind =] lemma stampVertexMV_zero {m n : ℕ} (f : MVAssignment (StampCrease m n))
     (r : Fin (m - 1)) (c : Fin (n - 1)) :
-    stampVertexMV f r c 0 = f (.horiz r ⟨c.1, by omega⟩) := rfl
+    stampVertexMV f r c 0 = f (.horiz r ⟨c.val, by omega⟩) := rfl
 
 @[simp, grind =] lemma stampVertexMV_one {m n : ℕ} (f : MVAssignment (StampCrease m n))
     (r : Fin (m - 1)) (c : Fin (n - 1)) :
-    stampVertexMV f r c 1 = f (.vert ⟨r.1, by omega⟩ c) := rfl
+    stampVertexMV f r c 1 = f (.vert ⟨r.val, by omega⟩ c) := rfl
 
 @[simp, grind =] lemma stampVertexMV_two {m n : ℕ} (f : MVAssignment (StampCrease m n))
     (r : Fin (m - 1)) (c : Fin (n - 1)) :
-    stampVertexMV f r c 2 = f (.horiz r ⟨c.1 + 1, by omega⟩) := rfl
+    stampVertexMV f r c 2 = f (.horiz r ⟨c.val + 1, by omega⟩) := rfl
 
 @[simp, grind =] lemma stampVertexMV_three {m n : ℕ} (f : MVAssignment (StampCrease m n))
     (r : Fin (m - 1)) (c : Fin (n - 1)) :
-    stampVertexMV f r c 3 = f (.vert ⟨r.1 + 1, by omega⟩ c) := rfl
+    stampVertexMV f r c 3 = f (.vert ⟨r.val + 1, by omega⟩ c) := rfl
 
 @[simp] lemma stampVertexMV_flip {m n : ℕ} (f : MVAssignment (StampCrease m n))
     (r : Fin (m - 1)) (c : Fin (n - 1)) :
@@ -124,9 +124,9 @@ instance instDecidablePredIsLocallyMaekawaGrid (m n : ℕ) :
 vertical crease above it and the two incident horizontal creases via `fourthMaekawaSign`. -/
 theorem isLocallyMaekawaGrid_iff_vert_succ {m n : ℕ} (f : MVAssignment (StampCrease m n)) :
     IsLocallyMaekawaGrid f ↔ ∀ (r : Fin (m - 1)) (c : Fin (n - 1)),
-      f (.vert ⟨r.1 + 1, by omega⟩ c) =
-        MVAssignment.fourthMaekawaSign (f (.horiz r ⟨c.1, by omega⟩))
-          (f (.vert ⟨r.1, by omega⟩ c)) (f (.horiz r ⟨c.1 + 1, by omega⟩)) := by
+      f (.vert ⟨r.val + 1, by omega⟩ c) =
+        MVAssignment.fourthMaekawaSign (f (.horiz r ⟨c.val, by omega⟩))
+          (f (.vert ⟨r.val, by omega⟩ c)) (f (.horiz r ⟨c.val + 1, by omega⟩)) := by
   simp only [isLocallyMaekawaGrid_iff,
     MVAssignment.satisfiesMaekawa_fin_four_iff_eq_fourthMaekawaSign,
     stampVertexMV_zero, stampVertexMV_one, stampVertexMV_two, stampVertexMV_three]
@@ -142,12 +142,12 @@ private def reconstructVert {m n : ℕ} (hm : 1 ≤ m)
     (r : ℕ) → (hr : r < m) → Fin (n - 1) → CreaseSign
   | 0, _, c => g (.inr c)
   | r + 1, hr, c =>
-      MVAssignment.fourthMaekawaSign (g (.inl (⟨r, by omega⟩, ⟨c.1, by omega⟩)))
-        (reconstructVert hm g r (by omega) c) (g (.inl (⟨r, by omega⟩, ⟨c.1 + 1, by omega⟩)))
+      MVAssignment.fourthMaekawaSign (g (.inl (⟨r, by omega⟩, ⟨c.val, by omega⟩)))
+        (reconstructVert hm g r (by omega) c) (g (.inl (⟨r, by omega⟩, ⟨c.val + 1, by omega⟩)))
 
 private def reconstructGridMV {m n : ℕ} (hm : 1 ≤ m)
     (g : MVAssignment ((Fin (m - 1) × Fin n) ⊕ Fin (n - 1))) : MVAssignment (StampCrease m n)
-  | .horiz r c => g (.inl (r, c)) | .vert r c => reconstructVert hm g r.1 r.2 c
+  | .horiz r c => g (.inl (r, c)) | .vert r c => reconstructVert hm g r.val r.isLt c
 
 private lemma reconstructVert_eq_of_isLocallyMaekawaGrid {m n : ℕ} (hm : 1 ≤ m)
     {f : MVAssignment (StampCrease m n)} (hf : IsLocallyMaekawaGrid f) :
@@ -166,37 +166,38 @@ unrestricted MV assignments on all horizontal creases plus top-row vertical crea
 def locallyMaekawaGridEquiv {m n : ℕ} (hm : 1 ≤ m) :
     Subtype (IsLocallyMaekawaGrid (m := m) (n := n)) ≃
       MVAssignment ((Fin (m - 1) × Fin n) ⊕ Fin (n - 1)) where
-  toFun f := Sum.elim (fun p ↦ f.1 (.horiz p.1 p.2)) (fun c ↦ f.1 (.vert ⟨0, hm⟩ c))
+  toFun f := Sum.elim (fun p ↦ f.val (.horiz p.1 p.2)) (fun c ↦ f.val (.vert ⟨0, hm⟩ c))
   invFun g := ⟨reconstructGridMV hm g, (isLocallyMaekawaGrid_iff_vert_succ _).mpr fun _ _ ↦ rfl⟩
   left_inv f := Subtype.ext <| funext fun
-    | .horiz _ _ => rfl | .vert r c => reconstructVert_eq_of_isLocallyMaekawaGrid hm f.2 r.1 r.2 c
+    | .horiz _ _ => rfl | .vert r c => reconstructVert_eq_of_isLocallyMaekawaGrid hm f.property
+        r.val r.isLt c
   right_inv g := funext fun
     | .inl ⟨r, c⟩ => by change g (.inl (r, c)) = g (.inl (r, c)); rfl
     | .inr c => by change g (.inr c) = g (.inr c); rfl
 
 @[simp, grind =] lemma locallyMaekawaGridEquiv_apply_inl {m n : ℕ} (hm : 1 ≤ m)
     (f : Subtype (IsLocallyMaekawaGrid (m := m) (n := n))) (p : Fin (m - 1) × Fin n) :
-    locallyMaekawaGridEquiv hm f (.inl p) = f.1 (.horiz p.1 p.2) := by rfl
+    locallyMaekawaGridEquiv hm f (.inl p) = f.val (.horiz p.1 p.2) := by rfl
 
 @[simp, grind =] lemma locallyMaekawaGridEquiv_apply_inr {m n : ℕ} (hm : 1 ≤ m)
     (f : Subtype (IsLocallyMaekawaGrid (m := m) (n := n))) (c : Fin (n - 1)) :
-    locallyMaekawaGridEquiv hm f (.inr c) = f.1 (.vert ⟨0, hm⟩ c) := by rfl
+    locallyMaekawaGridEquiv hm f (.inr c) = f.val (.vert ⟨0, hm⟩ c) := by rfl
 
 @[simp, grind =] lemma locallyMaekawaGridEquiv_symm_horiz {m n : ℕ} (hm : 1 ≤ m)
     (g : MVAssignment ((Fin (m - 1) × Fin n) ⊕ Fin (n - 1))) (r : Fin (m - 1)) (c : Fin n) :
-    ((locallyMaekawaGridEquiv hm).symm g).1 (.horiz r c) = g (.inl (r, c)) := by rfl
+    ((locallyMaekawaGridEquiv hm).symm g).val (.horiz r c) = g (.inl (r, c)) := by rfl
 
 @[simp, grind =] lemma locallyMaekawaGridEquiv_symm_vert_zero {m n : ℕ} (hm : 1 ≤ m)
     (g : MVAssignment ((Fin (m - 1) × Fin n) ⊕ Fin (n - 1))) (c : Fin (n - 1)) :
-    ((locallyMaekawaGridEquiv hm).symm g).1 (.vert ⟨0, hm⟩ c) = g (.inr c) := by rfl
+    ((locallyMaekawaGridEquiv hm).symm g).val (.vert ⟨0, hm⟩ c) = g (.inr c) := by rfl
 
 @[simp, grind =] lemma locallyMaekawaGridEquiv_symm_vert_succ {m n : ℕ} (hm : 1 ≤ m)
     (g : MVAssignment ((Fin (m - 1) × Fin n) ⊕ Fin (n - 1)))
     (r : Fin (m - 1)) (c : Fin (n - 1)) :
-    ((locallyMaekawaGridEquiv hm).symm g).1 (.vert ⟨r.1 + 1, by omega⟩ c) =
-      MVAssignment.fourthMaekawaSign (g (.inl (r, ⟨c.1, by omega⟩)))
-        (((locallyMaekawaGridEquiv hm).symm g).1 (.vert ⟨r.1, by omega⟩ c))
-        (g (.inl (r, ⟨c.1 + 1, by omega⟩))) := by rfl
+    ((locallyMaekawaGridEquiv hm).symm g).val (.vert ⟨r.val + 1, by omega⟩ c) =
+      MVAssignment.fourthMaekawaSign (g (.inl (r, ⟨c.val, by omega⟩)))
+        (((locallyMaekawaGridEquiv hm).symm g).val (.vert ⟨r.val, by omega⟩ c))
+        (g (.inl (r, ⟨c.val + 1, by omega⟩))) := by rfl
 
 end OrigamiFlatFold
 end
@@ -233,26 +234,26 @@ assignment `f` if along every horizontal and vertical crease, the relative verti
 of the two adjacent stamps matches the checkerboard-alternating crease sign `(-1) ^ (r + c) * f`. -/
 def RespectsStampCreaseOrder {m n : ℕ} (f : MVAssignment (StampCrease m n))
     (σ : (Fin m × Fin n) ≃ Fin (m * n)) : Prop :=
-  (∀ (r : Fin (m - 1)) (c : Fin n), (-1 : ℤ) ^ (r.1 + c.1) * (f (.horiz r c)).toInt = 1 ↔
-    σ (⟨r.1, by omega⟩, c) < σ (⟨r.1 + 1, by omega⟩, c)) ∧
-  (∀ (r : Fin m) (c : Fin (n - 1)), (-1 : ℤ) ^ (r.1 + c.1) * (f (.vert r c)).toInt = 1 ↔
-    σ (r, ⟨c.1, by omega⟩) < σ (r, ⟨c.1 + 1, by omega⟩))
+  (∀ (r : Fin (m - 1)) (c : Fin n), (-1 : ℤ) ^ (r.val + c.val) * (f (.horiz r c)).toInt = 1 ↔
+    σ (⟨r.val, by omega⟩, c) < σ (⟨r.val + 1, by omega⟩, c)) ∧
+  (∀ (r : Fin m) (c : Fin (n - 1)), (-1 : ℤ) ^ (r.val + c.val) * (f (.vert r c)).toInt = 1 ↔
+    σ (r, ⟨c.val, by omega⟩) < σ (r, ⟨c.val + 1, by omega⟩))
 
 lemma respectsStampCreaseOrder_def {m n : ℕ} (f : MVAssignment (StampCrease m n))
     (σ : (Fin m × Fin n) ≃ Fin (m * n)) :
     RespectsStampCreaseOrder f σ ↔
-      (∀ (r : Fin (m - 1)) (c : Fin n), (-1 : ℤ) ^ (r.1 + c.1) * (f (.horiz r c)).toInt = 1 ↔
-        σ (⟨r.1, by omega⟩, c) < σ (⟨r.1 + 1, by omega⟩, c)) ∧
-      (∀ (r : Fin m) (c : Fin (n - 1)), (-1 : ℤ) ^ (r.1 + c.1) * (f (.vert r c)).toInt = 1 ↔
-        σ (r, ⟨c.1, by omega⟩) < σ (r, ⟨c.1 + 1, by omega⟩)) := Iff.rfl
+      (∀ (r : Fin (m - 1)) (c : Fin n), (-1 : ℤ) ^ (r.val + c.val) * (f (.horiz r c)).toInt = 1 ↔
+        σ (⟨r.val, by omega⟩, c) < σ (⟨r.val + 1, by omega⟩, c)) ∧
+      (∀ (r : Fin m) (c : Fin (n - 1)), (-1 : ℤ) ^ (r.val + c.val) * (f (.vert r c)).toInt = 1 ↔
+        σ (r, ⟨c.val, by omega⟩) < σ (r, ⟨c.val + 1, by omega⟩)) := Iff.rfl
 
 @[grind =] lemma respectsStampCreaseOrder_iff {m n : ℕ} (f : MVAssignment (StampCrease m n))
     (σ : (Fin m × Fin n) ≃ Fin (m * n)) :
     RespectsStampCreaseOrder f σ ↔
-      (∀ (r : Fin (m - 1)) (c : Fin n), (-1 : ℤ) ^ (r.1 + c.1) * (f (.horiz r c)).toInt = 1 ↔
-        σ (⟨r.1, by omega⟩, c) < σ (⟨r.1 + 1, by omega⟩, c)) ∧
-      (∀ (r : Fin m) (c : Fin (n - 1)), (-1 : ℤ) ^ (r.1 + c.1) * (f (.vert r c)).toInt = 1 ↔
-        σ (r, ⟨c.1, by omega⟩) < σ (r, ⟨c.1 + 1, by omega⟩)) := Iff.rfl
+      (∀ (r : Fin (m - 1)) (c : Fin n), (-1 : ℤ) ^ (r.val + c.val) * (f (.horiz r c)).toInt = 1 ↔
+        σ (⟨r.val, by omega⟩, c) < σ (⟨r.val + 1, by omega⟩, c)) ∧
+      (∀ (r : Fin m) (c : Fin (n - 1)), (-1 : ℤ) ^ (r.val + c.val) * (f (.vert r c)).toInt = 1 ↔
+        σ (r, ⟨c.val, by omega⟩) < σ (r, ⟨c.val + 1, by omega⟩)) := Iff.rfl
 
 /-- Decidability of `RespectsStampCreaseOrder`. -/
 instance instDecidableRespectsStampCreaseOrder {m n : ℕ} (f : MVAssignment (StampCrease m n))
@@ -263,15 +264,15 @@ instance instDecidableRespectsStampCreaseOrder {m n : ℕ} (f : MVAssignment (St
 theorem RespectsStampCreaseOrder.horiz_lt_iff {m n : ℕ} {f : MVAssignment (StampCrease m n)}
     {σ : (Fin m × Fin n) ≃ Fin (m * n)} (h : RespectsStampCreaseOrder f σ)
     (r : Fin (m - 1)) (c : Fin n) :
-    (-1 : ℤ) ^ (r.1 + c.1) * (f (.horiz r c)).toInt = 1 ↔
-      σ (⟨r.1, by omega⟩, c) < σ (⟨r.1 + 1, by omega⟩, c) := h.1 r c
+    (-1 : ℤ) ^ (r.val + c.val) * (f (.horiz r c)).toInt = 1 ↔
+      σ (⟨r.val, by omega⟩, c) < σ (⟨r.val + 1, by omega⟩, c) := h.1 r c
 
 /-- Vertical crease order characterization extracted from `RespectsStampCreaseOrder`. -/
 theorem RespectsStampCreaseOrder.vert_lt_iff {m n : ℕ} {f : MVAssignment (StampCrease m n)}
     {σ : (Fin m × Fin n) ≃ Fin (m * n)} (h : RespectsStampCreaseOrder f σ)
     (r : Fin m) (c : Fin (n - 1)) :
-    (-1 : ℤ) ^ (r.1 + c.1) * (f (.vert r c)).toInt = 1 ↔
-      σ (r, ⟨c.1, by omega⟩) < σ (r, ⟨c.1 + 1, by omega⟩) := h.2 r c
+    (-1 : ℤ) ^ (r.val + c.val) * (f (.vert r c)).toInt = 1 ↔
+      σ (r, ⟨c.val, by omega⟩) < σ (r, ⟨c.val + 1, by omega⟩) := h.2 r c
 
 /-- A linear ordering `σ : (Fin m × Fin n) ≃ Fin (m * n)` is a non-crossing flat-folded stamp grid
 layering for `f` if it respects `f` on every crease and no two creases sharing a folded horizontal
@@ -279,32 +280,32 @@ edge (`r₁ % 2 = r₂ % 2`) or a folded vertical edge (`c₁ % 2 = c₂ % 2`) h
 def IsStampGridLayering {m n : ℕ} (f : MVAssignment (StampCrease m n))
     (σ : (Fin m × Fin n) ≃ Fin (m * n)) : Prop :=
   RespectsStampCreaseOrder f σ ∧
-  (∀ (r₁ r₂ : Fin (m - 1)) (c₁ c₂ : Fin n), r₁.1 % 2 = r₂.1 % 2 →
-    ¬ IntervalsCross (σ (⟨r₁.1, by omega⟩, c₁)) (σ (⟨r₁.1 + 1, by omega⟩, c₁))
-      (σ (⟨r₂.1, by omega⟩, c₂)) (σ (⟨r₂.1 + 1, by omega⟩, c₂))) ∧
-  (∀ (r₁ r₂ : Fin m) (c₁ c₂ : Fin (n - 1)), c₁.1 % 2 = c₂.1 % 2 →
-    ¬ IntervalsCross (σ (r₁, ⟨c₁.1, by omega⟩)) (σ (r₁, ⟨c₁.1 + 1, by omega⟩))
-      (σ (r₂, ⟨c₂.1, by omega⟩)) (σ (r₂, ⟨c₂.1 + 1, by omega⟩)))
+  (∀ (r₁ r₂ : Fin (m - 1)) (c₁ c₂ : Fin n), r₁.val % 2 = r₂.val % 2 →
+    ¬ IntervalsCross (σ (⟨r₁.val, by omega⟩, c₁)) (σ (⟨r₁.val + 1, by omega⟩, c₁))
+      (σ (⟨r₂.val, by omega⟩, c₂)) (σ (⟨r₂.val + 1, by omega⟩, c₂))) ∧
+  (∀ (r₁ r₂ : Fin m) (c₁ c₂ : Fin (n - 1)), c₁.val % 2 = c₂.val % 2 →
+    ¬ IntervalsCross (σ (r₁, ⟨c₁.val, by omega⟩)) (σ (r₁, ⟨c₁.val + 1, by omega⟩))
+      (σ (r₂, ⟨c₂.val, by omega⟩)) (σ (r₂, ⟨c₂.val + 1, by omega⟩)))
 
 lemma isStampGridLayering_def {m n : ℕ} (f : MVAssignment (StampCrease m n))
     (σ : (Fin m × Fin n) ≃ Fin (m * n)) :
     IsStampGridLayering f σ ↔ RespectsStampCreaseOrder f σ ∧
-      (∀ (r₁ r₂ : Fin (m - 1)) (c₁ c₂ : Fin n), r₁.1 % 2 = r₂.1 % 2 →
-        ¬ IntervalsCross (σ (⟨r₁.1, by omega⟩, c₁)) (σ (⟨r₁.1 + 1, by omega⟩, c₁))
-          (σ (⟨r₂.1, by omega⟩, c₂)) (σ (⟨r₂.1 + 1, by omega⟩, c₂))) ∧
-      (∀ (r₁ r₂ : Fin m) (c₁ c₂ : Fin (n - 1)), c₁.1 % 2 = c₂.1 % 2 →
-        ¬ IntervalsCross (σ (r₁, ⟨c₁.1, by omega⟩)) (σ (r₁, ⟨c₁.1 + 1, by omega⟩))
-          (σ (r₂, ⟨c₂.1, by omega⟩)) (σ (r₂, ⟨c₂.1 + 1, by omega⟩))) := Iff.rfl
+      (∀ (r₁ r₂ : Fin (m - 1)) (c₁ c₂ : Fin n), r₁.val % 2 = r₂.val % 2 →
+        ¬ IntervalsCross (σ (⟨r₁.val, by omega⟩, c₁)) (σ (⟨r₁.val + 1, by omega⟩, c₁))
+          (σ (⟨r₂.val, by omega⟩, c₂)) (σ (⟨r₂.val + 1, by omega⟩, c₂))) ∧
+      (∀ (r₁ r₂ : Fin m) (c₁ c₂ : Fin (n - 1)), c₁.val % 2 = c₂.val % 2 →
+        ¬ IntervalsCross (σ (r₁, ⟨c₁.val, by omega⟩)) (σ (r₁, ⟨c₁.val + 1, by omega⟩))
+          (σ (r₂, ⟨c₂.val, by omega⟩)) (σ (r₂, ⟨c₂.val + 1, by omega⟩))) := Iff.rfl
 
 @[grind =] lemma isStampGridLayering_iff {m n : ℕ} (f : MVAssignment (StampCrease m n))
     (σ : (Fin m × Fin n) ≃ Fin (m * n)) :
     IsStampGridLayering f σ ↔ RespectsStampCreaseOrder f σ ∧
-      (∀ (r₁ r₂ : Fin (m - 1)) (c₁ c₂ : Fin n), r₁.1 % 2 = r₂.1 % 2 →
-        ¬ IntervalsCross (σ (⟨r₁.1, by omega⟩, c₁)) (σ (⟨r₁.1 + 1, by omega⟩, c₁))
-          (σ (⟨r₂.1, by omega⟩, c₂)) (σ (⟨r₂.1 + 1, by omega⟩, c₂))) ∧
-      (∀ (r₁ r₂ : Fin m) (c₁ c₂ : Fin (n - 1)), c₁.1 % 2 = c₂.1 % 2 →
-        ¬ IntervalsCross (σ (r₁, ⟨c₁.1, by omega⟩)) (σ (r₁, ⟨c₁.1 + 1, by omega⟩))
-          (σ (r₂, ⟨c₂.1, by omega⟩)) (σ (r₂, ⟨c₂.1 + 1, by omega⟩))) := Iff.rfl
+      (∀ (r₁ r₂ : Fin (m - 1)) (c₁ c₂ : Fin n), r₁.val % 2 = r₂.val % 2 →
+        ¬ IntervalsCross (σ (⟨r₁.val, by omega⟩, c₁)) (σ (⟨r₁.val + 1, by omega⟩, c₁))
+          (σ (⟨r₂.val, by omega⟩, c₂)) (σ (⟨r₂.val + 1, by omega⟩, c₂))) ∧
+      (∀ (r₁ r₂ : Fin m) (c₁ c₂ : Fin (n - 1)), c₁.val % 2 = c₂.val % 2 →
+        ¬ IntervalsCross (σ (r₁, ⟨c₁.val, by omega⟩)) (σ (r₁, ⟨c₁.val + 1, by omega⟩))
+          (σ (r₂, ⟨c₂.val, by omega⟩)) (σ (r₂, ⟨c₂.val + 1, by omega⟩))) := Iff.rfl
 
 /-- Decidability of `IsStampGridLayering`. -/
 instance instDecidableIsStampGridLayering {m n : ℕ} (f : MVAssignment (StampCrease m n))
@@ -320,45 +321,47 @@ theorem IsStampGridLayering.respectsStampCreaseOrder {m n : ℕ}
 theorem IsStampGridLayering.horiz_lt_iff {m n : ℕ} {f : MVAssignment (StampCrease m n)}
     {σ : (Fin m × Fin n) ≃ Fin (m * n)} (h : IsStampGridLayering f σ)
     (r : Fin (m - 1)) (c : Fin n) :
-    (-1 : ℤ) ^ (r.1 + c.1) * (f (.horiz r c)).toInt = 1 ↔
-      σ (⟨r.1, by omega⟩, c) < σ (⟨r.1 + 1, by omega⟩, c) := h.1.1 r c
+    (-1 : ℤ) ^ (r.val + c.val) * (f (.horiz r c)).toInt = 1 ↔
+      σ (⟨r.val, by omega⟩, c) < σ (⟨r.val + 1, by omega⟩, c) := h.1.1 r c
 
 /-- Vertical crease order characterization extracted from `IsStampGridLayering`. -/
 theorem IsStampGridLayering.vert_lt_iff {m n : ℕ} {f : MVAssignment (StampCrease m n)}
     {σ : (Fin m × Fin n) ≃ Fin (m * n)} (h : IsStampGridLayering f σ)
     (r : Fin m) (c : Fin (n - 1)) :
-    (-1 : ℤ) ^ (r.1 + c.1) * (f (.vert r c)).toInt = 1 ↔
-      σ (r, ⟨c.1, by omega⟩) < σ (r, ⟨c.1 + 1, by omega⟩) := h.1.2 r c
+    (-1 : ℤ) ^ (r.val + c.val) * (f (.vert r c)).toInt = 1 ↔
+      σ (r, ⟨c.val, by omega⟩) < σ (r, ⟨c.val + 1, by omega⟩) := h.1.2 r c
 
 /-- Horizontal-edge non-crossing condition extracted from `IsStampGridLayering`. -/
 theorem IsStampGridLayering.not_intervalsCross_horiz {m n : ℕ}
     {f : MVAssignment (StampCrease m n)} {σ : (Fin m × Fin n) ≃ Fin (m * n)}
-    (h : IsStampGridLayering f σ) (r₁ r₂ : Fin (m - 1)) (c₁ c₂ : Fin n) (hr : r₁.1 % 2 = r₂.1 % 2) :
-    ¬ IntervalsCross (σ (⟨r₁.1, by omega⟩, c₁)) (σ (⟨r₁.1 + 1, by omega⟩, c₁))
-      (σ (⟨r₂.1, by omega⟩, c₂)) (σ (⟨r₂.1 + 1, by omega⟩, c₂)) := h.2.1 r₁ r₂ c₁ c₂ hr
+    (h : IsStampGridLayering f σ) (r₁ r₂ : Fin (m - 1)) (c₁ c₂ : Fin n) (hr : r₁.val % 2 =
+        r₂.val % 2) :
+    ¬ IntervalsCross (σ (⟨r₁.val, by omega⟩, c₁)) (σ (⟨r₁.val + 1, by omega⟩, c₁))
+      (σ (⟨r₂.val, by omega⟩, c₂)) (σ (⟨r₂.val + 1, by omega⟩, c₂)) := h.2.1 r₁ r₂ c₁ c₂ hr
 
 /-- Vertical-edge non-crossing condition extracted from `IsStampGridLayering`. -/
 theorem IsStampGridLayering.not_intervalsCross_vert {m n : ℕ}
     {f : MVAssignment (StampCrease m n)} {σ : (Fin m × Fin n) ≃ Fin (m * n)}
-    (h : IsStampGridLayering f σ) (r₁ r₂ : Fin m) (c₁ c₂ : Fin (n - 1)) (hc : c₁.1 % 2 = c₂.1 % 2) :
-    ¬ IntervalsCross (σ (r₁, ⟨c₁.1, by omega⟩)) (σ (r₁, ⟨c₁.1 + 1, by omega⟩))
-      (σ (r₂, ⟨c₂.1, by omega⟩)) (σ (r₂, ⟨c₂.1 + 1, by omega⟩)) := h.2.2 r₁ r₂ c₁ c₂ hc
+    (h : IsStampGridLayering f σ) (r₁ r₂ : Fin m) (c₁ c₂ : Fin (n - 1)) (hc : c₁.val % 2 =
+        c₂.val % 2) :
+    ¬ IntervalsCross (σ (r₁, ⟨c₁.val, by omega⟩)) (σ (r₁, ⟨c₁.val + 1, by omega⟩))
+      (σ (r₂, ⟨c₂.val, by omega⟩)) (σ (r₂, ⟨c₂.val + 1, by omega⟩)) := h.2.2 r₁ r₂ c₁ c₂ hc
 
 /-- Constructor assembling `IsStampGridLayering f σ` from its four geometric clauses. -/
 theorem IsStampGridLayering.mk_of_conditions {m n : ℕ}
     {f : MVAssignment (StampCrease m n)} {σ : (Fin m × Fin n) ≃ Fin (m * n)}
     (hhoriz : ∀ (r : Fin (m - 1)) (c : Fin n),
-      (-1 : ℤ) ^ (r.1 + c.1) * (f (.horiz r c)).toInt = 1 ↔
-        σ (⟨r.1, by omega⟩, c) < σ (⟨r.1 + 1, by omega⟩, c))
+      (-1 : ℤ) ^ (r.val + c.val) * (f (.horiz r c)).toInt = 1 ↔
+        σ (⟨r.val, by omega⟩, c) < σ (⟨r.val + 1, by omega⟩, c))
     (hvert : ∀ (r : Fin m) (c : Fin (n - 1)),
-      (-1 : ℤ) ^ (r.1 + c.1) * (f (.vert r c)).toInt = 1 ↔
-        σ (r, ⟨c.1, by omega⟩) < σ (r, ⟨c.1 + 1, by omega⟩))
-    (hnc_horiz : ∀ (r₁ r₂ : Fin (m - 1)) (c₁ c₂ : Fin n), r₁.1 % 2 = r₂.1 % 2 →
-      ¬ IntervalsCross (σ (⟨r₁.1, by omega⟩, c₁)) (σ (⟨r₁.1 + 1, by omega⟩, c₁))
-        (σ (⟨r₂.1, by omega⟩, c₂)) (σ (⟨r₂.1 + 1, by omega⟩, c₂)))
-    (hnc_vert : ∀ (r₁ r₂ : Fin m) (c₁ c₂ : Fin (n - 1)), c₁.1 % 2 = c₂.1 % 2 →
-      ¬ IntervalsCross (σ (r₁, ⟨c₁.1, by omega⟩)) (σ (r₁, ⟨c₁.1 + 1, by omega⟩))
-        (σ (r₂, ⟨c₂.1, by omega⟩)) (σ (r₂, ⟨c₂.1 + 1, by omega⟩))) :
+      (-1 : ℤ) ^ (r.val + c.val) * (f (.vert r c)).toInt = 1 ↔
+        σ (r, ⟨c.val, by omega⟩) < σ (r, ⟨c.val + 1, by omega⟩))
+    (hnc_horiz : ∀ (r₁ r₂ : Fin (m - 1)) (c₁ c₂ : Fin n), r₁.val % 2 = r₂.val % 2 →
+      ¬ IntervalsCross (σ (⟨r₁.val, by omega⟩, c₁)) (σ (⟨r₁.val + 1, by omega⟩, c₁))
+        (σ (⟨r₂.val, by omega⟩, c₂)) (σ (⟨r₂.val + 1, by omega⟩, c₂)))
+    (hnc_vert : ∀ (r₁ r₂ : Fin m) (c₁ c₂ : Fin (n - 1)), c₁.val % 2 = c₂.val % 2 →
+      ¬ IntervalsCross (σ (r₁, ⟨c₁.val, by omega⟩)) (σ (r₁, ⟨c₁.val + 1, by omega⟩))
+        (σ (r₂, ⟨c₂.val, by omega⟩)) (σ (r₂, ⟨c₂.val + 1, by omega⟩))) :
     IsStampGridLayering f σ := ⟨⟨hhoriz, hvert⟩, hnc_horiz, hnc_vert⟩
 
 /-- An MV assignment on `StampCrease m n` is globally flat-foldable as a stamp grid if it admits at
@@ -520,7 +523,7 @@ theorem stampGridFoldCount_comm (m n : ℕ) :
 
 private lemma cmpSign_spec {N : ℕ} (k : ℕ) (s : CreaseSign) {x y : Fin N}
     (h : (-1 : ℤ) ^ k * s.toInt = 1 ↔ x < y) :
-    (-1 : ℤ) ^ k * s.toInt = if x.1 < y.1 then 1 else -1 := by
+    (-1 : ℤ) ^ k * s.toInt = if x.val < y.val then 1 else -1 := by
   split_ifs with hlt
   · exact h.mpr hlt
   · exact (neg_one_pow_mul_toInt_eq_neg_one_or_one k s).elim (fun h1 ↦ absurd (h.mp h1) hlt) id
@@ -597,13 +600,13 @@ theorem isLocallyMaekawaGrid_of_isFoldableStampGrid {m n : ℕ}
   rcases hf with ⟨σ, hσ⟩; intro r c
   rw [MVAssignment.satisfiesMaekawa_fin_four_iff_prod_toInt_eq_neg_one, Fin.prod_univ_four,
     stampVertexMV_zero, stampVertexMV_one, stampVertexMV_two, stampVertexMV_three,
-    ← prod_neg_one_pow_four r.1 c.1,
-    cmpSign_spec _ _ (hσ.horiz_lt_iff r ⟨c.1, by omega⟩),
-    cmpSign_spec _ _ (hσ.vert_lt_iff ⟨r.1, by omega⟩ c),
-    cmpSign_spec _ _ (hσ.horiz_lt_iff r ⟨c.1 + 1, by omega⟩),
-    cmpSign_spec _ _ (hσ.vert_lt_iff ⟨r.1 + 1, by omega⟩ c)]
+    ← prod_neg_one_pow_four r.val c.val,
+    cmpSign_spec _ _ (hσ.horiz_lt_iff r ⟨c.val, by omega⟩),
+    cmpSign_spec _ _ (hσ.vert_lt_iff ⟨r.val, by omega⟩ c),
+    cmpSign_spec _ _ (hσ.horiz_lt_iff r ⟨c.val + 1, by omega⟩),
+    cmpSign_spec _ _ (hσ.vert_lt_iff ⟨r.val + 1, by omega⟩ c)]
   have hval : StrictMono (Fin.val : Fin (m * n) → ℕ) := fun _ _ h ↦ h
-  have hne : ∀ {x y : Fin m × Fin n}, x ≠ y → (σ x).1 ≠ (σ y).1 :=
+  have hne : ∀ {x y : Fin m × Fin n}, x ≠ y → (σ x).val ≠ (σ y).val :=
     fun hxy heq ↦ hxy (σ.injective (Fin.ext heq))
   exact prod_four_cmpSign_eq_neg_one
     (hne fun h ↦ by have := Fin.mk.inj (Prod.mk.inj h).2; omega)
@@ -613,9 +616,9 @@ theorem isLocallyMaekawaGrid_of_isFoldableStampGrid {m n : ℕ}
     (hne fun h ↦ by have := Fin.mk.inj (Prod.mk.inj h).1; omega)
     (hne fun h ↦ by have := Fin.mk.inj (Prod.mk.inj h).2; omega)
     ((intervalsCross_map_iff hval _ _ _ _).not.mpr
-      (hσ.not_intervalsCross_horiz r r ⟨c.1, by omega⟩ ⟨c.1 + 1, by omega⟩ rfl))
+      (hσ.not_intervalsCross_horiz r r ⟨c.val, by omega⟩ ⟨c.val + 1, by omega⟩ rfl))
     ((intervalsCross_map_iff hval _ _ _ _).not.mpr
-      (hσ.not_intervalsCross_vert ⟨r.1, by omega⟩ ⟨r.1 + 1, by omega⟩ c c rfl))
+      (hσ.not_intervalsCross_vert ⟨r.val, by omega⟩ ⟨r.val + 1, by omega⟩ c c rfl))
 
 /-- For `1 ≤ m` and `1 ≤ n`, the number of globally flat-foldable MV assignments on an `m × n`
 stamp grid is at most `2 ^ (m * n - 1)`. -/
@@ -631,7 +634,7 @@ private lemma not_intervalsCross_unit_left {N : ℕ} (k : Fin N) (u v : Fin (N +
     ¬ IntervalsCross k.castSucc k.succ u v := by
   rw [intervalsCross_iff, min_eq_left (le_of_lt Fin.castSucc_lt_succ),
     max_eq_right (le_of_lt Fin.castSucc_lt_succ)]
-  have hk1 : (k.castSucc : ℕ) = k.1 := rfl; have hk2 : (k.succ : ℕ) = k.1 + 1 := rfl
+  have hk1 : (k.castSucc : ℕ) = k.val := rfl; have hk2 : (k.succ : ℕ) = k.val + 1 := rfl
   rintro (⟨h1, h2, _⟩ | ⟨_, h1, h2⟩) <;>
     { change _ < _ at h1 h2; rw [Fin.lt_def] at h1 h2; omega }
 
@@ -655,7 +658,7 @@ theorem isFoldableStampGrid_one_mul {n : ℕ} (hn : 1 ≤ n) (f : MVAssignment (
           (fun r₁ _ _ _ _ ↦ Fin.elim0 r₁) (fun _ _ c₁ _ _ ↦ Fin.elim0 c₁)⟩
   | succ n ih =>
       let f' : MVAssignment (StampCrease 1 (n + 1)) := fun
-        | .horiz r _ => Fin.elim0 r | .vert r c => f (.vert r ⟨c.1, by omega⟩)
+        | .horiz r _ => Fin.elim0 r | .vert r c => f (.vert r ⟨c.val, by omega⟩)
       obtain ⟨σ', hσ'⟩ := ih f'
       have hcast2 : n + 2 = 1 * (n + 2) := (Nat.one_mul (n + 2)).symm
       have hcast1 : 1 * (n + 1) = n + 1 := Nat.one_mul (n + 1)
@@ -682,17 +685,17 @@ theorem isFoldableStampGrid_one_mul {n : ℕ} (hn : 1 ≤ n) (f : MVAssignment (
         (fun r _ ↦ Fin.elim0 r) ?_ (fun r₁ _ _ _ _ ↦ Fin.elim0 r₁) ?_⟩
       · intro r c; rw [Subsingleton.elim r 0]
         have hmono := strictMono_finCongr hcast2
-        by_cases hc : c.1 < n
-        · change (-1 : ℤ) ^ ((0 : Fin 1).1 + c.1) * (f (.vert 0 c)).toInt = 1 ↔
-            finCongr hcast2 (eStep (⟨c.1, by omega⟩ : Fin (n + 1)).castSucc) <
-              finCongr hcast2 (eStep (⟨c.1 + 1, by omega⟩ : Fin (n + 1)).castSucc)
+        by_cases hc : c.val < n
+        · change (-1 : ℤ) ^ ((0 : Fin 1).val + c.val) * (f (.vert 0 c)).toInt = 1 ↔
+            finCongr hcast2 (eStep (⟨c.val, by omega⟩ : Fin (n + 1)).castSucc) <
+              finCongr hcast2 (eStep (⟨c.val + 1, by omega⟩ : Fin (n + 1)).castSucc)
           rw [hmono.lt_iff_lt, eStep_castSucc, eStep_castSucc,
             (Fin.strictMono_succAbove p).lt_iff_lt]
           simpa [eBase, (strictMono_finCongr hcast1).lt_iff_lt, f']
-            using hσ'.vert_lt_iff 0 ⟨c.1, hc⟩
-        · have hcn : c.1 = n := by omega
+            using hσ'.vert_lt_iff 0 ⟨c.val, hc⟩
+        · have hcn : c.val = n := by omega
           rw [show c = ⟨n, by omega⟩ from Fin.ext hcn]
-          change (-1 : ℤ) ^ ((0 : Fin 1).1 + n) * (f (.vert 0 ⟨n, by omega⟩)).toInt = 1 ↔
+          change (-1 : ℤ) ^ ((0 : Fin 1).val + n) * (f (.vert 0 ⟨n, by omega⟩)).toInt = 1 ↔
             finCongr hcast2 (eStep (Fin.last n).castSucc) <
               finCongr hcast2 (eStep (Fin.last (n + 1)))
           rw [hmono.lt_iff_lt, eStep_castSucc, eStep_last, Fin.val_zero, zero_add]
@@ -706,8 +709,10 @@ theorem isFoldableStampGrid_one_mul {n : ℕ} (hn : 1 ≤ n) (f : MVAssignment (
               fun hlt ↦ absurd hlt (not_lt_of_gt Fin.castSucc_lt_succ)⟩
       · intro r₁ r₂ c₁ c₂ hc_mod; rw [Subsingleton.elim r₁ 0, Subsingleton.elim r₂ 0]
         change ¬ IntervalsCross
-          (finCongr hcast2 (eStep ⟨c₁.1, by omega⟩)) (finCongr hcast2 (eStep ⟨c₁.1 + 1, by omega⟩))
-          (finCongr hcast2 (eStep ⟨c₂.1, by omega⟩)) (finCongr hcast2 (eStep ⟨c₂.1 + 1, by omega⟩))
+          (finCongr hcast2 (eStep ⟨c₁.val, by omega⟩)) (finCongr hcast2 (eStep ⟨c₁.val +
+              1, by omega⟩))
+          (finCongr hcast2 (eStep ⟨c₂.val, by omega⟩)) (finCongr hcast2 (eStep ⟨c₂.val +
+              1, by omega⟩))
         rw [intervalsCross_map_iff (strictMono_finCongr hcast2)]
         have hunit : ∀ u v : Fin (n + 2),
             ¬ IntervalsCross (eStep ⟨n, by omega⟩) (eStep ⟨n + 1, by omega⟩) u v ∧
@@ -725,21 +730,21 @@ theorem isFoldableStampGrid_one_mul {n : ℕ} (hn : 1 ≤ n) (f : MVAssignment (
               intervalsCross_comm_right u]
             exact ⟨not_intervalsCross_unit_left h u v,
               fun hcr ↦ not_intervalsCross_unit_left h u v (intervalsCross_symm hcr)⟩
-        by_cases hc₁ : c₁.1 < n
-        · by_cases hc₂ : c₂.1 < n
+        by_cases hc₁ : c₁.val < n
+        · by_cases hc₂ : c₂.val < n
           · change ¬ IntervalsCross
-              (eStep (⟨c₁.1, by omega⟩ : Fin (n + 1)).castSucc)
-              (eStep (⟨c₁.1 + 1, by omega⟩ : Fin (n + 1)).castSucc)
-              (eStep (⟨c₂.1, by omega⟩ : Fin (n + 1)).castSucc)
-              (eStep (⟨c₂.1 + 1, by omega⟩ : Fin (n + 1)).castSucc)
+              (eStep (⟨c₁.val, by omega⟩ : Fin (n + 1)).castSucc)
+              (eStep (⟨c₁.val + 1, by omega⟩ : Fin (n + 1)).castSucc)
+              (eStep (⟨c₂.val, by omega⟩ : Fin (n + 1)).castSucc)
+              (eStep (⟨c₂.val + 1, by omega⟩ : Fin (n + 1)).castSucc)
             rw [eStep_castSucc, eStep_castSucc, eStep_castSucc, eStep_castSucc,
               intervalsCross_map_iff (Fin.strictMono_succAbove p)]
             change ¬ IntervalsCross (finCongr hcast1 _) (finCongr hcast1 _)
               (finCongr hcast1 _) (finCongr hcast1 _)
             rw [intervalsCross_map_iff (strictMono_finCongr hcast1)]
-            exact hσ'.not_intervalsCross_vert 0 0 ⟨c₁.1, hc₁⟩ ⟨c₂.1, hc₂⟩ hc_mod
-          · simp only [show c₂.1 = n by omega]; exact (hunit _ _).2
-        · simp only [show c₁.1 = n by omega]; exact (hunit _ _).1
+            exact hσ'.not_intervalsCross_vert 0 0 ⟨c₁.val, hc₁⟩ ⟨c₂.val, hc₂⟩ hc_mod
+          · simp only [show c₂.val = n by omega]; exact (hunit _ _).2
+        · simp only [show c₁.val = n by omega]; exact (hunit _ _).1
 
 /-- For `1 ≤ n`, the number of flat-foldable MV assignments on a `1 × n` strip is `2 ^ (n - 1)`. -/
 @[simp] theorem stampGridFoldCount_one_mul {n : ℕ} (hn : 1 ≤ n) :

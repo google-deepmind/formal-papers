@@ -36,6 +36,11 @@ mean value theorem, and Brouwer's invariance of domain, together with `[Nontrivi
   `not_hasMaximalRankClarkeJacobian_abs_zero`, `not_hasMaximalRankClarkeJacobian_sq_zero`,
   `exists_nontrivial_hasMaximalRankClarkeJacobian`,
   `exists_nontrivial_not_hasMaximalRankClarkeJacobian`.
+
+## References
+
+* Xianfu Wang, Heinz H. Bauschke, *The Bregman Proximal Average*, arXiv:2108.11440 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -282,9 +287,9 @@ theorem clarkeJacobian_neg (G : E → F) (x : E) : clarkeJacobian (-G) x = -clar
   have hbou : bouligandJacobian (-G) x = -bouligandJacobian G x := by
     ext M; simp only [mem_bouligandJacobian_iff, Set.mem_neg]
     refine ⟨fun ⟨u, hux, hud, huf⟩ ↦ ⟨u, hux, fun k ↦ by simpa using (hud k).neg,
-        by simpa using huf.neg.congr fun k ↦ by rw [fderiv_neg]; simp⟩,
+        by simpa using huf.neg⟩,
       fun ⟨u, hux, hud, huf⟩ ↦ ⟨u, hux, fun k ↦ (hud k).neg,
-        by simpa using huf.neg.congr fun k ↦ by rw [fderiv_neg]⟩⟩
+        by simpa using huf.neg⟩⟩
   let negL : (E →L[ℝ] F) →ₗ[ℝ] (E →L[ℝ] F) := -LinearMap.id
   rw [clarkeJacobian_def, clarkeJacobian_def, hbou,
     show -bouligandJacobian G x = negL '' bouligandJacobian G x by ext; simp [negL],
@@ -393,7 +398,7 @@ private lemma measure_not_diff_eq_zero_ball {E F : Type*} [NormedAddCommGroup E]
 private noncomputable def coordDualComponent {m : ℕ} {W : Type*} [NormedAddCommGroup W]
     [NormedSpace ℝ W]
     (Λ : ((Fin m → ℝ) →L[ℝ] W) →L[ℝ] ℝ) (j : Fin m) : W →L[ℝ] ℝ :=
-  Λ.comp (ContinuousLinearMap.smulRightL ℝ (Fin m → ℝ) W (ContinuousLinearMap.proj j))
+  Λ.comp (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (Fin m → ℝ) W (ContinuousLinearMap.proj j))
 private lemma apply_eq_sum_coordDualComponent {m : ℕ} {W : Type*} [NormedAddCommGroup W]
     [NormedSpace ℝ W]
     (Λ : ((Fin m → ℝ) →L[ℝ] W) →L[ℝ] ℝ) (A : (Fin m → ℝ) →L[ℝ] W) :
@@ -892,13 +897,13 @@ private lemma hasFDerivAt_comp_range_factor {Φ : E → G} {Ψ : G → W} {z : E
     (hΦ : DifferentiableAt ℝ Φ z) (hΨΦ : DifferentiableAt ℝ (Ψ ∘ Φ) z)
     (hs : s ∈ 𝓝 (Φ z)) (hLip : LipschitzOnWith K Ψ s) :
     ∃ T : ↥(LinearMap.range (fderiv ℝ Φ z : E →ₗ[ℝ] G)) →L[ℝ] W,
-      HasFDerivAt (fun v : ↥(LinearMap.range (fderiv ℝ Φ z : E →ₗ[ℝ] G)) ↦ Ψ (Φ z + v.1)) T 0 ∧
+      HasFDerivAt (fun v : ↥(LinearMap.range (fderiv ℝ Φ z : E →ₗ[ℝ] G)) ↦ Ψ (Φ z + v.val)) T 0 ∧
       ∀ u : E, fderiv ℝ (Ψ ∘ Φ) z u = T ⟨fderiv ℝ Φ z u, ⟨u, rfl⟩⟩ := by
   let L := fderiv ℝ Φ z; let B := fderiv ℝ (Ψ ∘ Φ) z
   obtain ⟨S₀, hS₀⟩ := LinearMap.exists_rightInverse_of_surjective
     (L : E →ₗ[ℝ] G).rangeRestrict (LinearMap.range_rangeRestrict _)
   let S : ↥(LinearMap.range (L : E →ₗ[ℝ] G)) →L[ℝ] E := S₀.toContinuousLinearMap
-  have hLS (v) : L (S v) = v.1 := congr_arg Subtype.val (LinearMap.congr_fun hS₀ v)
+  have hLS (v) : L (S v) = v.val := congr_arg Subtype.val (LinearMap.congr_fun hS₀ v)
   have hΦ_o := Asymptotics.isLittleO_iff.1 (hasFDerivAt_iff_isLittleO_nhds_zero.1 hΦ.hasFDerivAt)
   have hB_o := Asymptotics.isLittleO_iff.1 (hasFDerivAt_iff_isLittleO_nhds_zero.1 hΨΦ.hasFDerivAt)
   have hker (u : E) (hu : L u = 0) : B u = 0 := by
@@ -938,8 +943,8 @@ private lemma hasFDerivAt_comp_range_factor {Φ : E → G} {Ψ : G → W} {z : E
       hker (u - S ⟨L u, ⟨u, rfl⟩⟩) (by rw [map_sub, hLS, sub_self])⟩
   rw [hasFDerivAt_iff_isLittleO_nhds_zero]; refine Asymptotics.isLittleO_iff.2 fun ε hε ↦ ?_
   have hS0 : Tendsto S (𝓝 0) (𝓝 0) := by simpa using S.continuous.tendsto 0
-  have hc1 : ContinuousAt (fun v : ↥(LinearMap.range (L : E →ₗ[ℝ] G)) ↦ Φ z + v.1) 0 :=
-    (continuous_const.add continuous_subtype_val).continuousAt
+  have hc1 : ContinuousAt (fun v : ↥(LinearMap.range (L : E →ₗ[ℝ] G)) ↦ Φ z + v.val) 0 :=
+    (continuous_const.add continuous_subtypeVal).continuousAt
   have hc2 : ContinuousAt (fun v : ↥(LinearMap.range (L : E →ₗ[ℝ] G)) ↦ Φ (z + S v)) 0 :=
     (by simpa using hΦ.continuousAt : ContinuousAt Φ _).comp
       (continuous_const.add S.continuous).continuousAt
@@ -951,13 +956,13 @@ private lemma hasFDerivAt_comp_range_factor {Φ : E → G} {Ψ : G → W} {z : E
   simp only [zero_add, ZeroMemClass.coe_zero, add_zero, ContinuousLinearMap.comp_apply]
   have hSv : ‖S v‖ ≤ (‖S‖ + 1) * ‖v‖ :=
     (S.le_opNorm v).trans (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg v))
-  have hLip_step : ‖Ψ (Φ z + v.1) - Ψ (Φ (z + S v))‖ ≤ (K : ℝ) * ‖Φ (z + S v) - Φ z - v.1‖ := by
+  have hLip_step : ‖Ψ (Φ z + v.val) - Ψ (Φ (z + S v))‖ ≤ (K : ℝ) * ‖Φ (z + S v) - Φ z - v.val‖ := by
     have h1 := hLip.dist_le_mul _ hvs1 _ hvs2
     rw [dist_eq_norm, dist_eq_norm,
-      show Φ z + v.1 - Φ (z + S v) = -(Φ (z + S v) - Φ z - v.1) by abel, norm_neg] at h1
+      show Φ z + v.val - Φ (z + S v) = -(Φ (z + S v) - Φ z - v.val) by abel, norm_neg] at h1
     exact h1
-  have hb1 : ‖Ψ (Φ z + v.1) - Ψ (Φ (z + S v))‖ ≤ ε / 2 * ‖v‖ := by
-    calc ‖Ψ (Φ z + v.1) - Ψ (Φ (z + S v))‖
+  have hb1 : ‖Ψ (Φ z + v.val) - Ψ (Φ (z + S v))‖ ≤ ε / 2 * ‖v‖ := by
+    calc ‖Ψ (Φ z + v.val) - Ψ (Φ (z + S v))‖
         ≤ ((K : ℝ) + 1) * (ε / (2 * ((K : ℝ) + 1) * (‖S‖ + 1)) * ‖S v‖) :=
           hLip_step.trans
             (mul_le_mul (by linarith [K.coe_nonneg]) hv1 (norm_nonneg _) (by positivity))
@@ -968,9 +973,9 @@ private lemma hasFDerivAt_comp_range_factor {Φ : E → G} {Ψ : G → W} {z : E
   have hb2 : ‖Ψ (Φ (z + S v)) - Ψ (Φ z) - B (S v)‖ ≤ ε / 2 * ‖v‖ :=
     (hv2.trans (mul_le_mul_of_nonneg_left hSv (by positivity))).trans_eq
       (by field_simp [show ‖S‖ + 1 ≠ 0 by positivity])
-  rw [show Ψ (Φ z + v.1) - Ψ (Φ z) - B (S v) =
-    (Ψ (Φ z + v.1) - Ψ (Φ (z + S v))) + (Ψ (Φ (z + S v)) - Ψ (Φ z) - B (S v)) by abel]
-  linarith [norm_add_le (Ψ (Φ z + v.1) - Ψ (Φ (z + S v))) (Ψ (Φ (z + S v)) - Ψ (Φ z) - B (S v))]
+  rw [show Ψ (Φ z + v.val) - Ψ (Φ z) - B (S v) =
+    (Ψ (Φ z + v.val) - Ψ (Φ (z + S v))) + (Ψ (Φ (z + S v)) - Ψ (Φ z) - B (S v)) by abel]
+  linarith [norm_add_le (Ψ (Φ z + v.val) - Ψ (Φ (z + S v))) (Ψ (Φ (z + S v)) - Ψ (Φ z) - B (S v))]
 
 private lemma fderiv_slice_mem_clarkeJacobian_fst {d k : ℕ}
     {Ψ : ((Fin d → ℝ) × (Fin k → ℝ)) → W} {K : ℝ≥0} {R : ℝ} (hR : 0 < R)
@@ -1138,7 +1143,7 @@ private lemma exists_mem_clarkeJacobian_comp_fderiv {Φ : E → G} {Ψ : G → W
       exact e.toContinuousLinearMap.le_opNorm (p₁ - p₂)).lipschitzOnWith) hmaps
   have hT₀ : HasFDerivAt (fun x : Fin d → ℝ ↦ Ψ (Φ z + e (x, 0))) (T.comp eV_CLM) 0 := by
     have hEq : (fun x : Fin d → ℝ ↦ Ψ (Φ z + e (x, 0))) =
-        (fun v : V ↦ Ψ (Φ z + v.1)) ∘ eV_CLM := by ext x; simp [e, eV_CLM]
+        (fun v : V ↦ Ψ (Φ z + v.val)) ∘ eV_CLM := by ext x; simp [e, eV_CLM]
     rw [hEq]; exact (by simpa using hT : HasFDerivAt _ T (eV_CLM 0)).comp 0 eV_CLM.hasFDerivAt
   obtain ⟨M₀, hM₀, hM₀_eq⟩ := fderiv_slice_mem_clarkeJacobian_fst hR₀ hLip₀ hT₀
   have hΨ₀_jac : clarkeJacobian (fun p ↦ Ψ (Φ z + e p)) 0 =
@@ -1354,12 +1359,14 @@ theorem LocallyLipschitzAt.clarke_inverse_function {G : E → F} {x₀ : E}
       simp only [hv, ↓reduceDIte]; exact Metric.ball_mem_nhds v (hρf v hv)
   have ht_ne : t.Nonempty := by
     obtain ⟨u, hu⟩ := hs_ne; obtain ⟨v, hvt, _⟩ := mem_iUnion₂.1 (ht_cov hu); exact ⟨v, hvt⟩
-  let ε : ℝ := t.attach.inf' (Finset.attach_nonempty_iff.2 ht_ne) fun p ↦ εf p.1 (ht_sub p.1 p.2)
-  have hε : 0 < ε := (Finset.lt_inf'_iff _).2 fun p _ ↦ hεf p.1 (ht_sub p.1 p.2)
+  let ε : ℝ := t.attach.inf' (Finset.attach_nonempty_iff.2 ht_ne) fun p ↦ εf p.val
+      (ht_sub p.val p.property)
+  have hε : 0 < ε := (Finset.lt_inf'_iff _).2 fun p _ ↦ hεf p.val (ht_sub p.val p.property)
   let r : ℝ := min (r_lip / 2)
-    (t.attach.inf' (Finset.attach_nonempty_iff.2 ht_ne) fun p ↦ δf p.1 (ht_sub p.1 p.2))
+    (t.attach.inf' (Finset.attach_nonempty_iff.2 ht_ne) fun p ↦ δf p.val (ht_sub p.val p.property))
   have hr : 0 < r :=
-    lt_min (half_pos hr_lip) ((Finset.lt_inf'_iff _).2 fun p _ ↦ hδf p.1 (ht_sub p.1 p.2))
+    lt_min (half_pos hr_lip) ((Finset.lt_inf'_iff _).2 fun p _ ↦ hδf p.val
+        (ht_sub p.val p.property))
   have hbilip : ∀ x ∈ Metric.ball x₀ r, ∀ y ∈ Metric.ball x₀ r, ε * ‖x - y‖ ≤ ‖G x - G y‖ := by
     intro x hx y hy; by_cases hxy : x = y
     · simp [hxy]
@@ -1387,10 +1394,11 @@ theorem LocallyLipschitzAt.clarke_inverse_function {G : E → F} {x₀ : E}
       (w.hasStrictFDerivAt (x := G z))
     rw [hξ_img] at hξ; obtain ⟨M, hM, rfl⟩ := hξ
     have hε_le : ε ≤ w (M u) :=
-      (Finset.inf'_le (f := fun p : t ↦ εf p.1 (ht_sub p.1 p.2))
+      (Finset.inf'_le (f := fun p : t ↦ εf p.val (ht_sub p.val p.property))
         (Finset.mem_attach t ⟨v, hvt⟩)).trans
         (hcov_pt v hv u huv z (Metric.ball_subset_ball
-          ((min_le_right _ _).trans (Finset.inf'_le (f := fun p : t ↦ δf p.1 (ht_sub p.1 p.2))
+          ((min_le_right _ _).trans (Finset.inf'_le (f :=
+              fun p : t ↦ δf p.val (ht_sub p.val p.property))
             (Finset.mem_attach t ⟨v, hvt⟩))) hz_b) M hM)
     have hcalc : ε * ‖y - x‖ ≤ w (G y - G x) := by
       change w (G y) - w (G x) = (w.comp M) (y - x) at hmv

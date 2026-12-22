@@ -327,8 +327,8 @@ theorem not_closure_region_subset_of_isDial {S : Type w} [TopologicalSpace S] [T
     have hΔ_univ : Δ = univ := eq_univ_iff_forall.mpr fun x =>
       by_contra fun hx => hEmp ⟨x, hx⟩
     obtain ⟨φ⟩ := hF
-    have hxF : (φ 1).1 ∈ F := (φ 1).2
-    have hx_bd : (φ 1).1 ∈ subBd Δ := hDial.2.1.symm ▸ hxF
+    have hxF : (φ 1).val ∈ F := (φ 1).property
+    have hx_bd : (φ 1).val ∈ subBd Δ := hDial.2.1.symm ▸ hxF
     rw [hΔ_univ, subBd, Set.sdiff_self, closure_empty, inter_empty] at hx_bd
     exact hx_bd
   obtain ⟨y, hy_out, hy_notU⟩ :=
@@ -1181,7 +1181,7 @@ theorem no_walk_between_X₁_X₂
   have ⟨s₁, hs₁, W_left, hW_left⟩ :
       ∃ s₁ ∈ S₁, ∃ W_left : GraphWalk G (η.vMap s₁) a₁, ∀ w ∈ W_left.support, w ∈ X₁ := by
     rcases ha₁ with ⟨s₁, hs₁, rfl⟩ | ⟨y₁, ⟨hy₁H', hy₁Z₁⟩, rfl⟩
-    · exact ⟨s₁, hs₁, .nil (η.imageGraph_le.1 (η.bijOn_v.mapsTo hs₁.1)), fun w hw => by
+    · exact ⟨s₁, hs₁, .nil (η.imageGraph_le.vertexSet_mono (η.bijOn_v.mapsTo hs₁.1)), fun w hw => by
         rw [GraphWalk.support_nil, List.mem_singleton] at hw
         subst hw; exact Or.inl ⟨s₁, hs₁, rfl⟩⟩
     · obtain ⟨s₁, W₀, hs₁H, _, ⟨σ₁, hσ₁Z₁, hle4⟩, hW₀_sup⟩ :=
@@ -1195,7 +1195,7 @@ theorem no_walk_between_X₁_X₂
   have ⟨s₂, hs₂, W_right, hW_right⟩ :
       ∃ s₂ ∈ S₂, ∃ W_right : GraphWalk G a₂ (η.vMap s₂), ∀ w ∈ W_right.support, w ∈ X₂ := by
     rcases ha₂ with ⟨s₂, hs₂, rfl⟩ | ⟨y₂, ⟨hy₂H'', hy₂Z₂⟩, rfl⟩
-    · exact ⟨s₂, hs₂, .nil (η.imageGraph_le.1 (η.bijOn_v.mapsTo hs₂.1)), fun w hw => by
+    · exact ⟨s₂, hs₂, .nil (η.imageGraph_le.vertexSet_mono (η.bijOn_v.mapsTo hs₂.1)), fun w hw => by
         rw [GraphWalk.support_nil, List.mem_singleton] at hw
         subst hw; exact Or.inl ⟨s₂, hs₂, rfl⟩⟩
     · obtain ⟨s₂, W₀, hs₂H', _, ⟨σ₂, hσ₂Z₂, hle4⟩, hW₀_sup⟩ :=

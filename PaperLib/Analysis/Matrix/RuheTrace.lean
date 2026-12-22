@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Matrix.Order
 
 import PaperLib.Analysis.Matrix.HermitianInverse
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Inverse Ruhe Trace Inequalities and Schur Compression Inverse Bounds
@@ -44,6 +45,11 @@ Extending `PaperLib.Analysis.Matrix.LogDetDivergence.HermitianTrace` and Mathlib
   `Matrix.PosDef.re_trace_inv_conjTranspose_mul_le`.
 - `Matrix.exists_ruhe_trace_strict_fin_two`, `Matrix.exists_ruhe_trace_eq_fin_two`,
   `Matrix.exists_schur_compression_inv_strict_fin_two`.
+
+## References
+
+* Andreas Bock, Martin S. Andersen, *Preconditioner Design via the Bregman Divergence*,
+  arXiv:2304.12162 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

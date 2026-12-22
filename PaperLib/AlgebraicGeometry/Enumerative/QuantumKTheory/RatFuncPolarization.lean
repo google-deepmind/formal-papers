@@ -443,14 +443,14 @@ noncomputable def polarizationEquiv : RatFunc K ≃ₗ[K] LaurentPolynomial K ×
   have h := congrArg (polarPlusProj K) ((polarizationEquiv K).symm_apply_apply f)
   have hm : laurentPolyAlgHom K (polarizationEquiv K f).1 ∈ laurentPolySubmodule K := ⟨_, rfl⟩
   rwa [polarizationEquiv_symm_apply, map_add, polarPlusProj_of_mem K hm,
-    polarPlusProj_of_mem_reduced K (polarizationEquiv K f).2.2, add_zero] at h
+    polarPlusProj_of_mem_reduced K (polarizationEquiv K f).2.property, add_zero] at h
 
 @[simp, grind =] theorem coe_polarizationEquiv_snd (f : RatFunc K) :
     ((polarizationEquiv K f).2 : RatFunc K) = polarMinusProj K f := by
   have h := congrArg (polarMinusProj K) ((polarizationEquiv K).symm_apply_apply f)
   have hm : laurentPolyAlgHom K (polarizationEquiv K f).1 ∈ laurentPolySubmodule K := ⟨_, rfl⟩
   rwa [polarizationEquiv_symm_apply, map_add, polarMinusProj_of_mem_laurentPoly K hm,
-    polarMinusProj_of_mem K (polarizationEquiv K f).2.2, zero_add] at h
+    polarMinusProj_of_mem K (polarizationEquiv K f).2.property, zero_add] at h
 
 variable {K} in
 private lemma notMem_laurentPoly_of_mem_reduced {f : RatFunc K} (hf0 : f ≠ 0)

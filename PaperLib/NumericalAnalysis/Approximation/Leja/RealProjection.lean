@@ -271,9 +271,9 @@ theorem isRLejaSeq_image_range_eq_chebyshevLobatto {p : ℕ → ℝ} (hp : IsRLe
     rw [himg]
     have hre_root : ∀ h : Fin (2 ^ (r + 1)),
         (rootOfUnity (2 ^ (r + 1)) h).re =
-          Real.cos (Real.pi * (h.1 : ℝ) / (2 : ℝ) ^ r) := fun h ↦ by
+          Real.cos (Real.pi * (h.val : ℝ) / (2 : ℝ) ^ r) := fun h ↦ by
       rw [rootOfUnity_def]
-      set m : ℕ := h.1
+      set m : ℕ := h.val
       have hexp : 2 * (Real.pi : ℂ) * Complex.I * (m : ℂ) / ((2 ^ (r + 1) : ℕ) : ℂ) =
           ((Real.pi * (m : ℝ) / (2 : ℝ) ^ r : ℝ) : ℂ) * Complex.I := by
         push_cast; rw [pow_succ']
@@ -291,12 +291,12 @@ theorem isRLejaSeq_image_range_eq_chebyshevLobatto {p : ℕ → ℝ} (hp : IsRLe
           (Finset.mem_image_of_mem z (Finset.mem_range.mpr hk))
       obtain ⟨h, hh⟩ := exists_rootOfUnity_of_pow_eq_one Nat.one_le_two_pow hpow
       rw [hh, hre_root h]
-      by_cases hle : h.1 ≤ 2 ^ r
-      · exact ⟨h.1, by omega, rfl⟩
-      · refine ⟨2 ^ (r + 1) - h.1, by omega, ?_⟩
-        have hlt : h.1 ≤ 2 ^ (r + 1) := h.2.le
-        have hangle : Real.pi * ((2 ^ (r + 1) - h.1 : ℕ) : ℝ) / (2 : ℝ) ^ r =
-            2 * Real.pi - Real.pi * (h.1 : ℝ) / (2 : ℝ) ^ r := by
+      by_cases hle : h.val ≤ 2 ^ r
+      · exact ⟨h.val, by omega, rfl⟩
+      · refine ⟨2 ^ (r + 1) - h.val, by omega, ?_⟩
+        have hlt : h.val ≤ 2 ^ (r + 1) := h.isLt.le
+        have hangle : Real.pi * ((2 ^ (r + 1) - h.val : ℕ) : ℝ) / (2 : ℝ) ^ r =
+            2 * Real.pi - Real.pi * (h.val : ℝ) / (2 : ℝ) ^ r := by
           rw [Nat.cast_sub hlt, Nat.cast_pow, Nat.cast_ofNat, pow_succ']
           have hne : ((2 : ℝ) ^ r) ≠ 0 := pow_ne_zero r (by norm_num)
           field_simp [hne]

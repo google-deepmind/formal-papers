@@ -8,6 +8,7 @@ module
 public import PaperLib.Analysis.Complex.DiskSpace.ConcentricHardyStein
 
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -31,10 +32,16 @@ $\partial\mathbb{D}$, establishes the exact `ℝ≥0∞` weighted Bergman Hardy-
   exact `ℝ≥0∞` Hardy--Stein identity on `Complex.weightedDiskAreaMeasure α`.
 * `Complex.memLp_weightedDiskAreaMeasure_iff_integrable_hardyStein`,
   `Complex.DiskWeightedBergmanSpace.integrable_hardyStein`:
-  the Hardy--Stein membership criterion (`\label{thm:bergman hardy-stein}`): for holomorphic `f` on
-  `Metric.ball (0 : ℂ) 1`, $1 \le p$, and $-1 < \alpha$, `f ∈ A_\alpha^p(\mathbb{D})` iff
+  the Hardy--Stein membership criterion: for holomorphic `f` on
+  `Metric.ball (0: ℂ) 1`, $1 \le p$, and $-1 < \alpha$, `f ∈ A_\alpha^p(\mathbb{D})` iff
   `z ↦ ‖f z‖ ^ (p - 2) * ‖deriv f z‖ ^ 2 * Real.log (1 / ‖z‖) ^ (α + 2)` is integrable against
   `Complex.diskAreaMeasure`.
+
+## References
+
+* Maria Kourou, Eleftherios K. Theodosiadis, Konstantinos Zarvalis, *Eigenvalues for
+  Infinitesimal Generators of Semigroups of Composition Operators*, arXiv:2508.00666 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -695,7 +702,8 @@ theorem memLp_weightedDiskAreaMeasure_iff_integrable_hardyStein {f : ℂ → ℂ
   have hf_meas : AEStronglyMeasurable f (weightedDiskAreaMeasure α) :=
     aestronglyMeasurable_weightedDiskAreaMeasure_of_continuousOn hf.continuousOn
   have hp_ne0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp0).ne'
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne0 ENNReal.ofReal_ne_top hf_meas,
+  rw [memLp_iff_eLpNorm_of_ne_zero hp_ne0,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne0 ENNReal.ofReal_ne_top hf_meas,
     ENNReal.toReal_ofReal hp0.le, one_div,
     ENNReal.rpow_lt_top_iff_of_pos (inv_pos.mpr hp0),
     lintegral_weightedDiskAreaMeasure_eq_hardySteinKernel hf hp hα,

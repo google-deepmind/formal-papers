@@ -37,9 +37,16 @@ components and isomorphism of central extensions of commutative Jordan algebras:
 - `CommJordan.CentralExt.exists_equiv_fin_quotient_annihilator`
 - `CommJordan.CentralExt.hasCentralComponent_iff_not_linearIndependent`
 - `CommJordan.CentralExt.equiv_iff_exists_aut_map_coordSpan`
+
+## References
+
+* A. S. Hegazi, H. Abdelwahab, *Construction of Nilpotent Jordan Algebras Over any Arbitrary
+  Fields*, arXiv:1301.6349 (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
+
+open scoped NonUnitalAlgEquiv
 
 namespace CommJordan
 
@@ -173,7 +180,7 @@ theorem exists_equiv_fin_quotient_annihilator {K J : Type*} [Field K]
     rw [← hθ₀]
     ext x
     simp only [Submodule.mem_inf, mem_cocycleRadical_iff, θ, postcompCocycle_coe,
-      postcompBilin_apply, LinearEquiv.coe_coe]
+      postcompBilin_apply, LinearEquiv.coe_toLinearMap]
     exact ⟨fun ⟨ha, hc⟩ ↦ ⟨ha, fun y ↦ ψ.injective (by simpa using hc y)⟩,
       fun ⟨ha, hc⟩ ↦ ⟨ha, fun y ↦ by simp [hc y]⟩⟩
   exact ⟨θ, hθ, ⟨(CentralExt.postcompEquiv ψ θ₀).trans Φ₀.symm⟩⟩
@@ -233,7 +240,7 @@ theorem hasCentralComponent_iff_not_linearIndependent {s : ℕ}
   let S := NonAssocAlgebra.squareSubmodule K (CentralExt θ)
   constructor
   · intro hnot
-    obtain ⟨z, hzann, hzS⟩ := IsConcreteLE.not_le_iff_exists.mp hnot
+    obtain ⟨z, hzann, hzS⟩ := not_le_iff_exists_mem_notMem.mp hnot
     have hzbase : z.base = 0 := by
       have hker : z ∈ (NonAssocAlgebra.Ideal.ker (proj θ)).toSubmodule := by
         rwa [← (CentralExt.annihilator_eq_ker_proj_iff θ).mpr hθ]
@@ -549,7 +556,7 @@ theorem equiv_iff_exists_aut_map_coordSpan {s : ℕ}
     let E : coordSpan θ ≃ₗ[K] coordSpan θ' :=
       ((actH2 (V := K) φ).submoduleMap (coordSpan θ)).trans (LinearEquiv.ofEq _ _ hmap)
     have hE_apply : ∀ c : coordSpan θ,
-        (E c : H2 K J K) = actH2 (V := K) φ c.1 := fun _ ↦ rfl
+        (E c : H2 K J K) = actH2 (V := K) φ c.val := fun _ ↦ rfl
     let C : Fin s → Fin s → K := fun i j ↦ b.repr (E.symm (b' i)) j
     let D : Fin s → Fin s → K := fun j k ↦ b'.repr (E (b j)) k
     have hCD : ∀ i k : Fin s, (∑ j : Fin s, C i j * D j k) = if i = k then 1 else 0 := fun i k ↦ by
@@ -612,7 +619,8 @@ theorem equiv_iff_exists_aut_map_coordSpan {s : ℕ}
         refine Subtype.ext (LinearMap.ext₂ fun x y ↦ ?_)
         rw [cocycle_finset_sum_apply]
         simp only [coordCocycle_apply, η, postcompCocycle_coe, postcompBilin_apply,
-          LinearEquiv.coe_coe, comapCocycle_coe, comapBilin_apply, NonUnitalAlgEquiv.symm_symm,
+          LinearEquiv.coe_toLinearMap, comapCocycle_coe, comapBilin_apply,
+              NonUnitalAlgEquiv.symm_symm,
           SetLike.val_smul, LinearMap.smul_apply, smul_eq_mul, actCocycle_apply_coe, actBilin_apply]
         rfl
       exact h3.symm.trans h1

@@ -59,6 +59,11 @@ This module provides reusable non-unital ring commutativity infrastructure built
 - `PaperLib.Ring.zsmul_sq_mem_center_of_anticommutator_mem_center`,
   `PaperLib.Ring.mul_comm_of_sq_add_self_mem_center`, `PaperLib.Nat.even_choose_two_pow`,
   `PaperLib.Ring.add_ppow_two_pow_of_two_nsmul_eq_zero`.
+
+## References
+
+* Michael Kinyon, Desmond MacHale, *Elementary proofs of ring commutativity theorems*,
+  arXiv:2601.12599 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,7 +110,7 @@ variable {R : Type*}
 /-- Characterization of `PaperLib.Ring.IsNonUnitalReduced R`. -/
 @[grind =] theorem isNonUnitalReduced_iff [Mul R] [Zero R] :
     IsNonUnitalReduced R ↔ ∀ ⦃x : R⦄, x * x = 0 → x = 0 :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.eq_zero_of_mul_self_eq_zero, fun h ↦ ⟨h⟩⟩
 
 /-- In a non-unital reduced magma with zero, `x * x = 0` forces `x = 0`. -/
 theorem eq_zero_of_mul_self_eq_zero [Mul R] [Zero R] [IsNonUnitalReduced R] {x : R}
@@ -214,12 +219,12 @@ variable {R : Type*}
 /-- Characterization of `PaperLib.Ring.IsPotent R`. -/
 @[grind =] theorem isPotent_iff [Semigroup R] :
     IsPotent R ↔ ∀ x : R, ∃ n : ℕ+, 1 < n ∧ ppow x n = x :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_ppow_eq, fun h ↦ ⟨h⟩⟩
 
 /-- Characterization of `PaperLib.Ring.IsNPotent R n`. -/
 @[grind =] theorem isNPotent_iff [Semigroup R] (n : ℕ+) :
     IsNPotent R n ↔ 1 < n ∧ ∀ x : R, ppow x n = x :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+  ⟨fun h ↦ ⟨h.one_lt, h.ppow_eq⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 /-- Every $n$-potent semigroup is potent. -/
 theorem IsNPotent.toIsPotent [Semigroup R] (n : ℕ+) [IsNPotent R n] : IsPotent R :=

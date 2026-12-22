@@ -84,6 +84,8 @@ and connectedness theorems. All results are proved unconditionally under standar
 * S. Akbari, R. Nikandish, and M. J. Nikmehr, *Some Results on the Intersection Graphs of Ideals
   of Rings*, Journal of Algebra and Its Applications **12** (2012), no. 4, 1250200,
   doi:10.1142/s0219498812502003.
+* E. Dodongeh, A. Moussavi, R. Nikandish, *Strong resolving graph of the intersection graph in
+  commutative rings*, arXiv:2309.13284 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -141,7 +143,7 @@ private noncomputable def idealEquivNonTrivialSumFinTwo (R : Type*) [Semiring R]
       else if h2 : I = ⊤ then Sum.inr 1
       else Sum.inl ⟨I, h1, h2⟩
   invFun
-    | Sum.inl I => I.1
+    | Sum.inl I => I.val
     | Sum.inr 0 => ⊥
     | Sum.inr 1 => ⊤
   left_inv I := by
@@ -171,14 +173,14 @@ theorem card_ideal_eq_nonTrivial_add_two_of_nontrivial (R : Type*) [Semiring R] 
 `Ideal.nonTrivialIdeals R`, and two distinct ideals are adjacent if and only if their intersection
 is nonzero. -/
 @[expose] def intersectionGraph (R : Type*) [Semiring R] : SimpleGraph (nonTrivialIdeals R) where
-  Adj I J := I ≠ J ∧ I.1 ⊓ J.1 ≠ ⊥
+  Adj I J := I ≠ J ∧ I.val ⊓ J.val ≠ ⊥
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by rw [inf_comm]; exact h.2⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Definitional unfolding of `Ideal.intersectionGraph`. -/
 lemma intersectionGraph_def (R : Type*) [Semiring R] :
     intersectionGraph R =
-      ({ Adj := fun I J ↦ I ≠ J ∧ I.1 ⊓ J.1 ≠ ⊥
+      ({ Adj := fun I J ↦ I ≠ J ∧ I.val ⊓ J.val ≠ ⊥
          symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by rw [inf_comm]; exact h.2⟩⟩
          loopless := ⟨fun _ h ↦ h.1 rfl⟩ } : SimpleGraph (nonTrivialIdeals R)) :=
   rfl
@@ -186,7 +188,7 @@ lemma intersectionGraph_def (R : Type*) [Semiring R] :
 /-- Adjacency characterization for `Ideal.intersectionGraph`. -/
 @[simp, grind =]
 theorem intersectionGraph_adj {R : Type*} [Semiring R] (I J : nonTrivialIdeals R) :
-    (intersectionGraph R).Adj I J ↔ I ≠ J ∧ I.1 ⊓ J.1 ≠ ⊥ :=
+    (intersectionGraph R).Adj I J ↔ I ≠ J ∧ I.val ⊓ J.val ≠ ⊥ :=
   Iff.rfl
 
 /-- A ring isomorphism `e : R ≃+* S` induces a graph isomorphism between `Ideal.intersectionGraph R`
@@ -194,34 +196,34 @@ and `Ideal.intersectionGraph S`. -/
 @[expose] def ringEquivIntersectionGraphCongr {R S : Type*} [Semiring R] [Semiring S]
     (e : R ≃+* S) :
     intersectionGraph R ≃g intersectionGraph S where
-  toFun I := ⟨I.1.map (e : R →+* S), by
-    have hI := I.2
+  toFun I := ⟨I.val.map (e : R →+* S), by
+    have hI := I.property
     rw [mem_nonTrivialIdeals_iff] at hI ⊢
     refine ⟨fun h ↦ hI.1 ?_, fun h ↦ hI.2 ?_⟩
     · exact e.idealComapOrderIso.symm.injective
         (h.trans (OrderIso.map_bot e.idealComapOrderIso.symm).symm)
     · exact e.idealComapOrderIso.symm.injective
         (h.trans (OrderIso.map_top e.idealComapOrderIso.symm).symm)⟩
-  invFun J := ⟨J.1.comap (e : R →+* S), by
-    have hJ := J.2
+  invFun J := ⟨J.val.comap (e : R →+* S), by
+    have hJ := J.property
     rw [mem_nonTrivialIdeals_iff] at hJ ⊢
     refine ⟨fun h ↦ hJ.1 ?_, fun h ↦ hJ.2 ?_⟩
     · exact e.idealComapOrderIso.injective
         (h.trans (OrderIso.map_bot e.idealComapOrderIso).symm)
     · exact e.idealComapOrderIso.injective
         (h.trans (OrderIso.map_top e.idealComapOrderIso).symm)⟩
-  left_inv I := Subtype.ext (e.idealComapOrderIso.symm.left_inv I.1)
-  right_inv J := Subtype.ext (e.idealComapOrderIso.symm.right_inv J.1)
+  left_inv I := Subtype.ext (e.idealComapOrderIso.symm.left_inv I.val)
+  right_inv J := Subtype.ext (e.idealComapOrderIso.symm.right_inv J.val)
   map_rel_iff' {I J} := by
     simp only [Equiv.coe_fn_mk, intersectionGraph_adj, ne_eq, Subtype.mk.injEq]
     have hinj := e.idealComapOrderIso.symm.injective
-    have h1 : I.1.map (e : R →+* S) = J.1.map (e : R →+* S) ↔ I = J := by
+    have h1 : I.val.map (e : R →+* S) = J.val.map (e : R →+* S) ↔ I = J := by
       rw [Subtype.ext_iff]
       exact hinj.eq_iff
-    have hinf : I.1.map (e : R →+* S) ⊓ J.1.map (e : R →+* S) =
-        (I.1 ⊓ J.1).map (e : R →+* S) :=
-      (OrderIso.map_inf e.idealComapOrderIso.symm I.1 J.1).symm
-    have h2 : I.1.map (e : R →+* S) ⊓ J.1.map (e : R →+* S) = ⊥ ↔ I.1 ⊓ J.1 = ⊥ := by
+    have hinf : I.val.map (e : R →+* S) ⊓ J.val.map (e : R →+* S) =
+        (I.val ⊓ J.val).map (e : R →+* S) :=
+      (OrderIso.map_inf e.idealComapOrderIso.symm I.val J.val).symm
+    have h2 : I.val.map (e : R →+* S) ⊓ J.val.map (e : R →+* S) = ⊥ ↔ I.val ⊓ J.val = ⊥ := by
       rw [hinf, ← OrderIso.map_bot e.idealComapOrderIso.symm]
       exact hinj.eq_iff
     rw [h1, h2]
@@ -229,21 +231,21 @@ and `Ideal.intersectionGraph S`. -/
 /-- Definitional unfolding of `Ideal.ringEquivIntersectionGraphCongr`. -/
 lemma ringEquivIntersectionGraphCongr_def {R S : Type*} [Semiring R] [Semiring S]
     (e : R ≃+* S) (I : nonTrivialIdeals R) :
-    (ringEquivIntersectionGraphCongr e I : Ideal S) = I.1.map e :=
+    (ringEquivIntersectionGraphCongr e I : Ideal S) = I.val.map e :=
   rfl
 
 /-- Forward evaluation of `Ideal.ringEquivIntersectionGraphCongr` on underlying ideals. -/
 @[simp, grind =]
 theorem ringEquivIntersectionGraphCongr_apply {R S : Type*} [Semiring R] [Semiring S]
     (e : R ≃+* S) (I : nonTrivialIdeals R) :
-    (ringEquivIntersectionGraphCongr e I : Ideal S) = I.1.map (e : R →+* S) :=
+    (ringEquivIntersectionGraphCongr e I : Ideal S) = I.val.map (e : R →+* S) :=
   rfl
 
 /-- Inverse evaluation of `Ideal.ringEquivIntersectionGraphCongr` on underlying ideals. -/
 @[simp, grind =]
 theorem ringEquivIntersectionGraphCongr_symm_apply {R S : Type*} [Semiring R] [Semiring S]
     (e : R ≃+* S) (J : nonTrivialIdeals S) :
-    ((ringEquivIntersectionGraphCongr e).symm J : Ideal R) = J.1.comap (e : R →+* S) :=
+    ((ringEquivIntersectionGraphCongr e).symm J : Ideal R) = J.val.comap (e : R →+* S) :=
   rfl
 
 end BasicGraph
@@ -637,8 +639,8 @@ theorem intersectionGraph_edist_le_two_of_exists_common {R : Type*} [Semiring R]
   by_cases huv : u = v
   · subst huv
     simp
-  · by_cases hadj : u.1 ⊓ v.1 = ⊥
-    · obtain ⟨K, hK, hIK, hJK⟩ := h u.2 v.2 (Subtype.coe_ne_coe.mpr huv) hadj
+  · by_cases hadj : u.val ⊓ v.val = ⊥
+    · obtain ⟨K, hK, hIK, hJK⟩ := h u.property v.property (Subtype.coe_ne_coe.mpr huv) hadj
       let w : nonTrivialIdeals R := ⟨K, hK⟩
       have huw : u ≠ w := by
         rintro rfl
@@ -866,7 +868,7 @@ theorem intersectionGraph_eq_top_of_isLocalRing_of_isPrincipalIdealRing (R : Typ
   ext u v
   simp only [intersectionGraph_adj, SimpleGraph.top_adj, and_iff_left_iff_imp]
   intro _
-  exact IsLocalRing.inf_ne_bot_of_isPrincipalIdealRing u.2.1 v.2.1
+  exact IsLocalRing.inf_ne_bot_of_isPrincipalIdealRing u.property.1 v.property.1
 
 /-- Over a commutative local principal ideal ring `R`, every pair of vertices in
 `Ideal.intersectionGraph R` has extended distance at most `1`. -/
@@ -915,8 +917,8 @@ theorem not_connected_intersectionGraph_fin_two_field (F : Type*) [Field F] :
     | nil => exact absurd hA_eq hne
     | @cons _ z _ hadj _ => exact ⟨z, hA_eq ▸ hadj⟩
   obtain ⟨z, hadj⟩ := hex
-  have hC : ∃ C : Fin 2 → Ideal F, z.1 = pi C :=
-    ⟨piOrderIso z.1, (piOrderIso.symm_apply_apply z.1).symm⟩
+  have hC : ∃ C : Fin 2 → Ideal F, z.val = pi C :=
+    ⟨piOrderIso z.val, (piOrderIso.symm_apply_apply z.val).symm⟩
   obtain ⟨C, hCz⟩ := hC
   have hadj' : pi A ≠ pi C ∧ pi A ⊓ pi C ≠ ⊥ := by
     simpa [intersectionGraph_adj, hCz, Subtype.ext_iff] using hadj
@@ -932,7 +934,7 @@ theorem not_connected_intersectionGraph_fin_two_field (F : Type*) [Field F] :
   have hC0 : C 0 = ⊤ := (Ideal.eq_bot_or_top (C 0)).resolve_left hC0_ne
   have hC1_ne : C 1 ≠ ⊤ := by
     intro hC1
-    apply z.2.2
+    apply z.property.2
     rw [hCz, pi_eq_top_iff]
     funext k
     fin_cases k

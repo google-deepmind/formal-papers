@@ -27,6 +27,11 @@ predicate `Configuration.IsSkewFieldOps` together with constructors for `Divisio
 - `Configuration.IsSkewFieldOps`, `Configuration.IsSkewFieldOps.toDivisionRing`,
   `Configuration.IsSkewFieldOps.toField`: division-ring axioms on `(α, zero, one, add, mul)` and
   induced `DivisionRing` / `Field` instances.
+
+## References
+
+* Orgest Zaka, James F. Peters, *Advances in the Geometry of the Ratio of Linear Points in the
+  Desargues Affine Plane Skew Field*, arXiv:2208.12745 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -274,7 +279,7 @@ lemma lineOne_def {O I : P} (hOI : O ≠ I) :
 /-- `lineZero L hOI` and `lineOne L hOI` are distinct. -/
 lemma lineZero_ne_lineOne {O I : P} (hOI : O ≠ I) : lineZero L hOI ≠ lineOne L hOI := by
   intro h
-  have hval : (lineZero L hOI).1 = (lineOne L hOI).1 := congrArg Subtype.val h
+  have hval : (lineZero L hOI).val = (lineOne L hOI).val := congrArg Subtype.val h
   rw [lineZero_def, lineOne_def] at hval
   exact hOI hval
 
@@ -282,7 +287,7 @@ lemma lineZero_ne_lineOne {O I : P} (hOI : O ≠ I) : lineZero L hOI ≠ lineOne
 lemma not_parallel_lineAdd_aux {O I B₁ : P} (hOI : O ≠ I) (hB₁ : B₁ ∉ lineOf L hOI)
     (A : LinePoint (lineOf L hOI)) :
     ¬ Parallel P (parallelThrough B₁ (directionOf P (lineOf L hOI)))
-      (parallelThrough A.1
+      (parallelThrough A.val
         (directionOf P (lineOf L (show O ≠ B₁ from fun e ↦ hB₁ (e ▸ mem_lineOf_left hOI))))) := by
   intro hpar
   let hOB₁ : O ≠ B₁ := fun e ↦ hB₁ (e ▸ mem_lineOf_left hOI)
@@ -296,7 +301,7 @@ lemma not_parallel_lineAdd_aux {O I B₁ : P} (hOI : O ≠ I) (hB₁ : B₁ ∉ 
 lemma not_parallel_lineMul_aux {O I B₁ : P} (hOI : O ≠ I) (hB₁ : B₁ ∉ lineOf L hOI)
     (A : LinePoint (lineOf L hOI)) :
     ¬ Parallel P
-      (parallelThrough A.1
+      (parallelThrough A.val
         (directionOf P (lineOf L (show I ≠ B₁ from fun e ↦ hB₁ (e ▸ mem_lineOf_right hOI)))))
       (lineOf L (show O ≠ B₁ from fun e ↦ hB₁ (e ▸ mem_lineOf_left hOI))) := by
   intro hpar
@@ -316,10 +321,10 @@ lemma not_parallel_lineMul_aux {O I B₁ : P} (hOI : O ≠ I) (hB₁ : B₁ ∉ 
 intersection `P₁`, and intersects the line through `P₁` parallel to `BB₁` with `lOI`. -/
 noncomputable def lineAdd {O I B₁ : P} (hOI : O ≠ I) (hB₁ : B₁ ∉ lineOf L hOI)
     (A B : LinePoint (lineOf L hOI)) : LinePoint (lineOf L hOI) :=
-  let hBB₁ : B.1 ≠ B₁ := fun e ↦ hB₁ (e ▸ B.2)
+  let hBB₁ : B.val ≠ B₁ := fun e ↦ hB₁ (e ▸ B.property)
   let P₁ := interPoint (not_parallel_lineAdd_aux hOI hB₁ A)
   let hnot : ¬ Parallel P (parallelThrough P₁ (directionOf P (lineOf L hBB₁))) (lineOf L hOI) :=
-    not_parallel_parallelThrough_left (not_parallel_lineOf_notMem B.2 hB₁) P₁
+    not_parallel_parallelThrough_left (not_parallel_lineOf_notMem B.property hB₁) P₁
   ⟨interPoint hnot, interPoint_mem_right hnot⟩
 
 /-- Geometric multiplication `A · B` on the line `lineOf L hOI` relative to an auxiliary point
@@ -327,20 +332,20 @@ noncomputable def lineAdd {O I B₁ : P} (hOI : O ≠ I) (hB₁ : B₁ ∉ lineO
 intersects the line through `P₁` parallel to `BB₁` with `lOI`. -/
 noncomputable def lineMul {O I B₁ : P} (hOI : O ≠ I) (hB₁ : B₁ ∉ lineOf L hOI)
     (A B : LinePoint (lineOf L hOI)) : LinePoint (lineOf L hOI) :=
-  let hBB₁ : B.1 ≠ B₁ := fun e ↦ hB₁ (e ▸ B.2)
+  let hBB₁ : B.val ≠ B₁ := fun e ↦ hB₁ (e ▸ B.property)
   let P₁ := interPoint (not_parallel_lineMul_aux hOI hB₁ A)
   let hnot : ¬ Parallel P (parallelThrough P₁ (directionOf P (lineOf L hBB₁))) (lineOf L hOI) :=
-    not_parallel_parallelThrough_left (not_parallel_lineOf_notMem B.2 hB₁) P₁
+    not_parallel_parallelThrough_left (not_parallel_lineOf_notMem B.property hB₁) P₁
   ⟨interPoint hnot, interPoint_mem_right hnot⟩
 
 /-- Definitional unfolding of `Configuration.AffinePlane.lineAdd`. -/
 lemma lineAdd_def {O I B₁ : P} (hOI : O ≠ I) (hB₁ : B₁ ∉ lineOf L hOI)
     (A B : LinePoint (lineOf L hOI)) :
     lineAdd hOI hB₁ A B =
-      ⟨interPoint (not_parallel_parallelThrough_left (not_parallel_lineOf_notMem B.2 hB₁)
+      ⟨interPoint (not_parallel_parallelThrough_left (not_parallel_lineOf_notMem B.property hB₁)
         (interPoint (not_parallel_lineAdd_aux hOI hB₁ A))),
        interPoint_mem_right
-        (not_parallel_parallelThrough_left (not_parallel_lineOf_notMem B.2 hB₁)
+        (not_parallel_parallelThrough_left (not_parallel_lineOf_notMem B.property hB₁)
           (interPoint (not_parallel_lineAdd_aux hOI hB₁ A)))⟩ := by
   unfold lineAdd; rfl
 
@@ -348,10 +353,10 @@ lemma lineAdd_def {O I B₁ : P} (hOI : O ≠ I) (hB₁ : B₁ ∉ lineOf L hOI)
 lemma lineMul_def {O I B₁ : P} (hOI : O ≠ I) (hB₁ : B₁ ∉ lineOf L hOI)
     (A B : LinePoint (lineOf L hOI)) :
     lineMul hOI hB₁ A B =
-      ⟨interPoint (not_parallel_parallelThrough_left (not_parallel_lineOf_notMem B.2 hB₁)
+      ⟨interPoint (not_parallel_parallelThrough_left (not_parallel_lineOf_notMem B.property hB₁)
         (interPoint (not_parallel_lineMul_aux hOI hB₁ A))),
        interPoint_mem_right
-        (not_parallel_parallelThrough_left (not_parallel_lineOf_notMem B.2 hB₁)
+        (not_parallel_parallelThrough_left (not_parallel_lineOf_notMem B.property hB₁)
           (interPoint (not_parallel_lineMul_aux hOI hB₁ A)))⟩ := by
   unfold lineMul; rfl
 
@@ -360,50 +365,54 @@ lemma eq_lineAdd_iff {O I B₁ : P} (hOI : O ≠ I) (hB₁ : B₁ ∉ lineOf L h
     (A B C : LinePoint (lineOf L hOI)) :
     C = lineAdd hOI hB₁ A B ↔
       ∃ P₁ : P, P₁ ∈ parallelThrough B₁ (directionOf P (lineOf L hOI)) ∧
-        P₁ ∈ parallelThrough A.1
+        P₁ ∈ parallelThrough A.val
           (directionOf P (lineOf L (show O ≠ B₁ from fun e ↦ hB₁ (e ▸ mem_lineOf_left hOI)))) ∧
-        C.1 ∈ parallelThrough P₁
-          (directionOf P (lineOf L (show B.1 ≠ B₁ from fun e ↦ hB₁ (e ▸ B.2)))) := by
+        C.val ∈ parallelThrough P₁
+          (directionOf P (lineOf L (show B.val ≠ B₁ from fun e ↦ hB₁ (e ▸ B.property)))) := by
   rw [lineAdd_def]
   constructor
   · rintro rfl
     refine ⟨interPoint (not_parallel_lineAdd_aux hOI hB₁ A),
       interPoint_mem_left (not_parallel_lineAdd_aux hOI hB₁ A),
       interPoint_mem_right (not_parallel_lineAdd_aux hOI hB₁ A),
-      interPoint_mem_left (not_parallel_parallelThrough_left (not_parallel_lineOf_notMem B.2 hB₁)
+      interPoint_mem_left (not_parallel_parallelThrough_left
+          (not_parallel_lineOf_notMem B.property hB₁)
         (interPoint (not_parallel_lineAdd_aux hOI hB₁ A)))⟩
   · rintro ⟨P₁, h1, h2, h3⟩
     have hP₁ : P₁ = interPoint (not_parallel_lineAdd_aux hOI hB₁ A) :=
       (eq_interPoint_iff (not_parallel_lineAdd_aux hOI hB₁ A)).mpr ⟨h1, h2⟩
     subst hP₁
     exact Subtype.ext
-      ((eq_interPoint_iff (not_parallel_parallelThrough_left (not_parallel_lineOf_notMem B.2 hB₁)
-        (interPoint (not_parallel_lineAdd_aux hOI hB₁ A)))).mpr ⟨h3, C.2⟩)
+      ((eq_interPoint_iff (not_parallel_parallelThrough_left
+          (not_parallel_lineOf_notMem B.property hB₁)
+        (interPoint (not_parallel_lineAdd_aux hOI hB₁ A)))).mpr ⟨h3, C.property⟩)
 
 /-- Characterization of the point `lineMul hOI hB₁ A B` via intermediate point `P₁`. -/
 lemma eq_lineMul_iff {O I B₁ : P} (hOI : O ≠ I) (hB₁ : B₁ ∉ lineOf L hOI)
     (A B C : LinePoint (lineOf L hOI)) :
     C = lineMul hOI hB₁ A B ↔
-      ∃ P₁ : P, P₁ ∈ parallelThrough A.1
+      ∃ P₁ : P, P₁ ∈ parallelThrough A.val
           (directionOf P (lineOf L (show I ≠ B₁ from fun e ↦ hB₁ (e ▸ mem_lineOf_right hOI)))) ∧
         P₁ ∈ lineOf L (show O ≠ B₁ from fun e ↦ hB₁ (e ▸ mem_lineOf_left hOI)) ∧
-        C.1 ∈ parallelThrough P₁
-          (directionOf P (lineOf L (show B.1 ≠ B₁ from fun e ↦ hB₁ (e ▸ B.2)))) := by
+        C.val ∈ parallelThrough P₁
+          (directionOf P (lineOf L (show B.val ≠ B₁ from fun e ↦ hB₁ (e ▸ B.property)))) := by
   rw [lineMul_def]
   constructor
   · rintro rfl
     refine ⟨interPoint (not_parallel_lineMul_aux hOI hB₁ A),
       interPoint_mem_left (not_parallel_lineMul_aux hOI hB₁ A),
       interPoint_mem_right (not_parallel_lineMul_aux hOI hB₁ A),
-      interPoint_mem_left (not_parallel_parallelThrough_left (not_parallel_lineOf_notMem B.2 hB₁)
+      interPoint_mem_left (not_parallel_parallelThrough_left
+          (not_parallel_lineOf_notMem B.property hB₁)
         (interPoint (not_parallel_lineMul_aux hOI hB₁ A)))⟩
   · rintro ⟨P₁, h1, h2, h3⟩
     have hP₁ : P₁ = interPoint (not_parallel_lineMul_aux hOI hB₁ A) :=
       (eq_interPoint_iff (not_parallel_lineMul_aux hOI hB₁ A)).mpr ⟨h1, h2⟩
     subst hP₁
     exact Subtype.ext
-      ((eq_interPoint_iff (not_parallel_parallelThrough_left (not_parallel_lineOf_notMem B.2 hB₁)
-        (interPoint (not_parallel_lineMul_aux hOI hB₁ A)))).mpr ⟨h3, C.2⟩)
+      ((eq_interPoint_iff (not_parallel_parallelThrough_left
+          (not_parallel_lineOf_notMem B.property hB₁)
+        (interPoint (not_parallel_lineMul_aux hOI hB₁ A)))).mpr ⟨h3, C.property⟩)
 
 end LineArithmetic
 

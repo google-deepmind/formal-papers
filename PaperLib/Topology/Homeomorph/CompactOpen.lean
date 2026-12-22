@@ -21,7 +21,7 @@ Arens's coincidence theorems, and construct Dijkstra's locally compact metric co
 
 ## Main declarations
 
-- `Homeomorph.toContinuousMap`, `Homeomorph.forwardCompactOpen`,
+- `Homeomorph.forwardCompactOpen`,
   `Homeomorph.WithForwardCompactOpen`, `Homeomorph.bilateralEmbedding`,
   `Homeomorph.bilateralCompactOpen`, `Homeomorph.symmHomeomorph`, `Homeomorph.mutualInverseSet`,
   `Homeomorph.isClosedEmbedding_bilateralEmbedding`, `Homeomorph.continuous_trans`,
@@ -46,27 +46,10 @@ namespace Homeomorph
 /-! ### 1. Forward and bilateral compact-open topologies -/
 section Topologies
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-/-- Forgetful injection sending `h : X ≃ₜ Y` to its underlying continuous map in `C(X, Y)`. -/
-def toContinuousMap (h : X ≃ₜ Y) : C(X, Y) := h
-
-/-- Definitional unfolding of `Homeomorph.toContinuousMap`. -/
-theorem toContinuousMap_def (h : X ≃ₜ Y) : h.toContinuousMap = (h : C(X, Y)) := by rfl
 
 /-- Evaluating `h.toContinuousMap` agrees with evaluating `h`. -/
 @[simp, grind =] theorem toContinuousMap_apply (h : X ≃ₜ Y) (x : X) :
     h.toContinuousMap x = h x := by rfl
-
-/-- Coercion of `h.toContinuousMap` to a function agrees with coercion of `h`. -/
-@[simp] theorem coe_toContinuousMap (h : X ≃ₜ Y) : ⇑h.toContinuousMap = ⇑h := by rfl
-
-/-- `toContinuousMap` maps `Homeomorph.refl X` to `ContinuousMap.id X`. -/
-@[simp] theorem toContinuousMap_refl :
-    (Homeomorph.refl X).toContinuousMap = ContinuousMap.id X := by rfl
-
-/-- `toContinuousMap` preserves composition of homeomorphisms. -/
-@[simp] theorem toContinuousMap_trans {Z : Type*} [TopologicalSpace Z]
-    (h₁ : X ≃ₜ Y) (h₂ : Y ≃ₜ Z) :
-    (h₁.trans h₂).toContinuousMap = h₂.toContinuousMap.comp h₁.toContinuousMap := by rfl
 
 /-- `Homeomorph.toContinuousMap` is injective because a homeomorphism is determined by its forward
 map. -/
@@ -837,7 +820,7 @@ private theorem dijkstraPermCode_symm_apply (n : ℕ) (x : Option (ℕ ⊕ ℕ))
 private theorem isOpen_singleton_of_ne_zero (x : dijkstraSet) (hx : (x : ℝ) ≠ 0) :
     IsOpen ({x} : Set dijkstraSet) := by
   have hxpos : 0 < (x : ℝ) := by
-    rcases mem_dijkstraSet_iff.mp x.2 with (h0 | ⟨k, hk⟩) | ⟨n, hn⟩
+    rcases mem_dijkstraSet_iff.mp x.property with (h0 | ⟨k, hk⟩) | ⟨n, hn⟩
     · exact absurd h0 hx
     · rw [hk]; exact inv_succ_pos k
     · rw [hn]; linarith [Nat.cast_nonneg (α := ℝ) n]
@@ -848,7 +831,7 @@ private theorem isOpen_singleton_of_ne_zero (x : dijkstraSet) (hx : (x : ℝ) �
   simp only [mem_preimage, mem_singleton_iff, F, mem_inter_iff, mem_Ioo, mem_compl_iff,
     Set.mem_sdiff, mem_Icc]
   exact ⟨fun ⟨⟨h1, h2⟩, hnotF⟩ ↦ Subtype.ext
-      (by by_contra hne; exact hnotF ⟨⟨y.2, h1.le, h2.le⟩, hne⟩),
+      (by by_contra hne; exact hnotF ⟨⟨y.property, h1.le, h2.le⟩, hne⟩),
     fun heq ↦ by rw [heq]; exact ⟨⟨by linarith, by linarith⟩, fun ⟨_, hne⟩ ↦ hne rfl⟩⟩
 
 private noncomputable def dijkstraPerm (n : ℕ) : Equiv.Perm dijkstraSet :=
@@ -983,7 +966,7 @@ theorem tendsto_dijkstraHomeomorph_forwardCompactOpen :
     (𝓝 (ContinuousMap.id dijkstraSet))
   rw [ContinuousMap.tendsto_nhds_compactOpen]
   intro K hK U hU hKU
-  obtain ⟨R, hR⟩ := (hK.image continuous_subtype_val).isBounded.subset_ball 0
+  obtain ⟨R, hR⟩ := (hK.image continuous_subtypeVal).isBounded.subset_ball 0
   obtain ⟨N₀, hRN₀⟩ := exists_nat_gt R
   have hN₀ : ∀ r ≥ N₀, dijkstraDecode (some (.inr r)) ∉ K := by
     intro r hr hmem
@@ -1047,7 +1030,7 @@ theorem not_tendsto_dijkstraHomeomorph_symm_forwardCompactOpen :
     simp only [L, V, ContinuousMap.id_apply, mem_preimage, mem_Icc, mem_Ioo] at hx ⊢
     exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
   obtain ⟨N, hN⟩ :=
-    eventually_atTop.mp (hlim L hL_comp V (isOpen_Ioo.preimage continuous_subtype_val) hLV)
+    eventually_atTop.mp (hlim L hL_comp V (isOpen_Ioo.preimage continuous_subtypeVal) hLV)
   have hmemL : dijkstraDecode (some (.inl N)) ∈ L := by
     simp only [L, mem_preimage, mem_Icc, dijkstraDecode]
     exact ⟨(inv_succ_pos N).le, inv_succ_le_one N⟩

@@ -50,6 +50,11 @@ Haglund's rank theorem alongside degree–trailing-degree duality:
   `Combinatorics.leadingCoeff_haglundRankPoly_eq`,
   `Combinatorics.leadingCoeff_haglundRankPoly_pos`,
   `Combinatorics.natDegree_haglundRankPoly_add_natTrailingDegree_qRookPoly_sharp`.
+
+## References
+
+* Anina Gruica, Alberto Ravagnani, *Rook Theory of the Etzion-Silberstein Conjecture*,
+  arXiv:2209.05114 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,7 +100,7 @@ instance instDecidableMemSupportedMatrices (R : Type*) [Semiring R] [DecidableEq
 /-- Canonical `R`-linear equivalence between `B.supportedMatrices R` and `B.cells → R`. -/
 def supportedMatricesEquivFun (R : Type*) [Semiring R] (B : FerrersBoard n m) :
     B.supportedMatrices R ≃ₗ[R] (B.cells → R) where
-  toFun M c := M.1 c.1.1 c.1.2
+  toFun M c := M.val c.val.1 c.val.2
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun f :=
@@ -106,7 +111,8 @@ def supportedMatricesEquivFun (R : Type*) [Semiring R] (B : FerrersBoard n m) :
         rfl⟩
   left_inv M := Subtype.ext <| Matrix.ext fun i j ↦ by
     simp only [Matrix.of_apply]
-    split_ifs <;> first | rfl | exact ((mem_supportedMatrices.mp M.2) i j (by assumption)).symm
+    split_ifs <;>
+      first | rfl | exact ((mem_supportedMatrices.mp M.property) i j (by assumption)).symm
   right_inv f := funext fun ⟨⟨i, j⟩, hij⟩ ↦ by
     dsimp only
     simp only [Matrix.of_apply]
@@ -115,12 +121,12 @@ def supportedMatricesEquivFun (R : Type*) [Semiring R] (B : FerrersBoard n m) :
 @[simp]
 theorem supportedMatricesEquivFun_apply {R : Type*} [Semiring R] {B : FerrersBoard n m}
     (M : B.supportedMatrices R) (c : B.cells) :
-    B.supportedMatricesEquivFun R M c = M.1 c.1.1 c.1.2 := rfl
+    B.supportedMatricesEquivFun R M c = M.val c.val.1 c.val.2 := rfl
 
 @[simp]
 theorem supportedMatricesEquivFun_symm_apply {R : Type*} [Semiring R] {B : FerrersBoard n m}
     (f : B.cells → R) (i : Fin n) (j : Fin m) :
-    ((B.supportedMatricesEquivFun R).symm f).1 i j =
+    ((B.supportedMatricesEquivFun R).symm f).val i j =
       if h : (i, j) ∈ B then f ⟨(i, j), mem_cells.mpr h⟩ else 0 := rfl
 
 /-- Over any division ring `K`, `B.supportedMatrices K` has `K`-dimension `B.cells.card`. -/
@@ -212,7 +218,7 @@ theorem haglundRankPoly_eq_zero_iff (B : FerrersBoard n m) (r : ℕ) :
   constructor
   · intro heq
     by_contra hne
-    obtain ⟨C₀, hC₀⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨C₀, hC₀⟩ := Finset.ne_empty_iff_nonempty.mp hne
     have hev : (haglundRankPoly B r).eval 2 = 0 := by rw [heq, Polynomial.eval_zero]
     rw [haglundRankPoly_def, ← Polynomial.coe_evalRingHom, map_sum] at hev
     have hge : ∀ C ∈ nonAttackingRooks B r,
@@ -256,19 +262,19 @@ private theorem nonAttackingRooks_dropLastCol_eq_empty_of_lt {B : FerrersBoard n
   intro C' hC'
   obtain ⟨hsub, hcard, hna⟩ := mem_nonAttackingRooks.mp hC'
   have himg : C'.image Prod.fst ⊆
-      Finset.univ.filter fun i : Fin n ↦ i.1 < B.colHeight (Fin.last m) := by
+      Finset.univ.filter fun i : Fin n ↦ i.val < B.colHeight (Fin.last m) := by
     intro i hi
     obtain ⟨⟨i', j'⟩, hpC, rfl⟩ := Finset.mem_image.mp hi
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     exact B.lt_last_colHeight_of_mem_dropLastCol (FerrersBoard.mem_cells.mp (hsub hpC))
-  have hrows : (Finset.univ.filter fun i : Fin n ↦ i.1 < B.colHeight (Fin.last m)).card =
+  have hrows : (Finset.univ.filter fun i : Fin n ↦ i.val < B.colHeight (Fin.last m)).card =
       B.colHeight (Fin.last m) := by
-    have hbij : (Finset.univ.filter fun i : Fin n ↦ i.1 < B.colHeight (Fin.last m)) =
+    have hbij : (Finset.univ.filter fun i : Fin n ↦ i.val < B.colHeight (Fin.last m)) =
         Finset.univ.map (Fin.castLEEmb (B.colHeight_le (Fin.last m))) := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
         Fin.castLEEmb_apply]
-      exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.2⟩
+      exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.isLt⟩
     rw [hbij, Finset.card_map, Finset.card_fin]
   have hle : r ≤ B.colHeight (Fin.last m) := by
     calc r = (C'.image Prod.fst).card := by rw [hna.card_image_fst, hcard]
@@ -426,7 +432,7 @@ end HaglundPoly
 section HaglundTheorem
 
 private def rowBoundedVec (F : Type*) [Semiring F] (n c : ℕ) : Submodule F (Fin n → F) where
-  carrier := { w | ∀ i : Fin n, c ≤ i.1 → w i = 0 }
+  carrier := { w | ∀ i : Fin n, c ≤ i.val → w i = 0 }
   zero_mem' _ _ := rfl
   add_mem' hw₁ hw₂ i hi := by simp [hw₁ i hi, hw₂ i hi]
   smul_mem' a _ hw i hi := by simp [hw i hi]
@@ -434,9 +440,9 @@ private def rowBoundedVec (F : Type*) [Semiring F] (n c : ℕ) : Submodule F (Fi
 private theorem card_rowBoundedVec (F : Type*) [Semiring F] [Fintype F] {n c : ℕ} (hc : c ≤ n) :
     Nat.card (rowBoundedVec F n c) = Fintype.card F ^ c := by
   let e : rowBoundedVec F n c ≃ (Fin c → F) :=
-    { toFun w j := w.1 ⟨j.1, lt_of_lt_of_le j.2 hc⟩
+    { toFun w j := w.val ⟨j.val, lt_of_lt_of_le j.isLt hc⟩
       invFun v :=
-        ⟨fun i ↦ if hi : i.1 < c then v ⟨i.1, hi⟩ else 0,
+        ⟨fun i ↦ if hi : i.val < c then v ⟨i.val, hi⟩ else 0,
           fun i hi ↦ by
             dsimp only
             split_ifs
@@ -446,12 +452,12 @@ private theorem card_rowBoundedVec (F : Type*) [Semiring F] [Fintype F] {n c : �
         dsimp only
         split_ifs
         · rfl
-        · exact (w.2 i (le_of_not_gt (by assumption))).symm
+        · exact (w.property i (le_of_not_gt (by assumption))).symm
       right_inv v := funext fun j ↦ by
         dsimp only
         split_ifs
         · rfl
-        · exact absurd j.2 (by assumption) }
+        · exact absurd j.isLt (by assumption) }
   rw [Nat.card_congr e, Nat.card_fun, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
     Fintype.card_fin]
 
@@ -460,22 +466,22 @@ private def splitLastColEquiv (F : Type*) [Semiring F] {n m : ℕ}
     B.supportedMatrices F ≃
       B.dropLastCol.supportedMatrices F × rowBoundedVec F n (B.colHeight (Fin.last m)) where
   toFun M :=
-    (⟨Matrix.of fun i j ↦ M.1 i j.castSucc, fun i j hij ↦
-        (FerrersBoard.mem_supportedMatrices.mp M.2) i j.castSucc
+    (⟨Matrix.of fun i j ↦ M.val i j.castSucc, fun i j hij ↦
+        (FerrersBoard.mem_supportedMatrices.mp M.property) i j.castSucc
           (mt (FerrersBoard.mem_dropLastCol (B := B) (p := (i, j))).mpr hij)⟩,
-      ⟨fun i ↦ M.1 i (Fin.last m), fun i hi ↦
-        (FerrersBoard.mem_supportedMatrices.mp M.2) i (Fin.last m)
+      ⟨fun i ↦ M.val i (Fin.last m), fun i hi ↦
+        (FerrersBoard.mem_supportedMatrices.mp M.property) i (Fin.last m)
           (mt FerrersBoard.mem_iff_lt_colHeight.mp (not_lt_of_ge hi))⟩)
   invFun p :=
-    ⟨Matrix.of fun i j ↦ Fin.lastCases (p.2.1 i) (fun j' ↦ p.1.1 i j') j, by
+    ⟨Matrix.of fun i j ↦ Fin.lastCases (p.2.val i) (fun j' ↦ p.1.val i j') j, by
       intro i j hij
       induction j using Fin.lastCases with
       | last =>
         simp only [Matrix.of_apply, Fin.lastCases_last]
-        exact p.2.2 i (le_of_not_gt (mt FerrersBoard.mem_iff_lt_colHeight.mpr hij))
+        exact p.2.property i (le_of_not_gt (mt FerrersBoard.mem_iff_lt_colHeight.mpr hij))
       | cast j' =>
         simp only [Matrix.of_apply, Fin.lastCases_castSucc]
-        exact (FerrersBoard.mem_supportedMatrices.mp p.1.2) i j'
+        exact (FerrersBoard.mem_supportedMatrices.mp p.1.property) i j'
           (mt (FerrersBoard.mem_dropLastCol (B := B) (p := (i, j'))).mp hij)⟩
   left_inv M := Subtype.ext <| Matrix.ext fun i j ↦ by
     induction j using Fin.lastCases with
@@ -491,20 +497,20 @@ private def colSpan (F : Type*) [Field F] {n k : ℕ} (M : Matrix (Fin n) (Fin k
 
 private theorem colSpan_dropLastCol_le {F : Type*} [Field F] {n m : ℕ}
     {B : FerrersBoard n (m + 1)} (M' : B.dropLastCol.supportedMatrices F) :
-    colSpan F M'.1 ≤ rowBoundedVec F n (B.colHeight (Fin.last m)) := by
+    colSpan F M'.val ≤ rowBoundedVec F n (B.colHeight (Fin.last m)) := by
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨j, rfl⟩ i hi
   have hij : (i, j) ∉ B.dropLastCol :=
     fun hmem ↦ absurd (B.lt_last_colHeight_of_mem_dropLastCol hmem) (not_lt_of_ge hi)
-  exact (FerrersBoard.mem_supportedMatrices.mp M'.2) i j hij
+  exact (FerrersBoard.mem_supportedMatrices.mp M'.property) i j hij
 
 private theorem colSpan_symm_eq {F : Type*} [Field F] {n m : ℕ}
     {B : FerrersBoard n (m + 1)}
     (p : B.dropLastCol.supportedMatrices F × rowBoundedVec F n (B.colHeight (Fin.last m))) :
-    colSpan F ((splitLastColEquiv F B).symm p).1 =
-      colSpan F p.1.1 ⊔ Submodule.span F {p.2.1} := by
-  have hrange : Set.range ((splitLastColEquiv F B).symm p).1.col =
-      insert p.2.1 (Set.range p.1.1.col) := by
+    colSpan F ((splitLastColEquiv F B).symm p).val =
+      colSpan F p.1.val ⊔ Submodule.span F {p.2.val} := by
+  have hrange : Set.range ((splitLastColEquiv F B).symm p).val.col =
+      insert p.2.val (Set.range p.1.val.col) := by
     ext v
     simp only [Set.mem_range, Set.mem_insert_iff]
     constructor
@@ -526,48 +532,48 @@ private theorem colSpan_symm_eq {F : Type*} [Field F] {n m : ℕ}
 private theorem rank_symm_of_mem {F : Type*} [Field F] {n m : ℕ}
     {B : FerrersBoard n (m + 1)}
     (p : B.dropLastCol.supportedMatrices F × rowBoundedVec F n (B.colHeight (Fin.last m)))
-    (hv : p.2.1 ∈ colSpan F p.1.1) :
-    ((splitLastColEquiv F B).symm p).1.rank = p.1.1.rank := by
-  rw [Matrix.rank_eq_finrank_span_cols, Matrix.rank_eq_finrank_span_cols]
-  change Module.finrank F (colSpan F ((splitLastColEquiv F B).symm p).1) =
-    Module.finrank F (colSpan F p.1.1)
+    (hv : p.2.val ∈ colSpan F p.1.val) :
+    ((splitLastColEquiv F B).symm p).val.rank = p.1.val.rank := by
+  rw [← Matrix.finrank_span_range_col, ← Matrix.finrank_span_range_col]
+  change Module.finrank F (colSpan F ((splitLastColEquiv F B).symm p).val) =
+    Module.finrank F (colSpan F p.1.val)
   rw [colSpan_symm_eq, sup_of_le_left (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hv))]
 
 private theorem rank_symm_of_notMem {F : Type*} [Field F] {n m : ℕ}
     {B : FerrersBoard n (m + 1)}
     (p : B.dropLastCol.supportedMatrices F × rowBoundedVec F n (B.colHeight (Fin.last m)))
-    (hv : p.2.1 ∉ colSpan F p.1.1) :
-    ((splitLastColEquiv F B).symm p).1.rank = p.1.1.rank + 1 := by
-  rw [Matrix.rank_eq_finrank_span_cols, Matrix.rank_eq_finrank_span_cols]
-  change Module.finrank F (colSpan F ((splitLastColEquiv F B).symm p).1) =
-    Module.finrank F (colSpan F p.1.1) + 1
+    (hv : p.2.val ∉ colSpan F p.1.val) :
+    ((splitLastColEquiv F B).symm p).val.rank = p.1.val.rank + 1 := by
+  rw [← Matrix.finrank_span_range_col, ← Matrix.finrank_span_range_col]
+  change Module.finrank F (colSpan F ((splitLastColEquiv F B).symm p).val) =
+    Module.finrank F (colSpan F p.1.val) + 1
   rw [colSpan_symm_eq]
   exact Submodule.finrank_sup_span_singleton hv
 
 private theorem rank_supportedMatrices_le_last_colHeight {F : Type*} [Field F] {n m : ℕ}
     {B : FerrersBoard n (m + 1)} (M : B.supportedMatrices F) :
-    M.1.rank ≤ B.colHeight (Fin.last m) := by
-  rw [Matrix.rank_eq_finrank_span_cols]
-  have hle : Submodule.span F (Set.range M.1.col) ≤
+    M.val.rank ≤ B.colHeight (Fin.last m) := by
+  rw [← Matrix.finrank_span_range_col]
+  have hle : Submodule.span F (Set.range M.val.col) ≤
       rowBoundedVec F n (B.colHeight (Fin.last m)) := by
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨j, rfl⟩ i hi
     have hij : (i, j) ∉ B := fun hmem ↦ by
-      have hi' : i.1 < B.colHeight j := FerrersBoard.mem_iff_lt_colHeight.mp hmem
+      have hi' : i.val < B.colHeight j := FerrersBoard.mem_iff_lt_colHeight.mp hmem
       have hj : B.colHeight j ≤ B.colHeight (Fin.last m) := B.colHeight_mono (Fin.le_last j)
       omega
-    exact (FerrersBoard.mem_supportedMatrices.mp M.2) i j hij
-  calc Module.finrank F (Submodule.span F (Set.range M.1.col))
+    exact (FerrersBoard.mem_supportedMatrices.mp M.property) i j hij
+  calc Module.finrank F (Submodule.span F (Set.range M.val.col))
       ≤ Module.finrank F (rowBoundedVec F n (B.colHeight (Fin.last m))) :=
         Submodule.finrank_mono hle
     _ = B.colHeight (Fin.last m) := by
         let e : rowBoundedVec F n (B.colHeight (Fin.last m)) ≃ₗ[F]
             (Fin (B.colHeight (Fin.last m)) → F) :=
-          { toFun w j := w.1 ⟨j.1, lt_of_lt_of_le j.2 (B.colHeight_le (Fin.last m))⟩
+          { toFun w j := w.val ⟨j.val, lt_of_lt_of_le j.isLt (B.colHeight_le (Fin.last m))⟩
             map_add' _ _ := rfl
             map_smul' _ _ := rfl
             invFun v :=
-              ⟨fun i ↦ if hi : i.1 < B.colHeight (Fin.last m) then v ⟨i.1, hi⟩ else 0,
+              ⟨fun i ↦ if hi : i.val < B.colHeight (Fin.last m) then v ⟨i.val, hi⟩ else 0,
                 fun i hi ↦ by
                   dsimp only
                   split_ifs
@@ -577,21 +583,21 @@ private theorem rank_supportedMatrices_le_last_colHeight {F : Type*} [Field F] {
               dsimp only
               split_ifs
               · rfl
-              · exact (w.2 i (le_of_not_gt (by assumption))).symm
+              · exact (w.property i (le_of_not_gt (by assumption))).symm
             right_inv v := funext fun j ↦ by
               dsimp only
               split_ifs
               · rfl
-              · exact absurd j.2 (by assumption) }
+              · exact absurd j.isLt (by assumption) }
         rw [e.finrank_eq, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
 
 private theorem card_rank_succ_col_split (F : Type*) [Field F] [Fintype F] {n m : ℕ}
     (B : FerrersBoard n (m + 1)) (r : ℕ) :
-    Nat.card { M : B.supportedMatrices F // M.1.rank = r + 1 } =
+    Nat.card { M : B.supportedMatrices F // M.val.rank = r + 1 } =
       Fintype.card F ^ (r + 1) *
-          Nat.card { M' : B.dropLastCol.supportedMatrices F // M'.1.rank = r + 1 } +
+          Nat.card { M' : B.dropLastCol.supportedMatrices F // M'.val.rank = r + 1 } +
         (Fintype.card F ^ B.colHeight (Fin.last m) - Fintype.card F ^ r) *
-          Nat.card { M' : B.dropLastCol.supportedMatrices F // M'.1.rank = r } := by
+          Nat.card { M' : B.dropLastCol.supportedMatrices F // M'.val.rank = r } := by
   classical
   set c := B.colHeight (Fin.last m)
   let S := B.supportedMatrices F
@@ -603,46 +609,46 @@ private theorem card_rank_succ_col_split (F : Type*) [Field F] [Fintype F] {n m 
   let e := splitLastColEquiv F B
   have hV_card : Fintype.card V = Fintype.card F ^ c := by
     rw [← Nat.card_eq_fintype_card, card_rowBoundedVec F (B.colHeight_le (Fin.last m))]
-  have heq1 : Nat.card { M : S // M.1.rank = r + 1 } =
-      Fintype.card { p : S' × V // (e.symm p).1.rank = r + 1 } := by
+  have heq1 : Nat.card { M : S // M.val.rank = r + 1 } =
+      Fintype.card { p : S' × V // (e.symm p).val.rank = r + 1 } := by
     rw [← Nat.card_eq_fintype_card]
     exact Nat.card_congr
-      { toFun M := ⟨e M.1, by simpa using M.2⟩
-        invFun p := ⟨e.symm p.1, p.2⟩
-        left_inv M := Subtype.ext (e.symm_apply_apply M.1)
-        right_inv p := Subtype.ext (e.apply_symm_apply p.1) }
+      { toFun M := ⟨e M.val, by simpa using M.property⟩
+        invFun p := ⟨e.symm p.val, p.property⟩
+        left_inv M := Subtype.ext (e.symm_apply_apply M.val)
+        right_inv p := Subtype.ext (e.apply_symm_apply p.val) }
   rw [heq1, Fintype.card_subtype]
   let A := (Finset.univ : Finset (S' × V)).filter
-    fun p ↦ p.1.1.rank = r + 1 ∧ p.2.1 ∈ colSpan F p.1.1
+    fun p ↦ p.1.val.rank = r + 1 ∧ p.2.val ∈ colSpan F p.1.val
   let Bset := (Finset.univ : Finset (S' × V)).filter
-    fun p ↦ p.1.1.rank = r ∧ p.2.1 ∉ colSpan F p.1.1
+    fun p ↦ p.1.val.rank = r ∧ p.2.val ∉ colSpan F p.1.val
   have hdisj : Disjoint A Bset := Finset.disjoint_filter.mpr fun p _ hA hB ↦ hB.2 hA.2
   have hunion :
-      ((Finset.univ : Finset (S' × V)).filter fun p ↦ (e.symm p).1.rank = r + 1) =
+      ((Finset.univ : Finset (S' × V)).filter fun p ↦ (e.symm p).val.rank = r + 1) =
         A ∪ Bset := by
     ext p
     simp only [A, Bset, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-    by_cases hv : p.2.1 ∈ colSpan F p.1.1
+    by_cases hv : p.2.val ∈ colSpan F p.1.val
     · rw [rank_symm_of_mem p hv]; simp [hv]
     · rw [rank_symm_of_notMem p hv]; simp [hv]
   rw [hunion, Finset.card_union_of_disjoint hdisj]
   have hcol_card : ∀ M' : S',
-      (Finset.univ.filter fun v : V ↦ v.1 ∈ colSpan F M'.1).card =
-        Fintype.card F ^ M'.1.rank := fun M' ↦ by
-    have : Fintype (colSpan F M'.1) := Fintype.ofFinite _
+      (Finset.univ.filter fun v : V ↦ v.val ∈ colSpan F M'.val).card =
+        Fintype.card F ^ M'.val.rank := fun M' ↦ by
+    have : Fintype (colSpan F M'.val) := Fintype.ofFinite _
     rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
-    have hcongr : Nat.card { v : V // v.1 ∈ colSpan F M'.1 } = Nat.card (colSpan F M'.1) :=
+    have hcongr : Nat.card { v : V // v.val ∈ colSpan F M'.val } = Nat.card (colSpan F M'.val) :=
       Nat.card_congr
-        { toFun v := ⟨v.1.1, v.2⟩
-          invFun w := ⟨⟨w.1, colSpan_dropLastCol_le M' w.2⟩, w.2⟩
+        { toFun v := ⟨v.val.val, v.property⟩
+          invFun w := ⟨⟨w.val, colSpan_dropLastCol_le M' w.property⟩, w.property⟩
           left_inv _ := rfl
           right_inv _ := rfl }
     rw [hcongr, Module.natCard_eq_pow_finrank (K := F),
-      Nat.card_eq_fintype_card, Matrix.rank_eq_finrank_span_cols, colSpan]
+      Nat.card_eq_fintype_card, ← Matrix.finrank_span_range_col, colSpan]
   have hA_card : A.card =
-      Fintype.card F ^ (r + 1) * Nat.card { M' : S' // M'.1.rank = r + 1 } := by
-    have hA_eq : A = (Finset.univ.filter fun M' : S' ↦ M'.1.rank = r + 1).biUnion
-        fun M' ↦ (Finset.univ.filter fun v : V ↦ v.1 ∈ colSpan F M'.1).map
+      Fintype.card F ^ (r + 1) * Nat.card { M' : S' // M'.val.rank = r + 1 } := by
+    have hA_eq : A = (Finset.univ.filter fun M' : S' ↦ M'.val.rank = r + 1).biUnion
+        fun M' ↦ (Finset.univ.filter fun v : V ↦ v.val ∈ colSpan F M'.val).map
           ⟨fun v ↦ (M', v), fun _ _ h ↦ (Prod.mk.inj h).2⟩ := by
       ext ⟨M', v⟩
       simp only [A, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -650,10 +656,10 @@ private theorem card_rank_succ_col_split (F : Type*) [Field F] [Fintype F] {n m 
       exact ⟨fun ⟨h1, h2⟩ ↦ ⟨M', h1, v, h2, rfl⟩,
         fun ⟨_, h1, _, h2, h3⟩ ↦ by obtain ⟨rfl, rfl⟩ := Prod.mk.inj h3; exact ⟨h1, h2⟩⟩
     rw [hA_eq, Finset.card_biUnion]
-    · have hterm : ∑ M' ∈ Finset.univ.filter fun M' : S' ↦ M'.1.rank = r + 1,
-          ((Finset.univ.filter fun v : V ↦ v.1 ∈ colSpan F M'.1).map
+    · have hterm : ∑ M' ∈ Finset.univ.filter fun M' : S' ↦ M'.val.rank = r + 1,
+          ((Finset.univ.filter fun v : V ↦ v.val ∈ colSpan F M'.val).map
             ⟨fun v ↦ (M', v), fun _ _ h ↦ (Prod.mk.inj h).2⟩).card =
-          ∑ _ ∈ Finset.univ.filter fun M' : S' ↦ M'.1.rank = r + 1,
+          ∑ _ ∈ Finset.univ.filter fun M' : S' ↦ M'.val.rank = r + 1,
             Fintype.card F ^ (r + 1) := by
         refine Finset.sum_congr rfl fun M' hM' ↦ ?_
         rw [Finset.card_map, hcol_card M', (Finset.mem_filter.mp hM').2]
@@ -669,9 +675,9 @@ private theorem card_rank_succ_col_split (F : Type*) [Field F] [Fintype F] {n m 
       exact hne ((Prod.mk.inj h₁').1.trans (Prod.mk.inj h₂').1.symm)
   have hB_card : Bset.card =
       (Fintype.card F ^ c - Fintype.card F ^ r) *
-        Nat.card { M' : S' // M'.1.rank = r } := by
-    have hB_eq : Bset = (Finset.univ.filter fun M' : S' ↦ M'.1.rank = r).biUnion
-        fun M' ↦ (Finset.univ.filter fun v : V ↦ v.1 ∉ colSpan F M'.1).map
+        Nat.card { M' : S' // M'.val.rank = r } := by
+    have hB_eq : Bset = (Finset.univ.filter fun M' : S' ↦ M'.val.rank = r).biUnion
+        fun M' ↦ (Finset.univ.filter fun v : V ↦ v.val ∉ colSpan F M'.val).map
           ⟨fun v ↦ (M', v), fun _ _ h ↦ (Prod.mk.inj h).2⟩ := by
       ext ⟨M', v⟩
       simp only [Bset, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -679,15 +685,15 @@ private theorem card_rank_succ_col_split (F : Type*) [Field F] [Fintype F] {n m 
       exact ⟨fun ⟨h1, h2⟩ ↦ ⟨M', h1, v, h2, rfl⟩,
         fun ⟨_, h1, _, h2, h3⟩ ↦ by obtain ⟨rfl, rfl⟩ := Prod.mk.inj h3; exact ⟨h1, h2⟩⟩
     rw [hB_eq, Finset.card_biUnion]
-    · have hterm : ∑ M' ∈ Finset.univ.filter fun M' : S' ↦ M'.1.rank = r,
-          ((Finset.univ.filter fun v : V ↦ v.1 ∉ colSpan F M'.1).map
+    · have hterm : ∑ M' ∈ Finset.univ.filter fun M' : S' ↦ M'.val.rank = r,
+          ((Finset.univ.filter fun v : V ↦ v.val ∉ colSpan F M'.val).map
             ⟨fun v ↦ (M', v), fun _ _ h ↦ (Prod.mk.inj h).2⟩).card =
-          ∑ _ ∈ Finset.univ.filter fun M' : S' ↦ M'.1.rank = r,
+          ∑ _ ∈ Finset.univ.filter fun M' : S' ↦ M'.val.rank = r,
             (Fintype.card F ^ c - Fintype.card F ^ r) := by
         refine Finset.sum_congr rfl fun M' hM' ↦ ?_
         rw [Finset.card_map]
         have hcomp := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset V))
-          (fun v ↦ v.1 ∈ colSpan F M'.1)
+          (fun v ↦ v.val ∈ colSpan F M'.val)
         rw [Finset.card_univ, hV_card, hcol_card M', (Finset.mem_filter.mp hM').2] at hcomp
         omega
       rw [hterm, Finset.sum_const, smul_eq_mul, mul_comm,
@@ -708,37 +714,36 @@ rank `r`. -/
 theorem eval_haglundRankPoly_eq_card_rank (F : Type*) [Field F] [Fintype F]
     {n m : ℕ} (B : FerrersBoard n m) (r : ℕ) :
     (haglundRankPoly B r).eval (Fintype.card F : ℤ) =
-      (Nat.card { M : B.supportedMatrices F // M.1.rank = r } : ℤ) := by
+      (Nat.card { M : B.supportedMatrices F // M.val.rank = r } : ℤ) := by
   classical
   induction m generalizing r with
   | zero =>
     have huniq : Unique (B.supportedMatrices F) :=
       { default := 0
         uniq M := Subtype.ext <| Matrix.ext fun _ j ↦ Fin.elim0 j }
-    have hrank0 : ∀ M : B.supportedMatrices F, M.1.rank = 0 := fun M ↦ by
-      rw [Matrix.rank_eq_finrank_span_cols]
-      have hsub : Set.range M.1.col = ∅ := Set.range_eq_empty _
-      simp [hsub]
+    have hrank0 : ∀ M : B.supportedMatrices F, M.val.rank = 0 := fun M ↦ by
+      have hM : M.val = 0 := Matrix.ext fun _ j ↦ Fin.elim0 j
+      simp [hM]
     rcases r with _ | r
     · rw [haglundRankPoly_zero, Polynomial.eval_one]
-      have hcard : Nat.card { M : B.supportedMatrices F // M.1.rank = 0 } = 1 :=
+      have hcard : Nat.card { M : B.supportedMatrices F // M.val.rank = 0 } = 1 :=
         @Nat.card_unique _ ⟨⟨0, hrank0 0⟩⟩
-          ⟨fun a b ↦ Subtype.ext (Subsingleton.elim a.1 b.1)⟩
+          ⟨fun a b ↦ Subtype.ext (Subsingleton.elim a.val b.val)⟩
       rw [hcard, Nat.cast_one]
     · rw [haglundRankPoly_col_zero_succ, Polynomial.eval_zero]
-      have hemp : IsEmpty { M : B.supportedMatrices F // M.1.rank = r + 1 } :=
+      have hemp : IsEmpty { M : B.supportedMatrices F // M.val.rank = r + 1 } :=
         ⟨fun ⟨M, hM⟩ ↦ by have := hrank0 M; omega⟩
       simp
   | succ m ih =>
     rcases r with _ | r
     · rw [haglundRankPoly_zero, Polynomial.eval_one]
-      have hrank0_iff : ∀ M : B.supportedMatrices F, M.1.rank = 0 ↔ M = 0 := fun M ↦ by
-        rw [Matrix.rank_eq_finrank_span_cols, Submodule.finrank_eq_zero,
+      have hrank0_iff : ∀ M : B.supportedMatrices F, M.val.rank = 0 ↔ M = 0 := fun M ↦ by
+        rw [← Matrix.finrank_span_range_col, Submodule.finrank_eq_zero,
           Submodule.span_eq_bot, Subtype.ext_iff]
         constructor
-        · intro h; ext i j; exact congrFun (h (M.1.col j) ⟨j, rfl⟩) i
+        · intro h; ext i j; exact congrFun (h (M.val.col j) ⟨j, rfl⟩) i
         · intro h; rintro _ ⟨j, rfl⟩; ext i; simp [h]
-      have hcard : Nat.card { M : B.supportedMatrices F // M.1.rank = 0 } = 1 :=
+      have hcard : Nat.card { M : B.supportedMatrices F // M.val.rank = 0 } = 1 :=
         @Nat.card_unique _ ⟨⟨0, (hrank0_iff 0).mpr rfl⟩⟩
           ⟨fun ⟨M₁, h₁⟩ ⟨M₂, h₂⟩ ↦
             Subtype.ext (((hrank0_iff M₁).mp h₁).trans ((hrank0_iff M₂).mp h₂).symm)⟩
@@ -746,7 +751,7 @@ theorem eval_haglundRankPoly_eq_card_rank (F : Type*) [Field F] [Fintype F]
     · set c := B.colHeight (Fin.last m)
       set B' := B.dropLastCol
       by_cases hcr : c < r + 1
-      · have hemp : IsEmpty { M : B.supportedMatrices F // M.1.rank = r + 1 } :=
+      · have hemp : IsEmpty { M : B.supportedMatrices F // M.val.rank = r + 1 } :=
           ⟨fun ⟨M, hM⟩ ↦ by have := rank_supportedMatrices_le_last_colHeight M; omega⟩
         rw [Nat.card_of_isEmpty, Nat.cast_zero]
         rcases eq_or_lt_of_le (Nat.lt_succ_iff.mp hcr) with hrc | hlt
@@ -773,7 +778,7 @@ equality. -/
 theorem eval_haglundRankPoly_eq_card_filter_rank (F : Type*) [Field F] [Fintype F]
     [DecidableEq F] {n m : ℕ} (B : FerrersBoard n m) (r : ℕ) :
     (haglundRankPoly B r).eval (Fintype.card F : ℤ) =
-      ((Finset.univ.filter fun M : B.supportedMatrices F ↦ M.1.rank = r).card : ℤ) := by
+      ((Finset.univ.filter fun M : B.supportedMatrices F ↦ M.val.rank = r).card : ℤ) := by
   rw [eval_haglundRankPoly_eq_card_rank, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 /-- **Haglund's Ball-Rank Enumeration Theorem**: over any finite field `F`, evaluating
@@ -782,7 +787,7 @@ at most `r`. -/
 theorem eval_haglundBallPoly_eq_card_rank_le (F : Type*) [Field F] [Fintype F]
     {n m : ℕ} (B : FerrersBoard n m) (r : ℕ) :
     (haglundBallPoly B r).eval (Fintype.card F : ℤ) =
-      (Nat.card { M : B.supportedMatrices F // M.1.rank ≤ r } : ℤ) := by
+      (Nat.card { M : B.supportedMatrices F // M.val.rank ≤ r } : ℤ) := by
   classical
   rw [haglundBallPoly_def, ← Polynomial.coe_evalRingHom, map_sum]
   simp only [Polynomial.coe_evalRingHom, eval_haglundRankPoly_eq_card_rank, ← Nat.cast_sum]
@@ -790,9 +795,9 @@ theorem eval_haglundBallPoly_eq_card_rank_le (F : Type*) [Field F] [Fintype F]
   have : Fintype (B.supportedMatrices F) := Fintype.ofFinite _
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
   have hunion :
-      (Finset.univ.filter fun M : B.supportedMatrices F ↦ M.1.rank ≤ r) =
+      (Finset.univ.filter fun M : B.supportedMatrices F ↦ M.val.rank ≤ r) =
         (Finset.range (r + 1)).biUnion fun i ↦
-          Finset.univ.filter fun M : B.supportedMatrices F ↦ M.1.rank = i := by
+          Finset.univ.filter fun M : B.supportedMatrices F ↦ M.val.rank = i := by
     ext M
     simp
   rw [hunion, Finset.card_biUnion]
@@ -809,7 +814,7 @@ equality. -/
 theorem eval_haglundBallPoly_eq_card_filter_rank_le (F : Type*) [Field F] [Fintype F]
     [DecidableEq F] {n m : ℕ} (B : FerrersBoard n m) (r : ℕ) :
     (haglundBallPoly B r).eval (Fintype.card F : ℤ) =
-      ((Finset.univ.filter fun M : B.supportedMatrices F ↦ M.1.rank ≤ r).card : ℤ) := by
+      ((Finset.univ.filter fun M : B.supportedMatrices F ↦ M.val.rank ≤ r).card : ℤ) := by
   rw [eval_haglundBallPoly_eq_card_rank_le, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 end HaglundTheorem
@@ -914,7 +919,7 @@ there are exactly `5` rank-`1` matrices in `B.supportedMatrices (ZMod 2)`, and d
 theorem haglund_witness_zmod2 :
     qRookPoly witnessTwoBoard 1 = 2 * Polynomial.X + Polynomial.X ^ 2 ∧
       haglundRankPoly witnessTwoBoard 1 = 2 * Polynomial.X ^ 2 - Polynomial.X - 1 ∧
-      Nat.card { M : witnessTwoBoard.supportedMatrices (ZMod 2) // M.1.rank = 1 } = 5 ∧
+      Nat.card { M : witnessTwoBoard.supportedMatrices (ZMod 2) // M.val.rank = 1 } = 5 ∧
       (haglundRankPoly witnessTwoBoard 1).natDegree +
           (qRookPoly witnessTwoBoard 1).natTrailingDegree =
         witnessTwoBoard.cells.card := by
@@ -942,7 +947,8 @@ theorem haglund_witness_zmod2 :
     rw [haglundRankPoly_succ_col_of_le witnessTwoBoard (by rw [hc]; omega), hc, hdrop, hhB1_1,
       haglundRankPoly_zero]
     ring
-  have hcard : Nat.card { M : witnessTwoBoard.supportedMatrices (ZMod 2) // M.1.rank = 1 } = 5 := by
+  have hcard :
+      Nat.card { M : witnessTwoBoard.supportedMatrices (ZMod 2) // M.val.rank = 1 } = 5 := by
     have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
     have hev := eval_haglundRankPoly_eq_card_rank (ZMod 2) witnessTwoBoard 1
     rw [hhB, ZMod.card] at hev

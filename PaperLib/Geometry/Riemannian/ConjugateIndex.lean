@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 
 /-!
 # Conjugate Radius, Injectivity Radius, and the Riemannian Index Lemma
@@ -211,12 +212,12 @@ variable (I M) in
 /-- The conjugate radius of `M`, i.e., the infimum of `firstConjugateTime I M p v` over all base
 points `p` and unit tangent vectors `v`. -/
 def conjugateRadius : ℝ≥0∞ :=
-  ⨅ (p : M) (v : Metric.sphere (0 : TangentSpace I p) 1), firstConjugateTime I M p v.1
+  ⨅ (p : M) (v : Metric.sphere (0 : TangentSpace I p) 1), firstConjugateTime I M p v.val
 
 /-- Definitional formula for `conjugateRadius`. -/
 theorem conjugateRadius_def :
     conjugateRadius I M =
-      ⨅ (p : M) (v : Metric.sphere (0 : TangentSpace I p) 1), firstConjugateTime I M p v.1 :=
+      ⨅ (p : M) (v : Metric.sphere (0 : TangentSpace I p) 1), firstConjugateTime I M p v.val :=
   rfl
 
 /-- The conjugate radius of an empty manifold is `⊤`. -/
@@ -228,14 +229,14 @@ theorem conjugateRadius_of_isEmpty [IsEmpty M] : conjugateRadius I M = ⊤ := by
 theorem conjugateRadius_le_firstConjugateTime (p : M) {v : TangentSpace I p} (hv : ‖v‖ = 1) :
     conjugateRadius I M ≤ firstConjugateTime I M p v :=
   iInf_le_of_le p (iInf_le (fun w : Metric.sphere (0 : TangentSpace I p) 1 ↦
-    firstConjugateTime I M p w.1) ⟨v, mem_sphere_zero_iff_norm.mpr hv⟩)
+    firstConjugateTime I M p w.val) ⟨v, mem_sphere_zero_iff_norm.mpr hv⟩)
 
 /-- Every `1`-dimensional boundaryless smooth Riemannian manifold has infinite conjugate radius. -/
 theorem conjugateRadius_eq_top_of_finrank_eq_one [I.Boundaryless]
     (hdim : Module.finrank ℝ E = 1) : conjugateRadius I M = ⊤ := by
   rw [conjugateRadius_def, iInf₂_eq_top]
   exact fun p v ↦ firstConjugateTime_eq_top_of_finrank_eq_one hdim p (fun h ↦ by
-    simpa [h] using mem_sphere_zero_iff_norm.mp v.2)
+    simpa [h] using mem_sphere_zero_iff_norm.mp v.property)
 
 end ConjugateAndInjectivity
 
@@ -295,13 +296,14 @@ theorem ofReal_le_conjugateRadius_iff_injective_mfderiv (r : ℝ) :
         (expDomain_eq_univ_of_completeSpace (I := I) p ▸ mem_univ _) hlt
   · intro hinj
     refine le_iInf₂ fun p v ↦ le_iInf₂ fun t ⟨ht, hconj⟩ ↦ ?_
-    have hv : ‖v.1‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
-    have hgeo_univ : geodesicInterval I M p v.1 = univ := by
+    have hv : ‖v.val‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
+    have hgeo_univ : geodesicInterval I M p v.val = univ := by
       rw [geodesicInterval_eq_preimage_expDomain, expDomain_eq_univ_of_completeSpace (I := I) p,
         preimage_univ]
-    have hγ : IsGeodesicCurveOn I (fun s ↦ riemannianExp I M p (s • v.1)) (Icc 0 t) :=
-      ((isGeodesicCurveOnFrom_maximalGeodesic (I := I) (p := p) (v := v.1)).isGeodesicCurveOn.congr
-        (fun s _ ↦ riemannianExp_smul p v.1 s)).mono (uniqueDiffOn_Icc ht)
+    have hγ : IsGeodesicCurveOn I (fun s ↦ riemannianExp I M p (s • v.val)) (Icc 0 t) :=
+      ((isGeodesicCurveOnFrom_maximalGeodesic (I := I) (p := p) (v :=
+          v.val)).isGeodesicCurveOn.congr
+        (fun s _ ↦ riemannianExp_smul p v.val s)).mono (uniqueDiffOn_Icc ht)
         (hgeo_univ ▸ subset_univ _)
     have hnot_inj := (isConjugateOn_iff_not_injective_mfderiv_riemannianExp hγ isPreconnected_Icc
       (hgeo_univ ▸ subset_univ _) (left_mem_Icc.mpr ht.le) (right_mem_Icc.mpr ht.le)
@@ -309,9 +311,9 @@ theorem ofReal_le_conjugateRadius_iff_injective_mfderiv (r : ℝ) :
     refine ENNReal.ofReal_le_ofReal ?_
     by_contra htr
     push Not at htr
-    have hnorm : ‖t • v.1‖ < r := by
+    have hnorm : ‖t • v.val‖ < r := by
       rw [norm_smul, Real.norm_of_nonneg ht.le, hv, mul_one]; exact htr
-    exact hnot_inj (hinj p (t • v.1) hnorm)
+    exact hnot_inj (hinj p (t • v.val) hnorm)
 
 end CompleteBoundaryless
 
@@ -319,12 +321,12 @@ variable (I M) in
 /-- The injectivity radius of `M` at `p`, i.e., the infimum of `cutTime I M p v` over unit
 tangent vectors `v ∈ S_p M`. -/
 def injectivityRadiusAt (p : M) : ℝ≥0∞ :=
-  ⨅ v : Metric.sphere (0 : TangentSpace I p) 1, cutTime I M p v.1
+  ⨅ v : Metric.sphere (0 : TangentSpace I p) 1, cutTime I M p v.val
 
 /-- Definitional formula for `injectivityRadiusAt`. -/
 theorem injectivityRadiusAt_def (p : M) :
     injectivityRadiusAt I M p =
-      ⨅ v : Metric.sphere (0 : TangentSpace I p) 1, cutTime I M p v.1 :=
+      ⨅ v : Metric.sphere (0 : TangentSpace I p) 1, cutTime I M p v.val :=
   rfl
 
 /-- The injectivity radius at `p` is at most the cut time in any unit direction. -/
@@ -372,7 +374,7 @@ theorem injectivityRadius_le_conjugateRadius :
     injectivityRadius I M ≤ conjugateRadius I M :=
   le_iInf₂ fun p v ↦
     (injectivityRadius_le_injectivityRadiusAt p).trans
-      (injectivityRadiusAt_le_firstConjugateTime p (mem_sphere_zero_iff_norm.mp v.2))
+      (injectivityRadiusAt_le_firstConjugateTime p (mem_sphere_zero_iff_norm.mp v.property))
 
 /-- Any tangent ball `Metric.ball 0 r` with `0 < r < injectivityRadiusAt I M p` is a normal domain
 at `p`. -/
@@ -416,7 +418,7 @@ theorem injectivityRadius_pos_of_compactSpace [CompactSpace M] :
   obtain ⟨r, hr, U, -, hU_univ, hnorm⟩ :=
     isCompact_univ.exists_pos_exists_isOpen_superset_forall_isNormalDomain_ball (I := I) (M := M)
   refine lt_of_lt_of_le (ENNReal.ofReal_pos.mpr hr) (le_iInf fun p ↦ le_iInf fun v ↦ ?_)
-  have hv : ‖v.1‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
+  have hv : ‖v.val‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
   have hU := hnorm p (hU_univ (mem_univ p))
   refine le_of_forall_lt fun c hc ↦ ?_
   have hne : c ≠ ⊤ := ne_top_of_lt hc
@@ -429,11 +431,11 @@ theorem injectivityRadius_pos_of_compactSpace [CompactSpace M] :
   have hct' : c < ENNReal.ofReal t := by
     rw [← ENNReal.ofReal_toReal hne]
     exact (ENNReal.ofReal_lt_ofReal_iff ht_pos).mpr (by dsimp [t]; linarith)
-  have hmem : t • v.1 ∈ Metric.ball (0 : TangentSpace I p) r := by
+  have hmem : t • v.val ∈ Metric.ball (0 : TangentSpace I p) r := by
     rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg ht_pos.le, hv, mul_one]
     exact htr
   have hedist := hU.edist_riemannianExp_eq_of_mem_ball Subset.rfl hmem
-  have hdist : dist p (riemannianExp I M p (t • v.1)) = t := by
+  have hdist : dist p (riemannianExp I M p (t • v.val)) = t := by
     rw [dist_edist, hedist, toReal_eNorm, norm_smul, Real.norm_of_nonneg ht_pos.le, hv, mul_one]
   exact hct'.trans_le (le_cutTime_of_dist_eq ht_pos.le hdist)
 

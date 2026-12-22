@@ -10,11 +10,11 @@ public import PaperLib.Analysis.VonNeumannAlgebra.FiniteDimensional
 public import PaperLib.Analysis.OperatorAlgebraClassification.CornerFactor
 public import PaperLib.Analysis.OperatorAlgebraClassification.GroupVonNeumann
 
-import PaperLib.Analysis.VonNeumannAlgebra.KaplanskyDensity
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.Matrix.Order
 import TauCeti.Analysis.InnerProductSpace.Polar.Finite
 import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
+import TauCeti.Analysis.VonNeumannAlgebra.Kaplansky
 
 /-!
 # Finite-Dimensional Tracial Reduction, Polar Factorization, and AFD Unitary Approximation
@@ -45,6 +45,11 @@ finite-dimensional (`IsAFD`) concrete von Neumann algebras `M : VonNeumannAlgebr
   for contractions in finite-dimensional concrete von Neumann algebras.
 * `VonNeumannAlgebra.exists_finiteDimensional_unitaries_approx_of_isAFD`: approximation of AFD
   unitary correlation matrices by finite-dimensional tracial unitary correlation matrices.
+
+## References
+
+* Michiya Mori, *On the shape of correlation matrices for unitaries*, arXiv:2308.03345 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -177,14 +182,14 @@ theorem exists_minimalCenterBlockHom {M : VonNeumannAlgebra H}
   have hΦ_z : ∀ C : Matrix (Fin n) (Fin n) ℂ, (⟨z, M.center_le hz.1⟩ : M) * Φ C = Φ C := fun C ↦ by
     rw [← hΦ1, ← map_mul, one_mul]
   have hΦ_inj : Function.Injective Φ := fun C₁ C₂ hC ↦ by
-    have hz_eq : z * (Φ C₂).1 = (Φ C₂).1 := congrArg Subtype.val (hΦ_z C₂)
-    obtain ⟨_, _, huniq⟩ := hexp (Φ C₂).1 (Φ C₂).2
-    have h1 : z * (Φ C₂).1 = ∑ i, ∑ j, C₁ i j • (v i * star (v j)) := by
+    have hz_eq : z * (Φ C₂).val = (Φ C₂).val := congrArg Subtype.val (hΦ_z C₂)
+    obtain ⟨_, _, huniq⟩ := hexp (Φ C₂).val (Φ C₂).property
+    have h1 : z * (Φ C₂).val = ∑ i, ∑ j, C₁ i j • (v i * star (v j)) := by
       rw [hz_eq, ← hC]; rfl
-    have h2 : z * (Φ C₂).1 = ∑ i, ∑ j, C₂ i j • (v i * star (v j)) := hz_eq
+    have h2 : z * (Φ C₂).val = ∑ i, ∑ j, C₂ i j • (v i * star (v j)) := hz_eq
     exact (huniq C₁ h1).trans (huniq C₂ h2).symm
   exact ⟨n, hn, Φ, hΦ_inj, fun T ↦ by
-    obtain ⟨C, hC, _⟩ := hexp T.1 T.2
+    obtain ⟨C, hC, _⟩ := hexp T.val T.property
     exact ⟨C, Subtype.ext hC⟩, hΦ_z, hΦ1⟩
 
 private lemma tracial_matrix_functional_eq {n : ℕ} [NeZero n]
@@ -258,7 +263,7 @@ private lemma cornerEmbed_add {M : VonNeumannAlgebra H} {p : H →L[ℂ] H}
     (hpM : p ∈ M) (hp : IsStarProjection p)
     (x y : cornerVonNeumannAlgebra M hpM hp) :
     cornerEmbed M hpM hp (x + y) = cornerEmbed M hpM hp x + cornerEmbed M hpM hp y :=
-  Subtype.ext (liftCornerOp_add p x.1 y.1)
+  Subtype.ext (liftCornerOp_add p x.val y.val)
 
 private lemma cornerEmbed_sub {M : VonNeumannAlgebra H} {p : H →L[ℂ] H}
     (hpM : p ∈ M) (hp : IsStarProjection p)
@@ -271,19 +276,19 @@ private lemma cornerEmbed_smul {M : VonNeumannAlgebra H} {p : H →L[ℂ] H}
     (hpM : p ∈ M) (hp : IsStarProjection p) (c : ℂ)
     (x : cornerVonNeumannAlgebra M hpM hp) :
     cornerEmbed M hpM hp (c • x) = c • cornerEmbed M hpM hp x :=
-  Subtype.ext (liftCornerOp_smul p c x.1)
+  Subtype.ext (liftCornerOp_smul p c x.val)
 
 private lemma cornerEmbed_mul {M : VonNeumannAlgebra H} {p : H →L[ℂ] H}
     (hpM : p ∈ M) (hp : IsStarProjection p)
     (x y : cornerVonNeumannAlgebra M hpM hp) :
     cornerEmbed M hpM hp (x * y) = cornerEmbed M hpM hp x * cornerEmbed M hpM hp y :=
-  Subtype.ext (liftCornerOp_mul p x.1 y.1)
+  Subtype.ext (liftCornerOp_mul p x.val y.val)
 
 private lemma cornerEmbed_star {M : VonNeumannAlgebra H} {p : H →L[ℂ] H}
     (hpM : p ∈ M) (hp : IsStarProjection p)
     (x : cornerVonNeumannAlgebra M hpM hp) :
     cornerEmbed M hpM hp (star x) = star (cornerEmbed M hpM hp x) :=
-  Subtype.ext (liftCornerOp_star p x.1)
+  Subtype.ext (liftCornerOp_star p x.val)
 
 private lemma map_star_mul_eq_zero_of_map_star_mul_self_eq_zero
     {M : VonNeumannAlgebra H} (τ : M →ₚ[ℂ] ℂ) {a b : M}
@@ -409,22 +414,22 @@ theorem exists_faithful_tracialCorner_of_finiteDimensional
     exact FiniteDimensional.of_injective embLM (cornerEmbed_injective M hz_pos_M hz_pos_proj)
   have hMz_nt : Nontrivial Mz := ⟨⟨1, 0, fun h ↦ by
     have h2 : z_posM = 0 := Subtype.ext <| by
-      have h1' : (ι 1 : M).1 = (ι 0 : M).1 := congrArg (fun x : Mz ↦ (ι x : M).1) h
-      have hl : (ι 1 : M).1 = z_pos := by
+      have h1' : (ι 1 : M).val = (ι 0 : M).val := congrArg (fun x : Mz ↦ (ι x : M).val) h
+      have hl : (ι 1 : M).val = z_pos := by
         change liftCornerOp z_pos 1 = z_pos
         exact liftCornerOp_one hz_pos_proj
-      have hr : (ι 0 : M).1 = 0 := by rw [map_zero ι]; rfl
+      have hr : (ι 0 : M).val = 0 := by rw [map_zero ι]; rfl
       exact hl.symm.trans (h1'.trans hr)
     have h3 := congrArg τ h2
     rw [hτ_zpos, map_zero] at h3
     exact one_ne_zero h3⟩⟩
   have hι_mono : Monotone ι := fun x y hxy ↦ by
     rw [← sub_nonneg, ← cornerEmbed_sub hz_pos_M hz_pos_proj]
-    have hpos : (0 : cornerSubspace z_pos →L[ℂ] cornerSubspace z_pos) ≤ y.1 - x.1 :=
+    have hpos : (0 : cornerSubspace z_pos →L[ℂ] cornerSubspace z_pos) ≤ y.val - x.val :=
       sub_nonneg.mpr (Subtype.coe_le_coe.mpr hxy)
     change (0 : M) ≤ ι (y - x)
     rw [← Subtype.coe_le_coe, ZeroMemClass.coe_zero]
-    change (0 : H →L[ℂ] H) ≤ liftCornerOp z_pos (y.1 - x.1)
+    change (0 : H →L[ℂ] H) ≤ liftCornerOp z_pos (y.val - x.val)
     rw [ContinuousLinearMap.nonneg_iff_isPositive, ContinuousLinearMap.isPositive_iff] at hpos ⊢
     refine ⟨ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp (by
       rw [isSelfAdjoint_iff, ← liftCornerOp_star]
@@ -435,17 +440,17 @@ theorem exists_faithful_tracialCorner_of_finiteDimensional
     have hv_split : v = (Pz v : H) + (v - (Pz v : H)) := by abel
     have horth_v : v - (Pz v : H) ∈ (cornerSubspace z_pos)ᗮ :=
       Submodule.sub_starProjection_mem_orthogonal v
-    have hinner : ⟪liftCornerOp z_pos (y.1 - x.1) v, v⟫_ℂ =
-        ⟪(y.1 - x.1) (Pz v), Pz v⟫_ℂ := by
+    have hinner : ⟪liftCornerOp z_pos (y.val - x.val) v, v⟫_ℂ =
+        ⟪(y.val - x.val) (Pz v), Pz v⟫_ℂ := by
       rw [liftCornerOp_apply]
-      calc ⟪((y.1 - x.1) (Pz v) : H), v⟫_ℂ
-          = ⟪((y.1 - x.1) (Pz v) : H), (Pz v : H) + (v - (Pz v : H))⟫_ℂ := by
+      calc ⟪((y.val - x.val) (Pz v) : H), v⟫_ℂ
+          = ⟪((y.val - x.val) (Pz v) : H), (Pz v : H) + (v - (Pz v : H))⟫_ℂ := by
             rw [← hv_split]
-        _ = ⟪((y.1 - x.1) (Pz v) : H), (Pz v : H)⟫_ℂ +
-              ⟪((y.1 - x.1) (Pz v) : H), v - (Pz v : H)⟫_ℂ := inner_add_right _ _ _
-        _ = ⟪(y.1 - x.1) (Pz v), Pz v⟫_ℂ := by
+        _ = ⟪((y.val - x.val) (Pz v) : H), (Pz v : H)⟫_ℂ +
+              ⟪((y.val - x.val) (Pz v) : H), v - (Pz v : H)⟫_ℂ := inner_add_right _ _ _
+        _ = ⟪(y.val - x.val) (Pz v), Pz v⟫_ℂ := by
             rw [(Submodule.mem_orthogonal (cornerSubspace z_pos) (v - (Pz v : H))).mp horth_v _
-              ((y.1 - x.1) (Pz v)).2, add_zero]; rfl
+              ((y.val - x.val) (Pz v)).property, add_zero]; rfl
     rw [hinner]
     exact hpos.2 _
   let τz : Mz →ₚ[ℂ] ℂ :=
@@ -456,7 +461,7 @@ theorem exists_faithful_tracialCorner_of_finiteDimensional
   have hτz_tr : τz.IsTracialState := by
     refine ⟨?_, fun x y ↦ ?_⟩
     · change τ ⟨liftCornerOp z_pos 1, _⟩ = 1
-      rw [show (⟨liftCornerOp z_pos 1, (1 : Mz).2⟩ : M) = z_posM from
+      rw [show (⟨liftCornerOp z_pos 1, (1 : Mz).property⟩ : M) = z_posM from
         Subtype.ext (liftCornerOp_one hz_pos_proj), hτ_zpos]
     · change τ (ι (x * y)) = τ (ι (y * x))
       rw [cornerEmbed_mul hz_pos_M hz_pos_proj, cornerEmbed_mul hz_pos_M hz_pos_proj,
@@ -472,7 +477,7 @@ theorem exists_faithful_tracialCorner_of_finiteDimensional
       change τ (ι (star x * x)) = 0 at hx
       rw [cornerEmbed_mul hz_pos_M hz_pos_proj, cornerEmbed_star hz_pos_M hz_pos_proj] at hx
       exact hx
-    have hza : z_posM * a = a := Subtype.ext (mul_liftCornerOp_eq hz_pos_proj x.1).1
+    have hza : z_posM * a = a := Subtype.ext (mul_liftCornerOp_eq hz_pos_proj x.val).1
     have hzk_a_zero : ∀ k : Fin r, zM k * a = 0 := fun k ↦ by
       by_cases hk : k ∈ S
       · obtain ⟨n, hn, Φ, _, hexp, _, hΦ1⟩ := exists_minimalCenterBlockHom (hz_min k)
@@ -500,7 +505,8 @@ theorem exists_faithful_tracialCorner_of_finiteDimensional
           linarith
         obtain ⟨C, hC⟩ := hexp a
         have hzk_comm : ∀ y : M, zM k * y = y * zM k := fun y ↦
-          Subtype.ext (mem_commutant_iff.mp (mem_center_iff.mp (hz_min k).1).2 y.1 y.2).symm
+          Subtype.ext (mem_commutant_iff.mp (mem_center_iff.mp
+              (hz_min k).1).2 y.val y.property).symm
         have h1zk_comm : ∀ y : M, (1 - zM k) * y = y * (1 - zM k) := fun y ↦ by
           rw [sub_mul, mul_sub, one_mul, mul_one, hzk_comm y]
         have hzk_proj : IsStarProjection (zM k) :=
@@ -558,46 +564,47 @@ theorem exists_faithful_tracialCorner_of_finiteDimensional
     exact cornerEmbed_injective M hz_pos_M hz_pos_proj (ha0.trans (map_zero ι).symm)
   let π : M →⋆ₐ[ℂ] Mz :=
     { toFun := fun x ↦
-        ⟨compressOp z_pos x.1, compressOp_mem_cornerVonNeumannAlgebra hz_pos_M hz_pos_proj x.2⟩
+        ⟨compressOp z_pos x.val, compressOp_mem_cornerVonNeumannAlgebra hz_pos_M hz_pos_proj
+            x.property⟩
       map_one' := Subtype.ext <| by
         change compressOp z_pos 1 = 1
         ext v
-        change ((cornerSubspace z_pos).orthogonalProjectionOnto v.1 : H) = v.1
+        change ((cornerSubspace z_pos).orthogonalProjectionOnto v.val : H) = v.val
         rw [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
       map_mul' := fun x y ↦ Subtype.ext <| by
         apply Function.LeftInverse.injective (compressOp_liftCornerOp z_pos)
-        change liftCornerOp z_pos (compressOp z_pos (x.1 * y.1)) =
-          liftCornerOp z_pos (compressOp z_pos x.1 * compressOp z_pos y.1)
+        change liftCornerOp z_pos (compressOp z_pos (x.val * y.val)) =
+          liftCornerOp z_pos (compressOp z_pos x.val * compressOp z_pos y.val)
         rw [liftCornerOp_mul, liftCornerOp_compressOp hz_pos_proj,
           liftCornerOp_compressOp hz_pos_proj, liftCornerOp_compressOp hz_pos_proj]
-        have hzx : z_pos * x.1 = x.1 * z_pos :=
-          (mem_commutant_iff.mp (mem_center_iff.mp hz_pos_pair.1).2 x.1 x.2).symm
-        calc z_pos * (x.1 * y.1) * z_pos
-            = z_pos * (x.1 * z_pos) * y.1 * z_pos := by
+        have hzx : z_pos * x.val = x.val * z_pos :=
+          (mem_commutant_iff.mp (mem_center_iff.mp hz_pos_pair.1).2 x.val x.property).symm
+        calc z_pos * (x.val * y.val) * z_pos
+            = z_pos * (x.val * z_pos) * y.val * z_pos := by
                 rw [← hzx, ← mul_assoc z_pos z_pos, hz_pos_proj.isIdempotentElem.eq]
                 simp only [mul_assoc]
-          _ = z_pos * (x.1 * (z_pos * z_pos)) * y.1 * z_pos := by
+          _ = z_pos * (x.val * (z_pos * z_pos)) * y.val * z_pos := by
                 rw [hz_pos_proj.isIdempotentElem.eq]
-          _ = (z_pos * x.1 * z_pos) * (z_pos * y.1 * z_pos) := by simp only [mul_assoc]
+          _ = (z_pos * x.val * z_pos) * (z_pos * y.val * z_pos) := by simp only [mul_assoc]
       map_zero' := Subtype.ext <| by ext v; simp [compressOp_apply]
       map_add' := fun x y ↦ Subtype.ext <| by ext v; simp [compressOp_apply]
       commutes' := fun c ↦ Subtype.ext <| by
         ext v
-        change ((cornerSubspace z_pos).orthogonalProjectionOnto (c • v.1) : H) = c • v.1
+        change ((cornerSubspace z_pos).orthogonalProjectionOnto (c • v.val) : H) = c • v.val
         rw [map_smul, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]; rfl
       map_star' := fun x ↦ Subtype.ext <| by
         apply Function.LeftInverse.injective (compressOp_liftCornerOp z_pos)
-        change liftCornerOp z_pos (compressOp z_pos (star x.1)) =
-          liftCornerOp z_pos (star (compressOp z_pos x.1))
+        change liftCornerOp z_pos (compressOp z_pos (star x.val)) =
+          liftCornerOp z_pos (star (compressOp z_pos x.val))
         rw [liftCornerOp_star, liftCornerOp_compressOp hz_pos_proj,
           liftCornerOp_compressOp hz_pos_proj, star_mul, star_mul,
           hz_pos_proj.isSelfAdjoint.star_eq, mul_assoc] }
   refine ⟨cornerSubspace z_pos, inferInstance, inferInstance, inferInstance, Mz, hMz_fin,
     hMz_nt, τz, π, hτz_tr, hτz_faith, fun x ↦ ?_⟩
   have hlift : ι (π x) = z_posM * x := Subtype.ext <| by
-    change liftCornerOp z_pos (compressOp z_pos x.1) = z_pos * x.1
+    change liftCornerOp z_pos (compressOp z_pos x.val) = z_pos * x.val
     rw [liftCornerOp_compressOp hz_pos_proj, mul_assoc,
-      mem_commutant_iff.mp (mem_center_iff.mp hz_pos_pair.1).2 x.1 x.2, ← mul_assoc,
+      mem_commutant_iff.mp (mem_center_iff.mp hz_pos_pair.1).2 x.val x.property, ← mul_assoc,
       hz_pos_proj.isIdempotentElem.eq]
   change τ (ι (π x)) = τ x
   rw [hlift]
@@ -682,7 +689,7 @@ theorem exists_unitary_mul_abs_eq_of_finiteDimensional {M : VonNeumannAlgebra H}
     ⟨Subtype.ext (hz_min k).2.1.isIdempotentElem.eq,
       Subtype.ext (hz_min k).2.1.isSelfAdjoint.star_eq⟩
   have hzk_comm : ∀ (k : Fin r) (y : M), zM k * y = y * zM k := fun k y ↦
-    Subtype.ext (mem_commutant_iff.mp (mem_center_iff.mp (hz_min k).1).2 y.1 y.2).symm
+    Subtype.ext (mem_commutant_iff.mp (mem_center_iff.mp (hz_min k).1).2 y.val y.property).symm
   have hzk_orth : ∀ k l : Fin r, k ≠ l → zM k * zM l = 0 := fun k l hkl ↦
     Subtype.ext (hz_orth k l hkl)
   have hcomp : ∀ k : Fin r, ∃ (v_k b_k : M),
@@ -696,8 +703,8 @@ theorem exists_unitary_mul_abs_eq_of_finiteDimensional {M : VonNeumannAlgebra H}
     let v_k : M := Φ (V : Matrix (Fin n) (Fin n) ℂ)
     let b_k : M := Φ B
     refine ⟨v_k, b_k, ?_, ?_, hΦz _, ?_, hΦz B, ?_, ?_⟩
-    · rw [← map_star Φ, ← map_mul Φ, (Unitary.mem_iff.mp V.2).1, hΦ1]
-    · rw [← map_star Φ, ← map_mul Φ, (Unitary.mem_iff.mp V.2).2, hΦ1]
+    · rw [← map_star Φ, ← map_mul Φ, (Unitary.mem_iff.mp V.property).1, hΦ1]
+    · rw [← map_star Φ, ← map_mul Φ, (Unitary.mem_iff.mp V.property).2, hΦ1]
     · rw [← map_star Φ]; congr 1
     · rw [← map_mul Φ, ← map_mul Φ, hB_sq, ← Matrix.star_eq_conjTranspose,
         map_mul Φ, map_star Φ, ← hC, star_mul,
@@ -853,7 +860,7 @@ Neumann algebra `M : VonNeumannAlgebra H` (`M ≤ R`), a tracial state `τM : M 
 unitaries `V : Fin n → unitary M` approximating `(τ(U_j^* U_i))` entrywise within `ε`. -/
 theorem exists_finiteDimensional_unitaries_approx_of_isAFD {R : VonNeumannAlgebra H}
     (hR : R.IsAFD) {τ : R →ₚ[ℂ] ℂ} (hτ : τ.IsTracialState)
-    (ξ₀ : H) (hξ₀ : ‖ξ₀‖ = 1) (hvec : ∀ x : R, τ x = ⟪ξ₀, x.1 ξ₀⟫_ℂ)
+    (ξ₀ : H) (hξ₀ : ‖ξ₀‖ = 1) (hvec : ∀ x : R, τ x = ⟪ξ₀, x.val ξ₀⟫_ℂ)
     (n : ℕ) (U : Fin n → unitary R) {ε : ℝ} (hε : 0 < ε) :
     ∃ (M : VonNeumannAlgebra H) (_ : FiniteDimensional ℂ M) (τM : M →ₚ[ℂ] ℂ)
       (V : Fin n → unitary M),
@@ -881,7 +888,7 @@ theorem exists_finiteDimensional_unitaries_approx_of_isAFD {R : VonNeumannAlgebr
         obtain ⟨k, hk⟩ := Set.mem_iUnion.mp ha
         exact Set.mem_iUnion.mpr ⟨k, star_mem hk⟩ }
   have hS₀_cc : (S₀ : Set (H →L[ℂ] H)).centralizer.centralizer = (R : Set (H →L[ℂ] H)) := by
-    rw [← coe_adjoin_starSubalgebra S₀]
+    rw [← coe_adjoin_coe S₀]
     exact congrArg SetLike.coe hF_gen
   let δ : ℝ := min (1 / 4) ((ε / 6) ^ 2 / 2)
   have hδ : 0 < δ := lt_min (by norm_num) (by positivity)
@@ -890,11 +897,11 @@ theorem exists_finiteDimensional_unitaries_approx_of_isAFD {R : VonNeumannAlgebr
         closure (ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) H H ''
           ((S₀ : Set (H →L[ℂ] H)) ∩ Metric.closedBall 0 1)) := fun i ↦ by
     rw [S₀.closure_image_toPointwiseConvergenceCLM_inter_closedBall, hS₀_cc]
-    refine ⟨((U i : R) : H →L[ℂ] H), ⟨(U i).1.2, ?_⟩, rfl⟩
+    refine ⟨((U i : R) : H →L[ℂ] H), ⟨(U i).val.property, ?_⟩, rfl⟩
     rw [Metric.mem_closedBall, dist_zero_right]
     have hsq : ‖((U i : R) : H →L[ℂ] H)‖ ^ 2 = 1 := by
       rw [sq, ← CStarRing.norm_star_mul_self]
-      have h1 : star (U i : R) * (U i : R) = 1 := (Unitary.mem_iff.mp (U i).2).1
+      have h1 : star (U i : R) * (U i : R) = 1 := (Unitary.mem_iff.mp (U i).property).1
       have h1' : star ((U i : R) : H →L[ℂ] H) * ((U i : R) : H →L[ℂ] H) = 1 :=
         congrArg Subtype.val h1
       rw [h1', norm_one]
@@ -925,8 +932,8 @@ theorem exists_finiteDimensional_unitaries_approx_of_isAFD {R : VonNeumannAlgebr
   let M : VonNeumannAlgebra H := (F K).toVonNeumannAlgebraOfFiniteDimensional
   have hM_fin : FiniteDimensional ℂ M := by
     let eM : F K ≃ₗ[ℂ] M :=
-      { toFun := fun x ↦ ⟨x.1, x.2⟩
-        invFun := fun x ↦ ⟨x.1, x.2⟩
+      { toFun := fun x ↦ ⟨x.val, x.property⟩
+        invFun := fun x ↦ ⟨x.val, x.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl
         left_inv := fun _ ↦ rfl
@@ -957,12 +964,13 @@ theorem exists_finiteDimensional_unitaries_approx_of_isAFD {R : VonNeumannAlgebr
           dsimp [d]; rw [mul_sub, mul_one, hVp]
         have hd_star : star d * d = (1 - p) * (1 - p) := by
           rw [hd_eq, star_mul, mul_assoc, ← mul_assoc (star (V : M)) (V : M),
-            (Unitary.mem_iff.mp V.2).1, one_mul, star_sub, star_one, hp0.isSelfAdjoint.star_eq]
-        have hd_norm_sq : ‖d.1 ξ₀‖ ^ 2 = (τ (inclusion hMR (star d * d))).re := by
+            (Unitary.mem_iff.mp V.property).1, one_mul, star_sub, star_one,
+                hp0.isSelfAdjoint.star_eq]
+        have hd_norm_sq : ‖d.val ξ₀‖ ^ 2 = (τ (inclusion hMR (star d * d))).re := by
           have h1 : (τ (inclusion hMR (star d * d))).re =
-              (⟪ξ₀, (star d.1 * d.1) ξ₀⟫_ℂ).re := by
+              (⟪ξ₀, (star d.val * d.val) ξ₀⟫_ℂ).re := by
             rw [hvec]; rfl
-          have h2 : ⟪ξ₀, (star d.1 * d.1) ξ₀⟫_ℂ = ⟪d.1 ξ₀, d.1 ξ₀⟫_ℂ := by
+          have h2 : ⟪ξ₀, (star d.val * d.val) ξ₀⟫_ℂ = ⟪d.val ξ₀, d.val ξ₀⟫_ℂ := by
             rw [mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
               ContinuousLinearMap.adjoint_inner_right]
           rw [h1, h2, inner_self_eq_norm_sq_to_K, RCLike.ofReal_eq_complex_ofReal,
@@ -978,18 +986,18 @@ theorem exists_finiteDimensional_unitaries_approx_of_isAFD {R : VonNeumannAlgebr
             rw [map_sub, map_sub, map_one, Complex.sub_re]
           have h2 : (τ (inclusion hMR (star xM * xM))).re = ‖x_of i ξ₀‖ ^ 2 := by
             rw [hvec]
-            have h3 : ⟪ξ₀, (star xM.1 * xM.1) ξ₀⟫_ℂ = ⟪xM.1 ξ₀, xM.1 ξ₀⟫_ℂ := by
+            have h3 : ⟪ξ₀, (star xM.val * xM.val) ξ₀⟫_ℂ = ⟪xM.val ξ₀, xM.val ξ₀⟫_ℂ := by
               rw [mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
                 ContinuousLinearMap.adjoint_inner_right]
-            change (⟪ξ₀, (star xM.1 * xM.1) ξ₀⟫_ℂ).re = _
+            change (⟪ξ₀, (star xM.val * xM.val) ξ₀⟫_ℂ).re = _
             rw [h3, inner_self_eq_norm_sq_to_K, RCLike.ofReal_eq_complex_ofReal,
               ← Complex.ofReal_pow, Complex.ofReal_re]
           rw [h1, hτ.map_one, Complex.one_re, h2]
         have hrev : 1 - ‖x_of i ξ₀‖ ≤ ‖(x_of i - ((U i : R) : H →L[ℂ] H)) ξ₀‖ := by
           have hUξ : ‖((U i : R) : H →L[ℂ] H) ξ₀‖ = 1 := by
             have hsq : ‖((U i : R) : H →L[ℂ] H) ξ₀‖ ^ 2 = 1 := by
-              have h1 : (star (U i : R) * (U i : R)).1 = 1 :=
-                congrArg Subtype.val (Unitary.mem_iff.mp (U i).2).1
+              have h1 : (star (U i : R) * (U i : R)).val = 1 :=
+                congrArg Subtype.val (Unitary.mem_iff.mp (U i).property).1
               have h2 :
                   ⟪((U i : R) : H →L[ℂ] H) ξ₀, ((U i : R) : H →L[ℂ] H) ξ₀⟫_ℂ =
                     ⟪ξ₀, ξ₀⟫_ℂ := by
@@ -1015,7 +1023,7 @@ theorem exists_finiteDimensional_unitaries_approx_of_isAFD {R : VonNeumannAlgebr
                 mul_le_mul_of_nonneg_right hrev (by norm_num)
             _ < δ * 2 := mul_lt_mul_of_pos_right (hx_ap i) (by norm_num)
             _ = 2 * δ := mul_comm _ _
-        calc ‖(((V : M) : H →L[ℂ] H) - x_of i) ξ₀‖ ^ 2 = ‖d.1 ξ₀‖ ^ 2 := rfl
+        calc ‖(((V : M) : H →L[ℂ] H) - x_of i) ξ₀‖ ^ 2 = ‖d.val ξ₀‖ ^ 2 := rfl
           _ = (τ (inclusion hMR (star d * d))).re := hd_norm_sq
           _ = (τ (inclusion hMR ((1 - p) * (1 - p)))).re := by rw [hd_star]
           _ ≤ (τ (inclusion hMR (1 - p * p))).re := hle_1mp
@@ -1045,9 +1053,9 @@ theorem exists_finiteDimensional_unitaries_approx_of_isAFD {R : VonNeumannAlgebr
       simpa using h2'
     nlinarith [norm_nonneg (W ξ₀)]
   have hVi_norm : ‖((V i : M) : H →L[ℂ] H) ξ₀‖ = 1 :=
-    hunit_norm _ (congrArg Subtype.val (Unitary.mem_iff.mp (V i).2).1)
+    hunit_norm _ (congrArg Subtype.val (Unitary.mem_iff.mp (V i).property).1)
   have hUj_norm : ‖((U j : R) : H →L[ℂ] H) ξ₀‖ = 1 :=
-    hunit_norm _ (congrArg Subtype.val (Unitary.mem_iff.mp (U j).2).1)
+    hunit_norm _ (congrArg Subtype.val (Unitary.mem_iff.mp (U j).property).1)
   have hdiff_eq : τM (star (V j : M) * (V i : M)) - τ (star (U j : R) * (U i : R)) =
       ⟪(((V j : M) : H →L[ℂ] H) - ((U j : R) : H →L[ℂ] H)) ξ₀,
         ((V i : M) : H →L[ℂ] H) ξ₀⟫_ℂ +

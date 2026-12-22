@@ -53,6 +53,12 @@ budget simplex `uniformBoxSimplexSet (ι := ι) 0 1 (k : ℝ)` in `EuclideanSpac
   `BoxProjection.uniformBoxSimplexSet_fin3_three_eq_singleton`,
   `BoxProjection.ncard_extremePoints_uniformBoxSimplexSet_fin5_two_inter_zero`,
   `BoxProjection.ncard_extremePoints_uniformBoxSimplexSet_fin5_two_inter_one`.
+
+## References
+
+* Ajinkya Kadu, Tristan van Leeuwen, K. Joost Batenburg, *CoShaRP: A Convex Program for
+  Single-shot Tomographic Shape Sensing*, arXiv:2012.04551 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -353,20 +359,20 @@ private lemma card_filter_eq_one_of_mem_extremePoints {k : ℕ} {z : EuclideanSp
 noncomputable def kSubsetEquivExtremePoints (k : ℕ) :
     {S : Finset ι // S.card = k} ≃
       ↥(Set.extremePoints ℝ (uniformBoxSimplexSet (ι := ι) 0 1 (k : ℝ))) where
-  toFun S := ⟨binarySetIndicator S.1, by
-    rw [extremePoints_uniformBoxSimplexSet_eq_image]; exact ⟨S.1, S.2, rfl⟩⟩
+  toFun S := ⟨binarySetIndicator S.val, by
+    rw [extremePoints_uniformBoxSimplexSet_eq_image]; exact ⟨S.val, S.property, rfl⟩⟩
   invFun z := ⟨by classical exact Finset.univ.filter (fun i ↦ (z : EuclideanSpace ℝ ι) i = 1),
-    card_filter_eq_one_of_mem_extremePoints z.2⟩
+    card_filter_eq_one_of_mem_extremePoints z.property⟩
   left_inv S := by
     classical
     apply Subtype.ext
     ext i
-    by_cases hi : i ∈ S.1 <;> simp [binarySetIndicator_apply, hi]
+    by_cases hi : i ∈ S.val <;> simp [binarySetIndicator_apply, hi]
   right_inv z := by
     classical
     apply Subtype.ext
     ext i
-    rcases (mem_extremePoints_uniformBoxSimplexSet_iff.mp z.2).1 i with h | h
+    rcases (mem_extremePoints_uniformBoxSimplexSet_iff.mp z.property).1 i with h | h
     · simp [binarySetIndicator_apply, h]
     · simp [binarySetIndicator_apply, h]
 
@@ -374,7 +380,7 @@ noncomputable def kSubsetEquivExtremePoints (k : ℕ) :
 theorem kSubsetEquivExtremePoints_apply (k : ℕ)
     (S : {S : Finset ι // S.card = k}) :
     (kSubsetEquivExtremePoints (ι := ι) k S : EuclideanSpace ℝ ι) =
-      binarySetIndicator S.1 := by rfl
+      binarySetIndicator S.val := by rfl
 
 @[simp, grind =]
 theorem kSubsetEquivExtremePoints_symm_apply (k : ℕ)
@@ -385,7 +391,7 @@ theorem kSubsetEquivExtremePoints_symm_apply (k : ℕ)
 
 theorem mem_kSubsetEquivExtremePoints_symm_iff (k : ℕ)
     (z : ↥(Set.extremePoints ℝ (uniformBoxSimplexSet (ι := ι) 0 1 (k : ℝ)))) (i : ι) :
-    i ∈ ((kSubsetEquivExtremePoints (ι := ι) k).symm z).1 ↔
+    i ∈ ((kSubsetEquivExtremePoints (ι := ι) k).symm z).val ↔
       (z : EuclideanSpace ℝ ι) i = 1 := by
   classical simp [kSubsetEquivExtremePoints_symm_apply]
 
@@ -492,21 +498,21 @@ private lemma exists_perm_map_eq_of_card_eq {ι : Type*} {S T : Finset ι} (hST 
     rw [Finset.inter_comm] at h2; omega
   let e : ↥(S \ T) ≃ ↥(T \ S) := Finset.equivOfCardEq hsdiff
   let f : ι → ι := fun i ↦
-    if h1 : i ∈ S \ T then (e ⟨i, h1⟩).1
-    else if h2 : i ∈ T \ S then (e.symm ⟨i, h2⟩).1 else i
+    if h1 : i ∈ S \ T then (e ⟨i, h1⟩).val
+    else if h2 : i ∈ T \ S then (e.symm ⟨i, h2⟩).val else i
   let g : ι → ι := fun i ↦
-    if h1 : i ∈ T \ S then (e.symm ⟨i, h1⟩).1
-    else if h2 : i ∈ S \ T then (e ⟨i, h2⟩).1 else i
-  have hf_of_ST : ∀ {i : ι} (h : i ∈ S \ T), f i = (e ⟨i, h⟩).1 := fun h ↦ by
+    if h1 : i ∈ T \ S then (e.symm ⟨i, h1⟩).val
+    else if h2 : i ∈ S \ T then (e ⟨i, h2⟩).val else i
+  have hf_of_ST : ∀ {i : ι} (h : i ∈ S \ T), f i = (e ⟨i, h⟩).val := fun h ↦ by
     simp only [f, h, ↓reduceDIte]
-  have hf_of_TS : ∀ {i : ι} (h : i ∈ T \ S), f i = (e.symm ⟨i, h⟩).1 := fun {i} h ↦ by
+  have hf_of_TS : ∀ {i : ι} (h : i ∈ T \ S), f i = (e.symm ⟨i, h⟩).val := fun {i} h ↦ by
     have h1 : i ∉ S \ T := fun h' ↦ (Finset.mem_sdiff.mp h').2 (Finset.mem_sdiff.mp h).1
     simp only [f, h1, h, ↓reduceDIte]
   have hf_of_neither : ∀ {i : ι}, i ∉ S \ T → i ∉ T \ S → f i = i := fun h1 h2 ↦ by
     simp only [f, h1, h2, ↓reduceDIte]
-  have hg_of_TS : ∀ {i : ι} (h : i ∈ T \ S), g i = (e.symm ⟨i, h⟩).1 := fun h ↦ by
+  have hg_of_TS : ∀ {i : ι} (h : i ∈ T \ S), g i = (e.symm ⟨i, h⟩).val := fun h ↦ by
     simp only [g, h, ↓reduceDIte]
-  have hg_of_ST : ∀ {i : ι} (h : i ∈ S \ T), g i = (e ⟨i, h⟩).1 := fun {i} h ↦ by
+  have hg_of_ST : ∀ {i : ι} (h : i ∈ S \ T), g i = (e ⟨i, h⟩).val := fun {i} h ↦ by
     have h1 : i ∉ T \ S := fun h' ↦ (Finset.mem_sdiff.mp h').2 (Finset.mem_sdiff.mp h).1
     simp only [g, h1, h, ↓reduceDIte]
   have hg_of_neither : ∀ {i : ι}, i ∉ T \ S → i ∉ S \ T → g i = i := fun h1 h2 ↦ by
@@ -516,18 +522,18 @@ private lemma exists_perm_map_eq_of_card_eq {ι : Type*} {S T : Finset ι} (hST 
       invFun := g
       left_inv := fun i ↦ by
         by_cases h1 : i ∈ S \ T
-        · rw [hf_of_ST h1, hg_of_TS (e ⟨i, h1⟩).2]
+        · rw [hf_of_ST h1, hg_of_TS (e ⟨i, h1⟩).property]
           exact congrArg Subtype.val (e.symm_apply_apply ⟨i, h1⟩)
         · by_cases h2 : i ∈ T \ S
-          · rw [hf_of_TS h2, hg_of_ST (e.symm ⟨i, h2⟩).2]
+          · rw [hf_of_TS h2, hg_of_ST (e.symm ⟨i, h2⟩).property]
             exact congrArg Subtype.val (e.apply_symm_apply ⟨i, h2⟩)
           · rw [hf_of_neither h1 h2, hg_of_neither h2 h1]
       right_inv := fun i ↦ by
         by_cases h1 : i ∈ T \ S
-        · rw [hg_of_TS h1, hf_of_ST (e.symm ⟨i, h1⟩).2]
+        · rw [hg_of_TS h1, hf_of_ST (e.symm ⟨i, h1⟩).property]
           exact congrArg Subtype.val (e.apply_symm_apply ⟨i, h1⟩)
         · by_cases h2 : i ∈ S \ T
-          · rw [hg_of_ST h2, hf_of_TS (e ⟨i, h2⟩).2]
+          · rw [hg_of_ST h2, hf_of_TS (e ⟨i, h2⟩).property]
             exact congrArg Subtype.val (e.symm_apply_apply ⟨i, h2⟩)
           · rw [hg_of_neither h1 h2, hf_of_neither h2 h1] }
   refine ⟨σ, ?_⟩
@@ -536,7 +542,7 @@ private lemma exists_perm_map_eq_of_card_eq {ι : Type*} {S T : Finset ι} (hST 
   · rintro ⟨i, hi, rfl⟩
     change f i ∈ T
     by_cases h1 : i ∈ S \ T
-    · rw [hf_of_ST h1]; exact (Finset.mem_sdiff.mp (e ⟨i, h1⟩).2).1
+    · rw [hf_of_ST h1]; exact (Finset.mem_sdiff.mp (e ⟨i, h1⟩).property).1
     · rw [Finset.mem_sdiff, not_and_or] at h1
       have hiT : i ∈ T := not_not.mp (h1.resolve_left (not_not.mpr hi))
       have h2 : i ∉ T \ S := fun h ↦ (Finset.mem_sdiff.mp h).2 hi
@@ -547,9 +553,9 @@ private lemma exists_perm_map_eq_of_card_eq {ι : Type*} {S T : Finset ι} (hST 
       have h2 : j ∉ T \ S := fun h ↦ (Finset.mem_sdiff.mp h).2 hjS
       exact ⟨j, hjS, hf_of_neither h1 h2⟩
     · have hjTS : j ∈ T \ S := Finset.mem_sdiff.mpr ⟨hj, hjS⟩
-      have hiST : (e.symm ⟨j, hjTS⟩).1 ∈ S \ T := (e.symm ⟨j, hjTS⟩).2
-      refine ⟨(e.symm ⟨j, hjTS⟩).1, (Finset.mem_sdiff.mp hiST).1, ?_⟩
-      change f (e.symm ⟨j, hjTS⟩).1 = j
+      have hiST : (e.symm ⟨j, hjTS⟩).val ∈ S \ T := (e.symm ⟨j, hjTS⟩).property
+      refine ⟨(e.symm ⟨j, hjTS⟩).val, (Finset.mem_sdiff.mp hiST).1, ?_⟩
+      change f (e.symm ⟨j, hjTS⟩).val = j
       rw [hf_of_ST hiST]
       exact congrArg Subtype.val (e.apply_symm_apply ⟨j, hjTS⟩)
 

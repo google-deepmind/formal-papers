@@ -14,13 +14,12 @@ path cardinalities, and labelled-path enumeration bridges for Motzkin, Dyck, Sch
 $0$-Schröder lattice paths following Flajolet (1980), *Discrete Math.* 32, 125--161, and Viennot
 (1983), *Une théorie combinatoire des polynômes orthogonaux*:
 
-1. **Path weights and weight sums** (`\label{def:wlp-weights}`):
+1. **Path weights and weight sums**:
    `PaperLib.WeightedLatticePath.motzkinWeight`, `PaperLib.WeightedLatticePath.motzkinWeightSum`,
    `PaperLib.WeightedLatticePath.dyckWeight`, `PaperLib.WeightedLatticePath.dyckWeightSum`,
    `PaperLib.WeightedLatticePath.schroderWeight`, `PaperLib.WeightedLatticePath.schroderWeightSum`,
    `PaperLib.WeightedLatticePath.zeroSchroderWeightSum`, and ring-homomorphism functoriality.
-2. **First-return recurrences and small cardinalities** (`\label{thm:wlp-first-return}`,
-   `\label{cor:wlp-zero-schroder-dyck}`):
+2. **First-return recurrences and small cardinalities**:
    `PaperLib.WeightedLatticePath.motzkinWeightSum_zero`,
    `PaperLib.WeightedLatticePath.motzkinWeightSum_succ`,
    `PaperLib.WeightedLatticePath.dyckWeightSum_zero`,
@@ -31,7 +30,7 @@ $0$-Schröder lattice paths following Flajolet (1980), *Discrete Math.* 32, 125-
    `PaperLib.WeightedLatticePath.zeroSchroderWeightSum_succ`,
    `PaperLib.WeightedLatticePath.zeroSchroderWeightSum_succ_eq_dyckWeightSum`, and small path
    cardinalities.
-3. **Labelled-path weight and cardinality bridges** (`\label{prop:wlp-labelled-bridge}`):
+3. **Labelled-path weight and cardinality bridges**:
    `PaperLib.WeightedLatticePath.sum_labelledMotzkinPath_weight`,
    `PaperLib.WeightedLatticePath.card_labelledMotzkinPath`,
    `PaperLib.WeightedLatticePath.sum_labelledDyckPath_weight`,
@@ -98,6 +97,8 @@ $0$-Schröder lattice paths following Flajolet (1980), *Discrete Math.* 32, 125-
   DOI: 10.1017/CBO9780511609589.
 - P. Flajolet and R. Sedgewick, *Analytic Combinatorics*, Cambridge University Press, 2009,
   DOI: 10.1017/CBO9780511801655.
+* Bishal Deb, *Cyclic sieving phenomena via combinatorics of continued fractions*,
+  arXiv:2508.13709 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,6 +112,7 @@ universe u₁ u₂ u₃
 section Weights
 
 /-- Step weight of a `MotzkinStep` at starting height `h`. -/
+@[expose]
 def MotzkinStep.weight {R : Type*} (a b c : ℕ → R) (h : ℕ) : MotzkinStep → R
   | .rise => a h | .fall => b h | .level => c h
 
@@ -124,6 +126,7 @@ def MotzkinStep.weight {R : Type*} (a b c : ℕ → R) (h : ℕ) : MotzkinStep �
     MotzkinStep.level.weight a b c h = c h := by rfl
 
 /-- Step weight of a `DyckStep` at starting height `h`. -/
+@[expose]
 def DyckStep.weight {R : Type*} (a b : ℕ → R) (h : ℕ) : DyckStep → R
   | .rise => a h | .fall => b h
 
@@ -134,6 +137,7 @@ def DyckStep.weight {R : Type*} (a b : ℕ → R) (h : ℕ) : DyckStep → R
     DyckStep.fall.weight a b h = b h := by rfl
 
 /-- Step weight of a `SchroderStep` at starting height `h`. -/
+@[expose]
 def SchroderStep.weight {R : Type*} (a b c : ℕ → R) (h : ℕ) : SchroderStep → R
   | .rise => a h | .fall => b h | .longLevel => c h
 
@@ -246,12 +250,12 @@ theorem schroderWeightSum_def (a b c : ℕ → R) (n : ℕ) :
 /-- Total weighted sum `S^(0)_n(a, b, c0)` over all `0`-Schröder paths of horizontal length
 `2 * n`. -/
 def zeroSchroderWeightSum (a b : ℕ → R) (c0 : R) (n : ℕ) : R :=
-  ∑ ω : ZeroSchroderPath n, schroderWeight a b (fun _ ↦ c0) ω.1
+  ∑ ω : ZeroSchroderPath n, schroderWeight a b (fun _ ↦ c0) ω.val
 
 /-- Definitional expansion of `PaperLib.WeightedLatticePath.zeroSchroderWeightSum`. -/
 theorem zeroSchroderWeightSum_def (a b : ℕ → R) (c0 : R) (n : ℕ) :
     zeroSchroderWeightSum a b c0 n =
-      ∑ ω : ZeroSchroderPath n, schroderWeight a b (fun _ ↦ c0) ω.1 := by rfl
+      ∑ ω : ZeroSchroderPath n, schroderWeight a b (fun _ ↦ c0) ω.val := by rfl
 
 /-- Bridge from `zeroSchroderWeightSum` to `schroderWeightSum` with height-`0` indicator weight. -/
 theorem zeroSchroderWeightSum_eq_schroderWeightSum (a b : ℕ → R) (c0 : R) (n : ℕ) :
@@ -274,7 +278,8 @@ theorem zeroSchroderWeightSum_eq_schroderWeightSum (a b : ℕ → R) (c0 : R) (n
       rw [schroderWeight_def]
       exact Finset.prod_eq_zero (Finset.mem_univ j) (by simp [hj, hne])
   rw [hsum, ← Finset.sum_filter]
-  refine Finset.sum_bij (fun ω _ ↦ ω.1) (fun ω _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, ω.2⟩)
+  refine Finset.sum_bij (fun ω _ ↦ ω.val)
+      (fun ω _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, ω.property⟩)
     (fun ω₁ _ ω₂ _ h ↦ Subtype.ext h)
     (fun ω hω ↦ ⟨⟨ω, (Finset.mem_filter.mp hω).2⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
@@ -500,7 +505,7 @@ private lemma sum_stepListWeight_firstReturn {R : Type*} [CommSemiring R] (a b c
     (hlong_cons : ∀ t ∈ S n, .longLevel :: t ∈ S (n + 1))
     (hrise_mem : ∀ t (ht : .rise :: t ∈ S (n + 1)),
       let sp := firstReturnSplit t (hrun (n + 1) (.rise :: t) ht)
-      idx sp.1.1 < m ∧ sp.1.1 ∈ S (idx sp.1.1) ∧ sp.1.2 ∈ S (m - 1 - idx sp.1.1))
+      idx sp.val.1 < m ∧ sp.val.1 ∈ S (idx sp.val.1) ∧ sp.val.2 ∈ S (m - 1 - idx sp.val.1))
     (hrise_cons : ∀ k < m, ∀ p ∈ S k, ∀ q ∈ S (m - 1 - k),
       .rise :: (p ++ .fall :: q) ∈ S (n + 1) ∧ idx p = k) :
     ∑ l ∈ S (n + 1), stepListWeight a b c 0 l =
@@ -553,7 +558,7 @@ private lemma sum_stepListWeight_firstReturn {R : Type*} [CommSemiring R] (a b c
           | .fall :: _, _, _, hr => exact False.elim (by simp at hr)
           | .rise :: t, _, _, hr =>
             let sp := firstReturnSplit t hr
-            exact ⟨idx sp.1.1, (sp.1.1, sp.1.2)⟩)
+            exact ⟨idx sp.val.1, (sp.val.1, sp.val.2)⟩)
         (fun l hl ↦ by
           rcases Finset.mem_filter.mp hl with ⟨hlm, hnot⟩
           have hr := hrun (n + 1) l hlm
@@ -578,10 +583,10 @@ private lemma sum_stepListWeight_firstReturn {R : Type*} [CommSemiring R] (a b c
             | longLevel => exact False.elim (hnot2 rfl) | fall => simp at hr2
             | rise =>
               dsimp only at heq
-              have hsnd : (firstReturnSplit t1 hr1).1 =
-                  (firstReturnSplit t2 hr2).1 := eq_of_heq (Sigma.ext_iff.mp heq).2
-              rw [congrArg (SchroderStep.rise :: ·) (firstReturnSplit t1 hr1).2.1,
-                congrArg (SchroderStep.rise :: ·) (firstReturnSplit t2 hr2).2.1, hsnd])
+              have hsnd : (firstReturnSplit t1 hr1).val =
+                  (firstReturnSplit t2 hr2).val := eq_of_heq (Sigma.ext_iff.mp heq).2
+              rw [congrArg (SchroderStep.rise :: ·) (firstReturnSplit t1 hr1).property.1,
+                congrArg (SchroderStep.rise :: ·) (firstReturnSplit t2 hr2).property.1, hsnd])
         (fun ⟨k, p, q⟩ hkpq ↦ by
           rcases Finset.mem_sigma.mp hkpq with ⟨hk, hpq⟩
           rcases Finset.mem_product.mp hpq with ⟨hpS, hqS⟩
@@ -589,7 +594,7 @@ private lemma sum_stepListWeight_firstReturn {R : Type*} [CommSemiring R] (a b c
           refine ⟨.rise :: (p ++ .fall :: q), Finset.mem_filter.mpr ⟨hmem, by simp⟩, ?_⟩
           dsimp only
           let sp := firstReturnSplit (p ++ .fall :: q) (hrun (n + 1) _ hmem)
-          obtain ⟨hp, hq⟩ := firstReturn_unique sp.2.2.1 (hrun k p hpS) sp.2.1.symm
+          obtain ⟨hp, hq⟩ := firstReturn_unique sp.property.2.1 (hrun k p hpS) sp.property.1.symm
           exact Sigma.ext ((congrArg idx hp).trans hidx) (heq_of_eq (Prod.ext hp hq)))
         (fun l hl ↦ by
           rcases Finset.mem_filter.mp hl with ⟨hlm, hnot⟩
@@ -600,258 +605,160 @@ private lemma sum_stepListWeight_firstReturn {R : Type*} [CommSemiring R] (a b c
           | rise =>
             dsimp only
             set sp := firstReturnSplit t hr
-            conv_lhs => rw [sp.2.1]
+            conv_lhs => rw [sp.property.1]
             simp only [stepListWeight]
-            rw [stepListWeight_append a b c 1 sp.1.1 (.fall :: sp.1.2)
-                (by simpa using SchroderStep.runSteps_add 0 1 sp.1.1 sp.2.2.1),
-              stepListWeight_shift a b c 0 sp.1.1 sp.2.2.1]
+            rw [stepListWeight_append a b c 1 sp.val.1 (.fall :: sp.val.2)
+                (by simpa using SchroderStep.runSteps_add 0 1 sp.val.1 sp.property.2.1),
+              stepListWeight_shift a b c 0 sp.val.1 sp.property.2.1]
             simp only [stepListWeight, Nat.sub_self]; ring)
     rw [hsig, Finset.sum_sigma, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [Finset.sum_product]
     simp_rw [← Finset.mul_sum, ← Finset.sum_mul]
 
-private def motzkinToSchroder : MotzkinStep → SchroderStep
-  | .rise => .rise | .fall => .fall | .level => .longLevel
+private def combMotzkinWeight {R : Type*} [CommSemiring R] (a b c : ℕ → R) {p j l : ℕ}
+    (η : Combinatorics.MotzkinPath p j l) : R :=
+  ∏ i : Fin p,
+    (MotzkinStep.equivCombinatorics.symm (η.step i)).weight a b c (η.height i.castSucc)
 
-private lemma motzkinToSchroder_injective : Function.Injective motzkinToSchroder := by
-  intro x y h; cases x <;> cases y <;> simp_all [motzkinToSchroder]
+private lemma combMotzkinWeight_symm_equiv {R : Type*} [CommSemiring R] (a b c : ℕ → R) {n : ℕ}
+    (η : Combinatorics.MotzkinPath n 0 0) :
+    motzkinWeight a b c ((MotzkinPath.equivCombinatorics n).symm η) =
+      combMotzkinWeight a b c η := by
+  simp [motzkinWeight_def, combMotzkinWeight]
 
-private def motzkinListSet (n : ℕ) : Finset (List SchroderStep) :=
-  ((Finset.univ : Finset (Fin n → SchroderStep)).image List.ofFn).filter
-    (SchroderStep.runSteps 0 · = some 0)
+private lemma combMotzkinWeight_cons_level {R : Type*} [CommSemiring R] (a b c : ℕ → R) {n : ℕ}
+    (tail : Combinatorics.MotzkinPath n 0 0) :
+    combMotzkinWeight a b c
+        (Combinatorics.MotzkinPath.cons .level (Combinatorics.MotzkinStep.nextHeight?_level 0)
+          tail) =
+      c 0 * combMotzkinWeight a b c tail := by
+  simp only [combMotzkinWeight, Fin.prod_univ_succ, Fin.castSucc_zero,
+    Combinatorics.MotzkinPath.step_cons_zero, Combinatorics.MotzkinPath.height_cons_zero,
+    MotzkinStep.equivCombinatorics_symm_level, MotzkinStep.weight_level,
+    Combinatorics.MotzkinPath.step_cons_succ, Fin.castSucc_succ,
+    Combinatorics.MotzkinPath.height_cons_succ]
 
-@[simp] private lemma mem_motzkinListSet {n : ℕ} {l : List SchroderStep} :
-    l ∈ motzkinListSet n ↔ l.length = n ∧ SchroderStep.runSteps 0 l = some 0 := by
-  unfold motzkinListSet
-  rw [Finset.mem_filter, Finset.mem_image, and_comm]
-  constructor
-  · rintro ⟨hrun, f, -, rfl⟩; exact ⟨List.length_ofFn, hrun⟩
-  · rintro ⟨hlen, hrun⟩; subst hlen
-    exact ⟨hrun, fun i ↦ l[i], Finset.mem_univ _, List.ofFn_getElem⟩
+private lemma combMotzkinWeight_cast {R : Type*} [CommSemiring R] (a b c : ℕ → R)
+    {p p' j l : ℕ} (h : p = p') (η : Combinatorics.MotzkinPath p j l) :
+    combMotzkinWeight a b c (η.cast h) = combMotzkinWeight a b c η := by
+  subst h; rfl
 
-private lemma runSteps_motzkinSteps {n : ℕ} (ω : MotzkinPath n) (k : ℕ) (hk : k ≤ n) :
-    SchroderStep.runSteps 0 (((List.ofFn ω.step).map motzkinToSchroder).take k) =
-      some (ω.height ⟨k, Nat.lt_succ_of_le hk⟩) := by
-  induction k with
-  | zero => simp [show (⟨0, _⟩ : Fin (n + 1)) = 0 from rfl, ω.height_zero]
-  | succ k ih =>
-    have hprev := ih (Nat.le_of_lt hk)
-    have hlen : k < ((List.ofFn ω.step).map motzkinToSchroder).length := by simp; omega
-    rw [List.take_add_one, List.getElem?_eq_getElem hlen, Option.toList_some,
-      SchroderStep.runSteps_append, hprev]
-    simp only [List.getElem_map, List.getElem_ofFn, Option.bind_some]
-    have hc : ω.height ⟨k, Nat.lt_succ_of_le (Nat.le_of_lt hk)⟩ = ω.heightBefore ⟨k, hk⟩ := rfl
-    have hs : ω.height ⟨k + 1, Nat.lt_succ_of_le hk⟩ = ω.height (⟨k, hk⟩ : Fin n).succ := rfl
-    rw [hc, hs]
-    rcases hstep : ω.step ⟨k, hk⟩ with _ | _ | _
-    · rw [ω.height_succ_of_step_rise hstep]; rfl
-    · have hfall := ω.height_succ_of_step_fall hstep
-      cases hb : ω.heightBefore ⟨k, hk⟩ with
-      | zero => omega
-      | succ m => simp [motzkinToSchroder]; omega
-    · rw [ω.height_succ_of_step_level hstep]; rfl
+private lemma combMotzkinWeight_append {R : Type*} [CommSemiring R] (a b c : ℕ → R)
+    {p q j k l : ℕ} (η₁ : Combinatorics.MotzkinPath p j k)
+    (η₂ : Combinatorics.MotzkinPath q k l) :
+    combMotzkinWeight a b c (η₁.append η₂) =
+      combMotzkinWeight a b c η₁ * combMotzkinWeight a b c η₂ := by
+  simp only [combMotzkinWeight, Fin.prod_univ_add]
+  refine congrArg₂ (· * ·) (Finset.prod_congr rfl fun i _ ↦ ?_)
+    (Finset.prod_congr rfl fun i _ ↦ ?_)
+  · have hht : (η₁.append η₂).height (Fin.castAdd q i).castSucc = η₁.height i.castSucc :=
+      Combinatorics.MotzkinPath.height_append_left η₁ η₂ i.castSucc
+    rw [Combinatorics.MotzkinPath.step_append_left, hht]
+  · have hht : (η₁.append η₂).height (Fin.natAdd p i).castSucc = η₂.height i.castSucc :=
+      Combinatorics.MotzkinPath.height_append_right η₁ η₂ i.castSucc
+    rw [Combinatorics.MotzkinPath.step_append_right, hht]
 
-private lemma motzkinPath_eq_of_step_eq {n : ℕ} {ω₁ ω₂ : MotzkinPath n}
-    (h : List.ofFn ω₁.step = List.ofFn ω₂.step) : ω₁ = ω₂ := by
-  have hstep : ∀ i : Fin n, ω₁.step i = ω₂.step i := fun i ↦ by
-    have h1 := congrArg (·[i.val]?) h; simpa [List.getElem?_ofFn] using h1
-  suffices ∀ k (hk : k ≤ n), ω₁.height ⟨k, Nat.lt_succ_of_le hk⟩ =
-      ω₂.height ⟨k, Nat.lt_succ_of_le hk⟩ by
-    ext i; exact this i.val (Nat.le_of_lt_succ i.isLt)
-  intro k; induction k with
-  | zero =>
-    intro _; simp [show (⟨0, _⟩ : Fin (n + 1)) = 0 from rfl, ω₁.height_zero, ω₂.height_zero]
-  | succ k ih =>
-    intro hk; have hprev := ih (Nat.le_of_lt hk); have hs := hstep ⟨k, hk⟩
-    have h1 : ω₁.height ⟨k + 1, Nat.lt_succ_of_le hk⟩ = ω₁.height (⟨k, hk⟩ : Fin n).succ := rfl
-    have h2 : ω₂.height ⟨k + 1, Nat.lt_succ_of_le hk⟩ = ω₂.height (⟨k, hk⟩ : Fin n).succ := rfl
-    have hb1 : ω₁.heightBefore ⟨k, hk⟩ = ω₁.height ⟨k, Nat.lt_succ_of_le (Nat.le_of_lt hk)⟩ := rfl
-    have hb2 : ω₂.heightBefore ⟨k, hk⟩ = ω₂.height ⟨k, Nat.lt_succ_of_le (Nat.le_of_lt hk)⟩ := rfl
-    rw [h1, h2]
-    rcases hst : ω₂.step ⟨k, hk⟩ with _ | _ | _
-    · rw [ω₁.height_succ_of_step_rise (hs.trans hst), ω₂.height_succ_of_step_rise hst,
-        hb1, hb2, hprev]
-    · have hf1 := ω₁.height_succ_of_step_fall (hs.trans hst)
-      have hf2 := ω₂.height_succ_of_step_fall hst
-      rw [hb1, hprev] at hf1; rw [hb2] at hf2; omega
-    · rw [ω₁.height_succ_of_step_level (hs.trans hst), ω₂.height_succ_of_step_level hst,
-        hb1, hb2, hprev]
+private lemma combMotzkinWeight_elevate {R : Type*} [CommSemiring R] (a b c : ℕ → R) {p : ℕ}
+    (η : Combinatorics.MotzkinPath p 0 0) :
+    combMotzkinWeight a b c η.elevate =
+      a 0 * b 1 *
+        combMotzkinWeight (fun h ↦ a (h + 1)) (fun h ↦ b (h + 1)) (fun h ↦ c (h + 1)) η := by
+  rw [combMotzkinWeight, Fin.prod_univ_succ]
+  have h0 :
+      (MotzkinStep.equivCombinatorics.symm (η.elevate.step 0)).weight a b c
+          (η.elevate.height (Fin.castSucc 0)) = a 0 := by
+    simp
+  rw [h0]
+  have htail :
+      ∏ i : Fin (p + 1),
+          (MotzkinStep.equivCombinatorics.symm (η.elevate.step i.succ)).weight a b c
+            (η.elevate.height i.succ.castSucc) =
+        b 1 *
+          combMotzkinWeight (fun h ↦ a (h + 1)) (fun h ↦ b (h + 1)) (fun h ↦ c (h + 1)) η := by
+    rw [Fin.prod_univ_castSucc]
+    have hlast :
+        (MotzkinStep.equivCombinatorics.symm (η.elevate.step (Fin.last p).succ)).weight a b c
+            (η.elevate.height (Fin.last p).succ.castSucc) = b 1 := by
+      rw [Fin.succ_last, Combinatorics.MotzkinPath.step_elevate_last,
+        MotzkinStep.equivCombinatorics_symm_down, MotzkinStep.weight_fall]
+      have hht : η.elevate.height (Fin.last (p + 1)).castSucc = 1 := by
+        rw [show (Fin.last (p + 1)).castSucc = (Fin.last p).castSucc.succ from rfl,
+          η.height_elevate_succ_castSucc, η.height_last]
+      rw [hht]
+    rw [hlast, mul_comm]
+    refine congrArg (b 1 * ·) (Finset.prod_congr rfl fun i _ ↦ ?_)
+    have hht : η.elevate.height i.castSucc.succ.castSucc = η.height i.castSucc + 1 :=
+      η.height_elevate_succ_castSucc i.castSucc
+    rw [Combinatorics.MotzkinPath.step_elevate_succ_castSucc, hht]
+    cases MotzkinStep.equivCombinatorics.symm (η.step i) <;> rfl
+  rw [htail]; ring
 
-private lemma sum_motzkinWeight_eq_list {R : Type*} [CommSemiring R] (a b c : ℕ → R) (n : ℕ) :
-    motzkinWeightSum a b c n = ∑ l ∈ motzkinListSet n, stepListWeight a b c 0 l := by
-  rw [motzkinWeightSum_def]
-  refine Finset.sum_bij (fun ω _ ↦ (List.ofFn ω.step).map motzkinToSchroder)
-    (fun ω _ ↦ mem_motzkinListSet.mpr ⟨by simp, by
-      simpa [List.take_of_length_le, show (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) = Fin.last n
-        from rfl, ω.height_last] using runSteps_motzkinSteps ω n le_rfl⟩)
-    (fun ω₁ _ ω₂ _ h ↦
-      motzkinPath_eq_of_step_eq (List.map_injective_iff.mpr motzkinToSchroder_injective h))
-    (fun l hl ↦ by
-      have ⟨hlen, hrun⟩ := mem_motzkinListSet.mp hl
-      let ω : MotzkinPath n :=
-        { height := fun i ↦ (SchroderStep.runSteps 0 (l.take i.val)).getD 0
-          height_zero := by simp
-          height_last := by simp [Fin.val_last, ← hlen, List.take_length, hrun]
-          step_valid := fun i ↦ by
-            have hi : i.val < l.length := by omega
-            obtain ⟨h0, hh0⟩ := SchroderStep.runSteps_of_append (p := l.take i.val)
-              (q := l.drop i.val) (by rw [List.take_append_drop]; exact hrun)
-            obtain ⟨h1', hh1⟩ := SchroderStep.runSteps_of_append (p := l.take (i.val + 1))
-              (q := l.drop (i.val + 1)) (by rw [List.take_append_drop]; exact hrun)
-            have h1 : l.take (i.val + 1) = l.take i.val ++ [l[i.val]] := by
-              rw [List.take_add_one, List.getElem?_eq_getElem hi, Option.toList_some]
-            have hstep : SchroderStep.runSteps 0 (l.take (i.val + 1)) =
-                (SchroderStep.runSteps 0 (l.take i.val)).bind
-                  (SchroderStep.runSteps · [l[i.val]]) := by rw [h1, SchroderStep.runSteps_append]
-            rw [hh0, hh1, Option.bind_some] at hstep
-            simp only [Fin.val_succ, Fin.val_castSucc, hh0, hh1, Option.getD_some]
-            cases hs : l[i.val] with
-            | rise => rw [hs] at hstep; simp at hstep; omega
-            | fall =>
-              rw [hs] at hstep
-              cases h0 with | zero => simp at hstep | succ m => simp at hstep; omega
-            | longLevel => rw [hs] at hstep; simp at hstep; omega }
-      refine ⟨ω, Finset.mem_univ _, List.ext_getElem (by simp [hlen]) fun i hi1 hi2 ↦ ?_⟩
-      simp only [List.getElem_map, List.getElem_ofFn]
-      obtain ⟨h0, hh0⟩ := SchroderStep.runSteps_of_append (p := l.take i)
-        (q := l.drop i) (by rw [List.take_append_drop]; exact hrun)
-      obtain ⟨h1', hh1⟩ := SchroderStep.runSteps_of_append (p := l.take (i + 1))
-        (q := l.drop (i + 1)) (by rw [List.take_append_drop]; exact hrun)
-      have h1 : l.take (i + 1) = l.take i ++ [l[i]] := by
-        rw [List.take_add_one, List.getElem?_eq_getElem hi2, Option.toList_some]
-      have hstep : SchroderStep.runSteps 0 (l.take (i + 1)) =
-          (SchroderStep.runSteps 0 (l.take i)).bind (SchroderStep.runSteps · [l[i]]) := by
-        rw [h1, SchroderStep.runSteps_append]
-      rw [hh0, hh1, Option.bind_some] at hstep
-      cases hs : l[i] with
-      | rise =>
-        rw [hs] at hstep
-        simp only [SchroderStep.runSteps_rise, SchroderStep.runSteps_nil,
-          Option.some.injEq] at hstep
-        have hr : ω.step ⟨i, by omega⟩ = .rise := by
-          rw [MotzkinPath.step_eq_rise_iff]; simp [ω, hh0, hh1, hstep]
-        rw [hr]; rfl
-      | fall =>
-        rw [hs] at hstep
-        cases h0 with
-        | zero => simp at hstep
-        | succ m =>
-          simp only [SchroderStep.runSteps_fall_succ, SchroderStep.runSteps_nil,
-            Option.some.injEq] at hstep
-          have hf : ω.step ⟨i, by omega⟩ = .fall := by
-            rw [MotzkinPath.step_eq_fall_iff]; simp [ω, hh0, hh1, hstep]
-          rw [hf]; rfl
-      | longLevel =>
-        rw [hs] at hstep
-        simp only [SchroderStep.runSteps_longLevel, SchroderStep.runSteps_nil,
-          Option.some.injEq] at hstep
-        have hl' : ω.step ⟨i, by omega⟩ = .level := by
-          rw [MotzkinPath.step_eq_level_iff]; simp [ω, hh0, hh1, hstep]
-        rw [hl']; rfl)
-    (fun ω _ ↦ by
-      have hprefix : ∀ k (hk : k ≤ n),
-          stepListWeight a b c 0 (((List.ofFn ω.step).map motzkinToSchroder).take k) =
-            ∏ i : Fin k, (ω.step ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩).weight a b c
-              (ω.heightBefore ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩) := by
-        intro k; induction k with
-        | zero => intro _; simp [stepListWeight]
-        | succ k ih =>
-          intro hk
-          have hlen : k < ((List.ofFn ω.step).map motzkinToSchroder).length := by simp; omega
-          have hrun := runSteps_motzkinSteps ω k (Nat.le_of_lt hk)
-          rw [List.take_add_one, List.getElem?_eq_getElem hlen, Option.toList_some,
-            stepListWeight_append _ _ _ _ _ _ hrun, ih (Nat.le_of_lt hk),
-            Fin.prod_univ_castSucc]
-          simp only [List.getElem_map, List.getElem_ofFn]; congr 1
-          have hb : ω.height ⟨k, Nat.lt_succ_of_le (Nat.le_of_lt hk)⟩ =
-              ω.heightBefore ⟨k, hk⟩ := rfl
-          rw [hb]; cases hst : ω.step ⟨k, hk⟩ <;> simp [stepListWeight, motzkinToSchroder, hst]
-      have hn := hprefix n le_rfl
-      rw [List.take_of_length_le (by simp)] at hn
-      simpa [motzkinWeight_def] using hn.symm)
-
-/-- First-return recurrence for Motzkin path weight sums (`\label{thm:wlp-first-return}`(a)). -/
+/-- First-return recurrence for Motzkin path weight sums. -/
 theorem motzkinWeightSum_succ {R : Type*} [CommSemiring R] (a b c : ℕ → R) (n : ℕ) :
     motzkinWeightSum a b c (n + 1) =
       c 0 * motzkinWeightSum a b c n +
       a 0 * b 1 * ∑ k ∈ Finset.range n,
         motzkinWeightSum (fun h ↦ a (h + 1)) (fun h ↦ b (h + 1)) (fun h ↦ c (h + 1)) k *
           motzkinWeightSum a b c (n - 1 - k) := by
-  simp_rw [sum_motzkinWeight_eq_list]
-  exact sum_stepListWeight_firstReturn a b c motzkinListSet List.length n n
-    (fun l hl hnil ↦ by subst hnil; simp at hl)
-    (fun _ _ hl ↦ (mem_motzkinListSet.mp hl).2)
-    (fun t hl ↦ mem_motzkinListSet.mpr ⟨by simpa using (mem_motzkinListSet.mp hl).1,
-      (mem_motzkinListSet.mp hl).2⟩)
-    (fun t ht ↦ mem_motzkinListSet.mpr ⟨by simp [(mem_motzkinListSet.mp ht).1],
-      (mem_motzkinListSet.mp ht).2⟩)
-    (fun t ht ↦ by
-      rcases mem_motzkinListSet.mp ht with ⟨hlen, hrun⟩
-      set sp := firstReturnSplit t hrun
-      have hsp_len := congrArg List.length sp.2.1
-      simp only [List.length_cons, List.length_append] at hlen hsp_len
-      exact ⟨by omega, mem_motzkinListSet.mpr ⟨rfl, sp.2.2.1⟩,
-        mem_motzkinListSet.mpr ⟨by omega, sp.2.2.2⟩⟩)
-    (fun k hk p hp q hq ↦ by
-      rcases mem_motzkinListSet.mp hp with ⟨hp_len, hp_run⟩
-      rcases mem_motzkinListSet.mp hq with ⟨hq_len, hq_run⟩
-      refine ⟨mem_motzkinListSet.mpr ⟨by simp [hp_len, hq_len]; omega, ?_⟩, hp_len⟩
-      simp only [SchroderStep.runSteps_rise]
-      rw [SchroderStep.runSteps_append, SchroderStep.runSteps_add 0 1 p hp_run, Option.bind_some]
-      simpa using hq_run)
+  have hsum_eq : ∀ m (a' b' c' : ℕ → R),
+      motzkinWeightSum a' b' c' m =
+        ∑ η : Combinatorics.MotzkinPath m 0 0, combMotzkinWeight a' b' c' η := fun m a' b' c' ↦ by
+    rw [motzkinWeightSum_def,
+      ← Fintype.sum_equiv (MotzkinPath.equivCombinatorics m).symm _
+        (fun ω ↦ motzkinWeight a' b' c' ω) (fun _ ↦ rfl)]
+    exact Finset.sum_congr rfl fun η _ ↦ combMotzkinWeight_symm_equiv a' b' c' η
+  rw [hsum_eq (n + 1) a b c,
+    ← Fintype.sum_equiv (Combinatorics.motzkinFirstReturnEquiv n).symm _
+      (fun η ↦ combMotzkinWeight a b c η) (fun _ ↦ rfl),
+    Fintype.sum_sum_type, Fintype.sum_sigma]
+  refine congrArg₂ (· + ·) ?_ ?_
+  · rw [hsum_eq n a b c, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun tail _ ↦ combMotzkinWeight_cons_level a b c tail
+  · rw [← Fin.sum_univ_eq_sum_range (fun k ↦
+        motzkinWeightSum (fun h ↦ a (h + 1)) (fun h ↦ b (h + 1)) (fun h ↦ c (h + 1)) k *
+          motzkinWeightSum a b c (n - 1 - k)), Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [Fintype.sum_prod_type, hsum_eq k.val _ _ _, hsum_eq (n - 1 - k.val) a b c,
+      Finset.sum_mul, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun ω₁ _ ↦ ?_
+    rw [Finset.mul_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun ω₂ _ ↦ ?_
+    rw [Combinatorics.motzkinFirstReturnEquiv_symm_inr, combMotzkinWeight_cast,
+      combMotzkinWeight_append, combMotzkinWeight_elevate]
+    ring
 
-private lemma motzkinWeightSum_zero_level_odd {R : Type*} [CommSemiring R]
-    (a b : ℕ → R) (n : ℕ) :
-    motzkinWeightSum a b (fun _ ↦ 0) (2 * n + 1) = 0 := by
-  rw [motzkinWeightSum_def]
-  refine Finset.sum_eq_zero fun ω _ ↦ ?_
-  have hex : ∃ i : Fin (2 * n + 1), ω.step i = .level := by
-    by_contra hno; push Not at hno
-    have hmod : ∀ i : Fin (2 * n + 2), ω.height i % 2 = i.val % 2 := by
-      rintro ⟨k, hk⟩; induction k with
-      | zero => simp [show (⟨0, hk⟩ : Fin (2 * n + 2)) = 0 from rfl, ω.height_zero]
-      | succ k ih =>
-        have hk' : k < 2 * n + 1 := Nat.lt_of_succ_lt_succ hk
-        have hprev := ih (Nat.lt_succ_of_lt hk')
-        have hc : ω.height (⟨k, hk'⟩ : Fin (2 * n + 1)).castSucc =
-            ω.height ⟨k, Nat.lt_succ_of_lt hk'⟩ := rfl
-        have hs : ω.height (⟨k, hk'⟩ : Fin (2 * n + 1)).succ = ω.height ⟨k + 1, hk⟩ := rfl
-        rcases ω.step_valid ⟨k, hk'⟩ with h | h | h
-        · rw [hc, hs] at h; dsimp only at hprev h ⊢; omega
-        · rw [hc, hs] at h; dsimp only at hprev h ⊢; omega
-        · exact False.elim (hno ⟨k, hk'⟩ ((ω.step_eq_level_iff ⟨k, hk'⟩).mpr h))
-    have hlast := hmod (Fin.last (2 * n + 1))
-    rw [ω.height_last, Fin.val_last] at hlast; omega
-  rcases hex with ⟨i, hi⟩
-  rw [motzkinWeight_def]
-  exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
-
-private lemma sum_range_two_mul_add_one_of_odd_eq_zero {R : Type*} [AddCommMonoid R]
-    (g : ℕ → R) (hodd : ∀ k, g (2 * k + 1) = 0) (n : ℕ) :
-    ∑ j ∈ Finset.range (2 * n + 1), g j = ∑ k ∈ Finset.range (n + 1), g (2 * k) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [show 2 * (n + 1) + 1 = (2 * n + 1) + 1 + 1 by omega,
-      Finset.sum_range_succ (n := (2 * n + 1) + 1), Finset.sum_range_succ (n := 2 * n + 1), ih,
-      hodd n, add_zero, show 2 * n + 1 + 1 = 2 * (n + 1) by omega,
-      Finset.sum_range_succ (n := n + 1)]
-
-/-- First-return recurrence for Dyck path weight sums (`\label{thm:wlp-first-return}`(b)). -/
+/-- First-return recurrence for Dyck path weight sums. -/
 theorem dyckWeightSum_succ {R : Type*} [CommSemiring R] (a b : ℕ → R) (n : ℕ) :
     dyckWeightSum a b (n + 1) =
       a 0 * b 1 * ∑ k ∈ Finset.range (n + 1),
         dyckWeightSum (fun h ↦ a (h + 1)) (fun h ↦ b (h + 1)) k * dyckWeightSum a b (n - k) := by
-  rw [dyckWeightSum_eq_motzkinWeightSum, show 2 * (n + 1) = (2 * n + 1) + 1 by omega,
-    motzkinWeightSum_succ, zero_mul, zero_add]
-  congr 1
-  rw [sum_range_two_mul_add_one_of_odd_eq_zero _ fun k ↦ by
-    rw [motzkinWeightSum_zero_level_odd, zero_mul]]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  rw [show 2 * n + 1 - 1 - 2 * k = 2 * (n - k) by omega,
-    ← dyckWeightSum_eq_motzkinWeightSum, ← dyckWeightSum_eq_motzkinWeightSum]
+  have hsum_eq : ∀ m (a' b' : ℕ → R),
+      dyckWeightSum a' b' m =
+        ∑ η : Combinatorics.DyckPath (2 * m) 0 0,
+          combMotzkinWeight a' b' (fun _ ↦ 0) η.val := fun m a' b' ↦ by
+    rw [dyckWeightSum_def,
+      ← Fintype.sum_equiv (DyckPath.equivCombinatorics m).symm _
+        (fun ω ↦ dyckWeight a' b' ω) (fun _ ↦ rfl)]
+    refine Finset.sum_congr rfl fun η _ ↦ ?_
+    rw [dyckWeight_eq_motzkinWeight a' b' (fun _ ↦ 0),
+      DyckPath.toMotzkinPath_equivCombinatorics_symm, combMotzkinWeight_symm_equiv]
+  rw [hsum_eq (n + 1) a b,
+    ← Fintype.sum_equiv (Combinatorics.dyckFirstReturnEquiv n).symm _
+      (fun η ↦ combMotzkinWeight a b (fun _ ↦ 0) η.val) (fun _ ↦ rfl),
+    Fintype.sum_sigma,
+    ← Fin.sum_univ_eq_sum_range (fun k ↦
+      dyckWeightSum (fun h ↦ a (h + 1)) (fun h ↦ b (h + 1)) k * dyckWeightSum a b (n - k)),
+    Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [Fintype.sum_prod_type, hsum_eq k.val _ _, hsum_eq (n - k.val) a b,
+    Finset.sum_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun ω₁ _ ↦ ?_
+  rw [Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun ω₂ _ ↦ ?_
+  rw [Combinatorics.coe_dyckFirstReturnEquiv_symm_apply, combMotzkinWeight_cast,
+    combMotzkinWeight_append, combMotzkinWeight_elevate]
+  ring
 
 private lemma sum_schroderWeight_eq_list {R : Type*} [CommSemiring R] (a b c : ℕ → R) (n : ℕ) :
     schroderWeightSum a b c n =
@@ -880,7 +787,7 @@ private lemma sum_schroderWeight_eq_list {R : Type*} [CommSemiring R] (a b c : �
       rw [List.take_length] at hn
       simpa [schroderWeight_def] using hn.symm)
 
-/-- First-return recurrence for Schröder path weight sums (`\label{thm:wlp-first-return}`(c)). -/
+/-- First-return recurrence for Schröder path weight sums. -/
 theorem schroderWeightSum_succ {R : Type*} [CommSemiring R] (a b c : ℕ → R) (n : ℕ) :
     schroderWeightSum a b c (n + 1) =
       c 0 * schroderWeightSum a b c n +
@@ -903,14 +810,14 @@ theorem schroderWeightSum_succ {R : Type*} [CommSemiring R] (a b c : ℕ → R) 
     (fun t ht ↦ by
       rcases SchroderPath.mem_candidateLists.mp ht with ⟨hlen, hrun⟩
       set sp := firstReturnSplit t hrun
-      have hsp_sum := congrArg (fun u ↦ (u.map SchroderStep.horizLen).sum) sp.2.1
+      have hsp_sum := congrArg (fun u ↦ (u.map SchroderStep.horizLen).sum) sp.property.1
       simp only [List.map_cons, SchroderStep.horizLen_rise, List.sum_cons] at hlen
       simp only [List.map_append, List.sum_append, List.map_cons, SchroderStep.horizLen_fall,
         List.sum_cons] at hsp_sum
-      have hpar := SchroderStep.horizLen_mod_two_eq_height_mod_two sp.1.1 sp.2.2.1
+      have hpar := SchroderStep.horizLen_mod_two_eq_height_mod_two sp.val.1 sp.property.2.1
       simp only [Nat.add_zero, Nat.zero_mod] at hpar
-      exact ⟨by omega, SchroderPath.mem_candidateLists.mpr ⟨by omega, sp.2.2.1⟩,
-        SchroderPath.mem_candidateLists.mpr ⟨by omega, sp.2.2.2⟩⟩)
+      exact ⟨by omega, SchroderPath.mem_candidateLists.mpr ⟨by omega, sp.property.2.1⟩,
+        SchroderPath.mem_candidateLists.mpr ⟨by omega, sp.property.2.2⟩⟩)
     (fun k hk p hp q hq ↦ by
       rcases SchroderPath.mem_candidateLists.mp hp with ⟨hp_len, hp_run⟩
       rcases SchroderPath.mem_candidateLists.mp hq with ⟨hq_len, hq_run⟩
@@ -921,8 +828,7 @@ theorem schroderWeightSum_succ {R : Type*} [CommSemiring R] (a b c : ℕ → R) 
       simpa using hq_run)
   simpa only [Nat.add_sub_cancel] using hrec
 
-/-- First-return recurrence for `0`-Schröder path weight sums
-(`\label{cor:wlp-zero-schroder-dyck}`). -/
+/-- First-return recurrence for `0`-Schröder path weight sums. -/
 theorem zeroSchroderWeightSum_succ {R : Type*} [CommSemiring R]
     (a b : ℕ → R) (c0 : R) (n : ℕ) :
     zeroSchroderWeightSum a b c0 (n + 1) =
@@ -938,8 +844,7 @@ theorem zeroSchroderWeightSum_succ {R : Type*} [CommSemiring R]
     rw [zeroSchroderWeightSum_eq_schroderWeightSum]; simp
   simp_rw [hzero]
 
-/-- Schröder weight sums with identically zero long-level weights coincide with Dyck weight sums
-(`\label{cor:wlp-zero-schroder-dyck}`). -/
+/-- Schröder weight sums with identically zero long-level weights coincide with Dyck weight sums. -/
 theorem schroderWeightSum_zero_eq_dyckWeightSum {R : Type*} [CommSemiring R]
     (a b : ℕ → R) (n : ℕ) :
     schroderWeightSum a b (fun _ ↦ 0) n = dyckWeightSum a b n := by
@@ -954,10 +859,9 @@ theorem schroderWeightSum_zero_eq_dyckWeightSum {R : Type*} [CommSemiring R]
       have hkn : k < n + 1 := Finset.mem_range.mp hk
       rw [ih k hkn, ih (n - k) (by omega)]
 
-/-- Elevated-excursion reduction for `0`-Schröder weight sums
-(`\label{cor:wlp-zero-schroder-dyck}`): because no long level steps can occur at height `≥ 1`,
-every elevated excursion is a Dyck path, expressing `zeroSchroderWeightSum` directly in terms of
-shifted `dyckWeightSum`. -/
+/-- Elevated-excursion reduction for `0`-Schröder weight sums: because no long level steps can
+occur at height `≥ 1`, every elevated excursion is a Dyck path, expressing `zeroSchroderWeightSum`
+directly in terms of shifted `dyckWeightSum`. -/
 theorem zeroSchroderWeightSum_succ_eq_dyckWeightSum {R : Type*} [CommSemiring R]
     (a b : ℕ → R) (c0 : R) (n : ℕ) :
     zeroSchroderWeightSum a b c0 (n + 1) =
@@ -1000,7 +904,7 @@ private lemma card_zeroSchroderPath_eq_weightSum (n : ℕ) :
   rw [zeroSchroderWeightSum_def, Fintype.card_eq_sum_ones]
   refine Finset.sum_congr rfl fun ω _ ↦ ?_
   rw [schroderWeight_def]
-  exact (Finset.prod_eq_one fun j _ ↦ by cases ω.1.steps[j] <;> rfl).symm
+  exact (Finset.prod_eq_one fun j _ ↦ by cases ω.val.steps[j] <;> rfl).symm
 
 /-- `|MotzkinPath 0| = 1`. -/
 theorem card_motzkinPath_zero : Fintype.card (MotzkinPath 0) = 1 := by
@@ -1106,8 +1010,8 @@ theorem labelledSchroderPathWeight_def {A : ℕ → Type u₁} {B : ℕ → Type
 def labelledZeroSchroderPathWeight {A : ℕ → Type u₁} {B : ℕ → Type u₂} {C0 : Type u₃}
     {R : Type*} [CommSemiring R] (wA : ∀ h, A h → R) (wB : ∀ h, B h → R) (wC0 : C0 → R)
     {n : ℕ} (L : LabelledZeroSchroderPath A B C0 n) : R :=
-  ∏ j : Fin L.path.1.steps.length,
-    schroderStepLabelWeight wA wB (fun _ ↦ wC0) (L.path.1.heightBefore j) L.path.1.steps[j]
+  ∏ j : Fin L.path.val.steps.length,
+    schroderStepLabelWeight wA wB (fun _ ↦ wC0) (L.path.val.heightBefore j) L.path.val.steps[j]
       (L.label j)
 
 /-- Definitional expansion of `PaperLib.WeightedLatticePath.labelledZeroSchroderPathWeight`. -/
@@ -1115,8 +1019,8 @@ theorem labelledZeroSchroderPathWeight_def {A : ℕ → Type u₁} {B : ℕ → 
     {R : Type*} [CommSemiring R] (wA : ∀ h, A h → R) (wB : ∀ h, B h → R) (wC0 : C0 → R)
     {n : ℕ} (L : LabelledZeroSchroderPath A B C0 n) :
     labelledZeroSchroderPathWeight wA wB wC0 L =
-      ∏ j : Fin L.path.1.steps.length,
-        schroderStepLabelWeight wA wB (fun _ ↦ wC0) (L.path.1.heightBefore j) L.path.1.steps[j]
+      ∏ j : Fin L.path.val.steps.length,
+        schroderStepLabelWeight wA wB (fun _ ↦ wC0) (L.path.val.heightBefore j) L.path.val.steps[j]
           (L.label j) := by rfl
 
 private lemma motzkinStepLabelWeight_ones {A : ℕ → Type u₁} {B : ℕ → Type u₂} {C : ℕ → Type u₃}
@@ -1157,7 +1061,7 @@ private lemma labelledZeroSchroderPathWeight_ones
       (fun _ ↦ (1 : ℕ)) L = 1 :=
   Finset.prod_eq_one fun _ _ ↦ schroderStepLabelWeight_ones _ _ _
 
-/-- Weighted bridge for labelled Motzkin paths (`\label{prop:wlp-labelled-bridge}`(a)). -/
+/-- Weighted bridge for labelled Motzkin paths. -/
 theorem sum_labelledMotzkinPath_weight {A : ℕ → Type u₁} {B : ℕ → Type u₂} {C : ℕ → Type u₃}
     [∀ h, Fintype (A h)] [∀ h, Fintype (B h)] [∀ h, Fintype (C h)]
     {R : Type*} [CommSemiring R] (wA : ∀ h, A h → R) (wB : ∀ h, B h → R) (wC : ∀ h, C h → R)
@@ -1184,7 +1088,7 @@ theorem sum_labelledMotzkinPath_weight {A : ℕ → Type u₁} {B : ℕ → Type
         refine Finset.prod_congr rfl fun i _ ↦ ?_
         cases ω.step i <;> exact Fintype.sum_equiv Equiv.ulift _ _ (fun _ ↦ rfl)
 
-/-- Cardinality bridge for labelled Motzkin paths (`\label{prop:wlp-labelled-bridge}`(a)). -/
+/-- Cardinality bridge for labelled Motzkin paths. -/
 theorem card_labelledMotzkinPath {A : ℕ → Type u₁} {B : ℕ → Type u₂} {C : ℕ → Type u₃}
     [∀ h, Fintype (A h)] [∀ h, Fintype (B h)] [∀ h, Fintype (C h)] (n : ℕ) :
     Fintype.card (LabelledMotzkinPath A B C n) =
@@ -1194,7 +1098,7 @@ theorem card_labelledMotzkinPath {A : ℕ → Type u₁} {B : ℕ → Type u₂}
     (fun _ _ ↦ (1 : ℕ)) (fun _ _ ↦ (1 : ℕ)) (fun _ _ ↦ (1 : ℕ)) n
   simpa only [labelledMotzkinPathWeight_ones, Fintype.card_eq_sum_ones] using h
 
-/-- Weighted bridge for labelled Dyck paths (`\label{prop:wlp-labelled-bridge}`(b)). -/
+/-- Weighted bridge for labelled Dyck paths. -/
 theorem sum_labelledDyckPath_weight {A : ℕ → Type u₁} {B : ℕ → Type u₂}
     [∀ h, Fintype (A h)] [∀ h, Fintype (B h)]
     {R : Type*} [CommSemiring R] (wA : ∀ h, A h → R) (wB : ∀ h, B h → R) (n : ℕ) :
@@ -1218,7 +1122,7 @@ theorem sum_labelledDyckPath_weight {A : ℕ → Type u₁} {B : ℕ → Type u�
         refine Finset.prod_congr rfl fun i _ ↦ ?_
         cases ω.step i <;> exact Fintype.sum_equiv Equiv.ulift _ _ (fun _ ↦ rfl)
 
-/-- Cardinality bridge for labelled Dyck paths (`\label{prop:wlp-labelled-bridge}`(b)). -/
+/-- Cardinality bridge for labelled Dyck paths. -/
 theorem card_labelledDyckPath {A : ℕ → Type u₁} {B : ℕ → Type u₂}
     [∀ h, Fintype (A h)] [∀ h, Fintype (B h)] (n : ℕ) :
     Fintype.card (LabelledDyckPath A B n) =
@@ -1237,7 +1141,7 @@ private instance instFintypeSchroderFiber {A : ℕ → Type u₁} {B : ℕ → T
   @Pi.instFintype (Fin ω.steps.length) _ inferInstance inferInstance
     (fun j ↦ instFintypeSchroderStepLabel (ω.heightBefore j) ω.steps[j])
 
-/-- Weighted bridge for labelled Schröder paths (`\label{prop:wlp-labelled-bridge}`(c)). -/
+/-- Weighted bridge for labelled Schröder paths. -/
 theorem sum_labelledSchroderPath_weight {A : ℕ → Type u₁} {B : ℕ → Type u₂} {C : ℕ → Type u₃}
     [∀ h, Fintype (A h)] [∀ h, Fintype (B h)] [∀ h, Fintype (C h)]
     {R : Type*} [CommSemiring R] (wA : ∀ h, A h → R) (wB : ∀ h, B h → R) (wC : ∀ h, C h → R)
@@ -1265,7 +1169,7 @@ theorem sum_labelledSchroderPath_weight {A : ℕ → Type u₁} {B : ℕ → Typ
         refine Finset.prod_congr rfl fun j _ ↦ ?_
         cases ω.steps[j] <;> exact Fintype.sum_equiv Equiv.ulift _ _ (fun _ ↦ rfl)
 
-/-- Cardinality bridge for labelled Schröder paths (`\label{prop:wlp-labelled-bridge}`(c)). -/
+/-- Cardinality bridge for labelled Schröder paths. -/
 theorem card_labelledSchroderPath {A : ℕ → Type u₁} {B : ℕ → Type u₂} {C : ℕ → Type u₃}
     [∀ h, Fintype (A h)] [∀ h, Fintype (B h)] [∀ h, Fintype (C h)] (n : ℕ) :
     Fintype.card (LabelledSchroderPath A B C n) =
@@ -1277,15 +1181,16 @@ theorem card_labelledSchroderPath {A : ℕ → Type u₁} {B : ℕ → Type u₂
 
 private def zeroSchroderFiber {A : ℕ → Type u₁} {B : ℕ → Type u₂} {C0 : Type u₃} {n : ℕ}
     (ω : ZeroSchroderPath n) : Type (max u₁ u₂ u₃) :=
-  ∀ j : Fin ω.1.steps.length, SchroderStep.Label A B (fun _ ↦ C0) (ω.1.heightBefore j) ω.1.steps[j]
+  ∀ j : Fin ω.val.steps.length, SchroderStep.Label A B (fun _ ↦ C0)
+      (ω.val.heightBefore j) ω.val.steps[j]
 
 private instance instFintypeZeroSchroderFiber {A : ℕ → Type u₁} {B : ℕ → Type u₂} {C0 : Type u₃}
     [∀ h, Fintype (A h)] [∀ h, Fintype (B h)] [Fintype C0] {n : ℕ}
     (ω : ZeroSchroderPath n) : Fintype (zeroSchroderFiber (A := A) (B := B) (C0 := C0) ω) :=
-  @Pi.instFintype (Fin ω.1.steps.length) _ inferInstance inferInstance
-    (fun j ↦ instFintypeSchroderStepLabel (ω.1.heightBefore j) ω.1.steps[j])
+  @Pi.instFintype (Fin ω.val.steps.length) _ inferInstance inferInstance
+    (fun j ↦ instFintypeSchroderStepLabel (ω.val.heightBefore j) ω.val.steps[j])
 
-/-- Weighted bridge for labelled `0`-Schröder paths (`\label{prop:wlp-labelled-bridge}`(d)). -/
+/-- Weighted bridge for labelled `0`-Schröder paths. -/
 theorem sum_labelledZeroSchroderPath_weight {A : ℕ → Type u₁} {B : ℕ → Type u₂} {C0 : Type u₃}
     [∀ h, Fintype (A h)] [∀ h, Fintype (B h)] [Fintype C0]
     {R : Type*} [CommSemiring R] (wA : ∀ h, A h → R) (wB : ∀ h, B h → R) (wC0 : C0 → R)
@@ -1301,23 +1206,24 @@ theorem sum_labelledZeroSchroderPath_weight {A : ℕ → Type u₁} {B : ℕ →
   calc
     ∑ f : zeroSchroderFiber (A := A) (B := B) (C0 := C0) ω,
         labelledZeroSchroderPathWeight wA wB wC0 (e ⟨ω, f⟩)
-      = ∑ f : (∀ j : Fin ω.1.steps.length,
-          SchroderStep.Label A B (fun _ ↦ C0) (ω.1.heightBefore j) ω.1.steps[j]),
-          ∏ j : Fin ω.1.steps.length,
-            schroderStepLabelWeight wA wB (fun _ ↦ wC0) (ω.1.heightBefore j) ω.1.steps[j] (f j) :=
+      = ∑ f : (∀ j : Fin ω.val.steps.length,
+          SchroderStep.Label A B (fun _ ↦ C0) (ω.val.heightBefore j) ω.val.steps[j]),
+          ∏ j : Fin ω.val.steps.length,
+            schroderStepLabelWeight wA wB (fun _ ↦ wC0) (ω.val.heightBefore j) ω.val.steps[j]
+                (f j) :=
         rfl
-    _ = ∏ j : Fin ω.1.steps.length, ∑ x : SchroderStep.Label A B (fun _ ↦ C0)
-          (ω.1.heightBefore j) ω.1.steps[j],
-          schroderStepLabelWeight wA wB (fun _ ↦ wC0) (ω.1.heightBefore j) ω.1.steps[j] x :=
+    _ = ∏ j : Fin ω.val.steps.length, ∑ x : SchroderStep.Label A B (fun _ ↦ C0)
+          (ω.val.heightBefore j) ω.val.steps[j],
+          schroderStepLabelWeight wA wB (fun _ ↦ wC0) (ω.val.heightBefore j) ω.val.steps[j] x :=
         (Fintype.prod_sum fun j x ↦
-          schroderStepLabelWeight wA wB (fun _ ↦ wC0) (ω.1.heightBefore j) ω.1.steps[j] x).symm
+          schroderStepLabelWeight wA wB (fun _ ↦ wC0) (ω.val.heightBefore j) ω.val.steps[j] x).symm
     _ = schroderWeight (fun h ↦ ∑ x : A h, wA h x) (fun h ↦ ∑ x : B h, wB h x)
-          (fun _ ↦ ∑ x : C0, wC0 x) ω.1 := by
+          (fun _ ↦ ∑ x : C0, wC0 x) ω.val := by
         rw [schroderWeight_def]
         refine Finset.prod_congr rfl fun j _ ↦ ?_
-        cases ω.1.steps[j] <;> exact Fintype.sum_equiv Equiv.ulift _ _ (fun _ ↦ rfl)
+        cases ω.val.steps[j] <;> exact Fintype.sum_equiv Equiv.ulift _ _ (fun _ ↦ rfl)
 
-/-- Cardinality bridge for labelled `0`-Schröder paths (`\label{prop:wlp-labelled-bridge}`(d)). -/
+/-- Cardinality bridge for labelled `0`-Schröder paths. -/
 theorem card_labelledZeroSchroderPath {A : ℕ → Type u₁} {B : ℕ → Type u₂} {C0 : Type u₃}
     [∀ h, Fintype (A h)] [∀ h, Fintype (B h)] [Fintype C0] (n : ℕ) :
     Fintype.card (LabelledZeroSchroderPath A B C0 n) =

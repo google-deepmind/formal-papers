@@ -50,7 +50,7 @@ private lemma mem_sub_slab_of_time_sub_lt {E : Type*} {t₀ t₁ a₀ b₀ s₀ 
     {p : slab (E := E) t₀ t₁} (hp : |(p : ParabolicSpaceTime E).time - s₀| < 1 / 4) :
     (p : ParabolicSpaceTime E) ∈ slab a₀ b₀ := by
   rw [mem_slab, mem_Icc]
-  obtain ⟨hp_l, hp_u⟩ := mem_Icc.1 (mem_slab.1 p.2)
+  obtain ⟨hp_l, hp_u⟩ := mem_Icc.1 (mem_slab.1 p.property)
   obtain ⟨h_l, h_u⟩ := abs_lt.1 hp
   constructor
   · by_cases hlt : t₀ < a₀
@@ -81,7 +81,7 @@ private lemma holderSpace_norm_le_of_eq_zero_off_sub_slab
     intro p q hq hd
     by_contra hlt
     obtain ⟨hp_l, hp_u⟩ := abs_lt.1 (not_le.1 hlt)
-    obtain ⟨hq_l, hq_u⟩ := mem_Icc.1 (mem_slab.1 q.2)
+    obtain ⟨hq_l, hq_u⟩ := mem_Icc.1 (mem_slab.1 q.property)
     rw [mem_slab, mem_Icc, not_and_or] at hq
     have htdist : 1 / 4 ≤ |(p : ParabolicSpaceTime E).time - (q : ParabolicSpaceTime E).time| := by
       rcases hq with hqa | hqb
@@ -100,7 +100,7 @@ private lemma holderSpace_norm_le_of_eq_zero_off_sub_slab
   have hsup_pt : ∀ p : slab (E := E) t₀ t₁, ‖f p‖ ≤ M := by
     intro p
     by_cases hp : |(p : ParabolicSpaceTime E).time - s₀| < 1 / 4
-    · let p' : slab (E := E) a₀ b₀ := ⟨p.1, mem_sub_slab_of_time_sub_lt hs_left hs_right hp⟩
+    · let p' : slab (E := E) a₀ b₀ := ⟨p.val, mem_sub_slab_of_time_sub_lt hs_left hs_right hp⟩
       have heq : f p = f_sub p' := by simp [f_sub, p']
       rw [heq, ← HolderSpace.toBoundedContinuousFunction_apply]
       exact f_sub.toBoundedContinuousFunction.norm_coe_le_norm p'
@@ -114,8 +114,8 @@ private lemma holderSpace_norm_le_of_eq_zero_off_sub_slab
     have hd' : dist p q < 1 / 2 := by push_cast at hd; exact hd
     by_cases hp : (p : ParabolicSpaceTime E) ∈ slab a₀ b₀
     · by_cases hq : (q : ParabolicSpaceTime E) ∈ slab a₀ b₀
-      · let p' : slab (E := E) a₀ b₀ := ⟨p.1, hp⟩
-        let q' : slab (E := E) a₀ b₀ := ⟨q.1, hq⟩
+      · let p' : slab (E := E) a₀ b₀ := ⟨p.val, hp⟩
+        let q' : slab (E := E) a₀ b₀ := ⟨q.val, hq⟩
         have hfp : f p = f_sub p' := by simp [f_sub, p']
         have hfq : f q = f_sub q' := by simp [f_sub, q']
         have hdist : dist p' q' = dist p q := rfl
@@ -171,7 +171,7 @@ private lemma parabolicC2_norm_le_five_mul_restrictL
   let U : Set (slab (E := E) t₀ t₁) :=
     {p | 1 / 9 < |(p : ParabolicSpaceTime E).time - s₀|}
   have hU_open : IsOpen U := isOpen_lt continuous_const
-    (((continuous_time.comp continuous_subtype_val).sub continuous_const).abs)
+    (((continuous_time.comp continuous_subtypeVal).sub continuous_const).abs)
   have hU_eq0 : EqOn w (0 : ParabolicC2HolderSpace α E F ht) U := fun p hp ↦ by
     rw [hw_zero p (le_of_lt hp), ParabolicC2HolderSpace.zero_apply]
   have hmem_U : ∀ p : slab (E := E) t₀ t₁,
@@ -180,7 +180,7 @@ private lemma parabolicC2_norm_le_five_mul_restrictL
   have hval : ‖valueL w‖ ≤ ‖valueL w_sub‖ := by
     refine (BoundedContinuousFunction.norm_le (norm_nonneg _)).2 fun p ↦ ?_
     by_cases hp : |(p : ParabolicSpaceTime E).time - s₀| < 1 / 4
-    · let p' : slab (E := E) a₀ b₀ := ⟨p.1, mem_sub_slab_of_time_sub_lt hs_left hs_right hp⟩
+    · let p' : slab (E := E) a₀ b₀ := ⟨p.val, mem_sub_slab_of_time_sub_lt hs_left hs_right hp⟩
       have heq : valueL w p = valueL w_sub p' := by simp [w_sub, p']
       rw [heq]; exact (valueL w_sub).norm_coe_le_norm p'
     · rw [valueL_apply, hw_zero p (by linarith [not_lt.1 hp]), norm_zero]
@@ -188,7 +188,7 @@ private lemma parabolicC2_norm_le_five_mul_restrictL
   have hgrad : ‖spatialFDerivL w‖ ≤ ‖spatialFDerivL w_sub‖ := by
     refine (BoundedContinuousFunction.norm_le (norm_nonneg (spatialFDerivL w_sub))).2 fun p ↦ ?_
     by_cases hp : |(p : ParabolicSpaceTime E).time - s₀| < 1 / 4
-    · let p' : slab (E := E) a₀ b₀ := ⟨p.1, mem_sub_slab_of_time_sub_lt hs_left hs_right hp⟩
+    · let p' : slab (E := E) a₀ b₀ := ⟨p.val, mem_sub_slab_of_time_sub_lt hs_left hs_right hp⟩
       have heq : spatialFDerivL w p = spatialFDerivL w_sub p' := by simp [w_sub, p']
       rw [heq]; exact (spatialFDerivL w_sub).norm_coe_le_norm p'
     · rw [eqOn_spatialFDerivL_of_eqOn hU_open hU_eq0 (hmem_U p (not_lt.1 hp)),
@@ -326,7 +326,7 @@ private lemma local_long_slab_piece_bound
         ‖c_sub‖ ≤ K →
         ∀ v : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ hab₀,
           ‖v‖ ≤ C₂ * (‖euclideanParabolicOperatorL hα₁.le a_sub b_sub c_sub v‖ +
-            ‖v.spatialTrace ⟨a₀, left_mem_Icc.2 hab₀.le⟩‖ + ‖valueL v‖))
+            ‖spatialTraceL ⟨a₀, left_mem_Icc.2 hab₀.le⟩ v‖ + ‖valueL v‖))
     (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
     (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
     (c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
@@ -362,10 +362,10 @@ private lemma local_long_slab_piece_bound
         η * ‖u‖ + C_loc * ‖valueL u‖) :
     ∃ g : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht,
       ‖g‖ ≤ 5 * C₂ * (D_glob * (‖euclideanParabolicOperatorL hα₁.le a b c u‖ +
-        ‖u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩‖ + ‖valueL u‖) + η * ‖u‖) ∧
+        ‖spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u‖ + ‖valueL u‖) + η * ‖u‖) ∧
       EqOn u g (ball p₀ ((1 / 3 : ℝ) ^ 2 / 4)) := by
   set F_n := ‖euclideanParabolicOperatorL hα₁.le a b c u‖
-  set G_n := ‖u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩‖
+  set G_n := ‖spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u‖
   set V_n := ‖valueL u‖
   have hF0 : 0 ≤ F_n := norm_nonneg _
   have hG0 : 0 ≤ G_n := norm_nonneg _
@@ -373,7 +373,7 @@ private lemma local_long_slab_piece_bound
   have hC_cut0 : 0 ≤ C_cut := (norm_nonneg χ).trans hχ_norm
   set x₀ := (p₀ : ParabolicSpaceTime (EuclideanSpace ℝ ι)).space
   set s₀ := (p₀ : ParabolicSpaceTime (EuclideanSpace ℝ ι)).time
-  obtain ⟨hs₀_l, hs₀_u⟩ := mem_Icc.1 (mem_slab.1 p₀.2)
+  obtain ⟨hs₀_l, hs₀_u⟩ := mem_Icc.1 (mem_slab.1 p₀.property)
   set w := (ContinuousLinearMap.mul ℝ ℝ).compParabolicC2Holder₂ hα₁.le χ u
   set a₀ := max t₀ (s₀ - 1)
   set b₀ := min t₁ (s₀ + 1)
@@ -429,7 +429,7 @@ private lemma local_long_slab_piece_bound
     (restrictL ha₀ hb₀ hab₀ w)
   have hop_eq : euclideanParabolicOperatorL hα₁.le a_sub b_sub c_sub (restrictL ha₀ hb₀ hab₀ w) =
       HolderSpace.compLipschitzL _ inc (euclideanParabolicOperatorL hα₁.le a b c w) :=
-    euclideanParabolicOperatorL_restrictL hα₁.le ha₀ hb₀ hab₀ a b c w
+    euclideanParabolicOperatorL_restrictL hα₁.le ha₀ hb₀ hab₀ w
   have hop_le :
       ‖euclideanParabolicOperatorL hα₁.le a_sub b_sub c_sub (restrictL ha₀ hb₀ hab₀ w)‖ ≤
         ‖euclideanParabolicOperatorL hα₁.le a b c w‖ := by
@@ -445,19 +445,19 @@ private lemma local_long_slab_piece_bound
       simpa using (valueL w).norm_coe_le_norm (inclusion (slab_subset_slab ha₀ hb₀) q)).trans
       (norm_valueL_compParabolicC2Holder₂_mul_le_of_mem_Icc hα₁.le hχ_Icc u)
   have htrace_sub_le :
-      ‖(restrictL ha₀ hb₀ hab₀ w).spatialTrace ⟨a₀, left_mem_Icc.2 hab₀.le⟩‖ ≤
+      ‖spatialTraceL ⟨a₀, left_mem_Icc.2 hab₀.le⟩ (restrictL ha₀ hb₀ hab₀ w)‖ ≤
         36 * C_cut * G_n := by
     by_cases h_eq : a₀ = t₀
-    · have htr_eq : (restrictL ha₀ hb₀ hab₀ w).spatialTrace ⟨a₀, left_mem_Icc.2 hab₀.le⟩ =
-          w.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩ := by
+    · have htr_eq : spatialTraceL ⟨a₀, left_mem_Icc.2 hab₀.le⟩ (restrictL ha₀ hb₀ hab₀ w) =
+          spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ w := by
         ext x; simp [h_eq]
       rw [htr_eq]
       exact (norm_spatialTrace_compParabolicC2Holder₂_mul_le hα₁.le χ u _).trans (by gcongr)
     · have ha₀_le := hs_left (lt_of_le_of_ne ha₀ (Ne.symm h_eq))
       have htr_zero :
-          (restrictL ha₀ hb₀ hab₀ w).spatialTrace ⟨a₀, left_mem_Icc.2 hab₀.le⟩ = 0 := by
+          spatialTraceL ⟨a₀, left_mem_Icc.2 hab₀.le⟩ (restrictL ha₀ hb₀ hab₀ w) = 0 := by
         ext x
-        rw [spatialTrace_apply, restrictL_apply, CkHolderSpace.coe_zero, Pi.zero_apply]
+        rw [spatialTraceL_apply, restrictL_apply, CkHolderSpace.coe_zero, Pi.zero_apply]
         apply hw_zero
         rw [inclusion_slabMk, time_slabMk]
         exact le_abs.2 (Or.inr (by linarith))
@@ -472,7 +472,7 @@ private lemma local_long_slab_piece_bound
       mul_le_mul_of_nonneg_right (by rw [hD_def]; linarith) hV0
     have hsum_sub :
         ‖euclideanParabolicOperatorL hα₁.le a_sub b_sub c_sub (restrictL ha₀ hb₀ hab₀ w)‖ +
-          ‖(restrictL ha₀ hb₀ hab₀ w).spatialTrace ⟨a₀, left_mem_Icc.2 hab₀.le⟩‖ +
+          ‖spatialTraceL ⟨a₀, left_mem_Icc.2 hab₀.le⟩ (restrictL ha₀ hb₀ hab₀ w)‖ +
           ‖valueL (restrictL ha₀ hb₀ hab₀ w)‖ ≤
           D_glob * (F_n + G_n + V_n) + η * ‖u‖ := by
       have hop' := hop_le.trans hop_w_le
@@ -505,7 +505,7 @@ slab `[t₀, t₁]`, for all uniformly parabolic principal coefficients `a` with
 all coefficient Hölder bounds `‖a i j‖ ≤ K`, `‖b i‖ ≤ K`, `‖c‖ ≤ K`, and every
 `u ∈ ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht`,
 `‖u‖ ≤ C * (‖euclideanParabolicOperatorL hα₁.le a b c u‖ +
-  ‖u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩‖ + ‖valueL u‖)`. -/
+  ‖spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u‖ + ‖valueL u‖)`. -/
 theorem exists_norm_le_euclideanParabolicOperatorL_add_norm_valueL_global
     (hα₀ : 0 < α) (hα₁ : α < 1) {lam Lam K : ℝ} (hlam : 0 < lam) (hK : 0 ≤ K) :
     ∃ C : ℝ, 0 < C ∧ ∀ {t₀ t₁ : ℝ} (ht : t₀ < t₁)
@@ -518,7 +518,7 @@ theorem exists_norm_le_euclideanParabolicOperatorL_add_norm_valueL_global
       ‖c‖ ≤ K →
       ∀ u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht,
         ‖u‖ ≤ C * (‖euclideanParabolicOperatorL hα₁.le a b c u‖ +
-          ‖u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩‖ + ‖valueL u‖) := by
+          ‖spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u‖ + ‖valueL u‖) := by
   obtain ⟨C₂, hC₂_pos, hC₂_est⟩ :=
     exists_norm_le_euclideanParabolicOperatorL_add_norm_valueL
       (ι := ι) hα₀ hα₁ (Lam := Lam) hlam hK (T_max := 2) zero_le_two
@@ -552,7 +552,7 @@ theorem exists_norm_le_euclideanParabolicOperatorL_add_norm_valueL_global
       nlinarith [mul_le_mul h1 h2 zero_le_one (by positivity)]
     exact hu.trans (mul_le_mul_of_nonneg_right hC₂_le (by positivity))
   · set RHS := ‖euclideanParabolicOperatorL hα₁.le a b c u‖ +
-      ‖u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩‖ + ‖valueL u‖
+      ‖spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u‖ + ‖valueL u‖
     have hpatch : ‖u‖ ≤ P_fac * (5 * C₂ * (D_glob * RHS + η * ‖u‖)) := by
       rw [hP_def]
       refine norm_le_of_forall_eqOn_ball hr_patch fun p₀ ↦ ?_
@@ -581,7 +581,7 @@ example [Nontrivial ι] (hα₀ : 0 < α) (hα₁ : α < 1) :
         IsUniformlyParabolic a 1 1 ∧
         u (slabMk x ⟨0, left_mem_Icc.2 hT.le⟩) = 1 ∧
         u (slabMk y ⟨T, right_mem_Icc.2 hT.le⟩) = 1 ∧
-        ‖u‖ ≤ C * (‖u.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖ + ‖valueL u‖) := by
+        ‖u‖ ≤ C * (‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ u‖ + ‖valueL u‖) := by
   obtain ⟨i, j, hij⟩ := exists_pair_ne ι
   have hxy : (EuclideanSpace.single i (1 : ℝ)) ≠ EuclideanSpace.single j (1 : ℝ) := by
     intro heq

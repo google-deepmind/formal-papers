@@ -1,9 +1,7 @@
 module
 
+public import PaperLib.Combinatorics.Digraph.PathHomology
 public import Mathlib.Algebra.DirectSum.Module
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.Combinatorics.Digraph.Basic
-public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 
 import Mathlib.Algebra.BigOperators.Fin
@@ -46,16 +44,21 @@ associative graded path join algebra, and the canonical Euclidean path inner pro
 - `PathComplex.pathInner`, `PathComplex.pathInner_elemPath`, `PathComplex.pathInner_symm`,
   `PathComplex.pathInner_self_nonneg`, `PathComplex.pathInner_self_eq_zero_iff`,
   `PathComplex.pathInner_elemPath_prod`, `PathComplex.pathInner_pathJoin`
+
+## References
+
+* Shiquan Ren, *Simplicial-like Identities for The Paths and The Regular Paths on Discrete
+  Sets*, arXiv:2107.09868 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace PathComplex
 
 /-! ### Elementary paths, digraph path complexes, and $n$-path spaces -/
 
 /-- An elementary $n$-path on $V$ is an $(n + 1)$-tuple $\mathrm{Fin}(n + 1) \to V$. -/
-abbrev ElementaryPath (V : Type*) (n : ℕ) := Fin (n + 1) → V
+abbrev ElementaryPath (V : Type*) (n : ℕ) := PathHomology.ElementaryPath V n
 
 /-- A path complex on $V$ is a graded collection of elementary $n$-paths closed under deleting
 the first or last vertex. -/
@@ -72,7 +75,7 @@ structure Complex (V : Type*) where
     p ∈ carrier (n + 1) → (fun i : Fin (n + 1) ↦ p i.succ) ∈ carrier n
 
 /-- The universal path complex on $V$ containing all elementary $n$-paths in every degree. -/
-def Complex.universal (V : Type*) : Complex V where
+@[expose] def Complex.universal (V : Type*) : Complex V where
   carrier _ := Set.univ
   front_mem _ := Set.mem_univ _
   back_mem _ := Set.mem_univ _
@@ -83,7 +86,7 @@ theorem Complex.mem_universal {V : Type*} {n : ℕ} (p : ElementaryPath V n) :
 
 /-- The path complex of a directed graph `D : Digraph V`, whose allowed $n$-paths are all directed
 walks of length $n$ in `D`. -/
-def Complex.ofDigraph {V : Type*} (D : Digraph V) : Complex V where
+@[expose] def Complex.ofDigraph {V : Type*} (D : Digraph V) : Complex V where
   carrier n := {p : ElementaryPath V n | ∀ i : Fin n, D.Adj (p i.castSucc) (p i.succ)}
   front_mem {_} {p} hp i := by
     dsimp only
@@ -96,11 +99,13 @@ def Complex.ofDigraph {V : Type*} (D : Digraph V) : Complex V where
 
 @[simp, grind =]
 theorem Complex.mem_ofDigraph {V : Type*} (D : Digraph V) {n : ℕ} (p : ElementaryPath V n) :
-    p ∈ (Complex.ofDigraph D).carrier n ↔ ∀ i : Fin n, D.Adj (p i.castSucc) (p i.succ) := Iff.rfl
+    p ∈ (Complex.ofDigraph D).carrier n ↔
+      ∀ i : Fin n, D.Adj (p i.castSucc) (p i.succ) := Iff.rfl
 
 /-- Subgraph inclusion `D₁ ≤ D₂` induces degreewise inclusion of digraph path complexes. -/
 theorem Complex.ofDigraph_mono {V : Type*} {D₁ D₂ : Digraph V} (h : D₁ ≤ D₂) (n : ℕ) :
-    (Complex.ofDigraph D₁).carrier n ⊆ (Complex.ofDigraph D₂).carrier n := fun _ hp i ↦ h (hp i)
+    (Complex.ofDigraph D₁).carrier n ⊆ (Complex.ofDigraph D₂).carrier n :=
+  fun _ hp i ↦ h (hp i)
 
 /-- The path complex of the complete digraph `⊤ : Digraph V` equals `Complex.universal V`. -/
 @[simp, grind =]
@@ -108,14 +113,14 @@ theorem Complex.ofDigraph_top (V : Type*) :
     Complex.ofDigraph (⊤ : Digraph V) = Complex.universal V := by ext n p; simp [Digraph.top_adj]
 
 /-- The space $\Lambda_n(V)$ of formal $\mathbb{R}$-linear combinations of elementary $n$-paths. -/
-abbrev PathSpace (V : Type*) (n : ℕ) := (Fin (n + 1) → V) →₀ ℝ
+abbrev PathSpace (V : Type*) (n : ℕ) := PathHomology.PathSpace ℝ V n
 
 /-- The space $\Lambda_{-1}(V)$ of formal $\mathbb{R}$-linear combinations of the empty path. -/
 abbrev EmptyPathSpace (V : Type*) := (Fin 0 → V) →₀ ℝ
 
 /-- The $\mathbb{Z}$-indexed family of augmented path spaces $\Lambda_k(V)$, equal to
 $\Lambda_n(V)$ for $k = n \ge 0$, $\Lambda_{-1}(V)$ for $k = -1$, and $\{0\}$ for $k \le -2$. -/
-def PathSpaceAt (V : Type*) : ℤ → Type _
+@[expose] def PathSpaceAt (V : Type*) : ℤ → Type _
   | Int.ofNat n => PathSpace V n
   | Int.negSucc 0 => EmptyPathSpace V
   | Int.negSucc (_ + 1) => PUnit
@@ -137,7 +142,7 @@ noncomputable instance instModulePathSpaceAt (V : Type*) (k : ℤ) : Module ℝ 
 
 /-- Canonical $\mathbb{R}$-linear equivalence `PathSpaceAt V i ≃ₗ[ℝ] PathSpaceAt V j`
 for $i = j$. -/
-noncomputable def pathSpaceAtCast {V : Type*} {i j : ℤ} (h : i = j) :
+@[expose] noncomputable def pathSpaceAtCast {V : Type*} {i j : ℤ} (h : i = j) :
     PathSpaceAt V i ≃ₗ[ℝ] PathSpaceAt V j where
   toFun x := h ▸ x
   invFun x := h.symm ▸ x
@@ -152,7 +157,8 @@ theorem pathSpaceAtCast_def {V : Type*} {i j : ℤ} (h : i = j) (x : PathSpaceAt
 @[simp, grind =] theorem pathSpaceAtCast_rfl {V : Type*} {i : ℤ} (x : PathSpaceAt V i) :
     pathSpaceAtCast (rfl : i = i) x = x := rfl
 
-@[simp, grind =] theorem pathSpaceAtCast_trans {V : Type*} {i j k : ℤ} (h₁ : j = k) (h₂ : i = j)
+@[simp, grind =] theorem pathSpaceAtCast_trans {V : Type*} {i j k : ℤ}
+    (h₁ : j = k) (h₂ : i = j)
     (x : PathSpaceAt V i) :
     pathSpaceAtCast h₁ (pathSpaceAtCast h₂ x) = pathSpaceAtCast (h₂.trans h₁) x := by
   subst h₁ h₂; rfl
@@ -160,8 +166,9 @@ theorem pathSpaceAtCast_def {V : Type*} {i j : ℤ} (h : i = j) (x : PathSpaceAt
 @[simp, grind =] theorem pathSpaceAtCast_symm_apply {V : Type*} {i j : ℤ} (h : i = j)
     (y : PathSpaceAt V j) : (pathSpaceAtCast h).symm y = pathSpaceAtCast h.symm y := by subst h; rfl
 
-/-- Canonical $\mathbb{R}$-linear equivalence `PathSpace V m ≃ₗ[ℝ] PathSpaceAt V (Int.ofNat m)`. -/
-noncomputable def pathSpaceAtOfNat (V : Type*) (m : ℕ) :
+/-- Canonical $\mathbb{R}$-linear equivalence
+`PathSpace V m ≃ₗ[ℝ] PathSpaceAt V (Int.ofNat m)`. -/
+@[expose] noncomputable def pathSpaceAtOfNat (V : Type*) (m : ℕ) :
     PathSpace V m ≃ₗ[ℝ] PathSpaceAt V (Int.ofNat m) := LinearEquiv.refl ℝ (PathSpace V m)
 
 theorem pathSpaceAtOfNat_def (V : Type*) (m : ℕ) (x : PathSpace V m) :
@@ -169,21 +176,24 @@ theorem pathSpaceAtOfNat_def (V : Type*) (m : ℕ) (x : PathSpace V m) :
 
 /-- Canonical $\mathbb{R}$-linear equivalence
 `EmptyPathSpace V ≃ₗ[ℝ] PathSpaceAt V (Int.negSucc 0)`. -/
-noncomputable def pathSpaceAtNegOne (V : Type*) :
-    EmptyPathSpace V ≃ₗ[ℝ] PathSpaceAt V (Int.negSucc 0) := LinearEquiv.refl ℝ (EmptyPathSpace V)
+@[expose] noncomputable def pathSpaceAtNegOne (V : Type*) :
+    EmptyPathSpace V ≃ₗ[ℝ] PathSpaceAt V (Int.negSucc 0) :=
+  LinearEquiv.refl ℝ (EmptyPathSpace V)
 
 theorem pathSpaceAtNegOne_def (V : Type*) (x : EmptyPathSpace V) : pathSpaceAtNegOne V x = x := rfl
 
 /-- Canonical $\mathbb{R}$-linear equivalence
 `PathSpace V m ≃ₗ[ℝ] PathSpaceAt V (((m + 1 : ℕ) : ℤ) - 1)`. -/
-noncomputable def pathSpaceAtSuccSubOne (V : Type*) (m : ℕ) :
+@[expose] noncomputable def pathSpaceAtSuccSubOne (V : Type*) (m : ℕ) :
     PathSpace V m ≃ₗ[ℝ] PathSpaceAt V (((m + 1 : ℕ) : ℤ) - 1) :=
   (pathSpaceAtOfNat V m).trans
-    (pathSpaceAtCast (by rw [Int.ofNat_eq_natCast]; omega : Int.ofNat m = ((m + 1 : ℕ) : ℤ) - 1))
+    (pathSpaceAtCast
+      (by rw [Int.ofNat_eq_natCast]; omega : Int.ofNat m = ((m + 1 : ℕ) : ℤ) - 1))
 
 theorem pathSpaceAtSuccSubOne_def (V : Type*) (m : ℕ) (x : PathSpace V m) :
     pathSpaceAtSuccSubOne V m x =
-      pathSpaceAtCast (by rw [Int.ofNat_eq_natCast]; omega : Int.ofNat m = ((m + 1 : ℕ) : ℤ) - 1)
+      pathSpaceAtCast
+        (by rw [Int.ofNat_eq_natCast]; omega : Int.ofNat m = ((m + 1 : ℕ) : ℤ) - 1)
         (pathSpaceAtOfNat V m x) := rfl
 
 @[grind =] theorem pathSpaceAtSuccSubOne_symm_self (V : Type*) (m : ℕ) (x : PathSpace V m) :
@@ -196,7 +206,7 @@ theorem pathSpaceAtSuccSubOne_def (V : Type*) (m : ℕ) (x : PathSpace V m) :
   (pathSpaceAtSuccSubOne V m).right_inv y
 
 /-- The canonical empty path $e_\emptyset \in \Lambda_{-1}(V)$ supported on `Fin.elim0`. -/
-noncomputable def emptyPath (V : Type*) : EmptyPathSpace V := Finsupp.single Fin.elim0 1
+@[expose] noncomputable def emptyPath (V : Type*) : EmptyPathSpace V := Finsupp.single Fin.elim0 1
 
 theorem emptyPath_def (V : Type*) : emptyPath V = Finsupp.single Fin.elim0 1 := rfl
 
@@ -223,7 +233,7 @@ theorem emptyPathSpace_linearMap_ext {V : Type*} {M : Type*} [AddCommMonoid M] [
       single_eq_smul_emptyPath V p r, map_smul, h]
 
 /-- Canonical $\mathbb{R}$-linear isomorphism $\Lambda_{-1}(V) \simeq_{\mathbb{R}} \mathbb{R}$. -/
-noncomputable def emptyPathEquiv (V : Type*) : EmptyPathSpace V ≃ₗ[ℝ] ℝ where
+@[expose] noncomputable def emptyPathEquiv (V : Type*) : EmptyPathSpace V ≃ₗ[ℝ] ℝ where
   toFun ξ := ξ Fin.elim0
   invFun r := Finsupp.single Fin.elim0 r
   left_inv ξ := Finsupp.ext fun p ↦ by rw [Subsingleton.elim p Fin.elim0]; simp
@@ -242,20 +252,24 @@ theorem finrank_emptyPathSpace (V : Type*) : Module.finrank ℝ (EmptyPathSpace 
   (emptyPathEquiv V).finrank_eq.trans (Module.finrank_self ℝ)
 
 /-- The basis element $e_p \in \Lambda_n(V)$ associated to an elementary $n$-path $p$. -/
-noncomputable def elemPath {V : Type*} {n : ℕ} (p : Fin (n + 1) → V) : PathSpace V n :=
-  Finsupp.single p 1
+@[expose] noncomputable def elemPath {V : Type*} {n : ℕ} (p : Fin (n + 1) → V) :
+    PathSpace V n :=
+  PathHomology.pathBasisElem ℝ p
 
 theorem elemPath_def {V : Type*} {n : ℕ} (p : Fin (n + 1) → V) :
-    elemPath p = Finsupp.single p 1 := rfl
+    elemPath p = Finsupp.single p 1 := PathHomology.pathBasisElem_def ℝ p
 
 @[simp, grind =] theorem elemPath_apply {V : Type*} {n : ℕ} (p q : Fin (n + 1) → V)
-    [Decidable (p = q)] : elemPath p q = if p = q then 1 else 0 := Finsupp.single_apply
+    [Decidable (p = q)] : elemPath p q = if p = q then 1 else 0 := by
+  split_ifs with h
+  · exact h ▸ PathHomology.pathBasisElem_self p
+  · exact PathHomology.pathBasisElem_of_ne h
 
 theorem elemPath_apply_self {V : Type*} {n : ℕ} (p : Fin (n + 1) → V) : elemPath p p = 1 :=
-  Finsupp.single_eq_same
+  PathHomology.pathBasisElem_self p
 
 theorem elemPath_apply_of_ne {V : Type*} {n : ℕ} {p q : Fin (n + 1) → V} (h : q ≠ p) :
-    elemPath p q = 0 := Finsupp.single_eq_of_ne h
+    elemPath p q = 0 := PathHomology.pathBasisElem_of_ne h.symm
 
 theorem single_eq_smul_elemPath {V : Type*} {n : ℕ} (p : Fin (n + 1) → V) (r : ℝ) :
     Finsupp.single p r = r • elemPath p := by
@@ -266,7 +280,8 @@ theorem single_eq_smul_elemPath {V : Type*} {n : ℕ} (p : Fin (n + 1) → V) (r
     Finsupp.llift M ℝ ℝ (Fin (n + 1) → V) f (elemPath p) = f p := by simp [elemPath_def]
 
 /-- Every elementary basis vector `elemPath p` is nonzero. -/
-theorem elemPath_ne_zero {V : Type*} {n : ℕ} (p : Fin (n + 1) → V) : elemPath p ≠ 0 := fun h ↦
+theorem elemPath_ne_zero {V : Type*} {n : ℕ} (p : Fin (n + 1) → V) :
+    elemPath p ≠ 0 := fun h ↦
   one_ne_zero ((elemPath_apply_self p).symm.trans (DFunLike.congr_fun h p))
 
 /-- The map $p \mapsto e_p$ from elementary $n$-paths into $\Lambda_n(V)$ is injective. -/
@@ -283,11 +298,9 @@ theorem elemPath_injective {V : Type*} {n : ℕ} :
 /-- Two $\mathbb{R}$-linear maps out of `PathSpace V n` are equal if they agree on all
 elementary basis paths `elemPath p`. -/
 theorem pathSpace_linearMap_ext {V : Type*} {n : ℕ} {M : Type*} [AddCommMonoid M] [Module ℝ M]
-    {φ ψ : PathSpace V n →ₗ[ℝ] M} (h : ∀ p : Fin (n + 1) → V, φ (elemPath p) = ψ (elemPath p)) :
-    φ = ψ :=
-  Finsupp.lhom_ext' fun p ↦ LinearMap.ext fun r ↦ by
-    simp only [LinearMap.coe_comp, Function.comp_apply, Finsupp.lsingle_apply,
-      single_eq_smul_elemPath p r, map_smul, h p]
+    {φ ψ : PathSpace V n →ₗ[ℝ] M}
+    (h : ∀ p : Fin (n + 1) → V, φ (elemPath p) = ψ (elemPath p)) : φ = ψ :=
+  PathHomology.pathSpace_linearMap_ext h
 
 /-- When $V$ is finite, the dimension of $\Lambda_n(V)$ over $\mathbb{R}$ equals $|V|^{n + 1}$. -/
 theorem finrank_pathSpace (V : Type*) [Fintype V] (n : ℕ) :
@@ -298,99 +311,65 @@ theorem finrank_pathSpace (V : Type*) [Fintype V] (n : ℕ) :
 
 /-- Concatenation of an elementary $n$-path $p$ and an elementary $m$-path $q$ into an
 elementary $(n + m + 1)$-path. -/
-def appendPath {V : Type*} {n m : ℕ} (p : Fin (n + 1) → V) (q : Fin (m + 1) → V) :
-    Fin (n + m + 1 + 1) → V := fun i ↦ Fin.append p q (i.cast (by omega))
+@[expose] def appendPath {V : Type*} {n m : ℕ} (p : Fin (n + 1) → V) (q : Fin (m + 1) → V) :
+    Fin (n + m + 1 + 1) → V := PathHomology.ElementaryPath.append p q
 
 theorem appendPath_def {V : Type*} {n m : ℕ} (p : Fin (n + 1) → V) (q : Fin (m + 1) → V)
-    (i : Fin (n + m + 1 + 1)) : appendPath p q i = Fin.append p q (i.cast (by omega)) := rfl
+    (i : Fin (n + m + 1 + 1)) : appendPath p q i = Fin.append p q (i.cast (by omega)) :=
+  PathHomology.ElementaryPath.append_def p q i
 
 @[simp, grind =] theorem appendPath_castAdd {V : Type*} {n m : ℕ}
     (p : Fin (n + 1) → V) (q : Fin (m + 1) → V) (i : Fin (n + 1)) :
-    appendPath p q ((i.castAdd (m + 1)).cast (by omega)) = p i := by
-  have hcast : ((i.castAdd (m + 1)).cast (by omega : (n + 1) + (m + 1) = n + m + 1 + 1)).cast
-      (by omega : n + m + 1 + 1 = (n + 1) + (m + 1)) = i.castAdd (m + 1) := Fin.ext rfl
-  simp [appendPath_def, hcast]
+    appendPath p q ((i.castAdd (m + 1)).cast (by omega)) = p i :=
+  PathHomology.ElementaryPath.append_castAdd p q i
 
 @[simp, grind =] theorem appendPath_natAdd {V : Type*} {n m : ℕ}
     (p : Fin (n + 1) → V) (q : Fin (m + 1) → V) (j : Fin (m + 1)) :
-    appendPath p q ((Fin.natAdd (n + 1) j).cast (by omega)) = q j := by
-  have hcast : ((Fin.natAdd (n + 1) j).cast (by omega : (n + 1) + (m + 1) = n + m + 1 + 1)).cast
-      (by omega : n + m + 1 + 1 = (n + 1) + (m + 1)) = Fin.natAdd (n + 1) j := Fin.ext rfl
-  simp [appendPath_def, hcast]
+    appendPath p q ((Fin.natAdd (n + 1) j).cast (by omega)) = q j :=
+  PathHomology.ElementaryPath.append_natAdd p q j
 
 theorem appendPath_apply_lt {V : Type*} {n m : ℕ}
     (p : Fin (n + 1) → V) (q : Fin (m + 1) → V) (i : Fin (n + m + 1 + 1)) (hi : i.val < n + 1) :
-    appendPath p q i = p ⟨i.val, hi⟩ := by
-  have hcast : i.cast (by omega : n + m + 1 + 1 = (n + 1) + (m + 1)) =
-      (⟨i.val, hi⟩ : Fin (n + 1)).castAdd (m + 1) := Fin.ext rfl
-  rw [appendPath_def, hcast, Fin.append_left]
+    appendPath p q i = p ⟨i.val, hi⟩ :=
+  PathHomology.ElementaryPath.append_apply_lt p q i hi
 
 theorem appendPath_apply_ge {V : Type*} {n m : ℕ}
-    (p : Fin (n + 1) → V) (q : Fin (m + 1) → V) (i : Fin (n + m + 1 + 1)) (hi : n + 1 ≤ i.val) :
-    appendPath p q i = q ⟨i.val - (n + 1), by have := i.isLt; omega⟩ := by
-  have hcast : i.cast (by omega : n + m + 1 + 1 = (n + 1) + (m + 1)) =
-      Fin.natAdd (n + 1) ⟨i.val - (n + 1), by have := i.isLt; omega⟩ :=
-    Fin.ext (by simp [Nat.add_sub_of_le hi])
-  rw [appendPath_def, hcast, Fin.append_right]
+    (p : Fin (n + 1) → V) (q : Fin (m + 1) → V) (i : Fin (n + m + 1 + 1))
+    (hi : n + 1 ≤ i.val) :
+    appendPath p q i = q ⟨i.val - (n + 1), by have := i.isLt; omega⟩ :=
+  PathHomology.ElementaryPath.append_apply_ge p q i hi
 
 /-- Associativity of elementary path concatenation up to index reassociation `Fin.cast`. -/
 theorem appendPath_assoc {V : Type*} {n m k : ℕ}
     (p : Fin (n + 1) → V) (q : Fin (m + 1) → V) (r : Fin (k + 1) → V) :
-    appendPath (appendPath p q) r = (appendPath p (appendPath q r)) ∘ Fin.cast (by omega) := by
-  ext i; simp only [Function.comp_apply]
-  have hi_lt := i.isLt
-  by_cases hi₁ : i.val < n + 1
-  · have hi₁' : (i.cast (by omega : (n + m + 1) + k + 1 + 1 = n + (m + k + 1) + 1 + 1)).val <
-        n + 1 := by rw [Fin.val_cast]; exact hi₁
-    have hi₂ : i.val < (n + m + 1) + 1 := by omega
-    rw [appendPath_apply_lt (appendPath p q) r i hi₂,
-      appendPath_apply_lt p q ⟨i.val, hi₂⟩ hi₁, appendPath_apply_lt p (appendPath q r) _ hi₁']
-    congr 1
-  · have hi₁' : n + 1 ≤
-        (i.cast (by omega : (n + m + 1) + k + 1 + 1 = n + (m + k + 1) + 1 + 1)).val := by
-      rw [Fin.val_cast]; omega
-    rw [appendPath_apply_ge p (appendPath q r) _ hi₁']; dsimp only [Fin.val_cast]
-    by_cases hi₂ : i.val < (n + m + 1) + 1
-    · rw [appendPath_apply_lt (appendPath p q) r i hi₂,
-        appendPath_apply_ge p q ⟨i.val, hi₂⟩ (by dsimp only; omega),
-        appendPath_apply_lt q r _ (by dsimp only; omega)]
-    · rw [appendPath_apply_ge (appendPath p q) r i (by omega),
-        appendPath_apply_ge q r _ (by dsimp only; omega)]
-      congr 1; ext; simp; omega
+    appendPath (appendPath p q) r = (appendPath p (appendPath q r)) ∘ Fin.cast (by omega) :=
+  PathHomology.ElementaryPath.append_assoc p q r
 
 /-- Concatenation of elementary paths is injective in both factors. -/
 theorem appendPath_injective {V : Type*} {n m : ℕ} :
     Function.Injective (fun pq : ElementaryPath V n × ElementaryPath V m ↦
-      appendPath pq.1 pq.2) := by
-  rintro ⟨p₁, q₁⟩ ⟨p₂, q₂⟩ h; ext i
-  · have hi := congr_fun h ((i.castAdd (m + 1)).cast (by omega))
-    change appendPath p₁ q₁ _ = appendPath p₂ q₂ _ at hi
-    rwa [appendPath_castAdd, appendPath_castAdd] at hi
-  · have hj := congr_fun h ((Fin.natAdd (n + 1) i).cast (by omega))
-    change appendPath p₁ q₁ _ = appendPath p₂ q₂ _ at hj
-    rwa [appendPath_natAdd, appendPath_natAdd] at hj
+      appendPath pq.1 pq.2) :=
+  PathHomology.ElementaryPath.append_injective
 
 /-- Index-reassociation equivalence between elementary paths of equal degree. -/
-def elemPathCast {V : Type*} {n m : ℕ} (h : n = m) : ElementaryPath V n ≃ ElementaryPath V m where
-  toFun p i := p (i.cast (by omega))
-  invFun q i := q (i.cast (by omega))
-  left_inv _ := by ext; rfl
-  right_inv _ := by ext; rfl
+@[expose] def elemPathCast {V : Type*} {n m : ℕ} (h : n = m) :
+    ElementaryPath V n ≃ ElementaryPath V m :=
+  PathHomology.ElementaryPath.castEquiv h
 
 @[simp, grind =] theorem elemPathCast_apply {V : Type*} {n m : ℕ} (h : n = m)
     (p : ElementaryPath V n) (i : Fin (m + 1)) : elemPathCast h p i = p (i.cast (by omega)) := rfl
 
 /-- Canonical $\mathbb{R}$-linear equivalence between `PathSpace V n` and `PathSpace V m`
 induced by an equality of degrees $n = m$. -/
-noncomputable def pathSpaceCast {V : Type*} {n m : ℕ} (h : n = m) :
-    PathSpace V n ≃ₗ[ℝ] PathSpace V m := Finsupp.domLCongr (elemPathCast h)
+@[expose] noncomputable def pathSpaceCast {V : Type*} {n m : ℕ} (h : n = m) :
+    PathSpace V n ≃ₗ[ℝ] PathSpace V m := PathHomology.pathSpaceCast ℝ h
 
 @[simp, grind =] theorem pathSpaceCast_elemPath {V : Type*} {n m : ℕ} (h : n = m)
-    (p : Fin (n + 1) → V) : pathSpaceCast h (elemPath p) = elemPath (elemPathCast h p) := by
-  subst h; ext q; simp [pathSpaceCast, elemPathCast, elemPath_def]
+    (p : Fin (n + 1) → V) : pathSpaceCast h (elemPath p) = elemPath (elemPathCast h p) :=
+  PathHomology.pathSpaceCast_pathBasisElem ℝ h p
 
 @[simp, grind =] theorem pathSpaceCast_rfl {V : Type*} {n : ℕ} (ξ : PathSpace V n) :
-    pathSpaceCast (rfl : n = n) ξ = ξ := by ext p; simp [pathSpaceCast, elemPathCast]
+    pathSpaceCast (rfl : n = n) ξ = ξ := PathHomology.pathSpaceCast_rfl ℝ ξ
 
 private theorem pathSpaceCast_heq {V : Type*} {n m : ℕ} (h : n = m) (ξ : PathSpace V n) :
     HEq (pathSpaceCast h ξ) ξ := by subst h; rw [pathSpaceCast_rfl]
@@ -398,43 +377,24 @@ private theorem pathSpaceCast_heq {V : Type*} {n m : ℕ} (h : n = m) (ξ : Path
 /-- The $\mathbb{R}$-bilinear path join product
 $\Lambda_n(V) \otimes_{\mathbb{R}} \Lambda_m(V) \to \Lambda_{n + m + 1}(V)$ extending
 $e_p \cdot e_q = e_{p \cdot q}$ on elementary paths. -/
-noncomputable def pathJoin {V : Type*} {n m : ℕ} :
+@[expose] noncomputable def pathJoin {V : Type*} {n m : ℕ} :
     PathSpace V n →ₗ[ℝ] PathSpace V m →ₗ[ℝ] PathSpace V (n + m + 1) :=
-  Finsupp.llift (PathSpace V m →ₗ[ℝ] PathSpace V (n + m + 1)) ℝ ℝ (Fin (n + 1) → V)
-    fun p ↦ Finsupp.llift (PathSpace V (n + m + 1)) ℝ ℝ (Fin (m + 1) → V)
-      fun q ↦ elemPath (appendPath p q)
+  PathHomology.pathJoin ℝ
 
 @[simp, grind =] theorem pathJoin_elemPath {V : Type*} {n m : ℕ}
     (p : Fin (n + 1) → V) (q : Fin (m + 1) → V) :
-    pathJoin (elemPath p) (elemPath q) = elemPath (appendPath p q) := by
-  rw [pathJoin, llift_elemPath, llift_elemPath]
+    pathJoin (elemPath p) (elemPath q) = elemPath (appendPath p q) :=
+  PathHomology.pathJoin_pathBasisElem ℝ p q
 
 /-- Associativity of `pathJoin` up to canonical degree reassociation `pathSpaceCast`. -/
 theorem pathJoin_assoc {V : Type*} {n m k : ℕ}
     (ξ : PathSpace V n) (η : PathSpace V m) (ζ : PathSpace V k) :
     pathSpaceCast (by omega : (n + m + 1) + k + 1 = n + (m + k + 1) + 1)
-      (pathJoin (pathJoin ξ η) ζ) = pathJoin ξ (pathJoin η ζ) := by
-  induction ξ using Finsupp.induction_linear with
-  | zero => simp
-  | add _ _ ih₁ ih₂ => simp only [map_add, LinearMap.add_apply, ih₁, ih₂]
-  | single p a =>
-    induction η using Finsupp.induction_linear with
-    | zero => simp
-    | add _ _ ih₁ ih₂ => simp only [map_add, LinearMap.add_apply, ih₁, ih₂]
-    | single q b =>
-      induction ζ using Finsupp.induction_linear with
-      | zero => simp
-      | add _ _ ih₁ ih₂ => simp only [map_add, ih₁, ih₂]
-      | single r c =>
-        rw [single_eq_smul_elemPath p a, single_eq_smul_elemPath q b, single_eq_smul_elemPath r c]
-        simp only [map_smul, LinearMap.smul_apply, pathJoin_elemPath, pathSpaceCast_elemPath]
-        have heq : elemPathCast (by omega : (n + m + 1) + k + 1 = n + (m + k + 1) + 1)
-            (appendPath (appendPath p q) r) = appendPath p (appendPath q r) := by
-          ext i; exact congr_fun (appendPath_assoc p q r) (i.cast (by omega))
-        rw [heq]
+      (pathJoin (pathJoin ξ η) ζ) = pathJoin ξ (pathJoin η ζ) :=
+  PathHomology.pathJoin_assoc ℝ ξ η ζ
 
 /-- Scalar action composed with `pathSpaceAtCast` on `PathSpaceAt`. -/
-protected noncomputable def scalePathSpaceAt {V : Type*} {i j : ℤ} (h : j = i) :
+@[expose] protected noncomputable def scalePathSpaceAt {V : Type*} {i j : ℤ} (h : j = i) :
     ℝ →ₗ[ℝ] PathSpaceAt V j →ₗ[ℝ] PathSpaceAt V i :=
   LinearMap.mk₂ ℝ (fun r x ↦ pathSpaceAtCast h (r • x))
     (fun _ _ _ ↦ by simp [add_smul]) (fun _ _ _ ↦ by simp [smul_smul])
@@ -443,11 +403,12 @@ protected noncomputable def scalePathSpaceAt {V : Type*} {i j : ℤ} (h : j = i)
 /-- The $\mathbb{Z}$-graded path join pairing
 $\Lambda_i(V) \otimes_{\mathbb{R}} \Lambda_j(V) \to \Lambda_{i + j + 1}(V)$ extending `pathJoin`
 so that `emptyPath V` in degree $-1$ acts as both left and right identity. -/
-noncomputable def pathJoinAt (V : Type*) :
-    (i j : ℤ) → PathSpaceAt V i →ₗ[ℝ] PathSpaceAt V j →ₗ[ℝ] PathSpaceAt V (i + j + 1)
+@[expose] noncomputable def pathJoinAt (V : Type*) : (i j : ℤ) →
+    PathSpaceAt V i →ₗ[ℝ] PathSpaceAt V j →ₗ[ℝ] PathSpaceAt V (i + j + 1)
   | Int.ofNat _, Int.ofNat _ => pathJoin
   | Int.negSucc 0, Int.ofNat m =>
-      (PathComplex.scalePathSpaceAt (by omega : Int.ofNat m = Int.negSucc 0 + Int.ofNat m + 1)).comp
+      (PathComplex.scalePathSpaceAt
+          (by omega : Int.ofNat m = Int.negSucc 0 + Int.ofNat m + 1)).comp
         ((emptyPathEquiv V).toLinearMap.comp (pathSpaceAtNegOne V).symm.toLinearMap)
   | Int.ofNat n, Int.negSucc 0 =>
       LinearMap.mk₂ ℝ
@@ -466,7 +427,8 @@ noncomputable def pathJoinAt (V : Type*) :
   | Int.negSucc 0, Int.negSucc (_ + 1) => 0
 
 @[simp, grind =] theorem pathJoinAt_ofNat_ofNat (V : Type*) (n m : ℕ)
-    (ξ : PathSpace V n) (η : PathSpace V m) : pathJoinAt V (n : ℤ) (m : ℤ) ξ η = pathJoin ξ η := rfl
+    (ξ : PathSpace V n) (η : PathSpace V m) :
+    pathJoinAt V (n : ℤ) (m : ℤ) ξ η = pathJoin ξ η := rfl
 
 theorem pathJoinAt_negOne_ofNat (V : Type*) (m : ℕ)
     (ξ : PathSpaceAt V (Int.negSucc 0)) (η : PathSpaceAt V (Int.ofNat m)) :
@@ -526,7 +488,7 @@ theorem pathJoinAt_emptyPath_right (V : Type*) (i : ℤ) (ξ : PathSpaceAt V i) 
 
 /-- The direct-sum graded path algebra $\Lambda_*(V) = \bigoplus_{n \in \mathbb{N}} \Lambda_n(V)$
 equipped with the associative non-unital multiplication induced by `pathJoin`. -/
-def GradedPathSpace (V : Type*) := DirectSum ℕ (fun n ↦ PathSpace V n)
+@[expose] def GradedPathSpace (V : Type*) := DirectSum ℕ (fun n ↦ PathSpace V n)
 
 /-- Additive commutative group structure on `GradedPathSpace V`. -/
 noncomputable instance instAddCommGroupGradedPathSpace (V : Type*) :
@@ -539,12 +501,13 @@ noncomputable instance instModuleGradedPathSpace (V : Type*) :
   inferInstanceAs (Module ℝ (DirectSum ℕ (fun n ↦ PathSpace V n)))
 
 /-- Canonical $\mathbb{R}$-linear inclusion $\Lambda_n(V) \to \Lambda_*(V)$ of degree $n$. -/
-noncomputable def gradedPathOf (V : Type*) (n : ℕ) : PathSpace V n →ₗ[ℝ] GradedPathSpace V :=
+@[expose] noncomputable def gradedPathOf (V : Type*) (n : ℕ) :
+    PathSpace V n →ₗ[ℝ] GradedPathSpace V :=
   DirectSum.lof ℝ ℕ (fun k ↦ PathSpace V k) n
 
 /-- Universal $\mathbb{R}$-linear map out of `GradedPathSpace V` induced by degreewise maps. -/
-noncomputable def gradedPathToModule {V : Type*} {M : Type*} [AddCommMonoid M] [Module ℝ M]
-    (φ : ∀ n, PathSpace V n →ₗ[ℝ] M) : GradedPathSpace V →ₗ[ℝ] M :=
+@[expose] noncomputable def gradedPathToModule {V : Type*} {M : Type*} [AddCommMonoid M]
+    [Module ℝ M] (φ : ∀ n, PathSpace V n →ₗ[ℝ] M) : GradedPathSpace V →ₗ[ℝ] M :=
   DirectSum.toModule ℝ ℕ M φ
 
 @[simp, grind =] theorem gradedPathToModule_of {V : Type*} {M : Type*} [AddCommMonoid M]
@@ -560,10 +523,11 @@ theorem gradedPathSpace_linearMap_ext {V : Type*} {M : Type*} [AddCommMonoid M] 
   DirectSum.linearMap_ext ℝ h
 
 /-- Bilinear multiplication map on `GradedPathSpace V` induced by `pathJoin`. -/
-protected noncomputable def gradedPathMul (V : Type*) :
+@[expose] protected noncomputable def gradedPathMul (V : Type*) :
     GradedPathSpace V →ₗ[ℝ] GradedPathSpace V →ₗ[ℝ] GradedPathSpace V :=
   gradedPathToModule fun n ↦
-    { toFun := fun ξ ↦ gradedPathToModule fun m ↦ (gradedPathOf V (n + m + 1)).comp (pathJoin ξ)
+    { toFun := fun ξ ↦
+        gradedPathToModule fun m ↦ (gradedPathOf V (n + m + 1)).comp (pathJoin ξ)
       map_add' := fun _ _ ↦ gradedPathSpace_linearMap_ext fun _ ↦
         LinearMap.ext fun _ ↦ by simp [map_add]
       map_smul' := fun _ _ ↦ gradedPathSpace_linearMap_ext fun _ ↦
@@ -645,108 +609,46 @@ theorem gradedPathJoin_assoc (V : Type*) (x y z : GradedPathSpace V) : (x * y) *
 /-! ### Canonical Euclidean inner product on path spaces -/
 
 /-- Canonical Euclidean inner product on $\Lambda_n(V)$ making elementary $n$-paths orthonormal. -/
-noncomputable def pathInner (V : Type*) (n : ℕ) :
-    PathSpace V n →ₗ[ℝ] PathSpace V n →ₗ[ℝ] ℝ where
-  toFun ξ :=
-    { toFun := fun η ↦ ξ.sum fun p a ↦ a * η p
-      map_add' := fun _ _ ↦ by simp only [Finsupp.coe_add, Pi.add_apply, mul_add, Finsupp.sum_add]
-      map_smul' := fun _ _ ↦ by
-        simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-        rw [Finsupp.mul_sum]; refine Finset.sum_congr rfl fun _ _ ↦ ?_; ring }
-  map_add' _ _ := LinearMap.ext fun η ↦ by
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply]
-    exact Finsupp.sum_add_index' (fun p ↦ zero_mul (η p)) (fun p a b ↦ add_mul a b (η p))
-  map_smul' _ _ := LinearMap.ext fun η ↦ by
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, RingHom.id_apply, LinearMap.smul_apply,
-      smul_eq_mul]
-    rw [Finsupp.sum_smul_index' (fun p ↦ zero_mul (η p)), Finsupp.mul_sum]
-    refine Finset.sum_congr rfl fun _ _ ↦ ?_; ring
+@[expose] noncomputable def pathInner (V : Type*) (n : ℕ) :
+    PathSpace V n →ₗ[ℝ] PathSpace V n →ₗ[ℝ] ℝ :=
+  PathHomology.pathInner V n
 
 /-- Coordinate sum formula for `PathComplex.pathInner`. -/
 theorem pathInner_apply (V : Type*) (n : ℕ) (ξ η : PathSpace V n) :
-    pathInner V n ξ η = ξ.sum fun p a ↦ a * η p := by simp [pathInner]
+    pathInner V n ξ η = ξ.sum fun p a ↦ a * η p :=
+  PathHomology.pathInner_apply V n ξ η
 
 @[simp, grind =] theorem pathInner_elemPath {V : Type*} {n : ℕ} (p q : Fin (n + 1) → V)
-    [Decidable (p = q)] : pathInner V n (elemPath p) (elemPath q) = if p = q then 1 else 0 := by
-  rw [pathInner_apply, elemPath_def, Finsupp.sum_single_index (zero_mul (elemPath q p)), one_mul]
-  by_cases hpq : p = q
-  · subst hpq; rw [elemPath_apply_self, ite_eq_left rfl]
-  · rw [elemPath_apply_of_ne hpq, ite_eq_right hpq]
+    [Decidable (p = q)] : pathInner V n (elemPath p) (elemPath q) = if p = q then 1 else 0 :=
+  PathHomology.pathInner_pathBasisElem p q
 
 /-- Symmetry of `PathComplex.pathInner`. -/
 theorem pathInner_symm {V : Type*} {n : ℕ} (ξ η : PathSpace V n) :
-    pathInner V n ξ η = pathInner V n η ξ := by
-  induction ξ using Finsupp.induction_linear with
-  | zero => simp only [map_zero, LinearMap.zero_apply]
-  | add _ _ ih₁ ih₂ => simp only [map_add, LinearMap.add_apply, ih₁, ih₂]
-  | single p a =>
-    induction η using Finsupp.induction_linear with
-    | zero => simp only [map_zero, LinearMap.zero_apply]
-    | add _ _ ih₁ ih₂ => simp only [map_add, LinearMap.add_apply, ih₁, ih₂]
-    | single q b =>
-      rw [single_eq_smul_elemPath p a, single_eq_smul_elemPath q b]
-      simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
-      classical simp only [pathInner_elemPath]
-      by_cases hpq : p = q
-      · subst hpq; ring
-      · simp [hpq, Ne.symm hpq]
+    pathInner V n ξ η = pathInner V n η ξ :=
+  PathHomology.pathInner_symm ξ η
 
 /-- Nonnegativity of `pathInner V n ξ ξ` for all $\xi \in \Lambda_n(V)$. -/
 theorem pathInner_self_nonneg {V : Type*} {n : ℕ} (ξ : PathSpace V n) :
-    0 ≤ pathInner V n ξ ξ := by
-  rw [pathInner_apply, Finsupp.sum]; exact Finset.sum_nonneg fun p _ ↦ mul_self_nonneg (ξ p)
+    0 ≤ pathInner V n ξ ξ :=
+  PathHomology.pathInner_self_nonneg ξ
 
 /-- Positive definiteness of `PathComplex.pathInner`. -/
 theorem pathInner_self_eq_zero_iff {V : Type*} {n : ℕ} (ξ : PathSpace V n) :
-    pathInner V n ξ ξ = 0 ↔ ξ = 0 := by
-  rw [pathInner_apply, Finsupp.sum,
-    Finset.sum_eq_zero_iff_of_nonneg fun p _ ↦ mul_self_nonneg (ξ p)]
-  refine ⟨fun h ↦ Finsupp.ext fun p ↦ ?_, fun h ↦ by simp [h]⟩
-  by_cases hp : p ∈ ξ.support
-  · exact mul_self_eq_zero.mp (h p hp)
-  · exact Finsupp.notMem_support_iff.mp hp
+    pathInner V n ξ ξ = 0 ↔ ξ = 0 :=
+  PathHomology.pathInner_self_eq_zero_iff ξ
 
 /-- Vertex-wise product formula for the inner product of two elementary $n$-paths. -/
 theorem pathInner_elemPath_prod {V : Type*} {n : ℕ} (p q : Fin (n + 1) → V) [DecidableEq V] :
     pathInner V n (elemPath p) (elemPath q) =
-      ∏ i : Fin (n + 1), if p i = q i then (1 : ℝ) else 0 := by
-  rw [pathInner_elemPath]
-  split_ifs with hpq
-  · subst hpq; simp
-  · obtain ⟨i, hi⟩ := Function.ne_iff.mp hpq
-    exact (Finset.prod_eq_zero (Finset.mem_univ i) (ite_eq_right hi)).symm
+      ∏ i : Fin (n + 1), if p i = q i then (1 : ℝ) else 0 :=
+  PathHomology.pathInner_pathBasisElem_prod p q
 
 /-- Multiplicativity of `pathInner` with respect to the path join product. -/
 theorem pathInner_pathJoin {V : Type*} {n m : ℕ}
     (ξ₁ ξ₂ : PathSpace V n) (η₁ η₂ : PathSpace V m) :
     pathInner V (n + m + 1) (pathJoin ξ₁ η₁) (pathJoin ξ₂ η₂) =
-      pathInner V n ξ₁ ξ₂ * pathInner V m η₁ η₂ := by
-  induction ξ₁ using Finsupp.induction_linear with
-  | zero => simp
-  | add _ _ ih₁ ih₂ => simp only [map_add, LinearMap.add_apply, ih₁, ih₂, add_mul]
-  | single p₁ c₁ =>
-    induction ξ₂ using Finsupp.induction_linear with
-    | zero => simp
-    | add _ _ ih₁ ih₂ => simp only [map_add, LinearMap.add_apply, ih₁, ih₂, add_mul]
-    | single p₂ c₂ =>
-      induction η₁ using Finsupp.induction_linear with
-      | zero => simp
-      | add _ _ ih₁ ih₂ => simp only [map_add, LinearMap.add_apply, ih₁, ih₂, mul_add]
-      | single q₁ e₁ =>
-        induction η₂ using Finsupp.induction_linear with
-        | zero => simp
-        | add _ _ ih₁ ih₂ => simp only [map_add, ih₁, ih₂, mul_add]
-        | single q₂ e₂ =>
-          rw [single_eq_smul_elemPath p₁ c₁, single_eq_smul_elemPath p₂ c₂,
-            single_eq_smul_elemPath q₁ e₁, single_eq_smul_elemPath q₂ e₂]
-          simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, pathJoin_elemPath]
-          classical
-          simp only [pathInner_elemPath]
-          have hiff : appendPath p₁ q₁ = appendPath p₂ q₂ ↔ p₁ = p₂ ∧ q₁ = q₂ :=
-            ⟨fun h ↦ Prod.ext_iff.mp (@appendPath_injective V n m (p₁, q₁) (p₂, q₂) h),
-              fun ⟨hp, hq⟩ ↦ hp ▸ hq ▸ rfl⟩
-          rw [ite_congr (propext hiff) (fun _ ↦ rfl) (fun _ ↦ rfl)]
-          by_cases hp : p₁ = p₂ <;> by_cases hq : q₁ = q₂ <;> simp [hp, hq]; ring
+      pathInner V n ξ₁ ξ₂ * pathInner V m η₁ η₂ :=
+  PathHomology.pathInner_pathJoin ξ₁ ξ₂ η₁ η₂
 
 /-! ### Non-vacuity and separating witnesses on `Fin 3` -/
 

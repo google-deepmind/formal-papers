@@ -52,6 +52,11 @@ convergence modulus `PaperLib.PNat.posLog p = Nat.clog 2 p` satisfying
   `PaperLib.PNat.posLog_one`, `PaperLib.PNat.posLog_two`, `PaperLib.PNat.posLog_three`,
   `PaperLib.PNat.posLog_four`, `PaperLib.PNat.posLog_five`:
   concrete exact evaluations, boundary witnesses, and separation from quadratic convergence at `0`.
+
+## References
+
+* Franziskus Wiesnet, Nils Köpp, *Limits of real numbers in the binary signed digit
+  representation*, arXiv:2103.15702 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

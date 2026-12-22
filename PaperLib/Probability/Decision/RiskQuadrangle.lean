@@ -34,6 +34,11 @@ deviation and between regret and error.
   `ProbabilityTheory.IsRegularRiskMeasure.monotone_iff_deviation_le_essSup_sub`,
   `ProbabilityTheory.IsRegularRegretMeasure.monotone_iff_error_le_abs_l2Expectation`: Parts (a) and
   (b) of the Rockafellar–Uryasev Quadrangle Theorem.
+
+## References
+
+* Anton Malandii, Stan Uryasev, *Support Vector Regression: Risk Quadrangle Framework*,
+  arXiv:2212.09178 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

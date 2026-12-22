@@ -355,7 +355,7 @@ theorem mostowskiRelIso_symm_apply (r : α → α → Prop) [WellFounded r]
 @[simp]
 theorem mostowskiCollapse_mostowskiRelIso_symm (r : α → α → Prop) [WellFounded r]
     [∀ a, Small.{u} {b : α // r b a}] [Relation.IsExtensional r] (z : mostowskiImage.{u} r) :
-    mostowskiCollapse.{u} r ((mostowskiRelIso.{u} r).symm z) = z.1 :=
+    mostowskiCollapse.{u} r ((mostowskiRelIso.{u} r).symm z) = z.val :=
   congrArg Subtype.val ((mostowskiRelIso.{u} r).apply_symm_apply z)
 
 /-- **Mostowski's $\mathcal{L}_{\in}$-isomorphism theorem (class form)**: for any extensional,
@@ -452,7 +452,7 @@ every `r`-predecessor fiber `{b : α // r b a}` is `Small.{u}`. -/
 theorem small_predecessors_of_injective_of_rel_imp_mem {r : α → α → Prop} {f : α → ZFSet.{u}}
     (hf : Function.Injective f) (hmem : ∀ ⦃a b⦄, r a b → f a ∈ f b) (a : α) :
     Small.{u} {b : α // r b a} :=
-  small_of_injective (β := f a) (f := fun b ↦ ⟨f b.1, hmem b.2⟩) fun _ _ hxy ↦
+  small_of_injective (β := f a) (f := fun b ↦ ⟨f b.val, hmem b.property⟩) fun _ _ hxy ↦
     Subtype.ext (hf (congrArg Subtype.val hxy))
 
 /-- If `f : α → ZFSet.{u}` is injective, has transitive range, and satisfies `r a b ↔ f a ∈ f b`,
@@ -477,7 +477,7 @@ theorem nonempty_relIso_transitive_zfClass_iff {r : α → α → Prop} :
     have hwf : WellFounded r := e.toRelEmbedding.wellFounded'
     have hsmall : ∀ a, Small.{u} {b : α // r b a} :=
       small_predecessors_of_injective_of_rel_imp_mem
-        (f := fun a ↦ (e a).1)
+        (f := fun a ↦ (e a).val)
         (Subtype.val_injective.comp e.injective)
         (fun a b hab ↦ e.map_rel_iff.mpr hab)
     have hext : Relation.IsExtensional r := by
@@ -582,12 +582,12 @@ theorem mostowskiImage_zfSet :
 (· ∈ M))` acts as the subtype coercion `m ↦ m.1`. -/
 theorem mostowskiCollapse_subrel_zfClass {M : ZFClass.{u}} (hM : ∀ x ∈ M, ∀ y ∈ x, y ∈ M)
     (m : M) :
-    mostowskiCollapse.{u} (Subrel (· ∈ ·) (· ∈ M)) m = m.1 := by
+    mostowskiCollapse.{u} (Subrel (· ∈ ·) (· ∈ M)) m = m.val := by
   have hsub : (Subtype.val : M → ZFSet.{u}) = mostowskiCollapse.{u} (Subrel (· ∈ ·) (· ∈ M)) :=
     eq_mostowskiCollapse_of_range_transitive
       (by
         rintro x ⟨a, rfl⟩ y hy
-        exact ⟨⟨y, hM a.1 a.2 y hy⟩, rfl⟩)
+        exact ⟨⟨y, hM a.val a.property y hy⟩, rfl⟩)
       (fun _ _ ↦ Iff.rfl)
   exact congrFun hsub.symm m
 

@@ -50,6 +50,12 @@ All results use only the standard Lean axioms (`propext`, `Classical.choice`, `Q
 * `AnalyticOnNhd.integrableOn_log_abs_unitBox_finTwo`: positive singular example on `[0, 1]^2`.
 * `Real.not_integrableOn_log_abs_expNegInvGlue`: sharpness showing smooth (`C^∞`) functions need
   not satisfy local integrability of `Real.log |f|`.
+
+## References
+
+* Linara Adilova, Henning Petzka, Asja Fischer, Bernhard C. Geiger, *Geometric and Information
+  Compression of Representations in Deep Learning*, arXiv:2606.21593 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -680,7 +686,7 @@ theorem integrableOn_log_abs_of_isCompact {n : ℕ}
     (hne : ∃ x ∈ U, f x ≠ 0) (hK : IsCompact K) (hKU : K ⊆ U) :
     IntegrableOn (fun x ↦ Real.log |f x|) K volume := by
   choose V hV_open hpV _ hV_int using
-    fun p : U ↦ hf.integrableOn_log_abs_local hU hconn hne p.2
+    fun p : U ↦ hf.integrableOn_log_abs_local hU hconn hne p.property
   have hcover : K ⊆ ⋃ p : U, V p := fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hKU hx⟩, hpV ⟨x, hKU hx⟩⟩
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun p : U ↦ V p) hV_open hcover
   have hint_union : IntegrableOn (fun x ↦ Real.log |f x|) (⋃ p ∈ t, V p) volume := by

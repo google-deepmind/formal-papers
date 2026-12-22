@@ -548,7 +548,7 @@ lemma norm_opAmplify_toMin_comp_le (m n : ℕ) (u : X →L[𝕜] E) :
 @[simp] lemma ecbNorm_toMin_comp (u : X →L[𝕜] E) :
     ((toMinCLM (𝕜 := 𝕜) (E := E)).comp u).ecbNorm = ‖u‖₊ := by
   set u' : X →L[𝕜] MinOpSpace E := (toMinCLM (𝕜 := 𝕜) (E := E)).comp u
-  have hu' : ‖u'‖₊ = ‖u‖₊ := Subtype.ext <| le_antisymm
+  have hu' : ‖u'‖₊ = ‖u‖₊ := NNReal.eq <| le_antisymm
     (u'.opNorm_le_bound (norm_nonneg u) fun x ↦ u.le_opNorm x)
     (u.opNorm_le_bound (norm_nonneg u') fun x ↦ u'.le_opNorm x)
   exact le_antisymm (iSup_le fun n ↦ by exact_mod_cast norm_opAmplify_toMin_comp_le n n u)
@@ -684,7 +684,7 @@ lemma norm_opAmplify_comp_ofMax_le (m n : ℕ) (v : E →L[𝕜] Y) :
 @[simp] lemma ecbNorm_comp_ofMax (v : E →L[𝕜] Y) :
     (v.comp (ofMaxCLM (𝕜 := 𝕜) (E := E))).ecbNorm = ‖v‖₊ := by
   set v' : MaxOpSpace E →L[𝕜] Y := v.comp (ofMaxCLM (𝕜 := 𝕜) (E := E))
-  have hv' : ‖v'‖₊ = ‖v‖₊ := Subtype.ext <| le_antisymm
+  have hv' : ‖v'‖₊ = ‖v‖₊ := NNReal.eq <| le_antisymm
     (v'.opNorm_le_bound (norm_nonneg v) fun x ↦ v.le_opNorm x.ofMax)
     (v.opNorm_le_bound (norm_nonneg v') fun w ↦ v'.le_opNorm (toMax (𝕜 := 𝕜) w))
   exact le_antisymm (iSup_le fun n ↦ by exact_mod_cast norm_opAmplify_comp_ofMax_le n n v)
@@ -1277,7 +1277,7 @@ theorem sqrt_le_norm_opAmplify_idMinToCol {n : ℕ} (hn : 1 ≤ n) :
   have _ : NeZero n := ⟨Nat.ne_of_gt hn⟩
   let b : HilbertBasis ℕ 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 2) :=
     ⟨LinearIsometryEquiv.refl 𝕜 _⟩
-  let e : Fin n → lp (fun _ : ℕ ↦ 𝕜) 2 := fun i ↦ b i.1
+  let e : Fin n → lp (fun _ : ℕ ↦ 𝕜) 2 := fun i ↦ b i.val
   have he : Orthonormal 𝕜 e := b.orthonormal.comp Fin.val Fin.val_injective
   let C : Matrix (Fin n) (Fin 1) (MinOpSpace (lp (fun _ : ℕ ↦ 𝕜) 2)) :=
     Matrix.of fun i _ ↦ toMin (𝕜 := 𝕜) (e i)

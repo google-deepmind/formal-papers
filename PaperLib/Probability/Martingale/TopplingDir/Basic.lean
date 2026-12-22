@@ -36,6 +36,11 @@ stochastic sandpiles on finite integer intervals `[[a, b]] = {a, a + 1, ..., b}`
   `ProbabilityTheory.UniformSandpile.uniformTopplingLaw`: uniform toppling directions (left, right,
   both, each with probability `1 / 3`), boundary exit indicators `Δ_L`, `Δ_R`, configuration
   increment vectors, and the induced toppling law `L_v`.
+
+## References
+
+* David Beck-Tiefenbach, Robin Kaiser, *Stochastic Sandpiles with Uniform Toppling Rule on the
+  Line*, arXiv:2603.16304 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,9 +72,9 @@ abbrev Odom (a b : ℤ) : Type := IntervalSite a b → ℕ
 @[expose] def rightSite {a b : ℤ} (hab : a ≤ b) : IntervalSite a b :=
   ⟨b, Finset.right_mem_Icc.mpr hab⟩
 
-@[simp] theorem leftSite_val {a b : ℤ} (hab : a ≤ b) : (leftSite hab).1 = a := rfl
+@[simp] theorem leftSite_val {a b : ℤ} (hab : a ≤ b) : (leftSite hab).val = a := rfl
 
-@[simp] theorem rightSite_val {a b : ℤ} (hab : a ≤ b) : (rightSite hab).1 = b := rfl
+@[simp] theorem rightSite_val {a b : ℤ} (hab : a ≤ b) : (rightSite hab).val = b := rfl
 
 /-- When `a ≤ b`, `IntervalSite a b` is nonempty. -/
 theorem nonempty_intervalSite {a b : ℤ} (hab : a ≤ b) : Nonempty (IntervalSite a b) :=
@@ -89,18 +94,18 @@ theorem card_intervalSite_pos {a b : ℤ} (hab : a ≤ b) :
 
 /-- Order-preserving translation equivalence between `[[1, b - a + 1]]` and `[[a, b]]`. -/
 @[expose] def shiftSite (a b : ℤ) : IntervalSite 1 (b - a + 1) ≃ IntervalSite a b where
-  toFun k := ⟨a + k.1 - 1, Finset.mem_Icc.mpr ⟨by have := Finset.mem_Icc.mp k.2; omega,
-    by have := Finset.mem_Icc.mp k.2; omega⟩⟩
-  invFun v := ⟨v.1 - a + 1, Finset.mem_Icc.mpr ⟨by have := Finset.mem_Icc.mp v.2; omega,
-    by have := Finset.mem_Icc.mp v.2; omega⟩⟩
+  toFun k := ⟨a + k.val - 1, Finset.mem_Icc.mpr ⟨by have := Finset.mem_Icc.mp k.property; omega,
+    by have := Finset.mem_Icc.mp k.property; omega⟩⟩
+  invFun v := ⟨v.val - a + 1, Finset.mem_Icc.mpr ⟨by have := Finset.mem_Icc.mp v.property; omega,
+    by have := Finset.mem_Icc.mp v.property; omega⟩⟩
   left_inv k := by ext; dsimp; omega
   right_inv v := by ext; dsimp; omega
 
 @[simp] theorem shiftSite_apply_val (a b : ℤ) (k : IntervalSite 1 (b - a + 1)) :
-    (shiftSite a b k).1 = a + k.1 - 1 := rfl
+    (shiftSite a b k).val = a + k.val - 1 := rfl
 
 @[simp] theorem shiftSite_symm_apply_val (a b : ℤ) (v : IntervalSite a b) :
-    ((shiftSite a b).symm v).1 = v.1 - a + 1 := rfl
+    ((shiftSite a b).symm v).val = v.val - a + 1 := rfl
 
 /-- The full configuration `𝟙_{[[a, b]]}` with `1` particle at every vertex of `[[a, b]]`. -/
 @[expose] def fullConfig (a b : ℤ) : Config a b := fun _ ↦ 1
@@ -111,13 +116,13 @@ theorem fullConfig_def (a b : ℤ) : fullConfig a b = fun _ ↦ 1 := rfl
     fullConfig a b v = 1 := rfl
 
 /-- The Dirac delta configuration `δ_i` on `[[a, b]]` for `i : ℤ` (zero when `i ∉ [[a, b]]`). -/
-@[expose] def deltaConfig (a b : ℤ) (i : ℤ) : Config a b := fun j ↦ if j.1 = i then 1 else 0
+@[expose] def deltaConfig (a b : ℤ) (i : ℤ) : Config a b := fun j ↦ if j.val = i then 1 else 0
 
 theorem deltaConfig_def (a b : ℤ) (i : ℤ) :
-    deltaConfig a b i = fun j ↦ if j.1 = i then 1 else 0 := rfl
+    deltaConfig a b i = fun j ↦ if j.val = i then 1 else 0 := rfl
 
 @[simp, grind =] theorem deltaConfig_apply (a b : ℤ) (i : ℤ) (j : IntervalSite a b) :
-    deltaConfig a b i j = if j.1 = i then 1 else 0 := rfl
+    deltaConfig a b i j = if j.val = i then 1 else 0 := rfl
 
 /-- When `i ∉ [[a, b]]`, `δ_i` is identically zero on `[[a, b]]`. -/
 theorem deltaConfig_eq_zero_of_notMem {a b i : ℤ} (hi : i ∉ Finset.Icc a b) :
@@ -125,7 +130,7 @@ theorem deltaConfig_eq_zero_of_notMem {a b i : ℤ} (hi : i ∉ Finset.Icc a b) 
   funext j
   simp only [deltaConfig_apply, Pi.zero_apply, ite_eq_right_iff]
   intro hji
-  exact absurd (hji ▸ j.2) hi
+  exact absurd (hji ▸ j.property) hi
 
 /-- Translation of `deltaConfig` along `shiftSite`. -/
 theorem deltaConfig_comp_shiftSite (a b : ℤ) (i : ℤ) (k : IntervalSite 1 (b - a + 1)) :
@@ -168,7 +173,7 @@ theorem isStable_iff_unstableSites_eq_empty {a b : ℤ} (η : Config a b) :
 
 theorem not_isStable_iff_unstableSites_nonempty {a b : ℤ} (η : Config a b) :
     ¬ IsStable η ↔ (unstableSites η).Nonempty := by
-  rw [isStable_iff_unstableSites_eq_empty, Finset.nonempty_iff_ne_empty]
+  rw [isStable_iff_unstableSites_eq_empty, ← ne_eq, Finset.ne_empty_iff_nonempty]
 
 /-- `fullConfig a b` is stable. -/
 theorem isStable_fullConfig (a b : ℤ) : IsStable (fullConfig a b) := fun _ ↦ le_rfl
@@ -262,24 +267,24 @@ theorem deltaR_le_one (d : TopplingDir) : deltaR d ≤ 1 := by cases d <;> decid
 /-- The configuration increment vector in `ℤ^{[[a, b]]}` produced by toppling `v` in direction
 `d`: `δ_{v-1} - δ_v`, `δ_{v+1} - δ_v`, or `δ_{v+1} + δ_{v-1} - 2δ_v`. -/
 @[expose] def vec (a b : ℤ) (v : IntervalSite a b) : TopplingDir → Config a b
-  | .left => deltaConfig a b (v.1 - 1) - deltaConfig a b v.1
-  | .right => deltaConfig a b (v.1 + 1) - deltaConfig a b v.1
-  | .both => deltaConfig a b (v.1 + 1) + deltaConfig a b (v.1 - 1) - 2 • deltaConfig a b v.1
+  | .left => deltaConfig a b (v.val - 1) - deltaConfig a b v.val
+  | .right => deltaConfig a b (v.val + 1) - deltaConfig a b v.val
+  | .both => deltaConfig a b (v.val + 1) + deltaConfig a b (v.val - 1) - 2 • deltaConfig a b v.val
 
 @[simp] theorem vec_left (a b : ℤ) (v : IntervalSite a b) :
-    vec a b v .left = deltaConfig a b (v.1 - 1) - deltaConfig a b v.1 := rfl
+    vec a b v .left = deltaConfig a b (v.val - 1) - deltaConfig a b v.val := rfl
 
 @[simp] theorem vec_right (a b : ℤ) (v : IntervalSite a b) :
-    vec a b v .right = deltaConfig a b (v.1 + 1) - deltaConfig a b v.1 := rfl
+    vec a b v .right = deltaConfig a b (v.val + 1) - deltaConfig a b v.val := rfl
 
 @[simp] theorem vec_both (a b : ℤ) (v : IntervalSite a b) :
     vec a b v .both =
-      deltaConfig a b (v.1 + 1) + deltaConfig a b (v.1 - 1) - 2 • deltaConfig a b v.1 := rfl
+      deltaConfig a b (v.val + 1) + deltaConfig a b (v.val - 1) - 2 • deltaConfig a b v.val := rfl
 
 /-- Off-diagonal entries of `d.vec a b v` are nonnegative. -/
 theorem vec_nonneg_of_ne {a b : ℤ} {v w : IntervalSite a b} (hvw : w ≠ v) (d : TopplingDir) :
     0 ≤ d.vec a b v w := by
-  have hne : w.1 ≠ v.1 := fun h ↦ hvw (Subtype.ext h)
+  have hne : w.val ≠ v.val := fun h ↦ hvw (Subtype.ext h)
   cases d <;> simp only [vec_left, vec_right, vec_both, Pi.sub_apply, Pi.add_apply,
     Pi.smul_apply, deltaConfig_apply, hne, ↓reduceIte, nsmul_zero, sub_zero] <;>
     split_ifs <;> omega
@@ -306,7 +311,7 @@ theorem sum_deltaConfig (a b i : ℤ) :
   · rw [Finset.sum_eq_single ⟨i, hi⟩]
     · simp
     · intro w _ hw
-      have hne : w.1 ≠ i := fun h ↦ hw (Subtype.ext h)
+      have hne : w.val ≠ i := fun h ↦ hw (Subtype.ext h)
       simp [hne]
     · intro hmem
       exact absurd (Finset.mem_univ _) hmem
@@ -317,31 +322,31 @@ theorem sum_deltaConfig (a b i : ℤ) :
 and decreases by `Δ_L` at `a` and `Δ_R` at `b`. -/
 theorem sum_vec {a b : ℤ} (v : IntervalSite a b) (d : TopplingDir) :
     ∑ w : IntervalSite a b, d.vec a b v w =
-      -(if v.1 = a then (d.deltaL : ℤ) else 0) - (if v.1 = b then (d.deltaR : ℤ) else 0) := by
-  have hv := Finset.mem_Icc.mp v.2
-  have hsub_mem : v.1 - 1 ∈ Finset.Icc a b ↔ v.1 ≠ a := by
+      -(if v.val = a then (d.deltaL : ℤ) else 0) - (if v.val = b then (d.deltaR : ℤ) else 0) := by
+  have hv := Finset.mem_Icc.mp v.property
+  have hsub_mem : v.val - 1 ∈ Finset.Icc a b ↔ v.val ≠ a := by
     simp only [Finset.mem_Icc]; omega
-  have hadd_mem : v.1 + 1 ∈ Finset.Icc a b ↔ v.1 ≠ b := by
+  have hadd_mem : v.val + 1 ∈ Finset.Icc a b ↔ v.val ≠ b := by
     simp only [Finset.mem_Icc]; omega
   cases d <;> simp only [vec_left, vec_right, vec_both, deltaL_left, deltaL_right, deltaL_both,
     deltaR_left, deltaR_right, deltaR_both, Pi.sub_apply, Pi.add_apply, two_nsmul,
     Finset.sum_sub_distrib, Finset.sum_add_distrib,
-    sum_deltaConfig, v.2, ↓reduceIte, hsub_mem, hadd_mem] <;>
+    sum_deltaConfig, v.property, ↓reduceIte, hsub_mem, hadd_mem] <;>
     split_ifs <;> omega
 
 /-- When `a < b`, the three toppling vectors at `v` are pairwise distinct. -/
 theorem vec_injective_of_lt {a b : ℤ} (hab : a < b) (v : IntervalSite a b) :
     Function.Injective (fun d : TopplingDir ↦ d.vec a b v) := by
-  have hv := Finset.mem_Icc.mp v.2
+  have hv := Finset.mem_Icc.mp v.property
   intro d₁ d₂ h
   have hself : d₁.vec a b v v = d₂.vec a b v v := congrFun h v
-  by_cases hva : v.1 = a
+  by_cases hva : v.val = a
   · have hright_mem : a + 1 ∈ Finset.Icc a b := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
     have hright : d₁.vec a b v ⟨a + 1, hright_mem⟩ = d₂.vec a b v ⟨a + 1, hright_mem⟩ :=
       congrFun h _
     cases d₁ <;> cases d₂ <;> simp [hva] at hself hright ⊢ <;> omega
-  · have hleft_mem : v.1 - 1 ∈ Finset.Icc a b := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-    have hleft : d₁.vec a b v ⟨v.1 - 1, hleft_mem⟩ = d₂.vec a b v ⟨v.1 - 1, hleft_mem⟩ :=
+  · have hleft_mem : v.val - 1 ∈ Finset.Icc a b := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+    have hleft : d₁.vec a b v ⟨v.val - 1, hleft_mem⟩ = d₂.vec a b v ⟨v.val - 1, hleft_mem⟩ :=
       congrFun h _
     cases d₁ <;> cases d₂ <;> simp at hself hleft ⊢ <;> omega
 
@@ -400,10 +405,11 @@ instance instIsProbabilityMeasureUniformTopplingLaw (a b : ℤ) (v : IntervalSit
 `δ_{v-1} - δ_v`, `δ_{v+1} - δ_v`, and `δ_{v+1} + δ_{v-1} - 2δ_v`. -/
 theorem uniformTopplingLaw_eq_average (a b : ℤ) (v : IntervalSite a b) :
     uniformTopplingLaw a b v =
-      (1 / 3 : ℝ≥0∞) • Measure.dirac (deltaConfig a b (v.1 - 1) - deltaConfig a b v.1) +
-      (1 / 3 : ℝ≥0∞) • Measure.dirac (deltaConfig a b (v.1 + 1) - deltaConfig a b v.1) +
+      (1 / 3 : ℝ≥0∞) • Measure.dirac (deltaConfig a b (v.val - 1) - deltaConfig a b v.val) +
+      (1 / 3 : ℝ≥0∞) • Measure.dirac (deltaConfig a b (v.val + 1) - deltaConfig a b v.val) +
       (1 / 3 : ℝ≥0∞) • Measure.dirac
-        (deltaConfig a b (v.1 + 1) + deltaConfig a b (v.1 - 1) - 2 • deltaConfig a b v.1) := by
+        (deltaConfig a b (v.val + 1) +
+          deltaConfig a b (v.val - 1) - 2 • deltaConfig a b v.val) := by
   ext s hs
   rw [uniformTopplingLaw, Measure.map_apply (measurable_of_countable _) hs]
   have hpre : (fun d : TopplingDir ↦ d.vec a b v) ⁻¹' s =

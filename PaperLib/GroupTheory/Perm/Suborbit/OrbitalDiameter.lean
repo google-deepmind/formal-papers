@@ -79,6 +79,8 @@ digraphs for group actions under standard Lean axioms (`propext`, `Classical.cho
 - J. D. Dixon and B. Mortimer, *Permutation Groups*, Graduate Texts in Mathematics 163,
   Springer-Verlag, New York, 1996, ISBN 978-1-4612-0731-3.
 - H. Wielandt, *Finite Permutation Groups*, Academic Press, 1964, ISBN 978-0-12-749650-4.
+* Saveliy V. Skresanov, *On a polynomial bound for the orbital diameter of primitive affine
+  groups*, arXiv:2305.03460 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

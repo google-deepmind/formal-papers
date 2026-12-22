@@ -41,6 +41,12 @@ the order-theoretic and negative-Sobolev structure of `TauCeti.Wkp` and `TauCeti
 * `TauCeti.lpToNegativeSobolev`, `TauCeti.norm_lpToNegativeSobolev_le`,
   `TauCeti.lpToNegativeSobolev_injective`, `TauCeti.lpToNegativeSobolev_denseRange`,
   `TauCeti.lpToNegativeSobolev_nonneg_iff`
+
+## References
+
+* Flank D. M. Bezerra, Silvia Sastre-Gómez, *Non-autonomous problem for a $2m$-th order
+  semilinear nonlocal parabolic equation*, arXiv:2507.20257 (2025) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -209,7 +215,7 @@ theorem Wkp.isClosed_nonneg (k : ℕ) : IsClosed {u : Wkp mu Omega p k | 0 ≤ u
 
 /-- The positive cone `{u : W^{k,p}_0(Ω, μ) | 0 ≤ u}` is norm-closed. -/
 theorem Wkp0.isClosed_nonneg (k : ℕ) : IsClosed {u : Wkp0 mu Omega p k | 0 ≤ u} :=
-  (Wkp.isClosed_nonneg (mu := mu) (Omega := Omega) (p := p) k).preimage continuous_subtype_val
+  (Wkp.isClosed_nonneg (mu := mu) (Omega := Omega) (p := p) k).preimage continuous_subtypeVal
 
 end WkpOrder
 

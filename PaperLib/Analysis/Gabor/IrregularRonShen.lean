@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Analysis.Gabor.SetFrame
 
+import Mathlib.MeasureTheory.Function.AEEqOfIntegral
+
 /-!
 # Gabor Analysis: Semi-Irregular and Regular Ron--Shen Frame Characterizations
 
@@ -20,6 +22,11 @@ concrete positive and negative indicator witnesses.
   `isGaborFrame_iff_ronShen_matrix`.
 - Concrete witnesses (`Gabor`): `semiIrregularPreGramian_indicator_Ico_half_two_norm_sq`,
   `isGaborSetFrameWithBounds_indicator_Ico_half_two`, `not_isGaborSetFrame_indicator_Ico_two_one`.
+
+## References
+
+* Yurii Belov, Aleksei Kulikov, *Gabor frames for functions supported on a semi-axis*,
+  arXiv:2505.14207 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -176,8 +183,8 @@ private lemma memLp_fiberSliceFun {β : ℝ} (hβ : 0 < β) (v : ℤ → ℂ)
     rw [ENNReal.tsum_mul_right, mul_comm, ← ofReal_measureReal hvol_E.ne, hsum_en,
       ← ENNReal.ofReal_mul measureReal_nonneg]
   have hmem : MemLp (fiberSliceFun β v E) 2 volume := by
-    rw [memLp_iff, eLpNorm_eq_eLpNorm' two_ne_zero ENNReal.ofNat_ne_top hmeas.aestronglyMeasurable,
-      eLpNorm']
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+      eLpNorm_eq_eLpNorm' two_ne_zero ENNReal.ofNat_ne_top hmeas.aestronglyMeasurable, eLpNorm']
     have hlint' : ∫⁻ a : ℝ, ‖fiberSliceFun β v E a‖ₑ ^ (2 : ℝ≥0∞).toReal ∂volume =
         ENNReal.ofReal (volume.real E * ∑' k : ℤ, ‖v k‖ ^ 2) := by
       simpa only [ENNReal.toReal_ofNat, ENNReal.rpow_two] using hlint
@@ -262,7 +269,8 @@ private lemma semiIrregular_forward_fixed_seq {g : ℝ → ℂ} (hg : MemLp g 2 
           (fun p : Λ × ℤ ↦ ‖⟪gaborFamilyLp (hg.toLp g) γ p, F_E⟫_ℂ‖ ^ 2) ∘
             fun m : ℤ ↦ (lam, m) := funext fun m ↦ by simp [gaborFamilyLp_apply, γ]
       rw [hcomp]; exact (hfx F_E).1.comp_injective hinj
-    have hcoeff_sum : Summable (fun m : ℤ ↦ ‖fourierCoeffOn (inv_pos.mpr hβ) Φ_lam m‖ ^ 2) := by
+    have hcoeff_sum : Summable (fun m : ℤ ↦ ‖AddCircle.fourierCoeffOn
+        (inv_pos.mpr hβ) Φ_lam m‖ ^ 2) := by
       rw [← (Equiv.neg ℤ).summable_iff]
       dsimp only [Φ_lam]
       simp_rw [Function.comp_def, Equiv.neg_apply, hcoeff_eq, norm_mul, norm_inner_symm F_E]

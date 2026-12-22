@@ -32,9 +32,8 @@ helpers for constructing Carmichael numbers in quadratic-residue arithmetic prog
 - `PaperLib.Nat.exists_mul_subproduct_modEq_one_and_sq`: Matomäki's quadratic-residue subgroup trick
   via the
   Baker–Schmidt theorem in a direct product of finite abelian groups $G_1 \times G_2$.
-- `PaperLib.Nat.pow_mul_choose_sub_le` and `PaperLib.Nat.card_powersetCard_filter_subset_eq`:
-  binomial subset
-  counting identities for avoiding exceptional moduli.
+- `PaperLib.Nat.pow_mul_choose_sub_le`: binomial subset counting inequality for avoiding
+  exceptional moduli.
 - `PaperLib.Nat.lcm_sub_one_le_exp`: exponential upper bound on $\mathrm{lcm}_{q \in \mathcal{Q}}(q
   - 1)$
   for shifted-smooth primes.
@@ -47,6 +46,11 @@ helpers for constructing Carmichael numbers in quadratic-residue arithmetic prog
   on the count $C(X; M, a)$ of Carmichael numbers congruent to $a \pmod M$.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Carl Pomerance, *A note on Carmichael numbers in residue classes*, arXiv:2101.09906 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -335,30 +339,6 @@ theorem pow_mul_choose_sub_le {N r s : ℕ} (hsr : s ≤ r) (hrN : r ≤ N) :
       _ = r * (N ^ s * (N - s).choose (r - s)) := by ring
       _ ≤ r * (r ^ s * N.choose r) := Nat.mul_le_mul_left _ (ih hsr')
       _ = r ^ (s + 1) * N.choose r := by ring
-
-/-- The number of $r$-element subsets of $Q$ containing a given subset $T \subseteq Q$ with
-$|T| \le r$ is $\binom{|Q| - |T|}{r - |T|}$. -/
-theorem card_powersetCard_filter_subset_eq {α : Type*} [DecidableEq α]
-    {Q T : Finset α} {r : ℕ} (hTQ : T ⊆ Q) (hTr : T.card ≤ r) :
-    ((Q.powersetCard r).filter fun S ↦ T ⊆ S).card = (Q.card - T.card).choose (r - T.card) := by
-  have hbij : ((Q.powersetCard r).filter fun S ↦ T ⊆ S).card =
-      ((Q \ T).powersetCard (r - T.card)).card := by
-    refine Finset.card_bij (fun S _ ↦ S \ T) ?_ ?_ ?_
-    · intro S hS
-      simp only [Finset.mem_filter, Finset.mem_powersetCard] at hS ⊢
-      exact ⟨Finset.sdiff_subset_sdiff hS.1.1 (Subset.refl T),
-        by rw [Finset.card_sdiff_of_subset hS.2, hS.1.2]⟩
-    · intro S₁ hS₁ S₂ hS₂ heq
-      rw [← Finset.sdiff_union_of_subset (Finset.mem_filter.mp hS₁).2, heq,
-        Finset.sdiff_union_of_subset (Finset.mem_filter.mp hS₂).2]
-    · intro U hU
-      rw [Finset.mem_powersetCard] at hU
-      have hdisj : Disjoint U T := Finset.disjoint_sdiff.symm.mono_left hU.1
-      refine ⟨U ∪ T, ?_, Finset.union_sdiff_cancel_right hdisj⟩
-      simp only [Finset.mem_filter, Finset.mem_powersetCard]
-      exact ⟨⟨Finset.union_subset (hU.1.trans Finset.sdiff_subset) hTQ,
-        by rw [Finset.card_union_of_disjoint hdisj, hU.2]; omega⟩, Finset.subset_union_right⟩
-  rw [hbij, Finset.card_powersetCard, Finset.card_sdiff_of_subset hTQ]
 
 /-- If every prime $q \in \mathcal{Q}$ satisfies $q \le Y$ and $q - 1$ is $y$-smooth (with
 $1 \le Y$ and $1 < y$), then

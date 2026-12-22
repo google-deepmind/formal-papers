@@ -58,6 +58,11 @@ on a Lorentzian manifold:
 * `TauCeti.Manifold.exists_biLip_on_compact_of_local`,
   `TauCeti.Manifold.exists_biLip_riemannianDist_on_compact`,
   `TauCeti.Manifold.exists_biLip_conformal_on_compact`
+
+## References
+
+* Annegret Burtscher, Leonardo García-Heveling, *Global Hyperbolicity through the Eyes of the
+  Null Distance*, arXiv:2209.15610 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -382,7 +387,7 @@ private theorem contMDiff_smulRight_mvfderiv {τ : X → ℝ} (hτ : ContMDiff I
   let inst2 : NormedSpace ℝ (E →L[ℝ] ℝ) := inferInstance
   let inst3 : NormedAddCommGroup (E →L[ℝ] E →L[ℝ] ℝ) := inferInstance
   let inst4 : NormedSpace ℝ (E →L[ℝ] E →L[ℝ] ℝ) := inferInstance
-  have hp := ((ContinuousLinearMap.smulRightL ℝ E (E →L[ℝ] ℝ)).contDiff.comp_contMDiffAt
+  have hp := ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E (E →L[ℝ] ℝ)).contDiff.comp_contMDiffAt
     hd₀).clm_apply hd₀
   refine hp.congr_of_eventuallyEq ?_
   filter_upwards [(trivializationAt E (TangentSpace I : X → Type _) x₀).open_baseSet.mem_nhds

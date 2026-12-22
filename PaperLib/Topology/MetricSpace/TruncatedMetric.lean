@@ -41,6 +41,8 @@ All results are proved under standard Lean axioms.
 - J. R. Munkres, *Topology*, 2nd ed., Prentice Hall, 2000, ISBN 0-13-181629-2 (standard bounded
   metric $d^*(x, y) = \min(d(x, y), 1)$).
 - R. Engelking, *General Topology*, Heldermann Verlag, 1989, ISBN 3-88538-006-4.
+* Marek Balcerzak, Ľubica Holá, Olena Karlova, Piotr Szuca, *Borel 1 type mappings and the
+  respective equi-families*, arXiv:2512.15912 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

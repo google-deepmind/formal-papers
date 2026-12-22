@@ -6,13 +6,16 @@ module
 
 public import PaperLib.Combinatorics.LatticePath.Reversal
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
-public import Mathlib.RingTheory.PowerSeries.Derivative
+public import Mathlib.RingTheory.PowerSeries.Basic
+public import TauCeti.RingTheory.PowerSeries.Expand
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Finset.NatAntidiagonal
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Nat.Choose.Basic
+import Mathlib.RingTheory.PowerSeries.Derivative
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
@@ -26,9 +29,10 @@ subdiagonal, and maximum-flaw East–North lattice paths from `(0, 0)` to `(g * 
 ## Main declarations
 
 - `Combinatorics.bizleyTerm`, `Combinatorics.bizleyPartitionWeight`, `Combinatorics.bizleyH`,
-  `Combinatorics.bizleyE`, `Combinatorics.nat_mul_bizleyTerm_eq_nat`: rational Catalan weights
-  `c_i`, partition weights `c_λ`, complete/elementary symmetric specializations `H_g` and `E_g`,
-  and integrality of `i * c_i`.
+  `Combinatorics.bizleyE`, `Combinatorics.bizleyH_eq_weightedFinsuppAntidiag`,
+  `Combinatorics.nat_mul_bizleyTerm_eq_nat`: rational Catalan weights `c_i`, partition weights
+  `c_λ`, complete/elementary symmetric specializations `H_g` and `E_g`, multiplicity-vector
+  reformulation, and integrality of `i * c_i`.
 - `Combinatorics.SubdiagonalPath`, `Combinatorics.PrimitiveSubdiagonalPath`,
   `Combinatorics.firstReturnEquiv`: first-return decomposition splitting every nonempty subdiagonal
   path into a primitive prefix and a subdiagonal suffix, tracking `nonTermBPCount`.
@@ -37,26 +41,34 @@ subdiagonal, and maximum-flaw East–North lattice paths from `(0, 0)` to `(g * 
   `Combinatorics.bizleyAltESeries`: generating series in `ℚ⟦X⟧`, finite-truncation logarithmic
   derivative `(1 - V) * d⁄dX C = d⁄dX V`, partition double-counting ODEs for `H` and `S`, and the
   symmetric-function orthogonality identity `∑ (-1)^i E_i H_{g - i} = 0`.
-- `Combinatorics.card_subdiagonal_eq_bizleyH`, `Combinatorics.card_primitiveSubdiagonal_eq_bizleyE`,
+- `Combinatorics.mul_bizleyH_eq_sum`, `Combinatorics.mul_card_subdiagonal_eq_sum`,
+  `Combinatorics.card_subdiagonal_eq_bizleyH`, `Combinatorics.card_primitiveSubdiagonal_eq_bizleyE`,
   `Combinatorics.card_maxFlawCount_eq_bizleyE`, `Combinatorics.card_hasMaxFlaws_eq_bizleyE`,
-  `Combinatorics.bizleyH_isInt`, `Combinatorics.bizleyE_isInt`: Bizley's theorems and integrality.
+  `Combinatorics.bizleyH_isNat`, `Combinatorics.bizleyE_isInt`: Bizley's recurrence, theorems, and
+  integrality.
 - `Combinatorics.bizleyH_three_two_two`, `Combinatorics.bizleyE_three_two_two`,
   `Combinatorics.bizleyH_three_two_three`, `Combinatorics.bizleyE_three_two_three`,
   `Combinatorics.card_subdiagonal_two_two_one_ne_bizleyH`: concrete `(3, 2)` evaluations and
   coprimality sharpness witness.
+
+## References
+
+* Federico Firoozi, Jonathan Jedwab, Amarpreet Rattan, *Combinatorial enumeration of lattice
+  paths by flaws with respect to a linear boundary of rational slope*, arXiv:2406.09590 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 open scoped Finset
 
 namespace Combinatorics
 
-@[expose] public section
+public section
 
 /-! ### Bizley Rational Catalan Weights and Partition Sums -/
 
 /-- The `i`-th rational Catalan term `c_i = ((i * (a + b)).choose (i * a)) / (i * (a + b))` in `ℚ`.
 -/
-def bizleyTerm (a b i : ℕ) : ℚ :=
+@[expose] def bizleyTerm (a b i : ℕ) : ℚ :=
   ((i * (a + b)).choose (i * a) : ℚ) / ((i * (a + b) : ℕ) : ℚ)
 
 /-- Definitional characterization of `bizleyTerm`. -/
@@ -70,7 +82,7 @@ theorem bizleyTerm_def (a b i : ℕ) :
 
 /-- Partition weight `c_μ = ∏_{i=1}^g c_i^{m_i} / m_i!` for `μ : g.Partition`, where `m_i` is the
 multiplicity of part `i` in `μ`. -/
-def bizleyPartitionWeight (a b g : ℕ) (μ : g.Partition) : ℚ :=
+@[expose] def bizleyPartitionWeight (a b g : ℕ) (μ : g.Partition) : ℚ :=
   ∏ i ∈ Finset.Icc 1 g, bizleyTerm a b i ^ μ.parts.count i / ((μ.parts.count i).factorial : ℚ)
 
 /-- Definitional characterization of `bizleyPartitionWeight`. -/
@@ -80,7 +92,7 @@ theorem bizleyPartitionWeight_def (a b g : ℕ) (μ : g.Partition) :
         bizleyTerm a b i ^ μ.parts.count i / ((μ.parts.count i).factorial : ℚ) := rfl
 
 /-- Bizley complete symmetric sum `H_g = ∑_{μ ⊢ g} c_μ` (`H_0 = 1`). -/
-def bizleyH (a b g : ℕ) : ℚ :=
+@[expose] def bizleyH (a b g : ℕ) : ℚ :=
   ∑ μ : g.Partition, bizleyPartitionWeight a b g μ
 
 /-- Definitional characterization of `bizleyH`. -/
@@ -88,7 +100,7 @@ theorem bizleyH_def (a b g : ℕ) :
     bizleyH a b g = ∑ μ : g.Partition, bizleyPartitionWeight a b g μ := rfl
 
 /-- Bizley elementary symmetric sum `E_g = ∑_{μ ⊢ g} (-1)^{g - l(μ)} c_μ` (`E_0 = 1`). -/
-def bizleyE (a b g : ℕ) : ℚ :=
+@[expose] def bizleyE (a b g : ℕ) : ℚ :=
   ∑ μ : g.Partition, (-1 : ℚ) ^ (g - μ.parts.card) * bizleyPartitionWeight a b g μ
 
 /-- Definitional characterization of `bizleyE`. -/
@@ -111,6 +123,72 @@ theorem bizleyE_def (a b g : ℕ) :
 /-- Value at `g = 1`: `E_1 = bizleyTerm a b 1`. -/
 @[simp, grind =] theorem bizleyE_one (a b : ℕ) : bizleyE a b 1 = bizleyTerm a b 1 := by
   simp [bizleyE_def, bizleyPartitionWeight_def]
+
+private theorem sum_mul_count_parts {n : ℕ} (p : Nat.Partition n) :
+    ∑ i ∈ Finset.Icc 1 n, i * p.parts.count i = n := by
+  have hsub : p.parts.toFinset ⊆ Finset.Icc 1 n := fun x hx ↦ by
+    rw [Multiset.mem_toFinset] at hx
+    exact Finset.mem_Icc.mpr ⟨p.parts_pos hx, Nat.Partition.le_of_mem_parts hx⟩
+  rw [(Finset.sum_subset hsub fun x _ hx ↦ by
+      rw [Multiset.mem_toFinset] at hx
+      rw [Multiset.count_eq_zero.mpr hx, mul_zero]).symm,
+    Finset.sum_congr rfl fun _ _ ↦ (mul_comm _ _).trans (smul_eq_mul ..).symm,
+    ← Finset.sum_multiset_count p.parts, p.parts_sum]
+
+private theorem count_sum_replicate (n : ℕ) (f : ℕ → ℕ) (j : ℕ) :
+    (∑ i ∈ Finset.Icc 1 n, Multiset.replicate (f i) i).count j =
+      if j ∈ Finset.Icc 1 n then f j else 0 := by
+  simp only [Multiset.count_sum', Multiset.count_replicate]
+  split_ifs with hj
+  · rw [Finset.sum_eq_single j (fun b _ hbj ↦ by simp [hbj]) (fun h ↦ absurd hj h)]; simp
+  · exact Finset.sum_eq_zero fun b hb ↦ by simp [show b ≠ j from fun h ↦ hj (h ▸ hb)]
+
+/-- Multiplicity-vector (`Finset.weightedFinsuppAntidiag`) reformulation of `bizleyH a b g`. -/
+theorem bizleyH_eq_weightedFinsuppAntidiag (a b g : ℕ) :
+    bizleyH a b g =
+      ∑ c ∈ (Finset.Icc 1 g).weightedFinsuppAntidiag (fun i ↦ ⟨max 1 i, by omega⟩) g,
+        ∏ i ∈ Finset.Icc 1 g, (bizleyTerm a b i) ^ (c i) / ((c i).factorial : ℚ) := by
+  rw [bizleyH_def]
+  let wt : ℕ → ℕ+ := fun i ↦ ⟨max 1 i, by omega⟩
+  let toAntidiag (p : Nat.Partition g) : ℕ →₀ ℕ :=
+    Finsupp.onFinset (Finset.Icc 1 g) (fun i ↦ p.parts.count i) fun i hi ↦ by
+      have hmem : i ∈ p.parts := Multiset.count_pos.mp (Nat.pos_of_ne_zero hi)
+      exact Finset.mem_Icc.mpr ⟨p.parts_pos hmem, Nat.Partition.le_of_mem_parts hmem⟩
+  have hto_mem (p : Nat.Partition g) :
+      toAntidiag p ∈ (Finset.Icc 1 g).weightedFinsuppAntidiag wt g := by
+    rw [Finset.mem_weightedFinsuppAntidiag]
+    refine ⟨Finsupp.support_onFinset_subset, (Finset.sum_congr rfl fun i hi ↦ ?_).trans
+      (sum_mul_count_parts p)⟩
+    simp only [wt, toAntidiag, Finsupp.onFinset_apply, PNat.mk_coe,
+      max_eq_right (Finset.mem_Icc.mp hi).1]
+  let ofAntidiag (c : ℕ →₀ ℕ) (hc : c ∈ (Finset.Icc 1 g).weightedFinsuppAntidiag wt g) :
+      Nat.Partition g :=
+    ⟨∑ i ∈ Finset.Icc 1 g, Multiset.replicate (c i) i, by
+      intro x hx; rw [Multiset.mem_sum] at hx; rcases hx with ⟨i, hi, hxi⟩
+      rw [Multiset.mem_replicate] at hxi; have := (Finset.mem_Icc.mp hi).1; omega, by
+      rw [Multiset.sum_sum]
+      exact (Finset.sum_congr rfl fun i hi ↦ by
+        simp only [Multiset.sum_replicate, smul_eq_mul, wt, PNat.mk_coe,
+          max_eq_right (Finset.mem_Icc.mp hi).1, mul_comm]).trans
+        (Finset.mem_weightedFinsuppAntidiag.mp hc).2⟩
+  refine Finset.sum_nbij' (fun p ↦ toAntidiag p)
+    (fun c ↦ if hc : c ∈ (Finset.Icc 1 g).weightedFinsuppAntidiag wt g
+      then ofAntidiag c hc else default)
+    (fun p _ ↦ hto_mem p) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
+    (fun p _ ↦ Finset.prod_congr rfl fun i _ ↦ by simp [toAntidiag])
+  · intro p _; rw [dite_eq_left (hto_mem p)]; apply Nat.Partition.ext; ext j
+    simp only [ofAntidiag, count_sum_replicate, toAntidiag, Finsupp.onFinset_apply]
+    split_ifs with hj
+    · rfl
+    · exact (Multiset.count_eq_zero.mpr fun hmem ↦
+        hj (Finset.mem_Icc.mpr ⟨p.parts_pos hmem, Nat.Partition.le_of_mem_parts hmem⟩)).symm
+  · intro c hc; rw [dite_eq_left hc]; ext j
+    simp only [toAntidiag, Finsupp.onFinset_apply, ofAntidiag, count_sum_replicate]
+    split_ifs with hj
+    · rfl
+    · by_contra hne
+      exact hj ((Finset.mem_weightedFinsuppAntidiag.mp hc).1
+        (Finsupp.mem_support_iff.mpr (Ne.symm hne)))
 
 /-- Whenever `Nat.Coprime a b`, `0 < a + b`, and `1 ≤ i`, `a + b` divides
 `(i * (a + b)).choose (i * a)`. -/
@@ -169,20 +247,20 @@ private theorem length_diag_path (a b g : ℕ)
 private theorem exists_first_return_index {a b g : ℕ} (hg : 1 ≤ g) (hab : 0 < a + b)
     (P : SubdiagonalPath a b g) :
     ∃ k ∈ Finset.Icc 1 (g * (a + b)),
-      pointElevation a b (P.1.vertex k) = 0 ∧
-      ∀ m, 0 < m → m < k → pointElevation a b (P.1.vertex m) < 0 := by
-  let S := (Finset.Icc 1 (g * (a + b))).filter fun k ↦ pointElevation a b (P.1.vertex k) = 0
-  have hL : P.1.steps.length = g * (a + b) := length_diag_path a b g P.1
+      pointElevation a b (P.val.vertex k) = 0 ∧
+      ∀ m, 0 < m → m < k → pointElevation a b (P.val.vertex m) < 0 := by
+  let S := (Finset.Icc 1 (g * (a + b))).filter fun k ↦ pointElevation a b (P.val.vertex k) = 0
+  have hL : P.val.steps.length = g * (a + b) := length_diag_path a b g P.val
   have hpos : 0 < g * (a + b) := Nat.mul_pos hg hab
   have hmemL : g * (a + b) ∈ S := by
     refine Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hpos, le_rfl⟩, ?_⟩
-    rw [← hL, P.1.vertex_length]
+    rw [← hL, P.val.vertex_length]
     exact pointElevation_endPoint_diag a b g
   let k := S.min' ⟨g * (a + b), hmemL⟩
   have hkmem := Finset.mem_filter.mp (S.min'_mem ⟨g * (a + b), hmemL⟩)
   refine ⟨k, hkmem.1, hkmem.2, fun m hm0 hmk ↦ ?_⟩
-  have hle : pointElevation a b (P.1.vertex m) ≤ 0 := P.2 m
-  have hne : pointElevation a b (P.1.vertex m) ≠ 0 := by
+  have hle : pointElevation a b (P.val.vertex m) ≤ 0 := P.property m
+  have hne : pointElevation a b (P.val.vertex m) ≠ 0 := by
     intro hm0'
     have hm_le : m ≤ g * (a + b) := le_trans (le_of_lt hmk) (Finset.mem_Icc.mp hkmem.1).2
     have hmS : m ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hm0, hm_le⟩, hm0'⟩
@@ -193,29 +271,29 @@ private theorem exists_first_return_index {a b g : ℕ} (hg : 1 ≤ g) (hab : 0 
 private noncomputable def firstReturnStep {a b g : ℕ} (hg : 1 ≤ g) (hab : 0 < a + b)
     (P : SubdiagonalPath a b g) : ℕ :=
   ((Finset.Icc 1 (g * (a + b))).filter fun k ↦
-    pointElevation a b (P.1.vertex k) = 0).min' ⟨g * (a + b), by
-      have hL := length_diag_path a b g P.1
+    pointElevation a b (P.val.vertex k) = 0).min' ⟨g * (a + b), by
+      have hL := length_diag_path a b g P.val
       refine Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨Nat.mul_pos hg hab, le_rfl⟩, ?_⟩
-      rw [← hL, P.1.vertex_length]
+      rw [← hL, P.val.vertex_length]
       exact pointElevation_endPoint_diag a b g⟩
 
 private theorem firstReturnStep_spec {a b g : ℕ} (hg : 1 ≤ g) (hab : 0 < a + b)
     (P : SubdiagonalPath a b g) :
     1 ≤ firstReturnStep hg hab P ∧
       firstReturnStep hg hab P ≤ g * (a + b) ∧
-      pointElevation a b (P.1.vertex (firstReturnStep hg hab P)) = 0 ∧
+      pointElevation a b (P.val.vertex (firstReturnStep hg hab P)) = 0 ∧
       ∀ m, 0 < m → m < firstReturnStep hg hab P →
-        pointElevation a b (P.1.vertex m) < 0 := by
-  let S := (Finset.Icc 1 (g * (a + b))).filter fun k ↦ pointElevation a b (P.1.vertex k) = 0
-  have hL : P.1.steps.length = g * (a + b) := length_diag_path a b g P.1
+        pointElevation a b (P.val.vertex m) < 0 := by
+  let S := (Finset.Icc 1 (g * (a + b))).filter fun k ↦ pointElevation a b (P.val.vertex k) = 0
+  have hL : P.val.steps.length = g * (a + b) := length_diag_path a b g P.val
   have hne : S.Nonempty := ⟨g * (a + b), Finset.mem_filter.mpr
     ⟨Finset.mem_Icc.mpr ⟨Nat.mul_pos hg hab, le_rfl⟩,
-      by rw [← hL, P.1.vertex_length]; exact pointElevation_endPoint_diag a b g⟩⟩
+      by rw [← hL, P.val.vertex_length]; exact pointElevation_endPoint_diag a b g⟩⟩
   have hmem := Finset.mem_filter.mp (S.min'_mem hne)
   have hicc := Finset.mem_Icc.mp hmem.1
   refine ⟨hicc.1, hicc.2, hmem.2, fun m hm0 hmk ↦ ?_⟩
-  have hle : pointElevation a b (P.1.vertex m) ≤ 0 := P.2 m
-  have hmne : pointElevation a b (P.1.vertex m) ≠ 0 := by
+  have hle : pointElevation a b (P.val.vertex m) ≤ 0 := P.property m
+  have hmne : pointElevation a b (P.val.vertex m) ≠ 0 := by
     intro hm0'
     have hmS : m ∈ S := Finset.mem_filter.mpr
       ⟨Finset.mem_Icc.mpr ⟨hm0, le_trans hmk.le hicc.2⟩, hm0'⟩
@@ -228,12 +306,12 @@ private theorem firstReturnStep_eq_mul {a b g : ℕ} (hg : 1 ≤ g) (hab : 0 < a
     (hcop : Nat.Coprime a b) (P : SubdiagonalPath a b g) :
     ∃ i ∈ Finset.Icc 1 g,
       firstReturnStep hg hab P = i * (a + b) ∧
-      P.1.vertex (firstReturnStep hg hab P) = ((i : ℤ) * a, (i : ℤ) * b) := by
+      P.val.vertex (firstReturnStep hg hab P) = ((i : ℤ) * a, (i : ℤ) * b) := by
   obtain ⟨hk1, hkL, helev, _⟩ := firstReturnStep_spec hg hab P
-  have hL : P.1.steps.length = g * (a + b) := length_diag_path a b g P.1
+  have hL : P.val.steps.length = g * (a + b) := length_diag_path a b g P.val
   obtain ⟨i, hi1, hi2⟩ :=
-    (pointElevation_vertex_eq_zero_iff_of_coprime hab hcop P.1 _).mp helev
-  have hsum := P.1.vertex_fst_add_snd (by omega : firstReturnStep hg hab P ≤ P.1.steps.length)
+    (pointElevation_vertex_eq_zero_iff_of_coprime hab hcop P.val _).mp helev
+  have hsum := P.val.vertex_fst_add_snd (by omega : firstReturnStep hg hab P ≤ P.val.steps.length)
   rw [zero_add, hi1, hi2] at hsum
   have hmul : firstReturnStep hg hab P = i * (a + b) := by
     have : ((firstReturnStep hg hab P : ℕ) : ℤ) = ((i * (a + b) : ℕ) : ℤ) := by
@@ -255,11 +333,11 @@ private noncomputable def firstReturnIdx {a b g : ℕ} (hg : 1 ≤ g) (hab : 0 <
 
 private theorem firstReturn_vertex_eq {a b g : ℕ} (hg : 1 ≤ g) (hab : 0 < a + b)
     (hcop : Nat.Coprime a b) (P : SubdiagonalPath a b g) :
-    P.1.vertex (firstReturnStep hg hab P) =
-      (((firstReturnIdx hg hab hcop P).1 : ℤ) * a,
-       ((firstReturnIdx hg hab hcop P).1 : ℤ) * b) := by
+    P.val.vertex (firstReturnStep hg hab P) =
+      (((firstReturnIdx hg hab hcop P).val : ℤ) * a,
+       ((firstReturnIdx hg hab hcop P).val : ℤ) * b) := by
   obtain ⟨i, _, hmul, hv⟩ := firstReturnStep_eq_mul hg hab hcop P
-  have hi : (firstReturnIdx hg hab hcop P).1 = i := by
+  have hi : (firstReturnIdx hg hab hcop P).val = i := by
     dsimp only [firstReturnIdx]
     rw [hmul, Nat.mul_div_cancel i hab]
   rw [hi]
@@ -267,21 +345,21 @@ private theorem firstReturn_vertex_eq {a b g : ℕ} (hg : 1 ≤ g) (hab : 0 < a 
 
 private theorem firstReturn_prefix_endPoint {a b g : ℕ} (hg : 1 ≤ g) (hab : 0 < a + b)
     (hcop : Nat.Coprime a b) (P : SubdiagonalPath a b g) :
-    PaperLib.CylindricPartition.endPoint (0, 0) (P.1.steps.take (firstReturnStep hg hab P)) =
-      (((firstReturnIdx hg hab hcop P).1 : ℤ) * a,
-       ((firstReturnIdx hg hab hcop P).1 : ℤ) * b) := by
+    PaperLib.CylindricPartition.endPoint (0, 0) (P.val.steps.take (firstReturnStep hg hab P)) =
+      (((firstReturnIdx hg hab hcop P).val : ℤ) * a,
+       ((firstReturnIdx hg hab hcop P).val : ℤ) * b) := by
   rw [← PaperLib.CylindricPartition.LatticePath.vertex_def]
   exact firstReturn_vertex_eq hg hab hcop P
 
 private theorem firstReturn_suffix_endPoint {a b g : ℕ} (hg : 1 ≤ g) (hab : 0 < a + b)
     (hcop : Nat.Coprime a b) (P : SubdiagonalPath a b g) :
-    PaperLib.CylindricPartition.endPoint (0, 0) (P.1.steps.drop (firstReturnStep hg hab P)) =
-      (((g - (firstReturnIdx hg hab hcop P).1 : ℕ) : ℤ) * a,
-       ((g - (firstReturnIdx hg hab hcop P).1 : ℕ) : ℤ) * b) := by
-  have hi_le : (firstReturnIdx hg hab hcop P).1 ≤ g :=
-    (Finset.mem_Icc.mp (firstReturnIdx hg hab hcop P).2).2
-  have htail := (P.1.tail (firstReturnStep hg hab P)).endPoint_eq
-  rw [P.1.tail_steps, firstReturn_vertex_eq hg hab hcop P] at htail
+    PaperLib.CylindricPartition.endPoint (0, 0) (P.val.steps.drop (firstReturnStep hg hab P)) =
+      (((g - (firstReturnIdx hg hab hcop P).val : ℕ) : ℤ) * a,
+       ((g - (firstReturnIdx hg hab hcop P).val : ℕ) : ℤ) * b) := by
+  have hi_le : (firstReturnIdx hg hab hcop P).val ≤ g :=
+    (Finset.mem_Icc.mp (firstReturnIdx hg hab hcop P).property).2
+  have htail := (P.val.tail (firstReturnStep hg hab P)).endPoint_eq
+  rw [P.val.tail_steps, firstReturn_vertex_eq hg hab hcop P] at htail
   simp only [PaperLib.CylindricPartition.endPoint_def, zero_add] at htail ⊢
   have h1 := congrArg Prod.fst htail
   have h2 := congrArg Prod.snd htail
@@ -292,24 +370,24 @@ private theorem firstReturn_suffix_endPoint {a b g : ℕ} (hg : 1 ≤ g) (hab : 
 private theorem firstReturn_prefix_isPrimitive {a b g : ℕ} (hg : 1 ≤ g) (hab : 0 < a + b)
     (hcop : Nat.Coprime a b) (P : SubdiagonalPath a b g) :
     IsPrimitiveSubdiagonal a b
-      (⟨P.1.steps.take (firstReturnStep hg hab P),
+      (⟨P.val.steps.take (firstReturnStep hg hab P),
         firstReturn_prefix_endPoint hg hab hcop P⟩ :
           PaperLib.CylindricPartition.LatticePath (0, 0)
-            (((firstReturnIdx hg hab hcop P).1 : ℤ) * a,
-             ((firstReturnIdx hg hab hcop P).1 : ℤ) * b)) := by
+            (((firstReturnIdx hg hab hcop P).val : ℤ) * a,
+             ((firstReturnIdx hg hab hcop P).val : ℤ) * b)) := by
   let P₁ : PaperLib.CylindricPartition.LatticePath (0, 0)
-      (((firstReturnIdx hg hab hcop P).1 : ℤ) * a,
-       ((firstReturnIdx hg hab hcop P).1 : ℤ) * b) :=
-    ⟨P.1.steps.take (firstReturnStep hg hab P), firstReturn_prefix_endPoint hg hab hcop P⟩
+      (((firstReturnIdx hg hab hcop P).val : ℤ) * a,
+       ((firstReturnIdx hg hab hcop P).val : ℤ) * b) :=
+    ⟨P.val.steps.take (firstReturnStep hg hab P), firstReturn_prefix_endPoint hg hab hcop P⟩
   obtain ⟨hk1, hkL, _, hlt⟩ := firstReturnStep_spec hg hab P
-  have hL : P.1.steps.length = g * (a + b) := length_diag_path a b g P.1
+  have hL : P.val.steps.length = g * (a + b) := length_diag_path a b g P.val
   have hlen1 : P₁.steps.length = firstReturnStep hg hab P := by
-    change (P.1.steps.take (firstReturnStep hg hab P)).length = _
+    change (P.val.steps.take (firstReturnStep hg hab P)).length = _
     exact List.length_take_of_le (by omega)
   change IsPrimitiveSubdiagonal a b P₁
   rw [isPrimitiveSubdiagonal_def, hlen1]
   refine ⟨by omega, fun m hm0 hmk ↦ ?_⟩
-  have hv : P₁.vertex m = P.1.vertex m := by
+  have hv : P₁.vertex m = P.val.vertex m := by
     simp only [PaperLib.CylindricPartition.LatticePath.vertex_def, P₁, List.take_take,
       Nat.min_eq_left hmk.le]
   rw [hv]
@@ -318,120 +396,121 @@ private theorem firstReturn_prefix_isPrimitive {a b g : ℕ} (hg : 1 ≤ g) (hab
 private theorem firstReturn_suffix_isSubdiagonal {a b g : ℕ} (hg : 1 ≤ g) (hab : 0 < a + b)
     (hcop : Nat.Coprime a b) (P : SubdiagonalPath a b g) :
     IsSubdiagonal a b
-      (⟨P.1.steps.drop (firstReturnStep hg hab P),
+      (⟨P.val.steps.drop (firstReturnStep hg hab P),
         firstReturn_suffix_endPoint hg hab hcop P⟩ :
           PaperLib.CylindricPartition.LatticePath (0, 0)
-            (((g - (firstReturnIdx hg hab hcop P).1 : ℕ) : ℤ) * a,
-             ((g - (firstReturnIdx hg hab hcop P).1 : ℕ) : ℤ) * b)) := by
+            (((g - (firstReturnIdx hg hab hcop P).val : ℕ) : ℤ) * a,
+             ((g - (firstReturnIdx hg hab hcop P).val : ℕ) : ℤ) * b)) := by
   let P₂ : PaperLib.CylindricPartition.LatticePath (0, 0)
-      (((g - (firstReturnIdx hg hab hcop P).1 : ℕ) : ℤ) * a,
-       ((g - (firstReturnIdx hg hab hcop P).1 : ℕ) : ℤ) * b) :=
-    ⟨P.1.steps.drop (firstReturnStep hg hab P), firstReturn_suffix_endPoint hg hab hcop P⟩
+      (((g - (firstReturnIdx hg hab hcop P).val : ℕ) : ℤ) * a,
+       ((g - (firstReturnIdx hg hab hcop P).val : ℕ) : ℤ) * b) :=
+    ⟨P.val.steps.drop (firstReturnStep hg hab P), firstReturn_suffix_endPoint hg hab hcop P⟩
   change IsSubdiagonal a b P₂
   rw [isSubdiagonal_def]
   intro m
-  have hv : P.1.vertex (firstReturnStep hg hab P + m) =
-      (((firstReturnIdx hg hab hcop P).1 : ℤ) * a + (P₂.vertex m).1,
-       ((firstReturnIdx hg hab hcop P).1 : ℤ) * b + (P₂.vertex m).2) := by
-    rw [← P.1.vertex_tail (firstReturnStep hg hab P) m,
+  have hv : P.val.vertex (firstReturnStep hg hab P + m) =
+      (((firstReturnIdx hg hab hcop P).val : ℤ) * a + (P₂.vertex m).1,
+       ((firstReturnIdx hg hab hcop P).val : ℤ) * b + (P₂.vertex m).2) := by
+    rw [← P.val.vertex_tail (firstReturnStep hg hab P) m,
       PaperLib.CylindricPartition.LatticePath.vertex_def,
         PaperLib.CylindricPartition.LatticePath.tail_steps,
       PaperLib.CylindricPartition.endPoint_def, firstReturn_vertex_eq hg hab hcop P]
     simp only [PaperLib.CylindricPartition.LatticePath.vertex_def,
       PaperLib.CylindricPartition.endPoint_def, zero_add, P₂]
-  have hpe : pointElevation a b (P.1.vertex (firstReturnStep hg hab P + m)) =
+  have hpe : pointElevation a b (P.val.vertex (firstReturnStep hg hab P + m)) =
       pointElevation a b (P₂.vertex m) := by
     rw [hv]; simp only [pointElevation_def]; ring
   rw [← hpe]
-  exact P.2 (firstReturnStep hg hab P + m)
+  exact P.property (firstReturnStep hg hab P + m)
 
 private theorem firstReturn_concat_endPoint {a b g : ℕ} (i : Finset.Icc 1 g)
-    (P₁ : PrimitiveSubdiagonalPath a b i.1) (P₂ : SubdiagonalPath a b (g - i.1)) :
-    PaperLib.CylindricPartition.endPoint (0, 0) (P₁.1.steps ++ P₂.1.steps) =
+    (P₁ : PrimitiveSubdiagonalPath a b i.val) (P₂ : SubdiagonalPath a b (g - i.val)) :
+    PaperLib.CylindricPartition.endPoint (0, 0) (P₁.val.steps ++ P₂.val.steps) =
       ((g : ℤ) * a, (g : ℤ) * b) := by
-  have hi_le : i.1 ≤ g := (Finset.mem_Icc.mp i.2).2
-  have h1 := P₁.1.endPoint_eq
-  have h2 := P₂.1.endPoint_eq
+  have hi_le : i.val ≤ g := (Finset.mem_Icc.mp i.property).2
+  have h1 := P₁.val.endPoint_eq
+  have h2 := P₂.val.endPoint_eq
   rw [PaperLib.CylindricPartition.endPoint_append, h1]
   simp only [PaperLib.CylindricPartition.endPoint_def, zero_add] at h2 ⊢
   have h2x := congrArg Prod.fst h2
   have h2y := congrArg Prod.snd h2
-  have hsub_a : ((g - i.1 : ℕ) : ℤ) * a = (g : ℤ) * a - (i.1 : ℤ) * a := by
+  have hsub_a : ((g - i.val : ℕ) : ℤ) * a = (g : ℤ) * a - (i.val : ℤ) * a := by
     rw [Int.natCast_sub hi_le]; ring
-  have hsub_b : ((g - i.1 : ℕ) : ℤ) * b = (g : ℤ) * b - (i.1 : ℤ) * b := by
+  have hsub_b : ((g - i.val : ℕ) : ℤ) * b = (g : ℤ) * b - (i.val : ℤ) * b := by
     rw [Int.natCast_sub hi_le]; ring
   dsimp only at h2x h2y
   ext <;> dsimp only <;> linarith
 
 private theorem firstReturn_concat_isSubdiagonal {a b g : ℕ} (i : Finset.Icc 1 g)
-    (P₁ : PrimitiveSubdiagonalPath a b i.1) (P₂ : SubdiagonalPath a b (g - i.1)) :
+    (P₁ : PrimitiveSubdiagonalPath a b i.val) (P₂ : SubdiagonalPath a b (g - i.val)) :
     IsSubdiagonal a b
-      (⟨P₁.1.steps ++ P₂.1.steps, firstReturn_concat_endPoint i P₁ P₂⟩ :
+      (⟨P₁.val.steps ++ P₂.val.steps, firstReturn_concat_endPoint i P₁ P₂⟩ :
         PaperLib.CylindricPartition.LatticePath (0, 0) (g * a, g * b)) := by
   let P : PaperLib.CylindricPartition.LatticePath (0, 0) (g * a, g * b) :=
-    ⟨P₁.1.steps ++ P₂.1.steps, firstReturn_concat_endPoint i P₁ P₂⟩
+    ⟨P₁.val.steps ++ P₂.val.steps, firstReturn_concat_endPoint i P₁ P₂⟩
   change IsSubdiagonal a b P
   rw [isSubdiagonal_def]
   intro m
-  rcases le_or_gt m P₁.1.steps.length with hm | hm
-  · have hv : P.vertex m = P₁.1.vertex m := by
+  rcases le_or_gt m P₁.val.steps.length with hm | hm
+  · have hv : P.vertex m = P₁.val.vertex m := by
       simp only [PaperLib.CylindricPartition.LatticePath.vertex_def, P,
         List.take_append_of_le_length hm]
     rw [hv]
-    exact P₁.2.isSubdiagonal (pointElevation_endPoint_diag a b i.1).le m
-  · have htake : P.steps.take m = P₁.1.steps ++ P₂.1.steps.take (m - P₁.1.steps.length) := by
+    exact P₁.property.isSubdiagonal (pointElevation_endPoint_diag a b i.val).le m
+  · have htake : P.steps.take m = P₁.val.steps ++ P₂.val.steps.take (m - P₁.val.steps.length) := by
       simp only [P, List.take_append, List.take_of_length_le hm.le]
     have hv : P.vertex m =
-        ((i.1 : ℤ) * a + (P₂.1.vertex (m - P₁.1.steps.length)).1,
-         (i.1 : ℤ) * b + (P₂.1.vertex (m - P₁.1.steps.length)).2) := by
+        ((i.val : ℤ) * a + (P₂.val.vertex (m - P₁.val.steps.length)).1,
+         (i.val : ℤ) * b + (P₂.val.vertex (m - P₁.val.steps.length)).2) := by
       rw [PaperLib.CylindricPartition.LatticePath.vertex_def, htake,
         PaperLib.CylindricPartition.endPoint_append,
-        P₁.1.endPoint_eq]
+        P₁.val.endPoint_eq]
       simp only [PaperLib.CylindricPartition.endPoint_def, zero_add,
         PaperLib.CylindricPartition.LatticePath.vertex_def]
     have hpe : pointElevation a b (P.vertex m) =
-        pointElevation a b (P₂.1.vertex (m - P₁.1.steps.length)) := by
+        pointElevation a b (P₂.val.vertex (m - P₁.val.steps.length)) := by
       rw [hv]; simp only [pointElevation_def]; ring
     rw [hpe]
-    exact P₂.2 (m - P₁.1.steps.length)
+    exact P₂.property (m - P₁.val.steps.length)
 
 private theorem firstReturnStep_concat {a b g : ℕ} (hg : 1 ≤ g) (hab : 0 < a + b)
-    (i : Finset.Icc 1 g) (P₁ : PrimitiveSubdiagonalPath a b i.1)
-    (P₂ : SubdiagonalPath a b (g - i.1)) :
+    (i : Finset.Icc 1 g) (P₁ : PrimitiveSubdiagonalPath a b i.val)
+    (P₂ : SubdiagonalPath a b (g - i.val)) :
     firstReturnStep hg hab
-        (⟨⟨P₁.1.steps ++ P₂.1.steps, firstReturn_concat_endPoint i P₁ P₂⟩,
+        (⟨⟨P₁.val.steps ++ P₂.val.steps, firstReturn_concat_endPoint i P₁ P₂⟩,
           firstReturn_concat_isSubdiagonal i P₁ P₂⟩ : SubdiagonalPath a b g) =
-      i.1 * (a + b) := by
+      i.val * (a + b) := by
   let P : SubdiagonalPath a b g :=
-    ⟨⟨P₁.1.steps ++ P₂.1.steps, firstReturn_concat_endPoint i P₁ P₂⟩,
+    ⟨⟨P₁.val.steps ++ P₂.val.steps, firstReturn_concat_endPoint i P₁ P₂⟩,
       firstReturn_concat_isSubdiagonal i P₁ P₂⟩
-  let S := (Finset.Icc 1 (g * (a + b))).filter fun k ↦ pointElevation a b (P.1.vertex k) = 0
-  change S.min' _ = i.1 * (a + b)
-  have hlen1 : P₁.1.steps.length = i.1 * (a + b) := length_diag_path a b i.1 P₁.1
-  have hi_icc := Finset.mem_Icc.mp i.2
-  have hv_len : P.1.vertex (i.1 * (a + b)) = ((i.1 : ℤ) * a, (i.1 : ℤ) * b) := by
+  let S := (Finset.Icc 1 (g * (a + b))).filter fun k ↦ pointElevation a b (P.val.vertex k) = 0
+  change S.min' _ = i.val * (a + b)
+  have hlen1 : P₁.val.steps.length = i.val * (a + b) := length_diag_path a b i.val P₁.val
+  have hi_icc := Finset.mem_Icc.mp i.property
+  have hv_len : P.val.vertex (i.val * (a + b)) = ((i.val : ℤ) * a, (i.val : ℤ) * b) := by
     rw [PaperLib.CylindricPartition.LatticePath.vertex_def]
-    change PaperLib.CylindricPartition.endPoint (0, 0) ((P₁.1.steps ++ P₂.1.steps).take (i.1 * (a +
+    change PaperLib.CylindricPartition.endPoint (0, 0) ((P₁.val.steps ++ P₂.val.steps).take
+        (i.val * (a +
       b))) = _
-    rw [← hlen1, List.take_append_of_le_length le_rfl, List.take_length, P₁.1.endPoint_eq]
-  have hmem : i.1 * (a + b) ∈ S := by
+    rw [← hlen1, List.take_append_of_le_length le_rfl, List.take_length, P₁.val.endPoint_eq]
+  have hmem : i.val * (a + b) ∈ S := by
     refine Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨Nat.mul_pos hi_icc.1 hab,
       Nat.mul_le_mul_right (a + b) hi_icc.2⟩, ?_⟩
     rw [hv_len]
-    exact pointElevation_diag a b i.1
-  refine le_antisymm (S.min'_le (i.1 * (a + b)) hmem) ?_
+    exact pointElevation_diag a b i.val
+  refine le_antisymm (S.min'_le (i.val * (a + b)) hmem) ?_
   by_contra hlt
-  have hlt' : S.min' ⟨i.1 * (a + b), hmem⟩ < i.1 * (a + b) := Nat.lt_of_not_le hlt
-  have hsmem := Finset.mem_filter.mp (S.min'_mem ⟨i.1 * (a + b), hmem⟩)
-  have hspos : 0 < S.min' ⟨i.1 * (a + b), hmem⟩ := (Finset.mem_Icc.mp hsmem.1).1
-  have hv_lt : P.1.vertex (S.min' ⟨i.1 * (a + b), hmem⟩) =
-      P₁.1.vertex (S.min' ⟨i.1 * (a + b), hmem⟩) := by
+  have hlt' : S.min' ⟨i.val * (a + b), hmem⟩ < i.val * (a + b) := Nat.lt_of_not_le hlt
+  have hsmem := Finset.mem_filter.mp (S.min'_mem ⟨i.val * (a + b), hmem⟩)
+  have hspos : 0 < S.min' ⟨i.val * (a + b), hmem⟩ := (Finset.mem_Icc.mp hsmem.1).1
+  have hv_lt : P.val.vertex (S.min' ⟨i.val * (a + b), hmem⟩) =
+      P₁.val.vertex (S.min' ⟨i.val * (a + b), hmem⟩) := by
     rw [PaperLib.CylindricPartition.LatticePath.vertex_def,
       PaperLib.CylindricPartition.LatticePath.vertex_def]
     change PaperLib.CylindricPartition.endPoint (0, 0)
-        ((P₁.1.steps ++ P₂.1.steps).take (S.min' ⟨i.1 * (a + b), hmem⟩)) = _
+        ((P₁.val.steps ++ P₂.val.steps).take (S.min' ⟨i.val * (a + b), hmem⟩)) = _
     rw [List.take_append_of_le_length (by omega)]
-  have hneg := ((isPrimitiveSubdiagonal_def a b P₁.1).mp P₁.2).2 _ hspos (by omega)
+  have hneg := ((isPrimitiveSubdiagonal_def a b P₁.val).mp P₁.property).2 _ hspos (by omega)
   rw [← hv_lt, hsmem.2] at hneg
   exact lt_irrefl 0 hneg
 
@@ -446,15 +525,16 @@ a subdiagonal suffix of order `g - i`. -/
 noncomputable def firstReturnEquiv {a b g : ℕ} (hg : 1 ≤ g) (hab : 0 < a + b)
     (hcop : Nat.Coprime a b) :
     SubdiagonalPath a b g ≃
-      Σ i : Finset.Icc 1 g, PrimitiveSubdiagonalPath a b i.1 × SubdiagonalPath a b (g - i.1) where
+      Σ i : Finset.Icc 1 g, PrimitiveSubdiagonalPath a b i.val × SubdiagonalPath a b (g -
+          i.val) where
   toFun P :=
     ⟨firstReturnIdx hg hab hcop P,
-      ⟨⟨P.1.steps.take (firstReturnStep hg hab P), firstReturn_prefix_endPoint hg hab hcop P⟩,
+      ⟨⟨P.val.steps.take (firstReturnStep hg hab P), firstReturn_prefix_endPoint hg hab hcop P⟩,
         firstReturn_prefix_isPrimitive hg hab hcop P⟩,
-      ⟨⟨P.1.steps.drop (firstReturnStep hg hab P), firstReturn_suffix_endPoint hg hab hcop P⟩,
+      ⟨⟨P.val.steps.drop (firstReturnStep hg hab P), firstReturn_suffix_endPoint hg hab hcop P⟩,
         firstReturn_suffix_isSubdiagonal hg hab hcop P⟩⟩
   invFun p :=
-    ⟨⟨p.2.1.1.steps ++ p.2.2.1.steps, firstReturn_concat_endPoint p.1 p.2.1 p.2.2⟩,
+    ⟨⟨p.2.1.val.steps ++ p.2.2.val.steps, firstReturn_concat_endPoint p.1 p.2.1 p.2.2⟩,
       firstReturn_concat_isSubdiagonal p.1 p.2.1 p.2.2⟩
   left_inv P := by
     apply Subtype.ext; apply PaperLib.CylindricPartition.LatticePath.ext
@@ -462,22 +542,23 @@ noncomputable def firstReturnEquiv {a b g : ℕ} (hg : 1 ≤ g) (hab : 0 < a + b
   right_inv p := by
     rcases p with ⟨i, P₁, P₂⟩
     let Q : SubdiagonalPath a b g :=
-      ⟨⟨P₁.1.steps ++ P₂.1.steps, firstReturn_concat_endPoint i P₁ P₂⟩,
+      ⟨⟨P₁.val.steps ++ P₂.val.steps, firstReturn_concat_endPoint i P₁ P₂⟩,
         firstReturn_concat_isSubdiagonal i P₁ P₂⟩
-    have hk : firstReturnStep hg hab Q = i.1 * (a + b) :=
+    have hk : firstReturnStep hg hab Q = i.val * (a + b) :=
       firstReturnStep_concat hg hab i P₁ P₂
     have hi : firstReturnIdx hg hab hcop Q = i := by
       apply Subtype.ext; dsimp only [firstReturnIdx]; rw [hk, Nat.mul_div_cancel _ hab]
-    have hlen1 : P₁.1.steps.length = i.1 * (a + b) := length_diag_path a b i.1 P₁.1
-    have hs1 : Q.1.steps.take (firstReturnStep hg hab Q) = P₁.1.steps := by
+    have hlen1 : P₁.val.steps.length = i.val * (a + b) := length_diag_path a b i.val P₁.val
+    have hs1 : Q.val.steps.take (firstReturnStep hg hab Q) = P₁.val.steps := by
       rw [hk, ← hlen1]; exact List.take_left
-    have hs2 : Q.1.steps.drop (firstReturnStep hg hab Q) = P₂.1.steps := by
+    have hs2 : Q.val.steps.drop (firstReturnStep hg hab Q) = P₂.val.steps := by
       rw [hk, ← hlen1]; exact List.drop_left
     have haux : ∀ (j : Finset.Icc 1 g) (_hj : j = i)
-        (A₁ : PrimitiveSubdiagonalPath a b j.1) (A₂ : SubdiagonalPath a b (g - j.1)),
-        A₁.1.steps = P₁.1.steps → A₂.1.steps = P₂.1.steps →
+        (A₁ : PrimitiveSubdiagonalPath a b j.val) (A₂ : SubdiagonalPath a b (g - j.val)),
+        A₁.val.steps = P₁.val.steps → A₂.val.steps = P₂.val.steps →
         (⟨j, (A₁, A₂)⟩ : Σ k : Finset.Icc 1 g,
-          PrimitiveSubdiagonalPath a b k.1 × SubdiagonalPath a b (g - k.1)) = ⟨i, (P₁, P₂)⟩ := by
+          PrimitiveSubdiagonalPath a b k.val × SubdiagonalPath a b (g - k.val)) =
+              ⟨i, (P₁, P₂)⟩ := by
       rintro j rfl A₁ A₂ h1 h2
       congr 1; exact Prod.ext (Subtype.ext (PaperLib.CylindricPartition.LatticePath.ext h1))
         (Subtype.ext (PaperLib.CylindricPartition.LatticePath.ext h2))
@@ -487,43 +568,44 @@ noncomputable def firstReturnEquiv {a b g : ℕ} (hg : 1 ≤ g) (hab : 0 < a + b
 @[simp, grind =] theorem firstReturnEquiv_symm_steps {a b g : ℕ} (hg : 1 ≤ g) (hab : 0 < a + b)
     (hcop : Nat.Coprime a b)
     (p : Σ i : Finset.Icc 1 g,
-      PrimitiveSubdiagonalPath a b i.1 × SubdiagonalPath a b (g - i.1)) :
-    ((firstReturnEquiv hg hab hcop).symm p).1.steps = p.2.1.1.steps ++ p.2.2.1.steps := by
+      PrimitiveSubdiagonalPath a b i.val × SubdiagonalPath a b (g - i.val)) :
+    ((firstReturnEquiv hg hab hcop).symm p).val.steps = p.2.1.val.steps ++ p.2.2.val.steps := by
   unfold firstReturnEquiv
   rfl
 
 end
 
-@[expose] public section
+public section
 
 /-- First-return decomposition reduces `nonTermBPCount` by exactly `1` on the subdiagonal suffix.
 -/
 theorem nonTermBPCount_firstReturnEquiv_symm {a b g : ℕ} (hg : 1 ≤ g) (hab : 0 < a + b)
     (hcop : Nat.Coprime a b)
     (p : Σ i : Finset.Icc 1 g,
-      PrimitiveSubdiagonalPath a b i.1 × SubdiagonalPath a b (g - i.1)) :
-    nonTermBPCount a b ((firstReturnEquiv hg hab hcop).symm p).1 =
-      nonTermBPCount a b p.2.2.1 + 1 := by
+      PrimitiveSubdiagonalPath a b i.val × SubdiagonalPath a b (g - i.val)) :
+    nonTermBPCount a b ((firstReturnEquiv hg hab hcop).symm p).val =
+      nonTermBPCount a b p.2.2.val + 1 := by
   rcases p with ⟨i, P₁, P₂⟩
-  let Q := ((firstReturnEquiv hg hab hcop).symm ⟨i, P₁, P₂⟩).1
-  have hQ_steps : Q.steps = P₁.1.steps ++ P₂.1.steps :=
+  let Q := ((firstReturnEquiv hg hab hcop).symm ⟨i, P₁, P₂⟩).val
+  have hQ_steps : Q.steps = P₁.val.steps ++ P₂.val.steps :=
     firstReturnEquiv_symm_steps hg hab hcop ⟨i, P₁, P₂⟩
-  have hlen1 : P₁.1.steps.length = i.1 * (a + b) := length_diag_path a b i.1 P₁.1
-  have hlen2 : P₂.1.steps.length = (g - i.1) * (a + b) := length_diag_path a b (g - i.1) P₂.1
-  have hlenQ : Q.steps.length = P₁.1.steps.length + P₂.1.steps.length := by
+  have hlen1 : P₁.val.steps.length = i.val * (a + b) := length_diag_path a b i.val P₁.val
+  have hlen2 : P₂.val.steps.length = (g - i.val) * (a + b) :=
+      length_diag_path a b (g - i.val) P₂.val
+  have hlenQ : Q.steps.length = P₁.val.steps.length + P₂.val.steps.length := by
     rw [hQ_steps, List.length_append]
-  have hi_pos : 0 < P₁.1.steps.length := by
-    rw [hlen1]; exact Nat.mul_pos (Finset.mem_Icc.mp i.2).1 hab
+  have hi_pos : 0 < P₁.val.steps.length := by
+    rw [hlen1]; exact Nat.mul_pos (Finset.mem_Icc.mp i.property).1 hab
   rw [nonTermBPCount_def, nonTermBPCount_def]
-  let S₁ := (Finset.range P₂.1.steps.length).filter fun t ↦
-    pointElevation a b (P₂.1.vertex t) = 0
+  let S₁ := (Finset.range P₂.val.steps.length).filter fun t ↦
+    pointElevation a b (P₂.val.vertex t) = 0
   let S := (Finset.range Q.steps.length).filter fun m ↦ pointElevation a b (Q.vertex m) = 0
   change S.card = S₁.card + 1
   have hpe_shift (vx vy : ℤ) :
-      pointElevation a b ((i.1 : ℤ) * a + vx, (i.1 : ℤ) * b + vy) =
+      pointElevation a b ((i.val : ℤ) * a + vx, (i.val : ℤ) * b + vy) =
         pointElevation a b (vx, vy) := by
     simp only [pointElevation_def]; ring
-  have hshift : insert 0 (S₁.image (fun t ↦ P₁.1.steps.length + t)) = S := by
+  have hshift : insert 0 (S₁.image (fun t ↦ P₁.val.steps.length + t)) = S := by
     ext m
     simp only [S, S₁, Finset.mem_insert, Finset.mem_image, Finset.mem_filter, Finset.mem_range]
     constructor
@@ -532,7 +614,7 @@ theorem nonTermBPCount_firstReturnEquiv_symm {a b g : ℕ} (hg : 1 ≤ g) (hab :
       · refine ⟨by omega, ?_⟩
         rw [PaperLib.CylindricPartition.LatticePath.vertex_def, hQ_steps, List.take_append,
           List.take_of_length_le (Nat.le_add_right _ _), Nat.add_sub_cancel_left,
-          PaperLib.CylindricPartition.endPoint_append, P₁.1.endPoint_eq,
+          PaperLib.CylindricPartition.endPoint_append, P₁.val.endPoint_eq,
             PaperLib.CylindricPartition.endPoint_def]
         dsimp only
         rw [hpe_shift]
@@ -543,27 +625,27 @@ theorem nonTermBPCount_firstReturnEquiv_symm {a b g : ℕ} (hg : 1 ≤ g) (hab :
     · rintro ⟨hmL, hme⟩
       rcases Nat.eq_zero_or_pos m with rfl | hmpos
       · exact Or.inl rfl
-      · rcases lt_or_ge m P₁.1.steps.length with hmlt | hmge
-        · have hv : Q.vertex m = P₁.1.vertex m := by
+      · rcases lt_or_ge m P₁.val.steps.length with hmlt | hmge
+        · have hv : Q.vertex m = P₁.val.vertex m := by
             simp only [PaperLib.CylindricPartition.LatticePath.vertex_def, hQ_steps,
               List.take_append_of_le_length hmlt.le]
-          have hneg := ((isPrimitiveSubdiagonal_def a b P₁.1).mp P₁.2).2 m hmpos hmlt
+          have hneg := ((isPrimitiveSubdiagonal_def a b P₁.val).mp P₁.property).2 m hmpos hmlt
           rw [← hv, hme] at hneg
           exact absurd hneg (lt_irrefl 0)
-        · refine Or.inr ⟨m - P₁.1.steps.length, ⟨by omega, ?_⟩, by omega⟩
+        · refine Or.inr ⟨m - P₁.val.steps.length, ⟨by omega, ?_⟩, by omega⟩
           have htake : Q.steps.take m =
-              P₁.1.steps ++ P₂.1.steps.take (m - P₁.1.steps.length) := by
+              P₁.val.steps ++ P₂.val.steps.take (m - P₁.val.steps.length) := by
             rw [hQ_steps, List.take_append, List.take_of_length_le hmge]
           have hvv : Q.vertex m =
-              ((i.1 : ℤ) * a + (P₂.1.vertex (m - P₁.1.steps.length)).1,
-               (i.1 : ℤ) * b + (P₂.1.vertex (m - P₁.1.steps.length)).2) := by
+              ((i.val : ℤ) * a + (P₂.val.vertex (m - P₁.val.steps.length)).1,
+               (i.val : ℤ) * b + (P₂.val.vertex (m - P₁.val.steps.length)).2) := by
             rw [PaperLib.CylindricPartition.LatticePath.vertex_def, htake,
-              PaperLib.CylindricPartition.endPoint_append, P₁.1.endPoint_eq]
+              PaperLib.CylindricPartition.endPoint_append, P₁.val.endPoint_eq]
             simp only [PaperLib.CylindricPartition.endPoint_def, zero_add,
               PaperLib.CylindricPartition.LatticePath.vertex_def]
           rw [hvv, hpe_shift] at hme
           exact hme
-  have h0not : 0 ∉ S₁.image (fun t ↦ P₁.1.steps.length + t) := by
+  have h0not : 0 ∉ S₁.image (fun t ↦ P₁.val.steps.length + t) := by
     simp only [Finset.mem_image]; rintro ⟨t, _, ht⟩; omega
   rw [← hshift, Finset.card_insert_of_notMem h0not,
     Finset.card_image_of_injective _ (fun _ _ h ↦ by omega)]
@@ -571,7 +653,7 @@ theorem nonTermBPCount_firstReturnEquiv_symm {a b g : ℕ} (hg : 1 ≤ g) (hab :
 /-! ### Generating Series and Differential Equations -/
 
 /-- Subdiagonal-path generating series `U(X) = ∑_{g ≥ 0} |SubdiagonalPath a b g| X^g` over `ℚ`. -/
-noncomputable def subdiagSeries (a b : ℕ) : PowerSeries ℚ :=
+@[expose] noncomputable def subdiagSeries (a b : ℕ) : PowerSeries ℚ :=
   PowerSeries.mk fun g ↦ (Fintype.card (SubdiagonalPath a b g) : ℚ)
 
 /-- Definitional characterization of `subdiagSeries`. -/
@@ -594,12 +676,12 @@ theorem subdiagSeries_def (a b : ℕ) :
         PaperLib.CylindricPartition.endPoint_def]⟩,
       fun P ↦ ?_⟩
     apply Subtype.ext; apply PaperLib.CylindricPartition.LatticePath.ext
-    exact List.length_eq_zero_iff.mp ((length_diag_path a b 0 P.1).trans (zero_mul _))
+    exact List.length_eq_zero_iff.mp ((length_diag_path a b 0 P.val).trans (zero_mul _))
   norm_cast
 
 /-- Primitive-subdiagonal generating series `V(X) = ∑_{g ≥ 1} |PrimitiveSubdiagonalPath a b g| X^g`
 over `ℚ`. -/
-noncomputable def primSubdiagSeries (a b : ℕ) : PowerSeries ℚ :=
+@[expose] noncomputable def primSubdiagSeries (a b : ℕ) : PowerSeries ℚ :=
   PowerSeries.mk fun g ↦ (Fintype.card (PrimitiveSubdiagonalPath a b g) : ℚ)
 
 /-- Definitional characterization of `primSubdiagSeries`. -/
@@ -618,13 +700,13 @@ theorem primSubdiagSeries_def (a b : ℕ) :
     PowerSeries.constantCoeff (primSubdiagSeries a b) = 0 := by
   rw [primSubdiagSeries_def, PowerSeries.constantCoeff_mk]
   have hemp : IsEmpty (PrimitiveSubdiagonalPath a b 0) := ⟨fun P ↦ by
-    have h0 := P.2.1
-    have hL : P.1.steps.length = 0 := length_diag_path a b 0 P.1 |>.trans (zero_mul _)
+    have h0 := P.property.1
+    have hL : P.val.steps.length = 0 := length_diag_path a b 0 P.val |>.trans (zero_mul _)
     omega⟩
   simp
 
 /-- Rational Catalan generating series `C(X) = ∑_{g ≥ 1} c_g X^g` over `ℚ`. -/
-noncomputable def bizleyCatSeries (a b : ℕ) : PowerSeries ℚ :=
+@[expose] noncomputable def bizleyCatSeries (a b : ℕ) : PowerSeries ℚ :=
   PowerSeries.mk fun g ↦ if g = 0 then 0 else bizleyTerm a b g
 
 /-- Definitional characterization of `bizleyCatSeries`. -/
@@ -642,7 +724,7 @@ theorem bizleyCatSeries_def (a b : ℕ) :
   rw [bizleyCatSeries_def, PowerSeries.constantCoeff_mk, ite_eq_left_of_eq_true _ _ (eq_true rfl)]
 
 /-- Generating series `H(X) = ∑_{g ≥ 0} H_g X^g` over `ℚ`. -/
-noncomputable def bizleyHSeries (a b : ℕ) : PowerSeries ℚ :=
+@[expose] noncomputable def bizleyHSeries (a b : ℕ) : PowerSeries ℚ :=
   PowerSeries.mk (bizleyH a b)
 
 /-- Definitional characterization of `bizleyHSeries`. -/
@@ -660,7 +742,7 @@ theorem bizleyHSeries_def (a b : ℕ) :
   rw [bizleyHSeries_def, PowerSeries.constantCoeff_mk, bizleyH_zero]
 
 /-- Alternating elementary generating series `S(X) = ∑_{g ≥ 0} (-1)^g E_g X^g` over `ℚ`. -/
-noncomputable def bizleyAltESeries (a b : ℕ) : PowerSeries ℚ :=
+@[expose] noncomputable def bizleyAltESeries (a b : ℕ) : PowerSeries ℚ :=
   PowerSeries.mk fun g ↦ (-1 : ℚ) ^ g * bizleyE a b g
 
 /-- Definitional characterization of `bizleyAltESeries`. -/
@@ -726,8 +808,8 @@ private theorem subdiagSeries_mul_one_sub_primSubdiagSeries (a b : ℕ) (hcop : 
       rw [Fintype.card_sigma] at hcard
       have hcast : (Fintype.card (SubdiagonalPath a b g) : ℚ) =
           ∑ i ∈ (Finset.Icc 1 g).attach,
-            (Fintype.card (PrimitiveSubdiagonalPath a b i.1) : ℚ) *
-            (Fintype.card (SubdiagonalPath a b (g - i.1)) : ℚ) := by
+            (Fintype.card (PrimitiveSubdiagonalPath a b i.val) : ℚ) *
+            (Fintype.card (SubdiagonalPath a b (g - i.val)) : ℚ) := by
         push_cast [hcard]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [Fintype.card_prod]; push_cast; rfl
@@ -751,16 +833,16 @@ private theorem coeff_primSubdiagSeries_pow (a b : ℕ) (hcop : Nat.Coprime a b)
     (hab : 0 < a + b) (r g : ℕ) :
     PowerSeries.coeff g (primSubdiagSeries a b ^ r) =
       ((Finset.univ.filter fun P : SubdiagonalPath a b g ↦
-        nonTermBPCount a b P.1 = r).card : ℚ) := by
+        nonTermBPCount a b P.val = r).card : ℚ) := by
   induction r generalizing g with
   | zero =>
     rw [pow_zero, PowerSeries.coeff_one]
     rcases Nat.eq_zero_or_pos g with rfl | hg
     · rw [ite_eq_left_of_eq_true _ _ (eq_true rfl)]
       have hfilter : (Finset.univ.filter fun P : SubdiagonalPath a b 0 ↦
-          nonTermBPCount a b P.1 = 0) = Finset.univ := by
+          nonTermBPCount a b P.val = 0) = Finset.univ := by
         refine Finset.filter_true_of_mem fun P _ ↦ ?_
-        have hL : P.1.steps.length = 0 := length_diag_path a b 0 P.1 |>.trans (zero_mul _)
+        have hL : P.val.steps.length = 0 := length_diag_path a b 0 P.val |>.trans (zero_mul _)
         rw [nonTermBPCount_def, hL, Finset.range_zero, Finset.filter_empty, Finset.card_empty]
       rw [hfilter, Finset.card_univ]
       have h0 := coeff_subdiagSeries a b 0
@@ -768,13 +850,13 @@ private theorem coeff_primSubdiagSeries_pow (a b : ℕ) (hcop : Nat.Coprime a b)
       exact h0
     · rw [ite_eq_right_of_eq_false _ _ (eq_false hg.ne')]
       have hfilter : (Finset.univ.filter fun P : SubdiagonalPath a b g ↦
-          nonTermBPCount a b P.1 = 0) = ∅ := by
+          nonTermBPCount a b P.val = 0) = ∅ := by
         rw [Finset.eq_empty_iff_forall_notMem]
         intro P hP
         have hmem := (Finset.mem_filter.mp hP).2
-        have hL : 0 < P.1.steps.length := by
-          rw [length_diag_path a b g P.1]; exact Nat.mul_pos hg hab
-        have hpos := nonTermBPCount_pos a b P.1 hL
+        have hL : 0 < P.val.steps.length := by
+          rw [length_diag_path a b g P.val]; exact Nat.mul_pos hg hab
+        have hpos := nonTermBPCount_pos a b P.val hL
         omega
       rw [hfilter, Finset.card_empty, Nat.cast_zero]
   | succ r ih =>
@@ -785,11 +867,11 @@ private theorem coeff_primSubdiagSeries_pow (a b : ℕ) (hcop : Nat.Coprime a b)
     · simp only [Finset.range_one, Finset.sum_singleton, Nat.sub_self,
         PowerSeries.coeff_zero_eq_constantCoeff_apply, constantCoeff_primSubdiagSeries, zero_mul]
       have hfilter : (Finset.univ.filter fun P : SubdiagonalPath a b 0 ↦
-          nonTermBPCount a b P.1 = r + 1) = ∅ := by
+          nonTermBPCount a b P.val = r + 1) = ∅ := by
         rw [Finset.eq_empty_iff_forall_notMem]
         intro P hP
         have hmem := (Finset.mem_filter.mp hP).2
-        have hL : P.1.steps.length = 0 := length_diag_path a b 0 P.1 |>.trans (zero_mul _)
+        have hL : P.val.steps.length = 0 := length_diag_path a b 0 P.val |>.trans (zero_mul _)
         rw [nonTermBPCount_def, hL, Finset.range_zero, Finset.filter_empty,
           Finset.card_empty] at hmem
         omega
@@ -799,21 +881,21 @@ private theorem coeff_primSubdiagSeries_pow (a b : ℕ) (hcop : Nat.Coprime a b)
       let e := firstReturnEquiv (a := a) (b := b) (g := g) hg hab hcop
       let T : Type :=
         Σ i : Finset.Icc 1 g,
-          PrimitiveSubdiagonalPath a b i.1 ×
-            {P₂ : SubdiagonalPath a b (g - i.1) // nonTermBPCount a b P₂.1 = r}
-      let eSub : {P : SubdiagonalPath a b g // nonTermBPCount a b P.1 = r + 1} ≃ T :=
-        { toFun := fun P ↦ ⟨(e P.1).1, (e P.1).2.1, ⟨(e P.1).2.2, by
-            have hnt := nonTermBPCount_firstReturnEquiv_symm hg hab hcop (e P.1)
+          PrimitiveSubdiagonalPath a b i.val ×
+            {P₂ : SubdiagonalPath a b (g - i.val) // nonTermBPCount a b P₂.val = r}
+      let eSub : {P : SubdiagonalPath a b g // nonTermBPCount a b P.val = r + 1} ≃ T :=
+        { toFun := fun P ↦ ⟨(e P.val).1, (e P.val).2.1, ⟨(e P.val).2.2, by
+            have hnt := nonTermBPCount_firstReturnEquiv_symm hg hab hcop (e P.val)
             rw [e.symm_apply_apply] at hnt
-            have hP := P.2; omega⟩⟩
-          invFun := fun p ↦ ⟨e.symm ⟨p.1, p.2.1, p.2.2.1⟩, by
-            rw [nonTermBPCount_firstReturnEquiv_symm]; exact congrArg (· + 1) p.2.2.2⟩
-          left_inv := fun P ↦ Subtype.ext (e.symm_apply_apply P.1)
+            have hP := P.property; omega⟩⟩
+          invFun := fun p ↦ ⟨e.symm ⟨p.1, p.2.1, p.2.2.val⟩, by
+            rw [nonTermBPCount_firstReturnEquiv_symm]; exact congrArg (· + 1) p.2.2.property⟩
+          left_inv := fun P ↦ Subtype.ext (e.symm_apply_apply P.val)
           right_inv := fun p ↦ by
             rcases p with ⟨i, P₁, ⟨P₂, hP₂⟩⟩
             have haux : ∀ (y : Σ k : Finset.Icc 1 g,
-                PrimitiveSubdiagonalPath a b k.1 × SubdiagonalPath a b (g - k.1))
-                (_hy : y = ⟨i, P₁, P₂⟩) (hp : nonTermBPCount a b y.2.2.1 = r),
+                PrimitiveSubdiagonalPath a b k.val × SubdiagonalPath a b (g - k.val))
+                (_hy : y = ⟨i, P₁, P₂⟩) (hp : nonTermBPCount a b y.2.2.val = r),
                 (⟨y.1, y.2.1, ⟨y.2.2, hp⟩⟩ : T) = ⟨i, P₁, ⟨P₂, hP₂⟩⟩ := by
               rintro y rfl _; rfl
             exact haux _ (e.apply_symm_apply ⟨i, P₁, P₂⟩) _ }
@@ -823,12 +905,12 @@ private theorem coeff_primSubdiagSeries_pow (a b : ℕ) (hcop : Nat.Coprime a b)
           ∑ i ∈ Finset.Icc 1 g,
             (Fintype.card (PrimitiveSubdiagonalPath a b i) : ℚ) *
             ((Finset.univ.filter fun P₂ : SubdiagonalPath a b (g - i) ↦
-              nonTermBPCount a b P₂.1 = r).card : ℚ) := by
+              nonTermBPCount a b P₂.val = r).card : ℚ) := by
         rw [Fintype.card_sigma]; push_cast
         rw [← Finset.sum_attach (Finset.Icc 1 g) (fun i ↦
           (Fintype.card (PrimitiveSubdiagonalPath a b i) : ℚ) *
           ((Finset.univ.filter fun P₂ : SubdiagonalPath a b (g - i) ↦
-            nonTermBPCount a b P₂.1 = r).card : ℚ))]
+            nonTermBPCount a b P₂.val = r).card : ℚ))]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [Fintype.card_prod]; push_cast; congr 2; rw [Fintype.card_subtype]
       rw [hTcard]
@@ -878,12 +960,12 @@ private theorem coeff_bizleyCatSeries_eq_sum_trunc (a b : ℕ) (hcop : Nat.Copri
             (fun P ↦ IsSubdiagonal a b P), (nonTermBPCount a b P : ℚ)⁻¹ =
           ∑ r ∈ Finset.Icc 1 N,
             ((Finset.univ.filter fun P : SubdiagonalPath a b m ↦
-              nonTermBPCount a b P.1 = r).card : ℚ) * (r : ℚ)⁻¹ := by
+              nonTermBPCount a b P.val = r).card : ℚ) * (r : ℚ)⁻¹ := by
       have heq :
           ∑ P ∈ (Finset.univ :
               Finset (PaperLib.CylindricPartition.LatticePath (0, 0) (m * a, m * b))).filter
               (fun P ↦ IsSubdiagonal a b P), (nonTermBPCount a b P : ℚ)⁻¹ =
-            ∑ P : SubdiagonalPath a b m, (nonTermBPCount a b P.1 : ℚ)⁻¹ := by
+            ∑ P : SubdiagonalPath a b m, (nonTermBPCount a b P.val : ℚ)⁻¹ := by
         exact Finset.sum_subtype
           ((Finset.univ : Finset (PaperLib.CylindricPartition.LatticePath (0, 0) (m * a,
             m * b))).filter
@@ -891,31 +973,31 @@ private theorem coeff_bizleyCatSeries_eq_sum_trunc (a b : ℕ) (hcop : Nat.Copri
           (fun _ ↦ by simp) (fun P ↦ (nonTermBPCount a b P : ℚ)⁻¹)
       rw [heq]
       have hmaps : ∀ P : SubdiagonalPath a b m, P ∈ (Finset.univ : Finset (SubdiagonalPath a b m)) →
-          nonTermBPCount a b P.1 ∈ Finset.Icc 1 N := by
+          nonTermBPCount a b P.val ∈ Finset.Icc 1 N := by
         intro P _
-        have hL : 0 < P.1.steps.length := by
-          rw [length_diag_path a b m P.1]; exact Nat.mul_pos hmpos hab
-        have hpos := nonTermBPCount_pos a b P.1 hL
-        have hle_m : nonTermBPCount a b P.1 ≤ m := by
+        have hL : 0 < P.val.steps.length := by
+          rw [length_diag_path a b m P.val]; exact Nat.mul_pos hmpos hab
+        have hpos := nonTermBPCount_pos a b P.val hL
+        have hle_m : nonTermBPCount a b P.val ≤ m := by
           by_contra hgt
-          have hcard := coeff_primSubdiagSeries_pow a b hcop hab (nonTermBPCount a b P.1) m
+          have hcard := coeff_primSubdiagSeries_pow a b hcop hab (nonTermBPCount a b P.val) m
           rw [coeff_primSubdiagSeries_pow_eq_zero_of_lt a b (by omega)] at hcard
           have h0 : (Finset.univ.filter fun Q : SubdiagonalPath a b m ↦
-              nonTermBPCount a b Q.1 = nonTermBPCount a b P.1).card = 0 := by
+              nonTermBPCount a b Q.val = nonTermBPCount a b P.val).card = 0 := by
             exact_mod_cast hcard.symm
           have hmem : P ∈ Finset.univ.filter fun Q : SubdiagonalPath a b m ↦
-              nonTermBPCount a b Q.1 = nonTermBPCount a b P.1 :=
+              nonTermBPCount a b Q.val = nonTermBPCount a b P.val :=
             Finset.mem_filter.mpr ⟨Finset.mem_univ P, rfl⟩
           rw [Finset.card_eq_zero.mp h0] at hmem
           exact Finset.notMem_empty P hmem
         exact Finset.mem_Icc.mpr ⟨hpos, le_trans hle_m hmN⟩
-      rw [← Finset.sum_fiberwise_of_maps_to hmaps (fun P ↦ (nonTermBPCount a b P.1 : ℚ)⁻¹)]
+      rw [← Finset.sum_fiberwise_of_maps_to hmaps (fun P ↦ (nonTermBPCount a b P.val : ℚ)⁻¹)]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       have hc :
           ∑ P ∈ (Finset.univ : Finset (SubdiagonalPath a b m)).filter
-              (fun P ↦ nonTermBPCount a b P.1 = r), (nonTermBPCount a b P.1 : ℚ)⁻¹ =
+              (fun P ↦ nonTermBPCount a b P.val = r), (nonTermBPCount a b P.val : ℚ)⁻¹ =
             ∑ _P ∈ (Finset.univ : Finset (SubdiagonalPath a b m)).filter
-              (fun P ↦ nonTermBPCount a b P.1 = r), (r : ℚ)⁻¹ :=
+              (fun P ↦ nonTermBPCount a b P.val = r), (r : ℚ)⁻¹ :=
         Finset.sum_congr rfl fun P hP ↦ by rw [(Finset.mem_filter.mp hP).2]
       rw [hc, Finset.sum_const, nsmul_eq_mul]
     rw [hfib]
@@ -1008,11 +1090,11 @@ private theorem deriv_subdiagSeries (a b : ℕ) (hcop : Nat.Coprime a b) (hab : 
 
 private theorem mul_count_bizleyPartitionWeight (a b g i : ℕ) (hi1 : 1 ≤ i) (hi2 : i ≤ g)
     (μ : {p : g.Partition // i ∈ p.parts}) :
-    (μ.1.parts.count i : ℚ) * bizleyPartitionWeight a b g μ.1 =
+    (μ.val.parts.count i : ℚ) * bizleyPartitionWeight a b g μ.val =
       bizleyTerm a b i *
         bizleyPartitionWeight a b (g - i) (Nat.Partition.partitionWithPartEquiv hi1 hi2 μ) := by
   let q := Nat.Partition.partitionWithPartEquiv hi1 hi2 μ
-  have hparts : μ.1.parts = i ::ₘ q.parts := (Multiset.cons_erase μ.2).symm
+  have hparts : μ.val.parts = i ::ₘ q.parts := (Multiset.cons_erase μ.property).symm
   have hsub : Finset.Icc 1 (g - i) ⊆ Finset.Icc 1 g :=
     Finset.Icc_subset_Icc_right (Nat.sub_le g i)
   have hprod_split :
@@ -1033,7 +1115,7 @@ private theorem mul_count_bizleyPartitionWeight (a b g i : ℕ) (hi1 : 1 ≤ i) 
     ← Finset.mul_prod_erase (Finset.Icc 1 g) _ himem]
   have hrest :
       ∏ j ∈ (Finset.Icc 1 g).erase i,
-          bizleyTerm a b j ^ μ.1.parts.count j / ((μ.1.parts.count j).factorial : ℚ) =
+          bizleyTerm a b j ^ μ.val.parts.count j / ((μ.val.parts.count j).factorial : ℚ) =
         ∏ j ∈ (Finset.Icc 1 g).erase i,
           bizleyTerm a b j ^ q.parts.count j / ((q.parts.count j).factorial : ℚ) := by
     refine Finset.prod_congr rfl fun j hj ↦ ?_
@@ -1070,22 +1152,8 @@ private theorem deriv_bizleyWeightedSeries (a b : ℕ) (w : ℚ) :
           (i : ℚ) * (w ^ μ.parts.card *
             ((μ.parts.count i : ℚ) * bizleyPartitionWeight a b g μ)) := by
     intro μ
-    have hsum_nat : g = ∑ i ∈ Finset.Icc 1 g, i * μ.parts.count i := by
-      have hsub : μ.parts.toFinset ⊆ Finset.Icc 1 g := fun i hi ↦
-        Finset.mem_Icc.mpr ⟨μ.parts_pos (Multiset.mem_toFinset.mp hi),
-          Nat.Partition.le_of_mem_parts (Multiset.mem_toFinset.mp hi)⟩
-      have hmc := Finset.sum_multiset_count μ.parts
-      simp only [smul_eq_mul] at hmc
-      calc
-        g = μ.parts.sum := μ.parts_sum.symm
-        _ = ∑ i ∈ μ.parts.toFinset, μ.parts.count i * i := hmc
-        _ = ∑ i ∈ Finset.Icc 1 g, μ.parts.count i * i := by
-          refine Finset.sum_subset hsub fun i _ hi ↦ ?_
-          rw [Multiset.count_eq_zero.mpr (Multiset.mem_toFinset.not.mp hi), zero_mul]
-        _ = ∑ i ∈ Finset.Icc 1 g, i * μ.parts.count i :=
-          Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
     have hq : (g : ℚ) = ∑ i ∈ Finset.Icc 1 g, (i : ℚ) * (μ.parts.count i : ℚ) := by
-      exact_mod_cast hsum_nat
+      exact_mod_cast (sum_mul_count_parts μ).symm
     rw [hq, Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
   rw [← Nat.cast_succ]
@@ -1104,8 +1172,8 @@ private theorem deriv_bizleyWeightedSeries (a b : ℕ) (w : ℚ) :
             (i : ℚ) * (w ^ μ.parts.card *
               ((μ.parts.count i : ℚ) * bizleyPartitionWeight a b g μ)) =
           ∑ μ : {μ : g.Partition // i ∈ μ.parts},
-            (i : ℚ) * (w ^ μ.1.parts.card *
-              ((μ.1.parts.count i : ℚ) * bizleyPartitionWeight a b g μ.1)) := by
+            (i : ℚ) * (w ^ μ.val.parts.card *
+              ((μ.val.parts.count i : ℚ) * bizleyPartitionWeight a b g μ.val)) := by
       have heq :
           ∑ μ : g.Partition,
               (i : ℚ) * (w ^ μ.parts.card *
@@ -1124,15 +1192,15 @@ private theorem deriv_bizleyWeightedSeries (a b : ℕ) (w : ℚ) :
     rw [hfilt]
     have heq2 :
         ∑ μ : {μ : g.Partition // i ∈ μ.parts},
-            (i : ℚ) * (w ^ μ.1.parts.card *
-              ((μ.1.parts.count i : ℚ) * bizleyPartitionWeight a b g μ.1)) =
+            (i : ℚ) * (w ^ μ.val.parts.card *
+              ((μ.val.parts.count i : ℚ) * bizleyPartitionWeight a b g μ.val)) =
           ∑ q : (g - i).Partition,
             (w * ((i : ℚ) * bizleyTerm a b i)) *
               (w ^ q.parts.card * bizleyPartitionWeight a b (g - i) q) := by
       refine Fintype.sum_equiv (Nat.Partition.partitionWithPartEquiv hicc.1 hicc.2) _ _ fun μ ↦ ?_
-      have hcard : μ.1.parts.card =
+      have hcard : μ.val.parts.card =
           (Nat.Partition.partitionWithPartEquiv hicc.1 hicc.2 μ).parts.card + 1 := by
-        have hlen := congrArg Multiset.card (Multiset.cons_erase μ.2)
+        have hlen := congrArg Multiset.card (Multiset.cons_erase μ.property)
         rw [Multiset.card_cons] at hlen; exact hlen.symm
       rw [hcard, pow_succ, mul_count_bizleyPartitionWeight a b g i hicc.1 hicc.2 μ]; ring
     rw [heq2, ← Finset.mul_sum, bizleyWeightedSeries, PowerSeries.coeff_mk]
@@ -1225,6 +1293,34 @@ private theorem one_sub_primSubdiagSeries_eq_bizleyAltESeries (a b : ℕ)
 
 /-! ### Bizley's Enumeration Theorems and Integrality -/
 
+/-- Recurrence identity for `bizleyH`: for every `a b g : ℕ`,
+`g * bizleyH a b g = ∑ i ∈ Finset.Icc 1 g, i * bizleyTerm a b i * bizleyH a b (g - i)`. -/
+theorem mul_bizleyH_eq_sum (a b g : ℕ) :
+    (g : ℚ) * bizleyH a b g =
+      ∑ i ∈ Finset.Icc 1 g, (i : ℚ) * bizleyTerm a b i * bizleyH a b (g - i) := by
+  rcases g with _ | n
+  · simp
+  · have h := congrArg (PowerSeries.coeff n) (deriv_bizleyHSeries a b)
+    rw [PowerSeries.coeff_derivative, coeff_bizleyHSeries, PowerSeries.coeff_mul,
+      Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦
+        PowerSeries.coeff i (PowerSeries.derivative (bizleyCatSeries a b)) *
+          PowerSeries.coeff j (bizleyHSeries a b))] at h
+    rw [Nat.cast_succ, mul_comm ((n : ℚ) + 1), h]
+    symm
+    refine Finset.sum_bij (fun i _ ↦ i - 1)
+      (fun i hi ↦ Finset.mem_range.mpr (by have := Finset.mem_Icc.mp hi; omega))
+      (fun i₁ h₁ i₂ h₂ _ ↦ by
+        have := Finset.mem_Icc.mp h₁; have := Finset.mem_Icc.mp h₂; omega)
+      (fun k hk ↦ ⟨k + 1, Finset.mem_Icc.mpr ⟨by omega, Finset.mem_range.mp hk⟩, by omega⟩)
+      (fun i hi ↦ ?_)
+    have hi1 := (Finset.mem_Icc.mp hi).1
+    have hisucc : i - 1 + 1 = i := Nat.sub_add_cancel hi1
+    rw [PowerSeries.coeff_derivative, hisucc, coeff_bizleyCatSeries,
+      ite_eq_right_of_eq_false _ _ (eq_false (by omega : i ≠ 0)),
+      show n - (i - 1) = n + 1 - i by omega, coeff_bizleyHSeries]
+    have hic : (i : ℚ) = ((i - 1 : ℕ) : ℚ) + 1 := by exact_mod_cast hisucc.symm
+    rw [hic]; ring
+
 /-- **Bizley's first theorem**: whenever `Nat.Coprime a b` and `0 < a + b`, the number of
 subdiagonal East–North paths from `(0, 0)` to `(g * a, g * b)` equals `bizleyH a b g`. -/
 theorem card_subdiagonal_eq_bizleyH (a b g : ℕ) (hcop : Nat.Coprime a b) (hab : 0 < a + b) :
@@ -1232,6 +1328,39 @@ theorem card_subdiagonal_eq_bizleyH (a b g : ℕ) (hcop : Nat.Coprime a b) (hab 
         IsSubdiagonal a b P} : ℚ) = bizleyH a b g := by
   have h := congrArg (PowerSeries.coeff g) (subdiagSeries_eq_bizleyHSeries a b hcop hab)
   simpa using h
+
+/-- **Bizley's cyclic-maxima recurrence** for coprime subdiagonal paths: for `Nat.Coprime a b`
+and `0 < a + b`, `g * (a + b) * |SubdiagonalPath a b g|` equals
+`∑ i ∈ Finset.Icc 1 g, (i * (a + b)).choose (i * a) * |SubdiagonalPath a b (g - i)|`. -/
+theorem mul_card_subdiagonal_eq_sum (a b g : ℕ) (hcop : Nat.Coprime a b) (hab : 0 < a + b) :
+    g * (a + b) * Fintype.card (SubdiagonalPath a b g) =
+      ∑ i ∈ Finset.Icc 1 g,
+        (i * (a + b)).choose (i * a) * Fintype.card (SubdiagonalPath a b (g - i)) := by
+  have hq : ((g * (a + b) * Fintype.card (SubdiagonalPath a b g) : ℕ) : ℚ) =
+      ((∑ i ∈ Finset.Icc 1 g,
+        (i * (a + b)).choose (i * a) * Fintype.card (SubdiagonalPath a b (g - i)) : ℕ) : ℚ) := by
+    have hmul := congrArg (· * ((a + b : ℕ) : ℚ)) (mul_bizleyH_eq_sum a b g)
+    rw [← card_subdiagonal_eq_bizleyH a b g hcop hab] at hmul
+    push_cast
+    rw [show (g : ℚ) * ((a : ℚ) + (b : ℚ)) * (Fintype.card (SubdiagonalPath a b g) : ℚ) =
+        (g : ℚ) * (Fintype.card (SubdiagonalPath a b g) : ℚ) * ((a + b : ℕ) : ℚ) by
+          push_cast; ring,
+      hmul, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    have hi1 : 1 ≤ i := (Finset.mem_Icc.mp hi).1
+    have hi0 : (i : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+    have hab0 : ((a + b : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hab.ne'
+    have hinv : (i : ℚ) * bizleyTerm a b i * ((a + b : ℕ) : ℚ) =
+        ((i * (a + b)).choose (i * a) : ℚ) := by
+      rw [bizleyTerm_def, Nat.cast_mul, ← mul_div_assoc, mul_div_mul_left _ _ hi0,
+        div_mul_cancel₀ _ hab0]
+    rw [← card_subdiagonal_eq_bizleyH a b (g - i) hcop hab]
+    have heq : (i : ℚ) * bizleyTerm a b i *
+        (Fintype.card (SubdiagonalPath a b (g - i)) : ℚ) * ((a + b : ℕ) : ℚ) =
+        ((i : ℚ) * bizleyTerm a b i * ((a + b : ℕ) : ℚ)) *
+          (Fintype.card (SubdiagonalPath a b (g - i)) : ℚ) := by ring
+    exact heq.trans (by rw [hinv])
+  exact_mod_cast hq
 
 /-- **Bizley's second theorem (primitive form)**: whenever `Nat.Coprime a b`, `0 < a + b`, and
 `1 ≤ g`, the number of primitive subdiagonal paths from `(0, 0)` to `(g * a, g * b)` equals
@@ -1301,160 +1430,45 @@ theorem bizleyE_isInt (a b g : ℕ) (hcop : Nat.Coprime a b) (hab : 0 < a + b) :
 
 /-! ### Non-Vacuity and Sharpness Witnesses -/
 
-private theorem partition_eq_indiscrete_of_mem {n : ℕ} (hn : 0 < n) (p : Nat.Partition n)
-    (hmem : n ∈ p.parts) : p = Nat.Partition.indiscrete n := by
-  ext1
-  have hsum0 : (p.parts.erase n).sum = 0 := by
-    have hs := congrArg Multiset.sum (Multiset.cons_erase hmem)
-    rw [p.parts_sum, Multiset.sum_cons] at hs; omega
-  have hem : p.parts.erase n = 0 := Multiset.eq_zero_of_forall_notMem fun x hx ↦ by
-    have hp := p.parts_pos (p.parts.erase_subset n hx)
-    have hl := Multiset.le_sum_of_mem hx; omega
-  rw [← Multiset.cons_erase hmem, hem, Nat.Partition.indiscrete_parts hn.ne']; rfl
-
-private theorem partition_parts_eq_replicate_one {n : ℕ} (p : Nat.Partition n)
-    (h1 : ∀ x ∈ p.parts, x = 1) : p.parts = Multiset.replicate n 1 := by
-  have hrep := Multiset.eq_replicate_card.mpr h1
-  have hc : p.parts.card = n := by
-    have hs := congrArg Multiset.sum hrep
-    rw [p.parts_sum, Multiset.sum_replicate, smul_eq_mul, mul_one] at hs; exact hs.symm
-  rw [hrep, hc]
-
-private theorem univ_partition_two :
-    (Finset.univ : Finset (Nat.Partition 2)) =
-      {Nat.Partition.indiscrete 2, Nat.Partition.ofSums 2 {1, 1} rfl} := by
-  ext p; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
-  by_cases h2 : 2 ∈ p.parts
-  · exact Or.inl (partition_eq_indiscrete_of_mem (by omega) p h2)
-  · right; ext1
-    refine (partition_parts_eq_replicate_one p fun x hx ↦ ?_).trans rfl
-    have hp := p.parts_pos hx; have hl := Nat.Partition.le_of_mem_parts hx
-    have hne : x ≠ 2 := fun h ↦ h2 (h ▸ hx); omega
-
-private theorem univ_partition_three :
-    (Finset.univ : Finset (Nat.Partition 3)) =
-      {Nat.Partition.indiscrete 3, Nat.Partition.ofSums 3 {2, 1} rfl,
-        Nat.Partition.ofSums 3 {1, 1, 1} rfl} := by
-  ext p; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
-  by_cases h3 : 3 ∈ p.parts
-  · exact Or.inl (partition_eq_indiscrete_of_mem (by omega) p h3)
-  · by_cases h2 : 2 ∈ p.parts
-    · right; left
-      let q := Nat.Partition.partitionWithPartEquiv (by omega : 1 ≤ 2) (by omega : 2 ≤ 3) ⟨p, h2⟩
-      have hq1 : q.parts = {1} := partition_parts_eq_replicate_one q fun x hx ↦ by
-        have := q.parts_pos hx; have := Nat.Partition.le_of_mem_parts hx; omega
-      rw [Nat.Partition.partitionWithPartEquiv_apply_parts] at hq1
-      ext1; rw [← Multiset.cons_erase h2, hq1]; rfl
-    · right; right; ext1
-      refine (partition_parts_eq_replicate_one p fun x hx ↦ ?_).trans rfl
-      have hp := p.parts_pos hx; have hl := Nat.Partition.le_of_mem_parts hx
-      have hn3 : x ≠ 3 := fun h ↦ h3 (h ▸ hx); have hn2 : x ≠ 2 := fun h ↦ h2 (h ▸ hx); omega
-
-private theorem bizleyPartitionWeight_three_two_two (μ : Nat.Partition 2) :
-    (μ.parts = {2} → bizleyPartitionWeight 3 2 2 μ = 21) ∧
-      (μ.parts = {1, 1} → bizleyPartitionWeight 3 2 2 μ = 2) := by
-  have hc1 : bizleyTerm 3 2 1 = 2 := by norm_num [bizleyTerm_def, Nat.choose]
-  have hc2 : bizleyTerm 3 2 2 = 21 := by norm_num [bizleyTerm_def, Nat.choose]
-  have hIcc : Finset.Icc 1 2 = {1, 2} := by decide
-  constructor <;> intro hp <;> rw [bizleyPartitionWeight_def, hIcc,
-    Finset.prod_pair (by decide : (1 : ℕ) ≠ 2), hp]
-  · rw [show Multiset.count 1 ({2} : Multiset ℕ) = 0 by decide,
-      show Multiset.count 2 ({2} : Multiset ℕ) = 1 by decide, hc1, hc2]; norm_num [Nat.factorial]
-  · rw [show Multiset.count 1 ({1, 1} : Multiset ℕ) = 2 by decide,
-      show Multiset.count 2 ({1, 1} : Multiset ℕ) = 0 by decide, hc1, hc2]; norm_num [Nat.factorial]
-
-private theorem bizleyPartitionWeight_three_two_three (μ : Nat.Partition 3) :
-    (μ.parts = {3} → bizleyPartitionWeight 3 2 3 μ = 1001 / 3) ∧
-      (μ.parts = {2, 1} → bizleyPartitionWeight 3 2 3 μ = 42) ∧
-      (μ.parts = {1, 1, 1} → bizleyPartitionWeight 3 2 3 μ = 4 / 3) := by
-  have hc1 : bizleyTerm 3 2 1 = 2 := by norm_num [bizleyTerm_def, Nat.choose]
-  have hc2 : bizleyTerm 3 2 2 = 21 := by norm_num [bizleyTerm_def, Nat.choose]
-  have hc3 : bizleyTerm 3 2 3 = 1001 / 3 := by norm_num [bizleyTerm_def, Nat.choose]
-  have hIcc : Finset.Icc 1 3 = {1, 2, 3} := by decide
-  refine ⟨fun hp ↦ ?_, fun hp ↦ ?_, fun hp ↦ ?_⟩ <;>
-    rw [bizleyPartitionWeight_def, hIcc, Finset.prod_insert (by decide : (1 : ℕ) ∉ ({2, 3} :
-      Finset ℕ)), Finset.prod_pair (by decide : (2 : ℕ) ≠ 3), hp]
-  · rw [show Multiset.count 1 ({3} : Multiset ℕ) = 0 by decide,
-      show Multiset.count 2 ({3} : Multiset ℕ) = 0 by decide,
-      show Multiset.count 3 ({3} : Multiset ℕ) = 1 by decide, hc1, hc2, hc3]
-    norm_num [Nat.factorial]
-  · rw [show Multiset.count 1 ({2, 1} : Multiset ℕ) = 1 by decide,
-      show Multiset.count 2 ({2, 1} : Multiset ℕ) = 1 by decide,
-      show Multiset.count 3 ({2, 1} : Multiset ℕ) = 0 by decide, hc1, hc2, hc3]
-    norm_num [Nat.factorial]
-  · rw [show Multiset.count 1 ({1, 1, 1} : Multiset ℕ) = 3 by decide,
-      show Multiset.count 2 ({1, 1, 1} : Multiset ℕ) = 0 by decide,
-      show Multiset.count 3 ({1, 1, 1} : Multiset ℕ) = 0 by decide, hc1, hc2, hc3]
-    norm_num [Nat.factorial]
-
-private theorem two_partition_parts :
-    (Nat.Partition.indiscrete 2).parts = {2} ∧
-      (Nat.Partition.ofSums 2 {1, 1} rfl).parts = {1, 1} ∧
-      Nat.Partition.indiscrete 2 ≠ Nat.Partition.ofSums 2 {1, 1} rfl := by
-  have hp1 : (Nat.Partition.indiscrete 2).parts = {2} := Nat.Partition.indiscrete_parts (by omega)
-  have hp2 : (Nat.Partition.ofSums 2 {1, 1} rfl).parts = {1, 1} := by
-    simp [Nat.Partition.ofSums,
-      show Multiset.filter (· ≠ 0) ({1, 1} : Multiset ℕ) = {1, 1} by decide]
-  exact ⟨hp1, hp2, fun h ↦ by have hc := congrArg (·.parts.card) h; rw [hp1, hp2] at hc; simp at hc⟩
-
-private theorem three_partition_parts :
-    let p3 := Nat.Partition.indiscrete 3
-    let p21 := Nat.Partition.ofSums 3 {2, 1} rfl
-    let p111 := Nat.Partition.ofSums 3 {1, 1, 1} rfl
-    p3.parts = {3} ∧ p21.parts = {2, 1} ∧ p111.parts = {1, 1, 1} ∧
-      p3 ≠ p21 ∧ p3 ≠ p111 ∧ p21 ≠ p111 := by
-  have hp3 : (Nat.Partition.indiscrete 3).parts = {3} := Nat.Partition.indiscrete_parts (by omega)
-  have hp21 : (Nat.Partition.ofSums 3 {2, 1} rfl).parts = {2, 1} := by
-    simp [Nat.Partition.ofSums,
-      show Multiset.filter (· ≠ 0) ({2, 1} : Multiset ℕ) = {2, 1} by decide]
-  have hp111 : (Nat.Partition.ofSums 3 {1, 1, 1} rfl).parts = {1, 1, 1} := by
-    simp [Nat.Partition.ofSums,
-      show Multiset.filter (· ≠ 0) ({1, 1, 1} : Multiset ℕ) = {1, 1, 1} by decide]
-  refine ⟨hp3, hp21, hp111, fun h ↦ ?_, fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hc := congrArg (·.parts.card) h; rw [hp3, hp21] at hc; simp at hc
-  · have hc := congrArg (·.parts.card) h; rw [hp3, hp111] at hc; simp at hc
-  · have hc := congrArg (·.parts.card) h; rw [hp21, hp111] at hc; simp at hc
+private theorem bizleyTerm_three_two :
+    bizleyTerm 3 2 1 = 2 ∧ bizleyTerm 3 2 2 = 21 ∧ bizleyTerm 3 2 3 = 1001 / 3 := by
+  refine ⟨?_, ?_, ?_⟩ <;> norm_num [bizleyTerm_def, Nat.choose]
 
 /-- Exact evaluation for `(a, b) = (3, 2)`, `g = 2`: `bizleyH 3 2 2 = 23`. -/
 theorem bizleyH_three_two_two : bizleyH 3 2 2 = 23 := by
-  obtain ⟨hp1, hp2, hne⟩ := two_partition_parts
-  rw [bizleyH_def, univ_partition_two, Finset.sum_pair hne,
-    (bizleyPartitionWeight_three_two_two _).1 hp1,
-    (bizleyPartitionWeight_three_two_two _).2 hp2]; norm_num
+  have h := mul_bizleyH_eq_sum 3 2 2
+  rw [show Finset.Icc 1 2 = {1, 2} by decide, Finset.sum_pair (by decide : (1 : ℕ) ≠ 2)] at h
+  simp only [show 2 - 1 = 1 by rfl, Nat.sub_self, bizleyH_zero, bizleyH_one,
+    bizleyTerm_three_two.1, bizleyTerm_three_two.2.1] at h
+  norm_num at h; linarith
 
 /-- Exact evaluation for `(a, b) = (3, 2)`, `g = 2`: `bizleyE 3 2 2 = -19`. -/
 theorem bizleyE_three_two_two : bizleyE 3 2 2 = -19 := by
-  obtain ⟨hp1, hp2, hne⟩ := two_partition_parts
-  rw [bizleyE_def, univ_partition_two, Finset.sum_pair hne,
-    (bizleyPartitionWeight_three_two_two _).1 hp1,
-    (bizleyPartitionWeight_three_two_two _).2 hp2, hp1, hp2,
-    show ({2} : Multiset ℕ).card = 1 from rfl,
-    show ({1, 1} : Multiset ℕ).card = 2 from rfl]; norm_num
+  have h := sum_neg_one_pow_mul_bizleyE_mul_bizleyH 3 2 2 (by omega)
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.sub_zero,
+    show 2 - 1 = 1 by rfl, Nat.sub_self, bizleyE_zero, bizleyE_one, bizleyH_zero, bizleyH_one,
+    bizleyH_three_two_two, bizleyTerm_three_two.1] at h
+  norm_num at h; linarith
 
 /-- Exact evaluation for `(a, b) = (3, 2)`, `g = 3`: `bizleyH 3 2 3 = 377`. -/
 theorem bizleyH_three_two_three : bizleyH 3 2 3 = 377 := by
-  obtain ⟨hp3, hp21, hp111, h12, h13, h23⟩ := three_partition_parts
-  have h1 : (Nat.Partition.indiscrete 3) ∉ ({Nat.Partition.ofSums 3 {2, 1} rfl,
-      Nat.Partition.ofSums 3 {1, 1, 1} rfl} : Finset (Nat.Partition 3)) := by
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; exact ⟨h12, h13⟩
-  rw [bizleyH_def, univ_partition_three, Finset.sum_insert h1, Finset.sum_pair h23,
-    (bizleyPartitionWeight_three_two_three _).1 hp3,
-    (bizleyPartitionWeight_three_two_three _).2.1 hp21,
-    (bizleyPartitionWeight_three_two_three _).2.2 hp111]; norm_num
+  have h := mul_bizleyH_eq_sum 3 2 3
+  rw [show Finset.Icc 1 3 = {1, 2, 3} by decide,
+    Finset.sum_insert (by decide : (1 : ℕ) ∉ ({2, 3} : Finset ℕ)),
+    Finset.sum_pair (by decide : (2 : ℕ) ≠ 3)] at h
+  simp only [show 3 - 1 = 2 by rfl, show 3 - 2 = 1 by rfl, Nat.sub_self,
+    bizleyH_zero, bizleyH_one, bizleyH_three_two_two,
+    bizleyTerm_three_two.1, bizleyTerm_three_two.2.1, bizleyTerm_three_two.2.2] at h
+  norm_num at h; linarith
 
 /-- Exact evaluation for `(a, b) = (3, 2)`, `g = 3`: `bizleyE 3 2 3 = 293`. -/
 theorem bizleyE_three_two_three : bizleyE 3 2 3 = 293 := by
-  obtain ⟨hp3, hp21, hp111, h12, h13, h23⟩ := three_partition_parts
-  have h1 : (Nat.Partition.indiscrete 3) ∉ ({Nat.Partition.ofSums 3 {2, 1} rfl,
-      Nat.Partition.ofSums 3 {1, 1, 1} rfl} : Finset (Nat.Partition 3)) := by
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; exact ⟨h12, h13⟩
-  rw [bizleyE_def, univ_partition_three, Finset.sum_insert h1, Finset.sum_pair h23,
-    (bizleyPartitionWeight_three_two_three _).1 hp3,
-    (bizleyPartitionWeight_three_two_three _).2.1 hp21,
-    (bizleyPartitionWeight_three_two_three _).2.2 hp111, hp3, hp21, hp111,
-    show ({3} : Multiset ℕ).card = 1 from rfl,
-    show ({2, 1} : Multiset ℕ).card = 2 from rfl,
-    show ({1, 1, 1} : Multiset ℕ).card = 3 from rfl]; norm_num
+  have h := sum_neg_one_pow_mul_bizleyE_mul_bizleyH 3 2 3 (by omega)
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.sub_zero,
+    show 3 - 1 = 2 by rfl, show 3 - 2 = 1 by rfl, Nat.sub_self,
+    bizleyE_zero, bizleyE_one, bizleyE_three_two_two, bizleyH_zero, bizleyH_one,
+    bizleyH_three_two_two, bizleyH_three_two_three, bizleyTerm_three_two.1] at h
+  norm_num at h; linarith
 
 /-- Sharpness witness for coprimality in `card_subdiagonal_eq_bizleyH`: for `(a, b) = (2, 2)` and
 `g = 1`, the subdiagonal path count is `2`, whereas `bizleyH 2 2 1 = 3 / 2`. -/
@@ -1463,12 +1477,12 @@ theorem card_subdiagonal_two_two_one_ne_bizleyH :
   let e : SubdiagonalPath 2 2 1 ≃
       {P : PaperLib.CylindricPartition.LatticePath (0, 0) ((2 : ℕ),
         (2 : ℕ)) // IsStaircaseDyck P} :=
-    { toFun := fun P ↦ ⟨⟨P.1.steps, by simpa using P.1.endPoint_eq⟩, fun k ↦ by
-        have hk := P.2 k; rw [pointElevation_def] at hk
-        change (P.1.vertex k).2 ≤ (P.1.vertex k).1; omega⟩
-      invFun := fun P ↦ ⟨⟨P.1.steps, by simpa using P.1.endPoint_eq⟩, fun k ↦ by
-        have hk := P.2 k; rw [pointElevation_def]
-        change (P.1.vertex k).2 * 2 - (P.1.vertex k).1 * 2 ≤ 0; omega⟩
+    { toFun := fun P ↦ ⟨⟨P.val.steps, by simpa using P.val.endPoint_eq⟩, fun k ↦ by
+        have hk := P.property k; rw [pointElevation_def] at hk
+        change (P.val.vertex k).2 ≤ (P.val.vertex k).1; omega⟩
+      invFun := fun P ↦ ⟨⟨P.val.steps, by simpa using P.val.endPoint_eq⟩, fun k ↦ by
+        have hk := P.property k; rw [pointElevation_def]
+        change (P.val.vertex k).2 * 2 - (P.val.vertex k).1 * 2 ≤ 0; omega⟩
       left_inv := fun _ ↦ Subtype.ext (PaperLib.CylindricPartition.LatticePath.ext rfl)
       right_inv := fun _ ↦ Subtype.ext (PaperLib.CylindricPartition.LatticePath.ext rfl) }
   have hc : Fintype.card (SubdiagonalPath 2 2 1) = 2 := by

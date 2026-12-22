@@ -66,6 +66,12 @@ $\mathbb{R}$, handling empty index types without extra hypotheses:
 - `Matrix.isDetectable_sqrt_posSemidef_witness_fin_two`,
   `Matrix.exists_frobenius_riccatiIter_bound_fin_two`,
   `Matrix.exists_isStabilizingDARE_riccatiIter_zero_not_tendsto_fin_two`.
+
+## References
+
+* Nikolas Koumpis, Anastasios Tsiamis, Dionysios Kalogerias, *State-Output Risk-Constrained
+  Quadratic Control of Partially Observed Linear Systems*, arXiv:2204.08548 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

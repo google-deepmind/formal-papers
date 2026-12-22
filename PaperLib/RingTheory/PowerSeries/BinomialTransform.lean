@@ -34,6 +34,11 @@ rescaling laws under standard Lean axioms.
 * `PowerSeries.shiftedHankelDet_posBinomTransform_const_one_zero`,
   `PowerSeries.shiftedHankelDet_posBinomTransform_const_one_one_one`: concrete Catalan invariance
   and `1`-shifted non-invariance witnesses.
+
+## References
+
+* Thomas Scheuerle, *Direct Generation of a Somos-4 Sequence from an Algebraic Generating
+  Function*, arXiv:2609.15754 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

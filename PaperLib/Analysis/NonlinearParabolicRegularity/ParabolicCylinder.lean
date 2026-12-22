@@ -5,12 +5,14 @@ public import PaperLib.Analysis.NonlinearParabolicRegularity.NeumannSobolev.Mose
 public import PaperLib.Analysis.NonlinearParabolicRegularity.NeumannSobolev.Trace
 public import TauCeti.Analysis.Distribution.TestFunction.Lp
 public import TauCeti.Analysis.Distribution.TestFunction.TensorDensity
-public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.Lp.CastMeasure
+import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 
 /-!
 # Parabolic Cylinder `Lᵖ` Extension, Restriction, and Fubini Currying
@@ -48,87 +50,51 @@ private lemma measurableSet_univ_prod_Ioo (N : ℕ) (T : ℝ) :
     MeasurableSet (Set.univ ×ˢ Ioo (0 : ℝ) T : Set (Euc N × ℝ)) :=
   MeasurableSet.univ.prod measurableSet_Ioo
 
-private lemma memLp_extZeroCyl {N : ℕ} {T : ℝ} {p : ℝ≥0∞}
-    (f : Lp ℝ p (parabolicCylinderMeasure (Set.univ : Set (Euc N)) T)) :
-    MemLp ((Set.univ ×ˢ Ioo (0 : ℝ) T).indicator (f : Euc N × ℝ → ℝ)) p volume := by
-  have hf : MemLp (f : Euc N × ℝ → ℝ) p
-      ((volume : Measure (Euc N × ℝ)).restrict (Set.univ ×ˢ Ioo 0 T)) := by
-    rw [← parabolicCylinderMeasure_univ_eq_restrict]; exact Lp.memLp f
-  exact (memLp_indicator_iff_restrict (measurableSet_univ_prod_Ioo N T).nullMeasurableSet).2 hf
-
 /-- Extension by zero from `Lᵖ(ℝ^N × (0, T))` to `Lᵖ(ℝ^N × ℝ)` as a linear isometry. -/
 def extZeroCylL (N : ℕ) (T : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     Lp ℝ p (parabolicCylinderMeasure (Set.univ : Set (EuclideanSpace ℝ (Fin N))) T) →ₗᵢ[ℝ]
-      Lp ℝ p (volume : Measure (EuclideanSpace ℝ (Fin N) × ℝ)) where
-  toLinearMap :=
-    { toFun := fun f => (memLp_extZeroCyl f).toLp _
-      map_add' := fun f g => by
-        rw [← MemLp.toLp_add]
-        refine MemLp.toLp_congr _ _ ?_
-        have hadd : ((f + g : Lp ℝ p _) : Euc N × ℝ → ℝ) =ᵐ[(volume : Measure (Euc N × ℝ)).restrict
-            (Set.univ ×ˢ Ioo 0 T)] fun z => f z + g z := by
-          rw [← parabolicCylinderMeasure_univ_eq_restrict]; exact Lp.coeFn_add f g
-        exact ((ae_eq_restrict_iff_indicator_ae_eq (measurableSet_univ_prod_Ioo N T)).mp
-          hadd).trans (.of_eq (indicator_add' _ _ _))
-      map_smul' := fun c f => by
-        rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
-        refine MemLp.toLp_congr _ _ ?_
-        have hsm : ((c • f : Lp ℝ p _) : Euc N × ℝ → ℝ) =ᵐ[(volume : Measure (Euc N × ℝ)).restrict
-            (Set.univ ×ˢ Ioo 0 T)] fun z => c • f z := by
-          rw [← parabolicCylinderMeasure_univ_eq_restrict]; exact Lp.coeFn_smul c f
-        exact ((ae_eq_restrict_iff_indicator_ae_eq (measurableSet_univ_prod_Ioo N T)).mp
-          hsm).trans (.of_eq (indicator_const_smul _ _ _)) }
-  norm_map' := fun f => by
-    change ‖(memLp_extZeroCyl f).toLp _‖ = ‖f‖
-    rw [Lp.norm_toLp, eLpNorm_indicator_eq_eLpNorm_restrict
-      (measurableSet_univ_prod_Ioo N T).nullMeasurableSet,
-      ← parabolicCylinderMeasure_univ_eq_restrict, ← Lp.norm_def]
+      Lp ℝ p (volume : Measure (EuclideanSpace ℝ (Fin N) × ℝ)) :=
+  (TauCeti.extendByZeroRestrict ℝ (volume : Measure (Euc N × ℝ))
+    (measurableSet_univ_prod_Ioo N T).nullMeasurableSet).comp
+    (TauCeti.castLpₗᵢ (parabolicCylinderMeasure_univ_eq_restrict N T)).toLinearIsometry
 
 theorem coeFn_extZeroCylL (N : ℕ) (T : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
     (f : Lp ℝ p (parabolicCylinderMeasure (Set.univ : Set (EuclideanSpace ℝ (Fin N))) T)) :
     (extZeroCylL N T p f : EuclideanSpace ℝ (Fin N) × ℝ → ℝ) =ᵐ[volume]
-      (Set.univ ×ˢ Ioo (0 : ℝ) T).indicator (f : EuclideanSpace ℝ (Fin N) × ℝ → ℝ) :=
-  (memLp_extZeroCyl f).coeFn_toLp
-
-private lemma memLp_restrictCyl {N : ℕ} {T : ℝ} {p : ℝ≥0∞}
-    (f : Lp ℝ p (volume : Measure (Euc N × ℝ))) :
-    MemLp (f : Euc N × ℝ → ℝ) p (parabolicCylinderMeasure (Set.univ : Set (Euc N)) T) :=
-  (Lp.memLp f).mono_measure (by
-    rw [parabolicCylinderMeasure_univ_eq_restrict]; exact Measure.restrict_le_self)
+      (Set.univ ×ˢ Ioo (0 : ℝ) T).indicator (f : EuclideanSpace ℝ (Fin N) × ℝ → ℝ) := by
+  refine (TauCeti.coeFn_extendByZeroRestrict ℝ
+    (measurableSet_univ_prod_Ioo N T).nullMeasurableSet _).trans (.of_forall fun z => ?_)
+  by_cases hz : z ∈ Set.univ ×ˢ Ioo (0 : ℝ) T
+  · simp only [Set.indicator_of_mem hz]
+    exact TauCeti.coeFn_castLpₗᵢ (parabolicCylinderMeasure_univ_eq_restrict N T) f z
+  · simp [hz]
 
 /-- Restriction from `Lᵖ(ℝ^N × ℝ)` to `Lᵖ(ℝ^N × (0, T))` as a contraction. -/
 def restrictCylL (N : ℕ) (T : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     Lp ℝ p (volume : Measure (EuclideanSpace ℝ (Fin N) × ℝ)) →L[ℝ]
       Lp ℝ p (parabolicCylinderMeasure (Set.univ : Set (EuclideanSpace ℝ (Fin N))) T) :=
-  LinearMap.mkContinuous
-    { toFun := fun f => (memLp_restrictCyl f).toLp _
-      map_add' := fun f g => by
-        rw [← MemLp.toLp_add]
-        refine MemLp.toLp_congr _ _ ?_
-        rw [parabolicCylinderMeasure_univ_eq_restrict]
-        exact ae_restrict_of_ae (Lp.coeFn_add f g)
-      map_smul' := fun c f => by
-        rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
-        refine MemLp.toLp_congr _ _ ?_
-        rw [parabolicCylinderMeasure_univ_eq_restrict]
-        exact ae_restrict_of_ae (Lp.coeFn_smul c f) }
-    1 fun f => by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, one_mul]
-      rw [Lp.norm_toLp, Lp.norm_def]
-      refine ENNReal.toReal_mono (Lp.eLpNorm_ne_top f) ?_
-      rw [parabolicCylinderMeasure_univ_eq_restrict]
-      exact eLpNorm_mono_measure _ Measure.restrict_le_self
+  ContinuousLinearMap.comp
+    (LinearIsometry.toContinuousLinearMap
+      (TauCeti.castLpₗᵢ
+        (parabolicCylinderMeasure_univ_eq_restrict N T).symm).toLinearIsometry)
+    (LpToLpRestrictCLM (Euc N × ℝ) ℝ ℝ volume p (Set.univ ×ˢ Ioo (0 : ℝ) T))
 
 theorem norm_restrictCylL_le (N : ℕ) (T : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    ‖restrictCylL N T p‖ ≤ 1 :=
-  LinearMap.mkContinuous_norm_le _ zero_le_one _
+    ‖restrictCylL N T p‖ ≤ 1 := by
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f => ?_
+  rw [one_mul, restrictCylL, ContinuousLinearMap.comp_apply,
+    LinearIsometry.coe_toContinuousLinearMap, LinearIsometry.norm_map]
+  exact norm_Lp_toLp_restrict_le _ f
 
 theorem coeFn_restrictCylL (N : ℕ) (T : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
     (f : Lp ℝ p (volume : Measure (EuclideanSpace ℝ (Fin N) × ℝ))) :
     (restrictCylL N T p f : EuclideanSpace ℝ (Fin N) × ℝ → ℝ)
       =ᵐ[parabolicCylinderMeasure (Set.univ : Set (EuclideanSpace ℝ (Fin N))) T]
-      (f : EuclideanSpace ℝ (Fin N) × ℝ → ℝ) :=
-  (memLp_restrictCyl f).coeFn_toLp
+      (f : EuclideanSpace ℝ (Fin N) × ℝ → ℝ) := by
+  refine Filter.EventuallyEq.trans (.of_forall fun z =>
+    TauCeti.coeFn_castLpₗᵢ (parabolicCylinderMeasure_univ_eq_restrict N T).symm _ z) ?_
+  rw [parabolicCylinderMeasure_univ_eq_restrict]
+  exact LpToLpRestrictCLM_coeFn ℝ (Set.univ ×ˢ Ioo (0 : ℝ) T) f
 
 theorem norm_extZeroCylL (N : ℕ) (T : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
     (f : Lp ℝ p (parabolicCylinderMeasure (Set.univ : Set (EuclideanSpace ℝ (Fin N))) T)) :
@@ -140,23 +106,23 @@ def lpRestrictUnivEquiv (N : ℕ) (F : Type*) [NormedAddCommGroup F] [NormedSpac
     (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     Lp F p (volume.restrict (Set.univ : Set (EuclideanSpace ℝ (Fin N)))) ≃ₗᵢ[ℝ]
       Lp F p (volume : Measure (EuclideanSpace ℝ (Fin N))) :=
-  Lp.compMeasurePreservingₗᵢEquiv ℝ (f := id) (g := id)
-    ⟨measurable_id, by simp⟩ ⟨measurable_id, by simp⟩ (ae_of_all _ fun _ => rfl)
+  TauCeti.castLpₗᵢ Measure.restrict_univ
 
 theorem coeFn_lpRestrictUnivEquiv {N : ℕ} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (f : Lp F p (volume.restrict (Set.univ : Set (EuclideanSpace ℝ (Fin N))))) :
     (lpRestrictUnivEquiv N F p f : EuclideanSpace ℝ (Fin N) → F)
       =ᵐ[volume] (f : EuclideanSpace ℝ (Fin N) → F) :=
-  Lp.coeFn_compMeasurePreservingₗᵢEquiv ℝ _ _ _ f
+  .of_forall (TauCeti.coeFn_castLpₗᵢ Measure.restrict_univ f)
 
 theorem coeFn_lpRestrictUnivEquiv_symm {N : ℕ} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (f : Lp F p (volume : Measure (EuclideanSpace ℝ (Fin N)))) :
     ((lpRestrictUnivEquiv N F p).symm f : EuclideanSpace ℝ (Fin N) → F)
       =ᵐ[volume.restrict (Set.univ : Set (EuclideanSpace ℝ (Fin N)))]
-      (f : EuclideanSpace ℝ (Fin N) → F) :=
-  Lp.coeFn_compMeasurePreservingₗᵢEquiv_symm ℝ _ _ _ f
+      (f : EuclideanSpace ℝ (Fin N) → F) := by
+  rw [lpRestrictUnivEquiv, TauCeti.castLpₗᵢ_symm]
+  exact .of_forall (TauCeti.coeFn_castLpₗᵢ Measure.restrict_univ.symm f)
 
 @[simp]
 theorem restrictCylL_extZeroCylL (N : ℕ) (T : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
@@ -202,69 +168,27 @@ instance isFiniteMeasureOnCompacts_parabolicCylinderMeasure {N : ℕ}
 
 /-- Test functions on `ℝ^N × (0, T)` have dense image in `Lᵖ(ℝ^N × (0, T))` for `1 ≤ p < ∞`. -/
 theorem denseRange_ambientToLp_cyl (N : ℕ) (T : ℝ) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ ⊤) :
-    DenseRange (TestFunction.ambientToLp p
+    DenseRange (TestFunction.ambientToLp ℝ p
       (parabolicCylinderMeasure (Set.univ : Set (EuclideanSpace ℝ (Fin N))) T) :
       𝓓(spaceTimeCylOpen N T, ℝ) →L[ℝ]
         Lp ℝ p (parabolicCylinderMeasure (Set.univ : Set (EuclideanSpace ℝ (Fin N))) T)) := by
-  set V := spaceTimeCylOpen N T
-  set μV : Measure V := (volume : Measure (Euc N × ℝ)).comap (Subtype.val : V → Euc N × ℝ)
-  have hme : MeasurableEmbedding (Subtype.val : V → Euc N × ℝ) :=
-    MeasurableEmbedding.subtype_coe V.isOpen.measurableSet
-  have hmap : Measure.map (Subtype.val : V → Euc N × ℝ) μV =
-      parabolicCylinderMeasure (Set.univ : Set (Euc N)) T := by
-    rw [parabolicCylinderMeasure_univ_eq_restrict]
-    exact map_comap_subtype_coe V.isOpen.measurableSet volume
-  have hloc : IsLocallyFiniteMeasure μV := by
-    refine ⟨fun x => ?_⟩
-    obtain ⟨U, hUx, hU_lt⟩ := (volume : Measure (Euc N × ℝ)).exists_isOpen_measure_lt_top x.1
-    refine ⟨Subtype.val ⁻¹' U, (isOpen_induced hU_lt.1).mem_nhds hUx, ?_⟩
-    change ((volume : Measure (Euc N × ℝ)).comap Subtype.val) (Subtype.val ⁻¹' U) < ⊤
-    rw [hme.comap_apply]
-    exact (measure_mono (Set.image_preimage_subset _ _)).trans_lt hU_lt.2
-  have : LocallyCompactSpace V := V.isOpen.locallyCompactSpace
-  have : SigmaCompactSpace V := inferInstance
-  have : μV.Regular := inferInstance
-  have hdense := TestFunction.denseRange_toLp (n := ⊤) (E := Euc N × ℝ) (F := ℝ) (Ω := V)
-    (p := p) (μ := μV) hpt
-  intro f
-  rw [Metric.mem_closure_range_iff]
-  intro ε hε
-  let g : Euc N × ℝ → ℝ := (f : Euc N × ℝ → ℝ)
-  have hg_mem : MemLp g p (Measure.map (Subtype.val : V → Euc N × ℝ) μV) := by
-    rw [hmap]; exact Lp.memLp f
-  have hfV : MemLp (fun x : V => g x.1) p μV :=
-    (memLp_map_measure_iff hg_mem.aestronglyMeasurable hme.measurable.aemeasurable).1 hg_mem
-  obtain ⟨φ, hφ⟩ := Metric.mem_closure_range_iff.1 (hdense (hfV.toLp _)) ε hε
-  refine ⟨φ, ?_⟩
-  let aφ : Euc N × ℝ → ℝ :=
-    (TestFunction.ambientToLp p (parabolicCylinderMeasure (Set.univ : Set (Euc N)) T) φ : _ → ℝ)
-  have hdist : dist (TestFunction.ambientToLp p (parabolicCylinderMeasure Set.univ T) φ) f =
-      dist (TestFunction.toLp p μV φ) (hfV.toLp _) := by
-    rw [Lp.dist_edist, Lp.dist_edist]
-    congr 1
-    rw [Lp.edist_def, Lp.edist_def]
-    change eLpNorm (aφ - g) p (parabolicCylinderMeasure Set.univ T) = _
-    have h1 : (aφ - g) =ᵐ[Measure.map (Subtype.val : V → Euc N × ℝ) μV]
-        fun z => (φ : Euc N × ℝ → ℝ) z - g z := by
-      rw [hmap]
-      filter_upwards [TestFunction.coeFn_ambientToLp (p := p) φ] with z hz
-      exact congrArg (· - g z) hz
-    have h2 : ((TestFunction.toLp p μV φ : V → ℝ) - (hfV.toLp _ : V → ℝ)) =ᵐ[μV]
-        fun x : V => (φ : Euc N × ℝ → ℝ) x.1 - g x.1 := by
-      filter_upwards [TestFunction.coeFn_toLp (p := p) φ, hfV.coeFn_toLp] with x hx1 hx2
-      exact congrArg₂ (· - ·) hx1 hx2
-    rw [← hmap, eLpNorm_congr_ae h1, eLpNorm_congr_ae h2]
-    refine eLpNorm_map_measure ?_ hme.measurable.aemeasurable
-    exact φ.continuous.aestronglyMeasurable.sub hg_mem.aestronglyMeasurable
-  rw [dist_comm] at hφ ⊢
-  rwa [hdist]
+  have aux : ∀ {ν₁ ν₂ : Measure (Euc N × ℝ)} [IsFiniteMeasureOnCompacts ν₁]
+      [IsFiniteMeasureOnCompacts ν₂], ν₁ = ν₂ →
+      DenseRange (TestFunction.ambientToLp ℝ p ν₁ : 𝓓(spaceTimeCylOpen N T, ℝ) →L[ℝ] Lp ℝ p ν₁) →
+      DenseRange (TestFunction.ambientToLp ℝ p ν₂ :
+        𝓓(spaceTimeCylOpen N T, ℝ) →L[ℝ] Lp ℝ p ν₂) := by
+    rintro ν _ _ _ rfl
+    exact id
+  exact aux (parabolicCylinderMeasure_univ_eq_restrict N T).symm
+    (TestFunction.denseRange_ambientToLp_restrict (n := ⊤) (E := Euc N × ℝ) (F := ℝ)
+      (Ω := spaceTimeCylOpen N T) (p := p) (μ := volume) hpt)
 
 /-- Canonical linear embedding of the tensor-product test function submodule into
 `Lᵖ(ℝ^N × (0, T))`. -/
 def tensorCylEmb (N : ℕ) (T : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     tensorSubmodule N T →ₗ[ℝ]
       Lp ℝ p (parabolicCylinderMeasure (Set.univ : Set (EuclideanSpace ℝ (Fin N))) T) :=
-  (TestFunction.ambientToLp p
+  (TestFunction.ambientToLp ℝ p
     (parabolicCylinderMeasure (Set.univ : Set (EuclideanSpace ℝ (Fin N))) T)).toLinearMap.comp
     (tensorSubmodule N T).subtype
 
@@ -278,7 +202,7 @@ theorem denseRange_tensorCylEmb (N : ℕ) (T : ℝ) {p : ℝ≥0∞} [Fact (1 �
   have hamb := denseRange_ambientToLp_cyl N T (p := p) hpt
   set Φ : 𝓓(spaceTimeCylOpen N T, ℝ) →L[ℝ]
       Lp ℝ p (parabolicCylinderMeasure (Set.univ : Set (Euc N)) T) :=
-    TestFunction.ambientToLp p (parabolicCylinderMeasure (Set.univ : Set (Euc N)) T)
+    TestFunction.ambientToLp ℝ p (parabolicCylinderMeasure (Set.univ : Set (Euc N)) T)
   intro f
   have h1 : Set.range (tensorCylEmb N T p) = Φ '' (tensorSubmodule N T : Set _) := by
     ext y
@@ -298,10 +222,7 @@ theorem eLpNorm_cyl_eq_eLpNorm_time {N : ℕ} {Ω : Set (EuclideanSpace ℝ (Fin
       eLpNorm (fun t => eLpNorm (fun x => f (x, t)) p (volume.restrict Ω)) p
         (volume.restrict (Ioo (0 : ℝ) T)) := by
   rw [parabolicCylinderMeasure_def] at hf ⊢
-  have hswap := Measure.measurePreserving_swap (μ := volume.restrict (Ioo (0 : ℝ) T))
-    (ν := volume.restrict Ω)
-  rw [← eLpNorm_comp_measurePreserving hf hswap]
-  exact TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm (hf.comp_measurePreserving hswap)
+  exact TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left hf
 
 /-- Every spatial slice `x ↦ g (x, t)` of a continuous compactly supported function on `ℝ^N × ℝ`
 belongs to `Lᵖ(μ)` for any measure `μ` finite on compact sets. -/
@@ -376,12 +297,13 @@ private lemma memLp_smoothSlice {N : ℕ} {T : ℝ} {p : ℝ≥0∞} [Fact (1 �
     (φ : tensorSubmodule N T) :
     MemLp (fun t : ℝ =>
       (memLp_slice_of_hasCompactSupport (μ := volume.restrict Set.univ) (p := p)
-        φ.1.continuous φ.1.hasCompactSupport t).toLp (fun x => (φ.1 : Euc N × ℝ → ℝ) (x, t)))
+        φ.val.continuous φ.val.hasCompactSupport t).toLp (fun x => (φ.val : Euc N × ℝ → ℝ) (x, t)))
       p (volume.restrict (Ioo (0 : ℝ) T)) := by
   have hcont : Continuous (fun t : ℝ =>
       (memLp_slice_of_hasCompactSupport (μ := volume.restrict Set.univ) (p := p)
-        φ.1.continuous φ.1.hasCompactSupport t).toLp (fun x => (φ.1 : Euc N × ℝ → ℝ) (x, t))) :=
-    continuous_sliceLp_of_hasCompactSupport φ.1.continuous φ.1.hasCompactSupport
+        φ.val.continuous φ.val.hasCompactSupport t).toLp (fun x => (φ.val : Euc N × ℝ →
+            ℝ) (x, t))) :=
+    continuous_sliceLp_of_hasCompactSupport φ.val.continuous φ.val.hasCompactSupport
   have : IsFiniteMeasure (volume.restrict (Ioo (0 : ℝ) T)) :=
     ⟨by rw [Measure.restrict_apply_univ, Real.volume_Ioo]; exact ENNReal.ofReal_lt_top⟩
   obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := T)).exists_bound_of_continuousOn
@@ -416,22 +338,23 @@ private lemma norm_smoothSliceMap_eq {N : ℕ} {T : ℝ} {p : ℝ≥0∞} [Fact 
   congr 1
   have h1 : eLpNorm (tensorCylEmb N T p φ) p
       (parabolicCylinderMeasure (Set.univ : Set (Euc N)) T) =
-      eLpNorm (φ.1 : Euc N × ℝ → ℝ) p (parabolicCylinderMeasure (Set.univ : Set (Euc N)) T) :=
-    eLpNorm_congr_ae (TestFunction.coeFn_ambientToLp (p := p) φ.1)
-  rw [h1, eLpNorm_cyl_eq_eLpNorm_time φ.1.continuous.aestronglyMeasurable]
-  rw [← eLpNorm_eNorm _ (continuous_sliceLp_of_hasCompactSupport φ.1.continuous
-    φ.1.hasCompactSupport).aestronglyMeasurable]
+      eLpNorm (φ.val : Euc N × ℝ → ℝ) p (parabolicCylinderMeasure (Set.univ : Set (Euc N)) T) :=
+    eLpNorm_congr_ae (TestFunction.coeFn_ambientToLp (p := p) φ.val)
+  rw [h1, eLpNorm_cyl_eq_eLpNorm_time φ.val.continuous.aestronglyMeasurable]
+  rw [← eLpNorm_eNorm _ (continuous_sliceLp_of_hasCompactSupport φ.val.continuous
+    φ.val.hasCompactSupport).aestronglyMeasurable]
   refine eLpNorm_congr_ae (ae_of_all _ fun t => ?_)
   dsimp only
   rw [← ofReal_norm, Lp.norm_toLp]
   exact ENNReal.ofReal_toReal (memLp_slice_of_hasCompactSupport
-    (μ := volume.restrict Set.univ) (p := p) φ.1.continuous φ.1.hasCompactSupport t).eLpNorm_ne_top
+    (μ := volume.restrict Set.univ) (p := p)
+    φ.val.continuous φ.val.hasCompactSupport t).eLpNorm_ne_top
 
 private lemma coeFn_tensorCylEmb {N : ℕ} {T : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (φ : tensorSubmodule N T) :
     (tensorCylEmb N T p φ : Euc N × ℝ → ℝ) =ᵐ[parabolicCylinderMeasure (Set.univ : Set (Euc N)) T]
-      (φ.1 : Euc N × ℝ → ℝ) :=
-  TestFunction.coeFn_ambientToLp (p := p) φ.1
+      (φ.val : Euc N × ℝ → ℝ) :=
+  TestFunction.coeFn_ambientToLp (p := p) φ.val
 
 /-- Fubini currying CLM `Lᵖ(ℝ^N × (0, T)) →L[ℝ] Lᵖ(0, T; Lᵖ(ℝ^N))` for `1 ≤ p < ∞`. -/
 def curryCylL (N : ℕ) (T : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
@@ -551,7 +474,7 @@ private lemma tendsto_eLpNorm_slice_sub_zero {N : ℕ} {T : ℝ} {p : ℝ≥0∞
     {f : Lp ℝ p (parabolicCylinderMeasure (Set.univ : Set (Euc N)) T)}
     (hφ : Tendsto (fun k => tensorCylEmb N T p (φ k)) atTop (𝓝 f)) :
     Tendsto (fun k => eLpNorm
-      (fun t => (eLpNorm (fun x => ((φ k).1 : Euc N × ℝ → ℝ) (x, t) -
+      (fun t => (eLpNorm (fun x => ((φ k).val : Euc N × ℝ → ℝ) (x, t) -
         (f : Euc N × ℝ → ℝ) (x, t)) p (volume.restrict (Set.univ : Set (Euc N)))).toReal)
       p (volume.restrict (Ioo (0 : ℝ) T))) atTop (𝓝 0) := by
   have hnorm : Tendsto (fun k => ‖tensorCylEmb N T p (φ k) - f‖) atTop (𝓝 0) :=
@@ -560,7 +483,7 @@ private lemma tendsto_eLpNorm_slice_sub_zero {N : ℕ} {T : ℝ} {p : ℝ≥0∞
   rw [ENNReal.ofReal_zero] at hof
   refine hof.congr fun k => ?_
   dsimp only [Function.comp_apply]
-  have hdiff : MemLp (fun z : Euc N × ℝ => ((φ k).1 : Euc N × ℝ → ℝ) z - (f : Euc N × ℝ → ℝ) z) p
+  have hdiff : MemLp (fun z : Euc N × ℝ => ((φ k).val : Euc N × ℝ → ℝ) z - (f : Euc N × ℝ → ℝ) z) p
       (parabolicCylinderMeasure (Set.univ : Set (Euc N)) T) :=
     ((Lp.memLp (tensorCylEmb N T p (φ k))).ae_eq (coeFn_tensorCylEmb (p := p) (φ k))).sub
       (Lp.memLp f)
@@ -588,7 +511,7 @@ theorem coeFn_curryCylL {N : ℕ} {T : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (h
   obtain ⟨ns₁, hns₁_mono, hns₁_ae⟩ :=
     (tendstoInMeasure_of_tendsto_Lp hcurry_tend).exists_seq_tendsto_ae
   have herr_tend : Tendsto (fun k => eLpNorm
-      ((fun t => (eLpNorm (fun x => ((φ (ns₁ k)).1 : Euc N × ℝ → ℝ) (x, t) -
+      ((fun t => (eLpNorm (fun x => ((φ (ns₁ k)).val : Euc N × ℝ → ℝ) (x, t) -
         (f : Euc N × ℝ → ℝ) (x, t)) p (volume.restrict (Set.univ : Set (Euc N)))).toReal) - 0)
       p (volume.restrict (Ioo (0 : ℝ) T))) atTop (𝓝 0) := by
     simpa only [sub_zero] using
@@ -599,15 +522,15 @@ theorem coeFn_curryCylL {N : ℕ} {T : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (h
       curryCylL N T p (tensorCylEmb N T p (φ (ns₁ (ns₂ k)))) t =
         (memLp_slice_of_hasCompactSupport
           (μ := volume.restrict (Set.univ : Set (Euc N))) (p := p)
-          (φ (ns₁ (ns₂ k))).1.continuous (φ (ns₁ (ns₂ k))).1.hasCompactSupport t).toLp
-          (fun x => ((φ (ns₁ (ns₂ k))).1 : Euc N × ℝ → ℝ) (x, t)) := fun k => by
+          (φ (ns₁ (ns₂ k))).val.continuous (φ (ns₁ (ns₂ k))).val.hasCompactSupport t).toLp
+          (fun x => ((φ (ns₁ (ns₂ k))).val : Euc N × ℝ → ℝ) (x, t)) := fun k => by
     rw [curryCylL_tensorCylEmb N T p hpt]
     exact (memLp_smoothSlice (φ (ns₁ (ns₂ k)))).coeFn_toLp
   have hfin_ae : ∀ k, ∀ᵐ t ∂volume.restrict (Ioo (0 : ℝ) T),
-      eLpNorm (fun x => ((φ (ns₁ (ns₂ k))).1 : Euc N × ℝ → ℝ) (x, t) -
+      eLpNorm (fun x => ((φ (ns₁ (ns₂ k))).val : Euc N × ℝ → ℝ) (x, t) -
         (f : Euc N × ℝ → ℝ) (x, t)) p (volume.restrict (Set.univ : Set (Euc N))) ≠ ⊤ := fun k => by
     have hdiff : MemLp (fun z : Euc N × ℝ =>
-        ((φ (ns₁ (ns₂ k))).1 : Euc N × ℝ → ℝ) z - (f : Euc N × ℝ → ℝ) z) p
+        ((φ (ns₁ (ns₂ k))).val : Euc N × ℝ → ℝ) z - (f : Euc N × ℝ → ℝ) z) p
         (parabolicCylinderMeasure (Set.univ : Set (Euc N)) T) :=
       ((Lp.memLp (tensorCylEmb N T p (φ (ns₁ (ns₂ k))))).ae_eq
         (coeFn_tensorCylEmb (p := p) (φ (ns₁ (ns₂ k))))).sub (Lp.memLp f)
@@ -618,7 +541,7 @@ theorem coeFn_curryCylL {N : ℕ} {T : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (h
   exact ae_eq_of_tendsto_slice_zero (curryCylL N T p f t)
     (fun k => memLp_slice_of_hasCompactSupport
       (μ := volume.restrict (Set.univ : Set (Euc N))) (p := p)
-      (φ (ns₁ (ns₂ k))).1.continuous (φ (ns₁ (ns₂ k))).1.hasCompactSupport t)
+      (φ (ns₁ (ns₂ k))).val.continuous (φ (ns₁ (ns₂ k))).val.hasCompactSupport t)
     ((ht1.comp hns₂_mono.tendsto_atTop).congr fun k => ht3 k) ht2 hfin
 
 /-- Characterization of `curryCylL N T p f` by almost-everywhere equality of its time slices. -/
@@ -640,8 +563,8 @@ theorem coeFn_tensorCylEmb_eq {N : ℕ} {T : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ 
     (φ : tensorSubmodule N T) :
     (tensorCylEmb N T p φ : EuclideanSpace ℝ (Fin N) × ℝ → ℝ)
       =ᵐ[parabolicCylinderMeasure (Set.univ : Set (EuclideanSpace ℝ (Fin N))) T]
-      (φ.1 : EuclideanSpace ℝ (Fin N) × ℝ → ℝ) :=
-  TestFunction.coeFn_ambientToLp (p := p) φ.1
+      (φ.val : EuclideanSpace ℝ (Fin N) × ℝ → ℝ) :=
+  TestFunction.coeFn_ambientToLp (p := p) φ.val
 
 end CylinderTools
 

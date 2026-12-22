@@ -28,6 +28,12 @@ Schur multiplier of a Lie superalgebra, and canonical presentation invariance `s
   `LieSuperalgebra.FreePresentation.quotient`, `LieSuperalgebra.schurMultiplier`,
   `LieSuperalgebra.schurMultiplier.mk`, `LieSuperalgebra.schurMultiplierIso`: free presentations
   and presentation-invariance of the Schur multiplier.
+
+## References
+
+* Ibrahem Yakzan Hasan, Rudra Narayan Padhan, *Finite-dimensional nilpotent Lie superalgebras of
+  class two and skew-supersymmetric bilinear maps*, arXiv:2303.15088 (2023) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -80,12 +86,12 @@ noncomputable def ambientProj (R X₀ X₁ : Type*) [CommRing R] (i : ZMod 2) :
   map_add' a b := by
     apply MonoidAlgebra.coeff_injective
     ext w
-    simp only [MonoidAlgebra.coeff_add, Finsupp.add_apply, Finsupp.filter_apply]
+    simp only [MonoidAlgebra.coeff_add, add_apply, Finsupp.filter_apply]
     split_ifs <;> simp
   map_smul' r a := by
     apply MonoidAlgebra.coeff_injective
     ext w
-    simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, Finsupp.filter_apply, RingHom.id_apply]
+    simp only [MonoidAlgebra.coeff_smul, smul_apply, Finsupp.filter_apply, RingHom.id_apply]
     split_ifs <;> simp
 
 /-- Every element in the image of `ambientProj R X₀ X₁ i` is homogeneous of degree `i`. -/
@@ -118,7 +124,7 @@ private lemma ambientProj_of_mem_ne {R X₀ X₁ : Type*} [CommRing R] {i j : ZM
   apply MonoidAlgebra.coeff_injective
   ext w
   simp only [ambientProj, LinearMap.coe_mk, AddHom.coe_mk, Finsupp.filter_apply,
-    MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    MonoidAlgebra.coeff_zero, zero_apply]
   split_ifs with h
   · rw [← Finsupp.notMem_support_iff]
     exact fun hw ↦ hij ((ha w hw).symm.trans h)
@@ -130,7 +136,7 @@ private lemma ambientProj_zero_add_one (R X₀ X₁ : Type*) [CommRing R]
   apply MonoidAlgebra.coeff_injective
   ext w
   simp only [ambientProj, LinearMap.coe_mk, AddHom.coe_mk, MonoidAlgebra.coeff_add,
-    Finsupp.add_apply, Finsupp.filter_apply]
+    add_apply, Finsupp.filter_apply]
   rcases eq_zero_or_eq_one (wordDegree w) with h0 | h1
   · simp [h0]
   · simp [h1]
@@ -551,12 +557,12 @@ noncomputable def lift {R X₀ X₁ L : Type*} [CommRing R] [AddCommGroup L] [_r
           congrArg BracketAlgebra.val
             (FreeNonUnitalNonAssocAlgebra.lift_of_apply R _ (Sum.inl x))
         rw [FreeNonUnitalNonAssocAlgebra.of, Function.comp_apply] at hval
-        rw [hval]; exact (f₀ x).2
+        rw [hval]; exact (f₀ x).property
       · have hval : fLin (FreeNonUnitalNonAssocAlgebra.of R (Sum.inr y)) = (f₁ y : L) :=
           congrArg BracketAlgebra.val
             (FreeNonUnitalNonAssocAlgebra.lift_of_apply R _ (Sum.inr y))
         rw [FreeNonUnitalNonAssocAlgebra.of, Function.comp_apply] at hval
-        rw [hval]; exact (f₁ y).2
+        rw [hval]; exact (f₁ y).property
     · have hmul : MonoidAlgebra.ofMagma R _ (w₁ * w₂) =
           MonoidAlgebra.ofMagma R _ w₁ * MonoidAlgebra.ofMagma R _ w₂ :=
         map_mul (MonoidAlgebra.ofMagma R _) w₁ w₂
@@ -838,8 +844,8 @@ noncomputable def FreePresentation.canonical {R L : Type*} [CommRing R] [AddComm
     rw [map_add, FreeLieSuperalgebra.lift_ofEven_apply, FreeLieSuperalgebra.lift_ofOdd_apply,
       proj_zero_add_proj_one]
   lifting {E} _ _ ℰ _ _ p hp := by
-    have h₀ : ∀ x : ↥(ℒ 0), ∃ e : E, p e = x.1 := fun x ↦ hp x.1
-    have h₁ : ∀ y : ↥(ℒ 1), ∃ e : E, p e = y.1 := fun y ↦ hp y.1
+    have h₀ : ∀ x : ↥(ℒ 0), ∃ e : E, p e = x.val := fun x ↦ hp x.val
+    have h₁ : ∀ y : ↥(ℒ 1), ∃ e : E, p e = y.val := fun y ↦ hp y.val
     choose e₀ he₀ using h₀
     choose e₁ he₁ using h₁
     refine ⟨FreeLieSuperalgebra.lift
@@ -849,11 +855,11 @@ noncomputable def FreePresentation.canonical {R L : Type*} [CommRing R] [AddComm
     · intro x
       rw [Hom.comp_apply, FreeLieSuperalgebra.lift_ofEven_apply,
         FreeLieSuperalgebra.lift_ofEven_apply, ← p.proj_map 0 (e₀ x), he₀ x,
-        proj_of_mem_same ℒ x.2]
+        proj_of_mem_same ℒ x.property]
     · intro y
       rw [Hom.comp_apply, FreeLieSuperalgebra.lift_ofOdd_apply,
         FreeLieSuperalgebra.lift_ofOdd_apply, ← p.proj_map 1 (e₁ y), he₁ y,
-        proj_of_mem_same ℒ y.2]
+        proj_of_mem_same ℒ y.property]
 
 /-- Induced free presentation of `L ⧸ H` with the same free carrier `(F, ℱ)` and projection
 `(mkQ ℒ hH).comp P.π`. -/
@@ -876,51 +882,51 @@ def FreePresentation.quotient {R L F : Type*} [CommRing R] [AddCommGroup L] [_ro
     lifting := fun {E} _ _ ℰ _ _ p hp ↦ by
       let _ := decompositionDirectProdGrading ℒ ℰ
       let _ := prod ℒ ℰ
-      let f₁ : Hom _ (directProdGrading ℒ ℰ) (quotientGrading ℒ H) :=
+      let f₁ : Hom _ (TauCeti.Graded.prod ℒ ℰ) (quotientGrading ℒ H) :=
         (mkQ ℒ hH).comp (fst ℒ ℰ)
-      let f₂ : Hom _ (directProdGrading ℒ ℰ) (quotientGrading ℒ H) :=
+      let f₂ : Hom _ (TauCeti.Graded.prod ℒ ℰ) (quotientGrading ℒ H) :=
         p.comp (snd ℒ ℰ)
       let Q : Submodule R (L × E) := f₁.toLinearMap.eqLocus f₂.toLinearMap
-      have hQ_graded : IsGradedSubmodule (directProdGrading ℒ ℰ) Q := fun i x hx ↦ by
-        change f₁ (proj (directProdGrading ℒ ℰ) i x) = f₂ (proj (directProdGrading ℒ ℰ) i x)
+      have hQ_graded : IsGradedSubmodule (TauCeti.Graded.prod ℒ ℰ) Q := fun i x hx ↦ by
+        change f₁ (proj (TauCeti.Graded.prod ℒ ℰ) i x) = f₂ (proj (TauCeti.Graded.prod ℒ ℰ) i x)
         rw [← f₁.proj_map i x, ← f₂.proj_map i x, show f₁ x = f₂ x from hx]
       have hQ_br : ∀ x ∈ Q, ∀ y ∈ Q, (prod ℒ ℰ).bracket x y ∈ Q := fun x hx y hy ↦ by
         change f₁ ((prod ℒ ℰ).bracket x y) = f₂ ((prod ℒ ℰ).bracket x y)
         rw [f₁.map_bracket, f₂.map_bracket, show f₁ x = f₂ x from hx, show f₁ y = f₂ y from hy]
-      let _ := decompositionSubGrading (directProdGrading ℒ ℰ) hQ_graded
-      let _ := subalgebra (directProdGrading ℒ ℰ) hQ_graded hQ_br
-      let fstQ : Hom _ (subGrading (directProdGrading ℒ ℰ) Q) ℒ :=
+      let _ := decompositionSubGrading (TauCeti.Graded.prod ℒ ℰ) hQ_graded
+      let _ := subalgebra (TauCeti.Graded.prod ℒ ℰ) hQ_graded hQ_br
+      let fstQ : Hom _ (subGrading (TauCeti.Graded.prod ℒ ℰ) Q) ℒ :=
         { toLinearMap := (fst ℒ ℰ).toLinearMap.comp Q.subtype
           map_mem' := fun _ _ hx ↦ by
-            change fst ℒ ℰ _ ∈ _; rw [fst_apply]; exact (mem_directProdGrading_iff.mp hx).1
+            change fst ℒ ℰ _ ∈ _; rw [fst_apply]; exact (TauCeti.Graded.mem_prod.mp hx).1
           map_bracket' := fun x y ↦ by
-            change fst ℒ ℰ (bracket (directProdGrading ℒ ℰ) x.1 y.1) =
-              bracket ℒ (fst ℒ ℰ x.1) (fst ℒ ℰ y.1)
-            exact (fst ℒ ℰ).map_bracket x.1 y.1 }
-      let sndQ : Hom _ (subGrading (directProdGrading ℒ ℰ) Q) ℰ :=
+            change fst ℒ ℰ (bracket (TauCeti.Graded.prod ℒ ℰ) x.val y.val) =
+              bracket ℒ (fst ℒ ℰ x.val) (fst ℒ ℰ y.val)
+            exact (fst ℒ ℰ).map_bracket x.val y.val }
+      let sndQ : Hom _ (subGrading (TauCeti.Graded.prod ℒ ℰ) Q) ℰ :=
         { toLinearMap := (snd ℒ ℰ).toLinearMap.comp Q.subtype
           map_mem' := fun _ _ hx ↦ by
-            change snd ℒ ℰ _ ∈ _; rw [snd_apply]; exact (mem_directProdGrading_iff.mp hx).2
+            change snd ℒ ℰ _ ∈ _; rw [snd_apply]; exact (TauCeti.Graded.mem_prod.mp hx).2
           map_bracket' := fun x y ↦ by
-            change snd ℒ ℰ (bracket (directProdGrading ℒ ℰ) x.1 y.1) =
-              bracket ℰ (snd ℒ ℰ x.1) (snd ℒ ℰ y.1)
-            exact (snd ℒ ℰ).map_bracket x.1 y.1 }
+            change snd ℒ ℰ (bracket (TauCeti.Graded.prod ℒ ℰ) x.val y.val) =
+              bracket ℰ (snd ℒ ℰ x.val) (snd ℒ ℰ y.val)
+            exact (snd ℒ ℰ).map_bracket x.val y.val }
       have hfstQ_surj : Function.Surjective fstQ := fun l ↦ by
         rcases hp (mkQ ℒ hH l) with ⟨e, he⟩
         refine ⟨⟨(l, e), LinearMap.mem_eqLocus.mpr ?_⟩, fst_apply ℒ ℰ (l, e)⟩
         simp only [f₁, f₂, Hom.toLinearMap_apply, Hom.comp_apply, fst_apply, snd_apply, he]
-      rcases P.lifting (subGrading (directProdGrading ℒ ℰ) Q) fstQ hfstQ_surj with ⟨φ, hφ⟩
+      rcases P.lifting (subGrading (TauCeti.Graded.prod ℒ ℰ) Q) fstQ hfstQ_surj with ⟨φ, hφ⟩
       refine ⟨sndQ.comp φ, Hom.ext fun x ↦ ?_⟩
-      have hmem : (φ x).1.1 = P.π x := by
+      have hmem : (φ x).val.1 = P.π x := by
         have h1 := congrArg (fun g : Hom _ ℱ ℒ ↦ g x) hφ
         rw [Hom.comp_apply] at h1
-        exact (fst_apply ℒ ℰ (φ x).1).symm.trans h1
-      have heq : mkQ ℒ hH (φ x).1.1 = p (φ x).1.2 := by
-        have h2 : f₁ (φ x).1 = f₂ (φ x).1 := (φ x).2
+        exact (fst_apply ℒ ℰ (φ x).val).symm.trans h1
+      have heq : mkQ ℒ hH (φ x).val.1 = p (φ x).val.2 := by
+        have h2 : f₁ (φ x).val = f₂ (φ x).val := (φ x).property
         simpa only [f₁, f₂, Hom.comp_apply, fst_apply, snd_apply] using h2
       rw [Hom.comp_apply p (sndQ.comp φ) x, Hom.comp_apply sndQ φ x,
         Hom.comp_apply (mkQ ℒ hH) P.π x, ← hmem, heq]
-      exact congrArg p (snd_apply ℒ ℰ (φ x).1) }
+      exact congrArg p (snd_apply ℒ ℰ (φ x).val) }
 
 /-- Evaluation of `(P.quotient hH).π` on `x : F`. -/
 @[simp] theorem FreePresentation.quotient_π_apply {R L F : Type*} [CommRing R] [AddCommGroup L]
@@ -989,13 +995,13 @@ theorem schurMultiplier.mk_surjective (P : FreePresentation ℒ ℱ) :
 theorem schurMultiplier.mk_eq_iff (P : FreePresentation ℒ ℱ)
     (x y : ↥(derivedSubmodule ℱ ⊓ P.π.kerSubmodule)) :
     schurMultiplier.mk P x = schurMultiplier.mk P y ↔
-      x.1 - y.1 ∈ bracketIdeal ℱ P.π.kerSubmodule :=
+      x.val - y.val ∈ bracketIdeal ℱ P.π.kerSubmodule :=
   Submodule.Quotient.eq _
 
 /-- Zero criterion in `schurMultiplier P`. -/
 @[simp] theorem schurMultiplier.mk_eq_zero_iff (P : FreePresentation ℒ ℱ)
     (x : ↥(derivedSubmodule ℱ ⊓ P.π.kerSubmodule)) :
-    schurMultiplier.mk P x = 0 ↔ x.1 ∈ bracketIdeal ℱ P.π.kerSubmodule :=
+    schurMultiplier.mk P x = 0 ↔ x.val ∈ bracketIdeal ℱ P.π.kerSubmodule :=
   Submodule.Quotient.mk_eq_zero _
 
 /-- Zero preservation of `schurMultiplier.mk P`. -/
@@ -1024,10 +1030,11 @@ theorem schurMultiplier.mk_smul (P : FreePresentation ℒ ℱ) (r : R)
 private lemma schurMultiplierMap_mem (P₁ : FreePresentation ℒ ℱ₁) (P₂ : FreePresentation ℒ ℱ₂)
     (φ : Hom _ ℱ₁ ℱ₂) (hφ : P₂.π.comp φ = P₁.π)
     (x : ↥(derivedSubmodule ℱ₁ ⊓ P₁.π.kerSubmodule)) :
-    φ x.1 ∈ derivedSubmodule ℱ₂ ⊓ P₂.π.kerSubmodule :=
-  ⟨φ.map_derivedSubmodule_le ⟨x.1, x.2.1, rfl⟩,
-   P₂.π.mem_kerSubmodule_iff.mpr ((Hom.comp_apply P₂.π φ x.1).symm.trans
-     ((congrArg (fun g : Hom _ ℱ₁ ℒ ↦ g x.1) hφ).trans (P₁.π.mem_kerSubmodule_iff.mp x.2.2)))⟩
+    φ x.val ∈ derivedSubmodule ℱ₂ ⊓ P₂.π.kerSubmodule :=
+  ⟨φ.map_derivedSubmodule_le ⟨x.val, x.property.1, rfl⟩,
+   P₂.π.mem_kerSubmodule_iff.mpr ((Hom.comp_apply P₂.π φ x.val).symm.trans
+     ((congrArg (fun g : Hom _ ℱ₁ ℒ ↦ g x.val) hφ).trans
+       (P₁.π.mem_kerSubmodule_iff.mp x.property.2)))⟩
 
 private def schurMultiplierMap (P₁ : FreePresentation ℒ ℱ₁) (P₂ : FreePresentation ℒ ℱ₂)
     (φ : Hom _ ℱ₁ ℱ₂) (hφ : P₂.π.comp φ = P₁.π) :
@@ -1038,8 +1045,8 @@ private def schurMultiplierMap (P₁ : FreePresentation ℒ ℱ₁) (P₂ : Free
     ((φ.toLinearMap.comp (derivedSubmodule ℱ₁ ⊓ P₁.π.kerSubmodule).subtype).codRestrict
       (derivedSubmodule ℱ₂ ⊓ P₂.π.kerSubmodule) (schurMultiplierMap_mem P₁ P₂ φ hφ))
     (fun x hx ↦ by
-      change φ x.1 ∈ bracketIdeal ℱ₂ P₂.π.kerSubmodule
-      refine φ.map_bracketIdeal_le ?_ ⟨x.1, hx, rfl⟩
+      change φ x.val ∈ bracketIdeal ℱ₂ P₂.π.kerSubmodule
+      refine φ.map_bracketIdeal_le ?_ ⟨x.val, hx, rfl⟩
       rintro _ ⟨r, hr, rfl⟩
       exact P₂.π.mem_kerSubmodule_iff.mpr ((Hom.comp_apply P₂.π φ r).symm.trans
         ((congrArg (fun g : Hom _ ℱ₁ ℒ ↦ g r) hφ).trans (P₁.π.mem_kerSubmodule_iff.mp hr))))
@@ -1048,7 +1055,7 @@ private lemma schurMultiplierMap_mk (P₁ : FreePresentation ℒ ℱ₁) (P₂ :
     (φ : Hom _ ℱ₁ ℱ₂) (hφ : P₂.π.comp φ = P₁.π)
     (x : ↥(derivedSubmodule ℱ₁ ⊓ P₁.π.kerSubmodule)) :
     schurMultiplierMap P₁ P₂ φ hφ (schurMultiplier.mk P₁ x) =
-      schurMultiplier.mk P₂ ⟨φ x.1, schurMultiplierMap_mem P₁ P₂ φ hφ x⟩ := rfl
+      schurMultiplier.mk P₂ ⟨φ x.val, schurMultiplierMap_mem P₁ P₂ φ hφ x⟩ := rfl
 
 private lemma schurMultiplierMap_eq_of_comp_eq (P₁ : FreePresentation ℒ ℱ₁)
     (P₂ : FreePresentation ℒ ℱ₂) (φ ψ : Hom _ ℱ₁ ℱ₂)
@@ -1059,7 +1066,7 @@ private lemma schurMultiplierMap_eq_of_comp_eq (P₁ : FreePresentation ℒ ℱ�
   rcases schurMultiplier.mk_surjective P₁ q with ⟨x, rfl⟩
   rw [schurMultiplierMap_mk, schurMultiplierMap_mk]
   refine (schurMultiplier.mk_eq_iff P₂ _ _).mpr ?_
-  change φ x.1 - ψ x.1 ∈ bracketIdeal ℱ₂ P₂.π.kerSubmodule
+  change φ x.val - ψ x.val ∈ bracketIdeal ℱ₂ P₂.π.kerSubmodule
   have hdiff : ∀ y : F₁, φ y - ψ y ∈ P₂.π.kerSubmodule := fun y ↦ by
     rw [Hom.mem_kerSubmodule_iff, map_sub, ← Hom.comp_apply, hφ, ← Hom.comp_apply, hψ, sub_self]
   have hder : ∀ z ∈ derivedSubmodule ℱ₁, φ z - ψ z ∈ bracketIdeal ℱ₂ P₂.π.kerSubmodule := by
@@ -1078,14 +1085,14 @@ private lemma schurMultiplierMap_eq_of_comp_eq (P₁ : FreePresentation ℒ ℱ�
       (bracket_mem_bracketIdeal_right ℱ₂ P₂.π.isGradedIdeal_kerSubmodule.isGradedSubmodule
         (hdiff a) (φ b))
       (bracket_mem_bracketIdeal ℱ₂ (ψ a) (hdiff b))
-  exact hder x.1 x.2.1
+  exact hder x.val x.property.1
 
 private lemma schurMultiplierMap_id (P : FreePresentation ℒ ℱ) :
     schurMultiplierMap P P (Hom.id _ ℱ) (Hom.comp_id P.π) = LinearMap.id := by
   ext q
   rcases schurMultiplier.mk_surjective P q with ⟨x, rfl⟩
   rw [schurMultiplierMap_mk, LinearMap.id_apply]
-  exact congrArg (schurMultiplier.mk P) (Subtype.ext (Hom.id_apply x.1))
+  exact congrArg (schurMultiplier.mk P) (Subtype.ext (Hom.id_apply x.val))
 
 private lemma schurMultiplierMap_comp (P₁ : FreePresentation ℒ ℱ₁) (P₂ : FreePresentation ℒ ℱ₂)
     (P₃ : FreePresentation ℒ ℱ₃) (φ : Hom _ ℱ₁ ℱ₂) (ψ : Hom _ ℱ₂ ℱ₃)
@@ -1095,7 +1102,7 @@ private lemma schurMultiplierMap_comp (P₁ : FreePresentation ℒ ℱ₁) (P₂
   ext q
   rcases schurMultiplier.mk_surjective P₁ q with ⟨x, rfl⟩
   rw [LinearMap.comp_apply, schurMultiplierMap_mk, schurMultiplierMap_mk, schurMultiplierMap_mk]
-  exact congrArg (schurMultiplier.mk P₃) (Subtype.ext (Hom.comp_apply ψ φ x.1).symm)
+  exact congrArg (schurMultiplier.mk P₃) (Subtype.ext (Hom.comp_apply ψ φ x.val).symm)
 
 /-- **Hopf's Formula / Presentation Invariance**: the Schur multiplier `schurMultiplier P` is
 canonically isomorphic across any two free presentations `P₁` and `P₂` of `(L, ℒ)`. -/
@@ -1122,11 +1129,11 @@ theorem schurMultiplierIso_mk (P₁ : FreePresentation ℒ ℱ₁) (P₂ : FreeP
     let φ := Classical.choose (P₁.lifting ℱ₂ P₂.π P₂.surjective)
     let hφ : P₂.π.comp φ = P₁.π := Classical.choose_spec (P₁.lifting ℱ₂ P₂.π P₂.surjective)
     schurMultiplierIso P₁ P₂ (schurMultiplier.mk P₁ x) =
-      schurMultiplier.mk P₂ ⟨φ x.1,
-        ⟨φ.map_derivedSubmodule_le ⟨x.1, x.2.1, rfl⟩,
-         P₂.π.mem_kerSubmodule_iff.mpr ((Hom.comp_apply P₂.π φ x.1).symm.trans
-           ((congrArg (fun g : Hom _ ℱ₁ ℒ ↦ g x.1) hφ).trans
-             (P₁.π.mem_kerSubmodule_iff.mp x.2.2)))⟩⟩ := by
+      schurMultiplier.mk P₂ ⟨φ x.val,
+        ⟨φ.map_derivedSubmodule_le ⟨x.val, x.property.1, rfl⟩,
+         P₂.π.mem_kerSubmodule_iff.mpr ((Hom.comp_apply P₂.π φ x.val).symm.trans
+           ((congrArg (fun g : Hom _ ℱ₁ ℒ ↦ g x.val) hφ).trans
+             (P₁.π.mem_kerSubmodule_iff.mp x.property.2)))⟩⟩ := by
   rfl
 
 end SchurMultiplierAPI

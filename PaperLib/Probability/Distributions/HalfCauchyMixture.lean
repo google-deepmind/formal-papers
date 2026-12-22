@@ -103,6 +103,9 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Notes in Statistics **9**, Springer, New York, 1982, doi:10.1007/978-1-4612-5698-4.
 * C. P. Robert and G. Casella, *Monte Carlo Statistical Methods*, 2nd ed., Springer, New York,
   2004, doi:10.1007/978-1-4757-4145-2.
+* Yuto Miyatake, Kaoru Irie, Takeru Matsuda, *Quantifying uncertainty in the numerical
+  integration of evolution equations based on Bayesian isotonic regression*, arXiv:2411.08338
+  (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -612,7 +615,7 @@ theorem truncatedNormalProdGammaKernel_eq_mul_gigPDFReal {s : Finset ι} {τ η 
   -- Step 1: Non-emptiness of `s` follows from `0 < ∑ j ∈ s, η j ^ 2 / τ j`; on `lam ≤ 0`, some
   -- zero-variance factor annihilates the product while `gigPDFReal` also vanishes.
   have hs_ne : s.Nonempty := by
-    refine Finset.nonempty_iff_ne_empty.mpr ?_
+    refine Finset.ne_empty_iff_nonempty.mp ?_
     rintro rfl
     rw [Finset.sum_empty] at hsum
     exact lt_irrefl _ hsum

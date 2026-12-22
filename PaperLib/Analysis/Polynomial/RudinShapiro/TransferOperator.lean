@@ -43,6 +43,11 @@ under standard Lean axioms:
   `Polynomial.norm_sq_rsInvTransferVec`, `Polynomial.inner_self_rsInvTransferVec`,
   `Polynomial.rsTransferOp_rsInvTransferVec`, `Polynomial.rsTransferOp_eq_zero_of_eigen_ne`,
   `Polynomial.rsTransferOp_eigen_diag`.
+
+## References
+
+* Tamás Erdélyi, *Improved results on the oscillation of the modulus of the Rudin-Shapiro
+  polynomials on the unit circle*, arXiv:1802.02906 (2018) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -59,17 +64,17 @@ section TransferOperator
 
 /-- The weight `(a - i) - (b - j)` of the `(i, j)` monomial in bidegree `(a, b)`. -/
 def rsWeight (a b : ℕ) (p : Fin (a + 1) × Fin (b + 1)) : ℤ :=
-  ((a - p.1.1 : ℕ) : ℤ) - ((b - p.2.1 : ℕ) : ℤ)
+  ((a - p.1.val : ℕ) : ℤ) - ((b - p.2.val : ℕ) : ℤ)
 
 /-- Unfolding equation for `Polynomial.rsWeight`. -/
 theorem rsWeight_def (a b : ℕ) (p : Fin (a + 1) × Fin (b + 1)) :
-    rsWeight a b p = ((a - p.1.1 : ℕ) : ℤ) - ((b - p.2.1 : ℕ) : ℤ) := by rfl
+    rsWeight a b p = ((a - p.1.val : ℕ) : ℤ) - ((b - p.2.val : ℕ) : ℤ) := by rfl
 
 /-- Every monomial weight `Polynomial.rsWeight a b p` lies in `Polynomial.rsFreqRange a b`. -/
 theorem rsWeight_mem_rsFreqRange (a b : ℕ) (p : Fin (a + 1) × Fin (b + 1)) :
     rsWeight a b p ∈ rsFreqRange a b := by
-  have hi : p.1.1 ≤ a := Nat.lt_succ_iff.mp p.1.2
-  have hj : p.2.1 ≤ b := Nat.lt_succ_iff.mp p.2.2
+  have hi : p.1.val ≤ a := Nat.lt_succ_iff.mp p.1.isLt
+  have hj : p.2.val ≤ b := Nat.lt_succ_iff.mp p.2.isLt
   rw [mem_rsFreqRange, rsWeight_def]; omega
 
 /-- Bombieri-orthogonal projection `Π_r` onto the span of monomials of weight `r`. -/
@@ -124,13 +129,13 @@ theorem evalBihomog_toBihomogCoeff_projWeight_twisted (a b : ℕ) (r : ℤ) (x :
   rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ ↦ ?_
   simp only [toBihomogCoeff_apply, projWeight_ofLp]
   split_ifs with hwt
-  · have hpow : ζ ^ (a - i.1) * (ζ⁻¹) ^ (b - j.1) = ζ ^ r := by
+  · have hpow : ζ ^ (a - i.val) * (ζ⁻¹) ^ (b - j.val) = ζ ^ r := by
       rw [← hwt, rsWeight_def, inv_pow, ← zpow_natCast, ← zpow_natCast, ← zpow_neg,
         ← zpow_add₀ hζ, sub_eq_add_neg]
     rw [mul_pow, mul_pow]
     linear_combination (bombieriWeight a b (i, j) : ℂ) * x.ofLp (i, j) *
-      ((u + v) / (√2 : ℂ)) ^ i.1 * ((u - v) / (√2 : ℂ)) ^ (a - i.1) *
-      ((u' + v') / (√2 : ℂ)) ^ j.1 * ((u' - v') / (√2 : ℂ)) ^ (b - j.1) * hpow
+      ((u + v) / (√2 : ℂ)) ^ i.val * ((u - v) / (√2 : ℂ)) ^ (a - i.val) *
+      ((u' + v') / (√2 : ℂ)) ^ j.val * ((u' - v') / (√2 : ℂ)) ^ (b - j.val) * hpow
   · ring
 
 /-- Extracts the `m`-th frequency slice of a state vector `x : TransferHilb a b`, defaulting to
@@ -174,35 +179,35 @@ theorem transferHilb_ext_sliceOf {a b : ℕ} {x y : TransferHilb a b}
 theorem norm_sq_transferHilb_eq_sum_sliceOf (a b : ℕ) (x : TransferHilb a b) :
     ‖x‖ ^ 2 = ∑ m ∈ rsFreqRange a b, ‖sliceOf a b x m‖ ^ 2 := by
   rw [EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type]
-  trans ∑ ℓ : {ℓ : ℤ // ℓ ∈ rsFreqRange a b}, ‖sliceOf a b x ℓ.1‖ ^ 2
+  trans ∑ ℓ : {ℓ : ℤ // ℓ ∈ rsFreqRange a b}, ‖sliceOf a b x ℓ.val‖ ^ 2
   · refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
     rw [EuclideanSpace.norm_sq_eq]
-    exact Finset.sum_congr rfl fun p _ ↦ by simp only [sliceOf_ofLp, ℓ.2, ↓reduceDIte]
+    exact Finset.sum_congr rfl fun p _ ↦ by simp only [sliceOf_ofLp, ℓ.property, ↓reduceDIte]
   · simpa using Finset.sum_coe_sort (rsFreqRange a b) (fun m ↦ ‖sliceOf a b x m‖ ^ 2)
 
 /-- Direct-sum inner product identity on `Polynomial.TransferHilb a b`. -/
 theorem inner_transferHilb_eq_sum_sliceOf (a b : ℕ) (x y : TransferHilb a b) :
     ⟪x, y⟫_ℂ = ∑ m ∈ rsFreqRange a b, ⟪sliceOf a b x m, sliceOf a b y m⟫_ℂ := by
   rw [PiLp.inner_apply, Fintype.sum_prod_type]
-  trans ∑ ℓ : {ℓ : ℤ // ℓ ∈ rsFreqRange a b}, ⟪sliceOf a b x ℓ.1, sliceOf a b y ℓ.1⟫_ℂ
+  trans ∑ ℓ : {ℓ : ℤ // ℓ ∈ rsFreqRange a b}, ⟪sliceOf a b x ℓ.val, sliceOf a b y ℓ.val⟫_ℂ
   · refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
     rw [PiLp.inner_apply]
-    exact Finset.sum_congr rfl fun p _ ↦ by simp only [sliceOf_ofLp, ℓ.2, ↓reduceDIte]
+    exact Finset.sum_congr rfl fun p _ ↦ by simp only [sliceOf_ofLp, ℓ.property, ↓reduceDIte]
   · simpa using Finset.sum_coe_sort (rsFreqRange a b)
       (fun m ↦ ⟪sliceOf a b x m, sliceOf a b y m⟫_ℂ)
 
 /-- Assembles a vector in `Polynomial.TransferHilb a b` from a family of frequency slices. -/
 def ofSlices (a b : ℕ) (f : ℤ → BihomogHilb a b) : TransferHilb a b :=
-  WithLp.toLp 2 fun q ↦ (f q.1.1).ofLp q.2
+  WithLp.toLp 2 fun q ↦ (f q.1.val).ofLp q.2
 
 /-- Unfolding equation for `Polynomial.ofSlices`. -/
 theorem ofSlices_def (a b : ℕ) (f : ℤ → BihomogHilb a b) :
-    ofSlices a b f = WithLp.toLp 2 fun q ↦ (f q.1.1).ofLp q.2 := by rfl
+    ofSlices a b f = WithLp.toLp 2 fun q ↦ (f q.1.val).ofLp q.2 := by rfl
 
 @[simp, grind =]
 theorem ofSlices_ofLp (a b : ℕ) (f : ℤ → BihomogHilb a b)
     (q : {ℓ : ℤ // ℓ ∈ rsFreqRange a b} × (Fin (a + 1) × Fin (b + 1))) :
-    (ofSlices a b f).ofLp q = (f q.1.1).ofLp q.2 := by rfl
+    (ofSlices a b f).ofLp q = (f q.1.val).ofLp q.2 := by rfl
 
 @[simp, grind =]
 theorem sliceOf_ofSlices (a b : ℕ) (f : ℤ → BihomogHilb a b) (m : ℤ) :

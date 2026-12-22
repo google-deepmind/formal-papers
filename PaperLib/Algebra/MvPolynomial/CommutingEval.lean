@@ -557,8 +557,8 @@ theorem irreducible_X_sub_C {σ : Type*} (j : σ) (a : K) :
       simp [totalDegree_X]
     · have hcoeff : (X j - C a : MvPolynomial σ K).coeff (Finsupp.single j 1) = 1 := by
         classical
-        rw [coeff_sub, coeff_X, coeff_C]
-        simp [(Finsupp.single_ne_zero.mpr one_ne_zero).symm]
+        rw [AddMonoidAlgebra.coeff_sub, sub_apply, coeff_X, coeff_C]
+        simp
       have hmem : Finsupp.single j 1 ∈ (X j - C a : MvPolynomial σ K).support := by
         rw [mem_support_iff, hcoeff]
         exact one_ne_zero
@@ -683,10 +683,8 @@ theorem reducible_vanishing_slice_complex_witness (a b : ℂ) :
     have h1 : (X (1 : Fin 2) - C b : MvPolynomial (Fin 2) ℂ) = C c :=
       mul_left_cancel₀ hX0 hmul
     have hcoeff := congrArg (fun Q : MvPolynomial (Fin 2) ℂ ↦ Q.coeff (Finsupp.single 1 1)) h1
-    rw [coeff_sub, coeff_X, coeff_C, coeff_C] at hcoeff
-    have hne : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 1 :=
-      (Finsupp.single_ne_zero.mpr one_ne_zero).symm
-    simp [hne] at hcoeff
+    rw [AddMonoidAlgebra.coeff_sub, sub_apply, coeff_X, coeff_C, coeff_C] at hcoeff
+    simp at hcoeff
 
 end Witnesses
 

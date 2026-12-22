@@ -131,7 +131,7 @@ private lemma isClosed_preimage_graph_fin2 {g : ℝ → ℝ} (hg : Continuous g)
     IsClosed (((↑) : ↥(univ : Set (Fin 2 → ℝ)) → Fin 2 → ℝ) ⁻¹'
       {z : Fin 2 → ℝ | z 1 = g (z 0)}) :=
   (isClosed_eq (continuous_apply (1 : Fin 2))
-    (hg.comp (continuous_apply (0 : Fin 2)))).preimage continuous_subtype_val
+    (hg.comp (continuous_apply (0 : Fin 2)))).preimage continuous_subtypeVal
 
 /-- **Rolle leaf of a $C^2$ antiderivative.** If `a : ℝ → ℝ` is $C^1$ and `g : ℝ → ℝ` satisfies
 `g' = a` everywhere, then the graph `{(x, y) | y = g x}` is a Rolle leaf of the 1-form
@@ -274,7 +274,7 @@ theorem isRolleLeaf_nonIntegrable_plane :
     exact isConnected_range hcont
   have hclosed : IsClosed (((↑) : ↥(univ : Set (Fin 3 → ℝ)) → Fin 3 → ℝ) ⁻¹'
       {x : Fin 3 → ℝ | x 2 = 0}) :=
-    (isClosed_eq (continuous_apply (2 : Fin 3)) continuous_const).preimage continuous_subtype_val
+    (isClosed_eq (continuous_apply (2 : Fin 3)) continuous_const).preimage continuous_subtypeVal
   refine ⟨subset_univ _, hconn, hclosed, fun p _ ↦ ?_, fun γ hγ _ hγ0 hγ1 ↦ ?_⟩
   · refine ⟨univ, isOpen_univ, Subset.rfl, mem_univ p, fun x ↦ x 2, ?_, ?_,
       fun x hx ↦ ⟨1, one_ne_zero, ?_⟩⟩
@@ -464,7 +464,7 @@ private lemma coeff_iterate_pderiv_aux {n : ℕ} (i : Fin n) (k : ℕ)
     rw [Function.iterate_succ_apply', MvPolynomial.coeff_pderiv, ih, add_assoc,
       ← Finsupp.single_add, add_comm 1 k, Finset.prod_range_succ', mul_assoc]
     congr 1
-    simp only [Finsupp.add_apply, Finsupp.single_eq_same, Nat.cast_add, Nat.cast_one]
+    simp only [add_apply, Finsupp.single_eq_same, Nat.cast_add, Nat.cast_one]
     congr 1
     · refine Finset.prod_congr rfl fun r _ ↦ ?_
       ring
@@ -492,7 +492,7 @@ private lemma finset_sum_single_apply_of_notMem {n : ℕ} (m : Fin n →₀ ℕ)
   | cons j t hjt ih =>
     have hji : j ≠ i := fun h ↦ hi (h ▸ Finset.mem_cons_self j t)
     have hit : i ∉ t := fun h ↦ hi (Finset.mem_cons_of_mem h)
-    rw [Finset.sum_cons, Finsupp.add_apply, Finsupp.single_eq_of_ne hji.symm, ih hit, zero_add]
+    rw [Finset.sum_cons, add_apply, Finsupp.single_eq_of_ne hji.symm, ih hit, zero_add]
 
 private lemma coeff_foldl_pderiv {n : ℕ} (m : Fin n →₀ ℕ) (l : List (Fin n)) (hl : l.Nodup)
     (P : MvPolynomial (Fin n) ℝ) (d : Fin n →₀ ℕ) (hd : ∀ i ∈ l, d i = 0) :
@@ -508,7 +508,7 @@ private lemma coeff_foldl_pderiv {n : ℕ} (m : Fin n →₀ ℕ) (l : List (Fin
     have hit : i ∉ t.toFinset := by simpa [List.mem_toFinset] using hl.1
     rw [List.foldl_cons, ih hl.2 _ d hdt]
     have hsum_i : (d + ∑ j ∈ t.toFinset, Finsupp.single j (m j)) i = 0 := by
-      rw [Finsupp.add_apply, hdi, zero_add, finset_sum_single_apply_of_notMem m t.toFinset hit]
+      rw [add_apply, hdi, zero_add, finset_sum_single_apply_of_notMem m t.toFinset hit]
     rw [coeff_iterate_pderiv_of_eq_zero i (m i) P hsum_i]
     rw [List.toFinset_cons, Finset.prod_insert hit, Finset.sum_insert hit, ← mul_assoc,
       mul_comm _ ((m i).factorial : ℝ), add_assoc, add_comm (Finsupp.single i (m i))]
@@ -568,7 +568,7 @@ theorem exists_mvPolynomial_eq_X_mul_of_coeff_eq_zero {n : ℕ} (i : Fin n)
         have hm'i : m' i ≠ 0 := fun hz ↦ MvPolynomial.mem_support_iff.mp hm' (hcoeff0 m' hz)
         have hne' : m' - Finsupp.single i 1 ≠ m - Finsupp.single i 1 := fun heq ↦
           hne (by rw [← tsub_add_cancel_of_le (hsingle_le hm'i), heq, tsub_add_cancel_of_le hge])
-        simp [hne']
+        simp [hne'.symm]
       · intro hnot
         simp [MvPolynomial.notMem_support_iff.mp hnot]
   conv_lhs => rw [hPQ]
@@ -742,14 +742,14 @@ theorem isFiniteUnionOfPointsAndIntervals_setOf_exp_eq_affine (a b : ℝ) :
   by_contra hinf
   obtain ⟨s, hs, hcard⟩ := Set.Infinite.exists_subset_card_eq hinf 3
   let e : Fin 3 ≃o s := s.orderIsoOfFin hcard
-  have hx01 : (e 0).1 < (e 1).1 := e.strictMono (by decide : (0 : Fin 3) < 1)
-  have hx12 : (e 1).1 < (e 2).1 := e.strictMono (by decide : (1 : Fin 3) < 2)
+  have hx01 : (e 0).val < (e 1).val := e.strictMono (by decide : (0 : Fin 3) < 1)
+  have hx12 : (e 1).val < (e 2).val := e.strictMono (by decide : (1 : Fin 3) < 2)
   let f : ℝ → ℝ := fun x ↦ Real.exp x - (a * x + b)
   have hf_deriv : ∀ x : ℝ, HasDerivAt f (Real.exp x - a) x := fun x ↦
     (Real.hasDerivAt_exp x).sub (by simpa using ((hasDerivAt_id x).const_mul a).add_const b)
   have hf_cont : Continuous f :=
     continuous_iff_continuousAt.mpr fun x ↦ (hf_deriv x).continuousAt
-  have hf_eq : ∀ i : Fin 3, f (e i).1 = 0 := fun i ↦ sub_eq_zero.mpr (hs (e i).2)
+  have hf_eq : ∀ i : Fin 3, f (e i).val = 0 := fun i ↦ sub_eq_zero.mpr (hs (e i).property)
   obtain ⟨c₁, hc₁, hdc₁⟩ := exists_hasDerivAt_eq_zero hx01 hf_cont.continuousOn
     ((hf_eq 0).trans (hf_eq 1).symm) fun x _ ↦ hf_deriv x
   obtain ⟨c₂, hc₂, hdc₂⟩ := exists_hasDerivAt_eq_zero hx12 hf_cont.continuousOn

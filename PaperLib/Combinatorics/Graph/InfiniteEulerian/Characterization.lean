@@ -28,6 +28,12 @@ together with locally finite and one-ended specializations and the planar intege
   `Graph.hasTwoWayEulerianTrail_iff_of_edgeEndCount_eq_one`: two-way characterization and locally
   finite / one-ended forms.
 * `Graph.hasTwoWayEulerianTrail_ofSimpleGraph_boxProd_hasse_int`: planar integer grid witness.
+
+## References
+
+* Nicanor Carrasco-Vargas, Valentino Delle Rose, Cristóbal Rojas, *Paths, Ends and The
+  Separation Problem for Infinite Graphs*, arXiv:2409.03113 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -159,7 +165,7 @@ private theorem exists_isOneWayEulerianTrail_from_state {G : Graph α β} {y₀ 
   classical
   obtain ⟨g, hg⟩ := (Set.countable_iff_exists_surjective hs₀.2.1.nonempty).mp hcnt
   let pickEdge (S : OneWayIter G) (k : ℕ) : β :=
-    if (g k).1 ∈ E(S.C) then (g k).1 else S.hst.2.1.nonempty.some
+    if (g k).val ∈ E(S.C) then (g k).val else S.hst.2.1.nonempty.some
   have hpickMem (S : OneWayIter G) (k : ℕ) : pickEdge S k ∈ E(S.C) := by
     dsimp only [pickEdge]; split_ifs with h <;> [exact h; exact S.hst.2.1.nonempty.some_mem]
   let stepSpec (S : OneWayIter G) (k : ℕ) := oneWay_step S.hst (hpickMem S k)
@@ -352,7 +358,7 @@ private theorem hasTwoWayEulerianTrail_of_oneEnded {G : Graph α β} (hG : G.Con
   have hs₀ : IsTwoWayOneEndState G u₀ := ⟨hG, hEinf, hend, hu₀, heven⟩
   obtain ⟨g, hg⟩ := (Set.countable_iff_exists_surjective hEinf.nonempty).mp hcnt
   let pickEdge (S : TwoWayIter G) (k : ℕ) : β :=
-    if (g k).1 ∈ E(S.C) then (g k).1 else S.hst.2.1.nonempty.some
+    if (g k).val ∈ E(S.C) then (g k).val else S.hst.2.1.nonempty.some
   have hpickMem (S : TwoWayIter G) (k : ℕ) : pickEdge S k ∈ E(S.C) := by
     dsimp only [pickEdge]; split_ifs with h <;> [exact h; exact S.hst.2.1.nonempty.some_mem]
   let stepSpec (S : TwoWayIter G) (k : ℕ) :=
@@ -526,25 +532,25 @@ private theorem edgeEndCount_one_of_twoEnded_split {G : Graph α β} (hend : G.e
             ⟨heG, fun h ↦ h.elim heNotF₁ (Set.disjoint_right.mp hDisjSC₂ he)⟩⟩)
       fun _ _ hinc hx ↦ hC₂cl.closed ((deleteEdges_inc ..).mpr
         ⟨((deleteEdges_inc ..).mp hinc).1, fun h ↦ ((deleteEdges_inc ..).mp hinc).2 (.inl h)⟩) hx
-  have hsub : Subsingleton {B : (C₁.deleteEdges S).ConnectedComponent // E(B.1).Infinite} :=
+  have hsub : Subsingleton {B : (C₁.deleteEdges S).ConnectedComponent // E(B.val).Infinite} :=
     ⟨fun B₁ B₂ ↦ by
       by_contra hne
-      let c₀ : {Q : (G.deleteEdges F').ConnectedComponent // E(Q.1).Infinite} :=
+      let c₀ : {Q : (G.deleteEdges F').ConnectedComponent // E(Q.val).Infinite} :=
         ⟨⟨C₂, isConnectedComponentOf_of_closed hC₂conn hC₂DelCl⟩, hC₂inf⟩
-      let c₁ : {Q : (G.deleteEdges F').ConnectedComponent // E(Q.1).Infinite} :=
-        ⟨⟨B₁.1.1, isConnectedComponentOf_of_closed B₁.1.2.connected
-          (B₁.1.2.isClosedSubgraph.trans hC₁DelCl)⟩, B₁.2⟩
-      let c₂ : {Q : (G.deleteEdges F').ConnectedComponent // E(Q.1).Infinite} :=
-        ⟨⟨B₂.1.1, isConnectedComponentOf_of_closed B₂.1.2.connected
-          (B₂.1.2.isClosedSubgraph.trans hC₁DelCl)⟩, B₂.2⟩
-      have hne0 {B : (C₁.deleteEdges S).ConnectedComponent} (h : C₂ = B.1) : False :=
-        let ⟨z, hz⟩ := B.2.nonempty
-        Set.disjoint_left.mp hDisjV (B.2.le.vertexSet_mono hz) (h.symm ▸ hz)
-      have hne01 : c₀ ≠ c₁ := fun h ↦ hne0 (congrArg (·.1.1) h)
-      have hne02 : c₀ ≠ c₂ := fun h ↦ hne0 (congrArg (·.1.1) h)
-      have hne12 : c₁ ≠ c₂ := fun h ↦ hne (Subtype.ext (Subtype.ext (congrArg (·.1.1) h)))
-      let f : Fin 3 → {Q : (G.deleteEdges F').ConnectedComponent // E(Q.1).Infinite} :=
-        fun i ↦ if i.1 = 0 then c₀ else if i.1 = 1 then c₁ else c₂
+      let c₁ : {Q : (G.deleteEdges F').ConnectedComponent // E(Q.val).Infinite} :=
+        ⟨⟨B₁.val.val, isConnectedComponentOf_of_closed B₁.val.property.connected
+          (B₁.val.property.isClosedSubgraph.trans hC₁DelCl)⟩, B₁.property⟩
+      let c₂ : {Q : (G.deleteEdges F').ConnectedComponent // E(Q.val).Infinite} :=
+        ⟨⟨B₂.val.val, isConnectedComponentOf_of_closed B₂.val.property.connected
+          (B₂.val.property.isClosedSubgraph.trans hC₁DelCl)⟩, B₂.property⟩
+      have hne0 {B : (C₁.deleteEdges S).ConnectedComponent} (h : C₂ = B.val) : False :=
+        let ⟨z, hz⟩ := B.property.nonempty
+        Set.disjoint_left.mp hDisjV (B.property.le.vertexSet_mono hz) (h.symm ▸ hz)
+      have hne01 : c₀ ≠ c₁ := fun h ↦ hne0 (congrArg (·.val.val) h)
+      have hne02 : c₀ ≠ c₂ := fun h ↦ hne0 (congrArg (·.val.val) h)
+      have hne12 : c₁ ≠ c₂ := fun h ↦ hne (Subtype.ext (Subtype.ext (congrArg (·.val.val) h)))
+      let f : Fin 3 → {Q : (G.deleteEdges F').ConnectedComponent // E(Q.val).Infinite} :=
+        fun i ↦ if i.val = 0 then c₀ else if i.val = 1 then c₁ else c₂
       have hinj : Function.Injective f := fun i j hij ↦ by
         rcases i with ⟨i, hi⟩; rcases j with ⟨j, hj⟩
         interval_cases i <;> interval_cases j <;> simp only [f, ↓reduceIte] at hij
@@ -619,7 +625,7 @@ private theorem hasTwoWayEulerianTrail_of_twoEnded {G : Graph α β} (hG : G.Con
   have hCountF₀ : G.infCompCount F₀ = 2 := le_antisymm
     (hend ▸ G.infCompCount_le_edgeEndCount hF₀fin)
     ((Order.succ_le_of_lt hFrawGt1).trans (G.infCompCount_mono hFrawF₀ hF₀fin))
-  let InfComp₀ := {U : (G.deleteEdges F₀).ConnectedComponent // E(U.1).Infinite}
+  let InfComp₀ := {U : (G.deleteEdges F₀).ConnectedComponent // E(U.val).Infinite}
   have _ : Finite (G.deleteEdges F₀).ConnectedComponent :=
     hG.finite_connectedComponent_deleteEdges hF₀fin
   let _ : Fintype InfComp₀ := Fintype.ofFinite InfComp₀
@@ -629,50 +635,55 @@ private theorem hasTwoWayEulerianTrail_of_twoEnded {G : Graph α β} (hG : G.Con
   obtain ⟨U₁, U₂, hU₁₂ne, hUnivEq⟩ := Finset.card_eq_two.mp hCard2
   have hCompOr (U : InfComp₀) : U = U₁ ∨ U = U₂ := by
     simpa using (hUnivEq ▸ Finset.mem_univ U : U ∈ ({U₁, U₂} : Finset InfComp₀))
-  let C₁₀ := U₁.1.1; let C₂₀ := U₂.1.1
+  let C₁₀ := U₁.val.val; let C₂₀ := U₂.val.val
   have hDisjV₀ : Disjoint V(C₁₀) V(C₂₀) := Set.disjoint_left.mpr fun _ hx₁ hx₂ ↦
     hU₁₂ne (Subtype.ext (ConnectedComponent.eq_of_mem_of_mem hx₁ hx₂))
   have hEdgesSplit : E(G) \ F₁ = E(C₁₀) ∪ E(C₂₀) := by
     rw [hEdges₁]; ext e; simp only [mem_iUnion, mem_union]
     refine ⟨fun ⟨U, he⟩ ↦ ?_, fun h ↦ h.elim (⟨U₁, ·⟩) (⟨U₂, ·⟩)⟩
     rcases hCompOr U with rfl | rfl <;> [exact .inl he; exact .inr he]
-  have hClDel (U : InfComp₀) : U.1.1 ≤c G.deleteEdges F₁ :=
+  have hClDel (U : InfComp₀) : U.val.val ≤c G.deleteEdges F₁ :=
     IsClosedSubgraph.mk'
-      ((Compatible.of_le_le (U.1.2.le.trans deleteEdges_le) deleteEdges_le).le_iff.mpr
-        ⟨U.1.2.le.vertexSet_mono, fun _ he ↦
+      ((Compatible.of_le_le (U.val.property.le.trans deleteEdges_le) deleteEdges_le).le_iff.mpr
+        ⟨U.val.property.le.vertexSet_mono, fun _ he ↦
           (edgeSet_deleteEdges G F₁).symm ▸ (hEdges₁.symm ▸ mem_iUnion.mpr ⟨U, he⟩)⟩)
-      fun _ _ hinc hx ↦ U.1.2.isClosedSubgraph.closed ((deleteEdges_inc ..).mpr
+      fun _ _ hinc hx ↦ U.val.property.isClosedSubgraph.closed ((deleteEdges_inc ..).mpr
         ⟨((deleteEdges_inc ..).mp hinc).1, fun h ↦ ((deleteEdges_inc ..).mp hinc).2 (hF₀F₁ h)⟩) hx
-  have hLeCompl (U : InfComp₀) : U.1.1 ≤ G.edgeCompl F₁ :=
-    (Compatible.of_le_le (U.1.2.le.trans deleteEdges_le) (G.edgeCompl_le F₁)).le_iff.mpr
+  have hLeCompl (U : InfComp₀) : U.val.val ≤ G.edgeCompl F₁ :=
+    (Compatible.of_le_le (U.val.property.le.trans deleteEdges_le) (G.edgeCompl_le F₁)).le_iff.mpr
       ⟨fun _ hv ↦ hVerts₁.symm ▸ mem_iUnion.mpr ⟨U, hv⟩,
        fun _ he ↦ (edgeSet_edgeCompl G F₁).symm ▸ (hEdges₁.symm ▸ mem_iUnion.mpr ⟨U, he⟩)⟩
   have hC₁₀end : C₁₀.edgeEndCount = 1 := edgeEndCount_one_of_twoEnded_split hend hF₁fin
-    (hClDel U₁) (hClDel U₂) U₁.1.2.connected U₂.1.2.connected U₁.2 U₂.2 hDisjV₀
+    (hClDel U₁) (hClDel U₂) U₁.val.property.connected U₂.val.property.connected U₁.property
+        U₂.property hDisjV₀
   have hC₂₀end : C₂₀.edgeEndCount = 1 := edgeEndCount_one_of_twoEnded_split hend hF₁fin
-    (hClDel U₂) (hClDel U₁) U₂.1.2.connected U₁.1.2.connected U₂.2 U₁.2 hDisjV₀.symm
+    (hClDel U₂) (hClDel U₁) U₂.val.property.connected U₁.val.property.connected U₂.property
+        U₁.property hDisjV₀.symm
   obtain ⟨A₁, hA₁E, hA₁fin, _, hConn₂, _, hC₁conn, hC₁inf, hC₁end, hOdd₁le1⟩ :=
-    reduce_odd_in_oneEnded hF₁fin hConn₁ (hLeCompl U₁) U₁.1.2.connected U₁.2 hC₁₀end le_rfl
+    reduce_odd_in_oneEnded hF₁fin hConn₁
+        (hLeCompl U₁) U₁.val.property.connected U₁.property hC₁₀end le_rfl
   let F₂ := F₁ ∪ A₁; let C₁ := C₁₀.edgeCompl A₁
   have hF₂fin : F₂.Finite := hF₁fin.union hA₁fin
   have hDisjEC₁₂ : Disjoint E(C₁₀) E(C₂₀) :=
-    disjoint_edgeSet_of_disjoint_vertexSet (U₁.1.2.le.trans deleteEdges_le)
-      (U₂.1.2.le.trans deleteEdges_le) hDisjV₀
+    disjoint_edgeSet_of_disjoint_vertexSet (U₁.val.property.le.trans deleteEdges_le)
+      (U₂.val.property.le.trans deleteEdges_le) hDisjV₀
   have hC₂₀le₂ : C₂₀ ≤ G.edgeCompl F₂ :=
-    le_edgeCompl_of_edgeSet_subset (U₂.1.2.le.trans deleteEdges_le)
+    le_edgeCompl_of_edgeSet_subset (U₂.val.property.le.trans deleteEdges_le)
       (fun _ he ↦ let hs : _ ∈ E(G) \ F₁ := hEdgesSplit ▸ (.inr he : _ ∈ E(C₁₀) ∪ E(C₂₀))
         ⟨hs.1, fun h ↦ h.elim hs.2 fun hA₁ ↦ Set.disjoint_left.mp hDisjEC₁₂ (hA₁E hA₁) he⟩)
       fun _ hv ↦ mem_activeVertexSet_iff.mp
-        ((U₂.1.2.connected.activeVertexSet_eq_vertexSet_of_nonempty_edgeSet U₂.2.nonempty) ▸ hv)
+        ((U₂.val.property.connected.activeVertexSet_eq_vertexSet_of_nonempty_edgeSet
+            U₂.property.nonempty) ▸ hv)
   obtain ⟨A₂, hA₂E, hA₂fin, hDisjF₂A₂, hConnS, hC₂leS, hC₂conn, hC₂inf, hC₂end, hOdd₂le1⟩ :=
-    reduce_odd_in_oneEnded hF₂fin hConn₂ hC₂₀le₂ U₂.1.2.connected U₂.2 hC₂₀end le_rfl
+    reduce_odd_in_oneEnded hF₂fin hConn₂ hC₂₀le₂ U₂.val.property.connected U₂.property hC₂₀end
+        le_rfl
   let FS := F₂ ∪ A₂; let C₂ := C₂₀.edgeCompl A₂
   have hFSfin : FS.Finite := hF₂fin.union hA₂fin
   have hFSE : FS ⊆ E(G) := union_subset
-    (union_subset hF₁E (hA₁E.trans ((U₁.1.2.le.trans deleteEdges_le).edgeSet_mono)))
-    (hA₂E.trans ((U₂.1.2.le.trans deleteEdges_le).edgeSet_mono))
-  have hC₁G : C₁ ≤ G := (C₁₀.edgeCompl_le A₁).trans (U₁.1.2.le.trans deleteEdges_le)
-  have hC₂G : C₂ ≤ G := (C₂₀.edgeCompl_le A₂).trans (U₂.1.2.le.trans deleteEdges_le)
+    (union_subset hF₁E (hA₁E.trans ((U₁.val.property.le.trans deleteEdges_le).edgeSet_mono)))
+    (hA₂E.trans ((U₂.val.property.le.trans deleteEdges_le).edgeSet_mono))
+  have hC₁G : C₁ ≤ G := (C₁₀.edgeCompl_le A₁).trans (U₁.val.property.le.trans deleteEdges_le)
+  have hC₂G : C₂ ≤ G := (C₂₀.edgeCompl_le A₂).trans (U₂.val.property.le.trans deleteEdges_le)
   have hDisjVC₁₂ : Disjoint V(C₁) V(C₂) :=
     hDisjV₀.mono (C₁₀.edgeCompl_le A₁).vertexSet_mono (C₂₀.edgeCompl_le A₂).vertexSet_mono
   have hdEC₁₂ : Disjoint E(C₁) E(C₂) :=
@@ -710,7 +721,7 @@ private theorem hasTwoWayEulerianTrail_of_twoEnded {G : Graph α β} (hG : G.Con
       apply (G.edgeInduce A₂).degree_eq_zero_of_notMem; intro hzA₂
       obtain ⟨e, heA₂, hincG⟩ := (G.mem_vertexSet_edgeInduce_iff A₂).mp hzA₂
       exact Set.disjoint_left.mp hDisjV₀ ((C₁₀.edgeCompl_le A₁).vertexSet_mono hz₁)
-        (inc_of_inc_super (U₂.1.2.le.trans deleteEdges_le) (hA₂E heA₂) hincG).vertex_mem
+        (inc_of_inc_super (U₂.val.property.le.trans deleteEdges_le) (hA₂E heA₂) hincG).vertex_mem
     rw [G.degree_edgeInduce_union hF₂fin hA₂fin hDisjF₂A₂ z, hDeg0, add_zero]
   have hCountFS : G.infCompCount FS = 2 := le_antisymm
     (hend ▸ G.infCompCount_le_edgeEndCount hFSfin)

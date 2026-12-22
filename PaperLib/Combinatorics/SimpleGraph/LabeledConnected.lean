@@ -69,7 +69,7 @@ namespace SimpleGraph
 complete graph `⊤ : SimpleGraph V` that it contains. -/
 def simpleGraphEquivSetEdgeSet (V : Type*) :
     SimpleGraph V ≃ Set (⊤ : SimpleGraph V).edgeSet where
-  toFun G := {e : (⊤ : SimpleGraph V).edgeSet | e.1 ∈ G.edgeSet}
+  toFun G := {e : (⊤ : SimpleGraph V).edgeSet | e.val ∈ G.edgeSet}
   invFun s := SimpleGraph.fromEdgeSet (Subtype.val '' s)
   left_inv G := by
     ext u v
@@ -89,7 +89,7 @@ def simpleGraphEquivSetEdgeSet (V : Type*) :
 @[simp]
 theorem simpleGraphEquivSetEdgeSet_apply {V : Type*} (G : SimpleGraph V)
     (e : (⊤ : SimpleGraph V).edgeSet) :
-    e ∈ simpleGraphEquivSetEdgeSet V G ↔ e.1 ∈ G.edgeSet :=
+    e ∈ simpleGraphEquivSetEdgeSet V G ↔ e.val ∈ G.edgeSet :=
   Iff.rfl
 
 @[simp]
@@ -137,21 +137,21 @@ theorem labeledConnectedCount_def (n : ℕ) :
 /-- Transport of connected simple graphs along an equivalence of vertex types. -/
 def connectedSimpleGraphEquivOfEquiv {V W : Type*} (e : V ≃ W) :
     {G : SimpleGraph V // G.Connected} ≃ {H : SimpleGraph W // H.Connected} where
-  toFun G := ⟨G.1.map e.toEmbedding, (Iso.map e G.1).connected_iff.mp G.2⟩
-  invFun H := ⟨H.1.map e.symm.toEmbedding, (Iso.map e.symm H.1).connected_iff.mp H.2⟩
+  toFun G := ⟨G.val.map e.toEmbedding, (Iso.map e G.val).connected_iff.mp G.property⟩
+  invFun H := ⟨H.val.map e.symm.toEmbedding, (Iso.map e.symm H.val).connected_iff.mp H.property⟩
   left_inv G := by apply Subtype.ext; ext u v; simp
   right_inv H := by apply Subtype.ext; ext u v; simp
 
 @[simp]
 theorem connectedSimpleGraphEquivOfEquiv_apply_val {V W : Type*} (e : V ≃ W)
     (G : {G : SimpleGraph V // G.Connected}) :
-    (connectedSimpleGraphEquivOfEquiv e G).1 = G.1.map e.toEmbedding :=
+    (connectedSimpleGraphEquivOfEquiv e G).val = G.val.map e.toEmbedding :=
   rfl
 
 @[simp]
 theorem connectedSimpleGraphEquivOfEquiv_symm_apply_val {V W : Type*} (e : V ≃ W)
     (H : {H : SimpleGraph W // H.Connected}) :
-    ((connectedSimpleGraphEquivOfEquiv e).symm H).1 = H.1.map e.symm.toEmbedding :=
+    ((connectedSimpleGraphEquivOfEquiv e).symm H).val = H.val.map e.symm.toEmbedding :=
   rfl
 
 /-- The number of connected simple graphs on any finite vertex type `V` equals
@@ -175,7 +175,7 @@ vertex set. -/
 theorem labeledConnectedCount_zero : labeledConnectedCount 0 = 0 := by
   rw [labeledConnectedCount_def]
   have : IsEmpty {G : SimpleGraph (Fin 0) // G.Connected} :=
-    ⟨fun G ↦ IsEmpty.false G.2.nonempty.some⟩
+    ⟨fun G ↦ IsEmpty.false G.property.nonempty.some⟩
   exact Nat.card_eq_zero.mpr (Or.inl this)
 
 /-- There is a unique connected simple graph on `1` vertex. -/
@@ -238,9 +238,9 @@ noncomputable def rootedSimpleGraphEquiv (V : Type*) [Fintype V] :
           exact ⟨p.induce (S : Set V) hmem⟩
         ⟨S, ⟨v, by simp [S]⟩, ⟨G.induce (S : Set V), hconn⟩, G.induce {w : V | w ∉ S}⟩
       invFun := fun ⟨S, v, G₁, G₂⟩ ↦
-        (v.1,
+        (v.val,
           { Adj := fun x y ↦
-              (∃ (hx : x ∈ S) (hy : y ∈ S), G₁.1.Adj ⟨x, hx⟩ ⟨y, hy⟩) ∨
+              (∃ (hx : x ∈ S) (hy : y ∈ S), G₁.val.Adj ⟨x, hx⟩ ⟨y, hy⟩) ∨
               (∃ (hx : x ∉ S) (hy : y ∉ S), G₂.Adj ⟨x, hx⟩ ⟨y, hy⟩)
             symm := ⟨fun _ _ h ↦ h.elim
               (fun ⟨hx, hy, hadj⟩ ↦ Or.inl ⟨hy, hx, hadj.symm⟩)
@@ -264,7 +264,7 @@ noncomputable def rootedSimpleGraphEquiv (V : Type*) [Fintype V] :
         fun h ↦ Or.inr ⟨hx, hy, h⟩⟩
   · set G : SimpleGraph V :=
       { Adj := fun x y ↦
-          (∃ (hx : x ∈ S) (hy : y ∈ S), G₁.1.Adj ⟨x, hx⟩ ⟨y, hy⟩) ∨
+          (∃ (hx : x ∈ S) (hy : y ∈ S), G₁.val.Adj ⟨x, hx⟩ ⟨y, hy⟩) ∨
           (∃ (hx : x ∉ S) (hy : y ∉ S), G₂.Adj ⟨x, hx⟩ ⟨y, hy⟩)
         symm := ⟨fun _ _ h ↦ h.elim
           (fun ⟨hx, hy, hadj⟩ ↦ Or.inl ⟨hy, hx, hadj.symm⟩)
@@ -272,7 +272,7 @@ noncomputable def rootedSimpleGraphEquiv (V : Type*) [Fintype V] :
         loopless := ⟨fun _ h ↦ h.elim
           (fun ⟨_, _, hadj⟩ ↦ hadj.ne rfl)
           (fun ⟨_, _, hadj⟩ ↦ hadj.ne rfl)⟩ }
-    have hS : Finset.univ.filter (G.Reachable v.1) = S := by
+    have hS : Finset.univ.filter (G.Reachable v.val) = S := by
       ext w
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       refine ⟨fun ⟨p⟩ ↦ ?_, fun hw ↦ ?_⟩
@@ -282,18 +282,18 @@ noncomputable def rootedSimpleGraphEquiv (V : Type*) [Fintype V] :
           | nil => exact id
           | cons hadj _ ih =>
             exact fun ha ↦ hadj.elim (fun ⟨_, hb, _⟩ ↦ ih hb) (fun ⟨hna, _, _⟩ ↦ (hna ha).elim)
-        exact hwalk p v.2
-      · let f : G₁.1 →g G :=
+        exact hwalk p v.property
+      · let f : G₁.val →g G :=
           { toFun := Subtype.val
-            map_rel' := fun {a b} h ↦ Or.inl ⟨a.2, b.2, h⟩ }
-        obtain ⟨p⟩ : G₁.1.Reachable v ⟨w, hw⟩ := G₁.2 v ⟨w, hw⟩
+            map_rel' := fun {a b} h ↦ Or.inl ⟨a.property, b.property, h⟩ }
+        obtain ⟨p⟩ : G₁.val.Reachable v ⟨w, hw⟩ := G₁.property v ⟨w, hw⟩
         exact ⟨p.map f⟩
     have hEq : ∀ (T : Finset V) (hT : T = S)
         (v' : {w : V // w ∈ T}) (H₁ : {H : SimpleGraph T // H.Connected})
         (H₂ : SimpleGraph {w : V // w ∉ T}),
-        v'.1 = v.1 →
+        v'.val = v.val →
         (∀ (x y : V) (hx : x ∈ T) (hy : y ∈ T),
-          H₁.1.Adj ⟨x, hx⟩ ⟨y, hy⟩ ↔ G₁.1.Adj ⟨x, hT ▸ hx⟩ ⟨y, hT ▸ hy⟩) →
+          H₁.val.Adj ⟨x, hx⟩ ⟨y, hy⟩ ↔ G₁.val.Adj ⟨x, hT ▸ hx⟩ ⟨y, hT ▸ hy⟩) →
         (∀ (x y : V) (hx : x ∉ T) (hy : y ∉ T),
           H₂.Adj ⟨x, hx⟩ ⟨y, hy⟩ ↔ G₂.Adj ⟨x, hT ▸ hx⟩ ⟨y, hT ▸ hy⟩) →
         (⟨T, v', H₁, H₂⟩ : Σ U : Finset V,
@@ -332,7 +332,7 @@ theorem rootedSimpleGraphEquiv_apply_root {V : Type*} [Fintype V]
 theorem rootedSimpleGraphEquiv_symm_apply_fst {V : Type*} [Fintype V]
     (x : Σ S : Finset V,
       {v : V // v ∈ S} × {H : SimpleGraph S // H.Connected} × SimpleGraph {w : V // w ∉ S}) :
-    ((rootedSimpleGraphEquiv V).symm x).1 = x.2.1.1 :=
+    ((rootedSimpleGraphEquiv V).symm x).1 = x.2.1.val :=
   rfl
 
 @[simp]
@@ -341,7 +341,7 @@ theorem rootedSimpleGraphEquiv_symm_apply_snd_adj {V : Type*} [Fintype V]
       {v : V // v ∈ S} × {H : SimpleGraph S // H.Connected} × SimpleGraph {w : V // w ∉ S})
     (u w : V) :
     ((rootedSimpleGraphEquiv V).symm x).2.Adj u w ↔
-      (∃ (hu : u ∈ x.1) (hw : w ∈ x.1), x.2.2.1.1.Adj ⟨u, hu⟩ ⟨w, hw⟩) ∨
+      (∃ (hu : u ∈ x.1) (hw : w ∈ x.1), x.2.2.1.val.Adj ⟨u, hu⟩ ⟨w, hw⟩) ∨
       (∃ (hu : u ∉ x.1) (hw : w ∉ x.1), x.2.2.2.Adj ⟨u, hu⟩ ⟨w, hw⟩) :=
   Iff.rfl
 

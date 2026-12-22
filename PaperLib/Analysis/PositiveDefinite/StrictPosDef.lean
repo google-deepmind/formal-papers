@@ -168,9 +168,9 @@ theorem posSemidef (hK : IsStrictlyPosDef K) : Matrix.PosSemidef K := by
   classical
   refine TauCeti.posSemidef_iff_finite_sum.{_, _, 0}.mpr ⟨fun a b ↦ hK.1.apply b a, fun v c ↦ ?_⟩
   let s : Finset X := Finset.univ.image v
-  let d : s → 𝕜 := fun u ↦ ∑ i ∈ Finset.univ.filter (fun i ↦ v i = u.1), c i
+  let d : s → 𝕜 := fun u ↦ ∑ i ∈ Finset.univ.filter (fun i ↦ v i = u.val), c i
   have hgroup : (∑ i, ∑ j, star (c i) * K (v i) (v j) * c j) =
-      star d ⬝ᵥ ((Matrix.of fun u w : s ↦ K u.1 w.1) *ᵥ d) := by
+      star d ⬝ᵥ ((Matrix.of fun u w : s ↦ K u.val w.val) *ᵥ d) := by
     have h1 : (∑ i, ∑ j, star (c i) * K (v i) (v j) * c j) =
         ∑ u ∈ s, ∑ w ∈ s,
           star (∑ i ∈ Finset.univ.filter (fun i ↦ v i = u), c i) * K u w *
@@ -590,7 +590,7 @@ theorem eq_zero_of_sum_fourierAtom_eq_zero_on_ball {x : I → V} (hx : Function.
   classical
   let P := {p : I × I // p.1 ≠ p.2}
   obtain ⟨w, hw⟩ := InnerProductSpace.exists_forall_inner_ne_zero
-    (u := fun p : P ↦ x p.1.1 - x p.1.2) (fun p ↦ sub_ne_zero.mpr fun h ↦ p.2 (hx h))
+    (u := fun p : P ↦ x p.val.1 - x p.val.2) (fun p ↦ sub_ne_zero.mpr fun h ↦ p.property (hx h))
   let e : Fin (Fintype.card I) ≃ I := (Fintype.equivFin I).symm
   let α : Fin (Fintype.card I) → ℂ :=
     fun k ↦ -2 * (Real.pi : ℂ) * Complex.I * (⟪x (e k), w⟫_ℝ : ℂ)

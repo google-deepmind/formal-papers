@@ -80,6 +80,8 @@ Erlang, and finite hyper-exponential distributions.
   SIAM, 1999, DOI `10.1137/1.9780898719734`.
 * C. A. O'Cinneide, *Characterization of phase-type distributions*, Comm. Statist. Stochastic
   Models **6** (1990), no. 1, 1–57, DOI `10.1080/15326349908807134`.
+* Muhammad El-Taha, Thomas Michaud, *An Efficient Method to Compute the Stationary Probabilities
+  of the $GI^X/M/c/N$ Model*, arXiv:2212.09527 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -37,6 +37,11 @@ All results are proved under standard Lean axioms.
   `n / (2 * Real.exp 1) ≤ ZLattice.l1HermiteConst n` for `2 ≤ n`.
 - `ZLattice.le_two_mul_exp_one_of_l1HermiteConst_le`: asymptotic optimality of the slope
   `1 / (2 * Real.exp 1)`.
+
+## References
+
+* Curtis Bright, *A New Lower Bound in the $abc$ Conjecture*, arXiv:2301.11056 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -177,12 +182,12 @@ private theorem discreteTopology_primeLattice (n p : ℕ) (v : Fin n → ZMod p)
   rw [discreteTopology_iff_isOpen_singleton]
   intro x
   have : DiscreteTopology (stdLattice n) := ZSpan.discreteTopology_pi_basisFun
-  let y : stdLattice n := ⟨x.1, primeLattice_le_stdLattice n p v x.2⟩
+  let y : stdLattice n := ⟨x.val, primeLattice_le_stdLattice n p v x.property⟩
   obtain ⟨U, hU_open, hU_eq⟩ := isOpen_induced_iff.mp (isOpen_discrete ({y} : Set (stdLattice n)))
   refine isOpen_induced_iff.mpr ⟨U, hU_open, ?_⟩
   ext z
   have hz : (z : Fin n → ℝ) ∈ U ↔
-      (⟨z.1, primeLattice_le_stdLattice n p v z.2⟩ : stdLattice n) ∈
+      (⟨z.val, primeLattice_le_stdLattice n p v z.property⟩ : stdLattice n) ∈
         ({y} : Set (stdLattice n)) :=
     hU_eq ▸ Iff.rfl
   rw [Set.mem_preimage, hz, Set.mem_singleton_iff, Set.mem_singleton_iff,
@@ -547,7 +552,7 @@ theorem div_two_exp_one_le_l1HermiteConst {n : ℕ} (hn : 2 ≤ n) :
       (Real.sum_le_exp_of_nonneg (Nat.cast_nonneg n) (n + 1))
   have hpow_le : ((n : ℝ) / Real.exp 1) ^ n ≤ (n.factorial : ℝ) := by
     rw [show Real.exp (n : ℝ) =
-      (Real.exp 1) ^ n by rw [← mul_one (n : ℝ), Real.exp_nat_mul]] at hsum
+      (Real.exp 1) ^ n by rw [← mul_one (n : ℝ), Real.exp_natCast_mul]] at hsum
     have hfac_pos : (0 : ℝ) < n.factorial := Nat.cast_pos.mpr (Nat.factorial_pos n)
     rw [div_pow, div_le_iff₀ (pow_pos (Real.exp_pos 1) n)]
     rw [div_le_iff₀ hfac_pos] at hsum

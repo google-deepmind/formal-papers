@@ -40,6 +40,8 @@ and Gaussian norm annuli.
   Oxford University Press, Oxford, 2008. DOI `10.1093/oso/9780199219858.001.0001`.
 - E. Grosswald, *Representations of Integers as Sums of Squares*, Springer, New York, 1985.
   DOI `10.1007/978-1-4613-8566-0`.
+* Diego Munuera-Merayo, *On Mignotte Secret Sharing Schemes over Gaussian Integers*,
+  arXiv:2104.06361 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

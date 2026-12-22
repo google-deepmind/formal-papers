@@ -53,6 +53,12 @@ results for two-dimensional finite grids `Fin H × Fin W`.
   `WeightedGraph.exists_gridLInf_neighbor`, `WeightedGraph.exists_gridL1_neighbor`.
 - **Nontrivial witnesses**: `WeightedGraph.exists_connected_measureLaplacian_kernel_witness_fin2`,
   `WeightedGraph.exists_disconnected_measureLaplacian_nonconst_ker_fin2`.
+
+## References
+
+* Davide Bianchi, Davide Evangelista, Stefano Aleotti, Marco Donatelli, Elena Loli Piccolomini,
+  et al., *A data-dependent regularization method based on the graph Laplacian*,
+  arXiv:2312.16936 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -37,6 +37,11 @@ for `X > 1` (and `Rat.exists_sum_log_prime_dyadicWindow_le` over `ℚ`), togethe
   `NumberField.exists_pos_not_abs_sum_primeIdealNormCount_rat_le`,
   `NumberField.not_abs_sum_primeIdealNormCount_rat_two_le_log_discr`,
   `NumberField.exists_gt_one_not_abs_sum_primeIdealNormCount_rat_le_log_discr`.
+
+## References
+
+* Péter P. Varjú, Max Wenqiang Xu, *A random polynomial with multiplicative coefficients is
+  almost surely irreducible*, arXiv:2511.04240 (2025) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -101,14 +106,14 @@ private lemma primeVonMangoldtCoeff_univ_prime (K : Type*) [Field K] [NumberFiel
   classical
   rw [TauCeti.primeVonMangoldtCoeff_apply, primeIdealNormCount_eq_card_toFinset]
   set F := (finite_heightOneSpectrum_absNorm_eq K q).toFinset
-  have hbij : ∑ I ∈ TauCeti.normFiber K q, TauCeti.primeVonMangoldtWeight K Set.univ I =
+  have hbij : ∑ I ∈ Ideal.absNormFiber (𝓞 K) q, TauCeti.primeVonMangoldtWeight K Set.univ I =
       ∑ _v ∈ F, Real.log (q : ℝ) :=
     (Finset.sum_bij (fun v _ ↦ (⟨v.asIdeal, mem_nonZeroDivisors_of_ne_zero v.ne_bot⟩ :
-        (Ideal (𝓞 K))⁰)) (fun v hv ↦ by rw [TauCeti.mem_normFiber]; simpa [F] using hv)
+        (Ideal (𝓞 K))⁰)) (fun v hv ↦ by rw [Ideal.mem_absNormFiber]; simpa [F] using hv)
         (fun _ _ _ _ h ↦ HeightOneSpectrum.ext (congrArg Subtype.val h))
         (fun I hI ↦ ⟨⟨I, Ideal.isPrime_of_irreducible_absNorm
-          ((TauCeti.mem_normFiber K).mp hI ▸ (Nat.prime_iff.mp hq).irreducible),
-          nonZeroDivisors.ne_zero I.2⟩, by simpa [F] using (TauCeti.mem_normFiber K).mp hI,
+          (Ideal.mem_absNormFiber.mp hI ▸ (Nat.prime_iff.mp hq).irreducible),
+          nonZeroDivisors.ne_zero I.property⟩, by simpa [F] using Ideal.mem_absNormFiber.mp hI,
           Subtype.ext rfl⟩)
         (fun v hv ↦ by
           have hvq : Ideal.absNorm v.asIdeal = q := by simpa [F] using hv
@@ -125,7 +130,7 @@ private lemma rayClassLogDerivCoeff_one_eq_primeVonMangoldtCoeff
       ((TauCeti.primeVonMangoldtCoeff K Set.univ n : ℝ) : ℂ) := by
   rw [rayClassLogDerivCoeff_def, PrimitiveRayClassCharacter.of_one,
     PrimitiveRayClassCharacter.character_one,
-    GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+    GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_one,
     TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one,
     TauCeti.IdealArithmeticFunction.vonMangoldtTransform_one, TauCeti.normCoeff_vonMangoldt]
 
@@ -943,7 +948,7 @@ private lemma explicit_sum_sub_prime_sum_le (K : Type) [Field K] [NumberField K]
     (TauCeti.primeTheta_le_primeCount_mul_log _ x).trans (mul_le_mul_of_nonneg_right
       (TauCeti.primeCount_higherDegreePrimes_le (K := K) x) (Real.log_nonneg hx1.le))
   have hsqrt_x : Real.sqrt x = Real.exp (L / 2) := by
-    rw [show x = Real.exp (L / 2) ^ 2 by dsimp [x]; rw [← Real.exp_nat_mul]; ring_nf,
+    rw [show x = Real.exp (L / 2) ^ 2 by dsimp [x]; rw [← Real.exp_natCast_mul]; ring_nf,
       Real.sqrt_sq (Real.exp_pos (L / 2)).le]
   have hL_sq : L ≤ L ^ 2 := (by nlinarith); have hdeg := finrank_le_three_mul_max_log_discr K
   have hLK_nn := dLog_nonneg K; have hlog2_pos : 0 < Real.log 2 := Real.log_pos one_lt_two
@@ -1125,7 +1130,7 @@ private lemma exp_neg_half_mul_le {X : ℝ} (hX16 : 16 ≤ X) :
     Real.exp (-X / 2) * X ≤ 1 / 7 := by
   have hexp3 : (19 : ℝ) ≤ Real.exp 3 := ((by norm_num : (19 : ℝ) ≤ (2.7 : ℝ) ^ 3).trans
     (pow_le_pow_left₀ (by norm_num) (by linarith [Real.exp_one_gt_d9]) 3 :
-      (2.7 : ℝ) ^ 3 ≤ Real.exp 1 ^ 3)).trans_eq (by rw [← Real.exp_nat_mul]; norm_num)
+      (2.7 : ℝ) ^ 3 ≤ Real.exp 1 ^ 3)).trans_eq (by rw [← Real.exp_natCast_mul]; norm_num)
   have h_half : 7 * X ≤ Real.exp (X / 2) :=
     (by linarith : 7 * X ≤ 19 * ((3 / 8 : ℝ) * X)).trans ((mul_le_mul hexp3
       ((by linarith : (3 / 8 : ℝ) * X ≤ X / 2 - 3 + 1).trans (Real.add_one_le_exp _))
@@ -1405,7 +1410,7 @@ theorem exists_pos_not_abs_sum_primeIdealNormCount_rat_le (C : ℝ) :
   have h1 := Real.exp_le_exp.mpr (one_div_le_one_div_of_le (by norm_num)
     (by linarith [le_max_right |C| 1] : 2 ≤ max |C| 1 + 1))
   have hexp_lt : Real.exp X < 2 := by
-    have : Real.exp (1 / 2) ^ 2 = Real.exp 1 := by rw [← Real.exp_nat_mul]; norm_num
+    have : Real.exp (1 / 2) ^ 2 = Real.exp 1 := by rw [← Real.exp_natCast_mul]; norm_num
     nlinarith [Real.exp_pos (1 / 2), Real.exp_one_lt_d9]
   have hfl : ⌊Real.exp X⌋₊ = 1 := (Nat.floor_eq_iff (Real.exp_pos X).le).mpr
     ⟨by simpa using Real.one_le_exp (by positivity), by norm_num; linarith⟩

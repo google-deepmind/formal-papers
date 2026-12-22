@@ -325,7 +325,7 @@ theorem norm_gazeauKlauderVec (b : HilbertBasis ℕ ℂ H) (h : ℕ → ℝ) {ρ
     (hρ_pos : ∀ t ∈ Set.Ioo 0 R, 0 < ρ t) (hx : x ∈ Set.Ico 0 R) :
     ‖gazeauKlauderVec b h ρ R x y‖ = 1 := by
   have hsq : ‖gazeauKlauderVec b h ρ R x y‖ ^ 2 = 1 := by
-    rw [← b.tsum_norm_sq_inner]
+    rw [← b.tsum_norm_inner_sq]
     have hcongr : (fun k ↦ ‖⟪b k, gazeauKlauderVec b h ρ R x y⟫_ℂ‖ ^ 2) =
         fun k ↦ (gazeauKlauderNormSq ρ R x)⁻¹ * (x ^ k / gazeauKlauderMoment ρ R k) := by
       ext k; rw [inner_basis_gazeauKlauderVec b h y hR hρ_int hρ_pos hx k]
@@ -455,8 +455,8 @@ theorem continuousOn_gazeauKlauderProj (b : HilbertBasis ℕ ℂ H) (h : ℕ →
     ContinuousOn (fun p : ℝ × ℝ ↦ gazeauKlauderProj b h ρ R p.1 p.2) (Set.Ico 0 R ×ˢ Set.univ) := by
   have hvec := continuousOn_gazeauKlauderVec b h hρ_int hρ_pos
   have hsm : Continuous fun q : H × H ↦
-      (ContinuousLinearMap.smulRightL ℂ H H) (innerSL ℂ q.2) q.1 :=
-    ((ContinuousLinearMap.smulRightL ℂ H H).continuous.comp
+      (ContinuousLinearMap.smulRightL ℂ ℂ ℂ H H) (innerSL ℂ q.2) q.1 :=
+    ((ContinuousLinearMap.smulRightL ℂ ℂ ℂ H H).continuous.comp
       ((innerSL ℂ).continuous.comp continuous_snd)).clm_apply continuous_fst
   have hrank : Continuous fun q : H × H ↦ rankOne ℂ q.1 q.2 :=
     hsm.congr fun q ↦ ContinuousLinearMap.ext fun v ↦ rfl
@@ -551,7 +551,7 @@ theorem continuous_diagUnitary_apply (b : HilbertBasis ℕ ℂ H) (h : ℕ → �
     Continuous fun t : ℝ ↦ diagUnitary b h t v := by
   rw [continuous_iff_continuousAt]; intro t₀
   have hb : Summable fun k : ℕ ↦ ‖b.repr v k‖ ^ 2 := by
-    simpa [b.repr_apply_apply] using b.summable_norm_sq_inner v
+    simpa [b.repr_apply_apply] using b.summable_norm_inner_sq v
   have hlim : Tendsto (fun t : ℝ ↦ ∑' k : ℕ, ‖Complex.exp (-Complex.I * (h k : ℂ) * (t : ℂ)) -
       Complex.exp (-Complex.I * (h k : ℂ) * (t₀ : ℂ))‖ ^ 2 * ‖b.repr v k‖ ^ 2) (𝓝 t₀) (𝓝 0) := by
     rw [show (0 : ℝ) = ∑' _ : ℕ, (0 : ℝ) from tsum_zero.symm]
@@ -569,8 +569,8 @@ theorem continuous_diagUnitary_apply (b : HilbertBasis ℕ ℂ H) (h : ℕ → �
   have hsq : (fun t : ℝ ↦ ‖diagUnitary b h t v - diagUnitary b h t₀ v‖ ^ 2) = fun t : ℝ ↦
       ∑' k : ℕ, ‖Complex.exp (-Complex.I * (h k : ℂ) * (t : ℂ)) -
         Complex.exp (-Complex.I * (h k : ℂ) * (t₀ : ℂ))‖ ^ 2 * ‖b.repr v k‖ ^ 2 := by
-    ext t; rw [← b.tsum_norm_sq_inner]; congr 1; ext k
-    rw [← b.repr_apply_apply, map_sub, lp.coeFn_sub, Pi.sub_apply, repr_diagUnitary,
+    ext t; rw [← b.tsum_norm_inner_sq]; congr 1; ext k
+    rw [← b.repr_apply_apply, map_sub, FunLike.coe_sub, Pi.sub_apply, repr_diagUnitary,
       repr_diagUnitary, ← sub_mul, norm_mul, mul_pow]
   have hnorm := Real.continuous_sqrt.continuousAt.tendsto.comp (hsq ▸ hlim)
   simp only [Function.comp_def, Real.sqrt_sq (norm_nonneg _), Real.sqrt_zero] at hnorm
@@ -717,7 +717,8 @@ theorem norm_gazeauKlauderDiagOp_le_one (b : HilbertBasis ℕ ℂ H) (ρ : ℝ �
     b.repr.symm.norm_map]
   have hdn : ‖lp.diagonalCLM (p := 2) (gazeauKlauderDiagSeq ρ R r)‖ ≤ 1 := by
     rw [lp.norm_diagonalCLM]; refine lp.norm_le_of_forall_le zero_le_one fun k ↦ ?_
-    dsimp [gazeauKlauderDiagSeq, gazeauKlauderDiagEntry]
+    change ‖(gazeauKlauderDiagEntry ρ R r k : ℂ)‖ ≤ 1
+    dsimp [gazeauKlauderDiagEntry]
     rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (le_min zero_le_one (le_max_left _ _))]
     exact min_le_left _ _
   exact (ContinuousLinearMap.le_opNorm _ _).trans
@@ -747,7 +748,7 @@ theorem gazeauKlauderDiagOp_apply_basis (b : HilbertBasis ℕ ℂ H) {ρ : ℝ �
       (((∫ x in Set.Ioo 0 r, ρ x * x ^ k) / gazeauKlauderMoment ρ R k : ℝ) : ℂ) • b k := by
   apply b.repr.injective; ext j
   rw [repr_gazeauKlauderDiagOp, b.repr_self, map_smul, b.repr_self,
-    lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply]
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply]
   dsimp [gazeauKlauderDiagSeq]; by_cases hjk : j = k
   · subst hjk; simp [gazeauKlauderDiagEntry_eq hR hrR hρ_int hρ_pos]
   · simp [hjk]
@@ -770,19 +771,19 @@ private lemma inner_basis_finProj (b : HilbertBasis ℕ ℂ H) (N j : ℕ) (v : 
 private lemma norm_finProj_le_one (b : HilbertBasis ℕ ℂ H) (N : ℕ) : ‖finProj b N‖ ≤ 1 := by
   refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦
     (sq_le_sq₀ (norm_nonneg _) (by simp)).mp ?_
-  rw [one_mul, ← b.tsum_norm_sq_inner, ← b.tsum_norm_sq_inner]
-  refine (b.summable_norm_sq_inner _).tsum_le_tsum (fun j ↦ ?_) (b.summable_norm_sq_inner _)
+  rw [one_mul, ← b.tsum_norm_inner_sq, ← b.tsum_norm_inner_sq]
+  refine (b.summable_norm_inner_sq _).tsum_le_tsum (fun j ↦ ?_) (b.summable_norm_inner_sq _)
   rw [inner_basis_finProj]; split_ifs <;> simp
 
 private lemma norm_sq_one_sub_finProj (b : HilbertBasis ℕ ℂ H) (N : ℕ) (v : H) :
     ‖(1 - finProj b N) v‖ ^ 2 = ∑' k : ℕ, ‖⟪b (k + N), v⟫_ℂ‖ ^ 2 := by
-  rw [← b.tsum_norm_sq_inner]
+  rw [← b.tsum_norm_inner_sq]
   have hcongr : (fun j : ℕ ↦ ‖⟪b j, (1 - finProj b N) v⟫_ℂ‖ ^ 2) =
       fun j : ℕ ↦ if j < N then 0 else ‖⟪b j, v⟫_ℂ‖ ^ 2 := by
     ext j; rw [sub_apply, one_apply_eq_self, inner_sub_right, inner_basis_finProj]
     split_ifs <;> simp
   have hsum : Summable fun j : ℕ ↦ if j < N then 0 else ‖⟪b j, v⟫_ℂ‖ ^ 2 :=
-    (b.summable_norm_sq_inner v).of_nonneg_of_le (fun j ↦ by split_ifs <;> positivity)
+    (b.summable_norm_inner_sq v).of_nonneg_of_le (fun j ↦ by split_ifs <;> positivity)
       fun j ↦ by split_ifs <;> [exact sq_nonneg _; exact le_rfl]
   rw [hcongr, ← hsum.sum_add_tsum_nat_add N, Finset.sum_eq_zero (fun j hj ↦
     ite_eq_left_iff.mpr fun h ↦ (h (Finset.mem_range.mp hj)).elim), zero_add]
@@ -822,9 +823,9 @@ private lemma norm_diagOp_sub_finProj_le (b : HilbertBasis ℕ ℂ H) {ρ : ℝ 
         (inv_nonneg.mpr hMr'.le))) hM0r
   refine ContinuousLinearMap.opNorm_le_bound _ hB0 fun v ↦
     (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hB0 (norm_nonneg _))).mp ?_
-  rw [mul_pow, ← b.tsum_norm_sq_inner, ← b.tsum_norm_sq_inner, ← tsum_mul_left]
-  refine (b.summable_norm_sq_inner _).tsum_le_tsum (fun j ↦ ?_)
-    ((b.summable_norm_sq_inner v).mul_left (B ^ 2))
+  rw [mul_pow, ← b.tsum_norm_inner_sq, ← b.tsum_norm_inner_sq, ← tsum_mul_left]
+  refine (b.summable_norm_inner_sq _).tsum_le_tsum (fun j ↦ ?_)
+    ((b.summable_norm_inner_sq v).mul_left (B ^ 2))
   have hinner (w : H) : ⟪b j, gazeauKlauderDiagOp b ρ R r w⟫_ℂ =
       gazeauKlauderDiagSeq ρ R r j * ⟪b j, w⟫_ℂ := by
     rw [← b.repr_apply_apply, repr_gazeauKlauderDiagOp, b.repr_apply_apply]
@@ -1220,7 +1221,7 @@ theorem tendsto_gazeauKlauderDiagOp_wot (b : HilbertBasis ℕ ℂ H) {ρ : ℝ �
     rw [repr_gazeauKlauderDiagOp, b.repr_apply_apply, b.repr_apply_apply,
       RCLike.inner_apply, inner_conj_symm]; dsimp [gazeauKlauderDiagSeq]; ring
   have hsum_bd : Summable fun k : ℕ ↦ ‖⟪u, b k⟫_ℂ * ⟪b k, v⟫_ℂ‖ :=
-    ((b.summable_norm_sq_inner u).add (b.summable_norm_sq_inner v)).div_const 2
+    ((b.summable_norm_inner_sq u).add (b.summable_norm_inner_sq v)).div_const 2
       |>.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun k ↦ by
       rw [norm_mul, ← inner_conj_symm (𝕜 := ℂ) (b k) u, Complex.norm_conj]
       nlinarith [sq_nonneg (‖⟪u, b k⟫_ℂ‖ - ‖⟪b k, v⟫_ℂ‖)]
@@ -1396,6 +1397,7 @@ theorem tendsto_isometryConj_ultraweak (ι : K →ₗᵢ[ℂ] H) {α : Type*} {l
       ⟪η n, isometryConjCLM ι T (ξ n)⟫_ℂ = ⟪η' n, T (ξ' n)⟫_ℂ := by
     rw [isometryConjCLM_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
       ← ContinuousLinearMap.adjoint_inner_left]
+    rfl
   simp only [heq]; exact hf ξ' η'
 /-- WOT continuity of `isometryConjCLM`. -/
 theorem tendsto_isometryConj_wot (ι : K →ₗᵢ[ℂ] H) {α : Type*} {l : Filter α}

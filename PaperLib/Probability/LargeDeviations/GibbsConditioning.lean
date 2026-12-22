@@ -80,23 +80,23 @@ theorem exists_isMinOn_of_isGoodRateFunction {I : X → ℝ≥0∞} (hI : IsGood
   let m : ℝ≥0∞ := ⨅ x ∈ Γ, I x; have hm_le : m ≤ I x₀ := biInf_le I hx₀
   let K : Set X := Γ ∩ {x | I x ≤ I x₀}
   have hx₀K : x₀ ∈ K := ⟨hx₀, show I x₀ ≤ I x₀ from le_rfl⟩
-  let C : {r : ℝ≥0∞ // m < r} → Set X := fun r ↦ Γ ∩ {x | I x ≤ r.1}
+  let C : {r : ℝ≥0∞ // m < r} → Set X := fun r ↦ Γ ∩ {x | I x ≤ r.val}
   have hdisj : ¬ Disjoint K (⋂ r : {r : ℝ≥0∞ // m < r}, C r) := by
     intro hdisj
     obtain ⟨s, hs⟩ :=
       ((hI.isCompact_sublevel (I x₀) hx₀_fin).inter_left hΓ).elim_finite_subfamily_closed
-        C (fun r ↦ hΓ.inter (hI.lowerSemicontinuous.isClosed_preimage r.1)) hdisj
+        C (fun r ↦ hΓ.inter (hI.lowerSemicontinuous.isClosed_preimage r.val)) hdisj
     by_cases hse : s.Nonempty
-    · let rmin : ℝ≥0∞ := s.inf' hse (fun r ↦ r.1)
-      have hm_lt : m < rmin := (Finset.lt_inf'_iff hse).2 fun r _ ↦ r.2
+    · let rmin : ℝ≥0∞ := s.inf' hse (fun r ↦ r.val)
+      have hm_lt : m < rmin := (Finset.lt_inf'_iff hse).2 fun r _ ↦ r.property
       rcases hm_le.eq_or_lt with hEq | hlt
       · exact Set.disjoint_left.1 hs hx₀K
-          (mem_biInter fun r _ ↦ ⟨hx₀, show I x₀ ≤ r.1 from hEq ▸ r.2.le⟩)
+          (mem_biInter fun r _ ↦ ⟨hx₀, show I x₀ ≤ r.val from hEq ▸ r.property.le⟩)
       · obtain ⟨x, hx⟩ := iInf_lt_iff.1 (lt_min hm_lt hlt : (⨅ x ∈ Γ, I x) < min rmin (I x₀))
         obtain ⟨hxΓ, hxr⟩ := iInf_lt_iff.1 hx
         exact Set.disjoint_left.1 hs ⟨hxΓ, hxr.le.trans (min_le_right _ _)⟩
           (mem_biInter fun r hr ↦
-            ⟨hxΓ, hxr.le.trans ((min_le_left _ _).trans (Finset.inf'_le (fun r ↦ r.1) hr))⟩)
+            ⟨hxΓ, hxr.le.trans ((min_le_left _ _).trans (Finset.inf'_le (fun r ↦ r.val) hr))⟩)
     · rw [Finset.not_nonempty_iff_eq_empty.1 hse] at hs
       exact Set.disjoint_left.1 hs hx₀K (by simp)
   obtain ⟨xstar, hxK, hxI⟩ := Set.not_disjoint_iff.1 hdisj

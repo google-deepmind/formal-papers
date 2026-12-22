@@ -19,6 +19,11 @@ and an unsmoothed prime Dirichlet polynomial `B_next`.
   multi-block truncated-exponential $L^2$ moment bounds on `[T, 2T]`.
 - `AnalyticNumberTheory.integral_prod_truncExp_cosPrimeSum_witness`:
   concrete non-vacuity witness on `{2, 3}`.
+
+## References
+
+* Tingyu Tao, *Optimization of the Implicit Constant for Upper Bounds for Moments of the Riemann
+  zeta Function*, arXiv:2407.20023 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,7 +81,7 @@ private lemma cosBlockCoeff_le_prod_cosCoeff [DecidableEq (ℕ → ℕ)] [Decida
   let g : ℕ → ℕ × ℕ → ℝ := fun p q ↦
     (w p / 2) ^ (q.1 + q.2) / ((q.1.factorial : ℝ) * (q.2.factorial : ℝ))
   let K : ((p : ℕ) → p ∈ S → ℕ × ℕ) → ℝ := fun f ↦
-    ∏ x ∈ S.attach, g x.1 (f x.1 x.2)
+    ∏ x ∈ S.attach, g x.val (f x.val x.property)
   have hprod_eq : ∏ p ∈ S, cosCoeff r (w p) (ℓ p) = ∑ f ∈ S.pi t, K f := by
     simp only [cosCoeff_def]; exact Finset.prod_sum S t g
   let φ : ((ℕ → ℕ) × (ℕ → ℕ)) → (p : ℕ) → p ∈ S → ℕ × ℕ := fun ab p _ ↦ (ab.1 p, ab.2 p)
@@ -111,7 +116,7 @@ private lemma cosBlockCoeff_le_prod_cosCoeff [DecidableEq (ℕ → ℕ)] [Decida
     dsimp [K, g, φ]; exact (Finset.prod_attach S fun p ↦ _).symm
   rw [hprod_eq, cosBlockCoeff, Finset.sum_congr rfl hterm_eq, ← Finset.sum_image hinj]
   refine Finset.sum_le_sum_of_subset_of_nonneg (Finset.image_subset_iff.mpr hmaps) fun f _ _ ↦ ?_
-  exact Finset.prod_nonneg fun x _ ↦ by have hx := hw x.1 x.2; dsimp [g]; positivity
+  exact Finset.prod_nonneg fun x _ ↦ by have hx := hw x.val x.property; dsimp [g]; positivity
 
 private lemma mem_cosSignedSupport_spec [DecidableEq (ℕ → ℕ)] [DecidableEq (ℕ → ℤ)]
     {S : Finset ℕ} {r : ℕ} {ℓ : ℕ → ℤ} (hℓ : ℓ ∈ cosSignedSupport S r) :
@@ -250,7 +255,7 @@ private lemma truncExp_sum_cos_eq [DecidableEq (ℕ → ℕ)] [DecidableEq (ℕ 
         Complex.exp (Complex.I * (t : ℂ) *
           (((κ : ℝ) * ∑ p ∈ S, ((pairToInt (u, v) p : ℤ) : ℝ) *
             Real.log (p : ℝ) : ℝ) : ℂ)) := by
-      simp_rw [Eplus, Eminus, ← Complex.exp_nat_mul]
+      simp_rw [Eplus, Eminus, ← Complex.exp_natCast_mul]
       rw [← Complex.exp_sum, ← Complex.exp_sum, ← Complex.exp_add, hlin]
       congr 1; push_cast; simp only [mul_add, Finset.mul_sum]
       refine congr_arg₂ (· + ·) (Finset.sum_congr rfl fun p _ ↦ by ring)
@@ -321,7 +326,7 @@ private lemma truncExp_sum_cos_eq [DecidableEq (ℕ → ℕ)] [DecidableEq (ℕ 
 private def multiBlockSupport [DecidableEq (ℕ → ℕ)] [DecidableEq (ℕ → ℤ)]
     (J : ℕ) (B : ℕ → Finset ℕ) (r : ℕ → ℕ) : Finset (ℕ → ℤ) :=
   ((Finset.range (J + 1)).pi (fun i ↦ cosSignedSupport (B i) (r i))).image
-    fun f p ↦ ∑ x ∈ (Finset.range (J + 1)).attach, f x.1 x.2 p
+    fun f p ↦ ∑ x ∈ (Finset.range (J + 1)).attach, f x.val x.property p
 
 private noncomputable def multiBlockCoeff [DecidableEq (ℕ → ℕ)] [DecidableEq (ℕ → ℤ)]
     (J : ℕ) (B : ℕ → Finset ℕ) (r : ℕ → ℕ) (a : ℕ → ℝ) (L : ℕ → ℤ) : ℝ :=
@@ -370,7 +375,7 @@ private lemma multiBlock_expansion [DecidableEq (ℕ → ℕ)] [DecidableEq (ℕ
   let U := R.biUnion B
   let piS := R.pi fun i ↦ cosSignedSupport (B i) (r i)
   let toSum : ((i : ℕ) → i ∈ R → ℕ → ℤ) → (ℕ → ℤ) := fun f p ↦
-    ∑ x ∈ R.attach, f x.1 x.2 p
+    ∑ x ∈ R.attach, f x.val x.property p
   have hdisj_R : Set.Pairwise (R : Set ℕ) fun i j ↦ Disjoint (B i) (B j) :=
     fun i hi j hj hij ↦
       hB_disj i (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi))
@@ -380,11 +385,11 @@ private lemma multiBlock_expansion [DecidableEq (ℕ → ℕ)] [DecidableEq (ℕ
       dsimp [toSum]
       rw [Finset.sum_eq_single ⟨i, hi⟩]
       · intro x _ hxi
-        have hne : x.1 ≠ i := fun h ↦ hxi (Subtype.ext h)
-        have hnot : p ∉ B x.1 :=
-          Finset.disjoint_left.mp (hdisj_R hi x.2 hne.symm) hp
+        have hne : x.val ≠ i := fun h ↦ hxi (Subtype.ext h)
+        have hnot : p ∉ B x.val :=
+          Finset.disjoint_left.mp (hdisj_R hi x.property hne.symm) hp
         by_contra hnz
-        exact hnot ((mem_cosSignedSupport_spec (Finset.mem_pi.mp hf x.1 x.2)).1 p hnz)
+        exact hnot ((mem_cosSignedSupport_spec (Finset.mem_pi.mp hf x.val x.property)).1 p hnz)
       · intro hnot; exact absurd (Finset.mem_attach _ _) hnot
   have hpi_restr : ∀ f ∈ piS, ∀ i, ∀ hi : i ∈ R,
       (fun p ↦ if p ∈ B i then toSum f p else 0) = f i hi := fun f hf i hi ↦ by
@@ -411,21 +416,21 @@ private lemma multiBlock_expansion [DecidableEq (ℕ → ℕ)] [DecidableEq (ℕ
         refine Finset.sum_congr rfl fun ℓ _ ↦ by simp
     rw [hprod1, Finset.prod_sum R (fun i ↦ cosSignedSupport (B i) (r i))]
     have hprod2 : ∀ f ∈ piS,
-        (∏ x ∈ R.attach, (cosBlockCoeff (B x.1) (r x.1) a (f x.1 x.2) : ℂ) *
+        (∏ x ∈ R.attach, (cosBlockCoeff (B x.val) (r x.val) a (f x.val x.property) : ℂ) *
             Complex.exp (Complex.I * (t : ℂ) *
-              (∑ p ∈ B x.1, ((f x.1 x.2 p : ℤ) : ℝ) * Real.log (p : ℝ) : ℂ))) =
+              (∑ p ∈ B x.val, ((f x.val x.property p : ℤ) : ℝ) * Real.log (p : ℝ) : ℂ))) =
           (multiBlockCoeff J B r a (toSum f) : ℂ) *
             Complex.exp (Complex.I * (t : ℂ) *
               (∑ p ∈ U, (toSum f p : ℝ) * Real.log (p : ℝ) : ℂ)) := fun f hf ↦ by
       rw [Finset.prod_mul_distrib, ← Complex.exp_sum]
       congr 1
       · rw [multiBlockCoeff, Complex.ofReal_prod, ← Finset.prod_attach R]
-        exact Finset.prod_congr rfl fun x _ ↦ by rw [hpi_restr f hf x.1 x.2]
+        exact Finset.prod_congr rfl fun x _ ↦ by rw [hpi_restr f hf x.val x.property]
       · congr 1
         rw [← Finset.mul_sum]; congr 1
         rw [Finset.sum_biUnion hdisj_R, ← Finset.sum_attach R]
         refine Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun p hp ↦ ?_
-        rw [hpi_eval f hf x.1 x.2 p hp]
+        rw [hpi_eval f hf x.val x.property p hp]
     rw [Finset.sum_congr rfl hprod2, multiBlockSupport, Finset.sum_image hinj]
   · rcases Finset.mem_image.mp hL with ⟨f, hf, rfl⟩
     have hnn : 0 ≤ multiBlockCoeff J B r a (toSum f) :=
@@ -448,8 +453,8 @@ private lemma multiBlock_expansion [DecidableEq (ℕ → ℕ)] [DecidableEq (ℕ
       apply hp; dsimp [toSum]
       refine Finset.sum_eq_zero fun x _ ↦ ?_
       by_contra hnz
-      exact hnot (Finset.mem_biUnion.mpr ⟨x.1, x.2,
-        (mem_cosSignedSupport_spec (Finset.mem_pi.mp hf x.1 x.2)).1 p hnz⟩)
+      exact hnot (Finset.mem_biUnion.mpr ⟨x.val, x.property,
+        (mem_cosSignedSupport_spec (Finset.mem_pi.mp hf x.val x.property)).1 p hnz⟩)
     have hicc : ∀ p ∈ U,
         toSum f p ∈ Finset.Icc (-(rBlock J B r p : ℤ)) (rBlock J B r p) := fun p hp ↦ by
       rcases Finset.mem_biUnion.mp hp with ⟨i, hi, hpi⟩
@@ -459,14 +464,15 @@ private lemma multiBlock_expansion [DecidableEq (ℕ → ℕ)] [DecidableEq (ℕ
     have hprod_le : ∏ p ∈ U, p ^ (toSum f p).natAbs ≤ M := by
       calc ∏ p ∈ U, p ^ (toSum f p).natAbs
           = ∏ i ∈ R, ∏ p ∈ B i, p ^ (toSum f p).natAbs := Finset.prod_biUnion hdisj_R
-        _ = ∏ x ∈ R.attach, ∏ p ∈ B x.1, p ^ (toSum f p).natAbs :=
+        _ = ∏ x ∈ R.attach, ∏ p ∈ B x.val, p ^ (toSum f p).natAbs :=
             (Finset.prod_attach R (fun i ↦ ∏ p ∈ B i, p ^ (toSum f p).natAbs)).symm
-        _ = ∏ x ∈ R.attach, ∏ p ∈ B x.1, p ^ (f x.1 x.2 p).natAbs := by
+        _ = ∏ x ∈ R.attach, ∏ p ∈ B x.val, p ^ (f x.val x.property p).natAbs := by
             refine Finset.prod_congr rfl fun x _ ↦ Finset.prod_congr rfl fun p hp ↦ ?_
-            rw [hpi_eval f hf x.1 x.2 p hp]
-        _ ≤ ∏ x ∈ R.attach, (max 1 ((B x.1).sup id)) ^ r x.1 :=
+            rw [hpi_eval f hf x.val x.property p hp]
+        _ ≤ ∏ x ∈ R.attach, (max 1 ((B x.val).sup id)) ^ r x.val :=
             Finset.prod_le_prod fun x _ ↦
-              prod_prime_pow_natAbs_le_of_mem_cosSignedSupport (Finset.mem_pi.mp hf x.1 x.2)
+              prod_prime_pow_natAbs_le_of_mem_cosSignedSupport
+                (Finset.mem_pi.mp hf x.val x.property)
         _ = ∏ i ∈ R, (max 1 ((B i).sup id)) ^ r i :=
             Finset.prod_attach R (fun i ↦ (max 1 ((B i).sup id)) ^ r i)
         _ ≤ M := hM
@@ -476,13 +482,13 @@ private lemma factorization_prod_prime_pow {S : Finset ℕ} (hS : ∀ p ∈ S, p
     (e : ℕ → ℕ) (q : ℕ) :
     (∏ p ∈ S, p ^ e p).factorization q = if q ∈ S then e q else 0 := by
   rw [Nat.factorization_prod fun p hp ↦ pow_ne_zero _ (hS p hp).ne_zero,
-    Finsupp.finsetSum_apply]
+    sum_apply]
   have hterm : ∑ p ∈ S, (p ^ e p).factorization q =
-      ∑ p ∈ S, if p = q then e p else 0 := Finset.sum_congr rfl fun p hp ↦ by
-    rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul, (hS p hp).factorization,
+      ∑ p ∈ S, if q = p then e p else 0 := Finset.sum_congr rfl fun p hp ↦ by
+    rw [Nat.factorization_pow, smul_apply, smul_eq_mul, (hS p hp).factorization,
       Finsupp.single_apply]
     split_ifs <;> simp
-  rw [hterm, Finset.sum_ite_eq' S q]
+  rw [hterm, Finset.sum_ite_eq S q]
 
 private def posPart (W : Finset ℕ) (n : ℕ → ℤ) : ℕ :=
   ∏ p ∈ W, p ^ (if 0 ≤ n p then (n p).natAbs else 0)
@@ -713,7 +719,8 @@ private lemma coupledGH_expansion [DecidableEq (ℕ → ℕ)] [DecidableEq (ℕ 
           Finset.Icc (-(RBlock p : ℤ)) (RBlock p)).filter (fun km ↦ km.1 + 2 * km.2 = n p)
       let g : ℕ → ℤ × ℤ → ℝ := fun p km ↦
         cosCoeff (rBlock J B r p) (aBlock p) km.1 * cosCoeff (RBlock p) (bBlock p) km.2
-      let K : ((p : ℕ) → p ∈ W → ℤ × ℤ) → ℝ := fun f ↦ ∏ x ∈ W.attach, g x.1 (f x.1 x.2)
+      let K : ((p : ℕ) → p ∈ W → ℤ × ℤ) → ℝ := fun f ↦
+        ∏ x ∈ W.attach, g x.val (f x.val x.property)
       have hprod_eq :
           ∏ p ∈ W, coupledCosCoeff (rBlock J B r p) (RBlock p) (aBlock p) (bBlock p) (n p) =
             ∑ f ∈ W.pi t, K f := by
@@ -816,14 +823,14 @@ private lemma coupledGH_expansion [DecidableEq (ℕ → ℕ)] [DecidableEq (ℕ 
             Finset.sum_le_sum_of_subset_of_nonneg (Finset.image_subset_iff.mpr hmaps) fun f _ _ ↦
               Finset.prod_nonneg fun x _ ↦ mul_nonneg
                 (cosCoeff_nonneg _
-                  (by dsimp [aBlock]; split_ifs <;> [exact ha x.1; exact le_rfl]) _)
+                  (by dsimp [aBlock]; split_ifs <;> [exact ha x.val; exact le_rfl]) _)
                 (cosCoeff_nonneg _
-                  (by dsimp [bBlock]; split_ifs <;> [exact hb x.1; exact le_rfl]) _)
+                  (by dsimp [bBlock]; split_ifs <;> [exact hb x.val; exact le_rfl]) _)
     let IrW : ℕ → Finset ℤ := fun p ↦
       Finset.Icc (-((rBlock J B r p + 2 * RBlock p : ℕ) : ℤ)) (rBlock J B r p + 2 * RBlock p)
     let KW : ((p : ℕ) → p ∈ W → ℤ) → ℝ := fun f ↦
-      ∏ x ∈ W.attach, (coupledCosCoeff (rBlock J B r x.1) (RBlock x.1)
-        (aBlock x.1) (bBlock x.1) (f x.1 x.2)) ^ 2
+      ∏ x ∈ W.attach, (coupledCosCoeff (rBlock J B r x.val) (RBlock x.val)
+        (aBlock x.val) (bBlock x.val) (f x.val x.property)) ^ 2
     let ψ : (ℕ → ℤ) → (p : ℕ) → p ∈ W → ℤ := fun n p _ ↦ n p
     have hmaps_n : ∀ n ∈ S_GH, ψ n ∈ W.pi IrW := fun n hn ↦ by
       rcases Finset.mem_image.mp hn with ⟨⟨L, m⟩, hLm, rfl⟩
@@ -1105,7 +1112,7 @@ theorem integral_prod_truncExp_cosPrimeSum_mul_sq_mul_markov_le
               Nat.factorization_mul (posPart_pos hW_prime _).ne'
                 (Nat.mul_pos (negPart_pos hW_prime _) (hK_pos _)).ne',
               Nat.factorization_mul (negPart_pos hW_prime _).ne' (hK_pos _).ne'] at hfac
-          simp only [Finsupp.add_apply, posPart, negPart, K,
+          simp only [add_apply, posPart, negPart, K,
             factorization_prod_prime_pow hW_prime, factorization_prod_prime_pow hB_next_prime,
             ite_eq_left hpW, ite_eq_right hpBn, add_zero] at hfac
           split_ifs at hfac <;> omega
@@ -1126,7 +1133,7 @@ theorem integral_prod_truncExp_cosPrimeSum_mul_sq_mul_markov_le
               Nat.factorization_mul (posPart_pos hW_prime _).ne'
                 (Nat.mul_pos (negPart_pos hW_prime _) (hK_pos _)).ne',
               Nat.factorization_mul (negPart_pos hW_prime _).ne' (hK_pos _).ne'] at hfac
-          simp only [Finsupp.add_apply, posPart, negPart, K,
+          simp only [add_apply, posPart, negPart, K,
             factorization_prod_prime_pow hW_prime, factorization_prod_prime_pow hB_next_prime,
             ite_eq_right hpW, ite_eq_left hpBn, zero_add] at hfac
           exact hfac.symm

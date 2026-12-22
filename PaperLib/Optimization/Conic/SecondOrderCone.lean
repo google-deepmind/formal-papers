@@ -42,6 +42,12 @@ spaces:
 - `ProperCone.isFaceOf_secondOrderCone_iff`,
   `ProperCone.hull_singleton_eq_secondOrderCone_of_subsingleton`,
   `ProperCone.isFaceOf_secondOrderCone_of_subsingleton`.
+
+## References
+
+* Ali Mohammad-Nezhad, Tamas Terlaky, *On the sensitivity of the optimal partition for
+  parametric second-order conic optimization*, arXiv:1910.03684 (2019) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -113,9 +119,9 @@ def secondOrderCone (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] :
   zero_mem' := by simp
   smul_mem' c {a} ha := by
     simp only [Set.mem_ofPred_eq] at ha ⊢
-    change ‖c.1 • a.snd‖ ≤ c.1 * a.fst
-    rw [norm_smul, Real.norm_of_nonneg c.2]
-    exact mul_le_mul_of_nonneg_left ha c.2
+    change ‖c.val • a.snd‖ ≤ c.val * a.fst
+    rw [norm_smul, Real.norm_of_nonneg c.val_nonneg]
+    exact mul_le_mul_of_nonneg_left ha c.val_nonneg
   isClosed' := isClosed_le (by fun_prop) (by fun_prop)
 
 /-- Definitional carrier equality for `ProperCone.secondOrderCone E`. -/
@@ -149,14 +155,14 @@ def rotatedSecondOrderCone (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E
   smul_mem' c {a} ha := by
     rcases ha with ⟨hu, hv, hx⟩
     simp only [Set.mem_ofPred_eq]
-    change 0 ≤ c.1 * a.fst.fst ∧ 0 ≤ c.1 * a.fst.snd ∧
-      ‖c.1 • a.snd‖ ^ 2 ≤ 2 * (c.1 * a.fst.fst) * (c.1 * a.fst.snd)
-    refine ⟨mul_nonneg c.2 hu, mul_nonneg c.2 hv, ?_⟩
-    rw [norm_smul, Real.norm_of_nonneg c.2, mul_pow]
+    change 0 ≤ c.val * a.fst.fst ∧ 0 ≤ c.val * a.fst.snd ∧
+      ‖c.val • a.snd‖ ^ 2 ≤ 2 * (c.val * a.fst.fst) * (c.val * a.fst.snd)
+    refine ⟨mul_nonneg c.val_nonneg hu, mul_nonneg c.val_nonneg hv, ?_⟩
+    rw [norm_smul, Real.norm_of_nonneg c.val_nonneg, mul_pow]
     calc
-      c.1 ^ 2 * ‖a.snd‖ ^ 2 ≤ c.1 ^ 2 * (2 * a.fst.fst * a.fst.snd) :=
-        mul_le_mul_of_nonneg_left hx (sq_nonneg c.1)
-      _ = 2 * (c.1 * a.fst.fst) * (c.1 * a.fst.snd) := by ring
+      c.val ^ 2 * ‖a.snd‖ ^ 2 ≤ c.val ^ 2 * (2 * a.fst.fst * a.fst.snd) :=
+        mul_le_mul_of_nonneg_left hx (sq_nonneg c.val)
+      _ = 2 * (c.val * a.fst.fst) * (c.val * a.fst.snd) := by ring
   isClosed' := by
     rw [show {z : WithLp 2 (WithLp 2 (ℝ × ℝ) × E) |
         0 ≤ z.fst.fst ∧ 0 ≤ z.fst.snd ∧ ‖z.snd‖ ^ 2 ≤ 2 * z.fst.fst * z.fst.snd} =

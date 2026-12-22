@@ -50,6 +50,11 @@ Wiener-space examples.
   `ProbabilityTheory.exists_caglad_itoFormula_requires_jump_term`: concrete Wiener-space examples
   for $w(x) = x|x|$ with an initial jump in $\xi$, illustrating the formula and the necessity of
   the jump term.
+
+## References
+
+* Justin Gwee, Mihail Zervos, *A Risk-Sensitive Ergodic Singular Stochastic Control Problem*,
+  arXiv:2509.09835 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -766,7 +771,7 @@ private lemma comp_piecewiseContDiff_add_caglad_of_bdd_ae
   have hwk'_bd (k : ℕ) (x : ℝ) : |deriv (wk k) x| ≤ M := by
     rw [hwk_deriv, ← Real.norm_eq_abs]
     exact (ρ k).norm_normed_convolution_le (μ := volume)
-      (fun y ↦ by rw [Real.norm_eq_abs]; exact (hw_b01 y).2) x
+      (.of_forall fun y ↦ by rw [Real.norm_eq_abs]; exact (hw_b01 y).2) x
   have hwk''_bd (k : ℕ) (x : ℝ) : |deriv (deriv (wk k)) x| ≤ M := by
     rw [hwk_deriv, ← show (fderiv ℝ ((ρ k).normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume]
         deriv w) x : ℝ → ℝ) 1 =

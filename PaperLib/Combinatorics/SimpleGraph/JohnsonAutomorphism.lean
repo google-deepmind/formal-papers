@@ -42,6 +42,11 @@ automorphisms of finite Johnson graphs `SimpleGraph.johnsonGraph V k`:
   `SimpleGraph.johnsonGraph_aut_classification`
 - `SimpleGraph.exists_johnsonGraph_aut_fin_four_two_not_induced`,
   `SimpleGraph.johnsonGraph_aut_fin_five_two`
+
+## References
+
+* Yuanming Luo, *Almost Every Graph Is Reconstructible from Its Token Graphs*, arXiv:2608.22094
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,25 +65,25 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 `johnsonGraph V k`. -/
 def johnsonGraphComplIsoSelf {k : ℕ} (hcard : Fintype.card V = 2 * k) :
     johnsonGraph V k ≃g johnsonGraph V k where
-  toFun s := ⟨s.1ᶜ, by rw [Finset.card_compl, s.2]; omega⟩
-  invFun s := ⟨s.1ᶜ, by rw [Finset.card_compl, s.2]; omega⟩
-  left_inv s := Subtype.ext (compl_compl s.1)
-  right_inv s := Subtype.ext (compl_compl s.1)
+  toFun s := ⟨s.valᶜ, by rw [Finset.card_compl, s.property]; omega⟩
+  invFun s := ⟨s.valᶜ, by rw [Finset.card_compl, s.property]; omega⟩
+  left_inv s := Subtype.ext (compl_compl s.val)
+  right_inv s := Subtype.ext (compl_compl s.val)
   map_rel_iff' {s t} := by
-    change (s.1ᶜ ∩ t.1ᶜ).card + 1 = k ↔ (s.1 ∩ t.1).card + 1 = k
-    have hcomp : s.1ᶜ ∩ t.1ᶜ = (s.1 ∪ t.1)ᶜ := (Finset.compl_union s.1 t.1).symm
-    have hcard_c : (s.1ᶜ ∩ t.1ᶜ).card = Fintype.card V - (s.1 ∪ t.1).card := by
+    change (s.valᶜ ∩ t.valᶜ).card + 1 = k ↔ (s.val ∩ t.val).card + 1 = k
+    have hcomp : s.valᶜ ∩ t.valᶜ = (s.val ∪ t.val)ᶜ := (Finset.compl_union s.val t.val).symm
+    have hcard_c : (s.valᶜ ∩ t.valᶜ).card = Fintype.card V - (s.val ∪ t.val).card := by
       rw [hcomp, Finset.card_compl]
-    have hcard_ui := Finset.card_union_add_card_inter s.1 t.1
-    rw [s.2, t.2] at hcard_ui
-    have huniv : (s.1 ∪ t.1).card ≤ Fintype.card V := Finset.card_le_univ _
+    have hcard_ui := Finset.card_union_add_card_inter s.val t.val
+    rw [s.property, t.property] at hcard_ui
+    have huniv : (s.val ∪ t.val).card ≤ Fintype.card V := Finset.card_le_univ _
     omega
 
 /-- Value characterization of `SimpleGraph.johnsonGraphComplIsoSelf`. -/
 @[simp, grind =]
 theorem johnsonGraphComplIsoSelf_apply_val {k : ℕ} (hcard : Fintype.card V = 2 * k)
     (s : {s : Finset V // s.card = k}) :
-    (johnsonGraphComplIsoSelf hcard s).1 = s.1ᶜ := rfl
+    (johnsonGraphComplIsoSelf hcard s).val = s.valᶜ := rfl
 
 /-- `SimpleGraph.johnsonGraphComplIsoSelf` is an involution. -/
 @[simp]
@@ -97,35 +102,35 @@ variable {V : Type*}
 `V` containing `I.1`. -/
 def johnsonStarClique (V : Type*) (k : ℕ)
     (I : {I : Finset V // I.card = k - 1}) : Set {s : Finset V // s.card = k} :=
-  {s | I.1 ⊆ s.1}
+  {s | I.val ⊆ s.val}
 
 /-- Definitional unfolding of `SimpleGraph.johnsonStarClique`. -/
 theorem johnsonStarClique_def (V : Type*) (k : ℕ)
     (I : {I : Finset V // I.card = k - 1}) :
-    johnsonStarClique V k I = {s | I.1 ⊆ s.1} := rfl
+    johnsonStarClique V k I = {s | I.val ⊆ s.val} := rfl
 
 /-- Membership characterization for `SimpleGraph.johnsonStarClique`. -/
 @[simp, grind =]
 theorem mem_johnsonStarClique {k : ℕ}
     {I : {I : Finset V // I.card = k - 1}} {s : {s : Finset V // s.card = k}} :
-    s ∈ johnsonStarClique V k I ↔ I.1 ⊆ s.1 := Iff.rfl
+    s ∈ johnsonStarClique V k I ↔ I.val ⊆ s.val := Iff.rfl
 
 /-- The co-star clique in `johnsonGraph V k` inside a `(k + 1)`-subset `U`: all `k`-subsets of
 `U.1`. -/
 def johnsonCoStarClique (V : Type*) (k : ℕ)
     (U : {U : Finset V // U.card = k + 1}) : Set {s : Finset V // s.card = k} :=
-  {s | s.1 ⊆ U.1}
+  {s | s.val ⊆ U.val}
 
 /-- Definitional unfolding of `SimpleGraph.johnsonCoStarClique`. -/
 theorem johnsonCoStarClique_def (V : Type*) (k : ℕ)
     (U : {U : Finset V // U.card = k + 1}) :
-    johnsonCoStarClique V k U = {s | s.1 ⊆ U.1} := rfl
+    johnsonCoStarClique V k U = {s | s.val ⊆ U.val} := rfl
 
 /-- Membership characterization for `SimpleGraph.johnsonCoStarClique`. -/
 @[simp, grind =]
 theorem mem_johnsonCoStarClique {k : ℕ}
     {U : {U : Finset V // U.card = k + 1}} {s : {s : Finset V // s.card = k}} :
-    s ∈ johnsonCoStarClique V k U ↔ s.1 ⊆ U.1 := Iff.rfl
+    s ∈ johnsonCoStarClique V k U ↔ s.val ⊆ U.val := Iff.rfl
 
 /-- Every `johnsonStarClique V k I` is a clique in `johnsonGraph V k`. -/
 theorem isClique_johnsonStarClique [DecidableEq V] {k : ℕ}
@@ -133,12 +138,13 @@ theorem isClique_johnsonStarClique [DecidableEq V] {k : ℕ}
     (johnsonGraph V k).IsClique (johnsonStarClique V k I) := by
   intro s hs t ht hne
   rw [johnsonGraph_adj]
-  have hsub : I.1 ⊆ s.1 ∩ t.1 := Finset.subset_inter hs ht
-  have hge : k - 1 ≤ (s.1 ∩ t.1).card := I.2 ▸ Finset.card_le_card hsub
-  have hss : s.1 ∩ t.1 ⊂ s.1 := Finset.ssubset_iff_subset_ne.mpr
+  have hsub : I.val ⊆ s.val ∩ t.val := Finset.subset_inter hs ht
+  have hge : k - 1 ≤ (s.val ∩ t.val).card := I.property ▸ Finset.card_le_card hsub
+  have hss : s.val ∩ t.val ⊂ s.val := Finset.ssubset_iff_subset_ne.mpr
     ⟨Finset.inter_subset_left, fun heq ↦ hne <| Subtype.ext <|
-      Finset.eq_of_subset_of_card_le (heq ▸ Finset.inter_subset_right) (by rw [s.2, t.2])⟩
-  have hlt : (s.1 ∩ t.1).card < k := (Finset.card_lt_card hss).trans_eq s.2
+      Finset.eq_of_subset_of_card_le (heq ▸ Finset.inter_subset_right)
+          (by rw [s.property, t.property])⟩
+  have hlt : (s.val ∩ t.val).card < k := (Finset.card_lt_card hss).trans_eq s.property
   omega
 
 /-- Every `johnsonCoStarClique V k U` is a clique in `johnsonGraph V k`. -/
@@ -147,13 +153,13 @@ theorem isClique_johnsonCoStarClique [DecidableEq V] {k : ℕ}
     (johnsonGraph V k).IsClique (johnsonCoStarClique V k U) := by
   intro s hs t ht hne
   rw [johnsonGraph_adj_iff_card_union]
-  have hsub : s.1 ∪ t.1 ⊆ U.1 := Finset.union_subset hs ht
-  have hle : (s.1 ∪ t.1).card ≤ k + 1 := U.2 ▸ Finset.card_le_card hsub
-  have hss : s.1 ⊂ s.1 ∪ t.1 := Finset.ssubset_iff_subset_ne.mpr
+  have hsub : s.val ∪ t.val ⊆ U.val := Finset.union_subset hs ht
+  have hle : (s.val ∪ t.val).card ≤ k + 1 := U.property ▸ Finset.card_le_card hsub
+  have hss : s.val ⊂ s.val ∪ t.val := Finset.ssubset_iff_subset_ne.mpr
     ⟨Finset.subset_union_left, fun heq ↦ hne <| Subtype.ext <|
       (Finset.eq_of_subset_of_card_le
-        (Finset.subset_union_right.trans heq.symm.subset) (by rw [s.2, t.2])).symm⟩
-  have hlt : k < (s.1 ∪ t.1).card := s.2.symm.trans_lt (Finset.card_lt_card hss)
+        (Finset.subset_union_right.trans heq.symm.subset) (by rw [s.property, t.property])).symm⟩
+  have hlt : k < (s.val ∪ t.val).card := s.property.symm.trans_lt (Finset.card_lt_card hss)
   omega
 
 /-- When `V` is finite and `1 ≤ k`, the star clique `johnsonStarClique V k I` has cardinality
@@ -163,53 +169,54 @@ theorem ncard_johnsonStarClique [Fintype V] {k : ℕ} (hk : 1 ≤ k)
     (johnsonStarClique V k I).ncard = Fintype.card V - (k - 1) := by
   classical
   let e : {s : {s : Finset V // s.card = k} // s ∈ johnsonStarClique V k I} ≃
-      {x : V // x ∉ I.1} :=
+      {x : V // x ∉ I.val} :=
     { toFun := fun ⟨s, hs⟩ ↦ by
-        have hsdiff : (s.1 \ I.1).card = 1 := by
-          rw [Finset.card_sdiff_of_subset hs, s.2, I.2]; omega
+        have hsdiff : (s.val \ I.val).card = 1 := by
+          rw [Finset.card_sdiff_of_subset hs, s.property, I.property]; omega
         let h1 := Finset.card_eq_one.mp hsdiff
         exact ⟨h1.choose, by
           have hx : h1.choose ∈ ({h1.choose} : Finset V) := Finset.mem_singleton_self _
           rw [← h1.choose_spec] at hx
           exact (Finset.mem_sdiff.mp hx).2⟩
-      invFun := fun x ↦ ⟨⟨insert x.1 I.1, by
-        rw [Finset.card_insert_of_notMem x.2, I.2]; omega⟩, Finset.subset_insert x.1 I.1⟩
+      invFun := fun x ↦ ⟨⟨insert x.val I.val, by
+        rw [Finset.card_insert_of_notMem x.property, I.property]; omega⟩, Finset.subset_insert
+            x.val I.val⟩
       left_inv := fun ⟨s, hs⟩ ↦ by
         apply Subtype.ext; apply Subtype.ext
         dsimp only
-        have hsdiff : (s.1 \ I.1).card = 1 := by
-          rw [Finset.card_sdiff_of_subset hs, s.2, I.2]; omega
+        have hsdiff : (s.val \ I.val).card = 1 := by
+          rw [Finset.card_sdiff_of_subset hs, s.property, I.property]; omega
         have hx := (Finset.card_eq_one.mp hsdiff).choose_spec
-        calc insert (Finset.card_eq_one.mp hsdiff).choose I.1
-            = ({(Finset.card_eq_one.mp hsdiff).choose} : Finset V) ∪ I.1 :=
+        calc insert (Finset.card_eq_one.mp hsdiff).choose I.val
+            = ({(Finset.card_eq_one.mp hsdiff).choose} : Finset V) ∪ I.val :=
               (Finset.singleton_union _ _).symm
-          _ = s.1 \ I.1 ∪ I.1 := by rw [← hx]
-          _ = s.1 := Finset.sdiff_union_of_subset hs
+          _ = s.val \ I.val ∪ I.val := by rw [← hx]
+          _ = s.val := Finset.sdiff_union_of_subset hs
       right_inv := fun ⟨x, hx⟩ ↦ by
         apply Subtype.ext
         dsimp only
-        have heq : insert x I.1 \ I.1 = {x} := by ext z; simp [hx]
-        have hsdiff : (insert x I.1 \ I.1).card = 1 := by rw [heq, Finset.card_singleton]
+        have heq : insert x I.val \ I.val = {x} := by ext z; simp [hx]
+        have hsdiff : (insert x I.val \ I.val).card = 1 := by rw [heq, Finset.card_singleton]
         have h1 := (Finset.card_eq_one.mp hsdiff).choose_spec
         exact Finset.singleton_injective (h1.symm.trans heq) }
   rw [← Nat.card_coe_set_eq, Nat.card_congr e, Nat.card_eq_fintype_card]
-  have hc : Fintype.card {x : V // x ∉ I.1} = #(I.1ᶜ) := by
+  have hc : Fintype.card {x : V // x ∉ I.val} = #(I.valᶜ) := by
     rw [← Fintype.card_coe]
     exact Fintype.card_congr
-      { toFun := fun x ↦ ⟨x.1, Finset.mem_compl.mpr x.2⟩
-        invFun := fun x ↦ ⟨x.1, Finset.mem_compl.mp x.2⟩
+      { toFun := fun x ↦ ⟨x.val, Finset.mem_compl.mpr x.property⟩
+        invFun := fun x ↦ ⟨x.val, Finset.mem_compl.mp x.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
-  rw [hc, Finset.card_compl, I.2]
+  rw [hc, Finset.card_compl, I.property]
 
 private lemma finite_johnsonCoStarClique (k : ℕ)
     (U : {U : Finset V // U.card = k + 1}) :
     (johnsonCoStarClique V k U).Finite := by
   classical
   refine Set.Finite.of_finite_image (f := Subtype.val) ?_ Subtype.coe_injective.injOn
-  refine (U.1.powersetCard k).finite_toSet.subset ?_
+  refine (U.val.powersetCard k).finite_toSet.subset ?_
   rintro _ ⟨s, hs, rfl⟩
-  exact Finset.mem_powersetCard.mpr ⟨hs, s.2⟩
+  exact Finset.mem_powersetCard.mpr ⟨hs, s.property⟩
 
 /-- The co-star clique `johnsonCoStarClique V k U` has cardinality `k + 1`. -/
 theorem ncard_johnsonCoStarClique (k : ℕ)
@@ -217,29 +224,30 @@ theorem ncard_johnsonCoStarClique (k : ℕ)
     (johnsonCoStarClique V k U).ncard = k + 1 := by
   classical
   let e : {s : {s : Finset V // s.card = k} // s ∈ johnsonCoStarClique V k U} ≃
-      {x : V // x ∈ U.1} :=
+      {x : V // x ∈ U.val} :=
     { toFun := fun ⟨s, hs⟩ ↦ by
-        have hsdiff : (U.1 \ s.1).card = 1 := by
-          rw [Finset.card_sdiff_of_subset hs, U.2, s.2]; omega
+        have hsdiff : (U.val \ s.val).card = 1 := by
+          rw [Finset.card_sdiff_of_subset hs, U.property, s.property]; omega
         let h1 := Finset.card_eq_one.mp hsdiff
         exact ⟨h1.choose, by
           have hx : h1.choose ∈ ({h1.choose} : Finset V) := Finset.mem_singleton_self _
           rw [← h1.choose_spec] at hx
           exact (Finset.mem_sdiff.mp hx).1⟩
-      invFun := fun x ↦ ⟨⟨U.1.erase x.1, by
-        rw [Finset.card_erase_of_mem x.2, U.2]; omega⟩, Finset.erase_subset x.1 U.1⟩
+      invFun := fun x ↦ ⟨⟨U.val.erase x.val, by
+        rw [Finset.card_erase_of_mem x.property, U.property]; omega⟩, Finset.erase_subset x.val
+            U.val⟩
       left_inv := fun ⟨s, hs⟩ ↦ by
         apply Subtype.ext; apply Subtype.ext
         dsimp only
-        have hsdiff : (U.1 \ s.1).card = 1 := by
-          rw [Finset.card_sdiff_of_subset hs, U.2, s.2]; omega
+        have hsdiff : (U.val \ s.val).card = 1 := by
+          rw [Finset.card_sdiff_of_subset hs, U.property, s.property]; omega
         have hx := (Finset.card_eq_one.mp hsdiff).choose_spec
         ext z
         simp only [Finset.mem_erase]
         constructor
         · intro ⟨hzne, hzU⟩
           by_contra hzs
-          have hz_sdiff : z ∈ U.1 \ s.1 := Finset.mem_sdiff.mpr ⟨hzU, hzs⟩
+          have hz_sdiff : z ∈ U.val \ s.val := Finset.mem_sdiff.mpr ⟨hzU, hzs⟩
           rw [hx, Finset.mem_singleton] at hz_sdiff
           exact hzne hz_sdiff
         · intro hzs
@@ -251,133 +259,140 @@ theorem ncard_johnsonCoStarClique (k : ℕ)
       right_inv := fun ⟨x, hx⟩ ↦ by
         apply Subtype.ext
         dsimp only
-        have heq : U.1 \ U.1.erase x = {x} := by
+        have heq : U.val \ U.val.erase x = {x} := by
           ext z; simp only [Finset.mem_sdiff, Finset.mem_erase, Finset.mem_singleton]
           constructor
           · rintro ⟨hzU, hz⟩; by_contra hne; exact hz ⟨hne, hzU⟩
           · rintro rfl; exact ⟨hx, fun h ↦ h.1 rfl⟩
-        have hsdiff : (U.1 \ U.1.erase x).card = 1 := by rw [heq, Finset.card_singleton]
+        have hsdiff : (U.val \ U.val.erase x).card = 1 := by rw [heq, Finset.card_singleton]
         exact Finset.singleton_injective
           ((Finset.card_eq_one.mp hsdiff).choose_spec.symm.trans heq) }
-  rw [← Nat.card_coe_set_eq, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe, U.2]
+  rw [← Nat.card_coe_set_eq, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe,
+      U.property]
 
 private lemma star_or_coStar_of_adj_pair [DecidableEq V] {k : ℕ}
     {A B X : {s : Finset V // s.card = k}} (hab : (johnsonGraph V k).Adj A B)
     (hxa : X = A ∨ (johnsonGraph V k).Adj A X) (hxb : X = B ∨ (johnsonGraph V k).Adj B X) :
-    (A.1 ∩ B.1 ⊆ X.1) ∨ (X.1 ⊆ A.1 ∪ B.1) := by
-  by_cases hI : A.1 ∩ B.1 ⊆ X.1
+    (A.val ∩ B.val ⊆ X.val) ∨ (X.val ⊆ A.val ∪ B.val) := by
+  by_cases hI : A.val ∩ B.val ⊆ X.val
   · exact Or.inl hI
   · refine Or.inr ?_
     obtain ⟨z, hzI, hzX⟩ := Finset.not_subset.mp hI
-    have hzA : z ∈ A.1 := (Finset.mem_inter.mp hzI).1
-    have hzB : z ∈ B.1 := (Finset.mem_inter.mp hzI).2
+    have hzA : z ∈ A.val := (Finset.mem_inter.mp hzI).1
+    have hzB : z ∈ B.val := (Finset.mem_inter.mp hzI).2
     have hneA : X ≠ A := fun h ↦ hzX (h ▸ hzA)
     have hneB : X ≠ B := fun h ↦ hzX (h ▸ hzB)
     have hadjA : (johnsonGraph V k).Adj A X := hxa.resolve_left hneA
     have hadjB : (johnsonGraph V k).Adj B X := hxb.resolve_left hneB
-    have hAX : A.1 ∩ X.1 ⊆ A.1.erase z := fun w hw ↦
+    have hAX : A.val ∩ X.val ⊆ A.val.erase z := fun w hw ↦
       Finset.mem_erase.mpr ⟨fun hzw ↦ hzX (hzw ▸ (Finset.mem_inter.mp hw).2),
         (Finset.mem_inter.mp hw).1⟩
-    have hBX : B.1 ∩ X.1 ⊆ B.1.erase z := fun w hw ↦
+    have hBX : B.val ∩ X.val ⊆ B.val.erase z := fun w hw ↦
       Finset.mem_erase.mpr ⟨fun hzw ↦ hzX (hzw ▸ (Finset.mem_inter.mp hw).2),
         (Finset.mem_inter.mp hw).1⟩
-    have hcA : (A.1 ∩ X.1).card = (A.1.erase z).card := by
-      rw [Finset.card_erase_of_mem hzA, A.2]
+    have hcA : (A.val ∩ X.val).card = (A.val.erase z).card := by
+      rw [Finset.card_erase_of_mem hzA, A.property]
       have h1 := (johnsonGraph_adj k A X).mp hadjA
       omega
-    have hcB : (B.1 ∩ X.1).card = (B.1.erase z).card := by
-      rw [Finset.card_erase_of_mem hzB, B.2]
+    have hcB : (B.val ∩ X.val).card = (B.val.erase z).card := by
+      rw [Finset.card_erase_of_mem hzB, B.property]
       have h1 := (johnsonGraph_adj k B X).mp hadjB
       omega
-    have heqA : A.1 ∩ X.1 = A.1.erase z := Finset.eq_of_subset_of_card_le hAX hcA.ge
-    have heqB : B.1 ∩ X.1 = B.1.erase z := Finset.eq_of_subset_of_card_le hBX hcB.ge
-    have hsub : (A.1 ∪ B.1).erase z ⊆ X.1 := by
+    have heqA : A.val ∩ X.val = A.val.erase z := Finset.eq_of_subset_of_card_le hAX hcA.ge
+    have heqB : B.val ∩ X.val = B.val.erase z := Finset.eq_of_subset_of_card_le hBX hcB.ge
+    have hsub : (A.val ∪ B.val).erase z ⊆ X.val := by
       intro w hw
       rw [Finset.mem_erase, Finset.mem_union] at hw
       rcases hw.2 with hwA | hwB
       · exact (Finset.mem_inter.mp (heqA ▸ Finset.mem_erase.mpr ⟨hw.1, hwA⟩)).2
       · exact (Finset.mem_inter.mp (heqB ▸ Finset.mem_erase.mpr ⟨hw.1, hwB⟩)).2
-    have hUcard : (A.1 ∪ B.1).card = k + 1 :=
+    have hUcard : (A.val ∪ B.val).card = k + 1 :=
       (johnsonGraph_adj_iff_card_union k A B).mp hab
-    have hzU : z ∈ A.1 ∪ B.1 := Finset.mem_union_left B.1 hzA
-    have heqU : (A.1 ∪ B.1).erase z = X.1 :=
-      Finset.eq_of_subset_of_card_le hsub (by rw [Finset.card_erase_of_mem hzU, hUcard, X.2]; omega)
+    have hzU : z ∈ A.val ∪ B.val := Finset.mem_union_left B.val hzA
+    have heqU : (A.val ∪ B.val).erase z = X.val :=
+      Finset.eq_of_subset_of_card_le hsub
+          (by rw [Finset.card_erase_of_mem hzU, hUcard, X.property]; omega)
     rw [← heqU]
-    exact Finset.erase_subset z (A.1 ∪ B.1)
+    exact Finset.erase_subset z (A.val ∪ B.val)
 
 private lemma not_both_star_and_coStar_of_ne [DecidableEq V] {k : ℕ}
     {A B D : {s : Finset V // s.card = k}} (hab : (johnsonGraph V k).Adj A B)
     (hda : D ≠ A) (hdb : D ≠ B) :
-    ¬ (A.1 ∩ B.1 ⊆ D.1 ∧ D.1 ⊆ A.1 ∪ B.1) := by
+    ¬ (A.val ∩ B.val ⊆ D.val ∧ D.val ⊆ A.val ∪ B.val) := by
   rintro ⟨hI, hU⟩
-  have hIU : A.1 ∩ B.1 ⊆ A.1 ∪ B.1 := Finset.inter_subset_left.trans Finset.subset_union_left
-  have hUcard : (A.1 ∪ B.1).card = k + 1 := (johnsonGraph_adj_iff_card_union k A B).mp hab
-  have hIcard : (A.1 ∩ B.1).card = k - 1 := by
+  have hIU : A.val ∩ B.val ⊆ A.val ∪ B.val :=
+      Finset.inter_subset_left.trans Finset.subset_union_left
+  have hUcard : (A.val ∪ B.val).card = k + 1 := (johnsonGraph_adj_iff_card_union k A B).mp hab
+  have hIcard : (A.val ∩ B.val).card = k - 1 := by
     have := (johnsonGraph_adj k A B).mp hab; omega
-  have hD_sdiff : (D.1 \ (A.1 ∩ B.1)).card = 1 := by
-    rw [Finset.card_sdiff_of_subset hI, D.2, hIcard]
+  have hD_sdiff : (D.val \ (A.val ∩ B.val)).card = 1 := by
+    rw [Finset.card_sdiff_of_subset hI, D.property, hIcard]
     have h1 := (johnsonGraph_adj k A B).mp hab
     omega
   obtain ⟨w, hw⟩ := Finset.card_eq_one.mp hD_sdiff
-  have hw_mem : w ∈ D.1 \ (A.1 ∩ B.1) := hw ▸ Finset.mem_singleton_self w
-  have hwU : w ∈ A.1 ∪ B.1 := hU (Finset.mem_sdiff.mp hw_mem).1
-  have hD_eq : D.1 = insert w (A.1 ∩ B.1) := by
-    have : D.1 = D.1 \ (A.1 ∩ B.1) ∪ (A.1 ∩ B.1) := (Finset.sdiff_union_of_subset hI).symm
+  have hw_mem : w ∈ D.val \ (A.val ∩ B.val) := hw ▸ Finset.mem_singleton_self w
+  have hwU : w ∈ A.val ∪ B.val := hU (Finset.mem_sdiff.mp hw_mem).1
+  have hD_eq : D.val = insert w (A.val ∩ B.val) := by
+    have : D.val = D.val \ (A.val ∩ B.val) ∪ (A.val ∩ B.val) :=
+        (Finset.sdiff_union_of_subset hI).symm
     rw [this, hw, Finset.singleton_union]
-  have hA_sdiff : (A.1 \ (A.1 ∩ B.1)).card = 1 := by
-    rw [Finset.card_sdiff_of_subset Finset.inter_subset_left, A.2, hIcard]
+  have hA_sdiff : (A.val \ (A.val ∩ B.val)).card = 1 := by
+    rw [Finset.card_sdiff_of_subset Finset.inter_subset_left, A.property, hIcard]
     have h1 := (johnsonGraph_adj k A B).mp hab
     omega
-  have hB_sdiff : (B.1 \ (A.1 ∩ B.1)).card = 1 := by
-    rw [Finset.card_sdiff_of_subset Finset.inter_subset_right, B.2, hIcard]
+  have hB_sdiff : (B.val \ (A.val ∩ B.val)).card = 1 := by
+    rw [Finset.card_sdiff_of_subset Finset.inter_subset_right, B.property, hIcard]
     have h1 := (johnsonGraph_adj k A B).mp hab
     omega
   obtain ⟨a, ha⟩ := Finset.card_eq_one.mp hA_sdiff
   obtain ⟨b, hb⟩ := Finset.card_eq_one.mp hB_sdiff
-  have hA_eq : A.1 = insert a (A.1 ∩ B.1) := calc
-    A.1 = A.1 \ (A.1 ∩ B.1) ∪ (A.1 ∩ B.1) :=
+  have hA_eq : A.val = insert a (A.val ∩ B.val) := calc
+    A.val = A.val \ (A.val ∩ B.val) ∪ (A.val ∩ B.val) :=
       (Finset.sdiff_union_of_subset Finset.inter_subset_left).symm
-    _ = {a} ∪ (A.1 ∩ B.1) := by rw [ha]
-    _ = insert a (A.1 ∩ B.1) := Finset.singleton_union a _
-  have hB_eq : B.1 = insert b (A.1 ∩ B.1) := calc
-    B.1 = B.1 \ (A.1 ∩ B.1) ∪ (A.1 ∩ B.1) :=
+    _ = {a} ∪ (A.val ∩ B.val) := by rw [ha]
+    _ = insert a (A.val ∩ B.val) := Finset.singleton_union a _
+  have hB_eq : B.val = insert b (A.val ∩ B.val) := calc
+    B.val = B.val \ (A.val ∩ B.val) ∪ (A.val ∩ B.val) :=
       (Finset.sdiff_union_of_subset Finset.inter_subset_right).symm
-    _ = {b} ∪ (A.1 ∩ B.1) := by rw [hb]
-    _ = insert b (A.1 ∩ B.1) := Finset.singleton_union b _
+    _ = {b} ∪ (A.val ∩ B.val) := by rw [hb]
+    _ = insert b (A.val ∩ B.val) := Finset.singleton_union b _
   rcases Finset.mem_union.mp hwU with hwA | hwB
-  · have hwa : w ∈ A.1 \ (A.1 ∩ B.1) := Finset.mem_sdiff.mpr ⟨hwA, (Finset.mem_sdiff.mp hw_mem).2⟩
+  · have hwa : w ∈ A.val \ (A.val ∩ B.val) :=
+      Finset.mem_sdiff.mpr ⟨hwA, (Finset.mem_sdiff.mp hw_mem).2⟩
     rw [ha, Finset.mem_singleton] at hwa
     exact hda (Subtype.ext (by rw [hD_eq, hwa]; exact hA_eq.symm))
-  · have hwb : w ∈ B.1 \ (A.1 ∩ B.1) := Finset.mem_sdiff.mpr ⟨hwB, (Finset.mem_sdiff.mp hw_mem).2⟩
+  · have hwb : w ∈ B.val \ (A.val ∩ B.val) :=
+      Finset.mem_sdiff.mpr ⟨hwB, (Finset.mem_sdiff.mp hw_mem).2⟩
     rw [hb, Finset.mem_singleton] at hwb
     exact hdb (Subtype.ext (by rw [hD_eq, hwb]; exact hB_eq.symm))
 
 private lemma card_inter_lt_of_star_and_coStar_witness [DecidableEq V] {k : ℕ}
     {A B D X : {s : Finset V // s.card = k}} (hab : (johnsonGraph V k).Adj A B)
-    (hID : A.1 ∩ B.1 ⊆ D.1) (hnUD : ¬ D.1 ⊆ A.1 ∪ B.1)
-    (hUX : X.1 ⊆ A.1 ∪ B.1) (hnIX : ¬ A.1 ∩ B.1 ⊆ X.1) :
+    (hID : A.val ∩ B.val ⊆ D.val) (hnUD : ¬ D.val ⊆ A.val ∪ B.val)
+    (hUX : X.val ⊆ A.val ∪ B.val) (hnIX : ¬ A.val ∩ B.val ⊆ X.val) :
     ¬ (johnsonGraph V k).Adj D X := by
   obtain ⟨d, hdD, hdU⟩ := Finset.not_subset.mp hnUD
   obtain ⟨z, hzI, hzX⟩ := Finset.not_subset.mp hnIX
   have hk2 : 2 ≤ k := by
-    have hpos : 0 < (A.1 ∩ B.1).card := Finset.card_pos.mpr ⟨z, hzI⟩
+    have hpos : 0 < (A.val ∩ B.val).card := Finset.card_pos.mpr ⟨z, hzI⟩
     have := (johnsonGraph_adj k A B).mp hab
     omega
-  have hDI_card : (D.1 \ (A.1 ∩ B.1)).card = 1 := by
-    rw [Finset.card_sdiff_of_subset hID, D.2,
-      show (A.1 ∩ B.1).card = k - 1 by have := (johnsonGraph_adj k A B).mp hab; omega]
+  have hDI_card : (D.val \ (A.val ∩ B.val)).card = 1 := by
+    rw [Finset.card_sdiff_of_subset hID, D.property,
+      show (A.val ∩ B.val).card = k - 1 by have := (johnsonGraph_adj k A B).mp hab; omega]
     omega
-  have hd_mem : d ∈ D.1 \ (A.1 ∩ B.1) :=
+  have hd_mem : d ∈ D.val \ (A.val ∩ B.val) :=
     Finset.mem_sdiff.mpr ⟨hdD, fun h ↦ hdU (Finset.inter_subset_left.trans
       Finset.subset_union_left h)⟩
-  have hD_sdiff_eq : D.1 \ (A.1 ∩ B.1) = {d} := by
+  have hD_sdiff_eq : D.val \ (A.val ∩ B.val) = {d} := by
     obtain ⟨w, hw⟩ := Finset.card_eq_one.mp hDI_card
     have hwd : d = w := Finset.mem_singleton.mp (hw ▸ hd_mem)
     exact hwd ▸ hw
-  have hD_eq : D.1 = insert d (A.1 ∩ B.1) := by
-    have : D.1 = D.1 \ (A.1 ∩ B.1) ∪ (A.1 ∩ B.1) := (Finset.sdiff_union_of_subset hID).symm
+  have hD_eq : D.val = insert d (A.val ∩ B.val) := by
+    have : D.val = D.val \ (A.val ∩ B.val) ∪ (A.val ∩ B.val) :=
+        (Finset.sdiff_union_of_subset hID).symm
     rw [this, hD_sdiff_eq, Finset.singleton_union]
-  have hsub : D.1 ∩ X.1 ⊆ (A.1 ∩ B.1).erase z := by
+  have hsub : D.val ∩ X.val ⊆ (A.val ∩ B.val).erase z := by
     intro w hw
     rw [Finset.mem_inter, hD_eq, Finset.mem_insert] at hw
     rw [Finset.mem_erase]
@@ -385,9 +400,9 @@ private lemma card_inter_lt_of_star_and_coStar_witness [DecidableEq V] {k : ℕ}
     rcases hw.1 with rfl | hwI
     · exact (hdU (hUX hw.2)).elim
     · exact hwI
-  have hle : (D.1 ∩ X.1).card ≤ k - 2 := by
-    calc (D.1 ∩ X.1).card ≤ ((A.1 ∩ B.1).erase z).card := Finset.card_le_card hsub
-      _ = (A.1 ∩ B.1).card - 1 := Finset.card_erase_of_mem hzI
+  have hle : (D.val ∩ X.val).card ≤ k - 2 := by
+    calc (D.val ∩ X.val).card ≤ ((A.val ∩ B.val).erase z).card := Finset.card_le_card hsub
+      _ = (A.val ∩ B.val).card - 1 := Finset.card_erase_of_mem hzI
       _ = k - 2 := by have := (johnsonGraph_adj k A B).mp hab; omega
   intro h
   rw [johnsonGraph_adj] at h
@@ -403,15 +418,15 @@ theorem johnsonGraph_clique_subset_star_or_coStar [DecidableEq V] {k : ℕ}
       (∃ U : {U : Finset V // U.card = k + 1}, C ⊆ johnsonCoStarClique V k U) := by
   obtain ⟨A, hA, B, hB, D, hD, hab_ne, had_ne, hbd_ne⟩ := h3
   have hab : (johnsonGraph V k).Adj A B := hC hA hB hab_ne
-  have hI_card : (A.1 ∩ B.1).card = k - 1 := by
+  have hI_card : (A.val ∩ B.val).card = k - 1 := by
     have := (johnsonGraph_adj k A B).mp hab; omega
-  have hU_card : (A.1 ∪ B.1).card = k + 1 := (johnsonGraph_adj_iff_card_union k A B).mp hab
+  have hU_card : (A.val ∪ B.val).card = k + 1 := (johnsonGraph_adj_iff_card_union k A B).mp hab
   have hD_cases := star_or_coStar_of_adj_pair hab
     (if h : D = A then Or.inl h else Or.inr (hC hA hD (Ne.symm h)))
     (if h : D = B then Or.inl h else Or.inr (hC hB hD (Ne.symm h)))
   have hnb := not_both_star_and_coStar_of_ne hab had_ne.symm hbd_ne.symm
   rcases hD_cases with hID | hUD
-  · refine Or.inl ⟨⟨A.1 ∩ B.1, hI_card⟩, fun X hX ↦ ?_⟩
+  · refine Or.inl ⟨⟨A.val ∩ B.val, hI_card⟩, fun X hX ↦ ?_⟩
     rw [mem_johnsonStarClique]
     rcases star_or_coStar_of_adj_pair hab
         (if h : X = A then Or.inl h else Or.inr (hC hA hX (Ne.symm h)))
@@ -421,13 +436,13 @@ theorem johnsonGraph_clique_subset_star_or_coStar [DecidableEq V] {k : ℕ}
       have hneXD : D ≠ X := fun heq ↦ hnIX (heq ▸ hID)
       exact card_inter_lt_of_star_and_coStar_witness hab hID (fun h ↦ hnb ⟨hID, h⟩) hUX hnIX
         (hC hD hX hneXD)
-  · refine Or.inr ⟨⟨A.1 ∪ B.1, hU_card⟩, fun X hX ↦ ?_⟩
+  · refine Or.inr ⟨⟨A.val ∪ B.val, hU_card⟩, fun X hX ↦ ?_⟩
     rw [mem_johnsonCoStarClique]
     rcases star_or_coStar_of_adj_pair hab
         (if h : X = A then Or.inl h else Or.inr (hC hA hX (Ne.symm h)))
         (if h : X = B then Or.inl h else Or.inr (hC hB hX (Ne.symm h))) with hIX | hUX
     · by_contra hnUX
-      have hnID : ¬ A.1 ∩ B.1 ⊆ D.1 := fun h ↦ hnb ⟨h, hUD⟩
+      have hnID : ¬ A.val ∩ B.val ⊆ D.val := fun h ↦ hnb ⟨h, hUD⟩
       have hneXD : X ≠ D := fun heq ↦ hnUX (heq ▸ hUD)
       exact card_inter_lt_of_star_and_coStar_witness hab hIX hnUX hUD hnID (hC hX hD hneXD)
     · exact hUX
@@ -441,35 +456,35 @@ private lemma starClique_inter_ncard_eq_one_iff [Fintype V] [DecidableEq V] {k :
     obtain ⟨s, hs⟩ :=
       (Set.ncard_pos (Set.toFinite (johnsonStarClique V k I₁ ∩ johnsonStarClique V k I₂))).mp
         (hcard ▸ Nat.zero_lt_one)
-    have hs1 : I₁.1 ⊆ s.1 := hs.1
-    have hs2 : I₂.1 ⊆ s.1 := hs.2
-    have hsub : I₁.1 ∪ I₂.1 ⊆ s.1 := Finset.union_subset hs1 hs2
-    have hle : (I₁.1 ∪ I₂.1).card ≤ k := (Finset.card_le_card hsub).trans_eq s.2
+    have hs1 : I₁.val ⊆ s.val := hs.1
+    have hs2 : I₂.val ⊆ s.val := hs.2
+    have hsub : I₁.val ∪ I₂.val ⊆ s.val := Finset.union_subset hs1 hs2
+    have hle : (I₁.val ∪ I₂.val).card ≤ k := (Finset.card_le_card hsub).trans_eq s.property
     have hne : I₁ ≠ I₂ := by
       rintro rfl
       rw [Set.inter_self, ncard_johnsonStarClique (by omega) I₁] at hcard
       omega
-    have hlt : k - 1 < (I₁.1 ∪ I₂.1).card := by
-      have hss : I₁.1 ⊂ I₁.1 ∪ I₂.1 := Finset.ssubset_iff_subset_ne.mpr
+    have hlt : k - 1 < (I₁.val ∪ I₂.val).card := by
+      have hss : I₁.val ⊂ I₁.val ∪ I₂.val := Finset.ssubset_iff_subset_ne.mpr
         ⟨Finset.subset_union_left, fun heq ↦ hne <| Subtype.ext <|
           (Finset.eq_of_subset_of_card_le (Finset.subset_union_right.trans heq.symm.subset)
-            (by rw [I₁.2, I₂.2])).symm⟩
-      simpa [I₁.2] using Finset.card_lt_card hss
-    have heq : (I₁.1 ∪ I₂.1).card = k := by omega
+            (by rw [I₁.property, I₂.property])).symm⟩
+      simpa [I₁.property] using Finset.card_lt_card hss
+    have heq : (I₁.val ∪ I₂.val).card = k := by omega
     rw [johnsonGraph_adj_iff_card_union]
     omega
   · intro hadj
-    have hU : (I₁.1 ∪ I₂.1).card = k := by
+    have hU : (I₁.val ∪ I₂.val).card = k := by
       have := (johnsonGraph_adj_iff_card_union (k - 1) I₁ I₂).mp hadj
       omega
-    let s₀ : {s : Finset V // s.card = k} := ⟨I₁.1 ∪ I₂.1, hU⟩
+    let s₀ : {s : Finset V // s.card = k} := ⟨I₁.val ∪ I₂.val, hU⟩
     have hinter : johnsonStarClique V k I₁ ∩ johnsonStarClique V k I₂ = {s₀} := by
       ext s
       simp only [Set.mem_inter_iff, mem_johnsonStarClique, Set.mem_singleton_iff]
       constructor
       · rintro ⟨h1, h2⟩
         exact Subtype.ext (Finset.eq_of_subset_of_card_le (Finset.union_subset h1 h2)
-          (by rw [hU, s.2])).symm
+          (by rw [hU, s.property])).symm
       · rintro rfl
         exact ⟨Finset.subset_union_left, Finset.subset_union_right⟩
     rw [hinter, Set.ncard_singleton]
@@ -479,30 +494,30 @@ private lemma starClique_inter_coStarClique_ncard_ne_one {k : ℕ}
     (U : {U : Finset V // U.card = k + 1}) :
     (johnsonStarClique V k I ∩ johnsonCoStarClique V k U).ncard ≠ 1 := by
   classical
-  by_cases hsub : I.1 ⊆ U.1
-  · have hdiff : (U.1 \ I.1).card = 2 := by
-      rw [Finset.card_sdiff_of_subset hsub, U.2, I.2]; omega
+  by_cases hsub : I.val ⊆ U.val
+  · have hdiff : (U.val \ I.val).card = 2 := by
+      rw [Finset.card_sdiff_of_subset hsub, U.property, I.property]; omega
     obtain ⟨a, b, hab, heq⟩ := Finset.card_eq_two.mp hdiff
-    have haU : a ∈ U.1 := (Finset.mem_sdiff.mp (heq ▸ Finset.mem_insert_self a {b})).1
-    have haI : a ∉ I.1 := (Finset.mem_sdiff.mp (heq ▸ Finset.mem_insert_self a {b})).2
-    have hbU : b ∈ U.1 :=
+    have haU : a ∈ U.val := (Finset.mem_sdiff.mp (heq ▸ Finset.mem_insert_self a {b})).1
+    have haI : a ∉ I.val := (Finset.mem_sdiff.mp (heq ▸ Finset.mem_insert_self a {b})).2
+    have hbU : b ∈ U.val :=
       (Finset.mem_sdiff.mp (heq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self b))).1
-    have hbI : b ∉ I.1 :=
+    have hbI : b ∉ I.val :=
       (Finset.mem_sdiff.mp (heq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self b))).2
     let s₁ : {s : Finset V // s.card = k} :=
-      ⟨insert a I.1, by rw [Finset.card_insert_of_notMem haI, I.2]; omega⟩
+      ⟨insert a I.val, by rw [Finset.card_insert_of_notMem haI, I.property]; omega⟩
     let s₂ : {s : Finset V // s.card = k} :=
-      ⟨insert b I.1, by rw [Finset.card_insert_of_notMem hbI, I.2]; omega⟩
+      ⟨insert b I.val, by rw [Finset.card_insert_of_notMem hbI, I.property]; omega⟩
     have hne : s₁ ≠ s₂ := fun h ↦ by
-      have ha1 : a ∈ s₁.1 := Finset.mem_insert_self a I.1
+      have ha1 : a ∈ s₁.val := Finset.mem_insert_self a I.val
       rw [h] at ha1
       rcases Finset.mem_insert.mp ha1 with rfl | haI'
       · exact hab rfl
       · exact haI haI'
     have hs1 : s₁ ∈ johnsonStarClique V k I ∩ johnsonCoStarClique V k U :=
-      ⟨Finset.subset_insert a I.1, Finset.insert_subset haU hsub⟩
+      ⟨Finset.subset_insert a I.val, Finset.insert_subset haU hsub⟩
     have hs2 : s₂ ∈ johnsonStarClique V k I ∩ johnsonCoStarClique V k U :=
-      ⟨Finset.subset_insert b I.1, Finset.insert_subset hbU hsub⟩
+      ⟨Finset.subset_insert b I.val, Finset.insert_subset hbU hsub⟩
     have hsub2 : ({s₁, s₂} : Set {s : Finset V // s.card = k}) ⊆
         johnsonStarClique V k I ∩ johnsonCoStarClique V k U := by
       rintro x (rfl | rfl) <;> assumption
@@ -526,26 +541,26 @@ private lemma not_starClique_subset_coStarClique [Fintype V] {k : ℕ}
     ¬ (johnsonStarClique V k I ⊆ johnsonCoStarClique V k U) := by
   classical
   intro hsub
-  have hcomp : 3 ≤ (I.1ᶜ).card := by rw [Finset.card_compl, I.2]; omega
-  obtain ⟨T, hTsub, hTcard⟩ := (I.1ᶜ).exists_subset_card_eq hcomp
-  have hdisj : Disjoint T I.1 := Finset.disjoint_left.mpr fun x hxT hxI ↦
+  have hcomp : 3 ≤ (I.valᶜ).card := by rw [Finset.card_compl, I.property]; omega
+  obtain ⟨T, hTsub, hTcard⟩ := (I.valᶜ).exists_subset_card_eq hcomp
+  have hdisj : Disjoint T I.val := Finset.disjoint_left.mpr fun x hxT hxI ↦
     Finset.mem_compl.mp (hTsub hxT) hxI
-  have hTU : T ⊆ U.1 := by
+  have hTU : T ⊆ U.val := by
     intro x hxT
-    have hxI : x ∉ I.1 := Finset.disjoint_left.mp hdisj hxT
+    have hxI : x ∉ I.val := Finset.disjoint_left.mp hdisj hxT
     let s : {s : Finset V // s.card = k} :=
-      ⟨insert x I.1, by rw [Finset.card_insert_of_notMem hxI, I.2]; omega⟩
-    have hs : s ∈ johnsonStarClique V k I := Finset.subset_insert x I.1
-    exact (hsub hs) (Finset.mem_insert_self x I.1)
-  have hIU : I.1 ⊆ U.1 := by
+      ⟨insert x I.val, by rw [Finset.card_insert_of_notMem hxI, I.property]; omega⟩
+    have hs : s ∈ johnsonStarClique V k I := Finset.subset_insert x I.val
+    exact (hsub hs) (Finset.mem_insert_self x I.val)
+  have hIU : I.val ⊆ U.val := by
     obtain ⟨x, hxT⟩ := Finset.card_pos.mp (by omega : 0 < T.card)
-    have hxI : x ∉ I.1 := Finset.disjoint_left.mp hdisj hxT
+    have hxI : x ∉ I.val := Finset.disjoint_left.mp hdisj hxT
     let s : {s : Finset V // s.card = k} :=
-      ⟨insert x I.1, by rw [Finset.card_insert_of_notMem hxI, I.2]; omega⟩
-    have hs : s ∈ johnsonStarClique V k I := Finset.subset_insert x I.1
-    exact (Finset.subset_insert x I.1).trans (hsub hs)
+      ⟨insert x I.val, by rw [Finset.card_insert_of_notMem hxI, I.property]; omega⟩
+    have hs : s ∈ johnsonStarClique V k I := Finset.subset_insert x I.val
+    exact (Finset.subset_insert x I.val).trans (hsub hs)
   have hle := Finset.card_le_card (Finset.union_subset hTU hIU)
-  rw [Finset.card_union_of_disjoint hdisj, hTcard, I.2, U.2] at hle
+  rw [Finset.card_union_of_disjoint hdisj, hTcard, I.property, U.property] at hle
   omega
 
 private lemma not_coStarClique_subset_starClique {k : ℕ} (hk : 2 ≤ k)
@@ -553,18 +568,19 @@ private lemma not_coStarClique_subset_starClique {k : ℕ} (hk : 2 ≤ k)
     ¬ (johnsonCoStarClique V k U ⊆ johnsonStarClique V k I) := by
   classical
   intro hsub
-  obtain ⟨T, hTU, hTcard⟩ := U.1.exists_subset_card_eq (by rw [U.2]; omega : 3 ≤ U.1.card)
-  have hIT : ∀ x ∈ T, I.1 ⊆ U.1.erase x := fun x hxT ↦ by
-    have hxU : x ∈ U.1 := hTU hxT
+  obtain ⟨T, hTU, hTcard⟩ :=
+      U.val.exists_subset_card_eq (by rw [U.property]; omega : 3 ≤ U.val.card)
+  have hIT : ∀ x ∈ T, I.val ⊆ U.val.erase x := fun x hxT ↦ by
+    have hxU : x ∈ U.val := hTU hxT
     let s : {s : Finset V // s.card = k} :=
-      ⟨U.1.erase x, by rw [Finset.card_erase_of_mem hxU, U.2]; omega⟩
-    have hs : s ∈ johnsonCoStarClique V k U := Finset.erase_subset x U.1
+      ⟨U.val.erase x, by rw [Finset.card_erase_of_mem hxU, U.property]; omega⟩
+    have hs : s ∈ johnsonCoStarClique V k U := Finset.erase_subset x U.val
     exact hsub hs
-  have hsub' : I.1 ⊆ U.1 \ T := fun y hyI ↦ Finset.mem_sdiff.mpr
+  have hsub' : I.val ⊆ U.val \ T := fun y hyI ↦ Finset.mem_sdiff.mpr
     ⟨Finset.erase_subset _ _ (hIT _ (Finset.card_pos.mp (by omega : 0 < T.card)).choose_spec hyI),
       fun hyT ↦ (Finset.mem_erase.mp (hIT y hyT hyI)).1 rfl⟩
   have hle := Finset.card_le_card hsub'
-  rw [Finset.card_sdiff_of_subset hTU, U.2, hTcard, I.2] at hle
+  rw [Finset.card_sdiff_of_subset hTU, U.property, hTcard, I.property] at hle
   omega
 
 private lemma starClique_eq_starClique_of_subset {k : ℕ}
@@ -574,16 +590,17 @@ private lemma starClique_eq_starClique_of_subset {k : ℕ}
     I₁ = I₂ := by
   classical
   obtain ⟨s₁, hs₁, s₂, hs₂, hne⟩ := h2
-  have hI1 : I₁.1 ⊆ s₁.1 ∩ s₂.1 := Finset.subset_inter hs₁ hs₂
-  have hI2 : I₂.1 ⊆ s₁.1 ∩ s₂.1 := Finset.subset_inter (h hs₁) (h hs₂)
-  have hss : s₁.1 ∩ s₂.1 ⊂ s₁.1 := Finset.ssubset_iff_subset_ne.mpr
+  have hI1 : I₁.val ⊆ s₁.val ∩ s₂.val := Finset.subset_inter hs₁ hs₂
+  have hI2 : I₂.val ⊆ s₁.val ∩ s₂.val := Finset.subset_inter (h hs₁) (h hs₂)
+  have hss : s₁.val ∩ s₂.val ⊂ s₁.val := Finset.ssubset_iff_subset_ne.mpr
     ⟨Finset.inter_subset_left, fun heq ↦ hne <| Subtype.ext <|
-      Finset.eq_of_subset_of_card_le (heq ▸ Finset.inter_subset_right) (by rw [s₁.2, s₂.2])⟩
-  have hlt : (s₁.1 ∩ s₂.1).card < k := (Finset.card_lt_card hss).trans_eq s₁.2
-  have heq1 : I₁.1 = s₁.1 ∩ s₂.1 :=
-    Finset.eq_of_subset_of_card_le hI1 (by rw [I₁.2]; omega)
-  have heq2 : I₂.1 = s₁.1 ∩ s₂.1 :=
-    Finset.eq_of_subset_of_card_le hI2 (by rw [I₂.2]; omega)
+      Finset.eq_of_subset_of_card_le (heq ▸ Finset.inter_subset_right)
+          (by rw [s₁.property, s₂.property])⟩
+  have hlt : (s₁.val ∩ s₂.val).card < k := (Finset.card_lt_card hss).trans_eq s₁.property
+  have heq1 : I₁.val = s₁.val ∩ s₂.val :=
+    Finset.eq_of_subset_of_card_le hI1 (by rw [I₁.property]; omega)
+  have heq2 : I₂.val = s₁.val ∩ s₂.val :=
+    Finset.eq_of_subset_of_card_le hI2 (by rw [I₂.property]; omega)
   exact Subtype.ext (heq1.trans heq2.symm)
 
 private lemma exists_pair_mem_starClique [Fintype V] {k : ℕ}
@@ -599,38 +616,38 @@ private lemma exists_three_mem_starClique [Fintype V] {k : ℕ}
     ∃ A ∈ johnsonStarClique V k I, ∃ B ∈ johnsonStarClique V k I,
       ∃ D ∈ johnsonStarClique V k I, A ≠ B ∧ A ≠ D ∧ B ≠ D := by
   classical
-  have h3 : 3 ≤ (I.1ᶜ).card := by rw [Finset.card_compl, I.2]; omega
-  obtain ⟨T, hTc, hT3⟩ := (I.1ᶜ).exists_subset_card_eq h3
+  have h3 : 3 ≤ (I.valᶜ).card := by rw [Finset.card_compl, I.property]; omega
+  obtain ⟨T, hTc, hT3⟩ := (I.valᶜ).exists_subset_card_eq h3
   obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hT3
-  have ha : a ∉ I.1 := Finset.mem_compl.mp (hTc (Finset.mem_insert_self a _))
-  have hb : b ∉ I.1 :=
+  have ha : a ∉ I.val := Finset.mem_compl.mp (hTc (Finset.mem_insert_self a _))
+  have hb : b ∉ I.val :=
     Finset.mem_compl.mp (hTc (Finset.mem_insert_of_mem (Finset.mem_insert_self b _)))
-  have hc : c ∉ I.1 := Finset.mem_compl.mp
+  have hc : c ∉ I.val := Finset.mem_compl.mp
     (hTc (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self c))))
-  refine ⟨⟨insert a I.1, by rw [Finset.card_insert_of_notMem ha, I.2]; omega⟩,
+  refine ⟨⟨insert a I.val, by rw [Finset.card_insert_of_notMem ha, I.property]; omega⟩,
     Finset.subset_insert _ _,
-    ⟨insert b I.1, by rw [Finset.card_insert_of_notMem hb, I.2]; omega⟩,
+    ⟨insert b I.val, by rw [Finset.card_insert_of_notMem hb, I.property]; omega⟩,
     Finset.subset_insert _ _,
-    ⟨insert c I.1, by rw [Finset.card_insert_of_notMem hc, I.2]; omega⟩,
+    ⟨insert c I.val, by rw [Finset.card_insert_of_notMem hc, I.property]; omega⟩,
     Finset.subset_insert _ _, ?_, ?_, ?_⟩
   · intro h; exact hab (by
-      have ha' : a ∈ insert b I.1 :=
-        (congrArg (fun t : {s : Finset V // s.card = k} ↦ a ∈ t.1) h).mp
-          (Finset.mem_insert_self a I.1)
+      have ha' : a ∈ insert b I.val :=
+        (congrArg (fun t : {s : Finset V // s.card = k} ↦ a ∈ t.val) h).mp
+          (Finset.mem_insert_self a I.val)
       rcases Finset.mem_insert.mp ha' with rfl | haI
       · rfl
       · exact (ha haI).elim)
   · intro h; exact hac (by
-      have ha' : a ∈ insert c I.1 :=
-        (congrArg (fun t : {s : Finset V // s.card = k} ↦ a ∈ t.1) h).mp
-          (Finset.mem_insert_self a I.1)
+      have ha' : a ∈ insert c I.val :=
+        (congrArg (fun t : {s : Finset V // s.card = k} ↦ a ∈ t.val) h).mp
+          (Finset.mem_insert_self a I.val)
       rcases Finset.mem_insert.mp ha' with rfl | haI
       · rfl
       · exact (ha haI).elim)
   · intro h; exact hbc (by
-      have hb' : b ∈ insert c I.1 :=
-        (congrArg (fun t : {s : Finset V // s.card = k} ↦ b ∈ t.1) h).mp
-          (Finset.mem_insert_self b I.1)
+      have hb' : b ∈ insert c I.val :=
+        (congrArg (fun t : {s : Finset V // s.card = k} ↦ b ∈ t.val) h).mp
+          (Finset.mem_insert_self b I.val)
       rcases Finset.mem_insert.mp hb' with rfl | hbI
       · rfl
       · exact (hb hbI).elim)
@@ -667,7 +684,7 @@ private lemma image_starClique_eq_star_or_coStar [Fintype V] [DecidableEq V] {k 
 private lemma compl_image_coStarClique [Fintype V] [DecidableEq V] {k : ℕ}
     (hcard : Fintype.card V = 2 * k) (U : {U : Finset V // U.card = k + 1}) :
     (johnsonGraphComplIsoSelf hcard) '' johnsonCoStarClique V k U =
-      johnsonStarClique V k ⟨U.1ᶜ, by rw [Finset.card_compl, U.2]; omega⟩ := by
+      johnsonStarClique V k ⟨U.valᶜ, by rw [Finset.card_compl, U.property]; omega⟩ := by
   ext s
   simp only [Set.mem_image, mem_johnsonCoStarClique, mem_johnsonStarClique]
   constructor
@@ -676,8 +693,8 @@ private lemma compl_image_coStarClique [Fintype V] [DecidableEq V] {k : ℕ}
   · intro hs
     refine ⟨johnsonGraphComplIsoSelf hcard s, ?_, ?_⟩
     · simp only [johnsonGraphComplIsoSelf_apply_val]
-      calc s.1ᶜ ⊆ U.1ᶜᶜ := Finset.compl_subset_compl.mpr hs
-        _ = U.1 := compl_compl U.1
+      calc s.valᶜ ⊆ U.valᶜᶜ := Finset.compl_subset_compl.mpr hs
+        _ = U.val := compl_compl U.val
     · ext x; simp
 
 end Cliques
@@ -690,12 +707,12 @@ private lemma johnsonGraph_aut_one {V : Type*} [DecidableEq V]
     (α : johnsonGraph V 1 ≃g johnsonGraph V 1) :
     ∃ π : Equiv.Perm V, α = johnsonGraphIso π 1 := by
   let single (v : V) : {s : Finset V // s.card = 1} := ⟨{v}, Finset.card_singleton v⟩
-  let f (v : V) : V := (Finset.card_eq_one.mp (α (single v)).2).choose
-  let g (v : V) : V := (Finset.card_eq_one.mp (α.symm (single v)).2).choose
-  have hf (v : V) : (α (single v)).1 = {f v} :=
-    (Finset.card_eq_one.mp (α (single v)).2).choose_spec
-  have hg (v : V) : (α.symm (single v)).1 = {g v} :=
-    (Finset.card_eq_one.mp (α.symm (single v)).2).choose_spec
+  let f (v : V) : V := (Finset.card_eq_one.mp (α (single v)).property).choose
+  let g (v : V) : V := (Finset.card_eq_one.mp (α.symm (single v)).property).choose
+  have hf (v : V) : (α (single v)).val = {f v} :=
+    (Finset.card_eq_one.mp (α (single v)).property).choose_spec
+  have hg (v : V) : (α.symm (single v)).val = {g v} :=
+    (Finset.card_eq_one.mp (α.symm (single v)).property).choose_spec
   let π : Equiv.Perm V :=
     { toFun := f
       invFun := g
@@ -711,7 +728,7 @@ private lemma johnsonGraph_aut_one {V : Type*} [DecidableEq V]
         exact Finset.singleton_injective ((congrArg Subtype.val h2).trans (hf (g v))).symm }
   refine ⟨π, ?_⟩
   ext s x
-  obtain ⟨v, hv⟩ := Finset.card_eq_one.mp s.2
+  obtain ⟨v, hv⟩ := Finset.card_eq_one.mp s.property
   have hs : s = single v := Subtype.ext hv
   rw [hs, hf v, johnsonGraphIso_apply_val]
   simp [single, π]
@@ -737,9 +754,9 @@ theorem johnsonGraphIso_injective {k : ℕ} (hk : 1 ≤ k) (hkn : k < Fintype.ca
     (Finset.mem_erase.mp (Finset.mem_erase.mp (hRsub hv)).2).1 rfl
   let s : {s : Finset V // s.card = k} :=
     ⟨insert v R, by rw [Finset.card_insert_of_notMem hvR, hRcard]; omega⟩
-  have h12 : (johnsonGraphIso π₁ k s).1 = (johnsonGraphIso π₂ k s).1 :=
-    congrArg (fun f : johnsonGraph V k ≃g johnsonGraph V k ↦ (f s).1) heq
-  have hv1 : π₁ v ∈ (johnsonGraphIso π₁ k s).1 := by
+  have h12 : (johnsonGraphIso π₁ k s).val = (johnsonGraphIso π₂ k s).val :=
+    congrArg (fun f : johnsonGraph V k ≃g johnsonGraph V k ↦ (f s).val) heq
+  have hv1 : π₁ v ∈ (johnsonGraphIso π₁ k s).val := by
     rw [johnsonGraphIso_apply_val, Finset.mem_map]
     exact ⟨v, Finset.mem_insert_self v R, rfl⟩
   rw [h12, johnsonGraphIso_apply_val, Finset.mem_map] at hv1
@@ -797,29 +814,29 @@ private lemma johnsonGraph_aut_of_all_star {k : ℕ} (hk : 2 ≤ k) (hkn : 2 * k
   obtain ⟨π, hπ⟩ := ih β
   refine ⟨π, ?_⟩
   ext s
-  suffices hsub : s.1.map π.toEmbedding ⊆ (α s).1 by
-    have heq := Finset.eq_of_subset_of_card_le hsub (by simp [s.2, (α s).2])
+  suffices hsub : s.val.map π.toEmbedding ⊆ (α s).val by
+    have heq := Finset.eq_of_subset_of_card_le hsub (by simp [s.property, (α s).property])
     exact (Finset.ext_iff.mp heq.symm) _
   intro y hy
   rw [Finset.mem_map] at hy
   obtain ⟨x, hxs, rfl⟩ := hy
-  have hge2 : 2 ≤ s.1.card := by rw [s.2]; exact hk
-  obtain ⟨a, has, b, hbs, hab⟩ := Finset.one_lt_card.mp (by omega : 1 < s.1.card)
+  have hge2 : 2 ≤ s.val.card := by rw [s.property]; exact hk
+  obtain ⟨a, has, b, hbs, hab⟩ := Finset.one_lt_card.mp (by omega : 1 < s.val.card)
   let c := if x = a then b else a
-  have hcs : c ∈ s.1 := by dsimp [c]; split_ifs <;> assumption
+  have hcs : c ∈ s.val := by dsimp [c]; split_ifs <;> assumption
   have hcx : c ≠ x := by
     dsimp [c]
     split_ifs with h
     · exact fun hb ↦ hab (hb.trans h).symm
     · exact Ne.symm h
   let I : {I : Finset V // I.card = k - 1} :=
-    ⟨s.1.erase c, by rw [Finset.card_erase_of_mem hcs, s.2]⟩
-  have hxI : x ∈ I.1 := Finset.mem_erase.mpr ⟨hcx.symm, hxs⟩
-  have hsI : s ∈ johnsonStarClique V k I := Finset.erase_subset c s.1
+    ⟨s.val.erase c, by rw [Finset.card_erase_of_mem hcs, s.property]⟩
+  have hxI : x ∈ I.val := Finset.mem_erase.mpr ⟨hcx.symm, hxs⟩
+  have hsI : s ∈ johnsonStarClique V k I := Finset.erase_subset c s.val
   have hasI : α s ∈ johnsonStarClique V k (f I) := by
     rw [← hf_spec I]; exact ⟨s, hsI, rfl⟩
-  have hfI : (f I).1 = I.1.map π.toEmbedding := by
-    have := congrArg (fun φ : johnsonGraph V (k - 1) ≃g johnsonGraph V (k - 1) ↦ (φ I).1) hπ
+  have hfI : (f I).val = I.val.map π.toEmbedding := by
+    have := congrArg (fun φ : johnsonGraph V (k - 1) ≃g johnsonGraph V (k - 1) ↦ (φ I).val) hπ
     simpa [β, johnsonGraphIso_apply_val] using this
   rw [mem_johnsonStarClique, hfI] at hasI
   exact hasI (Finset.mem_map_of_mem _ hxI)
@@ -906,7 +923,7 @@ private lemma johnsonGraph_aut_le_half_aux :
           α.trans (johnsonGraphComplIsoSelf heq.symm)
         have hβ0 : β '' johnsonStarClique V (k + 2) I0 =
             johnsonStarClique V (k + 2)
-              ⟨U0'.1ᶜ, by rw [Finset.card_compl, U0'.2, heq.symm]; omega⟩ := by
+              ⟨U0'.valᶜ, by rw [Finset.card_compl, U0'.property, heq.symm]; omega⟩ := by
           have hcomp : β '' johnsonStarClique V (k + 2) I0 =
               (johnsonGraphComplIsoSelf heq.symm) '' (α '' johnsonStarClique V (k + 2) I0) := by
             ext t
@@ -917,10 +934,10 @@ private lemma johnsonGraph_aut_le_half_aux :
         obtain ⟨π, hπ⟩ := hstar_of_seed β ⟨_, hβ0⟩
         refine ⟨π, ?_⟩
         ext s x
-        have hβs : (β s).1 = (johnsonGraphIso π (k + 2) s).1 :=
-          congrArg (fun φ : johnsonGraph V (k + 2) ≃g johnsonGraph V (k + 2) ↦ (φ s).1) hπ
-        have hcompl : (α s).1 = ((β s).1)ᶜ := by
-          have h1 : (β s).1 = (α s).1ᶜ := rfl
+        have hβs : (β s).val = (johnsonGraphIso π (k + 2) s).val :=
+          congrArg (fun φ : johnsonGraph V (k + 2) ≃g johnsonGraph V (k + 2) ↦ (φ s).val) hπ
+        have hcompl : (α s).val = ((β s).val)ᶜ := by
+          have h1 : (β s).val = (α s).valᶜ := rfl
           rw [h1, compl_compl]
         rw [RelIso.trans_apply, johnsonGraphComplIsoSelf_apply_val, hcompl, hβs]
 
@@ -947,12 +964,12 @@ theorem johnsonGraph_aut_eq_iso_of_two_mul_ne {k : ℕ} (hk : 1 ≤ k) (hkn : k 
       · exact (hne' hbad).elim
     refine ⟨π, ?_⟩
     ext s x
-    have hβ : (β (c s)).1 = (johnsonGraphIso π k' (c s)).1 :=
-      congrArg (fun φ : johnsonGraph V k' ≃g johnsonGraph V k' ↦ (φ (c s)).1) hπ
-    have hlhs : (β (c s)).1 = (α s).1ᶜ := by
+    have hβ : (β (c s)).val = (johnsonGraphIso π k' (c s)).val :=
+      congrArg (fun φ : johnsonGraph V k' ≃g johnsonGraph V k' ↦ (φ (c s)).val) hπ
+    have hlhs : (β (c s)).val = (α s).valᶜ := by
       dsimp [β]
       simp [c]
-    have hrhs : (johnsonGraphIso π k' (c s)).1 = (s.1.map π.toEmbedding)ᶜ := by
+    have hrhs : (johnsonGraphIso π k' (c s)).val = (s.val.map π.toEmbedding)ᶜ := by
       rw [johnsonGraphIso_apply_val, johnsonGraphComplIso_apply_val]
       ext y
       simp only [Finset.mem_map, Finset.mem_compl, Equiv.coe_toEmbedding]
@@ -962,8 +979,8 @@ theorem johnsonGraph_aut_eq_iso_of_two_mul_ne {k : ℕ} (hk : 1 ≤ k) (hkn : k 
         exact ha (π.injective hba ▸ hb)
       · intro hnot
         refine ⟨π.symm y, fun hmem ↦ hnot ⟨π.symm y, hmem, by simp⟩, by simp⟩
-    have heq : (α s).1 = s.1.map π.toEmbedding := by
-      have hc : (α s).1ᶜ = (s.1.map π.toEmbedding)ᶜ := hlhs.symm.trans (hβ.trans hrhs)
+    have heq : (α s).val = s.val.map π.toEmbedding := by
+      have hc : (α s).valᶜ = (s.val.map π.toEmbedding)ᶜ := hlhs.symm.trans (hβ.trans hrhs)
       exact compl_injective hc
     rw [heq, johnsonGraphIso_apply_val]
 
@@ -996,14 +1013,14 @@ theorem exists_johnsonGraph_aut_fin_four_two_not_induced :
   let s₁ : {s : Finset (Fin 4) // s.card = 2} := ⟨{0, 1}, by decide⟩
   let s₂ : {s : Finset (Fin 4) // s.card = 2} := ⟨{0, 2}, by decide⟩
   let s₃ : {s : Finset (Fin 4) // s.card = 2} := ⟨{0, 3}, by decide⟩
-  have h1 := congrArg (fun φ : johnsonGraph (Fin 4) 2 ≃g johnsonGraph (Fin 4) 2 ↦ (φ s₁).1) heq
-  have h2 := congrArg (fun φ : johnsonGraph (Fin 4) 2 ≃g johnsonGraph (Fin 4) 2 ↦ (φ s₂).1) heq
-  have h3 := congrArg (fun φ : johnsonGraph (Fin 4) 2 ≃g johnsonGraph (Fin 4) 2 ↦ (φ s₃).1) heq
-  have h0_1 : π 0 ∈ (johnsonGraphComplIsoSelf hcard s₁).1 := by
+  have h1 := congrArg (fun φ : johnsonGraph (Fin 4) 2 ≃g johnsonGraph (Fin 4) 2 ↦ (φ s₁).val) heq
+  have h2 := congrArg (fun φ : johnsonGraph (Fin 4) 2 ≃g johnsonGraph (Fin 4) 2 ↦ (φ s₂).val) heq
+  have h3 := congrArg (fun φ : johnsonGraph (Fin 4) 2 ≃g johnsonGraph (Fin 4) 2 ↦ (φ s₃).val) heq
+  have h0_1 : π 0 ∈ (johnsonGraphComplIsoSelf hcard s₁).val := by
     rw [h1, johnsonGraphIso_apply_val]; exact Finset.mem_map_of_mem _ (by decide)
-  have h0_2 : π 0 ∈ (johnsonGraphComplIsoSelf hcard s₂).1 := by
+  have h0_2 : π 0 ∈ (johnsonGraphComplIsoSelf hcard s₂).val := by
     rw [h2, johnsonGraphIso_apply_val]; exact Finset.mem_map_of_mem _ (by decide)
-  have h0_3 : π 0 ∈ (johnsonGraphComplIsoSelf hcard s₃).1 := by
+  have h0_3 : π 0 ∈ (johnsonGraphComplIsoSelf hcard s₃).val := by
     rw [h3, johnsonGraphIso_apply_val]; exact Finset.mem_map_of_mem _ (by decide)
   have h0123 : ∀ x : Fin 4, x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 := by decide
   rcases h0123 (π 0) with h | h | h | h <;>

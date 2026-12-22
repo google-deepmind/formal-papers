@@ -56,6 +56,11 @@ evaluations for complete graphs, and concrete witnesses.
   `SimpleGraph.isSecureDominatingSet_pathGraph_four_middle`,
   `SimpleGraph.not_isSecureSet_pathGraph_four_even`,
   `SimpleGraph.secureDominationNumber_pathGraph_four`.
+
+## References
+
+* Qingcheng Zeng, Yumei Xue, Cheng Zeng, Dehui Wang, *Secure Domination in Odd-order Sierpinski
+  Graphs*, arXiv:2610.28222 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,31 +78,31 @@ variable {V W : Type*}
 /-- An **attack** on a vertex set `S` in `G` is a family `A : S → Set V` of pairwise disjoint
 subsets satisfying `A s ⊆ G.closedNeighborSet s.1 \ S` for every `s : S`. -/
 def IsAttackOn (G : SimpleGraph V) (S : Set V) (A : S → Set V) : Prop :=
-  Pairwise (Disjoint on A) ∧ ∀ s : S, A s ⊆ G.closedNeighborSet s.1 \ S
+  Pairwise (Disjoint on A) ∧ ∀ s : S, A s ⊆ G.closedNeighborSet s.val \ S
 
 lemma isAttackOn_def (G : SimpleGraph V) (S : Set V) (A : S → Set V) :
     G.IsAttackOn S A =
-      (Pairwise (Disjoint on A) ∧ ∀ s : S, A s ⊆ G.closedNeighborSet s.1 \ S) := by
+      (Pairwise (Disjoint on A) ∧ ∀ s : S, A s ⊆ G.closedNeighborSet s.val \ S) := by
   unfold IsAttackOn; rfl
 
 lemma isAttackOn_iff (G : SimpleGraph V) (S : Set V) (A : S → Set V) :
     G.IsAttackOn S A ↔
-      Pairwise (Disjoint on A) ∧ ∀ s : S, A s ⊆ G.closedNeighborSet s.1 \ S := by
+      Pairwise (Disjoint on A) ∧ ∀ s : S, A s ⊆ G.closedNeighborSet s.val \ S := by
   unfold IsAttackOn; rfl
 
 /-- A **defense** of a vertex set `S` in `G` is a family `B : S → Set V` of pairwise disjoint
 subsets satisfying `B s ⊆ G.closedNeighborSet s.1 ∩ S` for every `s : S`. -/
 def IsDefenseOf (G : SimpleGraph V) (S : Set V) (B : S → Set V) : Prop :=
-  Pairwise (Disjoint on B) ∧ ∀ s : S, B s ⊆ G.closedNeighborSet s.1 ∩ S
+  Pairwise (Disjoint on B) ∧ ∀ s : S, B s ⊆ G.closedNeighborSet s.val ∩ S
 
 lemma isDefenseOf_def (G : SimpleGraph V) (S : Set V) (B : S → Set V) :
     G.IsDefenseOf S B =
-      (Pairwise (Disjoint on B) ∧ ∀ s : S, B s ⊆ G.closedNeighborSet s.1 ∩ S) := by
+      (Pairwise (Disjoint on B) ∧ ∀ s : S, B s ⊆ G.closedNeighborSet s.val ∩ S) := by
   unfold IsDefenseOf; rfl
 
 lemma isDefenseOf_iff (G : SimpleGraph V) (S : Set V) (B : S → Set V) :
     G.IsDefenseOf S B ↔
-      Pairwise (Disjoint on B) ∧ ∀ s : S, B s ⊆ G.closedNeighborSet s.1 ∩ S := by
+      Pairwise (Disjoint on B) ∧ ∀ s : S, B s ⊆ G.closedNeighborSet s.val ∩ S := by
   unfold IsDefenseOf; rfl
 
 /-- A vertex set `S` is **secure** in `G` if `S` is nonempty and every attack `A` on `S` admits
@@ -135,7 +140,7 @@ lemma isSecureSet_bot_singleton (v : V) : (⊥ : SimpleGraph V).IsSecureSet {v} 
   refine ⟨Set.singleton_nonempty v, fun A hA ↦ ⟨fun _ ↦ ∅, ?_, fun s ↦ ?_⟩⟩
   · exact ⟨fun _ _ _ ↦ disjoint_bot_left, fun s ↦ Set.empty_subset _⟩
   · have hsub : A s ⊆ ∅ := by
-      have hs : s.1 = v := s.2
+      have hs : s.val = v := s.property
       simpa [hs] using hA.2 s
     rw [Set.subset_empty_iff.mp hsub]
 
@@ -148,18 +153,18 @@ lemma IsSecureSet.of_le {G H : SimpleGraph V} {S : Set V} (hS : G.IsSecureSet S)
     obtain ⟨huN, huS⟩ := hA.2 s hu
     rw [mem_closedNeighborSet] at huN
     rcases huN with rfl | hadj
-    · exact absurd s.2 huS
-    · exact ⟨Or.inr (hcut s.1 s.2 u huS hadj), huS⟩
+    · exact absurd s.property huS
+    · exact ⟨Or.inr (hcut s.val s.property u huS hadj), huS⟩
   obtain ⟨B, hB, hcard⟩ := hS.2 A hAG
   refine ⟨B, ⟨hB.1, fun s u hu ↦ ?_⟩, hcard⟩
   obtain ⟨huN, huS⟩ := hB.2 s hu
-  exact ⟨closedNeighborSet_mono hGH s.1 huN, huS⟩
+  exact ⟨closedNeighborSet_mono hGH s.val huN, huS⟩
 
 private lemma isAttackOn_image_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (S : Set V) (A : (e '' S) → Set W) :
     H.IsAttackOn (e '' S) A ↔
-      G.IsAttackOn S (fun s ↦ e.symm '' A ⟨e s.1, s.1, s.2, rfl⟩) := by
-  let f : S → (e '' S) := fun s ↦ ⟨e s.1, s.1, s.2, rfl⟩
+      G.IsAttackOn S (fun s ↦ e.symm '' A ⟨e s.val, s.val, s.property, rfl⟩) := by
+  let f : S → (e '' S) := fun s ↦ ⟨e s.val, s.val, s.property, rfl⟩
   have hf_bij : Function.Bijective f := by
     refine ⟨fun s₁ s₂ h ↦ Subtype.ext (e.injective (congrArg Subtype.val h)), ?_⟩
     rintro ⟨w, v, hv, rfl⟩
@@ -178,7 +183,7 @@ private lemma isAttackOn_image_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : 
   · obtain ⟨w, hwA, rfl⟩ := hu
     obtain ⟨hwN, hwS⟩ := hsub (f s) hwA
     refine ⟨?_, fun heS ↦ hwS ⟨e.symm w, heS, e.apply_symm_apply w⟩⟩
-    rw [← e.image_closedNeighborSet s.1] at hwN
+    rw [← e.image_closedNeighborSet s.val] at hwN
     obtain ⟨v, hvN, hvw⟩ := hwN
     simpa [e.symm_apply_eq.mpr hvw.symm] using hvN
   · obtain ⟨s₁, rfl⟩ := hf_bij.surjective t₁
@@ -194,7 +199,7 @@ private lemma isAttackOn_image_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : 
     have hmem : e.symm w ∈ e.symm '' A (f s) := ⟨w, hw, rfl⟩
     obtain ⟨hwN, hwS⟩ := hsub s hmem
     refine ⟨?_, ?_⟩
-    · rw [← e.image_closedNeighborSet s.1]
+    · rw [← e.image_closedNeighborSet s.val]
       exact ⟨e.symm w, hwN, e.apply_symm_apply w⟩
     · rintro ⟨v, hvS, hvw⟩
       exact hwS ((e.symm_apply_eq.mpr hvw.symm) ▸ hvS)
@@ -202,8 +207,8 @@ private lemma isAttackOn_image_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : 
 private lemma isDefenseOf_image_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (S : Set V) (B : (e '' S) → Set W) :
     H.IsDefenseOf (e '' S) B ↔
-      G.IsDefenseOf S (fun s ↦ e.symm '' B ⟨e s.1, s.1, s.2, rfl⟩) := by
-  let f : S → (e '' S) := fun s ↦ ⟨e s.1, s.1, s.2, rfl⟩
+      G.IsDefenseOf S (fun s ↦ e.symm '' B ⟨e s.val, s.val, s.property, rfl⟩) := by
+  let f : S → (e '' S) := fun s ↦ ⟨e s.val, s.val, s.property, rfl⟩
   have hf_bij : Function.Bijective f := by
     refine ⟨fun s₁ s₂ h ↦ Subtype.ext (e.injective (congrArg Subtype.val h)), ?_⟩
     rintro ⟨w, v, hv, rfl⟩
@@ -222,7 +227,7 @@ private lemma isDefenseOf_image_iff {G : SimpleGraph V} {H : SimpleGraph W} (e :
   · obtain ⟨w, hwB, rfl⟩ := hu
     obtain ⟨hwN, v, hvS, hvw⟩ := hsub (f s) hwB
     refine ⟨?_, ?_⟩
-    · rw [← e.image_closedNeighborSet s.1] at hwN
+    · rw [← e.image_closedNeighborSet s.val] at hwN
       obtain ⟨x, hxN, hxw⟩ := hwN
       simpa [e.symm_apply_eq.mpr hxw.symm] using hxN
     · exact e.injective (hvw.trans (e.apply_symm_apply w).symm) ▸ hvS
@@ -236,19 +241,21 @@ private lemma isDefenseOf_image_iff {G : SimpleGraph V} {H : SimpleGraph W} (e :
   · obtain ⟨s, rfl⟩ := hf_bij.surjective t
     obtain ⟨hwN, hwS⟩ := hsub s ⟨w, hw, rfl⟩
     refine ⟨?_, ⟨e.symm w, hwS, e.apply_symm_apply w⟩⟩
-    rw [← e.image_closedNeighborSet s.1]
+    rw [← e.image_closedNeighborSet s.val]
     exact ⟨e.symm w, hwN, e.apply_symm_apply w⟩
 
 /-- Graph isomorphisms preserve and reflect secure sets. -/
 lemma Iso.isSecureSet_image_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (S : Set V) : H.IsSecureSet (e '' S) ↔ G.IsSecureSet S := by
-  let f : S → (e '' S) := fun s ↦ ⟨e s.1, s.1, s.2, rfl⟩
+  let f : S → (e '' S) := fun s ↦ ⟨e s.val, s.val, s.property, rfl⟩
   have hf_surj : Function.Surjective f := by
     rintro ⟨w, v, hv, rfl⟩; exact ⟨⟨v, hv⟩, rfl⟩
   refine ⟨fun ⟨hne, hsec⟩ ↦ ⟨?_, fun A hA ↦ ?_⟩, fun ⟨hne, hsec⟩ ↦ ⟨hne.image e, fun A hA ↦ ?_⟩⟩
   · obtain ⟨w, v, hv, rfl⟩ := hne; exact ⟨v, hv⟩
   · let A' : (e '' S) → Set W := fun t ↦
-      e '' A ⟨e.symm t.1, by obtain ⟨v, hv, hvt⟩ := t.2; exact (e.symm_apply_eq.mpr hvt.symm) ▸ hv⟩
+      e '' A ⟨e.symm t.val, by
+        obtain ⟨v, hv, hvt⟩ := t.property
+        exact (e.symm_apply_eq.mpr hvt.symm) ▸ hv⟩
     have hA'G : (fun s : S ↦ e.symm '' A' (f s)) = A := by
       ext s u; simp [A', f]
     have hA' : H.IsAttackOn (e '' S) A' := (isAttackOn_image_iff e S A').mpr (hA'G.symm ▸ hA)
@@ -259,7 +266,9 @@ lemma Iso.isSecureSet_image_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G �
     simpa [A', f] using hc
   · obtain ⟨B, hB, hcard⟩ := hsec _ ((isAttackOn_image_iff e S A).mp hA)
     let B' : (e '' S) → Set W := fun t ↦
-      e '' B ⟨e.symm t.1, by obtain ⟨v, hv, hvt⟩ := t.2; exact (e.symm_apply_eq.mpr hvt.symm) ▸ hv⟩
+      e '' B ⟨e.symm t.val, by
+        obtain ⟨v, hv, hvt⟩ := t.property
+        exact (e.symm_apply_eq.mpr hvt.symm) ▸ hv⟩
     have hB'G : (fun s : S ↦ e.symm '' B' (f s)) = B := by
       ext s u; simp [B', f]
     refine ⟨B', (isDefenseOf_image_iff e S B').mpr (hB'G.symm ▸ hB), fun t ↦ ?_⟩
@@ -276,9 +285,9 @@ private lemma isSecureSet_imp_forall_nonempty_subset [Finite V] {G : SimpleGraph
   let _ := Fintype.ofFinite V
   intro X _ hXS
   let U : Set V := G.setClosedNeighborSet X \ S
-  have hex : ∀ u : U, ∃ v ∈ X, G.Adj v u.1 := by
+  have hex : ∀ u : U, ∃ v ∈ X, G.Adj v u.val := by
     intro u
-    obtain ⟨huN, huS⟩ := u.2
+    obtain ⟨huN, huS⟩ := u.property
     rw [mem_setClosedNeighborSet] at huN
     rcases huN with huX | h
     · exact absurd (hXS huX) huS
@@ -294,7 +303,7 @@ private lemma isSecureSet_imp_forall_nonempty_subset [Finite V] {G : SimpleGraph
     · obtain ⟨huU, rfl⟩ := hu
       exact ⟨Or.inr (hex ⟨u, huU⟩).choose_spec.2, huU.2⟩
   obtain ⟨B, hB, hcard⟩ := hS.2 A hA
-  let Xfin : Finset S := Finset.univ.filter fun s : S ↦ s.1 ∈ X
+  let Xfin : Finset S := Finset.univ.filter fun s : S ↦ s.val ∈ X
   have hU_eq : U.toFinset = Xfin.biUnion fun s ↦ (A s).toFinset := by
     ext u
     simp only [Xfin, Set.mem_toFinset, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ,
@@ -323,7 +332,7 @@ private lemma isSecureSet_imp_forall_nonempty_subset [Finite V] {G : SimpleGraph
     obtain ⟨hvN, hvS⟩ := hB.2 s hvB
     refine ⟨?_, hvS⟩
     rw [setClosedNeighborSet_eq_biUnion_closedNeighborSet, Set.mem_iUnion₂]
-    exact ⟨s.1, hsX, hvN⟩
+    exact ⟨s.val, hsX, hvN⟩
   have hcardFin : U.toFinset.card ≤ (G.setClosedNeighborSet X ∩ S).toFinset.card := by
     calc U.toFinset.card
         = (Xfin.biUnion fun s ↦ (A s).toFinset).card := by rw [hU_eq]
@@ -346,7 +355,7 @@ private lemma isSecureSet_of_forall_nonempty_subset [Finite V] {G : SimpleGraph 
   let _ := Fintype.ofFinite V
   refine ⟨hSne, fun A hA ↦ ?_⟩
   let ι := Σ s : S, (A s).toFinset
-  let t : ι → Finset V := fun p ↦ (G.closedNeighborSet p.1.1 ∩ S).toFinset
+  let t : ι → Finset V := fun p ↦ (G.closedNeighborSet p.1.val ∩ S).toFinset
   have hHall : ∀ W : Finset ι, W.card ≤ (W.biUnion t).card := by
     intro W
     rcases W.eq_empty_or_nonempty with rfl | hWne
@@ -355,10 +364,10 @@ private lemma isSecureSet_of_forall_nonempty_subset [Finite V] {G : SimpleGraph 
     let X : Set V := Subtype.val '' (XS : Set S)
     have hXne : X.Nonempty := by
       obtain ⟨p, hp⟩ := hWne
-      exact ⟨p.1.1, p.1, Finset.mem_image_of_mem Sigma.fst hp, rfl⟩
+      exact ⟨p.1.val, p.1, Finset.mem_image_of_mem Sigma.fst hp, rfl⟩
     have hXS : X ⊆ S := by
-      rintro _ ⟨s, _, rfl⟩; exact s.2
-    let g : ι → V := fun p ↦ p.2.1
+      rintro _ ⟨s, _, rfl⟩; exact s.property
+    let g : ι → V := fun p ↦ p.2.val
     have hg_inj : Function.Injective g := by
       rintro ⟨s₁, u₁, hu₁⟩ ⟨s₂, u₂, hu₂⟩ h
       have hu : u₁ = u₂ := h
@@ -379,7 +388,7 @@ private lemma isSecureSet_of_forall_nonempty_subset [Finite V] {G : SimpleGraph 
       obtain ⟨hvN, hvS⟩ := hA.2 s hv
       refine ⟨?_, hvS⟩
       rw [setClosedNeighborSet_eq_biUnion_closedNeighborSet, Set.mem_iUnion₂]
-      exact ⟨s.1, ⟨s, Finset.mem_image_of_mem Sigma.fst hpW, rfl⟩, hvN⟩
+      exact ⟨s.val, ⟨s, Finset.mem_image_of_mem Sigma.fst hpW, rfl⟩, hvN⟩
     have hUsub : (G.setClosedNeighborSet X ∩ S).toFinset ⊆ W.biUnion t := by
       intro y hy
       rw [Set.mem_toFinset] at hy

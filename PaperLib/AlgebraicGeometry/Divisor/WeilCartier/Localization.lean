@@ -6,6 +6,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
 
 import PaperLib.AlgebraicGeometry.Divisor.WeilCartier.Comparison
+import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
 /-!
 # Open Restriction of Weil Divisors and Nagata Localization
@@ -19,15 +20,13 @@ concrete non-vacuity witness on $\mathrm{Spec}\,\mathbb{Z}$ and $D(2)$.
 ## Main declarations
 
 - `TauCeti.AlgebraicGeometry.Scheme.Opens.instIsNoetherian`.
-- `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.openCodimensionOneInclusion`,
-  `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.restrictOpen`,
+- `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.restrictOpen`,
   `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.extendByZeroOpen`,
   `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.restrictOpen_surjective`,
   `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.mem_ker_restrictOpen_iff`,
   `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.ker_restrictOpen_eq_closure`,
   `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.restrictOpenEquivOfForallMem`.
-- `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.instIsDominantOpensInclusion`,
-  `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.restrictOpen_principalDivisor`,
+- `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.restrictOpen_principalDivisor`,
   `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.map_restrictOpen_principalSubgroup`,
   `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.restrictClassGroup`,
   `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.restrictClassGroup_surjective`,
@@ -59,9 +58,8 @@ namespace Scheme.Opens
 
 /-- Every open subscheme $U$ of a Noetherian scheme $X$ is Noetherian. -/
 instance instIsNoetherian {X : Scheme.{u}} [AlgebraicGeometry.IsNoetherian X]
-    (U : X.Opens) : AlgebraicGeometry.IsNoetherian U := by
-  have : CompactSpace U := isCompact_iff_compactSpace.mp (NoetherianSpace.isCompact (U : Set X))
-  exact ⟨⟩
+    (U : X.Opens) : AlgebraicGeometry.IsNoetherian U :=
+  isNoetherian_of_isOpenImmersion U.ι
 
 end Scheme.Opens
 
@@ -73,84 +71,59 @@ section OpenRestrictionFormal
 
 variable {X : Scheme.{u}}
 
-/-- Injective map of codimension-one points induced by an open immersion $U \hookrightarrow X$. -/
-def openCodimensionOneInclusion (U : X.Opens) :
-    CodimensionOnePoint U → CodimensionOnePoint X :=
-  fun z ↦ ⟨U.ι z.1, (coheight_eq_of_isOpenImmersion U.ι).trans z.2⟩
-
-/-- Definitional unfolding of `openCodimensionOneInclusion`. -/
-theorem openCodimensionOneInclusion_def (U : X.Opens) (z : CodimensionOnePoint U) :
-    openCodimensionOneInclusion U z =
-      ⟨U.ι z.1, (coheight_eq_of_isOpenImmersion U.ι).trans z.2⟩ := rfl
-
-/-- Underlying point in $X$ of `openCodimensionOneInclusion U z`. -/
-@[simp, grind =]
-lemma coe_openCodimensionOneInclusion (U : X.Opens) (z : CodimensionOnePoint U) :
-    ((openCodimensionOneInclusion U z : CodimensionOnePoint X) : X) = U.ι z.1 := rfl
-
-/-- Injectivity of `openCodimensionOneInclusion U`. -/
-theorem openCodimensionOneInclusion_injective (U : X.Opens) :
-    Function.Injective (openCodimensionOneInclusion U) := fun _ _ h ↦
-  Subtype.ext (U.ι.isOpenEmbedding.injective (congrArg (Subtype.val : CodimensionOnePoint X → X) h))
-
-/-- Range of `openCodimensionOneInclusion U`: codimension-one points of $X$ lying in $U$. -/
-theorem range_openCodimensionOneInclusion (U : X.Opens) :
-    Set.range (openCodimensionOneInclusion U) = {z : CodimensionOnePoint X | (z : X) ∈ U} := by
-  ext z
-  simp only [Set.mem_range, Set.mem_ofPred_eq]
-  refine ⟨fun ⟨w, hw⟩ ↦ hw ▸ w.1.2, fun hz ↦ ?_⟩
-  let u : U.toScheme := ⟨z.1, hz⟩
-  exact ⟨⟨u, (coheight_eq_of_isOpenImmersion U.ι (x := u)).symm.trans z.2⟩, Subtype.ext rfl⟩
-
 /-- **Open restriction of Weil divisors** along $U \hookrightarrow X$. -/
 def restrictOpen (U : X.Opens) : SchemeWeilDivisor X →+ SchemeWeilDivisor U :=
-  WeilDivisor.pullback (openCodimensionOneInclusion_injective U)
+  WeilDivisor.pullback (CodimensionOnePoint.mapOfIsOpenImmersion_injective U.ι)
 
 /-- Definitional unfolding of `restrictOpen`. -/
 theorem restrictOpen_def (U : X.Opens) :
-    restrictOpen U = WeilDivisor.pullback (openCodimensionOneInclusion_injective U) := rfl
+    restrictOpen U =
+      WeilDivisor.pullback (CodimensionOnePoint.mapOfIsOpenImmersion_injective U.ι) := rfl
 
 /-- **Extension by zero of Weil divisors** from an open subscheme $U \subseteq X$ to $X$. -/
 def extendByZeroOpen (U : X.Opens) : SchemeWeilDivisor U →+ SchemeWeilDivisor X :=
-  WeilDivisor.pushforward (openCodimensionOneInclusion U)
+  WeilDivisor.pushforward (CodimensionOnePoint.mapOfIsOpenImmersion U.ι)
 
 /-- Definitional unfolding of `extendByZeroOpen`. -/
 theorem extendByZeroOpen_def (U : X.Opens) :
-    extendByZeroOpen U = WeilDivisor.pushforward (openCodimensionOneInclusion U) := rfl
+    extendByZeroOpen U =
+      WeilDivisor.pushforward (CodimensionOnePoint.mapOfIsOpenImmersion U.ι) := rfl
 
 /-- Coefficient of `restrictOpen U D` at a codimension-one point `z` of $U$. -/
 @[simp, grind =]
 lemma coeff_restrictOpen (U : X.Opens) (D : SchemeWeilDivisor X) (z : CodimensionOnePoint U) :
     WeilDivisor.coeff (restrictOpen U D) z =
-      WeilDivisor.coeff D (openCodimensionOneInclusion U z) :=
-  WeilDivisor.coeff_pullback (openCodimensionOneInclusion_injective U) D z
+      WeilDivisor.coeff D (CodimensionOnePoint.mapOfIsOpenImmersion U.ι z) :=
+  WeilDivisor.coeff_pullback (CodimensionOnePoint.mapOfIsOpenImmersion_injective U.ι) D z
 
 /-- Restricting the extension by zero of a Weil divisor on $U$ back to $U$ is the identity. -/
 @[simp, grind =]
 lemma restrictOpen_extendByZeroOpen (U : X.Opens) (D : SchemeWeilDivisor U) :
     restrictOpen U (extendByZeroOpen U D) = D :=
-  WeilDivisor.pullback_pushforward (openCodimensionOneInclusion_injective U) D
+  WeilDivisor.pullback_pushforward (CodimensionOnePoint.mapOfIsOpenImmersion_injective U.ι) D
 
 /-- Extension by zero sends a prime Weil divisor `[z]` on $U$ to the image prime divisor on $X$. -/
 @[simp, grind =]
 lemma extendByZeroOpen_ofPoint (U : X.Opens) (z : CodimensionOnePoint U) :
     extendByZeroOpen U (WeilDivisor.ofPoint z) =
-      WeilDivisor.ofPoint (openCodimensionOneInclusion U z) :=
-  WeilDivisor.pushforward_ofPoint (openCodimensionOneInclusion U) z
+      WeilDivisor.ofPoint (CodimensionOnePoint.mapOfIsOpenImmersion U.ι z) :=
+  WeilDivisor.pushforward_ofPoint (CodimensionOnePoint.mapOfIsOpenImmersion U.ι) z
 
-/-- Restricting the prime Weil divisor of `openCodimensionOneInclusion U z` to $U$ yields `[z]`. -/
+/-- Restricting the prime Weil divisor of `CodimensionOnePoint.mapOfIsOpenImmersion U.ι z` to $U$
+yields `[z]`. -/
 @[simp, grind =]
-lemma restrictOpen_ofPoint_openCodimensionOneInclusion (U : X.Opens) (z : CodimensionOnePoint U) :
-    restrictOpen U (WeilDivisor.ofPoint (openCodimensionOneInclusion U z)) =
+lemma restrictOpen_ofPoint_mapOfIsOpenImmersion (U : X.Opens) (z : CodimensionOnePoint U) :
+    restrictOpen U (WeilDivisor.ofPoint (CodimensionOnePoint.mapOfIsOpenImmersion U.ι z)) =
       WeilDivisor.ofPoint z :=
-  WeilDivisor.pullback_ofPoint (openCodimensionOneInclusion_injective U) z
+  WeilDivisor.pullback_ofPoint (CodimensionOnePoint.mapOfIsOpenImmersion_injective U.ι) z
 
 /-- Prime divisors supported outside $U$ restrict to zero on $U$. -/
 theorem restrictOpen_ofPoint_of_notMem (U : X.Opens) {z : CodimensionOnePoint X}
     (hz : (z : X) ∉ U) :
     restrictOpen U (WeilDivisor.ofPoint z) = 0 := by
-  refine WeilDivisor.pullback_ofPoint_of_notMem_range (openCodimensionOneInclusion_injective U) ?_
-  rwa [range_openCodimensionOneInclusion, Set.mem_ofPred_eq]
+  refine WeilDivisor.pullback_ofPoint_of_notMem_range
+    (CodimensionOnePoint.mapOfIsOpenImmersion_injective U.ι) ?_
+  rwa [CodimensionOnePoint.range_mapOfIsOpenImmersion, Set.mem_preimage, Scheme.Opens.range_ι]
 
 /-- Open restriction of Weil divisors is surjective, split by `extendByZeroOpen U`. -/
 theorem restrictOpen_surjective (U : X.Opens) : Function.Surjective (restrictOpen U) :=
@@ -161,13 +134,17 @@ theorem mem_ker_restrictOpen_iff (U : X.Opens) {D : SchemeWeilDivisor X} :
     D ∈ (restrictOpen U).ker ↔ ∀ z ∈ D.support, (z : X) ∉ U := by
   rw [AddMonoidHom.mem_ker]
   refine ⟨fun hD z hz hzU ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨w, rfl⟩ := (range_openCodimensionOneInclusion U).symm.subset hzU
+  · have hmem : z ∈ Set.range (CodimensionOnePoint.mapOfIsOpenImmersion U.ι) := by
+      rw [CodimensionOnePoint.range_mapOfIsOpenImmersion, Set.mem_preimage, Scheme.Opens.range_ι]
+      exact hzU
+    obtain ⟨w, rfl⟩ := hmem
     exact WeilDivisor.mem_support_iff.mp hz
       ((coeff_restrictOpen U D w).symm.trans (by rw [hD, WeilDivisor.coeff_zero]))
   · ext w
     rw [coeff_restrictOpen, WeilDivisor.coeff_zero]
     by_contra h0
-    exact h _ (WeilDivisor.mem_support_iff.mpr h0) w.1.2
+    exact h _ (WeilDivisor.mem_support_iff.mpr h0)
+      ((CodimensionOnePoint.coe_mapOfIsOpenImmersion U.ι w).symm ▸ w.val.property)
 
 /-- The kernel of `restrictOpen U` is generated by prime divisors `[z]` for $z \notin U$. -/
 theorem ker_restrictOpen_eq_closure (U : X.Opens) :
@@ -223,10 +200,6 @@ section OpenFunctionField
 
 variable {X : Scheme.{u}} [IsIntegral X] (U : X.Opens) [Nonempty U]
 
-/-- The open immersion of a nonempty open subscheme into an integral scheme is dominant. -/
-instance instIsDominantOpensInclusion : IsDominant U.ι :=
-  isDominant_iff_genericPoint_eq.mpr (genericPoint_eq_of_isOpenImmersion U.ι)
-
 private lemma functionFieldMap_opens_bijective :
     Function.Bijective U.ι.functionFieldMap := by
   refine ⟨U.ι.functionFieldMap.hom.injective, fun z ↦ ?_⟩
@@ -252,14 +225,8 @@ gives $\mathrm{div}_U(\iota_U^* g)$. -/
 theorem restrictOpen_principalDivisor (g : Additive X.functionFieldˣ) :
     restrictOpen U ((WeilDivisor.OrderSystem.ofScheme X).principalDivisor g) =
       (WeilDivisor.OrderSystem.ofScheme U).principalDivisor
-        (Additive.ofMul (Units.map U.ι.functionFieldMap.hom.toMonoidHom (Additive.toMul g))) := by
-  ext z
-  rw [coeff_restrictOpen, WeilDivisor.OrderSystem.coeff_principalDivisor,
-    WeilDivisor.OrderSystem.coeff_principalDivisor,
-    WeilDivisor.OrderSystem.ofScheme_ord, WeilDivisor.OrderSystem.ofScheme_ord,
-    orderAt_apply, orderAt_apply, toMul_ofMul, Units.coe_map]
-  exact (Scheme.ord_functionFieldMap U.ι
-    ((Additive.toMul g : X.functionFieldˣ) : X.functionField) z.1).symm
+        (Additive.ofMul (Units.map U.ι.functionFieldMap.hom.toMonoidHom (Additive.toMul g))) :=
+  pullback_principalDivisor_of_isOpenImmersion U.ι g
 
 /-- The image of the principal subgroup of $X$ under `restrictOpen U` equals the principal subgroup
 of $U$. -/
@@ -386,11 +353,6 @@ theorem coheight_spec_int_le_two (x : Spec (.of ℤ)) : coheight x ≤ 2 := by
       rw [ha, _root_.Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors
         (mem_nonZeroDivisors_of_ne_zero ha0) hpa.not_isUnit]
   exact h1.trans (by decide)
-
-/-- Every stalk of $\mathrm{Spec}\,\mathbb{Z}$ is a unique factorization domain. -/
-scoped instance instUniqueFactorizationMonoidStalkSpecInt (x : Spec (.of ℤ)) :
-    UniqueFactorizationMonoid ((Spec (.of ℤ)).presheaf.stalk x) :=
-  IsRegular.uniqueFactorizationMonoid_stalk x (coheight_spec_int_le_two x)
 
 /-- The closed point $(2) \in \mathrm{Spec}\,\mathbb{Z}$. -/
 def primeTwoSpecInt : Spec (.of ℤ) :=

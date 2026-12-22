@@ -54,6 +54,11 @@ measure `genGaussMeasure N` for every integer scale `1 ≤ N`, with explicit geo
   `GenContFract.genGaussDigit_psiMixing_two_witness`: finite-horizon mixing, full
   `ProbabilityTheory.IsPsiMixing` theorem for `1 ≤ N`, classical `N = 1` specialization, and
   concrete `N = 2` witness.
+
+## References
+
+* Andreas Rusu, Gabriela Ileana Sebe, Dan Lascu, *Limit Theorems for $θ$-expansions and the
+  Failure of the Strong Law*, arXiv:2601.13296 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -859,13 +864,13 @@ continued-fraction digits `(genGaussDigit N ((genGaussMap N)^[i] x)).toNat` (`i 
 @[instance_reducible]
 noncomputable def genDigitSigmaAlgebra (N n : ℕ) : MeasurableSpace ℝ :=
   ⨆ i : Fin n, MeasurableSpace.comap
-    (fun x : ℝ ↦ (genGaussDigit (N : ℝ) ((genGaussMap (N : ℝ))^[i.1] x)).toNat) inferInstance
+    (fun x : ℝ ↦ (genGaussDigit (N : ℝ) ((genGaussMap (N : ℝ))^[i.val] x)).toNat) inferInstance
 
 /-- Definitional unfolding of `GenContFract.genDigitSigmaAlgebra`. -/
 theorem genDigitSigmaAlgebra_def (N n : ℕ) :
     genDigitSigmaAlgebra N n =
       ⨆ i : Fin n, MeasurableSpace.comap
-        (fun x : ℝ ↦ (genGaussDigit (N : ℝ) ((genGaussMap (N : ℝ))^[i.1] x)).toNat)
+        (fun x : ℝ ↦ (genGaussDigit (N : ℝ) ((genGaussMap (N : ℝ))^[i.val] x)).toNat)
         inferInstance := rfl
 
 @[simp, grind =] theorem genDigitSigmaAlgebra_zero (N : ℕ) : genDigitSigmaAlgebra N 0 = ⊥ := by
@@ -874,7 +879,7 @@ theorem genDigitSigmaAlgebra_def (N n : ℕ) :
 /-- Monotonicity of `genDigitSigmaAlgebra N` in the horizon `n`. -/
 theorem genDigitSigmaAlgebra_mono (N : ℕ) : Monotone (genDigitSigmaAlgebra N) := by
   intro m n hmn; rw [genDigitSigmaAlgebra_def, genDigitSigmaAlgebra_def, iSup_le_iff]
-  intro i; exact le_iSup_of_le ⟨i.1, i.2.trans_le hmn⟩ le_rfl
+  intro i; exact le_iSup_of_le ⟨i.val, i.isLt.trans_le hmn⟩ le_rfl
 
 private lemma measurable_toNat_genGaussDigit_iterate (N j : ℕ) :
     Measurable (fun x : ℝ ↦ (genGaussDigit (N : ℝ) ((genGaussMap (N : ℝ))^[j] x)).toNat) :=
@@ -886,32 +891,32 @@ private lemma measurable_toNat_genGaussDigit_iterate (N j : ℕ) :
 theorem genDigitSigmaAlgebra_le (N n : ℕ) :
     genDigitSigmaAlgebra N n ≤ (inferInstance : MeasurableSpace ℝ) := by
   rw [genDigitSigmaAlgebra_def, iSup_le_iff]
-  intro i; exact (measurable_toNat_genGaussDigit_iterate N i.1).comap_le
+  intro i; exact (measurable_toNat_genGaussDigit_iterate N i.val).comap_le
 
 /-- Atomic digit-word event
 `{x : ℝ | ∀ i : Fin n, (genGaussDigit N ((genGaussMap N)^[i.1] x)).toNat = w i}`. -/
 noncomputable def genDigitAtom (N n : ℕ) (w : Fin n → ℕ) : Set ℝ :=
-  {x : ℝ | ∀ i : Fin n, (genGaussDigit (N : ℝ) ((genGaussMap (N : ℝ))^[i.1] x)).toNat = w i}
+  {x : ℝ | ∀ i : Fin n, (genGaussDigit (N : ℝ) ((genGaussMap (N : ℝ))^[i.val] x)).toNat = w i}
 
 /-- Definitional unfolding of `GenContFract.genDigitAtom`. -/
 theorem genDigitAtom_def (N n : ℕ) (w : Fin n → ℕ) :
     genDigitAtom N n w =
       {x : ℝ | ∀ i : Fin n,
-        (genGaussDigit (N : ℝ) ((genGaussMap (N : ℝ))^[i.1] x)).toNat = w i} := rfl
+        (genGaussDigit (N : ℝ) ((genGaussMap (N : ℝ))^[i.val] x)).toNat = w i} := rfl
 
 @[simp, grind =] theorem mem_genDigitAtom_iff {N n : ℕ} {w : Fin n → ℕ} {x : ℝ} :
     x ∈ genDigitAtom N n w ↔
-      ∀ i : Fin n, (genGaussDigit (N : ℝ) ((genGaussMap (N : ℝ))^[i.1] x)).toNat = w i := Iff.rfl
+      ∀ i : Fin n, (genGaussDigit (N : ℝ) ((genGaussMap (N : ℝ))^[i.val] x)).toNat = w i := Iff.rfl
 
 /-- Every `genDigitAtom N n w` is Borel measurable. -/
 theorem measurableSet_genDigitAtom (N n : ℕ) (w : Fin n → ℕ) :
     MeasurableSet (genDigitAtom N n w) := by
   have heq : genDigitAtom N n w = ⋂ i : Fin n,
-      (fun x : ℝ ↦ (genGaussDigit (N : ℝ) ((genGaussMap (N : ℝ))^[i.1] x)).toNat) ⁻¹' {w i} := by
+      (fun x : ℝ ↦ (genGaussDigit (N : ℝ) ((genGaussMap (N : ℝ))^[i.val] x)).toNat) ⁻¹' {w i} := by
     ext x; simp [genDigitAtom]
   rw [heq]
   exact MeasurableSet.iInter fun i ↦ (measurableSet_singleton _).preimage
-    (measurable_toNat_genGaussDigit_iterate N i.1)
+    (measurable_toNat_genGaussDigit_iterate N i.val)
 
 /-- Distinct words `w₁ ≠ w₂` produce disjoint atoms `genDigitAtom N n w₁` and
 `genDigitAtom N n w₂`. -/
@@ -924,7 +929,7 @@ private lemma genDigitSigmaAlgebra_eq_comap (N n : ℕ) :
     genDigitSigmaAlgebra N n =
       MeasurableSpace.comap
         (fun x (i : Fin n) ↦
-          (genGaussDigit (N : ℝ) ((genGaussMap (N : ℝ))^[i.1] x)).toNat) ⊤ := by
+          (genGaussDigit (N : ℝ) ((genGaussMap (N : ℝ))^[i.val] x)).toNat) ⊤ := by
   have hpi : (⊤ : MeasurableSpace (Fin n → ℕ)) =
       ⨆ i : Fin n, MeasurableSpace.comap (Function.eval i) inferInstance := by
     refine le_antisymm ?_ le_top; intro s _
@@ -1034,9 +1039,10 @@ private lemma genGaussMeasure_genDigitAtom_eq_zero_of_lt {N n : ℕ} (hN : 1 ≤
     intro x hx; by_cases hx01 : x ∈ Ioo (0 : ℝ) 1
     · right; by_contra hnot
       simp only [mem_iUnion, mem_preimage, mem_singleton_iff, Finset.mem_range, not_exists] at hnot
-      have hnz : (genGaussMap (N : ℝ))^[i.1] x ≠ 0 := fun h0 ↦ hnot i.1 (Nat.lt_succ_of_lt i.2) h0
+      have hnz : (genGaussMap (N : ℝ))^[i.val] x ≠ 0 :=
+        fun h0 ↦ hnot i.val (Nat.lt_succ_of_lt i.isLt) h0
       have hdig := natCast_le_genGaussDigit N (iterate_genGaussMap_mem_Ioc_of_mem_Ioo hx01 hnz)
-      have hw : (genGaussDigit (N : ℝ) ((genGaussMap (N : ℝ))^[i.1] x)).toNat = w i := hx i
+      have hw : (genGaussDigit (N : ℝ) ((genGaussMap (N : ℝ))^[i.val] x)).toNat = w i := hx i
       omega
     · exact Or.inl hx01
   exact measure_mono_null hsub (genGaussMeasure_badSet_eq_zero hN n)
@@ -1076,10 +1082,10 @@ private lemma genGaussMeasure_genDigitAtom_eq_genCylinder {N n : ℕ} (hN : 1 �
             eq_genCylinderMap_iterate_genGaussMap hN n (wordToSeq N w) x hx_Ioo hnz hdig
           exact ⟨(genGaussMap (N : ℝ))^[n] x, hTn_Ioo, hxeq.symm⟩
         · rintro ⟨t, ht, rfl⟩ i
-          have hdig := toNat_genGaussDigit_iterate_genGaussMap_genCylinderMap hN ha i.2 ht
+          have hdig := toNat_genGaussDigit_iterate_genGaussMap_genCylinderMap hN ha i.isLt ht
           dsimp only [wordToSeq] at hdig; split_ifs at hdig with hif
           · simpa using hdig
-          · exact absurd ⟨by omega, i.2⟩ hif
+          · exact absurd ⟨by omega, i.isLt⟩ hif
       rcases hx with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> [exact h2 (heq.mp h1); exact h2 (heq.mpr h1)]
   have hnull := measure_mono_null hdiff (genGaussMeasure_badSet_eq_zero hN n)
   have hae : (genDigitAtom N n w : Set ℝ) =ᵐ[genGaussMeasure (N : ℝ)]
@@ -1129,47 +1135,47 @@ theorem abs_genGaussMeasure_real_genDigitSigmaAlgebra_inter_preimage_sub_le {N :
     obtain ⟨T, rfl⟩ := (measurableSet_genDigitSigmaAlgebra_iff N m A).mp hA
     let E : Set ℝ := (genGaussMap (N : ℝ))^[m + k] ⁻¹' B
     have hE : MeasurableSet E := hB.preimage ((measurable_genGaussMap (N : ℝ)).iterate (m + k))
-    let term : T → ℝ := fun w ↦ (genGaussMeasure (N : ℝ)).real (genDigitAtom N m w.1 ∩ E) -
-      (genGaussMeasure (N : ℝ)).real (genDigitAtom N m w.1) * (genGaussMeasure (N : ℝ)).real B
-    have h_union_eq : (⋃ w ∈ T, genDigitAtom N m w) = ⋃ w : T, genDigitAtom N m w.1 := by
+    let term : T → ℝ := fun w ↦ (genGaussMeasure (N : ℝ)).real (genDigitAtom N m w.val ∩ E) -
+      (genGaussMeasure (N : ℝ)).real (genDigitAtom N m w.val) * (genGaussMeasure (N : ℝ)).real B
+    have h_union_eq : (⋃ w ∈ T, genDigitAtom N m w) = ⋃ w : T, genDigitAtom N m w.val := by
       ext x; simp
     have h_inter_eq :
-        (⋃ w ∈ T, genDigitAtom N m w) ∩ E = ⋃ w : T, (genDigitAtom N m w.1 ∩ E) := by
+        (⋃ w ∈ T, genDigitAtom N m w) ∩ E = ⋃ w : T, (genDigitAtom N m w.val ∩ E) := by
       ext x; simp [and_comm]
-    have hsum_A : HasSum (fun w : T ↦ (genGaussMeasure (N : ℝ)).real (genDigitAtom N m w.1))
+    have hsum_A : HasSum (fun w : T ↦ (genGaussMeasure (N : ℝ)).real (genDigitAtom N m w.val))
         ((genGaussMeasure (N : ℝ)).real (⋃ w ∈ T, genDigitAtom N m w)) := by
       rw [h_union_eq]
       exact hasSum_measureReal_iUnion
         (fun _ _ hne ↦ pairwise_disjoint_genDigitAtom N m (Subtype.coe_ne_coe.mpr hne))
-        (fun w ↦ measurableSet_genDigitAtom N m w.1)
+        (fun w ↦ measurableSet_genDigitAtom N m w.val)
     have hsum_AE :
-        HasSum (fun w : T ↦ (genGaussMeasure (N : ℝ)).real (genDigitAtom N m w.1 ∩ E))
+        HasSum (fun w : T ↦ (genGaussMeasure (N : ℝ)).real (genDigitAtom N m w.val ∩ E))
           ((genGaussMeasure (N : ℝ)).real ((⋃ w ∈ T, genDigitAtom N m w) ∩ E)) := by
       rw [h_inter_eq]
       exact hasSum_measureReal_iUnion
         (fun _ _ hne ↦ (pairwise_disjoint_genDigitAtom N m (Subtype.coe_ne_coe.mpr hne)).mono
           inter_subset_left inter_subset_left)
-        (fun w ↦ (measurableSet_genDigitAtom N m w.1).inter hE)
+        (fun w ↦ (measurableSet_genDigitAtom N m w.val).inter hE)
     have hsum_diff := hsum_AE.sub (hsum_A.mul_right ((genGaussMeasure (N : ℝ)).real B))
     have hterm_le : ∀ w : T, |term w| ≤
         (16 * genKuzminRate N ^ k * (genGaussMeasure (N : ℝ)).real B) *
-          (genGaussMeasure (N : ℝ)).real (genDigitAtom N m w.1) := fun w ↦ by
-      by_cases hw : ∀ i : Fin m, N ≤ w.1 i
-      · have h1 : (genGaussMeasure (N : ℝ)).real (genDigitAtom N m w.1 ∩ E) =
-            (genGaussMeasure (N : ℝ)).real (genCylinder N (wordToSeq N w.1) m ∩ E) := by
+          (genGaussMeasure (N : ℝ)).real (genDigitAtom N m w.val) := fun w ↦ by
+      by_cases hw : ∀ i : Fin m, N ≤ w.val i
+      · have h1 : (genGaussMeasure (N : ℝ)).real (genDigitAtom N m w.val ∩ E) =
+            (genGaussMeasure (N : ℝ)).real (genCylinder N (wordToSeq N w.val) m ∩ E) := by
           simp only [measureReal_def, genGaussMeasure_genDigitAtom_eq_genCylinder hN hw E]
-        have h2 : (genGaussMeasure (N : ℝ)).real (genDigitAtom N m w.1) =
-            (genGaussMeasure (N : ℝ)).real (genCylinder N (wordToSeq N w.1) m) := by
+        have h2 : (genGaussMeasure (N : ℝ)).real (genDigitAtom N m w.val) =
+            (genGaussMeasure (N : ℝ)).real (genCylinder N (wordToSeq N w.val) m) := by
           simpa only [inter_univ, measureReal_def] using
             congrArg ENNReal.toReal (genGaussMeasure_genDigitAtom_eq_genCylinder hN hw univ)
-        rw [show term w = (genGaussMeasure (N : ℝ)).real (genCylinder N (wordToSeq N w.1) m ∩ E) -
-            (genGaussMeasure (N : ℝ)).real (genCylinder N (wordToSeq N w.1) m) *
+        rw [show term w = (genGaussMeasure (N : ℝ)).real (genCylinder N (wordToSeq N w.val) m ∩ E) -
+            (genGaussMeasure (N : ℝ)).real (genCylinder N (wordToSeq N w.val) m) *
               (genGaussMeasure (N : ℝ)).real B by dsimp only [term]; rw [h1, h2], h2]
         exact (abs_genGaussMeasure_real_genCylinder_inter_preimage_sub_le hN hm
           (fun j _ _ ↦ wordToSeq_ge hw j) k hB).trans_eq (by ring)
       · push Not at hw
         have hzero := genGaussMeasure_genDigitAtom_eq_zero_of_lt hN hw
-        have hzero_inter : genGaussMeasure (N : ℝ) (genDigitAtom N m w.1 ∩ E) = 0 :=
+        have hzero_inter : genGaussMeasure (N : ℝ) (genDigitAtom N m w.val ∩ E) = 0 :=
           measure_mono_null inter_subset_left hzero
         simp [term, measureReal_def, hzero, hzero_inter]
     have hsum_maj := hsum_A.mul_left (16 * genKuzminRate N ^ k * (genGaussMeasure (N : ℝ)).real B)
@@ -1182,7 +1188,7 @@ theorem abs_genGaussMeasure_real_genDigitSigmaAlgebra_inter_preimage_sub_le {N :
       _ ≤ ∑' w : T, ‖term w‖ :=
           norm_tsum_le_tsum_norm (by simpa only [Real.norm_eq_abs] using hsum_abs)
       _ ≤ ∑' w : T, (16 * genKuzminRate N ^ k * (genGaussMeasure (N : ℝ)).real B) *
-            (genGaussMeasure (N : ℝ)).real (genDigitAtom N m w.1) := by
+            (genGaussMeasure (N : ℝ)).real (genDigitAtom N m w.val) := by
           simpa only [Real.norm_eq_abs] using hsum_abs.tsum_le_tsum hterm_le hsum_maj.summable
       _ = 16 * genKuzminRate N ^ k *
             (genGaussMeasure (N : ℝ)).real (⋃ w ∈ T, genDigitAtom N m w) *
@@ -1206,7 +1212,7 @@ theorem isPsiMixing_genGaussDigit {N : ℕ} (hN : 1 ≤ N) :
   have hblk_A : TauCeti.Probability.blockSigma X (Icc a b) ≤ genDigitSigmaAlgebra N (b + 1) := by
     rw [TauCeti.Probability.blockSigma_le_iff]; intro j hj
     exact Measurable.of_comap_le (le_iSup
-      (fun i : Fin (b + 1) ↦ MeasurableSpace.comap (X i.1) inferInstance)
+      (fun i : Fin (b + 1) ↦ MeasurableSpace.comap (X i.val) inferInstance)
       ⟨j, Nat.lt_succ_of_le hj.2⟩)
   have hblk_B : TauCeti.Probability.blockSigma X (Icc c d) ≤
       MeasurableSpace.comap ((genGaussMap (N : ℝ))^[c]) inferInstance := by

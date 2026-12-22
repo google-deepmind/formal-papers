@@ -3,18 +3,21 @@ module
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.Derivation.Basic
+public import PaperLib.RingTheory.RotaBaxter.Basic
 
 import Mathlib.Algebra.Polynomial.Derivation
 
 /-!
 # Rota–Baxter Operators and Deformed Double Algebras
 
-This module develops Rota–Baxter operators of weight `w` (`PaperLib.LinearMap.IsRotaBaxterOp`),
-their involutive duals (`PaperLib.LinearMap.rotaBaxterDual`), image subalgebras and idempotent
-splitting (`PaperLib.LinearMap.isRotaBaxterOp_neg_one_iff_of_idempotent`), deformed double
-products (`PaperLib.LinearMap.rotaBaxterMul`), weight-zero Leibniz and derivation criteria,
-polynomial integration (`PaperLib.Polynomial.formalIntegral`), and nontrivial separation
-witnesses. All definitions and theorems are formalized under standard Lean axioms.
+This module develops Rota–Baxter operators of weight `w` (`PaperLib.LinearMap.IsRotaBaxterOp`,
+factored onto `IsRotaBaxterOperator`), their involutive duals (`PaperLib.LinearMap.rotaBaxterDual`,
+factored onto `RotaBaxter.conj`), image subalgebras and idempotent splitting
+(`PaperLib.LinearMap.isRotaBaxterOp_neg_one_iff_of_idempotent`), deformed double products
+(`PaperLib.LinearMap.rotaBaxterMul`, factored onto `RotaBaxter.doubleMul`), weight-zero Leibniz
+and derivation criteria, polynomial integration (`PaperLib.Polynomial.formalIntegral`), and
+nontrivial separation witnesses. All definitions and theorems are formalized under standard Lean
+axioms.
 
 ## Main definitions
 
@@ -75,6 +78,8 @@ witnesses. All definitions and theorems are formalized under standard Lean axiom
   doi:10.1016/j.jalgebra.2020.05.016.
 - J.-L. Loday, B. Vallette, *Algebraic Operads*, Springer (2012), ISBN 978-3-642-30361-6,
   doi:10.1007/978-3-642-30362-3.
+* Sylvain Attan, *Representations and O-operators of Hom-(pre)-Jacobi-Jordan algebras*,
+  arXiv:2105.14650 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,9 +94,10 @@ variable {R A : Type*} [Semiring R] [NonUnitalNonAssocSemiring A] [Module R A]
 
 /-- An $R$-linear endomorphism $P : A \to_R A$ of a non-unital, non-associative $R$-algebra $A$ is
 a Rota–Baxter operator of weight $w \in R$ if
-$P(x) P(y) = P(P(x) y + x P(y) + w \cdot (x y))$ for all $x, y \in A$. -/
-def IsRotaBaxterOp (P : A →ₗ[R] A) (w : R) : Prop :=
-  ∀ x y : A, P x * P y = P (P x * y + x * P y + w • (x * y))
+$P(x) P(y) = P(P(x) y + x P(y) + w \cdot (x y))$ for all $x, y \in A$, factored onto
+`IsRotaBaxterOperator`. -/
+@[expose] def IsRotaBaxterOp (P : A →ₗ[R] A) (w : R) : Prop :=
+  IsRotaBaxterOperator w P
 
 /-- Definitional equality for `PaperLib.LinearMap.IsRotaBaxterOp`. -/
 lemma isRotaBaxterOp_def (P : A →ₗ[R] A) (w : R) :
@@ -110,7 +116,8 @@ lemma IsRotaBaxterOp.map_mul_eq {P : A →ₗ[R] A} {w : R} (hP : IsRotaBaxterOp
   hP x y
 
 /-- The zero $R$-linear endomorphism is a Rota–Baxter operator of every weight $w \in R$. -/
-theorem IsRotaBaxterOp.zero (w : R) : IsRotaBaxterOp (0 : A →ₗ[R] A) w := fun _ _ ↦ by simp
+theorem IsRotaBaxterOp.zero (w : R) : IsRotaBaxterOp (0 : A →ₗ[R] A) w :=
+  isRotaBaxterOperator_zero w
 
 end SemiringDefs
 
@@ -129,9 +136,8 @@ theorem isRotaBaxterOp_neg_id_one :
 /-- On a non-unital, non-associative ring module, $\mathrm{id}$ is a Rota–Baxter operator of
 weight $-1$. -/
 theorem isRotaBaxterOp_id_neg_one :
-    IsRotaBaxterOp (_root_.LinearMap.id : A →ₗ[R] A) (-1 : R) := fun x y ↦ by
-  simp only [_root_.LinearMap.id_coe, _root_.id, neg_one_smul]
-  abel
+    IsRotaBaxterOp (_root_.LinearMap.id : A →ₗ[R] A) (-1 : R) :=
+  isRotaBaxterOperator_neg_one_of_idempotent_mul _ (fun _ _ ↦ rfl) (fun _ ↦ rfl)
 
 end RingId
 
@@ -140,26 +146,26 @@ section Dual
 variable {R A : Type*} [CommRing R] [NonUnitalNonAssocRing A] [Module R A]
 
 /-- The Rota–Baxter dual of an $R$-linear endomorphism $P : A \to_R A$ at weight $w \in R$,
-defined by $Q = -w \cdot \mathrm{id} - P$. -/
+defined by $Q = -w \cdot \mathrm{id} - P$ and factored onto `RotaBaxter.conj`. -/
 def rotaBaxterDual (P : A →ₗ[R] A) (w : R) : A →ₗ[R] A :=
-  -w • (_root_.LinearMap.id : A →ₗ[R] A) - P
+  RotaBaxter.conj w P
 
 /-- Definitional equality for `PaperLib.LinearMap.rotaBaxterDual`. -/
 lemma rotaBaxterDual_def (P : A →ₗ[R] A) (w : R) :
-    rotaBaxterDual P w = -w • (_root_.LinearMap.id : A →ₗ[R] A) - P :=
-  by rfl
+    rotaBaxterDual P w = -w • (_root_.LinearMap.id : A →ₗ[R] A) - P := by
+  ext x; simp [rotaBaxterDual, RotaBaxter.conj_apply, neg_smul]
 
 /-- Pointwise evaluation formula for `PaperLib.LinearMap.rotaBaxterDual`. -/
 @[simp, grind =]
 lemma rotaBaxterDual_apply (P : A →ₗ[R] A) (w : R) (x : A) :
-    rotaBaxterDual P w x = -(w • x) - P x := by
-  simp [rotaBaxterDual]
+    rotaBaxterDual P w x = -(w • x) - P x :=
+  RotaBaxter.conj_apply w P x
 
 /-- Taking the Rota–Baxter dual at weight $w$ twice recovers the original operator $P$. -/
 @[simp, grind =]
 theorem rotaBaxterDual_dual (P : A →ₗ[R] A) (w : R) :
-    rotaBaxterDual (rotaBaxterDual P w) w = P := by
-  ext x; simp
+    rotaBaxterDual (rotaBaxterDual P w) w = P :=
+  RotaBaxter.conj_conj w P
 
 /-- The Rota–Baxter dual of the zero operator at weight $w$ is $-w \cdot \mathrm{id}$. -/
 @[simp, grind =]
@@ -182,14 +188,8 @@ variable {R A : Type*} [CommSemiring R] [NonUnitalNonAssocSemiring A] [Module R 
 /-- Scaling a Rota–Baxter operator $P$ of weight $w$ by $c \in R$ produces a Rota–Baxter operator
 $c \cdot P$ of weight $c w$. -/
 theorem IsRotaBaxterOp.smul {P : A →ₗ[R] A} {w : R} (hP : IsRotaBaxterOp P w) (c : R) :
-    IsRotaBaxterOp (c • P) (c * w) := fun x y ↦
-  calc (c • P) x * (c • P) y
-      = c • (c • P (P x * y + x * P y + w • (x * y))) := by
-          rw [_root_.LinearMap.smul_apply, _root_.LinearMap.smul_apply, smul_mul_smul_comm,
-            mul_smul, hP.map_mul_eq]
-    _ = (c • P) ((c • P) x * y + x * (c • P) y + (c * w) • (x * y)) := by
-          rw [_root_.LinearMap.smul_apply, _root_.LinearMap.smul_apply, _root_.LinearMap.smul_apply,
-            ← map_smul, smul_add, smul_add, smul_mul_assoc, mul_smul_comm, smul_smul]
+    IsRotaBaxterOp (c • P) (c * w) :=
+  IsRotaBaxterOperator.smul hP c
 
 /-- Scaling by a unit $u \in R^\times$ preserves the Rota–Baxter condition if and only if the
 original operator satisfies it at the unscaled weight. -/
@@ -266,8 +266,8 @@ variable {R A : Type*} [CommRing R] [NonUnitalNonAssocRing A] [Module R A]
 
 /-- For every scalar $w \in R$, $-w \cdot \mathrm{id}$ is a Rota–Baxter operator of weight $w$. -/
 theorem isRotaBaxterOp_neg_smul_id (w : R) :
-    IsRotaBaxterOp (-w • (_root_.LinearMap.id : A →ₗ[R] A)) w := by
-  simpa [neg_smul] using (isRotaBaxterOp_neg_id_one (R := R) (A := A)).smul w
+    IsRotaBaxterOp (-w • (_root_.LinearMap.id : A →ₗ[R] A)) w :=
+  isRotaBaxterOperator_neg_smul_id w
 
 /-- Negating an operator and its weight simultaneously preserves the Rota–Baxter condition. -/
 theorem isRotaBaxterOp_neg_iff {P : A →ₗ[R] A} {w : R} :
@@ -289,18 +289,15 @@ theorem rotaBaxterDual_defect_eq (P : A →ₗ[R] A) (w : R) (x y : A) :
 /-- An operator $P$ is Rota–Baxter of weight $w$ if and only if its Rota–Baxter dual
 $Q = -w \cdot \mathrm{id} - P$ is Rota–Baxter of weight $w$. -/
 theorem isRotaBaxterOp_rotaBaxterDual_iff {P : A →ₗ[R] A} {w : R} :
-    IsRotaBaxterOp (rotaBaxterDual P w) w ↔ IsRotaBaxterOp P w := by
-  rw [isRotaBaxterOp_iff, isRotaBaxterOp_iff]
-  refine forall₂_congr fun x y ↦ ?_
-  rw [← sub_eq_zero (a := rotaBaxterDual P w x * rotaBaxterDual P w y),
-    ← sub_eq_zero (a := P x * P y), rotaBaxterDual_defect_eq]
+    IsRotaBaxterOp (rotaBaxterDual P w) w ↔ IsRotaBaxterOp P w :=
+  isRotaBaxterOperator_conj_iff w P
 
 /-- Specialization of Rota–Baxter duality to weight $-1$: $\mathrm{id} - P$ is Rota–Baxter of
 weight $-1$ if and only if $P$ is Rota–Baxter of weight $-1$. -/
 theorem isRotaBaxterOp_id_sub_neg_one_iff {P : A →ₗ[R] A} :
     IsRotaBaxterOp (_root_.LinearMap.id - P) (-1 : R) ↔ IsRotaBaxterOp P (-1 : R) := by
-  have h : (_root_.LinearMap.id : A →ₗ[R] A) - P = rotaBaxterDual P (-1 : R) := by ext x; simp
-  rw [h, isRotaBaxterOp_rotaBaxterDual_iff]
+  rw [← RotaBaxter.conj_neg_one P]
+  exact isRotaBaxterOperator_conj_iff (-1 : R) P
 
 /-- The image $\mathrm{range}(-w \cdot \mathrm{id} - P)$ of the Rota–Baxter dual of a Rota–Baxter
 operator $P$ bundled as a `NonUnitalSubalgebra R A`. -/
@@ -324,13 +321,10 @@ variable {R A : Type*} [CommSemiring R] [NonUnitalSemiring A] [Module R A]
   [SMulCommClass R A A] [IsScalarTower R A A]
 
 /-- The deformed Rota–Baxter bilinear double product
-$x \star_w y = P(x) y + x P(y) + w \cdot (x y)$ associated to $P : A \to_R A$ and $w \in R$. -/
+$x \star_w y = P(x) y + x P(y) + w \cdot (x y)$ associated to $P : A \to_R A$ and $w \in R$,
+factored onto `RotaBaxter.doubleMul`. -/
 def rotaBaxterMul (P : A →ₗ[R] A) (w : R) : A →ₗ[R] A →ₗ[R] A :=
-  _root_.LinearMap.mk₂ R (fun x y ↦ P x * y + x * P y + w • (x * y))
-    (fun x₁ x₂ y ↦ by simp only [map_add, add_mul, smul_add]; abel)
-    (fun c x y ↦ by simp only [map_smul, smul_mul_assoc, smul_add, smul_smul, mul_comm c w])
-    (fun x y₁ y₂ ↦ by simp only [map_add, mul_add, smul_add]; abel)
-    (fun c x y ↦ by simp only [map_smul, mul_smul_comm, smul_add, smul_smul, mul_comm c w])
+  RotaBaxter.doubleMul w P
 
 /-- Definitional equality for `PaperLib.LinearMap.rotaBaxterMul`. -/
 lemma rotaBaxterMul_def (P : A →ₗ[R] A) (w : R) :
@@ -339,32 +333,31 @@ lemma rotaBaxterMul_def (P : A →ₗ[R] A) (w : R) :
         (fun x₁ x₂ y ↦ by simp only [map_add, add_mul, smul_add]; abel)
         (fun c x y ↦ by simp only [map_smul, smul_mul_assoc, smul_add, smul_smul, mul_comm c w])
         (fun x y₁ y₂ ↦ by simp only [map_add, mul_add, smul_add]; abel)
-        (fun c x y ↦ by simp only [map_smul, mul_smul_comm, smul_add, smul_smul, mul_comm c w]) :=
-  by rfl
+        (fun c x y ↦ by
+          simp only [map_smul, mul_smul_comm, smul_add, smul_smul, mul_comm c w]) := by
+  ext x y
+  simp [rotaBaxterMul, RotaBaxter.doubleMul_apply]
 
 /-- Evaluation formula for the deformed Rota–Baxter double product
 `PaperLib.LinearMap.rotaBaxterMul`. -/
 @[simp, grind =]
 lemma rotaBaxterMul_apply (P : A →ₗ[R] A) (w : R) (x y : A) :
     rotaBaxterMul P w x y = P x * y + x * P y + w • (x * y) :=
-  by rfl
+  RotaBaxter.doubleMul_apply w P x y
 
 /-- A Rota–Baxter operator $P$ intertwines its deformed double product with the ambient
 multiplication: $P(x \star_w y) = P(x) P(y)$. -/
 theorem IsRotaBaxterOp.map_rotaBaxterMul {P : A →ₗ[R] A} {w : R} (hP : IsRotaBaxterOp P w)
     (x y : A) : P (rotaBaxterMul P w x y) = P x * P y :=
-  (hP.map_mul_eq x y).symm
+  hP.map_doubleMul x y
 
 /-- For a Rota–Baxter operator $P$ of weight $w$ on a non-unital associative algebra $A$, the
 deformed double product $\star_w$ is associative. -/
 theorem IsRotaBaxterOp.rotaBaxterMul_assoc {P : A →ₗ[R] A} {w : R} (hP : IsRotaBaxterOp P w)
     (x y z : A) :
     rotaBaxterMul P w (rotaBaxterMul P w x y) z =
-      rotaBaxterMul P w x (rotaBaxterMul P w y z) := by
-  rw [rotaBaxterMul_apply, hP.map_rotaBaxterMul x y, rotaBaxterMul_apply, rotaBaxterMul_apply,
-    hP.map_rotaBaxterMul y z, rotaBaxterMul_apply]
-  simp only [add_mul, mul_add, mul_assoc, smul_add, smul_mul_assoc, mul_smul_comm, smul_smul]
-  abel
+      rotaBaxterMul P w x (rotaBaxterMul P w y z) :=
+  hP.doubleMul_assoc x y z
 
 /-- A Rota–Baxter operator $P$ of weight $w$ remains a Rota–Baxter operator of weight $w$ with
 respect to its own deformed double product $\star_w$. -/
@@ -372,16 +365,8 @@ theorem IsRotaBaxterOp.rotaBaxterMul_self {P : A →ₗ[R] A} {w : R} (hP : IsRo
     (x y : A) :
     rotaBaxterMul P w (P x) (P y) =
       P (rotaBaxterMul P w (P x) y + rotaBaxterMul P w x (P y) +
-        w • rotaBaxterMul P w x y) := by
-  calc rotaBaxterMul P w (P x) (P y)
-      = P (P x) * P y + P x * P (P y) + w • (P x * P y) := rfl
-    _ = P (P (P x) * y + P x * P y + w • (P x * y)) +
-          P (P x * P y + x * P (P y) + w • (x * P y)) +
-          w • P (P x * y + x * P y + w • (x * y)) := by
-        rw [hP.map_mul_eq (P x) y, hP.map_mul_eq x (P y), hP.map_mul_eq x y]
-    _ = P (rotaBaxterMul P w (P x) y + rotaBaxterMul P w x (P y) +
-          w • rotaBaxterMul P w x y) := by
-        simp only [rotaBaxterMul_apply, ← map_smul, ← map_add]
+        w • rotaBaxterMul P w x y) :=
+  hP.doubleMul_self x y
 
 end DoubleProduct
 
@@ -395,12 +380,8 @@ multiplication: $Q(x \star_w y) = -(Q(x) Q(y))$. -/
 theorem IsRotaBaxterOp.rotaBaxterDual_rotaBaxterMul {P : A →ₗ[R] A} {w : R}
     (hP : IsRotaBaxterOp P w) (x y : A) :
     rotaBaxterDual P w (rotaBaxterMul P w x y) =
-      -(rotaBaxterDual P w x * rotaBaxterDual P w y) := by
-  rw [rotaBaxterDual_apply, hP.map_rotaBaxterMul]
-  simp only [rotaBaxterMul_apply, rotaBaxterDual_apply, sub_eq_add_neg, add_mul, mul_add,
-    neg_mul, mul_neg, neg_neg, neg_add_rev, smul_add, smul_neg, smul_mul_assoc, mul_smul_comm,
-    smul_smul]
-  abel
+      -(rotaBaxterDual P w x * rotaBaxterDual P w y) :=
+  hP.conj_doubleMul x y
 
 end DoubleProductDual
 
@@ -445,10 +426,10 @@ theorem isRotaBaxterOp_zero_iff_leibniz (e : A ≃ₗ[R] A) :
       ∀ u v : A, e.symm (u * v) = u * e.symm v + e.symm u * v := by
   refine ⟨fun h u v ↦ ?_, fun h x y ↦ ?_⟩
   · have huv := h (e.symm u) (e.symm v)
-    simp only [_root_.LinearEquiv.coe_coe, _root_.LinearEquiv.apply_symm_apply, zero_smul,
+    simp only [LinearEquiv.coe_toLinearMap, _root_.LinearEquiv.apply_symm_apply, zero_smul,
       add_zero] at huv
     rw [e.symm_apply_eq, huv, add_comm]
-  · simp only [_root_.LinearEquiv.coe_coe, zero_smul, add_zero]
+  · simp only [LinearEquiv.coe_toLinearMap, zero_smul, add_zero]
     apply e.symm.injective
     rw [_root_.LinearEquiv.symm_apply_apply, h (e x) (e y), _root_.LinearEquiv.symm_apply_apply,
       _root_.LinearEquiv.symm_apply_apply, add_comm]
@@ -595,25 +576,27 @@ namespace LinearMap
 
 section SeparationWitnesses
 
-/-- Coordinate projection $(a, b) \mapsto (a, 0)$ on $\mathbb{Z} \times \mathbb{Z}$. -/
+/-- Coordinate projection $(a, b) \mapsto (a, 0)$ on $\mathbb{Z} \times \mathbb{Z}$, factored onto
+`RotaBaxter.fstProjProd`. -/
 def rotaBaxterProdFst : (ℤ × ℤ) →ₗ[ℤ] ℤ × ℤ :=
-  (_root_.LinearMap.inl ℤ ℤ ℤ).comp (_root_.LinearMap.fst ℤ ℤ ℤ)
+  RotaBaxter.fstProjProd ℤ
 
 /-- Definitional equality for `PaperLib.LinearMap.rotaBaxterProdFst`. -/
 lemma rotaBaxterProdFst_def :
     rotaBaxterProdFst = (_root_.LinearMap.inl ℤ ℤ ℤ).comp (_root_.LinearMap.fst ℤ ℤ ℤ) :=
-  by rfl
+  RotaBaxter.fstProjProd_def ℤ
 
 /-- Pointwise evaluation of `PaperLib.LinearMap.rotaBaxterProdFst` on a pair
 $x \in \mathbb{Z} \times \mathbb{Z}$. -/
 @[simp, grind =]
-lemma rotaBaxterProdFst_apply (x : ℤ × ℤ) : rotaBaxterProdFst x = (x.1, 0) := by rfl
+lemma rotaBaxterProdFst_apply (x : ℤ × ℤ) : rotaBaxterProdFst x = (x.1, 0) :=
+  RotaBaxter.fstProjProd_apply ℤ x
 
 /-- Coordinate projection on $\mathbb{Z} \times \mathbb{Z}$ is a Rota–Baxter operator of weight
 $-1$. -/
 theorem isRotaBaxterOp_rotaBaxterProdFst :
-    IsRotaBaxterOp rotaBaxterProdFst (-1 : ℤ) := fun x y ↦ by
-  ext <;> simp
+    IsRotaBaxterOp rotaBaxterProdFst (-1 : ℤ) :=
+  RotaBaxter.isRotaBaxterOperator_fstProjProd ℤ
 
 /-- Coordinate projection on $\mathbb{Z} \times \mathbb{Z}$ is not a Rota–Baxter operator of
 weight $0$. -/
@@ -640,22 +623,23 @@ theorem exists_nontrivial_not_isRotaBaxterOp :
   ⟨ℤ × ℤ, inferInstance, rotaBaxterProdFst, inferInstance, not_isRotaBaxterOp_rotaBaxterProdFst⟩
 
 /-- The $\mathbb{Z}$-linear operator $a + \varepsilon b \mapsto \varepsilon a$ on the trivial
-square-zero extension $\mathbb{Z} \oplus \varepsilon \mathbb{Z}$. -/
+square-zero extension $\mathbb{Z} \oplus \varepsilon \mathbb{Z}$, factored onto
+`RotaBaxter.dualEpsOp`. -/
 def rotaBaxterTrivSqZero : TrivSqZeroExt ℤ ℤ →ₗ[ℤ] TrivSqZeroExt ℤ ℤ :=
-  (TrivSqZeroExt.inrHom ℤ ℤ).comp (TrivSqZeroExt.fstHom ℤ ℤ ℤ).toLinearMap
+  RotaBaxter.dualEpsOp ℤ
 
 /-- Definitional equality for `PaperLib.LinearMap.rotaBaxterTrivSqZero`. -/
 lemma rotaBaxterTrivSqZero_def :
     rotaBaxterTrivSqZero =
       (TrivSqZeroExt.inrHom ℤ ℤ).comp (TrivSqZeroExt.fstHom ℤ ℤ ℤ).toLinearMap :=
-  by rfl
+  RotaBaxter.dualEpsOp_def ℤ
 
 /-- Pointwise evaluation of `PaperLib.LinearMap.rotaBaxterTrivSqZero` on an element of
 `TrivSqZeroExt ℤ ℤ`. -/
 @[simp, grind =]
 lemma rotaBaxterTrivSqZero_apply (x : TrivSqZeroExt ℤ ℤ) :
-    rotaBaxterTrivSqZero x = TrivSqZeroExt.inr x.fst :=
-  by rfl
+    rotaBaxterTrivSqZero x = TrivSqZeroExt.inr x.fst := by
+  ext <;> simp [rotaBaxterTrivSqZero, RotaBaxter.dualEpsOp_fst, RotaBaxter.dualEpsOp_snd]
 
 /-- The operator `PaperLib.LinearMap.rotaBaxterTrivSqZero` on
 $\mathbb{Z} \oplus \varepsilon \mathbb{Z}$ is nonzero. -/
@@ -666,8 +650,8 @@ theorem rotaBaxterTrivSqZero_ne_zero : rotaBaxterTrivSqZero ≠ 0 := fun h ↦ b
 /-- On the unital ring $\mathbb{Z} \oplus \varepsilon \mathbb{Z}$,
 `PaperLib.LinearMap.rotaBaxterTrivSqZero` is a nonzero Rota–Baxter operator of weight $0$. -/
 theorem isRotaBaxterOp_rotaBaxterTrivSqZero :
-    IsRotaBaxterOp rotaBaxterTrivSqZero (0 : ℤ) := fun x y ↦ by
-  ext <;> simp
+    IsRotaBaxterOp rotaBaxterTrivSqZero (0 : ℤ) :=
+  RotaBaxter.isRotaBaxterOperator_dualEpsOp ℤ
 
 /-- Nontrivial unital witness: a nontrivial unital commutative ring admits a nonzero Rota–Baxter
 operator of weight $0$ (demonstrating sharpness of the invertibility hypothesis in
@@ -701,10 +685,11 @@ lemma mem_strictUpperTriSubalgebra_iff {M : Matrix (Fin 3) (Fin 3) ℚ} :
   Iff.rfl
 
 private lemma strictUpperTri_mul_apply (u v : strictUpperTriSubalgebra) (i j : Fin 3) :
-    (u * v).1 i j = if i = 0 ∧ j = 2 then u.1 0 1 * v.1 1 2 else 0 := by
-  have hu := u.2
-  have hv := v.2
-  have hmul : (u * v).1 i j = u.1 i 0 * v.1 0 j + u.1 i 1 * v.1 1 j + u.1 i 2 * v.1 2 j := by
+    (u * v).val i j = if i = 0 ∧ j = 2 then u.val 0 1 * v.val 1 2 else 0 := by
+  have hu := u.property
+  have hv := v.property
+  have hmul : (u * v).val i j =
+      u.val i 0 * v.val 0 j + u.val i 1 * v.val 1 j + u.val i 2 * v.val 2 j := by
     simp [Matrix.mul_apply, Fin.sum_univ_three]
   rw [hmul]
   fin_cases i <;> fin_cases j <;>
@@ -736,12 +721,12 @@ theorem exists_mul_ne_zero_strictUpperTriSubalgebra :
 entries $(0, 1)$ and $(1, 2)$ and scaling entry $(0, 2)$ by $1/2$. -/
 def strictUpperTriRotaBaxterEquiv :
     strictUpperTriSubalgebra ≃ₗ[ℚ] strictUpperTriSubalgebra where
-  toFun M := ⟨Matrix.of fun i j ↦ (if i = 0 ∧ j = 2 then (2 : ℚ)⁻¹ else 1) * M.1 i j,
-    fun i j hij ↦ by simp [M.2 i j hij]⟩
+  toFun M := ⟨Matrix.of fun i j ↦ (if i = 0 ∧ j = 2 then (2 : ℚ)⁻¹ else 1) * M.val i j,
+    fun i j hij ↦ by simp [M.property i j hij]⟩
   map_add' M N := by ext i j; simp [mul_add]
   map_smul' c M := by ext i j; simp [mul_left_comm]
-  invFun M := ⟨Matrix.of fun i j ↦ (if i = 0 ∧ j = 2 then 2 else 1) * M.1 i j,
-    fun i j hij ↦ by simp [M.2 i j hij]⟩
+  invFun M := ⟨Matrix.of fun i j ↦ (if i = 0 ∧ j = 2 then 2 else 1) * M.val i j,
+    fun i j hij ↦ by simp [M.property i j hij]⟩
   left_inv M := by ext i j; simp only [Matrix.of_apply]; split_ifs <;> ring
   right_inv M := by ext i j; simp only [Matrix.of_apply]; split_ifs <;> ring
 
@@ -749,8 +734,8 @@ def strictUpperTriRotaBaxterEquiv :
 upper-triangular $3 \times 3$ rational matrix. -/
 @[simp, grind =]
 lemma strictUpperTriRotaBaxterEquiv_apply_entry (M : strictUpperTriSubalgebra) (i j : Fin 3) :
-    (strictUpperTriRotaBaxterEquiv M).1 i j =
-      (if i = 0 ∧ j = 2 then (2 : ℚ)⁻¹ else 1) * M.1 i j :=
+    (strictUpperTriRotaBaxterEquiv M).val i j =
+      (if i = 0 ∧ j = 2 then (2 : ℚ)⁻¹ else 1) * M.val i j :=
   by rfl
 
 /-- Entrywise evaluation of the inverse
@@ -759,8 +744,8 @@ $3 \times 3$ rational matrix. -/
 @[simp, grind =]
 lemma strictUpperTriRotaBaxterEquiv_symm_apply_entry (M : strictUpperTriSubalgebra)
     (i j : Fin 3) :
-    (strictUpperTriRotaBaxterEquiv.symm M).1 i j =
-      (if i = 0 ∧ j = 2 then 2 else 1) * M.1 i j :=
+    (strictUpperTriRotaBaxterEquiv.symm M).val i j =
+      (if i = 0 ∧ j = 2 then 2 else 1) * M.val i j :=
   by rfl
 
 /-- The linear automorphism `PaperLib.LinearMap.strictUpperTriRotaBaxterEquiv` on strictly
@@ -775,9 +760,9 @@ theorem isRotaBaxterOp_strictUpperTriRotaBaxterEquiv :
     NonUnitalSubalgebra.coe_add, Matrix.add_apply,
     strictUpperTri_mul_apply, strictUpperTri_mul_apply]
   split_ifs with h
-  · have h1 : (strictUpperTriRotaBaxterEquiv.symm v).1 1 2 = v.1 1 2 := by
+  · have h1 : (strictUpperTriRotaBaxterEquiv.symm v).val 1 2 = v.val 1 2 := by
       rw [strictUpperTriRotaBaxterEquiv_symm_apply_entry, ite_eq_right (by decide), one_mul]
-    have h2 : (strictUpperTriRotaBaxterEquiv.symm u).1 0 1 = u.1 0 1 := by
+    have h2 : (strictUpperTriRotaBaxterEquiv.symm u).val 0 1 = u.val 0 1 := by
       rw [strictUpperTriRotaBaxterEquiv_symm_apply_entry, ite_eq_right (by decide), one_mul]
     rw [h1, h2]
     ring

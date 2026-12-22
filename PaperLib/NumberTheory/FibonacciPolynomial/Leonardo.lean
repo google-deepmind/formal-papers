@@ -44,6 +44,11 @@ $2 i \cos \theta$, Binet's square-root formula, and hyperbolic functions at $2 \
   `Polynomial.fibonacciPoly_two_mul_sinh_even`, `Polynomial.fibonacciPoly_two_mul_sinh_odd`,
   `Polynomial.leonardoPoly_two_mul_sinh_odd`: Chebyshev, trigonometric, Binet, and hyperbolic
   identities.
+
+## References
+
+* Muhammet Karagöz, Nihal Özgür, *Zeros and Their Distribution for Leonardo Polynomials*,
+  arXiv:2610.14080 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

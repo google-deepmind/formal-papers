@@ -78,6 +78,11 @@ nonsurjective self-embeddings and discontinuous automorphisms:
   `Complex.not_isBounded_image_ball_of_not_continuous`, `Complex.exists_ringEquiv_not_continuous`,
   `Complex.exists_ringEquiv_not_isBounded_image_ball`: Steinitz classification, self-embeddings,
   Darboux–Ostrowski rigidity, and wild automorphisms of `ℂ`.
+
+## References
+
+* Petr Kiyashko, *Bases for counting functions on free monoids and groups*, arXiv:2306.15520
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,9 +97,8 @@ unique ring endomorphism of `ℝ`. -/
 instance instSubsingletonRingEquiv {R : Type*} [Semiring R] :
     Subsingleton (R ≃+* ℝ) :=
   ⟨fun e₁ e₂ ↦ RingEquiv.ext fun x ↦ by
-    have h : ((e₁ : R →+* ℝ).comp (e₂.symm : ℝ →+* R)) (e₂ x) = e₂ x :=
-      Real.ringHom_apply _ (e₂ x)
-    simpa only [RingHom.comp_apply, RingEquiv.coe_toRingHom, RingEquiv.symm_apply_apply] using h⟩
+    simpa only [RingEquiv.trans_apply, RingEquiv.symm_apply_apply] using
+      Real.ringHom_apply (e₂.symm.trans e₁) (e₂ x)⟩
 
 end Real
 
@@ -625,7 +629,7 @@ private lemma norm_algEquiv_complex_eq_rpow {F : Type*} [NormedField F] [Complet
   have hrat_circle : ∀ q : ℚ,
       ‖e.symm (Complex.exp (2 * Real.pi * Complex.I * ((q : ℝ) : ℂ)))‖ = 1 := fun q ↦ by
     refine (pow_eq_one_iff_of_nonneg (norm_nonneg _) q.den_nz).mp ?_
-    rw [← norm_pow, ← map_pow, ← Complex.exp_nat_mul]
+    rw [← norm_pow, ← map_pow, ← Complex.exp_natCast_mul]
     have hqd : ((q : ℝ) : ℂ) * (q.den : ℂ) = (q.num : ℂ) := by
       exact_mod_cast (show (q : ℝ) * (q.den : ℝ) = (q.num : ℝ) by
         exact_mod_cast Rat.mul_den_eq_num q)
@@ -936,7 +940,7 @@ theorem exists_ringEquiv_not_continuous : ∃ τ : ℂ ≃+* ℂ, ¬ Continuous 
   have hex_trans : ∃ r : ℝ, Transcendental ℚ r := by
     by_contra! hall
     have hsurj : Function.Surjective (Subtype.val : algebraicClosure ℚ ℝ → ℝ) := fun r ↦
-      ⟨⟨r, mem_algebraicClosure_iff.mpr (not_not.mp (hall r))⟩, rfl⟩
+      ⟨⟨r, mem_algebraicClosure_iff.mpr (hall r)⟩, rfl⟩
     have hcard_ge : Cardinal.continuum ≤ #(algebraicClosure ℚ ℝ) :=
       Cardinal.mk_real ▸ Cardinal.mk_le_of_surjective hsurj
     have hcard_le : #(algebraicClosure ℚ ℝ) ≤ ℵ₀ :=

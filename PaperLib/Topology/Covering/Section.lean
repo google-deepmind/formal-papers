@@ -66,6 +66,12 @@ negative witnesses on the unit circle `AddCircle (1 : ℝ)`.
   `exists_isGloballyTrivial_nontrivial`,
   `exists_isFiniteCover_and_not_isGloballyTrivial`: nontrivial positive and negative circle
   covering witnesses separating `TauCeti.IsFiniteCover` from `IsGloballyTrivial`.
+
+## References
+
+* Sayanho Biswas, Soumitro Banerjee, Viktor Avrutin, Iryna Sushko, *Doubling bifurcations of
+  invariant closed curves in 3D maps*, arXiv:2509.12943 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -105,17 +111,17 @@ theorem isCoveringMap_prod_snd {X : Type v} {F : Type w}
 No topological structure on `X` or `F` is required. -/
 def prodFstFiberEquiv (X : Type v) (F : Type w) (x : X) :
     (Prod.fst : X × F → X) ⁻¹' {x} ≃ F where
-  toFun e := e.1.2
+  toFun e := e.val.2
   invFun f := ⟨(x, f), rfl⟩
-  left_inv e := Subtype.ext (Prod.ext (e.2 : e.1.1 = x).symm rfl)
+  left_inv e := Subtype.ext (Prod.ext (e.property : e.val.1 = x).symm rfl)
   right_inv _ := rfl
 
 /-- Definitional formula for `prodFstFiberEquiv`. -/
 lemma prodFstFiberEquiv_def (X : Type v) (F : Type w) (x : X) :
     prodFstFiberEquiv X F x =
-      { toFun := fun e ↦ e.1.2
+      { toFun := fun e ↦ e.val.2
         invFun := fun f ↦ ⟨(x, f), rfl⟩
-        left_inv := fun e ↦ Subtype.ext (Prod.ext (e.2 : e.1.1 = x).symm rfl)
+        left_inv := fun e ↦ Subtype.ext (Prod.ext (e.property : e.val.1 = x).symm rfl)
         right_inv := fun _ ↦ rfl } :=
   rfl
 
@@ -123,7 +129,7 @@ lemma prodFstFiberEquiv_def (X : Type v) (F : Type w) (x : X) :
 @[simp, grind =]
 lemma prodFstFiberEquiv_apply (X : Type v) (F : Type w) (x : X)
     (e : (Prod.fst : X × F → X) ⁻¹' {x}) :
-    prodFstFiberEquiv X F x e = e.1.2 :=
+    prodFstFiberEquiv X F x e = e.val.2 :=
   rfl
 
 /-- Inverse evaluation of `prodFstFiberEquiv` pairs `x` with `f`. -/
@@ -171,27 +177,27 @@ noncomputable def prodFstDeckMulEquiv (X : Type v) (F : Type w)
   invFun g :=
     let x₀ := Classical.arbitrary X
     { toFun f := ((g : X × F ≃ₜ X × F) (x₀, f)).2
-      invFun f := ((g⁻¹ : deck (Prod.fst : X × F → X)).1 (x₀, f)).2
+      invFun f := ((g⁻¹ : deck (Prod.fst : X × F → X)).val (x₀, f)).2
       left_inv f := by
         dsimp only
-        have hx : ((g : X × F ≃ₜ X × F) (x₀, f)).1 = x₀ := congr_fun g.2 (x₀, f)
+        have hx : ((g : X × F ≃ₜ X × F) (x₀, f)).1 = x₀ := congr_fun g.property (x₀, f)
         have heq : (x₀, ((g : X × F ≃ₜ X × F) (x₀, f)).2) = (g : X × F ≃ₜ X × F) (x₀, f) :=
           Prod.ext hx.symm rfl
         rw [heq]
         exact congr_arg Prod.snd ((g : X × F ≃ₜ X × F).symm_apply_apply (x₀, f))
       right_inv f := by
         dsimp only
-        have hx : ((g⁻¹ : deck (Prod.fst : X × F → X)).1 (x₀, f)).1 = x₀ :=
-          congr_fun (g⁻¹ : deck (Prod.fst : X × F → X)).2 (x₀, f)
-        have heq : (x₀, ((g⁻¹ : deck (Prod.fst : X × F → X)).1 (x₀, f)).2) =
-            (g⁻¹ : deck (Prod.fst : X × F → X)).1 (x₀, f) :=
+        have hx : ((g⁻¹ : deck (Prod.fst : X × F → X)).val (x₀, f)).1 = x₀ :=
+          congr_fun (g⁻¹ : deck (Prod.fst : X × F → X)).property (x₀, f)
+        have heq : (x₀, ((g⁻¹ : deck (Prod.fst : X × F → X)).val (x₀, f)).2) =
+            (g⁻¹ : deck (Prod.fst : X × F → X)).val (x₀, f) :=
           Prod.ext hx.symm rfl
         rw [heq]
         exact congr_arg Prod.snd ((g : X × F ≃ₜ X × F).apply_symm_apply (x₀, f)) }
   left_inv σ := by ext f; rfl
   right_inv g := by
     ext ⟨x, f⟩
-    · exact (congr_fun g.2 (x, f)).symm
+    · exact (congr_fun g.property (x, f)).symm
     · change ((g : X × F ≃ₜ X × F) (Classical.arbitrary X, f)).2 = ((g : X × F ≃ₜ X × F) (x, f)).2
       have hcont : Continuous fun y : X ↦ ((g : X × F ≃ₜ X × F) (y, f)).2 :=
         continuous_snd.comp ((g : X × F ≃ₜ X × F).continuous.comp
@@ -275,17 +281,17 @@ theorem isGloballyTrivial_iff_fiber {E : Type u} {X : Type v}
       rw [← hH, Function.comp_apply, Homeomorph.apply_symm_apply]
     let eF : F ≃ₜ p ⁻¹' {x₀} :=
       { toFun f := ⟨H.symm (x₀, f), hmem f⟩
-        invFun e := (H e.1).2
+        invFun e := (H e.val).2
         left_inv f := by simp
         right_inv e := Subtype.ext <| by
           apply H.injective
           rw [Homeomorph.apply_symm_apply]
           refine Prod.ext ?_ rfl
-          have he : p e.1 = x₀ := e.2
-          exact he.symm.trans (congr_fun hH e.1).symm
+          have he : p e.val = x₀ := e.property
+          exact he.symm.trans (congr_fun hH e.val).symm
         continuous_toFun :=
           (H.symm.continuous.comp (continuous_const.prodMk continuous_id)).subtype_mk hmem
-        continuous_invFun := continuous_snd.comp (H.continuous.comp continuous_subtype_val) }
+        continuous_invFun := continuous_snd.comp (H.continuous.comp continuous_subtypeVal) }
     refine ⟨eF.discreteTopology, H.trans ((Homeomorph.refl X).prodCongr eF), ?_⟩
     ext e
     exact congr_fun hH e
@@ -320,14 +326,15 @@ theorem IsGloballyTrivial.comp_homeomorph {E : Type u} {E' : Type w} {X : Type v
     have : IsEmpty (X × PEmpty.{w + 1}) := ⟨fun xp ↦ isEmptyElim xp.1⟩
     exact ⟨PEmpty.{w + 1}, ⊥, ⟨rfl⟩, Homeomorph.empty, funext fun e' ↦ isEmptyElim (p (g e'))⟩
   · obtain ⟨hd, H, hH⟩ := (isGloballyTrivial_iff_fiber x₀).mp hp
-    have hmem (f : p ⁻¹' {x₀}) : g.symm f.1 ∈ (p ∘ g) ⁻¹' {x₀} := by
-      change p (g (g.symm f.1)) = x₀; rw [g.apply_symm_apply]; exact f.2
+    have hmem (f : p ⁻¹' {x₀}) : g.symm f.val ∈ (p ∘ g) ⁻¹' {x₀} := by
+      change p (g (g.symm f.val)) = x₀; rw [g.apply_symm_apply]; exact f.property
     let eF : p ⁻¹' {x₀} ≃ₜ (p ∘ g) ⁻¹' {x₀} :=
-      { toFun f := ⟨g.symm f.1, hmem f⟩, invFun e' := ⟨g e'.1, e'.2⟩
-        left_inv f := Subtype.ext (g.apply_symm_apply f.1)
-        right_inv e' := Subtype.ext (g.symm_apply_apply e'.1)
-        continuous_toFun := (g.symm.continuous.comp continuous_subtype_val).subtype_mk hmem
-        continuous_invFun := (g.continuous.comp continuous_subtype_val).subtype_mk fun e' ↦ e'.2 }
+      { toFun f := ⟨g.symm f.val, hmem f⟩, invFun e' := ⟨g e'.val, e'.property⟩
+        left_inv f := Subtype.ext (g.apply_symm_apply f.val)
+        right_inv e' := Subtype.ext (g.symm_apply_apply e'.val)
+        continuous_toFun := (g.symm.continuous.comp continuous_subtypeVal).subtype_mk hmem
+        continuous_invFun :=
+          (g.continuous.comp continuous_subtypeVal).subtype_mk fun e' ↦ e'.property }
     exact (isGloballyTrivial_iff_fiber x₀).mpr ⟨eF.discreteTopology,
       g.trans (H.trans ((Homeomorph.refl X).prodCongr eF)), funext fun e' ↦ congr_fun hH (g e')⟩
 
@@ -426,17 +433,17 @@ theorem IsCoveringMap.domRestrict_compl_range_of_leftInverse (hp : IsCoveringMap
   intro x
   obtain ⟨hd, U, hxU, hUo, _, H, hH⟩ := hp x
   let := hd
-  let σ : U → p ⁻¹' U := fun u ↦ ⟨s u.1, by simpa only [mem_preimage, hps u.1] using u.2⟩
-  have hσ : Continuous σ := (hs.comp continuous_subtype_val).subtype_mk _
+  let σ : U → p ⁻¹' U := fun u ↦ ⟨s u.val, by simpa only [mem_preimage, hps u.val] using u.property⟩
+  have hσ : Continuous σ := (hs.comp continuous_subtypeVal).subtype_mk _
   let i₀ : p ⁻¹' {x} := (H ⟨s x, by simpa only [mem_preimage, hps x] using hxU⟩).2
   let V_sub : Set U := (fun u ↦ (H (σ u)).2) ⁻¹' {i₀}
   have hV_sub_open : IsOpen V_sub :=
     (isOpen_discrete {i₀}).preimage (continuous_snd.comp (H.continuous.comp hσ))
   have hxV_sub : (⟨x, hxU⟩ : U) ∈ V_sub := rfl
   let V : Set X := Subtype.val '' V_sub
-  have hVo : IsOpen V := hUo.isOpenMap_subtype_val V_sub hV_sub_open
+  have hVo : IsOpen V := hUo.isOpenMap_subtypeVal V_sub hV_sub_open
   have hxV : x ∈ V := ⟨⟨x, hxU⟩, hxV_sub, rfl⟩
-  have hVU : V ⊆ U := by rintro _ ⟨u, -, rfl⟩; exact u.2
+  have hVU : V ⊆ U := by rintro _ ⟨u, -, rfl⟩; exact u.property
   have hsnd_s {y : X} (hyV : y ∈ V) :
       (H ⟨s y, by simpa only [mem_preimage, hps y] using hVU hyV⟩).2 = i₀ := by
     obtain ⟨⟨y', hy'U⟩, hy'V, rfl⟩ := hyV
@@ -444,64 +451,66 @@ theorem IsCoveringMap.domRestrict_compl_range_of_leftInverse (hp : IsCoveringMap
   let J := { i : p ⁻¹' {x} // i ≠ i₀ }
   let q := (Set.range s)ᶜ.domRestrict p
   have hqV : IsOpen (q ⁻¹' V) :=
-    hVo.preimage (hp.continuous.comp continuous_subtype_val)
+    hVo.preimage (hp.continuous.comp continuous_subtypeVal)
   have hmem_compl (v : V) (j : J) :
-      (H.symm (⟨v.1, hVU v.2⟩, j.1)).1 ∈ (Set.range s)ᶜ := by
+      (H.symm (⟨v.val, hVU v.property⟩, j.val)).val ∈ (Set.range s)ᶜ := by
     rintro ⟨y, hy⟩
-    have hy_eq : y = v.1 := by
-      have hp_eq := hH (H.symm (⟨v.1, hVU v.2⟩, j.1))
+    have hy_eq : y = v.val := by
+      have hp_eq := hH (H.symm (⟨v.val, hVU v.property⟩, j.val))
       rw [Homeomorph.apply_symm_apply] at hp_eq
       exact (hps y).symm.trans ((congr_arg p hy).trans hp_eq.symm)
     subst hy_eq
-    have h1 : H ⟨s v.1, by simpa only [mem_preimage, hps v.1] using hVU v.2⟩ =
-        (⟨v.1, hVU v.2⟩, j.1) := by
-      convert H.apply_symm_apply (⟨v.1, hVU v.2⟩, j.1) using 2
+    have h1 : H ⟨s v.val, by simpa only [mem_preimage, hps v.val] using hVU v.property⟩ =
+        (⟨v.val, hVU v.property⟩, j.val) := by
+      convert H.apply_symm_apply (⟨v.val, hVU v.property⟩, j.val) using 2
       exact Subtype.ext hy
-    exact j.2 ((congr_arg Prod.snd h1).symm.trans (hsnd_s v.2))
+    exact j.property ((congr_arg Prod.snd h1).symm.trans (hsnd_s v.property))
   have hne_i₀ (w : q ⁻¹' V) :
-      (H ⟨w.1.1, hVU w.2⟩).2 ≠ i₀ := by
+      (H ⟨w.val.val, hVU w.property⟩).2 ≠ i₀ := by
     intro heq
-    apply w.1.2
-    refine ⟨p w.1.1, ?_⟩
-    have hwV : p w.1.1 ∈ V := w.2
-    have hswU : s (p w.1.1) ∈ p ⁻¹' U := by
-      simpa only [mem_preimage, hps (p w.1.1)] using hVU hwV
-    have hH_eq : H ⟨s (p w.1.1), hswU⟩ = H ⟨w.1.1, hVU w.2⟩ := by
+    apply w.val.property
+    refine ⟨p w.val.val, ?_⟩
+    have hwV : p w.val.val ∈ V := w.property
+    have hswU : s (p w.val.val) ∈ p ⁻¹' U := by
+      simpa only [mem_preimage, hps (p w.val.val)] using hVU hwV
+    have hH_eq : H ⟨s (p w.val.val), hswU⟩ = H ⟨w.val.val, hVU w.property⟩ := by
       refine Prod.ext (Subtype.ext ?_) ((hsnd_s hwV).trans heq.symm)
       rw [hH, hH, hps]
     exact congr_arg Subtype.val (H.injective hH_eq)
   refine IsEvenlyCovered.to_isEvenlyCovered_preimage (I := J)
     ⟨inferInstance, V, hxV, hVo, hqV,
-      { toFun w := (⟨q w.1, w.2⟩, ⟨(H ⟨w.1.1, hVU w.2⟩).2, hne_i₀ w⟩)
+      { toFun w := (⟨q w.val, w.property⟩, ⟨(H ⟨w.val.val, hVU w.property⟩).2, hne_i₀ w⟩)
         invFun vj :=
-          ⟨⟨(H.symm (⟨vj.1.1, hVU vj.1.2⟩, vj.2.1)).1, hmem_compl vj.1 vj.2⟩, by
-            change p (H.symm (⟨vj.1.1, hVU vj.1.2⟩, vj.2.1)).1 ∈ V
+          ⟨⟨(H.symm (⟨vj.1.val, hVU vj.1.property⟩, vj.2.val)).val, hmem_compl vj.1 vj.2⟩, by
+            change p (H.symm (⟨vj.1.val, hVU vj.1.property⟩, vj.2.val)).val ∈ V
             rw [← hH, Homeomorph.apply_symm_apply]
-            exact vj.1.2⟩
+            exact vj.1.property⟩
         left_inv w := by
           ext1; ext1
-          change (H.symm (⟨p w.1.1, hVU w.2⟩, (H ⟨w.1.1, hVU w.2⟩).2)).1 = w.1.1
-          have hpair : (⟨p w.1.1, hVU w.2⟩, (H ⟨w.1.1, hVU w.2⟩).2) = H ⟨w.1.1, hVU w.2⟩ :=
-            Prod.ext (Subtype.ext (hH ⟨w.1.1, hVU w.2⟩).symm) rfl
+          change (H.symm (⟨p w.val.val, hVU w.property⟩, (H ⟨w.val.val, hVU w.property⟩).2)).val =
+            w.val.val
+          have hpair : (⟨p w.val.val, hVU w.property⟩, (H ⟨w.val.val, hVU w.property⟩).2) =
+            H ⟨w.val.val, hVU w.property⟩ :=
+            Prod.ext (Subtype.ext (hH ⟨w.val.val, hVU w.property⟩).symm) rfl
           rw [hpair, Homeomorph.symm_apply_apply]
         right_inv vj := by
           ext1
           · ext1
-            change p (H.symm (⟨vj.1.1, hVU vj.1.2⟩, vj.2.1)).1 = vj.1.1
+            change p (H.symm (⟨vj.1.val, hVU vj.1.property⟩, vj.2.val)).val = vj.1.val
             rw [← hH, Homeomorph.apply_symm_apply]
           · ext1
             dsimp only
-            exact congr_arg Prod.snd (H.apply_symm_apply (⟨vj.1.1, hVU vj.1.2⟩, vj.2.1))
+            exact congr_arg Prod.snd (H.apply_symm_apply (⟨vj.1.val, hVU vj.1.property⟩, vj.2.val))
         continuous_toFun := by
           refine Continuous.prodMk
-            ((hp.continuous.comp (continuous_subtype_val.comp continuous_subtype_val)).subtype_mk _)
+            ((hp.continuous.comp (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _)
             ((continuous_snd.comp (H.continuous.comp ?_)).subtype_mk _)
-          exact (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
+          exact (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
         continuous_invFun := by
           refine Continuous.subtype_mk (Continuous.subtype_mk ?_ _) _
-          refine continuous_subtype_val.comp (H.symm.continuous.comp ?_)
-          exact ((continuous_subtype_val.comp continuous_fst).subtype_mk _).prodMk
-            (continuous_subtype_val.comp continuous_snd) },
+          refine continuous_subtypeVal.comp (H.symm.continuous.comp ?_)
+          exact ((continuous_subtypeVal.comp continuous_fst).subtype_mk _).prodMk
+            (continuous_subtypeVal.comp continuous_snd) },
       fun _ ↦ rfl⟩
 
 /-- Sheet-splitting homeomorphism `X ⊕ ↥(Set.range s)ᶜ ≃ₜ E` over `X` detaching the clopen sheet
@@ -525,7 +534,7 @@ noncomputable def IsCoveringMap.sectionSplitHomeomorph (hp : IsCoveringMap p)
         · obtain ⟨x, rfl⟩ := h
           exact congr_arg s (hps x)
         · rfl
-      continuous_toFun := hs.sumElim continuous_subtype_val
+      continuous_toFun := hs.sumElim continuous_subtypeVal
       continuous_invFun := by
         have hopen : IsOpen (Set.range s) := (hp.isOpenEmbedding_of_leftInverse hs hps).isOpen_range
         have hopen_compl : IsOpen (Set.range s)ᶜ :=
@@ -543,7 +552,7 @@ noncomputable def IsCoveringMap.sectionSplitHomeomorph (hp : IsCoveringMap p)
           refine hc.congr_of_eventuallyEq
             (Filter.Eventually.of_forall fun w ↦ ?_)
           dsimp only [Function.comp_apply]
-          exact dite_eq_right w.2 }
+          exact dite_eq_right w.property }
 
 /-- Left summand evaluation of `IsCoveringMap.sectionSplitHomeomorph`. -/
 @[simp, grind =] theorem IsCoveringMap.sectionSplitHomeomorph_inl (hp : IsCoveringMap p)
@@ -553,7 +562,7 @@ noncomputable def IsCoveringMap.sectionSplitHomeomorph (hp : IsCoveringMap p)
 /-- Right summand evaluation of `IsCoveringMap.sectionSplitHomeomorph`. -/
 @[simp, grind =] theorem IsCoveringMap.sectionSplitHomeomorph_inr (hp : IsCoveringMap p)
     (hs : Continuous s) (hps : LeftInverse p s) (e : ↥(Set.range s)ᶜ) :
-    hp.sectionSplitHomeomorph hs hps (Sum.inr e) = e.1 := rfl
+    hp.sectionSplitHomeomorph hs hps (Sum.inr e) = e.val := rfl
 
 /-- Inverse of `IsCoveringMap.sectionSplitHomeomorph` on the image of the section `s`. -/
 @[simp] theorem IsCoveringMap.sectionSplitHomeomorph_symm_apply_section
@@ -642,17 +651,17 @@ fiber `p ⁻¹' {x₀}` extends to a unique continuous global section `s : C(X, 
 theorem IsCoveringMap.existsUnique_section_of_mem_fixedPoints (hp : IsCoveringMap p) (x₀ : X)
     (f : @MulAction.fixedPoints (FundamentalGroup X x₀) (p ⁻¹' {x₀}) _
       (hp.fundamentalGroupMulAction x₀)) :
-    ∃! s : C(X, E), s x₀ = f.1.1 ∧ p ∘ ⇑s = id := by
+    ∃! s : C(X, E), s x₀ = f.val.val ∧ p ∘ ⇑s = id := by
   let _ := hp.fundamentalGroupMulAction x₀
-  have hstab : MulAction.stabilizer (FundamentalGroup X x₀) f.1 = ⊤ :=
-    eq_top_iff.mpr fun γ _ ↦ f.2 γ
-  have hrange : (FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ f.1.2).range = ⊤ := by
-    rw [← hp.stabilizer_eq_range f.1]
+  have hstab : MulAction.stabilizer (FundamentalGroup X x₀) f.val = ⊤ :=
+    eq_top_iff.mpr fun γ _ ↦ f.property γ
+  have hrange : (FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ f.val.property).range = ⊤ := by
+    rw [← hp.stabilizer_eq_range f.val]
     exact hstab
   refine hp.existsUnique_continuousMap_lifts_of_range_le (f := ContinuousMap.id X)
-    (a₀ := x₀) (e₀ := f.1.1) f.1.2 ?_
+    (a₀ := x₀) (e₀ := f.val.val) f.val.property ?_
   change (FundamentalGroup.map (ContinuousMap.id X) x₀).range ≤
-    (FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ f.1.2).range
+    (FundamentalGroup.mapOfEq ⟨p, hp.continuous⟩ f.val.property).range
   rw [hrange]
   exact le_top
 
@@ -665,8 +674,8 @@ noncomputable def IsCoveringMap.sectionEquivFixedPoints (hp : IsCoveringMap p) (
       @MulAction.fixedPoints (FundamentalGroup X x₀) (p ⁻¹' {x₀}) _
         (hp.fundamentalGroupMulAction x₀) where
   toFun s :=
-    ⟨⟨s.1 x₀, mem_singleton_iff.mpr (s.2 x₀)⟩,
-      hp.apply_mem_fixedPoints_of_leftInverse x₀ s.1 s.2⟩
+    ⟨⟨s.val x₀, mem_singleton_iff.mpr (s.property x₀)⟩,
+      hp.apply_mem_fixedPoints_of_leftInverse x₀ s.val s.property⟩
   invFun f :=
     let h := hp.existsUnique_section_of_mem_fixedPoints x₀ f
     ⟨h.choose, fun x ↦ congr_fun h.choose_spec.1.2 x⟩
@@ -674,12 +683,12 @@ noncomputable def IsCoveringMap.sectionEquivFixedPoints (hp : IsCoveringMap p) (
     refine Subtype.ext (DFunLike.ext _ _ fun x ↦ ?_)
     let f₀ : @MulAction.fixedPoints (FundamentalGroup X x₀) (p ⁻¹' {x₀}) _
         (hp.fundamentalGroupMulAction x₀) :=
-      ⟨⟨s.1 x₀, mem_singleton_iff.mpr (s.2 x₀)⟩,
-        hp.apply_mem_fixedPoints_of_leftInverse x₀ s.1 s.2⟩
+      ⟨⟨s.val x₀, mem_singleton_iff.mpr (s.property x₀)⟩,
+        hp.apply_mem_fixedPoints_of_leftInverse x₀ s.val s.property⟩
     have hspec := (hp.existsUnique_section_of_mem_fixedPoints x₀ f₀).choose_spec.1
     exact congr_fun (hp.eq_of_leftInverse_of_apply_eq
-      (ContinuousMap.continuous _) s.1.continuous
-      (fun y ↦ congr_fun hspec.2 y) s.2 hspec.1) x
+      (ContinuousMap.continuous _) s.val.continuous
+      (fun y ↦ congr_fun hspec.2 y) s.property hspec.1) x
   right_inv f := by
     ext1; ext1
     exact (hp.existsUnique_section_of_mem_fixedPoints x₀ f).choose_spec.1.1
@@ -688,13 +697,13 @@ noncomputable def IsCoveringMap.sectionEquivFixedPoints (hp : IsCoveringMap p) (
 @[simp, grind =]
 theorem IsCoveringMap.coe_sectionEquivFixedPoints_apply (hp : IsCoveringMap p) (x₀ : X)
     (s : { s : C(X, E) // ∀ x, p (s x) = x }) :
-    ((hp.sectionEquivFixedPoints x₀ s).1 : E) = s.1 x₀ :=
+    ((hp.sectionEquivFixedPoints x₀ s).val : E) = s.val x₀ :=
   rfl
 
 /-- Underlying fiber-point evaluation of `IsCoveringMap.sectionEquivFixedPoints`. -/
 theorem IsCoveringMap.sectionEquivFixedPoints_apply_val (hp : IsCoveringMap p) (x₀ : X)
     (s : { s : C(X, E) // ∀ x, p (s x) = x }) :
-    (hp.sectionEquivFixedPoints x₀ s).1 = ⟨s.1 x₀, mem_singleton_iff.mpr (s.2 x₀)⟩ :=
+    (hp.sectionEquivFixedPoints x₀ s).val = ⟨s.val x₀, mem_singleton_iff.mpr (s.property x₀)⟩ :=
   rfl
 
 /-- Basepoint value of the continuous section produced by `(sectionEquivFixedPoints x₀).symm`. -/
@@ -702,7 +711,7 @@ theorem IsCoveringMap.sectionEquivFixedPoints_apply_val (hp : IsCoveringMap p) (
 theorem IsCoveringMap.sectionEquivFixedPoints_symm_apply_apply (hp : IsCoveringMap p) (x₀ : X)
     (f : @MulAction.fixedPoints (FundamentalGroup X x₀) (p ⁻¹' {x₀}) _
       (hp.fundamentalGroupMulAction x₀)) :
-    ((hp.sectionEquivFixedPoints x₀).symm f).1 x₀ = f.1.1 :=
+    ((hp.sectionEquivFixedPoints x₀).symm f).val x₀ = f.val.val :=
   (hp.existsUnique_section_of_mem_fixedPoints x₀ f).choose_spec.1.1
 
 /-- If the monodromy representation `hp.monodromyPerm x₀` of a covering map `p : E → X` over a
@@ -717,16 +726,16 @@ theorem IsCoveringMap.isGloballyTrivial_of_monodromyPerm_eq_one (hp : IsCovering
     (hp.sectionEquivFixedPoints x₀).symm ⟨f, fun γ ↦ by
       have h1 : hp.monodromyPerm x₀ γ = 1 := by rw [hmono]; rfl
       exact DFunLike.congr_fun h1 f⟩
-  have hσ_base (f : p ⁻¹' {x₀}) : (σ f).1 x₀ = f.1 :=
+  have hσ_base (f : p ⁻¹' {x₀}) : (σ f).val x₀ = f.val :=
     hp.sectionEquivFixedPoints_symm_apply_apply x₀ _
-  let Φ : X × p ⁻¹' {x₀} → E := fun xf ↦ (σ xf.2).1 xf.1
+  let Φ : X × p ⁻¹' {x₀} → E := fun xf ↦ (σ xf.2).val xf.1
   have hΦ_cont : Continuous Φ :=
-    continuous_prod_of_discrete_right.mpr fun f ↦ (σ f).1.continuous
+    continuous_prod_of_discrete_right.mpr fun f ↦ (σ f).val.continuous
   have hΦ_open : IsOpenMap Φ := by
     rw [isOpenMap_iff_nhds_le]
     rintro ⟨x, f⟩ S hS
-    have hop_f : IsOpenMap ((σ f).1 : X → E) :=
-      (hp.isOpenEmbedding_of_leftInverse (σ f).1.continuous (σ f).2).isOpenMap
+    have hop_f : IsOpenMap ((σ f).val : X → E) :=
+      (hp.isOpenEmbedding_of_leftInverse (σ f).val.continuous (σ f).property).isOpenMap
     obtain ⟨U, hU, V, hV, hUV⟩ := mem_nhds_prod_iff.mp (Filter.mem_map.mp hS)
     have hfV : f ∈ V := mem_of_mem_nhds hV
     refine Filter.mem_of_superset (hop_f.image_mem_nhds hU) ?_
@@ -735,14 +744,14 @@ theorem IsCoveringMap.isGloballyTrivial_of_monodromyPerm_eq_one (hp : IsCovering
   have hΦ_inj : Injective Φ := by
     rintro ⟨x₁, f₁⟩ ⟨x₂, f₂⟩ heq
     have hx : x₁ = x₂ := by
-      have hp1 : p (Φ (x₁, f₁)) = x₁ := (σ f₁).2 x₁
-      have hp2 : p (Φ (x₂, f₂)) = x₂ := (σ f₂).2 x₂
+      have hp1 : p (Φ (x₁, f₁)) = x₁ := (σ f₁).property x₁
+      have hp2 : p (Φ (x₂, f₂)) = x₂ := (σ f₂).property x₂
       rw [← hp1, ← hp2, heq]
     subst hx
     refine Prod.ext rfl (Subtype.ext ?_)
     rw [← hσ_base f₁, ← hσ_base f₂]
     exact congr_fun (hp.eq_of_leftInverse_of_apply_eq
-      (σ f₁).1.continuous (σ f₂).1.continuous (σ f₁).2 (σ f₂).2 heq) x₀
+      (σ f₁).val.continuous (σ f₂).val.continuous (σ f₁).property (σ f₂).property heq) x₀
   have hΦ_surj : Surjective Φ := by
     intro e
     obtain ⟨⟨e', he'_path⟩, he'_proj⟩ := hp.comp_subtypeVal_pathComponent_surjective e x₀
@@ -752,11 +761,11 @@ theorem IsCoveringMap.isGloballyTrivial_of_monodromyPerm_eq_one (hp : IsCovering
     rw [mem_pathComponent_iff] at he'_path
     obtain ⟨Γ⟩ := he'_path.symm
     let γ : Path x₀ (p e) := (Γ.map hp.continuous).cast he'_proj.symm rfl
-    have hfn_eq : (fun t : unitInterval ↦ (σ f).1 (γ t)) = fun t ↦ Γ t := by
-      refine hp.eq_of_comp_eq ((σ f).1.continuous.comp γ.continuous) Γ.continuous ?_
+    have hfn_eq : (fun t : unitInterval ↦ (σ f).val (γ t)) = fun t ↦ Γ t := by
+      refine hp.eq_of_comp_eq ((σ f).val.continuous.comp γ.continuous) Γ.continuous ?_
         (0 : unitInterval) ?_
       · ext t
-        exact (σ f).2 (γ t)
+        exact (σ f).property (γ t)
       · rw [γ.source, Γ.source, hσ_base f]
     have h1 := congr_fun hfn_eq 1
     rwa [γ.target, Γ.target] at h1
@@ -768,19 +777,19 @@ theorem IsCoveringMap.isGloballyTrivial_of_monodromyPerm_eq_one (hp : IsCovering
   change (HΦ.symm e).1 = p e
   have happeq : Φ (HΦ.symm e) = e := HΦ.apply_symm_apply e
   conv_rhs => rw [← happeq]
-  exact ((σ (HΦ.symm e).2).2 (HΦ.symm e).1).symm
+  exact ((σ (HΦ.symm e).2).property (HΦ.symm e).1).symm
 
 /-- If every point in the fiber `p ⁻¹' {x₀}` of a covering map `p : E → X` over a path-connected,
 locally path-connected base `X` lies on a continuous global section, then
 `hp.monodromyPerm x₀ = 1`. -/
 theorem IsCoveringMap.monodromyPerm_eq_one_of_forall_exists_section (hp : IsCoveringMap p) (x₀ : X)
-    (hsec : ∀ e : p ⁻¹' {x₀}, ∃ s : C(X, E), (∀ x, p (s x) = x) ∧ s x₀ = e.1) :
+    (hsec : ∀ e : p ⁻¹' {x₀}, ∃ s : C(X, E), (∀ x, p (s x) = x) ∧ s x₀ = e.val) :
     hp.monodromyPerm x₀ = 1 := by
   let _ := hp.fundamentalGroupMulAction x₀
   ext γ e
   obtain ⟨s, hs, hse⟩ := hsec e
-  have hfix := (hp.sectionEquivFixedPoints x₀ ⟨s, hs⟩).2 γ
-  have heq : (hp.sectionEquivFixedPoints x₀ ⟨s, hs⟩).1 = e := Subtype.ext hse
+  have hfix := (hp.sectionEquivFixedPoints x₀ ⟨s, hs⟩).property γ
+  have heq : (hp.sectionEquivFixedPoints x₀ ⟨s, hs⟩).val = e := Subtype.ext hse
   rw [heq] at hfix
   exact Subtype.ext_iff.mp hfix
 
@@ -790,8 +799,8 @@ theorem IsCoveringMap.isGloballyTrivial_iff_monodromyPerm_eq_one (hp : IsCoverin
     IsGloballyTrivial p ↔ hp.monodromyPerm x₀ = 1 := by
   refine ⟨fun htriv ↦ hp.monodromyPerm_eq_one_of_forall_exists_section x₀ fun e ↦ ?_,
     hp.isGloballyTrivial_of_monodromyPerm_eq_one x₀⟩
-  obtain ⟨s, ⟨hs_proj, hs_eval⟩, -⟩ := htriv.forall_existsUnique_section e.1
-  have he : p e.1 = x₀ := e.2
+  obtain ⟨s, ⟨hs_proj, hs_eval⟩, -⟩ := htriv.forall_existsUnique_section e.val
+  have he : p e.val = x₀ := e.property
   rw [he] at hs_eval
   exact ⟨s, hs_proj, hs_eval⟩
 
@@ -803,8 +812,8 @@ theorem IsCoveringMap.isGloballyTrivial_iff_forall_existsUnique_section (hp : Is
   refine ⟨fun htriv e ↦ htriv.forall_existsUnique_section e, fun hall ↦ ?_⟩
   refine hp.isGloballyTrivial_of_monodromyPerm_eq_one x₀
     (hp.monodromyPerm_eq_one_of_forall_exists_section x₀ fun e ↦ ?_)
-  obtain ⟨s, ⟨hs_proj, hs_eval⟩, -⟩ := hall e.1
-  have he : p e.1 = x₀ := e.2
+  obtain ⟨s, ⟨hs_proj, hs_eval⟩, -⟩ := hall e.val
+  have he : p e.val = x₀ := e.property
   rw [he] at hs_eval
   exact ⟨s, hs_proj, hs_eval⟩
 
@@ -902,7 +911,7 @@ theorem not_exists_continuous_leftInverse_nsmul_two_addCircle :
   have hcov : IsCoveringMap ((↑) : ℝ → AddCircle (1 : ℝ)) := AddCircle.isCoveringMap_coe (1 : ℝ)
   let γ : C(I, AddCircle (1 : ℝ)) :=
     ⟨fun t : I ↦ s ((t : ℝ) : AddCircle (1 : ℝ)),
-      hs.comp ((AddCircle.continuous_mk' (1 : ℝ)).comp continuous_subtype_val)⟩
+      hs.comp ((AddCircle.continuous_mk' (1 : ℝ)).comp continuous_subtypeVal)⟩
   obtain ⟨r₀, hr₀⟩ := QuotientAddGroup.mk_surjective (γ 0)
   obtain ⟨f, hf_lifts, _⟩ := hcov.exists_path_lifts γ r₀ hr₀.symm
   have hf_coe (t : I) : (f t : AddCircle (1 : ℝ)) = s ((t : ℝ) : AddCircle (1 : ℝ)) :=
@@ -916,7 +925,7 @@ theorem not_exists_continuous_leftInverse_nsmul_two_addCircle :
     exact hps ((t : ℝ) : AddCircle (1 : ℝ))
   let g : I → AddSubgroup.zmultiples (1 : ℝ) := fun t ↦ ⟨(2 : ℝ) * f t - (t : ℝ), hdiff_mem t⟩
   have hg_cont : Continuous g :=
-    ((continuous_const.mul f.continuous).sub continuous_subtype_val).subtype_mk hdiff_mem
+    ((continuous_const.mul f.continuous).sub continuous_subtypeVal).subtype_mk hdiff_mem
   have hg_eq : (g 1 : ℝ) = (g 0 : ℝ) :=
     congr_arg Subtype.val (isPreconnected_univ.constant hg_cont.continuousOn trivial trivial)
   dsimp only [g] at hg_eq

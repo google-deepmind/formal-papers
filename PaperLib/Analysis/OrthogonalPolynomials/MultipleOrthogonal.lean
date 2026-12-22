@@ -665,7 +665,7 @@ private lemma natDegree_polyOfCoeffs_lt {d : ℕ} (c : Fin d → ℝ) (h : polyO
 
 private lemma eq_polyOfCoeffs_of_natDegree_lt {d : ℕ} {Q : ℝ[X]}
     (hQ : Q ≠ 0 → Q.natDegree < d) :
-    Q = polyOfCoeffs d (fun i ↦ Q.coeff i.1) := by
+    Q = polyOfCoeffs d (fun i ↦ Q.coeff i.val) := by
   ext k
   by_cases hk : k < d
   · rw [coeff_polyOfCoeffs_of_lt _ hk]
@@ -751,7 +751,7 @@ theorem IsMonicTypeIIOn.eq_of_isMonicTypeIIOn {r : ℕ} {s : Set ℝ} {w : Fin r
 
 private noncomputable def typeIIMomentLinearMap {r : ℕ} (s : Set ℝ) (w : Fin r → ℝ → ℝ)
     (n : Fin r → ℕ) : (Fin (multiIndexNorm n) → ℝ) →ₗ[ℝ] ((j : Fin r) → Fin (n j) → ℝ) where
-  toFun c j m := ∑ i : Fin (multiIndexNorm n), c i * ∫ x in s, x ^ (i.1 + m.1) * w j x
+  toFun c j m := ∑ i : Fin (multiIndexNorm n), c i * ∫ x in s, x ^ (i.val + m.val) * w j x
   map_add' c₁ c₂ := by ext j m; simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib]
   map_smul' a c := by
     ext j m; simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
@@ -759,7 +759,7 @@ private noncomputable def typeIIMomentLinearMap {r : ℕ} (s : Set ℝ) (w : Fin
 
 private noncomputable def typeIMomentLinearMap {r : ℕ} (s : Set ℝ) (w : Fin r → ℝ → ℝ)
     (n : Fin r → ℕ) : (((j : Fin r) → Fin (n j) → ℝ)) →ₗ[ℝ] (Fin (multiIndexNorm n) → ℝ) where
-  toFun b i := ∑ j : Fin r, ∑ m : Fin (n j), b j m * ∫ x in s, x ^ (i.1 + m.1) * w j x
+  toFun b i := ∑ j : Fin r, ∑ m : Fin (n j), b j m * ∫ x in s, x ^ (i.val + m.val) * w j x
   map_add' b₁ b₂ := by ext i; simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib]
   map_smul' a b := by
     ext i; simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
@@ -777,7 +777,7 @@ private lemma moment_bilinear_pairing {r : ℕ} (s : Set ℝ) (w : Fin r → ℝ
       ∑ j : Fin r, ∑ m : Fin (n j), b j m * typeIIMomentLinearMap s w n c j m := by
   simp only [typeIMomentLinearMap, typeIIMomentLinearMap, LinearMap.coe_mk, AddHom.coe_mk]
   trans ∑ i : Fin (multiIndexNorm n), ∑ j : Fin r, ∑ m : Fin (n j),
-      c i * (b j m * ∫ x in s, x ^ (i.1 + m.1) * w j x)
+      c i * (b j m * ∫ x in s, x ^ (i.val + m.val) * w j x)
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -845,7 +845,7 @@ private lemma integrableOn_and_integral_polyOfCoeffs_mul_pow {r : ℕ} {s : Set 
       ∫ x in s, (polyOfCoeffs (multiIndexNorm n) c).eval x * x ^ k * w j x =
         typeIIMomentLinearMap s w n c j ⟨k, hk⟩ := by
   have hfun : (fun x ↦ (polyOfCoeffs (multiIndexNorm n) c).eval x * x ^ k * w j x) =
-      fun x ↦ ∑ i : Fin (multiIndexNorm n), c i * (x ^ (i.1 + k) * w j x) := by
+      fun x ↦ ∑ i : Fin (multiIndexNorm n), c i * (x ^ (i.val + k) * w j x) := by
     ext x
     rw [eval_polyOfCoeffs, Finset.sum_mul, Finset.sum_mul]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -853,8 +853,8 @@ private lemma integrableOn_and_integral_polyOfCoeffs_mul_pow {r : ℕ} {s : Set 
     ring
   rw [hfun]
   have hint : ∀ i ∈ (Finset.univ : Finset (Fin (multiIndexNorm n))),
-      MeasureTheory.IntegrableOn (fun x ↦ c i * (x ^ (i.1 + k) * w j x)) s :=
-    fun i _ ↦ (hMom j (i.1 + k) (Nat.add_lt_add i.isLt hk)).const_mul (c i)
+      MeasureTheory.IntegrableOn (fun x ↦ c i * (x ^ (i.val + k) * w j x)) s :=
+    fun i _ ↦ (hMom j (i.val + k) (Nat.add_lt_add i.isLt hk)).const_mul (c i)
   refine ⟨MeasureTheory.integrable_finsetSum _ hint, ?_⟩
   rw [MeasureTheory.integral_finsetSum _ hint]
   simp only [typeIIMomentLinearMap, LinearMap.coe_mk, AddHom.coe_mk,
@@ -872,10 +872,10 @@ private lemma integrableOn_and_integral_pow_mul_typeILinearForm_polyOfCoeffs {r 
   have hcomp : ∀ j : Fin r,
       MeasureTheory.IntegrableOn (fun x ↦ x ^ k * ((polyOfCoeffs (n j) (b j)).eval x * w j x)) s ∧
         ∫ x in s, x ^ k * ((polyOfCoeffs (n j) (b j)).eval x * w j x) =
-          ∑ m : Fin (n j), b j m * ∫ x in s, x ^ (k + m.1) * w j x := by
+          ∑ m : Fin (n j), b j m * ∫ x in s, x ^ (k + m.val) * w j x := by
     intro j
     have hfun : (fun x ↦ x ^ k * ((polyOfCoeffs (n j) (b j)).eval x * w j x)) =
-        fun x ↦ ∑ m : Fin (n j), b j m * (x ^ (k + m.1) * w j x) := by
+        fun x ↦ ∑ m : Fin (n j), b j m * (x ^ (k + m.val) * w j x) := by
       ext x
       rw [eval_polyOfCoeffs, Finset.sum_mul, Finset.mul_sum]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
@@ -883,8 +883,8 @@ private lemma integrableOn_and_integral_pow_mul_typeILinearForm_polyOfCoeffs {r 
       ring
     rw [hfun]
     have hint : ∀ m ∈ (Finset.univ : Finset (Fin (n j))),
-        MeasureTheory.IntegrableOn (fun x ↦ b j m * (x ^ (k + m.1) * w j x)) s :=
-      fun m _ ↦ (hMom j (k + m.1) (Nat.add_lt_add hk m.isLt)).const_mul (b j m)
+        MeasureTheory.IntegrableOn (fun x ↦ b j m * (x ^ (k + m.val) * w j x)) s :=
+      fun m _ ↦ (hMom j (k + m.val) (Nat.add_lt_add hk m.isLt)).const_mul (b j m)
     refine ⟨MeasureTheory.integrable_finsetSum _ hint, ?_⟩
     rw [MeasureTheory.integral_finsetSum _ hint]
     simp only [MeasureTheory.integral_const_mul]
@@ -908,11 +908,11 @@ private lemma typeIIMomentLinearMap_injective_iff_trivial {r : ℕ} {s : Set ℝ
   constructor
   · intro hinj Q hQ ho
     have hQeq := eq_polyOfCoeffs_of_natDegree_lt hQ
-    let c : Fin (multiIndexNorm n) → ℝ := fun i ↦ Q.coeff i.1
+    let c : Fin (multiIndexNorm n) → ℝ := fun i ↦ Q.coeff i.val
     have hLc : typeIIMomentLinearMap s w n c = 0 := by
       ext j m
       rw [← (integrableOn_and_integral_polyOfCoeffs_mul_pow hMom c j m.isLt).2, ← hQeq]
-      exact ho j m.1 m.isLt
+      exact ho j m.val m.isLt
     have hc0 : c = 0 := hinj (by simpa using hLc)
     rw [hQeq]
     change polyOfCoeffs (multiIndexNorm n) c = 0
@@ -928,7 +928,7 @@ private lemma typeIIMomentLinearMap_injective_iff_trivial {r : ℕ} {s : Set ℝ
       exact congrFun (congrFun hc j) ⟨k, hk⟩
     ext i
     rw [← coeff_polyOfCoeffs_of_lt c i.isLt]
-    change Q.coeff i.1 = 0
+    change Q.coeff i.val = 0
     simp [hQ0]
 
 private lemma typeIMomentLinearMap_injective_iff_trivial {r : ℕ} {s : Set ℝ}
@@ -940,7 +940,7 @@ private lemma typeIMomentLinearMap_injective_iff_trivial {r : ℕ} {s : Set ℝ}
         (∀ k < multiIndexNorm n, ∫ x in s, x ^ k * typeILinearForm w B x = 0) → B = 0 := by
   constructor
   · intro hinj B hB ho
-    let b : (j : Fin r) → Fin (n j) → ℝ := fun j m ↦ (B j).coeff m.1
+    let b : (j : Fin r) → Fin (n j) → ℝ := fun j m ↦ (B j).coeff m.val
     have hBeq : B = fun j ↦ polyOfCoeffs (n j) (b j) := by
       ext j : 1
       exact eq_polyOfCoeffs_of_natDegree_lt fun hne ↦ Nat.lt_of_succ_le (hB j hne)
@@ -948,7 +948,7 @@ private lemma typeIMomentLinearMap_injective_iff_trivial {r : ℕ} {s : Set ℝ}
       ext i
       rw [← (integrableOn_and_integral_pow_mul_typeILinearForm_polyOfCoeffs hMom b i.isLt).2,
         ← hBeq]
-      exact ho i.1 i.isLt
+      exact ho i.val i.isLt
     have hb0 : b = 0 := hinj (by simpa using hLb)
     rw [hBeq, hb0]
     ext j : 1
@@ -966,7 +966,7 @@ private lemma typeIMomentLinearMap_injective_iff_trivial {r : ℕ} {s : Set ℝ}
       exact congrFun hb ⟨k, hk⟩
     ext j m
     rw [← coeff_polyOfCoeffs_of_lt (b j) m.isLt]
-    change (B j).coeff m.1 = 0
+    change (B j).coeff m.val = 0
     simp [hB0]
 
 /-- Linear-algebraic characterization of Type-II normality: under finite moments of orders
@@ -1005,7 +1005,7 @@ theorem existsUnique_isMonicTypeIIOn_iff {r : ℕ} {s : Set ℝ} {w : Fin r → 
     have hsurj : Function.Surjective (typeIIMomentLinearMap s w n) :=
       (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
         (finrank_coeff_eq_finrank_pi n)).mp hinj
-    obtain ⟨c, hc⟩ := hsurj (fun j m ↦ -∫ x in s, x ^ (multiIndexNorm n + m.1) * w j x)
+    obtain ⟨c, hc⟩ := hsurj (fun j m ↦ -∫ x in s, x ^ (multiIndexNorm n + m.val) * w j x)
     let P := X ^ multiIndexNorm n + polyOfCoeffs (multiIndexNorm n) c
     obtain ⟨hmon, hdeg⟩ := monic_add_of_natDegree_lt (monic_X_pow (multiIndexNorm n))
       (natDegree_X_pow (multiIndexNorm n)) (natDegree_polyOfCoeffs_lt c)
@@ -1041,7 +1041,7 @@ theorem existsUnique_isNormalTypeIOn_iff {r : ℕ} {s : Set ℝ} {w : Fin r → 
         (∀ k < multiIndexNorm n, ∫ x in s, x ^ k * typeILinearForm w B x = 0) → B = 0 := by
   constructor
   · rintro ⟨A₀, hA₀, huniq⟩ B hB ho
-    let b : (j : Fin r) → Fin (n j) → ℝ := fun j m ↦ (B j).coeff m.1
+    let b : (j : Fin r) → Fin (n j) → ℝ := fun j m ↦ (B j).coeff m.val
     have hBeq : B = fun j ↦ polyOfCoeffs (n j) (b j) := by
       ext j : 1
       exact eq_polyOfCoeffs_of_natDegree_lt fun hne ↦ Nat.lt_of_succ_le (hB j hne)
@@ -1084,7 +1084,7 @@ theorem existsUnique_isNormalTypeIOn_iff {r : ℕ} {s : Set ℝ} {w : Fin r → 
     have hsurj : Function.Surjective (typeIMomentLinearMap s w n) :=
       (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
         (finrank_coeff_eq_finrank_pi n).symm).mp hinj
-    obtain ⟨b, hb⟩ := hsurj (fun i ↦ if i.1 = multiIndexNorm n - 1 then 1 else 0)
+    obtain ⟨b, hb⟩ := hsurj (fun i ↦ if i.val = multiIndexNorm n - 1 then 1 else 0)
     let A : Fin r → ℝ[X] := fun j ↦ polyOfCoeffs (n j) (b j)
     have hA : IsNormalTypeIOn s w n A := by
       refine

@@ -36,6 +36,12 @@ signatures.
   `SimpleGraph.superEdgeMagicInterval_eq_Icc`, `SimpleGraph.edgeMagicInterval_eq_Icc`,
   `SimpleGraph.mem_superEdgeMagicValences_iff_exists`,
   `SimpleGraph.mem_edgeMagicValences_iff_exists`.
+
+## References
+
+* Yukio Takahashi, Francesc A. Muntaner-Batle, Rikio Ichishima, *Some results concerning the
+  valences of (super) edge-magic graphs*, arXiv:2306.15986 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -91,7 +97,7 @@ private lemma sum_dart_snd_eq_sum_dart_fst [Fintype V] [DecidableRel G.Adj] (f :
 
 private lemma sum_edgeSet_add_eq_sum_ncard_neighborSet_mul [Fintype V] [Fintype G.edgeSet]
     (f : V → ℕ) :
-    ∑ e : G.edgeSet, Sym2.lift ⟨fun u v ↦ f u + f v, fun _ _ ↦ Nat.add_comm _ _⟩ e.1 =
+    ∑ e : G.edgeSet, Sym2.lift ⟨fun u v ↦ f u + f v, fun _ _ ↦ Nat.add_comm _ _⟩ e.val =
       ∑ u : V, (G.neighborSet u).ncard * f u := by
   classical
   let eSum : Sym2 V → ℕ := Sym2.lift ⟨fun u v ↦ f u + f v, fun _ _ ↦ Nat.add_comm _ _⟩
@@ -105,7 +111,7 @@ private lemma sum_edgeSet_add_eq_sum_ncard_neighborSet_mul [Fintype V] [Fintype 
       Finset.filter_eq_empty_iff.mpr fun d _ hd ↦ he (mem_edgeFinset.mpr (hd ▸ d.edge_mem))
     rw [hempty, Finset.sum_empty]
   have h3 : ∑ e ∈ G.edgeFinset, ∑ d ∈ Finset.univ.filter (fun d : G.Dart ↦ d.edge = e),
-      eSum d.edge = 2 * ∑ e : G.edgeSet, eSum e.1 := by
+      eSum d.edge = 2 * ∑ e : G.edgeSet, eSum e.val := by
     have hfib : ∀ e ∈ G.edgeFinset,
         ∑ d ∈ Finset.univ.filter (fun d : G.Dart ↦ d.edge = e), eSum d.edge = 2 * eSum e := by
       intro e he
@@ -118,13 +124,13 @@ private lemma sum_edgeSet_add_eq_sum_ncard_neighborSet_mul [Fintype V] [Fintype 
     calc ∑ e ∈ G.edgeFinset, ∑ d ∈ Finset.univ.filter (fun d : G.Dart ↦ d.edge = e), eSum d.edge
         = ∑ e ∈ G.edgeFinset, 2 * eSum e := Finset.sum_congr rfl hfib
       _ = 2 * ∑ e ∈ G.edgeFinset, eSum e := by rw [← Finset.mul_sum]
-      _ = 2 * ∑ e : G.edgeSet, eSum e.1 := by
+      _ = 2 * ∑ e : G.edgeSet, eSum e.val := by
           congr 1
           rw [← Finset.sum_subtype G.edgeFinset (fun _ ↦ mem_edgeFinset)]
   have hsum : ∑ d : G.Dart, (f d.fst + f d.snd) = 2 * ∑ u : V, (G.neighborSet u).ncard * f u := by
     rw [Finset.sum_add_distrib, sum_dart_snd_eq_sum_dart_fst,
       sum_dart_fst_eq_sum_ncard_neighborSet, two_mul]
-  change ∑ e : G.edgeSet, eSum e.1 = _
+  change ∑ e : G.edgeSet, eSum e.val = _
   omega
 
 /-- Handshaking lemma without `[DecidableRel G.Adj]`: the sum of `(G.neighborSet u).ncard` equals
@@ -151,9 +157,9 @@ theorem IsEdgeMagicLabeling.ncard_edgeSet_mul_valence_eq [Fintype V]
   have hcard : G.edgeSet.ncard = Fintype.card G.edgeSet := by
     rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
   have hsum : ∑ e : G.edgeSet, (Sym2.lift ⟨fun u v ↦ f (.inl u) + f (.inl v),
-      fun _ _ ↦ Nat.add_comm _ _⟩ e.1 + f (.inr e)) = G.edgeSet.ncard * k := by
+      fun _ _ ↦ Nat.add_comm _ _⟩ e.val + f (.inr e)) = G.edgeSet.ncard * k := by
     have hconst : ∀ e : G.edgeSet, Sym2.lift ⟨fun u v ↦ f (.inl u) + f (.inl v),
-        fun _ _ ↦ Nat.add_comm _ _⟩ e.1 + f (.inr e) = k := fun ⟨e, he⟩ ↦ by
+        fun _ _ ↦ Nat.add_comm _ _⟩ e.val + f (.inr e) = k := fun ⟨e, he⟩ ↦ by
       induction e using Sym2.ind with | _ u v => exact hf.edge_sum (u := u) (v := v) he
     rw [Finset.sum_congr rfl fun e _ ↦ hconst e, Finset.sum_const, Finset.card_univ,
       smul_eq_mul, hcard]

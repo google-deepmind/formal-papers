@@ -50,6 +50,11 @@ Structural and symmetry theory for `SimpleGraph.intLineGraph` (imported from
   `Int.not_exists_periodic_signReversing_two_two`,
   `Int.not_exists_periodic_signReversing_three_one`,
   `Int.not_exists_periodic_signReversing_four_four`.
+
+## References
+
+* Eyal Neuman, Sturmius Tuschmann, *Stochastic Games on Large Sparse Graphs*, arXiv:2602.15557
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

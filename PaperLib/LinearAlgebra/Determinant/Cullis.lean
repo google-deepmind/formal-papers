@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Order.Hom.PowersetCard
 
-import PaperLib.LinearAlgebra.Determinant.LaplaceExpansion
 import Mathlib.Algebra.Polynomial.BigOperators
+import TauCeti.Order.Hom.PowersetCard
 
 /-!
 # Cullis's Rectangular Determinant
@@ -53,6 +53,11 @@ sum `∑ i : Fin n, (-1 : R) ^ (i : ℕ) * A i 0`.
   `Matrix.cullisDet_stdInjective_fin_three_two_ne_zero`,
   `Matrix.cullisDet_snocOnes_stdInjective_odd_witness`,
   `Matrix.cullisDet_snocOnes_stdInjective_even_witness`.
+
+## References
+
+* Alexander Guterman, Andrey Yurkov, *Linear varieties and matroids with applications to the
+  Cullis' determinant*, arXiv:2512.21098 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -109,6 +114,23 @@ private lemma card_filter_lt_orderEmbOfFin {m p : ℕ} (U : Set.powersetCard (Fi
   rw [himg, Finset.card_image_of_injective _ (U.val.orderEmbOfFin U.prop).injective,
     Fin.card_filter_val_lt, Nat.min_eq_right (Nat.le_of_lt q.isLt)]
 
+private lemma sign_fin_eq_neg_one_pow_sum {n k : ℕ} (s : Set.powersetCard (Fin n) k) :
+    Set.powersetCard.sign s = (-1 : ℤˣ) ^ (∑ x ∈ s.val, (x : ℕ) + ∑ a : Fin k, (a : ℕ)) := by
+  rw [Set.powersetCard.sign_fin_eq_neg_one_pow_add, Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ i),
+    Finset.sum_range_id]
+
+private lemma sign_fin_eq_one_of_forall_mem_iff_lt {n k : ℕ} (s : Set.powersetCard (Fin n) k)
+    (hs : ∀ i : Fin n, i ∈ s.val ↔ (i : ℕ) < k) :
+    Set.powersetCard.sign s = 1 := by
+  have hkn : k ≤ n := by simpa [s.prop] using Finset.card_le_univ s.val
+  have hsum : ∑ x ∈ s.val, (x : ℕ) = k * (k - 1) / 2 := by
+    rw [← Finset.sum_range_id, ← Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ i)]
+    refine Finset.sum_bij (fun x hx ↦ ⟨x.val, (hs x).mp hx⟩) (fun _ _ ↦ Finset.mem_univ _)
+      (fun _ _ _ _ h ↦ Fin.ext (congrArg (Fin.val (n := k)) h)) ?_ (fun _ _ ↦ rfl)
+    intro a _
+    exact ⟨⟨a.val, lt_of_lt_of_le a.isLt hkn⟩, (hs _).mpr a.isLt, Fin.ext rfl⟩
+  rw [Set.powersetCard.sign_fin, hsum, Nat.sub_self, pow_zero]
+
 /-! ### 1. Definition and basic properties -/
 
 section Defs
@@ -137,7 +159,7 @@ theorem cullisDet_self_eq_det {n : ℕ} (A : Matrix (Fin n) (Fin n) R) :
     Subtype.ext (Finset.eq_univ_of_card c.val (by simp))
   rw [cullisDet_def, Finset.sum_eq_single u (fun c _ hc ↦ absurd (hu c) hc) (by simp)]
   have hsign : Set.powersetCard.sign u = 1 :=
-    Set.powersetCard.sign_eq_one_of_forall_mem_iff_lt u fun i ↦ by simp [u, i.isLt]
+    sign_fin_eq_one_of_forall_mem_iff_lt u fun i ↦ by simp [u, i.isLt]
   have hemb : ⇑(u.val.orderEmbOfFin u.prop) = id :=
     (Finset.orderEmbOfFin_unique u.prop (fun _ ↦ Finset.mem_univ _) strictMono_id).symm
   rw [hsign, Units.val_one, one_zsmul]
@@ -150,9 +172,10 @@ theorem cullisDet_zero_cols {n : ℕ} (A : Matrix (Fin n) (Fin 0) R) :
   let e0 : Set.powersetCard (Fin n) 0 := ⟨∅, Finset.card_empty⟩
   have he0 : ∀ c : Set.powersetCard (Fin n) 0, c = e0 := fun c ↦
     Subtype.ext (Finset.card_eq_zero.mp c.prop)
-  rw [cullisDet_def, Finset.sum_eq_single e0 (fun c _ hc ↦ absurd (he0 c) hc) (by simp)]
+  rw [cullisDet_def, Finset.sum_eq_single e0 (fun c _ hc ↦ absurd (he0 c) hc)
+    (fun h ↦ absurd (Finset.mem_univ e0) h)]
   have hsign : Set.powersetCard.sign e0 = 1 := by
-    rw [Set.powersetCard.sign_eq_neg_one_pow_sum]; simp [e0]
+    rw [Set.powersetCard.sign_fin]; simp [e0]
   rw [hsign, Units.val_one, one_zsmul, Matrix.det_isEmpty]
 
 /-- When `n < k`, there are no `k`-element row subsets of `Fin n`, so Cullis's determinant
@@ -160,7 +183,9 @@ vanishes. -/
 theorem cullisDet_of_lt {n k : ℕ} (h : n < k) (A : Matrix (Fin n) (Fin k) R) :
     A.cullisDet = 0 := by
   have hempty : IsEmpty (Set.powersetCard (Fin n) k) := by
-    rw [← not_nonempty_iff, Set.powersetCard.nonempty_iff, Fintype.card_fin]; omega
+    rw [← not_nonempty_iff, Set.powersetCard.nonempty_iff, ENat.card_eq_coe_fintype_card,
+      Fintype.card_fin, Nat.cast_le]
+    omega
   rw [cullisDet_def, Fintype.sum_empty]
 
 /-- For an `n × 1` column matrix, Cullis's determinant is the alternating row sum
@@ -169,8 +194,8 @@ theorem cullisDet_one_col {n : ℕ} (A : Matrix (Fin n) (Fin 1) R) :
     A.cullisDet = ∑ i : Fin n, (-1 : R) ^ (i : ℕ) * A i 0 := by
   rw [cullisDet_def, ← Equiv.sum_comp (Set.powersetCard.ofSingleton (α := Fin n))]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hsign : Set.powersetCard.sign (Set.powersetCard.ofSingleton i) = (-1 : ℤˣ) ^ (i : ℕ) :=
-    Set.powersetCard.sign_singleton i
+  have hsign : Set.powersetCard.sign (Set.powersetCard.ofSingleton i) = (-1 : ℤˣ) ^ (i : ℕ) := by
+    rw [Set.powersetCard.sign_fin]; simp
   change (Set.powersetCard.sign (Set.powersetCard.ofSingleton i) : ℤ) •
       (A.submatrix (({i} : Finset (Fin n)).orderEmbOfFin (Finset.card_singleton i)) id).det = _
   rw [hsign, Matrix.det_fin_one, Matrix.submatrix_apply, id_eq,
@@ -210,9 +235,9 @@ noncomputable def cullisInjPerm {n k : ℕ} (σ : Fin k ↪ Fin n) : Equiv.Perm 
   let c : Set.powersetCard (Fin n) k := Set.powersetCard.ofFinEmb k (Fin n) σ
   let e_range : Set.range σ ≃ c.val :=
     { toFun := fun x ↦
-        ⟨x.1, (Set.powersetCard.mem_ofFinEmb_iff_mem_range k (Fin n) σ x.1).mpr x.2⟩
+        ⟨x.val, (Set.powersetCard.mem_ofFinEmb_iff_mem_range k (Fin n) σ x.val).mpr x.property⟩
       invFun := fun x ↦
-        ⟨x.1, (Set.powersetCard.mem_ofFinEmb_iff_mem_range k (Fin n) σ x.1).mp x.2⟩
+        ⟨x.val, (Set.powersetCard.mem_ofFinEmb_iff_mem_range k (Fin n) σ x.val).mp x.property⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl }
   (σ.toEquivRange.trans e_range).trans (c.val.orderIsoOfFin c.prop).symm.toEquiv
@@ -642,9 +667,9 @@ private noncomputable def eraseValEquiv (n k : ℕ) :
       ⟨i, Finset.notMem_erase i p.1.val⟩⟩
   invFun q :=
     let s : Set.powersetCard (Fin n) (k + 1) :=
-      ⟨insert q.2.1 q.1.val, by
-        rw [Set.powersetCard.mem_iff, Finset.card_insert_of_notMem q.2.2, q.1.prop]⟩
-    (s, (s.val.orderIsoOfFin s.prop).symm ⟨q.2.1, Finset.mem_insert_self _ _⟩)
+      ⟨insert q.2.val q.1.val, by
+        rw [Set.powersetCard.mem_iff, Finset.card_insert_of_notMem q.2.property, q.1.prop]⟩
+    (s, (s.val.orderIsoOfFin s.prop).symm ⟨q.2.val, Finset.mem_insert_self _ _⟩)
   left_inv p := by
     rcases p with ⟨s, r⟩
     set i := s.val.orderEmbOfFin s.prop r
@@ -685,7 +710,7 @@ private lemma orderEmbOfFin_comp_succAbove_eq_erase {n k : ℕ}
 private lemma sign_eraseVal {n k : ℕ} (s : Set.powersetCard (Fin n) (k + 1)) (r : Fin (k + 1)) :
     let q := eraseValEquiv n k (s, r)
     Set.powersetCard.sign s * (-1 : ℤˣ) ^ ((r : ℕ) + k) =
-      (-1 : ℤˣ) ^ ((q.2.1 : ℕ) + (q.1.val.filter (· < q.2.1)).card) *
+      (-1 : ℤˣ) ^ ((q.2.val : ℕ) + (q.1.val.filter (· < q.2.val)).card) *
         Set.powersetCard.sign q.1 := by
   intro q; set i := s.val.orderEmbOfFin s.prop r
   have hsum_s : ∑ x ∈ s.val, (x : ℕ) = (i : ℕ) + ∑ x ∈ q.1.val, (x : ℕ) := by
@@ -694,34 +719,34 @@ private lemma sign_eraseVal {n k : ℕ} (s : Set.powersetCard (Fin n) (k + 1)) (
       (Finset.orderEmbOfFin_mem s.val s.prop r), add_comm]
   have hsum_k : ∑ a : Fin (k + 1), (a : ℕ) = k + ∑ a : Fin k, (a : ℕ) := by
     rw [Fin.sum_univ_castSucc, Fin.val_last, add_comm]; rfl
-  have hr : (q.1.val.filter (· < q.2.1)).card = (r : ℕ) := by
-    have hflt : q.1.val.filter (· < q.2.1) = s.val.filter (· < i) := by
+  have hr : (q.1.val.filter (· < q.2.val)).card = (r : ℕ) := by
+    have hflt : q.1.val.filter (· < q.2.val) = s.val.filter (· < i) := by
       ext x
       simp only [Finset.mem_filter]
       exact ⟨fun ⟨hx, hlt⟩ ↦ ⟨Finset.mem_of_mem_erase hx, hlt⟩,
         fun ⟨hx, hlt⟩ ↦ ⟨Finset.mem_erase.mpr ⟨ne_of_lt hlt, hx⟩, hlt⟩⟩
     rw [hflt]
     exact card_filter_lt_orderEmbOfFin s r
-  rw [Set.powersetCard.sign_eq_neg_one_pow_sum s, Set.powersetCard.sign_eq_neg_one_pow_sum q.1,
+  rw [sign_fin_eq_neg_one_pow_sum s, sign_fin_eq_neg_one_pow_sum q.1,
     hsum_s, hsum_k, ← pow_add, ← pow_add]
   have heq : (i : ℕ) + ∑ x ∈ q.1.val, (x : ℕ) + (k + ∑ a : Fin k, (a : ℕ)) + ((r : ℕ) + k) =
-      (q.2.1 : ℕ) + (q.1.val.filter (· < q.2.1)).card +
+      (q.2.val : ℕ) + (q.1.val.filter (· < q.2.val)).card +
         (∑ x ∈ q.1.val, (x : ℕ) + ∑ a : Fin k, (a : ℕ)) + 2 * k := by
     change (i : ℕ) + ∑ x ∈ q.1.val, (x : ℕ) + (k + ∑ a : Fin k, (a : ℕ)) + ((r : ℕ) + k) =
-      (i : ℕ) + (q.1.val.filter (· < q.2.1)).card +
+      (i : ℕ) + (q.1.val.filter (· < q.2.val)).card +
         (∑ x ∈ q.1.val, (x : ℕ) + ∑ a : Fin k, (a : ℕ)) + 2 * k
     rw [hr]; ring
   rw [heq, pow_add, pow_mul]; simp
 
 private lemma sum_compl_alt_sign {n k : ℕ} (t : Set.powersetCard (Fin n) k) :
     (∑ i : {i : Fin n // i ∉ t.val},
-      (-1 : R) ^ ((i.1 : ℕ) + (t.val.filter (· < i.1)).card)) =
+      (-1 : R) ^ ((i.val : ℕ) + (t.val.filter (· < i.val)).card)) =
       if Odd (n + k) then 1 else 0 := by
   have hkn : k ≤ n := by simpa [t.prop] using Finset.card_le_univ t.val
   have hcompl_card : t.valᶜ.card = n - k := by rw [Finset.card_compl, Fintype.card_fin, t.prop]
   have hterm : ∀ i : {i : Fin n // i ∉ t.val},
-      (-1 : R) ^ ((i.1 : ℕ) + (t.val.filter (· < i.1)).card) =
-        (-1 : R) ^ (t.valᶜ.filter (· < i.1)).card := by
+      (-1 : R) ^ ((i.val : ℕ) + (t.val.filter (· < i.val)).card) =
+        (-1 : R) ^ (t.valᶜ.filter (· < i.val)).card := by
     intro ⟨i, _⟩
     have hsplit : (Finset.univ.filter (· < i)).card =
         (t.val.filter (· < i)).card + (t.valᶜ.filter (· < i)).card := by
@@ -739,12 +764,12 @@ private lemma sum_compl_alt_sign {n k : ℕ} (t : Set.powersetCard (Fin n) k) :
   let tc : Set.powersetCard (Fin n) (n - k) := ⟨t.valᶜ, hcompl_card⟩
   let e : Fin (n - k) ≃ {i : Fin n // i ∉ t.val} :=
     (t.valᶜ.orderIsoOfFin hcompl_card).toEquiv.trans
-      ⟨fun x ↦ ⟨x.1, Finset.mem_compl.mp x.2⟩,
-       fun x ↦ ⟨x.1, Finset.mem_compl.mpr x.2⟩,
+      ⟨fun x ↦ ⟨x.val, Finset.mem_compl.mp x.property⟩,
+       fun x ↦ ⟨x.val, Finset.mem_compl.mpr x.property⟩,
        fun ⟨_, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
   rw [← Equiv.sum_comp e]
-  have hpos : ∀ p : Fin (n - k), (t.valᶜ.filter (· < (e p).1)).card = (p : ℕ) := fun p ↦ by
-    rw [show (e p).1 = tc.val.orderEmbOfFin tc.prop p from
+  have hpos : ∀ p : Fin (n - k), (t.valᶜ.filter (· < (e p).val)).card = (p : ℕ) := fun p ↦ by
+    rw [show (e p).val = tc.val.orderEmbOfFin tc.prop p from
       (Finset.coe_orderIsoOfFin_apply t.valᶜ hcompl_card p).symm]
     exact card_filter_lt_orderEmbOfFin tc p
   simp_rw [hpos]
@@ -781,7 +806,7 @@ theorem cullisDet_snocOnes {n k : ℕ} (A : Matrix (Fin n) (Fin k) R) :
           (A.submatrix (⇑(((eraseValEquiv n k).symm ⟨t, i⟩).1.val.orderEmbOfFin
             ((eraseValEquiv n k).symm ⟨t, i⟩).1.prop) ∘
             ((eraseValEquiv n k).symm ⟨t, i⟩).2.succAbove) id).det)) =
-        ((-1 : R) ^ ((i.1 : ℕ) + (t.val.filter (· < i.1)).card)) *
+        ((-1 : R) ^ ((i.val : ℕ) + (t.val.filter (· < i.val)).card)) *
           ((Set.powersetCard.sign t : ℤ) • (A.submatrix (t.val.orderEmbOfFin t.prop) id).det) := by
     intro t i; set p := (eraseValEquiv n k).symm ⟨t, i⟩
     have hq : eraseValEquiv n k p = ⟨t, i⟩ := (eraseValEquiv n k).apply_symm_apply ⟨t, i⟩
@@ -927,7 +952,7 @@ private lemma sign_eraseEmb {n k : ℕ} (s : Set.powersetCard (Fin (n + 1)) (k +
     rw [hcard_lt, q.2.prop] at hadd; omega
   have hsum_k : ∑ a : Fin (k + 1), (a : ℕ) = k + ∑ a : Fin k, (a : ℕ) := by
     rw [Fin.sum_univ_castSucc, Fin.val_last, add_comm]; rfl
-  rw [Set.powersetCard.sign_eq_neg_one_pow_sum s, Set.powersetCard.sign_eq_neg_one_pow_sum q.2,
+  rw [sign_fin_eq_neg_one_pow_sum s, sign_fin_eq_neg_one_pow_sum q.2,
     hsum_s, hsum_succ, hcard_ge, hsum_k, ← pow_add, ← pow_add]
   have hrk : (r : ℕ) ≤ k := Nat.le_of_lt_succ r.isLt
   have heq : (i : ℕ) + (∑ y ∈ q.2.val, (y : ℕ) + (k - (r : ℕ))) + (k + ∑ a : Fin k, (a : ℕ)) +
@@ -1017,25 +1042,25 @@ theorem map_cyclicShiftRows {R S : Type*} [NonAssocSemiring R] [NonAssocSemiring
 def semiCyclicShiftRows {R : Type*} [Neg R] {n k : ℕ} (i₀ : Fin n)
     (A : Matrix (Fin n) (Fin k) R) : Matrix (Fin n) (Fin k) R :=
   Matrix.of fun r c ↦
-    if h : i₀.1 + r.1 < n then A ⟨i₀.1 + r.1, h⟩ c else -A ⟨i₀.1 + r.1 - n, by omega⟩ c
+    if h : i₀.val + r.val < n then A ⟨i₀.val + r.val, h⟩ c else -A ⟨i₀.val + r.val - n, by omega⟩ c
 
 /-- Defining formula for `Matrix.semiCyclicShiftRows`. -/
 theorem semiCyclicShiftRows_def {R : Type*} [Neg R] {n k : ℕ} (i₀ : Fin n)
     (A : Matrix (Fin n) (Fin k) R) :
     A.semiCyclicShiftRows i₀ = Matrix.of fun r c ↦
-      if h : i₀.1 + r.1 < n then A ⟨i₀.1 + r.1, h⟩ c
-      else -A ⟨i₀.1 + r.1 - n, by omega⟩ c := rfl
+      if h : i₀.val + r.val < n then A ⟨i₀.val + r.val, h⟩ c
+      else -A ⟨i₀.val + r.val - n, by omega⟩ c := rfl
 
 /-- Evaluation of `Matrix.semiCyclicShiftRows` on non-wrapping rows `i₀.1 + r.1 < n`. -/
 theorem semiCyclicShiftRows_apply_lt {R : Type*} [Neg R] {n k : ℕ} {i₀ r : Fin n}
-    (h : i₀.1 + r.1 < n) (A : Matrix (Fin n) (Fin k) R) (c : Fin k) :
-    A.semiCyclicShiftRows i₀ r c = A ⟨i₀.1 + r.1, h⟩ c :=
+    (h : i₀.val + r.val < n) (A : Matrix (Fin n) (Fin k) R) (c : Fin k) :
+    A.semiCyclicShiftRows i₀ r c = A ⟨i₀.val + r.val, h⟩ c :=
   dite_eq_left h
 
 /-- Evaluation of `Matrix.semiCyclicShiftRows` on wrapped rows `n ≤ i₀.1 + r.1`. -/
 theorem semiCyclicShiftRows_apply_ge {R : Type*} [Neg R] {n k : ℕ} {i₀ r : Fin n}
-    (h : n ≤ i₀.1 + r.1) (A : Matrix (Fin n) (Fin k) R) (c : Fin k) :
-    A.semiCyclicShiftRows i₀ r c = -A ⟨i₀.1 + r.1 - n, by omega⟩ c :=
+    (h : n ≤ i₀.val + r.val) (A : Matrix (Fin n) (Fin k) R) (c : Fin k) :
+    A.semiCyclicShiftRows i₀ r c = -A ⟨i₀.val + r.val - n, by omega⟩ c :=
   dite_eq_right (not_lt.mpr h)
 
 @[simp]
@@ -1049,9 +1074,9 @@ theorem map_semiCyclicShiftRows {R S : Type*} [Ring R] [Ring S] (f : R →+* S) 
     (i₀ : Fin n) (A : Matrix (Fin n) (Fin k) R) :
     (A.semiCyclicShiftRows i₀).map f = (A.map f).semiCyclicShiftRows i₀ := by
   ext r c; rw [Matrix.map_apply]
-  by_cases h : i₀.1 + r.1 < n
+  by_cases h : i₀.val + r.val < n
   · rw [semiCyclicShiftRows_apply_lt h, semiCyclicShiftRows_apply_lt h]; rfl
-  · have hge : n ≤ i₀.1 + r.1 := not_lt.mp h
+  · have hge : n ≤ i₀.val + r.val := not_lt.mp h
     rw [semiCyclicShiftRows_apply_ge hge, semiCyclicShiftRows_apply_ge hge, map_neg]; rfl
 
 variable {R : Type*} [CommRing R]
@@ -1062,7 +1087,7 @@ private def stepRows {m k : ℕ} (ε : R) (A : Matrix (Fin (m + 1)) (Fin k) R) :
 
 private lemma stepRows_one_iterate_eq {m k : ℕ} (i₀ : Fin (m + 1))
     (A : Matrix (Fin (m + 1)) (Fin k) R) :
-    ((stepRows (1 : R))^[i₀.1]) A = A.cyclicShiftRows i₀ := by
+    ((stepRows (1 : R))^[i₀.val]) A = A.cyclicShiftRows i₀ := by
   have h1 : ∀ M : Matrix (Fin (m + 1)) (Fin k) R,
       stepRows (1 : R) M = M.submatrix (finRotate (m + 1)) id := fun M ↦ by
     ext r c; by_cases hr : r = Fin.last m
@@ -1079,14 +1104,14 @@ private lemma stepRows_one_iterate_eq {m k : ℕ} (i₀ : Fin (m + 1))
 
 private lemma stepRows_neg_one_iterate_eq {m k : ℕ} (i₀ : Fin (m + 1))
     (A : Matrix (Fin (m + 1)) (Fin k) R) :
-    ((stepRows (-1 : R))^[i₀.1]) A = A.semiCyclicShiftRows i₀ := by
+    ((stepRows (-1 : R))^[i₀.val]) A = A.semiCyclicShiftRows i₀ := by
   have him : ∀ (t : ℕ), t ≤ m → ((stepRows (-1 : R))^[t]) A = Matrix.of fun r c ↦
-      if h : t + r.1 < m + 1 then A ⟨t + r.1, h⟩ c
-      else -A ⟨(t + r.1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ c := by
+      if h : t + r.val < m + 1 then A ⟨t + r.val, h⟩ c
+      else -A ⟨(t + r.val) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩ c := by
     intro t ht; induction t with
     | zero =>
       ext r c
-      have h0 : 0 + r.1 < m + 1 := by simpa using r.isLt
+      have h0 : 0 + r.val < m + 1 := by simpa using r.isLt
       rw [Function.iterate_zero_apply, Matrix.of_apply, dite_eq_left h0]
       simp
     | succ t ih =>
@@ -1094,33 +1119,33 @@ private lemma stepRows_neg_one_iterate_eq {m k : ℕ} (i₀ : Fin (m + 1))
       ext r c; simp only [stepRows, Matrix.of_apply, neg_mul, one_mul]
       by_cases hlast : r = Fin.last m
       · subst hlast
-        have h0 : t + (0 : Fin (m + 1)).1 < m + 1 := by simp; omega
-        have hm : ¬ (t + 1 + (Fin.last m).1 < m + 1) := by simp
+        have h0 : t + (0 : Fin (m + 1)).val < m + 1 := by simp; omega
+        have hm : ¬ (t + 1 + (Fin.last m).val < m + 1) := by simp
         rw [ite_eq_left rfl, dite_eq_left h0, dite_eq_right hm]
         congr 2; ext
         have hmod : (t + 1 + m) % (m + 1) = t := by
           rw [show t + 1 + m = t + (m + 1) by ring, Nat.add_mod_right]
           exact Nat.mod_eq_of_lt (by omega)
         simp [hmod]
-      · have hrlt : r.1 < m := Fin.val_lt_last hlast
-        have hrot : (finRotate (m + 1) r).1 = r.1 + 1 := coe_finRotate_of_ne_last hlast
+      · have hrlt : r.val < m := Fin.val_lt_last hlast
+        have hrot : (finRotate (m + 1) r).val = r.val + 1 := coe_finRotate_of_ne_last hlast
         rw [ite_eq_right hlast]
-        by_cases hlt : t + 1 + r.1 < m + 1
+        by_cases hlt : t + 1 + r.val < m + 1
         · rw [dite_eq_left (by rw [hrot]; omega), dite_eq_left hlt]
           congr 2; rw [hrot]; omega
         · rw [dite_eq_right (by rw [hrot]; omega), dite_eq_right hlt]
-          congr 3; rw [hrot, show t + (r.1 + 1) = t + 1 + r.1 by ring]
-  rw [him i₀.1 (Nat.lt_succ_iff.mp i₀.isLt)]
-  ext r c; by_cases h : i₀.1 + r.1 < m + 1
+          congr 3; rw [hrot, show t + (r.val + 1) = t + 1 + r.val by ring]
+  rw [him i₀.val (Nat.lt_succ_iff.mp i₀.isLt)]
+  ext r c; by_cases h : i₀.val + r.val < m + 1
   · rw [Matrix.of_apply, dite_eq_left h, semiCyclicShiftRows_apply_lt h]
-  · have hge : m + 1 ≤ i₀.1 + r.1 := not_lt.mp h
+  · have hge : m + 1 ≤ i₀.val + r.val := not_lt.mp h
     rw [Matrix.of_apply, dite_eq_right h, semiCyclicShiftRows_apply_ge hge]
     congr 2
     apply Fin.ext
-    have hlt2 : i₀.1 + r.1 - (m + 1) < m + 1 := by
+    have hlt2 : i₀.val + r.val - (m + 1) < m + 1 := by
       have := i₀.isLt; have := r.isLt; omega
-    change (i₀.1 + r.1) % (m + 1) = i₀.1 + r.1 - (m + 1)
-    conv_lhs => rw [show i₀.1 + r.1 = (i₀.1 + r.1 - (m + 1)) + (m + 1) by omega]
+    change (i₀.val + r.val) % (m + 1) = i₀.val + r.val - (m + 1)
+    conv_lhs => rw [show i₀.val + r.val = (i₀.val + r.val - (m + 1)) + (m + 1) by omega]
     rw [Nat.add_mod_right, Nat.mod_eq_of_lt hlt2]
 
 private lemma finRotate_comp_orderEmbOfFin_of_not_mem {m k : ℕ}
@@ -1143,7 +1168,7 @@ private lemma sign_map_finRotate_of_not_mem {m k : ℕ}
     let c' := Set.powersetCard.map k (finRotate (m + 1)).toEmbedding c
     Set.powersetCard.sign c' = (-1 : ℤˣ) ^ k * Set.powersetCard.sign c := by
   intro c'
-  rw [Set.powersetCard.sign_eq_neg_one_pow_sum c', Set.powersetCard.sign_eq_neg_one_pow_sum c]
+  rw [sign_fin_eq_neg_one_pow_sum c', sign_fin_eq_neg_one_pow_sum c]
   have hsum : ∑ y ∈ c'.val, (y : ℕ) = (∑ x ∈ c.val, (x : ℕ)) + k := by
     rw [Set.powersetCard.val_map, Finset.sum_map]
     have hterm : ∀ x ∈ c.val,
@@ -1190,7 +1215,7 @@ private lemma finRotate_comp_orderEmbOfFin_of_mem {m k' : ℕ}
           coe_finRotate_of_ne_last (hne_cast b'), Fin.val_zero]; omega
       | succ a' =>
         obtain ⟨b', rfl⟩ :=
-          Fin.exists_succ_eq.mpr (ne_of_gt (lt_trans (Nat.zero_lt_succ a'.1) hab))
+          Fin.exists_succ_eq.mpr (ne_of_gt (lt_trans (Nat.zero_lt_succ a'.val) hab))
         rw [Function.comp_apply, Function.comp_apply, Function.comp_apply, Function.comp_apply,
           hsymm_succ, hsymm_succ, Fin.lt_def, coe_finRotate_of_ne_last (hne_cast a'),
           coe_finRotate_of_ne_last (hne_cast b')]
@@ -1206,7 +1231,7 @@ private lemma sign_map_finRotate_of_mem {m k' : ℕ}
     let c' := Set.powersetCard.map (k' + 1) (finRotate (m + 1)).toEmbedding c
     Set.powersetCard.sign c' = (-1 : ℤˣ) ^ (m + k') * Set.powersetCard.sign c := by
   intro c'
-  rw [Set.powersetCard.sign_eq_neg_one_pow_sum c', Set.powersetCard.sign_eq_neg_one_pow_sum c]
+  rw [sign_fin_eq_neg_one_pow_sum c', sign_fin_eq_neg_one_pow_sum c]
   have hsum : ∑ y ∈ c'.val, (y : ℕ) + m = (∑ x ∈ c.val, (x : ℕ)) + k' := by
     rw [Set.powersetCard.val_map, Finset.sum_map,
       ← Finset.sum_erase_add c.val (fun x ↦ (((finRotate (m + 1)).toEmbedding x :
@@ -1240,7 +1265,7 @@ private lemma cullisDet_stepRows {m k : ℕ} (ε : R) (hε : ε = (-1 : R) ^ (k 
   rw [cullisDet_def, cullisDet_def, Finset.mul_sum]; conv_rhs => rw [← Equiv.sum_comp rotEquiv]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
   by_cases hlast : Fin.last m ∈ c.val
-  · have hkne : k ≠ 0 := by intro hk0; subst hk0; simp [Finset.card_eq_zero.mp c.prop] at hlast
+  · have hkne : k ≠ 0 := by intro hk0; subst hk0; simp at hlast
     obtain ⟨k', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hkne
     have hlast_eq : c.val.orderEmbOfFin c.prop (Fin.last k') = Fin.last m := by
       have hmax : c.val.max' (Finset.card_pos.mp (by rw [c.prop]; omega)) = Fin.last m :=
@@ -1329,40 +1354,40 @@ theorem cullisDet_cyclicShiftRows {n k : ℕ} (i₀ : Fin n) (hodd : Odd (k + n)
   | succ m =>
     have hev : Even (k + m) := by obtain ⟨t, ht⟩ := hodd; exact ⟨t, by omega⟩
     rw [← stepRows_one_iterate_eq]
-    exact iterate_stepRows_cullisDet (1 : R) hev.neg_one_pow.symm i₀.1 A
+    exact iterate_stepRows_cullisDet (1 : R) hev.neg_one_pow.symm i₀.val A
 
 /-- **Semi-cyclic row-shift invariance of `cullisDet`**: when `k + n` is even, semi-cyclically
 shifting rows by `i₀` satisfies
 `(-1 : R) ^ ((n - 1 - i₀.1) * k) * (A.semiCyclicShiftRows i₀).cullisDet = A.cullisDet`. -/
 theorem cullisDet_semiCyclicShiftRows {n k : ℕ} (i₀ : Fin n) (heven : Even (k + n))
     (A : Matrix (Fin n) (Fin k) R) :
-    (-1 : R) ^ ((n - 1 - i₀.1) * k) * (A.semiCyclicShiftRows i₀).cullisDet = A.cullisDet := by
+    (-1 : R) ^ ((n - 1 - i₀.val) * k) * (A.semiCyclicShiftRows i₀).cullisDet = A.cullisDet := by
   cases n with
   | zero => exact Fin.elim0 i₀
   | succ m =>
     have hodd : Odd (k + m) := by
       rw [← Nat.not_even_iff_odd]; rintro ⟨s, hs⟩; obtain ⟨t, ht⟩ := heven; omega
     rw [← stepRows_neg_one_iterate_eq]
-    have hpow_eq : (-1 : R) ^ ((m + 1 - 1 - i₀.1) * k) = (-1 : R) ^ (i₀.1 * k) := by
-      have hsum : (m + 1 - 1 - i₀.1) * k + i₀.1 * k = m * k := by
-        have hle : i₀.1 ≤ m := Nat.lt_succ_iff.mp i₀.isLt
+    have hpow_eq : (-1 : R) ^ ((m + 1 - 1 - i₀.val) * k) = (-1 : R) ^ (i₀.val * k) := by
+      have hsum : (m + 1 - 1 - i₀.val) * k + i₀.val * k = m * k := by
+        have hle : i₀.val ≤ m := Nat.lt_succ_iff.mp i₀.isLt
         rw [Nat.add_sub_cancel, ← Nat.add_mul, Nat.sub_add_cancel hle]
       have hev_mk : Even (m * k) := by
         rcases Nat.even_or_odd k with hk | hk
         · exact hk.mul_left m
         · obtain ⟨t, ht⟩ := heven; obtain ⟨s, hs⟩ := hk
           exact (show Even m from ⟨t - s - 1, by omega⟩).mul_right k
-      have hsq : (-1 : R) ^ ((m + 1 - 1 - i₀.1) * k) * (-1 : R) ^ (i₀.1 * k) = 1 := by
+      have hsq : (-1 : R) ^ ((m + 1 - 1 - i₀.val) * k) * (-1 : R) ^ (i₀.val * k) = 1 := by
         rw [← pow_add, hsum]; exact hev_mk.neg_one_pow
-      have hsq2 : (-1 : R) ^ (i₀.1 * k) * (-1 : R) ^ (i₀.1 * k) = 1 := by
+      have hsq2 : (-1 : R) ^ (i₀.val * k) * (-1 : R) ^ (i₀.val * k) = 1 := by
         rw [← pow_add, ← two_mul, pow_mul]; simp
       conv_lhs =>
-        rw [← mul_one ((-1 : R) ^ ((m + 1 - 1 - i₀.1) * k))]
+        rw [← mul_one ((-1 : R) ^ ((m + 1 - 1 - i₀.val) * k))]
         rhs
         rw [← hsq2]
       rw [← mul_assoc, hsq, one_mul]
     rw [hpow_eq]
-    exact iterate_stepRows_cullisDet (-1 : R) hodd.neg_one_pow.symm i₀.1 A
+    exact iterate_stepRows_cullisDet (-1 : R) hodd.neg_one_pow.symm i₀.val A
 
 end RowShifts
 
@@ -1394,7 +1419,7 @@ theorem cullisDet_stdInjective_eq_one {n k : ℕ} (hkn : k ≤ n) :
       rw [Set.powersetCard.mem_iff, Fin.card_filter_val_lt, Nat.min_eq_right hkn]⟩
   rw [cullisDet_def, Finset.sum_eq_single c₀]
   · have hsign : Set.powersetCard.sign c₀ = 1 :=
-      Set.powersetCard.sign_eq_one_of_forall_mem_iff_lt c₀ fun i ↦ by
+      sign_fin_eq_one_of_forall_mem_iff_lt c₀ fun i ↦ by
         change i ∈ Finset.univ.filter (fun x : Fin n ↦ x.val < k) ↔ i.val < k; simp
     have hemb : ∀ a : Fin k, (c₀.val.orderEmbOfFin c₀.prop a : ℕ) = (a : ℕ) := by
       have huniq : Fin.castLEOrderEmb hkn = c₀.val.orderEmbOfFin c₀.prop :=

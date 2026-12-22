@@ -241,7 +241,7 @@ theorem variance_levelPassageTime_driftedBrownian
 private lemma processRunningMax_nonneg_of_zero {X : ℝ≥0 → Ω → ℝ} {ω : Ω}
     (hcont : Continuous (X · ω)) (h0 : X 0 ω = 0) (T : ℝ≥0) :
     0 ≤ processRunningMax X T ω :=
-  h0 ▸ le_processRunningMax_of_mem_Icc hcont ⟨le_rfl, T.2⟩
+  h0 ▸ le_processRunningMax_of_mem_Icc hcont ⟨le_rfl, T.val_nonneg⟩
 
 /-- **Bachelier's reflection identity (absolute-value form)**: for `0 < T` and `0 ≤ a`,
 `P {a ≤ processRunningMax W T} = P {a ≤ |W T|}`. -/

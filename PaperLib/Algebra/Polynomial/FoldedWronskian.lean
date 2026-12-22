@@ -52,6 +52,8 @@ All results in this module are proved under standard Lean axioms.
 * V. Guruswami and C. Wang, *Linear-algebraic list decoding for variants of Reed–Solomon codes*,
   IEEE Trans. Inform. Theory 59 (2013), 3257–3268.
 * V. Guruswami and S. Kopparty, *Explicit subspace designs*, Combinatorica 36 (2016), 161–185.
+* Yeyuan Chen, Zihan Zhang, *Explicit Folded Reed-Solomon and Multiplicity Codes Achieve Relaxed
+  Generalized Singleton Bounds*, arXiv:2408.15925 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,7 +121,7 @@ theorem natDegree_foldedWronskian_le_of_degreeLT {k : ℕ} (γ : R)
   calc
     ∑ j : Fin m, (f j : R[X]).natDegree ≤ ∑ _j : Fin m, (k - 1) := by
       refine Finset.sum_le_sum fun j _ ↦ ?_
-      have hdeg : (f j : R[X]).degree < (k : WithBot ℕ) := mem_degreeLT.mp (f j).2
+      have hdeg : (f j : R[X]).degree < (k : WithBot ℕ) := mem_degreeLT.mp (f j).property
       rcases eq_or_ne (f j : R[X]) 0 with h0 | hne
       · simp [h0]
       · rw [degree_eq_natDegree hne] at hdeg
@@ -170,7 +172,7 @@ theorem linearIndependent_iff_foldedWronskian_ne_zero_of_isGenerator {F : Type*}
     LinearIndependent F (fun j ↦ (f j : F[X])) ↔
       foldedWronskian (γ : F) (fun j ↦ (f j : F[X])) ≠ 0 :=
   linearIndependent_iff_foldedWronskian_ne_zero (γ : F)
-    (fun j ↦ (f j).2) (injective_pow_of_zpowers_eq_top hγ hk)
+    (fun j ↦ (f j).property) (injective_pow_of_zpowers_eq_top hγ hk)
 
 end FiniteFieldGenerator
 

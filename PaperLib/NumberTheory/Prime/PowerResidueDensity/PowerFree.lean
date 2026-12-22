@@ -3,6 +3,7 @@ module
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.Data.Nat.Factorization.Defs
 
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.RingTheory.Int.Basic
 import Mathlib.Tactic.LinearCombination
@@ -96,6 +97,8 @@ This module develops (under standard Lean axioms) the arithmetic and local modul
   (`DOI:10.1112/s002557930000797x`).
 * S. W. Golomb, *Powerful numbers*, Amer. Math. Monthly **77** (1970), 848--855
   (`DOI:10.1080/00029890.1970.11992598`).
+* Bhawesh Mishra, *Polynomials with factors of the form $(x^q-a)$ with roots modulo every
+  integer*, arXiv:2408.05872 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -154,7 +157,7 @@ theorem factorization_powerFreePart {q n : ℕ} (hn : n ≠ 0) (p : ℕ) :
       rw [Finset.prod_insert ha, Finset.sum_insert ha,
         Nat.factorization_mul (hs a (Finset.mem_insert_self a s))
           (Finset.prod_ne_zero_iff.mpr fun r hr ↦ hs r (Finset.mem_insert_of_mem hr)),
-        Finsupp.add_apply, ih (fun r hr ↦ hs r (Finset.mem_insert_of_mem hr))]
+        add_apply, ih (fun r hr ↦ hs r (Finset.mem_insert_of_mem hr))]
   rw [hfac_prod _ hprod]
   by_cases hp : p ∈ n.primeFactors
   · rw [Finset.sum_eq_single p]
@@ -556,8 +559,8 @@ theorem one_lt_powerFreePart_abs_iff_not_exists_pow {q : ℕ} (hq : Odd q) {b : 
       have hfac : (Nat.powerFreePart q (y ^ q).natAbs).factorization = (1 : ℕ).factorization := by
         ext p
         rw [Nat.factorization_powerFreePart hna, Int.natAbs_pow, Nat.factorization_pow,
-          Finsupp.smul_apply, smul_eq_mul, Nat.mul_mod_right, Nat.factorization_one,
-          Finsupp.zero_apply]
+          smul_apply, smul_eq_mul, Nat.mul_mod_right, Nat.factorization_one,
+          zero_apply]
       have heq1 : Nat.powerFreePart q (y ^ q).natAbs = 1 :=
         Nat.eq_of_factorization_eq (Nat.powerFreePart_ne_zero hna) one_ne_zero (fun p ↦ by
           simpa using DFunLike.congr_fun hfac p)
@@ -640,7 +643,7 @@ theorem powerFreePart_three_benchmarks :
       rw [factorization_natAbs_powerFreePart hne, Int.natAbs_mul, Int.natAbs_pow,
         Nat.factorization_mul (Int.natAbs_ne_zero.mpr ha.ne_zero)
           (pow_ne_zero 3 (Int.natAbs_ne_zero.mpr hr0.ne')),
-        Nat.factorization_pow, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
+        Nat.factorization_pow, add_apply, smul_apply, smul_eq_mul,
         Nat.add_mul_mod_self_left]
       by_cases hp : p.Prime
       · exact Nat.mod_eq_of_lt ((isPowerFree_iff_factorization_lt.mp ha).2 p hp)
@@ -941,7 +944,7 @@ theorem exists_pow_sub_prime_pow_dvd_iff_powerFreePart_pow_of_isPowerFree {q c :
       isPowerFree_powerFreePart hq.one_le hac_ne
     have hq_dvd_pf : (q : ℤ) ∣ Int.powerFreePart q (a ^ c) := by
       rw [dvd_powerFreePart_iff hq hac_ne, Int.natAbs_pow, Nat.factorization_pow,
-        Finsupp.smul_apply, smul_eq_mul]
+        smul_apply, smul_eq_mul]
       intro hqdvd
       rcases hq.dvd_mul.mp hqdvd with hqc | hqν
       · exact hq.not_dvd_one (hc ▸ Nat.dvd_gcd hqc (dvd_refl q))

@@ -28,6 +28,11 @@ combinatorial orientable genus `SimpleGraph.graphGenus` under one-point unions:
 
 * `SimpleGraph.graphGenus_eq_zero_of_isEmpty_dart`
 * `SimpleGraph.graphGenus_onePointUnionPair`
+
+## References
+
+* Christian Millichap, Fabian Salinas, *Embedding Grid Graphs on Surfaces*, arXiv:2104.12270
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,12 +57,12 @@ theorem graphGenus_eq_zero_of_isEmpty_dart {V : Type*} [Finite V] {H : SimpleGra
         (Subgroup.closure ({1, dartSymmPerm H} : Set (Perm H.Dart))) H.Dart) = 0 := by
       have hq : IsEmpty (orbitRel.Quotient
           (Subgroup.closure ({1, dartSymmPerm H} : Set (Perm H.Dart))) H.Dart) :=
-        ⟨fun q ↦ Quotient.inductionOn' q fun d ↦ hempty.elim d⟩
+        ⟨fun q ↦ Quotient.inductionOn q fun d ↦ hempty.elim d⟩
       exact Nat.card_eq_zero.mpr (Or.inl hq)
     have hχ : dartEulerChar (1 : Perm H.Dart) (dartSymmPerm H) = 0 := by
       rw [dartEulerChar_eq_sum_sub_card, orbitCount_def, orbitCount_def, orbitCount_def]
       have hq : ∀ σ : Perm H.Dart, Nat.card (Quotient (SameCycle.setoid σ)) = 0 := fun σ ↦
-        Nat.card_eq_zero.mpr (Or.inl ⟨fun q ↦ Quotient.inductionOn' q fun d ↦ hempty.elim d⟩)
+        Nat.card_eq_zero.mpr (Or.inl ⟨fun q ↦ Quotient.inductionOn q fun d ↦ hempty.elim d⟩)
       rw [hq, hq, hq, Fintype.card_eq_zero]; rfl
     omega
   exact Nat.eq_zero_of_le_zero ((graphGenus_le_rotationGenus hrot).trans (le_of_eq hrg))
@@ -176,11 +181,11 @@ private lemma sameCycle_prod_mul_of_not_prop {X : Type*} [DecidableEq X] {p : X 
 private lemma firstReturn_eq_subtypePerm_of_invariant {α : Type*} [Finite α] (σ : Perm α)
     (p : α → Prop) [DecidablePred p] (hp : ∀ x, p (σ x) ↔ p x) :
     σ.firstReturn p = σ.subtypePerm hp := by
-  ext x; exact congrArg Subtype.val (σ.firstReturn_apply_of_apply p ((hp x.1).mpr x.2))
+  ext x; exact congrArg Subtype.val (σ.firstReturn_apply_of_apply p ((hp x.val).mpr x.property))
 
 private lemma subtypePerm_sameCycle_iff {X : Type*} [Finite X] {p : X → Prop} {π : Perm X}
     (hp : ∀ x, p (π x) ↔ p x) (u v : {x : X // p x}) :
-    (π.subtypePerm hp).SameCycle u v ↔ π.SameCycle u.1 v.1 := by
+    (π.subtypePerm hp).SameCycle u v ↔ π.SameCycle u.val v.val := by
   classical
   rw [← firstReturn_eq_subtypePerm_of_invariant π p hp, sameCycle_firstReturn_iff]
 
@@ -216,9 +221,10 @@ private lemma exists_swap_list_isSingleCycleOn_of_invariant {X : Type*} [Finite 
     rw [orbitCount_le_one_iff] at hnot
     push Not at hnot
     obtain ⟨u, v, huv⟩ := hnot
-    have hne_uv : u.1 ≠ v.1 := fun heq ↦ huv (Subtype.ext heq ▸ SameCycle.refl _ _)
-    let π₁ : Perm X := Equiv.swap u.1 v.1 * π
-    have hp₁ : ∀ x, p (π₁ x) ↔ p x := fun x ↦ (prop_swap_iff p u.2 v.2 (π x)).trans (hp x)
+    have hne_uv : u.val ≠ v.val := fun heq ↦ huv (Subtype.ext heq ▸ SameCycle.refl _ _)
+    let π₁ : Perm X := Equiv.swap u.val v.val * π
+    have hp₁ : ∀ x, p (π₁ x) ↔ p x :=
+        fun x ↦ (prop_swap_iff p u.property v.property (π x)).trans (hp x)
     have hsub : π₁.subtypePerm hp₁ = Equiv.swap u v * π.subtypePerm hp := by
       ext ⟨w, hw⟩; dsimp [Perm.subtypePerm, Perm.mul_apply, π₁]
       simp only [Equiv.swap_apply_def]; split_ifs with h1 h2 <;> simp_all [Subtype.ext_iff]
@@ -226,10 +232,10 @@ private lemma exists_swap_list_isSingleCycleOn_of_invariant {X : Type*} [Finite 
       have hmerge := TauCeti.orbitCount_swap_mul_add_one_of_not_sameCycle huv
       rw [← hsub] at hmerge; omega
     obtain ⟨L', hL', hlen', hinv', hcyc'⟩ := ih π₁ hp₁ hcnt₁
-    refine ⟨L' ++ [Equiv.swap u.1 v.1], fun g hg ↦ ?_, by simp [hlen'], ?_, ?_⟩
+    refine ⟨L' ++ [Equiv.swap u.val v.val], fun g hg ↦ ?_, by simp [hlen'], ?_, ?_⟩
     · rcases List.mem_append.mp hg with hg | hg
       · exact hL' g hg
-      · rw [List.mem_singleton.mp hg]; exact ⟨u.1, v.1, u.2, v.2, hne_uv, rfl⟩
+      · rw [List.mem_singleton.mp hg]; exact ⟨u.val, v.val, u.property, v.property, hne_uv, rfl⟩
     · simpa [List.prod_append, mul_assoc, π₁] using hinv'
     · intro a b ha hb; simpa [List.prod_append, mul_assoc, π₁] using hcyc' a b ha hb
 
@@ -291,15 +297,15 @@ private def sumInrVal : ∀ x : D₁ ⊕ D₂, x.isRight → D₂
   | Sum.inr _, _ => rfl
 
 private def isLeftEquiv (D₁ D₂ : Type*) : {x : D₁ ⊕ D₂ // x.isLeft} ≃ D₁ where
-  toFun x := sumInlVal x.1 x.2
+  toFun x := sumInlVal x.val x.property
   invFun a := ⟨Sum.inl a, rfl⟩
-  left_inv x := Subtype.ext (inl_sumInlVal x.1 x.2)
+  left_inv x := Subtype.ext (inl_sumInlVal x.val x.property)
   right_inv _ := rfl
 
 private def isRightEquiv (D₁ D₂ : Type*) : {x : D₁ ⊕ D₂ // x.isRight} ≃ D₂ where
-  toFun x := sumInrVal x.1 x.2
+  toFun x := sumInrVal x.val x.property
   invFun b := ⟨Sum.inr b, rfl⟩
-  left_inv x := Subtype.ext (inr_sumInrVal x.1 x.2)
+  left_inv x := Subtype.ext (inr_sumInrVal x.val x.property)
   right_inv _ := rfl
 
 private lemma isLeft_eq_true_iff_not_isRight (x : D₁ ⊕ D₂) :
@@ -320,11 +326,11 @@ private noncomputable def rightReturn (φ : Perm (D₁ ⊕ D₂)) : Perm D₂ :=
 
 omit [Finite D₁] [Finite D₂] in
 private lemma inl_isLeftEquiv (y : {x : D₁ ⊕ D₂ // x.isLeft}) :
-    Sum.inl (isLeftEquiv D₁ D₂ y) = y.1 := inl_sumInlVal y.1 y.2
+    Sum.inl (isLeftEquiv D₁ D₂ y) = y.val := inl_sumInlVal y.val y.property
 
 omit [Finite D₁] [Finite D₂] in
 private lemma inr_isRightEquiv (y : {x : D₁ ⊕ D₂ // x.isRight}) :
-    Sum.inr (isRightEquiv D₁ D₂ y) = y.1 := inr_sumInrVal y.1 y.2
+    Sum.inr (isRightEquiv D₁ D₂ y) = y.val := inr_sumInrVal y.val y.property
 
 omit [Finite D₁] [Finite D₂] in
 private lemma isLeftEquiv_symm_apply (a : D₁) :
@@ -361,34 +367,36 @@ private lemma inr_rightReturn_eq_of_isRight (φ : Perm (D₁ ⊕ D₂)) {b : D�
 private noncomputable def exitTo (τ : Perm (D₁ ⊕ D₂))
     (a : {a : D₁ // (τ (Sum.inl a)).isRight}) :
     {b : D₂ // (τ (Sum.inr b)).isLeft} := by
-  let r := τ.firstReturnTime (fun x : D₁ ⊕ D₂ ↦ x.isLeft) ⟨Sum.inl a.1, rfl⟩
+  let r := τ.firstReturnTime (fun x : D₁ ⊕ D₂ ↦ x.isLeft) ⟨Sum.inl a.val, rfl⟩
   have hr_pos : 0 < r := τ.firstReturnTime_pos _ _
   have hr_ne1 : r ≠ 1 := fun h1 ↦ (isLeft_eq_true_iff_not_isRight _).mp
-    ((τ.firstReturnTime_eq_one_iff (fun x : D₁ ⊕ D₂ ↦ x.isLeft) ⟨Sum.inl a.1, rfl⟩).mp h1) a.2
-  have hnotL : ¬ ((τ ^ (r - 1)) (Sum.inl a.1)).isLeft :=
+    ((τ.firstReturnTime_eq_one_iff
+        (fun x : D₁ ⊕ D₂ ↦ x.isLeft) ⟨Sum.inl a.val, rfl⟩).mp h1) a.property
+  have hnotL : ¬ ((τ ^ (r - 1)) (Sum.inl a.val)).isLeft :=
     τ.not_prop_pow_apply_of_lt_firstReturnTime (fun x : D₁ ⊕ D₂ ↦ x.isLeft)
-      ⟨Sum.inl a.1, rfl⟩ (by omega) (by omega)
-  have hR : ((τ ^ (r - 1)) (Sum.inl a.1)).isRight := (isRight_eq_true_iff_not_isLeft _).mpr hnotL
-  refine ⟨sumInrVal ((τ ^ (r - 1)) (Sum.inl a.1)) hR, ?_⟩
+      ⟨Sum.inl a.val, rfl⟩ (by omega) (by omega)
+  have hR : ((τ ^ (r - 1)) (Sum.inl a.val)).isRight := (isRight_eq_true_iff_not_isLeft _).mpr hnotL
+  refine ⟨sumInrVal ((τ ^ (r - 1)) (Sum.inl a.val)) hR, ?_⟩
   rw [inr_sumInrVal, ← Perm.mul_apply, ← pow_succ', show r - 1 + 1 = r by omega]
-  exact τ.pow_firstReturnTime_apply_prop (fun x : D₁ ⊕ D₂ ↦ x.isLeft) ⟨Sum.inl a.1, rfl⟩
+  exact τ.pow_firstReturnTime_apply_prop (fun x : D₁ ⊕ D₂ ↦ x.isLeft) ⟨Sum.inl a.val, rfl⟩
 
 private lemma tau_inr_exitTo (τ : Perm (D₁ ⊕ D₂)) (a : {a : D₁ // (τ (Sum.inl a)).isRight}) :
-    τ (Sum.inr (exitTo τ a).1) = Sum.inl (leftReturn τ a.1) := by
+    τ (Sum.inr (exitTo τ a).val) = Sum.inl (leftReturn τ a.val) := by
   dsimp [exitTo]
   rw [inr_sumInrVal, ← Perm.mul_apply, ← pow_succ']
-  set r := τ.firstReturnTime (fun x : D₁ ⊕ D₂ ↦ x.isLeft) ⟨Sum.inl a.1, rfl⟩
+  set r := τ.firstReturnTime (fun x : D₁ ⊕ D₂ ↦ x.isLeft) ⟨Sum.inl a.val, rfl⟩
   have hr_ne1 : r ≠ 1 := fun h1 ↦ (isLeft_eq_true_iff_not_isRight _).mp
-    ((τ.firstReturnTime_eq_one_iff (fun x : D₁ ⊕ D₂ ↦ x.isLeft) ⟨Sum.inl a.1, rfl⟩).mp h1) a.2
+    ((τ.firstReturnTime_eq_one_iff
+        (fun x : D₁ ⊕ D₂ ↦ x.isLeft) ⟨Sum.inl a.val, rfl⟩).mp h1) a.property
   have hr_pos : 0 < r := τ.firstReturnTime_pos _ _
-  rw [show r - 1 + 1 = r by omega, ← inl_leftReturn_apply τ a.1]
+  rw [show r - 1 + 1 = r by omega, ← inl_leftReturn_apply τ a.val]
 
 private noncomputable def exitFrom (τ : Perm (D₁ ⊕ D₂))
     (b : {b : D₂ // (τ (Sum.inr b)).isLeft}) :
     {a : D₁ // (τ (Sum.inl a)).isRight} := by
-  let a' : D₁ := sumInlVal (τ (Sum.inr b.1)) b.2
-  have hinv_a' : τ⁻¹ (Sum.inl a') = Sum.inr b.1 := by
-    rw [← (inl_sumInlVal _ b.2).symm]; simp
+  let a' : D₁ := sumInlVal (τ (Sum.inr b.val)) b.property
+  have hinv_a' : τ⁻¹ (Sum.inl a') = Sum.inr b.val := by
+    rw [← (inl_sumInlVal _ b.property).symm]; simp
   let r' := τ⁻¹.firstReturnTime (fun x : D₁ ⊕ D₂ ↦ x.isLeft) ⟨Sum.inl a', rfl⟩
   have hr'_pos : 0 < r' := τ⁻¹.firstReturnTime_pos _ _
   have hr'_ne1 : r' ≠ 1 := fun h1 ↦ by
@@ -411,15 +419,15 @@ private noncomputable def exitFrom (τ : Perm (D₁ ⊕ D₂))
 
 private lemma inl_leftReturn_exitFrom (τ : Perm (D₁ ⊕ D₂))
     (b : {b : D₂ // (τ (Sum.inr b)).isLeft}) :
-    Sum.inl (leftReturn τ (exitFrom τ b).1) = τ (Sum.inr b.1) := by
-  have h_inv_eq : leftReturn τ⁻¹ (sumInlVal (τ (Sum.inr b.1)) b.2) = (exitFrom τ b).1 :=
+    Sum.inl (leftReturn τ (exitFrom τ b).val) = τ (Sum.inr b.val) := by
+  have h_inv_eq : leftReturn τ⁻¹ (sumInlVal (τ (Sum.inr b.val)) b.property) = (exitFrom τ b).val :=
     Sum.inl.inj (by dsimp [exitFrom]; rw [inl_sumInlVal, inl_leftReturn_apply])
   have hlinv : (leftReturn τ)⁻¹ = leftReturn τ⁻¹ := Equiv.ext fun a ↦
     (leftReturn τ).symm_apply_eq.mpr (by
       rw [leftReturn, leftReturn, Equiv.permCongr_apply, Equiv.permCongr_apply,
         Equiv.symm_apply_apply, ← τ.inv_firstReturn (fun x : D₁ ⊕ D₂ ↦ x.isLeft),
         ← Equiv.Perm.mul_apply, mul_inv_cancel, Equiv.Perm.one_apply, Equiv.apply_symm_apply])
-  have hact : leftReturn τ (exitFrom τ b).1 = sumInlVal (τ (Sum.inr b.1)) b.2 := by
+  have hact : leftReturn τ (exitFrom τ b).val = sumInlVal (τ (Sum.inr b.val)) b.property := by
     rw [← h_inv_eq, ← hlinv]; exact (leftReturn τ).apply_symm_apply _
   rw [hact, inl_sumInlVal]
 
@@ -449,83 +457,84 @@ private lemma permCongr_firstReturn_exitEquiv (τ : Perm (D₁ ⊕ D₂))
   set s : ℕ := f₁.firstReturnTime X₁ a
   have hs_pos : 0 < s := f₁.firstReturnTime_pos X₁ a
   have hφ_pow : ∀ m : ℕ, 1 ≤ m → m ≤ s →
-      (φ ^ m) (Sum.inr (exitEquiv τ a).1) = Sum.inl ((f₁ ^ m) a.1) := fun m hm1 hms ↦ by
+      (φ ^ m) (Sum.inr (exitEquiv τ a).val) = Sum.inl ((f₁ ^ m) a.val) := fun m hm1 hms ↦ by
     induction m with
     | zero => omega
     | succ m ih =>
       rcases eq_or_lt_of_le (Nat.zero_le m) with rfl | hm0
       · simp only [Nat.zero_add, pow_one, φ, Perm.mul_apply]
-        change Perm.sumCongr α₁ α₂ (τ (Sum.inr (exitTo τ a).1)) = Sum.inl (α₁ (leftReturn τ a.1))
+        change Perm.sumCongr α₁ α₂ (τ (Sum.inr (exitTo τ a).val)) =
+            Sum.inl (α₁ (leftReturn τ a.val))
         rw [tau_inr_exitTo]; rfl
-      · have hL : (τ (Sum.inl ((f₁ ^ m) a.1))).isLeft := (isLeft_eq_true_iff_not_isRight _).mpr
+      · have hL : (τ (Sum.inl ((f₁ ^ m) a.val))).isLeft := (isLeft_eq_true_iff_not_isRight _).mpr
           (f₁.not_prop_pow_apply_of_lt_firstReturnTime X₁ a hm0 hms)
         rw [pow_succ', Perm.mul_apply, ih hm0 (by omega), pow_succ', Perm.mul_apply]
-        change Perm.sumCongr α₁ α₂ (τ (Sum.inl ((f₁ ^ m) a.1))) =
-          Sum.inl (α₁ (leftReturn τ ((f₁ ^ m) a.1)))
+        change Perm.sumCongr α₁ α₂ (τ (Sum.inl ((f₁ ^ m) a.val))) =
+          Sum.inl (α₁ (leftReturn τ ((f₁ ^ m) a.val)))
         rw [← inl_leftReturn_eq_of_isLeft τ hL]; rfl
-  have hφ_s : (φ ^ s) (Sum.inr (exitEquiv τ a).1) = Sum.inl u.1 := hφ_pow s hs_pos le_rfl
-  have huR : (τ (Sum.inl u.1)).isRight := u.2
-  have hτu : τ (Sum.inl u.1) = Sum.inr (sumInrVal (τ (Sum.inl u.1)) huR) :=
+  have hφ_s : (φ ^ s) (Sum.inr (exitEquiv τ a).val) = Sum.inl u.val := hφ_pow s hs_pos le_rfl
+  have huR : (τ (Sum.inl u.val)).isRight := u.property
+  have hτu : τ (Sum.inl u.val) = Sum.inr (sumInrVal (τ (Sum.inl u.val)) huR) :=
     (inr_sumInrVal _ huR).symm
-  have hφ_s1 : (φ ^ (s + 1)) (Sum.inr (exitEquiv τ a).1) =
-      Sum.inr (α₂ (sumInrVal (τ (Sum.inl u.1)) huR)) := by
+  have hφ_s1 : (φ ^ (s + 1)) (Sum.inr (exitEquiv τ a).val) =
+      Sum.inr (α₂ (sumInrVal (τ (Sum.inl u.val)) huR)) := by
     rw [pow_succ', Perm.mul_apply, hφ_s]
-    change Perm.sumCongr α₁ α₂ (τ (Sum.inl u.1)) = _
+    change Perm.sumCongr α₁ α₂ (τ (Sum.inl u.val)) = _
     conv_lhs => arg 2; rw [hτu]
     rfl
   have htime_φ : φ.firstReturnTime (fun x : D₁ ⊕ D₂ ↦ x.isRight)
-      ⟨Sum.inr (exitEquiv τ a).1, rfl⟩ = s + 1 := by
+      ⟨Sum.inr (exitEquiv τ a).val, rfl⟩ = s + 1 := by
     rw [firstReturnTime_eq_iff]
     exact ⟨by omega, by rw [hφ_s1]; rfl, fun k hk0 hk ↦ by rw [hφ_pow k hk0 (by omega)]; simp⟩
-  have hτ₂_1 : Sum.inr (τ₂ (exitEquiv τ a).1) = τ (Sum.inl u.1) := by
-    have hrr := inr_rightReturn_apply φ (exitEquiv τ a).1
+  have hτ₂_1 : Sum.inr (τ₂ (exitEquiv τ a).val) = τ (Sum.inl u.val) := by
+    have hrr := inr_rightReturn_apply φ (exitEquiv τ a).val
     rw [htime_φ, hφ_s1] at hrr
-    change Sum.inr (α₂ (rightReturn φ (exitEquiv τ a).1)) = τ (Sum.inl u.1)
+    change Sum.inr (α₂ (rightReturn φ (exitEquiv τ a).val)) = τ (Sum.inl u.val)
     rw [Sum.inr.inj hrr, hα₂ _, inr_sumInrVal]
-  set ru := τ.firstReturnTime (fun x : D₁ ⊕ D₂ ↦ x.isLeft) ⟨Sum.inl u.1, rfl⟩
+  set ru := τ.firstReturnTime (fun x : D₁ ⊕ D₂ ↦ x.isLeft) ⟨Sum.inl u.val, rfl⟩
   have hru_pos : 0 < ru := τ.firstReturnTime_pos _ _
   have hru_ne1 : ru ≠ 1 := fun h1 ↦ (isLeft_eq_true_iff_not_isRight _).mp
-    ((τ.firstReturnTime_eq_one_iff (fun x : D₁ ⊕ D₂ ↦ x.isLeft) ⟨Sum.inl u.1, rfl⟩).mp h1) huR
+    ((τ.firstReturnTime_eq_one_iff (fun x : D₁ ⊕ D₂ ↦ x.isLeft) ⟨Sum.inl u.val, rfl⟩).mp h1) huR
   have hτ₂_pow : ∀ j : ℕ, 1 ≤ j → j ≤ ru - 1 →
-      Sum.inr ((τ₂ ^ j) (exitEquiv τ a).1) = (τ ^ j) (Sum.inl u.1) := fun j hj1 hjru ↦ by
+      Sum.inr ((τ₂ ^ j) (exitEquiv τ a).val) = (τ ^ j) (Sum.inl u.val) := fun j hj1 hjru ↦ by
     induction j with
     | zero => omega
     | succ j ih =>
       rcases eq_or_lt_of_le (Nat.zero_le j) with rfl | hj0
       · simpa using hτ₂_1
-      · have hR : ((τ ^ (j + 1)) (Sum.inl u.1)).isRight := (isRight_eq_true_iff_not_isLeft _).mpr
+      · have hR : ((τ ^ (j + 1)) (Sum.inl u.val)).isRight := (isRight_eq_true_iff_not_isLeft _).mpr
           (τ.not_prop_pow_apply_of_lt_firstReturnTime (fun x : D₁ ⊕ D₂ ↦ x.isLeft)
-            ⟨Sum.inl u.1, rfl⟩ (by omega) (by omega))
-        have hstep_τ : τ (Sum.inr ((τ₂ ^ j) (exitEquiv τ a).1)) =
-            Sum.inr (sumInrVal ((τ ^ (j + 1)) (Sum.inl u.1)) hR) := by
+            ⟨Sum.inl u.val, rfl⟩ (by omega) (by omega))
+        have hstep_τ : τ (Sum.inr ((τ₂ ^ j) (exitEquiv τ a).val)) =
+            Sum.inr (sumInrVal ((τ ^ (j + 1)) (Sum.inl u.val)) hR) := by
           rw [ih hj0 (by omega), ← Perm.mul_apply, ← pow_succ', inr_sumInrVal]
-        have hφ_j : φ (Sum.inr ((τ₂ ^ j) (exitEquiv τ a).1)) =
-            Sum.inr (α₂ (sumInrVal ((τ ^ (j + 1)) (Sum.inl u.1)) hR)) := by
-          change Perm.sumCongr α₁ α₂ (τ (Sum.inr ((τ₂ ^ j) (exitEquiv τ a).1))) = _
+        have hφ_j : φ (Sum.inr ((τ₂ ^ j) (exitEquiv τ a).val)) =
+            Sum.inr (α₂ (sumInrVal ((τ ^ (j + 1)) (Sum.inl u.val)) hR)) := by
+          change Perm.sumCongr α₁ α₂ (τ (Sum.inr ((τ₂ ^ j) (exitEquiv τ a).val))) = _
           rw [hstep_τ]; rfl
-        have hrr_j : rightReturn φ ((τ₂ ^ j) (exitEquiv τ a).1) =
-            α₂ (sumInrVal ((τ ^ (j + 1)) (Sum.inl u.1)) hR) :=
+        have hrr_j : rightReturn φ ((τ₂ ^ j) (exitEquiv τ a).val) =
+            α₂ (sumInrVal ((τ ^ (j + 1)) (Sum.inl u.val)) hR) :=
           Sum.inr.inj (by rw [inr_rightReturn_eq_of_isRight φ (by rw [hφ_j]; rfl), hφ_j])
         rw [pow_succ', Perm.mul_apply]
-        change Sum.inr (α₂ (rightReturn φ ((τ₂ ^ j) (exitEquiv τ a).1))) = _
+        change Sum.inr (α₂ (rightReturn φ ((τ₂ ^ j) (exitEquiv τ a).val))) = _
         rw [hrr_j, hα₂ _, inr_sumInrVal]
   have htime_τ₂ : τ₂.firstReturnTime X₂ (exitEquiv τ a) = ru - 1 := by
     rw [firstReturnTime_eq_iff]
     refine ⟨by omega, ?_, fun k hk0 hk ↦ ?_⟩
-    · change (τ (Sum.inr ((τ₂ ^ (ru - 1)) (exitEquiv τ a).1))).isLeft = true
+    · change (τ (Sum.inr ((τ₂ ^ (ru - 1)) (exitEquiv τ a).val))).isLeft = true
       rw [hτ₂_pow (ru - 1) (by omega) le_rfl, ← Perm.mul_apply, ← pow_succ',
         show ru - 1 + 1 = ru by omega]
-      exact τ.pow_firstReturnTime_apply_prop (fun x : D₁ ⊕ D₂ ↦ x.isLeft) ⟨Sum.inl u.1, rfl⟩
-    · change ¬ (τ (Sum.inr ((τ₂ ^ k) (exitEquiv τ a).1))).isLeft
+      exact τ.pow_firstReturnTime_apply_prop (fun x : D₁ ⊕ D₂ ↦ x.isLeft) ⟨Sum.inl u.val, rfl⟩
+    · change ¬ (τ (Sum.inr ((τ₂ ^ k) (exitEquiv τ a).val))).isLeft
       rw [hτ₂_pow k hk0 (by omega), ← Perm.mul_apply, ← pow_succ']
       exact τ.not_prop_pow_apply_of_lt_firstReturnTime (fun x : D₁ ⊕ D₂ ↦ x.isLeft)
-        ⟨Sum.inl u.1, rfl⟩ (by omega) (by omega)
+        ⟨Sum.inl u.val, rfl⟩ (by omega) (by omega)
   apply Sum.inr.inj
   rw [coe_firstReturn_apply, htime_τ₂, hτ₂_pow (ru - 1) (by omega) le_rfl]
   apply τ.injective
   rw [← Perm.mul_apply, ← pow_succ', show ru - 1 + 1 = ru by omega]
-  change τ (Sum.inr (exitTo τ u).1) = (τ ^ ru) (Sum.inl u.1)
-  exact (tau_inr_exitTo τ u).trans (inl_leftReturn_apply τ u.1)
+  change τ (Sum.inr (exitTo τ u).val) = (τ ^ ru) (Sum.inl u.val)
+  exact (tau_inr_exitTo τ u).trans (inl_leftReturn_apply τ u.val)
 
 private lemma orbitCount_firstReturn_sum_eq (τ : Perm (D₁ ⊕ D₂))
     {α₁ : Perm D₁} {α₂ : Perm D₂} (hα₂ : Function.Involutive α₂) :
@@ -1128,9 +1137,9 @@ theorem graphGenus_onePointUnionPair {V₁ V₂ : Type*} [Finite V₁] [Finite V
   have hisoG : G ≃g GC ⊕g ((G₁.induce C₁ᶜ) ⊕g (G₂.induce C₂ᶜ)) :=
     { toFun := toF
       invFun := Sum.elim
-        (onePointUnionPairLift (fun a ↦ gluingInl φ a.1) (fun b ↦ gluingInr φ b.1)
+        (onePointUnionPairLift (fun a ↦ gluingInl φ a.val) (fun b ↦ gluingInr φ b.val)
           (gluingInl_onePointUnionPair_basepoint G₁ G₂ x₁ x₂))
-        (Sum.elim (fun a ↦ gluingInl φ a.1) (fun b ↦ gluingInr φ b.1))
+        (Sum.elim (fun a ↦ gluingInl φ a.val) (fun b ↦ gluingInr φ b.val))
       left_inv := fun u ↦ by
         obtain ⟨a, rfl⟩ | ⟨b, rfl⟩ := gluingVertex_eq_inl_or_inr φ u
         · dsimp only [toF, f₁]; rw [onePointUnionPairLift_inl]; split_ifs <;> rfl

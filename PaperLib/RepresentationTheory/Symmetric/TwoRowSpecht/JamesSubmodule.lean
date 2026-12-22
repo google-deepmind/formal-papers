@@ -46,6 +46,12 @@ multiplicities:
    `[R^{(m - i, i)} : D^{(m - i, i)}] = 0`, `[S^{(m - i, i)} : D^{(m - i, i)}] = 1`,
    `[S^{(m - i, i)} : D^{(m - j, j)}] = 0`, and James's multiplicity formula
    `[S^{(m - 1, 1)} : D^{(m)}] = if (m : F) = 0 then 1 else 0` for `m > 2`.
+
+## References
+
+* Joshua E. Ducey, Colby J. Sherwood, *A representation-theoretic computation of the rank of
+  $1$-intersection incidence matrices: $2$-subsets vs. $n$-subsets*, arXiv:2205.04660 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -261,7 +267,7 @@ theorem tabloidForm_permutationModuleShapePartitionEquiv
     have hc := congrArg (fun z : MonoidAlgebra R α ↦ z.coeff x) h
     simp only [MonoidAlgebra.coeff_single, Finsupp.single_apply, ite_true] at hc
     by_contra hne
-    exact one_ne_zero (by rwa [ite_eq_right_iff.mpr (fun heq ↦ absurd heq.symm hne)] at hc)
+    exact one_ne_zero (by rwa [ite_eq_right_iff.mpr (fun heq ↦ absurd heq hne)] at hc)
   have hsingle : ∀ T₁ T₂,
       tabloidForm (R := R) ν
           (e (MonoidAlgebra.single T₁ (1 : R))) (e (MonoidAlgebra.single T₂ (1 : R))) =
@@ -421,16 +427,17 @@ private lemma mem_colSubgroup_fix_two_row_col {m i : ℕ} (hi : 2 * i ≤ m)
     {g : Equiv.Perm (Fin (YoungDiagram.ofPartition (Nat.Partition.twoRow m i hi)).card)}
     (hg : g ∈ YoungTableau.colSubgroup u) {k : ℕ} (hk : k < i)
     (c0 c1 : ↥(YoungDiagram.ofPartition (Nat.Partition.twoRow m i hi)).cells)
-    (hc0 : c0.1 = (0, k)) (hc1 : c1.1 = (1, k))
+    (hc0 : c0.val = (0, k)) (hc1 : c1.val = (1, k))
     (hfix : YoungTableau.rowIndex u (g (u c0)) = 0 ∨ YoungTableau.rowIndex u (g (u c1)) = 1) :
     g (u c0) = u c0 ∧ g (u c1) = u c1 := by
   let μ := YoungDiagram.ofPartition (Nat.Partition.twoRow m i hi)
-  have hcol : ∀ c : ↥μ.cells, c.1.2 = k → YoungTableau.colIndex u (g (u c)) = k := fun c hc ↦ by
+  have hcol : ∀ c : ↥μ.cells, c.val.2 = k → YoungTableau.colIndex u (g (u c)) = k := fun c hc ↦ by
     rw [YoungTableau.mem_colSubgroup.mp hg (u c), YoungTableau.colIndex_apply, hc]
-  have hrow_lt : ∀ c : ↥μ.cells, c.1.2 = k → YoungTableau.rowIndex u (g (u c)) < 2 := fun c hc ↦ by
+  have hrow_lt : ∀ c : ↥μ.cells, c.val.2 = k → YoungTableau.rowIndex u (g (u c)) < 2 :=
+      fun c hc ↦ by
     have hlt := YoungDiagram.mem_iff_lt_colLen.mp (YoungTableau.rowIndex_colIndex_mem u (g (u c)))
     rw [hcol c hc, YoungDiagram.colLen_ofPartition_twoRow, ite_eq_left hk] at hlt; exact hlt
-  have hmem01 : ∀ c : ↥μ.cells, c.1.2 = k → g (u c) = u c0 ∨ g (u c) = u c1 := fun c hc ↦ by
+  have hmem01 : ∀ c : ↥μ.cells, c.val.2 = k → g (u c) = u c0 ∨ g (u c) = u c1 := fun c hc ↦ by
     rcases Nat.lt_succ_iff_lt_or_eq.mp (hrow_lt c hc) with hr0 | hr1
     · left; refine YoungTableau.rowIndex_colIndex_injective u (Prod.ext ?_ ?_)
       · dsimp only; rw [YoungTableau.rowIndex_apply, hc0]; exact Nat.lt_one_iff.mp hr0
@@ -439,7 +446,7 @@ private lemma mem_colSubgroup_fix_two_row_col {m i : ℕ} (hi : 2 * i ≤ m)
       · dsimp only; rw [YoungTableau.rowIndex_apply, hc1]; exact hr1
       · dsimp only; rw [hcol c hc, YoungTableau.colIndex_apply, hc1]
   have hne : u c0 ≠ u c1 := fun h ↦ by
-    have h1 := congrArg (fun x : ↥μ.cells ↦ x.1.1) (u.injective h)
+    have h1 := congrArg (fun x : ↥μ.cells ↦ x.val.1) (u.injective h)
     rw [hc0, hc1] at h1; simp at h1
   rcases hfix with hr0 | hr1
   · have hf0 : g (u c0) = u c0 := YoungTableau.rowIndex_colIndex_injective u (Prod.ext
@@ -473,12 +480,12 @@ theorem exists_tabloidForm_polytabloid_eq_one
     (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_rowLen.mpr
       (by rw [YoungDiagram.rowLen_ofPartition_twoRow_one]; exact hc))
   let shiftFun : ↥μ.cells → ↥μ.cells := fun c ↦
-    if _ : c.1.1 = 0 ∧ c.1.2 = 0 then ⟨(0, i), hcell0 i le_rfl⟩
-    else if h1 : c.1.1 = 0 ∧ c.1.2 ≤ i then ⟨(0, c.1.2 - 1), hcell0 (c.1.2 - 1) (by omega)⟩
+    if _ : c.val.1 = 0 ∧ c.val.2 = 0 then ⟨(0, i), hcell0 i le_rfl⟩
+    else if h1 : c.val.1 = 0 ∧ c.val.2 ≤ i then ⟨(0, c.val.2 - 1), hcell0 (c.val.2 - 1) (by omega)⟩
     else c
   let shiftInv : ↥μ.cells → ↥μ.cells := fun c ↦
-    if h0 : c.1.1 = 0 ∧ c.1.2 < i then ⟨(0, c.1.2 + 1), hcell0 (c.1.2 + 1) (by omega)⟩
-    else if _ : c.1.1 = 0 ∧ c.1.2 = i then ⟨(0, 0), hcell0 0 (Nat.zero_le _)⟩
+    if h0 : c.val.1 = 0 ∧ c.val.2 < i then ⟨(0, c.val.2 + 1), hcell0 (c.val.2 + 1) (by omega)⟩
+    else if _ : c.val.1 = 0 ∧ c.val.2 = i then ⟨(0, 0), hcell0 0 (Nat.zero_le _)⟩
     else c
   let shift : Equiv.Perm ↥μ.cells :=
     { toFun := shiftFun
@@ -491,8 +498,8 @@ theorem exists_tabloidForm_polytabloid_eq_one
         split_ifs <;> (simp only [shiftFun]; split_ifs <;> simp at * <;> omega) }
   let t' : YoungTableau μ := shift.trans t
   refine ⟨t, t', ?_⟩
-  have hshift_row : ∀ c : ↥μ.cells, (shift c).1.1 = c.1.1 := fun ⟨⟨r, c⟩, hc⟩ ↦ by
-    change (shiftFun ⟨(r, c), hc⟩).1.1 = r
+  have hshift_row : ∀ c : ↥μ.cells, (shift c).val.1 = c.val.1 := fun ⟨⟨r, c⟩, hc⟩ ↦ by
+    change (shiftFun ⟨(r, c), hc⟩).val.1 = r
     simp only [shiftFun]; split_ifs with h0 h1
     · exact h0.1.symm
     · exact h1.1.symm
@@ -535,7 +542,7 @@ theorem exists_tabloidForm_polytabloid_eq_one
             (by dsimp only; rw [YoungTableau.rowIndex_apply]; exact hr1)
             (by dsimp only; rw [YoungTableau.colIndex_apply]))
         rw [hz]; exact (hfix _ hlt).2
-    · exact mem_colSubgroup_fix_of_col_ge hi' u (inv_mem g.2) (Nat.le_of_not_lt hlt)
+    · exact mem_colSubgroup_fix_of_col_ge hi' u (inv_mem g.property) (Nat.le_of_not_lt hlt)
   have hunique : ∀ (q : YoungTableau.colSubgroup t) (q' : YoungTableau.colSubgroup t'),
       (q : Equiv.Perm (Fin μ.card)) • YoungTableau.tabloid t =
         (q' : Equiv.Perm (Fin μ.card)) • YoungTableau.tabloid t' →
@@ -563,22 +570,23 @@ theorem exists_tabloidForm_polytabloid_eq_one
         intro hk
         have hq_xi : (q : Equiv.Perm (Fin μ.card))⁻¹ (t ⟨(0, i), hcell0 i le_rfl⟩) =
             t ⟨(0, i), hcell0 i le_rfl⟩ :=
-          mem_colSubgroup_fix_of_col_ge hi' t (inv_mem q.2) (by rw [YoungTableau.colIndex_apply])
-        have hq' := mem_colSubgroup_fix_two_row_col hi' t' (inv_mem q'.2) hk
+          mem_colSubgroup_fix_of_col_ge hi' t (inv_mem q.property)
+              (by rw [YoungTableau.colIndex_apply])
+        have hq' := mem_colSubgroup_fix_two_row_col hi' t' (inv_mem q'.property) hk
           ⟨(0, 0), hcell0 0 (Nat.zero_le _)⟩ ⟨(1, 0), hcell1 0 hk⟩ rfl rfl (Or.inl <| by
           rw [← hrow, ht'_row0_zero, hq_xi, YoungTableau.rowIndex_apply])
-        have hq := mem_colSubgroup_fix_two_row_col hi' t (inv_mem q.2) hk
+        have hq := mem_colSubgroup_fix_two_row_col hi' t (inv_mem q.property) hk
           ⟨(0, 0), hcell0 0 (Nat.zero_le _)⟩ ⟨(1, 0), hcell1 0 hk⟩ rfl rfl (Or.inr <| by
           rw [hrow, ← ht'_row1 0 hk, hq'.2, YoungTableau.rowIndex_apply])
         exact ⟨hq, hq'⟩
       | succ r ih =>
         intro hk
-        have hq' := mem_colSubgroup_fix_two_row_col hi' t' (inv_mem q'.2) hk
+        have hq' := mem_colSubgroup_fix_two_row_col hi' t' (inv_mem q'.property) hk
           ⟨(0, r + 1), hcell0 (r + 1) (by omega)⟩ ⟨(1, r + 1), hcell1 (r + 1) hk⟩ rfl rfl
           (Or.inl <| by
             rw [← hrow, ht'_row0_succ r (by omega), (ih (by omega)).1.1,
               YoungTableau.rowIndex_apply])
-        have hq := mem_colSubgroup_fix_two_row_col hi' t (inv_mem q.2) hk
+        have hq := mem_colSubgroup_fix_two_row_col hi' t (inv_mem q.property) hk
           ⟨(0, r + 1), hcell0 (r + 1) (by omega)⟩ ⟨(1, r + 1), hcell1 (r + 1) hk⟩ rfl rfl
           (Or.inr <| by
             rw [hrow, ← ht'_row1 (r + 1) hk, hq'.2, YoungTableau.rowIndex_apply])
@@ -635,8 +643,8 @@ theorem mem_twoRowSpechtRadical_iff (F : Type*) [Field F] {m i : ℕ} (hi : 2 * 
     v ∈ twoRowSpechtRadical F hi ↔
       ∀ w : (permutationModule (R := F) (Nat.Partition.twoRow m i (by omega))).V,
         w ∈ twoRowSpechtSubrep F (by omega : 2 * i ≤ m) →
-        tabloidForm (R := F) (Nat.Partition.twoRow m i (by omega)) w v.1 = 0 := by
-  change v.1 ∈ (TauCeti.orthogonalSubrepresentation _).toSubmodule ↔ _
+        tabloidForm (R := F) (Nat.Partition.twoRow m i (by omega)) w v.val = 0 := by
+  change v.val ∈ (TauCeti.orthogonalSubrepresentation _).toSubmodule ↔ _
   rw [toSubmodule_orthogonalSubrepresentation, LinearMap.BilinForm.mem_orthogonal_iff]
   rfl
 
@@ -789,16 +797,16 @@ noncomputable def twoRowSimpleHeadZeroEquivAllOnesSubrep
       (w : (allOnesSubrep F hr).toSubmodule), (allOnesSubrep F hr).toRepresentation σ w = w :=
     fun hr σ w ↦ Subtype.ext <| by
       obtain ⟨d, hd⟩ := Submodule.mem_span_singleton.mp
-        (by rw [← allOnesSubrep_toSubmodule F hr]; exact w.2)
-      change (permutationModule (R := F) (Nat.Partition.twoRow m _ hr)).ρ σ w.1 = w.1
+        (by rw [← allOnesSubrep_toSubmodule F hr]; exact w.property)
+      change (permutationModule (R := F) (Nat.Partition.twoRow m _ hr)).ρ σ w.val = w.val
       rw [← hd, map_smul, perm_smul_allOnesPermVec]
   let eSp : Representation.Equiv (twoRowSpechtSubrep F hm0).toRepresentation
       (allOnesSubrep F hk).toRepresentation :=
     { toLinearEquiv := e1.trans e2
       isIntertwining' := fun σ ↦ LinearMap.ext fun v ↦ by
         have hv : (twoRowSpechtSubrep F hm0).toRepresentation σ v = v := Subtype.ext <|
-          show (permutationModule (R := F) (Nat.Partition.twoRow m 0 hm0)).ρ σ v.1 = v.1 from
-            congrArg Subtype.val (htriv_all hm0 σ ⟨v.1, hsp_eq ▸ v.2⟩)
+          show (permutationModule (R := F) (Nat.Partition.twoRow m 0 hm0)).ρ σ v.val = v.val from
+            congrArg Subtype.val (htriv_all hm0 σ ⟨v.val, hsp_eq ▸ v.property⟩)
         change (e1.trans e2) ((twoRowSpechtSubrep F hm0).toRepresentation σ v) =
           (allOnesSubrep F hk).toRepresentation σ ((e1.trans e2) v)
         rw [hv, htriv_all hk σ] }
@@ -912,25 +920,25 @@ theorem asAlgebraHom_columnAntisymmetrizer_eq_zero_of_lt
           (YoungTableau.columnAntisymmetrizer (R := R) t) (MonoidAlgebra.single S (1 : R)) = 0 by
       rw [h1, smul_zero]
     let c0 : Fin j → ↥μj.cells := fun c ↦
-      ⟨(0, c.1), (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_rowLen.mpr
+      ⟨(0, c.val), (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_rowLen.mpr
         (by rw [YoungDiagram.rowLen_ofPartition_twoRow_zero]; omega))⟩
     let c1 : Fin j → ↥μj.cells := fun c ↦
-      ⟨(1, c.1), (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_rowLen.mpr
-        (by rw [YoungDiagram.rowLen_ofPartition_twoRow_one]; exact c.2))⟩
-    have hex : ∃ c : Fin j, ej (t (c0 c)) ∉ S.1 ∧ ej (t (c1 c)) ∉ S.1 := by
+      ⟨(1, c.val), (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_rowLen.mpr
+        (by rw [YoungDiagram.rowLen_ofPartition_twoRow_one]; exact c.isLt))⟩
+    have hex : ∃ c : Fin j, ej (t (c0 c)) ∉ S.val ∧ ej (t (c1 c)) ∉ S.val := by
       by_contra hall; push Not at hall
-      let f : Fin j → {x : Fin m // x ∈ S.1} := fun c ↦
-        if h : ej (t (c0 c)) ∈ S.1 then ⟨ej (t (c0 c)), h⟩ else ⟨ej (t (c1 c)), hall c h⟩
+      let f : Fin j → {x : Fin m // x ∈ S.val} := fun c ↦
+        if h : ej (t (c0 c)) ∈ S.val then ⟨ej (t (c0 c)), h⟩ else ⟨ej (t (c1 c)), hall c h⟩
       have hfinj : Function.Injective f := fun a b hab ↦ by
-        have hcol_f : ∀ c : Fin j, YoungTableau.colIndex t (ej.symm (f c).1) = c.1 := fun c ↦ by
+        have hcol_f : ∀ c : Fin j, YoungTableau.colIndex t (ej.symm (f c).val) = c.val := fun c ↦ by
           simp only [f]; split_ifs <;> simp [YoungTableau.colIndex_apply, c0, c1]
         exact Fin.ext (by rw [← hcol_f a, ← hcol_f b, hab])
       have hcard := Fintype.card_le_of_injective f hfinj
-      simp only [Fintype.card_fin, Fintype.card_coe, S.2] at hcard; omega
+      simp only [Fintype.card_fin, Fintype.card_coe, S.property] at hcard; omega
     obtain ⟨c, hnot0, hnot1⟩ := hex
     let p := Equiv.swap (t (c0 c)) (t (c1 c))
     have hne : t (c0 c) ≠ t (c1 c) := fun h ↦ by
-      have h1 := congrArg (fun x : ↥μj.cells ↦ x.1.1) (t.injective h); simp [c0, c1] at h1
+      have h1 := congrArg (fun x : ↥μj.cells ↦ x.val.1) (t.injective h); simp [c0, c1] at h1
     have hp_mem : p ∈ YoungTableau.colSubgroup t :=
       YoungTableau.swap_mem_colSubgroup (by
         rw [YoungTableau.colIndex_apply, YoungTableau.colIndex_apply])
@@ -950,7 +958,7 @@ theorem asAlgebraHom_columnAntisymmetrizer_eq_zero_of_lt
               (fun h ↦ hy1 (by rw [← h, Equiv.apply_symm_apply])), Equiv.apply_symm_apply,
               Equiv.swap_apply_of_ne_of_ne hy0 hy1]
       rw [hswap]
-      have hfixS : ∀ y ∈ S.1, Equiv.swap (ej (t (c0 c))) (ej (t (c1 c))) y = y := fun y hy ↦
+      have hfixS : ∀ y ∈ S.val, Equiv.swap (ej (t (c0 c))) (ej (t (c1 c))) y = y := fun y hy ↦
         Equiv.swap_apply_of_ne_of_ne (fun h ↦ hnot0 (h ▸ hy)) (fun h ↦ hnot1 (h ▸ hy))
       exact ⟨fun ⟨y, hy, hxy⟩ ↦ hxy ▸ (hfixS y hy).symm ▸ hy, fun hx ↦ ⟨x, hx, hfixS x hx⟩⟩
     exact asAlgebraHom_columnAntisymmetrizer_apply_eq_zero_of_fix R _ t hp_mem
@@ -1133,7 +1141,7 @@ private lemma exists_twoRowColumnAntisymmetrizer_smul_simpleHead_ne_zero
   rw [map_zero, Representation.asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply,
     twoRowSimpleHead_def, quotient_asAlgebraHom_mk, hact_sp,
     Submodule.Quotient.mk_eq_zero] at h0'
-  have hrad := (mem_twoRowSpechtRadical_iff F hj v).mp h0' v'.1 ht'_mem
+  have hrad := (mem_twoRowSpechtRadical_iff F hj v).mp h0' v'.val ht'_mem
   change tabloidForm (R := F) ν
     (e (YoungTableau.polytabloid (R := F) t')) (e (YoungTableau.polytabloid (R := F) t)) = 0
     at hrad
@@ -1160,7 +1168,7 @@ theorem twoRowSimpleHead_not_equiv_of_lt (F : Type*) [Field F] {m i j : ℕ}
       (twoRowColumnAntisymmetrizer F hj' t) v = 0 := by
     apply Subtype.ext
     rw [Subrepresentation.coe_toRepresentation_asAlgebraHom_apply]
-    exact asAlgebraHom_columnAntisymmetrizer_eq_zero_of_lt F hij hj' t v.1
+    exact asAlgebraHom_columnAntisymmetrizer_eq_zero_of_lt F hij hj' t v.val
   rw [hv0, Submodule.Quotient.mk_zero]
 
 /-- **Multiplicity of `D^{(m - i, i)}` in its own radical `R^{(m - i, i)}` is zero**:
@@ -1184,14 +1192,14 @@ theorem jordanHolderMultiplicity_twoRowSpechtRadical_self (F : Type*) [Field F] 
   rw [Subrepresentation.coe_toRepresentation_asAlgebraHom_apply,
     Subrepresentation.coe_toRepresentation_asAlgebraHom_apply]
   change (permutationModule (R := F) ν).ρ.asAlgebraHom
-    (twoRowColumnAntisymmetrizer F hi' t) r.1.1 = 0
-  have hr_eq : r.1.1 = e (e.symm r.1.1) := (e.toLinearEquiv.apply_symm_apply _).symm
+    (twoRowColumnAntisymmetrizer F hi' t) r.val.val = 0
+  have hr_eq : r.val.val = e (e.symm r.val.val) := (e.toLinearEquiv.apply_symm_apply _).symm
   rw [hr_eq, twoRowColumnAntisymmetrizer_apply_shapeEquiv F hi' t,
     asAlgebraHom_columnAntisymmetrizer_eq_tabloidForm_smul_polytabloid]
   have ht_mem : e (YoungTableau.polytabloid (R := F) t) ∈ twoRowSpechtSubrep F hi' := by
     rw [← Subrepresentation.mem_toSubmodule, twoRowSpechtSubrep_toSubmodule_eq_map F hi']
     exact Submodule.mem_map_of_mem (polytabloid_mem_spechtSubrepresentation t)
-  have h0 := (mem_twoRowSpechtRadical_iff F hi r.1).mp r.2
+  have h0 := (mem_twoRowSpechtRadical_iff F hi r.val).mp r.property
     (e (YoungTableau.polytabloid (R := F) t)) ht_mem
   rw [hr_eq, tabloidForm_permutationModuleShapePartitionEquiv F ν, permutationForm_comm] at h0
   rw [h0, zero_smul, map_zero]
@@ -1309,10 +1317,11 @@ theorem jordanHolderMultiplicity_specht_one_zero (F : Type*) [Field F] [Decidabl
     let eRad : Representation.Equiv (twoRowSpechtRadical F hm1_lt).toRepresentation
         (allOnesSubrep F hm1).toRepresentation :=
       { toLinearEquiv :=
-          { toFun := fun v ↦ ⟨v.1.1,
-              Submodule.mem_comap.mp ((SetLike.ext_iff.mp hrad_eq v.1).mp v.2)⟩
-            invFun := fun w ↦ ⟨⟨w.1, hsub w.2⟩,
-              (SetLike.ext_iff.mp hrad_eq ⟨w.1, hsub w.2⟩).mpr (Submodule.mem_comap.mpr w.2)⟩
+          { toFun := fun v ↦ ⟨v.val.val,
+              Submodule.mem_comap.mp ((SetLike.ext_iff.mp hrad_eq v.val).mp v.property)⟩
+            invFun := fun w ↦ ⟨⟨w.val, hsub w.property⟩,
+              (SetLike.ext_iff.mp hrad_eq ⟨w.val, hsub w.property⟩).mpr
+                  (Submodule.mem_comap.mpr w.property)⟩
             left_inv := fun _ ↦ by ext; rfl
             right_inv := fun _ ↦ by ext; rfl
             map_add' := fun _ _ ↦ rfl
@@ -1330,9 +1339,9 @@ theorem jordanHolderMultiplicity_specht_one_zero (F : Type*) [Field F] [Decidabl
     have : Subsingleton (twoRowSpechtRadical F hm1_lt).toRepresentation.asModule :=
       ⟨fun x y ↦ (twoRowSpechtRadical F hm1_lt).toRepresentation.asModuleEquiv.injective <|
         Subtype.ext <| ((Submodule.mem_bot F).mp ((SetLike.ext_iff.mp hbot _).mp
-          ((twoRowSpechtRadical F hm1_lt).toRepresentation.asModuleEquiv x).2)).trans
+          ((twoRowSpechtRadical F hm1_lt).toRepresentation.asModuleEquiv x).property)).trans
         ((Submodule.mem_bot F).mp ((SetLike.ext_iff.mp hbot _).mp
-          ((twoRowSpechtRadical F hm1_lt).toRepresentation.asModuleEquiv y).2)).symm⟩
+          ((twoRowSpechtRadical F hm1_lt).toRepresentation.asModuleEquiv y).property)).symm⟩
     exact TauCeti.jordanHolderMultiplicity_eq_zero_of_subsingleton _
 
 end Multiplicities

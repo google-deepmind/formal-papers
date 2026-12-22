@@ -1,10 +1,12 @@
 module
 
 public import PaperLib.NumberTheory.ModularityLifting.KummerCongruence
+public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Reciprocity
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Ramification
 
 import Mathlib.Data.Nat.Choose.Dvd
+import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.FieldTheory.Kummer.Cyclic
 import TauCeti.NumberTheory.NumberField.Frobenius
@@ -25,8 +27,8 @@ converse:
 1. **Unramified Artin reciprocity and Galois equivariance**:
    - `Iwasawa.unramArtinMap`: the surjective Artin homomorphism `Cl(K) →* Gal(L/K)` for any
      everywhere-unramified abelian extension `L/K` (`IsAdmissibleModulus K L (Modulus.one K)`).
-   - `Iwasawa.conjAut` and `Iwasawa.unramArtinMap_gal_equivariant`: equivariance of
-     `unramArtinMap` under lifts `σL : L ≃ₐ[ℚ] L` of `σ : K ≃ₐ[ℚ] K`.
+   - `Iwasawa.unramArtinMap_gal_equivariant`: equivariance of `unramArtinMap` under conjugation
+     `RingEquiv.algAutCongr` by lifts `σL : L ≃ₐ[ℚ] L` of `σ : K ≃ₐ[ℚ] K`.
    - `Iwasawa.exists_classGroup_eigenspace_of_equivariant_surj`: projection from an equivariant
      surjection `Cl(ℚ(ζ_p)) ↠ G` of prime order `p` to a nontrivial `p`-torsion class in the
      matching Teichmüller eigenspace.
@@ -92,40 +94,6 @@ lemma isArithFrobAt_unramArtinMap_classGroupMk {K L : Type} [Field K] [NumberFie
   rw [← hcls, unramArtinMap_oneEquivClassGroup]
   exact isArithFrobAt_rayClassArtinMap_idealClass h I Q
 
-/-- Conjugation `g ↦ σL ∘ g ∘ σL⁻¹` on `Gal(L/K)` induced by a `ℚ`-automorphism `σL : L ≃ₐ[ℚ] L`
-extending `σ : K ≃ₐ[ℚ] K`. -/
-noncomputable def conjAut {K L : Type*} [Field K] [Field L] [Algebra K L]
-    [Algebra ℚ K] [Algebra ℚ L]
-    (σ : K ≃ₐ[ℚ] K) (σL : L ≃ₐ[ℚ] L)
-    (hσ : ∀ x : K, σL (algebraMap K L x) = algebraMap K L (σ x)) :
-    Gal(L/K) →* Gal(L/K) where
-  toFun g :=
-    { toRingEquiv := σL.symm.toRingEquiv.trans (g.toRingEquiv.trans σL.toRingEquiv)
-      commutes' := fun x ↦ by
-        change σL (g (σL.symm (algebraMap K L x))) = algebraMap K L x
-        have hsymm : σL.symm (algebraMap K L x) = algebraMap K L (σ.symm x) := by
-          apply σL.injective
-          rw [AlgEquiv.apply_symm_apply, hσ, AlgEquiv.apply_symm_apply]
-        rw [hsymm, AlgEquiv.commutes, hσ, AlgEquiv.apply_symm_apply] }
-  map_one' := by
-    ext y
-    change σL ((1 : Gal(L/K)) (σL.symm y)) = y
-    simp
-  map_mul' g₁ g₂ := by
-    ext y
-    change σL ((g₁ * g₂) (σL.symm y)) = σL (g₁ (σL.symm (σL (g₂ (σL.symm y)))))
-    simp
-
-/-- Evaluation formula for `Iwasawa.conjAut`. -/
-@[simp]
-lemma conjAut_apply {K L : Type*} [Field K] [Field L] [Algebra K L]
-    [Algebra ℚ K] [Algebra ℚ L]
-    (σ : K ≃ₐ[ℚ] K) (σL : L ≃ₐ[ℚ] L)
-    (hσ : ∀ x : K, σL (algebraMap K L x) = algebraMap K L (σ x))
-    (g : Gal(L/K)) (y : L) :
-    conjAut σ σL hσ g y = σL (g (σL.symm y)) := by
-  rfl
-
 /-- **Galois equivariance of the unramified Artin map**: for any `σ : K ≃ₐ[ℚ] K` lifting to
 `σL : L ≃ₐ[ℚ] L`, the Artin map intertwines `RingEquiv.classGroupEquiv σ.toRingEquiv` with
 conjugation by `σL`. -/
@@ -136,7 +104,7 @@ theorem unramArtinMap_gal_equivariant {K L : Type} [Field K] [NumberField K] [Fi
     (hσ : ∀ x : K, σL (algebraMap K L x) = algebraMap K L (σ x))
     (c : ClassGroup (𝓞 K)) :
     unramArtinMap h (RingEquiv.classGroupEquiv σ.toRingEquiv c) =
-      conjAut σ σL hσ (unramArtinMap h c) := by
+      RingEquiv.algAutCongr σ.toRingEquiv σL.toRingEquiv hσ (unramArtinMap h c) := by
   -- Reduce to prime ideal classes `[v]` since they generate `ClassGroup (𝓞 K)`.
   have hmem : c ∈
       Subgroup.closure
@@ -205,18 +173,24 @@ theorem unramArtinMap_gal_equivariant {K L : Type} [Field K] [NumberField K] [Fi
       have hu0 : Q.under (𝓞 K) = v.asIdeal := (Ideal.over_def Q v.asIdeal).symm
       rw [hu1, hu0]
       exact (Nat.card_congr (Ideal.quotientEquiv v.asIdeal P' eK rfl).toEquiv).symm
-    have hFrob2 : IsArithFrobAt (𝓞 K) (conjAut σ σL hσ (unramArtinMap h v.classGroupMk)) Q' := by
+    have hFrob2 : IsArithFrobAt (𝓞 K)
+        (RingEquiv.algAutCongr σ.toRingEquiv σL.toRingEquiv hσ
+          (unramArtinMap h v.classGroupMk)) Q' := by
       intro y
-      change (conjAut σ σL hσ (unramArtinMap h v.classGroupMk)) • y -
+      change (RingEquiv.algAutCongr σ.toRingEquiv σL.toRingEquiv hσ
+          (unramArtinMap h v.classGroupMk)) • y -
           y ^ Nat.card (𝓞 K ⧸ Q'.under (𝓞 K)) ∈ Q'
       rw [hcard_eq]
       let x : 𝓞 L := eL.symm y
       have hy_eq : y = eL x := (eL.apply_symm_apply y).symm
-      have hsmul : (conjAut σ σL hσ (unramArtinMap h v.classGroupMk)) • y =
+      have hsmul : (RingEquiv.algAutCongr σ.toRingEquiv σL.toRingEquiv hσ
+          (unramArtinMap h v.classGroupMk)) • y =
           eL (unramArtinMap h v.classGroupMk • x) := by
         apply NumberField.RingOfIntegers.coe_injective
-        change σL (unramArtinMap h v.classGroupMk (σL.symm (y : L))) =
+        change (RingEquiv.algAutCongr σ.toRingEquiv σL.toRingEquiv hσ
+            (unramArtinMap h v.classGroupMk)) (y : L) =
           σL (unramArtinMap h v.classGroupMk (x : L))
+        rw [RingEquiv.algAutCongr_apply]
         rfl
       rw [hsmul, hy_eq, ← map_pow, ← map_sub]
       exact Ideal.mem_map_of_mem eL.toRingHom (hFrob0 x)
@@ -242,6 +216,7 @@ theorem exists_classGroup_eigenspace_of_equivariant_surj {p : ℕ} [hp : Fact p.
           x ^ ((galEquivZMod p (CyclotomicField p ℚ) σ ^ m : (ZMod p)ˣ) : ZMod p).val := by
   let K := CyclotomicField p ℚ
   have : IsAbelianGalois ℚ K := IsCyclotomicExtension.isAbelianGalois {p} ℚ K
+  let _ : Fintype Gal(K/ℚ) := Fintype.ofEquiv _ (galEquivZMod p K).symm.toEquiv
   -- Lift `g₀` to a `p`-primary class `y` with `φ y = g₀`.
   obtain ⟨c₀, hc₀⟩ := hφ_surj g₀
   let d := orderOf c₀
@@ -371,8 +346,8 @@ theorem exists_classGroup_eigenspace_of_equivariant_surj {p : ℕ} [hp : Fact p.
       | insert σ s hσ ih =>
         rw [Finset.prod_insert hσ, map_mul, hterm σ, ih, Finset.card_insert_of_notMem hσ, pow_succ']
     have hcard : Fintype.card Gal(K/ℚ) = p - 1 := by
-      rw [Fintype.card_congr (galEquivZMod p K).toEquiv, ZMod.card_units_eq_totient,
-        Nat.totient_prime hp.out]
+      let eGal : Gal(K/ℚ) ≃ (ZMod p)ˣ := (galEquivZMod p K).toEquiv
+      rw [Fintype.card_congr eGal, ZMod.card_units_eq_totient, Nat.totient_prime hp.out]
     simpa [z, Finset.card_univ, hcard] using hprod_ind Finset.univ
   have hz_ne : z ≠ 1 := by
     intro h1
@@ -418,21 +393,6 @@ end UnramArtin
 /-! ### 2. Unramifiedness of Kummer Extensions `K(u^{1/p})/K` When `u ≡ 1 (mod π^p)` -/
 
 section KummerUnramified
-
-/-- If `u ∈ (𝓞 K)ˣ` is not a `p`-th power in `K = ℚ(ζ_p)`, then `X^p - u` is irreducible over
-`K`. -/
-lemma irreducible_X_pow_sub_C_cyclotomic {p : ℕ} [hp : Fact p.Prime]
-    [IsCyclotomicExtension {p} ℚ (CyclotomicField p ℚ)]
-    (u : CyclotomicField p ℚ) (hnotpow : ∀ y : CyclotomicField p ℚ, y ^ p ≠ u) :
-    Irreducible (X ^ p - C u) := by
-  let K := CyclotomicField p ℚ
-  have : NeZero p := ⟨hp.out.ne_zero⟩
-  have hζ : IsPrimitiveRoot (IsCyclotomicExtension.zeta p ℚ K) p :=
-    IsCyclotomicExtension.zeta_spec p ℚ K
-  refine X_pow_sub_C_irreducible_of_isPrimitiveRoot hζ fun q hq hqp c ↦ ?_
-  have hqp_eq : q = p := (Nat.prime_dvd_prime_iff_eq hq hp.out).mp hqp
-  subst hqp_eq
-  exact hnotpow c
 
 private lemma adjoin_adjoinRoot_root_eq_top {K : Type*} [Field K] (f : K[X])
     [Fact (Irreducible f)] :
@@ -493,7 +453,7 @@ theorem kummer_adjoinRoot_isAdmissibleModulus_one {p : ℕ} [hp : Fact p.Prime]
   refine ⟨fun w ↦ ?_, hinf⟩
   have hs_int : IsIntegral ℤ s := by
     have hu_int : IsIntegral ℤ (algebraMap K L ((u : 𝓞 K) : K)) :=
-      ((u : 𝓞 K).2).map (IsScalarTower.toAlgHom ℤ K L)
+      ((u : 𝓞 K).property).map (IsScalarTower.toAlgHom ℤ K L)
     exact IsIntegral.of_pow hp.out.pos (hs_pow ▸ hu_int)
   let sO : 𝓞 L := ⟨s, hs_int⟩
   have hsO_pow : sO ^ p = algebraMap (𝓞 K) (𝓞 L) (u : 𝓞 K) := by
@@ -785,7 +745,7 @@ theorem exists_classGroup_eigenspace_of_kummerUnit_not_pow {p : ℕ} [hp : Fact 
     intro y hy
     exact hnotpow y (hu_val.symm.trans hy.symm)
   let f : K[X] := X ^ p - C ((u : 𝓞 K) : K)
-  have hirr : Irreducible f := irreducible_X_pow_sub_C_cyclotomic ((u : 𝓞 K) : K) hu_notpow
+  have hirr : Irreducible f := irreducible_X_pow_sub_C_of_prime hp.out hu_notpow
   let _ : Fact (Irreducible f) := ⟨hirr⟩
   let L := AdjoinRoot f
   have _ : Module.Finite K L := (AdjoinRoot.powerBasis hirr.ne_zero).finite
@@ -840,7 +800,9 @@ theorem exists_classGroup_eigenspace_of_kummerUnit_not_pow {p : ℕ} [hp : Fact 
           (AlgEquiv.restrictNormalHom Kp σ)).toRingHom (kummerUnit p hp3 k) : (𝓞 Kp)ˣ) :
             𝓞 Kp) : Kp) : K) =
         σ ((u : 𝓞 K) : K) := by
-      rw [hlhs, AlgEquiv.restrictNormalHom_apply, hu_val]
+      rw [hlhs]
+      exact (AlgEquiv.restrictNormalHom_apply (F := ℚ) (K₁ := K) Kp σ
+        ((kummerUnit p hp3 k : 𝓞 Kp) : Kp)).trans (congrArg σ hu_val.symm)
     rw [hlhs'] at hmap
     simpa [hu_val, cK, e] using hmap
   let xL : L := s ^ e * algebraMap K L cK
@@ -871,9 +833,9 @@ theorem exists_classGroup_eigenspace_of_kummerUnit_not_pow {p : ℕ} [hp : Fact 
   have hσL_s : σL s = xL := by
     change AdjoinRoot.lift ((algebraMap K L).comp σ.toRingHom) xL hxL_root (AdjoinRoot.root f) = _
     exact AdjoinRoot.lift_root hxL_root
-  -- Show `conjAut σ σL hσL_K g = g ^ val(ω(σ)^{1 - k})` for every `g ∈ Gal(L/K)`.
+  -- Show `RingEquiv.algAutCongr σ.toRingEquiv σL.toRingEquiv hσL_K g = g ^ val(ω(σ)^{1 - k})`.
   let mExp : ℕ := ((galEquivZMod p K σ ^ (1 - (k : ℤ)) : (ZMod p)ˣ) : ZMod p).val
-  have hconj_g₀ : conjAut σ σL hσL_K g₀ = g₀ ^ mExp := by
+  have hconj_g₀ : RingEquiv.algAutCongr σ.toRingEquiv σL.toRingEquiv hσL_K g₀ = g₀ ^ mExp := by
     have htop : Algebra.adjoin K {s} = ⊤ := by
       rw [← IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic
         (Algebra.IsAlgebraic.isAlgebraic s), hgen, IntermediateField.top_toSubalgebra]
@@ -908,8 +870,11 @@ theorem exists_classGroup_eigenspace_of_kummerUnit_not_pow {p : ℕ} [hp : Fact 
       | add a b _ _ ha hb => simp [map_add, ha, hb]
       | mul a b _ _ ha hb => simp [map_mul, ha, hb]
     ext y
-    rw [conjAut_apply, hagree_all, AlgEquiv.apply_symm_apply]
-  have hconj_all (g : Gal(L/K)) : conjAut σ σL hσL_K g = g ^ mExp := by
+    rw [RingEquiv.algAutCongr_apply]
+    change σL (g₀ (σL.symm y)) = (g₀ ^ mExp) y
+    rw [hagree_all, AlgEquiv.apply_symm_apply]
+  have hconj_all (g : Gal(L/K)) :
+      RingEquiv.algAutCongr σ.toRingEquiv σL.toRingEquiv hσL_K g = g ^ mExp := by
     obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp (hg₀_gen g)
     rw [map_zpow, hconj_g₀, ← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast]
   rw [unramArtinMap_gal_equivariant hadm σ σL hσL_K c, hconj_all]

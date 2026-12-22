@@ -47,6 +47,11 @@ and `Bool × Bool`.
   `InformationTheory.genEstimatorLambda_bernoulliScoreFun`,
   `InformationTheory.exists_pointEstimatorLambda_lt_fisherInfo_bool_prod`: scalar Bernoulli
   witnesses.
+
+## References
+
+* Paul W. Vos, *Rethinking Mean Square Error: Information, Generalized Estimation, and the
+  James-Stein Paradox*, arXiv:2412.08475 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

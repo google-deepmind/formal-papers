@@ -47,6 +47,11 @@ proved under standard Lean axioms.
   `PeriodicPDE.exists_holderNorm_antiDivMat_pMatDiv_le`,
   `PeriodicPDE.exists_holderNorm_antiDivMatC_le`,
   `PeriodicPDE.exists_holderNorm_antiDivMatC_div_le`.
+
+## References
+
+* Tao Tao, Liqun Zhang, *On The Continuous Periodic Weak Solutions Of Boussinesq Equations*,
+  arXiv:1511.03448 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section

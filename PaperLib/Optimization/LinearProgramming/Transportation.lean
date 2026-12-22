@@ -57,6 +57,12 @@ and Monge cost matrices under standard Lean axioms:
   `Matrix.exists_int_isTransportPrimalOptimal`.
 - `Matrix.IsMonge`, `Matrix.isMonge_iff_isSubmodular_uncurry`,
   `Matrix.isMonge_fin_iff_adjacent`, `Matrix.isMonge_of_antitone_monotone_mul`.
+
+## References
+
+* Stefan Nickel, Justo Puerto, Simon Ramoser, Alberto Torrejon, *Revisiting transportation
+  problems under Monge costs with applications to the Discrete Ordered Median Problem*,
+  arXiv:2602.15151 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

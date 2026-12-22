@@ -41,6 +41,11 @@ Theorem** and its block-order reduction corollary.
   `SimpleGraph.blockOrder_induce_compl_leaf_pathGraph_three`,
   `SimpleGraph.blockOrder_induce_compl_singleton_cycleGraph_three`: concrete `[Nontrivial]`
   witnesses on `pathGraph 3` and `cycleGraph 3`.
+
+## References
+
+* Maria Axenovich, Patrick Schmitteckert, *Non-isomorphic graphs have distinct vertex-Ramsey
+  classes*, arXiv:2610.03704 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -165,7 +170,7 @@ variable {V W : Type*} {G G₁ G₂ : SimpleGraph V} {H : SimpleGraph W}
 private lemma induce_image_connected_of_copy (f : Copy H G) {B : Set W}
     (hconn : (H.induce B).Connected) : (G.induce (f '' B)).Connected := by
   let g : H.induce B →g G.induce (f '' B) :=
-    { toFun := fun x ↦ ⟨f x.1, x.1, x.2, rfl⟩
+    { toFun := fun x ↦ ⟨f x.val, x.val, x.property, rfl⟩
       map_rel' := fun {x y} hxy ↦ f.toHom.map_adj (induce_adj.mp hxy) }
   have : Nonempty ↑(f '' B) := (hconn.nonempty.map g).map id
   refine ⟨fun a b ↦ ?_⟩
@@ -353,13 +358,13 @@ theorem blockOrder_cycleGraph_add_three (n : ℕ) :
               · right
                 have hji' : j.succ = i.succ + 1 := Fin.ext (by
                   simp only [Fin.val_succ, Fin.val_add, Fin.val_one, hij]
-                  exact (Nat.mod_eq_of_lt (by omega : j.1 + 1 < n + 3)).symm)
+                  exact (Nat.mod_eq_of_lt (by omega : j.val + 1 < n + 3)).symm)
                 change (x + j.succ) - (x + i.succ) = 1
                 rw [hji', ← add_assoc, add_sub_cancel_left]
               · left
                 have hij' : i.succ = j.succ + 1 := Fin.ext (by
                   simp only [Fin.val_succ, Fin.val_add, Fin.val_one, hji]
-                  exact (Nat.mod_eq_of_lt (by omega : i.1 + 1 < n + 3)).symm)
+                  exact (Nat.mod_eq_of_lt (by omega : i.val + 1 < n + 3)).symm)
                 change (x + i.succ) - (x + j.succ) = 1
                 rw [hij', ← add_assoc, add_sub_cancel_left] }
         injective' := fun i j hij ↦
@@ -368,10 +373,10 @@ theorem blockOrder_cycleGraph_add_three (n : ℕ) :
       rintro ⟨y, hy⟩
       simp only [Set.mem_compl_iff, Set.mem_singleton_iff] at hy
       let d : Fin (n + 3) := y - x
-      have hd0 : d.1 ≠ 0 := fun h0 ↦ hy (sub_eq_zero.mp (Fin.ext h0))
-      refine ⟨⟨d.1 - 1, by omega⟩, Subtype.ext ?_⟩
-      have hsucc : (⟨d.1 - 1, by omega⟩ : Fin (n + 2)).succ = d := Fin.ext (by simp; omega)
-      change x + (⟨d.1 - 1, by omega⟩ : Fin (n + 2)).succ = y
+      have hd0 : d.val ≠ 0 := fun h0 ↦ hy (sub_eq_zero.mp (Fin.ext h0))
+      refine ⟨⟨d.val - 1, by omega⟩, Subtype.ext ?_⟩
+      have hsucc : (⟨d.val - 1, by omega⟩ : Fin (n + 2)).succ = d := Fin.ext (by simp; omega)
+      change x + (⟨d.val - 1, by omega⟩ : Fin (n + 2)).succ = y
       rw [hsucc]
       exact add_sub_cancel x y
     obtain ⟨ia, hia⟩ := hsurj ⟨a, hax⟩
@@ -384,7 +389,7 @@ theorem blockOrder_cycleGraph_add_three (n : ℕ) :
       intro y hy
       rw [Walk.support_map, List.mem_map] at hy
       obtain ⟨z, -, rfl⟩ := hy
-      exact ⟨trivial, z.2⟩
+      exact ⟨trivial, z.property⟩
     exact ⟨_, hq⟩
   have hblk : (cycleGraph (n + 3)).IsBlock Set.univ :=
     isBlock_iff.mpr ⟨hconn, hcut, fun {_} _ _ hsub ↦ (Set.eq_univ_of_univ_subset hsub).symm⟩
@@ -529,7 +534,7 @@ private lemma shared_vertex_parent_of_ne {G : SimpleGraph V}
     (hne_cut : ∀ (hB : B ≠ B₀), z ≠ (parentCut hT B₀ B hB : V)) :
     ∃ hB' : B' ≠ B₀, parentBlock hT B₀ B' hB' = B ∧ (parentCut hT B₀ B' hB' : V) = z := by
   have hset_ne : (B : Set V) ≠ (B' : Set V) := fun h ↦ hBB' (Subtype.ext h)
-  let cz : G.CutVertex := ⟨z, B.2.isCutVertex_of_ne B'.2 hset_ne hzB hzB'⟩
+  let cz : G.CutVertex := ⟨z, B.property.isCutVertex_of_ne B'.property hset_ne hzB hzB'⟩
   have hadjB : G.blockCutGraph.Adj (.inl B) (.inr cz) :=
     (G.blockCutGraph_adj_block_cutVertex B cz).mpr hzB
   have hadjB' : G.blockCutGraph.Adj (.inl B') (.inr cz) :=
@@ -629,13 +634,13 @@ theorem exists_isIndepSet_forall_isBlock_inter_nonempty [Finite V] {G : SimpleGr
       exact hadj
     · simpa using hB.nonempty
   · have hnontriv (B : G.BlockVertex) : (B : Set V).Nontrivial :=
-      B.2.nontrivial_of_not_isIsolated B.2.nonempty.some_mem
+      B.property.nontrivial_of_not_isIsolated B.property.nonempty.some_mem
         (not_isIsolated_of_connected_of_ne_bot hconn hbot _)
     have hT : G.blockCutGraph.IsTree := G.blockCutGraph_isTree_iff.mpr hconn
     obtain ⟨B₀_set, hB₀_blk, -⟩ := G.exists_isBlock_mem (Classical.arbitrary V)
     let B₀ : G.BlockVertex := ⟨B₀_set, hB₀_blk⟩
-    let v₀ : V := B₀.2.nonempty.some
-    have hv₀ : v₀ ∈ (B₀ : Set V) := B₀.2.nonempty.some_mem
+    let v₀ : V := B₀.property.nonempty.some
+    have hv₀ : v₀ ∈ (B₀ : Set V) := B₀.property.nonempty.some_mem
     let ch : G.BlockVertex → Option V := blockChoice hT hnontriv B₀ v₀
     have choice_root : ch B₀ = some v₀ := blockChoice_root hT hnontriv B₀ v₀
     have choice_mem {B : G.BlockVertex} {z : V} (hz : ch B = some z) : z ∈ (B : Set V) := by
@@ -726,7 +731,7 @@ theorem exists_isIndepSet_blockOrder_induce_compl_lt [Finite V] {G : SimpleGraph
   obtain ⟨w, hwI, hwC⟩ := hHit C hC
   have hw_not_mem : w ∉ (Copy.induce G Iᶜ) '' B' := by
     rintro ⟨x, -, rfl⟩
-    exact x.2 hwI
+    exact x.property hwI
   have hssub : (Copy.induce G Iᶜ) '' B' ⊂ C :=
     ⟨hsub, fun hCsub ↦ hw_not_mem (hCsub hwC)⟩
   calc

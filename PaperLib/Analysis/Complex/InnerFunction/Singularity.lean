@@ -22,7 +22,7 @@ import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Topology.UrysohnsLemma
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.Poisson.Basic
 import TauCeti.Analysis.Complex.Poisson.Integral
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Dilation
@@ -52,6 +52,11 @@ disk $\mathbb{D} = B(0, 1) \subset \mathbb{C}$:
   `Complex.IsInnerFunction.mdifferentiableOn_innerMaxExtension`
 - `Complex.atomicSingularInner`, `Complex.isInnerFunction_atomicSingular`,
   `Complex.one_mem_innerSingularitySet_atomicSingular`
+
+## References
+
+* Anna Jové, *Periodic boundary points for simply connected Fatou components of transcendental
+  maps*, arXiv:2404.11094 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -42,6 +42,11 @@ sequences.
   `Combinatorics.mem_ballotSequences_six_two`, `Combinatorics.notMem_ballotSequences_two_one`,
   `Combinatorics.card_ballotSequences_six_two`: Catalan specialization at `(d + 1, d)` and concrete
   witnesses.
+
+## References
+
+* Rachel Domagalski, Jinting Liang, Quinn Minnich, Bruce E. Sagan, Jamie Schmidt, et al.,
+  *Pinnacle Set Properties*, arXiv:2105.10388 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,7 +85,7 @@ instance instDecidableIsBallotSequence (p q : ℕ) (w : List Bool) :
     Decidable (IsBallotSequence p q w) :=
   decidable_of_iff
     (w.count true = p ∧ w.count false = q ∧
-      ∀ j : Fin w.length, (w.take (j.1 + 1)).count false < (w.take (j.1 + 1)).count true)
+      ∀ j : Fin w.length, (w.take (j.val + 1)).count false < (w.take (j.val + 1)).count true)
     (by
       rw [IsBallotSequence]
       refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ?_
@@ -89,7 +94,7 @@ instance instDecidableIsBallotSequence (p q : ℕ) (w : List Bool) :
         have hj := h ⟨i - 1, by omega⟩
         rwa [show i - 1 + 1 = i by omega] at hj
       · intro h j
-        exact h (j.1 + 1) (by omega) (by omega))
+        exact h (j.val + 1) (by omega) (by omega))
 
 /-- Definitional unfolding of `IsBallotSequence`. -/
 theorem isBallotSequence_def (p q : ℕ) (w : List Bool) :
@@ -160,10 +165,10 @@ theorem mem_ballotSequences_iff {p q : ℕ} {w : List Bool} :
   rw [ballotSequences_def, Finset.mem_filter]
   refine ⟨And.right, fun hw ↦ ⟨?_, hw⟩⟩
   have hlen : w.length = p + q := length_of_isBallotSequence hw
-  refine Finset.mem_image.mpr ⟨fun j ↦ w[j.1]'(by omega), ?_, ?_⟩
+  refine Finset.mem_image.mpr ⟨fun j ↦ w[j.val]'(by omega), ?_, ?_⟩
   · rw [Fintype.mem_piFinset]
     intro j
-    cases w[j.1]'(by omega) <;> simp
+    cases w[j.val]'(by omega) <;> simp
   · refine List.ext_getElem (by simp [hlen]) fun i hi₁ hi₂ ↦ ?_
     simp
 
@@ -289,26 +294,26 @@ def ballotSequencesEquivFalsePos {p q : ℕ} (hpq : q < p) :
       {T : Finset ℕ //
         T ⊆ Finset.Icc 1 (p + q) ∧ T.card = q ∧ ∀ t ∈ T, 2 * (T.filter (· ≤ t)).card < t} where
   toFun w :=
-    ⟨(Finset.Icc 1 (p + q)).filter (fun i ↦ w.1[i - 1]? = some false), by
-      have hw : IsBallotSequence p q w.1 := mem_ballotSequences_iff.mp w.2
-      have hlen : w.1.length = p + q := length_of_isBallotSequence hw
+    ⟨(Finset.Icc 1 (p + q)).filter (fun i ↦ w.val[i - 1]? = some false), by
+      have hw : IsBallotSequence p q w.val := mem_ballotSequences_iff.mp w.property
+      have hlen : w.val.length = p + q := length_of_isBallotSequence hw
       refine ⟨Finset.filter_subset _ _, ?_, ?_⟩
       · rw [card_Icc_filter_getElem?_false, ← hlen, List.take_length, hw.2.1]
       · intro t ht
         have htIcc : 1 ≤ t ∧ t ≤ p + q := Finset.mem_Icc.mp (Finset.mem_of_mem_filter t ht)
         have hfilt :
-            ((Finset.Icc 1 (p + q)).filter (fun i ↦ w.1[i - 1]? = some false)).filter (· ≤ t) =
-              (Finset.Icc 1 t).filter (fun i ↦ w.1[i - 1]? = some false) := by
+            ((Finset.Icc 1 (p + q)).filter (fun i ↦ w.val[i - 1]? = some false)).filter (· ≤ t) =
+              (Finset.Icc 1 t).filter (fun i ↦ w.val[i - 1]? = some false) := by
           ext i
           simp only [Finset.mem_filter, Finset.mem_Icc]
           exact ⟨fun ⟨⟨⟨h1, _⟩, hw'⟩, h2⟩ ↦ ⟨⟨h1, h2⟩, hw'⟩,
             fun ⟨⟨h1, h2⟩, hw'⟩ ↦ ⟨⟨⟨h1, h2.trans htIcc.2⟩, hw'⟩, h2⟩⟩
         rw [hfilt, card_Icc_filter_getElem?_false]
-        exact (isBallotSequence_iff_two_mul_count_false_lt p q w.1).mp hw |>.2.2 t htIcc.1
+        exact (isBallotSequence_iff_two_mul_count_false_lt p q w.val).mp hw |>.2.2 t htIcc.1
           htIcc.2⟩
   invFun T :=
-    ⟨List.ofFn (fun j : Fin (p + q) ↦ !decide ((j : ℕ) + 1 ∈ T.1)), by
-      let w := List.ofFn (fun j : Fin (p + q) ↦ !decide ((j : ℕ) + 1 ∈ T.1))
+    ⟨List.ofFn (fun j : Fin (p + q) ↦ !decide ((j : ℕ) + 1 ∈ T.val)), by
+      let w := List.ofFn (fun j : Fin (p + q) ↦ !decide ((j : ℕ) + 1 ∈ T.val))
       rcases T with ⟨T, hsub, hcard, hbal⟩
       have hT : (Finset.Icc 1 (p + q)).filter (fun i ↦ w[i - 1]? = some false) = T :=
         filter_falsePos_ofFn hsub
@@ -355,16 +360,16 @@ def ballotSequencesEquivFalsePos {p q : ℕ} (hpq : q < p) :
           exact (hbal t₀ ht₀_T).trans_le ht₀_le⟩
   left_inv w := by
     ext1
-    have hw : IsBallotSequence p q w.1 := mem_ballotSequences_iff.mp w.2
-    have hlen : w.1.length = p + q := length_of_isBallotSequence hw
+    have hw : IsBallotSequence p q w.val := mem_ballotSequences_iff.mp w.property
+    have hlen : w.val.length = p + q := length_of_isBallotSequence hw
     refine List.ext_getElem (by simp [hlen]) fun i hi₁ hi₂ ↦ ?_
     simp only [List.getElem_ofFn, Finset.mem_filter, Finset.mem_Icc, add_tsub_cancel_right]
     have hiIcc : 1 ≤ i + 1 ∧ i + 1 ≤ p + q := ⟨by omega, by omega⟩
     rw [List.getElem?_eq_getElem hi₂]
-    cases hbi : w.1[i] <;> simp [hiIcc]
+    cases hbi : w.val[i] <;> simp [hiIcc]
   right_inv T := by
     ext1
-    exact filter_falsePos_ofFn T.2.1
+    exact filter_falsePos_ofFn T.property.1
 
 /-- Forward evaluation of `ballotSequencesEquivFalsePos`. -/
 @[simp, grind =]

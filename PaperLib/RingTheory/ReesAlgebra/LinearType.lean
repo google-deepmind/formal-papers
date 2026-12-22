@@ -78,18 +78,20 @@ variable {R : Type*} [CommRing R]
 /-- Canonical `R`-linear isomorphism `↥(I ^ n) ≃ₗ[R] reesAlgebra.grade I n` sending `a ∈ I ^ n` to
 `monomial n a` with inverse extracting the `n`-th polynomial coefficient. -/
 noncomputable def powEquivGrade (I : Ideal R) (n : ℕ) : ↥(I ^ n) ≃ₗ[R] grade I n where
-  toFun a := ⟨⟨monomial n a.1, monomial_mem.mpr a.2⟩, monomial_mem_grade a.2⟩
-  invFun f := ⟨((f : reesAlgebra I) : R[X]).coeff n, (mem_reesAlgebra_iff I f.1.1).mp f.1.2 n⟩
-  left_inv a := Subtype.ext (coeff_monomial_same n a.1)
-  right_inv f := Subtype.ext (Subtype.ext (mem_grade_iff_monomial_coeff.mp f.2))
-  map_add' a b := Subtype.ext (Subtype.ext (map_add (monomial n) a.1 b.1))
-  map_smul' r a := Subtype.ext (Subtype.ext (map_smul (monomial n) r a.1))
+  toFun a := ⟨⟨monomial n a.val, monomial_mem.mpr a.property⟩, monomial_mem_grade a.property⟩
+  invFun f := ⟨((f : reesAlgebra I) : R[X]).coeff n,
+    (mem_reesAlgebra_iff I f.val.val).mp f.val.property n⟩
+  left_inv a := Subtype.ext (coeff_monomial_same n a.val)
+  right_inv f := Subtype.ext (Subtype.ext (mem_grade_iff_monomial_coeff.mp f.property))
+  map_add' a b := Subtype.ext (Subtype.ext (map_add (monomial n) a.val b.val))
+  map_smul' r a := Subtype.ext (Subtype.ext (map_smul (monomial n) r a.val))
 
 theorem powEquivGrade_def (I : Ideal R) (n : ℕ) (a : ↥(I ^ n)) :
-    powEquivGrade I n a = ⟨⟨monomial n a.1, monomial_mem.mpr a.2⟩, monomial_mem_grade a.2⟩ := (rfl)
+    powEquivGrade I n a =
+      ⟨⟨monomial n a.val, monomial_mem.mpr a.property⟩, monomial_mem_grade a.property⟩ := (rfl)
 
 @[simp, grind =] theorem coe_powEquivGrade_apply (I : Ideal R) (n : ℕ) (a : ↥(I ^ n)) :
-    ((powEquivGrade I n a : reesAlgebra I) : R[X]) = monomial n a.1 := (rfl)
+    ((powEquivGrade I n a : reesAlgebra I) : R[X]) = monomial n a.val := (rfl)
 
 @[simp, grind =] theorem coe_powEquivGrade_symm_apply (I : Ideal R) (n : ℕ) (f : grade I n) :
     ((powEquivGrade I n).symm f : R) = ((f : reesAlgebra I) : R[X]).coeff n := (rfl)
@@ -97,22 +99,23 @@ theorem powEquivGrade_def (I : Ideal R) (n : ℕ) (a : ↥(I ^ n)) :
 /-- Canonical `R`-linear isomorphism `I ≃ₗ[R] reesAlgebra.grade I 1` sending `a ∈ I` to
 `reesAlgebra.monomialDegreeOne a.2`. -/
 noncomputable def gradeOneEquiv (I : Ideal R) : I ≃ₗ[R] grade I 1 where
-  toFun a := ⟨monomialDegreeOne a.2, monomialDegreeOne_mem_grade a.2⟩
+  toFun a := ⟨monomialDegreeOne a.property, monomialDegreeOne_mem_grade a.property⟩
   invFun f := ⟨((f : reesAlgebra I) : R[X]).coeff 1, by
-    simpa only [pow_one] using (mem_reesAlgebra_iff I f.1.1).mp f.1.2 1⟩
+    simpa only [pow_one] using (mem_reesAlgebra_iff I f.val.val).mp f.val.property 1⟩
   left_inv a := Subtype.ext <| by dsimp only; rw [coe_monomialDegreeOne, coeff_monomial_same]
   right_inv f := Subtype.ext <| Subtype.ext <| by
-    dsimp only; rw [coe_monomialDegreeOne]; exact mem_grade_iff_monomial_coeff.mp f.2
+    dsimp only; rw [coe_monomialDegreeOne]; exact mem_grade_iff_monomial_coeff.mp f.property
   map_add' a b := by
     ext1; ext1; simp only [Submodule.coe_add, Subalgebra.coe_add, coe_monomialDegreeOne, map_add]
   map_smul' r a := by
     ext1; ext1; simp only [SetLike.val_smul, coe_monomialDegreeOne, RingHom.id_apply, smul_monomial]
 
 theorem gradeOneEquiv_def (I : Ideal R) (a : I) :
-    gradeOneEquiv I a = ⟨monomialDegreeOne a.2, monomialDegreeOne_mem_grade a.2⟩ := (rfl)
+    gradeOneEquiv I a = ⟨monomialDegreeOne a.property, monomialDegreeOne_mem_grade a.property⟩ :=
+      (rfl)
 
 @[simp, grind =] theorem coe_gradeOneEquiv_apply (I : Ideal R) (a : I) :
-    (gradeOneEquiv I a : reesAlgebra I) = monomialDegreeOne a.2 := (rfl)
+    (gradeOneEquiv I a : reesAlgebra I) = monomialDegreeOne a.property := (rfl)
 
 @[simp, grind =] theorem coe_gradeOneEquiv_symm_apply (I : Ideal R) (f : grade I 1) :
     ((gradeOneEquiv I).symm f : R) = ((f : reesAlgebra I) : R[X]).coeff 1 := (rfl)
@@ -125,7 +128,7 @@ theorem degreeOneToGrade_def (I : Ideal R) :
     degreeOneToGrade I = (gradeOneEquiv I).toLinearMap := (rfl)
 
 @[simp, grind =] theorem coe_degreeOneToGrade_apply (I : Ideal R) (a : I) :
-    (degreeOneToGrade I a : reesAlgebra I) = monomialDegreeOne a.2 := (rfl)
+    (degreeOneToGrade I a : reesAlgebra I) = monomialDegreeOne a.property := (rfl)
 
 /-- `reesAlgebra.degreeOneToGrade I` is bijective. -/
 theorem degreeOneToGrade_bijective (I : Ideal R) : Function.Bijective (degreeOneToGrade I) :=
@@ -140,7 +143,7 @@ theorem degreeOneLinearMap_def (I : Ideal R) :
     degreeOneLinearMap I = (grade I 1).subtype ∘ₗ degreeOneToGrade I := (rfl)
 
 @[simp, grind =] theorem degreeOneLinearMap_apply (I : Ideal R) (a : I) :
-    degreeOneLinearMap I a = monomialDegreeOne a.2 := (rfl)
+    degreeOneLinearMap I a = monomialDegreeOne a.property := (rfl)
 
 /-- `reesAlgebra.degreeOneLinearMap I` is injective. -/
 theorem degreeOneLinearMap_injective (I : Ideal R) : Function.Injective (degreeOneLinearMap I) :=
@@ -153,7 +156,7 @@ theorem adjoin_range_degreeOneLinearMap (I : Ideal R) :
   intro f _
   have hmem : (f : R[X]) ∈ Algebra.adjoin R
       (Submodule.map (monomial 1 : R →ₗ[R] R[X]) I : Set R[X]) := by
-    rw [adjoin_monomial_eq_reesAlgebra]; exact f.2
+    rw [adjoin_monomial_eq_reesAlgebra]; exact f.property
   have hset : (Submodule.map (monomial 1 : R →ₗ[R] R[X]) I : Set R[X]) =
       (reesAlgebra I).val '' Set.range (degreeOneLinearMap I) := by
     ext p
@@ -161,7 +164,7 @@ theorem adjoin_range_degreeOneLinearMap (I : Ideal R) :
       Subalgebra.coe_val, degreeOneLinearMap_apply]
     exact ⟨fun ⟨a, ha, hp⟩ ↦ ⟨monomialDegreeOne ha, ⟨⟨a, ha⟩, rfl⟩,
         (coe_monomialDegreeOne ha).trans hp⟩,
-      fun ⟨_, ⟨a, rfl⟩, hp⟩ ↦ ⟨a.1, a.2, (coe_monomialDegreeOne a.2).symm.trans hp⟩⟩
+      fun ⟨_, ⟨a, rfl⟩, hp⟩ ↦ ⟨a.val, a.property, (coe_monomialDegreeOne a.property).symm.trans hp⟩⟩
   rw [hset, ← AlgHom.map_adjoin] at hmem
   obtain ⟨g, hg, hgf⟩ := hmem
   exact Subtype.ext hgf ▸ hg
@@ -175,7 +178,7 @@ theorem fromSymmetricAlgebra_def (I : Ideal R) :
     fromSymmetricAlgebra I = SymmetricAlgebra.lift (degreeOneLinearMap I) := (rfl)
 
 @[simp, grind =] theorem fromSymmetricAlgebra_ι (I : Ideal R) (a : I) :
-    fromSymmetricAlgebra I (SymmetricAlgebra.ι R I a) = monomialDegreeOne a.2 :=
+    fromSymmetricAlgebra I (SymmetricAlgebra.ι R I a) = monomialDegreeOne a.property :=
   SymmetricAlgebra.lift_ι_apply (degreeOneLinearMap I) a
 
 @[simp] theorem fromSymmetricAlgebra_comp_ι (I : Ideal R) :
@@ -218,10 +221,11 @@ theorem fromSymmetricAlgebra_surjective (I : Ideal R) :
 
 /-- The *Rees torsion ideal* of `I`: `RingHom.ker (reesAlgebra.fromSymmetricAlgebra I)`. -/
 noncomputable def torsionIdeal (I : Ideal R) : Ideal (SymmetricAlgebra R I) :=
-  RingHom.ker (fromSymmetricAlgebra I)
+  RingHom.ker (fromSymmetricAlgebra I : SymmetricAlgebra R I →+* reesAlgebra I)
 
 theorem torsionIdeal_def (I : Ideal R) :
-    torsionIdeal I = RingHom.ker (fromSymmetricAlgebra I) := (rfl)
+    torsionIdeal I =
+      RingHom.ker (fromSymmetricAlgebra I : SymmetricAlgebra R I →+* reesAlgebra I) := (rfl)
 
 @[simp, grind =] theorem mem_torsionIdeal_iff {I : Ideal R} {z : SymmetricAlgebra R I} :
     z ∈ torsionIdeal I ↔ fromSymmetricAlgebra I z = 0 := Iff.rfl
@@ -266,7 +270,9 @@ theorem isLinearType_iff_bijective {I : Ideal R} :
 /-- `I.IsLinearType` is equivalent to `reesAlgebra.torsionIdeal I = ⊥`. -/
 theorem isLinearType_iff_torsionIdeal_eq_bot {I : Ideal R} :
     I.IsLinearType ↔ reesAlgebra.torsionIdeal I = ⊥ := by
-  rw [isLinearType_iff, reesAlgebra.torsionIdeal_def, RingHom.injective_iff_ker_eq_bot]
+  rw [isLinearType_iff, reesAlgebra.torsionIdeal_def]
+  exact RingHom.injective_iff_ker_eq_bot
+    (reesAlgebra.fromSymmetricAlgebra I : SymmetricAlgebra R I →+* reesAlgebra I)
 
 /-- `I.IsLinearType` is equivalent to `IsSymmetricAlgebra (reesAlgebra.degreeOneLinearMap I)`. -/
 theorem isLinearType_iff_isSymmetricAlgebra {I : Ideal R} :
@@ -300,7 +306,7 @@ theorem equivOfIsLinearType_def (I : Ideal R) [I.IsLinearType] (z : SymmetricAlg
     (equivOfIsLinearType I).toAlgHom = fromSymmetricAlgebra I := (rfl)
 
 @[simp, grind =] theorem equivOfIsLinearType_ι (I : Ideal R) [I.IsLinearType] (a : I) :
-    equivOfIsLinearType I (SymmetricAlgebra.ι R I a) = monomialDegreeOne a.2 :=
+    equivOfIsLinearType I (SymmetricAlgebra.ι R I a) = monomialDegreeOne a.property :=
   fromSymmetricAlgebra_ι I a
 
 @[simp, grind =]
@@ -318,28 +324,28 @@ variable {R : Type*} [CommRing R]
 /-- Restriction of `reesAlgebra.fromSymmetricAlgebra I` to homogeneous degree `n`. -/
 noncomputable def fromSymmetricAlgebraGrade (I : Ideal R) (n : ℕ) :
     TauCeti.SymmetricAlgebra.homogeneousSubmodule R I n →ₗ[R] grade I n where
-  toFun z := ⟨fromSymmetricAlgebra I z.1, fromSymmetricAlgebra_mem_grade z.2⟩
-  map_add' x y := Subtype.ext (map_add (fromSymmetricAlgebra I) x.1 y.1)
-  map_smul' r x := Subtype.ext (map_smul (fromSymmetricAlgebra I) r x.1)
+  toFun z := ⟨fromSymmetricAlgebra I z.val, fromSymmetricAlgebra_mem_grade z.property⟩
+  map_add' x y := Subtype.ext (map_add (fromSymmetricAlgebra I) x.val y.val)
+  map_smul' r x := Subtype.ext (map_smul (fromSymmetricAlgebra I) r x.val)
 
 theorem fromSymmetricAlgebraGrade_def (I : Ideal R) (n : ℕ)
     (z : TauCeti.SymmetricAlgebra.homogeneousSubmodule R I n) :
     fromSymmetricAlgebraGrade I n z =
-      ⟨fromSymmetricAlgebra I z.1, fromSymmetricAlgebra_mem_grade z.2⟩ := (rfl)
+      ⟨fromSymmetricAlgebra I z.val, fromSymmetricAlgebra_mem_grade z.property⟩ := (rfl)
 
 @[simp, grind =] theorem coe_fromSymmetricAlgebraGrade_apply (I : Ideal R) (n : ℕ)
     (z : TauCeti.SymmetricAlgebra.homogeneousSubmodule R I n) :
-    (fromSymmetricAlgebraGrade I n z : reesAlgebra I) = fromSymmetricAlgebra I z.1 := (rfl)
+    (fromSymmetricAlgebraGrade I n z : reesAlgebra I) = fromSymmetricAlgebra I z.val := (rfl)
 
 /-- `reesAlgebra.fromSymmetricAlgebraGrade I n` is surjective in every degree `n : ℕ`. -/
 theorem fromSymmetricAlgebraGrade_surjective (I : Ideal R) (n : ℕ) :
     Function.Surjective (fromSymmetricAlgebraGrade I n) := by
   intro y
-  obtain ⟨z, hz⟩ := fromSymmetricAlgebra_surjective I y.1
+  obtain ⟨z, hz⟩ := fromSymmetricAlgebra_surjective I y.val
   refine ⟨decompose (TauCeti.SymmetricAlgebra.homogeneousSubmodule R I) z n, Subtype.ext ?_⟩
   rw [coe_fromSymmetricAlgebraGrade_apply, ← fromSymmetricAlgebraGraded_apply,
     GradedRingHom.map_directSumDecompose, fromSymmetricAlgebraGraded_apply, hz,
-    decompose_of_mem_same _ y.2]
+    decompose_of_mem_same _ y.property]
 
 private noncomputable def gradeZeroCoeffLinearMap (I : Ideal R) : grade I 0 →ₗ[R] R where
   toFun f := ((f : reesAlgebra I) : R[X]).coeff 0
@@ -354,14 +360,15 @@ noncomputable def fromSymmetricAlgebraGradeZeroEquiv (I : Ideal R) :
     ((TauCeti.SymmetricAlgebra.homogeneousSubmoduleZeroEquiv R I).symm.toLinearMap ∘ₗ
       gradeZeroCoeffLinearMap I)
     (LinearMap.ext fun f ↦ Subtype.ext <| Subtype.ext <| by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_fromSymmetricAlgebraGrade_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        coe_fromSymmetricAlgebraGrade_apply,
         TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleZeroEquiv_symm_apply,
         gradeZeroCoeffLinearMap, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.id_apply,
         AlgHom.commutes, Subalgebra.coe_algebraMap, Polynomial.algebraMap_eq, ← monomial_zero_left]
-      exact mem_grade_iff_monomial_coeff.mp f.2)
+      exact mem_grade_iff_monomial_coeff.mp f.property)
     (LinearMap.ext fun z ↦ Subtype.ext <| by
       have hz := TauCeti.SymmetricAlgebra.algebraMap_homogeneousSubmoduleZeroEquiv_apply R I z
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleZeroEquiv_symm_apply,
         gradeZeroCoeffLinearMap, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.id_apply]
       rw [coe_fromSymmetricAlgebraGrade_apply, ← hz, AlgHom.commutes, Subalgebra.coe_algebraMap,
@@ -372,7 +379,7 @@ theorem fromSymmetricAlgebraGradeZeroEquiv_def (I : Ideal R) :
 
 @[simp, grind =] theorem coe_fromSymmetricAlgebraGradeZeroEquiv_apply (I : Ideal R)
     (z : TauCeti.SymmetricAlgebra.homogeneousSubmodule R I 0) :
-    (fromSymmetricAlgebraGradeZeroEquiv I z : reesAlgebra I) = fromSymmetricAlgebra I z.1 := (rfl)
+    (fromSymmetricAlgebraGradeZeroEquiv I z : reesAlgebra I) = fromSymmetricAlgebra I z.val := (rfl)
 
 @[simp, grind =] theorem fromSymmetricAlgebraGradeZeroEquiv_symm_apply (I : Ideal R)
     (f : grade I 0) :
@@ -388,7 +395,8 @@ noncomputable def fromSymmetricAlgebraGradeOneEquiv (I : Ideal R) :
     ((TauCeti.SymmetricAlgebra.homogeneousSubmoduleOneEquiv R I).symm.toLinearMap ∘ₗ
       (gradeOneEquiv I).symm.toLinearMap)
     (LinearMap.ext fun f ↦ Subtype.ext <| by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_fromSymmetricAlgebraGrade_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        coe_fromSymmetricAlgebraGrade_apply,
         TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleOneEquiv_symm_apply,
         fromSymmetricAlgebra_ι, ← coe_gradeOneEquiv_apply, LinearEquiv.apply_symm_apply,
         LinearMap.id_apply])
@@ -400,7 +408,7 @@ noncomputable def fromSymmetricAlgebraGradeOneEquiv (I : Ideal R) :
         rw [coe_fromSymmetricAlgebraGrade_apply, ← hz, fromSymmetricAlgebra_ι,
           coe_gradeOneEquiv_apply]
       rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.id_apply, happ,
-        LinearEquiv.coe_coe, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
         TauCeti.SymmetricAlgebra.coe_homogeneousSubmoduleOneEquiv_symm_apply, hz])
 
 theorem fromSymmetricAlgebraGradeOneEquiv_def (I : Ideal R) :
@@ -408,7 +416,7 @@ theorem fromSymmetricAlgebraGradeOneEquiv_def (I : Ideal R) :
 
 @[simp, grind =] theorem coe_fromSymmetricAlgebraGradeOneEquiv_apply (I : Ideal R)
     (z : TauCeti.SymmetricAlgebra.homogeneousSubmodule R I 1) :
-    (fromSymmetricAlgebraGradeOneEquiv I z : reesAlgebra I) = fromSymmetricAlgebra I z.1 := (rfl)
+    (fromSymmetricAlgebraGradeOneEquiv I z : reesAlgebra I) = fromSymmetricAlgebra I z.val := (rfl)
 
 @[simp, grind =] theorem fromSymmetricAlgebraGradeOneEquiv_symm_apply (I : Ideal R)
     (f : grade I 1) :
@@ -532,7 +540,8 @@ theorem linearSyzygyIdeal_eq_span_aeval {I : Ideal R} {Λ : Type*} (s : Λ → R
 /-- `reesAlgebra.linearSyzygyIdeal s hs ≤ RingHom.ker (reesAlgebra.mvPolynomialEval s hs)`. -/
 theorem linearSyzygyIdeal_le_ker_mvPolynomialEval {I : Ideal R} {Λ : Type*} (s : Λ → R)
     (hs : ∀ i, s i ∈ I) :
-    linearSyzygyIdeal s hs ≤ RingHom.ker (mvPolynomialEval s hs) :=
+    linearSyzygyIdeal s hs ≤
+      RingHom.ker (mvPolynomialEval s hs : MvPolynomial Λ R →+* reesAlgebra I) :=
   Ideal.span_le.mpr fun _ hL ↦ hL.2
 
 /-- Canonical `R`-algebra homomorphism `MvPolynomial Λ R →ₐ[R] SymmetricAlgebra R I` sending
@@ -610,7 +619,8 @@ private lemma aeval_equivMvPolynomial_ι_eq {I : Ideal R} {Λ : Type*} (s : Λ �
 -/
 theorem linearSyzygyIdeal_le_ker_mvPolynomialToSymmetric {I : Ideal R} {Λ : Type*} (s : Λ → R)
     (hs : ∀ i, s i ∈ I) :
-    linearSyzygyIdeal s hs ≤ RingHom.ker (mvPolynomialToSymmetric s hs) := by
+    linearSyzygyIdeal s hs ≤
+      RingHom.ker (mvPolynomialToSymmetric s hs : MvPolynomial Λ R →+* SymmetricAlgebra R I) := by
   let b : Module.Basis Λ R (Λ →₀ R) := Finsupp.basisSingleOne
   let e := SymmetricAlgebra.equivMvPolynomial b
   rw [linearSyzygyIdeal_eq_span_aeval, Ideal.span_le]
@@ -647,17 +657,21 @@ theorem mvPolynomialEval_surjective {I : Ideal R} {Λ : Type*} {s : Λ → R} (h
 -/
 theorem ker_mvPolynomialToSymmetric {I : Ideal R} {Λ : Type*} {s : Λ → R} (hs : ∀ i, s i ∈ I)
     (hspan : Ideal.span (Set.range s) = I) :
-    RingHom.ker (mvPolynomialToSymmetric s hs) = linearSyzygyIdeal s hs := by
+    RingHom.ker (mvPolynomialToSymmetric s hs : MvPolynomial Λ R →+* SymmetricAlgebra R I) =
+      linearSyzygyIdeal s hs := by
   refine le_antisymm ?_ (linearSyzygyIdeal_le_ker_mvPolynomialToSymmetric s hs)
   let b : Module.Basis Λ R (Λ →₀ R) := Finsupp.basisSingleOne
   let e := SymmetricAlgebra.equivMvPolynomial b
   have hker_map := SymmetricAlgebra.ker_map_of_surjective (generatorLinearMap s hs)
     (generatorLinearMap_surjective hs hspan)
   intro P hP
-  have hsymm : e.symm P ∈ RingHom.ker (SymmetricAlgebra.map R (generatorLinearMap s hs)) := by
+  have hsymm : e.symm P ∈ RingHom.ker
+      (SymmetricAlgebra.map R (generatorLinearMap s hs) :
+        SymmetricAlgebra R (Λ →₀ R) →+* SymmetricAlgebra R I) := by
     change SymmetricAlgebra.map R (generatorLinearMap s hs) (e.symm P) = 0
+    have hP' : mvPolynomialToSymmetric s hs P = 0 := hP
     simpa only [mvPolynomialToSymmetric_eq_map_comp, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
-      using RingHom.mem_ker.mp hP
+      using hP'
   rw [hker_map] at hsymm
   have hmap : P ∈ (Ideal.span (SymmetricAlgebra.ι R (Λ →₀ R) ''
       LinearMap.ker (generatorLinearMap s hs))).map e.toRingHom := by
@@ -680,9 +694,9 @@ noncomputable def quotientLinearSyzygyEquiv {I : Ideal R} {Λ : Type*} {s : Λ �
     (Ideal.Quotient.liftₐ (linearSyzygyIdeal s hs) (mvPolynomialToSymmetric s hs)
       fun _ hP ↦ linearSyzygyIdeal_le_ker_mvPolynomialToSymmetric s hs hP)
     ⟨by
-      rw [RingHom.injective_iff_ker_eq_bot, eq_bot_iff]
+      rw [injective_iff_map_eq_zero]
       refine fun q hq ↦ Submodule.Quotient.induction_on _ q (fun P hP ↦ ?_) hq
-      rw [Submodule.mem_bot, Submodule.Quotient.mk_eq_zero, ← ker_mvPolynomialToSymmetric hs hspan]
+      rw [Submodule.Quotient.mk_eq_zero, ← ker_mvPolynomialToSymmetric hs hspan]
       exact hP,
      fun z ↦ by
       obtain ⟨P, rfl⟩ := mvPolynomialToSymmetric_surjective hs hspan z
@@ -734,7 +748,8 @@ theorem isLinearType_iff_ker_mvPolynomialEval_eq_linearSyzygyIdeal {R : Type*} [
     {I : Ideal R} {Λ : Type*} {s : Λ → R} (hs : ∀ i, s i ∈ I)
     (hspan : Ideal.span (Set.range s) = I) :
     I.IsLinearType ↔
-      RingHom.ker (reesAlgebra.mvPolynomialEval s hs) = reesAlgebra.linearSyzygyIdeal s hs := by
+      RingHom.ker (reesAlgebra.mvPolynomialEval s hs : MvPolynomial Λ R →+* reesAlgebra I) =
+        reesAlgebra.linearSyzygyIdeal s hs := by
   rw [isLinearType_iff_torsionIdeal_eq_bot, eq_bot_iff]
   constructor
   · intro hinj
@@ -747,7 +762,8 @@ theorem isLinearType_iff_ker_mvPolynomialEval_eq_linearSyzygyIdeal {R : Type*} [
     exact mem_bot.mp (hinj hmem)
   · intro hker z hz
     obtain ⟨P, rfl⟩ := reesAlgebra.mvPolynomialToSymmetric_surjective hs hspan z
-    have hP : P ∈ RingHom.ker (reesAlgebra.mvPolynomialEval s hs) := by
+    have hP : P ∈ RingHom.ker
+        (reesAlgebra.mvPolynomialEval s hs : MvPolynomial Λ R →+* reesAlgebra I) := by
       change reesAlgebra.mvPolynomialEval s hs P = 0
       rw [← reesAlgebra.fromSymmetricAlgebra_comp_mvPolynomialToSymmetric, AlgHom.comp_apply]
       exact hz
@@ -763,7 +779,7 @@ private noncomputable def idealExtendToRing (I : Ideal R) (S : Type*) [CommRing 
   LinearMap.liftBaseChange S ((Algebra.linearMap R S).comp I.subtype)
 
 private lemma idealExtendToRing_tmul (I : Ideal R) (S : Type*) [CommRing S] [Algebra R S] (s : S)
-    (a : I) : idealExtendToRing I S (s ⊗ₜ[R] a) = s * algebraMap R S a.1 := by
+    (a : I) : idealExtendToRing I S (s ⊗ₜ[R] a) = s * algebraMap R S a.val := by
   simp [idealExtendToRing]
 
 private lemma idealExtendToRing_mem (I : Ideal R) (S : Type*) [CommRing S] [Algebra R S]
@@ -771,7 +787,7 @@ private lemma idealExtendToRing_mem (I : Ideal R) (S : Type*) [CommRing S] [Alge
   induction x using TensorProduct.inductionOn with
   | tmul s a =>
     rw [idealExtendToRing_tmul]
-    exact Ideal.mul_mem_left _ s (Ideal.mem_map_of_mem (algebraMap R S) a.2)
+    exact Ideal.mul_mem_left _ s (Ideal.mem_map_of_mem (algebraMap R S) a.property)
   | add x y hx hy => rw [map_add]; exact add_mem hx hy
 
 private noncomputable def idealExtendLinearMap (I : Ideal R) (S : Type*) [CommRing S]
@@ -780,7 +796,7 @@ private noncomputable def idealExtendLinearMap (I : Ideal R) (S : Type*) [CommRi
 
 private lemma coe_idealExtendLinearMap_tmul (I : Ideal R) (S : Type*) [CommRing S] [Algebra R S]
     (s : S) (a : I) :
-    (idealExtendLinearMap I S (s ⊗ₜ[R] a) : S) = s * algebraMap R S a.1 :=
+    (idealExtendLinearMap I S (s ⊗ₜ[R] a) : S) = s * algebraMap R S a.val :=
   idealExtendToRing_tmul I S s a
 
 private lemma idealExtendLinearMap_surjective (I : Ideal R) (S : Type*) [CommRing S]

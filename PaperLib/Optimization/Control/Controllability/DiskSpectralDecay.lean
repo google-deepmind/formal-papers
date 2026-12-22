@@ -45,6 +45,12 @@ under standard Lean axioms, even when `A` also possesses eigenvalues on or outsi
   `Matrix.exists_l2_opNorm_pow_mul_bound_of_col_mem_stable_genEigenspace`,
   `Matrix.exists_l2_opNorm_pow_mul_bound_of_mulVec_mem_stable_genEigenspace`,
   `Matrix.spectralRadiusInOpenUnitDisk_diagonal_fin_two_witness`.
+
+## References
+
+* Chun-Yueh Chiang, Hung-Yuan Fan, *An efficient iteration for the extremal solutions of
+  discrete-time algebraic Riccati equations*, arXiv:2111.08923 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

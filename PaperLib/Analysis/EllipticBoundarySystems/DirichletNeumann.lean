@@ -58,6 +58,12 @@ Assuming coercivity only on the closed zero-trace subspace `γ.ker ⊆ E`
   `IsCoercive.exists_coercive_dirichletToNeumann_planeL2`,
   `IsCoercive.exists_semicoercive_robin_planeL2`: concrete nontrivial witnesses on
   `WithLp 2 (ℝ × ℝ)`.
+
+## References
+
+* Giulia Sambataro, Irina Tezaur, *On the role of relaxation and acceleration in the
+  non-overlapping Schwarz alternating method for coupling*, arXiv:2603.17143 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -113,7 +119,7 @@ theorem mem_harmonicSubspace_iff {a : E →L[ℝ] E →L[ℝ] ℝ} {γ : E →L[
 theorem mem_harmonicSubspace_iff_forall_ker {a : E →L[ℝ] E →L[ℝ] ℝ} {γ : E →L[ℝ] T} {u : E} :
     u ∈ harmonicSubspace a γ ↔ ∀ v₀ : γ.ker, a u v₀ = 0 := by
   rw [mem_harmonicSubspace_iff]
-  exact ⟨fun h v₀ ↦ h v₀ v₀.2, fun h v₀ hv₀ ↦ h ⟨v₀, hv₀⟩⟩
+  exact ⟨fun h v₀ ↦ h v₀ v₀.property, fun h v₀ hv₀ ↦ h ⟨v₀, hv₀⟩⟩
 
 /-- The `a`-harmonic subspace `harmonicSubspace a γ` is closed in `E`. -/
 theorem isClosed_harmonicSubspace (a : E →L[ℝ] E →L[ℝ] ℝ) (γ : E →L[ℝ] T) :
@@ -216,7 +222,7 @@ theorem norm_zeroTraceProj_apply_le (ha₀ : IsCoercive (zeroTraceForm a γ))
       refine (mul_le_mul_iff_left₀ hpos).mp ?_
       calc
         c₀ * ‖(u₀ : E)‖ * ‖(u₀ : E)‖ = c₀ * ‖(u₀ : E)‖ ^ 2 := by ring
-        _ ≤ a (u₀ : E) (u₀ : E) := hcoer (u₀ : E) u₀.2
+        _ ≤ a (u₀ : E) (u₀ : E) := hcoer (u₀ : E) u₀.property
         _ = a w (u₀ : E) := apply_zeroTraceProj ha₀ w u₀
         _ ≤ ‖a‖ * ‖w‖ * ‖(u₀ : E)‖ := (le_abs_self _).trans (a.le_opNorm₂ w (u₀ : E))
     rw [div_mul_eq_mul_div, le_div_iff₀ hc₀]
@@ -256,7 +262,7 @@ theorem harmonicProj_mem_harmonicSubspace (ha₀ : IsCoercive (zeroTraceForm a �
 theorem apply_harmonicProj_zeroTrace (ha₀ : IsCoercive (zeroTraceForm a γ))
     (w : E) (v₀ : γ.ker) :
     a (harmonicProj ha₀ w) v₀ = 0 :=
-  mem_harmonicSubspace_iff.mp (harmonicProj_mem_harmonicSubspace ha₀ w) v₀ v₀.2
+  mem_harmonicSubspace_iff.mp (harmonicProj_mem_harmonicSubspace ha₀ w) v₀ v₀.property
 
 /-- Evaluating `a (harmonicProj ha₀ u)` on `harmonicProj ha₀ v` drops the second harmonic
 projection because `v - harmonicProj ha₀ v ∈ γ.ker`. -/
@@ -291,14 +297,14 @@ theorem ker_harmonicProj (ha₀ : IsCoercive (zeroTraceForm a γ)) :
     (harmonicProj ha₀).ker = γ.ker := by
   ext w
   simp only [LinearMap.mem_ker, coe_coe, harmonicProj_apply, sub_eq_zero]
-  exact ⟨fun hw ↦ hw ▸ (zeroTraceProj ha₀ w).2,
+  exact ⟨fun hw ↦ hw ▸ (zeroTraceProj ha₀ w).property,
     fun hw ↦ (congrArg Subtype.val (zeroTraceProj_apply_mem ha₀ ⟨w, hw⟩)).symm⟩
 
 /-- `harmonicProj ha₀` preserves the boundary trace `γ`. -/
 theorem trace_comp_harmonicProj (ha₀ : IsCoercive (zeroTraceForm a γ)) :
     γ.comp (harmonicProj ha₀) = γ := by
   ext w
-  have hz : γ (zeroTraceProj ha₀ w : E) = 0 := (zeroTraceProj ha₀ w).2
+  have hz : γ (zeroTraceProj ha₀ w : E) = 0 := (zeroTraceProj ha₀ w).property
   simp [harmonicProj_apply, map_sub, hz]
 
 /-- Pointwise trace preservation `γ (harmonicProj ha₀ w) = γ w`. -/
@@ -324,7 +330,7 @@ theorem existsUnique_mem_harmonicSubspace_add_mem_ker
     (ha₀ : IsCoercive (zeroTraceForm a γ)) (w : E) :
     ∃! p : E × E, p.1 ∈ harmonicSubspace a γ ∧ p.2 ∈ γ.ker ∧ p.1 + p.2 = w := by
   refine ⟨(harmonicProj ha₀ w, (zeroTraceProj ha₀ w : E)),
-    ⟨harmonicProj_mem_harmonicSubspace ha₀ w, (zeroTraceProj ha₀ w).2,
+    ⟨harmonicProj_mem_harmonicSubspace ha₀ w, (zeroTraceProj ha₀ w).property,
       by simp [harmonicProj_apply]⟩, ?_⟩
   rintro ⟨u, w₀⟩ ⟨hu, hw₀, hsum⟩
   dsimp only at hu hw₀ hsum
@@ -333,7 +339,7 @@ theorem existsUnique_mem_harmonicSubspace_add_mem_ker
   have hdiff_k : u - harmonicProj ha₀ w ∈ γ.ker := by
     have heq : u - harmonicProj ha₀ w = (zeroTraceProj ha₀ w : E) - w₀ := by
       rw [harmonicProj_apply, ← hsum]; abel
-    exact heq ▸ γ.ker.sub_mem (zeroTraceProj ha₀ w).2 hw₀
+    exact heq ▸ γ.ker.sub_mem (zeroTraceProj ha₀ w).property hw₀
   have hu_eq : u = harmonicProj ha₀ w :=
     sub_eq_zero.mp (Submodule.disjoint_def.mp (disjoint_harmonicSubspace_ker ha₀) _ hdiff_h hdiff_k)
   have hw₀_eq : w₀ = (zeroTraceProj ha₀ w : E) := by
@@ -442,7 +448,7 @@ theorem harmonicLift_mem_harmonicSubspace (ha₀ : IsCoercive (zeroTraceForm a �
 theorem apply_harmonicLift_zeroTrace (ha₀ : IsCoercive (zeroTraceForm a γ))
     (hγ : Function.Surjective γ) (φ : T) (v₀ : γ.ker) :
     a (harmonicLift ha₀ hγ φ) v₀ = 0 :=
-  mem_harmonicSubspace_iff.mp (harmonicLift_mem_harmonicSubspace ha₀ hγ φ) v₀ v₀.2
+  mem_harmonicSubspace_iff.mp (harmonicLift_mem_harmonicSubspace ha₀ hγ φ) v₀ v₀.property
 
 /-- Evaluating `a (harmonicLift ha₀ hγ φ)` on `harmonicProj ha₀ v` drops the harmonic projection
 because `v - harmonicProj ha₀ v ∈ γ.ker`. -/
@@ -513,7 +519,7 @@ theorem existsUnique_dirichlet (ha₀ : IsCoercive (zeroTraceForm a γ))
     (hγ : Function.Surjective γ) (φ : T) (ℓ : StrongDual ℝ γ.ker) :
     ∃! u : E, γ u = φ ∧ ∀ v₀ : γ.ker, a u v₀ = ℓ v₀ := by
   let u₀ : γ.ker := ha₀.solutionOfFunctional ℓ
-  have hgu₀ : γ (u₀ : E) = 0 := u₀.2
+  have hgu₀ : γ (u₀ : E) = 0 := u₀.property
   refine ⟨harmonicLift ha₀ hγ φ + u₀, ⟨?_, ?_⟩, fun u ⟨hgu, hu⟩ ↦ ?_⟩
   · rw [map_add, trace_harmonicLift, hgu₀, add_zero]
   · intro v₀
@@ -725,7 +731,7 @@ theorem existsUnique_robin
     (ℓ : StrongDual ℝ E) (g : StrongDual ℝ T) :
     ∃! u : E, ∀ v : E, a u v + b (γ u) (γ v) = ℓ v + g (γ v) := by
   let u₀ : γ.ker := ha₀.solutionOfFunctional (ℓ.comp γ.ker.subtypeL)
-  have hgu₀ : γ (u₀ : E) = 0 := u₀.2
+  have hgu₀ : γ (u₀ : E) = 0 := u₀.property
   let rhsT : StrongDual ℝ T :=
     ℓ.comp (harmonicLift ha₀ hγ) + g - (a (u₀ : E)).comp (harmonicLift ha₀ hγ)
   let φ : T := hb.solutionOfFunctional rhsT
@@ -765,7 +771,7 @@ theorem existsUnique_robin
     have hw₀ : w₀ = u₀ := by
       refine ha₀.eq_solutionOfFunctional fun v₀ ↦ ?_
       have test_v₀ := hu v₀
-      have hgv₀ : γ v₀ = 0 := v₀.2
+      have hgv₀ : γ v₀ = 0 := v₀.property
       rw [hgv₀, map_zero, map_zero, add_zero, add_zero] at test_v₀
       change a (u - harmonicLift ha₀ hγ (γ u)) v₀ = ℓ v₀
       rw [map_sub, _root_.sub_apply, test_v₀, apply_harmonicLift_zeroTrace, sub_zero]
@@ -885,7 +891,7 @@ theorem not_isCoercive_planeDiffForm : ¬ IsCoercive planeDiffForm := by
 theorem isCoercive_zeroTraceForm_planeDiffForm :
     IsCoercive (zeroTraceForm planeDiffForm planeFstTrace) := by
   refine ⟨1, one_pos, fun u₀ ↦ ?_⟩
-  have hu0 : (u₀ : WithLp 2 (ℝ × ℝ)).fst = 0 := u₀.2
+  have hu0 : (u₀ : WithLp 2 (ℝ × ℝ)).fst = 0 := u₀.property
   have hnorm : ‖u₀‖ ^ 2 = ((u₀ : WithLp 2 (ℝ × ℝ)).snd) ^ 2 := by
     change ‖(u₀ : WithLp 2 (ℝ × ℝ))‖ ^ 2 = ((u₀ : WithLp 2 (ℝ × ℝ)).snd) ^ 2
     rw [WithLp.prod_norm_sq_eq_of_L2]; simp [hu0]

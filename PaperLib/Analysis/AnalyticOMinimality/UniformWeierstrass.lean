@@ -17,10 +17,14 @@ import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Analytic.SingularDirection
 import TauCeti.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.Weierstrass
-import TauCeti.RingTheory.Polynomial.Monic.OfCoeff
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Discriminant
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Residues
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.ZMod
 
 /-!
 # Uniform Sup-Norm Submodule Division for Holomorphic Germs
@@ -80,7 +84,7 @@ private theorem sub_mul_sum_divKernelCoeff {d : ℕ} (c : Fin d → ℂ) (ζ w :
     simp_rw [Finset.sum_mul]
     rw [Finset.sum_comm, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← hpow i.2.le, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
+    rw [← hpow i.isLt.le, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
     exact Finset.sum_congr rfl fun k _ ↦ by split_ifs <;> ring
   have htop : (ζ - w) * ∑ k : Fin d, ζ ^ (d - 1 - (k : ℕ)) * w ^ (k : ℕ) = ζ ^ d - w ^ d := by
     simpa only [Fin.is_lt, ↓reduceIte] using hpow le_rfl

@@ -103,13 +103,13 @@ theorem neg_mem_continuousMinorantSet_iff {g : X → ℝ} {φ : C(X, ℝ)} :
     -φ ∈ continuousMinorantSet g ↔ φ ∈ continuousMajorantSet (-g) := by
   refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
   · have hx : (-φ : C(X, ℝ)) x ≤ g x := h x
-    simp only [ContinuousMap.neg_apply] at hx
+    simp only [neg_apply] at hx
     simp only [Pi.neg_apply]
     linarith
   · have hx : (-g) x ≤ φ x := h x
     simp only [Pi.neg_apply] at hx
     change (-φ : C(X, ℝ)) x ≤ g x
-    simp only [ContinuousMap.neg_apply]
+    simp only [neg_apply]
     linarith
 
 /-- Negation duality between continuous majorants of $g$ and continuous minorants of $-g$. -/
@@ -117,13 +117,13 @@ theorem neg_mem_continuousMajorantSet_iff {g : X → ℝ} {φ : C(X, ℝ)} :
     -φ ∈ continuousMajorantSet g ↔ φ ∈ continuousMinorantSet (-g) := by
   refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
   · have hx : g x ≤ (-φ : C(X, ℝ)) x := h x
-    simp only [ContinuousMap.neg_apply] at hx
+    simp only [neg_apply] at hx
     simp only [Pi.neg_apply]
     linarith
   · have hx : φ x ≤ (-g) x := h x
     simp only [Pi.neg_apply] at hx
     change g x ≤ (-φ : C(X, ℝ)) x
-    simp only [ContinuousMap.neg_apply]
+    simp only [neg_apply]
     linarith
 
 /-- Membership in `continuousMajorantSet (-g)` corresponds to `-φ ∈ continuousMinorantSet g`. -/
@@ -578,7 +578,7 @@ theorem iccRightIndicator_def :
 
 /-- Upper semicontinuity of `iccRightIndicator` on $[-1, 1]$. -/
 theorem upperSemicontinuous_iccRightIndicator : UpperSemicontinuous iccRightIndicator :=
-  (isClosed_Ici.preimage continuous_subtype_val).upperSemicontinuous_indicator zero_le_one
+  (isClosed_Ici.preimage continuous_subtypeVal).upperSemicontinuous_indicator zero_le_one
 
 /-- Positive non-vacuity witness for `IsContinuousMajorantInterpolant` on the nontrivial compact
 metric space $[-1, 1]$ for the discontinuous indicator `iccRightIndicator`. -/
@@ -586,11 +586,11 @@ theorem exists_isContinuousMajorantInterpolant_iccRightIndicator :
     ∃ ψ : C(Icc (-1 : ℝ) 1, ℝ),
       IsContinuousMajorantInterpolant
         iccRightIndicator iccOpenFarLeft iccClosedRight (1 / 4) ψ := by
-  have hA : IsClosed iccClosedRight := isClosed_Ici.preimage continuous_subtype_val
+  have hA : IsClosed iccClosedRight := isClosed_Ici.preimage continuous_subtypeVal
   have hU' : closure iccOpenFarLeft ⊆ univ \ iccClosedRight := by
     have hcl_sub : closure iccOpenFarLeft ⊆ {x : Icc (-1 : ℝ) 1 | (x : ℝ) ≤ -1 / 2} :=
       closure_minimal (fun _ hx ↦ (mem_iccOpenFarLeft_iff.mp hx).le)
-        (isClosed_Iic.preimage continuous_subtype_val)
+        (isClosed_Iic.preimage continuous_subtypeVal)
     intro x hx
     have hx_le : (x : ℝ) ≤ -1 / 2 := hcl_sub hx
     exact ⟨mem_univ x, fun hx_nonneg ↦ by linarith [mem_iccClosedRight_iff.mp hx_nonneg]⟩

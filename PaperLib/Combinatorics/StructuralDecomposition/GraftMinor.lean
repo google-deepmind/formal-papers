@@ -44,9 +44,9 @@ section GraftInduction
 private lemma degree_eq_ncard_neighborSet {α β : Type*} {G : Graph α β} (hS : G.Simple) (v : α) :
     G.degree v = {w : α | G.Adj v w}.ncard := by
   let _ := hS; let _ := hS.toLoopless
-  have hex : ∀ e : G.incidenceSet v, ∃ w, G.IsLink e.1 v w := fun e ↦ e.2
+  have hex : ∀ e : G.incidenceSet v, ∃ w, G.IsLink e.val v w := fun e ↦ e.property
   choose f hf using hex
-  have hbij : Bijective (fun e : G.incidenceSet v ↦ (⟨f e, ⟨e.1, hf e⟩⟩ : {w | G.Adj v w})) :=
+  have hbij : Bijective (fun e : G.incidenceSet v ↦ (⟨f e, ⟨e.val, hf e⟩⟩ : {w | G.Adj v w})) :=
     ⟨fun e₁ e₂ hEq ↦ by
         have hfw : f e₁ = f e₂ := congrArg Subtype.val hEq
         exact Subtype.ext ((hf e₁).eq (hfw ▸ hf e₂)),
@@ -62,9 +62,9 @@ private lemma exists_simplify_threeConn {α β : Type*} (H : Graph α β) [Finit
     ∃ D : Set β, (H.deleteEdges D).IsThreeConnSimple ∧ V(H.deleteEdges D) = V(H) := by
   classical
   let P : Set (Sym2 α) := {p | ∃ e u v, H.IsLink e u v ∧ p = s(u, v)}
-  let rep : P → β := fun p ↦ Classical.choose p.2
-  have hrep : ∀ p : P, ∃ u v, H.IsLink (rep p) u v ∧ p.1 = s(u, v) := fun p ↦
-    Classical.choose_spec p.2
+  let rep : P → β := fun p ↦ Classical.choose p.property
+  have hrep : ∀ p : P, ∃ u v, H.IsLink (rep p) u v ∧ p.val = s(u, v) := fun p ↦
+    Classical.choose_spec p.property
   let D : Set β := E(H) \ Set.range rep
   let Hs := H.deleteEdges D
   have hVeq : V(Hs) = V(H) := Graph.vertexSet_deleteEdges H D
@@ -79,11 +79,11 @@ private lemma exists_simplify_threeConn {α β : Type*} (H : Graph α β) [Finit
       obtain ⟨p₂, rfl⟩ : e₂ ∈ Set.range rep :=
         by_contra fun hn ↦ ((Graph.deleteEdges_isLink ..).mp h₂).2 ⟨h₂H.edge_mem, hn⟩
       obtain ⟨_, _, hab₁, hp₁⟩ := hrep p₁; obtain ⟨_, _, hab₂, hp₂⟩ := hrep p₂
-      have heq₁ : s(u, v) = p₁.1 := by
+      have heq₁ : s(u, v) = p₁.val := by
         rw [hp₁]; rcases h₁H.eq_and_eq_or_eq_and_eq hab₁ with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
         · rfl
         · exact Sym2.eq_swap
-      have heq₂ : s(u, v) = p₂.1 := by
+      have heq₂ : s(u, v) = p₂.val := by
         rw [hp₂]; rcases h₂H.eq_and_eq_or_eq_and_eq hab₂ with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
         · rfl
         · exact Sym2.eq_swap
@@ -102,11 +102,11 @@ private lemma exists_simplify_threeConn {α β : Type*} (H : Graph α β) [Finit
     · rw [ENat.card_eq_coe_natCard, Nat.card_coe_set_eq, hVeq]; exact_mod_cast hV4
     · change Hs.IsVertexReachable 3 u v
       rw [Graph.isVertexReachable_iff]; intro T hT huT hvT
-      have huH : u.1 ∈ V(H) := by rw [← hVeq]; exact u.2
-      have hvH : v.1 ∈ V(H) := by rw [← hVeq]; exact v.2
-      have hreach : (H.deleteVerts T).Reachable u.1 v.1 :=
+      have huH : u.val ∈ V(H) := by rw [← hVeq]; exact u.property
+      have hvH : v.val ∈ V(H) := by rw [← hVeq]; exact v.property
+      have hreach : (H.deleteVerts T).Reachable u.val v.val :=
         Graph.isVertexReachable_iff.mp
-          (hconn.isVertexReachable ⟨u.1, huH⟩ ⟨v.1, hvH⟩) hT huT hvT
+          (hconn.isVertexReachable ⟨u.val, huH⟩ ⟨v.val, hvH⟩) hT huT hvT
       obtain ⟨hu_del, ⟨w⟩⟩ := Graph.reachable_def.mp hreach
       have hwalk : ∀ {x y : α}, x ∈ V(H.deleteVerts T) → (H.deleteVerts T).Walk x y →
           (Hs.deleteVerts T).Reachable x y := by
@@ -125,29 +125,31 @@ private lemma exists_simplify_threeConn {α β : Type*} (H : Graph α β) [Finit
 private lemma graftMatroid_isIso_of_simpleAdjEquiv {α₁ α₂ β₁ : Type*}
     {G₁ : Graph α₁ β₁} {H₂ : SimpleGraph α₂} {S₁ : Set α₁} {S₂ : Set α₂}
     (hsimp : G₁.Simple) (hS₁ : S₁ ⊆ V(G₁)) (eV : V(G₁) ≃ α₂)
-    (hadj : ∀ x y : V(G₁), G₁.Adj x.1 y.1 ↔ H₂.Adj (eV x) (eV y))
-    (hS : ∀ x : V(G₁), x.1 ∈ S₁ ↔ eV x ∈ S₂) :
+    (hadj : ∀ x y : V(G₁), G₁.Adj x.val y.val ↔ H₂.Adj (eV x) (eV y))
+    (hS : ∀ x : V(G₁), x.val ∈ S₁ ↔ eV x ∈ S₂) :
     (graftMatroid G₁ S₁).IsIso (graftMatroid (Graph.ofSimpleGraph H₂) S₂) := by
   classical
   let G₂ := Graph.ofSimpleGraph H₂; let _ := hsimp; let _ := hsimp.toLoopless
   let eV' : V(G₁) ≃ V(G₂) := eV.trans
     { toFun := fun a ↦ ⟨a, by rw [Graph.vertexSet_ofSimpleGraph]; trivial⟩
       invFun := Subtype.val, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
-  have hlink_ex : ∀ e : E(G₁), ∃ x y : V(G₁), G₁.IsLink e.1 x.1 y.1 := fun e ↦
-    let ⟨a, b, hab⟩ := G₁.exists_isLink_of_mem_edgeSet e.2
+  have hlink_ex : ∀ e : E(G₁), ∃ x y : V(G₁), G₁.IsLink e.val x.val y.val := fun e ↦
+    let ⟨a, b, hab⟩ := G₁.exists_isLink_of_mem_edgeSet e.property
     ⟨⟨a, hab.left_mem⟩, ⟨b, hab.right_mem⟩, hab⟩
   let toE : E(G₁) → E(G₂) := fun e ↦
     let x := Classical.choose (hlink_ex e)
     let y := Classical.choose (Classical.choose_spec (hlink_ex e))
-    have hxy : G₁.IsLink e.1 x.1 y.1 := Classical.choose_spec (Classical.choose_spec (hlink_ex e))
+    have hxy : G₁.IsLink e.val x.val y.val :=
+        Classical.choose_spec (Classical.choose_spec (hlink_ex e))
     ⟨s(eV x, eV y), by rw [Graph.edgeSet_ofSimpleGraph, SimpleGraph.mem_edgeSet]
-                       exact (hadj x y).mp ⟨e.1, hxy⟩⟩
-  have htoE_eq : ∀ (e : E(G₁)) (x y : V(G₁)), G₁.IsLink e.1 x.1 y.1 →
-      (toE e).1 = s(eV x, eV y) := fun e x y hxy ↦ by
+                       exact (hadj x y).mp ⟨e.val, hxy⟩⟩
+  have htoE_eq : ∀ (e : E(G₁)) (x y : V(G₁)), G₁.IsLink e.val x.val y.val →
+      (toE e).val = s(eV x, eV y) := fun e x y hxy ↦ by
     dsimp only [toE]
     set a := Classical.choose (hlink_ex e)
     set b := Classical.choose (Classical.choose_spec (hlink_ex e))
-    have hab : G₁.IsLink e.1 a.1 b.1 := Classical.choose_spec (Classical.choose_spec (hlink_ex e))
+    have hab : G₁.IsLink e.val a.val b.val :=
+        Classical.choose_spec (Classical.choose_spec (hlink_ex e))
     change s(eV a, eV b) = s(eV x, eV y)
     rcases hab.eq_and_eq_or_eq_and_eq hxy with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · have hax : a = x := Subtype.ext h1; have hby : b = y := Subtype.ext h2; rw [hax, hby]
@@ -175,8 +177,8 @@ private lemma graftMatroid_isIso_of_simpleAdjEquiv {α₁ α₂ β₁ : Type*}
     (by rw [Graph.vertexSet_ofSimpleGraph]; exact subset_univ _) eV' eE (fun e x y ↦ ?_) hS
   refine ⟨fun hxy ↦ (Graph.ofSimpleGraph_isLink ..).mpr
       ⟨htoE_eq e x y hxy, by
-        have hmem : (toE e).1 ∈ H₂.edgeSet := by
-          simpa [G₂, Graph.edgeSet_ofSimpleGraph] using (toE e).2
+        have hmem : (toE e).val ∈ H₂.edgeSet := by
+          simpa [G₂, Graph.edgeSet_ofSimpleGraph] using (toE e).property
         exact hmem⟩,
     fun h2 ↦ ?_⟩
   obtain ⟨hp, _⟩ := (Graph.ofSimpleGraph_isLink ..).mp h2
@@ -196,21 +198,23 @@ private lemma graftMatroid_iso_fano_of_ncard_four {α β : Type*} (G : Graph α 
   let _ := hG.loopless
   have hVfin : V(G).Finite := Set.toFinite V(G)
   have hSV : S = V(G) := Set.eq_of_subset_of_ncard_le hSsub (by omega) hVfin
-  have hcomplete : ∀ x y : V(G), G.Adj x.1 y.1 ↔ x ≠ y := fun x y ↦ by
-    refine ⟨fun h heq ↦ G.not_adj_self x.1 (heq ▸ h), fun hne ↦ ?_⟩
-    have hdeg := hG.three_le_degree x.2
-    rw [degree_eq_ncard_neighborSet hG.simple x.1] at hdeg
-    have hsub : {w : α | G.Adj x.1 w} ⊆ V(G) \ {x.1} := fun w hw ↦
-      ⟨hw.right_mem, fun h ↦ G.not_adj_self x.1 (h ▸ hw)⟩
-    have hc := Set.ncard_sdiff_singleton_add_one x.2 hVfin
-    have heq : {w : α | G.Adj x.1 w} = V(G) \ {x.1} :=
+  have hcomplete : ∀ x y : V(G), G.Adj x.val y.val ↔ x ≠ y := fun x y ↦ by
+    refine ⟨fun h heq ↦ G.not_adj_self x.val (heq ▸ h), fun hne ↦ ?_⟩
+    have hdeg := hG.three_le_degree x.property
+    rw [degree_eq_ncard_neighborSet hG.simple x.val] at hdeg
+    have hsub : {w : α | G.Adj x.val w} ⊆ V(G) \ {x.val} := fun w hw ↦
+      ⟨hw.right_mem, fun h ↦ G.not_adj_self x.val (h ▸ hw)⟩
+    have hc := Set.ncard_sdiff_singleton_add_one x.property hVfin
+    have heq : {w : α | G.Adj x.val w} = V(G) \ {x.val} :=
       Set.eq_of_subset_of_ncard_le hsub (by omega) hVfin.sdiff
-    have hy : y.1 ∈ {w : α | G.Adj x.1 w} := heq ▸ ⟨y.2, fun h ↦ hne (Subtype.ext h.symm)⟩
+    have hy : y.val ∈ {w : α | G.Adj x.val w} :=
+        heq ▸ ⟨y.property, fun h ↦ hne (Subtype.ext h.symm)⟩
     exact hy
   let eV : V(G) ≃ Fin 4 := Finite.equivFinOfCardEq (by rwa [Nat.card_coe_set_eq])
   exact (graftMatroid_isIso_of_simpleAdjEquiv hG.simple hSsub eV
     (fun x y ↦ by rw [hcomplete x y, SimpleGraph.top_adj]; exact eV.injective.ne_iff.symm)
-    (fun x ↦ by rw [hSV]; exact ⟨fun _ ↦ trivial, fun _ ↦ x.2⟩)).trans graftMatroid_K4_isIso_fano
+    (fun x ↦ by rw [hSV]; exact ⟨fun _ ↦ trivial, fun _ ↦ x.property⟩)).trans
+        graftMatroid_K4_isIso_fano
 
 private lemma graftMatroid_iso_bondK33_of_ncard_five {α β : Type*} (G : Graph α β)
     [Finite V(G)] [Finite E(G)] (hG : G.IsMinThreeConnSimple) (hV5 : V(G).ncard = 5)
@@ -899,7 +903,7 @@ private lemma mem_span_graphIncVec_sum_zero {α β : Type*} {G : Graph α β} [F
   rw [← graphIncVec_sum_over_verts (G := G) e]
   exact Finset.sum_bij (fun v hv ↦ ⟨v, (Set.Finite.mem_toFinset _).mp hv⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun v _ ↦ ⟨v.1, (Set.Finite.mem_toFinset _).mpr v.2, Subtype.ext rfl⟩)
+    (fun v _ ↦ ⟨v.val, (Set.Finite.mem_toFinset _).mpr v.property, Subtype.ext rfl⟩)
     (fun _ _ ↦ rfl)
 
 private lemma isThreeConnSimple_of_cycleMatroid_threeConnected {α β : Type*} (G : Graph α β)
@@ -1018,27 +1022,27 @@ private lemma isThreeConnSimple_of_cycleMatroid_threeConnected {α β : Type*} (
     · change G.IsVertexReachable 3 u v
       rw [Graph.isVertexReachable_iff]; intro T hT huT hvT
       by_contra hnr
-      let A : Set α := {x ∈ V(G) \ T | (G.deleteVerts T).Reachable u.1 x}
+      let A : Set α := {x ∈ V(G) \ T | (G.deleteVerts T).Reachable u.val x}
       let B : Set α := (V(G) \ T) \ A
-      have huA : u.1 ∈ A := ⟨⟨u.2, huT⟩, Graph.Reachable.refl (by simp [u.2, huT])⟩
-      have hvB : v.1 ∈ B := ⟨⟨v.2, hvT⟩, fun hvA ↦ hnr hvA.2⟩
+      have huA : u.val ∈ A := ⟨⟨u.property, huT⟩, Graph.Reachable.refl (by simp [u.property, huT])⟩
+      have hvB : v.val ∈ B := ⟨⟨v.property, hvT⟩, fun hvA ↦ hnr hvA.2⟩
       let X : Set β := {e ∈ E(G) | ∃ a ∈ A, G.Inc e a}
       let Y : Set β := E(G) \ X
       have hXsub : X ⊆ E(G) := fun _ h ↦ h.1
       have hXne : X.Nonempty := by
-        obtain ⟨e, he⟩ := hnoiso u.1 u.2; exact ⟨e, he.edge_mem, u.1, huA, he⟩
+        obtain ⟨e, he⟩ := hnoiso u.val u.property; exact ⟨e, he.edge_mem, u.val, huA, he⟩
       have hYne : Y.Nonempty := by
-        obtain ⟨e, he⟩ := hnoiso v.1 v.2
+        obtain ⟨e, he⟩ := hnoiso v.val v.property
         refine ⟨e, he.edge_mem, fun ⟨_, a, haA, hae⟩ ↦ hvB.2 ?_⟩
         obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet he.edge_mem
-        have hdel : (G.deleteVerts T).Reachable a v.1 := by
+        have hdel : (G.deleteVerts T).Reachable a v.val := by
           rcases hae.eq_or_eq_of_isLink hxy with rfl | rfl <;>
             rcases he.eq_or_eq_of_isLink hxy with rfl | rfl
           · exact Graph.Reachable.refl (by simp [haA.1.1, haA.1.2])
           · exact ((Graph.deleteVerts_isLink ..).mpr ⟨hxy, haA.1.2, hvT⟩).reachable
           · exact ((Graph.deleteVerts_isLink ..).mpr ⟨hxy.symm, haA.1.2, hvT⟩).reachable
           · exact Graph.Reachable.refl (by simp [haA.1.1, haA.1.2])
-        exact ⟨⟨v.2, hvT⟩, haA.2.trans hdel⟩
+        exact ⟨⟨v.property, hvT⟩, haA.2.trans hdel⟩
       have hXends : ∀ e ∈ X, ∀ x y, G.IsLink e x y → x ∈ A ∪ T ∧ y ∈ A ∪ T := by
         intro e ⟨_, a, haA, hae⟩ x y hxy
         have hstep : ∀ w, G.IsLink e a w → w ∈ A ∪ T := fun w haw ↦ by
@@ -1087,17 +1091,17 @@ private lemma isThreeConnSimple_of_cycleMatroid_threeConnected {α β : Type*} (
           by rw [Graph.cycleMatroid_ground]; exact hY1, by omega⟩
       have hYge2 : 2 ≤ Y.ncard := by
         by_contra hlt; obtain ⟨e, hYeq⟩ := Set.ncard_eq_one.mp (by omega : Y.ncard = 1)
-        obtain ⟨e', he'v⟩ := hnoiso v.1 v.2
+        obtain ⟨e', he'v⟩ := hnoiso v.val v.property
         have he'Y : e' ∈ Y := ⟨he'v.edge_mem, fun he'X ↦ by
           obtain ⟨w, hvw⟩ := he'v
-          rcases (hXends e' he'X v.1 w hvw).1 with hvA | hvT'
+          rcases (hXends e' he'X v.val w hvw).1 with hvA | hvT'
           · exact hvB.2 hvA
           · exact hvT hvT'⟩
         have heq_e : e' = e := mem_singleton_iff.mp (hYeq ▸ he'Y)
-        have hve : G.Inc e v.1 := heq_e ▸ he'v
-        have hvu : graphIncVec G e v.1 = 1 := by
+        have hve : G.Inc e v.val := heq_e ▸ he'v
+        have hvu : graphIncVec G e v.val = 1 := by
           obtain ⟨w, hvw⟩ := hve; rw [graphIncVec_of_isLink hvw]
-          have hne : v.1 ≠ w := hvw.ne; simp [hne]
+          have hne : v.val ≠ w := hvw.ne; simp [hne]
         have hinf : (span (ZMod 2) (graphIncVec G '' X)) ⊓
             (span (ZMod 2) (graphIncVec G '' Y)) = ⊥ := by
           rw [eq_bot_iff]; intro g ⟨hgX, hgY⟩; rw [Submodule.mem_bot]
@@ -1105,7 +1109,7 @@ private lemma isThreeConnSimple_of_cycleMatroid_threeConnected {α β : Type*} (
             simpa [hYeq] using hgY
           rw [Submodule.mem_span_singleton] at hgY'
           obtain ⟨c, rfl⟩ := hgY'
-          have hv0 : (c • graphIncVec G e) v.1 = 0 :=
+          have hv0 : (c • graphIncVec G e) v.val = 0 :=
             mem_span_graphIncVec_zero_of_notMem hXends hgX fun h ↦ h.elim hvB.2 hvT
           simp only [Pi.smul_apply, smul_eq_mul, hvu, mul_one] at hv0
           rw [hv0, zero_smul]

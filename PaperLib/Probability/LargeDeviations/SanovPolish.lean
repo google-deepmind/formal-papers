@@ -212,7 +212,7 @@ private lemma pi_empirical_tail_le {E : Type*} [MeasurableSpace E] (μ : Probabi
     _ ≤ d * (2 : ℝ≥0∞) ^ (n + 1) := mul_le_mul_of_nonneg_left hmarkov bot_le
     _ = (2 * ENNReal.ofReal (Real.exp (-(t * (u : ℝ))))) ^ (n + 1) := by
         rw [mul_comm, mul_pow]; congr 1; dsimp only [d]
-        rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_nat_mul]
+        rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul]
         congr 2; push_cast; ring
 
 variable {E : Type*} [TopologicalSpace E] [PolishSpace E] [MeasurableSpace E] [BorelSpace E]
@@ -263,7 +263,7 @@ theorem isExponentiallyTight_empiricalMeasure_polish (μ : ProbabilityMeasure E)
             have hexp2 : Real.exp (-((k + 2 : ℝ) * Real.log 2)) = (2 : ℝ)⁻¹ ^ (k + 2) := by
               rw [Real.exp_neg, show (k + 2 : ℝ) * Real.log 2 =
                   ((k + 2 : ℕ) : ℝ) * Real.log 2 by push_cast; rfl,
-                Real.exp_nat_mul, Real.exp_log (by norm_num), inv_pow]
+                Real.exp_natCast_mul, Real.exp_log (by norm_num), inv_pow]
             rw [htk_u, neg_add, Real.exp_add, hexp2, ENNReal.ofReal_mul (Real.exp_pos _).le,
               mul_left_comm]; congr 1
             rw [ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos (by positivity),
@@ -272,12 +272,12 @@ theorem isExponentiallyTight_empiricalMeasure_polish (μ : ProbabilityMeasure E)
             (ht_nonneg k) (hC_meas k _ rfl) n).trans ?_
           rw [hbase, mul_pow]
           exact mul_le_mul_of_nonneg_left (pow_le_of_le_one bot_le
-            (pow_le_one' (by norm_num : (2 : ℝ≥0∞)⁻¹ ≤ 1) _) (Nat.succ_ne_zero n)) bot_le
+            (pow_le_one (by norm_num : (2 : ℝ≥0∞)⁻¹ ≤ 1) _) (Nat.succ_ne_zero n)) bot_le
       _ = ENNReal.ofReal (Real.exp (-L)) ^ (n + 1) * ∑' k : ℕ, (2 : ℝ≥0∞)⁻¹ ^ (k + 1) :=
           ENNReal.tsum_mul_left
       _ = ENNReal.ofReal (Real.exp (-((n + 1 : ℝ) * L))) := by
           rw [tsum_inv_two_pow_succ_ennreal, mul_one, ← ENNReal.ofReal_pow (Real.exp_pos _).le,
-            ← Real.exp_nat_mul]; congr 2; push_cast; ring
+            ← Real.exp_natCast_mul]; congr 2; push_cast; ring
   refine ((limsup_le_limsup (Eventually.of_forall fun n ↦
     (mul_le_mul_of_nonneg_left (ENNReal.log_monotone (hmeas_bound n))
       (speed_nonneg_ereal n)).trans (speed_mul_log_ofReal_exp_le n L))).trans_eq
@@ -308,7 +308,7 @@ private lemma map_empirical_boundedContinuous_open_le (μ : ProbabilityMeasure E
   have hZ_pos : 0 < Z := integral_exp_pos hf_int
   let U : Set (ProbabilityMeasure E) := {τ | α < ∫ y, f y ∂(τ : Measure E) - Real.log Z}
   have hU_open : IsOpen U := isOpen_lt continuous_const
-    ((ProbabilityMeasure.continuous_integral_boundedContinuousFunction f).sub continuous_const)
+    ((ProbabilityMeasure.continuous_integral f).sub continuous_const)
   rw [Measure.map_apply measurable_empiricalMeasureOfFintype hU_open.measurableSet]
   let mμ : Measure (Fin (n + 1) → E) := Measure.pi fun _ : Fin (n + 1) ↦ (μ : Measure E)
   let g : E → ℝ≥0∞ := fun y ↦ ENNReal.ofReal (Real.exp (f y))
@@ -345,7 +345,7 @@ private lemma map_empirical_boundedContinuous_open_le (μ : ProbabilityMeasure E
             Real.exp ((n + 1 : ℝ) * α) * Z ^ (n + 1) := by
           rw [mul_add, Real.exp_add, show (n + 1 : ℝ) * Real.log Z =
               ((n + 1 : ℕ) : ℝ) * Real.log Z by push_cast; rfl,
-            Real.exp_nat_mul, Real.exp_log hZ_pos]
+            Real.exp_natCast_mul, Real.exp_log hZ_pos]
         dsimp only [w]
         rw [← ENNReal.ofReal_mul (Real.exp_pos _).le, Real.exp_neg, hZpow, mul_inv, mul_assoc,
           inv_mul_cancel₀ (pow_pos hZ_pos _).ne', mul_one, ← Real.exp_neg]
@@ -373,16 +373,16 @@ theorem limsup_empiricalMeasure_isCompact_le (μ : ProbabilityMeasure E)
     have hinf_gt : ENNReal.ofReal α < ⨅ ν ∈ K, sanovRate μ ν :=
       ofReal_neg_lt_of_neg_lt (neg_pos.2 hzn).le hz
     choose f hf using fun ν : K ↦ show ∃ f : E →ᵇ ℝ,
-        α < ∫ y, f y ∂(ν.1 : Measure E) - Real.log (∫ y, Real.exp (f y) ∂(μ : Measure E)) by
-      have hkl : ENNReal.ofReal α < klDiv (ν.1 : Measure E) (μ : Measure E) := by
-        rw [← sanovRate_def]; exact hinf_gt.trans_le (biInf_le (sanovRate μ) ν.2)
+        α < ∫ y, f y ∂(ν.val : Measure E) - Real.log (∫ y, Real.exp (f y) ∂(μ : Measure E)) by
+      have hkl : ENNReal.ofReal α < klDiv (ν.val : Measure E) (μ : Measure E) := by
+        rw [← sanovRate_def]; exact hinf_gt.trans_le (biInf_le (sanovRate μ) ν.property)
       rw [TauCeti.klDiv_eq_iSup_boundedContinuousFunction_integral_sub_log_integral_exp] at hkl
       obtain ⟨f, hf⟩ := lt_iSup_iff.1 hkl
       exact ⟨f, lt_of_not_ge fun hle ↦ hf.not_ge (ENNReal.ofReal_le_ofReal hle)⟩
     let U : K → Set (ProbabilityMeasure E) := fun ν ↦
       {τ | α < ∫ y, f ν y ∂(τ : Measure E) - Real.log (∫ y, Real.exp (f ν y) ∂(μ : Measure E))}
     obtain ⟨t, ht⟩ := hK.elim_finite_subcover U (fun ν ↦ isOpen_lt continuous_const
-      ((ProbabilityMeasure.continuous_integral_boundedContinuousFunction (f ν)).sub
+      ((ProbabilityMeasure.continuous_integral (f ν)).sub
         continuous_const)) fun ν hν ↦ Set.mem_iUnion.2 ⟨⟨ν, hν⟩, hf ⟨ν, hν⟩⟩
     refine (limsup_le_limsup (Eventually.of_forall fun n ↦
       mul_le_mul_of_nonneg_left (ENNReal.log_monotone (measure_mono ht))
@@ -916,7 +916,7 @@ rate `ν ↦ (sanovRate γ ν).toReal` fails to be continuous at `γ = gaussianR
 theorem not_continuous_toReal_sanovRate_gaussianReal_finite :
     ¬ Continuous (fun ν : {ν : ProbabilityMeasure ℝ |
         sanovRate (gaussianReal 0 1).toProbabilityMeasure ν ≠ ∞} ↦
-      (sanovRate (gaussianReal 0 1).toProbabilityMeasure ν.1).toReal) := fun hcont ↦ by
+      (sanovRate (gaussianReal 0 1).toProbabilityMeasure ν.val).toReal) := fun hcont ↦ by
   obtain ⟨ν, hν_lim, hν_fin, hν_top⟩ := exists_tendsto_sanovRate_ne_top_tendsto_atTop_gaussianReal
   let S := {ν : ProbabilityMeasure ℝ | sanovRate (gaussianReal 0 1).toProbabilityMeasure ν ≠ ∞}
   let γ_sub : S := ⟨(gaussianReal 0 1).toProbabilityMeasure, by simp [S, sanovRate_self]⟩

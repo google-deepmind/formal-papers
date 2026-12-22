@@ -75,6 +75,12 @@ graphical derivatives of set-valued maps in real topological and seminormed vect
   `VariationalAnalysis.interiorDisplacementCone_Ici_zero_ssubset_posTangentConeAt`,
   `VariationalAnalysis.interiorGraphicalDeriv_Ici_zero`,
   `VariationalAnalysis.interiorGraphicalDeriv_Ici_zero_ssubset_graphicalDeriv`.
+
+## References
+
+* Amos Uderzo, *First-order approximations of multifunctions defined implicitly by "split"
+  feasibility problems with applications to optimization*, arXiv:2608.28319 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

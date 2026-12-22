@@ -45,6 +45,12 @@ and the cyclic symmetry-adapted Maxwell--Calladine index and mechanism-forcing t
   `EuclideanGeometry.exists_equivariant_rigidMotion_of_mem_trivial_inf_invariants`.
 * `EuclideanGeometry.cyclic_maxwell_calladine_index`,
   `EuclideanGeometry.exists_nontrivial_symmetric_flex_of_lt`.
+
+## References
+
+* Bernd Schulze, Cameron Millar, Arek Mazurek, William Baker, *States of self-stress in
+  symmetric frameworks and applications*, arXiv:2108.06620 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -158,28 +164,29 @@ theorem IsSkewSymmetricLinearMap.conj {τ : Representation ℝ Γ V}
 `skewSymmetricLinearSubmodule V` induced by an orthogonal representation $\tau$. -/
 def conjSkewSymmetricLinearMap {τ : Representation ℝ Γ V} (hτ : IsOrthogonalRepresentation τ)
     (γ : Γ) : skewSymmetricLinearSubmodule V →ₗ[ℝ] skewSymmetricLinearSubmodule V where
-  toFun A := ⟨τ γ ∘ₗ A.1 ∘ₗ τ γ⁻¹, A.2.conj hτ γ⟩
+  toFun A := ⟨τ γ ∘ₗ A.val ∘ₗ τ γ⁻¹, A.property.conj hτ γ⟩
   map_add' _ _ := Subtype.ext <| LinearMap.ext fun _ ↦ by simp
   map_smul' _ _ := Subtype.ext <| LinearMap.ext fun _ ↦ by simp
 
 /-- Definitional unfolding of `EuclideanGeometry.conjSkewSymmetricLinearMap`. -/
 theorem conjSkewSymmetricLinearMap_def {τ : Representation ℝ Γ V}
     (hτ : IsOrthogonalRepresentation τ) (γ : Γ) (A : skewSymmetricLinearSubmodule V) :
-    (conjSkewSymmetricLinearMap hτ γ A : V →ₗ[ℝ] V) = τ γ ∘ₗ A.1 ∘ₗ τ γ⁻¹ := rfl
+    (conjSkewSymmetricLinearMap hτ γ A : V →ₗ[ℝ] V) = τ γ ∘ₗ A.val ∘ₗ τ γ⁻¹ := rfl
 
 /-- Pointwise evaluation of `EuclideanGeometry.conjSkewSymmetricLinearMap` at $x \in V$. -/
 @[simp, grind =]
 theorem coe_conjSkewSymmetricLinearMap_apply {τ : Representation ℝ Γ V}
     (hτ : IsOrthogonalRepresentation τ) (γ : Γ) (A : skewSymmetricLinearSubmodule V) (x : V) :
     ((conjSkewSymmetricLinearMap hτ γ A : skewSymmetricLinearSubmodule V) : V →ₗ[ℝ] V) x =
-      τ γ (A.1 (τ γ⁻¹ x)) := rfl
+      τ γ (A.val (τ γ⁻¹ x)) := rfl
 
 /-- Under `infinitesimalRigidMotionLinearEquiv V : R(V) ≃ₗ[ℝ] so(V) × V`, ambient conjugation
 `conjRigidMotion τ γ` acts on $(A, b) \in \mathfrak{so}(V) \times V$ via
 $(\tau(\gamma) A \tau(\gamma^{-1}), \tau(\gamma) b)$. -/
 theorem infinitesimalRigidMotionLinearEquiv_conjRigidMotion {τ : Representation ℝ Γ V}
     (hτ : IsOrthogonalRepresentation τ) (γ : Γ) (v : infinitesimalRigidMotionSubmodule V) :
-    infinitesimalRigidMotionLinearEquiv V ⟨conjRigidMotion τ γ v.1, v.2.conjRigidMotion hτ γ⟩ =
+    infinitesimalRigidMotionLinearEquiv V ⟨conjRigidMotion τ γ v.val, v.property.conjRigidMotion
+        hτ γ⟩ =
       (conjSkewSymmetricLinearMap hτ γ (infinitesimalRigidMotionLinearEquiv V v).1,
         τ γ (infinitesimalRigidMotionLinearEquiv V v).2) :=
   Prod.ext (Subtype.ext (LinearMap.ext fun _ ↦ by simp [conjRigidMotion_apply, map_sub]))

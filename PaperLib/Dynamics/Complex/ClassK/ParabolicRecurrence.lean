@@ -15,16 +15,18 @@ import PaperLib.Analysis.Complex.InnerFunction.Ergodic
 import PaperLib.Analysis.Complex.UnivalentDistortion.Koebe
 import PaperLib.Analysis.Complex.UnivalentDistortion.KoebeRadius
 import PaperLib.Dynamics.LocalHolomorphicDynamics.AbelFatou
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.OpenMapping
 import Mathlib.Analysis.Complex.UpperHalfPlane.Metric
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Complex.Conformal.Hurwitz
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.Conformal.SchwarzPick.Derivative
 import TauCeti.Analysis.Complex.Conformal.SimplyConnected
 import TauCeti.Analysis.Convex.SimplyConnected
@@ -274,24 +276,24 @@ private lemma dense_powers_sphere_of_not_rootOfUnity {lam : ℂ} (hnorm : ‖lam
   -- Cover the compact circle `sphere 0 1` by finitely many balls of radius `ε / 4`:
   have hε4 : 0 < ε / 4 := by linarith
   obtain ⟨t, ht⟩ := (isCompact_sphere (0 : ℂ) 1).elim_finite_subcover
-    (fun c : {c : ℂ // c ∈ Metric.sphere (0 : ℂ) 1} ↦ ball c.1 (ε / 4))
+    (fun c : {c : ℂ // c ∈ Metric.sphere (0 : ℂ) 1} ↦ ball c.val (ε / 4))
     (fun _ ↦ isOpen_ball) (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self hε4⟩)
   -- By pigeonhole, two distinct powers `lam ^ a`, `lam ^ b` (`a < b`) lie in the same ball:
   have hpair : ∃ a b : ℕ, a < b ∧ ‖lam ^ b - lam ^ a‖ < ε / 2 := by
-    have hmap : ∀ n : ℕ, ∃ c ∈ t, lam ^ n ∈ ball c.1 (ε / 4) := fun n ↦ by
+    have hmap : ∀ n : ℕ, ∃ c ∈ t, lam ^ n ∈ ball c.val (ε / 4) := fun n ↦ by
       have hmem := ht (mem_sphere_zero_iff_norm.mpr (hpow_norm n))
       simpa only [mem_iUnion, exists_prop] using hmem
     choose c hct hcb using hmap
     obtain ⟨a, b, hab, hceq⟩ := Finite.exists_ne_map_eq_of_infinite
       (f := fun n : ℕ ↦ (⟨c n, hct n⟩ : t))
     have hdist : ‖lam ^ b - lam ^ a‖ < ε / 2 := by
-      have h1 : dist (lam ^ b) (c b).1 < ε / 4 := mem_ball.mp (hcb b)
-      have h2 : dist (lam ^ a) (c a).1 < ε / 4 := mem_ball.mp (hcb a)
-      have hce : (c a).1 = (c b).1 := congrArg (fun x : t ↦ x.1.1) hceq
+      have h1 : dist (lam ^ b) (c b).val < ε / 4 := mem_ball.mp (hcb b)
+      have h2 : dist (lam ^ a) (c a).val < ε / 4 := mem_ball.mp (hcb a)
+      have hce : (c a).val = (c b).val := congrArg (fun x : t ↦ x.val.val) hceq
       rw [← hce] at h1
       calc ‖lam ^ b - lam ^ a‖ = dist (lam ^ b) (lam ^ a) := (dist_eq_norm _ _).symm
-        _ ≤ dist (lam ^ b) (c a).1 + dist (c a).1 (lam ^ a) := dist_triangle _ _ _
-        _ < ε / 4 + ε / 4 := by rw [dist_comm (c a).1]; linarith
+        _ ≤ dist (lam ^ b) (c a).val + dist (c a).val (lam ^ a) := dist_triangle _ _ _
+        _ < ε / 4 + ε / 4 := by rw [dist_comm (c a).val]; linarith
         _ = ε / 2 := by ring
     rcases lt_or_gt_of_ne hab with hlt | hgt
     · exact ⟨a, b, hlt, hdist⟩
@@ -378,7 +380,7 @@ private lemma dense_powers_sphere_of_not_rootOfUnity {lam : ℂ} (hnorm : ‖lam
   rw [pow_mul]
   change ‖μ ^ j - ξ‖ < ε
   have hμj : μ ^ j = Complex.exp ((((j : ℝ) * θ : ℝ) : ℂ) * I) := by
-    rw [hμ_exp, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    rw [hμ_exp, ← exp_natCast_mul]; congr 1; push_cast; ring
   have hξn : ξ = Complex.exp (((φ + (n : ℝ) * (2 * π) : ℝ) : ℂ) * I) := by
     rw [hξ_exp, show (((φ + (n : ℝ) * (2 * π) : ℝ) : ℂ) * I) =
       (φ : ℂ) * I + (n : ℂ) * (2 * (π : ℂ) * I) by push_cast; ring,
@@ -676,10 +678,10 @@ theorem exists_pow_deriv_eq_one_of_parabolic_planar
   -- Compactness of `sphere 0 1` yields a single large `k` with `sphere 0 1 ⊆ hn k '' ball 0 1`:
   choose δ hδ_pos hδ_ev using hpoint_hurwitz
   obtain ⟨S, hS_cov⟩ := (isCompact_sphere (0 : ℂ) 1).elim_finite_subcover
-    (fun ξ : {ξ : ℂ // ξ ∈ Metric.sphere (0 : ℂ) 1} ↦ ball ξ.1 (δ ξ.1 ξ.2))
+    (fun ξ : {ξ : ℂ // ξ ∈ Metric.sphere (0 : ℂ) 1} ↦ ball ξ.val (δ ξ.val ξ.property))
     (fun _ ↦ isOpen_ball) (fun ξ hξ ↦ mem_iUnion.mpr ⟨⟨ξ, hξ⟩, mem_ball_self (hδ_pos ξ hξ)⟩)
-  have hall_ev : ∀ᶠ k in atTop, ∀ ξ ∈ S, ball ξ.1 (δ ξ.1 ξ.2) ⊆ hn k '' ball (0 : ℂ) 1 :=
-    (Filter.eventually_all_finset S).mpr fun ξ _ ↦ hδ_ev ξ.1 ξ.2
+  have hall_ev : ∀ᶠ k in atTop, ∀ ξ ∈ S, ball ξ.val (δ ξ.val ξ.property) ⊆ hn k '' ball (0 : ℂ) 1 :=
+    (Filter.eventually_all_finset S).mpr fun ξ _ ↦ hδ_ev ξ.val ξ.property
   obtain ⟨k, hk⟩ := hall_ev.exists
   have hcov_k : Metric.sphere (0 : ℂ) 1 ⊆ hn k '' ball (0 : ℂ) 1 := fun ξ hξ ↦ by
     obtain ⟨x, hxS, hξb⟩ := mem_iUnion₂.mp (hS_cov hξ)
@@ -1148,7 +1150,7 @@ theorem eventually_rhp_step_le_one_div_of_wideSector_orbit {R₀ : ℝ} (hR₀ :
     have hpos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
     rw [show (W n - R₀) / (n : ℂ) = (((n : ℝ)⁻¹ : ℝ) : ℂ) * (W n - R₀) by
       rw [Complex.ofReal_inv, Complex.ofReal_natCast, div_eq_inv_mul],
-      Complex.arg_real_mul _ (inv_pos.mpr hpos)]
+      Complex.arg_ofReal_mul (inv_pos.mpr hpos) _]
   have hcosZ_one : Tendsto (fun n : ℕ ↦ (Z n).re / ‖Z n‖) atTop (𝓝 (1 : ℝ)) := by
     have hmul34 : Tendsto (fun n : ℕ ↦ (3 / 4 : ℝ) * (W n - R₀).arg) atTop (𝓝 (0 : ℝ)) := by
       simpa only [mul_zero] using harg_zero.const_mul (3 / 4 : ℝ)

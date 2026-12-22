@@ -44,6 +44,11 @@ parity-interleaving conjugation, and diagonal torus scaling.
   `diagonal_zpow_conj_upperBidiagOne`, `diagonal_pow_mul_upperBidiagOne_order_sharp_fin2_int`,
   `isCentralizerRegular_kostantCompanion_fin2_rat`, `charpoly_kostantCompanion_fin2_rat`,
   `isCentralizerRegular_zero_iff_le_one`, `not_isCentralizerRegular_zero_fin2_rat`.
+
+## References
+
+* Tsao-Hsien Chen, Mark Macerato, David Nadler, John O'Brien, *Quaternionic Satake equivalence*,
+  arXiv:2207.04078 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -422,57 +427,59 @@ def centralizerBlockTauEquiv {n : ℕ} {R : Type*} [CommRing R] (A : Matrix (Fin
       LinearMap.ker (LieAlgebra.ad R (Matrix (Fin n) (Fin n) R) A) ×
         LinearMap.ker (LieAlgebra.ad R (Matrix (Fin n) (Fin n) R) A) where
   toFun M :=
-    have hM : Commute (fromBlocks M.1.toBlocks₁₁ M.1.toBlocks₁₂ M.1.toBlocks₂₁ M.1.toBlocks₂₂)
-        (blockTau A) := by rw [fromBlocks_toBlocks]; exact mem_ker_ad_matrix_iff.mp M.2
+    have hM : Commute (fromBlocks M.val.toBlocks₁₁ M.val.toBlocks₁₂ M.val.toBlocks₂₁
+        M.val.toBlocks₂₂)
+        (blockTau A) := by rw [fromBlocks_toBlocks]; exact mem_ker_ad_matrix_iff.mp M.property
     have h := commute_blockTau_iff.mp hM
-    (⟨M.1.toBlocks₁₁, mem_ker_ad_matrix_iff.mpr h.2.2.1⟩,
-      ⟨M.1.toBlocks₂₁, mem_ker_ad_matrix_iff.mpr h.2.2.2⟩)
+    (⟨M.val.toBlocks₁₁, mem_ker_ad_matrix_iff.mpr h.2.2.1⟩,
+      ⟨M.val.toBlocks₂₁, mem_ker_ad_matrix_iff.mpr h.2.2.2⟩)
   map_add' _ _ := by ext <;> rfl
   map_smul' _ _ := by ext <;> rfl
   invFun BD :=
-    ⟨fromBlocks BD.1.1 (A * BD.2.1) BD.2.1 BD.1.1, mem_ker_ad_matrix_iff.mpr <|
+    ⟨fromBlocks BD.1.val (A * BD.2.val) BD.2.val BD.1.val, mem_ker_ad_matrix_iff.mpr <|
       commute_blockTau_iff.mpr
-        ⟨rfl, rfl, mem_ker_ad_matrix_iff.mp BD.1.2, mem_ker_ad_matrix_iff.mp BD.2.2⟩⟩
+        ⟨rfl, rfl, mem_ker_ad_matrix_iff.mp BD.1.property, mem_ker_ad_matrix_iff.mp BD.2.property⟩⟩
   left_inv M := by
-    have hM : Commute (fromBlocks M.1.toBlocks₁₁ M.1.toBlocks₁₂ M.1.toBlocks₂₁ M.1.toBlocks₂₂)
-        (blockTau A) := by rw [fromBlocks_toBlocks]; exact mem_ker_ad_matrix_iff.mp M.2
+    have hM : Commute (fromBlocks M.val.toBlocks₁₁ M.val.toBlocks₁₂ M.val.toBlocks₂₁
+        M.val.toBlocks₂₂)
+        (blockTau A) := by rw [fromBlocks_toBlocks]; exact mem_ker_ad_matrix_iff.mp M.property
     obtain ⟨hE, hC, -, -⟩ := commute_blockTau_iff.mp hM
     ext : 1
     exact (by rw [← hC, ← hE] :
-      fromBlocks M.1.toBlocks₁₁ (A * M.1.toBlocks₂₁) M.1.toBlocks₂₁ M.1.toBlocks₁₁ =
-        fromBlocks M.1.toBlocks₁₁ M.1.toBlocks₁₂ M.1.toBlocks₂₁ M.1.toBlocks₂₂).trans
-      (fromBlocks_toBlocks M.1)
+      fromBlocks M.val.toBlocks₁₁ (A * M.val.toBlocks₂₁) M.val.toBlocks₂₁ M.val.toBlocks₁₁ =
+        fromBlocks M.val.toBlocks₁₁ M.val.toBlocks₁₂ M.val.toBlocks₂₁ M.val.toBlocks₂₂).trans
+      (fromBlocks_toBlocks M.val)
   right_inv _ := by ext <;> rfl
 
 @[simp, grind =] theorem centralizerBlockTauEquiv_apply_fst_coe {n : ℕ} {R : Type*} [CommRing R]
     (A : Matrix (Fin n) (Fin n) R)
     (M : LinearMap.ker (LieAlgebra.ad R (Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) (blockTau A))) :
-    ((centralizerBlockTauEquiv A M).1 : Matrix (Fin n) (Fin n) R) = M.1.toBlocks₁₁ := by rfl
+    ((centralizerBlockTauEquiv A M).1 : Matrix (Fin n) (Fin n) R) = M.val.toBlocks₁₁ := by rfl
 
 @[simp, grind =] theorem centralizerBlockTauEquiv_apply_snd_coe {n : ℕ} {R : Type*} [CommRing R]
     (A : Matrix (Fin n) (Fin n) R)
     (M : LinearMap.ker (LieAlgebra.ad R (Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) (blockTau A))) :
-    ((centralizerBlockTauEquiv A M).2 : Matrix (Fin n) (Fin n) R) = M.1.toBlocks₂₁ := by rfl
+    ((centralizerBlockTauEquiv A M).2 : Matrix (Fin n) (Fin n) R) = M.val.toBlocks₂₁ := by rfl
 
 @[simp, grind =] theorem centralizerBlockTauEquiv_symm_apply_coe {n : ℕ} {R : Type*} [CommRing R]
     (A : Matrix (Fin n) (Fin n) R)
     (BD : LinearMap.ker (LieAlgebra.ad R (Matrix (Fin n) (Fin n) R) A) ×
       LinearMap.ker (LieAlgebra.ad R (Matrix (Fin n) (Fin n) R) A)) :
     ((centralizerBlockTauEquiv A).symm BD : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) R) =
-      Matrix.fromBlocks BD.1.1 (A * BD.2.1) BD.2.1 BD.1.1 := by rfl
+      Matrix.fromBlocks BD.1.val (A * BD.2.val) BD.2.val BD.1.val := by rfl
 
 private def kerAdReindexEquiv {l m R : Type*} [Fintype l] [DecidableEq l]
     [Fintype m] [DecidableEq m] [CommRing R] (e : l ≃ m) (M : Matrix l l R) :
     LinearMap.ker (LieAlgebra.ad R (Matrix l l R) M) ≃ₗ[R]
       LinearMap.ker (LieAlgebra.ad R (Matrix m m R) (Matrix.reindex e e M)) where
-  toFun X := ⟨Matrix.reindex e e X.1, by
-    change ⁅Matrix.reindexLieEquiv e M, Matrix.reindexLieEquiv e X.1⁆ = 0
-    have hX : ⁅M, X.1⁆ = 0 := X.2
+  toFun X := ⟨Matrix.reindex e e X.val, by
+    change ⁅Matrix.reindexLieEquiv e M, Matrix.reindexLieEquiv e X.val⁆ = 0
+    have hX : ⁅M, X.val⁆ = 0 := X.property
     rw [← LieEquiv.map_lie, hX, map_zero]⟩
   map_add' _ _ := by ext : 1; rfl
   map_smul' _ _ := by ext : 1; rfl
-  invFun Y := ⟨Matrix.reindex e.symm e.symm Y.1, by
-    have hY : ⁅Matrix.reindexLieEquiv e M, Y.1⁆ = 0 := Y.2
+  invFun Y := ⟨Matrix.reindex e.symm e.symm Y.val, by
+    have hY : ⁅Matrix.reindexLieEquiv e M, Y.val⁆ = 0 := Y.property
     have h := congrArg (Matrix.reindexLieEquiv e).symm hY
     rw [LieEquiv.map_lie, LieEquiv.symm_apply_apply, map_zero] at h; exact h⟩
   left_inv _ := by ext; simp
@@ -575,14 +582,14 @@ private def rowCyclicCentralizerEquiv {n : ℕ} {R : Type*} [CommRing R]
       (commute_rowCyclicNewton M d k.val k.isLt.le).smul_left (a k)⟩
   map_add' a b := by ext : 1; simp [add_smul, Finset.sum_add_distrib]
   map_smul' r a := by ext : 1; simp [Finset.smul_sum, smul_smul]
-  invFun X j := X.1 ⟨0, Nat.zero_lt_of_lt j.isLt⟩ j
+  invFun X j := X.val ⟨0, Nat.zero_lt_of_lt j.isLt⟩ j
   left_inv a := funext (row_zero_sum_rowCyclicNewton M d hrow a)
   right_inv X := by
     ext : 1; dsimp only
     exact eq_of_commute_rowCyclic_of_row_zero_eq M d hrow
       (Commute.sum_left _ _ _ fun (k : Fin n) _ ↦
         (commute_rowCyclicNewton M d k.val k.isLt.le).smul_left _)
-      (mem_ker_ad_matrix_iff.mp X.2) (row_zero_sum_rowCyclicNewton M d hrow _)
+      (mem_ker_ad_matrix_iff.mp X.property) (row_zero_sum_rowCyclicNewton M d hrow _)
 
 private lemma rowCyclicNewton_zero {n : ℕ} {R : Type*} [CommRing R]
     (M : Matrix (Fin n) (Fin n) R) :
@@ -612,7 +619,7 @@ def centralizerKostantCompanionEquiv {n : ℕ} {R : Type*} [CommRing R] (c : Fin
     (c : Fin n → R)
     (X : LinearMap.ker (LieAlgebra.ad R (Matrix (Fin n) (Fin n) R) (kostantCompanion c)))
     (j : Fin n) :
-    (centralizerKostantCompanionEquiv c).symm X j = X.1 ⟨0, Nat.zero_lt_of_lt j.isLt⟩ j := by rfl
+    (centralizerKostantCompanionEquiv c).symm X j = X.val ⟨0, Nat.zero_lt_of_lt j.isLt⟩ j := by rfl
 
 /-- Over any field `K`, the Lie centralizer of `kostantCompanion c` has dimension `n`. -/
 theorem finrank_ker_ad_kostantCompanion {n : ℕ} {K : Type*} [Field K] (c : Fin n → K) :
@@ -639,7 +646,7 @@ def centralizerUpperBidiagOneEquiv {n : ℕ} {R : Type*} [CommRing R] (d : Fin n
     (X : LinearMap.ker (LieAlgebra.ad R (Matrix (Fin n) (Fin n) R) (upperBidiagOne d)))
     (j : Fin n) :
     (centralizerUpperBidiagOneEquiv d).symm X j =
-      X.1 ⟨0, Nat.zero_lt_of_lt j.isLt⟩ j := by rfl
+      X.val ⟨0, Nat.zero_lt_of_lt j.isLt⟩ j := by rfl
 
 /-- Over any field `K`, the Lie centralizer of `upperBidiagOne d` has dimension `n`. -/
 theorem finrank_ker_ad_upperBidiagOne {n : ℕ} {K : Type*} [Field K] (d : Fin n → K) :
@@ -661,7 +668,7 @@ variable {n : ℕ} {K : Type*} [Field K]
 `ker (ad K _ A)` has dimension at least `n`. -/
 theorem le_finrank_ker_ad (A : Matrix (Fin n) (Fin n) K) :
     n ≤ Module.finrank K (LinearMap.ker (LieAlgebra.ad K (Matrix (Fin n) (Fin n) K) A)) := by
-  let φ : Module.End K (Fin n → K) := Matrix.toLin' A
+  let φ : Module.End K (Fin n → K) := Matrix.mulVecLin A
   have hTors : Module.IsTorsion K[X] (Module.AEval' φ) := fun m ↦ by
     obtain ⟨v, rfl⟩ := (Module.AEval'.of φ).surjective m
     refine ⟨⟨A.charpoly, mem_nonZeroDivisors_of_ne_zero (Matrix.charpoly_monic A).ne_zero⟩, ?_⟩
@@ -691,23 +698,23 @@ theorem le_finrank_ker_ad (A : Matrix (Fin n) (Fin n) K) :
   let embedEnd : (∀ i : ι, K[X] ⧸ I i) →ₗ[K] Module.End K (Fin n → K) :=
     { toFun := fun s ↦ E.symm.toLinearMap ∘ₗ mulMap s ∘ₗ E.toLinearMap
       map_add' := fun s t ↦ LinearMap.ext fun v ↦ E.injective <| by
-        simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           E.apply_symm_apply, map_add, mulMap, LinearMap.coe_mk, AddHom.coe_mk]
         ext i; exact add_mul (s i) (t i) (E v i)
       map_smul' := fun c s ↦ LinearMap.ext fun v ↦ E.injective <| by
         simp only [LinearMap.smul_apply, RingHom.id_apply, LinearMap.comp_apply,
-          LinearEquiv.coe_coe, E.apply_symm_apply, map_smul, mulMap, LinearMap.coe_mk,
+          LinearEquiv.coe_toLinearMap, E.apply_symm_apply, map_smul, mulMap, LinearMap.coe_mk,
           AddHom.coe_mk]
         ext i; exact smul_mul_assoc c (s i) (E v i) }
   let embedKer :
       (∀ i : ι, K[X] ⧸ I i) →ₗ[K] LinearMap.ker (LieAlgebra.ad K (Matrix (Fin n) (Fin n) K) A) :=
     { toFun := fun s ↦ ⟨LinearMap.toMatrix' (embedEnd s), by
         rw [mem_ker_ad_matrix_iff, Commute, SemiconjBy]
-        apply Matrix.toLin'.injective
-        rw [Matrix.toLin'_mul, Matrix.toLin'_mul, Matrix.toLin'_toMatrix']
+        apply Matrix.mulVecLin_injective
+        rw [Matrix.mulVecLin_mul, Matrix.mulVecLin_mul, LinearMap.mulVecLin_toMatrix']
         refine LinearMap.ext fun v ↦ E.injective ?_
         simp only [embedEnd, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply,
-          LinearEquiv.coe_coe, E.apply_symm_apply, φ, hEX]
+          LinearEquiv.coe_toLinearMap, E.apply_symm_apply, φ, hEX]
         ext i; exact mul_smul_comm (Polynomial.X : K[X]) (s i) (E v i)⟩
       map_add' := fun s t ↦ by ext : 1; dsimp only; rw [map_add, map_add]; rfl
       map_smul' := fun c s ↦ by ext : 1; dsimp only; rw [map_smul, map_smul]; rfl }

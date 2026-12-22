@@ -33,6 +33,11 @@ prime-order primality and factorization witnesses.
 - Witnesses: `SimpleGraph.isCartesianPrime_top_fin_two`,
   `SimpleGraph.isCartesianPrime_top_fin_three`, `SimpleGraph.isCartesianPrime_pathGraph_three`,
   `SimpleGraph.cycleGraphFourIsoBoxProdTopFinTwo`.
+
+## References
+
+* Yuanming Luo, Hao Hu, *Reconstruction and Symmetry of Two-Token Graphs*, arXiv:2610.14135
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,9 +94,9 @@ private def IsTwoClass (r : LocalRel Γ) : Prop :=
 
 private def IsPara (r : LocalRel Γ) {Λ : Type*} [AddCommGroup Λ] (F : V → Λ) : Prop :=
   ∀ (v : V) (x y : Γ.neighborSet v), ¬ r v x y →
-    ∃ (z : V) (hx : Γ.Adj x.1 z) (hy : Γ.Adj y.1 z), z ≠ v ∧
-      ¬ r x.1 ⟨v, x.2.symm⟩ ⟨z, hx⟩ ∧ ¬ r z ⟨x.1, hx.symm⟩ ⟨y.1, hy.symm⟩ ∧
-      ¬ r y.1 ⟨z, hy⟩ ⟨v, y.2.symm⟩ ∧ F v + F z = F x.1 + F y.1
+    ∃ (z : V) (hx : Γ.Adj x.val z) (hy : Γ.Adj y.val z), z ≠ v ∧
+      ¬ r x.val ⟨v, x.property.symm⟩ ⟨z, hx⟩ ∧ ¬ r z ⟨x.val, hx.symm⟩ ⟨y.val, hy.symm⟩ ∧
+      ¬ r y.val ⟨z, hy⟩ ⟨v, y.property.symm⟩ ∧ F v + F z = F x.val + F y.val
 
 private def IsLocalColor (r : LocalRel Γ) (v : V) (χ : Γ.neighborSet v → Bool) : Prop :=
   ∀ x y : Γ.neighborSet v, r v x y ↔ χ x = χ y
@@ -250,7 +255,7 @@ private lemma forward_blue_of_red_walk {r : LocalRel Γ} (hr : IsTwoClass r)
     ∀ {u p : V} (wR : Γ.Walk u p) (χ : Γ.neighborSet u → Bool),
       IsLocalColor r u χ → (∀ c ∈ stepColors r wR χ, c = false) →
       ∀ (b : Γ.neighborSet u), χ b = true →
-      ∃ b' : Γ.neighborSet p, transportWalk r wR χ b' = true ∧ F b'.1 - F p = F b.1 - F u
+      ∃ b' : Γ.neighborSet p, transportWalk r wR χ b' = true ∧ F b'.val - F p = F b.val - F u
   | u, _, .nil, χ, _, _, b, hb => ⟨b, hb, rfl⟩
   | u, _, .cons (v := u') h q, χ, hχ, hR, b, hb => by
     have hstep : χ ⟨u', h⟩ = false := hR _ (by simp [stepColors])
@@ -268,7 +273,7 @@ private lemma backward_red_of_blue_walk {r : LocalRel Γ} (hr : IsTwoClass r)
     ∀ {p v : V} (wB : Γ.Walk p v) (χ : Γ.neighborSet p → Bool),
       IsLocalColor r p χ → (∀ c ∈ stepColors r wB χ, c = true) →
       ∀ (c' : Γ.neighborSet v), transportWalk r wB χ c' = false →
-      ∃ c : Γ.neighborSet p, χ c = false ∧ F c.1 - F p = F c'.1 - F v
+      ∃ c : Γ.neighborSet p, χ c = false ∧ F c.val - F p = F c'.val - F v
   | p, _, .nil, χ, _, _, c', hc' => ⟨c', hc', rfl⟩
   | p, _, .cons (v := p') h q, χ, hχ, hB, c', hc' => by
     have hstep : χ ⟨p', h⟩ = true := hB _ (by simp [stepColors])
@@ -318,7 +323,7 @@ private lemma para_add_trans {Λ : Type*} [AddCommGroup Λ] {a b c d e f : Λ}
 
 private lemma rectStep {r : LocalRel Γ} {color : Γ.edgeSet → Bool}
     (hcol : ∀ (v : V) (x y : Γ.neighborSet v),
-      r v x y ↔ color ⟨s(v, x.1), x.2⟩ = color ⟨s(v, y.1), y.2⟩)
+      r v x y ↔ color ⟨s(v, x.val), x.property⟩ = color ⟨s(v, y.val), y.property⟩)
     {Λ : Type*} [AddCommGroup Λ] {F : V → Λ} (hpara : IsPara r F) (c : Bool) :
     ∀ {s a s' : V}, (colorSubgraph Γ color c).Walk s a → (colorSubgraph Γ color (!c)).Adj s s' →
       ∃ a' : V, (colorSubgraph Γ color (!c)).Adj a a' ∧
@@ -343,7 +348,7 @@ private lemma rectStep {r : LocalRel Γ} {color : Γ.edgeSet → Bool}
 
 private lemma rectFill {r : LocalRel Γ} {color : Γ.edgeSet → Bool}
     (hcol : ∀ (v : V) (x y : Γ.neighborSet v),
-      r v x y ↔ color ⟨s(v, x.1), x.2⟩ = color ⟨s(v, y.1), y.2⟩)
+      r v x y ↔ color ⟨s(v, x.val), x.property⟩ = color ⟨s(v, y.val), y.property⟩)
     {Λ : Type*} [AddCommGroup Λ] {F : V → Λ} (hpara : IsPara r F) :
     ∀ {s b a : V},
       (colorSubgraph Γ color true).Walk s b → (colorSubgraph Γ color false).Reachable s a →
@@ -358,7 +363,7 @@ private lemma rectFill {r : LocalRel Γ} {color : Γ.edgeSet → Bool}
 
 private lemma inter_subsingleton [Finite V] {r : LocalRel Γ} {color : Γ.edgeSet → Bool}
     (hcol : ∀ (v : V) (x y : Γ.neighborSet v),
-      r v x y ↔ color ⟨s(v, x.1), x.2⟩ = color ⟨s(v, y.1), y.2⟩)
+      r v x y ↔ color ⟨s(v, x.val), x.property⟩ = color ⟨s(v, y.val), y.property⟩)
     {Λ : Type*} [AddCommGroup Λ] [IsAddTorsionFree Λ]
     {F : V → Λ} (hF : Function.Injective F) (hpara : IsPara r F) {x y : V}
     (hR : (colorSubgraph Γ color false).Reachable x y)
@@ -431,24 +436,24 @@ theorem exists_iso_boxProd_of_affineParallelogram
     {Λ : Type*} [AddCommGroup Λ] [IsAddTorsionFree Λ]
     (F : V → Λ) (hF : Function.Injective F)
     (hr_para : ∀ (v : V) (x y : Γ.neighborSet v), ¬ r v x y →
-      ∃ (z : V) (hx : Γ.Adj x.1 z) (hy : Γ.Adj y.1 z), z ≠ v ∧
-        ¬ r x.1 ⟨v, x.2.symm⟩ ⟨z, hx⟩ ∧ ¬ r z ⟨x.1, hx.symm⟩ ⟨y.1, hy.symm⟩ ∧
-        ¬ r y.1 ⟨z, hy⟩ ⟨v, y.2.symm⟩ ∧ F v + F z = F x.1 + F y.1) :
+      ∃ (z : V) (hx : Γ.Adj x.val z) (hy : Γ.Adj y.val z), z ≠ v ∧
+        ¬ r x.val ⟨v, x.property.symm⟩ ⟨z, hx⟩ ∧ ¬ r z ⟨x.val, hx.symm⟩ ⟨y.val, hy.symm⟩ ∧
+        ¬ r y.val ⟨z, hy⟩ ⟨v, y.property.symm⟩ ∧ F v + F z = F x.val + F y.val) :
     ∃ (color : Γ.edgeSet → Bool) (A B : Type u)
       (GA : SimpleGraph A) (GB : SimpleGraph B) (ψ : GA □ GB ≃g Γ),
       (GA.Connected ∧ Nontrivial A ∧ GB.Connected ∧ Nontrivial B) ∧
       (∀ (v : V) (x y : Γ.neighborSet v),
-        r v x y ↔ color ⟨s(v, x.1), x.2⟩ = color ⟨s(v, y.1), y.2⟩) ∧
+        r v x y ↔ color ⟨s(v, x.val), x.property⟩ = color ⟨s(v, y.val), y.property⟩) ∧
       (∀ e : (GA □ GB).edgeSet,
         (color (ψ.mapEdgeSet e) = false ↔
-          ∃ a₁ a₂ b, GA.Adj a₁ a₂ ∧ e.1 = s((a₁, b), (a₂, b))) ∧
+          ∃ a₁ a₂ b, GA.Adj a₁ a₂ ∧ e.val = s((a₁, b), (a₂, b))) ∧
         (color (ψ.mapEdgeSet e) = true ↔
-          ∃ a b₁ b₂, GB.Adj b₁ b₂ ∧ e.1 = s((a, b₁), (a, b₂)))) ∧
+          ∃ a b₁ b₂, GB.Adj b₁ b₂ ∧ e.val = s((a, b₁), (a, b₂)))) ∧
       (∀ (v : V) (x y : Γ.neighborSet v), ¬ r v x y →
-        ¬ Γ.Adj x.1 y.1 ∧ (∃! z : V, z ≠ v ∧ Γ.Adj x.1 z ∧ Γ.Adj y.1 z) ∧
-        (∀ (z : V) (hx : Γ.Adj x.1 z) (hy : Γ.Adj y.1 z), z ≠ v →
-          ¬ Γ.Adj v z ∧ color ⟨s(v, x.1), x.2⟩ = color ⟨s(y.1, z), hy⟩ ∧
-          color ⟨s(v, y.1), y.2⟩ = color ⟨s(x.1, z), hx⟩)) := by
+        ¬ Γ.Adj x.val y.val ∧ (∃! z : V, z ≠ v ∧ Γ.Adj x.val z ∧ Γ.Adj y.val z) ∧
+        (∀ (z : V) (hx : Γ.Adj x.val z) (hy : Γ.Adj y.val z), z ≠ v →
+          ¬ Γ.Adj v z ∧ color ⟨s(v, x.val), x.property⟩ = color ⟨s(y.val, z), hy⟩ ∧
+          color ⟨s(v, y.val), y.property⟩ = color ⟨s(x.val, z), hx⟩)) := by
   classical
   have hr : IsTwoClass r := ⟨hr_equiv, hr_two⟩
   obtain ⟨o, a₀, b₀, hnr₀⟩ := hr_nontriv
@@ -476,12 +481,13 @@ theorem exists_iso_boxProd_of_affineParallelogram
     by_cases huv : Γ.Adj u v
     · simp only [adjColor, huv, huv.symm, ↓reduceDIte]; exact h_vc_adj huv
     · simp only [adjColor, huv, show ¬ Γ.Adj v u from fun h ↦ huv h.symm, ↓reduceDIte]
-  let color : Γ.edgeSet → Bool := fun e ↦ Sym2.lift ⟨adjColor, adjColor_symm⟩ e.1
+  let color : Γ.edgeSet → Bool := fun e ↦ Sym2.lift ⟨adjColor, adjColor_symm⟩ e.val
   have color_mk : ∀ {u v : V} (h : Γ.Adj u v), color ⟨s(u, v), h⟩ = vertexColor u ⟨v, h⟩ :=
     fun h ↦ by simp [color, adjColor, h]
   have hcol : ∀ (v : V) (x y : Γ.neighborSet v),
-      r v x y ↔ color ⟨s(v, x.1), x.2⟩ = color ⟨s(v, y.1), y.2⟩ := fun v x y ↦ by
-    rw [color_mk x.2, color_mk y.2]; exact isLocalColor_transportWalk hr (wBase v) hχ₀ x y
+      r v x y ↔ color ⟨s(v, x.val), x.property⟩ = color ⟨s(v, y.val), y.property⟩ := fun v x y ↦ by
+    rw [color_mk x.property, color_mk y.property]; exact isLocalColor_transportWalk hr
+        (wBase v) hχ₀ x y
   let G_R := colorSubgraph Γ color false
   let G_B := colorSubgraph Γ color true
   let A_comp := G_R.connectedComponentMk o
@@ -490,35 +496,35 @@ theorem exists_iso_boxProd_of_affineParallelogram
   let GB := B_comp.toSimpleGraph
   have hA_nontriv : Nontrivial A_comp :=
     ⟨⟨⟨o, (ConnectedComponent.mem_supp_iff _ _).mpr rfl⟩,
-      ⟨a₀.1, (ConnectedComponent.mem_supp_iff _ _).mpr
+      ⟨a₀.val, (ConnectedComponent.mem_supp_iff _ _).mpr
         (ConnectedComponent.connectedComponentMk_eq_of_adj (G := G_R)
-          ⟨a₀.2, by rw [color_mk a₀.2, ← h_vc_indep .nil]; exact ha₀_col⟩).symm⟩,
-      fun h ↦ a₀.2.ne (congrArg Subtype.val h)⟩⟩
+          ⟨a₀.property, by rw [color_mk a₀.property, ← h_vc_indep .nil]; exact ha₀_col⟩).symm⟩,
+      fun h ↦ a₀.property.ne (congrArg Subtype.val h)⟩⟩
   have hB_nontriv : Nontrivial B_comp :=
     ⟨⟨⟨o, (ConnectedComponent.mem_supp_iff _ _).mpr rfl⟩,
-      ⟨b₀.1, (ConnectedComponent.mem_supp_iff _ _).mpr
+      ⟨b₀.val, (ConnectedComponent.mem_supp_iff _ _).mpr
         (ConnectedComponent.connectedComponentMk_eq_of_adj (G := G_B)
-          ⟨b₀.2, by rw [color_mk b₀.2, ← h_vc_indep .nil]; exact hb₀_col⟩).symm⟩,
-      fun h ↦ b₀.2.ne (congrArg Subtype.val h)⟩⟩
+          ⟨b₀.property, by rw [color_mk b₀.property, ← h_vc_indep .nil]; exact hb₀_col⟩).symm⟩,
+      fun h ↦ b₀.property.ne (congrArg Subtype.val h)⟩⟩
   have p_exists : ∀ x : A_comp × B_comp, ∃ z : V,
-      G_B.Reachable x.1.1 z ∧ G_R.Reachable x.2.1 z ∧ F o + F z = F x.1.1 + F x.2.1 := by
+      G_B.Reachable x.1.val z ∧ G_R.Reachable x.2.val z ∧ F o + F z = F x.1.val + F x.2.val := by
     rintro ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
     exact rectFill hcol hr_para
       (ConnectedComponent.exact ((ConnectedComponent.mem_supp_iff B_comp b).mp hb)).symm.some
       (ConnectedComponent.exact ((ConnectedComponent.mem_supp_iff A_comp a).mp ha)).symm
   let p : A_comp × B_comp → V := fun x ↦ (p_exists x).choose
-  have hp_B : ∀ a b, G_B.Reachable a.1 (p (a, b)) := fun a b ↦ (p_exists (a, b)).choose_spec.1
-  have hp_R : ∀ a b, G_R.Reachable b.1 (p (a, b)) := fun a b ↦ (p_exists (a, b)).choose_spec.2.1
-  have hp_F : ∀ a b, F o + F (p (a, b)) = F a.1 + F b.1 :=
+  have hp_B : ∀ a b, G_B.Reachable a.val (p (a, b)) := fun a b ↦ (p_exists (a, b)).choose_spec.1
+  have hp_R : ∀ a b, G_R.Reachable b.val (p (a, b)) := fun a b ↦ (p_exists (a, b)).choose_spec.2.1
+  have hp_F : ∀ a b, F o + F (p (a, b)) = F a.val + F b.val :=
     fun a b ↦ (p_exists (a, b)).choose_spec.2.2
   have hp_inj : Function.Injective p := by
     rintro ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ heq
-    have haR : G_R.Reachable a₁.1 a₂.1 :=
-      (ConnectedComponent.exact ((ConnectedComponent.mem_supp_iff _ _).mp a₁.2)).trans
-        (ConnectedComponent.exact ((ConnectedComponent.mem_supp_iff _ _).mp a₂.2)).symm
-    have hbB : G_B.Reachable b₁.1 b₂.1 :=
-      (ConnectedComponent.exact ((ConnectedComponent.mem_supp_iff _ _).mp b₁.2)).trans
-        (ConnectedComponent.exact ((ConnectedComponent.mem_supp_iff _ _).mp b₂.2)).symm
+    have haR : G_R.Reachable a₁.val a₂.val :=
+      (ConnectedComponent.exact ((ConnectedComponent.mem_supp_iff _ _).mp a₁.property)).trans
+        (ConnectedComponent.exact ((ConnectedComponent.mem_supp_iff _ _).mp a₂.property)).symm
+    have hbB : G_B.Reachable b₁.val b₂.val :=
+      (ConnectedComponent.exact ((ConnectedComponent.mem_supp_iff _ _).mp b₁.property)).trans
+        (ConnectedComponent.exact ((ConnectedComponent.mem_supp_iff _ _).mp b₂.property)).symm
     exact Prod.ext
       (Subtype.ext (inter_subsingleton hcol hF hr_para haR
         ((hp_B a₁ b₁).trans (heq ▸ (hp_B a₂ b₂).symm))))
@@ -539,11 +545,11 @@ theorem exists_iso_boxProd_of_affineParallelogram
     rcases hcol_case : color ⟨s(p (a, b), z'), hxz'⟩ with _ | _
     · obtain ⟨a', ha'R, _, hFa'⟩ :=
         rectStep hcol hr_para true (hp_B a b).symm.some ⟨hxz', hcol_case⟩
-      exact ⟨(⟨a', ConnectedComponent.mem_supp_of_adj_mem_supp A_comp a.2 ha'R⟩, b),
+      exact ⟨(⟨a', ConnectedComponent.mem_supp_of_adj_mem_supp A_comp a.property ha'R⟩, b),
         Or.inl ⟨ha'R, rfl⟩, (hF (eq_of_para_quad hFa' (hp_F a b) (hp_F _ b))).symm⟩
     · obtain ⟨b', hb'B, _, hFb'⟩ :=
         rectStep hcol hr_para false (hp_R a b).symm.some ⟨hxz', hcol_case⟩
-      exact ⟨(a, ⟨b', ConnectedComponent.mem_supp_of_adj_mem_supp B_comp b.2 hb'B⟩),
+      exact ⟨(a, ⟨b', ConnectedComponent.mem_supp_of_adj_mem_supp B_comp b.property hb'B⟩),
         Or.inr ⟨hb'B, rfl⟩, (hF (eq_of_para_quad hFb'
           ((hp_F a b).trans (add_comm _ _)) ((hp_F a _).trans (add_comm _ _)))).symm⟩
   have hp_surj : Function.Surjective p := by
@@ -567,9 +573,9 @@ theorem exists_iso_boxProd_of_affineParallelogram
       (h : (GA □ GB).Adj u w) (h' : Γ.Adj u' w'), ψ.mapEdgeSet ⟨s(u, w), h⟩ = ⟨s(u', w'), h'⟩ :=
     fun hu hw _ _ ↦ Subtype.ext (by simp [hu, hw])
   have h_edge_col : ∀ e : (GA □ GB).edgeSet,
-      (color (ψ.mapEdgeSet e) = false ↔ ∃ a₁ a₂ b, GA.Adj a₁ a₂ ∧ e.1 = s((a₁, b), (a₂, b))) ∧
-      (color (ψ.mapEdgeSet e) = true ↔ ∃ a b₁ b₂, GB.Adj b₁ b₂ ∧ e.1 = s((a, b₁), (a, b₂))) := by
-    rintro ⟨e, he⟩; induction e using Sym2.ind with | h x y =>
+      (color (ψ.mapEdgeSet e) = false ↔ ∃ a₁ a₂ b, GA.Adj a₁ a₂ ∧ e.val = s((a₁, b), (a₂, b))) ∧
+      (color (ψ.mapEdgeSet e) = true ↔ ∃ a b₁ b₂, GB.Adj b₁ b₂ ∧ e.val = s((a, b₁), (a, b₂))) := by
+    rintro ⟨e, he⟩; induction e using Sym2.ind with | mk x y =>
       rcases (id he : (GA □ GB).Adj x y) with ⟨ha, hb⟩ | ⟨hb, ha⟩
       · have hy : y = (y.1, x.2) := Prod.ext rfl hb.symm
         have hred := hp_left x.2 ha
@@ -586,20 +592,20 @@ theorem exists_iso_boxProd_of_affineParallelogram
             rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact absurd rfl hb.ne⟩,
           ⟨fun _ ↦ ⟨x.1, x.2, y.2, hb, by rw [← hy]⟩, fun _ ↦ hce⟩⟩
   have h_square_ft : ∀ (v : V) (x y : Γ.neighborSet v),
-      color ⟨s(v, x.1), x.2⟩ = false → color ⟨s(v, y.1), y.2⟩ = true →
-      ¬ Γ.Adj x.1 y.1 ∧ (∃! z : V, z ≠ v ∧ Γ.Adj x.1 z ∧ Γ.Adj y.1 z) ∧
-      (∀ (z : V) (hx : Γ.Adj x.1 z) (hy : Γ.Adj y.1 z), z ≠ v →
-        ¬ Γ.Adj v z ∧ color ⟨s(v, x.1), x.2⟩ = color ⟨s(y.1, z), hy⟩ ∧
-        color ⟨s(v, y.1), y.2⟩ = color ⟨s(x.1, z), hx⟩) := by
+      color ⟨s(v, x.val), x.property⟩ = false → color ⟨s(v, y.val), y.property⟩ = true →
+      ¬ Γ.Adj x.val y.val ∧ (∃! z : V, z ≠ v ∧ Γ.Adj x.val z ∧ Γ.Adj y.val z) ∧
+      (∀ (z : V) (hx : Γ.Adj x.val z) (hy : Γ.Adj y.val z), z ≠ v →
+        ¬ Γ.Adj v z ∧ color ⟨s(v, x.val), x.property⟩ = color ⟨s(y.val, z), hy⟩ ∧
+        color ⟨s(v, y.val), y.property⟩ = color ⟨s(x.val, z), hx⟩) := by
     intro v x y hcx hcy
     obtain ⟨ab, hab_eq⟩ := ψ.surjective v
-    obtain ⟨ax, hax_eq⟩ := ψ.surjective x.1; obtain ⟨ay, hay_eq⟩ := ψ.surjective y.1
-    have hx_adj : (GA □ GB).Adj ab ax := ψ.map_adj_iff.mp (by rw [hab_eq, hax_eq]; exact x.2)
-    have hy_adj : (GA □ GB).Adj ab ay := ψ.map_adj_iff.mp (by rw [hab_eq, hay_eq]; exact y.2)
+    obtain ⟨ax, hax_eq⟩ := ψ.surjective x.val; obtain ⟨ay, hay_eq⟩ := ψ.surjective y.val
+    have hx_adj : (GA □ GB).Adj ab ax := ψ.map_adj_iff.mp (by rw [hab_eq, hax_eq]; exact x.property)
+    have hy_adj : (GA □ GB).Adj ab ay := ψ.map_adj_iff.mp (by rw [hab_eq, hay_eq]; exact y.property)
     obtain ⟨a₁, a₂, _, ha₁₂, hse₁⟩ := (h_edge_col ⟨s(ab, ax), hx_adj⟩).1.mp
-      (by rw [hmap_eq hab_eq hax_eq hx_adj x.2, hcx])
+      (by rw [hmap_eq hab_eq hax_eq hx_adj x.property, hcx])
     obtain ⟨_, b₁, b₂, hb₁₂, hse₂⟩ := (h_edge_col ⟨s(ab, ay), hy_adj⟩).2.mp
-      (by rw [hmap_eq hab_eq hay_eq hy_adj y.2, hcy])
+      (by rw [hmap_eq hab_eq hay_eq hy_adj y.property, hcy])
     obtain ⟨a', ha', rfl⟩ : ∃ a' : A_comp, GA.Adj ab.1 a' ∧ ax = (a', ab.2) := by
       rcases Sym2.eq_iff.mp hse₁ with ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩ | ⟨⟨rfl, rfl⟩, ⟨rfl, rfl⟩⟩ <;>
         [exact ⟨a₂, ha₁₂, rfl⟩; exact ⟨a₁, ha₁₂.symm, rfl⟩]
@@ -620,10 +626,10 @@ theorem exists_iso_boxProd_of_affineParallelogram
         have hyz_adj : (GA □ GB).Adj (ab.1, b') w := ψ.map_adj_iff.mp (by rw [hay_eq]; exact hy)
         have hxz_adj : (GA □ GB).Adj (a', ab.2) w := ψ.map_adj_iff.mp (by rw [hax_eq]; exact hx)
         obtain ⟨hnv, hw⟩ := hspec w hxz_adj hyz_adj (fun heq ↦ hzne (heq ▸ hab_eq))
-        have hcyz : color ⟨s(y.1, ψ w), hy⟩ = false := by
+        have hcyz : color ⟨s(y.val, ψ w), hy⟩ = false := by
           rw [← hmap_eq hay_eq rfl hyz_adj hy]
           exact (h_edge_col ⟨s((ab.1, b'), w), hyz_adj⟩).1.mpr ⟨ab.1, a', b', ha', by simp [hw]⟩
-        have hcxz : color ⟨s(x.1, ψ w), hx⟩ = true := by
+        have hcxz : color ⟨s(x.val, ψ w), hx⟩ = true := by
           rw [← hmap_eq hax_eq rfl hxz_adj hx]
           exact (h_edge_col ⟨s((a', ab.2), w), hxz_adj⟩).2.mpr ⟨a', ab.2, b', hb', by simp [hw]⟩
         exact ⟨fun hadj ↦ hnv (ψ.map_adj_iff.mp (by rw [hab_eq]; exact hadj)),
@@ -631,10 +637,10 @@ theorem exists_iso_boxProd_of_affineParallelogram
   refine ⟨color, A_comp, B_comp, GA, GB, ψ,
     ⟨A_comp.connected_toSimpleGraph, hA_nontriv, B_comp.connected_toSimpleGraph, hB_nontriv⟩,
     hcol, h_edge_col, fun v x y hnr ↦ ?_⟩
-  have hne_col : color ⟨s(v, x.1), x.2⟩ ≠ color ⟨s(v, y.1), y.2⟩ :=
+  have hne_col : color ⟨s(v, x.val), x.property⟩ ≠ color ⟨s(v, y.val), y.property⟩ :=
     fun heq ↦ hnr ((hcol v x y).mpr heq)
-  rcases Bool.dichotomy (color ⟨s(v, x.1), x.2⟩) with hcx | hcx <;>
-    rcases Bool.dichotomy (color ⟨s(v, y.1), y.2⟩) with hcy | hcy <;>
+  rcases Bool.dichotomy (color ⟨s(v, x.val), x.property⟩) with hcx | hcx <;>
+    rcases Bool.dichotomy (color ⟨s(v, y.val), y.property⟩) with hcy | hcy <;>
     try exact absurd (hcx.trans hcy.symm) hne_col
   · exact h_square_ft v x y hcx hcy
   · obtain ⟨hnon, ⟨z₀, hz₀, hz₀_uniq⟩, hspec⟩ := h_square_ft v y x hcy hcx
@@ -654,9 +660,9 @@ theorem not_isCartesianPrime_of_affineParallelogram
     {Λ : Type*} [AddCommGroup Λ] [IsAddTorsionFree Λ]
     (F : V → Λ) (hF : Function.Injective F)
     (hr_para : ∀ (v : V) (x y : Γ.neighborSet v), ¬ r v x y →
-      ∃ (z : V) (hx : Γ.Adj x.1 z) (hy : Γ.Adj y.1 z), z ≠ v ∧
-        ¬ r x.1 ⟨v, x.2.symm⟩ ⟨z, hx⟩ ∧ ¬ r z ⟨x.1, hx.symm⟩ ⟨y.1, hy.symm⟩ ∧
-        ¬ r y.1 ⟨z, hy⟩ ⟨v, y.2.symm⟩ ∧ F v + F z = F x.1 + F y.1) :
+      ∃ (z : V) (hx : Γ.Adj x.val z) (hy : Γ.Adj y.val z), z ≠ v ∧
+        ¬ r x.val ⟨v, x.property.symm⟩ ⟨z, hx⟩ ∧ ¬ r z ⟨x.val, hx.symm⟩ ⟨y.val, hy.symm⟩ ∧
+        ¬ r y.val ⟨z, hy⟩ ⟨v, y.property.symm⟩ ∧ F v + F z = F x.val + F y.val) :
     ¬ Γ.IsCartesianPrime := by
   obtain ⟨_, _, _, _, _, ψ, ⟨_, hA, _, hB⟩, _⟩ :=
     exists_iso_boxProd_of_affineParallelogram hconn r hr_equiv hr_two hr_nontriv F hF hr_para

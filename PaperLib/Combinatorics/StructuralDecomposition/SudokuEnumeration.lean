@@ -234,15 +234,15 @@ Sudoku matrices along `Matrix.sudokuBlockEquiv`. -/
 def sudokuFinSqToProdEquiv (n : ℕ) :
     {M // M ∈ sudokuMatrixFinSqFinset n} ≃ {M // M ∈ sudokuMatrixFinset n} where
   toFun M :=
-    ⟨M.1.submatrix (sudokuBlockEquiv n) (sudokuBlockEquiv n),
+    ⟨M.val.submatrix (sudokuBlockEquiv n) (sudokuBlockEquiv n),
       mem_sudokuMatrixFinset_iff.mpr
         (isSudokuMatrix_submatrix_sudokuBlockEquiv_iff.mpr
-          (mem_sudokuMatrixFinSqFinset_iff.mp M.2))⟩
+          (mem_sudokuMatrixFinSqFinset_iff.mp M.property))⟩
   invFun M :=
-    ⟨reindex (sudokuBlockEquiv n) (sudokuBlockEquiv n) M.1,
+    ⟨reindex (sudokuBlockEquiv n) (sudokuBlockEquiv n) M.val,
       mem_sudokuMatrixFinSqFinset_iff.mpr
         (isSudokuMatrixFinSq_reindex_sudokuBlockEquiv_iff.mpr
-          (mem_sudokuMatrixFinset_iff.mp M.2))⟩
+          (mem_sudokuMatrixFinset_iff.mp M.property))⟩
   left_inv M := Subtype.ext (by ext r c; simp)
   right_inv M := Subtype.ext (by ext r c; simp)
 
@@ -250,14 +250,14 @@ def sudokuFinSqToProdEquiv (n : ℕ) :
 lemma sudokuFinSqToProdEquiv_apply_coe {n : ℕ} (M : {M // M ∈ sudokuMatrixFinSqFinset n}) :
     ((sudokuFinSqToProdEquiv n M : {M // M ∈ sudokuMatrixFinset n}) :
       Matrix (Fin n × Fin n) (Fin n × Fin n) (Fin (n ^ 2))) =
-      M.1.submatrix (sudokuBlockEquiv n) (sudokuBlockEquiv n) :=
+      M.val.submatrix (sudokuBlockEquiv n) (sudokuBlockEquiv n) :=
   rfl
 
 @[simp, grind =]
 lemma sudokuFinSqToProdEquiv_symm_apply_coe {n : ℕ} (M : {M // M ∈ sudokuMatrixFinset n}) :
     (((sudokuFinSqToProdEquiv n).symm M : {M // M ∈ sudokuMatrixFinSqFinset n}) :
       Matrix (Fin (n ^ 2)) (Fin (n ^ 2)) (Fin (n ^ 2))) =
-      reindex (sudokuBlockEquiv n) (sudokuBlockEquiv n) M.1 :=
+      reindex (sudokuBlockEquiv n) (sudokuBlockEquiv n) M.val :=
   rfl
 
 /-- For every block order $n \in \mathbb{N}$, the number of flat $n^2 \times n^2$ Sudoku matrices
@@ -480,14 +480,14 @@ noncomputable def sudokuTopLeftNormEquiv (n : ℕ) :
     Equiv.Perm (Fin (n ^ 2)) × {M // M ∈ topLeftNormalizedSudokuFinSqFinset n} ≃
       {M // M ∈ sudokuMatrixFinSqFinset n} where
   toFun p :=
-    ⟨sudokuSymbolRelabel p.1 p.2.1,
+    ⟨sudokuSymbolRelabel p.1 p.2.val,
       mem_sudokuMatrixFinSqFinset_iff.mpr
         ((mem_topLeftNormalizedSudokuFinSqFinset_iff.mp
-          p.2.2).isSudokuMatrixFinSq.sudokuSymbolRelabel p.1)⟩
+          p.2.property).isSudokuMatrixFinSq.sudokuSymbolRelabel p.1)⟩
   invFun M :=
-    let hM := mem_sudokuMatrixFinSqFinset_iff.mp M.2
+    let hM := mem_sudokuMatrixFinSqFinset_iff.mp M.property
     (topLeftBlockPerm hM,
-      ⟨sudokuSymbolRelabel (topLeftBlockPerm hM)⁻¹ M.1,
+      ⟨sudokuSymbolRelabel (topLeftBlockPerm hM)⁻¹ M.val,
         mem_topLeftNormalizedSudokuFinSqFinset_iff.mpr
           (isTopLeftNormalized_sudokuSymbolRelabel_inv_topLeftBlockPerm hM)⟩)
   left_inv p := by
@@ -497,21 +497,21 @@ noncomputable def sudokuTopLeftNormEquiv (n : ℕ) :
     refine Prod.ext hperm (Subtype.ext ?_)
     dsimp only
     rw [hperm, sudokuSymbolRelabel_inv_self]
-  right_inv M := Subtype.ext (sudokuSymbolRelabel_self_inv _ M.1)
+  right_inv M := Subtype.ext (sudokuSymbolRelabel_self_inv _ M.val)
 
 @[simp, grind =]
 lemma sudokuTopLeftNormEquiv_apply_coe {n : ℕ}
     (p : Equiv.Perm (Fin (n ^ 2)) × {M // M ∈ topLeftNormalizedSudokuFinSqFinset n}) :
     ((sudokuTopLeftNormEquiv n p : {M // M ∈ sudokuMatrixFinSqFinset n}) :
       Matrix (Fin (n ^ 2)) (Fin (n ^ 2)) (Fin (n ^ 2))) =
-      sudokuSymbolRelabel p.1 p.2.1 :=
+      sudokuSymbolRelabel p.1 p.2.val :=
   rfl
 
 @[simp, grind =]
 lemma sudokuTopLeftNormEquiv_symm_apply_fst {n : ℕ}
     (M : {M // M ∈ sudokuMatrixFinSqFinset n}) :
     ((sudokuTopLeftNormEquiv n).symm M).1 =
-      topLeftBlockPerm (mem_sudokuMatrixFinSqFinset_iff.mp M.2) :=
+      topLeftBlockPerm (mem_sudokuMatrixFinSqFinset_iff.mp M.property) :=
   rfl
 
 @[simp, grind =]
@@ -519,7 +519,8 @@ lemma sudokuTopLeftNormEquiv_symm_apply_snd_coe {n : ℕ}
     (M : {M // M ∈ sudokuMatrixFinSqFinset n}) :
     (((sudokuTopLeftNormEquiv n).symm M).2 :
       Matrix (Fin (n ^ 2)) (Fin (n ^ 2)) (Fin (n ^ 2))) =
-      sudokuSymbolRelabel (topLeftBlockPerm (mem_sudokuMatrixFinSqFinset_iff.mp M.2))⁻¹ M.1 :=
+      sudokuSymbolRelabel (topLeftBlockPerm
+          (mem_sudokuMatrixFinSqFinset_iff.mp M.property))⁻¹ M.val :=
   rfl
 
 /-- Unconditional factorization of the total Sudoku matrix count for every $n \in \mathbb{N}$:
@@ -647,9 +648,9 @@ theorem card_sudokuMatrixFinSqFinset_le_pow_factorial (n : ℕ) :
   let f : {M // M ∈ sudokuMatrixFinSqFinset n} →
       (Fin (n ^ 2) → Equiv.Perm (Fin (n ^ 2))) :=
     fun M r ↦
-      Equiv.ofBijective (M.1 r)
+      Equiv.ofBijective (M.val r)
         (Finite.injective_iff_bijective.mp
-          ((mem_sudokuMatrixFinSqFinset_iff.mp M.2).row_injective r))
+          ((mem_sudokuMatrixFinSqFinset_iff.mp M.property).row_injective r))
   have hinj : Function.Injective f := fun M₁ M₂ h ↦
     Subtype.ext (Matrix.ext fun r c ↦ congrArg (fun g ↦ g r c) h)
   simpa only [Fintype.card_coe, Fintype.card_fun, Fintype.card_perm, Fintype.card_fin] using
@@ -813,20 +814,20 @@ private def sudokuTwoParamEquiv :
     {t : SudokuTwoBits // t ∈ Finset.univ.filter fun t ↦ sudokuTwoValid t = true} ≃
       {M // M ∈ topLeftNormalizedSudokuFinSqFinset 2} where
   toFun t :=
-    ⟨sudokuTwoGrid t.1,
+    ⟨sudokuTwoGrid t.val,
       mem_topLeftNormalizedSudokuFinSqFinset_iff.mpr
-        (isTopLeftNormalized_sudokuTwoGrid_of_valid t.1 (Finset.mem_filter.mp t.2).2)⟩
+        (isTopLeftNormalized_sudokuTwoGrid_of_valid t.val (Finset.mem_filter.mp t.property).2)⟩
   invFun M :=
-    ⟨sudokuTwoEncode M.1,
+    ⟨sudokuTwoEncode M.val,
       Finset.mem_filter.mpr
         ⟨Finset.mem_univ _,
           sudokuTwoValid_sudokuTwoEncode
-            (mem_topLeftNormalizedSudokuFinSqFinset_iff.mp M.2)⟩⟩
-  left_inv t := Subtype.ext (sudokuTwoEncode_sudokuTwoGrid t.1)
+            (mem_topLeftNormalizedSudokuFinSqFinset_iff.mp M.property)⟩⟩
+  left_inv t := Subtype.ext (sudokuTwoEncode_sudokuTwoGrid t.val)
   right_inv M :=
     Subtype.ext
       (sudokuTwoGrid_sudokuTwoEncode
-        (mem_topLeftNormalizedSudokuFinSqFinset_iff.mp M.2))
+        (mem_topLeftNormalizedSudokuFinSqFinset_iff.mp M.property))
 
 /-- Exact (under standard Lean axioms) $4 \times 4$ normalized enumeration: there are exactly $12$
 top-left-normalized
@@ -980,10 +981,11 @@ private noncomputable def sudokuMatrix3ToBlockPairEquiv :
     apply Subtype.ext
     refine Matrix.ext fun ⟨k, r⟩ ⟨l, c⟩ ↦ ?_
     have h1 := (Equiv.ofBijective _
-      (hbijRC (toF ⟨M, hM⟩).1.1 (toF ⟨M, hM⟩).1.2 (toF ⟨M, hM⟩).2 k l)).apply_symm_apply (r, c)
+      (hbijRC (toF ⟨M, hM⟩).val.1 (toF ⟨M, hM⟩).val.2
+          (toF ⟨M, hM⟩).property k l)).apply_symm_apply (r, c)
     simp only [Equiv.ofBijective_apply] at h1
     have h2 : (Equiv.ofBijective _ (hbijBlk M hM k l)).symm
-        ((invF (toF ⟨M, hM⟩)).1 (k, r) (l, c)) = (r, c) := by
+        ((invF (toF ⟨M, hM⟩)).val (k, r) (l, c)) = (r, c) := by
       simpa [toF, invF, Matrix.of_apply, Prod.mk.eta] using h1
     have h3 := (Equiv.ofBijective _ (hbijBlk M hM k l)).symm_apply_apply (r, c)
     simp only [Equiv.ofBijective_apply] at h3
@@ -991,13 +993,13 @@ private noncomputable def sudokuMatrix3ToBlockPairEquiv :
   · rintro ⟨⟨R, C⟩, hRC⟩
     apply Subtype.ext
     have hpair : ∀ k l s,
-        ((toF (invF ⟨(R, C), hRC⟩)).1.1 k l s, (toF (invF ⟨(R, C), hRC⟩)).1.2 k l s) =
+        ((toF (invF ⟨(R, C), hRC⟩)).val.1 k l s, (toF (invF ⟨(R, C), hRC⟩)).val.2 k l s) =
           (R k l s, C k l s) := fun k l s ↦ by
       have h1 := (Equiv.ofBijective _
-        (hbijBlk (invF ⟨(R, C), hRC⟩).1 (invF ⟨(R, C), hRC⟩).2 k l)).apply_symm_apply s
+        (hbijBlk (invF ⟨(R, C), hRC⟩).val (invF ⟨(R, C), hRC⟩).property k l)).apply_symm_apply s
       simp only [Equiv.ofBijective_apply] at h1
       have h2 : (Equiv.ofBijective _ (hbijRC R C hRC k l)).symm
-          ((toF (invF ⟨(R, C), hRC⟩)).1.1 k l s, (toF (invF ⟨(R, C), hRC⟩)).1.2 k l s) = s := by
+          ((toF (invF ⟨(R, C), hRC⟩)).val.1 k l s, (toF (invF ⟨(R, C), hRC⟩)).val.2 k l s) = s := by
         simpa [toF, invF, Matrix.of_apply] using h1
       have h3 := (Equiv.ofBijective _ (hbijRC R C hRC k l)).symm_apply_apply s
       simp only [Equiv.ofBijective_apply] at h3

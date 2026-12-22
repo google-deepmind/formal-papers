@@ -50,6 +50,11 @@ chart at the identity consists of:
 * `AlgebraicGroup.hasDenseRationalChartAtIdentity_gl` (`_glOne`): standard-axioms `GL_n` cases.
 * `AlgebraicGroup.not_hasDenseRationalChartAtIdentity_muTwo`: standard-axioms sharpness
   counterexample showing that connectedness cannot be dropped (`μ₂` in characteristic zero).
+
+## References
+
+* Ruyong Feng, *Inverse problem in difference Galois theory*, arXiv:2611.11397 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -553,8 +558,8 @@ private noncomputable def derivationEquivOfBialgEquiv {C : Type u} [Field C]
     (e : A ≃ₐc[C] B) :
     Derivation C B (TauCeti.Bialgebra.CounitAlgebra C B C) ≃ₗ[C]
       Derivation C A (TauCeti.Bialgebra.CounitAlgebra C A C) where
-  toFun := TauCeti.derivationComp (B := C) (e : A →ₐc[C] B)
-  invFun := TauCeti.derivationComp (B := C) (e.symm : B →ₐc[C] A)
+  toFun := TauCeti.derivationComp (B := C) e.toBialgHom
+  invFun := TauCeti.derivationComp (B := C) e.symm.toBialgHom
   left_inv d := by
     ext a
     simp

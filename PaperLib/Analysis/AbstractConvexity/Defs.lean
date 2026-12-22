@@ -8,6 +8,7 @@ public import Mathlib.Data.EReal.Basic
 public import Mathlib.Data.Finset.Lattice.Fold
 
 import Mathlib.Data.EReal.Operations
+import Mathlib.Data.Set.Lattice.Bounded
 import Mathlib.Order.ConditionallyCompleteLattice.Indexed
 
 /-!
@@ -63,6 +64,11 @@ Foundational definitions, totalization-free APIs, and basic calculus for abstrac
   `Convex.isRealAbstractConvex_classicalAffine_abs`,
   `Convex.isRealAbstractConvex_classicalAffine_sq`,
   `Convex.not_isRealAbstractConvex_const_id`.
+
+## References
+
+* Reinier Díaz Millán, Nadezda Sukhorukova, Julien Ugon, *Application and issues in abstract
+  convexity*, arXiv:2202.09959 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -795,7 +801,7 @@ theorem isERealAbstractConvexSet_sInter {D : Set (Set (X → EReal))} (hne : D.N
     (hD : ∀ S ∈ D, IsERealAbstractConvexSet L S) :
     IsERealAbstractConvexSet L (⋂₀ D) := by
   rw [sInter_eq_iInter]; have : Nonempty D := hne.to_subtype
-  exact isERealAbstractConvexSet_iInter fun S ↦ hD S.1 S.2
+  exact isERealAbstractConvexSet_iInter fun S ↦ hD S.val S.property
 
 /-- Galois adjunction between `erealEnvelope ∘ realCoeSet` and `erealRealSupp`. -/
 theorem subset_erealRealSupp_iff_erealEnvelope_le {L U : Set (X → ℝ)} {f : X → EReal} :
@@ -877,9 +883,9 @@ theorem IsERealSupremalGenerator.trans {L₁ L₂ L₃ : Set (X → EReal)}
   refine ⟨h₁₂.1.trans h₂₃.1, fun f hf ↦ ?_⟩
   rcases h₂₃.2 hf with ⟨U, hU, rfl⟩
   rw [erealEnvelope_def]
-  have hsup : (fun x ↦ ⨆ u ∈ U, u x) = ⨆ u : U, u.1 := by ext x; simp [iSup_subtype]
+  have hsup : (fun x ↦ ⨆ u ∈ U, u x) = ⨆ u : U, u.val := by ext x; simp [iSup_subtype]
   rw [hsup]
-  exact IsERealAbstractConvex.iSup fun u ↦ h₁₂.2 (hU u.2)
+  exact IsERealAbstractConvex.iSup fun u ↦ h₁₂.2 (hU u.property)
 
 /-- Enlarging a supremal generator inside `G` preserves supremal generation. -/
 theorem IsSupremalGenerator.mono_left {L₁ L₂ G : Set (X → ℝ)} (h₁₂ : L₁ ⊆ L₂) (h₂G : L₂ ⊆ G)

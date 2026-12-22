@@ -55,10 +55,10 @@ private lemma hilbertSchmidtNorm_sub_proj_sq (e : HilbertBasis κ ℝ U) (F : Fi
     Finset.sum_eq_zero fun k hk ↦ by
       rw [sub_apply, finiteRank_apply_of_mem e _ hk]; simp
   have hcompl : (∑' j : (↑(F : Set κ)ᶜ : Type _),
-        ‖(L - ∑ l ∈ F, (innerSL ℝ (e l)).smulRight (L (e l))) (e j.1)‖ ^ 2) =
-      ∑' j : (↑(F : Set κ)ᶜ : Type _), ‖L (e j.1)‖ ^ 2 :=
+        ‖(L - ∑ l ∈ F, (innerSL ℝ (e l)).smulRight (L (e l))) (e j.val)‖ ^ 2) =
+      ∑' j : (↑(F : Set κ)ᶜ : Type _), ‖L (e j.val)‖ ^ 2 :=
     tsum_congr fun j ↦ by
-      have hj : j.1 ∉ F := j.2
+      have hj : j.val ∉ F := j.property
       rw [sub_apply, finiteRank_apply_of_notMem e _ hj]; simp
   linarith
 
@@ -714,10 +714,10 @@ theorem IsNormalCylindricalBrownian.exists_hsStepApprox_tendsto
       have h1 := ((hhs_Φ.sub hhs_step).summable_norm_sq_apply e).sum_add_tsum_compl (s := F)
       have h2 := (hhs_Φ.summable_norm_sq_apply e).sum_add_tsum_compl (s := F)
       have hcompl : (∑' j : (↑(F : Set κ)ᶜ : Type _),
-            ‖(Φ s.toNNReal ω - hsStepApprox e F τ Ψ N' s ω) (e j.1)‖ ^ 2) =
-          ∑' j : (↑(F : Set κ)ᶜ : Type _), ‖Φ s.toNNReal ω (e j.1)‖ ^ 2 :=
+            ‖(Φ s.toNNReal ω - hsStepApprox e F τ Ψ N' s ω) (e j.val)‖ ^ 2) =
+          ∑' j : (↑(F : Set κ)ᶜ : Type _), ‖Φ s.toNNReal ω (e j.val)‖ ^ 2 :=
         tsum_congr fun j ↦ by
-          simp [hsStepApprox_apply_of_notMem e F τ Ψ N' s ω (show j.1 ∉ F from j.2)]
+          simp [hsStepApprox_apply_of_notMem e F τ Ψ N' s ω (show j.val ∉ F from j.property)]
       have hF_eq : ∑ k ∈ F, ‖(Φ s.toNNReal ω - hsStepApprox e F τ Ψ N' s ω) (e k)‖ ^ 2 =
           ∑ k ∈ F, ‖Φ s.toNNReal ω (e k) - backwardSteklov T h (ψ k) (τ idx) ω‖ ^ 2 :=
         Finset.sum_congr rfl fun k hk ↦ by rw [sub_apply, hev k hk]

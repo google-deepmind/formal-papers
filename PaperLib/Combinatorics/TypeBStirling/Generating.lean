@@ -42,6 +42,11 @@ via formal ODE uniqueness.
   $\sum_{n=0}^{\infty} \frac{S_B(n, k)}{n!} X^n = \frac{1}{k!} e^X
   \left(\frac{e^{2X} - 1}{2}\right)^k$.
 - `PowerSeries.exists_stirlingB_generating_witness`: non-vacuity witness on `ℚ⟦X⟧`.
+
+## References
+
+* Alnour Altoum, Hasan Arslan, Mariam Zaarour, *Cauchy numbers in type $B$*, arXiv:2312.14652
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

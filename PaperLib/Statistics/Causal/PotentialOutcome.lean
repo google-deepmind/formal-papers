@@ -31,6 +31,12 @@ strict overlap, and `[Nontrivial]` separation witnesses.
   `ProbabilityTheory.IsUnconfounded.comap_propensityScore`.
 - `ProbabilityTheory.condExp_horvitzThompsonContrast_ae_eq`,
   `ProbabilityTheory.integral_horvitzThompsonContrast`.
+
+## References
+
+* Niloofar Moosavi, Jenny Häggström, Xavier de Luna, *The costs and benefits of uniformly valid
+  causal inference with high-dimensional nuisance parameters*, arXiv:2105.02071 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 open MeasureTheory Filter

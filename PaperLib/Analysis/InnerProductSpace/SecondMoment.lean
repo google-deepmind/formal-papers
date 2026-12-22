@@ -54,6 +54,11 @@ This module provides reusable Hilbert-space operator infrastructure in four part
   Parseval trace identities.
 * `MeasureTheory.exists_secondMomentOp_witness_lp`: nontrivial infinite-dimensional witness on
   $\ell^2(\mathbb{N}, \mathbb{R})$.
+
+## References
+
+* Philip Kennerberg, *An Extremal Reconstruction Principle under Covariance Domination*,
+  arXiv:2602.03330 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,6 +212,7 @@ private lemma memℓp_matrixEquiv_outer (bF : HilbertBasis ιF ℝ F) (v : ℓ²
   have hnorm : ‖bF.repr.symm col‖ = ‖col‖ := bF.repr.symm.norm_map col
   have hsq : ∑' k : ιF, ‖v (k, ℓ)‖ ^ 2 = ‖bF.repr.symm col‖ ^ 2 := by
     rw [hnorm, lp_norm_sq_eq_tsum col]
+    simp only [col, lp.coe_mk]
   have hrpow : ‖bF.repr.symm col‖ ^ (2 : ℝ) = ‖bF.repr.symm col‖ ^ 2 := by norm_num
   change (∑' y : ιF, ‖v (y, ℓ)‖ ^ 2) = ‖bF.repr.symm col‖ ^ (2 : ℝ)
   rw [hrpow, ← hsq]
@@ -243,8 +249,7 @@ def matrixEquiv (bE : HilbertBasis ιE ℝ E) (bF : HilbertBasis ιF ℝ F) :
           bF.repr (T.toContinuousLinearMap (bE ℓ)) := by
         refine lp.ext (funext fun k ↦ ?_)
         exact (bF.repr_apply_apply (T.toContinuousLinearMap (bE ℓ)) k).symm
-      dsimp only
-      rw [hcol_eq, bF.repr.symm_apply_apply]
+      rw [lp.coe_mk, hcol_eq, bF.repr.symm_apply_apply]
       rfl
     change columnEquiv bE ⟨fun ℓ ↦ bF.repr.symm ⟨fun k ↦ v₀ (k, ℓ),
       memℓp_matrixEquiv_col v₀ ℓ⟩, memℓp_matrixEquiv_outer bF v₀⟩ = T
@@ -255,7 +260,8 @@ def matrixEquiv (bE : HilbertBasis ιE ℝ E) (bF : HilbertBasis ιF ℝ F) :
       ⟨fun ℓ' ↦ bF.repr.symm ⟨fun k' ↦ v (k', ℓ'), memℓp_matrixEquiv_col v ℓ'⟩,
         memℓp_matrixEquiv_outer bF v⟩).toContinuousLinearMap (bE ℓ)⟫_ℝ = v (k, ℓ)
     rw [toContinuousLinearMap_columnEquiv, bE.columnOperator_apply_self,
-      ← bF.repr_apply_apply, bF.repr.apply_symm_apply]
+      ← bF.repr_apply_apply]
+    simp only [lp.coe_mk, bF.repr.apply_symm_apply]
   norm_map' T := by
     let g := (columnEquiv bE).symm T
     let v₀ : ℓ²(ιF × ιE, ℝ) :=
@@ -267,7 +273,7 @@ def matrixEquiv (bE : HilbertBasis ιE ℝ E) (bF : HilbertBasis ιF ℝ F) :
       lp_norm_sq_eq_tsum v₀, lp_norm_sq_eq_tsum g]
     have hswap0 : Summable (fun p : ιF × ιE ↦ ‖⟪bF p.1, g p.2⟫_ℝ‖ ^ 2) :=
       (lp_summable_norm_sq v₀).congr fun p ↦ by
-        simp only [v₀, g, columnEquiv_symm_apply]
+        simp only [v₀, g, columnEquiv_symm_apply, lp.coe_mk]
     have hswap : Summable (fun p : ιE × ιF ↦ ‖⟪bF p.2, g p.1⟫_ℝ‖ ^ 2) :=
       (Equiv.prodComm ιE ιF).summable_iff.2 hswap0
     have hrow (ℓ : ιE) : Summable (fun k : ιF ↦ ‖⟪bF k, g ℓ⟫_ℝ‖ ^ 2) := by
@@ -376,7 +382,7 @@ theorem hasSum_matrixEquiv_apply (bE : HilbertBasis ιE ℝ E) (bF : HilbertBasi
     let δ : ℝ := ε ^ 2 / (2 * (‖x‖ ^ 2 + 1))
     have hδ : 0 < δ := by positivity
     have htend : Tendsto
-        (fun S : Finset (ιF × ιE) ↦ ∑' p : {p : ιF × ιE // p ∉ S}, v p.1 ^ 2)
+        (fun S : Finset (ιF × ιE) ↦ ∑' p : {p : ιF × ιE // p ∉ S}, v p.val ^ 2)
         atTop (𝓝 0) := by
       have h0 : (∑' p : ιF × ιE, v p ^ 2) - ∑' p : ιF × ιE, v p ^ 2 = 0 := sub_self _
       have hsub : Tendsto (fun S : Finset (ιF × ιE) ↦
@@ -386,7 +392,7 @@ theorem hasSum_matrixEquiv_apply (bE : HilbertBasis ιE ℝ E) (bF : HilbertBasi
       have hsplit := hv_sum.sum_add_tsum_subtype_compl S
       linarith
     have hev : ∀ᶠ S : Finset (ιF × ιE) in atTop,
-        (∑' p : {p : ιF × ιE // p ∉ S}, v p.1 ^ 2) < δ :=
+        (∑' p : {p : ιF × ιE // p ∉ S}, v p.val ^ 2) < δ :=
       htend.eventually (gt_mem_nhds hδ)
     obtain ⟨F₀, hF₀⟩ := Filter.eventually_atTop.1 hev
     refine ⟨F₀, fun S hS ↦ ?_⟩
@@ -405,7 +411,7 @@ theorem hasSum_matrixEquiv_apply (bE : HilbertBasis ιE ℝ E) (bF : HilbertBasi
         · simp [rem, hp, sq_nonneg]
         · simp [rem, hp]
     have hrem_tsum : ∑' p : ιF × ιE, rem p =
-        ∑' p : {p : ιF × ιE // p ∉ S}, v p.1 ^ 2 := by
+        ∑' p : {p : ιF × ιE // p ∉ S}, v p.val ^ 2 := by
       rw [← tsum_subtype_eq_of_support_subset (s := {p | p ∉ S})]
       · refine tsum_congr fun ⟨p, hp⟩ ↦ ?_
         have hp' : p ∉ S := hp
@@ -446,17 +452,17 @@ theorem hasSum_matrixEquiv_apply (bE : HilbertBasis ιE ℝ E) (bF : HilbertBasi
           rcases hp with ⟨_, rfl⟩
           rfl
       have hsub : ⟪bF k, yS - T.toContinuousLinearMap x⟫_ℝ =
-          - ∑' ℓ : {ℓ : ιE // ℓ ∉ Sk}, v (k, ℓ.1) * ⟪bE ℓ.1, x⟫_ℝ := by
+          - ∑' ℓ : {ℓ : ιE // ℓ ∉ Sk}, v (k, ℓ.val) * ⟪bE ℓ.val, x⟫_ℝ := by
         rw [inner_sub_right, hySk, ← (hcoeff_k k).tsum_eq,
           ← (hcoeff_k k).summable.sum_add_tsum_subtype_compl Sk]
         ring
       rw [hsub, neg_sq]
-      have hv_k_sub : Summable (fun ℓ : {ℓ : ιE // ℓ ∉ Sk} ↦ v (k, ℓ.1) ^ 2) :=
+      have hv_k_sub : Summable (fun ℓ : {ℓ : ιE // ℓ ∉ Sk} ↦ v (k, ℓ.val) ^ 2) :=
         (hv_sum.comp_injective (fun ℓ₁ ℓ₂ h ↦ by simpa using h)).subtype _
-      have hx_sub : Summable (fun ℓ : {ℓ : ιE // ℓ ∉ Sk} ↦ ⟪bE ℓ.1, x⟫_ℝ ^ 2) :=
+      have hx_sub : Summable (fun ℓ : {ℓ : ιE // ℓ ∉ Sk} ↦ ⟪bE ℓ.val, x⟫_ℝ ^ 2) :=
         hx_sum.subtype _
       have hcs := tsum_mul_sq_le_tsum_sq_mul_tsum_sq hv_k_sub hx_sub
-      have htsum_v : (∑' ℓ : {ℓ : ιE // ℓ ∉ Sk}, v (k, ℓ.1) ^ 2) =
+      have htsum_v : (∑' ℓ : {ℓ : ιE // ℓ ∉ Sk}, v (k, ℓ.val) ^ 2) =
           ∑' ℓ : ιE, rem (k, ℓ) := by
         rw [← tsum_subtype_eq_of_support_subset (s := {ℓ | ℓ ∉ Sk})]
         · refine tsum_congr fun ⟨ℓ, hℓ⟩ ↦ ?_
@@ -469,10 +475,10 @@ theorem hasSum_matrixEquiv_apply (bE : HilbertBasis ιE ℝ E) (bF : HilbertBasi
           rcases hp with ⟨hpS, rfl⟩
           have hzero : rem (p.1, p.2) = 0 := by simp [rem, hpS]
           exact hℓ hzero
-      have htsum_x : (∑' ℓ : {ℓ : ιE // ℓ ∉ Sk}, ⟪bE ℓ.1, x⟫_ℝ ^ 2) ≤ ‖x‖ ^ 2 := by
+      have htsum_x : (∑' ℓ : {ℓ : ιE // ℓ ∉ Sk}, ⟪bE ℓ.val, x⟫_ℝ ^ 2) ≤ ‖x‖ ^ 2 := by
         rw [← hx_tsum]
         refine Real.tsum_le_of_sum_le (fun _ ↦ sq_nonneg _) fun F ↦ ?_
-        have himg : ∑ ℓ ∈ F, ⟪bE ℓ.1, x⟫_ℝ ^ 2 =
+        have himg : ∑ ℓ ∈ F, ⟪bE ℓ.val, x⟫_ℝ ^ 2 =
             ∑ ℓ ∈ F.image Subtype.val, ⟪bE ℓ, x⟫_ℝ ^ 2 :=
           (Finset.sum_image (f := fun ℓ : ιE ↦ ⟪bE ℓ, x⟫_ℝ ^ 2)
             (fun a _ b _ h ↦ Subtype.ext h)).symm
@@ -482,7 +488,7 @@ theorem hasSum_matrixEquiv_apply (bE : HilbertBasis ιE ℝ E) (bF : HilbertBasi
       exact hcs.trans (mul_le_mul_of_nonneg_left htsum_x (tsum_nonneg fun ℓ ↦ hrem_nonneg (k, ℓ)))
     have hsum_k : Summable (fun k : ιF ↦ (∑' ℓ : ιE, rem (k, ℓ)) * ‖x‖ ^ 2) :=
       ((summable_prod_of_nonneg hrem_nonneg).1 hrem_sum).2.mul_right _
-    have hF : (∑' p : {p : ιF × ιE // p ∉ S}, v p.1 ^ 2) ≤ δ := le_of_lt (hF₀ S hS)
+    have hF : (∑' p : {p : ιF × ιE // p ∉ S}, v p.val ^ 2) ≤ δ := le_of_lt (hF₀ S hS)
     have hprod_rem : (∑' p : ιF × ιE, rem p) = ∑' k : ιF, ∑' ℓ : ιE, rem (k, ℓ) :=
       hrem_sum.tsum_prod' hrow_sum
     calc ∑' k : ιF, ⟪bF k, yS - T.toContinuousLinearMap x⟫_ℝ ^ 2
@@ -490,7 +496,7 @@ theorem hasSum_matrixEquiv_apply (bE : HilbertBasis ιE ℝ E) (bF : HilbertBasi
           ((hilbertBasis_hasSum_sq_inner bF _).summable.tsum_le_tsum hk_bound hsum_k)
       _ = (∑' k : ιF, ∑' ℓ : ιE, rem (k, ℓ)) * ‖x‖ ^ 2 := tsum_mul_right
       _ = (∑' p : ιF × ιE, rem p) * ‖x‖ ^ 2 := by rw [← hprod_rem]
-      _ = (∑' p : {p : ιF × ιE // p ∉ S}, v p.1 ^ 2) * ‖x‖ ^ 2 := by rw [hrem_tsum]
+      _ = (∑' p : {p : ιF × ιE // p ∉ S}, v p.val ^ 2) * ‖x‖ ^ 2 := by rw [hrem_tsum]
       _ ≤ δ * ‖x‖ ^ 2 := mul_le_mul_of_nonneg_right hF (sq_nonneg _)
       _ < ε ^ 2 := by
           dsimp [δ]

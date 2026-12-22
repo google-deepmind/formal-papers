@@ -56,6 +56,11 @@ with respect to a potentially singular `(2,2)` block over any `RCLike` scalar fi
   `Matrix.quad_pinv_sub_pinv_eq`, `Matrix.schurComplement₂₂_sub_eq_sub_schurComplement₂₂`.
 - `Matrix.exists_passive_nonHermitian_principalPivot_witness`,
   `Matrix.exists_not_isEP_fin_two_witness`.
+
+## References
+
+* Kenneth Beard, Aaron Welters, *Matrix monotonicity and concavity of the principal pivot
+  transform*, arXiv:2302.04293 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1033,7 +1038,8 @@ theorem IsEP.of_imagPart_posSemidef [Fintype m] {M : Matrix m m 𝕜} (hM : 0 �
     have h2 := Mᴴ.mulVecLin.finrank_range_add_finrank_ker
     have hr : Module.finrank 𝕜 (LinearMap.range Mᴴ.mulVecLin) =
         Module.finrank 𝕜 (LinearMap.range M.mulVecLin) := by
-      simpa only [Matrix.rank] using M.rank_conjTranspose_of_field
+      rw [Matrix.range_mulVecLin, Matrix.range_mulVecLin, Matrix.finrank_span_range_col,
+        Matrix.finrank_span_range_col, M.rank_conjTranspose_of_field]
     omega
   exact (isEP_iff_ker_eq_ker_conjTranspose M).mpr (Submodule.eq_of_le_of_finrank_eq hker_le hrank)
 

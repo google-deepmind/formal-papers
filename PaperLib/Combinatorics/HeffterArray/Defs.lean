@@ -39,6 +39,11 @@ Foundations for relative Heffter arrays `H_t(n; k)` over `ZMod (2 * n * k + t)`:
   `HeffterArray.isIntRelativeHeffterArrayInt_of_bool`,
   `HeffterArray.witnessIntRelativeHeffterThree`,
   `HeffterArray.not_isIntRelativeHeffterArray_empty_three`.
+
+## References
+
+* Lorenzo Mella, *Completing the Existence Problem for Integer Relative Heffter Arrays
+  $\mathrm{H}_k(n;k)$*, arXiv:2609.24399 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -570,24 +575,24 @@ theorem diagCell_mem_diagSet {n : ℕ} (r c δ₁ : Fin n) (i : ℕ) :
 /-- Diagonal partial fill placing `s + i * δ₂` at `diagCell r c δ₁ i` for `i < ℓ`. -/
 def diagFill (n : ℕ) (r c : Fin n) (s : ℤ) (δ₁ : Fin n) (δ₂ : ℤ) (ℓ : ℕ) :
     Fin n → Fin n → Option ℤ := fun p q ↦
-  ((List.finRange ℓ).find? fun i ↦ diagCell r c δ₁ i.1 == (p, q)).map fun i ↦ s + (i.1 : ℤ) * δ₂
+  ((List.finRange ℓ).find? fun i ↦ diagCell r c δ₁ i.val == (p, q)).map fun i ↦ s + (i.val : ℤ) * δ₂
 
 lemma diagFill_def (n : ℕ) (r c : Fin n) (s : ℤ) (δ₁ : Fin n) (δ₂ : ℤ) (ℓ : ℕ) :
     diagFill n r c s δ₁ δ₂ ℓ = fun p q ↦
-      ((List.finRange ℓ).find? fun i ↦ diagCell r c δ₁ i.1 == (p, q)).map
-        fun i ↦ s + (i.1 : ℤ) * δ₂ := rfl
+      ((List.finRange ℓ).find? fun i ↦ diagCell r c δ₁ i.val == (p, q)).map
+        fun i ↦ s + (i.val : ℤ) * δ₂ := rfl
 
 @[simp] lemma diagFill_zero (n : ℕ) (r c : Fin n) (s : ℤ) (δ₁ : Fin n) (δ₂ : ℤ) :
     diagFill n r c s δ₁ δ₂ 0 = fun _ _ ↦ none := rfl
 
 lemma diagFill_eq_none_iff {n : ℕ} {r c : Fin n} {s : ℤ} {δ₁ : Fin n} {δ₂ : ℤ} {ℓ : ℕ}
     {p q : Fin n} :
-    diagFill n r c s δ₁ δ₂ ℓ p q = none ↔ ∀ i : Fin ℓ, diagCell r c δ₁ i.1 ≠ (p, q) := by
+    diagFill n r c s δ₁ δ₂ ℓ p q = none ↔ ∀ i : Fin ℓ, diagCell r c δ₁ i.val ≠ (p, q) := by
   simp [diagFill, List.find?_eq_none]
 
 lemma diagFill_isSome_iff {n : ℕ} {r c : Fin n} {s : ℤ} {δ₁ : Fin n} {δ₂ : ℤ} {ℓ : ℕ}
     {p q : Fin n} :
-    (diagFill n r c s δ₁ δ₂ ℓ p q).isSome ↔ ∃ i : Fin ℓ, diagCell r c δ₁ i.1 = (p, q) := by
+    (diagFill n r c s δ₁ δ₂ ℓ p q).isSome ↔ ∃ i : Fin ℓ, diagCell r c δ₁ i.val = (p, q) := by
   rw [Option.isSome_iff_ne_none, ne_eq, diagFill_eq_none_iff]; push Not; rfl
 
 /-- Any filled cell of `diagFill n r c s δ₁ δ₂ ℓ` lies on diagonal `c - r`. -/
@@ -595,15 +600,15 @@ theorem diagFill_mem_diagSet {n : ℕ} {r c : Fin n} {s : ℤ} {δ₁ : Fin n} {
     {p q : Fin n} {z : ℤ} (h : diagFill n r c s δ₁ δ₂ ℓ p q = some z) :
     diagSet (c - r) (p, q) := by
   rcases diagFill_isSome_iff.mp (Option.isSome_iff_exists.mpr ⟨z, h⟩) with ⟨i, hi⟩
-  exact hi ▸ diagCell_mem_diagSet r c δ₁ i.1
+  exact hi ▸ diagCell_mem_diagSet r c δ₁ i.val
 
 /-- Characterization of filled entries of `diagFill` when the diagonal trajectory is injective on
 `Fin ℓ`. -/
 theorem diagFill_eq_some_iff_of_injective {n : ℕ} {r c : Fin n} {s : ℤ} {δ₁ : Fin n} {δ₂ : ℤ}
-    {ℓ : ℕ} (hinj : Function.Injective fun i : Fin ℓ ↦ diagCell r c δ₁ i.1)
+    {ℓ : ℕ} (hinj : Function.Injective fun i : Fin ℓ ↦ diagCell r c δ₁ i.val)
     {p q : Fin n} {z : ℤ} :
     diagFill n r c s δ₁ δ₂ ℓ p q = some z ↔
-      ∃ i : Fin ℓ, diagCell r c δ₁ i.1 = (p, q) ∧ s + (i.1 : ℤ) * δ₂ = z := by
+      ∃ i : Fin ℓ, diagCell r c δ₁ i.val = (p, q) ∧ s + (i.val : ℤ) * δ₂ = z := by
   simp only [diagFill, Option.map_eq_some_iff]; constructor
   · rintro ⟨i, hi, rfl⟩
     have hpred := List.find?_some hi; simp only [beq_iff_eq] at hpred; exact ⟨i, hpred, rfl⟩
@@ -614,13 +619,13 @@ theorem diagFill_eq_some_iff_of_injective {n : ℕ} {r c : Fin n} {s : ℤ} {δ�
     have hjne : j ≠ i :=
       (List.nodup_append.mp (hl ▸ List.nodup_finRange ℓ)).2.2 j hj i List.mem_cons_self
     simp only [Bool.not_eq_true']
-    exact decide_eq_false fun (hjeq : diagCell r c δ₁ j.1 = (p, q)) ↦
+    exact decide_eq_false fun (hjeq : diagCell r c δ₁ j.val = (p, q)) ↦
       hjne (hinj (hjeq.trans hi.symm))
 
 @[simp] lemma diagFill_apply_diagCell {n : ℕ} {r c : Fin n} {s : ℤ} {δ₁ : Fin n} {δ₂ : ℤ} {ℓ : ℕ}
-    (hinj : Function.Injective fun i : Fin ℓ ↦ diagCell r c δ₁ i.1) (i : Fin ℓ) :
-    diagFill n r c s δ₁ δ₂ ℓ (diagCell r c δ₁ i.1).1 (diagCell r c δ₁ i.1).2 =
-      some (s + (i.1 : ℤ) * δ₂) :=
+    (hinj : Function.Injective fun i : Fin ℓ ↦ diagCell r c δ₁ i.val) (i : Fin ℓ) :
+    diagFill n r c s δ₁ δ₂ ℓ (diagCell r c δ₁ i.val).1 (diagCell r c δ₁ i.val).2 =
+      some (s + (i.val : ℤ) * δ₂) :=
   (diagFill_eq_some_iff_of_injective hinj).mpr ⟨i, Prod.mk.eta.symm, rfl⟩
 
 /-- Two `diagFill` arrays on distinct diagonals `c₁ - r₁ ≠ c₂ - r₂` are cell-disjoint. -/
@@ -635,7 +640,7 @@ theorem disjointCells_diagFill_of_ne_diag {n : ℕ} {r₁ c₁ δ₁₁ r₂ c�
 /-- Two `diagFill` arrays whose cell trajectories are disjoint have `DisjointCells`. -/
 theorem disjointCells_diagFill_of_disjoint {n : ℕ} {r₁ c₁ δ₁₁ r₂ c₂ δ₁₂ : Fin n}
     {s₁ δ₂₁ s₂ δ₂₂ : ℤ} {ℓ₁ ℓ₂ : ℕ}
-    (hdisj : ∀ (i : Fin ℓ₁) (j : Fin ℓ₂), diagCell r₁ c₁ δ₁₁ i.1 ≠ diagCell r₂ c₂ δ₁₂ j.1) :
+    (hdisj : ∀ (i : Fin ℓ₁) (j : Fin ℓ₂), diagCell r₁ c₁ δ₁₁ i.val ≠ diagCell r₂ c₂ δ₁₂ j.val) :
     DisjointCells (diagFill n r₁ c₁ s₁ δ₁₁ δ₂₁ ℓ₁) (diagFill n r₂ c₂ s₂ δ₁₂ δ₂₂ ℓ₂) := by
   intro p q; by_contra hnot; push Not at hnot
   obtain ⟨i, hi⟩ := diagFill_isSome_iff.mp (Option.isSome_iff_ne_none.mpr hnot.1)
@@ -644,14 +649,15 @@ theorem disjointCells_diagFill_of_disjoint {n : ℕ} {r₁ c₁ δ₁₁ r₂ c�
 
 /-- Support finset of an injective `diagFill` equals the image of `|(s + i * δ₂)|` over `Fin ℓ`. -/
 theorem supportFinset_diagFill_of_injective {n : ℕ} {r c : Fin n} {s : ℤ} {δ₁ : Fin n} {δ₂ : ℤ}
-    {ℓ : ℕ} (hinj : Function.Injective fun i : Fin ℓ ↦ diagCell r c δ₁ i.1) :
+    {ℓ : ℕ} (hinj : Function.Injective fun i : Fin ℓ ↦ diagCell r c δ₁ i.val) :
     supportFinset (diagFill n r c s δ₁ δ₂ ℓ) =
-      Finset.univ.image fun i : Fin ℓ ↦ (s + (i.1 : ℤ) * δ₂).natAbs := by
+      Finset.univ.image fun i : Fin ℓ ↦ (s + (i.val : ℤ) * δ₂).natAbs := by
   ext m; simp only [mem_supportFinset, Finset.mem_image, Finset.mem_univ, true_and,
     diagFill_eq_some_iff_of_injective hinj]
   constructor
   · rintro ⟨p, q, z, ⟨i, _, rfl⟩, rfl⟩; exact ⟨i, rfl⟩
-  · rintro ⟨i, rfl⟩; exact ⟨(diagCell r c δ₁ i.1).1, (diagCell r c δ₁ i.1).2, s + (i.1 : ℤ) * δ₂,
+  · rintro ⟨i, rfl⟩; exact ⟨(diagCell r c δ₁ i.val).1, (diagCell r c δ₁ i.val).2, s +
+    (i.val : ℤ) * δ₂,
       ⟨i, Prod.mk.eta.symm, rfl⟩, rfl⟩
 end Diagonals
 

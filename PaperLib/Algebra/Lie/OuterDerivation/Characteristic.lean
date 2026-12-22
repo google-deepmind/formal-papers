@@ -261,7 +261,7 @@ def restrictCharacteristic (I : LieIdeal R L) [I.IsCharacteristic] :
     LieDerivation R L L →ₗ⁅R⁆ LieDerivation R I I where
   toFun D :=
     { toLinearMap :=
-        { toFun := fun x ↦ ⟨D x, I.apply_mem_of_isCharacteristic D x.2⟩
+        { toFun := fun x ↦ ⟨D x, I.apply_mem_of_isCharacteristic D x.property⟩
           map_add' := fun x y ↦ Subtype.ext (map_add D (x : L) (y : L))
           map_smul' := fun r x ↦ Subtype.ext (map_smul D r (x : L)) }
       leibniz' := fun x y ↦ Subtype.ext (D.apply_lie_eq_sub (x : L) (y : L)) }
@@ -310,7 +310,7 @@ theorem quotientCharacteristic_apply_mkQ (I : LieIdeal R L) [I.IsCharacteristic]
     restrictCharacteristic (LieAlgebra.center R L) (LieDerivation.ad R L x) = 0 := by
   refine LieDerivation.ext fun z ↦ Subtype.ext ?_
   rw [coe_restrictCharacteristic_apply, LieDerivation.zero_apply, ZeroMemClass.coe_zero,
-    LieDerivation.ad_apply_apply]; exact z.2 x
+    LieDerivation.ad_apply_apply]; exact z.property x
 
 /-- Every inner derivation vanishes upon restriction to `LieAlgebra.center R L`. -/
 theorem innerIdeal_le_ker_restrictCharacteristic_center :

@@ -79,6 +79,11 @@ This module proves:
 - `MvPolynomial.witnessPureBinomialIdeal_mem`, `MvPolynomial.witnessPureBinomialIdeal_notMem`,
   `MonomialOrder.witnessPureBinomialIdeal_normalForm`: concrete witnesses in
   `MvPolynomial (Fin 3) ℚ`.
+
+## References
+
+* Hidefumi Ohsugi, Akiyoshi Tsuchiya, *Examining Kempe equivalence via commutative algebra*,
+  arXiv:2401.06027 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -454,8 +459,8 @@ private lemma degree_monomial_sub_monomial_of_lt {a b : σ →₀ ℕ} (hba : b 
   classical
   have hne : a ≠ b := fun h ↦ (lt_irrefl (m.toSyn a)) (h ▸ hba)
   have ha_mem : a ∈ (monomial a (1 : K) - monomial b 1).support := by
-    rw [mem_support_iff, coeff_sub, coeff_monomial, coeff_monomial, ite_eq_left rfl,
-      ite_eq_right hne.symm, sub_zero]
+    rw [mem_support_iff, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_monomial,
+      coeff_monomial, ite_eq_left rfl, ite_eq_right hne, sub_zero]
     exact one_ne_zero
   refine m.toSyn.injective (le_antisymm (m.degree_le_iff.2 fun c hc ↦ ?_) (m.le_degree ha_mem))
   rcases Finset.mem_union.1 (support_sub σ _ _ hc) with hc | hc
@@ -469,8 +474,9 @@ private lemma monomial_sub_monomial_ne_zero_of_lt {a b : σ →₀ ℕ} (hba : b
   intro h0
   have hne : a ≠ b := fun h ↦ (lt_irrefl (m.toSyn a)) (h ▸ hba)
   have hc := congrArg (fun p : MvPolynomial σ K ↦ p.coeff a) h0
-  rw [coeff_sub, coeff_monomial, coeff_monomial, ite_eq_left rfl, ite_eq_right hne.symm,
-    sub_zero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+  rw [AddMonoidAlgebra.coeff_sub, sub_apply, coeff_monomial, coeff_monomial,
+    ite_eq_left rfl, ite_eq_right hne, sub_zero, AddMonoidAlgebra.coeff_zero,
+    zero_apply] at hc
   exact one_ne_zero hc
 
 /-- **Standard monomials of a pure binomial ideal.** An exponent `u` is a standard monomial of
@@ -504,7 +510,7 @@ theorem mem_standardMonomials_pureBinomialIdeal_iff (P : Set ((σ →₀ ℕ) ×
       have h0 := congrArg (fun q : AddMonoidAlgebra K (pureBinomialAddCon P).Quotient ↦
         q.coeff ((pureBinomialAddCon P).mk' (m.degree p))) hker
       rw [AddMonoidAlgebra.mapDomainRingHom_apply, AddMonoidAlgebra.coeff_mapDomain,
-        AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, Finsupp.mapDomain_apply_eq_sum] at h0
+        AddMonoidAlgebra.coeff_zero, zero_apply, Finsupp.mapDomain_apply_eq_sum] at h0
       exact h0
     have hex : ∃ β ∈ p.support,
         β ≠ m.degree p ∧
@@ -597,8 +603,8 @@ theorem IsReducedGroebnerBasis.exists_eq_monomial_sub_monomial_of_pureBinomialId
     have hc_mem : c ∈ (monomial (m.degree g) (1 : K) - g).support := Finset.mem_coe.1 hc
     have hc_ne : c ≠ m.degree g := by
       rintro rfl
-      rw [mem_support_iff, coeff_sub, coeff_monomial, ite_eq_left rfl,
-        (hG.monic g hg).coeff_degree, sub_self] at hc_mem
+      rw [mem_support_iff, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_monomial,
+        ite_eq_left rfl, (hG.monic g hg).coeff_degree, sub_self] at hc_mem
       exact hc_mem rfl
     have hc_g : c ∈ g.support := by
       rcases Finset.mem_union.1 (support_sub σ _ _ hc_mem) with hc' | hc'
@@ -675,7 +681,7 @@ private lemma filterOutside_add (M : Ideal (MvPolynomial σ R)) (f g : MvPolynom
     filterOutside M (f + g) = filterOutside M f + filterOutside M g := by
   classical
   ext α
-  simp only [filterOutside_coeff, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+  simp only [filterOutside_coeff, AddMonoidAlgebra.coeff_add, add_apply]
   split_ifs <;> simp
 
 private lemma filterOutside_monomial (M : Ideal (MvPolynomial σ R)) (α : σ →₀ ℕ) (c : R)
@@ -693,7 +699,7 @@ private lemma filterOutside_monomial (M : Ideal (MvPolynomial σ R)) (α : σ �
       split_ifs with hαβ
       · exact (hβ (hαβ ▸ hα)).elim
       · rfl
-  · rw [ite_eq_right hα, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  · rw [ite_eq_right hα, AddMonoidAlgebra.coeff_zero, zero_apply]
     by_cases hβ : monomial β (1 : R) ∉ M
     · rw [ite_eq_left hβ, coeff_monomial]
       split_ifs with hαβ
@@ -706,7 +712,7 @@ private lemma filterOutside_eq_zero_of_mem {M : Ideal (MvPolynomial σ R)}
     filterOutside M q = 0 := by
   classical
   ext α
-  rw [filterOutside_coeff, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  rw [filterOutside_coeff, AddMonoidAlgebra.coeff_zero, zero_apply]
   by_cases hα : monomial α (1 : R) ∉ M
   · rw [ite_eq_left hα]
     by_contra hne
@@ -718,7 +724,7 @@ private lemma sub_filterOutside_mem {M : Ideal (MvPolynomial σ R)} (hM : IsMono
   classical
   rw [hM.mem_iff]
   intro α hα
-  rw [mem_support_iff, coeff_sub, filterOutside_coeff] at hα
+  rw [mem_support_iff, AddMonoidAlgebra.coeff_sub, sub_apply, filterOutside_coeff] at hα
   by_contra hnot
   rw [ite_eq_left hnot, sub_self] at hα
   exact hα rfl
@@ -733,7 +739,7 @@ private lemma filterOutside_mem_pureBinomialIdeal {P : Set ((σ →₀ ℕ) × (
   rw [pureBinomialIdeal_eq_ker_mapDomainRingHom, RingHom.mem_ker] at hp ⊢
   ext q
   simp only [AddMonoidAlgebra.mapDomainRingHom_apply, AddMonoidAlgebra.coeff_mapDomain,
-    AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    AddMonoidAlgebra.coeff_zero, zero_apply]
   by_cases hq : ∃ α : σ →₀ ℕ, (pureBinomialAddCon P).mk' α = q
   · obtain ⟨α, rfl⟩ := hq
     rw [Finsupp.mapDomain_apply_eq_sum]
@@ -777,7 +783,7 @@ private lemma filterOutside_mem_pureBinomialIdeal {P : Set ((σ →₀ ℕ) × (
       have h0 := congrArg (fun r : AddMonoidAlgebra R (pureBinomialAddCon P).Quotient ↦
         r.coeff ((pureBinomialAddCon P).mk' α)) hp
       rw [AddMonoidAlgebra.mapDomainRingHom_apply, AddMonoidAlgebra.coeff_mapDomain,
-        AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, Finsupp.mapDomain_apply_eq_sum] at h0
+        AddMonoidAlgebra.coeff_zero, zero_apply, Finsupp.mapDomain_apply_eq_sum] at h0
       exact h0
   · exact Finsupp.mapDomain_of_notMem_range _ _ hq
 
@@ -839,7 +845,7 @@ private lemma monomial_one_ne_zero (α : σ →₀ ℕ) : monomial α (1 : K) �
   classical
   intro h0
   have h10 := congrArg (fun q : MvPolynomial σ K ↦ q.coeff α) h0
-  rw [coeff_monomial, ite_eq_left rfl, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h10
+  rw [coeff_monomial, ite_eq_left rfl, AddMonoidAlgebra.coeff_zero, zero_apply] at h10
   exact one_ne_zero h10
 
 private lemma degree_monomial_one (α : σ →₀ ℕ) : m.degree (monomial α (1 : K)) = α := by
@@ -1187,8 +1193,8 @@ private lemma reflTransGen_binomialReduceStep_sdiff_of_reflTransGen {m : Monomia
       intro habM
       have ha_supp : a ∈ (monomial a (1 : K) - monomial b 1).support := by
         have hne : a ≠ b := fun h ↦ (lt_irrefl (m.toSyn a)) (h ▸ hba)
-        rw [mem_support_iff, coeff_sub, coeff_monomial, coeff_monomial, ite_eq_left rfl,
-          ite_eq_right hne.symm, sub_zero]
+        rw [mem_support_iff, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_monomial,
+          coeff_monomial, ite_eq_left rfl, ite_eq_right hne, sub_zero]
         exact one_ne_zero
       have haM : monomial a (1 : K) ∈ M := hM.mem_iff.1 habM a ha_supp
       exact hwM (monomial_one_mem_of_le haw haM)
@@ -1299,12 +1305,12 @@ private lemma witnessPureBinomialStep_weight {u v : Fin 3 →₀ ℕ}
   obtain ⟨w, p, hp, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ := h
   · rw [witnessPureBinomialPairs_def, Set.mem_singleton_iff] at hp
     subst hp
-    simp only [Finsupp.add_apply, Finsupp.single_apply]
+    simp only [add_apply, Finsupp.single_apply]
     norm_num
     omega
   · rw [witnessPureBinomialPairs_def, Set.mem_singleton_iff] at hp
     subst hp
-    simp only [Finsupp.add_apply, Finsupp.single_apply]
+    simp only [add_apply, Finsupp.single_apply]
     norm_num
     omega
 

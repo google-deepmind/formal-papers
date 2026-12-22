@@ -108,11 +108,13 @@ noncomputable def equivProdKerOfCompEqId {J : X →L[𝕜] Y} {R : Y →L[𝕜] 
     (LinearMap.ker_comp_of_ker_eq_bot R.toLinearMap
       (LinearMap.ker_eq_bot_of_injective hLeft.injective)).symm ▸
       J.isTopCompl_range_ker_of_leftInverse R hLeft
-  let eRange : X ≃L[𝕜] J.range := ContinuousLinearEquiv.equivOfInverse
+  let eRange : X ≃L[𝕜] J.range := ContinuousLinearEquiv.ofContinuousLinearMap
     (J.codRestrict J.range (LinearMap.mem_range_self J.toLinearMap))
-    (R.comp J.range.subtypeL) hLeft
-    (fun y ↦ Subtype.ext <| by
-      obtain ⟨x, hx⟩ := y.2; change J (R y.1) = y.1; rw [← hx]; exact congrArg J (hLeft x))
+    (R.comp J.range.subtypeL)
+    (ContinuousLinearMap.ext fun y ↦ Subtype.ext <| by
+      obtain ⟨x, hx⟩ := y.property
+      change J (R y.val) = y.val; rw [← hx]; exact congrArg J (hLeft x))
+    (ContinuousLinearMap.ext hLeft)
   (Submodule.prodEquivOfIsTopCompl J.range _ hTop).symm.trans
     (eRange.symm.prodCongr (ContinuousLinearEquiv.refl 𝕜 _))
 
@@ -124,11 +126,13 @@ theorem equivProdKerOfCompEqId_def {J : X →L[𝕜] Y} {R : Y →L[𝕜] X}
         (LinearMap.ker_comp_of_ker_eq_bot R.toLinearMap
           (LinearMap.ker_eq_bot_of_injective hLeft.injective)).symm ▸
           J.isTopCompl_range_ker_of_leftInverse R hLeft
-      let eRange : X ≃L[𝕜] J.range := ContinuousLinearEquiv.equivOfInverse
+      let eRange : X ≃L[𝕜] J.range := ContinuousLinearEquiv.ofContinuousLinearMap
         (J.codRestrict J.range (LinearMap.mem_range_self J.toLinearMap))
-        (R.comp J.range.subtypeL) hLeft
-        (fun y ↦ Subtype.ext <| by
-          obtain ⟨x, hx⟩ := y.2; change J (R y.1) = y.1; rw [← hx]; exact congrArg J (hLeft x))
+        (R.comp J.range.subtypeL)
+        (ContinuousLinearMap.ext fun y ↦ Subtype.ext <| by
+          obtain ⟨x, hx⟩ := y.property
+          change J (R y.val) = y.val; rw [← hx]; exact congrArg J (hLeft x))
+        (ContinuousLinearMap.ext hLeft)
       (Submodule.prodEquivOfIsTopCompl J.range _ hTop).symm.trans
         (eRange.symm.prodCongr (ContinuousLinearEquiv.refl 𝕜 _)) := rfl
 
@@ -149,7 +153,7 @@ theorem equivProdKerOfCompEqId_def {J : X →L[𝕜] Y} {R : Y →L[𝕜] X}
     have hsymm := (equivProdKerOfCompEqId hRJ).symm_apply_apply y
     rwa [equivProdKerOfCompEqId_symm_apply, eq_comm] at hsymm
   have hRp2 : R (p.2 : Y) = 0 := by
-    have hJR : J (R (p.2 : Y)) = 0 := p.2.2
+    have hJR : J (R (p.2 : Y)) = 0 := p.2.property
     have h0 : R (J (R (p.2 : Y))) = R 0 := congrArg R hJR
     have h1 : R (J (R (p.2 : Y))) = R (p.2 : Y) := DFunLike.congr_fun hRJ (R (p.2 : Y))
     rwa [h1, map_zero] at h0
@@ -502,9 +506,9 @@ theorem inftyMapCLM_comp (α : Type*) {G : Type*} [NormedAddCommGroup G] [Normed
 normed field $\mathbb{K}$ induced by $e : E \simeq_L[\mathbb{K}] F$. -/
 noncomputable def inftyMapContinuousLinearEquiv (α : Type*) (e : E ≃L[𝕜] F) :
     lp (fun _ : α ↦ E) ⊤ ≃L[𝕜] lp (fun _ : α ↦ F) ⊤ :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (inftyMapCLM α e.toContinuousLinearMap) (inftyMapCLM α e.symm.toContinuousLinearMap)
-    (fun f ↦ by ext a; simp) (fun g ↦ by ext a; simp)
+    (by ext g a; simp) (by ext f a; simp)
 
 theorem inftyMapContinuousLinearEquiv_def (α : Type*) (e : E ≃L[𝕜] F) (f : lp (fun _ : α ↦ E) ⊤) :
     inftyMapContinuousLinearEquiv α e f = inftyMapCLM α e.toContinuousLinearMap f := rfl

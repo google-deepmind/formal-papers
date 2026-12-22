@@ -69,6 +69,11 @@ Rees congruences and quotients of `SubMulAction`s, and binary and indexed amalga
   `SMulCon.exists_strict_chain_perm_bool`, `SubMulAction.exists_nontrivial_reesCon_perm_bool`,
   `MulAction.Amalgam.exists_nontrivial_injective_amalgam`,
   `MulAction.Amalgam.exists_not_injective_inl_of_not_injective_right`.
+
+## References
+
+* Yang Dandan, Victoria Gould, *Coherency for monoids and purity for their acts*,
+  arXiv:2209.01915 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -498,15 +503,15 @@ theorem lift_unique {c : SMulCon S M} {f : M →[S] N} (h : c ≤ SMulCon.ker f)
 `c.Quotient →[S] N`. -/
 def liftEquiv (c : SMulCon S M) :
     {f : M →[S] N // c ≤ SMulCon.ker f} ≃ (c.Quotient →[S] N) where
-  toFun f := c.lift f.1 f.2
+  toFun f := c.lift f.val f.property
   invFun g := ⟨g.comp c.mk', fun _ _ hxy ↦ congrArg g (c.eq_iff.mpr hxy)⟩
-  left_inv f := Subtype.ext (c.lift_comp_mk' f.1 f.2)
+  left_inv f := Subtype.ext (c.lift_comp_mk' f.val f.property)
   right_inv g := (lift_unique (f := g.comp c.mk')
     (fun _ _ hxy ↦ congrArg g (c.eq_iff.mpr hxy)) g rfl).symm
 /-- Applying `c.liftEquiv` on `f` evaluates `c.lift f.1 f.2`. -/
 @[simp, grind =]
 theorem liftEquiv_apply (c : SMulCon S M) (f : {f : M →[S] N // c ≤ SMulCon.ker f}) :
-    (c.liftEquiv f : c.Quotient →[S] N) = c.lift f.1 f.2 := rfl
+    (c.liftEquiv f : c.Quotient →[S] N) = c.lift f.val f.property := rfl
 /-- Applying `c.liftEquiv.symm` precomposes with `c.mk'`. -/
 @[simp, grind =] theorem coe_liftEquiv_symm_apply (c : SMulCon S M) (g : c.Quotient →[S] N) :
     ((c.liftEquiv.symm g : {f : M →[S] N // c ≤ SMulCon.ker f}) : M →[S] N) = g.comp c.mk' := rfl
@@ -680,7 +685,7 @@ theorem reesLift_mk' (p : SubMulAction S M) (f : M →[S] N) (hf : ∀ x ∈ p, 
 def reesLiftEquiv (p : SubMulAction S M) :
     (p.reesCon.Quotient →[S] N) ≃ {f : M →[S] N // ∀ x ∈ p, ∀ y ∈ p, f x = f y} where
   toFun g := ⟨g.comp p.reesCon.mk', fun _ hx _ hy ↦ congrArg g (reesCon_mk'_eq_of_mem hx hy)⟩
-  invFun f := p.reesLift f.1 f.2
+  invFun f := p.reesLift f.val f.property
   left_inv _ := SMulCon.hom_ext rfl
   right_inv _ := Subtype.ext (MulActionHom.ext fun _ ↦ rfl)
 /-- Applying `p.reesLiftEquiv` precomposes with `p.reesCon.mk'`. -/
@@ -691,15 +696,16 @@ theorem coe_reesLiftEquiv_apply (p : SubMulAction S M) (g : p.reesCon.Quotient �
 /-- Applying `p.reesLiftEquiv.symm` evaluates `p.reesLift`. -/
 @[simp, grind =] theorem reesLiftEquiv_symm_apply (p : SubMulAction S M)
     (f : {f : M →[S] N // ∀ x ∈ p, ∀ y ∈ p, f x = f y}) :
-    p.reesLiftEquiv.symm f = p.reesLift f.1 f.2 := rfl
+    p.reesLiftEquiv.symm f = p.reesLift f.val f.property := rfl
 private noncomputable def reesQuotientEquivOption (p : SubMulAction S M)
     (hp : (p : Set M).Nonempty) : Option ((p : Set M)ᶜ : Set M) ≃ p.reesCon.Quotient :=
-  Equiv.ofBijective (fun o ↦ o.elim (p.reesZero hp) fun x ↦ p.reesCon.mk' x.1)
+  Equiv.ofBijective (fun o ↦ o.elim (p.reesZero hp) fun x ↦ p.reesCon.mk' x.val)
     ⟨fun a b h ↦ match a, b with
       | none, none => rfl
-      | none, some y => (y.2 ((reesCon_mk'_eq_reesZero_iff hp).mp h.symm)).elim
-      | some x, none => (x.2 ((reesCon_mk'_eq_reesZero_iff hp).mp h)).elim
-      | some x, some _ => congrArg some (Subtype.ext ((reesCon_mk'_eq_iff_of_notMem x.2).mp h)),
+      | none, some y => (y.property ((reesCon_mk'_eq_reesZero_iff hp).mp h.symm)).elim
+      | some x, none => (x.property ((reesCon_mk'_eq_reesZero_iff hp).mp h)).elim
+      | some x, some _ => congrArg some (Subtype.ext
+          ((reesCon_mk'_eq_iff_of_notMem x.property).mp h)),
      fun q ↦ q.inductionOn fun x ↦ (Classical.em (x ∈ p)).elim
        (fun hx ↦ ⟨none, (reesCon_mk'_eq_reesZero_of_mem hp hx).symm⟩)
        fun hx ↦ ⟨some ⟨x, hx⟩, rfl⟩⟩
@@ -779,7 +785,7 @@ congruences on `c.Quotient` and scalar congruences on `M` containing `c`. -/
 def correspondenceOrderIso (c : SMulCon S M) : SMulCon S c.Quotient ≃o Set.Ici c where
   toFun e := ⟨SMulCon.comap c.mk' e, fun _ _ hxy ↦ by
     change e (c.mk' _) (c.mk' _); rw [c.eq_iff.mpr hxy]⟩
-  invFun d := quotientCon d.2
+  invFun d := quotientCon d.property
   left_inv e := ext fun q₁ q₂ ↦ SMulCon.Quotient.inductionOn₂ q₁ q₂ fun _ _ ↦ Iff.rfl
   right_inv _ := Subtype.ext rfl
   map_rel_iff' {e₁ e₂} :=
@@ -791,7 +797,7 @@ theorem coe_correspondenceOrderIso_apply (c : SMulCon S M) (e : SMulCon S c.Quot
     (correspondenceOrderIso c e : SMulCon S M) = SMulCon.comap c.mk' e := rfl
 /-- Evaluating `(correspondenceOrderIso c).symm` on `d : Set.Ici c` yields `quotientCon d.2`. -/
 @[simp, grind =] theorem correspondenceOrderIso_symm_apply (c : SMulCon S M) (d : Set.Ici c) :
-    (correspondenceOrderIso c).symm d = quotientCon d.2 := rfl
+    (correspondenceOrderIso c).symm d = quotientCon d.property := rfl
 /-- The `c`-saturation of `p : SubMulAction S M`, consisting of all `x : M` congruent modulo `c` to
 some element of `p`. -/
 def saturation (c : SMulCon S M) (p : SubMulAction S M) : SubMulAction S M where
@@ -830,7 +836,8 @@ noncomputable def quotientComapSubtypeEquivMapMk' (c : SMulCon S M) (p : SubMulA
     (SMulCon.comap p.subtype c).Quotient ≃[S] p.map c.mk' :=
   MulActionEquiv.ofBijective
     ((SMulCon.comap p.subtype c).lift
-      (SubMulAction.codRestrict (p.map c.mk') (c.mk'.comp p.subtype) fun x ↦ ⟨x.1, x.2, rfl⟩)
+      (SubMulAction.codRestrict (p.map c.mk')
+          (c.mk'.comp p.subtype) fun x ↦ ⟨x.val, x.property, rfl⟩)
       fun _ _ h ↦ Subtype.ext (c.eq_iff.mpr h))
     ⟨fun q₁ q₂ ↦ SMulCon.Quotient.inductionOn₂ q₁ q₂ fun _ _ h ↦
         (SMulCon.comap p.subtype c).eq_iff.mpr (c.eq_iff.mp (congrArg Subtype.val h)),
@@ -840,7 +847,7 @@ noncomputable def quotientComapSubtypeEquivMapMk' (c : SMulCon S M) (p : SubMulA
 @[simp, grind =]
 theorem coe_quotientComapSubtypeEquivMapMk'_mk' (c : SMulCon S M) (p : SubMulAction S M) (x : p) :
     (quotientComapSubtypeEquivMapMk' c p ((SMulCon.comap p.subtype c).mk' x) : c.Quotient) =
-      c.mk' x.1 := rfl
+      c.mk' x.val := rfl
 /-- **Second (Diamond) Isomorphism Theorem for `S`-acts** (quotient image to saturated sub-act
 quotient): `p.map c.mk' ≃[S] (SMulCon.comap (c.saturation p).subtype c).Quotient`. -/
 noncomputable def mapMk'EquivQuotientComapSaturation (c : SMulCon S M) (p : SubMulAction S M) :
@@ -848,7 +855,7 @@ noncomputable def mapMk'EquivQuotientComapSaturation (c : SMulCon S M) (p : SubM
   MulActionEquiv.symm <| MulActionEquiv.ofBijective
     ((SMulCon.comap (c.saturation p).subtype c).lift
       (SubMulAction.codRestrict (p.map c.mk') (c.mk'.comp (c.saturation p).subtype)
-        fun x ↦ let ⟨y, hy, hxy⟩ := x.2; ⟨y, hy, c.eq_iff.mpr (c.symm hxy)⟩)
+        fun x ↦ let ⟨y, hy, hxy⟩ := x.property; ⟨y, hy, c.eq_iff.mpr (c.symm hxy)⟩)
       fun _ _ h ↦ Subtype.ext (c.eq_iff.mpr h))
     ⟨fun q₁ q₂ ↦ SMulCon.Quotient.inductionOn₂ q₁ q₂ fun _ _ h ↦
         (SMulCon.comap (c.saturation p).subtype c).eq_iff.mpr
@@ -861,7 +868,7 @@ noncomputable def mapMk'EquivQuotientComapSaturation (c : SMulCon S M) (p : SubM
 theorem coe_mapMk'EquivQuotientComapSaturation_symm_mk' (c : SMulCon S M) (p : SubMulAction S M)
     (x : c.saturation p) :
     ((mapMk'EquivQuotientComapSaturation c p).symm
-      ((SMulCon.comap (c.saturation p).subtype c).mk' x) : c.Quotient) = c.mk' x.1 := by
+      ((SMulCon.comap (c.saturation p).subtype c).mk' x) : c.Quotient) = c.mk' x.val := by
   rw [mapMk'EquivQuotientComapSaturation, MulActionEquiv.symm_symm]
   rfl
 /-- Evaluating `mapMk'EquivQuotientComapSaturation c p` on `⟨c.mk' x, hx'⟩` for `hx : x ∈ p` yields
@@ -884,12 +891,13 @@ noncomputable def diamondEquiv (c : SMulCon S M) (p : SubMulAction S M) :
 `c.saturation p`. -/
 @[simp, grind =] theorem diamondEquiv_mk' (c : SMulCon S M) (p : SubMulAction S M) (x : p) :
     diamondEquiv c p ((SMulCon.comap p.subtype c).mk' x) =
-      (SMulCon.comap (c.saturation p).subtype c).mk' ⟨x.1, c.le_saturation p x.2⟩ := by
+      (SMulCon.comap (c.saturation p).subtype c).mk' ⟨x.val, c.le_saturation p x.property⟩ := by
   rw [diamondEquiv, MulActionEquiv.trans_apply]
   have heq : quotientComapSubtypeEquivMapMk' c p ((SMulCon.comap p.subtype c).mk' x) =
-      ⟨c.mk' x.1, x.1, x.2, rfl⟩ := Subtype.ext (coe_quotientComapSubtypeEquivMapMk'_mk' c p x)
+      ⟨c.mk' x.val, x.val, x.property, rfl⟩ :=
+          Subtype.ext (coe_quotientComapSubtypeEquivMapMk'_mk' c p x)
   rw [heq]
-  exact mapMk'EquivQuotientComapSaturation_apply_of_mem c p x.2 ⟨x.1, x.2, rfl⟩
+  exact mapMk'EquivQuotientComapSaturation_apply_of_mem c p x.property ⟨x.val, x.property, rfl⟩
 
 end SecondAndThirdIso
 
@@ -1060,16 +1068,16 @@ theorem desc_def {f : U →[S] A} {g : U →[S] B} (φ : A →[S] X) (ψ : B →
 equivariant maps `Amalgam f g →[S] X`. -/
 def descEquiv (f : U →[S] A) (g : U →[S] B) :
     {p : (A →[S] X) × (B →[S] X) // p.1.comp f = p.2.comp g} ≃ (Amalgam f g →[S] X) where
-  toFun p := desc p.1.1 p.1.2 p.2
+  toFun p := desc p.val.1 p.val.2 p.property
   invFun k := ⟨(k.comp (inl f g), k.comp (inr f g)),
     MulActionHom.ext fun u ↦ congrArg k (inl_apply_eq_inr_apply f g u)⟩
-  left_inv p := Subtype.ext (Prod.ext (desc_comp_inl p.1.1 p.1.2 p.2)
-    (desc_comp_inr p.1.1 p.1.2 p.2))
+  left_inv p := Subtype.ext (Prod.ext (desc_comp_inl p.val.1 p.val.2 p.property)
+    (desc_comp_inr p.val.1 p.val.2 p.property))
   right_inv _ := hom_ext rfl rfl
 /-- Applying `Amalgam.descEquiv` evaluates `Amalgam.desc`. -/
 @[simp, grind =] theorem descEquiv_apply (f : U →[S] A) (g : U →[S] B)
     (p : {p : (A →[S] X) × (B →[S] X) // p.1.comp f = p.2.comp g}) :
-    (descEquiv f g p : Amalgam f g →[S] X) = desc p.1.1 p.1.2 p.2 := rfl
+    (descEquiv f g p : Amalgam f g →[S] X) = desc p.val.1 p.val.2 p.property := rfl
 /-- Applying `(Amalgam.descEquiv f g).symm` restricts along `(inl f g, inr f g)`. -/
 @[simp, grind =]
 theorem coe_descEquiv_symm_apply (f : U →[S] A) (g : U →[S] B) (k : Amalgam f g →[S] X) :
@@ -1291,15 +1299,15 @@ theorem desc_def {f : ∀ i, U →[S] A i} (g : ∀ i, A i →[S] X)
 def descEquiv (f : ∀ i, U →[S] A i) :
     {g : ∀ i, A i →[S] X // ∀ i j : ι, (g i).comp (f i) = (g j).comp (f j)} ≃
       (IndexedAmalgam f →[S] X) where
-  toFun g := desc g.1 g.2
+  toFun g := desc g.val g.property
   invFun k := ⟨fun i ↦ k.comp (mk f i),
     fun i j ↦ MulActionHom.ext fun u ↦ congrArg k (mk_apply_eq f i j u)⟩
-  left_inv g := Subtype.ext (funext fun i ↦ desc_comp_mk g.1 g.2 i)
+  left_inv g := Subtype.ext (funext fun i ↦ desc_comp_mk g.val g.property i)
   right_inv _ := hom_ext fun _ ↦ rfl
 /-- Applying `IndexedAmalgam.descEquiv` evaluates `IndexedAmalgam.desc`. -/
 @[simp, grind =] theorem descEquiv_apply (f : ∀ i, U →[S] A i)
     (g : {g : ∀ i, A i →[S] X // ∀ i j : ι, (g i).comp (f i) = (g j).comp (f j)}) :
-    (descEquiv f g : IndexedAmalgam f →[S] X) = desc g.1 g.2 := rfl
+    (descEquiv f g : IndexedAmalgam f →[S] X) = desc g.val g.property := rfl
 /-- Applying `(IndexedAmalgam.descEquiv f).symm` restricts along each leg `mk f i`. -/
 @[simp, grind =]
 theorem coe_descEquiv_symm_apply (f : ∀ i, U →[S] A i) (k : IndexedAmalgam f →[S] X) (i : ι) :
@@ -1409,7 +1417,7 @@ theorem SubMulAction.exists_nontrivial_reesCon_perm_bool :
     have hcardM : Nat.card (Bool ⊕ Unit) = 3 := by
       rw [Nat.card_sum, hbool, Nat.card_unique (α := Unit)]
     have hp_equiv : p ≃ Bool :=
-      { toFun := fun x ↦ match x.1 with | Sum.inl b => b | Sum.inr () => false
+      { toFun := fun x ↦ match x.val with | Sum.inl b => b | Sum.inr () => false
         invFun := fun b ↦ ⟨Sum.inl b, b, rfl⟩
         left_inv := fun ⟨x, hx⟩ ↦ by rcases hx with ⟨b, rfl⟩; rfl
         right_inv := fun _ ↦ rfl }

@@ -67,22 +67,22 @@ section CarriersAndDiagonalEmbeddings
 \mathcal{S}_n(\mathbb{R})$. -/
 noncomputable def selfAdjointEigenvalues {n : ℕ}
     (A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) : Fin n → ℝ :=
-  fun i ↦ (isHermitian_iff_isSelfAdjoint.mpr A.2).eigenvalues₀
+  fun i ↦ (isHermitian_iff_isSelfAdjoint.mpr A.property).eigenvalues₀
     (Fin.cast (Fintype.card_fin n).symm i)
 
 theorem selfAdjointEigenvalues_def {n : ℕ} (A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) :
-    selfAdjointEigenvalues A = fun i ↦ (isHermitian_iff_isSelfAdjoint.mpr A.2).eigenvalues₀
+    selfAdjointEigenvalues A = fun i ↦ (isHermitian_iff_isSelfAdjoint.mpr A.property).eigenvalues₀
       (Fin.cast (Fintype.card_fin n).symm i) := by rfl
 
 @[simp, grind =] theorem selfAdjointEigenvalues_apply {n : ℕ}
     (A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) (i : Fin n) :
-    selfAdjointEigenvalues A i = (isHermitian_iff_isSelfAdjoint.mpr A.2).eigenvalues₀
+    selfAdjointEigenvalues A i = (isHermitian_iff_isSelfAdjoint.mpr A.property).eigenvalues₀
       (Fin.cast (Fintype.card_fin n).symm i) := by rfl
 
 /-- The ordered eigenvalue vector `selfAdjointEigenvalues A` is nonincreasing (`Antitone`). -/
 theorem antitone_selfAdjointEigenvalues {n : ℕ} (A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) :
     Antitone (selfAdjointEigenvalues A) :=
-  fun _ _ hij ↦ (isHermitian_iff_isSelfAdjoint.mpr A.2).eigenvalues₀_antitone hij
+  fun _ _ hij ↦ (isHermitian_iff_isSelfAdjoint.mpr A.property).eigenvalues₀_antitone hij
 
 @[simp, grind =] theorem selfAdjointEigenvalues_zero (n : ℕ) :
     selfAdjointEigenvalues (0 : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) = 0 := by
@@ -97,7 +97,8 @@ theorem antitone_selfAdjointEigenvalues {n : ℕ} (A : selfAdjoint (Matrix (Fin 
     Continuous (selfAdjointEigenvalues (n := n)) :=
   continuous_pi fun i ↦ ((continuous_apply (Fin.cast (Fintype.card_fin n).symm i)).comp
     (continuous_eigenvalues₀ (n := Fin n) (𝕜 := ℝ))).comp
-    (Continuous.subtype_mk continuous_subtype_val fun A ↦ isHermitian_iff_isSelfAdjoint.mpr A.2)
+    (Continuous.subtype_mk continuous_subtypeVal fun A ↦
+      isHermitian_iff_isSelfAdjoint.mpr A.property)
 
 /-- The continuous $\mathbb{R}$-linear diagonal embedding into $\mathcal{S}_n(\mathbb{R})$. -/
 noncomputable def diagSelfAdjointCLM (n : ℕ) :
@@ -123,7 +124,7 @@ private noncomputable def eigIdxPerm (n : ℕ) : Equiv.Perm (Fin n) :=
 
 private lemma isHermitian_eigenvalues_eq_comp {n : ℕ}
     (A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) :
-    (isHermitian_iff_isSelfAdjoint.mpr A.2).eigenvalues =
+    (isHermitian_iff_isSelfAdjoint.mpr A.property).eigenvalues =
       selfAdjointEigenvalues A ∘ eigIdxPerm n := by
   ext i; simp only [IsHermitian.eigenvalues, selfAdjointEigenvalues_apply, eigIdxPerm,
     Function.comp_apply, Equiv.trans_apply, finCongr_apply]; congr 1
@@ -134,7 +135,8 @@ theorem selfAdjointEigenvalues_eq_iff_charpoly_eq {n : ℕ}
     (A B : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) :
     selfAdjointEigenvalues A = selfAdjointEigenvalues B ↔
       (A : Matrix (Fin n) (Fin n) ℝ).charpoly = (B : Matrix (Fin n) (Fin n) ℝ).charpoly := by
-  let hA := isHermitian_iff_isSelfAdjoint.mpr A.2; let hB := isHermitian_iff_isSelfAdjoint.mpr B.2
+  let hA := isHermitian_iff_isSelfAdjoint.mpr A.property; let hB :=
+    isHermitian_iff_isSelfAdjoint.mpr B.property
   rw [← hA.eigenvalues_eq_eigenvalues_iff hB, isHermitian_eigenvalues_eq_comp A,
     isHermitian_eigenvalues_eq_comp B]
   exact ⟨fun h ↦ by rw [h], fun h ↦ funext fun i ↦ by
@@ -145,7 +147,7 @@ theorem selfAdjointEigenvalues_eq_iff_charpoly_eq {n : ℕ}
 theorem prod_selfAdjointEigenvalues {n : ℕ}
     (A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) :
     ∏ i : Fin n, selfAdjointEigenvalues A i = (A : Matrix (Fin n) (Fin n) ℝ).det := by
-  have hd := (isHermitian_iff_isSelfAdjoint.mpr A.2).det_eq_prod_eigenvalues
+  have hd := (isHermitian_iff_isSelfAdjoint.mpr A.property).det_eq_prod_eigenvalues
   simp only [isHermitian_eigenvalues_eq_comp A, Function.comp_apply, RCLike.ofReal_real_eq_id,
     id_eq] at hd
   rw [Equiv.prod_comp (eigIdxPerm n) (selfAdjointEigenvalues A)] at hd
@@ -165,7 +167,8 @@ coincide with $x$. -/
 theorem selfAdjointEigenvalues_diagSelfAdjointCLM_of_antitone {n : ℕ} {x : Fin n → ℝ}
     (hx : Antitone x) : selfAdjointEigenvalues (diagSelfAdjointCLM n x) = x := by
   let D := diagSelfAdjointCLM n x
-  have hD : (D : Matrix (Fin n) (Fin n) ℝ).IsHermitian := isHermitian_iff_isSelfAdjoint.mpr D.2
+  have hD : (D : Matrix (Fin n) (Fin n) ℝ).IsHermitian :=
+    isHermitian_iff_isSelfAdjoint.mpr D.property
   have hroots : (D : Matrix (Fin n) (Fin n) ℝ).charpoly.roots = Multiset.map x Finset.univ.val := by
     rw [coe_diagSelfAdjointCLM, Matrix.charpoly_diagonal, Polynomial.roots_prod]
     · simp
@@ -350,7 +353,7 @@ theorem contDiff_selfAdjointEigenvalues_of_le_one {n : ℕ} (hn : n ≤ 1) {p : 
   let diagExtract : selfAdjoint (Matrix (Fin n) (Fin n) ℝ) →L[ℝ] (Fin n → ℝ) :=
     { toFun := fun A i ↦ (A : Matrix (Fin n) (Fin n) ℝ) i i, map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl, cont := continuous_pi fun i ↦
-        (continuous_apply i).comp ((continuous_apply i).comp continuous_subtype_val) }
+        (continuous_apply i).comp ((continuous_apply i).comp continuous_subtypeVal) }
   rw [show selfAdjointEigenvalues (n := n) = diagExtract from
     funext fun A ↦ funext (selfAdjointEigenvalues_eq_diag_of_le_one hn A)]
   exact diagExtract.contDiff
@@ -391,7 +394,7 @@ private lemma exists_orth_diag_selfAdjointEigenvalues {n : ℕ}
     (A : selfAdjoint (Matrix (Fin n) (Fin n) ℝ)) :
     ∃ U : Matrix (Fin n) (Fin n) ℝ, U * Uᵀ = 1 ∧ Uᵀ * U = 1 ∧
       (A : Matrix (Fin n) (Fin n) ℝ) = U * Matrix.diagonal (selfAdjointEigenvalues A) * Uᵀ := by
-  let hA := isHermitian_iff_isSelfAdjoint.mpr A.2
+  let hA := isHermitian_iff_isSelfAdjoint.mpr A.property
   let W : Matrix (Fin n) (Fin n) ℝ := hA.eigenvectorUnitary
   have hWWt : W * Wᵀ = 1 := by
     simpa [W, star_eq_conjTranspose] using Unitary.coe_mul_star_self hA.eigenvectorUnitary
@@ -457,14 +460,14 @@ theorem contDiffAt_of_comp_selfAdjointEigenvalues {n : ℕ} {p : WithTop ℕ∞}
         change U₀ * Matrix.diagonal (r • x) * U₀ᵀ = r • (U₀ * Matrix.diagonal x * U₀ᵀ)
         rw [Matrix.diagonal_smul, Matrix.mul_smul, Matrix.smul_mul]
       cont := Continuous.subtype_mk ((continuous_const.matrix_mul
-        (continuous_subtype_val.comp (diagSelfAdjointCLM n).continuous)).matrix_mul
+        (continuous_subtypeVal.comp (diagSelfAdjointCLM n).continuous)).matrix_mul
         continuous_const) _ }
   have hLx₀ : L (selfAdjointEigenvalues A₀) = A₀ := Subtype.ext hA₀_eq.symm
   have hL_eig (x : Fin n → ℝ) :
       selfAdjointEigenvalues (L x) = x ∘ Tuple.sort (OrderDual.toDual ∘ x) := by
     let σx : Equiv.Perm (Fin n) := Tuple.sort (OrderDual.toDual ∘ x)
     calc selfAdjointEigenvalues (L x) = selfAdjointEigenvalues (diagSelfAdjointCLM n x) :=
-          selfAdjointEigenvalues_orthConj hU₀tU₀ (diagSelfAdjointCLM n x) (L x).2
+          selfAdjointEigenvalues_orthConj hU₀tU₀ (diagSelfAdjointCLM n x) (L x).property
       _ = selfAdjointEigenvalues (diagSelfAdjointCLM n (x ∘ σx)) :=
           (selfAdjointEigenvalues_diagSelfAdjointCLM_perm σx x).symm
       _ = x ∘ σx := selfAdjointEigenvalues_diagSelfAdjointCLM_of_antitone
@@ -521,7 +524,7 @@ theorem exists_orth_mul_rectDiagCLM_singularValueVec {n m : ℕ} (hmn : m ≤ n)
       hcol_inner]
     by_cases hkk : (⟨k₁, hm₁, hne₁⟩ : S) = ⟨k₂, hm₂, hne₂⟩
     · have hfin : (⟨k₁.val, hm₁⟩ : Fin m) = ⟨k₂.val, hm₂⟩ :=
-        Fin.ext (congr_arg (fun a : S ↦ a.1.val) hkk)
+        Fin.ext (congr_arg (fun a : S ↦ a.val.val) hkk)
       simp only [hkk, hfin, ↓reduceIte, sq]; exact div_self (mul_ne_zero hne₂ hne₂)
     · simp [hkk, show (⟨k₁.val, hm₁⟩ : Fin m) ≠ ⟨k₂.val, hm₂⟩ from fun h ↦
         hkk (Subtype.ext (Fin.ext (congr_arg (Fin.val : Fin m → ℕ) h)))]

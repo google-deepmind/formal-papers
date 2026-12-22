@@ -50,6 +50,8 @@ Markov chains, proved under standard Lean axioms (`propext`, `Classical.choice`,
   The Annals of Mathematical Statistics, 1951, `doi:10.1214/aoms/1177729694`.
 - Tobias Fritz, *A synthetic approach to Markov kernels, conditional independence and theorems on
   sufficient statistics*, Advances in Mathematics, 2020, `doi:10.1016/j.aim.2020.107239`.
+* Zhuo Ouyang, Kaiwen Hu, Qi Zhang, Yifei Wang, Yisen Wang, *Projection Head is Secretly an
+  Information Bottleneck*, arXiv:2503.00507 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -35,6 +35,11 @@ under `RiemannHypothesis`.
 * `RiemannZeta.DerivativeMoments.sum_Ioc_norm_dirichletPoly_sq_le`:
   conditional univariate discrete Dirichlet polynomial mean-value inequality over `T < γ ≤ 2T`
   under `RiemannHypothesis`.
+
+## References
+
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -349,7 +354,7 @@ theorem steinhaus_bivariate_integral_eq (U V : ℕ) (d : ℕ → ℕ → ℂ) :
       fun x : ℕ → Circle ↦ ‖(∑ γ ∈ S_dual, c γ • PontryaginDual.toContinuousMap γ :
         C(ℕ → Circle, ℂ)) x‖ ^ 2 := by
     ext x; rw [hsum_eq x]; congr 2
-    simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply,
+    simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply,
       PontryaginDual.toContinuousMap_apply, smul_eq_mul, S_dual]
     rw [Finset.sum_image hψ_inj]
     exact Finset.sum_congr rfl fun q hq ↦ by rw [hc_apply q hq]
@@ -416,8 +421,8 @@ private lemma bivariate_zero_sum_eq_reduced {U V : ℕ} (d : ℕ → ℕ → ℂ
   have hg := Nat.gcd_pos_of_pos_left uv.2 hu1
   have hcpow_mul : ∀ (m : ℕ) (s : ℂ),
       ((m * g : ℕ) : ℂ) ^ s = (m : ℂ) ^ s * (g : ℂ) ^ s := fun m s ↦ by
-    push_cast; rw [← Complex.ofReal_natCast m, ← Complex.ofReal_natCast g]
-    exact Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg m) (Nat.cast_nonneg g) s
+    push_cast; rw [← Complex.ofReal_natCast m]
+    exact Complex.ofReal_mul_cpow (Nat.cast_nonneg m) (g : ℂ) s
   have hu_pow : (uv.1 : ℂ) ^ (-(t : ℂ) * Complex.I) =
       (q.1 : ℂ) ^ (-(t : ℂ) * Complex.I) * (g : ℂ) ^ (-(t : ℂ) * Complex.I) := by
     rw [hu_eq, hcpow_mul]

@@ -42,6 +42,11 @@ join-irreducible elements in finite bounded distributive lattices:
 - `Combinatorics.infIrredEquivSupIrred`, `Combinatorics.natCard_infIrred_eq_natCard_supIrred`,
   `Combinatorics.card_infIrred_eq_card_supIrred`: equinumerosity of meet- and join-irreducible
   elements in finite bounded distributive lattices.
+
+## References
+
+* Nathanaël Hassler, *A bijection between edges of the Turán graph and irreducible elements in
+  the dominance order lattice*, arXiv:2601.20590 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,7 +94,7 @@ theorem toComposition_injective {n p : ℕ} :
 def subtypeEquiv (n p : ℕ) :
     BoundedComposition n p ≃ {c : Composition n // ∀ {b : ℕ}, b ∈ c.blocks → b ≤ p} where
   toFun c := ⟨c.toComposition, c.blocks_le⟩
-  invFun c := ⟨c.1, c.2⟩
+  invFun c := ⟨c.val, c.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -372,15 +377,15 @@ private theorem lower_fin_card_iff {n : ℕ} {P : Fin n → Prop} [DecidablePred
 private theorem sum_take_ofFn_sub {n m : ℕ} (hm : m ≤ n) (s : Fin (n + 1) → ℕ)
     (hmono : Monotone s) (k : ℕ) (hk : k ≤ m) :
     ((List.ofFn fun i : Fin m ↦
-        s ⟨i.1 + 1, by omega⟩ - s ⟨i.1, by omega⟩).take k).sum =
+        s ⟨i.val + 1, by omega⟩ - s ⟨i.val, by omega⟩).take k).sum =
       s ⟨k, by omega⟩ - s 0 := by
   induction k with
   | zero => simp
   | succ k ih =>
     have hk_m : k < m := hk
     have htake :
-        (List.ofFn fun i : Fin m ↦ s ⟨i.1 + 1, by omega⟩ - s ⟨i.1, by omega⟩).take (k + 1) =
-          (List.ofFn fun i : Fin m ↦ s ⟨i.1 + 1, by omega⟩ - s ⟨i.1, by omega⟩).take k ++
+        (List.ofFn fun i : Fin m ↦ s ⟨i.val + 1, by omega⟩ - s ⟨i.val, by omega⟩).take (k + 1) =
+          (List.ofFn fun i : Fin m ↦ s ⟨i.val + 1, by omega⟩ - s ⟨i.val, by omega⟩).take k ++
             [s ⟨k + 1, by omega⟩ - s ⟨k, by omega⟩] := by
       rw [List.take_succ_eq_append_getElem (by simpa)]
       simp [List.getElem_ofFn]
@@ -428,7 +433,7 @@ def ofPrefixSums {n p : ℕ} (s : Fin (n + 1) → ℕ) (h0 : s 0 = 0)
   let hm_le : m ≤ n := by
     simpa [m] using Finset.card_filter_le (Finset.univ : Finset (Fin n)) _
   let blocks : List ℕ :=
-    List.ofFn fun i : Fin m ↦ s ⟨i.1 + 1, by omega⟩ - s ⟨i.1, by omega⟩
+    List.ofFn fun i : Fin m ↦ s ⟨i.val + 1, by omega⟩ - s ⟨i.val, by omega⟩
   ofList n p blocks
     (fun b hb ↦ by
       rw [List.mem_ofFn'] at hb
@@ -685,9 +690,9 @@ namespace Combinatorics
 $F_0^p = 1$ and $F_n^p = \sum_{i=1}^{\min(p, n)} F_{n-i}^p$ for $n \ge 1$. -/
 def generalizedFib (p : ℕ) : ℕ → ℕ
   | 0 => 1
-  | n + 1 => ∑ i ∈ (Finset.Icc 1 (min p (n + 1))).attach, generalizedFib p (n + 1 - i.1)
+  | n + 1 => ∑ i ∈ (Finset.Icc 1 (min p (n + 1))).attach, generalizedFib p (n + 1 - i.val)
 decreasing_by
-  have := Finset.mem_Icc.mp i.2
+  have := Finset.mem_Icc.mp i.property
   omega
 
 /-- Base case `F_0^p = 1` of the generalized $p$-Fibonacci sequence. -/
@@ -771,7 +776,7 @@ theorem card_boundedComposition (n p : ℕ) :
       rw [Fintype.card_unique, generalizedFib_zero]
     | succ n =>
       let e : BoundedComposition (n + 1) p ≃
-          Σ i : Finset.Icc 1 (min p (n + 1)), BoundedComposition (n + 1 - i.1) p :=
+          Σ i : Finset.Icc 1 (min p (n + 1)), BoundedComposition (n + 1 - i.val) p :=
         { toFun := fun c ↦
             let hpos : 0 < c.toComposition.length :=
               c.toComposition.length_pos_of_pos (Nat.succ_pos n)
@@ -792,8 +797,8 @@ theorem card_boundedComposition (n p : ℕ) :
               (fun b hb ↦ c.blocks_le (List.mem_of_mem_tail hb))
               (by omega)⟩
           invFun := fun ⟨i, c'⟩ ↦
-            have hi' := Finset.mem_Icc.mp i.2
-            have hi_le_n : i.1 ≤ n + 1 := hi'.2.trans (min_le_right _ _)
+            have hi' := Finset.mem_Icc.mp i.property
+            have hi_le_n : i.val ≤ n + 1 := hi'.2.trans (min_le_right _ _)
             (c'.cons (by omega) (le_trans hi'.2 (min_le_left _ _))).cast (by omega)
           left_inv := fun c ↦ by
             refine BoundedComposition.ext_blocks ?_
@@ -806,16 +811,16 @@ theorem card_boundedComposition (n p : ℕ) :
             obtain ⟨a, t, ht⟩ := List.exists_cons_of_ne_nil hne
             simp [ht]
           right_inv := fun ⟨i, c'⟩ ↦ by
-            have hi' := Finset.mem_Icc.mp i.2
-            have hi_le_n : i.1 ≤ n + 1 := hi'.2.trans (min_le_right _ _)
+            have hi' := Finset.mem_Icc.mp i.property
+            have hi_le_n : i.val ≤ n + 1 := hi'.2.trans (min_le_right _ _)
             refine Sigma.ext (Subtype.ext ?_) ?_
             · simp
             · refine heq_of_blocks_eq (by simp) (by simp) }
       rw [Fintype.card_congr e, Fintype.card_sigma, generalizedFib_succ]
       rw [← Finset.sum_coe_sort (Finset.Icc 1 (min p (n + 1)))]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hi' := Finset.mem_Icc.mp i.2
-      exact ih (n + 1 - i.1) (by omega)
+      have hi' := Finset.mem_Icc.mp i.property
+      exact ih (n + 1 - i.val) (by omega)
 
 end
 
@@ -852,8 +857,8 @@ noncomputable def infIrredEquivSupIrred (L : Type*) [DistribLattice L] [BoundedO
   let e₂ : {I : LowerSet P // InfIrred I} ≃o {J : (LowerSet Pᵒᵈ)ᵒᵈ // InfIrred J} :=
     complDual.infIrredCongr
   let e₃ : {J : (LowerSet Pᵒᵈ)ᵒᵈ // InfIrred J} ≃ {K : LowerSet Pᵒᵈ // SupIrred K} :=
-    { toFun := fun J ↦ ⟨OrderDual.ofDual J.1, supIrred_ofDual.mpr J.2⟩
-      invFun := fun K ↦ ⟨OrderDual.toDual K.1, infIrred_toDual.mpr K.2⟩
+    { toFun := fun J ↦ ⟨OrderDual.ofDual J.val, supIrred_ofDual.mpr J.property⟩
+      invFun := fun K ↦ ⟨OrderDual.toDual K.val, infIrred_toDual.mpr K.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let e₄ : {K : LowerSet Pᵒᵈ // SupIrred K} ≃ Pᵒᵈ :=

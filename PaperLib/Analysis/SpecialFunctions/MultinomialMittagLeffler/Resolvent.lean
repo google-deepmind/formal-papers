@@ -38,6 +38,12 @@ t^{\beta - 1} E_{\mu, \beta}(-c_1 t^{\mu_1}, \dots, -c_m t^{\mu_m})$:
   `Real.homog_add_sum_riemannLiouvilleIntegral_sub_one`,
   `Real.homog_add_sum_riemannLiouvilleIntegral_eq_one`,
   `Real.homog_caputo_ode_of_lt_one`, `Real.homog_caputo_ode_of_eq_one`.
+
+## References
+
+* Natalia Kopteva, Martin Stynes, *A posteriori error analysis for variable-coefficient
+  multiterm time-fractional subdiffusion equations*, arXiv:2202.13357 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

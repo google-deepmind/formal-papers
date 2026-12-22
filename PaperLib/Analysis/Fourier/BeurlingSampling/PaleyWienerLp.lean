@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Fourier.PaleyWienerSampling
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+public import TauCeti.Analysis.Fourier.IntegrableUniqueness
 
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
@@ -56,6 +57,11 @@ $|f(z)| \le C\,e^{2\pi B |\mathrm{Im}\, z|}$.
   $\mathrm{PW}_B^1$ sampling to $\mathrm{PW}_B^p$ uniqueness ($1 \le p$).
 * `MeasureTheory.exists_nonzero_isPaleyWienerLp`, `MeasureTheory.isPaleyWienerSamplingSet_univ`,
   `MeasureTheory.not_isPaleyWienerSamplingSet_empty`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Matthias Wellershoff, *Injectivity of sampled Gabor phase retrieval in spaces with general
+  integrability conditions*, arXiv:2112.10136 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -133,30 +139,6 @@ private lemma fourier_apply_eq_integral_Icc {B : ℝ} {F : ℝ → ℂ}
     push_cast
     ring
   · rw [Set.indicator_of_notMem hmem, hξ (lt_abs_of_not_mem_Icc hmem), smul_zero]
-
-/-- Fourier uniqueness on `L¹(ℝ, ℂ)`: if `G ∈ L¹(ℝ, ℂ)` has `𝓕 G = 0`, then `G = 0` a.e. -/
-theorem Integrable.ae_eq_zero_of_fourier_eq_zero {G : ℝ → ℂ} (hG : Integrable G volume)
-    (hFG : 𝓕 G = 0) : G =ᵐ[volume] 0 := by
-  have hpair : ∀ ψ : 𝓢(ℝ, ℂ), ∫ ξ : ℝ, ψ ξ * G ξ = 0 := fun ψ ↦ by
-    have hinv : 𝓕 (𝓕⁻ ψ) = ψ := FourierTransform.fourier_fourierInv_eq ψ
-    calc ∫ ξ : ℝ, ψ ξ * G ξ
-        = ∫ ξ : ℝ, (𝓕 (𝓕⁻ ψ) ξ) * G ξ := by rw [hinv]
-      _ = ∫ x : ℝ, (𝓕⁻ ψ x) * (𝓕 G x) := integral_fourier_mul_eq_flip hG (𝓕⁻ ψ)
-      _ = 0 := by simp [hFG]
-  have hcont : ∀ (ψ : ℝ → ℝ), ContDiff ℝ (⊤ : ℕ∞) ψ → HasCompactSupport ψ →
-      ∫ ξ : ℝ, ψ ξ • G ξ = 0 := fun ψ hψc hψ ↦ by
-    have h1 : HasCompactSupport (Complex.ofRealCLM ∘ ψ) := hψ.comp_left rfl
-    have h2 : ContDiff ℝ (⊤ : ℕ∞) (Complex.ofRealCLM ∘ ψ) := by fun_prop
-    simpa [Complex.real_smul, HasCompactSupport.toSchwartzMap_toFun] using
-      hpair (h1.toSchwartzMap h2)
-  exact ae_eq_zero_of_integral_contDiff_smul_eq_zero hG.locallyIntegrable hcont
-
-/-- Two integrable functions on `ℝ` with the same Fourier transform agree almost everywhere. -/
-theorem Integrable.ae_eq_of_fourier_eq {F₁ F₂ : ℝ → ℂ}
-    (hF₁ : Integrable F₁ volume) (hF₂ : Integrable F₂ volume)
-    (hF : 𝓕 F₁ = 𝓕 F₂) : F₁ =ᵐ[volume] F₂ := by
-  have hsub : 𝓕 (F₁ - F₂) = 0 := by rw [hF₁.fourier_sub hF₂, hF, sub_self]
-  exact ((hF₁.sub hF₂).ae_eq_zero_of_fourier_eq_zero hsub).mono fun _ hx ↦ sub_eq_zero.mp hx
 
 private lemma integrable_mul_exp_neg_two_pi_I {B : ℝ} {F : ℝ → ℂ}
     (hF : IntegrableOn F (Icc (-B) B) volume) (z : ℂ) :
@@ -300,10 +282,10 @@ theorem IsPaleyWienerLp.add {B : ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) {f g : Tem
   · filter_upwards [hFsupp, hGsupp] with ξ h1 h2 hlt
     simp [h1 hlt, h2 hlt]
   · have hφF : Integrable (fun x : ℝ ↦ 𝓕 φ x * F x) volume := by
-      have h1 := hF1.smul_of_top_left ((𝓕 φ).memLp ⊤)
+      have h1 := hF1.smul_of_top_left ((𝓕 φ).memLp ⊤ ENNReal.top_ne_zero)
       exact h1.congr (.of_forall fun x ↦ mul_comm _ _)
     have hφG : Integrable (fun x : ℝ ↦ 𝓕 φ x * G x) volume := by
-      have h1 := hG1.smul_of_top_left ((𝓕 φ).memLp ⊤)
+      have h1 := hG1.smul_of_top_left ((𝓕 φ).memLp ⊤ ENNReal.top_ne_zero)
       exact h1.congr (.of_forall fun x ↦ mul_comm _ _)
     simp only [add_apply, hFf φ, hGg φ, Pi.add_apply, mul_add]
     exact (integral_add hφF hφG).symm
@@ -661,10 +643,10 @@ theorem paleyWienerRep_add {B : ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p)
   have hG1 : Integrable G volume := integrable_of_memLp_of_ae_eq_zero_gt hp hGp hGsupp
   have hadd_f : ∀ φ : 𝓢(ℝ, ℂ), (f + g) φ = ∫ x : ℝ, (𝓕 φ x) * (F + G) x := fun φ ↦ by
     have hφF : Integrable (fun x : ℝ ↦ 𝓕 φ x * F x) volume := by
-      have h1 := hF1.smul_of_top_left ((𝓕 φ).memLp ⊤)
+      have h1 := hF1.smul_of_top_left ((𝓕 φ).memLp ⊤ ENNReal.top_ne_zero)
       exact h1.congr (.of_forall fun x ↦ mul_comm _ _)
     have hφG : Integrable (fun x : ℝ ↦ 𝓕 φ x * G x) volume := by
-      have h1 := hG1.smul_of_top_left ((𝓕 φ).memLp ⊤)
+      have h1 := hG1.smul_of_top_left ((𝓕 φ).memLp ⊤ ENNReal.top_ne_zero)
       exact h1.congr (.of_forall fun x ↦ mul_comm _ _)
     simp only [add_apply, hFf φ, hGg φ, Pi.add_apply, mul_add]
     exact (integral_add hφF hφG).symm

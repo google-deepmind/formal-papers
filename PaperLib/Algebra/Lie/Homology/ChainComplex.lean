@@ -42,6 +42,11 @@ Heisenberg Lie algebra and the two-dimensional abelian Lie algebra `Fin 2 → k`
   Batten--Moneyhun--Stitzinger upper bound.
 * `LieAlgebra.finrank_secondHomology_fin_two`, `LieAlgebra.jacobiSubmodule_heisenberg_eq_bot`,
   `LieAlgebra.finrank_secondHomology_heisenberg`: concrete dimension and relator witnesses.
+
+## References
+
+* Peyman Niroomand, Francesco G. Russo, *Estimations of the low dimensional homology of Lie
+  algebras with large abelian ideals*, arXiv:1302.6728 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -578,9 +583,9 @@ private noncomputable def sc321Iso : (ceChainComplex R L).sc' 3 2 1 ≅ sc321Con
 private noncomputable def cyclesTwoToSecondHomology :
     LinearMap.ker (sc321Concrete R L).g.hom →ₗ[R] SecondHomology R L where
   toFun w :=
-    let x : ⋀[R]^2 L := w.1
+    let x : ⋀[R]^2 L := w.val
     ⟨GarlandCover.mkQ R L x, by
-      have hx : ceChainDiff R L 1 x = 0 := w.2
+      have hx : ceChainDiff R L 1 x = 0 := w.property
       have hxb : x ∈ LinearMap.ker (exteriorBracket R L) := by
         rw [← ker_ceChainDiff_one, LinearMap.mem_ker]; exact hx
       change GarlandCover.proj R L (GarlandCover.mkQ R L x) = 0
@@ -655,7 +660,7 @@ theorem homologyTwoEquivSecondHomology_homologyπ (c : (ceChainComplex R L).cycl
         (S.moduleCatCyclesIso.hom (ShortComplex.cyclesMap (sc321Iso R L).hom cyc)) :=
     congrArg (· (ShortComplex.cyclesMap (sc321Iso R L).hom cyc))
       (ModuleCat.hom_ext_iff.mp S.π_moduleCatCyclesIso_hom)
-  have h4 : (S.moduleCatCyclesIso.hom (ShortComplex.cyclesMap (sc321Iso R L).hom cyc)).1 =
+  have h4 : (S.moduleCatCyclesIso.hom (ShortComplex.cyclesMap (sc321Iso R L).hom cyc)).val =
       (ceChainComplex R L).iCycles 2 c :=
     (congrArg (· (ShortComplex.cyclesMap (sc321Iso R L).hom cyc))
       (ModuleCat.hom_ext_iff.mp S.moduleCatCyclesIso_hom_i)).trans
@@ -791,7 +796,7 @@ noncomputable def secondHomologyMap (f : L →ₗ⁅R⁆ L') :
 /-- Coercion of `secondHomologyMap f z` to `GarlandCover R L'`. -/
 @[simp, grind =]
 theorem coe_secondHomologyMap (f : L →ₗ⁅R⁆ L') (z : SecondHomology R L) :
-    (secondHomologyMap f z : GarlandCover R L') = garlandCoverMap f z.1 := by
+    (secondHomologyMap f z : GarlandCover R L') = garlandCoverMap f z.val := by
   rw [secondHomologyMap]; rfl
 
 /-- Identity functoriality law for `LieAlgebra.secondHomologyMap`. -/

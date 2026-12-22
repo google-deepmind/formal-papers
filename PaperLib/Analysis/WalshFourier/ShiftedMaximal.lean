@@ -34,6 +34,11 @@ proves their weak-type `(1, 1)` inequalities under standard Lean axioms.
   individual weak-type `(1, 1)` bound with constant `p + 1`.
 * `MeasureTheory.mul_volume_weightedWalshShiftedDyadicMaximal_gt_le`:
   uniform weak-type `(1, 1)` bound for `weightedWalshShiftedDyadicMaximal` with constant `24`.
+
+## References
+
+* Ushangi Goginava, *de la Vallée Poussin Means of Walsh-Fourier Expansions*, arXiv:2605.05135
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -699,13 +704,13 @@ theorem mul_volume_walshShiftedDyadicMaximal_gt_le {p : ℕ} (hp : 1 ≤ p) {h :
       have hunion_vol : volume (⋃ q ∈ C, badShell q) ≤
           ((p + 1 : ℕ) : ℝ≥0∞) * volume (⋃ q ∈ C, unitCZInterval q) := by
         let : Countable C := hC_count.to_subtype
-        have h1 : volume (⋃ q ∈ C, badShell q) ≤ ∑' q : C, volume (badShell q.1) := by
+        have h1 : volume (⋃ q ∈ C, badShell q) ≤ ∑' q : C, volume (badShell q.val) := by
           rw [Set.biUnion_eq_iUnion]
-          exact measure_iUnion_le fun q : C ↦ badShell q.1
-        have h2 : ∑' q : C, volume (badShell q.1) ≤
-            ∑' q : C, ((p + 1 : ℕ) : ℝ≥0∞) * volume (unitCZInterval q.1) :=
-          tsum_le_tsum fun q ↦ hshell_vol q.1 q.2
-        have h3 : (∑' q : C, volume (unitCZInterval q.1)) = volume (⋃ q ∈ C, unitCZInterval q) :=
+          exact measure_iUnion_le fun q : C ↦ badShell q.val
+        have h2 : ∑' q : C, volume (badShell q.val) ≤
+            ∑' q : C, ((p + 1 : ℕ) : ℝ≥0∞) * volume (unitCZInterval q.val) :=
+          tsum_le_tsum fun q ↦ hshell_vol q.val q.property
+        have h3 : (∑' q : C, volume (unitCZInterval q.val)) = volume (⋃ q ∈ C, unitCZInterval q) :=
           (measure_biUnion hC_count (pairwiseDisjoint_unitCZInterval hh ht_le)
             (fun q _ ↦ hmeas_cz q)).symm
         rw [ENNReal.tsum_mul_left, h3] at h2

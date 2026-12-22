@@ -2,12 +2,14 @@ module
 
 public import PaperLib.Probability.Distributions.SelectionNormal.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Independence.Integration
-import TauCeti.MeasureTheory.Constructions.EuclideanSpace
+import TauCeti.MeasureTheory.Constructions.PiLp
+import TauCeti.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Conditional.Basic
 import TauCeti.Probability.Distributions.Gaussian.LowDimension
@@ -83,6 +85,11 @@ conjugate linear-Gaussian weighting closure:
 - `ProbabilityTheory.selectionNormalMeasure_weighted_gaussian`.
 - `ProbabilityTheory.exists_selectionNormal_moment_witness`,
   `ProbabilityTheory.exists_selectionNormal_plus_sign_counterexample`.
+
+## References
+
+* Daniel R. Kowal, Bohan Wu, *Semiparametric discrete data regression with Monte Carlo inference
+  and prediction*, arXiv:2110.12316 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1357,7 +1364,7 @@ theorem exists_selectionNormal_plus_sign_counterexample :
     simp
   have hpos : 0 < (multivariateGaussian (0 : EuclideanSpace ℝ (Fin 1)) Sz).real C := by
     rw [hlaw_single, Measure.real_def,
-      Measure.map_apply (EuclideanSpace.measurable_single 0) hC, hsingle_pre,
+      Measure.map_apply (PiLp.measurable_single 0) hC, hsingle_pre,
       ← Measure.real_def, gaussianReal_zero_one_real_Ici_zero]
     norm_num
   refine ⟨0, 0, Sz, Sθ, Szθ, C, hS, hSz, hC, hpos, ?_⟩
@@ -1369,12 +1376,12 @@ theorem exists_selectionNormal_plus_sign_counterexample :
     rw [hpre0]
     ext B hB
     rw [truncatedGaussianMeasure_def,
-      Measure.map_apply (EuclideanSpace.measurable_single 0) hB,
+      Measure.map_apply (PiLp.measurable_single 0) hB,
       ProbabilityTheory.cond_apply hC,
       ProbabilityTheory.cond_apply measurableSet_Ici,
       hlaw_single,
-      Measure.map_apply (EuclideanSpace.measurable_single 0) hC,
-      Measure.map_apply (EuclideanSpace.measurable_single 0) (hC.inter hB),
+      Measure.map_apply (PiLp.measurable_single 0) hC,
+      Measure.map_apply (PiLp.measurable_single 0) (hC.inter hB),
       hsingle_pre, Set.preimage_inter, hsingle_pre]
   have hcov_lt : TauCeti.covMatrix μ₀ 0 0 < 1 := by
     rw [hμ₀_eq, TauCeti.covMatrix_apply]
@@ -1385,7 +1392,7 @@ theorem exists_selectionNormal_plus_sign_counterexample :
     rw [covariance_map_fun
         (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).continuous.aestronglyMeasurable
         (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).continuous.aestronglyMeasurable
-        (EuclideanSpace.measurable_single 0).aemeasurable]
+        (PiLp.measurable_single 0).aemeasurable]
     have hid : (fun ω : ℝ ↦ (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1))
         (EuclideanSpace.single 0 ω)) = id := by
       ext x; simp

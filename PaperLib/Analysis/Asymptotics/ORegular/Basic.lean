@@ -46,6 +46,11 @@ This module develops the foundational theory of O-regularly varying functions $f
   `Asymptotics.isORegularOn_id_zero`, `Asymptotics.exists_isORegularOn_zero_vanishing`:
   embedding of measurable regularly varying functions via Karamata's Uniform Convergence Theorem
   together with positive, negative, and boundary-vanishing sharpness witnesses.
+
+## References
+
+* Carl D. Offner, *A Best Possible General Form of the "Master Theorem" for Divide-and-Conquer
+  Recurrences*, arXiv:2507.16064 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -39,6 +39,12 @@ to the squared-error loss (`sqErrorLoss`) and `Real.softplus`-activated networks
   `NeuralNetwork.ANN.hasFDerivAt_sqErrorLoss_realize_softplus`.
 - `NeuralNetwork.twoLayerSoftplusNet`, `NeuralNetwork.exists_twoLayer_softplus_backprop_witness`,
   `NeuralNetwork.nonconvexSoftplusNet`, `NeuralNetwork.exists_not_convexOn_sqErrorLoss_softplus`.
+
+## References
+
+* Stefan Frei, Jan Reichle, Stefan Volkwein, *A non-intrusive neural-network based BFGS
+  algorithm for parameter estimation in non-stationary elasticity*, arXiv:2312.17373 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -902,7 +908,7 @@ theorem exists_not_convexOn_sqErrorLoss_softplus :
     have h4 : (4 : ℝ) < (Real.exp 1) ^ 2 := by nlinarith
     have h16 : (10 : ℝ) < Real.exp 4 := by
       have h2p : (16 : ℝ) < (Real.exp 1) ^ 4 := by nlinarith
-      have hexp4 : Real.exp 4 = (Real.exp 1) ^ 4 := by simp [← Real.exp_nat_mul]
+      have hexp4 : Real.exp 4 = (Real.exp 1) ^ 4 := by simp [← Real.exp_natCast_mul]
       linarith
     simpa [Real.log_exp] using Real.log_lt_log (by norm_num) h16
   have hlog25_9 : 1 < Real.log (25 / 9) := by

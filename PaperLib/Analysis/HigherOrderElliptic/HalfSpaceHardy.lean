@@ -49,6 +49,11 @@ boundary value problems on the upper half-space `ℝ^{d+1}_+ = {y | 0 < y_d}`:
   `HigherOrderElliptic.eLpNorm_hardyHilbert_le`.
 * `HigherOrderElliptic.mem_dirichletDomainSubmodule_halfSpace_of_smooth_vanishing`,
   `HigherOrderElliptic.mem_dirichletDomainSubmodule_halfSpace_of_coordMultiDeriv_vanishing`.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -485,7 +490,7 @@ private lemma hardy_weight_memLp_step {d m : ℕ} {p : ℝ≥0∞} (hp1 : 1 < p)
     exact (hcont_r.norm.div ((EuclideanSpace.proj (Fin.last d)).continuous.continuousOn.pow _)
       (fun y hy ↦ pow_ne_zero _ (mem_halfSpaceOpen_iff.1 hy).ne')).aestronglyMeasurable
       Ω.isOpen.measurableSet
-  refine (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp_top hmeas_r).2 ?_
+  refine (memLp_iff_lintegral_rpow_eNorm_lt_top hp0 hp_top hmeas_r).2 ?_
   have hpt : ∀ y' : EuclideanSpace ℝ (Fin d), ∀ t : ℝ, 0 < t →
       ‖‖iteratedFDeriv ℝ r f (appendCoord y' t)‖ / t ^ (j + 1)‖ₑ ≤
         2 * ∫⁻ s in Ioi (0 : ℝ),

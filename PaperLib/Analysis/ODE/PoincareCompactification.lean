@@ -46,6 +46,11 @@ $$\frac{dz}{d\tau} = F(z, y) - \langle z, F(z, y)\rangle z, \qquad
   `sphereProject z* (F(z*, 0)) = 0` on the sphere at infinity.
 * `ODE.poincareInv_riccati_witness`, `ODE.not_directional_planar_spiral_witness`: concrete
   directional Riccati blow-up and non-directional planar spiral benchmarks.
+
+## References
+
+* Emil Graf, Ioannis G. Kevrekidis, Alex Townsend, *Blow-up Parameter Landscapes for Polynomial
+  Dynamical Systems*, arXiv:2607.14269 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -359,7 +364,7 @@ theorem inner_sphereProject_self {z : E} (hz : ‖z‖ = 1) (w : E) :
 theorem sphereProject_mem_sphereTangentSpace (z : sphere (0 : E) 1) (w : E) :
     sphereProject (z : E) w ∈ sphereTangentSpace z := by
   rw [mem_sphereTangentSpace]
-  exact inner_sphereProject_self (mem_sphere_zero_iff_norm.mp z.2) w
+  exact inner_sphereProject_self (mem_sphere_zero_iff_norm.mp z.property) w
 
 theorem sphereProject_eq_zero_iff {z w : E} :
     sphereProject z w = 0 ↔ w = ⟪z, w⟫ • z := by
@@ -491,7 +496,7 @@ theorem fderiv_sphereProject_mem_sphereTangentSpace {F : E → E} {F' : E →L[�
     (z : sphere (0 : E) 1) (heq : sphereProject (z : E) (F z) = 0) (hF' : HasFDerivAt F F' z)
     {w : E} (hw : w ∈ sphereTangentSpace z) :
     fderiv ℝ (fun u ↦ sphereProject u (F u)) z w ∈ sphereTangentSpace z := by
-  have hz : ‖(z : E)‖ = 1 := mem_sphere_zero_iff_norm.mp z.2
+  have hz : ‖(z : E)‖ = 1 := mem_sphere_zero_iff_norm.mp z.property
   have hFz : F z = ⟪(z : E), F z⟫ • (z : E) := sphereProject_eq_zero_iff.mp heq
   have hzw : ⟪(z : E), w⟫ = 0 := mem_sphereTangentSpace.mp hw
   rw [mem_sphereTangentSpace, (hasFDerivAt_sphereProject_comp hF').fderiv]

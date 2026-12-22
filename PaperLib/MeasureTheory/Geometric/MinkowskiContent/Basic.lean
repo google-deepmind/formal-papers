@@ -68,6 +68,11 @@ Kneser–Stachó monotonicity and additivity across radially separated shells).
   `MeasureTheory.volume_cthickening_union_eq_add_of_norm_sep`,
   `MeasureTheory.volume_cthickening_biUnion_smul_eq_sum`: homothety scaling, Kneser–Stachó
   monotonicity, two-sided non-degenerate tube bounds, and shell-separation volume additivity.
+
+## References
+
+* Siniša Miličić, *Box counting dimensions of generalised fractal nests*, arXiv:1802.00870
+  (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -538,7 +543,7 @@ theorem IsMinkowskiNonDegenerate.le_dim {n : ℕ} {d : ℝ} {S : Set (EuclideanS
     simpa only [Function.comp_def, ENNReal.ofReal_zero] using
       (ENNReal.continuous_ofReal.tendsto 0).comp htend_mul
   have hliminf : lowerMinkowskiContent d S = 0 := by
-    rw [lowerMinkowskiContent_def, ← le_zero_iff]
+    rw [lowerMinkowskiContent_def, ← nonpos_iff_eq_zero]
     calc
       Filter.liminf (fun ε : ℝ ↦ minkowskiRatio d ε S) (𝓝[>] 0)
         ≤ Filter.liminf
@@ -1307,7 +1312,7 @@ private lemma measure_biUnion_finset_eq_sum_of_inter_null {α ι : Type*} [Measu
       fun i hi j hj hij ↦ hnull i (Finset.mem_insert_of_mem hi) j (Finset.mem_insert_of_mem hj) hij
     have ih' := ih hf_meas_s hnull_s
     have hinter : μ (f a ∩ ⋃ i ∈ s, f i) = 0 := by
-      rw [Set.inter_iUnion₂, ← le_zero_iff]
+      rw [Set.inter_iUnion₂, ← nonpos_iff_eq_zero]
       calc
         μ (⋃ i ∈ s, f a ∩ f i) ≤ ∑ i ∈ s, μ (f a ∩ f i) := measure_biUnion_finset_le s _
         _ = 0 := Finset.sum_eq_zero fun i hi ↦

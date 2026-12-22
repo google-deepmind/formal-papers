@@ -5,6 +5,7 @@ public import Mathlib.Analysis.ODE.Gronwall
 
 import PaperLib.Analysis.ODE.GlobalRay
 import PaperLib.Analysis.ODE.NonlinearComparison
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.ODE.Gronwall
 

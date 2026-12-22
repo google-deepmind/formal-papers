@@ -3,6 +3,7 @@ module
 public import PaperLib.NumericalAnalysis.NeuralNetwork.PhysicsInformed
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.Group.ForwardDiff
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.Taylor
@@ -54,7 +55,7 @@ neural networks (`NeuralNetwork.ANN`) equipped with the smooth activation `Real.
   `NeuralNetwork.singleHiddenVecANN_realizeEuclid_apply_coord`,
   `NeuralNetwork.singleHiddenVecANN_realizeEuclidVec_apply`.
 - **Analytic `Real.tanh` derivatives, forward-difference monomials, and polarization**:
-  `NeuralNetwork.abs_tanh_lt_one`, `NeuralNetwork.abs_tanh_le_one`,
+  `NeuralNetwork.abs_tanh_le_one`,
   `NeuralNetwork.exists_iteratedDeriv_tanh_ne_zero`,
   `NeuralNetwork.exists_tanh_linComb_approx_pow`,
   `NeuralNetwork.polarization_prod_eq_sum_pow`.
@@ -74,6 +75,11 @@ neural networks (`NeuralNetwork.ANN`) equipped with the smooth activation `Real.
   `NeuralNetwork.not_exists_ann_two_le_length_tanh_approx_coord_univ`,
   `NeuralNetwork.not_exists_singleHiddenScalarANN_tanh_approx_coord_univ`,
   `NeuralNetwork.not_exists_ann_tanh_approx_sq_coord_univ`.
+
+## References
+
+* Nathan Gaby, Xiaojing Ye, Haomin Zhou, *Neural Control of Parametric Solutions for
+  High-dimensional Evolution PDEs*, arXiv:2302.00045 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -343,18 +349,9 @@ end Architectures
 
 section TanhDerivatives
 
-/-- Every value of `Real.tanh` lies strictly inside `(-1, 1)`. -/
-theorem abs_tanh_lt_one (x : ℝ) : |Real.tanh x| < 1 := by
-  rw [Real.tanh_eq_sinh_div_cosh, abs_div, abs_of_pos (Real.cosh_pos x),
-    div_lt_one (Real.cosh_pos x)]
-  rw [abs_lt, Real.sinh_eq, Real.cosh_eq]
-  have h1 : 0 < Real.exp x := Real.exp_pos x
-  have h2 : 0 < Real.exp (-x) := Real.exp_pos (-x)
-  constructor <;> linarith
-
 /-- Uniform unit bound `|Real.tanh x| ≤ 1` on `ℝ`. -/
 theorem abs_tanh_le_one (x : ℝ) : |Real.tanh x| ≤ 1 :=
-  (abs_tanh_lt_one x).le
+  (Real.abs_tanh_lt_one x).le
 
 private lemma tanh_zero_ne_tanh_one : Real.tanh 0 ≠ Real.tanh 1 := by
   rw [Real.tanh_zero, Real.tanh_eq_sinh_div_cosh]
@@ -866,7 +863,7 @@ theorem exists_mvPolynomial_approx_on_compact (d : ℕ)
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   let coordMap (i : Fin d) : C(K, ℝ) :=
     ⟨fun x : K ↦ (x : EuclideanSpace ℝ (Fin d)) i,
-      (continuous_apply i).comp ((PiLp.continuous_ofLp 2 _).comp continuous_subtype_val)⟩
+      (continuous_apply i).comp ((PiLp.continuous_ofLp 2 _).comp continuous_subtypeVal)⟩
   let φ : MvPolynomial (Fin d) ℝ →ₐ[ℝ] C(K, ℝ) := MvPolynomial.aeval coordMap
   let A : Subalgebra ℝ C(K, ℝ) := φ.range
   have hsep : A.SeparatesPoints := by
@@ -878,7 +875,7 @@ theorem exists_mvPolynomial_approx_on_compact (d : ℕ)
     simpa [φ, coordMap] using hi
   obtain ⟨g, hg⟩ := ContinuousMap.exists_mem_subalgebra_near_continuous_of_separatesPoints
     A hsep (K.domRestrict f) hf.domRestrict ε hε
-  obtain ⟨p, hp⟩ := g.2
+  obtain ⟨p, hp⟩ := g.property
   refine ⟨p, fun x hx ↦ ?_⟩
   have hφ : ∀ q : MvPolynomial (Fin d) ℝ, (φ q) ⟨x, hx⟩ = MvPolynomial.eval x.ofLp q := by
     intro q

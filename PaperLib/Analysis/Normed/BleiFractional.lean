@@ -29,6 +29,12 @@ bounds the global `ℓ_{2t/(t+1)}` norm of `a` by the geometric mean of these `t
   `Real.blei_l1_l2_mixed_norm_fin_two_witness`: exact `t = 1` collapse to the `ℓ₁` norm, equality
   on scaled coordinate basis tensors in every dimension `t ≥ 1`, and `2 × 2` equality and strict
   separation witnesses.
+
+## References
+
+* Francisco Escudero Gutiérrez, Miquel Saucedo, Carlos Palazuelos, *Optimal inequalities for
+  completely bounded polynomials and the limitations of quantum query algorithms*,
+  arXiv:2609.05201 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,18 +56,19 @@ private def glueCoord {α : Type*} {t : ℕ} (S : Finset (Fin t))
 
 private def extendErase {α : Type*} {t : ℕ} (S : Finset (Fin t)) (s : Fin t)
     (x : α) (u' : (S.erase s) → α) (r : S) : α :=
-  if hr : r.1 = s then x else u' ⟨r.1, mem_erase.mpr ⟨hr, r.2⟩⟩
+  if hr : r.val = s then x else u' ⟨r.val, mem_erase.mpr ⟨hr, r.property⟩⟩
 
 private def insertPredEquiv {α : Type*} {t : ℕ} {P Q : Fin t → Prop}
     (r₀ : Fin t) (hr₀ : ¬ P r₀) (hiff : ∀ r, Q r ↔ r = r₀ ∨ P r) :
     (α × ({r : Fin t // P r} → α)) ≃ ({r : Fin t // Q r} → α) where
-  toFun p r := if h : r.1 = r₀ then p.1 else p.2 ⟨r.1, ((hiff r.1).mp r.2).resolve_left h⟩
+  toFun p r := if h : r.val =
+      r₀ then p.1 else p.2 ⟨r.val, ((hiff r.val).mp r.property).resolve_left h⟩
   invFun f :=
-    (f ⟨r₀, (hiff r₀).mpr (Or.inl rfl)⟩, fun r ↦ f ⟨r.1, (hiff r.1).mpr (Or.inr r.2)⟩)
+    (f ⟨r₀, (hiff r₀).mpr (Or.inl rfl)⟩, fun r ↦ f ⟨r.val, (hiff r.val).mpr (Or.inr r.property)⟩)
   left_inv p := by
     refine Prod.ext (by simp) ?_
     funext r
-    have hne : r.1 ≠ r₀ := fun h ↦ hr₀ (h ▸ r.2)
+    have hne : r.val ≠ r₀ := fun h ↦ hr₀ (h ▸ r.property)
     dsimp only
     simp [hne]
   right_inv f := by
@@ -94,15 +101,17 @@ private def insertEraseEquiv {α : Type*} {t : ℕ} {S : Finset (Fin t)} {r₀ s
 private def eraseInsertSelfEquiv {α : Type*} {t : ℕ} {S : Finset (Fin t)} {r₀ : Fin t}
     (hr₀ : r₀ ∉ S) :
     (S → α) ≃ (((insert r₀ S).erase r₀) → α) where
-  toFun u r := u ⟨r.1, (mem_insert.mp (mem_erase.mp r.2).2).resolve_left (mem_erase.mp r.2).1⟩
-  invFun u' r := u' ⟨r.1, mem_erase.mpr ⟨fun h ↦ hr₀ (h ▸ r.2), mem_insert_of_mem r.2⟩⟩
+  toFun u r := u ⟨r.val, (mem_insert.mp (mem_erase.mp r.property).2).resolve_left
+      (mem_erase.mp r.property).1⟩
+  invFun u' r := u' ⟨r.val, mem_erase.mpr ⟨fun h ↦ hr₀
+      (h ▸ r.property), mem_insert_of_mem r.property⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 private def univEraseEquiv {t : ℕ} (s : Fin t) :
     {r : Fin t // r ∈ (univ : Finset (Fin t)).erase s} ≃ {r : Fin t // r ≠ s} where
-  toFun r := ⟨r.1, (mem_erase.mp r.2).1⟩
-  invFun r := ⟨r.1, mem_erase.mpr ⟨r.2, mem_univ r.1⟩⟩
+  toFun r := ⟨r.val, (mem_erase.mp r.property).1⟩
+  invFun r := ⟨r.val, mem_erase.mpr ⟨r.property, mem_univ r.val⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -296,7 +305,7 @@ private lemma bleiFrac_loop {α : Type*} [Fintype α] {t : ℕ} (ht : 1 ≤ t)
   | empty =>
     let e : ({r : Fin t // r ∉ (∅ : Finset (Fin t))} → α) ≃ (Fin t → α) :=
       { toFun := fun v r ↦ v ⟨r, notMem_empty r⟩
-        invFun := fun w r ↦ w r.1
+        invFun := fun w r ↦ w r.val
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [← e.sum_comp]
@@ -305,11 +314,11 @@ private lemma bleiFrac_loop {α : Type*} [Fintype α] {t : ℕ} (ht : 1 ≤ t)
       simp only [bleiFracPhi, notMem_empty, ↓reduceDIte]
       have huniq :
           (univ : Finset (↥(∅ : Finset (Fin t)) → α)) =
-            {fun r ↦ False.elim (notMem_empty r.1 r.2)} := by
+            {fun r ↦ False.elim (notMem_empty r.val r.property)} := by
         ext u
         simp only [mem_univ, mem_singleton, true_iff]
         funext r
-        exact False.elim (notMem_empty r.1 r.2)
+        exact False.elim (notMem_empty r.val r.property)
       rw [huniq, sum_singleton, Real.sqrt_sq (hb _)]
       rfl
     simp_rw [hfactor]
@@ -334,13 +343,13 @@ theorem blei_l1_l2_rpow_le {α : Type*} [Fintype α] {t : ℕ} (ht : 1 ≤ t)
           ((2 : ℝ) / ((t : ℝ) + 1)) := by
   have hloop := bleiFrac_loop ht (fun i ↦ |a i|) (fun _ ↦ abs_nonneg _) univ
   let v₀ : {r : Fin t // r ∉ (univ : Finset (Fin t))} → α :=
-    fun r ↦ False.elim (r.2 (mem_univ r.1))
+    fun r ↦ False.elim (r.property (mem_univ r.val))
   have hv₀_uniq :
       (univ : Finset ({r : Fin t // r ∉ (univ : Finset (Fin t))} → α)) = {v₀} := by
     ext v
     simp only [mem_univ, mem_singleton, true_iff]
     funext r
-    exact False.elim (r.2 (mem_univ r.1))
+    exact False.elim (r.property (mem_univ r.val))
   rw [hv₀_uniq, sum_singleton] at hloop
   refine hloop.trans_eq (prod_congr rfl fun s _ ↦ ?_)
   congr 1
@@ -400,11 +409,11 @@ private lemma sum_slice_sq_eq_sum_filter {α : Type*} [Fintype α] [DecidableEq 
     simp
   · intro j₁ _ j₂ _ hj
     funext r
-    have hval := congr_fun hj r.1
-    simpa [r.2] using hval
+    have hval := congr_fun hj r.val
+    simpa [r.property] using hval
   · intro i hi
     have his : i s = x := (mem_filter.mp hi).2
-    refine ⟨fun r ↦ i r.1, mem_univ _, ?_⟩
+    refine ⟨fun r ↦ i r.val, mem_univ _, ?_⟩
     funext r
     by_cases hrs : r = s
     · subst hrs; simp [his]
@@ -452,12 +461,12 @@ theorem blei_l1_l2_mixed_norm_fin_one_eq {α : Type*} [Fintype α]
   · rw [Nat.cast_one, div_one, Real.rpow_one, Fin.prod_univ_one]
     refine sum_congr rfl fun x _ ↦ ?_
     let j₀ : {r : Fin 1 // r ≠ 0} → α :=
-      fun r ↦ False.elim (r.2 (Subsingleton.elim r.1 0))
+      fun r ↦ False.elim (r.property (Subsingleton.elim r.val 0))
     have hj₀_uniq : (univ : Finset ({r : Fin 1 // r ≠ 0} → α)) = {j₀} := by
       ext j
       simp only [mem_univ, mem_singleton, true_iff]
       funext r
-      exact False.elim (r.2 (Subsingleton.elim r.1 0))
+      exact False.elim (r.property (Subsingleton.elim r.val 0))
     rw [hj₀_uniq, sum_singleton]
     have hfn : (fun r : Fin 1 ↦ if h : r = 0 then x else j₀ ⟨r, h⟩) = fun _ ↦ x := by
       funext r

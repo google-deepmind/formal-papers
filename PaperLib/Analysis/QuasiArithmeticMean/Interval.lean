@@ -53,6 +53,11 @@ This module develops Kolmogorov–Nagumo quasi-arithmetic means on arbitrary con
   `MeasureTheory.quasiArithmeticMeanOn_mono`, `MeasureTheory.quasiArithmeticMeanOn_affine`.
 * Concrete witnesses: `MeasureTheory.arctan_not_homogeneous_witness`,
   `MeasureTheory.rpow_neg_two_lt_harmonic_witness`.
+
+## References
+
+* Daniel Lazarev, *A Structural Characterization of Entropy Functionals*, arXiv:2608.13917
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

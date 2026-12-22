@@ -2,7 +2,6 @@ module
 
 public import PaperLib.Analysis.PolyhedralBanach.Polytope
 public import PaperLib.Optimization.IntegerProgramming.Basic
-public import Mathlib.LinearAlgebra.Matrix.Rank
 
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Polyhedron.Boundary
@@ -20,8 +19,8 @@ Reusable polyhedral geometry on finite coordinate spaces `n → ℝ` and `Fin n 
   of irredundant H-representations for full-dimensional polyhedra.
 - Lineality subspace, dot-product orthogonal complement, Minkowski sum decomposition
   $K = (K \cap L^\perp) + L$, and pointedness of bounded sets and orthogonal slices.
-- Full-dimensional simplex facet–vertex duality (`IsFullDimSimplex`), matrix full-column-rank
-  product preservation, uniform bounded perturbation stability, and `Fin 2 → ℝ` witnesses.
+- Full-dimensional simplex facet–vertex duality (`IsFullDimSimplex`), uniform bounded perturbation
+  stability, and `Fin 2 → ℝ` witnesses.
 
 ## Main declarations
 
@@ -41,7 +40,6 @@ Reusable polyhedral geometry on finite coordinate spaces `n → ℝ` and `Fin n 
   `Optimization.LatticeFree.linealitySubmodule_orthogonalSlice_eq_bot`
 - `Optimization.LatticeFree.IsFullDimSimplex`,
   `Optimization.LatticeFree.isFullDimSimplex_iff_exists_irredundant_halfspaceInter`,
-  `Optimization.LatticeFree.rank_mul_eq_right_of_full_col_rank`,
   `exists_affineIndependent_convexHull_of_isIrredundantHalfspaceRep_fin_succ`
 - `Optimization.LatticeFree.exists_pos_perturbed_halfspaceInter_subset`
 -/
@@ -258,12 +256,15 @@ theorem mem_intrinsicInterior_halfspaceFacet_iff [Finite m] {a : m → n → ℝ
   classical
   let g : m ⊕ Unit → ((n → ℝ) →ᴬ[ℝ] ℝ) :=
     Sum.elim (fun j ↦ dotSubAff (a j) (b j)) (fun _ ↦ -dotSubAff (a i) (b i))
-  have hF : halfspaceFacet a b i = {y : n → ℝ | ∀ k : m ⊕ Unit, g k y ≤ 0} := by
-    ext y
-    simp only [mem_halfspaceFacet_iff, mem_ofPred_eq, Sum.forall, g, Sum.elim_inl, Sum.elim_inr,
+  have hF₀ (y : n → ℝ) : y ∈ halfspaceFacet a b i ↔ ∀ k : m ⊕ Unit, g k y ≤ 0 := by
+    simp only [mem_halfspaceFacet_iff, Sum.forall, g, Sum.elim_inl, Sum.elim_inr,
       ContinuousAffineMap.neg_apply, dotSubAff_apply, sub_nonpos, neg_nonpos, sub_nonneg,
       forall_const]
     exact ⟨fun ⟨hle, heq⟩ ↦ ⟨hle, heq.ge⟩, fun ⟨hle, hge⟩ ↦ ⟨hle, le_antisymm (hle i) hge⟩⟩
+  have hF : halfspaceFacet a b i =
+      {y : n → ℝ | y ∈ affineSpan ℝ (halfspaceFacet a b i) ∧ ∀ k : m ⊕ Unit, g k y ≤ 0} := by
+    ext y
+    exact ⟨fun hy ↦ ⟨subset_affineSpan ℝ _ hy, (hF₀ y).mp hy⟩, fun ⟨_, hy⟩ ↦ (hF₀ y).mpr hy⟩
   rw [TauCeti.mem_intrinsicInterior_iff_forall_lt g hF]
   obtain ⟨p, hpi, hpj⟩ := hirr.2.2 i
   have hpF : p ∈ halfspaceFacet a b i := mem_halfspaceFacet_iff.mpr
@@ -444,27 +445,27 @@ theorem exists_isIrredundantHalfspaceRep_of_isConvexPolyhedron {n : ℕ} {K : Se
     ⟨Finset.univ, Finset.mem_filter.mpr ⟨Finset.mem_powerset_self _, hK_all⟩⟩
   have hKJ : K = {x | ∀ i ∈ J, a₀ i ⬝ᵥ x ≤ b₀ i} := (Finset.mem_filter.mp hJvalid).2
   let e : Fin J.card ≃ J := J.equivFin.symm
-  let a : Fin J.card → Fin n → ℝ := fun i ↦ a₀ (e i).1
-  let b : Fin J.card → ℝ := fun i ↦ b₀ (e i).1
+  let a : Fin J.card → Fin n → ℝ := fun i ↦ a₀ (e i).val
+  let b : Fin J.card → ℝ := fun i ↦ b₀ (e i).val
   have hK_ab : K = halfspaceInter a b := by
     rw [hKJ]; ext x; simp only [mem_ofPred_eq, mem_halfspaceInter_iff, a, b]
-    exact ⟨fun hx i ↦ hx (e i).1 (e i).2, fun hx j hj ↦ by simpa using hx (e.symm ⟨j, hj⟩)⟩
+    exact ⟨fun hx i ↦ hx (e i).val (e i).property, fun hx j hj ↦ by simpa using hx (e.symm ⟨j, hj⟩)⟩
   obtain ⟨x₀, hx₀int⟩ := hint
   have hx₀K : x₀ ∈ K := interior_subset hx₀int
   have hex_viol : ∀ i : Fin J.card, ∃ z : Fin n → ℝ,
       (∀ j ≠ i, a j ⬝ᵥ z ≤ b j) ∧ b i < a i ⬝ᵥ z := by
     intro i; by_contra hno; push Not at hno
-    have hJe_valid : J.erase (e i).1 ∈ valid := by
+    have hJe_valid : J.erase (e i).val ∈ valid := by
       refine Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.subset_univ _),
         Subset.antisymm (fun x hx j hj ↦ (hKJ ▸ hx) j (Finset.mem_of_mem_erase hj)) fun x hx ↦ ?_⟩
       rw [hKJ]; intro j hj
-      by_cases hje : j = (e i).1
+      by_cases hje : j = (e i).val
       · subst hje
-        exact hno x fun k hki ↦ hx (e k).1
-          (Finset.mem_erase.mpr ⟨fun h ↦ hki (e.injective (Subtype.ext h)), (e k).2⟩)
+        exact hno x fun k hki ↦ hx (e k).val
+          (Finset.mem_erase.mpr ⟨fun h ↦ hki (e.injective (Subtype.ext h)), (e k).property⟩)
       · exact hx j (Finset.mem_erase.mpr ⟨hje, hj⟩)
-    have hle := hJmin (J.erase (e i).1) hJe_valid
-    have hlt := Finset.card_erase_lt_of_mem (e i).2; omega
+    have hle := hJmin (J.erase (e i).val) hJe_valid
+    have hlt := Finset.card_erase_lt_of_mem (e i).property; omega
   have ha_ne : ∀ i : Fin J.card, a i ≠ 0 := fun i h0 ↦ by
     obtain ⟨z, _, hzgt⟩ := hex_viol i
     have hx₀i : a i ⬝ᵥ x₀ ≤ b i := mem_halfspaceInter_iff.mp (hK_ab ▸ hx₀K) i
@@ -653,7 +654,7 @@ theorem linealitySubmodule_orthogonalSlice_eq_bot {K : Set (Fin n → ℝ)} (hne
 
 end Lineality
 
-/-! ### Full-dimensional simplex facet–vertex duality and matrix rank -/
+/-! ### Full-dimensional simplex facet–vertex duality -/
 
 section Simplex
 
@@ -693,11 +694,7 @@ theorem IsFullDimSimplex.convex {n : ℕ} {K : Set (Fin n → ℝ)} (hK : IsFull
 /-- Every full-dimensional simplex is a `TauCeti.IsConvexPolyhedron`. -/
 theorem IsFullDimSimplex.isConvexPolyhedron {n : ℕ} {K : Set (Fin n → ℝ)}
     (hK : IsFullDimSimplex K) : TauCeti.IsConvexPolyhedron K := by
-  obtain ⟨v, hv, rfl⟩ := hK
-  let b := affineBasisOfAffineIndependent hv
-  have himg : b '' (Set.univ : Set (Fin (n + 1))) = Set.range v := by
-    rw [Set.image_univ, coe_affineBasisOfAffineIndependent]
-  rw [← himg]; exact b.isConvexPolyhedron_convexHull_image Set.univ
+  obtain ⟨v, hv, rfl⟩ := hK; exact hv.range.isConvexPolyhedron_convexHull
 
 /-- Every full-dimensional simplex has nonempty interior (witnessed by its barycenter). -/
 theorem IsFullDimSimplex.interior_nonempty {n : ℕ} {K : Set (Fin n → ℝ)}
@@ -810,7 +807,7 @@ private lemma exists_vertices_of_isIrredundantHalfspaceRep_fin_succ {n : ℕ}
         Finset.mem_erase.mpr ⟨fun h ↦ hi₀.ne (h ▸ (Finset.mem_filter.mp hj).2), Finset.mem_univ j⟩
       simpa using Finset.card_le_card hsub
     have hge_n : n ≤ (act x).card := by
-      let L : (Fin n → ℝ) →ₗ[ℝ] (act x → ℝ) := LinearMap.pi fun j ↦ (dotCLM (a j.1)).toLinearMap
+      let L : (Fin n → ℝ) →ₗ[ℝ] (act x → ℝ) := LinearMap.pi fun j ↦ (dotCLM (a j.val)).toLinearMap
       have hinj : Function.Injective L := (LinearMap.ker_eq_bot).mp <|
         (Submodule.eq_bot_iff _).mpr fun w hw ↦ hx_char.2 w fun j hj ↦ by
           change a j ⬝ᵥ x = b j at hj
@@ -988,25 +985,6 @@ theorem isFullDimSimplex_iff_exists_irredundant_halfspaceInter {n : ℕ} [NeZero
   · obtain ⟨v, hv, hrange, _⟩ :=
       exists_affineIndependent_convexHull_of_isIrredundantHalfspaceRep_fin_succ hirr (hKeq ▸ hbdd)
     exact ⟨v, hv, hKeq.trans hrange⟩
-
-/-- Over any field `𝔽`, left multiplication of `B : Matrix (Fin d) (Fin p) 𝔽` by a matrix
-`A : Matrix (Fin m) (Fin d) 𝔽` of full column rank `A.rank = d` preserves rank:
-`(A * B).rank = B.rank`. -/
-theorem rank_mul_eq_right_of_full_col_rank {𝔽 : Type*} [Field 𝔽] {m d p : ℕ}
-    {A : Matrix (Fin m) (Fin d) 𝔽} (B : Matrix (Fin d) (Fin p) 𝔽) (hA : A.rank = d) :
-    (A * B).rank = B.rank := by
-  have hker : LinearMap.ker A.mulVecLin = ⊥ := by
-    have hsum := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
-    change A.rank + Module.finrank 𝔽 (LinearMap.ker A.mulVecLin) = Module.finrank 𝔽 (Fin d → 𝔽)
-      at hsum
-    rw [hA, Module.finrank_pi, Fintype.card_fin] at hsum
-    exact Submodule.finrank_eq_zero.mp (by omega)
-  have hinj : Function.Injective A.mulVecLin := LinearMap.ker_eq_bot.mp hker
-  change Module.finrank 𝔽 (LinearMap.range (A * B).mulVecLin) =
-    Module.finrank 𝔽 (LinearMap.range B.mulVecLin)
-  rw [Matrix.mulVecLin_mul, LinearMap.range_comp]
-  exact (Submodule.equivMapOfInjective A.mulVecLin hinj
-    (LinearMap.range B.mulVecLin)).finrank_eq.symm
 
 end Simplex
 

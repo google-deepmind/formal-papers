@@ -15,7 +15,9 @@ import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Positive
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
 # Resolvent Operators and Circular Gaussian Integration by Parts
@@ -282,7 +284,7 @@ private lemma posResolvent_comp_adjoint_self [CompleteSpace V] {S : V →L[ℂ] 
   set B := S.comp (adjoint S)
   have hA : A.IsPositive := isPositive_adjoint_comp_self S
   have hB : B.IsPositive := by
-    simpa [B, adjoint_adjoint] using isPositive_adjoint_comp_self (adjoint S)
+    simp [B]
   have hinter : (B + (s : ℂ) • ContinuousLinearMap.id ℂ V).comp S =
       S.comp (A + (s : ℂ) • ContinuousLinearMap.id ℂ V) := by
     ext u; simp [A, B]
@@ -607,7 +609,7 @@ private lemma sum_wirtinger_resolvent_trace_eq {ι : Type*} [Fintype ι]
   intro A B RAg RBg
   have hA_pos : A.IsPositive := isPositive_adjoint_comp_self S
   have hB_pos : B.IsPositive := by
-    simpa [B, adjoint_adjoint] using isPositive_adjoint_comp_self (adjoint S)
+    simp [B]
   have hcommA (n : ℕ) : RAg.comp (A ^ n) = (A ^ n).comp RAg :=
     posResolvent_comm_pow hA_pos hs n
   have hinter_pow (n : ℕ) : S.comp (A ^ n) = (B ^ n).comp S := by

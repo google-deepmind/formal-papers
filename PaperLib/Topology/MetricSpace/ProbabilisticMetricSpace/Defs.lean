@@ -72,6 +72,8 @@ probabilistic metric spaces:
   DOI: 10.1007/978-94-015-9540-7, ISBN 978-94-015-9540-7.
 - O. Hadžić and E. Pap, *Fixed Point Theory in Probabilistic Metric Spaces*, Springer
   Netherlands, 2001, DOI: 10.1007/978-94-017-1560-7, ISBN 978-94-017-1560-7.
+* Elvin Rada, *Fixed Point Theorems for Kannan and Chatterjea-type Mappings in Probabilistic
+  Cone Metric Spaces*, arXiv:2509.06962 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -457,11 +459,12 @@ theorem IsTNorm.le_min {T : ℝ → ℝ → ℝ} (hT : IsTNorm T) {a b : ℝ}
 /-- Canonical bundled triangular norm `TNorm` on `unitInterval` restricted from an unbundled
 real operation $T : \mathbb{R} \to \mathbb{R} \to \mathbb{R}$ satisfying `IsTNorm T`. -/
 @[expose] def IsTNorm.toTNorm {T : ℝ → ℝ → ℝ} (hT : IsTNorm T) : TNorm where
-  toFun a b := ⟨T a b, hT.mem_Icc a.2 b.2⟩
-  comm' a b := Subtype.ext (hT.comm a.2 b.2)
-  assoc' a b c := Subtype.ext (hT.assoc a.2 b.2 c.2)
-  mono' x₁ x₂ y₁ y₂ hab hcd := Subtype.coe_le_coe.mp (hT.mono x₁.2 x₂.2 y₁.2 y₂.2 hab hcd)
-  one_left' a := Subtype.ext (hT.one_left a.2)
+  toFun a b := ⟨T a b, hT.mem_Icc a.property b.property⟩
+  comm' a b := Subtype.ext (hT.comm a.property b.property)
+  assoc' a b c := Subtype.ext (hT.assoc a.property b.property c.property)
+  mono' x₁ x₂ y₁ y₂ hab hcd :=
+      Subtype.coe_le_coe.mp (hT.mono x₁.property x₂.property y₁.property y₂.property hab hcd)
+  one_left' a := Subtype.ext (hT.one_left a.property)
 
 /-- Real coercion of `IsTNorm.toTNorm` agrees with evaluating $T$ on $[0, 1]^2$. -/
 @[simp, grind =]
@@ -481,16 +484,16 @@ theorem IsTNorm.isContinuous_toTNorm_iff {T : ℝ → ℝ → ℝ} (hT : IsTNorm
     have hproj : Continuous proj :=
       (continuous_projIcc.comp continuous_fst).prodMk (continuous_projIcc.comp continuous_snd)
     have hg : Continuous (fun p : ℝ × ℝ ↦ (hT.toTNorm (proj p).1 (proj p).2 : ℝ)) :=
-      continuous_subtype_val.comp (hc.comp hproj)
+      continuous_subtypeVal.comp (hc.comp hproj)
     refine hg.continuousOn.congr fun p hp ↦ ?_
     simp only [Function.uncurry, IsTNorm.coe_toTNorm, proj,
       Set.coe_projIcc, max_eq_right hp.1.1, min_eq_right hp.1.2,
       max_eq_right hp.2.1, min_eq_right hp.2.2]
   · intro hc
     have hval : Continuous (fun p : unitInterval × unitInterval ↦ T p.1 p.2) :=
-      hc.comp_continuous (continuous_subtype_val.prodMap continuous_subtype_val)
-        (fun p ↦ ⟨p.1.2, p.2.2⟩)
-    exact hval.subtype_mk fun p ↦ hT.mem_Icc p.1.2 p.2.2
+      hc.comp_continuous (continuous_subtypeVal.prodMap continuous_subtypeVal)
+        (fun p ↦ ⟨p.1.property, p.2.property⟩)
+    exact hval.subtype_mk fun p ↦ hT.mem_Icc p.1.property p.2.property
 
 /-- Predicate asserting that an unbundled real operation $T : \mathbb{R} \to \mathbb{R} \to
 \mathbb{R}$ is a continuous $t$-norm on $[0, 1]$, defined directly via `IsTNorm T` and canonical
@@ -542,7 +545,7 @@ lemma ofTNorm_coe (τ : TNorm) (a b : unitInterval) : ofTNorm τ a b = τ a b :=
 
 /-- Every extended bundled `TNorm` satisfies `PaperLib.ProbabilisticMetric.IsTNorm`. -/
 theorem isTNorm_ofTNorm (τ : TNorm) : IsTNorm (ofTNorm τ) := by
-  refine isTNorm_iff.mpr ⟨fun a _ b _ ↦ (τ _ _).2,
+  refine isTNorm_iff.mpr ⟨fun a _ b _ ↦ (τ _ _).property,
     fun a _ b _ ↦ congrArg Subtype.val (τ.comm _ _),
     fun a _ b _ c _ ↦ ?_,
     fun a₁ _ a₂ _ b₁ _ b₂ _ ha hb ↦
@@ -1145,7 +1148,7 @@ theorem isDistFun_toRealDist (φ : PaperLib.DistanceDistribution)
       have ht₀_eq : ENNReal.ofReal t = (t₀ : ℝ≥0∞) := ENNReal.ofReal_eq_coe_nnreal ht.le
       have hφ_cont : ContinuousWithinAt (fun r : ℝ≥0∞ ↦ (φ r : ℝ))
           (Set.Iio (t₀ : ℝ≥0∞)) (t₀ : ℝ≥0∞) :=
-        continuous_subtype_val.continuousAt.comp_continuousWithinAt (φ.leftContinuous ht₀_pos)
+        continuous_subtypeVal.continuousAt.comp_continuousWithinAt (φ.leftContinuous ht₀_pos)
       have hcomp : ContinuousWithinAt (fun s : ℝ ↦ (φ (ENNReal.ofReal s) : ℝ))
           (Set.Iio t) t := by
         refine (ht₀_eq ▸ hφ_cont).comp ENNReal.continuous_ofReal.continuousWithinAt ?_

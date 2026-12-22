@@ -2,7 +2,9 @@ module
 
 public import Mathlib.FieldTheory.Finite.GaloisField
 public import TauCeti.FieldTheory.Galois.FiberProduct
+public import TauCeti.FieldTheory.IntermediateField.Adjoin.Finrank
 public import TauCeti.FieldTheory.IntermediateField.LinearDisjoint
+public import TauCeti.FieldTheory.IntermediateField.ScalarTower
 
 /-!
 # Compositum Galois Restriction and Asymmetric Fiber-Product Isomorphisms
@@ -17,10 +19,11 @@ finite-dimensional) and `N / F` is finite Galois.
 ## Main declarations
 
 - `normal_extendScalars`, `isSeparable_extendScalars`, `isGalois_extendScalars`,
-  `finiteDimensional_extendScalars`, `extendScalars_sup_eq_top`, `extendScalars_inf_eq_bot`,
+  `extendScalars_sup_eq_top`, `extendScalars_inf_eq_bot`,
   `extendScalars_sup_left_eq_adjoin`, `le_restrictScalars_adjoin`: scalar-extension permanence and
   lattice identities for `extendScalars` and `adjoin` (complementing
-  `IntermediateField.extendScalars_sup_right_eq_adjoin`).
+  `IntermediateField.extendScalars_sup_right_eq_adjoin` and
+  `IntermediateField.finiteDimensional_extendScalars`).
 - `normal_adjoin_intermediateField`, `isSeparable_adjoin_intermediateField`,
   `isGalois_adjoin_intermediateField`, `finiteDimensional_adjoin_intermediateField`,
   `normal_extendScalars_sup_right`, `normal_extendScalars_sup_left`,
@@ -72,13 +75,6 @@ instance isGalois_extendScalars {K N : IntermediateField F E} (h : K ≤ N) [IsG
     IsGalois K ↥(extendScalars h) := by
   have : IsGalois F ↥(extendScalars h) := ‹IsGalois F N›
   exact IsGalois.tower_top_of_isGalois F K ↥(extendScalars h)
-
-/-- Viewing `N` over `K ≤ N` via `extendScalars` preserves finite-dimensionality when `N / F` is
-finite-dimensional. -/
-instance finiteDimensional_extendScalars {K N : IntermediateField F E} (h : K ≤ N)
-    [FiniteDimensional F N] : FiniteDimensional K ↥(extendScalars h) := by
-  have : FiniteDimensional F ↥(extendScalars h) := ‹FiniteDimensional F N›
-  exact FiniteDimensional.right F K ↥(extendScalars h)
 
 /-- If `K ≤ M`, `K ≤ N`, and `M ⊔ N = ⊤`, then `extendScalars hKM ⊔ extendScalars hKN = ⊤`. -/
 lemma extendScalars_sup_eq_top {K M N : IntermediateField F E}
@@ -136,7 +132,7 @@ theorem normal_adjoin_intermediateField (K L : IntermediateField F E) [Normal F 
   have : Algebra.IsAlgebraic L M := isAlgebraic_adjoin fun z hz ↦ (hS z hz).1
   refine ⟨fun x ↦ ?_⟩
   rw [minpoly_eq x]
-  exact splits_of_mem_adjoin L E hS x.2
+  exact splits_of_mem_adjoin L E hS x.property
 
 /-- If `K / F` is separable, then `adjoin L (K : Set E)` is separable over `L`. -/
 theorem isSeparable_adjoin_intermediateField (K L : IntermediateField F E)
@@ -386,7 +382,8 @@ lemma adjoinGalRestrictHom_def [Normal F N] :
 @[simp, grind =]
 lemma adjoinGalRestrictHom_apply [Normal F N]
     (φ : Gal(↥(adjoin M (N : Set E))/↥M)) (x : N) :
-    (adjoinGalRestrictHom N M φ x : E) = (φ ⟨x.1, subset_adjoin M (N : Set E) x.2⟩ : E) := by
+    (adjoinGalRestrictHom N M φ x : E) =
+      (φ ⟨x.val, subset_adjoin M (N : Set E) x.property⟩ : E) := by
   let : Algebra N ↥(adjoin M (N : Set E)) :=
     (inclusion (le_restrictScalars_adjoin N M)).toRingHom.toAlgebra
   have : IsScalarTower F N ↥(adjoin M (N : Set E)) :=
@@ -412,7 +409,7 @@ theorem adjoinGalRestrictHom_injective [Normal F N] :
       rfl
     exact ⟨zP, (mem_fixedField_iff H zP).mpr fun g hg ↦ h_stab hg, rfl⟩
   ext x
-  obtain ⟨y, hy, hyx⟩ := hP_le x.2
+  obtain ⟨y, hy, hyx⟩ := hP_le x.property
   have hyeq : y = x := Subtype.ext hyx
   subst hyeq
   exact congr_arg Subtype.val
@@ -468,7 +465,7 @@ lemma coe_compositumGalRestrictMulEquiv_toMonoidHom [IsGalois F N] [FiniteDimens
 lemma compositumGalRestrictMulEquiv_apply [IsGalois F N] [FiniteDimensional F N]
     (hNM : N ⊓ M = ⊥) (φ : Gal(↥(adjoin M (N : Set E))/↥M)) (x : N) :
     (compositumGalRestrictMulEquiv N M hNM φ x : E) =
-      (φ ⟨x.1, subset_adjoin M (N : Set E) x.2⟩ : E) :=
+      (φ ⟨x.val, subset_adjoin M (N : Set E) x.property⟩ : E) :=
   adjoinGalRestrictHom_apply N M φ x
 
 /-- Evaluation of `(compositumGalRestrictMulEquiv N M hNM).symm ψ` on `x : N` agrees with
@@ -476,7 +473,8 @@ lemma compositumGalRestrictMulEquiv_apply [IsGalois F N] [FiniteDimensional F N]
 @[simp, grind =]
 lemma compositumGalRestrictMulEquiv_symm_apply [IsGalois F N] [FiniteDimensional F N]
     (hNM : N ⊓ M = ⊥) (ψ : Gal(N/F)) (x : N) :
-    ((compositumGalRestrictMulEquiv N M hNM).symm ψ ⟨x.1, subset_adjoin M (N : Set E) x.2⟩ : E) =
+    ((compositumGalRestrictMulEquiv N M hNM).symm ψ ⟨x.val,
+      subset_adjoin M (N : Set E) x.property⟩ : E) =
       (ψ x : E) := by
   simpa only [MulEquiv.apply_symm_apply] using
     (compositumGalRestrictMulEquiv_apply N M hNM
@@ -500,7 +498,7 @@ lemma supGalRestrictMulEquiv_def [IsGalois F N] [FiniteDimensional F N] (hNM : N
 lemma supGalRestrictMulEquiv_apply [IsGalois F N] [FiniteDimensional F N] (hNM : N ⊓ M = ⊥)
     (φ : Gal(↥(extendScalars (le_sup_right (a := N) (b := M)))/↥M)) (x : N) :
     (supGalRestrictMulEquiv N M hNM φ x : E) =
-      (φ ⟨x.1, le_sup_left (a := N) (b := M) x.2⟩ : E) :=
+      (φ ⟨x.val, le_sup_left (a := N) (b := M) x.property⟩ : E) :=
   adjoinGalRestrictHom_apply N M
     (AlgEquiv.autCongr (equivOfEq (extendScalars_sup_right_eq_adjoin N M)) φ) x
 
@@ -508,7 +506,8 @@ lemma supGalRestrictMulEquiv_apply [IsGalois F N] [FiniteDimensional F N] (hNM :
 @[simp, grind =]
 lemma supGalRestrictMulEquiv_symm_apply [IsGalois F N] [FiniteDimensional F N] (hNM : N ⊓ M = ⊥)
     (ψ : Gal(N/F)) (x : N) :
-    ((supGalRestrictMulEquiv N M hNM).symm ψ ⟨x.1, le_sup_left (a := N) (b := M) x.2⟩ : E) =
+    ((supGalRestrictMulEquiv N M hNM).symm ψ ⟨x.val, le_sup_left (a := N) (b :=
+      M) x.property⟩ : E) =
       (ψ x : E) := by
   simpa only [MulEquiv.apply_symm_apply] using
     (supGalRestrictMulEquiv_apply N M hNM ((supGalRestrictMulEquiv N M hNM).symm ψ) x).symm
@@ -543,7 +542,7 @@ lemma restrictExtendScalarsSupLeftInfHom_apply [Normal F N]
     (φ : Gal(↥(extendScalars (le_sup_left (a := M) (b := N)))/M))
     (x : ↥(extendScalars (inf_le_right (a := M) (b := N)))) :
     (restrictExtendScalarsSupLeftInfHom M N φ x : E) =
-      (φ ⟨x.1, le_sup_right (a := M) (b := N) x.2⟩ : E) :=
+      (φ ⟨x.val, le_sup_right (a := M) (b := N) x.property⟩ : E) :=
   adjoinGalRestrictHom_apply
     (extendScalars (inf_le_right (a := M) (b := N)))
     (extendScalars (inf_le_left (a := M) (b := N)))
@@ -599,7 +598,7 @@ lemma galExtendScalarsSupLeftInfEquiv_apply [IsGalois F N] [FiniteDimensional F 
     (φ : Gal(↥(extendScalars (le_sup_left (a := M) (b := N)))/M))
     (x : ↥(extendScalars (inf_le_right (a := M) (b := N)))) :
     (galExtendScalarsSupLeftInfEquiv M N φ x : E) =
-      (φ ⟨x.1, le_sup_right (a := M) (b := N) x.2⟩ : E) :=
+      (φ ⟨x.val, le_sup_right (a := M) (b := N) x.property⟩ : E) :=
   restrictExtendScalarsSupLeftInfHom_apply M N φ x
 
 /-- Evaluation of `(galExtendScalarsSupLeftInfEquiv M N).symm ψ` on `x` agrees with `ψ x`. -/
@@ -607,7 +606,8 @@ lemma galExtendScalarsSupLeftInfEquiv_apply [IsGalois F N] [FiniteDimensional F 
 lemma galExtendScalarsSupLeftInfEquiv_symm_apply [IsGalois F N] [FiniteDimensional F N]
     (ψ : Gal(↥(extendScalars (inf_le_right (a := M) (b := N)))/↥(M ⊓ N)))
     (x : ↥(extendScalars (inf_le_right (a := M) (b := N)))) :
-    ((galExtendScalarsSupLeftInfEquiv M N).symm ψ ⟨x.1, le_sup_right (a := M) (b := N) x.2⟩ : E) =
+    ((galExtendScalarsSupLeftInfEquiv M N).symm ψ ⟨x.val, le_sup_right (a := M) (b :=
+      N) x.property⟩ : E) =
       (ψ x : E) := by
   simpa only [MulEquiv.apply_symm_apply] using
     (galExtendScalarsSupLeftInfEquiv_apply M N
@@ -631,7 +631,7 @@ variable [Normal F M] [Normal F N]
 `σ`. -/
 lemma restrictNormalHomSupProd_fst_apply (σ : Gal(↥(M ⊔ N)/F)) (x : M) :
     ((restrictNormalHomSupProd M N σ).1 x : E) =
-      (σ ⟨x.1, le_sup_left (a := M) (b := N) x.2⟩ : E) := by
+      (σ ⟨x.val, le_sup_left (a := M) (b := N) x.property⟩ : E) := by
   let : Algebra M ↥(M ⊔ N) := (inclusion le_sup_left).toAlgebra
   exact congr_arg Subtype.val (AlgEquiv.restrictNormal_commutes σ M x)
 
@@ -639,7 +639,7 @@ lemma restrictNormalHomSupProd_fst_apply (σ : Gal(↥(M ⊔ N)/F)) (x : M) :
 `σ`. -/
 lemma restrictNormalHomSupProd_snd_apply (σ : Gal(↥(M ⊔ N)/F)) (x : N) :
     ((restrictNormalHomSupProd M N σ).2 x : E) =
-      (σ ⟨x.1, le_sup_right (a := M) (b := N) x.2⟩ : E) := by
+      (σ ⟨x.val, le_sup_right (a := M) (b := N) x.property⟩ : E) := by
   let : Algebra N ↥(M ⊔ N) := (inclusion le_sup_right).toAlgebra
   exact congr_arg Subtype.val (AlgEquiv.restrictNormal_commutes σ N x)
 
@@ -658,9 +658,9 @@ lemma restrictNormalHomSupProd_restrictScalars_fst
 lemma restrictNormalHomSupProd_restrictScalars_snd_apply
     (φ : Gal(↥(extendScalars (le_sup_left (a := M) (b := N)))/M)) (x : N) :
     ((restrictNormalHomSupProd M N (φ.restrictScalars F : Gal(↥(M ⊔ N)/F))).2 x : E) =
-      (restrictExtendScalarsSupLeftInfHom M N φ ⟨x.1, x.2⟩ : E) :=
+      (restrictExtendScalarsSupLeftInfHom M N φ ⟨x.val, x.property⟩ : E) :=
   (restrictNormalHomSupProd_snd_apply M N (φ.restrictScalars F) x).trans
-    (restrictExtendScalarsSupLeftInfHom_apply M N φ ⟨x.1, x.2⟩).symm
+    (restrictExtendScalarsSupLeftInfHom_apply M N φ ⟨x.val, x.property⟩).symm
 
 end NormalBoth
 
@@ -675,7 +675,7 @@ Compare `IntermediateField.mem_range_restrictNormalHomSupProd_iff` in
 `TauCeti.FieldTheory.Galois.FiberProduct` when both `M` and `N` are finite Galois. -/
 theorem mem_range_restrictNormalHomSupProd_iff_of_isGalois_right (f : Gal(M/F) × Gal(N/F)) :
     f ∈ (restrictNormalHomSupProd M N).range ↔
-      ∀ x : ↥(M ⊓ N), (f.1 ⟨x.1, x.2.1⟩ : E) = (f.2 ⟨x.1, x.2.2⟩ : E) := by
+      ∀ x : ↥(M ⊓ N), (f.1 ⟨x.val, x.property.1⟩ : E) = (f.2 ⟨x.val, x.property.2⟩ : E) := by
   refine ⟨fun ⟨σ, hσ⟩ x ↦ ?_, fun hf ↦ ?_⟩
   · rw [← hσ, restrictNormalHomSupProd_fst_apply, restrictNormalHomSupProd_snd_apply]
   · obtain ⟨σ₁, hσ₁⟩ := (inclusion (le_sup_left : M ≤ M ⊔ N)).restrictNormalHom_surjective f.1
@@ -684,20 +684,27 @@ theorem mem_range_restrictNormalHomSupProd_iff_of_isGalois_right (f : Gal(M/F) �
       rw [restrictNormalHomSupProd_fst_apply, ← hσ₁]
       exact (congr_arg Subtype.val ((inclusion le_sup_left).restrictNormalHom_commutes σ₁ x)).symm
     let τ₀ : Gal(N/F) := (restrictNormalHomSupProd M N σ₁).2⁻¹ * f.2
-    have hτ₀_fix : ∀ a : ↥(M ⊓ N), τ₀ ⟨a.1, a.2.2⟩ = ⟨a.1, a.2.2⟩ := fun a ↦ by
+    have hτ₀_fix : ∀ a : ↥(M ⊓ N), τ₀ ⟨a.val, a.property.2⟩ = ⟨a.val, a.property.2⟩ := fun a ↦ by
       have hN :
-          ((restrictNormalHomSupProd M N σ₁).2 ⟨a.1, a.2.2⟩ : E) = (f.2 ⟨a.1, a.2.2⟩ : E) := by
-        calc ((restrictNormalHomSupProd M N σ₁).2 ⟨a.1, a.2.2⟩ : E)
-            = (σ₁ ⟨a.1, le_sup_right (a := M) (b := N) a.2.2⟩ : E) :=
-              restrictNormalHomSupProd_snd_apply M N σ₁ ⟨a.1, a.2.2⟩
-          _ = ((restrictNormalHomSupProd M N σ₁).1 ⟨a.1, a.2.1⟩ : E) :=
-              (restrictNormalHomSupProd_fst_apply M N σ₁ ⟨a.1, a.2.1⟩).symm
-          _ = (f.1 ⟨a.1, a.2.1⟩ : E) := by rw [hσ₁_fst]
-          _ = (f.2 ⟨a.1, a.2.2⟩ : E) := hf a
+          ((restrictNormalHomSupProd M N σ₁).2 ⟨a.val, a.property.2⟩ : E) =
+            (f.2 ⟨a.val, a.property.2⟩ : E) := by
+        calc ((restrictNormalHomSupProd M N σ₁).2 ⟨a.val, a.property.2⟩ : E)
+            = (σ₁ ⟨a.val, le_sup_right (a := M) (b := N) a.property.2⟩ : E) :=
+              restrictNormalHomSupProd_snd_apply M N σ₁ ⟨a.val, a.property.2⟩
+          _ = ((restrictNormalHomSupProd M N σ₁).1 ⟨a.val, a.property.1⟩ : E) :=
+              (restrictNormalHomSupProd_fst_apply M N σ₁ ⟨a.val, a.property.1⟩).symm
+          _ = (f.1 ⟨a.val, a.property.1⟩ : E) := by rw [hσ₁_fst]
+          _ = (f.2 ⟨a.val, a.property.2⟩ : E) := hf a
       rw [AlgEquiv.mul_apply, ← Subtype.ext hN]
-      exact (restrictNormalHomSupProd M N σ₁).2.symm_apply_apply ⟨a.1, a.2.2⟩
+      exact (restrictNormalHomSupProd M N σ₁).2.symm_apply_apply ⟨a.val, a.property.2⟩
     let τ : Gal(↥(extendScalars (inf_le_right (a := M) (b := N)))/↥(M ⊓ N)) :=
-      { τ₀ with commutes' a := hτ₀_fix a }
+      { τ₀ with
+        map_smul' r a := by
+          apply Subtype.ext
+          have hr : (τ₀ ⟨r.val, r.property.2⟩ : E) = (r : E) := congr_arg Subtype.val (hτ₀_fix r)
+          change (τ₀ (⟨r.val, r.property.2⟩ * ⟨a.val, a.property⟩) : E) =
+            (r : E) * (τ₀ ⟨a.val, a.property⟩ : E)
+          rw [map_mul, MulMemClass.coe_mul, hr] }
     obtain ⟨φ, hφ⟩ := restrictExtendScalarsSupLeftInfHom_surjective M N τ
     let σ₂ : Gal(↥(M ⊔ N)/F) := φ.restrictScalars F
     have h₂ : (restrictNormalHomSupProd M N σ₂).2 = τ₀ := by
@@ -713,20 +720,20 @@ theorem mem_range_restrictNormalHomSupProd_iff_of_isGalois_right (f : Gal(M/F) �
 automorphisms agreeing on `M ⊓ N`, defined when `M / F` is normal and `N / F` is finite Galois. -/
 noncomputable def galSupInfSubgroup : Subgroup (Gal(M/F) × Gal(N/F)) :=
   (restrictNormalHomSupProd M N).range.copy
-    {f | ∀ x : ↥(M ⊓ N), (f.1 ⟨x.1, x.2.1⟩ : E) = (f.2 ⟨x.1, x.2.2⟩ : E)}
+    {f | ∀ x : ↥(M ⊓ N), (f.1 ⟨x.val, x.property.1⟩ : E) = (f.2 ⟨x.val, x.property.2⟩ : E)}
     (Set.ext fun f ↦ (mem_range_restrictNormalHomSupProd_iff_of_isGalois_right M N f).symm)
 
 /-- Definitional unfolding of `galSupInfSubgroup`. -/
 lemma galSupInfSubgroup_def :
     galSupInfSubgroup M N = (restrictNormalHomSupProd M N).range.copy
-      {f | ∀ x : ↥(M ⊓ N), (f.1 ⟨x.1, x.2.1⟩ : E) = (f.2 ⟨x.1, x.2.2⟩ : E)}
+      {f | ∀ x : ↥(M ⊓ N), (f.1 ⟨x.val, x.property.1⟩ : E) = (f.2 ⟨x.val, x.property.2⟩ : E)}
       (Set.ext fun f ↦ (mem_range_restrictNormalHomSupProd_iff_of_isGalois_right M N f).symm) := rfl
 
 /-- Membership in `galSupInfSubgroup M N` is agreement of components on `M ⊓ N`. -/
 @[simp, grind =]
 lemma mem_galSupInfSubgroup_iff (f : Gal(M/F) × Gal(N/F)) :
     f ∈ galSupInfSubgroup M N ↔
-      ∀ x : ↥(M ⊓ N), (f.1 ⟨x.1, x.2.1⟩ : E) = (f.2 ⟨x.1, x.2.2⟩ : E) := Iff.rfl
+      ∀ x : ↥(M ⊓ N), (f.1 ⟨x.val, x.property.1⟩ : E) = (f.2 ⟨x.val, x.property.2⟩ : E) := Iff.rfl
 
 /-- Characterization of `galSupInfSubgroup M N` in terms of `AlgHom.restrictNormalHom` along the
 inclusions of `M ⊓ N` into `M` and `N`. -/
@@ -737,11 +744,11 @@ theorem mem_galSupInfSubgroup_iff_restrictNormalHom_eq (f : Gal(M/F) × Gal(N/F)
   rw [mem_galSupInfSubgroup_iff]
   have key₁ (x : ↥(M ⊓ N)) :
       (((inclusion (inf_le_left : M ⊓ N ≤ M)).restrictNormalHom f.1 x : ↥(M ⊓ N)) : E) =
-        (f.1 ⟨x.1, x.2.1⟩ : E) :=
+        (f.1 ⟨x.val, x.property.1⟩ : E) :=
     congr_arg Subtype.val ((inclusion (inf_le_left : M ⊓ N ≤ M)).restrictNormalHom_commutes f.1 x)
   have key₂ (x : ↥(M ⊓ N)) :
       (((inclusion (inf_le_right : M ⊓ N ≤ N)).restrictNormalHom f.2 x : ↥(M ⊓ N)) : E) =
-        (f.2 ⟨x.1, x.2.2⟩ : E) :=
+        (f.2 ⟨x.val, x.property.2⟩ : E) :=
     congr_arg Subtype.val ((inclusion (inf_le_right : M ⊓ N ≤ N)).restrictNormalHom_commutes f.2 x)
   refine ⟨fun h ↦ ?_, fun h x ↦ ?_⟩
   · ext x; rw [key₁, key₂, h x]
@@ -781,19 +788,19 @@ lemma galSupRestrictInfEquiv_apply (σ : Gal(↥(M ⊔ N)/F)) :
 /-- Evaluation of `(galSupRestrictInfEquiv M N).symm f` on `x : M` agrees with `f.1.1 x`. -/
 @[simp, grind =]
 lemma galSupRestrictInfEquiv_symm_apply_left (f : ↥(galSupInfSubgroup M N)) (x : M) :
-    ((galSupRestrictInfEquiv M N).symm f ⟨x.1, le_sup_left (a := M) (b := N) x.2⟩ : E) =
-      (f.1.1 x : E) :=
+    ((galSupRestrictInfEquiv M N).symm f ⟨x.val, le_sup_left (a := M) (b := N) x.property⟩ : E) =
+      (f.val.1 x : E) :=
   (restrictNormalHomSupProd_fst_apply M N _ x).symm.trans <|
-    congr_arg (fun g : ↥(galSupInfSubgroup M N) ↦ (g.1.1 x : E))
+    congr_arg (fun g : ↥(galSupInfSubgroup M N) ↦ (g.val.1 x : E))
       ((galSupRestrictInfEquiv M N).apply_symm_apply f)
 
 /-- Evaluation of `(galSupRestrictInfEquiv M N).symm f` on `x : N` agrees with `f.1.2 x`. -/
 @[simp, grind =]
 lemma galSupRestrictInfEquiv_symm_apply_right (f : ↥(galSupInfSubgroup M N)) (x : N) :
-    ((galSupRestrictInfEquiv M N).symm f ⟨x.1, le_sup_right (a := M) (b := N) x.2⟩ : E) =
-      (f.1.2 x : E) :=
+    ((galSupRestrictInfEquiv M N).symm f ⟨x.val, le_sup_right (a := M) (b := N) x.property⟩ : E) =
+      (f.val.2 x : E) :=
   (restrictNormalHomSupProd_snd_apply M N _ x).symm.trans <|
-    congr_arg (fun g : ↥(galSupInfSubgroup M N) ↦ (g.1.2 x : E))
+    congr_arg (fun g : ↥(galSupInfSubgroup M N) ↦ (g.val.2 x : E))
       ((galSupRestrictInfEquiv M N).apply_symm_apply f)
 
 end AsymmetricFiberProduct
@@ -838,7 +845,7 @@ theorem galSupInfSubgroup_top_ne_top_galoisField_two_two :
   have hmem : (σ, (1 : Gal(↥M/ZMod 2))) ∈ galSupInfSubgroup M M := htop ▸ Subgroup.mem_top _
   rw [mem_galSupInfSubgroup_iff] at hmem
   refine hσ (AlgEquiv.ext fun x ↦ Subtype.ext ?_)
-  exact hmem ⟨x.1, trivial, trivial⟩
+  exact hmem ⟨x.val, trivial, trivial⟩
 
 /-- Linearly disjoint witness: on `GaloisField 2 2 / ZMod 2`, the fiber-product subgroup
 `galSupInfSubgroup ⊥ ⊤` equals the full product group `⊤`. -/

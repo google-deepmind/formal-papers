@@ -4,7 +4,7 @@ public import PaperLib.Combinatorics.Hypergraph.Blowup
 
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Analysis.MeanInequalitiesPow
-import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -52,6 +52,11 @@ density upper bounds over `TauCeti.UniformHypergraph`:
 - `TauCeti.UniformHypergraph.singleTuranDensity_le_of_eventually_minDegree_embeds`
 - `TauCeti.UniformHypergraph.singleTuranDensity_uniformBlowup_complete_three_fin4`
 - `TauCeti.UniformHypergraph.singleTuranDensity_blowupVertex_zero_ne`
+
+## References
+
+* David Conlon, Bjarne Schülke, *Hypergraphs accumulate*, arXiv:2405.08239 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,7 +191,7 @@ private lemma exists_copyIn_subset_of_embeds_restrict {r k : ℕ} {V : Type*} [F
   let S : Finset V := (univ : Finset (Fin k)).map g
   let E' : Finset (Finset V) := F.edges.image fun e ↦ e.map g
   have hS_sub : S ⊆ W := fun v hv ↦ by
-    rcases Finset.mem_map.mp hv with ⟨u, -, rfl⟩; exact (ψ u).2
+    rcases Finset.mem_map.mp hv with ⟨u, -, rfl⟩; exact (ψ u).property
   have hE' : E' ⊆ (H.induce S).edges := fun d hd ↦ by
     rcases mem_image.mp hd with ⟨e, heF, rfl⟩
     have heW : (e.map ψ).image Subtype.val ∈ (H.induce W).edges := by
@@ -701,8 +706,8 @@ private lemma homCount_le_injHomCount_add {r : ℕ} {W V : Type*}
     refine card_bij (fun f hf ↦ ⟨f, (mem_filter.mp hf).2⟩)
       (fun f hf ↦ mem_filter.mpr ⟨mem_univ _, (mem_filter.mp (mem_filter.mp hf).1).2⟩)
       (fun _ _ _ _ hEq ↦ congrArg DFunLike.coe hEq)
-      (fun f hf ↦ ⟨f.1, mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hf).2⟩,
-        f.2⟩, by ext x; rfl⟩)
+      (fun f hf ↦ ⟨f.toFun, mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hf).2⟩,
+        f.inj'⟩, by ext x; rfl⟩)
   let Pairs : Finset (Finset W) := (univ : Finset W).powersetCard 2
   let BadPair (e : Finset W) : Finset (W → V) :=
     univ.filter fun f : W → V ↦ ∀ x ∈ e, ∀ y ∈ e, f x = f y
@@ -721,7 +726,7 @@ private lemma homCount_le_injHomCount_add {r : ℕ} {W V : Type*}
   have hpair_le : ∀ e ∈ Pairs, #e = 2 → #(BadPair e) ≤ Fintype.card V ^ (Fintype.card W - 1) := by
     intro e _ he2
     rcases card_eq_two.mp he2 with ⟨x, y, hxy, rfl⟩
-    let res (f : W → V) : {w : W // w ≠ y} → V := fun w ↦ f w.1
+    let res (f : W → V) : {w : W // w ≠ y} → V := fun w ↦ f w.val
     have hinj_res : Set.InjOn res (BadPair {x, y} : Set (W → V)) := fun f₁ hf₁ f₂ hf₂ hEq ↦ by
       funext w
       by_cases hwy : w = y
@@ -1002,11 +1007,11 @@ theorem homTuranDensity_eq_singleTuranDensity {r : ℕ} {U : Type*} [Fintype U]
         · exfalso
           exact hH (embeds_iff.mpr ⟨isEmptyElim, isEmbed_iff.mpr ⟨fun u ↦ isEmptyElim u,
             isHom_iff.mpr fun e he ↦ by simp [hFe] at he⟩⟩)
-        · rcases nonempty_iff_ne_empty.mpr hFe with ⟨e, he⟩
+        · rcases ne_empty_iff_nonempty.mp hFe with ⟨e, he⟩
           have he0 : e = ∅ := eq_empty_of_isEmpty e; subst he0
           suffices hHe : H.edges = ∅ by simp [hHe]
           by_contra hHne
-          rcases nonempty_iff_ne_empty.mpr hHne with ⟨d, hd⟩
+          rcases ne_empty_iff_nonempty.mp hHne with ⟨d, hd⟩
           have hd0 : d = ∅ := by
             apply card_eq_zero.mp
             rw [H.edge_card d hd, ← F.edge_card ∅ he, card_empty]
@@ -1183,8 +1188,8 @@ theorem exists_embeds_blowupVertex_ceil.{u} {r : ℕ} {U : Type*} [Fintype U] [D
     rcases exists_subset_card_eq hTall_ge with ⟨T, hTsub, hTcard⟩
     refine ⟨ψ₀, T, ψ₀.injective, hTcard, fun u huT ↦ ?_, fun t ht ↦ ?_⟩
     · rcases mem_image.mp (hTsub huT) with ⟨f, hf, hfv⟩
-      have hfu : f u.1 = ψ₀ u := DFunLike.congr_fun (mem_filter.mp hf).2 u
-      exact u.2 (f.injective (hfu.trans hfv.symm))
+      have hfu : f u.val = ψ₀ u := DFunLike.congr_fun (mem_filter.mp hf).2 u
+      exact u.property (f.injective (hfu.trans hfv.symm))
     · rcases mem_image.mp (hTsub ht) with ⟨f, hf, rfl⟩
       have heq_f : (fun u : U ↦ if hu : u = v then f v else ψ₀ ⟨u, hu⟩) = f := by
         funext u
@@ -1204,12 +1209,12 @@ theorem singleTuranDensity_blowupVertex {r m : ℕ} {U : Type*} [Fintype U] [Dec
   have hemb_lo : F.Embeds (F.blowupVertex v m) :=
     isIso_embeds (isIso_iff.mpr ⟨(F.blowupVertexOneIso v).symm⟩) (F.blowupVertex_embeds_mono v hm)
   let g : ({u : U // u ≠ v} ⊕ Fin m) → U × Fin m :=
-    Sum.elim (fun u ↦ (u.1, ⟨0, hm⟩)) (fun i ↦ (v, i))
+    Sum.elim (fun u ↦ (u.val, ⟨0, hm⟩)) (fun i ↦ (v, i))
   have hginj : Function.Injective g := by
     rintro (u₁ | i₁) (u₂ | i₂) hEq
     · exact congrArg Sum.inl (Subtype.ext (Prod.mk.inj hEq).1)
-    · exact absurd (Prod.mk.inj hEq).1 u₁.2
-    · exact absurd (Prod.mk.inj hEq).1.symm u₂.2
+    · exact absurd (Prod.mk.inj hEq).1 u₁.property
+    · exact absurd (Prod.mk.inj hEq).1.symm u₂.property
     · exact congrArg Sum.inr (Prod.mk.inj hEq).2
   have hproj : Prod.fst ∘ g = blowupVertexProj v := by funext x; cases x <;> simp [g]
   have hemb_hi : (F.blowupVertex v m).Embeds (F.uniformBlowup m) :=
@@ -1229,11 +1234,11 @@ section MinDegreeReduction
 private lemma card_edges_induce_eq_add_degree {r : ℕ} {V : Type*} [DecidableEq V]
     (H : UniformHypergraph r V) (S : Finset V) (v : ↥S) :
     #(H.induce S).edges =
-      #(H.induce (S.erase v.1)).edges +
+      #(H.induce (S.erase v.val)).edges +
         (H.restrictSubhypergraph S (H.induce S).edges Subset.rfl).degree v := by
   let HS := H.restrictSubhypergraph S (H.induce S).edges Subset.rfl
   rw [card_eq_sum_ones (H.induce S).edges,
-    ← sum_filter_add_sum_filter_not (H.induce S).edges (fun e : Finset V ↦ v.1 ∈ e) (fun _ ↦ 1),
+    ← sum_filter_add_sum_filter_not (H.induce S).edges (fun e : Finset V ↦ v.val ∈ e) (fun _ ↦ 1),
     ← card_eq_sum_ones, ← card_eq_sum_ones, add_comm]
   congr 1
   · congr 1; ext e
@@ -1309,8 +1314,8 @@ theorem singleTuranDensity_le_of_eventually_minDegree_embeds {r : ℕ} (hr : 1 �
             rw [minDegree_def]
             exact min'_mem _ (univ_nonempty.image HS.degree)
           rcases mem_image.mp hmin_mem with ⟨v, -, hvdeg⟩
-          let S' := S.erase v.1
-          have hS'card : #S' = m := by rw [card_erase_of_mem v.2, hScard, Nat.add_sub_cancel]
+          let S' := S.erase v.val
+          have hS'card : #S' = m := by rw [card_erase_of_mem v.property, hScard, Nat.add_sub_cancel]
           have hsplit : (#(H.induce S).edges : ℝ) =
               (#(H.induce S').edges : ℝ) + (HS.minDegree : ℝ) := by
             rw [← hvdeg]
@@ -1441,15 +1446,15 @@ theorem singleTuranDensity_blowupVertex_zero_ne :
     singleTuranDensity ((complete 3 (Fin 4)).blowupVertex 0 0) ≠
       singleTuranDensity (complete 3 (Fin 4)) := by
   let c : ({u : Fin 4 // u ≠ 0} ⊕ Fin 0) → Fin 3 :=
-    Sum.elim (fun u ↦ ⟨u.1.val - 1, by
-      have hlt : u.1.val < 4 := u.1.isLt
-      have hne : u.1.val ≠ 0 := fun h ↦ u.2 (Fin.ext h)
+    Sum.elim (fun u ↦ ⟨u.val.val - 1, by
+      have hlt : u.val.val < 4 := u.val.isLt
+      have hne : u.val.val ≠ 0 := fun h ↦ u.property (Fin.ext h)
       omega⟩) Fin.elim0
   have hcinj : Function.Injective c := by
     rintro (u₁ | i₁) (u₂ | i₂) hEq
-    · have hne1 : u₁.1.val ≠ 0 := fun h ↦ u₁.2 (Fin.ext h)
-      have hne2 : u₂.1.val ≠ 0 := fun h ↦ u₂.2 (Fin.ext h)
-      have hv : u₁.1.val - 1 = u₂.1.val - 1 := congrArg Fin.val hEq
+    · have hne1 : u₁.val.val ≠ 0 := fun h ↦ u₁.property (Fin.ext h)
+      have hne2 : u₂.val.val ≠ 0 := fun h ↦ u₂.property (Fin.ext h)
+      have hv : u₁.val.val - 1 = u₂.val.val - 1 := congrArg Fin.val hEq
       exact congrArg Sum.inl (Subtype.ext (Fin.ext (by omega)))
     · exact Fin.elim0 i₂
     · exact Fin.elim0 i₁

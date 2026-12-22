@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.SimplePole
@@ -41,14 +42,19 @@ fundamental-theorem-of-calculus identities, conditional `Re s = 3 / 4` bounds fo
   Lorentzian zero-sum bound `∑_{ρ ∈ zetaZerosInBox 0 H} m_ρ / (1 + (γ - ρ.im) ^ 2) ≪ log (γ + 2)`.
 
 *:
-  `\label{sec:zdm-ps}`,
-  `\label{thm:zdm-ps-perron-sq}` (`norm_perron_sq_integral_sub_le`),
-  `\label{prop:zdm-ps-aux}` (`integral_log_div_sq_add_sq_le`,
+
+ (`norm_perron_sq_integral_sub_le`),
+ (`integral_log_div_sq_add_sq_le`,
   `integral_neg_re_logDeriv_eq_log_norm_sub`, `re_eq_half_of_riemannZeta_eq_zero`,
   `riemannZeta_ne_zero_of_half_lt_re`, `exists_norm_logDeriv_riemannZeta_three_quarters_le`,
   `exists_sum_zetaZerosInBox_div_one_add_sq_le`).
 * K. Soundararajan (2009), *Ann. of Math.* (2) **170**, 981–993;
   S. Kirila (2020), *Mathematika* **66**, 475–497, Section 4.
+
+## References
+
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -244,8 +250,7 @@ private lemma norm_perron_sq_integral_le_of_le_one {v c A B : ℝ} (hv : 0 < v) 
         (Or.inl (ofReal_ne_zero.mpr hv.ne'))) w
     exact (hpow.div (differentiableAt_id.pow 2) (pow_ne_zero 2 hw0)).differentiableWithinAt
   have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU_open hg_diff
-    (fun s hs _ ↦ by simp at hs)
-    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr)
+    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr).absolutelyContinuousOnInterval
     (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t))
     (by simp)
     (fun t _ ↦ by simp)
@@ -255,7 +260,7 @@ private lemma norm_perron_sq_integral_le_of_le_one {v c A B : ℝ} (hv : 0 < v) 
       ⟨hRect_sub ((Complex.isClosed_rectangle z_bl w_tr).frontier_subset hs), by simp⟩
   have hrect := Complex.integral_rectBoundary hg_cont
   rw [hz_re, hw_re, hz_im, hw_im] at hrect
-  rw [hrect, Finset.sum_empty, mul_zero] at hres
+  rw [hrect, Finset.sum_empty, smul_zero] at hres
   set I_bot : ℂ := ∫ ξ in c..R, g ((ξ : ℂ) + ((-A : ℝ) : ℂ) * I)
   set I_top : ℂ := ∫ ξ in c..R, g ((ξ : ℂ) + (B : ℂ) * I)
   set I_left : ℂ := ∫ u in (-A)..B, g ((c : ℂ) + (u : ℂ) * I)
@@ -377,16 +382,8 @@ private lemma norm_perron_sq_integral_sub_log_le_of_one_le {v c A B : ℝ} (hv1 
     simp only [Set.mem_union, Complex.mem_reProdIm, Set.mem_insert_iff, Set.mem_singleton_iff,
       Set.mem_Icc, zero_re, zero_im] at hs
     rcases hs with ⟨_, him | him⟩ | ⟨hre | hre, _⟩ <;> linarith
-  have hg₁_mero : ∀ s ∈ ({0} : Finset ℂ), s ∈ U → MeromorphicAt g₁ s := by
-    intro s hs _
-    have hs0 : s = 0 := by simpa using hs
-    subst hs0
-    have hpow_an : AnalyticAt ℂ (fun w : ℂ ↦ (v : ℂ) ^ w) 0 :=
-      (Differentiable.const_cpow (differentiable_id (𝕜 := ℂ))
-        (Or.inl (ofReal_ne_zero.mpr hv.ne'))).analyticAt 0
-    exact ((hpow_an.sub analyticAt_const).meromorphicAt).div ((analyticAt_id.pow 2).meromorphicAt)
-  have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU_open hg₁_diff hg₁_mero
-    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr)
+  have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU_open hg₁_diff
+    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr).absolutelyContinuousOnInterval
     (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t))
     (by simp)
     (fun t _ ↦ hfront_off _ (Complex.rectBoundary_mem_frontier t))
@@ -401,7 +398,7 @@ private lemma norm_perron_sq_integral_sub_log_le_of_one_le {v c A B : ℝ} (hv1 
       ⟨hRect_sub ((Complex.isClosed_rectangle z_bl w_tr).frontier_subset hs), hfront_off s hs⟩
   have hrect := Complex.integral_rectBoundary hg₁_cont
   rw [hz_re, hw_re, hz_im, hw_im] at hrect
-  rw [hrect, Finset.sum_singleton, hw0, one_mul, residue_cpow_sub_one_div_sq hv] at hres
+  rw [hrect, Finset.sum_singleton, hw0, one_smul, residue_cpow_sub_one_div_sq hv] at hres
   have hinv_zero := integral_rectBoundary_inv_sq_eq_zero (neg_lt_zero.mpr hR_pos) hc
     (neg_lt_zero.mpr hA) hB
   have hg_split : ∀ w : ℂ, g w = g₁ w + w ^ (-2 : ℤ) := fun w ↦ by

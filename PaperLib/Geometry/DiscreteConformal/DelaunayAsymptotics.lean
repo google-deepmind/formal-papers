@@ -8,7 +8,7 @@ public import PaperLib.Geometry.DiscreteConformal.PolyhedralSurfaceEnergy
 
 This module proves spoke-Laplacian cosine-telescoping asymptotics for vertex-scaled geodesic
 triangulations satisfying `GeodesicTriangulation.IsDelaunayAt`, removing the angle-convergence
-hypothesis in Kouřimská's theorem (`\label{thm:delaunay-spoke-laplacian-asymptotics}`), with
+hypothesis in Kouřimská's theorem, with
 `[Nontrivial]` witnesses on `tetraRibbonGraph.Vertex`.
 
 ## Main declarations
@@ -20,6 +20,11 @@ hypothesis in Kouřimská's theorem (`\label{thm:delaunay-spoke-laplacian-asympt
 - `DiscreteConformal.GeodesicTriangulation.kourimska_sum_faceEnergy_tendsto_of_isDelaunayAt`
 - `DiscreteConformal.exists_divergent_isDelaunayAt_tetraGeodesicTriangulation`
 - `DiscreteConformal.exists_isAdmissible_not_isDelaunayAt_tetraGeodesicTriangulation`
+
+## References
+
+* Xu Xu, Chao Zheng, *Prescribing discrete Gaussian curvature on polyhedral surfaces*,
+  arXiv:2110.12326 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

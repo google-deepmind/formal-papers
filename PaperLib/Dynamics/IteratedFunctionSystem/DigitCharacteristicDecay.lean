@@ -55,6 +55,9 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   Proc. Amer. Math. Soc. **149** (2021), 3277–3291, `doi:10.1090/proc/15515`.
 - B. Bárány, K. Simon, and B. Solomyak, *Self-similar and Self-affine Sets and Measures*,
   Mathematical Surveys and Monographs, Vol. 276, AMS, 2023, `doi:10.1090/surv/276`.
+* Ralf Stephan, *Isaac's Condition (TU) is false*, arXiv:2610.21899 (2026) (source licensed
+  under CC0 1.0).
+* Related companion mechanization (arXiv:2610.21899): https://github.com/rwst/lean-code.
 -/
 
 public section
@@ -312,7 +315,7 @@ theorem map_mergePrefix_eq_bernoulliSymMeasure {ι : Type*} [Fintype ι] [Measur
   rw [bernoulliSymMeasure_def]
   refine Measure.eq_infinitePi (μ := fun _ : ℕ ↦ μ₀) fun s u hu ↦ ?_
   rw [Measure.map_apply (measurable_mergePrefix k)
-    (MeasurableSet.pi s.countable_toSet fun n _ ↦ hu n)]
+    (MeasurableSet.pi s.countable_toSet fun n hn ↦ hu n hn)]
   let t₁ : Fin k → Set ι := fun j ↦ if (j : ℕ) ∈ s then u (j : ℕ) else Set.univ
   let A : Set (Fin k → ι) := Set.univ.pi t₁
   let s₂ : Finset ℕ := (s.filter (fun n ↦ ¬ n < k)).image (fun n ↦ n - k)
@@ -349,7 +352,7 @@ theorem map_mergePrefix_eq_bernoulliSymMeasure {ι : Type*} [Fintype ι] [Measur
       fun _ _ ↦ rfl
   have hB : Measure.infinitePi (fun _ : ℕ ↦ μ₀) B =
       ∏ n ∈ s.filter (fun n ↦ ¬ n < k), μ₀ (u n) := by
-    rw [Measure.infinitePi_pi _ fun m _ ↦ hu (m + k)]
+    rw [Measure.infinitePi_pi _ fun m hm ↦ hu (m + k) ((hs₂_mem m).mp hm)]
     refine Finset.prod_nbij (· + k)
       (fun m hm ↦ Finset.mem_filter.mpr ⟨(hs₂_mem m).mp hm, by omega⟩)
       (fun _ _ _ _ h ↦ Nat.add_right_cancel h)

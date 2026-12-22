@@ -5,6 +5,7 @@ public import PaperLib.Analysis.Approximation.LegendreProjection
 import PaperLib.Analysis.OrthogonalPolynomials.ChebyshevII
 import PaperLib.Analysis.SpecialFunctions.SphericalHarmonics.AdditionTheorem
 import Mathlib.Analysis.Analytic.Binomial
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import Mathlib.Topology.Algebra.Polynomial
@@ -41,6 +42,11 @@ positivity to the two-variable filtered Legendre kernel `Polynomial.filteredLege
   `continuous_filteredLegendreKernel`, `integral_filteredLegendreKernel`,
   `filteredLegendreKernel_nonneg`), `Polynomial.filteredLegendreKernel_zero_witness`,
   `Polynomial.not_sum_legendre_nonneg_outside`.
+
+## References
+
+* JungHo Lee, Edward H. Kennedy, *Minimax Rates for Learning Smooth Populations of Parameters*,
+  arXiv:2610.04135 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -188,7 +194,7 @@ private lemma hasSum_pow_mul_cos_sin_half (r t : ℝ) (hr : |r| < 1) :
             Complex.exp ((k : ℂ) * (Complex.I * (t : ℂ)))) := by
             rw [← Complex.exp_add]; congr 2; push_cast; ring
       _ = Complex.exp (Complex.I * ((t / 2 : ℝ) : ℂ)) * w ^ k := by
-            dsimp [w]; rw [mul_pow, ← Complex.exp_nat_mul]; ring
+            dsimp [w]; rw [mul_pow, ← Complex.exp_natCast_mul]; ring
   have hdiv : num / (den : ℂ) = (((1 - r) * Real.cos (t / 2) / den : ℝ) : ℂ) +
       (((1 + r) * Real.sin (t / 2) / den : ℝ) : ℂ) * Complex.I := by
     have hnum_exp : num = (((1 - r) * Real.cos (t / 2) : ℝ) : ℂ) +

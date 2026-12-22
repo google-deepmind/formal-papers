@@ -41,6 +41,7 @@ This module builds on `PaperLib.ModelTheory.FiniteModelTheory.TwoSortedIFP` to p
 * A. Dawar, M. Grohe, B. Holm, and B. Laubner, *Logics with rank operators*, Proc. 24th IEEE LICS,
   2009, pp. 113–122.
 * M. Otto, *Bounded Variable Logics and Counting*, Lecture Notes in Logic **9**, Springer, 1997.
+* Anatole Dahan, *Group Order Logic*, arXiv:2505.15359 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

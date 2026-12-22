@@ -30,6 +30,12 @@ All results are proved under standard Lean axioms.
 * `Matrix.edgeFlow_flipChainFinTwo_singleton_zero`,
   `Matrix.bottleneckRatioOf_flipChainFinTwo_singleton_zero`,
   `Matrix.half_sub_div_bottleneckRatioOf_flipChainFinTwo_quarter`.
+
+## References
+
+* Hamid Beigy, Mohammad Mahini, Salman Qadami, Morteza Saghafian, *Approximating Simplet
+  Frequency Distribution for Simplicial Complexes*, arXiv:2402.16777 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

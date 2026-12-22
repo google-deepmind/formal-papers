@@ -30,6 +30,11 @@ wall `x = 0` paired with right-and-bottom data on `movingHeatRightBottomBoundary
 * Concrete non-vacuity and sharpness witnesses on `s = id`, `T = 1`:
   `MovingBoundaryHeat.movingHeat_exp_nonneg_witness` and
   `MovingBoundaryHeat.not_ge_of_movingHeat_without_neumann_sign_witness`.
+
+## References
+
+* Evangelos F. Magirou, Paraskevas Vassalos, Nikolaos Barakitis, *On a Boundary Updating Method
+  for the Scalar Stefan Problem*, arXiv:2202.06418 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

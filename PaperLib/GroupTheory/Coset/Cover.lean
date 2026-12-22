@@ -231,7 +231,7 @@ covering of `G`, every `H j` (`j ∈ s`) has finite index in `G`. -/
     (H j).FiniteIndex := by
   classical
   by_contra hj_inf
-  refine h.2 j hj (Set.eq_univ_of_subset (fun x hx ↦ ?_) (leftCoset_cover_filter_FiniteIndex h.1))
+  refine h.2 j hj (Set.eq_univ_of_subset (fun x hx ↦ ?_) (leftCoset_cover_filter_finiteIndex h.1))
   obtain ⟨i, hi_filt, hxi⟩ := Set.mem_iUnion₂.mp hx
   obtain ⟨hi_s, hi_fin⟩ := Finset.mem_filter.mp hi_filt
   exact Set.mem_iUnion₂.mpr ⟨i, hi_s, Set.mem_iUnion.mpr ⟨fun heq ↦ hj_inf (heq ▸ hi_fin), hxi⟩⟩
@@ -283,13 +283,13 @@ covering admits `x • D ⊆ g j • H j` disjoint from `g i • H i` for all `i
   set D : Subgroup G := ⨅ i ∈ s, H i
   have : D.FiniteIndex := h.finiteIndex_biInf
   let _ : Fintype (G ⧸ D) := fintypeQuotientOfFiniteIndex
-  choose x hx using fun j : s ↦ h.exists_coset_subset_and_disjoint j.2
+  choose x hx using fun j : s ↦ h.exists_coset_subset_and_disjoint j.property
   have hinj : Function.Injective (fun j : s ↦ (x j : G ⧸ D)) := fun j₁ j₂ heq ↦ by
     by_contra hj_ne
     have hj_val_ne : (j₁ : ι) ≠ (j₂ : ι) := fun hv ↦ hj_ne (Subtype.ext hv)
     have hx_mem : x j₁ ∈ x j₂ • (D : Set G) := by
       rw [mem_leftCoset_iff, SetLike.mem_coe, ← QuotientGroup.eq]; exact heq.symm
-    exact Set.disjoint_left.mp ((hx j₁).2 j₂ j₂.2 hj_val_ne.symm)
+    exact Set.disjoint_left.mp ((hx j₁).2 j₂ j₂.property hj_val_ne.symm)
       ⟨1, D.one_mem, mul_one _⟩ ((hx j₂).1 hx_mem)
   calc s.card = Fintype.card s := (Fintype.card_coe s).symm
     _ ≤ Fintype.card (G ⧸ D) := Fintype.card_le_of_injective _ hinj
@@ -644,15 +644,15 @@ private lemma exists_ne_and_dvd_of_mod_partition {s : Finset ι} {r m : ι → �
   set M : ℕ := ∏ i ∈ s, m i
   have hM_pos : 0 < M := Finset.prod_pos hm_pos
   have hm_dvd_M : ∀ i ∈ s, m i ∣ M := fun i hi ↦ Finset.dvd_prod_of_mem m hi
-  let B : ι → Finset (Fin M) := fun i ↦ Finset.univ.filter fun x : Fin M ↦ x.1 % m i = r i
+  let B : ι → Finset (Fin M) := fun i ↦ Finset.univ.filter fun x : Fin M ↦ x.val % m i = r i
   have hB_disj : (s : Set ι).PairwiseDisjoint B := fun i hi j hj hij ↦
     Finset.disjoint_left.mpr fun x hxi hxj ↦
-      hdisj i hi j hj hij x.1 ⟨(Finset.mem_filter.mp hxi).2, (Finset.mem_filter.mp hxj).2⟩
+      hdisj i hi j hj hij x.val ⟨(Finset.mem_filter.mp hxi).2, (Finset.mem_filter.mp hxj).2⟩
   have hB_univ : s.biUnion B = Finset.univ := by
-    ext x; refine ⟨fun _ ↦ Finset.mem_univ x, fun _ ↦ ?_⟩; obtain ⟨i, hi, hxi⟩ := hcov x.1
+    ext x; refine ⟨fun _ ↦ Finset.mem_univ x, fun _ ↦ ?_⟩; obtain ⟨i, hi, hxi⟩ := hcov x.val
     exact Finset.mem_biUnion.mpr ⟨i, hi, Finset.mem_filter.mpr ⟨Finset.mem_univ x, hxi⟩⟩
   have hB_sum : ∀ i ∈ s, ∀ ζ : ℂ,
-      (∑ x ∈ B i, ζ ^ x.1) = ζ ^ r i * ∑ q ∈ Finset.range (M / m i), (ζ ^ m i) ^ q := by
+      (∑ x ∈ B i, ζ ^ x.val) = ζ ^ r i * ∑ q ∈ Finset.range (M / m i), (ζ ^ m i) ^ q := by
     intro i hi ζ
     have hbij : ∀ q ∈ Finset.range (M / m i),
         q * m i + r i < M ∧ (q * m i + r i) % m i = r i := fun q hq ↦ by
@@ -666,21 +666,21 @@ private lemma exists_ne_and_dvd_of_mod_partition {s : Finset ι} {r m : ι → �
       (fun q hq ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hbij q hq).2⟩)
       (fun q₁ _ q₂ _ h12 ↦ Nat.eq_of_mul_eq_mul_right (hm_pos i hi)
         (Nat.add_right_cancel (congrArg Fin.val h12)))
-      (fun x hx ↦ ⟨x.1 / m i,
-        Finset.mem_range.mpr (Nat.div_lt_div_of_lt_of_dvd (hm_dvd_M i hi) x.2),
-        Fin.ext (by have hdiv := Nat.div_add_mod x.1 (m i)
+      (fun x hx ↦ ⟨x.val / m i,
+        Finset.mem_range.mpr (Nat.div_lt_div_of_lt_of_dvd (hm_dvd_M i hi) x.isLt),
+        Fin.ext (by have hdiv := Nat.div_add_mod x.val (m i)
                     rw [(Finset.mem_filter.mp hx).2, mul_comm] at hdiv; exact hdiv)⟩)
       (fun q _ ↦ by rw [pow_add, mul_comm (ζ ^ r i), pow_mul'])
   set d : ℕ := m i₀
   have hd_dvd_M : d ∣ M := hm_dvd_M i₀ hi₀
   let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I / d)
   have hζ : IsPrimitiveRoot ζ d := Complex.isPrimitiveRoot_exp d (by omega)
-  have htotal : (∑ x : Fin M, ζ ^ x.1) = 0 := by
+  have htotal : (∑ x : Fin M, ζ ^ x.val) = 0 := by
     rw [Fin.sum_univ_eq_sum_range (fun n ↦ ζ ^ n) M]
     simpa only [Nat.div_one, pow_one] using geom_sum_pow_div_eq_zero (one_dvd M)
       ((hζ.pow_eq_one_iff_dvd M).mpr hd_dvd_M) (by rw [pow_one]; exact hζ.ne_one (by omega))
   rw [← hB_univ, Finset.sum_biUnion hB_disj] at htotal
-  have hterm : ∀ j ∈ s, (∑ x ∈ B j, ζ ^ x.1) =
+  have hterm : ∀ j ∈ s, (∑ x ∈ B j, ζ ^ x.val) =
       if d ∣ m j then ζ ^ r j * ((M / m j : ℕ) : ℂ) else 0 := fun j hj ↦ by
     rw [hB_sum j hj ζ]; split_ifs with hdj
     · simp only [(hζ.pow_eq_one_iff_dvd (m j)).mpr hdj, one_pow, Finset.sum_const,
@@ -708,7 +708,7 @@ private lemma exists_ne_and_dvd_of_mod_partition {s : Finset ι} {r m : ι → �
     rw [QuotientAddGroup.leftRel_apply] at hxy
     rw [QuotientGroup.leftRel_apply, ← zpow_neg, ← zpow_add]; exact hxy
   have hf_bij : Function.Bijective f := ⟨fun q₁ q₂ ↦
-    Quotient.inductionOn₂' q₁ q₂ fun x y hxy ↦ Quotient.sound' <| by
+    Quotient.inductionOn₂ q₁ q₂ fun x y hxy ↦ Quotient.sound' <| by
       rw [QuotientAddGroup.leftRel_apply]; change z ^ (-x + y) ∈ K
       rw [zpow_add, zpow_neg, ← QuotientGroup.eq]; exact hxy,
     fun q ↦ by

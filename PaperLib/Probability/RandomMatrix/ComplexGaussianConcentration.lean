@@ -39,6 +39,12 @@ two-sided tail concentration inequalities on complex Euclidean spaces.
 * `ProbabilityTheory.exists_indepFun_mulVec_properComplexGaussianMeasure_fin_two_witness`:
   concrete `Fin 2` non-vacuity witness for complementary orthogonal projection independence and
   Lipschitz concentration.
+
+## References
+
+* Hong Ren, Cunhua Pan, Yansha Deng, Maged Elkashlan, Arumugam Nallanathan, *Joint Pilot and
+  Payload Power Allocation for Massive-MIMO-enabled URLLC IIoT Networks*, arXiv:1912.12438
+  (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

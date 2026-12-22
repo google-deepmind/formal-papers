@@ -35,6 +35,12 @@ spectral hypermatrix identities with `Hypermatrix.kronecker`.
   `singleEdgeCube_three_adjTensor_kroneckerProd_ne`,
   `singleEdgeCube_three_primalGraph_kroneckerProd`,
   `exists_primalGraph_kroneckerProd_ne_tensorProd`.
+
+## References
+
+* Joshua Pickard, Can Chen, Cooper Stansbury, Amit Surana, Anthony Bloch, et al., *Kronecker
+  Product of Tensors and Hypergraphs: Structure and Dynamics*, arXiv:2305.03875 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,7 +109,8 @@ def kroneckerProd (G : Hypergraph V) (H : Hypergraph W) : Hypergraph (V × W) wh
     f = Set.range (fun x : e₁ ↦ ((x : V), (φ x : W)))}
   subset_vertexSet_of_mem_edgeSet' := by
     rintro _ ⟨e₁, he₁, e₂, he₂, φ, rfl⟩ _ ⟨x, rfl⟩
-    exact ⟨G.mem_vertexSet_of_mem_edgeSet he₁ x.2, H.mem_vertexSet_of_mem_edgeSet he₂ (φ x).2⟩
+    exact ⟨G.mem_vertexSet_of_mem_edgeSet he₁ x.property, H.mem_vertexSet_of_mem_edgeSet he₂
+        (φ x).property⟩
 
 /-- Definitional unfolding of `Hypergraph.kroneckerProd`. -/
 lemma kroneckerProd_def (G : Hypergraph V) (H : Hypergraph W) :
@@ -139,19 +146,19 @@ theorem IsSubhypergraph.kroneckerProd {G₁ G₂ : Hypergraph V} {H₁ H₂ : Hy
 theorem mem_range_equiv_iff {e₁ : Set V} {e₂ : Set W} (φ : e₁ ≃ e₂) {p : V × W} :
     p ∈ Set.range (fun x : e₁ ↦ ((x : V), (φ x : W))) ↔
       ∃ hv : p.1 ∈ e₁, (φ ⟨p.1, hv⟩ : W) = p.2 :=
-  ⟨by rintro ⟨x, rfl⟩; exact ⟨x.2, rfl⟩, fun ⟨hv, hw⟩ ↦ ⟨⟨p.1, hv⟩, Prod.ext rfl hw⟩⟩
+  ⟨by rintro ⟨x, rfl⟩; exact ⟨x.property, rfl⟩, fun ⟨hv, hw⟩ ↦ ⟨⟨p.1, hv⟩, Prod.ext rfl hw⟩⟩
 
 /-- Projecting the graph of any bijection `φ : e₁ ≃ e₂` onto `V` recovers `e₁`. -/
 @[simp] theorem fst_image_range_equiv {e₁ : Set V} {e₂ : Set W} (φ : e₁ ≃ e₂) :
     Prod.fst '' Set.range (fun x : e₁ ↦ ((x : V), (φ x : W))) = e₁ := by
   ext v; simp only [Set.mem_image, Set.mem_range, exists_exists_eq_and]
-  exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.2, fun hv ↦ ⟨⟨v, hv⟩, rfl⟩⟩
+  exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.property, fun hv ↦ ⟨⟨v, hv⟩, rfl⟩⟩
 
 /-- Projecting the graph of any bijection `φ : e₁ ≃ e₂` onto `W` recovers `e₂`. -/
 @[simp] theorem snd_image_range_equiv {e₁ : Set V} {e₂ : Set W} (φ : e₁ ≃ e₂) :
     Prod.snd '' Set.range (fun x : e₁ ↦ ((x : V), (φ x : W))) = e₂ := by
   ext w; simp only [Set.mem_image, Set.mem_range, exists_exists_eq_and]
-  exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ (φ x).2, fun hw ↦ ⟨φ.symm ⟨w, hw⟩, by simp⟩⟩
+  exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ (φ x).property, fun hw ↦ ⟨φ.symm ⟨w, hw⟩, by simp⟩⟩
 
 /-- **Uniqueness of bijection-graph representations**: two triples `(e₁, e₂, φ)` and
 `(e₁', e₂', ψ)` generate the same graph in `Set (V × W)` iff `e₁ = e₁'`, `e₂ = e₂'`, and `φ`
@@ -175,7 +182,7 @@ theorem range_equiv_eq_iff {e₁ e₁' : Set V} {e₂ e₂' : Set W} (φ : e₁ 
     Set.range (fun x : e₁ ↦ ((x : V), (φ x : W))) =
       Set.range (fun x : e₁ ↦ ((x : V), (ψ x : W))) ↔ φ = ψ := by
   rw [range_equiv_eq_iff]
-  exact ⟨fun ⟨_, _, h⟩ ↦ Equiv.ext fun x ↦ Subtype.ext (h x.1 x.2 x.2),
+  exact ⟨fun ⟨_, _, h⟩ ↦ Equiv.ext fun x ↦ Subtype.ext (h x.val x.property x.property),
     fun h ↦ h ▸ ⟨rfl, rfl, fun _ _ _ ↦ rfl⟩⟩
 
 /-- Every hyperedge of `G.kroneckerProd H` projects onto a hyperedge of `G` under `Prod.fst`. -/
@@ -259,9 +266,9 @@ theorem IsUniform.mem_kroneckerProd_edgeSet_iff_range {G : Hypergraph V} {H : Hy
     let α : Fin k ≃ e₁ := equivFinOfFiniteNcard (hG.finite_of_mem he₁) (hG.ncard_eq he₁)
     refine ⟨fun i ↦ (α i : V), fun i ↦ (φ (α i) : W), ?_, ?_, ?_⟩
     · convert he₁; ext x; simp only [Set.mem_range]
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (α i).2, fun hx ↦ ⟨α.symm ⟨x, hx⟩, by simp⟩⟩
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (α i).property, fun hx ↦ ⟨α.symm ⟨x, hx⟩, by simp⟩⟩
     · convert he₂; ext y; simp only [Set.mem_range]
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (φ (α i)).2, fun hy ↦ ⟨α.symm (φ.symm ⟨y, hy⟩), by simp⟩⟩
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (φ (α i)).property, fun hy ↦ ⟨α.symm (φ.symm ⟨y, hy⟩), by simp⟩⟩
     · ext p; simp only [Set.mem_range]
       exact ⟨fun ⟨x, hx⟩ ↦ ⟨α.symm x, by simpa using hx⟩, fun ⟨i, hi⟩ ↦ ⟨α i, hi⟩⟩
   · rintro ⟨u, v, hu, hv, rfl⟩
@@ -348,7 +355,7 @@ section IsosAndInvariants
 variable {U V W V₁ V₂ W₁ W₂ : Type*}
 
 private theorem iso_map_edge_of_equiv {A : Hypergraph V} {B : Hypergraph W} (e : V(A) ≃ V(B))
-    (s : Set V) (t : Set W) (ht : t ⊆ V(B)) (hiff : ∀ b : V(B), b.1 ∈ t ↔ (e.symm b).1 ∈ s) :
+    (s : Set V) (t : Set W) (ht : t ⊆ V(B)) (hiff : ∀ b : V(B), b.val ∈ t ↔ (e.symm b).val ∈ s) :
     mapSet e s = t := by
   ext w; simp only [mapSet_def, Set.mem_image, Set.mem_preimage]
   exact ⟨fun ⟨_, ⟨a, ha, h1⟩, h2⟩ ↦ h2 ▸ h1 ▸ (hiff (e a)).mpr (by simpa using ha),
@@ -356,7 +363,7 @@ private theorem iso_map_edge_of_equiv {A : Hypergraph V} {B : Hypergraph W} (e :
 
 private theorem kroneckerProdComm_map_edge {G : Hypergraph V} {H : Hypergraph W}
     (eEquiv : V(G.kroneckerProd H) ≃ V(H.kroneckerProd G))
-    (hsymm : ∀ q : V(H.kroneckerProd G), (eEquiv.symm q : V × W) = q.1.swap)
+    (hsymm : ∀ q : V(H.kroneckerProd G), (eEquiv.symm q : V × W) = q.val.swap)
     (f : Set (V × W)) (hf : f ∈ E(G.kroneckerProd H)) :
     mapSet eEquiv f ∈ E(H.kroneckerProd G) := by
   obtain ⟨e₁, he₁, e₂, he₂, φ, rfl⟩ := hf
@@ -367,38 +374,39 @@ private theorem kroneckerProdComm_map_edge {G : Hypergraph V} {H : Hypergraph W}
   refine iso_map_edge_of_equiv eEquiv _ _
     ((H.kroneckerProd G).subset_vertexSet_of_mem_edgeSet hmem) fun ⟨⟨w, v⟩, hq⟩ ↦ ?_
   rw [hsymm ⟨(w, v), hq⟩, mem_range_equiv_iff, mem_range_equiv_iff]; dsimp only [Prod.swap]
-  exact ⟨fun ⟨hw, hv⟩ ↦ ⟨hv ▸ (φ.symm ⟨w, hw⟩).2, by subst hv; simp⟩,
-    fun ⟨hv, hw⟩ ↦ ⟨hw ▸ (φ ⟨v, hv⟩).2, by subst hw; simp⟩⟩
+  exact ⟨fun ⟨hw, hv⟩ ↦ ⟨hv ▸ (φ.symm ⟨w, hw⟩).property, by subst hv; simp⟩,
+    fun ⟨hv, hw⟩ ↦ ⟨hw ▸ (φ ⟨v, hv⟩).property, by subst hw; simp⟩⟩
 
 /-- Canonical commutativity isomorphism `(G.kroneckerProd H).Iso (H.kroneckerProd G)`. -/
 def kroneckerProdComm (G : Hypergraph V) (H : Hypergraph W) :
     (G.kroneckerProd H).Iso (H.kroneckerProd G) :=
   Iso.ofBijectiveEdges
-    ⟨fun p ↦ ⟨p.1.swap, p.2.2, p.2.1⟩, fun q ↦ ⟨q.1.swap, q.2.2, q.2.1⟩,
+    ⟨fun p ↦ ⟨p.val.swap, p.property.2, p.property.1⟩, fun q ↦ ⟨q.val.swap, q.property.2,
+        q.property.1⟩,
       fun ⟨⟨_, _⟩, _⟩ ↦ rfl, fun ⟨⟨_, _⟩, _⟩ ↦ rfl⟩
     (by exact kroneckerProdComm_map_edge _ fun _ ↦ rfl)
     (by exact kroneckerProdComm_map_edge _ fun _ ↦ rfl)
 
 @[simp] theorem kroneckerProdComm_apply (G : Hypergraph V) (H : Hypergraph W)
-    (p : V(G.kroneckerProd H)) : (kroneckerProdComm G H).apply p = p.1.swap := rfl
+    (p : V(G.kroneckerProd H)) : (kroneckerProdComm G H).apply p = p.val.swap := rfl
 
 @[simp] theorem kroneckerProdComm_symm_apply (G : Hypergraph V) (H : Hypergraph W)
-    (q : V(H.kroneckerProd G)) : (kroneckerProdComm G H).symm.apply q = q.1.swap := rfl
+    (q : V(H.kroneckerProd G)) : (kroneckerProdComm G H).symm.apply q = q.val.swap := rfl
 
 private def rangeGraphEquiv {e₁ : Set V} {e₂ : Set W} (φ : e₁ ≃ e₂) :
     e₁ ≃ Set.range (fun x : e₁ ↦ ((x : V), (φ x : W))) where
   toFun x := ⟨((x : V), (φ x : W)), ⟨x, rfl⟩⟩
-  invFun p := ⟨p.1.1, (mem_range_equiv_iff φ).mp p.2 |>.fst⟩
+  invFun p := ⟨p.val.1, (mem_range_equiv_iff φ).mp p.property |>.fst⟩
   left_inv _ := rfl
-  right_inv p := Subtype.ext (Prod.ext rfl ((mem_range_equiv_iff φ).mp p.2).2)
+  right_inv p := Subtype.ext (Prod.ext rfl ((mem_range_equiv_iff φ).mp p.property).2)
 
 /-- Canonical associativity isomorphism
 `((G.kroneckerProd H).kroneckerProd K).Iso (G.kroneckerProd (H.kroneckerProd K))`. -/
 def kroneckerProdAssoc (G : Hypergraph U) (H : Hypergraph V) (K : Hypergraph W) :
     ((G.kroneckerProd H).kroneckerProd K).Iso (G.kroneckerProd (H.kroneckerProd K)) :=
   Iso.ofBijectiveEdges
-    ⟨fun p ↦ ⟨(p.1.1.1, (p.1.1.2, p.1.2)), p.2.1.1, p.2.1.2, p.2.2⟩,
-      fun q ↦ ⟨((q.1.1, q.1.2.1), q.1.2.2), ⟨q.2.1, q.2.2.1⟩, q.2.2.2⟩,
+    ⟨fun p ↦ ⟨(p.val.1.1, (p.val.1.2, p.val.2)), p.property.1.1, p.property.1.2, p.property.2⟩,
+      fun q ↦ ⟨((q.val.1, q.val.2.1), q.val.2.2), ⟨q.property.1, q.property.2.1⟩, q.property.2.2⟩,
       fun ⟨⟨⟨_, _⟩, _⟩, _⟩ ↦ rfl, fun ⟨⟨_, ⟨_, _⟩⟩, _⟩ ↦ rfl⟩
     (by
       rintro _ ⟨_, ⟨e₁, he₁, e₂, he₂, φ, rfl⟩, e₃, he₃, ψ, rfl⟩
@@ -458,17 +466,17 @@ def kroneckerProdAssoc (G : Hypergraph U) (H : Hypergraph V) (K : Hypergraph W) 
 
 @[simp] theorem kroneckerProdAssoc_apply (G : Hypergraph U) (H : Hypergraph V) (K : Hypergraph W)
     (p : V((G.kroneckerProd H).kroneckerProd K)) :
-    (kroneckerProdAssoc G H K).apply p = (p.1.1.1, (p.1.1.2, p.1.2)) := rfl
+    (kroneckerProdAssoc G H K).apply p = (p.val.1.1, (p.val.1.2, p.val.2)) := rfl
 
 @[simp] theorem kroneckerProdAssoc_symm_apply (G : Hypergraph U) (H : Hypergraph V)
     (K : Hypergraph W) (q : V(G.kroneckerProd (H.kroneckerProd K))) :
-    (kroneckerProdAssoc G H K).symm.apply q = ((q.1.1, q.1.2.1), q.1.2.2) := rfl
+    (kroneckerProdAssoc G H K).symm.apply q = ((q.val.1, q.val.2.1), q.val.2.2) := rfl
 
 private def isoSubsetEquiv {G₁ : Hypergraph V₁} {G₂ : Hypergraph V₂} (φ : G₁.Iso G₂)
     {e : Set V₁} (he : e ⊆ V(G₁)) : e ≃ φ.mapSet e where
-  toFun x := ⟨(φ.toEquiv ⟨x.1, he x.2⟩ : V₂), φ.apply_mem_mapSet_iff.mpr x.2⟩
-  invFun y := ⟨(φ.toEquiv.symm ⟨y.1, (φ.mem_mapSet_iff.mp y.2).1⟩ : V₁),
-    (φ.mem_mapSet_iff.mp y.2).2⟩
+  toFun x := ⟨(φ.toEquiv ⟨x.val, he x.property⟩ : V₂), φ.apply_mem_mapSet_iff.mpr x.property⟩
+  invFun y := ⟨(φ.toEquiv.symm ⟨y.val, (φ.mem_mapSet_iff.mp y.property).1⟩ : V₁),
+    (φ.mem_mapSet_iff.mp y.property).2⟩
   left_inv _ := Subtype.ext (by simp)
   right_inv _ := Subtype.ext (by simp)
 
@@ -476,7 +484,8 @@ private theorem kroneckerProdCongr_map_edge {G₁ : Hypergraph V₁} {G₂ : Hyp
     {H₁ : Hypergraph W₁} {H₂ : Hypergraph W₂} (φ : G₁.Iso G₂) (ψ : H₁.Iso H₂)
     (eEquiv : V(G₁.kroneckerProd H₁) ≃ V(G₂.kroneckerProd H₂))
     (hsymm : ∀ q : V(G₂.kroneckerProd H₂), (eEquiv.symm q : V₁ × W₁) =
-      ((φ.toEquiv.symm ⟨q.1.1, q.2.1⟩ : V₁), (ψ.toEquiv.symm ⟨q.1.2, q.2.2⟩ : W₁)))
+      ((φ.toEquiv.symm ⟨q.val.1, q.property.1⟩ : V₁),
+          (ψ.toEquiv.symm ⟨q.val.2, q.property.2⟩ : W₁)))
     (f : Set (V₁ × W₁)) (hf : f ∈ E(G₁.kroneckerProd H₁)) :
     mapSet eEquiv f ∈ E(G₂.kroneckerProd H₂) := by
   obtain ⟨e₁, he₁, e₂, he₂, α, rfl⟩ := hf
@@ -496,11 +505,11 @@ private theorem kroneckerProdCongr_map_edge {G₁ : Hypergraph V₁} {G₂ : Hyp
   refine ⟨fun ⟨hv, hw⟩ ↦ ?_, fun ⟨hv₁, hw₁⟩ ↦ ?_⟩
   · have hv₁ : (φ.toEquiv.symm ⟨v₂, hv₂⟩ : V₁) ∈ e₁ := (φ.mem_mapSet_iff.mp hv).2
     have hsub : (⟨w₂, hw₂⟩ : V(H₂)) =
-        ψ.toEquiv ⟨(α ⟨(φ.toEquiv.symm ⟨v₂, hv₂⟩ : V₁), hv₁⟩ : W₁), hsub₂ (α _).2⟩ :=
+        ψ.toEquiv ⟨(α ⟨(φ.toEquiv.symm ⟨v₂, hv₂⟩ : V₁), hv₁⟩ : W₁), hsub₂ (α _).property⟩ :=
       Subtype.ext hw.symm
     exact ⟨hv₁, congrArg Subtype.val (ψ.toEquiv.symm_apply_eq.mpr hsub).symm⟩
   · refine ⟨φ.mem_mapSet_iff.mpr ⟨hv₂, hv₁⟩, ?_⟩
-    have hsub : ⟨(α ⟨(φ.toEquiv.symm ⟨v₂, hv₂⟩ : V₁), hv₁⟩ : W₁), hsub₂ (α _).2⟩ =
+    have hsub : ⟨(α ⟨(φ.toEquiv.symm ⟨v₂, hv₂⟩ : V₁), hv₁⟩ : W₁), hsub₂ (α _).property⟩ =
         ψ.toEquiv.symm ⟨w₂, hw₂⟩ := Subtype.ext hw₁
     have hval := congrArg (fun z ↦ (ψ.toEquiv z : W₂)) hsub
     simp only [Equiv.apply_symm_apply] at hval; exact hval
@@ -511,10 +520,12 @@ def Iso.kroneckerProdCongr {G₁ : Hypergraph V₁} {G₂ : Hypergraph V₂}
     {H₁ : Hypergraph W₁} {H₂ : Hypergraph W₂} (φ : G₁.Iso G₂) (ψ : H₁.Iso H₂) :
     (G₁.kroneckerProd H₁).Iso (G₂.kroneckerProd H₂) :=
   Iso.ofBijectiveEdges
-    ⟨fun p ↦ ⟨((φ.toEquiv ⟨p.1.1, p.2.1⟩ : V₂), (ψ.toEquiv ⟨p.1.2, p.2.2⟩ : W₂)),
-        (φ.toEquiv ⟨p.1.1, p.2.1⟩).2, (ψ.toEquiv ⟨p.1.2, p.2.2⟩).2⟩,
-      fun q ↦ ⟨((φ.toEquiv.symm ⟨q.1.1, q.2.1⟩ : V₁), (ψ.toEquiv.symm ⟨q.1.2, q.2.2⟩ : W₁)),
-        (φ.toEquiv.symm ⟨q.1.1, q.2.1⟩).2, (ψ.toEquiv.symm ⟨q.1.2, q.2.2⟩).2⟩,
+    ⟨fun p ↦ ⟨((φ.toEquiv ⟨p.val.1, p.property.1⟩ : V₂), (ψ.toEquiv ⟨p.val.2, p.property.2⟩ : W₂)),
+        (φ.toEquiv ⟨p.val.1, p.property.1⟩).property, (ψ.toEquiv ⟨p.val.2, p.property.2⟩).property⟩,
+      fun q ↦ ⟨((φ.toEquiv.symm ⟨q.val.1, q.property.1⟩ : V₁),
+          (ψ.toEquiv.symm ⟨q.val.2, q.property.2⟩ : W₁)),
+        (φ.toEquiv.symm ⟨q.val.1, q.property.1⟩).property,
+            (ψ.toEquiv.symm ⟨q.val.2, q.property.2⟩).property⟩,
       fun ⟨⟨_, _⟩, _, _⟩ ↦ by ext <;> simp, fun ⟨⟨_, _⟩, _, _⟩ ↦ by ext <;> simp⟩
     (by exact kroneckerProdCongr_map_edge φ ψ _ fun _ ↦ rfl)
     (by exact kroneckerProdCongr_map_edge φ.symm ψ.symm _ fun _ ↦ rfl)
@@ -522,12 +533,12 @@ def Iso.kroneckerProdCongr {G₁ : Hypergraph V₁} {G₂ : Hypergraph V₂}
 @[simp] theorem Iso.kroneckerProdCongr_apply {G₁ : Hypergraph V₁} {G₂ : Hypergraph V₂}
     {H₁ : Hypergraph W₁} {H₂ : Hypergraph W₂} (φ : G₁.Iso G₂) (ψ : H₁.Iso H₂)
     (p : V(G₁.kroneckerProd H₁)) : (φ.kroneckerProdCongr ψ).apply p =
-      (φ.apply ⟨p.1.1, p.2.1⟩, ψ.apply ⟨p.1.2, p.2.2⟩) := rfl
+      (φ.apply ⟨p.val.1, p.property.1⟩, ψ.apply ⟨p.val.2, p.property.2⟩) := rfl
 
 @[simp] theorem Iso.kroneckerProdCongr_symm_apply {G₁ : Hypergraph V₁} {G₂ : Hypergraph V₂}
     {H₁ : Hypergraph W₁} {H₂ : Hypergraph W₂} (φ : G₁.Iso G₂) (ψ : H₁.Iso H₂)
     (q : V(G₂.kroneckerProd H₂)) : (φ.kroneckerProdCongr ψ).symm.apply q =
-      (φ.symm.apply ⟨q.1.1, q.2.1⟩, ψ.symm.apply ⟨q.1.2, q.2.2⟩) := rfl
+      (φ.symm.apply ⟨q.val.1, q.property.1⟩, ψ.symm.apply ⟨q.val.2, q.property.2⟩) := rfl
 
 /-- The vertex order of `G.kroneckerProd H` equals `G.order * H.order`. -/
 @[simp] theorem kroneckerProd_order (G : Hypergraph V) (H : Hypergraph W) :
@@ -550,26 +561,29 @@ noncomputable def IsUniform.kroneckerProdEdgeEquiv {G : Hypergraph V} {H : Hyper
     (E(G) × E(H) × Equiv.Perm (Fin k)) ≃ E(G.kroneckerProd H) := by
   classical
   let u : ∀ e₁ : E(G), Fin k ≃ (e₁ : Set V) := fun e₁ ↦
-    let _ : Fintype (e₁ : Set V) := (hG.finite_of_mem e₁.2).fintype
+    let _ : Fintype (e₁ : Set V) := (hG.finite_of_mem e₁.property).fintype
     (Fintype.equivFinOfCardEq (by
-      rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, hG.ncard_eq e₁.2])).symm
+      rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, hG.ncard_eq e₁.property])).symm
   let v : ∀ e₂ : E(H), Fin k ≃ (e₂ : Set W) := fun e₂ ↦
-    let _ : Fintype (e₂ : Set W) := (hH.finite_of_mem e₂.2).fintype
+    let _ : Fintype (e₂ : Set W) := (hH.finite_of_mem e₂.property).fintype
     (Fintype.equivFinOfCardEq (by
-      rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, hH.ncard_eq e₂.2])).symm
+      rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, hH.ncard_eq e₂.property])).symm
   exact Equiv.ofBijective
-    (fun t ↦ ⟨(kroneckerEdgeFiberEquivPerm t.1.2 t.2.1.2 (u t.1) (v t.2.1) t.2.2 : Set (V × W)),
-      (kroneckerEdgeFiberEquivPerm t.1.2 t.2.1.2 (u t.1) (v t.2.1) t.2.2).2.1⟩)
+    (fun t ↦ ⟨(kroneckerEdgeFiberEquivPerm t.1.property t.2.1.property (u t.1)
+        (v t.2.1) t.2.2 : Set (V × W)),
+      (kroneckerEdgeFiberEquivPerm t.1.property t.2.1.property (u t.1) (v t.2.1) t.2.2).property.1⟩)
     (by
       refine ⟨fun ⟨e₁, e₂, π₁⟩ ⟨e₁', e₂', π₂⟩ h ↦ ?_, fun ⟨f, hf⟩ ↦ ?_⟩
       · have hval := congrArg Subtype.val h
-        have hf₁ := (kroneckerEdgeFiberEquivPerm e₁.2 e₂.2 (u e₁) (v e₂) π₁).2
-        have hf₂ := (kroneckerEdgeFiberEquivPerm e₁'.2 e₂'.2 (u e₁') (v e₂') π₂).2
+        have hf₁ := (kroneckerEdgeFiberEquivPerm e₁.property e₂.property (u e₁) (v e₂) π₁).property
+        have hf₂ := (kroneckerEdgeFiberEquivPerm e₁'.property e₂'.property (u e₁')
+            (v e₂') π₂).property
         have he₁ : e₁ = e₁' := Subtype.ext (hf₁.2.1.symm.trans (hval ▸ hf₂.2.1))
         have he₂ : e₂ = e₂' := Subtype.ext (hf₁.2.2.symm.trans (hval ▸ hf₂.2.2))
         subst he₁; subst he₂
         exact Prod.ext rfl (Prod.ext rfl
-          ((kroneckerEdgeFiberEquivPerm e₁.2 e₂.2 (u e₁) (v e₂)).injective (Subtype.ext hval)))
+          ((kroneckerEdgeFiberEquivPerm e₁.property e₂.property (u e₁) (v e₂)).injective
+              (Subtype.ext hval)))
       · obtain ⟨e₁, he₁, e₂, he₂, φ, rfl⟩ := hf
         let f₀ := Set.range (fun x : e₁ ↦ ((x : V), (φ x : W)))
         have hfib := (mem_kroneckerProd_edgeSet_and_images_iff he₁ he₂).mpr ⟨φ, rfl⟩
@@ -602,28 +616,32 @@ private noncomputable def extendSdiffEquiv {e₁ : Set V} {e₂ : Set W} {v : V}
     (hv : v ∈ e₁) (hw : w ∈ e₂) (ψ : (e₁ \ {v} : Set V) ≃ (e₂ \ {w} : Set W)) : e₁ ≃ e₂ := by
   classical
   exact
-    { toFun := fun x ↦ if hx : (x : V) = v then ⟨w, hw⟩ else ⟨(ψ ⟨x.1, x.2, hx⟩ : W), (ψ _).2.1⟩
+    { toFun := fun x ↦ if hx : (x : V) =
+        v then ⟨w, hw⟩ else ⟨(ψ ⟨x.val, x.property, hx⟩ : W), (ψ _).property.1⟩
       invFun := fun y ↦
-        if hy : (y : W) = w then ⟨v, hv⟩ else ⟨(ψ.symm ⟨y.1, y.2, hy⟩ : V), (ψ.symm _).2.1⟩
+        if hy : (y : W) =
+            w then ⟨v, hv⟩ else ⟨(ψ.symm ⟨y.val, y.property, hy⟩ : V), (ψ.symm _).property.1⟩
       left_inv := fun x ↦ by
         by_cases hx : (x : V) = v
         · simp only [hx, ↓reduceDIte]; exact Subtype.ext hx.symm
-        · have hne : (ψ ⟨x.1, x.2, hx⟩ : W) ≠ w := (ψ ⟨x.1, x.2, hx⟩).2.2; simp [hx, hne]
+        · have hne : (ψ ⟨x.val, x.property, hx⟩ : W) ≠ w :=
+            (ψ ⟨x.val, x.property, hx⟩).property.2; simp [hx, hne]
       right_inv := fun y ↦ by
         by_cases hy : (y : W) = w
         · simp only [hy, ↓reduceDIte]; exact Subtype.ext hy.symm
-        · have hne : (ψ.symm ⟨y.1, y.2, hy⟩ : V) ≠ v := (ψ.symm ⟨y.1, y.2, hy⟩).2.2
+        · have hne : (ψ.symm ⟨y.val, y.property, hy⟩ : V) ≠ v :=
+            (ψ.symm ⟨y.val, y.property, hy⟩).property.2
           simp [hy, hne] }
 
 private def restrictSdiffEquiv {e₁ : Set V} {e₂ : Set W} {v : V} {w : W}
     (hv : v ∈ e₁) (φ : e₁ ≃ e₂) (hφ : (φ ⟨v, hv⟩ : W) = w) :
     (e₁ \ {v} : Set V) ≃ (e₂ \ {w} : Set W) where
-  toFun x := ⟨(φ ⟨x.1, x.2.1⟩ : W), (φ _).2, fun h ↦
-    x.2.2 (congrArg Subtype.val (φ.injective (Subtype.ext (h.trans hφ.symm))))⟩
-  invFun y := ⟨(φ.symm ⟨y.1, y.2.1⟩ : V), (φ.symm _).2, fun h ↦ by
-    have hv' : φ.symm ⟨y.1, y.2.1⟩ = ⟨v, hv⟩ := Subtype.ext h
+  toFun x := ⟨(φ ⟨x.val, x.property.1⟩ : W), (φ _).property, fun h ↦
+    x.property.2 (congrArg Subtype.val (φ.injective (Subtype.ext (h.trans hφ.symm))))⟩
+  invFun y := ⟨(φ.symm ⟨y.val, y.property.1⟩ : V), (φ.symm _).property, fun h ↦ by
+    have hv' : φ.symm ⟨y.val, y.property.1⟩ = ⟨v, hv⟩ := Subtype.ext h
     have hyw : (y : W) = (φ ⟨v, hv⟩ : W) := by simpa using congrArg (fun z ↦ (φ z : W)) hv'
-    exact y.2.2 (hyw.trans hφ)⟩
+    exact y.property.2 (hyw.trans hφ)⟩
   left_inv _ := Subtype.ext (by simp)
   right_inv _ := Subtype.ext (by simp)
 
@@ -639,19 +657,19 @@ theorem IsUniform.kroneckerProd_degree {G : Hypergraph V} {H : Hypergraph W} {k 
       degree_eq_zero_of_isUniform_zero hG v, mul_zero, zero_mul]
   · simp only [Nat.add_sub_cancel]
     let u : ∀ e₁ : G.incEdges v, Fin m ≃ ((e₁ : Set V) \ {v} : Set V) := fun e₁ ↦
-      equivFinOfFiniteNcard ((hG.finite_of_mem e₁.2.1).sdiff)
-        (by rw [Set.ncard_sdiff_singleton_of_mem e₁.2.2, hG.ncard_eq e₁.2.1]; omega)
+      equivFinOfFiniteNcard ((hG.finite_of_mem e₁.property.1).sdiff)
+        (by rw [Set.ncard_sdiff_singleton_of_mem e₁.property.2, hG.ncard_eq e₁.property.1]; omega)
     let z : ∀ e₂ : H.incEdges w, Fin m ≃ ((e₂ : Set W) \ {w} : Set W) := fun e₂ ↦
-      equivFinOfFiniteNcard ((hH.finite_of_mem e₂.2.1).sdiff)
-        (by rw [Set.ncard_sdiff_singleton_of_mem e₂.2.2, hH.ncard_eq e₂.2.1]; omega)
+      equivFinOfFiniteNcard ((hH.finite_of_mem e₂.property.1).sdiff)
+        (by rw [Set.ncard_sdiff_singleton_of_mem e₂.property.2, hH.ncard_eq e₂.property.1]; omega)
     let E_bij : (G.incEdges v × H.incEdges w × Equiv.Perm (Fin m)) ≃
         (G.kroneckerProd H).incEdges (v, w) :=
       Equiv.ofBijective
         (fun ⟨e₁, e₂, π⟩ ↦
-          let φ := extendSdiffEquiv e₁.2.2 e₂.2.2 ((u e₁).symm.trans (π.trans (z e₂)))
+          let φ := extendSdiffEquiv e₁.property.2 e₂.property.2 ((u e₁).symm.trans (π.trans (z e₂)))
           ⟨Set.range (fun x : (e₁ : Set V) ↦ ((x : V), (φ x : W))),
-            mem_incEdges_iff.mpr ⟨⟨e₁.1, e₁.2.1, e₂.1, e₂.2.1, φ, rfl⟩,
-              (mem_range_equiv_iff φ).mpr ⟨e₁.2.2, by simp [φ, extendSdiffEquiv]⟩⟩⟩)
+            mem_incEdges_iff.mpr ⟨⟨e₁.val, e₁.property.1, e₂.val, e₂.property.1, φ, rfl⟩,
+              (mem_range_equiv_iff φ).mpr ⟨e₁.property.2, by simp [φ, extendSdiffEquiv]⟩⟩⟩)
         ⟨fun ⟨e₁, e₂, π₁⟩ ⟨e₁', e₂', π₂⟩ h ↦ by
           have hset := congrArg Subtype.val h
           have he₁ : e₁ = e₁' := Subtype.ext
@@ -660,18 +678,18 @@ theorem IsUniform.kroneckerProd_degree {G : Hypergraph V} {H : Hypergraph W} {k 
             (by simpa only [snd_image_range_equiv] using congrArg (Prod.snd '' ·) hset)
           subst he₁; subst he₂; rw [range_equiv_eq_iff_eq] at hset
           refine Prod.ext rfl (Prod.ext rfl (Equiv.ext fun i ↦ (z e₂).injective ?_))
-          have hne : ((u e₁ i : ((e₁ : Set V) \ {v} : Set V)) : V) ≠ v := (u e₁ i).2.2
+          have hne : ((u e₁ i : ((e₁ : Set V) \ {v} : Set V)) : V) ≠ v := (u e₁ i).property.2
           have hval := congrArg Subtype.val
-            (Equiv.congr_fun hset ⟨(u e₁ i : V), (u e₁ i).2.1⟩)
+            (Equiv.congr_fun hset ⟨(u e₁ i : V), (u e₁ i).property.1⟩)
           simp only [extendSdiffEquiv, Equiv.coe_fn_mk, hne, ↓reduceDIte,
             Equiv.trans_apply] at hval
-          have hux : (u e₁).symm ⟨(u e₁ i : V), (u e₁ i).2.1, hne⟩ = i :=
+          have hux : (u e₁).symm ⟨(u e₁ i : V), (u e₁ i).property.1, hne⟩ = i :=
             (u e₁).symm_apply_eq.mpr rfl
           rw [hux] at hval; exact Subtype.ext hval,
          fun ⟨f, hinc⟩ ↦ by
           obtain ⟨⟨e₁, he₁, e₂, he₂, φ, rfl⟩, hvw⟩ := mem_incEdges_iff.mp hinc
           obtain ⟨hv, hw_eq⟩ := (mem_range_equiv_iff φ).mp hvw; dsimp only at hv hw_eq
-          have hw : w ∈ e₂ := hw_eq ▸ (φ ⟨v, hv⟩).2
+          have hw : w ∈ e₂ := hw_eq ▸ (φ ⟨v, hv⟩).property
           let e₁' : G.incEdges v := ⟨e₁, mem_incEdges_iff.mpr ⟨he₁, hv⟩⟩
           let e₂' : H.incEdges w := ⟨e₂, mem_incEdges_iff.mpr ⟨he₂, hw⟩⟩
           let ψ := restrictSdiffEquiv hv φ hw_eq
@@ -731,16 +749,18 @@ variable {V W : Type*}
 theorem primalGraph_kroneckerProd_le (G : Hypergraph V) (H : Hypergraph W) :
     (G.kroneckerProd H).primalGraph ≤ G.primalGraph.tensorProd H.primalGraph := by
   rintro ⟨u₁, w₁⟩ ⟨u₂, w₂⟩ hadj
-  obtain ⟨hne, _, ⟨e₁, he₁, e₂, he₂, φ, rfl⟩, ⟨x, hx⟩, ⟨y, hy⟩⟩ := primalGraph_adj.mp hadj
+  obtain ⟨hne, -, _, ⟨e₁, he₁, e₂, he₂, φ, rfl⟩, ⟨x, hx⟩, ⟨y, hy⟩⟩ := primalGraph_adj.mp hadj
   have hu₁ : (x : V) = u₁ := congrArg Prod.fst hx
   have hw₁ : (φ x : W) = w₁ := congrArg Prod.snd hx
   have hu₂ : (y : V) = u₂ := congrArg Prod.fst hy
   have hw₂ : (φ y : W) = w₂ := congrArg Prod.snd hy
   subst hu₁; subst hw₁; subst hu₂; subst hw₂
   have hxy : x ≠ y := fun h ↦ hne (by subst h; rfl)
+  have h₁ : (x : V) ≠ (y : V) := fun h ↦ hxy (Subtype.ext h)
+  have h₂ : (φ x : W) ≠ (φ y : W) := fun h ↦ hxy (φ.injective (Subtype.ext h))
   exact SimpleGraph.tensorProd_adj.mpr
-    ⟨primalGraph_adj.mpr ⟨fun h ↦ hxy (Subtype.ext h), e₁, he₁, x.2, y.2⟩,
-     primalGraph_adj.mpr ⟨fun h ↦ hxy (φ.injective (Subtype.ext h)), e₂, he₂, (φ x).2, (φ y).2⟩⟩
+    ⟨primalGraph_adj.mpr ⟨h₁, h₁, e₁, he₁, x.property, y.property⟩,
+     primalGraph_adj.mpr ⟨h₂, h₂, e₂, he₂, (φ x).property, (φ y).property⟩⟩
 
 /-- **Primal graph commutation for uniform hypergraphs**: when `G` and `H` are `k`-uniform (for
 every `k : ℕ` and arbitrary vertex types `V, W`), the primal graph of `G.kroneckerProd H` equals
@@ -751,8 +771,8 @@ theorem IsUniform.primalGraph_kroneckerProd {G : Hypergraph V} {H : Hypergraph W
   classical
   refine le_antisymm (primalGraph_kroneckerProd_le G H) fun p q hadj ↦ ?_
   obtain ⟨h₁, h₂⟩ := SimpleGraph.tensorProd_adj.mp hadj
-  obtain ⟨hne₁, e₁, he₁, hp₁, hq₁⟩ := primalGraph_adj.mp h₁
-  obtain ⟨hne₂, e₂, he₂, hp₂, hq₂⟩ := primalGraph_adj.mp h₂
+  obtain ⟨hne₁, -, e₁, he₁, hp₁, hq₁⟩ := primalGraph_adj.mp h₁
+  obtain ⟨hne₂, -, e₂, he₂, hp₂, hq₂⟩ := primalGraph_adj.mp h₂
   let α₀ : e₁ ≃ e₂ :=
     (equivFinOfFiniteNcard (hG.finite_of_mem he₁) (hG.ncard_eq he₁)).symm.trans
       (equivFinOfFiniteNcard (hH.finite_of_mem he₂) (hH.ncard_eq he₂))
@@ -767,7 +787,8 @@ theorem IsUniform.primalGraph_kroneckerProd {G : Hypergraph V} {H : Hypergraph W
     simp only [φ, Equiv.trans_apply, hα₁a]
     exact Equiv.swap_apply_of_ne_of_ne (fun h ↦ hab₁ (α₁.injective (hα₁a.trans h))) hab₂
   have hφb : φ b₁ = b₂ := by simp [φ]
-  exact primalGraph_adj.mpr ⟨fun h ↦ hne₁ (congrArg Prod.fst h),
+  have hpq : p ≠ q := fun h ↦ hne₁ (congrArg Prod.fst h)
+  exact primalGraph_adj.mpr ⟨hpq, hpq,
     Set.range (fun x : e₁ ↦ ((x : V), (φ x : W))), ⟨e₁, he₁, e₂, he₂, φ, rfl⟩,
     ⟨a₁, Prod.ext rfl (congrArg Subtype.val hφa)⟩,
     ⟨b₁, Prod.ext rfl (congrArg Subtype.val hφb)⟩⟩
@@ -904,7 +925,7 @@ theorem isRegularOfDegree_singleEdgeCube {k : ℕ} (hk : 1 ≤ k) :
 theorem primalGraph_singleEdgeCube {k : ℕ} (hk : 2 ≤ k) :
     (singleEdgeCube k).primalGraph = ⊤ := by
   ext u v; simp only [primalGraph_adj, SimpleGraph.top_adj, and_iff_left_iff_imp]
-  exact fun _ ↦ ⟨Set.univ, mem_singleEdgeCube_edgeSet_iff.mpr ⟨by omega, rfl⟩,
+  exact fun huv ↦ ⟨huv, Set.univ, mem_singleEdgeCube_edgeSet_iff.mpr ⟨by omega, rfl⟩,
     Set.mem_univ u, Set.mem_univ v⟩
 
 /-- The Kronecker square of `singleEdgeCube 3` on `Fin 3` has size `6`. -/
@@ -965,10 +986,10 @@ theorem exists_primalGraph_kroneckerProd_ne_tensorProd :
   · rintro e rfl; exact ⟨Set.toFinite _, Set.ncard_pair (by decide)⟩
   · have hadj : (G.primalGraph.tensorProd (singleEdgeCube 3).primalGraph).Adj (0, 0) (1, 1) :=
       SimpleGraph.tensorProd_adj.mpr
-        ⟨primalGraph_adj.mpr ⟨by decide, {0, 1}, rfl, by simp, by simp⟩,
-         primalGraph_adj.mpr ⟨by decide, Set.univ, by simp, trivial, trivial⟩⟩
+        ⟨primalGraph_adj.mpr ⟨by decide, by decide, {0, 1}, rfl, by simp, by simp⟩,
+         primalGraph_adj.mpr ⟨by decide, by decide, Set.univ, by simp, trivial, trivial⟩⟩
     rw [← heq, primalGraph_adj] at hadj
-    obtain ⟨-, _, ⟨e₁, rfl, e₂, he₂, φ, _⟩, -⟩ := hadj
+    obtain ⟨-, -, _, ⟨e₁, rfl, e₂, he₂, φ, _⟩, -⟩ := hadj
     obtain ⟨-, rfl⟩ := mem_singleEdgeCube_edgeSet_iff.mp he₂
     have hcard : ({(0 : Fin 3), 1} : Set (Fin 3)).ncard = (Set.univ : Set (Fin 3)).ncard := by
       rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]; exact Nat.card_congr φ

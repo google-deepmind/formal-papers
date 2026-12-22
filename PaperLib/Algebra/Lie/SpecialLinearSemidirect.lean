@@ -63,6 +63,11 @@ kernel reduction, Lie algebra index upper bounds, and singular-determinant coran
   `LieAlgebra.SpecialLinearSemidirect.index_le_of_rem_one_or_pred`.
 * `LieAlgebra.SpecialLinearSemidirect.index_self_eq_one`,
   `LieAlgebra.SpecialLinearSemidirect.exists_ne_zero_functionalIndex_ge_self`.
+
+## References
+
+* I. K. Kozlov, *A note on Jordan-Kronecker invariants of semi-direct sums of sl(n) with a
+  commutative ideal*, arXiv:2409.04454 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -261,9 +266,9 @@ theorem lie_inr_inr (A B : SpecialLinear.sl ι R) :
 instance instIsLieAbelianTranslationIdeal : IsLieAbelian (translationIdeal ι κ R) where
   trivial x y := by
     apply Subtype.ext
-    have hx : x.1.right = 0 := mem_translationIdeal_iff.mp x.2
-    have hy : y.1.right = 0 := mem_translationIdeal_iff.mp y.2
-    change ⁅x.1, y.1⁆ = 0
+    have hx : x.val.right = 0 := mem_translationIdeal_iff.mp x.property
+    have hy : y.val.right = 0 := mem_translationIdeal_iff.mp y.property
+    change ⁅x.val, y.val⁆ = 0
     rw [bracket_eq, hx, hy]
     ext1
     · ext j; simp
@@ -739,11 +744,11 @@ def slRaisKerReindexEquiv {K : Type*} [CommRing K] {ι₁ ι₂ κ : Type*} [Fin
     [DecidableEq ι₁] [DecidableEq ι₂] [Fintype κ] (W : Matrix κ ι₁ K) (X : Matrix ι₁ ι₁ K)
     (e : ι₁ ≃ ι₂) :
     SlRaisKer K (W.submatrix id e.symm) (X.submatrix e.symm e.symm) ≃ₗ[K] SlRaisKer K W X where
-  toFun p := ⟨(p.1.1.submatrix e id, p.1.2.submatrix e e), by
-    have h := mem_slRaisKer_submatrix e p.2
+  toFun p := ⟨(p.val.1.submatrix e id, p.val.2.submatrix e e), by
+    have h := mem_slRaisKer_submatrix e p.property
     simpa [Matrix.submatrix_submatrix] using h⟩
-  invFun q := ⟨(q.1.1.submatrix e.symm id, q.1.2.submatrix e.symm e.symm),
-    mem_slRaisKer_submatrix e.symm q.2⟩
+  invFun q := ⟨(q.val.1.submatrix e.symm id, q.val.2.submatrix e.symm e.symm),
+    mem_slRaisKer_submatrix e.symm q.property⟩
   left_inv _ := by apply Subtype.ext; refine Prod.ext ?_ ?_ <;> ext i j <;> simp
   right_inv _ := by apply Subtype.ext; refine Prod.ext ?_ ?_ <;> ext i j <;> simp
   map_add' _ _ := by apply Subtype.ext; refine Prod.ext ?_ ?_ <;> ext i j <;> simp
@@ -781,25 +786,25 @@ noncomputable def kerKirillovEquivSlRaisKer {ι κ K : Type*} [Field K] [Fintype
     [Fintype κ] (hcard : (Fintype.card ι : K) ≠ 0) (W : Matrix κ ι K) (X : Matrix ι ι K) :
     LinearMap.ker (dualPairing (tracelessShift hcard X) (rowCovectors W)).kirillovForm ≃ₗ[K]
       SlRaisKer K W X where
-  toFun z := ⟨(colMatrix z.1.left, z.1.right.val), by
+  toFun z := ⟨(colMatrix z.val.left, z.val.right.val), by
     rw [mem_slRaisKer_iff_exists_smul_one hcard]
     have hz := (mem_ker_kirillovForm_dualPairing_iff hcard
-      (tracelessShift hcard X) (rowCovectors W) z.1).mp z.2
+      (tracelessShift hcard X) (rowCovectors W) z.val).mp z.property
     rw [transpose_colMatrix_rowCovectors] at hz
     obtain ⟨c, hc⟩ := hz.2
-    have hcomm : (tracelessShift hcard X).val * z.1.right.val -
-        z.1.right.val * (tracelessShift hcard X).val =
-        X * z.1.right.val - z.1.right.val * X := by
+    have hcomm : (tracelessShift hcard X).val * z.val.right.val -
+        z.val.right.val * (tracelessShift hcard X).val =
+        X * z.val.right.val - z.val.right.val * X := by
       rw [val_tracelessShift, Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul,
         Matrix.one_mul, Matrix.mul_one]; abel
-    exact ⟨z.1.right.property, hz.1, c, hcomm ▸ hc⟩⟩
-  invFun p := ⟨⟨fun j i ↦ p.1.1 i j, ⟨p.1.2, p.2.1⟩⟩, by
+    exact ⟨z.val.right.property, hz.1, c, hcomm ▸ hc⟩⟩
+  invFun p := ⟨⟨fun j i ↦ p.val.1 i j, ⟨p.val.2, p.property.1⟩⟩, by
     rw [mem_ker_kirillovForm_dualPairing_iff hcard, transpose_colMatrix_rowCovectors]
-    have hp := (mem_slRaisKer_iff_exists_smul_one hcard).mp p.2
+    have hp := (mem_slRaisKer_iff_exists_smul_one hcard).mp p.property
     obtain ⟨c, hc⟩ := hp.2.2
-    have hcol : colMatrix (fun j i ↦ p.1.1 i j) = p.1.1 := by ext i j; simp
-    have hcomm : (tracelessShift hcard X).val * p.1.2 - p.1.2 * (tracelessShift hcard X).val =
-        X * p.1.2 - p.1.2 * X := by
+    have hcol : colMatrix (fun j i ↦ p.val.1 i j) = p.val.1 := by ext i j; simp
+    have hcomm : (tracelessShift hcard X).val * p.val.2 - p.val.2 * (tracelessShift hcard X).val =
+        X * p.val.2 - p.val.2 * X := by
       rw [val_tracelessShift, Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul,
         Matrix.one_mul, Matrix.mul_one]; abel
     exact ⟨hp.2.1, c, by rw [hcol, hcomm]; exact hc⟩⟩
@@ -864,12 +869,12 @@ noncomputable def slRaisKerBlockStepEquiv {K : Type*} [Field K] {k m : ℕ}
     (W' : Matrix (Fin k) (Fin m) K) (X' : Matrix (Fin m) (Fin m) K) :
     SlRaisKer K (blockProj K k m) (Matrix.fromBlocks 0 W' 0 X') ≃ₗ[K] SlRaisKer K W' X' :=
   let X : Matrix (Fin k ⊕ Fin m) (Fin k ⊕ Fin m) K := Matrix.fromBlocks 0 W' 0 X'
-  { toFun := fun p ↦ ⟨(p.1.2.toBlocks₂₁, p.1.2.toBlocks₂₂), by
+  { toFun := fun p ↦ ⟨(p.val.2.toBlocks₂₁, p.val.2.toBlocks₂₂), by
       have hcard_sum : (Fintype.card (Fin k ⊕ Fin m) : K) ≠ 0 := by simpa using hkm
       have hcard_m : (Fintype.card (Fin m) : K) ≠ 0 := by simpa using hm
       rw [mem_slRaisKer_iff_exists_smul_one hcard_m]
-      rcases (mem_slRaisKer_iff_exists_smul_one hcard_sum).mp p.2 with ⟨htr, hW, c, hc⟩
-      set A := p.1.2
+      rcases (mem_slRaisKer_iff_exists_smul_one hcard_sum).mp p.property with ⟨htr, hW, c, hc⟩
+      set A := p.val.2
       have hAeq : A = Matrix.fromBlocks A.toBlocks₁₁ A.toBlocks₁₂ A.toBlocks₂₁ A.toBlocks₂₂ :=
         (Matrix.fromBlocks_toBlocks A).symm
       have h11 : A.toBlocks₁₁ = 0 := by
@@ -891,7 +896,7 @@ noncomputable def slRaisKerBlockStepEquiv {K : Type*} [Field K] {k m : ℕ}
         conv_lhs => rw [hA]; simp [X, Matrix.fromBlocks_multiply]
       have hp2 : A * X = Matrix.fromBlocks 0 0 0 (A.toBlocks₂₁ * W' + A.toBlocks₂₂ * X') := by
         conv_lhs => rw [hA]; simp [X, Matrix.fromBlocks_multiply]
-      change X * A - A * X - p.1.1 * blockProj K k m = c • 1 at hc
+      change X * A - A * X - p.val.1 * blockProj K k m = c • 1 at hc
       dsimp only
       refine ⟨htr22, ?_, c, ?_⟩
       · ext i j; have h12' := congrFun (congrFun hc (Sum.inl i)) (Sum.inr j)
@@ -903,28 +908,29 @@ noncomputable def slRaisKerBlockStepEquiv {K : Type*} [Field K] {k m : ℕ}
         rw [← h22']; abel⟩
     invFun := fun q ↦ ⟨(Matrix.of fun idx j ↦ Sum.casesOn idx
           (fun i ↦
-            (W' * q.1.1 + ((m : K)⁻¹ * (q.1.1 * W').trace) • (1 : Matrix (Fin k) (Fin k) K)) i j)
-          (fun i ↦ (X' * q.1.1) i j),
-        Matrix.fromBlocks 0 0 q.1.1 q.1.2), by
+            (W' * q.val.1 +
+                ((m : K)⁻¹ * (q.val.1 * W').trace) • (1 : Matrix (Fin k) (Fin k) K)) i j)
+          (fun i ↦ (X' * q.val.1) i j),
+        Matrix.fromBlocks 0 0 q.val.1 q.val.2), by
       have hcard_sum : (Fintype.card (Fin k ⊕ Fin m) : K) ≠ 0 := by simpa using hkm
       have hcard_m : (Fintype.card (Fin m) : K) ≠ 0 := by simpa using hm
       rw [mem_slRaisKer_iff_exists_smul_one hcard_sum]
-      rcases (mem_slRaisKer_iff_exists_smul_one hcard_m).mp q.2 with ⟨htr, hW', c, hc⟩
-      have hc_eq : c = -(m : K)⁻¹ * (q.1.1 * W').trace := by
+      rcases (mem_slRaisKer_iff_exists_smul_one hcard_m).mp q.property with ⟨htr, hW', c, hc⟩
+      have hc_eq : c = -(m : K)⁻¹ * (q.val.1 * W').trace := by
         have ht := congrArg Matrix.trace hc
-        rw [Matrix.trace_sub, Matrix.trace_sub, Matrix.trace_mul_comm X' q.1.2, sub_self,
+        rw [Matrix.trace_sub, Matrix.trace_sub, Matrix.trace_mul_comm X' q.val.2, sub_self,
           zero_sub, Matrix.trace_smul, Matrix.trace_one, Fintype.card_fin, smul_eq_mul] at ht
-        have ht' : (m : K) * c = -(q.1.1 * W').trace := by rw [mul_comm, ← ht]
+        have ht' : (m : K) * c = -(q.val.1 * W').trace := by rw [mul_comm, ← ht]
         calc c = (m : K)⁻¹ * ((m : K) * c) := by rw [← mul_assoc, inv_mul_cancel₀ hm, one_mul]
-          _ = -(m : K)⁻¹ * (q.1.1 * W').trace := by rw [ht']; ring
-      let B : Matrix (Fin k ⊕ Fin m) (Fin k ⊕ Fin m) K := Matrix.fromBlocks 0 0 q.1.1 q.1.2
+          _ = -(m : K)⁻¹ * (q.val.1 * W').trace := by rw [ht']; ring
+      let B : Matrix (Fin k ⊕ Fin m) (Fin k ⊕ Fin m) K := Matrix.fromBlocks 0 0 q.val.1 q.val.2
       dsimp only
       refine ⟨by rw [trace_fromBlocks_eq, Matrix.trace_zero, htr, add_zero],
         by ext i l; rw [blockProj_mul_fromBlocks]; cases l <;> rfl, c, ?_⟩
-      have hp1 : X * B = Matrix.fromBlocks (W' * q.1.1) (W' * q.1.2)
-          (X' * q.1.1) (X' * q.1.2) := by
+      have hp1 : X * B = Matrix.fromBlocks (W' * q.val.1) (W' * q.val.2)
+          (X' * q.val.1) (X' * q.val.2) := by
         simp [X, B, Matrix.fromBlocks_multiply]
-      have hp2 : B * X = Matrix.fromBlocks 0 0 0 (q.1.1 * W' + q.1.2 * X') := by
+      have hp2 : B * X = Matrix.fromBlocks 0 0 0 (q.val.1 * W' + q.val.2 * X') := by
         simp [X, B, Matrix.fromBlocks_multiply]
       change X * B - B * X - _ * blockProj K k m = c • 1
       ext (i | i) (j | j)
@@ -941,8 +947,8 @@ noncomputable def slRaisKerBlockStepEquiv {K : Type*} [Field K] {k m : ℕ}
         rw [← hs]; abel⟩
     left_inv := fun p ↦ by
       have hcard_sum : (Fintype.card (Fin k ⊕ Fin m) : K) ≠ 0 := by simpa using hkm
-      rcases (mem_slRaisKer_iff_exists_smul_one hcard_sum).mp p.2 with ⟨_, hW, c, hc⟩
-      set V := p.1.1; set A := p.1.2
+      rcases (mem_slRaisKer_iff_exists_smul_one hcard_sum).mp p.property with ⟨_, hW, c, hc⟩
+      set V := p.val.1; set A := p.val.2
       have hAeq : A = Matrix.fromBlocks A.toBlocks₁₁ A.toBlocks₁₂ A.toBlocks₂₁ A.toBlocks₂₂ :=
         (Matrix.fromBlocks_toBlocks A).symm
       have h11 : A.toBlocks₁₁ = 0 := by
@@ -1066,8 +1072,8 @@ noncomputable def slRaisKerBaseEquiv {K : Type*} [Field K] {k r : ℕ}
       Matrix.one_apply, Fin.ext_iff]
     split_ifs <;> simp⟩
   invFun q :=
-    (q.1.1 ⟨0, by omega⟩ ⟨0, by omega⟩,
-      Matrix.of fun i (s : Fin (k - r)) ↦ q.1.1 i ⟨r + s.val, by omega⟩)
+    (q.val.1 ⟨0, by omega⟩ ⟨0, by omega⟩,
+      Matrix.of fun i (s : Fin (k - r)) ↦ q.val.1 i ⟨r + s.val, by omega⟩)
   left_inv p := by
     refine Prod.ext ?_ ?_
     · have h0 : (0 : ℕ) < r := by omega
@@ -1078,8 +1084,8 @@ noncomputable def slRaisKerBaseEquiv {K : Type*} [Field K] {k r : ℕ}
       exact congrArg (p.2 i) (Fin.ext (Nat.add_sub_cancel_left r s.val))
   right_inv q := by
     have hcard : (Fintype.card (Fin r) : K) ≠ 0 := by simpa using hr
-    rcases (mem_slRaisKer_iff_exists_smul_one hcard).mp q.2 with ⟨_, hW, c, hc⟩
-    have hA0 : q.1.2 = 0 := by
+    rcases (mem_slRaisKer_iff_exists_smul_one hcard).mp q.property with ⟨_, hW, c, hc⟩
+    have hA0 : q.val.2 = 0 := by
       ext i m
       have hw := congrFun (congrFun hW ⟨i.val, by omega⟩) m
       rw [Matrix.mul_apply, Matrix.zero_apply, Finset.sum_eq_single i] at hw
@@ -1087,25 +1093,25 @@ noncomputable def slRaisKerBaseEquiv {K : Type*} [Field K] {k r : ℕ}
       · intro s _ hsi; simp [show i.val ≠ s.val from fun h ↦ hsi (Fin.ext h.symm)]
       · intro hi; exact (hi (Finset.mem_univ i)).elim
     rw [Matrix.zero_mul, Matrix.mul_zero, sub_zero, zero_sub] at hc
-    have hV : ∀ i m : Fin r, q.1.1 i ⟨m.val, by omega⟩ = if i.val = m.val then -c else 0 := by
+    have hV : ∀ i m : Fin r, q.val.1 i ⟨m.val, by omega⟩ = if i.val = m.val then -c else 0 := by
       intro i m
       have hcm := congrFun (congrFun hc i) m
       simp only [Matrix.neg_apply, mul_baseW_apply hrk, Matrix.smul_apply, Matrix.one_apply,
         Fin.ext_iff, smul_eq_mul] at hcm
       rw [neg_eq_iff_eq_neg.mp hcm]; split_ifs <;> ring
-    have hc0 : q.1.1 ⟨0, by omega⟩ ⟨0, by omega⟩ = -c := by
+    have hc0 : q.val.1 ⟨0, by omega⟩ ⟨0, by omega⟩ = -c := by
       simpa using hV ⟨0, by omega⟩ ⟨0, by omega⟩
     apply Subtype.ext
     change (_, _) = _
     refine Prod.ext ?_ hA0.symm
     ext i j
-    change (if hj : j.val < r then if i.val = j.val then q.1.1 ⟨0, by omega⟩ ⟨0, by omega⟩ else 0
-        else q.1.1 i ⟨r + (j.val - r), by omega⟩) = q.1.1 i j
+    change (if hj : j.val < r then if i.val = j.val then q.val.1 ⟨0, by omega⟩ ⟨0, by omega⟩ else 0
+        else q.val.1 i ⟨r + (j.val - r), by omega⟩) = q.val.1 i j
     by_cases hj : j.val < r
     · simp only [hj, ↓reduceDIte, hc0]
       exact (hV i ⟨j.val, hj⟩).symm
     · simp only [hj, ↓reduceDIte]
-      exact congrArg (q.1.1 i) (Fin.ext (Nat.add_sub_of_le (Nat.le_of_not_lt hj)))
+      exact congrArg (q.val.1 i) (Fin.ext (Nat.add_sub_of_le (Nat.le_of_not_lt hj)))
   map_add' x y := by
     apply Subtype.ext
     change (_, _) = (_, _)
@@ -1288,7 +1294,7 @@ theorem exists_ne_zero_functionalIndex_ge_self {K : Type*} [Field K] [IsAlgClose
         · ext j i; change u j * (c * z i) = c * (u j * z i); ring
         · simp }
   have hφ_inj : Function.Injective φ := fun z₁ z₂ hz ↦ by
-    have hleft := congrArg (fun q : LinearMap.ker _ ↦ q.1.left) hz
+    have hleft := congrArg (fun q : LinearMap.ker _ ↦ q.val.left) hz
     ext i; exact mul_left_cancel₀ huj₀ (congrFun (congrFun hleft j₀) i)
   have hle := LinearMap.finrank_le_finrank_of_injective hφ_inj
   rwa [Module.finrank_pi, Fintype.card_fin] at hle

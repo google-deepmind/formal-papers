@@ -67,6 +67,11 @@ conjugate-compatible block-circulant and flattened matrix lifting:
   `_fromCols`, and `_fromRows` compatibility theorems.
 * `TauCeti.polyConj_one_add_gen_four`, `TauCeti.circLift_polyConj_one_add_gen_four`,
   `TauCeti.exists_ringHom_not_isConjugateCompatible`.
+
+## References
+
+* Vahid Nourozi, Mohsen Moradi, Roxana Smarandache, David G. M. Mitchell, *Lifted-Product QLDPC
+  Codes in the Polynomial Domain*, arXiv:2609.01305 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -233,7 +238,7 @@ theorem polyConj_sum_fin (L : ℕ) [NeZero L] (a : Fin L → ZMod 2) :
       ∑ i : Fin L, a i • binaryCyclicGen L ^ ((L - (i : ℕ)) % L) := by
   simp only [map_sum, map_smul, polyConj_gen_pow]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Nat.mod_eq_of_lt i.2]
+  rw [Nat.mod_eq_of_lt i.isLt]
 
 /-- For `L ≠ 0`, polynomial conjugation `polyConj L` is an involution. -/
 theorem polyConj_involutive (L : ℕ) [NeZero L] : Function.Involutive (polyConj L) := by
@@ -414,7 +419,7 @@ theorem circPermMatrix_eq_circulant (L s : ℕ) :
 @[simp]
 theorem circPermMatrix_zero (L : ℕ) : circPermMatrix L 0 = 1 := by
   ext i j
-  simp [Matrix.one_apply, Nat.mod_eq_of_lt i.2, Nat.mod_eq_of_lt j.2, Fin.ext_iff, eq_comm]
+  simp [Matrix.one_apply, Nat.mod_eq_of_lt i.isLt, Nat.mod_eq_of_lt j.isLt, Fin.ext_iff, eq_comm]
 
 /-- Shift addition corresponds to matrix multiplication of circulant permutation matrices. -/
 theorem circPermMatrix_add (L s t : ℕ) :
@@ -435,7 +440,7 @@ theorem circPermMatrix_add (L s t : ℕ) :
       · simp [k₀]
       · intro k _ hk
         have hne : (k : ℕ) % (m + 1) ≠ ((i : ℕ) + s) % (m + 1) := by
-          rw [Nat.mod_eq_of_lt k.2]
+          rw [Nat.mod_eq_of_lt k.isLt]
           exact fun h ↦ hk (Fin.ext h)
         simp [hne]
       · intro hmem
@@ -528,14 +533,14 @@ theorem circLift_injective (L : ℕ) [NeZero L] : Function.Injective (circLift L
     ext j
     have h0 := congrFun (congrFun hp ⟨0, NeZero.pos L⟩) j
     simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, circPermMatrix_apply, zero_add,
-      Nat.mod_eq_of_lt j.2, Matrix.zero_apply] at h0
+      Nat.mod_eq_of_lt j.isLt, Matrix.zero_apply] at h0
     have hsingle : (∑ s : Fin L,
         a s * if (j : ℕ) = (s : ℕ) % L then (1 : ZMod 2) else 0) = a j := by
       rw [Finset.sum_eq_single j]
-      · simp [Nat.mod_eq_of_lt j.2]
+      · simp [Nat.mod_eq_of_lt j.isLt]
       · intro s _ hs
         have hne : (j : ℕ) ≠ (s : ℕ) % L := by
-          rw [Nat.mod_eq_of_lt s.2]
+          rw [Nat.mod_eq_of_lt s.isLt]
           exact fun h ↦ hs (Fin.ext h.symm)
         simp [hne]
       · intro hmem

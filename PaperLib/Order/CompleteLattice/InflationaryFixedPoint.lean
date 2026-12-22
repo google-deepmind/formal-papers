@@ -33,6 +33,11 @@ subfiber induction principles, and the induced complete lattice structures on
 - `Order.IsInflationaryOperator.completeLatticeFixedPoints`,
   `Order.IsDeflationaryOperator.completeLatticeFixedPoints`: complete lattice structures directly on
   `Function.fixedPoints` with `@[simp]` coercion projections.
+
+## References
+
+* Loïc Paulevé, Sylvain Sené, *Non-deterministic updates of Boolean networks*, arXiv:2106.15372
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -494,7 +499,7 @@ theorem IsInflationaryOperator.closureFixedPoint_eq_nextFixed {T : α → α}
     closureFixedPoint T s = hT.toOrderHom.nextFixed s (hT.le_apply s) :=
   le_antisymm
     (closureFixedPoint_le (hT.toOrderHom.le_nextFixed (hT.le_apply s))
-      (hT.toOrderHom.nextFixed s (hT.le_apply s)).2.le)
+      (hT.toOrderHom.nextFixed s (hT.le_apply s)).property.le)
     (Subtype.coe_le_coe.mpr <|
       hT.toOrderHom.nextFixed_le (hT.le_apply s) (y := ⟨_, hT.closureFixedPoint_fixed s⟩)
         (le_closureFixedPoint T s))
@@ -640,7 +645,7 @@ theorem IsDeflationaryOperator.interiorFixedPoint_eq_prevFixed {T : α → α}
       hT.toOrderHom.le_prevFixed (hT.apply_le s) (y := ⟨_, hT.interiorFixedPoint_fixed s⟩)
         (interiorFixedPoint_le T s))
     (le_interiorFixedPoint (hT.toOrderHom.prevFixed_le (hT.apply_le s))
-      (hT.toOrderHom.prevFixed s (hT.apply_le s)).2.symm.le)
+      (hT.toOrderHom.prevFixed s (hT.apply_le s)).property.symm.le)
 
 /-- For a deflationary operator $T$, $\mathrm{interiorFixedPoint}(T)(\top)$ agrees with the
 greatest fixed point `OrderHom.gfp` of $T$. -/
@@ -713,7 +718,7 @@ lemma IsInflationaryOperator.sInf_mem_fixedPoints {T : α → α} (hT : IsInflat
     sInf (Subtype.val '' A) ∈ Function.fixedPoints T := by
   refine le_antisymm (le_sInf ?_) (hT.le_apply _)
   rintro _ ⟨x, hx, rfl⟩
-  exact (hT.monotone (sInf_le (Set.mem_image_of_mem Subtype.val hx))).trans x.2.le
+  exact (hT.monotone (sInf_le (Set.mem_image_of_mem Subtype.val hx))).trans x.property.le
 
 /-- The supremum in $\alpha$ of any set of fixed points of a deflationary operator $T$ is a fixed
 point of $T$. -/
@@ -722,7 +727,7 @@ lemma IsDeflationaryOperator.sSup_mem_fixedPoints {T : α → α} (hT : IsDeflat
     sSup (Subtype.val '' A) ∈ Function.fixedPoints T := by
   refine le_antisymm (hT.apply_le _) (sSup_le ?_)
   rintro _ ⟨x, hx, rfl⟩
-  exact x.2.symm.le.trans (hT.monotone (le_sSup (Set.mem_image_of_mem Subtype.val hx)))
+  exact x.property.symm.le.trans (hT.monotone (le_sSup (Set.mem_image_of_mem Subtype.val hx)))
 
 /-- The complete lattice structure on `Function.fixedPoints T` for an inflationary operator
 $T : \alpha \to \alpha$, where infima, binary meets, and $\top$ are computed directly in $\alpha$,
@@ -733,9 +738,10 @@ noncomputable def IsInflationaryOperator.completeLatticeFixedPoints {T : α → 
   sup x y := ⟨closureFixedPoint T (x.val ⊔ y.val), hT.closureFixedPoint_fixed _⟩
   le_sup_left _ _ := Subtype.coe_le_coe.mp <| le_sup_left.trans (le_closureFixedPoint T _)
   le_sup_right _ _ := Subtype.coe_le_coe.mp <| le_sup_right.trans (le_closureFixedPoint T _)
-  sup_le _ _ z hxz hyz := closureFixedPoint_le (sup_le hxz hyz) z.2.le
+  sup_le _ _ z hxz hyz := closureFixedPoint_le (sup_le hxz hyz) z.property.le
   inf x y := ⟨x.val ⊓ y.val, le_antisymm
-    (le_inf ((hT.monotone inf_le_left).trans x.2.le) ((hT.monotone inf_le_right).trans y.2.le))
+    (le_inf ((hT.monotone inf_le_left).trans x.property.le)
+      ((hT.monotone inf_le_right).trans y.property.le))
     (hT.le_apply _)⟩
   inf_le_left _ _ := Subtype.coe_le_coe.mp inf_le_left
   inf_le_right _ _ := Subtype.coe_le_coe.mp inf_le_right
@@ -743,7 +749,7 @@ noncomputable def IsInflationaryOperator.completeLatticeFixedPoints {T : α → 
   sSup A := ⟨closureFixedPoint T (sSup (Subtype.val '' A)), hT.closureFixedPoint_fixed _⟩
   isLUB_sSup A := ⟨fun _ hx ↦ Subtype.coe_le_coe.mp <|
       (le_sSup (Set.mem_image_of_mem Subtype.val hx)).trans (le_closureFixedPoint T _),
-    fun z hz ↦ closureFixedPoint_le (sSup_le (by rintro _ ⟨x, hx, rfl⟩; exact hz hx)) z.2.le⟩
+    fun z hz ↦ closureFixedPoint_le (sSup_le (by rintro _ ⟨x, hx, rfl⟩; exact hz hx)) z.property.le⟩
   sInf A := ⟨sInf (Subtype.val '' A), hT.sInf_mem_fixedPoints A⟩
   isGLB_sInf A := ⟨fun _ hx ↦ Subtype.coe_le_coe.mp <|
       sInf_le (Set.mem_image_of_mem Subtype.val hx),
@@ -751,7 +757,7 @@ noncomputable def IsInflationaryOperator.completeLatticeFixedPoints {T : α → 
   top := ⟨⊤, top_unique (hT.le_apply ⊤)⟩
   le_top _ := Subtype.coe_le_coe.mp le_top
   bot := ⟨closureFixedPoint T ⊥, hT.closureFixedPoint_fixed ⊥⟩
-  bot_le x := closureFixedPoint_le bot_le x.2.le
+  bot_le x := closureFixedPoint_le bot_le x.property.le
 
 /-- For inflationary $T$ on a complete lattice, fixed-point `sInf` coerces to ambient `sInf`. -/
 @[simp]
@@ -802,15 +808,15 @@ $\mathrm{interiorFixedPoint}(T)$. -/
 noncomputable def IsDeflationaryOperator.completeLatticeFixedPoints {T : α → α}
     (hT : IsDeflationaryOperator T) : CompleteLattice (Function.fixedPoints T) where
   sup x y := ⟨x.val ⊔ y.val, le_antisymm (hT.apply_le _)
-    (sup_le (x.2.symm.le.trans (hT.monotone le_sup_left))
-      (y.2.symm.le.trans (hT.monotone le_sup_right)))⟩
+    (sup_le (x.property.symm.le.trans (hT.monotone le_sup_left))
+      (y.property.symm.le.trans (hT.monotone le_sup_right)))⟩
   le_sup_left _ _ := Subtype.coe_le_coe.mp le_sup_left
   le_sup_right _ _ := Subtype.coe_le_coe.mp le_sup_right
   sup_le _ _ _ hxz hyz := Subtype.coe_le_coe.mp (sup_le hxz hyz)
   inf x y := ⟨interiorFixedPoint T (x.val ⊓ y.val), hT.interiorFixedPoint_fixed _⟩
   inf_le_left _ _ := Subtype.coe_le_coe.mp <| (interiorFixedPoint_le T _).trans inf_le_left
   inf_le_right _ _ := Subtype.coe_le_coe.mp <| (interiorFixedPoint_le T _).trans inf_le_right
-  le_inf x _ _ hxy hxz := le_interiorFixedPoint (le_inf hxy hxz) x.2.symm.le
+  le_inf x _ _ hxy hxz := le_interiorFixedPoint (le_inf hxy hxz) x.property.symm.le
   sSup A := ⟨sSup (Subtype.val '' A), hT.sSup_mem_fixedPoints A⟩
   isLUB_sSup A := ⟨fun _ hx ↦ Subtype.coe_le_coe.mp <|
       le_sSup (Set.mem_image_of_mem Subtype.val hx),
@@ -818,9 +824,10 @@ noncomputable def IsDeflationaryOperator.completeLatticeFixedPoints {T : α → 
   sInf A := ⟨interiorFixedPoint T (sInf (Subtype.val '' A)), hT.interiorFixedPoint_fixed _⟩
   isGLB_sInf A := ⟨fun _ hx ↦ Subtype.coe_le_coe.mp <|
       (interiorFixedPoint_le T _).trans (sInf_le (Set.mem_image_of_mem Subtype.val hx)),
-    fun z hz ↦ le_interiorFixedPoint (le_sInf (by rintro _ ⟨x, hx, rfl⟩; exact hz hx)) z.2.symm.le⟩
+    fun z hz ↦ le_interiorFixedPoint
+      (le_sInf (by rintro _ ⟨x, hx, rfl⟩; exact hz hx)) z.property.symm.le⟩
   top := ⟨interiorFixedPoint T ⊤, hT.interiorFixedPoint_fixed ⊤⟩
-  le_top x := le_interiorFixedPoint le_top x.2.symm.le
+  le_top x := le_interiorFixedPoint le_top x.property.symm.le
   bot := ⟨⊥, bot_unique (hT.apply_le ⊥)⟩
   bot_le _ := Subtype.coe_le_coe.mp bot_le
 

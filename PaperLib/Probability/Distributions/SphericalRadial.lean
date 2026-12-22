@@ -6,7 +6,9 @@ public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.Real
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
@@ -51,6 +53,12 @@ without requiring invertibility or square shape of `L`.
 * `ProbabilityTheory.sphericalRadial_fin_two_witness`,
   `ProbabilityTheory.sphericalRadial_fin_zero_sharpness`: positive witness on
   `EuclideanSpace ℝ (Fin 2)` (singular `L`) and dimension-zero sharpness witness on `Fin 0`.
+
+## References
+
+* Gonzalo Contador, Pedro Pérez-Aros, Emilio Vilches, *Differentiability and Approximation of
+  Probability Functions under Gaussian Mixture Models*, arXiv:2411.02721 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -100,7 +108,7 @@ theorem integrable_chiMeasure_finrank_iff {E F : Type*} [NormedAddCommGroup E]
       fun r ↦ ENNReal.ofReal (TauCeti.Probability.chiPDFReal (↑(Module.finrank ℝ E)) 1 r) :=
     funext (TauCeti.Probability.chiPDF_eq_ofReal _ 1)
   rw [hpdf]
-  rw [TauCeti.Probability.integrable_withDensity_ofReal_iff
+  rw [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (TauCeti.Probability.measurable_chiPDFReal _ 1).aemeasurable
     (Filter.Eventually.of_forall (TauCeti.Probability.chiPDFReal_nonneg _ 1))]
   have hind : (fun r : ℝ ↦ TauCeti.Probability.chiPDFReal (Module.finrank ℝ E) 1 r • g r) =
@@ -125,7 +133,7 @@ theorem integral_chiMeasure_finrank_eq_Ioi {E F : Type*} [NormedAddCommGroup E]
       fun r ↦ ENNReal.ofReal (TauCeti.Probability.chiPDFReal (↑(Module.finrank ℝ E)) 1 r) :=
     funext (TauCeti.Probability.chiPDF_eq_ofReal _ 1)
   rw [hpdf]
-  rw [TauCeti.Probability.integral_withDensity_ofReal
+  rw [TauCeti.MeasureTheory.integral_withDensity_ofReal
     (TauCeti.Probability.measurable_chiPDFReal _ 1).aemeasurable
     (Filter.Eventually.of_forall (TauCeti.Probability.chiPDFReal_nonneg _ 1)) g]
   refine (setIntegral_eq_integral_of_forall_compl_eq_zero fun r hr ↦ ?_).symm

@@ -65,6 +65,8 @@ All results are proved unconditionally under standard Lean axioms.
   Theorem 5.4.4, ISBN 978-0-8218-4342-0.
 * M. Tărnăuceanu and L. Tóth, *Cyclicity degrees of finite groups*, Acta Mathematica Hungarica 145
   (2015), no. 2, 489--504, Theorem 3.3.2.
+* Mihai-Silviu Lazorec, *Element orders in extraspecial groups*, arXiv:2405.04141 (2024) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -436,7 +438,7 @@ private lemma orderPSubgroup_injective {p k : ℕ} (hp : p.Prime) (h : p ≠ 2 �
 
 private def cyclicNonBaseGen (p k : ℕ) (r : Fin (k + 1)) (m : {x : ZMod p // x ≠ 0}) :
     ModularMaximalCyclicGroup p k :=
-  ⟨Multiplicative.ofAdd ((m.1.val : ZMod (p ^ (k + 2))) * (p : ZMod (p ^ (k + 2))) ^ (k - r.val)),
+  ⟨Multiplicative.ofAdd ((m.val.val : ZMod (p ^ (k + 2))) * (p : ZMod (p ^ (k + 2))) ^ (k - r.val)),
     Multiplicative.ofAdd 1⟩
 
 private def cyclicNonBaseSubgroup (p k : ℕ) (r : Fin (k + 1)) (m : {x : ZMod p // x ≠ 0}) :
@@ -451,10 +453,11 @@ private lemma cyclicNonBaseSubgroup_props {p k : ℕ} (hp : p.Prime) (h : p ≠ 
   have : NeZero p := ⟨hp.ne_zero⟩
   have : NeZero (p ^ (k + 2)) := ⟨pow_ne_zero _ hp.ne_zero⟩
   let g := cyclicNonBaseGen p k r m
-  have hm_unit : IsUnit (m.1.val : ZMod (p ^ (k + 2))) := by
+  have hm_unit : IsUnit (m.val.val : ZMod (p ^ (k + 2))) := by
     rw [ZMod.isUnit_iff_coprime]
-    have hm_pos : 0 < m.1.val := Nat.pos_of_ne_zero fun h0 ↦ m.2 ((ZMod.val_eq_zero _).mp h0)
-    exact (hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt hm_pos m.1.val_lt)).symm.pow_right
+    have hm_pos : 0 < m.val.val :=
+        Nat.pos_of_ne_zero fun h0 ↦ m.property ((ZMod.val_eq_zero _).mp h0)
+    exact (hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt hm_pos m.val.val_lt)).symm.pow_right
       (k + 2)
   obtain ⟨u, hu⟩ := pow_prime_eq hp h g
   obtain ⟨u_m, hu_m⟩ := hm_unit
@@ -518,7 +521,8 @@ private lemma cyclicNonBaseSubgroup_injective {p k : ℕ} (hp : p.Prime) (h : p 
   rw [hb_eq, ← ofAdd_toAdd b.left] at hprod_in_B
   have hb_dvd := (mem_zpowers_inl_prime_pow_iff hp (by omega) _).mp hprod_in_B
   have hleft_b : Multiplicative.toAdd b.left =
-      ((m₂.1.val : ZMod (p ^ (k + 2))) - m₁.1.val) * (p : ZMod (p ^ (k + 2))) ^ (k - r₁.val) := by
+      ((m₂.val.val : ZMod (p ^ (k + 2))) - m₁.val.val) * (p : ZMod (p ^ (k +
+          2))) ^ (k - r₁.val) := by
     have hmul : cyclicNonBaseGen p k r₁ m₂ = b * cyclicNonBaseGen p k r₁ m₁ := by
       dsimp only [b]; group
     have hl := congrArg (fun x : ModularMaximalCyclicGroup p k ↦ Multiplicative.toAdd x.left) hmul
@@ -535,16 +539,16 @@ private lemma cyclicNonBaseSubgroup_injective {p k : ℕ} (hp : p.Prime) (h : p 
     simp
   rw [hleft_b] at hπ0
   have hdvd_diff : ((p ^ (k + 1 - r₁.val) : ℕ) : ℤ) ∣
-      ((m₂.1.val : ℤ) - m₁.1.val) * ((p ^ (k - r₁.val) : ℕ) : ℤ) := by
+      ((m₂.val.val : ℤ) - m₁.val.val) * ((p ^ (k - r₁.val) : ℕ) : ℤ) := by
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    have hcast : ((((m₂.1.val : ℤ) - m₁.1.val) * ((p ^ (k - r₁.val) : ℕ) : ℤ) : ℤ) :
-        ZMod (p ^ (k + 1 - r₁.val))) = π (((m₂.1.val : ZMod (p ^ (k + 2))) - m₁.1.val) *
+    have hcast : ((((m₂.val.val : ℤ) - m₁.val.val) * ((p ^ (k - r₁.val) : ℕ) : ℤ) : ℤ) :
+        ZMod (p ^ (k + 1 - r₁.val))) = π (((m₂.val.val : ZMod (p ^ (k + 2))) - m₁.val.val) *
           (p : ZMod (p ^ (k + 2))) ^ (k - r₁.val)) := by
       rw [map_mul, map_sub, map_pow, map_natCast, map_natCast, map_natCast]
       push_cast
       rfl
     exact hcast.trans hπ0
-  have hp_dvd : (p : ℤ) ∣ (m₂.1.val : ℤ) - m₁.1.val := by
+  have hp_dvd : (p : ℤ) ∣ (m₂.val.val : ℤ) - m₁.val.val := by
     rw [show k + 1 - r₁.val = (k - r₁.val) + 1 by omega, pow_succ', Nat.cast_mul] at hdvd_diff
     exact (mul_dvd_mul_iff_right
       (pow_pos (Nat.cast_pos.mpr hp.pos) (k - r₁.val)).ne').mp hdvd_diff
@@ -737,7 +741,7 @@ private lemma subgroup_not_le_base_dichotomy {p k : ℕ} (hp : p.Prime) (h : p �
       · right; left
         let qd : ℕ := q / p
         let m : {x : ZMod p // x ≠ 0} := ⟨(q : ZMod p), hm₀⟩
-        have hq_split : q = m.1.val + p * qd := by
+        have hq_split : q = m.val.val + p * qd := by
           dsimp only [m, qd]
           rw [ZMod.val_natCast, Nat.mod_add_div]
         let b := modInl p k (-(qd : ZMod (p ^ (k + 2))) *
@@ -790,7 +794,7 @@ non-cyclic if and only if $H = \langle a^{p^{k+1-r}}, s \rangle$ for some $0 \le
 theorem not_isCyclic_subgroup_iff {p k : ℕ} [Fact p.Prime] (h : p ≠ 2 ∨ 0 < k)
     (H : Subgroup (ModularMaximalCyclicGroup p k)) :
     ¬ IsCyclic H ↔ ∃ r : Fin (k + 2), H = Subgroup.zpowers ((SplitMetacyclicGroup.a (p ^ (k + 2)) p
-        (scaleUnit p k) (scaleUnit_pow p k)) ^ (p ^ (k + 1 - r.1))) ⊔
+        (scaleUnit p k) (scaleUnit_pow p k)) ^ (p ^ (k + 1 - r.val))) ⊔
       Subgroup.zpowers (SplitMetacyclicGroup.s (p ^ (k + 2)) p (scaleUnit p k)
         (scaleUnit_pow p k)) := by
   have hp : p.Prime := Fact.out

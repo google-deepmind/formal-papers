@@ -161,7 +161,7 @@ lemma isStableStoppingTime_ratExitTime (d : ℕ) (α : ℝ) {U : Set (EuclideanS
     (hU : MeasurableSet U) : IsStableStoppingTime d α (ratExitTime d α U) := by
   intro s hs
   have heq : {ω | ratExitTime d α U ω < ENNReal.ofReal s} =
-      ⋃ (q : {q : ℚ // 0 ≤ q ∧ (q : ℝ) < s}), {ω | stablePathEval d α (q.1 : ℝ) ω ∉ U} := by
+      ⋃ (q : {q : ℚ // 0 ≤ q ∧ (q : ℝ) < s}), {ω | stablePathEval d α (q.val : ℝ) ω ∉ U} := by
     ext ω
     simp only [Set.mem_iUnion]
     constructor
@@ -179,7 +179,8 @@ lemma isStableStoppingTime_ratExitTime (d : ℕ) (α : ℝ) {U : Set (EuclideanS
       exact (ENNReal.ofReal_lt_ofReal_iff hs).mpr hqr
   rw [heq]
   exact MeasurableSet.iUnion fun q ↦
-    measurable_stablePathEval_filtration d α (Rat.cast_nonneg.mpr q.2.1) q.2.2.le hU.compl
+    measurable_stablePathEval_filtration d α
+        (Rat.cast_nonneg.mpr q.property.1) q.property.2.le hU.compl
 
 lemma isStableStoppingTime_stableExitTime (d : ℕ) (α : ℝ) (D : Set (EuclideanSpace ℝ (Fin d))) :
     IsStableStoppingTime d α (stableExitTime d α D) := by
@@ -387,7 +388,7 @@ lemma stableExitTime_eq_zero_of_notMem_ae {d : ℕ} {α : ℝ} (hα0 : 0 < α) (
     ∀ᵐ ω ∂(stablePathMeasure d α x), stableExitTime d α D ω = 0 := by
   filter_upwards [stableExitTime_ae_eq_trueExitTime hα0 hα2 hD x,
     stablePathEval_zero_ae hα0 hα2 x] with ω hω h0
-  rw [hω, ← le_zero_iff, trueExitTime_def]
+  rw [hω, ← nonpos_iff_eq_zero, trueExitTime_def]
   exact sInf_le ⟨0, le_rfl, ENNReal.ofReal_zero.symm, by rwa [h0]⟩
 
 lemma stableExitTime_pos_of_mem_ae {d : ℕ} {α : ℝ} (hα0 : 0 < α) (hα2 : α ≤ 2)
@@ -651,7 +652,7 @@ theorem stableExitTime_lt_top_ae {d : ℕ} (hd : 1 ≤ d) {α : ℝ} (hα0 : 0 <
         (fun j : Fin (m + 1) ↦ (j : ℝ) + 1) ((m : ℝ) + 1) 1 (by positivity) zero_lt_one
         (fun j ↦ by positivity)
         (fun j ↦ by
-          have hj : j.1 ≤ m := Nat.lt_succ_iff.mp j.2
+          have hj : j.val ≤ m := Nat.lt_succ_iff.mp j.isLt
           have : (j : ℝ) ≤ (m : ℝ) := by exact_mod_cast hj
           linarith)
         (fun _ ↦ D) (fun _ ↦ hD.measurableSet) D hD.measurableSet x
@@ -722,7 +723,7 @@ section KilledMarkov
 
 private noncomputable def skelRatExit {d : ℕ} (U : Set (EuclideanSpace ℝ (Fin d)))
     (ξ : Option {q : ℚ // 0 ≤ q} → EuclideanSpace ℝ (Fin d)) : ℝ≥0∞ :=
-  ⨅ (q : {q : ℚ // 0 ≤ q}) (_ : ξ (some q) ∉ U), ENNReal.ofReal (q.1 : ℝ)
+  ⨅ (q : {q : ℚ // 0 ≤ q}) (_ : ξ (some q) ∉ U), ENNReal.ofReal (q.val : ℝ)
 
 private noncomputable def skelExit {d : ℕ} (D : Set (EuclideanSpace ℝ (Fin d)))
     (ξ : Option {q : ℚ // 0 ≤ q} → EuclideanSpace ℝ (Fin d)) : ℝ≥0∞ :=
@@ -733,14 +734,14 @@ private lemma measurable_skelRatExit {d : ℕ} {U : Set (EuclideanSpace ℝ (Fin
   refine measurable_of_Iio fun r ↦ ?_
   have heq : skelRatExit U ⁻¹' Iio r =
       ⋃ (q : {q : ℚ // 0 ≤ q}),
-        if ENNReal.ofReal (q.1 : ℝ) < r then {ξ | ξ (some q) ∉ U} else ∅ := by
+        if ENNReal.ofReal (q.val : ℝ) < r then {ξ | ξ (some q) ∉ U} else ∅ := by
     ext ξ
     simp only [Set.mem_preimage, Set.mem_Iio, Set.mem_iUnion, skelRatExit, iInf_lt_iff]
     constructor
     · rintro ⟨q, hnot, hlt⟩
       exact ⟨q, by simp [hlt, hnot]⟩
     · rintro ⟨q, hq⟩
-      by_cases hlt : ENNReal.ofReal (q.1 : ℝ) < r
+      by_cases hlt : ENNReal.ofReal (q.val : ℝ) < r
       · simp only [hlt, ↓reduceIte] at hq
         exact ⟨q, hq, hlt⟩
       · simp [hlt] at hq
@@ -758,8 +759,8 @@ private lemma measurable_skelExit {d : ℕ} (D : Set (EuclideanSpace ℝ (Fin d)
 private noncomputable def shiftRatExit (d : ℕ) (α s : ℝ) (U : Set (EuclideanSpace ℝ (Fin d)))
     (ω : StablePathSpace d) : ℝ≥0∞ :=
   ENNReal.ofReal s +
-    ⨅ (q : {q : ℚ // 0 ≤ q}) (_ : stablePathEval d α (s + (q.1 : ℝ)) ω ∉ U),
-      ENNReal.ofReal (q.1 : ℝ)
+    ⨅ (q : {q : ℚ // 0 ≤ q}) (_ : stablePathEval d α (s + (q.val : ℝ)) ω ∉ U),
+      ENNReal.ofReal (q.val : ℝ)
 
 private noncomputable def trueShiftExit (d : ℕ) (α s : ℝ) (D : Set (EuclideanSpace ℝ (Fin d)))
     (ω : StablePathSpace d) : ℝ≥0∞ :=
@@ -773,7 +774,7 @@ private lemma isStableStoppingTime_shiftRatExit (d : ℕ) (α : ℝ) {s : ℝ} (
   · have hrem : 0 < u - s := sub_pos.mpr hsu
     have heq : {ω | shiftRatExit d α s U ω < ENNReal.ofReal u} =
         ⋃ (q : {q : ℚ // 0 ≤ q ∧ (q : ℝ) < u - s}),
-          {ω | stablePathEval d α (s + (q.1 : ℝ)) ω ∉ U} := by
+          {ω | stablePathEval d α (s + (q.val : ℝ)) ω ∉ U} := by
       have hu_eq : ENNReal.ofReal u = ENNReal.ofReal s + ENNReal.ofReal (u - s) := by
         rw [← ENNReal.ofReal_add hs hrem.le, add_sub_cancel]
       ext ω
@@ -784,7 +785,7 @@ private lemma isStableStoppingTime_shiftRatExit (d : ℕ) (α : ℝ) {s : ℝ} (
         rw [shiftRatExit, hu_eq, ENNReal.add_lt_add_iff_left ENNReal.ofReal_ne_top] at hlt
         simp only [iInf_lt_iff] at hlt
         obtain ⟨q, hnot, hqlt⟩ := hlt
-        exact ⟨⟨q.1, q.2, (ENNReal.ofReal_lt_ofReal_iff hrem).mp hqlt⟩, hnot⟩
+        exact ⟨⟨q.val, q.property, (ENNReal.ofReal_lt_ofReal_iff hrem).mp hqlt⟩, hnot⟩
       · rintro ⟨⟨q, hq0, hqr⟩, hnot⟩
         change shiftRatExit d α s U ω < ENNReal.ofReal u
         rw [shiftRatExit, hu_eq, ENNReal.add_lt_add_iff_left ENNReal.ofReal_ne_top]
@@ -793,7 +794,7 @@ private lemma isStableStoppingTime_shiftRatExit (d : ℕ) (α : ℝ) {s : ℝ} (
     rw [heq]
     exact MeasurableSet.iUnion fun q ↦
       measurable_stablePathEval_filtration d α
-        (add_nonneg hs (Rat.cast_nonneg.mpr q.2.1)) (by linarith [q.2.2]) hU.compl
+        (add_nonneg hs (Rat.cast_nonneg.mpr q.property.1)) (by linarith [q.property.2]) hU.compl
   · have heq : {ω | shiftRatExit d α s U ω < ENNReal.ofReal u} = ∅ := by
       ext ω
       simp only [Set.mem_empty_iff_false, iff_false]
@@ -827,8 +828,8 @@ private lemma shiftRatExit_le_trueShiftExit (d : ℕ) (α : ℝ) {s : ℝ} (hs :
       hball hsq_mem (subset_closure hU)
     rw [shiftRatExit]
     calc ENNReal.ofReal s +
-          ⨅ (q : {q : ℚ // 0 ≤ q}) (_ : stablePathEval d α (s + (q.1 : ℝ)) ω ∉ U),
-            ENNReal.ofReal (q.1 : ℝ)
+          ⨅ (q : {q : ℚ // 0 ≤ q}) (_ : stablePathEval d α (s + (q.val : ℝ)) ω ∉ U),
+            ENNReal.ofReal (q.val : ℝ)
         ≤ ENNReal.ofReal s + ENNReal.ofReal (q : ℝ) :=
           add_le_add le_rfl (iInf_le_of_le ⟨q, hq0⟩ (iInf_le_of_le hnotU le_rfl))
       _ = ENNReal.ofReal (s + (q : ℝ)) :=
@@ -863,14 +864,14 @@ private lemma shiftRatExit_eval_notMem (d : ℕ) (α : ℝ) {s : ℝ} (hs : 0 �
   rw [shiftRatExit, ENNReal.add_lt_add_iff_left ENNReal.ofReal_ne_top] at hlt_δ
   simp only [iInf_lt_iff] at hlt_δ
   obtain ⟨q, hnotU, hqlt⟩ := hlt_δ
-  have hqr_lt : (q.1 : ℝ) < (t₀ - s) + δ := (ENNReal.ofReal_lt_ofReal_iff hrem_pos).mp hqlt
-  have hqr_ge : t₀ ≤ s + (q.1 : ℝ) := by
-    have hle : ENNReal.ofReal t₀ ≤ ENNReal.ofReal (s + (q.1 : ℝ)) := by
-      rw [ENNReal.ofReal_toReal hlt.ne, ENNReal.ofReal_add hs (Rat.cast_nonneg.mpr q.2),
+  have hqr_lt : (q.val : ℝ) < (t₀ - s) + δ := (ENNReal.ofReal_lt_ofReal_iff hrem_pos).mp hqlt
+  have hqr_ge : t₀ ≤ s + (q.val : ℝ) := by
+    have hle : ENNReal.ofReal t₀ ≤ ENNReal.ofReal (s + (q.val : ℝ)) := by
+      rw [ENNReal.ofReal_toReal hlt.ne, ENNReal.ofReal_add hs (Rat.cast_nonneg.mpr q.property),
         shiftRatExit]
       exact add_le_add le_rfl (iInf_le_of_le q (iInf_le_of_le hnotU le_rfl))
-    exact (ENNReal.ofReal_le_ofReal_iff (add_nonneg hs (Rat.cast_nonneg.mpr q.2))).mp hle
-  have hsq_mem : s + (q.1 : ℝ) ∈ Metric.ball t₀ δ ∩ Ici t₀ := by
+    exact (ENNReal.ofReal_le_ofReal_iff (add_nonneg hs (Rat.cast_nonneg.mpr q.property))).mp hle
+  have hsq_mem : s + (q.val : ℝ) ∈ Metric.ball t₀ δ ∩ Ici t₀ := by
     refine ⟨?_, hqr_ge⟩
     rw [Metric.mem_ball, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hqr_ge)]
     linarith
@@ -909,7 +910,7 @@ theorem stablePathMeasure_killed_markov {d : ℕ} {α s t : ℝ} (hα0 : 0 < α)
     · exact le_iInf fun q ↦ le_iInf fun hq ↦ le_iInf fun hnot ↦
         iInf_le_of_le ⟨q, hq⟩ (iInf_le_of_le hnot le_rfl)
     · exact le_iInf fun q ↦ le_iInf fun hnot ↦
-        iInf_le_of_le q.1 (iInf_le_of_le q.2 (iInf_le_of_le hnot le_rfl))
+        iInf_le_of_le q.val (iInf_le_of_le q.property (iInf_le_of_le hnot le_rfl))
   have hR_eq : ∀ z : EuclideanSpace ℝ (Fin d),
       (stablePathMeasure d α z).real (stableSkelEval d α 0 t ⁻¹' F) =
         (stablePathMeasure d α z).real

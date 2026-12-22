@@ -31,6 +31,21 @@ $\mathcal{L}_2^{\mathrm{exp}}$:
   `modelsISigma_one_iff_modelsSPi_zero`, `modelsISigma_two_iff_modelsSPi_one`,
   `ModelsISigma.exists_bitmask_iff_of_isSigma2`: weak-arithmetic induction, bounding, strong
   collection, and bounded $\Sigma^0_2$-comprehension equivalences.
+
+## References
+
+* Stephen G. Simpson (2009), Subsystems of Second Order Arithmetic (2nd ed., Cambridge
+  University Press), for L2 syntax/semantics, RCA₀, ACA₀, Σ⁰₁-CA / ranges of injections, and
+  König's lemma in ACA₀.
+* Stephen G. Simpson and Rick L. Smith (1986), Factorization of polynomials and Σ⁰₁ induction,
+  Annals of Pure and Applied Logic 31, 289–306, for L2^exp, RCA₀*, and elementary-cut
+  nonstandard models.
+* Saharon Shelah (1988), Primitive recursive bounds for van der Waerden numbers, Journal of the
+  American Mathematical Society 1(3), 683–697, for the single-induction proof of Hales–Jewett
+  and finite van der Waerden in IΣ⁰₁.
+* Jeffry L. Hirst (1987), Combinatorics in Subsystems of Second Order Arithmetic (PhD thesis,
+  Pennsylvania State University), for the equivalence RT¹_{<∞} ↔ BΣ⁰₂ (refined to RCA₀* by Keita
+  Yokoyama)
 -/
 
 @[expose] public section

@@ -44,6 +44,11 @@ property (presentation by generators and relations).
   `CategoryTheory.ParacyclicCategory.τ_zero_hom_ne_id`,
   `CategoryTheory.ParacyclicCategory.instNontrivialAutMkZero`: `[Nontrivial]` witnesses and group
   isomorphism `Aut (mk 0) ≃* Multiplicative ℤ`.
+
+## References
+
+* John Boiquaye, Ralph Twum, *Duplicial sets, crossed $G$-sets and descent categories*,
+  arXiv:2605.27092 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

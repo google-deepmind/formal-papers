@@ -58,6 +58,11 @@ and the foldable endpoint invariant `GenContFract.IsFoldableTail`.
   `GenContFract.regularCF_singleton_fold_of_two_le`, `GenContFract.regularCF_two_fold_of_two_le`.
 - **Witnesses**: `GenContFract.folding_two_ninths_witness`,
   `GenContFract.isFoldableTail_witness`, `GenContFract.evalCF_folding_zero_sharpness_witness`.
+
+## References
+
+* Nikita Shulga, *Radical bound for Zaremba's conjecture*, arXiv:2310.09801 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

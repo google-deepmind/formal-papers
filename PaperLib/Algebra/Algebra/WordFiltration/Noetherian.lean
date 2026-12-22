@@ -55,6 +55,8 @@ None (this module proves structural Noetherianity theorems on `Polynomial B`,
 * T. Y. Lam, *A First Course in Noncommutative Rings*, Springer, 2001,
   `doi:10.1007/978-1-4419-8616-0`.
 * David Eisenbud, *Commutative Algebra*, Springer, 1995, `doi:10.1007/978-1-4612-5350-1`.
+* Per Bäck, Patrik Lundström, Johan Öinert, Johan Richter, *Ore extensions of abelian groups
+  with operators*, arXiv:2410.16761 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -184,7 +186,7 @@ private theorem exists_mem_reesWeightStep (p : Rees f) : ∃ n, p ∈ reesWeight
   refine ⟨2 * (p : A[X]).natDegree, fun k hk ↦ coeff_eq_zero_of_natDegree_lt (by omega),
     fun k hk ↦ ?_⟩
   rcases le_or_gt k (p : A[X]).natDegree with hkd | hkd
-  · exact wordFiltration_mono f (by omega) (mem_coeffSubalgebra_iff.mp p.2 k)
+  · exact wordFiltration_mono f (by omega) (mem_coeffSubalgebra_iff.mp p.property k)
   · rw [coeff_eq_zero_of_natDegree_lt hkd]
     exact Submodule.zero_mem _
 
@@ -199,9 +201,9 @@ private theorem coeff_mem_wordFiltration_of_weight {n d : ℕ} {p : Rees f}
 private noncomputable def reesPolyWeightProj (n : ℕ) :
     (AssociatedGraded f)[X] →+ (AssociatedGraded f)[X] where
   toFun P := ∑ d ∈ (Finset.range (n + 1)).attach,
-    if 2 * d.1 ≤ n then
-      Polynomial.monomial (n - 2 * d.1)
-        (DirectSum.of (GradedPiece f) d.1 ((P.coeff (n - 2 * d.1)) d.1))
+    if 2 * d.val ≤ n then
+      Polynomial.monomial (n - 2 * d.val)
+        (DirectSum.of (GradedPiece f) d.val ((P.coeff (n - 2 * d.val)) d.val))
     else 0
   map_zero' := by
     refine Finset.sum_eq_zero fun d _ ↦ ?_
@@ -219,9 +221,9 @@ private theorem coeff_reesPolyWeightProj (n : ℕ) (P : (AssociatedGraded f)[X])
     ((reesPolyWeightProj f n P).coeff e) d =
       if e + 2 * d = n then (P.coeff e) d else 0 := by
   change ((∑ x ∈ (Finset.range (n + 1)).attach,
-    if 2 * x.1 ≤ n then
-      Polynomial.monomial (n - 2 * x.1)
-        (DirectSum.of (GradedPiece f) x.1 ((P.coeff (n - 2 * x.1)) x.1))
+    if 2 * x.val ≤ n then
+      Polynomial.monomial (n - 2 * x.val)
+        (DirectSum.of (GradedPiece f) x.val ((P.coeff (n - 2 * x.val)) x.val))
     else 0).coeff e) d = _
   rw [Polynomial.finsetSum_coeff, DFinsupp.finsetSum_apply]
   split_ifs with h
@@ -273,12 +275,12 @@ private theorem reesPolyWeightProj_monomial_of (n e₁ d₁ : ℕ) (x : GradedPi
 private noncomputable def reesWeightRawPoly (n : ℕ) (p : reesWeightStep f n) :
     (AssociatedGraded f)[X] :=
   ∑ d ∈ (Finset.range (n + 1)).attach,
-    if hd : 2 * d.1 ≤ n then
-      Polynomial.monomial (n - 2 * d.1)
-        (DirectSum.of (GradedPiece f) d.1
+    if hd : 2 * d.val ≤ n then
+      Polynomial.monomial (n - 2 * d.val)
+        (DirectSum.of (GradedPiece f) d.val
           (Submodule.Quotient.mk
-            ⟨(p.1 : A[X]).coeff (n - d.1),
-              coeff_mem_wordFiltration_of_weight f p.2 (by omega)⟩))
+            ⟨(p.val : A[X]).coeff (n - d.val),
+              coeff_mem_wordFiltration_of_weight f p.property (by omega)⟩))
     else 0
 
 /-- The weighted symbol map from `reesWeightStep f n` into `(AssociatedGraded f)[X]`. -/
@@ -290,9 +292,9 @@ private noncomputable def reesWeightSymbol (n : ℕ) :
       refine Finset.sum_eq_zero fun d _ ↦ ?_
       split_ifs
       · have hmk :
-            (⟨((0 : reesWeightStep f n).1 : A[X]).coeff (n - d.1),
-              coeff_mem_wordFiltration_of_weight f (0 : reesWeightStep f n).2 (by omega)⟩ :
-              wordFiltration f d.1) = 0 := Subtype.ext (coeff_zero _)
+            (⟨((0 : reesWeightStep f n).val : A[X]).coeff (n - d.val),
+              coeff_mem_wordFiltration_of_weight f (0 : reesWeightStep f n).property (by omega)⟩ :
+              wordFiltration f d.val) = 0 := Subtype.ext (coeff_zero _)
         rw [hmk, Submodule.Quotient.mk_zero, map_zero, Polynomial.monomial_zero_right]
       · rfl
     rw [h0, map_zero]
@@ -319,8 +321,8 @@ private theorem reesWeightSymbol_eq_raw (n : ℕ) (p : reesWeightStep f n) :
 private theorem coeff_reesWeightSymbol (n : ℕ) (p : reesWeightStep f n) (e d : ℕ) :
     ((reesWeightSymbol f n p).coeff e) d =
       if h : e + 2 * d = n then
-        Submodule.Quotient.mk ⟨(p.1 : A[X]).coeff (n - d),
-          coeff_mem_wordFiltration_of_weight f p.2 (by omega)⟩
+        Submodule.Quotient.mk ⟨(p.val : A[X]).coeff (n - d),
+          coeff_mem_wordFiltration_of_weight f p.property (by omega)⟩
       else 0 := by
   change ((reesPolyWeightProj f n (reesWeightRawPoly f n p)).coeff e) d = _
   rw [coeff_reesPolyWeightProj]
@@ -370,7 +372,7 @@ private theorem reesWeightSymbol_zero_eq_zero {p : reesWeightStep f 0}
     simp only [add_zero, mul_zero, ↓reduceDIte, gradedPiece_mk_eq_zero_iff,
       wordFiltrationPrevious_zero, Submodule.mem_bot] at hc
     exact hc
-  · exact p.2.1 k (Nat.pos_of_ne_zero hk)
+  · exact p.property.1 k (Nat.pos_of_ne_zero hk)
 
 private theorem mem_reesWeightStep_of_symbol_succ_eq_zero {m : ℕ} {p : reesWeightStep f (m + 1)}
     (h0 : reesWeightSymbol f (m + 1) p = 0) : (p : Rees f) ∈ reesWeightStep f m := by
@@ -378,7 +380,7 @@ private theorem mem_reesWeightStep_of_symbol_succ_eq_zero {m : ℕ} {p : reesWei
     rw [h0, coeff_zero, DirectSum.zero_apply]
   refine ⟨fun k hk ↦ ?_, fun k hk ↦ ?_⟩
   · rcases lt_or_eq_of_le (Nat.succ_le_of_lt hk) with hk' | rfl
-    · exact p.2.1 k hk'
+    · exact p.property.1 k hk'
     · have hc := hcomp (m + 1) 0
       rw [coeff_reesWeightSymbol] at hc
       simp only [mul_zero, add_zero, ↓reduceDIte, gradedPiece_mk_eq_zero_iff,
@@ -389,21 +391,21 @@ private theorem mem_reesWeightStep_of_symbol_succ_eq_zero {m : ℕ} {p : reesWei
       rw [coeff_reesWeightSymbol] at hc
       have heq : 2 * k - (m + 1) + 2 * (m + 1 - k) = m + 1 := by omega
       simp only [heq, ↓reduceDIte, gradedPiece_mk_eq_zero_iff] at hc
-      have hmem : (p.1 : A[X]).coeff (m + 1 - (m + 1 - k)) ∈
+      have hmem : (p.val : A[X]).coeff (m + 1 - (m + 1 - k)) ∈
           wordFiltrationPrevious f (m + 1 - k) := hc
       have hsub1 : m + 1 - (m + 1 - k) = k := by omega
       have hsub2 : m + 1 - k = (m - k) + 1 := by omega
       rwa [hsub1, hsub2, wordFiltrationPrevious_succ] at hmem
-    · exact wordFiltration_mono f (by omega) (mem_coeffSubalgebra_iff.mp p.1.2 k)
+    · exact wordFiltration_mono f (by omega) (mem_coeffSubalgebra_iff.mp p.val.property k)
 
 private noncomputable def reesLiftMonomial (e₁ d₁ : ℕ) (x : wordFiltration f d₁) : Rees f :=
-  coeffSubalgebra.monomial (wordFiltration f) (e₁ + d₁) x.1
-    (wordFiltration_mono f (Nat.le_add_left d₁ e₁) x.2)
+  coeffSubalgebra.monomial (wordFiltration f) (e₁ + d₁) x.val
+    (wordFiltration_mono f (Nat.le_add_left d₁ e₁) x.property)
 
 private theorem coe_reesLiftMonomial_mul_coeff (e₁ d₁ : ℕ) (x : wordFiltration f d₁)
     (p : Rees f) (k : ℕ) :
     ((reesLiftMonomial f e₁ d₁ x * p : Rees f) : A[X]).coeff k =
-      if e₁ + d₁ ≤ k then x.1 * (p : A[X]).coeff (k - (e₁ + d₁)) else 0 := by
+      if e₁ + d₁ ≤ k then x.val * (p : A[X]).coeff (k - (e₁ + d₁)) else 0 := by
   rw [Subalgebra.coe_mul, reesLiftMonomial, coeffSubalgebra.coe_monomial,
     ← Polynomial.C_mul_X_pow_eq_monomial, mul_assoc, Polynomial.X_pow_mul,
     coeff_C_mul, coeff_mul_X_pow']
@@ -411,26 +413,26 @@ private theorem coe_reesLiftMonomial_mul_coeff (e₁ d₁ : ℕ) (x : wordFiltra
 
 private theorem monomial_mul_mem_reesWeightStep {e₁ d₁ m n : ℕ}
     (hn : e₁ + 2 * d₁ + m = n) (x : wordFiltration f d₁) (p : reesWeightStep f m) :
-    reesLiftMonomial f e₁ d₁ x * p.1 ∈ reesWeightStep f n := by
+    reesLiftMonomial f e₁ d₁ x * p.val ∈ reesWeightStep f n := by
   subst hn
   refine ⟨fun k hk ↦ ?_, fun k hk ↦ ?_⟩
   · rw [coe_reesLiftMonomial_mul_coeff]
     split_ifs
-    · rw [p.2.1 _ (by omega), mul_zero]
+    · rw [p.property.1 _ (by omega), mul_zero]
     · rfl
   · rw [coe_reesLiftMonomial_mul_coeff]
     split_ifs
     · rcases le_or_gt (k - (e₁ + d₁)) m with hkm | hkm
       · exact wordFiltration_mono f (by omega)
-          (mul_mem_wordFiltration f x.2 (p.2.2 (k - (e₁ + d₁)) hkm))
-      · rw [p.2.1 _ hkm, mul_zero]
+          (mul_mem_wordFiltration f x.property (p.property.2 (k - (e₁ + d₁)) hkm))
+      · rw [p.property.1 _ hkm, mul_zero]
         exact Submodule.zero_mem _
     · exact Submodule.zero_mem _
 
 private theorem reesWeightSymbol_monomial_mul {e₁ d₁ m n : ℕ}
     (hn : e₁ + 2 * d₁ + m = n) (x : wordFiltration f d₁) (p : reesWeightStep f m) :
     reesWeightSymbol f n
-      ⟨reesLiftMonomial f e₁ d₁ x * p.1, monomial_mul_mem_reesWeightStep f hn x p⟩ =
+      ⟨reesLiftMonomial f e₁ d₁ x * p.val, monomial_mul_mem_reesWeightStep f hn x p⟩ =
       Polynomial.monomial e₁ (DirectSum.of (GradedPiece f) d₁ (Submodule.Quotient.mk x)) *
         reesWeightSymbol f m p := by
   subst hn
@@ -442,8 +444,8 @@ private theorem reesWeightSymbol_monomial_mul {e₁ d₁ m n : ℕ}
         Polynomial.monomial (m - 2 * c)
           (DirectSum.of (GradedPiece f) c
             (Submodule.Quotient.mk
-              ⟨(p.1 : A[X]).coeff (m - c),
-                coeff_mem_wordFiltration_of_weight f p.2 (by omega)⟩))).coeff e) d = 0 := by
+              ⟨(p.val : A[X]).coeff (m - c),
+                coeff_mem_wordFiltration_of_weight f p.property (by omega)⟩))).coeff e) d = 0 := by
     rw [monomial_mul_monomial, associatedGraded_of_mul_of, coeff_monomial, Finsupp.single_apply]
     split_ifs
     · exact DirectSum.of_eq_of_ne (β := GradedPiece f) (d₁ + c) d _ hne
@@ -457,15 +459,15 @@ private theorem reesWeightSymbol_monomial_mul {e₁ d₁ m n : ℕ}
         have he_eq : e₁ + (m - 2 * (d - d₁)) = e := by omega
         rw [he_eq, coeff_monomial_same]
         have hcast {c : ℕ} (hdc : d = d₁ + c) (hc2 : 2 * c ≤ m)
-            (hmem1 : ((reesLiftMonomial f e₁ d₁ x * p.1 : Rees f) : A[X]).coeff
+            (hmem1 : ((reesLiftMonomial f e₁ d₁ x * p.val : Rees f) : A[X]).coeff
               (e₁ + 2 * d₁ + m - d) ∈ wordFiltration f d) :
             (Submodule.Quotient.mk
-              ⟨((reesLiftMonomial f e₁ d₁ x * p.1 : Rees f) : A[X]).coeff
+              ⟨((reesLiftMonomial f e₁ d₁ x * p.val : Rees f) : A[X]).coeff
                 (e₁ + 2 * d₁ + m - d), hmem1⟩ : GradedPiece f d) =
               (DirectSum.of (GradedPiece f) (d₁ + c)
-                (Submodule.Quotient.mk ⟨x.1 * (p.1 : A[X]).coeff (m - c),
-                  mul_mem_wordFiltration f x.2
-                    (coeff_mem_wordFiltration_of_weight f p.2 (by omega))⟩)) d := by
+                (Submodule.Quotient.mk ⟨x.val * (p.val : A[X]).coeff (m - c),
+                  mul_mem_wordFiltration f x.property
+                    (coeff_mem_wordFiltration_of_weight f p.property (by omega))⟩)) d := by
           subst hdc
           rw [DirectSum.of_eq_same]
           apply congrArg Submodule.Quotient.mk
@@ -485,7 +487,7 @@ private theorem reesWeightSymbol_monomial_mul {e₁ d₁ m n : ℕ}
       · exact fun hnot ↦ absurd (Finset.mem_attach _ _) hnot
     · have hlhs0 :
           (Submodule.Quotient.mk
-            ⟨((reesLiftMonomial f e₁ d₁ x * p.1 : Rees f) : A[X]).coeff
+            ⟨((reesLiftMonomial f e₁ d₁ x * p.val : Rees f) : A[X]).coeff
               (e₁ + 2 * d₁ + m - d),
               coeff_mem_wordFiltration_of_weight f
                 (monomial_mul_mem_reesWeightStep f rfl x p) (by omega)⟩ :
@@ -495,16 +497,16 @@ private theorem reesWeightSymbol_monomial_mul {e₁ d₁ m n : ℕ}
         rw [coe_reesLiftMonomial_mul_coeff]
         split_ifs with hle
         · rcases lt_or_ge d d₁ with hdd₁ | hd₁d
-          · rw [p.2.1 _ (by omega), mul_zero]
+          · rw [p.property.1 _ (by omega), mul_zero]
             exact Submodule.zero_mem _
           · set j := e₁ + 2 * d₁ + m - d - (e₁ + d₁)
-            have hpj_prev : (p.1 : A[X]).coeff j ∈ wordFiltrationPrevious f (d - d₁) := by
+            have hpj_prev : (p.val : A[X]).coeff j ∈ wordFiltrationPrevious f (d - d₁) := by
               cases hdd : d - d₁ with
               | zero => omega
               | succ c =>
                 rw [wordFiltrationPrevious_succ]
-                exact wordFiltration_mono f (by omega) (mem_coeffSubalgebra_iff.mp p.1.2 j)
-            have hmul_prev := mul_mem_wordFiltrationPrevious_right f x.2 hpj_prev
+                exact wordFiltration_mono f (by omega) (mem_coeffSubalgebra_iff.mp p.val.property j)
+            have hmul_prev := mul_mem_wordFiltrationPrevious_right f x.property hpj_prev
             rwa [Nat.add_sub_of_le hd₁d] at hmul_prev
         · exact Submodule.zero_mem _
       rw [hlhs0]

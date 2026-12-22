@@ -46,6 +46,8 @@ and the alternating checkerboard sequence `(-1) ^ (m + n)`).
 
 * Companion exposition
   (`def:double-seq-bv-banach-space`, `thm:double-seq-bv-banach-structure`).
+* Q. M. Danish Lohani, Ashutosh Tiwari, Mohd Shoaib Khan, *Spatial Metric Space for Pattern
+  Recognition Problems*, arXiv:2312.12020 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -207,7 +209,7 @@ def toLp1 (x : BV11) : lp (fun _ : ℕ × ℕ ↦ ℝ) 1 :=
 def ofLp1 (w : lp (fun _ : ℕ × ℕ ↦ ℝ) 1) : BV11 :=
   ⟨rectPrefixSum w, by
     rw [hasAbsSummableBV_iff_memℓp, delta11_rectPrefixSum]
-    exact w.2⟩
+    exact w.memℓp⟩
 
 @[simp, grind =]
 theorem toLp1_apply (x : BV11) (p : ℕ × ℕ) : toLp1 x p = delta11 x p := rfl

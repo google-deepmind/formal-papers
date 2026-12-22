@@ -41,6 +41,8 @@ binary quadratic forms and their associated `2 × 2` even positive-definite Gram
 * H. L. Montgomery and R. C. Vaughan, *Multiplicative Number Theory I: Classical Theory*,
   Cambridge Studies in Advanced Mathematics **97**, Cambridge University Press, 2006,
   `doi:10.1017/cbo9780511618314`.
+* Zhipeng Lu, Xianchang Meng, *Asymptotic estimate on the distance energy of lattices*,
+  arXiv:2211.12682 (2022) (source licensed under CC0 1.0).
 
 ## Tags
 

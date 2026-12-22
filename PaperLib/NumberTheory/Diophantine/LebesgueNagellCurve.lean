@@ -34,6 +34,11 @@ Lebesgue–Nagell equation $x^2 + D = y^n$:
    3$) and $(11, 2)$
    ($n = 7$) at $D = 7$, negative witness $(0, 2)$, and sharpness for $n \ge 3$, $\gcd(x, y) = 1$,
    and $3 \nmid n$.
+
+## References
+
+* Michael A. Bennett, Samir Siksek, *Differences between perfect powers : the Lebesgue-Nagell
+  Equation*, arXiv:2109.09128 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,11 +76,15 @@ theorem isLebesgueNagellPoint_neg_right_iff_of_even {D x y : ℤ} {n : ℕ} (hn 
 squarefree. -/
 theorem exists_pos_sq_mul_squarefree {D : ℤ} (hD : 0 < D) :
     ∃ c d : ℤ, 0 < c ∧ 0 < d ∧ Squarefree d ∧ D = c ^ 2 * d := by
-  obtain ⟨d, b, hd_sf, hb_ne, hDb⟩ := Int.exists_squarefree_mul_sq hD.ne'
+  obtain ⟨b, d, hDb, hd_sf⟩ := exists_sq_mul_squarefree D
+  have hb_ne : b ≠ 0 := by
+    rintro rfl
+    simp at hDb
+    omega
   refine ⟨|b|, d, abs_pos.mpr hb_ne, ?_, hd_sf, ?_⟩
   · have hb2 : 0 < b ^ 2 := sq_pos_of_ne_zero hb_ne
     nlinarith
-  · rw [sq_abs, mul_comm, hDb]
+  · rw [sq_abs, hDb]
 
 /-! ### Parity and congruence constraints for even $y$ -/
 

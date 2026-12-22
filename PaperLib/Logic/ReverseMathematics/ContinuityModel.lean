@@ -69,32 +69,41 @@ subsequence-of-subsequence axiom. -/
 structure SeqConvSpace : Type 1 where
   /-- Underlying carrier type. -/
   carrier : Type
-  /-- Sequential convergence relation `lim u x` ($u_n \to x$). -/
-  lim : (ℕ → carrier) → carrier → Prop
+  /-- Sequential convergence graph `{(u, x) | u_n → x}`. -/
+  limSet : Set ((ℕ → carrier) × carrier)
   /-- Constant sequences converge to their constant value. -/
-  lim_const : ∀ x, lim (fun _ ↦ x) x
+  lim_const : ∀ x, ((fun _ ↦ x), x) ∈ limSet
   /-- Limits of convergent sequences are unique. -/
-  lim_unique : ∀ u x y, lim u x → lim u y → x = y
+  lim_unique : ∀ u x y, (u, x) ∈ limSet → (u, y) ∈ limSet → x = y
   /-- Convergence is preserved under passing to strictly monotone subsequences. -/
-  lim_subseq : ∀ u x (φ : ℕ → ℕ), StrictMono φ → lim u x → lim (u ∘ φ) x
+  lim_subseq : ∀ u x (φ : ℕ → ℕ), StrictMono φ → (u, x) ∈ limSet → (u ∘ φ, x) ∈ limSet
   /-- Convergence is invariant under changing finitely many initial terms. -/
-  lim_eventually_eq : ∀ u v x, (∃ N, ∀ n ≥ N, u n = v n) → lim u x → lim v x
+  lim_eventually_eq : ∀ u v x, (∃ N, ∀ n ≥ N, u n = v n) → (u, x) ∈ limSet → (v, x) ∈ limSet
   /-- Splicing a convergent sequence along a strictly monotone index map with the limit yields a
   sequence with the same limit. -/
-  lim_splice : ∀ u x (φ : ℕ → ℕ), StrictMono φ → lim u x →
-    ∀ v, (∀ m, ((∀ k, φ k ≠ m) → v m = x) ∧ ∀ k, v (φ k) = u k) → lim v x
+  lim_splice : ∀ u x (φ : ℕ → ℕ), StrictMono φ → (u, x) ∈ limSet →
+    ∀ v, (∀ m, ((∀ k, φ k ≠ m) → v m = x) ∧ ∀ k, v (φ k) = u k) → (v, x) ∈ limSet
   /-- Urysohn axiom: if every subsequence admits a further subsequence converging to $x$, then the
   sequence itself converges to $x$. -/
   lim_urysohn : ∀ u x,
-    (∀ φ : ℕ → ℕ, StrictMono φ → ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ lim (u ∘ φ ∘ ψ) x) → lim u x
+    (∀ φ : ℕ → ℕ, StrictMono φ → ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ (u ∘ φ ∘ ψ, x) ∈ limSet) →
+      (u, x) ∈ limSet
 
 namespace SeqConvSpace
+
+/-- Sequential convergence relation `A.lim u x` ($u_n \to x$). -/
+abbrev lim (A : SeqConvSpace) (u : ℕ → A.carrier) (x : A.carrier) : Prop :=
+  (u, x) ∈ A.limSet
 
 /-- Extensionality for `SeqConvSpace`: two spaces with identical carriers and limits are equal. -/
 @[ext]
 theorem ext {A B : SeqConvSpace} (hc : A.carrier = B.carrier)
     (hl : HEq A.lim B.lim) : A = B := by
-  cases A; cases B; subst hc; subst hl; rfl
+  rcases A with ⟨cA, lA, _, _, _, _, _, _⟩
+  rcases B with ⟨cB, lB, _, _, _, _, _, _⟩
+  dsimp at hc; subst hc
+  have hlim : lA = lB := Set.ext fun ⟨u, x⟩ ↦ iff_of_eq (congrFun (congrFun (eq_of_heq hl) u) x)
+  subst hlim; rfl
 
 /-- Interleaving two sequences converging to $x$ along a strictly monotone index map $\varphi$ and
 its complement preserves convergence to $x$. -/
@@ -136,7 +145,7 @@ end SeqConvSpace
 eventually constant. -/
 def natConvSpace : SeqConvSpace where
   carrier := ℕ
-  lim u x := ∃ N, ∀ n ≥ N, u n = x
+  limSet := { p | ∃ N, ∀ n ≥ N, p.fst n = p.snd }
   lim_const x := ⟨0, fun _ _ ↦ rfl⟩
   lim_unique u x y h₁ h₂ := by
     obtain ⟨N₁, h₁⟩ := h₁
@@ -160,6 +169,7 @@ def natConvSpace : SeqConvSpace where
       exact (hv m).1 hex
   lim_urysohn u x h := by
     by_contra hnot
+    change ¬ ∃ N, ∀ n ≥ N, u n = x at hnot
     push Not at hnot
     have hfreq : ∃ᶠ n in Filter.atTop, u n ≠ x := Filter.frequently_atTop.2 hnot
     obtain ⟨φ, hφ, hne⟩ := Filter.extraction_of_frequently_atTop hfreq
@@ -180,10 +190,10 @@ instance SeqConvSpace.instInhabited : Inhabited SeqConvSpace := ⟨natConvSpace�
 of sequentially continuous maps with continuous convergence $F_n \to f$. -/
 def arrowConvSpace (A B : SeqConvSpace) : SeqConvSpace where
   carrier := { f : A.carrier → B.carrier // ∀ u x, A.lim u x → B.lim (fun n ↦ f (u n)) (f x) }
-  lim F f := ∀ u x, A.lim u x → B.lim (fun n ↦ (F n).1 (u n)) (f.1 x)
-  lim_const f u x hu := f.2 u x hu
+  limSet := { p | ∀ u x, A.lim u x → B.lim (fun n ↦ (p.fst n).val (u n)) (p.snd.val x) }
+  lim_const f u x hu := f.property u x hu
   lim_unique F f g hf hg := Subtype.ext (funext fun x ↦
-    B.lim_unique (fun n ↦ (F n).1 x) (f.1 x) (g.1 x)
+    B.lim_unique (fun n ↦ (F n).val x) (f.val x) (g.val x)
       (hf (fun _ ↦ x) x (A.lim_const x)) (hg (fun _ ↦ x) x (A.lim_const x)))
   lim_subseq F f φ hφ hF u x hu := by
     classical
@@ -194,17 +204,18 @@ def arrowConvSpace (A B : SeqConvSpace) : SeqConvSpace where
         dsimp only [v]
         rw [dite_eq_left hk, hφ.injective (Classical.choose_spec hk)]⟩
     have hv_lim : A.lim v x := A.lim_splice u x φ hφ hu v hv_spec
-    have hcomp := B.lim_subseq (fun m ↦ (F m).1 (v m)) (f.1 x) φ hφ (hF v x hv_lim)
+    have hcomp := B.lim_subseq (fun m ↦ (F m).val (v m)) (f.val x) φ hφ (hF v x hv_lim)
     simpa only [Function.comp_def, (hv_spec 0).2] using hcomp
   lim_eventually_eq F G f hFG hF u x hu := by
     obtain ⟨N, hFG⟩ := hFG
-    exact B.lim_eventually_eq (fun n ↦ (F n).1 (u n)) (fun n ↦ (G n).1 (u n)) (f.1 x)
+    exact B.lim_eventually_eq (fun n ↦ (F n).val (u n)) (fun n ↦ (G n).val (u n)) (f.val x)
       ⟨N, fun n hn ↦ by rw [hFG n hn]⟩ (hF u x hu)
   lim_splice F f φ hφ hF G hG u x hu :=
-    B.lim_interleave hφ (hF (u ∘ φ) x (A.lim_subseq u x φ hφ hu)) (f.2 u x hu)
-      (fun m ↦ ⟨fun hm ↦ by rw [(hG m).1 hm], fun k ↦ by rw [(hG (φ k)).2 k]; rfl⟩)
+    B.lim_interleave hφ (hF (u ∘ φ) x (A.lim_subseq u x φ hφ hu)) (f.property u x hu)
+      (fun m ↦ ⟨fun hm ↦ by dsimp only; rw [(hG m).1 hm],
+        fun k ↦ by dsimp only; rw [(hG (φ k)).2 k]; rfl⟩)
   lim_urysohn F f h u x hu := by
-    refine B.lim_urysohn (fun n ↦ (F n).1 (u n)) (f.1 x) fun φ hφ ↦ ?_
+    refine B.lim_urysohn (fun n ↦ (F n).val (u n)) (f.val x) fun φ hφ ↦ ?_
     obtain ⟨ψ, hψ, hlim⟩ := h φ hφ
     exact ⟨ψ, hψ, hlim (u ∘ φ ∘ ψ) x (A.lim_subseq u x (φ ∘ ψ) (hφ.comp hψ) hu)⟩
 
@@ -217,18 +228,18 @@ def arrowConvSpace (A B : SeqConvSpace) : SeqConvSpace where
 @[simp, grind =] theorem arrowConvSpace_lim_iff {A B : SeqConvSpace}
     {F : ℕ → (arrowConvSpace A B).carrier} {f : (arrowConvSpace A B).carrier} :
     (arrowConvSpace A B).lim F f ↔
-      ∀ u x, A.lim u x → B.lim (fun n ↦ (F n).1 (u n)) (f.1 x) := Iff.rfl
+      ∀ u x, A.lim u x → B.lim (fun n ↦ (F n).val (u n)) (f.val x) := Iff.rfl
 
 /-- Every function $f : \mathbb{N} \to B.\mathrm{carrier}$ out of the discrete space `natConvSpace`
 is sequentially continuous. -/
 def natFunToArrow {B : SeqConvSpace} (f : ℕ → B.carrier) :
     (arrowConvSpace natConvSpace B).carrier :=
   ⟨f, fun u x ⟨N, hu⟩ ↦ B.lim_eventually_eq (fun _ ↦ f x) (fun n ↦ f (u n)) (f x)
-    ⟨N, fun n hn ↦ by rw [hu n hn]⟩ (B.lim_const (f x))⟩
+    ⟨N, fun n hn ↦ by dsimp only at hu; rw [hu n hn]⟩ (B.lim_const (f x))⟩
 
 /-- Pointwise evaluation of `natFunToArrow`. -/
 @[simp, grind =] theorem natFunToArrow_apply {B : SeqConvSpace} (f : ℕ → B.carrier) (n : ℕ) :
-    (natFunToArrow f).1 n = f n := rfl
+    (natFunToArrow f).val n = f n := rfl
 
 /-- Continuous $\mathbf{K}$ combinator in `SeqConvSpace`. -/
 def convConst (A B : SeqConvSpace) :
@@ -237,7 +248,7 @@ def convConst (A B : SeqConvSpace) :
 
 /-- Evaluation of `convConst`. -/
 @[simp, grind =] theorem convConst_apply {A B : SeqConvSpace} (x : B.carrier) (y : A.carrier) :
-    ((convConst A B).1 x).1 y = x := rfl
+    ((convConst A B).val x).val y = x := rfl
 
 /-- Continuous $\mathbf{S}$ combinator in `SeqConvSpace`. -/
 def convSubst (A B C : SeqConvSpace) :
@@ -245,18 +256,19 @@ def convSubst (A B C : SeqConvSpace) :
       (arrowConvSpace (arrowConvSpace A B) (arrowConvSpace A C))).carrier :=
   let inner (x : (arrowConvSpace A (arrowConvSpace B C)).carrier)
       (y : (arrowConvSpace A B).carrier) : (arrowConvSpace A C).carrier :=
-    ⟨fun z ↦ (x.1 z).1 (y.1 z), fun u z hu ↦ x.2 u z hu (fun n ↦ y.1 (u n)) (y.1 z) (y.2 u z hu)⟩
+    ⟨fun z ↦ (x.val z).val (y.val z),
+      fun u z hu ↦ x.property u z hu (fun n ↦ y.val (u n)) (y.val z) (y.property u z hu)⟩
   let mid (x : (arrowConvSpace A (arrowConvSpace B C)).carrier) :
       (arrowConvSpace (arrowConvSpace A B) (arrowConvSpace A C)).carrier :=
     ⟨inner x, fun Y y hY u z hu ↦
-      x.2 u z hu (fun n ↦ (Y n).1 (u n)) (y.1 z) (hY u z hu)⟩
-  ⟨mid, fun _ _ hX Y y hY u z hu ↦ hX u z hu (fun n ↦ (Y n).1 (u n)) (y.1 z) (hY u z hu)⟩
+      x.property u z hu (fun n ↦ (Y n).val (u n)) (y.val z) (hY u z hu)⟩
+  ⟨mid, fun _ _ hX Y y hY u z hu ↦ hX u z hu (fun n ↦ (Y n).val (u n)) (y.val z) (hY u z hu)⟩
 
 /-- Evaluation of `convSubst`. -/
 @[simp, grind =] theorem convSubst_apply {A B C : SeqConvSpace}
     (x : (arrowConvSpace A (arrowConvSpace B C)).carrier)
     (y : (arrowConvSpace A B).carrier) (z : A.carrier) :
-    (((convSubst A B C).1 x).1 y).1 z = (x.1 z).1 (y.1 z) := rfl
+    (((convSubst A B C).val x).val y).val z = (x.val z).val (y.val z) := rfl
 
 /-- Recursive assignment of sequential convergence spaces to simple finite types `SimpleType`. -/
 def convTypeSpace : SimpleType → SeqConvSpace
@@ -281,7 +293,7 @@ def continuous : TypeStructure where
   expArith := instExpArithNat
   carrier σ := (convTypeSpace σ).carrier
   natEquiv := Equiv.refl ℕ
-  app f x := f.1 x
+  app f x := f.val x
   app_injective h := Subtype.ext h
 
 /-- Ground carrier of `TypeStructure.continuous` is $\mathbb{N}$. -/
@@ -306,22 +318,22 @@ def continuous : TypeStructure where
 /-- Application in `TypeStructure.continuous`. -/
 @[simp, grind =] theorem continuous_app {σ τ : SimpleType}
     (f : continuous.carrier (σ ⇒ τ)) (x : continuous.carrier σ) :
-    continuous.app f x = f.1 x := rfl
+    continuous.app f x = f.val x := rfl
 
 /-- Type-$1$ evaluation `continuous.evalNat1` at `x : ℕ`. -/
 @[simp, grind =] theorem continuous_evalNat1 (f : continuous.carrier (.base ⇒ .base)) (x : ℕ) :
-    continuous.evalNat1 f x = (f.1 : ℕ → ℕ) x := rfl
+    continuous.evalNat1 f x = (f.val : ℕ → ℕ) x := rfl
 
 /-- Type-$2$ evaluation `continuous.evalApp2` at `f`. -/
 @[simp, grind =] theorem continuous_evalApp2
     (G : continuous.carrier ((.base ⇒ .base) ⇒ .base)) (f : continuous.carrier (.base ⇒ .base)) :
-    continuous.evalApp2 G f = (G.1 f : ℕ) := rfl
+    continuous.evalApp2 G f = (G.val f : ℕ) := rfl
 
 /-- Parameterized type-$2$ evaluation `continuous.evalApp2Fun` at `f`. -/
 @[simp, grind =] theorem continuous_evalApp2Fun
     (Y : continuous.carrier ((.base ⇒ .base) ⇒ .base ⇒ .base))
     (f : continuous.carrier (.base ⇒ .base)) :
-    continuous.evalApp2Fun Y f = Y.1 f := rfl
+    continuous.evalApp2Fun Y f = Y.val f := rfl
 
 /-- The second-order $\omega$-model projection of `TypeStructure.continuous` is all of
 $\mathcal{P}(\mathbb{N})$. -/
@@ -349,7 +361,7 @@ theorem continuous_hasArithOps : continuous.HasArithOps := by
   let recAt : ℕ → (convTypeSpace (.base ⇒ .base ⇒ .base)).carrier →
       (convTypeSpace (.base ⇒ .base)).carrier := fun z step ↦
     natFunToArrow (B := natConvSpace) fun n ↦
-      Nat.rec z (fun k y ↦ ((step.1 (k : natConvSpace.carrier)).1
+      Nat.rec z (fun k y ↦ ((step.val (k : natConvSpace.carrier)).val
         (y : natConvSpace.carrier) : ℕ)) n
   have hrec_step_cont (z : ℕ) :
       ∀ STEP step, (convTypeSpace (.base ⇒ .base ⇒ .base)).lim STEP step →
@@ -357,29 +369,29 @@ theorem continuous_hasArithOps : continuous.HasArithOps := by
     intro STEP step hSTEP u n hu
     obtain ⟨N, hu⟩ := hu
     have hfixed : ∀ m : ℕ, natConvSpace.lim
-        (fun k ↦ ((recAt z (STEP k)).1 (m : natConvSpace.carrier) : ℕ))
-        ((recAt z step).1 (m : natConvSpace.carrier) : ℕ) := by
+        (fun k ↦ ((recAt z (STEP k)).val (m : natConvSpace.carrier) : ℕ))
+        ((recAt z step).val (m : natConvSpace.carrier) : ℕ) := by
       intro m
       induction m with
       | zero => exact natConvSpace.lim_const z
       | succ m ih =>
         obtain ⟨K₁, hK₁⟩ := ih
         let m₀ : (convTypeSpace .base).carrier := m
-        let y₀ : (convTypeSpace .base).carrier := (recAt z step).1 m₀
+        let y₀ : (convTypeSpace .base).carrier := (recAt z step).val m₀
         obtain ⟨K₂, hK₂⟩ := hSTEP (fun _ ↦ m₀) m₀ (natConvSpace.lim_const m₀)
           (fun _ ↦ y₀) y₀ (natConvSpace.lim_const y₀)
         refine ⟨max K₁ K₂, fun k hk ↦ ?_⟩
-        have hk₁ : ((recAt z (STEP k)).1 m₀ : ℕ) = (y₀ : ℕ) := hK₁ k (le_of_max_le_left hk)
-        have hk₂ : ((STEP k).1 m₀).1 y₀ = (step.1 m₀).1 y₀ := hK₂ k (le_of_max_le_right hk)
-        change ((STEP k).1 m₀).1 ((recAt z (STEP k)).1 m₀) = (step.1 m₀).1 y₀
-        have hk₁' : (recAt z (STEP k)).1 m₀ = y₀ := hk₁
+        have hk₁ : ((recAt z (STEP k)).val m₀ : ℕ) = (y₀ : ℕ) := hK₁ k (le_of_max_le_left hk)
+        have hk₂ : ((STEP k).val m₀).val y₀ = (step.val m₀).val y₀ := hK₂ k (le_of_max_le_right hk)
+        change ((STEP k).val m₀).val ((recAt z (STEP k)).val m₀) = (step.val m₀).val y₀
+        have hk₁' : (recAt z (STEP k)).val m₀ = y₀ := hk₁
         rw [hk₁', hk₂]
     obtain ⟨K, hK⟩ := hfixed (n : ℕ)
     refine ⟨max N K, fun k hk ↦ ?_⟩
     have huk : u k = n := hu k (le_of_max_le_left hk)
-    have hstep_k : ((recAt z (STEP k)).1 n : ℕ) = ((recAt z step).1 n : ℕ) :=
+    have hstep_k : ((recAt z (STEP k)).val n : ℕ) = ((recAt z step).val n : ℕ) :=
       hK k (le_of_max_le_right hk)
-    exact (congrArg (recAt z (STEP k)).1 huk).trans hstep_k
+    exact (congrArg (recAt z (STEP k)).val huk).trans hstep_k
   let recOp : continuous.carrier (.base ⇒ (.base ⇒ .base ⇒ .base) ⇒ .base ⇒ .base) :=
     natFunToArrow (B := convTypeSpace ((.base ⇒ .base ⇒ .base) ⇒ .base ⇒ .base))
       fun z ↦ ⟨recAt z, hrec_step_cont z⟩
@@ -407,7 +419,7 @@ theorem continuous_hasArithOps : continuous.HasArithOps := by
 
 /-- `TypeStructure.continuous` models $\mathsf{QF\text{-}IA}$. -/
 theorem continuous_modelsQFIA : continuous.ModelsQFIA := fun P h0 hstep n ↦ by
-  let P' : ℕ → ℕ := fun k ↦ (P.1 (k : natConvSpace.carrier) : ℕ)
+  let P' : ℕ → ℕ := fun k ↦ (P.val (k : natConvSpace.carrier) : ℕ)
   change P' n = 0
   induction (n : ℕ) with
   | zero => exact h0
@@ -419,13 +431,14 @@ theorem continuous_modelsQFAC10 : continuous.ModelsQFAC10 := by
   intro P htot
   let Y₀ : continuous.carrier (.base ⇒ .base) → ℕ := fun f ↦ Nat.find (htot f)
   let evalFn : continuous.carrier (.base ⇒ .base) → ℕ → ℕ :=
-    fun g m ↦ (P.1 g).1 (m : natConvSpace.carrier)
+    fun g m ↦ (P.val g).val (m : natConvSpace.carrier)
   have hY₀_cont : ∀ F f, (convTypeSpace (.base ⇒ .base)).lim F f →
       natConvSpace.lim (fun k ↦ (Y₀ (F k) : natConvSpace.carrier))
         (Y₀ f : natConvSpace.carrier) := by
     intro F f hF
     let N := Y₀ f
-    have hP_lim : (convTypeSpace (.base ⇒ .base)).lim (fun k ↦ P.1 (F k)) (P.1 f) := P.2 F f hF
+    have hP_lim : (convTypeSpace (.base ⇒ .base)).lim (fun k ↦ P.val (F k)) (P.val f) :=
+      P.property F f hF
     have hstab : ∀ M : ℕ, ∃ K : ℕ, ∀ k ≥ K, ∀ m ≤ M, evalFn (F k) m = evalFn f m := by
       intro M
       induction M with
@@ -485,8 +498,8 @@ $\mathbb{N} \to \mathbb{N}$. -/
 theorem convTypeSpace_base_arrow_lim_iff
     {F : ℕ → continuous.carrier (.base ⇒ .base)} {f : continuous.carrier (.base ⇒ .base)} :
     (convTypeSpace (.base ⇒ .base)).lim F f ↔
-      ∀ x : ℕ, ∃ K : ℕ, ∀ k ≥ K, (F k).1 (x : natConvSpace.carrier) =
-        f.1 (x : natConvSpace.carrier) := by
+      ∀ x : ℕ, ∃ K : ℕ, ∀ k ≥ K, (F k).val (x : natConvSpace.carrier) =
+        f.val (x : natConvSpace.carrier) := by
   refine ⟨fun hF x ↦ ?_, fun hpw u x hu ↦ ?_⟩
   · let x₀ : (convTypeSpace .base).carrier := x
     exact hF (fun _ ↦ x₀) x₀ (natConvSpace.lim_const x₀)
@@ -494,14 +507,14 @@ theorem convTypeSpace_base_arrow_lim_iff
     obtain ⟨K, hK⟩ := hpw x
     refine ⟨max N K, fun k hk ↦ ?_⟩
     have huk : u k = x := hu k (le_of_max_le_left hk)
-    exact (congrArg (F k).1 huk).trans (hK k (le_of_max_le_right hk))
+    exact (congrArg (F k).val huk).trans (hK k (le_of_max_le_right hk))
 
 private def fin2ToBinSeq (α : ℕ → Fin 2) : continuous.carrier (.base ⇒ .base) :=
   natFunToArrow (B := natConvSpace) fun n ↦ ((α n).val : natConvSpace.carrier)
 
 private def binSeqToFin2 (f : continuous.carrier (.base ⇒ .base))
     (hf : continuous.IsBinSeq f) : ℕ → Fin 2 :=
-  fun n ↦ ⟨(f.1 (n : natConvSpace.carrier) : ℕ), Nat.lt_succ_of_le (hf n)⟩
+  fun n ↦ ⟨(f.val (n : natConvSpace.carrier) : ℕ), Nat.lt_succ_of_le (hf n)⟩
 
 private theorem isBinSeq_fin2ToBinSeq (α : ℕ → Fin 2) :
     continuous.IsBinSeq (fin2ToBinSeq α) := fun n ↦ by
@@ -547,10 +560,10 @@ theorem exists_binModulus (F : continuous.carrier ((.base ⇒ .base) ⇒ .base))
     refine ⟨max K (i + 1), fun k hk ↦ ?_⟩
     have hki : i < φ k := (Nat.lt_of_lt_of_le (Nat.lt_succ_self i) (le_of_max_le_right hk)).trans_le
       (hφ.id_le k)
-    have hfg : (g (φ k)).1 (i : natConvSpace.carrier) =
-        (f (φ k)).1 (i : natConvSpace.carrier) :=
+    have hfg : (g (φ k)).val (i : natConvSpace.carrier) =
+        (f (φ k)).val (i : natConvSpace.carrier) :=
       (hagree (φ k) i hki).symm
-    have hfi : (f (φ k)).1 (i : natConvSpace.carrier) = (γ i).val :=
+    have hfi : (f (φ k)).val (i : natConvSpace.carrier) = (γ i).val :=
       congrArg Fin.val (hK k (le_of_max_le_left hk))
     exact hfg.trans hfi
   have hα_lim : (convTypeSpace (.base ⇒ .base)).lim
@@ -559,11 +572,11 @@ theorem exists_binModulus (F : continuous.carrier ((.base ⇒ .base) ⇒ .base))
       funext fun k ↦ fin2ToBinSeq_binSeqToFin2 (hf (φ k))
     rw [← hα_eq]
     exact convTypeSpace_lim_fin2ToBinSeq_of_tendsto hα
-  obtain ⟨M₁, hM₁⟩ := F.2 (fun k ↦ f (φ k)) (fin2ToBinSeq γ) hα_lim
-  obtain ⟨M₂, hM₂⟩ := F.2 (fun k ↦ g (φ k)) (fin2ToBinSeq γ) hβ_lim
+  obtain ⟨M₁, hM₁⟩ := F.property (fun k ↦ f (φ k)) (fin2ToBinSeq γ) hα_lim
+  obtain ⟨M₂, hM₂⟩ := F.property (fun k ↦ g (φ k)) (fin2ToBinSeq γ) hβ_lim
   let k := max M₁ M₂
-  have h1 : F.1 (f (φ k)) = F.1 (fin2ToBinSeq γ) := hM₁ k (le_max_left _ _)
-  have h2 : F.1 (g (φ k)) = F.1 (fin2ToBinSeq γ) := hM₂ k (le_max_right _ _)
+  have h1 : F.val (f (φ k)) = F.val (fin2ToBinSeq γ) := hM₁ k (le_max_left _ _)
+  have h2 : F.val (g (φ k)) = F.val (fin2ToBinSeq γ) := hM₂ k (le_max_right _ _)
   exact hne (φ k) (h1.trans h2.symm)
 
 /-- Least uniform modulus of continuity `mucFunctional F` of a continuous type-$2$ functional `F`
@@ -631,12 +644,12 @@ theorem continuous_mucFunctional :
       let k := max K₁ K₂
       have heq_α : α₀ (θ k) i = α i := hK₁ k (le_max_left _ _)
       have heq_β : β₀ (θ k) i = β i := hK₂ k (le_max_right _ _)
-      have hfg_i : (f (θ k)).1 (i : natConvSpace.carrier) =
-          (g (θ k)).1 (i : natConvSpace.carrier) := hagree (θ k) i hi
+      have hfg_i : (f (θ k)).val (i : natConvSpace.carrier) =
+          (g (θ k)).val (i : natConvSpace.carrier) := hagree (θ k) i hi
       change (α i).val = (β i).val
       rw [← heq_α, ← heq_β]
       exact hfg_i
-    have hF_eq : F.1 (fin2ToBinSeq α) = F.1 (fin2ToBinSeq β) :=
+    have hF_eq : F.val (fin2ToBinSeq α) = F.val (fin2ToBinSeq β) :=
       mucFunctional_spec F (isBinSeq_fin2ToBinSeq α) (isBinSeq_fin2ToBinSeq β) hagree_lim
     have hFsub : (convTypeSpace ((.base ⇒ .base) ⇒ .base)).lim (fun k ↦ Fseq (φ (θ k))) F :=
       (convTypeSpace ((.base ⇒ .base) ⇒ .base)).lim_subseq Fseq F (φ ∘ θ) (hφ.comp hθ) hF
@@ -672,11 +685,11 @@ theorem continuous_mucFunctional :
     have hk_le : mucFunctional (Fseq k) ≤ N - 1 := by
       have hk_bd := hK₀ k (le_trans (le_max_left _ _) hk)
       omega
-    have hFseq_eq : (Fseq k).1 f = (Fseq k).1 g :=
+    have hFseq_eq : (Fseq k).val f = (Fseq k).val g :=
       mucFunctional_spec (Fseq k) hf hg fun i hi ↦ hagree i (lt_of_lt_of_le hi hk_le)
-    have hf_eq : (Fseq k).1 f = F.1 f :=
+    have hf_eq : (Fseq k).val f = F.val f :=
       hK₁ k (le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hk)
-    have hg_eq : (Fseq k).1 g = F.1 g :=
+    have hg_eq : (Fseq k).val g = F.val g :=
       hK₂ k (le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hk)
     exact hne (hf_eq.symm.trans (hFseq_eq.trans hg_eq))
 

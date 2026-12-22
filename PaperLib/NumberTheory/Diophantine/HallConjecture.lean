@@ -54,6 +54,8 @@ multiplicative-constant formulation and boundary behavior.
   1998, DOI `10.1017/cbo9781107359994`.
 * E. Bombieri and W. Gubler, *Heights in Diophantine Geometry*, Cambridge University Press, 2001,
   DOI `10.1017/cbo9780511542879`.
+* R. Laniewski, K. Müller, *Weak Hall's conjecture, approximation gains, and continued
+  fractions*, arXiv:2609.35252 (2026) (source licensed under CC0 1.0).
 
 ## Tags
 

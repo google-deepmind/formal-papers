@@ -33,6 +33,11 @@ finite-dimensional real inner product spaces.
 - `LinearProgramming.exists_homogeneous_motzkin_witness_fin2`,
   `LinearProgramming.exists_affine_motzkin_sharpness_witness`: non-vacuity and hypothesis sharpness
   witnesses showing necessity of the `C *ᵥ x₀ + d ≤ 0` feasibility assumption.
+
+## References
+
+* Nguyen Van Tuyen, *On second-order Karush--Kuhn--Tucker optimality conditions for $C^{1,1}$
+  vector optimization problems*, arXiv:2503.00927 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

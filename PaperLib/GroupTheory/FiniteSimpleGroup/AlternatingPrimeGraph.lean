@@ -367,18 +367,18 @@ $n$. -/
 theorem primeGraphCompl_eq_weightedThresholdGraph (n : ℕ) :
     Monoid.primeGraphCompl (alternatingGroup (Fin n)) =
       SimpleGraph.weightedThresholdGraph
-        (fun v : Monoid.primeSpectrum (alternatingGroup (Fin n)) ↦ primeWeight v.1) n := by
+        (fun v : Monoid.primeSpectrum (alternatingGroup (Fin n)) ↦ primeWeight v.val) n := by
   ext u v
   rw [Monoid.primeGraphCompl_adj_iff, SimpleGraph.weightedThresholdGraph_adj,
     ← Subtype.coe_ne_coe]
   constructor
   · rintro ⟨hne, hnot⟩
     refine ⟨hne, ?_⟩
-    rw [mul_mem_orderSpectrum_iff u.2.2 v.2.2 hne] at hnot
+    rw [mul_mem_orderSpectrum_iff u.property.2 v.property.2 hne] at hnot
     exact not_le.mp hnot
   · rintro ⟨hne, hlt⟩
     refine ⟨hne, ?_⟩
-    rw [mul_mem_orderSpectrum_iff u.2.2 v.2.2 hne]
+    rw [mul_mem_orderSpectrum_iff u.property.2 v.property.2 hne]
     exact not_le.mpr hlt
 
 /-- Explicit Vasil'ev–Vdovin adjacency characterization in $\overline{\Gamma}(\mathfrak{A}_n)$:
@@ -390,13 +390,13 @@ theorem primeGraphCompl_adj_iff {n : ℕ}
       (Odd (u : ℕ) ∧ Odd (v : ℕ) ∧ n < (u : ℕ) + (v : ℕ)) ∨
         ((v : ℕ) = 2 ∧ n < (u : ℕ) + 4) := by
   rw [primeGraphCompl_eq_weightedThresholdGraph, SimpleGraph.weightedThresholdGraph_adj]
-  have hu2 : (u : ℕ) ≠ 2 := by have := v.2.2.two_le; omega
-  have hu_odd : Odd (u : ℕ) := u.2.2.odd_of_ne_two hu2
+  have hu2 : (u : ℕ) ≠ 2 := by have := v.property.2.two_le; omega
+  have hu_odd : Odd (u : ℕ) := u.property.2.odd_of_ne_two hu2
   have hne : u ≠ v := fun h ↦ by simp [h] at huv
   rw [primeWeight_of_ne_two hu2]
   by_cases hv2 : (v : ℕ) = 2
   · simp [hne, hv2, Nat.not_odd_iff_even]
-  · simp [hne, hv2, hu_odd, v.2.2.odd_of_ne_two hv2]
+  · simp [hne, hv2, hu_odd, v.property.2.odd_of_ne_two hv2]
 
 /-- For every $n \in \mathbb{N}$, the prime graph complement $\overline{\Gamma}(\mathfrak{A}_n)$ is
 a threshold graph (and hence chordal and Berge-perfect). -/
@@ -600,32 +600,33 @@ private lemma threshold_clique_data {n : ℕ} (hn : 9 ≤ n) :
       S.card = (upperPrimeClique n).card ∧
       s₀ ∈ S ∧
       (SimpleGraph.weightedThresholdGraph
-        (fun v : Monoid.primeSpectrum (alternatingGroup (Fin n)) ↦ primeWeight v.1) n).IsClique
+        (fun v : Monoid.primeSpectrum (alternatingGroup (Fin n)) ↦ primeWeight v.val) n).IsClique
         (S : Set _) ∧
-      (∀ u ∉ S, primeWeight u.1 ≤ primeWeight s₀.1) ∧
-      (∀ u ∉ S, primeWeight u.1 + primeWeight s₀.1 ≤ n) := by
+      (∀ u ∉ S, primeWeight u.val ≤ primeWeight s₀.val) ∧
+      (∀ u ∉ S, primeWeight u.val + primeWeight s₀.val ≤ n) := by
   have h4 : 4 ≤ n := by omega
   have h5 : 5 ≤ thresholdPrime n := five_le_thresholdPrime hn
   have hle_n : thresholdPrime n ≤ n := thresholdPrime_le (by omega)
   have h4add : 4 + thresholdPrime n ≤ n := four_add_thresholdPrime_le hn
   obtain ⟨q, _, _, hq_max, hq_sum⟩ := prev_prime_add_thresholdPrime_le hn
   let f : {p // p ∈ upperPrimeClique n} ↪ Monoid.primeSpectrum (alternatingGroup (Fin n)) :=
-    ⟨fun p ↦ ⟨p.1, (mem_primeSpectrum_iff h4).mpr
-        ⟨(mem_upperPrimeClique_iff.mp p.2).2.2, (mem_upperPrimeClique_iff.mp p.2).2.1⟩⟩,
+    ⟨fun p ↦ ⟨p.val, (mem_primeSpectrum_iff h4).mpr
+        ⟨(mem_upperPrimeClique_iff.mp p.property).2.2,
+            (mem_upperPrimeClique_iff.mp p.property).2.1⟩⟩,
       fun _ _ h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)⟩
   let S : Finset (Monoid.primeSpectrum (alternatingGroup (Fin n))) :=
     (upperPrimeClique n).attach.map f
   let s₀ : Monoid.primeSpectrum (alternatingGroup (Fin n)) :=
     ⟨thresholdPrime n, (mem_primeSpectrum_iff h4).mpr ⟨prime_thresholdPrime n, hle_n⟩⟩
   have hmemS : ∀ u : Monoid.primeSpectrum (alternatingGroup (Fin n)),
-      u ∈ S ↔ thresholdPrime n ≤ u.1 := by
+      u ∈ S ↔ thresholdPrime n ≤ u.val := by
     intro u
     simp only [S, Finset.mem_map, Finset.mem_attach, true_and, Subtype.exists, f, Subtype.ext_iff]
     constructor
     · rintro ⟨p, hp, rfl⟩; exact (mem_upperPrimeClique_iff.mp hp).1
     · intro hu
-      have hu' := (mem_primeSpectrum_iff h4).mp u.2
-      exact ⟨u.1, mem_upperPrimeClique_iff.mpr ⟨hu, hu'.2, hu'.1⟩, rfl⟩
+      have hu' := (mem_primeSpectrum_iff h4).mp u.property
+      exact ⟨u.val, mem_upperPrimeClique_iff.mpr ⟨hu, hu'.2, hu'.1⟩, rfl⟩
   refine ⟨S, s₀, by simp [S], (hmemS s₀).mpr le_rfl, ?_, ?_, ?_⟩
   · intro u hu v hv hne
     rw [Finset.mem_coe, hmemS] at hu hv
@@ -634,25 +635,25 @@ private lemma threshold_clique_data {n : ℕ} (hn : 9 ≤ n) :
     rw [primeWeight_of_ne_two (by omega), primeWeight_of_ne_two (by omega)]
     have hlt_tp := lt_thresholdPrime_add_nextPrime n
     rcases lt_or_gt_of_ne (fun h ↦ hne (Subtype.ext h)) with hlt | hgt
-    · have := (Nat.nextPrime_mono hu).trans (Nat.nextPrime_le hlt v.2.2); omega
-    · have := (Nat.nextPrime_mono hv).trans (Nat.nextPrime_le hgt u.2.2); omega
+    · have := (Nat.nextPrime_mono hu).trans (Nat.nextPrime_le hlt v.property.2); omega
+    · have := (Nat.nextPrime_mono hv).trans (Nat.nextPrime_le hgt u.property.2); omega
   · intro u hu
-    have hlt : u.1 < thresholdPrime n := not_le.mp (mt (hmemS u).mpr hu)
-    have hs₀_w : primeWeight s₀.1 = thresholdPrime n :=
+    have hlt : u.val < thresholdPrime n := not_le.mp (mt (hmemS u).mpr hu)
+    have hs₀_w : primeWeight s₀.val = thresholdPrime n :=
       primeWeight_of_ne_two (by dsimp [s₀]; omega)
     rw [hs₀_w]
-    by_cases hu2 : u.1 = 2
+    by_cases hu2 : u.val = 2
     · rw [hu2, primeWeight_two]; omega
     · rw [primeWeight_of_ne_two hu2]; omega
   · intro u hu
-    have hlt : u.1 < thresholdPrime n := not_le.mp (mt (hmemS u).mpr hu)
-    have hs₀_w : primeWeight s₀.1 = thresholdPrime n :=
+    have hlt : u.val < thresholdPrime n := not_le.mp (mt (hmemS u).mpr hu)
+    have hs₀_w : primeWeight s₀.val = thresholdPrime n :=
       primeWeight_of_ne_two (by dsimp [s₀]; omega)
     rw [hs₀_w]
-    by_cases hu2 : u.1 = 2
+    by_cases hu2 : u.val = 2
     · rw [hu2, primeWeight_two]; exact h4add
     · rw [primeWeight_of_ne_two hu2]
-      have huq : u.1 ≤ q := hq_max u.1 u.2.2 hlt
+      have huq : u.val ≤ q := hq_max u.val u.property.2 hlt
       omega
 
 /-- Exact clique number of $\overline{\Gamma}(\mathfrak{A}_n)$ for all $n \ge 9$:
@@ -693,7 +694,7 @@ theorem chromaticNumber_primeGraphCompl_eight :
     rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton] <;>
       simp [u2, u5, u7, Subtype.ext_iff]
   have hS : (SimpleGraph.weightedThresholdGraph
-      (fun v : Monoid.primeSpectrum (alternatingGroup (Fin 8)) ↦ primeWeight v.1) 8).IsClique
+      (fun v : Monoid.primeSpectrum (alternatingGroup (Fin 8)) ↦ primeWeight v.val) 8).IsClique
       (S : Set _) := by
     intro a ha b hb hne
     rw [SimpleGraph.weightedThresholdGraph_adj]
@@ -702,14 +703,14 @@ theorem chromaticNumber_primeGraphCompl_eight :
       Set.mem_singleton_iff] at ha hb
     rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl <;>
       first | exact absurd rfl hne | decide
-  have hnotS : ∀ u : Monoid.primeSpectrum (alternatingGroup (Fin 8)), u ∉ S → u.1 = 3 := by
+  have hnotS : ∀ u : Monoid.primeSpectrum (alternatingGroup (Fin 8)), u ∉ S → u.val = 3 := by
     intro u hu
-    obtain ⟨hp, hle⟩ := (mem_primeSpectrum_iff (by decide)).mp u.2
-    have h2 : u.1 ≠ 2 := fun h ↦ hu (by have : u = u2 := Subtype.ext h; simp [S, this])
-    have h5 : u.1 ≠ 5 := fun h ↦ hu (by have : u = u5 := Subtype.ext h; simp [S, this])
-    have h7 : u.1 ≠ 7 := fun h ↦ hu (by have : u = u7 := Subtype.ext h; simp [S, this])
+    obtain ⟨hp, hle⟩ := (mem_primeSpectrum_iff (by decide)).mp u.property
+    have h2 : u.val ≠ 2 := fun h ↦ hu (by have : u = u2 := Subtype.ext h; simp [S, this])
+    have h5 : u.val ≠ 5 := fun h ↦ hu (by have : u = u5 := Subtype.ext h; simp [S, this])
+    have h7 : u.val ≠ 7 := fun h ↦ hu (by have : u = u7 := Subtype.ext h; simp [S, this])
     have hge := hp.two_le
-    interval_cases h : u.1 <;>
+    interval_cases h : u.val <;>
       first | rfl | omega | (exfalso; norm_num at hp)
   rw [primeGraphCompl_eq_weightedThresholdGraph,
     SimpleGraph.weightedThresholdGraph.chromaticNumber_eq_card_of_le (s₀ := u2)
@@ -881,8 +882,8 @@ theorem primeGraphCompl_eleven_adj_iff
       u ≠ v ∧ (((u : ℕ) = 11 ∨ (v : ℕ) = 11) ∨
         ((u : ℕ) = 5 ∧ (v : ℕ) = 7) ∨ ((u : ℕ) = 7 ∧ (v : ℕ) = 5)) := by
   rw [primeGraphCompl_eq_weightedThresholdGraph, SimpleGraph.weightedThresholdGraph_adj]
-  have hu := mem_primeSpectrum_eleven_iff.mp u.2
-  have hv := mem_primeSpectrum_eleven_iff.mp v.2
+  have hu := mem_primeSpectrum_eleven_iff.mp u.property
+  have hv := mem_primeSpectrum_eleven_iff.mp v.property
   rcases hu with hu | hu | hu | hu | hu <;> rcases hv with hv | hv | hv | hv | hv <;>
     simp [hu, hv, primeWeight, Subtype.ext_iff]
 
@@ -895,9 +896,9 @@ theorem primeGraphCompl_eleven_triangle_eq
     (huw : (Monoid.primeGraphCompl (alternatingGroup (Fin 11))).Adj u w) :
     ({(u : ℕ), (v : ℕ), (w : ℕ)} : Finset ℕ) = {5, 7, 11} := by
   rw [primeGraphCompl_eleven_adj_iff] at huv hvw huw
-  have hu := mem_primeSpectrum_eleven_iff.mp u.2
-  have hv := mem_primeSpectrum_eleven_iff.mp v.2
-  have hw := mem_primeSpectrum_eleven_iff.mp w.2
+  have hu := mem_primeSpectrum_eleven_iff.mp u.property
+  have hv := mem_primeSpectrum_eleven_iff.mp v.property
+  have hw := mem_primeSpectrum_eleven_iff.mp w.property
   have huv' : (u : ℕ) ≠ v := fun h ↦ huv.1 (Subtype.ext h)
   have hvw' : (v : ℕ) ≠ w := fun h ↦ hvw.1 (Subtype.ext h)
   have huw' : (u : ℕ) ≠ w := fun h ↦ huw.1 (Subtype.ext h)
@@ -939,8 +940,8 @@ theorem primeGraphCompl_thirteen_adj_iff
     (Monoid.primeGraphCompl (alternatingGroup (Fin 13))).Adj u v ↔
       u ≠ v ∧ ((u : ℕ) = 11 ∨ (u : ℕ) = 13 ∨ (v : ℕ) = 11 ∨ (v : ℕ) = 13) := by
   rw [primeGraphCompl_eq_weightedThresholdGraph, SimpleGraph.weightedThresholdGraph_adj]
-  have hu := mem_primeSpectrum_thirteen_iff.mp u.2
-  have hv := mem_primeSpectrum_thirteen_iff.mp v.2
+  have hu := mem_primeSpectrum_thirteen_iff.mp u.property
+  have hv := mem_primeSpectrum_thirteen_iff.mp v.property
   rcases hu with hu | hu | hu | hu | hu | hu <;> rcases hv with hv | hv | hv | hv | hv | hv <;>
     simp [hu, hv, primeWeight, Subtype.ext_iff]
 
@@ -967,9 +968,9 @@ theorem primeGraphCompl_thirteen_triangle_mem
       ∃ p ∈ ({2, 3, 5, 7} : Finset ℕ),
         ({(u : ℕ), (v : ℕ), (w : ℕ)} : Finset ℕ) = {p, 11, 13} := by
   rw [primeGraphCompl_thirteen_adj_iff] at huv hvw huw
-  have hu := mem_primeSpectrum_thirteen_iff.mp u.2
-  have hv := mem_primeSpectrum_thirteen_iff.mp v.2
-  have hw := mem_primeSpectrum_thirteen_iff.mp w.2
+  have hu := mem_primeSpectrum_thirteen_iff.mp u.property
+  have hv := mem_primeSpectrum_thirteen_iff.mp v.property
+  have hw := mem_primeSpectrum_thirteen_iff.mp w.property
   have huv' : (u : ℕ) ≠ v := fun h ↦ huv.1 (Subtype.ext h)
   have hvw' : (v : ℕ) ≠ w := fun h ↦ hvw.1 (Subtype.ext h)
   have huw' : (u : ℕ) ≠ w := fun h ↦ huw.1 (Subtype.ext h)
@@ -1150,9 +1151,9 @@ theorem exists_injective_hom_elemAbelian_two_three {n : ℕ} (hn : 8 ≤ n) :
           zmod_pow_add hg2_sq]
         exact commute_mul_three (hc01.pow_pow _ _) (hc02.pow_pow _ _) (hc12.pow_pow _ _) }
   refine ⟨f, (injective_iff_map_eq_one f).mpr fun v hv ↦ ?_⟩
-  have hv_val : (f v).1 = 1 := congrArg Subtype.val hv
-  have h0 : (f v).1 (x 0) = x 0 := by rw [hv_val]; rfl
-  have h4 : (f v).1 (x 4) = x 4 := by rw [hv_val]; rfl
+  have hv_val : (f v).val = 1 := congrArg Subtype.val hv
+  have h0 : (f v).val (x 0) = x 0 := by rw [hv_val]; rfl
+  have h4 : (f v).val (x 4) = x 4 := by rw [hv_val]; rfl
   obtain ⟨ha, hb, hc⟩ := elemAbelian_two_three_eval x hx_inj
     (Multiplicative.toAdd (v 0)).val_lt (Multiplicative.toAdd (v 1)).val_lt
     (Multiplicative.toAdd (v 2)).val_lt h0 h4
@@ -1268,14 +1269,14 @@ private lemma blockCycle_isCycle {n offset p : ℕ} (hp : 2 ≤ p) (h : offset +
       exact hy (by simpa [pow_one] using blockCycle_pow_apply_notMem hp0 h 1 y hmem)
 
 private lemma blockCycle_card_support {n offset p : ℕ} (hp : 2 ≤ p) (h : offset + p ≤ n) :
-    (blockCycle n offset p (by omega) h).support.card = p := by
+    (blockCycle n offset p (by omega) h).supportFinset.card = p := by
   have hp0 : 0 < p := by omega
   let emb : Fin p ↪ Fin n :=
     ⟨fun j ↦ ⟨offset + j.val, by omega⟩,
       fun _ _ hab ↦ Fin.ext (Nat.add_left_cancel (congrArg Fin.val hab))⟩
-  have hsup : (blockCycle n offset p hp0 h).support = Finset.univ.map emb := by
+  have hsup : (blockCycle n offset p hp0 h).supportFinset = Finset.univ.map emb := by
     ext i
-    simp only [Equiv.Perm.mem_support, Finset.mem_map, Finset.mem_univ, true_and]
+    simp only [Equiv.Perm.mem_supportFinset_iff, Finset.mem_map, Finset.mem_univ, true_and]
     constructor
     · intro hne
       have hi : offset ≤ i.val ∧ i.val < offset + p := by
@@ -1349,13 +1350,13 @@ theorem exists_injective_hom_elemAbelian_odd {n p : ℕ} (hp : p.Prime) (hp2 : p
               (g1 ^ (Multiplicative.toAdd y.1).val * g2 ^ (Multiplicative.toAdd y.2).val) := by
               group }
   refine ⟨f, (injective_iff_map_eq_one f).mpr fun x hx ↦ ?_⟩
-  have hx_val : (f x).1 = 1 := congrArg Subtype.val hx
+  have hx_val : (f x).val = 1 := congrArg Subtype.val hx
   set a : ZMod p := Multiplicative.toAdd x.1
   set b : ZMod p := Multiplicative.toAdd x.2
   have ha : a.val = 0 := by
     have h0 := congrArg (fun σ : Equiv.Perm (Fin n) ↦ (σ ⟨0, by omega⟩).val) hx_val
     simp only [Equiv.Perm.coe_one, id_eq] at h0
-    have hact : (f x).1 ⟨0, by omega⟩ = (c1 ^ a.val) ((c2 ^ b.val) ⟨0, by omega⟩) := rfl
+    have hact : (f x).val ⟨0, by omega⟩ = (c1 ^ a.val) ((c2 ^ b.val) ⟨0, by omega⟩) := rfl
     rw [hact, blockCycle_pow_apply_notMem hp_pos (by omega : p + p ≤ n) b.val ⟨0, by omega⟩
       (by dsimp; omega)] at h0
     have hpow := blockCycle_pow_apply_mem hp_pos (by omega : 0 + p ≤ n) a.val 0 hp_pos
@@ -1365,7 +1366,7 @@ theorem exists_injective_hom_elemAbelian_odd {n p : ℕ} (hp : p.Prime) (hp2 : p
   have hb : b.val = 0 := by
     have hp_eq := congrArg (fun σ : Equiv.Perm (Fin n) ↦ (σ ⟨p, by omega⟩).val) hx_val
     simp only [Equiv.Perm.coe_one, id_eq] at hp_eq
-    have hact : (f x).1 ⟨p, by omega⟩ = (c1 ^ a.val) ((c2 ^ b.val) ⟨p, by omega⟩) := rfl
+    have hact : (f x).val ⟨p, by omega⟩ = (c1 ^ a.val) ((c2 ^ b.val) ⟨p, by omega⟩) := rfl
     have hpow := blockCycle_pow_apply_mem hp_pos (by omega : p + p ≤ n) b.val 0 hp_pos
     simp only [add_zero, zero_add, Nat.mod_eq_of_lt b.val_lt] at hpow
     rw [hact, hpow, blockCycle_pow_apply_notMem hp_pos (by omega : 0 + p ≤ n) a.val

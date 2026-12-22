@@ -63,6 +63,12 @@ Jensen–Shannon symmetrizations:
   `InformationTheory.exists_jeffreysDiv_pos_lt_top`,
   `InformationTheory.jensenShannonDiv_dirac_bool_false_true`,
   `InformationTheory.jensenShannonDiv_dirac_real_zero_one`.
+
+## References
+
+* Kilian Fatras, Thibault Séjourné, Nicolas Courty, Rémi Flamary, *Unbalanced minibatch Optimal
+  Transport; applications to Domain Adaptation*, arXiv:2103.03606 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

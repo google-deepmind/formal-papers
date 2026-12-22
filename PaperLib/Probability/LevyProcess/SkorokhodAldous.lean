@@ -46,6 +46,11 @@ characteristic function, and sharpness witnesses live in
   `ProbabilityTheory.isLevyProcess_of_isLevyTripletProcess`,
   `ProbabilityTheory.isLevyProcess_of_adapted_isLevyTripletProcess`,
   `ProbabilityTheory.isLevyProcess_iff_existsUnique_isLevyTripletProcess`.
+
+## References
+
+* Fausto Colantoni, *Variance Gamma (non-local) equations*, arXiv:2210.09816 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,12 +81,13 @@ lemma clampStop_def (u : WithTop I) : clampStop u = u.untopD 1 := rfl
 /-- Clamped forward shift `min 1 (clampStop u + h)` in `[0, 1]`. -/
 @[expose] def clampStopAdd (u : WithTop I) (h : I) : I :=
   ⟨min 1 ((clampStop u : ℝ) + (h : ℝ)),
-    le_min zero_le_one (by linarith [(clampStop u).2.1, h.2.1]), min_le_left _ _⟩
+    le_min zero_le_one (by linarith [(clampStop u).property.1, h.property.1]), min_le_left _ _⟩
 
 /-- Definitional characterization of `clampStopAdd`. -/
 lemma clampStopAdd_def (u : WithTop I) (h : I) :
     clampStopAdd u h = ⟨min 1 ((clampStop u : ℝ) + (h : ℝ)),
-      le_min zero_le_one (by linarith [(clampStop u).2.1, h.2.1]), min_le_left _ _⟩ := rfl
+      le_min zero_le_one (by linarith [(clampStop u).property.1, h.property.1]),
+      min_le_left _ _⟩ := rfl
 
 /-- Real value of `clampStopAdd` at a finite time `t : I`. -/
 @[simp, grind =] lemma clampStopAdd_coe_val (t h : I) :
@@ -89,11 +95,11 @@ lemma clampStopAdd_def (u : WithTop I) (h : I) :
 
 /-- `clampStopAdd` at `⊤` equals `1`. -/
 @[simp, grind =] lemma clampStopAdd_top (h : I) : clampStopAdd ⊤ h = 1 := by
-  ext; simp [clampStopAdd_def, min_eq_left (by linarith [h.2.1] : (1 : ℝ) ≤ 1 + (h : ℝ))]
+  ext; simp [clampStopAdd_def, min_eq_left (by linarith [h.property.1] : (1 : ℝ) ≤ 1 + (h : ℝ))]
 
 /-- Clamped forward shift never decreases time. -/
 lemma clampStop_le_clampStopAdd (u : WithTop I) (h : I) : clampStop u ≤ clampStopAdd u h :=
-  le_min (clampStop u).2.2 (by linarith [h.2.1])
+  le_min (clampStop u).property.2 (by linarith [h.property.1])
 
 /-- Any adapted `SkorokhodD01`-valued random path is Borel measurable. -/
 theorem measurable_of_adapted_skorokhodD01 {Ω : Type*} {mΩ : MeasurableSpace Ω}
@@ -108,10 +114,10 @@ private def dyadicPt (m k : ℕ) (hk : k ≤ 2 ^ m) : I :=
   ⟨(k : ℝ) / (2 : ℝ) ^ m, by positivity, (div_le_one (by positivity)).mpr (by exact_mod_cast hk)⟩
 
 private def dyadicGrid (m : ℕ) (k : Fin (2 ^ m + 1)) : I :=
-  dyadicPt m k.1 (Nat.lt_succ_iff.mp k.2)
+  dyadicPt m k.val (Nat.lt_succ_iff.mp k.isLt)
 
 private lemma dyadicGrid_coe (m : ℕ) (k : Fin (2 ^ m + 1)) :
-    (dyadicGrid m k : ℝ) = (k.1 : ℝ) / (2 : ℝ) ^ m := rfl
+    (dyadicGrid m k : ℝ) = (k.val : ℝ) / (2 : ℝ) ^ m := rfl
 
 private lemma strictMono_dyadicGrid (m : ℕ) : StrictMono (dyadicGrid m) := fun _ _ hij ↦
   div_lt_div_of_pos_right (by exact_mod_cast hij) (by positivity)
@@ -122,7 +128,7 @@ private lemma dyadicGrid_last (m : ℕ) : dyadicGrid m (Fin.last (2 ^ m)) = 1 :=
 private def dyadicRightIdx (m : ℕ) (t : I) : Fin (2 ^ m + 1) :=
   if h : t < 1 then
     ⟨⌊(2 : ℝ) ^ m * (t : ℝ)⌋₊ + 1, Nat.lt_succ_of_le (Nat.succ_le_of_lt
-      ((Nat.floor_lt (mul_nonneg (by positivity) t.2.1)).mpr (by
+      ((Nat.floor_lt (mul_nonneg (by positivity) t.property.1)).mpr (by
         have : (t : ℝ) < 1 := h; have : (0 : ℝ) < (2 : ℝ) ^ m := by positivity
         push_cast; nlinarith)))⟩
   else Fin.last (2 ^ m)
@@ -143,7 +149,7 @@ private lemma dyadicRightApprox_le_add (m : ℕ) (t : I) :
   · rw [dyadicRightApprox_one]; simp only [Set.Icc.coe_one, le_add_iff_nonneg_right]; positivity
   · rw [dyadicRightApprox_of_lt ht1, Nat.cast_add, Nat.cast_one, add_div, one_div, ← inv_pow]
     have hfl : (⌊(2 : ℝ) ^ m * (t : ℝ)⌋₊ : ℝ) ≤ (t : ℝ) * (2 : ℝ) ^ m :=
-      (Nat.floor_le (mul_nonneg (pow_nonneg zero_le_two m) t.2.1)).trans_eq (mul_comm _ _)
+      (Nat.floor_le (mul_nonneg (pow_nonneg zero_le_two m) t.property.1)).trans_eq (mul_comm _ _)
     linarith [(div_le_iff₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ m)).mpr hfl]
 
 private lemma lt_dyadicRightApprox {m : ℕ} {t : I} (ht1 : t < 1) : t < dyadicRightApprox m t := by
@@ -170,7 +176,7 @@ private lemma dyadicRightIdx_mono (m : ℕ) : Monotone (dyadicRightIdx m) := fun
   refine (strictMono_dyadicGrid m).le_iff_le.mp ?_
   change dyadicRightApprox m s ≤ dyadicRightApprox m t
   rcases eq_or_lt_of_le (unitInterval.le_one' (t := t)) with rfl | ht1
-  · rw [dyadicRightApprox_one]; exact (dyadicRightApprox m s).2.2
+  · rw [dyadicRightApprox_one]; exact (dyadicRightApprox m s).property.2
   · change (dyadicRightApprox m s : ℝ) ≤ (dyadicRightApprox m t : ℝ)
     rw [dyadicRightApprox_of_lt (hst.trans_lt ht1), dyadicRightApprox_of_lt ht1]; gcongr
 
@@ -184,7 +190,7 @@ theorem exists_isStoppingTime_finite_range_tendsto {Ω : Type*} {mΩ : Measurabl
       (∀ ω, Tendsto (fun m ↦ clampStop (τ' m ω)) atTop (𝓝 (clampStop (τ ω)))) := by
   let τ' : ℕ → Ω → WithTop I := fun m ω ↦ (τ ω).map (dyadicRightApprox m)
   refine ⟨τ', fun m t ↦ ?_, fun m ↦ ?_, fun m ω ↦ ?_, fun ω ↦ ?_⟩
-  · rcases eq_or_lt_of_le t.2.2 with ht1 | ht1
+  · rcases eq_or_lt_of_le t.property.2 with ht1 | ht1
     · obtain rfl : t = 1 := Subtype.ext ht1
       rw [show {ω | τ' m ω ≤ (1 : I)} = {ω | τ ω ≤ (1 : I)} by
         ext ω; cases h : τ ω <;> simp [τ', h, unitInterval.le_one']]
@@ -203,12 +209,14 @@ theorem exists_isStoppingTime_finite_range_tendsto {Ω : Type*} {mΩ : Measurabl
               exact ((lt_div_iff₀' h2m).mpr hlt1).trans_le
                 (div_le_div_of_nonneg_right (by exact_mod_cast Nat.succ_pos _) h2m.le)]
         exact @MeasurableSet.empty _ (ℱ t)
-      · have hk_le : (k : ℝ) ≤ (2 : ℝ) ^ m * (t : ℝ) := Nat.floor_le (mul_nonneg h2m.le t.2.1)
+      · have hk_le : (k : ℝ) ≤ (2 : ℝ) ^ m * (t : ℝ) :=
+          Nat.floor_le (mul_nonneg h2m.le t.property.1)
         let c : I := ⟨(k : ℝ) / (2 : ℝ) ^ m, by positivity,
-          ((div_le_iff₀ h2m).mpr (by linarith)).trans t.2.2⟩
+          ((div_le_iff₀ h2m).mpr (by linarith)).trans t.property.2⟩
         have hc_le : c ≤ t := Subtype.coe_le_coe.mp ((div_le_iff₀ h2m).mpr (by linarith))
         let g : ℕ → I := fun n ↦ ⟨max 0 ((c : ℝ) - 1 / ((n : ℝ) + 1)), le_max_left _ _,
-          max_le zero_le_one (by linarith [c.2.2, show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity])⟩
+          max_le zero_le_one
+            (by linarith [c.property.2, show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity])⟩
         rw [show {ω | τ' m ω ≤ (t : WithTop I)} = ⋃ n : ℕ, {ω | τ ω ≤ (g n : WithTop I)} by
           ext ω; simp only [mem_ofPred_eq, mem_iUnion, τ']
           cases h : τ ω with | top => simp | coe s =>
@@ -220,8 +228,9 @@ theorem exists_isStoppingTime_finite_range_tendsto {Ω : Type*} {mΩ : Measurabl
               · change (dyadicRightApprox m s : ℝ) ≤ (t : ℝ) ↔ (s : ℝ) < (c : ℝ)
                 rw [dyadicRightApprox_of_lt hs1]; dsimp only [c]
                 rw [div_le_iff₀ h2m, lt_div_iff₀ h2m, mul_comm (t : ℝ), mul_comm (s : ℝ),
-                  ← Nat.le_floor_iff (mul_nonneg h2m.le t.2.1)]
-                change _ + 1 ≤ k ↔ _; rw [Nat.succ_le_iff, Nat.floor_lt (mul_nonneg h2m.le s.2.1)]
+                  ← Nat.le_floor_iff (mul_nonneg h2m.le t.property.1)]
+                change _ + 1 ≤ k ↔ _
+                rw [Nat.succ_le_iff, Nat.floor_lt (mul_nonneg h2m.le s.property.1)]
             rw [hiff]; refine ⟨fun hsc ↦ ?_, fun ⟨n, hn⟩ ↦ ?_⟩
             · obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.mpr (Subtype.coe_lt_coe.mpr hsc))
               exact ⟨n, le_max_of_le_right (by linarith)⟩
@@ -230,7 +239,7 @@ theorem exists_isStoppingTime_finite_range_tendsto {Ω : Type*} {mΩ : Measurabl
               have hinv : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
               exact lt_of_le_of_lt hn (max_lt hpos (sub_lt_self (c : ℝ) hinv))]
         refine @MeasurableSet.iUnion _ _ (ℱ t) _ _ fun n ↦ ℱ.mono ?_ _ (hτ (g n))
-        exact (Subtype.coe_le_coe.mp (max_le c.2.1
+        exact (Subtype.coe_le_coe.mp (max_le c.property.1
           (by linarith [show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity]))).trans hc_le
   · refine ((Set.finite_range fun k : Fin (2 ^ m + 1) ↦ (dyadicGrid m k : WithTop I)).insert
       ⊤).subset fun _ ⟨ω, hω⟩ ↦ by
@@ -369,11 +378,12 @@ private lemma aldous_gap_bound {Ω : Type*} {mΩ : MeasurableSpace Ω}
     (hS₁ : IsStoppingTime ℱ (fun ω ↦ (dyadicGrid m (S₁ ω) : WithTop I)))
     (hS₂ : IsStoppingTime ℱ (fun ω ↦ (dyadicGrid m (S₂ ω) : WithTop I)))
     (hS₁₂ : ∀ ω, S₁ ω ≤ S₂ ω) {L : ℕ} (hL : 0 < L) (h2L : (2 * L : ℝ) / (2 : ℝ) ^ m ≤ δ₀) :
-    P.real {ω | S₁ ω < Fin.last (2 ^ m) ∧ (S₂ ω).1 - (S₁ ω).1 ≤ L ∧
+    P.real {ω | S₁ ω < Fin.last (2 ^ m) ∧ (S₂ ω).val - (S₁ ω).val ≤ L ∧
         γ < |X ω (dyadicGrid m (S₂ ω)) - X ω (dyadicGrid m (S₁ ω))|} ≤ 5 * η' := by
-  let G := {ω | S₁ ω < Fin.last (2 ^ m) ∧ (S₂ ω).1 - (S₁ ω).1 ≤ L ∧
+  let G := {ω | S₁ ω < Fin.last (2 ^ m) ∧ (S₂ ω).val - (S₁ ω).val ≤ L ∧
     γ < |X ω (dyadicGrid m (S₂ ω)) - X ω (dyadicGrid m (S₁ ω))|}
-  let G₁ := G ∩ {ω | (S₁ ω).1 + 2 * L ≤ 2 ^ m}; let G₂ := G ∩ {ω | 2 ^ m < (S₁ ω).1 + 2 * L}
+  let G₁ := G ∩ {ω | (S₁ ω).val + 2 * L ≤ 2 ^ m}
+  let G₂ := G ∩ {ω | 2 ^ m < (S₁ ω).val + 2 * L}
   have hXm := measurable_of_adapted_skorokhodD01 hX
   have h2m : (0 : ℝ) < (2 : ℝ) ^ m := by positivity
   let E (S : Ω → Fin (2 ^ m + 1)) (h : I) : Set Ω := {ω | γ / 2 ≤
@@ -388,7 +398,7 @@ private lemma aldous_gap_bound {Ω : Type*} {mΩ : MeasurableSpace Ω}
     ⟨min 1 ((d : ℝ) / (2 : ℝ) ^ m), le_min zero_le_one (by positivity), min_le_left _ _⟩
   have hI_le : ∀ {d : ℕ}, d ≤ 2 * L → (hI d : ℝ) ≤ δ₀ := fun hd ↦ (min_le_right _ _).trans
     ((div_le_div_of_nonneg_right (by exact_mod_cast hd) h2m.le).trans h2L)
-  have hs_clamp : ∀ (q : Fin (2 ^ m + 1)) {d k : ℕ} (hk : k ≤ 2 ^ m) (hsum : q.1 + d = k)
+  have hs_clamp : ∀ (q : Fin (2 ^ m + 1)) {d k : ℕ} (hk : k ≤ 2 ^ m) (hsum : q.val + d = k)
       (hd2 : d ≤ 2 * L), clampStopAdd (dyadicGrid m q) (hI d) = dyadicPt m k hk :=
     fun q {d k} hk hsum hd2 ↦ by
       have hd_eq : (hI d : ℝ) = (d : ℝ) / (2 : ℝ) ^ m := min_eq_right
@@ -397,8 +407,8 @@ private lemma aldous_gap_bound {Ω : Type*} {mΩ : MeasurableSpace Ω}
         min_eq_right ((div_le_one h2m).mpr (by exact_mod_cast hk))]; rfl
   have hG₁ : P.real G₁ ≤ 3 * η' := by
     have hG₁_m : MeasurableSet G₁ := by
-      rw [show G₁ = {ω | S₁ ω < Fin.last (2 ^ m) ∧ (S₂ ω).1 - (S₁ ω).1 ≤ L ∧
-          (S₁ ω).1 + 2 * L ≤ 2 ^ m} ∩
+      rw [show G₁ = {ω | S₁ ω < Fin.last (2 ^ m) ∧ (S₂ ω).val - (S₁ ω).val ≤ L ∧
+          (S₁ ω).val + 2 * L ≤ 2 ^ m} ∩
           {ω | γ < |X ω (dyadicGrid m (S₂ ω)) - X ω (dyadicGrid m (S₁ ω))|} by
         ext; simp only [G₁, G, mem_inter_iff, mem_ofPred_eq]; tauto]
       have hdiff_m : Measurable
@@ -406,7 +416,7 @@ private lemma aldous_gap_bound {Ω : Type*} {mΩ : MeasurableSpace Ω}
         continuous_abs.measurable.comp ((measurable_eval_dyadicStop hXm hS₂ (dyadicGrid m)).sub
           (measurable_eval_dyadicStop hXm hS₁ (dyadicGrid m)))
       exact (measurableSet_dyadicStop_pair hS₁ hS₂
-        (fun a b ↦ a < Fin.last (2 ^ m) ∧ b.1 - a.1 ≤ L ∧ a.1 + 2 * L ≤ 2 ^ m)).inter
+        (fun a b ↦ a < Fin.last (2 ^ m) ∧ b.val - a.val ≤ L ∧ a.val + 2 * L ≤ 2 ^ m)).inter
         (measurableSet_lt measurable_const hdiff_m)
     have hpt : ∀ ω, (L : ℝ≥0∞) * G₁.indicator (fun _ ↦ (1 : ℝ≥0∞)) ω ≤
         ∑ d ∈ Finset.Ico L (2 * L), (E S₁ (hI d)).indicator (fun _ ↦ (1 : ℝ≥0∞)) ω +
@@ -414,15 +424,16 @@ private lemma aldous_gap_bound {Ω : Type*} {mΩ : MeasurableSpace Ω}
       fun ω ↦ by
       by_cases hω : ω ∈ G₁
       · rw [indicator_of_mem hω, mul_one]; rcases hω with ⟨⟨_, _, hγ⟩, hsum_le⟩
-        change (S₁ ω).1 + 2 * L ≤ 2 ^ m at hsum_le; have hS₁₂ω : (S₁ ω).1 ≤ (S₂ ω).1 := hS₁₂ ω
+        change (S₁ ω).val + 2 * L ≤ 2 ^ m at hsum_le
+        have hS₁₂ω : (S₁ ω).val ≤ (S₂ ω).val := hS₁₂ ω
         have hstep : ∀ d ∈ Finset.Ico L (2 * L), (1 : ℝ≥0∞) ≤
             (E S₁ (hI d)).indicator (fun _ ↦ (1 : ℝ≥0∞)) ω +
-              (E S₂ (hI ((S₁ ω).1 + d - (S₂ ω).1))).indicator (fun _ ↦ (1 : ℝ≥0∞)) ω :=
+              (E S₂ (hI ((S₁ ω).val + d - (S₂ ω).val))).indicator (fun _ ↦ (1 : ℝ≥0∞)) ω :=
           fun d hd ↦ by
           obtain ⟨hdL, hd2L⟩ := Finset.mem_Ico.mp hd
-          have hu : (S₁ ω).1 + d ≤ 2 ^ m := by omega
-          have hr : (S₁ ω).1 + d - (S₂ ω).1 < 2 * L := by omega
-          let tu : I := dyadicPt m ((S₁ ω).1 + d) hu
+          have hu : (S₁ ω).val + d ≤ 2 ^ m := by omega
+          have hr : (S₁ ω).val + d - (S₂ ω).val < 2 * L := by omega
+          let tu : I := dyadicPt m ((S₁ ω).val + d) hu
           have hs1 := hs_clamp (S₁ ω) hu rfl hd2L.le
           have hs2 := hs_clamp (S₂ ω) hu (by omega) hr.le
           have htri := abs_sub_le (X ω (dyadicGrid m (S₂ ω))) (X ω tu) (X ω (dyadicGrid m (S₁ ω)))
@@ -434,10 +445,10 @@ private lemma aldous_gap_bound {Ω : Type*} {mΩ : MeasurableSpace Ω}
               simpa only [E, mem_ofPred_eq, clampStop_coe, hs2] using (by linarith :
                 γ / 2 ≤ |X ω tu - X ω (dyadicGrid m (S₂ ω))|))])
         have hsum_inj : ∑ d ∈ Finset.Ico L (2 * L),
-            (E S₂ (hI ((S₁ ω).1 + d - (S₂ ω).1))).indicator (fun _ ↦ (1 : ℝ≥0∞)) ω ≤
+            (E S₂ (hI ((S₁ ω).val + d - (S₂ ω).val))).indicator (fun _ ↦ (1 : ℝ≥0∞)) ω ≤
             ∑ r ∈ Finset.range (2 * L), (E S₂ (hI r)).indicator (fun _ ↦ (1 : ℝ≥0∞)) ω := by
           rw [← Finset.sum_image (f := fun r ↦ (E S₂ (hI r)).indicator (fun _ ↦ (1 : ℝ≥0∞)) ω)
-            (g := fun d ↦ (S₁ ω).1 + d - (S₂ ω).1) fun d₁ hd₁ d₂ hd₂ hEq ↦ by
+            (g := fun d ↦ (S₁ ω).val + d - (S₂ ω).val) fun d₁ hd₁ d₂ hd₂ hEq ↦ by
               dsimp only at hEq; have := (Finset.mem_Ico.mp hd₁).1
               have := (Finset.mem_Ico.mp hd₂).1; omega]
           exact Finset.sum_le_sum_of_subset fun r hr ↦ by
@@ -472,9 +483,9 @@ private lemma aldous_gap_bound {Ω : Type*} {mΩ : MeasurableSpace Ω}
     let h₀ : I := ⟨δ₀, hδ₀.le, hδ₀_le.le⟩
     have hsub : G₂ ⊆ E S₁ h₀ ∪ E S₂ h₀ := fun ω ⟨⟨_, _, hγ⟩, hgt⟩ ↦ by
       have h1_le : (1 : ℝ) ≤ (dyadicGrid m (S₁ ω) : ℝ) + (h₀ : ℝ) := by
-        rw [dyadicGrid_coe]; change (1 : ℝ) ≤ ((S₁ ω).1 : ℝ) / (2 : ℝ) ^ m + δ₀
-        have hnum : (2 : ℝ) ^ m < ((S₁ ω).1 : ℝ) + (2 * L : ℝ) := by exact_mod_cast hgt
-        have hdiv : 1 - ((S₁ ω).1 : ℝ) / (2 : ℝ) ^ m < (2 * L : ℝ) / (2 : ℝ) ^ m := by
+        rw [dyadicGrid_coe]; change (1 : ℝ) ≤ ((S₁ ω).val : ℝ) / (2 : ℝ) ^ m + δ₀
+        have hnum : (2 : ℝ) ^ m < ((S₁ ω).val : ℝ) + (2 * L : ℝ) := by exact_mod_cast hgt
+        have hdiv : 1 - ((S₁ ω).val : ℝ) / (2 : ℝ) ^ m < (2 * L : ℝ) / (2 : ℝ) ^ m := by
           rw [sub_lt_iff_lt_add, ← add_div, lt_div_iff₀ h2m, one_mul]; linarith
         linarith
       have hc1 : clampStopAdd (dyadicGrid m (S₁ ω)) h₀ = 1 := by
@@ -494,7 +505,7 @@ private lemma aldous_gap_bound {Ω : Type*} {mΩ : MeasurableSpace Ω}
         (hald _ hS (finite_range_dyadicStop m S) h₀ le_rfl)).trans_eq (ENNReal.toReal_ofReal hη')
     exact ((measureReal_mono hsub).trans (measureReal_union_le _ _)).trans
       (by linarith [hF S₁ hS₁, hF S₂ hS₂])
-  exact ((measureReal_mono (fun ω hω ↦ if hle : (S₁ ω).1 + 2 * L ≤ 2 ^ m
+  exact ((measureReal_mono (fun ω hω ↦ if hle : (S₁ ω).val + 2 * L ≤ 2 ^ m
     then Or.inl ⟨hω, hle⟩ else Or.inr ⟨hω, not_le.mp hle⟩)).trans
     (measureReal_union_le G₁ G₂)).trans (by linarith)
 
@@ -534,9 +545,9 @@ private lemma aldous_crossing_count_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
   have hAm : MeasurableSet A :=
     (measurable_dyadicStop (hT K)) (measurableSet_Iio : MeasurableSet _)
   have hgap_k : ∀ k ∈ Finset.range K,
-      P.real (A ∩ {ω | (T (k + 1) ω).1 - (T k ω).1 ≤ L₀}) ≤ c / 2 := fun k hk ↦ by
-    have hsub : A ∩ {ω | (T (k + 1) ω).1 - (T k ω).1 ≤ L₀} ⊆
-        {ω | T k ω < Fin.last (2 ^ m) ∧ (T (k + 1) ω).1 - (T k ω).1 ≤ L₀ ∧
+      P.real (A ∩ {ω | (T (k + 1) ω).val - (T k ω).val ≤ L₀}) ≤ c / 2 := fun k hk ↦ by
+    have hsub : A ∩ {ω | (T (k + 1) ω).val - (T k ω).val ≤ L₀} ⊆
+        {ω | T k ω < Fin.last (2 ^ m) ∧ (T (k + 1) ω).val - (T k ω).val ≤ L₀ ∧
           γ < |X ω (dyadicGrid m (T (k + 1) ω)) - X ω (dyadicGrid m (T k ω))|} := by
       rintro ω ⟨hωA, hdiff⟩
       have hlt1 := (dyadicCrossStop_mono X m γ (Finset.mem_range.mp hk) ω).trans_lt hωA
@@ -545,29 +556,32 @@ private lemma aldous_crossing_count_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
     exact (measureReal_mono hsub).trans ((aldous_gap_bound hX (by positivity) hδ₀_pos hδ₀_lt1
       hald₀ (hT k) (hT (k + 1)) (fun ω ↦ self_le_nextCrossIdx X m γ _ ω) hL₀_pos h2L₀_le).trans_eq
       (by ring))
-  have hgm : ∀ k, MeasurableSet (A ∩ {ω | L₀ < (T (k + 1) ω).1 - (T k ω).1}) := fun k ↦
-    hAm.inter (measurableSet_dyadicStop_pair (hT (k + 1)) (hT k) fun a b ↦ L₀ < a.1 - b.1)
+  have hgm : ∀ k, MeasurableSet (A ∩ {ω | L₀ < (T (k + 1) ω).val - (T k ω).val}) := fun k ↦
+    hAm.inter (measurableSet_dyadicStop_pair (hT (k + 1)) (hT k) fun a b ↦ L₀ < a.val - b.val)
   have hsum_pt : ∀ ω, ∑ k ∈ Finset.range K,
-      (A ∩ {ω | L₀ < (T (k + 1) ω).1 - (T k ω).1}).indicator (fun _ ↦ ((L₀ + 1 : ℕ) : ℝ≥0∞)) ω ≤
+      (A ∩ {ω | L₀ < (T (k + 1) ω).val - (T k ω).val}).indicator
+        (fun _ ↦ ((L₀ + 1 : ℕ) : ℝ≥0∞)) ω ≤
       A.indicator (fun _ ↦ ((2 ^ m : ℕ) : ℝ≥0∞)) ω := fun ω ↦ by
     by_cases hω : ω ∈ A
     · rw [indicator_of_mem hω]
-      have htel : ∀ n, ∑ k ∈ Finset.range n, ((T (k + 1) ω).1 - (T k ω).1) = (T n ω).1 := by
+      have htel : ∀ n,
+          ∑ k ∈ Finset.range n, ((T (k + 1) ω).val - (T k ω).val) = (T n ω).val := by
         intro n; induction n with | zero => rfl | succ n ih =>
           rw [Finset.sum_range_succ, ih]
-          have : (T n ω).1 ≤ (T (n + 1) ω).1 := self_le_nextCrossIdx X m γ _ ω; omega
-      calc ∑ k ∈ Finset.range K, (A ∩ {ω | L₀ < (T (k + 1) ω).1 - (T k ω).1}).indicator
+          have : (T n ω).val ≤ (T (n + 1) ω).val := self_le_nextCrossIdx X m γ _ ω; omega
+      calc ∑ k ∈ Finset.range K, (A ∩ {ω | L₀ < (T (k + 1) ω).val - (T k ω).val}).indicator
             (fun _ ↦ ((L₀ + 1 : ℕ) : ℝ≥0∞)) ω
-          ≤ ∑ k ∈ Finset.range K, (((T (k + 1) ω).1 - (T k ω).1 : ℕ) : ℝ≥0∞) :=
+          ≤ ∑ k ∈ Finset.range K, (((T (k + 1) ω).val - (T k ω).val : ℕ) : ℝ≥0∞) :=
               Finset.sum_le_sum fun k _ ↦ by
-                by_cases hk : ω ∈ A ∩ {ω | L₀ < (T (k + 1) ω).1 - (T k ω).1}
+                by_cases hk : ω ∈ A ∩ {ω | L₀ < (T (k + 1) ω).val - (T k ω).val}
                 · rw [indicator_of_mem hk]; exact_mod_cast Nat.succ_le_of_lt hk.2
                 · rw [indicator_of_notMem hk]; exact zero_le
-        _ = ((T K ω).1 : ℝ≥0∞) := by norm_cast; exact htel K
-        _ ≤ ((2 ^ m : ℕ) : ℝ≥0∞) := by exact_mod_cast Nat.le_of_lt_succ (T K ω).2
+        _ = ((T K ω).val : ℝ≥0∞) := by norm_cast; exact htel K
+        _ ≤ ((2 ^ m : ℕ) : ℝ≥0∞) := by exact_mod_cast Nat.le_of_lt_succ (T K ω).isLt
     · simp [hω]
   have hreal : ∑ k ∈ Finset.range K, ((L₀ + 1 : ℕ) : ℝ) *
-      P.real (A ∩ {ω | L₀ < (T (k + 1) ω).1 - (T k ω).1}) ≤ ((2 ^ m : ℕ) : ℝ) * P.real A := by
+      P.real (A ∩ {ω | L₀ < (T (k + 1) ω).val - (T k ω).val}) ≤
+        ((2 ^ m : ℕ) : ℝ) * P.real A := by
     have hlint := lintegral_mono (μ := P) hsum_pt
     rw [lintegral_finsetSum _ (fun k _ ↦ Measurable.indicator measurable_const (hgm k)),
       lintegral_indicator hAm, setLIntegral_const] at hlint
@@ -581,13 +595,13 @@ private lemma aldous_crossing_count_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
   have hlow : (K : ℝ) * ((L₀ + 1 : ℕ) : ℝ) * (c / 2) < ((2 ^ m : ℕ) : ℝ) := by
     have h1 : ∑ _k ∈ Finset.range K, ((L₀ + 1 : ℕ) : ℝ) * (c / 2) <
         ∑ k ∈ Finset.range K, ((L₀ + 1 : ℕ) : ℝ) *
-          P.real (A ∩ {ω | L₀ < (T (k + 1) ω).1 - (T k ω).1}) :=
+          P.real (A ∩ {ω | L₀ < (T (k + 1) ω).val - (T k ω).val}) :=
       Finset.sum_lt_sum_of_nonempty (Finset.nonempty_range_iff.mpr hK_pos.ne') fun k hk ↦
         mul_lt_mul_of_pos_left (by
-          let S₁ := A ∩ {ω | (T (k + 1) ω).1 - (T k ω).1 ≤ L₀}
-          let S₂ := A ∩ {ω | L₀ < (T (k + 1) ω).1 - (T k ω).1}
+          let S₁ := A ∩ {ω | (T (k + 1) ω).val - (T k ω).val ≤ L₀}
+          let S₂ := A ∩ {ω | L₀ < (T (k + 1) ω).val - (T k ω).val}
           have hsp := (measureReal_mono (μ := P) (fun ω hω ↦
-            if hle : (T (k + 1) ω).1 - (T k ω).1 ≤ L₀ then Or.inl ⟨hω, hle⟩
+            if hle : (T (k + 1) ω).val - (T k ω).val ≤ L₀ then Or.inl ⟨hω, hle⟩
             else Or.inr ⟨hω, not_le.mp hle⟩)).trans (measureReal_union_le S₁ S₂)
           linarith [hgap_k k hk]) (by positivity)
     simpa [Finset.sum_const, nsmul_eq_mul, mul_assoc] using
@@ -606,12 +620,12 @@ private def aldousBadEvent {Ω : Type*} (X : Ω → SkorokhodD01) (a₀ : I) (γ
   {ω | dyadicCrossStop X m γ K ω < Fin.last (2 ^ m)} ∪
     (⋃ k ∈ Finset.range K, {ω | dyadicCrossStop X m γ k ω < Fin.last (2 ^ m) ∧
       dyadicCrossStop X m γ (k + 1) ω < Fin.last (2 ^ m) ∧
-      (dyadicCrossStop X m γ (k + 1) ω).1 - (dyadicCrossStop X m γ k ω).1 ≤ L₁}) ∪
+      (dyadicCrossStop X m γ (k + 1) ω).val - (dyadicCrossStop X m γ k ω).val ≤ L₁}) ∪
     (⋃ k ∈ Finset.range K, {ω | dyadicCrossStop X m γ k ω < Fin.last (2 ^ m) ∧
-      2 ^ m - (dyadicCrossStop X m γ k ω).1 ≤ L₁ ∧
+      2 ^ m - (dyadicCrossStop X m γ k ω).val ≤ L₁ ∧
       γ < |X ω 1 - X ω (dyadicGrid m (dyadicCrossStop X m γ k ω))|}) ∪
     {ω | nextCrossIdx X m γ (fun _ ↦ dyadicRightIdx m a₀) ω < Fin.last (2 ^ m) ∧
-      (nextCrossIdx X m γ (fun _ ↦ dyadicRightIdx m a₀) ω).1 - (dyadicRightIdx m a₀).1 ≤ L₁}
+      (nextCrossIdx X m γ (fun _ ↦ dyadicRightIdx m a₀) ω).val - (dyadicRightIdx m a₀).val ≤ L₁}
 
 private lemma aldousBadEvent_measurable {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration I mΩ} {X : Ω → SkorokhodD01} (hX : Adapted ℱ (fun t ω ↦ X ω t))
@@ -621,21 +635,21 @@ private lemma aldousBadEvent_measurable {Ω : Type*} {mΩ : MeasurableSpace Ω}
   have hU₀ := isStoppingTime_const ℱ (dyadicGrid m (dyadicRightIdx m a₀))
   refine ((((measurable_dyadicStop (hT K)) (measurableSet_Iio : MeasurableSet _)).union
     (Finset.measurableSet_biUnion _ fun k _ ↦ measurableSet_dyadicStop_pair (hT k) (hT (k + 1))
-      fun a b ↦ a < Fin.last (2 ^ m) ∧ b < Fin.last (2 ^ m) ∧ b.1 - a.1 ≤ L₁)).union
+      fun a b ↦ a < Fin.last (2 ^ m) ∧ b < Fin.last (2 ^ m) ∧ b.val - a.val ≤ L₁)).union
     (Finset.measurableSet_biUnion _ fun k _ ↦ by
       rw [show {ω | dyadicCrossStop X m γ k ω < Fin.last (2 ^ m) ∧
-          2 ^ m - (dyadicCrossStop X m γ k ω).1 ≤ L₁ ∧
+          2 ^ m - (dyadicCrossStop X m γ k ω).val ≤ L₁ ∧
           γ < |X ω 1 - X ω (dyadicGrid m (dyadicCrossStop X m γ k ω))|} =
         {ω | dyadicCrossStop X m γ k ω < Fin.last (2 ^ m) ∧
-          2 ^ m - (dyadicCrossStop X m γ k ω).1 ≤ L₁} ∩
+          2 ^ m - (dyadicCrossStop X m γ k ω).val ≤ L₁} ∩
         {ω | γ < |X ω 1 - X ω (dyadicGrid m (dyadicCrossStop X m γ k ω))|} by ext; simp [and_assoc]]
       exact (measurable_dyadicStop (hT k) (MeasurableSet.of_discrete
-        (s := {a : Fin (2 ^ m + 1) | a < Fin.last (2 ^ m) ∧ 2 ^ m - a.1 ≤ L₁}))).inter
+        (s := {a : Fin (2 ^ m + 1) | a < Fin.last (2 ^ m) ∧ 2 ^ m - a.val ≤ L₁}))).inter
         (measurableSet_lt measurable_const (continuous_abs.measurable.comp
           (((SkorokhodD01.measurable_eval 1).comp hXm).sub
             (measurable_eval_dyadicStop hXm (hT k) (dyadicGrid m))))))).union
     (measurableSet_dyadicStop_pair (isStoppingTime_nextCrossIdx hX m γ hU₀) hU₀
-      fun a b ↦ a < Fin.last (2 ^ m) ∧ a.1 - b.1 ≤ L₁)
+      fun a b ↦ a < Fin.last (2 ^ m) ∧ a.val - b.val ≤ L₁)
 
 private lemma aldousBadEvent_measureReal_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] {ℱ : Filtration I mΩ} {X : Ω → SkorokhodD01}
@@ -662,10 +676,10 @@ private lemma aldousBadEvent_measureReal_le {Ω : Type*} {mΩ : MeasurableSpace 
   have hnext : ∀ {S : Ω → Fin (2 ^ m + 1)},
       IsStoppingTime ℱ (fun ω ↦ (dyadicGrid m (S ω) : WithTop I)) →
       P.real {ω | nextCrossIdx X m γ S ω < Fin.last (2 ^ m) ∧
-        (nextCrossIdx X m γ S ω).1 - (S ω).1 ≤ L₁} ≤ 5 * η₁ := fun {S} hS ↦ by
+        (nextCrossIdx X m γ S ω).val - (S ω).val ≤ L₁} ≤ 5 * η₁ := fun {S} hS ↦ by
     have hsub : {ω | nextCrossIdx X m γ S ω < Fin.last (2 ^ m) ∧
-        (nextCrossIdx X m γ S ω).1 - (S ω).1 ≤ L₁} ⊆
-        {ω | S ω < Fin.last (2 ^ m) ∧ (nextCrossIdx X m γ S ω).1 - (S ω).1 ≤ L₁ ∧
+        (nextCrossIdx X m γ S ω).val - (S ω).val ≤ L₁} ⊆
+        {ω | S ω < Fin.last (2 ^ m) ∧ (nextCrossIdx X m γ S ω).val - (S ω).val ≤ L₁ ∧
           γ < |X ω (dyadicGrid m (nextCrossIdx X m γ S ω)) - X ω (dyadicGrid m (S ω))|} :=
       fun ω ⟨hlt1, hdiff⟩ ↦ ⟨(self_le_nextCrossIdx X m γ S ω).trans_lt hlt1, hdiff,
         lt_abs_sub_nextCrossIdx_of_lt_last X m γ S ω hlt1⟩
@@ -674,19 +688,19 @@ private lemma aldousBadEvent_measureReal_le {Ω : Type*} {mΩ : MeasurableSpace 
       hL₁_pos h2L₁_le)
   have h2 : P.real (⋃ k ∈ Finset.range K, {ω | dyadicCrossStop X m γ k ω < Fin.last (2 ^ m) ∧
       dyadicCrossStop X m γ (k + 1) ω < Fin.last (2 ^ m) ∧
-      (dyadicCrossStop X m γ (k + 1) ω).1 - (dyadicCrossStop X m γ k ω).1 ≤ L₁}) ≤
+      (dyadicCrossStop X m γ (k + 1) ω).val - (dyadicCrossStop X m γ k ω).val ≤ L₁}) ≤
       (K : ℝ) * (5 * η₁) := by
     refine (measureReal_biUnion_finset_le _ _).trans ((Finset.sum_le_sum fun k _ ↦ ?_).trans_eq
       (by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]))
     have hsub : {ω | dyadicCrossStop X m γ k ω < Fin.last (2 ^ m) ∧
         dyadicCrossStop X m γ (k + 1) ω < Fin.last (2 ^ m) ∧
-        (dyadicCrossStop X m γ (k + 1) ω).1 - (dyadicCrossStop X m γ k ω).1 ≤ L₁} ⊆
+        (dyadicCrossStop X m γ (k + 1) ω).val - (dyadicCrossStop X m γ k ω).val ≤ L₁} ⊆
         {ω | nextCrossIdx X m γ (dyadicCrossStop X m γ k) ω < Fin.last (2 ^ m) ∧
-          (nextCrossIdx X m γ (dyadicCrossStop X m γ k) ω).1 -
-            (dyadicCrossStop X m γ k ω).1 ≤ L₁} := fun _ ⟨_, h1, hd⟩ ↦ ⟨h1, hd⟩
+          (nextCrossIdx X m γ (dyadicCrossStop X m γ k) ω).val -
+            (dyadicCrossStop X m γ k ω).val ≤ L₁} := fun _ ⟨_, h1, hd⟩ ↦ ⟨h1, hd⟩
     exact (measureReal_mono hsub).trans (hnext (hT k))
   have h3 : P.real (⋃ k ∈ Finset.range K, {ω | dyadicCrossStop X m γ k ω < Fin.last (2 ^ m) ∧
-      2 ^ m - (dyadicCrossStop X m γ k ω).1 ≤ L₁ ∧
+      2 ^ m - (dyadicCrossStop X m γ k ω).val ≤ L₁ ∧
       γ < |X ω 1 - X ω (dyadicGrid m (dyadicCrossStop X m γ k ω))|}) ≤ (K : ℝ) * η₁ := by
     refine (measureReal_biUnion_finset_le _ _).trans ((Finset.sum_le_sum fun k _ ↦ ?_).trans_eq
       (by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]))
@@ -695,7 +709,7 @@ private lemma aldousBadEvent_measureReal_le {Ω : Type*} {mΩ : MeasurableSpace 
       (div_le_div_of_nonneg_right (by linarith : (L₁ : ℝ) ≤ 2 * L₁) h2m.le).trans h2L₁_le
     let hL₁I : I := ⟨(L₁ : ℝ) / (2 : ℝ) ^ m, by positivity, hL₁_le.trans hδ₁_lt1.le⟩
     have hsub : {ω | dyadicCrossStop X m γ k ω < Fin.last (2 ^ m) ∧
-        2 ^ m - (dyadicCrossStop X m γ k ω).1 ≤ L₁ ∧
+        2 ^ m - (dyadicCrossStop X m γ k ω).val ≤ L₁ ∧
         γ < |X ω 1 - X ω (dyadicGrid m (dyadicCrossStop X m γ k ω))|} ⊆
         {ω | γ / 2 ≤ |X ω (clampStopAdd (dyadicGrid m (dyadicCrossStop X m γ k ω)) hL₁I) -
           X ω (clampStop (dyadicGrid m (dyadicCrossStop X m γ k ω)))|} := by
@@ -724,22 +738,23 @@ private lemma aldousBadEvent_measureReal_le {Ω : Type*} {mΩ : MeasurableSpace 
 private lemma dyadicRightIdx_gap_lt {m L : ℕ} {δ δ₁ : ℝ} (hδ : δ = δ₁ / 16)
     (h2m : (1 : ℝ) / (2 : ℝ) ^ m < δ₁ / 32) (hL_gt : (δ₁ / 2) * (2 : ℝ) ^ m - 1 < (L : ℝ))
     {s t : I} (hst : s ≤ t) (hdt : (t : ℝ) - (s : ℝ) ≤ 4 * δ) :
-    (dyadicRightIdx m t).1 - (dyadicRightIdx m s).1 < L := by
+    (dyadicRightIdx m t).val - (dyadicRightIdx m s).val < L := by
   have h2m_pos : (0 : ℝ) < (2 : ℝ) ^ m := by positivity
-  have hdiff : ((dyadicRightIdx m t).1 : ℝ) / (2 : ℝ) ^ m -
-      ((dyadicRightIdx m s).1 : ℝ) / (2 : ℝ) ^ m ≤ 4 * δ + 1 / (2 : ℝ) ^ m := by
+  have hdiff : ((dyadicRightIdx m t).val : ℝ) / (2 : ℝ) ^ m -
+      ((dyadicRightIdx m s).val : ℝ) / (2 : ℝ) ^ m ≤ 4 * δ + 1 / (2 : ℝ) ^ m := by
     change (dyadicRightApprox m t : ℝ) - (dyadicRightApprox m s : ℝ) ≤ _
     have hg1 : (s : ℝ) ≤ (dyadicRightApprox m s : ℝ) := self_le_dyadicRightApprox m s
     have hg2 : (dyadicRightApprox m t : ℝ) ≤ (t : ℝ) + 1 / (2 : ℝ) ^ m := by
       simpa only [one_div, inv_pow] using dyadicRightApprox_le_add m t
     linarith
-  have h1 : ((dyadicRightIdx m t).1 : ℝ) - ((dyadicRightIdx m s).1 : ℝ) ≤
+  have h1 : ((dyadicRightIdx m t).val : ℝ) - ((dyadicRightIdx m s).val : ℝ) ≤
       (4 * δ + 1 / (2 : ℝ) ^ m) * (2 : ℝ) ^ m := (div_le_iff₀ h2m_pos).mp (by rwa [sub_div])
   have h2 : (4 * δ + 1 / (2 : ℝ) ^ m) * (2 : ℝ) ^ m = (δ₁ / 4) * (2 : ℝ) ^ m + 1 := by
     rw [hδ]; field_simp [h2m_pos.ne']; ring
   have h3 : 1 < (δ₁ / 32) * (2 : ℝ) ^ m := by
     rw [one_div, inv_lt_iff_one_lt_mul₀' h2m_pos] at h2m; linarith
-  have hlt : ((dyadicRightIdx m t).1 : ℝ) - ((dyadicRightIdx m s).1 : ℝ) < (L : ℝ) := by nlinarith
+  have hlt : ((dyadicRightIdx m t).val : ℝ) - ((dyadicRightIdx m s).val : ℝ) < (L : ℝ) := by
+    nlinarith
   rw [← Nat.cast_sub (dyadicRightIdx_mono m hst)] at hlt; exact_mod_cast hlt
 
 private lemma tendsto_eval_dyadicRightApprox (f : SkorokhodD01) (s : I) :
@@ -793,7 +808,7 @@ private lemma aldous_modulus3_of_good {Ω : Type*} (X : Ω → SkorokhodD01) (ω
   let p₁ := dyadicRightIdx m t₁; let p := dyadicRightIdx m t; let p₂ := dyadicRightIdx m t₂
   have hp1_le : p₁ ≤ p := dyadicRightIdx_mono m ht1
   have hp_le2 : p ≤ p₂ := dyadicRightIdx_mono m ht2
-  have hgap_p : p₂.1 - p₁.1 < L₁ m :=
+  have hgap_p : p₂.val - p₁.val < L₁ m :=
     dyadicRightIdx_gap_lt hδ h2m_lt (hL₁_gt m) (ht1.trans ht2) (by linarith)
   have hmin_grid : min |X ω (dyadicGrid m p) - X ω (dyadicGrid m p₁)|
       |X ω (dyadicGrid m p₂) - X ω (dyadicGrid m p)| ≤ 2 * γ := by
@@ -819,8 +834,8 @@ private lemma aldous_modulus3_of_good {Ω : Type*} (X : Ω → SkorokhodD01) (ω
         · have hk1_lt : k + 1 < K := by
             by_contra! hge
             exact absurd (hTK.trans (dyadicCrossStop_mono X m γ hge ω)) (not_le.mpr hT1_lt)
-          have hp₂_sub : p₂.1 - (T (k + 1) ω).1 < L₁ m := by
-            have : p₁.1 < (T (k + 1) ω).1 := hk₁_gt; omega
+          have hp₂_sub : p₂.val - (T (k + 1) ω).val < L₁ m := by
+            have : p₁.val < (T (k + 1) ω).val := hk₁_gt; omega
           rcases eq_or_lt_of_le (Fin.le_last (T (k + 2) ω)) with hT2_last | hT2_lt
           · by_cases hp₂_lt : p₂ < Fin.last (2 ^ m)
             · exact (min_le_right _ _).trans (abs_sub_le_of_crossBlock X m (k + 1) γ ω
@@ -828,7 +843,7 @@ private lemma aldous_modulus3_of_good {Ω : Type*} (X : Ω → SkorokhodD01) (ω
             · have hp₂_eq : p₂ = Fin.last (2 ^ m) :=
                 le_antisymm (Fin.le_last _) (not_lt.mp hp₂_lt)
               have h1_bd := hgap_end (k + 1) hk1_lt hT1_lt (by
-                have h : p₂.1 = 2 ^ m := hp₂_eq ▸ Fin.val_last _
+                have h : p₂.val = 2 ^ m := hp₂_eq ▸ Fin.val_last _
                 dsimp only [T] at hp₂_sub; omega)
               have h2_bd : |X ω (dyadicGrid m p) - X ω (dyadicGrid m (T (k + 1) ω))| ≤ γ := by
                 by_cases hp_last : p < Fin.last (2 ^ m)
@@ -840,9 +855,9 @@ private lemma aldous_modulus3_of_good {Ω : Type*} (X : Ω → SkorokhodD01) (ω
               rw [abs_sub_comm (X ω (dyadicGrid m (T (k + 1) ω))) (X ω (dyadicGrid m p))] at htri
               exact (min_le_right _ _).trans (by rw [hp₂_eq, dyadicGrid_last]; linarith)
           · have hgap2 := not_le.mp (hgap_k (k + 1) hk1_lt hT1_lt hT2_lt)
-            change L₁ m < (T (k + 2) ω).1 - (T (k + 1) ω).1 at hgap2
+            change L₁ m < (T (k + 2) ω).val - (T (k + 1) ω).val at hgap2
             exact (min_le_right _ _).trans (abs_sub_le_of_crossBlock X m (k + 1) γ ω hT1_le_p
-              hp_le2 (show p₂ < T (k + 2) ω by change p₂.1 < (T (k + 2) ω).1; omega))
+              hp_le2 (show p₂ < T (k + 2) ω by change p₂.val < (T (k + 2) ω).val; omega))
   rcases min_le_iff.mp hmin_grid with h12 | h12
   · exact (min_le_left _ _).trans
       (by linarith [abs_sub_le_of_dyadicRightApprox (M := 2) hc1 hcm h12])
@@ -863,19 +878,19 @@ private lemma aldous_endpoints_of_good {Ω : Type*} (X : Ω → SkorokhodD01) (�
     simp only [aldousBadEvent, mem_union, mem_ofPred_eq, mem_iUnion, Finset.mem_range, not_or,
       not_exists, not_and, not_lt] at hm_good
     let p := dyadicRightIdx m s
-    have hp_le_L₁ : p.1 ≤ L₁ m := by
+    have hp_le_L₁ : p.val ≤ L₁ m := by
       have h := dyadicRightIdx_gap_lt hδ h2m_lt (hL₁_gt m) (unitInterval.nonneg' : 0 ≤ s)
         (by linarith [show ((0 : I) : ℝ) = 0 from rfl])
-      have h0 : (dyadicRightIdx m 0).1 = 1 := by
+      have h0 : (dyadicRightIdx m 0).val = 1 := by
         dsimp only [dyadicRightIdx]
         split_ifs with hlt <;> [simp; exact absurd (zero_lt_one' I) hlt]
       rw [h0] at h; omega
     have hp_lt_T1 : p < dyadicCrossStop X m γ 1 ω := by
       rcases eq_or_lt_of_le (Fin.le_last (dyadicCrossStop X m γ 1 ω)) with hT1 | hT1
-      · change p.1 < _; rw [hT1, Fin.val_last]; exact hp_le_L₁.trans_lt (hL₁_lt m)
+      · change p.val < _; rw [hT1, Fin.val_last]; exact hp_le_L₁.trans_lt (hL₁_lt m)
       · have hgap0' := not_le.mp (hm_good.1.1.2 0 hK_pos (Nat.pow_pos (by decide)) hT1)
-        have hT0 : (dyadicCrossStop X m γ 0 ω).1 = 0 := rfl
-        change p.1 < _; change L₁ m < (dyadicCrossStop X m γ 1 ω).1 - _ at hgap0'; omega
+        have hT0 : (dyadicCrossStop X m γ 0 ω).val = 0 := rfl
+        change p.val < _; change L₁ m < (dyadicCrossStop X m γ 1 ω).val - _ at hgap0'; omega
     have hbd := abs_sub_le_of_lt_nextCrossIdx X m γ (dyadicCrossStop X m γ 0) ω (Fin.zero_le _)
       hp_lt_T1
     rw [show dyadicGrid m (dyadicCrossStop X m γ 0 ω) = 0 by
@@ -896,13 +911,13 @@ private lemma aldous_endpoints_of_good {Ω : Type*} (X : Ω → SkorokhodD01) (�
       let p := dyadicRightIdx m s
       have hp_lt_last : p < Fin.last (2 ^ m) := by
         rw [← (strictMono_dyadicGrid m).lt_iff_lt, dyadicGrid_last]; exact hs_lt1
-      have hp_sub : p.1 - (dyadicRightIdx m a₀).1 < L₁ m :=
-        dyadicRightIdx_gap_lt hδ h2m_lt (hL₁_gt m) ha₀s.le (by rw [ha₀]; linarith [s.2.2])
+      have hp_sub : p.val - (dyadicRightIdx m a₀).val < L₁ m :=
+        dyadicRightIdx_gap_lt hδ h2m_lt (hL₁_gt m) ha₀s.le (by rw [ha₀]; linarith [s.property.2])
       have hp_lt_U1 : p < nextCrossIdx X m γ (fun _ ↦ dyadicRightIdx m a₀) ω := by
         rcases eq_or_lt_of_le (Fin.le_last (nextCrossIdx X m γ (fun _ ↦ dyadicRightIdx m a₀) ω))
           with hU1 | hU1
         · exact hp_lt_last.trans_eq hU1.symm
-        · have := hm_good.2 hU1; change p.1 < _; omega
+        · have := hm_good.2 hU1; change p.val < _; omega
       have hbd := abs_sub_le_of_lt_nextCrossIdx X m γ (fun _ ↦ dyadicRightIdx m a₀) ω
         (dyadicRightIdx_mono m ha₀s.le) hp_lt_U1
       change |X ω (dyadicRightApprox m s) - X ω (dyadicRightApprox m a₀)| ≤ γ at hbd
@@ -996,17 +1011,17 @@ private lemma exists_mem_Ico_of_partition {k : ℕ} {t : Fin (k + 2) → I}
     (ht0 : t 0 = 0) (ht1 : t (Fin.last (k + 1)) = 1) {s : I} (hs : s < 1) :
     ∃ j : Fin (k + 1), t j.castSucc ≤ s ∧ s < t j.succ := by
   let S := Finset.univ.filter fun i : Fin (k + 2) ↦ t i ≤ s
-  have hSne : S.Nonempty := ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht0.symm ▸ s.2.1⟩⟩
+  have hSne : S.Nonempty := ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht0.symm ▸ s.property.1⟩⟩
   let i := S.max' hSne
   have hi_le : t i ≤ s := (Finset.mem_filter.mp (Finset.max'_mem S hSne)).2
-  have hi_lt : i.1 < k + 1 := by
+  have hi_lt : i.val < k + 1 := by
     by_contra! hge
-    have hi_last : i = Fin.last (k + 1) := Fin.ext (le_antisymm (Nat.le_of_lt_succ i.2) hge)
+    have hi_last : i = Fin.last (k + 1) := Fin.ext (le_antisymm (Nat.le_of_lt_succ i.isLt) hge)
     rw [hi_last, ht1] at hi_le; exact absurd (hi_le.trans_lt hs) (lt_irrefl _)
-  refine ⟨⟨i.1, hi_lt⟩, hi_le, ?_⟩
+  refine ⟨⟨i.val, hi_lt⟩, hi_le, ?_⟩
   by_contra! hle
   exact absurd (Finset.le_max' S _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle⟩))
-    (not_le.mpr (Nat.lt_succ_self i.1))
+    (not_le.mpr (Nat.lt_succ_self i.val))
 
 /-- Every compact set in `SkorokhodD01` has uniformly vanishing step-partition modulus. -/
 theorem exists_skorokhodStepModulus_lt_of_isCompact {K : Set SkorokhodD01}
@@ -1053,16 +1068,19 @@ private lemma supAbs_tail_of_dense_tight_and_stepModulus {ι : Type*} {Ω : ι �
   have h2_div_N : (2 : ℝ) / (N : ℝ) < δ := (div_lt_iff₀ (by positivity)).mpr
     (((div_lt_iff₀' hδ_pos).mp (Nat.lt_floor_add_one (2 / δ))).trans_eq (by push_cast [N]; rfl))
   have hpt_dense : ∀ k : Fin N, ∃ d ∈ D,
-      (k.1 : ℝ) / (N : ℝ) < (d : ℝ) ∧ (d : ℝ) < ((k.1 + 1 : ℕ) : ℝ) / (N : ℝ) := fun k ↦ by
-    let U : Set I := Subtype.val ⁻¹' Ioo ((k.1 : ℝ) / (N : ℝ)) (((k.1 + 1 : ℕ) : ℝ) / (N : ℝ))
-    have hk : (k.1 : ℝ) + 1 ≤ (N : ℝ) := by exact_mod_cast Nat.succ_le_of_lt k.2
-    have hU_ne : U.Nonempty := ⟨⟨((k.1 : ℝ) + 1 / 2) / (N : ℝ), by positivity,
+      (k.val : ℝ) / (N : ℝ) < (d : ℝ) ∧
+        (d : ℝ) < ((k.val + 1 : ℕ) : ℝ) / (N : ℝ) := fun k ↦ by
+    let U : Set I :=
+      Subtype.val ⁻¹' Ioo ((k.val : ℝ) / (N : ℝ)) (((k.val + 1 : ℕ) : ℝ) / (N : ℝ))
+    have hk : (k.val : ℝ) + 1 ≤ (N : ℝ) := by exact_mod_cast Nat.succ_le_of_lt k.isLt
+    have hU_ne : U.Nonempty := ⟨⟨((k.val : ℝ) + 1 / 2) / (N : ℝ), by positivity,
       (div_le_one (by positivity)).mpr (by linarith)⟩,
       div_lt_div_of_pos_right (by linarith) (by positivity), by
-        change ((k.1 : ℝ) + 1 / 2) / (N : ℝ) < ((k.1 + 1 : ℕ) : ℝ) / (N : ℝ); push_cast
+        change ((k.val : ℝ) + 1 / 2) / (N : ℝ) < ((k.val + 1 : ℕ) : ℝ) / (N : ℝ)
+        push_cast
         exact div_lt_div_of_pos_right (by linarith) (by positivity)⟩
     obtain ⟨d, hdU, hdD⟩ :=
-      hD_dense.inter_open_nonempty U (isOpen_Ioo.preimage continuous_subtype_val) hU_ne
+      hD_dense.inter_open_nonempty U (isOpen_Ioo.preimage continuous_subtypeVal) hU_ne
     exact ⟨d, hdD, hdU.1, hdU.2⟩
   choose d hd_mem hd_gt hd_lt using hpt_dense
   let F : Finset I := insert (1 : I) (Finset.image d Finset.univ)
@@ -1084,7 +1102,7 @@ private lemma supAbs_tail_of_dense_tight_and_stepModulus {ι : Type*} {Ω : ι �
       rw [← Measure.map_apply ((SkorokhodD01.measurable_eval t).comp (hXm i))
         hK_cpt.measurableSet.compl]
       exact hK_le _ (Set.mem_range_self i)
-  choose Mt hMt_nonneg hMt_le using fun t : F ↦ hmar_bd t.1 t.2
+  choose Mt hMt_nonneg hMt_le using fun t : F ↦ hmar_bd t.val t.property
   let M₀ : ℝ := F.attach.sup' (Finset.attach_nonempty_iff.mpr hF_ne) Mt
   have hM₀_nonneg : 0 ≤ M₀ := (hMt_nonneg ⟨1, Finset.mem_insert_self _ _⟩).trans
     (Finset.le_sup' Mt (Finset.mem_attach _ _))
@@ -1097,7 +1115,7 @@ private lemma supAbs_tail_of_dense_tight_and_stepModulus {ι : Type*} {Ω : ι �
     simp only [mem_union, mem_iUnion, mem_ofPred_eq, not_or, not_le, not_exists, not_lt] at hnot
     rcases hnot with ⟨hmod_lt, hF_le⟩
     refine not_lt_of_ge (supAbsFunctional_le fun s ↦ ?_) hω
-    rcases eq_or_lt_of_le s.2.2 with hs1 | hs1
+    rcases eq_or_lt_of_le s.property.2 with hs1 | hs1
     · obtain rfl : s = 1 := Subtype.ext hs1; linarith [hF_le 1 (Finset.mem_insert_self _ _)]
     · obtain ⟨k, t, ht0, ht1, hgap, hosc⟩ :=
         exists_partition_of_skorokhodStepModulus_lt hδ_lt1 hmod_lt
@@ -1109,14 +1127,14 @@ private lemma supAbs_tail_of_dense_tight_and_stepModulus {ι : Type*} {Ω : ι �
         exact (Nat.lt_floor_add_one _).trans_eq (by push_cast [m]; rfl)
       have hm_le : (m : ℝ) / (N : ℝ) ≤ (t j.castSucc : ℝ) + 1 / (N : ℝ) := by
         rw [div_le_iff₀ hN_pos, add_mul, one_div_mul_cancel hN_pos.ne']
-        push_cast [m]; linarith [Nat.floor_le (mul_nonneg hN_pos.le (t j.castSucc).2.1)]
+        push_cast [m]; linarith [Nat.floor_le (mul_nonneg hN_pos.le (t j.castSucc).property.1)]
       have hm1_lt : ((m + 1 : ℕ) : ℝ) / (N : ℝ) < (t j.succ : ℝ) := by
         have h1 : ((m + 1 : ℕ) : ℝ) / (N : ℝ) = (m : ℝ) / (N : ℝ) + 1 / (N : ℝ) := by
           push_cast; ring
         have h2 : (2 : ℝ) / (N : ℝ) = 1 / (N : ℝ) + 1 / (N : ℝ) := by ring
         linarith [hgap j]
       have hm_lt_N : m < N := by
-        have h1 : ((m + 1 : ℕ) : ℝ) / (N : ℝ) < 1 := hm1_lt.trans_le (t j.succ).2.2
+        have h1 : ((m + 1 : ℕ) : ℝ) / (N : ℝ) < 1 := hm1_lt.trans_le (t j.succ).property.2
         rw [div_lt_one hN_pos] at h1; push_cast at h1; exact_mod_cast (by linarith : (m : ℝ) < N)
       let k₀ : Fin N := ⟨m, hm_lt_N⟩
       have hosc' := hosc j s (d k₀) hj1 hj2 (hm_gt.trans (hd_gt k₀)).le ((hd_lt k₀).trans hm1_lt)
@@ -1127,7 +1145,7 @@ private lemma supAbs_tail_of_dense_tight_and_stepModulus {ι : Type*} {Ω : ι �
       ≤ P i {ω | 1 ≤ skorokhodStepModulus (X i ω) δ} + ∑ t ∈ F, P i {ω | M₀ < |X i ω t|} :=
           (measure_mono hsub).trans ((measure_union_le _ _).trans
             (add_le_add le_rfl (measure_biUnion_finset_le _ _)))
-    _ ≤ η / 2 + ∑ t ∈ F.attach, P i {ω | Mt t < |X i ω t.1|} := by
+    _ ≤ η / 2 + ∑ t ∈ F.attach, P i {ω | Mt t < |X i ω t.val|} := by
           refine add_le_add (hδ_le i) ?_
           rw [← Finset.sum_attach F]
           exact Finset.sum_le_sum fun t _ ↦ measure_mono fun ω hω ↦
@@ -1282,7 +1300,7 @@ theorem isLevyTripletProcess_of_isLevyProcess {Ω : Type*} [MeasurableSpace Ω] 
   obtain ⟨τ, hτ, hτ_uniq⟩ := existsUnique_levyTriplet_of_isLevyProcess hX
   refine ⟨τ, (isLevyTripletProcess_iff τ (fun s : ℝ≥0 ↦ X s) P).mpr
       ⟨hX.isLevyProcessInProb.ae_zero, hX.hasIndepIncrements, hX.isCadlag,
-      fun t ↦ ⟨(hX.measurable_eval t.2).aemeasurable, hτ t⟩, fun s t ↦ ?_⟩,
+      fun t ↦ ⟨(hX.measurable_eval t.coe_nonneg).aemeasurable, hτ t⟩, fun s t ↦ ?_⟩,
     fun τ' hτ' ↦ hτ_uniq τ' fun s ↦ (hτ'.hasLaw s).map_eq⟩
   refine ⟨((hX.measurable_eval (s + t : ℝ≥0).coe_nonneg).sub
         (hX.measurable_eval s.coe_nonneg)).aemeasurable, ?_⟩

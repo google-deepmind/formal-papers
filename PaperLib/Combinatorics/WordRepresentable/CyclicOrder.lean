@@ -49,6 +49,11 @@ representations of simple graphs (`List.OccursBefore`, `List.BetweenConsecutive`
   `SimpleGraph.cyclicForallOrder_rotate_triangle`,
   `SimpleGraph.cyclicForallOrder_of_clique_four`,
   `SimpleGraph.exists_cyclicForallOrder_chain_of_clique`
+
+## References
+
+* Khyodeno Mozhui, Tithi Dwary, K. V. Krishna, *Line Graphs of Non-Word-Representable Graphs are
+  Not Always Non-Word-Representable*, arXiv:2509.03339 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1063,14 +1068,14 @@ theorem exists_cyclicForallOrder_chain_of_clique {V : Type*} {G : SimpleGraph V}
   classical
   let t : Finset V := s.erase a₀
   let T := {x : V // x ∈ t}
-  let rT : T → T → Prop := fun x y ↦ x = y ∨ w.CyclicForallOrder a₀ x.1 y.1
+  let rT : T → T → Prop := fun x y ↦ x = y ∨ w.CyclicForallOrder a₀ x.val y.val
   have htot : Std.Total rT := ⟨fun x y ↦ by
     by_cases hxy : x = y
     · exact Or.inl (Or.inl hxy)
-    · have hx_ne : x.1 ≠ a₀ := (Finset.mem_erase.1 x.2).1
-      have hy_ne : y.1 ≠ a₀ := (Finset.mem_erase.1 y.2).1
-      have hx_s : x.1 ∈ s := (Finset.mem_erase.1 x.2).2
-      have hy_s : y.1 ∈ s := (Finset.mem_erase.1 y.2).2
+    · have hx_ne : x.val ≠ a₀ := (Finset.mem_erase.1 x.property).1
+      have hy_ne : y.val ≠ a₀ := (Finset.mem_erase.1 y.property).1
+      have hx_s : x.val ∈ s := (Finset.mem_erase.1 x.property).2
+      have hy_s : y.val ∈ s := (Finset.mem_erase.1 y.property).2
       rcases xor_cyclicForallOrder_of_adj hw hunif hk (hs ha₀ hx_s hx_ne.symm)
         (hs ha₀ hy_s hy_ne.symm) (hs hx_s hy_s (fun h ↦ hxy (Subtype.ext h))) with
         ⟨h1, _⟩ | ⟨h2, _⟩
@@ -1082,8 +1087,8 @@ theorem exists_cyclicForallOrder_chain_of_clique {V : Type*} {G : SimpleGraph V}
     · exact Or.inr (hxy ▸ hyz)
     · exact Or.inr (hyz ▸ hxy)
     · right
-      have hy_ne : y.1 ≠ a₀ := (Finset.mem_erase.1 y.2).1
-      have hy_s : y.1 ∈ s := (Finset.mem_erase.1 y.2).2
+      have hy_ne : y.val ≠ a₀ := (Finset.mem_erase.1 y.property).1
+      have hy_s : y.val ∈ s := (Finset.mem_erase.1 y.property).2
       exact ⟨hxy.1, fun mid hmid ↦ occursBefore_trans_of_count_eq_one
         (count_eq_one_of_betweenConsecutive_of_adj hw hunif (hs ha₀ hy_s hy_ne.symm) hmid)
         (hxy.2 mid hmid) (hyz.2 mid hmid)⟩⟩

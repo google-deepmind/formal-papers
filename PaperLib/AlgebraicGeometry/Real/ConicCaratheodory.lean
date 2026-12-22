@@ -36,6 +36,11 @@ bipolar cone duality under `Module.Dual.eval`, and planar quadratic-map witnesse
   bilinear products avoiding a closed pointed cone.
 * `PointedCone.fstSqSndSq`, `PointedCone.diffSqZero`: planar positive and negative salience
   witnesses on `ℝ × ℝ`.
+
+## References
+
+* Stefan Kuhlmann, Timm Oertel, Robert Weismantel, *Sparse Approximation in Lattices and
+  Semigroups*, arXiv:2410.23990 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,12 +85,12 @@ private lemma exists_linearIndependent_pos_sum_of_finset {V : Type*} [AddCommGro
           · exact ⟨μ, hμ_sum, i₀, hpos⟩
         rcases hex_pos with ⟨k, hk_sum, i₁, hi₁_pos⟩
         let c : I → ℝ := fun i ↦ w i
-        have hc : 0 ≤ c := fun i ↦ hw i i.2
+        have hc : 0 ≤ c := fun i ↦ hw i i.property
         have hsupp_c : Function.support c = Set.univ :=
-          Set.eq_univ_iff_forall.mpr fun i ↦ (hw_pos i i.2).ne'
+          Set.eq_univ_iff_forall.mpr fun i ↦ (hw_pos i i.property).ne'
         obtain ⟨s, _, hc_sub, hss⟩ :=
           TauCeti.exists_pos_sub_smul_nonneg_support_ssubset hc (Set.toFinite _)
-            (fun i hi ↦ False.elim ((hw_pos i i.2).ne' hi)) ⟨i₁, hi₁_pos⟩
+            (fun i hi ↦ False.elim ((hw_pos i i.property).ne' hi)) ⟨i₁, hi₁_pos⟩
         have hnot_univ : ¬Set.univ ⊆ Function.support (c - s • k) := by
           rw [← hsupp_c]
           exact hss.not_subset
@@ -97,18 +102,18 @@ private lemma exists_linearIndependent_pos_sum_of_finset {V : Type*} [AddCommGro
           intro y hy
           simpa [w₁, hy] using hc_sub ⟨y, hy⟩
         have hw₁_imin : w₁ i_min = 0 := by
-          simpa [w₁, i_min.2] using hi_min_zero
+          simpa [w₁, i_min.property] using hi_min_zero
         have hsum_eq : ∑ y ∈ I.erase i_min, w₁ y • y = ∑ y ∈ I, w y • y := by
           have hsum_w₁ : ∑ y ∈ I, w₁ y • y = ∑ y ∈ I, w y • y := by
             rw [← Finset.sum_attach (s := I), ← Finset.sum_attach (s := I)]
             have hcongr : ∑ x ∈ I.attach, w₁ x • (x : V) = ∑ x : I, (w x - s * k x) • (x : V) :=
-              Finset.sum_congr rfl fun x _ ↦ by simp [w₁, c, x.2]
+              Finset.sum_congr rfl fun x _ ↦ by simp [w₁, c, x.property]
             rw [hcongr]
             simp_rw [sub_smul, mul_smul, Finset.sum_sub_distrib, ← Finset.smul_sum, hk_sum,
               smul_zero, sub_zero]
             rfl
-          rw [← hsum_w₁, ← Finset.sum_erase_add _ _ i_min.2, hw₁_imin, zero_smul, add_zero]
-        have hcard' : (I.erase i_min).card < n := hcard ▸ Finset.card_erase_lt_of_mem i_min.2
+          rw [← hsum_w₁, ← Finset.sum_erase_add _ _ i_min.property, hw₁_imin, zero_smul, add_zero]
+        have hcard' : (I.erase i_min).card < n := hcard ▸ Finset.card_erase_lt_of_mem i_min.property
         have hsub' : ((I.erase i_min : Finset V) : Set V) ⊆ S :=
           (Finset.coe_subset.mpr (Finset.erase_subset (i_min : V) I)).trans hIS
         obtain ⟨J, w', hJI, hw'_pos, hli', hsum'⟩ :=
@@ -134,7 +139,7 @@ theorem exists_linearIndependent_pos_sum_of_mem_hull {V : Type*} [AddCommGroup V
   have hcard_le : J.card ≤ Module.finrank ℝ V := by
     simpa using hli_e.fintype_card_le_finrank
   refine ⟨J.card, hcard_le, fun i ↦ w' (e i), fun i ↦ (e i : V),
-    fun i ↦ hw'_pos (e i) (e i).2, fun i ↦ hf_sub (hJ_sub (e i).2), hli_e, ?_⟩
+    fun i ↦ hw'_pos (e i) (e i).property, fun i ↦ hf_sub (hJ_sub (e i).property), hli_e, ?_⟩
   have heq : ∑ i : Fin J.card, w' (e i) • ((e i : J) : V) = ∑ y ∈ J, w' y • y := by
     rw [← Finset.sum_attach (s := J)]
     exact Equiv.sum_comp e fun y : J ↦ w' y • (y : V)
@@ -476,7 +481,7 @@ theorem exists_linearMap_vanishing_subspace_pos_on_salient_cone {V : Type*} [Add
         simp only [Set.mem_preimage, SetLike.mem_coe] at hx ⊢
         have hsmul : e.symm (r • x) = (r : ℝ) • e.symm x := map_smul e.symm (r : ℝ) x
         rw [hsmul]
-        exact C.smul_mem r.2 hx
+        exact C.smul_mem r.val_nonneg hx
       isClosed' := hclosed.preimage e.symm.continuous }
   let W' : Submodule ℝ (EuclideanSpace ℝ (Fin (Module.finrank ℝ V))) :=
     W.comap e.symm.toLinearMap
@@ -633,7 +638,7 @@ theorem salient_hull_range_fstSqSndSq :
       exact ⟨sq_nonneg _, sq_nonneg _⟩
     | zero => exact ⟨le_rfl, le_rfl⟩
     | add x y _ _ hx hy => exact ⟨add_nonneg hx.1 hy.1, add_nonneg hx.2 hy.2⟩
-    | smul r x _ hx => exact ⟨mul_nonneg r.2 hx.1, mul_nonneg r.2 hx.2⟩
+    | smul r x _ hx => exact ⟨mul_nonneg r.val_nonneg hx.1, mul_nonneg r.val_nonneg hx.2⟩
   intro w hw hne hnw
   obtain ⟨h1, h2⟩ := hnonneg w hw
   obtain ⟨hn1, hn2⟩ := hnonneg (-w) hnw

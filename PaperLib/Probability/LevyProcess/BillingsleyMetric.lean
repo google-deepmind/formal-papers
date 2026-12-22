@@ -30,6 +30,11 @@ witnesses.
   `ProbabilityTheory.SkorokhodBillingsleyD01.dist_zero_const_one`,
   `ProbabilityTheory.skorokhodBillingsleyDist_indicator_quarter_half`,
   `ProbabilityTheory.not_hasLogSlopeBound_indicator_quarter_half`.
+
+## References
+
+* Fausto Colantoni, *Variance Gamma (non-local) equations*, arXiv:2210.09816 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,13 +136,13 @@ lemma HasLogSlopeBound.abs_sub_le {lam : TimeChange01} {c : ℝ}
     simp only [TimeChange01.map_zero, Set.Icc.coe_zero, sub_zero] at hlo hhi
     have hupper : (lam t : ℝ) - (t : ℝ) ≤ Real.exp c - 1 :=
       (by linarith : (lam t : ℝ) - (t : ℝ) ≤ (Real.exp c - 1) * (t : ℝ)).trans
-        (mul_le_of_le_one_right (sub_nonneg.mpr hexp_ge) t.2.2)
+        (mul_le_of_le_one_right (sub_nonneg.mpr hexp_ge) t.property.2)
     have hlower : (t : ℝ) - (lam t : ℝ) ≤ Real.exp c - 1 := by
       have hle1 : Real.exp (-c) ≤ 1 := Real.exp_le_one_iff.mpr (neg_nonpos.mpr h.1)
       have h1_sub : 1 - Real.exp (-c) = Real.exp (-c) * (Real.exp c - 1) := by
         rw [mul_sub, mul_one, ← Real.exp_add, neg_add_cancel, Real.exp_zero]
       have hprod : (1 - Real.exp (-c)) * (t : ℝ) ≤ Real.exp c - 1 :=
-        (mul_le_of_le_one_right (sub_nonneg.mpr hle1) t.2.2).trans
+        (mul_le_of_le_one_right (sub_nonneg.mpr hle1) t.property.2).trans
           (by rw [h1_sub]; exact mul_le_of_le_one_left (sub_nonneg.mpr hexp_ge) hle1)
       linarith
     exact abs_sub_le_iff.mpr ⟨hupper, hlower⟩
@@ -361,8 +366,8 @@ private lemma pwLinMap_slope_bounds {k : ℕ} {s t : Fin (k + 2) → ℝ}
     dsimp only [Δ]
     linarith [max_le_max (le_refl (s j.castSucc)) (min_le_min (le_refl (s j.succ)) hxy)]
   have hΔ_sum : ∑ j : Fin (k + 1), Δ j = (y : ℝ) - (x : ℝ) := by
-    simp only [Δ, Finset.sum_sub_distrib, sum_piece_increment_eq hs hs0 hs1 y.2,
-      sum_piece_increment_eq hs hs0 hs1 x.2]
+    simp only [Δ, Finset.sum_sub_distrib, sum_piece_increment_eq hs hs0 hs1 y.property,
+      sum_piece_increment_eq hs hs0 hs1 x.property]
   have hdiff : pwLinMap s t y - pwLinMap s t x =
       ∑ j : Fin (k + 1), (t j.succ - t j.castSucc) / (s j.succ - s j.castSucc) * Δ j := by
     simp only [pwLinMap, Δ, ← Finset.sum_sub_distrib]
@@ -407,7 +412,7 @@ private def timeChangeOfContinuousStrictMono (φ : I → ℝ) (hmem : ∀ t : I,
   let f : I → I := fun t ↦ ⟨φ t, hmem t⟩
   have hf_mono : StrictMono f := fun _ _ h ↦ hmono h
   have hf_surj : Function.Surjective f := fun y ↦ by
-    have hy : y.1 ∈ Icc (φ 0) (φ 1) := by rw [h0, h1]; exact y.2
+    have hy : y.val ∈ Icc (φ 0) (φ 1) := by rw [h0, h1]; exact y.property
     rcases intermediate_value_Icc (zero_le_one : (0 : I) ≤ 1) hcont.continuousOn hy with
       ⟨x, _, hx⟩
     exact ⟨x, Subtype.ext hx⟩
@@ -445,7 +450,7 @@ private def pwLinTimeChange {k : ℕ} {s t : Fin (k + 2) → ℝ} (hs : StrictMo
     | @insert j S hjS ih =>
       simp only [Finset.sum_insert hjS]
       exact (continuous_const.mul ((continuous_const.max
-        (continuous_const.min continuous_subtype_val)).sub continuous_const)).add ih
+        (continuous_const.min continuous_subtypeVal)).sub continuous_const)).add ih
   exact timeChangeOfContinuousStrictMono (fun x : I ↦ pwLinMap s t x) hmem h0 h1 hmono hcont
 
 private lemma pwLinTimeChange_apply {k : ℕ} {s t : Fin (k + 2) → ℝ} (hs : StrictMono s)
@@ -482,7 +487,7 @@ def skorokhodBillingsleyEquiv : SkorokhodBillingsleyD01 ≃ₜ SkorokhodD01 wher
   right_inv _ := rfl
   continuous_toFun := Metric.continuous_iff.mpr fun f ε hε ↦
     ⟨Real.log (1 + ε), Real.log_pos (by linarith), fun g hdist ↦
-      (skorokhodJ1Dist_le_exp_sub_one_billingsley g.1 f.1).trans_lt (by
+      (skorokhodJ1Dist_le_exp_sub_one_billingsley g.toSkorokhodD01 f.toSkorokhodD01).trans_lt (by
         have hexp : Real.exp (dist g f) < 1 + ε := by
           rw [← Real.exp_log (by linarith : 0 < 1 + ε)]
           exact Real.exp_lt_exp.mpr hdist
@@ -566,7 +571,7 @@ def skorokhodBillingsleyEquiv : SkorokhodBillingsleyD01 ≃ₜ SkorokhodD01 wher
             by_contra! hge
             have hm1 : sI m₀ = 1 := by rw [le_antisymm (Fin.le_last m₀) hge]; simp [sI, ht1]
             exact absurd (hm1 ▸ hm₀_le) (not_le.mpr hx1)
-          let j : Fin (k + 1) := ⟨m₀.1, hm₀_lt⟩
+          let j : Fin (k + 1) := ⟨m₀.val, hm₀_lt⟩
           have hcs : j.castSucc = m₀ := Fin.ext rfl
           have hx_ge : sI j.castSucc ≤ x := hcs.symm ▸ hm₀_le
           have hx_lt : x < sI j.succ := by
@@ -728,7 +733,7 @@ instance SkorokhodBillingsleyD01.instCompleteSpace : CompleteSpace SkorokhodBill
   have hφ_tc_ex : ∀ k : ℕ, ∃ ψ : TimeChange01,
       (∀ t : I, (ψ t : ℝ) = φVal k t) ∧ HasLogSlopeBound ψ ((1 / 2 : ℝ) ^ (k + 1)) := fun k ↦ by
     have hmem : ∀ t : I, φVal k t ∈ I := fun t ↦
-      isClosed_Icc.mem_of_tendsto (hφVal k t) (Eventually.of_forall fun n ↦ (tcProd k n t).2)
+      isClosed_Icc.mem_of_tendsto (hφVal k t) (Eventually.of_forall fun n ↦ (tcProd k n t).property)
     have h0 : φVal k 0 = 0 := tendsto_nhds_unique (hφVal k 0) (by simp [tcProd])
     have h1 : φVal k 1 = 1 := tendsto_nhds_unique (hφVal k 1) (by simp [tcProd])
     have hsl : ∀ ⦃s t : I⦄, s < t →
@@ -770,7 +775,7 @@ instance SkorokhodBillingsleyD01.instCompleteSpace : CompleteSpace SkorokhodBill
       simp_rw [htc_shift k, TimeChange01.mul_apply]
       have hsub : Tendsto (fun n ↦ tcProd (k + 1) n t) atTop (𝓝 (φTc (k + 1) t)) :=
         tendsto_subtype_rng.mpr (by simpa [hφTc_eq] using hφVal (k + 1) t)
-      exact (continuous_subtype_val.comp (μ k).continuous).continuousAt.tendsto.comp hsub
+      exact (continuous_subtypeVal.comp (μ k).continuous).continuousAt.tendsto.comp hsub
     exact tendsto_nhds_unique htend1 htend2
   let h : ℕ → SkorokhodD01 :=
     fun k ↦ ⟨fun t ↦ g k (φTc k t), (φTc k).isCadlagOnIcc_comp (g k).isCadlag⟩
@@ -846,13 +851,13 @@ lemma isCadlagOnIcc_indicator_Ici (a : ℝ) :
   · by_cases ht : a ≤ (t : ℝ) <;> simp only [ht, ↓reduceIte] <;> refine tendsto_const_nhds.congr' ?_
     · filter_upwards [self_mem_nhdsWithin] with s hs
       simp only [ht.trans (show (t : ℝ) < (s : ℝ) from hs).le, ↓reduceIte]
-    · filter_upwards [nhdsWithin_le_nhds ((isOpen_lt continuous_subtype_val
+    · filter_upwards [nhdsWithin_le_nhds ((isOpen_lt continuous_subtypeVal
         continuous_const).mem_nhds (not_le.mp ht))] with s hs
       simp only [not_le_of_gt hs, ↓reduceIte]
   · by_cases ht : a < (t : ℝ)
     · refine ⟨1, tendsto_const_nhds.congr' ?_⟩
       filter_upwards [nhdsWithin_le_nhds ((isOpen_lt continuous_const
-        continuous_subtype_val).mem_nhds ht)] with s hs
+        continuous_subtypeVal).mem_nhds ht)] with s hs
       simp only [le_of_lt hs, ↓reduceIte]
     · refine ⟨0, tendsto_const_nhds.congr' ?_⟩
       filter_upwards [self_mem_nhdsWithin] with s hs
@@ -872,13 +877,13 @@ theorem SkorokhodBillingsleyD01.dist_zero_const_one :
 `1_{[1/4, 1]}` has exact Billingsley distance `log 2` (`< 1`). -/
 theorem skorokhodBillingsleyDist_indicator_quarter_half :
     skorokhodBillingsleyDist
-      ⟨fun t : I ↦ if (1 / 2 : ℝ) ≤ t.1 then 1 else 0, isCadlagOnIcc_indicator_Ici (1 / 2)⟩
-      ⟨fun t : I ↦ if (1 / 4 : ℝ) ≤ t.1 then 1 else 0, isCadlagOnIcc_indicator_Ici (1 / 4)⟩ =
+      ⟨fun t : I ↦ if (1 / 2 : ℝ) ≤ t.val then 1 else 0, isCadlagOnIcc_indicator_Ici (1 / 2)⟩
+      ⟨fun t : I ↦ if (1 / 4 : ℝ) ≤ t.val then 1 else 0, isCadlagOnIcc_indicator_Ici (1 / 4)⟩ =
       Real.log 2 := by
   let f : SkorokhodD01 :=
-    ⟨fun t : I ↦ if (1 / 2 : ℝ) ≤ t.1 then 1 else 0, isCadlagOnIcc_indicator_Ici (1 / 2)⟩
+    ⟨fun t : I ↦ if (1 / 2 : ℝ) ≤ t.val then 1 else 0, isCadlagOnIcc_indicator_Ici (1 / 2)⟩
   let g : SkorokhodD01 :=
-    ⟨fun t : I ↦ if (1 / 4 : ℝ) ≤ t.1 then 1 else 0, isCadlagOnIcc_indicator_Ici (1 / 4)⟩
+    ⟨fun t : I ↦ if (1 / 4 : ℝ) ≤ t.val then 1 else 0, isCadlagOnIcc_indicator_Ici (1 / 4)⟩
   let s : Fin 3 → ℝ := ![0, 1 / 4, 1]
   let t : Fin 3 → ℝ := ![0, 1 / 2, 1]
   have hs : StrictMono s := Fin.strictMono_iff_lt_succ.mpr fun j ↦ by fin_cases j <;> norm_num [s]

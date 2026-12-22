@@ -77,7 +77,8 @@ theorem of_def (x : X) :
 @[simp, grind =]
 theorem coeff_of [DecidableEq X] (x : X) (w : FreeSemigroup X) :
     (of (R := R) x).coeff w = if FreeSemigroup.of x = w then 1 else 0 := by
-  simp [of_def, MonoidAlgebra.coeff_single, Finsupp.single_apply]
+  simp only [of_def, MonoidAlgebra.coeff_single, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 @[simp, grind =]
 theorem coeff_of_self (x : X) :
@@ -503,9 +504,9 @@ theorem isPI_of_nonUnitalCommRing {R A : Type*} [CommRing R] [NonUnitalCommRing 
       NonUnitalFreeAlgebra.of 1 * NonUnitalFreeAlgebra.of 0
   have hword : c.coeff (FreeSemigroup.of 0 * FreeSemigroup.of 1) = 1 := by
     simp only [c, NonUnitalFreeAlgebra.of_def, MonoidAlgebra.single_mul_single, one_mul,
-      MonoidAlgebra.coeff_sub, Finsupp.sub_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-    have hne : FreeSemigroup.of (1 : Fin 2) * FreeSemigroup.of 0 ≠
-        FreeSemigroup.of (0 : Fin 2) * FreeSemigroup.of 1 := by
+      MonoidAlgebra.coeff_sub, sub_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply]
+    have hne : FreeSemigroup.of (0 : Fin 2) * FreeSemigroup.of 1 ≠
+        FreeSemigroup.of (1 : Fin 2) * FreeSemigroup.of 0 := by
       intro h
       have hhd := congrArg FreeSemigroup.head h
       exact absurd hhd (by decide)
@@ -582,11 +583,11 @@ variable {X Y : Type*}
 /-- The nonempty word `v 0 * v 1 * ⋯ * v (n - 1)` in `FreeSemigroup X` built from a tuple
 `v : Fin n → X` for `0 < n`. -/
 def ofFin {n : ℕ} (hn : 0 < n) (v : Fin n → X) : FreeSemigroup X :=
-  ⟨v ⟨0, hn⟩, List.ofFn fun i : Fin (n - 1) ↦ v ⟨i.1 + 1, by omega⟩⟩
+  ⟨v ⟨0, hn⟩, List.ofFn fun i : Fin (n - 1) ↦ v ⟨i.val + 1, by omega⟩⟩
 
 /-- Definitional formula for `FreeSemigroup.ofFin`. -/
 theorem ofFin_def {n : ℕ} (hn : 0 < n) (v : Fin n → X) :
-    ofFin hn v = ⟨v ⟨0, hn⟩, List.ofFn fun i : Fin (n - 1) ↦ v ⟨i.1 + 1, by omega⟩⟩ := rfl
+    ofFin hn v = ⟨v ⟨0, hn⟩, List.ofFn fun i : Fin (n - 1) ↦ v ⟨i.val + 1, by omega⟩⟩ := rfl
 
 @[simp]
 theorem ofFin_one (v : Fin 1 → X) :
@@ -612,7 +613,7 @@ theorem ofFin_injective {n : ℕ} (hn : 0 < n) :
   have hlist : List.ofFn v₁ = List.ofFn v₂ := by
     simpa [toFreeMonoid_ofFin] using congrArg (FreeMonoid.toList ∘ toFreeMonoid) h
   ext i
-  simpa using congrArg (fun l : List X ↦ l[i.1]?) hlist
+  simpa using congrArg (fun l : List X ↦ l[i.val]?) hlist
 
 @[simp]
 theorem ofFin_inj {n : ℕ} (hn : 0 < n) {v₁ v₂ : Fin n → X} :
@@ -716,7 +717,8 @@ theorem permMonomial_def {R : Type*} [CommSemiring R] {n : ℕ} (hn : 0 < n)
 theorem coeff_permMonomial {R : Type*} [CommSemiring R] {n : ℕ} (hn : 0 < n)
     (σ : Equiv.Perm (Fin n)) (w : FreeSemigroup (Fin n)) :
     (permMonomial (R := R) hn σ).coeff w = if permWord hn σ = w then 1 else 0 := by
-  simp [permMonomial_def, MonoidAlgebra.coeff_single, Finsupp.single_apply]
+  simp only [permMonomial_def, MonoidAlgebra.coeff_single, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 @[grind =]
 theorem coeff_permMonomial_permWord {R : Type*} [CommSemiring R] {n : ℕ} (hn : 0 < n)
@@ -726,7 +728,7 @@ theorem coeff_permMonomial_permWord {R : Type*} [CommSemiring R] {n : ℕ} (hn :
 theorem coeff_sum_permMonomial {R : Type*} [CommSemiring R] {n : ℕ} (hn : 0 < n)
     (c : Equiv.Perm (Fin n) → R) (σ : Equiv.Perm (Fin n)) :
     (∑ τ : Equiv.Perm (Fin n), c τ • permMonomial (R := R) hn τ).coeff (permWord hn σ) = c σ := by
-  rw [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  rw [MonoidAlgebra.coeff_sum, sum_apply,
     Finset.sum_eq_single σ (fun τ _ hτσ ↦ by simp [MonoidAlgebra.coeff_smul, hτσ])
       (fun hσ ↦ absurd (Finset.mem_univ σ) hσ)]
   simp
@@ -787,10 +789,10 @@ theorem mem_multilinearSubmodule_iff {R : Type*} [CommSemiring R] {n : ℕ} (hn 
       (fun hτ ↦ absurd (Finset.mem_univ τ) hτ)]
     simp
   · intro g₁ g₂ _ _ hg₁ hg₂
-    simp [MonoidAlgebra.coeff_add, Finsupp.add_apply, add_smul, Finset.sum_add_distrib,
+    simp [MonoidAlgebra.coeff_add, add_apply, add_smul, Finset.sum_add_distrib,
       ← hg₁, ← hg₂]
   · intro r g _ hg
-    simp [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, mul_smul, ← Finset.smul_sum, ← hg]
+    simp [MonoidAlgebra.coeff_smul, smul_apply, mul_smul, ← Finset.smul_sum, ← hg]
   · rw [hf]
     exact Submodule.sum_mem _ fun σ _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨σ, rfl⟩)
 
@@ -800,7 +802,7 @@ theorem coeff_eq_zero_of_mem_multilinearSubmodule {R : Type*} [CommSemiring R] {
     (hn : 0 < n) {f : NonUnitalFreeAlgebra R (Fin n)} (hf : f ∈ multilinearSubmodule R n)
     {w : FreeSemigroup (Fin n)} (hw : ∀ σ : Equiv.Perm (Fin n), w ≠ permWord hn σ) :
     f.coeff w = 0 := by
-  rw [(mem_multilinearSubmodule_iff hn).mp hf, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [(mem_multilinearSubmodule_iff hn).mp hf, MonoidAlgebra.coeff_sum, sum_apply]
   exact Finset.sum_eq_zero fun σ _ ↦ by simp [MonoidAlgebra.coeff_smul, Ne.symm (hw σ)]
 
 /-- Canonical `R`-basis of `multilinearSubmodule R n` indexed by `Equiv.Perm (Fin n)` for
@@ -808,7 +810,7 @@ theorem coeff_eq_zero_of_mem_multilinearSubmodule {R : Type*} [CommSemiring R] {
 noncomputable def multilinearBasis (R : Type*) [CommSemiring R] {n : ℕ} (hn : 0 < n) :
     Module.Basis (Equiv.Perm (Fin n)) R (multilinearSubmodule R n) :=
   Module.Basis.ofRepr
-    { toFun := fun f ↦ Finsupp.equivFunOnFinite.symm fun σ ↦ f.1.coeff (permWord hn σ)
+    { toFun := fun f ↦ Finsupp.equivFunOnFinite.symm fun σ ↦ f.val.coeff (permWord hn σ)
       invFun := fun c ↦
         ⟨∑ σ : Equiv.Perm (Fin n), c σ • permMonomial hn σ,
           Submodule.sum_mem _ fun σ _ ↦
@@ -832,7 +834,7 @@ theorem coe_multilinearBasis_apply {R : Type*} [CommSemiring R] {n : ℕ} (hn : 
 @[simp]
 theorem multilinearBasis_repr_apply {R : Type*} [CommSemiring R] {n : ℕ} (hn : 0 < n)
     (f : multilinearSubmodule R n) (σ : Equiv.Perm (Fin n)) :
-    (multilinearBasis R hn).repr f σ = f.1.coeff (permWord hn σ) := rfl
+    (multilinearBasis R hn).repr f σ = f.val.coeff (permWord hn σ) := rfl
 
 instance instModuleFreeMultilinearSubmodule (R : Type*) [CommSemiring R] (n : ℕ) :
     Module.Free R (multilinearSubmodule R n) := by
@@ -938,7 +940,8 @@ free associative algebra `NonUnitalFreeAlgebra R ℕ` is not a non-unital `PI`-a
 theorem not_isPI_nonUnitalFreeAlgebra {R : Type*} [CommSemiring R] [Nontrivial R] :
     ¬ IsPI R (NonUnitalFreeAlgebra R ℕ) := by
   rintro ⟨d, f, ⟨w₀, hw₀⟩, hsat⟩
-  have heval : NonUnitalFreeAlgebra.eval (fun i : Fin d ↦ NonUnitalFreeAlgebra.of (R := R) i.1) f =
+  have heval : NonUnitalFreeAlgebra.eval (fun i : Fin d ↦ NonUnitalFreeAlgebra.of (R :=
+      R) i.val) f =
       0 := hsat _
   have hren : NonUnitalFreeAlgebra.rename (Fin.val : Fin d → ℕ) f = 0 := heval
   have h0 : f.coeff w₀ = 0 := by
@@ -976,12 +979,12 @@ theorem codim_rat_eq_one {n : ℕ} (hn : 0 < n) : codim ℚ ℚ n = 1 := by
     have hm : (m : NonUnitalFreeAlgebra ℚ (Fin n)) =
         ∑ σ : Equiv.Perm (Fin n), (m : NonUnitalFreeAlgebra ℚ (Fin n)).coeff
           (NonUnitalFreeAlgebra.permWord hn σ) • NonUnitalFreeAlgebra.permMonomial hn σ :=
-      (NonUnitalFreeAlgebra.mem_multilinearSubmodule_iff hn).mp m.2
+      (NonUnitalFreeAlgebra.mem_multilinearSubmodule_iff hn).mp m.property
     let c : ℚ := ∑ σ : Equiv.Perm (Fin n), (m : NonUnitalFreeAlgebra ℚ (Fin n)).coeff
       (NonUnitalFreeAlgebra.permWord hn σ)
     have hdiff_mem : m - c • m₁ ∈ K := by
-      change (m : NonUnitalFreeAlgebra ℚ (Fin n)) - c • m₁.1 ∈ ordinaryTIdeal ℚ ℚ (Fin n)
-      have hsum_eq : (m : NonUnitalFreeAlgebra ℚ (Fin n)) - c • m₁.1 =
+      change (m : NonUnitalFreeAlgebra ℚ (Fin n)) - c • m₁.val ∈ ordinaryTIdeal ℚ ℚ (Fin n)
+      have hsum_eq : (m : NonUnitalFreeAlgebra ℚ (Fin n)) - c • m₁.val =
           ∑ σ : Equiv.Perm (Fin n), (m : NonUnitalFreeAlgebra ℚ (Fin n)).coeff
             (NonUnitalFreeAlgebra.permWord hn σ) •
             (NonUnitalFreeAlgebra.permMonomial (R := ℚ) hn σ -
@@ -1026,7 +1029,7 @@ theorem codim_nonUnitalFreeAlgebra_eq_factorial (F : Type*) [Field F] {n : ℕ} 
       hm
     have hren : NonUnitalFreeAlgebra.rename (Fin.val : Fin n → ℕ)
         (m : NonUnitalFreeAlgebra F (Fin n)) = 0 :=
-      hsat (fun i ↦ NonUnitalFreeAlgebra.of i.1)
+      hsat (fun i ↦ NonUnitalFreeAlgebra.of i.val)
     apply Subtype.ext; ext w
     rw [← NonUnitalFreeAlgebra.coeff_rename_of_injective Fin.val_injective
       (m : NonUnitalFreeAlgebra F (Fin n)) w, hren]

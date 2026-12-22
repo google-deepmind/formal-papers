@@ -43,14 +43,14 @@ theorem isCoordLattice_malcevStructConst {s d : ℕ} {G : Type*} [Group G] [Metr
     IsCoordLattice (malcevStructConst X) := by
   constructor
   · intro x y r
-    have hx : malcevCoordInv X (fun i ↦ (x i : ℝ)) ∈ Γ := (malcevIntEquiv hX x).2
-    have hy : malcevCoordInv X (fun i ↦ (y i : ℝ)) ∈ Γ := (malcevIntEquiv hX y).2
+    have hx : malcevCoordInv X (fun i ↦ (x i : ℝ)) ∈ Γ := (malcevIntEquiv hX x).property
+    have hy : malcevCoordInv X (fun i ↦ (y i : ℝ)) ∈ Γ := (malcevIntEquiv hX y).property
     have hmul : malcevCoordInv X
         (malcevMul (malcevStructConst X) (fun i ↦ (x i : ℝ)) (fun i ↦ (y i : ℝ))) ∈ Γ := by
       rw [malcevCoordInv_malcevMul X hstrict]; exact Γ.mul_mem hx hy
     simpa only [malcevPsi_malcevCoordInv hX] using (malcevPsi_mem_lattice_iff hX _).mp hmul r
   · intro x r
-    have hx : malcevCoordInv X (fun i ↦ (x i : ℝ)) ∈ Γ := (malcevIntEquiv hX x).2
+    have hx : malcevCoordInv X (fun i ↦ (x i : ℝ)) ∈ Γ := (malcevIntEquiv hX x).property
     have hinv : malcevCoordInv X (malcevInv (malcevStructConst X) (fun i ↦ (x i : ℝ))) ∈ Γ := by
       rw [malcevCoordInv_malcevInv X hstrict]; exact Γ.inv_mem hx
     simpa only [malcevPsi_malcevCoordInv hX] using (malcevPsi_mem_lattice_iff hX _).mp hinv r
@@ -326,9 +326,12 @@ theorem qualitative_leibman_of_singleScale_dichotomy
     rw [Metric.tendsto_atTop]
     intro ε hε
     let _ : Γ.IsNilmanifoldLattice s := hX.2.2.2.2.2.2.2.1
-    have hΓ_closed : IsClosed (Γ : Set G) := Subgroup.IsUniformLattice.isClosed Γ
+    have
+      hΓ_closed
+      : IsClosed (Γ : Set G) := _root_.Subgroup.IsUniformLattice.isClosed Γ
     let _ : CompactSpace (G ⧸ Γ) :=
-      (Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient Γ).2
+      (_root_.Subgroup.IsUniformLattice.t2Space_and_compactSpace_quotient
+        Γ).2
     have hinv := hX.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
     obtain ⟨Ψ, hΨ_cont, hΨ_lip, hΦΨ⟩ :=
       exists_isCosetLipschitz_uniform_approx hinv hΓ_closed ⟨Φ, hΦ_cont⟩

@@ -14,7 +14,10 @@ import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Closed Quadratic Forms and Symmetric Contraction Semigroups
@@ -51,6 +54,12 @@ uniform Yosida approximation error bounds on `R₁²(H)`, under standard Lean ax
   `Variational.ClosedQuadraticForm.norm_exp_yosidaApproximation_sub_semigroup_le`:
   generation of the symmetric contraction semigroup via Lumer–Phillips/Yosida limits,
   identification of its Dirichlet form, and quantitative Yosida convergence on `R₁²(H)`.
+
+## References
+
+* Mario Ayala, Nicolas Dirr, Grigorios A. Pavliotis, Johannes Zimmer, *Reversibility, covariance
+  and coarse-graining for Langevin dynamics: On the choice of multiplicative noise*,
+  arXiv:2511.03347 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -901,8 +910,8 @@ theorem isResolventAt_generator (Q : ClosedQuadraticForm H)
 
 theorem mem_resolventSet_generator (Q : ClosedQuadraticForm H)
     (hdense : Dense (Q.domain : Set H)) {α : ℝ} (hα : 0 < α) :
-    α ∈ LinearPMap.resolventSet (Q.generator hdense) :=
-  (Q.isResolventAt_generator hdense hα).mem_resolventSet
+    α ∈ LinearPMap.continuousResolventSet (Q.generator hdense) :=
+  (Q.isResolventAt_generator hdense hα).mem_continuousResolventSet
 
 theorem generator_resolvent_eq (Q : ClosedQuadraticForm H)
     (hdense : Dense (Q.domain : Set H)) {α : ℝ} (hα : 0 < α) :
@@ -1315,7 +1324,7 @@ theorem norm_exp_yosidaApproximation_sub_semigroup_le (Q : ClosedQuadraticForm H
       _ = 4 * ‖y‖ := by ring
   have hYosida_err : ∀ {κ : ℝ} (hκ : 0 < κ),
       ‖LinearPMap.yosidaApproximation A κ x - Ax‖ ≤ (4 / κ) * ‖y‖ := fun {κ} hκ ↦ by
-    have hres := hA.mem_resolventSet hκ
+    have hres := hA.mem_continuousResolventSet hκ
     have h1 := LinearPMap.yosidaApproximation_apply_eq_smul_resolvent_apply hres ⟨x, hx_dom⟩
     have h2 := LinearPMap.smul_sub_apply_resolvent hres Ax
     have h3 : LinearPMap.resolvent A κ AAx = A ⟨LinearPMap.resolvent A κ Ax,
@@ -1336,11 +1345,12 @@ theorem norm_exp_yosidaApproximation_sub_semigroup_le (Q : ClosedQuadraticForm H
         (4 * t / μ + 4 * t / ν) * ‖y‖ := fun {ν} hν ↦ by
     have hduh := TauCeti.Semigroups.norm_exp_smul_sub_exp_smul_apply_le_of_commute
       (LinearPMap.yosidaApproximation A μ) (LinearPMap.yosidaApproximation A ν)
-      (LinearPMap.yosidaApproximation_comm (hA.mem_resolventSet hμ) (hA.mem_resolventSet hν))
+      (LinearPMap.yosidaApproximation_comm
+        (hA.mem_continuousResolventSet hμ) (hA.mem_continuousResolventSet hν))
       (fun _ hs ↦ TauCeti.Semigroups.norm_exp_smul_yosidaApproximation_le_one
-        (hA.mul_norm_resolvent_le_one hμ) hμ hs)
+        (hA.mul_norm_resolvent_le_one hμ) hμ hs.1)
       (fun _ hs ↦ TauCeti.Semigroups.norm_exp_smul_yosidaApproximation_le_one
-        (hA.mul_norm_resolvent_le_one hν) hν hs) ht x
+        (hA.mul_norm_resolvent_le_one hν) hν hs.1) ht x
     rw [one_mul, one_mul] at hduh
     have hA_diff : ‖(LinearPMap.yosidaApproximation A μ - LinearPMap.yosidaApproximation A ν) x‖ ≤
         (4 / μ + 4 / ν) * ‖y‖ := by

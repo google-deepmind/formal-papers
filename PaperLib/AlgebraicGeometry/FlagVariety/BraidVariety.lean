@@ -17,6 +17,11 @@ import Mathlib.Tactic.Ring
 
 Elementary type-$A$ braid matrices, affine braid varieties, and right-to-left Positive
 Distinguished Subexpressions (PDS) with Case A / Case B decomposition.
+
+## References
+
+* Soyeon Kim, *Cluster automorphism group of braid varieties*, arXiv:2505.14889 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -234,8 +239,9 @@ theorem mem_braidVarietyPoints_iff_eval_ideal {k R : Type*} [CommRing k] [CommRi
     (braidVarietyMatrix n β σ (MvPolynomial.X (R := k)) : GL (Fin n) _)
   rw [show (∀ p ∈ Ideal.span { p | ∃ (r c : Fin n), c < r ∧ p = M r c }, MvPolynomial.aeval z p = 0)
       ↔ ∀ r c, c < r → MvPolynomial.aeval z (M r c) = 0 from
-    ⟨fun h r c hcr ↦ h _ (Ideal.subset_span ⟨r, c, hcr, rfl⟩), fun h p hp ↦ (Ideal.span_le.mpr
-      (by rintro _ ⟨r, c, hcr, rfl⟩; exact h r c hcr) : _ ≤ RingHom.ker (MvPolynomial.aeval z)) hp⟩]
+    ⟨fun h r c hcr ↦ h _ (Ideal.subset_span ⟨r, c, hcr, rfl⟩), fun h p hp ↦
+      RingHom.mem_ker.mp (Ideal.span_le (I := RingHom.ker (MvPolynomial.aeval (R := k) z).toRingHom)
+        |>.mpr (by rintro _ ⟨r, c, hcr, rfl⟩; exact RingHom.mem_ker.mpr (h r c hcr)) hp)⟩]
   refine forall_congr' fun r ↦ forall_congr' fun c ↦ imp_congr_right fun _ ↦ ?_
   have hm := map_braidVarietyMatrix (MvPolynomial.aeval (R := k) z).toRingHom β σ MvPolynomial.X
   rw [show ((MvPolynomial.aeval (R := k) z).toRingHom ∘ MvPolynomial.X) = z by ext p; simp] at hm
@@ -247,8 +253,8 @@ theorem mem_braidVarietyPoints_iff_eval_ideal {k R : Type*} [CommRing k] [CommRi
 noncomputable def braidVarietyPointsEquivAlgHom (k R : Type*) [CommRing k] [CommRing R]
     [Algebra k R] {n : ℕ} (β σ : List (Fin (n - 1))) :
     braidVarietyPoints k R β σ ≃ (braidVarietyCoordRing k β σ →ₐ[k] R) where
-  toFun z := Ideal.Quotient.liftₐ (braidVarietyIdeal k β σ) (MvPolynomial.aeval z.1)
-    (fun _ hp ↦ mem_braidVarietyPoints_iff_eval_ideal.mp z.2 _ hp)
+  toFun z := Ideal.Quotient.liftₐ (braidVarietyIdeal k β σ) (MvPolynomial.aeval z.val)
+    (fun _ hp ↦ mem_braidVarietyPoints_iff_eval_ideal.mp z.property _ hp)
   invFun φ := ⟨fun p ↦ φ (Ideal.Quotient.mkₐ k _ (MvPolynomial.X p)),
     mem_braidVarietyPoints_iff_eval_ideal.mpr fun p hp ↦ by
       rw [show MvPolynomial.aeval (fun q ↦ φ (Ideal.Quotient.mkₐ k _ (MvPolynomial.X q))) =
@@ -262,11 +268,11 @@ noncomputable def braidVarietyPointsEquivAlgHom (k R : Type*) [CommRing k] [Comm
 @[simp] theorem braidVarietyPointsEquivAlgHom_apply_mk (k R : Type*) [CommRing k] [CommRing R]
     [Algebra k R] {n : ℕ} (β σ : List (Fin (n - 1))) (z : braidVarietyPoints k R β σ)
     (p : MvPolynomial (Fin (β.length + σ.length)) k) : braidVarietyPointsEquivAlgHom k R β σ z
-      (Ideal.Quotient.mk _ p) = MvPolynomial.aeval z.1 p := by rfl
+      (Ideal.Quotient.mk _ p) = MvPolynomial.aeval z.val p := by rfl
 
 @[simp] theorem braidVarietyPointsEquivAlgHom_symm_apply (k R : Type*) [CommRing k] [CommRing R]
     [Algebra k R] {n : ℕ} (β σ : List (Fin (n - 1))) (φ : braidVarietyCoordRing k β σ →ₐ[k] R)
-    (p : Fin (β.length + σ.length)) : ((braidVarietyPointsEquivAlgHom k R β σ).symm φ).1 p =
+    (p : Fin (β.length + σ.length)) : ((braidVarietyPointsEquivAlgHom k R β σ).symm φ).val p =
       φ (Ideal.Quotient.mk _ (MvPolynomial.X p)) := by rfl
 
 end BraidVarietyDef

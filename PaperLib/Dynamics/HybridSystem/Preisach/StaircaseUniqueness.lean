@@ -38,6 +38,11 @@ Preisach alternating extremum stack:
 - `Dynamics.ExtremumStack.canonicalWord`, `Dynamics.ExtremumStack.canonicalWord_def`,
   `Dynamics.ExtremumStack.canonicalWord_singleton`, `Dynamics.extremumStack_canonicalWord`,
   `Dynamics.surjective_extremumStack`: canonical alternating word right inverse and surjectivity.
+
+## References
+
+* Piotr Frydrych, *The Preisach Extremum Stack is a Shannon-Minimal Sufficient Statistic for
+  Rate-Independent Functionals*, arXiv:2606.04784 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -295,7 +300,7 @@ private lemma sSup_activeDom_eq_currentLevel (s : ExtremumStack ℝ)
     by_contra hle
     exact hne (eq_singleton_zero_of_topMax_le_zero s hs (not_lt.mp hle))
   have hne_dom : (activeDom s).Nonempty :=
-    Set.nonempty_iff_ne_empty.mpr (mt (activeDom_empty_iff s hs).mp hne)
+    Set.ne_empty_iff_nonempty.mp (mt (activeDom_empty_iff s hs).mp hne)
   have hbdd : BddAbove (activeDom s) := ⟨1, fun _ hβ ↦ hβ.1.2⟩
   refine le_antisymm (csSup_le hne_dom fun β hβ ↦ ?_) ?_
   · rcases hβ with ⟨_, α, _, hin⟩
@@ -742,9 +747,10 @@ def equivValidFinset (α : Type*) [LinearOrder α] :
   toFun s := ⟨s.pairs.toFinset, by
     rw [sort_toFinset_pairs_eq s]
     exact ⟨s.nonempty, s.chain_fst, s.chain_snd, s.last_le⟩⟩
-  invFun S := ⟨S.1.sort (stackPairRel (α := α)), S.2.1, S.2.2.1, S.2.2.2.1, S.2.2.2.2⟩
+  invFun S := ⟨S.val.sort (stackPairRel (α := α)),
+    S.property.1, S.property.2.1, S.property.2.2.1, S.property.2.2.2⟩
   left_inv s := ExtremumStack.ext (sort_toFinset_pairs_eq s)
-  right_inv S := Subtype.ext (Finset.sort_toFinset S.1 (stackPairRel (α := α)))
+  right_inv S := Subtype.ext (Finset.sort_toFinset S.val (stackPairRel (α := α)))
 
 instance {α : Type*} [LinearOrder α] [Fintype α] : Fintype (ExtremumStack α) :=
   Fintype.ofEquiv _ (equivValidFinset α).symm

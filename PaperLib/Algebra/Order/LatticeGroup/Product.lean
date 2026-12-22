@@ -34,6 +34,10 @@ group structure, distinguished strong order unit (`AddSubgroup.boundedPiUnit`), 
   `LexLatticeProd.inrHom`, `LexLatticeProd.range_inrHom_eq_ker_fstHom`,
   `LexLatticeProd.isStrongOrderUnit_mk_of_pos`, `LexLatticeProd.isStrongOrderUnit_mk_iff`:
   lexicographic $\ell$-group extensions and strong order unit criteria.
+
+## References
+
+* Jean B. Nganou, *MV-frames*, arXiv:2405.03604 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -193,13 +197,13 @@ theorem inf_mem_boundedPi {u x y : ∀ i, G i} (hx : x ∈ boundedPi u)
 
 /-- Coordinatewise lattice structure on `AddSubgroup.boundedPi u`. -/
 instance instLatticeBoundedPi (u : ∀ i, G i) : Lattice (boundedPi u) where
-  sup a b := ⟨a.1 ⊔ b.1, sup_mem_boundedPi a.2 b.2⟩
-  inf a b := ⟨a.1 ⊓ b.1, inf_mem_boundedPi a.2 b.2⟩
-  le_sup_left a b := le_sup_left (a := a.1) (b := b.1)
-  le_sup_right a b := le_sup_right (a := a.1) (b := b.1)
+  sup a b := ⟨a.val ⊔ b.val, sup_mem_boundedPi a.property b.property⟩
+  inf a b := ⟨a.val ⊓ b.val, inf_mem_boundedPi a.property b.property⟩
+  le_sup_left a b := le_sup_left (a := a.val) (b := b.val)
+  le_sup_right a b := le_sup_right (a := a.val) (b := b.val)
   sup_le _ _ _ h1 h2 i := sup_le (h1 i) (h2 i)
-  inf_le_left a b := inf_le_left (a := a.1) (b := b.1)
-  inf_le_right a b := inf_le_right (a := a.1) (b := b.1)
+  inf_le_left a b := inf_le_left (a := a.val) (b := b.val)
+  inf_le_right a b := inf_le_right (a := a.val) (b := b.val)
   le_inf _ _ _ h1 h2 i := le_inf (h1 i) (h2 i)
 
 /-- Coercion of a binary supremum in `AddSubgroup.boundedPi u` to `∀ i, G i`. -/
@@ -212,11 +216,11 @@ instance instLatticeBoundedPi (u : ∀ i, G i) : Lattice (boundedPi u) where
 
 /-- Left translation monotonicity on `AddSubgroup.boundedPi u`. -/
 instance instAddLeftMonoBoundedPi (u : ∀ i, G i) : AddLeftMono (boundedPi u) where
-  elim a _ _ h i := add_le_add_right (h i) (a.1 i)
+  elim a _ _ h i := add_le_add_right (h i) (a.val i)
 
 /-- Right translation monotonicity on `AddSubgroup.boundedPi u`. -/
 instance instAddRightMonoBoundedPi (u : ∀ i, G i) : AddRightMono (boundedPi u) where
-  elim a _ _ h i := add_le_add_left (h i) (a.1 i)
+  elim a _ _ h i := add_le_add_left (h i) (a.val i)
 
 /-- Subtype inclusion `AddSubgroup.boundedPi u → ∀ i, G i` as a `LatticeAddMonoidHom`. -/
 def boundedPiSubtypeHom (u : ∀ i, G i) : LatticeAddMonoidHom (boundedPi u) (∀ i, G i) :=
@@ -245,7 +249,7 @@ def boundedPiUnit {u : ∀ i, G i} (hu : ∀ i, 0 ≤ u i) : boundedPi u :=
 /-- `AddSubgroup.boundedPiUnit hu` is a strong order unit of `AddSubgroup.boundedPi u`. -/
 theorem isStrongOrderUnit_boundedPiUnit {u : ∀ i, G i} (hu : ∀ i, 0 ≤ u i) :
     Order.IsStrongOrderUnit (boundedPiUnit hu) :=
-  ⟨hu, fun x ↦ let ⟨n, hn⟩ := x.2; ⟨n, fun i ↦ hn i⟩⟩
+  ⟨hu, fun x ↦ let ⟨n, hn⟩ := x.property; ⟨n, fun i ↦ hn i⟩⟩
 
 /-- Universal lift into `AddSubgroup.boundedPi u` of a family of unital `LatticeAddMonoidHom`s out
 of `(K, v)` with strong order unit `v`. -/

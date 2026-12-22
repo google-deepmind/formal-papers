@@ -84,6 +84,8 @@ All results are proved under standard Lean axioms.
   *European J. Appl. Math.* 4 (1993), 1–38, DOI `10.1017/s0956792500000966`.
 * G. Derfel and A. Iserles, "The Pantograph Equation in the Complex Plane",
   *J. Math. Anal. Appl.* 213 (1997), 117–132, DOI `10.1006/jmaa.1997.5483`.
+* Asaf Shapira, Mykhaylo Tyomkyn, *Quasirandom Graphs and the Pantograph Equation*,
+  arXiv:2101.08173 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

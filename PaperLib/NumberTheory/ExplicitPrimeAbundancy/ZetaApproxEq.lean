@@ -549,7 +549,7 @@ private lemma integral_comp_abs_eq_two_mul_Ioi {g : ℝ → ℝ}
 /-- Elementary numerical lower bound `20 ≤ exp 3`. -/
 private lemma twenty_le_exp_three : (20 : ℝ) ≤ Real.exp 3 := by
   have he1 : (2718 / 1000 : ℝ) ≤ Real.exp 1 := by linarith only [Real.exp_one_gt_d9]
-  have h3 : Real.exp 3 = Real.exp 1 ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
+  have h3 : Real.exp 3 = Real.exp 1 ^ 3 := by rw [← Real.exp_natCast_mul]; norm_num
   rw [h3]
   have hpow : (2718 / 1000 : ℝ) ^ 3 ≤ Real.exp 1 ^ 3 := pow_le_pow_left₀ (by norm_num) he1 3
   linarith only [hpow, (by norm_num : (20 : ℝ) ≤ (2718 / 1000 : ℝ) ^ 3)]
@@ -562,12 +562,12 @@ private lemma exp_six_pi_ge : (128000000 : ℝ) ≤ Real.exp (6 * π) := by
     have h02 : (6 / 5 : ℝ) ≤ Real.exp (1 / 5) := by
       have h := Real.add_one_le_exp (1 / 5 : ℝ); linarith
     have h4 : Real.exp (4 / 5 : ℝ) = Real.exp (1 / 5 : ℝ) ^ 4 := by
-      rw [← Real.exp_nat_mul]; norm_num
+      rw [← Real.exp_natCast_mul]; norm_num
     rw [h4]
     have hpow : (6 / 5 : ℝ) ^ 4 ≤ Real.exp (1 / 5 : ℝ) ^ 4 :=
       pow_le_pow_left₀ (by norm_num) h02 4
     linarith [hpow, (by norm_num : (2 : ℝ) ≤ (6 / 5 : ℝ) ^ 4)]
-  have h18 : Real.exp 18 = Real.exp 3 ^ 6 := by rw [← Real.exp_nat_mul]; norm_num
+  have h18 : Real.exp 18 = Real.exp 3 ^ 6 := by rw [← Real.exp_natCast_mul]; norm_num
   calc (128000000 : ℝ) = (20 : ℝ) ^ 6 * 2 := by norm_num
     _ ≤ Real.exp 3 ^ 6 * Real.exp (4 / 5) :=
         mul_le_mul (pow_le_pow_left₀ (by norm_num) twenty_le_exp_three 6)
@@ -1033,7 +1033,7 @@ private lemma norm_polar_term_le {t A : ℝ}
         nlinarith only [hpi, ht]
       have he1 : (2718 / 1000 : ℝ) ≤ Real.exp 1 := by linarith only [Real.exp_one_gt_d9]
       have h28_eq : Real.exp 28 = Real.exp 3 ^ 9 * Real.exp 1 := by
-        rw [← Real.exp_nat_mul, ← Real.exp_add]; norm_num
+        rw [← Real.exp_natCast_mul, ← Real.exp_add]; norm_num
       calc (1024000000000 : ℝ) = (20 : ℝ) ^ 9 * 2 := by norm_num
         _ ≤ Real.exp 3 ^ 9 * Real.exp 1 :=
             mul_le_mul (pow_le_pow_left₀ (by norm_num) twenty_le_exp_three 9)

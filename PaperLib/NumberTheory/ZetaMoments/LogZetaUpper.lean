@@ -27,6 +27,11 @@ from `PaperLib.NumberTheory.ZetaMoments.HadamardShift` into primes `p ≤ x`, pr
   exponential upper bound on `‖riemannZeta (1 / 2 + t * I)‖`.
 - `RiemannZeta.exists_norm_riemannZeta_half_add_le_of_rh_nonvacuous`: intended-domain non-vacuity
   witness on `(λ = 1, T, x = T, t = T)`.
+
+## References
+
+* Tingyu Tao, *Optimization of the Implicit Constant for Upper Bounds for Moments of the Riemann
+  zeta Function*, arXiv:2407.20023 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -43,8 +48,8 @@ section PrimePowerSplit
 private lemma exp_four_thirds_lt_four : Real.exp (4 / 3 : ℝ) < 4 := by
   have he : Real.exp 1 < 2.72 := Real.exp_one_lt_d9.trans (by norm_num)
   have hcube : Real.exp (4 / 3 : ℝ) ^ 3 < (4 : ℝ) ^ 3 := by
-    rw [show Real.exp (4 / 3 : ℝ) ^ 3 = Real.exp 4 by rw [← Real.exp_nat_mul]; norm_num,
-      show Real.exp (4 : ℝ) = Real.exp 1 ^ 4 by rw [← Real.exp_nat_mul]; norm_num]
+    rw [show Real.exp (4 / 3 : ℝ) ^ 3 = Real.exp 4 by rw [← Real.exp_natCast_mul]; norm_num,
+      show Real.exp (4 : ℝ) = Real.exp 1 ^ 4 by rw [← Real.exp_natCast_mul]; norm_num]
     linarith [pow_lt_pow_left₀ he (Real.exp_pos 1).le (by norm_num : 4 ≠ 0),
       show (2.72 : ℝ) ^ 4 < 4 ^ 3 by norm_num]
   exact (pow_lt_pow_iff_left₀ (Real.exp_pos _).le (by norm_num) (by norm_num)).mp hcube

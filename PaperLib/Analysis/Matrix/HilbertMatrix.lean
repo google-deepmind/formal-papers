@@ -11,7 +11,6 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.LinearAlgebra.Matrix.Hadamard
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 
-import CslibFrontier.Foundations.LinearAlgebra.Matrix.EuclideanOpNorm
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Tactic.FieldSimp
@@ -103,6 +102,90 @@ section WeightedSchur
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 
 omit [DecidableEq κ] in
+private theorem real_norm_sq_eq (u : EuclideanSpace ℝ κ) :
+    ‖u‖ ^ 2 = ∑ x, u.ofLp x ^ 2 := by
+  rw [EuclideanSpace.norm_sq_eq]
+  simp [Real.norm_eq_abs, sq_abs]
+
+omit [DecidableEq κ] in
+private theorem norm_le_one_iff_sum_sq_le_one (u : EuclideanSpace ℝ κ) :
+    ‖u‖ ≤ 1 ↔ ∑ x, u.ofLp x ^ 2 ≤ 1 := by
+  rw [← real_norm_sq_eq u]
+  exact ⟨fun h ↦ by nlinarith [norm_nonneg u], fun h ↦ by nlinarith [norm_nonneg u]⟩
+
+private theorem inner_toEuclideanCLM (A : Matrix κ κ ℝ) (u v : EuclideanSpace ℝ κ) :
+    inner ℝ u (toEuclideanCLM (𝕜 := ℝ) A v) = dotProduct u.ofLp (A.mulVec v.ofLp) := by
+  rw [PiLp.inner_apply]
+  simp only [dotProduct, RCLike.inner_apply, conj_trivial]
+  refine sum_congr rfl fun x _ ↦ ?_
+  have h : (toEuclideanCLM (𝕜 := ℝ) A v).ofLp x = (A.mulVec v.ofLp) x := rfl
+  rw [h, mul_comm]
+
+private theorem opNorm_toEuclideanCLM_le_of_inner (A : Matrix κ κ ℝ) {C : ℝ} (hC : 0 ≤ C)
+    (h : ∀ u v : EuclideanSpace ℝ κ, ‖u‖ ≤ 1 → ‖v‖ ≤ 1 →
+      inner ℝ u (toEuclideanCLM (𝕜 := ℝ) A v) ≤ C) :
+    ‖toEuclideanCLM (𝕜 := ℝ) A‖ ≤ C := by
+  refine ContinuousLinearMap.opNorm_le_bound _ hC fun v ↦ ?_
+  set T := toEuclideanCLM (𝕜 := ℝ) A
+  by_cases hv : v = 0
+  · subst hv; simp
+  have hv_pos : 0 < ‖v‖ := norm_pos_iff.mpr hv
+  by_cases hTv : T v = 0
+  · rw [hTv, norm_zero]; exact mul_nonneg hC hv_pos.le
+  have hTv_pos : 0 < ‖T v‖ := norm_pos_iff.mpr hTv
+  let u' : EuclideanSpace ℝ κ := ‖T v‖⁻¹ • T v
+  let v' : EuclideanSpace ℝ κ := ‖v‖⁻¹ • v
+  have hu' : ‖u'‖ ≤ 1 := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr hTv_pos.le),
+      inv_mul_cancel₀ hTv_pos.ne']
+  have hv' : ‖v'‖ ≤ 1 := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr hv_pos.le),
+      inv_mul_cancel₀ hv_pos.ne']
+  have hle := h u' v' hu' hv'
+  have heq : inner ℝ u' (T v') = ‖T v‖ / ‖v‖ := by
+    simp only [u', v', map_smul, inner_smul_left, inner_smul_right, conj_trivial,
+      real_inner_self_eq_norm_sq]
+    field_simp [hTv_pos.ne', hv_pos.ne']
+  rw [heq, div_le_iff₀ hv_pos] at hle
+  exact hle
+
+private theorem abs_inner_toEuclideanCLM_le_opNorm (A : Matrix κ κ ℝ)
+    {u v : EuclideanSpace ℝ κ} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1) :
+    |inner ℝ u (toEuclideanCLM (𝕜 := ℝ) A v)| ≤ ‖toEuclideanCLM (𝕜 := ℝ) A‖ := by
+  calc |inner ℝ u (toEuclideanCLM (𝕜 := ℝ) A v)|
+      ≤ ‖u‖ * ‖toEuclideanCLM (𝕜 := ℝ) A v‖ := abs_real_inner_le_norm _ _
+    _ ≤ 1 * (‖toEuclideanCLM (𝕜 := ℝ) A‖ * ‖v‖) :=
+        mul_le_mul hu ((toEuclideanCLM (𝕜 := ℝ) A).le_opNorm v) (norm_nonneg _) zero_le_one
+    _ ≤ 1 * (‖toEuclideanCLM (𝕜 := ℝ) A‖ * 1) :=
+        mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_left hv (norm_nonneg _)) zero_le_one
+    _ = ‖toEuclideanCLM (𝕜 := ℝ) A‖ := by ring
+
+private def absVec (u : EuclideanSpace ℝ κ) : EuclideanSpace ℝ κ :=
+  WithLp.toLp 2 fun x ↦ |u.ofLp x|
+
+omit [Fintype κ] [DecidableEq κ] in
+private theorem absVec_apply (u : EuclideanSpace ℝ κ) (x : κ) :
+    (absVec u).ofLp x = |u.ofLp x| := rfl
+
+omit [DecidableEq κ] in
+private theorem norm_absVec_le {u : EuclideanSpace ℝ κ} (hu : ‖u‖ ≤ 1) :
+    ‖absVec u‖ ≤ 1 := by
+  rw [norm_le_one_iff_sum_sq_le_one] at hu ⊢
+  simpa [absVec, sq_abs] using hu
+
+private theorem inner_toEuclideanCLM_le_absVec {A : Matrix κ κ ℝ} (hA : ∀ x y, 0 ≤ A x y)
+    (u v : EuclideanSpace ℝ κ) :
+    inner ℝ u (toEuclideanCLM (𝕜 := ℝ) A v) ≤
+      inner ℝ (absVec u) (toEuclideanCLM (𝕜 := ℝ) A (absVec v)) := by
+  simp only [inner_toEuclideanCLM, dotProduct, mulVec, mul_sum, absVec_apply]
+  refine sum_le_sum fun x _ ↦ sum_le_sum fun y _ ↦ ?_
+  calc u.ofLp x * (A x y * v.ofLp y)
+      ≤ |u.ofLp x * (A x y * v.ofLp y)| := le_abs_self _
+    _ = |u.ofLp x| * (|A x y| * |v.ofLp y|) := by rw [abs_mul, abs_mul]
+    _ = |u.ofLp x| * (A x y * |v.ofLp y|) := by rw [abs_of_nonneg (hA x y)]
+
+omit [DecidableEq κ] in
 private theorem sum_weighted_sq_le (A : Matrix κ κ ℝ) {p : κ → ℝ} (hp : ∀ x, 0 < p x) {R : ℝ}
     (hR : 0 ≤ R) (hrow : ∀ x, ∑ y, |A x y| * p y ≤ R * p x) {u : EuclideanSpace ℝ κ}
     (hu : ‖u‖ ≤ 1) :
@@ -122,7 +205,7 @@ private theorem sum_weighted_sq_le (A : Matrix κ κ ℝ) {p : κ → ℝ} (hp :
           exact (div_le_iff₀ (hp x)).2 (hrow x)
     _ = (∑ x, u.ofLp x ^ 2) * R := (sum_mul _ _ _).symm
     _ ≤ 1 * R :=
-          mul_le_mul_of_nonneg_right ((EuclideanSpace.norm_le_one_iff_sum_sq_le_one u).1 hu) hR
+          mul_le_mul_of_nonneg_right ((norm_le_one_iff_sum_sq_le_one u).1 hu) hR
     _ = R := one_mul R
 
 /-- **Weighted Schur test** for Euclidean operator norms: if `p : κ → ℝ` has strictly positive
@@ -234,7 +317,7 @@ theorem exists_unit_nonneg_inner_eq_opNorm [Nonempty κ] {M : Matrix κ κ ℝ}
     let δ : EuclideanSpace ℝ κ := WithLp.toLp 2 fun x ↦ if x = x₀ then 1 else 0
     have hδ_norm : ‖δ‖ = 1 := by
       have hsq : ‖δ‖ ^ 2 = 1 := by
-        rw [EuclideanSpace.real_norm_sq_eq]
+        rw [real_norm_sq_eq]
         rw [sum_eq_single x₀ (fun x _ hx ↦ by simp [δ, hx]) (fun h ↦ (h (mem_univ x₀)).elim)]
         simp [δ]
       exact (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp (by simpa using hsq)
@@ -369,7 +452,7 @@ theorem opNorm_offDiagOne (κ : Type*) [Nonempty κ] [Fintype κ] [DecidableEq �
   · have hpos : (0 : ℝ) < Fintype.card κ := by positivity
     let u : EuclideanSpace ℝ κ := WithLp.toLp 2 fun _ ↦ 1 / √(Fintype.card κ : ℝ)
     have hu : ‖u‖ ≤ 1 := by
-      rw [EuclideanSpace.norm_le_one_iff_sum_sq_le_one]
+      rw [norm_le_one_iff_sum_sq_le_one]
       simp only [u, sum_const, card_univ, nsmul_eq_mul, one_div, inv_pow, Real.sq_sqrt hpos.le,
         mul_inv_cancel₀ hpos.ne', le_refl]
     have hval : inner ℝ u (toEuclideanCLM (𝕜 := ℝ) (offDiagOne κ) u) =
@@ -409,11 +492,11 @@ theorem opNorm_kronecker_of_symm_nonneg {α β : Type*} [Fintype α] [DecidableE
         let uNorm : EuclideanSpace ℝ α := WithLp.toLp 2 fun a ↦ ‖uSlice a‖
         let vNorm : EuclideanSpace ℝ α := WithLp.toLp 2 fun a ↦ ‖vSlice a‖
         have huNorm : ‖uNorm‖ ≤ 1 := by
-          rw [EuclideanSpace.norm_le_one_iff_sum_sq_le_one] at hu ⊢
-          simpa only [uNorm, uSlice, EuclideanSpace.real_norm_sq_eq, Fintype.sum_prod_type] using hu
+          rw [norm_le_one_iff_sum_sq_le_one] at hu ⊢
+          simpa only [uNorm, uSlice, real_norm_sq_eq, Fintype.sum_prod_type] using hu
         have hvNorm : ‖vNorm‖ ≤ 1 := by
-          rw [EuclideanSpace.norm_le_one_iff_sum_sq_le_one] at hv ⊢
-          simpa only [vNorm, vSlice, EuclideanSpace.real_norm_sq_eq, Fintype.sum_prod_type] using hv
+          rw [norm_le_one_iff_sum_sq_le_one] at hv ⊢
+          simpa only [vNorm, vSlice, real_norm_sq_eq, Fintype.sum_prod_type] using hv
         have hexpand : inner ℝ u (toEuclideanCLM (𝕜 := ℝ) (A ⊗ₖ B) v) =
             ∑ a₁ : α, ∑ a₂ : α, A a₁ a₂ *
               inner ℝ (uSlice a₁) (toEuclideanCLM (𝕜 := ℝ) B (vSlice a₂)) := by
@@ -450,11 +533,11 @@ theorem opNorm_kronecker_of_symm_nonneg {α β : Type*} [Fintype α] [DecidableE
         obtain ⟨δB, hδB_norm, _, _, hδB_eq⟩ := exists_unit_nonneg_inner_eq_opNorm hBs hBn
         let δ : EuclideanSpace ℝ (α × β) := WithLp.toLp 2 fun p ↦ δA.ofLp p.1 * δB.ofLp p.2
         have hδ_norm : ‖δ‖ ≤ 1 := by
-          rw [EuclideanSpace.norm_le_one_iff_sum_sq_le_one]
+          rw [norm_le_one_iff_sum_sq_le_one]
           have hA1 : ∑ a : α, δA.ofLp a ^ 2 = 1 := by
-            rw [← EuclideanSpace.real_norm_sq_eq, hδA_norm, one_pow]
+            rw [← real_norm_sq_eq, hδA_norm, one_pow]
           have hB1 : ∑ b : β, δB.ofLp b ^ 2 = 1 := by
-            rw [← EuclideanSpace.real_norm_sq_eq, hδB_norm, one_pow]
+            rw [← real_norm_sq_eq, hδB_norm, one_pow]
           simp only [δ, Fintype.sum_prod_type, mul_pow, ← mul_sum, hB1, mul_one, hA1, le_refl]
         have hδ_val : inner ℝ δ (toEuclideanCLM (𝕜 := ℝ) (A ⊗ₖ B) δ) =
             ‖toEuclideanCLM (𝕜 := ℝ) A‖ * ‖toEuclideanCLM (𝕜 := ℝ) B‖ := by
@@ -730,7 +813,7 @@ theorem log_div_two_le_opNorm_invDistMatrix_sub_one (m : ℕ) :
     have hm_pos : (0 : ℝ) < m := by positivity
     let u : EuclideanSpace ℝ (Fin m) := WithLp.toLp 2 fun _ ↦ 1 / √(m : ℝ)
     have hu : ‖u‖ ≤ 1 := by
-      rw [EuclideanSpace.norm_le_one_iff_sum_sq_le_one]
+      rw [norm_le_one_iff_sum_sq_le_one]
       simp only [u, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, one_div, inv_pow,
         Real.sq_sqrt hm_pos.le, mul_inv_cancel₀ hm_pos.ne', le_refl]
     have hrow : ∀ i : Fin m, Real.log (m : ℝ) / 2 ≤
@@ -888,7 +971,7 @@ private theorem upper_quadrant_hilbert_bound {m : ℕ} (r : Fin m)
   let vTil : EuclideanSpace ℝ (Fin m) :=
     WithLp.toLp 2 fun k ↦ if hk : r.val + k.val < m then v.ofLp ⟨r.val + k.val, hk⟩ else 0
   have huTil : ‖uTil‖ ≤ 1 := by
-    rw [EuclideanSpace.norm_le_one_iff_sum_sq_le_one] at hu ⊢
+    rw [norm_le_one_iff_sum_sq_le_one] at hu ⊢
     refine (?_ : ∑ j : Fin m, uTil.ofLp j ^ 2 ≤ ∑ x : Fin m, u.ofLp x ^ 2).trans hu
     have hrewrite : ∑ j : Fin m, uTil.ofLp j ^ 2 =
         ∑ j : Fin m with j.val ≤ r.val, u.ofLp ⟨r.val - j.val, by omega⟩ ^ 2 := by
@@ -915,7 +998,7 @@ private theorem upper_quadrant_hilbert_bound {m : ℕ} (r : Fin m)
     rw [hbij]
     exact sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _
   have hvTil : ‖vTil‖ ≤ 1 := by
-    rw [EuclideanSpace.norm_le_one_iff_sum_sq_le_one] at hv ⊢
+    rw [norm_le_one_iff_sum_sq_le_one] at hv ⊢
     refine (?_ : ∑ k : Fin m, vTil.ofLp k ^ 2 ≤ ∑ y : Fin m, v.ofLp y ^ 2).trans hv
     have hrewrite : ∑ k : Fin m, vTil.ofLp k ^ 2 =
         ∑ k : Fin m with r.val + k.val < m,

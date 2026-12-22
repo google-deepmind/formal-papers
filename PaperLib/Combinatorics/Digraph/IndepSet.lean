@@ -1,21 +1,24 @@
 module
 
 public import PaperLib.Combinatorics.Digraph.Basic
+public import PaperLib.Combinatorics.Digraph.Kernel
 public import PaperLib.Combinatorics.SimpleGraph.PathCycleIndep
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 
 /-!
 # Digraph Independent Sets, Loop-Deletion Bridge, Functional Digraphs, and Möbius Cycle Counting
 
-This module develops the theory of finite independent sets and Merrifield–Simmons indices for
-directed graphs (`Digraph V`, permitting self-loops unless excluded explicitly), connects looped
+This module develops the theory of finite stable (independent) sets and Merrifield–Simmons indices
+for directed graphs (`Digraph V`, permitting self-loops unless excluded explicitly), connects looped
 digraphs to induced simple graphs via loop deletion, computes the Merrifield–Simmons index of
 functional digraphs of permutations as a product of Lucas numbers over cycle orbits, and derives
 Möbius inversion formulas for permutation cycle-length multiplicities (including fixed points):
 
 1. **Digraph independent finsets and Merrifield–Simmons index (`Basic`)**:
-   `Digraph.indepFinsets` collects all finite vertex subsets `I : Finset V` having no directed arc
-   between vertices of `I`, including self-loops `D.Adj v v` (unlike `SimpleGraph.indepFinsets`).
+   `Digraph.indepFinsets` collects all finite stable vertex subsets `I : Finset V`
+   (`D.IsStableSet (I : Set V)` from `PaperLib.Combinatorics.Digraph.Kernel`, forbidding all
+   directed arcs between vertices of `I`, including self-loops `D.Adj v v`—unlike
+   `Digraph.IsSimpleIndepSet` and `SimpleGraph.indepFinsets`).
    `Digraph.merrifieldSimmonsIndex` satisfies antitone monotonicity under `D₁ ≤ D₂`, isomorphism
    invariance, exact values `2 ^ Fintype.card V` on `⊥` and `1` on `⊤`, and block-partition
    factorization `Digraph.merrifieldSimmonsIndex_eq_prod_of_partition` when no arcs cross distinct
@@ -47,7 +50,8 @@ Möbius inversion formulas for permutation cycle-length multiplicities (includin
 
 ## Main declarations
 
-- `Digraph.indepFinsets`, `Digraph.indepFinsets_def`, `Digraph.mem_indepFinsets`,
+- `Digraph.indepFinsets`, `Digraph.mem_indepFinsets_iff_isStableSet`,
+  `Digraph.indepFinsets_def`, `Digraph.mem_indepFinsets`,
   `Digraph.empty_mem_indepFinsets`, `Digraph.merrifieldSimmonsIndex`,
   `Digraph.merrifieldSimmonsIndex_def`, `Digraph.one_le_merrifieldSimmonsIndex`,
   `Digraph.merrifieldSimmonsIndex_antitone`, `Digraph.Iso.merrifieldSimmonsIndex_eq`,
@@ -68,9 +72,15 @@ Möbius inversion formulas for permutation cycle-length multiplicities (includin
   `Digraph.ofFun_merrifieldSimmonsIndex_of_forall_minimalPeriod_eq`.
 - Witnesses: `Digraph.ofFun_cycleShift_fin_three`, `Digraph.ofFun_swap_fin_three`,
   `Digraph.merrifieldSimmonsIndex_bot_fin_three`, `Digraph.merrifieldSimmonsIndex_top_fin_three`.
+
+## References
+
+* Yuval Amit, Lucas Chen, Christopher Housholder, Joshua Im, Joshua Khan, et al., *Product and
+  Quotient Set Dominance in Finite Groups*, arXiv:2610.12912 (2026) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset Function
 
@@ -81,10 +91,16 @@ namespace Digraph
 section Basic
 variable {V W : Type*}
 
-/-- The finset of all independent vertex subsets of a finite digraph `D` (subsets containing no
-directed arc of `D`, including self-loops `D.Adj v v`). -/
+/-- The finset of all stable (independent) finite vertex subsets of a finite digraph `D`
+(subsets satisfying `D.IsStableSet`, i.e., containing no directed arc of `D`, including
+self-loops `D.Adj v v`). -/
 noncomputable def indepFinsets [Fintype V] (D : Digraph V) : Finset (Finset V) := by
-  classical exact Finset.univ.filter fun I : Finset V ↦ ∀ ⦃u v : V⦄, u ∈ I → v ∈ I → ¬ D.Adj u v
+  classical exact Finset.univ.filter fun I : Finset V ↦ D.IsStableSet (I : Set V)
+
+/-- A finset `I` belongs to `D.indepFinsets` if and only if `(I : Set V)` is stable in `D`. -/
+theorem mem_indepFinsets_iff_isStableSet [Fintype V] (D : Digraph V) (I : Finset V) :
+    I ∈ D.indepFinsets ↔ D.IsStableSet (I : Set V) := by
+  classical simp [indepFinsets]
 
 /-- Definitional characterization of `Digraph.indepFinsets` for decidable independence. -/
 lemma indepFinsets_def [Fintype V] (D : Digraph V)
@@ -93,13 +109,16 @@ lemma indepFinsets_def [Fintype V] (D : Digraph V)
       Finset.univ.filter fun I : Finset V ↦ ∀ ⦃u v : V⦄, u ∈ I → v ∈ I → ¬ D.Adj u v := by
   classical
   ext I
-  simp [indepFinsets]
+  rw [Finset.mem_filter, and_iff_right (Finset.mem_univ I), mem_indepFinsets_iff_isStableSet,
+    isStableSet_iff]
+  exact ⟨fun h u v hu hv ↦ h hu hv, fun h u hu v hv ↦ h hu hv⟩
 
 /-- Membership characterization for `Digraph.indepFinsets`. -/
 @[simp, grind =]
 theorem mem_indepFinsets [Fintype V] (D : Digraph V) (I : Finset V) :
     I ∈ D.indepFinsets ↔ ∀ ⦃u v : V⦄, u ∈ I → v ∈ I → ¬ D.Adj u v := by
-  classical simp [indepFinsets]
+  rw [mem_indepFinsets_iff_isStableSet, isStableSet_iff]
+  exact ⟨fun h u v hu hv ↦ h hu hv, fun h u hu v hv ↦ h hu hv⟩
 
 /-- The empty finset `∅` is always a member of `D.indepFinsets`. -/
 theorem empty_mem_indepFinsets [Fintype V] (D : Digraph V) : ∅ ∈ D.indepFinsets := by
@@ -107,7 +126,7 @@ theorem empty_mem_indepFinsets [Fintype V] (D : Digraph V) : ∅ ∈ D.indepFins
 
 /-- The Merrifield–Simmons index $i(D)$ of a finite digraph `D`, counting all independent vertex
 subsets of `D` (including `∅`). -/
-noncomputable def merrifieldSimmonsIndex [Fintype V] (D : Digraph V) : ℕ :=
+@[expose] noncomputable def merrifieldSimmonsIndex [Fintype V] (D : Digraph V) : ℕ :=
   D.indepFinsets.card
 
 /-- Definitional unfolding of `Digraph.merrifieldSimmonsIndex`. -/
@@ -124,7 +143,8 @@ theorem merrifieldSimmonsIndex_antitone [Fintype V] {D₁ D₂ : Digraph V} (hle
     D₂.merrifieldSimmonsIndex ≤ D₁.merrifieldSimmonsIndex := by
   rw [merrifieldSimmonsIndex_def, merrifieldSimmonsIndex_def]
   exact Finset.card_le_card fun I hI ↦
-    (D₁.mem_indepFinsets I).mpr fun _ _ hu hv hadj ↦ (D₂.mem_indepFinsets I).mp hI hu hv (hle hadj)
+    (D₁.mem_indepFinsets_iff_isStableSet I).mpr
+      (((D₂.mem_indepFinsets_iff_isStableSet I).mp hI).anti hle)
 
 /-- Isomorphic finite digraphs have the same Merrifield–Simmons index. -/
 theorem Iso.merrifieldSimmonsIndex_eq [Fintype V] [Fintype W] {D : Digraph V} {E : Digraph W}
@@ -133,18 +153,17 @@ theorem Iso.merrifieldSimmonsIndex_eq [Fintype V] [Fintype W] {D : Digraph V} {E
   rw [merrifieldSimmonsIndex_def, merrifieldSimmonsIndex_def]
   refine Finset.card_bij (fun I _ ↦ I.map e.toEquiv.toEmbedding) ?_ ?_ ?_
   · intro I hI
-    refine (E.mem_indepFinsets _).mpr fun _ _ hu hv hadj ↦ ?_
-    rcases Finset.mem_map.mp hu with ⟨u', hu', rfl⟩
-    rcases Finset.mem_map.mp hv with ⟨v', hv', rfl⟩
-    exact (D.mem_indepFinsets I).mp hI hu' hv' (e.map_rel_iff.mp hadj)
+    rw [mem_indepFinsets_iff_isStableSet, Finset.coe_map, Equiv.coe_toEmbedding,
+      RelIso.coe_fn_toEquiv]
+    exact e.isStableSet_image_iff.mpr ((D.mem_indepFinsets_iff_isStableSet I).mp hI)
   · intro _ _ _ _ h
     exact Finset.map_injective e.toEquiv.toEmbedding h
   · intro J hJ
-    refine ⟨J.map e.symm.toEquiv.toEmbedding, (D.mem_indepFinsets _).mpr ?_, ?_⟩
-    · intro _ _ hu hv hadj
-      rcases Finset.mem_map.mp hu with ⟨u', hu', rfl⟩
-      rcases Finset.mem_map.mp hv with ⟨v', hv', rfl⟩
-      exact (E.mem_indepFinsets J).mp hJ hu' hv' (e.symm.map_rel_iff.mp hadj)
+    refine ⟨J.map e.symm.toEquiv.toEmbedding, ?_, ?_⟩
+    · rw [mem_indepFinsets_iff_isStableSet, Finset.coe_map, Equiv.coe_toEmbedding,
+        RelIso.coe_fn_toEquiv]
+      exact (Iso.isStableSet_image_iff (D := E) (E := D) e.symm).mpr
+        ((E.mem_indepFinsets_iff_isStableSet J).mp hJ)
     · ext x
       simp only [Finset.mem_map, Equiv.coe_toEmbedding, RelIso.coe_fn_toEquiv]
       exact ⟨fun ⟨_, ⟨z, hz, hzx⟩, hxz⟩ ↦ (by
@@ -168,7 +187,8 @@ theorem merrifieldSimmonsIndex_top [Fintype V] :
   rw [merrifieldSimmonsIndex_def]
   have heq : (⊤ : Digraph V).indepFinsets = {∅} := by
     ext I
-    simp only [mem_indepFinsets, Finset.mem_singleton]
+    simp only [mem_indepFinsets_iff_isStableSet, isStableSet_iff, Finset.mem_coe,
+      Finset.mem_singleton]
     constructor
     · intro hI
       ext v
@@ -194,10 +214,10 @@ theorem merrifieldSimmonsIndex_eq_prod_of_partition {ι : Type*} [Fintype V] [Fi
   refine Finset.card_bij
     (fun S _ i ↦ S.preimage (Subtype.val : P i → V) Subtype.val_injective.injOn) ?_ ?_ ?_
   · intro S hS
-    have hSind := (D.mem_indepFinsets S).mp hS
-    refine Fintype.mem_piFinset.mpr fun i ↦ ((D.induce (P i)).mem_indepFinsets _).mpr ?_
-    intro a b ha hb hadj
-    exact hSind (by simpa using ha) (by simpa using hb) (induce_adj.mp hadj)
+    have hSind := (D.mem_indepFinsets_iff_isStableSet S).mp hS
+    refine Fintype.mem_piFinset.mpr fun i ↦
+      ((D.induce (P i)).mem_indepFinsets_iff_isStableSet _).mpr ?_
+    exact isStableSet_induce_iff.mpr (hSind.subset (by simp))
   · intro S₁ _ S₂ _ heq
     ext v
     obtain ⟨i, hvi⟩ := hcov v
@@ -209,22 +229,22 @@ theorem merrifieldSimmonsIndex_eq_prod_of_partition {ι : Type*} [Fintype V] [Fi
       intro v
       simp only [S, Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_map,
         Function.Embedding.coe_subtype, Subtype.exists, exists_and_right, exists_eq_right]
-    refine ⟨S, (D.mem_indepFinsets S).mpr ?_, ?_⟩
-    · intro u v hu hv hadj
+    refine ⟨S, (D.mem_indepFinsets_iff_isStableSet S).mpr ?_, ?_⟩
+    · intro u hu v hv hadj
       obtain ⟨i, hui, hufi⟩ := (hmemS u).mp hu
       obtain ⟨j, hvj, hvfj⟩ := (hmemS v).mp hv
       by_cases hij : i = j
       · subst hij
-        have hind := ((D.induce (P i)).mem_indepFinsets _).mp (hfc i)
+        have hind := ((D.induce (P i)).mem_indepFinsets_iff_isStableSet _).mp (hfc i)
         exact hind hufi hvfj (induce_adj.mpr hadj)
       · exact hno hij hui hvj hadj
     · funext j
       ext x
       simp only [Finset.mem_preimage, hmemS]
-      refine ⟨fun ⟨i, hxi, hfi⟩ ↦ ?_, fun hx ↦ ⟨j, x.2, hx⟩⟩
+      refine ⟨fun ⟨i, hxi, hfi⟩ ↦ ?_, fun hx ↦ ⟨j, x.property, hx⟩⟩
       by_cases hij : i = j
       · subst hij; exact hfi
-      · exact (Set.disjoint_left.mp (hdisj hij) hxi x.2).elim
+      · exact (Set.disjoint_left.mp (hdisj hij) hxi x.property).elim
 
 end Basic
 
@@ -242,7 +262,7 @@ theorem mem_indepFinsets_iff_toSimpleGraphInclusive_induce [Fintype V] (D : Digr
       (I : Set V) ⊆ {v | ¬ D.Adj v v} ∧
         I.preimage (Subtype.val : {v : V | ¬ D.Adj v v} → V) Subtype.val_injective.injOn ∈
           (D.toSimpleGraphInclusive.induce {v | ¬ D.Adj v v}).indepFinsets := by
-  rw [mem_indepFinsets, SimpleGraph.mem_indepFinsets]
+  rw [mem_indepFinsets_iff_isStableSet, isStableSet_iff, SimpleGraph.mem_indepFinsets]
   constructor
   · intro hI
     refine ⟨fun v hv ↦ hI hv hv, ?_⟩
@@ -250,7 +270,7 @@ theorem mem_indepFinsets_iff_toSimpleGraphInclusive_induce [Fintype V] (D : Digr
     simp only [Finset.mem_coe, Finset.mem_preimage] at ha hb
     simp only [SimpleGraph.induce_adj, toSimpleGraphInclusive, SimpleGraph.fromRel_adj] at hadj
     exact hadj.2.elim (hI ha hb) (hI hb ha)
-  · rintro ⟨hsub, hind⟩ u v hu hv hadj
+  · rintro ⟨hsub, hind⟩ u hu v hv hadj
     by_cases huv : u = v
     · subst huv; exact hsub hu hadj
     · have hu' : (⟨u, hsub hu⟩ : {w : V | ¬ D.Adj w w}) ∈
@@ -270,13 +290,8 @@ subsets of the inclusive underlying simple graph `D.toSimpleGraphInclusive`. -/
 theorem IsLoopless.mem_indepFinsets_iff_toSimpleGraphInclusive [Fintype V] {D : Digraph V}
     (h : D.IsLoopless) (I : Finset V) :
     I ∈ D.indepFinsets ↔ I ∈ D.toSimpleGraphInclusive.indepFinsets := by
-  rw [mem_indepFinsets, SimpleGraph.mem_indepFinsets]
-  constructor
-  · intro hI u hu v hv _ hadj
-    simp only [toSimpleGraphInclusive, SimpleGraph.fromRel_adj] at hadj
-    exact hadj.2.elim (hI hu hv) (hI hv hu)
-  · intro hI u v hu hv hadj
-    exact hI hu hv (h.ne_of_adj hadj) ⟨h.ne_of_adj hadj, Or.inl hadj⟩
+  rw [mem_indepFinsets_iff_isStableSet, h.isStableSet_iff_isIndepSet_toSimpleGraphInclusive,
+    SimpleGraph.mem_indepFinsets]
 
 /-- Loop-deletion bridge for the Merrifield–Simmons index: `D.merrifieldSimmonsIndex` equals the
 undirected Merrifield–Simmons index of `D.toSimpleGraphInclusive.induce {v | ¬ D.Adj v v}`. -/
@@ -333,7 +348,7 @@ section FunctionalDigraph
 variable {V : Type*}
 
 /-- The functional digraph of `f : V → V`, with an arc `(u, v)` whenever `v = f u`. -/
-def ofFun (f : V → V) : Digraph V where
+@[expose] def ofFun (f : V → V) : Digraph V where
   Adj u v := v = f u
 
 /-- Definitional unfolding of `Digraph.ofFun`. -/
@@ -377,7 +392,7 @@ private noncomputable def finMinimalPeriodEquivOrbit [Finite V] (σ : Equiv.Perm
     ⟨fun i j hij ↦ Fin.ext (Function.iterate_injOn_Iio_minimalPeriod i.isLt j.isLt
       (congrArg Subtype.val hij)),
      fun ⟨y, ⟨g, hg⟩⟩ ↦ by
-      obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp g.2
+      obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp g.property
       have hm_pos : 0 < Function.minimalPeriod σ x := one_le_minimalPeriod_perm σ x
       have hlt : (k % (Function.minimalPeriod σ x : ℤ)).toNat < Function.minimalPeriod σ x := by
         have hlt_z := Int.emod_lt_of_pos k (Int.natCast_pos.mpr hm_pos)
@@ -408,7 +423,7 @@ private lemma minimalPeriod_eq_of_mem_orbitFiber [Finite V] (σ : Equiv.Perm V)
       Quotient.mk (MulAction.orbitRel (Subgroup.zpowers σ) V) c.out :=
     hv.trans c.out_eq.symm
   obtain ⟨g, hg⟩ := (mem_orbitFiber_iff_mem_orbit σ c.out v).mp hrel
-  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp g.2
+  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp g.property
   dsimp only at hg
   rw [Subgroup.smul_def, Equiv.Perm.smul_def, ← hk] at hg
   rw [← hg]
@@ -422,8 +437,9 @@ private lemma card_permOrbit_eq_minimalPeriod [Finite V] (σ : Equiv.Perm V)
       Function.minimalPeriod σ x := by
   have heq : {v : V | Quotient.mk (MulAction.orbitRel (Subgroup.zpowers σ) V) v = c} ≃
       MulAction.orbit (Subgroup.zpowers σ) x :=
-    { toFun := fun v ↦ ⟨v.1, (mem_orbitFiber_iff_mem_orbit σ x v.1).mp (v.2.trans hx.symm)⟩
-      invFun := fun v ↦ ⟨v.1, ((mem_orbitFiber_iff_mem_orbit σ x v.1).mpr v.2).trans hx⟩
+    { toFun := fun v ↦ ⟨v.val, (mem_orbitFiber_iff_mem_orbit σ x v.val).mp
+        (v.property.trans hx.symm)⟩
+      invFun := fun v ↦ ⟨v.val, ((mem_orbitFiber_iff_mem_orbit σ x v.val).mpr v.property).trans hx⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [← Nat.card_eq_fintype_card, ← natCard_orbit_zpowers_eq_minimalPeriod σ x]
@@ -439,13 +455,13 @@ private noncomputable def permOrbitToSimpleGraphIsoCycleGraph [Finite V] (σ : E
   let S : Set V := {v : V | Quotient.mk (MulAction.orbitRel (Subgroup.zpowers σ) V) v = c}
   let ψ : MulAction.orbit (Subgroup.zpowers σ) c.out ≃ S :=
     { toFun := fun v ↦
-        ⟨v.1, ((mem_orbitFiber_iff_mem_orbit σ c.out v.1).mpr v.2).trans c.out_eq⟩
+        ⟨v.val, ((mem_orbitFiber_iff_mem_orbit σ c.out v.val).mpr v.property).trans c.out_eq⟩
       invFun := fun v ↦
-        ⟨v.1, (mem_orbitFiber_iff_mem_orbit σ c.out v.1).mp (v.2.trans c.out_eq.symm)⟩
+        ⟨v.val, (mem_orbitFiber_iff_mem_orbit σ c.out v.val).mp (v.property.trans c.out_eq.symm)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let φ : Fin m ≃ S := (finMinimalPeriodEquivOrbit σ c.out).trans ψ
-  have hφ_val : ∀ i : Fin m, (φ i).1 = (σ^[i.val]) c.out := fun _ ↦ rfl
+  have hφ_val : ∀ i : Fin m, (φ i).val = (σ^[i.val]) c.out := fun _ ↦ rfl
   refine SimpleGraph.Iso.symm ⟨φ, ?_⟩
   intro i j
   change ((ofFun σ).induce S).toSimpleGraphInclusive.Adj (φ i) (φ j) ↔
@@ -555,7 +571,7 @@ theorem sum_card_permOrbit_eq_card [Fintype V] (σ : Equiv.Perm V)
         Fintype.card V := by
   rw [← Fintype.card_sigma]
   refine Fintype.card_congr
-    { toFun := fun ⟨_, x⟩ ↦ x.1
+    { toFun := fun ⟨_, x⟩ ↦ x.val
       invFun := fun v ↦ ⟨Quotient.mk (MulAction.orbitRel (Subgroup.zpowers σ) V) v, ⟨v, rfl⟩⟩
       left_inv := fun ⟨c, x⟩ ↦ by
         obtain ⟨v, hv⟩ := x
@@ -618,15 +634,15 @@ theorem mul_permCycleLengthCount_eq [Fintype V] (σ : Equiv.Perm V) (m : ℕ) :
   simp only [← Finset.card_univ]
   rw [← Finset.card_sigma]
   refine Finset.card_bij
-    (fun c _ ↦ c.2.1)
+    (fun c _ ↦ c.2.val)
     (fun ⟨c, x⟩ hcx ↦ by
       rcases Finset.mem_sigma.mp hcx with ⟨hc, _⟩
       have hcm := (Finset.mem_filter.mp hc).2
-      have hxper : Function.minimalPeriod σ x.1 = m :=
-        (card_permOrbit_eq_minimalPeriod σ x.2).symm.trans hcm
+      have hxper : Function.minimalPeriod σ x.val = m :=
+        (card_permOrbit_eq_minimalPeriod σ x.property).symm.trans hcm
       simp [hxper])
     (fun ⟨c₁, x₁⟩ _ ⟨c₂, x₂⟩ _ hval ↦ by
-      have hc : c₁ = c₂ := x₁.2.symm.trans (by rw [hval]; exact x₂.2)
+      have hc : c₁ = c₂ := x₁.property.symm.trans (by rw [hval]; exact x₂.property)
       subst hc
       exact Sigma.ext rfl (heq_of_eq (Subtype.ext hval)))
     (fun x hx ↦ by

@@ -81,7 +81,7 @@ theorem sizedYoungDiagramEquivPartition_def (n : ℕ) :
 
 @[simp, grind =]
 theorem sizedYoungDiagramEquivPartition_apply {n : ℕ} (μ : SizedYoungDiagram n) :
-    sizedYoungDiagramEquivPartition n μ = μ.1.toPartition μ.2 := (rfl)
+    sizedYoungDiagramEquivPartition n μ = μ.val.toPartition μ.property := (rfl)
 
 @[simp, grind =]
 theorem sizedYoungDiagramEquivPartition_symm_apply {n : ℕ} (p : n.Partition) :
@@ -99,7 +99,7 @@ instance instNonemptySizedYoungDiagram (n : ℕ) : Nonempty (SizedYoungDiagram n
 instance instNontrivialSizedYoungDiagram_two : Nontrivial (SizedYoungDiagram 2) := by
   refine ⟨⟨ofPartition (Nat.Partition.indiscrete 2), card_ofPartition _⟩,
     ⟨ofPartition (TauCeti.Nat.Partition.ones 2), card_ofPartition _⟩, fun h ↦ ?_⟩
-  have hcol := congrArg (fun x : SizedYoungDiagram 2 ↦ x.1.colLen 0) h
+  have hcol := congrArg (fun x : SizedYoungDiagram 2 ↦ x.val.colLen 0) h
   dsimp only at hcol
   rw [colLen_zero_ofPartition, colLen_zero_ofPartition, Nat.Partition.indiscrete_parts (by omega),
     TauCeti.Nat.Partition.ones_parts] at hcol
@@ -147,24 +147,25 @@ private theorem addCell_injective_on_addables {μ : YoungDiagram} {c d : ℕ × 
 /-- Explicit choice-free bijection between the addable cells of `μ` and the upper covers of `μ`
 among sized Young diagrams of cardinality `μ.card + 1`. -/
 def addablesEquivUpperCover (μ : YoungDiagram) :
-    μ.addables ≃ { ν : SizedYoungDiagram (μ.card + 1) // μ ≤ ν.1 } where
-  toFun c := ⟨⟨μ.addCell c.1, (mem_addables.mp c.2).card_addCell⟩, le_addCell μ c.1⟩
-  invFun ν := ⟨diffCellOfCover μ ν.1.1, mem_addables.mpr (diffCellOfCover_spec ν.2 ν.1.2).1⟩
+    μ.addables ≃ { ν : SizedYoungDiagram (μ.card + 1) // μ ≤ ν.val } where
+  toFun c := ⟨⟨μ.addCell c.val, (mem_addables.mp c.property).card_addCell⟩, le_addCell μ c.val⟩
+  invFun ν := ⟨diffCellOfCover μ ν.val.val,
+    mem_addables.mpr (diffCellOfCover_spec ν.property ν.val.property).1⟩
   left_inv c := by
-    have hc : μ.IsAddable c.1 := mem_addables.mp c.2
-    have hspec := diffCellOfCover_spec (le_addCell μ c.1) hc.card_addCell
+    have hc : μ.IsAddable c.val := mem_addables.mp c.property
+    have hspec := diffCellOfCover_spec (le_addCell μ c.val) hc.card_addCell
     exact Subtype.ext (addCell_injective_on_addables hspec.1 hc hspec.2.symm)
-  right_inv ν := Subtype.ext <| Subtype.ext (diffCellOfCover_spec ν.2 ν.1.2).2.symm
+  right_inv ν := Subtype.ext <| Subtype.ext (diffCellOfCover_spec ν.property ν.val.property).2.symm
 
 @[simp, grind =]
 theorem addablesEquivUpperCover_apply_val (μ : YoungDiagram) (c : μ.addables) :
-    (addablesEquivUpperCover μ c).1.1 = μ.addCell c.1 := (rfl)
+    (addablesEquivUpperCover μ c).val.val = μ.addCell c.val := (rfl)
 
 @[simp, grind =]
 theorem addCell_addablesEquivUpperCover_symm (μ : YoungDiagram)
-    (ν : { ν : SizedYoungDiagram (μ.card + 1) // μ ≤ ν.1 }) :
-    μ.addCell ((addablesEquivUpperCover μ).symm ν).1 = ν.1.1 :=
-  (diffCellOfCover_spec ν.2 ν.1.2).2.symm
+    (ν : { ν : SizedYoungDiagram (μ.card + 1) // μ ≤ ν.val }) :
+    μ.addCell ((addablesEquivUpperCover μ).symm ν).val = ν.val.val :=
+  (diffCellOfCover_spec ν.property ν.val.property).2.symm
 
 /-- **Combinatorial branching sum over upper covers**: for a sized Young diagram `μ` of size `n`
 and any function `f : YoungDiagram → R` into an `AddCommMonoid`, summing `f ν` over sized diagrams
@@ -172,23 +173,23 @@ and any function `f : YoungDiagram → R` into an `AddCommMonoid`, summing `f ν
 `c ∈ μ.addables`. -/
 theorem sum_card_succ_ite_le_eq_sum_addables {n : ℕ} (μ : SizedYoungDiagram n)
     {R : Type*} [AddCommMonoid R] (f : YoungDiagram → R)
-    [DecidablePred fun ν : SizedYoungDiagram (n + 1) ↦ μ.1 ≤ ν.1] :
-    ∑ ν : SizedYoungDiagram (n + 1), (if μ.1 ≤ ν.1 then f ν.1 else 0) =
-      ∑ c ∈ μ.1.addables, f (μ.1.addCell c) := by
-  have hcast : ∀ {m : ℕ} (hm : μ.1.card = m)
-      [DecidablePred fun ν : SizedYoungDiagram (m + 1) ↦ μ.1 ≤ ν.1],
-      ∑ ν : SizedYoungDiagram (m + 1), (if μ.1 ≤ ν.1 then f ν.1 else 0) =
-        ∑ c ∈ μ.1.addables, f (μ.1.addCell c) := by
+    [DecidablePred fun ν : SizedYoungDiagram (n + 1) ↦ μ.val ≤ ν.val] :
+    ∑ ν : SizedYoungDiagram (n + 1), (if μ.val ≤ ν.val then f ν.val else 0) =
+      ∑ c ∈ μ.val.addables, f (μ.val.addCell c) := by
+  have hcast : ∀ {m : ℕ} (hm : μ.val.card = m)
+      [DecidablePred fun ν : SizedYoungDiagram (m + 1) ↦ μ.val ≤ ν.val],
+      ∑ ν : SizedYoungDiagram (m + 1), (if μ.val ≤ ν.val then f ν.val else 0) =
+        ∑ c ∈ μ.val.addables, f (μ.val.addCell c) := by
     intro m hm _; subst hm
-    have : Fintype { ν : SizedYoungDiagram (μ.1.card + 1) // μ.1 ≤ ν.1 } :=
-      Subtype.fintype (fun ν : SizedYoungDiagram (μ.1.card + 1) ↦ μ.1 ≤ ν.1)
+    have : Fintype { ν : SizedYoungDiagram (μ.val.card + 1) // μ.val ≤ ν.val } :=
+      Subtype.fintype (fun ν : SizedYoungDiagram (μ.val.card + 1) ↦ μ.val ≤ ν.val)
     rw [← Finset.sum_filter,
-      Finset.sum_subtype (p := fun ν : SizedYoungDiagram (μ.1.card + 1) ↦ μ.1 ≤ ν.1)
-        (Finset.univ.filter fun ν : SizedYoungDiagram (μ.1.card + 1) ↦ μ.1 ≤ ν.1)
-        (fun ν ↦ by simp) (fun ν ↦ f ν.1),
-      ← Finset.sum_coe_sort μ.1.addables (fun c ↦ f (μ.1.addCell c))]
-    exact (Fintype.sum_equiv (addablesEquivUpperCover μ.1) _ _ fun _ ↦ rfl).symm
-  exact hcast μ.2
+      Finset.sum_subtype (p := fun ν : SizedYoungDiagram (μ.val.card + 1) ↦ μ.val ≤ ν.val)
+        (Finset.univ.filter fun ν : SizedYoungDiagram (μ.val.card + 1) ↦ μ.val ≤ ν.val)
+        (fun ν ↦ by simp) (fun ν ↦ f ν.val),
+      ← Finset.sum_coe_sort μ.val.addables (fun c ↦ f (μ.val.addCell c))]
+    exact (Fintype.sum_equiv (addablesEquivUpperCover μ.val) _ _ fun _ ↦ rfl).symm
+  exact hcast μ.property
 
 /-! ### Saturated Chains in Young's Lattice -/
 
@@ -355,7 +356,7 @@ noncomputable instance instFintype (Λ : YoungDiagram) : Fintype (LatticeChain �
       fun k : Fin (Λ.card + 1) ↦ (⟨γ k, γ.apply_le_last k⟩ : { μ : YoungDiagram // μ ≤ Λ })) := by
     intro _ _ h; ext k c
     exact eq_iff_iff.mp
-      (congrArg (fun f : Fin (Λ.card + 1) → { μ : YoungDiagram // μ ≤ Λ } ↦ c ∈ (f k).1) h)
+      (congrArg (fun f : Fin (Λ.card + 1) → { μ : YoungDiagram // μ ≤ Λ } ↦ c ∈ (f k).val) h)
   have : Finite (LatticeChain Λ) := Finite.of_injective _ hinj
   exact Fintype.ofFinite (LatticeChain Λ)
 
@@ -433,7 +434,7 @@ theorem card_subdiagramAt {μ : YoungDiagram} (T : StandardYoungTableau μ) (k :
       (fun c hc ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, ((mem_subdiagramAt T k c).mp hc).2⟩)
       (fun _ _ _ _ h ↦ congrArg Subtype.val (T.injective h)) (fun x hx ↦ ?_)
     obtain ⟨c, rfl⟩ := T.surjective x
-    exact ⟨c.1, (mem_subdiagramAt T k c.1).mpr ⟨c.2, (Finset.mem_filter.mp hx).2⟩, rfl⟩
+    exact ⟨c.val, (mem_subdiagramAt T k c.val).mpr ⟨c.property, (Finset.mem_filter.mp hx).2⟩, rfl⟩
   rw [YoungDiagram.card, hbij, card_fin_filter_lt (Nat.lt_succ_iff.mp k.isLt)]
 
 /-- Forward map sending a standard Young tableau `T` to its saturated chain of prefix subdiagrams
@@ -457,17 +458,17 @@ private theorem card_filter_notMem_succ_stepCell {μ : YoungDiagram} (γ : Latti
   rw [hfilt, card_fin_filter_lt i.isLt.le]
 
 private theorem exists_stepCell_eq {μ : YoungDiagram} (γ : LatticeChain μ) (c : ↥μ.cells) :
-    ∃ i : Fin μ.card, γ.stepCell i = c.1 := by
-  have hc : c.1 ∈ γ (Fin.last μ.card) := by rw [γ.apply_last]; exact c.2
+    ∃ i : Fin μ.card, γ.stepCell i = c.val := by
+  have hc : c.val ∈ γ (Fin.last μ.card) := by rw [γ.apply_last]; exact c.property
   obtain ⟨i, -, hi⟩ := (γ.mem_iff_exists_stepCell (Fin.last μ.card)).mp hc; exact ⟨i, hi⟩
 
 private theorem card_filter_notMem_succ_lt {μ : YoungDiagram} (γ : LatticeChain μ)
-    (c : ↥μ.cells) : (Finset.univ.filter fun i : Fin μ.card ↦ c.1 ∉ γ i.succ).card < μ.card := by
+    (c : ↥μ.cells) : (Finset.univ.filter fun i : Fin μ.card ↦ c.val ∉ γ i.succ).card < μ.card := by
   obtain ⟨i, hi⟩ := exists_stepCell_eq γ c
   rw [← hi, card_filter_notMem_succ_stepCell]; exact i.isLt
 
 private def birthLabel {μ : YoungDiagram} (γ : LatticeChain μ) (c : ↥μ.cells) : Fin μ.card :=
-  ⟨(Finset.univ.filter fun i : Fin μ.card ↦ c.1 ∉ γ i.succ).card,
+  ⟨(Finset.univ.filter fun i : Fin μ.card ↦ c.val ∉ γ i.succ).card,
     card_filter_notMem_succ_lt γ c⟩
 
 private theorem birthLabel_stepCell {μ : YoungDiagram} (γ : LatticeChain μ) (i : Fin μ.card) :
@@ -475,15 +476,15 @@ private theorem birthLabel_stepCell {μ : YoungDiagram} (γ : LatticeChain μ) (
   Fin.ext (card_filter_notMem_succ_stepCell γ i)
 
 private theorem stepCell_birthLabel {μ : YoungDiagram} (γ : LatticeChain μ) (c : ↥μ.cells) :
-    γ.stepCell (birthLabel γ c) = c.1 := by
+    γ.stepCell (birthLabel γ c) = c.val := by
   obtain ⟨i, hi⟩ := exists_stepCell_eq γ c
   have hsub : c = ⟨γ.stepCell i, γ.stepCell_mem i⟩ := Subtype.ext hi.symm
   rw [hsub, birthLabel_stepCell]
 
 private theorem birthLabel_lt_of_lt {μ : YoungDiagram} (γ : LatticeChain μ)
-    {c d : ↥μ.cells} (hcd : c.1 < d.1) : birthLabel γ c < birthLabel γ d := by
+    {c d : ↥μ.cells} (hcd : c.val < d.val) : birthLabel γ c < birthLabel γ d := by
   set i := birthLabel γ d
-  have hc_mem : c.1 ∈ γ i.castSucc :=
+  have hc_mem : c.val ∈ γ i.castSucc :=
     (γ.isAddable_stepCell i).mem_of_lt ((stepCell_birthLabel γ d).symm ▸ hcd)
   obtain ⟨j, hjlt, hjcell⟩ := (γ.mem_iff_exists_stepCell i.castSucc).mp hc_mem
   have hsub : c = ⟨γ.stepCell j, γ.stepCell_mem j⟩ := Subtype.ext hjcell.symm
@@ -507,15 +508,15 @@ def equivLatticeChain (μ : YoungDiagram) : StandardYoungTableau μ ≃ LatticeC
   invFun := ofLatticeChain
   left_inv T := by
     ext c
-    change (Finset.univ.filter fun i : Fin μ.card ↦ c.1 ∉ T.subdiagramAt i.succ).card = (T c).val
-    have hfilt : (Finset.univ.filter fun i : Fin μ.card ↦ c.1 ∉ T.subdiagramAt i.succ) =
+    change (Finset.univ.filter fun i : Fin μ.card ↦ c.val ∉ T.subdiagramAt i.succ).card = (T c).val
+    have hfilt : (Finset.univ.filter fun i : Fin μ.card ↦ c.val ∉ T.subdiagramAt i.succ) =
         Finset.univ.filter fun i : Fin μ.card ↦ i.val < (T c).val := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, mem_subdiagramAt, Fin.val_succ,
         not_exists]
       refine ⟨fun h ↦ ?_, fun h hc hlt ↦ ?_⟩
-      · by_contra hle; exact h c.2 (by change (T c).val < i.val + 1; omega)
-      · have hsub : (⟨c.1, hc⟩ : ↥μ.cells) = c := Subtype.ext rfl; rw [hsub] at hlt; omega
+      · by_contra hle; exact h c.property (by change (T c).val < i.val + 1; omega)
+      · have hsub : (⟨c.val, hc⟩ : ↥μ.cells) = c := Subtype.ext rfl; rw [hsub] at hlt; omega
     rw [hfilt, card_fin_filter_lt (T c).isLt.le]
   right_inv γ := by
     ext k c; rw [YoungDiagram.mem_cells, YoungDiagram.mem_cells]
@@ -533,7 +534,7 @@ theorem equivLatticeChain_apply {μ : YoungDiagram} (T : StandardYoungTableau μ
 @[simp, grind =]
 theorem equivLatticeChain_symm_apply {μ : YoungDiagram} (γ : LatticeChain μ) (c : ↥μ.cells) :
     ((equivLatticeChain μ).symm γ c).val =
-      (Finset.univ.filter fun i : Fin μ.card ↦ c.1 ∉ γ i.succ).card := (rfl)
+      (Finset.univ.filter fun i : Fin μ.card ↦ c.val ∉ γ i.succ).card := (rfl)
 
 theorem equivLatticeChain_apply_zero {μ : YoungDiagram} (T : StandardYoungTableau μ) :
     equivLatticeChain μ T 0 = ⊥ := T.subdiagramAt_zero
@@ -670,7 +671,7 @@ def horizontalInfiniteTableau : InfiniteYoungTableau where
       · rw [rowLen_ofPartition, Nat.Partition.partition_zero_parts]; simp
       · rw [rowLen_ofPartition, rowLen_ofPartition, Nat.Partition.indiscrete_parts hn.ne',
           Nat.Partition.indiscrete_parts (Nat.succ_ne_zero n)]; simp
-    · rw [rowLen_eq_zero_of_colLen_le ((colLen_ofPartition_indiscrete_le_one n).trans (by omega))]
+    · rw [rowLen_eq_zero_iff.mpr ((colLen_ofPartition_indiscrete_le_one n).trans (by omega))]
       exact Nat.zero_le _
   step_card' n := by rw [card_ofPartition, card_ofPartition]
 
@@ -696,7 +697,7 @@ def verticalInfiniteTableau : InfiniteYoungTableau where
     · have hcol : (ofPartition (TauCeti.Nat.Partition.ones n)).colLen 0 ≤ i := by
         rw [colLen_zero_ofPartition, TauCeti.Nat.Partition.ones_parts, Multiset.card_replicate]
         omega
-      rw [rowLen_eq_zero_of_colLen_le hcol]; exact Nat.zero_le _
+      rw [rowLen_eq_zero_iff.mpr hcol]; exact Nat.zero_le _
   step_card' n := by rw [card_ofPartition, card_ofPartition]
 
 @[simp, grind =]

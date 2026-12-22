@@ -20,13 +20,18 @@ saddle-operator bridge.
   `sqrt_lower_mul_norm_le_metricNorm`, `metricNorm_le_sqrt_upper_mul_norm`,
   `norm_apply_le_sqrt_upper_mul_metricNorm`, `metricInfDist_triangle`,
   `sqrt_lower_mul_infDist_le_metricInfDist`, `metricInfDist_le_sqrt_upper_mul_infDist`.
-- Resolvent & projection: `precondResolvent`, `IsMaximalMonotone.existsUnique_precondResolvent_mem`,
+- Resolvent & projection: `precondResolvent`, `precondResolvent_smul_id_one_eq_resolvent`,
+  `precondResolvent_id_one_eq_resolvent_one`, `IsMaximalMonotone.precondResolvent_mem`,
+  `IsMaximalMonotone.existsUnique_precondResolvent_mem_of_coercive`,
+  `IsMaximalMonotone.precondResolvent_mem_of_coercive`,
+  `IsMaximalMonotone.eq_precondResolvent_iff_of_coercive`,
+  `IsMaximalMonotone.norm_precondResolvent_sub_le_of_coercive`,
+  `IsMaximalMonotone.existsUnique_precondResolvent_mem`, `metricProj`, `existsUnique_metricProj`,
   `IsMaximalMonotone.precondResolvent_firm_nonexpansive`,
-  `IsMaximalMonotone.metricNorm_sub_precondResolvent_le`, `metricProj`, `existsUnique_metricProj`.
+  `IsMaximalMonotone.metricNorm_sub_precondResolvent_le`.
 - Inexact `pPPA`: `pppa_metricInfDist_le`, `pppa_isBounded_range`, `pppa_tendsto_zeroSet`,
   `pPPAContractionRate`, `pppa_linear_contraction`, `pppa_linear_contraction_of_euc_subregular`,
-  `pppa_linear_contraction_of_euc_subregular_ball`,
-  `pppa_linear_contraction_of_global_subregular`,
+  `pppa_linear_contraction_of_euc_subregular_ball`, `pppa_linear_contraction_of_global_subregular`,
   `metricInfDist_le_sqrt_upper_mul_of_euc_subregular`, `tendsto_pPPAContractionRate_nhds`,
   `pPPAContractionRate_limit_lt_one`, `tendsto_pPPAContractionRate_atTop`.
 - Composite `proxALM`: `CompositeState`, `compositeMetricOp`, `compositePrimalObj`,
@@ -34,11 +39,24 @@ saddle-operator bridge.
   `isMinOn_compositePrimalObj_of_mem_zeroSet`, `isMinOn_compositeDualObj_of_mem_zeroSet`,
   `compositeAugLag`, `proxALMSubproblem`, `proxALMDualUpdate`, `hasGradientAt_proxALMSubproblem`,
   `mem_compositeKKTOp_of_proxALM_step`, `metricNorm_sub_precondResolvent_compositeKKTOp_le`.
-- Witnesses: `exists_nontrivial_isMetricOperator_witness`,
-  `exists_metricInfDist_le_and_lt_infDist_of_lower_lt_one`.
+- Witnesses: `exists_metricInfDist_le_and_lt_infDist_of_lower_lt_one`.
+
+## References
+
+* R. T. Rockafellar, *Monotone Operators and the Proximal Point Algorithm*, SIAM J. Control Optim.
+  (1976), doi:10.1137/0314056.
+* R. T. Rockafellar, *Augmented Lagrangians and Applications of the Proximal Point Algorithm in
+  Convex Programming*, Math. Oper. Res. (1976), doi:10.1287/moor.1.2.97.
+* P. L. Combettes and B. C. Vũ, *Variable metric quasi-Fejér monotonicity*, Nonlinear Anal.
+  (2012), doi:10.1016/j.na.2012.09.008.
+* H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*, 2nd ed., Springer, 2017, doi:10.1007/978-3-319-48311-5.
+* E. K. Ryu and W. Yin, *Large-Scale Convex Optimization*, Cambridge Univ. Press, 2022,
+  doi:10.1017/9781009160865; R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*,
+  Springer, 1998, doi:10.1007/978-3-642-02431-3.
 -/
 
-@[expose] public section
+public section
 
 open Bornology Filter Set Topology
 open scoped InnerProductSpace NNReal
@@ -48,7 +66,6 @@ namespace MonotoneOperator
 /-! ### Self-Adjoint Positive-Definite Metric Operators and Weighted Distances -/
 
 section MetricOperator
-
 variable {H H₁ H₂ : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   [NormedAddCommGroup H₁] [InnerProductSpace ℝ H₁]
   [NormedAddCommGroup H₂] [InnerProductSpace ℝ H₂]
@@ -65,7 +82,8 @@ structure IsMetricOperator (M : H →L[ℝ] H) (lMin lMax : ℝ) : Prop where
 theorem isMetricOperator_iff {M : H →L[ℝ] H} {lMin lMax : ℝ} :
     IsMetricOperator M lMin lMax ↔ M.toLinearMap.IsSymmetric ∧ 0 < lMin ∧
       (∀ x : H, lMin * ‖x‖ ^ 2 ≤ ⟪x, M x⟫_ℝ) ∧ (∀ x : H, ⟪x, M x⟫_ℝ ≤ lMax * ‖x‖ ^ 2) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+  ⟨fun h ↦ ⟨h.isSymmetric, h.pos_lower, h.lower_le, h.le_upper⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2,
+      h3, h4⟩⟩
 
 section MetricOpHelpers
 variable {M : H →L[ℝ] H} {lMin lMax : ℝ}
@@ -76,9 +94,9 @@ theorem IsMetricOperator.inner_symm (h : IsMetricOperator M lMin lMax) (x y : H)
 theorem IsMetricOperator.inner_comm (h : IsMetricOperator M lMin lMax) (x y : H) :
     ⟪y, M x⟫_ℝ = ⟪x, M y⟫_ℝ := by rw [real_inner_comm, h.inner_symm]
 private lemma IsMetricOperator.upper_pos (h : IsMetricOperator M lMin lMax) {v : H} (hv : v ≠ 0) :
-    0 < lMax := pos_of_mul_pos_left ((mul_pos h.pos_lower
-  (sq_pos_of_pos (norm_pos_iff.mpr hv))).trans_le ((h.lower_le v).trans (h.le_upper v)))
-  (sq_nonneg _)
+    0 < lMax :=
+  pos_of_mul_pos_left ((mul_pos h.pos_lower (sq_pos_of_pos (norm_pos_iff.mpr hv))).trans_le
+    ((h.lower_le v).trans (h.le_upper v))) (sq_nonneg _)
 end MetricOpHelpers
 
 /-- The identity operator on any real inner product space is a metric operator with bounds `(1, 1)`.
@@ -87,7 +105,7 @@ theorem isMetricOperator_id : IsMetricOperator (ContinuousLinearMap.id ℝ H) 1 
   ⟨fun _ _ ↦ rfl, zero_lt_one, fun _ ↦ by simp, fun _ ↦ by simp⟩
 
 /-- Block-diagonal product of two continuous linear operators on `WithLp 2 (H₁ × H₂)`. -/
-def prodMetricOp (M₁ : H₁ →L[ℝ] H₁) (M₂ : H₂ →L[ℝ] H₂) :
+@[expose] def prodMetricOp (M₁ : H₁ →L[ℝ] H₁) (M₂ : H₂ →L[ℝ] H₂) :
     WithLp 2 (H₁ × H₂) →L[ℝ] WithLp 2 (H₁ × H₂) :=
   (WithLp.prodContinuousLinearEquiv 2 ℝ H₁ H₂).symm.toContinuousLinearMap.comp <|
     (M₁.prodMap M₂).comp (WithLp.prodContinuousLinearEquiv 2 ℝ H₁ H₂).toContinuousLinearMap
@@ -110,7 +128,7 @@ theorem IsMetricOperator.prod {M₁ : H₁ →L[ℝ] H₁} {M₂ : H₂ →L[ℝ
       (sq_nonneg _)))
 
 /-- The $M$-weighted norm $\|x\|_M := \sqrt{\langle x, M x \rangle}$. -/
-noncomputable def metricNorm (M : H →L[ℝ] H) (x : H) : ℝ := Real.sqrt ⟪x, M x⟫_ℝ
+@[expose] noncomputable def metricNorm (M : H →L[ℝ] H) (x : H) : ℝ := Real.sqrt ⟪x, M x⟫_ℝ
 theorem metricNorm_def (M : H →L[ℝ] H) (x : H) : metricNorm M x = Real.sqrt ⟪x, M x⟫_ℝ := rfl
 @[simp] theorem metricNorm_zero (M : H →L[ℝ] H) : metricNorm M 0 = 0 := by simp [metricNorm_def]
 theorem metricNorm_nonneg (M : H →L[ℝ] H) (x : H) : 0 ≤ metricNorm M x := Real.sqrt_nonneg _
@@ -124,7 +142,7 @@ theorem continuous_metricNorm (M : H →L[ℝ] H) : Continuous (metricNorm M) :=
   Real.continuous_sqrt.comp (continuous_id.inner M.continuous)
 
 /-- The $M$-weighted infimal distance $\mathrm{dist}_M(x, S) := \inf_{y \in S} \|x - y\|_M$. -/
-noncomputable def metricInfDist (M : H →L[ℝ] H) (x : H) (S : Set H) : ℝ :=
+@[expose] noncomputable def metricInfDist (M : H →L[ℝ] H) (x : H) (S : Set H) : ℝ :=
   sInf (metricNorm M '' ((x - ·) '' S))
 theorem metricInfDist_def (M : H →L[ℝ] H) (x : H) (S : Set H) :
     metricInfDist M x S = sInf (metricNorm M '' ((x - ·) '' S)) := rfl
@@ -144,13 +162,11 @@ theorem metricInfDist_of_mem (M : H →L[ℝ] H) {x : H} {S : Set H} (hx : x ∈
 section MetricNormProperties
 variable {M : H →L[ℝ] H} {lMin lMax : ℝ} (hM : IsMetricOperator M lMin lMax)
 include hM
-
 theorem metricNorm_sq (x : H) : metricNorm M x ^ 2 = ⟪x, M x⟫_ℝ := Real.sq_sqrt (hM.inner_nonneg x)
 theorem metricNorm_eq_zero_iff {x : H} : metricNorm M x = 0 ↔ x = 0 := by
-  refine ⟨fun h0 ↦ ?_, fun h0 ↦ by simp [h0]⟩
-  have hsq : ⟪x, M x⟫_ℝ = 0 := by rw [← metricNorm_sq hM x, h0, sq, mul_zero]
-  exact norm_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm
-    (nonpos_of_mul_nonpos_right ((hM.lower_le x).trans hsq.le) hM.pos_lower) (sq_nonneg _)))
+  refine ⟨fun h0 ↦ norm_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm (nonpos_of_mul_nonpos_right
+    ((hM.lower_le x).trans_eq (by rw [← metricNorm_sq hM x, h0, sq, mul_zero])) hM.pos_lower)
+    (sq_nonneg _))), fun h0 ↦ by simp [h0]⟩
 
 /-- Polarization identities for `metricNorm M (a ± b) ^ 2`. -/
 theorem metricNorm_sub_sq (a b : H) :
@@ -223,16 +239,14 @@ theorem metricInfDist_triangle {S : Set H} (hS : S.Nonempty) (x y : H) :
       linarith [metricInfDist_le_metricNorm M (x := x) hz]
   linarith
 
-/-- Lower spectral comparison: $\sqrt{l_{\min}}\,\mathrm{dist}(x, S) \le \mathrm{dist}_M(x, S)$.
--/
+/-- Lower spectral comparison: $\sqrt{l_{\min}}\,\mathrm{dist}(x, S) \le \mathrm{dist}_M(x, S)$. -/
 theorem sqrt_lower_mul_infDist_le_metricInfDist {S : Set H} (hS : S.Nonempty) (x : H) :
     Real.sqrt lMin * Metric.infDist x S ≤ metricInfDist M x S :=
-  le_metricInfDist M hS fun y hy ↦
-    ((mul_le_mul_of_nonneg_left (Metric.infDist_le_dist_of_mem hy) (Real.sqrt_nonneg _)).trans_eq
-      (by rw [dist_eq_norm])).trans (sqrt_lower_mul_norm_le_metricNorm hM (x - y))
+  le_metricInfDist M hS fun y hy ↦ ((mul_le_mul_of_nonneg_left (Metric.infDist_le_dist_of_mem hy)
+    (Real.sqrt_nonneg _)).trans_eq (by rw [dist_eq_norm])).trans
+    (sqrt_lower_mul_norm_le_metricNorm hM (x - y))
 
-/-- Upper spectral comparison: $\mathrm{dist}_M(x, S) \le \sqrt{l_{\max}}\,\mathrm{dist}(x, S)$.
--/
+/-- Upper spectral comparison: $\mathrm{dist}_M(x, S) \le \sqrt{l_{\max}}\,\mathrm{dist}(x, S)$. -/
 theorem metricInfDist_le_sqrt_upper_mul_infDist {S : Set H} (hS : S.Nonempty) (x : H) :
     metricInfDist M x S ≤ Real.sqrt lMax * Metric.infDist x S := by
   by_cases hsub : ∀ v : H, v = 0
@@ -250,24 +264,23 @@ theorem infDist_le_div_sqrt_lower_of_metricInfDist_le {S : Set H} (hS : S.Nonemp
     (hr : metricInfDist M x S ≤ r) : Metric.infDist x S ≤ r / Real.sqrt lMin :=
   (le_div_iff₀' (Real.sqrt_pos.mpr hM.pos_lower)).mpr
     ((sqrt_lower_mul_infDist_le_metricInfDist hM hS x).trans hr)
-
 end MetricNormProperties
 end MetricOperator
 
 /-! ### Preconditioned Resolvent and $M$-Metric Projection -/
 
 section PrecondResolvent
-
 section PrecondDefs
 variable {H : Type*} [AddCommGroup H] [Module ℝ H] [TopologicalSpace H]
 /-- The $M$-preconditioned resolvent $P_{\sigma T}^M(z) = (M + \sigma T)^{-1}(M z)$, returning a
 solution $w$ to $\sigma^{-1} M(z - w) \in T(w)$ when one exists and `0` otherwise. -/
-noncomputable def precondResolvent (M : H →L[ℝ] H) (T : H → Set H) (σ : ℝ) (z : H) : H := by
+@[expose] noncomputable def precondResolvent (M : H →L[ℝ] H) (T : H → Set H) (σ : ℝ) (z : H) :
+    H := by
   classical exact if h : ∃ w : H, (1 / σ) • M (z - w) ∈ T w then Classical.choose h else 0
 theorem precondResolvent_def (M : H →L[ℝ] H) (T : H → Set H) (σ : ℝ) (z : H) :
     precondResolvent M T σ z =
-      (by classical exact if h : ∃ w : H, (1 / σ) • M (z - w) ∈ T w then Classical.choose h else 0)
-    := rfl
+      (by classical
+        exact if h : ∃ w : H, (1 / σ) • M (z - w) ∈ T w then Classical.choose h else 0) := rfl
 theorem precondResolvent_eq_zero_of_not_exists {M : H →L[ℝ] H} {T : H → Set H} {σ : ℝ} {z : H}
     (h : ¬ ∃ w : H, (1 / σ) • M (z - w) ∈ T w) : precondResolvent M T σ z = 0 := by
   classical rw [precondResolvent_def, dite_eq_right_of_eq_false (eq_false h)]
@@ -275,14 +288,40 @@ theorem precondResolvent_spec_of_exists {M : H →L[ℝ] H} {T : H → Set H} {�
     (h : ∃ w : H, (1 / σ) • M (z - w) ∈ T w) :
     (1 / σ) • M (z - precondResolvent M T σ z) ∈ T (precondResolvent M T σ z) := by
   classical
-  have heq : precondResolvent M T σ z = Classical.choose h := by
-    simp only [precondResolvent_def, h, ↓reduceDIte]
-  rw [heq]; exact Classical.choose_spec h
+  exact (show precondResolvent M T σ z = Classical.choose h by
+    simp only [precondResolvent_def, h, ↓reduceDIte]) ▸ Classical.choose_spec h
 end PrecondDefs
+
+/-- For $M = \gamma \mathrm{Id}_H$ ($\gamma \ne 0$) and $\sigma = 1$, `precondResolvent` reduces
+to `resolvent (opSmul γ⁻¹ A) 1`. -/
+theorem precondResolvent_smul_id_one_eq_resolvent {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] {γ : ℝ} (hγ : γ ≠ 0) (A : H → Set H) (z : H) :
+    precondResolvent (γ • ContinuousLinearMap.id ℝ H) A 1 z = resolvent (opSmul γ⁻¹ A) 1 z := by
+  classical
+  have heqv : ∀ w : H, (1 / 1 : ℝ) • (γ • ContinuousLinearMap.id ℝ H) (z - w) ∈ A w ↔
+      ∃ u ∈ opSmul γ⁻¹ A w, w + (1 : ℝ) • u = z := fun w ↦ by
+    simp only [one_div, inv_one, one_smul, FunLike.coe_smul, Pi.smul_apply,
+      ContinuousLinearMap.id_apply, mem_opSmul_iff]
+    refine ⟨fun hw ↦ ⟨z - w, ⟨γ • (z - w), hw, inv_smul_smul₀ hγ _⟩, add_sub_cancel w z⟩, ?_⟩
+    rintro ⟨_, ⟨u, hu, rfl⟩, hsum⟩
+    exact (show γ • (z - w) = u by rw [← eq_sub_of_add_eq' hsum, smul_inv_smul₀ hγ]) ▸ hu
+  by_cases h : ∃ w : H, (1 / 1 : ℝ) • (γ • ContinuousLinearMap.id ℝ H) (z - w) ∈ A w
+  · have h' : ∃ w : H, ∃ u ∈ opSmul γ⁻¹ A w, w + (1 : ℝ) • u = z :=
+      let ⟨w, hw⟩ := h; ⟨w, (heqv w).mp hw⟩
+    simp only [precondResolvent_def, resolvent_def, h', ↓reduceDIte,
+      funext fun w ↦ propext (heqv w)]
+  · rw [precondResolvent_eq_zero_of_not_exists h,
+      resolvent_eq_zero_of_not_exists fun ⟨w, hw⟩ ↦ h ⟨w, (heqv w).mpr hw⟩]
+
+/-- For $M = \mathrm{Id}_H$ and $\sigma = 1$, `precondResolvent` coincides with `resolvent A 1`. -/
+theorem precondResolvent_id_one_eq_resolvent_one {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] (A : H → Set H) :
+    precondResolvent (ContinuousLinearMap.id ℝ H) A 1 = resolvent A 1 := by
+  funext z; simpa [opSmul_one] using precondResolvent_smul_id_one_eq_resolvent one_ne_zero A z
 
 /-- The $M$-metric projection onto $\Lambda$, defined as the unit-step $M$-preconditioned resolvent
 of the convex normal cone $N_\Lambda$. -/
-noncomputable def metricProj {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+@[expose] noncomputable def metricProj {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     (M : H →L[ℝ] H) (Λ : Set H) (z : H) : H :=
   precondResolvent M (VariationalAnalysis.convexNormalCone Λ) 1 z
 theorem metricProj_def {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
@@ -293,53 +332,79 @@ section PrecondResolventHilbert
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   {M : H →L[ℝ] H} {lMin lMax : ℝ} {T : H → Set H} {σ : ℝ}
 
+/-- Unique existence of the preconditioned resolvent for any coercive bounded linear operator $E$
+($\langle y, E y \rangle \ge c \|y\|^2$, $c > 0$). -/
+theorem IsMaximalMonotone.existsUnique_precondResolvent_mem_of_coercive {E : H →L[ℝ] H} {c : ℝ}
+    (hc : 0 < c) (hE : ∀ y : H, c * ‖y‖ ^ 2 ≤ ⟪y, E y⟫_ℝ) (hT : IsMaximalMonotone T)
+    (hσ : 0 < σ) (z : H) : ∃! w : H, (1 / σ) • E (z - w) ∈ T w := by
+  let S : H →L[ℝ] H := (1 / σ) • (E - c • ContinuousLinearMap.id ℝ H)
+  have hS : ∀ x : H, 0 ≤ ⟪x, S x⟫_ℝ := fun x ↦ by
+    change 0 ≤ ⟪x, (1 / σ) • (E x - c • x)⟫_ℝ
+    rw [real_inner_smul_right, inner_sub_right, real_inner_smul_right, real_inner_self_eq_norm_sq]
+    exact mul_nonneg (one_div_nonneg.mpr hσ.le) (sub_nonneg.mpr (hE x))
+  obtain ⟨w, ⟨_, ⟨v, hv, _, rfl, rfl⟩, hw_eq⟩, _⟩ :=
+    (hT.add_continuousLinearMap hS).existsUnique_resolvent_eq (div_pos hσ hc) ((1 / c) • E z)
+  have hv_eq : v = (1 / σ) • E (z - w) := by
+    have hS_eval : (σ / c) • S w = (1 / c) • E w - w := by
+      change (σ / c) • ((1 / σ) • (E w - c • w)) = (1 / c) • E w - w
+      rw [smul_smul, smul_sub, smul_smul, show σ / c * (1 / σ) = 1 / c by field_simp,
+        show 1 / c * c = 1 by field_simp, one_smul]
+    have h1 : (σ / c) • v = (1 / c) • (E z - E w) := by
+      rw [smul_add, hS_eval] at hw_eq; rw [smul_sub, ← hw_eq]; abel
+    have h2 := congrArg (fun x : H ↦ (c / σ) • x) h1
+    simpa only [smul_smul, show c / σ * (σ / c) = 1 by field_simp,
+      show c / σ * (1 / c) = 1 / σ by field_simp, one_smul, ← map_sub] using h2
+  have hw_mem : (1 / σ) • E (z - w) ∈ T w := hv_eq ▸ hv
+  refine ⟨w, hw_mem, fun w' hw' ↦ ?_⟩
+  have hmono := hT.isSetMonotone hw' hw_mem
+  rw [show (1 / σ) • E (z - w') - (1 / σ) • E (z - w) = -(1 / σ) • E (w' - w) by
+    rw [← smul_sub, ← map_sub, neg_smul, ← smul_neg, ← map_neg]; congr 2; abel,
+    real_inner_smul_right] at hmono
+  have hle : c * ‖w' - w‖ ^ 2 ≤ 0 := (hE (w' - w)).trans (by nlinarith [one_div_pos.mpr hσ])
+  exact sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp
+    (le_antisymm (nonpos_of_mul_nonpos_right hle hc) (sq_nonneg _))))
+
 /-- Unique existence of the $M$-preconditioned resolvent via Minty's theorem on
 $T + \sigma^{-1}(M - l_{\min} I)$. -/
 theorem IsMaximalMonotone.existsUnique_precondResolvent_mem (hM : IsMetricOperator M lMin lMax)
-    (hT : IsMaximalMonotone T) (hσ : 0 < σ) (z : H) : ∃! w : H, (1 / σ) • M (z - w) ∈ T w := by
-  let S : H →L[ℝ] H := (1 / σ) • (M - lMin • ContinuousLinearMap.id ℝ H)
-  have hS : ∀ x : H, 0 ≤ ⟪x, S x⟫_ℝ := fun x ↦ by
-    change 0 ≤ ⟪x, (1 / σ) • (M x - lMin • x)⟫_ℝ
-    rw [real_inner_smul_right, inner_sub_right, real_inner_smul_right, real_inner_self_eq_norm_sq]
-    exact mul_nonneg (one_div_nonneg.mpr hσ.le) (sub_nonneg.mpr (hM.lower_le x))
-  obtain ⟨w, ⟨_, ⟨v, hv, _, rfl, rfl⟩, hw_eq⟩, _⟩ :=
-    (hT.add_continuousLinearMap hS).existsUnique_resolvent_eq (div_pos hσ hM.pos_lower)
-      ((1 / lMin) • M z)
-  have hv_eq : v = (1 / σ) • M (z - w) := by
-    have hS_eval : (σ / lMin) • S w = (1 / lMin) • M w - w := by
-      change (σ / lMin) • ((1 / σ) • (M w - lMin • w)) = (1 / lMin) • M w - w
-      rw [smul_smul, smul_sub, smul_smul,
-        show σ / lMin * (1 / σ) = 1 / lMin by field_simp [hσ.ne', hM.pos_lower.ne'],
-        show 1 / lMin * lMin = 1 by field_simp [hM.pos_lower.ne'], one_smul]
-    rw [smul_add, hS_eval] at hw_eq
-    have h1 : (σ / lMin) • v = (1 / lMin) • (M z - M w) := by
-      rw [smul_sub, ← hw_eq]; abel
-    have h2 := congrArg (fun x : H ↦ (lMin / σ) • x) h1; simp only [smul_smul] at h2
-    rw [show lMin / σ * (σ / lMin) = 1 by field_simp [hσ.ne', hM.pos_lower.ne'],
-      show lMin / σ * (1 / lMin) = 1 / σ by field_simp [hσ.ne', hM.pos_lower.ne'],
-      one_smul, ← map_sub] at h2; exact h2
-  have hw_mem : (1 / σ) • M (z - w) ∈ T w := hv_eq ▸ hv
-  refine ⟨w, hw_mem, fun w' hw' ↦ ?_⟩
-  have hmono := hT.isSetMonotone hw' hw_mem
-  rw [show (1 / σ) • M (z - w') - (1 / σ) • M (z - w) = -(1 / σ) • M (w' - w) by
-    rw [← smul_sub, ← map_sub, neg_smul, ← smul_neg, ← map_neg]; congr 2; abel,
-    real_inner_smul_right] at hmono
-  have hle : ⟪w' - w, M (w' - w)⟫_ℝ ≤ 0 := by nlinarith [one_div_pos.mpr hσ]
-  exact sub_eq_zero.mp ((metricNorm_eq_zero_iff hM).mp <| by
-    rw [metricNorm_def, Real.sqrt_eq_zero (hM.inner_nonneg _)]
-    exact le_antisymm hle (hM.inner_nonneg _))
-
+    (hT : IsMaximalMonotone T) (hσ : 0 < σ) (z : H) : ∃! w : H, (1 / σ) • M (z - w) ∈ T w :=
+  hT.existsUnique_precondResolvent_mem_of_coercive hM.pos_lower hM.lower_le hσ z
+theorem IsMaximalMonotone.precondResolvent_mem_of_coercive {E : H →L[ℝ] H} {c : ℝ} (hc : 0 < c)
+    (hE : ∀ y : H, c * ‖y‖ ^ 2 ≤ ⟪y, E y⟫_ℝ) (hT : IsMaximalMonotone T) (hσ : 0 < σ) (z : H) :
+    (1 / σ) • E (z - precondResolvent E T σ z) ∈ T (precondResolvent E T σ z) :=
+  precondResolvent_spec_of_exists
+    (hT.existsUnique_precondResolvent_mem_of_coercive hc hE hσ z).exists
 theorem IsMaximalMonotone.precondResolvent_mem (hM : IsMetricOperator M lMin lMax)
     (hT : IsMaximalMonotone T) (hσ : 0 < σ) (z : H) :
     (1 / σ) • M (z - precondResolvent M T σ z) ∈ T (precondResolvent M T σ z) :=
-  precondResolvent_spec_of_exists (hT.existsUnique_precondResolvent_mem hM hσ z).exists
-
+  hT.precondResolvent_mem_of_coercive hM.pos_lower hM.lower_le hσ z
+theorem IsMaximalMonotone.eq_precondResolvent_iff_of_coercive {E : H →L[ℝ] H} {c : ℝ} (hc : 0 < c)
+    (hE : ∀ y : H, c * ‖y‖ ^ 2 ≤ ⟪y, E y⟫_ℝ) (hT : IsMaximalMonotone T) (hσ : 0 < σ) {w z : H} :
+    w = precondResolvent E T σ z ↔ (1 / σ) • E (z - w) ∈ T w :=
+  ⟨fun h ↦ h ▸ hT.precondResolvent_mem_of_coercive hc hE hσ z, fun hw ↦
+    let ⟨_, _, hu⟩ := hT.existsUnique_precondResolvent_mem_of_coercive hc hE hσ z
+    (hu w hw).trans (hu _ (hT.precondResolvent_mem_of_coercive hc hE hσ z)).symm⟩
 theorem IsMaximalMonotone.eq_precondResolvent_iff (hM : IsMetricOperator M lMin lMax)
     (hT : IsMaximalMonotone T) (hσ : 0 < σ) {w z : H} :
     w = precondResolvent M T σ z ↔ (1 / σ) • M (z - w) ∈ T w :=
-  ⟨fun h ↦ h ▸ hT.precondResolvent_mem hM hσ z, fun hw ↦
-    let ⟨_, _, hu⟩ := hT.existsUnique_precondResolvent_mem hM hσ z
-    (hu w hw).trans (hu _ (hT.precondResolvent_mem hM hσ z)).symm⟩
+  hT.eq_precondResolvent_iff_of_coercive hM.pos_lower hM.lower_le hσ
+theorem IsMaximalMonotone.norm_precondResolvent_sub_le_of_coercive {E : H →L[ℝ] H} {c : ℝ}
+    (hc : 0 < c) (hE : ∀ y : H, c * ‖y‖ ^ 2 ≤ ⟪y, E y⟫_ℝ) (hT : IsMaximalMonotone T)
+    (hσ : 0 < σ) (z₁ z₂ : H) :
+    ‖precondResolvent E T σ z₁ - precondResolvent E T σ z₂‖ ≤ c⁻¹ * ‖E z₁ - E z₂‖ := by
+  set p₁ := precondResolvent E T σ z₁; set p₂ := precondResolvent E T σ z₂
+  have hmono := mul_nonneg hσ.le (hT.isSetMonotone
+    (hT.precondResolvent_mem_of_coercive hc hE hσ z₁)
+    (hT.precondResolvent_mem_of_coercive hc hE hσ z₂))
+  rw [← real_inner_smul_right, smul_sub, smul_smul, mul_one_div_cancel hσ.ne', smul_smul,
+    mul_one_div_cancel hσ.ne', one_smul, one_smul, ← map_sub,
+    show (z₁ - p₁) - (z₂ - p₂) = (z₁ - z₂) - (p₁ - p₂) by abel, map_sub,
+    inner_sub_right, map_sub] at hmono
+  have hcs := (by linarith [hE (p₁ - p₂)] : c * ‖p₁ - p₂‖ ^ 2 ≤ ⟪p₁ - p₂, E z₁ - E z₂⟫_ℝ).trans
+    ((le_abs_self _).trans (abs_real_inner_le_norm (p₁ - p₂) _))
+  by_cases hp : p₁ = p₂
+  · rw [hp, sub_self, norm_zero]; positivity
+  · exact (le_inv_mul_iff₀ hc).mpr (by nlinarith [norm_sub_pos_iff.mpr hp])
 
 theorem IsMaximalMonotone.precondResolvent_eq_self_iff (hM : IsMetricOperator M lMin lMax)
     (hT : IsMaximalMonotone T) (hσ : 0 < σ) {z : H} :
@@ -440,14 +505,12 @@ theorem IsMaximalMonotone.metricInfDist_precondResolvent_le (hM : IsMetricOperat
       metricNorm_nonneg M (precondResolvent M T σ z - p), metricNorm_nonneg M (z - p)]
   exact (metricInfDist_le_metricNorm M hp_mem).trans (hle.trans_eq
     (metricNorm_sub_metricProj_eq_metricInfDist hM hΛ hT.isClosed_zeroSet hT.convex_zeroSet z))
-
 end PrecondResolventHilbert
 end PrecondResolvent
 
 /-! ### Preconditioned Inexact Proximal Point Algorithm (`pPPA`, Li–Sun–Toh 2020) -/
 
 section PreconditionedPPA
-
 section GlobalConvergence
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   {M : H →L[ℝ] H} {lMin lMax : ℝ} {T : H → Set H} {z : ℕ → H} {σ ε : ℕ → ℝ}
@@ -502,9 +565,7 @@ theorem pppa_isBounded_range [CompleteSpace H] (hM : IsMetricOperator M lMin lMa
   have h1 := (le_div_iff₀' (Real.sqrt_pos.mpr hM.pos_lower)).mpr
     ((sqrt_lower_mul_norm_le_metricNorm hM (z k - zStar)).trans
       (pppa_norm_le_tsum hM hT hσ hε_nn hε_sum hA hzStar k))
-  have h2 : ‖z k‖ ≤ ‖z k - zStar‖ + ‖zStar‖ := by
-    simpa [sub_add_cancel] using norm_add_le (z k - zStar) zStar
-  linarith
+  have h2 := norm_add_le (z k - zStar) zStar; rw [sub_add_cancel] at h2; linarith
 
 private lemma pppa_tendsto_metricNorm_sub [CompleteSpace H] (hM : IsMetricOperator M lMin lMax)
     (hT : IsMaximalMonotone T) (hσ : ∀ k, 0 < σ k) (hε_nn : ∀ k, 0 ≤ ε k) (hε_sum : Summable ε)
@@ -542,19 +603,17 @@ theorem pppa_tendsto_zeroSet [FiniteDimensional ℝ H] (hM : IsMetricOperator M 
   have hp_tendsto : Tendsto (fun k ↦ metricNorm M (p k - z₀)) atTop (𝓝 L) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le
       (by simpa using (hL.comp (tendsto_add_atTop_nat 1)).sub hε_sum.tendsto_atTop_zero) hL
-      (fun k ↦ ?_) (fun k ↦ ?_)
-    · have htri : metricNorm M (z (k + 1) - z₀) ≤
-          metricNorm M (z (k + 1) - p k) + metricNorm M (p k - z₀) := by
-        simpa [sub_add_sub_cancel] using metricNorm_add_le hM (z (k + 1) - p k) (p k - z₀)
-      linarith [hA k]
-    · have := hT.precondResolvent_firm_nonexpansive_zero hM (hσ_pos k) hz₀ (z := z k)
-      nlinarith [sq_nonneg (metricNorm M (z k - p k)), metricNorm_nonneg M (p k - z₀),
-        metricNorm_nonneg M (z k - z₀)]
+      (fun k ↦ by
+        have htri := metricNorm_add_le hM (z (k + 1) - p k) (p k - z₀)
+        rw [sub_add_sub_cancel] at htri; linarith [hA k])
+      (fun k ↦ by
+        have := hT.precondResolvent_firm_nonexpansive_zero hM (hσ_pos k) hz₀ (z := z k)
+        nlinarith [sq_nonneg (metricNorm M (z k - p k)), metricNorm_nonneg M (p k - z₀),
+          metricNorm_nonneg M (z k - z₀)])
   have hdiff_zero : Tendsto (fun k ↦ ‖z k - p k‖) atTop (𝓝 0) := by
     have hsq : Tendsto (fun k ↦ metricNorm M (z k - p k) ^ 2) atTop (𝓝 0) :=
       squeeze_zero (g := fun k ↦ metricNorm M (z k - z₀) ^ 2 - metricNorm M (p k - z₀) ^ 2)
-        (fun _ ↦ sq_nonneg _)
-        (fun k ↦ by
+        (fun _ ↦ sq_nonneg _) (fun k ↦ by
           have := hT.precondResolvent_firm_nonexpansive_zero hM (hσ_pos k) hz₀ (z := z k); linarith)
         (by simpa using (hL.pow 2).sub (hp_tendsto.pow 2))
     have h1 : Tendsto (fun k ↦ metricNorm M (z k - p k)) atTop (𝓝 0) := by
@@ -569,10 +628,10 @@ theorem pppa_tendsto_zeroSet [FiniteDimensional ℝ H] (hM : IsMetricOperator M 
   obtain ⟨zStar, _, φ, hφ_mono, hφ_tendsto⟩ := (isCompact_closedBall (0 : H) R).tendsto_subseq
     fun k ↦ by rw [Metric.mem_closedBall, dist_zero_right]; exact hR (z k) (mem_range_self k)
   have hp_sub : Tendsto (fun n ↦ p (φ n)) atTop (𝓝 zStar) := by
-    have h := hφ_tendsto.sub
-      (tendsto_zero_iff_norm_tendsto_zero.mpr (hdiff_zero.comp hφ_mono.tendsto_atTop))
-    rw [sub_zero] at h
-    exact h.congr fun n ↦ by change z (φ n) - (z (φ n) - p (φ n)) = p (φ n); abel
+    have ht := hφ_tendsto.sub (tendsto_zero_iff_norm_tendsto_zero.mpr
+      (hdiff_zero.comp hφ_mono.tendsto_atTop))
+    rw [sub_zero] at ht
+    exact ht.congr fun n ↦ by change z (φ n) - (z (φ n) - p (φ n)) = p (φ n); abel
   have hw_zero : Tendsto (fun n ↦ (1 / σ (φ n)) • M (z (φ n) - p (φ n))) atTop (𝓝 0) := by
     refine tendsto_zero_iff_norm_tendsto_zero.mpr
       (squeeze_zero (g := fun n ↦ (1 / σ₀) * (‖M‖ * ‖z (φ n) - p (φ n)‖))
@@ -586,28 +645,24 @@ theorem pppa_tendsto_zeroSet [FiniteDimensional ℝ H] (hM : IsMetricOperator M 
       (Eventually.of_forall fun n ↦ hT.isSetMonotone (hT.precondResolvent_mem hM (hσ_pos _) _) hv)
   obtain ⟨L', hL'⟩ := pppa_tendsto_metricNorm_sub hM hT hσ_pos hε_nn hε_sum hA hzStar_mem
   have hL'_sub : Tendsto (fun n ↦ metricNorm M (z (φ n) - zStar)) atTop (𝓝 0) := by
-    have hsub0 : Tendsto (fun n ↦ z (φ n) - zStar) atTop (𝓝 0) := by
-      simpa using hφ_tendsto.sub_const zStar
-    simpa [Function.comp_def] using ((continuous_metricNorm M).tendsto 0).comp hsub0
+    simpa [Function.comp_def] using
+      ((continuous_metricNorm M).tendsto 0).comp (by simpa using hφ_tendsto.sub_const zStar)
   rw [tendsto_nhds_unique (hL'.comp hφ_mono.tendsto_atTop) hL'_sub] at hL'
   exact ⟨zStar, hzStar_mem, tendsto_iff_norm_sub_tendsto_zero.mpr <|
     squeeze_zero (g := fun k ↦ metricNorm M (z k - zStar) / Real.sqrt lMin)
       (fun _ ↦ norm_nonneg _) (fun k ↦ (le_div_iff₀' (Real.sqrt_pos.mpr hM.pos_lower)).mpr
         (sqrt_lower_mul_norm_le_metricNorm hM (z k - zStar)))
       (by simpa using hL'.div_const (Real.sqrt lMin))⟩
-
 end GlobalConvergence
 
 section LinearConvergence
-
 /-- The Li–Sun–Toh contraction rate factor:
 $\mu_k = \frac{1}{1 - \delta_k}\bigl(\delta_k + (1 + \delta_k) \frac{\kappa l_{\max}}
 {\sqrt{\sigma_k^2 + \kappa^2 l_{\max}^2}}\bigr)$. -/
-noncomputable def pPPAContractionRate (κ lMax σ_k δ_k : ℝ) : ℝ :=
+@[expose] noncomputable def pPPAContractionRate (κ lMax σ_k δ_k : ℝ) : ℝ :=
   (1 / (1 - δ_k)) * (δ_k + (1 + δ_k) * κ * lMax / Real.sqrt (σ_k ^ 2 + κ ^ 2 * lMax ^ 2))
-theorem pPPAContractionRate_def (κ lMax σ_k δ_k : ℝ) :
-    pPPAContractionRate κ lMax σ_k δ_k =
-      (1 / (1 - δ_k)) * (δ_k + (1 + δ_k) * κ * lMax / Real.sqrt (σ_k ^ 2 + κ ^ 2 * lMax ^ 2)) := rfl
+theorem pPPAContractionRate_def (κ lMax σ_k δ_k : ℝ) : pPPAContractionRate κ lMax σ_k δ_k =
+    (1 / (1 - δ_k)) * (δ_k + (1 + δ_k) * κ * lMax / Real.sqrt (σ_k ^ 2 + κ ^ 2 * lMax ^ 2)) := rfl
 
 /-- Limit of `pPPAContractionRate` when $\sigma_k \to \sigma_\infty > 0$ and $\delta_k \to 0$. -/
 theorem tendsto_pPPAContractionRate_nhds {κ lMax σInf : ℝ} {σ δ : ℕ → ℝ}
@@ -616,20 +671,18 @@ theorem tendsto_pPPAContractionRate_nhds {κ lMax σInf : ℝ} {σ δ : ℕ → 
       (𝓝 (κ * lMax / Real.sqrt (σInf ^ 2 + κ ^ 2 * lMax ^ 2))) := by
   have hd : 0 < Real.sqrt (σInf ^ 2 + κ ^ 2 * lMax ^ 2) :=
     Real.sqrt_pos.mpr (add_pos_of_pos_of_nonneg (sq_pos_of_pos hσInf) (by positivity))
-  have h1 := (tendsto_const_nhds (x := (1 : ℝ))).div
-    ((tendsto_const_nhds (x := (1 : ℝ))).sub hδ) (by norm_num)
+  have h1 := (tendsto_const_nhds (x := (1 : ℝ))).div ((tendsto_const_nhds (x := (1 : ℝ))).sub hδ)
+    (by norm_num)
   have h2 := (Real.continuous_sqrt.tendsto _).comp
     ((hσ.pow 2).add (tendsto_const_nhds (x := κ ^ 2 * lMax ^ 2)))
-  have h3 := ((((tendsto_const_nhds (x := (1 : ℝ))).add hδ).mul_const κ).mul_const lMax).div
-    h2 hd.ne'
-  simpa [pPPAContractionRate_def] using h1.mul (hδ.add h3)
+  simpa [pPPAContractionRate_def] using h1.mul (hδ.add
+    (((((tendsto_const_nhds (x := (1 : ℝ))).add hδ).mul_const κ).mul_const lMax).div h2 hd.ne'))
 
 /-- The asymptotic contraction rate is strictly less than $1$ whenever $\sigma_\infty > 0$. -/
 theorem pPPAContractionRate_limit_lt_one {κ lMax σInf : ℝ} (hσInf : 0 < σInf) :
     κ * lMax / Real.sqrt (σInf ^ 2 + κ ^ 2 * lMax ^ 2) < 1 := by
-  have hd : 0 < Real.sqrt (σInf ^ 2 + κ ^ 2 * lMax ^ 2) :=
-    Real.sqrt_pos.mpr (add_pos_of_pos_of_nonneg (sq_pos_of_pos hσInf) (by positivity))
-  rw [div_lt_one hd]
+  rw [div_lt_one
+    (Real.sqrt_pos.mpr (add_pos_of_pos_of_nonneg (sq_pos_of_pos hσInf) (by positivity)))]
   calc κ * lMax ≤ |κ * lMax| := le_abs_self _
     _ = Real.sqrt ((κ * lMax) ^ 2) := (Real.sqrt_sq_eq_abs _).symm
     _ < Real.sqrt (σInf ^ 2 + κ ^ 2 * lMax ^ 2) :=
@@ -646,11 +699,9 @@ theorem tendsto_pPPAContractionRate_atTop {κ lMax : ℝ} {σ δ : ℕ → ℝ}
     tendsto_atTop_mono (fun k ↦ (le_abs_self (σ k)).trans <|
       (Real.sqrt_sq_eq_abs (σ k)).symm.trans_le <|
         Real.sqrt_le_sqrt (le_add_of_nonneg_right (by positivity))) hσ
-  have hnum : Tendsto (fun k ↦ (1 + δ k) * κ * lMax) atTop (𝓝 (κ * lMax)) := by
-    simpa using (((tendsto_const_nhds (x := (1 : ℝ))).add hδ).mul_const κ).mul_const lMax
+  have hnum := (((tendsto_const_nhds (x := (1 : ℝ))).add hδ).mul_const κ).mul_const lMax
   have hfrac : Tendsto (fun k ↦ (1 + δ k) * κ * lMax / Real.sqrt (σ k ^ 2 + κ ^ 2 * lMax ^ 2))
-      atTop (𝓝 0) := by
-    simpa [div_eq_mul_inv] using hnum.mul (tendsto_inv_atTop_zero.comp hd)
+      atTop (𝓝 0) := by simpa [div_eq_mul_inv] using hnum.mul (tendsto_inv_atTop_zero.comp hd)
   simpa [pPPAContractionRate_def] using h1.mul (hδ.add hfrac)
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
@@ -660,8 +711,7 @@ private lemma pppa_linear_contraction_aux (hM : IsMetricOperator M lMin lMax)
     (hT : IsMaximalMonotone T) (hΛ : (zeroSet T).Nonempty) {κ : ℝ}
     (hσ : ∀ k, 0 < σ k) (hκ : 0 < κ) (hδ_nn : ∀ k, 0 ≤ δ k) (hδ_lt : ∀ k, δ k < 1)
     (hB : ∀ k, metricNorm M (z (k + 1) - precondResolvent M T (σ k) (z k)) ≤
-      δ k * metricNorm M (z (k + 1) - z k))
-    {k : ℕ}
+      δ k * metricNorm M (z (k + 1) - z k)) {k : ℕ}
     (hstep : ∀ y ∈ T (precondResolvent M T (σ k) (z k)),
       metricInfDist M (precondResolvent M T (σ k) (z k)) (zeroSet T) ≤
         Real.sqrt lMax * (κ * ‖y‖)) :
@@ -706,16 +756,15 @@ private lemma pppa_linear_contraction_aux (hM : IsMetricOperator M lMin lMax)
           (κ * lMax) ^ 2 * metricNorm M (z k - p) ^ 2 := by
         simpa [mul_pow] using pow_le_pow_left₀
           (mul_nonneg (hσ k).le (metricInfDist_nonneg M p _)) hmul 2
-      have hdiv : metricInfDist M p (zeroSet T) ^ 2 ≤
-          (θ * metricInfDist M (z k) (zeroSet T)) ^ 2 := by
+      have hdiv : metricInfDist M p (zeroSet T) ^ 2 ≤ (θ * metricInfDist M (z k) (zeroSet T)) ^ 2 :=
+        by
         rw [mul_pow, div_pow, Real.sq_sqrt hdenom_pos.le, div_mul_eq_mul_div,
           le_div_iff₀ hdenom_pos, mul_comm]
         have hm := mul_le_mul_of_nonneg_left hfirm_d (sq_nonneg (κ * lMax)); rw [mul_pow]; linarith
       nlinarith [metricInfDist_nonneg M p (zeroSet T),
         mul_nonneg hθ_nn (metricInfDist_nonneg M (z k) (zeroSet T))]
     have hzk_p_le : metricNorm M (p - z k) ≤ metricInfDist M (z k) (zeroSet T) := by
-      rw [show metricNorm M (p - z k) = metricNorm M (z k - p) by
-        rw [← metricNorm_neg M (z k - p), neg_sub]]
+      rw [show metricNorm M (p - z k) = metricNorm M (z k - p) by rw [← metricNorm_neg, neg_sub]]
       nlinarith [sq_nonneg (metricInfDist M p (zeroSet T)),
         metricNorm_nonneg M (z k - p), metricInfDist_nonneg M (z k) (zeroSet T)]
     have htri : metricNorm M (z (k + 1) - z k) ≤
@@ -723,18 +772,16 @@ private lemma pppa_linear_contraction_aux (hM : IsMetricOperator M lMin lMax)
       simpa [sub_add_sub_cancel] using metricNorm_add_le hM (z (k + 1) - p) (p - z k)
     have h1md : 0 < 1 - δ k := sub_pos.mpr (hδ_lt k)
     have herr_bd : metricNorm M (z (k + 1) - p) ≤
-        (δ k / (1 - δ k)) * metricInfDist M (z k) (zeroSet T) :=
+        (δ k / (1 - δ k)) * metricInfDist M (z k) (zeroSet T) := by
       calc metricNorm M (z (k + 1) - p) ≤ δ k * metricNorm M (z (k + 1) - z k) := hB k
         _ ≤ δ k * (metricInfDist M (z k) (zeroSet T) / (1 - δ k)) :=
             mul_le_mul_of_nonneg_left ((le_div_iff₀' h1md).mpr (by linarith [hB k])) (hδ_nn k)
         _ = (δ k / (1 - δ k)) * metricInfDist M (z k) (zeroSet T) := by ring
     have hrate : δ k / (1 - δ k) + θ ≤ pPPAContractionRate κ lMax (σ k) (δ k) := by
-      rw [pPPAContractionRate_def,
-        show δ k / (1 - δ k) + θ = (1 / (1 - δ k)) * (δ k + (1 - δ k) * θ) by
-          field_simp [h1md.ne'],
-        show (1 / (1 - δ k)) *
-            (δ k + (1 + δ k) * κ * lMax / Real.sqrt (σ k ^ 2 + κ ^ 2 * lMax ^ 2)) =
-            (1 / (1 - δ k)) * (δ k + (1 + δ k) * θ) by dsimp only [θ]; ring]
+      rw [pPPAContractionRate_def, show δ k / (1 - δ k) + θ = (1 / (1 - δ k)) *
+          (δ k + (1 - δ k) * θ) by field_simp [h1md.ne'], show (1 / (1 - δ k)) *
+          (δ k + (1 + δ k) * κ * lMax / Real.sqrt (σ k ^ 2 + κ ^ 2 * lMax ^ 2)) =
+          (1 / (1 - δ k)) * (δ k + (1 + δ k) * θ) by dsimp only [θ]; ring]
       exact mul_le_mul_of_nonneg_left (by nlinarith [hδ_nn k, hθ_nn]) (one_div_nonneg.mpr h1md.le)
     calc metricInfDist M (z (k + 1)) (zeroSet T)
         ≤ metricNorm M (z (k + 1) - p) + metricInfDist M p (zeroSet T) :=
@@ -809,27 +856,24 @@ theorem metricInfDist_le_sqrt_upper_mul_of_euc_subregular [FiniteDimensional ℝ
     have hv_mem : ∀ {s : ℝ}, 0 < s → v s ∈ T (w s) := fun {s} hs ↦ by
       simpa [w, v, hs] using hT.precondResolvent_mem idM hs p
     have hv_norm : ∀ {s : ℝ}, 0 < s → ‖v s‖ ≤ ‖y‖ := fun {s} hs ↦ by
-      have hmono : 0 ≤ ⟪p - w s, y - v s⟫_ℝ := hT.isSetMonotone hy (hv_mem hs)
-      have hsub : p - w s = s • v s := by
-        simp only [v, smul_smul, mul_one_div_cancel hs.ne', one_smul]
-      rw [hsub, real_inner_smul_left, inner_sub_right, real_inner_self_eq_norm_sq] at hmono
-      have hsub_nn : 0 ≤ ⟪v s, y⟫_ℝ - ‖v s‖ ^ 2 := nonneg_of_mul_nonneg_right hmono hs
+      have hmono := hT.isSetMonotone hy (hv_mem hs)
+      rw [show p - w s = s • v s by simp only [v, smul_smul, mul_one_div_cancel hs.ne', one_smul],
+        real_inner_smul_left, inner_sub_right, real_inner_self_eq_norm_sq] at hmono
+      have hsub_nn := nonneg_of_mul_nonneg_right hmono hs
       nlinarith [real_inner_le_norm (v s) y, norm_nonneg (v s), norm_nonneg y]
     have hw_sub : ∀ {s : ℝ}, 0 < s → ‖p - w s‖ ≤ s * ‖y‖ := fun {s} hs ↦ by
       rw [show p - w s = s • v s by simp only [v, smul_smul, mul_one_div_cancel hs.ne', one_smul],
         norm_smul, Real.norm_of_nonneg hs.le]
       exact mul_le_mul_of_nonneg_left (hv_norm hs) hs.le
-    have hw_lip : ∀ s ∈ Set.Ici (0 : ℝ), ∀ t ∈ Set.Ici (0 : ℝ),
-        ‖w s - w t‖ ≤ ‖y‖ * |s - t| := fun s hs t ht ↦ by
+    have hw_lip : ∀ s ∈ Set.Ici (0 : ℝ), ∀ t ∈ Set.Ici (0 : ℝ), ‖w s - w t‖ ≤ ‖y‖ * |s - t| :=
+      fun s hs t ht ↦ by
       rcases lt_or_eq_of_le hs with hs_pos | rfl
       · rcases lt_or_eq_of_le ht with ht_pos | rfl
-        · have hscaled : 0 ≤ (s * t) * ⟪w s - w t, v s - v t⟫_ℝ :=
+        · have hscaled :=
             mul_nonneg (mul_pos hs_pos ht_pos).le (hT.isSetMonotone (hv_mem hs_pos) (hv_mem ht_pos))
           have hvec : (s * t) • (v s - v t) = (t - s) • (p - w s) - s • (w s - w t) := by
-            simp only [v, smul_sub, smul_smul]
-            rw [show s * t * (1 / s) = t by field_simp [hs_pos.ne'],
-              show s * t * (1 / t) = s by field_simp [ht_pos.ne']]
-            simp only [sub_smul]; abel
+            simp only [v, smul_sub, smul_smul, show s * t * (1 / s) = t by field_simp [hs_pos.ne'],
+              show s * t * (1 / t) = s by field_simp [ht_pos.ne'], sub_smul]; abel
           rw [← real_inner_smul_right, hvec, inner_sub_right, real_inner_smul_right,
             real_inner_smul_right, real_inner_self_eq_norm_sq] at hscaled
           have hcs : (t - s) * ⟪w s - w t, p - w s⟫_ℝ ≤ |s - t| * ‖w s - w t‖ * ‖p - w s‖ := by
@@ -854,30 +898,27 @@ theorem metricInfDist_le_sqrt_upper_mul_of_euc_subregular [FiniteDimensional ℝ
           simpa [w, ht_pos, mul_comm] using hw_sub ht_pos
         · simp
     have hw_cont : ContinuousOn w (Set.Ici 0) :=
-      Metric.continuousOn_iff.mpr fun s hs ε hε ↦
-        ⟨ε / (‖y‖ + 1), div_pos hε (by positivity), fun t ht hdist ↦ by
+      Metric.continuousOn_iff.mpr fun s hs ε hε ↦ ⟨ε / (‖y‖ + 1), div_pos hε (by positivity),
+        fun t ht hdist ↦ by
           rw [dist_eq_norm] at hdist ⊢
           calc ‖w t - w s‖ ≤ ‖y‖ * |t - s| := hw_lip t ht s hs
             _ ≤ (‖y‖ + 1) * |t - s| := mul_le_mul_of_nonneg_right (by linarith) (abs_nonneg _)
             _ < (‖y‖ + 1) * (ε / (‖y‖ + 1)) := mul_lt_mul_of_pos_left hdist (by positivity)
             _ = ε := by field_simp [show ‖y‖ + 1 ≠ 0 by positivity]⟩
-    obtain ⟨zStar, hzStar⟩ := hΛ
-    let sn : ℕ → ℝ := fun k ↦ (k : ℝ) + 1
+    obtain ⟨zStar, hzStar⟩ := hΛ; let sn : ℕ → ℝ := fun k ↦ (k : ℝ) + 1
     have hsn_pos : ∀ k : ℕ, 0 < sn k := fun k ↦ by positivity
-    have hfirm : ∀ k : ℕ, ‖w (sn k) - zStar‖ ^ 2 + ‖p - w (sn k)‖ ^ 2 ≤ ‖p - zStar‖ ^ 2 :=
-      fun k ↦ by
-        have hf := hT.precondResolvent_firm_nonexpansive_zero idM (hsn_pos k) hzStar (z := p)
-        simpa [w, hsn_pos k, metricNorm_sq idM, real_inner_self_eq_norm_sq] using hf
-    have hmem_ball : ∀ k : ℕ, w (sn k) ∈ Metric.closedBall zStar ‖p - zStar‖ := fun k ↦ by
+    have hfirm (k : ℕ) : ‖w (sn k) - zStar‖ ^ 2 + ‖p - w (sn k)‖ ^ 2 ≤ ‖p - zStar‖ ^ 2 := by
+      simpa [w, hsn_pos k, metricNorm_sq idM, real_inner_self_eq_norm_sq] using
+        hT.precondResolvent_firm_nonexpansive_zero idM (hsn_pos k) hzStar (z := p)
+    have hmem_ball (k : ℕ) : w (sn k) ∈ Metric.closedBall zStar ‖p - zStar‖ := by
       rw [Metric.mem_closedBall, dist_eq_norm]
       nlinarith [hfirm k, sq_nonneg ‖p - w (sn k)‖, norm_nonneg (w (sn k) - zStar),
         norm_nonneg (p - zStar)]
     obtain ⟨uBar, _, φ, hφ_mono, hφ_tend⟩ :=
       (isCompact_closedBall zStar ‖p - zStar‖).tendsto_subseq hmem_ball
     have hv_zero : Tendsto (fun k ↦ v (sn (φ k))) atTop (𝓝 0) := by
-      refine tendsto_zero_iff_norm_tendsto_zero.mpr
-        (squeeze_zero (g := fun k ↦ ‖p - zStar‖ / ((φ k : ℝ) + 1)) (fun _ ↦ norm_nonneg _)
-          (fun k ↦ ?_) ?_)
+      refine tendsto_zero_iff_norm_tendsto_zero.mpr (squeeze_zero
+        (g := fun k ↦ ‖p - zStar‖ / ((φ k : ℝ) + 1)) (fun _ ↦ norm_nonneg _) (fun k ↦ ?_) ?_)
       · rw [show v (sn (φ k)) = (1 / sn (φ k)) • (p - w (sn (φ k))) from rfl,
           norm_smul, Real.norm_of_nonneg (one_div_nonneg.mpr (hsn_pos _).le), one_div_mul_eq_div]
         refine div_le_div_of_nonneg_right ?_ (hsn_pos _).le
@@ -942,14 +983,12 @@ theorem pppa_linear_contraction_of_global_subregular (hM : IsMetricOperator M lM
     metricInfDist M (z (k + 1)) (zeroSet T) ≤
       pPPAContractionRate κ lMax (σ k) (δ k) * metricInfDist M (z k) (zeroSet T) :=
   pppa_linear_contraction hM hT hΛ hσ hκ hδ_nn hδ_lt hB le_rfl (fun w _ ↦ hsubreg w)
-
 end LinearConvergence
 end PreconditionedPPA
 
 /-! ### Convex Composite Proximal ALM Saddle-Operator Bridge -/
 
 section CompositeProxALM
-
 /-- The primal-dual Hilbert product space $(X_1 \times X_2) \times (W \times X_2)$ with the $L^2$
 inner product. -/
 abbrev CompositeState (X₁ X₂ W : Type*) := WithLp 2 (WithLp 2 (X₁ × X₂) × WithLp 2 (W × X₂))
@@ -961,7 +1000,7 @@ variable {X₁ X₂ W : Type*}
   [NormedAddCommGroup W] [InnerProductSpace ℝ W]
 
 /-- Block-diagonal metric operator $\mathrm{Diag}(H_1, H_2, I_W, I_{X_2})$ on `CompositeState`. -/
-noncomputable def compositeMetricOp (H₁ : X₁ →L[ℝ] X₁) (H₂ : X₂ →L[ℝ] X₂) :
+@[expose] noncomputable def compositeMetricOp (H₁ : X₁ →L[ℝ] X₁) (H₂ : X₂ →L[ℝ] X₂) :
     CompositeState X₁ X₂ W →L[ℝ] CompositeState X₁ X₂ W :=
   prodMetricOp (prodMetricOp H₁ H₂)
     (prodMetricOp (ContinuousLinearMap.id ℝ W) (ContinuousLinearMap.id ℝ X₂))
@@ -978,25 +1017,23 @@ theorem isMetricOperator_compositeMetricOp {H₁ : X₁ →L[ℝ] X₁} {H₂ : 
     (hH₁.prod hH₂).prod (isMetricOperator_id.prod isMetricOperator_id)
 
 /-- Primal objective $f(x_1) + p(x_2) + q(A x_1 + B x_2)$ of the convex composite problem. -/
-noncomputable def compositePrimalObj (f : X₁ → ℝ) (p : X₂ → EReal) (q : W → EReal)
+@[expose] noncomputable def compositePrimalObj (f : X₁ → ℝ) (p : X₂ → EReal) (q : W → EReal)
     (A : X₁ →L[ℝ] W) (B : X₂ →L[ℝ] W) (x : WithLp 2 (X₁ × X₂)) : EReal :=
   (f x.ofLp.1 : EReal) + p x.ofLp.2 + q (A x.ofLp.1 + B x.ofLp.2)
-theorem compositePrimalObj_def (f : X₁ → ℝ) (p : X₂ → EReal) (q : W → EReal)
-    (A : X₁ →L[ℝ] W) (B : X₂ →L[ℝ] W) (x : WithLp 2 (X₁ × X₂)) :
-    compositePrimalObj f p q A B x =
+theorem compositePrimalObj_def (f : X₁ → ℝ) (p : X₂ → EReal) (q : W → EReal) (A : X₁ →L[ℝ] W)
+    (B : X₂ →L[ℝ] W) (x : WithLp 2 (X₁ × X₂)) : compositePrimalObj f p q A B x =
       (f x.ofLp.1 : EReal) + p x.ofLp.2 + q (A x.ofLp.1 + B x.ofLp.2) := rfl
 
 /-- The augmented Lagrangian $\mathcal{L}_\sigma(x; y)$ at penalty parameter $\sigma > 0$. -/
-noncomputable def compositeAugLag (f : X₁ → ℝ) (p : X₂ → EReal) (q : W → EReal)
+@[expose] noncomputable def compositeAugLag (f : X₁ → ℝ) (p : X₂ → EReal) (q : W → EReal)
     (A : X₁ →L[ℝ] W) (B : X₂ →L[ℝ] W) (σ : ℝ)
     (x : WithLp 2 (X₁ × X₂)) (y : WithLp 2 (W × X₂)) : ℝ :=
   f x.ofLp.1 + (TauCeti.moreauYosida p (Real.toNNReal σ⁻¹) (x.ofLp.2 - σ⁻¹ • y.ofLp.2)).toReal +
     (TauCeti.moreauYosida q (Real.toNNReal σ⁻¹)
       (A x.ofLp.1 + B x.ofLp.2 - σ⁻¹ • y.ofLp.1)).toReal -
     (1 / (2 * σ)) * ‖y.ofLp.1‖ ^ 2 - (1 / (2 * σ)) * ‖y.ofLp.2‖ ^ 2
-theorem compositeAugLag_def (f : X₁ → ℝ) (p : X₂ → EReal) (q : W → EReal)
-    (A : X₁ →L[ℝ] W) (B : X₂ →L[ℝ] W) (σ : ℝ)
-    (x : WithLp 2 (X₁ × X₂)) (y : WithLp 2 (W × X₂)) :
+theorem compositeAugLag_def (f : X₁ → ℝ) (p : X₂ → EReal) (q : W → EReal) (A : X₁ →L[ℝ] W)
+    (B : X₂ →L[ℝ] W) (σ : ℝ) (x : WithLp 2 (X₁ × X₂)) (y : WithLp 2 (W × X₂)) :
     compositeAugLag f p q A B σ x y = f x.ofLp.1 +
       (TauCeti.moreauYosida p (Real.toNNReal σ⁻¹) (x.ofLp.2 - σ⁻¹ • y.ofLp.2)).toReal +
       (TauCeti.moreauYosida q (Real.toNNReal σ⁻¹)
@@ -1006,23 +1043,23 @@ theorem compositeAugLag_def (f : X₁ → ℝ) (p : X₂ → EReal) (q : W → E
 /-- The proximal ALM subproblem objective
 $\Phi(x) = \mathcal{L}_\sigma(x; y^k) + \frac{1}{2\sigma}\|x_1 - x_1^k\|_{H_1}^2
 + \frac{1}{2\sigma}\|x_2 - x_2^k\|_{H_2}^2$. -/
-noncomputable def proxALMSubproblem (f : X₁ → ℝ) (p : X₂ → EReal) (q : W → EReal)
+@[expose] noncomputable def proxALMSubproblem (f : X₁ → ℝ) (p : X₂ → EReal) (q : W → EReal)
     (A : X₁ →L[ℝ] W) (B : X₂ →L[ℝ] W) (H₁ : X₁ →L[ℝ] X₁) (H₂ : X₂ →L[ℝ] X₂)
     (σ : ℝ) (zk : CompositeState X₁ X₂ W) (x : WithLp 2 (X₁ × X₂)) : ℝ :=
   compositeAugLag f p q A B σ x zk.ofLp.2 +
     (1 / (2 * σ)) * ⟪x.ofLp.1 - zk.ofLp.1.ofLp.1, H₁ (x.ofLp.1 - zk.ofLp.1.ofLp.1)⟫_ℝ +
     (1 / (2 * σ)) * ⟪x.ofLp.2 - zk.ofLp.1.ofLp.2, H₂ (x.ofLp.2 - zk.ofLp.1.ofLp.2)⟫_ℝ
-theorem proxALMSubproblem_def (f : X₁ → ℝ) (p : X₂ → EReal) (q : W → EReal)
-    (A : X₁ →L[ℝ] W) (B : X₂ →L[ℝ] W) (H₁ : X₁ →L[ℝ] X₁) (H₂ : X₂ →L[ℝ] X₂)
-    (σ : ℝ) (zk : CompositeState X₁ X₂ W) (x : WithLp 2 (X₁ × X₂)) :
-    proxALMSubproblem f p q A B H₁ H₂ σ zk x = compositeAugLag f p q A B σ x zk.ofLp.2 +
+theorem proxALMSubproblem_def (f : X₁ → ℝ) (p : X₂ → EReal) (q : W → EReal) (A : X₁ →L[ℝ] W)
+    (B : X₂ →L[ℝ] W) (H₁ : X₁ →L[ℝ] X₁) (H₂ : X₂ →L[ℝ] X₂) (σ : ℝ) (zk : CompositeState X₁ X₂ W)
+    (x : WithLp 2 (X₁ × X₂)) : proxALMSubproblem f p q A B H₁ H₂ σ zk x =
+      compositeAugLag f p q A B σ x zk.ofLp.2 +
       (1 / (2 * σ)) * ⟪x.ofLp.1 - zk.ofLp.1.ofLp.1, H₁ (x.ofLp.1 - zk.ofLp.1.ofLp.1)⟫_ℝ +
       (1 / (2 * σ)) * ⟪x.ofLp.2 - zk.ofLp.1.ofLp.2, H₂ (x.ofLp.2 - zk.ofLp.1.ofLp.2)⟫_ℝ := rfl
 
 /-- Step 2 proximal dual update $(u^{k+1}, v^{k+1})$ of `proxALM`. -/
-noncomputable def proxALMDualUpdate (p : X₂ → EReal) (q : W → EReal)
-    (A : X₁ →L[ℝ] W) (B : X₂ →L[ℝ] W) (σ : ℝ)
-    (zk : CompositeState X₁ X₂ W) (xNext : WithLp 2 (X₁ × X₂)) : WithLp 2 (W × X₂) :=
+@[expose] noncomputable def proxALMDualUpdate (p : X₂ → EReal) (q : W → EReal) (A : X₁ →L[ℝ] W)
+    (B : X₂ →L[ℝ] W) (σ : ℝ) (zk : CompositeState X₁ X₂ W) (xNext : WithLp 2 (X₁ × X₂)) :
+    WithLp 2 (W × X₂) :=
   let yq := A xNext.ofLp.1 + B xNext.ofLp.2 - σ⁻¹ • zk.ofLp.2.ofLp.1
   let yp := xNext.ofLp.2 - σ⁻¹ • zk.ofLp.2.ofLp.2
   WithLp.toLp 2 (-σ • (yq - VariationalAnalysis.proximalOp q (Real.toNNReal σ⁻¹) yq),
@@ -1034,7 +1071,6 @@ theorem proxALMDualUpdate_def (p : X₂ → EReal) (q : W → EReal) (A : X₁ �
       let yp := xNext.ofLp.2 - σ⁻¹ • zk.ofLp.2.ofLp.2
       WithLp.toLp 2 (-σ • (yq - VariationalAnalysis.proximalOp q (Real.toNNReal σ⁻¹) yq),
         -σ • (yp - VariationalAnalysis.proximalOp p (Real.toNNReal σ⁻¹) yp)) := rfl
-
 end CompositeDefs
 
 section CompositeHilbert
@@ -1047,7 +1083,7 @@ variable {X₁ X₂ W : Type*}
 
 /-- Dual minimization objective $f^\star(A^* u) + p^\star(-v) + q^\star(-u)$ (whose negation is
 maximized over $B^* u + v = 0$). -/
-noncomputable def compositeDualObj (f : X₁ → ℝ) (p : X₂ → EReal) (q : W → EReal)
+@[expose] noncomputable def compositeDualObj (f : X₁ → ℝ) (p : X₂ → EReal) (q : W → EReal)
     (A : X₁ →L[ℝ] W) (y : WithLp 2 (W × X₂)) : EReal :=
   TauCeti.fenchelConjugate (innerₗ X₁) (fun x ↦ (f x : EReal)) (A.adjoint y.ofLp.1) +
     TauCeti.fenchelConjugate (innerₗ X₂) p (-y.ofLp.2) +
@@ -1060,7 +1096,7 @@ theorem compositeDualObj_def (f : X₁ → ℝ) (p : X₂ → EReal) (q : W → 
         TauCeti.fenchelConjugate (innerₗ W) q (-y.ofLp.1) := rfl
 
 /-- The saddle KKT monotone operator $\mathcal{T}_l$ for the convex composite problem. -/
-def compositeKKTOp (grad_f : X₁ → X₁) (p : X₂ → EReal) (q : W → EReal)
+@[expose] def compositeKKTOp (grad_f : X₁ → X₁) (p : X₂ → EReal) (q : W → EReal)
     (A : X₁ →L[ℝ] W) (B : X₂ →L[ℝ] W)
     (z : CompositeState X₁ X₂ W) : Set (CompositeState X₁ X₂ W) :=
   {z' | z'.ofLp.1.ofLp.1 = grad_f z.ofLp.1.ofLp.1 - A.adjoint z.ofLp.2.ofLp.1 ∧
@@ -1103,17 +1139,16 @@ private lemma isMaximalMonotone_prodSetOp {E₁ E₂ : Type*}
   · obtain ⟨x₁, hx₁⟩ := h₁.surjective_id_add y.ofLp.1
     obtain ⟨x₂, hx₂⟩ := h₂.surjective_id_add y.ofLp.2; exact ⟨WithLp.toLp 2 (x₁, x₂), hx₁, hx₂⟩
 
-private lemma isMaximalMonotone_negConj {E : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-    {M : E → Set E} (hM : IsMaximalMonotone M) :
+private lemma isMaximalMonotone_negConj {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [CompleteSpace E] {M : E → Set E} (hM : IsMaximalMonotone M) :
     IsMaximalMonotone (fun u : E ↦ {w | -u ∈ M (-w)}) := by
   rw [isMaximalMonotone_iff_surjective_id_add]; refine ⟨fun u₁ u₂ w₁ w₂ h₁ h₂ ↦ ?_, fun y ↦ ?_⟩
   · have h := hM.isSetMonotone h₁ h₂
     rw [show -w₁ - -w₂ = -(w₁ - w₂) by abel, show -u₁ - -u₂ = -(u₁ - u₂) by abel,
       inner_neg_left, inner_neg_right, neg_neg, real_inner_comm] at h; exact h
   · obtain ⟨x, hx⟩ := hM.surjective_id_add (-y)
-    refine ⟨y + x, ?_⟩; change -(y + x) ∈ M (-(y - (y + x)))
-    rwa [show -(y - (y + x)) = x by abel, show -(y + x) = -y - x by abel]
+    exact ⟨y + x, show -(y + x) ∈ M (-(y - (y + x))) by
+      rwa [show -(y - (y + x)) = x by abel, show -(y + x) = -y - x by abel]⟩
 
 /-- Maximal monotonicity of `compositeKKTOp`: a block-diagonal maximally monotone operator plus a
 skew-symmetric continuous linear coupling. -/
@@ -1136,14 +1171,10 @@ theorem isMaximalMonotone_compositeKKTOp (A : X₁ →L[ℝ] W) (B : X₂ →L[�
   let e := WithLp.prodContinuousLinearEquiv 2 ℝ (WithLp 2 (X₁ × X₂)) (WithLp 2 (W × X₂))
   let e₁ := WithLp.prodContinuousLinearEquiv 2 ℝ X₁ X₂
   let e₂ := WithLp.prodContinuousLinearEquiv 2 ℝ W X₂
-  have hc1 : Continuous (fun z : CompositeState X₁ X₂ W ↦ z.ofLp.1.ofLp.1) :=
-    continuous_fst.comp (e₁.continuous.comp (continuous_fst.comp e.continuous))
-  have hc2 : Continuous (fun z : CompositeState X₁ X₂ W ↦ z.ofLp.1.ofLp.2) :=
-    continuous_snd.comp (e₁.continuous.comp (continuous_fst.comp e.continuous))
-  have hc3 : Continuous (fun z : CompositeState X₁ X₂ W ↦ z.ofLp.2.ofLp.1) :=
-    continuous_fst.comp (e₂.continuous.comp (continuous_snd.comp e.continuous))
-  have hc4 : Continuous (fun z : CompositeState X₁ X₂ W ↦ z.ofLp.2.ofLp.2) :=
-    continuous_snd.comp (e₂.continuous.comp (continuous_snd.comp e.continuous))
+  let p₁ : CompositeState X₁ X₂ W →L[ℝ] WithLp 2 (X₁ × X₂) :=
+    (ContinuousLinearMap.fst ℝ _ _).comp e.toContinuousLinearMap
+  let p₂ : CompositeState X₁ X₂ W →L[ℝ] WithLp 2 (W × X₂) :=
+    (ContinuousLinearMap.snd ℝ _ _).comp e.toContinuousLinearMap
   let S : CompositeState X₁ X₂ W →L[ℝ] CompositeState X₁ X₂ W :=
     { toFun := fun z ↦ WithLp.toLp 2
         (WithLp.toLp 2 (-A.adjoint z.ofLp.2.ofLp.1, -(B.adjoint z.ofLp.2.ofLp.1 + z.ofLp.2.ofLp.2)),
@@ -1154,11 +1185,16 @@ theorem isMaximalMonotone_compositeKKTOp (A : X₁ →L[ℝ] W) (B : X₂ →L[�
       map_smul' := fun _ _ ↦ by
         apply WithLp.ofLp_injective; apply Prod.ext <;>
           (apply WithLp.ofLp_injective; apply Prod.ext <;> simp [map_smul])
-      cont := e.symm.continuous.comp <|
-        (e₁.symm.continuous.comp <| (A.adjoint.continuous.comp hc3).neg.prodMk
-          ((B.adjoint.continuous.comp hc3).add hc4).neg).prodMk
-        (e₂.symm.continuous.comp <|
-          ((A.continuous.comp hc1).add (B.continuous.comp hc2)).prodMk hc2) }
+      cont := by
+        have hc1 := continuous_fst.comp (e₁.continuous.comp p₁.continuous)
+        have hc2 := continuous_snd.comp (e₁.continuous.comp p₁.continuous)
+        have hc3 := continuous_fst.comp (e₂.continuous.comp p₂.continuous)
+        have hc4 := continuous_snd.comp (e₂.continuous.comp p₂.continuous)
+        exact e.symm.continuous.comp <|
+          (e₁.symm.continuous.comp <| (A.adjoint.continuous.comp hc3).neg.prodMk
+            ((B.adjoint.continuous.comp hc3).add hc4).neg).prodMk
+          (e₂.symm.continuous.comp <|
+            ((A.continuous.comp hc1).add (B.continuous.comp hc2)).prodMk hc2) }
   have hS_apply (z : CompositeState X₁ X₂ W) : S z = WithLp.toLp 2
       (WithLp.toLp 2 (-A.adjoint z.ofLp.2.ofLp.1, -(B.adjoint z.ofLp.2.ofLp.1 + z.ofLp.2.ofLp.2)),
        WithLp.toLp 2 (A z.ofLp.1.ofLp.1 + B z.ofLp.1.ofLp.2, z.ofLp.1.ofLp.2)) := rfl
@@ -1171,30 +1207,26 @@ theorem isMaximalMonotone_compositeKKTOp (A : X₁ →L[ℝ] W) (B : X₂ →L[�
         real_inner_comm z.ofLp.1.ofLp.2 z.ofLp.2.ofLp.2]
     linarith
   have heq : compositeKKTOp grad_f p q A B = opAdd D (ofFun S) := by
-    funext z; ext z'; simp only [mem_compositeKKTOp_iff, mem_opAdd_iff, mem_ofFun_iff]
-    constructor
+    funext z; ext z'; simp only [mem_compositeKKTOp_iff, mem_opAdd_iff, mem_ofFun_iff]; constructor
     · rintro ⟨h1, h2, h3, h4⟩
       refine ⟨z' - S z, ⟨⟨?_, ?_⟩, ?_, ?_⟩, S z, rfl, sub_add_cancel z' (S z)⟩
       · simp only [mem_ofFun_iff, WithLp.ofLp_sub, Prod.fst_sub, hS_apply, h1]; abel
       · simp only [mem_ofFun_iff, Pi.zero_apply, WithLp.ofLp_sub, Prod.fst_sub, Prod.snd_sub,
           hS_apply, h2]; abel
       · change -z.ofLp.2.ofLp.1 ∈ TauCeti.subdifferential (innerₗ W) q (-(z' - S z).ofLp.2.ofLp.1)
-        rwa [show -(z' - S z).ofLp.2.ofLp.1 =
-          A z.ofLp.1.ofLp.1 + B z.ofLp.1.ofLp.2 - z'.ofLp.2.ofLp.1 by
-          simp only [WithLp.ofLp_sub, Prod.snd_sub, Prod.fst_sub, hS_apply]; abel]
+        exact (show -(z' - S z).ofLp.2.ofLp.1 = A z.ofLp.1.ofLp.1 + B z.ofLp.1.ofLp.2 -
+          z'.ofLp.2.ofLp.1 by simp [hS_apply]) ▸ h3
       · change -z.ofLp.2.ofLp.2 ∈ TauCeti.subdifferential (innerₗ X₂) p (-(z' - S z).ofLp.2.ofLp.2)
-        rwa [show -(z' - S z).ofLp.2.ofLp.2 = z.ofLp.1.ofLp.2 - z'.ofLp.2.ofLp.2 by
-          simp only [WithLp.ofLp_sub, Prod.snd_sub, hS_apply]; abel]
+        exact (show -(z' - S z).ofLp.2.ofLp.2 = z.ofLp.1.ofLp.2 - z'.ofLp.2.ofLp.2 by
+          simp [hS_apply]) ▸ h4
     · rintro ⟨w, ⟨⟨hw1, hw2⟩, hw3, hw4⟩, _, rfl, rfl⟩
-      simp only [mem_ofFun_iff, Pi.zero_apply] at hw1 hw2
-      refine ⟨?_, ?_, ?_, ?_⟩
+      simp only [mem_ofFun_iff, Pi.zero_apply] at hw1 hw2; refine ⟨?_, ?_, ?_, ?_⟩
       · simp only [WithLp.ofLp_add, Prod.fst_add, hS_apply, hw1]; abel
       · simp only [WithLp.ofLp_add, Prod.fst_add, Prod.snd_add, hS_apply, hw2, zero_add]
       · exact (show A z.ofLp.1.ofLp.1 + B z.ofLp.1.ofLp.2 - (w + S z).ofLp.2.ofLp.1 =
-          -w.ofLp.2.ofLp.1 by
-          simp only [WithLp.ofLp_add, Prod.snd_add, Prod.fst_add, hS_apply]; abel) ▸ hw3
+          -w.ofLp.2.ofLp.1 by simp [hS_apply]) ▸ hw3
       · exact (show z.ofLp.1.ofLp.2 - (w + S z).ofLp.2.ofLp.2 = -w.ofLp.2.ofLp.2 by
-          simp only [WithLp.ofLp_add, Prod.snd_add, hS_apply]; abel) ▸ hw4
+          simp [hS_apply]) ▸ hw4
   rw [heq]; exact hD.add_continuousLinearMap hS
 
 private lemma ereal_add_three_cancel {a b c : EReal} {r₁ r₂ r₃ : ℝ}
@@ -1228,12 +1260,11 @@ theorem isMinOn_compositePrimalObj_of_mem_zeroSet
     rw [ContinuousLinearMap.adjoint_inner_right, map_sub, inner_neg_right,
       show (A x₁ + B x₂) - (A x₁s + B x₂s) = (A x₁ - A x₁s) + (B x₂ - B x₂s) by abel,
       inner_add_left, map_sub, real_inner_comm us (A x₁ - A x₁s)]; ring
-  have hrearr := ereal_add_three_cancel (EReal.coe_ne_top (f x₁s)) (EReal.coe_ne_bot (f x₁s))
+  rw [compositePrimalObj_def, compositePrimalObj_def]
+  exact (ereal_add_three_cancel (EReal.coe_ne_top (f x₁s)) (EReal.coe_ne_bot (f x₁s))
     (TauCeti.ne_top_of_mem_subdifferential _ h4) (TauCeti.ne_bot_of_mem_subdifferential _ h4)
     (TauCeti.ne_top_of_mem_subdifferential _ h3) (TauCeti.ne_bot_of_mem_subdifferential _ h3)
-    hcancel
-  rw [compositePrimalObj_def, compositePrimalObj_def]
-  exact hrearr ▸ add_le_add (add_le_add hf_ineq hp_ineq) hq_ineq
+    hcancel) ▸ add_le_add (add_le_add hf_ineq hp_ineq) hq_ineq
 
 /-- Every KKT point $z^* = (x^*, y^*) \in \mathrm{zer}(\mathcal{T}_l)$ yields a global minimizer
 $y^*$ of `compositeDualObj f p q A` over $\{y \mid B^* u + v = 0\}$. -/
@@ -1251,8 +1282,7 @@ theorem isMinOn_compositeDualObj_of_mem_zeroSet
   have hfs := TauCeti.mem_subdifferential_fenchelConjugate_of_mem_subdifferential (innerₗ X₁) hf_mem
   have hps := TauCeti.mem_subdifferential_fenchelConjugate_of_mem_subdifferential (innerₗ X₂) h4
   have hqs := TauCeti.mem_subdifferential_fenchelConjugate_of_mem_subdifferential (innerₗ W) h3
-  rw [flip_innerₗ] at hfs hps hqs
-  intro y hy; set u := y.ofLp.1; set v := y.ofLp.2
+  rw [flip_innerₗ] at hfs hps hqs; intro y hy; set u := y.ofLp.1; set v := y.ofLp.2
   have hf_ineq := TauCeti.add_le_of_mem_subdifferential (innerₗ X₁) hfs (A.adjoint u)
   have hp_ineq := TauCeti.add_le_of_mem_subdifferential (innerₗ X₂) hps (-v)
   have hq_ineq := TauCeti.add_le_of_mem_subdifferential (innerₗ W) hqs (-u)
@@ -1262,19 +1292,17 @@ theorem isMinOn_compositeDualObj_of_mem_zeroSet
     rw [(eq_neg_of_add_eq_zero_left hy).symm, (eq_neg_of_add_eq_zero_left h2).symm, ← map_sub,
       ← map_sub, ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_left,
       show -u - -us = -(u - us) by abel, inner_neg_left, inner_add_right]; ring
-  have hrearr := ereal_add_three_cancel
+  change compositeDualObj f p q A zStar.ofLp.2 ≤ compositeDualObj f p q A y
+  rw [compositeDualObj_def, compositeDualObj_def]
+  exact (ereal_add_three_cancel
     (TauCeti.ne_top_of_mem_subdifferential _ hfs) (TauCeti.ne_bot_of_mem_subdifferential _ hfs)
     (TauCeti.ne_top_of_mem_subdifferential _ hps) (TauCeti.ne_bot_of_mem_subdifferential _ hps)
     (TauCeti.ne_top_of_mem_subdifferential _ hqs) (TauCeti.ne_bot_of_mem_subdifferential _ hqs)
-    hcancel
-  change compositeDualObj f p q A zStar.ofLp.2 ≤ compositeDualObj f p q A y
-  rw [compositeDualObj_def, compositeDualObj_def]
-  exact hrearr ▸ add_le_add (add_le_add hf_ineq hp_ineq) hq_ineq
+    hcancel) ▸ add_le_add (add_le_add hf_ineq hp_ineq) hq_ineq
 
 private lemma hasFDerivAt_half_quad {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {M : E →L[ℝ] E} (hM : M.toLinearMap.IsSymmetric) (c : ℝ) (x₀ x : E) :
-    HasFDerivAt (fun z : E ↦ c * ⟪z - x₀, M (z - x₀)⟫_ℝ)
-      ((2 * c) • (innerSL ℝ (M (x - x₀)))) x := by
+    HasFDerivAt (fun z : E ↦ c * ⟪z - x₀, M (z - x₀)⟫_ℝ) ((2 * c) • innerSL ℝ (M (x - x₀))) x := by
   have hsub : HasFDerivAt (fun z : E ↦ z - x₀) (ContinuousLinearMap.id ℝ E) x :=
     (hasFDerivAt_id x).sub_const x₀
   have hMsub : HasFDerivAt (fun z : E ↦ M (z - x₀)) M x := by
@@ -1282,8 +1310,8 @@ private lemma hasFDerivAt_half_quad {E : Type*} [NormedAddCommGroup E] [InnerPro
   convert (hsub.inner ℝ hMsub).const_mul c using 1
   ext h; simp only [smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
     ContinuousLinearMap.id_apply, innerSL_apply_apply, fderivInnerCLM_apply, smul_eq_mul]
-  have hsym : ⟪M (x - x₀), h⟫_ℝ = ⟪x - x₀, M h⟫_ℝ := hM (x - x₀) h
-  rw [← hsym, real_inner_comm h (M (x - x₀))]; ring
+  have hsym : ⟪x - x₀, M h⟫_ℝ = ⟪M (x - x₀), h⟫_ℝ := (hM (x - x₀) h).symm
+  rw [hsym, real_inner_comm h (M (x - x₀))]; ring
 
 /-- Exact Fréchet gradient of `proxALMSubproblem` at $x_+ = (x_1^+, x_2^+)$ in terms of
 `proxALMDualUpdate`. -/
@@ -1323,8 +1351,7 @@ theorem hasGradientAt_proxALMSubproblem (hH₁ : H₁.toLinearMap.IsSymmetric)
   have hd_q2 := (hasFDerivAt_half_quad hH₂ (1 / (2 * σ)) zk.ofLp.1.ofLp.2 (p₂ xNext)).comp
     xNext p₂.hasFDerivAt
   have htot' : HasFDerivAt (proxALMSubproblem f p q A B H₁ H₂ σ zk) _ xNext :=
-    ((((((hd_f.add hd_p).add hd_q).sub_const
-      ((1 / (2 * σ)) * ‖zk.ofLp.2.ofLp.1‖ ^ 2)).sub_const
+    ((((((hd_f.add hd_p).add hd_q).sub_const ((1 / (2 * σ)) * ‖zk.ofLp.2.ofLp.1‖ ^ 2)).sub_const
       ((1 / (2 * σ)) * ‖zk.ofLp.2.ofLp.2‖ ^ 2)).add hd_q1).add hd_q2).congr_of_eventuallyEq
       (Eventually.of_forall fun _ ↦ rfl)
   rw [hasGradientAt_iff_hasFDerivAt]; convert htot' using 1; ext h
@@ -1352,8 +1379,7 @@ theorem hasGradientAt_proxALMSubproblem (hH₁ : H₁.toLinearMap.IsSymmetric)
   rw [hu_eq, hv_eq, inner_add_left, inner_sub_left, inner_add_left, inner_neg_left, inner_add_left,
     inner_neg_left, inner_neg_left, inner_add_right, real_inner_smul_left, real_inner_smul_left,
     ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_left,
-    show 2 * (1 / (2 * σ)) = 1 / σ by field_simp [hσ.ne']]
-  ring
+    show 2 * (1 / (2 * σ)) = 1 / σ by field_simp [hσ.ne']]; ring
 
 private lemma proxALM_dual_subdiff {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] {g : E → EReal} (hg : VariationalAnalysis.IsProperPotential g)
@@ -1368,8 +1394,8 @@ private lemma proxALM_dual_subdiff {E : Type*} [NormedAddCommGroup E] [InnerProd
   have hu : -u = (Real.toNNReal σ⁻¹ : ℝ)⁻¹ •
       (y - VariationalAnalysis.proximalOp g (Real.toNNReal σ⁻¹) y) := by
     simp only [u, hτ_coe, inv_inv, neg_smul, neg_neg]
-  have harg : a - (0 - (1 / σ) • (u - b)) = VariationalAnalysis.proximalOp g (Real.toNNReal σ⁻¹) y
-      := by
+  have harg : a - (0 - (1 / σ) • (u - b)) =
+      VariationalAnalysis.proximalOp g (Real.toNNReal σ⁻¹) y := by
     rw [zero_sub, sub_neg_eq_add, one_div, smul_sub]
     dsimp only [u, y]; rw [neg_smul, smul_neg, smul_smul, inv_mul_cancel₀ hσ.ne', one_smul]; abel
   rw [hu, harg]
@@ -1393,13 +1419,11 @@ theorem mem_compositeKKTOp_of_proxALM_step (hH₁ : H₁.toLinearMap.IsSymmetric
   intro zNext
   have hd_eq := hd.unique (hasGradientAt_proxALMSubproblem hH₁ hH₂ hp hp_conv hp_lsc hq hq_conv
     hq_lsc hσ zk xNext hf_grad)
-  have hd1 := congrArg (fun v : WithLp 2 (X₁ × X₂) ↦ v.ofLp.1) hd_eq
-  have hd2 := congrArg (fun v : WithLp 2 (X₁ × X₂) ↦ v.ofLp.2) hd_eq
   rw [mem_compositeKKTOp_iff]; refine ⟨?_, ?_, ?_, ?_⟩
   · change d.ofLp.1 - (1 / σ) • H₁ (xNext.ofLp.1 - zk.ofLp.1.ofLp.1) = _
-    rw [hd1]; dsimp only [zNext]; abel
+    rw [congrArg (fun v : WithLp 2 (X₁ × X₂) ↦ v.ofLp.1) hd_eq]; dsimp only [zNext]; abel
   · change d.ofLp.2 - (1 / σ) • H₂ (xNext.ofLp.2 - zk.ofLp.1.ofLp.2) = _
-    rw [hd2]; dsimp only [zNext]; abel
+    rw [congrArg (fun v : WithLp 2 (X₁ × X₂) ↦ v.ofLp.2) hd_eq]; dsimp only [zNext]; abel
   · exact proxALM_dual_subdiff hq hq_conv hq_lsc hσ (A xNext.ofLp.1 + B xNext.ofLp.2)
       zk.ofLp.2.ofLp.1
   · exact proxALM_dual_subdiff hp hp_conv hp_lsc hσ xNext.ofLp.2 zk.ofLp.2.ofLp.2
@@ -1423,12 +1447,10 @@ theorem metricNorm_sub_precondResolvent_compositeKKTOp_le {l₁ u₁ l₂ u₂ :
     metricNorm M (zNext - precondResolvent M (compositeKKTOp grad_f p q A B) σ zk) ≤
       (σ / Real.sqrt (min (min l₁ l₂) 1)) * ‖d‖ := by
   intro zNext M
-  have hM := isMetricOperator_compositeMetricOp (W := W) hH₁ hH₂
-  have hT :=
-    isMaximalMonotone_compositeKKTOp A B hf_mono hf_cont hp hp_conv hp_lsc hq hq_conv hq_lsc
-  have hbd := hT.metricNorm_sub_precondResolvent_le hM hσ (z := zk)
-    (mem_compositeKKTOp_of_proxALM_step hH₁.isSymmetric hH₂.isSymmetric hp hp_conv hp_lsc
-      hq hq_conv hq_lsc hσ zk xNext d hf_grad hd)
+  have hbd := (isMaximalMonotone_compositeKKTOp A B hf_mono hf_cont hp hp_conv hp_lsc hq hq_conv
+    hq_lsc).metricNorm_sub_precondResolvent_le (isMetricOperator_compositeMetricOp (W := W) hH₁ hH₂)
+    hσ (z := zk) (mem_compositeKKTOp_of_proxALM_step hH₁.isSymmetric hH₂.isSymmetric hp hp_conv
+      hp_lsc hq hq_conv hq_lsc hσ zk xNext d hf_grad hd)
   have hcancel : M (zNext - zk) + σ • (WithLp.toLp 2 (d, (0 : WithLp 2 (W × X₂))) -
       (1 / σ) • M (zNext - zk)) = σ • WithLp.toLp 2 (d, (0 : WithLp 2 (W × X₂))) := by
     rw [smul_sub, smul_smul, mul_one_div_cancel hσ.ne', one_smul]; abel
@@ -1437,22 +1459,16 @@ theorem metricNorm_sub_precondResolvent_compositeKKTOp_le {l₁ u₁ l₂ u₂ :
     rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), WithLp.prod_norm_sq_eq_of_L2]; simp
   rw [hcancel, hnorm] at hbd; linarith [show 1 / Real.sqrt (min (min l₁ l₂) 1) * (σ * ‖d‖) =
     σ / Real.sqrt (min (min l₁ l₂) 1) * ‖d‖ by ring]
-
 end CompositeHilbert
 end CompositeProxALM
 
 /-! ### Domain-Authentic Nontrivial Sharpness Witnesses -/
-
 section Witnesses
-
-/-- Nontrivial positive and negative witnesses for `IsMetricOperator`. -/
-theorem exists_nontrivial_isMetricOperator_witness (H : Type*)
-    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Nontrivial H] :
+example (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Nontrivial H] :
     (∃ M : H →L[ℝ] H, IsMetricOperator M 1 1) ∧
       (∃ M : H →L[ℝ] H, ∀ lMin lMax : ℝ, ¬ IsMetricOperator M lMin lMax) := by
-  refine ⟨⟨ContinuousLinearMap.id ℝ H, isMetricOperator_id⟩,
-    ⟨-ContinuousLinearMap.id ℝ H, fun _ _ h ↦ ?_⟩⟩
-  obtain ⟨v, hv⟩ := exists_ne (0 : H); have hle := h.lower_le v
+  refine ⟨⟨ContinuousLinearMap.id ℝ H, isMetricOperator_id⟩, ⟨-ContinuousLinearMap.id ℝ H, ?_⟩⟩
+  rintro _ _ h; obtain ⟨v, hv⟩ := exists_ne (0 : H); have hle := h.lower_le v
   simp only [neg_apply, ContinuousLinearMap.id_apply, inner_neg_right,
     real_inner_self_eq_norm_sq] at hle
   nlinarith [h.pos_lower, sq_pos_of_pos (norm_pos_iff.mpr hv)]
@@ -1464,21 +1480,15 @@ theorem exists_metricInfDist_le_and_lt_infDist_of_lower_lt_one (H : Type*)
     ∃ (M : H →L[ℝ] H) (lMin lMax : ℝ) (z : H), IsMetricOperator M lMin lMax ∧ lMin < 1 ∧
       metricInfDist M z ({0} : Set H) ≤ 1 ∧ 1 < Metric.infDist z ({0} : Set H) := by
   obtain ⟨v, hv⟩ := exists_ne (0 : H)
-  let M : H →L[ℝ] H := (1 / 4 : ℝ) • ContinuousLinearMap.id ℝ H
-  let z : H := (2 / ‖v‖) • v
+  let M : H →L[ℝ] H := (1 / 4 : ℝ) • ContinuousLinearMap.id ℝ H; let z : H := (2 / ‖v‖) • v
   have hM : IsMetricOperator M (1 / 4) (1 / 4) :=
     ⟨fun _ _ ↦ by simp [M, real_inner_smul_left, real_inner_smul_right], by norm_num,
       fun _ ↦ by simp [M, real_inner_smul_right], fun _ ↦ by simp [M, real_inner_smul_right]⟩
   have hzn : ‖z‖ = 2 := by
-    rw [norm_smul, Real.norm_of_nonneg (div_nonneg (by norm_num) (norm_nonneg v)),
-      div_mul_cancel₀ 2 (norm_ne_zero_iff.mpr hv)]
-  refine ⟨M, 1 / 4, 1 / 4, z, hM, by norm_num,
-    (metricInfDist_le_metricNorm M (Set.mem_singleton 0)).trans_eq ?_,
+    rw [norm_smul, Real.norm_of_nonneg (by positivity), div_mul_cancel₀ 2 (norm_ne_zero_iff.mpr hv)]
+  refine ⟨M, 1 / 4, 1 / 4, z, hM, by norm_num, (metricInfDist_le_metricNorm M
+    (Set.mem_singleton 0)).trans_eq (by rw [sub_zero, metricNorm_def, show ⟪z, M z⟫_ℝ = 1 by
+      simp [M, real_inner_smul_right, hzn]; norm_num, Real.sqrt_one]),
     by rw [Metric.infDist_singleton, dist_zero_right, hzn]; norm_num⟩
-  rw [sub_zero, metricNorm_def, show ⟪z, M z⟫_ℝ = 1 by
-    simp only [M, smul_apply, ContinuousLinearMap.id_apply, real_inner_smul_right,
-      real_inner_self_eq_norm_sq, hzn]; norm_num, Real.sqrt_one]
-
 end Witnesses
-
 end MonotoneOperator

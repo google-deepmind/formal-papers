@@ -34,6 +34,11 @@ basis of $A$ whose initial vector is $1_A$ whenever $A$ is nontrivial.
   `Algebra.SelfBasisAlg.map_equivCoendAlg_comp_unit`: self-algebra specialization $a(A) = a(A, A)$.
 - `Algebra.CoendAlg.exists_basis_one`: existence of a `Fin (Module.finrank k A)`-indexed basis of
   any nontrivial finite-dimensional $k$-algebra $A$ whose `0`-th vector is $1_A$.
+
+## References
+
+* G. Militaru, *The automorphisms group and the classification of gradings of finite dimensional
+  associative algebras*, arXiv:2105.12669 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -288,7 +293,7 @@ theorem ofCoendAlg_basisGen (hbA : bA s₀ = 1) (hbB : bB i₀ = 1) (s : ι) (i 
     ofCoendAlg bA bB s₀ i₀ hbA hbB (CoendAlg.basisGen k bA bB s i) = gen bA bB s₀ i₀ s i := by
   rw [ofCoendAlg, CoendAlg.lift_basisGen, unit_basis, map_sum, LinearMap.sum_apply]
   simp only [CoendAlg.dualEvalEquiv_tmul_apply, Module.Basis.coord_apply, Module.Basis.repr_self,
-    Finsupp.single_apply, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ,
+    Finsupp.single_apply, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq, Finset.mem_univ,
     ↓reduceIte]
 
 /-- Canonical `k`-algebra isomorphism `CoendBasisAlg k bA bB s₀ i₀ ≃ₐ[k] CoendAlg k A B` between

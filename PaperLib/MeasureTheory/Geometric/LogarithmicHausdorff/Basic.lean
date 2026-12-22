@@ -2,6 +2,7 @@ module
 
 public import PaperLib.MeasureTheory.Geometric.GaugeHausdorff
 public import Mathlib.SetTheory.Cardinal.Continuum
+public import Mathlib.Topology.MetricSpace.HausdorffDimension
 
 /-!
 # Logarithmic Gauge Functions, Similarity Scaling, and Logarithmic Hausdorff Dimension
@@ -30,23 +31,38 @@ monotone gauges, the logarithmic gauge family `logGauge`, and logarithmic Hausdo
   `cardinal_eq_continuum_of_isClosed_subset_of_gaugeHausdorffMeasure_pos`
 - `gaugeHausdorffMeasure_image_eq_scale_of_dist_eq_mul`,
   `gaugeHausdorffMeasure_image_of_dist_eq_mul`,
-  `gaugeHausdorffMeasure_image_eq_of_dist_eq_mul`
+  `gaugeHausdorffMeasure_image_eq_of_dist_eq_mul`,
+  `gaugeHausdorffMeasure_image_of_isometry`
 - `logGauge`, `logGauge_zero`, `logGauge_of_nonpos`, `logGauge_of_lt_exp_neg_one`,
-  `logGauge_one_of_lt_exp_neg_one`, `logGauge_of_exp_neg_one_le`, `continuous_logGauge`,
+  `logGauge_one_of_lt_exp_neg_one`, `logGauge_of_exp_neg_one_le`, `logGauge_exp_neg_one`,
+  `logGauge_nonneg`, `logGauge_pos`, `tendsto_logGauge_zero`, `continuous_logGauge`,
   `monotone_logGauge`, `isDimensionFunction_logGauge`, `tendsto_logGauge_mul_div_one`,
   `isDoublingDimensionFunction_logGauge`, `logGauge_anti_exponent`,
   `tendsto_logGauge_div_zero_of_lt`, `tendsto_rpow_div_logGauge_zero`
-- `logHausdorffDim`, `logHausdorffDim_empty`, `logHausdorffDim_countable`,
-  `logHausdorffDim_mono`, `logHausdorffDim_le_ofReal_of_eq_zero`,
+- `logHausdorffDim`, `logHausdorffDim_empty`, `logHausdorffDim_of_subsingleton`,
+  `logHausdorffDim_singleton`, `logHausdorffDim_countable`, `logHausdorffDim_mono`,
+  `logHausdorffDim_iUnion`, `logHausdorffDim_union`, `logHausdorffDim_le_ofReal_of_eq_zero`,
   `ofReal_le_logHausdorffDim_of_ne_zero`, `one_le_logHausdorffDim_of_ne_zero`,
   `gaugeHausdorffMeasure_logGauge_eq_zero_of_lt`,
   `gaugeHausdorffMeasure_logGauge_eq_top_of_lt`,
+  `gaugeHausdorffMeasure_logGauge_eq_top_of_lt_logHausdorffDim`,
+  `logHausdorffDim_le_ofReal_of_ne_top`,
+  `gaugeHausdorffMeasure_logGauge_eq_zero_of_logHausdorffDim_lt`,
+  `logHausdorffDim_le_iff`, `eq_logHausdorffDim_of_forall_lt_gt`,
   `logHausdorffDim_eq_ofReal_of_pos_of_lt_top`,
+  `dimH_eq_zero_of_logHausdorffDim_lt_top`,
   `gaugeHausdorffMeasure_logGauge_image_eq_of_dist_eq_mul`,
-  `logHausdorffDim_image_eq_of_dist_eq_mul`,
+  `logHausdorffDim_image_eq_of_dist_eq_mul`, `logHausdorffDim_image_of_isometry`,
   `gaugeHausdorffMeasure_logGauge_eq_top_of_hausdorffMeasure_pos`,
   `logHausdorffDim_eq_top_of_hausdorffMeasure_pos`,
-  `logHausdorffDim_Icc_zero_one`, `logHausdorffDim_range_ratCast`
+  `logHausdorffDim_Icc_zero_one`, `logHausdorffDim_range_natCast`,
+  `logHausdorffDim_range_ratCast`
+
+## References
+
+* Dzmitry Badziahin, Volodymyr Pavlenkov, Evgeniy Zorin, *Positive Logarithmic Hausdorff
+  Measures of Exceptional Sets for the $p$-adic and $t$-adic Littlewood Conjectures*,
+  arXiv:2608.22078 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -451,6 +467,32 @@ theorem gaugeHausdorffMeasure_image_eq_of_dist_eq_mul {X Y : Type*} [MetricSpace
   simpa using gaugeHausdorffMeasure_image_of_dist_eq_mul hlam zero_lt_one hdist hf_mono hf_pos
     htend E
 
+/-- **Isometric invariance of gauge Hausdorff measure**: if $g : X \to Y$ is an isometry between
+Borel extended metric spaces and $f$ is monotone on $(0, \infty)$, then
+$\mathcal{H}^f(g(E)) = \mathcal{H}^f(E)$. -/
+theorem gaugeHausdorffMeasure_image_of_isometry {X Y : Type*} [EMetricSpace X] [MeasurableSpace X]
+    [BorelSpace X] [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y]
+    {f : ℝ → ℝ} (hf : MonotoneOn f (Set.Ioi 0)) {g : X → Y} (hg : Isometry g) (E : Set X) :
+    gaugeHausdorffMeasure f (g '' E) = gaugeHausdorffMeasure f E := by
+  rw [gaugeHausdorffMeasure_apply, gaugeHausdorffMeasure_apply]
+  refine le_antisymm (iSup₂_mono fun r _ ↦ ?_) (iSup₂_mono fun r _ ↦ ?_)
+  · refine le_iInf₂ fun t hEt ↦ le_iInf fun htr ↦ ?_
+    have hcov : g '' E ⊆ ⋃ n, g '' t n := (Set.image_mono hEt).trans_eq Set.image_iUnion
+    have hdiam : ∀ n, Metric.ediam (g '' t n) ≤ r := fun n ↦ (hg.ediam_image (t n)).trans_le (htr n)
+    refine iInf₂_le_of_le (fun n ↦ g '' t n) hcov (iInf_le_of_le hdiam ?_)
+    refine le_of_eq (congrArg tsum (funext fun n ↦ ?_))
+    simp [Set.image_nonempty, hg.ediam_image]
+  · refine le_iInf₂ fun u hEu ↦ le_iInf fun hur ↦ ?_
+    have hcov : E ⊆ ⋃ n, g ⁻¹' u n := by
+      rw [← Set.preimage_iUnion, ← Set.image_subset_iff]; exact hEu
+    have hdiam_le : ∀ n, Metric.ediam (g ⁻¹' u n) ≤ Metric.ediam (u n) := fun n ↦ by
+      rw [← hg.ediam_image (g ⁻¹' u n)]
+      exact Metric.ediam_mono (Set.image_preimage_subset g (u n))
+    refine iInf₂_le_of_le (fun n ↦ g ⁻¹' u n) hcov
+      (iInf_le_of_le (fun n ↦ (hdiam_le n).trans (hur n)) ?_)
+    exact tsum_le_tsum fun n ↦ iSup_le fun ⟨x, hx⟩ ↦
+      le_iSup_of_le ⟨g x, hx⟩ (gaugeWeight_mono hf (hdiam_le n))
+
 end ComparisonCardinalityScaling
 
 /-! ### Logarithmic Gauge Function `logGauge` -/
@@ -508,11 +550,17 @@ theorem logGauge_of_exp_neg_one_le {s r : ℝ} (hr : Real.exp (-1) ≤ r) :
   have hr_pos : 0 < r := (Real.exp_pos (-1)).trans_le hr
   rw [logGauge_def, ite_eq_right hr_pos.not_ge, ite_eq_right hr.not_gt]
 
+/-- At the threshold $r = e^{-1}$, `logGauge s (e^{-1}) = 1`. -/
+@[simp, grind =]
+theorem logGauge_exp_neg_one (s : ℝ) : logGauge s (Real.exp (-1)) = 1 :=
+  logGauge_of_exp_neg_one_le le_rfl
+
 private lemma tendsto_log_one_div_nhdsGT_zero :
     Filter.Tendsto (fun r : ℝ ↦ Real.log (1 / r)) (𝓝[>] 0) Filter.atTop := by
   simpa only [Function.comp_def, one_div] using Real.tendsto_log_atTop.comp tendsto_inv_nhdsGT_zero
 
-private lemma logGauge_nonneg (s r : ℝ) : 0 ≤ logGauge s r := by
+/-- `logGauge s r` is nonnegative for all $s, r \in \mathbb{R}$. -/
+theorem logGauge_nonneg (s r : ℝ) : 0 ≤ logGauge s r := by
   by_cases hr0 : r ≤ 0
   · simp [logGauge_of_nonpos hr0]
   · push Not at hr0
@@ -524,7 +572,8 @@ private lemma logGauge_nonneg (s r : ℝ) : 0 ≤ logGauge s r := by
       rw [logGauge_of_exp_neg_one_le hr1]
       exact zero_le_one
 
-private lemma logGauge_pos {s r : ℝ} (hr : 0 < r) : 0 < logGauge s r := by
+/-- `logGauge s r` is strictly positive for all $s \in \mathbb{R}$ and $r > 0$. -/
+theorem logGauge_pos {s r : ℝ} (hr : 0 < r) : 0 < logGauge s r := by
   by_cases hr1 : r < Real.exp (-1)
   · rw [logGauge_eq_rpow_of_lt_exp_neg_one hr hr1]
     exact Real.rpow_pos_of_pos
@@ -618,6 +667,11 @@ theorem isDimensionFunction_logGauge {s : ℝ} (hs : 0 < s) :
   refine ⟨(monotone_logGauge hs).monotoneOn _, (continuous_logGauge hs).continuousOn,
     fun _ hr ↦ logGauge_pos hr, ?_⟩
   simpa [logGauge_zero] using ((continuous_logGauge hs).tendsto 0).mono_left nhdsWithin_le_nhds
+
+/-- For $s > 0$, `logGauge s r` tends to $0$ as $r \to 0^+$. -/
+theorem tendsto_logGauge_zero {s : ℝ} (hs : 0 < s) :
+    Filter.Tendsto (logGauge s) (𝓝[>] 0) (𝓝 0) :=
+  (isDimensionFunction_logGauge hs).tendsto_zero
 
 /-- **Slow variation of `logGauge`**: for every $s \in \mathbb{R}$ and $\lambda > 0$,
 $\lim_{r \to 0^+} h_s(\lambda r)/h_s(r) = 1$. -/
@@ -764,7 +818,22 @@ theorem logHausdorffDim_empty {X : Type*} [EMetricSpace X] [MeasurableSpace X] [
     logHausdorffDim (∅ : Set X) = 0 :=
   logHausdorffDim_countable Set.countable_empty
 
+/-- Every subsingleton subset of a Borel extended metric space has logarithmic Hausdorff dimension
+$0$. -/
+theorem logHausdorffDim_of_subsingleton {X : Type*} [EMetricSpace X] [MeasurableSpace X]
+    [BorelSpace X] {E : Set X} (hE : E.Subsingleton) :
+    logHausdorffDim E = 0 :=
+  logHausdorffDim_countable hE.countable
+
+/-- Every singleton has logarithmic Hausdorff dimension $0$. -/
+@[simp, grind =]
+theorem logHausdorffDim_singleton {X : Type*} [EMetricSpace X] [MeasurableSpace X]
+    [BorelSpace X] (x : X) :
+    logHausdorffDim ({x} : Set X) = 0 :=
+  logHausdorffDim_of_subsingleton subsingleton_singleton
+
 /-- Set-inclusion monotonicity of `PaperLib.MeasureTheory.logHausdorffDim`. -/
+@[gcongr, mono]
 theorem logHausdorffDim_mono {X : Type*} [EMetricSpace X] [MeasurableSpace X] [BorelSpace X]
     {E₁ E₂ : Set X} (hE : E₁ ⊆ E₂) :
     logHausdorffDim E₁ ≤ logHausdorffDim E₂ := by
@@ -816,6 +885,100 @@ theorem gaugeHausdorffMeasure_logGauge_eq_top_of_lt {X : Type*} [EMetricSpace X]
     (tendsto_logGauge_div_zero_of_lt hs) hE
   filter_upwards [self_mem_nhdsWithin] with r hr using (isDimensionFunction_logGauge hs₁).pos hr
 
+/-- If $0 < s < \dim_{\log}(E)$, then $\mathcal{H}^{h_s}(E) = \infty$. -/
+theorem gaugeHausdorffMeasure_logGauge_eq_top_of_lt_logHausdorffDim {X : Type*} [EMetricSpace X]
+    [MeasurableSpace X] [BorelSpace X] {s : ℝ} (hs : 0 < s) {E : Set X}
+    (hlt : ENNReal.ofReal s < logHausdorffDim E) :
+    gaugeHausdorffMeasure (logGauge s) E = ⊤ := by
+  by_contra hne
+  have hlt_top : gaugeHausdorffMeasure (logGauge s) E < ⊤ := lt_top_iff_ne_top.mpr hne
+  have hle : logHausdorffDim E ≤ ENNReal.ofReal s := by
+    have htend : Filter.Tendsto (fun n : ℕ ↦ ENNReal.ofReal (s + ((n : ℝ) + 1)⁻¹))
+        atTop (𝓝 (ENNReal.ofReal s)) := by
+      have hreal : Filter.Tendsto (fun n : ℕ ↦ s + ((n : ℝ) + 1)⁻¹) atTop (𝓝 (s + 0)) :=
+        tendsto_const_nhds.add
+          (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds))
+      rw [add_zero] at hreal
+      exact ENNReal.tendsto_ofReal hreal
+    refine ge_of_tendsto htend (Eventually.of_forall fun n ↦ ?_)
+    have hsn : s < s + ((n : ℝ) + 1)⁻¹ := lt_add_of_pos_right s (inv_pos.mpr (by positivity))
+    exact logHausdorffDim_le_ofReal_of_eq_zero (hs.trans hsn)
+      (gaugeHausdorffMeasure_logGauge_eq_zero_of_lt hs hsn hlt_top)
+  exact hlt.not_ge hle
+
+/-- If $s > 0$ and $\mathcal{H}^{h_s}(E) \ne \infty$, then $\dim_{\log}(E) \le s$. -/
+theorem logHausdorffDim_le_ofReal_of_ne_top {X : Type*} [EMetricSpace X] [MeasurableSpace X]
+    [BorelSpace X] {s : ℝ} (hs : 0 < s) {E : Set X}
+    (hE : gaugeHausdorffMeasure (logGauge s) E ≠ ⊤) :
+    logHausdorffDim E ≤ ENNReal.ofReal s :=
+  le_of_not_gt fun hlt ↦ hE (gaugeHausdorffMeasure_logGauge_eq_top_of_lt_logHausdorffDim hs hlt)
+
+/-- If $\dim_{\log}(E) < s$, then $\mathcal{H}^{h_s}(E) = 0$. -/
+theorem gaugeHausdorffMeasure_logGauge_eq_zero_of_logHausdorffDim_lt {X : Type*} [EMetricSpace X]
+    [MeasurableSpace X] [BorelSpace X] {s : ℝ} {E : Set X}
+    (hlt : logHausdorffDim E < ENNReal.ofReal s) :
+    gaugeHausdorffMeasure (logGauge s) E = 0 := by
+  by_contra hne
+  exact hlt.not_ge (ofReal_le_logHausdorffDim_of_ne_zero hne)
+
+/-- Upper-bound characterization: $\dim_{\log}(E) \le d$ if and only if
+$\mathcal{H}^{h_s}(E) = 0$ for every $s \in \mathbb{R}$ with $d < s$. -/
+theorem logHausdorffDim_le_iff {X : Type*} [EMetricSpace X] [MeasurableSpace X] [BorelSpace X]
+    {E : Set X} {d : ℝ≥0∞} :
+    logHausdorffDim E ≤ d ↔
+      ∀ s : ℝ, d < ENNReal.ofReal s → gaugeHausdorffMeasure (logGauge s) E = 0 := by
+  refine ⟨fun hle s hds ↦
+    gaugeHausdorffMeasure_logGauge_eq_zero_of_logHausdorffDim_lt (hle.trans_lt hds), fun h ↦ ?_⟩
+  by_contra! hlt
+  obtain ⟨x, hdx, hx_lt⟩ := exists_between hlt
+  have hx_ne_top : x ≠ ⊤ := (hx_lt.trans_le le_top).ne
+  have hx_pos : 0 < x.toReal := ENNReal.toReal_pos (zero_le.trans_lt hdx).ne' hx_ne_top
+  have hx_eq : ENNReal.ofReal x.toReal = x := ENNReal.ofReal_toReal hx_ne_top
+  have htop : gaugeHausdorffMeasure (logGauge x.toReal) E = ⊤ :=
+    gaugeHausdorffMeasure_logGauge_eq_top_of_lt_logHausdorffDim hx_pos (hx_eq.symm ▸ hx_lt)
+  have hzero : gaugeHausdorffMeasure (logGauge x.toReal) E = 0 := h x.toReal (hx_eq.symm ▸ hdx)
+  exact ENNReal.top_ne_zero (htop.symm.trans hzero)
+
+/-- Uniqueness of the critical logarithmic Hausdorff exponent: if $\mathcal{H}^{h_s}(E) = \infty$
+for all $0 < s < d$ and $\mathcal{H}^{h_s}(E) = 0$ for all $s > d$, then
+$\dim_{\log}(E) = d$. -/
+theorem eq_logHausdorffDim_of_forall_lt_gt {X : Type*} [EMetricSpace X] [MeasurableSpace X]
+    [BorelSpace X] {E : Set X} {d : ℝ≥0∞}
+    (hlt : ∀ s : ℝ, 0 < s → ENNReal.ofReal s < d → gaugeHausdorffMeasure (logGauge s) E = ⊤)
+    (hgt : ∀ s : ℝ, d < ENNReal.ofReal s → gaugeHausdorffMeasure (logGauge s) E = 0) :
+    logHausdorffDim E = d := by
+  refine le_antisymm (logHausdorffDim_le_iff.mpr hgt) ?_
+  by_contra! hlt_d
+  obtain ⟨x, hsx, hxd⟩ := exists_between hlt_d
+  have hx_ne_top : x ≠ ⊤ := (hxd.trans_le le_top).ne
+  have hx_pos : 0 < x.toReal := ENNReal.toReal_pos (zero_le.trans_lt hsx).ne' hx_ne_top
+  have hx_eq : ENNReal.ofReal x.toReal = x := ENNReal.ofReal_toReal hx_ne_top
+  have htop : gaugeHausdorffMeasure (logGauge x.toReal) E = ⊤ :=
+    hlt x.toReal hx_pos (hx_eq.symm ▸ hxd)
+  have hzero : gaugeHausdorffMeasure (logGauge x.toReal) E = 0 :=
+    gaugeHausdorffMeasure_logGauge_eq_zero_of_logHausdorffDim_lt (hx_eq.symm ▸ hsx)
+  exact ENNReal.top_ne_zero (htop.symm.trans hzero)
+
+/-- Countable union stability of logarithmic Hausdorff dimension. -/
+@[simp, grind =]
+theorem logHausdorffDim_iUnion {X : Type*} [EMetricSpace X] [MeasurableSpace X] [BorelSpace X]
+    {ι : Sort*} [Countable ι] (E : ι → Set X) :
+    logHausdorffDim (⋃ i, E i) = ⨆ i, logHausdorffDim (E i) := by
+  refine le_antisymm ?_ (iSup_le fun i ↦ logHausdorffDim_mono (subset_iUnion E i))
+  rw [logHausdorffDim_le_iff]
+  intro s hs
+  exact measure_iUnion_null fun i ↦
+    gaugeHausdorffMeasure_logGauge_eq_zero_of_logHausdorffDim_lt
+      ((le_iSup (fun j ↦ logHausdorffDim (E j)) i).trans_lt hs)
+
+/-- Binary union stability of logarithmic Hausdorff dimension:
+$\dim_{\log}(E_1 \cup E_2) = \max(\dim_{\log}(E_1), \dim_{\log}(E_2))$. -/
+@[simp, grind =]
+theorem logHausdorffDim_union {X : Type*} [EMetricSpace X] [MeasurableSpace X] [BorelSpace X]
+    (E₁ E₂ : Set X) :
+    logHausdorffDim (E₁ ∪ E₂) = max (logHausdorffDim E₁) (logHausdorffDim E₂) := by
+  rw [union_eq_iUnion, logHausdorffDim_iUnion, iSup_bool_eq, cond, cond]
+
 /-- **Exact critical-value characterization**: if $s > 0$ and $0 < \mathcal{H}^{h_s}(E) < \infty$,
 then $\dim_{\log}(E) = s$. -/
 theorem logHausdorffDim_eq_ofReal_of_pos_of_lt_top {X : Type*} [EMetricSpace X] [MeasurableSpace X]
@@ -836,6 +999,33 @@ theorem logHausdorffDim_eq_ofReal_of_pos_of_lt_top {X : Type*} [EMetricSpace X] 
     lt_add_of_pos_right s (inv_pos.mpr (by positivity))
   exact logHausdorffDim_le_ofReal_of_eq_zero (hs.trans hsn_gt)
     (gaugeHausdorffMeasure_logGauge_eq_zero_of_lt hs hsn_gt hlt)
+
+/-- Any set of finite logarithmic Hausdorff dimension has classical Hausdorff dimension $0$. -/
+theorem dimH_eq_zero_of_logHausdorffDim_lt_top {X : Type*} [EMetricSpace X] [MeasurableSpace X]
+    [BorelSpace X] {E : Set X} (h : logHausdorffDim E < ⊤) :
+    dimH E = 0 := by
+  obtain ⟨y, hEy, hy_top⟩ := exists_between h
+  have hy_pos : 0 < y.toReal := ENNReal.toReal_pos (zero_le.trans_lt hEy).ne' hy_top.ne
+  have hy_eq : ENNReal.ofReal y.toReal = y := ENNReal.ofReal_toReal hy_top.ne
+  have hm_lt : gaugeHausdorffMeasure (logGauge y.toReal) E < ⊤ := by
+    rw [gaugeHausdorffMeasure_logGauge_eq_zero_of_logHausdorffDim_lt (hy_eq.symm ▸ hEy)]
+    exact ENNReal.zero_lt_top
+  have hg_pos : ∀ᶠ r in 𝓝[>] 0, 0 < logGauge y.toReal r := by
+    filter_upwards [self_mem_nhdsWithin] with r hr using
+      (isDimensionFunction_logGauge hy_pos).pos hr
+  by_contra hne
+  obtain ⟨x, hx0, hxd⟩ := exists_between (pos_iff_ne_zero.mpr hne)
+  have hx_ne_top : x ≠ ⊤ := (hxd.trans_le le_top).ne
+  let d : ℝ≥0 := x.toNNReal
+  have hd_eq : (d : ℝ≥0∞) = x := ENNReal.coe_toNNReal hx_ne_top
+  have hd_pos : 0 < (d : ℝ) :=
+    NNReal.coe_pos.mpr (ENNReal.coe_pos.mp (hd_eq.symm ▸ hx0))
+  have hμ0 : μH[(d : ℝ)] E = 0 := by
+    rw [← gaugeHausdorffMeasure_rpow hd_pos]
+    exact gaugeHausdorffMeasure_eq_zero_of_tendsto_div_zero hg_pos
+      (tendsto_rpow_div_logGauge_zero hd_pos y.toReal) hm_lt
+  exact (hd_eq ▸ hxd).not_ge
+    (dimH_le_of_hausdorffMeasure_ne_top (hμ0.trans_ne ENNReal.zero_ne_top))
 
 /-- **Similarity invariance of logarithmic Hausdorff measure**: every similarity $S : X \to Y$ of
 ratio $\lambda > 0$ preserves $\mathcal{H}^{h_s}$ for every $s > 0$. -/
@@ -860,6 +1050,17 @@ theorem logHausdorffDim_image_eq_of_dist_eq_mul {X Y : Type*} [MetricSpace X] [M
   congr 1; ext d; simp only [Set.mem_ofPred_eq]
   refine exists_congr fun s ↦ and_congr_right fun hs ↦ and_congr_left fun _ ↦ ?_
   rw [gaugeHausdorffMeasure_logGauge_image_eq_of_dist_eq_mul hlam hs hdist E]
+
+/-- **Isometric invariance of logarithmic Hausdorff dimension**: every isometry $g : X \to Y$
+between Borel extended metric spaces preserves $\dim_{\log}$. -/
+theorem logHausdorffDim_image_of_isometry {X Y : Type*} [EMetricSpace X] [MeasurableSpace X]
+    [BorelSpace X] [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y]
+    {g : X → Y} (hg : Isometry g) (E : Set X) :
+    logHausdorffDim (g '' E) = logHausdorffDim E := by
+  rw [logHausdorffDim_def, logHausdorffDim_def]
+  congr 1; ext d; simp only [Set.mem_ofPred_eq]
+  refine exists_congr fun s ↦ and_congr_right fun hs ↦ and_congr_left fun _ ↦ ?_
+  rw [gaugeHausdorffMeasure_image_of_isometry ((monotone_logGauge hs).monotoneOn _) hg E]
 
 /-- Any set of positive $\alpha$-dimensional Hausdorff measure ($\alpha > 0$) has infinite
 logarithmic Hausdorff measure $\mathcal{H}^{h_s}(E) = \infty$ for every $s > 0$. -/
@@ -892,6 +1093,12 @@ theorem logHausdorffDim_Icc_zero_one :
   have hid : (fun r : ℝ ↦ r ^ (1 : ℝ)) = id := by funext r; simp
   rw [hid, gaugeHausdorffMeasure_id_Icc]
   exact zero_lt_one
+
+/-- Concrete negative benchmark on $\mathbb{R}$: the image of $\mathbb{N}$ in $\mathbb{R}$ has
+logarithmic Hausdorff dimension $\dim_{\log}(\mathbb{N}) = 0$. -/
+theorem logHausdorffDim_range_natCast :
+    logHausdorffDim (Set.range (Nat.cast : ℕ → ℝ)) = 0 :=
+  logHausdorffDim_countable (Set.countable_range _)
 
 /-- Concrete negative benchmark on $\mathbb{R}$: the set of rational numbers $\mathbb{Q} \subseteq
 \mathbb{R}$ has logarithmic Hausdorff dimension $\dim_{\log}(\mathbb{Q}) = 0$. -/

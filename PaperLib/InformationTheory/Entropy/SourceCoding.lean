@@ -29,6 +29,11 @@ laws `PMF.pi`, and Shannon's non-asymptotic and block-coding source coding bound
   `InformationTheory.exists_isPrefixFreeCode_restrictSupport_shannon_bounds`,
   `InformationTheory.pmfEntropyBase_pi`, `InformationTheory.pmfEntropyBase_pi_const`,
   `InformationTheory.exists_isPrefixFreeCode_blockRate_bounds`.
+
+## References
+
+* Shivkumar K. Manickam, *Probability Mass Functions for which Sources have the Maximum Minimum
+  Expected Length*, arXiv:1903.03755 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -45,22 +50,22 @@ variable {X : Type*}
 
 /-- Restriction of `p : PMF X` to its support `p.support`. -/
 def restrictSupport (p : PMF X) : PMF p.support :=
-  ⟨fun x ↦ p x.1, by
+  ⟨fun x ↦ p x.val, by
     rw [CompleteLattice.summable.hasSum_iff, tsum_subtype p.support p]
     have hind : p.support.indicator p = p := Set.indicator_support
     rw [hind, p.tsum_coe]⟩
 
 /-- Definitional unfolding of `PMF.restrictSupport`. -/
-lemma restrictSupport_def (p : PMF X) : (p.restrictSupport : p.support → ℝ≥0∞) = fun x ↦ p x.1 :=
+lemma restrictSupport_def (p : PMF X) : (p.restrictSupport : p.support → ℝ≥0∞) = fun x ↦ p x.val :=
   rfl
 
 /-- Pointwise evaluation of `p.restrictSupport` on `p.support`. -/
 @[simp, grind =] lemma restrictSupport_apply (p : PMF X) (x : p.support) :
-    p.restrictSupport x = p x.1 := rfl
+    p.restrictSupport x = p x.val := rfl
 
 /-- Every element of `p.support` has strictly nonzero mass under `p.restrictSupport`. -/
 lemma restrictSupport_apply_ne_zero (p : PMF X) (x : p.support) : p.restrictSupport x ≠ 0 :=
-  (p.mem_support_iff x.1).mp x.2
+  (p.mem_support_iff x.val).mp x.property
 
 /-- `p.restrictSupport` has full support `Set.univ` on `p.support`. -/
 @[simp] lemma support_restrictSupport (p : PMF X) : p.restrictSupport.support = Set.univ := by
@@ -672,10 +677,10 @@ theorem pmfEntropyBase_restrictSupport (D : ℕ) (p : PMF X) [Fintype p.support]
     simp [hpx]
   rw [← Finset.sum_subset (Finset.subset_univ s) fun x _ hx ↦ hs x hx, ← Finset.sum_coe_sort s]
   let e : ↥p.support ≃ ↥s :=
-    { toFun := fun x ↦ ⟨x.1, Set.mem_toFinset.mpr x.2⟩
-      invFun := fun x ↦ ⟨x.1, Set.mem_toFinset.mp x.2⟩
+    { toFun := fun x ↦ ⟨x.val, Set.mem_toFinset.mpr x.property⟩
+      invFun := fun x ↦ ⟨x.val, Set.mem_toFinset.mp x.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
-  exact e.sum_comp fun x : ↥s ↦ Real.negMulLog (p x.1).toReal
+  exact e.sum_comp fun x : ↥s ↦ Real.negMulLog (p x.val).toReal
 
 /-- Support-restricted Shannon source coding bound on `p.restrictSupport` for arbitrary `p`. -/
 theorem exists_isPrefixFreeCode_restrictSupport_shannon_bounds [Fintype A]
@@ -714,12 +719,12 @@ theorem exists_isPrefixFreeCode_support_sum_bounds [Fintype A] (hA : 2 ≤ Finty
         ∑ x : X, f x from rfl,
       ← Finset.sum_subset (Finset.subset_univ s) fun x _ hx ↦ hs x hx, ← Finset.sum_coe_sort s]
     let e : ↥p.support ≃ ↥s :=
-      { toFun := fun x ↦ ⟨x.1, Set.mem_toFinset.mpr x.2⟩
-        invFun := fun x ↦ ⟨x.1, Set.mem_toFinset.mp x.2⟩
+      { toFun := fun x ↦ ⟨x.val, Set.mem_toFinset.mpr x.property⟩
+        invFun := fun x ↦ ⟨x.val, Set.mem_toFinset.mp x.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     rw [← e.sum_comp]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
-    have hx_ne : p x.1 ≠ 0 := x.2; simp [e, f, hx_ne]
+    have hx_ne : p x.val ≠ 0 := x.property; simp [e, f, hx_ne]
   rw [hsum] at hlo hhi; exact ⟨c, hpf, hlo, hhi⟩
 
 end SourceCodingBounds
@@ -751,29 +756,29 @@ theorem pmfEntropyBase_pi {ι : Type*} [DecidableEq ι] [Fintype ι]
     fun f ↦ by rw [PMF.pi_apply, ENNReal.toReal_prod, negMulLog_prod_finset]
   simp_rw [hterm]; rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  let eqv : (α i × ∀ j : {j // j ≠ i}, α j.1) ≃ ∀ j : ι, α j := (Equiv.piSplitAt i α).symm
+  let eqv : (α i × ∀ j : {j // j ≠ i}, α j.val) ≃ ∀ j : ι, α j := (Equiv.piSplitAt i α).symm
   rw [← eqv.sum_comp, Fintype.sum_prod_type]
-  have hsplit : ∀ (x : α i) (g : ∀ j : {j // j ≠ i}, α j.1),
+  have hsplit : ∀ (x : α i) (g : ∀ j : {j // j ≠ i}, α j.val),
       (∏ j ∈ Finset.univ.erase i, (p j (eqv (x, g) j)).toReal) *
           Real.negMulLog (p i (eqv (x, g) i)).toReal =
-        (∏ j : {j // j ≠ i}, (p j.1 (g j)).toReal) * Real.negMulLog (p i x).toReal := by
+        (∏ j : {j // j ≠ i}, (p j.val (g j)).toReal) * Real.negMulLog (p i x).toReal := by
     intro x g
     have hi : eqv (x, g) i = x := by simp [eqv]
     rw [hi]; congr 1; rw [← Finset.prod_coe_sort (Finset.univ.erase i)]
     let esub : ↥(Finset.univ.erase i) ≃ {j : ι // j ≠ i} :=
-      { toFun := fun j ↦ ⟨j.1, (Finset.mem_erase.mp j.2).1⟩
-        invFun := fun j ↦ ⟨j.1, Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩⟩
+      { toFun := fun j ↦ ⟨j.val, (Finset.mem_erase.mp j.property).1⟩
+        invFun := fun j ↦ ⟨j.val, Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     rw [← esub.symm.prod_comp]; refine Finset.prod_congr rfl fun j _ ↦ ?_
-    simp [eqv, esub, j.2]
+    simp [eqv, esub, j.property]
   simp_rw [hsplit, ← Finset.sum_mul]
   have hsum_rest :
-      (∑ g : ∀ j : {j // j ≠ i}, α j.1, ∏ j : {j // j ≠ i}, (p j.1 (g j)).toReal) = 1 := by
-    have hpi_sub : ∀ g : ∀ j : {j // j ≠ i}, α j.1,
-        ∏ j : {j // j ≠ i}, (p j.1 (g j)).toReal =
-          (PMF.pi (fun j : {j // j ≠ i} ↦ p j.1) g).toReal := fun g ↦ by
+      (∑ g : ∀ j : {j // j ≠ i}, α j.val, ∏ j : {j // j ≠ i}, (p j.val (g j)).toReal) = 1 := by
+    have hpi_sub : ∀ g : ∀ j : {j // j ≠ i}, α j.val,
+        ∏ j : {j // j ≠ i}, (p j.val (g j)).toReal =
+          (PMF.pi (fun j : {j // j ≠ i} ↦ p j.val) g).toReal := fun g ↦ by
       rw [PMF.pi_apply, ENNReal.toReal_prod]
-    simp_rw [hpi_sub]; exact (PMF.pi fun j : {j // j ≠ i} ↦ p j.1).sum_toReal_eq_one
+    simp_rw [hpi_sub]; exact (PMF.pi fun j : {j // j ≠ i} ↦ p j.val).sum_toReal_eq_one
   simp_rw [hsum_rest, one_mul]
 
 /-- Base-$D$ Shannon entropy of the $n$-fold product $p^{\otimes n}$ on `Fin n → X` equals

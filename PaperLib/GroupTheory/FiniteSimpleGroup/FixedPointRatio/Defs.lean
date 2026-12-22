@@ -61,6 +61,11 @@ permutation groups:
   `MulAction.alternatingGroup_le_range_of_twoPretransitive_of_isAltSubsetAction`,
   `MulAction.alternatingGroup_le_range_of_twoPretransitive_of_isAltProductAction`,
   `MulAction.IsAlmostSimpleTwoTransitiveAction`.
+
+## References
+
+* Benjamin Marsh, *Cyclic Shuffle Groups: Universal Two-Transitivity and Complete
+  Classification*, arXiv:2608.12526 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,7 +169,7 @@ $\mathbb{P}_K(K^d)$. -/
 instance instMulActionGammaLinearGroupProjectivization (d : ℕ) (K : Type*) [Field K] :
     MulAction (GammaLinearGroup d K) (Projectivization K (Fin d → K)) where
   smul g := Projectivization.lift
-    (fun v ↦ Projectivization.mk K (g • v.1) (gammaLinearGroup_smul_ne_zero g v.2))
+    (fun v ↦ Projectivization.mk K (g • v.val) (gammaLinearGroup_smul_ne_zero g v.property))
     fun a b t hab ↦ (Projectivization.mk_eq_mk_iff' K _ _ _ _).mpr
       ⟨g.right t, by rw [← gammaLinearGroup_smul_scalar, ← hab]⟩
   one_smul x := by
@@ -641,27 +646,27 @@ theorem polar_symplecticStandardQuad (ε : Bool) (m : ℕ) (u v : (Fin m ⊕ Fin
 `symplecticStandardQuad ε m` under matrix-vector multiplication. -/
 def symplecticOrthogonalSubgroup (ε : Bool) (m : ℕ) :
     Subgroup (Matrix.symplecticGroup (Fin m) (ZMod 2)) where
-  carrier := {g | ∀ v, symplecticStandardQuad ε m (g.1.mulVec v) = symplecticStandardQuad ε m v}
+  carrier := {g | ∀ v, symplecticStandardQuad ε m (g.val.mulVec v) = symplecticStandardQuad ε m v}
   one_mem' v := by simp
   mul_mem' {a b} ha hb v := by
-    change symplecticStandardQuad ε m ((a.1 * b.1).mulVec v) = _
+    change symplecticStandardQuad ε m ((a.val * b.val).mulVec v) = _
     rw [← Matrix.mulVec_mulVec, ha, hb]
   inv_mem' {a} ha v := by
-    have hmul : a.1 * (a⁻¹).1 = 1 := congrArg Subtype.val (mul_inv_cancel a)
-    simpa only [Matrix.mulVec_mulVec, hmul, Matrix.one_mulVec] using (ha ((a⁻¹).1.mulVec v)).symm
+    have hmul : a.val * (a⁻¹).val = 1 := congrArg Subtype.val (mul_inv_cancel a)
+    simpa only [Matrix.mulVec_mulVec, hmul, Matrix.one_mulVec] using (ha ((a⁻¹).val.mulVec v)).symm
 
 /-- Membership characterization for `Matrix.SymplecticGroup.symplecticOrthogonalSubgroup`. -/
 @[simp, grind =]
 theorem mem_symplecticOrthogonalSubgroup_iff {ε : Bool} {m : ℕ}
     {g : Matrix.symplecticGroup (Fin m) (ZMod 2)} :
     g ∈ symplecticOrthogonalSubgroup ε m ↔
-      ∀ v, symplecticStandardQuad ε m (g.1.mulVec v) = symplecticStandardQuad ε m v := by
+      ∀ v, symplecticStandardQuad ε m (g.val.mulVec v) = symplecticStandardQuad ε m v := by
   unfold symplecticOrthogonalSubgroup; rfl
 
 /-- Definitional carrier equality for `symplecticOrthogonalSubgroup`. -/
 theorem symplecticOrthogonalSubgroup_def (ε : Bool) (m : ℕ) :
     (symplecticOrthogonalSubgroup ε m : Set (Matrix.symplecticGroup (Fin m) (ZMod 2))) =
-      {g | ∀ v, symplecticStandardQuad ε m (g.1.mulVec v) = symplecticStandardQuad ε m v} := by
+      {g | ∀ v, symplecticStandardQuad ε m (g.val.mulVec v) = symplecticStandardQuad ε m v} := by
   ext g
   exact mem_symplecticOrthogonalSubgroup_iff
 
@@ -670,8 +675,8 @@ private def symplecticOrthogonalMatrixEquiv (ε : Bool) (m : ℕ) :
       {M : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) (ZMod 2) //
         M * Matrix.J (Fin m) (ZMod 2) * Mᵀ = Matrix.J (Fin m) (ZMod 2) ∧
           ∀ v, symplecticStandardQuad ε m (M.mulVec v) = symplecticStandardQuad ε m v} where
-  toFun g := ⟨g.1.1, _root_.SymplecticGroup.mem_iff.mp g.1.2, g.2⟩
-  invFun M := ⟨⟨M.1, _root_.SymplecticGroup.mem_iff.mpr M.2.1⟩, M.2.2⟩
+  toFun g := ⟨g.val.val, _root_.SymplecticGroup.mem_iff.mp g.val.property, g.property⟩
+  invFun M := ⟨⟨M.val, _root_.SymplecticGroup.mem_iff.mpr M.property.1⟩, M.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -781,18 +786,18 @@ theorem IsAltSubsetAction.isAltProductAction {G Ω : Type*} [Group G] [MulAction
     simpa only [ψ, TauCeti.WreathProduct.finOneEquiv_apply, SemidirectProduct.left_inl,
       Pi.mulSingle_eq_same] using hAltK ha
   let φK : K' ≃* K :=
-    { toFun := fun w ↦ ⟨ψ w.1, w.2⟩
-      invFun := fun k ↦ ⟨ψ.symm k.1, by
-        change ψ (ψ.symm k.1) ∈ K; rw [ψ.apply_symm_apply]; exact k.2⟩
-      left_inv := fun w ↦ Subtype.ext (ψ.symm_apply_apply w.1)
-      right_inv := fun k ↦ Subtype.ext (ψ.apply_symm_apply k.1)
-      map_mul' := fun w₁ w₂ ↦ Subtype.ext (map_mul ψ w₁.1 w₂.1) }
+    { toFun := fun w ↦ ⟨ψ w.val, w.property⟩
+      invFun := fun k ↦ ⟨ψ.symm k.val, by
+        change ψ (ψ.symm k.val) ∈ K; rw [ψ.apply_symm_apply]; exact k.property⟩
+      left_inv := fun w ↦ Subtype.ext (ψ.symm_apply_apply w.val)
+      right_inv := fun k ↦ Subtype.ext (ψ.apply_symm_apply k.val)
+      map_mul' := fun w₁ w₂ ↦ Subtype.ext (map_mul ψ w₁.val w₂.val) }
   let eΩ : (Fin 1 → Set.powersetCard (Fin M) ℓ) ≃ Set.powersetCard (Fin M) ℓ :=
     Equiv.funUnique (Fin 1) (Set.powersetCard (Fin M) ℓ)
   have hIsoOne : IsPermActionEquiv K' (Fin 1 → Set.powersetCard (Fin M) ℓ)
       K (Set.powersetCard (Fin M) ℓ) := ⟨φK, eΩ, fun w f ↦ by
-    change (w.1 • f) 0 = ψ w.1 • f 0
-    rw [TauCeti.WreathProduct.product_smul, Subsingleton.elim (w.1.right⁻¹ 0) 0,
+    change (w.val • f) 0 = ψ w.val • f 0
+    rw [TauCeti.WreathProduct.product_smul, Subsingleton.elim (w.val.right⁻¹ 0) 0,
       TauCeti.WreathProduct.finOneEquiv_apply]⟩
   exact ⟨M, 1, ℓ, le_rfl, hℓ, h2ℓ, hM, K', hBase, hIso.trans hIsoOne.symm⟩
 
@@ -833,17 +838,17 @@ theorem alternatingGroup_le_range_of_twoPretransitive_of_isAltSubsetAction {G Ω
       rintro ⟨i, hi⟩; have hval := congrArg Fin.val hi; rw [hfC, hp₀] at hval; omega
     obtain ⟨k, hkA, hkC⟩ := is_two_pretransitive_iff.mp h2K
       (fun h : A = C ↦ hp₀C (h ▸ hp₀A)) (fun h : A = B ↦ hp₀B (h ▸ hp₀A))
-    have hp₁A : p₁ ∈ A.1 := Set.powersetCard.mem_coe_iff.mpr <|
+    have hp₁A : p₁ ∈ A.val := Set.powersetCard.mem_coe_iff.mpr <|
       (Set.powersetCard.mem_ofFinEmb_iff_mem_range ℓ (Fin M) fA p₁).mpr ⟨⟨1, by omega⟩, rfl⟩
-    have hp₁C : p₁ ∈ C.1 := Set.powersetCard.mem_coe_iff.mpr <|
+    have hp₁C : p₁ ∈ C.val := Set.powersetCard.mem_coe_iff.mpr <|
       (Set.powersetCard.mem_ofFinEmb_iff_mem_range ℓ (Fin M) fC p₁).mpr ⟨⟨0, by omega⟩, rfl⟩
-    have hk_memA : k.1 • p₁ ∈ A := by
-      have hvalA : ((k.1 • A : Set.powersetCard (Fin M) ℓ) : Finset (Fin M)) = A.1 :=
+    have hk_memA : k.val • p₁ ∈ A := by
+      have hvalA : ((k.val • A : Set.powersetCard (Fin M) ℓ) : Finset (Fin M)) = A.val :=
         congrArg Subtype.val hkA
       rw [Set.powersetCard.coe_smul] at hvalA
       exact Set.powersetCard.mem_coe_iff.mp (hvalA ▸ Finset.smul_mem_smul_finset hp₁A)
-    have hk_memB : k.1 • p₁ ∈ B := by
-      have hvalC : ((k.1 • C : Set.powersetCard (Fin M) ℓ) : Finset (Fin M)) = B.1 :=
+    have hk_memB : k.val • p₁ ∈ B := by
+      have hvalC : ((k.val • C : Set.powersetCard (Fin M) ℓ) : Finset (Fin M)) = B.val :=
         congrArg Subtype.val hkC
       rw [Set.powersetCard.coe_smul] at hvalC
       exact Set.powersetCard.mem_coe_iff.mp (hvalC ▸ Finset.smul_mem_smul_finset hp₁C)
@@ -884,14 +889,14 @@ theorem alternatingGroup_le_range_of_twoPretransitive_of_isAltProductAction {G �
     obtain ⟨k, hk₀, hk₁⟩ := is_two_pretransitive_iff.mp h2K
       (fun h : x₀ = x₁ ↦ hAB (by simpa [x₀, x₁] using congrFun h i₀))
       (fun h : x₀ = x₂ ↦ hAB (by simpa [x₀, x₂] using congrFun h i₀))
-    have hdiff : ∀ j : Fin e, x₀ j ≠ x₂ j → k.1.right⁻¹ j = i₀ := fun j hj ↦ by
+    have hdiff : ∀ j : Fin e, x₀ j ≠ x₂ j → k.val.right⁻¹ j = i₀ := fun j hj ↦ by
       by_contra hne_j
-      have heq_in : x₁ (k.1.right⁻¹ j) = x₀ (k.1.right⁻¹ j) := Function.update_of_ne hne_j B x₀
-      have hj₀ : (k.1 • x₀) j = x₀ j := congrFun hk₀ j
-      have hj₁ : (k.1 • x₁) j = x₂ j := congrFun hk₁ j
+      have heq_in : x₁ (k.val.right⁻¹ j) = x₀ (k.val.right⁻¹ j) := Function.update_of_ne hne_j B x₀
+      have hj₀ : (k.val • x₀) j = x₀ j := congrFun hk₀ j
+      have hj₁ : (k.val • x₁) j = x₂ j := congrFun hk₁ j
       rw [TauCeti.WreathProduct.product_smul] at hj₀ hj₁
       rw [heq_in, hj₀] at hj₁; exact hj hj₁
-    exact hi₀₁ (k.1.right⁻¹.injective
+    exact hi₀₁ (k.val.right⁻¹.injective
       ((hdiff i₀ (by simpa [x₀, x₂] using hAB)).trans
         (hdiff i₁ (by simpa [x₀, x₂] using hAB)).symm))
   subst he1
@@ -901,18 +906,19 @@ theorem alternatingGroup_le_range_of_twoPretransitive_of_isAltProductAction {G �
   have hAltK₁ : alternatingGroup (Fin M) ≤ K₁ := fun a ha ↦
     ⟨SemidirectProduct.inl (Pi.mulSingle 0 a), hBaseK 0 a ha, by simp [ψ]⟩
   let φK : K ≃* K₁ :=
-    { toFun := fun w ↦ ⟨ψ w.1, ⟨w.1, w.2, rfl⟩⟩
-      invFun := fun k ↦ ⟨ψ.symm k.1, by
-        obtain ⟨w, hw, hψw⟩ := k.2; change ψ w = k.1 at hψw; rwa [← hψw, ψ.symm_apply_apply]⟩
-      left_inv := fun w ↦ Subtype.ext (ψ.symm_apply_apply w.1)
-      right_inv := fun k ↦ Subtype.ext (ψ.apply_symm_apply k.1)
-      map_mul' := fun w₁ w₂ ↦ Subtype.ext (map_mul ψ w₁.1 w₂.1) }
+    { toFun := fun w ↦ ⟨ψ w.val, ⟨w.val, w.property, rfl⟩⟩
+      invFun := fun k ↦ ⟨ψ.symm k.val, by
+        obtain ⟨w, hw, hψw⟩ :=
+            k.property; change ψ w = k.val at hψw; rwa [← hψw, ψ.symm_apply_apply]⟩
+      left_inv := fun w ↦ Subtype.ext (ψ.symm_apply_apply w.val)
+      right_inv := fun k ↦ Subtype.ext (ψ.apply_symm_apply k.val)
+      map_mul' := fun w₁ w₂ ↦ Subtype.ext (map_mul ψ w₁.val w₂.val) }
   let eΩ : (Fin 1 → Set.powersetCard (Fin M) ℓ) ≃ Set.powersetCard (Fin M) ℓ :=
     Equiv.funUnique (Fin 1) (Set.powersetCard (Fin M) ℓ)
   have hIsoOne : IsPermActionEquiv K (Fin 1 → Set.powersetCard (Fin M) ℓ)
       K₁ (Set.powersetCard (Fin M) ℓ) := ⟨φK, eΩ, fun w f ↦ by
-    change (w.1 • f) 0 = ψ w.1 • f 0
-    rw [TauCeti.WreathProduct.product_smul, Subsingleton.elim (w.1.right⁻¹ 0) 0,
+    change (w.val • f) 0 = ψ w.val • f 0
+    rw [TauCeti.WreathProduct.product_smul, Subsingleton.elim (w.val.right⁻¹ 0) 0,
       TauCeti.WreathProduct.finOneEquiv_apply]⟩
   exact alternatingGroup_le_range_of_twoPretransitive_of_isAltSubsetAction h2
     ⟨M, ℓ, hℓ, h2ℓ, hM, K₁, hAltK₁, hIso.trans hIsoOne⟩

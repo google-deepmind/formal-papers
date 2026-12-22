@@ -171,11 +171,11 @@ theorem mvfderiv_bilinTensorInner
   have hTij (i j : Fin (finrank ℝ E)) : MDiffAt (fun y ↦ T y (u i y) (u j y)) x := by
     have h := hT.clm_bundle_apply₂ (F₃ := ℝ) (E₃ := Bundle.Trivial M ℝ)
       (hu_at i) (hu_at j)
-    rw [mdifferentiableAt_totalSpace] at h; exact h.2
+    rw [mdifferentiableAt_totalSpace_iff] at h; exact h.2
   have hSij (i j : Fin (finrank ℝ E)) : MDiffAt (fun y ↦ S y (u i y) (u j y)) x := by
     have h := hS.clm_bundle_apply₂ (F₃ := ℝ) (E₃ := Bundle.Trivial M ℝ)
       (hu_at i) (hu_at j)
-    rw [mdifferentiableAt_totalSpace] at h; exact h.2
+    rw [mdifferentiableAt_totalSpace_iff] at h; exact h.2
   have hsum_d :
       mvfderiv I (fun y ↦ ∑ p : Fin (finrank ℝ E) × Fin (finrank ℝ E),
         T y (u p.1 y) (u p.2 y) * S y (u p.1 y) (u p.2 y)) x v =
@@ -421,7 +421,8 @@ theorem bilinTensorConn_tracelessRicci (x : M) (v u w : TangentSpace I x) :
   have hmd_ric : MDiffAt (fun y ↦ (leviCivitaConnection I M).ricciTensor y (Y y) (Z y)) x :=
     (leviCivitaConnection I M).mdifferentiableAt_ricciTensor_apply hY hZ
   have hmd_R3 : MDiffAt (fun y ↦ (leviCivitaConnection I M).scalarCurvature y / 3) x :=
-    ((leviCivitaConnection I M).contMDiff_scalarCurvature.div_const 3).mdifferentiableAt (by simp)
+    (((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).div_const
+      3).mdifferentiableAt (by simp)
   have hmd_in : MDiffAt (fun y ↦ inner ℝ (Y y) (Z y)) x :=
     MDifferentiableAt.inner_bundle (E := TangentSpace I) (F := E) hY hZ
   have hsub_d := congrArg (fun L : TangentSpace I x →L[ℝ] ℝ ↦ L v)
@@ -568,12 +569,12 @@ theorem IsSmoothRicciFlowOn.hasDerivAt_metricRicciNormSq_dim_three {ι : Type*} 
       (Eventually.of_forall fun r ↦ metricRicciCLM_eq_toNondegenerateMetric (g r) x v w)
   have hA_diff : DifferentiableAt ℝ A t :=
     (DifferentiableAt.clm_inverse_of_completeSpace hG_deriv.differentiableAt
-      ((g t).toNondegenerateMetric.isInvertible x)).clm_comp
+      ((g t).toNondegenerateMetric.isStrong.isInvertible x)).clm_comp
       (differentiableAt_clm_apply₂.mpr fun v w ↦ (hR_pt v w).differentiableAt)
   have hAt_inner (v w : TangentSpace I x) :
       inner ℝ (A t v) w = (leviCivitaConnection I M).ricciTensor x v w := by
     have happ := congrArg (fun L : TangentSpace I x →L[ℝ] ℝ ↦ L w)
-      (((g t).toNondegenerateMetric.isInvertible x).self_apply_inverse (R t v))
+      (((g t).toNondegenerateMetric.isStrong.isInvertible x).self_apply_inverse (R t v))
     have h1 : inner ℝ (A t v) w = R t v w := by
       rw [← hgt x, ← (g t).toNondegenerateMetric_apply]; exact happ
     rw [h1]; dsimp only [R]; rw [metricRicciCLM_eq_ricciTensorCLM (g t) hgt, ricciTensorCLM_apply]
@@ -591,7 +592,7 @@ theorem IsSmoothRicciFlowOn.hasDerivAt_metricRicciNormSq_dim_three {ι : Type*} 
           (leviCivitaConnection I M).ricciTensor x (b j) w := by
     have hGA (r : ℝ) : G r (A r v) w = R r v w :=
       congrArg (fun L : TangentSpace I x →L[ℝ] ℝ ↦ L w)
-        (((g r).toNondegenerateMetric.isInvertible x).self_apply_inverse (R r v))
+        (((g r).toNondegenerateMetric.isStrong.isInvertible x).self_apply_inverse (R r v))
     have h1 := (ContinuousLinearMap.apply ℝ ℝ w).hasFDerivAt.comp_hasDerivAt t
       (hG_deriv.clm_apply (hA_diff.hasDerivAt.clm_apply (hasDerivAt_const t v)))
     have h1d : deriv (fun r ↦ G r (A r v) w) t =
@@ -769,7 +770,7 @@ theorem IsSmoothRicciFlowOn.hasDerivAt_tracelessRicciNormSq_dim_three {ι : Type
     rw [metricScalarCurvature_eq_scalarCurvature (g t) hgt x]; ring
   refine (h1.sub hR2).congr_deriv ?_
   have hR_c2 : ContMDiff I 𝓘(ℝ) 2 (leviCivitaConnection I M).scalarCurvature :=
-    (leviCivitaConnection I M).contMDiff_scalarCurvature.of_le (by simp)
+    ((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp)
   have hRic2_c2 : ContMDiff I 𝓘(ℝ) 2
       (fun y ↦ bilinTensorNormSq I M (ricciTensorCLM I M y)) :=
     (contMDiff_bilinTensorNormSq (contMDiff_ricciTensorCLM I M)).of_le (by simp)
@@ -996,7 +997,7 @@ private theorem pinching_test_pde_le [RiemannianBundle (fun x : M ↦ TangentSpa
   let bv := stdOrthonormalBasis ℝ (TangentSpace I y)
   have hRy_pos : 0 < Rfn y := hR_pos y
   have hR_c2 : ContMDiff I 𝓘(ℝ) 2 Rfn :=
-    (leviCivitaConnection I M).contMDiff_scalarCurvature.of_le (by simp)
+    ((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp)
   have hZ_c2 : ContMDiff I 𝓘(ℝ) 2 Zfn :=
     (contMDiff_bilinTensorNormSq contMDiff_tracelessRicciCLM).of_le (by simp)
   have hpow_c2 : ContDiffOn ℝ 2 (fun r : ℝ ↦ r ^ (-γ)) (Ioi 0) :=
@@ -1182,7 +1183,7 @@ theorem IsSmoothRicciFlowOn.ricci_pinching_improvement_on_Ico (hdim : finrank �
       rw [show (fun x ↦ metricScalarCurvature (g 0) x) =
           (leviCivitaConnection I M).scalarCurvature from
         funext fun x ↦ metricScalarCurvature_eq_scalarCurvature (g 0) (fun _ _ _ ↦ rfl) x]
-      exact (leviCivitaConnection I M).contMDiff_scalarCurvature.continuous
+      exact ((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).continuous
     exact hZ0.mul (hR0.rpow_const fun x ↦ Or.inl (lt_of_lt_of_le hR₀ (hR_init x)).ne')
   obtain ⟨C₀, hC₀_pos, hC₀_init⟩ :
       ∃ C₀ : ℝ, 0 < C₀ ∧ ∀ x : M, f 0 x ≤ C₀ := by
@@ -1234,7 +1235,7 @@ theorem IsSmoothRicciFlowOn.ricci_pinching_improvement_on_Ico (hdim : finrank �
         rw [show (fun y ↦ metricScalarCurvature (g t) y) =
             (leviCivitaConnection I M).scalarCurvature from
           funext fun y ↦ metricScalarCurvature_eq_scalarCurvature (g t) (fun _ _ _ ↦ rfl) y]
-        exact (leviCivitaConnection I M).contMDiff_scalarCurvature.of_le (m := 2) (by simp)
+        exact ((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp)
       refine hZ_sm.mul fun y ↦
         (Real.contDiffAt_rpow_const_of_ne (p := -γ) (n := (2 : ℕ∞))
           (lt_of_lt_of_le hR₀

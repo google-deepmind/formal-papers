@@ -27,6 +27,11 @@ above `4`, and the mutually exclusive tree--unicyclic classification for critica
 - `ProbabilityTheory.tree_or_unicyclic_of_pair`,
   `ProbabilityTheory.IsEdgeConnectedFamily.tree_or_unicyclic_of_card_pair`: tree--unicyclic
   pair classification for critical two-walk components.
+
+## References
+
+* Jeffrey Kuan, Zhengye Zhou, *Three-dimensional Gaussian fluctuations of spectra of overlapping
+  stochastic Wishart matrices*, arXiv:2112.13728 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -197,7 +202,7 @@ lemma IsEdgeConnectedFamily.connected_induce_bipartiteEdgeGraph
   have hTeq : T = S := by
     classical
     by_contra hne
-    have hdiff : (S \ T).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h ↦
+    have hdiff : (S \ T).Nonempty := Finset.ne_empty_iff_nonempty.mp fun h ↦
       hne (Finset.Subset.antisymm hTS (Finset.sdiff_eq_empty_iff_subset.mp h))
     rcases hconn T hTS ⟨i₀, hi₀T⟩ hdiff with ⟨i, hiT, j, hjST, hshare⟩
     rcases (edgeSharingRel_iff w i j).mp hshare with ⟨e, hei, hej⟩
@@ -218,7 +223,7 @@ lemma IsEdgeConnectedFamily.connected_induce_bipartiteEdgeGraph
       (edgeFinset_subset_unionEdgeFinset w hiS) hu hvi)
   exact { preconnected := fun u v ↦ by
             rw [reachable_induce_bipartiteEdgeGraph_iff (by rw [edgeEndpoints_unionEdgeFinset])]
-            exact (hreach_all u.1 u.2).symm.trans (hreach_all v.1 v.2)
+            exact (hreach_all u.val u.property).symm.trans (hreach_all v.val v.property)
           nonempty := ⟨⟨v₀, hv₀⟩⟩ }
 
 /-- `S ⊆ U` is an **edge-sharing component** of `U` if `S` is nonempty, edge-connected, and
@@ -368,7 +373,7 @@ private def induceMonoHom {E₁ E₂ : Finset (R × C)} {V₁ V₂ : Finset (R �
     (hE : E₁ ⊆ E₂) (hV : V₁ ⊆ V₂) :
     (bipartiteEdgeGraph E₁).induce (V₁ : Set (R ⊕ C)) →g
       (bipartiteEdgeGraph E₂).induce (V₂ : Set (R ⊕ C)) where
-  toFun x := ⟨x.1, hV x.2⟩
+  toFun x := ⟨x.val, hV x.property⟩
   map_rel' h := bipartiteEdgeGraph_mono hE h
 
 private lemma induceMonoHom_injective {E₁ E₂ : Finset (R × C)} {V₁ V₂ : Finset (R ⊕ C)}
@@ -414,7 +419,7 @@ private lemma false_of_isEdgeConnected_even [DecidableEq ι] [DecidableEq R] [De
     (hM2 : ∀ e ∈ unionEdgeFinset w S, totalEdgeMult w S e = 2)
     (heven : ∀ i ∈ S, ∀ e ∈ unionEdgeFinset w S, 2 ∣ (w i).edgeMult e) : False := by
   rcases Finset.card_pos.mp (by omega : 0 < S.card) with ⟨i₀, hi₀⟩
-  have hdiff : (S \ {i₀}).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+  have hdiff : (S \ {i₀}).Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦ by
     have hc := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)
     simp only [Finset.card_singleton] at hc; omega
   rcases hconn {i₀} (Finset.singleton_subset_iff.mpr hi₀) ⟨i₀, Finset.mem_singleton_self i₀⟩
@@ -543,7 +548,7 @@ theorem IsEdgeConnectedFamily.card_unionVertexFinset_lt
               rcases heven i hiS e₀ he₀ with ⟨k, hk⟩; omega
           _ ≤ totalEdgeMult w S e₀ := Finset.sum_le_sum_of_subset (Finset.filter_subset _ S)
       omega
-    have hST : (S \ T).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+    have hST : (S \ T).Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦ by
       have hc := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp); omega
     rcases hconn T (Finset.filter_subset _ S) hTne hST with ⟨i, hiT, j, hjST, hshare⟩
     rcases (edgeSharingRel_iff w i j).mp hshare with ⟨e, hei, hej⟩
@@ -596,7 +601,7 @@ theorem IsEdgeConnectedFamily.card_unionVertexFinset_lt
         _ ≤ totalEdgeMult w S (c.evenEdge ⟨0, by omega⟩) :=
             Finset.sum_le_sum_of_subset (Finset.filter_subset _ S)
         _ = 2 := hM2 _ (hcE he₁K)
-    have hST : (S \ T).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+    have hST : (S \ T).Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦ by
       have hc := Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp); omega
     rcases hconn T (Finset.filter_subset _ S) hTne hST with ⟨i, hiT, j, hjST, hshare⟩
     rcases (edgeSharingRel_iff w i j).mp hshare with ⟨e, hei, hej⟩

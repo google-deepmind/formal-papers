@@ -47,6 +47,11 @@ exact low-degree witnesses (`n = 0, 1, 2, 3`).
 * `Polynomial.roots_hermiteℝ_zero`, `Polynomial.probabilistsHermiteZero_one`,
   `Polynomial.probabilistsHermiteZero_two`, `Polynomial.probabilistsHermiteZero_three`: exact
   boundary (`n = 0`) and low-degree (`n = 1, 2, 3`) witnesses.
+
+## References
+
+* Ruo Li, Yixiao Lu, Yanli Wang, *A highly efficient asymptotic preserving IMEX method for the
+  quantum BGK equation*, arXiv:2312.16585 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

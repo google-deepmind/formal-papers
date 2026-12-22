@@ -33,6 +33,11 @@ fixed-point and free group action consequences on even-dimensional spheres.
 - `TauCeti.sphereActionDegreeHom`, `TauCeti.finite_of_odd_finrank_of_smul_ne`,
   `TauCeti.natCard_le_two_of_odd_finrank_of_smul_ne`: degree homomorphism `G →* ℤˣ` and the sharp
   bound `Nat.card G ≤ 2` for free group actions on even-dimensional spheres.
+
+## References
+
+* Shiri Artstein-Avidan, Arnon Chor, Dan Florentin, *A full classification of the isometries of
+  the class of ball-bodies*, arXiv:2503.02613 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -351,7 +356,7 @@ theorem sphereDegree_eq_zero_of_notMem_range {f : C(sphere (0 : E) 1, sphere (0 
   let g : C(sphere (0 : E) 1, ({p}ᶜ : Set (sphere (0 : E) 1))) :=
     ⟨fun x ↦ ⟨f x, fun hx ↦ hp ⟨x, Set.mem_singleton_iff.mp hx⟩⟩, f.continuous.subtype_mk _⟩
   have hfac : f = (ContinuousMap.mk (Subtype.val : ({p}ᶜ : Set (sphere (0 : E) 1)) →
-      sphere (0 : E) 1) continuous_subtype_val).comp g := rfl
+      sphere (0 : E) 1) continuous_subtypeVal).comp g := rfl
   rw [hfac]
   have hnull := (TauCeti.nullhomotopic_inclusion_sphere_compl_singleton p).comp_left g
   exact hnull.sphereDegree_eq_zero
@@ -393,7 +398,7 @@ private lemma isEmpty_sphere_of_subsingleton {E : Type*} [NormedAddCommGroup E] 
     IsEmpty (sphere (0 : E) 1) :=
   ⟨fun x ↦ by
     have hx0 : (x : E) = 0 := Subsingleton.elim _ _
-    have hx1 : ‖(x : E)‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+    have hx1 : ‖(x : E)‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
     rw [hx0, norm_zero] at hx1
     exact zero_ne_one hx1⟩
 
@@ -612,48 +617,17 @@ section SegmentHomotopy
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-private lemma segment_ne_zero_of_ne_neg {x y : sphere (0 : E) 1} (hxy : x ≠ -y) (t : I) :
-    (1 - (t : ℝ)) • (x : E) + (t : ℝ) • (y : E) ≠ 0 := by
-  intro h0
-  have heq : (1 - (t : ℝ)) • (x : E) = (t : ℝ) • -(y : E) := by
-    rw [smul_neg]; exact eq_neg_of_add_eq_zero_left h0
-  have hx : ‖(x : E)‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
-  have hy : ‖(y : E)‖ = 1 := mem_sphere_zero_iff_norm.mp y.2
-  have hnorm : |1 - (t : ℝ)| = |(t : ℝ)| := by
-    simpa [norm_smul, hx, hy, Real.norm_eq_abs] using congrArg norm heq
-  rw [abs_of_nonneg (sub_nonneg.mpr t.2.2), abs_of_nonneg t.2.1] at hnorm
-  have ht : (t : ℝ) = 1 / 2 := by linarith
-  have h2 := congrArg ((2 : ℝ) • ·) heq
-  rw [smul_smul, smul_smul, ht] at h2
-  norm_num at h2
-  exact hxy (Subtype.ext h2)
-
-/-- Two continuous maps `f, g : C(Y, sphere (0 : E) 1)` that are never pointwise antipodal
-(`∀ y, f y ≠ -g y`) are homotopic via radial normalization of `(1 - t) • f y + t • g y`. -/
-theorem homotopic_of_forall_ne_neg {Y : Type*} [TopologicalSpace Y]
-    {f g : C(Y, sphere (0 : E) 1)} (h : ∀ y, f y ≠ -g y) : f.Homotopic g := by
-  let seg : I × Y → E := fun z ↦ (1 - (z.1 : ℝ)) • (f z.2 : E) + (z.1 : ℝ) • (g z.2 : E)
-  have hseg_cont : Continuous seg := by fun_prop
-  have hseg_ne : ∀ z, seg z ≠ 0 := fun z ↦ segment_ne_zero_of_ne_neg (h z.2) z.1
-  refine ⟨{
-    toFun := TauCeti.normalizeToSphere seg hseg_cont hseg_ne
-    continuous_toFun := (TauCeti.normalizeToSphere seg hseg_cont hseg_ne).continuous
-    map_zero_left y := Subtype.ext <| by
-      simp [seg, normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp (f y).2)]
-    map_one_left y := Subtype.ext <| by
-      simp [seg, normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp (g y).2)] }⟩
-
 /-- Every fixed-point-free continuous self-map of the unit sphere (`∀ x, f x ≠ x`) is homotopic to
 the antipodal map `ContinuousMap.sphereAntipodal E`. -/
 theorem homotopic_sphereAntipodal_of_forall_ne {f : C(sphere (0 : E) 1, sphere (0 : E) 1)}
     (hf : ∀ x, f x ≠ x) : f.Homotopic (sphereAntipodal E) :=
-  homotopic_of_forall_ne_neg fun x ↦ by simpa using hf x
+  homotopic_of_forall_ne_neg fun x h ↦ hf x (Subtype.ext (by simpa using h))
 
 /-- Every continuous self-map of the unit sphere without antipodal points (`∀ x, f x ≠ -x`) is
 homotopic to the identity map. -/
 theorem homotopic_id_of_forall_ne_neg {f : C(sphere (0 : E) 1, sphere (0 : E) 1)}
     (hf : ∀ x, f x ≠ -x) : f.Homotopic (ContinuousMap.id (sphere (0 : E) 1)) :=
-  homotopic_of_forall_ne_neg hf
+  homotopic_of_forall_ne_neg fun x h ↦ hf x (Subtype.ext h)
 
 end SegmentHomotopy
 
@@ -751,8 +725,8 @@ theorem homotopic_sphereAntipodal_id_iff :
       L.symm (planeRotPi m (1 - (z.1 : ℝ)) (L (z.2 : E)))
     have hG_cont : Continuous G :=
       L.symm.continuous.comp <|
-        continuous_planeRotPi m (continuous_const.sub (continuous_subtype_val.comp continuous_fst))
-          (L.continuous.comp (continuous_subtype_val.comp continuous_snd))
+        continuous_planeRotPi m (continuous_const.sub (continuous_subtypeVal.comp continuous_fst))
+          (L.continuous.comp (continuous_subtypeVal.comp continuous_snd))
     have hG_ne : ∀ z, G z ≠ 0 := fun z hz ↦
       planeRotPi_ne_zero
         (fun h0 ↦ ne_zero_of_mem_unit_sphere z.2 (L.injective (h0.trans (map_zero L).symm)))
@@ -762,10 +736,10 @@ theorem homotopic_sphereAntipodal_id_iff :
       continuous_toFun := (TauCeti.normalizeToSphere G hG_cont hG_ne).continuous
       map_zero_left x := Subtype.ext <| by
         simp [G, planeRotPi_one,
-          normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp x.2)]
+          normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp x.property)]
       map_one_left x := Subtype.ext <| by
         simp [G, planeRotPi_zero,
-          normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp x.2)] }⟩
+          normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp x.property)] }⟩
 
 /-- If `f.sphereDegree ≠ (-1) ^ (Module.finrank ℝ E)`, then `f` has a fixed point on the unit
 sphere. -/
@@ -895,7 +869,7 @@ private lemma realUnitSphere_eq_one_or_neg_one (u : sphere (0 : ℝ) 1) :
     (u : ℝ) = 1 ∨ (u : ℝ) = -1 := by
   have hpair : sphere (0 : ℝ) 1 = {(1 : ℝ), -1} :=
     sphere_eq_pair_of_finrank_eq_one (Module.finrank_self ℝ) (by simp)
-  have hu : (u : ℝ) ∈ ({(1 : ℝ), -1} : Set ℝ) := hpair ▸ u.2
+  have hu : (u : ℝ) ∈ ({(1 : ℝ), -1} : Set ℝ) := hpair ▸ u.property
   simpa [Set.mem_insert_iff, Set.mem_singleton_iff] using hu
 
 /-- The nontrivial real unit-scalar group `sphere (0 : ℝ) 1 = {1, -1}` has cardinality `2`. -/

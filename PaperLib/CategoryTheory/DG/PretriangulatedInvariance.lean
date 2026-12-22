@@ -42,6 +42,11 @@ quasi-full-faithfulness and quasi-equivalences are preserved by:
   `CategoryTheory.EnrichedFunctor.isQuasiFullyFaithful_mapDGOneSided_iff`,
   `CategoryTheory.EnrichedFunctor.IsQuasiEquivalence.isEquivalence_mapDGPretriangulated`, and
   `CategoryTheory.EnrichedFunctor.IsQuasiEquivalence.mapDGOneSided`.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

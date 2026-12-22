@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Computability.Complexity.EdmondsMatching.Hierarchy
 import Mathlib.Data.List.GetD
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
 
 /-!
 # Edmonds' Maximum Weight Matching Algorithm: Grow (Case 2)

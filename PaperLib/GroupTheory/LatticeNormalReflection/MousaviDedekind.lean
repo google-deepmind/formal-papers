@@ -12,7 +12,13 @@ import PaperLib.GroupTheory.SpecificGroups.ModularPGroup
 import PaperLib.GroupTheory.SpecificGroups.TwoGroupCommutativity
 import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.Sylow
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.PGroup.ConjugateElements
+import TauCeti.GroupTheory.PGroup.Coset
+import TauCeti.GroupTheory.PGroup.Extraspecial
+import TauCeti.GroupTheory.PGroup.FixedPointSum
+import TauCeti.GroupTheory.PGroup.Quotient
+import TauCeti.GroupTheory.PGroup.StableChiefSeries
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Subgroups
 
 /-!
@@ -531,10 +537,10 @@ theorem mousavi_of_cyclic_maximal [Finite G] {p : ℕ} (hp : p.Prime) (hG : IsPG
       rw [hA_idx, hn_card, show p ^ n = p ^ (n - 1) * p by rw [← pow_succ]; congr 1; omega] at hmul
       exact Nat.eq_of_mul_eq_mul_right hp.pos hmul
     obtain ⟨a₀, ha₀⟩ := isCyclic_iff_exists_zpowers_eq_top.mp hA_cyc
-    let a : G := a₀.1
+    let a : G := a₀.val
     have hA_eq : A = Subgroup.zpowers a := by
       ext g
-      refine ⟨fun hg ↦ ?_, fun hg ↦ Subgroup.zpowers_le.mpr a₀.2 hg⟩
+      refine ⟨fun hg ↦ ?_, fun hg ↦ Subgroup.zpowers_le.mpr a₀.property hg⟩
       obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (ha₀.symm ▸ Subgroup.mem_top (⟨g, hg⟩ : A))
       exact Subgroup.mem_zpowers_iff.mpr ⟨k, congrArg Subtype.val hk⟩
     have ha_ord : orderOf a = p ^ (n - 1) := by rw [← Nat.card_zpowers, ← hA_eq, hA_card]
@@ -1028,9 +1034,9 @@ theorem dedekind_pgroup_commutator [Finite G] {p : ℕ} (hp : p.Prime)
               (commutator H ⧸ Z.subgroupOf (commutator H)) ≃*
                 (commutator H).map (QuotientGroup.mk' Z) := by
             let f : commutator H →* (commutator H).map (QuotientGroup.mk' Z) :=
-              { toFun := fun x ↦ ⟨QuotientGroup.mk' Z x.1, Subgroup.mem_map_of_mem _ x.2⟩
+              { toFun := fun x ↦ ⟨QuotientGroup.mk' Z x.val, Subgroup.mem_map_of_mem _ x.property⟩
                 map_one' := Subtype.ext (map_one (QuotientGroup.mk' Z))
-                map_mul' := fun x y ↦ Subtype.ext (map_mul (QuotientGroup.mk' Z) x.1 y.1) }
+                map_mul' := fun x y ↦ Subtype.ext (map_mul (QuotientGroup.mk' Z) x.val y.val) }
             have hf_surj : Function.Surjective f := fun ⟨y, hy⟩ ↦ by
               rcases Subgroup.mem_map.mp hy with ⟨x, hx, rfl⟩; exact ⟨⟨x, hx⟩, rfl⟩
             have hf_ker : f.ker = Z.subgroupOf (commutator H) := by
@@ -1258,9 +1264,9 @@ theorem dedekind_pgroup_commutator [Finite G] {p : ℕ} (hp : p.Prime)
                 (by rw [h2, hZ])
               exact hZ_le_comm (heq ▸ inf_le_left)
           let f : commutator H →* (commutator H).map (QuotientGroup.mk' Z) :=
-            { toFun := fun x ↦ ⟨QuotientGroup.mk' Z x.1, Subgroup.mem_map_of_mem _ x.2⟩
+            { toFun := fun x ↦ ⟨QuotientGroup.mk' Z x.val, Subgroup.mem_map_of_mem _ x.property⟩
               map_one' := Subtype.ext (map_one (QuotientGroup.mk' Z))
-              map_mul' := fun x y ↦ Subtype.ext (map_mul (QuotientGroup.mk' Z) x.1 y.1) }
+              map_mul' := fun x y ↦ Subtype.ext (map_mul (QuotientGroup.mk' Z) x.val y.val) }
           have hf_inj : Function.Injective f := by
             rw [injective_iff_map_eq_one]
             rintro ⟨x, hx⟩ h1

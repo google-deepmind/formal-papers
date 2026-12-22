@@ -76,6 +76,12 @@ This module develops the continuous Fer expansion in a complete normed algebra `
 * `Matrix.ferPrefixProduct_mem_unitaryGroup`, `Matrix.pauliZFinTwo`, `Matrix.pauliXFinTwo`,
   `Matrix.ferStep_pauliZFinTwo_eq_zero`, `Matrix.ferPrefixProduct_pauliXZFinTwo_mem_unitaryGroup`,
   `Matrix.nilpotentUpperFinThree`, `Matrix.ferStep_nilpotentUpperFinThree_ne_zero`.
+
+## References
+
+* Lorenzo Bagnasacco, Daniel Burgarth, Vittorio Giovannetti, Kazuya Yuasa, *Fer expansion of
+  driven spins: closed-form recursion and no-go theorems for termination*, arXiv:2610.27979
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

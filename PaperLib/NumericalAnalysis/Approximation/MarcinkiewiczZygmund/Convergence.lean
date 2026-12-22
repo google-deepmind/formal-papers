@@ -61,6 +61,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 * H. Niederreiter, *Random Number Generation and Quasi-Monte Carlo Methods*, CBMS-NSF Regional
   Conference Series in Applied Mathematics **63**, SIAM, Philadelphia, 1992,
   `doi:10.1137/1.9781611970081`.
+* Congpei An, Alvise Sommariva, Marco Vianello, *On the role of weak Marcinkiewicz-Zygmund
+  constants in polynomial approximation by orthogonal bases*, arXiv:2601.04708 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

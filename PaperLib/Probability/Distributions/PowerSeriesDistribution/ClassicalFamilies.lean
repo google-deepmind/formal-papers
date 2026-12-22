@@ -49,6 +49,8 @@ No new definitions are introduced; this module specializes `PaperLib.Probability
   (1950), 127–132, DOI `10.1214/aoms/1177729894`.
 - G. P. Patil, *Certain properties of the generalized power series distribution II*,
   Ann. Inst. Statist. Math. **14** (1962), 179–182, DOI `10.1007/bf02868639`.
+* Oleksandr Volkov, Nataliia Voinalovych, *On a power series distribution with mean
+  parameterization*, arXiv:2511.00069 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

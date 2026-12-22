@@ -75,6 +75,9 @@ All results in this module are proved unconditionally under standard Lean axioms
   doi:10.1016/b978-0-444-86580-9.50004-5.
 - J. R. Munkres, *Topology*, 2nd ed., Prentice Hall, Upper Saddle River, NJ, 2000,
   ISBN `0-13-181629-2`.
+* Oleksandr Maslyuchenko, Vadym Myronyk, Roman Ivasiuk, *Compact subspaces of the space of
+  separately continuous functions with the cross-uniform topology*, arXiv:2406.05705 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -168,16 +171,16 @@ private lemma exists_disjoint_open_nonempty_infinite_subset {X : Type u} [Topolo
 private noncomputable def splitInfOpen {X : Type u} [TopologicalSpace X] [T2Space X]
     (V : {S : Set X // IsOpen S ∧ S.Infinite}) :
     {U : Set X // IsOpen U ∧ U.Nonempty} × {S : Set X // IsOpen S ∧ S.Infinite} :=
-  let h := exists_disjoint_open_nonempty_infinite_subset V.2.1 V.2.2
+  let h := exists_disjoint_open_nonempty_infinite_subset V.property.1 V.property.2
   (⟨h.choose, h.choose_spec.choose_spec.2.2.1, h.choose_spec.choose_spec.2.2.2.1⟩,
     ⟨h.choose_spec.choose, h.choose_spec.choose_spec.2.2.2.2.1,
       h.choose_spec.choose_spec.2.2.2.2.2.1⟩)
 
 private lemma splitInfOpen_spec {X : Type u} [TopologicalSpace X] [T2Space X]
     (V : {S : Set X // IsOpen S ∧ S.Infinite}) :
-    (splitInfOpen V).1.1 ⊆ V.1 ∧ (splitInfOpen V).2.1 ⊆ V.1 ∧
-      Disjoint (splitInfOpen V).1.1 (splitInfOpen V).2.1 :=
-  let h := exists_disjoint_open_nonempty_infinite_subset V.2.1 V.2.2
+    (splitInfOpen V).1.val ⊆ V.val ∧ (splitInfOpen V).2.val ⊆ V.val ∧
+      Disjoint (splitInfOpen V).1.val (splitInfOpen V).2.val :=
+  let h := exists_disjoint_open_nonempty_infinite_subset V.property.1 V.property.2
   ⟨h.choose_spec.choose_spec.1, h.choose_spec.choose_spec.2.1,
     h.choose_spec.choose_spec.2.2.2.2.2.2⟩
 
@@ -187,7 +190,7 @@ private noncomputable def tailInfOpen {X : Type u} [TopologicalSpace X] [T2Space
   | n + 1 => (splitInfOpen (tailInfOpen n)).2
 
 private lemma tailInfOpen_subset_add {X : Type u} [TopologicalSpace X] [T2Space X] [Infinite X]
-    (n k : ℕ) : (tailInfOpen (X := X) (n + k)).1 ⊆ (tailInfOpen (X := X) n).1 := by
+    (n k : ℕ) : (tailInfOpen (X := X) (n + k)).val ⊆ (tailInfOpen (X := X) n).val := by
   induction k with
   | zero => exact Subset.rfl
   | succ k ih => exact (splitInfOpen_spec (tailInfOpen (n + k))).2.1.trans ih
@@ -195,16 +198,16 @@ private lemma tailInfOpen_subset_add {X : Type u} [TopologicalSpace X] [T2Space 
 /-- Every infinite Hausdorff space $X$ admits a cellular family of cardinality $\aleph_0$. -/
 theorem exists_isCellularFamily_infinite_of_t2Space (X : Type u) [TopologicalSpace X] [T2Space X]
     [Infinite X] : ∃ C : Set (Set X), IsCellularFamily C ∧ #C = Cardinal.aleph0 := by
-  let U : ℕ → Set X := fun n ↦ (splitInfOpen (tailInfOpen (X := X) n)).1.1
+  let U : ℕ → Set X := fun n ↦ (splitInfOpen (tailInfOpen (X := X) n)).1.val
   have hU_open : ∀ n : ℕ, IsOpen (U n) := fun n ↦
-    (splitInfOpen (tailInfOpen (X := X) n)).1.2.1
+    (splitInfOpen (tailInfOpen (X := X) n)).1.property.1
   have hU_ne : ∀ n : ℕ, (U n).Nonempty := fun n ↦
-    (splitInfOpen (tailInfOpen (X := X) n)).1.2.2
+    (splitInfOpen (tailInfOpen (X := X) n)).1.property.2
   have hU_disj_lt : ∀ {i j : ℕ}, i < j → Disjoint (U i) (U j) := by
     intro i j hij
-    have hsub1 : U j ⊆ (tailInfOpen (X := X) j).1 :=
+    have hsub1 : U j ⊆ (tailInfOpen (X := X) j).val :=
       (splitInfOpen_spec (tailInfOpen (X := X) j)).1
-    have hsub2 : (tailInfOpen (X := X) j).1 ⊆ (tailInfOpen (X := X) (i + 1)).1 := by
+    have hsub2 : (tailInfOpen (X := X) j).val ⊆ (tailInfOpen (X := X) (i + 1)).val := by
       have hj : j = (i + 1) + (j - (i + 1)) := by omega
       rw [hj]
       exact tailInfOpen_subset_add (i + 1) (j - (i + 1))
@@ -243,7 +246,7 @@ theorem succ_aleph0_le_cellularityHat_of_t2Space (X : Type u) [TopologicalSpace 
 
 private def productListCylinder {A : Type u} {L : A → Type v}
     (B : ∀ a : A, Set (Set (L a))) (l : List (Σ a : A, ↥(B a))) : Set (∀ a : A, L a) :=
-  {f : ∀ a : A, L a | ∀ p ∈ l, f p.1 ∈ p.2.1}
+  {f : ∀ a : A, L a | ∀ p ∈ l, f p.1 ∈ p.2.val}
 
 private lemma isOpen_productListCylinder {A : Type u} {L : A → Type v}
     [∀ a : A, TopologicalSpace (L a)] {B : ∀ a : A, Set (Set (L a))}
@@ -252,11 +255,11 @@ private lemma isOpen_productListCylinder {A : Type u} {L : A → Type v}
   | [] => by simp [productListCylinder]
   | p :: l => by
     have heq : productListCylinder B (p :: l) =
-        ((fun f : ∀ a : A, L a ↦ f p.1) ⁻¹' p.2.1) ∩ productListCylinder B l := by
+        ((fun f : ∀ a : A, L a ↦ f p.1) ⁻¹' p.2.val) ∩ productListCylinder B l := by
       ext f
       simp [productListCylinder, List.mem_cons, forall_eq_or_imp]
     rw [heq]
-    exact (((hB p.1).isOpen p.2.2).preimage (continuous_apply p.1)).inter
+    exact (((hB p.1).isOpen p.2.property).preimage (continuous_apply p.1)).inter
       (isOpen_productListCylinder hB l)
 
 private lemma isTopologicalBasis_range_productListCylinder {A : Type u} {L : A → Type v}
@@ -269,8 +272,8 @@ private lemma isTopologicalBasis_range_productListCylinder {A : Type u} {L : A �
   · intro f₀ W hf₀W hWopen
     obtain ⟨I, U, hU, hsub⟩ := isOpen_pi_iff.mp hWopen f₀ hf₀W
     choose b hbB hfb hbsub using fun a : I ↦
-      (hB a.1).exists_subset_of_mem_open (hU a.1 a.2).2 (hU a.1 a.2).1
-    let l : List (Σ a : A, ↥(B a)) := I.attach.toList.map fun a ↦ ⟨a.1, ⟨b a, hbB a⟩⟩
+      (hB a.val).exists_subset_of_mem_open (hU a.val a.property).2 (hU a.val a.property).1
+    let l : List (Σ a : A, ↥(B a)) := I.attach.toList.map fun a ↦ ⟨a.val, ⟨b a, hbB a⟩⟩
     refine ⟨productListCylinder B l, mem_range_self l, ?_, ?_⟩
     · intro p hp
       rcases List.mem_map.mp hp with ⟨a, -, rfl⟩
@@ -331,11 +334,13 @@ theorem exists_infinite_isEmbedding_pi_unitInterval_of_compact_t2 (K : Type u) [
     ∃ I : Type u, Cardinal.aleph0 ≤ #I ∧ #I ≤ max Cardinal.aleph0 (topologicalWeight K) ∧
       ∃ f : K → (I → unitInterval), IsEmbedding f := by
   obtain ⟨ℬ, hℬbasis, hℬcard⟩ := exists_isTopologicalBasis_card_eq_topologicalWeight K
-  let P : Set (↥ℬ × ↥ℬ) := {p : ↥ℬ × ↥ℬ | closure p.1.1 ⊆ p.2.1}
+  let P : Set (↥ℬ × ↥ℬ) := {p : ↥ℬ × ↥ℬ | closure p.1.val ⊆ p.2.val}
   have hsep_fn : ∀ p : P, ∃ g : C(K, ℝ),
-      EqOn g 0 (closure p.1.1.1) ∧ EqOn g 1 (p.1.2.1)ᶜ ∧ ∀ x : K, g x ∈ unitInterval := fun p ↦
+      EqOn g 0 (closure p.val.1.val) ∧ EqOn g 1 (p.val.2.val)ᶜ ∧ ∀ x : K, g x ∈ unitInterval :=
+          fun p ↦
     exists_continuous_zero_one_of_isClosed isClosed_closure
-      (hℬbasis.isOpen p.1.2.2).isClosed_compl (disjoint_compl_right_iff_subset.mpr p.2)
+      (hℬbasis.isOpen p.val.2.property).isClosed_compl
+          (disjoint_compl_right_iff_subset.mpr p.property)
   choose g hg0 hg1 hgrange using hsep_fn
   let I : Type u := ↥P ⊕ ULift.{u} ℕ
   let f : K → (I → unitInterval) := fun x ↦ Sum.elim

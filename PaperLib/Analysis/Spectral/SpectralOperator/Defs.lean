@@ -10,6 +10,7 @@ public import PaperLib.Analysis.Spectral.GeneralizedDrazin.Basic
 public import TauCeti.Analysis.InnerProductSpace.BorelCalculus.Basic
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Map
 
+import Mathlib.Analysis.InnerProductSpace.StarOrder
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 
 /-!
@@ -28,6 +29,11 @@ the Dunford bounded Borel integral, scalar-type and Dunford spectral operators $
 * `ContinuousLinearMap.IsSpectralOperator`, `spectrum_add_eq_left_of_isQuasinilpotent`,
   `commute_spectralPVM_proj_of_isStarNormal`, `IsSpectralOperator.hilbertTensor_mapL`,
   `jordanOneOpFin2`
+
+## References
+
+* Zlatko Drmač, Igor Mezić, *A Data Driven Koopman–Schur Decomposition for Computational
+  Analysis of Nonlinear Dynamics*, arXiv:2312.15837 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -227,11 +233,11 @@ variable {X H : Type*} [MeasurableSpace X]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 private def partitionAtom (F : Finset {B : Set X // MeasurableSet B}) (σ : F → Bool) : Set X :=
-  ⋂ b : F, if σ b then (b.1 : Set X) else (b.1 : Set X)ᶜ
+  ⋂ b : F, if σ b then (b.val : Set X) else (b.val : Set X)ᶜ
 
 private lemma measurableSet_partitionAtom (F : Finset {B : Set X // MeasurableSet B})
     (σ : F → Bool) : MeasurableSet (partitionAtom F σ) :=
-  MeasurableSet.iInter fun b ↦ by cases σ b <;> simp [b.1.2]
+  MeasurableSet.iInter fun b ↦ by cases σ b <;> simp [b.val.property]
 
 private lemma pairwise_disjoint_partitionAtom (F : Finset {B : Set X // MeasurableSet B}) :
     Pairwise (Disjoint on partitionAtom F) := fun σ τ hne ↦ by
@@ -244,8 +250,8 @@ private lemma iUnion_partitionAtom (F : Finset {B : Set X // MeasurableSet B}) :
     (⋃ σ : F → Bool, partitionAtom F σ) = Set.univ := by
   classical
   ext x; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-  exact ⟨fun b ↦ decide (x ∈ (b.1 : Set X)), Set.mem_iInter.mpr fun b ↦ by
-    by_cases hx : x ∈ (b.1 : Set X) <;> simp [hx]⟩
+  exact ⟨fun b ↦ decide (x ∈ (b.val : Set X)), Set.mem_iInter.mpr fun b ↦ by
+    by_cases hx : x ∈ (b.val : Set X) <;> simp [hx]⟩
 
 private def rSign {ι : Type*} (ω : ι → Bool) (i : ι) : ℂ := if ω i then 1 else -1
 
@@ -422,12 +428,14 @@ private def wermerBilin (E : ResolutionOfIdentity X H) : H →L⋆[ℂ] H →L[�
   have ht := tendsto_wermerFormVal E
   (LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ) (wermerFormVal E)
     (fun ξ₁ ξ₂ η ↦ wermerFormVal_eq_of_eq E (funext fun F ↦ by
-      simp [wermerApprox, map_add, Finset.sum_add_distrib]) ((ht ξ₁ η).add (ht ξ₂ η)))
+      simp [wermerApprox, map_add, inner_add_left, Finset.sum_add_distrib])
+      ((ht ξ₁ η).add (ht ξ₂ η)))
     (fun c ξ η ↦ wermerFormVal_eq_of_eq E (funext fun F ↦ by
       simp only [wermerApprox, map_smul, inner_smul_left]; rw [← Finset.mul_sum])
       (tendsto_const_nhds.mul (ht ξ η)))
     (fun ξ η₁ η₂ ↦ wermerFormVal_eq_of_eq E (funext fun F ↦ by
-      simp [wermerApprox, map_add, Finset.sum_add_distrib]) ((ht ξ η₁).add (ht ξ η₂)))
+      simp [wermerApprox, map_add, inner_add_right, Finset.sum_add_distrib])
+      ((ht ξ η₁).add (ht ξ η₂)))
     (fun c ξ η ↦ wermerFormVal_eq_of_eq E (funext fun F ↦ by
       simp only [wermerApprox, map_smul, inner_smul_right, RingHom.id_apply]
       rw [← Finset.mul_sum]) (tendsto_const_nhds.mul (ht ξ η)))).mkContinuous₂ ((2 * M') ^ 2)
@@ -703,10 +711,9 @@ theorem isScalarTypeSpectral_iff_exists_equiv_conj_isStarNormal (S : H →L[ℂ]
     rw [hEeq, ResolutionOfIdentity.conj_integral, ResolutionOfIdentity.ofProjValMeasure_integral]
     exact ContinuousLinearMap.ext fun ξ ↦ by simp [N₀]
   · rintro ⟨L, N₀, _, rfl⟩
-    let P : ProjValMeasure ℂ H := N₀.spectralPVM.map Subtype.val continuous_subtype_val.measurable
-    have hspec_le : ∀ z ∈ spectrum ℂ N₀, ‖z‖ ≤ ‖N₀‖ := fun z hz ↦
-      (spectrum.norm_le_norm_mul_of_mem hz).trans
-        (mul_le_of_le_one_right (norm_nonneg _) ContinuousLinearMap.norm_id_le)
+    let P : ProjValMeasure ℂ H := N₀.spectralPVM.map Subtype.val continuous_subtypeVal.measurable
+    have hspec_le : ∀ z ∈ spectrum ℂ N₀, ‖z‖ ≤ ‖N₀‖ := fun _ hz ↦
+      spectrum.norm_le_norm_of_mem hz
     refine ⟨(ResolutionOfIdentity.ofProjValMeasure P).conj L, ‖N₀‖, norm_nonneg N₀, ?_, ?_⟩
     · have hpre : Subtype.val ⁻¹' {z : ℂ | ‖N₀‖ < ‖z‖} = (∅ : Set (spectrum ℂ N₀)) := by
         ext ⟨z, hz⟩; simp only [Set.mem_preimage, Set.mem_empty_iff_false, iff_false]
@@ -717,10 +724,10 @@ theorem isScalarTypeSpectral_iff_exists_equiv_conj_isStarNormal (S : H →L[ℂ]
     · rw [ResolutionOfIdentity.conj_integral, ResolutionOfIdentity.ofProjValMeasure_integral,
         StarAlgHom.coe_toAlgHom, ProjValMeasure.integral_map]
       have hcoord : BoundedBorelFunction.compStarAlgHom' Subtype.val
-          continuous_subtype_val.measurable (boundedCoordBorel ‖N₀‖) =
-          BoundedBorelFunction.ofContinuousMap ((ContinuousMap.id ℂ).restrict (spectrum ℂ N₀)) :=
-        BoundedBorelFunction.ext fun ⟨z, hz⟩ ↦ by simp [hspec_le z hz]
-      rw [hcoord, N₀.integral_spectralPVM, N₀.borelCalculus_restrict_id]
+          continuous_subtypeVal.measurable (boundedCoordBorel ‖N₀‖) = N₀.spectrumId := by
+        rw [N₀.spectrumId_eq_ofContinuousMap]
+        exact BoundedBorelFunction.ext fun ⟨z, hz⟩ ↦ by simp [hspec_le z hz]
+      rw [hcoord, N₀.integral_spectralPVM, N₀.borelCalculus_spectrumId]
       exact ContinuousLinearMap.ext fun ξ ↦ by simp
 
 /-- Every bounded normal operator is scalar-type spectral. -/
@@ -761,11 +768,11 @@ private noncomputable def hilbertTensorEquiv {H₁ H₂ : Type*}
     [NormedAddCommGroup H₁] [InnerProductSpace ℂ H₁] [NormedAddCommGroup H₂]
     [InnerProductSpace ℂ H₂] (L₁ : H₁ ≃L[ℂ] H₁) (L₂ : H₂ ≃L[ℂ] H₂) :
     HilbertTensor ℂ H₁ H₂ ≃L[ℂ] HilbertTensor ℂ H₁ H₂ :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (HilbertTensor.mapL L₁.toContinuousLinearMap L₂.toContinuousLinearMap)
     (HilbertTensor.mapL L₁.symm.toContinuousLinearMap L₂.symm.toContinuousLinearMap)
-    (fun _ ↦ by rw [← ContinuousLinearMap.comp_apply, ← HilbertTensor.mapL_comp]; simp)
-    (fun _ ↦ by rw [← ContinuousLinearMap.comp_apply, ← HilbertTensor.mapL_comp]; simp)
+    (by rw [← HilbertTensor.mapL_comp]; simp)
+    (by rw [← HilbertTensor.mapL_comp]; simp)
 
 /-- **Tensor product closure for scalar-type spectral operators**. -/
 theorem IsScalarTypeSpectral.hilbertTensor_mapL {H₁ H₂ : Type*}
@@ -973,7 +980,7 @@ theorem not_isScalarTypeSpectral_jordanOneOpFin2 : ¬ jordanOneOpFin2.IsScalarTy
   have hN₀_eq : N₀ = 1 := by
     have hcoord : (ContinuousMap.id ℂ).restrict (spectrum ℂ N₀) = 1 := by
       ext ⟨z, hz⟩; exact hspec_N₀ hz
-    rw [← N₀.borelCalculus_restrict_id, hcoord, map_one, map_one]
+    rw [← N₀.borelCalculus_spectrumId, N₀.spectrumId_eq_ofContinuousMap, hcoord, map_one, map_one]
   rw [hN₀_eq, mul_one] at hconj
   have heq1 : jordanOneOpFin2 = 1 := by rw [hconj]; ext ξ; simp
   have hbad := congrArg (fun T : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2) ↦

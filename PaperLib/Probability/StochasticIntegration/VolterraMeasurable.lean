@@ -48,6 +48,11 @@ filtered probability spaces (without completion or right-continuity hypotheses o
   `ProbabilityTheory.isCompensatedPoissonIntegrable_ite_le_of_memLp`,
   `ProbabilityTheory.isEuclideanCompensatedPoissonIntegrable_ite_le_of_memLp`.
 * `ProbabilityTheory.exists_global_progressive_of_rect`.
+
+## References
+
+* Anas Dheyab Khalaf, Xiangjun Wang, *Stochastic Volterra integral equations with jumps and
+  non-Lipschitz coefficients*, arXiv:2009.06449 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -115,23 +120,23 @@ theorem isStronglyProgressive_volterraBochnerIntegral
     (hF : ∀ T : ℝ≥0, StronglyMeasurable[(inferInstance : MeasurableSpace (Set.Iic T)).prod
         ((inferInstance : MeasurableSpace (Set.Iic T)).prod (ℱ T))]
       (fun r : Set.Iic T × (Set.Iic T × Ω) ↦
-        if r.2.1.1 ≤ r.1.1 then F r.1.1 r.2.1.1 r.2.2 else 0)) :
+        if r.2.1.val ≤ r.1.val then F r.1.val r.2.1.val r.2.2 else 0)) :
     IsStronglyProgressive ℱ (fun t ω ↦ ∫ s in Set.Ioc 0 t, F t s ω ∂TauCeti.nnvolume) := by
   intro T
   let μT : Measure (Set.Iic T) :=
     (TauCeti.nnvolume.restrict (Set.Iic T)).comap (Subtype.val : Set.Iic T → ℝ≥0)
   have _ : IsFiniteMeasure μT := ⟨by
-    rw [(MeasurableEmbedding.subtype_coe measurableSet_Iic).comap_apply, Set.image_univ,
+    rw [(MeasurableEmbedding.subtypeVal measurableSet_Iic).comap_apply, Set.image_univ,
       Subtype.range_coe, Measure.restrict_apply measurableSet_Iic, Set.inter_self,
       TauCeti.nnvolume_Iic]
     exact ENNReal.coe_lt_top⟩
   let K : Set.Iic T × (Set.Iic T × Ω) → E := fun r ↦
-    if 0 < r.1.1 ∧ r.1.1 ≤ r.2.1.1 then F r.2.1.1 r.1.1 r.2.2 else 0
-  have heq : (fun q : Set.Iic T × Ω ↦ ∫ s in Set.Ioc 0 q.1.1, F q.1.1 s q.2 ∂TauCeti.nnvolume) =
+    if 0 < r.1.val ∧ r.1.val ≤ r.2.1.val then F r.2.1.val r.1.val r.2.2 else 0
+  have heq : (fun q : Set.Iic T × Ω ↦ ∫ s in Set.Ioc 0 q.1.val, F q.1.val s q.2 ∂TauCeti.nnvolume) =
       fun q : Set.Iic T × Ω ↦ ∫ s : Set.Iic T, K (s, q) ∂μT := by
     ext ⟨⟨t, ht⟩, ω⟩
     have hemb : MeasurableEmbedding (Subtype.val : Set.Iic T → ℝ≥0) :=
-      MeasurableEmbedding.subtype_coe measurableSet_Iic
+      MeasurableEmbedding.subtypeVal measurableSet_Iic
     have hmap : Measure.map (Subtype.val : Set.Iic T → ℝ≥0) μT =
         TauCeti.nnvolume.restrict (Set.Iic T) := by
       rw [hemb.map_comap, Subtype.range_coe, Measure.restrict_restrict measurableSet_Iic,
@@ -158,15 +163,16 @@ theorem isStronglyProgressive_volterraBochnerIntegral
         (Measurable.prodMk measurable_fst ?_)
       exact measurable_snd.comp measurable_snd
     have hbase : StronglyMeasurable (fun r : Set.Iic T × (Set.Iic T × Ω) ↦
-        if r.1.1 ≤ r.2.1.1 then F r.2.1.1 r.1.1 r.2.2 else 0) :=
+        if r.1.val ≤ r.2.1.val then F r.2.1.val r.1.val r.2.2 else 0) :=
       (hF T).comp_measurable hsw
     have hm0 : MeasurableSet {r : Set.Iic T × (Set.Iic T × Ω) | (0 : ℝ≥0) < Subtype.val r.1} :=
       (measurableSet_Ioi (a := (0 : ℝ≥0))).preimage
-        ((measurable_subtype_coe : Measurable (Subtype.val : Set.Iic T → ℝ≥0)).comp measurable_fst)
+        ((measurable_subtypeVal : Measurable (Subtype.val : Set.Iic T → ℝ≥0)).comp measurable_fst)
     have hind : K = {r : Set.Iic T × (Set.Iic T × Ω) | (0 : ℝ≥0) < Subtype.val r.1}.indicator
-        (fun r ↦ if r.1.1 ≤ r.2.1.1 then F r.2.1.1 r.1.1 r.2.2 else 0) := by
+        (fun r ↦ if r.1.val ≤ r.2.1.val then F r.2.1.val r.1.val r.2.2 else 0) := by
       ext r
-      by_cases h0 : (0 : ℝ≥0) < Subtype.val r.1 <;> by_cases hle : r.1.1 ≤ r.2.1.1 <;> simp [K, h0]
+      by_cases h0 : (0 : ℝ≥0) < Subtype.val r.1 <;> by_cases hle : r.1.val ≤
+          r.2.1.val <;> simp [K, h0]
     rw [hind]
     exact hbase.indicator hm0
   exact hK_sm.integral_prod_left' (μ := μT)
@@ -184,7 +190,7 @@ theorem brownianIntegrable_ite_le_of_memLp {ℱ : Filtration ℝ≥0 mΩ} {P : M
     ext ⟨s, ω⟩; by_cases hs : s ≤ t <;> simp [hs]
   refine ⟨by change StronglyMeasurable[ℱ.predictable] _; rw [hind]; exact hg_pred.indicator hS_pred,
     fun S ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def, hind]
+  rw [hind, ← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   have hmS : MeasurableSet (Set.Ioc 0 t ×ˢ (Set.univ : Set Ω)) :=
     measurableSet_Ioc.prod MeasurableSet.univ
   have hae_ind : ({p : ℝ≥0 × Ω | p.1 ≤ t}.indicator (Function.uncurry g)) =ᵐ[
@@ -331,12 +337,13 @@ private lemma isStronglyProgressive_comp_time_find {ℱ : Filtration ℝ≥0 mΩ
   intro T
   let mT := (inferInstance : MeasurableSpace (Set.Iic T)).prod (ℱ T)
   let : MeasurableSpace (Set.Iic T × Ω) := mT
-  have hrT : Measurable (fun q : Set.Iic T × Ω ↦ r q.1.1) :=
-    hr.comp (measurable_subtype_coe.comp measurable_fst)
-  have heq : (fun q : Set.Iic T × Ω ↦ U (r q.1.1) q.1.1 q.2) =
+  have hrT : Measurable (fun q : Set.Iic T × Ω ↦ r q.1.val) :=
+    hr.comp (measurable_subtypeVal.comp measurable_fst)
+  have heq : (fun q : Set.Iic T × Ω ↦ U (r q.1.val) q.1.val q.2) =
       fun q : Set.Iic T × Ω ↦
-        ∑' n : ℕ, ({q' : Set.Iic T × Ω | r q'.1.1 = n}.indicator (fun q' ↦ U n q'.1.1 q'.2)) q := by
-    ext q; rw [tsum_eq_single (r q.1.1)]
+        ∑' n : ℕ, ({q' : Set.Iic T × Ω | r q'.1.val =
+            n}.indicator (fun q' ↦ U n q'.1.val q'.2)) q := by
+    ext q; rw [tsum_eq_single (r q.1.val)]
     · simp
     · intro n hn; simp [hn.symm]
   rw [heq]
@@ -480,11 +487,11 @@ theorem exists_global_progressive_of_rect {α : Type*} {mα : MeasurableSpace α
           intro T
           let : MeasurableSpace (Set.Iic T × Ω) :=
             (inferInstance : MeasurableSpace (Set.Iic T)).prod (ℱ T)
-          have hmU : MeasurableSet {q : Set.Iic T × Ω | q.1.1 ∈ U} :=
-            hU.preimage (measurable_subtype_coe.comp measurable_fst)
-          have heq : (fun q : Set.Iic T × Ω ↦ J q.1.1 q.2) =
-              {q : Set.Iic T × Ω | q.1.1 ∈ U}.indicator (fun q ↦ JV q.1.1 q.2) := by
-            ext q; by_cases hq : q.1.1 ∈ U <;> simp [J, hq]
+          have hmU : MeasurableSet {q : Set.Iic T × Ω | q.1.val ∈ U} :=
+            hU.preimage (measurable_subtypeVal.comp measurable_fst)
+          have heq : (fun q : Set.Iic T × Ω ↦ J q.1.val q.2) =
+              {q : Set.Iic T × Ω | q.1.val ∈ U}.indicator (fun q ↦ JV q.1.val q.2) := by
+            ext q; by_cases hq : q.1.val ∈ U <;> simp [J, hq]
           rw [heq]; exact (hJV_prog T).indicator hmU
         refine ⟨J, hJ_prog, fun t _ ↦ ?_⟩
         by_cases ht : t ∈ U
@@ -1140,15 +1147,15 @@ theorem exists_global_progressive_of_rect {α : Type*} {mα : MeasurableSpace α
     intro T
     let : MeasurableSpace (Set.Iic T × Ω) :=
       (inferInstance : MeasurableSpace (Set.Iic T)).prod (ℱ T)
-    have hceil_m : Measurable (fun q : Set.Iic T × Ω ↦ ⌈q.1.1⌉₊) :=
-      (Nat.ceil_mono.measurable).comp (measurable_subtype_coe.comp measurable_fst)
-    have heq : (fun q : Set.Iic T × Ω ↦ Y q.1.1 q.2) =
+    have hceil_m : Measurable (fun q : Set.Iic T × Ω ↦ ⌈q.1.val⌉₊) :=
+      (Nat.ceil_mono.measurable).comp (measurable_subtypeVal.comp measurable_fst)
+    have heq : (fun q : Set.Iic T × Ω ↦ Y q.1.val q.2) =
         ∑ M ∈ Finset.range (⌈T⌉₊ + 1),
-          ({q' : Set.Iic T × Ω | ⌈q'.1.1⌉₊ = M}.indicator fun q' ↦ YM M q'.1.1 q'.2) := by
+          ({q' : Set.Iic T × Ω | ⌈q'.1.val⌉₊ = M}.indicator fun q' ↦ YM M q'.1.val q'.2) := by
       ext q
-      have hle : ⌈q.1.1⌉₊ ≤ ⌈T⌉₊ := Nat.ceil_mono q.1.2
+      have hle : ⌈q.1.val⌉₊ ≤ ⌈T⌉₊ := Nat.ceil_mono q.1.property
       simp only [Finset.sum_apply]
-      rw [Finset.sum_eq_single ⌈q.1.1⌉₊]
+      rw [Finset.sum_eq_single ⌈q.1.val⌉₊]
       · simp [Y]
       · intro M _ hM; simp [hM.symm]
       · intro hnot; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_of_le hle)) hnot

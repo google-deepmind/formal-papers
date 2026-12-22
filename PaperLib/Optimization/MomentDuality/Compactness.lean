@@ -63,6 +63,12 @@ domination, and primal attainment of upper semicontinuous expectations:
   `Optimization.exists_isMaxOn_integral_momentAmbiguitySet_of_bound`.
 - `Optimization.attainment_witness_sqrt_nonneg`,
   `Optimization.non_attainment_sharpness_witness_nonneg`.
+
+## References
+
+* Yiqi Tian, Bo Zeng, *A Primal Perspective on Distributionally Robust Optimization: An
+  Investigation on Modeling and Solution Strategies*, arXiv:2608.04123 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -100,7 +106,7 @@ theorem isCompact_sublevel_on_of_tendsto_cocompact {E : Type*} [TopologicalSpace
     simp only [mem_image, mem_ofPred_eq, Subtype.exists, domRestrict_apply, exists_and_right,
       exists_eq_right, exists_prop]
   rw [← himg]
-  exact hc.image continuous_subtype_val
+  exact hc.image continuous_subtypeVal
 
 /-- For a closed subset `S : Set E`, if `g₀ : E → ℝ` is lower semicontinuous on `S` and tends to
 `+∞` along `Filter.cocompact E`, then `{x ∈ S | g₀ x ≤ R}` is compact for every `R : ℝ`. -/
@@ -550,7 +556,7 @@ private lemma isCompact_momentAmbiguitySet_subtype {E ι : Type*} [MetricSpace E
         ∀ t, ∫ a : ↥S, S.domRestrict (g t) a ∂(ρ : Measure ↥S) ≤ c t} := by
   let g₀ : ↥S → ℝ := S.domRestrict (g t₀)
   have hg₀_cont : Continuous g₀ := continuousOn_iff_continuous_domRestrict.mp (hg_cont t₀)
-  have hg₀_nn : ∀ a : ↥S, 0 ≤ g₀ a := fun a ↦ hg₀_nonneg a.1 a.2
+  have hg₀_nn : ∀ a : ↥S, 0 ≤ g₀ a := fun a ↦ hg₀_nonneg a.val a.property
   have hcomp_sub : ∀ R : ℝ, IsCompact {a : ↥S | g₀ a ≤ R} :=
     isCompact_subtype_sublevel_of_isCompact hcomp
   let T₀ : Set (ProbabilityMeasure ↥S) :=
@@ -569,7 +575,7 @@ private lemma isCompact_momentAmbiguitySet_subtype {E ι : Type*} [MetricSpace E
         bddAbove_on_sublevel_of_upperSemicontinuous hgt_cont.abs.upperSemicontinuous hcomp_sub
       have htail_abs : ∀ η > 0, ∃ R : ℝ, ∀ a : ↥S, R < g₀ a →
           |S.domRestrict (g t) a| ≤ η * g₀ a :=
-        fun η hη ↦ let ⟨R, hR⟩ := htail t ht η hη; ⟨R, fun a ha ↦ hR a.1 a.2 ha⟩
+        fun η hη ↦ let ⟨R, hR⟩ := htail t ht η hη; ⟨R, fun a ha ↦ hR a.val a.property ha⟩
       have htail_one : ∃ R₀ : ℝ, ∀ a : ↥S, R₀ < g₀ a → |S.domRestrict (g t) a| ≤ g₀ a := by
         obtain ⟨R₀, hR₀⟩ := htail_abs 1 zero_lt_one
         exact ⟨R₀, fun a ha ↦ by simpa using hR₀ a ha⟩
@@ -642,7 +648,7 @@ theorem isCompact_momentAmbiguitySet_probabilityMeasure {E ι : Type*} [MetricSp
       refine ⟨ρ, (mem_momentAmbiguitySet_map_subtypeVal_iff hS ρ).mp (hmap ▸ hν),
         ProbabilityMeasure.toMeasure_injective hmap⟩
   rw [← himg_eq]
-  exact hT_compact.image (ProbabilityMeasure.continuous_map continuous_subtype_val)
+  exact hT_compact.image (ProbabilityMeasure.continuous_map continuous_subtypeVal)
 
 /-- **Primal attainment for moment optimization**: if `momentAmbiguitySet S g c` is nonempty,
 coercively compact via `g t₀`, and `f` is upper semicontinuous on closed `S`, integrable against
@@ -673,7 +679,7 @@ theorem exists_isMaxOn_integral_momentAmbiguitySet {E ι : Type*} [MetricSpace E
     ⟨ρ₀, (mem_momentAmbiguitySet_map_subtypeVal_iff hS ρ₀).mp (hρ₀_map ▸ hμ₀)⟩
   let g₀ : ↥S → ℝ := S.domRestrict (g t₀)
   have hf_sub_usc : UpperSemicontinuous (S.domRestrict f) :=
-    upperSemicontinuousOn_iff_restrict.mpr hf_usc
+    upperSemicontinuous_restrict_iff.mpr hf_usc
   have hcomp_sub : ∀ R : ℝ, IsCompact {a : ↥S | g₀ a ≤ R} :=
     isCompact_subtype_sublevel_of_isCompact hcomp
   have hbdd_f : ∀ R : ℝ, ∃ M : ℝ, ∀ a : ↥S, g₀ a ≤ R → max (S.domRestrict f a) 0 ≤ M := by
@@ -682,13 +688,13 @@ theorem exists_isMaxOn_integral_momentAmbiguitySet {E ι : Type*} [MetricSpace E
     exact ⟨max M 0, fun a ha ↦ max_le ((hM a ha).trans (le_max_left M 0)) (le_max_right M 0)⟩
   have htail_f_sub : ∀ η > 0, ∃ R : ℝ, ∀ a : ↥S, R < g₀ a →
       max (S.domRestrict f a) 0 ≤ η * g₀ a :=
-    fun η hη ↦ let ⟨R, hR⟩ := htail_f η hη; ⟨R, fun a ha ↦ hR a.1 a.2 ha⟩
+    fun η hη ↦ let ⟨R, hR⟩ := htail_f η hη; ⟨R, fun a ha ↦ hR a.val a.property ha⟩
   have hf_sub_int : ∀ ρ ∈ T, Integrable (S.domRestrict f) (ρ : Measure ↥S) := fun ρ hρ ↦
     ((map_subtypeVal_compl_eq_zero hS ρ).2 f).1.mp
       (hf_int _ ((mem_momentAmbiguitySet_map_subtypeVal_iff hS ρ).mpr hρ))
   have husc_int : UpperSemicontinuousOn
       (fun ρ : ProbabilityMeasure ↥S ↦ ∫ a : ↥S, S.domRestrict f a ∂(ρ : Measure ↥S)) T :=
-    upperSemicontinuousOn_integral_of_tail_subset hf_sub_usc (fun a ↦ hg₀_nonneg a.1 a.2)
+    upperSemicontinuousOn_integral_of_tail_subset hf_sub_usc (fun a ↦ hg₀_nonneg a.val a.property)
       hbdd_f htail_f_sub (fun ρ hρ ↦ ⟨hρ.1 t₀, hρ.2 t₀⟩) hf_sub_int
   obtain ⟨ρStar, hρStar_mem, hρStar_max⟩ := husc_int.exists_isMaxOn hT_ne hT_compact
   refine ⟨((ρStar.map Subtype.val : ProbabilityMeasure E) : Measure E),
@@ -739,10 +745,10 @@ theorem integrable_of_abs_le_add_sum {E ι : Type*} [TopologicalSpace E] [Measur
     (integrable_const β₀).add (integrable_finsetSum _ fun t _ ↦
       (((htr (g t)).1.mp (hg_int t)).abs).const_mul (β t))
   have hf_meas : Measurable (S.domRestrict f) :=
-    (upperSemicontinuousOn_iff_restrict.mpr hf_usc).measurable
+    (upperSemicontinuous_restrict_iff.mpr hf_usc).measurable
   refine Integrable.mono hdom_int hf_meas.aestronglyMeasurable (ae_of_all _ fun a ↦ ?_)
   rw [Real.norm_eq_abs, Real.norm_eq_abs]
-  exact (hbound a.1 a.2).trans (le_abs_self _)
+  exact (hbound a.val a.property).trans (le_abs_self _)
 
 /-- Variant of `Optimization.exists_isMaxOn_integral_momentAmbiguitySet` deducing `Integrable f μ`
 from a linear growth bound `|f a| ≤ β₀ + ∑ t, β t * |g t a|` on `S`. -/

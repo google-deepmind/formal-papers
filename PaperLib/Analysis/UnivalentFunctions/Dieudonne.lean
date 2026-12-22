@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.UnivalentFunctions.Subordination
 
 import PaperLib.Analysis.Complex.PositiveRealPart
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.RemovableSingularity
 import TauCeti.Analysis.Complex.Conformal.SchwarzPick.Derivative
@@ -31,6 +32,12 @@ Schwarz maps `ω`.
 - `Complex.isNormalizedCaratheodory_exp`, `Complex.norm_exp_comp_schwarz_bounds`,
   `Complex.re_exp_comp_schwarz_ge`, `Complex.re_exp_comp_schwarz_le`: membership of `Complex.exp`
   in `Complex.IsNormalizedCaratheodory` and sharp norm and real-part bounds for `Complex.exp ∘ ω`.
+
+## References
+
+* Pradip Das, Nabadwip Sarkar, *Radii of Concavity for Subclasses of Univalent Functions
+  Associated with the Exponential Mapping*, arXiv:2609.26154 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

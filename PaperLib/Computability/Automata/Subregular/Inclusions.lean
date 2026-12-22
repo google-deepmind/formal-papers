@@ -387,10 +387,10 @@ theorem IsDefinite.isOrdered {α : Type*} [Finite α] {L : _root_.Language α}
   have hσfin : Finite σ := (_root_.List.finite_length_le α k).to_subtype
   have hσft : Fintype σ := Fintype.ofFinite σ
   let M : _root_.DFA α σ :=
-    { step := fun r a ↦ ⟨(a :: r.1).take k, by simp [_root_.List.length_take]⟩
+    { step := fun r a ↦ ⟨(a :: r.val).take k, by simp [_root_.List.length_take]⟩
       start := ⟨[], Nat.zero_le k⟩
       accept :=
-        { r : σ | (r.1.length < k ∧ r.1.reverse ∈ A) ∨ (∃ b ∈ B, b <:+ r.1.reverse) } }
+        { r : σ | (r.val.length < k ∧ r.val.reverse ∈ A) ∨ (∃ b ∈ B, b <:+ r.val.reverse) } }
   refine isOrdered_iff.mpr ⟨σ, hσft, inferInstance, M, ?_, fun a _ _ hr ↦ ?_⟩
   · ext w
     have heval : M.eval w = ⟨w.reverse.take k, by simp [_root_.List.length_take]⟩ := by

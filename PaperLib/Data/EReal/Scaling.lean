@@ -63,6 +63,11 @@ empty-set failure at `c = 0`); negative multipliers `c < 0` yield order isomorph
   `EReal.affine_iSup_of_pos`, `EReal.affine_iInf_of_pos`, `EReal.affine_sSup_of_pos`,
   `EReal.affine_sSup_image_of_pos`, `EReal.affine_sInf_of_pos`, `EReal.affine_sInf_image_of_pos` —
   positive affine order automorphisms of `EReal`, affine group laws, and lattice distributivity.
+
+## References
+
+* Cailu Wang, Yuegang Tao, *A Note on Global Optimization for Max-Plus Linear Systems*,
+  arXiv:2103.15271 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

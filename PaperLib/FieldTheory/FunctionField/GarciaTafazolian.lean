@@ -78,6 +78,9 @@ and the constant-compositum hypothesis `constantCompositum F kbar Fbar = ⊤`.
   **135** (2008), no. 3, 199–218, Theorem 3.3, `doi:10.4064/aa135-3-1`.
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Graduate Texts in Mathematics,
   vol. 254, Springer, Berlin, 2009, `doi:10.1007/978-3-540-76878-4`.
+* Gilberto B. Almeida Filho, Saeed Tafazolian, Stéfani C. Vieira, *$a$-Numbers, higher Cartier
+  ranks and maximality of van der Geer-van der Vlugt curves*, arXiv:2610.17476 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -505,32 +508,34 @@ private lemma natCard_degree_one_le_finrank_mul_ratFunc
       Module.finrank (RatFunc k) F * (Nat.card k + 1) := by
   let instFin : Fintype k := Fintype.ofFinite k
   have hdeg_rest (Q : {P : Place k F // P.degree = 1}) :
-      (Q.1.restrict k (RatFunc k)).degree = 1 := by
-    have hmul := Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k) Q.1
-    rw [Q.2] at hmul
+      (Q.val.restrict k (RatFunc k)).degree = 1 := by
+    have hmul := Place.degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k) Q.val
+    rw [Q.property] at hmul
     exact (mul_eq_one.mp hmul.symm).1
   let fiber (o : Option k) :=
-    {Q : Place k F // Q.restrict k (RatFunc k) = (Place.ratFuncDegreeOneEquiv k o).1 ∧ Q.degree = 1}
+    {Q : Place k F // Q.restrict k (RatFunc k) = (Place.ratFuncDegreeOneEquiv k o).val ∧
+        Q.degree = 1}
   let partEquiv : (Σ o : Option k, fiber o) ≃ {P : Place k F // P.degree = 1} :=
-    Equiv.ofBijective (fun x ↦ ⟨x.2.1, x.2.2.2⟩)
+    Equiv.ofBijective (fun x ↦ ⟨x.2.val, x.2.property.2⟩)
       ⟨fun ⟨o₁, Q₁⟩ ⟨o₂, Q₂⟩ h ↦ by
-          have hQ : Q₁.1 = Q₂.1 := congrArg Subtype.val h
+          have hQ : Q₁.val = Q₂.val := congrArg Subtype.val h
           have ho : o₁ = o₂ :=
             (Place.ratFuncDegreeOneEquiv k).injective
-              (Subtype.ext (by rw [← Q₁.2.1, ← Q₂.2.1, hQ]))
+              (Subtype.ext (by rw [← Q₁.property.1, ← Q₂.property.1, hQ]))
           subst ho
           exact congrArg (Sigma.mk o₁) (Subtype.ext hQ),
-        fun Q ↦ ⟨⟨(Place.ratFuncDegreeOneEquiv k).symm ⟨Q.1.restrict k (RatFunc k), hdeg_rest Q⟩,
-          ⟨Q.1, by simp, Q.2⟩⟩, rfl⟩⟩
+        fun Q ↦ ⟨⟨(Place.ratFuncDegreeOneEquiv k).symm ⟨Q.val.restrict k (RatFunc k), hdeg_rest Q⟩,
+          ⟨Q.val, by simp, Q.property⟩⟩, rfl⟩⟩
   have hinj_fib (o : Option k) :
       Function.Injective (fun Q : fiber o ↦
-        (⟨Q.1, Q.2.1⟩ :
-          {Q : Place k F // Q.restrict k (RatFunc k) = (Place.ratFuncDegreeOneEquiv k o).1})) := by
+        (⟨Q.val, Q.property.1⟩ :
+          {Q : Place k F // Q.restrict k (RatFunc k) =
+              (Place.ratFuncDegreeOneEquiv k o).val})) := by
     rintro ⟨Q₁, _⟩ ⟨Q₂, _⟩ h
     exact Subtype.ext (Subtype.mk.inj h)
   let instFinFib (o : Option k) : Finite (fiber o) := Finite.of_injective _ (hinj_fib o)
   have hfiber_le (o : Option k) : Nat.card (fiber o) ≤ Module.finrank (RatFunc k) F := by
-    set P₀ : Place k (RatFunc k) := (Place.ratFuncDegreeOneEquiv k o).1
+    set P₀ : Place k (RatFunc k) := (Place.ratFuncDegreeOneEquiv k o).val
     have hcoe :
         Nat.card {Q : Place k F // Q.restrict k (RatFunc k) = P₀} =
           {Q : Place k F | Q.restrict k (RatFunc k) = P₀}.ncard :=

@@ -59,6 +59,11 @@ triangles $K_3$) in `PaperLib.Combinatorics.ExtremalGraphTheory.BookGraph`.
   `SimpleGraph.dominationNumber_squareBookGraph_zero`,
   `SimpleGraph.dominationPolynomial_squareBookGraph_one`,
   `SimpleGraph.dominationPolynomial_cycleGraph_four`.
+
+## References
+
+* Bilal Ahmad Rather, *On roots of domination polynomials for friendship and book graphs*,
+  arXiv:2604.08998 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

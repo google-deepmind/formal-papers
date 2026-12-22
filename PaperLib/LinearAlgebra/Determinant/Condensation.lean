@@ -448,18 +448,18 @@ private theorem orderEmbOfFin_interiorFinset (m : ℕ) (i : Fin m) :
 
 private theorem orderEmbOfFin_compl_interiorFinset_apply (m : ℕ)
     (hSc : #(interiorFinset m)ᶜ = m + 2 - m) (x : Fin (m + 2 - m)) :
-    (interiorFinset m)ᶜ.orderEmbOfFin hSc x = if x.1 = 0 then 0 else Fin.last (m + 1) := by
-  let f : Fin (m + 2 - m) → Fin (m + 2) := fun y ↦ if y.1 = 0 then 0 else Fin.last (m + 1)
+    (interiorFinset m)ᶜ.orderEmbOfFin hSc x = if x.val = 0 then 0 else Fin.last (m + 1) := by
+  let f : Fin (m + 2 - m) → Fin (m + 2) := fun y ↦ if y.val = 0 then 0 else Fin.last (m + 1)
   have hf_mono : StrictMono f := by
     intro a b hab
-    have hb1 : b.1 = 1 := by omega
-    have ha0 : a.1 = 0 := by omega
+    have hb1 : b.val = 1 := by omega
+    have ha0 : a.val = 0 := by omega
     simp [f, ha0, hb1, Fin.pos_iff_ne_zero]
   have hf_mem : ∀ y, f y ∈ (interiorFinset m)ᶜ := by
     intro y
     rw [Finset.mem_compl, interiorFinset, Finset.mem_image]
     rintro ⟨i, -, hi⟩
-    by_cases hy : y.1 = 0
+    by_cases hy : y.val = 0
     · simp only [f, hy, ↓reduceIte] at hi; exact Fin.succ_ne_zero _ hi
     · simp only [f, hy, ↓reduceIte] at hi
       exact (Fin.succ_lt_succ_iff.mpr (Fin.castSucc_lt_last i)).ne hi

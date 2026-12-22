@@ -672,7 +672,7 @@ theorem card_matrix_mulVec_eq_zero_of_linearIndependent
   let e : {H : Matrix (Fin m) (Fin n) F // H ∈ S} ≃ (Fin m → A) :=
     { toFun := fun ⟨H, hH⟩ i ↦ ⟨H i, (hmemS H).mp hH i⟩
       invFun := fun f ↦
-        ⟨Matrix.of fun i k ↦ (f i : Fin n → F) k, (hmemS _).mpr fun i ↦ (f i).2⟩
+        ⟨Matrix.of fun i k ↦ (f i : Fin n → F) k, (hmemS _).mpr fun i ↦ (f i).property⟩
       left_inv := fun ⟨_, _⟩ ↦ by ext i k; rfl
       right_inv := fun _ ↦ by ext i k; rfl }
   calc
@@ -700,7 +700,7 @@ private lemma exists_submodule_finrank_eq
   refine ⟨Submodule.span F (Set.range g), ?_, by rw [finrank_span_eq_card hg, Fintype.card_fin]⟩
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨i, rfl⟩
-  exact (b (Fin.castLE hk i)).2
+  exact (b (Fin.castLE hk i)).property
 
 private lemma card_badList_le
     {F : Type*} [Field F] [Fintype F] [DecidableEq F]

@@ -64,6 +64,11 @@ spaces and `EuclideanSpace ℝ (Fin 2)`:
   `Polygon.signedArea_reverse_unitSquarePolygon`, `Polygon.bowtiePolygon`,
   `Polygon.hasNondegenerateVertices_bowtiePolygon`, `Polygon.hasNondegenerateEdges_bowtiePolygon`,
   `Polygon.signedArea_bowtiePolygon`.
+
+## References
+
+* Alexander Skutin, *Cosmology of Plane Geometry*, arXiv:1908.05084 (2019) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

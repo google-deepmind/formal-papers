@@ -74,8 +74,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 (trirectangular) quadrilateral** if its four consecutive edges are nondegenerate (`|⟪u, v⟫| < 1`)
 and the interior spherical angles at `A`, `B`, and `C` equal `π / 2`. -/
 @[expose] def IsSphericalLambertQuad (A B C D : Metric.sphere (0 : E) 1) : Prop :=
-  |inner ℝ A.1 B.1| < 1 ∧ |inner ℝ B.1 C.1| < 1 ∧
-  |inner ℝ C.1 D.1| < 1 ∧ |inner ℝ D.1 A.1| < 1 ∧
+  |inner ℝ A.val B.val| < 1 ∧ |inner ℝ B.val C.val| < 1 ∧
+  |inner ℝ C.val D.val| < 1 ∧ |inner ℝ D.val A.val| < 1 ∧
   sphericalAngle D A B = π / 2 ∧
   sphericalAngle A B C = π / 2 ∧
   sphericalAngle B C D = π / 2
@@ -83,8 +83,8 @@ and the interior spherical angles at `A`, `B`, and `C` equal `π / 2`. -/
 /-- Definitional unfolding of `InnerProductGeometry.IsSphericalLambertQuad`. -/
 theorem isSphericalLambertQuad_def (A B C D : Metric.sphere (0 : E) 1) :
     IsSphericalLambertQuad A B C D =
-      (|inner ℝ A.1 B.1| < 1 ∧ |inner ℝ B.1 C.1| < 1 ∧
-        |inner ℝ C.1 D.1| < 1 ∧ |inner ℝ D.1 A.1| < 1 ∧
+      (|inner ℝ A.val B.val| < 1 ∧ |inner ℝ B.val C.val| < 1 ∧
+        |inner ℝ C.val D.val| < 1 ∧ |inner ℝ D.val A.val| < 1 ∧
         sphericalAngle D A B = π / 2 ∧
         sphericalAngle A B C = π / 2 ∧
         sphericalAngle B C D = π / 2) := rfl
@@ -92,8 +92,8 @@ theorem isSphericalLambertQuad_def (A B C D : Metric.sphere (0 : E) 1) :
 @[simp, grind =]
 theorem isSphericalLambertQuad_iff {A B C D : Metric.sphere (0 : E) 1} :
     IsSphericalLambertQuad A B C D ↔
-      |inner ℝ A.1 B.1| < 1 ∧ |inner ℝ B.1 C.1| < 1 ∧
-      |inner ℝ C.1 D.1| < 1 ∧ |inner ℝ D.1 A.1| < 1 ∧
+      |inner ℝ A.val B.val| < 1 ∧ |inner ℝ B.val C.val| < 1 ∧
+      |inner ℝ C.val D.val| < 1 ∧ |inner ℝ D.val A.val| < 1 ∧
       sphericalAngle D A B = π / 2 ∧
       sphericalAngle A B C = π / 2 ∧
       sphericalAngle B C D = π / 2 := Iff.rfl
@@ -108,33 +108,35 @@ theorem IsSphericalLambertQuad.swap {A B C D : Metric.sphere (0 : E) 1}
       by rwa [sphericalAngle_comm]⟩
 
 private lemma norm_tangent_proj_sq {u v : Metric.sphere (0 : E) 1} :
-    ‖v.1 - inner ℝ u.1 v.1 • u.1‖ ^ 2 = 1 - inner ℝ u.1 v.1 ^ 2 := by
-  have hu : ‖u.1‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
-  have hv : ‖v.1‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
-  rw [norm_sub_sq_real, norm_smul, Real.norm_eq_abs, inner_smul_right, real_inner_comm v.1 u.1,
+    ‖v.val - inner ℝ u.val v.val • u.val‖ ^ 2 = 1 - inner ℝ u.val v.val ^ 2 := by
+  have hu : ‖u.val‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
+  have hv : ‖v.val‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
+  rw [norm_sub_sq_real, norm_smul, Real.norm_eq_abs, inner_smul_right, real_inner_comm v.val u.val,
     hu, hv, mul_one, sq_abs]
   ring
 
 private lemma inner_tangent_proj {u v w : Metric.sphere (0 : E) 1} :
-    inner ℝ (v.1 - inner ℝ u.1 v.1 • u.1) (w.1 - inner ℝ u.1 w.1 • u.1) =
-      inner ℝ v.1 w.1 - inner ℝ u.1 v.1 * inner ℝ u.1 w.1 := by
-  have hu : ‖u.1‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
+    inner ℝ (v.val - inner ℝ u.val v.val • u.val) (w.val - inner ℝ u.val w.val • u.val) =
+      inner ℝ v.val w.val - inner ℝ u.val v.val * inner ℝ u.val w.val := by
+  have hu : ‖u.val‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
   simp only [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right,
-    real_inner_self_eq_norm_sq, hu, real_inner_comm v.1 u.1]
+    real_inner_self_eq_norm_sq, hu, real_inner_comm v.val u.val]
   ring
 
 private lemma norm_tangent_proj_pos {u v : Metric.sphere (0 : E) 1}
-    (huv : |inner ℝ u.1 v.1| < 1) : 0 < ‖v.1 - inner ℝ u.1 v.1 • u.1‖ := by
-  have hsq : inner ℝ u.1 v.1 ^ 2 < 1 := by
-    nlinarith [sq_abs (inner ℝ u.1 v.1), abs_nonneg (inner ℝ u.1 v.1)]
-  have hpos : 0 < ‖v.1 - inner ℝ u.1 v.1 • u.1‖ ^ 2 := by rw [norm_tangent_proj_sq]; linarith
-  nlinarith [norm_nonneg (v.1 - inner ℝ u.1 v.1 • u.1)]
+    (huv : |inner ℝ u.val v.val| < 1) : 0 < ‖v.val - inner ℝ u.val v.val • u.val‖ := by
+  have hsq : inner ℝ u.val v.val ^ 2 < 1 := by
+    nlinarith [sq_abs (inner ℝ u.val v.val), abs_nonneg (inner ℝ u.val v.val)]
+  have hpos : 0 < ‖v.val - inner ℝ u.val v.val • u.val‖ ^ 2 := by
+      rw [norm_tangent_proj_sq]; linarith
+  nlinarith [norm_nonneg (v.val - inner ℝ u.val v.val • u.val)]
 
 /-- For nondegenerate spherical edges `uv` and `uw` on `Metric.sphere (0 : E) 1`, the spherical
 angle at `u` is a right angle if and only if `⟪v, w⟫ = ⟪u, v⟫ * ⟪u, w⟫`. -/
 theorem sphericalAngle_eq_pi_div_two_iff {u v w : Metric.sphere (0 : E) 1}
-    (huv : |inner ℝ u.1 v.1| < 1) (huw : |inner ℝ u.1 w.1| < 1) :
-    sphericalAngle v u w = π / 2 ↔ inner ℝ v.1 w.1 = inner ℝ u.1 v.1 * inner ℝ u.1 w.1 := by
+    (huv : |inner ℝ u.val v.val| < 1) (huw : |inner ℝ u.val w.val| < 1) :
+    sphericalAngle v u w = π / 2 ↔
+        inner ℝ v.val w.val = inner ℝ u.val v.val * inner ℝ u.val w.val := by
   have hpv := norm_tangent_proj_pos huv
   have hpw := norm_tangent_proj_pos huw
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
@@ -572,37 +574,37 @@ theorem sphericalLambertVertexD_coe (a x : ℝ) :
         cos (sphericalLambertHeight a x) * sin x, sin (sphericalLambertHeight a x)] := rfl
 
 private lemma inner_vertexA_vertexB (a : ℝ) :
-    inner ℝ (sphericalLambertVertexA a).1 sphericalLambertVertexB.1 = cos a := by
+    inner ℝ (sphericalLambertVertexA a).val sphericalLambertVertexB.val = cos a := by
   rw [sphericalLambertVertexA_coe, sphericalLambertVertexB_coe, inner_toLp3]; ring
 
 private lemma inner_vertexB_vertexC (x : ℝ) :
-    inner ℝ sphericalLambertVertexB.1 (sphericalLambertVertexC x).1 = cos x := by
+    inner ℝ sphericalLambertVertexB.val (sphericalLambertVertexC x).val = cos x := by
   rw [sphericalLambertVertexB_coe, sphericalLambertVertexC_coe, inner_toLp3]; ring
 
 private lemma inner_vertexC_vertexD (a x : ℝ) :
-    inner ℝ (sphericalLambertVertexC x).1 (sphericalLambertVertexD a x).1 =
+    inner ℝ (sphericalLambertVertexC x).val (sphericalLambertVertexD a x).val =
       cos (sphericalLambertHeight a x) := by
   rw [sphericalLambertVertexC_coe, sphericalLambertVertexD_coe, inner_toLp3]
   linear_combination cos (sphericalLambertHeight a x) * cos_sq_add_sin_sq x
 
 private lemma inner_vertexA_vertexC (a x : ℝ) :
-    inner ℝ (sphericalLambertVertexA a).1 (sphericalLambertVertexC x).1 = cos a * cos x := by
+    inner ℝ (sphericalLambertVertexA a).val (sphericalLambertVertexC x).val = cos a * cos x := by
   rw [sphericalLambertVertexA_coe, sphericalLambertVertexC_coe, inner_toLp3]; ring
 
 private lemma inner_vertexB_vertexD (a x : ℝ) :
-    inner ℝ sphericalLambertVertexB.1 (sphericalLambertVertexD a x).1 =
+    inner ℝ sphericalLambertVertexB.val (sphericalLambertVertexD a x).val =
       cos (sphericalLambertHeight a x) * cos x := by
   rw [sphericalLambertVertexB_coe, sphericalLambertVertexD_coe, inner_toLp3]; ring
 
 private lemma inner_vertexA_vertexD_eq (a x : ℝ) :
-    inner ℝ (sphericalLambertVertexA a).1 (sphericalLambertVertexD a x).1 =
+    inner ℝ (sphericalLambertVertexA a).val (sphericalLambertVertexD a x).val =
       cos a * cos (sphericalLambertHeight a x) * cos x +
         sin a * sin (sphericalLambertHeight a x) := by
   rw [sphericalLambertVertexA_coe, sphericalLambertVertexD_coe, inner_toLp3]; ring
 
 private lemma inner_vertexA_vertexD_closed {a : ℝ} (ha₀ : -(π / 2) < a) (ha₁ : a < π / 2)
     (x : ℝ) :
-    inner ℝ (sphericalLambertVertexA a).1 (sphericalLambertVertexD a x).1 =
+    inner ℝ (sphericalLambertVertexA a).val (sphericalLambertVertexD a x).val =
       cos x / √(1 - sin a ^ 2 * sin x ^ 2) := by
   have hca := cos_pos_of_mem_Ioo ⟨ha₀, ha₁⟩
   have hrad := one_sub_sin_sq_mul_sin_sq_pos ha₀ ha₁ x
@@ -618,24 +620,24 @@ private lemma inner_vertexA_vertexD_closed {a : ℝ} (ha₀ : -(π / 2) < a) (ha
   linear_combination cos x * cos_sq_add_sin_sq a
 
 private lemma angle_unit_eq_arccos {u v : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1} :
-    angle u.1 v.1 = arccos (inner ℝ u.1 v.1) := by
-  rw [InnerProductGeometry.angle, mem_sphere_zero_iff_norm.mp u.2,
-    mem_sphere_zero_iff_norm.mp v.2, mul_one, div_one]
+    angle u.val v.val = arccos (inner ℝ u.val v.val) := by
+  rw [InnerProductGeometry.angle, mem_sphere_zero_iff_norm.mp u.property,
+    mem_sphere_zero_iff_norm.mp v.property, mul_one, div_one]
 
 /-- Side length $d(B, A(a)) = a$ for $a \in [0, \pi]$. -/
 theorem angle_sphericalLambertVertexB_vertexA {a : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ π) :
-    angle sphericalLambertVertexB.1 (sphericalLambertVertexA a).1 = a := by
+    angle sphericalLambertVertexB.val (sphericalLambertVertexA a).val = a := by
   rw [angle_unit_eq_arccos, real_inner_comm, inner_vertexA_vertexB, arccos_cos ha₀ ha₁]
 
 /-- Side length $d(B, C(x)) = x$ for $x \in [0, \pi]$. -/
 theorem angle_sphericalLambertVertexB_vertexC {x : ℝ} (hx₀ : 0 ≤ x) (hx₁ : x ≤ π) :
-    angle sphericalLambertVertexB.1 (sphericalLambertVertexC x).1 = x := by
+    angle sphericalLambertVertexB.val (sphericalLambertVertexC x).val = x := by
   rw [angle_unit_eq_arccos, inner_vertexB_vertexC, arccos_cos hx₀ hx₁]
 
 /-- Side length $d(C(x), D(a, x)) = h(a, x)$ for $a \in [0, \pi / 2)$ and $x \in [0, \pi / 2]$. -/
 theorem angle_sphericalLambertVertexC_vertexD {a x : ℝ}
     (ha₀ : 0 ≤ a) (ha₁ : a < π / 2) (hx₀ : 0 ≤ x) (hx₁ : x ≤ π / 2) :
-    angle (sphericalLambertVertexC x).1 (sphericalLambertVertexD a x).1 =
+    angle (sphericalLambertVertexC x).val (sphericalLambertVertexD a x).val =
       sphericalLambertHeight a x := by
   have hta := tan_nonneg_of_nonneg_of_le_pi_div_two ha₀ ha₁.le
   have hcx := cos_nonneg_of_mem_Icc ⟨by linarith, hx₁⟩
@@ -650,7 +652,7 @@ theorem angle_sphericalLambertVertexC_vertexD {a x : ℝ}
 $a \in (-\pi / 2, \pi / 2)$ and $x \in \mathbb{R}$. -/
 theorem angle_sphericalLambertVertexA_vertexD {a : ℝ} (ha₀ : -(π / 2) < a) (ha₁ : a < π / 2)
     (x : ℝ) :
-    angle (sphericalLambertVertexA a).1 (sphericalLambertVertexD a x).1 =
+    angle (sphericalLambertVertexA a).val (sphericalLambertVertexD a x).val =
       sphericalLambertSummitDist a x := by
   rw [angle_unit_eq_arccos, inner_vertexA_vertexD_closed ha₀ ha₁ x, sphericalLambertSummitDist_def]
 
@@ -666,14 +668,14 @@ theorem isSphericalLambertQuad_model {a x : ℝ}
   have hh := sphericalLambertHeight_mem_Ioo ha₀ ha₁ hx₀ hx₁
   have hch_pos : 0 < cos (sphericalLambertHeight a x) :=
     cos_pos_of_mem_Ioo ⟨by linarith [hh.1], by linarith [hh.2]⟩
-  have hab : |inner ℝ (sphericalLambertVertexA a).1 sphericalLambertVertexB.1| < 1 := by
+  have hab : |inner ℝ (sphericalLambertVertexA a).val sphericalLambertVertexB.val| < 1 := by
     rw [inner_vertexA_vertexB, abs_of_pos hca_pos]; exact cos_lt_one_of_mem_Ioo ha₀ ha₁
-  have hbc : |inner ℝ sphericalLambertVertexB.1 (sphericalLambertVertexC x).1| < 1 := by
+  have hbc : |inner ℝ sphericalLambertVertexB.val (sphericalLambertVertexC x).val| < 1 := by
     rw [inner_vertexB_vertexC, abs_of_pos hcx_pos]; exact cos_lt_one_of_mem_Ioo hx₀ hx₁
-  have hcd : |inner ℝ (sphericalLambertVertexC x).1 (sphericalLambertVertexD a x).1| < 1 := by
+  have hcd : |inner ℝ (sphericalLambertVertexC x).val (sphericalLambertVertexD a x).val| < 1 := by
     rw [inner_vertexC_vertexD, abs_of_pos hch_pos]
     exact cos_lt_one_of_mem_Ioo hh.1 (hh.2.trans ha₁)
-  have hda : |inner ℝ (sphericalLambertVertexD a x).1 (sphericalLambertVertexA a).1| < 1 := by
+  have hda : |inner ℝ (sphericalLambertVertexD a x).val (sphericalLambertVertexA a).val| < 1 := by
     obtain ⟨h1, h2⟩ := cos_div_sqrt_mem_Ioo ha₀ ha₁ hx₀ hx₁
     rw [real_inner_comm, inner_vertexA_vertexD_closed (by linarith) ha₁ x,
       abs_of_pos (lt_trans hcx_pos h1)]
@@ -681,7 +683,7 @@ theorem isSphericalLambertQuad_model {a x : ℝ}
   have hA : sphericalAngle (sphericalLambertVertexD a x) (sphericalLambertVertexA a)
       sphericalLambertVertexB = π / 2 := by
     rw [sphericalAngle_eq_pi_div_two_iff (by rwa [real_inner_comm]) hab,
-      real_inner_comm sphericalLambertVertexB.1 (sphericalLambertVertexD a x).1,
+      real_inner_comm sphericalLambertVertexB.val (sphericalLambertVertexD a x).val,
       inner_vertexB_vertexD, inner_vertexA_vertexD_eq, inner_vertexA_vertexB]
     have hrel := sin_sphericalLambertHeight_mul_cos hca_pos.ne' x
     linear_combination -cos (sphericalLambertHeight a x) * cos x * cos_sq_add_sin_sq a -
@@ -694,7 +696,7 @@ theorem isSphericalLambertQuad_model {a x : ℝ}
       (sphericalLambertVertexD a x) = π / 2 := by
     rw [sphericalAngle_eq_pi_div_two_iff (by rwa [real_inner_comm]) hcd,
       inner_vertexB_vertexD,
-      real_inner_comm sphericalLambertVertexB.1 (sphericalLambertVertexC x).1,
+      real_inner_comm sphericalLambertVertexB.val (sphericalLambertVertexC x).val,
       inner_vertexB_vertexC, inner_vertexC_vertexD]
     ring
   exact isSphericalLambertQuad_iff.mpr ⟨hab, hbc, hcd, hda, hA, hB, hC⟩
@@ -713,22 +715,22 @@ theorem sphericalAngle_sphericalLambertModel_fourth {a x : ℝ}
   have hch : 0 < cos h := cos_pos_of_mem_Ioo ⟨by linarith [hh.1], by linarith [hh.2]⟩
   have hrel : sin h * cos a = sin a * cos h * cos x :=
     sin_sphericalLambertHeight_mul_cos hca.ne' x
-  have hDA : inner ℝ (sphericalLambertVertexD a x).1 (sphericalLambertVertexA a).1 =
+  have hDA : inner ℝ (sphericalLambertVertexD a x).val (sphericalLambertVertexA a).val =
       cos h * cos x / cos a := by
     rw [real_inner_comm, inner_vertexA_vertexD_eq]; field_simp [hca.ne']
     linear_combination cos h * cos x * cos_sq_add_sin_sq a + sin a * hrel
-  have hDC : inner ℝ (sphericalLambertVertexD a x).1 (sphericalLambertVertexC x).1 = cos h := by
+  have hDC : inner ℝ (sphericalLambertVertexD a x).val (sphericalLambertVertexC x).val = cos h := by
     rw [real_inner_comm, inner_vertexC_vertexD]
   have hcos_sq_id : cos a ^ 2 - cos h ^ 2 = -(cos h ^ 2 * sin a ^ 2 * sin x ^ 2) := by
     linear_combination (sin h * cos a + sin a * cos h * cos x) * hrel -
       cos a ^ 2 * sin_sq_add_cos_sq h + cos h ^ 2 * sin_sq_add_cos_sq a +
       cos h ^ 2 * sin a ^ 2 * sin_sq_add_cos_sq x
-  let pC := (sphericalLambertVertexC x).1 -
-    inner ℝ (sphericalLambertVertexD a x).1 (sphericalLambertVertexC x).1 •
-      (sphericalLambertVertexD a x).1
-  let pA := (sphericalLambertVertexA a).1 -
-    inner ℝ (sphericalLambertVertexD a x).1 (sphericalLambertVertexA a).1 •
-      (sphericalLambertVertexD a x).1
+  let pC := (sphericalLambertVertexC x).val -
+    inner ℝ (sphericalLambertVertexD a x).val (sphericalLambertVertexC x).val •
+      (sphericalLambertVertexD a x).val
+  let pA := (sphericalLambertVertexA a).val -
+    inner ℝ (sphericalLambertVertexD a x).val (sphericalLambertVertexA a).val •
+      (sphericalLambertVertexD a x).val
   have hnormC : ‖pC‖ = sin h := by
     have hsq : ‖pC‖ ^ 2 = sin h ^ 2 := by
       rw [norm_tangent_proj_sq, hDC]; linear_combination -sin_sq_add_cos_sq h
@@ -740,7 +742,7 @@ theorem sphericalAngle_sphericalLambertModel_fourth {a x : ℝ}
         cos h ^ 2 * sin x ^ 2 * sin_sq_add_cos_sq a
     nlinarith [norm_nonneg pA, mul_pos hsx hch]
   rw [sphericalAngle_def, InnerProductGeometry.angle, inner_tangent_proj, hnormC, hnormA,
-    real_inner_comm (sphericalLambertVertexA a).1 (sphericalLambertVertexC x).1,
+    real_inner_comm (sphericalLambertVertexA a).val (sphericalLambertVertexC x).val,
     inner_vertexA_vertexC, hDC, hDA, sphericalLambertFourthAngle_def]
   congr 1
   field_simp [hca.ne', hsh.ne', hsx.ne', hch.ne']
@@ -815,8 +817,8 @@ intersects the base equator at two distinct antipodal points $(0, 1, 0)$ and $(0
 theorem sphericalLambert_summit_equator_double_intersection (a : ℝ) :
     let p : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := sphericalLambertVertexC (π / 2)
     let q : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := sphericalLambertVertexC (-(π / 2))
-    p.1 = WithLp.toLp 2 ![0, 1, 0] ∧ q.1 = WithLp.toLp 2 ![0, -1, 0] ∧
-    p ≠ q ∧ q.1 = -p.1 ∧
+    p.val = WithLp.toLp 2 ![0, 1, 0] ∧ q.val = WithLp.toLp 2 ![0, -1, 0] ∧
+    p ≠ q ∧ q.val = -p.val ∧
     p ∈ TauCeti.sphereEquator sphericalLambertBaseNormal ∩
       TauCeti.sphereEquator (sphericalLambertSummitNormal a) ∧
     q ∈ TauCeti.sphereEquator sphericalLambertBaseNormal ∩
@@ -825,7 +827,7 @@ theorem sphericalLambert_summit_equator_double_intersection (a : ℝ) :
   · ext i; fin_cases i <;> simp
   · ext i; fin_cases i <;> simp
   · intro heq
-    have h1 := congrArg (fun v : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ v.1 1) heq
+    have h1 := congrArg (fun v : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ v.val 1) heq
     simp at h1; linarith
   · ext i; fin_cases i <;> simp
   · refine ⟨sphericalLambertVertexC_mem_baseEquator (π / 2), ?_⟩
@@ -874,12 +876,12 @@ theorem not_isSphericalLambertQuad_witness :
   intro h
   obtain ⟨_, hbc, hcd, _, _, _, hC⟩ := isSphericalLambertQuad_iff.mp h
   rw [sphericalAngle_eq_pi_div_two_iff (by rwa [real_inner_comm]) hcd] at hC
-  have h1 : inner ℝ sphericalLambertVertexB.1 (sphericalLambertVertexC (π / 2)).1 = 0 := by
+  have h1 : inner ℝ sphericalLambertVertexB.val (sphericalLambertVertexC (π / 2)).val = 0 := by
     rw [inner_vertexB_vertexC, cos_pi_div_two]
-  have h2 : inner ℝ (sphericalLambertVertexC (π / 4)).1 sphericalLambertVertexB.1 = √2 / 2 := by
+  have h2 : inner ℝ (sphericalLambertVertexC (π / 4)).val sphericalLambertVertexB.val = √2 / 2 := by
     rw [real_inner_comm, inner_vertexB_vertexC, cos_pi_div_four]
-  have h3 : inner ℝ (sphericalLambertVertexC (π / 4)).1
-      (sphericalLambertVertexC (π / 2)).1 = √2 / 2 := by
+  have h3 : inner ℝ (sphericalLambertVertexC (π / 4)).val
+      (sphericalLambertVertexC (π / 2)).val = √2 / 2 := by
     rw [sphericalLambertVertexC_coe, sphericalLambertVertexC_coe, inner_toLp3]
     simp [sin_pi_div_four]
   rw [h1, h2, h3] at hC

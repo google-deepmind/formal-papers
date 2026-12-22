@@ -10,18 +10,19 @@ public import TauCeti.Analysis.CStarAlgebra.Quotient
 import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 import PaperLib.Analysis.OperatorSpace.CStarAlgebra
 import PaperLib.Analysis.OperatorSpace.CompletelyPositive
+import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Canonical Spectral Nuclearity and Permanence for Non-Unital $C^*$-Algebras
 
 Develops canonical order-independent spectral nuclearity (`CStarAlgebra.IsSpectralNuclear`) for
-non-unital $C^*$-algebras, complete contractivity of non-unital c.c.p. maps
-(`CStarAlgebra.isContractive_mapCStarMatrix`), permanence of nuclearity under finite matrix
-amplifications (`CStarAlgebra.instIsNuclearCStarAlgebraCStarMatrixOfNuclear`) and compact
-stabilization (`CStarAlgebra.isSpectralNuclear_compactStabilization_iff`), nuclearity of
+non-unital $C^*$-algebras, permanence of nuclearity under finite matrix amplifications
+(`CStarAlgebra.instIsNuclearCStarAlgebraCStarMatrixOfNuclear`) and compact stabilization
+(`CStarAlgebra.isSpectralNuclear_compactStabilization_iff`), nuclearity of
 $C([0, 1], \mathbb{C})$ (`CStarAlgebra.instIsNuclearCStarAlgebraContinuousMapUnitInterval`),
-separability permanence for matrices and compact stabilizations, the canonical stabilization
-isomorphism $\mathrm{M}_n(A) \otimes \mathcal{K} \simeq_{\star a} A \otimes \mathcal{K}$
+separability permanence for compact stabilizations, the canonical stabilization isomorphism
+$\mathrm{M}_n(A) \otimes \mathcal{K} \simeq_{\star a} A \otimes \mathcal{K}$
 (`CStarAlgebra.compactStabilizationMatrixEquiv`), and non-nuclearity of cones over non-nuclear
 $C^*$-algebras (`CStarAlgebra.not_isNuclearCStarAlgebra_cone_of_not_isNuclearCStarAlgebra`).
 -/
@@ -88,42 +89,6 @@ theorem _root_.StarAlgEquiv.isSpectralNuclear_iff {A B : Type*} [NonUnitalCStarA
   exact (CStarAlgebra.isSpectralNuclear_iff (A := A)).trans <|
     e.isNuclearCStarAlgebra_iff.trans (CStarAlgebra.isSpectralNuclear_iff (A := B)).symm
 
-/-- Entrywise matrix amplification `φ^{(n)} : M_n(A) →CP M_n(B)` of a completely positive map
-`φ : A →CP B` between non-unital $C^*$-algebras. -/
-def _root_.CompletelyPositiveMap.mapCStarMatrix {A B : Type*}
-    [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-    [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-    (n : ℕ) (φ : A →CP B) :
-    CStarMatrix (Fin n) (Fin n) A →CP CStarMatrix (Fin n) (Fin n) B where
-  toLinearMap :=
-    { toFun X := X.map φ
-      map_add' X Y := by ext i j; simp
-      map_smul' c X := by ext i j; simp }
-  map_cstarMatrix_nonneg' k M hM := by
-    let eA := CStarMatrix.blockNonUnitalStarAlgEquiv (m := Fin k) (n := Fin n) (A := A)
-    let eB := CStarMatrix.blockNonUnitalStarAlgEquiv (m := Fin k) (n := Fin n) (A := B)
-    let rA := CStarMatrix.reindexₐ ℂ A (finProdFinEquiv (m := k) (n := n))
-    let rB := CStarMatrix.reindexₐ ℂ B (finProdFinEquiv (m := k) (n := n))
-    have hflatA : 0 ≤ rA (eA M) :=
-      map_nonneg rA ((CStarMatrix.blockNonUnitalStarAlgEquiv_nonneg_iff M).mpr hM)
-    have hflatB : 0 ≤ (rA (eA M)).map φ := φ.map_cstarMatrix_nonneg' (k * n) (rA (eA M)) hflatA
-    have heq : (rA (eA M)).map φ =
-        rB (eB (M.map fun X : CStarMatrix (Fin n) (Fin n) A ↦ X.map φ)) := by
-      apply CStarMatrix.ext; intro p q
-      rfl
-    rw [heq] at hflatB
-    have h1 : 0 ≤ eB (M.map fun X : CStarMatrix (Fin n) (Fin n) A ↦ X.map φ) := by
-      have := map_nonneg rB.symm hflatB
-      simpa using this
-    exact (CStarMatrix.blockNonUnitalStarAlgEquiv_nonneg_iff _).mp h1
-
-/-- Evaluation of `CompletelyPositiveMap.mapCStarMatrix`. -/
-@[simp] theorem _root_.CompletelyPositiveMap.mapCStarMatrix_apply {A B : Type*}
-    [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-    [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-    (n : ℕ) (φ : A →CP B) (X : CStarMatrix (Fin n) (Fin n) A) :
-    φ.mapCStarMatrix n X = X.map φ := rfl
-
 private lemma cstarMatrix_nonneg_of_map_inr {A : Type*} [NonUnitalCStarAlgebra A]
     [PartialOrder A] [StarOrderedRing A] {n : ℕ} {M : CStarMatrix (Fin n) (Fin n) A}
     (h : 0 ≤ CStarMatrix.mapₙₐ (Unitization.inrNonUnitalStarAlgHom ℂ A) M) : 0 ≤ M := by
@@ -134,15 +99,12 @@ private lemma cstarMatrix_nonneg_of_map_inr {A : Type*} [NonUnitalCStarAlgebra A
   rw [← NonUnitalStarAlgHom.map_le_map_iff _ hinj, map_zero]
   exact h
 
-/-- **Complete contractivity of non-unital c.c.p. maps**: every contractive completely positive
-map `φ : A →CP B` between non-unital $C^*$-algebras satisfies `‖X.map φ‖ ≤ ‖X‖` for all
-$X \in \mathrm{M}_n(A)$. -/
-theorem _root_.CompletelyPositiveMap.isContractive_mapCStarMatrix {A B : Type*}
+private lemma isContractive_mapCStarMatrix {A B : Type*}
     [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
     [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-    {φ : A →CP B} (hφ : φ.IsContractive) (n : ℕ) : (φ.mapCStarMatrix n).IsContractive := by
+    {φ : A →CP B} (hφ : φ.IsContractive) (n : ℕ) : (φ.mapCStarMatrix (Fin n)).IsContractive := by
   intro X
-  change ‖X.map φ‖ ≤ ‖X‖
+  rw [CompletelyPositiveMap.mapCStarMatrix_apply]
   obtain h0 | hpos := (norm_nonneg X).eq_or_lt
   · have hX : X = 0 := norm_eq_zero.mp h0.symm
     have hm : (0 : CStarMatrix (Fin n) (Fin n) A).map φ = 0 := by ext i j; simp
@@ -230,7 +192,7 @@ theorem _root_.CompletelyPositiveMap.isContractive_mapCStarMatrix {A B : Type*}
         have hflat_A : 0 ≤ rA (eA M_A) := cstarMatrix_nonneg_of_map_inr hflat_UA
         have h1 : 0 ≤ eA M_A := by simpa using map_nonneg rA.symm hflat_A
         exact (CStarMatrix.blockNonUnitalStarAlgEquiv_nonneg_iff M_A).mp h1
-      have hM_B_nn := (φ.mapCStarMatrix n).map_cstarMatrix_nonneg' 2 M_A hM_A_nn
+      have hM_B_nn := (φ.mapCStarMatrix (Fin n)).map_cstarMatrix_nonneg' 2 M_A hM_A_nn
       have hM_UB_nn : 0 ≤ CStarMatrix.twoByTwo
           (CStarMatrix.mapₙₐ ιB ((diagE e * diagE e).map φ))
           (CStarMatrix.mapₙₐ ιB ((diagE e * Y * diagE e).map φ))
@@ -239,7 +201,7 @@ theorem _root_.CompletelyPositiveMap.isContractive_mapCStarMatrix {A B : Type*}
         have h1 := map_nonneg (CStarMatrix.mapₙₐ (n := Fin 2) (CStarMatrix.mapₙₐ (n := Fin n) ιB))
           hM_B_nn
         have h2 : CStarMatrix.mapₙₐ (n := Fin 2) (CStarMatrix.mapₙₐ (n := Fin n) ιB)
-            (M_A.map (φ.mapCStarMatrix n)) =
+            (M_A.map (φ.mapCStarMatrix (Fin n)).toFun) =
             CStarMatrix.twoByTwo
               (CStarMatrix.mapₙₐ ιB ((diagE e * diagE e).map φ))
               (CStarMatrix.mapₙₐ ιB ((diagE e * Y * diagE e).map φ))
@@ -247,6 +209,8 @@ theorem _root_.CompletelyPositiveMap.isContractive_mapCStarMatrix {A B : Type*}
               (CStarMatrix.mapₙₐ ιB ((diagE e * diagE e).map φ)) := by
           apply CStarMatrix.ext; intro p q
           apply CStarMatrix.ext; intro i j
+          change ιB ((φ.mapCStarMatrix (Fin n) (M_A p q)) i j) = _
+          rw [CompletelyPositiveMap.mapCStarMatrix_apply]
           fin_cases p <;> fin_cases q
           · rfl
           · rfl
@@ -354,18 +318,22 @@ instance instIsNuclearCStarAlgebraCStarMatrixOfNuclear {A : Type*} [NonUnitalCSt
       let eFlat : CStarMatrix (Fin n) (Fin n) (CStarMatrix (Fin k) (Fin k) ℂ) ≃⋆ₐ[ℂ]
           CStarMatrix (Fin (n * k)) (Fin (n * k)) ℂ := eBlk.trans rBlk
       let ψn : CStarMatrix (Fin n) (Fin n) A →CP CStarMatrix (Fin (n * k)) (Fin (n * k)) ℂ :=
-        (CompletelyPositiveMap.ofNonUnitalStarAlgHom eFlat.toNonUnitalStarAlgHom).comp
-          (ψ.mapCStarMatrix n)
+        PaperLib.Analysis.OperatorAlgebraClassification.comp
+          (CompletelyPositiveMap.ofNonUnitalStarAlgHom eFlat.toNonUnitalStarAlgHom)
+          (ψ.mapCStarMatrix (Fin n))
       let ηn : CStarMatrix (Fin (n * k)) (Fin (n * k)) ℂ →CP CStarMatrix (Fin n) (Fin n) A :=
-        (η.mapCStarMatrix n).comp
+        PaperLib.Analysis.OperatorAlgebraClassification.comp (η.mapCStarMatrix (Fin n))
           (CompletelyPositiveMap.ofNonUnitalStarAlgHom eFlat.symm.toNonUnitalStarAlgHom)
       refine ⟨n * k, ψn, ηn,
         (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _).comp
-          (CompletelyPositiveMap.isContractive_mapCStarMatrix hψ n),
-        (CompletelyPositiveMap.isContractive_mapCStarMatrix hη n).comp
+          (isContractive_mapCStarMatrix hψ n),
+        (isContractive_mapCStarMatrix hη n).comp
           (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _), fun M hM ↦ ?_⟩
       have heval : ηn (ψn M) = M.map (fun a ↦ η (ψ a)) := by
-        change ((eFlat.symm (eFlat (M.map ψ))).map η) = M.map (fun a ↦ η (ψ a))
+        simp only [ηn, ψn, PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
+          CompletelyPositiveMap.ofNonUnitalStarAlgHom_apply,
+          CompletelyPositiveMap.mapCStarMatrix_apply]
+        change (eFlat.symm (eFlat (M.map ψ))).map η = M.map (fun a ↦ η (ψ a))
         rw [eFlat.symm_apply_apply]
         ext i j; rfl
       rw [heval]
@@ -392,9 +360,9 @@ instance instIsNuclearCStarAlgebraContinuousMapUnitInterval :
     have hN_ex : ∃ N : ℕ, 0 < N ∧ ∀ f ∈ F, ∀ s t : unitInterval,
         |(s : ℝ) - (t : ℝ)| < 1 / (N : ℝ) → ‖f s - f t‖ < ε / 2 := by
       have hex_f : ∀ f : F, ∃ δ : ℝ, 0 < δ ∧ ∀ s t : unitInterval,
-          |(s : ℝ) - (t : ℝ)| < δ → ‖f.1 s - f.1 t‖ < ε / 2 := fun f ↦ by
+          |(s : ℝ) - (t : ℝ)| < δ → ‖f.val s - f.val t‖ < ε / 2 := fun f ↦ by
         obtain ⟨δ, hδpos, hδ⟩ := Metric.uniformContinuous_iff.mp
-          (CompactSpace.uniformContinuous_of_continuous f.1.continuous) (ε / 2) (half_pos hε)
+          (CompactSpace.uniformContinuous_of_continuous f.val.continuous) (ε / 2) (half_pos hε)
         exact ⟨δ, hδpos, fun s t hst ↦ by
           simpa [dist_eq_norm] using hδ (by simpa [Subtype.dist_eq, Real.dist_eq] using hst)⟩
       choose δ hδpos hδ using hex_f
@@ -419,7 +387,7 @@ instance instIsNuclearCStarAlgebraContinuousMapUnitInterval :
     have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
     let pt (k : Fin (N + 1)) : unitInterval :=
       ⟨(k : ℝ) / (N : ℝ), div_nonneg (Nat.cast_nonneg _) hNpos.le,
-        (div_le_one hNpos).mpr (by exact_mod_cast Nat.le_of_lt_succ k.2)⟩
+        (div_le_one hNpos).mpr (by exact_mod_cast Nat.le_of_lt_succ k.isLt)⟩
     let ψHom : C(unitInterval, ℂ) →⋆ₙₐ[ℂ] CStarMatrix (Fin (N + 1)) (Fin (N + 1)) ℂ :=
       { toFun f := CStarMatrix.ofMatrix (Matrix.diagonal fun k ↦ f (pt k))
         map_smul' c f := by ext i j; by_cases h : i = j <;> simp [h]
@@ -428,7 +396,7 @@ instance instIsNuclearCStarAlgebraContinuousMapUnitInterval :
         map_mul' f g := by
           ext i j
           simp only [CStarMatrix.mul_apply, CStarMatrix.ofMatrix_apply, Matrix.diagonal_apply,
-            ContinuousMap.mul_apply]
+            mul_apply]
           by_cases h : i = j
           · subst h
             rw [Finset.sum_eq_single i]
@@ -468,12 +436,12 @@ instance instIsNuclearCStarAlgebraContinuousMapUnitInterval :
           intro t
           change (0 : ℂ) ≤ _
           have hsum_eq :
-              (∑ i : Fin m, ∑ j : Fin m, star (v i) * (M.map ηLin i j) * v j) t =
+              (∑ i : Fin m, ∑ j : Fin m, star (v i) * (M.map ηLin.toFun i j) * v j) t =
                 ∑ k : Fin (N + 1), (tentFun N k t : ℂ) *
                   (∑ i : Fin m, ∑ j : Fin m, star (v i t) * (M i j k k) * v j t) := by
-            simp only [ContinuousMap.sum_apply, ContinuousMap.mul_apply, ContinuousMap.star_apply,
-              CStarMatrix.map_apply, ηLin, LinearMap.coe_mk, AddHom.coe_mk,
-              ContinuousMap.smul_apply, smul_eq_mul, tentC, ContinuousMap.coe_mk]
+            simp only [sum_apply, mul_apply, ContinuousMap.star_apply,
+              CStarMatrix.map_apply, ηLin, smul_apply, smul_eq_mul, tentC,
+              ContinuousMap.coe_mk]
             simp_rw [Finset.mul_sum, Finset.sum_mul]
             conv_lhs =>
               arg 2; ext i
@@ -487,7 +455,7 @@ instance instIsNuclearCStarAlgebraContinuousMapUnitInterval :
             Complex.zero_le_real.mpr (tentFun_nonneg N k t)
           let w : Fin m → CStarMatrix (Fin (N + 1)) (Fin (N + 1)) ℂ :=
             fun i ↦ singleCStarMat k k (v i t)
-          have hdiag_nn := CStarMatrix.nonneg_diag_of_nonneg (hM w) k
+          have hdiag_nn := CStarMatrix.diag_nonneg_of_nonneg (hM w) k
           have hval_k : (∑ i : Fin m, ∑ j : Fin m, star (w i) * M i j * w j) k k =
               ∑ i : Fin m, ∑ j : Fin m, star (v i t) * M i j k k * v j t := by
             simp only [CStarMatrix.sum_apply, CStarMatrix.mul_apply, CStarMatrix.star_apply, w,
@@ -508,7 +476,7 @@ instance instIsNuclearCStarAlgebraContinuousMapUnitInterval :
       ext t
       change (∑ k : Fin (N + 1), ((1 : CStarMatrix (Fin (N + 1)) (Fin (N + 1)) ℂ) k k) • tentC k)
         t = 1
-      simp only [ContinuousMap.sum_apply, ContinuousMap.smul_apply, smul_eq_mul,
+      simp only [sum_apply, smul_apply, smul_eq_mul,
         CStarMatrix.one_apply, ↓reduceIte, one_mul, tentC, ContinuousMap.coe_mk]
       exact_mod_cast sum_tentFun hN t
     have hη_contr : η.IsContractive :=
@@ -522,7 +490,7 @@ instance instIsNuclearCStarAlgebraContinuousMapUnitInterval :
         have hsum1 : (∑ k : Fin (N + 1), (tentFun N k t : ℂ)) = 1 := by
           exact_mod_cast sum_tentFun hN t
         change (∑ k : Fin (N + 1), (ψHom f k k) • tentC k) t - f t = _
-        simp only [ContinuousMap.sum_apply, ContinuousMap.smul_apply, smul_eq_mul, ψHom,
+        simp only [sum_apply, smul_apply, smul_eq_mul, ψHom,
           NonUnitalStarAlgHom.coe_mk, CStarMatrix.ofMatrix_apply, Matrix.diagonal_apply,
           ↓reduceIte, tentC, ContinuousMap.coe_mk]
         calc (∑ k : Fin (N + 1), f (pt k) * (tentFun N k t : ℂ)) - f t
@@ -546,17 +514,6 @@ instance instIsNuclearCStarAlgebraContinuousMapUnitInterval :
               rw [hzero, zero_mul, zero_mul]
         _ = ε / 2 := by rw [← Finset.sum_mul, sum_tentFun hN t, one_mul]
     exact hle.trans_lt (half_lt_self hε)
-
-/-- Separability of finite matrix $C^*$-algebras `CStarMatrix (Fin n) (Fin n) A` whenever `A` is
-separable. -/
-instance instSeparableSpaceCStarMatrix {n : ℕ} {A : Type*} [NonUnitalCStarAlgebra A]
-    [SeparableSpace A] : SeparableSpace (CStarMatrix (Fin n) (Fin n) A) := by
-  let _ : PartialOrder A := CStarAlgebra.spectralOrder A
-  have _ : StarOrderedRing A := CStarAlgebra.spectralOrderedRing A
-  have _ : SeparableSpace (Matrix (Fin n) (Fin n) A) :=
-    show SeparableSpace (Fin n → Fin n → A) from inferInstance
-  exact (CStarMatrix.ofMatrixL (m := Fin n) (n := Fin n) (A := A)).surjective.denseRange
-    |>.separableSpace (CStarMatrix.ofMatrixL (m := Fin n) (n := Fin n) (A := A)).continuous
 
 /-- Separability of `CompactStabilization A` whenever `A` is separable. -/
 instance instSeparableSpaceCompactStabilization {A : Type*} [NonUnitalCStarAlgebra A]
@@ -602,7 +559,7 @@ private lemma norm_finMat_toMatrix_le {A : Type*} [NonUnitalCStarAlgebra A]
     have hpad : padZeroHom hbN A (X.toMatrix X.bound) = X.toMatrix N := by
       ext i j
       simp only [padZeroHom_apply, FinMat.toMatrix_apply]
-      by_cases hi : i.1 < X.bound <;> by_cases hj : j.1 < X.bound
+      by_cases hi : i.val < X.bound <;> by_cases hj : j.val < X.bound
       · simp [hi, hj]
       · simp only [hi, hj, ↓reduceDIte]
         exact (FinMat.eq_zero_of_bound_le le_rfl (fun h ↦ hj h.2)).symm
@@ -616,7 +573,7 @@ private lemma norm_finMat_toMatrix_le {A : Type*} [NonUnitalCStarAlgebra A]
     ext i j; exact Unitization.inr_injective (CStarMatrix.ext_iff.mpr h i j)
   let P : CStarMatrix (Fin N) (Fin N) (Unitization ℂ A) :=
     CStarMatrix.ofMatrix (Matrix.diagonal fun i : Fin N ↦
-      if i.1 < n then (1 : Unitization ℂ A) else 0)
+      if i.val < n then (1 : Unitization ℂ A) else 0)
   have hP_proj : IsStarProjection P := by
     refine ⟨?_, ?_⟩
     · apply CStarMatrix.ext; intro i j
@@ -624,7 +581,7 @@ private lemma norm_finMat_toMatrix_le {A : Type*} [NonUnitalCStarAlgebra A]
       by_cases hij : i = j
       · subst hij
         rw [Finset.sum_eq_single i]
-        · by_cases hi : i.1 < n <;> simp [hi]
+        · by_cases hi : i.val < n <;> simp [hi]
         · intro k _ hk; simp [hk]
         · intro hi; exact (hi (Finset.mem_univ _)).elim
       · simp only [hij, ↓reduceIte]
@@ -635,7 +592,7 @@ private lemma norm_finMat_toMatrix_le {A : Type*} [NonUnitalCStarAlgebra A]
     · apply CStarMatrix.ext; intro i j
       simp only [P, CStarMatrix.star_apply, CStarMatrix.ofMatrix_apply, Matrix.diagonal_apply]
       by_cases hij : i = j
-      · subst hij; by_cases hi : i.1 < n <;> simp [hi]
+      · subst hij; by_cases hi : i.val < n <;> simp [hi]
       · have hji : j ≠ i := fun h ↦ hij h.symm
         simp [hij, hji]
   have hP_mul : CStarMatrix.mapₙₐ ιA (padZeroHom hnN A (X.toMatrix n)) =
@@ -648,15 +605,15 @@ private lemma norm_finMat_toMatrix_le {A : Type*} [NonUnitalCStarAlgebra A]
     rw [Finset.sum_eq_single j]
     · simp only [↓reduceIte]
       have hleft : (∑ x : Fin N,
-          (if i = x then if i.1 < n then (1 : Unitization ℂ A) else 0 else 0) *
+          (if i = x then if i.val < n then (1 : Unitization ℂ A) else 0 else 0) *
             (CStarMatrix.mapₙₐ ιA (X.toMatrix N)) x j) =
-          (if i.1 < n then (1 : Unitization ℂ A) else 0) * ιA (X.toMatrix N i j) := by
+          (if i.val < n then (1 : Unitization ℂ A) else 0) * ιA (X.toMatrix N i j) := by
         rw [Finset.sum_eq_single i]
         · simp
         · intro k _ hk; simp [hk.symm]
         · intro hi; exact (hi (Finset.mem_univ _)).elim
       rw [hleft]
-      by_cases hi : i.1 < n <;> by_cases hj : j.1 < n <;>
+      by_cases hi : i.val < n <;> by_cases hj : j.val < n <;>
         simp [hi, hj, FinMat.toMatrix_apply]
     · intro k _ hk; simp [hk]
     · intro hj; exact (hj (Finset.mem_univ _)).elim
@@ -668,8 +625,8 @@ private lemma norm_finMat_toMatrix_le {A : Type*} [NonUnitalCStarAlgebra A]
     _ ≤ (‖P‖ * ‖CStarMatrix.mapₙₐ ιA (X.toMatrix N)‖) * ‖P‖ :=
         mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg P)
     _ ≤ (1 * ‖CStarMatrix.mapₙₐ ιA (X.toMatrix N)‖) * 1 :=
-        mul_le_mul (mul_le_mul_of_nonneg_right (hP_proj.norm_le P) (norm_nonneg _))
-          (hP_proj.norm_le P) (norm_nonneg P) (by positivity)
+        mul_le_mul (mul_le_mul_of_nonneg_right hP_proj.norm_le (norm_nonneg _))
+          hP_proj.norm_le (norm_nonneg P) (by positivity)
     _ = ‖X‖ := by rw [one_mul, mul_one, NonUnitalStarAlgHom.norm_map _ hιA_inj, hX_norm]
 
 private def compactUpperLeftCP {A : Type*} [NonUnitalCStarAlgebra A]
@@ -773,15 +730,17 @@ private def compactUpperLeftCP {A : Type*} [NonUnitalCStarAlgebra A]
                   have h1 : ιA (padZeroHom hnN A (W₁ i j) (Fin.castLE hnN r) (Fin.castLE hnN s)) =
                       ιA (padZeroHom hnN A (W₂ i j) (Fin.castLE hnN r) (Fin.castLE hnN s)) :=
                     congrArg (fun W ↦ W i j (Fin.castLE hnN r) (Fin.castLE hnN s)) hW
-                  simp only [padZeroHom_apply, Fin.val_castLE, r.2, s.2, ↓reduceDIte, Fin.eta] at h1
+                  simp only [padZeroHom_apply, Fin.val_castLE, r.isLt, s.isLt, ↓reduceDIte,
+                      Fin.eta] at h1
                   exact Unitization.inr_injective h1
                 let P : CStarMatrix (Fin N) (Fin N) (Unitization ℂ A) :=
                   CStarMatrix.ofMatrix (Matrix.diagonal fun r : Fin N ↦
-                    if r.1 < n then (1 : Unitization ℂ A) else 0)
+                    if r.val < n then (1 : Unitization ℂ A) else 0)
                 have hZU : 0 ≤ CStarMatrix.mapₙₐ (n := Fin d)
                     (CStarMatrix.mapₙₐ (n := Fin N) ιA) Z :=
                   map_nonneg _ hZ
-                have hconj := (CompletelyPositiveMap.conj P).map_cstarMatrix_nonneg' d _ hZU
+                have hconj := (PaperLib.Analysis.OperatorAlgebraClassification.conj
+                  P).map_cstarMatrix_nonneg' d _ hZU
                 rw [← NonUnitalStarAlgHom.map_le_map_iff (CStarMatrix.mapₙₐ (n := Fin d) emb)
                   hemb_inj, map_zero]
                 refine le_of_le_of_eq hconj ?_
@@ -796,15 +755,15 @@ private def compactUpperLeftCP {A : Type*} [NonUnitalCStarAlgebra A]
                 rw [Finset.sum_eq_single s]
                 · simp only [↓reduceIte]
                   have hleft : (∑ x : Fin N, star (if x = r then
-                      if x.1 < n then (1 : Unitization ℂ A) else 0 else 0) *
+                      if x.val < n then (1 : Unitization ℂ A) else 0 else 0) *
                       (CStarMatrix.mapₙₐ ιA (Z i j)) x s) =
-                      (if r.1 < n then (1 : Unitization ℂ A) else 0) * ιA (Z i j r s) := by
+                      (if r.val < n then (1 : Unitization ℂ A) else 0) * ιA (Z i j r s) := by
                     rw [Finset.sum_eq_single r]
-                    · by_cases hr : r.1 < n <;> simp [hr]
+                    · by_cases hr : r.val < n <;> simp [hr]
                     · intro x _ hx; simp [hx]
                     · intro hr; exact (hr (Finset.mem_univ _)).elim
                   rw [hleft]
-                  by_cases hr : r.1 < n <;> by_cases hs : s.1 < n <;> simp [hr, hs]
+                  by_cases hr : r.val < n <;> by_cases hs : s.val < n <;> simp [hr, hs]
                 · intro x _ hx; simp [hx]
                 · intro hs; exact (hs (Finset.mem_univ _)).elim }
           have hsub_eq : (star (Rm m) * Rm m).map fLin = (star Qm * Qm).map subN := by
@@ -847,7 +806,7 @@ theorem not_isNuclearCStarAlgebra_cone_of_not_isNuclearCStarAlgebra {A : Type*}
   let ιLin : A →ₗ[ℂ] ConeCStar A :=
     { toFun a :=
         ⟨⟨fun t ↦ ((t : ℝ) : ℂ) • a,
-          (Complex.continuous_ofReal.comp continuous_subtype_val).smul continuous_const⟩,
+          (Complex.continuous_ofReal.comp continuous_subtypeVal).smul continuous_const⟩,
           by change ((0 : ℝ) : ℂ) • a = 0; simp⟩
       map_add' a b := Subtype.ext (ContinuousMap.ext fun t ↦ smul_add _ a b)
       map_smul' c a := Subtype.ext (ContinuousMap.ext fun t ↦ smul_comm _ c a) }
@@ -859,13 +818,13 @@ theorem not_isNuclearCStarAlgebra_cone_of_not_isNuclearCStarAlgebra {A : Type*}
           CStarMatrix.ofMatrix (Matrix.of fun i j ↦
             ⟨⟨fun t ↦ ((Real.sqrt (t : ℝ)) : ℂ) • R i j,
               (Complex.continuous_ofReal.comp
-                (Real.continuous_sqrt.comp continuous_subtype_val)).smul continuous_const⟩,
+                (Real.continuous_sqrt.comp continuous_subtypeVal)).smul continuous_const⟩,
               by change ((Real.sqrt 0 : ℝ) : ℂ) • R i j = 0; simp⟩)
-        have heq : (star R * R).map ιLin = star R_cone * R_cone := by
+        have heq : (star R * R).map ιLin.toFun = star R_cone * R_cone := by
           apply CStarMatrix.ext; intro i j
           apply Subtype.ext; apply ContinuousMap.ext; intro t
           let ev : ConeCStar A →⋆ₙₐ[ℂ] A :=
-            { toFun f := f.1 t
+            { toFun f := f.val t
               map_zero' := rfl
               map_add' _ _ := rfl
               map_mul' _ _ := rfl
@@ -878,15 +837,15 @@ theorem not_isNuclearCStarAlgebra_cone_of_not_isNuclearCStarAlgebra {A : Type*}
             star (((Real.sqrt (t : ℝ)) : ℂ) • R l i) *
               (((Real.sqrt (t : ℝ)) : ℂ) • R l j)
           rw [star_smul, mul_smul_comm, smul_mul_assoc, smul_smul, Complex.star_def,
-            Complex.conj_ofReal, ← Complex.ofReal_mul, Real.mul_self_sqrt t.2.1]
+            Complex.conj_ofReal, ← Complex.ofReal_mul, Real.mul_self_sqrt t.property.1]
         rw [heq]
         exact star_mul_self_nonneg R_cone }
   have hι_contr : ι.IsContractive := fun a ↦ by
-    change ‖(ι a).1‖ ≤ ‖a‖
+    change ‖(ι a).val‖ ≤ ‖a‖
     refine (ContinuousMap.norm_le _ (norm_nonneg a)).mpr fun t ↦ ?_
     change ‖((t : ℝ) : ℂ) • a‖ ≤ ‖a‖
-    rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg t.2.1]
-    exact (mul_le_mul_of_nonneg_right t.2.2 (norm_nonneg a)).trans_eq (one_mul _)
+    rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg t.property.1]
+    exact (mul_le_mul_of_nonneg_right t.property.2 (norm_nonneg a)).trans_eq (one_mul _)
   let ρ : ConeCStar A →CP A := CompletelyPositiveMap.ofNonUnitalStarAlgHom (coneEvalOne A)
   have hρ_contr : ρ.IsContractive := CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _
   have hleft : ∀ a : A, ρ (ι a) = a := fun a ↦ by
@@ -906,8 +865,9 @@ theorem isSpectralNuclear_compactStabilization_iff.{u} (A : Type u) [NonUnitalCS
   constructor
   · intro _
     let ρ1 : CompactStabilization A →CP A :=
-      (CompletelyPositiveMap.ofNonUnitalStarAlgHom
-        (CStarMatrix.toOneByOne (Fin 1) ℂ A).symm.toNonUnitalStarAlgHom).comp
+      PaperLib.Analysis.OperatorAlgebraClassification.comp
+        (CompletelyPositiveMap.ofNonUnitalStarAlgHom
+          (CStarMatrix.toOneByOne (Fin 1) ℂ A).symm.toNonUnitalStarAlgHom)
         (compactUpperLeftCP (A := A) 1)
     have hρ1_contr : ρ1.IsContractive := fun x ↦ by
       have h1 : ‖(compactUpperLeftCP (A := A) 1) x‖ ≤ ‖x‖ := by
@@ -999,7 +959,8 @@ theorem isSpectralNuclear_compactStabilization_iff.{u} (A : Type u) [NonUnitalCS
         change UniformSpace.Completion.extension (finMatUpperLeftLin (A := A) n)
           ((FinMat.ofMatrix n M : FinMat A) : CompactStabilization A) = M
         rw [UniformSpace.Completion.extension_coe hlip.uniformContinuous]
-        ext i j; simp [finMatUpperLeftLin, FinMat.toMatrix_apply, FinMat.ofMatrix_apply, i.2, j.2])
+        ext i j; simp [finMatUpperLeftLin, FinMat.toMatrix_apply, FinMat.ofMatrix_apply, i.isLt,
+            j.isLt])
       (fun i₁ i₂ ↦ ⟨max i₁ i₂, hcorner_mono (le_max_left i₁ i₂), hcorner_mono (le_max_right i₁ i₂)⟩)
       hdense
 
@@ -1068,21 +1029,21 @@ def compactStabilizationMatrixEquiv.{u} {A : Type u} [NonUnitalCStarAlgebra A]
     by_cases h1 : i < Y.bound + 1 ∧ j < Y.bound + 1 <;> by_cases h2 : i < k ∧ j < k
     · simp only [h1, h2]; rfl
     · simp only [h1, h2, ↓reduceDIte]
-      change Y.toFinsupp (r.1 + n * i, s.1 + n * j) = 0
-      have hnot : ¬ (r.1 + n * i < Y.bound ∧ s.1 + n * j < Y.bound) := fun hlt ↦ by
+      change Y.toFinsupp (r.val + n * i, s.val + n * j) = 0
+      have hnot : ¬ (r.val + n * i < Y.bound ∧ s.val + n * j < Y.bound) := fun hlt ↦ by
         have hi : i < k := by
           by_contra hik; push Not at hik
-          have : k * n ≤ r.1 + n * i := by nlinarith
+          have : k * n ≤ r.val + n * i := by nlinarith
           omega
         have hj : j < k := by
           by_contra hjk; push Not at hjk
-          have : k * n ≤ s.1 + n * j := by nlinarith
+          have : k * n ≤ s.val + n * j := by nlinarith
           omega
         exact h2 ⟨hi, hj⟩
       exact FinMat.eq_zero_of_bound_le le_rfl hnot
     · simp only [h1, h2, ↓reduceDIte]
-      change (0 : A) = Y.toFinsupp (r.1 + n * i, s.1 + n * j)
-      have hnot : ¬ (r.1 + n * i < Y.bound ∧ s.1 + n * j < Y.bound) := fun hlt ↦ by
+      change (0 : A) = Y.toFinsupp (r.val + n * i, s.val + n * j)
+      have hnot : ¬ (r.val + n * i < Y.bound ∧ s.val + n * j < Y.bound) := fun hlt ↦ by
         have hi : i < Y.bound + 1 := by nlinarith
         have hj : j < Y.bound + 1 := by nlinarith
         exact h1 ⟨hi, hj⟩

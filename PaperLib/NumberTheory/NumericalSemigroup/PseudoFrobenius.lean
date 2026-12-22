@@ -20,7 +20,6 @@ and Wilf's inequality and open conjecture `AddSubmonoid.WilfConjecture`.
 ## Main declarations
 
 - `AddSubmonoid.numericalFrobenius_eq_max'_aperySet_sub`,
-  `AddSubmonoid.numericalFrobenius_eq_sSup_aperySet_sub`,
   `AddSubmonoid.numericalGenus_eq_sum_aperySet_div`,
   `AddSubmonoid.two_mul_mul_numericalGenus_add`,
   `AddSubmonoid.numericalGenus_cast_rat_eq`: Selmer's Frobenius and genus formulas via Apéry sets.
@@ -42,6 +41,11 @@ and Wilf's inequality and open conjecture `AddSubmonoid.WilfConjecture`.
   `AddSubmonoid.IsWilfNumerical.of_numericalType_add_one_le_embeddingDimension`,
   `AddSubmonoid.isWilfNumerical_of_isSymmetricNumerical`: Wilf's inequality, sufficient
   type-embedding-dimension and symmetry criteria, Wilf's open conjecture, and concrete witnesses.
+
+## References
+
+* Manuel B. Branco, Isabel Colaço, Ignacio Ojeda, *The Frobenius Problem for Generalized Repunit
+  Numerical Semigroups*, arXiv:2112.01106 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -49,10 +53,6 @@ and Wilf's inequality and open conjecture `AddSubmonoid.WilfConjecture`.
 namespace AddSubmonoid
 
 section SelmerFormulas
-
-private lemma sSup_aperySet_mem {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup) {d : ℕ}
-    (hd_pos : 0 < d) : sSup (S.aperySet d) ∈ S.aperySet d :=
-  Nat.sSup_mem ⟨0, zero_mem_aperySet hd_pos.ne'⟩ (hS.finite_aperySet (n := d)).bddAbove
 
 private lemma sSup_aperySet_eq_max' {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup) {d : ℕ}
     (hd_pos : 0 < d) :
@@ -66,166 +66,32 @@ private lemma sSup_aperySet_eq_max' {S : AddSubmonoid ℕ} (hS : S.IsNumericalSe
   · exact le_csSup (hS.finite_aperySet (n := d)).bddAbove
       ((hS.finite_aperySet (n := d)).mem_toFinset.mp (Finset.max'_mem _ hne_fin))
 
-/-- **Selmer's Frobenius formula**: for any numerical semigroup `S` (including `⊤`) and positive
-element `d ∈ S`, `S.numericalFrobenius = sSup (S.aperySet d) - d` in `ℤ`. -/
-theorem numericalFrobenius_eq_sSup_aperySet_sub {S : AddSubmonoid ℕ}
-    (hS : S.IsNumericalSemigroup) {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) :
-    S.numericalFrobenius = ((sSup (S.aperySet d) : ℕ) : ℤ) - d := by
-  by_cases htop : S = ⊤
-  · subst htop
-    have hsSup : sSup ((⊤ : AddSubmonoid ℕ).aperySet d) = d - 1 := by
-      rw [aperySet_top]
-      apply le_antisymm
-      · refine csSup_le ⟨0, by simp [hd_pos]⟩ fun x hx ↦ ?_
-        rw [Set.mem_Iio] at hx
-        omega
-      · exact le_csSup (Set.finite_lt_nat d).bddAbove (by simp only [Set.mem_Iio]; omega)
-    rw [numericalFrobenius_top, hsSup]
-    omega
-  · have hm_mem : S.numericalFrobenius.toNat + d ∈ S.aperySet d := by
-      rw [mem_aperySet_iff_sub]
-      refine ⟨mem_of_numericalFrobenius_lt hS (by omega), fun _ ↦ ?_⟩
-      simpa using numericalFrobenius_toNat_notMem hS htop
-    have hm_le : S.numericalFrobenius.toNat + d ≤ sSup (S.aperySet d) :=
-      le_csSup (hS.finite_aperySet (n := d)).bddAbove hm_mem
-    have hsup_mem : sSup (S.aperySet d) ∈ S.aperySet d := sSup_aperySet_mem hS hd_pos
-    have hsub_not : sSup (S.aperySet d) - d ∉ S :=
-      (mem_aperySet_iff_sub.mp hsup_mem).2 (by omega)
-    have hsub_le : sSup (S.aperySet d) - d ≤ S.numericalFrobenius.toNat := by
-      by_contra! hgt
-      exact hsub_not (mem_of_numericalFrobenius_lt hS (by omega))
-    have hnf_nonneg := numericalFrobenius_nonneg hS htop
-    omega
-
 /-- Finset-maximum form of **Selmer's Frobenius formula**: for any numerical semigroup `S` and
 `d ∈ S` with `0 < d`, `S.numericalFrobenius = (max' Ap(S, d) : ℤ) - d`. -/
 theorem numericalFrobenius_eq_max'_aperySet_sub {S : AddSubmonoid ℕ}
-    (hS : S.IsNumericalSemigroup) {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) :
+    (hS : S.IsNumericalSemigroup) {d : ℕ} (_hd : d ∈ S) (hd_pos : 0 < d) :
     S.numericalFrobenius =
       (((hS.finite_aperySet (n := d)).toFinset.max'
           ⟨0, by simp [zero_mem_aperySet hd_pos.ne']⟩ : ℕ) : ℤ) - d := by
   rw [← sSup_aperySet_eq_max' hS hd_pos]
-  exact numericalFrobenius_eq_sSup_aperySet_sub hS hd hd_pos
-
-private noncomputable def aperyGapEquiv {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
-    {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) :
-    S.numericalGaps ≃ Σ w : (hS.finite_aperySet (n := d)).toFinset, Fin (w.1 / d) := by
-  classical
-  let w_of : ℕ → ℕ := fun g ↦ (hS.aperySetEquivFin hd hd_pos).symm ⟨g % d, Nat.mod_lt g hd_pos⟩
-  have hw_mem : ∀ g, w_of g ∈ S.aperySet d := fun g ↦
-    ((hS.aperySetEquivFin hd hd_pos).symm ⟨g % d, Nat.mod_lt g hd_pos⟩).2
-  have hw_mod : ∀ g, w_of g ≡ g [MOD d] := fun g ↦ by
-    obtain ⟨w, ⟨hw_ap, hw_m⟩, hw_uniq⟩ :=
-      existsUnique_aperySet_mem_modEq hS hd hd_pos (g % d)
-    have hmem : (⟨g % d, Nat.mod_lt g hd_pos⟩ : Fin d) =
-        hS.aperySetEquivFin hd hd_pos ⟨w, hw_ap⟩ := by
-      ext
-      simp only [IsNumericalSemigroup.aperySetEquivFin_apply]
-      rw [Nat.ModEq, Nat.mod_eq_of_lt (Nat.mod_lt g hd_pos)] at hw_m
-      exact hw_m.symm
-    have hsub : (hS.aperySetEquivFin hd hd_pos).symm ⟨g % d, Nat.mod_lt g hd_pos⟩ =
-        ⟨w, hw_ap⟩ := by
-      rw [hmem, Equiv.symm_apply_apply]
-    have hw_eq : w_of g = w := congrArg Subtype.val hsub
-    rw [hw_eq]
-    exact hw_m.trans (Nat.mod_modEq g d)
-  have hg_lt_w : ∀ g ∈ S.numericalGaps, g < w_of g := fun g hg ↦ by
-    rw [mem_numericalGaps] at hg
-    by_contra! hle
-    obtain ⟨k, hk⟩ := (Nat.modEq_iff_dvd' hle).mp (hw_mod g)
-    have hgS : g ∈ S := by
-      rw [show g = w_of g + d * k by omega, mul_comm d k]
-      exact S.add_mem (aperySet_subset (hw_mem g)) (S.nsmul_mem hd k)
-    exact hg hgS
-  have hdiv_lt : ∀ g ∈ S.numericalGaps, g / d < w_of g / d := fun g hg ↦ by
-    have hlt := hg_lt_w g hg
-    obtain ⟨k, hk⟩ := (Nat.modEq_iff_dvd' hlt.le).mp (hw_mod g).symm
-    rcases eq_or_ne k 0 with rfl | hk0
-    · omega
-    · have hdk : w_of g = g + d * k := by omega
-      rw [hdk, Nat.add_mul_div_left g k hd_pos]
-      omega
-  refine
-    { toFun := fun g ↦
-        ⟨⟨w_of g.1, (hS.finite_aperySet (n := d)).mem_toFinset.mpr (hw_mem g.1)⟩,
-          ⟨g.1 / d, hdiv_lt g.1 g.2⟩⟩
-      invFun := fun p ↦ ⟨p.2.1 * d + p.1.1 % d, by
-        rw [mem_numericalGaps]
-        intro hmem
-        have hw_ap : p.1.1 ∈ S.aperySet d := (hS.finite_aperySet (n := d)).mem_toFinset.mp p.1.2
-        have hleast := (mem_aperySet_iff_isLeast hd hd_pos).mp hw_ap
-        have hmod : p.2.1 * d + p.1.1 % d ≡ p.1.1 [MOD d] := by
-          simp [Nat.ModEq, Nat.add_mod]
-        have hle : p.1.1 ≤ p.2.1 * d + p.1.1 % d := hleast.2 ⟨hmem, hmod⟩
-        have hde : p.1.1 = (p.1.1 / d) * d + p.1.1 % d := by
-          rw [mul_comm]; exact (Nat.div_add_mod p.1.1 d).symm
-        have hlt_q : p.2.1 < p.1.1 / d := p.2.2
-        have hmul : (p.2.1 + 1) * d ≤ (p.1.1 / d) * d := Nat.mul_le_mul_right d hlt_q
-        rw [add_mul, one_mul] at hmul
-        omega⟩
-      left_inv := fun g ↦ by
-        ext
-        dsimp only
-        have hmod : g.1 % d = w_of g.1 % d := (hw_mod g.1).symm
-        rw [← hmod, mul_comm]
-        exact Nat.div_add_mod g.1 d
-      right_inv := fun ⟨⟨w, hw⟩, ⟨q, hq⟩⟩ ↦ by
-        have hw_ap : w ∈ S.aperySet d := (hS.finite_aperySet (n := d)).mem_toFinset.mp hw
-        have hmod : (q * d + w % d) % d = w % d := by simp [Nat.add_mod]
-        have hfin : (⟨(q * d + w % d) % d, Nat.mod_lt _ hd_pos⟩ : Fin d) =
-            hS.aperySetEquivFin hd hd_pos ⟨w, hw_ap⟩ := by
-          ext; simp [hmod]
-        have hsub : (hS.aperySetEquivFin hd hd_pos).symm
-            ⟨(q * d + w % d) % d, Nat.mod_lt _ hd_pos⟩ = ⟨w, hw_ap⟩ := by
-          rw [hfin, Equiv.symm_apply_apply]
-        have hw_eq : w_of (q * d + w % d) = w := congrArg Subtype.val hsub
-        have hq_eq : (q * d + w % d) / d = q := by
-          rw [add_comm, Nat.add_mul_div_right _ _ hd_pos, Nat.div_eq_of_lt (Nat.mod_lt _ hd_pos),
-            zero_add]
-        apply Sigma.ext (Subtype.ext hw_eq)
-        refine (Fin.heq_ext_iff (by simp [hw_eq])).mpr ?_
-        simpa using hq_eq }
+  exact hS.numericalFrobenius_eq_sSup_aperySet_sub hd_pos.ne'
 
 /-- **Selmer's floor-division genus formula**: for any numerical semigroup `S` and `d ∈ S` with
 `0 < d`, `S.numericalGenus = ∑ w ∈ Ap(S, d), w / d`. -/
 theorem numericalGenus_eq_sum_aperySet_div {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
     {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) :
     S.numericalGenus = ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w / d := by
-  rw [numericalGenus_def, ← Nat.card_coe_set_eq,
-    Nat.card_congr (aperyGapEquiv hS hd hd_pos), Nat.card_eq_fintype_card, Fintype.card_sigma]
-  simp only [Fintype.card_fin]
-  exact Finset.sum_coe_sort (hS.finite_aperySet (n := d)).toFinset fun w ↦ w / d
+  rw [hS.numericalGenus_eq_finsum_aperySet_div hd hd_pos.ne',
+    finsum_mem_eq_finite_toFinset_sum _ (hS.finite_aperySet (n := d))]
 
 /-- Natural-number form of **Selmer's genus formula**: for any numerical semigroup `S` and `d ∈ S`
 with `0 < d`, `2 * d * g(S) + d * (d - 1) = 2 * ∑ w ∈ Ap(S, d), w`. -/
 theorem two_mul_mul_numericalGenus_add {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
-    {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) :
+    {d : ℕ} (hd : d ∈ S) (_hd_pos : 0 < d) :
     2 * d * S.numericalGenus + d * (d - 1) =
       2 * ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w := by
-  have hdiv : ∀ w ∈ (hS.finite_aperySet (n := d)).toFinset, d * (w / d) + w % d = w :=
-    fun w _ ↦ Nat.div_add_mod w d
-  have hsum_w :
-      d * ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w / d +
-        ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w % d =
-        ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w := by
-    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl hdiv
-  have hsum_mod :
-      2 * ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w % d = d * (d - 1) := by
-    let eFin : (hS.finite_aperySet (n := d)).toFinset ≃ Fin d :=
-      (Equiv.subtypeEquivRight fun _ ↦ (hS.finite_aperySet (n := d)).mem_toFinset).trans
-        (hS.aperySetEquivFin hd hd_pos)
-    have hsort :
-        ∑ w ∈ (hS.finite_aperySet (n := d)).toFinset, w % d =
-          ∑ w : (hS.finite_aperySet (n := d)).toFinset, w.1 % d :=
-      (Finset.sum_coe_sort (hS.finite_aperySet (n := d)).toFinset fun w ↦ w % d).symm
-    have hfin : ∑ w : (hS.finite_aperySet (n := d)).toFinset, w.1 % d = ∑ r : Fin d, r.1 := by
-      refine Fintype.sum_equiv eFin _ _ fun x ↦ ?_
-      simp [eFin]
-    rw [hsort, hfin, Fin.sum_univ_eq_sum_range (fun i : ℕ ↦ i) d,
-      mul_comm 2 _, Finset.sum_range_id_mul_two d]
-  rw [numericalGenus_eq_sum_aperySet_div hS hd hd_pos]
-  linarith
+  rw [← finsum_mem_eq_finite_toFinset_sum _ (hS.finite_aperySet (n := d)),
+    hS.two_mul_finsum_aperySet hd]
 
 /-- Rational **Selmer's genus formula**: for any numerical semigroup `S` and `d ∈ S` with
 `0 < d`, `g(S) = (∑ w ∈ Ap(S, d), w) / d - (d - 1) / 2` in `ℚ`. -/
@@ -878,17 +744,17 @@ theorem sporadicCount_top : (⊤ : AddSubmonoid ℕ).sporadicCount = 0 := by
 variable {S}
 
 /-- Identity `g(S) + n(S) = c(S)` (equivalently `F(S) + 1`) for any numerical semigroup `S`. -/
-theorem numericalGenus_add_sporadicCount (hS : S.IsNumericalSemigroup) :
+theorem numericalGenus_add_sporadicCount (_hS : S.IsNumericalSemigroup) :
     S.numericalGenus + S.sporadicCount = S.numericalConductor := by
-  rw [sporadicCount_def, sporadicSet_def]
-  exact (numericalConductor_eq_numericalGenus_add_ncard hS).symm
+  rw [sporadicCount_def, sporadicSet_def, add_comm]
+  exact S.ncard_inter_Iio_add_numericalGenus
 
 /-- **Fröberg–Gottlieb–Häggkvist inequality (genus form)**: for every numerical semigroup `S`,
 `g(S) ≤ t(S) * n(S)`. -/
 theorem numericalGenus_le_numericalType_mul_sporadicCount (hS : S.IsNumericalSemigroup) :
     S.numericalGenus ≤ S.numericalType * S.sporadicCount := by
   have hwit : ∀ g : S.numericalGaps,
-      ∃ p : S.pseudoFrobeniusSet × S.sporadicSet, (p.1.1 : ℤ) = (g.1 : ℤ) + (p.2.1 : ℤ) := by
+      ∃ p : S.pseudoFrobeniusSet × S.sporadicSet, (p.1.val : ℤ) = (g.val : ℤ) + (p.2.val : ℤ) := by
     rintro ⟨g, hg⟩
     let A : Set ℕ := {s ∈ S | g + s ∉ S}
     have hA_ne : A.Nonempty := ⟨0, S.zero_mem, by simpa using (mem_numericalGaps _).mp hg⟩
@@ -920,10 +786,10 @@ theorem numericalGenus_le_numericalType_mul_sporadicCount (hS : S.IsNumericalSem
     intro g₁ g₂ hfeq
     have h1 := hf g₁
     have h2 := hf g₂
-    have hp1 : ((f g₁).1.1 : ℤ) = ((f g₂).2.1 : ℤ) + g₂.1 := by
+    have hp1 : ((f g₁).1.val : ℤ) = ((f g₂).2.val : ℤ) + g₂.val := by
       rw [congrArg Prod.fst hfeq]
       omega
-    have hs12 : ((f g₁).2.1 : ℕ) = (f g₂).2.1 := congrArg (fun p ↦ p.2.1) hfeq
+    have hs12 : ((f g₁).2.val : ℕ) = (f g₂).2.val := congrArg (fun p ↦ p.2.val) hfeq
     ext
     omega
   have hfin_pf : Finite S.pseudoFrobeniusSet := (finite_pseudoFrobeniusSet hS).to_subtype
@@ -1121,8 +987,7 @@ theorem isWilfNumerical_closure_three_four_five :
 example :
     (closure ({3, 4, 5} : Set ℕ)).numericalFrobenius =
       ((sSup ((closure ({3, 4, 5} : Set ℕ)).aperySet 3) : ℕ) : ℤ) - 3 :=
-  numericalFrobenius_eq_sSup_aperySet_sub isNumericalSemigroup_closure_three_four_five
-    (subset_closure (by simp)) (by decide)
+  isNumericalSemigroup_closure_three_four_five.numericalFrobenius_eq_sSup_aperySet_sub (by decide)
 
 /-- Non-numerical negative witness: `⟨2, 4⟩` is not a numerical semigroup, hence not Wilf. -/
 theorem not_isWilfNumerical_closure_two_four :

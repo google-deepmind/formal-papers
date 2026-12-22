@@ -39,6 +39,11 @@ $(r, \delta)$-local repair groups of cardinality $r + \delta - 1$.
   and direct-sum dimension of support-disjoint local parity subcodes.
 * `InformationTheory.exists_disjoint_repair_partition_of_isOptimalAllSymbolLocalCode`: disjoint
   repair-group partition for divisible-parameter optimal $(r, \delta)_a$ codes.
+
+## References
+
+* Yuan Gao, Siman Yang, *Some results on locally repairable codes with minimum distance $7$ and
+  locality $2$*, arXiv:2207.02994 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,10 +117,13 @@ section OptimalTwoBridge
 
 variable {F ι : Type*} [Field F] [Fintype ι] [DecidableEq F]
 
+omit [Fintype ι] in
 /-- Every code with all-symbol locality `(r, 2)` has bounded dual-check locality `r`. -/
-theorem hasBoundedLocality_of_hasAllSymbolLocality {C : LinearCode F ι} {r : ℕ}
+theorem hasBoundedLocality_of_hasAllSymbolLocality [Finite ι] {C : LinearCode F ι} {r : ℕ}
     (h : HasAllSymbolLocality C r 2) :
     HasBoundedLocality C r := by
+  let _ := Fintype.ofFinite ι
+  rw [hasBoundedLocality_iff]
   intro i
   obtain ⟨S, hiS, hcard, hdist⟩ := (hasCoordLocality_iff).mp ((hasAllSymbolLocality_iff).mp h i)
   have hsupp : subcodeSupport (localParitySubcode C (S : Set ι)) = (S : Set ι) :=
@@ -133,11 +141,14 @@ theorem hasBoundedLocality_of_hasAllSymbolLocality {C : LinearCode F ι} {r : �
     exact (Finset.card_le_card hsub).trans (by omega)
   exact ⟨w, hw_dual, hwt, hwi⟩
 
-private lemma hasAllSymbolLocality_two_of_hasBoundedLocality_of_forall_ne_zero
+omit [Fintype ι] in
+private lemma hasAllSymbolLocality_two_of_hasBoundedLocality_of_forall_ne_zero [Finite ι]
     {C : LinearCode F ι} {r : ℕ} (hbd : HasBoundedLocality C r)
     (hnz : ∀ i : ι, ∃ c ∈ C, c i ≠ 0) :
     HasAllSymbolLocality C r 2 := by
+  let _ := Fintype.ofFinite ι
   rw [hasAllSymbolLocality_iff]
+  rw [hasBoundedLocality_iff] at hbd
   intro i
   obtain ⟨w, hw_dual, hwt, hwi⟩ := hbd i
   let S : Finset ι := wordSupport w
@@ -174,7 +185,7 @@ private lemma hasAllSymbolLocality_two_of_hasBoundedLocality_of_forall_ne_zero
     exact (Finset.eq_of_subset_of_card_le hsub (by rw [card_wordSupport, hywt']; simp)).symm
   obtain ⟨c, hcC, hcy⟩ := mem_puncture.mp hyP
   have hdot : c ⬝ᵥ w = 0 := (Submodule.mem_euclideanDual.mp hw_dual) c hcC
-  have hsum : ∑ u : ι, c u * w u = ∑ j : ↥(S : Set ι), y j * w j.1 := by
+  have hsum : ∑ u : ι, c u * w u = ∑ j : ↥(S : Set ι), y j * w j.val := by
     have hsub : S ⊆ Finset.univ := Finset.subset_univ _
     have hs1 : ∑ u : ι, c u * w u = ∑ u ∈ S, c u * w u := by
       refine (Finset.sum_subset hsub fun u _ huS ↦ ?_).symm
@@ -184,7 +195,7 @@ private lemma hasAllSymbolLocality_two_of_hasBoundedLocality_of_forall_ne_zero
       rw [huw, mul_zero]
     rw [hs1, ← Finset.sum_coe_sort S]
     exact Finset.sum_congr rfl fun j _ ↦ by rw [hcy j]
-  have hsingle : ∑ j : ↥(S : Set ι), y j * w j.1 = y j₀ * w j₀.1 := by
+  have hsingle : ∑ j : ↥(S : Set ι), y j * w j.val = y j₀ * w j₀.val := by
     refine Finset.sum_eq_single j₀ (fun j _ hj ↦ ?_) (fun hj ↦ absurd (Finset.mem_univ j₀) hj)
     have hj_not : j ∉ wordSupport y := by rw [hsupp1]; exact Finset.notMem_singleton.mpr hj
     have hyj : y j = 0 := by
@@ -193,7 +204,7 @@ private lemma hasAllSymbolLocality_two_of_hasBoundedLocality_of_forall_ne_zero
     rw [hyj, zero_mul]
   change ∑ u : ι, c u * w u = 0 at hdot
   rw [hsum, hsingle] at hdot
-  have hwj₀ : w j₀.1 ≠ 0 := mem_wordSupport.mp j₀.2
+  have hwj₀ : w j₀.val ≠ 0 := mem_wordSupport.mp j₀.property
   exact hj₀ ((mul_eq_zero.mp hdot).resolve_right hwj₀)
 
 private lemma puncture_compl_singleton_isOptimalLRC {C : LinearCode F ι} {r : ℕ}
@@ -236,9 +247,9 @@ private lemma puncture_compl_singleton_isOptimalLRC {C : LinearCode F ι} {r : �
     have hc0 : c ≠ 0 := fun h ↦ hy0 (by ext j; simp [h])
     have hnorm_eq : hammingNorm (S.domRestrict c) = hammingNorm c := by
       simp only [hammingNorm, Set.domRestrict_apply]
-      have hcard : (Finset.univ.filter fun j : S ↦ c j.1 ≠ 0).card =
+      have hcard : (Finset.univ.filter fun j : S ↦ c j.val ≠ 0).card =
           (Finset.univ.filter fun i : ι ↦ c i ≠ 0).card := by
-        refine Finset.card_bij (fun j _ ↦ j.1)
+        refine Finset.card_bij (fun j _ ↦ j.val)
           (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hj).2⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun i hi ↦ ?_)
@@ -250,6 +261,7 @@ private lemma puncture_compl_singleton_isOptimalLRC {C : LinearCode F ι} {r : �
     rw [← hywt, hnorm_eq]
     exact Set.hammingMinDist_le_hammingNorm C.zero_mem hcC hc0
   have hbd' : HasBoundedLocality C' r := by
+    rw [hasBoundedLocality_iff] at hbd ⊢
     rintro ⟨i, hiS⟩
     obtain ⟨w, hw_dual, hwt, hwi⟩ := hbd i
     refine ⟨S.domRestrict w, ?_, ?_, hwi⟩
@@ -257,7 +269,7 @@ private lemma puncture_compl_singleton_isOptimalLRC {C : LinearCode F ι} {r : �
       rintro y hyP
       obtain ⟨c, hcC, hcy⟩ := mem_puncture.mp hyP
       have hdot : c ⬝ᵥ w = 0 := (Submodule.mem_euclideanDual.mp hw_dual) c hcC
-      have hsum : ∑ u : ι, c u * w u = ∑ j : S, y j * w j.1 := by
+      have hsum : ∑ u : ι, c u * w u = ∑ j : S, y j * w j.val := by
         have hs1 : ∑ u : ι, c u * w u = ∑ u ∈ Finset.univ.erase i₀, c u * w u := by
           refine (Finset.sum_subset (Finset.subset_univ _) fun u _ hu ↦ ?_).symm
           have hui : u = i₀ := by
@@ -269,9 +281,9 @@ private lemma puncture_compl_singleton_isOptimalLRC {C : LinearCode F ι} {r : �
         refine Finset.sum_bij (fun u hu ↦ ⟨u, (Finset.mem_erase.mp hu).1⟩)
           (fun _ _ ↦ Finset.mem_univ _)
           (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun j _ ↦ ⟨j.1, Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩, rfl⟩)
+          (fun j _ ↦ ⟨j.val, Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩, rfl⟩)
           (fun u hu ↦ by simp [hcy ⟨u, (Finset.mem_erase.mp hu).1⟩])
-      change ∑ j : S, y j * w j.1 = 0
+      change ∑ j : S, y j * w j.val = 0
       rw [← hsum]
       exact hdot
     · refine le_trans ?_ hwt
@@ -284,8 +296,8 @@ private lemma puncture_compl_singleton_isOptimalLRC {C : LinearCode F ι} {r : �
   have hbound' := hammingMinDist_add_finrank_add_ceil_le_of_hasBoundedLocality hk' hr1 hbd'
   have hcard_S : Fintype.card S + 1 = Fintype.card ι := by
     let eS : S ≃ Finset.univ.erase i₀ :=
-      { toFun := fun j ↦ ⟨j.1, Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩⟩
-        invFun := fun u ↦ ⟨u.1, (Finset.mem_erase.mp u.2).1⟩
+      { toFun := fun j ↦ ⟨j.val, Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩⟩
+        invFun := fun u ↦ ⟨u.val, (Finset.mem_erase.mp u.property).1⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Fintype.card_congr eS, Fintype.card_coe,
@@ -462,10 +474,10 @@ private lemma extendZero_mem_localParitySubcode {C : LinearCode F ι} {S : Set �
       rw [extendZero_apply_of_notMem w hiS, mul_zero]
     rw [hs1, ← Finset.sum_coe_sort Sfin]
     refine Fintype.sum_equiv
-      ⟨fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩,
-        fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩,
+      ⟨fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩,
+        fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩ _ _ fun x ↦ ?_
-    have hxS : x.1 ∈ S := (Finset.mem_filter.mp x.2).2
+    have hxS : x.val ∈ S := (Finset.mem_filter.mp x.property).2
     rw [extendZero_apply_of_mem w hxS]
     rfl
   change c ⬝ᵥ extendZero S w = 0
@@ -509,10 +521,10 @@ theorem mem_map_extendZero_puncture_iff {C : LinearCode F ι} {S : Set ι} {z : 
           rw [extendZero_apply_of_notMem w hiS, mul_zero]
         rw [hs1, ← Finset.sum_coe_sort Sfin]
         refine (Fintype.sum_equiv
-          ⟨fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩,
-            fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩,
+          ⟨fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩,
+            fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩,
             fun _ ↦ rfl, fun _ ↦ rfl⟩ _ _ fun x ↦ ?_).symm
-        have hxS : x.1 ∈ S := (Finset.mem_filter.mp x.2).2
+        have hxS : x.val ∈ S := (Finset.mem_filter.mp x.property).2
         rw [extendZero_apply_of_mem w hxS]
         rfl
       change w ⬝ᵥ S.domRestrict z = 0
@@ -566,7 +578,7 @@ theorem finrank_sub_block_subcode {C : LinearCode F ι} {G Csub : Finset ι} {r 
     rw [hK_eq, LinearMap.finrank_range_of_inj hinj, hpunc_dim]
   refine ⟨hK_dim, ?_⟩
   let φ : K →ₗ[F] (Csub → F) :=
-    { toFun := fun z i ↦ z.1 i.1
+    { toFun := fun z i ↦ z.val i.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hker_eq : Ksub = (LinearMap.ker φ).map K.subtype := by
@@ -576,7 +588,7 @@ theorem finrank_sub_block_subcode {C : LinearCode F ι} {G Csub : Finset ι} {r 
     · rintro ⟨hzK, hz0⟩
       refine ⟨z, hzK, ?_, rfl⟩
       ext i
-      exact hz0 i.1 i.2
+      exact hz0 i.val i.property
     · rintro ⟨w, hwK, hw0, rfl⟩
       exact ⟨hwK, fun i hi ↦ congrFun hw0 ⟨i, hi⟩⟩
   have hge : r - s ≤ Module.finrank F Ksub := by
@@ -592,7 +604,7 @@ theorem finrank_sub_block_subcode {C : LinearCode F ι} {G Csub : Finset ι} {r 
   have hr_sub_le : r - s ≤ (G \ Csub).card := by omega
   obtain ⟨Esub, hE_sub, hE_card⟩ := Finset.exists_subset_card_eq hr_sub_le
   let ψ : Ksub →ₗ[F] (Esub → F) :=
-    { toFun := fun z i ↦ z.1 i.1
+    { toFun := fun z i ↦ z.val i.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hψ_inj : Function.Injective ψ := by
@@ -600,9 +612,9 @@ theorem finrank_sub_block_subcode {C : LinearCode F ι} {G Csub : Finset ι} {r 
     intro z hz_ker
     rw [Submodule.mem_bot]
     apply Subtype.ext
-    rcases z.2 with ⟨hzK, hz_Csub⟩
+    rcases z.property with ⟨hzK, hz_Csub⟩
     obtain ⟨y, hyP, hy_eq⟩ := hzK
-    have hy_zero_on : ∀ j : ↥(G : Set ι), j.1 ∈ Csub ∪ Esub → y j = 0 := by
+    have hy_zero_on : ∀ j : ↥(G : Set ι), j.val ∈ Csub ∪ Esub → y j = 0 := by
       rintro ⟨jval, hjmem⟩ hj
       rcases Finset.mem_union.mp hj with hjC | hjE
       · have h1 := hz_Csub jval hjC
@@ -613,7 +625,7 @@ theorem finrank_sub_block_subcode {C : LinearCode F ι} {G Csub : Finset ι} {r 
           extendZero_apply_of_mem y hjmem] at h1
         exact h1
     have hy_supp : wordSupport y ⊆ Finset.univ.filter fun j : ↥(G : Set ι) ↦
-        j.1 ∉ Csub ∪ Esub := by
+        j.val ∉ Csub ∪ Esub := by
       intro j hj
       rw [Finset.mem_filter]
       exact ⟨Finset.mem_univ _, fun hmem ↦ (mem_wordSupport.mp hj) (hy_zero_on j hmem)⟩
@@ -626,10 +638,10 @@ theorem finrank_sub_block_subcode {C : LinearCode F ι} {G Csub : Finset ι} {r 
       have hCE_card : (Csub ∪ Esub).card = r := by
         rw [Finset.card_union_of_disjoint hdisj_CE, hCsub_card, hE_card]
         omega
-      have hbij : (Finset.univ.filter fun j : ↥(G : Set ι) ↦ j.1 ∉ Csub ∪ Esub).card =
+      have hbij : (Finset.univ.filter fun j : ↥(G : Set ι) ↦ j.val ∉ Csub ∪ Esub).card =
           (G \ (Csub ∪ Esub)).card := by
-        refine Finset.card_bij (fun j _ ↦ j.1)
-          (fun j hj ↦ Finset.mem_sdiff.mpr ⟨j.2, (Finset.mem_filter.mp hj).2⟩)
+        refine Finset.card_bij (fun j _ ↦ j.val)
+          (fun j hj ↦ Finset.mem_sdiff.mpr ⟨j.property, (Finset.mem_filter.mp hj).2⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun i hi ↦ ⟨⟨i, (Finset.mem_sdiff.mp hi).1⟩,
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_sdiff.mp hi).2⟩, rfl⟩)
@@ -1118,13 +1130,13 @@ theorem exists_disjoint_repair_partition_of_isOptimalAllSymbolLocalCode
     rw [hcov_all, Finset.card_univ, hn] at htot
     exact Nat.eq_of_mul_eq_mul_right (by omega : 0 < r + δ - 1) htot.symm
   let eℱ : Fin m ≃ ℱ := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hcard_ℱ])).symm
-  let G : Fin m → Finset ι := fun t ↦ (eℱ t).1
+  let G : Fin m → Finset ι := fun t ↦ (eℱ t).val
   have hG_disj' : (Set.univ : Set (Fin m)).PairwiseDisjoint G := by
     intro t₁ _ t₂ _ hne
     have hg_ne : G t₁ ≠ G t₂ := fun hEq ↦ hne (eℱ.injective (Subtype.ext hEq))
-    exact hℱ_disj (eℱ t₁).2 (eℱ t₂).2 hg_ne
+    exact hℱ_disj (eℱ t₁).property (eℱ t₂).property hg_ne
   refine ⟨G, fun t ↦ ?_, hG_disj', fun i ↦ ?_⟩
-  · obtain ⟨hcard, hdist⟩ := hℱ_good (G t) (eℱ t).2
+  · obtain ⟨hcard, hdist⟩ := hℱ_good (G t) (eℱ t).property
     refine ⟨hcard, hdist, ?_⟩
     have hle := sub_one_le_finrank_localParitySubcode (by omega : 1 ≤ δ) hdist
     have hge : Module.finrank F (localParitySubcode C (G t : Set ι)) ≤ δ - 1 := by
@@ -1148,10 +1160,10 @@ theorem exists_disjoint_repair_partition_of_isOptimalAllSymbolLocalCode
           simp only [Set.mem_iUnion, Finset.mem_coe, Finset.mem_biUnion, exists_prop, W]
           exact exists_congr fun s ↦ and_congr_right fun _ ↦
             Set.ext_iff.mp (subcodeSupport_localParitySubcode_eq hδ2
-              (hℱ_good (G s) (eℱ s).2).2) x
+              (hℱ_good (G s) (eℱ s).property).2) x
         rw [hsub, Set.ncard_coe_finset, Finset.card_biUnion (hG_disj'.subset (Set.subset_univ _))]
         have hcongr : ∑ s ∈ T', (G s).card = ∑ _s ∈ T', (r + δ - 1) :=
-          Finset.sum_congr rfl fun s _ ↦ (hℱ_good (G s) (eℱ s).2).1
+          Finset.sum_congr rfl fun s _ ↦ (hℱ_good (G s) (eℱ s).property).1
         rw [hcongr, Finset.sum_const, smul_eq_mul, hT'_card]
       have hD_dim : Module.finrank F (W t) + (u - 1) * (δ - 1) ≤ Module.finrank F D := by
         rw [finrank_iSup_of_pairwiseDisjoint_support]
@@ -1162,12 +1174,12 @@ theorem exists_disjoint_repair_partition_of_isOptimalAllSymbolLocalCode
               _ ≤ ∑ s ∈ T, Module.finrank F (W s) :=
                 Finset.sum_le_sum fun s _ ↦
                   sub_one_le_finrank_localParitySubcode (by omega : 1 ≤ δ)
-                    (hℱ_good (G s) (eℱ s).2).2
+                    (hℱ_good (G s) (eℱ s).property).2
           omega
         · intro s₁ _ s₂ _ hne
           dsimp only [Function.onFun, W]
-          rw [subcodeSupport_localParitySubcode_eq hδ2 (hℱ_good (G s₁) (eℱ s₁).2).2,
-            subcodeSupport_localParitySubcode_eq hδ2 (hℱ_good (G s₂) (eℱ s₂).2).2]
+          rw [subcodeSupport_localParitySubcode_eq hδ2 (hℱ_good (G s₁) (eℱ s₁).property).2,
+            subcodeSupport_localParitySubcode_eq hδ2 (hℱ_good (G s₂) (eℱ s₂).property).2]
           exact Finset.disjoint_coe.mpr (hG_disj' (Set.mem_univ s₁) (Set.mem_univ s₂) hne)
       have hpig_D := card_add_finrank_le_max_ncard_support_gapNumber hD_dual
       rw [hgap_k, hk, hD_supp] at hpig_D
@@ -1190,7 +1202,7 @@ theorem exists_disjoint_repair_partition_of_isOptimalAllSymbolLocalCode
   · have hi_univ : i ∈ ℱ.biUnion id := hcov_all ▸ Finset.mem_univ i
     rcases Finset.mem_biUnion.mp hi_univ with ⟨g, hg, hig⟩
     refine ⟨eℱ.symm ⟨g, hg⟩, ?_⟩
-    change i ∈ (eℱ (eℱ.symm ⟨g, hg⟩)).1
+    change i ∈ (eℱ (eℱ.symm ⟨g, hg⟩)).val
     rw [eℱ.apply_symm_apply]
     exact hig
 

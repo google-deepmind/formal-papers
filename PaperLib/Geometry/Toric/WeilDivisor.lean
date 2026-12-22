@@ -57,33 +57,35 @@ variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N �
 
 /-- The canonical primitive lattice generator `u_ρ ∈ N` of a ray `ρ` of a finite fan `Φ`. -/
 noncomputable def rayGenerator (Φ : Fan i) (ρ : Φ.Ray) : N :=
-  primitiveGenerator Φ.lattice (Φ.isToricCone ρ.toCone.2) (ρ.toToricRay Φ ρ.toCone le_rfl)
+  primitiveGenerator Φ.lattice (Φ.isToricCone ρ.toCone.property) (ρ.toToricRay Φ ρ.toCone le_rfl)
 
 /-- Unfolding identity for `Φ.rayGenerator ρ` as the primitive generator of `ρ` in itself. -/
 theorem rayGenerator_def (Φ : Fan i) (ρ : Φ.Ray) :
     Φ.rayGenerator ρ =
-      primitiveGenerator Φ.lattice (Φ.isToricCone ρ.toCone.2) (ρ.toToricRay Φ ρ.toCone le_rfl) :=
+      primitiveGenerator Φ.lattice (Φ.isToricCone ρ.toCone.property)
+          (ρ.toToricRay Φ ρ.toCone le_rfl) :=
   (rfl)
 
 /-- The lattice image `i (Φ.rayGenerator ρ)` belongs to the ray cone `ρ.toCone`. -/
 @[simp, grind ←]
 theorem rayGenerator_mem (Φ : Fan i) (ρ : Φ.Ray) :
-    i (Φ.rayGenerator ρ) ∈ ρ.toCone.1 := by
+    i (Φ.rayGenerator ρ) ∈ ρ.toCone.val := by
   have h : i (Φ.rayGenerator ρ) ∈ (ρ.toToricRay Φ ρ.toCone le_rfl).toPointedCone :=
-    primitiveGenerator_mem Φ.lattice (Φ.isToricCone ρ.toCone.2) (ρ.toToricRay Φ ρ.toCone le_rfl)
+    primitiveGenerator_mem Φ.lattice (Φ.isToricCone ρ.toCone.property)
+        (ρ.toToricRay Φ ρ.toCone le_rfl)
   rwa [Ray.toPointedCone_toToricRay] at h
 
 /-- Every fan ray generator is primitive in the ambient lattice. -/
 theorem isPrimitive_rayGenerator (Φ : Fan i) (ρ : Φ.Ray) :
     IsPrimitive (Φ.rayGenerator ρ) :=
-  primitiveGenerator_isPrimitive Φ.lattice (Φ.isToricCone ρ.toCone.2)
+  primitiveGenerator_isPrimitive Φ.lattice (Φ.isToricCone ρ.toCone.property)
     (ρ.toToricRay Φ ρ.toCone le_rfl)
 
 /-- The primitive lattice generator `Φ.rayGenerator ρ` of any fan ray is nonzero. -/
 @[simp]
 theorem rayGenerator_ne_zero (Φ : Fan i) (ρ : Φ.Ray) :
     Φ.rayGenerator ρ ≠ 0 :=
-  primitiveGenerator_ne_zero Φ.lattice (Φ.isToricCone ρ.toCone.2)
+  primitiveGenerator_ne_zero Φ.lattice (Φ.isToricCone ρ.toCone.property)
     (ρ.toToricRay Φ ρ.toCone le_rfl)
 
 /-- The ambient real image `i (Φ.rayGenerator ρ)` of any fan ray generator is nonzero. -/
@@ -94,10 +96,10 @@ theorem map_rayGenerator_ne_zero (Φ : Fan i) (ρ : Φ.Ray) :
 
 /-- Every ray of a fan is the pointed cone hull over `ℝ` of the image of its primitive generator. -/
 theorem toCone_eq_hull_rayGenerator (Φ : Fan i) (ρ : Φ.Ray) :
-    ρ.toCone.1 = PointedCone.hull ℝ {i (Φ.rayGenerator ρ)} := by
+    ρ.toCone.val = PointedCone.hull ℝ {i (Φ.rayGenerator ρ)} := by
   have hsal : ((ρ.toToricRay Φ ρ.toCone le_rfl).toPointedCone : ConvexCone ℝ V).Salient := by
-    rw [Ray.toPointedCone_toToricRay]; exact (Φ.isToricCone ρ.toCone.2).salient
-  have hmem := primitiveGenerator_mem Φ.lattice (Φ.isToricCone ρ.toCone.2)
+    rw [Ray.toPointedCone_toToricRay]; exact (Φ.isToricCone ρ.toCone.property).salient
+  have hmem := primitiveGenerator_mem Φ.lattice (Φ.isToricCone ρ.toCone.property)
     (ρ.toToricRay Φ ρ.toCone le_rfl)
   have heq := (ρ.toToricRay Φ ρ.toCone le_rfl).eq_hull_singleton hsal hmem
     (Φ.map_rayGenerator_ne_zero ρ)
@@ -111,29 +113,31 @@ theorem rayGenerator_injective (Φ : Fan i) : Function.Injective Φ.rayGenerator
 /-- Viewing a fan ray `ρ ≤ σ` as a ray of `σ` preserves its canonical primitive generator. -/
 @[simp]
 theorem primitiveGenerator_toToricRay (Φ : Fan i) (σ : Φ.cones) (ρ : Φ.Ray) (h : ρ.toCone ≤ σ) :
-    primitiveGenerator Φ.lattice (Φ.isToricCone σ.2) (ρ.toToricRay Φ σ h) = Φ.rayGenerator ρ := by
+    primitiveGenerator Φ.lattice (Φ.isToricCone σ.property) (ρ.toToricRay Φ σ h) =
+        Φ.rayGenerator ρ := by
   have heq : ρ.toToricRay Φ σ h = ToricRay.faceEmbedding
-      (Φ.isFaceOf_of_le σ.2 ρ.toCone.2 h) (ρ.toToricRay Φ ρ.toCone le_rfl) :=
+      (Φ.isFaceOf_of_le σ.property ρ.toCone.property h) (ρ.toToricRay Φ ρ.toCone le_rfl) :=
     ToricRay.toPointedCone_injective
       (by simp only [Ray.toPointedCone_toToricRay, ToricRay.toPointedCone_faceEmbedding])
   rw [heq, primitiveGenerator_faceEmbedding, rayGenerator_def]
 
 /-- Compatibility of `primitiveGenerator` with `Fan.rayEquiv`. -/
 theorem primitiveGenerator_rayEquiv (Φ : Fan i) (σ : Φ.cones) (ρ : {ρ : Φ.Ray // ρ.toCone ≤ σ}) :
-    primitiveGenerator Φ.lattice (Φ.isToricCone σ.2) (Φ.rayEquiv σ ρ) = Φ.rayGenerator ρ.1 := by
-  rw [rayEquiv_apply, Φ.primitiveGenerator_toToricRay σ ρ.1 ρ.2]
+    primitiveGenerator Φ.lattice (Φ.isToricCone σ.property) (Φ.rayEquiv σ ρ) =
+        Φ.rayGenerator ρ.val := by
+  rw [rayEquiv_apply, Φ.primitiveGenerator_toToricRay σ ρ.val ρ.property]
 
 /-- Every cone `σ` of a fan `Φ` is the pointed cone hull of `{i (Φ.rayGenerator ρ) | ρ ≤ σ}`. -/
 theorem hull_rayGenerator_eq_cone (Φ : Fan i) (σ : Φ.cones) :
-    PointedCone.hull ℝ ((i ∘ Φ.rayGenerator) '' {ρ : Φ.Ray | ρ.toCone ≤ σ}) = σ.1 := by
-  conv_rhs => rw [← (Φ.isToricCone σ.2).hull_primitiveGenerator Φ.lattice]
+    PointedCone.hull ℝ ((i ∘ Φ.rayGenerator) '' {ρ : Φ.Ray | ρ.toCone ≤ σ}) = σ.val := by
+  conv_rhs => rw [← (Φ.isToricCone σ.property).hull_primitiveGenerator Φ.lattice]
   congr 1; ext x
   simp only [Set.mem_image, Set.mem_ofPred_eq, Function.comp_apply, Set.mem_range]
   refine ⟨fun ⟨ρ, hρ, hx⟩ ↦ ⟨Φ.rayGenerator ρ,
     ⟨ρ.toToricRay Φ σ hρ, Φ.primitiveGenerator_toToricRay σ ρ hρ⟩, hx⟩, ?_⟩
   rintro ⟨_, ⟨ν, rfl⟩, rfl⟩
   let ρ := (Φ.rayEquiv σ).symm ν
-  exact ⟨ρ.1, ρ.2, by rw [← Φ.primitiveGenerator_rayEquiv σ ρ, Equiv.apply_symm_apply]⟩
+  exact ⟨ρ.val, ρ.property, by rw [← Φ.primitiveGenerator_rayEquiv σ ρ, Equiv.apply_symm_apply]⟩
 
 /-! ### 2. Torus-invariant Weil divisors, principal divisors, and class group -/
 
@@ -247,9 +251,9 @@ theorem span_range_rayGenerator_eq_span_support (Φ : Fan i) :
     Submodule.span ℝ (Set.range (i ∘ Φ.rayGenerator)) = Submodule.span ℝ Φ.support := by
   refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 fun x hx ↦ ?_)
   · rintro _ ⟨ρ, rfl⟩
-    exact Submodule.subset_span (Φ.subset_support ρ.toCone.2 (Φ.rayGenerator_mem ρ))
+    exact Submodule.subset_span (Φ.subset_support ρ.toCone.property (Φ.rayGenerator_mem ρ))
   · obtain ⟨σ, hσ, hxσ⟩ := Φ.mem_support.1 hx
-    have hx' : x ∈ (⟨σ, hσ⟩ : Φ.cones).1 := hxσ
+    have hx' : x ∈ (⟨σ, hσ⟩ : Φ.cones).val := hxσ
     rw [← Φ.hull_rayGenerator_eq_cone ⟨σ, hσ⟩] at hx'
     exact Submodule.span_mono (Set.image_subset_range _ _) (PointedCone.hull_le_span ℝ _ hx')
 
@@ -341,20 +345,20 @@ theorem characterDivisorHom_injective_of_exists_span_eq_top (Φ : Fan i)
 /-- A torus-invariant Weil divisor `D` on `Φ` is *Cartier* when on every cone `σ ∈ Φ.cones` some
 character `m : N →+ ℤ` satisfies `m (Φ.rayGenerator ρ) = -D ρ` for all `ρ : Φ.Ray` with `ρ ≤ σ`. -/
 def IsCartierDivisor (Φ : Fan i) (D : Φ.ToricWeilDivisor) : Prop :=
-  ∀ σ ∈ Φ.cones, ∃ m : N →+ ℤ, ∀ ρ : Φ.Ray, ρ.toCone.1 ≤ σ → m (Φ.rayGenerator ρ) = -D ρ
+  ∀ σ ∈ Φ.cones, ∃ m : N →+ ℤ, ∀ ρ : Φ.Ray, ρ.toCone.val ≤ σ → m (Φ.rayGenerator ρ) = -D ρ
 
 /-- Characterization of `Φ.IsCartierDivisor D` via local characters on every cone of `Φ`. -/
 @[grind =]
 theorem isCartierDivisor_iff {Φ : Fan i} {D : Φ.ToricWeilDivisor} :
     Φ.IsCartierDivisor D ↔
-      ∀ σ ∈ Φ.cones, ∃ m : N →+ ℤ, ∀ ρ : Φ.Ray, ρ.toCone.1 ≤ σ → m (Φ.rayGenerator ρ) = -D ρ :=
+      ∀ σ ∈ Φ.cones, ∃ m : N →+ ℤ, ∀ ρ : Φ.Ray, ρ.toCone.val ≤ σ → m (Φ.rayGenerator ρ) = -D ρ :=
   (Iff.rfl)
 
 /-- Unpacks Cartier data for `D` on a bundled fan cone `σ : Φ.cones`. -/
 theorem IsCartierDivisor.exists_character {Φ : Fan i} {D : Φ.ToricWeilDivisor}
     (hD : Φ.IsCartierDivisor D) (σ : Φ.cones) :
     ∃ m : N →+ ℤ, ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m (Φ.rayGenerator ρ) = -D ρ :=
-  hD σ.1 σ.2
+  hD σ.val σ.property
 
 /-- The zero torus-invariant Weil divisor is Cartier. -/
 @[simp]
@@ -455,7 +459,7 @@ noncomputable def picardToClassHom (Φ : Fan i) : Φ.CartierPicardGroup →+ Φ.
 /-- Evaluating `Φ.picardToClassHom` on `Φ.mkPicardGroup D` yields `Φ.mkClassGroup D.1`. -/
 @[simp, grind =]
 theorem picardToClassHom_mkPicardGroup (Φ : Fan i) (D : Φ.cartierSubgroup) :
-    Φ.picardToClassHom (Φ.mkPicardGroup D) = Φ.mkClassGroup D.1 := (rfl)
+    Φ.picardToClassHom (Φ.mkPicardGroup D) = Φ.mkClassGroup D.val := (rfl)
 
 /-- The canonical homomorphism `picardToClassHom : Pic(Φ) →+ Cl(Φ)` is injective. -/
 theorem picardToClassHom_injective (Φ : Fan i) : Function.Injective Φ.picardToClassHom := by
@@ -476,7 +480,7 @@ end Divisors
 section Witnesses
 
 private theorem nonempty_ray_affineRayFan : Nonempty affineRayFan.Ray := by
-  have hne : affineRayFanMaxCone.1 ≠ ⊥ := fun hbot ↦ by
+  have hne : affineRayFanMaxCone.val ≠ ⊥ := fun hbot ↦ by
     have hmem : (1 : Fin 1 → ℝ) ∈ affineRayCone := by simp
     rw [← coe_affineRayFanMaxCone, hbot, Submodule.mem_bot] at hmem
     have h0 := congrFun hmem 0; norm_num at h0
@@ -484,17 +488,17 @@ private theorem nonempty_ray_affineRayFan : Nonempty affineRayFan.Ray := by
 
 private theorem rayGenerator_affineRayFan_eq_one (ρ : affineRayFan.Ray) :
     affineRayFan.rayGenerator ρ = 1 := by
-  have h1mem : ((Int.castAddHom ℝ).compLeft (Fin 1)) (1 : Fin 1 → ℤ) ∈ ρ.toCone.1 := by
+  have h1mem : ((Int.castAddHom ℝ).compLeft (Fin 1)) (1 : Fin 1 → ℤ) ∈ ρ.toCone.val := by
     set x := ((Int.castAddHom ℝ).compLeft (Fin 1)) (affineRayFan.rayGenerator ρ)
-    have hx : x ∈ ρ.toCone.1 := affineRayFan.rayGenerator_mem ρ
+    have hx : x ∈ ρ.toCone.val := affineRayFan.rayGenerator_mem ρ
     have hx0 : 0 < x 0 := lt_of_le_of_ne
-      ((mem_affineRayCone_iff x).1 ((mem_affineRayFan_cones.1 ρ.toCone.2).le hx))
+      ((mem_affineRayCone_iff x).1 ((mem_affineRayFan_cones.1 ρ.toCone.property).le hx))
       fun h0 ↦ affineRayFan.map_rayGenerator_ne_zero ρ
         (by ext j; rw [Subsingleton.elim j 0]; exact h0.symm)
     have h1eq : (x 0)⁻¹ • x = 1 := by
       ext j; simp [Subsingleton.elim j 0, inv_mul_cancel₀ hx0.ne']
     rw [intCast_finOne_one, ← h1eq]
-    exact ρ.toCone.1.smul_mem (inv_nonneg.2 hx0.le) hx
+    exact ρ.toCone.val.smul_mem (inv_nonneg.2 hx0.le) hx
   rw [affineRayFan.rayGenerator_def]
   exact (IsPrimitiveGenerator.eq_primitiveGenerator (v := 1)
     (ρ := ρ.toToricRay affineRayFan ρ.toCone le_rfl)
@@ -502,7 +506,7 @@ private theorem rayGenerator_affineRayFan_eq_one (ρ : affineRayFan.Ray) :
       change _ ∈ (ρ.toToricRay affineRayFan ρ.toCone le_rfl).toPointedCone
       rwa [Ray.toPointedCone_toToricRay],
       by simpa only [basisFun_finOne_eq_one] using (Pi.basisFun ℤ (Fin 1)).isPrimitive 0⟩)
-    affineRayFan.lattice (affineRayFan.isToricCone ρ.toCone.2)).symm
+    affineRayFan.lattice (affineRayFan.isToricCone ρ.toCone.property)).symm
 
 /-- Positive witness: `affineRayFan` carries a nonzero effective (and Cartier) Weil divisor. -/
 theorem exists_isEffectiveWeilDivisor_affineRayFan :
@@ -538,7 +542,7 @@ theorem exists_not_isCartierDivisor :
   let σMax : Φ.cones := ⟨quadricCone, (mem_ofCone_cones hi hσ).2 (PointedCone.IsFaceOf.refl _)⟩
   let r (k : Fin 2) : Φ.Ray := Ray.ofToricRay Φ σMax (quadricToricRayEquiv.symm k)
   have hgen (k : Fin 2) : Φ.rayGenerator (r k) = quadricGensZ k := by
-    have hEq : ((Φ.rayEquiv σMax).symm (quadricToricRayEquiv.symm k)).1 = r k :=
+    have hEq : ((Φ.rayEquiv σMax).symm (quadricToricRayEquiv.symm k)).val = r k :=
       congrArg Subtype.val (Φ.rayEquiv_symm_apply σMax _)
     rw [← hEq, ← Φ.primitiveGenerator_rayEquiv σMax, Equiv.apply_symm_apply,
       primitiveGenerator_quadricCone, Equiv.apply_symm_apply]
@@ -547,7 +551,7 @@ theorem exists_not_isCartierDivisor :
     rw [quadricGensZ_zero, quadricGensZ_one] at h1
     norm_num at h1
   refine ⟨Φ, Φ.primeWeilDivisor (r 0), fun hCart ↦ ?_⟩
-  obtain ⟨m, hm⟩ := hCart σMax.1 σMax.2
+  obtain ⟨m, hm⟩ := hCart σMax.val σMax.property
   have hm0 := hm (r 0) (Ray.toCone_ofToricRay_le Φ σMax _)
   have hm1 := hm (r 1) (Ray.toCone_ofToricRay_le Φ σMax _)
   rw [hgen 0, quadricGensZ_zero, Φ.primeWeilDivisor_self] at hm0
@@ -560,7 +564,7 @@ theorem exists_not_isCartierDivisor :
 theorem characterDivisorHom_affineRayFan_injective :
     Function.Injective affineRayFan.characterDivisorHom := by
   refine affineRayFan.characterDivisorHom_injective_of_exists_span_eq_top
-    ⟨affineRayCone, affineRayFanMaxCone.2, eq_top_iff.2 fun x _ ↦ ?_⟩
+    ⟨affineRayCone, affineRayFanMaxCone.property, eq_top_iff.2 fun x _ ↦ ?_⟩
   have h1 : (1 : Fin 1 → ℝ) ∈ Submodule.span ℝ (affineRayCone : Set (Fin 1 → ℝ)) :=
     Submodule.subset_span (by simp)
   have hx : x = x 0 • (1 : Fin 1 → ℝ) := by ext j; simp [Subsingleton.elim j 0]
@@ -576,8 +580,8 @@ theorem not_characterDivisorHom_ofCone_bot_injective :
   let m : (Fin 1 → ℤ) →+ ℤ := (LinearMap.proj (R := ℤ) (0 : Fin 1)).toAddMonoidHom
   have hdiv : Φ.characterDivisorHom m = Φ.characterDivisorHom 0 := by
     ext ρ
-    have hle : ρ.toCone.1 ≤ ⊥ := (mem_ofCone_cones (isIntegralLattice_intCast 1)
-      (isToricCone_bot ((Int.castAddHom ℝ).compLeft (Fin 1)))).1 ρ.toCone.2 |>.le
+    have hle : ρ.toCone.val ≤ ⊥ := (mem_ofCone_cones (isIntegralLattice_intCast 1)
+      (isToricCone_bot ((Int.castAddHom ℝ).compLeft (Fin 1)))).1 ρ.toCone.property |>.le
     exact absurd (le_bot_iff.1 hle) ρ.toCone_ne_bot
   have hm0 := DFunLike.congr_fun (hinj hdiv) 1
   norm_num [m] at hm0

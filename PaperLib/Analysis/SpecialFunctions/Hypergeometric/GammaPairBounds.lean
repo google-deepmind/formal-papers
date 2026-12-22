@@ -6,8 +6,10 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Order
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
 
 /-!
@@ -34,6 +36,11 @@ gamma pair `Complex.complexPairGamma` and its `|n|`-normalized holomorphic varia
   `Complex.exists_norm_complexPairGamma_pair_vertical_le`: lower-half-plane and vertical-side
   contour closure bounds for
   `complexPairGamma (a + z) (u + y) * complexPairGamma (a - z) (u - y)`.
+
+## References
+
+* Erdal Catak, Mustafa Mullahasanoglu, *More solutions to the decoration transformation*,
+  arXiv:2509.11842 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -300,10 +307,12 @@ private lemma abs_log_norm_Gamma_sub_stirling_le_of_re_pos {z : ℂ} (hz : 0 < z
     |Real.log ‖Gamma z‖ - ((z.re - 1 / 2) * Real.log ‖z‖ - z.im * z.arg - z.re +
       Real.log (2 * Real.pi) / 2)| ≤ 2 / ‖z‖ := by
   have hz0 : z ≠ 0 := fun h ↦ by simp [h] at hz
-  have harg : |z.arg| ≤ Real.pi - Real.pi / 2 := by
-    linarith [(abs_arg_lt_pi_div_two_iff.mpr (Or.inl hz)).le]
-  simpa [Real.cos_pi_div_two] using TauCeti.abs_log_norm_Gamma_sub_stirling_le
-    (half_pos Real.pi_pos) (half_lt_self Real.pi_pos) harg hz0
+  have hnorm : 0 < ‖z‖ := norm_pos_iff.mpr hz0
+  rw [← TauCeti.stirlingRemainder_re (Or.inl hz)]
+  calc |(TauCeti.stirlingRemainder z).re|
+      ≤ ‖TauCeti.stirlingRemainder z‖ := abs_re_le_norm _
+    _ ≤ 1 / (6 * ‖z‖) := (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hz.le hz0).le
+    _ ≤ 2 / ‖z‖ := by rw [div_le_div_iff₀ (by positivity) hnorm]; linarith
 
 private lemma abs_log_norm_add_sub_log_norm_le {s c : ℂ} (hs : 0 < ‖s‖)
     (hcs : ‖c‖ ≤ ‖s‖ / 2) :
@@ -834,7 +843,7 @@ theorem exists_norm_complexPairGammaPos_2d_le (R : ℝ) (hR : 0 ≤ R) (ε : ℝ
     fun n _ ↦ exists_norm_complexPairGammaPos_compact_single R lo hi (R + 2) n
       (fun _ hy ↦ by linarith [abs_nonneg (n : ℝ), hy.2])
   choose Cf hCf_pos hCf using hfin
-  set S₃ : Finset ℝ := insert 1 (F.attach.image fun n ↦ Cf n.1 n.2)
+  set S₃ : Finset ℝ := insert 1 (F.attach.image fun n ↦ Cf n.val n.property)
   set C₃ : ℝ := S₃.max' (Finset.insert_nonempty _ _)
   have hC₃ : 0 < C₃ := lt_of_lt_of_le one_pos (Finset.le_max' S₃ 1 (Finset.mem_insert_self _ _))
   refine ⟨max (max C₁ C₂) C₃, by positivity, ?_⟩
@@ -877,7 +886,7 @@ theorem exists_norm_complexPairGamma_2d_tail_le (R : ℝ) (hR : 0 ≤ R) (lo hi 
       (fun _ hy ↦ by
         linarith [le_trans hy.2 (le_abs_self hi), abs_nonneg lo, abs_nonneg hi])
   choose Cf hCf_pos hCf using hfin
-  set S₃ : Finset ℝ := insert 1 (F.attach.image fun n ↦ Cf n.1 n.2)
+  set S₃ : Finset ℝ := insert 1 (F.attach.image fun n ↦ Cf n.val n.property)
   set C₃ : ℝ := S₃.max' (Finset.insert_nonempty _ _)
   have hC₃ : 0 < C₃ := lt_of_lt_of_le one_pos (Finset.le_max' S₃ 1 (Finset.mem_insert_self _ _))
   refine ⟨max (max C₁ C₂) C₃, by positivity, R + 2, by linarith, ?_⟩

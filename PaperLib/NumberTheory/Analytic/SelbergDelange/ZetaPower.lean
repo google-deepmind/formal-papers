@@ -34,6 +34,11 @@ proves uniform Borel–Carathéodory polynomial growth bounds in the zero-free r
 - `AnalyticNumberTheory.exists_norm_zetaPow_le_of_pos`,
   `AnalyticNumberTheory.exists_norm_zetaOnePow_le_on_closedBall`: uniform Borel–Carathéodory
   growth bounds on the zero-free strip and near `s = 1`.
+
+## References
+
+* Nicolas Robles, *Heath-Brown identities for fractional powers of $ζ$*, arXiv:2608.07198 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -184,29 +189,29 @@ theorem isSimplyConnected_zetaZeroFreeDomain (c : ℝ) :
   let b : ℝ → ℝ := fun y ↦ 1 - c / (Real.log (|y| + 3) + 2)
   have hb : Continuous b := continuous_zetaZeroFreeBoundary c
   let e : zetaZeroFreeDomain c ≃ₜ ({z : ℂ | 0 < z.re} : Set ℂ) :=
-    { toFun := fun p ↦ ⟨((p.1.re - b p.1.im : ℝ) : ℂ) + (p.1.im : ℂ) * Complex.I, by
-        change 0 < (((p.1.re - b p.1.im : ℝ) : ℂ) + (p.1.im : ℂ) * Complex.I).re
-        simpa using sub_pos.mpr p.2⟩
-      invFun := fun q ↦ ⟨((q.1.re + b q.1.im : ℝ) : ℂ) + (q.1.im : ℂ) * Complex.I, by
-        change b (((q.1.re + b q.1.im : ℝ) : ℂ) + (q.1.im : ℂ) * Complex.I).im <
-          (((q.1.re + b q.1.im : ℝ) : ℂ) + (q.1.im : ℂ) * Complex.I).re
-        have hq : 0 < q.1.re := q.2; simpa using hq⟩
+    { toFun := fun p ↦ ⟨((p.val.re - b p.val.im : ℝ) : ℂ) + (p.val.im : ℂ) * Complex.I, by
+        change 0 < (((p.val.re - b p.val.im : ℝ) : ℂ) + (p.val.im : ℂ) * Complex.I).re
+        simpa using sub_pos.mpr p.property⟩
+      invFun := fun q ↦ ⟨((q.val.re + b q.val.im : ℝ) : ℂ) + (q.val.im : ℂ) * Complex.I, by
+        change b (((q.val.re + b q.val.im : ℝ) : ℂ) + (q.val.im : ℂ) * Complex.I).im <
+          (((q.val.re + b q.val.im : ℝ) : ℂ) + (q.val.im : ℂ) * Complex.I).re
+        have hq : 0 < q.val.re := q.property; simpa using hq⟩
       left_inv := fun p ↦ Subtype.ext (Complex.ext (by simp) (by simp))
       right_inv := fun q ↦ Subtype.ext (Complex.ext (by simp) (by simp))
       continuous_toFun := by
         refine Continuous.subtype_mk ?_ _
         have hre := Complex.continuous_re.comp
-          (continuous_subtype_val (p := (· ∈ zetaZeroFreeDomain c)))
+          (continuous_subtypeVal (p := (· ∈ zetaZeroFreeDomain c)))
         have him := Complex.continuous_im.comp
-          (continuous_subtype_val (p := (· ∈ zetaZeroFreeDomain c)))
+          (continuous_subtypeVal (p := (· ∈ zetaZeroFreeDomain c)))
         exact (Complex.continuous_ofReal.comp (hre.sub (hb.comp him))).add
           ((Complex.continuous_ofReal.comp him).mul continuous_const)
       continuous_invFun := by
         refine Continuous.subtype_mk ?_ _
         have hre := Complex.continuous_re.comp
-          (continuous_subtype_val (p := (· ∈ ({z : ℂ | 0 < z.re} : Set ℂ))))
+          (continuous_subtypeVal (p := (· ∈ ({z : ℂ | 0 < z.re} : Set ℂ))))
         have him := Complex.continuous_im.comp
-          (continuous_subtype_val (p := (· ∈ ({z : ℂ | 0 < z.re} : Set ℂ))))
+          (continuous_subtypeVal (p := (· ∈ ({z : ℂ | 0 < z.re} : Set ℂ))))
         exact (Complex.continuous_ofReal.comp (hre.add (hb.comp him))).add
           ((Complex.continuous_ofReal.comp him).mul continuous_const) }
   have : ContractibleSpace ({z : ℂ | 0 < z.re} : Set ℂ) :=
@@ -277,7 +282,6 @@ theorem logRiemannZeta₁_eq_add_log {s : ℂ} (hs : 1 < s.re) :
     logRiemannZeta₁ s = Complex.logRiemannZeta s + Complex.log (s - 1) := by
   let H : Set ℂ := {z : ℂ | 1 < z.re}
   let g : ℂ → ℂ := fun z ↦ Complex.logRiemannZeta z + Complex.log (z - 1)
-  have hHo : IsOpen H := isOpen_lt continuous_const Complex.continuous_re
   have hHsub : H ⊆ zetaZeroFreeDomain zetaZeroFreeConst := fun z hz ↦
     mem_zetaZeroFreeDomain_of_one_le_re zetaZeroFreeConst_pos (le_of_lt hz)
   have hgd : DifferentiableOn ℂ g H := by
@@ -301,11 +305,13 @@ theorem logRiemannZeta₁_eq_add_log {s : ℂ} (hs : 1 < s.re) :
       show Complex.exp (g 2) = riemannZeta₁ 2 from hgexp h2H,
       div_self (riemannZeta₁_ne_zero_of_mem_zetaZeroFreeDomain (hHsub h2H))]
   have hEqC : Set.EqOn logRiemannZeta₁ (fun z ↦ g z + C) H := by
-    refine TauCeti.eqOn_of_eqOn_exp_comp hHo (convex_halfSpace_re_gt 1).isPreconnected
-      (differentiableOn_logRiemannZeta₁.mono hHsub) (hgd.add_const C)
-      (fun z hz ↦ exp_logRiemannZeta₁ (hHsub hz)) (fun z hz ↦ ?_) h2H (by simp [C])
-    simp only [Function.comp_apply, Complex.exp_add, hCexp, mul_one]
-    exact hgexp hz
+    refine ContinuousOn.eqOn_of_eqOn_exp_comp
+      (differentiableOn_logRiemannZeta₁.mono hHsub).continuousOn
+      (hgd.add_const C).continuousOn (convex_halfSpace_re_gt 1).isPreconnected
+      (fun z hz ↦ ?_) h2H (by simp [C])
+    simp only [Function.comp_apply, Complex.exp_add, hCexp, mul_one,
+      exp_logRiemannZeta₁ (hHsub hz)]
+    exact (hgexp hz).symm
   have hCzero : C = 0 := by
     have hcont1 : ContinuousAt logRiemannZeta₁ 1 :=
       differentiableOn_logRiemannZeta₁.continuousOn.continuousAt

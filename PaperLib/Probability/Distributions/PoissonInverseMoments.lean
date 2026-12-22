@@ -46,6 +46,12 @@ inverse moments of `ProbabilityTheory.poissonMeasure r`:
 ## Formalization notes
 
 None.
+
+## References
+
+* Jonathan Rubin, Sahil Loomba, Nick S. Jones, *Limits of message passing for node
+  classification: How class-bottlenecks restrict signal-to-noise ratio*, arXiv:2508.17822 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

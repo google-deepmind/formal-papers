@@ -37,6 +37,11 @@ the regular opens of `ℚ` (`TopologicalSpace.Opens.regularOpensSublocale`).
   `TopologicalSpace.Opens.exists_lt_lt_regularOpensSublocale_rat`,
   `TopologicalSpace.Opens.instIsEmptyPTRegularOpensSublocaleRat`,
   `TopologicalSpace.Opens.not_isSpatial_regularOpensSublocale_rat`.
+
+## References
+
+* Partha Pratim Ghosh, *Internal Neighbourhood Structures III: Finite Sum of Subobjects*,
+  arXiv:2012.03125 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,7 +135,7 @@ variable {L : Type*} [CompleteLattice L]
 
 /-- `SetLike` structure identifying a bundled completely prime filter with its carrier set. -/
 instance instSetLike : SetLike (CompletelyPrimeFilter L) L where
-  coe F := F.toSubtype.1
+  coe F := F.toSubtype.val
   coe_injective F G h := by cases F; cases G; congr; exact Subtype.ext h
 
 /-- Partial order on `CompletelyPrimeFilter L` by set inclusion. -/
@@ -153,7 +158,7 @@ lemma ofSet_def (F : Set L) (hF : IsCompletelyPrimeFilter F) : ofSet F hF = ⟨�
 
 /-- Every bundled `CompletelyPrimeFilter L` satisfies `Order.IsCompletelyPrimeFilter`. -/
 lemma isCompletelyPrimeFilter (F : CompletelyPrimeFilter L) :
-    IsCompletelyPrimeFilter (F : Set L) := F.toSubtype.2
+    IsCompletelyPrimeFilter (F : Set L) := F.toSubtype.property
 
 @[simp] lemma top_mem (F : CompletelyPrimeFilter L) : (⊤ : L) ∈ F :=
   F.isCompletelyPrimeFilter.top_mem
@@ -189,13 +194,13 @@ private lemma isCompletelyPrimeFilter_Ici_fin_three {k : Fin 3} (hk : 0 < k) :
     fun x y hx hy ↦ Set.mem_Ici.mpr (le_inf hx hy),
     fun x y hx hxy ↦ Set.mem_Ici.mpr (le_trans hx hxy), fun S hS ↦ ?_⟩
   by_contra! h
-  let pred : Fin 3 := ⟨k.1 - 1, by omega⟩
+  let pred : Fin 3 := ⟨k.val - 1, by omega⟩
   have hle : sSup S ≤ pred := sSup_le fun s hs ↦ by
-    have hlt : s.1 < k.1 := Fin.lt_def.mp (lt_of_not_ge (h s hs))
+    have hlt : s.val < k.val := Fin.lt_def.mp (lt_of_not_ge (h s hs))
     exact Fin.le_iff_val_le_val.mpr (by dsimp [pred]; omega)
-  have hk_le : k.1 ≤ pred.1 := Fin.le_iff_val_le_val.mp (le_trans hS hle)
-  change k.1 ≤ k.1 - 1 at hk_le
-  have hk_pos : 0 < k.1 := Fin.lt_def.mp hk
+  have hk_le : k.val ≤ pred.val := Fin.le_iff_val_le_val.mp (le_trans hS hle)
+  change k.val ≤ k.val - 1 at hk_le
+  have hk_pos : 0 < k.val := Fin.lt_def.mp hk
   omega
 
 /-- On the nontrivial 3-element chain `Fin 3`, the principal filter `Set.Ici 1` is a completely
@@ -455,9 +460,10 @@ variable (L : Type*) [CompleteLattice L]
 of meet-prime elements `{p : L // InfPrime p}ᵒᵈ`. -/
 def orderIsoInfPrimeDual : PT L ≃o {p : L // InfPrime p}ᵒᵈ where
   toFun ξ := OrderDual.toDual ⟨ξ.primeElement, ξ.primeElement_infPrime⟩
-  invFun p := ofInfPrime (OrderDual.ofDual p).2
+  invFun p := ofInfPrime (OrderDual.ofDual p).property
   left_inv ξ := ξ.ofInfPrime_primeElement
-  right_inv p := OrderDual.ofDual.injective (Subtype.ext (primeElement_ofInfPrime p.ofDual.2))
+  right_inv p := OrderDual.ofDual.injective (Subtype.ext
+      (primeElement_ofInfPrime p.ofDual.property))
   map_rel_iff' := le_iff_primeElement_ge.symm
 
 /-- Order isomorphism between localic points `Locale.PT L` and bundled completely prime filters
@@ -485,7 +491,7 @@ lemma orderIsoCompletelyPrimeFilter_def :
     orderIsoInfPrimeDual L ξ = OrderDual.toDual ⟨ξ.primeElement, ξ.primeElement_infPrime⟩ := rfl
 
 @[simp] lemma orderIsoInfPrimeDual_symm_apply (p : {p : L // InfPrime p}ᵒᵈ) :
-    (orderIsoInfPrimeDual L).symm p = ofInfPrime (OrderDual.ofDual p).2 := rfl
+    (orderIsoInfPrimeDual L).symm p = ofInfPrime (OrderDual.ofDual p).property := rfl
 
 @[simp] lemma orderIsoCompletelyPrimeFilter_apply (ξ : PT L) :
     orderIsoCompletelyPrimeFilter L ξ = ξ.toCompletelyPrimeFilter := rfl
@@ -774,7 +780,7 @@ subsets of `ℚ` is atomless: every nonzero regular open strictly contains a non
 theorem exists_lt_lt_regularOpensSublocale_rat (b : regularOpensSublocale ℚ) (hb : ⊥ < b) :
     ∃ c : regularOpensSublocale ℚ, ⊥ < c ∧ c < b := by
   have hne : ((b : Opens ℚ) : Set ℚ).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro hemp
     apply hb.ne'
     ext1
@@ -802,7 +808,7 @@ theorem exists_lt_lt_regularOpensSublocale_rat (b : regularOpensSublocale ℚ) (
     rw [hval] at hm₁c
     exact Set.notMem_empty m₁ hm₁c
   · change V₁ᶜᶜ ≤ (b : Opens ℚ)
-    exact (compl_anti (compl_anti hV₁_le)).trans_eq (Sublocale.mem_booleanization_iff.mp b.2)
+    exact (compl_anti (compl_anti hV₁_le)).trans_eq (Sublocale.mem_booleanization_iff.mp b.property)
   · have hc_le_compl : (c : Opens ℚ) ≤ V₂ᶜ :=
       (compl_anti (compl_anti hdisj)).trans_eq (compl_compl_compl V₂)
     have hm₂V₂ : m₂ ∈ V₂ := ⟨hq₁m₂, hm₂u⟩

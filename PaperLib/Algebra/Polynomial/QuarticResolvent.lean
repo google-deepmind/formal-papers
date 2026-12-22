@@ -29,6 +29,12 @@ quadratics.
   `Polynomial.depressed_quartic_eq_mul_quadratics_of_ferrari_root`,
   `Polynomial.exists_ne_zero_eval_sq_ferrariResolventCubic_eq_zero`,
   `Polynomial.exists_depressed_quartic_eq_mul_monic_quadratics`
+
+## References
+
+* Avinash Khare, Ayhan Duzgun, Avadh Saxena, *Explicit Kink Solutions in Several One-Parameter
+  Family of Higher Order Field Theory Models*, arXiv:2103.05145 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

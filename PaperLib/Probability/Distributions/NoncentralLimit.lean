@@ -72,6 +72,12 @@ normal approximations for `TauCeti.Probability.noncentralChiSquaredMeasure`:
 * `ProbabilityTheory.tendsto_cdf_noncentralChiSquared_sub_gaussianReal`
 * `ProbabilityTheory.exists_nontrivial_noncentralChiSquared_limit_witness`
 * `ProbabilityTheory.not_tendsto_noncentralChiSquaredStd_const`
+
+## References
+
+* Konstantinos Ntontin, Symeon Chatzinotas, *A Tight Channel-Capacity Lower Bound for the
+  Simultaneous Wireless Information and Power Transfer Integrated Receiver*, arXiv:2604.18986
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -643,22 +649,21 @@ theorem tendstoInDistribution_hasLaw_noncentralChiSquaredStd
   have hbase := tendsto_probabilityMeasure_noncentralChiSquaredStd_seq hk hlim
   refine ⟨fun n ↦ (measurable_noncentralChiSquaredStd (k n) (l n)).comp_aemeasurable
     (hX n).aemeasurable, hZ.aemeasurable, ?_⟩
-  have hmap1 : (fun n ↦ (⟨(P n).map (fun ω ↦ noncentralChiSquaredStd (k n) (l n) (X n ω)),
-      inferInstance⟩ : ProbabilityMeasure ℝ)) =
+  have hmap1 : (fun n ↦
+      ((P n).map (fun ω ↦ noncentralChiSquaredStd (k n) (l n) (X n ω))).toProbabilityMeasure) =
       fun n ↦ @Measure.toProbabilityMeasure ℝ _
         ((noncentralChiSquaredMeasure (k n) (l n)).map (noncentralChiSquaredStd (k n) (l n)))
         (isProbabilityMeasure_map_noncentralChiSquaredStd (hk n) (l n)) := by
     funext n
     apply ProbabilityMeasure.toMeasure_injective
-    simp only [ProbabilityMeasure.coe_mk, Measure.coe_toProbabilityMeasure]
+    simp only [Measure.coe_toProbabilityMeasure]
     change (P n).map (noncentralChiSquaredStd (k n) (l n) ∘ X n) = _
     rw [← AEMeasurable.map_map_of_aemeasurable
       (measurable_noncentralChiSquaredStd (k n) (l n)).aemeasurable (hX n).aemeasurable,
       (hX n).map_eq]
-  have hmap2 : (⟨P'.map Z, inferInstance⟩ : ProbabilityMeasure ℝ) =
-      (gaussianReal 0 1).toProbabilityMeasure := by
+  have hmap2 : (P'.map Z).toProbabilityMeasure = (gaussianReal 0 1).toProbabilityMeasure := by
     apply ProbabilityMeasure.toMeasure_injective
-    exact hZ.map_eq
+    simpa only [Measure.coe_toProbabilityMeasure] using hZ.map_eq
   rw [hmap1, hmap2]
   exact hbase
 

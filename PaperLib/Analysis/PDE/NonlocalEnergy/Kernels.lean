@@ -49,6 +49,12 @@ product space $E$ ($d = \mathrm{dim}_{\mathbb{R}}(E)$):
   `NonlocalPDE.constDiffKernel1D_nonneg`, `NonlocalPDE.constDiffKernel1D_le`,
   `NonlocalPDE.isNonlocalDiffKernel_constDiffKernel1D`,
   `NonlocalPDE.isNonlocalConvKernel_constConvKernel1D`.
+
+## References
+
+* Yu Leng, Xiaochuan Tian, Leszek Demkowicz, Hector Gomez, John T. Foster, *A Petrov-Galerkin
+  method for nonlocal convection-dominated diffusion problems*, arXiv:2107.07080 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -470,7 +476,7 @@ private theorem measurable_indicator_antitoneOn {γ : ℝ → ℝ} (hγ : Antito
   have hS_meas : MeasurableSet S := by
     by_cases hS_empty : S = ∅
     · rw [hS_empty]; exact MeasurableSet.empty
-    · have hS_ne : S.Nonempty := Set.nonempty_iff_ne_empty.mpr hS_empty
+    · have hS_ne : S.Nonempty := Set.ne_empty_iff_nonempty.mp hS_empty
       have hS_bdd : BddBelow S := ⟨0, fun _ hr ↦ hr.1.1⟩
       set a : ℝ := sInf S
       have ha_ge0 : 0 ≤ a := le_csInf hS_ne fun _ hr ↦ hr.1.1

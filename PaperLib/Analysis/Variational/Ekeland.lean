@@ -935,10 +935,11 @@ theorem exists_caristi_map_without_fixedPoint_Ioo :
     ∃ (ψ : Ioo (0 : ℝ) 1 → ℝ) (T : Ioo (0 : ℝ) 1 → Ioo (0 : ℝ) 1),
       LowerSemicontinuous ψ ∧ (∀ x, 0 ≤ ψ x) ∧
         (∀ x, dist x (T x) ≤ ψ x - ψ (T x)) ∧ ∀ x, T x ≠ x := by
-  refine ⟨fun x ↦ (x : ℝ), fun x ↦ ⟨(x : ℝ) / 2, by constructor <;> linarith [x.2.1, x.2.2]⟩,
-    continuous_subtype_val.lowerSemicontinuous, fun x ↦ x.2.1.le, fun x ↦ ?_, fun x hx ↦ ?_⟩
-  · rw [Subtype.dist_eq, Real.dist_eq]; exact (abs_of_pos (by linarith [x.2.1])).le
-  · have hval : (x : ℝ) / 2 = (x : ℝ) := Subtype.ext_iff.mp hx; linarith [x.2.1]
+  refine ⟨fun x ↦ (x : ℝ), fun x ↦ ⟨(x : ℝ) / 2, by constructor <;> linarith [x.property.1,
+    x.property.2]⟩,
+    continuous_subtypeVal.lowerSemicontinuous, fun x ↦ x.property.1.le, fun x ↦ ?_, fun x hx ↦ ?_⟩
+  · rw [Subtype.dist_eq, Real.dist_eq]; exact (abs_of_pos (by linarith [x.property.1])).le
+  · have hval : (x : ℝ) / 2 = (x : ℝ) := Subtype.ext_iff.mp hx; linarith [x.property.1]
 
 /-- **Incomplete-space Ekeland counterexample.** On `Set.Ioo (0 : ℝ) 1`, `φ x = x` (`1`-Lipschitz
 and nonnegative) admits no Ekeland point for any slope `ε ∈ Set.Ioo 0 1`. -/
@@ -947,18 +948,18 @@ theorem not_exists_ekeland_point_Ioo {ε : ℝ} (hε : ε ∈ Ioo (0 : ℝ) 1) :
       (∀ x : Ioo (0 : ℝ) 1, 0 ≤ (x : ℝ)) ∧
       ¬ ∃ y : Ioo (0 : ℝ) 1, ∀ z : Ioo (0 : ℝ) 1, z ≠ y →
         (y : ℝ) < (z : ℝ) + ε * dist z y := by
-  refine ⟨LipschitzWith.subtype_val _, fun x ↦ x.2.1.le, ?_⟩
+  refine ⟨LipschitzWith.subtypeVal _, fun x ↦ x.property.1.le, ?_⟩
   rintro ⟨y, hy⟩
-  let z : Ioo (0 : ℝ) 1 := ⟨(y : ℝ) / 2, by constructor <;> linarith [y.2.1, y.2.2]⟩
+  let z : Ioo (0 : ℝ) 1 := ⟨(y : ℝ) / 2, by constructor <;> linarith [y.property.1, y.property.2]⟩
   have hzy : z ≠ y := by
-    intro heq; have hval : (y : ℝ) / 2 = (y : ℝ) := Subtype.ext_iff.mp heq; linarith [y.2.1]
+    intro heq; have hval : (y : ℝ) / 2 = (y : ℝ) := Subtype.ext_iff.mp heq; linarith [y.property.1]
   have hlt := hy z hzy
   rw [Subtype.dist_eq, Real.dist_eq] at hlt
   have habs : |(y : ℝ) / 2 - (y : ℝ)| = (y : ℝ) / 2 := by
     rw [show (y : ℝ) / 2 - (y : ℝ) = -((y : ℝ) / 2) by ring, abs_neg,
-      abs_of_pos (half_pos y.2.1)]
+      abs_of_pos (half_pos y.property.1)]
   change (y : ℝ) < (y : ℝ) / 2 + ε * |(y : ℝ) / 2 - (y : ℝ)| at hlt
-  rw [habs] at hlt; nlinarith [y.2.1, hε.2]
+  rw [habs] at hlt; nlinarith [y.property.1, hε.2]
 
 /-- Witness that `Set.Ioo (0 : ℝ) 1` is a nontrivial incomplete metric space, deduced directly from
 the Weston--Sullivan characterization `TauCeti.completeSpace_iff_caristi`. -/

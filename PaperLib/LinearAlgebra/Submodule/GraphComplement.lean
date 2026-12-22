@@ -3,7 +3,8 @@ module
 public import Mathlib.Algebra.Ring.Rat
 public import Mathlib.LinearAlgebra.Projection
 
-import TauCeti.LinearAlgebra.Submodule.Prod
+import TauCeti.LinearAlgebra.Submodule.Prod.Basic
+import TauCeti.LinearAlgebra.Submodule.Prod.Index
 
 /-!
 # Graphs of Linear Maps and Complements in Product Modules
@@ -247,7 +248,7 @@ theorem mk_linearMapOfIsComplSnd_mem {G : Submodule R (M × N)}
   have hn : (e.symm m : M × N).2 = G.linearMapOfIsComplSnd hG m := rfl
   have hpair : ((e.symm m : G) : M × N) = (m, G.linearMapOfIsComplSnd hG m) :=
     Prod.ext hm hn
-  exact hpair ▸ (e.symm m).2
+  exact hpair ▸ (e.symm m).property
 
 /-- Membership in a complement `G` of `Submodule.snd R M N` is equivalent to lying on the graph of
 `G.linearMapOfIsComplSnd hG`. -/
@@ -297,9 +298,9 @@ noncomputable def linearMapEquivIsComplSnd (R M N : Type*) [Ring R] [AddCommGrou
     [AddCommGroup N] [Module R M] [Module R N] :
     (M →ₗ[R] N) ≃ {G : Submodule R (M × N) // IsCompl G (Submodule.snd R M N)} where
   toFun f := ⟨f.graph, f.isCompl_graph_snd⟩
-  invFun G := G.1.linearMapOfIsComplSnd G.2
+  invFun G := G.val.linearMapOfIsComplSnd G.property
   left_inv f := linearMapOfIsComplSnd_graph f f.isCompl_graph_snd
-  right_inv G := Subtype.ext (graph_linearMapOfIsComplSnd G.2)
+  right_inv G := Subtype.ext (graph_linearMapOfIsComplSnd G.property)
 
 /-- Explicit evaluation of `Submodule.linearMapEquivIsComplSnd` on a linear map `f`. -/
 theorem linearMapEquivIsComplSnd_def {R M N : Type*} [Ring R] [AddCommGroup M]
@@ -320,7 +321,7 @@ theorem coe_linearMapEquivIsComplSnd_apply {R M N : Type*} [Ring R] [AddCommGrou
 theorem linearMapEquivIsComplSnd_symm_apply {R M N : Type*} [Ring R] [AddCommGroup M]
     [AddCommGroup N] [Module R M] [Module R N]
     (G : {G : Submodule R (M × N) // IsCompl G (Submodule.snd R M N)}) :
-    (linearMapEquivIsComplSnd R M N).symm G = G.1.linearMapOfIsComplSnd G.2 := by
+    (linearMapEquivIsComplSnd R M N).symm G = G.val.linearMapOfIsComplSnd G.property := by
   rfl
 
 end Submodule

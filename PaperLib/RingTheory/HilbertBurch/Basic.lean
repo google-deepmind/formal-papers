@@ -250,9 +250,10 @@ private lemma exists_succAbove_comp_perm_of_inj {r : Fin n → Fin (n + 1)}
     simpa [Finset.coe_image] using congrArg (↑· : Finset (Fin (n + 1)) → Set (Fin (n + 1))) himg
   let ek := Equiv.ofInjective k.succAbove (Fin.strictMono_succAbove k).injective
   let esub : Set.range r ≃ Set.range k.succAbove :=
-    ⟨fun y ↦ ⟨y.1, hrange ▸ y.2⟩, fun y ↦ ⟨y.1, hrange.symm ▸ y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun y ↦ ⟨y.val, hrange ▸ y.property⟩, fun y ↦ ⟨y.val, hrange.symm ▸ y.property⟩, fun _ ↦ rfl,
+        fun _ ↦ rfl⟩
   refine ⟨k, (Equiv.ofInjective r hr).trans (esub.trans ek.symm), funext fun j ↦ ?_⟩
-  change r j = (ek (ek.symm (esub (Equiv.ofInjective r hr j)))).1; rw [ek.apply_symm_apply]; rfl
+  change r j = (ek (ek.symm (esub (Equiv.ofInjective r hr j)))).val; rw [ek.apply_symm_apply]; rfl
 
 /-- **Minor-ideal identification.**
 `(LinearMap.range A.mulVecLin).minorsIdeal n = Ideal.span (Set.range A.signedMaximalMinor)`. -/
@@ -299,7 +300,7 @@ theorem mccoy_col_signedMaximalMinor_tfae (A : Matrix (Fin (n + 1)) (Fin n) R) :
   tfae_have 1 ↔ 2 := htfae.out 1 2
   tfae_have 1 ↔ 3 := A.mulVecLin_injective_iff_annihilator_span_signedMaximalMinor_eq_bot
   tfae_have 3 ↔ 4 := by
-    simp only [eq_bot_iff, IsConcreteLE.le_iff, Ideal.mem_bot,
+    simp only [eq_bot_iff, le_iff_mem_imp_mem, Ideal.mem_bot,
       Submodule.mem_annihilator_span (Set.range A.signedMaximalMinor), Subtype.forall,
       Set.mem_range, forall_exists_index, forall_apply_eq_imp_iff, smul_eq_mul]
   tfae_finish

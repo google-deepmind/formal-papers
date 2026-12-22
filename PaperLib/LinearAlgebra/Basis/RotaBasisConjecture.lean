@@ -13,18 +13,18 @@ module formulations of Rota's Basis Conjecture (`Module.RotaBasisConjectureOn`,
 column-lattice identifications, determinantal criteria, low-order unconditional cases ($|\alpha| \le
 1$ over semirings and $n = 2$ over fields), and the integral counterexample on $\mathbb{Z}^2$:
 
-1. **Basis families and transport** (`\label{def:la-basis-family-rota}`,
-   `\label{lem:la-basis-family-det-iff}`):
+1. **Basis families and transport** (
+ ):
    over any semiring $R$ and left $R$-module $V$, `Module.IsBasisFamily R v` characterizes linearly
-   independent spanning families $v : \alpha \to V$, reconstructs bundled bases via
+   independent spanning families $v: \alpha \to V$, reconstructs bundled bases via
    `Module.IsBasisFamily.toBasis`, identifies basis families with underlying families of bundled
    bases (`Module.isBasisFamily_iff_exists_basis`), and proves two-way invariance under linear
    equivalences (`Module.isBasisFamily_map_iff`) and index bijections
    (`Module.isBasisFamily_comp_equiv_iff`), together with nontrivial positive and negative
    witnesses (`Module.isBasisFamily_piBasisFun`, `Module.isBasisFamily_piBasisFun_fin_two_rat`,
    `Module.not_isBasisFamily_zero`).
-2. **Coordinate column families and determinantal criteria** (`\label{def:la-basis-family-rota}`,
-   `\label{lem:la-basis-family-det-iff}`): relative to a finite reference basis $e$,
+2. **Coordinate column families and determinantal criteria** (
+ ): relative to a finite reference basis $e$,
    `Module.Basis.vecOfMatrix e M` reconstructs the column vector family of $M$ with coordinate
    and expansion formulas `Module.Basis.repr_vecOfMatrix` and `Module.Basis.vecOfMatrix_eq_sum`;
    over a commutative semiring, its coordinate matrix is $M$ (`Module.Basis.toMatrix_vecOfMatrix`)
@@ -36,7 +36,7 @@ column-lattice identifications, determinantal criteria, low-order unconditional 
    `Module.Basis.toMatrix_basisOfIsUnitDet`, `Module.Basis.det_vecOfMatrix`, and
    `Module.Basis.det_basisOfIsUnitDet`.
 3. **Rota's Basis Conjecture: invariance, low orders, and integral failure**
-   (`\label{def:la-basis-family-rota}`, `\label{thm:la-basis-rota-low-order}`): formulates Rota's
+: formulates Rota's
    Basis Conjecture on an index type (`Module.RotaBasisConjectureOn`), at finite order $n$
    (`Module.RotaBasisConjectureFor`), and across all finite orders over a field
    (`Module.RotaBasisConjecture`); proves equivalence invariance

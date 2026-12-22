@@ -11,7 +11,14 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import TauCeti.Analysis.Calculus.RealCharts
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Archimedean
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.ExponentialMellin
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Integrability
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.MellinShift
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.RealFactor
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
@@ -50,6 +57,11 @@ and Products*, §9.22:
 - `Complex.mellin_exp_half_mul_whittakerW`, `Complex.whittakerW_ofReal_eq_mellinBarnes`,
   `Complex.whittakerW_neg_symm`, `Complex.kummerU_kummer_transform`: Mellin–Barnes
   representation and $\mu \mapsto -\mu$ parameter symmetry.
+
+## References
+
+* Gaetano Agazzotti, Jean-Philippe Aguilar, *Fast and explicit European option pricing under
+  tempered stable processes*, arXiv:2510.01211 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -269,12 +281,12 @@ theorem integral_Ioi_exp_neg_mul_cpow_add_cpow {lam x : ℝ} (hlam : 0 < lam) (h
       ∫ t in Ioi (0 : ℝ), exp (-((lam : ℂ) * x) * t) * (t : ℂ) ^ (-s₂ - 1) *
         (1 + (t : ℂ)) ^ ((-s₁ - s₂) - (-s₂) - 1) := by
     rw [← integral_const_mul]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
     dsimp [F]
     rw [show (x : ℂ) + ((x * t : ℝ) : ℂ) = (x : ℂ) * ((1 + t : ℝ) : ℂ) by push_cast; ring,
-      mul_cpow_ofReal_nonneg hx.le (by positivity),
+      ofReal_mul_cpow hx.le,
       show ((x * t : ℝ) : ℂ) = (x : ℂ) * (t : ℂ) by push_cast; rfl,
-      mul_cpow_ofReal_nonneg hx.le ht.le, cpow_add _ _ hx0,
+      ofReal_mul_cpow hx.le, cpow_add _ _ hx0,
       show ((1 + t : ℝ) : ℂ) = 1 + (t : ℂ) by push_cast; rfl,
       show exp (-(lam : ℂ) * ((x : ℂ) * (t : ℂ))) = exp (-((lam : ℂ) * x) * t) by congr 1; ring,
       show (-s₁ - s₂) - (-s₂) - 1 = -s₁ - 1 by ring]
@@ -287,7 +299,7 @@ theorem integral_Ioi_exp_neg_mul_cpow_add_cpow {lam x : ℝ} (hlam : 0 < lam) (h
     show -(1 + s₁ + s₂) / 2 - (s₂ - s₁) / 2 + 1 / 2 = -s₂ by ring,
     show 1 + 2 * (-(1 + s₁ + s₂) / 2) = -s₁ - s₂ by ring,
     show -(1 + s₁ + s₂) / 2 + 1 / 2 = -(s₁ + s₂) / 2 by ring,
-    mul_cpow_ofReal_nonneg hlam.le hx.le]
+    ofReal_mul_cpow hlam.le]
   have hlam_canc : (lam : ℂ) ^ ((s₁ + s₂) / 2) * (lam : ℂ) ^ (-(s₁ + s₂) / 2) = 1 := by
     rw [← cpow_add _ _ hlam0, show (s₁ + s₂) / 2 + -(s₁ + s₂) / 2 = 0 by ring, cpow_zero]
   have hx_comb : (x : ℂ) ^ (-(s₁ + s₂) / 2 - 1) * (x : ℂ) ^ (-(s₁ + s₂) / 2) =
@@ -384,7 +396,7 @@ namespace Complex
 private lemma ofReal_inv_cpow_eq_cpow_neg {r : ℝ} (hr : 0 < r) (w : ℂ) :
     ((r⁻¹ : ℝ) : ℂ) ^ w = (r : ℂ) ^ (-w) := by
   have h1 : ((r⁻¹ : ℝ) : ℂ) ^ w * (r : ℂ) ^ w = 1 := by
-    rw [← mul_cpow_ofReal_nonneg (inv_nonneg.mpr hr.le) hr.le, ← ofReal_mul,
+    rw [← ofReal_mul_cpow (inv_nonneg.mpr hr.le), ← ofReal_mul,
       inv_mul_cancel₀ hr.ne', ofReal_one, one_cpow]
   calc ((r⁻¹ : ℝ) : ℂ) ^ w = (((r⁻¹ : ℝ) : ℂ) ^ w * (r : ℂ) ^ w) * (r : ℂ) ^ (-w) := by
         rw [mul_assoc, ← cpow_add _ _ (ofReal_ne_zero.mpr hr.ne'), add_neg_cancel,
@@ -401,10 +413,10 @@ private lemma integral_Ioi_exp_neg_ofReal_mul_cpow {w : ℂ} (hw : 0 < w.re) {t 
   have hG_eq : ∫ r in Ioi (0 : ℝ), G (t * r) =
       (t : ℂ) ^ (w - 1) * ∫ r in Ioi (0 : ℝ), exp (-(t : ℂ) * r) * (r : ℂ) ^ (w - 1) := by
     rw [← integral_const_mul]
-    refine setIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
+    refine setIntegral_congr_fun measurableSet_Ioi fun r _ ↦ ?_
     dsimp [G]; rw [ofReal_exp, show ((-(t * r) : ℝ) : ℂ) = -(t : ℂ) * (r : ℂ) by push_cast; ring,
       show ((t * r : ℝ) : ℂ) = (t : ℂ) * (r : ℂ) by push_cast; rfl,
-      mul_cpow_ofReal_nonneg ht.le hr.le]; ring
+      ofReal_mul_cpow ht.le]; ring
   rw [hG_eq, show ∫ u in Ioi (0 : ℝ), G u = Gamma w from by
       rw [Gamma_eq_integral hw, GammaIntegral], Complex.real_smul] at hscale
   calc ∫ r in Ioi (0 : ℝ), exp (-(t : ℂ) * r) * (r : ℂ) ^ (w - 1)
@@ -432,7 +444,7 @@ private lemma integral_Ioi_cpow_mul_one_add_cpow {u v : ℂ} (hu : 0 < u.re) (hv
     have h1x_ne : ((1 - x : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr h1x.ne'
     have hdiv : ((x / (1 - x) : ℝ) : ℂ) ^ (u - 1) =
         (x : ℂ) ^ (u - 1) * ((1 - x : ℝ) : ℂ) ^ (1 - u) := by
-      rw [div_eq_mul_inv, ofReal_mul, mul_cpow_ofReal_nonneg hx0.le (inv_nonneg.mpr h1x.le),
+      rw [div_eq_mul_inv, ofReal_mul, ofReal_mul_cpow hx0.le,
         ofReal_inv_cpow_eq_cpow_neg h1x, show -(u - 1) = 1 - u by ring]
     have hbase : (1 + ((x / (1 - x) : ℝ) : ℂ)) ^ (-(u + v)) = ((1 - x : ℝ) : ℂ) ^ (u + v) := by
       rw [show 1 + ((x / (1 - x) : ℝ) : ℂ) = (((1 - x)⁻¹ : ℝ) : ℂ) from by

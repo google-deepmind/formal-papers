@@ -744,25 +744,26 @@ private lemma exists_injective_uniform_seq_of_forall_pos {F : Set (X → ℝ)} (
       fun x ↦ lt_of_lt_of_le (hflt x) (min_le_right _ _)⟩
   obtain ⟨p₀, hp₀, _⟩ := hmk 0 1 zero_lt_one
   have hstep : ∀ (n : ℕ) (q : {p : (X → ℝ) × ℝ // P n p}),
-      ∃ q' : {p : (X → ℝ) × ℝ // P (n + 1) p}, ∀ x : X, |q'.1.1 x| < q.1.2 := fun n q ↦
-    let ⟨p', hp', hlt⟩ := hmk (n + 1) q.1.2 q.2.2.1; ⟨⟨p', hp'⟩, hlt⟩
+      ∃ q' : {p : (X → ℝ) × ℝ // P (n + 1) p}, ∀ x : X, |q'.val.1 x| < q.val.2 := fun n q ↦
+    let ⟨p', hp', hlt⟩ := hmk (n + 1) q.val.2 q.property.2.1; ⟨⟨p', hp'⟩, hlt⟩
   choose Fstep hFstep using hstep
   let G : (n : ℕ) → {p : (X → ℝ) × ℝ // P n p} := Nat.rec ⟨p₀, hp₀⟩ Fstep
-  have hr_anti : ∀ ⦃m n : ℕ⦄, m < n → (G n).1.2 < (G m).1.2 ∧
-      ∀ x : X, |(G n).1.1 x| < (G m).1.2 := fun m n hmn ↦ by
+  have hr_anti : ∀ ⦃m n : ℕ⦄, m < n → (G n).val.2 < (G m).val.2 ∧
+      ∀ x : X, |(G n).val.1 x| < (G m).val.2 := fun m n hmn ↦ by
     induction hmn with
     | refl =>
-      obtain ⟨x, hx⟩ := (G (m + 1)).2.2.2.1
+      obtain ⟨x, hx⟩ := (G (m + 1)).property.2.2.1
       exact ⟨lt_of_le_of_lt hx (hFstep m (G m) x), hFstep m (G m)⟩
     | @step k _ ih =>
-      obtain ⟨x, hx⟩ := (G (k + 1)).2.2.2.1
+      obtain ⟨x, hx⟩ := (G (k + 1)).property.2.2.1
       exact ⟨lt_trans (lt_of_le_of_lt hx (hFstep k (G k) x)) ih.1,
         fun y ↦ lt_trans (hFstep k (G k) y) ih.1⟩
-  have hne : ∀ {a b : ℕ}, a < b → (G a).1.1 ≠ (G b).1.1 := fun {a b} hlt hab ↦ by
-    obtain ⟨x, hx⟩ := (G a).2.2.2.1; have hEq : (G a).1.1 x = (G b).1.1 x := congrFun hab x
+  have hne : ∀ {a b : ℕ}, a < b → (G a).val.1 ≠ (G b).val.1 := fun {a b} hlt hab ↦ by
+    obtain ⟨x, hx⟩ := (G a).property.2.2.1; have hEq : (G a).val.1 x = (G b).val.1 x :=
+        congrFun hab x
     exact absurd (hEq.symm ▸ (hr_anti hlt).2 x) (not_lt_of_ge hx)
-  refine ⟨fun n ↦ (G n).1.1, fun a b hab ↦ ?_, fun n ↦ (G n).2.1,
-    tendstoUniformlyToZero_of_inv_bound fun n ↦ (G n).2.2.2.2⟩
+  refine ⟨fun n ↦ (G n).val.1, fun a b hab ↦ ?_, fun n ↦ (G n).property.1,
+    tendstoUniformlyToZero_of_inv_bound fun n ↦ (G n).property.2.2.2⟩
   rcases lt_trichotomy a b with h | rfl | h
   · exact absurd hab (hne h)
   · rfl

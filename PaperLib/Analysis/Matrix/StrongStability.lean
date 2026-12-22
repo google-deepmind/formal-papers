@@ -50,6 +50,11 @@ Gelfand's spectral radius formula.
   `Matrix.not_isStrongStable_finTwo_four_quarter`,
   `Matrix.exists_not_l2_opNorm_pow_le_without_cond`: non-vacuity and sharpness witnesses on
   `Fin 2`.
+
+## References
+
+* Vijeth Hebbar, Cédric Langbort, *Revisiting Regret Benchmarks in Online Non-Stochastic
+  Control*, arXiv:2504.16581 (2025) (source licensed under CC BY 4.0).
 -/
 
 open scoped Matrix Matrix.Norms.L2Operator

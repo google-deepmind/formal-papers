@@ -767,7 +767,7 @@ theorem half_log_tanh_pi_add_pi_inv_gt :
   have hexp6 : (400 : ℝ) < Real.exp 6 := by
     have hpow : (2.718 : ℝ) ^ 6 < (Real.exp 1) ^ 6 := by gcongr
     have h6 : (Real.exp 1) ^ 6 = Real.exp 6 := by
-      rw [← Real.exp_nat_mul]
+      rw [← exp_natCast_mul]
       norm_num
     linarith [(by norm_num : (400 : ℝ) < (2.718 : ℝ) ^ 6)]
   have hexp2pi : (400 : ℝ) < Real.exp (2 * π) :=
@@ -805,7 +805,7 @@ theorem half_log_tanh_pi_add_pi_inv_gt :
   have hexp026 : Real.exp 0.26 < 1.3133 := by
     have hpow : (Real.exp 0.065) ^ 4 ≤ (1 / 0.935 : ℝ) ^ 4 := by gcongr
     have h4 : (Real.exp 0.065) ^ 4 = Real.exp 0.26 := by
-      rw [← Real.exp_nat_mul]
+      rw [← exp_natCast_mul]
       norm_num
     linarith [(by norm_num : (1 / 0.935 : ℝ) ^ 4 < 1.3133)]
   have hlog : (0.26 : ℝ) < Real.log (Real.tanh π + π⁻¹) := by
@@ -843,7 +843,7 @@ theorem half_log_tanh_pi_add_pi_inv_lt :
       linarith [Real.add_one_le_exp 0.0175]
     have hpow : (1.0175 : ℝ) ^ 16 ≤ (Real.exp 0.0175) ^ 16 := by gcongr
     have h16 : (Real.exp 0.0175) ^ 16 = Real.exp 0.28 := by
-      rw [← Real.exp_nat_mul]
+      rw [← exp_natCast_mul]
       norm_num
     linarith [(by norm_num : (1.3184 : ℝ) < (1.0175 : ℝ) ^ 16)]
   have hlog : Real.log (Real.tanh π + π⁻¹) < (0.28 : ℝ) := by
@@ -1283,7 +1283,7 @@ private lemma le_log_of_inv_sub_pow_le {t y : ℝ} (n : ℕ) (hn : 0 < n)
   have hpow : (exp (t / n)) ^ n ≤ ((1 - t / n)⁻¹) ^ n :=
     pow_le_pow_left₀ (exp_pos _).le hexp_step n
   have hexp_t : (exp (t / n)) ^ n = exp t := by
-    rw [← exp_nat_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hn.ne')]
+    rw [← exp_natCast_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hn.ne')]
   have hexp_le : exp t ≤ y := (hexp_t ▸ hpow).trans hy
   have := log_le_log (exp_pos t) hexp_le
   rwa [log_exp] at this

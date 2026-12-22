@@ -2,7 +2,6 @@ module
 
 public import PaperLib.Combinatorics.Young.CoreTranspose
 
-import CslibFrontier.Tactic.UpdateSimp
 import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.Data.Finset.Sort
 
@@ -35,6 +34,21 @@ Re-exports `PaperLib.Combinatorics.Young.RunnerPerm` and
 open scoped BigOperators Finset
 
 namespace YoungDiagram
+
+local macro "update_simp" loc:(Lean.Parser.Tactic.location)? : tactic =>
+  `(tactic| (
+    try simp only [Function.update_self, Function.update_of_ne, Function.update_apply,
+      ne_eq, not_false_eq_true, ↓reduceIte, ↓reduceDIte] $(loc)?
+    all_goals try (split_ifs $(loc)? <;> first | rfl | (exfalso; omega) | skip)
+    all_goals try rfl))
+
+local macro "update_simp" "[" xs:Lean.Parser.Tactic.simpLemma,* "]"
+    loc:(Lean.Parser.Tactic.location)? : tactic =>
+  `(tactic| (
+    try simp only [Function.update_self, Function.update_of_ne, Function.update_apply,
+      ne_eq, not_false_eq_true, ↓reduceIte, ↓reduceDIte, $xs,*] $(loc)?
+    all_goals try (split_ifs $(loc)? <;> first | rfl | (exfalso; omega) | skip)
+    all_goals try rfl))
 
 section RibbonTilingAndSign
 
@@ -544,7 +558,12 @@ private theorem macdonaldCore_and_macdonaldQuot_of_isRimHook {t : ℕ} (ht : 1 �
     have hle : νq ≤ μq := le_of_forall_rowLen_le fun k ↦ by
       by_cases hk : k < m
       · rw [hrow_eq k hk]; split_ifs <;> omega
-      · rw [rowLen_eq_zero_of_colLen_le (hcol2.trans (Nat.not_lt.mp hk))]; exact Nat.zero_le _
+      · have h0 : νq.rowLen k = 0 := by
+          by_contra hne
+          have hmem : (k, 0) ∈ νq := νq.mem_iff_lt_rowLen.mpr (Nat.pos_of_ne_zero hne)
+          have hlt : k < νq.colLen 0 := νq.mem_iff_lt_colLen.mp hmem
+          exact absurd (lt_of_lt_of_le hlt hcol2) hk
+        rw [h0]; exact Nat.zero_le _
     have hcard_q : μq.card = νq.card + 1 := by
       rw [card_eq_sum_range_rowLen μq hcol1, card_eq_sum_range_rowLen νq hcol2,
         Finset.sum_congr rfl fun k hk ↦ hrow_eq k (Finset.mem_range.mp hk)]
@@ -695,7 +714,7 @@ private theorem isRibbonTileable_of_macdonaldCore_eq_of_quot_le {t : ℕ} (ht : 
       ((Nat.le_succ _).trans (Nat.le_mul_of_pos_right _ ht))
     have hμ'N : μ'.colLen 0 ≤ N := (le_max_right _ _).trans
       ((Nat.le_succ _).trans (Nat.le_mul_of_pos_right _ ht))
-    have hrc_eq' (s : Fin t) : μ.runnerCount t N s.1 = μ'.runnerCount t N s.1 := by
+    have hrc_eq' (s : Fin t) : μ.runnerCount t N s.val = μ'.runnerCount t N s.val := by
       have h1 := (runnerCount_eq_toNat_macdonaldChargeShift ht μ n hμN s).1
       have h2 := (runnerCount_eq_toNat_macdonaldChargeShift ht μ' n hμ'N s).1
       have hc1 := (runnerCount_eq_toNat_macdonaldChargeShift ht μ n hμN s).2.2
@@ -707,19 +726,19 @@ private theorem isRibbonTileable_of_macdonaldCore_eq_of_quot_le {t : ℕ} (ht : 
       rw [macdonaldChargeShift_def] at h1 hc1
       rw [macdonaldChargeShift_def] at h2 hc2
       rw [hch] at h1
-      change μ.runnerCount t N s.1 = μ'.runnerCount t N s.1
-      change μ.runnerCount t (n * t) s.1 = _ at h1
-      change μ'.runnerCount t (n * t) s.1 = _ at h2
+      change μ.runnerCount t N s.val = μ'.runnerCount t N s.val
+      change μ.runnerCount t (n * t) s.val = _ at h1
+      change μ'.runnerCount t (n * t) s.val = _ at h2
       rw [h1, h2]
-    let m := μ.runnerCount t N r₀.1
-    have hm_eq' : μ'.runnerCount t N r₀.1 = m := (hrc_eq' r₀).symm
+    let m := μ.runnerCount t N r₀.val
+    have hm_eq' : μ'.runnerCount t N r₀.val = m := (hrc_eq' r₀).symm
     have hcol_q1 : μq.colLen 0 ≤ m := by
-      have := colLen_macdonaldQuot_le_runnerCount ht hμN r₀.2
+      have := colLen_macdonaldQuot_le_runnerCount ht hμN r₀.isLt
       simpa [macdonaldQuot_val] using this
     have hcol_q2 : μq'.colLen 0 ≤ m := by
-      have := colLen_macdonaldQuot_le_runnerCount ht hμ'N r₀.2
+      have := colLen_macdonaldQuot_le_runnerCount ht hμ'N r₀.isLt
       rw [macdonaldQuot_val, hμ'_quot r₀, Function.update_self] at this
-      change μq'.colLen 0 ≤ μ'.runnerCount t N r₀.1 at this
+      change μq'.colLen 0 ≤ μ'.runnerCount t N r₀.val at this
       rwa [hm_eq'] at this
     have hi₀_lt : c₀.1 < m := by
       have hlt_col : c₀.1 < μq.colLen 0 :=
@@ -759,18 +778,18 @@ private theorem isRibbonTileable_of_macdonaldCore_eq_of_quot_le {t : ℕ} (ht : 
         μq.betaNumber m j = if j = c₀.1 then μq'.betaNumber m j + 1 else μq'.betaNumber m j := by
       rw [betaNumber_def, betaNumber_def, hrow_q j]
       split_ifs <;> omega
-    let j₀ := (μ'.runnerIndexSet t N r₀.1).orderEmbOfFin (card_runnerIndexSet t μ' N r₀.1)
+    let j₀ := (μ'.runnerIndexSet t N r₀.val).orderEmbOfFin (card_runnerIndexSet t μ' N r₀.val)
       ⟨c₀.1, hm_eq'.symm ▸ hi₀_lt⟩
-    have hj₀_mem : j₀ ∈ μ'.runnerIndexSet t N r₀.1 :=
-      (μ'.runnerIndexSet t N r₀.1).orderEmbOfFin_mem (card_runnerIndexSet t μ' N r₀.1)
+    have hj₀_mem : j₀ ∈ μ'.runnerIndexSet t N r₀.val :=
+      (μ'.runnerIndexSet t N r₀.val).orderEmbOfFin_mem (card_runnerIndexSet t μ' N r₀.val)
         ⟨c₀.1, hm_eq'.symm ▸ hi₀_lt⟩
     have hj₀_lt : j₀ < N := (mem_runnerIndexSet_iff.mp hj₀_mem).1
-    have hj₀_mod : μ'.betaNumber N j₀ % t = r₀.1 := (mem_runnerIndexSet_iff.mp hj₀_mem).2
-    have hj₀_run : μ'.betaNumber N j₀ = t * μq'.betaNumber m c₀.1 + r₀.1 := by
-      have hr := runner_betaNumber_eq ht hμ'N r₀.2 (hm_eq'.symm ▸ hi₀_lt)
+    have hj₀_mod : μ'.betaNumber N j₀ % t = r₀.val := (mem_runnerIndexSet_iff.mp hj₀_mem).2
+    have hj₀_run : μ'.betaNumber N j₀ = t * μq'.betaNumber m c₀.1 + r₀.val := by
+      have hr := runner_betaNumber_eq ht hμ'N r₀.isLt (hm_eq'.symm ▸ hi₀_lt)
       rw [macdonaldQuot_val, hμ'_quot r₀, Function.update_self] at hr
       change μ'.betaNumber N j₀ =
-          t * μq'.betaNumber (μ'.runnerCount t N r₀.1) c₀.1 + r₀.1 at hr
+          t * μq'.betaNumber (μ'.runnerCount t N r₀.val) c₀.1 + r₀.val at hr
       rw [hm_eq'] at hr
       exact hr
     have hfree : ∀ i < N, μ'.betaNumber N i ≠ μ'.betaNumber N j₀ + t := by
@@ -903,7 +922,7 @@ theorem isRibbonTileable_iff {t : ℕ} (ht : 1 ≤ t) {μ ν : YoungDiagram} :
     rwa [hseq] at hlast
   · rintro ⟨hcore, hquot⟩
     exact isRibbonTileable_of_macdonaldCore_eq_of_quot_le ht hcore fun r ↦ by
-      simpa only [macdonaldQuot_val] using hquot r.1 r.2
+      simpa only [macdonaldQuot_val] using hquot r.val r.isLt
 
 /-- For a single $t$-rim hook `μ / ν` with `μ.card = ν.card + t` (`1 ≤ t`),
 `μ.rimHookHeight ν + μ.transpose.rimHookHeight ν.transpose = t - 1`. -/

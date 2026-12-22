@@ -11,7 +11,11 @@ import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
-import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Complexification
+import TauCeti.MeasureTheory.Function.Lp.Convolution.Decay
+import TauCeti.MeasureTheory.Function.Lp.Convolution.DilationAverage
+import TauCeti.MeasureTheory.Function.Lp.Convolution.SelfAdjoint
 import TauCeti.MeasureTheory.Function.Lp.Translation
 
 /-!
@@ -35,6 +39,11 @@ equation, and tensor-product space-time mollification to establish mixed-norm es
   `G_λ ⋆ (∂_t v + λ v - Δ_x v) = v` for `v ∈ C²_c(ℝ^N × ℝ)`.
 * `PDE.exists_c12_compactSupport_heat_mixedLp_le`: whole-space compactly supported `C^{1,2}`
   mixed-norm maximal regularity (`1 < r < ∞`, `1 < m < ∞`).
+
+## References
+
+* Mohamed Ali Hamza, Hatem Zaag, *The Blow-Up Rate for a Non-Scaling Invariant Semilinear Heat
+  Equation*, arXiv:2102.00768 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

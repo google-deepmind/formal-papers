@@ -391,7 +391,7 @@ private lemma finsupp_sum_apply_pt {ι α M : Type*} [AddCommMonoid M]
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert i s hi ih => rw [Finset.sum_insert hi, Finsupp.add_apply, ih, Finset.sum_insert hi]
+  | insert i s hi ih => rw [Finset.sum_insert hi, add_apply, ih, Finset.sum_insert hi]
 
 private lemma cpAppend {σ : Type*} {F : Finset (LinIneq σ)} (π : CPProof F) (I : LinIneq σ)
     (hI : I ∈ F ∨
@@ -454,7 +454,7 @@ private lemma cpSumPrefix {σ : Type*} {F : Finset (LinIneq σ)} (π : CPProof F
         ⟨∑ r : Fin (k + 2), (f ⟨r.val, lt_of_lt_of_le r.isLt hk⟩).coeff,
           ∑ r : Fin (k + 2), (f ⟨r.val, lt_of_lt_of_le r.isLt hk⟩).rhs⟩ := by
       ext x
-      · simp only [LinIneq.coeff_add, LinIneq.coeff_smul, one_smul, Finsupp.coe_add,
+      · simp only [LinIneq.coeff_add, LinIneq.coeff_smul, one_smul, FunLike.coe_add,
           Pi.add_apply, finsupp_sum_apply_pt]
         rw [Fin.sum_univ_castSucc (fun r : Fin (k + 2) ↦
           (f ⟨r.val, lt_of_lt_of_le r.isLt hk⟩).coeff x)]; rfl
@@ -515,7 +515,7 @@ private lemma holePrefixIneq_step_coeff {n k : ℕ} (hk : k < n) (j : Fin n) :
     ((k : ℤ) • (holePrefixIneq n k j).coeff + (1 : ℤ) • S_coeff) =
       ((k + 1 : ℕ) : ℤ) • (holePrefixIneq n (k + 1) j).coeff := by
   intro p_next S_coeff; ext ⟨i, j'⟩
-  simp only [S_coeff, holePrefixIneq, phpHoleIneq, Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply,
+  simp only [S_coeff, holePrefixIneq, phpHoleIneq, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply,
     Pi.smul_apply, smul_eq_mul, one_mul, finsupp_sum_apply_pt, sum_ite_le_single]
   by_cases hj : j = j'
   · subst hj
@@ -564,7 +564,7 @@ private lemma deriveHolePrefix (n : ℕ) (hn : 1 ≤ n) (j : Fin n) :
       (Or.inl (phpHoleIneq_mem_phpCP (Fin.mk_lt_mk.mpr Nat.zero_lt_one) j))
     have h01 : holePrefixIneq n 1 j = phpHoleIneq n ⟨0, by omega⟩ ⟨1, by omega⟩ j := by
       ext ⟨i, j'⟩
-      · simp only [holePrefixIneq, phpHoleIneq, finsupp_sum_apply_pt, Finsupp.coe_add, Pi.add_apply,
+      · simp only [holePrefixIneq, phpHoleIneq, finsupp_sum_apply_pt, FunLike.coe_add, Pi.add_apply,
           sum_ite_le_single, single_pair_eq]
         by_cases hj : j = j'
         · subst hj; rcases eq_or_ne i.val 0 with h0 | h0
@@ -595,7 +595,7 @@ private lemma deriveHolePrefix (n : ℕ) (hn : 1 ≤ n) (j : Fin n) :
         fun x ↦ heq_comb.symm ▸ (by rw [hM_coeff]; exact dvd_mul_right _ _), by rw [heq_comb]⟩))
     have hfinal : M.divCeil ((k + 2 : ℕ) : ℤ) = holePrefixIneq n (k + 2) j := by
       ext x
-      · rw [LinIneq.coeff_divCeil, hM_coeff, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+      · rw [LinIneq.coeff_divCeil, hM_coeff, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
           Int.mul_ediv_cancel_left _ (by omega)]
       · have hrhs : M.rhs = -(2 * ((k + 1 : ℕ) : ℤ) + 1) := by
           simp only [M, f, LinIneq.rhs_add, LinIneq.rhs_smul, one_mul, holePrefixIneq,
@@ -645,12 +645,12 @@ theorem exists_cpRefutation_php (n : ℕ) :
           ∑ i : Fin (m + 2), (phpPigeonIneq (m + 1) i).rhs⟩ = LinIneq.zeroLeOne := by
       ext ⟨i, j⟩
       · simp only [LinIneq.coeff_add, LinIneq.coeff_smul, one_smul, holePrefixIneq, phpPigeonIneq,
-          Finsupp.coe_add, Pi.add_apply, finsupp_sum_apply_pt, LinIneq.coeff_zeroLeOne,
-          Finsupp.coe_zero, Pi.zero_apply]
+          FunLike.coe_add, Pi.add_apply, finsupp_sum_apply_pt, LinIneq.coeff_zeroLeOne,
+          FunLike.coe_zero, Pi.zero_apply]
         have hall : ∀ x : Fin (m + 2), x.val ≤ m + 1 := fun x ↦ Nat.le_of_lt_succ x.isLt
         simp only [hall, ↓reduceIte]; rw [Finset.sum_comm, ← Finset.sum_add_distrib]
         refine Finset.sum_eq_zero fun x _ ↦ ?_; rw [← Finset.sum_add_distrib]
-        refine Finset.sum_eq_zero fun y _ ↦ ?_; rw [← Finsupp.add_apply, ← Finsupp.single_add]; simp
+        refine Finset.sum_eq_zero fun y _ ↦ ?_; rw [← add_apply, ← Finsupp.single_add]; simp
       · simp only [LinIneq.rhs_add, LinIneq.rhs_smul, one_mul, holePrefixIneq, phpPigeonIneq,
           Finset.sum_const, Finset.card_univ, Fintype.card_fin, LinIneq.rhs_zeroLeOne]; ring
     refine ⟨π₄, (CPProof.isRefutation_def π₄).mpr (hzero ▸ hFinal), ?_⟩
@@ -844,8 +844,8 @@ private lemma single_add_sub_single_one {σ : Type*} {m : σ →₀ ℕ} {x : σ
     Finsupp.single x 1 + (m - Finsupp.single x 1) = m := by
   ext y; classical
   rcases eq_or_ne y x with rfl | hne
-  · simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
-  · simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_of_ne hne]; omega
+  · simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+  · simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_of_ne hne]; omega
 
 private lemma pcDeriveMonomialOneMul {R : Type*} [CommRing R] {σ : Type*}
     {F : Finset (MvPolynomial σ R)} (d : ℕ) (f : MvPolynomial σ R) :

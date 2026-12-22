@@ -71,6 +71,11 @@ the bounded-diameter `W_p`--`W_1` interpolation inequality:
 - `MeasureTheory.exists_dyadicPartition_finTwo_sharp_witness`,
   `MeasureTheory.exists_dyadicPartition_finFour_positive_witness`,
   `MeasureTheory.exists_counterexample_unscaled_dyadic_diam`.
+
+## References
+
+* Erik Lager, Gilles Mordant, Amit Moscovich, *Quantifying the noise sensitivity of the
+  Wasserstein metric for images*, arXiv:2510.01015 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1023,7 +1028,7 @@ section Witnesses
 private lemma two_point_ediam_univ {a b : ℝ} (hab : a ≤ b) :
     Metric.ediam (Set.univ : Set ({a, b} : Set ℝ)) = ENNReal.ofReal (b - a) := by
   refine le_antisymm (Metric.ediam_le_of_forall_dist_le fun x _ y _ ↦ ?_) ?_
-  · rcases x.2 with hx | hx <;> rcases y.2 with hy | hy
+  · rcases x.property with hx | hx <;> rcases y.property with hy | hy
     all_goals try rw [mem_singleton_iff] at hx
     all_goals try rw [mem_singleton_iff] at hy
     all_goals simp [Subtype.dist_eq, Real.dist_eq, hx, hy, hab, abs_of_nonpos (sub_nonpos.2 hab),
@@ -1110,7 +1115,7 @@ theorem exists_dyadicPartition_finTwo_sharp_witness :
       · simpa [onFun, Q] using Set.disjoint_singleton.2 hx01.symm
       · exact absurd rfl hij
     · intro _ _ _; ext y; simp only [mem_iUnion, mem_univ, iff_true]
-      rcases y.2 with hy0 | hy1
+      rcases y.property with hy0 | hy1
       · exact ⟨0, by simp [Q, show y = x₀ from Subtype.ext hy0]⟩
       · rw [mem_singleton_iff] at hy1
         exact ⟨1, by simp [Q, show y = x₁ from Subtype.ext hy1]⟩
@@ -1161,16 +1166,16 @@ private lemma isDyadicPartition_twoFour :
     have hed : Metric.ediam (Set.univ : Set S) = 1 := by
       refine le_antisymm ?_ ?_
       · refine (Metric.ediam_le_of_forall_dist_le (C := 1) fun a _ b _ ↦ ?_).trans (by simp)
-        have ha : (0 : ℝ) ≤ a.1 ∧ a.1 ≤ 1 := by
-          rcases a.2 with h | h | h | h <;> try rw [mem_singleton_iff] at h
+        have ha : (0 : ℝ) ≤ a.val ∧ a.val ≤ 1 := by
+          rcases a.property with h | h | h | h <;> try rw [mem_singleton_iff] at h
           all_goals norm_num [h]
-        have hb : (0 : ℝ) ≤ b.1 ∧ b.1 ≤ 1 := by
-          rcases b.2 with h | h | h | h <;> try rw [mem_singleton_iff] at h
+        have hb : (0 : ℝ) ≤ b.val ∧ b.val ≤ 1 := by
+          rcases b.property with h | h | h | h <;> try rw [mem_singleton_iff] at h
           all_goals norm_num [h]
         rw [Subtype.dist_eq, Real.dist_eq, abs_le]; constructor <;> linarith
       · have hle := Metric.edist_le_ediam_of_mem (mem_univ x₀) (mem_univ x₃)
         rwa [Subtype.edist_eq, edist_dist, Real.dist_eq,
-          show |x₀.1 - x₃.1| = 1 from by norm_num [x₀, x₃], ENNReal.ofReal_one] at hle
+          show |x₀.val - x₃.val| = 1 from by norm_num [x₀, x₃], ENNReal.ofReal_one] at hle
     rw [hed, ENNReal.toReal_one]
   have hne01 : x₀ ≠ x₁ := by intro h; have := congrArg Subtype.val h; norm_num [x₀, x₁] at this
   have hne02 : x₀ ≠ x₂ := by intro h; have := congrArg Subtype.val h; norm_num [x₀, x₂] at this
@@ -1194,14 +1199,14 @@ private lemma isDyadicPartition_twoFour :
         hne01.symm, hne02.symm, hne03.symm, hne12.symm, hne13.symm, hne23.symm]
   · intro k hk1 hk2; interval_cases k
     · ext y; simp only [twoFourCell, mem_univ, iff_true]
-      rcases y.2 with hy | hy | hy | hy
+      rcases y.property with hy | hy | hy | hy
       · exact mem_iUnion.2 ⟨0, by simp [show y = x₀ from Subtype.ext hy]⟩
       · exact mem_iUnion.2 ⟨0, by simp [show y = x₁ from Subtype.ext hy]⟩
       · exact mem_iUnion.2 ⟨1, by simp [show y = x₂ from Subtype.ext hy]⟩
       · rw [mem_singleton_iff] at hy
         exact mem_iUnion.2 ⟨1, by simp [show y = x₃ from Subtype.ext hy]⟩
     · ext y; simp only [twoFourCell, mem_univ, iff_true]
-      rcases y.2 with hy | hy | hy | hy
+      rcases y.property with hy | hy | hy | hy
       · exact mem_iUnion.2 ⟨(0 : Fin 4), by simp [show y = x₀ from Subtype.ext hy]⟩
       · exact mem_iUnion.2 ⟨(1 : Fin 4), by simp [show y = x₁ from Subtype.ext hy]⟩
       · exact mem_iUnion.2 ⟨(2 : Fin 4), by simp [show y = x₂ from Subtype.ext hy]⟩
@@ -1427,7 +1432,7 @@ theorem exists_counterexample_unscaled_dyadic_diam :
     · exact iUnion_eq_univ_iff.2 fun _ ↦ ⟨(0 : Fin 1), mem_univ _⟩
     · exact iUnion_eq_univ_iff.2 fun _ ↦ ⟨(0 : Fin 1), mem_univ _⟩
     · ext y; simp only [Q, oneOneTwoCell, mem_iUnion, mem_univ, iff_true]
-      rcases y.2 with hy0 | hy1
+      rcases y.property with hy0 | hy1
       · exact ⟨0, by simp [show y = x₀ from Subtype.ext hy0]⟩
       · rw [mem_singleton_iff] at hy1
         exact ⟨1, by simp [show y = x₁ from Subtype.ext hy1]⟩

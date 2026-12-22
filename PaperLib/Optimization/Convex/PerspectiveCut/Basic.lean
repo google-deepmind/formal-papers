@@ -75,6 +75,12 @@ inner-product spaces:
   `PaperLib.Optimization.perspectiveCut_single_cut_relaxation_gap`,
   `PaperLib.Optimization.perspectiveCut_requires_g_zero_le_zero`
   (McCormick envelope witnesses are verified privately).
+
+## References
+
+* Saba Ghasemi Naraghi, Zheyu Jiang, *Stochastic Optimization of Global Agrochemical Supply
+  Chains with Risk Management: Modeling and Reformulation*, arXiv:2401.12348 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -140,7 +140,7 @@ theorem exists_subseq_tendstoUniformlyOn_of_bounded_holomorphic
     refine (BoundedContinuousFunction.norm_le hB'_nn).mpr fun z ↦ ?_
     dsimp only [H]
     rw [TauCeti.BoundedHolomorphicFunctions.of_apply]
-    exact (hh_bdd r z.1 z.2).trans (le_max_left B 0)
+    exact (hh_bdd r z.val z.property).trans (le_max_left B 0)
   have hK_cpt : IsCompact (closure (T '' Metric.closedBall 0 B')) :=
     hT_cpt.isCompact_closure_image_closedBall B'
   obtain ⟨g_bdd, -, ψ, hψ, hlim⟩ := hK_cpt.tendsto_subseq
@@ -150,12 +150,12 @@ theorem exists_subseq_tendstoUniformlyOn_of_bounded_holomorphic
   have hlim_bcf :
       Tendsto (fun r ↦ ((T (H (ψ r)) : TauCeti.boundedHolomorphicFunctions ℂ U'o) : U'o →ᵇ ℂ))
         atTop (𝓝 (g_bdd : U'o →ᵇ ℂ)) :=
-    continuous_subtype_val.continuousAt.tendsto.comp hlim
+    continuous_subtypeVal.continuousAt.tendsto.comp hlim
   have hunif : TendstoUniformly
       (fun r (z : U'o) ↦ ((T (H (ψ r)) : U'o →ᵇ ℂ) z)) (g_bdd : U'o →ᵇ ℂ) atTop :=
     BoundedContinuousFunction.tendsto_iff_tendstoUniformly.mp hlim_bcf
   rw [tendstoUniformlyOn_iff_tendstoUniformly_comp_coe]
-  have hL : (fun r (z : U'o) ↦ h (ψ r) z.1) =
+  have hL : (fun r (z : U'o) ↦ h (ψ r) z.val) =
       fun r (z : U'o) ↦ ((T (H (ψ r)) : U'o →ᵇ ℂ) z) := by
     funext r z
     exact ((TauCeti.BoundedHolomorphicFunctions.restrict_apply hle (H (ψ r)) z).trans
@@ -163,7 +163,7 @@ theorem exists_subseq_tendstoUniformlyOn_of_bounded_holomorphic
   have hR : (g ∘ (Subtype.val : U'o → V)) = (g_bdd : U'o →ᵇ ℂ) := by
     funext z
     exact TauCeti.BoundedHolomorphicFunctions.extend_apply g_bdd z
-  exact (hL.symm ▸ hR.symm ▸ hunif : TendstoUniformly (fun r (z : U') ↦ h (ψ r) z.1)
+  exact (hL.symm ▸ hR.symm ▸ hunif : TendstoUniformly (fun r (z : U') ↦ h (ψ r) z.val)
     (g ∘ (Subtype.val : U' → V)) atTop)
 
 /-- **Diagonal Normal-Family Exhaustion Limit for `∂̄_0`**: if
@@ -228,24 +228,25 @@ theorem exists_isDbar0SolutionOn_exhaustion_limit {n : ℕ}
     fun j α hα ↦ Classical.choose_spec (Classical.choose_spec (hstep j α hα))
   let seq : ℕ → { α : ℕ → ℕ // StrictMono α } := Nat.rec
     ⟨stepθ 0 id strictMono_id, (hstep_spec 0 id strictMono_id).1⟩
-    fun j prev ↦ ⟨prev.1 ∘ stepθ (j + 1) prev.1 prev.2,
-      prev.2.comp (hstep_spec (j + 1) prev.1 prev.2).1⟩
-  let φ : ℕ → ℕ → ℕ := fun j ↦ (seq j).1
-  have hφ_strict : ∀ j, StrictMono (φ j) := fun j ↦ (seq j).2
+    fun j prev ↦ ⟨prev.val ∘ stepθ (j + 1) prev.val prev.property,
+      prev.property.comp (hstep_spec (j + 1) prev.val prev.property).1⟩
+  let φ : ℕ → ℕ → ℕ := fun j ↦ (seq j).val
+  have hφ_strict : ∀ j, StrictMono (φ j) := fun j ↦ (seq j).property
   have hφ_step : ∀ j, ∃ θ : ℕ → ℕ, StrictMono θ ∧ φ (j + 1) = φ j ∘ θ := fun j ↦
-    ⟨stepθ (j + 1) (seq j).1 (seq j).2, (hstep_spec (j + 1) (seq j).1 (seq j).2).1, rfl⟩
+    ⟨stepθ (j + 1) (seq j).val (seq j).property, (hstep_spec (j +
+        1) (seq j).val (seq j).property).1, rfl⟩
   let g : ℕ → EuclideanSpace ℂ (Fin n) → ℂ := fun j ↦ match j with
     | 0 => stepg 0 id strictMono_id
-    | j + 1 => stepg (j + 1) (seq j).1 (seq j).2
+    | j + 1 => stepg (j + 1) (seq j).val (seq j).property
   have hg_holo : ∀ j, DifferentiableOn ℂ (g j) (D j) := fun j ↦ by
     cases j with
     | zero => exact (hstep_spec 0 id strictMono_id).2.1
-    | succ j => exact (hstep_spec (j + 1) (seq j).1 (seq j).2).2.1
+    | succ j => exact (hstep_spec (j + 1) (seq j).val (seq j).property).2.1
   have hg_unif : ∀ j, TendstoUniformlyOn (fun r ↦ u (φ j r) - u (l j)) (g j) atTop (D j) := by
     intro j
     cases j with
     | zero => exact (hstep_spec 0 id strictMono_id).2.2
-    | succ j => exact (hstep_spec (j + 1) (seq j).1 (seq j).2).2.2
+    | succ j => exact (hstep_spec (j + 1) (seq j).val (seq j).property).2.2
   have hsub_add : ∀ j d, ∃ η : ℕ → ℕ, StrictMono η ∧ φ (j + d) = φ j ∘ η := by
     intro j d
     induction d with

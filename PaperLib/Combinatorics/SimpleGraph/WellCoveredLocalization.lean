@@ -16,9 +16,9 @@ operations, shedding vertices, and the graph differential on finite simple graph
 1. **Open neighborhoods and localization operations**:
    - `SimpleGraph.openNeighborSet`, `SimpleGraph.openNeighborFinset`: open neighborhood
      $N_G(S) = \{v \in V \setminus S \mid \exists u \in S,\; G.\mathrm{Adj}\ u\ v\}$.
-   - `SimpleGraph.deleteVertices` ($G - S$), `SimpleGraph.localize` ($G_S = G - N_G[S]$),
-     `SimpleGraph.localizeVertex` ($G_v = G - N_G[v]$), and `SimpleGraph.edgeLocalize`
-     ($G_{ab} = G - (N_G(a) \cup N_G(b))$).
+   - `SimpleGraph.localize` ($G_S = G - N_G[S]$), `SimpleGraph.localizeVertex`
+     ($G_v = G - N_G[v]$, defined via `SimpleGraph.deleteClosedNeighborhood`), and
+     `SimpleGraph.edgeLocalize` ($G_{ab} = G - (N_G(a) \cup N_G(b))$).
    - Commutativity of localization (`SimpleGraph.localizeCommIso`) and commutation with vertex
      deletion (`SimpleGraph.localizeDeleteVertexIsoOfNotAdj`,
      `SimpleGraph.localizeDeleteVertexIsoOfAdj`, `SimpleGraph.localizeDeleteVerticesIso`).
@@ -40,8 +40,8 @@ operations, shedding vertices, and the graph differential on finite simple graph
 
 ## Main declarations
 
-* `SimpleGraph.openNeighborSet`, `SimpleGraph.openNeighborFinset`, `SimpleGraph.deleteVertices`,
-  `SimpleGraph.localize`, `SimpleGraph.localizeVertex`, `SimpleGraph.edgeLocalize`,
+* `SimpleGraph.openNeighborSet`, `SimpleGraph.openNeighborFinset`, `SimpleGraph.localize`,
+  `SimpleGraph.localizeVertex`, `SimpleGraph.edgeLocalize`,
   `SimpleGraph.edgeLocalizeIsoLocalizePair`, `SimpleGraph.localizeVertexIsoLocalizeSingleton`,
   `SimpleGraph.localizeCommIso`, `SimpleGraph.localizeDeleteVertexIsoOfNotAdj`,
   `SimpleGraph.localizeDeleteVertexIsoOfAdj`, `SimpleGraph.localizeDeleteVerticesIso`.
@@ -56,9 +56,14 @@ operations, shedding vertices, and the graph differential on finite simple graph
   `SimpleGraph.differential_def`, `SimpleGraph.isWellCovered_deleteVertex_iff`,
   `SimpleGraph.isWellCovered_deleteVertex_iff_nonempty_sdiff`,
   `SimpleGraph.isShedding_completeGraph`.
+
+## References
+
+* Do Trong Hoang, Vadim E. Levit, Eugen Mandrescu, *Structural properties and characterizations
+  of $\mathbf{W}_{p}$ class*, arXiv:2509.03847 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 
@@ -72,6 +77,7 @@ variable {V : Type*}
 
 /-- The open neighborhood $N_G(S) = \{v \in V \setminus S \mid \exists u \in S,\,
 G.\mathrm{Adj}\ u\ v\}$ of a vertex set `S`. -/
+@[expose]
 def openNeighborSet (G : SimpleGraph V) (S : Set V) : Set V :=
   {v | v ∉ S ∧ ∃ u ∈ S, G.Adj u v}
 
@@ -87,6 +93,7 @@ lemma openNeighborSet_union_self (G : SimpleGraph V) (S : Set V) :
   tauto
 
 /-- The open neighborhood finset $N_G(S)$ of a vertex finset `S`. -/
+@[expose]
 noncomputable def openNeighborFinset [Finite V] (G : SimpleGraph V) (S : Finset V) : Finset V :=
   @Set.toFinset V (G.openNeighborSet (S : Set V)) (Fintype.ofFinite _)
 
@@ -98,24 +105,21 @@ lemma mem_openNeighborFinset_iff [Finite V] {G : SimpleGraph V} {S : Finset V} {
     mem_openNeighborSet_iff]
   simp only [Finset.mem_coe]
 
-/-- The subset-deleted induced subgraph $G - S = G[V \setminus S]$. -/
-abbrev deleteVertices (G : SimpleGraph V) (S : Set V) : SimpleGraph ({x : V // x ∈ Sᶜ}) :=
-  G.induce Sᶜ
-
 /-- The localization $G_S = G - N_G[S]$ of `G` at a vertex set `S`. -/
 abbrev localize (G : SimpleGraph V) (S : Set V) :
     SimpleGraph ({x : V // x ∈ (G.setClosedNeighborSet S)ᶜ}) :=
-  G.induce (G.setClosedNeighborSet S)ᶜ
+  G.deleteVertices (G.setClosedNeighborSet S)
 
-/-- The single-vertex localization $G_v = G - N_G[v]$ of `G` at a vertex `v`. -/
+/-- The single-vertex localization $G_v = G - N_G[v]$ of `G` at a vertex `v`, defined via
+`SimpleGraph.deleteClosedNeighborhood`. -/
 abbrev localizeVertex (G : SimpleGraph V) (v : V) :
     SimpleGraph ({x : V // x ∈ (G.closedNeighborSet v)ᶜ}) :=
-  G.induce (G.closedNeighborSet v)ᶜ
+  G.deleteClosedNeighborhood v
 
 /-- The edge localization $G_{ab} = G - (N_G(a) \cup N_G(b))$ of `G` at an edge `ab`. -/
 abbrev edgeLocalize (G : SimpleGraph V) (a b : V) :
     SimpleGraph ({x : V // x ∈ (G.neighborSet a ∪ G.neighborSet b)ᶜ}) :=
-  G.induce (G.neighborSet a ∪ G.neighborSet b)ᶜ
+  G.deleteVertices (G.neighborSet a ∪ G.neighborSet b)
 
 lemma setClosedNeighborSet_pair_eq_of_adj {G : SimpleGraph V} {a b : V} (hab : G.Adj a b) :
     G.setClosedNeighborSet {a, b} = G.neighborSet a ∪ G.neighborSet b := by
@@ -133,6 +137,7 @@ lemma setClosedNeighborSet_pair_eq_of_adj {G : SimpleGraph V} {a b : V} (hab : G
     · exact Or.inr ⟨b, Or.inr rfl, hbx⟩
 
 /-- Canonical isomorphism between `G_{ab}` and `G_{\{a, b\}}` when `G.Adj a b`. -/
+@[expose]
 def edgeLocalizeIsoLocalizePair {G : SimpleGraph V} {a b : V} (hab : G.Adj a b) :
     G.edgeLocalize a b ≃g G.localize {a, b} where
   toFun
@@ -148,6 +153,7 @@ def edgeLocalizeIsoLocalizePair {G : SimpleGraph V} {a b : V} (hab : G.Adj a b) 
   map_rel_iff' := Iff.rfl
 
 /-- Canonical isomorphism between `G_v` and `G_{\{v\}}`. -/
+@[expose]
 def localizeVertexIsoLocalizeSingleton (G : SimpleGraph V) (v : V) :
     G.localizeVertex v ≃g G.localize {v} where
   toFun
@@ -164,13 +170,14 @@ def localizeVertexIsoLocalizeSingleton (G : SimpleGraph V) (v : V) :
 
 /-- Commutativity of localization: if $N_G[S] \cap T = \emptyset$, then
 $(G_S)_T \simeq_g G_{S \cup T}$. -/
+@[expose]
 def localizeCommIso {G : SimpleGraph V} {S T : Set V}
     (hST : Disjoint (G.setClosedNeighborSet S) T) :
-    (G.localize S).localize {x : {y : V // y ∈ (G.setClosedNeighborSet S)ᶜ} | x.1 ∈ T} ≃g
+    (G.localize S).localize {x : {y : V // y ∈ (G.setClosedNeighborSet S)ᶜ} | x.val ∈ T} ≃g
       G.localize (S ∪ T) where
-  toFun x := ⟨x.1.1, by
-    have hx1 := x.1.2
-    have hx2 := x.2
+  toFun x := ⟨x.val.val, by
+    have hx1 := x.val.property
+    have hx2 := x.property
     simp only [Set.mem_compl_iff, mem_setClosedNeighborSet, Set.mem_union, not_or, not_exists,
       not_and, comap_adj, Function.Embedding.coe_subtype, Set.mem_ofPred_eq] at hx1 hx2 ⊢
     refine ⟨⟨hx1.1, fun hT ↦ hx2.1 hT⟩, fun u hu hux ↦ ?_⟩
@@ -179,36 +186,37 @@ def localizeCommIso {G : SimpleGraph V} {S T : Set V}
     · have hu_not_S : u ∉ G.setClosedNeighborSet S :=
         Set.disjoint_right.mp hST huT
       exact hx2.2 ⟨u, hu_not_S⟩ huT hux⟩
-  invFun x := ⟨⟨x.1, by
-    have hx := x.2
+  invFun x := ⟨⟨x.val, by
+    have hx := x.property
     simp only [Set.mem_compl_iff, mem_setClosedNeighborSet, Set.mem_union, not_or, not_exists,
       not_and] at hx ⊢
     exact ⟨hx.1.1, fun u huS hux ↦ hx.2 u (Or.inl huS) hux⟩⟩, by
-    have hx := x.2
+    have hx := x.property
     simp only [Set.mem_compl_iff, mem_setClosedNeighborSet, Set.mem_union, not_or, not_exists,
       not_and, comap_adj, Function.Embedding.coe_subtype, Set.mem_ofPred_eq] at hx ⊢
-    exact ⟨hx.1.2, fun u huT hux ↦ hx.2 u.1 (Or.inr huT) hux⟩⟩
+    exact ⟨hx.1.2, fun u huT hux ↦ hx.2 u.val (Or.inr huT) hux⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
 
 /-- Commuting vertex deletion and localization when $v \notin N_G[x]$ ($v \ne x$ and
 $\neg G.\mathrm{Adj}\ x\ v$): $(G - v)_x \simeq_g G_x - v$. -/
+@[expose]
 def localizeDeleteVertexIsoOfNotAdj {G : SimpleGraph V} {v x : V}
     (hvx : v ∉ G.closedNeighborSet x) :
     (G.deleteVertex v).localizeVertex ⟨x, fun h ↦ hvx (h ▸ Or.inl rfl)⟩ ≃g
       (G.localizeVertex x).deleteVertex ⟨v, hvx⟩ where
-  toFun y := ⟨⟨y.1.1, by
-    have hy2 := y.2
+  toFun y := ⟨⟨y.val.val, by
+    have hy2 := y.property
     simp only [Set.mem_compl_iff, mem_closedNeighborSet, not_or, deleteVertex_adj] at hy2 ⊢
     exact ⟨fun h ↦ hy2.1 (Subtype.ext h), hy2.2⟩⟩, by
-    have hy1 := y.1.2
+    have hy1 := y.val.property
     simp only [ne_eq, Subtype.mk.injEq] at hy1 ⊢
     exact hy1⟩
-  invFun y := ⟨⟨y.1.1, by
-    have hy2 := y.2
+  invFun y := ⟨⟨y.val.val, by
+    have hy2 := y.property
     exact fun h ↦ hy2 (Subtype.ext h)⟩, by
-    have hy1 := y.1.2
+    have hy1 := y.val.property
     simp only [Set.mem_compl_iff, mem_closedNeighborSet, not_or, deleteVertex_adj,
       Subtype.mk.injEq] at hy1 ⊢
     exact ⟨hy1.1, hy1.2⟩⟩
@@ -218,18 +226,19 @@ def localizeDeleteVertexIsoOfNotAdj {G : SimpleGraph V} {v x : V}
 
 /-- When $G.\mathrm{Adj}\ v\ x$, deleting $v$ before localizing at $x$ yields
 $(G - v)_x \simeq_g G_x$. -/
+@[expose]
 def localizeDeleteVertexIsoOfAdj {G : SimpleGraph V} {v x : V} (hvx : G.Adj v x) :
     (G.deleteVertex v).localizeVertex ⟨x, hvx.ne.symm⟩ ≃g G.localizeVertex x where
-  toFun y := ⟨y.1.1, by
-    have hy2 := y.2
+  toFun y := ⟨y.val.val, by
+    have hy2 := y.property
     simp only [Set.mem_compl_iff, mem_closedNeighborSet, not_or, deleteVertex_adj] at hy2 ⊢
     exact ⟨fun h ↦ hy2.1 (Subtype.ext h), hy2.2⟩⟩
-  invFun y := ⟨⟨y.1, by
-    have hy := y.2
+  invFun y := ⟨⟨y.val, by
+    have hy := y.property
     simp only [Set.mem_compl_iff, mem_closedNeighborSet, not_or] at hy
     rintro rfl
     exact hy.2 hvx.symm⟩, by
-    have hy := y.2
+    have hy := y.property
     simp only [Set.mem_compl_iff, mem_closedNeighborSet, not_or, deleteVertex_adj,
       Subtype.mk.injEq] at hy ⊢
     exact ⟨hy.1, hy.2⟩⟩
@@ -239,17 +248,18 @@ def localizeDeleteVertexIsoOfAdj {G : SimpleGraph V} {v x : V} (hvx : G.Adj v x)
 
 /-- Deleting a subset `A` commutes with localization at `x ∉ A`:
 `(G - A)_x ≃g G_x - (A ∩ V(G_x))`. -/
+@[expose]
 def localizeDeleteVerticesIso {G : SimpleGraph V} (A : Set V) {x : V} (hxA : x ∉ A) :
     (G.deleteVertices A).localizeVertex ⟨x, hxA⟩ ≃g
       (G.localizeVertex x).deleteVertices
-        {y : {z : V // z ∈ (G.closedNeighborSet x)ᶜ} | y.1 ∈ A} where
-  toFun y := ⟨⟨y.1.1, by
-    have hy2 := y.2
+        {y : {z : V // z ∈ (G.closedNeighborSet x)ᶜ} | y.val ∈ A} where
+  toFun y := ⟨⟨y.val.val, by
+    have hy2 := y.property
     simp only [Set.mem_compl_iff, mem_closedNeighborSet, not_or, comap_adj,
       Function.Embedding.coe_subtype] at hy2 ⊢
-    exact ⟨fun h ↦ hy2.1 (Subtype.ext h), hy2.2⟩⟩, y.1.2⟩
-  invFun y := ⟨⟨y.1.1, y.2⟩, by
-    have hy1 := y.1.2
+    exact ⟨fun h ↦ hy2.1 (Subtype.ext h), hy2.2⟩⟩, y.val.property⟩
+  invFun y := ⟨⟨y.val.val, y.property⟩, by
+    have hy1 := y.val.property
     simp only [Set.mem_compl_iff, mem_closedNeighborSet, not_or, comap_adj,
       Function.Embedding.coe_subtype, Subtype.mk.injEq] at hy1 ⊢
     exact ⟨hy1.1, hy1.2⟩⟩
@@ -349,10 +359,10 @@ private lemma isIndepSet_insert_of_localizeVertex {G : SimpleGraph V} {v : V}
     Set.mem_image, Finset.mem_coe] at ha hb
   rcases ha with rfl | ⟨u, huI, rfl⟩ <;> rcases hb with rfl | ⟨w, hwI, rfl⟩
   · exact (hab rfl).elim
-  · have hw := w.2
+  · have hw := w.property
     simp only [Set.mem_compl_iff, mem_closedNeighborSet, not_or] at hw
     exact hw.2
-  · have hu := u.2
+  · have hu := u.property
     simp only [Set.mem_compl_iff, mem_closedNeighborSet, not_or] at hu
     exact fun h ↦ hu.2 h.symm
   · exact hI huI hwI (fun h ↦ hab (congrArg Subtype.val h))
@@ -377,7 +387,7 @@ private lemma maximal_insert_of_maximal_localizeVertex {G : SimpleGraph V} {v : 
     have hxI : (⟨x, hx_loc⟩ : {z : V // z ∈ (G.closedNeighborSet v)ᶜ}) ∉ I :=
       fun h ↦ hx.2 ⟨x, hx_loc⟩ h rfl
     obtain ⟨y, hyI, hyx⟩ := hI.2 ⟨x, hx_loc⟩ hxI
-    exact ⟨y.1, Finset.mem_insert_of_mem (Finset.mem_map.mpr ⟨y, hyI, rfl⟩), hyx⟩
+    exact ⟨y.val, Finset.mem_insert_of_mem (Finset.mem_map.mpr ⟨y, hyI, rfl⟩), hyx⟩
 
 /-- **Recursive localization characterization**: Let `G` be a finite graph with `1 < G.indepNum`.
 Then `G` is well-covered if and only if `G_v` is well-covered and
@@ -396,7 +406,7 @@ theorem isWellCovered_iff_forall_localizeVertex [Finite V] {G : SimpleGraph V}
       intro I
       simp only [Finset.mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
       intro u _ huv
-      have hu := u.2
+      have hu := u.property
       simp [huv] at hu
     have hcard : ∀ I : Finset {x : V // x ∈ (G.closedNeighborSet v)ᶜ},
         Maximal (G.localizeVertex v).IsIndepSet
@@ -440,14 +450,14 @@ theorem isWellCovered_iff_forall_localizeVertex [Finite V] {G : SimpleGraph V}
       refine ⟨fun a ha b hb hab ↦ ?_, fun x hx ↦ ?_⟩
       · rw [Finset.mem_coe, Finset.mem_subtype, Finset.mem_erase] at ha hb
         exact hS.1 ha.2 hb.2 (fun h ↦ hab (Subtype.ext h))
-      · have hxS : x.1 ∉ S := by
+      · have hxS : x.val ∉ S := by
           intro hmem
-          have hne : x.1 ≠ v := fun h ↦ x.2 (by simp [h])
+          have hne : x.val ≠ v := fun h ↦ x.property (by simp [h])
           exact hx (Finset.mem_subtype.mpr (Finset.mem_erase.mpr ⟨hne, hmem⟩))
-        obtain ⟨y, hyS, hyx⟩ := hS.2 x.1 hxS
+        obtain ⟨y, hyS, hyx⟩ := hS.2 x.val hxS
         have hyv : y ≠ v := by
           rintro rfl
-          exact x.2 (Or.inr hyx)
+          exact x.property (Or.inr hyx)
         refine ⟨⟨y, hI_mem y (Finset.mem_erase.mpr ⟨hyv, hyS⟩)⟩, ?_, hyx⟩
         exact Finset.mem_subtype.mpr (Finset.mem_erase.mpr ⟨hyv, hyS⟩)
     obtain ⟨hwc_v, hα_v⟩ := h v
@@ -506,15 +516,15 @@ theorem IsWellCovered.localize [Finite V] {G : SimpleGraph V} (hwc : G.IsWellCov
     let eSingleton : (G.localize (S' : Set V)).localize ({⟨v, hv_loc⟩} :
         Set {y : V // y ∈ (G.setClosedNeighborSet (S' : Set V))ᶜ}) ≃g
         (G.localize (S' : Set V)).localize
-          {x : {y : V // y ∈ (G.setClosedNeighborSet (S' : Set V))ᶜ} | x.1 ∈ ({v} : Set V)} :=
-      { toFun := fun x ↦ ⟨x.1, by
-          have hx := x.2
+          {x : {y : V // y ∈ (G.setClosedNeighborSet (S' : Set V))ᶜ} | x.val ∈ ({v} : Set V)} :=
+      { toFun := fun x ↦ ⟨x.val, by
+          have hx := x.property
           simp only [Set.mem_compl_iff, mem_setClosedNeighborSet, Set.mem_singleton_iff,
             Subtype.ext_iff, Set.mem_ofPred_eq, comap_adj,
             Function.Embedding.coe_subtype] at hx ⊢
           exact hx⟩
-        invFun := fun x ↦ ⟨x.1, by
-          have hx := x.2
+        invFun := fun x ↦ ⟨x.val, by
+          have hx := x.property
           simp only [Set.mem_compl_iff, mem_setClosedNeighborSet, Set.mem_singleton_iff,
             Subtype.ext_iff, Set.mem_ofPred_eq, comap_adj,
             Function.Embedding.coe_subtype] at hx ⊢
@@ -524,13 +534,13 @@ theorem IsWellCovered.localize [Finite V] {G : SimpleGraph V} (hwc : G.IsWellCov
         map_rel_iff' := Iff.rfl }
     let eTail : G.localize ((S' : Set V) ∪ ({v} : Set V)) ≃g
         G.localize ((insert v S' : Finset V) : Set V) :=
-      { toFun := fun x ↦ ⟨x.1, by
-          have hx := x.2
+      { toFun := fun x ↦ ⟨x.val, by
+          have hx := x.property
           simp only [Set.mem_compl_iff] at hx ⊢
           rw [← hset_eq]
           exact hx⟩
-        invFun := fun x ↦ ⟨x.1, by
-          have hx := x.2
+        invFun := fun x ↦ ⟨x.val, by
+          have hx := x.property
           simp only [Set.mem_compl_iff] at hx ⊢
           rw [hset_eq]
           exact hx⟩
@@ -552,9 +562,14 @@ theorem IsWellCovered.indepNum_deleteVertex_eq [Finite V] {G : SimpleGraph V}
     (G.deleteVertex v).indepNum = G.indepNum := by
   classical
   have hle : (G.deleteVertex v).indepNum ≤ G.indepNum := by
-    let emb : G.deleteVertex v ↪g G :=
-      ⟨⟨Subtype.val, Subtype.val_injective⟩, Iff.rfl⟩
-    exact emb.indepNum_le
+    obtain ⟨s, hs⟩ := (G.deleteVertex v).maximumIndepSet_exists
+    rw [← (G.deleteVertex v).maximumIndepSet_card_eq_indepNum s hs,
+      ← Finset.card_map ⟨Subtype.val, Subtype.val_injective⟩]
+    refine IsIndepSet.card_le_indepNum (fun a ha b hb hab ↦ ?_)
+    obtain ⟨a', ha', rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp ha)
+    obtain ⟨b', hb', rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hb)
+    exact hs.isIndepSet (Finset.mem_coe.mpr ha') (Finset.mem_coe.mpr hb')
+      (Subtype.coe_ne_coe.mp hab)
   rw [IsIsolated] at hv
   push Not at hv
   obtain ⟨w, hvw⟩ := hv
@@ -586,6 +601,7 @@ variable {V : Type*}
 
 /-- A vertex `v` is a *shedding vertex* of `G` if for every independent set `S` of `G_v`, there
 exists a neighbor $u \in N_G(v)$ such that $S \cup \{u\}$ is independent in `G`. -/
+@[expose]
 def IsShedding (G : SimpleGraph V) (v : V) : Prop :=
   ∀ S : Set V, S ⊆ (G.closedNeighborSet v)ᶜ → G.IsIndepSet S →
     ∃ u ∈ G.neighborSet v, G.IsIndepSet (insert u S)
@@ -597,6 +613,7 @@ theorem isShedding_iff (G : SimpleGraph V) (v : V) :
   Iff.rfl
 
 /-- The set of shedding vertices of `G`. -/
+@[expose]
 def sheddingSet (G : SimpleGraph V) : Set V :=
   {v | G.IsShedding v}
 
@@ -610,6 +627,7 @@ theorem mem_sheddingSet_iff {G : SimpleGraph V} {v : V} :
   Iff.rfl
 
 /-- The *differential* $\partial(A) = |N_G(A) \setminus A| - |A|$ of a vertex finset `A`. -/
+@[expose]
 noncomputable def differential [Finite V] (G : SimpleGraph V) (A : Finset V) : ℤ :=
   ((G.openNeighborFinset A).card : ℤ) - (A.card : ℤ)
 
@@ -651,7 +669,7 @@ theorem isWellCovered_deleteVertex_iff [Finite V] {G : SimpleGraph V} (hwc : G.I
     have hv_not_IG : v ∉ I_G := by
       simp only [I_G, Finset.mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
       intro u _ huv
-      exact u.2 huv
+      exact u.property huv
     by_cases hdom : ∃ u ∈ I_G, G.Adj v u
     · obtain ⟨u, huIG, hvu⟩ := hdom
       refine ⟨u, hvu, fun a ha b hb hab ↦ ?_⟩
@@ -691,7 +709,7 @@ theorem isWellCovered_deleteVertex_iff [Finite V] {G : SimpleGraph V} (hwc : G.I
     have hv_not_IG : v ∉ I_G := by
       simp only [I_G, Finset.mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
       intro u _ huv
-      exact u.2 huv
+      exact u.property huv
     have hI_G_max : Maximal G.IsIndepSet (I_G : Set V) := by
       rw [maximal_isIndepSet_finset_iff] at hImax ⊢
       refine ⟨fun a ha b hb hab ↦ ?_, fun x hx ↦ ?_⟩
@@ -723,14 +741,14 @@ theorem isWellCovered_deleteVertex_iff [Finite V] {G : SimpleGraph V} (hwc : G.I
               Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨⟨u, huv⟩, huI, rfl⟩)
             exact hno u huIG hvu.symm
           obtain ⟨y, hyI, hyu⟩ := hImax.2 ⟨u, huv⟩ hu_not_I
-          have hyIG : y.1 ∈ (I_G : Set V) :=
+          have hyIG : y.val ∈ (I_G : Set V) :=
             Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨y, hyI, rfl⟩)
           exact hu_ind (Set.mem_insert_of_mem _ hyIG) (Set.mem_insert u _)
             (fun h ↦ (G.ne_of_adj hyu) h) hyu
         · have hxI : (⟨x, hxv⟩ : {z : V // z ≠ v}) ∉ I :=
             fun h ↦ hx (Finset.mem_map.mpr ⟨⟨x, hxv⟩, h, rfl⟩)
           obtain ⟨y, hyI, hyx⟩ := hImax.2 ⟨x, hxv⟩ hxI
-          exact ⟨y.1, Finset.mem_map.mpr ⟨y, hyI, rfl⟩, hyx⟩
+          exact ⟨y.val, Finset.mem_map.mpr ⟨y, hyI, rfl⟩, hyx⟩
     have hc := (isWellCovered_iff_forall_finset_card_eq_indepNum G).mp hwc I_G hI_G_max
     rwa [Finset.card_map] at hc
 

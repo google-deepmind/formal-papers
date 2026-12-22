@@ -1,15 +1,5 @@
 module
 
-/- Source paper attribution (adapted work):
-   Adapted (AI-generated Lean 4 formalization) from: Gessica Alecci, Ihsane Hadeg, Franziska
-   Jahnke, Margarete Ketelsen, Isabella Negrini, "Definability via the tilting correspondence",
-   arXiv:2605.23466, https://arxiv.org/abs/2605.23466. Original paper copyright (c) 2026 the
-   author(s), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), provided
-   without warranties (see https://creativecommons.org/licenses/by/4.0/legalcode).
-   Modifications: mathematical statements and proofs translated and formalized in Lean 4; no
-   endorsement by the original authors is implied.
--/
-
 public import PaperLib.RingTheory.HahnSeries.ValuationSubring
 public import PaperLib.RingTheory.Henselian.Valuation
 public import PaperLib.RingTheory.Valuation.FundamentalInequality
@@ -56,6 +46,12 @@ canonical rank-one homomorphism, proved under standard Lean axioms. Declarations
   `ValuationSubring.IsNonDiscrete.exists_rankOne_hom_between`,
   `HahnSeries.hasRankOne_valuationSubring_rat_rat`,
   `HahnSeries.isNonDiscrete_valuationSubring_rat_rat`.
+
+## References
+
+* Gessica Alecci, Ihsane Hadeg, Franziska Jahnke, Margarete Ketelsen, Isabella Negrini,
+  *Definability via the tilting correspondence*, arXiv:2605.23466 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -154,7 +150,7 @@ theorem eq_top_of_comap_eq_top {K L : Type*} [Field K] [Field L] [Algebra K L]
 /-- Order-reflection of positive powers in a linearly ordered commutative group. -/
 theorem pow_le_pow_iff_le_of_pos {G : Type*} [CommGroup G] [LinearOrder G]
     [IsOrderedMonoid G] {n : ℕ} (hn : 0 < n) {x y : G} : x ^ n ≤ y ^ n ↔ x ≤ y := by
-  refine ⟨fun h ↦ ?_, fun h ↦ pow_le_pow_left' h n⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ pow_le_pow_left h n⟩
   by_contra hlt
   push Not at hlt
   have hpow : ∀ m : ℕ, y ^ (m + 1) < x ^ (m + 1) := fun m ↦ by
@@ -193,16 +189,16 @@ theorem pow_index_mem_range_unitMap {K L : Type*} [Field K] [Field L] [Algebra K
 noncomputable def ringEquivOfComap {K L : Type*} [Field K] [Field L] (e : K ≃+* L)
     {A : ValuationSubring K} {B : ValuationSubring L} (he : B.comap e.toRingHom = A) :
     A ≃+* B where
-  toFun a := ⟨e a.1, he ▸ a.2⟩
-  invFun b := ⟨e.symm b.1, by rw [← he, mem_comap]; simp⟩
-  left_inv a := Subtype.ext (e.symm_apply_apply a.1)
-  right_inv b := Subtype.ext (e.apply_symm_apply b.1)
-  map_mul' x y := Subtype.ext (map_mul e x.1 y.1)
-  map_add' x y := Subtype.ext (map_add e x.1 y.1)
+  toFun a := ⟨e a.val, he ▸ a.property⟩
+  invFun b := ⟨e.symm b.val, by rw [← he, mem_comap]; simp⟩
+  left_inv a := Subtype.ext (e.symm_apply_apply a.val)
+  right_inv b := Subtype.ext (e.apply_symm_apply b.val)
+  map_mul' x y := Subtype.ext (map_mul e x.val y.val)
+  map_add' x y := Subtype.ext (map_add e x.val y.val)
 
 theorem ringEquivOfComap_def {K L : Type*} [Field K] [Field L] (e : K ≃+* L)
     {A : ValuationSubring K} {B : ValuationSubring L} (he : B.comap e.toRingHom = A) (a : A) :
-    (ringEquivOfComap e he a : L) = e a.1 := by rfl
+    (ringEquivOfComap e he a : L) = e a.val := by rfl
 
 /-- Multiplicative isomorphism `A.ValueGroupˣ ≃* B.ValueGroupˣ` induced by `e : K ≃+* L` with
 `B.comap e.toRingHom = A`. -/
@@ -672,7 +668,7 @@ theorem hasRankOne_of_comap_eq {K L : Type*} [Field K] [Field L] [Algebra K L]
     have hb1 : 1 < b := by
       have hy_pow : (1 : B.ValueGroupˣ) < y ^ e := by
         rw [← one_pow e]
-        exact lt_of_le_of_ne (pow_le_pow_left' hy.le e) fun heq ↦
+        exact lt_of_le_of_ne (pow_le_pow_left hy.le e) fun heq ↦
           hy.ne (le_antisymm hy.le ((pow_le_pow_iff_le_of_pos hepos).mp heq.ge))
       exact hstrict.lt_iff_lt.mp (by rw [map_one]; exact hb.symm ▸ hy_pow)
     obtain ⟨n, hn⟩ := harchA.arch a hb1
@@ -752,7 +748,7 @@ theorem IsNonDiscrete.exists_rankOne_hom_between {A : ValuationSubring K}
       rcases lt_or_gt_of_ne hx1 with hlt | hgt
       · refine ⟨f x⁻¹, x⁻¹, ?_, rfl⟩
         rw [← hf_one, hf_lt_iff, map_one, map_inv₀]
-        exact (one_lt_inv₀ (zero_lt_iff.mpr hx0)).mpr hlt
+        exact (one_lt_inv₀ (pos_iff_ne_zero.mpr hx0)).mpr hlt
       · exact ⟨f x, x, by rw [← hf_one, hf_lt_iff, map_one]; exact hgt, rfl⟩
     have hS_lb : ∀ r ∈ S, (1 : ℝ≥0) ≤ r := fun _ ⟨_, hx, hr⟩ ↦ hr ▸ hx.le
     have hS_bdd : BddBelow S := ⟨0, fun _ _ ↦ zero_le⟩
@@ -777,7 +773,7 @@ theorem IsNonDiscrete.exists_rankOne_hom_between {A : ValuationSubring K}
       have hfy_ge : c ≤ f y := csInf_le hS_bdd ⟨y, hfy1, rfl⟩
       have hxy1 : 1 < f (x * y⁻¹) := by
         rw [← hf_one, hf_lt_iff, map_one, map_mul, map_inv₀]
-        have hvy_pos : 0 < A.valuation y := zero_lt_iff.mpr (A.valuation.ne_zero_iff.mpr hy0)
+        have hvy_pos : 0 < A.valuation y := pos_iff_ne_zero.mpr (A.valuation.ne_zero_iff.mpr hy0)
         rw [← mul_inv_cancel₀ hvy_pos.ne']
         exact mul_lt_mul_of_pos_right hvyx (inv_pos.mpr hvy_pos)
       have hfxy_ge : c ≤ f (x * y⁻¹) := csInf_le hS_bdd ⟨x * y⁻¹, hxy1, rfl⟩
@@ -844,7 +840,7 @@ private theorem rat_hahn_val_le_iff {z w : ℚ⟦ℚ⟧} (hz : z ≠ 0) (hw : w 
     (HahnSeries.valuation ℚ ℚ).valuationSubring.valuation z ≤
       (HahnSeries.valuation ℚ ℚ).valuationSubring.valuation w ↔ w.order ≤ z.order := by
   let A := (HahnSeries.valuation ℚ ℚ).valuationSubring
-  rw [← div_le_one₀ (zero_lt_iff.mpr (A.valuation.ne_zero_iff.mpr hw)), ← map_div₀,
+  rw [← div_le_one₀ (pos_iff_ne_zero.mpr (A.valuation.ne_zero_iff.mpr hw)), ← map_div₀,
     A.valuation_le_one_iff, mem_valuation_valuationSubring_iff,
     ← order_eq_orderTop_of_ne_zero (div_ne_zero hz hw), ← WithTop.coe_zero, WithTop.coe_le_coe]
   have hord : (z / w).order + w.order = z.order := by

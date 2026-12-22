@@ -24,6 +24,11 @@ Gagliardo energy bounds, and nonnegativity for renormalized Dirichlet solutions 
   Gagliardo energy bound `[T_k u]_{W^{s,p}(E)}^p ≤ k ∫_Ω |f|` for all `k > 0`.
 * `MeasureTheory.IsRenormalizedFracPLaplaceSol.ae_nonneg`: nonnegativity `0 ≤ᵐ[volume] u` when
   `0 ≤ᵐ[volume.restrict Ω] f`.
+
+## References
+
+* Dingding Li, Chao Zhang, *On the solutions of nonlocal 1-Laplacian equation with $L^1$-data*,
+  arXiv:2311.00218 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

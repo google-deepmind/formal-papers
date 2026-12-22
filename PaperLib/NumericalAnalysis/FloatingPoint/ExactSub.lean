@@ -64,6 +64,11 @@ and binary ($\beta = 2$) precision-$p$ floating-point arithmetic, bridging direc
   `FloatingPoint.rnBinade_one_add_abs_eq_of_pred`,
   `FloatingPoint.rnBinade_one_sub_abs_eq_of_pred`,
   `FloatingPoint.exists_isBinaryFloat_one_add_not_isBinaryFloat`.
+
+## References
+
+* Carlos F. Borges, *A Square-Root Free Algorithm for Computing Real Givens Rotations*,
+  arXiv:2508.19431 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

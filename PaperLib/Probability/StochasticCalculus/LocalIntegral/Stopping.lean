@@ -6,7 +6,7 @@ public import TauCeti.MeasureTheory.Measure.NNReal
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.DoobMaximal
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.Elementary
 import PaperLib.Probability.StochasticCalculus.LocalIntegral.Localization
-import PaperLib.Probability.StochasticIntegration.Elementary
+import TauCeti.Probability.BrownianMotion.Integral.Energy.Basic
 import TauCeti.Probability.Finance.SimpleStrategy.Approximation
 import TauCeti.Probability.Process.StochasticInterval
 import TauCeti.Probability.Process.StoppingApproximation
@@ -118,9 +118,8 @@ private lemma itoIntegral_indicator_Ioi_indist (hW : IsFilteredPreBrownianReal �
         ((timeMeasure t).prod P)) atTop (𝓝 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (herr₀ t)
       (fun _ ↦ zero_le) fun m ↦ eLpNorm_mono_ae
-        (by simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def, Pi.sub_def,
-              Function.uncurry_def] using (((brownianIntegrable_simpleHolding (ha₁ m)
-                (ha₁₂ m)).memLp t).sub (hHB.memLp t)).aestronglyMeasurable)
+        (((BrownianIntegrable.simpleHolding (ha₁ m) (ha₁₂ m)).memLp_timeMeasure t).sub
+          (hHB.memLp_timeMeasure t)).aestronglyMeasurable
         (.of_forall fun p ↦ by
           rw [hhold₁ m p.1 p.2]; dsimp [HB]
           by_cases hp : p ∈ Ioi s ×ˢ B <;> simp [hp, Function.uncurry])
@@ -301,9 +300,8 @@ theorem itoIntegral_ite_le_indist (hW : IsFilteredPreBrownianReal ℱ W P)
   let Hd (d : ℕ) : ℝ≥0 → Ω → ℝ :=
     fun u ω ↦ if (u : WithTop ℝ≥0) ≤ dyadicCeilTime d (τ ω) then H u ω else 0
   have hHd (d : ℕ) : BrownianIntegrable ℱ P (Hd d) := hH.ite_le (hτ.dyadicCeilTime d)
-  have hm_d (d : ℕ) : MemLp (Function.uncurry (Hd d - Hτ)) 2 ((timeMeasure t).prod P) := by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def] using
-      ((hHd d).sub hHτ).memLp t
+  have hm_d (d : ℕ) : MemLp (Function.uncurry (Hd d - Hτ)) 2 ((timeMeasure t).prod P) :=
+    ((hHd d).sub hHτ).memLp_timeMeasure t
   have hl2 : Tendsto (fun d ↦ eLpNorm (hW.itoIntegral (Hd d) t - hW.itoIntegral Hτ t) 2 P)
       atTop (𝓝 0) := by
     have hdiff_eq (d : ℕ) : eLpNorm (hW.itoIntegral (Hd d) t - hW.itoIntegral Hτ t) 2 P =
@@ -314,8 +312,7 @@ theorem itoIntegral_ite_le_indist (hW : IsFilteredPreBrownianReal ℱ W P)
     rw [show (0 : ℝ) = ∫ _ : ℝ≥0 × Ω, (0 : ℝ) ∂((timeMeasure t).prod P) by simp]
     refine tendsto_integral_of_dominated_convergence (fun p ↦ (H p.1 p.2) ^ 2)
       (fun d ↦ (hm_d d).integrable_sq.aestronglyMeasurable)
-      (by simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def, Function.uncurry_def]
-        using (hH.memLp t).integrable_sq)
+      ((hH.memLp_timeMeasure t).integrable_sq)
       (fun d ↦ .of_forall fun p ↦ ?_) (.of_forall fun p ↦ ?_)
     · rw [Real.norm_of_nonneg (sq_nonneg _)]; dsimp only [Function.uncurry, Pi.sub_apply, Hd, Hτ]
       by_cases h1 : (p.1 : WithTop ℝ≥0) ≤ dyadicCeilTime d (τ p.2) <;>
@@ -366,13 +363,12 @@ theorem itoIntegral_eq_zero_on_ae_event (hW : IsFilteredPreBrownianReal ℱ W P)
   have hHk (k : ℕ) : BrownianIntegrable ℱ P (Hk k) := hH.ite_le (hσ k)
   have hsq_le (k : ℕ) : ∫ ω, (hW.itoIntegral (Hk k) t ω) ^ 2 ∂P ≤ (c k : ℝ) := by
     rw [hW.integral_sq_itoIntegral hc (hHk k) t]
-    have haesm := ((hHk k).memLp t).integrable_sq.aestronglyMeasurable
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def] at haesm
-    rw [← ENNReal.ofReal_le_ofReal_iff (NNReal.coe_nonneg _), ofReal_integral_eq_lintegral_ofReal
-        (by simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def, Function.uncurry_def]
-          using ((hHk k).memLp t).integrable_sq) (.of_forall fun _ ↦ sq_nonneg _),
+    have hsq : Integrable (fun p : ℝ≥0 × Ω ↦ (Hk k p.1 p.2) ^ 2) ((timeMeasure t).prod P) :=
+      ((hHk k).memLp_timeMeasure t).integrable_sq
+    rw [← ENNReal.ofReal_le_ofReal_iff (NNReal.coe_nonneg _),
+      ofReal_integral_eq_lintegral_ofReal hsq (.of_forall fun _ ↦ sq_nonneg _),
       lintegral_prod_symm (fun p : ℝ≥0 × Ω ↦ ENNReal.ofReal ((Hk k p.1 p.2) ^ 2))
-        haesm.aemeasurable.ennreal_ofReal]
+        hsq.aestronglyMeasurable.aemeasurable.ennreal_ofReal]
     refine (lintegral_mono_ae (g := fun _ ↦ (c k : ℝ≥0∞)) ((hσ_ae k).mono fun ω hω ↦ ?_)).trans_eq
       (by rw [lintegral_const, measure_univ, mul_one, ENNReal.ofReal_coe_nnreal])
     rw [timeMeasure_def, ← nnvolume_def]

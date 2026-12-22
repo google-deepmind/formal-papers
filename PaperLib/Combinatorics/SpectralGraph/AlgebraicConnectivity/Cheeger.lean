@@ -5,11 +5,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Combinatorics.Digraph.Isoperimetry
-public import PaperLib.Combinatorics.SpectralGraph.LaplacianRayleigh
 public import PaperLib.Combinatorics.SpectralGraph.SpectralCutBounds
+public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 
 import PaperLib.Combinatorics.SpectralGraph.NormalizedCheeger
 import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
+import Mathlib.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 
 /-!
 # Ascending Rayleigh–Ritz Formula and Combinatorial Laplacian Cheeger Inequality
@@ -87,6 +90,8 @@ and `SimpleGraph.maxDegree`:
   Press, 2004, doi:10.1017/cbo9780511529993.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2012,
   doi:10.1017/cbo9781139020411.
+* Hsin-Lun Li, *Garbage disposal game on finite graphs*, arXiv:2409.17511 (2024) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -370,12 +375,134 @@ private lemma sum_adj_indicator_sub_sq {V : Type*} [Fintype V] [DecidableEq V]
     exact h1
   rw [h1, h2, two_mul]
 
+private lemma algebraicConnectivity_mul_sum_sq_le_lapMatrix {V : Type*} [Fintype V]
+    [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] {u : V → ℝ}
+    (hu : ∑ x : V, u x = 0) :
+    G.algebraicConnectivity * ∑ x : V, u x ^ 2 ≤ u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) := by
+  by_cases hn : 2 ≤ Fintype.card V
+  · have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
+    rw [G.algebraicConnectivity_of_two_le hn, lapEigenvalues_def]
+    simpa [dotProduct, sq, star_trivial, dotProduct_one] using
+      (posSemidef_lapMatrix ℝ G).eigenvalues₀_mul_dotProduct_self_le_of_mulVec_eq_zero hn
+        one_ne_zero (G.lapMatrix_mulVec_one_eq_zero (R := ℝ))
+        (by simpa only [star_trivial, dotProduct_one] using hu)
+  · rw [G.algebraicConnectivity_of_lt_two (by omega), zero_mul]
+    simpa using (posSemidef_lapMatrix ℝ G).dotProduct_mulVec_nonneg u
+
+private lemma exists_unit_eigenvector_algebraicConnectivity {V : Type*} [Fintype V] [Nontrivial V]
+    [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] :
+    ∃ u : V → ℝ, (∑ x : V, u x ^ 2) = 1 ∧ (∑ x : V, u x) = 0 ∧
+      G.lapMatrix ℝ *ᵥ u = G.algebraicConnectivity • u := by
+  have hinner : ∀ v w : EuclideanSpace ℝ V, ⟪v, w⟫_ℝ = WithLp.ofLp v ⬝ᵥ WithLp.ofLp w :=
+    fun v w ↦ by rw [PiLp.inner_apply]; simp [dotProduct, mul_comm]
+  have hnorm_sq : ∀ v : EuclideanSpace ℝ V, ‖v‖ ^ 2 = ∑ x : V, WithLp.ofLp v x ^ 2 :=
+    fun v ↦ by rw [EuclideanSpace.norm_sq_eq]; simp [Real.norm_eq_abs, sq_abs]
+  let ones : EuclideanSpace ℝ V := WithLp.toLp 2 (fun _ : V ↦ (1 : ℝ))
+  let W : Submodule ℝ (EuclideanSpace ℝ V) := (ℝ ∙ ones)ᗮ
+  have hmem_W : ∀ v : EuclideanSpace ℝ V, v ∈ W ↔ ∑ x : V, WithLp.ofLp v x = 0 := fun v ↦ by
+    rw [Submodule.mem_orthogonal_singleton_iff_inner_left, hinner, dotProduct]
+    simp [ones]
+  let L : EuclideanSpace ℝ V →ₗ[ℝ] EuclideanSpace ℝ V := Matrix.toEuclideanLin (G.lapMatrix ℝ)
+  have hL_symm : L.IsSymmetric :=
+    Matrix.isSymmetric_toEuclideanLin_iff.mpr (G.isHermitian_lapMatrix ℝ)
+  have hL_ones : L ones = 0 := by
+    apply PiLp.ext
+    intro x
+    simpa [L, Matrix.toLpLin_apply, ones, Pi.one_def] using
+      congr_fun (G.lapMatrix_mulVec_one_eq_zero ℝ) x
+  have hW_inv : ∀ v ∈ W, L v ∈ W := fun v hv ↦ by
+    rw [Submodule.mem_orthogonal_singleton_iff_inner_left] at hv ⊢
+    rw [hL_symm v ones, hL_ones, inner_zero_right]
+  let LW : W →ₗ[ℝ] W := L.restrict hW_inv
+  have hLW_symm : LW.IsSymmetric := hL_symm.restrict_invariant hW_inv
+  set m : ℕ := Module.finrank ℝ W
+  have hm_pos : 0 < m := by
+    obtain ⟨x₀, x₁, hne⟩ := exists_pair_ne V
+    let w₀ : EuclideanSpace ℝ V :=
+      WithLp.toLp 2 (fun x : V ↦ (if x = x₀ then (1 : ℝ) else 0) - if x = x₁ then 1 else 0)
+    have hw₀_mem : w₀ ∈ W := by rw [hmem_W]; simp [w₀, Finset.sum_sub_distrib]
+    have hw₀_ne : (⟨w₀, hw₀_mem⟩ : W) ≠ 0 := fun h0 ↦ by
+      have hx₀ := congr_fun (congrArg WithLp.ofLp (congrArg Subtype.val h0)) x₀
+      simp [w₀, hne] at hx₀
+    have : Nontrivial W := ⟨⟨⟨w₀, hw₀_mem⟩, 0, hw₀_ne⟩⟩
+    exact Module.finrank_pos
+  let bW : OrthonormalBasis (Fin m) ℝ W := hLW_symm.eigenvectorBasis rfl
+  let lamW : Fin m → ℝ := hLW_symm.eigenvalues rfl
+  let kmin : Fin m := ⟨m - 1, Nat.sub_lt hm_pos Nat.one_pos⟩
+  have hmin : ∀ i : Fin m, lamW kmin ≤ lamW i := fun i ↦
+    hLW_symm.eigenvalues_antitone rfl (by simp only [kmin, Fin.le_def]; omega)
+  let u₀ : V → ℝ := WithLp.ofLp (bW kmin : EuclideanSpace ℝ V)
+  have hu₀_sq : ∑ x : V, u₀ x ^ 2 = 1 := by
+    rw [← hnorm_sq (bW kmin : EuclideanSpace ℝ V)]
+    change ‖(bW kmin : W)‖ ^ 2 = 1
+    rw [bW.orthonormal.1 kmin, one_pow]
+  have hu₀_sum : ∑ x : V, u₀ x = 0 :=
+    (hmem_W (bW kmin : EuclideanSpace ℝ V)).mp (bW kmin).property
+  have hu₀_eig : G.lapMatrix ℝ *ᵥ u₀ = lamW kmin • u₀ := by
+    have h2 : L (bW kmin : EuclideanSpace ℝ V) =
+        lamW kmin • (bW kmin : EuclideanSpace ℝ V) :=
+      congrArg Subtype.val (hLW_symm.apply_eigenvectorBasis rfl kmin)
+    have h3 : G.lapMatrix ℝ *ᵥ u₀ = WithLp.ofLp (L (bW kmin : EuclideanSpace ℝ V)) := rfl
+    rw [h3, h2]
+    rfl
+  have hle : G.algebraicConnectivity ≤ lamW kmin := by
+    have hlow := algebraicConnectivity_mul_sum_sq_le_lapMatrix G hu₀_sum
+    have hdot : u₀ ⬝ᵥ (G.lapMatrix ℝ *ᵥ u₀) = lamW kmin := by
+      rw [hu₀_eig, dotProduct_smul, smul_eq_mul]
+      have h1 : u₀ ⬝ᵥ u₀ = 1 := by simpa [dotProduct, sq] using hu₀_sq
+      rw [h1, mul_one]
+    rw [hu₀_sq, mul_one, hdot] at hlow
+    exact hlow
+  have hge : lamW kmin ≤ G.algebraicConnectivity := by
+    have h2 : 2 ≤ Fintype.card V := Fintype.one_lt_card
+    obtain ⟨x, hx_ne, hx_sum, hx_le⟩ :=
+      (G.isHermitian_lapMatrix ℝ).exists_dotProduct_mulVec_le_eigenvalues₀_mul h2 1
+    simp only [star_trivial, dotProduct_one, RCLike.re_to_real] at hx_sum hx_le
+    rw [← lapEigenvalues_def, ← G.algebraicConnectivity_of_two_le h2] at hx_le
+    have hx_pos : 0 < x ⬝ᵥ x := by
+      obtain ⟨x₀, hx₀⟩ := Function.ne_iff.mp hx_ne
+      simpa [dotProduct, sq] using
+        Finset.sum_pos' (fun _ _ ↦ sq_nonneg _) ⟨x₀, Finset.mem_univ x₀, sq_pos_of_ne_zero hx₀⟩
+    let v : EuclideanSpace ℝ V := WithLp.toLp 2 x
+    let w : W := ⟨v, (hmem_W v).mpr hx_sum⟩
+    have hw_norm : ∑ i : Fin m, ⟪bW i, w⟫_ℝ ^ 2 = x ⬝ᵥ x := by
+      have hp := bW.sum_sq_norm_inner_right w
+      simp only [Real.norm_eq_abs, sq_abs] at hp
+      rw [hp]
+      change ‖v‖ ^ 2 = x ⬝ᵥ x
+      rw [hnorm_sq]
+      simp [v, dotProduct, sq]
+    have hw_quad : x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) = ∑ i : Fin m, lamW i * ⟪bW i, w⟫_ℝ ^ 2 := by
+      have hrepr : w = ∑ i : Fin m, ⟪bW i, w⟫_ℝ • bW i := (bW.sum_repr' w).symm
+      have hLWw : LW w = ∑ i : Fin m, (⟪bW i, w⟫_ℝ * lamW i) • bW i := by
+        conv_lhs => rw [hrepr]
+        rw [map_sum]
+        refine Finset.sum_congr rfl fun i _ ↦ ?_
+        have heig_i : LW (bW i) = lamW i • bW i := hLW_symm.apply_eigenvectorBasis rfl i
+        rw [map_smul, heig_i, smul_smul, mul_comm]
+      calc
+        x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) = ⟪v, L v⟫_ℝ := (hinner v (L v)).symm
+        _ = ⟪w, LW w⟫_ℝ := rfl
+        _ = ⟪w, ∑ i : Fin m, (⟪bW i, w⟫_ℝ * lamW i) • bW i⟫_ℝ := by rw [hLWw]
+        _ = ∑ i : Fin m, (⟪bW i, w⟫_ℝ * lamW i) * ⟪w, bW i⟫_ℝ := by
+              rw [inner_sum]
+              exact Finset.sum_congr rfl fun i _ ↦ inner_smul_right _ _ _
+        _ = ∑ i : Fin m, lamW i * ⟪bW i, w⟫_ℝ ^ 2 := by
+              refine Finset.sum_congr rfl fun i _ ↦ ?_
+              rw [real_inner_comm w (bW i)]
+              ring
+    have hlam_le : lamW kmin * (x ⬝ᵥ x) ≤ x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) := by
+      rw [hw_quad, ← hw_norm, Finset.mul_sum]
+      exact Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right (hmin i) (sq_nonneg _)
+    exact le_of_mul_le_mul_right (hlam_le.trans hx_le) hx_pos
+  have heq : G.algebraicConnectivity = lamW kmin := le_antisymm hle hge
+  exact ⟨u₀, hu₀_sq, hu₀_sum, heq.symm ▸ hu₀_eig⟩
+
 /-- **Upper Combinatorial Laplacian Cheeger Inequality**: on any nontrivial finite vertex set,
 `G.algebraicConnectivity ≤ 2 * G.edgeIsoperimetric`. -/
 theorem algebraicConnectivity_le_two_mul_edgeIsoperimetric {V : Type*} [Fintype V] [Nontrivial V]
-    (G : SimpleGraph V) :
+    [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] :
     G.algebraicConnectivity ≤ 2 * G.edgeIsoperimetric := by
-  classical
   obtain ⟨S, ⟨hpos, hhalf⟩, hS_eq⟩ := (isLeast_edgeIsoperimetric G).1
   set n : ℝ := (Fintype.card V : ℝ)
   set s : ℝ := (S.card : ℝ)
@@ -399,7 +526,13 @@ theorem algebraicConnectivity_le_two_mul_edgeIsoperimetric {V : Type*} [Fintype 
       mul_one]
     field_simp [hn_pos.ne']
     ring
-  have hray := G.algebraicConnectivity_mul_sum_sq_le hu0
+  have hray : G.algebraicConnectivity * ∑ v : V, u v ^ 2 ≤
+      (1 / 2 : ℝ) * ∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0 := by
+    have h1 := algebraicConnectivity_mul_sum_sq_le_lapMatrix G hu0
+    have h2 : u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) =
+        (∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0) / 2 := by
+      rw [← Matrix.toLinearMap₂'_apply', G.lapMatrix_toLinearMap₂' ℝ u]
+    linarith
   rw [hu_sq, sum_adj_indicator_sub_sq G S (s / n)] at hray
   have hhalf_sq : s / 2 ≤ s * (n - s) / n := by
     rw [div_le_div_iff₀ (by norm_num) hn_pos]
@@ -532,7 +665,7 @@ private lemma two_mul_edgeIsoperimetric_mul_sum_le_sum_adj_abs {V : Type*} [Fint
 nontrivial finite vertex set, `G.edgeIsoperimetric ^ 2 ≤ 2 * G.maxDegree * G.algebraicConnectivity`.
 -/
 theorem edgeIsoperimetric_sq_le_two_mul_maxDegree_mul_algebraicConnectivity {V : Type*}
-    [Fintype V] [Nontrivial V] (G : SimpleGraph V) [DecidableRel G.Adj] :
+    [Fintype V] [Nontrivial V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] :
     G.edgeIsoperimetric ^ 2 ≤ 2 * (G.maxDegree : ℝ) * G.algebraicConnectivity := by
   classical
   obtain ⟨u₀, hu₀1, hu₀0, heig₀⟩ := exists_unit_eigenvector_algebraicConnectivity G
@@ -669,7 +802,7 @@ theorem edgeIsoperimetric_sq_le_two_mul_maxDegree_mul_algebraicConnectivity {V :
 with `0 < G.maxDegree`,
 `G.edgeIsoperimetric ^ 2 / (2 * G.maxDegree) ≤ G.algebraicConnectivity` and
 `G.algebraicConnectivity ≤ 2 * G.edgeIsoperimetric`. -/
-theorem cheeger_inequality_laplacian {V : Type*} [Fintype V] [Nontrivial V]
+theorem cheeger_inequality_laplacian {V : Type*} [Fintype V] [Nontrivial V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (hΔ : 0 < G.maxDegree) :
     G.edgeIsoperimetric ^ 2 / (2 * (G.maxDegree : ℝ)) ≤ G.algebraicConnectivity ∧
       G.algebraicConnectivity ≤ 2 * G.edgeIsoperimetric := by
@@ -683,7 +816,7 @@ on a nontrivial vertex set,
 `G.edgeIsoperimetric ^ 2 / (2 * G.maxDegree) ≤ G.algebraicConnectivity ≤ 2 * G.edgeIsoperimetric`.
 -/
 theorem Connected.cheeger_inequality_laplacian {V : Type*} [Fintype V] [Nontrivial V]
-    {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.Connected) :
+    [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.Connected) :
     G.edgeIsoperimetric ^ 2 / (2 * (G.maxDegree : ℝ)) ≤ G.algebraicConnectivity ∧
       G.algebraicConnectivity ≤ 2 * G.edgeIsoperimetric := by
   obtain ⟨v⟩ := hG.nonempty
@@ -722,12 +855,12 @@ theorem Connected.two_div_card_le_edgeIsoperimetric {V : Type*} [Fintype V] [Non
 /-- **Universal Cubic Lower Bound on Algebraic Connectivity**: every connected finite simple graph
 on `n = Fintype.card V ≥ 2` vertices satisfies `2 / n ^ 3 < G.algebraicConnectivity`. -/
 theorem Connected.two_div_card_cube_lt_algebraicConnectivity {V : Type*} [Fintype V] [Nontrivial V]
-    {G : SimpleGraph V} (hG : G.Connected) :
+    [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj] (hG : G.Connected) :
     2 / (Fintype.card V : ℝ) ^ 3 < G.algebraicConnectivity := by
-  classical
   set n : ℝ := (Fintype.card V : ℝ)
   have hn_pos : 0 < n := Nat.cast_pos.mpr Fintype.card_pos
-  have ha_pos : 0 < G.algebraicConnectivity := (algebraicConnectivity_pos_iff_connected G).mpr hG
+  have ha_pos : 0 < G.algebraicConnectivity :=
+    (algebraicConnectivity_pos_iff_connected G Fintype.one_lt_card).mpr hG
   have hiso : 2 / n ≤ G.edgeIsoperimetric := Connected.two_div_card_le_edgeIsoperimetric hG
   have hiso_sq : (2 / n) ^ 2 ≤ G.edgeIsoperimetric ^ 2 :=
     pow_le_pow_left₀ (by positivity) hiso 2
@@ -769,7 +902,7 @@ theorem algebraicConnectivity_sq_mul_dotProduct_le_sum_sq_lapMatrix_mulVec {V : 
     exact Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   · have hray : G.algebraicConnectivity * (u ⬝ᵥ u) ≤ u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) := by
       rw [hu_eq]
-      exact G.algebraicConnectivity_mul_sum_sq_le_lapMatrix hu
+      exact algebraicConnectivity_mul_sum_sq_le_lapMatrix G hu
     have hsq : (G.algebraicConnectivity * (u ⬝ᵥ u)) ^ 2 ≤ (u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u)) ^ 2 :=
       pow_le_pow_left₀ (mul_nonneg G.algebraicConnectivity_nonneg hu_pos.le) hray 2
     have hcs : (u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u)) ^ 2 ≤
@@ -787,6 +920,35 @@ end CubicLowerAndCoercivity
 /-! ### 5. Concrete `[Nontrivial]` Sharpness Witnesses on `K₂` and `C₄` -/
 
 section Witnesses
+
+private lemma algebraicConnectivity_top_fin_two :
+    (⊤ : SimpleGraph (Fin 2)).algebraicConnectivity = 2 := by
+  have hquad : ∀ x : Fin 2 → ℝ,
+      x ⬝ᵥ ((⊤ : SimpleGraph (Fin 2)).lapMatrix ℝ *ᵥ x) = (x 0 - x 1) ^ 2 := fun x ↦ by
+    rw [← Matrix.toLinearMap₂'_apply', (⊤ : SimpleGraph (Fin 2)).lapMatrix_toLinearMap₂' ℝ x]
+    simp [Fin.sum_univ_two]
+    ring
+  refine le_antisymm ?_ ?_
+  · let u : Fin 2 → ℝ := ![1, -1]
+    have hu0 : ∑ v : Fin 2, u v = 0 := by simp [u, Fin.sum_univ_two]
+    have hle := algebraicConnectivity_mul_sum_sq_le_lapMatrix (⊤ : SimpleGraph (Fin 2)) hu0
+    rw [hquad] at hle
+    simp only [u, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one] at hle
+    linarith
+  · have hH := (⊤ : SimpleGraph (Fin 2)).isHermitian_lapMatrix ℝ
+    obtain ⟨x, hx_ne, hx_sum, hx_le⟩ :=
+      hH.exists_dotProduct_mulVec_le_eigenvalues₀_mul (by decide) 1
+    simp only [star_trivial, dotProduct_one, RCLike.re_to_real] at hx_sum hx_le
+    rw [← lapEigenvalues_def,
+      ← (⊤ : SimpleGraph (Fin 2)).algebraicConnectivity_of_two_le (by decide)] at hx_le
+    have hx_pos : 0 < x ⬝ᵥ x := by
+      obtain ⟨x₀, hx₀⟩ := Function.ne_iff.mp hx_ne
+      simpa [dotProduct, sq] using
+        Finset.sum_pos' (fun _ _ ↦ sq_nonneg _) ⟨x₀, Finset.mem_univ x₀, sq_pos_of_ne_zero hx₀⟩
+    rw [hquad] at hx_le
+    simp only [dotProduct, Fin.sum_univ_two] at hx_sum hx_le hx_pos
+    nlinarith
 
 /-- On `K₂` (`⊤ : SimpleGraph (Fin 2)`), the edge-isoperimetric number equals `1`. -/
 theorem edgeIsoperimetric_top_fin_two :
@@ -815,9 +977,43 @@ theorem cheeger_top_fin_two_sharp :
 /-- The `4`-cycle `cycleGraph 4` has algebraic connectivity `2`. -/
 theorem algebraicConnectivity_cycleGraph_four :
     (cycleGraph 4).algebraicConnectivity = 2 := by
-  rw [algebraicConnectivity_cycleGraph (by norm_num)]
-  rw [show 2 * Real.pi / ((4 : ℕ) : ℝ) = Real.pi / 2 by norm_num; ring, Real.cos_pi_div_two]
-  ring
+  have hquad : ∀ x : Fin 4 → ℝ,
+      x ⬝ᵥ ((cycleGraph 4).lapMatrix ℝ *ᵥ x) =
+        (x 0 - x 1) ^ 2 + (x 1 - x 2) ^ 2 + (x 2 - x 3) ^ 2 + (x 3 - x 0) ^ 2 := fun x ↦ by
+    rw [← Matrix.toLinearMap₂'_apply', (cycleGraph 4).lapMatrix_toLinearMap₂' ℝ x]
+    simp only [Fin.sum_univ_four, cycleGraph_adj]
+    norm_num
+    simp only [show (-2 : Fin 4) ≠ 1 by decide, show (-3 : Fin 4) = 1 by decide, ↓reduceIte]
+    ring
+  refine le_antisymm ?_ ?_
+  · let u : Fin 4 → ℝ := ![1, 0, -1, 0]
+    have hu0 : ∑ v : Fin 4, u v = 0 := by
+      simp [u, Fin.sum_univ_four]
+    have hle := algebraicConnectivity_mul_sum_sq_le_lapMatrix (cycleGraph 4) hu0
+    rw [hquad] at hle
+    simp [u, Fin.sum_univ_four] at hle
+    linarith
+  · have hH := (cycleGraph 4).isHermitian_lapMatrix ℝ
+    obtain ⟨x, hx_ne, hx_sum, hx_le⟩ :=
+      hH.exists_dotProduct_mulVec_le_eigenvalues₀_mul (by decide) 1
+    simp only [star_trivial, dotProduct_one, RCLike.re_to_real] at hx_sum hx_le
+    rw [← lapEigenvalues_def,
+      ← (cycleGraph 4).algebraicConnectivity_of_two_le (by decide)] at hx_le
+    have hx_pos : 0 < x ⬝ᵥ x := by
+      obtain ⟨x₀, hx₀⟩ := Function.ne_iff.mp hx_ne
+      simpa [dotProduct, sq] using
+        Finset.sum_pos' (fun _ _ ↦ sq_nonneg _) ⟨x₀, Finset.mem_univ x₀, sq_pos_of_ne_zero hx₀⟩
+    rw [hquad] at hx_le
+    simp only [dotProduct, Fin.sum_univ_four] at hx_sum hx_le hx_pos
+    have h2le : 2 * (x 0 * x 0 + x 1 * x 1 + x 2 * x 2 + x 3 * x 3) ≤
+        (x 0 - x 1) ^ 2 + (x 1 - x 2) ^ 2 + (x 2 - x 3) ^ 2 + (x 3 - x 0) ^ 2 := by
+      have hid :
+          (x 0 - x 1) ^ 2 + (x 1 - x 2) ^ 2 + (x 2 - x 3) ^ 2 + (x 3 - x 0) ^ 2 -
+            2 * (x 0 * x 0 + x 1 * x 1 + x 2 * x 2 + x 3 * x 3) =
+          2 * (x 0 + x 2) ^ 2 - 2 * (x 0 + x 2) * (x 0 + x 1 + x 2 + x 3) := by ring
+      rw [hx_sum, mul_zero, sub_zero] at hid
+      nlinarith [sq_nonneg (x 0 + x 2)]
+    nlinarith
 
 /-- The `4`-cycle `cycleGraph 4` has edge-isoperimetric number `1`. -/
 theorem edgeIsoperimetric_cycleGraph_four :

@@ -65,6 +65,12 @@ simple graphs (`SimpleGraph.IsProperRegularSet` and `SimpleGraph.HasProperRegula
 * `SimpleGraph.isProperRegularSet_cycleGraph_four_zero_two`,
   `SimpleGraph.hasProperRegularSet_cycleGraph_four_zero_two`,
   `SimpleGraph.not_hasProperRegularSet_cycleGraph_five_zero_two`
+
+## References
+
+* A. Abdollahi, J. Bagherian, F. Jafari, M. Khatami, Z. Shokoohi, et al., *Existence of regular
+  sets in circulant quartic graphs: a complete characterization*, arXiv:2609.09414 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

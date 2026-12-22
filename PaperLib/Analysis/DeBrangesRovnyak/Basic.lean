@@ -45,6 +45,11 @@ extreme symbols in $H^\infty_1$.
   `DeBrangesRovnyak.DeBrangesRovnyakSpace.not_isCowenDouglas_backwardShift_of_mem_extremePoints`:
   inner model-space isometry $\mathcal{H}(b) \simeq_{\mathbb{C}} (b H^2)^\perp$, eigenspaces of
   $S^*$ and $X_b$, extreme-symbol point spectrum, and non-membership of $X_b$ in $B_n(\Omega)$.
+
+## References
+
+* Emmanuel Fricain, Jaydeb Sarkar, *The Cowen-Douglas class and de Branges-Rovnyak spaces*,
+  arXiv:2504.04068 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -300,15 +305,15 @@ theorem norm_reproducingKernel_sq {b : HInftyBanachAlg (ball (0 : ℂ) 1)} (hb :
     (w : ball (0 : ℂ) 1) :
     ‖reproducingKernel b w‖ ^ 2 = (1 - ‖evalHInftyDisc b w‖ ^ 2) / (1 - ‖(w : ℂ)‖ ^ 2) := by
   rw [norm_sq_eq_re_inner (𝕜 := ℂ), inner_reproducingKernel,
-    diskFunction_reproducingKernel hb w (mem_ball_zero_iff.mp w.2), conj_mul', conj_mul']
+    diskFunction_reproducingKernel hb w (mem_ball_zero_iff.mp w.property), conj_mul', conj_mul']
   norm_cast
 
 /-- When `b ∈ closedBall 0 1` is non-extreme, every `reproducingKernel b w` is nonzero. -/
 theorem reproducingKernel_ne_zero {b : HInftyBanachAlg (ball (0 : ℂ) 1)} (hb : b ∈ closedBall 0 1)
     (hnon : b ∉ extremePoints ℝ (closedBall 0 1)) (w : ball (0 : ℂ) 1) :
     reproducingKernel b w ≠ 0 := fun h0 ↦ by
-  have hbw := norm_evalHInftyDisc_lt_one_of_not_mem_extremePoints hb hnon w.2
-  have hw := mem_ball_zero_iff.mp w.2
+  have hbw := norm_evalHInftyDisc_lt_one_of_not_mem_extremePoints hb hnon w.property
+  have hw := mem_ball_zero_iff.mp w.property
   have hpos : 0 < (1 - ‖evalHInftyDisc b w‖ ^ 2) / (1 - ‖(w : ℂ)‖ ^ 2) :=
     div_pos (by nlinarith [norm_nonneg (evalHInftyDisc b w)]) (by nlinarith [norm_nonneg (w : ℂ)])
   have hsq := norm_reproducingKernel_sq hb w
@@ -372,8 +377,8 @@ theorem shiftedSymbolHardy_def (b : HInftyBanachAlg (ball (0 : ℂ) 1)) :
 theorem hardyShift_comp_hardyBackwardShift_add_rankOne :
     hardyShift ∘L hardyBackwardShift + rankOne ℂ (hardyBasis 0) (hardyBasis 0) = 1 := by
   refine ContinuousLinearMap.ext fun f ↦ hardyBasis.repr.injective ?_; ext n
-  rw [add_apply, comp_apply, one_apply_eq_self, map_add, lp.coeFn_add, Pi.add_apply,
-    rankOne_apply, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+  rw [add_apply, comp_apply, one_apply_eq_self, map_add, FunLike.coe_add, Pi.add_apply,
+    rankOne_apply, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   cases n with
   | zero =>
     have hS0 : hardyBasis.repr (hardyShift (hardyBackwardShift f)) 0 = 0 := by
@@ -707,9 +712,9 @@ private lemma toHardy_mem_model_of_isInnerElement {b : HInftyBanachAlg (ball (0 
 private lemma sqrt_defectOp_eq_self_of_isInnerElement {b : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hb : IsInnerElement b)
     (g : ↥((LinearMap.range (analyticToeplitz b : HardySpace →ₗ[ℂ] HardySpace))ᗮ)) :
-    CFC.sqrt (defectOp b) g.1 = g.1 := by
+    CFC.sqrt (defectOp b) g.val = g.val := by
   rw [sqrt_defectOp_eq_of_isInnerElement hb, defectOp_eq_starProjection_of_isInnerElement hb]
-  exact starProjection_eq_self_iff.mpr g.2
+  exact starProjection_eq_self_iff.mpr g.property
 
 /-- **Inner model-space identification ($\mathcal{H}(\Theta) \simeq (\Theta H^2)^\perp$).** When
 `b` is an inner element of `HInftyBanachAlg (ball 0 1)`, `toHardy b` restricts to a canonical
@@ -721,19 +726,19 @@ def innerModelSpaceEquiv {b : HInftyBanachAlg (ball (0 : ℂ) 1)} (hb : IsInnerE
   toFun f := ⟨toHardy b f, toHardy_mem_model_of_isInnerElement hb f⟩
   map_add' f₁ f₂ := Subtype.ext (map_add (toHardy b) f₁ f₂)
   map_smul' c f := Subtype.ext (map_smul (toHardy b) c f)
-  invFun g := ⟨g.1, ⟨g.1, sqrt_defectOp_eq_self_of_isInnerElement hb g⟩⟩
+  invFun g := ⟨g.val, ⟨g.val, sqrt_defectOp_eq_self_of_isInnerElement hb g⟩⟩
   left_inv f := OperatorRange.ext (toHardy_apply b f)
   right_inv _ := Subtype.ext (toHardy_apply b _)
   norm_map' f := by
     let K := (LinearMap.range (analyticToeplitz b : HardySpace →ₗ[ℂ] HardySpace))ᗮ
     let g : ↥K := ⟨toHardy b f, toHardy_mem_model_of_isInnerElement hb f⟩
     have horth : (g : HardySpace) ∈ ((CFC.sqrt (defectOp b)).ker)ᗮ :=
-      ((CFC.sqrt (defectOp b)).ker.mem_orthogonal' g.1).mpr fun w hw ↦ by
+      ((CFC.sqrt (defectOp b)).ker.mem_orthogonal' g.val).mpr fun w hw ↦ by
         have hw0 : starProjection K w = 0 := by
           rwa [← defectOp_eq_starProjection_of_isInnerElement hb,
             ← sqrt_defectOp_eq_of_isInnerElement hb]
-        exact (mem_orthogonal K w).mp ((starProjection_apply_eq_zero_iff K).mp hw0) g.1 g.2
-    have hf_eq : f = OperatorRange.ofApply (CFC.sqrt (defectOp b)) g.1 := by
+        exact (mem_orthogonal K w).mp ((starProjection_apply_eq_zero_iff K).mp hw0) g.val g.property
+    have hf_eq : f = OperatorRange.ofApply (CFC.sqrt (defectOp b)) g.val := by
       apply (injective_toHardy b)
       rw [toHardy_apply b, toHardy_apply b, OperatorRange.val_ofApply,
         sqrt_defectOp_eq_self_of_isInnerElement hb g]
@@ -764,7 +769,7 @@ private lemma hardyBasis_repr_eq_pow_mul_of_backwardShift_eq_smul {f : HardySpac
   induction n with
   | zero => simp
   | succ _ ih =>
-    rw [← hardyBasis_repr_hardyBackwardShift, hf, map_smul, lp.coeFn_smul, Pi.smul_apply,
+    rw [← hardyBasis_repr_hardyBackwardShift, hf, map_smul, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul, ih, pow_succ', mul_assoc]
 
 /-- For `1 ≤ ‖z‖`, `hardyBackwardShift - z • 1` has trivial kernel on `HardySpace`. -/
@@ -791,7 +796,7 @@ theorem ker_hardyBackwardShift_sub_smul_of_one_le {z : ℂ} (hz : 1 ≤ ‖z‖)
     exact (hlt.trans_le (hge N)).false
   refine hardyBasis.repr.injective ?_; ext n
   rw [hardyBasis_repr_eq_pow_mul_of_backwardShift_eq_smul heig n, hc0, mul_zero, map_zero,
-    lp.coeFn_zero, Pi.zero_apply]
+    FunLike.coe_zero, Pi.zero_apply]
 
 /-- For `‖z‖ < 1`, the kernel of `hardyBackwardShift - z • 1` on `HardySpace` is spanned by the
 Szegő reproducing kernel at `conj z`. -/
@@ -808,7 +813,7 @@ theorem ker_hardyBackwardShift_sub_smul_of_lt_one {z : ℂ} (hz : ‖z‖ < 1) :
   rw [sub_apply, smul_apply, one_apply_eq_self, sub_eq_zero]
   refine ⟨fun heig ↦ ⟨hardyBasis.repr f 0, hardyBasis.repr.injective <| ?_⟩, ?_⟩
   · ext n
-    rw [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+    rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       HardySpace.hardyBasis_repr_reproducingKernel,
       hardyBasis_repr_eq_pow_mul_of_backwardShift_eq_smul heig n, hwz, mul_comm]
   · rintro ⟨a, rfl⟩
@@ -853,7 +858,7 @@ theorem exists_ne_zero_backwardShift_eq_smul_iff {b : HInftyBanachAlg (ball (0 :
   constructor
   · rintro ⟨f, hf_ne, hf_eig⟩
     have hnorm : ‖starRingEnd ℂ (ω : ℂ)‖ < 1 := by
-      simpa only [norm_conj] using mem_ball_zero_iff.mp ω.2
+      simpa only [norm_conj] using mem_ball_zero_iff.mp ω.property
     have hker : toHardy b f ∈
         LinearMap.ker ((hardyBackwardShift -
             starRingEnd ℂ (ω : ℂ) • (1 : HardySpace →L[ℂ] HardySpace)) :
@@ -905,7 +910,7 @@ theorem reproducingKernel_mem_range_toHardy_iff_of_mem_extremePoints
       (norm_analyticToeplitz b).trans_le (mem_closedBall_zero_iff.mp hb)
     rw [defectOp_def] at hTb_mem
     obtain ⟨K, hK, hbd⟩ := exists_inner_sq_le_defect_of_map_mem_range_sqrt hT_norm hTb_mem
-    exact not_mem_extremePoints_of_eval_le_defect hb ω.2 hK
+    exact not_mem_extremePoints_of_eval_le_defect hb ω.property hK
       (fun u ↦ by simpa only [HardySpace.inner_reproducingKernel] using hbd u) hext
   · change toHardy b (reproducingKernel b ω) = HardySpace.reproducingKernel ω
     rw [toHardy_reproducingKernel hb ω, h0, map_zero, zero_smul, sub_zero]

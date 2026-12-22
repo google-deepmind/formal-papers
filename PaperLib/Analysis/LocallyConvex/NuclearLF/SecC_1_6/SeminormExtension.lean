@@ -5,12 +5,15 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Analysis.LocallyConvex.InductiveSeminorms
 public import Mathlib.Analysis.LocallyConvex.Bounded
+public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
+public import Mathlib.Topology.Algebra.Module.LocallyConvex
 
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Topology.UniformSpace.CompleteSeparated
+import TauCeti.Analysis.LocallyConvex.Separation
 
 /-!
 # Continuous Seminorm Extension, Complete Embeddings, and Bornology Helpers
@@ -48,7 +51,7 @@ along topological embeddings and controlling bounded subsets and closed embeddin
 @[expose] public section
 
 open Bornology Filter Function Set Topology
-open scoped ComplexOrder NNReal Pointwise
+open scoped ComplexOrder NNReal
 
 namespace Seminorm
 
@@ -216,19 +219,9 @@ theorem exists_continuous_le_comp_of_isInducing (j : F →L[𝕜] G) (hj : IsInd
     {p : Seminorm 𝕜 F} (hp : Continuous p) :
     ∃ q : Seminorm 𝕜 G, Continuous q ∧ p ≤ q.comp j.toLinearMap := by
   have : ContinuousSMul ℝ G := IsScalarTower.continuousSMul 𝕜
-  let _ : LocallyConvexSpace 𝕜 G := LocallyConvexSpace.of_real
-  let _ : PolynormableSpace 𝕜 G := LocallyConvexSpace.toPolynormableSpace
-  have hmem : p.ball 0 1 ∈ 𝓝 (0 : F) := Seminorm.ball_mem_nhds hp one_pos
-  rw [hj.nhds_eq_comap, map_zero] at hmem
-  obtain ⟨W, hW_nhds, hWj⟩ := Filter.mem_comap.mp hmem
-  obtain ⟨q₀, hq₀_cont, hq₀W⟩ := (PolynormableSpace.hasBasis_zero_ball 𝕜 G).mem_iff.mp hW_nhds
-  have hle : p ≤ ((1 / 2 : ℝ)⁻¹.toNNReal) • (q₀.comp j.toLinearMap) := by
-    refine Seminorm.le_inv_smul_of_le_one_of_le (r := 1 / 2) (by norm_num) fun x hx ↦ ?_
-    have hlt : q₀ (j x) < 1 := lt_of_le_of_lt hx (by norm_num)
-    exact (p.mem_ball_zero.mp (hWj (hq₀W (q₀.mem_ball_zero.mpr hlt)))).le
-  refine ⟨((1 / 2 : ℝ)⁻¹.toNNReal) • q₀, hq₀_cont.const_smul _, ?_⟩
-  intro x
-  exact hle x
+  have : LocallyConvexSpace 𝕜 G := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
+  have : PolynormableSpace 𝕜 G := LocallyConvexSpace.toPolynormableSpace
+  exact Seminorm.exists_le_comp_of_isInducing (f := j.toLinearMap) hp hj
 
 /-- Every continuous seminorm on `F` extends to a continuous seminorm on a locally convex space `G`
 along any topologically inducing continuous linear map `j : F →L[𝕜] G`. -/
@@ -248,8 +241,8 @@ theorem exists_continuous_extension_ge_of_not_mem_closure (j : F →L[𝕜] G) (
     {p : Seminorm 𝕜 F} (hp : Continuous p) {y₀ : G} (hy₀ : y₀ ∉ closure (range j)) (C : ℝ) :
     ∃ pExt : Seminorm 𝕜 G, Continuous pExt ∧ pExt.comp j.toLinearMap = p ∧ C ≤ pExt y₀ := by
   have : ContinuousSMul ℝ G := IsScalarTower.continuousSMul 𝕜
-  let _ : LocallyConvexSpace 𝕜 G := LocallyConvexSpace.of_real
-  let _ : PolynormableSpace 𝕜 G := LocallyConvexSpace.toPolynormableSpace
+  have : LocallyConvexSpace 𝕜 G := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
+  have : PolynormableSpace 𝕜 G := LocallyConvexSpace.toPolynormableSpace
   obtain ⟨q, hq_cont, hpq⟩ := exists_continuous_le_comp_of_isInducing j hj hp
   have hcompl_nhds : (closure (range j))ᶜ ∈ 𝓝 y₀ :=
     isClosed_closure.isOpen_compl.mem_nhds hy₀
@@ -315,19 +308,8 @@ theorem of_isInducing_image {𝕜 F G : Type*} [NormedField 𝕜]
     [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
     [AddCommGroup G] [Module 𝕜 G] [TopologicalSpace G]
     (j : F →L[𝕜] G) (hj : IsInducing j) {S : Set F} (hS : IsVonNBounded 𝕜 (j '' S)) :
-    IsVonNBounded 𝕜 S := by
-  rw [isVonNBounded_iff_tendsto_smallSets_nhds, tendsto_smallSets_iff]
-  intro U hU
-  rw [hj.nhds_eq_comap, map_zero] at hU
-  obtain ⟨V, hV, hVj⟩ := Filter.mem_comap.mp hU
-  have hS' := (tendsto_smallSets_iff.mp hS.tendsto_smallSets_nhds) V hV
-  filter_upwards [hS'] with c hc
-  intro y hy
-  rcases hy with ⟨x, hx, rfl⟩
-  apply hVj
-  have hmem : c • j x ∈ c • (j '' S) := smul_mem_smul_set (mem_image_of_mem j hx)
-  rw [← map_smul] at hmem
-  exact hc hmem
+    IsVonNBounded 𝕜 S :=
+  hj.isVonNBounded (f := j.toLinearMap) hS
 
 /-- If `j : F →L[𝕜] G` is topologically inducing and `B ⊆ G` is von Neumann bounded, then its
 preimage `j ⁻¹' B` is von Neumann bounded in `F`. -/

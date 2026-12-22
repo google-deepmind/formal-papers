@@ -47,28 +47,30 @@ variable {p : ℕ} [Fact p.Prime] {r : PosReal}
 def shiftDown (d : ℕ) : TateDisk p r →L[ℂ_[p]] TateDisk p r :=
   LinearMap.mkContinuous
     { toFun := fun f => ofFun (fun k => f.coeff (k + d)) <| by
-        have h := ((tendsto_coeff_zero f).comp (tendsto_add_atTop_nat d)).mul_const (r.1 ^ d)⁻¹
+        have h := ((tendsto_coeff_zero f).comp (tendsto_add_atTop_nat d)).mul_const (r.val ^ d)⁻¹
         rw [zero_mul] at h
         exact h.congr fun k => by
-          simp only [Function.comp_apply, pow_add]; field_simp [(pow_pos r.2 d).ne']
+          simp only [Function.comp_apply, pow_add]; field_simp [(pow_pos r.property d).ne']
       map_add' := fun _ _ => ext fun _ => rfl
       map_smul' := fun _ _ => ext fun _ => rfl }
-    (r.1 ^ d)⁻¹
-    fun f => (norm_le_iff (mul_nonneg (inv_nonneg.mpr (pow_nonneg r.2.le d)) (norm_nonneg f))).mpr
+    (r.val ^ d)⁻¹
+    fun f => (norm_le_iff (mul_nonneg (inv_nonneg.mpr (pow_nonneg r.property.le d))
+        (norm_nonneg f))).mpr
       fun k => by
-        change ‖f.coeff (k + d)‖ * r.1 ^ k ≤ (r.1 ^ d)⁻¹ * ‖f‖
+        change ‖f.coeff (k + d)‖ * r.val ^ k ≤ (r.val ^ d)⁻¹ * ‖f‖
         have h := term_le_norm f (k + d); rw [pow_add] at h
-        have hpos : 0 < r.1 ^ d := pow_pos r.2 d
-        calc ‖f.coeff (k + d)‖ * r.1 ^ k
-            = (r.1 ^ d)⁻¹ * (‖f.coeff (k + d)‖ * (r.1 ^ k * r.1 ^ d)) := by field_simp [hpos.ne']
-          _ ≤ (r.1 ^ d)⁻¹ * ‖f‖ := mul_le_mul_of_nonneg_left h (inv_nonneg.mpr hpos.le)
+        have hpos : 0 < r.val ^ d := pow_pos r.property d
+        calc ‖f.coeff (k + d)‖ * r.val ^ k
+            = (r.val ^ d)⁻¹ * (‖f.coeff (k + d)‖ * (r.val ^ k * r.val ^ d)) := by
+                field_simp [hpos.ne']
+          _ ≤ (r.val ^ d)⁻¹ * ‖f‖ := mul_le_mul_of_nonneg_left h (inv_nonneg.mpr hpos.le)
 
 @[simp] lemma coeff_shiftDown (d : ℕ) (f : TateDisk p r) (k : ℕ) :
     (shiftDown d f).coeff k = f.coeff (k + d) := rfl
 
 lemma norm_shiftDown_mul_pow_le (d : ℕ) (f : TateDisk p r) :
-    ‖shiftDown d f‖ * r.1 ^ d ≤ ‖f‖ := by
-  have hpos : 0 < r.1 ^ d := pow_pos r.2 d
+    ‖shiftDown d f‖ * r.val ^ d ≤ ‖f‖ := by
+  have hpos : 0 < r.val ^ d := pow_pos r.property d
   have h1 := ((shiftDown d).le_opNorm f).trans (mul_le_mul_of_nonneg_right
     (LinearMap.mkContinuous_norm_le _ (inv_nonneg.mpr hpos.le) _) (norm_nonneg f))
   exact (mul_le_mul_of_nonneg_right h1 hpos.le).trans_eq (by field_simp [hpos.ne'])
@@ -85,7 +87,7 @@ def trunc (d : ℕ) : TateDisk p r →L[ℂ_[p]] TateDisk p r :=
         simp only [coeff_ofFun, coeff_smul, RingHom.id_apply]; split_ifs <;> simp }
     1 fun f => by
       rw [one_mul]; refine (norm_le_iff (norm_nonneg f)).mpr fun k => ?_
-      change ‖if k < d then f.coeff k else 0‖ * r.1 ^ k ≤ ‖f‖
+      change ‖if k < d then f.coeff k else 0‖ * r.val ^ k ≤ ‖f‖
       split_ifs; exacts [term_le_norm f k, by simp [norm_nonneg f]]
 
 @[simp] lemma coeff_trunc (d : ℕ) (f : TateDisk p r) (k : ℕ) :
@@ -112,20 +114,20 @@ lemma eq_shiftDown_mul_T_pow_add_trunc (d : ℕ) (f : TateDisk p r) :
         absurd (Finset.mem_antidiagonal.mpr (Nat.sub_add_cancel (not_lt.mp hk))) hnot
 
 lemma trunc_eq_sum_fin (d : ℕ) (f : TateDisk p r) :
-    trunc d f = ∑ i : Fin d, f.coeff i.1 • (T : TateDisk p r) ^ i.1 := by
+    trunc d f = ∑ i : Fin d, f.coeff i.val • (T : TateDisk p r) ^ i.val := by
   ext k; rw [coeff_trunc, coeff_sum]
   by_cases hk : k < d
   · rw [ite_eq_left_iff.mpr (fun h => absurd hk h), Finset.sum_eq_single (⟨k, hk⟩ : Fin d)]
     · simp
-    · intro i _ hi; simp [show k ≠ i.1 from fun h => hi (Fin.ext h.symm)]
+    · intro i _ hi; simp [show k ≠ i.val from fun h => hi (Fin.ext h.symm)]
     · exact fun hnot => absurd (Finset.mem_univ _) hnot
   · rw [ite_eq_right_iff.mpr (fun h => absurd h hk)]
-    exact (Finset.sum_eq_zero fun i _ => by simp [show k ≠ i.1 by omega]).symm
+    exact (Finset.sum_eq_zero fun i _ => by simp [show k ≠ i.val by omega]).symm
 
-private def tailNorm (N : ℕ) (f : TateDisk p r) : ℝ := ‖shiftDown N f‖ * r.1 ^ N
+private def tailNorm (N : ℕ) (f : TateDisk p r) : ℝ := ‖shiftDown N f‖ * r.val ^ N
 
 private lemma tailNorm_nonneg (N : ℕ) (f : TateDisk p r) : 0 ≤ tailNorm N f :=
-  mul_nonneg (norm_nonneg _) (pow_nonneg r.2.le N)
+  mul_nonneg (norm_nonneg _) (pow_nonneg r.property.le N)
 
 private lemma tailNorm_tendsto_zero (f : TateDisk p r) :
     Tendsto (fun N : ℕ => tailNorm N f) atTop (nhds 0) := by
@@ -133,25 +135,26 @@ private lemma tailNorm_tendsto_zero (f : TateDisk p r) :
   obtain ⟨N₀, hN₀⟩ := (Metric.tendsto_atTop.mp (tendsto_coeff_zero f)) (ε / 2) (half_pos hε)
   refine ⟨N₀, fun N hN => ?_⟩
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (tailNorm_nonneg N f), tailNorm]
-  refine ((le_div_iff₀ (pow_pos r.2 N)).mp <|
-    (norm_le_iff (div_nonneg (half_pos hε).le (pow_nonneg r.2.le N))).mpr fun k => ?_).trans_lt
+  refine ((le_div_iff₀ (pow_pos r.property N)).mp <|
+    (norm_le_iff (div_nonneg (half_pos hε).le
+        (pow_nonneg r.property.le N))).mpr fun k => ?_).trans_lt
       (half_lt_self hε)
-  rw [le_div_iff₀ (pow_pos r.2 N), mul_assoc, ← pow_add, coeff_shiftDown]
+  rw [le_div_iff₀ (pow_pos r.property N), mul_assoc, ← pow_add, coeff_shiftDown]
   have h := hN₀ (k + N) (by omega)
   rw [Real.dist_eq, sub_zero,
-    abs_of_nonneg (mul_nonneg (norm_nonneg _) (pow_nonneg r.2.le _))] at h
+    abs_of_nonneg (mul_nonneg (norm_nonneg _) (pow_nonneg r.property.le _))] at h
   exact h.le
 
 /-- Weierstrass division theorem on `TateDisk p r`. -/
 theorem weierstrass_division (g : TateDisk p r) (hg : g ≠ 0) (f : TateDisk p r) :
     ∃ (q : TateDisk p r) (rem : Fin (weierstrassDeg g) → ℂ_[p]),
-      f = q * g + ∑ i : Fin (weierstrassDeg g), rem i • (T : TateDisk p r) ^ i.1 ∧
+      f = q * g + ∑ i : Fin (weierstrassDeg g), rem i • (T : TateDisk p r) ^ i.val ∧
       ‖q‖ * ‖g‖ ≤ ‖f‖ ∧
-      ∀ i : Fin (weierstrassDeg g), ‖rem i‖ * r.1 ^ i.1 ≤ ‖f‖ := by
+      ∀ i : Fin (weierstrassDeg g), ‖rem i‖ * r.val ^ i.val ≤ ‖f‖ := by
   set d := weierstrassDeg g; set c := g.coeff d
   have hc : c ≠ 0 := coeff_weierstrassDeg_ne_zero hg
-  have hcnorm : ‖c‖ * r.1 ^ d = ‖g‖ := norm_coeff_weierstrassDeg hg
-  have hcinv_norm : ‖c⁻¹‖ * ‖g‖ = r.1 ^ d := by
+  have hcnorm : ‖c‖ * r.val ^ d = ‖g‖ := norm_coeff_weierstrassDeg hg
+  have hcinv_norm : ‖c⁻¹‖ * ‖g‖ = r.val ^ d := by
     rw [norm_inv, ← hcnorm]; field_simp [(norm_pos_iff.mpr hc).ne']
   set gLow := trunc d g; set gLe := trunc (d + 1) g; set gHigh := g - gLe
   have hgLe_eq : gLe = c • T ^ d + gLow := ext fun k => by
@@ -181,31 +184,32 @@ theorem weierstrass_division (g : TateDisk p r) (hg : g ≠ 0) (f : TateDisk p r
       (by rw [hcinv_norm]; exact norm_shiftDown_mul_pow_le d h)
   have hA_tail : ∀ (N : ℕ) (h : TateDisk p r), tailNorm N (A h) ≤ tailNorm (N + 1) h :=
     fun N h => by
-    rw [tailNorm, ← le_div_iff₀ (pow_pos r.2 N),
-      norm_le_iff (div_nonneg (tailNorm_nonneg (N + 1) h) (pow_nonneg r.2.le N))]
-    intro k; rw [le_div_iff₀ (pow_pos r.2 N), mul_assoc, ← pow_add, coeff_shiftDown]
-    change ‖(-(shiftDown d h * (c⁻¹ • gLow))).coeff (k + N)‖ * r.1 ^ (k + N) ≤ tailNorm (N + 1) h
+    rw [tailNorm, ← le_div_iff₀ (pow_pos r.property N),
+      norm_le_iff (div_nonneg (tailNorm_nonneg (N + 1) h) (pow_nonneg r.property.le N))]
+    intro k; rw [le_div_iff₀ (pow_pos r.property N), mul_assoc, ← pow_add, coeff_shiftDown]
+    change ‖(-(shiftDown d h * (c⁻¹ • gLow))).coeff (k + N)‖ * r.val ^ (k + N) ≤ tailNorm (N + 1) h
     rw [coeff_neg, norm_neg, coeff_mul]
-    refine norm_sum_mul_le (pow_pos r.2 _) (tailNorm_nonneg (N + 1) h) fun kl hkl => ?_
+    refine norm_sum_mul_le (pow_pos r.property _) (tailNorm_nonneg (N + 1) h) fun kl hkl => ?_
     have hsum := Finset.mem_antidiagonal.mp hkl
     by_cases hlt : kl.2 < d
     · have hge : N + 1 ≤ kl.1 + d := by omega
-      have ht_h : ‖h.coeff (kl.1 + d)‖ * r.1 ^ (kl.1 + d) ≤ tailNorm (N + 1) h := by
+      have ht_h : ‖h.coeff (kl.1 + d)‖ * r.val ^ (kl.1 + d) ≤ tailNorm (N + 1) h := by
         have ht := mul_le_mul_of_nonneg_right
-          (term_le_norm (shiftDown (N + 1) h) (kl.1 + d - (N + 1))) (pow_nonneg r.2.le (N + 1))
+          (term_le_norm (shiftDown (N + 1) h) (kl.1 + d - (N +
+              1))) (pow_nonneg r.property.le (N + 1))
         simpa [coeff_shiftDown, mul_assoc, ← pow_add, Nat.sub_add_cancel hge, tailNorm] using ht
-      have ht_g : ‖c⁻¹ * g.coeff kl.2‖ * r.1 ^ kl.2 ≤ r.1 ^ d := by
+      have ht_g : ‖c⁻¹ * g.coeff kl.2‖ * r.val ^ kl.2 ≤ r.val ^ d := by
         rw [norm_mul, mul_assoc]
         exact (mul_le_mul_of_nonneg_left (term_le_norm g kl.2) (norm_nonneg _)).trans_eq hcinv_norm
-      have hposd : 0 < r.1 ^ d := pow_pos r.2 d
+      have hposd : 0 < r.val ^ d := pow_pos r.property d
       rw [coeff_shiftDown, coeff_smul, coeff_trunc, ite_eq_left_iff.mpr (fun h' => absurd hlt h'),
         ← hsum, pow_add]
-      calc ‖h.coeff (kl.1 + d) * (c⁻¹ * g.coeff kl.2)‖ * (r.1 ^ kl.1 * r.1 ^ kl.2)
-          = (‖h.coeff (kl.1 + d)‖ * r.1 ^ (kl.1 + d)) * (‖c⁻¹ * g.coeff kl.2‖ * r.1 ^ kl.2) /
-              r.1 ^ d := by rw [norm_mul, pow_add]; field_simp [hposd.ne']
-        _ ≤ tailNorm (N + 1) h * r.1 ^ d / r.1 ^ d :=
+      calc ‖h.coeff (kl.1 + d) * (c⁻¹ * g.coeff kl.2)‖ * (r.val ^ kl.1 * r.val ^ kl.2)
+          = (‖h.coeff (kl.1 + d)‖ * r.val ^ (kl.1 + d)) * (‖c⁻¹ * g.coeff kl.2‖ * r.val ^ kl.2) /
+              r.val ^ d := by rw [norm_mul, pow_add]; field_simp [hposd.ne']
+        _ ≤ tailNorm (N + 1) h * r.val ^ d / r.val ^ d :=
             div_le_div_of_nonneg_right (mul_le_mul ht_h ht_g
-              (mul_nonneg (norm_nonneg _) (pow_nonneg r.2.le _)) (tailNorm_nonneg (N + 1) h))
+              (mul_nonneg (norm_nonneg _) (pow_nonneg r.property.le _)) (tailNorm_nonneg (N + 1) h))
               hposd.le
         _ = tailNorm (N + 1) h := mul_div_cancel_right₀ _ hposd.ne'
     · simp [gLow, hlt, tailNorm_nonneg]
@@ -255,8 +259,8 @@ theorem weierstrass_division (g : TateDisk p r) (hg : g ≠ 0) (f : TateDisk p r
     change ‖shiftDown d (Q₀ h) * (c⁻¹ • gHigh)‖ ≤ ‖gHigh‖ / ‖g‖ * ‖h‖
     have hposg : 0 < ‖g‖ := norm_pos_iff.mpr hg
     rw [norm_mul_eq, norm_smul, (eq_div_iff hposg.ne').mpr hcinv_norm]
-    calc ‖shiftDown d (Q₀ h)‖ * (r.1 ^ d / ‖g‖ * ‖gHigh‖)
-        = (‖shiftDown d (Q₀ h)‖ * r.1 ^ d) * (‖gHigh‖ / ‖g‖) := by ring
+    calc ‖shiftDown d (Q₀ h)‖ * (r.val ^ d / ‖g‖ * ‖gHigh‖)
+        = (‖shiftDown d (Q₀ h)‖ * r.val ^ d) * (‖gHigh‖ / ‖g‖) := by ring
       _ ≤ ‖Q₀ h‖ * (‖gHigh‖ / ‖g‖) := mul_le_mul_of_nonneg_right (norm_shiftDown_mul_pow_le d _)
           (div_nonneg (norm_nonneg _) hposg.le)
       _ ≤ ‖h‖ * (‖gHigh‖ / ‖g‖) := mul_le_mul_of_nonneg_right (hQ₀_norm h)
@@ -282,8 +286,8 @@ theorem weierstrass_division (g : TateDisk p r) (hg : g ≠ 0) (f : TateDisk p r
       _ = (u + shiftDown d u * (c⁻¹ • gLow)) + B (S.symm f) := by
             rw [← eq_shiftDown_mul_T_pow_add_trunc d u]; rfl
       _ = f := by rw [hQ, hSf']
-  refine ⟨c⁻¹ • shiftDown d u, fun i => u.coeff i.1, ?_, ?_,
-    fun i => (term_le_norm u i.1).trans hu_norm⟩
+  refine ⟨c⁻¹ • shiftDown d u, fun i => u.coeff i.val, ?_, ?_,
+    fun i => (term_le_norm u i.val).trans hu_norm⟩
   · rw [smul_mul_assoc, ← mul_smul_comm, ← trunc_eq_sum_fin d u]; exact hu_eq.symm
   · rw [norm_smul, mul_right_comm, hcinv_norm, mul_comm]
     exact (norm_shiftDown_mul_pow_le d u).trans hu_norm
@@ -292,67 +296,67 @@ theorem weierstrass_division (g : TateDisk p r) (hg : g ≠ 0) (f : TateDisk p r
 theorem isUnit_of_weierstrassDeg_eq_zero {g : TateDisk p r} (hg : g ≠ 0)
     (hd : weierstrassDeg g = 0) : IsUnit g := by
   obtain ⟨q, rem, hdiv, _, _⟩ := weierstrass_division g hg 1
-  have hsum : ∑ i : Fin (weierstrassDeg g), rem i • (T : TateDisk p r) ^ i.1 = 0 :=
-    Finset.sum_eq_zero fun i _ => absurd i.2 (by omega)
+  have hsum : ∑ i : Fin (weierstrassDeg g), rem i • (T : TateDisk p r) ^ i.val = 0 :=
+    Finset.sum_eq_zero fun i _ => absurd i.isLt (by omega)
   rw [hsum, add_zero] at hdiv
   exact isUnit_iff_exists_inv.mpr ⟨q, by rw [mul_comm, ← hdiv]⟩
 
 /-- Weierstrass factorization on `TateDisk p r`. -/
 theorem weierstrass_factorization (g : TateDisk p r) (hg : g ≠ 0) :
     ∃ (u : (TateDisk p r)ˣ) (roots : Fin (weierstrassDeg g) → ℂ_[p]),
-      (∀ i, ‖roots i‖ ≤ r.1) ∧
+      (∀ i, ‖roots i‖ ≤ r.val) ∧
       g = (u : TateDisk p r) *
         ∏ i : Fin (weierstrassDeg g), (T - algebraMap ℂ_[p] (TateDisk p r) (roots i)) := by
   set d := weierstrassDeg g
   obtain ⟨q, rem, hdiv, _, hrem⟩ := weierstrass_division g hg (T ^ d)
-  set P : TateDisk p r := T ^ d - ∑ i : Fin d, rem i • T ^ i.1
+  set P : TateDisk p r := T ^ d - ∑ i : Fin d, rem i • T ^ i.val
   have hP_eq : P = q * g := by change T ^ d - _ = q * g; rw [hdiv]; abel
   have hP_coeff : ∀ k : ℕ, P.coeff k =
       if k = d then 1 else if hk : k < d then -rem ⟨k, hk⟩ else 0 := fun k => by
     simp only [P, coeff_sub, coeff_T_pow, coeff_sum, coeff_smul, mul_ite, mul_one, mul_zero]
     by_cases heq : k = d
     · subst heq
-      have h0 : ∑ i : Fin d, (if d = i.1 then rem i else 0) = 0 :=
-        Finset.sum_eq_zero fun i _ => by simp [i.2.ne']
+      have h0 : ∑ i : Fin d, (if d = i.val then rem i else 0) = 0 :=
+        Finset.sum_eq_zero fun i _ => by simp [i.isLt.ne']
       simp [h0]
     · by_cases hlt : k < d
-      · have hs : ∑ i : Fin d, (if k = i.1 then rem i else 0) = rem ⟨k, hlt⟩ := by
+      · have hs : ∑ i : Fin d, (if k = i.val then rem i else 0) = rem ⟨k, hlt⟩ := by
           rw [Finset.sum_eq_single (⟨k, hlt⟩ : Fin d)]
           · simp
-          · intro i _ hi; simp [show k ≠ i.1 from fun h => hi (Fin.ext h.symm)]
+          · intro i _ hi; simp [show k ≠ i.val from fun h => hi (Fin.ext h.symm)]
           · exact fun hnot => absurd (Finset.mem_univ _) hnot
         simp [heq, hlt, hs]
-      · have h0 : ∑ i : Fin d, (if k = i.1 then rem i else 0) = 0 :=
-          Finset.sum_eq_zero fun i _ => by simp [show k ≠ i.1 by omega]
+      · have h0 : ∑ i : Fin d, (if k = i.val then rem i else 0) = 0 :=
+          Finset.sum_eq_zero fun i _ => by simp [show k ≠ i.val by omega]
         simp [heq, hlt, h0]
-  have hP_norm : ‖P‖ = r.1 ^ d :=
-    le_antisymm ((norm_le_iff (pow_nonneg r.2.le d)).mpr fun k => by
+  have hP_norm : ‖P‖ = r.val ^ d :=
+    le_antisymm ((norm_le_iff (pow_nonneg r.property.le d)).mpr fun k => by
       rw [hP_coeff k]; split_ifs with h1 h2
       · subst h1; simp
       · rw [norm_neg]; simpa [norm_T_pow] using hrem ⟨k, h2⟩
-      · simp [pow_nonneg r.2.le d]) (by simpa [hP_coeff d] using term_le_norm P d)
+      · simp [pow_nonneg r.property.le d]) (by simpa [hP_coeff d] using term_le_norm P d)
   have hP_ne : P ≠ 0 := fun h0 => by
-    rw [h0, norm_zero] at hP_norm; exact (pow_pos r.2 d).ne' hP_norm.symm
+    rw [h0, norm_zero] at hP_norm; exact (pow_pos r.property d).ne' hP_norm.symm
   have hP_deg : weierstrassDeg P = d := weierstrassDeg_eq_of hP_ne
     (by simp [hP_coeff d, hP_norm]) fun k hk => by
-      simp [hP_coeff k, hk.ne', show ¬ k < d by omega, hP_norm, pow_pos r.2 d]
+      simp [hP_coeff k, hk.ne', show ¬ k < d by omega, hP_norm, pow_pos r.property d]
   have hq_ne : q ≠ 0 := fun h0 => by rw [h0, zero_mul] at hP_eq; exact hP_ne hP_eq
   have hq_deg : weierstrassDeg q = 0 := by
     have hmul := weierstrassDeg_mul hq_ne hg; rw [← hP_eq, hP_deg] at hmul; omega
   obtain ⟨u₀, hu₀⟩ := isUnit_of_weierstrassDeg_eq_zero hq_ne hq_deg
   let P_poly : Polynomial ℂ_[p] :=
-    Polynomial.X ^ d - ∑ i : Fin d, Polynomial.C (rem i) * Polynomial.X ^ i.1
-  have hrem_deg : (∑ i : Fin d, Polynomial.C (rem i) * Polynomial.X ^ i.1).degree <
+    Polynomial.X ^ d - ∑ i : Fin d, Polynomial.C (rem i) * Polynomial.X ^ i.val
+  have hrem_deg : (∑ i : Fin d, Polynomial.C (rem i) * Polynomial.X ^ i.val).degree <
       (Polynomial.X ^ d : Polynomial ℂ_[p]).degree := by
     rw [Polynomial.degree_X_pow]
     refine (Polynomial.degree_sum_le _ _).trans_lt
       ((Finset.sup_lt_iff (WithBot.bot_lt_coe d)).mpr fun i _ =>
         (Polynomial.degree_mul_le _ _).trans_lt ?_)
-    calc (Polynomial.C (rem i)).degree + (Polynomial.X ^ i.1 : Polynomial ℂ_[p]).degree
-        ≤ 0 + (i.1 : WithBot ℕ) := by
+    calc (Polynomial.C (rem i)).degree + (Polynomial.X ^ i.val : Polynomial ℂ_[p]).degree
+        ≤ 0 + (i.val : WithBot ℕ) := by
           rw [Polynomial.degree_X_pow]; exact add_le_add Polynomial.degree_C_le le_rfl
-      _ = (i.1 : WithBot ℕ) := zero_add _
-      _ < (d : WithBot ℕ) := Nat.cast_lt.mpr i.2
+      _ = (i.val : WithBot ℕ) := zero_add _
+      _ < (d : WithBot ℕ) := Nat.cast_lt.mpr i.isLt
   have hP_monic : P_poly.Monic := (Polynomial.monic_X_pow d).sub_of_left hrem_deg
   have hP_natDeg : P_poly.natDegree = d :=
     Polynomial.natDegree_eq_of_degree_eq_some
@@ -360,7 +364,7 @@ theorem weierstrass_factorization (g : TateDisk p r) (hg : g ≠ 0) :
   let L : List ℂ_[p] := P_poly.roots.toList
   have hL_len : L.length = d := by
     simpa [L, IsAlgClosed.card_roots_eq_natDegree] using hP_natDeg
-  let roots : Fin d → ℂ_[p] := fun i => L[i.1]'(by omega)
+  let roots : Fin d → ℂ_[p] := fun i => L[i.val]'(by omega)
   have hP_prod_poly : P_poly = ∏ i : Fin d, (Polynomial.X - Polynomial.C (roots i)) := by
     rw [(IsAlgClosed.splits P_poly).eq_prod_roots_of_monic hP_monic,
       ← Multiset.coe_toList P_poly.roots, Multiset.map_coe, Multiset.prod_coe]
@@ -375,12 +379,12 @@ theorem weierstrass_factorization (g : TateDisk p r) (hg : g ≠ 0) :
     rw [← haeval, hP_prod_poly, map_prod]
     exact Finset.prod_congr rfl fun i _ => by simp [Polynomial.aeval_X, Polynomial.aeval_C]
   have hnorm_lin : ∀ α : ℂ_[p], ‖(T : TateDisk p r) - algebraMap ℂ_[p] (TateDisk p r) α‖ =
-      max ‖α‖ r.1 := fun α => le_antisymm
-    ((norm_le_iff (le_max_of_le_right r.2.le)).mpr fun k => by
+      max ‖α‖ r.val := fun α => le_antisymm
+    ((norm_le_iff (le_max_of_le_right r.property.le)).mpr fun k => by
       cases k with
       | zero => simp [coeff_sub, coeff_T, coeff_algebraMap]
       | succ k =>
-          cases k <;> simp [coeff_sub, coeff_T, coeff_algebraMap, le_max_of_le_right r.2.le])
+          cases k <;> simp [coeff_sub, coeff_T, coeff_algebraMap, le_max_of_le_right r.property.le])
     (max_le
       (by have h0 := term_le_norm (T - algebraMap ℂ_[p] (TateDisk p r) α) 0
           simp only [coeff_sub, coeff_T, coeff_algebraMap, pow_zero, mul_one, zero_ne_one,
@@ -390,23 +394,23 @@ theorem weierstrass_factorization (g : TateDisk p r) (hg : g ≠ 0) :
             ite_false, sub_zero, norm_one, one_mul] at h1; exact h1))
   have hnorm_prod : ∀ s : Finset (Fin d),
       ‖∏ i ∈ s, ((T : TateDisk p r) - algebraMap ℂ_[p] (TateDisk p r) (roots i))‖ =
-        ∏ i ∈ s, max ‖roots i‖ r.1 := fun s => by
+        ∏ i ∈ s, max ‖roots i‖ r.val := fun s => by
     classical
     induction s using Finset.induction with
     | empty => simp
     | insert a s ha ih =>
         rw [Finset.prod_insert ha, Finset.prod_insert ha, norm_mul_eq, hnorm_lin, ih]
-  have hroots_le : ∀ i : Fin d, ‖roots i‖ ≤ r.1 := fun i₀ => le_of_not_gt fun hgt => by
-    have hprod_eq : ∏ i : Fin d, max ‖roots i‖ r.1 = ∏ _i : Fin d, r.1 := by
+  have hroots_le : ∀ i : Fin d, ‖roots i‖ ≤ r.val := fun i₀ => le_of_not_gt fun hgt => by
+    have hprod_eq : ∏ i : Fin d, max ‖roots i‖ r.val = ∏ _i : Fin d, r.val := by
       rw [← hnorm_prod Finset.univ, ← hP_prod, hP_norm, Finset.prod_const, Finset.card_univ,
         Fintype.card_fin]
-    have hlt_prod : ∏ _i : Fin d, r.1 < ∏ i : Fin d, max ‖roots i‖ r.1 := by
-      rw [← Finset.mul_prod_erase Finset.univ (fun _ => r.1) (Finset.mem_univ i₀),
-        ← Finset.mul_prod_erase Finset.univ (fun i => max ‖roots i‖ r.1) (Finset.mem_univ i₀)]
+    have hlt_prod : ∏ _i : Fin d, r.val < ∏ i : Fin d, max ‖roots i‖ r.val := by
+      rw [← Finset.mul_prod_erase Finset.univ (fun _ => r.val) (Finset.mem_univ i₀),
+        ← Finset.mul_prod_erase Finset.univ (fun i => max ‖roots i‖ r.val) (Finset.mem_univ i₀)]
       exact mul_lt_mul_of_lt_of_le_of_nonneg_of_pos (lt_max_of_lt_left hgt)
-        (Finset.prod_le_prod₀ (f := fun _ => r.1) (g := fun i => max ‖roots i‖ r.1)
-          (fun _ _ => r.2.le) (fun _ _ => le_max_right _ _))
-        r.2.le (Finset.prod_pos fun _ _ => lt_max_of_lt_right r.2)
+        (Finset.prod_le_prod₀ (f := fun _ => r.val) (g := fun i => max ‖roots i‖ r.val)
+          (fun _ _ => r.property.le) (fun _ _ => le_max_right _ _))
+        r.property.le (Finset.prod_pos fun _ _ => lt_max_of_lt_right r.property)
     exact hlt_prod.ne hprod_eq.symm
   refine ⟨u₀⁻¹, roots, hroots_le, ?_⟩
   rw [← hP_prod, hP_eq, ← hu₀]; simp [← mul_assoc]
@@ -453,23 +457,23 @@ theorem eq_zero_of_ode_evalZero_eq_zero {m : ℕ} (G : Matrix (Fin m) (Fin m) (T
         pow_ne_zero m (neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)))
       exact fun i => congr_fun ((smul_eq_zero.mp hpow.symm).resolve_left hne) i
 
-private lemma dvd_T_sub_iff_eval_eq_zero (α : ℂ_[p]) (hα : ‖α‖ ≤ r.1) (f : TateDisk p r) :
+private lemma dvd_T_sub_iff_eval_eq_zero (α : ℂ_[p]) (hα : ‖α‖ ≤ r.val) (f : TateDisk p r) :
     (T - algebraMap ℂ_[p] (TateDisk p r) α) ∣ f ↔ eval α hα f = 0 := by
   set L : TateDisk p r := T - algebraMap ℂ_[p] (TateDisk p r) α
   refine ⟨by rintro ⟨q, rfl⟩; simp [L], fun h0 => ?_⟩
   have hL_ne : L ≠ 0 := fun hL0 => by simpa [L] using congr_arg (fun g => g.coeff 1) hL0
-  have hL_norm : ‖L‖ = r.1 := le_antisymm
-    ((norm_le_iff r.2.le).mpr fun k => by
+  have hL_norm : ‖L‖ = r.val := le_antisymm
+    ((norm_le_iff r.property.le).mpr fun k => by
       cases k with
       | zero => simpa [L] using hα
-      | succ k => cases k <;> simp [L, r.2.le]) (by simpa [L] using term_le_norm L 1)
+      | succ k => cases k <;> simp [L, r.property.le]) (by simpa [L] using term_le_norm L 1)
   have hL_deg : weierstrassDeg L = 1 := weierstrassDeg_eq_of hL_ne (by simp [L, hL_norm])
-    fun k hk => by simp [L, show k ≠ 0 by omega, show k ≠ 1 by omega, hL_norm, r.2]
+    fun k hk => by simp [L, show k ≠ 0 by omega, show k ≠ 1 by omega, hL_norm, r.property]
   obtain ⟨q, rem, hdiv, _, _⟩ := weierstrass_division L hL_ne f
-  have hrem_eq : ∑ i : Fin (weierstrassDeg L), rem i • (T : TateDisk p r) ^ i.1 =
+  have hrem_eq : ∑ i : Fin (weierstrassDeg L), rem i • (T : TateDisk p r) ^ i.val =
       algebraMap ℂ_[p] (TateDisk p r) (rem ⟨0, by omega⟩) := by
     have h1 : ∀ (n : ℕ) (hn : n = 1) (v : Fin n → ℂ_[p]),
-        ∑ i : Fin n, v i • (T : TateDisk p r) ^ i.1 =
+        ∑ i : Fin n, v i • (T : TateDisk p r) ^ i.val =
           algebraMap ℂ_[p] (TateDisk p r) (v ⟨0, by omega⟩) := fun n hn v => by
       subst hn; simp [Algebra.algebraMap_eq_smul_one]
     exact h1 (weierstrassDeg L) hL_deg rem
@@ -499,7 +503,7 @@ private lemma list_prod_filter_split {α : Type*} [CommMonoid α] (P : α → Bo
 
 private lemma no_poles_aux {m : ℕ} (G : Matrix (Fin m) (Fin m) (TateDisk p r))
     (hGnil : (G.map evalZero) ^ m = 0) :
-    ∀ (n : ℕ) (l : List ℂ_[p]), l.length = n → (∀ α ∈ l, ‖α‖ ≤ r.1) →
+    ∀ (n : ℕ) (l : List ℂ_[p]), l.length = n → (∀ α ∈ l, ‖α‖ ≤ r.val) →
       ∀ (u : (TateDisk p r)ˣ) (y : Fin m → TateDisk p r),
         let h : TateDisk p r := (u : TateDisk p r) * (l.map fun α =>
           T - algebraMap ℂ_[p] (TateDisk p r) α).prod
@@ -521,7 +525,7 @@ private lemma no_poles_aux {m : ℕ} (G : Matrix (Fin m) (Fin m) (TateDisk p r))
     | nil => simp at hl
     | cons α rest =>
       classical
-      have hα : ‖α‖ ≤ r.1 := hrad α List.mem_cons_self
+      have hα : ‖α‖ ≤ r.val := hrad α List.mem_cons_self
       set L : TateDisk p r := T - algebraMap ℂ_[p] (TateDisk p r) α
       have hL_ne : L ≠ 0 := fun h0 => by simpa [L] using congr_arg (fun g => g.coeff 1) h0
       let f_lin : ℂ_[p] → TateDisk p r := fun β => T - algebraMap ℂ_[p] (TateDisk p r) β
@@ -665,7 +669,7 @@ lemma one_le (r : RadiusGtOne) : 1 ≤ r.val := r.one_lt.le
 /-- Coerce a radius `r > 1` to `PosReal`. -/
 def toPosReal (r : RadiusGtOne) : PosReal := ⟨r.val, r.pos⟩
 
-@[simp] lemma toPosReal_val (r : RadiusGtOne) : r.toPosReal.1 = r.val := rfl
+@[simp] lemma toPosReal_val (r : RadiusGtOne) : r.toPosReal.val = r.val := rfl
 
 /-- Positive integer power `r ^ m` of a `RadiusGtOne`. -/
 def pow (r : RadiusGtOne) (m : ℕ) (hm : 0 < m) : RadiusGtOne :=

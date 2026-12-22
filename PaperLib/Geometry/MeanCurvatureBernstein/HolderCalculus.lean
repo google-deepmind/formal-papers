@@ -6,6 +6,8 @@ public import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 public import TauCeti.Analysis.Holder.Interpolation
 public import TauCeti.Topology.MetricSpace.Holder
 
+import TauCeti.Analysis.Calculus.FDeriv.Remainder
+
 /-!
 # Hölder Calculus and Difference-Quotient Helpers
 

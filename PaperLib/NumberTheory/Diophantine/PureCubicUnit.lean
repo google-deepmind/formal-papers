@@ -3,6 +3,7 @@ module
 public import PaperLib.NumberTheory.Diophantine.BachetCurve
 
 import Mathlib.NumberTheory.FLT.Three
+import Mathlib.NumberTheory.Padics.PadicVal.Basic
 
 /-!
 # Euler–Mordell Curve $y^2 = x^3 - 432$ and the Delone–Nagell Equation $u^3 - 2 v^3 = 1$
@@ -36,6 +37,11 @@ Lean axioms:
   $u^2 \pm u + 1 = 3 v^3$.
 - `Int.cube_sub_two_mul_cube_eq_one_iff`, `Int.cube_add_two_mul_cube_eq_one_iff`: Delone–Nagell
   classification of all integer solutions to $u^3 \mp 2 v^3 = 1$.
+
+## References
+
+* Jialai She, *Nonexistence of Consecutive Powerful Triplets Around Cubes with Prime-Square
+  Factors*, arXiv:2507.16828 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -488,7 +494,7 @@ private lemma epsUnit_inv_val : ((epsUnit⁻¹ : CbrtTwoIntˣ) : CbrtTwoInt) = e
 
 private lemma evalReal_ge_one_case :
     ∀ k : ℕ, ∀ x : CbrtTwoInt, cbrtTwoNorm x = 1 → 1 ≤ evalReal x → ⌊evalReal x⌋₊ = k →
-      ∃ n : ℤ, x = (epsUnit ^ n : CbrtTwoIntˣ).1 := by
+      ∃ n : ℤ, x = (epsUnit ^ n : CbrtTwoIntˣ).val := by
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ih =>
@@ -533,13 +539,13 @@ private lemma evalReal_ge_one_case :
         epsUnit_inv_val]
 
 private lemma exists_epsUnit_zpow_of_norm_eq_one {x : CbrtTwoInt} (hx : cbrtTwoNorm x = 1) :
-    ∃ n : ℤ, x = (epsUnit ^ n : CbrtTwoIntˣ).1 := by
+    ∃ n : ℤ, x = (epsUnit ^ n : CbrtTwoIntˣ).val := by
   have hx_pos : 0 < evalReal x := evalReal_pos_of_norm_eq_one hx
   by_cases hge : 1 ≤ evalReal x
   · exact evalReal_ge_one_case ⌊evalReal x⌋₊ x hx hge rfl
   · push Not at hge
     suffices ∀ m : ℕ, ∀ z : CbrtTwoInt, cbrtTwoNorm z = 1 → 0 < evalReal z → evalReal z < 1 →
-        ⌊1 / evalReal z⌋₊ = m → ∃ n : ℤ, z = (epsUnit ^ n : CbrtTwoIntˣ).1 from
+        ⌊1 / evalReal z⌋₊ = m → ∃ n : ℤ, z = (epsUnit ^ n : CbrtTwoIntˣ).val from
       this ⌊1 / evalReal x⌋₊ x hx hx_pos hge rfl
     intro m
     induction m using Nat.strong_induction_on with
@@ -778,20 +784,20 @@ private lemma not_three_pow_add_two_dvd_six_mul (m : ℕ) (hm : 1 ≤ m) :
   omega
 
 private lemma eps_pow_a₂_eq_zero_iff (n : ℤ) :
-    ((epsUnit ^ n : CbrtTwoIntˣ).1).a₂ = 0 ↔ n = 0 ∨ n = 1 := by
+    ((epsUnit ^ n : CbrtTwoIntˣ).val).a₂ = 0 ↔ n = 0 ∨ n = 1 := by
   constructor
   · intro ha2
     rcases lt_or_ge n 0 with hn_neg | hn_nonneg
     · obtain ⟨m, hm_eq⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ -n)
       have hm1 : 1 ≤ m := by omega
-      have hval : (epsUnit ^ n : CbrtTwoIntˣ).1 = eta ^ m := by
+      have hval : (epsUnit ^ n : CbrtTwoIntˣ).val = eta ^ m := by
         have hn' : n = -(m : ℤ) := by omega
         rw [hn', zpow_neg, zpow_natCast, Units.inv_pow_eq_pow_inv, epsUnit_inv_val]
       rw [hval] at ha2
       have hge1 := (eta_pow_a₂_pos m hm1).2.2
       omega
     · obtain ⟨k, hk_eq⟩ := Int.eq_ofNat_of_zero_le hn_nonneg
-      have hval : (epsUnit ^ n : CbrtTwoIntˣ).1 = eps ^ k := by
+      have hval : (epsUnit ^ n : CbrtTwoIntˣ).val = eps ^ k := by
         rw [hk_eq, zpow_natCast, Units.val_pow_eq_pow_val, epsUnit_val]
       rw [hval] at ha2
       have hdiv : k = 3 * (k / 3) + k % 3 := (Nat.div_add_mod k 3).symm
@@ -852,7 +858,7 @@ theorem cube_sub_two_mul_cube_eq_one_iff {u v : ℤ} :
     rw [cbrtTwoNorm_mk_zero]
     exact h
   obtain ⟨n, hn⟩ := exists_epsUnit_zpow_of_norm_eq_one hx_norm
-  have ha2 : ((epsUnit ^ n : CbrtTwoIntˣ).1).a₂ = 0 := by
+  have ha2 : ((epsUnit ^ n : CbrtTwoIntˣ).val).a₂ = 0 := by
     rw [← hn]
   rcases (eps_pow_a₂_eq_zero_iff n).mp ha2 with rfl | rfl
   · rw [zpow_zero, Units.val_one] at hn

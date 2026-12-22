@@ -42,6 +42,12 @@ Gauss surface divergence theorem for flat polygonal boundary elements embedded i
   square in the `xy`-plane as a `FlatPolygonPatch 4`.
 
 All proofs use standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+## References
+
+* Nail A. Gumerov, Ramani Duraiswami, *Analytical computation of boundary integrals for the
+  Helmholtz equation in three dimensions*, arXiv:2103.17196 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -180,10 +186,10 @@ theorem polygonalLoop_nat (n : ℕ) (hn : 3 ≤ n) (vertices : Fin n → ℂ) (k
 
 /-- At `i : Fin n`, `polygonalLoop` visits `vertices i`. -/
 theorem polygonalLoop_fin (n : ℕ) (hn : 3 ≤ n) (vertices : Fin n → ℂ) (i : Fin n) :
-    polygonalLoop n hn vertices i.1 = vertices i := by
+    polygonalLoop n hn vertices i.val = vertices i := by
   rw [polygonalLoop_nat]
   congr 1
-  exact Fin.ext (Nat.mod_eq_of_lt i.2)
+  exact Fin.ext (Nat.mod_eq_of_lt i.isLt)
 
 /-- At the terminal time `n`, `polygonalLoop` returns to `vertices ⟨0, _⟩`. -/
 theorem polygonalLoop_end (n : ℕ) (hn : 3 ≤ n) (vertices : Fin n → ℂ) :
@@ -194,35 +200,35 @@ theorem polygonalLoop_end (n : ℕ) (hn : 3 ≤ n) (vertices : Fin n → ℂ) :
   exact Nat.mod_self n
 
 private theorem fin_val_add_one {n : ℕ} [NeZero n] (i : Fin n) :
-    (i + 1 : Fin n).1 = (i.1 + 1) % n := by
+    (i + 1 : Fin n).val = (i.val + 1) % n := by
   rw [Fin.val_add]
-  have h1 : (1 : Fin n).1 = 1 % n := Fin.val_one' n
+  have h1 : (1 : Fin n).val = 1 % n := Fin.val_one' n
   rw [h1, Nat.add_mod_mod]
 
 /-- On each segment `[i, i + 1]` (`i : Fin n`), `polygonalLoop` linearly interpolates between
 `vertices i` and `vertices (i + 1)`. -/
 theorem polygonalLoop_eq_on_segment (n : ℕ) [NeZero n] (hn : 3 ≤ n) (vertices : Fin n → ℂ)
-    (i : Fin n) {t : ℝ} (ht : t ∈ Set.Icc (i.1 : ℝ) ((i.1 : ℝ) + 1)) :
+    (i : Fin n) {t : ℝ} (ht : t ∈ Set.Icc (i.val : ℝ) ((i.val : ℝ) + 1)) :
     polygonalLoop n hn vertices t =
-      vertices i + ((t - (i.1 : ℝ) : ℝ) : ℂ) * (vertices (i + 1) - vertices i) := by
-  have hsucc : (i + 1 : Fin n).1 = (i.1 + 1) % n := fin_val_add_one i
+      vertices i + ((t - (i.val : ℝ) : ℝ) : ℂ) * (vertices (i + 1) - vertices i) := by
+  have hsucc : (i + 1 : Fin n).val = (i.val + 1) % n := fin_val_add_one i
   rcases eq_or_lt_of_le ht.2 with ht_eq | hlt
-  · have hcast : (i.1 : ℝ) + 1 = ((i.1 + 1 : ℕ) : ℝ) := by push_cast; ring
+  · have hcast : (i.val : ℝ) + 1 = ((i.val + 1 : ℕ) : ℝ) := by push_cast; ring
     rw [ht_eq, hcast, polygonalLoop_nat]
-    have hidx : (⟨(i.1 + 1) % n, Nat.mod_lt (i.1 + 1) (by omega)⟩ : Fin n) = i + 1 :=
+    have hidx : (⟨(i.val + 1) % n, Nat.mod_lt (i.val + 1) (by omega)⟩ : Fin n) = i + 1 :=
       Fin.ext hsucc.symm
     rw [hidx]
     simp [← hcast]
-  · have hfl : Int.floor t = (i.1 : ℤ) :=
+  · have hfl : Int.floor t = (i.val : ℤ) :=
       Int.floor_eq_iff.mpr ⟨by exact_mod_cast ht.1, by exact_mod_cast hlt⟩
-    have heq : (i.1 : ℤ) % (n : ℤ) = (i.1 : ℤ) :=
-      Int.emod_eq_of_lt (Int.natCast_nonneg i.1) (Nat.cast_lt.mpr i.2)
-    have hmod : (((i.1 : ℤ) % (n : ℤ)).toNat) = i.1 := by
+    have heq : (i.val : ℤ) % (n : ℤ) = (i.val : ℤ) :=
+      Int.emod_eq_of_lt (Int.natCast_nonneg i.val) (Nat.cast_lt.mpr i.isLt)
+    have hmod : (((i.val : ℤ) % (n : ℤ)).toNat) = i.val := by
       rw [heq, Int.toNat_natCast]
-    have h1 : (⟨((i.1 : ℤ) % (n : ℤ)).toNat, by omega⟩ : Fin n) = i := Fin.ext hmod
-    have hj : (((i.1 : ℤ) % (n : ℤ)).toNat + 1) % n = (i + 1).1 := by
+    have h1 : (⟨((i.val : ℤ) % (n : ℤ)).toNat, by omega⟩ : Fin n) = i := Fin.ext hmod
+    have hj : (((i.val : ℤ) % (n : ℤ)).toNat + 1) % n = (i + 1).val := by
       rw [hmod, hsucc]
-    have h2 : (⟨(((i.1 : ℤ) % (n : ℤ)).toNat + 1) % n, Nat.mod_lt _ (by omega)⟩ : Fin n) =
+    have h2 : (⟨(((i.val : ℤ) % (n : ℤ)).toNat + 1) % n, Nat.mod_lt _ (by omega)⟩ : Fin n) =
         i + 1 :=
       Fin.ext hj
     simp only [polygonalLoop, hfl, Int.cast_natCast]
@@ -249,18 +255,18 @@ theorem absolutelyContinuousOnInterval_polygonalLoop (n : ℕ) (hn : 3 ≤ n)
     (vertices : Fin n → ℂ) :
     AbsolutelyContinuousOnInterval (polygonalLoop n hn vertices) 0 (n : ℝ) := by
   have : NeZero n := ⟨by omega⟩
-  let s : Fin (n + 1) → ℝ := fun k ↦ (k.1 : ℝ)
+  let s : Fin (n + 1) → ℝ := fun k ↦ (k.val : ℝ)
   have hs : StrictMono s := fun a b hab ↦ Nat.cast_lt.mpr hab
   have ha : s 0 = 0 := by simp [s]
   have hb : s (Fin.last n) = (n : ℝ) := by simp [s]
   refine AbsolutelyContinuousOnInterval.of_affine_subdivision hs ha hb fun i t ht ↦ ?_
-  have ht' : t ∈ Set.Icc (i.1 : ℝ) ((i.1 : ℝ) + 1) := by
+  have ht' : t ∈ Set.Icc (i.val : ℝ) ((i.val : ℝ) + 1) := by
     simpa [s, Fin.val_castSucc, Fin.val_succ] using ht
   rw [polygonalLoop_eq_on_segment n hn vertices i ht']
   have hcs : polygonalLoop n hn vertices (s i.castSucc) = vertices i := by
     simpa [s] using polygonalLoop_fin n hn vertices i
   have hsc : polygonalLoop n hn vertices (s i.succ) = vertices (i + 1) := by
-    have hval : (s i.succ) = ((i.1 + 1 : ℕ) : ℝ) := by simp [s]
+    have hval : (s i.succ) = ((i.val + 1 : ℕ) : ℝ) := by simp [s]
     rw [hval, polygonalLoop_nat]
     congr 1
     ext
@@ -268,7 +274,7 @@ theorem absolutelyContinuousOnInterval_polygonalLoop (n : ℕ) (hn : 3 ≤ n)
   rw [hcs, hsc]
   have hdenom : s i.succ - s i.castSucc = 1 := by
     simp [s]
-  have hcast : s i.castSucc = (i.1 : ℝ) := rfl
+  have hcast : s i.castSucc = (i.val : ℝ) := rfl
   rw [hdenom, div_one, hcast, Complex.real_smul]
 
 /-! ### Flat 3D polygonal patches and surface geometry -/
@@ -384,17 +390,17 @@ theorem edgeLength_eq_norm_sub [NeZero n] (P : FlatPolygonPatch n) (j : Fin n) :
 theorem vertices2D_ne_succ [NeZero n] (P : FlatPolygonPatch n) (j : Fin n) :
     P.vertices2D j ≠ P.vertices2D (j + 1) := by
   intro heq
-  have hj_mem : (j.1 : ℝ) ∈ Set.Ico 0 (n : ℝ) :=
-    ⟨Nat.cast_nonneg j.1, Nat.cast_lt.mpr j.2⟩
-  have hmid_mem : (j.1 : ℝ) + 1 / 2 ∈ Set.Ico 0 (n : ℝ) := by
+  have hj_mem : (j.val : ℝ) ∈ Set.Ico 0 (n : ℝ) :=
+    ⟨Nat.cast_nonneg j.val, Nat.cast_lt.mpr j.isLt⟩
+  have hmid_mem : (j.val : ℝ) + 1 / 2 ∈ Set.Ico 0 (n : ℝ) := by
     refine ⟨by positivity, ?_⟩
-    have hj1 : (j.1 : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast j.2
+    have hj1 : (j.val : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast j.isLt
     linarith
-  have hmid_seg : (j.1 : ℝ) + 1 / 2 ∈ Set.Icc (j.1 : ℝ) ((j.1 : ℝ) + 1) :=
+  have hmid_seg : (j.val : ℝ) + 1 / 2 ∈ Set.Icc (j.val : ℝ) ((j.val : ℝ) + 1) :=
     ⟨by linarith, by linarith⟩
-  have hγ_j : polygonalLoop n P.hn P.vertices2D (j.1 : ℝ) = P.vertices2D j :=
+  have hγ_j : polygonalLoop n P.hn P.vertices2D (j.val : ℝ) = P.vertices2D j :=
     polygonalLoop_fin n P.hn P.vertices2D j
-  have hγ_mid : polygonalLoop n P.hn P.vertices2D ((j.1 : ℝ) + 1 / 2) = P.vertices2D j := by
+  have hγ_mid : polygonalLoop n P.hn P.vertices2D ((j.val : ℝ) + 1 / 2) = P.vertices2D j := by
     rw [polygonalLoop_eq_on_segment n P.hn P.vertices2D j hmid_seg, ← heq, sub_self, mul_zero,
       add_zero]
   have hinj := P.simple hmid_mem hj_mem (hγ_mid.trans hγ_j.symm)
@@ -708,7 +714,7 @@ theorem integral_surfaceDiv_flatPolygonPatch {n : ℕ} [NeZero n] (P : FlatPolyg
     · rw [huIcc]
       exact ⟨by positivity, Nat.cast_le.mpr hk⟩
   have hsum : (∫ t in (0 : ℝ)..(n : ℝ), φ t) =
-      ∑ j : Fin n, ∫ t in (j.1 : ℝ)..((j.1 + 1 : ℕ) : ℝ), φ t := by
+      ∑ j : Fin n, ∫ t in (j.val : ℝ)..((j.val + 1 : ℕ) : ℝ), φ t := by
     have hs := intervalIntegral.sum_integral_adjacent_intervals hadj
     simp only [Nat.cast_zero] at hs
     rw [← hs, Fin.sum_univ_eq_sum_range (fun k ↦ ∫ t in (k : ℝ)..((k + 1 : ℕ) : ℝ), φ t) n]
@@ -717,31 +723,31 @@ theorem integral_surfaceDiv_flatPolygonPatch {n : ℕ} [NeZero n] (P : FlatPolyg
   let Δw := P.vertices2D (j + 1) - P.vertices2D j
   let L := P.edgeLength j
   have hL : L ≠ 0 := P.edgeLength_ne_zero j
-  let seg : ℝ → ℂ := fun t ↦ P.vertices2D j + ((t - (j.1 : ℝ) : ℝ) : ℂ) * Δw
-  have hEqOn : Set.EqOn γ seg (Set.Ioo (j.1 : ℝ) ((j.1 : ℝ) + 1)) := by
+  let seg : ℝ → ℂ := fun t ↦ P.vertices2D j + ((t - (j.val : ℝ) : ℝ) : ℂ) * Δw
+  have hEqOn : Set.EqOn γ seg (Set.Ioo (j.val : ℝ) ((j.val : ℝ) + 1)) := by
     intro t ht
     exact polygonalLoop_eq_on_segment n P.hn P.vertices2D j (Set.Ioo_subset_Icc_self ht)
-  have hcongr : (∫ t in (j.1 : ℝ)..((j.1 + 1 : ℕ) : ℝ), φ t) =
-      ∫ t in (j.1 : ℝ)..((j.1 : ℝ) + 1), (F₁ (seg t) * Δw.im - F₂ (seg t) * Δw.re) := by
-    have hcast : ((j.1 + 1 : ℕ) : ℝ) = (j.1 : ℝ) + 1 := by push_cast; ring
+  have hcongr : (∫ t in (j.val : ℝ)..((j.val + 1 : ℕ) : ℝ), φ t) =
+      ∫ t in (j.val : ℝ)..((j.val : ℝ) + 1), (F₁ (seg t) * Δw.im - F₂ (seg t) * Δw.re) := by
+    have hcast : ((j.val + 1 : ℕ) : ℝ) = (j.val : ℝ) + 1 := by push_cast; ring
     rw [hcast]
     refine intervalIntegral.integral_congr_ae ?_
     rw [Set.uIoc_of_le (by linarith)]
-    filter_upwards [volume.ae_ne ((j.1 : ℝ) + 1)] with t ht_ne ht_mem
-    have ht_ioo : t ∈ Set.Ioo (j.1 : ℝ) ((j.1 : ℝ) + 1) :=
+    filter_upwards [volume.ae_ne ((j.val : ℝ) + 1)] with t ht_ne ht_mem
+    have ht_ioo : t ∈ Set.Ioo (j.val : ℝ) ((j.val : ℝ) + 1) :=
       ⟨ht_mem.1, lt_of_le_of_ne ht_mem.2 ht_ne⟩
     have hev : γ =ᶠ[𝓝 t] seg := Filter.eventuallyEq_of_mem (isOpen_Ioo.mem_nhds ht_ioo) hEqOn
     have hγt : γ t = seg t := hEqOn ht_ioo
     have hd : deriv γ t = Δw :=
-      hev.deriv_eq.trans (hasDerivAt_segment_complex (P.vertices2D j) Δw (j.1 : ℝ) t).deriv
+      hev.deriv_eq.trans (hasDerivAt_segment_complex (P.vertices2D j) Δw (j.val : ℝ) t).deriv
     simp [φ, hγt, hd]
   rw [hcongr]
-  have hshift : (∫ t in (j.1 : ℝ)..((j.1 : ℝ) + 1), (F₁ (seg t) * Δw.im - F₂ (seg t) * Δw.re)) =
+  have hshift : (∫ t in (j.val : ℝ)..((j.val : ℝ) + 1), (F₁ (seg t) * Δw.im - F₂ (seg t) * Δw.re)) =
       ∫ u in (0 : ℝ)..1,
         (F₁ (P.vertices2D j + (u : ℂ) * Δw) * Δw.im -
           F₂ (P.vertices2D j + (u : ℂ) * Δw) * Δw.re) := by
     have h := intervalIntegral.integral_comp_add_left
-      (fun x : ℝ ↦ F₁ (seg x) * Δw.im - F₂ (seg x) * Δw.re) (j.1 : ℝ) (a := 0) (b := 1)
+      (fun x : ℝ ↦ F₁ (seg x) * Δw.im - F₂ (seg x) * Δw.re) (j.val : ℝ) (a := 0) (b := 1)
     simp only [seg, add_sub_cancel_left, add_zero] at h
     exact h.symm
   rw [hshift]
@@ -868,18 +874,18 @@ theorem integral_surfaceDiv_complex_flatPolygonPatch {n : ℕ} [NeZero n] (P : F
     have hLpos : 0 < L := P.edgeLength_pos j
     rw [Set.uIcc_of_le hLpos.le] at hs
     have hdiv_nonneg : 0 ≤ s / L := div_nonneg hs.1 hLpos.le
-    have ht_seg : (j.1 : ℝ) + s / L ∈ Set.Icc (j.1 : ℝ) ((j.1 : ℝ) + 1) := by
+    have ht_seg : (j.val : ℝ) + s / L ∈ Set.Icc (j.val : ℝ) ((j.val : ℝ) + 1) := by
       refine ⟨le_add_of_nonneg_right hdiv_nonneg, ?_⟩
       have hdiv : s / L ≤ 1 := (div_le_one hLpos).mpr hs.2
       linarith
-    have ht_icc : (j.1 : ℝ) + s / L ∈ Set.Icc (0 : ℝ) (n : ℝ) := by
-      refine ⟨add_nonneg (Nat.cast_nonneg j.1) hdiv_nonneg, ?_⟩
-      have hj1 : (j.1 : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast j.2
+    have ht_icc : (j.val : ℝ) + s / L ∈ Set.Icc (0 : ℝ) (n : ℝ) := by
+      refine ⟨add_nonneg (Nat.cast_nonneg j.val) hdiv_nonneg, ?_⟩
+      have hj1 : (j.val : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast j.isLt
       linarith [ht_seg.2]
-    have hγeq : polygonalLoop n P.hn P.vertices2D ((j.1 : ℝ) + s / L) = segS s := by
+    have hγeq : polygonalLoop n P.hn P.vertices2D ((j.val : ℝ) + s / L) = segS s := by
       rw [polygonalLoop_eq_on_segment n P.hn P.vertices2D j ht_seg]
       simp [segS, L, Δw]
-    exact hregion (TauCeti.subset_filledHull ⟨(j.1 : ℝ) + s / L, ht_icc, hγeq⟩)
+    exact hregion (TauCeti.subset_filledHull ⟨(j.val : ℝ) + s / L, ht_icc, hγeq⟩)
   have hint_seg_reC : IntervalIntegrable
       (fun s ↦ ((F₁_re (segS s) * inner ℝ (P.edgeOutNormal j) P.frame.e₁ +
         F₂_re (segS s) * inner ℝ (P.edgeOutNormal j) P.frame.e₂ : ℝ) : ℂ)) volume 0 L := by
@@ -960,29 +966,29 @@ theorem exists_flatPolygonPatch_unitSquare :
     simpa [γ, verts] using h
   have hseg1 : ∀ t ∈ Set.Icc (1 : ℝ) 2, γ t = 1 + ((t - 1 : ℝ) : ℂ) * Complex.I := by
     intro t ht
-    have ht' : t ∈ Set.Icc ((1 : Fin 4).1 : ℝ) (((1 : Fin 4).1 : ℝ) + 1) := by
+    have ht' : t ∈ Set.Icc ((1 : Fin 4).val : ℝ) (((1 : Fin 4).val : ℝ) + 1) := by
       simpa using (show t ∈ Set.Icc (1 : ℝ) (1 + 1) by norm_num; exact ht)
     have h := polygonalLoop_eq_on_segment 4 hn verts 1 ht'
     simpa [γ, verts] using h
   have hseg2 : ∀ t ∈ Set.Icc (2 : ℝ) 3, γ t = (1 + Complex.I) - ((t - 2 : ℝ) : ℂ) := by
     intro t ht
-    have ht' : t ∈ Set.Icc ((2 : Fin 4).1 : ℝ) (((2 : Fin 4).1 : ℝ) + 1) := by
+    have ht' : t ∈ Set.Icc ((2 : Fin 4).val : ℝ) (((2 : Fin 4).val : ℝ) + 1) := by
       simpa using (show t ∈ Set.Icc (2 : ℝ) (2 + 1) by norm_num; exact ht)
     have h := polygonalLoop_eq_on_segment 4 hn verts 2 ht'
     have hv2 : verts 2 = 1 + Complex.I := rfl
     have hv3 : verts (2 + 1 : Fin 4) = Complex.I := rfl
-    have h2val : ((2 : Fin 4).1 : ℝ) = 2 := rfl
+    have h2val : ((2 : Fin 4).val : ℝ) = 2 := rfl
     dsimp only [γ]
     rw [h, hv2, hv3, h2val]
     simp [sub_eq_add_neg]
   have hseg3 : ∀ t ∈ Set.Icc (3 : ℝ) 4, γ t = Complex.I - ((t - 3 : ℝ) : ℂ) * Complex.I := by
     intro t ht
-    have ht' : t ∈ Set.Icc ((3 : Fin 4).1 : ℝ) (((3 : Fin 4).1 : ℝ) + 1) := by
+    have ht' : t ∈ Set.Icc ((3 : Fin 4).val : ℝ) (((3 : Fin 4).val : ℝ) + 1) := by
       simpa using (show t ∈ Set.Icc (3 : ℝ) (3 + 1) by norm_num; exact ht)
     have h := polygonalLoop_eq_on_segment 4 hn verts 3 ht'
     have hv3 : verts 3 = Complex.I := rfl
     have hv0 : verts (3 + 1 : Fin 4) = 0 := rfl
-    have h3val : ((3 : Fin 4).1 : ℝ) = 3 := rfl
+    have h3val : ((3 : Fin 4).val : ℝ) = 3 := rfl
     dsimp only [γ]
     rw [h, hv3, hv0, h3val]
     simp [sub_eq_add_neg]

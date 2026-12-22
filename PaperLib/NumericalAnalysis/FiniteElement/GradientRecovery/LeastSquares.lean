@@ -41,6 +41,11 @@ gradients, and exact polynomial gradient preservation of PPR.
 * Non-vacuity & sharpness witnesses:
   `FiniteElement.exists_dlspa_quadratic_2d_witness`,
   `FiniteElement.exists_not_nodallyInjective_collinear_witness`.
+
+## References
+
+* Ferhat Sindy, Annalisa Buffa, Marco Picasso, *A Recovery-Based Error Indicator for Finite
+  Difference Methods*, arXiv:2601.11308 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,18 +66,18 @@ variable {d : ℕ} {ι : Type*}
 /-- Linear nodal evaluation map `p ↦ (p(y_s))_{s ∈ ι}` on a function submodule `P`. -/
 def nodalEvalLM (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ))
     (y : ι → EuclideanSpace ℝ (Fin d)) : P →ₗ[ℝ] (ι → ℝ) where
-  toFun p s := p.1 (y s)
+  toFun p s := p.val (y s)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 theorem nodalEvalLM_def (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ))
     (y : ι → EuclideanSpace ℝ (Fin d)) (p : P) :
-    nodalEvalLM P y p = fun s ↦ p.1 (y s) := by rfl
+    nodalEvalLM P y p = fun s ↦ p.val (y s) := by rfl
 
 @[simp, grind =]
 theorem nodalEvalLM_apply (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ))
     (y : ι → EuclideanSpace ℝ (Fin d)) (p : P) (s : ι) :
-    nodalEvalLM P y p s = p.1 (y s) := by rfl
+    nodalEvalLM P y p s = p.val (y s) := by rfl
 
 /-- Linear nodal evaluation map `p ↦ WithLp.toLp 2 (p(y_s))_{s ∈ ι}` into `EuclideanSpace ℝ ι`. -/
 def euclideanNodalEvalLM (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ))
@@ -83,12 +88,12 @@ def euclideanNodalEvalLM (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ)
 
 theorem euclideanNodalEvalLM_def (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ))
     (y : ι → EuclideanSpace ℝ (Fin d)) (p : P) :
-    euclideanNodalEvalLM P y p = WithLp.toLp 2 (fun s ↦ p.1 (y s)) := by rfl
+    euclideanNodalEvalLM P y p = WithLp.toLp 2 (fun s ↦ p.val (y s)) := by rfl
 
 @[simp, grind =]
 theorem euclideanNodalEvalLM_apply (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ))
     (y : ι → EuclideanSpace ℝ (Fin d)) (p : P) (s : ι) :
-    euclideanNodalEvalLM P y p s = p.1 (y s) := by rfl
+    euclideanNodalEvalLM P y p s = p.val (y s) := by rfl
 
 /-- Nodal injectivity (`P`-unisolvency in the overdetermined sense) of a sample family `y` on `P`,
 defined as injectivity of the linear evaluation map `nodalEvalLM P y`. -/
@@ -115,7 +120,7 @@ theorem isNodallyInjective_iff {P : Submodule ℝ (EuclideanSpace ℝ (Fin d) �
     IsNodallyInjective P y ↔ ∀ p ∈ P, (∀ s, p (y s) = 0) → p = 0 := by
   rw [isNodallyInjective_def, ← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
   exact ⟨fun h p hp hp0 ↦ congrArg Subtype.val (h ⟨p, hp⟩ (LinearMap.mem_ker.mpr (funext hp0))),
-    fun h p hp0 ↦ Subtype.ext (h p.1 p.2 (congr_fun (LinearMap.mem_ker.mp hp0)))⟩
+    fun h p hp0 ↦ Subtype.ext (h p.val p.property (congr_fun (LinearMap.mem_ker.mp hp0)))⟩
 
 /-- Nodal injectivity passes to smaller function submodules `P₁ ≤ P₂`. -/
 theorem isNodallyInjective_mono {P₁ P₂ : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ)}
@@ -135,16 +140,17 @@ theorem isNodallyInjective_comp_equiv {ι' : Type*}
 automorphism `eP : P ≃ₗ[ℝ] P` via `(eP p).1 x = p.1 (T x)`. -/
 theorem isNodallyInjective_comp_space {P : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ)}
     {y : ι → EuclideanSpace ℝ (Fin d)} {T : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)}
-    (eP : P ≃ₗ[ℝ] P) (heP : ∀ (p : P) (x : EuclideanSpace ℝ (Fin d)), (eP p).1 x = p.1 (T x)) :
+    (eP : P ≃ₗ[ℝ] P) (heP : ∀ (p : P) (x : EuclideanSpace ℝ (Fin d)), (eP p).val x = p.val (T x)) :
     IsNodallyInjective P (T ∘ y) ↔ IsNodallyInjective P y := by
   simp only [isNodallyInjective_iff, Function.comp_apply]
   refine ⟨fun h q hq hq0 ↦ ?_, fun h p hp hp0 ↦ ?_⟩
   · let p : P := eP.symm ⟨q, hq⟩
     have hep : eP p = ⟨q, hq⟩ := eP.apply_symm_apply ⟨q, hq⟩
-    have hp_eq : p = 0 := Subtype.ext (h p.1 p.2 fun s ↦ by rw [← heP p (y s), hep]; exact hq0 s)
+    have hp_eq : p = 0 :=
+        Subtype.ext (h p.val p.property fun s ↦ by rw [← heP p (y s), hep]; exact hq0 s)
     exact congrArg Subtype.val (show (⟨q, hq⟩ : P) = 0 by rw [← hep, hp_eq, map_zero])
   · have hep_eq : eP ⟨p, hp⟩ = 0 := Subtype.ext
-      (h (eP ⟨p, hp⟩).1 (eP ⟨p, hp⟩).2 fun s ↦ by rw [heP ⟨p, hp⟩ (y s)]; exact hp0 s)
+      (h (eP ⟨p, hp⟩).val (eP ⟨p, hp⟩).property fun s ↦ by rw [heP ⟨p, hp⟩ (y s)]; exact hp0 s)
     exact congrArg Subtype.val (eP.injective (hep_eq.trans (map_zero eP).symm))
 
 /-- Tensor-product grid unisolvency: if each coordinate `k : Fin d` supplies `m k ≥ p k + 1`
@@ -197,19 +203,19 @@ variable {d : ℕ} {ι : Type*} [Fintype ι]
 over `(y, P)` if it minimizes `∑ s, (w s - p(y s)) ^ 2` over all `p : P`. -/
 def IsDLSPA (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ))
     (y : ι → EuclideanSpace ℝ (Fin d)) (w : ι → ℝ) (pStar : P) : Prop :=
-  ∀ p : P, ∑ s : ι, (w s - pStar.1 (y s)) ^ 2 ≤ ∑ s : ι, (w s - p.1 (y s)) ^ 2
+  ∀ p : P, ∑ s : ι, (w s - pStar.val (y s)) ^ 2 ≤ ∑ s : ι, (w s - p.val (y s)) ^ 2
 
 theorem isDLSPA_def (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ))
     (y : ι → EuclideanSpace ℝ (Fin d)) (w : ι → ℝ) (pStar : P) :
     IsDLSPA P y w pStar ↔
-      ∀ p : P, ∑ s : ι, (w s - pStar.1 (y s)) ^ 2 ≤ ∑ s : ι, (w s - p.1 (y s)) ^ 2 := by
+      ∀ p : P, ∑ s : ι, (w s - pStar.val (y s)) ^ 2 ≤ ∑ s : ι, (w s - p.val (y s)) ^ 2 := by
   rfl
 
 /-- Reformulation of `IsDLSPA` with squared absolute residuals `|w s - p(y s)| ^ 2`. -/
 theorem isDLSPA_iff_sum_abs_sq_le (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ))
     (y : ι → EuclideanSpace ℝ (Fin d)) (w : ι → ℝ) (pStar : P) :
     IsDLSPA P y w pStar ↔
-      ∀ p : P, ∑ s : ι, |w s - pStar.1 (y s)| ^ 2 ≤ ∑ s : ι, |w s - p.1 (y s)| ^ 2 := by
+      ∀ p : P, ∑ s : ι, |w s - pStar.val (y s)| ^ 2 ≤ ∑ s : ι, |w s - p.val (y s)| ^ 2 := by
   simp_rw [isDLSPA_def, sq_abs]
 
 /-- Reformulation of `IsDLSPA` in terms of the squared `L^2` norm on `EuclideanSpace ℝ ι`. -/
@@ -224,23 +230,23 @@ theorem isDLSPA_iff_norm_sq_le (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) �
 the discrete least-squares functional iff `∑ s, (w s - pStar(y s)) * q(y s) = 0` for all `q : P`. -/
 theorem isDLSPA_iff_sum_sub_mul_eq_zero (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ))
     (y : ι → EuclideanSpace ℝ (Fin d)) (w : ι → ℝ) (pStar : P) :
-    IsDLSPA P y w pStar ↔ ∀ q : P, ∑ s : ι, (w s - pStar.1 (y s)) * q.1 (y s) = 0 := by
+    IsDLSPA P y w pStar ↔ ∀ q : P, ∑ s : ι, (w s - pStar.val (y s)) * q.val (y s) = 0 := by
   rw [isDLSPA_def]
   constructor
   · intro hp q
-    let A : ℝ := ∑ s : ι, (w s - pStar.1 (y s)) * q.1 (y s)
-    let B : ℝ := ∑ s : ι, (q.1 (y s)) ^ 2
-    rcases (Finset.sum_nonneg fun _ _ ↦ sq_nonneg (q.1 (y _))).eq_or_lt with hB0 | hB_pos
-    · have hq0 : ∀ s : ι, q.1 (y s) = 0 := fun s ↦ sq_eq_zero_iff.mp
+    let A : ℝ := ∑ s : ι, (w s - pStar.val (y s)) * q.val (y s)
+    let B : ℝ := ∑ s : ι, (q.val (y s)) ^ 2
+    rcases (Finset.sum_nonneg fun _ _ ↦ sq_nonneg (q.val (y _))).eq_or_lt with hB0 | hB_pos
+    · have hq0 : ∀ s : ι, q.val (y s) = 0 := fun s ↦ sq_eq_zero_iff.mp
         ((Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _).mp hB0.symm s (Finset.mem_univ s))
       exact Finset.sum_eq_zero fun s _ ↦ by rw [hq0 s, mul_zero]
     · let t : ℝ := A / B
-      have hquad : ∑ s : ι, (w s - (pStar + t • q).1 (y s)) ^ 2 =
-          (∑ s : ι, (w s - pStar.1 (y s)) ^ 2) - 2 * t * A + t ^ 2 * B := by
-        have hexp : ∀ s : ι, (w s - (pStar + t • q).1 (y s)) ^ 2 =
-            (w s - pStar.1 (y s)) ^ 2 - 2 * (t * ((w s - pStar.1 (y s)) * q.1 (y s))) +
-              t ^ 2 * (q.1 (y s)) ^ 2 := fun s ↦ by
-          change (w s - (pStar.1 (y s) + t * q.1 (y s))) ^ 2 = _; ring
+      have hquad : ∑ s : ι, (w s - (pStar + t • q).val (y s)) ^ 2 =
+          (∑ s : ι, (w s - pStar.val (y s)) ^ 2) - 2 * t * A + t ^ 2 * B := by
+        have hexp : ∀ s : ι, (w s - (pStar + t • q).val (y s)) ^ 2 =
+            (w s - pStar.val (y s)) ^ 2 - 2 * (t * ((w s - pStar.val (y s)) * q.val (y s))) +
+              t ^ 2 * (q.val (y s)) ^ 2 := fun s ↦ by
+          change (w s - (pStar.val (y s) + t * q.val (y s))) ^ 2 = _; ring
         simp_rw [hexp, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
         dsimp [A, B]; ring
       have hle := hp (pStar + t • q)
@@ -252,15 +258,15 @@ theorem isDLSPA_iff_sum_sub_mul_eq_zero (P : Submodule ℝ (EuclideanSpace ℝ (
       exact sq_eq_zero_iff.mp (le_antisymm hA_sq (sq_nonneg A))
   · intro horth p
     let q : P := pStar - p
-    have hexp : ∑ s : ι, (w s - p.1 (y s)) ^ 2 =
-        (∑ s : ι, (w s - pStar.1 (y s)) ^ 2) +
-          2 * (∑ s : ι, (w s - pStar.1 (y s)) * q.1 (y s)) + ∑ s : ι, (q.1 (y s)) ^ 2 := by
-      have hs : ∀ s : ι, (w s - p.1 (y s)) ^ 2 =
-          (w s - pStar.1 (y s)) ^ 2 + 2 * ((w s - pStar.1 (y s)) * q.1 (y s)) +
-            (q.1 (y s)) ^ 2 := fun s ↦ by
-        change (w s - p.1 (y s)) ^ 2 = (w s - pStar.1 (y s)) ^ 2 +
-          2 * ((w s - pStar.1 (y s)) * (pStar.1 (y s) - p.1 (y s))) +
-          (pStar.1 (y s) - p.1 (y s)) ^ 2
+    have hexp : ∑ s : ι, (w s - p.val (y s)) ^ 2 =
+        (∑ s : ι, (w s - pStar.val (y s)) ^ 2) +
+          2 * (∑ s : ι, (w s - pStar.val (y s)) * q.val (y s)) + ∑ s : ι, (q.val (y s)) ^ 2 := by
+      have hs : ∀ s : ι, (w s - p.val (y s)) ^ 2 =
+          (w s - pStar.val (y s)) ^ 2 + 2 * ((w s - pStar.val (y s)) * q.val (y s)) +
+            (q.val (y s)) ^ 2 := fun s ↦ by
+        change (w s - p.val (y s)) ^ 2 = (w s - pStar.val (y s)) ^ 2 +
+          2 * ((w s - pStar.val (y s)) * (pStar.val (y s) - p.val (y s))) +
+          (pStar.val (y s) - p.val (y s)) ^ 2
         ring
       simp_rw [hs, Finset.sum_add_distrib, ← Finset.mul_sum]
     rw [hexp, horth q, mul_zero, add_zero]
@@ -303,7 +309,7 @@ theorem isDLSPA_dlspaProj (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ
     Submodule.starProjection_inner_eq_zero (WithLp.toLp 2 w)
       (euclideanNodalEvalLM P y q) (LinearMap.mem_range_self _ q)
   rw [← heval, PiLp.inner_apply] at horth
-  have hsum : ∑ s : ι, (w s - (dlspaProj P y hinj w).1 (y s)) * q.1 (y s) =
+  have hsum : ∑ s : ι, (w s - (dlspaProj P y hinj w).val (y s)) * q.val (y s) =
       ∑ s : ι, ⟪(WithLp.toLp 2 w - euclideanNodalEvalLM P y (dlspaProj P y hinj w)) s,
         (euclideanNodalEvalLM P y q) s⟫_ℝ :=
     Finset.sum_congr rfl fun s _ ↦ by
@@ -320,15 +326,15 @@ theorem isDLSPA_iff_eq_dlspaProj (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) 
   let q : P := pStar - p₀
   have h1 := (isDLSPA_iff_sum_sub_mul_eq_zero P y w pStar).mp hp q
   have h2 := (isDLSPA_iff_sum_sub_mul_eq_zero P y w p₀).mp (isDLSPA_dlspaProj P y hinj w) q
-  have hsq : ∑ s : ι, (q.1 (y s)) ^ 2 = 0 := by
-    have hdiff : ∑ s : ι, (q.1 (y s)) ^ 2 =
-        (∑ s : ι, (w s - p₀.1 (y s)) * q.1 (y s)) -
-          ∑ s : ι, (w s - pStar.1 (y s)) * q.1 (y s) := by
+  have hsq : ∑ s : ι, (q.val (y s)) ^ 2 = 0 := by
+    have hdiff : ∑ s : ι, (q.val (y s)) ^ 2 =
+        (∑ s : ι, (w s - p₀.val (y s)) * q.val (y s)) -
+          ∑ s : ι, (w s - pStar.val (y s)) * q.val (y s) := by
       rw [← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun s _ ↦ ?_
-      change (pStar.1 (y s) - p₀.1 (y s)) ^ 2 =
-        (w s - p₀.1 (y s)) * (pStar.1 (y s) - p₀.1 (y s)) -
-          (w s - pStar.1 (y s)) * (pStar.1 (y s) - p₀.1 (y s))
+      change (pStar.val (y s) - p₀.val (y s)) ^ 2 =
+        (w s - p₀.val (y s)) * (pStar.val (y s) - p₀.val (y s)) -
+          (w s - pStar.val (y s)) * (pStar.val (y s) - p₀.val (y s))
       ring
     rw [hdiff, h2, h1, sub_zero]
   have hq0 : nodalEvalLM P y q = 0 := funext fun s ↦ sq_eq_zero_iff.mp
@@ -356,7 +362,7 @@ theorem dlspaProj_nodalEvalLM (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) →
 theorem dlspaProj_eval_eq (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ)) [FiniteDimensional ℝ P]
     (y : ι → EuclideanSpace ℝ (Fin d)) (hinj : IsNodallyInjective P y)
     {p : EuclideanSpace ℝ (Fin d) → ℝ} (hp : p ∈ P) :
-    (dlspaProj P y hinj (fun s ↦ p (y s))).1 = p :=
+    (dlspaProj P y hinj (fun s ↦ p (y s))).val = p :=
   congrArg Subtype.val (dlspaProj_nodalEvalLM P y hinj ⟨p, hp⟩)
 
 /-- Reindexing invariance of `dlspaProj` across `e : ι' ≃ ι`. -/
@@ -367,8 +373,8 @@ theorem dlspaProj_comp_equiv {ι' : Type*} [Fintype ι']
     dlspaProj P (y ∘ e) hinj' (w ∘ e) = dlspaProj P y hinj w := by
   symm; rw [← isDLSPA_iff_eq_dlspaProj]; intro q
   simp only [Function.comp_apply]
-  rw [Equiv.sum_comp e (fun s ↦ (w s - (dlspaProj P y hinj w).1 (y s)) ^ 2),
-    Equiv.sum_comp e (fun s ↦ (w s - q.1 (y s)) ^ 2)]
+  rw [Equiv.sum_comp e (fun s ↦ (w s - (dlspaProj P y hinj w).val (y s)) ^ 2),
+    Equiv.sum_comp e (fun s ↦ (w s - q.val (y s)) ^ 2)]
   exact isDLSPA_dlspaProj P y hinj w q
 
 /-- Pullback covariance of `dlspaProj` as an identity in `P`: if `eP : P ≃ₗ[ℝ] P` is induced by
@@ -376,16 +382,16 @@ precomposition with `T`, then `eP (dlspaProj P (T ∘ y) hinj' w) = dlspaProj P 
 theorem map_dlspaProj_comp_space (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ))
     [FiniteDimensional ℝ P] (y : ι → EuclideanSpace ℝ (Fin d)) (hinj : IsNodallyInjective P y)
     {T : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)} (eP : P ≃ₗ[ℝ] P)
-    (heP : ∀ (p : P) (x : EuclideanSpace ℝ (Fin d)), (eP p).1 x = p.1 (T x))
+    (heP : ∀ (p : P) (x : EuclideanSpace ℝ (Fin d)), (eP p).val x = p.val (T x))
     (hinj' : IsNodallyInjective P (T ∘ y)) (w : ι → ℝ) :
     eP (dlspaProj P (T ∘ y) hinj' w) = dlspaProj P y hinj w := by
   suffices h : eP.symm (dlspaProj P y hinj w) = dlspaProj P (T ∘ y) hinj' w by
     rw [← h, eP.apply_symm_apply]
   rw [← isDLSPA_iff_eq_dlspaProj]; intro q
-  have hlhs : ∀ s : ι, (eP.symm (dlspaProj P y hinj w)).1 ((T ∘ y) s) =
-      (dlspaProj P y hinj w).1 (y s) := fun s ↦ by
+  have hlhs : ∀ s : ι, (eP.symm (dlspaProj P y hinj w)).val ((T ∘ y) s) =
+      (dlspaProj P y hinj w).val (y s) := fun s ↦ by
     rw [Function.comp_apply, ← heP _ (y s), eP.apply_symm_apply]
-  have hrhs : ∀ s : ι, q.1 ((T ∘ y) s) = (eP q).1 (y s) := fun s ↦ (heP q (y s)).symm
+  have hrhs : ∀ s : ι, q.val ((T ∘ y) s) = (eP q).val (y s) := fun s ↦ (heP q (y s)).symm
   simp_rw [hlhs, hrhs]
   exact isDLSPA_dlspaProj P y hinj w (eP q)
 
@@ -394,9 +400,9 @@ theorem map_dlspaProj_comp_space (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) 
 theorem dlspaProj_comp_space (P : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ))
     [FiniteDimensional ℝ P] (y : ι → EuclideanSpace ℝ (Fin d)) (hinj : IsNodallyInjective P y)
     {T : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)} (eP : P ≃ₗ[ℝ] P)
-    (heP : ∀ (p : P) (x : EuclideanSpace ℝ (Fin d)), (eP p).1 x = p.1 (T x))
+    (heP : ∀ (p : P) (x : EuclideanSpace ℝ (Fin d)), (eP p).val x = p.val (T x))
     (hinj' : IsNodallyInjective P (T ∘ y)) (w : ι → ℝ) (x : EuclideanSpace ℝ (Fin d)) :
-    (dlspaProj P (T ∘ y) hinj' w).1 (T x) = (dlspaProj P y hinj w).1 x := by
+    (dlspaProj P (T ∘ y) hinj' w).val (T x) = (dlspaProj P y hinj w).val x := by
   rw [← heP (dlspaProj P (T ∘ y) hinj' w) x, map_dlspaProj_comp_space P y hinj eP heP hinj' w]
 
 end DLSPA
@@ -631,13 +637,13 @@ def pprNodalGrad (z : J → EuclideanSpace ℝ (Fin d))
     (P : V → Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ)) [∀ v, FiniteDimensional ℝ (P v)]
     (y : ∀ v, ι v → EuclideanSpace ℝ (Fin d)) (hinj : ∀ v, IsNodallyInjective (P v) (y v))
     (w : J → V → ℝ) (u : EuclideanSpace ℝ (Fin d) → ℝ) (i : J) : EuclideanSpace ℝ (Fin d) :=
-  ∑ v : V, w i v • ∇ (pprVertexFit P y hinj u v).1 (z i)
+  ∑ v : V, w i v • ∇ (pprVertexFit P y hinj u v).val (z i)
 
 theorem pprNodalGrad_apply (z : J → EuclideanSpace ℝ (Fin d))
     (P : V → Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ)) [∀ v, FiniteDimensional ℝ (P v)]
     (y : ∀ v, ι v → EuclideanSpace ℝ (Fin d)) (hinj : ∀ v, IsNodallyInjective (P v) (y v))
     (w : J → V → ℝ) (u : EuclideanSpace ℝ (Fin d) → ℝ) (i : J) :
-    pprNodalGrad z P y hinj w u i = ∑ v : V, w i v • ∇ (pprVertexFit P y hinj u v).1 (z i) := by
+    pprNodalGrad z P y hinj w u i = ∑ v : V, w i v • ∇ (pprVertexFit P y hinj u v).val (z i) := by
   rfl
 
 /-- Bundled linear map `u ↦ pprNodalGrad z P y hinj w u` when every fitting space `P v` consists of
@@ -654,15 +660,16 @@ def pprNodalGradLM (z : J → EuclideanSpace ℝ (Fin d))
     have hfit := congr_fun (map_add (pprVertexFitLM P y hinj) u₁ u₂) v
     simp only [pprVertexFitLM_apply, Pi.add_apply] at hfit
     rw [hfit, Submodule.coe_add,
-      gradient_add_of_differentiableAt (hP v _ (pprVertexFit P y hinj u₁ v).2 (z i))
-        (hP v _ (pprVertexFit P y hinj u₂ v).2 (z i)), smul_add]
+      gradient_add_of_differentiableAt (hP v _ (pprVertexFit P y hinj u₁ v).property (z i))
+        (hP v _ (pprVertexFit P y hinj u₂ v).property (z i)), smul_add]
   map_smul' c u := funext fun i ↦ by
     simp only [pprNodalGrad_apply, RingHom.id_apply, Pi.smul_apply, Finset.smul_sum]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
     have hfit := congr_fun (map_smul (pprVertexFitLM P y hinj) c u) v
     simp only [pprVertexFitLM_apply, Pi.smul_apply] at hfit
     rw [hfit, Submodule.coe_smul_of_tower,
-      gradient_smul_of_differentiableAt c (hP v _ (pprVertexFit P y hinj u v).2 (z i)), smul_comm]
+      gradient_smul_of_differentiableAt c (hP v _ (pprVertexFit P y hinj u v).property
+          (z i)), smul_comm]
 
 @[simp, grind =]
 theorem pprNodalGradLM_apply (z : J → EuclideanSpace ℝ (Fin d))
@@ -766,7 +773,7 @@ theorem pprRecoveredGrad_eq_gradient_of_mem_totalDegreePolySubmodule {r : ℕ}
     {p uh : EuclideanSpace ℝ (Fin d) → ℝ} (hp : p ∈ totalDegreePolySubmodule d (r + 1))
     (huh : ∀ j, uh (z j) = p (z j)) {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ D) :
     pprRecoveredGrad z φ P y hinj w uh x = ∇ p x := by
-  have hfit : ∀ v : V, (pprVertexFit P y hinj uh v).1 = p := fun v ↦ by
+  have hfit : ∀ v : V, (pprVertexFit P y hinj uh v).val = p := fun v ↦ by
     have hsam : (fun s ↦ uh (y v s)) = fun s ↦ p (y v s) := funext fun s ↦ by
       obtain ⟨j, hj⟩ := hyz v s; rw [hj, huh j]
     rw [pprVertexFit_apply, hsam]
@@ -810,7 +817,7 @@ theorem pprRecoveredGrad_const_eq_zero {r : ℕ}
     (w : J → V → ℝ) (hP_sup : ∀ v, totalDegreePolySubmodule d r ≤ P v)
     (c : ℝ) (x : EuclideanSpace ℝ (Fin d)) :
     pprRecoveredGrad z φ P y hinj w (fun _ ↦ c) x = 0 := by
-  have hfit : ∀ v : V, (pprVertexFit P y hinj (fun _ ↦ c) v).1 = fun _ ↦ c := fun v ↦
+  have hfit : ∀ v : V, (pprVertexFit P y hinj (fun _ ↦ c) v).val = fun _ ↦ c := fun v ↦
     dlspaProj_eval_eq (P v) (y v) (hinj v) (hP_sup v (const_mem_totalDegreePolySubmodule d r c))
   rw [pprRecoveredGrad_apply]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
@@ -865,8 +872,8 @@ theorem exists_dlspa_quadratic_2d_witness :
     let p0 : EuclideanSpace ℝ (Fin 2) → ℝ := fun x ↦ (x 0) ^ 2
     ∃ (hinjQ : IsNodallyInjective P2 z)
       (hinjP : IsNodallyInjective (totalDegreePolySubmodule 2 2) z),
-      (dlspaProj P2 z hinjQ (fun ν ↦ q (z ν))).1 = q ∧
-      (dlspaProj (totalDegreePolySubmodule 2 2) z hinjP (fun ν ↦ q (z ν))).1 = q ∧
+      (dlspaProj P2 z hinjQ (fun ν ↦ q (z ν))).val = q ∧
+      (dlspaProj (totalDegreePolySubmodule 2 2) z hinjP (fun ν ↦ q (z ν))).val = q ∧
       (∀ x ∈ openBox (0 : Fin 2 → ℝ) (1 : Fin 2 → ℝ),
         pprRecoveredGrad z φ (fun _ : CartesianNodeIdx ![2, 2] 1 ↦ P2) (fun _ ↦ z) (fun _ ↦ hinjQ)
           (fun i v ↦ if i = v then 1 else 0) (nodalLagrangeInterp φ z p0) x =

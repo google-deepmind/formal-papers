@@ -31,6 +31,11 @@ bound $h(\lambda_i) < \log n$.
   `PaperLib.NumberField.absLogHeight₁_simplestCubicRoot₁_le`,
   `PaperLib.NumberField.absLogHeight₁_simplestCubicRoot₂_le`: non-strict bound
   $h(\lambda_i) \le \log n$ for $n \ge 2$.
+
+## References
+
+* Tobias Hilgart, Volker Ziegler, *On a conjecture of Levesque and Waldschmidt*,
+  arXiv:2306.11331 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -5,7 +5,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Hermitian Matrix Order Isomorphisms and Easy Matrix Isometries
@@ -29,6 +29,11 @@ characterization of easy block-diagonal matrix isometries.
   `Matrix.IsHermitianOrderIso.easyMatrixIsometry_euclidean_tfae`: equivalence of Kraus-sum
   compression, single isometric compression, easy block-diagonalization, and matrix-unit vector
   systems.
+
+## References
+
+* Martin Berger, Tom Drescher, Tim Netzer, *Classifying linear matrix inequalities via abstract
+  operator systems*, arXiv:2301.11054 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -300,11 +305,11 @@ theorem blockDiagSplit_apply {d r : ℕ} (h : d ≤ r)
 
 private def finSplitEquiv {d r : ℕ} (h : d ≤ r) : Fin d ⊕ Fin (r - d) ≃ Fin r where
   toFun
-    | Sum.inl i => ⟨i.1, by omega⟩
-    | Sum.inr j => ⟨d + j.1, by omega⟩
-  invFun k := if hk : (k : ℕ) < d then Sum.inl ⟨k.1, hk⟩ else Sum.inr ⟨(k : ℕ) - d, by omega⟩
+    | Sum.inl i => ⟨i.val, by omega⟩
+    | Sum.inr j => ⟨d + j.val, by omega⟩
+  invFun k := if hk : (k : ℕ) < d then Sum.inl ⟨k.val, hk⟩ else Sum.inr ⟨(k : ℕ) - d, by omega⟩
   left_inv
-    | Sum.inl i => by simp [i.2]
+    | Sum.inl i => by simp [i.isLt]
     | Sum.inr j => by simp [show ¬ d + (j : ℕ) < d by omega]
   right_inv k := by
     by_cases hk : (k : ℕ) < d
@@ -429,7 +434,7 @@ theorem IsEasyMatrixIsometry.isHermitianOrderIso {d r : ℕ}
     (hφ : IsEasyMatrixIsometry φ) : IsHermitianOrderIso φ := by
   rcases hφ with ⟨h, U, ψ, hψ1, hψstar, hψpos, hbranch⟩
   have hU_mul : (U : Matrix (Fin r) (Fin r) ℂ) * (U : Matrix (Fin r) (Fin r) ℂ)ᴴ = 1 :=
-    mem_unitaryGroup_iff.mp U.2
+    mem_unitaryGroup_iff.mp U.property
   have inv_conj : ∀ {M N : Matrix (Fin r) (Fin r) ℂ},
       (U : Matrix (Fin r) (Fin r) ℂ)ᴴ * M * (U : Matrix (Fin r) (Fin r) ℂ) = N →
         M = (U : Matrix (Fin r) (Fin r) ℂ) * N * (U : Matrix (Fin r) (Fin r) ℂ)ᴴ := fun hMN ↦ by
@@ -799,15 +804,15 @@ private lemma easy_of_single_compression_id {d r : ℕ}
     simpa [finrank_euclideanSpace] using h_ortho.linearIndependent.fintype_card_le_finrank
   let s : Set (Fin r) := {k : Fin r | (k : ℕ) < d}
   let vExt : Fin r → EuclideanSpace ℂ (Fin r) :=
-    fun k ↦ if hk : (k : ℕ) < d then colVec ⟨k.1, hk⟩ else 0
+    fun k ↦ if hk : (k : ℕ) < d then colVec ⟨k.val, hk⟩ else 0
   have hv_ortho : Orthonormal ℂ (s.domRestrict vExt) := by
     let e : s ≃ Fin d :=
-      { toFun := fun k ↦ ⟨k.1.1, k.2⟩
-        invFun := fun i ↦ ⟨⟨i.1, by omega⟩, i.2⟩
+      { toFun := fun k ↦ ⟨k.val.val, k.property⟩
+        invFun := fun i ↦ ⟨⟨i.val, by omega⟩, i.isLt⟩
         left_inv := fun _ ↦ by ext; rfl
         right_inv := fun _ ↦ by ext; rfl }
     rw [show s.domRestrict vExt = colVec ∘ e by
-      funext k; simp [Set.domRestrict, vExt, show (k.1 : ℕ) < d from k.2, e]]
+      funext k; simp [Set.domRestrict, vExt, show (k.val : ℕ) < d from k.property, e]]
     exact h_ortho.comp e e.injective
   obtain ⟨b, hb⟩ := hv_ortho.exists_orthonormalBasis_extension_of_card_eq
     (by simp [finrank_euclideanSpace])
@@ -815,55 +820,55 @@ private lemma easy_of_single_compression_id {d r : ℕ}
     ⟨(EuclideanSpace.basisFun (Fin r) ℂ).toBasis.toMatrix b.toBasis,
       (EuclideanSpace.basisFun (Fin r) ℂ).toMatrix_orthonormalBasis_mem_unitary b⟩
   have hU_col : ∀ (k : Fin r) (j : Fin d),
-      (U : Matrix (Fin r) (Fin r) ℂ) k ⟨j.1, by omega⟩ = V k j := fun k j ↦ by
-    have hentry : (U : Matrix (Fin r) (Fin r) ℂ) k ⟨j.1, by omega⟩ =
-        (b ⟨j.1, by omega⟩).ofLp k := by
+      (U : Matrix (Fin r) (Fin r) ℂ) k ⟨j.val, by omega⟩ = V k j := fun k j ↦ by
+    have hentry : (U : Matrix (Fin r) (Fin r) ℂ) k ⟨j.val, by omega⟩ =
+        (b ⟨j.val, by omega⟩).ofLp k := by
       simp [U, Module.Basis.toMatrix_apply, EuclideanSpace.basisFun_repr]
-    rw [hentry, hb ⟨j.1, by omega⟩ j.2]; simp [vExt, j.2, colVec]
+    rw [hentry, hb ⟨j.val, by omega⟩ j.isLt]; simp [vExt, j.isLt, colVec]
   let M : Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin r) (Fin r) ℂ :=
     { toFun := fun A ↦ (U : Matrix (Fin r) (Fin r) ℂ)ᴴ * φ A * (U : Matrix (Fin r) (Fin r) ℂ)
       map_add' := fun _ _ ↦ by simp [map_add, Matrix.mul_add, Matrix.add_mul]
       map_smul' := fun _ _ ↦ by simp [map_smul] }
   have hM_one : M 1 = 1 := by
     change (U : Matrix (Fin r) (Fin r) ℂ)ᴴ * φ 1 * (U : Matrix (Fin r) (Fin r) ℂ) = 1
-    rw [hφ.map_one, Matrix.mul_one]; exact mem_unitaryGroup_iff'.mp U.2
+    rw [hφ.map_one, Matrix.mul_one]; exact mem_unitaryGroup_iff'.mp U.property
   have hM_star : ∀ A, M Aᴴ = (M A)ᴴ := fun A ↦ by
     change (U : Matrix (Fin r) (Fin r) ℂ)ᴴ * φ Aᴴ * (U : Matrix (Fin r) (Fin r) ℂ) = _
     rw [hφ.map_conjTranspose]; simp [M, Matrix.mul_assoc]
   have hM_pos : ∀ A, A.PosSemidef → (M A).PosSemidef := fun A hA ↦
     ((hφ.posSemidef_iff_of_all A).mp hA).conjTranspose_mul_mul_same (U : Matrix (Fin r) (Fin r) ℂ)
   have hM_tl : ∀ (A : Matrix (Fin d) (Fin d) ℂ) (i j : Fin d),
-      M A ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ = A i j := fun A i j ↦ by
-    rw [show M A ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ = (Vᴴ * φ A * V) i j by
+      M A ⟨i.val, by omega⟩ ⟨j.val, by omega⟩ = A i j := fun A i j ↦ by
+    rw [show M A ⟨i.val, by omega⟩ ⟨j.val, by omega⟩ = (Vᴴ * φ A * V) i j by
       simp only [M, LinearMap.coe_mk, AddHom.coe_mk, Matrix.mul_apply, conjTranspose_apply, hU_col],
       hV A]
   let ψ : Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin (r - d)) (Fin (r - d)) ℂ :=
-    { toFun := fun A ↦ Matrix.of fun p q ↦ M A ⟨d + p.1, by omega⟩ ⟨d + q.1, by omega⟩
+    { toFun := fun A ↦ Matrix.of fun p q ↦ M A ⟨d + p.val, by omega⟩ ⟨d + q.val, by omega⟩
       map_add' := fun _ _ ↦ by ext; simp [map_add]
       map_smul' := fun _ _ ↦ by ext; simp [map_smul] }
   have hψ1 : ψ 1 = 1 := by
     ext p q
-    change M 1 ⟨d + p.1, by omega⟩ ⟨d + q.1, by omega⟩ =
+    change M 1 ⟨d + p.val, by omega⟩ ⟨d + q.val, by omega⟩ =
       (1 : Matrix (Fin (r - d)) (Fin (r - d)) ℂ) p q
     rw [hM_one]
     by_cases hpq : p = q
     · subst hpq; simp
-    · simp [hpq, show (⟨d + p.1, by omega⟩ : Fin r) ≠ ⟨d + q.1, by omega⟩ from
+    · simp [hpq, show (⟨d + p.val, by omega⟩ : Fin r) ≠ ⟨d + q.val, by omega⟩ from
         fun heq ↦ hpq (Fin.ext (by simpa using congrArg Fin.val heq))]
   let embedVec : (Fin d → ℂ) → (Fin r → ℂ) :=
-    fun x k ↦ if hk : (k : ℕ) < d then x ⟨k.1, hk⟩ else 0
+    fun x k ↦ if hk : (k : ℕ) < d then x ⟨k.val, hk⟩ else 0
   have hM_mulVec_lt : ∀ (A : Matrix (Fin d) (Fin d) ℂ) (x : Fin d → ℂ),
       star (embedVec x) ⬝ᵥ (M A *ᵥ embedVec x) = star x ⬝ᵥ (A *ᵥ x) := fun A x ↦ by
-    have hsum1 : ∀ k : Fin d, (M A *ᵥ embedVec x) ⟨k.1, by omega⟩ = (A *ᵥ x) k := fun k ↦ by
-      change ∑ m : Fin r, M A ⟨k.1, by omega⟩ m * embedVec x m = ∑ j : Fin d, A k j * x j
+    have hsum1 : ∀ k : Fin d, (M A *ᵥ embedVec x) ⟨k.val, by omega⟩ = (A *ᵥ x) k := fun k ↦ by
+      change ∑ m : Fin r, M A ⟨k.val, by omega⟩ m * embedVec x m = ∑ j : Fin d, A k j * x j
       rw [← (finSplitEquiv hdr).sum_comp, Fintype.sum_sum_type]
-      have hright : ∑ b : Fin (r - d), M A ⟨k.1, by omega⟩ (finSplitEquiv hdr (Sum.inr b)) *
+      have hright : ∑ b : Fin (r - d), M A ⟨k.val, by omega⟩ (finSplitEquiv hdr (Sum.inr b)) *
           embedVec x (finSplitEquiv hdr (Sum.inr b)) = 0 :=
         Finset.sum_eq_zero fun b _ ↦ by
           have hnb : ¬ d + (b : ℕ) < d := by omega
           simp [finSplitEquiv, embedVec, hnb]
       rw [hright, add_zero]
-      exact Finset.sum_congr rfl fun j _ ↦ by simp [finSplitEquiv, embedVec, j.2, hM_tl]
+      exact Finset.sum_congr rfl fun j _ ↦ by simp [finSplitEquiv, embedVec, j.isLt, hM_tl]
     change ∑ m : Fin r, star (embedVec x m) * (M A *ᵥ embedVec x) m =
       ∑ k : Fin d, star (x k) * (A *ᵥ x) k
     rw [← (finSplitEquiv hdr).sum_comp, Fintype.sum_sum_type]
@@ -873,42 +878,42 @@ private lemma easy_of_single_compression_id {d r : ℕ}
         have hnb : ¬ d + (b : ℕ) < d := by omega
         simp [finSplitEquiv, embedVec, hnb]
     rw [hright, add_zero]
-    exact Finset.sum_congr rfl fun k _ ↦ by simp [finSplitEquiv, embedVec, k.2, hsum1 k]
+    exact Finset.sum_congr rfl fun k _ ↦ by simp [finSplitEquiv, embedVec, k.isLt, hsum1 k]
   have hoff_bl : ∀ (u : Fin d → ℂ), star u ⬝ᵥ u = 1 →
       ∀ (p : Fin (r - d)) (j : Fin d),
-        M (vecMulVec u (star u)) ⟨d + p.1, by omega⟩ ⟨j.1, by omega⟩ = 0 := fun u hu p j ↦ by
+        M (vecMulVec u (star u)) ⟨d + p.val, by omega⟩ ⟨j.val, by omega⟩ = 0 := fun u hu p j ↦ by
     let P := vecMulVec u (star u)
     have h_orth : ∀ w : Fin d → ℂ, star u ⬝ᵥ w = 0 →
-        (M P *ᵥ embedVec w) ⟨d + p.1, by omega⟩ = 0 := fun w huw ↦
+        (M P *ᵥ embedVec w) ⟨d + p.val, by omega⟩ = 0 := fun w huw ↦
       congrFun (mulVec_eq_zero_of_posSemidef_dotProduct_eq_zero
         (hM_pos P (posSemidef_vecMulVec_self u))
         (by rw [hM_mulVec_lt, vecMulVec_self_mulVec, huw, zero_smul, dotProduct_zero]))
-        ⟨d + p.1, by omega⟩
-    have h_u : (M P *ᵥ embedVec u) ⟨d + p.1, by omega⟩ = 0 := by
+        ⟨d + p.val, by omega⟩
+    have h_u : (M P *ᵥ embedVec u) ⟨d + p.val, by omega⟩ = 0 := by
       have hzero := congrFun (mulVec_eq_zero_of_posSemidef_dotProduct_eq_zero
         (hM_pos (1 - P) (posSemidef_one_sub_vecMulVec_of_dotProduct_eq_one hu))
         (by rw [hM_mulVec_lt, sub_mulVec, one_mulVec, vecMulVec_self_mulVec, hu, one_smul,
-          sub_self, dotProduct_zero])) ⟨d + p.1, by omega⟩
+          sub_self, dotProduct_zero])) ⟨d + p.val, by omega⟩
       have hnb : ¬ d + (p : ℕ) < d := by omega
       rw [map_sub, sub_mulVec, hM_one, one_mulVec, Pi.sub_apply, Pi.zero_apply,
-        show embedVec u ⟨d + p.1, by omega⟩ = 0 by simp [embedVec, hnb],
+        show embedVec u ⟨d + p.val, by omega⟩ = 0 by simp [embedVec, hnb],
         zero_sub, neg_eq_zero] at hzero
       exact hzero
     let x : Fin d → ℂ := Pi.single j 1
     let w : Fin d → ℂ := x - (star u ⬝ᵥ x) • u
     have huw : star u ⬝ᵥ w = 0 := by simp [w, dotProduct_sub, dotProduct_smul, hu]
-    have hact : (M P *ᵥ embedVec x) ⟨d + p.1, by omega⟩ = 0 := by
+    have hact : (M P *ᵥ embedVec x) ⟨d + p.val, by omega⟩ = 0 := by
       rw [show embedVec x = (star u ⬝ᵥ x) • embedVec u + embedVec w by
         ext k; by_cases hk : (k : ℕ) < d <;> simp [embedVec, hk, w],
         mulVec_add, mulVec_smul, Pi.add_apply, Pi.smul_apply, h_u, h_orth w huw, smul_zero,
         add_zero]
-    have hembs : embedVec x = Pi.single (⟨j.1, by omega⟩ : Fin r) 1 := by
+    have hembs : embedVec x = Pi.single (⟨j.val, by omega⟩ : Fin r) 1 := by
       ext k; by_cases hk : (k : ℕ) < d
       · simp only [embedVec, hk, ↓reduceDIte, x, Pi.single_apply, Fin.ext_iff]
-      · have hkj : k ≠ ⟨j.1, by omega⟩ := fun h ↦ hk (h ▸ j.2)
+      · have hkj : k ≠ ⟨j.val, by omega⟩ := fun h ↦ hk (h ▸ j.isLt)
         simp [embedVec, hk, Pi.single_eq_of_ne hkj]
-    have hentry : (M P *ᵥ embedVec x) ⟨d + p.1, by omega⟩ =
-        M P ⟨d + p.1, by omega⟩ ⟨j.1, by omega⟩ := by rw [hembs, mulVec_single_one]; rfl
+    have hentry : (M P *ᵥ embedVec x) ⟨d + p.val, by omega⟩ =
+        M P ⟨d + p.val, by omega⟩ ⟨j.val, by omega⟩ := by rw [hembs, mulVec_single_one]; rfl
     exact hentry.symm.trans hact
   let rhs : Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin r) (Fin r) ℂ :=
     { toFun := fun A ↦ blockDiagSplit hdr A (ψ A)
@@ -924,10 +929,10 @@ private lemma easy_of_single_compression_id {d r : ℕ}
     · simp only [hi, hj, ↓reduceDIte]; simpa using hM_tl P ⟨i, hi⟩ ⟨j, hj⟩
     · simp only [hi, hj, ↓reduceDIte]
       have hj_eq : (⟨d + ((j : ℕ) - d), by omega⟩ : Fin r) = j := Fin.ext (by simp; omega)
-      have hsym : star (M P ⟨d + ((j : ℕ) - d), by omega⟩ ⟨i.1, i.2⟩) = 0 := by
+      have hsym : star (M P ⟨d + ((j : ℕ) - d), by omega⟩ ⟨i.val, i.isLt⟩) = 0 := by
         simpa using congrArg star (hoff_bl u hu ⟨(j : ℕ) - d, by omega⟩ ⟨i, hi⟩)
-      have hji : M P i j = star (M P ⟨d + ((j : ℕ) - d), by omega⟩ ⟨i.1, i.2⟩) := by
-        rw [hj_eq, show (⟨i.1, i.2⟩ : Fin r) = i from rfl, ← conjTranspose_apply, hMP_herm.eq]
+      have hji : M P i j = star (M P ⟨d + ((j : ℕ) - d), by omega⟩ ⟨i.val, i.isLt⟩) := by
+        rw [hj_eq, show (⟨i.val, i.isLt⟩ : Fin r) = i from rfl, ← conjTranspose_apply, hMP_herm.eq]
       exact hji.trans hsym
     · simp only [hi, hj, ↓reduceDIte]
       have hi_eq : i = ⟨d + ((i : ℕ) - d), by omega⟩ := Fin.ext (by simp; omega)
@@ -937,7 +942,7 @@ private lemma easy_of_single_compression_id {d r : ℕ}
       have hj_eq : (⟨d + ((j : ℕ) - d), by omega⟩ : Fin r) = j := Fin.ext (by simp; omega)
       rw [hi_eq, hj_eq]
   exact ⟨hdr, U, ψ, hψ1, fun A ↦ by ext p q; simp [ψ, hM_star A],
-    fun A hA ↦ (hM_pos A hA).submatrix (fun p : Fin (r - d) ↦ ⟨d + p.1, by omega⟩),
+    fun A hA ↦ (hM_pos A hA).submatrix (fun p : Fin (r - d) ↦ ⟨d + p.val, by omega⟩),
     fun A ↦ congrArg (· A) hM_eq_rhs⟩
 
 private def compTransposeLinearMap {d r : ℕ}
@@ -1001,13 +1006,13 @@ theorem easyMatrixIsometry_tfae (hφ : IsHermitianOrderIso φ) :
   tfae_have 3 → 4 := by
     rintro ⟨hdr, U, ψ, -, -, -, hbranch⟩
     let hvec : Fin d → (Fin r → ℂ) := fun s k ↦
-      (U : Matrix (Fin r) (Fin r) ℂ) k ⟨s.1, by omega⟩
+      (U : Matrix (Fin r) (Fin r) ℂ) k ⟨s.val, by omega⟩
     have hU_mul : (U : Matrix (Fin r) (Fin r) ℂ) * (U : Matrix (Fin r) (Fin r) ℂ)ᴴ = 1 :=
-      mem_unitaryGroup_iff.mp U.2
+      mem_unitaryGroup_iff.mp U.property
     have hU_star_mul : (U : Matrix (Fin r) (Fin r) ℂ)ᴴ * (U : Matrix (Fin r) (Fin r) ℂ) = 1 :=
-      mem_unitaryGroup_iff'.mp U.2
+      mem_unitaryGroup_iff'.mp U.property
     have hnorm : ∀ s : Fin d, ∑ k : Fin r, ‖hvec s k‖ ^ 2 = 1 := fun s ↦ by
-      have hentry := congrArg (fun M ↦ (M ⟨s.1, by omega⟩ ⟨s.1, by omega⟩).re) hU_star_mul
+      have hentry := congrArg (fun M ↦ (M ⟨s.val, by omega⟩ ⟨s.val, by omega⟩).re) hU_star_mul
       simp only [Matrix.mul_apply, conjTranspose_apply, Matrix.one_apply_eq, Complex.one_re]
         at hentry
       rw [← hentry, Complex.re_sum]
@@ -1017,30 +1022,30 @@ theorem easyMatrixIsometry_tfae (hφ : IsHermitianOrderIso φ) :
     have hmul_bd : ∀ (X : Matrix (Fin d) (Fin d) ℂ) (Y : Matrix (Fin (r - d)) (Fin (r - d)) ℂ)
         (s : Fin d),
         ((U : Matrix (Fin r) (Fin r) ℂ) * blockDiagSplit hdr X Y) *ᵥ
-          Pi.single (⟨s.1, by omega⟩ : Fin r) 1 = ∑ p : Fin d, X p s • hvec p := fun X Y s ↦ by
+          Pi.single (⟨s.val, by omega⟩ : Fin r) 1 = ∑ p : Fin d, X p s • hvec p := fun X Y s ↦ by
       ext k; rw [← mulVec_mulVec, mulVec_single_one]
       have hlhs : ((U : Matrix (Fin r) (Fin r) ℂ) *ᵥ
-          (blockDiagSplit hdr X Y).col ⟨s.1, by omega⟩) k =
+          (blockDiagSplit hdr X Y).col ⟨s.val, by omega⟩) k =
           ∑ m : Fin r, (U : Matrix (Fin r) (Fin r) ℂ) k m *
-            blockDiagSplit hdr X Y m ⟨s.1, by omega⟩ := rfl
+            blockDiagSplit hdr X Y m ⟨s.val, by omega⟩ := rfl
       rw [hlhs, Finset.sum_apply]
       change ∑ m : Fin r, (U : Matrix (Fin r) (Fin r) ℂ) k m *
-        blockDiagSplit hdr X Y m ⟨s.1, by omega⟩ = ∑ p : Fin d, X p s * hvec p k
+        blockDiagSplit hdr X Y m ⟨s.val, by omega⟩ = ∑ p : Fin d, X p s * hvec p k
       rw [← (finSplitEquiv hdr).sum_comp, Fintype.sum_sum_type]
       have hright : ∑ b : Fin (r - d),
           (U : Matrix (Fin r) (Fin r) ℂ) k (finSplitEquiv hdr (Sum.inr b)) *
-            blockDiagSplit hdr X Y (finSplitEquiv hdr (Sum.inr b)) ⟨s.1, by omega⟩ = 0 :=
+            blockDiagSplit hdr X Y (finSplitEquiv hdr (Sum.inr b)) ⟨s.val, by omega⟩ = 0 :=
         Finset.sum_eq_zero fun b _ ↦ by
           have hnb : ¬ d + (b : ℕ) < d := by omega
-          simp [finSplitEquiv, blockDiagSplit_apply, s.2, hnb]
+          simp [finSplitEquiv, blockDiagSplit_apply, s.isLt, hnb]
       rw [hright, add_zero]
-      exact Finset.sum_congr rfl fun p _ ↦ by simp [finSplitEquiv, p.2, s.2, hvec, mul_comm]
+      exact Finset.sum_congr rfl fun p _ ↦ by simp [finSplitEquiv, p.isLt, s.isLt, hvec, mul_comm]
     have hconj_mul : ∀ {M N : Matrix (Fin r) (Fin r) ℂ},
         (U : Matrix (Fin r) (Fin r) ℂ)ᴴ * M * (U : Matrix (Fin r) (Fin r) ℂ) = N →
           M * (U : Matrix (Fin r) (Fin r) ℂ) = (U : Matrix (Fin r) (Fin r) ℂ) * N := fun hMN ↦ by
       rw [← hMN, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hU_mul, Matrix.one_mul]
     have hvec_eq : ∀ s : Fin d, hvec s = (U : Matrix (Fin r) (Fin r) ℂ) *ᵥ
-        Pi.single (⟨s.1, by omega⟩ : Fin r) 1 := fun s ↦ by ext k; simp [hvec]
+        Pi.single (⟨s.val, by omega⟩ : Fin r) 1 := fun s ↦ by ext k; simp [hvec]
     refine ⟨hvec, hnorm, ?_⟩
     rcases hbranch with hU | hU
     · refine Or.inl fun i j s ↦ ?_

@@ -35,6 +35,11 @@ central indeterminates:
 * `AddMonoidAlgebra.leftRadical_eq_commVanishingIdeal`,
   `AddMonoidAlgebra.commVanishingIdeal_commZeroLocus_eq_leftRadical`: Alon--Paran strong
   quaternionic Nullstellensatz.
+
+## References
+
+* Masood Aryapoor, *Hilbert's Nullstellensatz over quaternions*, arXiv:2312.10799 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,7 +214,7 @@ private theorem weak_nullstellensatz_aux {σ : Type*} [Finite σ]
         (evalToComplexMatrix_surjective hs₀)).mp h1
       have hsub : 1 - m ∈ M := hker_eval (by
         rw [RingHom.mem_ker, map_sub, map_one]
-        change 1 - evalToComplexMatrix z m = 0
+        change 1 - (evalToComplexMatrix z).toRingHom m = 0
         rw [hm1, sub_self])
       have h1M : (1 : AddMonoidAlgebra ℍ[ℝ] (σ →₀ ℕ)) ∈ M := by
         simpa using M.add_mem hsub hmM
@@ -234,7 +239,7 @@ theorem commZeroLocus_eq_empty_iff_eq_top_quaternion {σ : Type*} [Finite σ]
 theorem commZeroLocus_nonempty_iff_ne_top_quaternion {σ : Type*} [Finite σ]
     (I : Ideal (AddMonoidAlgebra ℍ[ℝ] (σ →₀ ℕ))) :
     (commZeroLocus ℍ[ℝ] (I : Set (AddMonoidAlgebra ℍ[ℝ] (σ →₀ ℕ)))).Nonempty ↔ I ≠ ⊤ := by
-  rw [Set.nonempty_iff_ne_empty, not_iff_not]
+  rw [← Set.ne_empty_iff_nonempty, not_iff_not]
   exact commZeroLocus_eq_empty_iff_eq_top_quaternion I
 
 end WeakNullstellensatz
@@ -277,7 +282,7 @@ private lemma clear_denom_quaternion {D K : Type*} [CommRing D] [IsDomain D] [Fi
   obtain ⟨r₂, hr₂⟩ := hb q.imJ (by simp)
   obtain ⟨r₃, hr₃⟩ := hb q.imK (by simp)
   rw [Algebra.smul_def] at hr₀ hr₁ hr₂ hr₃
-  refine ⟨b, ⟨r₀, r₁, r₂, r₃⟩, mem_nonZeroDivisors_iff_ne_zero.mp b.2, ?_⟩
+  refine ⟨b, ⟨r₀, r₁, r₂, r₃⟩, mem_nonZeroDivisors_iff_ne_zero.mp b.property, ?_⟩
   ext <;> simp [hr₀, hr₁, hr₂, hr₃]
 
 private noncomputable def localizedLeftIdeal {D K : Type*} [CommRing D] [IsDomain D] [Field K]
@@ -509,8 +514,8 @@ private lemma exists_det_mul_mem_span_two {D K : Type*} [CommRing D] [IsDomain D
   let j : ℍ[D] →+* ℍ[K] := Quaternion.mapRingHom (algebraMap D K)
   have hinj : Function.Injective (algebraMap D K) := IsFractionRing.injective D K
   let bK := Module.finBasisOfFinrankEq K (P_K.restrictScalars K) hfin2
-  obtain ⟨s₁, p₁, hs₁, hp₁, hx₁⟩ := (hPK_def (bK 0).1).mp (bK 0).2
-  obtain ⟨s₂, p₂, hs₂, hp₂, hx₂⟩ := (hPK_def (bK 1).1).mp (bK 1).2
+  obtain ⟨s₁, p₁, hs₁, hp₁, hx₁⟩ := (hPK_def (bK 0).val).mp (bK 0).property
+  obtain ⟨s₂, p₂, hs₂, hp₂, hx₂⟩ := (hPK_def (bK 1).val).mp (bK 1).property
   have hb0 : j p₁ = (algebraMap D K s₁) • (bK 0 : ℍ[K]) := by
     rw [← hx₁, Algebra.smul_def, Quaternion.algebraMap_def]
   have hb1 : j p₂ = (algebraMap D K s₂) • (bK 1 : ℍ[K]) := by
@@ -521,8 +526,8 @@ private lemma exists_det_mul_mem_span_two {D K : Type*} [CommRing D] [IsDomain D
   have hS_eq : S = P_K.restrictScalars K := by
     refine le_antisymm (Submodule.span_le.mpr ?_) fun x hx ↦ ?_
     · rintro y (rfl | rfl)
-      · rw [hb0]; exact (P_K.restrictScalars K).smul_mem _ (bK 0).2
-      · rw [hb1]; exact (P_K.restrictScalars K).smul_mem _ (bK 1).2
+      · rw [hb0]; exact (P_K.restrictScalars K).smul_mem _ (bK 0).property
+      · rw [hb1]; exact (P_K.restrictScalars K).smul_mem _ (bK 1).property
     · let c := bK.repr ⟨x, hx⟩
       have hsum := congrArg Subtype.val (bK.sum_repr ⟨x, hx⟩)
       change ∑ i : Fin 2, c i • (bK i : ℍ[K]) = x at hsum

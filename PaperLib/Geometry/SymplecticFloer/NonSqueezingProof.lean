@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Geometry.SymplecticFloer.CylinderOrbits
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 
 import Mathlib.Analysis.Calculus.BumpFunction.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Basic
@@ -425,18 +425,18 @@ theorem gromov_nonSqueezing_proof {n : ℕ} [NeZero n] {R r : ℝ} (hR : 0 < R) 
   have hG_grad : ∀ w : EuclideanSpace ℂ (Fin n),
       gradC G w = (2 * deriv g (‖w‖ ^ 2)) • w := fun w ↦
     gradC_eq_of_hasFDerivAt (hG_hasFDeriv w)
-  let ι : B → EuclideanSpace ℂ (Fin n) := fun w ↦ fC w.1
+  let ι : B → EuclideanSpace ℂ (Fin n) := fun w ↦ fC w.val
   have hι_inj : Function.Injective ι := fun w₁ w₂ heq ↦
-    Subtype.ext (hfC_inj w₁.2 w₂.2 heq)
-  let H : EuclideanSpace ℂ (Fin n) → ℝ := Function.extend ι (fun w ↦ G w.1) (fun _ ↦ 0)
+    Subtype.ext (hfC_inj w₁.property w₂.property heq)
+  let H : EuclideanSpace ℂ (Fin n) → ℝ := Function.extend ι (fun w ↦ G w.val) (fun _ ↦ 0)
   have hH_comp : ∀ w ∈ B, H (fC w) = G w := fun w hw ↦
-    hι_inj.extend_apply (fun x : B ↦ G x.1) (fun _ ↦ 0) ⟨w, hw⟩
+    hι_inj.extend_apply (fun x : B ↦ G x.val) (fun _ ↦ 0) ⟨w, hw⟩
   have hH_zero_out : ∀ z, z ∉ fC '' B → H z = 0 := by
     intro z hz
     have hnot : z ∉ Set.range ι := by
       rintro ⟨⟨w, hw⟩, rfl⟩
       exact hz ⟨w, hw, rfl⟩
-    exact Function.extend_apply' (fun x : B ↦ G x.1) (fun _ ↦ 0) z hnot
+    exact Function.extend_apply' (fun x : B ↦ G x.val) (fun _ ↦ 0) z hnot
   let Kb : Set (EuclideanSpace ℂ (Fin n)) :=
     Metric.closedBall (0 : EuclideanSpace ℂ (Fin n)) (Real.sqrt b)
   have hsqrtb_lt_R₁ : Real.sqrt b < R₁ := by

@@ -38,6 +38,11 @@ higher-order multi-index domains `D.IterDomain α` under standard Lean axioms.
   `StarAlgebra.CommutingClosedStarDerivations.instIsSymmetricStarAlgebraIterDomain`,
   `StarAlgebra.diagCommutatorDerivation`, `StarAlgebra.diagCommutatorDerivationsTwo`,
   `StarAlgebra.swapComplexProd_zeroDerivation_not_isSymmetric`
+
+## References
+
+* Lukas Köhldorfer, Peter Balazs, *Wiener pairs of Banach algebras of operator-valued matrices*,
+  arXiv:2407.16416 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,7 +242,7 @@ theorem leibniz (δ : ClosedStarDerivation A) (a b : δ.GraphDomain) :
 theorem isClosed_graph (δ : ClosedStarDerivation A) :
     IsClosed (Set.range fun a : δ.GraphDomain ↦ ((a : A), δ a)) := by
   convert δ.isClosed_graph' using 1; ext p
-  exact ⟨fun ⟨a, ha⟩ ↦ ⟨a.toSubalgebra, ha⟩, fun ⟨a, ha⟩ ↦ ⟨⟨a.1, a.2⟩, ha⟩⟩
+  exact ⟨fun ⟨a, ha⟩ ↦ ⟨a.toSubalgebra, ha⟩, fun ⟨a, ha⟩ ↦ ⟨⟨a.val, a.property⟩, ha⟩⟩
 
 section NormedStructure
 variable {δ : ClosedStarDerivation A}
@@ -446,8 +451,8 @@ def liftDomain (η δ : ClosedStarDerivation A) : StarSubalgebra ℂ δ.GraphDom
 domain `δ.GraphDomain`, with domain `liftDomain η δ`. -/
 def lift (η δ : ClosedStarDerivation A) : ClosedStarDerivation δ.GraphDomain where
   domain := liftDomain η δ
-  toFun := { toFun := fun a ↦ ⟨η ⟨(a.1 : A), ((mem_liftDomain_iff η δ a.1).mp a.2).1⟩,
-               ((mem_liftDomain_iff η δ a.1).mp a.2).2 _⟩
+  toFun := { toFun := fun a ↦ ⟨η ⟨(a.val : A), ((mem_liftDomain_iff η δ a.val).mp a.property).1⟩,
+               ((mem_liftDomain_iff η δ a.val).mp a.property).2 _⟩
              map_add' := fun _ _ ↦ GraphDomain.val_injective (η.map_add ⟨_, _⟩ ⟨_, _⟩)
              map_smul' := fun c _ ↦ GraphDomain.val_injective (η.map_smul c ⟨_, _⟩) }
   leibniz' _ _ := GraphDomain.val_injective (η.leibniz ⟨_, _⟩ ⟨_, _⟩)
@@ -455,12 +460,12 @@ def lift (η δ : ClosedStarDerivation A) : ClosedStarDerivation δ.GraphDomain 
   isClosed_graph' := by
     let proj : δ.GraphDomain × δ.GraphDomain → A × A := fun p ↦ ((p.1 : A), (p.2 : A))
     let mkLift : liftDomain η δ → δ.GraphDomain := fun a ↦
-      ⟨η ⟨((a : δ.GraphDomain) : A), ((mem_liftDomain_iff η δ a.1).mp a.2).1⟩,
-        ((mem_liftDomain_iff η δ a.1).mp a.2).2 _⟩
+      ⟨η ⟨((a : δ.GraphDomain) : A), ((mem_liftDomain_iff η δ a.val).mp a.property).1⟩,
+        ((mem_liftDomain_iff η δ a.val).mp a.property).2 _⟩
     have hpre : (Set.range fun a : liftDomain η δ ↦ ((a : δ.GraphDomain), mkLift a)) =
         proj ⁻¹' (Set.range fun b : η.GraphDomain ↦ ((b : A), η b)) := by
       ext ⟨x, y⟩; simp only [proj, mkLift, Set.mem_range, Set.mem_preimage]
-      refine ⟨fun ⟨a, ha⟩ ↦ ⟨⟨_, ((mem_liftDomain_iff η δ a.1).mp a.2).1⟩,
+      refine ⟨fun ⟨a, ha⟩ ↦ ⟨⟨_, ((mem_liftDomain_iff η δ a.val).mp a.property).1⟩,
         Prod.ext (congrArg (fun p ↦ (p.1 : A)) ha) (congrArg (fun p ↦ (p.2 : A)) ha)⟩, ?_⟩
       rintro ⟨b, hb⟩; have hxb : (b : A) = (x : A) := congrArg Prod.fst hb
       have hηx : ∀ hx : (x : A) ∈ η.domain, η ⟨(x : A), hx⟩ = (y : A) := fun hx ↦ by
@@ -871,35 +876,35 @@ private theorem multi_mul_aux (n : ℕ) (α : Fin d → ℕ) (hn : ∑ j, α j =
       have hml := ih j₀ hj₀ a b ((D.multiMem_iff_of_ne_zero hα).mp ha j₀ hj₀).1
         ((D.multiMem_iff_of_ne_zero hα).mp hb j₀ hj₀).1
       let S : (D.deriv j₀).domain :=
-        ∑ β ∈ (Finset.Iic α').attach, (multiBinom α' β.1 : ℂ) •
-          (⟨D.multiRaw β.1 a, (hterm_mem j₀ hj₀ β.1 β.2).1⟩ *
-           ⟨D.multiRaw (α' - β.1) b, (hterm_mem j₀ hj₀ β.1 β.2).2⟩)
+        ∑ β ∈ (Finset.Iic α').attach, (multiBinom α' β.val : ℂ) •
+          (⟨D.multiRaw β.val a, (hterm_mem j₀ hj₀ β.val β.property).1⟩ *
+           ⟨D.multiRaw (α' - β.val) b, (hterm_mem j₀ hj₀ β.val β.property).2⟩)
       have hSeq : D.multiRaw α' (a * b) = (S : A) := by
         change D.multiRaw α' (a * b) = (D.deriv j₀).domain.toSubalgebra.val S
         rw [map_sum]; simp only [Subalgebra.val_apply]
         exact hml.2.trans (Finset.sum_attach (Finset.Iic α') fun β ↦
           (multiBinom α' β : ℂ) • (D.multiRaw β a * D.multiRaw (α' - β) b)).symm
-      rw [D.multiRaw_eq_deriv hα hm hj₀ S.2 hSeq]
+      rw [D.multiRaw_eq_deriv hα hm hj₀ S.property hSeq]
       dsimp only [S]; rw [map_sum]; simp only [LinearMap.map_smul, (D.deriv j₀).leibniz']
       have hstep : ∀ β ∈ (Finset.Iic α').attach,
-          (D.multiRaw β.1 a * (D.deriv j₀).toFun ⟨D.multiRaw (α' - β.1) b,
-              (hterm_mem j₀ hj₀ β.1 β.2).2⟩ +
-            (D.deriv j₀).toFun ⟨D.multiRaw β.1 a, (hterm_mem j₀ hj₀ β.1 β.2).1⟩ *
-              D.multiRaw (α' - β.1) b) =
-          (D.multiRaw β.1 a * D.multiRaw (α - β.1) b +
-            D.multiRaw (β.1 + unitVec j₀) a * D.multiRaw (α' - β.1) b) := fun β _ ↦ by
-        have hβle := Finset.mem_Iic.mp β.2; have hβj₀ : β.1 j₀ ≤ α' j₀ := hβle j₀
+          (D.multiRaw β.val a * (D.deriv j₀).toFun ⟨D.multiRaw (α' - β.val) b,
+              (hterm_mem j₀ hj₀ β.val β.property).2⟩ +
+            (D.deriv j₀).toFun ⟨D.multiRaw β.val a, (hterm_mem j₀ hj₀ β.val β.property).1⟩ *
+              D.multiRaw (α' - β.val) b) =
+          (D.multiRaw β.val a * D.multiRaw (α - β.val) b +
+            D.multiRaw (β.val + unitVec j₀) a * D.multiRaw (α' - β.val) b) := fun β _ ↦ by
+        have hβle := Finset.mem_Iic.mp β.property; have hβj₀ : β.val j₀ ≤ α' j₀ := hβle j₀
         dsimp only [α'] at hβj₀; rw [Pi.sub_apply, unitVec_apply_self] at hβj₀
-        have hj1 : (β.1 + unitVec j₀) j₀ ≠ 0 := by rw [Pi.add_apply, unitVec_apply_self]; omega
-        have hj2 : (α - β.1) j₀ ≠ 0 := Nat.sub_ne_zero_of_lt
+        have hj1 : (β.val + unitVec j₀) j₀ ≠ 0 := by rw [Pi.add_apply, unitVec_apply_self]; omega
+        have hj2 : (α - β.val) j₀ ≠ 0 := Nat.sub_ne_zero_of_lt
           (Nat.lt_of_le_of_lt hβj₀ (Nat.sub_lt (Nat.pos_of_ne_zero hj₀) zero_lt_one))
         rw [← D.multiRaw_eq_deriv (Function.ne_iff.mpr ⟨j₀, hj1⟩)
               (D.multiMem_mono ((le_sub_unitVec_iff hj₀).mp hβle) ha) hj1
-              (hterm_mem j₀ hj₀ β.1 β.2).1
-              (congrArg (D.multiRaw · a) (add_unitVec_sub_unitVec β.1 j₀)),
+              (hterm_mem j₀ hj₀ β.val β.property).1
+              (congrArg (D.multiRaw · a) (add_unitVec_sub_unitVec β.val j₀)),
             ← D.multiRaw_eq_deriv (Function.ne_iff.mpr ⟨j₀, hj2⟩)
-              (D.multiMem_mono (fun k ↦ Nat.sub_le _ _ : α - β.1 ≤ α) hb) hj2
-              (hterm_mem j₀ hj₀ β.1 β.2).2 (congrArg (D.multiRaw · b)
+              (D.multiMem_mono (fun k ↦ Nat.sub_le _ _ : α - β.val ≤ α) hb) hj2
+              (hterm_mem j₀ hj₀ β.val β.property).2 (congrArg (D.multiRaw · b)
                 (by rw [← sub_unitVec_add_unitVec_eq hj₀ hβle, add_unitVec_sub_unitVec]))]
       rw [Finset.sum_congr rfl fun β hβ ↦ by rw [hstep β hβ],
         Finset.sum_attach (Finset.Iic α') fun β ↦ (multiBinom α' β : ℂ) •
@@ -1033,9 +1038,9 @@ theorem apply_eq_of_val {β₁ β₂ : Fin d → ℕ} (x : D.IterDomain β₁) (
 /-- Generalized multi-index Leibniz rule for `D.apply α`. -/
 theorem leibniz {α : Fin d → ℕ} (a b : D.IterDomain α) :
     D.apply α (a * b) = ∑ β ∈ (Finset.Iic α).attach,
-      (multiBinom α β.1 : ℂ) •
-        (D.apply β.1 (a.restrict (Finset.mem_Iic.mp β.2)) *
-          D.apply (α - β.1) (b.restrict (fun _ ↦ Nat.sub_le _ _))) := by
+      (multiBinom α β.val : ℂ) •
+        (D.apply β.val (a.restrict (Finset.mem_Iic.mp β.property)) *
+          D.apply (α - β.val) (b.restrict (fun _ ↦ Nat.sub_le _ _))) := by
   change D.multiRaw α (a.val * b.val) = _
   simp only [apply, LinearMap.coe_mk, AddHom.coe_mk, IterDomain.val_restrict]
   rw [Finset.sum_attach (Finset.Iic α) fun β ↦
@@ -1064,16 +1069,16 @@ variable {α : Fin d → ℕ}
 /-- Binomial-weighted graph norm instance on `D.IterDomain α`. -/
 noncomputable instance instNormIterDomain : Norm (D.IterDomain α) where
   norm x := ∑ β : ↑(Finset.Iic α),
-    (multiBinom α β.1 : ℝ) * ‖D.apply β.1 (x.restrict (Finset.mem_Iic.mp β.2))‖
+    (multiBinom α β.val : ℝ) * ‖D.apply β.val (x.restrict (Finset.mem_Iic.mp β.property))‖
 /-- Binomial-weighted graph norm on `D.IterDomain α`. -/
 theorem IterDomain.norm_def (x : D.IterDomain α) :
     ‖x‖ = ∑ β : ↑(Finset.Iic α),
-      (multiBinom α β.1 : ℝ) * ‖D.apply β.1 (x.restrict (Finset.mem_Iic.mp β.2))‖ := rfl
+      (multiBinom α β.val : ℝ) * ‖D.apply β.val (x.restrict (Finset.mem_Iic.mp β.property))‖ := rfl
 /-- Metric space structure on `D.IterDomain α` induced by its `ℓ¹` graph embedding. -/
 noncomputable instance instMetricSpaceIterDomain : MetricSpace (D.IterDomain α) :=
   MetricSpace.induced
     (fun x : D.IterDomain α ↦ WithLp.toLp 1 fun β : ↑(Finset.Iic α) ↦
-      ((multiBinom α β.1 : ℕ) : ℂ) • D.apply β.1 (x.restrict (Finset.mem_Iic.mp β.2)))
+      ((multiBinom α β.val : ℕ) : ℂ) • D.apply β.val (x.restrict (Finset.mem_Iic.mp β.property)))
     (fun _ _ h ↦ by
       have h0' := congrFun (congrArg WithLp.ofLp h) ⟨0, Finset.mem_Iic.mpr bot_le⟩
       simp only [multiBinom_zero_right, Nat.cast_one, one_smul, D.apply_zero] at h0'
@@ -1088,13 +1093,14 @@ noncomputable instance instNormedRingIterDomain : NormedRing (D.IterDomain α) w
   dist_eq x y := by
     let emb : D.IterDomain α → PiLp 1 (fun _ : ↑(Finset.Iic α) ↦ A) := fun z ↦
       WithLp.toLp 1 fun β : ↑(Finset.Iic α) ↦
-        ((multiBinom α β.1 : ℕ) : ℂ) • D.apply β.1 (z.restrict (Finset.mem_Iic.mp β.2))
+        ((multiBinom α β.val : ℕ) : ℂ) • D.apply β.val (z.restrict (Finset.mem_Iic.mp β.property))
     change dist (emb x) (emb y) = ‖(-x + y : D.IterDomain α)‖
     have heq : -emb x + emb y = emb (-x + y) := WithLp.ofLp_injective (p := 1) (funext fun β ↦ by
-      change -(((multiBinom α β.1 : ℕ) : ℂ) • D.apply β.1 _) +
-        ((multiBinom α β.1 : ℕ) : ℂ) • D.apply β.1 _ = ((multiBinom α β.1 : ℕ) : ℂ) • _
-      rw [show (-x + y : D.IterDomain α).restrict (Finset.mem_Iic.mp β.2) =
-          -(x.restrict (Finset.mem_Iic.mp β.2)) + y.restrict (Finset.mem_Iic.mp β.2) from
+      change -(((multiBinom α β.val : ℕ) : ℂ) • D.apply β.val _) +
+        ((multiBinom α β.val : ℕ) : ℂ) • D.apply β.val _ = ((multiBinom α β.val : ℕ) : ℂ) • _
+      rw [show (-x + y : D.IterDomain α).restrict (Finset.mem_Iic.mp β.property) =
+          -(x.restrict (Finset.mem_Iic.mp β.property)) +
+            y.restrict (Finset.mem_Iic.mp β.property) from
           IterDomain.val_injective rfl, map_add, map_neg, smul_add, smul_neg])
     rw [dist_eq_norm_neg_add, heq, PiLp.norm_eq_of_nat 1 (by norm_cast), IterDomain.norm_def]
     simp only [emb, norm_smul, Complex.norm_natCast, Nat.cast_one, pow_one, div_one, Real.rpow_one]
@@ -1147,15 +1153,16 @@ noncomputable instance instNormedAlgebraComplexIterDomain : NormedAlgebra ℂ (D
   norm_smul_le c x := by
     rw [IterDomain.norm_def, IterDomain.norm_def, Finset.mul_sum]
     refine (Finset.sum_congr rfl fun β _ ↦ ?_).le
-    rw [show (c • x : D.IterDomain α).restrict (Finset.mem_Iic.mp β.2) =
-        c • x.restrict (Finset.mem_Iic.mp β.2) from IterDomain.val_injective rfl,
+    rw [show (c • x : D.IterDomain α).restrict (Finset.mem_Iic.mp β.property) =
+        c • x.restrict (Finset.mem_Iic.mp β.property) from IterDomain.val_injective rfl,
       map_smul, norm_smul]; ring
 /-- Inclusion `(x : A)` is contractive with respect to the weighted graph norm. -/
 theorem IterDomain.norm_val_le {D : CommutingClosedStarDerivations A d}
     (x : D.IterDomain α) : ‖(x : A)‖ ≤ ‖x‖ := by
-  rw [IterDomain.norm_def]; simpa [D.apply_zero] using Finset.single_le_sum (f := fun β :
-    ↑(Finset.Iic α) ↦ (multiBinom α β.1 : ℝ) * ‖D.apply β.1 (x.restrict (Finset.mem_Iic.mp β.2))‖)
-    (fun _ _ ↦ by positivity) (Finset.mem_univ ⟨0, Finset.mem_Iic.mpr bot_le⟩)
+  rw [IterDomain.norm_def]; refine (Finset.single_le_sum (f := fun β : ↑(Finset.Iic α) ↦
+    (multiBinom α β.val : ℝ) * ‖D.apply β.val (x.restrict (Finset.mem_Iic.mp β.property))‖)
+    (fun _ _ ↦ by positivity) (Finset.mem_univ ⟨0, Finset.mem_Iic.mpr bot_le⟩)).trans' ?_
+  simp [D.apply_zero]
 /-- Evaluation `D.apply β (x.restrict hβ)` is controlled by the weighted graph norm. -/
 theorem IterDomain.norm_apply_le {D : CommutingClosedStarDerivations A d}
     (x : D.IterDomain α) {β : Fin d → ℕ} (hβ : β ≤ α) :
@@ -1164,7 +1171,7 @@ theorem IterDomain.norm_apply_le {D : CommutingClosedStarDerivations A d}
     exact_mod_cast Nat.succ_le_of_lt (multiBinom_pos hβ)
   rw [IterDomain.norm_def]; refine (le_mul_of_one_le_left (norm_nonneg _) h1).trans ?_
   exact Finset.single_le_sum (f := fun γ : ↑(Finset.Iic α) ↦
-    (multiBinom α γ.1 : ℝ) * ‖D.apply γ.1 (x.restrict (Finset.mem_Iic.mp γ.2))‖)
+    (multiBinom α γ.val : ℝ) * ‖D.apply γ.val (x.restrict (Finset.mem_Iic.mp γ.property))‖)
     (fun _ _ ↦ by positivity) (Finset.mem_univ ⟨β, Finset.mem_Iic.mpr hβ⟩)
 /-- Continuity of the canonical inclusion `D.IterDomain α → A`. -/
 theorem IterDomain.continuous_val (D : CommutingClosedStarDerivations A d) (α : Fin d → ℕ) :
@@ -1186,41 +1193,41 @@ theorem IterDomain.continuous_apply (D : CommutingClosedStarDerivations A d)
 instance instContinuousStarIterDomain [ContinuousStar A] : ContinuousStar (D.IterDomain α) :=
   embContinuousStar
     (fun x : D.IterDomain α ↦ WithLp.toLp 1 fun β : ↑(Finset.Iic α) ↦
-      ((multiBinom α β.1 : ℕ) : ℂ) • D.apply β.1 (x.restrict (Finset.mem_Iic.mp β.2)))
+      ((multiBinom α β.val : ℕ) : ℂ) • D.apply β.val (x.restrict (Finset.mem_Iic.mp β.property)))
     (fun _ _ ↦ rfl) (fun p ↦ WithLp.toLp 1 fun β ↦ star (WithLp.ofLp p β))
     ((PiLp.continuous_toLp 1 (fun _ : ↑(Finset.Iic α) ↦ A)).comp (continuous_pi fun β ↦
       continuous_star.comp ((continuous_apply β).comp
         (PiLp.continuous_ofLp 1 (fun _ : ↑(Finset.Iic α) ↦ A)))))
     (funext fun x ↦ WithLp.ofLp_injective (p := 1) (funext fun β ↦ by
-      change ((multiBinom α β.1 : ℕ) : ℂ) • D.apply β.1 _ =
-        star (((multiBinom α β.1 : ℕ) : ℂ) • D.apply β.1 _)
-      rw [show (star x : D.IterDomain α).restrict (Finset.mem_Iic.mp β.2) =
-          star (x.restrict (Finset.mem_Iic.mp β.2)) from IterDomain.val_injective rfl,
+      change ((multiBinom α β.val : ℕ) : ℂ) • D.apply β.val _ =
+        star (((multiBinom α β.val : ℕ) : ℂ) • D.apply β.val _)
+      rw [show (star x : D.IterDomain α).restrict (Finset.mem_Iic.mp β.property) =
+          star (x.restrict (Finset.mem_Iic.mp β.property)) from IterDomain.val_injective rfl,
         D.apply_star, star_smul, star_natCast]))
 /-- Isometric star involution on `D.IterDomain α` when `A` has `NormedStarGroup`. -/
 instance instNormedStarGroupIterDomain [NormedStarGroup A] :
     NormedStarGroup (D.IterDomain α) where
   norm_star_le x := by
     rw [IterDomain.norm_def, IterDomain.norm_def]; refine (Finset.sum_congr rfl fun β _ ↦ ?_).le
-    rw [show (star x : D.IterDomain α).restrict (Finset.mem_Iic.mp β.2) =
-      star (x.restrict (Finset.mem_Iic.mp β.2)) from IterDomain.val_injective rfl,
+    rw [show (star x : D.IterDomain α).restrict (Finset.mem_Iic.mp β.property) =
+      star (x.restrict (Finset.mem_Iic.mp β.property)) from IterDomain.val_injective rfl,
       D.apply_star, norm_star]
 /-- Completeness of `D.IterDomain α` whenever the ambient algebra `A` is complete. -/
 instance instCompleteSpaceIterDomain [CompleteSpace A] : CompleteSpace (D.IterDomain α) := by
   let f : D.IterDomain α → PiLp 1 (fun _ : ↑(Finset.Iic α) ↦ A) := fun x ↦
     WithLp.toLp 1 fun β : ↑(Finset.Iic α) ↦
-      ((multiBinom α β.1 : ℕ) : ℂ) • D.apply β.1 (x.restrict (Finset.mem_Iic.mp β.2))
+      ((multiBinom α β.val : ℕ) : ℂ) • D.apply β.val (x.restrict (Finset.mem_Iic.mp β.property))
   let unscale : PiLp 1 (fun _ : ↑(Finset.Iic α) ↦ A) → (↑(Finset.Iic α) → A) :=
-    fun p β ↦ (((multiBinom α β.1 : ℕ) : ℂ)⁻¹) • (WithLp.ofLp p β)
+    fun p β ↦ (((multiBinom α β.val : ℕ) : ℂ)⁻¹) • (WithLp.ofLp p β)
   have hunscale : Continuous unscale := continuous_pi fun β ↦ continuous_const.smul
     ((continuous_apply β).comp (PiLp.continuous_ofLp 1 (fun _ : ↑(Finset.Iic α) ↦ A)))
-  have hbnz : ∀ γ : ↑(Finset.Iic α), ((multiBinom α γ.1 : ℕ) : ℂ) ≠ 0 :=
-    fun γ ↦ Nat.cast_ne_zero.mpr (multiBinom_pos (Finset.mem_Iic.mp γ.2)).ne'
+  have hbnz : ∀ γ : ↑(Finset.Iic α), ((multiBinom α γ.val : ℕ) : ℂ) ≠ 0 :=
+    fun γ ↦ Nat.cast_ne_zero.mpr (multiBinom_pos (Finset.mem_Iic.mp γ.property)).ne'
   let S : Set (↑(Finset.Iic α) → A) :=
-    ⋂ (β : ↑(Finset.Iic α)) (j : Fin d) (_ : β.1 j ≠ 0),
+    ⋂ (β : ↑(Finset.Iic α)) (j : Fin d) (_ : β.val j ≠ 0),
       (fun u : ↑(Finset.Iic α) → A ↦
-        (u ⟨β.1 - unitVec j, Finset.mem_Iic.mpr
-          (fun k ↦ (Nat.sub_le _ _).trans (Finset.mem_Iic.mp β.2 k))⟩, u β)) ⁻¹'
+        (u ⟨β.val - unitVec j, Finset.mem_Iic.mpr
+          (fun k ↦ (Nat.sub_le _ _).trans (Finset.mem_Iic.mp β.property k))⟩, u β)) ⁻¹'
       (Set.range fun z : (D.deriv j).GraphDomain ↦ ((z : A), D.deriv j z))
   have hS_closed : IsClosed S := isClosed_iInter fun _ ↦ isClosed_iInter fun j ↦
     isClosed_iInter fun _ ↦ (D.deriv j).isClosed_graph.preimage
@@ -1229,46 +1236,49 @@ instance instCompleteSpaceIterDomain [CompleteSpace A] : CompleteSpace (D.IterDo
   ext p; simp only [Set.mem_range, Set.mem_preimage, S, Set.mem_iInter]; constructor
   · rintro ⟨x, rfl⟩ β j hj
     have hu : ∀ γ : ↑(Finset.Iic α),
-        unscale (f x) γ = D.apply γ.1 (x.restrict (Finset.mem_Iic.mp γ.2)) := fun γ ↦ by
+        unscale (f x) γ = D.apply γ.val (x.restrict (Finset.mem_Iic.mp γ.property)) := fun γ ↦ by
       simp [unscale, f, smul_smul, inv_mul_cancel₀ (hbnz γ)]
-    have hβne : β.1 ≠ 0 := Function.ne_iff.mpr ⟨j, hj⟩
-    have hsub_le : β.1 - unitVec j ≤ α := fun k ↦ (Nat.sub_le _ _).trans (Finset.mem_Iic.mp β.2 k)
+    have hβne : β.val ≠ 0 := Function.ne_iff.mpr ⟨j, hj⟩
+    have hsub_le : β.val - unitVec j ≤ α :=
+      fun k ↦ (Nat.sub_le _ _).trans (Finset.mem_Iic.mp β.property k)
     have hmem_j := ((D.multiMem_iff_of_ne_zero hβne).mp
-      (D.multiMem_mono (Finset.mem_Iic.mp β.2) x.mem_domain) j hj).2
-    refine ⟨⟨D.apply (β.1 - unitVec j) (x.restrict hsub_le), hmem_j⟩, Prod.ext ?_ ?_⟩
-    · change D.apply (β.1 - unitVec j) (x.restrict hsub_le) = unscale (f x) _; rw [hu]
-    · change (D.deriv j) ⟨D.apply (β.1 - unitVec j) (x.restrict hsub_le), hmem_j⟩ = unscale (f x) β
-      rw [hu, D.apply_eq_deriv_sub hβne (x.restrict (Finset.mem_Iic.mp β.2)) hj]
+      (D.multiMem_mono (Finset.mem_Iic.mp β.property) x.mem_domain) j hj).2
+    refine ⟨⟨D.apply (β.val - unitVec j) (x.restrict hsub_le), hmem_j⟩, Prod.ext ?_ ?_⟩
+    · change D.apply (β.val - unitVec j) (x.restrict hsub_le) = unscale (f x) _; rw [hu]
+    · change (D.deriv j) ⟨D.apply (β.val - unitVec j) (x.restrict hsub_le), hmem_j⟩ =
+        unscale (f x) β
+      rw [hu, D.apply_eq_deriv_sub hβne (x.restrict (Finset.mem_Iic.mp β.property)) hj]
       exact congrArg (D.deriv j) (ClosedStarDerivation.GraphDomain.ext
         (D.apply_eq_of_val _ _ rfl rfl))
   · intro hp; set u : ↑(Finset.Iic α) → A := unscale p
     set a : A := u ⟨0, Finset.mem_Iic.mpr bot_le⟩
-    have hind : ∀ (n : ℕ) (β : ↑(Finset.Iic α)), ∑ j, β.1 j = n →
-        D.multiMem β.1 a ∧ D.multiRaw β.1 a = u β := by
+    have hind : ∀ (n : ℕ) (β : ↑(Finset.Iic α)), ∑ j, β.val j = n →
+        D.multiMem β.val a ∧ D.multiRaw β.val a = u β := by
       intro n; induction n with
       | zero =>
         intro β hn; obtain rfl : β = ⟨0, Finset.mem_Iic.mpr bot_le⟩ :=
           Subtype.ext (sum_eq_zero_iff_pi.mp hn)
         exact ⟨D.multiMem_zero a, D.multiRaw_zero a⟩
       | succ n ih =>
-        intro β hn; have hβne : β.1 ≠ 0 := fun h ↦ by rw [h] at hn; simp at hn
-        have mk_step : ∀ j (hj : β.1 j ≠ 0), ∃ z : (D.deriv j).GraphDomain,
-            (z : A) = D.multiRaw (β.1 - unitVec j) a ∧ D.deriv j z = u β ∧
-            D.multiMem (β.1 - unitVec j) a := fun j hj ↦ by
-          let β' : ↑(Finset.Iic α) := ⟨β.1 - unitVec j,
-            Finset.mem_Iic.mpr (fun k ↦ (Nat.sub_le _ _).trans (Finset.mem_Iic.mp β.2 k))⟩
+        intro β hn; have hβne : β.val ≠ 0 := fun h ↦ by rw [h] at hn; simp at hn
+        have mk_step : ∀ j (hj : β.val j ≠ 0), ∃ z : (D.deriv j).GraphDomain,
+            (z : A) = D.multiRaw (β.val - unitVec j) a ∧ D.deriv j z = u β ∧
+            D.multiMem (β.val - unitVec j) a := fun j hj ↦ by
+          let β' : ↑(Finset.Iic α) := ⟨β.val - unitVec j,
+            Finset.mem_Iic.mpr (fun k ↦ (Nat.sub_le _ _).trans (Finset.mem_Iic.mp β.property k))⟩
           have ih' := ih β' (by have := sum_sub_unitVec_add_one hj; dsimp only [β']; omega)
           obtain ⟨z, hz⟩ := hp β j hj
           exact ⟨z, (congrArg Prod.fst hz).trans ih'.2.symm, congrArg Prod.snd hz, ih'.1⟩
-        have hmem : D.multiMem β.1 a := (D.multiMem_iff_of_ne_zero hβne).mpr fun j hj ↦ by
+        have hmem : D.multiMem β.val a := (D.multiMem_iff_of_ne_zero hβne).mpr fun j hj ↦ by
           obtain ⟨z, hzx, _, hm'⟩ := mk_step j hj; exact ⟨hm', hzx ▸ z.mem_domain⟩
         obtain ⟨j₀, hj₀⟩ := Function.ne_iff.mp hβne; obtain ⟨z, hzx, hzy, _⟩ := mk_step j₀ hj₀
         exact ⟨hmem, (D.multiRaw_eq_deriv hβne hmem hj₀ z.mem_domain hzx.symm).trans hzy⟩
     have ha_mem : D.multiMem α a := (hind (∑ j, α j) ⟨α, Finset.mem_Iic.mpr le_rfl⟩ rfl).1
     refine ⟨⟨a, ha_mem⟩, WithLp.ofLp_injective (p := 1) (funext fun β ↦ ?_)⟩
-    change ((multiBinom α β.1 : ℕ) : ℂ) • D.apply β.1 _ = WithLp.ofLp p β
-    rw [show D.apply β.1 ((⟨a, ha_mem⟩ : D.IterDomain α).restrict (Finset.mem_Iic.mp β.2)) =
-      u β from (hind (∑ j, β.1 j) β rfl).2]
+    change ((multiBinom α β.val : ℕ) : ℂ) • D.apply β.val _ = WithLp.ofLp p β
+    rw [show D.apply β.val
+        ((⟨a, ha_mem⟩ : D.IterDomain α).restrict (Finset.mem_Iic.mp β.property)) =
+      u β from (hind (∑ j, β.val j) β rfl).2]
     simp [u, unscale, smul_smul, mul_inv_cancel₀ (hbnz β)]
 end IterNormed
 
@@ -1287,9 +1297,9 @@ private theorem apply_pow_growth_bound (D : CommutingClosedStarDerivations A d)
     · have hβne : β ≠ 0 := fun h ↦ by rw [h] at hsum; simp at hsum; omega
       set b : D.IterDomain β := a.restrict hβα
       let S := (Finset.Iic β).attach.erase ⟨0, Finset.mem_Iic.mpr bot_le⟩
-      let R : ℕ → A := fun m ↦ ∑ γ ∈ S, (multiBinom β γ.1 : ℂ) •
-        (D.apply γ.1 (b.restrict (Finset.mem_Iic.mp γ.2)) *
-          D.apply (β - γ.1) ((b ^ m).restrict (fun _ ↦ Nat.sub_le _ _)))
+      let R : ℕ → A := fun m ↦ ∑ γ ∈ S, (multiBinom β γ.val : ℂ) •
+        (D.apply γ.val (b.restrict (Finset.mem_Iic.mp γ.property)) *
+          D.apply (β - γ.val) ((b ^ m).restrict (fun _ ↦ Nat.sub_le _ _)))
       have hrec : ∀ m : ℕ, D.apply β (b ^ (m + 1)) = (a : A) * D.apply β (b ^ m) + R m := fun m ↦ by
         rw [pow_succ', D.leibniz,
           ← Finset.add_sum_erase _ _ (Finset.mem_attach _ ⟨0, Finset.mem_Iic.mpr bot_le⟩)]
@@ -1305,30 +1315,30 @@ private theorem apply_pow_growth_bound (D : CommutingClosedStarDerivations A d)
           refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun m hm ↦ ?_) (by simp)
           have hmn := Finset.mem_range.mp hm
           rw [← mul_assoc, ← pow_succ', show n - 1 - m + 1 = n + 1 - 1 - m by omega]
-      have hR_bound : ∀ γ : ↑(Finset.Iic β), ∃ Cγ ≥ 0, γ.1 ≠ 0 → ∀ m : ℕ,
-          ‖D.apply (β - γ.1) ((b ^ m).restrict (fun _ ↦ Nat.sub_le _ _))‖ ≤
+      have hR_bound : ∀ γ : ↑(Finset.Iic β), ∃ Cγ ≥ 0, γ.val ≠ 0 → ∀ m : ℕ,
+          ‖D.apply (β - γ.val) ((b ^ m).restrict (fun _ ↦ Nat.sub_le _ _))‖ ≤
             Cγ * ((m : ℝ) + 1) ^ (k - 1) * ρ ^ m := fun γ ↦ by
-        by_cases hγ0 : γ.1 = 0
+        by_cases hγ0 : γ.val = 0
         · exact ⟨0, le_rfl, fun h ↦ absurd hγ0 h⟩
-        · have hsum_add : ∑ j, (β - γ.1) j + ∑ j, γ.1 j = ∑ j, β j := by
+        · have hsum_add : ∑ j, (β - γ.val) j + ∑ j, γ.val j = ∑ j, β j := by
             rw [← Finset.sum_add_distrib]
-            exact Finset.sum_congr rfl fun j _ ↦ Nat.sub_add_cancel (Finset.mem_Iic.mp γ.2 j)
-          have hγ_pos : 0 < ∑ j, γ.1 j := Nat.pos_of_ne_zero fun h ↦ hγ0 (sum_eq_zero_iff_pi.mp h)
-          have hsubα : β - γ.1 ≤ α := fun j ↦ (Nat.sub_le _ _).trans (hβα j)
-          obtain ⟨Cγ, hCγ0, hCγ⟩ := ih (∑ j, (β - γ.1) j) (by omega) (β - γ.1) hsubα rfl
+            exact Finset.sum_congr rfl fun j _ ↦ Nat.sub_add_cancel (Finset.mem_Iic.mp γ.property j)
+          have hγ_pos : 0 < ∑ j, γ.val j := Nat.pos_of_ne_zero fun h ↦ hγ0 (sum_eq_zero_iff_pi.mp h)
+          have hsubα : β - γ.val ≤ α := fun j ↦ (Nat.sub_le _ _).trans (hβα j)
+          obtain ⟨Cγ, hCγ0, hCγ⟩ := ih (∑ j, (β - γ.val) j) (by omega) (β - γ.val) hsubα rfl
           refine ⟨Cγ, hCγ0, fun _ m ↦ ?_⟩
           rw [D.apply_eq_of_val _ (a.restrict hsubα ^ m) rfl (by simp [b])]
           exact (hCγ m).trans (mul_le_mul_of_nonneg_right
             (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (by linarith) (by omega)) hCγ0)
             (pow_nonneg hρ_pos.le m))
       classical choose Cγ hCγ0 hCγ using hR_bound
-      let KR : ℝ := ∑ γ ∈ S, (multiBinom β γ.1 : ℝ) *
-        ‖D.apply γ.1 (b.restrict (Finset.mem_Iic.mp γ.2))‖ * Cγ γ
+      let KR : ℝ := ∑ γ ∈ S, (multiBinom β γ.val : ℝ) *
+        ‖D.apply γ.val (b.restrict (Finset.mem_Iic.mp γ.property))‖ * Cγ γ
       have hKR0 : 0 ≤ KR := Finset.sum_nonneg fun γ _ ↦ by have := hCγ0 γ; positivity
       have hR_le : ∀ m : ℕ, ‖R m‖ ≤ KR * ((m : ℝ) + 1) ^ (k - 1) * ρ ^ m := fun m ↦ by
         refine (norm_sum_le _ _).trans ?_; dsimp only [KR]; rw [Finset.sum_mul, Finset.sum_mul]
         refine Finset.sum_le_sum fun γ hγ ↦ ?_
-        have hγne : γ.1 ≠ 0 := fun h0 ↦ (Finset.mem_erase.mp hγ).1 (Subtype.ext h0)
+        have hγne : γ.val ≠ 0 := fun h0 ↦ (Finset.mem_erase.mp hγ).1 (Subtype.ext h0)
         rw [norm_smul, Complex.norm_natCast]
         exact (mul_le_mul_of_nonneg_left ((norm_mul_le _ _).trans
           (mul_le_mul_of_nonneg_left (hCγ γ hγne m) (norm_nonneg _)))
@@ -1367,19 +1377,19 @@ theorem gelfandRadius_coe [CompleteSpace A] {α : Fin d → ℕ} (a : D.IterDoma
   obtain ⟨ρ, hρ_gt, hρ_lt⟩ := exists_between hr
   have hρ_pos : 0 < ρ := (gelfandRadius_nonneg (a : A)).trans_lt hρ_gt
   have hbd : ∀ β : ↑(Finset.Iic α), ∃ Kβ ≥ 0, ∀ n : ℕ,
-      ‖D.apply β.1 (a.restrict (Finset.mem_Iic.mp β.2) ^ n)‖ ≤ Kβ * r ^ n := fun β ↦ by
+      ‖D.apply β.val (a.restrict (Finset.mem_Iic.mp β.property) ^ n)‖ ≤ Kβ * r ^ n := fun β ↦ by
     obtain ⟨Cβ, hCβ0, hCβ⟩ :=
-      D.apply_pow_growth_bound a hρ_gt (∑ j, β.1 j) β.1 (Finset.mem_Iic.mp β.2) rfl
+      D.apply_pow_growth_bound a hρ_gt (∑ j, β.val j) β.val (Finset.mem_Iic.mp β.property) rfl
     obtain ⟨Mβ, hMβ0, hMβ⟩ :=
-      ClosedStarDerivation.exists_bound_add_one_pow_mul_pow_ratio (∑ j, β.1 j) hρ_pos hρ_lt
+      ClosedStarDerivation.exists_bound_add_one_pow_mul_pow_ratio (∑ j, β.val j) hρ_pos hρ_lt
     exact ⟨Cβ * Mβ, mul_nonneg hCβ0 hMβ0, fun n ↦
       (hCβ n).trans (by simpa [mul_assoc] using mul_le_mul_of_nonneg_left (hMβ n) hCβ0)⟩
   classical choose Kβ _ hKβ using hbd
-  refine gelfandRadius_le_of_bound (C := ∑ β : ↑(Finset.Iic α), (multiBinom α β.1 : ℝ) * Kβ β)
+  refine gelfandRadius_le_of_bound (C := ∑ β : ↑(Finset.Iic α), (multiBinom α β.val : ℝ) * Kβ β)
     ((gelfandRadius_nonneg (a : A)).trans hr.le) fun n ↦ ?_
   rw [IterDomain.norm_def, Finset.sum_mul]; refine Finset.sum_le_sum fun β _ ↦ ?_
-  rw [show (a ^ n : D.IterDomain α).restrict (Finset.mem_Iic.mp β.2) =
-    a.restrict (Finset.mem_Iic.mp β.2) ^ n from rfl]
+  rw [show (a ^ n : D.IterDomain α).restrict (Finset.mem_Iic.mp β.property) =
+    a.restrict (Finset.mem_Iic.mp β.property) ^ n from rfl]
   exact (mul_le_mul_of_nonneg_left (hKβ β n) (Nat.cast_nonneg _)).trans_eq (by ring)
 /-- Under completeness of `A`, `D.valStarAlgHom α` preserves complex spectral radii. -/
 theorem spectralRadius_coe [CompleteSpace A] {α : Fin d → ℕ} (a : D.IterDomain α) :

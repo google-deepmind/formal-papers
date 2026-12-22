@@ -44,6 +44,11 @@ Laurent Hilbert–Poincaré series, shift and exactness formulas, and closed rat
   `MvPolynomial.zHilbertPowerSeries_quotient_coordVarIdeal_univ`,
   `MvPolynomial.zHilbertPowerSeries_coordVarIdeal_univ_add_one`,
   `MvPolynomial.zHilbertPowerSeries_coordVarIdeal_univ_add_one_mul`: closed rational identities.
+
+## References
+
+* Adrian Popescu, *An algorithm to compute the Hilbert depth*, arXiv:1307.6084 (2013) (source
+  licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -100,7 +105,7 @@ private lemma homogeneous_smul_decomp_eq (ℳ : ℤ → Submodule K M) [DirectSu
     (congrArg (f m • ·) (DirectSum.sum_support_decompose ℳ m).symm).trans Finset.smul_sum
   rw [hm_eq, map_sum proj]; refine Finset.sum_congr rfl fun c _ ↦ ?_
   have hsmul := DirectSum.coe_decompose_smul_add_of_right_mem
-    (zGradedPiece K σ) ℳ (a := f m) (i := d - c) (DirectSum.decompose ℳ m c).2
+    (zGradedPiece K σ) ℳ (a := f m) (i := d - c) (DirectSum.decompose ℳ m c).property
   rw [sub_add_cancel] at hsmul; exact hsmul
 
 /-- Every finitely generated $\mathbb{Z}$-graded `MvPolynomial σ K`-module is bounded below. -/
@@ -131,20 +136,21 @@ theorem moduleFinite_zGradedPiece [Finite σ] [IsScalarTower K (MvPolynomial σ 
   classical
   obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := MvPolynomial σ K) (M := M)
   let idx := s.sigma fun m ↦ (DirectSum.decompose ℳ m).support
-  let termMap (p : idx) : zGradedPiece K σ (d - p.1.2) →ₗ[K] ℳ d :=
-    { toFun := fun g ↦ ⟨g.1 • (DirectSum.decompose ℳ p.1.1 p.1.2 : M), by
-        have hm := SetLike.GradedSMul.smul_mem g.2 (DirectSum.decompose ℳ p.1.1 p.1.2).2
+  let termMap (p : idx) : zGradedPiece K σ (d - p.val.2) →ₗ[K] ℳ d :=
+    { toFun := fun g ↦ ⟨g.val • (DirectSum.decompose ℳ p.val.1 p.val.2 : M), by
+        have hm := SetLike.GradedSMul.smul_mem g.property
+            (DirectSum.decompose ℳ p.val.1 p.val.2).property
         rwa [vadd_eq_add, sub_add_cancel] at hm⟩
-      map_add' := fun g₁ g₂ ↦ Subtype.ext (add_smul g₁.1 g₂.1 _)
-      map_smul' := fun r g ↦ Subtype.ext (smul_assoc r g.1 _) }
-  let Φ : (∀ p : idx, zGradedPiece K σ (d - p.1.2)) →ₗ[K] ℳ d :=
+      map_add' := fun g₁ g₂ ↦ Subtype.ext (add_smul g₁.val g₂.val _)
+      map_smul' := fun r g ↦ Subtype.ext (smul_assoc r g.val _) }
+  let Φ : (∀ p : idx, zGradedPiece K σ (d - p.val.2)) →ₗ[K] ℳ d :=
     ∑ p : idx, (termMap p).comp (LinearMap.proj p)
   refine Module.Finite.of_surjective Φ fun ⟨x, hx⟩ ↦ ?_
   obtain ⟨f, hfx⟩ := homogeneous_smul_decomp_eq σ ℳ hs hx
-  refine ⟨fun p ↦ DirectSum.decompose (zGradedPiece K σ) (f p.1.1) (d - p.1.2), Subtype.ext ?_⟩
+  refine ⟨fun p ↦ DirectSum.decompose (zGradedPiece K σ) (f p.val.1) (d - p.val.2), Subtype.ext ?_⟩
   rw [LinearMap.sum_apply, Submodule.coe_sum]
-  change (∑ p ∈ idx.attach, (DirectSum.decompose (zGradedPiece K σ) (f p.1.1) (d - p.1.2) :
-    MvPolynomial σ K) • (DirectSum.decompose ℳ p.1.1 p.1.2 : M)) = x
+  change (∑ p ∈ idx.attach, (DirectSum.decompose (zGradedPiece K σ) (f p.val.1) (d - p.val.2) :
+    MvPolynomial σ K) • (DirectSum.decompose ℳ p.val.1 p.val.2 : M)) = x
   rw [Finset.sum_attach idx (fun q ↦
     (DirectSum.decompose (zGradedPiece K σ) (f q.1) (d - q.2) : MvPolynomial σ K) •
       (DirectSum.decompose ℳ q.1 q.2 : M))]
@@ -162,7 +168,7 @@ instance instModuleFiniteSubmoduleZGradedPiece [IsNoetherianRing K] (ℳ : ℤ �
     Module.Finite K (submoduleZGradedPiece ℳ U d) := by
   let ι : submoduleZGradedPiece ℳ U d →ₗ[K] ℳ d :=
     (((U.subtype.restrictScalars K).comp (submoduleZGradedPiece ℳ U d).subtype).codRestrict
-      (ℳ d)) fun u ↦ mem_submoduleZGradedPiece_iff.mp u.2
+      (ℳ d)) fun u ↦ mem_submoduleZGradedPiece_iff.mp u.property
   have : IsNoetherian K (ℳ d) := isNoetherian_of_isNoetherianRing_of_finite K ↥(ℳ d)
   exact Module.Finite.of_injective ι fun _ _ h ↦
     Subtype.ext (Subtype.ext (congrArg (Subtype.val : ↥(ℳ d) → M) h))
@@ -173,7 +179,7 @@ instance instModuleFiniteQuotientZGradedPiece (ℳ : ℤ → Submodule K M)
     Module.Finite K (quotientZGradedPiece ℳ U d) := by
   let π : ℳ d →ₗ[K] quotientZGradedPiece ℳ U d :=
     (((U.mkQ.restrictScalars K).comp (ℳ d).subtype).codRestrict
-      (quotientZGradedPiece ℳ U d)) fun x ↦ mk_mem_quotientZGradedPiece U x.2
+      (quotientZGradedPiece ℳ U d)) fun x ↦ mk_mem_quotientZGradedPiece U x.property
   refine Module.Finite.of_surjective π fun ⟨y, hy⟩ ↦ ?_
   obtain ⟨x, hx, rfl⟩ := mem_quotientZGradedPiece_iff.mp hy; exact ⟨⟨x, hx⟩, rfl⟩
 
@@ -185,12 +191,13 @@ instance instModuleFiniteShiftZGradedPiece {K M : Type*} [CommRing K] [AddCommGr
     Module.Finite K (shiftZGradedPiece ℳ s d) := by
   rw [shiftZGradedPiece_apply]; infer_instance
 
-/-- `prodZGradedPiece ℳ₁ ℳ₂ d` inherits `Module.Finite K` from `ℳ₁ d` and `ℳ₂ d`. -/
+/-- `TauCeti.Graded.prod ℳ₁ ℳ₂ d` inherits `Module.Finite K` from `ℳ₁ d` and `ℳ₂ d`. -/
 instance instModuleFiniteProdZGradedPiece {K M₁ M₂ : Type*} [CommRing K] [AddCommGroup M₁]
     [Module K M₁] [AddCommGroup M₂] [Module K M₂] (ℳ₁ : ℤ → Submodule K M₁)
     (ℳ₂ : ℤ → Submodule K M₂) (d : ℤ) [Module.Finite K (ℳ₁ d)] [Module.Finite K (ℳ₂ d)] :
-    Module.Finite K (prodZGradedPiece ℳ₁ ℳ₂ d) :=
-  Module.Finite.equiv ((ℳ₁ d).prodEquiv (ℳ₂ d)).symm
+    Module.Finite K (TauCeti.Graded.prod ℳ₁ ℳ₂ d) := by
+  rw [TauCeti.Graded.prod_apply]
+  exact Module.Finite.equiv ((ℳ₁ d).prodEquiv (ℳ₂ d)).symm
 
 /-- `piZGradedPiece ℳ d` inherits `Module.Finite K` from its finite family of components. -/
 instance instModuleFinitePiZGradedPiece {K ι : Type*} [CommRing K] [Finite ι]
@@ -198,8 +205,8 @@ instance instModuleFinitePiZGradedPiece {K ι : Type*} [CommRing K] [Finite ι]
     (ℳ : ∀ i, ℤ → Submodule K (N i)) (d : ℤ) [∀ i, Module.Finite K (ℳ i d)] :
     Module.Finite K (piZGradedPiece ℳ d) := by
   let e : (∀ i, ℳ i d) ≃ₗ[K] piZGradedPiece ℳ d :=
-    { toFun := fun y ↦ ⟨fun i ↦ (y i).1, mem_piZGradedPiece_iff.mpr fun i ↦ (y i).2⟩
-      invFun := fun x i ↦ ⟨x.1 i, mem_piZGradedPiece_iff.mp x.2 i⟩
+    { toFun := fun y ↦ ⟨fun i ↦ (y i).val, mem_piZGradedPiece_iff.mpr fun i ↦ (y i).property⟩
+      invFun := fun x i ↦ ⟨x.val i, mem_piZGradedPiece_iff.mp x.property i⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
@@ -433,12 +440,12 @@ theorem zHilbertPowerSeries_shiftZGradedPiece_natCast [Nontrivial K] {ℳ : ℤ 
 private noncomputable def pieceLinearEquiv {N : Type*} [AddCommGroup N] [Module K N]
     {ℳ : ℤ → Submodule K M} {𝒩 : ℤ → Submodule K N} (e : M ≃ₗ[K] N)
     (he : ∀ d x, x ∈ ℳ d ↔ e x ∈ 𝒩 d) (d : ℤ) : ℳ d ≃ₗ[K] 𝒩 d where
-  toFun x := ⟨e x.1, (he d x.1).mp x.2⟩
-  invFun y := ⟨e.symm y.1, (he d _).mpr (by rw [e.apply_symm_apply]; exact y.2)⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
-  map_add' x₁ x₂ := Subtype.ext (map_add e x₁.1 x₂.1)
-  map_smul' c x := Subtype.ext (map_smul e c x.1)
+  toFun x := ⟨e x.val, (he d x.val).mp x.property⟩
+  invFun y := ⟨e.symm y.val, (he d _).mpr (by rw [e.apply_symm_apply]; exact y.property)⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
+  map_add' x₁ x₂ := Subtype.ext (map_add e x₁.val x₂.val)
+  map_smul' c x := Subtype.ext (map_smul e c x.val)
 
 /-- `zHilbertPowerSeries` is invariant under degree-preserving `K`-linear equivalences. -/
 theorem zHilbertPowerSeries_congr_linearEquiv {N : Type*} [AddCommGroup N] [Module K N]
@@ -457,15 +464,16 @@ theorem zHilbertPoincareSeries_congr_linearEquiv {N : Type*} [AddCommGroup N] [M
 
 end CoeffAndShift
 
-/-- Over a field `K`, `zHilbertPowerSeries` is additive on binary products `prodZGradedPiece`. -/
+/-- Over a field `K`, `zHilbertPowerSeries` is additive on binary products `TauCeti.Graded.prod`. -/
 theorem zHilbertPowerSeries_prodZGradedPiece {K M₁ M₂ : Type*} [Field K] [AddCommGroup M₁]
     [Module K M₁] [AddCommGroup M₂] [Module K M₂] (ℳ₁ : ℤ → Submodule K M₁)
     (ℳ₂ : ℤ → Submodule K M₂) [∀ n : ℕ, Module.Finite K (ℳ₁ n)] [∀ n : ℕ, Module.Finite K (ℳ₂ n)] :
-    zHilbertPowerSeries K (prodZGradedPiece ℳ₁ ℳ₂) =
+    zHilbertPowerSeries K (TauCeti.Graded.prod ℳ₁ ℳ₂) =
       zHilbertPowerSeries K ℳ₁ + zHilbertPowerSeries K ℳ₂ := by
   ext n
   rw [map_add, coeff_zHilbertPowerSeries, coeff_zHilbertPowerSeries, coeff_zHilbertPowerSeries,
-    prodZGradedPiece_apply, ((ℳ₁ n).prodEquiv (ℳ₂ n)).finrank_eq, Module.finrank_prod, Nat.cast_add]
+    TauCeti.Graded.prod_apply, ((ℳ₁ n).prodEquiv (ℳ₂ n)).finrank_eq, Module.finrank_prod,
+    Nat.cast_add]
 
 /-- Over a field `K`, `zHilbertPowerSeries` converts finite products `piZGradedPiece` into sums. -/
 theorem zHilbertPowerSeries_piZGradedPiece {K ι : Type*} [Field K] [Fintype ι] {N : ι → Type*}
@@ -474,8 +482,8 @@ theorem zHilbertPowerSeries_piZGradedPiece {K ι : Type*} [Field K] [Fintype ι]
     zHilbertPowerSeries K (piZGradedPiece ℳ) = ∑ i : ι, zHilbertPowerSeries K (ℳ i) := by
   ext n; rw [map_sum, coeff_zHilbertPowerSeries]
   let e : piZGradedPiece ℳ n ≃ₗ[K] ∀ i : ι, ℳ i n :=
-    { toFun := fun x i ↦ ⟨x.1 i, mem_piZGradedPiece_iff.mp x.2 i⟩
-      invFun := fun y ↦ ⟨fun i ↦ (y i).1, mem_piZGradedPiece_iff.mpr fun i ↦ (y i).2⟩
+    { toFun := fun x i ↦ ⟨x.val i, mem_piZGradedPiece_iff.mp x.property i⟩
+      invFun := fun y ↦ ⟨fun i ↦ (y i).val, mem_piZGradedPiece_iff.mpr fun i ↦ (y i).property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   rw [e.finrank_eq, Module.finrank_pi_fintype, Nat.cast_sum]
@@ -496,8 +504,8 @@ theorem zHilbertPowerSeries_eq_add_of_exact {K U M N : Type*} [Field K] [AddComm
   rw [map_add, coeff_zHilbertPowerSeries, coeff_zHilbertPowerSeries, coeff_zHilbertPowerSeries,
     ← Nat.cast_add]; congr 1
   let d : ℤ := n
-  let f_d : 𝒰 d →ₗ[K] ℳ d := (f.comp (𝒰 d).subtype).codRestrict (ℳ d) fun u ↦ hf_hom d u.2
-  let g_d : ℳ d →ₗ[K] 𝒩 d := (g.comp (ℳ d).subtype).codRestrict (𝒩 d) fun x ↦ hg_hom d x.2
+  let f_d : 𝒰 d →ₗ[K] ℳ d := (f.comp (𝒰 d).subtype).codRestrict (ℳ d) fun u ↦ hf_hom d u.property
+  let g_d : ℳ d →ₗ[K] 𝒩 d := (g.comp (ℳ d).subtype).codRestrict (𝒩 d) fun x ↦ hg_hom d x.property
   have hf_d_inj : Function.Injective f_d := fun _ _ h ↦
     Subtype.ext (hf_inj (congrArg (Subtype.val : ↥(ℳ d) → M) h))
   have hg_d_surj : Function.Surjective g_d := fun ⟨y, hy⟩ ↦ by
@@ -511,8 +519,8 @@ theorem zHilbertPowerSeries_eq_add_of_exact {K U M N : Type*} [Field K] [AddComm
     · obtain ⟨w, rfl⟩ := (hexact x).mp hgx; refine ⟨DirectSum.decompose 𝒰 w d, Subtype.ext ?_⟩
       exact (DirectSum.map_decompose_shift 𝒰 ℳ f.toAddMonoidHom id Function.injective_id
         hf_hom d w).trans (DirectSum.decompose_of_mem_same ℳ hx)
-    · have hfu : f u.1 = x := congrArg (Subtype.val : ↥(ℳ d) → M) hu
-      rw [← hfu]; exact hexact.apply_apply_eq_zero u.1
+    · have hfu : f u.val = x := congrArg (Subtype.val : ↥(ℳ d) → M) hu
+      rw [← hfu]; exact hexact.apply_apply_eq_zero u.val
   have hdim := (LinearMap.finrank_range_add_finrank_ker g_d).symm
   rwa [LinearMap.range_eq_top.mpr hg_d_surj, finrank_top, hker_eq,
     LinearMap.finrank_range_of_inj hf_d_inj, add_comm] at hdim

@@ -57,6 +57,11 @@ inequalities via Lagrange's geometric-series domination method:
   `Polynomial.not_le_lagrangeRootBound_without_pos_leading`,
   `Polynomial.not_abs_le_lagrangeRootBound_without_nonneg_x`,
   `Polynomial.not_isRoot_le_lagrangeRootBound_raw_coeff`
+
+## References
+
+* Coralia Cartis, Sadok Jerad, Karl Welzel, *On Global Rates for Regularization Methods based on
+  Secant Derivative Approximations*, arXiv:2509.07580 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -396,7 +401,7 @@ theorem lagrangeRootBound_X_sq_sub_two_X_sub_one :
   have hc1 : p.coeff 1 = -2 := by simp [p, coeff_one]
   have hc2 : p.coeff 2 = 1 := by simp [p, coeff_one]
   have habove : ∀ k > 2, p.coeff k = 0 := fun k hk ↦ by
-    simp [p, coeff_one, coeff_X, show k ≠ 0 by omega, show (1 : ℕ) ≠ k by omega,
+    simp [p, coeff_one, coeff_X, show k ≠ 0 by omega, show k ≠ 1 by omega,
       show k ≠ 2 by omega]
   have hdeg : p.natDegree = 2 :=
     natDegree_eq_of_le_of_coeff_ne_zero (natDegree_le_iff_coeff_eq_zero.mpr habove) (by linarith)
@@ -438,7 +443,7 @@ theorem lagrangeRootBound_golden_ratio_witness :
   have hc1 : p.coeff 1 = -1 := by simp [p, coeff_X_pow, coeff_one]
   have hc2 : p.coeff 2 = 1 := by simp [p, coeff_X_pow, coeff_one, coeff_X]
   have habove : ∀ k > 2, p.coeff k = 0 := fun k hk ↦ by
-    simp [p, coeff_X_pow, coeff_one, coeff_X, show k ≠ 0 by omega, show (1 : ℕ) ≠ k by omega,
+    simp [p, coeff_X_pow, coeff_one, coeff_X, show k ≠ 0 by omega, show k ≠ 1 by omega,
       show k ≠ 2 by omega]
   have hdeg : p.natDegree = 2 :=
     natDegree_eq_of_le_of_coeff_ne_zero (natDegree_le_iff_coeff_eq_zero.mpr habove) (by linarith)

@@ -441,8 +441,8 @@ theorem exists_tendstoUniformlyOn_dyadicFloorTime [CompleteSpace E] {f : ℝ≥0
       exact (le_antisymm (by simpa using hx.2) hx.1).trans
         (le_antisymm (by simpa using hy.2) hy.1).symm
     · obtain ⟨C', hC'⟩ := holderOnWith_of_tendsto_dyadicFloorTime hKpos
-        (C := NNReal.mk C hC) (γ := NNReal.mk γ hγ.le) (Subtype.mk_lt_mk.mpr hγ) hinc hlim
-      exact hC'.continuousOn (Subtype.mk_lt_mk.mpr hγ)
+        (C := NNReal.mk C hC) (γ := NNReal.mk γ hγ.le) (NNReal.mk_pos.mpr hγ) hinc hlim
+      exact hC'.continuousOn (NNReal.mk_pos.mpr hγ)
   exact ⟨g, hunif, hcont, fun m k hk ↦ ite_eq_left_iff.mpr fun h ↦ (h ⟨m, k, hk, rfl⟩).elim,
     hloc, hglob⟩
 
@@ -497,10 +497,10 @@ integral of the maximal level-`n` dyadic increment over `k : Fin (K * 2 ^ n)` is
 theorem IsKolmogorovProcess.lintegral_iSup_dyadic_edist_rpow_le
     (hX : IsKolmogorovProcess X P p q M) (K n : ℕ) :
     ∫⁻ ω, (⨆ k : Fin (K * 2 ^ n),
-        edist (X ((k.1 : ℝ≥0) / 2 ^ n) ω) (X (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ n) ω)) ^ p ∂P ≤
+        edist (X ((k.val : ℝ≥0) / 2 ^ n) ω) (X (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ n) ω)) ^ p ∂P ≤
       (K : ℝ≥0∞) * (M : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ n)⁻¹ ^ (q - 1) := by
   let D (k : Fin (K * 2 ^ n)) (ω : Ω) : ℝ≥0∞ :=
-    edist (X ((k.1 : ℝ≥0) / 2 ^ n) ω) (X (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ n) ω)
+    edist (X ((k.val : ℝ≥0) / 2 ^ n) ω) (X (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ n) ω)
   have hpoint (ω : Ω) : (⨆ k, D k ω) ^ p ≤ ∑ k, D k ω ^ p := by
     rw [ENNReal.iSup_rpow_of_pos hX.p_pos]
     exact iSup_le fun k ↦ Finset.single_le_sum (f := fun j ↦ D j ω ^ p)
@@ -517,7 +517,7 @@ theorem IsKolmogorovProcess.lintegral_iSup_dyadic_edist_rpow_le
     _ ≤ ∑ k : Fin (K * 2 ^ n), (M : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ n)⁻¹ ^ q :=
         Finset.sum_le_sum fun k hk ↦ by
           simpa only [D, edist_dyadic_succ_eq] using
-            hX.kolmogorovCondition ((k.1 : ℝ≥0) / 2 ^ n) (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ n)
+            hX.kolmogorovCondition ((k.val : ℝ≥0) / 2 ^ n) (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ n)
     _ = (K : ℝ≥0∞) * (M : ℝ≥0∞) * (((2 : ℝ≥0∞) ^ n) * ((2 : ℝ≥0∞) ^ n)⁻¹ ^ q) := by
         simp [Finset.sum_const]; ac_rfl
     _ = (K : ℝ≥0∞) * (M : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ n)⁻¹ ^ (q - 1) := by rw [hgrid]
@@ -529,17 +529,17 @@ any `K, n : ℕ`,
 theorem IsAEKolmogorovProcess.lintegral_iSup_dyadic_edist_rpow_le
     (hX : IsAEKolmogorovProcess X P p q M) (K n : ℕ) :
     ∫⁻ ω, (⨆ k : Fin (K * 2 ^ n),
-        edist (X ((k.1 : ℝ≥0) / 2 ^ n) ω) (X (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ n) ω)) ^ p ∂P ≤
+        edist (X ((k.val : ℝ≥0) / 2 ^ n) ω) (X (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ n) ω)) ^ p ∂P ≤
       (K : ℝ≥0∞) * (M : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ n)⁻¹ ^ (q - 1) := by
   have hae : (fun ω ↦ (⨆ k : Fin (K * 2 ^ n),
-      edist (X ((k.1 : ℝ≥0) / 2 ^ n) ω) (X (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ n) ω)) ^ p) =ᵐ[P]
-    (fun ω ↦ (⨆ k : Fin (K * 2 ^ n), edist (hX.mk X ((k.1 : ℝ≥0) / 2 ^ n) ω)
-      (hX.mk X (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ n) ω)) ^ p) := by
+      edist (X ((k.val : ℝ≥0) / 2 ^ n) ω) (X (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ n) ω)) ^ p) =ᵐ[P]
+    (fun ω ↦ (⨆ k : Fin (K * 2 ^ n), edist (hX.mk X ((k.val : ℝ≥0) / 2 ^ n) ω)
+      (hX.mk X (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ n) ω)) ^ p) := by
     filter_upwards [ae_all_iff.mpr fun j : Fin (K * 2 ^ n + 1) ↦
-      hX.ae_eq_mk ((j.1 : ℝ≥0) / 2 ^ n)] with ω hω
+      hX.ae_eq_mk ((j.val : ℝ≥0) / 2 ^ n)] with ω hω
     refine congrArg (· ^ p) (iSup_congr fun k ↦ ?_)
-    have hk0 := hω ⟨k.1, Nat.lt_succ_of_lt k.2⟩
-    have hk1 := hω ⟨k.1 + 1, Nat.succ_lt_succ k.2⟩
+    have hk0 := hω ⟨k.val, Nat.lt_succ_of_lt k.isLt⟩
+    have hk1 := hω ⟨k.val + 1, Nat.succ_lt_succ k.isLt⟩
     dsimp at hk0 hk1; rw [hk0, hk1]
   rw [lintegral_congr_ae hae]
   exact hX.IsKolmogorovProcess_mk.lintegral_iSup_dyadic_edist_rpow_le K n
@@ -569,7 +569,7 @@ theorem IsAEKolmogorovProcess.tsum_measure_iSup_dyadic_edist_gt_ne_top
     (hX : IsAEKolmogorovProcess X P p q M) {γ : ℝ} (hγ : γ < (q - 1) / p) (K : ℕ) :
     (∑' n : ℕ, P {ω | ENNReal.ofReal ((2 : ℝ) ^ (-γ * (n : ℝ))) <
       ⨆ k : Fin (K * 2 ^ n),
-        edist (X ((k.1 : ℝ≥0) / 2 ^ n) ω) (X (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ n) ω)}) ≠ ⊤ := by
+        edist (X ((k.val : ℝ≥0) / 2 ^ n) ω) (X (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ n) ω)}) ≠ ⊤ := by
   have hr : ENNReal.ofReal ((2 : ℝ) ^ (-(q - 1 - γ * p))) < 1 := by
     rw [← ENNReal.ofReal_one]
     exact (ENNReal.ofReal_lt_ofReal_iff zero_lt_one).mpr
@@ -612,7 +612,7 @@ private lemma exists_le_kcExponentSeq {p q γ : ℝ} (hp : 0 < p) (hq : 1 < q)
 
 private def kcGoodSet {Ω E : Type*} [PseudoEMetricSpace E] (p q : ℝ) (Z : ℝ≥0 → Ω → E) : Set Ω :=
   {ω | ∀ (K m : ℕ), 1 ≤ K → ∀ᶠ n : ℕ in atTop, ∀ k : Fin (K * 2 ^ n),
-    edist (Z ((k.1 : ℝ≥0) / 2 ^ n) ω) (Z (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ n) ω) ≤
+    edist (Z ((k.val : ℝ≥0) / 2 ^ n) ω) (Z (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ n) ω) ≤
       ENNReal.ofReal ((2 : ℝ) ^ (-kcExponentSeq p q m * (n : ℝ)))}
 
 private lemma IsAEKolmogorovProcess.ae_mem_kcGoodSet
@@ -625,7 +625,7 @@ private lemma IsAEKolmogorovProcess.ae_mem_kcGoodSet
   · filter_upwards [ae_eventually_notMem (hX.tsum_measure_iSup_dyadic_edist_gt_ne_top
       (kcExponentSeq_lt hX.p_pos hq m) K)] with ω hω hK'
     exact hω.mono fun n hn k ↦ (le_iSup (fun j : Fin (K * 2 ^ n) ↦
-      edist (X ((j.1 : ℝ≥0) / 2 ^ n) ω) (X (((j.1 + 1 : ℕ) : ℝ≥0) / 2 ^ n) ω)) k).trans
+      edist (X ((j.val : ℝ≥0) / 2 ^ n) ω) (X (((j.val + 1 : ℕ) : ℝ≥0) / 2 ^ n) ω)) k).trans
       (le_of_not_gt hn)
   · exact Eventually.of_forall fun ω hK' ↦ (hK hK').elim
 
@@ -635,7 +635,7 @@ private lemma IsKolmogorovProcess.measurableSet_kcGoodSet
     MeasurableSet (kcGoodSet p q Z) := by
   have heq : kcGoodSet p q Z =
       ⋂ (K : ℕ) (m : ℕ) (hK : 1 ≤ K), ⋃ (N : ℕ), ⋂ (n : ℕ) (hn : N ≤ n) (k : Fin (K * 2 ^ n)),
-        {ω | edist (Z ((k.1 : ℝ≥0) / 2 ^ n) ω) (Z (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ n) ω) ≤
+        {ω | edist (Z ((k.val : ℝ≥0) / 2 ^ n) ω) (Z (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ n) ω) ≤
           ENNReal.ofReal ((2 : ℝ) ^ (-kcExponentSeq p q m * (n : ℝ)))} := by
     ext ω
     simp only [kcGoodSet, Set.mem_ofPred_eq, eventually_atTop, Set.mem_iInter, Set.mem_iUnion]
@@ -648,7 +648,7 @@ private lemma continuous_and_holderOnWith_limUnder_of_eventually_le
     {E : Type*} [MetricSpace E] [CompleteSpace E] [Nonempty E]
     {p q : ℝ} (hp : 0 < p) (hq : 1 < q) {f : ℝ≥0 → E}
     (hgood : ∀ (K m : ℕ), 1 ≤ K → ∀ᶠ n : ℕ in atTop, ∀ k : Fin (K * 2 ^ n),
-      edist (f ((k.1 : ℝ≥0) / 2 ^ n)) (f (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ n)) ≤
+      edist (f ((k.val : ℝ≥0) / 2 ^ n)) (f (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ n)) ≤
         ENNReal.ofReal ((2 : ℝ) ^ (-kcExponentSeq p q m * (n : ℝ)))) :
     Continuous (fun t ↦ limUnder atTop (fun n ↦ f (dyadicFloorTime n t))) ∧
     (∀ (T : ℝ≥0) (γ : ℝ≥0), (γ : ℝ) < (q - 1) / p →
@@ -663,7 +663,7 @@ private lemma continuous_and_holderOnWith_limUnder_of_eventually_le
       obtain ⟨N, hN⟩ := eventually_atTop.mp (hgood K m hK)
       let Cset : Finset ℝ≥0 := insert 1 ((Finset.range N).biUnion fun n ↦
         (Finset.univ : Finset (Fin (K * 2 ^ n))).image fun k ↦
-          nndist (f ((k.1 : ℝ≥0) / 2 ^ n)) (f (((k.1 + 1 : ℕ) : ℝ≥0) / 2 ^ n)) *
+          nnDist (f ((k.val : ℝ≥0) / 2 ^ n)) (f (((k.val + 1 : ℕ) : ℝ≥0) / 2 ^ n)) *
             NNReal.mk ((2 : ℝ) ^ (γ * (n : ℝ))) (Real.rpow_nonneg zero_le_two _))
       let C : ℝ≥0 := Cset.max' (Finset.insert_nonempty 1 _)
       have h1_le_C : (1 : ℝ) ≤ (C : ℝ) :=
@@ -676,7 +676,7 @@ private lemma continuous_and_holderOnWith_limUnder_of_eventually_le
           exact ((ENNReal.ofReal_le_ofReal_iff (Real.rpow_nonneg zero_le_two _)).mp hed).trans
             (by simpa only [one_mul] using
               mul_le_mul_of_nonneg_right h1_le_C (Real.rpow_nonneg zero_le_two _))
-        · let term : ℝ≥0 := nndist (f ((k : ℝ≥0) / 2 ^ n)) (f (((k + 1 : ℕ) : ℝ≥0) / 2 ^ n)) *
+        · let term : ℝ≥0 := nnDist (f ((k : ℝ≥0) / 2 ^ n)) (f (((k + 1 : ℕ) : ℝ≥0) / 2 ^ n)) *
               NNReal.mk ((2 : ℝ) ^ (γ * (n : ℝ))) (Real.rpow_nonneg zero_le_two _)
           have hterm_le : (term : ℝ) ≤ (C : ℝ) := mod_cast Finset.le_max' Cset term
             (Finset.mem_insert_of_mem (Finset.mem_biUnion.mpr ⟨n,
@@ -687,14 +687,14 @@ private lemma continuous_and_holderOnWith_limUnder_of_eventually_le
               Real.rpow_zero]
           have hcoe : (term : ℝ) = dist (f ((k : ℝ≥0) / 2 ^ n))
               (f (((k + 1 : ℕ) : ℝ≥0) / 2 ^ n)) * (2 : ℝ) ^ (γ * (n : ℝ)) := by
-            rw [NNReal.coe_mul, ← dist_nndist]; rfl
+            rw [NNReal.coe_mul, ← dist_nnDist]; rfl
           exact (by rw [hcoe, mul_assoc, hcancel, mul_one] : dist _ _ =
             (term : ℝ) * (2 : ℝ) ^ (-γ * (n : ℝ))).trans_le
             (mul_le_mul_of_nonneg_right hterm_le (Real.rpow_nonneg zero_le_two _))
       obtain ⟨g₀, hunif₀, -, -, -, -⟩ :=
         exists_tendstoUniformlyOn_dyadicFloorTime C.coe_nonneg hγ hinc
       exact holderOnWith_of_tendsto_dyadicFloorTime hK (γ := NNReal.mk γ hγ.le)
-        (Subtype.mk_lt_mk.mpr hγ) hinc fun t ht ↦
+        (NNReal.mk_pos.mpr hγ) hinc fun t ht ↦
         (hunif₀.tendsto_at ht).limUnder_eq ▸ hunif₀.tendsto_at ht
   have hhold : ∀ (T : ℝ≥0) (γ : ℝ≥0), (γ : ℝ) < (q - 1) / p →
       ∃ C : ℝ≥0, HolderOnWith C γ
@@ -706,7 +706,7 @@ private lemma continuous_and_holderOnWith_limUnder_of_eventually_le
       obtain ⟨Cm, hCm⟩ := hhold_m hK1 m
       have hbd : ∀ x ∈ Set.Icc (0 : ℝ≥0) K, ∀ y ∈ Set.Icc (0 : ℝ≥0) K, edist x y ≤ (K : ℝ≥0) :=
         fun x hx y hy ↦ by
-          rw [edist_nndist, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, ← dist_nndist,
+          rw [eDist_nnDist, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, ← dist_nnDist,
             NNReal.dist_eq, NNReal.coe_natCast]
           have hxK : (x : ℝ) ≤ K := mod_cast hx.2; have hyK : (y : ℝ) ≤ K := mod_cast hy.2
           exact abs_le.mpr ⟨by linarith [x.coe_nonneg], by linarith [y.coe_nonneg]⟩
@@ -715,7 +715,7 @@ private lemma continuous_and_holderOnWith_limUnder_of_eventually_le
   obtain ⟨K, hK⟩ := exists_nat_gt t
   have hK1 : 1 ≤ K := Nat.pos_of_ne_zero fun h0 ↦ by simp [h0] at hK
   obtain ⟨Cm, hCm⟩ := hhold_m hK1 0
-  refine ((hCm.continuousOn (Subtype.mk_lt_mk.mpr (kcExponentSeq_pos hp hq 0))) t
+  refine ((hCm.continuousOn (NNReal.mk_pos.mpr (kcExponentSeq_pos hp hq 0))) t
     ⟨bot_le, hK.le⟩).continuousAt ?_
   filter_upwards [Iic_mem_nhds hK] with s hs using ⟨bot_le, hs⟩
 

@@ -349,8 +349,8 @@ theorem representation_mem_variety
     (E : {s : A // s ≠ flatZero A} → (I → B))
     (hinj : Function.Injective E)
     (hnonzero : ∀ (s : {s : A // s ≠ flatZero A}) (i : I), E s i ≠ flatZero B)
-    (hmul : ∀ (s t : {s : A // s ≠ flatZero A}) (hst : s.1 * t.1 ≠ flatZero A),
-      E s * E t = E ⟨s.1 * t.1, hst⟩)
+    (hmul : ∀ (s t : {s : A // s ≠ flatZero A}) (hst : s.val * t.val ≠ flatZero A),
+      E s * E t = E ⟨s.val * t.val, hst⟩)
     (hroot : ∀ (l : List {s : A // s ≠ flatZero A}) (hl : l ≠ []),
       listProd (l.map E) (List.map_eq_nil_iff.not.mpr hl) = E ⟨ω, hω.1⟩ →
         listProd (l.map Subtype.val) (List.map_eq_nil_iff.not.mpr hl) = ω) :
@@ -372,7 +372,7 @@ theorem representation_mem_variety
             (List.map_eq_nil_iff.not.mpr (List.cons_ne_nil y t')) ≠ flatZero A := by
           intro hz
           apply hne
-          change x.1 * listProd ((y :: t').map Subtype.val) _ = flatZero A
+          change x.val * listProd ((y :: t').map Subtype.val) _ = flatZero A
           rw [hz, mul_flatZero]
         have hih := ih (List.cons_ne_nil y t') htail_ne
         change E x * listProd ((y :: t').map E) _ = _
@@ -383,7 +383,7 @@ theorem representation_mem_variety
       ∀ s : {s : A // s ≠ flatZero A},
         listProd (l.map E) (List.map_eq_nil_iff.not.mpr hl) ≠ E s := by
     intro l hl hz s heq
-    rcases hω.2 s.1 s.2 with hsw | ⟨x, hxs⟩ | ⟨y, hsy⟩ | ⟨x, y, hxsy⟩
+    rcases hω.2 s.val s.property with hsw | ⟨x, hxs⟩ | ⟨y, hsy⟩ | ⟨x, y, hxsy⟩
     · have heq' : listProd (l.map E) (List.map_eq_nil_iff.not.mpr hl) = E ⟨ω, hω.1⟩ := by
         rw [heq]; congr 1; exact Subtype.ext hsw
       exact hω.1 ((hroot l hl heq').symm.trans hz)
@@ -433,7 +433,7 @@ theorem representation_mem_variety
       exact hω.1 ((hroot l' hl' hprod').symm.trans hsrc')
     · have hx : x ≠ flatZero A := fun hx0 ↦ hω.1 (by rw [← hxsy, hx0, flatZero_mul, flatZero_mul])
       have hy : y ≠ flatZero A := fun hy0 ↦ hω.1 (by rw [← hxsy, hy0, mul_flatZero])
-      have hxs_ne : x * s.1 ≠ flatZero A := fun h0 ↦ hω.1 (by rw [← hxsy, h0, flatZero_mul])
+      have hxs_ne : x * s.val ≠ flatZero A := fun h0 ↦ hω.1 (by rw [← hxsy, h0, flatZero_mul])
       let lmid : List {s : A // s ≠ flatZero A} := l ++ [⟨y, hy⟩]
       have hlmid : lmid ≠ [] := List.append_ne_nil_of_left_ne_nil hl _
       let l' : List {s : A // s ≠ flatZero A} := ⟨x, hx⟩ :: lmid
@@ -453,7 +453,7 @@ theorem representation_mem_variety
           | nil => exact (hl rfl).elim
           | cons a t => rfl
         rw [h1, hmidE, ← mul_assoc, hmul ⟨x, hx⟩ s hxs_ne,
-          hmul ⟨x * s.1, hxs_ne⟩ ⟨y, hy⟩ (hxsy.symm ▸ hω.1)]
+          hmul ⟨x * s.val, hxs_ne⟩ ⟨y, hy⟩ (hxsy.symm ▸ hω.1)]
         congr 1; exact Subtype.ext hxsy
       have hmidS : listProd (lmid.map Subtype.val) (List.map_eq_nil_iff.not.mpr hlmid) =
           flatZero A := by
@@ -555,23 +555,25 @@ theorem representation_mem_variety
       · exact ⟨[z0], List.cons_ne_nil _ _, fun m hm ↦ by
           rw [List.mem_singleton.mp hm]; exact Or.inl rfl, rfl⟩
     exact Substructure.closure_le.mpr hgens
-  have hD_add : ∀ x y : D, x.1 + y.1 ∈ D := fun x y ↦
-    D.fun_mem addIdempAddFunc ![x.1, y.1] (fun i ↦ by fin_cases i <;> [exact x.2; exact y.2])
-  have hD_mul : ∀ x y : D, x.1 * y.1 ∈ D := fun x y ↦
-    D.fun_mem addIdempMulFunc ![x.1, y.1] (fun i ↦ by fin_cases i <;> [exact x.2; exact y.2])
+  have hD_add : ∀ x y : D, x.val + y.val ∈ D := fun x y ↦
+    D.fun_mem addIdempAddFunc ![x.val, y.val]
+        (fun i ↦ by fin_cases i <;> [exact x.property; exact y.property])
+  have hD_mul : ∀ x y : D, x.val * y.val ∈ D := fun x y ↦
+    D.fun_mem addIdempMulFunc ![x.val, y.val]
+        (fun i ↦ by fin_cases i <;> [exact x.property; exact y.property])
   let _ : AddIdempSemiring D :=
-    { add := fun x y ↦ ⟨x.1 + y.1, hD_add x y⟩
-      add_assoc := fun x y z ↦ Subtype.ext (add_assoc x.1 y.1 z.1)
-      add_comm := fun x y ↦ Subtype.ext (add_comm x.1 y.1)
-      add_self := fun x ↦ Subtype.ext (add_self x.1)
-      mul := fun x y ↦ ⟨x.1 * y.1, hD_mul x y⟩
-      mul_assoc := fun x y z ↦ Subtype.ext (mul_assoc x.1 y.1 z.1)
-      left_distrib := fun x y z ↦ Subtype.ext (left_distrib x.1 y.1 z.1)
-      right_distrib := fun x y z ↦ Subtype.ext (right_distrib x.1 y.1 z.1) }
+    { add := fun x y ↦ ⟨x.val + y.val, hD_add x y⟩
+      add_assoc := fun x y z ↦ Subtype.ext (add_assoc x.val y.val z.val)
+      add_comm := fun x y ↦ Subtype.ext (add_comm x.val y.val)
+      add_self := fun x ↦ Subtype.ext (add_self x.val)
+      mul := fun x y ↦ ⟨x.val * y.val, hD_mul x y⟩
+      mul_assoc := fun x y z ↦ Subtype.ext (mul_assoc x.val y.val z.val)
+      left_distrib := fun x y z ↦ Subtype.ext (left_distrib x.val y.val z.val)
+      right_distrib := fun x y z ↦ Subtype.ext (right_distrib x.val y.val z.val) }
   have hE_mem : ∀ s : {s : A // s ≠ flatZero A}, E s ∈ D := fun s ↦
     Substructure.subset_closure (Or.inl ⟨s, rfl⟩)
   have hz0_mem : z0 ∈ D := Substructure.subset_closure (Or.inr rfl)
-  let J : Set D := {x : D | ∀ s : {s : A // s ≠ flatZero A}, x.1 ≠ E s}
+  let J : Set D := {x : D | ∀ s : {s : A // s ≠ flatZero A}, x.val ≠ E s}
   have hcoord_eval : ∀ (ms : List (I → B)) (hms : ms ≠ []) (i : I),
       listSum ms hms i = listSum (ms.map (fun f ↦ f i)) (List.map_eq_nil_iff.not.mpr hms) := by
     intro ms
@@ -595,16 +597,16 @@ theorem representation_mem_variety
     exact (eq_of_mem_listSum_ne_flatZero (List.map_eq_nil_iff.not.mpr hms) hne
       (List.mem_map_of_mem (f := fun f : I → B ↦ f i) hm)).trans hci
   have hJ_char : ∀ x : D, x ∈ J →
-      (∃ i : I, x.1 i = flatZero B) ∨
+      (∃ i : I, x.val i = flatZero B) ∨
       (∃ (l : List {s : A // s ≠ flatZero A}) (hl : l ≠ []),
         listProd (l.map Subtype.val) (List.map_eq_nil_iff.not.mpr hl) = flatZero A ∧
-        x.1 = listProd (l.map E) (List.map_eq_nil_iff.not.mpr hl)) := by
+        x.val = listProd (l.map E) (List.map_eq_nil_iff.not.mpr hl)) := by
     intro x hxJ
-    by_cases hzc : ∃ i : I, x.1 i = flatZero B
+    by_cases hzc : ∃ i : I, x.val i = flatZero B
     · exact Or.inl hzc
     · push Not at hzc
-      obtain ⟨ms, hms, hmon, hsum⟩ := hD_sub x.2
-      have halleq : ∀ m ∈ ms, m = x.1 := by
+      obtain ⟨ms, hms, hmon, hsum⟩ := hD_sub x.property
+      have halleq : ∀ m ∈ ms, m = x.val := by
         intro m hm
         funext i
         have hne :
@@ -614,7 +616,7 @@ theorem representation_mem_variety
           (List.mem_map_of_mem (f := fun f : I → B ↦ f i) hm)
         rw [hmi, ← hcoord_eval ms hms i, ← hsum]
       obtain ⟨m, hm⟩ := List.exists_mem_of_ne_nil ms hms
-      have hmx : m = x.1 := halleq m hm
+      have hmx : m = x.val := halleq m hm
       rcases hmon m hm with rfl | ⟨l, hl, hml⟩
       · exfalso; exact hzc (Classical.arbitrary I) (congrFun hmx.symm (Classical.arbitrary I))
       · right
@@ -626,15 +628,15 @@ theorem representation_mem_variety
     { nonempty := ⟨⟨z0, hz0_mem⟩, hz0_ne⟩
       mul_mem_left := fun a b hb s heq ↦ by
         rcases hJ_char b hb with ⟨i, hi⟩ | ⟨l₂, hl₂, hz₂, hb₂⟩
-        · have h1 : (a.1 * b.1) i = flatZero B := by
-            change a.1 i * b.1 i = flatZero B; rw [hi, mul_flatZero]
+        · have h1 : (a.val * b.val) i = flatZero B := by
+            change a.val i * b.val i = flatZero B; rw [hi, mul_flatZero]
           exact hnonzero s i (h1 ▸ congrFun heq.symm i)
-        · obtain ⟨ms, hms, hmon, hasum⟩ := hD_sub a.2
-          have heq' : listSum (ms.map (· * b.1)) (List.map_eq_nil_iff.not.mpr hms) = E s := by
-            rw [← listSum_mul ms hms b.1, ← hasum]; exact heq
+        · obtain ⟨ms, hms, hmon, hasum⟩ := hD_sub a.property
+          have heq' : listSum (ms.map (· * b.val)) (List.map_eq_nil_iff.not.mpr hms) = E s := by
+            rw [← listSum_mul ms hms b.val, ← hasum]; exact heq
           obtain ⟨m, hm⟩ := List.exists_mem_of_ne_nil ms hms
-          have hmb : m * b.1 = E s :=
-            hsum_eq_E heq' (m * b.1) (List.mem_map_of_mem hm)
+          have hmb : m * b.val = E s :=
+            hsum_eq_E heq' (m * b.val) (List.mem_map_of_mem hm)
           rcases hmon m hm with rfl | ⟨l₁, hl₁, rfl⟩
           · exact hnonzero s (Classical.arbitrary I) (by
               have := congrFun hmb (Classical.arbitrary I)
@@ -663,15 +665,15 @@ theorem representation_mem_variety
             exact hprod_zero_ne (l₁ ++ l₂) (List.append_ne_nil_of_left_ne_nil hl₁ l₂) hsrc0 s hcat
       mul_mem_right := fun a ha b s heq ↦ by
         rcases hJ_char a ha with ⟨i, hi⟩ | ⟨l₁, hl₁, hz₁, ha₁⟩
-        · have h1 : (a.1 * b.1) i = flatZero B := by
-            change a.1 i * b.1 i = flatZero B; rw [hi, flatZero_mul]
+        · have h1 : (a.val * b.val) i = flatZero B := by
+            change a.val i * b.val i = flatZero B; rw [hi, flatZero_mul]
           exact hnonzero s i (h1 ▸ congrFun heq.symm i)
-        · obtain ⟨ms, hms, hmon, hbsum⟩ := hD_sub b.2
-          have heq' : listSum (ms.map (a.1 * ·)) (List.map_eq_nil_iff.not.mpr hms) = E s := by
-            rw [← mul_listSum a.1 ms hms, ← hbsum]; exact heq
+        · obtain ⟨ms, hms, hmon, hbsum⟩ := hD_sub b.property
+          have heq' : listSum (ms.map (a.val * ·)) (List.map_eq_nil_iff.not.mpr hms) = E s := by
+            rw [← mul_listSum a.val ms hms, ← hbsum]; exact heq
           obtain ⟨m, hm⟩ := List.exists_mem_of_ne_nil ms hms
-          have ham : a.1 * m = E s :=
-            hsum_eq_E heq' (a.1 * m) (List.mem_map_of_mem hm)
+          have ham : a.val * m = E s :=
+            hsum_eq_E heq' (a.val * m) (List.mem_map_of_mem hm)
           rcases hmon m hm with rfl | ⟨l₂, hl₂, rfl⟩
           · exact hnonzero s (Classical.arbitrary I) (by
               have := congrFun ham (Classical.arbitrary I)
@@ -699,10 +701,10 @@ theorem representation_mem_variety
                 _ = flatZero A := by rw [hz₁, flatZero_mul]
             exact hprod_zero_ne (l₁ ++ l₂) (List.append_ne_nil_of_left_ne_nil hl₁ l₂) hsrc0 s hcat
       add_mem_right := fun a ha b s heq ↦ by
-        have haeq : a.1 = E s := by
+        have haeq : a.val = E s := by
           funext i
-          have h1 : a.1 i + b.1 i = E s i := congrFun heq i
-          have hne : a.1 i + b.1 i ≠ flatZero B := h1.symm ▸ hnonzero s i
+          have h1 : a.val i + b.val i = E s i := congrFun heq i
+          have hne : a.val i + b.val i ≠ flatZero B := h1.symm ▸ hnonzero s i
           have habi := eq_of_add_ne_flatZero hne
           rw [habi, add_self] at h1
           exact habi.trans h1
@@ -741,13 +743,13 @@ theorem representation_mem_variety
       · refine ⟨flatZero A, ?_⟩
         simp only [toQ, ↓reduceDIte]
         exact (hqmk_eq _ _).mpr (Or.inr ⟨hz0_ne, hx⟩)
-      · have hx' : ∃ s : {s : A // s ≠ flatZero A}, x.1 = E s := by
+      · have hx' : ∃ s : {s : A // s ≠ flatZero A}, x.val = E s := by
           by_contra h
           push Not at h
           exact hx h
         obtain ⟨s, hs⟩ := hx'
-        refine ⟨s.1, ?_⟩
-        simp only [toQ, s.2, ↓reduceDIte]
+        refine ⟨s.val, ?_⟩
+        simp only [toQ, s.property, ↓reduceDIte]
         exact congrArg qmk (Subtype.ext hs.symm)
   let _ : AddIdempSemiring Q := instAddIdempSemiringIdealQuotient hJ_filter
   have hQ_str : toStructure (S := Q) = @Congruence.instStructureQuotient _ _ toStructure c :=
@@ -1306,8 +1308,9 @@ theorem variety_singleton_subset_of_mem_wordSubwords {u : FreeSemigroup α}
 /-- **Subdirect representation**: `S(W)` embeds subdirectly into `∏ w ∈ W, S({w})`. -/
 noncomputable def subdirectEmbedding (W : Set (FreeSemigroup α)) :
     FlatWordSemiring W ↪[addIdempSemiring]
-      ∀ w : W, FlatWordSemiring ({w.1} : Set (FreeSemigroup α)) :=
-  { toFun := fun a w ↦ projOfSubset (Set.singleton_subset_iff.mpr (subset_wordSubwords W w.2)) a
+      ∀ w : W, FlatWordSemiring ({w.val} : Set (FreeSemigroup α)) :=
+  { toFun := fun a w ↦ projOfSubset (Set.singleton_subset_iff.mpr
+      (subset_wordSubwords W w.property)) a
     inj' := by
       classical
       intro a b hab
@@ -1341,14 +1344,14 @@ noncomputable def subdirectEmbedding (W : Set (FreeSemigroup α)) :
           split_ifs at h with hv'
           · exact word_inj.mpr (word_inj.mp h)
     map_fun' := fun {_} f xs ↦ funext fun w ↦
-      (projOfSubset (Set.singleton_subset_iff.mpr (subset_wordSubwords W w.2))).map_fun f xs
+      (projOfSubset (Set.singleton_subset_iff.mpr (subset_wordSubwords W w.property))).map_fun f xs
     map_rel' := fun {_} r _ ↦ Empty.elim r }
 
 /-- `FlatWordSemiring.subdirectEmbedding W` is a subdirect embedding. -/
 theorem subdirectEmbedding_isSubdirect (W : Set (FreeSemigroup α)) :
     (subdirectEmbedding W).IsSubdirect := fun w y ↦ by
   obtain ⟨a, ha⟩ :=
-    projOfSubset_surjective (Set.singleton_subset_iff.mpr (subset_wordSubwords W w.2)) y
+    projOfSubset_surjective (Set.singleton_subset_iff.mpr (subset_wordSubwords W w.property)) y
   exact ⟨a, ha⟩
 
 /-- **Equational characterization**: `V(S(W)) = HSP({S({w}) | w ∈ W})`. -/
@@ -1356,28 +1359,28 @@ theorem variety_eq_classHSP_singletons (W : Set (FreeSemigroup α)) :
     AddIdempSemiring.variety (FlatWordSemiring W) =
       classHSP.{0, 0, u}
         (Set.range fun w : W ↦
-          AddIdempSemiring.bundled (FlatWordSemiring ({w.1} : Set (FreeSemigroup α)))) := by
+          AddIdempSemiring.bundled (FlatWordSemiring ({w.val} : Set (FreeSemigroup α)))) := by
   let K : Set (Bundled.{u} addIdempSemiring.Structure) :=
     Set.range fun w : W ↦
-      AddIdempSemiring.bundled (FlatWordSemiring ({w.1} : Set (FreeSemigroup α)))
+      AddIdempSemiring.bundled (FlatWordSemiring ({w.val} : Set (FreeSemigroup α)))
   refine Set.Subset.antisymm ?_ ?_
   · have hcl := isEquationalVariety_iff_closed.mp
       (isEquationalVariety_iff_eq_classHSP.mpr (classHSP_idem K).symm)
     rw [AddIdempSemiring.variety_def, classHSP_subset_iff hcl.1 hcl.2.1 hcl.2.2,
       Set.singleton_subset_iff]
     have hP : Bundled.of (c := addIdempSemiring.Structure)
-        (∀ w : W, FlatWordSemiring ({w.1} : Set (FreeSemigroup α))) ∈
+        (∀ w : W, FlatWordSemiring ({w.val} : Set (FreeSemigroup α))) ∈
         classHSP.{0, 0, u} K :=
       hcl.2.2 (pi_mem_classP
         (A := fun w : W ↦
-          AddIdempSemiring.bundled (FlatWordSemiring ({w.1} : Set (FreeSemigroup α))))
+          AddIdempSemiring.bundled (FlatWordSemiring ({w.val} : Set (FreeSemigroup α))))
         fun w ↦ subset_classHSP K ⟨w, rfl⟩)
     exact hcl.2.1 ⟨_, hP, ⟨subdirectEmbedding W⟩⟩
   · have hcl := isEquationalVariety_iff_closed.mp
       (AddIdempSemiring.isEquationalVariety_variety (FlatWordSemiring W))
     rw [classHSP_subset_iff hcl.1 hcl.2.1 hcl.2.2]
     rintro _ ⟨w, rfl⟩
-    exact variety_singleton_subset_of_mem_wordSubwords (subset_wordSubwords W w.2)
+    exact variety_singleton_subset_of_mem_wordSubwords (subset_wordSubwords W w.property)
       (subset_classHSP _ (Set.mem_singleton _))
 
 /-- Positive witness: `FlatWordSemiring {of ()}` is a nontrivial flat semiring. -/

@@ -115,7 +115,7 @@ $S \subseteq C(X, Y)$ in the compact-convergence uniformity is equicontinuous on
 subset $K \subseteq X$. -/
 theorem equicontinuousOn_of_totallyBounded {S : Set C(X, Y)} (hS : TotallyBounded S)
     {K : Set X} (hK : IsCompact K) :
-    EquicontinuousOn (fun f : S ↦ (f.1 : X → Y)) K := by
+    EquicontinuousOn (fun f : S ↦ (f.val : X → Y)) K := by
   intro x₀ hx₀ U hU
   rcases comp_comp_symm_mem_uniformity_sets hU with ⟨V, hV, hVsymm, hVU⟩
   let E : Set (C(X, Y) × C(X, Y)) := {fg | ∀ x ∈ K, (fg.1 x, fg.2 x) ∈ V}
@@ -126,11 +126,11 @@ theorem equicontinuousOn_of_totallyBounded {S : Set C(X, Y)} (hS : TotallyBounde
   have hW : (⋂ g ∈ F, g ⁻¹' SetRel.ball V (g x₀)) ∈ 𝓝 x₀ :=
     (biInter_mem hFfin).mpr fun g _ ↦ g.continuous.continuousAt (SetRel.ball_mem_nhds (g x₀) hV)
   filter_upwards [inter_mem_nhdsWithin K hW] with x ⟨hxK, hxW⟩ f
-  obtain ⟨g, hgF, hfg⟩ := mem_iUnion₂.mp (hcov f.2)
-  have h1 : (f.1 x₀, g x₀) ∈ V := hfg x₀ hx₀
+  obtain ⟨g, hgF, hfg⟩ := mem_iUnion₂.mp (hcov f.property)
+  have h1 : (f.val x₀, g x₀) ∈ V := hfg x₀ hx₀
   have h2 : (g x₀, g x) ∈ V :=
     SetRel.symm V (SetRel.mem_ball.mp (mem_preimage.mp (mem_iInter₂.mp hxW g hgF)))
-  have h3 : (f.1 x, g x) ∈ V := hfg x hxK
+  have h3 : (f.val x, g x) ∈ V := hfg x hxK
   exact hVU <| SetRel.prodMk_mem_comp
     (SetRel.prodMk_mem_comp h1 h2) (SetRel.symm V h3)
 
@@ -138,14 +138,14 @@ theorem equicontinuousOn_of_totallyBounded {S : Set C(X, Y)} (hS : TotallyBounde
 every compact subset $K \subseteq X$. -/
 theorem equicontinuousOn_of_isCompact {S : Set C(X, Y)} (hS : IsCompact S) {K : Set X}
     (hK : IsCompact K) :
-    EquicontinuousOn (fun f : S ↦ (f.1 : X → Y)) K :=
+    EquicontinuousOn (fun f : S ↦ (f.val : X → Y)) K :=
   equicontinuousOn_of_totallyBounded hS.totallyBounded hK
 
 /-- Every subset $S \subseteq C(X, Y)$ with compact closure in the compact-open topology is
 equicontinuous on every compact subset $K \subseteq X$. -/
 theorem equicontinuousOn_of_isCompact_closure {S : Set C(X, Y)} (hS : IsCompact (closure S))
     {K : Set X} (hK : IsCompact K) :
-    EquicontinuousOn (fun f : S ↦ (f.1 : X → Y)) K :=
+    EquicontinuousOn (fun f : S ↦ (f.val : X → Y)) K :=
   equicontinuousOn_of_totallyBounded (hS.totallyBounded.subset subset_closure) hK
 
 /-- On a weakly locally compact space $X$, a subset $S \subseteq C(X, Y)$ is globally
@@ -153,8 +153,8 @@ equicontinuous on $X$ if and only if it is equicontinuous on every compact subse
 $K \subseteq X$. -/
 theorem equicontinuous_iff_forall_isCompact_equicontinuousOn [WeaklyLocallyCompactSpace X]
     {S : Set C(X, Y)} :
-    Equicontinuous (fun f : S ↦ (f.1 : X → Y)) ↔
-      ∀ K : Set X, IsCompact K → EquicontinuousOn (fun f : S ↦ (f.1 : X → Y)) K := by
+    Equicontinuous (fun f : S ↦ (f.val : X → Y)) ↔
+      ∀ K : Set X, IsCompact K → EquicontinuousOn (fun f : S ↦ (f.val : X → Y)) K := by
   refine ⟨fun h K _ ↦ h.equicontinuousOn K, fun h x₀ U hU ↦ ?_⟩
   obtain ⟨K, hKc, hKnhds⟩ := exists_compact_mem_nhds x₀
   filter_upwards [hKnhds,
@@ -166,7 +166,7 @@ every totally bounded subset $S \subseteq C(X, Y)$ in the compact-convergence un
 globally equicontinuous on $X$. -/
 theorem equicontinuous_of_totallyBounded [WeaklyLocallyCompactSpace X] {S : Set C(X, Y)}
     (hS : TotallyBounded S) :
-    Equicontinuous (fun f : S ↦ (f.1 : X → Y)) :=
+    Equicontinuous (fun f : S ↦ (f.val : X → Y)) :=
   equicontinuous_iff_forall_isCompact_equicontinuousOn.mpr
     fun _ hK ↦ equicontinuousOn_of_totallyBounded hS hK
 
@@ -174,7 +174,7 @@ theorem equicontinuous_of_totallyBounded [WeaklyLocallyCompactSpace X] {S : Set 
 globally equicontinuous on $X$. -/
 theorem equicontinuous_of_isCompact_closure [WeaklyLocallyCompactSpace X] {S : Set C(X, Y)}
     (hS : IsCompact (closure S)) :
-    Equicontinuous (fun f : S ↦ (f.1 : X → Y)) :=
+    Equicontinuous (fun f : S ↦ (f.val : X → Y)) :=
   equicontinuous_of_totallyBounded (hS.totallyBounded.subset subset_closure)
 
 end ConverseAscoli
@@ -191,7 +191,7 @@ closure in $C(X, Y)$ if and only if $S$ is equicontinuous on every compact subse
 and $\overline{\{f(x) \mid f \in S\}}$ is compact in $Y$ for every $x \in X$. -/
 theorem isCompact_closure_iff {S : Set C(X, Y)} :
     IsCompact (closure S) ↔
-      (∀ K : Set X, IsCompact K → EquicontinuousOn (fun f : S ↦ (f.1 : X → Y)) K) ∧
+      (∀ K : Set X, IsCompact K → EquicontinuousOn (fun f : S ↦ (f.val : X → Y)) K) ∧
         ∀ x : X, IsCompact (closure ((fun f : C(X, Y) ↦ f x) '' S)) := by
   refine ⟨fun hS ↦ ⟨fun _ hK ↦ equicontinuousOn_of_isCompact_closure hS hK,
     isCompact_closure_eval_image hS⟩, fun ⟨heq, hpt⟩ ↦ ?_⟩
@@ -208,7 +208,7 @@ pointwise relatively compact in $Y$. -/
 theorem isCompact_iff {S : Set C(X, Y)} :
     IsCompact S ↔
       IsClosed S ∧
-        (∀ K : Set X, IsCompact K → EquicontinuousOn (fun f : S ↦ (f.1 : X → Y)) K) ∧
+        (∀ K : Set X, IsCompact K → EquicontinuousOn (fun f : S ↦ (f.val : X → Y)) K) ∧
         ∀ x : X, IsCompact (closure ((fun f : C(X, Y) ↦ f x) '' S)) := by
   refine ⟨fun hS ↦ ⟨hS.isClosed, isCompact_closure_iff.mp (hS.isClosed.closure_eq.symm ▸ hS)⟩,
     fun ⟨hcl, hrest⟩ ↦ hcl.closure_eq ▸ isCompact_closure_iff.mpr hrest⟩
@@ -219,7 +219,7 @@ $S \subseteq C(X, Y)$ via compactness of each evaluation slice $\{f(x) \mid f \i
 theorem isCompact_iff_isCompact_eval_image {S : Set C(X, Y)} :
     IsCompact S ↔
       IsClosed S ∧
-        (∀ K : Set X, IsCompact K → EquicontinuousOn (fun f : S ↦ (f.1 : X → Y)) K) ∧
+        (∀ K : Set X, IsCompact K → EquicontinuousOn (fun f : S ↦ (f.val : X → Y)) K) ∧
         ∀ x : X, IsCompact ((fun f : C(X, Y) ↦ f x) '' S) := by
   refine ⟨fun hS ↦ ⟨hS.isClosed, fun _ hK ↦ equicontinuousOn_of_isCompact hS hK,
     isCompact_eval_image hS⟩, fun ⟨hcl, heq, hpt⟩ ↦ isCompact_iff.mpr ⟨hcl, heq, fun x ↦ ?_⟩⟩
@@ -239,7 +239,7 @@ in $C(X, Y)$ if and only if $S$ is globally equicontinuous on $X$ and pointwise 
 in $Y$. -/
 theorem isCompact_closure_iff_equicontinuous {S : Set C(X, Y)} :
     IsCompact (closure S) ↔
-      Equicontinuous (fun f : S ↦ (f.1 : X → Y)) ∧
+      Equicontinuous (fun f : S ↦ (f.val : X → Y)) ∧
         ∀ x : X, IsCompact (closure ((fun f : C(X, Y) ↦ f x) '' S)) := by
   rw [isCompact_closure_iff, equicontinuous_iff_forall_isCompact_equicontinuousOn]
 
@@ -249,7 +249,7 @@ and only if $S$ is closed, globally equicontinuous on $X$, and pointwise relativ
 $Y$. -/
 theorem isCompact_iff_equicontinuous {S : Set C(X, Y)} :
     IsCompact S ↔
-      IsClosed S ∧ Equicontinuous (fun f : S ↦ (f.1 : X → Y)) ∧
+      IsClosed S ∧ Equicontinuous (fun f : S ↦ (f.val : X → Y)) ∧
         ∀ x : X, IsCompact (closure ((fun f : C(X, Y) ↦ f x) '' S)) := by
   rw [isCompact_iff, equicontinuous_iff_forall_isCompact_equicontinuousOn]
 
@@ -257,7 +257,7 @@ theorem isCompact_iff_equicontinuous {S : Set C(X, Y)} :
 evaluation slices $\{f(x) \mid f \in S\} \subseteq Y$. -/
 theorem isCompact_iff_equicontinuous_isCompact_eval_image {S : Set C(X, Y)} :
     IsCompact S ↔
-      IsClosed S ∧ Equicontinuous (fun f : S ↦ (f.1 : X → Y)) ∧
+      IsClosed S ∧ Equicontinuous (fun f : S ↦ (f.val : X → Y)) ∧
         ∀ x : X, IsCompact ((fun f : C(X, Y) ↦ f x) '' S) := by
   rw [isCompact_iff_isCompact_eval_image, equicontinuous_iff_forall_isCompact_equicontinuousOn]
 
@@ -334,7 +334,7 @@ instance instNontrivialLinearSlopeSet : Nontrivial linearSlopeSet :=
 
 /-- The linear-slope family `linearSlopeSet` is globally equicontinuous on $\mathbb{R}$. -/
 theorem equicontinuous_linearSlopeSet :
-    Equicontinuous (fun f : linearSlopeSet ↦ (f.1 : ℝ → ℝ)) :=
+    Equicontinuous (fun f : linearSlopeSet ↦ (f.val : ℝ → ℝ)) :=
   isCompact_linearSlopeSet.equicontinuous
 
 /-- There exists a nontrivial compact subset of $C(\mathbb{R}, \mathbb{R})$, witnessed by
@@ -345,10 +345,10 @@ theorem exists_nontrivial_isCompact_set :
 
 /-- The $n$-th monomial map $x \mapsto x^n$ in $C([0, 1], \mathbb{R})$. -/
 @[expose] def unitPowSeq (n : ℕ) : C(I, ℝ) :=
-  ⟨fun x : I ↦ (x : ℝ) ^ n, continuous_subtype_val.pow n⟩
+  ⟨fun x : I ↦ (x : ℝ) ^ n, continuous_subtypeVal.pow n⟩
 
 theorem unitPowSeq_def (n : ℕ) :
-    unitPowSeq n = ⟨fun x : I ↦ (x : ℝ) ^ n, continuous_subtype_val.pow n⟩ := rfl
+    unitPowSeq n = ⟨fun x : I ↦ (x : ℝ) ^ n, continuous_subtypeVal.pow n⟩ := rfl
 
 @[simp, grind =]
 theorem unitPowSeq_apply (n : ℕ) (x : I) :
@@ -384,7 +384,7 @@ theorem unitPowSeq_mem_Icc (n : ℕ) (x : I) : unitPowSeq n x ∈ Icc (0 : ℝ) 
     exact unitInterval.one_mem
   | succ m ih =>
     simp only [unitPowSeq_apply, pow_succ]
-    exact unitInterval.mul_mem ih x.2
+    exact unitInterval.mul_mem ih x.property
 
 /-- Every pointwise evaluation slice of `unitPowSet` is contained in $[0, 1]$. -/
 theorem eval_image_unitPowSet_subset_Icc (x : I) :
@@ -402,7 +402,7 @@ theorem isCompact_closure_eval_image_unitPowSet (x : I) :
 
 /-- The monomial family `unitPowSet` fails to be equicontinuous at $1 \in [0, 1]$. -/
 theorem not_equicontinuousAt_unitPowSet_one :
-    ¬ EquicontinuousAt (fun f : unitPowSet ↦ (f.1 : I → ℝ)) (1 : I) := by
+    ¬ EquicontinuousAt (fun f : unitPowSet ↦ (f.val : I → ℝ)) (1 : I) := by
   intro heq
   obtain ⟨δ, hδ, hball⟩ := Metric.equicontinuousAt_iff.mp heq (1 / 2) (by norm_num)
   let r : ℝ := max 0 (1 - δ / 2)
@@ -421,7 +421,7 @@ theorem not_equicontinuousAt_unitPowSet_one :
 
 /-- The monomial family `unitPowSet` is not equicontinuous on $[0, 1]$. -/
 theorem not_equicontinuous_unitPowSet :
-    ¬ Equicontinuous (fun f : unitPowSet ↦ (f.1 : I → ℝ)) :=
+    ¬ Equicontinuous (fun f : unitPowSet ↦ (f.val : I → ℝ)) :=
   fun h ↦ not_equicontinuousAt_unitPowSet_one (h 1)
 
 /-- **Sharpness of equicontinuity**: `unitPowSet` is pointwise relatively compact on $[0, 1]$ yet
@@ -468,7 +468,7 @@ theorem isClosed_natConstSet : IsClosed natConstSet := by
 
 /-- The natural-constant family `natConstSet` is globally equicontinuous on $\mathbb{R}$. -/
 theorem equicontinuous_natConstSet :
-    Equicontinuous (fun f : natConstSet ↦ (f.1 : ℝ → ℝ)) := by
+    Equicontinuous (fun f : natConstSet ↦ (f.val : ℝ → ℝ)) := by
   intro x₀ U hU
   refine Eventually.of_forall fun x ⟨f, hf⟩ ↦ ?_
   obtain ⟨n, rfl⟩ := mem_natConstSet_iff.mp hf

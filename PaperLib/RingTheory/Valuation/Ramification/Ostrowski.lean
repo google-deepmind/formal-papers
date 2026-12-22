@@ -146,8 +146,8 @@ theorem ostrowski_lemma_of_isPurelyInseparable [FiniteDimensional K L] [IsPurely
       let _ : Algebra (ResidueField A) (ResidueField B) := (residueFieldMap hAB).toAlgebra
       have : IsPurelyInseparable (ResidueField A) (ResidueField B) := by
         rw [isPurelyInseparable_iff_pow_mem _ p]; intro r; obtain ⟨y, rfl⟩ := residue_surjective r
-        obtain ⟨m, z, hz⟩ := IsPurelyInseparable.pow_mem K q y.1; rw [← hp_eq_q] at hz
-        have hzA : z ∈ A := by rw [← hAB, mem_comap, hz]; exact B.pow_mem y.2 _
+        obtain ⟨m, z, hz⟩ := IsPurelyInseparable.pow_mem K q y.val; rw [← hp_eq_q] at hz
+        have hzA : z ∈ A := by rw [← hAB, mem_comap, hz]; exact B.pow_mem y.property _
         refine ⟨m, residue A ⟨z, hzA⟩, ?_⟩
         change residueFieldMap hAB (residue A ⟨z, hzA⟩) = (residue B y) ^ (p ^ m)
         rw [residueFieldMap_residue, ← map_pow]; congr 1; ext; exact hz
@@ -210,7 +210,7 @@ private theorem finiteDimensional_sup_right {Ω : Type*} [Field Ω] [Algebra K �
           obtain ⟨z, hz⟩ := hbij.2 1
           have hz_eq : (z : M) = y⁻¹ := mul_left_cancel₀ hy0 (by
             rw [mul_inv_cancel₀ hy0]; exact congrArg Subtype.val hz)
-          exact hz_eq ▸ z.2
+          exact hz_eq ▸ z.property
       let R : IntermediateField K Ω :=
         IntermediateField.map M.val ((φ.range.toIntermediateField hS_inv).restrictScalars K)
       have hle : M ≤ R := sup_le
@@ -220,7 +220,7 @@ private theorem finiteDimensional_sup_right {Ω : Type*} [Field Ω] [Algebra K �
         (fun y hy ↦ ⟨⟨y, hFM hy⟩, ⟨TensorProduct.tmul K ⟨y, hy⟩ 1, by
           change φK (TensorProduct.tmul K ⟨y, hy⟩ 1) = ⟨y, hFM hy⟩
           dsimp [φK]; rw [map_one, mul_one]; rfl⟩, rfl⟩)
-      obtain ⟨z, hz, hz_eq⟩ := hle x.2
+      obtain ⟨z, hz, hz_eq⟩ := hle x.property
       exact (Subtype.ext hz_eq : z = x) ▸ hz
     intro x
     have hx : x ∈ φ.range := by rw [htop]; trivial
@@ -237,7 +237,7 @@ private theorem card_algHom_separableClosure {E : Type*} [Field E] [Algebra K E]
 private theorem exists_normal_equiv_extending_algHom {Ω : Type*} [Field Ω] [Algebra K Ω]
     {L' : IntermediateField K Ω} (N : IntermediateField K Ω) [Normal K N]
     (ψ : L' →ₐ[K] Ω) (hL'_N : L' ≤ N) (hψ_N : ψ.fieldRange ≤ N) :
-    ∃ σ₁ : N ≃ₐ[K] N, ∀ y : L', (σ₁ ⟨y.1, hL'_N y.2⟩ : Ω) = ψ y := by
+    ∃ σ₁ : N ≃ₐ[K] N, ∀ y : L', (σ₁ ⟨y.val, hL'_N y.property⟩ : Ω) = ψ y := by
   let ψN : L' →ₐ[K] N := ψ.codRestrict N.toSubalgebra fun y ↦ hψ_N ⟨y, rfl⟩
   let L'inN : IntermediateField K N := IntermediateField.map (IntermediateField.inclusion hL'_N) ⊤
   let eL' : L' ≃ₐ[K] L'inN :=
@@ -247,14 +247,14 @@ private theorem exists_normal_equiv_extending_algHom {Ω : Type*} [Field Ω] [Al
   let σ₁ : N ≃ₐ[K] N := AlgEquiv.ofBijective
     (ψL'.liftNormal N) (AlgHom.normal_bijective K N N _)
   refine ⟨σ₁, fun y ↦ ?_⟩
-  have hy_mem : (⟨y.1, hL'_N y.2⟩ : N) ∈ L'inN := ⟨⟨y.1, y.2⟩, trivial, rfl⟩
-  have hc : σ₁ ⟨y.1, hL'_N y.2⟩ = ψL' ⟨⟨y.1, hL'_N y.2⟩, hy_mem⟩ :=
-    ψL'.liftNormal_commutes N ⟨⟨y.1, hL'_N y.2⟩, hy_mem⟩
-  have he : eL'.symm ⟨⟨y.1, hL'_N y.2⟩, hy_mem⟩ = y := by
+  have hy_mem : (⟨y.val, hL'_N y.property⟩ : N) ∈ L'inN := ⟨⟨y.val, y.property⟩, trivial, rfl⟩
+  have hc : σ₁ ⟨y.val, hL'_N y.property⟩ = ψL' ⟨⟨y.val, hL'_N y.property⟩, hy_mem⟩ :=
+    ψL'.liftNormal_commutes N ⟨⟨y.val, hL'_N y.property⟩, hy_mem⟩
+  have he : eL'.symm ⟨⟨y.val, hL'_N y.property⟩, hy_mem⟩ = y := by
     apply eL'.injective; rw [AlgEquiv.apply_symm_apply]; rfl
-  have hc' : (σ₁ ⟨y.1, hL'_N y.2⟩ : Ω) = (ψL' ⟨⟨y.1, hL'_N y.2⟩, hy_mem⟩ : Ω) :=
+  have hc' : (σ₁ ⟨y.val, hL'_N y.property⟩ : Ω) = (ψL' ⟨⟨y.val, hL'_N y.property⟩, hy_mem⟩ : Ω) :=
     congrArg Subtype.val hc
-  rw [hc']; change (ψN (eL'.symm ⟨⟨y.1, hL'_N y.2⟩, hy_mem⟩) : Ω) = ψ y
+  rw [hc']; change (ψN (eL'.symm ⟨⟨y.val, hL'_N y.property⟩, hy_mem⟩) : Ω) = ψ y
   rw [he]; rfl
 
 private theorem unique_ext_lift_hom_to_sup
@@ -265,7 +265,7 @@ private theorem unique_ext_lift_hom_to_sup
       B' = Bsep.comap L'.val.toRingHom)
     (ψ : L' →ₐ[K] SeparableClosure K) :
     ∃ τ : SeparableClosure K ≃ₐ[K] SeparableClosure K,
-      τ ∈ Bsep.decompositionSubgroup K ∧ ∀ y : L', τ y.1 = ψ y := by
+      τ ∈ Bsep.decompositionSubgroup K ∧ ∀ y : L', τ y.val = ψ y := by
   let S0 : IntermediateField K (SeparableClosure K) := L' ⊔ ψ.fieldRange
   have : FiniteDimensional K ψ.fieldRange :=
     (AlgEquiv.ofInjectiveField ψ).toLinearEquiv.finiteDimensional
@@ -304,12 +304,12 @@ private theorem unique_ext_lift_hom_to_sup
     exact SetLike.ext_iff.mp hρ z
   obtain ⟨τ, hτD, hτN⟩ := exists_lift_decompositionSubgroup_of_finiteGalois Bsep N hσ₀_D
   refine ⟨τ, hτD, fun y ↦ ?_⟩
-  have hyN : y.1 ∈ N.toIntermediateField := hL'_N y.2
-  have hτy : τ y.1 = (σ₀ ⟨y.1, hyN⟩ : SeparableClosure K) := by
+  have hyN : y.val ∈ N.toIntermediateField := hL'_N y.property
+  have hτy : τ y.val = (σ₀ ⟨y.val, hyN⟩ : SeparableClosure K) := by
     rw [← hτN, AlgEquiv.restrictNormalHom_apply]
-  have hρy : ρ ⟨y.1, hyN⟩ = ⟨y.1, hyN⟩ := ρ.commutes y
+  have hρy : ρ ⟨y.val, hyN⟩ = ⟨y.val, hyN⟩ := ρ.commutes y
   rw [hτy]
-  change (σ₁ (ρ ⟨y.1, hyN⟩) : SeparableClosure K) = ψ y
+  change (σ₁ (ρ ⟨y.val, hyN⟩) : SeparableClosure K) = ψ y
   rw [hρy, hσ₁_apply y]
 
 private theorem unique_ext_finrank_henselization_sup
@@ -356,13 +356,13 @@ private theorem unique_ext_finrank_henselization_sup
         refine ⟨⟨y, hKhM hy⟩, ?_, rfl⟩
         change φ₁ (algebraMap Kh M ⟨y, hy⟩) = φ₂ (algebraMap Kh M ⟨y, hy⟩)
         rw [φ₁.commutes, φ₂.commutes]
-    obtain ⟨z, hz, hz_eq⟩ := hsub x.2
+    obtain ⟨z, hz, hz_eq⟩ := hsub x.property
     exact (Subtype.ext hz_eq : z = x) ▸ hz
   have hres_surj : Function.Surjective res := fun ψ ↦ by
     obtain ⟨τ, hτD, hτL'⟩ :=
       unique_ext_lift_hom_to_sup hBsep_comap L' huniqL' ψ
-    have hτ_Kh : ∀ y : Kh, τ y.1 = y.1 := fun y ↦
-      (IntermediateField.mem_fixedField_iff _ _).mp (hKh_eq ▸ y.2) τ hτD
+    have hτ_Kh : ∀ y : Kh, τ y.val = y.val := fun y ↦
+      (IntermediateField.mem_fixedField_iff _ _).mp (hKh_eq ▸ y.property) τ hτD
     let φ : M →ₐ[Kh] SeparableClosure K :=
       { toRingHom := τ.toRingHom.comp M.val.toRingHom
         commutes' := fun y ↦ hτ_Kh y }
@@ -396,38 +396,48 @@ private theorem exists_galois_fixedField_decompositionSubgroup_mem
   let NF : FiniteGaloisIntermediateField K (SeparableClosure K) :=
     { toIntermediateField := E0, finiteDimensional := hfinE0, isGalois := hgalE0 }
   let N : IntermediateField L' (SeparableClosure K) :=
-    { E0.toSubfield with algebraMap_mem' := fun y ↦ hL'_E0 y.2 }
+    { E0.toSubfield with algebraMap_mem' := fun y ↦ hL'_E0 y.property }
   let _ : Algebra L' E0 := (IntermediateField.inclusion hL'_E0).toAlgebra
   have _ : IsScalarTower K L' E0 := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   have : FiniteDimensional L' E0 := FiniteDimensional.right K L' E0
   have : IsGalois L' E0 := IsGalois.tower_top_of_isGalois K L' E0
   let eNE : E0 ≃ₐ[L'] N :=
-    { toFun := fun z ↦ ⟨z.1, z.2⟩, invFun := fun z ↦ ⟨z.1, z.2⟩
+    { toFun := fun z ↦ ⟨z.val, z.property⟩, invFun := fun z ↦ ⟨z.val, z.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
-      map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl }
+      map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have hfinN : FiniteDimensional L' N := eNE.toLinearEquiv.finiteDimensional
   have hgalN : IsGalois L' N := IsGalois.of_algEquiv eNE
   refine ⟨N, hfinN, hgalN, hxE0,
     (IntermediateField.mem_fixedField_iff _ _).mpr fun σ hσ ↦ ?_⟩
   let σK : NF ≃ₐ[K] NF :=
-    { toFun := fun z ↦ ⟨(σ ⟨z.1, z.2⟩).1, (σ ⟨z.1, z.2⟩).2⟩
-      invFun := fun z ↦ ⟨(σ.symm ⟨z.1, z.2⟩).1, (σ.symm ⟨z.1, z.2⟩).2⟩
-      left_inv := fun z ↦ Subtype.ext <| congrArg Subtype.val (σ.symm_apply_apply ⟨z.1, z.2⟩)
-      right_inv := fun z ↦ Subtype.ext <| congrArg Subtype.val (σ.apply_symm_apply ⟨z.1, z.2⟩)
+    { toFun := fun z ↦ ⟨(σ ⟨z.val, z.property⟩).val, (σ ⟨z.val, z.property⟩).property⟩
+      invFun := fun z ↦ ⟨(σ.symm ⟨z.val, z.property⟩).val, (σ.symm ⟨z.val, z.property⟩).property⟩
+      left_inv := fun z ↦ Subtype.ext <| congrArg Subtype.val
+          (σ.symm_apply_apply ⟨z.val, z.property⟩)
+      right_inv := fun z ↦ Subtype.ext <| congrArg Subtype.val
+          (σ.apply_symm_apply ⟨z.val, z.property⟩)
       map_mul' := fun a b ↦
-        Subtype.ext <| congrArg Subtype.val (map_mul σ ⟨a.1, a.2⟩ ⟨b.1, b.2⟩)
+        Subtype.ext <| congrArg Subtype.val (map_mul σ ⟨a.val, a.property⟩ ⟨b.val, b.property⟩)
       map_add' := fun a b ↦
-        Subtype.ext <| congrArg Subtype.val (map_add σ ⟨a.1, a.2⟩ ⟨b.1, b.2⟩)
-      commutes' := fun c ↦
-        Subtype.ext <| congrArg Subtype.val (σ.commutes (algebraMap K L' c)) }
+        Subtype.ext <| congrArg Subtype.val (map_add σ ⟨a.val, a.property⟩ ⟨b.val, b.property⟩)
+      map_smul' := fun c a ↦ Subtype.ext <| by
+        change (σ ⟨(c • a).val, _⟩).val = c • (σ ⟨a.val, a.property⟩).val
+        have h : (⟨(c • a).val, (c • a).property⟩ : N) =
+            (algebraMap K L' c) • ⟨a.val, a.property⟩ := Subtype.ext (by
+          change c • a.val = (algebraMap K L' c) • a.val
+          rw [IsScalarTower.algebraMap_smul])
+        rw [h, map_smul σ]
+        change (algebraMap K L' c) • (σ ⟨a.val, a.property⟩).val = c • (σ ⟨a.val, a.property⟩).val
+        rw [IsScalarTower.algebraMap_smul] }
   have hσK_D : σK ∈
       (Bsep.comap NF.toIntermediateField.val.toRingHom).decompositionSubgroup K := by
     rw [mem_decompositionSubgroup_iff]; intro z
-    exact (mem_decompositionSubgroup_iff _ _).mp hσ ⟨z.1, z.2⟩
+    exact (mem_decompositionSubgroup_iff _ _).mp hσ ⟨z.val, z.property⟩
   obtain ⟨τ, hτD, hτNF⟩ := exists_lift_decompositionSubgroup_of_finiteGalois Bsep NF hσK_D
-  have hτ_eq_σ : ∀ z : N, τ z.1 = (σ z).1 := fun z ↦ by
-    have h := congrArg Subtype.val (AlgEquiv.congr_fun hτNF ⟨z.1, z.2⟩)
-    exact (AlgEquiv.restrictNormalHom_apply NF.toIntermediateField τ ⟨z.1, z.2⟩).symm.trans h
+  have hτ_eq_σ : ∀ z : N, τ z.val = (σ z).val := fun z ↦ by
+    have h := congrArg Subtype.val (AlgEquiv.congr_fun hτNF ⟨z.val, z.property⟩)
+    exact (AlgEquiv.restrictNormalHom_apply NF.toIntermediateField τ ⟨z.val,
+        z.property⟩).symm.trans h
   have hτ_M : ∀ y ∈ M, τ y = y := by
     let eqF := (AlgHom.equalizer τ.toAlgHom
       (AlgHom.id K (SeparableClosure K))).toIntermediateField
@@ -449,10 +459,10 @@ private theorem valuation_comap_le_iff {F Ω : Type*} [Field F] [Field Ω]
       BΩ.valuation (f y) ≤ BΩ.valuation (f z) := by
   by_cases hz : z = 0
   · subst hz
-    rw [map_zero, map_zero, map_zero, le_zero_iff, le_zero_iff, Valuation.zero_iff,
+    rw [map_zero, map_zero, map_zero, nonpos_iff_eq_zero, nonpos_iff_eq_zero, Valuation.zero_iff,
       Valuation.zero_iff, map_eq_zero]
-  have hv1 := zero_lt_iff.mpr ((BΩ.comap f).valuation.ne_zero_iff.mpr hz)
-  have hv2 := zero_lt_iff.mpr (BΩ.valuation.ne_zero_iff.mpr ((map_ne_zero f).mpr hz))
+  have hv1 := pos_iff_ne_zero.mpr ((BΩ.comap f).valuation.ne_zero_iff.mpr hz)
+  have hv2 := pos_iff_ne_zero.mpr (BΩ.valuation.ne_zero_iff.mpr ((map_ne_zero f).mpr hz))
   rw [← div_le_one₀ hv1, ← div_le_one₀ hv2, ← map_div₀, ← map_div₀,
     valuation_le_one_iff, valuation_le_one_iff, mem_comap, map_div₀]
 
@@ -479,17 +489,17 @@ private theorem unique_ext_henselization_sup_immediate
   refine ⟨?_, ?_⟩
   · refine (extRamificationIndex_eq_one_iff_forall_exists_valuation_eq hBL'BM).mpr fun x ↦ ?_
     obtain ⟨N, _, _, hxN, hx_fix⟩ :=
-      exists_galois_fixedField_decompositionSubgroup_mem Kh hKh_eq L' x.2
+      exists_galois_fixedField_decompositionSubgroup_mem Kh hKh_eq L' x.property
     let BN : ValuationSubring N := Bsep.comap N.val.toRingHom
     have hBN : BN.comap (algebraMap L' N) = BL' := by ext y; rfl
     obtain ⟨a, ha⟩ := exists_valuation_eq_of_mem_fixedField_decompositionSubgroup BL' BN hBN
-      ⟨⟨x.1, hxN⟩, hx_fix⟩
+      ⟨⟨x.val, hxN⟩, hx_fix⟩
     refine ⟨a, ?_⟩
     rw [le_antisymm_iff, valuation_comap_le_iff Bsep M.val.toRingHom,
       valuation_comap_le_iff Bsep M.val.toRingHom]
     change Bsep.valuation (N.val.toRingHom (algebraMap L' N a)) ≤
-        Bsep.valuation (N.val.toRingHom ⟨x.1, hxN⟩) ∧
-      Bsep.valuation (N.val.toRingHom ⟨x.1, hxN⟩) ≤
+        Bsep.valuation (N.val.toRingHom ⟨x.val, hxN⟩) ∧
+      Bsep.valuation (N.val.toRingHom ⟨x.val, hxN⟩) ≤
         Bsep.valuation (N.val.toRingHom (algebraMap L' N a))
     rw [← valuation_comap_le_iff Bsep N.val.toRingHom,
       ← valuation_comap_le_iff Bsep N.val.toRingHom, ← le_antisymm_iff]
@@ -499,18 +509,18 @@ private theorem unique_ext_henselization_sup_immediate
     by_cases hx_max : (⟨x, hxBM⟩ : BM) ∈ maximalIdeal BM
     · exact ⟨0, by rw [map_zero, (residue_eq_zero_iff _).mpr hx_max]⟩
     obtain ⟨N, _, _, hxN, hx_fix⟩ :=
-      exists_galois_fixedField_decompositionSubgroup_mem Kh hKh_eq L' x.2
+      exists_galois_fixedField_decompositionSubgroup_mem Kh hKh_eq L' x.property
     let BN : ValuationSubring N := Bsep.comap N.val.toRingHom
     have hBN : BN.comap (algebraMap L' N) = BL' := by ext y; rfl
-    have hxBN_val : BN.valuation ⟨x.1, hxN⟩ = 1 :=
+    have hxBN_val : BN.valuation ⟨x.val, hxN⟩ = 1 :=
       le_antisymm ((BN.valuation_le_one_iff _).mpr hxBM) (not_lt.mp fun hlt ↦ hx_max <|
         coe_mem_nonunits_iff.mp <| (BM.mem_nonunits_iff).mpr <|
           (valuation_comap_lt_one_iff Bsep M.val.toRingHom).mpr <|
             (valuation_comap_lt_one_iff Bsep N.val.toRingHom).mp hlt)
     obtain ⟨a, ha_lt⟩ := exists_valuation_sub_lt_one_of_mem_fixedField_decompositionSubgroup
-      BL' BN hBN (xKd := ⟨⟨x.1, hxN⟩, hx_fix⟩) hxBN_val
+      BL' BN hBN (xKd := ⟨⟨x.val, hxN⟩, hx_fix⟩) hxBN_val
     have ha_BN : algebraMap L' N a ∈ BN := by
-      rw [show algebraMap L' N a = (algebraMap L' N a - ⟨x.1, hxN⟩) + ⟨x.1, hxN⟩ by ring]
+      rw [show algebraMap L' N a = (algebraMap L' N a - ⟨x.val, hxN⟩) + ⟨x.val, hxN⟩ by ring]
       exact BN.add_mem _ _ (BN.nonunits_subset ((BN.mem_nonunits_iff).mpr ha_lt)) hxBM
     refine ⟨residue BL' ⟨a, hBN ▸ ha_BN⟩, ?_⟩
     rw [residueFieldMap_residue, ← sub_eq_zero, ← RingHom.map_sub, residue_eq_zero_iff,
@@ -518,7 +528,7 @@ private theorem unique_ext_henselization_sup_immediate
     change (algebraMap L' M a - x : M) ∈ BM.nonunits
     rw [BM.mem_nonunits_iff, valuation_comap_lt_one_iff Bsep M.val.toRingHom]
     have h1 : M.val.toRingHom (algebraMap L' M a - x) =
-        N.val.toRingHom (algebraMap L' N a - ⟨x.1, hxN⟩) := by
+        N.val.toRingHom (algebraMap L' N a - ⟨x.val, hxN⟩) := by
       rw [map_sub, map_sub]; rfl
     rw [h1]
     exact (valuation_comap_lt_one_iff Bsep N.val.toRingHom).mp ha_lt
@@ -610,7 +620,7 @@ theorem ostrowski_lemma_of_unique_extension [FiniteDimensional K L] {A : Valuati
   have hABS : BS.comap (algebraMap K S) = A := comap_intermediateField hAB S
   have huniqS : ∀ B' : ValuationSubring S, B'.comap (algebraMap K S) = A → B' = BS := by
     intro B' hB'
-    obtain ⟨C, hC⟩ := B'.exists_comap_eq (L := L)
+    obtain ⟨C, hC⟩ := B'.exists_comap_eq (algebraMap S L)
     have hCA : C.comap (algebraMap K L) = A := by
       ext x; rw [mem_comap, IsScalarTower.algebraMap_apply K S L, ← mem_comap (A := C), hC,
         ← mem_comap, hB']

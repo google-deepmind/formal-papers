@@ -80,6 +80,12 @@ derivations and diderivations, and uniform operator-level finiteness.
   `Dialgebra.TensorDialgebra.exists_finset_algDiderivCoord_eq_zero`,
   `Dialgebra.TensorDialgebra.diderivation_eq_finsum_of_module_finite`: coordinate derivation and
   left-derivation theorems, diderivation basis decomposition, and uniform finite-support upgrades.
+
+## References
+
+* José Gregorio Rodríguez-Nieto, Olga Patricia Salazar-Díaz, Andrés Sarrazola-Alzate, Raúl
+  Velásquez, *On Derivations of Tensor Products of Perm Algebras and Associative Algebras*,
+  arXiv:2510.23613 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -702,7 +708,7 @@ theorem finsum_tmul_coordRight {I : Type*} (u : Module.Basis I R A)
       simpa only [Finsupp.linearCombination_apply, Finsupp.sum] using u.linearCombination_repr a
     have hmap := tmulLeft.map_finsum ha_supp
     simpa only [tmulLeft, LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply,
-      TensorProduct.mk_apply, LinearEquiv.coe_coe, ofTensor_tmul, tmul_smul, smul_tmul,
+      TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap, ofTensor_tmul, tmul_smul, smul_tmul,
       coordRight_tmul, ha_sum] using hmap.symm
   | add x y hx hy =>
     have hx_supp := hasFiniteSupport_tmul_left u (coordRight_support_finite u x)
@@ -774,7 +780,7 @@ theorem finsum_tmul_coordLeft {J : Type*} (b : Module.Basis J R P)
       simpa only [Finsupp.linearCombination_apply, Finsupp.sum] using b.linearCombination_repr p
     have hmap := tmulRight.map_finsum hp_supp
     simpa only [tmulRight, LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply,
-      LinearMap.flip_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe, ofTensor_tmul,
+      LinearMap.flip_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap, ofTensor_tmul,
       smul_tmul, tmul_smul, coordLeft_tmul, hp_sum] using hmap.symm
   | add x y hx hy =>
     have hx_supp := hasFiniteSupport_tmul_right b (coordLeft_support_finite b x)

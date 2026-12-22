@@ -11,6 +11,7 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.LSeries.Deriv
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.LSeries.Nonvanishing
+import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 
 /-!
 # Explicit Stechkin–`Rat2` Zero-Free Region for `riemannZeta`
@@ -146,13 +147,16 @@ private lemma summable_rat2_dirichlet {σ δ : ℝ} (hσ : 1 < σ) (hδ : 0 ≤ 
           Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (Real.log_natCast_nonneg n), hre1']
       rw [hre1, hre2]; ring_nf; exact le_rfl
 
+private noncomputable abbrev zetaZeroMult (ρ : ℂ) : ℕ :=
+  (MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ ρ).toNat
+
 private lemma deriv_logDeriv_riemannZeta_eq {s : ℂ} (hs : 1 < s.re) :
     deriv (logDeriv riemannZeta) s =
       ((s - 1) ^ 2)⁻¹ - deriv Complex.digamma (s / 2 + 1) / 4 -
-        ∑' ρ : zetaZeroSupport, (zetaZeroMult ρ : ℂ) / (s - (ρ : ℂ)) ^ 2 := by
+        ∑' ρ : zetaZeroSupport, (zetaZeroMult (ρ : ℂ) : ℂ) / (s - (ρ : ℂ)) ^ 2 := by
   have hs1 : s ≠ 1 := fun h ↦ by rw [h] at hs; simp at hs
   have hxi : TauCeti.LFunctions.zetaEntireCompletion s ≠ 0 :=
-    zetaEntireCompletion_ne_zero_of_one_le_re hs.le
+    TauCeti.LFunctions.zetaEntireCompletion_ne_zero_of_one_le_re hs.le
   have hev : logDeriv riemannZeta =ᶠ[𝓝 s] fun z : ℂ ↦
       -((z - 1)⁻¹) - Complex.digamma (z / 2 + 1) / 2 + (Real.log Real.pi : ℂ) / 2 +
         logDeriv TauCeti.LFunctions.zetaEntireCompletion z := by
@@ -161,7 +165,7 @@ private lemma deriv_logDeriv_riemannZeta_eq {s : ℂ} (hs : 1 < s.re) :
     have hz1 : z ≠ 1 := fun h ↦ by rw [h] at hz; simp at hz
     have hζ : riemannZeta z ≠ 0 := riemannZeta_ne_zero_of_one_le_re hz.le
     have hξz : TauCeti.LFunctions.zetaEntireCompletion z ≠ 0 :=
-      zetaEntireCompletion_ne_zero_of_one_le_re hz.le
+      TauCeti.LFunctions.zetaEntireCompletion_ne_zero_of_one_le_re hz.le
     rw [logDeriv_riemannZeta_eq_of_re_pos hz0 hz1 hζ, ← logDeriv_zetaEntireCompletion_eq hξz]
     have hshift : Complex.digamma (z / 2 + 1) = Complex.digamma (z / 2) + (z / 2)⁻¹ := by
       rw [Complex.digamma_apply_add_one]
@@ -175,7 +179,7 @@ private lemma deriv_logDeriv_riemannZeta_eq {s : ℂ} (hs : 1 < s.re) :
     have hsub : s - 1 ≠ 0 := sub_ne_zero.mpr hs1
     exact (((hasDerivAt_id' s).sub_const 1).inv hsub).neg.congr_deriv (by ring)
   have hd_dig_at : DifferentiableAt ℂ Complex.digamma (s / 2 + 1) :=
-    differentiableAt_digamma_of_re_pos (by simp; linarith)
+    (Complex.analyticOnNhd_digamma_re_pos _ (by simp; linarith)).differentiableAt
   have hd2 : HasDerivAt (fun z : ℂ ↦ Complex.digamma (z / 2 + 1) / 2)
       (deriv Complex.digamma (s / 2 + 1) / 4) s := by
     have hlin : HasDerivAt (fun z : ℂ ↦ z / 2 + 1) (1 / 2 : ℂ) s := by
@@ -196,13 +200,15 @@ private lemma deriv_logDeriv_riemannZeta_eq {s : ℂ} (hs : 1 < s.re) :
 
 private lemma summable_zetaZeroMult_mul_g2 {σ t δ : ℝ} (hσ : 1 < σ) :
     Summable (fun ρ : zetaZeroSupport ↦
-      (zetaZeroMult ρ : ℝ) * g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ) := by
+      (zetaZeroMult (ρ : ℂ) : ℝ) * g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ) := by
   set s : ℂ := (σ : ℂ) + (t : ℂ) * I
   have hsre : 1 < s.re := by simp [s, hσ]
   have h1 := summable_zetaZeroMult_mul_re_inv_sub hsre
   have h2 := (Complex.reCLM.summable (summable_zetaZeroMult_div_sub_sq (w := s))).mul_left δ
   refine (h1.add h2).congr fun ρ ↦ ?_
-  have hρ := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+  have hρ := Set.mem_Ioo.mp
+    (TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+      (mem_zetaZeroSupport_iff.mp ρ.property))
   have ha : 0 < σ - (ρ : ℂ).re := by linarith
   have hsρ : s - (ρ : ℂ) = ((σ - (ρ : ℂ).re : ℝ) : ℂ) + ((t - (ρ : ℂ).im : ℝ) : ℂ) * I := by
     apply Complex.ext <;> simp [s]
@@ -219,7 +225,7 @@ private lemma rat2Zeta_hadamard {σ t δ : ℝ} (hσ : 1 < σ) :
         ((Complex.digamma (((σ : ℂ) + (t : ℂ) * I) / 2 + 1)).re / 2 - Real.log Real.pi / 2 -
           δ * (deriv Complex.digamma (((σ : ℂ) + (t : ℂ) * I) / 2 + 1)).re / 4) -
         ∑' ρ : zetaZeroSupport,
-          (zetaZeroMult ρ : ℝ) * g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ := by
+          (zetaZeroMult (ρ : ℂ) : ℝ) * g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ := by
   set s : ℂ := (σ : ℂ) + (t : ℂ) * I
   have hsre : 1 < s.re := by simp [s, hσ]
   have h1 := neg_re_logDeriv_riemannZeta_eq hsre
@@ -240,16 +246,18 @@ private lemma rat2Zeta_hadamard {σ t δ : ℝ} (hσ : 1 < σ) :
     have hg := re_inv_add_delta_inv_sq_eq_g2 (a := σ - 1) (u := t) (δ := δ) (by linarith)
     rw [← hs1] at hg
     simpa [add_re, mul_re] using hg
-  have hsum_eq : (∑' ρ : zetaZeroSupport, (zetaZeroMult ρ : ℝ) * ((s - (ρ : ℂ))⁻¹).re) +
-      δ * ∑' ρ : zetaZeroSupport, ((zetaZeroMult ρ : ℂ) / (s - (ρ : ℂ)) ^ 2).re =
+  have hsum_eq : (∑' ρ : zetaZeroSupport, (zetaZeroMult (ρ : ℂ) : ℝ) * ((s - (ρ : ℂ))⁻¹).re) +
+      δ * ∑' ρ : zetaZeroSupport, ((zetaZeroMult (ρ : ℂ) : ℂ) / (s - (ρ : ℂ)) ^ 2).re =
       ∑' ρ : zetaZeroSupport,
-        (zetaZeroMult ρ : ℝ) * g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ := by
+        (zetaZeroMult (ρ : ℂ) : ℝ) * g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ := by
     have hs2 : Summable
-        (fun ρ : zetaZeroSupport ↦ ((zetaZeroMult ρ : ℂ) / (s - (ρ : ℂ)) ^ 2).re) :=
+        (fun ρ : zetaZeroSupport ↦ ((zetaZeroMult (ρ : ℂ) : ℂ) / (s - (ρ : ℂ)) ^ 2).re) :=
       Complex.reCLM.summable (summable_zetaZeroMult_div_sub_sq (w := s))
     rw [← tsum_mul_left, ← (summable_zetaZeroMult_mul_re_inv_sub hsre).tsum_add (hs2.mul_left δ)]
     congr 1; funext ρ
-    have hρ := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+    have hρ := Set.mem_Ioo.mp
+      (TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+        (mem_zetaZeroSupport_iff.mp ρ.property))
     have hsρ : s - (ρ : ℂ) = ((σ - (ρ : ℂ).re : ℝ) : ℂ) + ((t - (ρ : ℂ).im : ℝ) : ℂ) * I := by
       apply Complex.ext <;> simp [s]
     have hg := re_inv_add_delta_inv_sq_eq_g2 (a := σ - (ρ : ℂ).re) (u := t - (ρ : ℂ).im)
@@ -264,27 +272,35 @@ private lemma rat2Zeta_hadamard {σ t δ : ℝ} (hσ : 1 < σ) :
 private noncomputable def critReflEquiv : zetaZeroSupport ≃ zetaZeroSupport where
   toFun ρ := ⟨1 - conj (ρ : ℂ), by
     rw [mem_zetaZeroSupport_iff, TauCeti.LFunctions.zetaEntireCompletion_one_sub,
-      zetaEntireCompletion_conj, mem_zetaZeroSupport_iff.mp ρ.2, _root_.map_zero]⟩
+      TauCeti.LFunctions.zetaEntireCompletion_conj, mem_zetaZeroSupport_iff.mp ρ.property,
+      _root_.map_zero]⟩
   invFun ρ := ⟨1 - conj (ρ : ℂ), by
     rw [mem_zetaZeroSupport_iff, TauCeti.LFunctions.zetaEntireCompletion_one_sub,
-      zetaEntireCompletion_conj, mem_zetaZeroSupport_iff.mp ρ.2, _root_.map_zero]⟩
+      TauCeti.LFunctions.zetaEntireCompletion_conj, mem_zetaZeroSupport_iff.mp ρ.property,
+      _root_.map_zero]⟩
   left_inv ρ := Subtype.ext (by simp)
   right_inv ρ := Subtype.ext (by simp)
 
 private lemma zetaZeroMult_critRefl (ρ : zetaZeroSupport) :
-    zetaZeroMult (critReflEquiv ρ) = zetaZeroMult ρ := by
-  have h1 := zetaZeroMult_one_sub (conjEquivZetaZeros ρ)
-  have h2 := zetaZeroMult_conj ρ
-  exact h1.trans h2
+    zetaZeroMult (critReflEquiv ρ) = zetaZeroMult (ρ : ℂ) := by
+  have h1 :=
+    TauCeti.LFunctions.riemannZetaData_hasFunctionalEquation.divisor_entireCompletion_one_sub
+      TauCeti.LFunctions.riemannZetaData_hasMeromorphicContinuation (conj (ρ : ℂ))
+  have h2 :=
+    TauCeti.LFunctions.riemannZetaData_hasMeromorphicContinuation.divisor_dual_entireCompletion_conj
+      (ρ : ℂ)
+  rw [TauCeti.LFunctions.riemannZetaData_dual,
+    TauCeti.LFunctions.riemannZetaData_entireCompletion] at h1 h2
+  exact congrArg Int.toNat (h1.trans h2)
 
 private lemma rat2_zeroSum_stechkin_nonneg {σ₀ δ t : ℝ} (hσ₀ : 1 < σ₀) (hδ : 0 < δ) :
     let σ := σ₀ + δ
     let σ₁' := (1 + Real.sqrt (1 + 4 * σ₀ ^ 2)) / 2 + δ
     let κ := 1 / Real.sqrt 5
     0 ≤ (∑' ρ : zetaZeroSupport,
-          (zetaZeroMult ρ : ℝ) * g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ) -
+          (zetaZeroMult (ρ : ℂ) : ℝ) * g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ) -
         κ * ∑' ρ : zetaZeroSupport,
-          (zetaZeroMult ρ : ℝ) * g2 (σ₁' - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ := by
+          (zetaZeroMult (ρ : ℂ) : ℝ) * g2 (σ₁' - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ := by
   intro σ σ₁' κ
   have hσ : 1 < σ := by dsimp [σ]; linarith
   have hσ₁' : 1 < σ₁' := by
@@ -292,23 +308,23 @@ private lemma rat2_zeroSum_stechkin_nonneg {σ₀ δ t : ℝ} (hσ₀ : 1 < σ�
     have : 1 < Real.sqrt (1 + 4 * σ₀ ^ 2) := by rw [Real.lt_sqrt (by norm_num)]; nlinarith
     linarith
   let F : zetaZeroSupport → ℝ := fun ρ ↦
-    (zetaZeroMult ρ : ℝ) * (g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ -
+    (zetaZeroMult (ρ : ℂ) : ℝ) * (g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ -
       κ * g2 (σ₁' - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ)
   have hsumF : Summable F := by
     have h1 := summable_zetaZeroMult_mul_g2 (t := t) (δ := δ) hσ
     have h2 := (summable_zetaZeroMult_mul_g2 (t := t) (δ := δ) hσ₁').mul_left κ
     exact (h1.sub h2).congr fun ρ ↦ by dsimp [F]; ring
   have hF_eq : (∑' ρ : zetaZeroSupport,
-        (zetaZeroMult ρ : ℝ) * g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ) -
+        (zetaZeroMult (ρ : ℂ) : ℝ) * g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ) -
       κ * ∑' ρ : zetaZeroSupport,
-        (zetaZeroMult ρ : ℝ) * g2 (σ₁' - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ =
+        (zetaZeroMult (ρ : ℂ) : ℝ) * g2 (σ₁' - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ =
       (1 / 2 : ℝ) * ∑' ρ : zetaZeroSupport, (F ρ + F (critReflEquiv ρ)) := by
     have h1 := summable_zetaZeroMult_mul_g2 (t := t) (δ := δ) hσ
     have h2 := (summable_zetaZeroMult_mul_g2 (t := t) (δ := δ) hσ₁').mul_left κ
     rw [← tsum_mul_left, ← h1.tsum_sub h2]
     have hcongr : ∑' ρ : zetaZeroSupport,
-          ((zetaZeroMult ρ : ℝ) * g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ -
-            κ * ((zetaZeroMult ρ : ℝ) * g2 (σ₁' - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ)) =
+          ((zetaZeroMult (ρ : ℂ) : ℝ) * g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ -
+            κ * ((zetaZeroMult (ρ : ℂ) : ℝ) * g2 (σ₁' - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ)) =
         ∑' ρ : zetaZeroSupport, F ρ := by
       congr 1; funext ρ; dsimp [F]; ring
     rw [hcongr]
@@ -318,7 +334,9 @@ private lemma rat2_zeroSum_stechkin_nonneg {σ₀ δ t : ℝ} (hσ₀ : 1 < σ�
     ring
   rw [hF_eq]
   refine mul_nonneg (by norm_num) (tsum_nonneg fun ρ ↦ ?_)
-  have hρ := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+  have hρ := Set.mem_Ioo.mp
+    (TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+      (mem_zetaZeroSupport_iff.mp ρ.property))
   have hpair := stechkin_g2_pair (u := t - (ρ : ℂ).im) hσ₀ hδ hρ.1 hρ.2
   have hre_ref : (critReflEquiv ρ : ℂ).re = 1 - (ρ : ℂ).re := by simp [critReflEquiv]
   have him_ref : (critReflEquiv ρ : ℂ).im = (ρ : ℂ).im := by simp [critReflEquiv]
@@ -328,13 +346,13 @@ private lemma rat2_zeroSum_stechkin_nonneg {σ₀ δ t : ℝ} (hσ₀ : 1 < σ�
   have hrew2 : σ₁' - (1 - (ρ : ℂ).re) =
       (1 + Real.sqrt (1 + 4 * σ₀ ^ 2)) / 2 + δ - 1 + (ρ : ℂ).re := by dsimp [σ₁']; ring
   rw [hrew1, hrew2]
-  have hdiff : (zetaZeroMult ρ : ℝ) *
+  have hdiff : (zetaZeroMult (ρ : ℂ) : ℝ) *
         (g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ - κ * g2 (σ₁' - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ) +
-      (zetaZeroMult ρ : ℝ) *
+      (zetaZeroMult (ρ : ℂ) : ℝ) *
         (g2 (σ₀ + δ - 1 + (ρ : ℂ).re) (t - (ρ : ℂ).im) δ -
           κ * g2 ((1 + Real.sqrt (1 + 4 * σ₀ ^ 2)) / 2 + δ - 1 + (ρ : ℂ).re)
             (t - (ρ : ℂ).im) δ) =
-      (zetaZeroMult ρ : ℝ) *
+      (zetaZeroMult (ρ : ℂ) : ℝ) *
         ((g2 (σ₀ + δ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ +
             g2 (σ₀ + δ - 1 + (ρ : ℂ).re) (t - (ρ : ℂ).im) δ) -
           κ * (g2 ((1 + Real.sqrt (1 + 4 * σ₀ ^ 2)) / 2 + δ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ +
@@ -352,9 +370,9 @@ private lemma rat2_zeroSum_stechkin_ge_single {σ₀ δ : ℝ} (hσ₀ : 1 < σ�
     g2 (σ - (ρ₀ : ℂ).re) 0 δ + g2 (σ - 1 + (ρ₀ : ℂ).re) 0 δ -
         κ * (g2 (σ₁' - (ρ₀ : ℂ).re) 0 δ + g2 (σ₁' - 1 + (ρ₀ : ℂ).re) 0 δ) ≤
       (∑' ρ : zetaZeroSupport,
-          (zetaZeroMult ρ : ℝ) * g2 (σ - (ρ : ℂ).re) ((ρ₀ : ℂ).im - (ρ : ℂ).im) δ) -
+          (zetaZeroMult (ρ : ℂ) : ℝ) * g2 (σ - (ρ : ℂ).re) ((ρ₀ : ℂ).im - (ρ : ℂ).im) δ) -
         κ * ∑' ρ : zetaZeroSupport,
-          (zetaZeroMult ρ : ℝ) * g2 (σ₁' - (ρ : ℂ).re) ((ρ₀ : ℂ).im - (ρ : ℂ).im) δ := by
+          (zetaZeroMult (ρ : ℂ) : ℝ) * g2 (σ₁' - (ρ : ℂ).re) ((ρ₀ : ℂ).im - (ρ : ℂ).im) δ := by
   classical
   intro σ σ₁' κ
   have hσ : 1 < σ := by dsimp [σ]; linarith
@@ -364,7 +382,7 @@ private lemma rat2_zeroSum_stechkin_ge_single {σ₀ δ : ℝ} (hσ₀ : 1 < σ�
     linarith
   set t : ℝ := (ρ₀ : ℂ).im
   let F : zetaZeroSupport → ℝ := fun ρ ↦
-    (zetaZeroMult ρ : ℝ) * (g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ -
+    (zetaZeroMult (ρ : ℂ) : ℝ) * (g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ -
       κ * g2 (σ₁' - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ)
   have hsumF : Summable F := by
     have h1 := summable_zetaZeroMult_mul_g2 (t := t) (δ := δ) hσ
@@ -374,18 +392,21 @@ private lemma rat2_zeroSum_stechkin_ge_single {σ₀ δ : ℝ} (hσ₀ : 1 < σ�
     hsumF.comp_injective critReflEquiv.injective
   have hpair_nonneg : ∀ ρ : zetaZeroSupport, 0 ≤ F ρ + F (critReflEquiv ρ) := by
     intro ρ
-    have hρ := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+    have hρ := Set.mem_Ioo.mp
+      (TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+        (mem_zetaZeroSupport_iff.mp ρ.property))
     have hpair := stechkin_g2_pair (u := t - (ρ : ℂ).im) hσ₀ hδ hρ.1 hρ.2
     have hre_ref : (critReflEquiv ρ : ℂ).re = 1 - (ρ : ℂ).re := by simp [critReflEquiv]
     have him_ref : (critReflEquiv ρ : ℂ).im = (ρ : ℂ).im := by simp [critReflEquiv]
     dsimp [F]
     rw [zetaZeroMult_critRefl, hre_ref, him_ref]
-    have hdiff : (zetaZeroMult ρ : ℝ) *
-          (g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ - κ * g2 (σ₁' - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ) +
-        (zetaZeroMult ρ : ℝ) *
+    have hdiff : (zetaZeroMult (ρ : ℂ) : ℝ) *
+          (g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ -
+            κ * g2 (σ₁' - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ) +
+        (zetaZeroMult (ρ : ℂ) : ℝ) *
           (g2 (σ - (1 - (ρ : ℂ).re)) (t - (ρ : ℂ).im) δ -
             κ * g2 (σ₁' - (1 - (ρ : ℂ).re)) (t - (ρ : ℂ).im) δ) =
-        (zetaZeroMult ρ : ℝ) *
+        (zetaZeroMult (ρ : ℂ) : ℝ) *
           ((g2 (σ₀ + δ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ +
               g2 (σ₀ + δ - 1 + (ρ : ℂ).re) (t - (ρ : ℂ).im) δ) -
             κ * (g2 ((1 + Real.sqrt (1 + 4 * σ₀ ^ 2)) / 2 + δ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ +
@@ -407,25 +428,34 @@ private lemma rat2_zeroSum_stechkin_ge_single {σ₀ δ : ℝ} (hσ₀ : 1 < σ�
   have hinv : critReflEquiv (critReflEquiv ρ₀) = ρ₀ := critReflEquiv.left_inv ρ₀
   rw [Finset.sum_pair hne, hinv] at hsub
   have hF_eq : (∑' ρ : zetaZeroSupport,
-        (zetaZeroMult ρ : ℝ) * g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ) -
+        (zetaZeroMult (ρ : ℂ) : ℝ) * g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ) -
       κ * ∑' ρ : zetaZeroSupport,
-        (zetaZeroMult ρ : ℝ) * g2 (σ₁' - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ =
+        (zetaZeroMult (ρ : ℂ) : ℝ) * g2 (σ₁' - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ =
       (1 / 2 : ℝ) * ∑' ρ : zetaZeroSupport, (F ρ + F (critReflEquiv ρ)) := by
     have h1 := summable_zetaZeroMult_mul_g2 (t := t) (δ := δ) hσ
     have h2 := (summable_zetaZeroMult_mul_g2 (t := t) (δ := δ) hσ₁').mul_left κ
     rw [← tsum_mul_left, ← h1.tsum_sub h2]
     have hcongr : ∑' ρ : zetaZeroSupport,
-          ((zetaZeroMult ρ : ℝ) * g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ -
-            κ * ((zetaZeroMult ρ : ℝ) * g2 (σ₁' - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ)) =
+          ((zetaZeroMult (ρ : ℂ) : ℝ) * g2 (σ - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ -
+            κ * ((zetaZeroMult (ρ : ℂ) : ℝ) * g2 (σ₁' - (ρ : ℂ).re) (t - (ρ : ℂ).im) δ)) =
         ∑' ρ : zetaZeroSupport, F ρ := by
       congr 1; funext ρ; dsimp [F]; ring
     rw [hcongr, hsumF.tsum_add hsum_ref, critReflEquiv.tsum_eq F]
     ring
   rw [hF_eq]
-  have hmult : (1 : ℝ) ≤ (zetaZeroMult ρ₀ : ℝ) := by
-    have hpos : 0 < zetaZeroMult ρ₀ := zetaZeroMult_pos_iff.mpr (mem_zetaZeroSupport_iff.mp ρ₀.2)
+  have hmult : (1 : ℝ) ≤ (zetaZeroMult (ρ₀ : ℂ) : ℝ) := by
+    have hnn : 0 ≤ MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ
+        (ρ₀ : ℂ) :=
+      MeromorphicOn.AnalyticOnNhd.divisor_nonneg
+        (fun z _ ↦ TauCeti.LFunctions.differentiable_zetaEntireCompletion.analyticAt z) (ρ₀ : ℂ)
+    have hne : MeromorphicOn.divisor TauCeti.LFunctions.zetaEntireCompletion Set.univ
+        (ρ₀ : ℂ) ≠ 0 :=
+      Function.mem_support.mp ρ₀.property
+    have hpos : 0 < zetaZeroMult (ρ₀ : ℂ) := by
+      dsimp [zetaZeroMult]
+      omega
     exact_mod_cast hpos
-  have hval : F ρ₀ + F (critReflEquiv ρ₀) = (zetaZeroMult ρ₀ : ℝ) *
+  have hval : F ρ₀ + F (critReflEquiv ρ₀) = (zetaZeroMult (ρ₀ : ℂ) : ℝ) *
       (g2 (σ - (ρ₀ : ℂ).re) 0 δ + g2 (σ - 1 + (ρ₀ : ℂ).re) 0 δ -
         κ * (g2 (σ₁' - (ρ₀ : ℂ).re) 0 δ + g2 (σ₁' - 1 + (ρ₀ : ℂ).re) 0 δ)) := by
     have hre_ref : (critReflEquiv ρ₀ : ℂ).re = 1 - (ρ₀ : ℂ).re := by simp [critReflEquiv]
@@ -437,7 +467,9 @@ private lemma rat2_zeroSum_stechkin_ge_single {σ₀ δ : ℝ} (hσ₀ : 1 < σ�
     rw [h1, h2]; ring
   have hnn : 0 ≤ g2 (σ - (ρ₀ : ℂ).re) 0 δ + g2 (σ - 1 + (ρ₀ : ℂ).re) 0 δ -
       κ * (g2 (σ₁' - (ρ₀ : ℂ).re) 0 δ + g2 (σ₁' - 1 + (ρ₀ : ℂ).re) 0 δ) := by
-    have hρ₀ := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ₀.2)
+    have hρ₀ := Set.mem_Ioo.mp
+      (TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+        (mem_zetaZeroSupport_iff.mp ρ₀.property))
     have hst := stechkin_g2_pair (u := 0) hσ₀ hδ hρ₀.1 hρ₀.2
     have h1 : σ - (ρ₀ : ℂ).re = σ₀ + δ - (ρ₀ : ℂ).re := rfl
     have h2 : σ - 1 + (ρ₀ : ℂ).re = σ₀ + δ - 1 + (ρ₀ : ℂ).re := rfl
@@ -468,7 +500,8 @@ private lemma norm_deriv_digamma_sub_asymp_le {z : ℂ} (hz : 3 / 2 ≤ z.re) :
       linarith
     have hw_pos : 0 < w.re := by linarith
     have hw0 : w ≠ 0 := fun h ↦ by rw [h] at hw_pos; simp at hw_pos
-    have hdig : DifferentiableAt ℂ Complex.digamma w := differentiableAt_digamma_of_re_pos hw_pos
+    have hdig : DifferentiableAt ℂ Complex.digamma w :=
+      (Complex.analyticOnNhd_digamma_re_pos _ hw_pos).differentiableAt
     have hlog : DifferentiableAt ℂ Complex.log w :=
       Complex.differentiableAt_log (Complex.mem_slitPlane_iff.mpr (Or.inl hw_pos))
     have h1 : DifferentiableAt ℂ (fun x : ℂ ↦ (2 * x)⁻¹) w :=
@@ -499,7 +532,8 @@ private lemma norm_deriv_digamma_sub_asymp_le {z : ℂ} (hz : 3 / 2 ≤ z.re) :
   simp only [div_one] at hcauchy
   have hz0 : z ≠ 0 := fun h ↦ by rw [h] at hz; simp at hz; norm_num at hz
   have hzpos : 0 < z.re := by linarith
-  have hdig : DifferentiableAt ℂ Complex.digamma z := differentiableAt_digamma_of_re_pos hzpos
+  have hdig : DifferentiableAt ℂ Complex.digamma z :=
+    (Complex.analyticOnNhd_digamma_re_pos _ hzpos).differentiableAt
   have hd_log : HasDerivAt Complex.log z⁻¹ z :=
     Complex.hasDerivAt_log (Complex.mem_slitPlane_iff.mpr (Or.inl hzpos))
   have hd_1 : HasDerivAt (fun x : ℂ ↦ (2 * x)⁻¹) (-(2 * z ^ 2)⁻¹) z := by
@@ -531,7 +565,7 @@ private lemma re_deriv_digamma_real_bounds {x : ℝ} (hx : 3 / 2 ≤ x) :
     have hd1 : HasDerivAt (fun w : ℂ ↦ Complex.digamma (w + 1))
         (deriv Complex.digamma ((x + 1 : ℝ) : ℂ)) (x : ℂ) := by
       have hdig : DifferentiableAt ℂ Complex.digamma ((x : ℂ) + 1) :=
-        differentiableAt_digamma_of_re_pos (by simp; linarith)
+        (Complex.analyticOnNhd_digamma_re_pos _ (by simp; linarith)).differentiableAt
       have hcast : ((x : ℂ) + 1) = ((x + 1 : ℝ) : ℂ) := by push_cast; ring
       have hc := hdig.hasDerivAt.comp (x : ℂ) ((hasDerivAt_id' (x : ℂ)).add_const 1)
       rw [mul_one, hcast] at hc
@@ -1087,7 +1121,9 @@ theorem zeroFreeRegion_rosserSchoenfeld (ρ : zetaZeroSupport) (hγ : 2000 ≤ |
   set γ : ℝ := (ρ : ℂ).im
   set η : ℝ := 1 - β
   have hρ_strip :=
-    re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+    Set.mem_Ioo.mp
+      (TauCeti.LFunctions.re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+        (mem_zetaZeroSupport_iff.mp ρ.property))
   have hη_pos : 0 < η := by dsimp [η, β]; linarith [hρ_strip.2]
   have hlogγ_gt : 7.6 < Real.log |γ| := by
     have h2 : 0.6931471803 < Real.log 2 := Real.log_two_gt_d9
@@ -1168,9 +1204,11 @@ theorem zeroFreeRegion_rosserSchoenfeld (ρ : zetaZeroSupport) (hγ : 2000 ≤ |
     have hFk : ∀ k : ℕ, 1 ≤ k →
         F k ≤ ((1 - κ) / 2) * Real.log ((k : ℝ) * |γ| / (2 * Real.pi)) + 0.002 -
           ((∑' ρ' : zetaZeroSupport,
-              (zetaZeroMult ρ' : ℝ) * g2 (σ - (ρ' : ℂ).re) ((k : ℝ) * γ - (ρ' : ℂ).im) δ) -
+              (zetaZeroMult (ρ' : ℂ) : ℝ) *
+                g2 (σ - (ρ' : ℂ).re) ((k : ℝ) * γ - (ρ' : ℂ).im) δ) -
             κ * ∑' ρ' : zetaZeroSupport,
-              (zetaZeroMult ρ' : ℝ) * g2 (σ₁' - (ρ' : ℂ).re) ((k : ℝ) * γ - (ρ' : ℂ).im) δ) := by
+              (zetaZeroMult (ρ' : ℂ) : ℝ) *
+                g2 (σ₁' - (ρ' : ℂ).re) ((k : ℝ) * γ - (ρ' : ℂ).im) δ) := by
       intro k hk
       dsimp [F]
       have hcast : (k : ℂ) * (γ : ℂ) = (((k : ℝ) * γ : ℝ) : ℂ) := by push_cast; ring

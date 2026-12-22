@@ -319,18 +319,18 @@ theorem hasInfiniteUlamHarrisRay_iff_forall_ulamHarrisGenSize_pos (ω : List ℕ
   · intro hsurv
     let Surv := {K : List ℕ → ℕ // ∀ n : ℕ, 0 < ulamHarrisGenSize K n}
     let step : Surv → ℕ × Surv := fun x ↦
-      let h := exists_lt_root_forall_ulamHarrisGenSize_pos x.2
+      let h := exists_lt_root_forall_ulamHarrisGenSize_pos x.property
       (Classical.choose h,
-        ⟨ulamHarrisShift [Classical.choose h] x.1, (Classical.choose_spec h).2⟩)
+        ⟨ulamHarrisShift [Classical.choose h] x.val, (Classical.choose_spec h).2⟩)
     let state : ℕ → Surv := fun k ↦ (Prod.snd ∘ step)^[k] ⟨ω, hsurv⟩
     let s : ℕ → ℕ := fun k ↦ (step (state k)).1
-    have hstep_lt : ∀ x : Surv, (step x).1 < x.1 [] :=
-      fun x ↦ (Classical.choose_spec (exists_lt_root_forall_ulamHarrisGenSize_pos x.2)).1
-    have hstep_snd : ∀ x : Surv, (step x).2.1 = ulamHarrisShift [(step x).1] x.1 :=
+    have hstep_lt : ∀ x : Surv, (step x).1 < x.val [] :=
+      fun x ↦ (Classical.choose_spec (exists_lt_root_forall_ulamHarrisGenSize_pos x.property)).1
+    have hstep_snd : ∀ x : Surv, (step x).2.val = ulamHarrisShift [(step x).1] x.val :=
       fun _ ↦ rfl
     have halive_state : ∀ (n : ℕ) (x : Surv),
         List.ofFn (fun i : Fin n ↦ (step ((Prod.snd ∘ step)^[i] x)).1) ∈
-          ulamHarrisAliveSet x.1 := by
+          ulamHarrisAliveSet x.val := by
       intro n
       induction n with
       | zero => exact fun _ ↦ nil_mem_ulamHarrisAliveSet _

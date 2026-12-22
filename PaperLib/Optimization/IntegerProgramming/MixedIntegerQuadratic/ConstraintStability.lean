@@ -3,9 +3,11 @@ module
 public import PaperLib.Dynamics.HybridSystem.BasicCondition
 public import PaperLib.Optimization.IntegerProgramming.MixedIntegerQuadratic.Defs
 
-import PaperLib.Optimization.Convex.PolyhedralErrorBound
-import PaperLib.Optimization.IntegerProgramming.IntegerHull.MinkowskiWeyl
+import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
+import PaperLib.Optimization.IntegerProgramming.IntegerHull.MinkowskiWeyl
+import TauCeti.Geometry.Convex.Cone.FiniteDuality
+import TauCeti.Geometry.Convex.Cone.Relations
 
 /-!
 # Uniform Hoffman Error Bounds and Parametric MIQP Constraint Stability
@@ -84,6 +86,11 @@ All main declarations live in `namespace PaperLib.Optimization`:
   `exists_isRational_not_isContinuousSetValuedOn_fin_two`,
   `exists_isContinuousSetValuedOn_projEqDom_nontrivial_fin_two`: `Fin 2` sharpness counterexample
   and nontriviality witness.
+
+## References
+
+* Luke Fina, Christopher Petersen, *A Hybrid Perspective on Suboptimal Mixed-Integer Quadratic
+  Programming*, arXiv:2507.02772 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,13 +115,13 @@ private lemma norm_ofLp_le_norm {ι : Type*} [Fintype ι] (x : EuclideanSpace �
 
 private lemma exists_norm_sum_smul_ge_of_linearIndependent {E κ : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (J : Finset κ) (a : κ → E) (hJ : LinearIndependent ℝ (fun j : J ↦ a j.1)) :
+    (J : Finset κ) (a : κ → E) (hJ : LinearIndependent ℝ (fun j : J ↦ a j.val)) :
     ∃ c > 0, ∀ μ : κ → ℝ, Real.sqrt (∑ j ∈ J, (μ j) ^ 2) ≤ c * ‖∑ j ∈ J, μ j • a j‖ := by
   classical
   by_cases hne : J.Nonempty
   · have : Nonempty J := hne.to_subtype
     let T : EuclideanSpace ℝ J →L[ℝ] E := LinearMap.toContinuousLinearMap
-      { toFun := fun w ↦ ∑ j : J, w j • a j.1
+      { toFun := fun w ↦ ∑ j : J, w j • a j.val
         map_add' := fun _ _ ↦ by simp only [PiLp.add_apply, add_smul, Finset.sum_add_distrib]
         map_smul' := fun _ _ ↦ by
           simp only [PiLp.smul_apply, smul_eq_mul, RingHom.id_apply, mul_smul, Finset.smul_sum] }
@@ -131,7 +138,7 @@ private lemma exists_norm_sum_smul_ge_of_linearIndependent {E κ : Type*}
       rw [Metric.mem_sphere, hw0, dist_zero_right, norm_zero] at hw₀_mem
       norm_num at hw₀_mem
     refine ⟨‖T w₀‖⁻¹, inv_pos.mpr hδ_pos, fun μ ↦ ?_⟩
-    let w : EuclideanSpace ℝ J := (WithLp.equiv 2 (J → ℝ)).symm fun j : J ↦ μ j.1
+    let w : EuclideanSpace ℝ J := (WithLp.equiv 2 (J → ℝ)).symm fun j : J ↦ μ j.val
     have hw_norm : ‖w‖ = Real.sqrt (∑ j ∈ J, (μ j) ^ 2) := by
       rw [EuclideanSpace.norm_eq, ← Finset.sum_coe_sort J fun j ↦ (μ j) ^ 2]
       exact congrArg Real.sqrt <|
@@ -154,6 +161,96 @@ private lemma exists_norm_sum_smul_ge_of_linearIndependent {E κ : Type*}
   · rw [Finset.not_nonempty_iff_eq_empty] at hne
     exact ⟨1, zero_lt_one, fun _ ↦ by simp [hne]⟩
 
+private lemma mem_active_cone_of_forall_inner_le_zero {E κ : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fintype κ]
+    (a : κ → E) (η : κ → ℝ) {p v : E} (hp : ∀ i, ⟪a i, p⟫ ≤ η i)
+    (hv : ∀ z : E, (∀ i, ⟪a i, z⟫ ≤ η i) → ⟪v, z - p⟫ ≤ 0) :
+    ∃ c : κ → ℝ, (∀ i, 0 ≤ c i) ∧ (∀ i, ⟪a i, p⟫ < η i → c i = 0) ∧ v = ∑ i, c i • a i := by
+  classical
+  let I : Finset κ := Finset.univ.filter fun i ↦ ⟪a i, p⟫ = η i
+  have hdual : ∀ d : E, (∀ j : I, (innerSL ℝ (a j.val)).toLinearMap d ≤ 0) →
+      (∀ j : Empty, (Empty.elim j : Module.Dual ℝ E) d = 0) →
+      (innerSL ℝ v).toLinearMap d ≤ 0 := by
+    intro d hd _
+    have hev : ∀ᶠ t : ℝ in 𝓝[>] 0, ∀ i : κ, ⟪a i, p + t • d⟫ ≤ η i := by
+      rw [eventually_all]
+      intro i
+      rcases (hp i).eq_or_lt with heq | hlt
+      · have hdi : ⟪a i, d⟫ ≤ 0 := by
+          simpa using hd ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, heq⟩⟩
+        filter_upwards [self_mem_nhdsWithin] with t ht
+        rw [inner_add_right, inner_smul_right, heq]
+        linarith [mul_nonpos_of_nonneg_of_nonpos (le_of_lt ht) hdi]
+      · have hcont : Continuous fun t : ℝ ↦ ⟪a i, p + t • d⟫ :=
+          continuous_const.inner (continuous_const.add (continuous_id.smul continuous_const))
+        have h0 : (fun t : ℝ ↦ ⟪a i, p + t • d⟫) 0 < η i := by simpa using hlt
+        exact (hcont.continuousAt.tendsto.mono_left nhdsWithin_le_nhds).eventually_le_const h0
+    obtain ⟨t, hfeas, ht_pos⟩ := (hev.and self_mem_nhdsWithin).exists
+    have hle := hv (p + t • d) hfeas
+    rw [show p + t • d - p = t • d by abel, inner_smul_right] at hle
+    exact nonpos_of_mul_nonpos_right hle ht_pos
+  obtain ⟨μ, hμ, _, hsum⟩ := (TauCeti.forall_apply_nonpos_iff_exists_sum_smul_add_sum_smul_eq
+    (fun j : I ↦ (innerSL ℝ (a j.val)).toLinearMap) (fun j : Empty ↦ Empty.elim j)
+    (innerSL ℝ v).toLinearMap).mp hdual
+  refine ⟨fun i ↦ if hi : i ∈ I then μ ⟨i, hi⟩ else 0,
+    fun i ↦ by dsimp only; split_ifs with hi; exacts [hμ _, le_rfl],
+    fun i hlt ↦ by simp [I, hlt.ne], ?_⟩
+  apply ext_inner_right ℝ
+  intro w
+  have hw := LinearMap.congr_fun hsum w
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, ContinuousLinearMap.coe_coe,
+    innerSL_apply_apply, Fintype.sum_empty, add_zero, smul_eq_mul] at hw
+  rw [sum_inner, ← hw, ← Finset.sum_subset (Finset.subset_univ I) (fun i _ hi ↦ by simp [hi]),
+    ← Finset.sum_coe_sort I fun i ↦ ⟪(if hi : i ∈ I then μ ⟨i, hi⟩ else 0) • a i, w⟫]
+  exact Finset.sum_congr rfl fun i _ ↦ by simp [i.property, real_inner_smul_left]
+
+private lemma exists_linearIndependent_nonneg_sum_eq {E κ : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fintype κ] {a : κ → E} {v : E}
+    {c : κ → ℝ} (hc : ∀ i, 0 ≤ c i) (hv : v = ∑ i, c i • a i) :
+    ∃ (J : Finset κ) (μ : κ → ℝ),
+      LinearIndependent ℝ (fun j : J ↦ a j.val) ∧ (∀ i, 0 ≤ μ i) ∧
+      (∀ i, c i = 0 → μ i = 0) ∧ v = ∑ j ∈ J, μ j • a j := by
+  classical
+  generalize hn : (Finset.univ.filter fun i ↦ c i ≠ 0).card = n
+  induction n using Nat.strong_induction_on generalizing c with
+  | ind n ih =>
+    let S : Finset κ := Finset.univ.filter fun i ↦ c i ≠ 0
+    by_cases hli : LinearIndependent ℝ (fun j : S ↦ a j.val)
+    · refine ⟨S, c, hli, hc, fun _ h ↦ h,
+        hv.trans (Finset.sum_subset (Finset.subset_univ S) fun i _ hi ↦ ?_).symm⟩
+      simp [show c i = 0 from by_contra fun h ↦ hi (Finset.mem_filter.mpr ⟨by simp, h⟩)]
+    · rw [Fintype.not_linearIndependent_iff] at hli
+      obtain ⟨g, hgsum, j₀, hj₀⟩ := hli
+      obtain ⟨g', hg'sum, j₁, hj₁⟩ :
+          ∃ g' : S → ℝ, ∑ j : S, g' j • a j.val = 0 ∧ ∃ j : S, 0 < g' j := by
+        rcases lt_or_gt_of_ne hj₀ with hlt | hgt
+        · exact ⟨-g, by simp only [Pi.neg_apply, neg_smul, Finset.sum_neg_distrib, hgsum, neg_zero],
+            j₀, neg_pos.mpr hlt⟩
+        · exact ⟨g, hgsum, j₀, hgt⟩
+      let k : κ → ℝ := fun i ↦ if hi : i ∈ S then g' ⟨i, hi⟩ else 0
+      have hk_supp : ∀ i, c i = 0 → k i = 0 := fun i hci ↦ by simp [k, S, hci]
+      have hk_sum : ∑ i, k i • a i = 0 := by
+        rw [← Finset.sum_subset (Finset.subset_univ S) (fun i _ hi ↦ by simp [k, hi]),
+          ← Finset.sum_coe_sort S]
+        simpa [k] using hg'sum
+      obtain ⟨s, _hs, hc', hss⟩ := TauCeti.exists_pos_sub_smul_nonneg_support_ssubset
+        (c := c) (k := k) hc (Set.toFinite _) hk_supp
+        ⟨j₁.val, by simpa [k, j₁.property] using hj₁⟩
+      let c' : κ → ℝ := c - s • k
+      have hc'_sum : v = ∑ i, c' i • a i := by
+        rw [hv, show ∑ i, c' i • a i = (∑ i, c i • a i) - s • ∑ i, k i • a i by
+          simp only [c', Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_smul,
+            Finset.sum_sub_distrib, mul_smul, Finset.smul_sum], hk_sum, smul_zero, sub_zero]
+      have hS'_ssub : (Finset.univ.filter fun i ↦ c' i ≠ 0) ⊂ S := by
+        rw [Finset.ssubset_iff_subset_ne]
+        refine ⟨fun i hi ↦ Finset.mem_filter.mpr ⟨by simp, hss.1 (Finset.mem_filter.mp hi).2⟩,
+          fun heq ↦ hss.2 fun i hi ↦ ?_⟩
+        have hiS : i ∈ S := Finset.mem_filter.mpr ⟨by simp, hi⟩
+        rw [← heq] at hiS; exact (Finset.mem_filter.mp hiS).2
+      obtain ⟨J, μ, hJli, hμ0, hμc', hvμ⟩ :=
+        ih _ (hn ▸ Finset.card_lt_card hS'_ssub) hc' hc'_sum rfl
+      exact ⟨J, μ, hJli, hμ0, fun i hci ↦ hμc' i (by simp [hci, hk_supp i hci]), hvμ⟩
+
 /-- **Uniform Hoffman error bound (pointwise projection form).** For a fixed real matrix
 `A : Matrix κ ι ℝ`, there exists a single constant `C > 0` depending only on `A` such that for
 every right-hand side `η : κ → ℝ` with `(A.halfspacePolyhedron η).Nonempty` and every `y : ι → ℝ`,
@@ -172,9 +269,9 @@ theorem exists_uniform_hoffman_bound {κ ι : Type*} [Fintype κ] [Fintype ι]
     simp only [a, star_trivial, dotProduct, Matrix.mulVec]
     exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
   have hbound : ∀ J : Finset κ, ∃ cJ > 0,
-      LinearIndependent ℝ (fun j : J ↦ a j.1) →
+      LinearIndependent ℝ (fun j : J ↦ a j.val) →
         ∀ μ : κ → ℝ, Real.sqrt (∑ j ∈ J, (μ j) ^ 2) ≤ cJ * ‖∑ j ∈ J, μ j • a j‖ := fun J ↦ by
-    by_cases hJ : LinearIndependent ℝ (fun j : J ↦ a j.1)
+    by_cases hJ : LinearIndependent ℝ (fun j : J ↦ a j.val)
     · obtain ⟨cJ, hcJ_pos, hcJ⟩ := exists_norm_sum_smul_ge_of_linearIndependent J a hJ
       exact ⟨cJ, hcJ_pos, fun _ ↦ hcJ⟩
     · exact ⟨1, zero_lt_one, fun h ↦ absurd h hJ⟩
@@ -192,16 +289,25 @@ theorem exists_uniform_hoffman_bound {κ ι : Type*} [Fintype κ] [Fintype ι]
   have hneE : P.Nonempty := by
     obtain ⟨y₀, hy₀⟩ := hne
     exact ⟨(WithLp.equiv 2 (ι → ℝ)).symm y₀, (hP_eq _).mpr hy₀⟩
-  have hP_poly : TauCeti.IsConvexPolyhedron P := TauCeti.isConvexPolyhedron_halfspaceInter a η
+  have hP_closed : IsClosed P := by
+    simpa [P, Set.ofPred_forall] using
+      isClosed_iInter fun i ↦ isClosed_le (continuous_const.inner continuous_id) continuous_const
+  have hP_conv : Convex ℝ P := fun u hu w hw α β hα hβ hαβ i ↦ by
+    rw [inner_add_right, inner_smul_right, inner_smul_right]
+    have h1 := mul_le_mul_of_nonneg_left (hu i) hα
+    have h2 := mul_le_mul_of_nonneg_left (hw i) hβ
+    calc α * ⟪a i, u⟫ + β * ⟪a i, w⟫ ≤ α * η i + β * η i := add_le_add h1 h2
+      _ = (α + β) * η i := by ring
+      _ = η i := by rw [hαβ, one_mul]
   let x : E := (WithLp.equiv 2 (ι → ℝ)).symm y
-  let p := GameTheory.hilbertProjection P hneE hP_poly.isClosed.isComplete hP_poly.convex x
-  have hp : p ∈ P :=
-    GameTheory.hilbertProjection_mem P hneE hP_poly.isClosed.isComplete hP_poly.convex x
-  obtain ⟨c₀, hc₀_nonneg, hc₀_inact, hv_sum⟩ := TauCeti.mem_active_cone_of_forall_inner_le_zero
-    a η hp fun z hz ↦ GameTheory.inner_hilbertProjection_le_zero
-      hneE hP_poly.isClosed.isComplete hP_poly.convex x hz
-  obtain ⟨J, μ, hJli, hμ_nonneg, _hμJ, hμ_supp, hvμ⟩ :=
-    TauCeti.exists_linearIndependent_nonneg_sum_eq hc₀_nonneg hv_sum
+  obtain ⟨p, hp, hp_min⟩ :=
+    exists_norm_eq_iInf_of_complete_convex hneE hP_closed.isComplete hP_conv x
+  have hp_inner : ∀ z ∈ P, ⟪x - p, z - p⟫ ≤ 0 :=
+    (norm_eq_iInf_iff_real_inner_le_zero hP_conv hp).mp hp_min
+  obtain ⟨c₀, hc₀_nonneg, hc₀_inact, hv_sum⟩ :=
+    mem_active_cone_of_forall_inner_le_zero a η hp hp_inner
+  obtain ⟨J, μ, hJli, hμ_nonneg, hμ_supp, hvμ⟩ :=
+    exists_linearIndependent_nonneg_sum_eq hc₀_nonneg hv_sum
   have hμ_active (j : κ) : μ j * (⟪a j, p⟫ - η j) = 0 := by
     rcases (hp j).eq_or_lt with heq | hlt
     · simp [heq]
@@ -513,7 +619,7 @@ private lemma line_free_polyhedron_decomp {E κ : Type*} [NormedAddCommGroup E]
 private lemma exists_inj_linear_bound_on_submodule {E κ : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] (W : Submodule ℝ E)
     (a : κ → E) (I : Finset κ) (hI : ∀ w ∈ W, (∀ i ∈ I, ⟪a i, w⟫ = 0) → w = 0) :
-    ∃ c > 0, ∀ w ∈ W, ‖w‖ ≤ c * ⨆ i : I, |⟪a i.1, w⟫| := by
+    ∃ c > 0, ∀ w ∈ W, ‖w‖ ≤ c * ⨆ i : I, |⟪a i.val, w⟫| := by
   classical
   by_cases hbot : W = ⊥
   · refine ⟨1, zero_lt_one, fun w hw ↦ ?_⟩
@@ -521,12 +627,12 @@ private lemma exists_inj_linear_bound_on_submodule {E κ : Type*} [NormedAddComm
     simp [hw0]
   · obtain ⟨w₀, hw₀W, hw₀_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hbot
     let T : W →L[ℝ] (I → ℝ) := LinearMap.toContinuousLinearMap
-      { toFun := fun w i ↦ ⟪a i.1, w.1⟫
+      { toFun := fun w i ↦ ⟪a i.val, w.val⟫
         map_add' := fun _ _ ↦ by ext i; simp [inner_add_right]
         map_smul' := fun r w ↦ by ext i; simp [inner_smul_right] }
     have hT_inj : ∀ w : W, T w = 0 → w = 0 := fun w hw ↦ by
       ext1
-      exact hI w.1 w.2 fun i hi ↦ by simpa [T] using congrFun hw ⟨i, hi⟩
+      exact hI w.val w.property fun i hi ↦ by simpa [T] using congrFun hw ⟨i, hi⟩
     let u₀ : W := ‖w₀‖⁻¹ • ⟨w₀, hw₀W⟩
     have hu₀_mem : u₀ ∈ Metric.sphere (0 : W) 1 := by
       rw [Metric.mem_sphere, dist_zero_right, norm_smul, norm_inv, norm_norm]
@@ -555,13 +661,13 @@ private lemma exists_inj_linear_bound_on_submodule {E κ : Type*} [NormedAddComm
           rwa [mul_comm (‖w'‖⁻¹), mul_assoc, inv_mul_cancel₀ hwn_pos.ne', mul_one] at h
         calc ‖w'‖ = ‖T uStar‖⁻¹ * (‖T uStar‖ * ‖w'‖) := (inv_mul_cancel_left₀ hδ_pos.ne' _).symm
           _ ≤ ‖T uStar‖⁻¹ * ‖T w'‖ := mul_le_mul_of_nonneg_left hmul (inv_nonneg.mpr hδ_pos.le)
-    have hTw_le : ‖T w'‖ ≤ ⨆ i : I, |⟪a i.1, w⟫| := by
+    have hTw_le : ‖T w'‖ ≤ ⨆ i : I, |⟪a i.val, w⟫| := by
       by_cases hIne : Nonempty I
       · rw [pi_norm_le_iff_of_nonneg (le_ciSup_of_le (Finite.bddAbove_range _)
           (Classical.arbitrary I) (abs_nonneg _))]
         intro i
         simpa [T, Real.norm_eq_abs] using
-          le_ciSup (Finite.bddAbove_range fun j : I ↦ |⟪a j.1, w⟫|) i
+          le_ciSup (Finite.bddAbove_range fun j : I ↦ |⟪a j.val, w⟫|) i
       · have : IsEmpty I := not_nonempty_iff.mp hIne
         rw [pi_norm_le_iff_of_nonneg (by simp)]
         intro i
@@ -572,7 +678,7 @@ private lemma extremePoints_norm_le_of_submodule {E κ : Type*} [NormedAddCommGr
     [InnerProductSpace ℝ E] [Fintype κ] (W₀ : Submodule ℝ E)
     (a : κ → E) (cI : Finset κ → ℝ) (C : ℝ) (hC_pos : 0 < C) (hcI_le : ∀ I, cI I ≤ C)
     (hcI : ∀ I : Finset κ, (∀ w ∈ W₀, (∀ i ∈ I, ⟪a i, w⟫ = 0) → w = 0) →
-      ∀ w ∈ W₀, ‖w‖ ≤ cI I * ⨆ i : I, |⟪a i.1, w⟫|)
+      ∀ w ∈ W₀, ‖w‖ ≤ cI I * ⨆ i : I, |⟪a i.val, w⟫|)
     (η : κ → ℝ) {v : E} (hv : v ∈ extremePoints ℝ {x : E | x ∈ W₀ ∧ ∀ i, ⟪a i, x⟫ ≤ η i}) :
     ‖v‖ ≤ C * ‖η‖ := by
   classical
@@ -615,20 +721,20 @@ private lemma extremePoints_norm_le_of_submodule {E κ : Type*} [NormedAddCommGr
       (v + (-t) • w) (hmem_pm (-t) (by simp [abs_neg, abs_of_pos ht_pos])) hv_seg
     have htw0 : t • w = 0 := by simpa using hv_eq
     exact hw0 ((smul_eq_zero.mp htw0).resolve_left ht_pos.ne')
-  have hsup_le : (⨆ i : I, |⟪a i.1, v⟫|) ≤ ‖η‖ := by
+  have hsup_le : (⨆ i : I, |⟪a i.val, v⟫|) ≤ ‖η‖ := by
     by_cases hIne : Nonempty I
     · refine ciSup_le fun i ↦ ?_
-      have heq : ⟪a i.1, v⟫ = η i.1 := (Finset.mem_filter.mp i.2).2
+      have heq : ⟪a i.val, v⟫ = η i.val := (Finset.mem_filter.mp i.property).2
       rw [heq]
-      simpa [Real.norm_eq_abs] using norm_le_pi_norm η i.1
+      simpa [Real.norm_eq_abs] using norm_le_pi_norm η i.val
     · have : IsEmpty I := not_nonempty_iff.mp hIne
       simp [norm_nonneg η]
-  have hsup_nn : 0 ≤ ⨆ i : I, |⟪a i.1, v⟫| := by
+  have hsup_nn : 0 ≤ ⨆ i : I, |⟪a i.val, v⟫| := by
     by_cases hIne : Nonempty I
     · exact le_ciSup_of_le (Finite.bddAbove_range _) (Classical.arbitrary I) (abs_nonneg _)
     · have : IsEmpty I := not_nonempty_iff.mp hIne
       simp
-  calc ‖v‖ ≤ cI I * ⨆ i : I, |⟪a i.1, v⟫| := hcI I hI_free v hv.1.1
+  calc ‖v‖ ≤ cI I * ⨆ i : I, |⟪a i.val, v⟫| := hcI I hI_free v hv.1.1
     _ ≤ C * ‖η‖ := mul_le_mul (hcI_le I) hsup_le hsup_nn hC_pos.le
 
 /-- **Bounded-plus-recession decomposition for half-space polyhedra.** For any real matrix
@@ -655,7 +761,7 @@ theorem exists_bounded_add_recession_halfspacePolyhedron {κ ι : Type*} [Fintyp
     exact inner_self_eq_zero.mp hinner0
   have hbound : ∀ I : Finset κ, ∃ cI > 0,
       (∀ w ∈ W₀, (∀ i ∈ I, ⟪a i, w⟫ = 0) → w = 0) →
-        ∀ w ∈ W₀, ‖w‖ ≤ cI * ⨆ i : I, |⟪a i.1, w⟫| := fun I ↦ by
+        ∀ w ∈ W₀, ‖w‖ ≤ cI * ⨆ i : I, |⟪a i.val, w⟫| := fun I ↦ by
     by_cases hI : ∀ w ∈ W₀, (∀ i ∈ I, ⟪a i, w⟫ = 0) → w = 0
     · obtain ⟨cI, hcI_pos, hcI⟩ := exists_inj_linear_bound_on_submodule W₀ a I hI
       exact ⟨cI, hcI_pos, fun _ ↦ hcI⟩
@@ -855,7 +961,8 @@ theorem exists_bounded_add_zero_of_isRational {κ ι : Type*} [Fintype κ] [Fint
         ∃ k ∈ mixedIntFeasibleSet A S η, ∃ d ∈ mixedIntFeasibleSet A S 0,
           y = k + d ∧ ‖k‖ ≤ C₀ + C₁ * ‖η‖ := by
   classical
-  have hP₀ : TauCeti.IsRationalPolyhedron (Pi.isIntegralLatticeInt ι) (A.halfspacePolyhedron 0) :=
+  have hP₀ : TauCeti.IsRationalPolyhedron (TauCeti.Toric.isIntegralLattice_intCast_compLeft ι)
+      (A.halfspacePolyhedron 0) :=
     hA.isRationalPolyhedron_halfspacePolyhedron_zero
   have hne₀ : (A.halfspacePolyhedron 0).Nonempty := ⟨0, by simp⟩
   obtain ⟨_V, R, _, _, hR_int, _hP₀_eq, hrec₀⟩ :=
@@ -897,7 +1004,7 @@ theorem exists_bounded_add_zero_of_isRational {κ ι : Type*} [Fintype κ] [Fint
     simp only [d, Matrix.mulVec_sum, Matrix.mulVec_smul, Finset.sum_apply, Pi.smul_apply,
       smul_eq_mul, Pi.zero_apply]
     refine Finset.sum_nonpos fun r hr ↦ mul_nonpos_of_nonneg_of_nonpos ?_ (hR_cone r hr i)
-    exact_mod_cast Int.floor_nonneg.mpr (μ r).2
+    exact_mod_cast Int.floor_nonneg.mpr (μ r).val_nonneg
   have hd_int : d ∈ intPoints ι := by
     refine sum_mem_intPoints_finset R (fun r ↦ (⌊(μ r : ℝ)⌋ : ℝ) • r) fun r hr ↦ ?_
     rw [Int.cast_smul_eq_zsmul]
@@ -1073,8 +1180,8 @@ theorem isLowerSemicontinuousSetValuedWithinAt_mixedIntFeasibleSet_projSupersetD
   let B : Matrix (κ ⊕ S ⊕ S) ι ℝ := Matrix.of fun idx j ↦
     match idx with
     | Sum.inl i => A i j
-    | Sum.inr (Sum.inl i) => if j = i.1 then 1 else 0
-    | Sum.inr (Sum.inr i) => if j = i.1 then -1 else 0
+    | Sum.inr (Sum.inl i) => if j = i.val then 1 else 0
+    | Sum.inr (Sum.inr i) => if j = i.val then -1 else 0
   obtain ⟨C, hC_pos, hC⟩ := exists_uniform_hoffman_bound B
   let C' : ℝ := C * (Real.sqrt (Fintype.card κ) + 1)
   have hC'_pos : 0 < C' := mul_pos hC_pos (by positivity)
@@ -1086,16 +1193,16 @@ theorem isLowerSemicontinuousSetValuedWithinAt_mixedIntFeasibleSet_projSupersetD
   let b : (κ ⊕ S ⊕ S) → ℝ := fun idx ↦
     match idx with
     | Sum.inl i => η i
-    | Sum.inr (Sum.inl i) => y₀ i.1
-    | Sum.inr (Sum.inr i) => -y₀ i.1
+    | Sum.inr (Sum.inl i) => y₀ i.val
+    | Sum.inr (Sum.inr i) => -y₀ i.val
   have hB_eq (y : ι → ℝ) :
       y ∈ B.halfspacePolyhedron b ↔ A *ᵥ y ≤ η ∧ ∀ i ∈ S, y i = y₀ i := by
     rw [Matrix.mem_halfspacePolyhedron_iff, Pi.le_def]
     simp only [Sum.forall, B, b, Matrix.mulVec, dotProduct, Matrix.of_apply, Subtype.forall]
     have hrow_in (i : κ) : (∑ j : ι, A i j * y j) = (A *ᵥ y) i := rfl
-    have hrow_pos (i : S) : (∑ j : ι, (if j = i.1 then (1 : ℝ) else 0) * y j) = y i.1 := by
+    have hrow_pos (i : S) : (∑ j : ι, (if j = i.val then (1 : ℝ) else 0) * y j) = y i.val := by
       simp
-    have hrow_neg (i : S) : (∑ j : ι, (if j = i.1 then (-1 : ℝ) else 0) * y j) = -y i.1 := by
+    have hrow_neg (i : S) : (∑ j : ι, (if j = i.val then (-1 : ℝ) else 0) * y j) = -y i.val := by
       simp
     refine ⟨fun ⟨hA, hpos, hneg⟩ ↦ ⟨fun i ↦ ?_, fun i hi ↦ ?_⟩, fun ⟨hA, heq⟩ ↦
       ⟨fun i ↦ ?_, fun i hi ↦ ?_, fun i hi ↦ ?_⟩⟩
@@ -1118,13 +1225,13 @@ theorem isLowerSemicontinuousSetValuedWithinAt_mixedIntFeasibleSet_projSupersetD
     have hzero₁ : ∑ i : S,
         (max 0 ((B *ᵥ y₀) (Sum.inr (Sum.inl i)) - b (Sum.inr (Sum.inl i)))) ^ 2 = 0 :=
       Finset.sum_eq_zero fun i _ ↦ by
-        have heq : (B *ᵥ y₀) (Sum.inr (Sum.inl i)) = y₀ i.1 := by
+        have heq : (B *ᵥ y₀) (Sum.inr (Sum.inl i)) = y₀ i.val := by
           simp [B, Matrix.mulVec, dotProduct]
         simp [b, heq]
     have hzero₂ : ∑ i : S,
         (max 0 ((B *ᵥ y₀) (Sum.inr (Sum.inr i)) - b (Sum.inr (Sum.inr i)))) ^ 2 = 0 :=
       Finset.sum_eq_zero fun i _ ↦ by
-        have heq : (B *ᵥ y₀) (Sum.inr (Sum.inr i)) = -y₀ i.1 := by
+        have heq : (B *ᵥ y₀) (Sum.inr (Sum.inr i)) = -y₀ i.val := by
           simp [B, Matrix.mulVec, dotProduct]
         simp [b, heq]
     rw [hzero₁, hzero₂, add_zero, add_zero]

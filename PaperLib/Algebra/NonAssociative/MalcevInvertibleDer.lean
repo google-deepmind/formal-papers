@@ -41,6 +41,8 @@ Kaygorodov–Popov theorem (2016):
 * A. A. Sagle, *Malcev algebras*, Trans. Amer. Math. Soc. 101 (1961), 426–458.
 * E. N. Kuz'min, *Mal'tsev algebras and their representations*, Algebra and Logic 7 (1968),
   233–244.
+* Zeyu Hao, Liangyun Chen, *Local derivations is a Lie algebra*, arXiv:2609.09198 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -166,7 +168,7 @@ theorem isNilpotent_of_isSolvable_mulLieAlg {K M : Type*} [Field K] [CharZero K]
         obtain ⟨wbar, hwbar_ne⟩ := exists_ne (0 : LieModule.weightSpace (M ⧸ N) χ)
         have hwbar0 : (wbar : M ⧸ N) ≠ 0 := fun h ↦ hwbar_ne (Subtype.ext h)
         have hwbar_lie : ∀ T : 𝔤, ⁅T, (wbar : M ⧸ N)⁆ = χ T • (wbar : M ⧸ N) := fun T ↦ by
-          have hmem := wbar.2; rw [LieModule.mem_weightSpace] at hmem; exact hmem T
+          have hmem := wbar.property; rw [LieModule.mem_weightSpace] at hmem; exact hmem T
         have hχ_mulL : ∀ x : M, χ ⟨mulL K M x, mulL_mem_mulLieAlg K M x⟩ = 0 := by
           let φ : MalcevBracketRing M →ₗ[K] K :=
             { toFun := fun z ↦ χ ⟨mulL K M (MalcevBracketRing.toMalcev z),
@@ -330,21 +332,21 @@ private theorem isNilpotent_of_shift_eigenspace {K V : Type*} [Field K] [CharZer
   by_contra hne
   have hne_all : ∀ j : Fin (N + 1), (T ^ (j : ℕ)) v ≠ 0 := by
     intro j hj
-    have hsub : N + 1 = (N + 1 - j.1) + j.1 := by omega
+    have hsub : N + 1 = (N + 1 - j.val) + j.val := by omega
     rw [hsub, pow_add, mul_apply_eq_comp, hj, map_zero] at hne
     exact hne rfl
-  let ev : Fin (N + 1) → K := fun j ↦ μ + (j.1 : K) * c
+  let ev : Fin (N + 1) → K := fun j ↦ μ + (j.val : K) * c
   have hev_inj : Function.Injective ev := by
     intro i j hij
-    have h1 : ((i.1 : K) - (j.1 : K)) * c = 0 := by
-      have : μ + (i.1 : K) * c = μ + (j.1 : K) * c := hij
+    have h1 : ((i.val : K) - (j.val : K)) * c = 0 := by
+      have : μ + (i.val : K) * c = μ + (j.val : K) * c := hij
       linear_combination this
-    have h2 : (i.1 : K) = (j.1 : K) := sub_eq_zero.mp ((mul_eq_zero.mp h1).resolve_right hc)
+    have h2 : (i.val : K) = (j.val : K) := sub_eq_zero.mp ((mul_eq_zero.mp h1).resolve_right hc)
     exact Fin.ext (Nat.cast_injective h2)
-  have hind : LinearIndependent K (fun j : Fin (N + 1) ↦ (T ^ j.1) v) := by
+  have hind : LinearIndependent K (fun j : Fin (N + 1) ↦ (T ^ j.val) v) := by
     have hindep : iSupIndep (fun j : Fin (N + 1) ↦ S.eigenspace (ev j)) :=
       (Module.End.eigenspaces_iSupIndep S).comp hev_inj
-    exact iSupIndep.linearIndependent _ hindep (fun j ↦ hpow_mem j.1 μ v hv) hne_all
+    exact iSupIndep.linearIndependent _ hindep (fun j ↦ hpow_mem j.val μ v hv) hne_all
   have hle := hind.fintype_card_le_finrank
   simp only [Fintype.card_fin] at hle
   omega
@@ -424,15 +426,15 @@ private theorem isNilpotent_mul_of_commute_lie {K V : Type*} [Field K] [CharZero
     rw [LieSubmodule.lie_le_iff]
     intro X hX Y hY
     let M₁ : LieIdeal ℤ 𝔥 :=
-      { carrier := {Z : 𝔥 | Z.1 ∈ K ∙ C}
+      { carrier := {Z : 𝔥 | Z.val ∈ K ∙ C}
         zero_mem' := by change (0 : Module.End K V) ∈ K ∙ C; exact zero_mem _
-        add_mem' := fun {u v} hu hv ↦ by change u.1 + v.1 ∈ K ∙ C; exact add_mem hu hv
-        smul_mem' := fun n u hu ↦ by change n • u.1 ∈ K ∙ C; exact zsmul_mem hu n
-        lie_mem := fun {u v} _ ↦ hlie_span u.1 u.2 v.1 v.2 }
+        add_mem' := fun {u v} hu hv ↦ by change u.val + v.val ∈ K ∙ C; exact add_mem hu hv
+        smul_mem' := fun n u hu ↦ by change n • u.val ∈ K ∙ C; exact zsmul_mem hu n
+        lie_mem := fun {u v} _ ↦ hlie_span u.val u.property v.val v.property }
     have hD1_le : ⁅(⊤ : LieIdeal ℤ 𝔥), (⊤ : LieIdeal ℤ 𝔥)⁆ ≤ M₁ := by
       rw [LieSubmodule.lie_le_iff]
       intro u _ v _
-      exact hlie_span u.1 u.2 v.1 v.2
+      exact hlie_span u.val u.property v.val v.property
     obtain ⟨c₁, hc₁⟩ := Submodule.mem_span_singleton.mp (hD1_le hX)
     obtain ⟨c₂, hc₂⟩ := Submodule.mem_span_singleton.mp (hD1_le hY)
     rw [LieSubmodule.mem_bot]
@@ -467,7 +469,7 @@ private theorem isNilpotent_mul_of_commute_lie {K V : Type*} [Field K] [CharZero
         obtain ⟨wbar, hwbar_ne⟩ := exists_ne (0 : LieModule.weightSpace (V ⧸ N) χ)
         have hwbar0 : (wbar : V ⧸ N) ≠ 0 := fun h ↦ hwbar_ne (Subtype.ext h)
         have hwbar_lie : ∀ T : 𝔥, ⁅T, (wbar : V ⧸ N)⁆ = χ T • (wbar : V ⧸ N) := fun T ↦ by
-          have hmem := wbar.2; rw [LieModule.mem_weightSpace] at hmem; exact hmem T
+          have hmem := wbar.property; rw [LieModule.mem_weightSpace] at hmem; exact hmem T
         have hχ_nil : ∀ (T : 𝔥), IsNilpotent (T : Module.End K V) → χ T = 0 := by
           intro T hTnil
           obtain ⟨k, hk⟩ := hTnil
@@ -751,25 +753,26 @@ theorem isSolvable_mulLieAlg_of_isUnit_der {K M : Type*} [Field K] [CharZero K]
   let 𝔤 := mulLieAlg K M
   have htf : LieModule.traceForm K 𝔤 M = 0 := by
     ext T₁ T₂
-    exact htr_all T₁.1 T₁.2 T₂.1 T₂.2
+    exact htr_all T₁.val T₁.property T₂.val T₂.property
   have hnil_mod : LieModule.IsNilpotent (LieAlgebra.derivedSeries K 𝔤 1) M :=
     LieModule.isNilpotent_derivedSeries_of_traceForm_eq_zero htf
   have hnil_der : LieRing.IsNilpotent (LieAlgebra.derivedSeries K 𝔤 1) := by
     rw [LieAlgebra.isNilpotent_iff_forall (R := K)]
     intro T
-    have hTend : IsNilpotent (T.1.1 : Module.End K M) :=
+    have hTend : IsNilpotent (T.val.val : Module.End K M) :=
       (LieModule.isNilpotent_iff_forall' (R := K)).mp hnil_mod T
     obtain ⟨m, hm⟩ := isNilpotent_ad_end_of_isNilpotent hTend
     refine ⟨m, ?_⟩
     ext U
-    have hpow : ∀ k : ℕ, (((LieAlgebra.ad K (LieAlgebra.derivedSeries K 𝔤 1) T) ^ k) U).1.1 =
-        ((LieAlgebra.ad K (Module.End K M) T.1.1) ^ k) U.1.1 := by
+    have hpow : ∀ k : ℕ, (((LieAlgebra.ad K (LieAlgebra.derivedSeries K 𝔤 1) T) ^ k) U).val.val =
+        ((LieAlgebra.ad K (Module.End K M) T.val.val) ^ k) U.val.val := by
       intro k
       induction k with
       | zero => simp
       | succ k ih =>
         rw [pow_succ', mul_apply_eq_comp, pow_succ', mul_apply_eq_comp]
-        change ⁅T.1.1, (((LieAlgebra.ad K (LieAlgebra.derivedSeries K 𝔤 1) T) ^ k) U).1.1⁆ = _
+        change ⁅T.val.val, (((LieAlgebra.ad K
+            (LieAlgebra.derivedSeries K 𝔤 1) T) ^ k) U).val.val⁆ = _
         rw [ih]; rfl
     rw [hpow m, hm, LinearMap.zero_apply]; rfl
   let M₁ : LieIdeal ℤ 𝔤 :=
@@ -781,8 +784,8 @@ theorem isSolvable_mulLieAlg_of_isUnit_der {K M : Type*} [Field K] [CharZero K]
   have hsolv_M₁ : LieAlgebra.IsSolvable M₁ := by
     have hsolv_der : LieAlgebra.IsSolvable (LieAlgebra.derivedSeries K 𝔤 1) := inferInstance
     let e : M₁ ≃ₗ⁅ℤ⁆ (LieAlgebra.derivedSeries K 𝔤 1) :=
-      { toFun := fun x ↦ ⟨x.1, x.2⟩
-        invFun := fun x ↦ ⟨x.1, x.2⟩
+      { toFun := fun x ↦ ⟨x.val, x.property⟩
+        invFun := fun x ↦ ⟨x.val, x.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_add' := fun _ _ ↦ rfl

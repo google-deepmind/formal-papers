@@ -4,6 +4,7 @@ public import PaperLib.MeasureTheory.Measure.Atomless
 public import Mathlib.MeasureTheory.VectorMeasure.WithDensity
 
 import Mathlib.Analysis.Normed.Group.Bounded
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.Tactic.Module
 import Mathlib.Topology.UniformSpace.Compact
@@ -40,6 +41,11 @@ is both convex and norm-compact.
 - `MeasureTheory.VectorMeasure.not_isNonatomic_dirac`,
   `MeasureTheory.VectorMeasure.not_convex_closure_range_dirac_withDensityᵥ`: Dirac point-mass
   counterexamples showing nonatomicity is sharp.
+
+## References
+
+* Dionysis Kalogerias, Spyridon Pougkakiotis, *Strong Duality in Risk-Constrained Nonconvex
+  Functional Programming*, arXiv:2206.11948 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -316,19 +322,19 @@ theorem isAtomless_restrict_support_of_isNonatomic_withDensityᵥ
     _ ≤ (μ.restrict S) A := measure_mono hsub_union
 
 private noncomputable def simpleRangeBox (μ : Measure X) (s : SimpleFunc X E) : Set (s.range → ℝ) :=
-  Set.pi univ fun y ↦ Icc (0 : ℝ) (μ.real (s ⁻¹' {y.1}))
+  Set.pi univ fun y ↦ Icc (0 : ℝ) (μ.real (s ⁻¹' {y.val}))
 
 private noncomputable def simpleRangeEval (s : SimpleFunc X E) (t : s.range → ℝ) : E :=
-  ∑ y : s.range, t y • y.1
+  ∑ y : s.range, t y • y.val
 
 private lemma setIntegral_simpleFunc_eq_sum {μ : Measure X} [IsFiniteMeasure μ]
     (s : SimpleFunc X E) {A : Set X} (_hA : MeasurableSet A) :
-    ∫ x in A, s x ∂μ = ∑ y : s.range, μ.real (A ∩ s ⁻¹' {y.1}) • y.1 := by
+    ∫ x in A, s x ∂μ = ∑ y : s.range, μ.real (A ∩ s ⁻¹' {y.val}) • y.val := by
   have hint : Integrable s (μ.restrict A) := (SimpleFunc.memLp_top s _).integrable le_top
   rw [← SimpleFunc.integral_eq_integral s hint, SimpleFunc.integral_eq,
     ← Finset.sum_coe_sort s.range]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
-  rw [Measure.real, Measure.restrict_apply (s.measurableSet_fiber y.1), inter_comm]
+  rw [Measure.real, Measure.restrict_apply (s.measurableSet_fiber y.val), inter_comm]
   rfl
 
 private lemma range_setIntegral_simpleFunc_eq_image {μ : Measure X} [IsAtomless μ]
@@ -340,14 +346,14 @@ private lemma range_setIntegral_simpleFunc_eq_image {μ : Measure X} [IsAtomless
     mem_Icc, simpleRangeEval]
   constructor
   · rintro ⟨A, hA, rfl⟩
-    refine ⟨fun y ↦ μ.real (A ∩ s ⁻¹' {y.1}), fun y ↦ ⟨measureReal_nonneg, ?_⟩, ?_⟩
+    refine ⟨fun y ↦ μ.real (A ∩ s ⁻¹' {y.val}), fun y ↦ ⟨measureReal_nonneg, ?_⟩, ?_⟩
     · exact measureReal_mono inter_subset_right
     · exact (setIntegral_simpleFunc_eq_sum s hA).symm
   · rintro ⟨t, ht, rfl⟩
-    have hex : ∀ y : s.range, ∃ B, MeasurableSet B ∧ B ⊆ s ⁻¹' {y.1} ∧
+    have hex : ∀ y : s.range, ∃ B, MeasurableSet B ∧ B ⊆ s ⁻¹' {y.val} ∧
         μ B = ENNReal.ofReal (t y) :=
-      fun y ↦ IsAtomless.exists_subset_measure_eq (s.measurableSet_fiber y.1) <| by
-        have hle : ENNReal.ofReal (t y) ≤ ENNReal.ofReal (μ.real (s ⁻¹' {y.1})) :=
+      fun y ↦ IsAtomless.exists_subset_measure_eq (s.measurableSet_fiber y.val) <| by
+        have hle : ENNReal.ofReal (t y) ≤ ENNReal.ofReal (μ.real (s ⁻¹' {y.val})) :=
           ENNReal.ofReal_le_ofReal (ht y).2
         rwa [ofReal_measureReal] at hle
     choose B hBm hBsub hBeq using hex
@@ -356,12 +362,12 @@ private lemma range_setIntegral_simpleFunc_eq_image {μ : Measure X} [IsAtomless
     refine ⟨A, hAm, ?_⟩
     rw [setIntegral_simpleFunc_eq_sum s hAm]
     refine Finset.sum_congr rfl fun y _ ↦ ?_
-    have hinter : A ∩ s ⁻¹' {y.1} = B y := by
+    have hinter : A ∩ s ⁻¹' {y.val} = B y := by
       ext x
       simp only [A, mem_inter_iff, mem_iUnion, mem_preimage, mem_singleton_iff]
       refine ⟨?_, fun hx ↦ ⟨⟨y, hx⟩, hBsub y hx⟩⟩
       rintro ⟨⟨z, hxz⟩, hsy⟩
-      have hsz : s x = z.1 := hBsub z hxz
+      have hsz : s x = z.val := hBsub z hxz
       have hyz : z = y := Subtype.ext (hsz.symm.trans hsy)
       rwa [hyz] at hxz
     rw [hinter, Measure.real, hBeq y, ENNReal.toReal_ofReal (ht y).1]

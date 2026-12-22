@@ -51,6 +51,11 @@ Dirac-concentration limits.
   `not_dipole_bound_witness`, `tendsto_div_atTop_concave_witness`,
   `not_exists_tendsto_div_atTop_sq`, `tendsto_integral_mollifier_recession_bump_witness`:
   `[Nontrivial]` non-vacuity and sharpness witnesses.
+
+## References
+
+* Mobolaji Williams, *Large W limit of the knapsack problem*, arXiv:2107.14080 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -737,7 +742,7 @@ private lemma mollifier_change_of_variables (f u₀ g ρ : ℝ → ℝ) (x₀ w 
     rw [← integral_const_mul]; congr 1; ext y; rw [inv_mul_cancel_left₀ hε.ne']; ring
   rw [hshift, hsimp, hcomp, ← mul_assoc, mul_inv_cancel₀ hε.ne', one_mul]
 
-/-- **Mollifier Dirac concentration limit** (`\label{tauhat}`, `\label{What}`): for `f`
+/-- **Mollifier Dirac concentration limit**: for `f`
 continuous on `[a, ∞)` with finite recession slope `L = lim_{u → +∞} f(u) / u`, continuous `u₀`
 with `a ≤ u₀` near `x₀`, continuous `g` with `(f ∘ u₀) * g` integrable, normalized compactly
 supported nonnegative continuous `ρ`, and `w ≥ 0`,

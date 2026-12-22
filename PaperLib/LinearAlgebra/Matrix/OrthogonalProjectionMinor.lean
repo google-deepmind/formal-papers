@@ -55,6 +55,12 @@ matrix representation `Submodule.starProjectionMatrix` of orthogonal projections
   `Submodule.forall_principalMinor_starProjectionMatrix_orthogonal_eq_iff`
 * `Matrix.principalMinor_conjTranspose_mul_fin_three_witness`,
   `Matrix.principalMinor_one_sub_fin_two_int_witness`
+
+## References
+
+* Yiyin Zhang, Florian Pein, Idris A. Eckley, *Detection of collective and point anomalies in
+  the presence of trend and seasonality*, arXiv:2508.21128 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -158,13 +164,13 @@ theorem principalMinor_mul_eq_sum_orderEmb {κ ι R : Type*} [Fintype κ] [Linea
     have hsplit :
         (∑ i : ι, (C (Q r i) * (if i ∈ S then (X : R[X]) else 1)) * C (B i c)) =
           C (∑ i : ι, Q r i * B i c) +
-            (X - 1) * ∑ i : S, C (Q r i.1) * C (B i.1 c) := by
+            (X - 1) * ∑ i : S, C (Q r i.val) * C (B i.val c) := by
       rw [map_sum, Finset.mul_sum]
       have hSsum :
-          (∑ i : S, (X - 1 : R[X]) * (C (Q r i.1) * C (B i.1 c))) =
+          (∑ i : S, (X - 1 : R[X]) * (C (Q r i.val) * C (B i.val c))) =
             ∑ i : ι, if i ∈ S then (X - 1 : R[X]) * (C (Q r i) * C (B i c)) else 0 := by
         calc
-          (∑ i : S, (X - 1 : R[X]) * (C (Q r i.1) * C (B i.1 c))) =
+          (∑ i : S, (X - 1 : R[X]) * (C (Q r i.val) * C (B i.val c))) =
               ∑ i ∈ S, (X - 1 : R[X]) * (C (Q r i) * C (B i c)) :=
             Finset.sum_coe_sort S (fun i ↦ (X - 1 : R[X]) * (C (Q r i) * C (B i c)))
           _ = ∑ i ∈ S, if i ∈ S then (X - 1 : R[X]) * (C (Q r i) * C (B i c)) else 0 := by
@@ -185,7 +191,7 @@ theorem principalMinor_mul_eq_sum_orderEmb {κ ι R : Type*} [Fintype κ] [Linea
       rfl
     have hrhs :
         ((1 : Matrix κ κ R[X]) + ((X - 1 : R[X]) • Qs.map C) * Bs.map C) r c =
-          C ((1 : Matrix κ κ R) r c) + (X - 1 : R[X]) * ∑ i : S, C (Q r i.1) * C (B i.1 c) := by
+          C ((1 : Matrix κ κ R) r c) + (X - 1 : R[X]) * ∑ i : S, C (Q r i.val) * C (B i.val c) := by
       rw [Matrix.add_apply, Matrix.smul_mul, Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply]
       congr 1
       · by_cases hrc : r = c
@@ -198,9 +204,9 @@ theorem principalMinor_mul_eq_sum_orderEmb {κ ι R : Type*} [Fintype κ] [Linea
     congr 1
     apply Matrix.ext
     intro i j
-    have hBsQs : (Bs * Qs) i j = (B * Q) i.1 j.1 := rfl
+    have hBsQs : (Bs * Qs) i j = (B * Q) i.val j.val := rfl
     have hmul : (Bs.map C * ((X - 1 : R[X]) • Qs.map C)) i j =
-        (X - 1) * C ((B * Q) i.1 j.1) := by
+        (X - 1) * C ((B * Q) i.val j.val) := by
       rw [Matrix.mul_smul, Matrix.smul_apply, smul_eq_mul, ← Matrix.map_mul, Matrix.map_apply,
         hBsQs]
     rw [Matrix.add_apply, hmul, Matrix.add_apply, Matrix.smul_apply, Matrix.map_apply,
@@ -290,7 +296,7 @@ subsets `B : Set.powersetCard ι k` containing `S`. -/
 theorem principalMinor_conjTranspose_mul_eq_sum_powersetCard {k : ℕ}
     [Fintype ι] [LinearOrder ι] {Q : Matrix (Fin k) ι 𝕜} (hQ : Q * Qᴴ = 1) (S : Finset ι) :
     (Qᴴ * Q).principalMinor S =
-      ∑ B ∈ Finset.filter (fun B : Set.powersetCard ι k ↦ S ⊆ B.1) Finset.univ,
+      ∑ B ∈ Finset.filter (fun B : Set.powersetCard ι k ↦ S ⊆ B.val) Finset.univ,
         ((‖TauCeti.plucker Q.row B‖ ^ 2 : ℝ) : 𝕜) := by
   rw [principalMinor_conjTranspose_mul_eq_sum_orderEmb hQ S]
   let equiv : (Fin k ↪o ι) ≃ Set.powersetCard ι k := Set.powersetCard.ofFinEmbEquiv
@@ -302,7 +308,7 @@ theorem principalMinor_conjTranspose_mul_eq_sum_powersetCard {k : ℕ}
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he ⊢
     simpa [equiv, Set.powersetCard.ofFinEmbEquiv, Finset.map_eq_image] using he
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hB ⊢
-    have hset : Finset.univ.image (equiv.symm B : Fin k → ι) = B.1 := by
+    have hset : Finset.univ.image (equiv.symm B : Fin k → ι) = B.val := by
       have hmap := congrArg Subtype.val (equiv.apply_symm_apply B)
       simpa [equiv, Set.powersetCard.ofFinEmbEquiv, Finset.map_eq_image] using hmap
     rwa [hset]
@@ -530,8 +536,8 @@ theorem principalMinor_one_sub (A : Matrix ι ι R) (S : Finset ι) :
     (fun T hT ↦ ?_)
     (fun U _ ↦ ?_)
   · rcases Finset.mem_map.mp hx with ⟨a, _, rfl⟩
-    exact a.2
-  · refine ⟨Finset.univ.filter fun a : S ↦ a.1 ∈ T, Finset.mem_univ _, ?_⟩
+    exact a.property
+  · refine ⟨Finset.univ.filter fun a : S ↦ a.val ∈ T, Finset.mem_univ _, ?_⟩
     ext x
     simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, emb,
       Function.Embedding.coeFn_mk]
@@ -687,7 +693,7 @@ theorem starProjectionMatrix_eq_conjTranspose_mul_of_orthonormalBasis {κ : Type
     have hsub : ⟪b r, (⟨W.starProjection x, W.starProjection_apply_mem x⟩ : W)⟫_𝕜 =
         ⟪(b r : EuclideanSpace 𝕜 ι), W.starProjection x⟫_𝕜 := rfl
     rw [hsub, ← W.inner_starProjection_left_eq_right,
-      W.starProjection_eq_self_iff.mpr (b r).2]
+      W.starProjection_eq_self_iff.mpr (b r).property]
   rw [toEuclideanLin_starProjectionMatrix, ContinuousLinearMap.coe_coe, hproj]
   change (∑ r : κ, ⟪(b r : EuclideanSpace 𝕜 ι), x⟫_𝕜 • (b r : EuclideanSpace 𝕜 ι)).ofLp i =
     ∑ j : ι, (Qᴴ * Q) i j * x.ofLp j

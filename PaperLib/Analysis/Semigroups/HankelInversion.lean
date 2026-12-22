@@ -43,6 +43,13 @@ axioms:
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.hasDerivAt_contourGamma_gevreyResKer`
 * `TauCeti.Semigroups.StronglyContinuousSemigroup`
   `.contourGamma_gevreyResKer_zero_eq_complexLinearOperator`
+
+## References
+
+* Fredy M. Sobrado Suárez, Lesly D. Barbosa Sobrado, Gabriel L. Lacerda de Araujo, Filomena B.
+  Rodrigues Mendes, *Stability and Regularity for Double Wall Carbon Nanotubes Modeled as
+  Timoshenko Beams with Thermoelastic Effects and Intermediate Damping*, arXiv:2309.04906 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,11 +72,12 @@ theorem resolvent_mem_and_norm_le_of_imag_rpow {X : Type*} [NormedAddCommGroup X
     [NormedSpace ℂ X] [CompleteSpace X] {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M Ψ R₀ K : ℝ} (hb : S.HasGrowthBound 0 M)
     (hR₀ : 1 ≤ R₀) (hK : 0 < K)
-    (hres : ∀ ω : ℝ, R₀ ≤ |ω| → ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet)
+    (hres : ∀ ω : ℝ, R₀ ≤ |ω| →
+      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet)
     (hbound : ∀ ω : ℝ, R₀ ≤ |ω| →
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ ≤ K * |ω| ^ (-Ψ))
     {z : ℂ} (hω : R₀ ≤ |z.im|) (hz : -(2 * max K 1)⁻¹ * |z.im| ^ Ψ ≤ z.re) :
-    z ∈ (S.complexGenerator hS).resolventSet ∧
+    z ∈ (S.complexGenerator hS).continuousResolventSet ∧
       ‖LinearPMap.resolvent (S.complexGenerator hS) z‖ ≤
         2 * M * max K 1 * |z.im| ^ (-Ψ) := by
   set K₁ : ℝ := max K 1
@@ -80,7 +88,7 @@ theorem resolvent_mem_and_norm_le_of_imag_rpow {X : Type*} [NormedAddCommGroup X
   have hω_pos : 0 < |z.im| := lt_of_lt_of_le (lt_of_lt_of_le zero_lt_one hR₀) hω
   rcases le_or_gt z.re (c * |z.im| ^ Ψ) with hre_le | hre_gt
   · set w : ℂ := (z.im : ℂ) * Complex.I
-    have hw_mem : w ∈ (S.complexGenerator hS).resolventSet := hres z.im hω
+    have hw_mem : w ∈ (S.complexGenerator hS).continuousResolventSet := hres z.im hω
     have hRw_le : ‖LinearPMap.resolvent (S.complexGenerator hS) w‖ ≤ K₁ * |z.im| ^ (-Ψ) :=
       (hbound z.im hω).trans
         (mul_le_mul_of_nonneg_right (le_max_left K 1) (Real.rpow_nonneg hω_pos.le _))
@@ -99,7 +107,7 @@ theorem resolvent_mem_and_norm_le_of_imag_rpow {X : Type*} [NormedAddCommGroup X
       lt_of_le_of_lt hq_le (by norm_num)
     have hnorm_trunc := LinearPMap.norm_resolvent_sub_sum_le hw_mem hq_lt 0
     simp only [Finset.range_zero, Finset.sum_empty, sub_zero, pow_zero, mul_one] at hnorm_trunc
-    refine ⟨TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one hw_mem hq_lt,
+    refine ⟨TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one hw_mem hq_lt,
       hnorm_trunc.trans ?_⟩
     calc ‖LinearPMap.resolvent (S.complexGenerator hS) w‖ /
           (1 - ‖z - w‖ * ‖LinearPMap.resolvent (S.complexGenerator hS) w‖)
@@ -107,7 +115,7 @@ theorem resolvent_mem_and_norm_le_of_imag_rpow {X : Type*} [NormedAddCommGroup X
       _ = 2 * 1 * K₁ * |z.im| ^ (-Ψ) := by ring
       _ ≤ 2 * M * K₁ * |z.im| ^ (-Ψ) := by gcongr
   · have hz_pos : 0 < z.re := lt_of_le_of_lt (by positivity) hre_gt
-    refine ⟨S.mem_resolventSet_complexGenerator hS hb hz_pos, ?_⟩
+    refine ⟨S.mem_continuousResolventSet_complexGenerator hS hb hz_pos, ?_⟩
     have hnorm := S.norm_resolvent_complexGenerator_le hS hb hz_pos
     rw [sub_zero] at hnorm
     refine hnorm.trans ?_
@@ -144,7 +152,8 @@ theorem tail_bound_gevreyResKer {X : Type*} [NormedAddCommGroup X] [NormedSpace 
     [CompleteSpace X] {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear)
     {M Ψ R₁ K : ℝ} (hb : S.HasGrowthBound 0 M) (hΨ0 : 0 < Ψ) (hΨ1 : Ψ < 1)
     (hR₁ : 1 ≤ R₁) (hK : 0 < K)
-    (hres : ∀ ω : ℝ, R₁ ≤ |ω| → ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet)
+    (hres : ∀ ω : ℝ, R₁ ≤ |ω| →
+      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet)
     (hbound : ∀ ω : ℝ, R₁ ≤ |ω| →
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ ≤ K * |ω| ^ (-Ψ))
     {sg_c sg_im : ℝ} (hsg_c : |sg_c| = 1) (hsg_im : |sg_im| = 1)
@@ -152,7 +161,7 @@ theorem tail_bound_gevreyResKer {X : Type*} [NormedAddCommGroup X] [NormedSpace 
     let K₁ : ℝ := max K 1
     let c : ℝ := (2 * K₁)⁻¹
     let s : ℂ := ((-c * ω ^ Ψ : ℝ) : ℂ) + ((sg_im * ω : ℝ) : ℂ) * Complex.I
-    s ∈ (S.complexGenerator hS).resolventSet ∧
+    s ∈ (S.complexGenerator hS).continuousResolventSet ∧
       ‖(((sg_c * c * Ψ * ω ^ (Ψ - 1) : ℝ) : ℂ) + Complex.I) •
           S.gevreyResKer hS n t s‖ ≤
         (c * Ψ + 1) * (2 * M * K₁) * (c + 1) ^ n *
@@ -231,7 +240,8 @@ section ContourInversion
 private lemma res_continuousOn_horiz {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
     [CompleteSpace X] {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear)
     {M Ψ R₁ K : ℝ} (hb : S.HasGrowthBound 0 M) (hR₁ : 1 ≤ R₁) (hK : 0 < K)
-    (hres : ∀ ω : ℝ, R₁ ≤ |ω| → ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet)
+    (hres : ∀ ω : ℝ, R₁ ≤ |ω| →
+      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet)
     (hbound : ∀ ω : ℝ, R₁ ≤ |ω| →
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ ≤ K * |ω| ^ (-Ψ))
     {sg : ℝ} (hsg : |sg| = 1) (a b : ℝ) (hab : a ≤ b) (ha : -(2 * max K 1)⁻¹ * R₁ ^ Ψ ≤ a) :
@@ -249,7 +259,8 @@ private lemma continuousOn_ray_resKer {X : Type*} [NormedAddCommGroup X] [Normed
     [CompleteSpace X] {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear)
     {M Ψ R₁ K : ℝ} (hb : S.HasGrowthBound 0 M) (hΨ0 : 0 < Ψ) (hΨ1 : Ψ < 1)
     (hR₁ : 1 ≤ R₁) (hK : 0 < K)
-    (hres : ∀ ω : ℝ, R₁ ≤ |ω| → ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet)
+    (hres : ∀ ω : ℝ, R₁ ≤ |ω| →
+      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet)
     (hbound : ∀ ω : ℝ, R₁ ≤ |ω| →
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ ≤ K * |ω| ^ (-Ψ))
     {sg_c sg_im : ℝ} (hsg_c : |sg_c| = 1) (hsg_im : |sg_im| = 1) (n : ℕ) (t : ℝ) :
@@ -353,7 +364,8 @@ private lemma hasDerivAt_ray_resKer {X : Type*} [NormedAddCommGroup X] [NormedSp
     [CompleteSpace X] {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear)
     {M Ψ R₁ K : ℝ} (hb : S.HasGrowthBound 0 M) (hΨ0 : 0 < Ψ) (hΨ1 : Ψ < 1)
     (hR₁ : 1 ≤ R₁) (hK : 0 < K)
-    (hres : ∀ ω : ℝ, R₁ ≤ |ω| → ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet)
+    (hres : ∀ ω : ℝ, R₁ ≤ |ω| →
+      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet)
     (hbound : ∀ ω : ℝ, R₁ ≤ |ω| →
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ ≤ K * |ω| ^ (-Ψ))
     {sg_c sg_im : ℝ} (hsg_c : |sg_c| = 1) (hsg_im : |sg_im| = 1) (n : ℕ) {t : ℝ} (ht : 0 < t) :
@@ -421,7 +433,8 @@ theorem hasDerivAt_contourGamma_gevreyResKer {X : Type*} [NormedAddCommGroup X] 
     [CompleteSpace X] {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear)
     {M Ψ R₁ K : ℝ} (hb : S.HasGrowthBound 0 M) (hΨ0 : 0 < Ψ) (hΨ1 : Ψ < 1)
     (hR₁ : 1 ≤ R₁) (hK : 0 < K)
-    (hres : ∀ ω : ℝ, R₁ ≤ |ω| → ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet)
+    (hres : ∀ ω : ℝ, R₁ ≤ |ω| →
+      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet)
     (hbound : ∀ ω : ℝ, R₁ ≤ |ω| →
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ ≤ K * |ω| ^ (-Ψ))
     (n : ℕ) {t : ℝ} (ht : 0 < t) :
@@ -444,7 +457,8 @@ theorem hasDerivAt_contourGamma_gevreyResKer {X : Type*} [NormedAddCommGroup X] 
     (continuous_const.add (Complex.continuous_ofReal.mul continuous_const))
     ((LinearPMap.analyticOnNhd_resolvent (S.complexGenerator hS)).continuousOn.comp
       (continuous_const.add (Complex.continuous_ofReal.mul continuous_const)).continuousOn
-      fun y _ ↦ S.mem_resolventSet_complexGenerator hS hb (by simp)) n ht).const_smul Complex.I
+      fun y _ ↦ S.mem_continuousResolventSet_complexGenerator hS hb (by simp)) n ht).const_smul
+    Complex.I
   have h4 := hasDerivAt_segment_resKer S hS (a := -c * R₁ ^ Ψ) (b := 1)
     (fun x : ℝ ↦ (x : ℂ) + (R₁ : ℂ) * Complex.I)
     (Complex.continuous_ofReal.add continuous_const)
@@ -467,7 +481,8 @@ private lemma contourIntegrable_resKer_zero {X : Type*} [NormedAddCommGroup X] [
     [CompleteSpace X] {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear)
     {M Ψ R₁ K : ℝ} (hb : S.HasGrowthBound 0 M) (hΨ0 : 0 < Ψ) (hΨ1 : Ψ < 1)
     (hR₁ : 1 ≤ R₁) (hK : 0 < K)
-    (hres : ∀ ω : ℝ, R₁ ≤ |ω| → ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet)
+    (hres : ∀ ω : ℝ, R₁ ≤ |ω| →
+      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet)
     (hbound : ∀ ω : ℝ, R₁ ≤ |ω| →
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ ≤ K * |ω| ^ (-Ψ))
     {t : ℝ} (ht : 0 < t) :
@@ -478,7 +493,7 @@ private lemma contourIntegrable_resKer_zero {X : Type*} [NormedAddCommGroup X] [
     have : 0 ≤ c * R₁ ^ Ψ := by positivity
     linarith
   have hcont_res : ContinuousOn (LinearPMap.resolvent (S.complexGenerator hS))
-      (S.complexGenerator hS).resolventSet :=
+      (S.complexGenerator hS).continuousResolventSet :=
     (LinearPMap.analyticOnNhd_resolvent (S.complexGenerator hS)).continuousOn
   have htail : ∀ sg_c sg_im : ℝ, |sg_c| = 1 → |sg_im| = 1 →
       IntegrableOn (fun ω : ℝ ↦ (((sg_c * c * Ψ * ω ^ (Ψ - 1) : ℝ) : ℂ) + Complex.I) •
@@ -524,7 +539,7 @@ private lemma contourIntegrable_resKer_zero {X : Type*} [NormedAddCommGroup X] [
         LinearPMap.resolvent (S.complexGenerator hS) ((1 : ℂ) + (y : ℂ) * Complex.I))
         (Set.uIcc (-R₁) R₁) :=
       hcont_res.comp harg.continuousOn fun y _ ↦
-        S.mem_resolventSet_complexGenerator hS hb (by simp)
+        S.mem_continuousResolventSet_complexGenerator hS hb (by simp)
     exact (continuousOn_smul_normed hscal.continuousOn hrc).congr fun y _ ↦ by
       simp [gevreyResKer]
   · refine ContinuousOn.intervalIntegrable ?_
@@ -553,7 +568,8 @@ theorem contourGamma_gevreyResKer_zero_eq_complexLinearOperator {X : Type*}
     [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
     {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear) {M Ψ R₁ K : ℝ}
     (hb : S.HasGrowthBound 0 M) (hΨ0 : 0 < Ψ) (hΨ1 : Ψ < 1) (hR₁ : 1 ≤ R₁) (hK : 0 < K)
-    (hres : ∀ ω : ℝ, R₁ ≤ |ω| → ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).resolventSet)
+    (hres : ∀ ω : ℝ, R₁ ≤ |ω| →
+      ((ω : ℂ) * Complex.I) ∈ (S.complexGenerator hS).continuousResolventSet)
     (hbound : ∀ ω : ℝ, R₁ ≤ |ω| →
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * Complex.I)‖ ≤ K * |ω| ^ (-Ψ))
     {t : ℝ} (ht : 0 < t) :
@@ -587,7 +603,7 @@ theorem contourGamma_gevreyResKer_zero_eq_complexLinearOperator {X : Type*}
     exact hy2
   have hAy : A ⟨y, hy_A⟩ = x₁ := S.complexGenerator_apply hS ⟨y, hy_A⟩
   have hAx₁ : A ⟨x₁, hy₁_A⟩ = x₂ := S.complexGenerator_apply hS ⟨x₁, hy₁_A⟩
-  have hres_split : ∀ {z : ℂ}, z ∈ A.resolventSet → z ≠ 0 →
+  have hres_split : ∀ {z : ℂ}, z ∈ A.continuousResolventSet → z ≠ 0 →
       A.resolvent z y = z⁻¹ • y + (z ^ 2)⁻¹ • x₁ + (z ^ 2)⁻¹ • A.resolvent z x₂ := by
     intro z hz hz_ne
     have h_step : ∀ {w Aw : X} (hw : w ∈ A.domain), A ⟨w, hw⟩ = Aw →
@@ -630,7 +646,7 @@ theorem contourGamma_gevreyResKer_zero_eq_complexLinearOperator {X : Type*}
     have hres_cont : Continuous (fun ω : ℝ ↦ A.resolvent ((1 : ℂ) + (ω : ℂ) * Complex.I) x₂) :=
       (continuousOn_univ.mp ((LinearPMap.analyticOnNhd_resolvent A).continuousOn.comp
         harg.continuousOn fun ω _ ↦
-          S.mem_resolventSet_complexGenerator hS hb (by simp))).clm_apply continuous_const
+          S.mem_continuousResolventSet_complexGenerator hS hb (by simp))).clm_apply continuous_const
     have hcont : Continuous (fun ω : ℝ ↦ F₃ ((1 : ℂ) + (ω : ℂ) * Complex.I)) :=
       ((Complex.continuous_exp.comp (harg.mul continuous_const)).mul
         ((harg.pow 2).inv₀ fun ω h0 ↦ pow_ne_zero 2 (fun h1 ↦ by
@@ -846,10 +862,10 @@ theorem contourGamma_gevreyResKer_zero_eq_complexLinearOperator {X : Type*}
           rw [hmul_cancel, mul_one]
   have hF₃_contour : contourGamma c Ψ R₁ 1 F₃ =
       Complex.I • ∫ ω : ℝ, F₃ ((1 : ℂ) + (ω : ℂ) * Complex.I) := by
-    have hU : IsOpen (A.resolventSet ∩ {z : ℂ | z ≠ 0}) :=
-      (LinearPMap.isOpen_resolventSet A).inter isOpen_ne
-    have hF₃_diff : DifferentiableOn ℂ F₃ (A.resolventSet ∩ {z : ℂ | z ≠ 0}) := by
-      have hres_diff : DifferentiableOn ℂ (fun s : ℂ ↦ A.resolvent s x₂) A.resolventSet :=
+    have hU : IsOpen (A.continuousResolventSet ∩ {z : ℂ | z ≠ 0}) :=
+      (LinearPMap.isOpen_continuousResolventSet A).inter isOpen_ne
+    have hF₃_diff : DifferentiableOn ℂ F₃ (A.continuousResolventSet ∩ {z : ℂ | z ≠ 0}) := by
+      have hres_diff : DifferentiableOn ℂ (fun s : ℂ ↦ A.resolvent s x₂) A.continuousResolventSet :=
         (LinearPMap.analyticOnNhd_resolvent A).differentiableOn.clm_apply
           (differentiableOn_const x₂)
       have hscal_diff : DifferentiableOn ℂ
@@ -934,7 +950,8 @@ theorem contourGamma_gevreyResKer_zero_eq_complexLinearOperator {X : Type*}
       set s : ℂ := (1 : ℂ) + ((2 * Real.pi * ξ : ℝ) : ℂ) * Complex.I
       have hs_re : 0 < s.re := by simp [s]
       have hs_ne : s ≠ 0 := fun h0 ↦ by rw [h0, Complex.zero_re] at hs_re; linarith
-      have hs_mem : s ∈ A.resolventSet := S.mem_resolventSet_complexGenerator hS hb hs_re
+      have hs_mem : s ∈ A.continuousResolventSet :=
+        S.mem_continuousResolventSet_complexGenerator hS hb hs_re
       rw [Real.fourier_real_eq]
       have h_eq_oi : (∫ u : ℝ, Real.fourierChar (-(u * ξ)) • h u) =
           ∫ u in Ioi (0 : ℝ), Complex.exp (-s * (u : ℂ)) • (S.realOperator u y - y - u • x₁) := by
@@ -1096,7 +1113,7 @@ theorem contourGamma_gevreyResKer_zero_eq_complexLinearOperator {X : Type*}
             A.resolvent ((1 : ℂ) + ((2 * Real.pi * ξ : ℝ) : ℂ) * Complex.I) x₂) :=
           (continuousOn_univ.mp
             ((LinearPMap.analyticOnNhd_resolvent A).continuousOn.comp harg.continuousOn fun ξ _ ↦
-              S.mem_resolventSet_complexGenerator hS hb (by simp))).clm_apply
+              S.mem_continuousResolventSet_complexGenerator hS hb (by simp))).clm_apply
             continuous_const
         exact ((harg.pow 2).inv₀ fun ξ h0 ↦ pow_ne_zero 2 (fun h1 ↦ by
           have := congrArg Complex.re h1; simp at this) h0).smul hrc
@@ -1193,7 +1210,7 @@ theorem contourGamma_gevreyResKer_zero_eq_complexLinearOperator {X : Type*}
   have h_res_split_contour :
       contourGamma c Ψ R₁ 1 (fun s : ℂ ↦ S.gevreyResKer hS 0 t s y) =
         contourGamma c Ψ R₁ 1 (fun s : ℂ ↦ F₁ s + F₂ s + F₃ s) := by
-    have hbranch : ∀ s : ℂ, s ∈ A.resolventSet → s ≠ 0 →
+    have hbranch : ∀ s : ℂ, s ∈ A.continuousResolventSet → s ≠ 0 →
         S.gevreyResKer hS 0 t s y = F₁ s + F₂ s + F₃ s := by
       intro s hs_mem hs_ne
       dsimp only [gevreyResKer, F₁, F₂, F₃]
@@ -1213,7 +1230,7 @@ theorem contourGamma_gevreyResKer_zero_eq_complexLinearOperator {X : Type*}
         (sg_im := -1) (by norm_num) (by norm_num) 0 ht le_rfl (mem_Ioi.mp hω)).1
       have hne : ((-c * ω ^ Ψ : ℝ) : ℂ) - (ω : ℂ) * Complex.I ≠ 0 := fun h0 ↦ by
         have := congrArg Complex.im h0; simp at this; linarith [mem_Ioi.mp hω]
-      have hs' : ((-c * ω ^ Ψ : ℝ) : ℂ) - (ω : ℂ) * Complex.I ∈ A.resolventSet := by
+      have hs' : ((-c * ω ^ Ψ : ℝ) : ℂ) - (ω : ℂ) * Complex.I ∈ A.continuousResolventSet := by
         simpa only [sub_eq_add_neg, neg_mul, Complex.ofReal_neg, one_mul] using hs
       exact congrArg (((((c * Ψ * ω ^ (Ψ - 1) : ℝ) : ℂ) + Complex.I)) • ·)
         (hbranch _ hs' hne)
@@ -1239,7 +1256,7 @@ theorem contourGamma_gevreyResKer_zero_eq_complexLinearOperator {X : Type*}
           F₂ ((1 : ℂ) + (ω : ℂ) * Complex.I) + F₃ ((1 : ℂ) + (ω : ℂ) * Complex.I) := by
       refine intervalIntegral.integral_congr fun ω _ ↦ ?_
       set s : ℂ := (1 : ℂ) + (ω : ℂ) * Complex.I
-      have hs := S.mem_resolventSet_complexGenerator hS hb (by simp [s] : (0 : ℝ) < s.re)
+      have hs := S.mem_continuousResolventSet_complexGenerator hS hb (by simp [s] : (0 : ℝ) < s.re)
       have hne : s ≠ 0 := fun h0 ↦ by have := congrArg Complex.re h0; simp [s] at this
       exact hbranch s hs hne
     have h4 : ∫ u in (-c * R₁ ^ Ψ)..1, S.gevreyResKer hS 0 t ((u : ℂ) + (R₁ : ℂ) * Complex.I) y =
@@ -1270,7 +1287,7 @@ theorem contourGamma_gevreyResKer_zero_eq_complexLinearOperator {X : Type*}
         (sg_im := 1) (by norm_num) (by norm_num) 0 ht le_rfl (mem_Ioi.mp hω)).1
       have hne : ((-c * ω ^ Ψ : ℝ) : ℂ) + (ω : ℂ) * Complex.I ≠ 0 := fun h0 ↦ by
         have := congrArg Complex.im h0; simp at this; linarith [mem_Ioi.mp hω]
-      have hs' : ((-c * ω ^ Ψ : ℝ) : ℂ) + (ω : ℂ) * Complex.I ∈ A.resolventSet := by
+      have hs' : ((-c * ω ^ Ψ : ℝ) : ℂ) + (ω : ℂ) * Complex.I ∈ A.continuousResolventSet := by
         simpa only [one_mul] using hs
       exact congrArg (((((-c * Ψ * ω ^ (Ψ - 1) : ℝ) : ℂ) + Complex.I)) • ·)
         (hbranch _ hs' hne)

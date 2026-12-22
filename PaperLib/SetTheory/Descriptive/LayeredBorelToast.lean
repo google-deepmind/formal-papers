@@ -49,6 +49,11 @@ with finite natural-radius balls over standard Borel spaces:
   `Descriptive.isHyperfiniteBorel_compl_eventually_rhoBoundary_intStepGraph`,
   `Descriptive.not_isHyperfiniteBorel_zeroMetric_cantor`: positive witnesses on `ℤ` and sharpness
   on `ℕ → Bool`.
+
+## References
+
+* Ruijun Wang, *Finite Borel asymptotic dimension of bounded-to-one commutative monoid actions*,
+  arXiv:2609.17177 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -190,22 +195,22 @@ private def toastRel {X : Type*} (ρ : X → X → ℝ≥0∞) (r : ℕ → ℕ)
   toastRelAll ρ r F t (Fin.last t)
 
 private lemma toastRelAll_eq {X : Type*} (ρ : X → X → ℝ≥0∞) (r : ℕ → ℕ) (F : ℕ → Setoid X) :
-    ∀ (t : ℕ) (j : Fin (t + 1)), toastRelAll ρ r F t j = toastRel ρ r F j.1
+    ∀ (t : ℕ) (j : Fin (t + 1)), toastRelAll ρ r F t j = toastRel ρ r F j.val
   | 0, j => by
-    have hj2 := j.2
+    have hj2 := j.isLt
     have hj : j = Fin.last 0 := Fin.ext (by omega)
     rw [hj]
     rfl
   | t + 1, j => by
     refine j.lastCases ?_ (fun i ↦ ?_)
     · rfl
-    · change Fin.lastCases _ (toastRelAll ρ r F t) i.castSucc = toastRel ρ r F i.castSucc.1
+    · change Fin.lastCases _ (toastRelAll ρ r F t) i.castSucc = toastRel ρ r F i.castSucc.val
       rw [Fin.lastCases_castSucc, Fin.val_castSucc]
       exact toastRelAll_eq ρ r F t i
 
 private def toastStepPiece {X : Type*} (ρ : X → X → ℝ≥0∞) (r : ℕ → ℕ) (F : ℕ → Setoid X)
     (t : ℕ) (u x : X) : Prop :=
-  toastPiece ρ r F t (fun j ↦ toastRel ρ r F j.1) u x
+  toastPiece ρ r F t (fun j ↦ toastRel ρ r F j.val) u x
 
 private lemma toastRel_zero {X : Type*} {ρ : X → X → ℝ≥0∞} {r : ℕ → ℕ} {F : ℕ → Setoid X}
     {x y : X} :
@@ -216,7 +221,7 @@ private lemma toastRel_succ {X : Type*} {ρ : X → X → ℝ≥0∞} {r : ℕ �
     {t : ℕ} {x y : X} :
     toastRel ρ r F (t + 1) x y ↔
       ∃ u : X, toastStepPiece ρ r F t u x ∧ toastStepPiece ρ r F t u y := by
-  have hprev : toastRelAll ρ r F t = fun j : Fin (t + 1) ↦ toastRel ρ r F j.1 :=
+  have hprev : toastRelAll ρ r F t = fun j : Fin (t + 1) ↦ toastRel ρ r F j.val :=
     funext (toastRelAll_eq ρ r F t)
   change Fin.lastCases _ (toastRelAll ρ r F t) (Fin.last (t + 1)) x y ↔ _
   rw [Fin.lastCases_last, hprev]
@@ -260,7 +265,7 @@ private lemma toastStepPiece_exists_anchor {X : Type*} [MeasurableSpace X]
     {r : ℕ → ℕ} {F : ℕ → Setoid X} {D Δ : ℕ → ℕ}
     (hΔ_succ : ∀ k : ℕ, D (k + 1) + 2 * Δ k ≤ Δ (k + 1))
     {t : ℕ}
-    (hdiam_prev : ∀ j : Fin (t + 1), ∀ a b : X, toastRel ρ r F j.1 a b → ρ a b ≤ (Δ j.1 : ℝ≥0∞))
+    (hdiam_prev : ∀ j : Fin (t + 1), ∀ a b : X, toastRel ρ r F j.val a b → ρ a b ≤ (Δ j.val : ℝ≥0∞))
     {u x : X} (hp : toastStepPiece ρ r F t u x) :
     ∃ w : X, w ∈ toastInt ρ r F (t + 1) ∧ F (t + 1) u w ∧ ρ w x ≤ (Δ t : ℝ≥0∞) := by
   rcases hp.2 with ⟨hx_int, hux⟩ | ⟨j, w, hw_int, huw, hwx⟩
@@ -268,7 +273,7 @@ private lemma toastStepPiece_exists_anchor {X : Type*} [MeasurableSpace X]
     rw [hρ.self x]
     exact zero_le
   · refine ⟨w, hw_int, huw, ?_⟩
-    have hjt : j.1 ≤ t := Nat.lt_succ_iff.mp j.2
+    have hjt : j.val ≤ t := Nat.lt_succ_iff.mp j.isLt
     exact (hdiam_prev j w x hwx).trans (Nat.cast_le.mpr (delta_mono hΔ_succ hjt))
 
 private lemma toastRel_properties {X : Type*} [MeasurableSpace X]
@@ -300,8 +305,8 @@ private lemma toastRel_properties {X : Type*} [MeasurableSpace X]
         exact False.elim (Nat.not_lt_zero j hj)
     | succ m =>
       have hdiam_prev : ∀ j : Fin (m + 1), ∀ a b : X,
-          toastRel ρ r F j.1 a b → ρ a b ≤ (Δ j.1 : ℝ≥0∞) :=
-        fun j ↦ (ih j.1 j.2).1
+          toastRel ρ r F j.val a b → ρ a b ≤ (Δ j.val : ℝ≥0∞) :=
+        fun j ↦ (ih j.val j.isLt).1
       refine ⟨?_, ?_, ?_⟩
       · intro x y hxy
         obtain ⟨u, hux, huy⟩ := toastRel_succ.mp hxy
@@ -346,16 +351,16 @@ private lemma toastRel_properties {X : Type*} [MeasurableSpace X]
         have hu_int : u ∈ toastInt ρ r F (m + 1) := huy.1
         rcases huy.2 with ⟨hy_int, huy_F⟩ | ⟨j', w, hw_int, huw_F, hwy⟩
         · exact ⟨hu_int, Or.inr ⟨⟨j, hj⟩, y, hy_int, huy_F, toastRel_symm hxy⟩⟩
-        · rcases lt_trichotomy j j'.1 with hlt | heq | hgt
-          · have hxw : toastRel ρ r F j'.1 x w :=
-              (ih j'.1 j'.2).2.2 j hlt x y w hxy (toastRel_symm hwy)
+        · rcases lt_trichotomy j j'.val with hlt | heq | hgt
+          · have hxw : toastRel ρ r F j'.val x w :=
+              (ih j'.val j'.isLt).2.2 j hlt x y w hxy (toastRel_symm hwy)
             exact ⟨hu_int, Or.inr ⟨j', w, hw_int, huw_F, toastRel_symm hxw⟩⟩
           · subst heq
-            have hwx : toastRel ρ r F j'.1 w x :=
-              (ih j'.1 j'.2).2.1 w y x hwy (toastRel_symm hxy)
+            have hwx : toastRel ρ r F j'.val w x :=
+              (ih j'.val j'.isLt).2.1 w y x hwy (toastRel_symm hxy)
             exact ⟨hu_int, Or.inr ⟨j', w, hw_int, huw_F, hwx⟩⟩
           · have hwx : toastRel ρ r F j w x :=
-              (ih j hj).2.2 j'.1 hgt w y x hwy (toastRel_symm hxy)
+              (ih j hj).2.2 j'.val hgt w y x hwy (toastRel_symm hxy)
             exact ⟨hu_int, Or.inr ⟨⟨j, hj⟩, w, hw_int, huw_F, hwx⟩⟩
 
 private lemma measurableSet_toastStepPiece {X : Type*} [MeasurableSpace X] [StandardBorelSpace X]
@@ -366,7 +371,7 @@ private lemma measurableSet_toastStepPiece {X : Type*} [MeasurableSpace X] [Stan
     {g : ℕ → X → X} (hg_meas : ∀ k : ℕ, Measurable (g k))
     (hg_gen : ∀ x y : X, finiteDistSetoid hρ x y ↔ ∃ k : ℕ, g k x = y)
     {m : ℕ}
-    (hmeas_prev : ∀ j : Fin (m + 1), MeasurableSet {p : X × X | toastRel ρ r F j.1 p.1 p.2}) :
+    (hmeas_prev : ∀ j : Fin (m + 1), MeasurableSet {p : X × X | toastRel ρ r F j.val p.1 p.2}) :
     MeasurableSet {q : X × X | toastStepPiece ρ r F m q.1 q.2} := by
   have hint : MeasurableSet (toastInt ρ r F (m + 1)) :=
     measurableSet_toastInt hρ hfin_ball r hF_borel (m + 1)
@@ -376,7 +381,7 @@ private lemma measurableSet_toastStepPiece {X : Type*} [MeasurableSpace X] [Stan
           ⋃ (j : Fin (m + 1)) (n : ℕ),
             ({q : X × X | g n q.1 ∈ toastInt ρ r F (m + 1)} ∩
               ({q : X × X | F (m + 1) q.1 (g n q.1)} ∩
-                {q : X × X | toastRel ρ r F j.1 (g n q.1) q.2}))) := by
+                {q : X × X | toastRel ρ r F j.val (g n q.1) q.2}))) := by
     ext ⟨u, x⟩
     simp only [Set.mem_inter_iff, Set.mem_union, Set.mem_iUnion]
     change toastStepPiece ρ r F m u x ↔ _
@@ -399,7 +404,7 @@ private lemma measurableSet_toastStepPiece {X : Type*} [MeasurableSpace X] [Stan
       hint.preimage hgn
     have hm2 : MeasurableSet {q : X × X | F (m + 1) q.1 (g n q.1)} :=
       (hF_borel (m + 1)).measurableSet_setOf.preimage (measurable_fst.prodMk hgn)
-    have hm3 : MeasurableSet {q : X × X | toastRel ρ r F j.1 (g n q.1) q.2} :=
+    have hm3 : MeasurableSet {q : X × X | toastRel ρ r F j.val (g n q.1) q.2} :=
       (hmeas_prev j).preimage (hgn.prodMk measurable_snd)
     exact hm1.inter (hm2.inter hm3)
 
@@ -436,10 +441,10 @@ private lemma measurableSet_toastRel {X : Type*} [MeasurableSpace X] [StandardBo
     | succ m =>
       have hpiece : MeasurableSet {q : X × X | toastStepPiece ρ r F m q.1 q.2} :=
         measurableSet_toastStepPiece hρ hfin_ball r hF_borel hF_diam hg_meas hg_gen
-          (fun j ↦ ih j.1 j.2)
+          (fun j ↦ ih j.val j.isLt)
       have hdiam_prev : ∀ j : Fin (m + 1), ∀ a b : X,
-          toastRel ρ r F j.1 a b → ρ a b ≤ (Δ j.1 : ℝ≥0∞) :=
-        fun j ↦ (hprops j.1).1
+          toastRel ρ r F j.val a b → ρ a b ≤ (Δ j.val : ℝ≥0∞) :=
+        fun j ↦ (hprops j.val).1
       have h_eq : {p : X × X | toastRel ρ r F (m + 1) p.1 p.2} =
           ⋃ k : ℕ,
             ({p : X × X | toastStepPiece ρ r F m (g k p.1) p.1} ∩
@@ -504,7 +509,7 @@ theorem IsBorelExtendedMetric.isHyperfiniteBorel_compl_eventually_rhoBoundary.{u
   have hmeas_rel :=
     measurableSet_toastRel hρ hfin_ball r F D Δ hF_borel hF_diam hΔ_zero hΔ_succ hr_succ
   let stageSetoid : ℕ → Setoid W := fun N ↦
-    { r := fun u v ↦ u = v ∨ ∃ t ≤ N, toastRel ρ r F t u.1 v.1
+    { r := fun u v ↦ u = v ∨ ∃ t ≤ N, toastRel ρ r F t u.val v.val
       iseqv :=
         { refl := fun _ ↦ Or.inl rfl
           symm := fun h ↦
@@ -516,54 +521,54 @@ theorem IsBorelExtendedMetric.isHyperfiniteBorel_compl_eventually_rhoBoundary.{u
             · rcases h₂ with rfl | ⟨t₂, ht₂N, hP₂⟩
               · exact Or.inr ⟨t₁, ht₁N, hP₁⟩
               · rcases lt_trichotomy t₁ t₂ with hlt | rfl | hgt
-                · exact Or.inr ⟨t₂, ht₂N, (hprops t₂).2.2 t₁ hlt u.1 v.1 w.1 hP₁ hP₂⟩
-                · exact Or.inr ⟨t₁, ht₁N, (hprops t₁).2.1 u.1 v.1 w.1 hP₁ hP₂⟩
-                · have hwu : toastRel ρ r F t₁ w.1 u.1 :=
-                    (hprops t₁).2.2 t₂ hgt w.1 v.1 u.1 (toastRel_symm hP₂) (toastRel_symm hP₁)
+                · exact Or.inr ⟨t₂, ht₂N, (hprops t₂).2.2 t₁ hlt u.val v.val w.val hP₁ hP₂⟩
+                · exact Or.inr ⟨t₁, ht₁N, (hprops t₁).2.1 u.val v.val w.val hP₁ hP₂⟩
+                · have hwu : toastRel ρ r F t₁ w.val u.val :=
+                    (hprops t₁).2.2 t₂ hgt w.val v.val u.val (toastRel_symm hP₂) (toastRel_symm hP₁)
                   exact Or.inr ⟨t₁, ht₁N, toastRel_symm hwu⟩ } }
   refine Setoid.IsHyperfiniteBorel.of_exists_isFiniteBorel (F := stageSetoid) ?_ ?_ ?_
   · intro N
     rw [Setoid.isFiniteBorel_iff, Setoid.isBorel_iff]
     refine ⟨?_, fun u ↦ ?_⟩
     · have h_eq : {p : W × W | stageSetoid N p.1 p.2} =
-          {p : W × W | p.1.1 = p.2.1} ∪
-            ⋃ t : Fin (N + 1), {p : W × W | toastRel ρ r F t.1 p.1.1 p.2.1} := by
+          {p : W × W | p.1.val = p.2.val} ∪
+            ⋃ t : Fin (N + 1), {p : W × W | toastRel ρ r F t.val p.1.val p.2.val} := by
         ext ⟨u, v⟩
         simp only [Set.mem_union, Set.mem_iUnion, Fin.exists_iff]
-        change (u = v ∨ ∃ t ≤ N, toastRel ρ r F t u.1 v.1) ↔ _
+        change (u = v ∨ ∃ t ≤ N, toastRel ρ r F t u.val v.val) ↔ _
         rw [Subtype.ext_iff]
         exact or_congr_right
           ⟨fun ⟨t, htN, hP⟩ ↦ ⟨t, Nat.lt_succ_of_le htN, hP⟩,
            fun ⟨t, htN, hP⟩ ↦ ⟨t, Nat.lt_succ_iff.mp htN, hP⟩⟩
       rw [h_eq]
-      have hf1 : Measurable (fun p : W × W ↦ p.1.1) := measurable_subtype_coe.comp measurable_fst
-      have hf2 : Measurable (fun p : W × W ↦ p.2.1) := measurable_subtype_coe.comp measurable_snd
+      have hf1 : Measurable (fun p : W × W ↦ p.1.val) := measurable_subtypeVal.comp measurable_fst
+      have hf2 : Measurable (fun p : W × W ↦ p.2.val) := measurable_subtypeVal.comp measurable_snd
       refine (hf1.measurableSet_eq_of_standardBorel hf2).union ?_
-      exact MeasurableSet.iUnion fun t ↦ (hmeas_rel t.1).preimage (hf1.prodMk hf2)
-    · have hS_fin : (insert u.1 (rhoBall ρ u.1 (Δ N : ℝ≥0∞))).Finite :=
-        (hfin_ball (Δ N) u.1).insert u.1
+      exact MeasurableSet.iUnion fun t ↦ (hmeas_rel t.val).preimage (hf1.prodMk hf2)
+    · have hS_fin : (insert u.val (rhoBall ρ u.val (Δ N : ℝ≥0∞))).Finite :=
+        (hfin_ball (Δ N) u.val).insert u.val
       have hsub : {v : W | stageSetoid N u v} ⊆
-          Subtype.val ⁻¹' insert u.1 (rhoBall ρ u.1 (Δ N : ℝ≥0∞)) := by
+          Subtype.val ⁻¹' insert u.val (rhoBall ρ u.val (Δ N : ℝ≥0∞)) := by
         rintro v (rfl | ⟨t, htN, hP⟩)
-        · exact Set.mem_insert u.1 _
-        · refine Set.mem_insert_of_mem u.1 ?_
+        · exact Set.mem_insert u.val _
+        · refine Set.mem_insert_of_mem u.val ?_
           rw [mem_rhoBall_iff]
-          exact ((hprops t).1 u.1 v.1 hP).trans (Nat.cast_le.mpr (delta_mono hΔ_succ htN))
+          exact ((hprops t).1 u.val v.val hP).trans (Nat.cast_le.mpr (delta_mono hΔ_succ htN))
       exact (hS_fin.preimage Subtype.coe_injective.injOn).subset hsub
   · intro N u v huv
     exact huv.imp_right fun ⟨t, htN, hP⟩ ↦ ⟨t, htN.trans (Nat.le_succ N), hP⟩
   · intro u v
     constructor
     · intro huv
-      have hlt : ρ u.1 v.1 < ⊤ := (finiteDistSetoid_rel hρ).mp huv
-      obtain ⟨M, hM⟩ := exists_nat_gt (ρ u.1 v.1).toNNReal
-      have hρ_uv : ρ u.1 v.1 ≤ (M : ℝ≥0∞) := by
-        calc ρ u.1 v.1 = ((ρ u.1 v.1).toNNReal : ℝ≥0∞) := (coe_toNNReal hlt.ne).symm
+      have hlt : ρ u.val v.val < ⊤ := (finiteDistSetoid_rel hρ).mp huv
+      obtain ⟨M, hM⟩ := exists_nat_gt (ρ u.val v.val).toNNReal
+      have hρ_uv : ρ u.val v.val ≤ (M : ℝ≥0∞) := by
+        calc ρ u.val v.val = ((ρ u.val v.val).toNNReal : ℝ≥0∞) := (coe_toNNReal hlt.ne).symm
           _ ≤ (M : ℝ≥0∞) := by exact_mod_cast hM.le
-      have hnotZ : u.1 ∉ Z M := fun huZ ↦
-        u.2 ⟨M, u.1, huZ, (finiteDistSetoid hρ).refl u.1⟩
+      have hnotZ : u.val ∉ Z M := fun huZ ↦
+        u.property ⟨M, u.val, huZ, (finiteDistSetoid hρ).refl u.val⟩
       have hex_t : ∃ t : ℕ, M ≤ t ∧
-          ∀ y ∈ rhoBall ρ u.1 ((2 * r t : ℕ) : ℝ≥0∞), F t u.1 y := by
+          ∀ y ∈ rhoBall ρ u.val ((2 * r t : ℕ) : ℝ≥0∞), F t u.val y := by
         by_contra h_all
         apply hnotZ
         simp only [Z, Set.mem_iInter]
@@ -575,21 +580,21 @@ theorem IsBorelExtendedMetric.isHyperfiniteBorel_compl_eventually_rhoBoundary.{u
         exact hnb ⟨y, hy, hnotF⟩
       obtain ⟨t, hMt, hclean⟩ := hex_t
       have htr : t ≤ r t := self_le_r hr_zero hr_succ t
-      have hu_int : u.1 ∈ toastInt ρ r F t := by
+      have hu_int : u.val ∈ toastInt ρ r F t := by
         intro y hy
-        refine hclean y (rhoBall_mono u.1 ?_ hy)
+        refine hclean y (rhoBall_mono u.val ?_ hy)
         exact Nat.cast_le.mpr (by omega)
-      have hF_uv : F t u.1 v.1 := by
-        refine hclean v.1 ?_
+      have hF_uv : F t u.val v.val := by
+        refine hclean v.val ?_
         rw [mem_rhoBall_iff]
         exact hρ_uv.trans (Nat.cast_le.mpr (by omega))
-      have hv_int : v.1 ∈ toastInt ρ r F t := by
+      have hv_int : v.val ∈ toastInt ρ r F t := by
         intro w hw
         rw [mem_rhoBall_iff] at hw
-        have hF_uw : F t u.1 w := by
+        have hF_uw : F t u.val w := by
           refine hclean w ?_
           rw [mem_rhoBall_iff]
-          calc ρ u.1 w ≤ ρ u.1 v.1 + ρ v.1 w := hρ.triangle u.1 v.1 w
+          calc ρ u.val w ≤ ρ u.val v.val + ρ v.val w := hρ.triangle u.val v.val w
             _ ≤ (M : ℝ≥0∞) + (r t : ℝ≥0∞) := add_le_add hρ_uv hw
             _ = ((M + r t : ℕ) : ℝ≥0∞) := by simp only [Nat.cast_add]
             _ ≤ ((2 * r t : ℕ) : ℝ≥0∞) := Nat.cast_le.mpr (by omega)
@@ -597,9 +602,9 @@ theorem IsBorelExtendedMetric.isHyperfiniteBorel_compl_eventually_rhoBoundary.{u
       exact ⟨t, Or.inr ⟨t, le_rfl, toastRel_of_mem_toastInt hu_int hv_int hF_uv⟩⟩
     · rintro ⟨N, rfl | ⟨t, _, hP⟩⟩
       · exact ((finiteDistSetoid hρ).comap Subtype.val).refl u
-      · change finiteDistSetoid hρ u.1 v.1
+      · change finiteDistSetoid hρ u.val v.val
         rw [finiteDistSetoid_rel]
-        exact lt_of_le_of_lt ((hprops t).1 u.1 v.1 hP) (natCast_lt_top (Δ t))
+        exact lt_of_le_of_lt ((hprops t).1 u.val v.val hP) (natCast_lt_top (Δ t))
 
 end LayeredToast
 

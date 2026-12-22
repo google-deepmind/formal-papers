@@ -6,7 +6,10 @@ public import Mathlib.GroupTheory.SpecificGroups.Alternating
 
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
 import Mathlib.Order.Atoms.Finite
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
 
 /-!
 # Minimal Normal Subgroups, Chief Factors, and Principal Series Characterizations
@@ -182,7 +185,7 @@ def quotientOrderIso (M : NormalSubgroup G) :
     NormalSubgroup (G ⧸ M.toSubgroup) ≃o Set.Ici M where
   toFun K := ⟨K.comap (QuotientGroup.mk' M.toSubgroup),
     QuotientGroup.le_comap_mk' M.toSubgroup K.toSubgroup⟩
-  invFun N := N.1.mapOfSurjective (QuotientGroup.mk'_surjective M.toSubgroup)
+  invFun N := N.val.mapOfSurjective (QuotientGroup.mk'_surjective M.toSubgroup)
   left_inv K := toSubgroup_injective <|
     _root_.Subgroup.map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective M.toSubgroup) _
   right_inv := fun ⟨N, hMN⟩ ↦ Subtype.ext <| toSubgroup_injective <| by
@@ -205,7 +208,7 @@ its direct image under `QuotientGroup.mk' M.toSubgroup`. -/
 @[simp]
 theorem quotientOrderIso_symm_apply (M : NormalSubgroup G) (N : Set.Ici M) :
     (quotientOrderIso M).symm N =
-      N.1.mapOfSurjective (QuotientGroup.mk'_surjective M.toSubgroup) :=
+      N.val.mapOfSurjective (QuotientGroup.mk'_surjective M.toSubgroup) :=
   rfl
 
 /-- For normal subgroups $M \le N$ of $G$, $(M, N)$ is a chief step in `NormalSubgroup G` if and

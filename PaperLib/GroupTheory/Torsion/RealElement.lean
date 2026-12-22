@@ -688,12 +688,12 @@ theorem realMapEquiv_def (e : G ≃* H) : realMapEquiv e =
 /-- Underlying conjugacy class of `PaperLib.ConjClasses.realMapEquiv e c`. -/
 @[simp, grind =] theorem realMapEquiv_apply (e : G ≃* H)
     (c : {c : ConjClasses G // TauCeti.IsRealClass c}) :
-    (realMapEquiv e c : ConjClasses H) = e.conjClassesEquiv c.1 := rfl
+    (realMapEquiv e c : ConjClasses H) = e.conjClassesEquiv c.val := rfl
 
 /-- Underlying conjugacy class of `(PaperLib.ConjClasses.realMapEquiv e).symm d`. -/
 @[simp, grind =] theorem realMapEquiv_symm_apply (e : G ≃* H)
     (d : {c : ConjClasses H // TauCeti.IsRealClass c}) :
-    ((realMapEquiv e).symm d : ConjClasses G) = e.conjClassesEquiv.symm d.1 := rfl
+    ((realMapEquiv e).symm d : ConjClasses G) = e.conjClassesEquiv.symm d.val := rfl
 
 /-- `PaperLib.ConjClasses.realMapEquiv` commutes with taking inverses of group isomorphisms. -/
 @[simp, grind =] theorem realMapEquiv_symm (e : G ≃* H) :
@@ -712,12 +712,12 @@ theorem stronglyRealMapEquiv_def (e : G ≃* H) : stronglyRealMapEquiv e =
 /-- Underlying conjugacy class of `PaperLib.ConjClasses.stronglyRealMapEquiv e c`. -/
 @[simp, grind =] theorem stronglyRealMapEquiv_apply (e : G ≃* H)
     (c : {c : ConjClasses G // IsStronglyReal c}) :
-    (stronglyRealMapEquiv e c : ConjClasses H) = e.conjClassesEquiv c.1 := rfl
+    (stronglyRealMapEquiv e c : ConjClasses H) = e.conjClassesEquiv c.val := rfl
 
 /-- Underlying conjugacy class of `(PaperLib.ConjClasses.stronglyRealMapEquiv e).symm d`. -/
 @[simp, grind =] theorem stronglyRealMapEquiv_symm_apply (e : G ≃* H)
     (d : {c : ConjClasses H // IsStronglyReal c}) :
-    ((stronglyRealMapEquiv e).symm d : ConjClasses G) = e.conjClassesEquiv.symm d.1 := rfl
+    ((stronglyRealMapEquiv e).symm d : ConjClasses G) = e.conjClassesEquiv.symm d.val := rfl
 
 /-- `PaperLib.ConjClasses.stronglyRealMapEquiv` commutes with taking inverses of group
 isomorphisms. -/
@@ -922,11 +922,11 @@ private lemma injective_map_quotient_center_odd_of_isRealClass [Z.Normal]
 theorem bijective_realQuotientCenterOdd [Z.Normal] (hZ : Z ≤ Subgroup.center H)
     (hodd : Odd (Nat.card Z)) :
     Function.Bijective (fun c : {c : ConjClasses H // TauCeti.IsRealClass c} ↦
-      (⟨ConjClasses.map (QuotientGroup.mk' Z) c.1,
-        isRealClass_map c.2 (QuotientGroup.mk' Z)⟩ :
+      (⟨ConjClasses.map (QuotientGroup.mk' Z) c.val,
+        isRealClass_map c.property (QuotientGroup.mk' Z)⟩ :
         {c : ConjClasses (H ⧸ Z) // TauCeti.IsRealClass c})) := by
   refine ⟨fun c₁ c₂ h ↦ Subtype.ext (injective_map_quotient_center_odd_of_isRealClass hZ hodd
-    c₁.2 c₂.2 (congrArg Subtype.val h)), fun ⟨d, hd⟩ ↦ ?_⟩
+    c₁.property c₂.property (congrArg Subtype.val h)), fun ⟨d, hd⟩ ↦ ?_⟩
   obtain ⟨q, rfl⟩ := ConjClasses.exists_rep d; obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective q
   obtain ⟨z, hz, hrz⟩ := Group.exists_isRealElem_mul_of_quotient_center_odd hZ hodd
     (isRealClass_mk_iff_isRealElem.mp hd)
@@ -937,11 +937,11 @@ theorem bijective_realQuotientCenterOdd [Z.Normal] (hZ : Z ≤ Subgroup.center H
 theorem bijective_stronglyRealQuotientCenterOdd [Z.Normal] (hZ : Z ≤ Subgroup.center H)
     (hodd : Odd (Nat.card Z)) :
     Function.Bijective (fun c : {c : ConjClasses H // IsStronglyReal c} ↦
-      (⟨ConjClasses.map (QuotientGroup.mk' Z) c.1,
-        IsStronglyReal.map c.2 (QuotientGroup.mk' Z)⟩ :
+      (⟨ConjClasses.map (QuotientGroup.mk' Z) c.val,
+        IsStronglyReal.map c.property (QuotientGroup.mk' Z)⟩ :
         {c : ConjClasses (H ⧸ Z) // IsStronglyReal c})) := by
   refine ⟨fun c₁ c₂ h ↦ Subtype.ext (injective_map_quotient_center_odd_of_isRealClass hZ hodd
-    (IsStronglyReal.isRealClass c₁.2) (IsStronglyReal.isRealClass c₂.2)
+    (IsStronglyReal.isRealClass c₁.property) (IsStronglyReal.isRealClass c₂.property)
     (congrArg Subtype.val h)), fun ⟨_, q, hmk, hq⟩ ↦ ?_⟩
   subst hmk; obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective q
   obtain ⟨z, hz, hrz⟩ := Group.exists_isStronglyRealElem_mul_of_quotient_center_odd hZ hodd hq
@@ -965,7 +965,7 @@ theorem realQuotientCenterOddEquiv_def [Z.Normal] (hZ : Z ≤ Subgroup.center H)
 @[simp, grind =] theorem realQuotientCenterOddEquiv_apply [Z.Normal] (hZ : Z ≤ Subgroup.center H)
     (hodd : Odd (Nat.card Z)) (c : {c : ConjClasses H // TauCeti.IsRealClass c}) :
     (realQuotientCenterOddEquiv hZ hodd c : ConjClasses (H ⧸ Z)) =
-      ConjClasses.map (QuotientGroup.mk' Z) c.1 := rfl
+      ConjClasses.map (QuotientGroup.mk' Z) c.val := rfl
 
 /-- `(PaperLib.ConjClasses.realQuotientCenterOddEquiv hZ hodd).symm` sends `[h Z]` to `[h]` for
 real $h \in H$. -/
@@ -994,7 +994,7 @@ theorem stronglyRealQuotientCenterOddEquiv_def [Z.Normal] (hZ : Z ≤ Subgroup.c
     (hZ : Z ≤ Subgroup.center H) (hodd : Odd (Nat.card Z))
     (c : {c : ConjClasses H // IsStronglyReal c}) :
     (stronglyRealQuotientCenterOddEquiv hZ hodd c : ConjClasses (H ⧸ Z)) =
-      ConjClasses.map (QuotientGroup.mk' Z) c.1 := rfl
+      ConjClasses.map (QuotientGroup.mk' Z) c.val := rfl
 
 /-- `(PaperLib.ConjClasses.stronglyRealQuotientCenterOddEquiv hZ hodd).symm` sends `[h Z]` to
 `[h]`. -/

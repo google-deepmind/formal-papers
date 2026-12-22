@@ -439,12 +439,12 @@ lemma negOneRoot_succ (m₁ j : ℕ) :
 $(\alpha_l(m_1))^{m_1} = -1$. -/
 theorem negOneRoot_pow_eq_neg_one {m₁ : ℕ} (hm₁ : 0 < m₁) (l : ℕ) :
     negOneRoot m₁ l ^ m₁ = -1 := by
-  rw [negOneRoot_def, ← Complex.exp_nat_mul]
+  rw [negOneRoot_def, ← exp_natCast_mul]
   have hm_ne : (m₁ : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm₁.ne'
   have hexp : (m₁ : ℂ) * (((2 * (l : ℂ) - 1) * Real.pi * Complex.I) / (m₁ : ℂ)) =
       (l : ℂ) * (2 * Real.pi * Complex.I) - Real.pi * Complex.I := by
     field_simp [hm_ne]
-  rw [hexp, Complex.exp_sub, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow,
+  rw [hexp, Complex.exp_sub, exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow,
     Complex.exp_pi_mul_I, div_neg, div_one]
 
 private lemma prod_Icc_succ_eq_prod_range {M : Type*} [CommMonoid M] (n : ℕ) (g : ℕ → M) :
@@ -469,7 +469,7 @@ theorem prod_one_sub_negOneRoot_mul {m₁ : ℕ} (hm₁ : 0 < m₁) (w : ℂ) :
   have hζ : IsPrimitiveRoot ζ m₁ := Complex.isPrimitiveRoot_exp m₁ hm₁.ne'
   have hm_ne : (m₁ : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm₁.ne'
   have hα : α ^ m₁ = -1 := by
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     have hexp : (m₁ : ℂ) * (Real.pi * Complex.I / (m₁ : ℂ)) = Real.pi * Complex.I := by
       field_simp [hm_ne]
     rw [hexp, Complex.exp_pi_mul_I]
@@ -488,7 +488,7 @@ theorem prod_one_sub_negOneRoot_mul {m₁ : ℕ} (hm₁ : 0 < m₁) (w : ℂ) :
     refine prod_congr rfl fun j _ ↦ ?_
     have hj : ζ ^ j * α = negOneRoot m₁ (j + 1) := by
       rw [negOneRoot_succ]
-      simp only [ζ, α, ← Complex.exp_nat_mul, ← Complex.exp_add]
+      simp only [ζ, α, ← exp_natCast_mul, ← Complex.exp_add]
       congr 1
       field_simp [hm_ne]
     rw [hj, mul_sub, mul_inv_cancel₀ hw]
@@ -509,7 +509,7 @@ theorem sum_negOneRoot_pow_eq_zero {m₁ p : ℕ} (hp_pos : 1 ≤ p) (hp_lt : p 
     rw [mul_sum]
     refine sum_congr rfl fun j _ ↦ ?_
     rw [negOneRoot_succ]
-    simp only [αp, ζ, ← Complex.exp_nat_mul, ← Complex.exp_add]
+    simp only [αp, ζ, ← exp_natCast_mul, ← Complex.exp_add]
     congr 1
     field_simp [hm_ne]
     ring

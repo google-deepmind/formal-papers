@@ -79,6 +79,8 @@ meet-continuity condition (`PaperLib.Order.wayBelow_of_weakWayBelow_of_scottClos
   (1980), ISBN 3-540-10111-X, MR614752, `doi:10.1007/978-3-642-67678-9`.
 * [J. Goubault-Larrecq, *Non-Hausdorff Topology and Domain Theory*][goubault_larrecq_2013],
   Cambridge University Press (2013), `doi:10.1017/cbo9781139524438`.
+* Zhaorong He, Zhongqiang Yang, Dongsheng Zhao, *Quasiexact posets and the moderate
+  meet-continuity*, arXiv:2211.14707 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -622,7 +624,7 @@ theorem not_isWeakDomain_withTop_nat_sum_nat : ¬ IsWeakDomain (WithTop (ℕ ⊕
   fun h ↦ not_isExact_withTop_nat_sum_nat h.toIsExact
 
 private lemma punctured_eq_top_of_snd_top
-    {x : {p : Bool × WithTop ℕ // p ≠ (false, ⊤)}} (hx : x.1.2 = ⊤) :
+    {x : {p : Bool × WithTop ℕ // p ≠ (false, ⊤)}} (hx : x.val.2 = ⊤) :
     x = ⟨(true, ⊤), by decide⟩ := by
   rcases x with ⟨⟨b, w⟩, hbw⟩
   cases b
@@ -636,14 +638,14 @@ private lemma punctured_le_top (x : {p : Bool × WithTop ℕ // p ≠ (false, �
 private lemma punctured_exists_ub_of_fin_nat
     {D : Set {p : Bool × WithTop ℕ // p ≠ (false, ⊤)}}
     (hDne : D.Nonempty) (hDdir : DirectedOn (· ≤ ·) D)
-    (hfin : ∀ d ∈ D, d.1.2 ≠ ⊤) (hbdd : ∃ m : ℕ, ∀ d ∈ D, d.1.2 ≤ ↑m) :
+    (hfin : ∀ d ∈ D, d.val.2 ≠ ⊤) (hbdd : ∃ m : ℕ, ∀ d ∈ D, d.val.2 ≤ ↑m) :
     ∃ d ∈ D, ∀ e ∈ D, e ≤ d := by
   classical
   obtain ⟨m, hm⟩ := hbdd
-  let S : Set ℕ := {k : ℕ | ∃ d ∈ D, d.1.2 = ↑k}
+  let S : Set ℕ := {k : ℕ | ∃ d ∈ D, d.val.2 = ↑k}
   have hSne : S.Nonempty := by
     obtain ⟨d₀, hd₀⟩ := hDne
-    cases hw : d₀.1.2 with
+    cases hw : d₀.val.2 with
     | top => exact False.elim (hfin d₀ hd₀ hw)
     | coe k => exact ⟨k, d₀, hd₀, hw⟩
   have hSbdd : BddAbove S := ⟨m, fun k ⟨d, hdD, hdk⟩ ↦ by
@@ -652,35 +654,35 @@ private lemma punctured_exists_ub_of_fin_nat
     exact WithTop.coe_le_coe.mp hdm⟩
   let M : ℕ := sSup S
   obtain ⟨d₁, hd₁D, hd₁M⟩ := Nat.sSup_mem hSne hSbdd
-  have hle_M : ∀ e ∈ D, e.1.2 ≤ ↑M := fun e heD ↦ by
-    cases hew : e.1.2 with
+  have hle_M : ∀ e ∈ D, e.val.2 ≤ ↑M := fun e heD ↦ by
+    cases hew : e.val.2 with
     | top => exact False.elim (hfin e heD hew)
     | coe k => exact WithTop.coe_le_coe.mpr (le_csSup hSbdd ⟨e, heD, hew⟩)
-  by_cases htrue : ∃ d₀ ∈ D, d₀.1.1 = true
+  by_cases htrue : ∃ d₀ ∈ D, d₀.val.1 = true
   · obtain ⟨d₀, hd₀D, hd₀t⟩ := htrue
     obtain ⟨d, hdD, hd₀d, hd₁d⟩ := hDdir d₀ hd₀D d₁ hd₁D
-    have hdt : d.1.1 = true := Bool.eq_true_of_true_le (hd₀t ▸ hd₀d.1)
-    have hdM : d.1.2 = ↑M := by
-      cases hw : d.1.2 with
+    have hdt : d.val.1 = true := Bool.eq_true_of_true_le (hd₀t ▸ hd₀d.1)
+    have hdM : d.val.2 = ↑M := by
+      cases hw : d.val.2 with
       | top => exact False.elim (hfin d hdD hw)
       | coe k =>
         have hkM : k ≤ M := le_csSup hSbdd ⟨d, hdD, hw⟩
         have hMk : M ≤ k := by
-          have h : d₁.1.2 ≤ d.1.2 := hd₁d.2
+          have h : d₁.val.2 ≤ d.val.2 := hd₁d.2
           rw [hd₁M, hw] at h
           exact WithTop.coe_le_coe.mp h
         exact WithTop.coe_eq_coe.mpr (le_antisymm hkM hMk)
     exact ⟨d, hdD, fun e heD ↦ ⟨hdt ▸ Bool.le_true _, hdM ▸ hle_M e heD⟩⟩
   · push Not at htrue
     refine ⟨d₁, hd₁D, fun e heD ↦ ⟨?_, hd₁M ▸ hle_M e heD⟩⟩
-    have hef : e.1.1 = false := Bool.eq_false_iff.mpr (htrue e heD)
-    change e.1.1 ≤ d₁.1.1
+    have hef : e.val.1 = false := Bool.eq_false_iff.mpr (htrue e heD)
+    change e.val.1 ≤ d₁.val.1
     rw [hef]
     exact Bool.false_le _
 
 private lemma punctured_isLUB_top_of_unbdd
     {D : Set {p : Bool × WithTop ℕ // p ≠ (false, ⊤)}}
-    (hunbdd : ∀ m : ℕ, ∃ d ∈ D, (↑m : WithTop ℕ) < d.1.2) :
+    (hunbdd : ∀ m : ℕ, ∃ d ∈ D, (↑m : WithTop ℕ) < d.val.2) :
     IsLUB D ⟨(true, ⊤), by decide⟩ := by
   refine ⟨fun d _ ↦ ⟨Bool.le_true _, le_top⟩, fun ⟨⟨b, w⟩, hbw⟩ hu ↦ ?_⟩
   cases w with
@@ -699,25 +701,25 @@ private lemma punctured_isDirectedComplete :
   refine ⟨fun D hDne hDdir ↦ ?_⟩
   by_cases htop : topP ∈ D
   · exact ⟨topP, fun d _ ↦ ⟨Bool.le_true _, le_top⟩, fun _ hu ↦ hu htop⟩
-  · have hfin : ∀ d ∈ D, d.1.2 ≠ ⊤ := fun d hd hw ↦ by
+  · have hfin : ∀ d ∈ D, d.val.2 ≠ ⊤ := fun d hd hw ↦ by
       rw [punctured_eq_top_of_snd_top hw] at hd; exact htop hd
-    by_cases hbdd : ∃ m : ℕ, ∀ d ∈ D, d.1.2 ≤ ↑m
+    by_cases hbdd : ∃ m : ℕ, ∀ d ∈ D, d.val.2 ≤ ↑m
     · obtain ⟨d, hdD, hdub⟩ := punctured_exists_ub_of_fin_nat hDne hDdir hfin hbdd
       exact ⟨d, hdub, fun _ hu ↦ hu hdD⟩
     · push Not at hbdd
       exact ⟨topP, punctured_isLUB_top_of_unbdd hbdd⟩
 
 private lemma punctured_weakWayBelow_self_of_ne_top
-    {x : {p : Bool × WithTop ℕ // p ≠ (false, ⊤)}} (hx : x.1.2 ≠ ⊤) :
+    {x : {p : Bool × WithTop ℕ // p ≠ (false, ⊤)}} (hx : x.val.2 ≠ ⊤) :
     WeakWayBelow x x := by
   intro D hDne hDdir hDlub
-  cases hw : x.1.2 with
+  cases hw : x.val.2 with
   | top => exact False.elim (hx hw)
   | coe m =>
     by_cases htop : (⟨(true, ⊤), by decide⟩ : {p : Bool × WithTop ℕ // p ≠ (false, ⊤)}) ∈ D
     · exact ⟨⟨(true, ⊤), by decide⟩, htop, ⟨Bool.le_true _, le_top⟩⟩
-    · have hfin : ∀ d ∈ D, d.1.2 ≠ ⊤ := fun d hd hdt ↦ htop (punctured_eq_top_of_snd_top hdt ▸ hd)
-      have hbdd : ∃ k : ℕ, ∀ d ∈ D, d.1.2 ≤ ↑k :=
+    · have hfin : ∀ d ∈ D, d.val.2 ≠ ⊤ := fun d hd hdt ↦ htop (punctured_eq_top_of_snd_top hdt ▸ hd)
+      have hbdd : ∃ k : ℕ, ∀ d ∈ D, d.val.2 ≤ ↑k :=
         ⟨m, fun d hd ↦ by
           have hle := (hDlub.1 hd).2
           rwa [hw] at hle⟩
@@ -795,19 +797,19 @@ private lemma punctured_isExact :
         punctured_weakWayBelow_false_top (max ma mb),
         ⟨le_rfl, WithTop.coe_le_coe.mpr (le_max_left ma mb)⟩,
         ⟨le_rfl, WithTop.coe_le_coe.mpr (le_max_right ma mb)⟩⟩
-    · have hxfin : x.1.2 ≠ ⊤ := fun hw ↦ htop (punctured_eq_top_of_snd_top hw)
+    · have hxfin : x.val.2 ≠ ⊤ := fun hw ↦ htop (punctured_eq_top_of_snd_top hw)
       exact ⟨x, punctured_weakWayBelow_self_of_ne_top hxfin, ha.le, hb.le⟩
   · refine ⟨fun _ hy ↦ hy.le, fun u hu ↦ ?_⟩
     by_cases htop : x = topP
     · subst htop
-      cases hu1 : u.1.2 with
+      cases hu1 : u.val.2 with
       | top => rw [punctured_eq_top_of_snd_top hu1]
       | coe m =>
         have hle := (hu (punctured_weakWayBelow_false_top (m + 1))).2
-        change (↑(m + 1) : WithTop ℕ) ≤ u.1.2 at hle
+        change (↑(m + 1) : WithTop ℕ) ≤ u.val.2 at hle
         rw [hu1] at hle
         exact False.elim (Nat.not_succ_le_self m (WithTop.coe_le_coe.mp hle))
-    · have hxfin : x.1.2 ≠ ⊤ := fun hw ↦ htop (punctured_eq_top_of_snd_top hw)
+    · have hxfin : x.val.2 ≠ ⊤ := fun hw ↦ htop (punctured_eq_top_of_snd_top hw)
       exact hu (punctured_weakWayBelow_self_of_ne_top hxfin)
 
 private lemma punctured_isWeaklyIncreasing :
@@ -821,7 +823,7 @@ private lemma punctured_isWeaklyIncreasing :
     have hu_eq : u = topP := le_antisymm hu_le hzu.le
     subst hu_eq
     exact False.elim (punctured_not_weakWayBelow_top_top hzu)
-  · have hzfin : z.1.2 ≠ ⊤ := fun hw ↦ htop (punctured_eq_top_of_snd_top hw)
+  · have hzfin : z.val.2 ≠ ⊤ := fun hw ↦ htop (punctured_eq_top_of_snd_top hw)
     exact (punctured_weakWayBelow_self_of_ne_top hzfin).mono_left (hxy.le.trans hyz)
 
 /-- Non-continuous weak domain witness: `{p : Bool × WithTop ℕ // p ≠ (false, ⊤)}` is a

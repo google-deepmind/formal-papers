@@ -93,6 +93,9 @@ product spaces:
   Research **13** (1988), no. 3, 421–434, `doi:10.1287/moor.13.3.421`.
 - A. Shapiro, *Existence and Differentiability of Metric Projections in Hilbert Spaces*, SIAM
   Journal on Optimization **4** (1994), no. 1, 130–141, `doi:10.1137/0804006`.
+* Gehui Xu, Guanpu Chen, Hongsheng Qi, Yiguang Hong, *Efficient algorithm for approximating Nash
+  equilibrium of distributed aggregative games*, arXiv:2108.12142 (2021) (source licensed under
+  CC0 1.0).
 -/
 
 public section

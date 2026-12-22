@@ -36,6 +36,8 @@ from arbitrary even order `n ≥ m ≥ 4` to the base range `m ≤ n < 2m`.
   J. Combin. Theory Ser. B **30** (1981), no. 1, 75–81.
 * B. Alspach and H. Gavlas, *Cycle decompositions of $K_n$ and $K_n - I$*, J. Combin. Theory
   Ser. B **81** (2001), no. 1, 77–99.
+* Jehyun Lee, Melissa Keranen, *Uniformly resolvable decompositions of $K_v$ into $1$-factors
+  and odd $n$-star factors*, arXiv:2504.15148 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -238,10 +240,10 @@ private theorem completeBipartite_even_cycle_decomp_even {a k : ℕ}
   let φ : Bool × ZMod a → ZMod (2 * k) ↪ (ZMod a × Bool) ⊕ (Fin k × Bool) :=
     fun cs ↦ ⟨f cs, hf_inj cs⟩
   let owner : ZMod a × Bool → Fin k × Bool → Bool × ZMod a := fun xb jc ↦
-    (jc.2, if xb.2 = decide (Odd jc.1.1) then
-        xb.1 - ((jc.1.1 / 2 : ℕ) : ZMod a)
+    (jc.2, if xb.2 = decide (Odd jc.1.val) then
+        xb.1 - ((jc.1.val / 2 : ℕ) : ZMod a)
       else
-        xb.1 - ((((jc.1.1 + k - 1) % k) / 2 : ℕ) : ZMod a))
+        xb.1 - ((((jc.1.val + k - 1) % k) / 2 : ℕ) : ZMod a))
   have howner : ∀ (cs : Bool × ZMod a) (r : ZMod (2 * k)),
       ∃ (xb : ZMod a × Bool) (jc : Fin k × Bool),
         s(φ cs r, φ cs (r + 1)) = s(Sum.inl xb, Sum.inr jc) ∧ owner xb jc = cs := by
@@ -558,9 +560,9 @@ private theorem completeBipartite_even_cycle_decomp_odd {a k : ℕ}
     else if r.val / 2 ≤ k - 3 then
       Sum.inr ⟨2 * (r.val / 2) + bit i, by have := r.val_lt; have := hbit_le i; omega⟩
     else if r.val / 2 = k - 2 then
-      Sum.inr ⟨2 * k - 4 + (f i).1, by have := (f i).2; omega⟩
+      Sum.inr ⟨2 * k - 4 + (f i).val, by have := (f i).isLt; omega⟩
     else
-      Sum.inr ⟨2 * k - 4 + (g i).1, by have := (g i).2; omega⟩
+      Sum.inr ⟨2 * k - 4 + (g i).val, by have := (g i).isLt; omega⟩
   have hψ_inj : ∀ i : ZMod (2 * a), Function.Injective (ψFun i) := by
     intro i r₁ r₂ heq
     have hr₁ := r₁.val_lt; have hr₂ := r₂.val_lt
@@ -576,21 +578,21 @@ private theorem completeBipartite_even_cycle_decomp_odd {a k : ℕ}
     · simp only [e1, e2, ↓reduceIte] at heq; split_ifs at heq
     · simp only [e1, e2, ↓reduceIte] at heq
       have hfg := hfg_ne i
-      have hfg_val : (f i).1 ≠ (g i).1 := fun hval ↦ hfg (Fin.ext hval)
-      have hfi := (f i).2; have hgi := (g i).2
+      have hfg_val : (f i).val ≠ (g i).val := fun hval ↦ hfg (Fin.ext hval)
+      have hfi := (f i).isLt; have hgi := (g i).isLt
       rw [Nat.even_iff] at e1 e2
       split_ifs at heq
       all_goals simp only [Sum.inr.injEq, Fin.mk.injEq] at heq
       all_goals omega
   let ψ : ZMod (2 * a) → ZMod (2 * k) ↪ ZMod (2 * a) ⊕ Fin (2 * k) := fun i ↦ ⟨ψFun i, hψ_inj i⟩
   let owner : ZMod (2 * a) → Fin (2 * k) → ZMod (2 * a) := fun x y ↦
-    if y.1 < 2 * k - 4 then
-      if (Odd (x - ((y.1 / 2 : ℕ) : ZMod (2 * a))).val ↔ Odd y.1) then
-        x - ((y.1 / 2 : ℕ) : ZMod (2 * a))
+    if y.val < 2 * k - 4 then
+      if (Odd (x - ((y.val / 2 : ℕ) : ZMod (2 * a))).val ↔ Odd y.val) then
+        x - ((y.val / 2 : ℕ) : ZMod (2 * a))
       else
-        x - ((y.1 / 2 : ℕ) : ZMod (2 * a)) - 1
+        x - ((y.val / 2 : ℕ) : ZMod (2 * a)) - 1
     else
-      let c : Fin 4 := ⟨y.1 - (2 * k - 4), by have := y.2; omega⟩
+      let c : Fin 4 := ⟨y.val - (2 * k - 4), by have := y.isLt; omega⟩
       if c = f (i₁ x) then i₁ x
       else if c = f (i₂ x) ∨ c = g (i₂ x) then i₂ x
       else x
@@ -612,30 +614,30 @@ private theorem completeBipartite_even_cycle_decomp_odd {a k : ℕ}
         refine ⟨i + (t : ZMod (2 * a)), y, ?_, ?_⟩
         · simp only [ψ, Function.Embedding.coeFn_mk, ψFun, hre, hr1_o, ↓reduceIte, hdiv,
             show r.val / 2 = t from rfl, ht1, y]
-        · have hy_lt : y.1 < 2 * k - 4 := by dsimp [y]; omega
-          have hy_div : y.1 / 2 = t := by dsimp [y]; omega
-          have hy_odd : Odd y.1 ↔ Odd i.val := by
+        · have hy_lt : y.val < 2 * k - 4 := by dsimp [y]; omega
+          have hy_div : y.val / 2 = t := by dsimp [y]; omega
+          have hy_odd : Odd y.val ↔ Odd i.val := by
             dsimp [y, bit]; split_ifs with hi <;> simp only [Nat.odd_iff] at hi ⊢ <;> omega
           simp only [owner, hy_lt, hy_div, hy_odd, add_sub_cancel_right, iff_self, ↓reduceIte]
       · by_cases ht2 : t = k - 2
-        · let y : Fin (2 * k) := ⟨2 * k - 4 + (f i).1, by have := (f i).2; omega⟩
+        · let y : Fin (2 * k) := ⟨2 * k - 4 + (f i).val, by have := (f i).isLt; omega⟩
           refine ⟨i + ((k - 2 : ℕ) : ZMod (2 * a)), y, ?_, ?_⟩
           · simp only [ψ, Function.Embedding.coeFn_mk, ψFun, hre, hr1_o, ↓reduceIte, hdiv,
               show r.val / 2 = k - 2 from ht2, show ¬ k - 2 ≤ k - 3 by omega, y]
-          · have hy_nlt : ¬ y.1 < 2 * k - 4 := by dsimp [y]; omega
-            have hc : (⟨y.1 - (2 * k - 4), by have := y.2; omega⟩ : Fin 4) = f i := by
+          · have hy_nlt : ¬ y.val < 2 * k - 4 := by dsimp [y]; omega
+            have hc : (⟨y.val - (2 * k - 4), by have := y.isLt; omega⟩ : Fin 4) = f i := by
               ext; dsimp [y]; omega
             have hi1_eq' : i₁ (i + ((k - 2 : ℕ) : ZMod (2 * a))) = i := by
               dsimp [i₁]; ring
             simp only [owner, hy_nlt, ↓reduceIte, hc, hi1_eq']
         · have ht3 : t = k - 1 := by omega
-          let y : Fin (2 * k) := ⟨2 * k - 4 + (g i).1, by have := (g i).2; omega⟩
+          let y : Fin (2 * k) := ⟨2 * k - 4 + (g i).val, by have := (g i).isLt; omega⟩
           refine ⟨i + ((k - 1 : ℕ) : ZMod (2 * a)), y, ?_, ?_⟩
           · simp only [ψ, Function.Embedding.coeFn_mk, ψFun, hre, hr1_o, ↓reduceIte, hdiv,
               show r.val / 2 = k - 1 from ht3, show ¬ k - 1 ≤ k - 3 by omega,
               show k - 1 ≠ k - 2 by omega, y]
-          · have hy_nlt : ¬ y.1 < 2 * k - 4 := by dsimp [y]; omega
-            have hc : (⟨y.1 - (2 * k - 4), by have := y.2; omega⟩ : Fin 4) = g i := by
+          · have hy_nlt : ¬ y.val < 2 * k - 4 := by dsimp [y]; omega
+            have hc : (⟨y.val - (2 * k - 4), by have := y.isLt; omega⟩ : Fin 4) = g i := by
               ext; dsimp [y]; omega
             have hi2_eq' : i₂ (i + ((k - 1 : ℕ) : ZMod (2 * a))) = i := by
               dsimp [i₂]; ring
@@ -655,9 +657,9 @@ private theorem completeBipartite_even_cycle_decomp_odd {a k : ℕ}
         · rw [Sym2.eq_swap]
           simp only [ψ, Function.Embedding.coeFn_mk, ψFun, hre, hr1_e, ↓reduceIte,
             show r.val / 2 = t from rfl, ht1, hdiv1, y]
-        · have hy_lt : y.1 < 2 * k - 4 := by dsimp [y]; omega
-          have hy_div : y.1 / 2 = t := by dsimp [y]; omega
-          have hy_odd : Odd y.1 ↔ Odd i.val := by
+        · have hy_lt : y.val < 2 * k - 4 := by dsimp [y]; omega
+          have hy_div : y.val / 2 = t := by dsimp [y]; omega
+          have hy_odd : Odd y.val ↔ Odd i.val := by
             dsimp [y, bit]; split_ifs with hi <;> simp only [Nat.odd_iff] at hi ⊢ <;> omega
           have hsub : i + ((t + 1 : ℕ) : ZMod (2 * a)) - (t : ZMod (2 * a)) = i + 1 := by
             push_cast; ring
@@ -669,13 +671,13 @@ private theorem completeBipartite_even_cycle_decomp_odd {a k : ℕ}
             rw [hval_s]; simp [show r.val + 1 < 2 * k by omega]
           have hdiv1 : (r + 1).val / 2 = k - 1 := by
             rw [hr1_val]; rw [Nat.even_iff] at hre; omega
-          let y : Fin (2 * k) := ⟨2 * k - 4 + (f i).1, by have := (f i).2; omega⟩
+          let y : Fin (2 * k) := ⟨2 * k - 4 + (f i).val, by have := (f i).isLt; omega⟩
           refine ⟨i + ((k - 1 : ℕ) : ZMod (2 * a)), y, ?_, ?_⟩
           · rw [Sym2.eq_swap]
             simp only [ψ, Function.Embedding.coeFn_mk, ψFun, hre, hr1_e, ↓reduceIte,
               show r.val / 2 = k - 2 from ht2, show ¬ k - 2 ≤ k - 3 by omega, hdiv1, y]
-          · have hy_nlt : ¬ y.1 < 2 * k - 4 := by dsimp [y]; omega
-            have hc : (⟨y.1 - (2 * k - 4), by have := y.2; omega⟩ : Fin 4) = f i := by
+          · have hy_nlt : ¬ y.val < 2 * k - 4 := by dsimp [y]; omega
+            have hc : (⟨y.val - (2 * k - 4), by have := y.isLt; omega⟩ : Fin 4) = f i := by
               ext; dsimp [y]; omega
             have hi2_eq' : i₂ (i + ((k - 1 : ℕ) : ZMod (2 * a))) = i := by
               dsimp [i₂]; ring
@@ -687,15 +689,15 @@ private theorem completeBipartite_even_cycle_decomp_odd {a k : ℕ}
           have hr_last : r.val = 2 * k - 1 := by rw [Nat.even_iff] at hre; omega
           have hr1_val : (r + 1).val = 0 := by
             rw [hval_s, hr_last]; simp [show ¬ 2 * k - 1 + 1 < 2 * k by omega]
-          let y : Fin (2 * k) := ⟨2 * k - 4 + (g i).1, by have := (g i).2; omega⟩
+          let y : Fin (2 * k) := ⟨2 * k - 4 + (g i).val, by have := (g i).isLt; omega⟩
           refine ⟨i, y, ?_, ?_⟩
           · rw [Sym2.eq_swap]
             simp only [ψ, Function.Embedding.coeFn_mk, ψFun, hre, hr1_e, ↓reduceIte]
             simp only [show r.val / 2 = k - 1 from ht3, show ¬ k - 1 ≤ k - 3 by omega,
               show k - 1 ≠ k - 2 by omega, hr1_val, Nat.zero_div, Nat.cast_zero, add_zero,
               ↓reduceIte, y]
-          · have hy_nlt : ¬ y.1 < 2 * k - 4 := by dsimp [y]; omega
-            have hc : (⟨y.1 - (2 * k - 4), by have := y.2; omega⟩ : Fin 4) = g i := by
+          · have hy_nlt : ¬ y.val < 2 * k - 4 := by dsimp [y]; omega
+            have hc : (⟨y.val - (2 * k - 4), by have := y.isLt; omega⟩ : Fin 4) = g i := by
               ext; dsimp [y]; omega
             have hq := hq_dist i
             simp only [owner, hy_nlt, ↓reduceIte, hc, hq.2.2.1.symm, hq.2.2.2.2.1.symm,
@@ -721,10 +723,10 @@ private theorem completeBipartite_even_cycle_decomp_odd {a k : ℕ}
         ∃ (i : ZMod (2 * a)) (r : ZMod (2 * k)),
           s(Sum.inl x, Sum.inr y) = s(ψ i r, ψ i (r + 1)) := by
       intro x y
-      by_cases hy : y.1 < 2 * k - 4
-      · let t := y.1 / 2
+      by_cases hy : y.val < 2 * k - 4
+      · let t := y.val / 2
         have ht : t ≤ k - 3 := by omega
-        by_cases hp_eq : Odd (x - (t : ZMod (2 * a))).val ↔ Odd y.1
+        by_cases hp_eq : Odd (x - (t : ZMod (2 * a))).val ↔ Odd y.val
         · let i := x - (t : ZMod (2 * a))
           have hbi := hbit_le i
           let r : ZMod (2 * k) := ((2 * t : ℕ) : ZMod (2 * k))
@@ -736,8 +738,8 @@ private theorem completeBipartite_even_cycle_decomp_odd {a k : ℕ}
           have hy_eq : (⟨2 * t + bit i, by omega⟩ : Fin (2 * k)) = y := by
             ext; dsimp [t, bit, i]
             split_ifs with hi
-            · have hyo : Odd y.1 := hp_eq.1 hi; rw [Nat.odd_iff] at hyo; omega
-            · have hye : ¬ Odd y.1 := fun h ↦ hi (hp_eq.2 h); rw [Nat.odd_iff] at hye; omega
+            · have hyo : Odd y.val := hp_eq.1 hi; rw [Nat.odd_iff] at hyo; omega
+            · have hye : ¬ Odd y.val := fun h ↦ hi (hp_eq.2 h); rw [Nat.odd_iff] at hye; omega
           refine ⟨i, r, ?_⟩
           simp only [ψ, Function.Embedding.coeFn_mk, ψFun, hre, hr1_o, ↓reduceIte]
           simp only [hr_val, hr1_val, show 2 * t / 2 = t by omega,
@@ -750,23 +752,23 @@ private theorem completeBipartite_even_cycle_decomp_odd {a k : ℕ}
           have hr1_val : (r + 1).val = 2 * t + 2 := by
             rw [hval_s, hr_val]; simp [show 2 * t + 1 + 1 < 2 * k by omega]
           have hr1_e : Even (r + 1).val := ⟨t + 1, by omega⟩
-          have hi_odd : Odd i.val ↔ Odd y.1 := by
+          have hi_odd : Odd i.val ↔ Odd y.val := by
             have h1 : Odd (i + 1).val ↔ ¬ Odd i.val := zmod_odd_val_add_one ha1 i
             have hi1 : i + 1 = x - (t : ZMod (2 * a)) := sub_add_cancel _ _
             rw [hi1] at h1; tauto
           have hy_eq : (⟨2 * t + bit i, by omega⟩ : Fin (2 * k)) = y := by
             ext; dsimp [t, bit]
             split_ifs with hi
-            · have hyo : Odd y.1 := hi_odd.1 hi; rw [Nat.odd_iff] at hyo; omega
-            · have hye : ¬ Odd y.1 := fun h ↦ hi (hi_odd.2 h); rw [Nat.odd_iff] at hye; omega
+            · have hyo : Odd y.val := hi_odd.1 hi; rw [Nat.odd_iff] at hyo; omega
+            · have hye : ¬ Odd y.val := fun h ↦ hi (hi_odd.2 h); rw [Nat.odd_iff] at hye; omega
           have hx_eq : i + ((t + 1 : ℕ) : ZMod (2 * a)) = x := by dsimp [i]; push_cast; ring
           refine ⟨i, r, ?_⟩
           rw [Sym2.eq_swap]
           simp only [ψ, Function.Embedding.coeFn_mk, ψFun, hro, hr1_e, ↓reduceIte]
           simp only [hr_val, hr1_val, show (2 * t + 1) / 2 = t by omega,
             show (2 * t + 2) / 2 = t + 1 by omega, ht, ↓reduceIte, hx_eq, hy_eq]
-      · let c : Fin 4 := ⟨y.1 - (2 * k - 4), by have := y.2; omega⟩
-        have hy_c : (⟨2 * k - 4 + c.1, by have := c.2; omega⟩ : Fin (2 * k)) = y := by
+      · let c : Fin 4 := ⟨y.val - (2 * k - 4), by have := y.isLt; omega⟩
+        have hy_c : (⟨2 * k - 4 + c.val, by have := c.isLt; omega⟩ : Fin (2 * k)) = y := by
           ext; dsimp [c]; omega
         rcases hq_cov x c with hc | hc | hc | hc
         · let r : ZMod (2 * k) := ((2 * (k - 2) : ℕ) : ZMod (2 * k))
@@ -848,25 +850,25 @@ theorem completeBipartite_even_cycle_decomp {a k : ℕ} (hk : 2 ≤ k) (hka : k 
 /-! ### Inductive Reduction of the Even Alspach–Gavlas Theorem -/
 
 private def finPairPartner (r : ℕ) (i : Fin (2 * r)) : Fin (2 * r) :=
-  ⟨if Even i.1 then i.1 + 1 else i.1 - 1, by
+  ⟨if Even i.val then i.val + 1 else i.val - 1, by
     split_ifs with he
-    · rw [Nat.even_iff] at he; have := i.2; omega
-    · have := i.2; omega⟩
+    · rw [Nat.even_iff] at he; have := i.isLt; omega
+    · have := i.isLt; omega⟩
 
 private lemma isOneFactor_finPairPartner (r : ℕ) :
     (completeGraph (Fin (2 * r))).IsOneFactor (finPairPartner r) := by
   refine ⟨fun i ↦ ?_, fun i ↦ ?_⟩
   · ext; dsimp only [finPairPartner]
-    by_cases he : Even i.1
-    · have ho : ¬ Even (i.1 + 1) := by rw [Nat.even_iff] at he ⊢; omega
+    by_cases he : Even i.val
+    · have ho : ¬ Even (i.val + 1) := by rw [Nat.even_iff] at he ⊢; omega
       simp [he, ho]
-    · have he1 : Even (i.1 - 1) := by rw [Nat.even_iff] at he ⊢; omega
-      have hpos : 1 ≤ i.1 := by rw [Nat.even_iff] at he; omega
+    · have he1 : Even (i.val - 1) := by rw [Nat.even_iff] at he ⊢; omega
+      have hpos : 1 ≤ i.val := by rw [Nat.even_iff] at he; omega
       simp only [he, ↓reduceIte, he1]; omega
   · simp only [top_adj, ne_eq, finPairPartner, Fin.ext_iff]
-    by_cases he : Even i.1
+    by_cases he : Even i.val
     · simp [he]
-    · have hpos : 1 ≤ i.1 := by rw [Nat.even_iff] at he; omega
+    · have hpos : 1 ≤ i.val := by rw [Nat.even_iff] at he; omega
       simp only [he, ↓reduceIte]; omega
 
 private lemma isOneFactor_sum_map {U V : Type*} {μ₁ : U → U} {μ₂ : V → V}

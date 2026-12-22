@@ -91,7 +91,7 @@ theorem stdVol4_ne_zero : stdVol4 ≠ 0 := fun h ↦ by
 theorem fourForm_eq_smul_stdVol4 (Ω : E4 [⋀^Fin 4]→L[ℝ] ℝ) :
     Ω = Ω (EuclideanSpace.basisFun (Fin 4) ℝ) • stdVol4 := by
   ext v; let b := EuclideanSpace.basisFun (Fin 4) ℝ
-  rw [ContinuousAlternatingMap.apply_eq_det_mul Ω b.toBasis, ContinuousAlternatingMap.smul_apply,
+  rw [ContinuousAlternatingMap.apply_eq_det_mul Ω b.toBasis, smul_apply,
     smul_eq_mul, ContinuousAlternatingMap.apply_eq_det_mul stdVol4 b.toBasis,
     show stdVol4 b.toBasis = 1 from stdVol4_apply_basisFun, mul_one, mul_comm]; rfl
 
@@ -305,7 +305,7 @@ theorem ghForm_wedge_ghForm (f : E3 → ℝ) (A : E3 → E3 →L[ℝ] ℝ) (x : 
     PiLp.ext fun k ↦ by fin_cases k <;> simp
   have hval : ((1 / 2 : ℝ) • (ghForm f A i x).wedge (ghForm f A j x)) b =
       -(if i = j then (1 : ℝ) else 0) * f (ghProj x) := by
-    rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, hb, ContinuousAlternatingMap.wedge_def,
+    rw [smul_apply, smul_eq_mul, hb, ContinuousAlternatingMap.wedge_def,
       ContinuousAlternatingMap.pairedWedge_mul_apply_two_two]
     fin_cases i <;> fin_cases j <;>
       simp [b, EuclideanSpace.basisFun_apply, h0] <;> ring
@@ -1086,7 +1086,7 @@ theorem isHyperkahlerTriple_hopfGamma : IsHyperkahlerTriple hopfGamma stdVol4 :=
   have hb : (b : Fin 4 → E4) = ![b 0, b 1, b 2, b 3] := (FinVec.etaExpand_eq b).symm
   have hval : ((1 / 2 : ℝ) • (hopfGamma i).wedge (hopfGamma j)) b =
       if i = j then (1 : ℝ) else 0 := by
-    rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, hb, ContinuousAlternatingMap.wedge_def,
+    rw [smul_apply, smul_eq_mul, hb, ContinuousAlternatingMap.wedge_def,
       ContinuousAlternatingMap.pairedWedge_mul_apply_two_two]
     fin_cases i <;> fin_cases j <;>
       simp [b, EuclideanSpace.basisFun_apply] <;> ring
@@ -1164,7 +1164,7 @@ private lemma hopfGamma_eq_gh_aux {x : E4} (hx : x ≠ 0) (i j k : Fin 3)
   have hpos : ‖x‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr hx)
   ext w
   rw [show w = ![w 0, w 1] from (FinVec.etaExpand_eq w).symm,
-    ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+    sub_apply, smul_apply, smul_eq_mul,
     ContinuousAlternatingMap.wedge_apply_one_one, ContinuousAlternatingMap.wedge_apply_one_one,
     hopfConnForm_apply, hopfConnForm_apply, hopfConnCLM_apply, hopfConnCLM_apply,
     hopfDMu_apply, hopfDMu_apply, hopfDMu_apply, hopfDMu_apply, hopfDMu_apply, hopfDMu_apply,
@@ -1423,7 +1423,7 @@ theorem not_isHyperkahlerTriple_flatCylinder_asd (x : E4) :
   simp only [↓reduceIte, one_smul] at hsd hasd
   have hval := congrArg (fun Ω : E4 [⋀^Fin 4]→L[ℝ] ℝ ↦ Ω (EuclideanSpace.basisFun (Fin 4) ℝ))
     (hsd.symm.trans hasd)
-  simp only [ContinuousAlternatingMap.neg_apply, stdVol4_apply_basisFun] at hval
+  simp only [neg_apply, stdVol4_apply_basisFun] at hval
   norm_num at hval
 
 /-- Wrong-sign negative witness: the flat self-dual triple `hopfGamma` fails
@@ -1435,7 +1435,7 @@ theorem not_isASDHyperkahlerTriple_hopfGamma : ¬ IsASDHyperkahlerTriple hopfGam
   simp only [↓reduceIte, one_smul] at hasd hsd
   have hval := congrArg (fun Ω : E4 [⋀^Fin 4]→L[ℝ] ℝ ↦ Ω (EuclideanSpace.basisFun (Fin 4) ℝ))
     (hsd.symm.trans hasd)
-  simp only [ContinuousAlternatingMap.neg_apply, stdVol4_apply_basisFun] at hval
+  simp only [neg_apply, stdVol4_apply_basisFun] at hval
   norm_num at hval
 
 end Witnesses

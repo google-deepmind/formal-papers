@@ -6,25 +6,23 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 
 import Mathlib.Analysis.MeanInequalities
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
 # Scherer–Gahinet–Chilali Dynamic Output-Feedback and Observer Covariance LMIs
 
-This module develops strict positive-definite block Schur complements, spectral and trace-inverse
-Loewner bounds, the Scherer–Gahinet–Chilali linearizing congruence transformation for discrete-time
-dynamic output-feedback control, Luenberger observer error covariance LMI equivalences, and
-concrete `Fin 2` feasibility and sharpness witnesses on an open-loop unstable double integrator.
+This module develops a strict positive-definite top-left block Schur complement, spectral and
+trace-inverse Loewner bounds, the Scherer–Gahinet–Chilali linearizing congruence transformation for
+discrete-time dynamic output-feedback control, Luenberger observer error covariance LMI
+equivalences, and concrete `Fin 2` feasibility and sharpness witnesses on an open-loop unstable
+double integrator.
 
 ## Main declarations
 
-- `Matrix.PosDef.fromBlocks₁₁_posDef`, `Matrix.PosDef.fromBlocks₂₂_posDef`,
-  `Matrix.PosDef.inv_le_inv_of_le`,
+- `Matrix.PosDef.fromBlocks₁₁_posDef`, `Matrix.PosDef.inv_le_inv_of_le`,
   `Matrix.leastRealEig`, `Matrix.leastRealEig_def`, `Matrix.PosDef.leastRealEig_pos`,
-  `Matrix.PosDef.leastRealEig_smul_one_le`, `Matrix.PosDef.trace_inv_le_card_div_leastRealEig`,
-  `Matrix.largestSingularValue`, `Matrix.largestSingularValue_def`,
-  `Matrix.largestSingularValue_nonneg`,
-  `Matrix.conjTranspose_mul_self_le_largestSingularValue_sq`,
-  `Matrix.diag_conjTranspose_mul_self_le_largestSingularValue_sq`.
+  `Matrix.PosDef.leastRealEig_smul_one_le`, `Matrix.PosDef.trace_inv_le_card_div_leastRealEig`.
 - `Dynamics.closedLoopAugA`, `Dynamics.closedLoopAugB`, `Dynamics.closedLoopAugC`,
   `Dynamics.schererCongruenceMat`, `Dynamics.isUnit_schererCongruenceMat_iff`,
   `Dynamics.inv_schererCongruenceMat`, `Dynamics.isUnit_one_sub_mul_of_fromBlocks_posDef`,
@@ -41,6 +39,12 @@ concrete `Fin 2` feasibility and sharpness witnesses on an open-loop unstable do
   `Dynamics.not_observerLMI_of_zero_gain_fin_two`,
   `Dynamics.not_closedLoopPerfLMI_of_tight_bound_fin_two`,
   `Dynamics.not_observerErrorBoundLMI_of_tight_bound_fin_two`.
+
+## References
+
+* Raman Goyal, Dhrubajit Chowdhury, Shantanu Rane, *System Design Approach for Control of
+  Differentially Private Dynamical Systems*, arXiv:2403.08065 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -69,23 +73,6 @@ theorem PosDef.fromBlocks₁₁_posDef {m n : Type*} [Fintype m] [DecidableEq m]
   have hunit : IsUnit (fromBlocks A B Bᵀ D) ↔ IsUnit (D - Bᵀ * A⁻¹ * B) := by
     simpa [invOf_eq_nonsing_inv] using
       isUnit_fromBlocks_iff_of_invertible₁₁ (A := A) (B := B) (C := Bᵀ) (D := D)
-  exact ⟨fun h ↦ (hpsd.mp h.posSemidef).posDef_iff_isUnit.mpr (hunit.mp h.isUnit),
-    fun h ↦ (hpsd.mpr h.posSemidef).posDef_iff_isUnit.mpr (hunit.mpr h.isUnit)⟩
-
-/-- **Strict positive-definite 2×2 block Schur complement (bottom-right pivot)**: for positive
-definite `D : Matrix n n ℝ`, `fromBlocks A B Bᵀ D` is positive definite if and only if
-`A - B * D⁻¹ * Bᵀ` is positive definite. -/
-theorem PosDef.fromBlocks₂₂_posDef {m n : Type*} [Finite m] [Fintype n] [DecidableEq n]
-    (A : Matrix m m ℝ) (B : Matrix m n ℝ) {D : Matrix n n ℝ} (hD : D.PosDef) :
-    (fromBlocks A B Bᵀ D).PosDef ↔ (A - B * D⁻¹ * Bᵀ).PosDef := by
-  cases nonempty_fintype m
-  classical
-  cases hD.isUnit.nonempty_invertible
-  have hpsd : (fromBlocks A B Bᵀ D).PosSemidef ↔ (A - B * D⁻¹ * Bᵀ).PosSemidef := by
-    simpa [conjTranspose_eq_transpose_of_trivial] using hD.fromBlocks₂₂ A B
-  have hunit : IsUnit (fromBlocks A B Bᵀ D) ↔ IsUnit (A - B * D⁻¹ * Bᵀ) := by
-    simpa [invOf_eq_nonsing_inv] using
-      isUnit_fromBlocks_iff_of_invertible₂₂ (A := A) (B := B) (C := Bᵀ) (D := D)
   exact ⟨fun h ↦ (hpsd.mp h.posSemidef).posDef_iff_isUnit.mpr (hunit.mp h.isUnit),
     fun h ↦ (hpsd.mpr h.posSemidef).posDef_iff_isUnit.mpr (hunit.mpr h.isUnit)⟩
 
@@ -222,83 +209,6 @@ theorem PosDef.trace_inv_le_card_div_leastRealEig {n : Type*} [Fintype n] [Decid
   · have : IsEmpty n := not_nonempty_iff.mp hne
     simp [leastRealEig_of_isEmpty]
 
-/-- Largest singular value of a rectangular real matrix `C : Matrix m n ℝ`, defined as
-`√(sSup (Set.range (posSemidef_conjTranspose_mul_self C).1.eigenvalues))` when `n` is nonempty,
-and `0` otherwise. -/
-def largestSingularValue {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
-    (C : Matrix m n ℝ) : ℝ :=
-  @dite ℝ (Nonempty n) (Classical.propDecidable _)
-    (fun _ ↦ √(sSup (Set.range (posSemidef_conjTranspose_mul_self C).1.eigenvalues)))
-    (fun _ ↦ 0)
-
-/-- Unfolding formula for `Matrix.largestSingularValue` on a nonempty column index type. -/
-theorem largestSingularValue_def {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
-    [Nonempty n] (C : Matrix m n ℝ) :
-    largestSingularValue C =
-      √(sSup (Set.range (posSemidef_conjTranspose_mul_self C).1.eigenvalues)) :=
-  dite_eq_left ‹Nonempty n›
-
-/-- On an empty column index type, `Matrix.largestSingularValue C` vanishes. -/
-@[simp, grind =]
-theorem largestSingularValue_of_isEmpty {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
-    [IsEmpty n] (C : Matrix m n ℝ) :
-    largestSingularValue C = 0 :=
-  dite_eq_right (not_nonempty_iff.mpr ‹IsEmpty n›)
-
-/-- `Matrix.largestSingularValue C` is always nonnegative. -/
-theorem largestSingularValue_nonneg {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
-    (C : Matrix m n ℝ) :
-    0 ≤ largestSingularValue C := by
-  by_cases hne : Nonempty n
-  · rw [largestSingularValue_def]
-    exact Real.sqrt_nonneg _
-  · have : IsEmpty n := not_nonempty_iff.mp hne
-    simp
-
-/-- Gram matrix upper Loewner bound: `(largestSingularValue C ^ 2) • 1 - Cᵀ * C` is positive
-semidefinite. -/
-theorem conjTranspose_mul_self_le_largestSingularValue_sq {m n : Type*}
-    [Fintype m] [Fintype n] [DecidableEq n] (C : Matrix m n ℝ) :
-    ((largestSingularValue C ^ 2) • (1 : Matrix n n ℝ) - Cᵀ * C).PosSemidef := by
-  by_cases hne : Nonempty n
-  · rw [largestSingularValue_def]
-    let hG := posSemidef_conjTranspose_mul_self C
-    let d := hG.1.eigenvalues
-    let M : ℝ := sSup (Set.range d)
-    obtain ⟨i₀, -, hi₀⟩ := Finset.univ.exists_max_image d Finset.univ_nonempty
-    have hgreat : IsGreatest (Set.range d) (d i₀) :=
-      ⟨⟨i₀, rfl⟩, fun _ ⟨i, hi⟩ ↦ hi ▸ hi₀ i (Finset.mem_univ i)⟩
-    have hM_nonneg : 0 ≤ M := by
-      dsimp [M]; rw [hgreat.csSup_eq]; exact hG.eigenvalues_nonneg i₀
-    rw [Real.sq_sqrt hM_nonneg]
-    let U : Matrix n n ℝ := hG.1.eigenvectorUnitary
-    have hU_mul : U * star U = 1 := Unitary.coe_mul_star_self hG.1.eigenvectorUnitary
-    have hspec : Cᵀ * C = U * diagonal d * star U := by
-      have hCT : Cᵀ * C = Cᴴ * C := by simp [conjTranspose_eq_transpose_of_trivial]
-      rw [hCT]
-      simpa [U, d, Unitary.conjStarAlgAut_apply] using hG.1.spectral_theorem
-    have hdiag_const : diagonal (fun _ : n ↦ M) = M • (1 : Matrix n n ℝ) := by
-      ext i j; by_cases hij : i = j <;> simp [hij]
-    have hsmul : M • (1 : Matrix n n ℝ) = U * diagonal (fun _ ↦ M) * star U := by
-      rw [hdiag_const, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hU_mul]
-    rw [hspec, hsmul, ← Matrix.sub_mul, ← Matrix.mul_sub, diagonal_sub]
-    have hdiag : (diagonal (fun i ↦ M - d i)).PosSemidef := by
-      rw [posSemidef_diagonal_iff]
-      exact fun i ↦ sub_nonneg.mpr (le_csSup (Set.finite_range d).bddAbove ⟨i, rfl⟩)
-    simpa [star_eq_conjTranspose] using hdiag.mul_mul_conjTranspose_same U
-  · have : IsEmpty n := not_nonempty_iff.mp hne
-    exact PosSemidef.of_dotProduct_mulVec_nonneg
-      (by ext i; exact isEmptyElim i) (fun x ↦ by simp [dotProduct])
-
-/-- Every diagonal entry of `Cᵀ * C` is bounded above by `largestSingularValue C ^ 2`. -/
-theorem diag_conjTranspose_mul_self_le_largestSingularValue_sq {m n : Type*}
-    [Fintype m] [Fintype n] [DecidableEq n] (C : Matrix m n ℝ) (j : n) :
-    (Cᵀ * C) j j ≤ largestSingularValue C ^ 2 := by
-  have hdiag := (conjTranspose_mul_self_le_largestSingularValue_sq C).diag_nonneg (i := j)
-  simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one,
-    sub_nonneg] at hdiag
-  exact hdiag
-
 end BlockSchurAndSpectral
 
 end Matrix
@@ -376,24 +286,14 @@ theorem closedLoopNoiseCov_apply (W : Matrix n_w n_w ℝ) (V : Matrix nᵤ nᵤ 
     closedLoopNoiseCov W V Γ_w Γ_v =
       fromBlocks (fromBlocks W 0 0 V) 0 0 (fromBlocks Γ_w 0 0 Γ_v) := rfl
 
-private lemma posDef_fromBlocks_diag {m n : Type*} [Finite m] [Finite n]
-    {A : Matrix m m ℝ} {D : Matrix n n ℝ} (hA : A.PosDef) (hD : D.PosDef) :
-    (fromBlocks A (0 : Matrix m n ℝ) 0 D).PosDef := by
-  cases nonempty_fintype m
-  cases nonempty_fintype n
-  classical
-  have hzero : (0 : Matrix n m ℝ) = (0 : Matrix m n ℝ)ᵀ := transpose_zero.symm
-  rw [hzero, PosDef.fromBlocks₂₂_posDef A 0 hD]
-  simpa using hA
-
 /-- Positive definiteness of `Dynamics.closedLoopNoiseCov` when all four block covariances are
 positive definite. -/
 theorem posDef_closedLoopNoiseCov [Finite n_w] [Finite nᵤ] [Finite n_y]
     {W : Matrix n_w n_w ℝ} {V : Matrix nᵤ nᵤ ℝ}
     {Γ_w : Matrix n_y n_y ℝ} {Γ_v : Matrix n_y n_y ℝ}
     (hW : W.PosDef) (hV : V.PosDef) (hΓw : Γ_w.PosDef) (hΓv : Γ_v.PosDef) :
-    (closedLoopNoiseCov W V Γ_w Γ_v).PosDef :=
-  posDef_fromBlocks_diag (posDef_fromBlocks_diag hW hV) (posDef_fromBlocks_diag hΓw hΓv)
+    (closedLoopNoiseCov W V Γ_w Γ_v).PosDef := by
+  simp [closedLoopNoiseCov, hW, hV, hΓw, hΓv]
 
 /-- Scherer–Gahinet–Chilali upper block-triangular congruence matrix
 `Π₁ = fromBlocks 1 Y 0 Sᵀ`. -/
@@ -435,19 +335,18 @@ theorem isUnit_one_sub_mul_of_fromBlocks_posDef {X Y : Matrix nₓ nₓ ℝ}
     (hXY : (fromBlocks X 1 1 Y).PosDef) :
     IsUnit (1 - Y * X) ∧
       IsUnit Y ∧ IsUnit (Y⁻¹ - X) ∧ Y * X + Y * (Y⁻¹ - X) = 1 := by
-  have hzero : (1 : Matrix nₓ nₓ ℝ) = (1 : Matrix nₓ nₓ ℝ)ᵀ := transpose_one.symm
   have hY : Y.PosDef := by
     have hsub := hXY.submatrix (@Sum.inr_injective nₓ nₓ)
     have heq : (fromBlocks X (1 : Matrix nₓ nₓ ℝ) 1 Y).submatrix Sum.inr Sum.inr = Y := by
       ext i j; simp
     rwa [heq] at hsub
+  cases hY.isUnit.nonempty_invertible
   have hschur : (X - Y⁻¹).PosDef := by
-    have h22 := (PosDef.fromBlocks₂₂_posDef X 1 hY).mp (by simpa [← hzero] using hXY)
+    have h22 := (posDef_fromBlocks₂₂_iff X 1 hY).mp (by simpa [conjTranspose_one] using hXY)
     simpa using h22
   have hUY : IsUnit (Y⁻¹ - X) := by
     have hneg : IsUnit (-(X - Y⁻¹)) := hschur.isUnit.neg
     simpa [neg_sub] using hneg
-  cases hY.isUnit.nonempty_invertible
   have hYX : Y * X + Y * (Y⁻¹ - X) = 1 := by
     rw [Matrix.mul_sub, Matrix.mul_inv_of_invertible Y]
     abel
@@ -736,8 +635,8 @@ private lemma inv_closedLoopNoiseCov [Fintype n_w] [Fintype nᵤ] [Fintype n_y]
     (hW : W.PosDef) (hV : V.PosDef) (hΓw : Γ_w.PosDef) (hΓv : Γ_v.PosDef) :
     (closedLoopNoiseCov W V Γ_w Γ_v)⁻¹ = closedLoopNoiseCov W⁻¹ V⁻¹ Γ_w⁻¹ Γ_v⁻¹ := by
   rw [closedLoopNoiseCov_apply, closedLoopNoiseCov_apply,
-    inv_fromBlocks_diag (posDef_fromBlocks_diag hW hV).isUnit
-      (posDef_fromBlocks_diag hΓw hΓv).isUnit,
+    inv_fromBlocks_diag (posDef_fromBlocks_zero₁₂_zero₂₁_iff.mpr ⟨hW, hV⟩).isUnit
+      (posDef_fromBlocks_zero₁₂_zero₂₁_iff.mpr ⟨hΓw, hΓv⟩).isUnit,
     inv_fromBlocks_diag hW.isUnit hV.isUnit, inv_fromBlocks_diag hΓw.isUnit hΓv.isUnit]
 
 private lemma inv_closedLoopNoiseCov_inv [Fintype n_w] [Fintype nᵤ] [Fintype n_y]
@@ -847,14 +746,16 @@ theorem closedLoopGainLMI_posDef_iff_lyapunov
     posDef_closedLoopNoiseCov hW.inv hV.inv hΓw.inv hΓv.inv
   have hW_inv_eq : W_cl_inv⁻¹ = W_cl := inv_closedLoopNoiseCov_inv hW hV hΓw hΓv
   have htr_B : (fromCols B_hatᵀ (0 : Matrix ((n_w ⊕ nᵤ) ⊕ (n_y ⊕ n_y)) (nₓ ⊕ nₓ) ℝ)) =
-      (fromRows B_hat (0 : Matrix (nₓ ⊕ nₓ) ((n_w ⊕ nᵤ) ⊕ (n_y ⊕ n_y)) ℝ))ᵀ := by
-    rw [transpose_fromRows, transpose_zero]
+      (fromRows B_hat (0 : Matrix (nₓ ⊕ nₓ) ((n_w ⊕ nᵤ) ⊕ (n_y ⊕ n_y)) ℝ))ᴴ := by
+    rw [conjTranspose_eq_transpose_of_trivial, transpose_fromRows, transpose_zero]
   have hstep1 :
       (closedLoopGainLMI A B C D X Y Q F L W V Γ_w Γ_v).PosDef ↔
         (fromBlocks (X_hat - B_hat * W_cl * B_hatᵀ) A_hat A_hatᵀ X_hat).PosDef := by
+    cases hW_inv_pos.isUnit.nonempty_invertible
     rw [closedLoopGainLMI_apply]
     dsimp only
-    rw [htr_B, PosDef.fromBlocks₂₂_posDef _ _ hW_inv_pos, hW_inv_eq]
+    rw [htr_B, posDef_fromBlocks₂₂_iff _ _ hW_inv_pos, hW_inv_eq,
+      conjTranspose_eq_transpose_of_trivial]
     have hprod : (fromRows B_hat (0 : Matrix (nₓ ⊕ nₓ) ((n_w ⊕ nᵤ) ⊕ (n_y ⊕ n_y)) ℝ)) *
         W_cl * (fromRows B_hat (0 : Matrix (nₓ ⊕ nₓ) ((n_w ⊕ nᵤ) ⊕ (n_y ⊕ n_y)) ℝ))ᵀ =
         fromBlocks (B_hat * W_cl * B_hatᵀ) 0 0 0 := by
@@ -874,11 +775,15 @@ theorem closedLoopGainLMI_posDef_iff_lyapunov
       have heq : (fromBlocks (X_hat - B_hat * W_cl * B_hatᵀ) A_hat A_hatᵀ X_hat).submatrix
           Sum.inr Sum.inr = X_hat := by ext i j; simp
       rwa [heq] at hsub
-    rw [PosDef.fromBlocks₂₂_posDef _ A_hat hX_hat,
+    cases hX_hat.isUnit.nonempty_invertible
+    rw [← conjTranspose_eq_transpose_of_trivial (A := A_hat),
+      posDef_fromBlocks₂₂_iff _ A_hat hX_hat, conjTranspose_eq_transpose_of_trivial,
       schererCongruence_lyapunov_sub_eq A B C D X Y S U Q F L W_cl hX hY hS hU hYX hX_hat] at h
     exact ⟨(hPi1.posDef_star_left_conjugate_iff).mp (by
       simpa only [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using h), hX_hat⟩
-  · rw [PosDef.fromBlocks₂₂_posDef _ A_hat hX_hat,
+  · cases hX_hat.isUnit.nonempty_invertible
+    rw [← conjTranspose_eq_transpose_of_trivial (A := A_hat),
+      posDef_fromBlocks₂₂_iff _ A_hat hX_hat, conjTranspose_eq_transpose_of_trivial,
       schererCongruence_lyapunov_sub_eq A B C D X Y S U Q F L W_cl hX hY hS hU hYX hX_hat]
     exact (hPi1.posDef_star_left_conjugate_iff).mpr (by
       simpa only [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using hlyap)
@@ -921,20 +826,22 @@ theorem closedLoopPerfLMI_posDef_iff_sub_and_fromBlocks
   classical
   let X_hat := fromBlocks X 1 1 Y
   let C_hat := fromCols (C_z * X) C_z
-  have htr : fromRows (X * C_zᵀ) C_zᵀ = C_hatᵀ := by
-    rw [transpose_fromCols, transpose_mul, hX.eq]
+  have htr : fromRows (X * C_zᵀ) C_zᵀ = C_hatᴴ := by
+    rw [conjTranspose_eq_transpose_of_trivial, transpose_fromCols, transpose_mul, hX.eq]
   rw [closedLoopPerfLMI_apply, htr]
   refine ⟨fun h ↦ ?_, fun ⟨hsub, hX_hat⟩ ↦ ?_⟩
   · have hX_hat : X_hat.PosDef := by
       have hsubm := h.submatrix
         (Sum.inr_injective : Function.Injective (Sum.inr : nₓ ⊕ nₓ → n_z ⊕ (nₓ ⊕ nₓ)))
-      have heq : (fromBlocks Z_bar C_hat C_hatᵀ X_hat).submatrix Sum.inr Sum.inr = X_hat := by
+      have heq : (fromBlocks Z_bar C_hat C_hatᴴ X_hat).submatrix Sum.inr Sum.inr = X_hat := by
         ext i j; simp
       rwa [heq] at hsubm
-    rw [PosDef.fromBlocks₂₂_posDef Z_bar C_hat hX_hat,
+    cases hX_hat.isUnit.nonempty_invertible
+    rw [posDef_fromBlocks₂₂_iff Z_bar C_hat hX_hat, conjTranspose_eq_transpose_of_trivial,
       closedLoopPerfLMI_schur_eq C_z X Y hX_hat] at h
     exact ⟨h, hX_hat⟩
-  · rw [PosDef.fromBlocks₂₂_posDef Z_bar C_hat hX_hat,
+  · cases hX_hat.isUnit.nonempty_invertible
+    rw [posDef_fromBlocks₂₂_iff Z_bar C_hat hX_hat, conjTranspose_eq_transpose_of_trivial,
       closedLoopPerfLMI_schur_eq C_z X Y hX_hat]
     exact hsub
 
@@ -1063,14 +970,15 @@ theorem observerLMI_posDef_iff_lyapunov
   have hB₁₂_tr : Aᵀ * Y_hat - Cᵀ * Z_hatᵀ = B₁₂ᵀ := by
     simp [B₁₂, transpose_sub, transpose_mul, hY_symm]
   have hB₁₃_tr : (fromCols B₁₃ᵀ (0 : Matrix (n_w ⊕ n_y) nₓ ℝ)) =
-      (fromRows B₁₃ (0 : Matrix nₓ (n_w ⊕ n_y) ℝ))ᵀ := by
-    rw [transpose_fromRows, transpose_zero]
+      (fromRows B₁₃ (0 : Matrix nₓ (n_w ⊕ n_y) ℝ))ᴴ := by
+    rw [conjTranspose_eq_transpose_of_trivial, transpose_fromRows, transpose_zero]
   have hstep1 :
       (observerLMI A C M_noise Y_hat Z_hat W_inv).PosDef ↔
         (fromBlocks (Y_hat - B₁₃ * W_inv⁻¹ * B₁₃ᵀ) B₁₂ B₁₂ᵀ Y_hat).PosDef := by
+    cases hW.isUnit.nonempty_invertible
     change (fromBlocks (fromBlocks Y_hat (Y_hat * A - Z_hat * C)
       (Aᵀ * Y_hat - Cᵀ * Z_hatᵀ) Y_hat) (fromRows B₁₃ 0) (fromCols B₁₃ᵀ 0) W_inv).PosDef ↔ _
-    rw [hB₁₂_tr, hB₁₃_tr, PosDef.fromBlocks₂₂_posDef _ _ hW]
+    rw [hB₁₂_tr, hB₁₃_tr, posDef_fromBlocks₂₂_iff _ _ hW, conjTranspose_eq_transpose_of_trivial]
     have hprod : (fromRows B₁₃ (0 : Matrix nₓ (n_w ⊕ n_y) ℝ)) * W_inv⁻¹ *
         (fromRows B₁₃ (0 : Matrix nₓ (n_w ⊕ n_y) ℝ))ᵀ =
         fromBlocks (B₁₃ * W_inv⁻¹ * B₁₃ᵀ) 0 0 0 := by
@@ -1080,10 +988,11 @@ theorem observerLMI_posDef_iff_lyapunov
         fromBlocks (B₁₃ * W_inv⁻¹ * B₁₃ᵀ) 0 0 0 =
         fromBlocks (Y_hat - B₁₃ * W_inv⁻¹ * B₁₃ᵀ) B₁₂ B₁₂ᵀ Y_hat by
       ext (i | i) (j | j) <;> simp [B₁₂]]
-  rw [hstep1, PosDef.fromBlocks₂₂_posDef _ B₁₂ hY]
+  cases hY.isUnit.nonempty_invertible
+  rw [hstep1, ← conjTranspose_eq_transpose_of_trivial (A := B₁₂),
+    posDef_fromBlocks₂₂_iff _ B₁₂ hY, conjTranspose_eq_transpose_of_trivial]
   have hconj := (hY.inv.isUnit.posDef_star_left_conjugate_iff
     (x := Y_hat - B₁₃ * W_inv⁻¹ * B₁₃ᵀ - B₁₂ * Y_hat⁻¹ * B₁₂ᵀ)).symm
-  cases hY.isUnit.nonempty_invertible
   have hYinvY : Y_hat⁻¹ * Y_hat = 1 := Matrix.inv_mul_of_invertible Y_hat
   have hE_eq : Y_hat⁻¹ = E := rfl
   have hYinvB₁₂ : Y_hat⁻¹ * B₁₂ = A - B_hat * C := by
@@ -1119,9 +1028,10 @@ theorem observerLMI_posDef_iff_lyapunov
 theorem observerErrorBoundLMI_posDef_iff [Fintype nₓ] [DecidableEq nₓ]
     (E_bar Y_hat : Matrix nₓ nₓ ℝ) (hY : Y_hat.PosDef) :
     (fromBlocks E_bar 1 1 Y_hat).PosDef ↔ (E_bar - Y_hat⁻¹).PosDef := by
-  have h1 : (1 : Matrix nₓ nₓ ℝ) = (1 : Matrix nₓ nₓ ℝ)ᵀ := transpose_one.symm
+  cases hY.isUnit.nonempty_invertible
+  have h1 : (1 : Matrix nₓ nₓ ℝ) = (1 : Matrix nₓ nₓ ℝ)ᴴ := conjTranspose_one.symm
   nth_rw 2 [h1]
-  rw [PosDef.fromBlocks₂₂_posDef E_bar 1 hY]
+  rw [posDef_fromBlocks₂₂_iff E_bar 1 hY]
   simp
 
 /-- **Observer estimation-error Schur stability**: if `Y_hat.PosDef`, `W_inv.PosDef`,
@@ -1150,29 +1060,11 @@ section FinTwoWitnesses
 private lemma posDef_fin_two_of_sylvester {M : Matrix (Fin 2) (Fin 2) ℝ}
     (h01 : M 0 1 = M 1 0) (ha : 0 < M 0 0) (hdet : 0 < M 0 0 * M 1 1 - M 0 1 * M 0 1) :
     M.PosDef := by
-  refine PosDef.of_dotProduct_mulVec_pos ?_ fun x hx ↦ ?_
-  · ext i j; fin_cases i <;> fin_cases j <;> simp [h01]
-  · have hquad : star x ⬝ᵥ M *ᵥ x =
-        M 0 0 * (x 0 + (M 0 1 / M 0 0) * x 1) ^ 2 +
-          ((M 0 0 * M 1 1 - M 0 1 * M 0 1) / M 0 0) * x 1 ^ 2 := by
-      simp only [dotProduct, mulVec, Fin.sum_univ_two, star_trivial, h01]
-      field_simp [ha.ne']
-      ring
-    by_contra! hle
-    have h1 : 0 ≤ M 0 0 * (x 0 + (M 0 1 / M 0 0) * x 1) ^ 2 := by positivity
-    have h2 : 0 ≤ ((M 0 0 * M 1 1 - M 0 1 * M 0 1) / M 0 0) * x 1 ^ 2 := by positivity
-    have hx1 : x 1 = 0 := by
-      rcases mul_eq_zero.mp (by linarith :
-          ((M 0 0 * M 1 1 - M 0 1 * M 0 1) / M 0 0) * x 1 ^ 2 = 0) with h | h
-      · exact absurd h (div_pos hdet ha).ne'
-      · exact sq_eq_zero_iff.mp h
-    have hx0 : x 0 = 0 := by
-      rcases mul_eq_zero.mp (by linarith :
-          M 0 0 * (x 0 + (M 0 1 / M 0 0) * x 1) ^ 2 = 0) with h | h
-      · exact absurd h ha.ne'
-      · rw [hx1, mul_zero, add_zero] at h
-        exact sq_eq_zero_iff.mp h
-    exact hx (funext fun i ↦ by fin_cases i <;> assumption)
+  have h11 : 0 < M 1 1 := by nlinarith [sq_nonneg (M 0 1)]
+  refine Matrix.IsSymm.posDef_of_card_le_two
+    (by ext i j; fin_cases i <;> fin_cases j <;> simp [h01]) (by simp)
+    (fun i ↦ by fin_cases i <;> assumption)
+    (fun i j hij ↦ by fin_cases i <;> fin_cases j <;> simp_all; nlinarith)
 
 private lemma not_posDef_of_entry_zero_nonpos {ι : Type*}
     {M : Matrix ι ι ℝ} (i₀ : ι) (hi₀ : M i₀ i₀ ≤ 0) : ¬ M.PosDef := by
@@ -1241,8 +1133,9 @@ theorem exists_closedLoopAndObserverLMI_fin_two :
     refine Matrix.inv_eq_right_inv ?_
     ext i j; fin_cases i <;> fin_cases j <;> simp [X, I2]
   have hX_hat : (fromBlocks X 1 1 X).PosDef := by
-    nth_rw 2 [← transpose_one (α := ℝ) (n := Fin 2)]
-    rw [PosDef.fromBlocks₂₂_posDef X 1 hX_pos, hXinv_eq, show X - 1 * ((1 / 4 : ℝ) • I2) * 1ᵀ =
+    cases hX_pos.isUnit.nonempty_invertible
+    nth_rw 2 [← conjTranspose_one (α := ℝ) (n := Fin 2)]
+    rw [posDef_fromBlocks₂₂_iff X 1 hX_pos, hXinv_eq, show X - 1 * ((1 / 4 : ℝ) • I2) * 1ᴴ =
       (15 / 4 : ℝ) • I2 by
         ext i j; fin_cases i <;> fin_cases j <;> simp [X, I2]; all_goals norm_num]
     exact hU_pos
@@ -1306,8 +1199,10 @@ theorem exists_closedLoopAndObserverLMI_fin_two :
     have hM₂₂ : M₂₂.PosDef := by
       refine posDef_fin_two_of_sylvester (by simp [M₂₂, I2])
         (by simp [M₂₂, I2]) (by simp [M₂₂, I2]; norm_num)
-    have h12 : ((1 / 2 : ℝ) • I2)ᵀ = (1 / 2 : ℝ) • I2 := by simp [I2]
-    nth_rw 2 [← h12]; rw [PosDef.fromBlocks₂₂_posDef _ ((1 / 2 : ℝ) • I2) hM₂₂]
+    cases hM₂₂.isUnit.nonempty_invertible
+    have h12 : ((1 / 2 : ℝ) • I2)ᴴ = (1 / 2 : ℝ) • I2 := by
+      simp [conjTranspose_eq_transpose_of_trivial, I2]
+    nth_rw 2 [← h12]; rw [posDef_fromBlocks₂₂_iff _ ((1 / 2 : ℝ) • I2) hM₂₂]
     rw [h12, show M₂₂⁻¹ = !![6 / 5, 2 / 5; 2 / 5, 4 / 5] by
         refine Matrix.inv_eq_right_inv ?_; ext i j; fin_cases i <;> fin_cases j <;>
           rw [Matrix.mul_apply, Fin.sum_univ_two] <;> simp [M₂₂, I2]; all_goals norm_num,

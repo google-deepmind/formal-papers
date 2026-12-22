@@ -58,6 +58,12 @@ Matrix-theoretic foundations for Limited-Memory BFGS (L-BFGS) over arbitrary fin
   `Optimization.lbfgsMaskWeight`,
   `Optimization.lbfgsMatS_transpose_mul_diagonal_mask_mul_lbfgsMatY`.
 * `Optimization.exists_finTwo_lbfgs_witness`.
+
+## References
+
+* Yongcun Song, Zimeng Wang, Xiaoming Yuan, Hangrui Yue, *A Single-Loop Stochastic Proximal
+  Quasi-Newton Method for Large-Scale Nonsmooth Convex Optimization*, arXiv:2409.16971 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

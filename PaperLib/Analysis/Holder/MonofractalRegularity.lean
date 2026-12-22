@@ -39,6 +39,12 @@ interior, and constructs explicit benchmark families witnessing constant (`⊤`)
 * `Monofractal.localHolderExponentWithin_indicator_midpoint`,
   `Monofractal.localHolderExponentWithin_indicator_ne_midpoint`: midpoint step-function witness
   attaining local Hölder exponent `0` at `(a + b) / 2` and `⊤` elsewhere on `[a, b]`.
+
+## References
+
+* Faustin Adiceam, Volodymyr Pavlenkov, Evgeniy Zorin, *Rational Points near Monofractal Curves
+  and the Strong Oscillation Principle*, arXiv:2609.16377 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

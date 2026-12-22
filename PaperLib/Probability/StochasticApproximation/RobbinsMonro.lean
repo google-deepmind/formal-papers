@@ -61,6 +61,11 @@ threshold:
   `ProbabilityTheory.robbinsMonroIter_l2_rate_subharmonic`.
 * `ProbabilityTheory.robbinsMonroIter_harmonic_gain_one`,
   `ProbabilityTheory.robbinsMonroIter_harmonic_gain_one_fourth_diverge`.
+
+## References
+
+* Washieu Anan, Gwyneth Liu, *Community Recovery on Noisy Stochastic Block Models*,
+  arXiv:2505.08251 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

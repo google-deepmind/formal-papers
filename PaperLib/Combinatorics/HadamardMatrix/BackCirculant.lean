@@ -59,6 +59,11 @@ congruence for odd-order symmetric `(±1)`-circulant matrices.
      `Matrix.circulantGramEigenvalue_rowCirculant_zero`.
    - `Matrix.rowSum_rowCirculant_int_modEq_four_of_isSymm`: for odd `n`, a symmetric `(±1)`
      row-circulant matrix normalized by `b 0 = 1` satisfies `(∑ k, b k) ≡ n [ZMOD 4]`.
+
+## References
+
+* Hadi Kharaghani, Ali Mohammadian, Behruz Tayfeh-Rezaie, *A search for Hadamard matrices of
+  Williamson type*, arXiv:2605.08661 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -669,7 +674,7 @@ theorem fourierRoot_def (n : ℕ) (m : Fin n) :
 /-- `fourierRoot n m` equals the `m`-th power of the fundamental root `exp(2πi / n)`. -/
 theorem fourierRoot_eq_exp_pow (n : ℕ) (m : Fin n) :
     fourierRoot n m = Complex.exp (2 * Real.pi * Complex.I / (n : ℂ)) ^ (m : ℕ) := by
-  rw [fourierRoot_def, ← Complex.exp_nat_mul]; congr 1; ring
+  rw [fourierRoot_def, ← Complex.exp_natCast_mul]; congr 1; ring
 
 /-- For `n ≠ 0`, `exp(2πi / n)` is a primitive `n`-th root of unity in `ℂ`. -/
 theorem isPrimitiveRoot_fourierRoot (n : ℕ) [NeZero n] :
@@ -776,7 +781,7 @@ theorem circulantGramEigenvalue_def {n : ℕ} [NeZero n] (X : Matrix (Fin n) (Fi
 private lemma fourierRoot_pow_eq_exp_mul_I (n : ℕ) (m k : Fin n) :
     (fourierRoot n m) ^ (k : ℕ) =
       Complex.exp (((2 * (m : ℕ) * (k : ℕ) * Real.pi / (n : ℝ) : ℝ) : ℂ) * Complex.I) := by
-  rw [fourierRoot_def, ← Complex.exp_nat_mul]
+  rw [fourierRoot_def, ← Complex.exp_natCast_mul]
   congr 1
   push_cast
   ring

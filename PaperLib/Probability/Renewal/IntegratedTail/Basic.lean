@@ -9,7 +9,9 @@ public import Mathlib.Probability.Distributions.Exponential
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.Renewal.Equilibrium
 
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Exponential.Basic
 
 /-!
@@ -70,6 +72,8 @@ convolution powers (all proved under standard Lean axioms):
   Distributions*, Springer, 2013, `doi:10.1007/978-1-4614-7101-1`.
 * C. Klüppelberg, *Subexponential distributions and integrated tails*, J. Appl. Probab. **25**
   (1988), no. 1, 132–141, `doi:10.1017/s0021900200040705`.
+* Francesco Buono, Osman Kamari, Maria Longobardi, *Interval extropy and weighted interval
+  extropy*, arXiv:2112.01152 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,8 +185,8 @@ theorem measureReal_integratedTailMeasure_apply {μ : Measure ℝ} {A : Set ℝ}
     (hint : IntegrableOn (integratedTailDensity μ) A volume) :
     (integratedTailMeasure μ).real A = ∫ x in A, integratedTailDensity μ x := by
   rw [integratedTailMeasure_def]
-  exact TauCeti.Probability.measureReal_withDensity_ofReal
-    (ae_of_all _ (integratedTailDensity_nonneg μ)) hA hint.aemeasurable
+  exact TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+    (ae_of_all _ (integratedTailDensity_nonneg μ)) hA.nullMeasurableSet hint.aemeasurable
 
 /-- Every integrated-tail measure on `ℝ` is `σ`-finite (and hence `s`-finite), since its
 `ENNReal.ofReal` density with respect to Lebesgue measure is finite everywhere. -/
@@ -296,7 +300,7 @@ theorem integrable_integratedTailMeasure_iff {E : Type*} [NormedAddCommGroup E] 
     Integrable g (integratedTailMeasure μ) ↔
       Integrable (fun x ↦ integratedTailDensity μ x • g x) volume := by
   rw [integratedTailMeasure_def]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_integratedTailDensity μ).aemeasurable
     (ae_of_all _ (integratedTailDensity_nonneg μ))
 
@@ -306,7 +310,7 @@ theorem integral_integratedTailMeasure_eq {E : Type*} [NormedAddCommGroup E] [No
     (μ : Measure ℝ) (g : ℝ → E) :
     ∫ x, g x ∂(integratedTailMeasure μ) = ∫ x, integratedTailDensity μ x • g x := by
   rw [integratedTailMeasure_def]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_integratedTailDensity μ).aemeasurable
     (ae_of_all _ (integratedTailDensity_nonneg μ)) g
 

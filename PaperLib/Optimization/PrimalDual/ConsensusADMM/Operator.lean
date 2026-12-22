@@ -81,6 +81,12 @@ fixed-point consensus properties on finite simple graphs `G : SimpleGraph V` wit
   `PaperLib.Optimization.admmLocalProxy_eq_of_isFixedPt_consensusAdmm`,
   `PaperLib.Optimization.sum_admmLocalProxy_eq_of_isFixedPt_consensusAdmm`,
   `PaperLib.Optimization.card_mul_admmLocalProxy_eq_of_preconnected`.
+
+## References
+
+* Mohamed Abdelmouamin Messilem, Guido Carnevale, Ruggero Carli, *Distributed Constraint-Coupled
+  Optimization: Harnessing ADMM-consensus for robustness*, arXiv:2502.06763 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

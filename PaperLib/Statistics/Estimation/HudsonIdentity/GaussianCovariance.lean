@@ -8,9 +8,12 @@ import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Distributions.Gaussian.Affine
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
 # Covariance-Weighted Gaussian Stein Identity and Inverse-Norm Bounds
@@ -29,6 +32,11 @@ multivariate Gaussian laws `multivariateGaussian μ V` on `EuclideanSpace ℝ ι
   `PaperLib.ProbabilityTheory.integrable_inv_norm_multivariateGaussian`,
   `PaperLib.ProbabilityTheory.integral_inv_norm_ge_inv_norm_add_sqrt_trace`,
   `PaperLib.ProbabilityTheory.integral_inv_norm_ge_inv_norm_add_sqrt_card_mul`.
+
+## References
+
+* S. B. Kologrivova, E. A. Pchelintsev, *Improved parameter estimation for a family of
+  exponential distributions*, arXiv:2308.02641 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

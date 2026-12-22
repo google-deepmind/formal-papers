@@ -4,21 +4,26 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
 import Mathlib.Data.Matrix.Basic
+import PaperLib.LinearAlgebra.Matrix.FiniteGaussBorel
 
 /-!
-# Semi-Infinite Triangular Matrices, Gauss–Borel Factorization, and Bidiagonal Steps
-
-Algebraic infrastructure for semi-infinite matrices `ℕ → ℕ → R` with finite row or column support,
-unitriangular Gauss–Borel factorizations `M = L⁻¹ D U⁻¹`, left and right normalizations,
-$(p, q)$-banded recurrence operators, and one-step Hessenberg-to-bidiagonal Christoffel steps:
-
-1. **Finite-support semi-infinite matrix algebra (`Matrix.infOne`, `Matrix.infDiag`,
-   `Matrix.infMul`, `Matrix.leadingPrincipal`)**: `finsum`-based matrix multiplication over any
-   semiring `R : Type*`, reduction to `Finset.sum` for row-bounded or column-bounded factors,
-   associativity on finitely supported chains, and compatibility with `N × N` leading principal
+# Support-Finite Matrix Algebra, Semi-Infinite Gauss–Borel Factorization, and Bidiagonal Steps
+Algebraic infrastructure for rectangular support-finite matrix multiplication, semi-infinite
+matrices `ℕ → ℕ → R` with finite row or column support, unitriangular Gauss–Borel factorizations
+`M = L⁻¹ D U⁻¹`, left and right normalizations, $(p, q)$-banded recurrence operators, and one-step
+Hessenberg-to-bidiagonal Christoffel steps:
+1. **Support-finite rectangular matrix products (`Matrix.HasFiniteRows`, `Matrix.HasFiniteCols`,
+   `Matrix.supportMul`)**: `finsum`-based rectangular matrix multiplication `Matrix α β R` ×
+   `Matrix β γ R → Matrix α γ R`, closure under addition, negation, subtraction, scalar
+   multiplication, transposition, ring homomorphisms, three associativity regimes, and a sharpness
+   counterexample over `ℤ`.
+2. **Semi-infinite matrix algebra (`Matrix.infOne`, `Matrix.infDiag`, `Matrix.infMul`,
+   `Matrix.leadingPrincipal`, `Matrix.semiInfTrunc`)**: semi-infinite specialization factored onto
+   `Matrix.supportMul`, `IsInfRowBounded` / `IsInfColBounded` bridged to `HasFiniteRows` /
+   `HasFiniteCols`, finite-sum reductions, and compatibility with `N × N` leading principal
    submatrices (`Matrix.leadingPrincipal_infMul_of_lower`,
    `Matrix.leadingPrincipal_infMul_of_upper`).
-2. **Triangular, unitriangular, bidiagonal, and $(p, q)$-banded predicates and inverses
+3. **Triangular, unitriangular, bidiagonal, and $(p, q)$-banded predicates and inverses
    (`Matrix.IsInfLowerTriangular`, `Matrix.IsInfUpperTriangular`,
    `Matrix.IsInfUnitLowerTriangular`, `Matrix.IsInfUnitUpperTriangular`,
    `Matrix.IsInfLowerBidiagonal`, `Matrix.IsInfUpperBidiagonal`,
@@ -26,14 +31,14 @@ $(p, q)$-banded recurrence operators, and one-step Hessenberg-to-bidiagonal Chri
    `Matrix.infLowerInv`, `Matrix.infUpperInv`)**: closure under multiplication, diagonal
    conjugation, explicit two-sided triangular inversion over a division ring, and exact
    first-subdiagonal / first-superdiagonal inverse entries.
-3. **Gauss–Borel factorization (`Matrix.HasGaussBorel`,
+4. **Gauss–Borel factorization (`Matrix.HasGaussBorel`,
    `Matrix.existsUnique_unitriangular_gaussBorel`, `Matrix.exists_unitriangular_gaussBorel`,
    `Matrix.unique_unitriangular_gaussBorel`, `Matrix.gaussBorel_left_normalization`,
    `Matrix.gaussBorel_right_normalization`)**: over any field `K : Type*`, nonvanishing of all
    leading principal minors implies existence and uniqueness of `M = L_L⁻¹ D U_R⁻¹` with unit
    lower triangular `L_L`, invertible diagonal `D`, and unit upper triangular `U_R`, together with
    left/right normalization bridges.
-4. **Shift operators, $(p, q)$-bandedness, and one-step bidiagonal Christoffel steps
+5. **Shift operators, $(p, q)$-bandedness, and one-step bidiagonal Christoffel steps
    (`Matrix.infShift`, `Matrix.infShiftTranspose`, `Matrix.infShiftPow`,
    `Matrix.infShiftTransposePow`, `Matrix.isInfBanded_of_triangular_conj`,
    `Matrix.lowerBidiagStep`, `Matrix.lowerBidiagStep_props`,
@@ -41,10 +46,14 @@ $(p, q)$-banded recurrence operators, and one-step Hessenberg-to-bidiagonal Chri
    `Λ^q M = M (Λ^p)ᵀ` yields a $(p, q)$-banded similarity transform `L Λ^q L⁻¹ = U⁻¹ (Λ^p)ᵀ U`,
    and multiplying `M` on the right by `Λᵀ` or on the left by `Λ` factors out a unit-diagonal
    bidiagonal matrix `L₁` or `U₁` with explicit entry formulas.
-
 ## Main declarations
-
-* `Matrix.infOne`, `Matrix.infDiag`, `Matrix.infMul`, `Matrix.leadingPrincipal`
+* `Matrix.HasFiniteRows`, `Matrix.HasFiniteCols`, `Matrix.supportMul`,
+  `Matrix.supportMul_assoc_of_hasFiniteRows_hasFiniteCols`,
+  `Matrix.supportMul_assoc_of_hasFiniteRows_left`, `Matrix.supportMul_assoc_of_hasFiniteCols_right`,
+  `Matrix.exists_hasFiniteRows_hasFiniteCols_supportMul_not_assoc_int`
+* `Matrix.infOne`, `Matrix.infDiag`, `Matrix.infMul`, `Matrix.leadingPrincipal`,
+  `Matrix.semiInfTrunc`, `Matrix.isInfRowBounded_iff_hasFiniteRows`,
+  `Matrix.isInfColBounded_iff_hasFiniteCols`
 * `Matrix.IsInfLowerTriangular`, `Matrix.IsInfUpperTriangular`,
   `Matrix.IsInfUnitLowerTriangular`, `Matrix.IsInfUnitUpperTriangular`,
   `Matrix.IsInfLowerBidiagonal`, `Matrix.IsInfUpperBidiagonal`,
@@ -57,295 +66,721 @@ $(p, q)$-banded recurrence operators, and one-step Hessenberg-to-bidiagonal Chri
   `Matrix.infShiftTransposePow`, `Matrix.isInfBanded_of_triangular_conj`
 * `Matrix.lowerBidiagStep`, `Matrix.lowerBidiagStep_props`,
   `Matrix.upperBidiagStep`, `Matrix.upperBidiagStep_props`
+
+## References
+
+* Amílcar Branquinho, Juan EF Díaz, Ana Foulquié-Moreno, Hélder Lima, Manuel Mañas, *Bidiagonal
+  factorization of recurrence banded matrices in mixed multiple orthogonality*, arXiv:2410.15363
+  (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
-
-open Finset
+public section
 
 namespace Matrix
 
-/-! ### 1. Semi-infinite matrix definitions and finite-support multiplication -/
+/-! ### 1. Row/column support finiteness and support-finite rectangular matrix product -/
+
+section SupportFiniteProduct
+
+variable {α β γ R S : Type*}
+
+/-- A rectangular matrix `A : Matrix α β R` *has finite rows* if each row has finite support. -/
+@[expose] def HasFiniteRows [Zero R] (A : Matrix α β R) : Prop := ∀ i, {k : β | A i k ≠ 0}.Finite
+/-- Definitional unfolding of `Matrix.HasFiniteRows`. -/
+theorem hasFiniteRows_def [Zero R] (A : Matrix α β R) :
+    A.HasFiniteRows = ∀ i, {k : β | A i k ≠ 0}.Finite := rfl
+/-- Logical equivalence unfolding `Matrix.HasFiniteRows`. -/
+@[grind =] theorem hasFiniteRows_iff [Zero R] (A : Matrix α β R) :
+    A.HasFiniteRows ↔ ∀ i, {k : β | A i k ≠ 0}.Finite := Iff.rfl
+/-- A matrix `A : Matrix α β R` *has finite columns* if each column has finite support. -/
+@[expose] def HasFiniteCols [Zero R] (A : Matrix α β R) : Prop := ∀ j, {i : α | A i j ≠ 0}.Finite
+/-- Definitional unfolding of `Matrix.HasFiniteCols`. -/
+theorem hasFiniteCols_def [Zero R] (A : Matrix α β R) :
+    A.HasFiniteCols = ∀ j, {i : α | A i j ≠ 0}.Finite := rfl
+/-- Logical equivalence unfolding `Matrix.HasFiniteCols`. -/
+@[grind =] theorem hasFiniteCols_iff [Zero R] (A : Matrix α β R) :
+    A.HasFiniteCols ↔ ∀ j, {i : α | A i j ≠ 0}.Finite := Iff.rfl
+/-- Every matrix with finitely many columns has finite rows. -/
+theorem hasFiniteRows_of_finite [Zero R] [Finite β] (A : Matrix α β R) : A.HasFiniteRows :=
+  fun _ ↦ Set.toFinite _
+/-- Every matrix with finitely many rows has finite columns. -/
+theorem hasFiniteCols_of_finite [Zero R] [Finite α] (A : Matrix α β R) : A.HasFiniteCols :=
+  fun _ ↦ Set.toFinite _
+/-- Transposition swaps row-finiteness with column-finiteness. -/
+@[simp, grind =] theorem hasFiniteRows_transpose_iff_hasFiniteCols [Zero R] (A : Matrix α β R) :
+    Aᵀ.HasFiniteRows ↔ A.HasFiniteCols := Iff.rfl
+/-- Transposition swaps column-finiteness with row-finiteness. -/
+@[simp, grind =] theorem hasFiniteCols_transpose_iff_hasFiniteRows [Zero R] (A : Matrix α β R) :
+    Aᵀ.HasFiniteCols ↔ A.HasFiniteRows := Iff.rfl
+/-- The transpose of a row-finite matrix is column-finite. -/
+theorem HasFiniteRows.transpose [Zero R] {A : Matrix α β R} (h : A.HasFiniteRows) :
+    Aᵀ.HasFiniteCols := h
+/-- The transpose of a column-finite matrix is row-finite. -/
+theorem HasFiniteCols.transpose [Zero R] {A : Matrix α β R} (h : A.HasFiniteCols) :
+    Aᵀ.HasFiniteRows := h
+/-- The zero matrix has finite rows. -/
+@[simp] theorem hasFiniteRows_zero [Zero R] : (0 : Matrix α β R).HasFiniteRows :=
+  fun _ ↦ by simp
+/-- The zero matrix has finite columns. -/
+@[simp] theorem hasFiniteCols_zero [Zero R] : (0 : Matrix α β R).HasFiniteCols :=
+  fun _ ↦ by simp
+/-- Every diagonal matrix has finite rows. -/
+@[simp] theorem hasFiniteRows_diagonal [DecidableEq α] [Zero R] (d : α → R) :
+    (diagonal d).HasFiniteRows := fun i ↦ (Set.finite_singleton i).subset fun _ hk ↦ by
+  by_contra h; exact hk (diagonal_apply_ne _ (Ne.symm h))
+/-- Every diagonal matrix has finite columns. -/
+@[simp] theorem hasFiniteCols_diagonal [DecidableEq α] [Zero R] (d : α → R) :
+    (diagonal d).HasFiniteCols := fun j ↦ (Set.finite_singleton j).subset fun _ hi ↦ by
+  by_contra h; exact hi (diagonal_apply_ne _ h)
+/-- The identity matrix has finite rows. -/
+@[simp] theorem hasFiniteRows_one [DecidableEq α] [Zero R] [One R] :
+    (1 : Matrix α α R).HasFiniteRows := by rw [← diagonal_one]; exact hasFiniteRows_diagonal _
+/-- The identity matrix has finite columns. -/
+@[simp] theorem hasFiniteCols_one [DecidableEq α] [Zero R] [One R] :
+    (1 : Matrix α α R).HasFiniteCols := by rw [← diagonal_one]; exact hasFiniteCols_diagonal _
+/-- Row-finite matrices are closed under addition. -/
+theorem HasFiniteRows.add [AddZeroClass R] {A₁ A₂ : Matrix α β R}
+    (h₁ : A₁.HasFiniteRows) (h₂ : A₂.HasFiniteRows) : (A₁ + A₂).HasFiniteRows := fun i ↦
+  ((h₁ i).union (h₂ i)).subset fun _ hk ↦ by
+    by_contra hm
+    rw [Set.mem_union, Set.mem_ofPred_eq, Set.mem_ofPred_eq] at hm
+    push Not at hm; exact hk (by simp [hm.1, hm.2])
+/-- Column-finite matrices are closed under addition. -/
+theorem HasFiniteCols.add [AddZeroClass R] {A₁ A₂ : Matrix α β R}
+    (h₁ : A₁.HasFiniteCols) (h₂ : A₂.HasFiniteCols) : (A₁ + A₂).HasFiniteCols :=
+  (h₁.transpose.add h₂.transpose).transpose
+/-- Row-finite matrices are closed under negation. -/
+theorem HasFiniteRows.neg [NegZeroClass R] {A : Matrix α β R} (h : A.HasFiniteRows) :
+    (-A).HasFiniteRows := fun i ↦ (h i).subset fun _ hk h0 ↦ hk (by simp [h0])
+/-- Column-finite matrices are closed under negation. -/
+theorem HasFiniteCols.neg [NegZeroClass R] {A : Matrix α β R} (h : A.HasFiniteCols) :
+    (-A).HasFiniteCols := h.transpose.neg.transpose
+/-- Row-finite matrices are closed under subtraction. -/
+theorem HasFiniteRows.sub [SubNegZeroMonoid R] {A₁ A₂ : Matrix α β R}
+    (h₁ : A₁.HasFiniteRows) (h₂ : A₂.HasFiniteRows) : (A₁ - A₂).HasFiniteRows := fun i ↦
+  ((h₁ i).union (h₂ i)).subset fun _ hk ↦ by
+    by_contra hm
+    rw [Set.mem_union, Set.mem_ofPred_eq, Set.mem_ofPred_eq] at hm
+    push Not at hm; exact hk (by simp [hm.1, hm.2])
+/-- Column-finite matrices are closed under subtraction. -/
+theorem HasFiniteCols.sub [SubNegZeroMonoid R] {A₁ A₂ : Matrix α β R}
+    (h₁ : A₁.HasFiniteCols) (h₂ : A₂.HasFiniteCols) : (A₁ - A₂).HasFiniteCols :=
+  (h₁.transpose.sub h₂.transpose).transpose
+/-- Row-finite matrices are closed under zero-preserving scalar multiplication. -/
+theorem HasFiniteRows.smul [Zero R] [SMulZeroClass S R] {A : Matrix α β R}
+    (h : A.HasFiniteRows) (c : S) : (c • A).HasFiniteRows := fun i ↦
+  (h i).subset fun _ hk h0 ↦ hk (by simp [h0])
+/-- Column-finite matrices are closed under zero-preserving scalar multiplication. -/
+theorem HasFiniteCols.smul [Zero R] [SMulZeroClass S R] {A : Matrix α β R}
+    (h : A.HasFiniteCols) (c : S) : (c • A).HasFiniteCols := (h.transpose.smul c).transpose
+/-- Applying a zero-preserving map entrywise preserves row-finiteness. -/
+theorem HasFiniteRows.map [Zero R] [Zero S] {A : Matrix α β R}
+    (h : A.HasFiniteRows) {f : R → S} (hf : f 0 = 0) : (A.map f).HasFiniteRows := fun i ↦
+  (h i).subset fun _ hk h0 ↦ hk (by simp [h0, hf])
+/-- Applying a zero-preserving map entrywise preserves column-finiteness. -/
+theorem HasFiniteCols.map [Zero R] [Zero S] {A : Matrix α β R}
+    (h : A.HasFiniteCols) {f : R → S} (hf : f 0 = 0) : (A.map f).HasFiniteCols :=
+  (h.transpose.map hf).transpose
+/-- The *support-finite matrix product* of `A : Matrix α β R` and `B : Matrix β γ R`. -/
+noncomputable def supportMul [AddCommMonoid R] [Mul R]
+    (A : Matrix α β R) (B : Matrix β γ R) : Matrix α γ R :=
+  Matrix.of fun i j ↦ ∑ᶠ k : β, A i k * B k j
+/-- Definitional unfolding of `Matrix.supportMul`. -/
+theorem supportMul_def [AddCommMonoid R] [Mul R] (A : Matrix α β R) (B : Matrix β γ R) :
+    A.supportMul B = Matrix.of fun i j ↦ ∑ᶠ k : β, A i k * B k j := by rfl
+/-- Entrywise formula for `Matrix.supportMul`. -/
+@[simp, grind =] theorem supportMul_apply [AddCommMonoid R] [Mul R]
+    (A : Matrix α β R) (B : Matrix β γ R) (i : α) (j : γ) :
+    (A.supportMul B) i j = ∑ᶠ k : β, A i k * B k j := by rfl
+/-- Over a `Fintype` middle index set, `Matrix.supportMul` agrees with `A * B`. -/
+theorem supportMul_eq_mul [Fintype β] [AddCommMonoid R] [Mul R]
+    (A : Matrix α β R) (B : Matrix β γ R) : A.supportMul B = A * B := by
+  ext i j; rw [supportMul_apply, finsum_eq_sum_of_fintype, Matrix.mul_apply]
+/-- Left zero annihilation for `Matrix.supportMul`. -/
+@[simp] theorem zero_supportMul [NonUnitalNonAssocSemiring R] (B : Matrix β γ R) :
+    (0 : Matrix α β R).supportMul B = 0 := by ext i j; simp
+/-- Right zero annihilation for `Matrix.supportMul`. -/
+@[simp] theorem supportMul_zero [NonUnitalNonAssocSemiring R] (A : Matrix α β R) :
+    A.supportMul (0 : Matrix β γ R) = 0 := by ext i j; simp
+/-- Left multiplication by a diagonal matrix under `Matrix.supportMul` scales each row. -/
+theorem diagonal_supportMul_apply [DecidableEq α] [NonUnitalNonAssocSemiring R]
+    (d : α → R) (B : Matrix α γ R) (i : α) (j : γ) :
+    ((diagonal d).supportMul B) i j = d i * B i j := by
+  rw [supportMul_apply, finsum_eq_single _ i fun _ hki ↦ by
+    rw [diagonal_apply_ne _ (Ne.symm hki), zero_mul], diagonal_apply_eq]
+/-- Right multiplication by a diagonal matrix under `Matrix.supportMul` scales each column. -/
+theorem supportMul_diagonal_apply [DecidableEq β] [NonUnitalNonAssocSemiring R]
+    (A : Matrix α β R) (d : β → R) (i : α) (j : β) :
+    (A.supportMul (diagonal d)) i j = A i j * d j := by
+  rw [supportMul_apply, finsum_eq_single _ j fun _ hkj ↦ by
+    rw [diagonal_apply_ne _ hkj, mul_zero], diagonal_apply_eq]
+/-- Multiplying two diagonal matrices under `Matrix.supportMul` multiplies their diagonals. -/
+@[simp] theorem diagonal_supportMul_diagonal [DecidableEq α] [NonUnitalNonAssocSemiring R]
+    (d₁ d₂ : α → R) :
+    (diagonal d₁).supportMul (diagonal d₂) = diagonal fun i ↦ d₁ i * d₂ i := by
+  ext i j; rw [supportMul_diagonal_apply]; by_cases hij : i = j <;> simp [hij]
+/-- Left identity law `1.supportMul B = B`. -/
+@[simp] theorem one_supportMul [DecidableEq α] [NonAssocSemiring R] (B : Matrix α γ R) :
+    (1 : Matrix α α R).supportMul B = B := by
+  ext i j; rw [← diagonal_one, diagonal_supportMul_apply, one_mul]
+/-- Right identity law `A.supportMul 1 = A`. -/
+@[simp] theorem supportMul_one [DecidableEq β] [NonAssocSemiring R] (A : Matrix α β R) :
+    A.supportMul (1 : Matrix β β R) = A := by
+  ext i j; rw [← diagonal_one, supportMul_diagonal_apply, mul_one]
+/-- Finite-sum reduction of `(A.supportMul B) i j` when row `i` of `A` is supported in `F`. -/
+theorem supportMul_apply_eq_sum_of_rowSupport_subset [NonUnitalNonAssocSemiring R]
+    {A : Matrix α β R} {B : Matrix β γ R} {i : α} {j : γ} {F : Finset β}
+    (hF : {k : β | A i k ≠ 0} ⊆ (F : Set β)) : (A.supportMul B) i j = ∑ k ∈ F, A i k * B k j :=
+  finsum_eq_sum_of_support_subset _ fun _ hk ↦
+    hF (left_ne_zero_of_mul (Function.mem_support.mp hk))
+/-- Finite-sum reduction of `(A.supportMul B) i j` when column `j` of `B` is supported in `F`. -/
+theorem supportMul_apply_eq_sum_of_colSupport_subset [NonUnitalNonAssocSemiring R]
+    {A : Matrix α β R} {B : Matrix β γ R} {i : α} {j : γ} {F : Finset β}
+    (hF : {k : β | B k j ≠ 0} ⊆ (F : Set β)) : (A.supportMul B) i j = ∑ k ∈ F, A i k * B k j :=
+  finsum_eq_sum_of_support_subset _ fun _ hk ↦
+    hF (right_ne_zero_of_mul (Function.mem_support.mp hk))
+/-- Row-finite matrices are closed under `Matrix.supportMul`. -/
+theorem HasFiniteRows.supportMul [NonUnitalNonAssocSemiring R]
+    {A : Matrix α β R} {B : Matrix β γ R} (hA : A.HasFiniteRows) (hB : B.HasFiniteRows) :
+    (A.supportMul B).HasFiniteRows := fun i ↦
+  (Set.Finite.biUnion (hA i) fun k _ ↦ hB k).subset fun j hj ↦ by
+    have hex : ∃ k, A i k * B k j ≠ 0 := by
+      by_contra h0; push Not at h0; exact hj (finsum_eq_zero_of_forall_eq_zero h0)
+    obtain ⟨k, hk⟩ := hex
+    exact Set.mem_biUnion (left_ne_zero_of_mul hk) (right_ne_zero_of_mul hk)
+/-- Column-finite matrices are closed under `Matrix.supportMul`. -/
+theorem HasFiniteCols.supportMul [NonUnitalNonAssocSemiring R]
+    {A : Matrix α β R} {B : Matrix β γ R} (hA : A.HasFiniteCols) (hB : B.HasFiniteCols) :
+    (A.supportMul B).HasFiniteCols := fun j ↦
+  (Set.Finite.biUnion (hB j) fun k _ ↦ hA k).subset fun i hi ↦ by
+    have hex : ∃ k, A i k * B k j ≠ 0 := by
+      by_contra h0; push Not at h0; exact hi (finsum_eq_zero_of_forall_eq_zero h0)
+    obtain ⟨k, hk⟩ := hex
+    exact Set.mem_biUnion (right_ne_zero_of_mul hk) (left_ne_zero_of_mul hk)
+/-- Over a commutative semiring, transposition reverses `Matrix.supportMul`. -/
+theorem supportMul_transpose [CommSemiring R] (A : Matrix α β R) (B : Matrix β γ R) :
+    (A.supportMul B)ᵀ = Bᵀ.supportMul Aᵀ := by
+  ext j i; simp only [transpose_apply, supportMul_apply, mul_comm]
+/-- Entrywise non-unital ring homomorphisms preserve `A.supportMul B` when `A` has finite rows. -/
+theorem map_supportMul_of_hasFiniteRows {F : Type*}
+    [NonUnitalNonAssocSemiring R] [NonUnitalNonAssocSemiring S]
+    [FunLike F R S] [NonUnitalRingHomClass F R S] (f : F)
+    {A : Matrix α β R} {B : Matrix β γ R} (hA : A.HasFiniteRows) :
+    (A.supportMul B).map f = (A.map f).supportMul (B.map f) := by
+  ext i j
+  have hsubA : {k : β | A i k ≠ 0} ⊆ ((hA i).toFinset : Set β) := by simp
+  have hsubAf : {k : β | (A.map f) i k ≠ 0} ⊆ ((hA i).toFinset : Set β) := fun _ hk ↦
+    (hA i).mem_toFinset.mpr fun h0 ↦ hk (by simp [h0])
+  rw [Matrix.map_apply, supportMul_apply_eq_sum_of_rowSupport_subset hsubA,
+    supportMul_apply_eq_sum_of_rowSupport_subset hsubAf, map_sum]; simp
+/-- Entrywise non-unital ring homomorphisms preserve `A.supportMul B` for col-finite `B`. -/
+theorem map_supportMul_of_hasFiniteCols {F : Type*}
+    [NonUnitalNonAssocSemiring R] [NonUnitalNonAssocSemiring S]
+    [FunLike F R S] [NonUnitalRingHomClass F R S] (f : F)
+    {A : Matrix α β R} {B : Matrix β γ R} (hB : B.HasFiniteCols) :
+    (A.supportMul B).map f = (A.map f).supportMul (B.map f) := by
+  ext i j
+  have hsubB : {k : β | B k j ≠ 0} ⊆ ((hB j).toFinset : Set β) := by simp
+  have hsubBf : {k : β | (B.map f) k j ≠ 0} ⊆ ((hB j).toFinset : Set β) := fun _ hk ↦
+    (hB j).mem_toFinset.mpr fun h0 ↦ hk (by simp [h0])
+  rw [Matrix.map_apply, supportMul_apply_eq_sum_of_colSupport_subset hsubB,
+    supportMul_apply_eq_sum_of_colSupport_subset hsubBf, map_sum]; simp
+
+/-! #### Distributivity and scalar linearity -/
+
+private lemma support_add_subset_union_toFinset {ι R : Type*} [AddZeroClass R] {f g : ι → R}
+    (hf : {k | f k ≠ 0}.Finite) (hg : {k | g k ≠ 0}.Finite) :
+    {k | f k + g k ≠ 0} ⊆ ((hf.union hg).toFinset : Set ι) := fun _ hk ↦ by
+  rw [Set.Finite.coe_toFinset, Set.mem_union]
+  by_contra hnot; push Not at hnot
+  exact hk (by simp [Set.mem_ofPred_eq] at hnot; simp [hnot.1, hnot.2])
+
+section Linearity
+
+variable {α β γ S R : Type*}
+
+private lemma supportMul_neg_left [NonUnitalNonAssocRing R] {A : Matrix α β R} {B : Matrix β γ R}
+    (hA : A.HasFiniteRows) : (-A).supportMul B = -(A.supportMul B) := by
+  ext i j
+  have hsub : {k : β | A i k ≠ 0} ⊆ ((hA i).toFinset : Set β) := by simp
+  have hsubN : {k : β | (-A) i k ≠ 0} ⊆ ((hA i).toFinset : Set β) := fun _ hk ↦
+    (hA i).mem_toFinset.mpr (by simpa using hk)
+  rw [Matrix.neg_apply, supportMul_apply_eq_sum_of_rowSupport_subset hsubN,
+    supportMul_apply_eq_sum_of_rowSupport_subset hsub, ← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun _ _ ↦ neg_mul _ _
+private lemma supportMul_neg_right [NonUnitalNonAssocRing R] {A : Matrix α β R} {B : Matrix β γ R}
+    (hB : B.HasFiniteCols) : A.supportMul (-B) = -(A.supportMul B) := by
+  ext i j
+  have hsub : {k : β | B k j ≠ 0} ⊆ ((hB j).toFinset : Set β) := by simp
+  have hsubN : {k : β | (-B) k j ≠ 0} ⊆ ((hB j).toFinset : Set β) := fun _ hk ↦
+    (hB j).mem_toFinset.mpr (by simpa using hk)
+  rw [Matrix.neg_apply, supportMul_apply_eq_sum_of_colSupport_subset hsubN,
+    supportMul_apply_eq_sum_of_colSupport_subset hsub, ← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun _ _ ↦ mul_neg _ _
+/-- Right distributivity `(A₁ + A₂).supportMul B = A₁.supportMul B + A₂.supportMul B` (row-fin). -/
+theorem add_supportMul_of_hasFiniteRows [NonUnitalNonAssocSemiring R]
+    {A₁ A₂ : Matrix α β R} {B : Matrix β γ R} (h₁ : A₁.HasFiniteRows) (h₂ : A₂.HasFiniteRows) :
+    (A₁ + A₂).supportMul B = A₁.supportMul B + A₂.supportMul B := by
+  ext i j; let F := ((h₁ i).union (h₂ i)).toFinset
+  have hsub₁ : {k : β | A₁ i k ≠ 0} ⊆ (F : Set β) := fun _ hk ↦ by simp [F, hk]
+  have hsub₂ : {k : β | A₂ i k ≠ 0} ⊆ (F : Set β) := fun _ hk ↦ by simp [F, hk]
+  rw [Matrix.add_apply, supportMul_apply_eq_sum_of_rowSupport_subset
+      (support_add_subset_union_toFinset (h₁ i) (h₂ i)),
+    supportMul_apply_eq_sum_of_rowSupport_subset hsub₁,
+    supportMul_apply_eq_sum_of_rowSupport_subset hsub₂, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun _ _ ↦ add_mul _ _ _
+/-- Right distributivity `(A₁ + A₂).supportMul B = A₁.supportMul B + A₂.supportMul B` (col-fin). -/
+theorem add_supportMul_of_hasFiniteCols [NonUnitalNonAssocSemiring R]
+    {A₁ A₂ : Matrix α β R} {B : Matrix β γ R} (hB : B.HasFiniteCols) :
+    (A₁ + A₂).supportMul B = A₁.supportMul B + A₂.supportMul B := by
+  ext i j; have hsub : {k : β | B k j ≠ 0} ⊆ ((hB j).toFinset : Set β) := by simp
+  rw [Matrix.add_apply, supportMul_apply_eq_sum_of_colSupport_subset hsub,
+    supportMul_apply_eq_sum_of_colSupport_subset hsub,
+    supportMul_apply_eq_sum_of_colSupport_subset hsub, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun _ _ ↦ add_mul _ _ _
+/-- Left distributivity `A.supportMul (B₁ + B₂) = A.supportMul B₁ + A.supportMul B₂` (row-fin). -/
+theorem supportMul_add_of_hasFiniteRows [NonUnitalNonAssocSemiring R]
+    {A : Matrix α β R} {B₁ B₂ : Matrix β γ R} (hA : A.HasFiniteRows) :
+    A.supportMul (B₁ + B₂) = A.supportMul B₁ + A.supportMul B₂ := by
+  ext i j; have hsub : {k : β | A i k ≠ 0} ⊆ ((hA i).toFinset : Set β) := by simp
+  rw [Matrix.add_apply, supportMul_apply_eq_sum_of_rowSupport_subset hsub,
+    supportMul_apply_eq_sum_of_rowSupport_subset hsub,
+    supportMul_apply_eq_sum_of_rowSupport_subset hsub, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun _ _ ↦ mul_add _ _ _
+/-- Left distributivity `A.supportMul (B₁ + B₂) = A.supportMul B₁ + A.supportMul B₂` (col-fin). -/
+theorem supportMul_add_of_hasFiniteCols [NonUnitalNonAssocSemiring R]
+    {A : Matrix α β R} {B₁ B₂ : Matrix β γ R} (h₁ : B₁.HasFiniteCols) (h₂ : B₂.HasFiniteCols) :
+    A.supportMul (B₁ + B₂) = A.supportMul B₁ + A.supportMul B₂ := by
+  ext i j; let F := ((h₁ j).union (h₂ j)).toFinset
+  have hsub₁ : {k : β | B₁ k j ≠ 0} ⊆ (F : Set β) := fun _ hk ↦ by simp [F, hk]
+  have hsub₂ : {k : β | B₂ k j ≠ 0} ⊆ (F : Set β) := fun _ hk ↦ by simp [F, hk]
+  rw [Matrix.add_apply, supportMul_apply_eq_sum_of_colSupport_subset
+      (support_add_subset_union_toFinset (h₁ j) (h₂ j)),
+    supportMul_apply_eq_sum_of_colSupport_subset hsub₁,
+    supportMul_apply_eq_sum_of_colSupport_subset hsub₂, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun _ _ ↦ mul_add _ _ _
+/-- Right subtraction `(A₁ - A₂).supportMul B = A₁.supportMul B - A₂.supportMul B` (row-finite). -/
+theorem sub_supportMul_of_hasFiniteRows [NonUnitalNonAssocRing R]
+    {A₁ A₂ : Matrix α β R} {B : Matrix β γ R} (h₁ : A₁.HasFiniteRows) (h₂ : A₂.HasFiniteRows) :
+    (A₁ - A₂).supportMul B = A₁.supportMul B - A₂.supportMul B := by
+  rw [sub_eq_add_neg, add_supportMul_of_hasFiniteRows h₁ h₂.neg, supportMul_neg_left h₂,
+    ← sub_eq_add_neg]
+/-- Right subtraction `(A₁ - A₂).supportMul B = A₁.supportMul B - A₂.supportMul B` (col-finite). -/
+theorem sub_supportMul_of_hasFiniteCols [NonUnitalNonAssocRing R]
+    {A₁ A₂ : Matrix α β R} {B : Matrix β γ R} (hB : B.HasFiniteCols) :
+    (A₁ - A₂).supportMul B = A₁.supportMul B - A₂.supportMul B := by
+  ext i j; have hsub : {k : β | B k j ≠ 0} ⊆ ((hB j).toFinset : Set β) := by simp
+  rw [Matrix.sub_apply, supportMul_apply_eq_sum_of_colSupport_subset hsub,
+    supportMul_apply_eq_sum_of_colSupport_subset hsub,
+    supportMul_apply_eq_sum_of_colSupport_subset hsub, ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun _ _ ↦ sub_mul _ _ _
+/-- Left subtraction `A.supportMul (B₁ - B₂) = A.supportMul B₁ - A.supportMul B₂` (row-finite). -/
+theorem supportMul_sub_of_hasFiniteRows [NonUnitalNonAssocRing R]
+    {A : Matrix α β R} {B₁ B₂ : Matrix β γ R} (hA : A.HasFiniteRows) :
+    A.supportMul (B₁ - B₂) = A.supportMul B₁ - A.supportMul B₂ := by
+  ext i j; have hsub : {k : β | A i k ≠ 0} ⊆ ((hA i).toFinset : Set β) := by simp
+  rw [Matrix.sub_apply, supportMul_apply_eq_sum_of_rowSupport_subset hsub,
+    supportMul_apply_eq_sum_of_rowSupport_subset hsub,
+    supportMul_apply_eq_sum_of_rowSupport_subset hsub, ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun _ _ ↦ mul_sub _ _ _
+/-- Left subtraction `A.supportMul (B₁ - B₂) = A.supportMul B₁ - A.supportMul B₂` (col-finite). -/
+theorem supportMul_sub_of_hasFiniteCols [NonUnitalNonAssocRing R]
+    {A : Matrix α β R} {B₁ B₂ : Matrix β γ R} (h₁ : B₁.HasFiniteCols) (h₂ : B₂.HasFiniteCols) :
+    A.supportMul (B₁ - B₂) = A.supportMul B₁ - A.supportMul B₂ := by
+  rw [sub_eq_add_neg, supportMul_add_of_hasFiniteCols h₁ h₂.neg, supportMul_neg_right h₂,
+    ← sub_eq_add_neg]
+/-- Left scalar linearity `(c • A).supportMul B = c • A.supportMul B` for row-finite `A`. -/
+theorem smul_supportMul_of_hasFiniteRows [NonUnitalNonAssocSemiring R]
+    [DistribSMul S R] [IsScalarTower S R R]
+    (c : S) {A : Matrix α β R} {B : Matrix β γ R} (hA : A.HasFiniteRows) :
+    (c • A).supportMul B = c • A.supportMul B := by
+  ext i j; have hsub : {k : β | A i k ≠ 0} ⊆ ((hA i).toFinset : Set β) := by simp
+  have hsubS : {k : β | (c • A) i k ≠ 0} ⊆ ((hA i).toFinset : Set β) := fun _ hk ↦
+    (hA i).mem_toFinset.mpr fun h0 ↦ hk (by simp [h0])
+  rw [Matrix.smul_apply, supportMul_apply_eq_sum_of_rowSupport_subset hsubS,
+    supportMul_apply_eq_sum_of_rowSupport_subset hsub, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ smul_mul_assoc c _ _
+/-- Left scalar linearity `(c • A).supportMul B = c • A.supportMul B` for column-finite `B`. -/
+theorem smul_supportMul_of_hasFiniteCols [NonUnitalNonAssocSemiring R]
+    [DistribSMul S R] [IsScalarTower S R R]
+    (c : S) {A : Matrix α β R} {B : Matrix β γ R} (hB : B.HasFiniteCols) :
+    (c • A).supportMul B = c • A.supportMul B := by
+  ext i j; have hsub : {k : β | B k j ≠ 0} ⊆ ((hB j).toFinset : Set β) := by simp
+  rw [Matrix.smul_apply, supportMul_apply_eq_sum_of_colSupport_subset hsub,
+    supportMul_apply_eq_sum_of_colSupport_subset hsub, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ smul_mul_assoc c _ _
+/-- Right scalar linearity `A.supportMul (c • B) = c • A.supportMul B` for row-finite `A`. -/
+theorem supportMul_smul_of_hasFiniteRows [NonUnitalNonAssocSemiring R]
+    [DistribSMul S R] [SMulCommClass S R R]
+    (c : S) {A : Matrix α β R} {B : Matrix β γ R} (hA : A.HasFiniteRows) :
+    A.supportMul (c • B) = c • A.supportMul B := by
+  ext i j; have hsub : {k : β | A i k ≠ 0} ⊆ ((hA i).toFinset : Set β) := by simp
+  rw [Matrix.smul_apply, supportMul_apply_eq_sum_of_rowSupport_subset hsub,
+    supportMul_apply_eq_sum_of_rowSupport_subset hsub, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ mul_smul_comm c _ _
+/-- Right scalar linearity `A.supportMul (c • B) = c • A.supportMul B` for column-finite `B`. -/
+theorem supportMul_smul_of_hasFiniteCols [NonUnitalNonAssocSemiring R]
+    [DistribSMul S R] [SMulCommClass S R R]
+    (c : S) {A : Matrix α β R} {B : Matrix β γ R} (hB : B.HasFiniteCols) :
+    A.supportMul (c • B) = c • A.supportMul B := by
+  ext i j; have hsub : {k : β | B k j ≠ 0} ⊆ ((hB j).toFinset : Set β) := by simp
+  have hsubS : {k : β | (c • B) k j ≠ 0} ⊆ ((hB j).toFinset : Set β) := fun _ hk ↦
+    (hB j).mem_toFinset.mpr fun h0 ↦ hk (by simp [h0])
+  rw [Matrix.smul_apply, supportMul_apply_eq_sum_of_colSupport_subset hsubS,
+    supportMul_apply_eq_sum_of_colSupport_subset hsub, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ mul_smul_comm c _ _
+
+end Linearity
+
+/-! #### Three associativity regimes and sharpness over `ℤ` -/
+
+section Associativity
+
+variable {α β γ δ R : Type*}
+
+private lemma supportMul_assoc_entry_of_finset [NonUnitalSemiring R]
+    (A : Matrix α β R) (B : Matrix β γ R) (C : Matrix γ δ R)
+    (i : α) (l : δ) (P : Finset β) (Q : Finset γ)
+    (hL₁ : ∀ q, (A.supportMul B) i q * C q l ≠ 0 → q ∈ Q)
+    (hL₂ : ∀ q ∈ Q, ∀ p, A i p * B p q ≠ 0 → p ∈ P)
+    (hR₁ : ∀ p, A i p * (B.supportMul C) p l ≠ 0 → p ∈ P)
+    (hR₂ : ∀ p ∈ P, ∀ q, B p q * C q l ≠ 0 → q ∈ Q) :
+    ((A.supportMul B).supportMul C) i l = (A.supportMul (B.supportMul C)) i l := by
+  have hLHS : ((A.supportMul B).supportMul C) i l = ∑ q ∈ Q, (∑ p ∈ P, A i p * B p q) * C q l := by
+    rw [supportMul_apply, finsum_eq_sum_of_support_subset _ hL₁]
+    exact Finset.sum_congr rfl fun q hq ↦ by
+      rw [supportMul_apply, finsum_eq_sum_of_support_subset _ (hL₂ q hq)]
+  have hRHS : (A.supportMul (B.supportMul C)) i l = ∑ p ∈ P, A i p * ∑ q ∈ Q, B p q * C q l := by
+    rw [supportMul_apply, finsum_eq_sum_of_support_subset _ hR₁]
+    exact Finset.sum_congr rfl fun p hp ↦ by
+      rw [supportMul_apply, finsum_eq_sum_of_support_subset _ (hR₂ p hp)]
+  rw [hLHS, hRHS]; simp_rw [Finset.sum_mul, Finset.mul_sum, mul_assoc]; exact Finset.sum_comm
+/-- **Outer-support associativity**:
+`(A.supportMul B).supportMul C = A.supportMul (B.supportMul C)` whenever `A` has finite rows and `C`
+has finite columns (with `B` completely unrestricted). -/
+theorem supportMul_assoc_of_hasFiniteRows_hasFiniteCols [NonUnitalSemiring R]
+    {A : Matrix α β R} {B : Matrix β γ R} {C : Matrix γ δ R}
+    (hA : A.HasFiniteRows) (hC : C.HasFiniteCols) :
+    (A.supportMul B).supportMul C = A.supportMul (B.supportMul C) := by
+  ext i l; exact supportMul_assoc_entry_of_finset A B C i l (hA i).toFinset (hC l).toFinset
+    (fun _ hq ↦ (hC l).mem_toFinset.mpr (right_ne_zero_of_mul hq))
+    (fun _ _ _ hp ↦ (hA i).mem_toFinset.mpr (left_ne_zero_of_mul hp))
+    (fun _ hp ↦ (hA i).mem_toFinset.mpr (left_ne_zero_of_mul hp))
+    (fun _ _ _ hq ↦ (hC l).mem_toFinset.mpr (right_ne_zero_of_mul hq))
+/-- **Left row-finite associativity**:
+`(A.supportMul B).supportMul C = A.supportMul (B.supportMul C)` whenever `A` and `B` both have
+finite rows (with `C` completely unrestricted). -/
+theorem supportMul_assoc_of_hasFiniteRows_left [NonUnitalSemiring R]
+    {A : Matrix α β R} {B : Matrix β γ R} {C : Matrix γ δ R}
+    (hA : A.HasFiniteRows) (hB : B.HasFiniteRows) :
+    (A.supportMul B).supportMul C = A.supportMul (B.supportMul C) := by
+  ext i l
+  have hQfin : (⋃ p ∈ {p : β | A i p ≠ 0}, {q : γ | B p q ≠ 0}).Finite :=
+    Set.Finite.biUnion (hA i) fun p _ ↦ hB p
+  refine supportMul_assoc_entry_of_finset A B C i l (hA i).toFinset hQfin.toFinset (fun q hq ↦ ?_)
+    (fun _ _ _ hp ↦ (hA i).mem_toFinset.mpr (left_ne_zero_of_mul hp))
+    (fun _ hp ↦ (hA i).mem_toFinset.mpr (left_ne_zero_of_mul hp))
+    (fun _ hp _ hq ↦ hQfin.mem_toFinset.mpr
+      (Set.mem_biUnion ((hA i).mem_toFinset.mp hp) (left_ne_zero_of_mul hq)))
+  have hAB : (A.supportMul B) i q ≠ 0 := left_ne_zero_of_mul hq
+  obtain ⟨p, hp⟩ : ∃ p, A i p * B p q ≠ 0 := by
+    by_contra h0; push Not at h0; exact hAB (finsum_eq_zero_of_forall_eq_zero h0)
+  exact hQfin.mem_toFinset.mpr
+    (Set.mem_biUnion (left_ne_zero_of_mul hp) (right_ne_zero_of_mul hp))
+/-- **Right column-finite associativity**:
+`(A.supportMul B).supportMul C = A.supportMul (B.supportMul C)` whenever `B` and `C` both have
+finite columns (with `A` completely unrestricted). -/
+theorem supportMul_assoc_of_hasFiniteCols_right [NonUnitalSemiring R]
+    {A : Matrix α β R} {B : Matrix β γ R} {C : Matrix γ δ R}
+    (hB : B.HasFiniteCols) (hC : C.HasFiniteCols) :
+    (A.supportMul B).supportMul C = A.supportMul (B.supportMul C) := by
+  ext i l
+  have hPfin : (⋃ q ∈ {q : γ | C q l ≠ 0}, {p : β | B p q ≠ 0}).Finite :=
+    Set.Finite.biUnion (hC l) fun q _ ↦ hB q
+  refine supportMul_assoc_entry_of_finset A B C i l hPfin.toFinset (hC l).toFinset
+    (fun _ hq ↦ (hC l).mem_toFinset.mpr (right_ne_zero_of_mul hq))
+    (fun _ hq _ hp ↦ hPfin.mem_toFinset.mpr
+      (Set.mem_biUnion ((hC l).mem_toFinset.mp hq) (right_ne_zero_of_mul hp)))
+    (fun p hp ↦ ?_) (fun _ _ _ hq ↦ (hC l).mem_toFinset.mpr (right_ne_zero_of_mul hq))
+  have hBC : (B.supportMul C) p l ≠ 0 := right_ne_zero_of_mul hp
+  obtain ⟨q, hq⟩ : ∃ q, B p q * C q l ≠ 0 := by
+    by_contra h0; push Not at h0; exact hBC (finsum_eq_zero_of_forall_eq_zero h0)
+  exact hPfin.mem_toFinset.mpr
+    (Set.mem_biUnion (right_ne_zero_of_mul hq) (left_ne_zero_of_mul hq))
+
+end Associativity
+
+/-- **Sharpness of support-compatibility in `Matrix.supportMul` associativity**: there exist
+semi-infinite integer matrices `A, B, C : Matrix ℕ ℕ ℤ` such that `B` has both finite rows and
+finite columns and every pairwise summand support in `A.supportMul B` and `B.supportMul C` is
+finite, yet `((A.supportMul B).supportMul C) 0 0 = 1` whereas
+`(A.supportMul (B.supportMul C)) 0 0 = 0`. -/
+theorem exists_hasFiniteRows_hasFiniteCols_supportMul_not_assoc_int : ∃ A B C : Matrix ℕ ℕ ℤ,
+      B.HasFiniteRows ∧ B.HasFiniteCols ∧
+      (∀ i j, {k | A i k * B k j ≠ 0}.Finite) ∧
+      (∀ i j, {k | B i k * C k j ≠ 0}.Finite) ∧
+      ((A.supportMul B).supportMul C) 0 0 = 1 ∧
+      (A.supportMul (B.supportMul C)) 0 0 = 0 ∧
+      (A.supportMul B).supportMul C ≠ A.supportMul (B.supportMul C) := by
+  let A : Matrix ℕ ℕ ℤ := Matrix.of fun i _ ↦ if i = 0 then 1 else 0
+  let B : Matrix ℕ ℕ ℤ := Matrix.of fun p q ↦
+    (if p = q then (1 : ℤ) else 0) - (if p + 1 = q then 1 else 0)
+  let C : Matrix ℕ ℕ ℤ := Aᵀ
+  have hBrow : B.HasFiniteRows := fun p ↦ ((Set.finite_singleton p).insert (p + 1)).subset
+    fun _ hq ↦ by simp only [B, of_apply, Set.mem_ofPred_eq, Set.mem_insert_iff,
+      Set.mem_singleton_iff] at hq ⊢; omega
+  have hBcol : B.HasFiniteCols := fun q ↦ ((Set.finite_singleton q).insert (q - 1)).subset
+    fun _ hp ↦ by simp only [B, of_apply, Set.mem_ofPred_eq, Set.mem_insert_iff,
+      Set.mem_singleton_iff] at hp ⊢; omega
+  have hAB0 : ∀ q, (A.supportMul B) 0 q = if q = 0 then 1 else 0 := fun q ↦ by
+    rcases q with _ | m
+    · rw [supportMul_apply, finsum_eq_single _ 0 fun _ hk ↦ by simp [A, B, hk]]; simp [A, B]
+    · have hsub : {k : ℕ | B k (m + 1) ≠ 0} ⊆ ({m, m + 1} : Finset ℕ) := fun _ hk ↦ by
+        simp only [B, of_apply, Set.mem_ofPred_eq, Finset.coe_insert, Finset.coe_singleton,
+          Set.mem_insert_iff, Set.mem_singleton_iff] at hk ⊢; omega
+      rw [supportMul_apply_eq_sum_of_colSupport_subset hsub, Finset.sum_pair (by omega : m ≠ m + 1)]
+      simp [A, B]
+  have hBC : B.supportMul C = 0 := by
+    ext p l
+    have hsub : {k : ℕ | B p k ≠ 0} ⊆ ({p, p + 1} : Finset ℕ) := fun _ hk ↦ by
+      simp only [B, of_apply, Set.mem_ofPred_eq, Finset.coe_insert, Finset.coe_singleton,
+        Set.mem_insert_iff, Set.mem_singleton_iff] at hk ⊢; omega
+    rw [supportMul_apply_eq_sum_of_rowSupport_subset hsub, Finset.sum_pair (by omega : p ≠ p + 1)]
+    by_cases hl : l = 0 <;> simp [B, C, A, hl]
+  have hLHS : ((A.supportMul B).supportMul C) 0 0 = 1 := by
+    rw [supportMul_apply, finsum_eq_single _ 0 fun q hq ↦ by
+      rw [hAB0 q, ite_eq_right_iff.mpr fun h ↦ False.elim (hq h), zero_mul], hAB0 0]
+    simp [C, A]
+  have hRHS : (A.supportMul (B.supportMul C)) 0 0 = 0 := by rw [hBC, supportMul_zero]; rfl
+  refine ⟨A, B, C, hBrow, hBcol,
+    fun _ j ↦ (hBcol j).subset fun _ hk ↦ right_ne_zero_of_mul hk,
+    fun i _ ↦ (hBrow i).subset fun _ hk ↦ left_ne_zero_of_mul hk, hLHS, hRHS, fun hEq ↦ ?_⟩
+  have h00 := congrFun (congrFun hEq 0) 0; rw [hLHS, hRHS] at h00; exact absurd h00 (by decide)
+
+end SupportFiniteProduct
+
+/-! ### 2. Semi-infinite matrix definitions and finite-support specialization -/
 
 section SemiInfiniteDefs
 
 variable {R : Type*}
 
 /-- The semi-infinite identity matrix `ℕ → ℕ → R`. -/
-def infOne [Zero R] [One R] : ℕ → ℕ → R := fun i j ↦ if i = j then 1 else 0
-
-@[simp] theorem infOne_apply_eq [Zero R] [One R] (i : ℕ) : (infOne : ℕ → ℕ → R) i i = 1 := by
-  simp [infOne]
-
+@[expose] def infOne [Zero R] [One R] : ℕ → ℕ → R := (1 : Matrix ℕ ℕ R)
+@[simp] theorem infOne_apply_eq [Zero R] [One R] (i : ℕ) : (infOne : ℕ → ℕ → R) i i = 1 :=
+  Matrix.one_apply_eq i
 @[simp] theorem infOne_apply_ne [Zero R] [One R] {i j : ℕ} (h : i ≠ j) :
-    (infOne : ℕ → ℕ → R) i j = 0 := by
-  simp [infOne, h]
-
+    (infOne : ℕ → ℕ → R) i j = 0 :=
+  Matrix.one_apply_ne h
 /-- The semi-infinite diagonal matrix with diagonal entries `d : ℕ → R`. -/
-def infDiag [Zero R] (d : ℕ → R) : ℕ → ℕ → R := fun i j ↦ if i = j then d i else 0
-
-@[simp] theorem infDiag_apply_eq [Zero R] (d : ℕ → R) (i : ℕ) : infDiag d i i = d i := by
-  simp [infDiag]
-
+@[expose] def infDiag [Zero R] (d : ℕ → R) : ℕ → ℕ → R := Matrix.diagonal d
+@[simp] theorem infDiag_apply_eq [Zero R] (d : ℕ → R) (i : ℕ) : infDiag d i i = d i :=
+  Matrix.diagonal_apply_eq d i
 @[simp] theorem infDiag_apply_ne [Zero R] (d : ℕ → R) {i j : ℕ} (h : i ≠ j) :
-    infDiag d i j = 0 := by
-  simp [infDiag, h]
-
-/-- Semi-infinite matrix product via `finsum`, exact whenever each `(i, j)` product sequence has
-finite support (in particular when the left factor is row-finite or the right factor is
-column-finite). -/
-noncomputable def infMul [NonUnitalNonAssocSemiring R] (A B : ℕ → ℕ → R) : ℕ → ℕ → R :=
-  fun i j ↦ ∑ᶠ k : ℕ, A i k * B k j
-
+    infDiag d i j = 0 :=
+  Matrix.diagonal_apply_ne d h
+/-- Semi-infinite matrix product via `Matrix.supportMul`, exact whenever each `(i, j)` product
+sequence has finite support (in particular when the left factor is row-finite or the right factor
+is column-finite). -/
+@[expose] noncomputable def infMul [NonUnitalNonAssocSemiring R] (A B : ℕ → ℕ → R) : ℕ → ℕ → R :=
+  supportMul A B
+/-- Definitional unfolding of `Matrix.infMul` in terms of `Matrix.supportMul`. -/
+theorem infMul_def [NonUnitalNonAssocSemiring R] (A B : ℕ → ℕ → R) :
+    infMul A B = supportMul A B := rfl
+/-- Entrywise formula for `Matrix.infMul`. -/
+theorem infMul_apply [NonUnitalNonAssocSemiring R] (A B : ℕ → ℕ → R) (i j : ℕ) :
+    infMul A B i j = ∑ᶠ k : ℕ, A i k * B k j := supportMul_apply A B i j
 /-- Leading `N × N` principal submatrix of `A : ℕ → ℕ → R`. -/
-def leadingPrincipal (A : ℕ → ℕ → R) (N : ℕ) : Matrix (Fin N) (Fin N) R :=
+@[expose] def leadingPrincipal (A : ℕ → ℕ → R) (N : ℕ) : Matrix (Fin N) (Fin N) R :=
   fun i j ↦ A i.val j.val
-
 @[simp] theorem leadingPrincipal_apply (A : ℕ → ℕ → R) (N : ℕ) (i j : Fin N) :
     leadingPrincipal A N i j = A i.val j.val := rfl
-
+/-- The order-`(n + 1)` leading principal truncation of `M : Matrix ℕ ℕ R`. -/
+@[expose] def semiInfTrunc (M : Matrix ℕ ℕ R) (n : ℕ) : Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
+  leadingPrincipal M (n + 1)
+/-- Definitional unfolding of `Matrix.semiInfTrunc`. -/
+theorem semiInfTrunc_def (M : Matrix ℕ ℕ R) (n : ℕ) :
+    M.semiInfTrunc n = Matrix.of fun i j ↦ M i.val j.val := rfl
+/-- Entrywise formula for `Matrix.semiInfTrunc`. -/
+@[simp, grind =] theorem semiInfTrunc_apply (M : Matrix ℕ ℕ R) (n : ℕ) (i j : Fin (n + 1)) :
+    M.semiInfTrunc n i j = M i.val j.val := rfl
+/-- Truncating the semi-infinite identity matrix gives the finite identity matrix. -/
+@[simp] theorem semiInfTrunc_one [Zero R] [One R] (n : ℕ) :
+    (1 : Matrix ℕ ℕ R).semiInfTrunc n = 1 := by
+  ext i j; by_cases hij : i = j <;> simp [Matrix.one_apply, Fin.val_inj, hij]
+/-- Truncating a semi-infinite diagonal matrix restricts its diagonal sequence. -/
+@[simp] theorem semiInfTrunc_diagonal [Zero R] (d : ℕ → R) (n : ℕ) :
+    (diagonal d).semiInfTrunc n = diagonal fun i : Fin (n + 1) ↦ d i.val := by
+  ext i j; by_cases hij : i = j <;> simp [Fin.val_inj, hij]
+/-- Truncation commutes with transposition. -/
+@[simp] theorem semiInfTrunc_transpose (M : Matrix ℕ ℕ R) (n : ℕ) :
+    Mᵀ.semiInfTrunc n = (M.semiInfTrunc n)ᵀ := rfl
+/-- Two semi-infinite matrices over `ℕ` are equal iff all their finite leading truncations
+agree. -/
+theorem ext_iff_forall_semiInfTrunc_eq {A B : Matrix ℕ ℕ R} :
+    A = B ↔ ∀ n, A.semiInfTrunc n = B.semiInfTrunc n :=
+  ⟨fun h _ ↦ h ▸ rfl, fun h ↦ Matrix.ext fun i j ↦
+    congrFun (congrFun (h (max i j)) ⟨i, by omega⟩) ⟨j, by omega⟩⟩
 /-- `A : ℕ → ℕ → R` is *row-bounded* if every row vanishes past some finite column index. -/
-def IsInfRowBounded [Zero R] (A : ℕ → ℕ → R) : Prop :=
+@[expose] def IsInfRowBounded [Zero R] (A : ℕ → ℕ → R) : Prop :=
   ∀ i : ℕ, ∃ B : ℕ, ∀ k : ℕ, B ≤ k → A i k = 0
-
 /-- `B : ℕ → ℕ → R` is *column-bounded* if every column vanishes past some finite row index. -/
-def IsInfColBounded [Zero R] (B : ℕ → ℕ → R) : Prop :=
+@[expose] def IsInfColBounded [Zero R] (B : ℕ → ℕ → R) : Prop :=
   ∀ j : ℕ, ∃ C : ℕ, ∀ k : ℕ, C ≤ k → B k j = 0
-
+/-- Equivalence between `Matrix.IsInfRowBounded` and `Matrix.HasFiniteRows` on `ℕ → ℕ → R`. -/
+theorem isInfRowBounded_iff_hasFiniteRows [Zero R] (A : ℕ → ℕ → R) :
+    IsInfRowBounded A ↔ HasFiniteRows (A : Matrix ℕ ℕ R) :=
+  ⟨fun h i ↦ let ⟨B, hB⟩ := h i; (Finset.range B).finite_toSet.subset fun k hk ↦ by
+    rw [Finset.mem_coe, Finset.mem_range]; by_contra! hle; exact hk (hB k hle),
+  fun h i ↦ ⟨(h i).toFinset.sup id + 1, fun k hk ↦ by
+    by_contra hne
+    have hle := Finset.le_sup (f := id) ((h i).mem_toFinset.mpr hne)
+    dsimp only [id_eq] at hle; omega⟩⟩
+/-- Equivalence between `Matrix.IsInfColBounded` and `Matrix.HasFiniteCols` on `ℕ → ℕ → R`. -/
+theorem isInfColBounded_iff_hasFiniteCols [Zero R] (B : ℕ → ℕ → R) :
+    IsInfColBounded B ↔ HasFiniteCols (B : Matrix ℕ ℕ R) :=
+  ⟨fun h j ↦ let ⟨C, hC⟩ := h j; (Finset.range C).finite_toSet.subset fun k hk ↦ by
+    rw [Finset.mem_coe, Finset.mem_range]; by_contra! hle; exact hk (hC k hle),
+  fun h j ↦ ⟨(h j).toFinset.sup id + 1, fun k hk ↦ by
+    by_contra hne
+    have hle := Finset.le_sup (f := id) ((h j).mem_toFinset.mpr hne)
+    dsimp only [id_eq] at hle; omega⟩⟩
 /-- `L : ℕ → ℕ → R` is *lower triangular* if `L i j = 0` for `i < j`. -/
-def IsInfLowerTriangular [Zero R] (L : ℕ → ℕ → R) : Prop :=
+@[expose] def IsInfLowerTriangular [Zero R] (L : ℕ → ℕ → R) : Prop :=
   ∀ i j : ℕ, i < j → L i j = 0
-
 /-- `U : ℕ → ℕ → R` is *upper triangular* if `U i j = 0` for `j < i`. -/
-def IsInfUpperTriangular [Zero R] (U : ℕ → ℕ → R) : Prop :=
+@[expose] def IsInfUpperTriangular [Zero R] (U : ℕ → ℕ → R) : Prop :=
   ∀ i j : ℕ, j < i → U i j = 0
-
 /-- `L : ℕ → ℕ → R` is *unit lower triangular* if it is lower triangular with `1`s on the
 diagonal. -/
-def IsInfUnitLowerTriangular [Zero R] [One R] (L : ℕ → ℕ → R) : Prop :=
+@[expose] def IsInfUnitLowerTriangular [Zero R] [One R] (L : ℕ → ℕ → R) : Prop :=
   IsInfLowerTriangular L ∧ ∀ i : ℕ, L i i = 1
-
 /-- `U : ℕ → ℕ → R` is *unit upper triangular* if it is upper triangular with `1`s on the
 diagonal. -/
-def IsInfUnitUpperTriangular [Zero R] [One R] (U : ℕ → ℕ → R) : Prop :=
+@[expose] def IsInfUnitUpperTriangular [Zero R] [One R] (U : ℕ → ℕ → R) : Prop :=
   IsInfUpperTriangular U ∧ ∀ i : ℕ, U i i = 1
-
 /-- `L : ℕ → ℕ → R` is *lower bidiagonal* if every entry outside `i = j` and `i = j + 1`
 vanishes. -/
-def IsInfLowerBidiagonal [Zero R] (L : ℕ → ℕ → R) : Prop :=
+@[expose] def IsInfLowerBidiagonal [Zero R] (L : ℕ → ℕ → R) : Prop :=
   ∀ i j : ℕ, i ≠ j ∧ i ≠ j + 1 → L i j = 0
-
 /-- `U : ℕ → ℕ → R` is *upper bidiagonal* if every entry outside `j = i` and `j = i + 1`
 vanishes. -/
-def IsInfUpperBidiagonal [Zero R] (U : ℕ → ℕ → R) : Prop :=
+@[expose] def IsInfUpperBidiagonal [Zero R] (U : ℕ → ℕ → R) : Prop :=
   ∀ i j : ℕ, j ≠ i ∧ j ≠ i + 1 → U i j = 0
-
 /-- `L : ℕ → ℕ → R` is *unit lower bidiagonal* if it is lower bidiagonal with `1`s on the
 diagonal. -/
-def IsInfUnitLowerBidiagonal [Zero R] [One R] (L : ℕ → ℕ → R) : Prop :=
+@[expose] def IsInfUnitLowerBidiagonal [Zero R] [One R] (L : ℕ → ℕ → R) : Prop :=
   IsInfLowerBidiagonal L ∧ ∀ i : ℕ, L i i = 1
-
 /-- `U : ℕ → ℕ → R` is *unit upper bidiagonal* if it is upper bidiagonal with `1`s on the
 diagonal. -/
-def IsInfUnitUpperBidiagonal [Zero R] [One R] (U : ℕ → ℕ → R) : Prop :=
+@[expose] def IsInfUnitUpperBidiagonal [Zero R] [One R] (U : ℕ → ℕ → R) : Prop :=
   IsInfUpperBidiagonal U ∧ ∀ i : ℕ, U i i = 1
-
 /-- `T : ℕ → ℕ → R` is *(p, q)-banded* (at most `p` subdiagonals and `q` superdiagonals) if
 `T i j = 0` whenever `j + p < i` or `i + q < j`. -/
-def IsInfBanded [Zero R] (p q : ℕ) (T : ℕ → ℕ → R) : Prop :=
+@[expose] def IsInfBanded [Zero R] (p q : ℕ) (T : ℕ → ℕ → R) : Prop :=
   ∀ i j : ℕ, j + p < i ∨ i + q < j → T i j = 0
-
 theorem IsInfLowerTriangular.isInfRowBounded [Zero R] {L : ℕ → ℕ → R}
     (hL : IsInfLowerTriangular L) : IsInfRowBounded L :=
   fun i ↦ ⟨i + 1, fun k hk ↦ hL i k (by omega)⟩
-
 theorem IsInfUpperTriangular.isInfColBounded [Zero R] {U : ℕ → ℕ → R}
     (hU : IsInfUpperTriangular U) : IsInfColBounded U :=
   fun j ↦ ⟨j + 1, fun k hk ↦ hU k j (by omega)⟩
-
 theorem IsInfLowerBidiagonal.isInfLowerTriangular [Zero R] {L : ℕ → ℕ → R}
     (hL : IsInfLowerBidiagonal L) : IsInfLowerTriangular L :=
   fun i j hij ↦ hL i j ⟨by omega, by omega⟩
-
 theorem IsInfUpperBidiagonal.isInfUpperTriangular [Zero R] {U : ℕ → ℕ → R}
     (hU : IsInfUpperBidiagonal U) : IsInfUpperTriangular U :=
   fun i j hij ↦ hU i j ⟨by omega, by omega⟩
-
 theorem IsInfUnitLowerBidiagonal.isInfUnitLowerTriangular [Zero R] [One R] {L : ℕ → ℕ → R}
     (hL : IsInfUnitLowerBidiagonal L) : IsInfUnitLowerTriangular L :=
   ⟨hL.1.isInfLowerTriangular, hL.2⟩
-
 theorem IsInfUnitUpperBidiagonal.isInfUnitUpperTriangular [Zero R] [One R] {U : ℕ → ℕ → R}
     (hU : IsInfUnitUpperBidiagonal U) : IsInfUnitUpperTriangular U :=
   ⟨hU.1.isInfUpperTriangular, hU.2⟩
-
 theorem isInfLowerBidiagonal_iff_isInfBanded [Zero R] (L : ℕ → ℕ → R) :
     IsInfLowerBidiagonal L ↔ IsInfBanded 1 0 L :=
   ⟨fun hL i j hij ↦ hL i j ⟨by omega, by omega⟩, fun hB i j hij ↦ hB i j (by omega)⟩
-
 theorem isInfUpperBidiagonal_iff_isInfBanded [Zero R] (U : ℕ → ℕ → R) :
     IsInfUpperBidiagonal U ↔ IsInfBanded 0 1 U :=
   ⟨fun hU i j hij ↦ hU i j ⟨by omega, by omega⟩, fun hB i j hij ↦ hB i j (by omega)⟩
-
 theorem isInfDiag_isInfLowerTriangular [Zero R] (d : ℕ → R) :
-    IsInfLowerTriangular (infDiag d) :=
-  fun _ _ hij ↦ infDiag_apply_ne d (by omega)
-
+    IsInfLowerTriangular (infDiag d) := fun _ _ hij ↦ infDiag_apply_ne d (by omega)
 theorem isInfDiag_isInfUpperTriangular [Zero R] (d : ℕ → R) :
-    IsInfUpperTriangular (infDiag d) :=
-  fun _ _ hij ↦ infDiag_apply_ne d (by omega)
+    IsInfUpperTriangular (infDiag d) := fun _ _ hij ↦ infDiag_apply_ne d (by omega)
 
 end SemiInfiniteDefs
 
-/-! ### 2. Finite-sum reductions and associativity for `infMul` -/
+/-! ### 3. Finite-sum reductions and associativity for `infMul` -/
 
 section SemiInfiniteAlgebra
+
+open Finset
 
 variable {R : Type*}
 
 /-- Reduction of `infMul` to a finite sum when row `i` of the left factor vanishes from `M`. -/
 theorem infMul_eq_sum_range_of_row_bound [NonUnitalNonAssocSemiring R]
     {A B : ℕ → ℕ → R} {i j M : ℕ} (hA : ∀ k, M ≤ k → A i k = 0) :
-    infMul A B i j = ∑ k ∈ range M, A i k * B k j := by
-  unfold infMul; rw [finsum_eq_sum_of_support_subset]; intro k hk
-  simp only [Function.mem_support, mem_coe, mem_range] at hk ⊢
-  by_contra! hle; exact hk (by rw [hA k hle, zero_mul])
-
+    infMul A B i j = ∑ k ∈ range M, A i k * B k j :=
+  supportMul_apply_eq_sum_of_rowSupport_subset fun k hk ↦ by
+    rw [mem_coe, mem_range]; by_contra! hle; exact hk (hA k hle)
 /-- Reduction of `infMul` to a finite sum when column `j` of the right factor vanishes from `M`. -/
 theorem infMul_eq_sum_range_of_col_bound [NonUnitalNonAssocSemiring R]
     {A B : ℕ → ℕ → R} {i j M : ℕ} (hB : ∀ k, M ≤ k → B k j = 0) :
-    infMul A B i j = ∑ k ∈ range M, A i k * B k j := by
-  unfold infMul; rw [finsum_eq_sum_of_support_subset]; intro k hk
-  simp only [Function.mem_support, mem_coe, mem_range] at hk ⊢
-  by_contra! hle; exact hk (by rw [hB k hle, mul_zero])
-
+    infMul A B i j = ∑ k ∈ range M, A i k * B k j :=
+  supportMul_apply_eq_sum_of_colSupport_subset fun k hk ↦ by
+    rw [mem_coe, mem_range]; by_contra! hle; exact hk (hB k hle)
 /-- Finite-sum formula for `infMul L B` when `L` is lower triangular. -/
 theorem infMul_eq_sum_of_lower [NonUnitalNonAssocSemiring R]
     {L : ℕ → ℕ → R} (hL : IsInfLowerTriangular L) (B : ℕ → ℕ → R) (i j : ℕ) :
     infMul L B i j = ∑ k ∈ range (i + 1), L i k * B k j :=
   infMul_eq_sum_range_of_row_bound fun k hk ↦ hL i k (by omega)
-
 /-- Finite-sum formula for `infMul A U` when `U` is upper triangular. -/
 theorem infMul_eq_sum_of_upper [NonUnitalNonAssocSemiring R]
     (A : ℕ → ℕ → R) {U : ℕ → ℕ → R} (hU : IsInfUpperTriangular U) (i j : ℕ) :
     infMul A U i j = ∑ k ∈ range (j + 1), A i k * U k j :=
   infMul_eq_sum_range_of_col_bound fun k hk ↦ hU k j (by omega)
-
 @[simp] theorem infOne_infMul [NonAssocSemiring R] (A : ℕ → ℕ → R) :
-    infMul infOne A = A := by
-  ext i j
-  rw [infMul_eq_sum_range_of_row_bound (M := i + 1) (fun k hk ↦ infOne_apply_ne (by omega)),
-    sum_eq_single i]
-  · simp
-  · intro k _ hk; simp [hk.symm]
-  · intro hi; simp at hi
-
+    infMul infOne A = A :=
+  one_supportMul A
 @[simp] theorem infMul_infOne [NonAssocSemiring R] (A : ℕ → ℕ → R) :
-    infMul A infOne = A := by
-  ext i j
-  rw [infMul_eq_sum_range_of_col_bound (M := j + 1) (fun k hk ↦ infOne_apply_ne (by omega)),
-    sum_eq_single j]
-  · simp
-  · intro k _ hk; simp [hk]
-  · intro hj; simp at hj
-
+    infMul A infOne = A :=
+  supportMul_one A
 @[simp] theorem infDiag_infMul [NonAssocSemiring R] (d : ℕ → R) (A : ℕ → ℕ → R) (i j : ℕ) :
-    infMul (infDiag d) A i j = d i * A i j := by
-  rw [infMul_eq_sum_range_of_row_bound (M := i + 1) (fun k hk ↦ infDiag_apply_ne d (by omega)),
-    sum_eq_single i]
-  · simp
-  · intro k _ hk; simp [hk.symm]
-  · intro hi; simp at hi
-
+    infMul (infDiag d) A i j = d i * A i j :=
+  diagonal_supportMul_apply d A i j
 @[simp] theorem infMul_infDiag [NonAssocSemiring R] (A : ℕ → ℕ → R) (d : ℕ → R) (i j : ℕ) :
-    infMul A (infDiag d) i j = A i j * d j := by
-  rw [infMul_eq_sum_range_of_col_bound (M := j + 1) (fun k hk ↦ infDiag_apply_ne d (by omega)),
-    sum_eq_single j]
-  · simp
-  · intro k _ hk; simp [hk]
-  · intro hj; simp at hj
-
+    infMul A (infDiag d) i j = A i j * d j :=
+  supportMul_diagonal_apply A d i j
 theorem IsInfRowBounded.infMul [NonUnitalNonAssocSemiring R] {A B : ℕ → ℕ → R}
-    (hA : IsInfRowBounded A) (hB : IsInfRowBounded B) : IsInfRowBounded (infMul A B) := by
-  intro i
-  obtain ⟨M₁, hM₁⟩ := hA i
-  choose N hN using fun k (_ : k ∈ range M₁) ↦ hB k
-  let M₂ := (range M₁).attach.sup fun k ↦ N k.1 k.2
-  refine ⟨M₂ + 1, fun j hj ↦ ?_⟩
-  rw [infMul_eq_sum_range_of_row_bound hM₁]
-  refine sum_eq_zero fun k hk ↦ ?_
-  rw [hN k hk j (le_trans (le_sup (f := fun x : {x // x ∈ range M₁} ↦ N x.1 x.2)
-    (mem_attach _ ⟨k, hk⟩)) (le_trans (Nat.le_succ _) hj)), mul_zero]
-
+    (hA : IsInfRowBounded A) (hB : IsInfRowBounded B) : IsInfRowBounded (infMul A B) :=
+  (isInfRowBounded_iff_hasFiniteRows _).mpr
+    (((isInfRowBounded_iff_hasFiniteRows A).mp hA).supportMul
+      ((isInfRowBounded_iff_hasFiniteRows B).mp hB))
 theorem IsInfColBounded.infMul [NonUnitalNonAssocSemiring R] {A B : ℕ → ℕ → R}
-    (hA : IsInfColBounded A) (hB : IsInfColBounded B) : IsInfColBounded (infMul A B) := by
-  intro j
-  obtain ⟨M₁, hM₁⟩ := hB j
-  choose N hN using fun k (_ : k ∈ range M₁) ↦ hA k
-  let M₂ := (range M₁).attach.sup fun k ↦ N k.1 k.2
-  refine ⟨M₂ + 1, fun i hi ↦ ?_⟩
-  rw [infMul_eq_sum_range_of_col_bound hM₁]
-  refine sum_eq_zero fun k hk ↦ ?_
-  rw [hN k hk i (le_trans (le_sup (f := fun x : {x // x ∈ range M₁} ↦ N x.1 x.2)
-    (mem_attach _ ⟨k, hk⟩)) (le_trans (Nat.le_succ _) hi)), zero_mul]
-
+    (hA : IsInfColBounded A) (hB : IsInfColBounded B) : IsInfColBounded (infMul A B) :=
+  (isInfColBounded_iff_hasFiniteCols _).mpr
+    (((isInfColBounded_iff_hasFiniteCols A).mp hA).supportMul
+      ((isInfColBounded_iff_hasFiniteCols B).mp hB))
 /-- Associativity of `infMul` when `A` and `B` are row-bounded. -/
 theorem infMul_assoc_of_row_bounded [Semiring R] {A B : ℕ → ℕ → R}
     (hA : IsInfRowBounded A) (hB : IsInfRowBounded B) (C : ℕ → ℕ → R) :
-    infMul (infMul A B) C = infMul A (infMul B C) := by
-  ext i j
-  obtain ⟨M₁, hM₁⟩ := hA i
-  obtain ⟨M₂, hM₂⟩ := (hA.infMul hB) i
-  choose N hN using fun k (_ : k ∈ range M₁) ↦ hB k
-  let M₃ := max M₂ ((range M₁).attach.sup fun k ↦ N k.1 k.2) + 1
-  rw [infMul_eq_sum_range_of_row_bound (M := M₃) (fun l hl ↦ hM₂ l (by omega)),
-    infMul_eq_sum_range_of_row_bound hM₁]
-  simp_rw [infMul_eq_sum_range_of_row_bound hM₁, sum_mul, mul_assoc]
-  rw [sum_comm]
-  refine sum_congr rfl fun k hk ↦ ?_
-  rw [← mul_sum]
-  congr 1; symm
-  refine infMul_eq_sum_range_of_row_bound fun l hl ↦ hN k hk l (le_trans ?_ hl)
-  exact le_trans (le_sup (f := fun x : {x // x ∈ range M₁} ↦ N x.1 x.2) (mem_attach _ ⟨k, hk⟩))
-    (le_trans (le_max_right _ _) (Nat.le_succ _))
-
+    infMul (infMul A B) C = infMul A (infMul B C) :=
+  supportMul_assoc_of_hasFiniteRows_left ((isInfRowBounded_iff_hasFiniteRows A).mp hA)
+    ((isInfRowBounded_iff_hasFiniteRows B).mp hB)
 /-- Associativity of `infMul` when `B` and `C` are column-bounded. -/
 theorem infMul_assoc_of_col_bounded [Semiring R] (A : ℕ → ℕ → R) {B C : ℕ → ℕ → R}
     (hB : IsInfColBounded B) (hC : IsInfColBounded C) :
-    infMul (infMul A B) C = infMul A (infMul B C) := by
-  ext i j
-  obtain ⟨M₁, hM₁⟩ := hC j
-  obtain ⟨M₂, hM₂⟩ := (hB.infMul hC) j
-  choose N hN using fun l (_ : l ∈ range M₁) ↦ hB l
-  let M₃ := max M₂ ((range M₁).attach.sup fun l ↦ N l.1 l.2) + 1
-  rw [infMul_eq_sum_range_of_col_bound (M := M₃) (fun k hk ↦ hM₂ k (by omega)),
-    infMul_eq_sum_range_of_col_bound hM₁]
-  simp_rw [infMul_eq_sum_range_of_col_bound hM₁]
-  have hlhs : ∑ l ∈ range M₁, infMul A B i l * C l j =
-      ∑ l ∈ range M₁, (∑ k ∈ range M₃, A i k * B k l) * C l j := by
-    refine sum_congr rfl fun l hl ↦ ?_
-    rw [infMul_eq_sum_range_of_col_bound (M := M₃) fun k hk ↦ hN l hl k (le_trans ?_ hk)]
-    exact le_trans (le_sup (f := fun x : {x // x ∈ range M₁} ↦ N x.1 x.2) (mem_attach _ ⟨l, hl⟩))
-      (le_trans (le_max_right _ _) (Nat.le_succ _))
-  rw [hlhs]
-  simp_rw [sum_mul, mul_assoc]
-  rw [sum_comm]
-  exact sum_congr rfl fun k _ ↦ (mul_sum ..).symm
-
+    infMul (infMul A B) C = infMul A (infMul B C) :=
+  supportMul_assoc_of_hasFiniteCols_right ((isInfColBounded_iff_hasFiniteCols B).mp hB)
+    ((isInfColBounded_iff_hasFiniteCols C).mp hC)
 /-- Associativity of `infMul` when `A` is row-bounded and `C` is column-bounded (for example
 `L * M * U` with lower triangular `L` and upper triangular `U`). -/
 theorem infMul_assoc_of_row_col_bounded [Semiring R] {A : ℕ → ℕ → R}
     (hA : IsInfRowBounded A) (B : ℕ → ℕ → R) {C : ℕ → ℕ → R} (hC : IsInfColBounded C) :
-    infMul (infMul A B) C = infMul A (infMul B C) := by
-  ext i j
-  obtain ⟨M₁, hM₁⟩ := hA i
-  obtain ⟨M₂, hM₂⟩ := hC j
-  rw [infMul_eq_sum_range_of_col_bound hM₂, infMul_eq_sum_range_of_row_bound hM₁]
-  simp_rw [infMul_eq_sum_range_of_row_bound hM₁, infMul_eq_sum_range_of_col_bound hM₂,
-    sum_mul, mul_assoc]
-  rw [sum_comm]
-  exact sum_congr rfl fun _ _ ↦ (mul_sum ..).symm
-
+    infMul (infMul A B) C = infMul A (infMul B C) :=
+  supportMul_assoc_of_hasFiniteRows_hasFiniteCols ((isInfRowBounded_iff_hasFiniteRows A).mp hA)
+    ((isInfColBounded_iff_hasFiniteCols C).mp hC)
 /-- Leading principal submatrix of `infMul L B` when `L` is lower triangular. -/
 theorem leadingPrincipal_infMul_of_lower [Semiring R] {L : ℕ → ℕ → R}
     (hL : IsInfLowerTriangular L) (B : ℕ → ℕ → R) (N : ℕ) :
@@ -361,7 +796,6 @@ theorem leadingPrincipal_infMul_of_lower [Semiring R] {L : ℕ → ℕ → R}
     simp [hkN]
   · intro k hk hknot
     rw [mem_range] at hk hknot; simp [hk, hL i.val k (by omega)]
-
 /-- Leading principal submatrix of `infMul A U` when `U` is upper triangular. -/
 theorem leadingPrincipal_infMul_of_upper [Semiring R] (A : ℕ → ℕ → R)
     {U : ℕ → ℕ → R} (hU : IsInfUpperTriangular U) (N : ℕ) :
@@ -380,9 +814,11 @@ theorem leadingPrincipal_infMul_of_upper [Semiring R] (A : ℕ → ℕ → R)
 
 end SemiInfiniteAlgebra
 
-/-! ### 3. Triangular closure properties and explicit triangular inverses -/
+/-! ### 4. Triangular closure properties and explicit triangular inverses -/
 
 section TriangularInverses
+
+open Finset
 
 variable {R : Type*}
 
@@ -394,7 +830,6 @@ theorem IsInfLowerTriangular.infMul [Semiring R] {L₁ L₂ : ℕ → ℕ → R}
   rw [infMul_eq_sum_of_lower h₁]
   refine sum_eq_zero fun k hk ↦ ?_
   rw [mem_range] at hk; rw [h₂ k j (by omega), mul_zero]
-
 /-- Product of two upper triangular semi-infinite matrices is upper triangular. -/
 theorem IsInfUpperTriangular.infMul [Semiring R] {U₁ U₂ : ℕ → ℕ → R}
     (h₁ : IsInfUpperTriangular U₁) (h₂ : IsInfUpperTriangular U₂) :
@@ -403,67 +838,56 @@ theorem IsInfUpperTriangular.infMul [Semiring R] {U₁ U₂ : ℕ → ℕ → R}
   rw [infMul_eq_sum_of_upper U₁ h₂]
   refine sum_eq_zero fun k hk ↦ ?_
   rw [mem_range] at hk; rw [h₁ i k (by omega), zero_mul]
-
 @[simp] theorem IsInfLowerTriangular.infMul_diag [Semiring R] {L₁ L₂ : ℕ → ℕ → R}
     (h₁ : IsInfLowerTriangular L₁) (h₂ : IsInfLowerTriangular L₂) (i : ℕ) :
     Matrix.infMul L₁ L₂ i i = L₁ i i * L₂ i i := by
   rw [infMul_eq_sum_of_lower h₁, sum_eq_single i]
   · intro k hk hki; rw [mem_range] at hk; rw [h₂ k i (by omega), mul_zero]
   · intro hi; simp at hi
-
 @[simp] theorem IsInfUpperTriangular.infMul_diag [Semiring R] {U₁ U₂ : ℕ → ℕ → R}
     (h₁ : IsInfUpperTriangular U₁) (h₂ : IsInfUpperTriangular U₂) (i : ℕ) :
     Matrix.infMul U₁ U₂ i i = U₁ i i * U₂ i i := by
   rw [infMul_eq_sum_of_upper U₁ h₂, sum_eq_single i]
   · intro k hk hki; rw [mem_range] at hk; rw [h₁ i k (by omega), zero_mul]
   · intro hi; simp at hi
-
 /-- Product of two unit lower triangular semi-infinite matrices is unit lower triangular. -/
 theorem IsInfUnitLowerTriangular.infMul [Semiring R] {L₁ L₂ : ℕ → ℕ → R}
     (h₁ : IsInfUnitLowerTriangular L₁) (h₂ : IsInfUnitLowerTriangular L₂) :
     IsInfUnitLowerTriangular (Matrix.infMul L₁ L₂) :=
   ⟨h₁.1.infMul h₂.1, fun i ↦ by rw [h₁.1.infMul_diag h₂.1, h₁.2, h₂.2, mul_one]⟩
-
 /-- Product of two unit upper triangular semi-infinite matrices is unit upper triangular. -/
 theorem IsInfUnitUpperTriangular.infMul [Semiring R] {U₁ U₂ : ℕ → ℕ → R}
     (h₁ : IsInfUnitUpperTriangular U₁) (h₂ : IsInfUnitUpperTriangular U₂) :
     IsInfUnitUpperTriangular (Matrix.infMul U₁ U₂) :=
   ⟨h₁.1.infMul h₂.1, fun i ↦ by rw [h₁.1.infMul_diag h₂.1, h₁.2, h₂.2, mul_one]⟩
-
 private lemma sum_range_split {M : Type*} [AddCommMonoid M] (f : ℕ → M) {a b : ℕ} (hab : a ≤ b) :
     ∑ k ∈ range b, f k = (∑ k ∈ range a, f k) + ∑ k ∈ Ico a b, f k := by
   simp only [range_eq_Ico]
   rw [← sum_union (disjoint_left.mpr fun x hx1 hx2 ↦ by simp only [mem_Ico] at hx1 hx2; omega),
     Ico_union_Ico_eq_Ico (Nat.zero_le a) hab]
-
 /-- Recursive two-sided inverse of a lower triangular semi-infinite matrix `L : ℕ → ℕ → K` over a
 division ring `K` with nonzero diagonal entries. -/
 noncomputable def infLowerInv {K : Type*} [DivisionRing K] (L : ℕ → ℕ → K) (i j : ℕ) : K :=
   if i < j then 0
   else if i = j then (L i i)⁻¹
-  else -(L i i)⁻¹ * ∑ k ∈ (Ico j i).attach, L i k.1 * infLowerInv L k.1 j
+  else -(L i i)⁻¹ * ∑ k ∈ (Ico j i).attach, L i k.val * infLowerInv L k.val j
 termination_by i
 decreasing_by
-  exact (mem_Ico.mp k.2).2
-
+  exact (mem_Ico.mp k.property).2
 theorem infLowerInv_of_lt {K : Type*} [DivisionRing K] (L : ℕ → ℕ → K) {i j : ℕ} (h : i < j) :
     infLowerInv L i j = 0 := by
   rw [infLowerInv]; simp only [h, ↓reduceIte]
-
 theorem infLowerInv_isInfLowerTriangular {K : Type*} [DivisionRing K] (L : ℕ → ℕ → K) :
     IsInfLowerTriangular (infLowerInv L) :=
   fun _ _ h ↦ infLowerInv_of_lt L h
-
 @[simp] theorem infLowerInv_diag {K : Type*} [DivisionRing K] (L : ℕ → ℕ → K) (i : ℕ) :
     infLowerInv L i i = (L i i)⁻¹ := by
   rw [infLowerInv]; simp only [lt_irrefl i, ↓reduceIte]
-
 theorem infLowerInv_of_gt {K : Type*} [DivisionRing K] (L : ℕ → ℕ → K) {i j : ℕ} (h : j < i) :
     infLowerInv L i j = -(L i i)⁻¹ * ∑ k ∈ Ico j i, L i k * infLowerInv L k j := by
   rw [infLowerInv]
   simp only [show ¬ i < j by omega, show ¬ i = j by omega, ↓reduceIte,
     sum_attach (Ico j i) (fun k ↦ L i k * infLowerInv L k j)]
-
 /-- Right inverse identity `L * L⁻¹ = I` for lower triangular matrices with nonzero diagonal. -/
 theorem infMul_infLowerInv {K : Type*} [DivisionRing K] {L : ℕ → ℕ → K}
     (hL : IsInfLowerTriangular L) (hdiag : ∀ i, L i i ≠ 0) :
@@ -484,7 +908,6 @@ theorem infMul_infLowerInv {K : Type*} [DivisionRing K] {L : ℕ → ℕ → K}
       rw [mem_range] at hk; rw [infLowerInv_of_lt L hk, mul_zero]
     rw [hzero, zero_add, infLowerInv_of_gt L hij, neg_mul, mul_neg, ← mul_assoc,
       mul_inv_cancel₀ (hdiag i), one_mul, add_neg_cancel]
-
 /-- Involution `(L⁻¹)⁻¹ = L` for lower triangular matrices with nonzero diagonal. -/
 theorem infLowerInv_infLowerInv {K : Type*} [DivisionRing K] {L : ℕ → ℕ → K}
     (hL : IsInfLowerTriangular L) (hdiag : ∀ i, L i i ≠ 0) :
@@ -501,7 +924,6 @@ theorem infLowerInv_infLowerInv {K : Type*} [DivisionRing K] {L : ℕ → ℕ �
           (infLowerInv_isInfLowerTriangular L).isInfRowBounded _
     _ = Matrix.infMul L infOne := by rw [h2]
     _ = L := infMul_infOne L
-
 /-- Left inverse identity `L⁻¹ * L = I` for lower triangular matrices with nonzero diagonal. -/
 theorem infLowerInv_infMul {K : Type*} [DivisionRing K] {L : ℕ → ℕ → K}
     (hL : IsInfLowerTriangular L) (hdiag : ∀ i, L i i ≠ 0) :
@@ -509,46 +931,38 @@ theorem infLowerInv_infMul {K : Type*} [DivisionRing K] {L : ℕ → ℕ → K}
   have h2 := infMul_infLowerInv (infLowerInv_isInfLowerTriangular L)
     (fun i ↦ by rw [infLowerInv_diag]; exact inv_ne_zero (hdiag i))
   rwa [infLowerInv_infLowerInv hL hdiag] at h2
-
 theorem IsInfUnitLowerTriangular.infLowerInv {K : Type*} [DivisionRing K] {L : ℕ → ℕ → K}
     (hL : IsInfUnitLowerTriangular L) : IsInfUnitLowerTriangular (infLowerInv L) :=
   ⟨infLowerInv_isInfLowerTriangular L, fun i ↦ by rw [infLowerInv_diag, hL.2, inv_one]⟩
-
 theorem IsInfUnitLowerTriangular.infLowerInv_subdiag {K : Type*} [DivisionRing K] {L : ℕ → ℕ → K}
     (hL : IsInfUnitLowerTriangular L) (n : ℕ) :
     Matrix.infLowerInv L (n + 1) n = -L (n + 1) n := by
   rw [infLowerInv_of_gt L (Nat.lt_succ_self n), hL.2, inv_one,
     Nat.Ico_succ_singleton, sum_singleton, infLowerInv_diag, hL.2, inv_one, mul_one,
     neg_mul, one_mul]
-
 /-- Recursive two-sided inverse of an upper triangular semi-infinite matrix `U : ℕ → ℕ → K` over a
 division ring `K` with nonzero diagonal entries. -/
 noncomputable def infUpperInv {K : Type*} [DivisionRing K] (U : ℕ → ℕ → K) (i j : ℕ) : K :=
   if j < i then 0
   else if i = j then (U j j)⁻¹
-  else -(∑ k ∈ (Ico i j).attach, infUpperInv U i k.1 * U k.1 j) * (U j j)⁻¹
+  else -(∑ k ∈ (Ico i j).attach, infUpperInv U i k.val * U k.val j) * (U j j)⁻¹
 termination_by j
 decreasing_by
-  exact (mem_Ico.mp k.2).2
-
+  exact (mem_Ico.mp k.property).2
 theorem infUpperInv_of_gt {K : Type*} [DivisionRing K] (U : ℕ → ℕ → K) {i j : ℕ} (h : j < i) :
     infUpperInv U i j = 0 := by
   rw [infUpperInv]; simp only [h, ↓reduceIte]
-
 theorem infUpperInv_isInfUpperTriangular {K : Type*} [DivisionRing K] (U : ℕ → ℕ → K) :
     IsInfUpperTriangular (infUpperInv U) :=
   fun _ _ h ↦ infUpperInv_of_gt U h
-
 @[simp] theorem infUpperInv_diag {K : Type*} [DivisionRing K] (U : ℕ → ℕ → K) (i : ℕ) :
     infUpperInv U i i = (U i i)⁻¹ := by
   rw [infUpperInv]; simp only [lt_irrefl i, ↓reduceIte]
-
 theorem infUpperInv_of_lt {K : Type*} [DivisionRing K] (U : ℕ → ℕ → K) {i j : ℕ} (h : i < j) :
     infUpperInv U i j = -(∑ k ∈ Ico i j, infUpperInv U i k * U k j) * (U j j)⁻¹ := by
   rw [infUpperInv]
   simp only [show ¬ j < i by omega, show ¬ i = j by omega, ↓reduceIte,
     sum_attach (Ico i j) (fun k ↦ infUpperInv U i k * U k j)]
-
 /-- Left inverse identity `U⁻¹ * U = I` for upper triangular matrices with nonzero diagonal. -/
 theorem infUpperInv_infMul {K : Type*} [DivisionRing K] {U : ℕ → ℕ → K}
     (hU : IsInfUpperTriangular U) (hdiag : ∀ i, U i i ≠ 0) :
@@ -569,7 +983,6 @@ theorem infUpperInv_infMul {K : Type*} [DivisionRing K] {U : ℕ → ℕ → K}
   · rw [infOne_apply_ne hij.ne']
     refine sum_eq_zero fun k hk ↦ ?_
     rw [mem_range] at hk; rw [infUpperInv_of_gt U (by omega), zero_mul]
-
 /-- Involution `(U⁻¹)⁻¹ = U` for upper triangular matrices with nonzero diagonal. -/
 theorem infUpperInv_infUpperInv {K : Type*} [DivisionRing K] {U : ℕ → ℕ → K}
     (hU : IsInfUpperTriangular U) (hdiag : ∀ i, U i i ≠ 0) :
@@ -586,7 +999,6 @@ theorem infUpperInv_infUpperInv {K : Type*} [DivisionRing K] {U : ℕ → ℕ �
           hU.isInfColBounded).symm
     _ = Matrix.infMul infOne U := by rw [h2]
     _ = U := infOne_infMul U
-
 /-- Right inverse identity `U * U⁻¹ = I` for upper triangular matrices with nonzero diagonal. -/
 theorem infMul_infUpperInv {K : Type*} [DivisionRing K] {U : ℕ → ℕ → K}
     (hU : IsInfUpperTriangular U) (hdiag : ∀ i, U i i ≠ 0) :
@@ -594,11 +1006,9 @@ theorem infMul_infUpperInv {K : Type*} [DivisionRing K] {U : ℕ → ℕ → K}
   have h2 := infUpperInv_infMul (infUpperInv_isInfUpperTriangular U)
     (fun i ↦ by rw [infUpperInv_diag]; exact inv_ne_zero (hdiag i))
   rwa [infUpperInv_infUpperInv hU hdiag] at h2
-
 theorem IsInfUnitUpperTriangular.infUpperInv {K : Type*} [DivisionRing K] {U : ℕ → ℕ → K}
     (hU : IsInfUnitUpperTriangular U) : IsInfUnitUpperTriangular (infUpperInv U) :=
   ⟨infUpperInv_isInfUpperTriangular U, fun i ↦ by rw [infUpperInv_diag, hU.2, inv_one]⟩
-
 theorem IsInfUnitUpperTriangular.infUpperInv_superdiag {K : Type*} [DivisionRing K] {U : ℕ → ℕ → K}
     (hU : IsInfUnitUpperTriangular U) (n : ℕ) :
     Matrix.infUpperInv U n (n + 1) = -U n (n + 1) := by
@@ -607,471 +1017,118 @@ theorem IsInfUnitUpperTriangular.infUpperInv_superdiag {K : Type*} [DivisionRing
 
 end TriangularInverses
 
-/-! ### 4. Gauss–Borel factorization over a field -/
+/-! ### 5. Gauss–Borel factorization over a field -/
 
 section GaussBorel
+
+open Finset
 
 variable {K : Type*} [Field K]
 
 /-- A semi-infinite matrix `M : ℕ → ℕ → K` admits a *Gauss–Borel factorization* if every leading
 `N × N` principal submatrix is nonsingular. -/
-def HasGaussBorel (M : ℕ → ℕ → K) : Prop :=
+@[expose] def HasGaussBorel (M : ℕ → ℕ → K) : Prop :=
   ∀ N : ℕ, (leadingPrincipal M N).det ≠ 0
-
-private def IsFinUnitLower {N : ℕ} (A : Matrix (Fin N) (Fin N) K) : Prop :=
-  (∀ i j : Fin N, i < j → A i j = 0) ∧ (∀ i : Fin N, A i i = 1)
-
-private def IsFinUnitUpper {N : ℕ} (A : Matrix (Fin N) (Fin N) K) : Prop :=
-  (∀ i j : Fin N, j < i → A i j = 0) ∧ (∀ i : Fin N, A i i = 1)
-
-private lemma det_of_finLower {N : ℕ} (A : Matrix (Fin N) (Fin N) K)
-    (hA : ∀ i j : Fin N, i < j → A i j = 0) : A.det = ∏ i : Fin N, A i i := by
-  induction N with
-  | zero => simp
-  | succ n ih =>
-    rw [Matrix.det_succ_row_zero, Fin.sum_univ_succ]
-    have hrest : ∑ i : Fin n, (-1) ^ i.succ.val * A 0 i.succ *
-        (A.submatrix Fin.succ i.succ.succAbove).det = 0 := by
-      refine Finset.sum_eq_zero fun i _ ↦ ?_
-      rw [hA 0 i.succ (Fin.succ_pos i), mul_zero, zero_mul]
-    rw [hrest, add_zero, Fin.val_zero, pow_zero, one_mul, Fin.succAbove_zero, Fin.prod_univ_succ]
-    congr 1
-    exact ih (A.submatrix Fin.succ Fin.succ) fun i j hij ↦
-      hA i.succ j.succ (Fin.succ_lt_succ_iff.mpr hij)
-
-private lemma det_of_finUpper {N : ℕ} (A : Matrix (Fin N) (Fin N) K)
-    (hA : ∀ i j : Fin N, j < i → A i j = 0) : A.det = ∏ i : Fin N, A i i := by
-  induction N with
-  | zero => simp
-  | succ n ih =>
-    rw [Matrix.det_succ_column_zero, Fin.sum_univ_succ]
-    have hrest : ∑ i : Fin n, (-1) ^ i.succ.val * A i.succ 0 *
-        (A.submatrix i.succ.succAbove Fin.succ).det = 0 := by
-      refine Finset.sum_eq_zero fun i _ ↦ ?_
-      rw [hA i.succ 0 (Fin.succ_pos i), mul_zero, zero_mul]
-    rw [hrest, add_zero, Fin.val_zero, pow_zero, one_mul, Fin.succAbove_zero, Fin.prod_univ_succ]
-    congr 1
-    exact ih (A.submatrix Fin.succ Fin.succ) fun i j hij ↦
-      hA i.succ j.succ (Fin.succ_lt_succ_iff.mpr hij)
-
-private def solveLRow {n : ℕ} (M : ℕ → ℕ → K)
-    (d₀ : Fin n → K) (U₀ : Matrix (Fin n) (Fin n) K) (j : ℕ) : K :=
-  if hj : j < n then
-    (M n j - ∑ k ∈ (Finset.range j).attach,
-      solveLRow M d₀ U₀ k.1 * d₀ ⟨k.1, by have := Finset.mem_range.mp k.2; omega⟩ *
-        U₀ ⟨k.1, by have := Finset.mem_range.mp k.2; omega⟩ ⟨j, hj⟩) * (d₀ ⟨j, hj⟩)⁻¹
-  else 0
-termination_by j
-decreasing_by
-  exact Finset.mem_range.mp k.2
-
-private lemma solveLRow_spec {n : ℕ} (M : ℕ → ℕ → K)
-    (d₀ : Fin n → K) (U₀ : Matrix (Fin n) (Fin n) K) (j : Fin n) :
-    solveLRow M d₀ U₀ j.val =
-      (M n j.val - ∑ k ∈ Finset.range j.val,
-        if hk : k < n then solveLRow M d₀ U₀ k * d₀ ⟨k, hk⟩ * U₀ ⟨k, hk⟩ j else 0) *
-      (d₀ j)⁻¹ := by
-  rw [solveLRow]; simp only [j.isLt, ↓reduceDIte]
-  rw [← Finset.sum_attach (Finset.range j.val)
-    (fun k ↦ if hk : k < n then solveLRow M d₀ U₀ k * d₀ ⟨k, hk⟩ * U₀ ⟨k, hk⟩ j else 0)]
-  congr 2
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hk : k.1 < n := by have := Finset.mem_range.mp k.2; omega
-  simp [hk]
-
-private lemma sum_fin_of_upper {n : ℕ} (r : ℕ → K) (d₀ : Fin n → K)
-    {U₀ : Matrix (Fin n) (Fin n) K} (hU₀ : IsFinUnitUpper U₀) (j : Fin n) :
-    ∑ k : Fin n, r k.val * d₀ k * U₀ k j =
-      (∑ k ∈ Finset.range j.val,
-        if hk : k < n then r k * d₀ ⟨k, hk⟩ * U₀ ⟨k, hk⟩ j else 0) + r j.val * d₀ j := by
-  rw [Finset.sum_fin_eq_sum_range, sum_range_split _ (Nat.succ_le_of_lt j.isLt),
-    Finset.sum_range_succ]
-  have hzero : ∑ k ∈ Finset.Ico (j.val + 1) n,
-      (if hk : k < n then r k * d₀ ⟨k, hk⟩ * U₀ ⟨k, hk⟩ j else 0) = 0 := by
-    refine Finset.sum_eq_zero fun k hk ↦ ?_
-    simp only [Finset.mem_Ico] at hk
-    simp only [hk.2, ↓reduceDIte, hU₀.1 ⟨k, hk.2⟩ j hk.1, mul_zero]
-  rw [hzero, add_zero]
-  simp only [j.isLt, ↓reduceDIte, hU₀.2 j, mul_one]
-
-private lemma sum_fin_of_lower {n : ℕ} {L₀ : Matrix (Fin n) (Fin n) K}
-    (hL₀ : IsFinUnitLower L₀) (d₀ : Fin n → K) (c : ℕ → K) (i : Fin n) :
-    ∑ k : Fin n, L₀ i k * d₀ k * c k.val =
-      (∑ k ∈ Finset.range i.val,
-        if hk : k < n then L₀ i ⟨k, hk⟩ * d₀ ⟨k, hk⟩ * c k else 0) + d₀ i * c i.val := by
-  rw [Finset.sum_fin_eq_sum_range, sum_range_split _ (Nat.succ_le_of_lt i.isLt),
-    Finset.sum_range_succ]
-  have hzero : ∑ k ∈ Finset.Ico (i.val + 1) n,
-      (if hk : k < n then L₀ i ⟨k, hk⟩ * d₀ ⟨k, hk⟩ * c k else 0) = 0 := by
-    refine Finset.sum_eq_zero fun k hk ↦ ?_
-    simp only [Finset.mem_Ico] at hk
-    simp only [hk.2, ↓reduceDIte, hL₀.1 i ⟨k, hk.2⟩ hk.1, zero_mul]
-  rw [hzero, add_zero]
-  simp only [i.isLt, ↓reduceDIte, hL₀.2 i, one_mul]
-
-private lemma solveLRow_mul_eq {n : ℕ} (M : ℕ → ℕ → K)
-    {d₀ : Fin n → K} (hd₀ : ∀ i, d₀ i ≠ 0) {U₀ : Matrix (Fin n) (Fin n) K}
-    (hU₀ : IsFinUnitUpper U₀) (j : Fin n) :
-    ∑ k : Fin n, solveLRow M d₀ U₀ k.val * d₀ k * U₀ k j = M n j.val := by
-  rw [sum_fin_of_upper _ d₀ hU₀ j, solveLRow_spec, mul_assoc, inv_mul_cancel₀ (hd₀ j),
-    mul_one, add_sub_cancel]
-
-private lemma solveLRow_unique {n : ℕ} (M : ℕ → ℕ → K)
-    {d₀ : Fin n → K} (hd₀ : ∀ i, d₀ i ≠ 0) {U₀ : Matrix (Fin n) (Fin n) K}
-    (hU₀ : IsFinUnitUpper U₀) (r : Fin n → K)
-    (hr : ∀ j : Fin n, ∑ k : Fin n, r k * d₀ k * U₀ k j = M n j.val) :
-    r = fun j ↦ solveLRow M d₀ U₀ j.val := by
-  ext ⟨j, hj⟩
-  induction j using Nat.strong_induction_on with
-  | ind j ih =>
-    have h1 : ∑ k : Fin n, (if hk : k.val < n then r ⟨k.val, hk⟩ else 0) * d₀ k * U₀ k ⟨j, hj⟩ =
-        M n j := by simpa using hr ⟨j, hj⟩
-    rw [sum_fin_of_upper (fun k ↦ if hk : k < n then r ⟨k, hk⟩ else 0) d₀ hU₀ ⟨j, hj⟩] at h1
-    simp only [hj, ↓reduceDIte] at h1
-    have hsum : ∑ k ∈ range j,
-        (if hk : k < n then (if hk' : k < n then r ⟨k, hk'⟩ else 0) * d₀ ⟨k, hk⟩ *
-          U₀ ⟨k, hk⟩ ⟨j, hj⟩ else 0) =
-        ∑ k ∈ range j,
-          if hk : k < n then solveLRow M d₀ U₀ k * d₀ ⟨k, hk⟩ * U₀ ⟨k, hk⟩ ⟨j, hj⟩ else 0 := by
-      refine sum_congr rfl fun k hk ↦ ?_
-      rw [mem_range] at hk; have hkn : k < n := by omega
-      simp only [hkn, ↓reduceDIte, ih k hk hkn]
-    rw [solveLRow_spec, ← hsum, ← h1, add_sub_cancel_left, mul_assoc,
-      mul_inv_cancel₀ (hd₀ ⟨j, hj⟩), mul_one]
-
-private def solveUCol {n : ℕ} (M : ℕ → ℕ → K) (L₀ : Matrix (Fin n) (Fin n) K)
-    (d₀ : Fin n → K) (i : ℕ) : K :=
-  if hi : i < n then
-    (d₀ ⟨i, hi⟩)⁻¹ * (M i n - ∑ k ∈ (range i).attach,
-      L₀ ⟨i, hi⟩ ⟨k.1, by have := mem_range.mp k.2; omega⟩ *
-        d₀ ⟨k.1, by have := mem_range.mp k.2; omega⟩ * solveUCol M L₀ d₀ k.1)
-  else 0
-termination_by i
-decreasing_by
-  exact mem_range.mp k.2
-
-private lemma solveUCol_spec {n : ℕ} (M : ℕ → ℕ → K) (L₀ : Matrix (Fin n) (Fin n) K)
-    (d₀ : Fin n → K) (i : Fin n) :
-    solveUCol M L₀ d₀ i.val =
-      (d₀ i)⁻¹ * (M i.val n - ∑ k ∈ range i.val,
-        if hk : k < n then L₀ i ⟨k, hk⟩ * d₀ ⟨k, hk⟩ * solveUCol M L₀ d₀ k else 0) := by
-  rw [solveUCol]; simp only [i.isLt, ↓reduceDIte]
-  rw [← sum_attach (range i.val)
-    (fun k ↦ if hk : k < n then L₀ i ⟨k, hk⟩ * d₀ ⟨k, hk⟩ * solveUCol M L₀ d₀ k else 0)]
-  congr 2; refine sum_congr rfl fun k _ ↦ ?_
-  have hk : k.1 < n := by have := mem_range.mp k.2; omega
-  simp [hk]
-
-private lemma solveUCol_mul_eq {n : ℕ} (M : ℕ → ℕ → K) {L₀ : Matrix (Fin n) (Fin n) K}
-    (hL₀ : IsFinUnitLower L₀) {d₀ : Fin n → K} (hd₀ : ∀ i, d₀ i ≠ 0) (i : Fin n) :
-    ∑ k : Fin n, L₀ i k * d₀ k * solveUCol M L₀ d₀ k.val = M i.val n := by
-  rw [sum_fin_of_lower hL₀ d₀ _ i, solveUCol_spec, ← mul_assoc, mul_inv_cancel₀ (hd₀ i),
-    one_mul, add_sub_cancel]
-
-private lemma solveUCol_unique {n : ℕ} (M : ℕ → ℕ → K) {L₀ : Matrix (Fin n) (Fin n) K}
-    (hL₀ : IsFinUnitLower L₀) {d₀ : Fin n → K} (hd₀ : ∀ i, d₀ i ≠ 0) (c : Fin n → K)
-    (hc : ∀ i : Fin n, ∑ k : Fin n, L₀ i k * d₀ k * c k = M i.val n) :
-    c = fun i ↦ solveUCol M L₀ d₀ i.val := by
-  ext ⟨i, hi⟩
-  induction i using Nat.strong_induction_on with
-  | ind i ih =>
-    have h1 : ∑ k : Fin n, L₀ ⟨i, hi⟩ k * d₀ k * (if hk : k.val < n then c ⟨k.val, hk⟩ else 0) =
-        M i n := by simpa using hc ⟨i, hi⟩
-    rw [sum_fin_of_lower hL₀ d₀ (fun k ↦ if hk : k < n then c ⟨k, hk⟩ else 0) ⟨i, hi⟩] at h1
-    simp only [hi, ↓reduceDIte] at h1
-    have hsum : ∑ k ∈ range i,
-        (if hk : k < n then L₀ ⟨i, hi⟩ ⟨k, hk⟩ * d₀ ⟨k, hk⟩ *
-          (if hk' : k < n then c ⟨k, hk'⟩ else 0) else 0) =
-        ∑ k ∈ range i,
-          if hk : k < n then L₀ ⟨i, hi⟩ ⟨k, hk⟩ * d₀ ⟨k, hk⟩ * solveUCol M L₀ d₀ k else 0 := by
-      refine sum_congr rfl fun k hk ↦ ?_
-      rw [mem_range] at hk; have hkn : k < n := by omega
-      simp only [hkn, ↓reduceDIte, ih k hk hkn]
-    rw [solveUCol_spec, ← hsum, ← h1, add_sub_cancel_left, ← mul_assoc,
-      inv_mul_cancel₀ (hd₀ ⟨i, hi⟩), one_mul]
-
-private def extendFinLower {n : ℕ} (L₀ : Matrix (Fin n) (Fin n) K) (lrow : Fin n → K) :
-    Matrix (Fin (n + 1)) (Fin (n + 1)) K :=
-  Fin.lastCases (Fin.lastCases 1 lrow) (fun i ↦ Fin.lastCases 0 (fun j ↦ L₀ i j))
-
-private def extendFinUpper {n : ℕ} (U₀ : Matrix (Fin n) (Fin n) K) (ucol : Fin n → K) :
-    Matrix (Fin (n + 1)) (Fin (n + 1)) K :=
-  Fin.lastCases (Fin.lastCases 1 (fun _ ↦ 0)) (fun i ↦ Fin.lastCases (ucol i) (fun j ↦ U₀ i j))
-
-private lemma extendFinLower_isFinUnitLower {n : ℕ} {L₀ : Matrix (Fin n) (Fin n) K}
-    (hL₀ : IsFinUnitLower L₀) (lrow : Fin n → K) :
-    IsFinUnitLower (extendFinLower L₀ lrow) := by
-  refine ⟨fun a b hab ↦ ?_, fun a ↦ ?_⟩
-  · revert b; induction a using Fin.lastCases with
-    | last => intro b hab; exact absurd hab (not_lt_of_ge (Fin.le_last b))
-    | cast i => intro b hab; induction b using Fin.lastCases with
-      | last => simp [extendFinLower]
-      | cast j => simp only [extendFinLower, Fin.lastCases_castSucc]
-                  exact hL₀.1 i j (Fin.castSucc_lt_castSucc_iff.mp hab)
-  · induction a using Fin.lastCases <;> simp [extendFinLower, hL₀.2]
-
-private lemma extendFinUpper_isFinUnitUpper {n : ℕ} {U₀ : Matrix (Fin n) (Fin n) K}
-    (hU₀ : IsFinUnitUpper U₀) (ucol : Fin n → K) :
-    IsFinUnitUpper (extendFinUpper U₀ ucol) := by
-  refine ⟨fun a b hab ↦ ?_, fun a ↦ ?_⟩
-  · revert b; induction a using Fin.lastCases with
-    | last => intro b hab; induction b using Fin.lastCases with
-      | last => exact absurd hab (lt_irrefl _)
-      | cast j => simp [extendFinUpper]
-    | cast i => intro b hab; induction b using Fin.lastCases with
-      | last => exact absurd hab (not_lt_of_ge (Fin.le_last _))
-      | cast j => simp only [extendFinUpper, Fin.lastCases_castSucc]
-                  exact hU₀.1 i j (Fin.castSucc_lt_castSucc_iff.mp hab)
-  · induction a using Fin.lastCases <;> simp [extendFinUpper, hU₀.2]
-
-private lemma ldu_apply {N : ℕ} (L : Matrix (Fin N) (Fin N) K) (d : Fin N → K)
-    (U : Matrix (Fin N) (Fin N) K) (a b : Fin N) :
-    (L * Matrix.diagonal d * U) a b = ∑ k : Fin N, L a k * d k * U k b := by
-  simp [Matrix.mul_apply, Matrix.diagonal]
-
-private lemma extendFin_mul_eq {n : ℕ} (M : ℕ → ℕ → K)
-    {L₀ : Matrix (Fin n) (Fin n) K} (hL₀ : IsFinUnitLower L₀)
-    {d₀ : Fin n → K} (hd₀ : ∀ i, d₀ i ≠ 0)
-    {U₀ : Matrix (Fin n) (Fin n) K} (hU₀ : IsFinUnitUpper U₀)
-    (hM₀ : leadingPrincipal M n = L₀ * Matrix.diagonal d₀ * U₀) :
-    let lrow : Fin n → K := fun j ↦ solveLRow M d₀ U₀ j.val
-    let ucol : Fin n → K := fun i ↦ solveUCol M L₀ d₀ i.val
-    let dn := M n n - ∑ k : Fin n, lrow k * d₀ k * ucol k
-    leadingPrincipal M (n + 1) =
-      extendFinLower L₀ lrow * Matrix.diagonal (Fin.lastCases dn d₀) * extendFinUpper U₀ ucol := by
-  intro lrow ucol dn
-  ext a b
-  rw [ldu_apply, Fin.sum_univ_castSucc]
-  revert b; induction a using Fin.lastCases with
-  | last => intro b; induction b using Fin.lastCases with
-    | last =>
-      simp only [leadingPrincipal_apply, Fin.val_last, extendFinLower, extendFinUpper,
-        Fin.lastCases_last, Fin.lastCases_castSucc, mul_one, one_mul]
-      dsimp only [dn]; ring
-    | cast j =>
-      simp only [leadingPrincipal_apply, Fin.val_last, Fin.val_castSucc, extendFinLower,
-        extendFinUpper, Fin.lastCases_last, Fin.lastCases_castSucc, mul_zero, add_zero]
-      exact (solveLRow_mul_eq M hd₀ hU₀ j).symm
-  | cast i => intro b; induction b using Fin.lastCases with
-    | last =>
-      simp only [leadingPrincipal_apply, Fin.val_castSucc, Fin.val_last, extendFinLower,
-        extendFinUpper, Fin.lastCases_castSucc, Fin.lastCases_last, zero_mul, add_zero]
-      exact (solveUCol_mul_eq M hL₀ hd₀ i).symm
-    | cast j =>
-      have hij := congr_fun (congr_fun hM₀ i) j
-      rw [leadingPrincipal_apply, ldu_apply] at hij
-      simp only [leadingPrincipal_apply, Fin.val_castSucc, extendFinLower, extendFinUpper,
-        Fin.lastCases_castSucc, Fin.lastCases_last, zero_mul, add_zero]
-      exact hij
-
-private lemma finite_gaussBorel_existsUnique {M : ℕ → ℕ → K} (hM : HasGaussBorel M) (N : ℕ) :
-    ∃ (Linv Uinv : Matrix (Fin N) (Fin N) K) (d : Fin N → K),
-      IsFinUnitLower Linv ∧ IsFinUnitUpper Uinv ∧ (∀ i : Fin N, d i ≠ 0) ∧
-      leadingPrincipal M N = Linv * Matrix.diagonal d * Uinv ∧
-      ∀ (Linv' Uinv' : Matrix (Fin N) (Fin N) K) (d' : Fin N → K),
-        IsFinUnitLower Linv' → IsFinUnitUpper Uinv' → (∀ i : Fin N, d' i ≠ 0) →
-        leadingPrincipal M N = Linv' * Matrix.diagonal d' * Uinv' →
-        Linv' = Linv ∧ d' = d ∧ Uinv' = Uinv := by
-  induction N with
-  | zero =>
-    refine ⟨1, 1, Fin.elim0, ⟨fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i⟩,
-      ⟨fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i⟩, fun i ↦ Fin.elim0 i, by ext i; exact Fin.elim0 i,
-      fun _ _ _ _ _ _ _ ↦ ⟨by ext i; exact Fin.elim0 i, by ext i; exact Fin.elim0 i,
-        by ext i; exact Fin.elim0 i⟩⟩
-  | succ n ih =>
-    obtain ⟨L₀, U₀, d₀, hL₀, hU₀, hd₀, hM₀, huniq₀⟩ := ih
-    let lrow : Fin n → K := fun j ↦ solveLRow M d₀ U₀ j.val
-    let ucol : Fin n → K := fun i ↦ solveUCol M L₀ d₀ i.val
-    let dn := M n n - ∑ k : Fin n, lrow k * d₀ k * ucol k
-    let L₁ := extendFinLower L₀ lrow
-    let d₁ : Fin (n + 1) → K := Fin.lastCases dn d₀
-    let U₁ := extendFinUpper U₀ ucol
-    have hL₁ : IsFinUnitLower L₁ := extendFinLower_isFinUnitLower hL₀ lrow
-    have hU₁ : IsFinUnitUpper U₁ := extendFinUpper_isFinUnitUpper hU₀ ucol
-    have hM₁ : leadingPrincipal M (n + 1) = L₁ * Matrix.diagonal d₁ * U₁ :=
-      extendFin_mul_eq M hL₀ hd₀ hU₀ hM₀
-    have hdn : dn ≠ 0 := by
-      intro hdn0
-      have hdet := congr_arg Matrix.det hM₁
-      rw [Matrix.det_mul, Matrix.det_mul, det_of_finLower L₁ hL₁.1,
-        det_of_finUpper U₁ hU₁.1, Matrix.det_diagonal] at hdet
-      simp only [hL₁.2, hU₁.2, prod_const_one, mul_one] at hdet
-      have hprod : ∏ i : Fin (n + 1), d₁ i = (∏ i : Fin n, d₀ i) * dn := by
-        rw [Fin.prod_univ_castSucc]; simp [d₁]
-      rw [hprod, hdn0, mul_zero, one_mul] at hdet
-      exact hM (n + 1) hdet
-    have hd₁ : ∀ i : Fin (n + 1), d₁ i ≠ 0 := by
-      intro i; induction i using Fin.lastCases with
-      | last => simpa [d₁] using hdn
-      | cast i => simpa [d₁] using hd₀ i
-    refine ⟨L₁, U₁, d₁, hL₁, hU₁, hd₁, hM₁, ?_⟩
-    intro L' U' d' hL' hU' hd' hM'
-    have hM'_ab : ∀ a b : Fin (n + 1), M a.val b.val = ∑ k : Fin (n + 1), L' a k * d' k * U' k b :=
-      fun a b ↦ by simpa [leadingPrincipal_apply, ldu_apply] using congr_fun (congr_fun hM' a) b
-    let L'₀ : Matrix (Fin n) (Fin n) K := fun i j ↦ L' i.castSucc j.castSucc
-    let d'₀ : Fin n → K := fun i ↦ d' i.castSucc
-    let U'₀ : Matrix (Fin n) (Fin n) K := fun i j ↦ U' i.castSucc j.castSucc
-    have hM'₀ : leadingPrincipal M n = L'₀ * Matrix.diagonal d'₀ * U'₀ := by
-      ext i j
-      have hij := hM'_ab i.castSucc j.castSucc
-      rw [Fin.sum_univ_castSucc, hL'.1 i.castSucc (Fin.last n) (Fin.castSucc_lt_last i),
-        zero_mul, zero_mul, add_zero] at hij
-      simpa [leadingPrincipal_apply, ldu_apply] using hij
-    obtain ⟨hLeq, hdeq, hUeq⟩ := huniq₀ L'₀ U'₀ d'₀
-      ⟨fun i j hij ↦ hL'.1 _ _ (Fin.castSucc_lt_castSucc_iff.mpr hij), fun i ↦ hL'.2 _⟩
-      ⟨fun i j hij ↦ hU'.1 _ _ (Fin.castSucc_lt_castSucc_iff.mpr hij), fun i ↦ hU'.2 _⟩
-      (fun i ↦ hd' i.castSucc) hM'₀
-    have hlrow_eq : (fun j : Fin n ↦ L' (Fin.last n) j.castSucc) = lrow := by
-      refine solveLRow_unique M hd₀ hU₀ _ fun j ↦ ?_
-      have hlj := hM'_ab (Fin.last n) j.castSucc
-      rw [Fin.val_last, Fin.val_castSucc, Fin.sum_univ_castSucc,
-        hU'.1 (Fin.last n) j.castSucc (Fin.castSucc_lt_last j), mul_zero, add_zero] at hlj
-      have hsum : ∑ k : Fin n, L' (Fin.last n) k.castSucc * d₀ k * U₀ k j =
-          ∑ k : Fin n, L' (Fin.last n) k.castSucc * d' k.castSucc * U' k.castSucc j.castSucc :=
-        sum_congr rfl fun k _ ↦ by
-          rw [← congr_fun hdeq k, ← congr_fun (congr_fun hUeq k) j]
-      rw [hsum, ← hlj]
-    have hucol_eq : (fun i : Fin n ↦ U' i.castSucc (Fin.last n)) = ucol := by
-      refine solveUCol_unique M hL₀ hd₀ _ fun i ↦ ?_
-      have hil := hM'_ab i.castSucc (Fin.last n)
-      rw [Fin.val_castSucc, Fin.val_last, Fin.sum_univ_castSucc,
-        hL'.1 i.castSucc (Fin.last n) (Fin.castSucc_lt_last i), zero_mul, zero_mul, add_zero] at hil
-      have hsum : ∑ k : Fin n, L₀ i k * d₀ k * U' k.castSucc (Fin.last n) =
-          ∑ k : Fin n, L' i.castSucc k.castSucc * d' k.castSucc * U' k.castSucc (Fin.last n) :=
-        sum_congr rfl fun k _ ↦ by
-          rw [← congr_fun (congr_fun hLeq i) k, ← congr_fun hdeq k]
-      rw [hsum, ← hil]
-    have hdn_eq : d' (Fin.last n) = dn := by
-      have hll := hM'_ab (Fin.last n) (Fin.last n)
-      rw [Fin.val_last, Fin.sum_univ_castSucc,
-        hL'.2 (Fin.last n), hU'.2 (Fin.last n), one_mul, mul_one] at hll
-      have hsub :
-          ∑ k : Fin n, L' (Fin.last n) k.castSucc * d' k.castSucc * U' k.castSucc (Fin.last n) =
-          ∑ k : Fin n, lrow k * d₀ k * ucol k := by
-        refine sum_congr rfl fun k _ ↦ ?_
-        have h2 : d' k.castSucc = d₀ k := congr_fun hdeq k
-        rw [congr_fun hlrow_eq k, h2, congr_fun hucol_eq k]
-      dsimp only [dn]; rw [← hsub, hll]; ring
-    refine ⟨?_, ?_, ?_⟩
-    · ext a b; revert b; induction a using Fin.lastCases with
-      | last => intro b; induction b using Fin.lastCases with
-        | last => simp [L₁, extendFinLower, hL'.2 (Fin.last n)]
-        | cast j => simp only [L₁, extendFinLower, Fin.lastCases_last, Fin.lastCases_castSucc]
-                    exact congr_fun hlrow_eq j
-      | cast i => intro b; induction b using Fin.lastCases with
-        | last => simp only [L₁, extendFinLower, Fin.lastCases_castSucc, Fin.lastCases_last]
-                  exact hL'.1 i.castSucc (Fin.last n) (Fin.castSucc_lt_last i)
-        | cast j => simp only [L₁, extendFinLower, Fin.lastCases_castSucc]
-                    exact congr_fun (congr_fun hLeq i) j
-    · ext a; induction a using Fin.lastCases with
-      | last => simp only [d₁, Fin.lastCases_last]; exact hdn_eq
-      | cast i => simp only [d₁, Fin.lastCases_castSucc]; exact congr_fun hdeq i
-    · ext a b; revert b; induction a using Fin.lastCases with
-      | last => intro b; induction b using Fin.lastCases with
-        | last => simp [U₁, extendFinUpper, hU'.2 (Fin.last n)]
-        | cast j => simp only [U₁, extendFinUpper, Fin.lastCases_last, Fin.lastCases_castSucc]
-                    exact hU'.1 (Fin.last n) j.castSucc (Fin.castSucc_lt_last j)
-      | cast i => intro b; induction b using Fin.lastCases with
-        | last => simp only [U₁, extendFinUpper, Fin.lastCases_castSucc, Fin.lastCases_last]
-                  exact congr_fun hucol_eq i
-        | cast j => simp only [U₁, extendFinUpper, Fin.lastCases_castSucc]
-                    exact congr_fun (congr_fun hUeq i) j
-
 private lemma existsUnique_unitriangular_gaussBorel_inv {M : ℕ → ℕ → K} (hM : HasGaussBorel M) :
     ∃! triple : (ℕ → ℕ → K) × (ℕ → K) × (ℕ → ℕ → K),
       IsInfUnitLowerTriangular triple.1 ∧ (∀ i, triple.2.1 i ≠ 0) ∧
       IsInfUnitUpperTriangular triple.2.2 ∧
       M = infMul (infMul triple.1 (infDiag triple.2.1)) triple.2.2 := by
-  choose LinvN UinvN dN hLinvN hUinvN hdN hMN huniqN using finite_gaussBorel_existsUnique hM
-  have hcoh : ∀ {N N' : ℕ} (hNN' : N ≤ N'),
-      (∀ i j : Fin N, LinvN N' (Fin.castLE hNN' i) (Fin.castLE hNN' j) = LinvN N i j) ∧
-      (∀ i : Fin N, dN N' (Fin.castLE hNN' i) = dN N i) ∧
-      (∀ i j : Fin N, UinvN N' (Fin.castLE hNN' i) (Fin.castLE hNN' j) = UinvN N i j) := by
-    intro N N' hNN'
-    let Lr : Matrix (Fin N) (Fin N) K := fun i j ↦ LinvN N' (Fin.castLE hNN' i) (Fin.castLE hNN' j)
-    let dr : Fin N → K := fun i ↦ dN N' (Fin.castLE hNN' i)
-    let Ur : Matrix (Fin N) (Fin N) K := fun i j ↦ UinvN N' (Fin.castLE hNN' i) (Fin.castLE hNN' j)
-    have hMr : leadingPrincipal M N = Lr * Matrix.diagonal dr * Ur := by
-      ext i j
-      have hij := congr_fun (congr_fun (hMN N') (Fin.castLE hNN' i)) (Fin.castLE hNN' j)
-      rw [leadingPrincipal_apply, Fin.val_castLE, Fin.val_castLE, ldu_apply] at hij
-      rw [leadingPrincipal_apply, ldu_apply, hij]
-      have hsub : ∑ k ∈ univ.map (Fin.castLEEmb hNN'),
-          LinvN N' (Fin.castLE hNN' i) k * dN N' k * UinvN N' k (Fin.castLE hNN' j) =
-          ∑ k : Fin N',
-            LinvN N' (Fin.castLE hNN' i) k * dN N' k * UinvN N' k (Fin.castLE hNN' j) := by
-        refine sum_subset (subset_univ _) fun k _ hk ↦ ?_
-        rw [mem_map] at hk; push Not at hk
-        have hlt : (Fin.castLE hNN' i).val < k.val := by
-          by_contra! hle
-          exact hk ⟨k.val, Nat.lt_of_le_of_lt hle i.isLt⟩ (mem_univ _) (Fin.ext rfl)
-        rw [(hLinvN N').1 _ _ hlt, zero_mul, zero_mul]
-      rw [← hsub, sum_map]; rfl
-    obtain ⟨h1, h2, h3⟩ := huniqN N Lr Ur dr
-      ⟨fun i j hij ↦ (hLinvN N').1 _ _ hij, fun i ↦ (hLinvN N').2 _⟩
-      ⟨fun i j hij ↦ (hUinvN N').1 _ _ hij, fun i ↦ (hUinvN N').2 _⟩
-      (fun i ↦ hdN N' _) hMr
-    exact ⟨fun i j ↦ congr_fun (congr_fun h1 i) j, fun i ↦ congr_fun h2 i,
-      fun i j ↦ congr_fun (congr_fun h3 i) j⟩
-  let Linv : ℕ → ℕ → K := fun i j ↦ LinvN (max i j + 1) ⟨i, by omega⟩ ⟨j, by omega⟩
-  let d : ℕ → K := fun i ↦ dN (i + 1) ⟨i, by omega⟩
-  let Uinv : ℕ → ℕ → K := fun i j ↦ UinvN (max i j + 1) ⟨i, by omega⟩ ⟨j, by omega⟩
-  have hLinv_eval : ∀ (N : ℕ) (i j : Fin N), Linv i.val j.val = LinvN N i j := fun N i j ↦
-    ((hcoh (N := max i.val j.val + 1) (N' := N) (by omega)).1
-      ⟨i.val, by omega⟩ ⟨j.val, by omega⟩).symm
-  have hd_eval : ∀ (N : ℕ) (i : Fin N), d i.val = dN N i := fun N i ↦
-    ((hcoh (N := i.val + 1) (N' := N) (by omega)).2.1 ⟨i.val, by omega⟩).symm
-  have hUinv_eval : ∀ (N : ℕ) (i j : Fin N), Uinv i.val j.val = UinvN N i j := fun N i j ↦
-    ((hcoh (N := max i.val j.val + 1) (N' := N) (by omega)).2.2
-      ⟨i.val, by omega⟩ ⟨j.val, by omega⟩).symm
+  have hex (n : ℕ) : ∃ p : Matrix (Fin (n + 1)) (Fin (n + 1)) K ×
+      (Fin (n + 1) → K) × Matrix (Fin (n + 1)) (Fin (n + 1)) K,
+      (leadingPrincipal M (n + 1)).IsGaussBorel p.1 p.2.1 p.2.2 := by
+    obtain ⟨L, d, U, hGB⟩ :=
+      (exists_isGaussBorel_iff_forall_fin_isUnit_leadingPrincipalMinor
+        (leadingPrincipal M (n + 1))).mpr fun k ↦ by
+          rw [leadingPrincipalMinor_def, isUnit_iff_ne_zero]
+          have hsub : (leadingPrincipal M (n + 1)).leadingPrincipalSubmatrix
+              (Nat.succ_le_of_lt k.isLt) = leadingPrincipal M (k.val + 1) := by
+            ext i j; rfl
+          rw [hsub]
+          exact hM (k.val + 1)
+    exact ⟨⟨L, d, U⟩, hGB⟩
+  choose p hp using hex
+  have hcoh {m n : ℕ} (hmn : m ≤ n) :
+      (p n).1.leadingPrincipalSubmatrix (Nat.add_le_add_right hmn 1) = (p m).1 ∧
+      (fun i : Fin (m + 1) ↦
+        (p n).2.1 (Fin.castLE (Nat.add_le_add_right hmn 1) i)) = (p m).2.1 ∧
+      (p n).2.2.leadingPrincipalSubmatrix (Nat.add_le_add_right hmn 1) = (p m).2.2 := by
+    have hm := (hp n).leadingPrincipalSubmatrix (Nat.add_le_add_right hmn 1)
+    have hsub : (leadingPrincipal M (n + 1)).leadingPrincipalSubmatrix
+        (Nat.add_le_add_right hmn 1) = leadingPrincipal M (m + 1) := by
+      ext i j; rfl
+    rw [hsub] at hm
+    exact hm.unique (hp m)
+  let Linv : ℕ → ℕ → K := fun i j ↦ (p (max i j)).1 ⟨i, by omega⟩ ⟨j, by omega⟩
+  let d : ℕ → K := fun i ↦ (p i).2.1 ⟨i, by omega⟩
+  let Uinv : ℕ → ℕ → K := fun i j ↦ (p (max i j)).2.2 ⟨i, by omega⟩ ⟨j, by omega⟩
+  have hLinv_eval : ∀ (n : ℕ) (i j : Fin (n + 1)), Linv i.val j.val = (p n).1 i j := fun n i j ↦ by
+    have h := congrFun (congrFun (hcoh (show max i.val j.val ≤ n by omega)).1
+      ⟨i.val, by omega⟩) ⟨j.val, by omega⟩
+    simpa [leadingPrincipalSubmatrix_apply] using h.symm
+  have hd_eval : ∀ (n : ℕ) (i : Fin (n + 1)), d i.val = (p n).2.1 i := fun n i ↦ by
+    have h := congrFun (hcoh (show i.val ≤ n by omega)).2.1 ⟨i.val, by omega⟩
+    simpa using h.symm
+  have hUinv_eval : ∀ (n : ℕ) (i j : Fin (n + 1)), Uinv i.val j.val = (p n).2.2 i j :=
+      fun n i j ↦ by
+    have h := congrFun (congrFun (hcoh (show max i.val j.val ≤ n by omega)).2.2
+      ⟨i.val, by omega⟩) ⟨j.val, by omega⟩
+    simpa [leadingPrincipalSubmatrix_apply] using h.symm
   have hLinv : IsInfUnitLowerTriangular Linv :=
-    ⟨fun i j hij ↦ (hLinvN (max i j + 1)).1 ⟨i, by omega⟩ ⟨j, by omega⟩ hij,
-     fun i ↦ (hLinvN (max i i + 1)).2 ⟨i, by omega⟩⟩
-  have hd : ∀ i, d i ≠ 0 := fun i ↦ hdN (i + 1) ⟨i, by omega⟩
+    ⟨fun i j hij ↦ (hp (max i j)).isUnitLowerTriangular.apply_of_lt
+        (show (⟨i, by omega⟩ : Fin (max i j + 1)) < ⟨j, by omega⟩ from hij),
+      fun i ↦ (hp (max i i)).isUnitLowerTriangular.apply_diag ⟨i, by omega⟩⟩
+  have hd : ∀ i, d i ≠ 0 := fun i ↦ ((hp i).isUnit_diag ⟨i, by omega⟩).ne_zero
   have hUinv : IsInfUnitUpperTriangular Uinv :=
-    ⟨fun i j hij ↦ (hUinvN (max i j + 1)).1 ⟨i, by omega⟩ ⟨j, by omega⟩ hij,
-     fun i ↦ (hUinvN (max i i + 1)).2 ⟨i, by omega⟩⟩
+    ⟨fun i j hij ↦ (hp (max i j)).isUpperUnitriangular.apply_of_lt
+        (show (⟨j, by omega⟩ : Fin (max i j + 1)) < ⟨i, by omega⟩ from hij),
+      fun i ↦ (hp (max i i)).isUpperUnitriangular.apply_diag ⟨i, by omega⟩⟩
   have hfac : M = infMul (infMul Linv (infDiag d)) Uinv := by
     ext i j
-    let N := max i j + 1
-    have hMNij := congr_fun (congr_fun (hMN N) ⟨i, by omega⟩) ⟨j, by omega⟩
-    have hsub : range (j + 1) ⊆ range N := range_mono (by omega)
-    rw [leadingPrincipal_apply, ldu_apply, sum_fin_eq_sum_range] at hMNij
-    rw [hMNij, infMul_eq_sum_of_upper _ hUinv.1, ← sum_subset hsub]
+    let n := max i j
+    have hMN := congrFun (congrFun (hp n).eq_mul ⟨i, by omega⟩) ⟨j, by omega⟩
+    have hsub : range (j + 1) ⊆ range (n + 1) := range_mono (by omega)
+    rw [leadingPrincipal_apply, Matrix.mul_apply] at hMN
+    simp only [Matrix.mul_diagonal, sum_fin_eq_sum_range] at hMN
+    rw [hMN, infMul_eq_sum_of_upper _ hUinv.1, ← sum_subset hsub]
     · refine sum_congr rfl fun k hk ↦ ?_
-      rw [mem_range] at hk; have hkN : k < N := by omega
-      simp only [hkN, ↓reduceDIte, infMul_infDiag, hLinv_eval N ⟨i, by omega⟩ ⟨k, hkN⟩,
-        hd_eval N ⟨k, hkN⟩, hUinv_eval N ⟨k, hkN⟩ ⟨j, by omega⟩]
-    · intro k hkN hknot
-      rw [mem_range] at hkN hknot
-      simp only [hkN, ↓reduceDIte, ← hUinv_eval N ⟨k, hkN⟩ ⟨j, by omega⟩,
+      rw [mem_range] at hk; have hkn : k < n + 1 := by omega
+      simp only [hkn, ↓reduceDIte, infMul_infDiag, hLinv_eval n ⟨i, by omega⟩ ⟨k, hkn⟩,
+        hd_eval n ⟨k, hkn⟩, hUinv_eval n ⟨k, hkn⟩ ⟨j, by omega⟩]
+    · intro k hkn hknot
+      rw [mem_range] at hkn hknot
+      simp only [hkn, ↓reduceDIte, ← hUinv_eval n ⟨k, hkn⟩ ⟨j, by omega⟩,
         hUinv.1 k j (by omega), mul_zero]
   refine ⟨⟨Linv, d, Uinv⟩, ⟨hLinv, hd, hUinv, hfac⟩, ?_⟩
   rintro ⟨L', d', U'⟩ ⟨hL', hd', hU', hfac'⟩
-  have hlevel : ∀ N : ℕ,
-      (fun i j : Fin N ↦ L' i.val j.val) = LinvN N ∧
-      (fun i : Fin N ↦ d' i.val) = dN N ∧
-      (fun i j : Fin N ↦ U' i.val j.val) = UinvN N := by
-    intro N
-    refine huniqN N (fun i j ↦ L' i.val j.val) (fun i j ↦ U' i.val j.val) (fun i ↦ d' i.val)
-      ⟨fun i j hij ↦ hL'.1 i.val j.val hij, fun i ↦ hL'.2 i.val⟩
-      ⟨fun i j hij ↦ hU'.1 i.val j.val hij, fun i ↦ hU'.2 i.val⟩
-      (fun i ↦ hd' i.val) ?_
-    have hlp := congr_arg (fun A ↦ leadingPrincipal A N) hfac'
-    rw [leadingPrincipal_infMul_of_upper _ hU'.1 N,
-      leadingPrincipal_infMul_of_lower hL'.1 _ N] at hlp
-    have hdiag_lp : leadingPrincipal (infDiag d') N =
-        Matrix.diagonal (fun i : Fin N ↦ d' i.val) := by
-      ext i j; by_cases hij : i = j
-      · subst hij; simp
-      · simp [hij, Fin.val_ne_of_ne hij]
-    rwa [hdiag_lp] at hlp
+  have hlevel : ∀ n : ℕ,
+      (fun i j : Fin (n + 1) ↦ L' i.val j.val) = (p n).1 ∧
+      (fun i : Fin (n + 1) ↦ d' i.val) = (p n).2.1 ∧
+      (fun i j : Fin (n + 1) ↦ U' i.val j.val) = (p n).2.2 := by
+    intro n
+    have hlp : leadingPrincipal M (n + 1) =
+        leadingPrincipal L' (n + 1) * Matrix.diagonal (fun i : Fin (n + 1) ↦ d' i.val) *
+          leadingPrincipal U' (n + 1) := by
+      have h := congrArg (fun A ↦ leadingPrincipal A (n + 1)) hfac'
+      rwa [leadingPrincipal_infMul_of_upper _ hU'.1 (n + 1),
+        leadingPrincipal_infMul_of_lower hL'.1 _ (n + 1),
+        show leadingPrincipal (infDiag d') (n + 1) =
+            Matrix.diagonal (fun i : Fin (n + 1) ↦ d' i.val)
+          from semiInfTrunc_diagonal d' n] at h
+    have hGB' : (leadingPrincipal M (n + 1)).IsGaussBorel
+        (leadingPrincipal L' (n + 1)) (fun i ↦ d' i.val) (leadingPrincipal U' (n + 1)) := by
+      rw [isGaussBorel_iff]
+      refine ⟨(isUnitLowerTriangular_def _).mpr
+          ⟨fun i j hij ↦ hL'.1 i.val j.val (OrderDual.toDual_lt_toDual.mp hij),
+            fun i ↦ hL'.2 i.val⟩,
+        (isUpperUnitriangular_def _).mpr ⟨fun i j hij ↦ hU'.1 i.val j.val hij, fun i ↦ hU'.2 i.val⟩,
+        fun i ↦ isUnit_iff_ne_zero.mpr (hd' i.val), hlp⟩
+    exact hGB'.unique (hp n)
   ext1
-  · ext i j; exact congr_fun (congr_fun (hlevel (max i j + 1)).1 ⟨i, by omega⟩) ⟨j, by omega⟩
+  · ext i j; exact congrFun (congrFun (hlevel (max i j)).1 ⟨i, by omega⟩) ⟨j, by omega⟩
   · ext1
-    · ext i; exact congr_fun (hlevel (i + 1)).2.1 ⟨i, by omega⟩
-    · ext i j; exact congr_fun (congr_fun (hlevel (max i j + 1)).2.2 ⟨i, by omega⟩) ⟨j, by omega⟩
-
+    · ext i; exact congrFun (hlevel i).2.1 ⟨i, by omega⟩
+    · ext i j; exact congrFun (congrFun (hlevel (max i j)).2.2 ⟨i, by omega⟩) ⟨j, by omega⟩
 /-- Existence and uniqueness of the unitriangular Gauss–Borel decomposition
 `M = L_L⁻¹ * D * U_R⁻¹` whenever every leading principal submatrix of `M` is nonsingular. -/
 theorem existsUnique_unitriangular_gaussBorel {M : ℕ → ℕ → K} (hM : HasGaussBorel M) :
@@ -1096,7 +1153,6 @@ theorem existsUnique_unitriangular_gaussBorel {M : ℕ → ℕ → K} (hM : HasG
     · ext1
       · exact congr_arg (fun p ↦ p.2.1) hinv_eq
       · rw [← h3, infUpperInv_infUpperInv hU'.1 (fun i ↦ by rw [hU'.2]; exact one_ne_zero)]
-
 /-- Existence of the unitriangular Gauss–Borel decomposition `M = L⁻¹ * D * U⁻¹` whenever every
 leading principal submatrix of `M` is nonsingular. -/
 theorem exists_unitriangular_gaussBorel {M : ℕ → ℕ → K} (hM : HasGaussBorel M) :
@@ -1107,7 +1163,6 @@ theorem exists_unitriangular_gaussBorel {M : ℕ → ℕ → K} (hM : HasGaussBo
       M = infMul (infMul (infLowerInv L) (infDiag d)) (infUpperInv U) := by
   obtain ⟨⟨L, d, U⟩, hprops, _⟩ := existsUnique_unitriangular_gaussBorel hM
   exact ⟨L, d, U, hprops⟩
-
 /-- Uniqueness of the unitriangular Gauss–Borel decomposition `M = L⁻¹ * D * U⁻¹`. -/
 theorem unique_unitriangular_gaussBorel {M : ℕ → ℕ → K} (hM : HasGaussBorel M)
     {L₁ L₂ : ℕ → ℕ → K} {d₁ d₂ : ℕ → K} {U₁ U₂ : ℕ → ℕ → K}
@@ -1120,7 +1175,6 @@ theorem unique_unitriangular_gaussBorel {M : ℕ → ℕ → K} (hM : HasGaussBo
   have heq := (huniq ⟨L₁, d₁, U₁⟩ ⟨hL₁, hd₁, hU₁, hM₁⟩).trans
     (huniq ⟨L₂, d₂, U₂⟩ ⟨hL₂, hd₂, hU₂, hM₂⟩).symm
   exact ⟨congr_arg Prod.fst heq, congr_arg (fun p ↦ p.2.1) heq, congr_arg (fun p ↦ p.2.2) heq⟩
-
 /-- Left normalization bridge: absorbs the invertible diagonal `D = infDiag d` into the upper
 triangular factor `U_L = U * D⁻¹` so `M = L⁻¹ * U_L⁻¹` with `U_L` upper triangular with nonzero
 diagonal. -/
@@ -1148,7 +1202,6 @@ theorem gaussBorel_left_normalization {M L U : ℕ → ℕ → K} {d : ℕ → K
   rw [hM, hU_L_inv, ← infMul_assoc_of_row_col_bounded
     (infLowerInv_isInfLowerTriangular L).isInfRowBounded (infDiag d)
     (infUpperInv_isInfUpperTriangular U).isInfColBounded]
-
 /-- Right normalization bridge: absorbs the invertible diagonal `D = infDiag d` into the lower
 triangular factor `L_R = D⁻¹ * L` so `M = L_R⁻¹ * U⁻¹` with `L_R` lower triangular with nonzero
 diagonal. -/
@@ -1175,75 +1228,63 @@ theorem gaussBorel_right_normalization {M L U : ℕ → ℕ → K} {d : ℕ → 
 
 end GaussBorel
 
-/-! ### 5. Shift operators, $(p, q)$-bandedness, and bidiagonal Christoffel steps -/
+/-! ### 6. Shift operators, $(p, q)$-bandedness, and bidiagonal Christoffel steps -/
 
 section ShiftAndBidiagonal
+
+open Finset
 
 variable {R : Type*}
 
 /-- Semi-infinite upper shift matrix `Λ` with `Λ i j = 1` iff `i + 1 = j`. -/
-def infShift [Zero R] [One R] : ℕ → ℕ → R := fun i j ↦ if i + 1 = j then 1 else 0
-
+@[expose] def infShift [Zero R] [One R] : ℕ → ℕ → R := fun i j ↦ if i + 1 = j then 1 else 0
 @[simp] theorem infShift_apply [Zero R] [One R] (i j : ℕ) :
     (infShift : ℕ → ℕ → R) i j = if i + 1 = j then 1 else 0 := rfl
-
 /-- Semi-infinite lower shift matrix `Λᵀ` with `Λᵀ i j = 1` iff `i = j + 1`. -/
-def infShiftTranspose [Zero R] [One R] : ℕ → ℕ → R := fun i j ↦ if i = j + 1 then 1 else 0
-
+@[expose] def infShiftTranspose [Zero R] [One R] : ℕ → ℕ → R :=
+  fun i j ↦ if i = j + 1 then 1 else 0
 @[simp] theorem infShiftTranspose_apply [Zero R] [One R] (i j : ℕ) :
     (infShiftTranspose : ℕ → ℕ → R) i j = if i = j + 1 then 1 else 0 := rfl
-
 /-- The `r`-th power `Λ^r` of the semi-infinite upper shift matrix (`Λ^r i j = 1` iff
 `i + r = j`). -/
-def infShiftPow [Zero R] [One R] (r : ℕ) : ℕ → ℕ → R := fun i j ↦ if i + r = j then 1 else 0
-
+@[expose] def infShiftPow [Zero R] [One R] (r : ℕ) : ℕ → ℕ → R :=
+  fun i j ↦ if i + r = j then 1 else 0
 @[simp] theorem infShiftPow_apply [Zero R] [One R] (r i j : ℕ) :
     (infShiftPow r : ℕ → ℕ → R) i j = if i + r = j then 1 else 0 := rfl
-
 /-- The `r`-th power `(Λᵀ)^r` of the semi-infinite lower shift matrix (`(Λᵀ)^r i j = 1` iff
 `i = j + r`). -/
-def infShiftTransposePow [Zero R] [One R] (r : ℕ) : ℕ → ℕ → R :=
+@[expose] def infShiftTransposePow [Zero R] [One R] (r : ℕ) : ℕ → ℕ → R :=
   fun i j ↦ if i = j + r then 1 else 0
-
 @[simp] theorem infShiftTransposePow_apply [Zero R] [One R] (r i j : ℕ) :
     (infShiftTransposePow r : ℕ → ℕ → R) i j = if i = j + r then 1 else 0 := rfl
-
 @[simp] theorem infShiftPow_zero [Zero R] [One R] :
-    (infShiftPow 0 : ℕ → ℕ → R) = infOne := by ext i j; simp [infShiftPow, infOne]
-
+    (infShiftPow 0 : ℕ → ℕ → R) = infOne := by
+  ext i j; by_cases h : i = j <;> simp [infShiftPow, h]
 @[simp] theorem infShiftTransposePow_zero [Zero R] [One R] :
-    (infShiftTransposePow 0 : ℕ → ℕ → R) = infOne := by ext i j; simp [infShiftTransposePow, infOne]
-
+    (infShiftTransposePow 0 : ℕ → ℕ → R) = infOne := by
+  ext i j; by_cases h : i = j <;> simp [infShiftTransposePow, h]
 @[simp] theorem infShiftPow_one [Zero R] [One R] :
     (infShiftPow 1 : ℕ → ℕ → R) = infShift := rfl
-
 @[simp] theorem infShiftTransposePow_one [Zero R] [One R] :
     (infShiftTransposePow 1 : ℕ → ℕ → R) = infShiftTranspose := rfl
-
 theorem infShift_isInfUpperBidiagonal [Zero R] [One R] :
     IsInfUpperBidiagonal (infShift : ℕ → ℕ → R) :=
   fun i j hij ↦ by simp [infShift, show i + 1 ≠ j by omega]
-
 theorem infShiftTranspose_isInfLowerBidiagonal [Zero R] [One R] :
     IsInfLowerBidiagonal (infShiftTranspose : ℕ → ℕ → R) :=
   fun i j hij ↦ by simp [infShiftTranspose, show i ≠ j + 1 by omega]
-
 theorem infShiftPow_isInfRowBounded [Zero R] [One R] (r : ℕ) :
     IsInfRowBounded (infShiftPow r : ℕ → ℕ → R) :=
   fun i ↦ ⟨i + r + 1, fun k hk ↦ by simp [infShiftPow, show i + r ≠ k by omega]⟩
-
 theorem infShiftPow_isInfColBounded [Zero R] [One R] (r : ℕ) :
     IsInfColBounded (infShiftPow r : ℕ → ℕ → R) :=
   fun j ↦ ⟨j + 1, fun k hk ↦ by simp [infShiftPow, show k + r ≠ j by omega]⟩
-
 theorem infShiftTransposePow_isInfRowBounded [Zero R] [One R] (r : ℕ) :
     IsInfRowBounded (infShiftTransposePow r : ℕ → ℕ → R) :=
   fun i ↦ ⟨i + 1, fun k hk ↦ by simp [infShiftTransposePow, show i ≠ k + r by omega]⟩
-
 theorem infShiftTransposePow_isInfColBounded [Zero R] [One R] (r : ℕ) :
     IsInfColBounded (infShiftTransposePow r : ℕ → ℕ → R) :=
   fun j ↦ ⟨j + r + 1, fun k hk ↦ by simp [infShiftTransposePow, show k ≠ j + r by omega]⟩
-
 /-- Left multiplication by `Λ^r` shifts row indices up by `r`: `(Λ^r * A)_{i, j} = A_{i + r, j}`. -/
 @[simp] theorem infShiftPow_infMul [NonAssocSemiring R] (r : ℕ) (A : ℕ → ℕ → R) (i j : ℕ) :
     infMul (infShiftPow r) A i j = A (i + r) j := by
@@ -1251,11 +1292,9 @@ theorem infShiftTransposePow_isInfColBounded [Zero R] [One R] (r : ℕ) :
     (fun k hk ↦ by simp [infShiftPow, show i + r ≠ k by omega]),
     sum_eq_single_of_mem (i + r) (mem_range.mpr (by omega)) (fun k _ hk ↦ by simp [hk.symm])]
   simp
-
 /-- Left multiplication by `Λ` shifts row indices up by `1`: `(Λ * A)_{i, j} = A_{i + 1, j}`. -/
 @[simp] theorem infShift_infMul [NonAssocSemiring R] (A : ℕ → ℕ → R) (i j : ℕ) :
     infMul infShift A i j = A (i + 1) j := infShiftPow_infMul 1 A i j
-
 /-- Right multiplication by `(Λᵀ)^r` shifts column indices up by `r`:
 `(A * (Λᵀ)^r)_{i, j} = A_{i, j + r}`. -/
 @[simp] theorem infMul_infShiftTransposePow [NonAssocSemiring R] (A : ℕ → ℕ → R) (r i j : ℕ) :
@@ -1264,16 +1303,13 @@ theorem infShiftTransposePow_isInfColBounded [Zero R] [One R] (r : ℕ) :
     (fun k hk ↦ by simp [infShiftTransposePow, show k ≠ j + r by omega]),
     sum_eq_single_of_mem (j + r) (mem_range.mpr (by omega)) (fun k _ hk ↦ by simp [hk])]
   simp
-
 /-- Right multiplication by `Λᵀ` shifts column indices up by `1`:
 `(A * Λᵀ)_{i, j} = A_{i, j + 1}`. -/
 @[simp] theorem infMul_infShiftTranspose [NonAssocSemiring R] (A : ℕ → ℕ → R) (i j : ℕ) :
     infMul A infShiftTranspose i j = A i (j + 1) := infMul_infShiftTransposePow A 1 i j
-
 theorem infShiftPow_succ [NonAssocSemiring R] (r : ℕ) :
     (infShiftPow (r + 1) : ℕ → ℕ → R) = infMul infShift (infShiftPow r) := by
   ext i j; simp only [infShiftPow_apply, infShift_infMul, Nat.add_assoc, Nat.add_comm 1 r]
-
 theorem infShiftTransposePow_succ [NonAssocSemiring R] (r : ℕ) :
     (infShiftTransposePow (r + 1) : ℕ → ℕ → R) =
       infMul infShiftTranspose (infShiftTransposePow r) := by
@@ -1287,7 +1323,6 @@ theorem infShiftTransposePow_succ [NonAssocSemiring R] (r : ℕ) :
       (fun k _ hki ↦ by simp [infShiftTranspose, hki.symm])]
     simp only [infShiftTranspose_apply, ↓reduceIte, one_mul, infShiftTransposePow_apply,
       show i' + 1 = j + (r + 1) ↔ i' = j + r by omega]
-
 /-- If `T` simultaneously factors as `L * Λ^q * L'` (with `L, L'` lower triangular) and
 `U * (Λᵀ)^p * U'` (with `U, U'` upper triangular), then `T` is `(p, q)`-banded. -/
 theorem isInfBanded_of_triangular_conj [Semiring R] {p q : ℕ} {T L L' U U' : ℕ → ℕ → R}
@@ -1308,27 +1343,28 @@ theorem isInfBanded_of_triangular_conj [Semiring R] {p q : ℕ} {T L L' U U' : �
     rw [infMul_eq_sum_range_of_row_bound hrow]
     refine sum_eq_zero fun k hk ↦ ?_
     rw [mem_range] at hk; rw [hL' k j (by omega), mul_zero]
-
 /-- Diagonal conjugation `D⁻¹ * L * D` preserves unit lower bidiagonality when `∀ i, d i ≠ 0`. -/
 theorem IsInfUnitLowerBidiagonal.diag_conj {K : Type*} [DivisionRing K]
     {L : ℕ → ℕ → K} (hL : IsInfUnitLowerBidiagonal L) {d : ℕ → K} (hd : ∀ i, d i ≠ 0) :
     IsInfUnitLowerBidiagonal (infMul (infDiag fun i ↦ (d i)⁻¹) (infMul L (infDiag d))) :=
   ⟨fun i j hij ↦ by simp [hL.1 i j hij], fun i ↦ by simp [hL.2 i, inv_mul_cancel₀ (hd i)]⟩
-
 /-- Diagonal conjugation `D * U * D⁻¹` preserves unit upper bidiagonality when `∀ i, d i ≠ 0`. -/
 theorem IsInfUnitUpperBidiagonal.diag_conj {K : Type*} [DivisionRing K]
     {U : ℕ → ℕ → K} (hU : IsInfUnitUpperBidiagonal U) {d : ℕ → K} (hd : ∀ i, d i ≠ 0) :
     IsInfUnitUpperBidiagonal (infMul (infDiag d) (infMul U (infDiag fun i ↦ (d i)⁻¹))) :=
   ⟨fun i j hij ↦ by simp [hU.1 i j hij], fun i ↦ by simp [hU.2 i, mul_inv_cancel₀ (hd i)]⟩
-
 /-- Lower bidiagonal Christoffel factor `L₁ = L_L * (L_L')⁻¹` from right multiplication by `Λᵀ`. -/
 noncomputable def lowerBidiagStep {K : Type*} [DivisionRing K] (L_L L_L' : ℕ → ℕ → K) :
     ℕ → ℕ → K := infMul L_L (infLowerInv L_L')
-
+/-- Definitional unfolding of `Matrix.lowerBidiagStep`. -/
+theorem lowerBidiagStep_def {K : Type*} [DivisionRing K] (L_L L_L' : ℕ → ℕ → K) :
+    lowerBidiagStep L_L L_L' = infMul L_L (infLowerInv L_L') := by rfl
 /-- Upper bidiagonal Christoffel factor `U₁ = (U_R')⁻¹ * U_R` from left multiplication by `Λ`. -/
 noncomputable def upperBidiagStep {K : Type*} [DivisionRing K] (U_R U_R' : ℕ → ℕ → K) :
     ℕ → ℕ → K := infMul (infUpperInv U_R') U_R
-
+/-- Definitional unfolding of `Matrix.upperBidiagStep`. -/
+theorem upperBidiagStep_def {K : Type*} [DivisionRing K] (U_R U_R' : ℕ → ℕ → K) :
+    upperBidiagStep U_R U_R' = infMul (infUpperInv U_R') U_R := by rfl
 /-- Properties of the lower bidiagonal Christoffel step `L₁ = lowerBidiagStep L_L L_L'` for
 `M * Λᵀ = (L_L')⁻¹ * (U_L')⁻¹` from `M = L_L⁻¹ * U_L⁻¹`. -/
 theorem lowerBidiagStep_props {K : Type*} [Field K] {M L_L L_L' U_L U_L' : ℕ → ℕ → K}
@@ -1356,7 +1392,7 @@ theorem lowerBidiagStep_props {K : Type*} [Field K] {M L_L L_L' U_L U_L' : ℕ �
                 (show IsInfColBounded (infShiftTranspose : ℕ → ℕ → K) from
                   infShiftTransposePow_isInfColBounded 1)]
       _ = infMul L₁ (infUpperInv U_L') := by
-            dsimp only [L₁, lowerBidiagStep]
+            dsimp only [L₁]; rw [lowerBidiagStep_def]
             rw [← hM, hM', ← infMul_assoc_of_row_bounded hLL.1.isInfRowBounded
               hLL'.infLowerInv.1.isInfRowBounded _]
   have hL₁_eq_U : L₁ = infMul (infMul (infUpperInv U_L) infShiftTranspose) U_L' := by
@@ -1376,7 +1412,7 @@ theorem lowerBidiagStep_props {K : Type*} [Field K] {M L_L L_L' U_L U_L' : ℕ �
       ← infLowerInv_infMul hL₁_unit.1 (fun i ↦ by rw [hL₁_unit.2]; exact one_ne_zero),
       infMul_assoc_of_row_bounded hL₁_unit.infLowerInv.1.isInfRowBounded
         hL₁_unit.1.isInfRowBounded L_L']
-    dsimp only [L₁, lowerBidiagStep]
+    dsimp only [L₁]; rw [lowerBidiagStep_def]
     rw [infMul_assoc_of_row_bounded hLL.1.isInfRowBounded hLL'.infLowerInv.1.isInfRowBounded L_L',
       infLowerInv_infMul hLL'.1 (fun i ↦ by rw [hLL'.2]; exact one_ne_zero), infMul_infOne]
   have hsub_U : ∀ n : ℕ, L₁ (n + 1) n = U_L' n n / U_L (n + 1) (n + 1) := by
@@ -1387,13 +1423,12 @@ theorem lowerBidiagStep_props {K : Type*} [Field K] {M L_L L_L' U_L U_L' : ℕ �
         rw [infMul_infShiftTranspose, infUpperInv_of_gt U_L (by omega), zero_mul]),
       infMul_infShiftTranspose, infUpperInv_diag, inv_mul_eq_div]
   have hsub_L : ∀ n : ℕ, L₁ (n + 1) n = L_L (n + 1) n - L_L' (n + 1) n := by
-    intro n; change infMul L_L (infLowerInv L_L') (n + 1) n = _
-    rw [infMul_eq_sum_of_lower hLL.1, sum_range_succ, sum_range_succ,
+    intro n; change lowerBidiagStep L_L L_L' (n + 1) n = _
+    rw [lowerBidiagStep_def, infMul_eq_sum_of_lower hLL.1, sum_range_succ, sum_range_succ,
       sum_eq_zero (fun k hk ↦ by rw [mem_range] at hk; rw [infLowerInv_of_lt L_L' hk, mul_zero]),
       zero_add, infLowerInv_diag, hLL'.2 n, inv_one, mul_one, hLL.2 (n + 1), one_mul,
       hLL'.infLowerInv_subdiag n, sub_eq_add_neg]
   exact ⟨hL₁_bidiag, hU_step, hL_recur, hsub_U, hsub_L⟩
-
 /-- Properties of the upper bidiagonal Christoffel step `U₁ = upperBidiagStep U_R U_R'` for
 `Λ * M = (L_R')⁻¹ * (U_R')⁻¹` from `M = L_R⁻¹ * U_R⁻¹`. -/
 theorem upperBidiagStep_props {K : Type*} [Field K] {M L_R L_R' U_R U_R' : ℕ → ℕ → K}
@@ -1420,7 +1455,7 @@ theorem upperBidiagStep_props {K : Type*} [Field K] {M L_R L_R' U_R U_R' : ℕ �
               (show IsInfRowBounded (infShift : ℕ → ℕ → K) from infShiftPow_isInfRowBounded 1)
               (infLowerInv L_R) hUR.infUpperInv.1.isInfColBounded]
       _ = infMul (infLowerInv L_R') U₁ := by
-            dsimp only [U₁, upperBidiagStep]
+            dsimp only [U₁]; rw [upperBidiagStep_def]
             rw [← hM, hM', infMul_assoc_of_col_bounded _
               hUR'.infUpperInv.1.isInfColBounded hUR.1.isInfColBounded]
   have hU₁_eq_L : U₁ = infMul L_R' (infMul infShift (infLowerInv L_R)) := by
@@ -1439,7 +1474,7 @@ theorem upperBidiagStep_props {K : Type*} [Field K] {M L_R L_R' U_R U_R' : ℕ �
       ← infMul_infUpperInv hU₁_unit.1 (fun i ↦ by rw [hU₁_unit.2]; exact one_ne_zero),
       ← infMul_assoc_of_col_bounded U_R' hU₁_unit.1.isInfColBounded
         hU₁_unit.infUpperInv.1.isInfColBounded]
-    dsimp only [U₁, upperBidiagStep]
+    dsimp only [U₁]; rw [upperBidiagStep_def]
     rw [← infMul_assoc_of_col_bounded U_R' hUR'.infUpperInv.1.isInfColBounded
       hUR.1.isInfColBounded,
       infMul_infUpperInv hUR'.1 (fun i ↦ by rw [hUR'.2]; exact one_ne_zero), infOne_infMul]
@@ -1450,8 +1485,8 @@ theorem upperBidiagStep_props {K : Type*} [Field K] {M L_R L_R' U_R U_R' : ℕ �
         rw [mem_range] at hk; rw [infShift_infMul, infLowerInv_of_lt L_R (by omega), mul_zero]),
       infShift_infMul, infLowerInv_diag, div_eq_mul_inv]
   have hsup_U : ∀ n : ℕ, U₁ n (n + 1) = U_R n (n + 1) - U_R' n (n + 1) := by
-    intro n; change infMul (infUpperInv U_R') U_R n (n + 1) = _
-    rw [infMul_eq_sum_of_upper _ hUR.1, sum_range_succ, sum_range_succ,
+    intro n; change upperBidiagStep U_R U_R' n (n + 1) = _
+    rw [upperBidiagStep_def, infMul_eq_sum_of_upper _ hUR.1, sum_range_succ, sum_range_succ,
       sum_eq_zero (fun k hk ↦ by rw [mem_range] at hk; rw [infUpperInv_of_gt U_R' hk, zero_mul]),
       zero_add, infUpperInv_diag, hUR'.2 n, inv_one, one_mul, hUR.2 (n + 1), mul_one,
       hUR'.infUpperInv_superdiag n, sub_eq_add_neg]

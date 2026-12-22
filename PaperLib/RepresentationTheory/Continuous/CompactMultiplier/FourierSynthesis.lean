@@ -187,7 +187,7 @@ lemma fourierSynthesis_apply {ι : Type*} (models : ι → IrrepModel ℂ G) (S 
     fourierSynthesis models S F x = ∑ i ∈ S, ((models i).dim : ℂ) *
       LinearMap.trace ℂ (EuclideanSpace ℂ (Fin (models i).dim))
         ((models i).rep x ∘L F i).toLinearMap := by
-  rw [fourierSynthesis, ContinuousMap.coe_sum, Finset.sum_apply]; rfl
+  rw [fourierSynthesis, FunLike.coe_sum, Finset.sum_apply]; rfl
 
 omit [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G] in
 private lemma fourierSynthesis_eq_sum_star_matrixCoeff {ι : Type*} (models : ι → IrrepModel ℂ G)
@@ -553,10 +553,10 @@ theorem ae_eq_zero_of_fourierOp_eq_zero {ι : Type*} {models : ι → IrrepModel
   let Φ : C(G, ℂ) →L[ℂ] ℂ := LinearMap.mkContinuous
     { toFun w := ∫ x, f x * w x ∂haarProb G
       map_add' w₁ w₂ := by
-        simp only [ContinuousMap.add_apply, mul_add]
+        simp only [add_apply, mul_add]
         exact integral_add (hint_cont w₁) (hint_cont w₂)
       map_smul' c w := by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, RingHom.id_apply]
+        simp only [smul_apply, smul_eq_mul, RingHom.id_apply]
         rw [show (fun x ↦ f x * (c * w x)) = fun x ↦ c * (f x * w x) by ext; ring,
           integral_const_mul] }
     (∫ x, ‖f x‖ ∂haarProb G) fun w ↦ by
@@ -593,9 +593,9 @@ theorem ae_eq_zero_of_fourierOp_eq_zero {ι : Type*} {models : ι → IrrepModel
             ContRepresentation.matrixCoeff (models i).rep (models i).continuous_rep
               ((models i).basis j) w' := by
         ext x
-        rw [peterWeylFamily_eq_toLp, convolutionCLM_toLp_apply, ContinuousMap.smul_apply,
+        rw [peterWeylFamily_eq_toLp, convolutionCLM_toLp_apply, smul_apply,
           smul_eq_mul, ContRepresentation.matrixCoeff_apply]
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, ContRepresentation.matrixCoeff_apply]
+        simp only [smul_apply, smul_eq_mul, ContRepresentation.matrixCoeff_apply]
         calc ∫ z : G, k z * ((Real.sqrt (models i).dim : ℂ) *
                 ⟪(models i).rep (z⁻¹ * x) ((models i).basis j), (models i).basis l⟫_ℂ) ∂haarProb G
             = ∫ z : G, (Real.sqrt (models i).dim : ℂ) *

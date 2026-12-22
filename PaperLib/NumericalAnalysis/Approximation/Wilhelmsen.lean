@@ -44,6 +44,11 @@ finite positive quadrature subsets within any dense sequence on a topological sp
 * Witnesses: `Quadrature.isTchakaloffSet_endpoints_Icc`,
   `Quadrature.not_exists_pos_rule_two_points_nonkrein`,
   `Quadrature.not_isTchakaloffSet_midpoint_quadratic_Icc`.
+
+## References
+
+* Alvise Sommariva, Marco Vianello, *TetraFreeQ: tetrahedra-free quadrature on polyhedral
+  elements*, arXiv:2211.16620 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,20 +69,20 @@ quadrature rule with `ν ≤ Module.finrank ℝ V` nodes in `S` and strictly pos
 def IsTchakaloffSet (V : Submodule ℝ C(X, ℝ)) (L : V →ₗ[ℝ] ℝ) (S : Set X) : Prop :=
   ∃ (ν : ℕ) (Q : Fin ν → X) (w : Fin ν → ℝ),
     ν ≤ Module.finrank ℝ V ∧ (∀ j, Q j ∈ S) ∧ (∀ j, 0 < w j) ∧
-      ∀ f : V, L f = ∑ j, w j * f.1 (Q j)
+      ∀ f : V, L f = ∑ j, w j * f.val (Q j)
 
 theorem isTchakaloffSet_def (V : Submodule ℝ C(X, ℝ)) (L : V →ₗ[ℝ] ℝ) (S : Set X) :
     IsTchakaloffSet V L S =
       (∃ (ν : ℕ) (Q : Fin ν → X) (w : Fin ν → ℝ),
         ν ≤ Module.finrank ℝ V ∧ (∀ j, Q j ∈ S) ∧ (∀ j, 0 < w j) ∧
-          ∀ f : V, L f = ∑ j, w j * f.1 (Q j)) := rfl
+          ∀ f : V, L f = ∑ j, w j * f.val (Q j)) := rfl
 
 @[simp, grind =]
 theorem isTchakaloffSet_iff {V : Submodule ℝ C(X, ℝ)} {L : V →ₗ[ℝ] ℝ} {S : Set X} :
     IsTchakaloffSet V L S ↔
       ∃ (ν : ℕ) (Q : Fin ν → X) (w : Fin ν → ℝ),
         ν ≤ Module.finrank ℝ V ∧ (∀ j, Q j ∈ S) ∧ (∀ j, 0 < w j) ∧
-          ∀ f : V, L f = ∑ j, w j * f.1 (Q j) := Iff.rfl
+          ∀ f : V, L f = ∑ j, w j * f.val (Q j) := Iff.rfl
 
 /-- Monotonicity of `Quadrature.IsTchakaloffSet` under enlargement of the candidate set `S`. -/
 theorem IsTchakaloffSet.mono {V : Submodule ℝ C(X, ℝ)} {L : V →ₗ[ℝ] ℝ} {S T : Set X}
@@ -90,7 +95,7 @@ theorem IsTchakaloffSet.exists_pos_card_le_of_ne_zero {V : Submodule ℝ C(X, �
     {S : Set X} (hS : IsTchakaloffSet V L S) (hL : ∃ f : V, L f ≠ 0) :
     ∃ (ν : ℕ) (Q : Fin ν → X) (w : Fin ν → ℝ),
       1 ≤ ν ∧ ν ≤ Module.finrank ℝ V ∧ (∀ j, Q j ∈ S) ∧ (∀ j, 0 < w j) ∧
-        ∀ f : V, L f = ∑ j, w j * f.1 (Q j) := by
+        ∀ f : V, L f = ∑ j, w j * f.val (Q j) := by
   rcases hS with ⟨ν, Q, w, hle, hQ, hw, hrep⟩
   refine ⟨ν, Q, w, ?_, hle, hQ, hw, hrep⟩
   by_contra h0
@@ -103,7 +108,7 @@ theorem IsTchakaloffSet.exists_pos_card_le_of_ne_zero {V : Submodule ℝ C(X, �
 `Quadrature.IsExactQuadrature` supported on `S` with `ν ≤ Module.finrank ℝ V` nodes. -/
 theorem IsTchakaloffSet.isExactQuadrature_of_integral [MeasurableSpace X]
     {μ : Measure X} {V : Submodule ℝ C(X, ℝ)} {L : V →ₗ[ℝ] ℝ}
-    (hL : ∀ f : V, L f = ∫ x, f.1 x ∂μ) {S : Set X} (hS : IsTchakaloffSet V L S) :
+    (hL : ∀ f : V, L f = ∫ x, f.val x ∂μ) {S : Set X} (hS : IsTchakaloffSet V L S) :
     ∃ (ν : ℕ) (Q : Fin ν → X) (w : Fin ν → ℝ),
       ν ≤ Module.finrank ℝ V ∧ (∀ j, Q j ∈ S) ∧ (∀ j, 0 < w j) ∧
         IsExactQuadrature μ V Q w := by
@@ -122,14 +127,14 @@ variable {X : Type*} [TopologicalSpace X]
 
 private lemma coe_finset_sum_apply {V : Submodule ℝ C(X, ℝ)} {ι : Type*}
     (s : Finset ι) (c : ι → ℝ) (g : ι → V) (x : X) :
-    (∑ i ∈ s, c i • g i : V).1 x = ∑ i ∈ s, c i * (g i : C(X, ℝ)) x := by
+    (∑ i ∈ s, c i • g i : V).val x = ∑ i ∈ s, c i * (g i : C(X, ℝ)) x := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
   | @insert a s ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    simp only [Submodule.coe_add, Submodule.coe_smul, ContinuousMap.add_apply,
-      ContinuousMap.smul_apply, smul_eq_mul, ih]
+    simp only [Submodule.coe_add, Submodule.coe_smul, add_apply,
+      smul_apply, smul_eq_mul, ih]
 
 /-- **Carathéodory–Tchakaloff discrete compression**: any nonnegative finite quadrature rule
 `(P, u)` representing `L` on a finite-dimensional subspace `V ⊆ C(X, ℝ)` compresses to a
@@ -137,7 +142,7 @@ Tchakaloff set rule supported on `Set.range P` with at most `Module.finrank ℝ 
 strictly positive weights. -/
 theorem exists_tchakaloffSet_of_nonneg_rule {V : Submodule ℝ C(X, ℝ)} [FiniteDimensional ℝ V]
     {L : V →ₗ[ℝ] ℝ} {K : ℕ} (P : Fin K → X) (u : Fin K → ℝ) (hu : ∀ l, 0 ≤ u l)
-    (hrep : ∀ f : V, L f = ∑ l, u l * f.1 (P l)) :
+    (hrep : ∀ f : V, L f = ∑ l, u l * f.val (P l)) :
     IsTchakaloffSet V L (Set.range P) := by
   classical
   set d := Module.finrank ℝ V
@@ -147,20 +152,20 @@ theorem exists_tchakaloffSet_of_nonneg_rule {V : Submodule ℝ C(X, ℝ)} [Finit
   have hx : x ∈ ProperCone.nonnegOrthant (Fin K) := fun l ↦ hu l
   obtain ⟨T, w, _, hcard, hw_pos, hAx⟩ := NNLS.exists_conicCaratheodory A x hx
   let e : Fin (Fintype.card T) ≃ T := (Fintype.equivFin T).symm
-  refine ⟨Fintype.card T, fun j ↦ P (e j).1, fun j ↦ w (e j),
+  refine ⟨Fintype.card T, fun j ↦ P (e j).val, fun j ↦ w (e j),
     by simpa [d, Fintype.card_coe] using hcard,
-    fun j ↦ Set.mem_range_self (e j).1, fun j ↦ hw_pos (e j), fun f ↦ ?_⟩
+    fun j ↦ Set.mem_range_self (e j).val, fun j ↦ hw_pos (e j), fun f ↦ ?_⟩
   have hbasis : ∀ i : Fin d,
-      L (b i) = ∑ j : Fin (Fintype.card T), w (e j) * (b i : C(X, ℝ)) (P (e j).1) :=
+      L (b i) = ∑ j : Fin (Fintype.card T), w (e j) * (b i : C(X, ℝ)) (P (e j).val) :=
     fun i ↦ by
       have hi := congrArg (fun v : EuclideanSpace ℝ (Fin d) ↦ v.ofLp i) hAx
       simp only [Matrix.mulVec, dotProduct, NNLS.reducedMatrix_apply, A, Matrix.of_apply] at hi
       rw [hrep (b i)]
       change ∑ l : Fin K, u l * (b i : C(X, ℝ)) (P l) =
-        ∑ j : Fin (Fintype.card T), w (e j) * (b i : C(X, ℝ)) (P (e j).1)
-      have hsum_T : ∑ j : Fin (Fintype.card T), w (e j) * (b i : C(X, ℝ)) (P (e j).1) =
-          ∑ t : T, (b i : C(X, ℝ)) (P t.1) * w t := by
-        rw [Fintype.sum_equiv e _ (fun t : T ↦ w t * (b i : C(X, ℝ)) (P t.1)) (fun _ ↦ rfl)]
+        ∑ j : Fin (Fintype.card T), w (e j) * (b i : C(X, ℝ)) (P (e j).val)
+      have hsum_T : ∑ j : Fin (Fintype.card T), w (e j) * (b i : C(X, ℝ)) (P (e j).val) =
+          ∑ t : T, (b i : C(X, ℝ)) (P t.val) * w t := by
+        rw [Fintype.sum_equiv e _ (fun t : T ↦ w t * (b i : C(X, ℝ)) (P t.val)) (fun _ ↦ rfl)]
         exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
       rw [hsum_T, hi]
       exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
@@ -169,9 +174,9 @@ theorem exists_tchakaloffSet_of_nonneg_rule {V : Submodule ℝ C(X, ℝ)} [Finit
   simp_rw [map_smul, smul_eq_mul, hbasis, Finset.mul_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hval : f.1 (P (e j).1) = ∑ i : Fin d, b.repr f i * (b i : C(X, ℝ)) (P (e j).1) := by
-    have hv := congrArg (fun g : V ↦ g.1 (P (e j).1)) hf_eq
-    exact hv.trans (coe_finset_sum_apply Finset.univ (b.repr f) b (P (e j).1))
+  have hval : f.val (P (e j).val) = ∑ i : Fin d, b.repr f i * (b i : C(X, ℝ)) (P (e j).val) := by
+    have hv := congrArg (fun g : V ↦ g.val (P (e j).val)) hf_eq
+    exact hv.trans (coe_finset_sum_apply Finset.univ (b.repr f) b (P (e j).val))
   rw [hval, Finset.mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
@@ -230,7 +235,7 @@ private lemma isClosed_conicHull_fin {d K : ℕ} (v : Fin K → EuclideanSpace �
       rw [← Finset.sum_subset (Finset.subset_univ T) (fun l _ hl ↦ by simp [hl])]
       rw [← Finset.sum_coe_sort T
         (fun l ↦ (if hl : l ∈ T then u.ofLp ⟨l, hl⟩ else 0) * (v l).ofLp j)]
-      exact Finset.sum_congr rfl fun t _ ↦ by simp [t.2, mul_comm]
+      exact Finset.sum_congr rfl fun t _ ↦ by simp [t.property, mul_comm]
   rw [heq]
   refine isClosed_biUnion_finset fun T hT ↦ ?_
   have hT_inj : Function.Injective (NNLS.reducedMatrix A T).toEuclideanLin :=
@@ -248,7 +253,7 @@ subspace, `L : V →ₗ[ℝ] ℝ` a linear functional strictly positive on nonze
 in `X`. Then for some `K : ℕ`, the finite prefix `P '' Set.Iio K` (`{P 0, ..., P (K - 1)}`) is a
 Tchakaloff set for `(V, L)`. -/
 theorem exists_tchakaloffSet_of_dense (V : Submodule ℝ C(X, ℝ)) [FiniteDimensional ℝ V]
-    (L : V →ₗ[ℝ] ℝ) (hL_pos : ∀ f : V, (∀ x : X, 0 ≤ f.1 x) → f ≠ 0 → 0 < L f)
+    (L : V →ₗ[ℝ] ℝ) (hL_pos : ∀ f : V, (∀ x : X, 0 ≤ f.val x) → f ≠ 0 → 0 < L f)
     {P : ℕ → X} (hP : DenseRange P) :
     ∃ K : ℕ, IsTchakaloffSet V L (P '' Set.Iio K) := by
   classical
@@ -319,8 +324,8 @@ theorem exists_tchakaloffSet_of_dense (V : Submodule ℝ C(X, ℝ)) [FiniteDimen
       ext j
       have hrepr := congrArg (fun g : V ↦ (b.repr g) j) hf0
       simpa [f, map_sum, map_smul, Finsupp.single_apply] using hrepr
-    have hf_nonneg_dense : ∀ l : ℕ, 0 ≤ f.1 (P l) := fun l ↦ by
-      have hinner : f.1 (P l) = ⟪uStar, φ (P l)⟫ := by
+    have hf_nonneg_dense : ∀ l : ℕ, 0 ≤ f.val (P l) := fun l ↦ by
+      have hinner : f.val (P l) = ⟪uStar, φ (P l)⟫ := by
         rw [coe_finset_sum_apply Finset.univ uStar b (P l)]
         simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, φ]
         exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
@@ -331,10 +336,10 @@ theorem exists_tchakaloffSet_of_dense (V : Submodule ℝ C(X, ℝ)) [FiniteDimen
       filter_upwards [Filter.eventually_ge_atTop (l + 1)] with r hr
       have hlK : l < ψ r := Nat.lt_of_lt_of_le (Nat.lt_succ_self l) (hr.trans (hψ_mono.id_le r))
       exact hu_pos (ψ r) ⟨l, hlK⟩
-    have hf_nonneg : ∀ x : X, 0 ≤ f.1 x := fun x ↦ by
-      have hsub : Set.range P ⊆ {y : X | 0 ≤ f.1 y} := by
+    have hf_nonneg : ∀ x : X, 0 ≤ f.val x := fun x ↦ by
+      have hsub : Set.range P ⊆ {y : X | 0 ≤ f.val y} := by
         rintro _ ⟨l, rfl⟩; exact hf_nonneg_dense l
-      have hcl := closure_minimal hsub (isClosed_le continuous_const f.1.continuous)
+      have hcl := closure_minimal hsub (isClosed_le continuous_const f.val.continuous)
       rw [hP.closure_eq] at hcl
       exact hcl (Set.mem_univ x)
     have hf_L_le : L f ≤ 0 := by
@@ -349,7 +354,7 @@ theorem exists_tchakaloffSet_of_dense (V : Submodule ℝ C(X, ℝ)) [FiniteDimen
         (Filter.Eventually.of_forall fun r ↦ (hu_m (ψ r)).le)
     exact (hL_pos f hf_nonneg hf_ne).not_ge hf_L_le
   obtain ⟨K, c, hc, hmc⟩ := hm_cone
-  have hrep : ∀ f : V, L f = ∑ l : Fin K, c l * f.1 (P l) := fun f ↦ by
+  have hrep : ∀ f : V, L f = ∑ l : Fin K, c l * f.val (P l) := fun f ↦ by
     have hbasis : ∀ j : Fin d, L (b j) = ∑ l : Fin K, c l * (b j : C(X, ℝ)) (P l) := fun j ↦ by
       have hj := congrArg (fun v : EuclideanSpace ℝ (Fin d) ↦ v j) hmc
       simpa [m, φ, Finset.sum_apply, smul_eq_mul] using hj
@@ -358,28 +363,28 @@ theorem exists_tchakaloffSet_of_dense (V : Submodule ℝ C(X, ℝ)) [FiniteDimen
     simp_rw [map_smul, smul_eq_mul, hbasis, Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
-    have hval : f.1 (P l) = ∑ j : Fin d, b.repr f j * (b j : C(X, ℝ)) (P l) := by
-      have hv := congrArg (fun g : V ↦ g.1 (P l)) hf_eq
+    have hval : f.val (P l) = ∑ j : Fin d, b.repr f j * (b j : C(X, ℝ)) (P l) := by
+      have hv := congrArg (fun g : V ↦ g.val (P l)) hf_eq
       exact hv.trans (coe_finset_sum_apply Finset.univ (b.repr f) b (P l))
     rw [hval, Finset.mul_sum]
     exact Finset.sum_congr rfl fun _ _ ↦ by ring
   have hTch := exists_tchakaloffSet_of_nonneg_rule (fun l : Fin K ↦ P l) c hc hrep
   refine ⟨K, hTch.mono ?_⟩
   rintro _ ⟨l, rfl⟩
-  exact ⟨l.1, l.2, rfl⟩
+  exact ⟨l.val, l.isLt, rfl⟩
 
 /-- **Wilhelmsen's Theorem with Strict Krein Condition**: under the hypotheses of
 `Quadrature.exists_tchakaloffSet_of_dense` together with the Krein condition
 `∃ g : V, ∀ x, 0 < g.1 x`, some finite prefix `P '' Set.Iio K` admits a strictly positive exact
 rule of cardinality `1 ≤ ν ≤ Module.finrank ℝ V`. -/
 theorem exists_tchakaloffSet_of_krein (V : Submodule ℝ C(X, ℝ)) [FiniteDimensional ℝ V]
-    (L : V →ₗ[ℝ] ℝ) (hL_pos : ∀ f : V, (∀ x : X, 0 ≤ f.1 x) → f ≠ 0 → 0 < L f)
-    (hkrein : ∃ g : V, ∀ x : X, 0 < g.1 x) [Nonempty X]
+    (L : V →ₗ[ℝ] ℝ) (hL_pos : ∀ f : V, (∀ x : X, 0 ≤ f.val x) → f ≠ 0 → 0 < L f)
+    (hkrein : ∃ g : V, ∀ x : X, 0 < g.val x) [Nonempty X]
     {P : ℕ → X} (hP : DenseRange P) :
     ∃ (K ν : ℕ) (Q : Fin ν → X) (w : Fin ν → ℝ),
       1 ≤ ν ∧ ν ≤ Module.finrank ℝ V ∧
       (∀ j, Q j ∈ P '' Set.Iio K) ∧ (∀ j, 0 < w j) ∧
-      ∀ f : V, L f = ∑ j, w j * f.1 (Q j) := by
+      ∀ f : V, L f = ∑ j, w j * f.val (Q j) := by
   obtain ⟨K, hK⟩ := exists_tchakaloffSet_of_dense V L hL_pos hP
   obtain ⟨g, hg⟩ := hkrein
   have hg_ne : g ≠ 0 := fun h0 ↦ by
@@ -411,36 +416,36 @@ theorem exists_tchakaloffSet_integral [CompactSpace X] [Nonempty X] [MeasurableS
       (∀ j, Q j ∈ P '' Set.Iio K) ∧ (∀ j, 0 < w j) ∧
       IsExactQuadrature μ V Q w := by
   let L : V →ₗ[ℝ] ℝ :=
-    { toFun := fun f ↦ ∫ x, f.1 x ∂μ
+    { toFun := fun f ↦ ∫ x, f.val x ∂μ
       map_add' := fun f g ↦
-        integral_add (integrable_of_continuous_compact_space f.1)
-          (integrable_of_continuous_compact_space g.1)
+        integral_add (integrable_of_continuous_compact_space f.val)
+          (integrable_of_continuous_compact_space g.val)
       map_smul' := fun c f ↦ by
-        simpa using integral_const_mul (μ := μ) c (fun x ↦ f.1 x) }
-  have hL_pos : ∀ f : V, (∀ x : X, 0 ≤ f.1 x) → f ≠ 0 → 0 < L f := fun f hf_nn hf_ne ↦ by
-    obtain ⟨x₀, hx₀⟩ : ∃ x₀ : X, 0 < f.1 x₀ := by
+        simpa using integral_const_mul (μ := μ) c (fun x ↦ f.val x) }
+  have hL_pos : ∀ f : V, (∀ x : X, 0 ≤ f.val x) → f ≠ 0 → 0 < L f := fun f hf_nn hf_ne ↦ by
+    obtain ⟨x₀, hx₀⟩ : ∃ x₀ : X, 0 < f.val x₀ := by
       by_contra hall; push Not at hall
       exact hf_ne (Subtype.ext (by ext x; exact le_antisymm (hall x) (hf_nn x)))
-    let c := f.1 x₀ / 2
+    let c := f.val x₀ / 2
     have hc : 0 < c := half_pos hx₀
-    let U : Set X := {x | c < f.1 x}
-    have hU_open : IsOpen U := isOpen_lt continuous_const f.1.continuous
+    let U : Set X := {x | c < f.val x}
+    have hU_open : IsOpen U := isOpen_lt continuous_const f.val.continuous
     have hU_ne : U.Nonempty := ⟨x₀, by dsimp [U, c]; linarith⟩
     have hμU : 0 < μ.real U := ENNReal.toReal_pos (hU_open.measure_pos μ hU_ne).ne'
       (measure_ne_top μ U)
-    have hf_int : Integrable f.1 μ := integrable_of_continuous_compact_space f.1
+    have hf_int : Integrable f.val μ := integrable_of_continuous_compact_space f.val
     have hminor : Integrable (U.indicator (fun _ ↦ c)) μ :=
       (integrable_const c).indicator hU_open.measurableSet
-    have hle_fn : ∀ x : X, U.indicator (fun _ ↦ c) x ≤ f.1 x := fun x ↦ by
+    have hle_fn : ∀ x : X, U.indicator (fun _ ↦ c) x ≤ f.val x := fun x ↦ by
       by_cases hx : x ∈ U
-      · rw [Set.indicator_of_mem hx]; exact (hx : c < f.1 x).le
+      · rw [Set.indicator_of_mem hx]; exact (hx : c < f.val x).le
       · rw [Set.indicator_of_notMem hx]; exact hf_nn x
-    have hint_le : ∫ x, U.indicator (fun _ ↦ c) x ∂μ ≤ ∫ x, f.1 x ∂μ :=
+    have hint_le : ∫ x, U.indicator (fun _ ↦ c) x ∂μ ≤ ∫ x, f.val x ∂μ :=
       integral_mono hminor hf_int hle_fn
     have hind_eq : ∫ x, U.indicator (fun _ ↦ c) x ∂μ = μ.real U * c := by
       rw [integral_indicator hU_open.measurableSet, setIntegral_const, smul_eq_mul]
     have hpos : 0 < μ.real U * c := mul_pos hμU hc
-    change 0 < ∫ x, f.1 x ∂μ
+    change 0 < ∫ x, f.val x ∂μ
     linarith
   obtain ⟨K, ν, Q, w, h1_le, hle, hQ, hw, hrep⟩ := exists_tchakaloffSet_of_krein V L hL_pos
     ⟨⟨1, h1⟩, fun _ ↦ by simp⟩ hP
@@ -457,7 +462,7 @@ section Witnesses
 private noncomputable abbrev unitIccMeasure : Measure (Set.Icc (0 : ℝ) 1) :=
   Measure.comap Subtype.val volume
 
-private abbrev unitIccCoord : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtype_val⟩
+private abbrev unitIccCoord : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
 
 private lemma integral_unitIcc_eq (f : C(Set.Icc (0 : ℝ) 1, ℝ)) (g : ℝ → ℝ)
     (hfg : ∀ x : Set.Icc (0 : ℝ) 1, f x = g x) :
@@ -470,7 +475,7 @@ private lemma integral_unitIcc_eq (f : C(Set.Icc (0 : ℝ) 1, ℝ)) (g : ℝ →
 
 private lemma isFiniteMeasure_unitIcc : IsFiniteMeasure unitIccMeasure := ⟨by
   rw [unitIccMeasure,
-    MeasurableEmbedding.comap_apply (MeasurableEmbedding.subtype_coe measurableSet_Icc)]
+    MeasurableEmbedding.comap_apply (MeasurableEmbedding.subtypeVal measurableSet_Icc)]
   simp only [Set.image_univ, Subtype.range_coe_subtype]
   change volume (Set.Icc (0 : ℝ) 1) < ⊤
   rw [Real.volume_Icc]
@@ -481,17 +486,17 @@ private lemma isFiniteMeasure_unitIcc : IsFiniteMeasure unitIccMeasure := ⟨by
 trapezoidal weights `(1/2, 1/2)`. -/
 theorem isTchakaloffSet_endpoints_Icc :
     let μ : Measure (Set.Icc (0 : ℝ) 1) := Measure.comap Subtype.val volume
-    let coord : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtype_val⟩
+    let coord : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
     let V : Submodule ℝ C(Set.Icc (0 : ℝ) 1, ℝ) :=
       Submodule.span ℝ {(1 : C(Set.Icc (0 : ℝ) 1, ℝ)), coord}
     let L : V →ₗ[ℝ] ℝ :=
-      { toFun := fun f ↦ ∫ x, f.1 x ∂μ
+      { toFun := fun f ↦ ∫ x, f.val x ∂μ
         map_add' := fun f g ↦ by
           have := isFiniteMeasure_unitIcc
-          exact integral_add (integrable_of_continuous_compact_space f.1)
-            (integrable_of_continuous_compact_space g.1)
+          exact integral_add (integrable_of_continuous_compact_space f.val)
+            (integrable_of_continuous_compact_space g.val)
         map_smul' := fun c f ↦ by
-          simpa using integral_const_mul (μ := μ) c (fun x ↦ f.1 x) }
+          simpa using integral_const_mul (μ := μ) c (fun x ↦ f.val x) }
     IsTchakaloffSet V L
       {(⟨0, by norm_num⟩ : Set.Icc (0 : ℝ) 1), ⟨1, by norm_num⟩} := by
   classical
@@ -501,9 +506,9 @@ theorem isTchakaloffSet_endpoints_Icc :
     intro c hc i
     have h0 := congrArg (fun g : C(Set.Icc (0 : ℝ) 1, ℝ) ↦ g ⟨0, by norm_num⟩) hc
     have h1 := congrArg (fun g : C(Set.Icc (0 : ℝ) 1, ℝ) ↦ g ⟨1, by norm_num⟩) hc
-    simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, ContinuousMap.coe_add,
-      ContinuousMap.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul, ContinuousMap.one_apply,
-      ContinuousMap.zero_apply] at h0 h1
+    simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, FunLike.coe_add,
+      FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul, one_apply,
+      zero_apply] at h0 h1
     dsimp [coord] at h0 h1
     fin_cases i <;> dsimp <;> linarith
   have hdim : 2 ≤ Module.finrank ℝ V := by
@@ -517,9 +522,9 @@ theorem isTchakaloffSet_endpoints_Icc :
   refine ⟨2, ![(⟨0, by norm_num⟩ : Set.Icc (0 : ℝ) 1), ⟨1, by norm_num⟩],
     ![(1 / 2 : ℝ), 1 / 2], hdim, fun j ↦ by fin_cases j <;> simp,
     fun j ↦ by fin_cases j <;> norm_num, fun f ↦ ?_⟩
-  have hspan := f.2
+  have hspan := f.property
   change L f = ∑ j : Fin 2, (![(1 / 2 : ℝ), 1 / 2] j) *
-    f.1 (![(⟨0, by norm_num⟩ : Set.Icc (0 : ℝ) 1), ⟨1, by norm_num⟩] j)
+    f.val (![(⟨0, by norm_num⟩ : Set.Icc (0 : ℝ) 1), ⟨1, by norm_num⟩] j)
   have hq : IsExactQuadrature μ V
       ![(⟨0, by norm_num⟩ : Set.Icc (0 : ℝ) 1), ⟨1, by norm_num⟩] ![(1 / 2 : ℝ), 1 / 2] := by
     have := isFiniteMeasure_unitIcc
@@ -530,7 +535,7 @@ theorem isTchakaloffSet_endpoints_Icc :
     · rw [integral_unitIcc_eq 1 (fun _ ↦ 1) (fun _ ↦ rfl)]; simp [Fin.sum_univ_two]; norm_num
     · rw [integral_unitIcc_eq unitIccCoord (fun t ↦ t) (fun _ ↦ rfl), integral_id]
       simp [Fin.sum_univ_two]; dsimp [coord]; norm_num
-  exact (hq f.1 hspan).symm
+  exact (hq f.val hspan).symm
 
 /-- **Krein-sign sharpness witness**: on the 2-point space `Bool`,
 `V = span {fun b ↦ if b then 1 else -1}` has dimension `1` and contains a nowhere-vanishing
@@ -541,19 +546,19 @@ theorem not_exists_pos_rule_two_points_nonkrein :
     let φ : C(Bool, ℝ) := ⟨fun b ↦ if b then 1 else -1, continuous_of_discreteTopology⟩
     let V : Submodule ℝ C(Bool, ℝ) := Submodule.span ℝ {φ}
     let L : V →ₗ[ℝ] ℝ := 0
-    (∀ f : V, (∀ x : Bool, 0 ≤ f.1 x) → f ≠ 0 → 0 < L f) ∧
+    (∀ f : V, (∀ x : Bool, 0 ≤ f.val x) → f ≠ 0 → 0 < L f) ∧
     (¬ ∃ (ν : ℕ) (Q : Fin ν → Bool) (w : Fin ν → ℝ),
       1 ≤ ν ∧ ν ≤ Module.finrank ℝ V ∧ (∀ j, 0 < w j) ∧
-        ∀ f : V, L f = ∑ j, w j * f.1 (Q j)) := by
+        ∀ f : V, L f = ∑ j, w j * f.val (Q j)) := by
   intro φ V L
   refine ⟨fun f hf_nn hf_ne ↦ by
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp f.2
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp f.property
     have h0 := hf_nn false
     have h1 := hf_nn true
     have hc0 : c = 0 := by
-      have hf_false : f.1 false = -c := by
+      have hf_false : f.val false = -c := by
         simpa [φ] using congrArg (fun g : C(Bool, ℝ) ↦ g false) hc.symm
-      have hf_true : f.1 true = c := by
+      have hf_true : f.val true = c := by
         simpa [φ] using congrArg (fun g : C(Bool, ℝ) ↦ g true) hc.symm
       linarith
     exfalso; apply hf_ne; ext x
@@ -573,19 +578,19 @@ theorem not_exists_pos_rule_two_points_nonkrein :
 `span {1, x, x^2}` under Lebesgue measure on `[0, 1]`. -/
 theorem not_isTchakaloffSet_midpoint_quadratic_Icc :
     let μ : Measure (Set.Icc (0 : ℝ) 1) := Measure.comap Subtype.val volume
-    let coord : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtype_val⟩
+    let coord : C(Set.Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
     let unitSq : C(Set.Icc (0 : ℝ) 1, ℝ) :=
-      ⟨fun x ↦ (x : ℝ) ^ 2, continuous_subtype_val.pow 2⟩
+      ⟨fun x ↦ (x : ℝ) ^ 2, continuous_subtypeVal.pow 2⟩
     let V : Submodule ℝ C(Set.Icc (0 : ℝ) 1, ℝ) :=
       Submodule.span ℝ {(1 : C(Set.Icc (0 : ℝ) 1, ℝ)), coord, unitSq}
     let L : V →ₗ[ℝ] ℝ :=
-      { toFun := fun f ↦ ∫ x, f.1 x ∂μ
+      { toFun := fun f ↦ ∫ x, f.val x ∂μ
         map_add' := fun f g ↦ by
           have := isFiniteMeasure_unitIcc
-          exact integral_add (integrable_of_continuous_compact_space f.1)
-            (integrable_of_continuous_compact_space g.1)
+          exact integral_add (integrable_of_continuous_compact_space f.val)
+            (integrable_of_continuous_compact_space g.val)
         map_smul' := fun c f ↦ by
-          simpa using integral_const_mul (μ := μ) c (fun x ↦ f.1 x) }
+          simpa using integral_const_mul (μ := μ) c (fun x ↦ f.val x) }
     ¬ IsTchakaloffSet V L {(⟨1 / 2, by norm_num⟩ : Set.Icc (0 : ℝ) 1)} := by
   intro μ coord unitSq V L ⟨ν, Q, w, _, hQ, _, hrep⟩
   have h1 := hrep ⟨1, Submodule.subset_span (Set.mem_insert _ _)⟩

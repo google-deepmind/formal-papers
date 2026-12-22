@@ -11,7 +11,7 @@ import Mathlib.Tactic.FinCases
 # Neighborhoods, Biregularity, and Handshake Identities for Tanner Graphs
 
 This module develops the neighborhood, degree, biregularity, and handshake theory of
-`PaperLib.InformationTheory.tannerGraph H` for `H : Matrix C V R` over any type with zero,
+`PaperLib.InformationTheory.tannerGraph H` for `H: Matrix C V R` over any type with zero,
 proved under standard Lean axioms: variable and check neighborhoods
 (`PaperLib.Matrix.tannerVarNeighbors`, `PaperLib.Matrix.tannerChkNeighbors`), identifications
 with `PaperLib.InformationTheory.varTannerEdges`, `PaperLib.InformationTheory.chkTannerEdges`,
@@ -45,17 +45,17 @@ with `PaperLib.InformationTheory.varTannerEdges`, `PaperLib.InformationTheory.ch
   `PaperLib.Matrix.IsTannerBiregular.tannerVarNeighbors_nonempty`,
   `PaperLib.Matrix.IsTannerBiregular.tannerChkNeighbors_nonempty`.
 
-* `\label{sec:tanner-regular}`: module scope and overview.
-* `\label{def:tanner-neighborhoods}`: `PaperLib.Matrix.tannerVarNeighbors`,
+* module scope and overview.
+* `PaperLib.Matrix.tannerVarNeighbors`,
   `PaperLib.Matrix.tannerChkNeighbors`, `PaperLib.Matrix.IsTannerBiregular`.
-* `\label{prop:tanner-neighborhood-identifications}`:
+*
   `PaperLib.Matrix.tannerVarNeighborsEquivVarTannerEdges`,
   `PaperLib.Matrix.tannerChkNeighborsEquivChkTannerEdges`,
   `PaperLib.Matrix.neighborFinset_inl_tannerGraph`,
   `PaperLib.Matrix.neighborFinset_inr_tannerGraph`,
   `PaperLib.Matrix.card_tannerVarNeighbors_eq_degree`,
   `PaperLib.Matrix.card_tannerChkNeighbors_eq_degree`.
-* `\label{thm:tanner-biregular-handshake}`:
+*
   `PaperLib.Matrix.sum_card_tannerVarNeighbors_eq_sum_card_tannerChkNeighbors`,
   `PaperLib.Matrix.sum_card_tannerVarNeighbors_eq_card_tannerEdges`,
   `PaperLib.Matrix.sum_card_tannerChkNeighbors_eq_card_tannerEdges`,
@@ -68,6 +68,8 @@ with `PaperLib.InformationTheory.varTannerEdges`, `PaperLib.InformationTheory.ch
 
 * W. C. Huffman and V. Pless, *Fundamentals of Error-Correcting Codes*,
   Cambridge University Press, 2003, ISBN 978-0-521-78280-7.
+* Salman Habib, Remi Chou, Taejoon Kim, *Sequential Interval Passing for Compressed Sensing*,
+  arXiv:2505.14936 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,16 +139,16 @@ noncomputable def tannerVarNeighborsEquivVarTannerEdges
     [Fintype C] [Fintype V] [DecidableEq V] [DecidableEq R] (H : Matrix C V R) (v : V) :
     tannerVarNeighbors H v ≃ varTannerEdges H v where
   toFun c :=
-    ⟨⟨v, c.1, (mem_tannerVarNeighbors_iff H v c.1).mp c.2⟩,
+    ⟨⟨v, c.val, (mem_tannerVarNeighbors_iff H v c.val).mp c.property⟩,
       (mem_varTannerEdges_iff H v _).mpr rfl⟩
   invFun e :=
-    ⟨e.1.chk, (mem_tannerVarNeighbors_iff H v e.1.chk).mpr <| by
-      have hne := e.1.ne_zero
-      rw [(mem_varTannerEdges_iff H v e.1).mp e.2] at hne
+    ⟨e.val.chk, (mem_tannerVarNeighbors_iff H v e.val.chk).mpr <| by
+      have hne := e.val.ne_zero
+      rw [(mem_varTannerEdges_iff H v e.val).mp e.property] at hne
       exact hne⟩
   left_inv c := Subtype.ext rfl
   right_inv e := Subtype.ext <|
-    TannerEdge.ext ((mem_varTannerEdges_iff H v e.1).mp e.2).symm rfl
+    TannerEdge.ext ((mem_varTannerEdges_iff H v e.val).mp e.property).symm rfl
 
 /-- Forward evaluation of `PaperLib.Matrix.tannerVarNeighborsEquivVarTannerEdges`. -/
 @[simp]
@@ -154,14 +156,14 @@ theorem tannerVarNeighborsEquivVarTannerEdges_apply
     [Fintype C] [Fintype V] [DecidableEq V] [DecidableEq R]
     (H : Matrix C V R) (v : V) (c : tannerVarNeighbors H v) :
     ((tannerVarNeighborsEquivVarTannerEdges H v c : TannerEdge H)) =
-      ⟨v, c.1, (mem_tannerVarNeighbors_iff H v c.1).mp c.2⟩ := by rfl
+      ⟨v, c.val, (mem_tannerVarNeighbors_iff H v c.val).mp c.property⟩ := by rfl
 
 /-- Inverse evaluation of `PaperLib.Matrix.tannerVarNeighborsEquivVarTannerEdges`. -/
 @[simp]
 theorem tannerVarNeighborsEquivVarTannerEdges_symm_apply
     [Fintype C] [Fintype V] [DecidableEq V] [DecidableEq R]
     (H : Matrix C V R) (v : V) (e : varTannerEdges H v) :
-    ((tannerVarNeighborsEquivVarTannerEdges H v).symm e : C) = e.1.chk := by rfl
+    ((tannerVarNeighborsEquivVarTannerEdges H v).symm e : C) = e.val.chk := by rfl
 
 /-- Cardinality of `tannerVarNeighbors H v` equals that of `varTannerEdges H v`. -/
 theorem card_tannerVarNeighbors_eq_card_varTannerEdges
@@ -176,16 +178,16 @@ noncomputable def tannerChkNeighborsEquivChkTannerEdges
     [Fintype C] [Fintype V] [DecidableEq C] [DecidableEq R] (H : Matrix C V R) (c : C) :
     tannerChkNeighbors H c ≃ chkTannerEdges H c where
   toFun v :=
-    ⟨⟨v.1, c, (mem_tannerChkNeighbors_iff H c v.1).mp v.2⟩,
+    ⟨⟨v.val, c, (mem_tannerChkNeighbors_iff H c v.val).mp v.property⟩,
       (mem_chkTannerEdges_iff H c _).mpr rfl⟩
   invFun e :=
-    ⟨e.1.var, (mem_tannerChkNeighbors_iff H c e.1.var).mpr <| by
-      have hne := e.1.ne_zero
-      rw [(mem_chkTannerEdges_iff H c e.1).mp e.2] at hne
+    ⟨e.val.var, (mem_tannerChkNeighbors_iff H c e.val.var).mpr <| by
+      have hne := e.val.ne_zero
+      rw [(mem_chkTannerEdges_iff H c e.val).mp e.property] at hne
       exact hne⟩
   left_inv v := Subtype.ext rfl
   right_inv e := Subtype.ext <|
-    TannerEdge.ext rfl ((mem_chkTannerEdges_iff H c e.1).mp e.2).symm
+    TannerEdge.ext rfl ((mem_chkTannerEdges_iff H c e.val).mp e.property).symm
 
 /-- Forward evaluation of `PaperLib.Matrix.tannerChkNeighborsEquivChkTannerEdges`. -/
 @[simp]
@@ -193,14 +195,14 @@ theorem tannerChkNeighborsEquivChkTannerEdges_apply
     [Fintype C] [Fintype V] [DecidableEq C] [DecidableEq R]
     (H : Matrix C V R) (c : C) (v : tannerChkNeighbors H c) :
     ((tannerChkNeighborsEquivChkTannerEdges H c v : TannerEdge H)) =
-      ⟨v.1, c, (mem_tannerChkNeighbors_iff H c v.1).mp v.2⟩ := by rfl
+      ⟨v.val, c, (mem_tannerChkNeighbors_iff H c v.val).mp v.property⟩ := by rfl
 
 /-- Inverse evaluation of `PaperLib.Matrix.tannerChkNeighborsEquivChkTannerEdges`. -/
 @[simp]
 theorem tannerChkNeighborsEquivChkTannerEdges_symm_apply
     [Fintype C] [Fintype V] [DecidableEq C] [DecidableEq R]
     (H : Matrix C V R) (c : C) (e : chkTannerEdges H c) :
-    ((tannerChkNeighborsEquivChkTannerEdges H c).symm e : V) = e.1.var := by rfl
+    ((tannerChkNeighborsEquivChkTannerEdges H c).symm e : V) = e.val.var := by rfl
 
 /-- Cardinality of `tannerChkNeighbors H c` equals that of `chkTannerEdges H c`. -/
 theorem card_tannerChkNeighbors_eq_card_chkTannerEdges
@@ -250,7 +252,7 @@ theorem sum_card_tannerVarNeighbors_eq_card_tannerEdges
     [Fintype C] [Fintype V] (H : Matrix C V R) [Fintype (TannerEdge H)] :
     ∑ v : V, (tannerVarNeighbors H v).card = Fintype.card (TannerEdge H) := by
   let e : (v : V) × tannerVarNeighbors H v ≃ TannerEdge H :=
-    { toFun p := ⟨p.1, p.2.1, (mem_tannerVarNeighbors_iff H p.1 p.2.1).mp p.2.2⟩
+    { toFun p := ⟨p.1, p.2.val, (mem_tannerVarNeighbors_iff H p.1 p.2.val).mp p.2.property⟩
       invFun t := ⟨t.var, ⟨t.chk, (mem_tannerVarNeighbors_iff H t.var t.chk).mpr t.ne_zero⟩⟩
       left_inv p := by rcases p with ⟨v, ⟨c, hc⟩⟩; rfl
       right_inv t := by cases t; rfl }

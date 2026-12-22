@@ -46,6 +46,8 @@ All results are proved under standard Lean axioms.
   `doi:10.1007/978-3-540-71962-5`.
 - Allen Hatcher, *Algebraic Topology*, Cambridge University Press, 2002,
   ISBN `0-521-79540-0`.
+* Peter Frankl, Janos Pach, *On well-connected sets of strings*, arXiv:2102.10704 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,14 +105,14 @@ private lemma mem_baseFinset_iff {n : ℕ} {X : Fin (n + 1) → Type*}
 
 private lemma injOn_baseFinset {n : ℕ} {X : Fin (n + 1) → Type*} {k : ℕ}
     (A : IndexedJoinSimplex X k) :
-    baseFinset A.1 = ∅ ∨ baseFinset A.1 ∈ TauCeti.indexedJoin (initTypes X) := by
+    baseFinset A.val = ∅ ∨ baseFinset A.val ∈ TauCeti.indexedJoin (initTypes X) := by
   refine mem_indexedJoin_or_eq_empty_iff.mpr fun v hv w hw hfst ↦ ?_
   rw [Finset.mem_coe, mem_baseFinset_iff] at hv hw
   exact liftVertex.injective (A.injOn_fst hv hw (congrArg Fin.castSucc hfst))
 
 private def inclSimplex {n : ℕ} {X : Fin (n + 1) → Type*} {k : ℕ}
     (A' : IndexedJoinSimplex (initTypes X) k) : IndexedJoinSimplex X k :=
-  ⟨A'.1.map liftVertex,
+  ⟨A'.val.map liftVertex,
     by rw [Finset.card_map, A'.card_val],
     mem_indexedJoin_or_eq_empty_iff.mpr fun v hv w hw hfst ↦ by
       simp only [Finset.mem_coe, Finset.mem_map] at hv hw
@@ -119,7 +121,7 @@ private def inclSimplex {n : ℕ} {X : Fin (n + 1) → Type*} {k : ℕ}
 
 private lemma fst_ne_last_of_mem_inclSimplex {n : ℕ} {X : Fin (n + 1) → Type*} {k : ℕ}
     {A' : IndexedJoinSimplex (initTypes X) k} {v : Σ j : Fin (n + 1), X j}
-    (hv : v ∈ (inclSimplex A').1) : v.1 ≠ Fin.last n := by
+    (hv : v ∈ (inclSimplex A').val) : v.1 ≠ Fin.last n := by
   obtain ⟨w, _, rfl⟩ := Finset.mem_map.mp hv
   exact Fin.castSucc_ne_last w.1
 
@@ -129,7 +131,7 @@ private lemma inclSimplex_injective {n : ℕ} {X : Fin (n + 1) → Type*} {k : �
 
 private lemma inclSimplex_subset_inclSimplex_iff {n : ℕ} {X : Fin (n + 1) → Type*} {k m : ℕ}
     {B' : IndexedJoinSimplex (initTypes X) k} {A' : IndexedJoinSimplex (initTypes X) m} :
-    (inclSimplex B').1 ⊆ (inclSimplex A').1 ↔ B'.1 ⊆ A'.1 :=
+    (inclSimplex B').val ⊆ (inclSimplex A').val ↔ B'.val ⊆ A'.val :=
   Finset.map_subset_map
 
 private def coneSimplex {n : ℕ} {X : Fin (n + 1) → Type*} {k : ℕ}
@@ -140,20 +142,20 @@ private def coneSimplex {n : ℕ} {X : Fin (n + 1) → Type*} {k : ℕ}
 private lemma mem_coneSimplex_iff {n : ℕ} {X : Fin (n + 1) → Type*} {k : ℕ}
     {a : X (Fin.last n)} {B' : IndexedJoinSimplex (initTypes X) k}
     {v : Σ j : Fin (n + 1), X j} :
-    v ∈ (coneSimplex a B').1 ↔ v = ⟨Fin.last n, a⟩ ∨ v ∈ (inclSimplex B').1 :=
+    v ∈ (coneSimplex a B').val ↔ v = ⟨Fin.last n, a⟩ ∨ v ∈ (inclSimplex B').val :=
   IndexedJoinSimplex.mem_cons_iff
 
 private lemma eq_of_mem_coneSimplex_last {n : ℕ} {X : Fin (n + 1) → Type*} {k : ℕ}
     {a b : X (Fin.last n)} {B' : IndexedJoinSimplex (initTypes X) k}
-    (h : (⟨Fin.last n, a⟩ : Σ j : Fin (n + 1), X j) ∈ (coneSimplex b B').1) : a = b := by
+    (h : (⟨Fin.last n, a⟩ : Σ j : Fin (n + 1), X j) ∈ (coneSimplex b B').val) : a = b := by
   rcases mem_coneSimplex_iff.mp h with hmk | hincl
   · exact eq_of_heq (Sigma.mk.inj hmk).2
   · exact absurd rfl (fst_ne_last_of_mem_inclSimplex hincl)
 
 private lemma mem_incl_of_mem_cone {n : ℕ} {X : Fin (n + 1) → Type*} {k : ℕ}
     {a : X (Fin.last n)} {B' : IndexedJoinSimplex (initTypes X) k}
-    {v : Σ j : Fin (n + 1), X j} (hv : v ∈ (coneSimplex a B').1) (hlast : v.1 ≠ Fin.last n) :
-    v ∈ (inclSimplex B').1 := by
+    {v : Σ j : Fin (n + 1), X j} (hv : v ∈ (coneSimplex a B').val) (hlast : v.1 ≠ Fin.last n) :
+    v ∈ (inclSimplex B').val := by
   rcases mem_coneSimplex_iff.mp hv with rfl | hv'
   · exact absurd rfl hlast
   · exact hv'
@@ -163,7 +165,7 @@ private lemma inclSimplex_ne_coneSimplex {n : ℕ} {X : Fin (n + 1) → Type*} {
     (B' : IndexedJoinSimplex (initTypes X) k) : inclSimplex A' ≠ coneSimplex a B' := fun heq ↦
   fst_ne_last_of_mem_inclSimplex
     (heq ▸ mem_coneSimplex_iff.mpr (Or.inl rfl) :
-      (⟨Fin.last n, a⟩ : Σ j : Fin (n + 1), X j) ∈ (inclSimplex A').1) rfl
+      (⟨Fin.last n, a⟩ : Σ j : Fin (n + 1), X j) ∈ (inclSimplex A').val) rfl
 
 private lemma coneSimplex_inj {n : ℕ} {X : Fin (n + 1) → Type*} {k : ℕ}
     {a₁ a₂ : X (Fin.last n)} {B₁ B₂ : IndexedJoinSimplex (initTypes X) k}
@@ -177,7 +179,7 @@ private lemma coneSimplex_inj {n : ℕ} {X : Fin (n + 1) → Type*} {k : ℕ}
 
 private lemma inclSimplex_subset_coneSimplex_iff {n : ℕ} {X : Fin (n + 1) → Type*} {k : ℕ}
     {a : X (Fin.last n)} {B' W' : IndexedJoinSimplex (initTypes X) k} :
-    (inclSimplex B').1 ⊆ (coneSimplex a W').1 ↔ B' = W' := by
+    (inclSimplex B').val ⊆ (coneSimplex a W').val ↔ B' = W' := by
   refine ⟨fun hsub ↦ IndexedJoinSimplex.ext (Finset.eq_of_subset_of_card_le
     (inclSimplex_subset_inclSimplex_iff.mp fun v hv ↦
       mem_incl_of_mem_cone (hsub hv) (fst_ne_last_of_mem_inclSimplex hv))
@@ -188,7 +190,7 @@ private lemma inclSimplex_subset_coneSimplex_iff {n : ℕ} {X : Fin (n + 1) → 
 private lemma coneSimplex_subset_coneSimplex_iff {n : ℕ} {X : Fin (n + 1) → Type*} {r : ℕ}
     {a b : X (Fin.last n)} {C' : IndexedJoinSimplex (initTypes X) r}
     {W' : IndexedJoinSimplex (initTypes X) (r + 1)} :
-    (coneSimplex b C').1 ⊆ (coneSimplex a W').1 ↔ b = a ∧ C'.1 ⊆ W'.1 := by
+    (coneSimplex b C').val ⊆ (coneSimplex a W').val ↔ b = a ∧ C'.val ⊆ W'.val := by
   refine ⟨fun hsub ↦ ⟨eq_of_mem_coneSimplex_last (hsub (mem_coneSimplex_iff.mpr (Or.inl rfl))),
     inclSimplex_subset_inclSimplex_iff.mp fun v hv ↦
       mem_incl_of_mem_cone (hsub (mem_coneSimplex_iff.mpr (Or.inr hv)))
@@ -199,9 +201,9 @@ private lemma coneSimplex_subset_coneSimplex_iff {n : ℕ} {X : Fin (n + 1) → 
   · exact mem_coneSimplex_iff.mpr (Or.inr (inclSimplex_subset_inclSimplex_iff.mpr hCW hv'))
 
 private lemma exists_inclSimplex_of_forall_fst_ne_last {n : ℕ} {X : Fin (n + 1) → Type*} {k : ℕ}
-    (A : IndexedJoinSimplex X k) (h : ∀ v ∈ A.1, v.1 ≠ Fin.last n) :
+    (A : IndexedJoinSimplex X k) (h : ∀ v ∈ A.val, v.1 ≠ Fin.last n) :
     ∃ A' : IndexedJoinSimplex (initTypes X) k, A = inclSimplex A' := by
-  have hmap : (baseFinset A.1).map liftVertex = A.1 := by
+  have hmap : (baseFinset A.val).map liftVertex = A.val := by
     ext ⟨j, x⟩
     simp only [Finset.mem_map, mem_baseFinset_iff]
     cases j using Fin.lastCases with
@@ -210,7 +212,7 @@ private lemma exists_inclSimplex_of_forall_fst_ne_last {n : ℕ} {X : Fin (n + 1
         fun hmem ↦ absurd rfl (h ⟨Fin.last n, x⟩ hmem)⟩
     | cast i =>
       exact ⟨fun ⟨_, hw, heq⟩ ↦ heq ▸ hw, fun hmem ↦ ⟨⟨i, x⟩, hmem, rfl⟩⟩
-  refine ⟨⟨baseFinset A.1, ?_, injOn_baseFinset A⟩, IndexedJoinSimplex.ext hmap.symm⟩
+  refine ⟨⟨baseFinset A.val, ?_, injOn_baseFinset A⟩, IndexedJoinSimplex.ext hmap.symm⟩
   rw [← Finset.card_map liftVertex, hmap, A.card_val]
 
 private noncomputable def simplexDecompEquiv {n : ℕ} (X : Fin (n + 1) → Type*) (k : ℕ) :
@@ -226,12 +228,12 @@ private noncomputable def simplexDecompEquiv {n : ℕ} (X : Fin (n + 1) → Type
     · obtain ⟨rfl, rfl⟩ := coneSimplex_inj heq
       rfl
   · intro A
-    by_cases hex : ∃ v ∈ A.1, v.1 = Fin.last n
+    by_cases hex : ∃ v ∈ A.val, v.1 = Fin.last n
     · obtain ⟨⟨j, a⟩, hmem, hj⟩ := hex
       cases j using Fin.lastCases with
       | cast i => exact absurd hj (Fin.castSucc_ne_last i)
       | last =>
-        have herase : (baseFinset A.1).map liftVertex = A.1.erase ⟨Fin.last n, a⟩ := by
+        have herase : (baseFinset A.val).map liftVertex = A.val.erase ⟨Fin.last n, a⟩ := by
           ext ⟨j', x⟩
           simp only [Finset.mem_map, mem_baseFinset_iff, Finset.mem_erase, ne_eq]
           cases j' using Fin.lastCases with
@@ -242,17 +244,17 @@ private noncomputable def simplexDecompEquiv {n : ℕ} (X : Fin (n + 1) → Type
             exact ⟨fun ⟨_, hw, heq⟩ ↦ ⟨fun hmk ↦ Fin.castSucc_ne_last i (Sigma.mk.inj hmk).1,
                 heq ▸ hw⟩,
               fun ⟨_, hx_mem⟩ ↦ ⟨⟨i, x⟩, hx_mem, rfl⟩⟩
-        have hcard : (baseFinset A.1).card = k := by
+        have hcard : (baseFinset A.val).card = k := by
           have hc := congrArg Finset.card herase
           rw [Finset.card_map, Finset.card_erase_of_mem hmem, A.card_val] at hc
           omega
         let B' : IndexedJoinSimplex (initTypes X) k :=
-          ⟨baseFinset A.1, hcard, injOn_baseFinset A⟩
+          ⟨baseFinset A.val, hcard, injOn_baseFinset A⟩
         refine ⟨Sum.inr (a, B'), IndexedJoinSimplex.ext ?_⟩
         ext v
-        change v ∈ (coneSimplex a B').1 ↔ v ∈ A.1
+        change v ∈ (coneSimplex a B').val ↔ v ∈ A.val
         rw [mem_coneSimplex_iff]
-        change v = ⟨Fin.last n, a⟩ ∨ v ∈ (baseFinset A.1).map liftVertex ↔ v ∈ A.1
+        change v = ⟨Fin.last n, a⟩ ∨ v ∈ (baseFinset A.val).map liftVertex ↔ v ∈ A.val
         rw [herase, Finset.mem_erase]
         by_cases hva : v = ⟨Fin.last n, a⟩
         · subst hva; exact ⟨fun _ ↦ hmem, fun _ ↦ Or.inl rfl⟩
@@ -293,10 +295,11 @@ private lemma inclChain_basisVec {n : ℕ} {X : Fin (n + 1) → Type*} {k : ℕ}
 private lemma inclChain_apply_inclSimplex {n : ℕ} {X : Fin (n + 1) → Type*} {k : ℕ}
     (u : IndexedJoinChain (initTypes X) k) (B' : IndexedJoinSimplex (initTypes X) k) :
     inclChain u (inclSimplex B') = u B' := by
-  suffices (Finsupp.lapply (R := ZMod 2) (inclSimplex B')).comp inclChain =
-      Finsupp.lapply (R := ZMod 2) B' from LinearMap.congr_fun this u
+  suffices (FunLike.evalLinearMap (ZMod 2) _ (inclSimplex B')).comp inclChain =
+      FunLike.evalLinearMap (ZMod 2) (IndexedJoinChain (initTypes X) k) B' from
+    LinearMap.congr_fun this u
   refine indexedJoinChain_hom_ext fun A' ↦ ?_
-  simp only [LinearMap.comp_apply, inclChain_basisVec, Finsupp.lapply_apply]
+  simp only [LinearMap.comp_apply, inclChain_basisVec, FunLike.evalLinearMap_apply]
   by_cases h : A' = B'
   · subst h; rw [indexedJoinBasisVec_apply_self, indexedJoinBasisVec_apply_self]
   · rw [indexedJoinBasisVec_apply_of_ne (inclSimplex_injective.ne h),
@@ -306,9 +309,10 @@ private lemma inclChain_apply_of_notMem_range {n : ℕ} {X : Fin (n + 1) → Typ
     (u : IndexedJoinChain (initTypes X) k) {B : IndexedJoinSimplex X k}
     (hB : ∀ B' : IndexedJoinSimplex (initTypes X) k, inclSimplex B' ≠ B) :
     inclChain u B = 0 := by
-  suffices (Finsupp.lapply (R := ZMod 2) B).comp inclChain = 0 from LinearMap.congr_fun this u
+  suffices (FunLike.evalLinearMap (ZMod 2) _ B).comp inclChain = 0 from LinearMap.congr_fun this u
   refine indexedJoinChain_hom_ext fun A' ↦ ?_
-  simp only [LinearMap.comp_apply, inclChain_basisVec, Finsupp.lapply_apply, LinearMap.zero_apply]
+  simp only [LinearMap.comp_apply, inclChain_basisVec, FunLike.evalLinearMap_apply,
+    LinearMap.zero_apply]
   exact indexedJoinBasisVec_apply_of_ne (hB A')
 
 private lemma inclChain_injective {n : ℕ} {X : Fin (n + 1) → Type*} {k : ℕ} :
@@ -329,20 +333,22 @@ private lemma coneLast_apply_inclSimplex {n : ℕ} {X : Fin (n + 1) → Type*} {
     (a : X (Fin.last n)) (u : IndexedJoinChain (initTypes X) k)
     (B' : IndexedJoinSimplex (initTypes X) (k + 1)) :
     coneLast a u (inclSimplex B') = 0 := by
-  suffices (Finsupp.lapply (R := ZMod 2) (inclSimplex B')).comp (coneLast a) = 0 from
+  suffices (FunLike.evalLinearMap (ZMod 2) _ (inclSimplex B')).comp (coneLast a) = 0 from
     LinearMap.congr_fun this u
   refine indexedJoinChain_hom_ext fun C' ↦ ?_
-  simp only [LinearMap.comp_apply, coneLast_basisVec, Finsupp.lapply_apply, LinearMap.zero_apply]
+  simp only [LinearMap.comp_apply, coneLast_basisVec, FunLike.evalLinearMap_apply,
+    LinearMap.zero_apply]
   exact indexedJoinBasisVec_apply_of_ne (inclSimplex_ne_coneSimplex B' a C').symm
 
 private lemma coneLast_apply_coneSimplex_same {n : ℕ} {X : Fin (n + 1) → Type*} {k : ℕ}
     (a : X (Fin.last n)) (u : IndexedJoinChain (initTypes X) k)
     (C' : IndexedJoinSimplex (initTypes X) k) :
     coneLast a u (coneSimplex a C') = u C' := by
-  suffices (Finsupp.lapply (R := ZMod 2) (coneSimplex a C')).comp (coneLast a) =
-      Finsupp.lapply (R := ZMod 2) C' from LinearMap.congr_fun this u
+  suffices (FunLike.evalLinearMap (ZMod 2) _ (coneSimplex a C')).comp (coneLast a) =
+      FunLike.evalLinearMap (ZMod 2) (IndexedJoinChain (initTypes X) k) C' from
+    LinearMap.congr_fun this u
   refine indexedJoinChain_hom_ext fun D' ↦ ?_
-  simp only [LinearMap.comp_apply, coneLast_basisVec, Finsupp.lapply_apply]
+  simp only [LinearMap.comp_apply, coneLast_basisVec, FunLike.evalLinearMap_apply]
   by_cases h : D' = C'
   · subst h; rw [indexedJoinBasisVec_apply_self, indexedJoinBasisVec_apply_self]
   · rw [indexedJoinBasisVec_apply_of_ne (fun hc ↦ h (coneSimplex_inj hc).2),
@@ -352,10 +358,11 @@ private lemma coneLast_apply_coneSimplex_of_ne {n : ℕ} {X : Fin (n + 1) → Ty
     {a b : X (Fin.last n)} (hab : a ≠ b) (u : IndexedJoinChain (initTypes X) k)
     (C' : IndexedJoinSimplex (initTypes X) k) :
     coneLast a u (coneSimplex b C') = 0 := by
-  suffices (Finsupp.lapply (R := ZMod 2) (coneSimplex b C')).comp (coneLast a) = 0 from
+  suffices (FunLike.evalLinearMap (ZMod 2) _ (coneSimplex b C')).comp (coneLast a) = 0 from
     LinearMap.congr_fun this u
   refine indexedJoinChain_hom_ext fun D' ↦ ?_
-  simp only [LinearMap.comp_apply, coneLast_basisVec, Finsupp.lapply_apply, LinearMap.zero_apply]
+  simp only [LinearMap.comp_apply, coneLast_basisVec, FunLike.evalLinearMap_apply,
+    LinearMap.zero_apply]
   exact indexedJoinBasisVec_apply_of_ne fun hc ↦ hab (coneSimplex_inj hc).1
 
 private noncomputable def coeffNoLast {n : ℕ} {X : Fin (n + 1) → Type*} {k : ℕ} :
@@ -422,14 +429,14 @@ private lemma indexedJoinBoundary_succ_inclChain {n : ℕ} {X : Fin (n + 1) → 
   by_cases hex : ∃ B' : IndexedJoinSimplex (initTypes X) k, B = inclSimplex B'
   · obtain ⟨B', rfl⟩ := hex
     rw [inclChain_apply_inclSimplex]
-    by_cases hsub : B'.1 ⊆ A'.1
+    by_cases hsub : B'.val ⊆ A'.val
     · rw [indexedJoinBoundary_succ_basisVec_apply_of_subset
         (inclSimplex_subset_inclSimplex_iff.mpr hsub),
         indexedJoinBoundary_succ_basisVec_apply_of_subset hsub]
     · rw [indexedJoinBoundary_succ_basisVec_apply_of_not_subset
         (mt inclSimplex_subset_inclSimplex_iff.mp hsub),
         indexedJoinBoundary_succ_basisVec_apply_of_not_subset hsub]
-  · have hnot_sub : ¬ B.1 ⊆ (inclSimplex A').1 := fun hsub ↦
+  · have hnot_sub : ¬ B.val ⊆ (inclSimplex A').val := fun hsub ↦
       hex (exists_inclSimplex_of_forall_fst_ne_last B
         fun v hv ↦ fst_ne_last_of_mem_inclSimplex (hsub hv))
     rw [indexedJoinBoundary_succ_basisVec_apply_of_not_subset hnot_sub,
@@ -453,7 +460,7 @@ private lemma indexedJoinBoundary_succ_succ_coneLast {n : ℕ} {X : Fin (n + 1) 
       inclChain + (coneLast a).comp (indexedJoinBoundary (initTypes X) (r + 1)) from
     LinearMap.congr_fun this w
   refine indexedJoinChain_hom_ext fun W' ↦ Finsupp.ext fun B ↦ ?_
-  simp only [LinearMap.comp_apply, LinearMap.add_apply, Finsupp.coe_add, Pi.add_apply,
+  simp only [LinearMap.comp_apply, LinearMap.add_apply, FunLike.coe_add, Pi.add_apply,
     coneLast_basisVec]
   obtain ⟨B₀ | ⟨b, C'⟩, rfl⟩ := (simplexDecompEquiv X r).surjective B
   · change indexedJoinBoundary X (r + 2) (indexedJoinBasisVec (coneSimplex a W'))
@@ -478,7 +485,7 @@ private lemma indexedJoinBoundary_succ_succ_coneLast {n : ℕ} {X : Fin (n + 1) 
     by_cases hba : b = a
     · subst hba
       rw [coneLast_apply_coneSimplex_same]
-      by_cases hCW : C'.1 ⊆ W'.1
+      by_cases hCW : C'.val ⊆ W'.val
       · rw [indexedJoinBoundary_succ_basisVec_apply_of_subset
           (coneSimplex_subset_coneSimplex_iff.mpr ⟨rfl, hCW⟩),
           indexedJoinBoundary_succ_basisVec_apply_of_subset hCW]
@@ -503,7 +510,7 @@ private lemma surjective_indexedJoinBoundary_one {n : ℕ} (X : Fin (n + 1) → 
     exact indexedJoinBoundary_succ_basisVec_apply_of_subset (by simp)
   intro z
   refine ⟨z default • indexedJoinBasisVec A₁, Finsupp.ext fun B ↦ ?_⟩
-  rw [map_smul, hbd₁, Unique.eq_default B, Finsupp.smul_apply, smul_eq_mul,
+  rw [map_smul, hbd₁, Unique.eq_default B, smul_apply, smul_eq_mul,
     indexedJoinBasisVec_apply_self, mul_one]
 
 private lemma ker_decomp_of_mem_ker {n ℓ : ℕ} {X : Fin (n + 1) → Type*}
@@ -554,9 +561,9 @@ private lemma ker_decomp_of_mem_ker {n ℓ : ℕ} {X : Fin (n + 1) → Type*}
         ∀ a : X (Fin.last n), indexedJoinBoundary (initTypes X) (r + 1) (u a) = 0 := by
       intro a
       by_cases ha : a ∈ u.support
-      · have heval := congrArg (Finsupp.lapply (R := ZMod 2) a) hcoeff_at
+      · have heval := congrArg (FunLike.evalLinearMap (ZMod 2) _ a) hcoeff_at
         rw [map_sum, map_zero] at heval
-        simp only [Finsupp.lapply_apply] at heval
+        simp only [FunLike.evalLinearMap_apply] at heval
         rwa [Finset.sum_eq_single a
           (fun b _ hba ↦ Finsupp.single_eq_of_ne (Ne.symm hba))
           (fun hnot ↦ absurd ha hnot), Finsupp.single_eq_same] at heval

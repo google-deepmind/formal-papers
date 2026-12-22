@@ -50,6 +50,12 @@ sparse-discrepancy argument under standard Lean axioms.
   sparse symmetric Bernoulli random matrices.
 * `Matrix.exists_nontrivial_sparseBernoulliNorm_witness`: concrete non-vacuity witness on a
   `Fin 2` Bernoulli upper-triangle product space.
+
+## References
+
+* Peng Wang, Huikang Liu, Zirui Zhou, Anthony Man-Cho So, *Optimal Non-Convex Exact Recovery in
+  Stochastic Block Model via Projected Power Method*, arXiv:2106.05644 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -216,13 +222,13 @@ private lemma lightNet_exp_bound {n : ℕ} (hn : 2 ≤ n) {r : ℝ} (hr : 0 ≤ 
     linarith [show (n : ℝ) * (Real.log 9 + r + 5) =
       (n : ℝ) * Real.log 9 + (n : ℝ) * r + 5 * n by ring]
   have h9_eq : (9 : ℝ) ^ n = Real.exp ((n : ℝ) * Real.log 9) := by
-    rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
+    rw [exp_natCast_mul, Real.exp_log (by norm_num)]
   have hexp_neg8 : 2 * Real.exp (-8) ≤ 1 / 4 := by
     have he2 : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
     have he8 : (256 : ℝ) ≤ Real.exp 8 := by
       calc (256 : ℝ) = (2 : ℝ) ^ (8 : ℕ) := by norm_num
         _ ≤ (Real.exp 1) ^ (8 : ℕ) := pow_le_pow_left₀ (by norm_num) he2 8
-        _ = Real.exp 8 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 8 := by rw [← exp_natCast_mul]; norm_num
     rw [Real.exp_neg]
     linarith [inv_anti₀ (by positivity : (0 : ℝ) < 256) he8]
   calc 2 * (9 : ℝ) ^ n * Real.exp (-(n : ℝ) * L ^ 2 / (4 + 4 * L / 3))
@@ -283,7 +289,7 @@ private lemma edgeDisc_exp_bound {n : ℕ} (hn : 2 ≤ n) {r : ℝ} (hr : 0 ≤ 
     have he2 : (4 : ℝ) ≤ Real.exp 2 := by
       calc (4 : ℝ) = (2 : ℝ) ^ (2 : ℕ) := by norm_num
         _ ≤ (Real.exp 1) ^ (2 : ℕ) := pow_le_pow_left₀ (by norm_num) he1 2
-        _ = Real.exp 2 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 2 := by rw [← exp_natCast_mul]; norm_num
     have hle2 : Real.exp (-(r + 2)) ≤ Real.exp (-2) := Real.exp_le_exp.mpr (by linarith)
     refine hle2.trans ?_
     rw [Real.exp_neg, show (1 / 4 : ℝ) = (4 : ℝ)⁻¹ by norm_num]
@@ -376,11 +382,11 @@ is symmetric and its upper-triangular entries are mutually independent. -/
 theorem iIndepFun_row_of_symm {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {n : ℕ}
     {A : Ω → Matrix (Fin n) (Fin n) ℝ} (hSymm : ∀ ω, (A ω).IsSymm)
     (hIndep : ProbabilityTheory.iIndepFun
-      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.1.1 u.1.2) μ)
+      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.val.1 u.val.2) μ)
     (i : Fin n) :
     ProbabilityTheory.iIndepFun (fun j ω ↦ A ω i j) μ := by
   have hpre := hIndep.precomp (symUpperPair_injective i)
-  have heq : (fun (j : Fin n) (ω : Ω) ↦ A ω (symUpperPair i j).1.1 (symUpperPair i j).1.2) =
+  have heq : (fun (j : Fin n) (ω : Ω) ↦ A ω (symUpperPair i j).val.1 (symUpperPair i j).val.2) =
       fun j ω ↦ A ω i j := by
     ext j ω
     by_cases h : i ≤ j
@@ -392,21 +398,21 @@ theorem iIndepFun_row_of_symm {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω
 /-- Halved upper-triangle weight `halfWeight S T u ∈ {0, 1/2, 1}` representing the bipartite
 indicator of `S × T` summed over `{u : Fin n × Fin n // u.1 ≤ u.2}`. -/
 def halfWeight {n : ℕ} (S T : Finset (Fin n)) (u : {u : Fin n × Fin n // u.1 ≤ u.2}) : ℝ :=
-  if u.1.1 = u.1.2 then
-    (if u.1.1 ∈ S ∧ u.1.2 ∈ T then (1 / 2 : ℝ) else 0)
+  if u.val.1 = u.val.2 then
+    (if u.val.1 ∈ S ∧ u.val.2 ∈ T then (1 / 2 : ℝ) else 0)
   else
-    (if u.1.1 ∈ S ∧ u.1.2 ∈ T then (1 / 2 : ℝ) else 0) +
-      (if u.1.2 ∈ S ∧ u.1.1 ∈ T then (1 / 2 : ℝ) else 0)
+    (if u.val.1 ∈ S ∧ u.val.2 ∈ T then (1 / 2 : ℝ) else 0) +
+      (if u.val.2 ∈ S ∧ u.val.1 ∈ T then (1 / 2 : ℝ) else 0)
 
 /-- Definitional expansion of `Matrix.halfWeight`. -/
 theorem halfWeight_def {n : ℕ} (S T : Finset (Fin n))
     (u : {u : Fin n × Fin n // u.1 ≤ u.2}) :
     halfWeight S T u =
-      if u.1.1 = u.1.2 then
-        (if u.1.1 ∈ S ∧ u.1.2 ∈ T then (1 / 2 : ℝ) else 0)
+      if u.val.1 = u.val.2 then
+        (if u.val.1 ∈ S ∧ u.val.2 ∈ T then (1 / 2 : ℝ) else 0)
       else
-        (if u.1.1 ∈ S ∧ u.1.2 ∈ T then (1 / 2 : ℝ) else 0) +
-          (if u.1.2 ∈ S ∧ u.1.1 ∈ T then (1 / 2 : ℝ) else 0) := by rfl
+        (if u.val.1 ∈ S ∧ u.val.2 ∈ T then (1 / 2 : ℝ) else 0) +
+          (if u.val.2 ∈ S ∧ u.val.1 ∈ T then (1 / 2 : ℝ) else 0) := by rfl
 
 /-- Nonnegativity of `Matrix.halfWeight`. -/
 theorem halfWeight_nonneg {n : ℕ} (S T : Finset (Fin n))
@@ -438,12 +444,12 @@ theorem halfWeight_empty_right {n : ℕ} (S : Finset (Fin n))
 private lemma sum_upperTri_split {n : ℕ} (f : {u : Fin n × Fin n // u.1 ≤ u.2} → ℝ) :
     ∑ u : {u : Fin n × Fin n // u.1 ≤ u.2}, f u =
       ∑ i : Fin n, f ⟨(i, i), le_rfl⟩ +
-        ∑ p : {p : Fin n × Fin n // p.1 < p.2}, f ⟨p.1, p.2.le⟩ := by
+        ∑ p : {p : Fin n × Fin n // p.1 < p.2}, f ⟨p.val, p.property.le⟩ := by
   classical
   let e : (Fin n ⊕ {p : Fin n × Fin n // p.1 < p.2}) ≃ {u : Fin n × Fin n // u.1 ≤ u.2} :=
-    { toFun := Sum.elim (fun i ↦ ⟨(i, i), le_rfl⟩) (fun p ↦ ⟨p.1, p.2.le⟩)
-      invFun := fun u ↦ if h : u.1.1 = u.1.2 then Sum.inl u.1.1 else
-        Sum.inr ⟨u.1, lt_of_le_of_ne u.2 h⟩
+    { toFun := Sum.elim (fun i ↦ ⟨(i, i), le_rfl⟩) (fun p ↦ ⟨p.val, p.property.le⟩)
+      invFun := fun u ↦ if h : u.val.1 = u.val.2 then Sum.inl u.val.1 else
+        Sum.inr ⟨u.val, lt_of_le_of_ne u.property h⟩
       left_inv := by
         rintro (i | ⟨⟨a, b⟩, hab⟩)
         · simp
@@ -457,11 +463,11 @@ private lemma sum_upperTri_split {n : ℕ} (f : {u : Fin n × Fin n // u.1 ≤ u
 private lemma sum_prod_split {n : ℕ} (g : Fin n × Fin n → ℝ) :
     ∑ p : Fin n × Fin n, g p =
       ∑ i : Fin n, g (i, i) +
-        ∑ p : {p : Fin n × Fin n // p.1 < p.2}, (g p.1 + g p.1.swap) := by
+        ∑ p : {p : Fin n × Fin n // p.1 < p.2}, (g p.val + g p.val.swap) := by
   classical
   let e : (Fin n ⊕ ({p : Fin n × Fin n // p.1 < p.2} ⊕ {p : Fin n × Fin n // p.1 < p.2})) ≃
       Fin n × Fin n :=
-    { toFun := Sum.elim (fun i ↦ (i, i)) (Sum.elim (fun p ↦ p.1) (fun p ↦ p.1.swap))
+    { toFun := Sum.elim (fun i ↦ (i, i)) (Sum.elim (fun p ↦ p.val) (fun p ↦ p.val.swap))
       invFun := fun p ↦ if h1 : p.1 = p.2 then Sum.inl p.1 else
         if h2 : p.1 < p.2 then Sum.inr (Sum.inl ⟨p, h2⟩) else
           Sum.inr (Sum.inr ⟨p.swap, lt_of_le_of_ne (le_of_not_gt h2) (Ne.symm h1)⟩)
@@ -484,7 +490,7 @@ subsets `S, T ⊆ Fin n`, `∑ i ∈ S, ∑ j ∈ T, M i j = 2 * ∑ u, halfWeig
 theorem sum_submatrix_eq_two_mul_sum_halfWeight {n : ℕ} {M : Matrix (Fin n) (Fin n) ℝ}
     (hM : M.IsSymm) (S T : Finset (Fin n)) :
     ∑ i ∈ S, ∑ j ∈ T, M i j =
-      2 * ∑ u : {u : Fin n × Fin n // u.1 ≤ u.2}, halfWeight S T u * M u.1.1 u.1.2 := by
+      2 * ∑ u : {u : Fin n × Fin n // u.1 ≤ u.2}, halfWeight S T u * M u.val.1 u.val.2 := by
   classical
   have hLHS : ∑ i ∈ S, ∑ j ∈ T, M i j =
       ∑ p : Fin n × Fin n, if p.1 ∈ S ∧ p.2 ∈ T then M p.1 p.2 else 0 := by
@@ -517,17 +523,17 @@ theorem sum_submatrix_eq_two_mul_sum_halfWeight {n : ℕ} {M : Matrix (Fin n) (F
 `Finset.univ \ heavyPairs y d`. -/
 def lightWeight {n : ℕ} (y : EuclideanSpace ℝ (Fin n)) (d : ℝ)
     (u : {u : Fin n × Fin n // u.1 ≤ u.2}) : ℝ :=
-  if u.1 ∈ heavyPairs y d then 0
-  else if u.1.1 = u.1.2 then y.ofLp u.1.1 * y.ofLp u.1.2
-  else 2 * y.ofLp u.1.1 * y.ofLp u.1.2
+  if u.val ∈ heavyPairs y d then 0
+  else if u.val.1 = u.val.2 then y.ofLp u.val.1 * y.ofLp u.val.2
+  else 2 * y.ofLp u.val.1 * y.ofLp u.val.2
 
 /-- Definitional expansion of `Matrix.lightWeight`. -/
 theorem lightWeight_def {n : ℕ} (y : EuclideanSpace ℝ (Fin n)) (d : ℝ)
     (u : {u : Fin n × Fin n // u.1 ≤ u.2}) :
     lightWeight y d u =
-      if u.1 ∈ heavyPairs y d then 0
-      else if u.1.1 = u.1.2 then y.ofLp u.1.1 * y.ofLp u.1.2
-      else 2 * y.ofLp u.1.1 * y.ofLp u.1.2 := by rfl
+      if u.val ∈ heavyPairs y d then 0
+      else if u.val.1 = u.val.2 then y.ofLp u.val.1 * y.ofLp u.val.2
+      else 2 * y.ofLp u.val.1 * y.ofLp u.val.2 := by rfl
 
 /-- Vanishing of `Matrix.lightWeight` at the zero vector. -/
 @[simp]
@@ -544,11 +550,11 @@ theorem abs_lightWeight_le {n : ℕ} (hn : 0 < n) (y : EuclideanSpace ℝ (Fin n
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
   rw [lightWeight_def]; split_ifs with h1 h2
   · rw [abs_zero]; exact div_nonneg (mul_nonneg zero_le_two hsqd_nn) hn_pos.le
-  · have hnot : |y.ofLp u.1.1| * |y.ofLp u.1.2| ≤ Real.sqrt d / n := by
+  · have hnot : |y.ofLp u.val.1| * |y.ofLp u.val.2| ≤ Real.sqrt d / n := by
       simpa [mem_heavyPairs_iff] using h1
     rw [abs_mul]
     exact hnot.trans (div_le_div_of_nonneg_right (by linarith [hsqd_nn]) hn_pos.le)
-  · have hnot : |y.ofLp u.1.1| * |y.ofLp u.1.2| ≤ Real.sqrt d / n := by
+  · have hnot : |y.ofLp u.val.1| * |y.ofLp u.val.2| ≤ Real.sqrt d / n := by
       simpa [mem_heavyPairs_iff] using h1
     rw [mul_assoc, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2), abs_mul]
     linarith [show 2 * (Real.sqrt d / n) = 2 * Real.sqrt d / n by ring]
@@ -557,7 +563,7 @@ theorem abs_lightWeight_le {n : ℕ} (hn : 0 < n) (y : EuclideanSpace ℝ (Fin n
 theorem sum_lightPairs_eq_sum_lightWeight {n : ℕ} {M : Matrix (Fin n) (Fin n) ℝ}
     (hM : M.IsSymm) (y : EuclideanSpace ℝ (Fin n)) (d : ℝ) :
     ∑ p ∈ Finset.univ \ heavyPairs y d, M p.1 p.2 * y.ofLp p.1 * y.ofLp p.2 =
-      ∑ u : {u : Fin n × Fin n // u.1 ≤ u.2}, lightWeight y d u * M u.1.1 u.1.2 := by
+      ∑ u : {u : Fin n × Fin n // u.1 ≤ u.2}, lightWeight y d u * M u.val.1 u.val.2 := by
   classical
   have hLHS : ∑ p ∈ Finset.univ \ heavyPairs y d, M p.1 p.2 * y.ofLp p.1 * y.ofLp p.2 =
       ∑ p : Fin n × Fin n,
@@ -604,20 +610,22 @@ theorem sum_sq_lightWeight_le {n : ℕ} {y : EuclideanSpace ℝ (Fin n)} (hy : �
   let M : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun i j ↦ y.ofLp i ^ 2 * y.ofLp j ^ 2
   have hM : M.IsSymm := by ext i j; simp [M, mul_comm]
   have hterm : ∀ u : {u : Fin n × Fin n // u.1 ≤ u.2},
-      lightWeight y d u ^ 2 ≤ 2 * (2 * halfWeight Finset.univ Finset.univ u * M u.1.1 u.1.2) := by
+      lightWeight y d u ^ 2 ≤
+          2 * (2 * halfWeight Finset.univ Finset.univ u * M u.val.1 u.val.2) := by
     intro u; rw [lightWeight_def, halfWeight_def]
-    have hMnn : 0 ≤ M u.1.1 u.1.2 := by dsimp [M]; positivity
-    by_cases h1 : u.1 ∈ heavyPairs y d
+    have hMnn : 0 ≤ M u.val.1 u.val.2 := by dsimp [M]; positivity
+    by_cases h1 : u.val ∈ heavyPairs y d
     · simp only [h1, ↓reduceIte, Finset.mem_univ, and_self]
       split_ifs <;> linarith
-    · by_cases h2 : u.1.1 = u.1.2
+    · by_cases h2 : u.val.1 = u.val.2
       · simp only [h1, h2, ↓reduceIte, Finset.mem_univ, and_self, M, Matrix.of_apply]
-        linarith [show (y.ofLp u.1.2 * y.ofLp u.1.2) ^ 2 = y.ofLp u.1.2 ^ 2 * y.ofLp u.1.2 ^ 2
+        linarith [show (y.ofLp u.val.2 * y.ofLp u.val.2) ^ 2 =
+            y.ofLp u.val.2 ^ 2 * y.ofLp u.val.2 ^ 2
             by ring,
-          show 0 ≤ y.ofLp u.1.2 ^ 2 * y.ofLp u.1.2 ^ 2 by positivity]
+          show 0 ≤ y.ofLp u.val.2 ^ 2 * y.ofLp u.val.2 ^ 2 by positivity]
       · simp only [h1, h2, ↓reduceIte, Finset.mem_univ, and_self, M, Matrix.of_apply]
-        linarith [show (2 * y.ofLp u.1.1 * y.ofLp u.1.2) ^ 2 =
-          2 * (2 * ((1 / 2 : ℝ) + 1 / 2) * (y.ofLp u.1.1 ^ 2 * y.ofLp u.1.2 ^ 2)) by ring]
+        linarith [show (2 * y.ofLp u.val.1 * y.ofLp u.val.2) ^ 2 =
+          2 * (2 * ((1 / 2 : ℝ) + 1 / 2) * (y.ofLp u.val.1 ^ 2 * y.ofLp u.val.2 ^ 2)) by ring]
   have hsum_M : ∑ i : Fin n, ∑ j : Fin n, M i j ≤ 1 := by
     have hy_sq : ∑ i : Fin n, y.ofLp i ^ 2 ≤ 1 := by
       have : ∑ i : Fin n, y.ofLp i ^ 2 = ‖y‖ ^ 2 := by
@@ -631,10 +639,10 @@ theorem sum_sq_lightWeight_le {n : ℕ} {y : EuclideanSpace ℝ (Fin n)} (hy : �
       _ = 1 := by norm_num
   calc ∑ u : {u : Fin n × Fin n // u.1 ≤ u.2}, lightWeight y d u ^ 2
       ≤ ∑ u : {u : Fin n × Fin n // u.1 ≤ u.2},
-          2 * (2 * halfWeight Finset.univ Finset.univ u * M u.1.1 u.1.2) :=
+          2 * (2 * halfWeight Finset.univ Finset.univ u * M u.val.1 u.val.2) :=
         Finset.sum_le_sum fun u _ ↦ hterm u
     _ = 2 * (2 * ∑ u : {u : Fin n × Fin n // u.1 ≤ u.2},
-          halfWeight Finset.univ Finset.univ u * M u.1.1 u.1.2) := by
+          halfWeight Finset.univ Finset.univ u * M u.val.1 u.val.2) := by
         rw [Finset.mul_sum, Finset.mul_sum]; refine Finset.sum_congr rfl fun u _ ↦ by ring
     _ = 2 * ∑ i ∈ (Finset.univ : Finset (Fin n)),
           ∑ j ∈ (Finset.univ : Finset (Fin n)), M i j := by
@@ -687,7 +695,7 @@ theorem measureReal_not_hasBoundedRowSum_le {Ω : Type*} [MeasurableSpace Ω] {�
     (hSymm : ∀ ω, (A ω).IsSymm) {P : Matrix (Fin n) (Fin n) ℝ}
     (hP01 : ∀ i j, P i j ∈ Set.Icc (0 : ℝ) 1) (hPd : ∀ i j, P i j ≤ d / n)
     (hIndep : iIndepFun
-      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.1.1 u.1.2) μ)
+      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.val.1 u.val.2) μ)
     (hLaw : ∀ i j, HasLaw (fun ω ↦ A ω i j) Ber((1 : ℝ), 0, ⟨P i j, hP01 i j⟩) μ) :
     μ.real {ω | ¬ HasBoundedRowSum (A ω) d (leiRinaldoC₁ c₀ r)} ≤
       (1 / 4 : ℝ) * (n : ℝ) ^ (-r) := by
@@ -733,7 +741,7 @@ private lemma measureReal_not_edgeDiscrepancy_pair_le {Ω : Type*} [MeasurableSp
     {P : Matrix (Fin n) (Fin n) ℝ} (hP01 : ∀ i j, P i j ∈ Set.Icc (0 : ℝ) 1)
     (hPd : ∀ i j, P i j ≤ d / n)
     (hIndep : iIndepFun
-      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.1.1 u.1.2) μ)
+      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.val.1 u.val.2) μ)
     (hLaw : ∀ i j, HasLaw (fun ω ↦ A ω i j) Ber((1 : ℝ), 0, ⟨P i j, hP01 i j⟩) μ)
     {S T : Finset (Fin n)} (hS : 1 ≤ S.card) (hST : S.card ≤ T.card) :
     μ.real {ω |
@@ -792,14 +800,14 @@ private lemma measureReal_not_edgeDiscrepancy_pair_le {Ω : Type*} [MeasurableSp
       exact absurd (hmono_f hk_gt.le hlt) (not_lt.mpr (hk₀_eq ▸ hfk).le)
   obtain ⟨k₀, hk₀_ge, hfk₀_ge, hk₀_imp⟩ := hk₀_exists
   let W : {u : Fin n × Fin n // u.1 ≤ u.2} → Ω → ℝ :=
-    fun u ω ↦ halfWeight S T u * A ω u.1.1 u.1.2
+    fun u ω ↦ halfWeight S T u * A ω u.val.1 u.val.2
   have hW_indep : iIndepFun W μ :=
     hIndep.comp (fun u x ↦ halfWeight S T u * x) fun _ ↦ measurable_const.mul measurable_id
   have hW_meas : ∀ u ∈ (Finset.univ : Finset {u : Fin n × Fin n // u.1 ≤ u.2}),
-      AEMeasurable (W u) μ := fun u _ ↦ (hLaw u.1.1 u.1.2).aemeasurable.const_mul _
+      AEMeasurable (W u) μ := fun u _ ↦ (hLaw u.val.1 u.val.2).aemeasurable.const_mul _
   have hW_01 : ∀ u ∈ (Finset.univ : Finset {u : Fin n × Fin n // u.1 ≤ u.2}),
       ∀ᵐ ω ∂μ, W u ω ∈ Set.Icc (0 : ℝ) 1 := fun u _ ↦ by
-    filter_upwards [ae_mem_Icc_of_hasLaw_bernoulli (hLaw u.1.1 u.1.2)] with ω hω
+    filter_upwards [ae_mem_Icc_of_hasLaw_bernoulli (hLaw u.val.1 u.val.2)] with ω hω
     have hw := halfWeight_mem_Icc S T u
     exact ⟨mul_nonneg hw.1 hω.1, (mul_le_mul hw.2 hω.2 hω.1 zero_le_one).trans_eq (mul_one 1)⟩
   have hPsymm : P.IsSymm := isSymm_of_hasLaw_bernoulli hSymm hP01 hLaw
@@ -807,10 +815,10 @@ private lemma measureReal_not_edgeDiscrepancy_pair_le {Ω : Type*} [MeasurableSp
     have hsum_eq : ∑ u : {u : Fin n × Fin n // u.1 ≤ u.2}, μ[W u] =
         (1 / 2 : ℝ) * ∑ i ∈ S, ∑ j ∈ T, P i j := by
       have h1 : ∀ u : {u : Fin n × Fin n // u.1 ≤ u.2},
-          μ[W u] = halfWeight S T u * P u.1.1 u.1.2 := fun u ↦ by
-        change ∫ ω, halfWeight S T u * A ω u.1.1 u.1.2 ∂μ = _
+          μ[W u] = halfWeight S T u * P u.val.1 u.val.2 := fun u ↦ by
+        change ∫ ω, halfWeight S T u * A ω u.val.1 u.val.2 ∂μ = _
         rw [integral_const_mul, TauCeti.Probability.integral_of_hasLaw_bernoulliMeasure
-          (hLaw u.1.1 u.1.2)]
+          (hLaw u.val.1 u.val.2)]
       simp_rw [h1]; rw [sum_submatrix_eq_two_mul_sum_halfWeight hPsymm S T]; ring
     have hPsum : ∑ i ∈ S, ∑ j ∈ T, P i j ≤ μ₀ := by
       calc ∑ i ∈ S, ∑ j ∈ T, P i j
@@ -862,7 +870,7 @@ theorem measureReal_not_hasEdgeDiscrepancy_le {Ω : Type*} [MeasurableSpace Ω] 
     (hSymm : ∀ ω, (A ω).IsSymm) {P : Matrix (Fin n) (Fin n) ℝ}
     (hP01 : ∀ i j, P i j ∈ Set.Icc (0 : ℝ) 1) (hPd : ∀ i j, P i j ≤ d / n)
     (hIndep : iIndepFun
-      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.1.1 u.1.2) μ)
+      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.val.1 u.val.2) μ)
     (hLaw : ∀ i j, HasLaw (fun ω ↦ A ω i j) Ber((1 : ℝ), 0, ⟨P i j, hP01 i j⟩) μ) :
     μ.real {ω | ¬ HasEdgeDiscrepancy (A ω) d (leiRinaldoC₀ r)} ≤
       (1 / 4 : ℝ) * (n : ℝ) ^ (-r) := by
@@ -954,7 +962,7 @@ private lemma measureReal_lightPairs_single_le {Ω : Type*} [MeasurableSpace Ω]
     {P : Matrix (Fin n) (Fin n) ℝ} (hP01 : ∀ i j, P i j ∈ Set.Icc (0 : ℝ) 1)
     (hPd : ∀ i j, P i j ≤ d / n)
     (hIndep : iIndepFun
-      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.1.1 u.1.2) μ)
+      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.val.1 u.val.2) μ)
     (hLaw : ∀ i j, HasLaw (fun ω ↦ A ω i j) Ber((1 : ℝ), 0, ⟨P i j, hP01 i j⟩) μ)
     {y : EuclideanSpace ℝ (Fin n)} (hy : ‖y‖ ≤ 1) :
     let L := leiRinaldoCL r
@@ -966,31 +974,31 @@ private lemma measureReal_lightPairs_single_le {Ω : Type*} [MeasurableSpace Ω]
   have hn_pos : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
   have hPsymm : P.IsSymm := isSymm_of_hasLaw_bernoulli hSymm hP01 hLaw
   let W : {u : Fin n × Fin n // u.1 ≤ u.2} → Ω → ℝ :=
-    fun u ω ↦ lightWeight y d u * (A ω u.1.1 u.1.2 - P u.1.1 u.1.2)
+    fun u ω ↦ lightWeight y d u * (A ω u.val.1 u.val.2 - P u.val.1 u.val.2)
   have hW_indep : iIndepFun W μ :=
-    hIndep.comp (fun u x ↦ lightWeight y d u * (x - P u.1.1 u.1.2))
+    hIndep.comp (fun u x ↦ lightWeight y d u * (x - P u.val.1 u.val.2))
       fun _ ↦ measurable_const.mul (measurable_id.sub measurable_const)
   have hW_meas : ∀ u ∈ (Finset.univ : Finset {u : Fin n × Fin n // u.1 ≤ u.2}),
       AEMeasurable (W u) μ := fun u _ ↦
-    ((hLaw u.1.1 u.1.2).aemeasurable.sub_const _).const_mul (lightWeight y d u)
+    ((hLaw u.val.1 u.val.2).aemeasurable.sub_const _).const_mul (lightWeight y d u)
   have hW_mean : ∀ u ∈ (Finset.univ : Finset {u : Fin n × Fin n // u.1 ≤ u.2}),
       μ[W u] = 0 := fun u _ ↦ by
-    change ∫ ω, lightWeight y d u * (A ω u.1.1 u.1.2 - P u.1.1 u.1.2) ∂μ = 0
-    have hInt : Integrable (fun ω ↦ A ω u.1.1 u.1.2) μ :=
-      Integrable.of_mem_Icc 0 1 (hLaw u.1.1 u.1.2).aemeasurable
-        (ae_mem_Icc_of_hasLaw_bernoulli (hLaw u.1.1 u.1.2))
-    have hmean_u : ∫ ω, A ω u.1.1 u.1.2 ∂μ = P u.1.1 u.1.2 :=
-      TauCeti.Probability.integral_of_hasLaw_bernoulliMeasure (hLaw u.1.1 u.1.2)
+    change ∫ ω, lightWeight y d u * (A ω u.val.1 u.val.2 - P u.val.1 u.val.2) ∂μ = 0
+    have hInt : Integrable (fun ω ↦ A ω u.val.1 u.val.2) μ :=
+      Integrable.of_mem_Icc 0 1 (hLaw u.val.1 u.val.2).aemeasurable
+        (ae_mem_Icc_of_hasLaw_bernoulli (hLaw u.val.1 u.val.2))
+    have hmean_u : ∫ ω, A ω u.val.1 u.val.2 ∂μ = P u.val.1 u.val.2 :=
+      TauCeti.Probability.integral_of_hasLaw_bernoulliMeasure (hLaw u.val.1 u.val.2)
     rw [integral_const_mul, integral_sub hInt (integrable_const _), hmean_u,
       integral_const, probReal_univ, one_smul, sub_self, mul_zero]
   let b : ℝ := 2 * Real.sqrt d / n
   have hb_pos : 0 < b := by positivity
   have hW_bdd : ∀ u ∈ (Finset.univ : Finset {u : Fin n × Fin n // u.1 ≤ u.2}),
       ∀ᵐ ω ∂μ, |W u ω| ≤ b := fun u _ ↦ by
-    filter_upwards [ae_mem_Icc_of_hasLaw_bernoulli (hLaw u.1.1 u.1.2)] with ω hω
-    have hdiff : |A ω u.1.1 u.1.2 - P u.1.1 u.1.2| ≤ 1 :=
-      abs_le.mpr ⟨by linarith [hω.1, (hP01 u.1.1 u.1.2).2],
-        by linarith [hω.2, (hP01 u.1.1 u.1.2).1]⟩
+    filter_upwards [ae_mem_Icc_of_hasLaw_bernoulli (hLaw u.val.1 u.val.2)] with ω hω
+    have hdiff : |A ω u.val.1 u.val.2 - P u.val.1 u.val.2| ≤ 1 :=
+      abs_le.mpr ⟨by linarith [hω.1, (hP01 u.val.1 u.val.2).2],
+        by linarith [hω.2, (hP01 u.val.1 u.val.2).1]⟩
     rw [abs_mul]
     exact (mul_le_mul (abs_lightWeight_le (by omega : 0 < n) y hd.le u) hdiff
       (abs_nonneg _) hb_pos.le).trans_eq (mul_one b)
@@ -1000,14 +1008,15 @@ private lemma measureReal_lightPairs_single_le {Ω : Type*} [MeasurableSpace Ω]
     have hterm : ∀ u : {u : Fin n × Fin n // u.1 ≤ u.2},
         ∫ ω, W u ω ^ 2 ∂μ ≤ lightWeight y d u ^ 2 * (d / n) := fun u ↦ by
       have hsq_eq : (fun ω ↦ W u ω ^ 2) =
-          fun ω ↦ lightWeight y d u ^ 2 * (A ω u.1.1 u.1.2 - P u.1.1 u.1.2) ^ 2 := by
+          fun ω ↦ lightWeight y d u ^ 2 * (A ω u.val.1 u.val.2 - P u.val.1 u.val.2) ^ 2 := by
         ext ω; dsimp [W]; ring
-      have hvar_u : ∫ ω, (A ω u.1.1 u.1.2 - P u.1.1 u.1.2) ^ 2 ∂μ =
-          P u.1.1 u.1.2 * (1 - P u.1.1 u.1.2) :=
-        integral_sub_sq_of_hasLaw_bernoulli (hLaw u.1.1 u.1.2)
+      have hvar_u : ∫ ω, (A ω u.val.1 u.val.2 - P u.val.1 u.val.2) ^ 2 ∂μ =
+          P u.val.1 u.val.2 * (1 - P u.val.1 u.val.2) :=
+        integral_sub_sq_of_hasLaw_bernoulli (hLaw u.val.1 u.val.2)
       rw [hsq_eq, integral_const_mul, hvar_u]
-      have hp01 := hP01 u.1.1 u.1.2
-      exact mul_le_mul_of_nonneg_left (by nlinarith [hp01.1, hp01.2, hPd u.1.1 u.1.2]) (sq_nonneg _)
+      have hp01 := hP01 u.val.1 u.val.2
+      exact mul_le_mul_of_nonneg_left (by nlinarith [hp01.1, hp01.2, hPd u.val.1 u.val.2])
+          (sq_nonneg _)
     calc v ≤ ∑ u : {u : Fin n × Fin n // u.1 ≤ u.2}, lightWeight y d u ^ 2 * (d / n) :=
           Finset.sum_le_sum fun u _ ↦ hterm u
       _ = (∑ u : {u : Fin n × Fin n // u.1 ≤ u.2}, lightWeight y d u ^ 2) * (d / n) := by
@@ -1073,7 +1082,7 @@ theorem measureReal_exists_net_lightPairs_gt_le {Ω : Type*} [MeasurableSpace Ω
     (hSymm : ∀ ω, (A ω).IsSymm) {P : Matrix (Fin n) (Fin n) ℝ}
     (hP01 : ∀ i j, P i j ∈ Set.Icc (0 : ℝ) 1) (hPd : ∀ i j, P i j ≤ d / n)
     (hIndep : iIndepFun
-      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.1.1 u.1.2) μ)
+      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.val.1 u.val.2) μ)
     (hLaw : ∀ i j, HasLaw (fun ω ↦ A ω i j) Ber((1 : ℝ), 0, ⟨P i j, hP01 i j⟩) μ)
     {N : Finset (EuclideanSpace ℝ (Fin n))} (hN_ball : ∀ y ∈ N, ‖y‖ ≤ 1)
     (hN_card : (N.card : ℝ) ≤ 9 ^ n) :
@@ -1182,7 +1191,7 @@ theorem measureReal_spectralNorm_sub_gt_of_bernoulli {Ω : Type*} [MeasurableSpa
     (hSymm : ∀ ω, (A ω).IsSymm) {P : Matrix (Fin n) (Fin n) ℝ}
     (hP01 : ∀ i j, P i j ∈ Set.Icc (0 : ℝ) 1) (hPd : ∀ i j, P i j ≤ d / n)
     (hIndep : iIndepFun
-      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.1.1 u.1.2) μ)
+      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.val.1 u.val.2) μ)
     (hLaw : ∀ i j, HasLaw (fun ω ↦ A ω i j) Ber((1 : ℝ), 0, ⟨P i j, hP01 i j⟩) μ) :
     μ.real {ω | leiRinaldoConst c₀ r * Real.sqrt d < spectralNorm (A ω - P)} ≤
       (n : ℝ) ^ (-r) := by
@@ -1275,7 +1284,7 @@ theorem measureReal_spectralNorm_sub_le {Ω : Type*} [MeasurableSpace Ω] {μ : 
     (hSymm : ∀ ω, (A ω).IsSymm) {P : Matrix (Fin n) (Fin n) ℝ}
     (hP01 : ∀ i j, P i j ∈ Set.Icc (0 : ℝ) 1) (hPd : ∀ i j, P i j ≤ d / n)
     (hIndep : iIndepFun
-      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.1.1 u.1.2) μ)
+      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.val.1 u.val.2) μ)
     (hLaw : ∀ i j, HasLaw (fun ω ↦ A ω i j) Ber((1 : ℝ), 0, ⟨P i j, hP01 i j⟩) μ) :
     1 - (n : ℝ) ^ (-r) ≤
       μ.real {ω | spectralNorm (A ω - P) ≤ leiRinaldoConst c₀ r * Real.sqrt d} := by
@@ -1303,7 +1312,7 @@ private lemma expected_bernoulli_data {Ω : Type*} [MeasurableSpace Ω] {μ : Me
   have hP01 : ∀ i j, P i j ∈ Set.Icc (0 : ℝ) 1 := fun i j ↦ by
     obtain ⟨p, hp⟩ := hBer i j
     have heq : P i j = (p : ℝ) := TauCeti.Probability.integral_of_hasLaw_bernoulliMeasure hp
-    rw [heq]; exact p.2
+    rw [heq]; exact p.property
   refine ⟨hP01, fun i j ↦ ?_⟩
   obtain ⟨p, hp⟩ := hBer i j
   have heq : p = ⟨P i j, hP01 i j⟩ :=
@@ -1318,7 +1327,7 @@ theorem measureReal_spectralNorm_sub_expected_gt_le {Ω : Type*} [MeasurableSpac
     (hd : c₀ * Real.log n ≤ d) {A : Ω → Matrix (Fin n) (Fin n) ℝ}
     (hSymm : ∀ ω, (A ω).IsSymm)
     (hIndep : iIndepFun
-      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.1.1 u.1.2) μ)
+      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.val.1 u.val.2) μ)
     (hBer : ∀ i j, ∃ p : unitInterval, HasLaw (fun ω ↦ A ω i j) Ber((1 : ℝ), 0, p) μ)
     (hMean : ∀ i j, μ[fun ω ↦ A ω i j] ≤ d / n) :
     μ.real {ω | leiRinaldoConst c₀ r * Real.sqrt d <
@@ -1334,7 +1343,7 @@ theorem measureReal_spectralNorm_sub_expected_le {Ω : Type*} [MeasurableSpace �
     (hd : c₀ * Real.log n ≤ d) {A : Ω → Matrix (Fin n) (Fin n) ℝ}
     (hSymm : ∀ ω, (A ω).IsSymm)
     (hIndep : iIndepFun
-      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.1.1 u.1.2) μ)
+      (fun (u : {u : Fin n × Fin n // u.1 ≤ u.2}) ω ↦ A ω u.val.1 u.val.2) μ)
     (hBer : ∀ i j, ∃ p : unitInterval, HasLaw (fun ω ↦ A ω i j) Ber((1 : ℝ), 0, p) μ)
     (hMean : ∀ i j, μ[fun ω ↦ A ω i j] ≤ d / n) :
     1 - (n : ℝ) ^ (-r) ≤
@@ -1381,16 +1390,16 @@ theorem exists_nontrivial_sparseBernoulliNorm_witness :
     have hexp1 : Real.exp 1 < 4 := Real.exp_one_lt_three.trans (by norm_num)
     have hlog2 : (1 / 2 : ℝ) < Real.log 2 := by
       have hexp_half : Real.exp (1 / 2 : ℝ) < 2 := by
-        rw [← sq_lt_sq₀ (Real.exp_pos _).le (by norm_num), ← Real.exp_nat_mul]
+        rw [← sq_lt_sq₀ (Real.exp_pos _).le (by norm_num), ← exp_natCast_mul]
         norm_num; exact hexp1
       exact (Real.lt_log_iff_exp_lt (by norm_num)).mpr hexp_half
     simp only [P, Matrix.of_apply]; linarith
   have hIndep_nat : iIndepFun (fun (u : ι) (ω : ι → ℕ) ↦ ω u) μ :=
     iIndepFun_eval_pi_bernoulliMeasure ι p
-  have hIndep : iIndepFun (fun (u : ι) (ω : ι → ℕ) ↦ A ω u.1.1 u.1.2) μ := by
+  have hIndep : iIndepFun (fun (u : ι) (ω : ι → ℕ) ↦ A ω u.val.1 u.val.2) μ := by
     have hcomp := hIndep_nat.comp (fun _ ↦ (Nat.cast : ℕ → ℝ)) fun _ ↦ Measurable.of_discrete
-    have heq : (fun u ω ↦ A ω u.1.1 u.1.2) = fun u ω ↦ (ω u : ℝ) := by
-      ext u ω; have hu : u.1.1 ≤ u.1.2 := u.2; simp [A, symUpperPair, hu]
+    have heq : (fun u ω ↦ A ω u.val.1 u.val.2) = fun u ω ↦ (ω u : ℝ) := by
+      ext u ω; have hu : u.val.1 ≤ u.val.2 := u.property; simp [A, symUpperPair, hu]
     exact heq ▸ hcomp
   have hLaw : ∀ i j, HasLaw (fun ω ↦ A ω i j) Ber((1 : ℝ), 0, ⟨P i j, hP01 i j⟩) μ := fun i j ↦ by
     have hp_eq : p = ⟨P i j, hP01 i j⟩ := Subtype.ext rfl

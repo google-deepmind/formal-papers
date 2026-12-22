@@ -62,6 +62,8 @@ witnesses contrasting `d = 2` and `d = 3`.
 - F. Spitzer, *Principles of Random Walk*, Springer, 1964, `DOI: 10.1007/978-1-4684-6257-9`.
 - G. F. Lawler, *Intersections of Random Walks*, Birkhäuser, 1991,
   `DOI: 10.1007/978-1-4612-0771-9`.
+* Yiping Hu, *Active Phase for Activated Random Walk on $\mathbb Z^2$*, arXiv:2203.14406 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -78,7 +80,7 @@ open scoped ENNReal NNReal Finset
 namespace PaperLib.ProbabilityTheory
 
 /-! ### Multinomial Concentration and Three-Halves Return Decay Above Dimension Two
-(`\label{lem:rw-polya-dim-decay}`) -/
+-/
 
 section MultinomialDecay
 
@@ -426,7 +428,7 @@ theorem latticeWalk_pow_two_mul_real_self_le_div_rpow {d : ℕ} (hd : 3 ≤ d) [
 end MultinomialDecay
 
 /-! ### Pólya's Dimension Theorem and Universal Null Recurrence
-(`\label{thm:rw-polya-dim}`) -/
+-/
 
 section PolyaDimension
 
@@ -657,7 +659,7 @@ theorem latticeWalk_eq_zero_of_invariant (d : ℕ) [NeZero d] {π : Measure (Fin
 end PolyaDimension
 
 /-! ### Threshold Separation Witnesses Between `d = 2` and `d = 3`
-(`\label{rem:rw-polya-dim-witnesses}`) -/
+-/
 
 section Witnesses
 
@@ -678,14 +680,14 @@ theorem latticeWalk_three_tsum_pow_zero_lt_top :
 ever returning to `0` at positive times with strictly positive probability. -/
 theorem latticeWalk_three_escape_prob_pos :
     0 < markovChainLaw (Measure.dirac 0) (latticeWalk 3)
-      {ω | hittingAfter (fun m ω ↦ ω m) {0} 1 ω = ⊤} := by
+      {ω | Function.hittingAfter ω {0} 1 = ⊤} := by
   let P := markovChainLaw (Measure.dirac (0 : Fin 3 → ℤ)) (latticeWalk 3)
-  let A : Set (ℕ → Fin 3 → ℤ) := {ω | hittingAfter (fun m ω ↦ ω m) {0} 1 ω ≠ ⊤}
+  let A : Set (ℕ → Fin 3 → ℤ) := {ω | Function.hittingAfter ω {0} 1 ≠ ⊤}
   have hA : MeasurableSet A :=
     TauCeti.Probability.measurableSet_hittingAfter_coord_ne_top (measurableSet_singleton 0) 1
   have hlt : P A < 1 :=
     Kernel.isTransient_iff_return_probability_lt_one.mp latticeWalk_three_isTransient_zero
-  have hcompl : Aᶜ = {ω | hittingAfter (fun m ω ↦ ω m) {0} 1 ω = ⊤} := by ext ω; simp [A]
+  have hcompl : Aᶜ = {ω | Function.hittingAfter ω {0} 1 = ⊤} := by ext ω; simp [A]
   rw [← hcompl, prob_compl_eq_one_sub hA]
   exact tsub_pos_of_lt hlt
 

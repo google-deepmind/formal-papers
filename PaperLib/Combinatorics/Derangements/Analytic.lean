@@ -69,6 +69,11 @@ fractional-part formulas for $n! / e$:
   `Nat.floor_factorial_zero_add_one_div_exp_eq_zero`,
   `Nat.floor_factorial_zero_add_one_div_exp_ne_numDerangements`,
   `Nat.exp_mul_floor_factorial_zero_add_one_div_exp_ne_integral`: sharpness witnesses at $n = 0$.
+
+## References
+
+* Hossein Teimoori Faal, *On Gosper-Karaji algebraic Identities*, arXiv:2212.10979 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

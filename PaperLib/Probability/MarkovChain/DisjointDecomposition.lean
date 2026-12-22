@@ -32,6 +32,11 @@ Martin–Randall disjoint state-space decomposition theorem.
   `spectralGap_eq_sInf_div`, `mul_spectralGap_le_of_dirichletEnergy_le`,
   `mul_spectralGap_le_of_offDiag_le`, `spectralGap_lazyChain`, `spectralGap_half_smul_add_one`,
   `mixingTime_le_ceil_relaxationTime_mul_log`, `spectralGap_two_state`.
+
+## References
+
+* Michael C. H. Choi, *From torpid to rapid mixing: group averaging for a weakly interacting
+  Ising star*, arXiv:2609.15023 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -510,7 +515,7 @@ theorem exists_l2Var_eq_one_and_dirichletEnergy_eq_spectralGap [Nontrivial S]
     ext x; exact hmul x
   have hmean : l2Inner π f (fun _ ↦ 1) = 0 :=
     (mem_meanZeroSubmodule_mul_sqrt_iff hπ_prob.nonneg f).mp
-      (hlp ▸ (meanZeroEigenvectorBasis hP hrev hπ j₀).2)
+      (hlp ▸ (meanZeroEigenvectorBasis hP hrev hπ j₀).property)
   have hnorm : l2Inner π f f = 1 := by
     rw [l2Inner_eq_inner_mul_sqrt hπ_prob.nonneg f f, hlp, real_inner_self_eq_norm_sq,
       show ‖u‖ = 1 from (meanZeroEigenvectorBasis hP hrev hπ).orthonormal.norm_eq_one j₀, one_pow]
@@ -829,9 +834,9 @@ end ProjChainLinearity
 section RestrictChain
 private lemma sum_subtype_fiber {S I : Type*} [Fintype S] [DecidableEq I]
     (b : S → I) (i : I) (F : S → ℝ) :
-    (∑ x : {x : S // b x = i}, F x.1) = ∑ x : S, if b x = i then F x else 0 := by
+    (∑ x : {x : S // b x = i}, F x.val) = ∑ x : S, if b x = i then F x else 0 := by
   rw [← sum_filter]
-  exact sum_bij (fun x _ ↦ x.1) (fun x _ ↦ mem_filter.mpr ⟨mem_univ _, x.2⟩)
+  exact sum_bij (fun x _ ↦ x.val) (fun x _ ↦ mem_filter.mpr ⟨mem_univ _, x.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun x hx ↦ ⟨⟨x, (mem_filter.mp hx).2⟩, mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
 
@@ -840,21 +845,21 @@ variable {S I : Type*} [Fintype S] [DecidableEq I]
 /-- Conditional block probability distribution $\pi_i(x) = \pi(x) / \overline{\pi}(i)$ on
 $\{x : S \mid b(x) = i\}$. -/
 noncomputable def restrictDist (π : S → ℝ) (b : S → I) (i : I) (x : {x : S // b x = i}) : ℝ :=
-  π x.1 / blockMass π b i
+  π x.val / blockMass π b i
 
 lemma restrictDist_def (π : S → ℝ) (b : S → I) (i : I) (x : {x : S // b x = i}) :
-    restrictDist π b i x = π x.1 / blockMass π b i := rfl
+    restrictDist π b i x = π x.val / blockMass π b i := rfl
 
 @[simp, grind =]
 lemma restrictDist_apply (π : S → ℝ) (b : S → I) (i : I) (x : {x : S // b x = i}) :
-    restrictDist π b i x = π x.1 / blockMass π b i := rfl
+    restrictDist π b i x = π x.val / blockMass π b i := rfl
 
 /-- Strict positivity of `restrictDist π b i` when $\pi > 0$. -/
 theorem restrictDist_pos {π : S → ℝ} (hπ : ∀ x, 0 < π x) (b : S → I) (i : I)
     (x : {x : S // b x = i}) : 0 < restrictDist π b i x := by
-  rw [restrictDist_apply, show blockMass π b i = blockMass π b (b x.1) from
-    congrArg (blockMass π b) x.2.symm]
-  exact div_pos (hπ x.1) (blockMass_apply_pos hπ b x.1)
+  rw [restrictDist_apply, show blockMass π b i = blockMass π b (b x.val) from
+    congrArg (blockMass π b) x.property.symm]
+  exact div_pos (hπ x.val) (blockMass_apply_pos hπ b x.val)
 
 /-- For surjective $b : S \to I$ and $\pi > 0$, `restrictDist π b i` is a probability law. -/
 theorem isProbDist_restrictDist {π : S → ℝ} (hπ : ∀ x, 0 < π x) {b : S → I}
@@ -870,23 +875,24 @@ variable {S I : Type*} [Fintype S] [DecidableEq S] [DecidableEq I]
 $P(x, y)$ while moves leaving the block are rejected back into $x$. -/
 noncomputable def restrictChain (b : S → I) (P : Matrix S S ℝ) (i : I) :
     Matrix {x : S // b x = i} {x : S // b x = i} ℝ :=
-  Matrix.of fun x y ↦ if x = y then 1 - ∑ z ∈ univ.erase x, P x.1 z.1 else P x.1 y.1
+  Matrix.of fun x y ↦ if x = y then 1 - ∑ z ∈ univ.erase x, P x.val z.val else P x.val y.val
 
 lemma restrictChain_def (b : S → I) (P : Matrix S S ℝ) (i : I) :
     restrictChain b P i =
-      Matrix.of fun x y ↦ if x = y then 1 - ∑ z ∈ univ.erase x, P x.1 z.1 else P x.1 y.1 := rfl
+      Matrix.of fun x y ↦ if x =
+          y then 1 - ∑ z ∈ univ.erase x, P x.val z.val else P x.val y.val := rfl
 
 lemma restrictChain_apply (b : S → I) (P : Matrix S S ℝ) (i : I)
     (x y : {x : S // b x = i}) :
     restrictChain b P i x y =
-      if x = y then 1 - ∑ z ∈ univ.erase x, P x.1 z.1 else P x.1 y.1 := rfl
+      if x = y then 1 - ∑ z ∈ univ.erase x, P x.val z.val else P x.val y.val := rfl
 
 @[simp, grind =] lemma restrictChain_apply_self (b : S → I) (P : Matrix S S ℝ) (i : I)
-    (x : {x : S // b x = i}) : restrictChain b P i x x = 1 - ∑ z ∈ univ.erase x, P x.1 z.1 := by
+    (x : {x : S // b x = i}) : restrictChain b P i x x = 1 - ∑ z ∈ univ.erase x, P x.val z.val := by
   simp [restrictChain_apply]
 
 @[simp, grind =] lemma restrictChain_apply_of_ne (b : S → I) (P : Matrix S S ℝ) (i : I)
-    {x y : {x : S // b x = i}} (hxy : x ≠ y) : restrictChain b P i x y = P x.1 y.1 := by
+    {x y : {x : S // b x = i}} (hxy : x ≠ y) : restrictChain b P i x y = P x.val y.val := by
   simp [restrictChain_apply, hxy]
 
 /-- Every restriction chain of a row-stochastic matrix $P$ is row-stochastic. -/
@@ -895,12 +901,12 @@ theorem isStochasticMatrix_restrictChain {P : Matrix S S ℝ} (hP : IsStochastic
   refine ⟨fun x y ↦ ?_, fun x ↦ ?_⟩
   · rw [restrictChain_apply]
     split_ifs with hxy
-    · have hle : ∑ z ∈ univ.erase x, P x.1 z.1 ≤ ∑ w : S, P x.1 w :=
-        (sum_le_sum_of_subset_of_nonneg (subset_univ _) fun z _ _ ↦ hP.nonneg x.1 z.1).trans
-          ((sum_subtype_fiber b i fun w ↦ P x.1 w).trans_le
-            (sum_le_sum fun w _ ↦ by split_ifs <;> [exact le_rfl; exact hP.nonneg x.1 w]))
-      rw [hP.row_sum x.1] at hle; linarith
-    · exact hP.nonneg x.1 y.1
+    · have hle : ∑ z ∈ univ.erase x, P x.val z.val ≤ ∑ w : S, P x.val w :=
+        (sum_le_sum_of_subset_of_nonneg (subset_univ _) fun z _ _ ↦ hP.nonneg x.val z.val).trans
+          ((sum_subtype_fiber b i fun w ↦ P x.val w).trans_le
+            (sum_le_sum fun w _ ↦ by split_ifs <;> [exact le_rfl; exact hP.nonneg x.val w]))
+      rw [hP.row_sum x.val] at hle; linarith
+    · exact hP.nonneg x.val y.val
   · rw [← add_sum_erase univ (fun y ↦ restrictChain b P i x y) (mem_univ x),
       restrictChain_apply_self,
       sum_congr rfl fun y hy ↦ restrictChain_apply_of_ne b P i (ne_of_mem_erase hy).symm]; ring
@@ -913,7 +919,8 @@ theorem isReversibleMeasure_restrictChain {P : Matrix S S ℝ} {π : S → ℝ}
   by_cases hxy : x = y
   · subst hxy; rfl
   · rw [restrictChain_apply_of_ne b P i hxy, restrictChain_apply_of_ne b P i (Ne.symm hxy),
-      restrictDist_apply, restrictDist_apply, div_mul_eq_mul_div, div_mul_eq_mul_div, hrev x.1 y.1]
+      restrictDist_apply, restrictDist_apply, div_mul_eq_mul_div, div_mul_eq_mul_div, hrev x.val
+          y.val]
 
 /-- Within-block Dirichlet energy decomposition:
 $\sum_{i \in I} \overline{\pi}(i)\,\mathcal{E}_{P_i, \pi_i}(h|_{B_i}) =
@@ -922,10 +929,10 @@ theorem sum_blockMass_mul_dirichletEnergy_restrictChain [Fintype I] {P : Matrix 
     (hP : IsStochasticMatrix P) (hrev : IsReversibleMeasure P π) (hπ : ∀ x, 0 < π x)
     {b : S → I} (hb : Function.Surjective b) (h : S → ℝ) :
     (∑ i : I, blockMass π b i *
-        (restrictChain b P i).dirichletEnergy (restrictDist π b i) (fun x ↦ h x.1)) =
+        (restrictChain b P i).dirichletEnergy (restrictDist π b i) (fun x ↦ h x.val)) =
       (1 / 2 : ℝ) * ∑ x : S, ∑ y : S, if b x = b y then π x * P x y * (h x - h y) ^ 2 else 0 := by
   have hblock (i : I) : blockMass π b i *
-      (restrictChain b P i).dirichletEnergy (restrictDist π b i) (fun x ↦ h x.1) =
+      (restrictChain b P i).dirichletEnergy (restrictDist π b i) (fun x ↦ h x.val) =
       (1 / 2 : ℝ) * ∑ x : S, ∑ y : S,
         if b x = i ∧ b y = i then π x * P x y * (h x - h y) ^ 2 else 0 := by
     have hPi := isStochasticMatrix_restrictChain hP b i
@@ -933,20 +940,22 @@ theorem sum_blockMass_mul_dirichletEnergy_restrictChain [Fintype I] {P : Matrix 
         ((isReversibleMeasure_restrictChain hrev b i).isStationaryMeasure hPi),
       mul_left_comm (blockMass π b i) (1 / 2 : ℝ), mul_sum]; congr 1
     have hpt (x y : {x : S // b x = i}) : blockMass π b i *
-        (restrictDist π b i x * restrictChain b P i x y * (h x.1 - h y.1) ^ 2) =
-        π x.1 * P x.1 y.1 * (h x.1 - h y.1) ^ 2 := by
+        (restrictDist π b i x * restrictChain b P i x y * (h x.val - h y.val) ^ 2) =
+        π x.val * P x.val y.val * (h x.val - h y.val) ^ 2 := by
       by_cases hxy : x = y
       · subst hxy; simp
       · rw [restrictChain_apply_of_ne b P i hxy, restrictDist_apply]
         have hbi : blockMass π b i ≠ 0 := (blockMass_pos hπ hb i).ne'; field_simp [hbi]
     rw [show (∑ x : {x : S // b x = i}, blockMass π b i * ∑ y : {x : S // b x = i},
-        restrictDist π b i x * restrictChain b P i x y * (h x.1 - h y.1) ^ 2) =
-      ∑ x : {x : S // b x = i}, ∑ y : {x : S // b x = i}, π x.1 * P x.1 y.1 * (h x.1 - h y.1) ^ 2
+        restrictDist π b i x * restrictChain b P i x y * (h x.val - h y.val) ^ 2) =
+      ∑ x : {x : S // b x = i}, ∑ y : {x : S // b x =
+          i}, π x.val * P x.val y.val * (h x.val - h y.val) ^ 2
       from sum_congr rfl fun x _ ↦ by rw [mul_sum]; exact sum_congr rfl fun y _ ↦ hpt x y,
       show (∑ x : {x : S // b x = i}, ∑ y : {x : S // b x = i},
-        π x.1 * P x.1 y.1 * (h x.1 - h y.1) ^ 2) = ∑ x : {x : S // b x = i}, ∑ y : S,
-          if b y = i then π x.1 * P x.1 y * (h x.1 - h y) ^ 2 else 0 from
-        sum_congr rfl fun x _ ↦ sum_subtype_fiber b i (fun y ↦ π x.1 * P x.1 y * (h x.1 - h y) ^ 2),
+        π x.val * P x.val y.val * (h x.val - h y.val) ^ 2) = ∑ x : {x : S // b x = i}, ∑ y : S,
+          if b y = i then π x.val * P x.val y * (h x.val - h y) ^ 2 else 0 from
+        sum_congr rfl fun x _ ↦ sum_subtype_fiber b i (fun y ↦ π x.val * P x.val y * (h x.val -
+            h y) ^ 2),
       sum_subtype_fiber b i (fun x ↦ ∑ y : S, if b y = i then π x * P x y * (h x - h y) ^ 2 else 0)]
     exact sum_congr rfl fun x _ ↦ by by_cases hx : b x = i <;> simp [hx]
   simp_rw [hblock, ← mul_sum]; congr 1
@@ -1037,15 +1046,15 @@ private lemma half_mul_spectralGap_le_of_subsingleton
   have hres_eq : restrictChain b P i₀ = reindex e.symm e.symm P := by
     ext x y; by_cases hxy : x = y
     · subst hxy; rw [restrictChain_apply_self, reindex_apply, submatrix_apply, Equiv.symm_symm]
-      have herase : ∑ z ∈ univ.erase x, P x.1 z.1 = ∑ w ∈ univ.erase x.1, P x.1 w :=
-        sum_bij (fun z _ ↦ z.1)
+      have herase : ∑ z ∈ univ.erase x, P x.val z.val = ∑ w ∈ univ.erase x.val, P x.val w :=
+        sum_bij (fun z _ ↦ z.val)
           (fun z hz ↦ mem_erase.mpr ⟨fun h1 ↦ (mem_erase.mp hz).1 (Subtype.ext h1), mem_univ _⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun w hw ↦ ⟨⟨w, Subsingleton.elim (b w) i₀⟩,
             mem_erase.mpr ⟨fun h1 ↦ (mem_erase.mp hw).1 (congrArg Subtype.val h1), mem_univ _⟩,
             rfl⟩) (fun _ _ ↦ rfl)
-      have hrow := hP.row_sum x.1
-      rw [← add_sum_erase univ (fun w ↦ P x.1 w) (mem_univ x.1)] at hrow
+      have hrow := hP.row_sum x.val
+      rw [← add_sum_erase univ (fun w ↦ P x.val w) (mem_univ x.val)] at hrow
       simp only [herase, e, Equiv.coe_fn_mk]; linarith
     · rw [restrictChain_apply_of_ne b P i₀ hxy, reindex_apply, submatrix_apply, Equiv.symm_symm]
       rfl
@@ -1147,24 +1156,24 @@ theorem half_mul_spectralGap_projChain_mul_inf_restrictChain_le
       exact spectralGap_mul_l2Var_le_dirichletEnergy hP_bar hrev_bar hπ_bar_prob hπ_bar_pos g
     have hB1_v : γ_res * l2Inner π v v ≤ B₁ v v := by
       have hB1_eq : B₁ v v = ∑ i : I, blockMass π b i *
-          (restrictChain b P i).dirichletEnergy (restrictDist π b i) (fun x ↦ v x.1) := by
+          (restrictChain b P i).dirichletEnergy (restrictDist π b i) (fun x ↦ v x.val) := by
         rw [sum_blockMass_mul_dirichletEnergy_restrictChain hP hrev hπ hb v]; dsimp only [B₁]
         congr 1; exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by split_ifs <;> ring
-      have hv_mean (i : I) : l2Inner (restrictDist π b i) (fun x ↦ v x.1) (fun _ ↦ 1) = 0 := by
+      have hv_mean (i : I) : l2Inner (restrictDist π b i) (fun x ↦ v x.val) (fun _ ↦ 1) = 0 := by
         obtain ⟨x₀, hx₀⟩ := hb i
         have h0 := congrFun hGv x₀; rw [gibbsKernel_mulVec, Pi.zero_apply, hx₀] at h0
-        rw [l2Inner_def, show (∑ x : {x : S // b x = i}, restrictDist π b i x * (v x.1 * 1)) =
-          (blockMass π b i)⁻¹ * ∑ x : {x : S // b x = i}, π x.1 * v x.1 by
+        rw [l2Inner_def, show (∑ x : {x : S // b x = i}, restrictDist π b i x * (v x.val * 1)) =
+          (blockMass π b i)⁻¹ * ∑ x : {x : S // b x = i}, π x.val * v x.val by
           rw [mul_sum]; exact sum_congr rfl fun x _ ↦ by rw [restrictDist_apply]; ring,
           sum_subtype_fiber b i (fun z ↦ π z * v z)]; exact h0
-      have hv_sum : (∑ i : I, blockMass π b i * l2Var (restrictDist π b i) (fun x ↦ v x.1)) =
+      have hv_sum : (∑ i : I, blockMass π b i * l2Var (restrictDist π b i) (fun x ↦ v x.val)) =
           l2Inner π v v := by
-        have hvi (i : I) : blockMass π b i * l2Var (restrictDist π b i) (fun x ↦ v x.1) =
+        have hvi (i : I) : blockMass π b i * l2Var (restrictDist π b i) (fun x ↦ v x.val) =
             ∑ x : S, if b x = i then π x * (v x * v x) else 0 := by
           rw [l2Var_def, hv_mean i, sq, mul_zero, sub_zero, l2Inner_def, mul_sum,
             show (∑ x : {x : S // b x = i},
-              blockMass π b i * (restrictDist π b i x * (v x.1 * v x.1))) =
-              ∑ x : {x : S // b x = i}, π x.1 * (v x.1 * v x.1) from
+              blockMass π b i * (restrictDist π b i x * (v x.val * v x.val))) =
+              ∑ x : {x : S // b x = i}, π x.val * (v x.val * v x.val) from
               sum_congr rfl fun x _ ↦ by
                 rw [restrictDist_apply]; have hbi := (hπ_bar_pos i).ne'; field_simp [hbi]]
           exact sum_subtype_fiber b i (fun z ↦ π z * (v z * v z))
@@ -1213,7 +1222,7 @@ end DisjointDecomposition
 
 section FinFourWitnesses
 /-- Two-block partition of `Fin 4` into `{0, 1}` (block `0`) and `{2, 3}` (block `1`). -/
-def halfBlockFinFour (x : Fin 4) : Fin 2 := if x.1 < 2 then 0 else 1
+def halfBlockFinFour (x : Fin 4) : Fin 2 := if x.val < 2 then 0 else 1
 
 private lemma surjective_halfBlockFinFour : Function.Surjective halfBlockFinFour := fun i ↦ by
   fin_cases i <;> [exact ⟨0, by decide⟩; exact ⟨2, by decide⟩]

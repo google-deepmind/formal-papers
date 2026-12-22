@@ -3,7 +3,9 @@ module
 public import PaperLib.Analysis.Fourier.QuantumHarmonic.Moyal
 public import PaperLib.Analysis.GammaRadonifying.SchattenSquareFunction
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Schmidt
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.InnerRegular
 
 /-!
 # Quantum Fourier Transform, Riemann–Lebesgue Lemma, and Inverse Bochner Integral
@@ -33,6 +35,11 @@ dual unitary family $U_\xi = U_{\Phi_\sigma^{-1}(\xi)}$.
   strong operator Bochner integral $\mathcal{F}_U^{-1}(f)\eta = \int_{\widehat{G}} f(\xi)
   U_\xi\eta\,d\nu_U(\xi)$ for $f \in L^1(\widehat{G}, \nu_U)$ with
   $\|\mathcal{F}_U^{-1}(f)\|_{\mathrm{op}} \le \|f\|_{L^1(\widehat{G}, \nu_U)}$.
+
+## References
+
+* Anaté K. Lakmon, Yaogan Mensah, *On quantum Sobolev spaces consisting of Hilbert-Schmidt
+  operators*, arXiv:2509.16575 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -604,7 +611,7 @@ theorem tendsto_cocompact_quantumFourierOfTraceClass {hU : IsContUnitaryProjecti
           (cocompact (PontryaginDual G)) (𝓝 0) := by
         have h1 := (tendsto_cocompact_inner_map hU hirr hsq (β a) (α a)).comp
           (Filter.tendsto_iff_comap.mpr hm.symplecticEquiv.symm.toHomeomorph.comap_cocompact.ge)
-        exact h1.congr fun ξ ↦ by simp [hm.dualOp_def]; rfl
+        exact h1.congr fun ξ ↦ by simp [hm.dualOp_def]
       simpa using ha_t.add ih
   filter_upwards [Metric.tendsto_nhds.mp hR_tendsto (ε / 2) (half_pos hε)] with ξ hξ
   rw [dist_zero_right] at hξ ⊢
@@ -642,7 +649,7 @@ theorem norm_quantumFourierC0_le {hU : IsContUnitaryProjectiveRep U m}
     (hm : hU.IsHeisenbergMultiplier) (hirr : IsTopIrreducible U)
     (hsq : IsSquareIntegrableProjRep U μ) (T : SchattenEnd ℂ H 1 le_rfl) :
     ‖quantumFourierC0 hm hirr hsq T‖ ≤ ‖T‖ := by
-  have hbcf : ‖(quantumFourierC0 hm hirr hsq T : PontryaginDual G →ᵇ ℂ)‖ ≤ ‖T‖ :=
+  have hbcf : ‖(quantumFourierC0 hm hirr hsq T).toBCF‖ ≤ ‖T‖ :=
     (BoundedContinuousFunction.norm_le (norm_nonneg T)).mpr
       (norm_quantumFourierOfTraceClass_le hm T)
   exact hbcf
@@ -655,9 +662,8 @@ section InverseBochner
 
 variable {G H : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
-  {μ : Measure G} [μ.IsHaarMeasure]
+  {μ : Measure G} [μ.IsHaarMeasure] [μ.Regular]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] [Nontrivial H]
-  [TopologicalSpace.SeparableSpace H]
   {U : G → H →L[ℂ] H} {m : G → G → Circle}
 
 /-- For any $f \in L^1(\widehat{G}, \nu_U)$ and $\eta \in H$, the vector-valued map
@@ -667,7 +673,10 @@ theorem integrable_smul_dualOp_apply {hU : IsContUnitaryProjectiveRep U m}
     (hsq : IsSquareIntegrableProjRep U μ)
     {f : PontryaginDual G → ℂ} (hf : Integrable f (hm.plancherelMeasure hirr hsq)) (η : H) :
     Integrable (fun ξ ↦ f ξ • hm.dualOp ξ η) (hm.plancherelMeasure hirr hsq) := by
-  refine ⟨hf.aestronglyMeasurable.smul (hm.continuous_dualOp_apply η).aestronglyMeasurable, ?_⟩
+  let ν := hm.plancherelMeasure hirr hsq
+  have : ν.Regular := hm.regular_plancherelMeasure hirr hsq
+  refine ⟨(Integrable.aefinStronglyMeasurable hf).aestronglyMeasurable_smul
+    (hm.continuous_dualOp_apply η), ?_⟩
   have hnorm : ∀ ξ, ‖f ξ • hm.dualOp ξ η‖ₑ = ‖f ξ‖ₑ * ‖η‖ₑ := fun ξ ↦ by
     rw [eNorm_smul, ← ofReal_norm (f ξ), ← ofReal_norm (hm.dualOp ξ η), hm.norm_dualOp_apply,
       ofReal_norm (f ξ), ofReal_norm η]

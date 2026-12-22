@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
@@ -307,7 +308,7 @@ private lemma hasSum_powCoeff {α : ℕ → ℂ} {t : ℂ}
 
 /-- Index equivalence grouping `((r, s), k) : (ℕ × ℕ) × ℕ` by total degree `n = r + k`. -/
 private def tripleDegreeEquiv : (Σ n : ℕ, Fin (n + 1) × ℕ) ≃ (ℕ × ℕ) × ℕ where
-  toFun y := ((y.2.1.1, y.2.2), y.1 - y.2.1.1)
+  toFun y := ((y.2.1.val, y.2.2), y.1 - y.2.1.val)
   invFun x := ⟨x.1.1 + x.2, ⟨⟨x.1.1, Nat.lt_succ_of_le (Nat.le_add_right _ _)⟩, x.1.2⟩⟩
   left_inv := fun ⟨_, ⟨⟨_, hr⟩, _⟩⟩ ↦ by
     obtain ⟨_, rfl⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.mp hr)

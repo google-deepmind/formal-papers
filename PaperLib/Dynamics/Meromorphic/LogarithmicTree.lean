@@ -40,6 +40,12 @@ half-plane:
 * `Dynamics.LogarithmicTree.extWordSeq_mem_validWords`,
   `Dynamics.LogarithmicTree.extWordSeq_coh`,
   `Dynamics.LogarithmicTree.extWordSeq_eq_trunc`
+
+## References
+
+* Volker Mayer, Mariusz Urbański, *The exact value of Hausdorff dimension of escaping sets of
+  class $\mathcal{B}$ meromorphic functions*, arXiv:2103.02254 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -519,11 +525,11 @@ theorem pairwiseDisjoint_incomparable_images {a : ℝ} {G : ℂ → ℂ}
     by_contra hnone; push Not at hnone
     rcases le_or_gt n₁ n₂ with h12 | h21
     · apply hincomp₁ h12
-      ext i <;> [exact (congrArg Prod.fst (hnone i.1 i.isLt (i.isLt.trans_le h12))).symm;
-        exact (congrArg Prod.snd (hnone i.1 i.isLt (i.isLt.trans_le h12))).symm]
+      ext i <;> [exact (congrArg Prod.fst (hnone i.val i.isLt (i.isLt.trans_le h12))).symm;
+        exact (congrArg Prod.snd (hnone i.val i.isLt (i.isLt.trans_le h12))).symm]
     · apply hincomp₂ h21.le
-      ext i <;> [exact congrArg Prod.fst (hnone i.1 (i.isLt.trans_le h21.le) i.isLt);
-        exact congrArg Prod.snd (hnone i.1 (i.isLt.trans_le h21.le) i.isLt)]
+      ext i <;> [exact congrArg Prod.fst (hnone i.val (i.isLt.trans_le h21.le) i.isLt);
+        exact congrArg Prod.snd (hnone i.val (i.isLt.trans_le h21.le) i.isLt)]
   have hex_k : ∃ k : ℕ, k < min n₁ n₂ ∧
       ∃ hk₁ : k < n₁, ∃ hk₂ : k < n₂, u₁ ⟨k, hk₁⟩ ≠ u₂ ⟨k, hk₂⟩ := by
     obtain ⟨k, hk₁, hk₂, hne⟩ := hex_diff
@@ -536,8 +542,8 @@ theorem pairwiseDisjoint_incomparable_images {a : ℝ} {G : ℂ → ℂ}
   have hpref_eq : truncWord hk₁.le u₁ = truncWord hk₂.le u₂ := by
     refine funext fun i ↦ ?_
     by_contra hne_i
-    have hi_lt : (i : ℕ) < min n₁ n₂ := lt_min (i.2.trans hk₁) (i.2.trans hk₂)
-    exact Nat.find_min hex_k i.2 ⟨hi_lt, i.2.trans hk₁, i.2.trans hk₂, hne_i⟩
+    have hi_lt : (i : ℕ) < min n₁ n₂ := lt_min (i.isLt.trans hk₁) (i.isLt.trans hk₂)
+    exact Nat.find_min hex_k i.isLt ⟨hi_lt, i.isLt.trans hk₁, i.isLt.trans hk₂, hne_i⟩
   let v := truncWord hk₁.le u₁
   have hv_mem : v ∈ validWords children s_init k := truncWord_mem_validWords hk₁.le hu₁
   have hs₀_v := (wordScale_ge_of_mem hs₀_le hinit_pos hstep hv_mem).2.1

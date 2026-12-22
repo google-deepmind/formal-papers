@@ -12,7 +12,9 @@ import Mathlib.RingTheory.PowerSeries.Substitution
 import Mathlib.Tactic.Ring
 import PaperLib.RepresentationTheory.Quiver.EulerDurfeeSeries
 import PaperLib.RepresentationTheory.Quiver.LooplessStackVolume
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RingTheory.PowerSeries.Log.Eval
+import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
 /-!
 # Nilpotent Kac Laurent Series for One-Vertex Loopless Quivers
@@ -38,6 +40,8 @@ All results are proved unconditionally under standard Lean axioms.
   `doi:10.24033/asens.2452`.
 * L. Gösmann and M. Reineke, *Motives of nullcones of quiver representations*, SIGMA **22**
   (2026), 020.
+* Lydia Gösmann, *A nilpotent version of the first Kac conjecture*, arXiv:2610.37207 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,39 +71,42 @@ private lemma one_sub_pVal_pow_ne_zero' {k : ℕ} (hk : 1 ≤ k) : 1 - pVal ^ k 
   exact one_ne_zero hc
 
 private lemma invQPochhammer_mul_qPochhammer' (m : ℕ) :
-    invQPochhammer m * qPochhammer m = 1 := by
+    invQPochhammer m * TauCeti.qPochhammer qVal qVal m = 1 := by
   induction m with
-  | zero => simp [qPochhammer_zero]
+  | zero => simp [TauCeti.qPochhammer_zero]
   | succ m ih =>
+    have hpow : qVal * qVal ^ m = HahnSeries.single ((m : ℤ) + 1) (1 : ℚ) := by
+      rw [← pow_succ', qVal_pow]; push_cast; rfl
     calc
-      invQPochhammer (m + 1) * qPochhammer (m + 1)
+      invQPochhammer (m + 1) * TauCeti.qPochhammer qVal qVal (m + 1)
           = (invQPochhammer (m + 1) * (1 - HahnSeries.single ((m : ℤ) + 1) 1)) *
-              qPochhammer m := by rw [qPochhammer_succ]; ring
-      _ = invQPochhammer m * qPochhammer m := by rw [invQPochhammer_mul_one_sub]
+              TauCeti.qPochhammer qVal qVal m := by
+            rw [TauCeti.qPochhammer_succ, hpow]; ring
+      _ = invQPochhammer m * TauCeti.qPochhammer qVal qVal m := by
+            rw [invQPochhammer_mul_one_sub]
       _ = 1 := ih
 
-private lemma qPochhammer_ne_zero'' (m : ℕ) : qPochhammer m ≠ 0 := by
+private lemma qPochhammer_ne_zero'' (m : ℕ) : TauCeti.qPochhammer qVal qVal m ≠ 0 := by
   intro h0
   have h1 := congrArg (invQPochhammer m * ·) h0
   rw [invQPochhammer_mul_qPochhammer', mul_zero] at h1
   exact one_ne_zero h1
 
 private lemma invQPochhammer_eq_inv' (m : ℕ) :
-    invQPochhammer m = (qPochhammer m)⁻¹ := by
+    invQPochhammer m = (TauCeti.qPochhammer qVal qVal m)⁻¹ := by
   apply mul_right_cancel₀ (qPochhammer_ne_zero'' m)
   rw [invQPochhammer_mul_qPochhammer', inv_mul_cancel₀ (qPochhammer_ne_zero'' m)]
 
 private lemma qPochhammer_eq_pPoch' (m : ℕ) :
-    qPochhammer m =
+    TauCeti.qPochhammer qVal qVal m =
       (-1 : LaurentSeries ℚ) ^ m * HahnSeries.single ((m.choose 2 + m : ℕ) : ℤ) 1 * pPoch m := by
   induction m with
-  | zero => simp [qPochhammer_zero]
+  | zero => simp [TauCeti.qPochhammer_zero]
   | succ m ih =>
     have hq_succ :
-        qPochhammer (m + 1) = qPochhammer m * (1 - qVal ^ (m + 1)) := by
-      rw [qPochhammer_succ, qVal_pow]
-      push_cast
-      rfl
+        TauCeti.qPochhammer qVal qVal (m + 1) =
+          TauCeti.qPochhammer qVal qVal m * (1 - qVal ^ (m + 1)) := by
+      rw [TauCeti.qPochhammer_succ, ← pow_succ']
     have hfac : (1 - qVal ^ (m + 1)) =
         (-1 : LaurentSeries ℚ) * qVal ^ (m + 1) * (1 - pVal ^ (m + 1)) := by
       have hpq : qVal ^ (m + 1) * pVal ^ (m + 1) = 1 := by

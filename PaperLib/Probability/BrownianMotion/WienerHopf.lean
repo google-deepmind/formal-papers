@@ -53,6 +53,12 @@ factorizations at independent `Exp(q)` horizons (`expMeasure √(2 * q)` drops/r
 * `ProbabilityTheory.hasLaplaceExponent_gluedWienerProcess`,
   `exists_gluedWiener_exp_wienerHopf_witness`, `exists_gluedWiener_sequential_wienerHopf_witness`,
   `not_isPreBrownianReal_zero_expMeasure`, `not_hasLaw_neg_processRunningInf_zero_path`.
+
+## References
+
+* Guy Latouche, Giang T. Nguyen, Oscar Peralta, *Strong convergence to two-dimensional
+  alternating Brownian motion processes*, arXiv:1910.06495 (2019) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -467,10 +473,10 @@ theorem indepFun_continuousMap_iff {Ω α : Type*} [MeasurableSpace Ω] [Measura
     MeasurableSpace.comap_iSup]
   refine iSup_le fun t ↦ ?_
   rw [MeasurableSpace.comap_comp]
-  have hev : (fun γ : C(ℝ≥0, ℝ) ↦ γ t.1) ∘ Φ =
-      (fun f : ℝ≥0 → ℝ ↦ f t.1) ∘ (fun ω s ↦ B s ω) := rfl
+  have hev : (fun γ : C(ℝ≥0, ℝ) ↦ γ t.val) ∘ Φ =
+      (fun f : ℝ≥0 → ℝ ↦ f t.val) ∘ (fun ω s ↦ B s ω) := rfl
   rw [hev, ← MeasurableSpace.comap_comp]
-  exact MeasurableSpace.comap_mono (measurable_pi_apply t.1).comap_le
+  exact MeasurableSpace.comap_mono (measurable_pi_apply t.val).comap_le
 
 private lemma continuous_eval_continuousMap_nnreal :
     Continuous (fun p : ℝ≥0 × C(ℝ≥0, ℝ) ↦ p.2 p.1) :=
@@ -479,7 +485,7 @@ private lemma continuous_eval_continuousMap_nnreal :
 private lemma measurable_sInf_Icc_add_continuousMap :
     Measurable (fun p : ℝ≥0 × ℝ≥0 × C(ℝ≥0, ℝ) ↦
       sInf (p.2.2 '' Set.Icc p.1 (p.1 + p.2.1))) := by
-  let r (m : ℕ) (k : Fin (2 ^ m + 1)) : ℝ≥0 := ⟨(k.1 : ℝ) / (2 : ℝ) ^ m, by positivity⟩
+  let r (m : ℕ) (k : Fin (2 ^ m + 1)) : ℝ≥0 := ⟨(k.val : ℝ) / (2 : ℝ) ^ m, by positivity⟩
   let M (m : ℕ) (p : ℝ≥0 × ℝ≥0 × C(ℝ≥0, ℝ)) : ℝ :=
     Finset.univ.inf' Finset.univ_nonempty (fun k : Fin (2 ^ m + 1) ↦ p.2.2 (p.1 + r m k * p.2.1))
   have hMm (m : ℕ) : Measurable (M m) := by
@@ -503,7 +509,7 @@ private lemma measurable_sInf_Icc_add_continuousMap :
   have hbdd := (isCompact_Icc (a := a) (b := a + b)).image_of_continuousOn
     γ.continuous.continuousOn |>.bddBelow
   have hr_le (m : ℕ) (k : Fin (2 ^ m + 1)) : r m k ≤ 1 := div_le_one_of_le₀
-    (by exact_mod_cast Nat.lt_succ_iff.mp k.2) (by positivity)
+    (by exact_mod_cast Nat.lt_succ_iff.mp k.isLt) (by positivity)
   have hlow (m : ℕ) : sInf (γ '' Set.Icc a (a + b)) ≤ M m (a, b, γ) :=
     Finset.le_inf' Finset.univ_nonempty _ fun k _ ↦ csInf_le hbdd
       ⟨a + r m k * b, ⟨le_self_add, add_le_add_right (mul_le_of_le_one_left bot_le (hr_le m k)) a⟩,
@@ -521,7 +527,7 @@ private lemma measurable_sInf_Icc_add_continuousMap :
       (sub_le_iff_le_add'.mpr (by exact_mod_cast ht₀.2))
     let km (m : ℕ) : Fin (2 ^ m + 1) :=
       ⟨min (2 ^ m) ⌊u * (2 : ℝ) ^ m⌋₊, Nat.lt_succ_of_le (min_le_left _ _)⟩
-    have hkm_eq (m : ℕ) : (km m).1 = ⌊u * (2 : ℝ) ^ m⌋₊ := min_eq_right (by
+    have hkm_eq (m : ℕ) : (km m).val = ⌊u * (2 : ℝ) ^ m⌋₊ := min_eq_right (by
       by_contra hlt; push Not at hlt
       have h1 : ((2 ^ m + 1 : ℕ) : ℝ) ≤ (⌊u * (2 : ℝ) ^ m⌋₊ : ℝ) := by exact_mod_cast hlt
       have h2 := Nat.floor_le (mul_nonneg hu0 (by positivity : (0 : ℝ) ≤ (2 : ℝ) ^ m))
@@ -585,7 +591,7 @@ private lemma hasLaw_pi_of_forall_integral_prod_exp_neg_eq {Ω ι : Type*} [Fint
     rw [TauCeti.EReal.exp_sum, ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ Real.exp_nonneg _]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
     rw [EReal.exp_nmul, EReal.coe_ennreal_ofReal, max_eq_left (hy i), ← EReal.coe_neg,
-      EReal.exp_coe, ← ennreal_ofReal_pow (Real.exp_nonneg _), ← Real.exp_nat_mul]
+      EReal.exp_coe, ← ennreal_ofReal_pow (Real.exp_nonneg _), ← Real.exp_natCast_mul]
     congr 2; ring
   have hμ_nonneg : ∀ᵐ x ∂μ, ∀ i, 0 ≤ x i := ae_all_iff.mpr fun i ↦
     (Measure.quasiMeasurePreserving_eval (fun j ↦ expMeasure (r j)) i).ae
@@ -992,24 +998,24 @@ private lemma iIndepFun_of_comap_le {ι : Type*} {β γ : ι → Type*}
 
 private lemma prod_fin_two_mul :
     ∀ (m : ℕ) (f : Fin (2 * m) → ℝ),
-      ∏ i : Fin (2 * m), f i = ∏ k : Fin m, f ⟨2 * k.1, by omega⟩ * f ⟨2 * k.1 + 1, by omega⟩
+      ∏ i : Fin (2 * m), f i = ∏ k : Fin m, f ⟨2 * k.val, by omega⟩ * f ⟨2 * k.val + 1, by omega⟩
   | 0, _ => by simp
   | m + 1, f => by
     let e : Fin (2 * (m + 1)) ≃ Fin ((2 * m + 1) + 1) := finCongr (by omega)
     rw [Fintype.prod_equiv e f (fun j ↦ f (e.symm j)) (fun _ ↦ by simp),
       Fin.prod_univ_castSucc, Fin.prod_univ_castSucc, Fin.prod_univ_castSucc,
       show (∏ i : Fin (2 * m), f (e.symm i.castSucc.castSucc)) =
-        ∏ i : Fin (2 * m), f ⟨i.1, by omega⟩ from Finset.prod_congr rfl fun _ _ ↦ rfl,
-      prod_fin_two_mul m fun i ↦ f ⟨i.1, by omega⟩]
+        ∏ i : Fin (2 * m), f ⟨i.val, by omega⟩ from Finset.prod_congr rfl fun _ _ ↦ rfl,
+      prod_fin_two_mul m fun i ↦ f ⟨i.val, by omega⟩]
     have hlast1 : e.symm (Fin.last (2 * m)).castSucc = ⟨2 * m, by omega⟩ := rfl
     have hlast2 : e.symm (Fin.last (2 * m + 1)) = ⟨2 * m + 1, by omega⟩ := rfl
     rw [hlast1, hlast2]; simp only [Fin.val_castSucc, Fin.val_last]; ring
 
 omit [MeasurableSpace Ω] in
 private lemma arrival_eq_sum_fin {m : ℕ} (Δ : ℕ → Ω → ℝ≥0) (k : ℕ) (hk : k ≤ m) (ω : Ω) :
-    TauCeti.Probability.arrival Δ k ω = ∑ j : Fin m with j.1 < k, Δ j.1 ω := by
+    TauCeti.Probability.arrival Δ k ω = ∑ j : Fin m with j.val < k, Δ j.val ω := by
   rw [TauCeti.Probability.arrival_def]
-  refine (Finset.sum_nbij (fun j : Fin m ↦ j.1)
+  refine (Finset.sum_nbij (fun j : Fin m ↦ j.val)
     (fun j hj ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hj).2)
     (fun j₁ _ j₂ _ h ↦ Fin.ext h) (fun r hr ↦ ?_) (fun _ _ ↦ rfl)).symm
   exact ⟨⟨r, (Finset.mem_range.mp hr).trans_le hk⟩,
@@ -1061,25 +1067,25 @@ private lemma iIndepFun_piecewiseBrownian {m : ℕ} {B : ℝ≥0 → Ω → ℝ}
     MeasurableSpace.comap_iSup]
   refine iSup_le fun s ↦ ?_
   rw [MeasurableSpace.comap_comp]
-  have hev : (fun γ : C(ℝ≥0, ℝ) ↦ γ s.1) ∘ Ψ k =
-      (fun f : ℝ≥0 → ℝ ↦ f s.1) ∘ (fun ω r ↦ W k r ω) := rfl
+  have hev : (fun γ : C(ℝ≥0, ℝ) ↦ γ s.val) ∘ Ψ k =
+      (fun f : ℝ≥0 → ℝ ↦ f s.val) ∘ (fun ω r ↦ W k r ω) := rfl
   rw [hev, ← MeasurableSpace.comap_comp]
-  exact MeasurableSpace.comap_mono (measurable_pi_apply s.1).comap_le
+  exact MeasurableSpace.comap_mono (measurable_pi_apply s.val).comap_le
 
 private def seqArr {m : ℕ} (d : Fin m → ℝ≥0) (k : ℕ) : ℝ≥0 :=
-  ∑ j : Fin m with j.1 < k, d j
+  ∑ j : Fin m with j.val < k, d j
 
 private def seqPairExp {m : ℕ} (u v : Fin m → ℝ) (d : Fin m → ℝ≥0) (γ : C(ℝ≥0, ℝ)) : ℝ :=
   ∏ k : Fin m,
-    Real.exp (-u k * max (γ (seqArr d k.1) -
-        sInf (γ '' Set.Icc (seqArr d k.1) (seqArr d k.1 + d k))) 0) *
-      Real.exp (-v k * max (γ (seqArr d k.1 + d k) -
-        sInf (γ '' Set.Icc (seqArr d k.1) (seqArr d k.1 + d k))) 0)
+    Real.exp (-u k * max (γ (seqArr d k.val) -
+        sInf (γ '' Set.Icc (seqArr d k.val) (seqArr d k.val + d k))) 0) *
+      Real.exp (-v k * max (γ (seqArr d k.val + d k) -
+        sInf (γ '' Set.Icc (seqArr d k.val) (seqArr d k.val + d k))) 0)
 
 private lemma measurable_seqPairExp {m : ℕ} (u v : Fin m → ℝ) :
     Measurable (fun p : (Fin m → ℝ≥0) × C(ℝ≥0, ℝ) ↦ seqPairExp u v p.1 p.2) :=
   Finset.measurable_fun_prod _ fun k _ ↦ by
-    have ha_m : Measurable (fun p : (Fin m → ℝ≥0) × C(ℝ≥0, ℝ) ↦ seqArr p.1 k.1) :=
+    have ha_m : Measurable (fun p : (Fin m → ℝ≥0) × C(ℝ≥0, ℝ) ↦ seqArr p.1 k.val) :=
       Finset.measurable_fun_sum _ fun j _ ↦ (measurable_pi_apply j).comp measurable_fst
     have hd_m : Measurable (fun p : (Fin m → ℝ≥0) × C(ℝ≥0, ℝ) ↦ p.1 k) :=
       (measurable_pi_apply k).comp measurable_fst
@@ -1172,15 +1178,15 @@ private lemma integral_prod_stopped_shift_eq {m : ℕ} {B : ℝ≥0 → Ω → �
 
 omit [MeasurableSpace Ω] in
 private lemma seqArr_mono {m : ℕ} (d : Fin m → ℝ≥0) :
-    Monotone (fun k : Fin (m + 1) ↦ seqArr d k.1) :=
+    Monotone (fun k : Fin (m + 1) ↦ seqArr d k.val) :=
   fun _ _ hij ↦ Finset.sum_le_sum_of_subset fun _ hr ↦
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hr).2.trans_le hij⟩
 
 omit [MeasurableSpace Ω] in
 private lemma seqArr_succ_sub {m : ℕ} (d : Fin m → ℝ≥0) (k : Fin m) :
-    seqArr d k.succ.1 - seqArr d k.castSucc.1 = d k := by
-  have hset : Finset.univ.filter (fun j : Fin m ↦ j.1 < k.1 + 1) =
-      insert k (Finset.univ.filter (fun j : Fin m ↦ j.1 < k.1)) := by
+    seqArr d k.succ.val - seqArr d k.castSucc.val = d k := by
+  have hset : Finset.univ.filter (fun j : Fin m ↦ j.val < k.val + 1) =
+      insert k (Finset.univ.filter (fun j : Fin m ↦ j.val < k.val)) := by
     ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
     omega
   dsimp only [seqArr]
@@ -1192,14 +1198,14 @@ private lemma integral_piecewise_shift_prod_eq {m : ℕ} {B : ℝ≥0 → Ω →
     (hcont : ∀ ω, Continuous (B · ω)) (u v : Fin m → ℝ) (d : Fin m → ℝ≥0) :
     (∫ ω, seqPairExp u v d ⟨fun s ↦ B s ω, hcont ω⟩ ∂P) =
       ∏ k : Fin m, ∫ ω, pairExpTest (u k) (v k) (d k) ⟨fun s ↦ B s ω, hcont ω⟩ ∂P := by
-  let a : Fin (m + 1) → ℝ≥0 := fun k ↦ seqArr d k.1
+  let a : Fin (m + 1) → ℝ≥0 := fun k ↦ seqArr d k.val
   have h_eq : (∫ ω, seqPairExp u v d ⟨fun s ↦ B s ω, hcont ω⟩ ∂P) = ∫ ω, ∏ k : Fin m,
       pairExpTest (u k) (v k) (d k)
         (stoppedShiftPath B hcont (a k.castSucc) (a k.succ - a k.castSucc) ω) ∂P := by
     refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
     dsimp only [seqPairExp, ContinuousMap.coe_mk]
     refine Finset.prod_congr rfl fun k _ ↦ pairExpTest_eq_piece (hcont ω) (u k) (v k)
-      (seqArr d k.1) (d k) _ fun s hs ↦ ?_
+      (seqArr d k.val) (d k) _ fun s hs ↦ ?_
     simp only [stoppedShiftPath, ContinuousMap.coe_mk, a]
     rw [seqArr_succ_sub d k, min_eq_left hs, Fin.val_castSucc]
   have h_prod := integral_prod_stopped_shift_eq hB hmeas hcont a (seqArr_mono d)
@@ -1219,7 +1225,7 @@ theorem IsPreBrownianReal.hasLaw_pi_sequentialWienerHopfTerm (hB : IsPreBrownian
     (hΔ_meas : ∀ n, Measurable (Δ n)) (hΔ_ind : iIndepFun Δ P) {q : ℝ} (hq : 0 < q)
     (hΔ_law : ∀ n, HasLaw (fun ω ↦ (Δ n ω : ℝ)) (expMeasure q) P) (hind : IndepFun
       (fun ω n ↦ Δ n ω) (fun ω ↦ (⟨fun t ↦ B t ω, hcont ω⟩ : C(ℝ≥0, ℝ))) P) (m : ℕ) :
-    HasLaw (fun ω (i : Fin (2 * m)) ↦ sequentialWienerHopfTerm B Δ i.1 ω)
+    HasLaw (fun ω (i : Fin (2 * m)) ↦ sequentialWienerHopfTerm B Δ i.val ω)
       (Measure.pi fun _ : Fin (2 * m) ↦ expMeasure √(2 * q)) P := by
   have hP := (hB.hasLaw_eval 0).isProbabilityMeasure
   have hθ_pos : 0 < √(2 * q) := Real.sqrt_pos.mpr (by positivity)
@@ -1227,45 +1233,45 @@ theorem IsPreBrownianReal.hasLaw_pi_sequentialWienerHopfTerm (hB : IsPreBrownian
   let Φ : Ω → C(ℝ≥0, ℝ) := fun ω ↦ ⟨fun t ↦ B t ω, hcont ω⟩
   have hΦ_meas : Measurable Φ :=
     (ContinuousMap.measurable_iff_eval_of_dense dense_univ).mpr fun t _ ↦ hmeas t
-  let U : Ω → Fin (2 * m) → ℝ := fun ω i ↦ sequentialWienerHopfTerm B Δ i.1 ω
+  let U : Ω → Fin (2 * m) → ℝ := fun ω i ↦ sequentialWienerHopfTerm B Δ i.val ω
   have hU_meas : Measurable U :=
-    Measurable.of_eval fun i ↦ measurable_sequentialWienerHopfTerm hmeas hcont hΔ_meas i.1
-  have hU_nonneg : ∀ ω i, 0 ≤ U ω i := fun ω i ↦ sequentialWienerHopfTerm_nonneg (hcont ω) Δ i.1
+    Measurable.of_eval fun i ↦ measurable_sequentialWienerHopfTerm hmeas hcont hΔ_meas i.val
+  have hU_nonneg : ∀ ω i, 0 ≤ U ω i := fun ω i ↦ sequentialWienerHopfTerm_nonneg (hcont ω) Δ i.val
   refine hasLaw_pi_of_forall_integral_prod_exp_neg_eq hU_meas hU_nonneg (fun _ ↦ hθ_pos) fun n ↦ ?_
-  let u (k : Fin m) : ℝ := (n ⟨2 * k.1, by omega⟩ : ℝ)
-  let v (k : Fin m) : ℝ := (n ⟨2 * k.1 + 1, by omega⟩ : ℝ)
+  let u (k : Fin m) : ℝ := (n ⟨2 * k.val, by omega⟩ : ℝ)
+  let v (k : Fin m) : ℝ := (n ⟨2 * k.val + 1, by omega⟩ : ℝ)
   let G (p : (Fin m → ℝ≥0) × C(ℝ≥0, ℝ)) : ℝ := seqPairExp u v p.1 p.2
   have hG_meas : Measurable G := measurable_seqPairExp u v
-  let Δ_fin : Ω → Fin m → ℝ≥0 := fun ω k ↦ Δ k.1 ω
+  let Δ_fin : Ω → Fin m → ℝ≥0 := fun ω k ↦ Δ k.val ω
   have hΔ_fin_law : HasLaw Δ_fin (Measure.pi fun _ : Fin m ↦
       TauCeti.Probability.nnrealExpMeasure q) P :=
     (hΔ_ind.precomp Fin.val_injective).hasLaw_pi fun k ↦ by
-      have hcomp : (fun ω ↦ Δ k.1 ω) = Real.toNNReal ∘ (fun ω ↦ (Δ k.1 ω : ℝ)) := by ext; simp
-      change HasLaw (fun ω ↦ Δ k.1 ω) (TauCeti.Probability.nnrealExpMeasure q) P
+      have hcomp : (fun ω ↦ Δ k.val ω) = Real.toNNReal ∘ (fun ω ↦ (Δ k.val ω : ℝ)) := by ext; simp
+      change HasLaw (fun ω ↦ Δ k.val ω) (TauCeti.Probability.nnrealExpMeasure q) P
       rw [hcomp, TauCeti.Probability.nnrealExpMeasure_def]
-      exact (hasLaw_map measurable_real_toNNReal.aemeasurable).comp (hΔ_law k.1)
+      exact (hasLaw_map measurable_real_toNNReal.aemeasurable).comp (hΔ_law k.val)
   have hpair_law : HasLaw (fun ω ↦ (Δ_fin ω, Φ ω))
       ((Measure.pi fun _ : Fin m ↦ TauCeti.Probability.nnrealExpMeasure q).prod (P.map Φ)) P :=
-    (hind.comp (Measurable.of_eval fun (k : Fin m) ↦ measurable_pi_apply k.1)
+    (hind.comp (Measurable.of_eval fun (k : Fin m) ↦ measurable_pi_apply k.val)
       measurable_id).hasLaw_prod hΔ_fin_law ⟨hΦ_meas.aemeasurable, rfl⟩
   have hG_eq : (fun ω ↦ ∏ i : Fin (2 * m), Real.exp (-(n i : ℝ) * U ω i)) =
       fun ω ↦ G (Δ_fin ω, Φ ω) := by
     ext ω; rw [prod_fin_two_mul]; refine Finset.prod_congr rfl fun k _ ↦ ?_
-    have ha_k : seqArr (Δ_fin ω) k.1 = TauCeti.Probability.arrival Δ k.1 ω :=
-      (arrival_eq_sum_fin Δ k.1 k.2.le ω).symm
-    have hθ_succ : TauCeti.Probability.arrival Δ (k.1 + 1) ω =
-        seqArr (Δ_fin ω) k.1 + Δ_fin ω k := by rw [TauCeti.Probability.arrival_succ, ha_k]
-    have he1 : Φ ω (seqArr (Δ_fin ω) k.1) -
-        sInf ((Φ ω) '' Set.Icc (seqArr (Δ_fin ω) k.1) (seqArr (Δ_fin ω) k.1 + Δ_fin ω k)) =
-        sequentialWienerHopfTerm B Δ (2 * k.1) ω := by
+    have ha_k : seqArr (Δ_fin ω) k.val = TauCeti.Probability.arrival Δ k.val ω :=
+      (arrival_eq_sum_fin Δ k.val k.isLt.le ω).symm
+    have hθ_succ : TauCeti.Probability.arrival Δ (k.val + 1) ω =
+        seqArr (Δ_fin ω) k.val + Δ_fin ω k := by rw [TauCeti.Probability.arrival_succ, ha_k]
+    have he1 : Φ ω (seqArr (Δ_fin ω) k.val) -
+        sInf ((Φ ω) '' Set.Icc (seqArr (Δ_fin ω) k.val) (seqArr (Δ_fin ω) k.val + Δ_fin ω k)) =
+        sequentialWienerHopfTerm B Δ (2 * k.val) ω := by
       rw [sequentialWienerHopfTerm_even, ← ha_k, hθ_succ]; rfl
-    have he2 : Φ ω (seqArr (Δ_fin ω) k.1 + Δ_fin ω k) -
-        sInf ((Φ ω) '' Set.Icc (seqArr (Δ_fin ω) k.1) (seqArr (Δ_fin ω) k.1 + Δ_fin ω k)) =
-        sequentialWienerHopfTerm B Δ (2 * k.1 + 1) ω := by
+    have he2 : Φ ω (seqArr (Δ_fin ω) k.val + Δ_fin ω k) -
+        sInf ((Φ ω) '' Set.Icc (seqArr (Δ_fin ω) k.val) (seqArr (Δ_fin ω) k.val + Δ_fin ω k)) =
+        sequentialWienerHopfTerm B Δ (2 * k.val + 1) ω := by
       rw [sequentialWienerHopfTerm_odd, ← ha_k, hθ_succ]; rfl
     dsimp only [U, G, seqPairExp, u, v]
-    rw [he1, he2, max_eq_left (sequentialWienerHopfTerm_nonneg (hcont ω) Δ (2 * k.1)),
-      max_eq_left (sequentialWienerHopfTerm_nonneg (hcont ω) Δ (2 * k.1 + 1))]
+    rw [he1, he2, max_eq_left (sequentialWienerHopfTerm_nonneg (hcont ω) Δ (2 * k.val)),
+      max_eq_left (sequentialWienerHopfTerm_nonneg (hcont ω) Δ (2 * k.val + 1))]
   have hPΦ : IsProbabilityMeasure (P.map Φ) :=
     ⟨by rw [Measure.map_apply hΦ_meas MeasurableSet.univ, preimage_univ, measure_univ]⟩
   have hG_int : Integrable G
@@ -1298,24 +1304,24 @@ theorem IsPreBrownianReal.iIndepFun_sequentialWienerHopfTerm (hB : IsPreBrownian
   rw [iIndepFun_iff_measure_inter_preimage_eq_mul]; intro S sets hsets
   let m : ℕ := S.sup id + 1
   have hpi := hB.hasLaw_pi_sequentialWienerHopfTerm hmeas hcont h0 hΔ_meas hΔ_ind hq hΔ_law hind m
-  have hfin_ind : iIndepFun (fun (i : Fin (2 * m)) ω ↦ sequentialWienerHopfTerm B Δ i.1 ω) P :=
+  have hfin_ind : iIndepFun (fun (i : Fin (2 * m)) ω ↦ sequentialWienerHopfTerm B Δ i.val ω) P :=
     (iIndepFun_iff_hasLaw_pi_pi fun i ↦ by
       have h1 := (hasLaw_map (measurable_pi_apply i).aemeasurable).comp hpi
       rwa [(measurePreserving_eval (fun _ : Fin (2 * m) ↦ expMeasure √(2 * q)) i).map_eq] at h1
       ).mpr hpi
-  let S' : Finset (Fin (2 * m)) := S.attach.map ⟨fun x ↦ ⟨x.1, by
-      have hle := Finset.le_sup (f := id) x.2; dsimp only [id_eq] at hle; omega⟩,
+  let S' : Finset (Fin (2 * m)) := S.attach.map ⟨fun x ↦ ⟨x.val, by
+      have hle := Finset.le_sup (f := id) x.property; dsimp only [id_eq] at hle; omega⟩,
     fun _ _ hab ↦ Subtype.ext (congrArg Fin.val hab)⟩
   have hS' := (iIndepFun_iff_measure_inter_preimage_eq_mul.mp hfin_ind) S'
-    (sets := fun i ↦ sets i.1) fun i hi ↦ by
-      rcases Finset.mem_map.mp hi with ⟨x, _, rfl⟩; exact hsets x.1 x.2
+    (sets := fun i ↦ sets i.val) fun i hi ↦ by
+      rcases Finset.mem_map.mp hi with ⟨x, _, rfl⟩; exact hsets x.val x.property
   rw [show (⋂ i ∈ S, sequentialWienerHopfTerm B Δ i ⁻¹' sets i) =
-      ⋂ i ∈ S', (fun ω ↦ sequentialWienerHopfTerm B Δ i.1 ω) ⁻¹' sets i.1 by
+      ⋂ i ∈ S', (fun ω ↦ sequentialWienerHopfTerm B Δ i.val ω) ⁻¹' sets i.val by
     ext ω; simp only [mem_iInter, mem_preimage, S', Finset.mem_map, Finset.mem_attach, true_and,
       Subtype.exists, forall_exists_index]
     exact ⟨fun h _ x hx hfx ↦ hfx ▸ h x hx, fun h x hx ↦ h _ x hx rfl⟩,
     show ∏ i ∈ S, P (sequentialWienerHopfTerm B Δ i ⁻¹' sets i) =
-      ∏ i ∈ S', P ((fun ω ↦ sequentialWienerHopfTerm B Δ i.1 ω) ⁻¹' sets i.1) by
+      ∏ i ∈ S', P ((fun ω ↦ sequentialWienerHopfTerm B Δ i.val ω) ⁻¹' sets i.val) by
     rw [Finset.prod_map]; exact (Finset.prod_attach S _).symm, hS']
 
 /-- **Sequential Brownian Wiener–Hopf marginal exponential law**: every term

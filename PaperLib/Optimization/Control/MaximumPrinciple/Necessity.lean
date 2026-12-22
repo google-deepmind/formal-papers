@@ -35,6 +35,12 @@ piecewise-`C¹` trajectories:
   `Dynamics.pointwise_variational_inequality_of_localized_perturbation_hilbert`: pointwise
   Pontryagin variational inequality at interior continuity points under localized needle-convex
   perturbations.
+
+## References
+
+* Pierre Mendy, Babacar M. Ndiaye, Diaraf Seck, Idrissa Ly, *The Wade Formula and the oil price
+  fluctuation: An Optimal Control Theory approach*, arXiv:2211.13714 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

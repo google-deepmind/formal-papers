@@ -48,6 +48,11 @@ This module formalizes covering-code constructions and generalized covering inva
   `InformationTheory.generalizedCoveringRadius_le_mul_coveringRadius`,
   `InformationTheory.generalizedCoveringRadius_repetitionCode_fin_three_zmod_two`: generalized
   covering radius and sharpness witnesses.
+
+## References
+
+* Vinayak Ramkumar, Netanel Raviv, Itzhak Tamo, *Access-Redundancy Tradeoffs in Quantized Linear
+  Computations*, arXiv:2305.06101 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -113,18 +118,19 @@ theorem natCard_eq_of_isComplementFreeRep {C H₁ H₂ : Set (ι → ZMod 2)}
     Nat.card H₁ = Nat.card H₂ := by
   classical
   exact Nat.card_congr
-    { toFun := fun x ↦ ⟨if x.1 ∈ H₂ then x.1 else x.1 + 1, by
+    { toFun := fun x ↦ ⟨if x.val ∈ H₂ then x.val else x.val + 1, by
         split_ifs with hx2
         · exact hx2
-        · exact (h₂.2.1 x.1 (h₁.1 x.2)).resolve_left hx2⟩
-      invFun := fun y ↦ ⟨if y.1 ∈ H₁ then y.1 else y.1 + 1, by
+        · exact (h₂.2.1 x.val (h₁.1 x.property)).resolve_left hx2⟩
+      invFun := fun y ↦ ⟨if y.val ∈ H₁ then y.val else y.val + 1, by
         split_ifs with hy1
         · exact hy1
-        · exact (h₁.2.1 y.1 (h₂.1 y.2)).resolve_left hy1⟩
+        · exact (h₁.2.1 y.val (h₂.1 y.property)).resolve_left hy1⟩
       left_inv := fun x ↦ Subtype.ext <| by
-        by_cases hx2 : x.1 ∈ H₂ <;> simp [hx2, x.2, h₁.2.2 x.1, zmod_two_add_one_add_one]
+        by_cases hx2 : x.val ∈ H₂ <;> simp [hx2, x.property, h₁.2.2 x.val, zmod_two_add_one_add_one]
       right_inv := fun y ↦ Subtype.ext <| by
-        by_cases hy1 : y.1 ∈ H₁ <;> simp [hy1, y.2, h₂.2.2 y.1, zmod_two_add_one_add_one] }
+        by_cases hy1 : y.val ∈ H₁ <;> simp [hy1, y.property, h₂.2.2 y.val,
+            zmod_two_add_one_add_one] }
 
 /-- At length zero (`IsEmpty ι`), no nonempty binary code admits a complement-free rep. -/
 theorem not_isComplementFreeRep_of_isEmpty [IsEmpty ι] {C H : Set (ι → ZMod 2)}
@@ -179,12 +185,13 @@ theorem card_eq_two_mul_complementFreeCard [Nonempty ι] {C : Set (ι → ZMod 2
   let H := complementFreeRep C (Classical.arbitrary ι)
   have hH : IsComplementFreeRep C H := isComplementFreeRep_complementFreeRep C _
   have heq : (H × Bool) ≃ C :=
-    { toFun := fun ⟨x, b⟩ ↦
-        ⟨if b then x.1 else x.1 + 1, by cases b <;> [exact hC x.1 (hH.1 x.2); exact hH.1 x.2]⟩
-      invFun := fun c ↦ if hc : c.1 ∈ H then (⟨c.1, hc⟩, true)
-        else (⟨c.1 + 1, (hH.2.1 c.1 c.2).resolve_left hc⟩, false)
-      left_inv := fun ⟨x, b⟩ ↦ by cases b <;> simp [hH.2.2 x.1, x.2, zmod_two_add_one_add_one]
-      right_inv := fun c ↦ by by_cases hc : c.1 ∈ H <;> simp [hc, zmod_two_add_one_add_one] }
+    { toFun := fun ⟨x, b⟩ ↦ ⟨if b then x.val else x.val + 1, by
+        cases b <;> [exact hC x.val (hH.1 x.property); exact hH.1 x.property]⟩
+      invFun := fun c ↦ if hc : c.val ∈ H then (⟨c.val, hc⟩, true)
+        else (⟨c.val + 1, (hH.2.1 c.val c.property).resolve_left hc⟩, false)
+      left_inv := fun ⟨x, b⟩ ↦ by
+        cases b <;> simp [hH.2.2 x.val, x.property, zmod_two_add_one_add_one]
+      right_inv := fun c ↦ by by_cases hc : c.val ∈ H <;> simp [hc, zmod_two_add_one_add_one] }
   rw [← Nat.card_congr heq, Nat.card_prod, Nat.card_eq_fintype_card (α := Bool),
     Fintype.card_bool, mul_comm, complementFreeCard_def]
 
@@ -192,8 +199,7 @@ theorem card_eq_two_mul_complementFreeCard [Nonempty ι] {C : Set (ι → ZMod 2
 theorem complementFreeCard_univ [Fintype ι] [Nonempty ι] :
     complementFreeCard (Set.univ : Set (ι → ZMod 2)) = 2 ^ (Fintype.card ι - 1) := by
   classical
-  have h2 := card_eq_two_mul_complementFreeCard (C := (Set.univ : Set (ι → ZMod 2)))
-    fun _ _ ↦ trivial
+  have h2 := card_eq_two_mul_complementFreeCard (C := (Set.univ : Set (ι → ZMod 2))) fun _ _ ↦ ⟨⟩
   have hcard : Nat.card (Set.univ : Set (ι → ZMod 2)) = 2 ^ Fintype.card ι := by
     rw [Nat.card_congr (Equiv.Set.univ (ι → ZMod 2)), Nat.card_eq_fintype_card, Fintype.card_fun,
       ZMod.card]
@@ -231,8 +237,9 @@ theorem prodCode_nonempty_iff {C₁ : Set (ι₁ → α)} {C₂ : Set (ι₂ →
 theorem card_prodCode (C₁ : Set (ι₁ → α)) (C₂ : Set (ι₂ → α)) :
     Nat.card (prodCode C₁ C₂) = Nat.card C₁ * Nat.card C₂ := by
   have heq : prodCode C₁ C₂ ≃ C₁ × C₂ :=
-    { toFun := fun z ↦ (⟨fun i ↦ z.1 (.inl i), z.2.1⟩, ⟨fun j ↦ z.1 (.inr j), z.2.2⟩)
-      invFun := fun ⟨x, y⟩ ↦ ⟨Sum.elim x.1 y.1, x.2, y.2⟩
+    { toFun := fun z ↦
+        (⟨fun i ↦ z.val (.inl i), z.property.1⟩, ⟨fun j ↦ z.val (.inr j), z.property.2⟩)
+      invFun := fun ⟨x, y⟩ ↦ ⟨Sum.elim x.val y.val, x.property, y.property⟩
       left_inv := fun z ↦ Subtype.ext (funext fun k ↦ by cases k <;> rfl)
       right_inv := fun ⟨_, _⟩ ↦ Prod.ext (Subtype.ext rfl) (Subtype.ext rfl) }
   rw [Nat.card_congr heq, Nat.card_prod]
@@ -528,16 +535,14 @@ theorem amalgProjRight_def [DecidableEq ι₂] (i₁ : ι₁) (i₂ : ι₂)
 /-- Gluing two words `u : ι₁ → α` and `v : ι₂ → α` along `(i₁, i₂)`, setting `*` to `u i₁`. -/
 def amalgGlue (i₁ : ι₁) (i₂ : ι₂) (u : ι₁ → α) (v : ι₂ → α) :
     AmalgamatedCoord ι₁ ι₂ i₁ i₂ → α
-  | .inl x => u x.1 | .inr (.inl ()) => u i₁ | .inr (.inr y) => v y.1
+  | .inl x => u x.val | .inr (.inl ()) => u i₁ | .inr (.inr y) => v y.val
 
 @[simp, grind =] theorem amalgGlue_inl (i₁ : ι₁) (i₂ : ι₂) (u : ι₁ → α) (v : ι₂ → α)
-    (x : {x : ι₁ // x ≠ i₁}) : amalgGlue i₁ i₂ u v (.inl x) = u x.1 := by rfl
-
+    (x : {x : ι₁ // x ≠ i₁}) : amalgGlue i₁ i₂ u v (.inl x) = u x.val := by rfl
 @[simp, grind =] theorem amalgGlue_star (i₁ : ι₁) (i₂ : ι₂) (u : ι₁ → α) (v : ι₂ → α) :
     amalgGlue i₁ i₂ u v (.inr (.inl ())) = u i₁ := by rfl
-
 @[simp, grind =] theorem amalgGlue_inr (i₁ : ι₁) (i₂ : ι₂) (u : ι₁ → α) (v : ι₂ → α)
-    (y : {y : ι₂ // y ≠ i₂}) : amalgGlue i₁ i₂ u v (.inr (.inr y)) = v y.1 := by rfl
+    (y : {y : ι₂ // y ≠ i₂}) : amalgGlue i₁ i₂ u v (.inr (.inr y)) = v y.val := by rfl
 
 @[simp] theorem amalgProjLeft_amalgGlue (i₁ : ι₁) (i₂ : ι₂) (u : ι₁ → α) (v : ι₂ → α) :
     amalgProjLeft i₁ i₂ (amalgGlue i₁ i₂ u v) = u := by
@@ -569,20 +574,17 @@ theorem amalgamatedDirectSum_def (A : Set (ι₁ → α)) (B : Set (ι₂ → α
 
 /-- Left projection as an `F`-linear map. -/
 noncomputable def amalgProjLeftLinearMap (F : Type*) [Semiring F] (i₁ : ι₁) (i₂ : ι₂) :
-    (AmalgamatedCoord ι₁ ι₂ i₁ i₂ → F) →ₗ[F] (ι₁ → F) where
-  toFun := amalgProjLeft i₁ i₂; map_add' := amalgProjLeft_add i₁ i₂
-  map_smul' := amalgProjLeft_smul i₁ i₂
+    (AmalgamatedCoord ι₁ ι₂ i₁ i₂ → F) →ₗ[F] (ι₁ → F) :=
+  ⟨⟨amalgProjLeft i₁ i₂, amalgProjLeft_add i₁ i₂⟩, amalgProjLeft_smul i₁ i₂⟩
 
 /-- Right projection as an `F`-linear map. -/
 noncomputable def amalgProjRightLinearMap (F : Type*) [Semiring F] (i₁ : ι₁) (i₂ : ι₂) :
-    (AmalgamatedCoord ι₁ ι₂ i₁ i₂ → F) →ₗ[F] (ι₂ → F) where
-  toFun := amalgProjRight i₁ i₂; map_add' := amalgProjRight_add i₁ i₂
-  map_smul' := amalgProjRight_smul i₁ i₂
+    (AmalgamatedCoord ι₁ ι₂ i₁ i₂ → F) →ₗ[F] (ι₂ → F) :=
+  ⟨⟨amalgProjRight i₁ i₂, amalgProjRight_add i₁ i₂⟩, amalgProjRight_smul i₁ i₂⟩
 
 @[simp] theorem amalgProjLeftLinearMap_apply (F : Type*) [Semiring F] (i₁ : ι₁) (i₂ : ι₂)
     (z : AmalgamatedCoord ι₁ ι₂ i₁ i₂ → F) :
     amalgProjLeftLinearMap F i₁ i₂ z = amalgProjLeft i₁ i₂ z := by rfl
-
 @[simp] theorem amalgProjRightLinearMap_apply (F : Type*) [Semiring F] (i₁ : ι₁) (i₂ : ι₂)
     (z : AmalgamatedCoord ι₁ ι₂ i₁ i₂ → F) :
     amalgProjRightLinearMap F i₁ i₂ z = amalgProjRight i₁ i₂ z := by rfl
@@ -615,12 +617,13 @@ theorem amalgamatedDirectSumSubmodule_def {F : Type*} [Semiring F]
 private lemma hammingDist_eq_add_subtype_ne {ι : Type*} [Fintype ι] [DecidableEq α]
     [DecidableEq ι] (i₀ : ι) (x y : ι → α) :
     hammingDist x y = (if x i₀ ≠ y i₀ then 1 else 0) +
-      ∑ j : {j : ι // j ≠ i₀}, if x j.1 ≠ y j.1 then 1 else 0 := by
+      ∑ j : {j : ι // j ≠ i₀}, if x j.val ≠ y j.val then 1 else 0 := by
   simp only [hammingDist, Finset.card_filter]
   rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i₀)]
   congr 1; exact Finset.sum_bij (fun j hj ↦ ⟨j, (Finset.mem_erase.mp hj).1⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun j _ ↦ ⟨j.1, Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩, Subtype.ext rfl⟩) fun _ _ ↦ rfl
+    (fun j _ ↦ ⟨j.val, Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩, Subtype.ext rfl⟩)
+    fun _ _ ↦ rfl
 
 private lemma hammingDist_amalgGlue [Fintype ι₁] [Fintype ι₂] [DecidableEq ι₁] [DecidableEq ι₂]
     [DecidableEq α] {i₁ : ι₁} {i₂ : ι₂} (z : AmalgamatedCoord ι₁ ι₂ i₁ i₂ → α)
@@ -630,16 +633,16 @@ private lemma hammingDist_amalgGlue [Fintype ι₁] [Fintype ι₂] [DecidableEq
   have hL := hammingDist_eq_add_subtype_ne i₁ (amalgProjLeft i₁ i₂ z) u
   have hR := hammingDist_eq_add_subtype_ne i₂ (amalgProjRight i₁ i₂ z) v
   simp only [amalgProjLeft_self, amalgProjRight_self, hu, hv] at hL hR
-  have hLs : (∑ x : {x : ι₁ // x ≠ i₁}, if amalgProjLeft i₁ i₂ z x.1 ≠ u x.1 then 1 else 0) =
-      ∑ x : {x : ι₁ // x ≠ i₁}, if z (.inl x) ≠ u x.1 then 1 else 0 :=
-    Finset.sum_congr rfl fun x _ ↦ by rw [amalgProjLeft_ne i₂ z x.2]
-  have hRs : (∑ y : {y : ι₂ // y ≠ i₂}, if amalgProjRight i₁ i₂ z y.1 ≠ v y.1 then 1 else 0) =
-      ∑ y : {y : ι₂ // y ≠ i₂}, if z (.inr (.inr y)) ≠ v y.1 then 1 else 0 :=
-    Finset.sum_congr rfl fun y _ ↦ by rw [amalgProjRight_ne i₁ z y.2]
+  have hLs : (∑ x : {x : ι₁ // x ≠ i₁}, if amalgProjLeft i₁ i₂ z x.val ≠ u x.val then 1 else 0) =
+      ∑ x : {x : ι₁ // x ≠ i₁}, if z (.inl x) ≠ u x.val then 1 else 0 :=
+    Finset.sum_congr rfl fun x _ ↦ by rw [amalgProjLeft_ne i₂ z x.property]
+  have hRs : (∑ y : {y : ι₂ // y ≠ i₂}, if amalgProjRight i₁ i₂ z y.val ≠ v y.val then 1 else 0) =
+      ∑ y : {y : ι₂ // y ≠ i₂}, if z (.inr (.inr y)) ≠ v y.val then 1 else 0 :=
+    Finset.sum_congr rfl fun y _ ↦ by rw [amalgProjRight_ne i₁ z y.property]
   have hZ : hammingDist z (amalgGlue i₁ i₂ u v) =
-      (∑ x : {x : ι₁ // x ≠ i₁}, if z (.inl x) ≠ u x.1 then 1 else 0) +
+      (∑ x : {x : ι₁ // x ≠ i₁}, if z (.inl x) ≠ u x.val then 1 else 0) +
         ((if z (.inr (.inl ())) ≠ a then 1 else 0) +
-          ∑ y : {y : ι₂ // y ≠ i₂}, if z (.inr (.inr y)) ≠ v y.1 then 1 else 0) := by
+          ∑ y : {y : ι₂ // y ≠ i₂}, if z (.inr (.inr y)) ≠ v y.val then 1 else 0) := by
     simp only [hammingDist, Finset.card_filter, Fintype.sum_sum_type, Fintype.sum_unique]
     rw [show (default : Unit) = () from rfl, amalgGlue_star, hu]; rfl
   omega
@@ -701,19 +704,19 @@ def amalgGeneratorMatrix [Zero F] [One F] {k₁ k₂ : ℕ}
     (G₁ : Matrix (Fin (k₁ + 1)) ι₁ F) (G₂ : Matrix (Fin (k₂ + 1)) ι₂ F) (i₁ : ι₁) (i₂ : ι₂) :
     Matrix (Fin (k₁ + 1 + k₂)) (AmalgamatedCoord ι₁ ι₂ i₁ i₂) F :=
   Matrix.of fun r c ↦
-    if hr : r.1 < k₁ then match c with | .inl x => G₁ ⟨r.1, by omega⟩ x.1 | _ => 0
-    else if _hr' : r.1 = k₁ then match c with
-      | .inl x => G₁ (Fin.last k₁) x.1 | .inr (.inl ()) => 1 | .inr (.inr y) => G₂ 0 y.1
-    else match c with | .inr (.inr y) => G₂ ⟨r.1 - k₁, by omega⟩ y.1 | _ => 0
+    if hr : r.val < k₁ then match c with | .inl x => G₁ ⟨r.val, by omega⟩ x.val | _ => 0
+    else if _hr' : r.val = k₁ then match c with
+      | .inl x => G₁ (Fin.last k₁) x.val | .inr (.inl ()) => 1 | .inr (.inr y) => G₂ 0 y.val
+    else match c with | .inr (.inr y) => G₂ ⟨r.val - k₁, by omega⟩ y.val | _ => 0
 
 /-- Definitional expansion of `InformationTheory.amalgGeneratorMatrix`. -/
 theorem amalgGeneratorMatrix_def [Zero F] [One F] {k₁ k₂ : ℕ}
     (G₁ : Matrix (Fin (k₁ + 1)) ι₁ F) (G₂ : Matrix (Fin (k₂ + 1)) ι₂ F) (i₁ : ι₁) (i₂ : ι₂) :
     amalgGeneratorMatrix G₁ G₂ i₁ i₂ = Matrix.of fun r c ↦
-      if hr : r.1 < k₁ then match c with | .inl x => G₁ ⟨r.1, by omega⟩ x.1 | _ => 0
-      else if _hr' : r.1 = k₁ then match c with
-        | .inl x => G₁ (Fin.last k₁) x.1 | .inr (.inl ()) => 1 | .inr (.inr y) => G₂ 0 y.1
-      else match c with | .inr (.inr y) => G₂ ⟨r.1 - k₁, by omega⟩ y.1 | _ => 0 := by rfl
+      if hr : r.val < k₁ then match c with | .inl x => G₁ ⟨r.val, by omega⟩ x.val | _ => 0
+      else if _hr' : r.val = k₁ then match c with
+        | .inl x => G₁ (Fin.last k₁) x.val | .inr (.inl ()) => 1 | .inr (.inr y) => G₂ 0 y.val
+      else match c with | .inr (.inr y) => G₂ ⟨r.val - k₁, by omega⟩ y.val | _ => 0 := by rfl
 
 private lemma vecMul_apply {m n : Type*} [Fintype m] [Semiring F]
     (c : m → F) (M : Matrix m n F) (j : n) : (c ᵥ* M) j = ∑ r : m, c r * M r j := by
@@ -721,42 +724,42 @@ private lemma vecMul_apply {m n : Type*} [Fintype m] [Semiring F]
 
 private lemma sum_fin_split {M : Type*} [AddCommMonoid M] {k₁ k₂ : ℕ}
     (f : Fin (k₁ + 1 + k₂) → M) : (∑ r : Fin (k₁ + 1 + k₂), f r) =
-      (∑ r : Fin k₁, f ⟨r.1, by omega⟩) + f ⟨k₁, by omega⟩ +
-        ∑ s : Fin k₂, f ⟨k₁ + 1 + s.1, by omega⟩ := by
+      (∑ r : Fin k₁, f ⟨r.val, by omega⟩) + f ⟨k₁, by omega⟩ +
+        ∑ s : Fin k₂, f ⟨k₁ + 1 + s.val, by omega⟩ := by
   rw [Fin.sum_univ_add, Fin.sum_univ_castSucc]; rfl
 
 private lemma amalgGeneratorMatrix_lt [Zero F] [One F] {k₁ k₂ : ℕ}
     (G₁ : Matrix (Fin (k₁ + 1)) ι₁ F) (G₂ : Matrix (Fin (k₂ + 1)) ι₂ F) (i₁ : ι₁) (i₂ : ι₂)
     (r : Fin k₁) (c : AmalgamatedCoord ι₁ ι₂ i₁ i₂) :
-    amalgGeneratorMatrix G₁ G₂ i₁ i₂ ⟨r.1, by omega⟩ c =
-      match c with | .inl x => G₁ r.castSucc x.1 | _ => 0 := by
+    amalgGeneratorMatrix G₁ G₂ i₁ i₂ ⟨r.val, by omega⟩ c =
+      match c with | .inl x => G₁ r.castSucc x.val | _ => 0 := by
   simp only [amalgGeneratorMatrix_def, Matrix.of_apply]
-  split_ifs with h1 <;> [rfl; exact absurd r.2 h1; exact absurd r.2 h1]
+  split_ifs with h1 <;> [rfl; exact absurd r.isLt h1; exact absurd r.isLt h1]
 
 private lemma amalgGeneratorMatrix_eq [Zero F] [One F] {k₁ k₂ : ℕ}
     (G₁ : Matrix (Fin (k₁ + 1)) ι₁ F) (G₂ : Matrix (Fin (k₂ + 1)) ι₂ F) (i₁ : ι₁) (i₂ : ι₂)
     (c : AmalgamatedCoord ι₁ ι₂ i₁ i₂) :
     amalgGeneratorMatrix G₁ G₂ i₁ i₂ ⟨k₁, by omega⟩ c =
       match c with
-      | .inl x => G₁ (Fin.last k₁) x.1 | .inr (.inl ()) => 1 | .inr (.inr y) => G₂ 0 y.1 := by
+      | .inl x => G₁ (Fin.last k₁) x.val | .inr (.inl ()) => 1 | .inr (.inr y) => G₂ 0 y.val := by
   simp [amalgGeneratorMatrix_def]
 
 private lemma amalgGeneratorMatrix_gt [Zero F] [One F] {k₁ k₂ : ℕ}
     (G₁ : Matrix (Fin (k₁ + 1)) ι₁ F) (G₂ : Matrix (Fin (k₂ + 1)) ι₂ F) (i₁ : ι₁) (i₂ : ι₂)
     (s : Fin k₂) (c : AmalgamatedCoord ι₁ ι₂ i₁ i₂) :
-    amalgGeneratorMatrix G₁ G₂ i₁ i₂ ⟨k₁ + 1 + s.1, by omega⟩ c =
-      match c with | .inr (.inr y) => G₂ s.succ y.1 | _ => 0 := by
+    amalgGeneratorMatrix G₁ G₂ i₁ i₂ ⟨k₁ + 1 + s.val, by omega⟩ c =
+      match c with | .inr (.inr y) => G₂ s.succ y.val | _ => 0 := by
   simp only [amalgGeneratorMatrix_def, Matrix.of_apply]
   split_ifs with h1 h2 <;> [omega; omega;
     rcases c with _ | ⟨_ | y⟩ <;> [rfl; rfl;
-      exact congrFun (congrArg G₂ (Fin.ext (by dsimp; omega))) y.1]]
+      exact congrFun (congrArg G₂ (Fin.ext (by dsimp; omega))) y.val]]
 
 private lemma amalgGeneratorMatrix_projLeft [Field F] {k₁ k₂ : ℕ}
     {G₁ : Matrix (Fin (k₁ + 1)) ι₁ F} (G₂ : Matrix (Fin (k₂ + 1)) ι₂ F) {i₁ : ι₁} (i₂ : ι₂)
     (hA_zero : ∀ r : Fin k₁, G₁ r.castSucc i₁ = 0) (hA_one : G₁ (Fin.last k₁) i₁ = 1)
     (c : Fin (k₁ + 1 + k₂) → F) :
     amalgProjLeft i₁ i₂ (c ᵥ* amalgGeneratorMatrix G₁ G₂ i₁ i₂) =
-      (fun j : Fin (k₁ + 1) ↦ c ⟨j.1, by omega⟩) ᵥ* G₁ := by
+      (fun j : Fin (k₁ + 1) ↦ c ⟨j.val, by omega⟩) ᵥ* G₁ := by
   ext x; by_cases hx : x = i₁
   · subst x; simp [vecMul_apply, sum_fin_split, Fin.sum_univ_castSucc, amalgGeneratorMatrix_lt,
       amalgGeneratorMatrix_eq, amalgGeneratorMatrix_gt, hA_zero, hA_one]
@@ -768,7 +771,7 @@ private lemma amalgGeneratorMatrix_projRight [Field F] {k₁ k₂ : ℕ}
     (hB_one : G₂ 0 i₂ = 1) (hB_zero : ∀ s : Fin k₂, G₂ s.succ i₂ = 0)
     (c : Fin (k₁ + 1 + k₂) → F) :
     amalgProjRight i₁ i₂ (c ᵥ* amalgGeneratorMatrix G₁ G₂ i₁ i₂) =
-      (fun j : Fin (k₂ + 1) ↦ c ⟨k₁ + j.1, by omega⟩) ᵥ* G₂ := by
+      (fun j : Fin (k₂ + 1) ↦ c ⟨k₁ + j.val, by omega⟩) ᵥ* G₂ := by
   ext y; by_cases hy : y = i₂
   · subst y; simp [vecMul_apply, sum_fin_split, Fin.sum_univ_succ, amalgGeneratorMatrix_lt,
       amalgGeneratorMatrix_eq, amalgGeneratorMatrix_gt, hB_one, hB_zero]
@@ -794,12 +797,12 @@ theorem isGeneratorMatrix_amalgGeneratorMatrix [Field F] {k₁ k₂ : ℕ}
       simpa [vecMul_apply, Fin.sum_univ_castSucc, hA_zero, hA_one] using congrFun hc₁ i₁
     have hlam₂ : c₂ 0 = z (.inr (.inl ())) := by
       simpa [vecMul_apply, Fin.sum_univ_succ, hB_one, hB_zero] using congrFun hc₂ i₂
-    let c : Fin (k₁ + 1 + k₂) → F := fun r ↦ if hr : r.1 < k₁ then c₁ ⟨r.1, by omega⟩
-      else if _hr' : r.1 = k₁ then z (.inr (.inl ())) else c₂ ⟨r.1 - k₁, by omega⟩
-    have hcL : (fun j : Fin (k₁ + 1) ↦ c ⟨j.1, by omega⟩) = c₁ := by
+    let c : Fin (k₁ + 1 + k₂) → F := fun r ↦ if hr : r.val < k₁ then c₁ ⟨r.val, by omega⟩
+      else if _hr' : r.val = k₁ then z (.inr (.inl ())) else c₂ ⟨r.val - k₁, by omega⟩
+    have hcL : (fun j : Fin (k₁ + 1) ↦ c ⟨j.val, by omega⟩) = c₁ := by
       ext j; dsimp [c]; split_ifs with hj heq <;>
         [rfl; exact hlam₁ ▸ congrArg c₁ (Fin.ext heq.symm); omega]
-    have hcR : (fun j : Fin (k₂ + 1) ↦ c ⟨k₁ + j.1, by omega⟩) = c₂ := by
+    have hcR : (fun j : Fin (k₂ + 1) ↦ c ⟨k₁ + j.val, by omega⟩) = c₂ := by
       ext j; dsimp [c]; split_ifs with hj heq <;>
         [omega; exact hlam₂ ▸ congrArg c₂ (Fin.ext (by dsimp; omega));
           exact congrArg c₂ (Fin.ext (by dsimp; omega))]
@@ -824,18 +827,18 @@ theorem linearIndependent_row_amalgGeneratorMatrix [Field F] {k₁ k₂ : ℕ}
   have hvec : c ᵥ* amalgGeneratorMatrix G₁ G₂ i₁ i₂ = 0 := by
     change ∑ i, c i • (amalgGeneratorMatrix G₁ G₂ i₁ i₂).row i = 0 at hc
     rw [Matrix.vecMul_eq_sum]; exact hc
-  have hsum1 : ∑ i : Fin (k₁ + 1), c ⟨i.1, by omega⟩ • G₁.row i = 0 := by
-    change ∑ i : Fin (k₁ + 1), c ⟨i.1, by omega⟩ • G₁ i = 0
+  have hsum1 : ∑ i : Fin (k₁ + 1), c ⟨i.val, by omega⟩ • G₁.row i = 0 := by
+    change ∑ i : Fin (k₁ + 1), c ⟨i.val, by omega⟩ • G₁ i = 0
     rw [← Matrix.vecMul_eq_sum, ← amalgGeneratorMatrix_projLeft G₂ i₂ hA_zero hA_one c, hvec,
       amalgProjLeft_zero]
-  have hsum2 : ∑ i : Fin (k₂ + 1), c ⟨k₁ + i.1, by omega⟩ • G₂.row i = 0 := by
-    change ∑ i : Fin (k₂ + 1), c ⟨k₁ + i.1, by omega⟩ • G₂ i = 0
+  have hsum2 : ∑ i : Fin (k₂ + 1), c ⟨k₁ + i.val, by omega⟩ • G₂.row i = 0 := by
+    change ∑ i : Fin (k₂ + 1), c ⟨k₁ + i.val, by omega⟩ • G₂ i = 0
     rw [← Matrix.vecMul_eq_sum, ← amalgGeneratorMatrix_projRight G₁ i₁ hB_one hB_zero c, hvec,
       amalgProjRight_zero]
-  by_cases hr : r.1 ≤ k₁
-  · exact Fintype.linearIndependent_iff.mp hli₁ _ hsum1 ⟨r.1, Nat.lt_succ_of_le hr⟩
-  · have hr' : (⟨k₁ + (r.1 - k₁), by omega⟩ : Fin (k₁ + 1 + k₂)) = r := Fin.ext (by dsimp; omega)
-    exact hr' ▸ Fintype.linearIndependent_iff.mp hli₂ _ hsum2 ⟨r.1 - k₁, by omega⟩
+  by_cases hr : r.val ≤ k₁
+  · exact Fintype.linearIndependent_iff.mp hli₁ _ hsum1 ⟨r.val, Nat.lt_succ_of_le hr⟩
+  · have hr' : (⟨k₁ + (r.val - k₁), by omega⟩ : Fin (k₁ + 1 + k₂)) = r := Fin.ext (by dsimp; omega)
+    exact hr' ▸ Fintype.linearIndependent_iff.mp hli₂ _ hsum2 ⟨r.val - k₁, by omega⟩
 
 /-- Dimension of `amalgamatedDirectSumSubmodule G₁.generatedBy G₂.generatedBy i₁ i₂` is
 `k₁ + 1 + k₂` when both generator matrices have linearly independent rows. -/
@@ -888,13 +891,13 @@ theorem coveringRadius_repetitionCode_odd (k : ℕ) :
     · exact ⟨0, (repetitionCode _ _).zero_mem, mem_hammingBall.mpr h0⟩
     · refine ⟨1, (mem_repetitionCode _ _).mpr ⟨1, rfl⟩, mem_hammingBall.mpr ?_⟩
       rw [hammingDist_comm] at h0 ⊢; omega
-  · let y₀ : Fin (2 * k + 1) → ZMod 2 := fun i ↦ if i.1 < k then 1 else 0
+  · let y₀ : Fin (2 * k + 1) → ZMod 2 := fun i ↦ if i.val < k then 1 else 0
     have hdist0 : hammingDist y₀ 0 = k := by
       simp only [hammingDist, Pi.zero_apply, y₀, ne_eq, ite_eq_right_iff, one_ne_zero,
         imp_false, not_not]
-      exact (Finset.card_bij (fun i hi ↦ ⟨i.1, (Finset.mem_filter.mp hi).2⟩)
+      exact (Finset.card_bij (fun i hi ↦ ⟨i.val, (Finset.mem_filter.mp hi).2⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-        (fun j _ ↦ ⟨⟨j.1, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩,
+        (fun j _ ↦ ⟨⟨j.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩,
           Fin.ext rfl⟩)).trans (Finset.card_fin k)
     have hdist1 : hammingDist y₀ 1 = k + 1 := by
       have h := hammingDist_zero_add_hammingDist_one y₀; rw [Fintype.card_fin, hdist0] at h; omega
@@ -943,31 +946,31 @@ onto `A`. -/
 noncomputable def amalgamatedRepProjLeftEquiv {R ι₁ ι₂ : Type*} [Semiring R]
     (A : Set (ι₁ → R)) (i₁ : ι₁) (i₂ : ι₂) :
     amalgamatedDirectSum A (repetitionCode R ι₂ : Set (ι₂ → R)) i₁ i₂ ≃ A where
-  toFun z := ⟨amalgProjLeft i₁ i₂ z.1, z.2.1⟩
-  invFun u := ⟨amalgGlue i₁ i₂ u.1 (Function.const ι₂ (u.1 i₁)), by
-    simp only [mem_amalgamatedDirectSum, amalgProjLeft_amalgGlue, u.2, true_and]
+  toFun z := ⟨amalgProjLeft i₁ i₂ z.val, z.property.1⟩
+  invFun u := ⟨amalgGlue i₁ i₂ u.val (Function.const ι₂ (u.val i₁)), by
+    simp only [mem_amalgamatedDirectSum, amalgProjLeft_amalgGlue, u.property, true_and]
     rw [amalgProjRight_amalgGlue i₁ i₂ rfl, SetLike.mem_coe, mem_repetitionCode]
-    exact ⟨u.1 i₁, rfl⟩⟩
+    exact ⟨u.val i₁, rfl⟩⟩
   left_inv z := Subtype.ext <| by
-    obtain ⟨b, hb⟩ := (mem_repetitionCode R ι₂).mp z.2.2
-    have hbi : b = z.1 (.inr (.inl ())) := by simpa using congrFun hb i₂
+    obtain ⟨b, hb⟩ := (mem_repetitionCode R ι₂).mp z.property.2
+    have hbi : b = z.val (.inr (.inl ())) := by simpa using congrFun hb i₂
     subst hbi
-    have hR : amalgProjRight i₁ i₂ z.1 = Function.const ι₂ (amalgProjLeft i₁ i₂ z.1 i₁) := by
+    have hR : amalgProjRight i₁ i₂ z.val = Function.const ι₂ (amalgProjLeft i₁ i₂ z.val i₁) := by
       rw [← hb]; simp
-    simpa [hR] using amalgGlue_amalgProjLeft_amalgProjRight i₁ i₂ z.1
-  right_inv u := Subtype.ext (amalgProjLeft_amalgGlue i₁ i₂ u.1 (Function.const ι₂ (u.1 i₁)))
+    simpa [hR] using amalgGlue_amalgProjLeft_amalgProjRight i₁ i₂ z.val
+  right_inv u := Subtype.ext (amalgProjLeft_amalgGlue i₁ i₂ u.val (Function.const ι₂ (u.val i₁)))
 
 @[simp] theorem amalgamatedRepProjLeftEquiv_apply {R ι₁ ι₂ : Type*}
     [Semiring R] (A : Set (ι₁ → R)) (i₁ : ι₁) (i₂ : ι₂)
     (z : amalgamatedDirectSum A (repetitionCode R ι₂ : Set (ι₂ → R)) i₁ i₂) :
     (amalgamatedRepProjLeftEquiv A i₁ i₂ z : ι₁ → R) =
-      amalgProjLeft i₁ i₂ z.1 := by rfl
+      amalgProjLeft i₁ i₂ z.val := by rfl
 
 @[simp] theorem amalgamatedRepProjLeftEquiv_symm_apply {R ι₁ ι₂ : Type*}
     [Semiring R] (A : Set (ι₁ → R)) (i₁ : ι₁) (i₂ : ι₂) (u : A) :
     ((amalgamatedRepProjLeftEquiv A i₁ i₂).symm u :
         AmalgamatedCoord ι₁ ι₂ i₁ i₂ → R) =
-      amalgGlue i₁ i₂ u.1 (Function.const ι₂ (u.1 i₁)) := by rfl
+      amalgGlue i₁ i₂ u.val (Function.const ι₂ (u.val i₁)) := by rfl
 
 /-- Linear isomorphism from `amalgamatedDirectSumSubmodule A (repetitionCode R ι₂) i₁ i₂`
 onto `A`. -/
@@ -975,8 +978,8 @@ noncomputable def amalgamatedRepSubmoduleProjLeftLinearEquiv
     {R ι₁ ι₂ : Type*} [Semiring R] (A : LinearCode R ι₁) (i₁ : ι₁) (i₂ : ι₂) :
     amalgamatedDirectSumSubmodule A (repetitionCode R ι₂) i₁ i₂ ≃ₗ[R] A :=
   { (amalgamatedRepProjLeftEquiv (A : Set (ι₁ → R)) i₁ i₂) with
-    map_add' := fun z₁ z₂ ↦ Subtype.ext (amalgProjLeft_add i₁ i₂ z₁.1 z₂.1)
-    map_smul' := fun r z ↦ Subtype.ext (amalgProjLeft_smul i₁ i₂ r z.1) }
+    map_add' := fun z₁ z₂ ↦ Subtype.ext (amalgProjLeft_add i₁ i₂ z₁.val z₂.val)
+    map_smul' := fun r z ↦ Subtype.ext (amalgProjLeft_smul i₁ i₂ r z.val) }
 
 /-- Cardinality of `amalgamatedDirectSum A (repetitionCode R ι₂) i₁ i₂` equals `|A|`. -/
 theorem card_amalgamatedDirectSum_repetition {R ι₁ ι₂ : Type*} [Semiring R]
@@ -993,7 +996,7 @@ theorem isComplementClosed_amalgamatedDirectSum_repetition_iff {ι₁ ι₂ : Ty
   refine ⟨fun h u hu ↦ ?_, fun h z hz ↦ ⟨by simpa using h (amalgProjLeft i₁ i₂ z) hz.1,
       by simpa using isComplementClosed_repetitionCode ι₂ (amalgProjRight i₁ i₂ z) hz.2⟩⟩
   let z := (amalgamatedRepProjLeftEquiv A i₁ i₂).symm ⟨u, hu⟩
-  simpa [z] using (h z.1 z.2).1
+  simpa [z] using (h z.val z.property).1
 
 /-- Amalgamating an acceptable coordinate `i₁` of `A` with `R_{2k+1}` increases covering radius by
 at most `k`. -/
@@ -1260,25 +1263,25 @@ theorem card_piecewiseConstantCode_zmod_two [Finite ι] [Fintype κ] {B : κ →
         hik
   have hcard_fib : ∀ w : κ → ℕ, (fiber w).card = ∏ j : κ, (B j).card.choose (w j) := fun w ↦ by
     have heq : (fiber w) ≃ ∀ j : κ, (B j).powersetCard (w j) :=
-      { toFun := fun x j ↦ ⟨(B j).filter fun i ↦ x.1 i ≠ 0, Finset.mem_powersetCard.mpr
+      { toFun := fun x j ↦ ⟨(B j).filter fun i ↦ x.val i ≠ 0, Finset.mem_powersetCard.mpr
           ⟨Finset.filter_subset _ _, by
             rw [← blockWeight_def, ← blockWeightVec_apply]
-            exact congrFun (Finset.mem_filter.mp x.2).2 j⟩⟩
-        invFun := fun f ↦ ⟨fun i ↦ if ∃ j : κ, i ∈ (f j).1 then 1 else 0,
+            exact congrFun (Finset.mem_filter.mp x.property).2 j⟩⟩
+        invFun := fun f ↦ ⟨fun i ↦ if ∃ j : κ, i ∈ (f j).val then 1 else 0,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, funext fun j ↦ by
-            rw [blockWeightVec_apply, blockWeight_def, hfilter_f (fun k ↦ (f k).1)
-              (fun k ↦ (Finset.mem_powersetCard.mp (f k).2).1) j]
-            exact (Finset.mem_powersetCard.mp (f j).2).2⟩⟩
+            rw [blockWeightVec_apply, blockWeight_def, hfilter_f (fun k ↦ (f k).val)
+              (fun k ↦ (Finset.mem_powersetCard.mp (f k).property).1) j]
+            exact (Finset.mem_powersetCard.mp (f j).property).2⟩⟩
         left_inv := fun x ↦ Subtype.ext <| funext fun i ↦ by
-          by_cases hxi : x.1 i = 0
+          by_cases hxi : x.val i = 0
           · simp [hxi]
           · obtain ⟨j, hj⟩ := hcov i
-            have hyes : ∃ j : κ, i ∈ (B j).filter fun i' ↦ x.1 i' ≠ 0 :=
+            have hyes : ∃ j : κ, i ∈ (B j).filter fun i' ↦ x.val i' ≠ 0 :=
               ⟨j, Finset.mem_filter.mpr ⟨hj, hxi⟩⟩
             dsimp only; rw [ite_eq_left_iff.mpr fun h ↦ absurd hyes h,
-              (zmod_two_ne_zero_iff_eq_one (x.1 i)).mp hxi]
+              (zmod_two_ne_zero_iff_eq_one (x.val i)).mp hxi]
         right_inv := fun f ↦ funext fun j ↦ Subtype.ext <|
-          hfilter_f (fun k ↦ (f k).1) (fun k ↦ (Finset.mem_powersetCard.mp (f k).2).1) j }
+          hfilter_f (fun k ↦ (f k).val) (fun k ↦ (Finset.mem_powersetCard.mp (f k).property).1) j }
     rw [← Fintype.card_coe (fiber w), Fintype.card_congr heq, Fintype.card_pi]
     exact Finset.prod_congr rfl fun j _ ↦ by rw [Fintype.card_coe, Finset.card_powersetCard]
   rw [Nat.card_eq_fintype_card, ← Set.toFinset_card, hset, Finset.card_biUnion hdisj_fib]
@@ -1389,12 +1392,13 @@ theorem generalizedCoveringRadius_mono_left (C : Set (ι → α)) {θ₁ θ₂ :
   rcases C.eq_empty_or_nonempty with rfl | hC
   · simp
   · rw [generalizedCoveringRadius_le_iff hC]; intro y
-    let y' : Fin θ₂ → ι → α := fun k ↦ if hk : k.1 < θ₁ then y ⟨k.1, hk⟩ else hC.some
+    let y' : Fin θ₂ → ι → α := fun k ↦ if hk : k.val < θ₁ then y ⟨k.val, hk⟩ else hC.some
     obtain ⟨c', hc', hcard'⟩ := (generalizedCoveringRadius_le_iff hC).mp le_rfl y'
-    refine ⟨fun k ↦ c' ⟨k.1, k.2.trans_le hθ⟩, fun k ↦ hc' _,
+    refine ⟨fun k ↦ c' ⟨k.val, k.isLt.trans_le hθ⟩, fun k ↦ hc' _,
       (Finset.card_le_card fun i hi ↦ ?_).trans hcard'⟩
     obtain ⟨k, hne⟩ := mem_jointDiscrepancySupport.mp hi
-    exact mem_jointDiscrepancySupport.mpr ⟨⟨k.1, k.2.trans_le hθ⟩, by simpa [y', k.2] using hne⟩
+    exact mem_jointDiscrepancySupport.mpr ⟨⟨k.val, k.isLt.trans_le hθ⟩, by simpa [y', k.isLt]
+        using hne⟩
 
 /-- **Antitonicity in `C`**: if `C₁ ⊆ C₂` and `C₁` is nonempty, then `R_θ(C₂) ≤ R_θ(C₁)`. -/
 theorem generalizedCoveringRadius_anti_code {C₁ C₂ : Set (ι → α)} (hC₁ : C₁.Nonempty)

@@ -65,6 +65,22 @@ Blackburn, de Rijke, and Venema, and Düntsch and Orłowska:
   Goldblatt–Thomason theorem and its sufficiency counterpart.
 - `PolyadicModal.binarySymmetricClass`, `PolyadicModal.finiteCarrierClass`:
   binary-symmetric and finite-carrier examples illustrating the Goldblatt–Thomason hypotheses.
+
+## References
+
+* Goldblatt, R. I. & Thomason, S. K. (1975), 'Axiomatic classes in propositional modal logic',
+  Algebra and Logic (LNM 450), pp. 163-173 — named in docstring without full bibliographic
+  reference or JSONL metadata.
+* Blackburn, P., de Rijke, M., & Venema, Y. (2001), Modal Logic, Cambridge University Press
+  (Sec. 3.6) — named in docstring without full bibliographic reference or JSONL metadata.
+* Gargov, G., Passy, S., & Tinchev, T. (1987), 'Modal environment for Boolean speculations',
+  Mathematical Logic and Its Applications, pp. 253-263 — named in docstring without full
+  bibliographic reference or JSONL metadata.
+* Düntsch, I. & Orłowska, E. (2001), 'Beyond modalities: sufficiency and mixed algebras',
+  Relational Methods for Computer Science Applications, pp. 263-286 — named in docstring without
+  full bibliographic reference or JSONL metadata.
+* Ivo Düntsch, Rafał Gruszczyński, Paula Menchón, *Betweenness algebras*, arXiv:2309.00159
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -273,14 +289,15 @@ associated to a polyadic frame `F : Frame τ W`. -/
 @[instance_reducible] def Frame.toStructure {W : Type w} (F : Frame τ W) :
     (FirstOrder.Language.polyadicFrameLanguage τ).Structure W where
   funMap f _ := PEmpty.elim f
-  RelMap r xs := F.rel r.1 (fun j : Fin (τ r.1) ↦ xs (Fin.cast r.2 (Fin.castSucc j)))
-    (xs (Fin.cast r.2 (Fin.last (τ r.1))))
+  RelMap r xs := F.rel r.val (fun j : Fin (τ r.val) ↦ xs (Fin.cast r.property (Fin.castSucc j)))
+    (xs (Fin.cast r.property (Fin.last (τ r.val))))
 
 lemma Frame.toStructure_def {W : Type w} (F : Frame τ W) :
     F.toStructure =
       { funMap := fun f _ ↦ PEmpty.elim f
-        RelMap := fun r xs ↦ F.rel r.1 (fun j : Fin (τ r.1) ↦ xs (Fin.cast r.2 (Fin.castSucc j)))
-          (xs (Fin.cast r.2 (Fin.last (τ r.1)))) } := by rfl
+        RelMap := fun r xs ↦ F.rel r.val
+          (fun j : Fin (τ r.val) ↦ xs (Fin.cast r.property (Fin.castSucc j)))
+          (xs (Fin.cast r.property (Fin.last (τ r.val)))) } := by rfl
 
 /-- On `Fin.snoc ys w`, the `(τ i + 1)`-ary relation symbol `⟨i, rfl⟩` in `F.toStructure`
 evaluates to `F.rel i ys w`. -/
@@ -347,10 +364,10 @@ private lemma realize_complBoundedFormula_iff {W : Type w} (F : Frame τ W) {α 
           (α ⊕ Fin l) (Sum.elim v xs) (ts k)) ↔
       @FirstOrder.Language.Structure.RelMap L₀ W F.toStructure m R pts
     rw [hts]
-    change ¬ F.compl.rel R.1 (fun j ↦ pts (Fin.cast R.2 (Fin.castSucc j)))
-        (pts (Fin.cast R.2 (Fin.last (τ R.1)))) ↔
-      F.rel R.1 (fun j ↦ pts (Fin.cast R.2 (Fin.castSucc j)))
-        (pts (Fin.cast R.2 (Fin.last (τ R.1))))
+    change ¬ F.compl.rel R.val (fun j ↦ pts (Fin.cast R.property (Fin.castSucc j)))
+        (pts (Fin.cast R.property (Fin.last (τ R.val)))) ↔
+      F.rel R.val (fun j ↦ pts (Fin.cast R.property (Fin.castSucc j)))
+        (pts (Fin.cast R.property (Fin.last (τ R.val))))
     simp
   | imp _ _ ih₁ ih₂ => exact imp_congr (ih₁ xs) (ih₂ xs)
   | all _ ih => exact forall_congr' fun a ↦ ih (Fin.snoc xs a)
@@ -619,8 +636,8 @@ private def frameRel (W : Type v) (i : I) : (predLang τ W).Relations (τ i + 1)
   funMap f _ := PEmpty.elim f
   RelMap
     | Sum.inl (⟨hm⟩, X), xs => xs (Fin.cast hm.symm 0) ∈ X
-    | Sum.inr ⟨r⟩, xs => F.rel r.1 (fun j ↦ xs (Fin.cast r.2 (Fin.castSucc j)))
-        (xs (Fin.cast r.2 (Fin.last (τ r.1))))
+    | Sum.inr ⟨r⟩, xs => F.rel r.val (fun j ↦ xs (Fin.cast r.property (Fin.castSucc j)))
+        (xs (Fin.cast r.property (Fin.last (τ r.val))))
 
 private def toPredLangLHom (τ : I → ℕ) (W : Type v) :
     FirstOrder.Language.polyadicFrameLanguage τ →ᴸ predLang τ W where
@@ -754,7 +771,7 @@ private theorem exists_surjective_boundedMorphism_ultrafilterExt
       {φ | ∃ X ∈ U, ∀ z : WStar, holds X z → φ.Realize (Sum.elim a0 (fun _ : Unit ↦ z))}
     obtain ⟨z, hz⟩ :=
       (FirstOrder.Language.isLambdaSaturated_iff_forall_isDirectedOneType.mp hsat)
-        (Cardinal.lt_aleph0_of_finite J) a0 p <|
+        (Cardinal.mk_lt_aleph0 J) a0 p <|
       FirstOrder.Language.isDirectedOneType_iff.mpr
         ⟨⟨Set.univ, U.top_mem, fun _ _ ↦ by simp⟩,
           fun φ₁ ⟨X₁, hX₁, h₁⟩ φ₂ ⟨X₂, hX₂, h₂⟩ ↦
@@ -763,7 +780,7 @@ private theorem exists_surjective_boundedMorphism_ultrafilterExt
                 ⟨h₁ z (hmono_holds Set.inter_subset_left z hzX),
                   h₂ z (hmono_holds Set.inter_subset_right z hzX)⟩⟩,
           fun φ ⟨X, hX, hφ⟩ ↦ by
-            obtain ⟨w, hw⟩ := X.nonempty_iff_ne_empty.mpr fun (he : X = ∅) ↦ by
+            obtain ⟨w, hw⟩ := Set.ne_empty_iff_nonempty.mp fun (he : X = ∅) ↦ by
               rw [he] at hX; exact U.bot_notMem hX
             exact ⟨e w, hφ (e w) ((e.map_rel (predRel (τ := τ) X)
               (fun _ : Fin 1 ↦ w)).mpr hw)⟩⟩
@@ -829,24 +846,24 @@ private theorem exists_surjective_boundedMorphism_ultrafilterExt
   · intro i U wStar hrel
     let n := τ i
     suffices hstep : ∀ k : ℕ, k ≤ n →
-        ∃ pref : (j : Fin n) → j.1 < k → WStar,
-          (∀ (j : Fin n) (hj : j.1 < k), π (pref j hj) = U j) ∧
-          ∀ Y : Fin n → Set W, (∀ j : Fin n, k ≤ j.1 → Y j ∈ U j) →
+        ∃ pref : (j : Fin n) → j.val < k → WStar,
+          (∀ (j : Fin n) (hj : j.val < k), π (pref j hj) = U j) ∧
+          ∀ Y : Fin n → Set W, (∀ j : Fin n, k ≤ j.val → Y j ∈ U j) →
             ∃ xs : Fin n → WStar,
-              (∀ (j : Fin n) (hj : j.1 < k), xs j = pref j hj) ∧
-              (∀ j : Fin n, k ≤ j.1 → Y j ∈ π (xs j)) ∧ FStar.rel i xs wStar by
+              (∀ (j : Fin n) (hj : j.val < k), xs j = pref j hj) ∧
+              (∀ j : Fin n, k ≤ j.val → Y j ∈ π (xs j)) ∧ FStar.rel i xs wStar by
       obtain ⟨pref, hprefU, hlast⟩ := hstep n le_rfl
       obtain ⟨xs, hxs_pref, -, hxs_rel⟩ :=
-        hlast (fun _ ↦ Set.univ) (fun j hj ↦ absurd j.2 (not_lt.mpr hj))
-      exact ⟨xs, fun j ↦ (hxs_pref j j.2) ▸ hprefU j j.2, hxs_rel⟩
+        hlast (fun _ ↦ Set.univ) (fun j hj ↦ absurd j.isLt (not_lt.mpr hj))
+      exact ⟨xs, fun j ↦ (hxs_pref j j.isLt) ▸ hprefU j j.isLt, hxs_rel⟩
     intro k hk
     induction k with
     | zero =>
-      refine ⟨fun j hj ↦ absurd hj (Nat.not_lt_zero j.1),
-        fun j hj ↦ absurd hj (Nat.not_lt_zero j.1), fun Y hY ↦ ?_⟩
+      refine ⟨fun j hj ↦ absurd hj (Nat.not_lt_zero j.val),
+        fun j hj ↦ absurd hj (Nat.not_lt_zero j.val), fun Y hY ↦ ?_⟩
       have hcomplex : BooleanAlgebra.possComplexOp (F.rel i) Y ∈ π wStar :=
         (StoneSpectrum.possCanonicalRel_iff.mp ((F.ultrafilterExt_rel i U (π wStar)).mp hrel)) Y
-          (fun j ↦ hY j (Nat.zero_le j.1))
+          (fun j ↦ hY j (Nat.zero_le j.val))
       let relTerms : Fin (n + 1) → L.Term (Empty ⊕ Fin (1 + n)) :=
         Fin.snoc (fun j : Fin n ↦ FirstOrder.Language.Term.var (Sum.inr (Fin.natAdd 1 j)))
           (FirstOrder.Language.Term.var (Sum.inr (Fin.castAdd n 0)))
@@ -893,7 +910,7 @@ private theorem exists_surjective_boundedMorphism_ultrafilterExt
       have hxs1 : FirstOrder.Language.Structure.RelMap (frameRel W i) (fun l ↦
           (relTerms l).realize (Sum.elim default (appendFin (fun _ : Fin 1 ↦ wStar) xs))) := hxs.1
       rw [hterms_eval _ wStar xs] at hxs1
-      refine ⟨xs, fun j hj ↦ absurd hj (Nat.not_lt_zero j.1), fun j _ ↦ ?_, hxs1⟩
+      refine ⟨xs, fun j hj ↦ absurd hj (Nat.not_lt_zero j.val), fun j _ ↦ ?_, hxs1⟩
       have hm : FirstOrder.Language.Structure.RelMap (predRel (τ := τ) (Y j))
           (fun _ : Fin 1 ↦ appendFin (fun _ : Fin 1 ↦ wStar) xs (Fin.natAdd 1 j)) :=
         hxs.2 _ (List.mem_map_of_mem (List.mem_finRange j))
@@ -904,7 +921,7 @@ private theorem exists_surjective_boundedMorphism_ultrafilterExt
       let jk : Fin n := ⟨k, hk_lt⟩
       let ParamIdx := ULift.{max u w} (Fin k ⊕ Unit)
       let param : ParamIdx → WStar := fun
-        | ⟨Sum.inl r⟩ => pref ⟨r.1, Nat.lt_trans r.2 hk_lt⟩ r.2
+        | ⟨Sum.inl r⟩ => pref ⟨r.val, Nat.lt_trans r.isLt hk_lt⟩ r.isLt
         | ⟨Sum.inr ()⟩ => wStar
       let goalTerms : Fin (n + 1) → L.Term ((ParamIdx ⊕ Unit) ⊕ Fin (0 + n)) :=
         Fin.snoc (fun j : Fin n ↦ FirstOrder.Language.Term.var (Sum.inr (Fin.natAdd 0 j)))
@@ -913,13 +930,13 @@ private theorem exists_surjective_boundedMorphism_ultrafilterExt
         let eqPref : L.BoundedFormula (ParamIdx ⊕ Unit) (0 + n) :=
           ((List.finRange k).map fun r : Fin k ↦
             (FirstOrder.Language.Term.var
-              (Sum.inr (Fin.natAdd 0 ⟨r.1, Nat.lt_trans r.2 hk_lt⟩))).bdEqual
+              (Sum.inr (Fin.natAdd 0 ⟨r.val, Nat.lt_trans r.isLt hk_lt⟩))).bdEqual
               (FirstOrder.Language.Term.var (Sum.inl (Sum.inl ⟨Sum.inl r⟩)))).foldr (· ⊓ ·) ⊤
         let eqCand : L.BoundedFormula (ParamIdx ⊕ Unit) (0 + n) :=
           (FirstOrder.Language.Term.var (Sum.inr (Fin.natAdd 0 jk))).bdEqual
             (FirstOrder.Language.Term.var (Sum.inl (Sum.inr ())))
         let coordsTail : L.BoundedFormula (ParamIdx ⊕ Unit) (0 + n) :=
-          (((List.finRange n).filter fun j : Fin n ↦ decide (k ≤ j.1)).map fun j : Fin n ↦
+          (((List.finRange n).filter fun j : Fin n ↦ decide (k ≤ j.val)).map fun j : Fin n ↦
             FirstOrder.Language.BoundedFormula.rel (predRel (τ := τ) (Y j))
               (fun _ : Fin 1 ↦
                 FirstOrder.Language.Term.var (Sum.inr (Fin.natAdd 0 j)))).foldr (· ⊓ ·) ⊤
@@ -929,8 +946,8 @@ private theorem exists_surjective_boundedMorphism_ultrafilterExt
       have hreal_step (Y : Fin n → Set W) (c : WStar) :
           (stepFormula Y).Realize (Sum.elim param (fun _ : Unit ↦ c)) ↔
             ∃ xs : Fin n → WStar,
-              (∀ (j : Fin n) (hj : j.1 < k), xs j = pref j hj) ∧ xs jk = c ∧
-              (∀ j : Fin n, k ≤ j.1 → Y j ∈ π (xs j)) ∧ FStar.rel i xs wStar := by
+              (∀ (j : Fin n) (hj : j.val < k), xs j = pref j hj) ∧ xs jk = c ∧
+              (∀ j : Fin n, k ≤ j.val → Y j ∈ π (xs j)) ∧ FStar.rel i xs wStar := by
         rw [FirstOrder.Language.Formula.Realize]
         dsimp only [stepFormula]
         rw [realize_iterExAfter]
@@ -950,19 +967,19 @@ private theorem exists_surjective_boundedMorphism_ultrafilterExt
           · simp [goalTerms, appendFin_zero_cast]
         refine and_congr ?_ (and_congr ?_ (and_congr ?_ ?_))
         · refine ⟨fun h j hj ↦ ?_, ?_⟩
-          · have hm := h _ (List.mem_map_of_mem (List.mem_finRange ⟨j.1, hj⟩))
+          · have hm := h _ (List.mem_map_of_mem (List.mem_finRange ⟨j.val, hj⟩))
             simpa [FirstOrder.Language.BoundedFormula.realize_bdEqual, appendFin_zero_cast, param]
               using hm
           · intro h φ hφ
             obtain ⟨r, -, rfl⟩ := List.mem_map.mp hφ
             rw [FirstOrder.Language.BoundedFormula.realize_bdEqual]
-            change appendFin default xs (Fin.natAdd 0 ⟨r.1, Nat.lt_trans r.2 hk_lt⟩) =
-              pref ⟨r.1, Nat.lt_trans r.2 hk_lt⟩ r.2
+            change appendFin default xs (Fin.natAdd 0 ⟨r.val, Nat.lt_trans r.isLt hk_lt⟩) =
+              pref ⟨r.val, Nat.lt_trans r.isLt hk_lt⟩ r.isLt
             rw [appendFin_natAdd]
-            exact h ⟨r.1, Nat.lt_trans r.2 hk_lt⟩ r.2
+            exact h ⟨r.val, Nat.lt_trans r.isLt hk_lt⟩ r.isLt
         · simp [appendFin_zero_cast]
         · refine ⟨fun h j hj ↦ ?_, ?_⟩
-          · have hfilt : j ∈ (List.finRange n).filter (fun j : Fin n ↦ decide (k ≤ j.1)) :=
+          · have hfilt : j ∈ (List.finRange n).filter (fun j : Fin n ↦ decide (k ≤ j.val)) :=
               List.mem_filter.mpr ⟨List.mem_finRange j, decide_eq_true hj⟩
             have hm : FirstOrder.Language.Structure.RelMap (predRel (τ := τ) (Y j))
                 (fun _ : Fin 1 ↦ appendFin default xs (Fin.natAdd 0 j)) :=
@@ -970,7 +987,7 @@ private theorem exists_surjective_boundedMorphism_ultrafilterExt
             simpa [appendFin_zero_cast, hmem_π, holds] using hm
           · intro h φ hφ
             obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hφ
-            have hj_le : k ≤ j.1 := of_decide_eq_true (List.mem_filter.mp hj).2
+            have hj_le : k ≤ j.val := of_decide_eq_true (List.mem_filter.mp hj).2
             change FirstOrder.Language.Structure.RelMap (predRel (τ := τ) (Y j))
               (fun _ : Fin 1 ↦ appendFin default xs (Fin.natAdd 0 j))
             simpa [appendFin_zero_cast, hmem_π, holds] using h j hj_le
@@ -978,14 +995,14 @@ private theorem exists_surjective_boundedMorphism_ultrafilterExt
             (fun l ↦ (goalTerms l).realize
               (Sum.elim (Sum.elim param (fun _ : Unit ↦ c)) (appendFin default xs))) ↔ _
           rw [hterms]; rfl
-      let ValidY (Y : Fin n → Set W) : Prop := ∀ j : Fin n, k ≤ j.1 → Y j ∈ U j
+      let ValidY (Y : Fin n → Set W) : Prop := ∀ j : Fin n, k ≤ j.val → Y j ∈ U j
       let p : Set (L.Formula (ParamIdx ⊕ Unit)) :=
         {φ | ∃ Y : Fin n → Set W, ValidY Y ∧
           ∀ c : WStar, (stepFormula Y).Realize (Sum.elim param (fun _ : Unit ↦ c)) →
             φ.Realize (Sum.elim param (fun _ : Unit ↦ c))}
       obtain ⟨c, hc⟩ :=
         (FirstOrder.Language.isLambdaSaturated_iff_forall_isDirectedOneType.mp hsat)
-          (Cardinal.lt_aleph0_of_finite ParamIdx) param p <|
+          (Cardinal.mk_lt_aleph0 ParamIdx) param p <|
         FirstOrder.Language.isDirectedOneType_iff.mpr
           ⟨⟨fun _ ↦ Set.univ, fun j _ ↦ (U j).top_mem, fun _ _ ↦ by simp⟩,
             fun φ₁ ⟨Y₁, hY₁, h₁⟩ φ₂ ⟨Y₂, hY₂, h₂⟩ ↦
@@ -1004,8 +1021,8 @@ private theorem exists_surjective_boundedMorphism_ultrafilterExt
               exact ⟨xs jk, hφ (xs jk) ((hreal_step Y (xs jk)).mpr
                 ⟨xs, hpref_xs, rfl, htail_xs, hrel_xs⟩)⟩⟩
       have hc_all : ∀ Y : Fin n → Set W, ValidY Y →
-          ∃ xs : Fin n → WStar, (∀ (j : Fin n) (hj : j.1 < k), xs j = pref j hj) ∧ xs jk = c ∧
-            (∀ j : Fin n, k ≤ j.1 → Y j ∈ π (xs j)) ∧ FStar.rel i xs wStar := fun Y hY ↦
+          ∃ xs : Fin n → WStar, (∀ (j : Fin n) (hj : j.val < k), xs j = pref j hj) ∧ xs jk = c ∧
+            (∀ j : Fin n, k ≤ j.val → Y j ∈ π (xs j)) ∧ FStar.rel i xs wStar := fun Y hY ↦
         (hreal_step Y c).mp (hc (stepFormula Y) ⟨Y, hY, fun _ hd ↦ hd⟩)
       have hπc : π c = U jk := by
         refine StoneSpectrum.ext ((Order.PFilter.eq_of_le_of_isPrime (U jk).isPrime
@@ -1018,25 +1035,25 @@ private theorem exists_surjective_boundedMorphism_ultrafilterExt
           · dsimp only [Y]; rw [Function.update_of_ne hj]; exact (U j).top_mem
         obtain ⟨xs, -, hjk_xs, htail_xs, -⟩ := hc_all Y hY
         simpa [Y, hjk_xs] using htail_xs jk le_rfl
-      let pref' : (j : Fin n) → j.1 < k + 1 → WStar := fun j _ ↦
-        if h : j.1 < k then pref j h else c
+      let pref' : (j : Fin n) → j.val < k + 1 → WStar := fun j _ ↦
+        if h : j.val < k then pref j h else c
       refine ⟨pref', fun j hj ↦ ?_, fun Z hZ ↦ ?_⟩
       · dsimp only [pref']; split_ifs with h
         · exact hprefU j h
-        · have hjeq : j = jk := Fin.ext (show j.1 = k by omega)
+        · have hjeq : j = jk := Fin.ext (show j.val = k by omega)
           subst hjeq; exact hπc
       · classical
         let Y : Fin n → Set W := Function.update Z jk Set.univ
         have hY : ValidY Y := fun j hj ↦ by
           by_cases hjeq : j = jk
           · subst hjeq; dsimp only [Y]; rw [Function.update_self]; exact (U jk).top_mem
-          · have hne : j.1 ≠ k := fun he ↦ hjeq (Fin.ext he)
+          · have hne : j.val ≠ k := fun he ↦ hjeq (Fin.ext he)
             simpa [Y, hjeq] using hZ j (by omega)
         obtain ⟨xs, hpref_xs, hjk_xs, htail_xs, hrel_xs⟩ := hc_all Y hY
         refine ⟨xs, fun j hj ↦ ?_, fun j hj ↦ ?_, hrel_xs⟩
         · dsimp only [pref']; split_ifs with h
           · exact hpref_xs j h
-          · have hjeq : j = jk := Fin.ext (show j.1 = k by omega)
+          · have hjeq : j = jk := Fin.ext (show j.val = k by omega)
             subst hjeq; exact hjk_xs
         · have hjeq : j ≠ jk := fun he ↦ Nat.not_lt.mpr hj (he ▸ Nat.lt_succ_self k)
           simpa [Y, hjeq] using htail_xs j (Nat.le_of_succ_le hj)
@@ -1124,27 +1141,27 @@ theorem isModalDefinable_iff_goldblattThomason
         bot_mem' := ⟨.bot, Formula.truthSet_bot FD VD⟩ }
     have hposs_mem (i : I) (x : Fin (τ i) → A) :
         BooleanAlgebra.possComplexOp (FD.rel i) (Subtype.val ∘ x) ∈ A := by
-      choose args hargs using fun j ↦ (x j).2
+      choose args hargs using fun j ↦ (x j).property
       refine ⟨Formula.dia i args, ?_⟩
       dsimp [evalD]; rw [Formula.truthSet_dia, setOf_exists_rel_eq_possComplexOp, funext hargs]; rfl
     let fA (i : I) (x : Fin (τ i) → A) : A :=
       ⟨BooleanAlgebra.possComplexOp (FD.rel i) (Subtype.val ∘ x), hposs_mem i x⟩
     have hcomm_sub (i : I) (x : Fin (τ i) → A) :
         A.subtype (fA i x) = BooleanAlgebra.possComplexOp (FD.rel i) (A.subtype ∘ x) := rfl
-    let qFun (a : A) : Set W := evalG a.2.choose
-    have hq_spec (a : A) (θ : Formula τ (Set W)) (hθ : evalD θ = a.1) : qFun a = evalG θ :=
-      hevalD_eq_imp (a.2.choose_spec.trans hθ.symm)
+    let qFun (a : A) : Set W := evalG a.property.choose
+    have hq_spec (a : A) (θ : Formula τ (Set W)) (hθ : evalD θ = a.val) : qFun a = evalG θ :=
+      hevalD_eq_imp (a.property.choose_spec.trans hθ.symm)
     let q : BoundedLatticeHom A (Set W) :=
       { toFun := qFun
         map_sup' := fun a b ↦ by
-          obtain ⟨θ₁, h₁⟩ := a.2; obtain ⟨θ₂, h₂⟩ := b.2
-          have hor : evalD (θ₁.or θ₂) = (a ⊔ b).1 :=
+          obtain ⟨θ₁, h₁⟩ := a.property; obtain ⟨θ₂, h₂⟩ := b.property
+          have hor : evalD (θ₁.or θ₂) = (a ⊔ b).val :=
             (Formula.truthSet_or FD VD θ₁ θ₂).trans (congrArg₂ (· ∪ ·) h₁ h₂)
           rw [hq_spec a θ₁ h₁, hq_spec b θ₂ h₂, hq_spec (a ⊔ b) (θ₁.or θ₂) hor]
           exact Formula.truthSet_or FG id θ₁ θ₂
         map_inf' := fun a b ↦ by
-          obtain ⟨θ₁, h₁⟩ := a.2; obtain ⟨θ₂, h₂⟩ := b.2
-          have hand : evalD (θ₁.and θ₂) = (a ⊓ b).1 :=
+          obtain ⟨θ₁, h₁⟩ := a.property; obtain ⟨θ₂, h₂⟩ := b.property
+          have hand : evalD (θ₁.and θ₂) = (a ⊓ b).val :=
             (Formula.truthSet_and FD VD θ₁ θ₂).trans (congrArg₂ (· ∩ ·) h₁ h₂)
           rw [hq_spec a θ₁ h₁, hq_spec b θ₂ h₂, hq_spec (a ⊓ b) (θ₁.and θ₂) hand]
           exact Formula.truthSet_and FG id θ₁ θ₂
@@ -1157,8 +1174,8 @@ theorem isModalDefinable_iff_goldblattThomason
         (hq_spec _ (.var X) rfl).trans (Formula.truthSet_var FG id X)⟩
     have hcomm_q (i : I) (x : Fin (τ i) → A) :
         q (fA i x) = BooleanAlgebra.possComplexOp (FG.rel i) (q ∘ x) := by
-      choose args hargs using fun j ↦ (x j).2
-      have hdia : evalD (Formula.dia i args) = (fA i x).1 := by
+      choose args hargs using fun j ↦ (x j).property
+      have hdia : evalD (Formula.dia i args) = (fA i x).val := by
         dsimp [evalD, fA]
         rw [Formula.truthSet_dia, setOf_exists_rel_eq_possComplexOp, funext hargs]; rfl
       have hq_args : (fun j ↦ evalG (args j)) = q ∘ x :=
@@ -1321,7 +1338,7 @@ theorem isModalDefinable_binarySymmetricClass :
 /-- Non-vacuity witness for the polyadic Goldblatt–Thomason theorem: `binarySymmetricClass` is a
 nonempty, proper, first-order definable, and modal-definable polyadic frame class satisfying all
 four Goldblatt–Thomason closure and reflection properties jointly. -/
-theorem binarySymmetricClass_goldblattThomason_witness :
+example :
     (binarySymmetricClass.{u, w}).Nonempty ∧
     binarySymmetricClass.{u, w} ≠ Set.univ ∧
     IsFirstOrderDefinable (binarySymmetricClass.{u, w}) ∧

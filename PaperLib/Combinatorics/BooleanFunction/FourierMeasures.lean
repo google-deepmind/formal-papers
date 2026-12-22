@@ -9,9 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Data.Finset.Density
 public import Mathlib.Data.Nat.Log
 
-import CslibFrontier.Foundations.BooleanAnalysis.FourierBitVal
-import CslibFrontier.Foundations.BooleanAnalysis.InnerProduct
-import CslibFrontier.Foundations.BooleanAnalysis.UncertaintyPrinciple
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Card
@@ -29,7 +26,7 @@ import Mathlib.Tactic.Ring
 
 This module develops reusable Fourier-analytic invariants of Boolean functions
 `f : (ι → Bool) → Bool` over arbitrary finite index types `ι`, proved under standard Lean axioms on
-top of `Cslib.BitString.fourierCoeff` and `PaperLib.Combinatorics.BooleanFunction.ParitySpace`:
+top of `PaperLib.Combinatorics.BooleanFunction.ParitySpace`:
 
 * Fourier support, Fourier sparsity, spectral (`ℓ₁`) norm, Boolean weight `δ(f) = Pr[f(x) = true]`,
   Fourier rank `r(f)`, threshold spectra `largeSpectrum`, `𝔽₂`-polynomial degree `f2Degree`, and
@@ -85,7 +82,7 @@ public section
 
 namespace PaperLib.BooleanFunction
 
-open Cslib Cslib.BitString Finset
+open Finset
 open scoped BigOperators
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -680,7 +677,7 @@ theorem one_le_boolSparsity_mul_boolWeight {f : (ι → Bool) → Bool}
       rw [mem_boolSupport]
       by_cases hSe : S = ∅
       · rwa [hSe]
-      · have hbv := fourierCoeff_bitVal_of_nonempty f (nonempty_iff_ne_empty.2 hSe)
+      · have hbv := fourierCoeff_bitVal_of_nonempty f (ne_empty_iff_nonempty.1 hSe)
         intro hc
         apply hS
         rw [hbv]
@@ -754,7 +751,8 @@ theorem boolSpectralNorm_le_three_mul_sqrt {f : (ι → Bool) → Bool}
             refine mul_le_mul (by exact_mod_cast card_erase_le) ?_
               (sum_nonneg fun _ _ ↦ sq_nonneg _) (Nat.cast_nonneg _)
             refine sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ ↦ sq_nonneg _
-            intro S hS; simp [(mem_erase.1 hS).1]
+            intro S hS
+            exact mem_filter.2 ⟨mem_univ _, (mem_erase.1 hS).1⟩
         _ = (boolSparsity f : ℝ) * (4 * boolWeight f * (1 - boolWeight f)) := by
             rw [sum_nonempty_boolFourierCoeff_sq]
         _ ≤ (boolSparsity f : ℝ) * (4 * boolWeight f) :=
@@ -793,7 +791,7 @@ theorem boolFourierCoeff_fourierBasisChange
         T = parityVecEquiv.symm (B (parityVec S)) := by
     intro T
     rw [← parityVec_injective.eq_iff, parityVec_dualParitySet, transposeF2Equiv_toLinearMap,
-      transposeF2Linear_transposeF2Linear, LinearEquiv.coe_coe]
+      transposeF2Linear_transposeF2Linear, LinearEquiv.coe_toLinearMap]
     constructor
     · intro h
       apply parityVec_injective
@@ -947,22 +945,22 @@ theorem exists_int_mul_boolFourierCoeff {f : (ι → Bool) → Bool}
         total := by
     intro γ hγ
     have hγne : γ ≠ ∅ := ne_of_mem_erase hγ
-    obtain ⟨i₀, hi₀⟩ := nonempty_iff_ne_empty.2 hγne
+    obtain ⟨i₀, hi₀⟩ := ne_empty_iff_nonempty.1 hγne
     let H : Finset (ι → ZMod 2) := {v : ι → ZMod 2 | ∑ i : ι, parityVec γ i * v i = 0}
     have hH : #H * 2 = 2 ^ Fintype.card ι := by
       let rest := {i : ι // i ≠ i₀}
       let φ : (rest → ZMod 2) → H := fun r ↦
-        ⟨fun i ↦ if h : i = i₀ then -∑ j : rest, parityVec γ j.1 * r j else r ⟨i, h⟩, by
+        ⟨fun i ↦ if h : i = i₀ then -∑ j : rest, parityVec γ j.val * r j else r ⟨i, h⟩, by
           simp only [H, mem_filter, mem_univ, true_and]
           rw [← add_sum_erase _ _ (mem_univ i₀)]
           simp only [↓reduceDIte, parityVec_of_mem hi₀, one_mul]
           have herase : ∑ x ∈ univ.erase i₀,
               parityVec γ x *
-                (if h : x = i₀ then -∑ j : rest, parityVec γ j.1 * r j else r ⟨x, h⟩) =
-              ∑ j : rest, parityVec γ j.1 * r j :=
+                (if h : x = i₀ then -∑ j : rest, parityVec γ j.val * r j else r ⟨x, h⟩) =
+              ∑ j : rest, parityVec γ j.val * r j :=
             sum_bij (fun x hx ↦ ⟨x, ne_of_mem_erase hx⟩) (fun _ _ ↦ mem_univ _)
               (fun _ _ _ _ h ↦ congr_arg Subtype.val h)
-              (fun j _ ↦ ⟨j.1, mem_erase.2 ⟨j.2, mem_univ _⟩, rfl⟩) fun x hx ↦ by
+              (fun j _ ↦ ⟨j.val, mem_erase.2 ⟨j.property, mem_univ _⟩, rfl⟩) fun x hx ↦ by
                 simp [ne_of_mem_erase hx]
           rw [herase, neg_add_cancel]⟩
       have hbij : Function.Bijective φ := by
@@ -970,7 +968,7 @@ theorem exists_int_mul_boolFourierCoeff {f : (ι → Bool) → Bool}
         · ext ⟨i, hi⟩
           have := congr_fun (congr_arg Subtype.val h) i
           simpa [φ, hi] using this
-        · refine ⟨fun j ↦ v j.1, Subtype.ext ?_⟩
+        · refine ⟨fun j ↦ v j.val, Subtype.ext ?_⟩
           ext i
           simp only [φ]
           by_cases hi : i = i₀
@@ -979,10 +977,10 @@ theorem exists_int_mul_boolFourierCoeff {f : (ι → Bool) → Bool}
             simp only [H, mem_filter, mem_univ, true_and] at hv
             rw [← add_sum_erase _ _ (mem_univ i), parityVec_of_mem hi₀, one_mul] at hv
             have herase : ∑ x ∈ univ.erase i, parityVec γ x * v x =
-                ∑ j : rest, parityVec γ j.1 * v j.1 :=
+                ∑ j : rest, parityVec γ j.val * v j.val :=
               sum_bij (fun x hx ↦ ⟨x, ne_of_mem_erase hx⟩) (fun _ _ ↦ mem_univ _)
                 (fun _ _ _ _ h ↦ congr_arg Subtype.val h)
-                (fun j _ ↦ ⟨j.1, mem_erase.2 ⟨j.2, mem_univ _⟩, rfl⟩) (fun _ _ ↦ rfl)
+                (fun j _ ↦ ⟨j.val, mem_erase.2 ⟨j.property, mem_univ _⟩, rfl⟩) (fun _ _ ↦ rfl)
             rw [herase] at hv
             exact (eq_neg_of_add_eq_zero_left hv).symm
           · simp [hi]
@@ -992,8 +990,8 @@ theorem exists_int_mul_boolFourierCoeff {f : (ι → Bool) → Bool}
         have h1 : Fintype.card rest = #(univ.erase i₀) := by
           rw [← Fintype.card_coe]
           exact Fintype.card_congr
-            { toFun := fun j ↦ ⟨j.1, mem_erase.2 ⟨j.2, mem_univ _⟩⟩
-              invFun := fun j ↦ ⟨j.1, ne_of_mem_erase j.2⟩
+            { toFun := fun j ↦ ⟨j.val, mem_erase.2 ⟨j.property, mem_univ _⟩⟩
+              invFun := fun j ↦ ⟨j.val, ne_of_mem_erase j.property⟩
               left_inv := fun ⟨_, _⟩ ↦ rfl
               right_inv := fun ⟨_, _⟩ ↦ rfl }
         rw [h1, card_erase_add_one (mem_univ i₀), card_univ]
@@ -1190,9 +1188,9 @@ theorem two_pow_f2Degree_le_boolSparsity {f : (ι → Bool) → Bool}
             by_cases hsub : T ⊆ D
             · have hlt : #T < #D := card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨hsub, hTD⟩)
               have hcnt : #{y : D → Bool | ∀ i ∈ T, ext y i = true} = 2 ^ (#D - #T) := by
-                let TD : Finset D := univ.filter fun j ↦ j.1 ∈ T
+                let TD : Finset D := univ.filter fun j ↦ j.val ∈ T
                 have hTD_card : #TD = #T :=
-                  card_bij (fun j _ ↦ j.1) (fun j hj ↦ (mem_filter.1 hj).2)
+                  card_bij (fun j _ ↦ j.val) (fun j hj ↦ (mem_filter.1 hj).2)
                     (fun _ _ _ _ h ↦ Subtype.ext h) fun i hi ↦
                     ⟨⟨i, hsub hi⟩, mem_filter.2 ⟨mem_univ _, hi⟩, rfl⟩
                 let compl := {j : D // j ∉ TD}
@@ -1201,14 +1199,14 @@ theorem two_pow_f2Degree_le_boolSparsity {f : (ι → Bool) → Bool}
                       have hiD : i ∈ D := hsub hi
                       have hjTD : (⟨i, hiD⟩ : D) ∈ TD := mem_filter.2 ⟨mem_univ _, hi⟩
                       simp [ext, hiD, hjTD]⟩
-                    invFun := fun y j ↦ y.1 j.1
+                    invFun := fun y j ↦ y.val j.val
                     left_inv := fun r ↦ by
                       ext ⟨j, hj⟩; exact dite_eq_right_of_eq_false (eq_false hj)
                     right_inv := fun ⟨y, hy⟩ ↦ by
                       apply Subtype.ext; ext j
                       by_cases hj : j ∈ TD
-                      · have h1 := hy j.1 (mem_filter.1 hj).2
-                        simp only [ext, j.2, ↓reduceDIte] at h1
+                      · have h1 := hy j.val (mem_filter.1 hj).2
+                        simp only [ext, j.property, ↓reduceDIte] at h1
                         simp [hj, h1]
                       · simp [hj] }
                 have hc1 : #{y : D → Bool | ∀ i ∈ T, ext y i = true} =

@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.MeasureTheory.Integral.Layercake
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Function.SchwarzRearrangement
+import TauCeti.MeasureTheory.Measure.Continuity
 
 /-!
 # Alvino–Trombetti Pseudo-Rearrangement
@@ -32,6 +33,11 @@ of `f dμ` along `rankOfFamily μ D`, satisfying `∫ t in Ioo 0 s, F t = ∫ x 
   `exists_pseudoRearrangement`, `eLpNorm_pseudoRearrangement_le`,
   `integral_mul_pseudoRearrangement_le`,
   `pseudoRearrangement_ae_eq_decreasingRearrangementReal_of_integral_eq`.
+
+## References
+
+* Santiago Boza, Martin Křepela, Javier Soria, *Lorentz and Gale-Ryser theorems on general
+  measure spaces*, arXiv:2103.04292 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -148,7 +154,7 @@ theorem continuousWithinAt_distributionFun_Ici (u : α → ℝ) (t : ℝ) :
     · have hlt : ENNReal.ofReal c < μ {x | ENNReal.ofReal t < ENNReal.ofReal |u x|} := by
         rw [setOf_ofReal_lt_ofReal_abs u ht]
         exact (ENNReal.ofReal_lt_iff_lt_toReal hc0 (measure_ne_top μ _)).2 hc
-      obtain ⟨r, htr, hr⟩ := TauCeti.exists_lt_lt_measure_setOf_lt μ hlt
+      obtain ⟨r, htr, hr⟩ := μ.exists_lt_lt_measure_setOf_lt hlt
       have hrtop : r ≠ ∞ := by rintro rfl; simp at hr
       have hr_lt : c < distributionFun μ u r.toReal := by
         rw [distributionFun_def, Measure.real,
@@ -385,7 +391,7 @@ end IsPseudoRearrangementFamily
 private theorem unitInterval_volume_Ioc {r₁ r₂ : ℝ} (h0 : 0 ≤ r₁) (h1 : r₂ ≤ 1) :
     (volume : Measure I) {y : I | r₁ < (y : ℝ) ∧ (y : ℝ) ≤ r₂} = ENNReal.ofReal (r₂ - r₁) := by
   rw [show (volume : Measure I) = Measure.comap Subtype.val volume from rfl,
-    MeasurableEmbedding.comap_apply (MeasurableEmbedding.subtype_coe measurableSet_Icc),
+    MeasurableEmbedding.comap_apply (MeasurableEmbedding.subtypeVal measurableSet_Icc),
     show Subtype.val '' {y : I | r₁ < (y : ℝ) ∧ (y : ℝ) ≤ r₂} = Ioc r₁ r₂ from
       ext fun x ↦ ⟨fun ⟨_, hy, h⟩ ↦ h ▸ hy,
         fun hx ↦ ⟨⟨x, h0.trans hx.1.le, hx.2.trans h1⟩, hx, rfl⟩⟩,
@@ -394,9 +400,9 @@ private theorem unitInterval_volume_Ioc {r₁ r₂ : ℝ} (h0 : 0 ≤ r₁) (h1 
 private theorem unitInterval_volume_le_zero :
     (volume : Measure I) {y : I | (y : ℝ) ≤ 0} = 0 := by
   rw [show (volume : Measure I) = Measure.comap Subtype.val volume from rfl,
-    MeasurableEmbedding.comap_apply (MeasurableEmbedding.subtype_coe measurableSet_Icc),
+    MeasurableEmbedding.comap_apply (MeasurableEmbedding.subtypeVal measurableSet_Icc),
     show Subtype.val '' {y : I | (y : ℝ) ≤ 0} = {0} from ext fun x ↦
-      ⟨fun ⟨y, hy0, h⟩ ↦ h ▸ le_antisymm hy0 y.2.1,
+      ⟨fun ⟨y, hy0, h⟩ ↦ h ▸ le_antisymm hy0 y.property.1,
         fun h ↦ by subst h; exact ⟨⟨0, le_rfl, zero_le_one⟩, show (0 : ℝ) ≤ 0 from le_rfl, rfl⟩⟩,
     Real.volume_singleton]
 
@@ -474,17 +480,17 @@ theorem exists_isPseudoRearrangementFamily [StandardBorelSpace α]
     obtain ⟨φ, _, hφmp, _, _, _⟩ := Measure.exists_mpModNull_equiv_unitInterval ν
     have hμ_of_ν : ∀ s : Set α, μ s = μ univ * ν s := fun _ ↦ by
       simp [ν, ← mul_assoc, ENNReal.mul_inv_cancel hμ0 (measure_ne_top μ univ)]
-    have hφ_meas : Measurable fun x ↦ (φ x : ℝ) := measurable_subtype_coe.comp hφmp.measurable
+    have hφ_meas : Measurable fun x ↦ (φ x : ℝ) := measurable_subtypeVal.comp hφmp.measurable
     let h : ℝ → ℝ → ℝ := fun t r ↦ μ.real {x | |u x| = t ∧ (φ x : ℝ) ≤ r}
     have hh_zero : ∀ t, h t 0 = 0 := fun t ↦ by
       have hm0 : μ {x | |u x| = t ∧ (φ x : ℝ) ≤ 0} = 0 := measure_mono_null (fun _ hx ↦ hx.2) <| by
         rw [hμ_of_ν, hφmp.measure_preimage
-          (measurableSet_le measurable_subtype_coe measurable_const).nullMeasurableSet,
+          (measurableSet_le measurable_subtypeVal measurable_const).nullMeasurableSet,
           unitInterval_volume_le_zero, mul_zero]
       simp [h, Measure.real, hm0]
     have hh_one : ∀ t, h t 1 = μ.real {x | |u x| = t} := fun t ↦ by
       simp [h, show {x | |u x| = t ∧ (φ x : ℝ) ≤ 1} = {x | |u x| = t} from
-        ext fun x ↦ by simp [(φ x).2.2]]
+        ext fun x ↦ by simp [(φ x).property.2]]
     have hh_cont : ∀ t, ContinuousOn (h t) (Icc 0 1) := fun t ↦ by
       refine continuousOn_Icc_of_monotone_lip hMpos.le
         (fun _ _ hle ↦ measureReal_mono fun _ hx ↦ ⟨hx.1, hx.2.trans hle⟩)
@@ -499,8 +505,8 @@ theorem exists_isPseudoRearrangementFamily [StandardBorelSpace α]
             measureReal_mono fun _ ⟨⟨hx1, hx2⟩, hnot⟩ ↦ ⟨lt_of_not_ge fun h' ↦ hnot ⟨hx1, h'⟩, hx2⟩
         _ = M * (r₂ - r₁) := by
             have hms : MeasurableSet {y : I | r₁ < (y : ℝ) ∧ (y : ℝ) ≤ r₂} :=
-              (measurableSet_lt measurable_const measurable_subtype_coe).inter
-                (measurableSet_le measurable_subtype_coe measurable_const)
+              (measurableSet_lt measurable_const measurable_subtypeVal).inter
+                (measurableSet_le measurable_subtypeVal measurable_const)
             rw [Measure.real, hμ_of_ν, hφmp.measure_preimage hms.nullMeasurableSet,
               unitInterval_volume_Ioc hr₁.1 hr₂.2, ENNReal.toReal_mul,
               ENNReal.toReal_ofReal (sub_nonneg.2 hle)]; rfl

@@ -43,6 +43,11 @@ Joint cycle-count distribution on a finite type `V` under `Equiv.Perm.uniformMea
   `Equiv.Perm.uniformMeasure_real_forall_le_cycleCount_le`.
 - `Equiv.Perm.cycleCount_one_fin_three`, `Equiv.Perm.cycleCount_finRotate_three`,
   `Equiv.Perm.noShortCyclesProb_one_fin_three`.
+
+## References
+
+* Yihong Wu, Jiaming Xu, Sophie H. Yu, *Testing correlation of unlabeled random graphs*,
+  arXiv:2008.10097 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,35 +95,39 @@ theorem cycleCount_eq_card_cycleOrbit_filter (σ : Perm V) (ℓ : ℕ) :
     exact ⟨x, mem_fixedPointFinset_iff.mpr
       ((cycleLength_eq_one_iff σ x).mp ((card_cycleOrbit σ x).symm.trans hcard)), rfl⟩
   · rw [cycleCount_of_two_le σ (by omega), cycleType_def, Multiset.count_map]
-    have hcard_eq : (Multiset.filter (fun c ↦ ℓ + 1 + 1 = (card ∘ support) c)
+    have hcard_eq : (Multiset.filter (fun c ↦ ℓ + 1 + 1 = (card ∘ supportFinset) c)
         σ.cycleFactorsFinset.val).card =
-        #(σ.cycleFactorsFinset.filter fun c ↦ #c.support = ℓ + 2) := by
-      change #(σ.cycleFactorsFinset.filter fun c ↦ ℓ + 1 + 1 = #c.support) = _
+        #(σ.cycleFactorsFinset.filter fun c ↦ #c.supportFinset = ℓ + 2) := by
+      change #(σ.cycleFactorsFinset.filter fun c ↦ ℓ + 1 + 1 = #c.supportFinset) = _
       congr 1; ext c; simp [eq_comm]
     rw [hcard_eq]
-    have hso (x : V) (hx : x ∈ σ.support) : (σ.cycleOf x).support = σ.cycleOrbit x := by
-      ext y; rw [mem_cycleOrbit_iff, mem_support_cycleOf_iff]
+    have hso (x : V) (hx : x ∈ σ.supportFinset) :
+        (σ.cycleOf x).supportFinset = σ.cycleOrbit x := by
+      ext y; rw [mem_cycleOrbit_iff, mem_supportFinset_cycleOf_iff]
       exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, hx⟩⟩
     refine card_bij (fun c hc ↦ σ.cycleOrbit (mem_cycleFactorsFinset_iff.mp
-        (mem_filter.mp hc).1).1.nonempty_support.choose)
+        (mem_filter.mp hc).1).1.nonempty_supportFinset.choose)
       (fun c hc ↦ ?_) (fun c₁ hc₁ c₂ hc₂ heq ↦ ?_) (fun s hs ↦ ?_)
     · obtain ⟨hf, hsupp⟩ := mem_filter.mp hc
-      have ha := (mem_cycleFactorsFinset_iff.mp hf).1.nonempty_support.choose_spec
+      have ha := (mem_cycleFactorsFinset_iff.mp hf).1.nonempty_supportFinset.choose_spec
       refine mem_filter.mpr ⟨mem_image_of_mem _ (mem_univ _), ?_⟩
-      rw [← hso _ (mem_cycleFactorsFinset_support_le hf ha), ← cycle_is_cycleOf ha hf, hsupp]
+      rw [← hso _ (mem_cycleFactorsFinset_supportFinset_le hf ha),
+        ← cycle_is_cycleOf ha hf, hsupp]
     · obtain ⟨hf₁, -⟩ := mem_filter.mp hc₁; obtain ⟨hf₂, -⟩ := mem_filter.mp hc₂
-      rw [cycle_is_cycleOf (mem_cycleFactorsFinset_iff.mp hf₁).1.nonempty_support.choose_spec hf₁,
-        cycle_is_cycleOf (mem_cycleFactorsFinset_iff.mp hf₂).1.nonempty_support.choose_spec hf₂]
+      rw [cycle_is_cycleOf
+            (mem_cycleFactorsFinset_iff.mp hf₁).1.nonempty_supportFinset.choose_spec hf₁,
+        cycle_is_cycleOf
+            (mem_cycleFactorsFinset_iff.mp hf₂).1.nonempty_supportFinset.choose_spec hf₂]
       exact (cycleOrbit_eq_iff_sameCycle.mp heq).cycleOf_eq
     · obtain ⟨hs_im, hcard⟩ := mem_filter.mp hs
       obtain ⟨x, -, rfl⟩ := mem_image.mp hs_im
-      have hx : x ∈ σ.support := mem_support.mpr fun hfix ↦ by
+      have hx : x ∈ σ.supportFinset := mem_supportFinset_iff.mpr fun hfix ↦ by
         have := (cycleLength_eq_one_iff σ x).mpr hfix; rw [card_cycleOrbit] at hcard; omega
       have hf := cycleOf_mem_cycleFactorsFinset_iff.mpr hx
       refine ⟨σ.cycleOf x, mem_filter.mpr ⟨hf, by rw [hso x hx, hcard]⟩, ?_⟩
-      set a := (mem_cycleFactorsFinset_iff.mp hf).1.nonempty_support.choose
-      have ha : a ∈ (σ.cycleOf x).support :=
-        (mem_cycleFactorsFinset_iff.mp hf).1.nonempty_support.choose_spec
+      set a := (mem_cycleFactorsFinset_iff.mp hf).1.nonempty_supportFinset.choose
+      have ha : a ∈ (σ.cycleOf x).supportFinset :=
+        (mem_cycleFactorsFinset_iff.mp hf).1.nonempty_supportFinset.choose_spec
       rw [hso x hx, mem_cycleOrbit_iff] at ha
       exact cycleOrbit_eq_iff_sameCycle.mpr ha.symm
 

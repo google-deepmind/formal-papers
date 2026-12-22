@@ -25,7 +25,8 @@ non-strict collocation sign consistency, and monomial witnesses with open-interv
 * `Matrix.wronskianRect`, `Matrix.wronskianRect_def`, `Matrix.wronskianRect_apply`,
   `Matrix.wronskianRect_submatrix_left`, `Matrix.wronskianRect_submatrix_castLE`,
   `Matrix.contiguousSubmatrix_wronskianRect_eq`:
-  rectangular `n × s` Wronskian matrix `(iteratedDeriv k.1 (f j) t)` and submatrix compatibility.
+  rectangular `n × s` Wronskian matrix `(iteratedDeriv k.val (f j) t)` and submatrix
+  compatibility.
 * `Matrix.det_wronskianRect_eq_pow_mul_det_deriv_div`:
   Sylvester's Wronskian quotient identity `det W_{p+1}(g)(t) = g_0(t)^{p+1} det W_p((g/g_0)')(t)`.
 * `Matrix.det_collocationMatrix_eq_prod_mul_det_integral_deriv_div`:
@@ -44,6 +45,11 @@ non-strict collocation sign consistency, and monomial witnesses with open-interv
   `Matrix.isSignConsistent_collocationMatrix_monomial_Icc`,
   `Matrix.not_isStrictlySignConsistent_collocationMatrix_monomial_boundary`:
   monomial `(1, x, x^2)` non-vacuity and open-interval sharpness witnesses on `(0, 1)` / `[0, 1]`.
+
+## References
+
+* Maya V. Marmary, Christian Grussler, *Tractable Downfall of Basis Pursuit in Structured Sparse
+  Optimization*, arXiv:2503.19126 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -83,21 +89,21 @@ theorem collocationMatrix_submatrix_right {n m q : ℕ} (f : Fin n → ℝ → �
     (δ : Fin q → Fin m) :
     (collocationMatrix f t).submatrix id δ = collocationMatrix f (t ∘ δ) := rfl
 
-/-- The rectangular `n × s` real Wronskian matrix `(iteratedDeriv k.1 (f j) t)` of a function tuple
-`f : Fin n → ℝ → ℝ` evaluated at `t : ℝ`. -/
+/-- The rectangular `n × s` real Wronskian matrix `(iteratedDeriv k.val (f j) t)` of a function
+tuple `f : Fin n → ℝ → ℝ` evaluated at `t : ℝ`. -/
 noncomputable def wronskianRect (s : ℕ) {n : ℕ} (f : Fin n → ℝ → ℝ) (t : ℝ) :
     Matrix (Fin n) (Fin s) ℝ :=
-  Matrix.of fun j k ↦ iteratedDeriv k.1 (f j) t
+  Matrix.of fun j k ↦ iteratedDeriv k.val (f j) t
 
 /-- Definitional unfolding of `Matrix.wronskianRect`. -/
 theorem wronskianRect_def (s : ℕ) {n : ℕ} (f : Fin n → ℝ → ℝ) (t : ℝ) :
-    wronskianRect s f t = Matrix.of fun j k ↦ iteratedDeriv k.1 (f j) t := rfl
+    wronskianRect s f t = Matrix.of fun j k ↦ iteratedDeriv k.val (f j) t := rfl
 
 /-- Entrywise evaluation of `Matrix.wronskianRect`. -/
 @[simp, grind =]
 theorem wronskianRect_apply (s : ℕ) {n : ℕ} (f : Fin n → ℝ → ℝ) (t : ℝ)
     (j : Fin n) (k : Fin s) :
-    wronskianRect s f t j k = iteratedDeriv k.1 (f j) t := rfl
+    wronskianRect s f t j k = iteratedDeriv k.val (f j) t := rfl
 
 /-- Row-submatrix compatibility for `Matrix.wronskianRect`. -/
 theorem wronskianRect_submatrix_left (s : ℕ) {n p : ℕ} (f : Fin n → ℝ → ℝ) (t : ℝ)
@@ -138,17 +144,17 @@ theorem det_wronskianRect_eq_pow_mul_det_deriv_div {p : ℕ} (g : Fin (p + 1) �
     filter_upwards [(hg 0).continuousAt.eventually_ne hg0] with x hx
     simp [gTilde, div_mul_cancel₀ _ hx]
   let U : Matrix (Fin (p + 1)) (Fin (p + 1)) ℝ := Matrix.of fun l k ↦
-    if l ≤ k then (k.1.choose l.1 : ℝ) * iteratedDeriv (k.1 - l.1) (g 0) t else 0
+    if l ≤ k then (k.val.choose l.val : ℝ) * iteratedDeriv (k.val - l.val) (g 0) t else 0
   have hmat : wronskianRect (p + 1) g t = wronskianRect (p + 1) gTilde t * U := by
     ext i k
-    rw [wronskianRect_apply, (hg_mul i).iteratedDeriv_eq k.1]
+    rw [wronskianRect_apply, (hg_mul i).iteratedDeriv_eq k.val]
     have hleib := iteratedDeriv_mul
       ((hgT_cd i).of_le (Nat.cast_le.mpr (Nat.le_of_lt_succ k.isLt)))
       ((hg 0).of_le (Nat.cast_le.mpr (Nat.le_of_lt_succ k.isLt)))
-    change iteratedDeriv k.1 (gTilde i * g 0) t = _
+    change iteratedDeriv k.val (gTilde i * g 0) t = _
     let term : ℕ → ℝ := fun l ↦
       iteratedDeriv l (gTilde i) t *
-        (if l ≤ k.1 then (k.1.choose l : ℝ) * iteratedDeriv (k.1 - l) (g 0) t else 0)
+        (if l ≤ k.val then (k.val.choose l : ℝ) * iteratedDeriv (k.val - l) (g 0) t else 0)
     have hmul_sum :
         (wronskianRect (p + 1) gTilde t * U) i k = ∑ l ∈ Finset.range (p + 1), term l := by
       rw [Matrix.mul_apply, ← Fin.sum_univ_eq_sum_range term (p + 1)]
@@ -159,7 +165,8 @@ theorem det_wronskianRect_eq_pow_mul_det_deriv_div {p : ℕ} (g : Fin (p + 1) �
       simp only [term, Nat.lt_succ_iff.mp (Finset.mem_range.mp hl), ↓reduceIte]
       ring
     · intro l _ hlk
-      simp [term, show ¬ l ≤ k.1 from fun h ↦ hlk (Finset.mem_range.mpr (Nat.lt_succ_iff.mpr h))]
+      simp [term, show ¬ l ≤ k.val from fun h ↦
+        hlk (Finset.mem_range.mpr (Nat.lt_succ_iff.mpr h))]
   have hU_tri : U.IsUpperTriangular := fun l k hkl ↦ by
     simp [U, not_le_of_gt (show k < l from hkl)]
   have hU_det : U.det = (g 0 t) ^ (p + 1) := by
@@ -170,7 +177,7 @@ theorem det_wronskianRect_eq_pow_mul_det_deriv_div {p : ℕ} (g : Fin (p + 1) �
       have hev : gTilde 0 =ᶠ[𝓝 t] fun _ ↦ (1 : ℝ) := by
         filter_upwards [(hg 0).continuousAt.eventually_ne hg0] with x hx
         simp [gTilde, div_self hx]
-      rw [wronskianRect_apply, hev.iteratedDeriv_eq k.1, iteratedDeriv_const]
+      rw [wronskianRect_apply, hev.iteratedDeriv_eq k.val, iteratedDeriv_const]
       by_cases hk : k = 0 <;> simp [hk]
   have hsub : (wronskianRect (p + 1) gTilde t).submatrix Fin.succ Fin.succ =
       wronskianRect p (fun i : Fin p ↦ deriv (gTilde i.succ)) t := by
@@ -217,10 +224,10 @@ theorem det_collocationMatrix_eq_prod_mul_det_integral_deriv_div {a b : ℝ} {r 
     ext i c
     simp [Matrix.mul_diagonal, gTilde, div_mul_cancel₀ _ (hg0 (t c) (ht_mem c))]
   let V : Matrix (Fin (r + 2)) (Fin (r + 2)) ℝ := Matrix.of fun u v ↦
-    if u = v then 1 else if u.1 + 1 = v.1 then -1 else 0
+    if u = v then 1 else if u.val + 1 = v.val then -1 else 0
   have hV_tri : V.IsUpperTriangular := fun u v huv ↦ by
     have huv1 : u ≠ v := huv.ne'
-    have huv2 : u.1 + 1 ≠ v.1 := by have : v.1 < u.1 := huv; omega
+    have huv2 : u.val + 1 ≠ v.val := by have : v.val < u.val := huv; omega
     simp [V, huv1, huv2]
   have hV_det : V.det = 1 := by
     rw [det_of_isUpperTriangular hV_tri]
@@ -238,10 +245,10 @@ theorem det_collocationMatrix_eq_prod_mul_det_integral_deriv_div {a b : ℝ} {r 
     rw [Matrix.mul_apply]
     have hne : c.castSucc ≠ c.succ := (Fin.castSucc_lt_succ (i := c)).ne
     rw [Finset.sum_eq_add c.castSucc c.succ hne]
-    · have hval : (c.castSucc : Fin (r + 2)).1 + 1 = c.succ.1 := rfl
+    · have hval : (c.castSucc : Fin (r + 2)).val + 1 = c.succ.val := rfl
       simp only [collocationMatrix_apply, V, Matrix.of_apply, hne, ↓reduceIte, hval]; ring
     · rintro u _ ⟨hu1, hu2⟩
-      simp [V, hu2, show u.1 ≠ c.1 from fun hEq ↦ hu1 (Fin.ext hEq)]
+      simp [V, hu2, show u.val ≠ c.val from fun hEq ↦ hu1 (Fin.ext hEq)]
     · intro hc; exact (hc (Finset.mem_univ _)).elim
     · intro hc; exact (hc (Finset.mem_univ _)).elim
   have hA_row0_succ : ∀ c : Fin (r + 1), A 0 c.succ = 0 := fun c ↦ by
@@ -305,7 +312,7 @@ private lemma det_updateCol_intervalIntegral {p : ℕ} (M : Matrix (Fin p) (Fin 
         (N x).submatrix i.succAbove c₀.succAbove = M.submatrix i.succAbove c₀.succAbove :=
       fun x i ↦ by ext a b; simp [N, Fin.succAbove_ne c₀ b]
     let C : Fin (q + 1) → ℝ :=
-      fun i ↦ (-1 : ℝ) ^ (i.1 + c₀.1) * (M.submatrix i.succAbove c₀.succAbove).det
+      fun i ↦ (-1 : ℝ) ^ (i.val + c₀.val) * (M.submatrix i.succAbove c₀.succAbove).det
     have hNint : Nint.det = ∑ i : Fin (q + 1), C i * ∫ x in α..β, φ i x := by
       rw [det_succ_column Nint c₀]; refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [hsub_int i]; simp only [Nint, Matrix.of_apply, ↓reduceIte, C]; ring
@@ -360,7 +367,7 @@ private lemma intervalIntegral_nonneg_of_nonneg_Ioo {α β : ℝ} (hab : α < β
 
 private noncomputable def hybridCollocMatrix {p : ℕ} (k : ℕ) (h : Fin p → ℝ → ℝ)
     (u v s : Fin p → ℝ) : Matrix (Fin p) (Fin p) ℝ :=
-  Matrix.of fun i c ↦ if c.1 < k then ∫ x in u c..v c, h i x else h i (s c)
+  Matrix.of fun i c ↦ if c.val < k then ∫ x in u c..v c, h i x else h i (s c)
 
 private lemma hybridCollocMatrix_step_eq {p k : ℕ} (hk : k + 1 ≤ p) (h : Fin p → ℝ → ℝ)
     (u v s : Fin p → ℝ) (huv : ∀ c, u c < v c)
@@ -375,8 +382,8 @@ private lemma hybridCollocMatrix_step_eq {p k : ℕ} (hk : k + 1 ≤ p) (h : Fin
     ext i c; simp only [hybridCollocMatrix, Matrix.of_apply]
     by_cases hc : c = c₀
     · subst hc; simp [c₀]
-    · have hne : c.1 ≠ k := Fin.val_injective.ne hc
-      simp [hc, show c.1 < k + 1 ↔ c.1 < k by omega]
+    · have hne : c.val ≠ k := Fin.val_injective.ne hc
+      simp [hc, show c.val < k + 1 ↔ c.val < k by omega]
   have h2 : ∀ x, (Matrix.of fun i c ↦
         if c = c₀ then h i x else hybridCollocMatrix k h u v s i c) =
       hybridCollocMatrix k h u v (Function.update s c₀ x) := fun x ↦ by
@@ -419,7 +426,7 @@ private lemma mul_det_integral_prop_of_collocation {p : ℕ} (P : ℝ → Prop)
       P (ε * (collocationMatrix h s).det)) :
     P (ε * (Matrix.of fun i c ↦ ∫ x in u c..v c, h i x).det) := by
   have hind : ∀ (k : ℕ) (hk : k ≤ p) (s : Fin p → ℝ),
-      (∀ c : Fin p, k ≤ c.1 → s c ∈ Set.Ioo (u c) (v c)) →
+      (∀ c : Fin p, k ≤ c.val → s c ∈ Set.Ioo (u c) (v c)) →
       P (ε * (hybridCollocMatrix k h u v s).det) := by
     intro k
     induction k with
@@ -437,7 +444,7 @@ private lemma mul_det_integral_prop_of_collocation {p : ℕ} (P : ℝ → Prop)
         fun x hx ↦ ih (Nat.le_of_succ_le hk) (Function.update s ⟨k, hk⟩ x) fun c hc ↦ ?_
       by_cases hck : c = ⟨k, hk⟩
       · subst hck; simpa using hx
-      · have hne : c.1 ≠ k := Fin.val_injective.ne hck
+      · have hne : c.val ≠ k := Fin.val_injective.ne hck
         simpa [hck] using hs c (by omega)
   have hp := hind p le_rfl u (fun c hc ↦ absurd hc (not_le_of_gt c.isLt))
   have hfull : hybridCollocMatrix p h u v u = Matrix.of fun i c ↦ ∫ x in u c..v c, h i x := by
@@ -455,7 +462,7 @@ private lemma strictMono_and_mem_Ioo_of_interlaced {a b : ℝ} {r : ℕ} {t : Fi
     (hs : ∀ c, s c ∈ Set.Ioo (t c.castSucc) (t c.succ)) :
     StrictMono s ∧ ∀ c, s c ∈ Set.Ioo a b := by
   refine ⟨fun c₁ c₂ hc ↦ ?_, fun c ↦ ?_⟩
-  · have hle : c₁.succ ≤ c₂.castSucc := by change c₁.1 + 1 ≤ c₂.1; exact hc
+  · have hle : c₁.succ ≤ c₂.castSucc := by change c₁.val + 1 ≤ c₂.val; exact hc
     exact lt_of_lt_of_le (hs c₁).2 (le_trans (ht.monotone hle) (hs c₂).1.le)
   · exact ⟨lt_trans (ht_mem c.castSucc).1 (hs c).1, lt_trans (hs c).2 (ht_mem c.succ).2⟩
 
@@ -843,14 +850,14 @@ section Witnesses
 
 private lemma monomial_finThree_wronskian_one_pos {x : ℝ} (hx : x ∈ Set.Ioo (0 : ℝ) 1)
     {i₀ : ℕ} (hi : i₀ + 1 ≤ 3) :
-    0 < ((wronskianRect 1 (fun (j : Fin 3) (y : ℝ) ↦ y ^ j.1) x).contiguousSubmatrix 1 hi
+    0 < ((wronskianRect 1 (fun (j : Fin 3) (y : ℝ) ↦ y ^ j.val) x).contiguousSubmatrix 1 hi
       (Nat.zero_add 1).le).det := by
   rw [det_fin_one, contiguousSubmatrix_apply, wronskianRect_apply]
   simpa using pow_pos hx.1 i₀
 
 private lemma monomial_finThree_wronskian_two_pos {x : ℝ} (hx : x ∈ Set.Ioo (0 : ℝ) 1)
     {i₀ : ℕ} (hi : i₀ + 2 ≤ 3) :
-    0 < ((wronskianRect 2 (fun (j : Fin 3) (y : ℝ) ↦ y ^ j.1) x).contiguousSubmatrix 2 hi
+    0 < ((wronskianRect 2 (fun (j : Fin 3) (y : ℝ) ↦ y ^ j.val) x).contiguousSubmatrix 2 hi
       (Nat.zero_add 2).le).det := by
   rw [det_fin_two]
   have hi2 : i₀ < 2 := by omega
@@ -867,10 +874,10 @@ private lemma monomial_finThree_wronskian_two_pos {x : ℝ} (hx : x ∈ Set.Ioo 
 consistent collocation matrix via `isStrictlySignConsistent_collocationMatrix_of_wronskian`. -/
 theorem isStrictlySignConsistent_collocationMatrix_monomial_Ioo {t : Fin 2 → ℝ}
     (ht : StrictMono t) (ht_mem : ∀ c, t c ∈ Set.Ioo (0 : ℝ) 1) :
-    (collocationMatrix (fun (j : Fin 3) x ↦ x ^ j.1) t).IsStrictlySignConsistent 2 := by
+    (collocationMatrix (fun (j : Fin 3) x ↦ x ^ j.val) t).IsStrictlySignConsistent 2 := by
   refine isStrictlySignConsistent_collocationMatrix_of_wronskian
     (by decide : 1 ≤ 2) (by decide : 2 ≤ 3)
-    (fun j ↦ (contDiff_id.pow j.1).contDiffOn)
+    (fun j ↦ (contDiff_id.pow j.val).contDiffOn)
     (fun s hs1 hs2 ↦ ?_)
     (Or.inl fun x hx i₀ hi ↦ monomial_finThree_wronskian_two_pos hx hi)
     ht ht_mem
@@ -883,10 +890,10 @@ strictly increasing node pair `0 ≤ t_0 < t_1 ≤ 1` yields a `2`-sign consiste
 via `isSignConsistent_collocationMatrix_of_wronskian_Icc`. -/
 theorem isSignConsistent_collocationMatrix_monomial_Icc {t : Fin 2 → ℝ}
     (ht : StrictMono t) (ht_mem : ∀ c, t c ∈ Set.Icc (0 : ℝ) 1) :
-    (collocationMatrix (fun (j : Fin 3) x ↦ x ^ j.1) t).IsSignConsistent 2 := by
+    (collocationMatrix (fun (j : Fin 3) x ↦ x ^ j.val) t).IsSignConsistent 2 := by
   refine isSignConsistent_collocationMatrix_of_wronskian_Icc (by norm_num : (0 : ℝ) < 1)
-    (by decide : 1 ≤ 2) (by decide : 2 ≤ 3) (fun j ↦ (continuous_pow j.1).continuousOn)
-    (fun j ↦ (contDiff_id.pow j.1).contDiffOn) (fun s hs1 hs2 ↦ ?_)
+    (by decide : 1 ≤ 2) (by decide : 2 ≤ 3) (fun j ↦ (continuous_pow j.val).continuousOn)
+    (fun j ↦ (contDiff_id.pow j.val).contDiffOn) (fun s hs1 hs2 ↦ ?_)
     (Or.inl fun x hx i₀ hi ↦ (monomial_finThree_wronskian_two_pos hx hi).le) ht ht_mem
   obtain rfl : s = 1 := by omega
   exact Or.inl fun x hx i₀ hi ↦ monomial_finThree_wronskian_one_pos hx hi
@@ -894,11 +901,11 @@ theorem isSignConsistent_collocationMatrix_monomial_Icc {t : Fin 2 → ℝ}
 /-- Sharpness of the open-interval requirement in the strict Wronskian criterion: although
 `(1, x, x^2)` satisfies all hypotheses of `isStrictlySignConsistent_collocationMatrix_of_wronskian`
 on `Set.Ioo 0 1` and `![0, 1 / 2]` is strictly increasing in `Set.Icc 0 1`, the boundary collocation
-matrix `collocationMatrix (fun j x ↦ x ^ j.1) ![0, 1 / 2]` is `2`-sign consistent but **not**
+matrix `collocationMatrix (fun j x ↦ x ^ j.val) ![0, 1 / 2]` is `2`-sign consistent but **not**
 strictly `2`-sign consistent because rows `{1, 2}` vanish at `0`. -/
 theorem not_isStrictlySignConsistent_collocationMatrix_monomial_boundary :
-    (collocationMatrix (fun (j : Fin 3) x ↦ x ^ j.1) ![0, 1 / 2]).IsSignConsistent 2 ∧
-      ¬ (collocationMatrix (fun (j : Fin 3) x ↦ x ^ j.1) ![0, 1 / 2]).IsStrictlySignConsistent
+    (collocationMatrix (fun (j : Fin 3) x ↦ x ^ j.val) ![0, 1 / 2]).IsSignConsistent 2 ∧
+      ¬ (collocationMatrix (fun (j : Fin 3) x ↦ x ^ j.val) ![0, 1 / 2]).IsStrictlySignConsistent
           2 := by
   have ht : StrictMono (![0, (1 / 2 : ℝ)] : Fin 2 → ℝ) := fun a b hab ↦ by
     fin_cases a <;> fin_cases b <;> simp_all
@@ -909,7 +916,7 @@ theorem not_isStrictlySignConsistent_collocationMatrix_monomial_boundary :
   let I : Fin 2 ↪o Fin 3 := OrderEmbedding.ofStrictMono ![1, 2] (by decide)
   let J : Fin 2 ↪o Fin 2 := (OrderIso.refl (Fin 2)).toOrderEmbedding
   have hz : rectCompoundMatrix 2
-      (collocationMatrix (fun (j : Fin 3) x ↦ x ^ j.1) ![0, 1 / 2]) I J = 0 := by
+      (collocationMatrix (fun (j : Fin 3) x ↦ x ^ j.val) ![0, 1 / 2]) I J = 0 := by
     rw [rectCompoundMatrix_apply, det_fin_two]; norm_num [I, J, collocationMatrix_apply]
   rcases hSSC with hpos | hneg
   · linarith [hpos I J]

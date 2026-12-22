@@ -33,6 +33,11 @@ Positivity criteria for the canonical `ω`-periodic Green's function `ODE.period
   `ODE.isPeriodicNonresonant_of_chuFanTorres`, `ODE.periodicSol_pos_of_chuFanTorres`,
   `ODE.periodicGreen_nonneg_of_chuFanTorres`, `ODE.isPositivePeriodicGreen_of_chuFanTorres`.
 - `ODE.isPositivePeriodicGreen_factorization_const_two_one`.
+
+## References
+
+* Xiaoxiao Cui, Yonghui Xia, *Second-order differential equation with indefinite and repulsive
+  singularities*, arXiv:2204.03908 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -197,11 +202,11 @@ private lemma nonneg_on_Icc_of_forall_periodic_integral_nonneg {ω : ℝ} (hω :
   let bump₀ : ℝ → ℝ := fun s ↦ max 0 ((s - c) * (d - s))
   have hbump_cont : Continuous bump₀ := continuous_const.max
     ((continuous_id.sub continuous_const).mul (continuous_const.sub continuous_id))
-  obtain ⟨h, hh_cont, hh_tw, hh_eq⟩ := TauCeti.exists_continuous_add_eq_smul_eqOn (c := (1 : ℝ))
-    hω one_ne_zero hbump_cont.continuousOn (by
+  obtain ⟨h, hh_cont, hh_tw, hh_eq⟩ := TauCeti.exists_continuous_add_eq_apply_eqOn
+    hω (Homeomorph.refl ℝ) hbump_cont.continuousOn (by
       simp [bump₀, max_eq_left (show (0 - c) * (d - 0) ≤ 0 by nlinarith),
         max_eq_left (show (ω - c) * (d - ω) ≤ 0 by nlinarith)])
-  have hh_per : Function.Periodic h ω := fun t ↦ by simpa using hh_tw t
+  have hh_per : Function.Periodic h ω := hh_tw
   have hh_nn : ∀ t : ℝ, 0 ≤ h t := fun t ↦ by
     obtain ⟨y, hy, hyeq⟩ := hh_per.exists_mem_Ico₀ hω t
     rw [hyeq, hh_eq (Ico_subset_Icc_self hy)]; exact le_max_left _ _

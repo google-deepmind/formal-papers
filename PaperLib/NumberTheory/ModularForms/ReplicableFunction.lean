@@ -54,6 +54,11 @@ replicate coefficients $h_i^{(k)}$ are recovered by Möbius inversion.
 - `ModularForm.NortonReplicabilityConjecture`, `ModularForm.NortonFiniteOrderConjecture`,
   `ModularForm.not_isReplicable_single_four`: Norton's conjecture on integral replicable functions
   and a non-replicable sharpness witness.
+
+## References
+
+* John McKay, Yang-Hui He, *Kashiwa Lectures on "New Approaches to the Monster"*,
+  arXiv:2106.01162 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -969,7 +974,7 @@ theorem isCompletelyReplicable_of_isModularFiction {R : Type*} [CommRing R] [Alg
 /-- An integral modular fiction $q^{-1} + a q$ ($a \in \mathbb{Z}$) has finitely many distinct
 replicates $f^{(k)}$ ($k \ge 1$) if and only if $a \in \{0, -1, 1\}$. -/
 theorem isModularFiction_finite_replicates_iff {c : ℕ → ℤ} (hc : IsModularFiction c) :
-    (Set.range fun k : ℕ+ ↦ replicateCoeff ((Int.cast : ℤ → ℚ) ∘ c) k.1).Finite ↔
+    (Set.range fun k : ℕ+ ↦ replicateCoeff ((Int.cast : ℤ → ℚ) ∘ c) k.val).Finite ↔
       c 1 ∈ ({0, -1, 1} : Finset ℤ) := by
   have hcQ : IsModularFiction ((Int.cast : ℤ → ℚ) ∘ c) := fun k hk ↦ by simp [hc k hk]
   constructor
@@ -979,19 +984,19 @@ theorem isModularFiction_finite_replicates_iff {c : ℕ → ℤ} (hc : IsModular
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
       omega
     have hinj : Function.Injective fun k : ℕ+ ↦
-        replicateCoeff ((Int.cast : ℤ → ℚ) ∘ c) k.1 := by
+        replicateCoeff ((Int.cast : ℤ → ℚ) ∘ c) k.val := by
       intro k₁ k₂ heq
-      have h1 : replicateCoeff ((Int.cast : ℤ → ℚ) ∘ c) k₁.1 1 =
-          replicateCoeff ((Int.cast : ℤ → ℚ) ∘ c) k₂.1 1 := congrFun heq 1
-      rw [replicateCoeff_of_isModularFiction hcQ k₁.2 1,
-        replicateCoeff_of_isModularFiction hcQ k₂.2 1] at h1
+      have h1 : replicateCoeff ((Int.cast : ℤ → ℚ) ∘ c) k₁.val 1 =
+          replicateCoeff ((Int.cast : ℤ → ℚ) ∘ c) k₂.val 1 := congrFun heq 1
+      rw [replicateCoeff_of_isModularFiction hcQ k₁.pos 1,
+        replicateCoeff_of_isModularFiction hcQ k₂.pos 1] at h1
       simp only [↓reduceIte, Function.comp_apply, ← Int.cast_pow, Int.cast_inj] at h1
-      have hna : (c 1).natAbs ^ k₁.1 = (c 1).natAbs ^ k₂.1 := by
+      have hna : (c 1).natAbs ^ k₁.val = (c 1).natAbs ^ k₂.val := by
         rw [← Int.natAbs_pow, ← Int.natAbs_pow, h1]
       exact Subtype.ext (Nat.pow_right_injective habs hna)
     exact (Set.infinite_range_of_injective hinj) hfin
   · intro hmem
-    have hsub : (Set.range fun k : ℕ+ ↦ replicateCoeff ((Int.cast : ℤ → ℚ) ∘ c) k.1) ⊆
+    have hsub : (Set.range fun k : ℕ+ ↦ replicateCoeff ((Int.cast : ℤ → ℚ) ∘ c) k.val) ⊆
         {fun i ↦ if i = 1 then (0 : ℚ) else 0,
          fun i ↦ if i = 1 then (1 : ℚ) else 0,
          fun i ↦ if i = 1 then (-1 : ℚ) else 0} := by
@@ -1000,16 +1005,16 @@ theorem isModularFiction_finite_replicates_iff {c : ℕ → ℤ} (hc : IsModular
       simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
       rcases hmem with h0 | hm1 | h1
       · left; funext i
-        rw [replicateCoeff_of_isModularFiction hcQ k.2 i]; simp [h0, zero_pow k.2.ne']
-      · rcases Nat.even_or_odd k.1 with hev | hodd
+        rw [replicateCoeff_of_isModularFiction hcQ k.pos i]; simp [h0, zero_pow k.pos.ne']
+      · rcases Nat.even_or_odd k.val with hev | hodd
         · right; left; funext i
-          rw [replicateCoeff_of_isModularFiction hcQ k.2 i]
+          rw [replicateCoeff_of_isModularFiction hcQ k.pos i]
           simp [hm1, hev.neg_one_pow]
         · right; right; funext i
-          rw [replicateCoeff_of_isModularFiction hcQ k.2 i]
+          rw [replicateCoeff_of_isModularFiction hcQ k.pos i]
           simp [hm1, hodd.neg_one_pow]
       · right; left; funext i
-        rw [replicateCoeff_of_isModularFiction hcQ k.2 i]; simp [h1]
+        rw [replicateCoeff_of_isModularFiction hcQ k.pos i]; simp [h1]
     exact ((Set.finite_singleton _).insert _ |>.insert _).subset hsub
 
 /-- Sharpness witness: $q^{-1} + q^4$ is not replicable ($h_{2,3} = 1 \ne 0 = h_{6,1}$). -/
@@ -1429,7 +1434,7 @@ $q^{-1} + a q$ ($a \in \{0, -1, 1\}$) or a genus-zero principal modulus. -/
 def NortonFiniteOrderConjecture : Prop :=
   ∀ c : ℕ → ℤ, c 0 = 0 →
     ((IsReplicable ((Int.cast : ℤ → ℚ) ∘ c) ∧
-        (Set.range fun k : ℕ+ ↦ replicateCoeff ((Int.cast : ℤ → ℚ) ∘ c) k.1).Finite) ↔
+        (Set.range fun k : ℕ+ ↦ replicateCoeff ((Int.cast : ℤ → ℚ) ∘ c) k.val).Finite) ↔
       IsIntegralUnitModularFiction c ∨ IsGenusZeroPrincipalModulus c)
 
 /-- Explicit defining characterization of `ModularForm.NortonFiniteOrderConjecture`. -/
@@ -1437,7 +1442,7 @@ theorem nortonFiniteOrderConjecture_def :
     NortonFiniteOrderConjecture ↔
       ∀ c : ℕ → ℤ, c 0 = 0 →
         ((IsReplicable ((Int.cast : ℤ → ℚ) ∘ c) ∧
-            (Set.range fun k : ℕ+ ↦ replicateCoeff ((Int.cast : ℤ → ℚ) ∘ c) k.1).Finite) ↔
+            (Set.range fun k : ℕ+ ↦ replicateCoeff ((Int.cast : ℤ → ℚ) ∘ c) k.val).Finite) ↔
           IsIntegralUnitModularFiction c ∨ IsGenusZeroPrincipalModulus c) := Iff.rfl
 
 end NortonConjecture

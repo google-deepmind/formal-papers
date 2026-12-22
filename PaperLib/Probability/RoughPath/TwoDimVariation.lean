@@ -18,6 +18,12 @@ Two-dimensional rectangular increments, 2D $p$-variation (`twoDimEPVar`, `HasFin
 decompositions, quantitative $(t - s)^{4H}$ estimates for $H > 1 / 4$ (Friz–Victoir 2010, Ch. 6,
 Thms. 6.8 & 6.18), four-term unanchored covariance decompositions, piecewise-linear dyadic path
 bridges, and concrete positive and negative sharpness benchmarks.
+
+## References
+
+* Zhongmin Qian, Xingcheng Xu, *Lévy Area Analysis and Parameter Estimation for fOU Processes
+  via Non-Geometric Rough Path Theory*, arXiv:1803.11039 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -121,13 +127,14 @@ noncomputable def twoDimEPVar (p : ℝ) (R : ℝ × ℝ → E) (a b c d : ℝ) :
   ⨆ q : ((m : ℕ) × { u : ℕ → ℝ // MonotoneOn u (Iic m) ∧ ∀ i ≤ m, u i ∈ Icc a b }) ×
         ((n : ℕ) × { v : ℕ → ℝ // MonotoneOn v (Iic n) ∧ ∀ j ≤ n, v j ∈ Icc c d }),
     ∑ i ∈ Finset.range q.1.1, ∑ j ∈ Finset.range q.2.1,
-      ‖rectIncrement R (q.1.2.1 i, q.1.2.1 (i + 1)) (q.2.2.1 j, q.2.2.1 (j + 1))‖ₑ ^ p
+      ‖rectIncrement R (q.1.2.val i, q.1.2.val (i + 1)) (q.2.2.val j, q.2.2.val (j + 1))‖ₑ ^ p
 /-- Explicit equational unfolding of `RoughPath.twoDimEPVar`. -/
 theorem twoDimEPVar_def (p : ℝ) (R : ℝ × ℝ → E) (a b c d : ℝ) : twoDimEPVar p R a b c d =
     ⨆ q : ((m : ℕ) × { u : ℕ → ℝ // MonotoneOn u (Iic m) ∧ ∀ i ≤ m, u i ∈ Icc a b }) ×
           ((n : ℕ) × { v : ℕ → ℝ // MonotoneOn v (Iic n) ∧ ∀ j ≤ n, v j ∈ Icc c d }),
       ∑ i ∈ Finset.range q.1.1, ∑ j ∈ Finset.range q.2.1,
-        ‖rectIncrement R (q.1.2.1 i, q.1.2.1 (i + 1)) (q.2.2.1 j, q.2.2.1 (j + 1))‖ₑ ^ p := rfl
+        ‖rectIncrement R (q.1.2.val i, q.1.2.val (i + 1)) (q.2.2.val j, q.2.2.val (j +
+            1))‖ₑ ^ p := rfl
 /-- Predicate that $R$ has finite 2D $p$-variation on $[a, b] \times [c, d]$. -/
 def HasFiniteTwoDimPVar (p : ℝ) (R : ℝ × ℝ → E) (a b c d : ℝ) : Prop :=
   twoDimEPVar p R a b c d ≠ ⊤

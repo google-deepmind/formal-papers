@@ -125,7 +125,7 @@ def mk (x : X) (hx : ∃ y z : X, 0 ≤ y ∧ 0 ≤ z ∧ x = y - z) : ConeSpan 
 def ofNonneg (x : X) (hx : 0 ≤ x) : ConeSpan X :=
   ⟨x, x, 0, hx, le_rfl, (sub_zero x).symm⟩
 
-theorem val_mem (u : ConeSpan X) : ∃ y z : X, 0 ≤ y ∧ 0 ≤ z ∧ u.val = y - z := u.2
+theorem val_mem (u : ConeSpan X) : ∃ y z : X, 0 ≤ y ∧ 0 ≤ z ∧ u.val = y - z := u.property
 
 @[ext]
 theorem ext {u v : ConeSpan X} (h : u.val = v.val) : u = v := Subtype.ext h

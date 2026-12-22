@@ -37,6 +37,12 @@ affine invariance theory and planar dimension reduction:
   `Matrix.convex_jointQuadRange_translate`, `Matrix.IsSymm.congr_mul`,
   `Matrix.linearIndependent_congr`, `Matrix.linearIndependent_output_equiv`,
   `Matrix.convex_jointQuadRange_of_fin_two`.
+
+## References
+
+* Huu-Quang Nguyen, Ruey-Lin Sheu, Yong Xia, *Solving a new type of quadratic optimization
+  problem having a joint numerical range constraint*, arXiv:2012.10327 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

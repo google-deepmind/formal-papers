@@ -44,6 +44,11 @@ inner product spaces.
   `TauCeti.contDiff_semiconvexCutoff`, `TauCeti.contDiff_semiconvexBump`,
   `TauCeti.contDiff_semiconvexScalingWitness`, `TauCeti.isSemiConvexOn_semiconvexScalingWitness`,
   `TauCeti.exists_semiconvex_scaling_sharpness_witness`
+
+## References
+
+* Micah Warren, *A quantitative stability result for regularity of optimal transport on compact
+  manifolds*, arXiv:2507.09035 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

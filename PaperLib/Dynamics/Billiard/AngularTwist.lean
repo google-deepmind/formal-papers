@@ -42,6 +42,11 @@ $\mathbb{R} \times \mathbb{R}$ of the phase cylinder, following.
   diffeomorphisms, forward and backward billiard twist maps, and time-reversal map, with bijection,
   `2π`-equivariance, generating-function relations, time-reversal conjugacy, `C¹` smoothness, exact
   Jacobian determinants, area-preserving change-of-variables formulas, and unit-circle witness.
+
+## References
+
+* Misha Bialy, *Effective rigidity away from the boundary for centrally-symmetric billiards*,
+  arXiv:2209.12743 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

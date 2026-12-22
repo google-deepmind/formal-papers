@@ -36,6 +36,11 @@ Jordan's trigonometric lower bound and sharp pointwise estimates for `K_{M_A}`.
   `Vilenkin.norm_fejerMeanKernel_radix_le_of_notMem`, `Vilenkin.norm_fejerMeanKernel_radix_le`,
   `Vilenkin.one_le_radix_one_mul_norm_fejerMeanKernel`: Jordan's lower bound on `‖1 - r_t(z)‖` and
   sharp pointwise bounds on `‖K_{M_A}(z)‖`.
+
+## References
+
+* George Tephnadze, *On The maximal operators of Vilenkin-Fejér means*, arXiv:1410.6416 (2014)
+  (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

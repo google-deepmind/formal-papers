@@ -45,6 +45,12 @@ incremental one-column / one-row updates.
   `Optimization.replaceOrthonormalCol_strict_span_change_witness`,
   `Optimization.replaceOrthonormalCol_sign_flip_invariance_witness`,
   `Optimization.reducedCurvature_updateCol_fin2_witness`.
+
+## References
+
+* Morteza Kimiaei, Roya Khalili-Amirabadi, Mohsen Jalaeian-Farimani, *A particle swarm
+  optimization with a reduced-subspace trust-region safeguard for contact-rich controller
+  tuning*, arXiv:2610.20032 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -650,7 +656,7 @@ section Witnesses
 orthonormal-column `3 × 2` matrix. -/
 theorem hasOrthonormalCols_fin3_fin2_witness :
     ∃ S : Matrix (Fin 3) (Fin 2) ℝ, HasOrthonormalCols S := by
-  refine ⟨Matrix.of fun r i ↦ if r.1 = i.1 then 1 else 0, ?_⟩
+  refine ⟨Matrix.of fun r i ↦ if r.val = i.val then 1 else 0, ?_⟩
   rw [hasOrthonormalCols_iff_col_dotProduct]
   intro i j
   fin_cases i <;> fin_cases j <;>
@@ -668,7 +674,7 @@ theorem not_hasOrthonormalCols_fin3_fin2_witness :
 out-of-subspace direction `d = (0, 0, 1)` preserves orthonormality, places `d` in the new span,
 and strictly changes the column span. -/
 theorem replaceOrthonormalCol_strict_span_change_witness :
-    let S : Matrix (Fin 3) (Fin 2) ℝ := Matrix.of fun r i ↦ if r.1 = i.1 then 1 else 0
+    let S : Matrix (Fin 3) (Fin 2) ℝ := Matrix.of fun r i ↦ if r.val = i.val then 1 else 0
     let d : Fin 3 → ℝ := fun r ↦ if r = 2 then 1 else 0
     HasOrthonormalCols S ∧
       d ∉ LinearMap.range S.mulVecLin ∧
@@ -697,7 +703,7 @@ theorem replaceOrthonormalCol_strict_span_change_witness :
 `maxAbsCorrIdx S d = 1`, `replaceOrthonormalCol S 1 d` flips column `1` to `-e₂`, and preserves
 the column span identically. -/
 theorem replaceOrthonormalCol_sign_flip_invariance_witness :
-    let S : Matrix (Fin 3) (Fin 2) ℝ := Matrix.of fun r i ↦ if r.1 = i.1 then 1 else 0
+    let S : Matrix (Fin 3) (Fin 2) ℝ := Matrix.of fun r i ↦ if r.val = i.val then 1 else 0
     let z : Fin 2 → ℝ := fun i ↦ if i = 1 then -2 else 0
     let d : Fin 3 → ℝ := S.mulVec z
     maxAbsCorrIdx S d = 1 ∧
@@ -721,7 +727,7 @@ theorem replaceOrthonormalCol_sign_flip_invariance_witness :
     by_contra hne
     have h0 : maxAbsCorrIdx S d = 0 := by
       have hlt := (maxAbsCorrIdx S d).isLt
-      have hv : (maxAbsCorrIdx S d).1 ≠ 1 := fun h1 ↦ hne (Fin.ext h1)
+      have hv : (maxAbsCorrIdx S d).val ≠ 1 := fun h1 ↦ hne (Fin.ext h1)
       exact Fin.ext (by omega)
     rw [h0, hcorr0, hcorr1] at hle
     norm_num at hle
@@ -737,7 +743,7 @@ theorem replaceOrthonormalCol_sign_flip_invariance_witness :
 /-- Concrete `Fin 2` incremental curvature update witness: verifies `PosDef`, exact off-index
 invariance `(B⁺) 1 1 = B 1 1`, and exact updated column/row entries after replacing column `0`. -/
 theorem reducedCurvature_updateCol_fin2_witness :
-    let F : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun i j ↦ if i = j then (i.1 + 1 : ℝ) else 0
+    let F : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun i j ↦ if i = j then (i.val + 1 : ℝ) else 0
     let S : Matrix (Fin 2) (Fin 2) ℝ := 1
     let sNew : Fin 2 → ℝ := fun r ↦ if r = 0 then 0 else 1
     (reducedCurvature F S 1).PosDef ∧

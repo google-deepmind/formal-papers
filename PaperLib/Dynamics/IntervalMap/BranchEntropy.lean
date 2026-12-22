@@ -58,6 +58,11 @@ topologically exact piecewise strictly monotone interval maps on `Set.Ico (0 : �
 - Witnesses: `Dynamics.exists_isOneSidedGenerator_indexedFinpartition_betaMap`,
   `Dynamics.not_isOneSidedGenerator_indexedFinpartition_id_univ_Ico`,
   `Dynamics.exists_klTerm_pos_and_pinsker_witness`.
+
+## References
+
+* Émilie Charlier, Célia Cisternino, Karma Dajani, *Dynamical behavior of alternate base
+  expansions*, arXiv:2102.08627 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -563,13 +568,13 @@ private lemma partitionEntropy_indexedRefinement_succ_sub (hμ : MeasurePreservi
         Prod.exists, mem_parts_indexedFinpartition_iff, Finpartition.mem_parts_preimage_iff, φ, π]
       refine ⟨?_, ?_⟩
       · rintro ⟨hA, _, _, ⟨⟨_, a, rfl⟩, ⟨_, B, hB, rfl⟩⟩, h⟩; exact ⟨a, B, ⟨hB, h ▸ hA⟩, h⟩
-      · rintro ⟨a, B, ⟨hB, hne⟩, rfl⟩; obtain ⟨x, hxA, hxB⟩ := Set.nonempty_iff_ne_empty.mpr hne
-        exact ⟨hne, P a, T ⁻¹' B, ⟨⟨Set.nonempty_iff_ne_empty.mp ⟨x, hxA⟩, a, rfl⟩,
-          ⟨Set.nonempty_iff_ne_empty.mp ⟨x, hxB⟩, B, hB, rfl⟩⟩, rfl⟩
+      · rintro ⟨a, B, ⟨hB, hne⟩, rfl⟩; obtain ⟨x, hxA, hxB⟩ := Set.ne_empty_iff_nonempty.mp hne
+        exact ⟨hne, P a, T ⁻¹' B, ⟨⟨Set.ne_empty_iff_nonempty.mpr ⟨x, hxA⟩, a, rfl⟩,
+          ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, hxB⟩, B, hB, rfl⟩⟩, rfl⟩
     have hinj : Set.InjOn φ ↑((Finset.univ ×ˢ Qn.parts).filter fun p ↦ φ p ≠ ∅) := by
       rintro ⟨a₁, B₁⟩ h₁ ⟨a₂, B₂⟩ h₂ h12
       simp only [mem_coe, mem_filter, mem_product, Finset.mem_univ, true_and] at h₁ h₂
-      obtain ⟨x, hx₁⟩ := Set.nonempty_iff_ne_empty.mpr h₁.2; have hx₂ : x ∈ φ (a₂, B₂) := h12 ▸ hx₁
+      obtain ⟨x, hx₁⟩ := Set.ne_empty_iff_nonempty.mp h₁.2; have hx₂ : x ∈ φ (a₂, B₂) := h12 ▸ hx₁
       exact Prod.ext (hP.eq_of_mem hx₁.1 hx₂.1) (by_contra fun hne ↦
         Set.disjoint_left.mp (Qn.disjoint h₁.1 h₂.1 hne) hx₁.2 hx₂.2)
     have htot : ∑ p ∈ Finset.univ ×ˢ Qn.parts, Real.negMulLog (μ.real (φ p)) =
@@ -1193,11 +1198,11 @@ theorem not_isOneSidedGenerator_indexedFinpartition_id_univ_Ico :
   have hmeas_ico (a b : ℝ) (ha : 0 ≤ a) (hb : b ≤ 1) :
       ν (Subtype.val ⁻¹' Set.Ico a b) = ENNReal.ofReal (b - a) := by
     have hsub : Set.Ico a b ⊆ Set.Ico (0 : ℝ) 1 := Set.Ico_subset_Ico ha hb
-    rw [restrictIcoMeasure_apply _ (measurableSet_Ico.preimage measurable_subtype_coe),
+    rw [restrictIcoMeasure_apply _ (measurableSet_Ico.preimage measurable_subtypeVal),
       Subtype.image_preimage_coe, Set.inter_eq_right.mpr hsub,
       Measure.restrict_apply measurableSet_Ico, Set.inter_eq_left.mpr hsub, Real.volume_Ico]
   let B : Set (Set.Ico (0 : ℝ) 1) := Subtype.val ⁻¹' Set.Ico (0 : ℝ) (1 / 2)
-  have hB : MeasurableSet B := measurableSet_Ico.preimage measurable_subtype_coe
+  have hB : MeasurableSet B := measurableSet_Ico.preimage measurable_subtypeVal
   obtain ⟨m, _, A, hAm, hlt⟩ := hgen hB (ENNReal.ofReal_pos.mpr (by norm_num : (0 : ℝ) < 1 / 4))
   have hbot : MeasurableSpace.generateFrom ((π.dynamicalRefinement id m).parts :
       Set (Set (Set.Ico (0 : ℝ) 1))) = ⊥ := by

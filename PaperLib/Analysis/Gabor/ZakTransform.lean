@@ -5,7 +5,9 @@ public import PaperLib.Analysis.Gabor.Basic
 import Mathlib.Analysis.Fourier.PoissonSummation
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Fourier.ExpNegAbs
-import TauCeti.MeasureTheory.Function.Lp.Multiplication
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 
 /-!
 # Gabor Analysis: The Zak Transform
@@ -28,6 +30,12 @@ Cauchy–Lorentz ($1 / (s^2 + c^2)$) kernels.
   `alternating_tsum_exp_neg_mul_abs`, `zakTransform_inv_sq_add_sq`,
   `alternating_tsum_inv_sq_add_sq`, `zakTransform_indicator_Ico`,
   `zakTransform_exp_neg_mul_abs_zero_zero`.
+
+## References
+
+* Shuangyang Li, Weijie Yuan, Zhiqiang Wei, Jinhong Yuan, Baoming Bai, et al., *On the Pulse
+  Shaping for Delay-Doppler Communications*, arXiv:2306.08704 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -95,10 +103,10 @@ private lemma tsum_int_split {E : Type*} [NormedAddCommGroup E] {f : ℤ → E}
     (h1 : Summable (fun n : ℕ ↦ f (-(n : ℤ)))) (h2 : Summable (fun n : ℕ ↦ f ((n : ℤ) + 1))) :
     ∑' m : ℤ, f m = (∑' n : ℕ, f (-(n : ℤ))) + ∑' n : ℕ, f ((n : ℤ) + 1) := by
   let e1 : ℕ ≃ {m : ℤ | m ≤ 0} :=
-    ⟨fun n ↦ ⟨-(n : ℤ), by simp⟩, fun m ↦ (-m.1).toNat, fun n ↦ by simp,
+    ⟨fun n ↦ ⟨-(n : ℤ), by simp⟩, fun m ↦ (-m.val).toNat, fun n ↦ by simp,
       fun ⟨m, hm⟩ ↦ Subtype.ext (by simp at hm ⊢; omega)⟩
   let e2 : ℕ ≃ {m : ℤ | 0 < m} :=
-    ⟨fun n ↦ ⟨(n : ℤ) + 1, by simp⟩, fun m ↦ (m.1 - 1).toNat, fun n ↦ by simp,
+    ⟨fun n ↦ ⟨(n : ℤ) + 1, by simp⟩, fun m ↦ (m.val - 1).toNat, fun n ↦ by simp,
       fun ⟨m, hm⟩ ↦ Subtype.ext (by simp at hm ⊢; omega)⟩
   have hle := (hasSum_subtype_iff_indicator (s := {m : ℤ | m ≤ 0})).mp (e1.hasSum_iff.mp h1.hasSum)
   have hgt := (hasSum_subtype_iff_indicator (s := {m : ℤ | 0 < m})).mp (e2.hasSum_iff.mp h2.hasSum)
@@ -273,20 +281,20 @@ private lemma orthonormal_unitSquareBasisLp : Orthonormal ℂ unitSquareBasisLp 
     · simp [sub_ne_zero.mpr hk]
 
 private lemma fourierCoeffOn_unit_eq_integral (u : ℝ → ℂ) (k : ℤ) :
-    fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1) u k = ∫ x in Set.Ico (0 : ℝ) 1,
+    AddCircle.fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1) u k = ∫ x in Set.Ico (0 : ℝ) 1,
       Complex.exp (-(2 * Real.pi * Complex.I * (k : ℂ) * (x : ℂ))) * u x ∂volume := by
-  rw [fourierCoeffOn_eq_integral, sub_zero, one_div_one, one_smul,
+  rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero, one_div_one, one_smul,
     intervalIntegral.integral_of_le zero_le_one, ← Measure.restrict_congr_set Ico_ae_eq_Ioc]
   exact integral_congr_ae (.of_forall fun x ↦ by
-    simp only [fourier_coe_apply, smul_eq_mul]; congr 2; push_cast; ring)
+    simp only [AddCircle.fourier_coe_apply, smul_eq_mul]; congr 2; push_cast; ring)
 
 private lemma ae_zero_of_forall_fourierCoeffOn_zero {u : ℝ → ℂ}
     (hu : MemLp u 2 (volume.restrict (Set.Ico (0 : ℝ) 1)))
-    (hc : ∀ m : ℤ, fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1) u m = 0) :
+    (hc : ∀ m : ℤ, AddCircle.fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1) u m = 0) :
     u =ᵐ[volume.restrict (Set.Ico (0 : ℝ) 1)] 0 := by
-  have hP := hasSum_sq_fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1)
+  have hP := AddCircle.hasSum_sq_fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1)
     (by rwa [← Measure.restrict_congr_set Ico_ae_eq_Ioc])
-  simp only [sub_zero, inv_one, one_smul, hc, norm_zero, zero_pow two_ne_zero] at hP
+  simp only [hc, sub_zero, inv_one, one_smul, norm_zero, zero_pow two_ne_zero] at hP
   rw [intervalIntegral.integral_of_le zero_le_one, ← Measure.restrict_congr_set Ico_ae_eq_Ioc] at hP
   exact ((integral_eq_zero_iff_of_nonneg_ae (.of_forall fun _ ↦ sq_nonneg _)
     hu.norm.integrable_sq).mp (hasSum_zero.unique hP).symm).mono fun x hx ↦
@@ -307,7 +315,8 @@ private lemma orthogonal_unitSquareBasisLp_eq_bot :
       (measurable_const.prodMk measurable_id)).aestronglyMeasurable.congr
       (ht_eq.mono fun _ hx ↦ hx.symm))).mpr ht_int
   have hcoeff_zero : ∀ k : ℤ, ∀ᵐ t ∂μ,
-      fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1) (fun x ↦ (F : ℝ × ℝ → ℂ) (t, x)) k = 0 := by
+      AddCircle.fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1) (fun x ↦ (F : ℝ × ℝ →
+          ℂ) (t, x)) k = 0 := by
     intro k
     let g : ℝ → ℂ := fun t ↦ ∫ x in Set.Ico (0 : ℝ) 1,
       Complex.exp (-(2 * Real.pi * Complex.I * (k : ℂ) * (x : ℂ))) * (F : ℝ × ℝ → ℂ) (t, x) ∂volume
@@ -338,7 +347,8 @@ private lemma orthogonal_unitSquareBasisLp_eq_bot :
         ← Real.rpow_mul (integral_nonneg fun _ ↦ sq_nonneg _),
         show (1 / 2 : ℝ) * 2 = 1 by norm_num, Real.rpow_one] at hsq'
       exact (pow_le_pow_left₀ (norm_nonneg _) hle1 2).trans hsq'
-    have hg_fourier0 : ∀ m : ℤ, fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1) g m = 0 := fun m ↦ by
+    have hg_fourier0 : ∀ m : ℤ, AddCircle.fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1) g m = 0 :=
+        fun m ↦ by
       have hm : ⟪unitSquareBasisLp (-k, m), F⟫_ℂ = 0 :=
         hF (unitSquareBasisLp (-k, m)) (Submodule.subset_span ⟨(-k, m), rfl⟩)
       rw [L2.inner_def] at hm
@@ -679,7 +689,7 @@ theorem zakTransform_exp_neg_mul_abs_of_mem_Icc {c t : ℝ} (hc : 0 < c)
     rw [show |t - ((-(n : ℤ) : ℤ) : ℝ)| = t + (n : ℝ) by
         rw [Int.cast_neg, Int.cast_natCast, sub_neg_eq_add,
           abs_of_nonneg (by linarith [ht.1, Nat.cast_nonneg (α := ℝ) n])],
-      ← Complex.exp_nat_mul, ← Complex.exp_add, Complex.ofReal_exp, ← Complex.exp_add]
+      ← Complex.exp_natCast_mul, ← Complex.exp_add, Complex.ofReal_exp, ← Complex.exp_add]
     congr 1; push_cast; ring
   have h2 : HasSum (fun n : ℕ ↦ (Real.exp (-c * |t - (((n : ℤ) + 1 : ℤ) : ℝ)|) : ℂ) *
         Complex.exp (2 * Real.pi * Complex.I * (((n : ℤ) + 1 : ℤ) : ℂ) * (x : ℂ)))
@@ -691,7 +701,7 @@ theorem zakTransform_exp_neg_mul_abs_of_mem_Icc {c t : ℝ} (hc : 0 < c)
     rw [show |t - (((n : ℤ) + 1 : ℤ) : ℝ)| = (1 - t) + (n : ℝ) by
         rw [abs_of_nonpos (by push_cast; linarith [ht.2, Nat.cast_nonneg (α := ℝ) n])]; push_cast
         ring,
-      ← Complex.exp_nat_mul, ← Complex.exp_add, Complex.ofReal_exp, ← Complex.exp_add]
+      ← Complex.exp_natCast_mul, ← Complex.exp_add, Complex.ofReal_exp, ← Complex.exp_add]
     congr 1; push_cast; ring
   rw [zakTransform_def, tsum_int_split h1.summable h2.summable, h1.tsum_eq, h2.tsum_eq]
 
@@ -705,7 +715,7 @@ theorem alternating_tsum_exp_neg_mul_abs {c p y : ℝ} (hc : 0 < c) (hp : 0 < p)
   have hr : |r| < 1 := by
     rw [abs_neg, abs_of_pos (Real.exp_pos _), Real.exp_lt_one_iff]; nlinarith
   have hrpow : ∀ n : ℕ, r ^ n = (-1 : ℝ) ^ n * Real.exp (-c * ((n : ℝ) * p)) := fun n ↦ by
-    dsimp only [r]; rw [neg_eq_neg_one_mul, mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+    dsimp only [r]; rw [neg_eq_neg_one_mul, mul_pow, ← Real.exp_natCast_mul]; congr 2; ring
   have h1 : HasSum (fun n : ℕ ↦ (-1 : ℝ) ^ (n : ℤ) * Real.exp (-c * |y + ((n : ℤ) : ℝ) * p|))
       (Real.exp (-c * y) / (1 - r)) := by
     have hg := (hasSum_geometric_of_abs_lt_one hr).mul_left (Real.exp (-c * y))
@@ -809,10 +819,11 @@ theorem zakTransform_inv_sq_add_sq {c : ℝ} (hc : 0 < c) (t : ℝ) {x : ℝ}
           2 * (Real.pi : ℂ) * Complex.I * (x : ℂ) * (t : ℂ) +
             2 * (Real.pi : ℂ) * Complex.I * (m : ℂ) * -(t : ℂ) by push_cast; ring,
         Complex.exp_add]; ring,
-    show ∑' m : ℤ, 𝓕 f m * fourier m (x : UnitAddCircle) =
+    show ∑' m : ℤ, 𝓕 f m * AddCircle.fourier m (x : UnitAddCircle) =
         ((c / Real.pi : ℝ) : ℂ) * zakTransform (fun s : ℝ ↦ ((1 / (s ^ 2 + c ^ 2) : ℝ) : ℂ)) t x by
       rw [zakTransform_def, ← tsum_mul_left]; refine tsum_congr fun m ↦ ?_
-      rw [hf_fourier m, fourier_coe_apply, mul_assoc]; congr 2; push_cast; rw [div_one]] at hpois
+      rw [hf_fourier m, AddCircle.fourier_coe_apply, mul_assoc]
+      congr 2; push_cast; rw [div_one]] at hpois
   have hzak : zakTransform (fun s : ℝ ↦ ((1 / (s ^ 2 + c ^ 2) : ℝ) : ℂ)) t x =
       ((Real.pi / c : ℝ) : ℂ) * Complex.exp (2 * Real.pi * Complex.I * x * t) *
         zakTransform (fun s : ℝ ↦ (Real.exp (-a * |s|) : ℂ)) x (-t) := by
@@ -863,7 +874,7 @@ theorem alternating_tsum_inv_sq_add_sq {c : ℝ} (hc : 0 < c) (t : ℝ) :
     rw [show Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (k : ℂ) * ((1 / 2 : ℝ) : ℂ)) =
         (((-1 : ℝ) ^ k : ℝ) : ℂ) by
       rw [show 2 * (Real.pi : ℂ) * Complex.I * (k : ℂ) * ((1 / 2 : ℝ) : ℂ) =
-          (k : ℂ) * (Real.pi * Complex.I) by push_cast; ring, Complex.exp_int_mul,
+          (k : ℂ) * (Real.pi * Complex.I) by push_cast; ring, Complex.exp_intCast_mul,
         Complex.exp_pi_mul_I, Complex.ofReal_zpow, Complex.ofReal_neg, Complex.ofReal_one]]
     push_cast; ring
   apply Complex.ofReal_injective; rw [← hlhs, hzak]

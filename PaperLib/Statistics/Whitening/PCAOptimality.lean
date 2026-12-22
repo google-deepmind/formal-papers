@@ -157,11 +157,11 @@ theorem IsSortedEigenDecomp.pcaCompVec_prefix_sum_le {d : ℕ}
     {S U Q₁ : Matrix (Fin d) (Fin d) ℝ} {lam : Fin d → ℝ}
     (heig : IsSortedEigenDecomp S lam U) (hQ₁ : Q₁ ∈ orthogonalGroup (Fin d) ℝ)
     {k : ℕ} (hk : k ≤ d) :
-    ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.1 < k), pcaCompVec S Q₁ i ≤
-      ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.1 < k), lam i := by
+    ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.val < k), pcaCompVec S Q₁ i ≤
+      ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.val < k), lam i := by
   rcases Nat.eq_zero_or_pos k with rfl | hkpos
   · simp
-  let Fk : Finset (Fin d) := Finset.univ.filter (fun i : Fin d ↦ i.1 < k)
+  let Fk : Finset (Fin d) := Finset.univ.filter (fun i : Fin d ↦ i.val < k)
   let idx : Fin d := ⟨k - 1, by omega⟩
   let c : ℝ := lam idx
   let D : Matrix (Fin d) (Fin d) ℝ := Q₁ * U
@@ -195,12 +195,12 @@ theorem IsSortedEigenDecomp.pcaCompVec_prefix_sum_le {d : ℕ}
       exact Finset.sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _
     by_cases hj : j ∈ Fk
     · simp only [hj, ↓reduceIte]
-      have hjlt : j.1 < k := (Finset.mem_filter.mp hj).2
+      have hjlt : j.val < k := (Finset.mem_filter.mp hj).2
       have hjle : j ≤ idx := Fin.mk_le_mk.mpr (by omega)
       have hdiff_nn : 0 ≤ lam j - c := sub_nonneg.mpr (heig.2.1 hjle)
       nlinarith
     · simp only [hj, ↓reduceIte]
-      have hjge : ¬ j.1 < k := fun hlt ↦ hj (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hlt⟩)
+      have hjge : ¬ j.val < k := fun hlt ↦ hj (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hlt⟩)
       have hidx_le : idx ≤ j := Fin.mk_le_mk.mpr (by omega)
       have hdiff_np : lam j - c ≤ 0 := sub_nonpos.mpr (heig.2.1 hidx_le)
       exact mul_nonpos_of_nonpos_of_nonneg hdiff_np hsub_nn
@@ -226,8 +226,8 @@ theorem IsSortedEigenDecomp.lam_unique {d : ℕ} {S U₁ U₂ : Matrix (Fin d) (
     have hUtU : U₂ᵀ * U₂ = 1 := by have h := heig₂.1; rwa [mem_orthogonalGroup_iff'] at h
     rwa [mem_orthogonalGroup_iff, transpose_transpose]
   have hpref : ∀ k ≤ d,
-      ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.1 < k), lam₁ i =
-        ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.1 < k), lam₂ i := by
+      ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.val < k), lam₁ i =
+        ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.val < k), lam₂ i := by
     intro k hk
     have h12 := heig₂.pcaCompVec_prefix_sum_le hU₁t hk
     have h21 := heig₁.pcaCompVec_prefix_sum_le hU₂t hk
@@ -237,15 +237,15 @@ theorem IsSortedEigenDecomp.lam_unique {d : ℕ} {S U₁ U₂ : Matrix (Fin d) (
   ext ⟨m, hm⟩
   have hm0 := hpref m (by omega)
   have hsplit : ∀ f : Fin d → ℝ,
-      ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.1 < m + 1), f i =
-        (∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.1 < m), f i) + f ⟨m, hm⟩ := by
+      ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.val < m + 1), f i =
+        (∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.val < m), f i) + f ⟨m, hm⟩ := by
     intro f
-    have hset : Finset.univ.filter (fun i : Fin d ↦ i.1 < m + 1) =
-        insert (⟨m, hm⟩ : Fin d) (Finset.univ.filter (fun i : Fin d ↦ i.1 < m)) := by
+    have hset : Finset.univ.filter (fun i : Fin d ↦ i.val < m + 1) =
+        insert (⟨m, hm⟩ : Fin d) (Finset.univ.filter (fun i : Fin d ↦ i.val < m)) := by
       ext x
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
       omega
-    have hnotmem : (⟨m, hm⟩ : Fin d) ∉ Finset.univ.filter (fun i : Fin d ↦ i.1 < m) := by simp
+    have hnotmem : (⟨m, hm⟩ : Fin d) ∉ Finset.univ.filter (fun i : Fin d ↦ i.val < m) := by simp
     rw [hset, Finset.sum_insert hnotmem, add_comm]
   have eq1 := hpref (m + 1) (by omega)
   rw [hsplit lam₁, hsplit lam₂, hm0] at eq1
@@ -266,7 +266,8 @@ theorem IsSortedEigenDecomp.pcaCompVec_le_first {d : ℕ} (hd : 0 < d)
   calc ∑ j, lam j * (D i j) ^ 2
     _ ≤ ∑ j, lam ⟨0, hd⟩ * (D i j) ^ 2 := by
       refine Finset.sum_le_sum fun j _ ↦ ?_
-      exact mul_le_mul_of_nonneg_right (heig.2.1 (Fin.mk_le_mk.mpr (Nat.zero_le j.1))) (sq_nonneg _)
+      exact mul_le_mul_of_nonneg_right (heig.2.1 (Fin.mk_le_mk.mpr (Nat.zero_le j.val)))
+          (sq_nonneg _)
     _ = lam ⟨0, hd⟩ := by rw [← Finset.mul_sum, hDrow, mul_one]
 
 /-- PCA whitening compression optimality: for positive-definite `S` with sorted
@@ -280,8 +281,8 @@ theorem PosDef.pcaWhiten_compression_optimal {d : ℕ}
     pcaCompVec S (whitenRotCov S (pcaWhiten lam U)) = lam ∧
     Antitone (pcaCompVec S (whitenRotCov S (pcaWhiten lam U))) ∧
     ∀ W : Matrix (Fin d) (Fin d) ℝ, IsWhiteningMatrix S W → ∀ k ≤ d,
-      ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.1 < k), pcaCompVec S (whitenRotCov S W) i ≤
-        ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.1 < k),
+      ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.val < k), pcaCompVec S (whitenRotCov S W) i ≤
+        ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.val < k),
           pcaCompVec S (whitenRotCov S (pcaWhiten lam U)) i := by
   let Wpca := pcaWhiten lam U
   have htab := hS.pcaWhiten_spec heig
@@ -303,9 +304,9 @@ theorem PosDef.pcaCorrWhiten_compression_optimal {d : ℕ}
     pcaCorrCompVec S (whitenRotCorr S (pcaCorrWhiten S theta G)) = theta ∧
     Antitone (pcaCorrCompVec S (whitenRotCorr S (pcaCorrWhiten S theta G))) ∧
     ∀ W : Matrix (Fin d) (Fin d) ℝ, IsWhiteningMatrix S W → ∀ k ≤ d,
-      ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.1 < k),
+      ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.val < k),
           pcaCorrCompVec S (whitenRotCorr S W) i ≤
-        ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.1 < k),
+        ∑ i ∈ Finset.univ.filter (fun i : Fin d ↦ i.val < k),
           pcaCorrCompVec S (whitenRotCorr S (pcaCorrWhiten S theta G)) i := by
   let Wpcacor := pcaCorrWhiten S theta G
   have htab := hS.pcaCorrWhiten_spec heig
@@ -338,8 +339,8 @@ private lemma orthogonal_isDiag_of_strictAnti_weighted_sq_eq {d : ℕ}
     | _ m ih =>
       intro hm
       let i : Fin d := ⟨m, hm⟩
-      have hprev : ∀ j : Fin d, j.1 < m → D i j = 0 := fun j hjm ↦
-        (ih j.1 hjm j.2).2 i (by intro h; exact hjm.ne (congrArg Fin.val h).symm)
+      have hprev : ∀ j : Fin d, j.val < m → D i j = 0 := fun j hjm ↦
+        (ih j.val hjm j.isLt).2 i (by intro h; exact hjm.ne (congrArg Fin.val h).symm)
       have hsum0 : ∑ j, (lam i - lam j) * (D i j) ^ 2 = 0 := by
         have h1 : ∑ j, (lam i - lam j) * (D i j) ^ 2 =
             lam i * (∑ j, (D i j) ^ 2) - ∑ j, lam j * (D i j) ^ 2 := by
@@ -349,7 +350,7 @@ private lemma orthogonal_isDiag_of_strictAnti_weighted_sq_eq {d : ℕ}
       have hterm_nn : ∀ j ∈ (Finset.univ : Finset (Fin d)),
           0 ≤ (lam i - lam j) * (D i j) ^ 2 := by
         intro j _
-        rcases lt_trichotomy j.1 m with hlt | heqm | hgt
+        rcases lt_trichotomy j.val m with hlt | heqm | hgt
         · rw [hprev j hlt]; simp
         · have hij : j = i := Fin.ext heqm
           rw [hij]; simp
@@ -380,9 +381,10 @@ private lemma orthogonal_isDiag_of_strictAnti_weighted_sq_eq {d : ℕ}
         exact sq_eq_zero_iff.mp
           ((Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _).mp herase k hk_mem)
       exact ⟨hrow0, hcol0⟩
-  refine ⟨fun i j hij ↦ (hrc i.1 i.2).1 j hij.symm, fun i ↦ ?_⟩
+  refine ⟨fun i j hij ↦ (hrc i.val i.isLt).1 j hij.symm, fun i ↦ ?_⟩
   have h := hDrow i
-  rw [Finset.sum_eq_single i (fun j _ hji ↦ by rw [(hrc i.1 i.2).1 j hji, zero_pow two_ne_zero])
+  rw [Finset.sum_eq_single i
+      (fun j _ hji ↦ by rw [(hrc i.val i.isLt).1 j hji, zero_pow two_ne_zero])
     (by simp)] at h
   exact sq_eq_one_iff.mp h
 

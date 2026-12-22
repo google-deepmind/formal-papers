@@ -25,6 +25,12 @@ Banach structure `(L^G((0, T), ℝ^{2n}), ω)` (`symplecticBilForm`,
   `MeasureTheory.exists_integral_inner_symplecticJ_deriv_ge`.
 * `MeasureTheory.nontrivial_symplecticEmbedding_quadratic`,
   `MeasureTheory.isSymplecticBanachSpace_anisoOrlicz_quadratic`.
+
+## References
+
+* Stefania M. Demaria, Fernando D. Mazzone, *Existence of periodic solutions for Hamiltonian
+  inclusion systems using Clarke duality*, arXiv:2608.19289 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 open Filter MeasureTheory Metric Set Topology
@@ -472,7 +478,7 @@ theorem integral_inner_symplecticJ_deriv_ge_of_const {n : ℕ}
       ∫ t in (0 : ℝ)..T,
         ⟪symplecticJ n ((u : AnisoOrliczSobolev _ G T).derivOrlicz t), (u : ℝ → _) t⟫_ℝ := by
   let u₀ : AnisoOrliczSobolev (EuclideanSpace ℝ (Fin n ⊕ Fin n)) G T := u
-  have hu_per : u₀ 0 = u₀ T := mem_anisoOrliczSobolevPeriodic_iff.1 u.2
+  have hu_per : u₀ 0 = u₀ T := mem_anisoOrliczSobolevPeriodic_iff.1 u.property
   have hu'_int : IntegrableOn (fun t ↦ u₀.derivOrlicz t) (Set.Ioo 0 T) := by
     simpa [IntegrableOn, Measure.restrict_restrict measurableSet_Ioo] using
       AnisoOrliczSpace.integrableOn_of_measure_ne_top u₀.derivOrlicz (s := Set.Ioo 0 T) (by simp)

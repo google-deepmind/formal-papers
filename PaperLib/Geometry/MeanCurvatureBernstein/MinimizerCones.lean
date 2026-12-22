@@ -798,21 +798,21 @@ theorem exists_global_subseq_isPerimeterMinimizerOn {Eseq : ℕ → Set E} {R : 
         (Classical.choose_spec (Classical.choose_spec h)).2.2.1,
         (Classical.choose_spec (Classical.choose_spec h)).2.2.2⟩)
     (fun N prev ↦
-      let h := hstep (N + 1) prev.1.1 prev.2.1;
-      ⟨(prev.1.1 ∘ Classical.choose h, Classical.choose (Classical.choose_spec h)),
-        prev.2.1.comp (Classical.choose_spec (Classical.choose_spec h)).1,
+      let h := hstep (N + 1) prev.val.1 prev.property.1;
+      ⟨(prev.val.1 ∘ Classical.choose h, Classical.choose (Classical.choose_spec h)),
+        prev.property.1.comp (Classical.choose_spec (Classical.choose_spec h)).1,
         (Classical.choose_spec (Classical.choose_spec h)).2.1,
         (Classical.choose_spec (Classical.choose_spec h)).2.2.1,
         (Classical.choose_spec (Classical.choose_spec h)).2.2.2⟩)
-  let σ : ℕ → ℕ → ℕ := fun N ↦ (build N).1.1
-  let F : ℕ → Set E := fun N ↦ (build N).1.2
-  have hσ_mono (N : ℕ) : StrictMono (σ N) := (build N).2.1
-  have hσ_R (N j : ℕ) : (N + 1 : ℝ) ≤ R (σ N j) := (build N).2.2.1 j
-  have hF_meas (N : ℕ) : MeasurableSet (F N) := (build N).2.2.2.1
+  let σ : ℕ → ℕ → ℕ := fun N ↦ (build N).val.1
+  let F : ℕ → Set E := fun N ↦ (build N).val.2
+  have hσ_mono (N : ℕ) : StrictMono (σ N) := (build N).property.1
+  have hσ_R (N j : ℕ) : (N + 1 : ℝ) ≤ R (σ N j) := (build N).property.2.1 j
+  have hF_meas (N : ℕ) : MeasurableSet (F N) := (build N).property.2.2.1
   have hF_lim (N : ℕ) : ∀ K, IsCompact K → K ⊆ B N →
-      Tendsto (fun j ↦ volume ((Eseq (σ N j) ∆ F N) ∩ K)) atTop (𝓝 0) := (build N).2.2.2.2
+      Tendsto (fun j ↦ volume ((Eseq (σ N j) ∆ F N) ∩ K)) atTop (𝓝 0) := (build N).property.2.2.2
   have hσ_step (N : ℕ) : ∃ τ : ℕ → ℕ, StrictMono τ ∧ σ (N + 1) = σ N ∘ τ := by
-    let h := hstep (N + 1) (build N).1.1 (build N).2.1
+    let h := hstep (N + 1) (build N).val.1 (build N).property.1
     exact ⟨Classical.choose h, (Classical.choose_spec (Classical.choose_spec h)).1, rfl⟩
   have hσ_sub : ∀ N M, N ≤ M → ∃ τ : ℕ → ℕ, StrictMono τ ∧ σ M = σ N ∘ τ := by
     intro N M hNM

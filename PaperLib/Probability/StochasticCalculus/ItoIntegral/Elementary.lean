@@ -23,8 +23,7 @@ continuous-time Brownian Itô integral on raw filtrations:
    uniqueness, second-moment equivalence, and polarization
    (`MeasureTheory.ae_eq_of_tendsto_eLpNorm_two`,
    `MeasureTheory.eLpNorm_two_eq_iff_integral_sq_eq`, `MeasureTheory.integral_mul_eq_of_sq`).
-2. Stopping-time cutoffs, subtraction, and product `timeMeasure` `L²`-membership for
-   `TauCeti.BrownianIntegrable`.
+2. Stopping-time cutoffs and subtraction for `TauCeti.BrownianIntegrable`.
 3. Pathwise congruence, subtraction, horizon truncation, and common-grid representation for
    `TauCeti.Finance.simpleHolding` and `TauCeti.Finance.simpleGains`.
 4. Clipped-time elementary Brownian `L²` isometry, difference isometry, bilinear covariance,
@@ -35,8 +34,7 @@ continuous-time Brownian Itô integral on raw filtrations:
 * `ProbabilityTheory.indist_iff_forall_ae_eq`, `ProbabilityTheory.continuous_stoppedProcess`,
   `MeasureTheory.ae_eq_of_tendsto_eLpNorm_two`, `MeasureTheory.eLpNorm_two_eq_iff_integral_sq_eq`,
   `MeasureTheory.integral_mul_eq_of_sq`
-* `TauCeti.BrownianIntegrable.memLp_timeMeasure`, `TauCeti.BrownianIntegrable.ite_le_const`,
-  `TauCeti.BrownianIntegrable.sub`
+* `TauCeti.BrownianIntegrable.ite_le_const`, `TauCeti.BrownianIntegrable.sub`
 * `TauCeti.Finance.simpleGains_congr_of_eq_on_Ioc`,
   `TauCeti.Finance.simpleGains_eq_sub_of_simpleHolding_eq_sub`,
   `TauCeti.Finance.simpleHolding_min_horizon`, `TauCeti.Finance.simpleGains_min_horizon`,
@@ -46,6 +44,11 @@ continuous-time Brownian Itô integral on raw filtrations:
   `TauCeti.Probability.IsFilteredPreBrownianReal.eLpNorm_simpleGains_eq`,
   `TauCeti.Probability.IsFilteredPreBrownianReal.eLpNorm_simpleGains_sub_eq`,
   `TauCeti.Probability.IsFilteredPreBrownianReal.integral_mul_simpleGains`
+
+## References
+
+* Xi Wang, Victor Solo, *Geometry-preserving Numerical Scheme for Riemannian Stochastic
+  Differential Equations*, arXiv:2504.12631 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,11 +154,6 @@ namespace TauCeti.BrownianIntegrable
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {P : Measure Ω} {H K : ℝ≥0 → Ω → ℝ}
-
-/-- A `BrownianIntegrable` process is `L²`-integrable with respect to `(timeMeasure t).prod P`. -/
-theorem memLp_timeMeasure (hH : BrownianIntegrable ℱ P H) (t : ℝ≥0) :
-    MemLp (Function.uncurry H) 2 ((timeMeasure t).prod P) := by
-  simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def] using hH.memLp t
 
 /-- Cutting a `BrownianIntegrable` process off after a horizon `S : ℝ≥0` preserves it. -/
 theorem ite_le_const (hH : BrownianIntegrable ℱ P H) (S : ℝ≥0) :
@@ -291,16 +289,17 @@ theorem exists_simpleHolding_sub {τ₁ τ₂ : ℕ → ℝ≥0} {n₁ n₂ : �
         simpleHolding τ₁ n₁ a₁ t ω - simpleHolding τ₂ n₂ a₂ t ω := by
   classical
   let κ := Fin n₁ ⊕ Fin n₂
-  let l : κ → ℝ≥0 := Sum.elim (fun i ↦ τ₁ i.1) (fun j ↦ τ₂ j.1)
-  let u : κ → ℝ≥0 := Sum.elim (fun i ↦ τ₁ (i.1 + 1)) (fun j ↦ τ₂ (j.1 + 1))
-  let c : κ → Ω → ℝ := Sum.elim (fun i ↦ a₁ i.1) (fun j ω ↦ -a₂ j.1 ω)
+  let l : κ → ℝ≥0 := Sum.elim (fun i ↦ τ₁ i.val) (fun j ↦ τ₂ j.val)
+  let u : κ → ℝ≥0 := Sum.elim (fun i ↦ τ₁ (i.val + 1)) (fun j ↦ τ₂ (j.val + 1))
+  let c : κ → Ω → ℝ := Sum.elim (fun i ↦ a₁ i.val) (fun j ω ↦ -a₂ j.val ω)
   have hc_m : ∀ k ∈ (Finset.univ : Finset κ), StronglyMeasurable[ℱ (l k)] (c k) := by
-    rintro (i | j) -; exacts [ha₁ i.1 i.2, (ha₂ j.1 j.2).neg]
+    rintro (i | j) -; exacts [ha₁ i.val i.isLt, (ha₂ j.val j.isLt).neg]
   have hc_lp : ∀ k : κ, MemLp (c k) 2 P := by
-    rintro (i | j); exacts [hL₁ i.1 i.2, (hL₂ j.1 j.2).neg]
-  obtain ⟨n, τ, a, hτ0, hτ, ha, -, hhold, -⟩ :=
+    rintro (i | j); exacts [hL₁ i.val i.isLt, (hL₂ j.val j.isLt).neg]
+  obtain ⟨n, τ, a, hτ0, hτ, -, -, ha, -, -, hhold, -⟩ :=
     exists_simpleHolding_simpleGains_eq_sum ℱ (Finset.univ : Finset κ) l u c hc_m
-  refine ⟨n, τ, a, hτ0.trans bot_eq_zero, hτ, ha, fun j hj ↦ ?_, fun t ω ↦ ?_⟩
+  refine ⟨n, τ, a, hτ0.trans bot_eq_zero, hτ, fun j _ ↦ ha j,
+    fun j hj ↦ ?_, fun t ω ↦ ?_⟩
   · have hm : τ (j + 1) ∈ Ioc (τ j) (τ (j + 1)) :=
       ⟨hτ hj.le (Nat.succ_le_of_lt hj) (Nat.lt_succ_self j), le_rfl⟩
     rw [show a j = fun ω ↦ ∑ k : κ, (Ioc (l k) (u k)).indicator (fun _ ↦ c k ω) (τ (j + 1)) by

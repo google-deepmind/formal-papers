@@ -59,6 +59,8 @@ and sharpness witnesses. All results are proved unconditionally under standard L
   Cambridge University Press, 2004, doi:10.1017/cbo9780511543043.
 * C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge Studies in Advanced
   Mathematics 38, Cambridge University Press, 1994, doi:10.1017/cbo9781139644136.
+* Adam Doliwa, *Bäcklund transformations as integrable discretization. The geometric approach*,
+  arXiv:2308.15959 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

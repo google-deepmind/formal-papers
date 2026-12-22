@@ -66,6 +66,12 @@ feasibility dissipation calculus on real Hilbert spaces:
   `Optimization.norm_sub_stringAvgProj_sq_le`,
   `Optimization.norm_stringAvgProj_sub_sq_le_sub_div_mul_infDist_sq`,
   `Optimization.norm_sub_nearestPointProj_sq_le_mul_sub_stringAvgProj_sq`.
+
+## References
+
+* Kay Barshad, Yair Censor, Walaa Moursi, Tyler Weames, Henry Wolkowicz, *A necessary condition
+  for the guarantee of the superiorization method*, arXiv:2502.03867 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

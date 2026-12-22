@@ -1,15 +1,18 @@
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Basic
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Positive
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.RankOne
 public import TauCeti.RepresentationTheory.Crystal.Character
 public import TauCeti.RepresentationTheory.Crystal.Component
+public import TauCeti.RepresentationTheory.Crystal.Tensor
 public import TauCeti.RepresentationTheory.Crystal.WeightTwist
 
 /-!
 # Iterated Word Tensor Crystals and Highest-Weight Concatenation
 
 Over an arbitrary based root datum `(P, b)`, this module develops highest-weight elements and
-binary character multiplicativity for normal crystals (`TauCeti.NormalCrystal`), constructs the
+direct-sum character additivity for normal crystals (`TauCeti.NormalCrystal`), constructs the
 free-monoid word crystal `B*` (`List B`) under Kashiwara's tensor convention, proves the strict
 monoidal concatenation morphism `B* ⊗ B* → B*` and contragredient word-reversal isomorphism
 `(B*)^∨ ≃ (B^∨)*`, establishes highest-weight concatenation and prefix-dominance criteria,
@@ -21,12 +24,10 @@ witnesses on `List Bool`.
 
 - `TauCeti.NormalCrystal.IsHighestWeight`: predicate `∀ i : b.support, c.e i x = none`, with
   `TauCeti.NormalCrystal.IsHighestWeight.mem_dominantChamber`,
-  `TauCeti.NormalCrystal.tensor_e_eq_none_iff`,
   `TauCeti.NormalCrystal.tensor_e_eq_none_iff_le_coroot`,
   `TauCeti.NormalCrystal.isHighestWeight_tensor_iff`, and
   `TauCeti.NormalCrystal.isHighestWeight_tensor_iff_le_φ`.
-- `TauCeti.NormalCrystal.formalCharacter_tensor`, `TauCeti.NormalCrystal.formalCharacter_sigma`:
-  multiplicativity `(c.tensor d).formalCharacter = c.formalCharacter * d.formalCharacter` and
+- `TauCeti.NormalCrystal.formalCharacter_sigma`:
   direct-sum additivity `(sigma c).formalCharacter = ∑ k, (c k).formalCharacter`.
 - `TauCeti.NormalCrystal.wordCrystal`: the normal crystal structure on `List B`, with
   `TauCeti.NormalCrystal.length_of_wordCrystal_e_eq_some`,
@@ -143,13 +144,6 @@ variable {B₁ : Type x₁} {B₂ : Type x₂}
   (c : NormalCrystal P b B₁) (d : NormalCrystal P b B₂)
 
 /-- Raising at `i` vanishes on `(x₁, x₂)` in `c.tensor d` iff `c.e i x₁ = none` and
-`d.ε i x₂ ≤ c.φ i x₁`. -/
-theorem tensor_e_eq_none_iff (i : b.support) (x₁ : B₁) (x₂ : B₂) :
-    (c.tensor d).e i (x₁, x₂) = none ↔ c.e i x₁ = none ∧ d.ε i x₂ ≤ c.φ i x₁ := by
-  rw [← (c.tensor d).ε_eq_zero_iff, tensor_ε, ← c.ε_eq_zero_iff]
-  dsimp only; omega
-
-/-- Raising at `i` vanishes on `(x₁, x₂)` in `c.tensor d` iff `c.e i x₁ = none` and
 `(d.ε i x₂ : ℤ) ≤ ⟨wt x₁, α_i^∨⟩`. -/
 theorem tensor_e_eq_none_iff_le_coroot (i : b.support) (x₁ : B₁) (x₂ : B₂) :
     (c.tensor d).e i (x₁, x₂) = none ↔
@@ -184,18 +178,6 @@ theorem isHighestWeight_tensor_iff_le_coroot' (x₁ : B₁) (x₂ : B₂) :
       c.IsHighestWeight x₁ ∧
         ∀ i : b.support, (d.ε i x₂ : ℤ) ≤ P.coroot' i (c.wt x₁) :=
   isHighestWeight_tensor_iff c d x₁ x₂
-
-/-- Multiplicativity of formal characters under binary tensor products of finite normal crystals. -/
-@[simp]
-theorem formalCharacter_tensor [Fintype B₁] [Fintype B₂] :
-    (c.tensor d).formalCharacter = c.formalCharacter * d.formalCharacter := by
-  classical
-  rw [c.formalCharacter_def, d.formalCharacter_def, (c.tensor d).formalCharacter_def,
-    Fintype.sum_prod_type, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun x₁ _ ↦ ?_
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun x₂ _ ↦ ?_
-  rw [tensor_wt, AddMonoidAlgebra.single_mul_single, one_mul]
 
 end BinaryTensorHighest
 
@@ -696,19 +678,19 @@ variable {B : Type x₁} (c : NormalCrystal P b B)
 /-- Equivalence between `{w : List B // w.length = k}` and `Fin k → B`. -/
 def subtypeLengthEquivFin (B : Type x₁) (k : ℕ) :
     {w : List B // w.length = k} ≃ (Fin k → B) where
-  toFun w i := w.1[i.1]'(by rw [w.2]; exact i.2)
+  toFun w i := w.val[i.val]'(by rw [w.property]; exact i.isLt)
   invFun f := ⟨List.ofFn f, List.length_ofFn⟩
-  left_inv w := Subtype.ext <| List.ext_getElem (by simp [w.2]) fun _ _ _ ↦ by simp
+  left_inv w := Subtype.ext <| List.ext_getElem (by simp [w.property]) fun _ _ _ ↦ by simp
   right_inv f := funext fun _ ↦ by simp
 
 /-- Forward evaluation of `subtypeLengthEquivFin B k` returns the `i`-th entry of `w`. -/
 @[simp, grind =] theorem subtypeLengthEquivFin_apply
     (k : ℕ) (w : {w : List B // w.length = k}) (i : Fin k) :
-    subtypeLengthEquivFin B k w i = w.1[i.1]'(by rw [w.2]; exact i.2) := (rfl)
+    subtypeLengthEquivFin B k w i = w.val[i.val]'(by rw [w.property]; exact i.isLt) := (rfl)
 
 /-- Underlying list of `(subtypeLengthEquivFin B k).symm f` is `List.ofFn f`. -/
 @[simp, grind =] theorem subtypeLengthEquivFin_symm_apply_val (k : ℕ) (f : Fin k → B) :
-    ((subtypeLengthEquivFin B k).symm f).1 = List.ofFn f := (rfl)
+    ((subtypeLengthEquivFin B k).symm f).val = List.ofFn f := (rfl)
 
 /-- Canonical `Fintype` instance on fixed-length words `{w : List B // w.length = k}` when `B` is
 finite, transported from `Fin k → B`. -/
@@ -731,33 +713,33 @@ theorem wordPowerCrystal_def (k : ℕ) :
 /-- The weight of `w` in `c.wordPowerCrystal k` equals `c.wordCrystal.wt w.1`. -/
 @[simp, grind =]
 theorem wordPowerCrystal_wt (k : ℕ) (w : {w : List B // w.length = k}) :
-    (c.wordPowerCrystal k).wt w = c.wordCrystal.wt w.1 := by
+    (c.wordPowerCrystal k).wt w = c.wordCrystal.wt w.val := by
   rw [wordPowerCrystal_def]; exact restrict_wt (S := {w : List B | w.length = k}) w
 
 /-- The raising string length `ε i` in `c.wordPowerCrystal k` equals `c.wordCrystal.ε i w.1`. -/
 @[simp, grind =]
 theorem wordPowerCrystal_ε (k : ℕ) (i : b.support) (w : {w : List B // w.length = k}) :
-    (c.wordPowerCrystal k).ε i w = c.wordCrystal.ε i w.1 := by
+    (c.wordPowerCrystal k).ε i w = c.wordCrystal.ε i w.val := by
   rw [wordPowerCrystal_def]; exact restrict_ε (S := {w : List B | w.length = k}) w
 
 /-- The lowering string length `φ i` in `c.wordPowerCrystal k` equals `c.wordCrystal.φ i w.1`. -/
 @[simp, grind =]
 theorem wordPowerCrystal_φ (k : ℕ) (i : b.support) (w : {w : List B // w.length = k}) :
-    (c.wordPowerCrystal k).φ i w = c.wordCrystal.φ i w.1 := by
+    (c.wordPowerCrystal k).φ i w = c.wordCrystal.φ i w.val := by
   rw [wordPowerCrystal_def]; exact restrict_φ (S := {w : List B | w.length = k}) w
 
 /-- Unattaching `(c.wordPowerCrystal k).e i w` recovers `c.wordCrystal.e i w.1`. -/
 @[simp, grind =]
 theorem unattach_wordPowerCrystal_e (k : ℕ) (i : b.support)
     (w : {w : List B // w.length = k}) :
-    ((c.wordPowerCrystal k).e i w).unattach = c.wordCrystal.e i w.1 := by
+    ((c.wordPowerCrystal k).e i w).unattach = c.wordCrystal.e i w.val := by
   rw [wordPowerCrystal_def]; exact unattach_restrict_e (S := {w : List B | w.length = k}) w
 
 /-- Unattaching `(c.wordPowerCrystal k).f i w` recovers `c.wordCrystal.f i w.1`. -/
 @[simp, grind =]
 theorem unattach_wordPowerCrystal_f (k : ℕ) (i : b.support)
     (w : {w : List B // w.length = k}) :
-    ((c.wordPowerCrystal k).f i w).unattach = c.wordCrystal.f i w.1 := by
+    ((c.wordPowerCrystal k).f i w).unattach = c.wordCrystal.f i w.val := by
   rw [wordPowerCrystal_def]; exact unattach_restrict_f (S := {w : List B | w.length = k}) w
 
 /-- Strict crystal morphism embedding `B^k` into `B*`. -/
@@ -768,24 +750,24 @@ def wordPowerHom (k : ℕ) : StrictHom (c.wordPowerCrystal k) c.wordCrystal :=
 /-- Pointwise evaluation of `c.wordPowerHom k` forgets the length proof. -/
 @[simp, grind =]
 theorem wordPowerHom_apply (k : ℕ) (w : {w : List B // w.length = k}) :
-    c.wordPowerHom k w = w.1 := by
-  change c.wordCrystal.restrictHom {w : List B | w.length = k} _ w = w.1; simp
+    c.wordPowerHom k w = w.val := by
+  change c.wordCrystal.restrictHom {w : List B | w.length = k} _ w = w.val; simp
 
 private def wordPowerZeroEquiv (B : Type x₁) : {w : List B // w.length = 0} ≃ PUnit where
   toFun _ := PUnit.unit
   invFun _ := ⟨[], rfl⟩
-  left_inv w := Subtype.ext (List.eq_nil_of_length_eq_zero w.2).symm
+  left_inv w := Subtype.ext (List.eq_nil_of_length_eq_zero w.property).symm
   right_inv u := by cases u; rfl
 
 /-- The length-zero word crystal `B^0` is strictly isomorphic to the central one-element crystal
 of weight `0`. -/
 def wordPowerZeroIso : StrictIso (c.wordPowerCrystal 0) (central 0 (by simp)) where
   toEquiv := wordPowerZeroEquiv B
-  wt_toFun w := by simp [List.eq_nil_of_length_eq_zero w.2]
+  wt_toFun w := by simp [List.eq_nil_of_length_eq_zero w.property]
   e_toFun i w := by
     have he : (c.wordPowerCrystal 0).e i w = none := by
       rw [← Option.unattach_eq_none_iff, unattach_wordPowerCrystal_e,
-        List.eq_nil_of_length_eq_zero w.2, wordCrystal_e_nil]
+        List.eq_nil_of_length_eq_zero w.property, wordCrystal_e_nil]
     simp [he]
 
 /-- Forward evaluation of `c.wordPowerZeroIso` returns `PUnit.unit`. -/
@@ -796,12 +778,12 @@ theorem wordPowerZeroIso_apply (w : {w : List B // w.length = 0}) :
 /-- Underlying list of `c.wordPowerZeroIso.symm u` is `[]`. -/
 @[simp, grind =]
 theorem wordPowerZeroIso_symm_apply (u : PUnit) :
-    (c.wordPowerZeroIso.symm u).1 = [] :=
-  List.eq_nil_of_length_eq_zero (c.wordPowerZeroIso.symm u).2
+    (c.wordPowerZeroIso.symm u).val = [] :=
+  List.eq_nil_of_length_eq_zero (c.wordPowerZeroIso.symm u).property
 
 private def wordPowerSuccEquiv (B : Type x₁) (k : ℕ) :
     (B × {w : List B // w.length = k}) ≃ {w : List B // w.length = k + 1} where
-  toFun p := ⟨p.1 :: p.2.1, congrArg Nat.succ p.2.2⟩
+  toFun p := ⟨p.1 :: p.2.val, congrArg Nat.succ p.2.property⟩
   invFun
     | ⟨x :: u, h⟩ => (x, ⟨u, Nat.succ.inj h⟩)
   left_inv
@@ -823,7 +805,7 @@ def wordPowerSuccIso (k : ℕ) :
       Option.map (Subtype.val ∘ wordPowerSuccEquiv B k)
         ((c.tensor (c.wordPowerCrystal k)).e i (x, u))
     rw [unattach_wordPowerCrystal_e]
-    change c.wordCrystal.e i (x :: u.1) = _
+    change c.wordCrystal.e i (x :: u.val) = _
     rw [wordCrystal_e_cons, tensor_e, wordPowerCrystal_ε]
     split_ifs
     · simp [Option.map_map, Function.comp_def, wordPowerSuccEquiv]
@@ -837,7 +819,7 @@ def wordPowerSuccIso (k : ℕ) :
 /-- Underlying list of `c.wordPowerSuccIso k p` is `p.1 :: p.2.1`. -/
 @[simp, grind =]
 theorem wordPowerSuccIso_apply_val (k : ℕ) (p : B × {w : List B // w.length = k}) :
-    (c.wordPowerSuccIso k p).1 = p.1 :: p.2.1 := (rfl)
+    (c.wordPowerSuccIso k p).val = p.1 :: p.2.val := (rfl)
 
 /-- Inverse evaluation of `(c.wordPowerSuccIso k).symm` splits a cons word into head and tail. -/
 @[simp, grind =]
@@ -925,17 +907,17 @@ end WordReverse
 section TypeAOneWitnesses
 
 private lemma typeAOne_eq_simpleIndex (i : (DynkinType.typeASimplyConnectedBase 1).support) :
-    i.1 = DynkinType.typeASimpleIndex 1 0 := by
-  have hi := (DynkinType.mem_typeASimplyConnectedBase_support (n := 1) (k := i.1)).mp i.2
+    i.val = DynkinType.typeASimpleIndex 1 0 := by
+  have hi := (DynkinType.mem_typeASimplyConnectedBase_support (n := 1) (k := i.val)).mp i.property
   ext; simp at hi ⊢; omega
 
 private lemma typeAOne_root_apply (i : (DynkinType.typeASimplyConnectedBase 1).support) :
-    (DynkinType.typeASimplyConnectedRootDatum 1).root i.1 = fun _ ↦ 2 := by
+    (DynkinType.typeASimplyConnectedRootDatum 1).root i.val = fun _ ↦ 2 := by
   rw [typeAOne_eq_simpleIndex i, DynkinType.root_typeASimpleIndex]
   funext k; fin_cases k; decide
 
 private lemma typeAOne_coroot_apply (i : (DynkinType.typeASimplyConnectedBase 1).support) :
-    (DynkinType.typeASimplyConnectedRootDatum 1).coroot i.1 = fun _ ↦ 1 := by
+    (DynkinType.typeASimplyConnectedRootDatum 1).coroot i.val = fun _ ↦ 1 := by
   rw [typeAOne_eq_simpleIndex i, DynkinType.coroot_typeASimpleIndex]
   funext k; fin_cases k; decide
 

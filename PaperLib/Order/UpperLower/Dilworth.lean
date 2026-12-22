@@ -33,6 +33,11 @@ the hitting-set corollary for families of nonempty finite sets.
 - `Finset.exists_hitting_set_of_forall_antichain_le`,
   `Finset.exists_subset_hitting_set_of_forall_antichain_le`: hitting-set corollaries for finite
   families of nonempty finite sets with bounded inclusion-antichain cardinality.
+
+## References
+
+* Sean McGuinness, *Skew circuits and circumference in a binary matroid*, arXiv:2406.13861
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -213,7 +218,7 @@ theorem IsChainCover.exists_isChainPartition {𝒞 : Finset (Finset P)} (h𝒞 :
   let e : Fin 𝒞.card ≃ {C : Finset P // C ∈ 𝒞} :=
     (Fin.castOrderIso (Fintype.card_coe 𝒞).symm).toEquiv.trans
       (Fintype.equivFin {C : Finset P // C ∈ 𝒞}).symm
-  let f : Fin 𝒞.card → Finset P := fun i ↦ (e i).1
+  let f : Fin 𝒞.card → Finset P := fun i ↦ (e i).val
   let D : Fin 𝒞.card → Finset P := fun i ↦
     f i \ (Finset.univ.filter (· < i)).biUnion f
   have hD_sub : ∀ i, D i ⊆ f i := fun _ ↦ Finset.sdiff_subset
@@ -236,7 +241,7 @@ theorem IsChainCover.exists_isChainPartition {𝒞 : Finset (Finset P)} (h𝒞 :
   · intro C hC
     obtain ⟨hCimg, hCne⟩ := Finset.mem_filter.mp hC
     obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hCimg
-    exact ⟨hCne, (hchain (f i) (e i).2).mono (Finset.coe_subset.mpr (hD_sub i))⟩
+    exact ⟨hCne, (hchain (f i) (e i).property).mono (Finset.coe_subset.mpr (hD_sub i))⟩
   · intro C₁ hC₁ C₂ hC₂ hne
     obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_filter.mp hC₁).1
     obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_filter.mp hC₂).1
@@ -269,19 +274,19 @@ private lemma card_le_card_of_subset_chain_cover {s A : Finset P} {𝒞 : Finset
     (hchain : ∀ C ∈ 𝒞, IsChain (· ≤ ·) (C : Set P))
     (hcov : ∀ x ∈ s, ∃ C ∈ 𝒞, x ∈ C) : A.card ≤ 𝒞.card := by
   classical
-  let pick : {x : P // x ∈ A} → Finset P := fun x ↦ (hcov x.1 (hAs x.2)).choose
+  let pick : {x : P // x ∈ A} → Finset P := fun x ↦ (hcov x.val (hAs x.property)).choose
   have hpick_mem : ∀ x : {x : P // x ∈ A}, pick x ∈ 𝒞 :=
-    fun x ↦ (hcov x.1 (hAs x.2)).choose_spec.1
-  have hpick_in : ∀ x : {x : P // x ∈ A}, x.1 ∈ pick x :=
-    fun x ↦ (hcov x.1 (hAs x.2)).choose_spec.2
+    fun x ↦ (hcov x.val (hAs x.property)).choose_spec.1
+  have hpick_in : ∀ x : {x : P // x ∈ A}, x.val ∈ pick x :=
+    fun x ↦ (hcov x.val (hAs x.property)).choose_spec.2
   have hinj : Function.Injective pick := fun x y hxy ↦ by
     by_contra hne
-    have hne' : x.1 ≠ y.1 := fun h ↦ hne (Subtype.ext h)
+    have hne' : x.val ≠ y.val := fun h ↦ hne (Subtype.ext h)
     have hch := hchain (pick x) (hpick_mem x)
-    have hyin : y.1 ∈ pick x := hxy ▸ hpick_in y
+    have hyin : y.val ∈ pick x := hxy ▸ hpick_in y
     rcases hch (hpick_in x) hyin hne' with hle | hle
-    · exact hA x.2 y.2 hne' hle
-    · exact hA y.2 x.2 hne'.symm hle
+    · exact hA x.property y.property hne' hle
+    · exact hA y.property x.property hne'.symm hle
   have hsub : (Finset.univ.image pick) ⊆ 𝒞 := fun C hC ↦ by
     obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp hC
     exact hpick_mem x
@@ -369,19 +374,19 @@ private lemma exists_mem_of_tight_antichain {P : Type*} [LE P] {s A : Finset P}
     (hcov : ∀ x ∈ s, ∃ C ∈ 𝒞, x ∈ C) (hcard : A.card = 𝒞.card) :
     ∀ C ∈ 𝒞, ∃ a ∈ A, a ∈ C := by
   classical
-  let pick : {x : P // x ∈ A} → Finset P := fun x ↦ (hcov x.1 (hAs x.2)).choose
+  let pick : {x : P // x ∈ A} → Finset P := fun x ↦ (hcov x.val (hAs x.property)).choose
   have hpick_mem : ∀ x : {x : P // x ∈ A}, pick x ∈ 𝒞 :=
-    fun x ↦ (hcov x.1 (hAs x.2)).choose_spec.1
-  have hpick_in : ∀ x : {x : P // x ∈ A}, x.1 ∈ pick x :=
-    fun x ↦ (hcov x.1 (hAs x.2)).choose_spec.2
+    fun x ↦ (hcov x.val (hAs x.property)).choose_spec.1
+  have hpick_in : ∀ x : {x : P // x ∈ A}, x.val ∈ pick x :=
+    fun x ↦ (hcov x.val (hAs x.property)).choose_spec.2
   have hinj : Function.Injective pick := fun x y hxy ↦ by
     by_contra hne
-    have hne' : x.1 ≠ y.1 := fun h ↦ hne (Subtype.ext h)
+    have hne' : x.val ≠ y.val := fun h ↦ hne (Subtype.ext h)
     have hch := hchain (pick x) (hpick_mem x)
-    have hyin : y.1 ∈ pick x := hxy ▸ hpick_in y
+    have hyin : y.val ∈ pick x := hxy ▸ hpick_in y
     rcases hch (hpick_in x) hyin hne' with hle | hle
-    · exact hA x.2 y.2 hne' hle
-    · exact hA y.2 x.2 hne'.symm hle
+    · exact hA x.property y.property hne' hle
+    · exact hA y.property x.property hne'.symm hle
   have hsub : (Finset.univ.image pick) ⊆ 𝒞 := fun C hC ↦ by
     obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp hC
     exact hpick_mem x
@@ -657,11 +662,12 @@ theorem Finset.exists_hitting_set_of_forall_antichain_le {α : Type*} [Decidable
     Finset.exists_chain_partition_of_forall_antichain_le ℱ hw
   have hleast : ∀ C ∈ 𝒞, ∃ B : Finset α, IsLeast (C : Set (Finset α)) B := fun C hC ↦
     (hmem C hC).2.2.exists_isLeast C.finite_toSet (Finset.coe_nonempty.mpr (hmem C hC).1)
-  let minSet : {C : Finset (Finset α) // C ∈ 𝒞} → Finset α := fun C ↦ (hleast C.1 C.2).choose
+  let minSet : {C : Finset (Finset α) // C ∈ 𝒞} → Finset α :=
+      fun C ↦ (hleast C.val C.property).choose
   have hminSet_spec : ∀ C : {C : Finset (Finset α) // C ∈ 𝒞},
-      IsLeast (C.1 : Set (Finset α)) (minSet C) := fun C ↦ (hleast C.1 C.2).choose_spec
+      IsLeast (C.val : Set (Finset α)) (minSet C) := fun C ↦ (hleast C.val C.property).choose_spec
   have hminSet_ne : ∀ C : {C : Finset (Finset α) // C ∈ 𝒞}, (minSet C).Nonempty := fun C ↦
-    hne (minSet C) ((hmem C.1 C.2).2.1 (Finset.mem_coe.mp (hminSet_spec C).1))
+    hne (minSet C) ((hmem C.val C.property).2.1 (Finset.mem_coe.mp (hminSet_spec C).1))
   let pick : {C : Finset (Finset α) // C ∈ 𝒞} → α := fun C ↦ (hminSet_ne C).choose
   have hpick_mem : ∀ C : {C : Finset (Finset α) // C ∈ 𝒞}, pick C ∈ minSet C :=
     fun C ↦ (hminSet_ne C).choose_spec
@@ -672,7 +678,8 @@ theorem Finset.exists_hitting_set_of_forall_antichain_le {α : Type*} [Decidable
       _ ≤ w := hcard
   · intro x hx
     obtain ⟨C, -, rfl⟩ := Finset.mem_image.mp hx
-    exact ⟨minSet C, (hmem C.1 C.2).2.1 (Finset.mem_coe.mp (hminSet_spec C).1), hpick_mem C⟩
+    exact ⟨minSet C, (hmem C.val C.property).2.1 (Finset.mem_coe.mp
+        (hminSet_spec C).1), hpick_mem C⟩
   · intro A hA
     rw [← hunion, Finset.mem_biUnion] at hA
     obtain ⟨C, hC, hAC⟩ := hA

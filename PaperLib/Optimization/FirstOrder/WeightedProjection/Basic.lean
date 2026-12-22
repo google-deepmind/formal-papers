@@ -61,6 +61,12 @@ gradient inequalities on real Euclidean spaces `EuclideanSpace ℝ ι`:
 - `PaperLib.Optimization.exists_not_weightedProj_nonexpansive_of_nonconvex`,
   `PaperLib.Optimization.exists_not_weightedProj_nonexpansive_of_not_posDef`,
   `PaperLib.Optimization.exists_not_exp_sub_sq_le_one_add_of_lt_neg_half`.
+
+## References
+
+* Deepak Gouda, Hassan Naveed, Salil Kamath, *Parameter-free version of Adaptive Gradient
+  Methods for Strongly-Convex Functions*, arXiv:2306.06613 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -432,7 +438,7 @@ private lemma inner_sub_weightedProj_le_zero {C : Set (EuclideanSpace ℝ ι)} {
     (image_sqrtCLE_isClosed hC_closed hA).isComplete (image_sqrtCLE_convex hC_conv hA) (T u)
   set p := hex.choose
   have hp_mem : p ∈ T '' C := hex.choose_spec.1
-  have hp_inf : ‖T u - p‖ = ⨅ z : ↥(T '' C), ‖T u - z.1‖ := hex.choose_spec.2
+  have hp_inf : ‖T u - p‖ = ⨅ z : ↥(T '' C), ‖T u - z.val‖ := hex.choose_spec.2
   have hvi : ⟪T u - p, T y - p⟫_ℝ ≤ 0 :=
     (norm_eq_iInf_iff_real_inner_le_zero (image_sqrtCLE_convex hC_conv hA) hp_mem).mp
       hp_inf (T y) ⟨y, hy, rfl⟩

@@ -40,14 +40,14 @@ and the Anderson–Duffin matrix parallel sum with its operator mean chain:
 
 ## Source correspondence
 
-- `\label{def:an-matrix-parallel-sum}`: `Matrix.quadOverLin`, `Matrix.quadOverLin_def`,
+- `Matrix.quadOverLin`, `Matrix.quadOverLin_def`,
   `Matrix.parallelSum`, `Matrix.parallelSum_def`.
-- `\label{thm:an-matrix-kiefer-schur}`: `Matrix.PosDef.posSemidef_fromBlocks_iff_quadOverLin_le`,
+- `Matrix.PosDef.posSemidef_fromBlocks_iff_quadOverLin_le`,
   `Matrix.PosDef.finset_sum`, `Matrix.quadOverLin_sum_le`, `Matrix.quadOverLin_univ_sum_le`,
   `Matrix.quadOverLin_one_sub_smul_add_smul_le`, `Matrix.convexOn_quadOverLin`,
   `Matrix.PosDef.inv_le_inv`, `Matrix.PosDef.antitoneOn_inv`,
   `Matrix.PosDef.inv_one_sub_smul_add_smul_le`, `Matrix.convexOn_posDef_inv`.
-- `\label{thm:an-matrix-parallel-sum-means}`: `Matrix.PosDef.add_inv_posDef`,
+- `Matrix.PosDef.add_inv_posDef`,
   `Matrix.PosDef.parallelSum_eq_inv_add_inv`, `Matrix.PosDef.parallelSum_comm`,
   `Matrix.PosDef.posDef_parallelSum`, `Matrix.PosDef.parallelSum_self`,
   `Matrix.PosDef.parallelSum_eq_sub_quadOverLin`, `Matrix.PosDef.parallelSum_mono`,

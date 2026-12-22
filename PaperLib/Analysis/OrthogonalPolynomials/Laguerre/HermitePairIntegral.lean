@@ -30,6 +30,12 @@ in terms of the zero-order Laguerre polynomial `Polynomial.genLaguerre ℝ 0 n`.
 * `Polynomial.integral_cexp_neg_sq_mul_physicistsHermite_zero`,
   `Polynomial.integral_cexp_neg_sq_mul_physicistsHermite_one`: explicit specializations at
   `n = 0` and `n = 1`.
+
+## References
+
+* S. M. Nagiyev, A. M. Jafarova, E. I. Jafarov, *The Wigner function of a semiconfined harmonic
+  oscillator model with a position-dependent effective mass*, arXiv:2302.12673 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,7 +108,7 @@ private lemma integrable_pow_mul_cexp_neg_sq_add (M : ℕ) (a : ℝ) :
       C * Real.exp (-(1 / 2 : ℝ) * s ^ 2) := by
     intro s
     have h1 : (1 + |s|) ^ M ≤ Real.exp ((M : ℝ) * |s|) := by
-      rw [Real.exp_nat_mul]
+      rw [Real.exp_natCast_mul]
       exact pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp |s|]) M
     have h2 : (M : ℝ) * |s| + (-s ^ 2 + a * |s|) ≤
         (a + (M : ℝ)) ^ 2 / 2 + -(1 / 2 : ℝ) * s ^ 2 := by

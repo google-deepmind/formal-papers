@@ -160,22 +160,22 @@ variable (R L M : Type*) [CommRing R] [LieRing L] [LieAlgebra R L]
 Chevalley--Eilenberg cocycles `TauCeti.LieModule.Cohomology.oneCocycle R L M`. -/
 def equivOneCocycle : LieDerivation R L M ≃ₗ[R] oneCocycle R L M where
   toFun D := ⟨D.toLinearMap, (mem_oneCocycle_iff R L M).mpr fun x y ↦ D.apply_lie_eq_sub x y⟩
-  invFun f := ofD₁₂EqZero f.1 <| by
-    ext x y; change ⁅x, f.1 y⁆ - ⁅y, f.1 x⁆ - f.1 ⁅x, y⁆ = 0
+  invFun f := ofD₁₂EqZero f.val <| by
+    ext x y; change ⁅x, f.val y⁆ - ⁅y, f.val x⁆ - f.val ⁅x, y⁆ = 0
     rw [oneCocycle_apply_lie R L M f x y, sub_self]
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv D := by
     ext x; exact congrFun (coe_ofD₁₂EqZero (R := R) (L := L) (M := M) D.toLinearMap _) x
   right_inv f := by
-    apply Subtype.ext; ext x; exact congrFun (coe_ofD₁₂EqZero (R := R) (L := L) (M := M) f.1 _) x
+    apply Subtype.ext; ext x; exact congrFun (coe_ofD₁₂EqZero (R := R) (L := L) (M := M) f.val _) x
 
 @[simp, grind =] theorem coe_equivOneCocycle_apply (D : LieDerivation R L M) (x : L) :
-    (equivOneCocycle R L M D).1 x = D x := (rfl)
+    (equivOneCocycle R L M D).val x = D x := (rfl)
 
 @[simp, grind =] theorem equivOneCocycle_symm_apply (f : oneCocycle R L M) (x : L) :
-    (equivOneCocycle R L M).symm f x = f.1 x :=
-  congrFun (coe_ofD₁₂EqZero (R := R) (L := L) (M := M) f.1 _) x
+    (equivOneCocycle R L M).symm f x = f.val x :=
+  congrFun (coe_ofD₁₂EqZero (R := R) (L := L) (M := M) f.val _) x
 
 @[simp] theorem equivOneCocycle_ad (x : L) :
     equivOneCocycle R L L (LieDerivation.ad R L x) = d₀₁Cocycle R L L (-x) := by
@@ -192,7 +192,7 @@ isomorphic to `TauCeti.LieModule.Cohomology.firstCohomology R L L`. -/
 def outerEquivFirstCohomology : OuterDerivation R L ≃ₗ[R] firstCohomology R L L where
   toFun := (innerIdeal R L).toSubmodule.liftQ
     ((firstCohomologyMk R L L).comp (equivOneCocycle R L L).toLinearMap) <| by
-      intro D hD; rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe]
+      intro D hD; rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
       obtain ⟨x, rfl⟩ := mem_innerIdeal_iff.mp hD
       rw [equivOneCocycle_ad, firstCohomologyMk_d₀₁Cocycle]
   invFun := firstCohomologyLift R L L
@@ -204,7 +204,7 @@ def outerEquivFirstCohomology : OuterDerivation R L ≃ₗ[R] firstCohomology R 
     have hq : (innerIdeal R L).toSubmodule.liftQ
         ((firstCohomologyMk R L L).comp (equivOneCocycle R L L).toLinearMap)
         (by
-          intro D hD; rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe]
+          intro D hD; rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
           obtain ⟨x, rfl⟩ := mem_innerIdeal_iff.mp hD
           rw [equivOneCocycle_ad, firstCohomologyMk_d₀₁Cocycle])
         (outerMk R L D) = firstCohomologyMk R L L (equivOneCocycle R L L D) := by
@@ -213,7 +213,8 @@ def outerEquivFirstCohomology : OuterDerivation R L ≃ₗ[R] firstCohomology R 
     simp
   right_inv c := by
     obtain ⟨f, rfl⟩ := firstCohomologyMk_surjective R L L c; rw [firstCohomologyLift_mk]
-    simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, LinearEquiv.coe_coe, outerMk_def]
+    simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+        outerMk_def]
     change (innerIdeal R L).toSubmodule.liftQ _ _
       (Submodule.Quotient.mk ((equivOneCocycle R L L).symm f)) = firstCohomologyMk R L L f; simp
 
@@ -335,7 +336,7 @@ theorem lie_eq_zero_of_mem_of_mem_centralizer {I : LieIdeal R L} {x y : L}
   rw [LieSubmodule.eq_bot_iff]; intro y hy; rw [LieSubmodule.mem_inf, mem_centralizer_iff] at hy
   have hyc : (⟨y, hy.1⟩ : I) ∈ LieAlgebra.center R I := by
     rw [LieModule.mem_maxTrivSubmodule]; intro x; apply Subtype.ext; change ⁅(x : L), y⁆ = 0
-    rw [← lie_skew (x : L) y, hy.2 (x : L) x.2, neg_zero]
+    rw [← lie_skew (x : L) y, hy.2 (x : L) x.property, neg_zero]
   rw [hI, LieSubmodule.mem_bot] at hyc; exact congrArg Subtype.val hyc
 
 /-- Canonical `R`-Lie algebra retraction `L →ₗ⁅R⁆ I` onto a complete Lie ideal `I`. -/
@@ -376,7 +377,7 @@ theorem isCompl_centralizer (I : LieIdeal R L) [LieAlgebra.IsComplete R I] :
   refine IsCompl.of_eq (inf_centralizer_eq_bot_of_center_eq_bot I
     (LieAlgebra.IsComplete.center_eq_bot (R := R) (L := I))) ?_
   rw [eq_top_iff]; intro z _; rw [LieSubmodule.mem_sup]
-  exact ⟨(I.completeProj z : L), (I.completeProj z).2,
+  exact ⟨(I.completeProj z : L), (I.completeProj z).property,
     z - (I.completeProj z : L), I.sub_completeProj_mem_centralizer z, add_sub_cancel _ _⟩
 
 /-- Underlying `R`-submodule complementarity `IsCompl I.toSubmodule I.centralizer.toSubmodule` for
@@ -408,9 +409,9 @@ noncomputable def centralizerProj (I : LieIdeal R L) [LieAlgebra.IsComplete R I]
       ⁅z₁ - ↑(I.completeProj z₁), z₂ - ↑(I.completeProj z₂)⁆
     rw [LieHom.map_lie, LieIdeal.coe_bracket_of_module, sub_lie, lie_sub, lie_sub]
     have h1 := lie_eq_zero_of_mem_centralizer
-      (I.sub_completeProj_mem_centralizer z₁) (I.completeProj z₂).2
+      (I.sub_completeProj_mem_centralizer z₁) (I.completeProj z₂).property
     have h2 := lie_eq_zero_of_mem_of_mem_centralizer
-      (I.completeProj z₁).2 (I.sub_completeProj_mem_centralizer z₂)
+      (I.completeProj z₁).property (I.sub_completeProj_mem_centralizer z₂)
     rw [sub_lie, sub_eq_zero] at h1; rw [lie_sub, sub_eq_zero] at h2; rw [h1, h2]; abel
 
 @[simp, grind =] theorem coe_centralizerProj_apply (I : LieIdeal R L) [LieAlgebra.IsComplete R I]
@@ -430,11 +431,11 @@ noncomputable def completeProdCentralizerEquiv (I : LieIdeal R L) [LieAlgebra.Is
   map_lie' {p q} := by
     change (⁅p.1, q.1⁆ : L) + (⁅p.2, q.2⁆ : L) = ⁅(p.1 : L) + (p.2 : L), (q.1 : L) + (q.2 : L)⁆
     rw [LieIdeal.coe_bracket_of_module, LieIdeal.coe_bracket_of_module, add_lie, lie_add, lie_add,
-      lie_eq_zero_of_mem_of_mem_centralizer p.1.2 q.2.2,
-      lie_eq_zero_of_mem_centralizer p.2.2 q.1.2, add_zero, zero_add]
+      lie_eq_zero_of_mem_of_mem_centralizer p.1.property q.2.property,
+      lie_eq_zero_of_mem_centralizer p.2.property q.1.property, add_zero, zero_add]
   left_inv p := by
     have hp2 : I.completeProj (p.2 : L) = 0 :=
-      LieHom.mem_ker.mp (I.ker_completeProj.symm ▸ p.2.2)
+      LieHom.mem_ker.mp (I.ker_completeProj.symm ▸ p.2.property)
     refine Prod.ext ?_ (Subtype.ext ?_)
     · change I.completeProj ((p.1 : L) + (p.2 : L)) = p.1
       rw [map_add, completeProj_coe, hp2, add_zero]

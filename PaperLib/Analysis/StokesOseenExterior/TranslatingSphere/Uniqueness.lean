@@ -120,7 +120,7 @@ private lemma continuousOn_sphereInt_annulus {r₁ R : ℝ} (hr₁_pos : 0 < r�
     simpa [norm_smul, norm_eq_of_mem_sphere z, Real.norm_of_nonneg (hr₁_pos.trans_le hr.1).le]
       using ⟨hr.1, hr.2⟩
   refine continuousOn_of_dominated (bound := fun _ ↦ C)
-    (fun r hr ↦ (hf.comp_continuous (continuous_subtype_val.const_smul r)
+    (fun r hr ↦ (hf.comp_continuous (continuous_subtypeVal.const_smul r)
       (hmem r hr)).aestronglyMeasurable)
     (fun r hr ↦ ae_of_all _ fun z ↦ hC _ (hmem r hr z)) (integrable_const C)
     (ae_of_all _ fun z ↦ hf.comp (continuous_id.smul continuous_const).continuousOn
@@ -167,14 +167,14 @@ private lemma hasDerivAt_sphereFlux {a r : ℝ} (har : a < r) (ha : 0 < a)
       ⟪fderiv ℝ W (s • (z : Vec3)) (z : Vec3), (z : Vec3)⟫_ℝ)
     (bound := fun _ ↦ M) hI_nhds
     (Filter.Eventually.mono hI_nhds fun s hs ↦
-      (((hW.continuousOn.comp_continuous (continuous_subtype_val.const_smul s)
-        fun z ↦ hK_Ω (hmem s hs z)).inner continuous_subtype_val)).aestronglyMeasurable)
-    (((hW.continuousOn.comp_continuous (continuous_subtype_val.const_smul r)
+      (((hW.continuousOn.comp_continuous (continuous_subtypeVal.const_smul s)
+        fun z ↦ hK_Ω (hmem s hs z)).inner continuous_subtypeVal)).aestronglyMeasurable)
+    (((hW.continuousOn.comp_continuous (continuous_subtypeVal.const_smul r)
       fun z ↦ hK_Ω (hmem r hr_mem z)).inner
-      continuous_subtype_val).integrable_of_hasCompactSupport (.of_compactSpace _))
+      continuous_subtypeVal).integrable_of_hasCompactSupport (.of_compactSpace _))
     ((((hW.continuousOn_fderiv_of_isOpen hΩ le_rfl).comp_continuous
-      (continuous_subtype_val.const_smul r) fun z ↦ hK_Ω (hmem r hr_mem z)).clm_apply
-      continuous_subtype_val).inner continuous_subtype_val).aestronglyMeasurable
+      (continuous_subtypeVal.const_smul r) fun z ↦ hK_Ω (hmem r hr_mem z)).clm_apply
+      continuous_subtypeVal).inner continuous_subtypeVal).aestronglyMeasurable
     (ae_of_all _ fun z s hs ↦ by
       rw [Real.norm_eq_abs]
       have hcs := (abs_real_inner_le_norm (fderiv ℝ W (s • (z : Vec3)) (z : Vec3)) (z : Vec3)).trans
@@ -304,13 +304,13 @@ private lemma smoothTransition_annulus_ibp {a r₁ R ε : ℝ} (ha : 0 < a) (har
     have hint_f1 : Integrable (fun z : Metric.sphere (0 : Vec3) 1 ↦
         deriv (smoothCutoff r₁ R ε) r * ⟪W (r • (z : Vec3)), (z : Vec3)⟫_ℝ)
         (volume : Measure Vec3).toSphere :=
-      (continuous_const.mul ((hW.continuousOn.comp_continuous (continuous_subtype_val.const_smul r)
-        hmem_r).inner continuous_subtype_val)).integrable_of_hasCompactSupport
+      (continuous_const.mul ((hW.continuousOn.comp_continuous (continuous_subtypeVal.const_smul r)
+        hmem_r).inner continuous_subtypeVal)).integrable_of_hasCompactSupport
         (.of_compactSpace _)
     have hint_f2 : Integrable (fun z : Metric.sphere (0 : Vec3) 1 ↦
         smoothCutoff r₁ R ε r * pointwiseDiv W (r • (z : Vec3)))
         (volume : Measure Vec3).toSphere :=
-      (continuous_const.mul (hdiv_cont.comp_continuous (continuous_subtype_val.const_smul r)
+      (continuous_const.mul (hdiv_cont.comp_continuous (continuous_subtypeVal.const_smul r)
         hmem_r)).integrable_of_hasCompactSupport (.of_compactSpace _)
     dsimp only [sphereInt, sphereFlux]; simp_rw [hpt]
     rw [integral_add hint_f1 hint_f2, integral_const_mul, integral_const_mul]; ring

@@ -71,6 +71,11 @@ unlocks three pillars of multiplication-module theory:
   `not_isMultiplicationRing_polynomial_int`,
   `isNoetherianRing_and_minimalPrimes_finite_and_not_isMultiplicationRing_polynomial_int`:
   Boolean product and polynomial ring separation witnesses.
+
+## References
+
+* Volodymyr Bavula, *Classification of multiplication modules over multiplication rings with
+  finitely many minimal primes*, arXiv:2312.17170 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

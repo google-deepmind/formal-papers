@@ -117,7 +117,7 @@ private lemma norm_charFun_sub_exp_tele_step {μ ν : Measure ℝ} {nMin n : ℕ
   have hnR_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn_pos
   set s : ℝ := t / Real.sqrt (n : ℝ)
   have hwn : Complex.exp (-((s : ℂ) ^ 2 / 2)) ^ n = Complex.exp (-((t : ℂ) ^ 2 / 2)) := by
-    rw [← Complex.exp_nat_mul]; congr 1
+    rw [← Complex.exp_natCast_mul]; congr 1
     have hsq : (s : ℂ) ^ 2 = (t : ℂ) ^ 2 / (n : ℂ) := by
       dsimp only [s]; push_cast; rw [div_pow]
       have : ((Real.sqrt (n : ℝ) : ℝ) : ℂ) ^ 2 = (n : ℂ) := by
@@ -207,7 +207,7 @@ private lemma evalI1I3_decay_sound {μ : Measure ℝ} [IsProbabilityMeasure μ]
             ≤ Real.exp (-(s ^ 2 * (1 - sc pen1) / 2)) ^ (n - 1) :=
               pow_le_pow_left₀ (norm_nonneg _) h1 (n - 1)
           _ = Real.exp (-(((n : ℝ) - 1) / (2 * (n : ℝ)) * (1 - sc pen1) * t ^ 2)) := by
-            rw [← Real.exp_nat_mul, hnm1]; congr 1
+            rw [← Real.exp_natCast_mul, hnm1]; congr 1
             dsimp [s]; rw [div_pow, Real.sq_sqrt hnR_pos.le]; field_simp [hnR_pos.ne']
       have hag_mul : sc (mulLo agLo (fpScale - pen1)) ≤
           ((n : ℝ) - 1) / (2 * (n : ℝ)) * (1 - sc pen1) := by
@@ -259,7 +259,7 @@ private lemma evalI1I3_decay_sound {μ : Measure ℝ} [IsProbabilityMeasure μ]
                 (n - 1) := pow_le_pow_left₀ (norm_nonneg _) h1_le (n - 1)
           _ = Real.exp (-(((n : ℝ) - 1) / (2 * (n : ℝ)) *
                 (1 - sc ((mulHi epsHi tb + 2) / 3)) * t ^ 2)) := by
-            rw [← Real.exp_nat_mul, hnm1]; congr 1
+            rw [← Real.exp_natCast_mul, hnm1]; congr 1
             dsimp [s]; rw [div_pow, Real.sq_sqrt hnR_pos.le]; field_simp [hnR_pos.ne']
       have hsub : sc (fpScale - (mulHi epsHi tb + 2) / 3) =
           1 - sc ((mulHi epsHi tb + 2) / 3) := by rw [sc_sub hpen2.le, sc_fpScale]
@@ -697,7 +697,7 @@ lemma evalI1I3Step_sound {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
       intro t
       have hnm1 : ((n - 1 : ℕ) : ℝ) = (n : ℝ) - 1 := by
         rw [Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_one]
-      rw [← Real.exp_nat_mul, hnm1, div_pow, Real.sq_sqrt hnR_pos.le]
+      rw [← Real.exp_natCast_mul, hnm1, div_pow, Real.sq_sqrt hnR_pos.le]
       refine Real.exp_le_exp.mpr ?_
       have hmul : ((n : ℝ) - 1) * -(t ^ 2 / (n : ℝ) / 2) =
           -(((n : ℝ) - 1) / (2 * (n : ℝ)) * t ^ 2) := by

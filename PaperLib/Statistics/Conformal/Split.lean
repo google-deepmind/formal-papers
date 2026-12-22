@@ -57,11 +57,14 @@ state via product measure).
   `ProbabilityTheory.measureReal_mem_splitConformalSet_le_of_ae_injective`,
   `ProbabilityTheory.measureReal_prod_mem_splitConformalSet_ge`,
   `ProbabilityTheory.measureReal_prod_mem_splitConformalSet_le_of_ae_injective`
-- `ProbabilityTheory.exists_splitConformalSet_unitCube_witness`,
-  `ProbabilityTheory.exists_splitConformalSet_ties_overcoverage_witness`
+
+## References
+
+* Simone Cuonzo, Nina Deliu, *Conformal Prediction Intervals with Tail-Specific Guarantees*,
+  arXiv:2606.18199 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Set
 open scoped Finset
@@ -99,7 +102,7 @@ private lemma one_le_iff_mul_nonpos {α : ℝ} {n : ℕ} :
 `s : Fin n → ℝ`, valued in `EReal`. Setting `r := (1 - α) * (n + 1)`, it returns `⊥` when
 `r ≤ 0` (i.e. `1 ≤ α`), `⊤` when `n < r` (i.e. `α < 1 / (n + 1)`), and the `⌈r⌉`-th smallest
 entry of `s` (at `0`-based index `⌈r⌉ - 1`) otherwise. -/
-noncomputable def conformalQuantile (α : ℝ) {n : ℕ} (s : Fin n → ℝ) : EReal :=
+@[expose] noncomputable def conformalQuantile (α : ℝ) {n : ℕ} (s : Fin n → ℝ) : EReal :=
   let r : ℝ := (1 - α) * ((n : ℝ) + 1)
   if hr0 : r ≤ 0 then (⊥ : EReal)
   else if hrn : (n : ℝ) < r then (⊤ : EReal)
@@ -283,9 +286,9 @@ theorem conformalQuantile_eq_quantile_empiricalMeasureOfFintype {α : ℝ} {n : 
   have hu_eq : u = r / (n : ℝ) := by
     dsimp only [u, r]
     field_simp
-  have hu : u ∈ Ioo 0 1 := by
+  have hu : u ∈ Ioc 0 1 := by
     rw [hu_eq]
-    exact ⟨div_pos hr_pos hn_pos, (div_lt_one hn_pos).mpr hr_lt⟩
+    exact ⟨div_pos hr_pos hn_pos, ((div_lt_one hn_pos).mpr hr_lt).le⟩
   let _ : MeasurableSingletonClass (Fin n) := inferInstance
   let μ : Measure (Fin n) := uniformOn (Set.univ : Set (Fin n))
   let _ : IsProbabilityMeasure μ :=
@@ -323,7 +326,7 @@ theorem conformalQuantile_eq_quantile_empiricalMeasureOfFintype {α : ℝ} {n : 
 
 /-- The **conformal quantile function** `τ ↦ conformalQuantile (1 - τ) s`, viewed as a monotone
 function of the target coverage level `τ : ℝ`. -/
-noncomputable def conformalQuantileFun {n : ℕ} (s : Fin n → ℝ) (τ : ℝ) : EReal :=
+@[expose] noncomputable def conformalQuantileFun {n : ℕ} (s : Fin n → ℝ) (τ : ℝ) : EReal :=
   conformalQuantile (1 - τ) s
 
 /-- Definitional unfolding of `ProbabilityTheory.conformalQuantileFun`. -/
@@ -364,7 +367,7 @@ section SplitConformalSet
 /-- The **split conformal prediction set** at test feature `x : 𝒳` and miscoverage level `α : ℝ`,
 constructed from a nonconformity score `s : 𝒳 → 𝒴 → ℝ` and calibration sample
 `cal : Fin n → 𝒳 × 𝒴`: all labels `y : 𝒴` with `(s x y : EReal) ≤ conformalQuantile α (...)`. -/
-def splitConformalSet {𝒳 𝒴 : Type*} (s : 𝒳 → 𝒴 → ℝ) {n : ℕ}
+@[expose] def splitConformalSet {𝒳 𝒴 : Type*} (s : 𝒳 → 𝒴 → ℝ) {n : ℕ}
     (cal : Fin n → 𝒳 × 𝒴) (x : 𝒳) (α : ℝ) : Set 𝒴 :=
   {y | (s x y : EReal) ≤ conformalQuantile α (fun i ↦ s (cal i).1 (cal i).2)}
 
@@ -876,7 +879,7 @@ section Witnesses
 test point, `α = 1 / 2`): an exchangeable sample on `ℝ × ℝ` with continuous residual score
 `s x y = y - x` satisfies almost-sure score distinctness and achieves split conformal coverage in
 `[1 / 2, 5 / 6]`. -/
-theorem exists_splitConformalSet_unitCube_witness :
+private theorem exists_splitConformalSet_unitCube_witness :
     ∃ (s : ℝ → ℝ → ℝ) (Z : (Fin 3 → ℝ) → Fin 3 → ℝ × ℝ),
       Measurable (Function.uncurry s) ∧
       IsExchangeable Z (unitCubeMeasure (Fin 3)) ∧
@@ -921,7 +924,7 @@ theorem exists_splitConformalSet_unitCube_witness :
 yields coverage probability `1 > 5 / 6 = 1 - 1 / 2 + 1 / (2 + 1)`, showing that the
 almost-sure injectivity hypothesis in `measureReal_mem_splitConformalSet_le_of_ae_injective` cannot
 be omitted. -/
-theorem exists_splitConformalSet_ties_overcoverage_witness :
+private theorem exists_splitConformalSet_ties_overcoverage_witness :
     ∃ (s : ℝ → ℝ → ℝ) (Z : (Fin 3 → ℝ) → Fin 3 → ℝ × ℝ),
       Measurable (Function.uncurry s) ∧
       IsExchangeable Z (unitCubeMeasure (Fin 3)) ∧

@@ -66,6 +66,12 @@ observation with score `x > τ` (`Set.Ioi τ`) as positive:
   `ProbabilityTheory.one_half_lt_distributionalAuc_gaussianReal_iff`,
   `ProbabilityTheory.integrableOn_binormalRocCurve_Icc`,
   `ProbabilityTheory.setIntegral_binormalRocCurve_Icc`.
+
+## References
+
+* Michelle Mastrianni, Rucha Deshpande, Frank W. Samuelson, Yee Lam Elim Thompson, *A
+  Quantitative Framework to Predict Wait-Time Impacts Due to AI-Triage Devices in a Multi-AI,
+  Multi-Disease Workflow*, arXiv:2510.27104 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -985,18 +985,18 @@ theorem ae_eq_zero_of_normal_chiSq_cone_witness
 complete, witnessed by the unbiased odd statistic $g(x) = x$. -/
 theorem not_isCompleteFamily_gaussianReal_zero :
     ¬ IsCompleteFamily
-      (fun σ : {σ : ℝ // 0 < σ} ↦ gaussianReal 0 ⟨σ.1 ^ 2, sq_nonneg σ.1⟩) := by
+      (fun σ : {σ : ℝ // 0 < σ} ↦ gaussianReal 0 ⟨σ.val ^ 2, sq_nonneg σ.val⟩) := by
   intro hcomp
   have hint : ∀ σ : {σ : ℝ // 0 < σ},
-      Integrable (fun x : ℝ ↦ x) (gaussianReal 0 ⟨σ.1 ^ 2, sq_nonneg σ.1⟩) := fun _ ↦
+      Integrable (fun x : ℝ ↦ x) (gaussianReal 0 ⟨σ.val ^ 2, sq_nonneg σ.val⟩) := fun _ ↦
     (memLp_id_gaussianReal 1).integrable le_rfl
   have hmean : ∀ σ : {σ : ℝ // 0 < σ},
-      ∫ x : ℝ, x ∂(gaussianReal 0 ⟨σ.1 ^ 2, sq_nonneg σ.1⟩) = 0 := fun _ ↦
+      ∫ x : ℝ, x ∂(gaussianReal 0 ⟨σ.val ^ 2, sq_nonneg σ.val⟩) = 0 := fun _ ↦
     integral_id_gaussianReal
   let σ₁ : {σ : ℝ // 0 < σ} := ⟨1, one_pos⟩
   have hae_raw := hcomp (fun x ↦ x) hint hmean σ₁
-  have hv : (⟨σ₁.1 ^ 2, sq_nonneg σ₁.1⟩ : ℝ≥0) = 1 :=
-    NNReal.eq (by change σ₁.1 ^ 2 = ((1 : ℝ≥0) : ℝ); norm_num [σ₁])
+  have hv : (⟨σ₁.val ^ 2, sq_nonneg σ₁.val⟩ : ℝ≥0) = 1 :=
+    NNReal.eq (by change σ₁.val ^ 2 = ((1 : ℝ≥0) : ℝ); norm_num [σ₁])
   have hae : (fun x : ℝ ↦ x) =ᵐ[gaussianReal 0 (1 : ℝ≥0)] 0 := by
     dsimp only at hae_raw
     rwa [hv] at hae_raw

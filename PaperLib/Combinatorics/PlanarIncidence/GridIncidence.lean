@@ -51,6 +51,11 @@ incidence theorem under standard Lean axioms.
   - `AffineSubspace.pointLineIncidences_rectGridPoints_two_two`,
     `AffineSubspace.pointLineIncidences_rectGridPoints_two_one`,
     `AffineSubspace.exists_rectGrid_pointLineIncidences_witness`: concrete finite grid witnesses.
+
+## References
+
+* Zhihan Jin, István Tomon, *Ramsey numbers of semi-algebraic and semi-linear hypergraphs*,
+  arXiv:2208.01010 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

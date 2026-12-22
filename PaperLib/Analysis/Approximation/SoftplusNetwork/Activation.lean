@@ -58,6 +58,12 @@ smoothing approximation to one-dimensional cosine modes on $[-1, 1]$:
   `Real.cosSoftplusApprox_def`, `Real.cosSoftplusApprox_neg`,
   `Real.abs_cosSoftplusApprox_sub_cos_le`, `Real.hasDerivAt_cosSoftplusApprox`,
   `Real.deriv_cosSoftplusApprox`, `Real.abs_deriv_cosSoftplusApprox_sub_le`.
+
+## References
+
+* Jianfeng Lu, Yulong Lu, *A Priori Generalization Error Analysis of Two-Layer Neural Networks
+  for Solving High Dimensional Schr\"odinger Eigenvalue Problems*, arXiv:2105.01228 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -4,6 +4,7 @@ public import PaperLib.Algebra.Order.OrderedGroup
 public import Mathlib.GroupTheory.Finiteness
 
 import Mathlib.Algebra.Module.PID
+import Mathlib.Order.Filter.Ultrafilter.Defs
 
 /-!
 # Left-Orderable and Bi-Orderable Groups, Positive Cones, Conradian Orders, and Local Indicability
@@ -29,6 +30,12 @@ Rhemtulla–Rolfsen / Brodskii–Levi theorem that every bi-orderable group is l
 - `Group.isLeftOrderable_iff_finset_subsemigroup`, `Group.isLeftOrderable_iff_fg_quotient`,
   `Group.IsIndicable`, `Group.IsLocallyIndicable`, `Group.IsLocallyIndicable.isLeftOrderable`,
   `Group.IsIndicable.of_biOrdered_fg`, `Group.IsBiOrderable.isLocallyIndicable`.
+
+## References
+
+* Sang-hyun Kim, Nicolás Matte Bon, Mikael de la Salle, Michele Triestino, *Subexponential
+  growth and $C^1$ actions on one-manifolds*, arXiv:2410.02614 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -351,13 +358,14 @@ theorem isBiOrderable_iff_exists_biPositiveCone :
 positive cones on `G`. -/]
 noncomputable def leftOrderEquivPositiveCone :
     {l : LinearOrder G // @MulLeftStrictMono G _ l.toLT} ≃ {P : Set G // IsLeftPositiveCone P} where
-  toFun l := ⟨{g : G | l.1.lt 1 g}, by
-    let _ := l.1; have _ := mulLeftMono_of_strictMono l.1 l.2; exact isLeftPositiveCone_Ioi_one⟩
-  invFun P := ⟨P.2.linearOrder, P.2.mulLeftStrictMono⟩
+  toFun l := ⟨{g : G | l.val.lt 1 g}, by
+    let _ := l.val; have _ :=
+        mulLeftMono_of_strictMono l.val l.property; exact isLeftPositiveCone_Ioi_one⟩
+  invFun P := ⟨P.property.linearOrder, P.property.mulLeftStrictMono⟩
   left_inv l := Subtype.ext <| by
-    let _ := l.1; have _ := mulLeftMono_of_strictMono l.1 l.2
+    let _ := l.val; have _ := mulLeftMono_of_strictMono l.val l.property
     exact LinearOrder.ext_lt fun _ _ ↦ lt_inv_mul_iff_lt
-  right_inv P := Subtype.ext <| Set.ext fun g ↦ by change 1⁻¹ * g ∈ P.1 ↔ g ∈ P.1; simp
+  right_inv P := Subtype.ext <| Set.ext fun g ↦ by change 1⁻¹ * g ∈ P.val ↔ g ∈ P.val; simp
 
 /-- Forward evaluation of `Group.leftOrderEquivPositiveCone`. -/
 @[to_additive (attr := simp, grind =)
@@ -365,7 +373,7 @@ noncomputable def leftOrderEquivPositiveCone :
 theorem coe_leftOrderEquivPositiveCone_apply
     (l : {l : LinearOrder G // @MulLeftStrictMono G _ l.toLT}) :
     ((leftOrderEquivPositiveCone l : {P : Set G // IsLeftPositiveCone P}) : Set G) =
-      {g : G | l.1.lt 1 g} := rfl
+      {g : G | l.val.lt 1 g} := rfl
 
 /-- Inverse evaluation of `Group.leftOrderEquivPositiveCone`. -/
 @[to_additive (attr := simp, grind =)
@@ -373,7 +381,7 @@ theorem coe_leftOrderEquivPositiveCone_apply
 theorem coe_leftOrderEquivPositiveCone_symm_apply (P : {P : Set G // IsLeftPositiveCone P}) :
     ((leftOrderEquivPositiveCone.symm P :
       {l : LinearOrder G // @MulLeftStrictMono G _ l.toLT}) : LinearOrder G) =
-      P.2.linearOrder := rfl
+      P.property.linearOrder := rfl
 
 /-- Canonical bijection between bi-invariant linear orders on `G` and bi-positive cones on `G`. -/
 @[to_additive /-- Canonical bijection between bi-invariant linear orders on `G` and additive bi-
@@ -381,15 +389,16 @@ positive cones on `G`. -/]
 noncomputable def biOrderEquivPositiveCone :
     {l : LinearOrder G // @MulLeftStrictMono G _ l.toLT ∧ @MulRightStrictMono G _ l.toLT} ≃
       {P : Set G // IsBiPositiveCone P} where
-  toFun l := ⟨{g : G | l.1.lt 1 g}, by
-    let _ := l.1; have _ := mulLeftMono_of_strictMono l.1 l.2.1
-    have _ := mulRightMono_of_strictMono l.1 l.2.2; exact isBiPositiveCone_Ioi_one⟩
-  invFun P := ⟨P.2.isLeftPositiveCone.linearOrder, P.2.isLeftPositiveCone.mulLeftStrictMono,
-    P.2.mulRightStrictMono⟩
+  toFun l := ⟨{g : G | l.val.lt 1 g}, by
+    let _ := l.val; have _ := mulLeftMono_of_strictMono l.val l.property.1
+    have _ := mulRightMono_of_strictMono l.val l.property.2; exact isBiPositiveCone_Ioi_one⟩
+  invFun P := ⟨P.property.isLeftPositiveCone.linearOrder,
+      P.property.isLeftPositiveCone.mulLeftStrictMono,
+    P.property.mulRightStrictMono⟩
   left_inv l := Subtype.ext <| by
-    let _ := l.1; have _ := mulLeftMono_of_strictMono l.1 l.2.1
+    let _ := l.val; have _ := mulLeftMono_of_strictMono l.val l.property.1
     exact LinearOrder.ext_lt fun _ _ ↦ lt_inv_mul_iff_lt
-  right_inv P := Subtype.ext <| Set.ext fun g ↦ by change 1⁻¹ * g ∈ P.1 ↔ g ∈ P.1; simp
+  right_inv P := Subtype.ext <| Set.ext fun g ↦ by change 1⁻¹ * g ∈ P.val ↔ g ∈ P.val; simp
 
 /-- Forward evaluation of `Group.biOrderEquivPositiveCone`. -/
 @[to_additive (attr := simp, grind =)
@@ -397,7 +406,7 @@ noncomputable def biOrderEquivPositiveCone :
 theorem coe_biOrderEquivPositiveCone_apply
     (l : {l : LinearOrder G // @MulLeftStrictMono G _ l.toLT ∧ @MulRightStrictMono G _ l.toLT}) :
     ((biOrderEquivPositiveCone l : {P : Set G // IsBiPositiveCone P}) : Set G) =
-      {g : G | l.1.lt 1 g} := rfl
+      {g : G | l.val.lt 1 g} := rfl
 
 /-- Inverse evaluation of `Group.biOrderEquivPositiveCone`. -/
 @[to_additive (attr := simp, grind =)
@@ -405,7 +414,7 @@ theorem coe_biOrderEquivPositiveCone_apply
 theorem coe_biOrderEquivPositiveCone_symm_apply (P : {P : Set G // IsBiPositiveCone P}) :
     ((biOrderEquivPositiveCone.symm P :
       {l : LinearOrder G // @MulLeftStrictMono G _ l.toLT ∧ @MulRightStrictMono G _ l.toLT}) :
-        LinearOrder G) = P.2.isLeftPositiveCone.linearOrder := rfl
+        LinearOrder G) = P.property.isLeftPositiveCone.linearOrder := rfl
 
 /-- Preimage of a left positive cone under an injective group homomorphism is a left positive cone.
 -/
@@ -761,7 +770,8 @@ theorem isLeftOrderable_iff_fg_quotient :
         have hex_F : ∃ g₁ : G, ∃ hg₁F : g₁ ∈ F, f ⟨g₁, Subgroup.subset_closure hg₁F⟩ ≠ 1 := by
           by_contra! hall
           obtain ⟨y, hy_ker, hy_eq⟩ := ((Subgroup.closure_le _).mpr fun g hgF ↦
-            ⟨⟨g, Subgroup.subset_closure hgF⟩, hall g hgF, rfl⟩ : H ≤ f.ker.map H.subtype) x₀.2
+            ⟨⟨g, Subgroup.subset_closure hgF⟩, hall g hgF, rfl⟩ : H ≤
+                f.ker.map H.subtype) x₀.property
           exact hx₀ (Subtype.ext hy_eq ▸ hy_ker)
         obtain ⟨g₁, hg₁F, hg₁_ne⟩ := hex_F
         let F₀ : Finset G := F.filter fun g ↦ ∃ hg : g ∈ H, f ⟨g, hg⟩ = 1
@@ -849,7 +859,6 @@ theorem IsIndicable.of_biOrdered_fg (H : Type*) [Group H] [LinearOrder H] [MulLe
     (TauCeti.ConvexSubgroup.mem_sSup_iff.mp hmem).elim hg_max_pos.ne' fun ⟨_, hC, hgC⟩ ↦ hC hgC
   have hle_N : ∀ C : TauCeti.ConvexSubgroup H, C ≠ ⊤ → C ≤ N :=
     fun C hne ↦ le_sSup fun hgC ↦ hne (htop_of_mem C hgC)
-  have hN_ne_top : N ≠ ⊤ := fun htop ↦ hg_max_notMem (htop ▸ TauCeti.ConvexSubgroup.mem_top)
   have _ : N.toSubgroup.Normal := ⟨fun m hmN h ↦ by
     let C := N.comap (OrderMonoidIso.conj h⁻¹)
     have hC_ne : C ≠ ⊤ := fun htop ↦ hg_max_notMem <|
@@ -883,7 +892,9 @@ theorem IsIndicable.of_biOrdered_fg (H : Type*) [Group H] [LinearOrder H] [MulLe
       (hL_top ▸ TauCeti.ConvexSubgroup.mem_top : x ∈ L)
   let _ : CommGroup (H ⧸ N.toSubgroup) := CommGroup.ofIsArchimedeanGroup (H ⧸ N.toSubgroup)
   have _ : Group.FG (H ⧸ N.toSubgroup) := QuotientGroup.fg N.toSubgroup
-  have _ : Nontrivial (H ⧸ N.toSubgroup) := N.nontrivial_quotient_of_ne_top hN_ne_top
+  have _ : Nontrivial (H ⧸ N.toSubgroup) :=
+    ⟨⟨(g_max : H ⧸ N.toSubgroup), 1, fun h ↦ hg_max_notMem <|
+      TauCeti.ConvexSubgroup.mem_toSubgroup.mp <| (QuotientGroup.eq_one_iff g_max).mp h⟩⟩
   have _ : HasUniqueRoots (H ⧸ N.toSubgroup) :=
     @IsMulTorsionFree.hasUniqueRoots _ _ isMulTorsionFree_of_mulLeftMono
   have _ : Module.Finite ℤ (Additive (H ⧸ N.toSubgroup)) :=
@@ -970,10 +981,10 @@ private lemma affRat_isLocallyIndicable {c : ℚ} [Fact (c ≠ 0)] : IsLocallyIn
     ⟨⟨fun f ↦ Multiplicative.ofAdd f.exp, rfl⟩, fun _ _ ↦ ofAdd_add _ _⟩
   let π := expHom.comp H.subtype
   by_cases hker : π.range = ⊥
-  · have hexp : ∀ x : H, x.1.exp = 0 := fun x ↦ Multiplicative.ofAdd.injective
+  · have hexp : ∀ x : H, x.val.exp = 0 := fun x ↦ Multiplicative.ofAdd.injective
       (Subgroup.mem_bot.mp (hker ▸ MonoidHom.mem_range.mpr ⟨x, rfl⟩))
     let ψ : H →* Multiplicative ℚ :=
-      { toFun := fun x ↦ Multiplicative.ofAdd x.1.shift, map_one' := rfl
+      { toFun := fun x ↦ Multiplicative.ofAdd x.val.shift, map_one' := rfl
         map_mul' := fun x y ↦ by simp [hexp x, ofAdd_add] }
     have hψ_inj : Function.Injective ψ := fun x y hxy ↦
       Subtype.ext (AffRat.ext ((hexp x).trans (hexp y).symm) (Multiplicative.ofAdd.injective hxy))

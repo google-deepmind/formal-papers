@@ -50,6 +50,11 @@ Specifically, we establish:
 - `Superalgebra.fst_one_prod_ne_zero`, `Superalgebra.prodComm_ne_zero`,
   `Superalgebra.nonHomogeneousProdMap`, `Superalgebra.not_isHomogeneous_nonHomogeneousProdMap`:
   nontriviality and homogeneity witnesses on `R × R`.
+
+## References
+
+* N. Nandi, R. N. Padhan, K. C. Pati, *Isoclinism and factor set in regular Hom-Lie
+  Superalgebras*, arXiv:2209.05175 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -149,8 +154,8 @@ theorem parityTwist_mem (d : ZMod 2) {i : ZMod 2} {x : M} (hx : x ∈ ℳ i) :
 
 /-- Every parity twist is an even (degree-`0`) `R`-linear endomorphism. -/
 theorem isHomogeneous_parityTwist (d : ZMod 2) :
-    TauCeti.LinearMap.IsHomogeneous (parityTwist ℳ d) ℳ ℳ 0 :=
-  TauCeti.LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by
+    LinearMap.IsHomogeneous (parityTwist ℳ d) ℳ ℳ 0 :=
+  LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by
     rw [add_zero]
     exact parityTwist_mem ℳ d hx
 
@@ -183,7 +188,7 @@ theorem parityInvolution_of_mem_one {x : M} (hx : x ∈ ℳ 1) : parityInvolutio
 
 /-- The parity involution is an even (degree-`0`) `R`-linear endomorphism. -/
 theorem isHomogeneous_parityInvolution :
-    TauCeti.LinearMap.IsHomogeneous (parityInvolution ℳ) ℳ ℳ 0 :=
+    LinearMap.IsHomogeneous (parityInvolution ℳ) ℳ ℳ 0 :=
   parityTwist_one ℳ ▸ isHomogeneous_parityTwist ℳ 1
 
 /-- The parity involution squares to the identity under linear-map composition. -/
@@ -240,8 +245,8 @@ theorem parityTwist_mul (d : ZMod 2) (x y : A) :
     induction y using DirectSum.Decomposition.inductionOn 𝒜 with
     | zero => simp
     | @homogeneous j b =>
-      rw [parityTwist_apply_of_mem 𝒜 d (SetLike.GradedMul.mul_mem a.2 b.2),
-        parityTwist_apply_of_mem 𝒜 d a.2, parityTwist_apply_of_mem 𝒜 d b.2,
+      rw [parityTwist_apply_of_mem 𝒜 d (SetLike.GradedMul.mul_mem a.property b.property),
+        parityTwist_apply_of_mem 𝒜 d a.property, parityTwist_apply_of_mem 𝒜 d b.property,
         units_smul_mul_units_smul, koszulSign_add_left]
     | add y₁ y₂ hy₁ hy₂ =>
       rw [mul_add, map_add, hy₁, hy₂, map_add, mul_add]
@@ -350,11 +355,11 @@ noncomputable def decompositionComplGrading {M₀ M₁ : Submodule R M} (h : IsC
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
       rcases eq_zero_or_eq_one i with rfl | rfl
-      · have hy : (y : M) ∈ M₀ := by simpa using y.2
+      · have hy : (y : M) ∈ M₀ := by simpa using y.property
         have h0 : p₀ (y : M) = y := Subtype.ext (M₀.projection_apply_of_mem_left h hy)
         have h1 : p₁ (y : M) = 0 := Subtype.ext (M₁.projection_apply_of_mem_right h.symm hy)
         rw [h0, h1, map_zero, add_zero]
-      · have hy : (y : M) ∈ M₁ := by simpa using y.2
+      · have hy : (y : M) ∈ M₁ := by simpa using y.property
         have h0 : p₀ (y : M) = 0 := Subtype.ext (M₀.projection_apply_of_mem_right h hy)
         have h1 : p₁ (y : M) = y := Subtype.ext (M₁.projection_apply_of_mem_left h.symm hy)
         rw [h0, h1, map_zero, zero_add])
@@ -380,8 +385,8 @@ theorem mem_comapGrading_iff {ℳ : ZMod 2 → Submodule R M} {e : N ≃ₗ[R] M
 /-- Relative to the pullback grading `comapGrading ℳ e`, the linear equivalence `e` is homogeneous
 of degree `0`. -/
 theorem isHomogeneous_comapGrading (ℳ : ZMod 2 → Submodule R M) (e : N ≃ₗ[R] M) :
-    TauCeti.LinearMap.IsHomogeneous e.toLinearMap (comapGrading ℳ e) ℳ 0 :=
-  TauCeti.LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by
+    LinearMap.IsHomogeneous e.toLinearMap (comapGrading ℳ e) ℳ 0 :=
+  LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by
     rw [add_zero]
     exact mem_comapGrading_iff.mp hx
 
@@ -399,13 +404,13 @@ instance instDecompositionComapGrading (ℳ : ZMod 2 → Submodule R M) [DirectS
       (DirectSum.lof R (ZMod 2) (fun i ↦ ↥(comapGrading ℳ e i)) 1).comp p₁)
     (LinearMap.ext fun x ↦ by
       simp only [p₀, p₁, LinearMap.comp_apply, LinearMap.add_apply, map_add,
-        DirectSum.coeLinearMap_lof, LinearMap.codRestrict_apply, LinearEquiv.coe_coe,
+        DirectSum.coeLinearMap_lof, LinearMap.codRestrict_apply, LinearEquiv.coe_toLinearMap,
         LinearMap.id_apply, ← e.symm.map_add, proj_zero_add_proj_one, e.symm_apply_apply])
     (DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun y ↦ by
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
       rcases eq_zero_or_eq_one i with rfl | rfl
-      · have hy : e (y : N) ∈ ℳ 0 := mem_comapGrading_iff.mp y.2
+      · have hy : e (y : N) ∈ ℳ 0 := mem_comapGrading_iff.mp y.property
         have h0 : p₀ (y : N) = y := Subtype.ext <| by
           change e.symm (proj ℳ 0 (e y)) = y
           rw [proj_of_mem_same ℳ hy, e.symm_apply_apply]
@@ -413,7 +418,7 @@ instance instDecompositionComapGrading (ℳ : ZMod 2 → Submodule R M) [DirectS
           change e.symm (proj ℳ 1 (e y)) = 0
           rw [proj_of_mem_ne ℳ hy (by decide), map_zero]
         rw [h0, h1, map_zero, add_zero]
-      · have hy : e (y : N) ∈ ℳ 1 := mem_comapGrading_iff.mp y.2
+      · have hy : e (y : N) ∈ ℳ 1 := mem_comapGrading_iff.mp y.property
         have h0 : p₀ (y : N) = 0 := Subtype.ext <| by
           change e.symm (proj ℳ 0 (e y)) = 0
           rw [proj_of_mem_ne ℳ hy (by decide), map_zero]
@@ -563,7 +568,7 @@ def decompositionInvolutionGrading {s : M →ₗ[R] M} (hs : s.comp s = LinearMa
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
       rcases eq_zero_or_eq_one i with rfl | rfl
-      · have hy : s (y : M) = y := mem_involutionGrading_zero_iff.mp y.2
+      · have hy : s (y : M) = y := mem_involutionGrading_zero_iff.mp y.property
         have h0 : p₀ (y : M) = y := Subtype.ext <| by
           change ⅟(2 : R) • ((y : M) + s y) = y
           rw [hy, ← two_smul R (y : M), smul_smul, invOf_mul_self, one_smul]
@@ -571,7 +576,7 @@ def decompositionInvolutionGrading {s : M →ₗ[R] M} (hs : s.comp s = LinearMa
           change ⅟(2 : R) • ((y : M) - s y) = 0
           rw [hy, sub_self, smul_zero]
         rw [h0, h1, map_zero, add_zero]
-      · have hy : s (y : M) = -y := mem_involutionGrading_one_iff.mp y.2
+      · have hy : s (y : M) = -y := mem_involutionGrading_one_iff.mp y.property
         have h0 : p₀ (y : M) = 0 := Subtype.ext <| by
           change ⅟(2 : R) • ((y : M) + s y) = 0
           rw [hy, add_neg_cancel, smul_zero]
@@ -663,22 +668,22 @@ theorem homogeneousPart_apply_of_mem (d : ZMod 2) (f : M →ₗ[R] N) {i : ZMod 
 
 /-- For every `f : M →ₗ[R] N`, `homogeneousPart ℳ 𝒩 d f` is homogeneous of degree `d`. -/
 theorem isHomogeneous_homogeneousPart (d : ZMod 2) (f : M →ₗ[R] N) :
-    TauCeti.LinearMap.IsHomogeneous (homogeneousPart ℳ 𝒩 d f) ℳ 𝒩 d :=
-  TauCeti.LinearMap.isHomogeneous_def.mpr fun i x hx ↦ by
+    LinearMap.IsHomogeneous (homogeneousPart ℳ 𝒩 d f) ℳ 𝒩 d :=
+  LinearMap.isHomogeneous_def.mpr fun i x hx ↦ by
     rw [homogeneousPart_apply_of_mem ℳ 𝒩 d f hx]
     exact proj_mem 𝒩 (i + d) (f x)
 
 /-- Taking the degree-`d` homogeneous part of a degree-`d` homogeneous map leaves it unchanged. -/
 @[simp, grind =]
 theorem homogeneousPart_of_isHomogeneous {d : ZMod 2} {f : M →ₗ[R] N}
-    (hf : TauCeti.LinearMap.IsHomogeneous f ℳ 𝒩 d) :
+    (hf : LinearMap.IsHomogeneous f ℳ 𝒩 d) :
     homogeneousPart ℳ 𝒩 d f = f :=
   linearMap_ext_of_mem ℳ fun i x hx ↦ by
     rw [homogeneousPart_apply_of_mem ℳ 𝒩 d f hx, proj_of_mem_same 𝒩 (hf.map_mem hx)]
 
 /-- A degree-`d₁` homogeneous linear map has vanishing degree-`d₂` part whenever `d₁ ≠ d₂`. -/
 theorem homogeneousPart_eq_zero_of_isHomogeneous_ne {d₁ d₂ : ZMod 2} {f : M →ₗ[R] N}
-    (hf : TauCeti.LinearMap.IsHomogeneous f ℳ 𝒩 d₁) (hne : d₁ ≠ d₂) :
+    (hf : LinearMap.IsHomogeneous f ℳ 𝒩 d₁) (hne : d₁ ≠ d₂) :
     homogeneousPart ℳ 𝒩 d₂ f = 0 :=
   linearMap_ext_of_mem ℳ fun i x hx ↦ by
     rw [homogeneousPart_apply_of_mem ℳ 𝒩 d₂ f hx, LinearMap.zero_apply]
@@ -708,9 +713,9 @@ variable [DirectSum.Decomposition ℳ] [DirectSum.Decomposition 𝒩]
 /-- Computable internal `R`-superspace decomposition of `M →ₗ[R] N` into even and odd `R`-linear
 maps. -/
 instance instDecompositionHomogeneousSubmodule :
-    DirectSum.Decomposition (TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ 𝒩) :=
+    DirectSum.Decomposition (LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ 𝒩) :=
   let mkPart (d : ZMod 2) :
-      (M →ₗ[R] N) →ₗ[R] ↥(TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ 𝒩 d) :=
+      (M →ₗ[R] N) →ₗ[R] ↥(LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ 𝒩 d) :=
     ({ toFun := homogeneousPart ℳ 𝒩 d
        map_add' := fun f g ↦ LinearMap.ext fun x ↦ by
          simp only [homogeneousPart_def, LinearMap.add_apply, LinearMap.comp_apply, map_add]
@@ -719,15 +724,15 @@ instance instDecompositionHomogeneousSubmodule :
          simp only [homogeneousPart_def, LinearMap.add_apply, LinearMap.comp_apply,
            LinearMap.smul_apply, map_smul, smul_add, RingHom.id_apply] } :
       (M →ₗ[R] N) →ₗ[R] (M →ₗ[R] N)).codRestrict
-      (TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ 𝒩 d) fun f ↦
-        TauCeti.LinearMap.mem_homogeneousSubmodule.mpr (isHomogeneous_homogeneousPart ℳ 𝒩 d f)
+      (LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ 𝒩 d) fun f ↦
+        LinearMap.mem_homogeneousSubmodule.mpr (isHomogeneous_homogeneousPart ℳ 𝒩 d f)
   DirectSum.Decomposition.ofLinearMap
-    (TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ 𝒩)
+    (LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ 𝒩)
     ((DirectSum.lof R (ZMod 2)
-        (fun d ↦ ↥(TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ 𝒩 d)) 0).comp
+        (fun d ↦ ↥(LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ 𝒩 d)) 0).comp
         (mkPart 0) +
       (DirectSum.lof R (ZMod 2)
-        (fun d ↦ ↥(TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ 𝒩 d)) 1).comp
+        (fun d ↦ ↥(LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ 𝒩 d)) 1).comp
         (mkPart 1))
     (LinearMap.ext fun f ↦ by
       simp only [mkPart, LinearMap.comp_apply, LinearMap.add_apply, map_add,
@@ -737,15 +742,15 @@ instance instDecompositionHomogeneousSubmodule :
       simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
       rcases eq_zero_or_eq_one d with rfl | rfl
-      · have hf : TauCeti.LinearMap.IsHomogeneous (f : M →ₗ[R] N) ℳ 𝒩 0 :=
-          TauCeti.LinearMap.mem_homogeneousSubmodule.mp f.2
+      · have hf : LinearMap.IsHomogeneous (f : M →ₗ[R] N) ℳ 𝒩 0 :=
+          LinearMap.mem_homogeneousSubmodule.mp f.property
         have h0 : mkPart 0 (f : M →ₗ[R] N) = f :=
           Subtype.ext (homogeneousPart_of_isHomogeneous ℳ 𝒩 hf)
         have h1 : mkPart 1 (f : M →ₗ[R] N) = 0 :=
           Subtype.ext (homogeneousPart_eq_zero_of_isHomogeneous_ne ℳ 𝒩 hf (by decide))
         rw [h0, h1, map_zero, add_zero]
-      · have hf : TauCeti.LinearMap.IsHomogeneous (f : M →ₗ[R] N) ℳ 𝒩 1 :=
-          TauCeti.LinearMap.mem_homogeneousSubmodule.mp f.2
+      · have hf : LinearMap.IsHomogeneous (f : M →ₗ[R] N) ℳ 𝒩 1 :=
+          LinearMap.mem_homogeneousSubmodule.mp f.property
         have h0 : mkPart 0 (f : M →ₗ[R] N) = 0 :=
           Subtype.ext (homogeneousPart_eq_zero_of_isHomogeneous_ne ℳ 𝒩 hf (by decide))
         have h1 : mkPart 1 (f : M →ₗ[R] N) = f :=
@@ -755,18 +760,18 @@ instance instDecompositionHomogeneousSubmodule :
 /-- On the internal Hom superspace `M →ₗ[R] N`, `proj _ d` coincides with `homogeneousPart`. -/
 @[simp, grind =]
 theorem proj_homogeneousSubmodule_apply (d : ZMod 2) (f : M →ₗ[R] N) :
-    proj (TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ 𝒩) d f =
+    proj (LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ 𝒩) d f =
       homogeneousPart ℳ 𝒩 d f := by
   have hf : homogeneousPart ℳ 𝒩 0 f + homogeneousPart ℳ 𝒩 1 f = f :=
     homogeneousPart_zero_add_homogeneousPart_one ℳ 𝒩 f
   have h0 :
       homogeneousPart ℳ 𝒩 0 f ∈
-        TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ 𝒩 0 :=
-    TauCeti.LinearMap.mem_homogeneousSubmodule.mpr (isHomogeneous_homogeneousPart ℳ 𝒩 0 f)
+        LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ 𝒩 0 :=
+    LinearMap.mem_homogeneousSubmodule.mpr (isHomogeneous_homogeneousPart ℳ 𝒩 0 f)
   have h1 :
       homogeneousPart ℳ 𝒩 1 f ∈
-        TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ 𝒩 1 :=
-    TauCeti.LinearMap.mem_homogeneousSubmodule.mpr (isHomogeneous_homogeneousPart ℳ 𝒩 1 f)
+        LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ 𝒩 1 :=
+    LinearMap.mem_homogeneousSubmodule.mpr (isHomogeneous_homogeneousPart ℳ 𝒩 1 f)
   conv_lhs => rw [← hf]
   rcases eq_zero_or_eq_one d with rfl | rfl
   · rw [map_add, proj_of_mem_same _ h0, proj_of_mem_ne _ h1 (by decide), add_zero]
@@ -775,14 +780,14 @@ theorem proj_homogeneousSubmodule_apply (d : ZMod 2) (f : M →ₗ[R] N) :
 /-- Computable `R`-superalgebra structure on the endomorphism algebra `M →ₗ[R] M` of an
 `R`-superspace `M`. -/
 instance instGradedAlgebraHomogeneousSubmodule :
-    GradedAlgebra (TauCeti.LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ ℳ) :=
+    GradedAlgebra (LinearMap.homogeneousSubmodule (R := R) (S := R) ℳ ℳ) :=
   { instDecompositionHomogeneousSubmodule ℳ ℳ with
-    one_mem := TauCeti.LinearMap.mem_homogeneousSubmodule.mpr
-      (TauCeti.LinearMap.isHomogeneous_id ℳ)
-    mul_mem := fun {d₁ d₂ f g} hf hg ↦ TauCeti.LinearMap.mem_homogeneousSubmodule.mpr <| by
+    one_mem := LinearMap.mem_homogeneousSubmodule.mpr
+      (LinearMap.isHomogeneous_id ℳ)
+    mul_mem := fun {d₁ d₂ f g} hf hg ↦ LinearMap.mem_homogeneousSubmodule.mpr <| by
       rw [add_comm]
-      exact (TauCeti.LinearMap.mem_homogeneousSubmodule.mp hf).comp
-        (TauCeti.LinearMap.mem_homogeneousSubmodule.mp hg) }
+      exact (LinearMap.mem_homogeneousSubmodule.mp hf).comp
+        (LinearMap.mem_homogeneousSubmodule.mp hg) }
 
 end HomDecomposition
 
@@ -795,7 +800,7 @@ variable [DirectSum.Decomposition ℳ] [DirectSum.Decomposition 𝒩]
 /-- Any homogeneous `R`-linear map `f : M →ₗ[R] N` of degree `d` intertwines the parity involutions
 up to `koszulSign 1 d`. -/
 theorem parityInvolution_comp_of_isHomogeneous {d : ZMod 2} {f : M →ₗ[R] N}
-    (hf : TauCeti.LinearMap.IsHomogeneous f ℳ 𝒩 d) :
+    (hf : LinearMap.IsHomogeneous f ℳ 𝒩 d) :
     (parityInvolution 𝒩).comp f = koszulSign 1 d • (f.comp (parityInvolution ℳ)) :=
   linearMap_ext_of_mem ℳ fun i x hx ↦ by
     rw [LinearMap.comp_apply, ← parityTwist_one 𝒩, parityTwist_apply_of_mem 𝒩 1 (hf.map_mem hx),
@@ -814,10 +819,10 @@ variable [DirectSum.Decomposition ℳ] [DirectSum.Decomposition 𝒩]
 /-- When `2` is invertible in `R`, an `R`-linear map `f : M →ₗ[R] N` has homogeneous degree `d` if
 and only if it intertwines the parity involutions up to `koszulSign 1 d`. -/
 theorem isHomogeneous_iff_parityInvolution_comp {d : ZMod 2} {f : M →ₗ[R] N} :
-    TauCeti.LinearMap.IsHomogeneous f ℳ 𝒩 d ↔
+    LinearMap.IsHomogeneous f ℳ 𝒩 d ↔
       (parityInvolution 𝒩).comp f = koszulSign 1 d • (f.comp (parityInvolution ℳ)) := by
   refine ⟨parityInvolution_comp_of_isHomogeneous ℳ 𝒩, fun h ↦ ?_⟩
-  refine TauCeti.LinearMap.isHomogeneous_def.mpr fun i x hx ↦ ?_
+  refine LinearMap.isHomogeneous_def.mpr fun i x hx ↦ ?_
   have hx' := LinearMap.congr_fun h x
   rw [LinearMap.comp_apply, units_smul_linearMap_apply, LinearMap.comp_apply,
     ← parityTwist_one ℳ, parityTwist_apply_of_mem ℳ 1 hx, map_units_smul, smul_smul,
@@ -867,9 +872,9 @@ theorem proj_prodGrading_zero_ne_zero [Nontrivial R] :
 
 /-- The even projection `proj (prodGrading R R R) 0` is homogeneous of degree `0`. -/
 theorem isHomogeneous_zero_proj_prodGrading_zero :
-    TauCeti.LinearMap.IsHomogeneous (proj (prodGrading R R R) 0)
+    LinearMap.IsHomogeneous (proj (prodGrading R R R) 0)
       (prodGrading R R R) (prodGrading R R R) 0 :=
-  TauCeti.LinearMap.isHomogeneous_def.mpr fun i x hx ↦ by
+  LinearMap.isHomogeneous_def.mpr fun i x hx ↦ by
     rcases eq_zero_or_eq_one i with rfl | rfl
     · rw [add_zero, proj_of_mem_same _ hx]; exact hx
     · rw [add_zero, proj_of_mem_ne _ hx (by decide)]; exact zero_mem _
@@ -877,7 +882,7 @@ theorem isHomogeneous_zero_proj_prodGrading_zero :
 /-- Over a nontrivial semiring `R`, the even projection on `R × R` is not homogeneous of degree
 `1`. -/
 theorem not_isHomogeneous_one_proj_prodGrading_zero [Nontrivial R] :
-    ¬ TauCeti.LinearMap.IsHomogeneous (proj (prodGrading R R R) 0)
+    ¬ LinearMap.IsHomogeneous (proj (prodGrading R R R) 0)
         (prodGrading R R R) (prodGrading R R R) 1 := fun h ↦ by
   have hmem := h.map_mem (fst_one_mem_prodGrading_zero R)
   rw [zero_add, proj_prodGrading_zero] at hmem
@@ -891,24 +896,25 @@ theorem prodComm_ne_zero [Nontrivial R] :
 
 /-- The coordinate-swap linear map on `R × R` is homogeneous of odd degree `1`. -/
 theorem isHomogeneous_one_prodComm :
-    TauCeti.LinearMap.IsHomogeneous (LinearEquiv.prodComm R R R).toLinearMap
+    LinearMap.IsHomogeneous (LinearEquiv.prodComm R R R).toLinearMap
       (prodGrading R R R) (prodGrading R R R) 1 :=
-  TauCeti.LinearMap.isHomogeneous_def.mpr fun i x hx ↦ by
+  LinearMap.isHomogeneous_def.mpr fun i x hx ↦ by
     rcases eq_zero_or_eq_one i with rfl | rfl
-    · rw [zero_add, LinearEquiv.coe_coe, LinearEquiv.prodComm_apply,
+    · rw [zero_add, LinearEquiv.coe_toLinearMap, LinearEquiv.prodComm_apply,
         mem_prodGrading_one_iff, Prod.fst_swap]
       exact (mem_prodGrading_zero_iff R R R).mp hx
-    · rw [show (1 : ZMod 2) + 1 = 0 by decide, LinearEquiv.coe_coe, LinearEquiv.prodComm_apply,
-        mem_prodGrading_zero_iff, Prod.snd_swap]
+    · rw [show (1 : ZMod 2) + 1 = 0 by decide, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.prodComm_apply, mem_prodGrading_zero_iff, Prod.snd_swap]
       exact (mem_prodGrading_one_iff R R R).mp hx
 
 /-- Over a nontrivial semiring `R`, the coordinate-swap linear map on `R × R` is not homogeneous of
 even degree `0`. -/
 theorem not_isHomogeneous_zero_prodComm [Nontrivial R] :
-    ¬ TauCeti.LinearMap.IsHomogeneous (LinearEquiv.prodComm R R R).toLinearMap
+    ¬ LinearMap.IsHomogeneous (LinearEquiv.prodComm R R R).toLinearMap
         (prodGrading R R R) (prodGrading R R R) 0 := fun h ↦ by
   have hmem := h.map_mem (fst_one_mem_prodGrading_zero R)
-  rw [add_zero, LinearEquiv.coe_coe, LinearEquiv.prodComm_apply, mem_prodGrading_zero_iff] at hmem
+  rw [add_zero, LinearEquiv.coe_toLinearMap, LinearEquiv.prodComm_apply,
+    mem_prodGrading_zero_iff] at hmem
   exact one_ne_zero hmem
 
 /-- The `R`-linear endomorphism `(x, y) ↦ (x + y, 0)` on `R × R`, which mixes even and odd inputs
@@ -929,7 +935,7 @@ theorem nonHomogeneousProdMap_apply (x : R × R) :
 /-- Over a nontrivial semiring `R`, `nonHomogeneousProdMap R` is not homogeneous of any degree
 `d`. -/
 theorem not_isHomogeneous_nonHomogeneousProdMap [Nontrivial R] (d : ZMod 2) :
-    ¬ TauCeti.LinearMap.IsHomogeneous (nonHomogeneousProdMap R)
+    ¬ LinearMap.IsHomogeneous (nonHomogeneousProdMap R)
         (prodGrading R R R) (prodGrading R R R) d := fun hd ↦ by
   rcases eq_zero_or_eq_one d with rfl | rfl
   · have h01 : ((0 : R), (1 : R)) ∈ prodGrading R R R 1 := by rw [mem_prodGrading_one_iff]

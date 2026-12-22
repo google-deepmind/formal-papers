@@ -30,6 +30,11 @@ with $\varphi^+(1) = \sigma^+(1) = 1$ and $\varphi^+(0) = \sigma^+(0) = 0$.
   `Nat.sigmaPlus_prime`, `Nat.sigma_lt_sigmaPlus`, `Nat.sigmaPlus_lt_two_pow_mul_sigma`:
   coprime multiplicativity, prime-power closed forms, and comparison bounds against $\sigma$
   for $\sigma^+$.
+
+## References
+
+* Sagar Mandal, *Divisibility and Sequence Properties of $σ^+$ and $φ^+$*, arXiv:2508.11660
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,12 +158,12 @@ theorem totientPlus_mul {m n : ℕ} (h : m.Coprime n) :
     have hnot : p ∉ n.primeFactors := Finset.disjoint_left.mp h.disjoint_primeFactors hp
     have hpn : n.factorization p = 0 :=
       Finsupp.notMem_support_iff.mp (by simpa [Nat.support_factorization] using hnot)
-    rw [Nat.factorization_mul hm hn, Finsupp.add_apply, hpn, add_zero]
+    rw [Nat.factorization_mul hm hn, add_apply, hpn, add_zero]
   · refine Finset.prod_congr rfl fun p hp ↦ ?_
     have hnot : p ∉ m.primeFactors := Finset.disjoint_right.mp h.disjoint_primeFactors hp
     have hpm : m.factorization p = 0 :=
       Finsupp.notMem_support_iff.mp (by simpa [Nat.support_factorization] using hnot)
-    rw [Nat.factorization_mul hm hn, Finsupp.add_apply, hpm, zero_add]
+    rw [Nat.factorization_mul hm hn, add_apply, hpm, zero_add]
 
 /-- Prime-power closed form $\varphi^+(p^k) = p^{k-1}(p - 1) + 1$ for prime $p$ and $k \ge 1$. -/
 theorem totientPlus_prime_pow {p k : ℕ} (hp : p.Prime) (hk : 0 < k) :
@@ -282,12 +287,12 @@ theorem sigmaPlus_mul {m n : ℕ} (h : m.Coprime n) :
     have hnot : p ∉ n.primeFactors := Finset.disjoint_left.mp h.disjoint_primeFactors hp
     have hpn : n.factorization p = 0 :=
       Finsupp.notMem_support_iff.mp (by simpa [Nat.support_factorization] using hnot)
-    rw [Nat.factorization_mul hm hn, Finsupp.add_apply, hpn, add_zero]
+    rw [Nat.factorization_mul hm hn, add_apply, hpn, add_zero]
   · refine Finset.prod_congr rfl fun p hp ↦ ?_
     have hnot : p ∉ m.primeFactors := Finset.disjoint_right.mp h.disjoint_primeFactors hp
     have hpm : m.factorization p = 0 :=
       Finsupp.notMem_support_iff.mp (by simpa [Nat.support_factorization] using hnot)
-    rw [Nat.factorization_mul hm hn, Finsupp.add_apply, hpm, zero_add]
+    rw [Nat.factorization_mul hm hn, add_apply, hpm, zero_add]
 
 /-- Prime-power closed form $\sigma^+(p^k) = \sigma(p^k) + 1$ for prime $p$ and $k \ge 1$. -/
 theorem sigmaPlus_prime_pow {p k : ℕ} (hp : p.Prime) (hk : 0 < k) :

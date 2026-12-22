@@ -54,6 +54,11 @@ generalized Sierpiński graph `SimpleGraph.sierpinskiGraph` from
 
 All results in this module rely only on standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Tanja Dravec, Daniel P. Johnston, Sandi Klavžar, *Domination game and total domination game
+  played on Sierpiński graphs*, arXiv:2608.21225 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -199,7 +204,7 @@ theorem not_adj_sierpinskiExtreme_of_two_le {p n : ℕ} (hn : 2 ≤ n) (i j : Fi
   rw [sierpinskiGraph_top_adj]
   rintro ⟨h, hlt, hne, hgt⟩
   simp only [sierpinskiExtreme_apply, ne_eq] at hlt hne hgt
-  by_cases hh : h.1 = 0
+  by_cases hh : h.val = 0
   · exact hne (hgt ⟨1, by omega⟩ (by simp [Fin.lt_def, hh])).1
   · exact hne (hlt ⟨0, by omega⟩ (by simp only [Fin.lt_def]; omega))
 
@@ -211,52 +216,52 @@ section Blocks
 
 /-- Prefix of length `n - k` of a word `u : Fin n → Fin p` for `hk : k ≤ n`. -/
 def sierpinskiPrefix {p n k : ℕ} (hk : k ≤ n) (u : Fin n → Fin p) : Fin (n - k) → Fin p :=
-  fun j ↦ u ⟨j.1, by omega⟩
+  fun j ↦ u ⟨j.val, by omega⟩
 
 /-- Definitional expansion of `SimpleGraph.sierpinskiPrefix`. -/
 theorem sierpinskiPrefix_def {p n k : ℕ} (hk : k ≤ n) (u : Fin n → Fin p) :
-    sierpinskiPrefix hk u = fun j ↦ u ⟨j.1, by omega⟩ := by rfl
+    sierpinskiPrefix hk u = fun j ↦ u ⟨j.val, by omega⟩ := by rfl
 
 @[simp, grind =] theorem sierpinskiPrefix_apply {p n k : ℕ} (hk : k ≤ n) (u : Fin n → Fin p)
-    (j : Fin (n - k)) : sierpinskiPrefix hk u j = u ⟨j.1, by omega⟩ := by rfl
+    (j : Fin (n - k)) : sierpinskiPrefix hk u j = u ⟨j.val, by omega⟩ := by rfl
 
 /-- Suffix of length `k` of a word `u : Fin n → Fin p` for `hk : k ≤ n`. -/
 def sierpinskiSuffix {p n k : ℕ} (hk : k ≤ n) (u : Fin n → Fin p) : Fin k → Fin p :=
-  fun j ↦ u ⟨n - k + j.1, by omega⟩
+  fun j ↦ u ⟨n - k + j.val, by omega⟩
 
 /-- Definitional expansion of `SimpleGraph.sierpinskiSuffix`. -/
 theorem sierpinskiSuffix_def {p n k : ℕ} (hk : k ≤ n) (u : Fin n → Fin p) :
-    sierpinskiSuffix hk u = fun j ↦ u ⟨n - k + j.1, by omega⟩ := by rfl
+    sierpinskiSuffix hk u = fun j ↦ u ⟨n - k + j.val, by omega⟩ := by rfl
 
 @[simp, grind =] theorem sierpinskiSuffix_apply {p n k : ℕ} (hk : k ≤ n) (u : Fin n → Fin p)
-    (j : Fin k) : sierpinskiSuffix hk u j = u ⟨n - k + j.1, by omega⟩ := by rfl
+    (j : Fin k) : sierpinskiSuffix hk u j = u ⟨n - k + j.val, by omega⟩ := by rfl
 
 /-- Concatenation of a prefix `s : Fin (n - k) → Fin p` and a suffix `t : Fin k → Fin p` into a
 word `Fin n → Fin p` for `hk : k ≤ n`. -/
 def sierpinskiJoin {p n k : ℕ} (hk : k ≤ n) (s : Fin (n - k) → Fin p) (t : Fin k → Fin p) :
     Fin n → Fin p :=
-  fun j ↦ if hj : j.1 < n - k then s ⟨j.1, hj⟩ else t ⟨j.1 - (n - k), by omega⟩
+  fun j ↦ if hj : j.val < n - k then s ⟨j.val, hj⟩ else t ⟨j.val - (n - k), by omega⟩
 
 /-- Definitional expansion of `SimpleGraph.sierpinskiJoin`. -/
 theorem sierpinskiJoin_def {p n k : ℕ} (hk : k ≤ n) (s : Fin (n - k) → Fin p)
     (t : Fin k → Fin p) : sierpinskiJoin hk s t =
-      fun j ↦ if hj : j.1 < n - k then s ⟨j.1, hj⟩ else t ⟨j.1 - (n - k), by omega⟩ := by rfl
+      fun j ↦ if hj : j.val < n - k then s ⟨j.val, hj⟩ else t ⟨j.val - (n - k), by omega⟩ := by rfl
 
 /-- Coordinatewise evaluation of `SimpleGraph.sierpinskiJoin`. -/
 theorem sierpinskiJoin_apply {p n k : ℕ} (hk : k ≤ n) (s : Fin (n - k) → Fin p)
     (t : Fin k → Fin p) (j : Fin n) : sierpinskiJoin hk s t j =
-      if hj : j.1 < n - k then s ⟨j.1, hj⟩ else t ⟨j.1 - (n - k), by omega⟩ := by rfl
+      if hj : j.val < n - k then s ⟨j.val, hj⟩ else t ⟨j.val - (n - k), by omega⟩ := by rfl
 
 /-- Prefix-coordinate evaluation of `SimpleGraph.sierpinskiJoin`. -/
 theorem sierpinskiJoin_apply_lt {p n k : ℕ} (hk : k ≤ n) (s : Fin (n - k) → Fin p)
-    (t : Fin k → Fin p) {j : Fin n} (hj : j.1 < n - k) :
-    sierpinskiJoin hk s t j = s ⟨j.1, hj⟩ := by simp [sierpinskiJoin_apply, hj]
+    (t : Fin k → Fin p) {j : Fin n} (hj : j.val < n - k) :
+    sierpinskiJoin hk s t j = s ⟨j.val, hj⟩ := by simp [sierpinskiJoin_apply, hj]
 
 /-- Suffix-coordinate evaluation of `SimpleGraph.sierpinskiJoin`. -/
 theorem sierpinskiJoin_apply_ge {p n k : ℕ} (hk : k ≤ n) (s : Fin (n - k) → Fin p)
-    (t : Fin k → Fin p) {j : Fin n} (hj : n - k ≤ j.1) :
-    sierpinskiJoin hk s t j = t ⟨j.1 - (n - k), by omega⟩ := by
-  have hnot : ¬ j.1 < n - k := Nat.not_lt.mpr hj; simp [sierpinskiJoin_apply, hnot]
+    (t : Fin k → Fin p) {j : Fin n} (hj : n - k ≤ j.val) :
+    sierpinskiJoin hk s t j = t ⟨j.val - (n - k), by omega⟩ := by
+  have hnot : ¬ j.val < n - k := Nat.not_lt.mpr hj; simp [sierpinskiJoin_apply, hnot]
 
 @[simp, grind =] theorem sierpinskiPrefix_sierpinskiJoin {p n k : ℕ} (hk : k ≤ n)
     (s : Fin (n - k) → Fin p) (t : Fin k → Fin p) :
@@ -265,14 +270,14 @@ theorem sierpinskiJoin_apply_ge {p n k : ℕ} (hk : k ≤ n) (s : Fin (n - k) �
 @[simp, grind =] theorem sierpinskiSuffix_sierpinskiJoin {p n k : ℕ} (hk : k ≤ n)
     (s : Fin (n - k) → Fin p) (t : Fin k → Fin p) :
     sierpinskiSuffix hk (sierpinskiJoin hk s t) = t := by
-  ext j; have hge : ¬ n - k + j.1 < n - k := by omega
+  ext j; have hge : ¬ n - k + j.val < n - k := by omega
   simp [sierpinskiJoin_apply, hge]
 
 @[simp, grind =] theorem sierpinskiJoin_sierpinskiPrefix_sierpinskiSuffix {p n k : ℕ} (hk : k ≤ n)
     (u : Fin n → Fin p) :
     sierpinskiJoin hk (sierpinskiPrefix hk u) (sierpinskiSuffix hk u) = u := by
   funext j
-  by_cases hj : j.1 < n - k
+  by_cases hj : j.val < n - k
   · simp [sierpinskiJoin_apply, hj]
   · simp only [sierpinskiJoin_apply, hj, ↓reduceDIte, sierpinskiSuffix_apply]
     congr 1; apply Fin.ext; dsimp; omega
@@ -286,7 +291,7 @@ theorem sierpinskiJoin_apply_ge {p n k : ℕ} (hk : k ≤ n) (s : Fin (n - k) �
 @[simp] theorem sierpinskiJoin_sierpinskiExtreme {p n k : ℕ} (hk : k ≤ n) (i : Fin p) :
     sierpinskiJoin hk (sierpinskiExtreme p (n - k) i) (sierpinskiExtreme p k i) =
       sierpinskiExtreme p n i := by
-  ext j; by_cases hj : j.1 < n - k <;> simp [sierpinskiJoin_apply, hj]
+  ext j; by_cases hj : j.val < n - k <;> simp [sierpinskiJoin_apply, hj]
 
 /-- For fixed prefix `s`, `SimpleGraph.sierpinskiJoin hk s` is injective in the suffix `t`. -/
 theorem sierpinskiJoin_injective_right {p n k : ℕ} (hk : k ≤ n) (s : Fin (n - k) → Fin p) :
@@ -368,31 +373,32 @@ theorem iUnion_sierpinskiBlock_eq_univ (p : ℕ) {n k : ℕ} (hk : k ≤ n) :
       ((⊤ : SimpleGraph (Fin p)).sierpinskiGraph k).Adj t₁ t₂ := by
   simp only [sierpinskiGraph_top_adj]; constructor
   · rintro ⟨h, hlt, hne, hgt⟩
-    have hge : n - k ≤ h.1 := by
+    have hge : n - k ≤ h.val := by
       by_contra hlt'; push Not at hlt'; exact hne (by simp [sierpinskiJoin_apply_lt hk _ _ hlt'])
-    let h' : Fin k := ⟨h.1 - (n - k), by omega⟩
+    let h' : Fin k := ⟨h.val - (n - k), by omega⟩
     have hh1 : sierpinskiJoin hk s t₁ h = t₁ h' := sierpinskiJoin_apply_ge hk s t₁ hge
     have hh2 : sierpinskiJoin hk s t₂ h = t₂ h' := sierpinskiJoin_apply_ge hk s t₂ hge
     have hsuf : ∀ (t : Fin k → Fin p) (j : Fin k),
-        sierpinskiJoin hk s t ⟨n - k + j.1, by omega⟩ = t j :=
+        sierpinskiJoin hk s t ⟨n - k + j.val, by omega⟩ = t j :=
       fun t j ↦ congr_fun (sierpinskiSuffix_sierpinskiJoin hk s t) j
     refine ⟨h', fun j hj ↦ ?_, by simpa [hh1, hh2] using hne, fun j hj ↦ ?_⟩
-    · simpa [hsuf] using hlt ⟨n - k + j.1, by omega⟩ (by simp only [Fin.lt_def, h'] at hj ⊢; omega)
+    · simpa [hsuf] using hlt ⟨n - k +
+        j.val, by omega⟩ (by simp only [Fin.lt_def, h'] at hj ⊢; omega)
     · simpa [hsuf, hh1, hh2] using
-        hgt ⟨n - k + j.1, by omega⟩ (by simp only [Fin.lt_def, h'] at hj ⊢; omega)
+        hgt ⟨n - k + j.val, by omega⟩ (by simp only [Fin.lt_def, h'] at hj ⊢; omega)
   · rintro ⟨h', hlt, hne, hgt⟩
-    let h : Fin n := ⟨n - k + h'.1, by omega⟩
+    let h : Fin n := ⟨n - k + h'.val, by omega⟩
     have hh1 : sierpinskiJoin hk s t₁ h = t₁ h' :=
       congr_fun (sierpinskiSuffix_sierpinskiJoin hk s t₁) h'
     have hh2 : sierpinskiJoin hk s t₂ h = t₂ h' :=
       congr_fun (sierpinskiSuffix_sierpinskiJoin hk s t₂) h'
     refine ⟨h, fun j hj ↦ ?_, by simpa [hh1, hh2] using hne, fun j hj ↦ ?_⟩
-    · by_cases hjk : j.1 < n - k
+    · by_cases hjk : j.val < n - k
       · simp [sierpinskiJoin_apply_lt hk _ _ hjk]
-      · have hjge : n - k ≤ j.1 := Nat.le_of_not_lt hjk
+      · have hjge : n - k ≤ j.val := Nat.le_of_not_lt hjk
         rw [sierpinskiJoin_apply_ge hk s t₁ hjge, sierpinskiJoin_apply_ge hk s t₂ hjge]
         exact hlt _ (by simp only [Fin.lt_def, h] at hj ⊢; omega)
-    · have hjge : n - k ≤ j.1 := by simp only [Fin.lt_def, h] at hj; omega
+    · have hjge : n - k ≤ j.val := by simp only [Fin.lt_def, h] at hj; omega
       rw [sierpinskiJoin_apply_ge hk s t₁ hjge, sierpinskiJoin_apply_ge hk s t₂ hjge, hh1, hh2]
       exact hgt _ (by simp only [Fin.lt_def, h] at hj ⊢; omega)
 
@@ -402,27 +408,27 @@ induced by `SimpleGraph.sierpinskiBlock p hk s` and `(⊤ : SimpleGraph (Fin p))
 def sierpinskiBlockIso (p : ℕ) {n k : ℕ} (hk : k ≤ n) (s : Fin (n - k) → Fin p) :
     ((⊤ : SimpleGraph (Fin p)).sierpinskiGraph n).induce (sierpinskiBlock p hk s) ≃g
       (⊤ : SimpleGraph (Fin p)).sierpinskiGraph k where
-  toFun u := sierpinskiSuffix hk u.1
+  toFun u := sierpinskiSuffix hk u.val
   invFun t := ⟨sierpinskiJoin hk s t, sierpinskiJoin_mem_sierpinskiBlock hk s t⟩
   left_inv u := Subtype.ext <|
-    (congr_arg (fun x ↦ sierpinskiJoin hk x (sierpinskiSuffix hk u.1)) u.2.symm).trans
-      (sierpinskiJoin_sierpinskiPrefix_sierpinskiSuffix hk u.1)
+    (congr_arg (fun x ↦ sierpinskiJoin hk x (sierpinskiSuffix hk u.val)) u.property.symm).trans
+      (sierpinskiJoin_sierpinskiPrefix_sierpinskiSuffix hk u.val)
   right_inv t := sierpinskiSuffix_sierpinskiJoin hk s t
   map_rel_iff' {u v} := by
-    have hu : sierpinskiJoin hk s (sierpinskiSuffix hk u.1) = u.1 :=
-      (congr_arg (fun x ↦ sierpinskiJoin hk x (sierpinskiSuffix hk u.1)) u.2.symm).trans
-        (sierpinskiJoin_sierpinskiPrefix_sierpinskiSuffix hk u.1)
-    have hv : sierpinskiJoin hk s (sierpinskiSuffix hk v.1) = v.1 :=
-      (congr_arg (fun x ↦ sierpinskiJoin hk x (sierpinskiSuffix hk v.1)) v.2.symm).trans
-        (sierpinskiJoin_sierpinskiPrefix_sierpinskiSuffix hk v.1)
+    have hu : sierpinskiJoin hk s (sierpinskiSuffix hk u.val) = u.val :=
+      (congr_arg (fun x ↦ sierpinskiJoin hk x (sierpinskiSuffix hk u.val)) u.property.symm).trans
+        (sierpinskiJoin_sierpinskiPrefix_sierpinskiSuffix hk u.val)
+    have hv : sierpinskiJoin hk s (sierpinskiSuffix hk v.val) = v.val :=
+      (congr_arg (fun x ↦ sierpinskiJoin hk x (sierpinskiSuffix hk v.val)) v.property.symm).trans
+        (sierpinskiJoin_sierpinskiPrefix_sierpinskiSuffix hk v.val)
     change ((⊤ : SimpleGraph (Fin p)).sierpinskiGraph k).Adj
-        (sierpinskiSuffix hk u.1) (sierpinskiSuffix hk v.1) ↔
-      ((⊤ : SimpleGraph (Fin p)).sierpinskiGraph n).Adj u.1 v.1
+        (sierpinskiSuffix hk u.val) (sierpinskiSuffix hk v.val) ↔
+      ((⊤ : SimpleGraph (Fin p)).sierpinskiGraph n).Adj u.val v.val
     rw [← sierpinskiGraph_top_adj_sierpinskiJoin_iff hk s, hu, hv]
 
 @[simp, grind =] theorem sierpinskiBlockIso_apply (p : ℕ) {n k : ℕ} (hk : k ≤ n)
     (s : Fin (n - k) → Fin p) (u : sierpinskiBlock p hk s) :
-    sierpinskiBlockIso p hk s u = sierpinskiSuffix hk u.1 := by rfl
+    sierpinskiBlockIso p hk s u = sierpinskiSuffix hk u.val := by rfl
 
 @[simp, grind =] theorem sierpinskiBlockIso_symm_coe (p : ℕ) {n k : ℕ} (hk : k ≤ n)
     (s : Fin (n - k) → Fin p) (t : Fin k → Fin p) :
@@ -458,12 +464,12 @@ theorem sierpinskiSuffix_mem_sierpinskiExtremeSet_of_adj_of_ne {p n k : ℕ} {hk
     sierpinskiSuffix hk u ∈ sierpinskiExtremeSet p k ∧
       sierpinskiSuffix hk v ∈ sierpinskiExtremeSet p k := by
   obtain ⟨h, hlt, _, hgt⟩ := sierpinskiGraph_top_adj.mp hadj
-  have hlt_nk : h.1 < n - k := by
+  have hlt_nk : h.val < n - k := by
     by_contra hge; push Not at hge; apply hs; rw [← hu, ← hv]; funext j
-    exact hlt ⟨j.1, by omega⟩ (by simp only [Fin.lt_def]; omega)
+    exact hlt ⟨j.val, by omega⟩ (by simp only [Fin.lt_def]; omega)
   refine ⟨⟨v h, funext fun j ↦ ?_⟩, ⟨u h, funext fun j ↦ ?_⟩⟩
-  · exact ((hgt ⟨n - k + j.1, by omega⟩ (by simp only [Fin.lt_def]; omega)).1).symm
-  · exact ((hgt ⟨n - k + j.1, by omega⟩ (by simp only [Fin.lt_def]; omega)).2).symm
+  · exact ((hgt ⟨n - k + j.val, by omega⟩ (by simp only [Fin.lt_def]; omega)).1).symm
+  · exact ((hgt ⟨n - k + j.val, by omega⟩ (by simp only [Fin.lt_def]; omega)).2).symm
 
 /-- For `1 ≤ k` and `hk : k ≤ n`, every neighbor of the global extreme vertex
 `SimpleGraph.sierpinskiExtreme p n i` lies inside its own `k`-block
@@ -473,13 +479,13 @@ theorem mem_sierpinskiBlock_of_adj_sierpinskiExtreme {p n k : ℕ} (hk1 : 1 ≤ 
     (hadj : ((⊤ : SimpleGraph (Fin p)).sierpinskiGraph n).Adj (sierpinskiExtreme p n i) v) :
     v ∈ sierpinskiBlock p hk (sierpinskiExtreme p (n - k) i) := by
   obtain ⟨h, hlt, hne, hgt⟩ := sierpinskiGraph_top_adj.mp hadj
-  have hge : n - k ≤ h.1 := by
+  have hge : n - k ≤ h.val := by
     by_contra hlt_nk; push Not at hlt_nk
     have hiv : i = v h := by
       simpa using (hgt ⟨n - k, by omega⟩ (by simp only [Fin.lt_def]; omega)).1
     exact hne (by simpa using hiv)
   rw [mem_sierpinskiBlock]; funext j
-  simpa using (hlt ⟨j.1, by omega⟩ (by simp only [Fin.lt_def]; omega)).symm
+  simpa using (hlt ⟨j.val, by omega⟩ (by simp only [Fin.lt_def]; omega)).symm
 
 /-- Joined-prefix form of `SimpleGraph.mem_sierpinskiBlock_of_adj_sierpinskiExtreme`: if
 `s = sierpinskiExtreme p (n - k) i` (`1 ≤ k`), every neighbor of
@@ -513,9 +519,9 @@ theorem existsUnique_notMem_sierpinskiBlock_and_adj_sierpinskiJoin_sierpinskiExt
   have hs_gt : ∀ j : Fin (n - k), h₀ < j → s j = i := fun j hj ↦ by
     by_contra hne
     exact not_le_of_gt hj (Finset.le_max' S j (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hne⟩))
-  let hn₀ : Fin n := ⟨h₀.1, by omega⟩
+  let hn₀ : Fin n := ⟨h₀.val, by omega⟩
   let v : Fin n → Fin p := fun t ↦
-    if ht : t < hn₀ then s ⟨t.1, by simp only [Fin.lt_def, hn₀] at ht; omega⟩
+    if ht : t < hn₀ then s ⟨t.val, by simp only [Fin.lt_def, hn₀] at ht; omega⟩
     else if t = hn₀ then i else s h₀
   have hu_hn₀ : u hn₀ = s h₀ := sierpinskiJoin_apply_lt hk s _ h₀.isLt
   have hv_hn₀ : v hn₀ = i := by simp [v]
@@ -526,23 +532,23 @@ theorem existsUnique_notMem_sierpinskiBlock_and_adj_sierpinskiJoin_sierpinskiExt
   have hadj_v : ((⊤ : SimpleGraph (Fin p)).sierpinskiGraph n).Adj u v := by
     rw [sierpinskiGraph_top_adj]
     refine ⟨hn₀, fun t ht ↦ ?_, hu_hn₀.symm ▸ hv_hn₀.symm ▸ hs_h₀, fun t ht ↦ ?_⟩
-    · have ht_nk : t.1 < n - k := by simp only [Fin.lt_def, hn₀] at ht; omega
+    · have ht_nk : t.val < n - k := by simp only [Fin.lt_def, hn₀] at ht; omega
       simp [u, v, ht, sierpinskiJoin_apply_lt hk _ _ ht_nk]
     · have hvt : v t = s h₀ := by simp [v, not_lt_of_gt ht, ne_of_gt ht]
       refine ⟨?_, by rw [hvt, hu_hn₀]⟩
       rw [hv_hn₀]
-      by_cases ht_nk : t.1 < n - k
-      · rw [show u t = s ⟨t.1, ht_nk⟩ from sierpinskiJoin_apply_lt hk s _ ht_nk]
-        exact hs_gt ⟨t.1, ht_nk⟩ (by simp only [Fin.lt_def, hn₀] at ht ⊢; exact ht)
+      by_cases ht_nk : t.val < n - k
+      · rw [show u t = s ⟨t.val, ht_nk⟩ from sierpinskiJoin_apply_lt hk s _ ht_nk]
+        exact hs_gt ⟨t.val, ht_nk⟩ (by simp only [Fin.lt_def, hn₀] at ht ⊢; exact ht)
       · exact sierpinskiJoin_apply_ge hk s _ (Nat.le_of_not_lt ht_nk)
   refine ⟨v, ⟨hv_notMem, hadj_v⟩, ?_⟩
   rintro w ⟨hw_notMem, hadj_w⟩
   obtain ⟨h, hlt, hne, hgt⟩ := sierpinskiGraph_top_adj.mp hadj_w
-  have hlt_nk : h.1 < n - k := by
+  have hlt_nk : h.val < n - k := by
     by_contra hge; push Not at hge; apply hw_notMem; rw [mem_sierpinskiBlock]; funext j
-    exact (hlt ⟨j.1, by omega⟩ (by simp only [Fin.lt_def]; omega)).symm.trans
+    exact (hlt ⟨j.val, by omega⟩ (by simp only [Fin.lt_def]; omega)).symm.trans
       (sierpinskiJoin_apply_lt hk s _ j.isLt)
-  let h' : Fin (n - k) := ⟨h.1, hlt_nk⟩
+  let h' : Fin (n - k) := ⟨h.val, hlt_nk⟩
   have hwh : w h = i := by
     have hut : u ⟨n - k, by omega⟩ = i :=
       sierpinskiJoin_apply_ge hk s (sierpinskiExtreme p k i) (by dsimp; omega)
@@ -557,8 +563,8 @@ theorem existsUnique_notMem_sierpinskiBlock_and_adj_sierpinskiJoin_sierpinskiExt
   have hh_eq : h = hn₀ := Fin.ext (congr_arg (Fin.val : Fin (n - k) → ℕ) hh'_eq)
   subst hh_eq; funext t
   rcases lt_trichotomy t hn₀ with ht | rfl | ht
-  · have ht_nk : t.1 < n - k := by simp only [Fin.lt_def, hn₀] at ht; omega
-    have hut : u t = s ⟨t.1, ht_nk⟩ := sierpinskiJoin_apply_lt hk s _ ht_nk
+  · have ht_nk : t.val < n - k := by simp only [Fin.lt_def, hn₀] at ht; omega
+    have hut : u t = s ⟨t.val, ht_nk⟩ := sierpinskiJoin_apply_lt hk s _ ht_nk
     have hwt : w t = u t := (hlt t ht).symm
     simp [v, ht, hwt, hut]
   · simp [v, hwh]
@@ -695,13 +701,13 @@ private lemma exists_isHamiltonian_walk_cons_chain {p m : ℕ} (hp : 2 ≤ p)
     ∃ w : ((⊤ : SimpleGraph (Fin p)).sierpinskiGraph (m + 1)).Walk
       (Fin.cons (σ ⟨0, by omega⟩) (sierpinskiExtreme p m s₀))
       (Fin.cons (σ ⟨p - 1, by omega⟩) (sierpinskiExtreme p m e₁)), w.IsHamiltonian := by
-  let startSuf : Fin p → Fin p := fun r ↦ if hr : r.1 = 0 then s₀ else σ ⟨r.1 - 1, by omega⟩
-  let endSuf : Fin p → Fin p := fun r ↦ if hr : r.1 + 1 < p then σ ⟨r.1 + 1, hr⟩ else e₁
+  let startSuf : Fin p → Fin p := fun r ↦ if hr : r.val = 0 then s₀ else σ ⟨r.val - 1, by omega⟩
+  let endSuf : Fin p → Fin p := fun r ↦ if hr : r.val + 1 < p then σ ⟨r.val + 1, hr⟩ else e₁
   have hne_suf : ∀ r : Fin p, startSuf r ≠ endSuf r := fun r ↦ by
-    by_cases hr0 : r.1 = 0
+    by_cases hr0 : r.val = 0
     · have hr1 : 0 + 1 < p := by omega
       simp only [startSuf, endSuf, hr0, hr1, ↓reduceDIte]; exact hs₀
-    · by_cases hr1 : r.1 + 1 < p
+    · by_cases hr1 : r.val + 1 < p
       · simp only [startSuf, endSuf, hr0, hr1, ↓reduceDIte, ne_eq, σ.injective.eq_iff, Fin.ext_iff]
         omega
       · simp only [startSuf, endSuf, hr0, hr1, ↓reduceDIte]; convert he₁ using 2; ext; dsimp; omega
@@ -724,7 +730,7 @@ private lemma exists_isHamiltonian_walk_cons_chain {p m : ℕ} (hp : 2 ≤ p)
       ∃ P : ((⊤ : SimpleGraph (Fin p)).sierpinskiGraph (m + 1)).Walk
         (Fin.cons (σ ⟨0, by omega⟩) (sierpinskiExtreme p m (startSuf ⟨0, by omega⟩)))
         (Fin.cons (σ ⟨k, hk⟩) (sierpinskiExtreme p m (endSuf ⟨k, hk⟩))),
-        P.support.Nodup ∧ ∀ x : Fin (m + 1) → Fin p, x ∈ P.support ↔ (σ.symm (x 0)).1 ≤ k := by
+        P.support.Nodup ∧ ∀ x : Fin (m + 1) → Fin p, x ∈ P.support ↔ (σ.symm (x 0)).val ≤ k := by
     intro k; induction k with
     | zero =>
       intro hk0; obtain ⟨w0, hw0_nodup, hw0_mem⟩ := hlift ⟨0, hk0⟩
@@ -746,7 +752,7 @@ private lemma exists_isHamiltonian_walk_cons_chain {p m : ℕ} (hp : 2 ≤ p)
       · rw [hsupp, List.nodup_append]
         refine ⟨hPk_nodup, hwk1_nodup, fun x hx1 _ hx2 hxy ↦ ?_⟩
         subst hxy; rw [hPk_mem] at hx1; rw [hwk1_mem] at hx2
-        have hval : (σ.symm (x 0)).1 = k + 1 := by simp [hx2]
+        have hval : (σ.symm (x 0)).val = k + 1 := by simp [hx2]
         omega
       · rw [hsupp, List.mem_append, hPk_mem, hwk1_mem]
         refine ⟨fun h ↦ h.elim (fun _ ↦ by omega) (fun hx ↦ by simp [hx]), fun hle ↦ ?_⟩

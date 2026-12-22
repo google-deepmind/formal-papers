@@ -22,6 +22,11 @@ This module establishes the classical Hardy--Littlewood--Weyl subconvexity estim
 
 - `RiemannZeta.exists_norm_riemannZeta_weyl_hardy_littlewood`: Hardy--Littlewood--Weyl
   subconvexity bound on `Re s ≥ 1 - 2 ^ (-ℓ)` for all `ℓ : ℕ`.
+
+## References
+
+* Janos Pintz, *A remark on density theorems for Riemann's zeta-function*, arXiv:2310.04544
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 open Complex Real Filter

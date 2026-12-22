@@ -36,6 +36,12 @@ involutions) and establishes `[Nontrivial]` non-vacuity and sharpness witnesses 
   `Quandle.SymQuandle.not_isTrivialSymm_trivialSwapBool`,
   `Quandle.SymQuandle.exists_nontrivial_isTrivial_symm_ne`: `[Nontrivial]` non-vacuity and
   sharpness witnesses.
+
+## References
+
+* Biswadeep Karmakar, Deepanshi Saraf, Mahender Singh, *Generalized (co)homology of symmetric
+  quandles over homogeneous Beck modules*, arXiv:2401.14143 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

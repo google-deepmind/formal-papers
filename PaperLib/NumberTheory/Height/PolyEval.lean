@@ -25,17 +25,15 @@ number fields.
 
 ## Main declarations
 
-* `NumberField.absMulHeight₁_neg`, `NumberField.absLogHeight₁_neg`,
-  `NumberField.absMulHeight₁_mul_le`, `NumberField.absLogHeight₁_mul_le`,
-  `NumberField.absMulHeight₁_add_le`, `NumberField.absLogHeight₁_add_le`,
-  `NumberField.absMulHeight₁_sub_le`, `NumberField.absLogHeight₁_sub_le`,
+* `NumberField.absMulHeight₁_mul_le`,
+  `NumberField.absMulHeight₁_add_le`,
+  `NumberField.absMulHeight₁_sub_le`,
   `NumberField.absMulHeight₁_mul_le_of_isAlgebraic`,
   `NumberField.absLogHeight₁_mul_le_of_isAlgebraic`,
   `NumberField.absMulHeight₁_add_le_of_isAlgebraic`,
   `NumberField.absLogHeight₁_add_le_of_isAlgebraic`,
   `NumberField.absMulHeight₁_sub_le_of_isAlgebraic`,
   `NumberField.absLogHeight₁_sub_le_of_isAlgebraic`,
-  `NumberField.absLogHeight₁_finsetSum_le`,
   `NumberField.exists_not_isAlgebraic_absLogHeight₁_add_gt`: scalar height arithmetic and a
   `RatFunc ℚ` sharpness counterexample showing `IsAlgebraic ℚ` cannot be dropped.
 * `NumberField.linearHeightConst`, `NumberField.linearHeightConst_def`,
@@ -68,32 +66,13 @@ public section
 
 open Height Module IntermediateField Polynomial
 
-/-! ### Absolute scalar height negation, product, and triangle inequalities -/
+/-! ### Absolute scalar height product and triangle inequalities -/
 
 namespace NumberField
 
 section ScalarArithmetic
 
 variable {F : Type*} [Field F] [CharZero F]
-
-/-- Negation preserves `absMulHeight₁` unconditionally (including the junk value `1`). -/
-@[simp]
-theorem absMulHeight₁_neg (x : F) : absMulHeight₁ (-x) = absMulHeight₁ x := by
-  by_cases hx : IsIntegral ℚ x
-  · have : FiniteDimensional ℚ ℚ⟮x⟯ := adjoin.finiteDimensional hx
-    have : NumberField ℚ⟮x⟯ := {}
-    rw [← AdjoinSimple.algebraMap_gen ℚ x, ← map_neg, absMulHeight₁_map, absMulHeight₁_map,
-      absMulHeight₁_eq_rpow, absMulHeight₁_eq_rpow, mulHeight₁_neg]
-  · have hx' : ¬ IsIntegral ℚ (-x) := fun h ↦ hx (by simpa using h.neg)
-    rw [TauCeti.absMulHeight₁_eq_absoluteProjectiveTupleHeight,
-      TauCeti.absMulHeight₁_eq_absoluteProjectiveTupleHeight,
-      TauCeti.absoluteProjectiveTupleHeight_of_not_isIntegral (i := 0) hx',
-      TauCeti.absoluteProjectiveTupleHeight_of_not_isIntegral (i := 0) hx]
-
-/-- Negation preserves `absLogHeight₁` unconditionally over any characteristic-zero field. -/
-@[simp]
-theorem absLogHeight₁_neg (x : F) : absLogHeight₁ (-x) = absLogHeight₁ x := by
-  rw [absLogHeight₁, absLogHeight₁, absMulHeight₁_neg]
 
 /-- Multiplicative submultiplicativity `H(x * y) ≤ H(x) * H(y)` for `ℚ`-algebraic elements. -/
 theorem absMulHeight₁_mul_le {x y : F} (hx : IsAlgebraic ℚ x) (hy : IsAlgebraic ℚ y) :
@@ -105,15 +84,6 @@ theorem absMulHeight₁_mul_le {x y : F} (hx : IsAlgebraic ℚ x) (hy : IsAlgebr
     absMulHeight₁_eq_rpow, absMulHeight₁_eq_rpow,
     ← Real.mul_rpow (mulHeight₁_nonneg _) (mulHeight₁_nonneg _)]
   exact Real.rpow_le_rpow (mulHeight₁_nonneg _) (mulHeight₁_mul_le a b) (by positivity)
-
-/-- Logarithmic subadditivity `h(x * y) ≤ h(x) + h(y)` for `ℚ`-algebraic elements. -/
-theorem absLogHeight₁_mul_le {x y : F} (hx : IsAlgebraic ℚ x) (hy : IsAlgebraic ℚ y) :
-    absLogHeight₁ (x * y) ≤ absLogHeight₁ x + absLogHeight₁ y := by
-  rw [absLogHeight₁, absLogHeight₁, absLogHeight₁, ← Real.log_mul
-    (zero_lt_one.trans_le (one_le_absMulHeight₁ x)).ne'
-    (zero_lt_one.trans_le (one_le_absMulHeight₁ y)).ne']
-  exact Real.log_le_log (zero_lt_one.trans_le (one_le_absMulHeight₁ _))
-    (absMulHeight₁_mul_le hx hy)
 
 /-- Multiplicative triangle inequality `H(x + y) ≤ 2 * H(x) * H(y)` for `ℚ`-algebraic elements. -/
 theorem absMulHeight₁_add_le {x y : F} (hx : IsAlgebraic ℚ x) (hy : IsAlgebraic ℚ y) :
@@ -129,25 +99,10 @@ theorem absMulHeight₁_add_le {x y : F} (hx : IsAlgebraic ℚ x) (hy : IsAlgebr
     ← Real.mul_rpow (by positivity) (mulHeight₁_nonneg _), ← totalWeight_eq_finrank]
   exact Real.rpow_le_rpow (mulHeight₁_nonneg _) (mulHeight₁_add_le a b) (by positivity)
 
-/-- Logarithmic triangle inequality `h(x + y) ≤ log 2 + h(x) + h(y)` for `ℚ`-algebraic elements. -/
-theorem absLogHeight₁_add_le {x y : F} (hx : IsAlgebraic ℚ x) (hy : IsAlgebraic ℚ y) :
-    absLogHeight₁ (x + y) ≤ Real.log 2 + absLogHeight₁ x + absLogHeight₁ y := by
-  have hx₀ : absMulHeight₁ x ≠ 0 := (zero_lt_one.trans_le (one_le_absMulHeight₁ x)).ne'
-  rw [absLogHeight₁, absLogHeight₁, absLogHeight₁, ← Real.log_mul two_ne_zero hx₀,
-    ← Real.log_mul (mul_ne_zero two_ne_zero hx₀)
-      (zero_lt_one.trans_le (one_le_absMulHeight₁ y)).ne']
-  exact Real.log_le_log (zero_lt_one.trans_le (one_le_absMulHeight₁ _))
-    (absMulHeight₁_add_le hx hy)
-
 /-- Multiplicative triangle inequality `H(x - y) ≤ 2 * H(x) * H(y)` for `ℚ`-algebraic elements. -/
 theorem absMulHeight₁_sub_le {x y : F} (hx : IsAlgebraic ℚ x) (hy : IsAlgebraic ℚ y) :
     absMulHeight₁ (x - y) ≤ 2 * absMulHeight₁ x * absMulHeight₁ y := by
   rw [sub_eq_add_neg, ← absMulHeight₁_neg y]; exact absMulHeight₁_add_le hx hy.neg
-
-/-- Logarithmic triangle inequality `h(x - y) ≤ log 2 + h(x) + h(y)` for `ℚ`-algebraic elements. -/
-theorem absLogHeight₁_sub_le {x y : F} (hx : IsAlgebraic ℚ x) (hy : IsAlgebraic ℚ y) :
-    absLogHeight₁ (x - y) ≤ Real.log 2 + absLogHeight₁ x + absLogHeight₁ y := by
-  rw [sub_eq_add_neg, ← absLogHeight₁_neg y]; exact absLogHeight₁_add_le hx hy.neg
 
 section IsAlgebraicField
 
@@ -185,34 +140,6 @@ theorem absLogHeight₁_sub_le_of_isAlgebraic (x y : F) :
 
 end IsAlgebraicField
 
-/-- Logarithmic triangle inequality for finite sums of `ℚ`-algebraic elements:
-`h(∑ i ∈ s, x i) ≤ log #s + ∑ i ∈ s, h(x i)` (including `s = ∅`, where `log 0 = 0`). -/
-theorem absLogHeight₁_finsetSum_le {α : Type*} (s : Finset α) {x : α → F}
-    (hx : ∀ i ∈ s, IsAlgebraic ℚ (x i)) :
-    absLogHeight₁ (∑ i ∈ s, x i) ≤ Real.log s.card + ∑ i ∈ s, absLogHeight₁ (x i) := by
-  classical
-  rcases s.eq_empty_or_nonempty with rfl | _
-  · simp
-  obtain ⟨K, _, y, hy⟩ := TauCeti.exists_numberField_comp (x := fun i : s ↦ x i.1)
-    (fun i ↦ hx i.1 i.2)
-  have hyi (i : s) : algebraMap K F (y i) = x i.1 := congrFun hy i
-  have hsum : ∑ i ∈ s, x i = algebraMap K F (∑ i : s, y i) := by
-    rw [map_sum, ← Finset.sum_attach (s := s) (f := x)]
-    exact Finset.sum_congr rfl fun i _ ↦ (hyi i).symm
-  rw [hsum, absLogHeight₁_map, absLogHeight₁_eq_div]
-  have hK : (0 : ℝ) < finrank ℚ K := Nat.cast_pos.mpr finrank_pos
-  have hle := logHeight₁_sum_le Finset.univ y
-  rw [Finset.card_univ, Fintype.card_coe, totalWeight_eq_finrank] at hle
-  calc logHeight₁ (∑ i : s, y i) / finrank ℚ K
-      ≤ (finrank ℚ K * Real.log s.card + ∑ i : s, logHeight₁ (y i)) / finrank ℚ K :=
-        div_le_div_of_nonneg_right hle hK.le
-    _ = Real.log s.card + ∑ i : s, absLogHeight₁ (y i) := by
-        rw [add_div, mul_div_cancel_left₀ _ hK.ne', Finset.sum_div]; simp_rw [absLogHeight₁_eq_div]
-    _ = Real.log s.card + ∑ i ∈ s, absLogHeight₁ (x i) := by
-        rw [← Finset.sum_attach (s := s) (f := fun i ↦ absLogHeight₁ (x i))]
-        exact congrArg (Real.log s.card + ·) (Finset.sum_congr rfl fun i _ ↦ by
-          rw [← absLogHeight₁_map (algebraMap K F), hyi i])
-
 /-- **Sharpness of `IsAlgebraic ℚ` on `RatFunc ℚ`**: `X` and `100 - X` are transcendental over
 `ℚ`, so their totalized absolute logarithmic heights vanish, while `h(X + (100 - X)) = log 100 >
 log 2 + h(X) + h(100 - X)`. -/
@@ -238,12 +165,12 @@ theorem exists_not_isAlgebraic_absLogHeight₁_add_gt :
   refine ⟨hX, h100X, hzero _ hX, hzero _ h100X, ?_⟩
   rw [hzero _ hX, hzero _ h100X, add_zero, add_zero, add_sub_cancel,
     show absLogHeight₁ (100 : RatFunc ℚ) = Real.log 100 by
-      simpa using absLogHeight₁_natCast (F := RatFunc ℚ) 100]
+      simp]
   exact Real.log_lt_log (by norm_num) (by norm_num)
 
 end ScalarArithmetic
 
-/-! ### Linear polynomial Weil height invariance (`\label{subsec:height-poly-eval}`) -/
+/-! ### Linear polynomial Weil height invariance -/
 
 section LinearPoly
 
@@ -370,7 +297,12 @@ private lemma one_le_one_of_mem_support_homogenizeDiff {P : K[X]} {d : ℕ} (hd 
   have hP : P ≠ 0 := Polynomial.ne_zero_of_natDegree_gt (n := 0) (by omega)
   have hs0 : (Finsupp.single (0 : Fin 2) d) 0 + (Finsupp.single (0 : Fin 2) d) 1 = d := by simp
   have hcz : (homogenizeDiff P d).coeff (Finsupp.single 0 d) = 0 := by
-    rw [homogenizeDiff, MvPolynomial.coeff_sub, homogenizeNormalized, MvPolynomial.coeff_C_mul,
+    have hsub : (homogenizeNormalized P d - MvPolynomial.X (0 : Fin 2) ^ d).coeff
+          (Finsupp.single (0 : Fin 2) d) =
+        (homogenizeNormalized P d).coeff (Finsupp.single (0 : Fin 2) d) -
+          (MvPolynomial.X (0 : Fin 2) ^ d).coeff (Finsupp.single (0 : Fin 2) d) := by
+      simp only [AddMonoidAlgebra.coeff_sub, FunLike.coe_sub, Pi.sub_apply]
+    rw [homogenizeDiff, hsub, homogenizeNormalized, MvPolynomial.coeff_C_mul,
       Polynomial.coeff_homogenize, ite_eq_left hs0, Finsupp.single_eq_same, ← hdeg,
       ← Polynomial.leadingCoeff, inv_mul_cancel₀ (Polynomial.leadingCoeff_ne_zero.mpr hP)]
     simp [MvPolynomial.X_pow_eq_monomial]
@@ -548,7 +480,7 @@ theorem exists_pos_abs_logHeight₁_eval_sub_le (P : K[X]) :
 
 end Height
 
-/-! ### Uniform algebraic-extension Weil height bounds (`\label{subsec:height-poly-eval}`) -/
+/-! ### Uniform algebraic-extension Weil height bounds -/
 
 namespace NumberField
 
@@ -559,7 +491,7 @@ variable {K : Type*} [Field K] [NumberField K]
 private noncomputable def mvPolyCoeffTuple {ι ι' : Type*} (p : ι' → MvPolynomial ι K) :
     Option (Σ j : ι', (p j).support) → K
   | none => 1
-  | some ⟨j, s⟩ => (p j).coeff s.1
+  | some ⟨j, s⟩ => (p j).coeff s.val
 
 /-- Explicit nonnegative constant depending only on `(K, p)` dominating the projective height
 distortion of a homogeneous polynomial map `p : ι' → MvPolynomial ι K` over all extensions. -/
@@ -614,9 +546,10 @@ private lemma log_max_mulHeightBound_map_div_le {E : Type*} [Field E] [NumberFie
           ⨆ k, w (f (mvPolyCoeffTuple p k)) :=
       Real.iSup_le (fun j ↦ max_le
         (Real.iSup_le (fun s ↦ by
-          have hs : s.1 ∈ (p j).support := MvPolynomial.support_map_subset _ _ s.2
-          rw [show (pE j).coeff s.1 = f ((p j).coeff s.1) from MvPolynomial.coeff_map f (p j) s.1]
-          exact Finite.le_ciSup_of_le (some ⟨j, ⟨s.1, hs⟩⟩) le_rfl)
+          have hs : s.val ∈ (p j).support := MvPolynomial.support_map_subset _ _ s.property
+          rw [show (pE j).coeff s.val =
+            f ((p j).coeff s.val) from MvPolynomial.coeff_map f (p j) s.val]
+          exact Finite.le_ciSup_of_le (some ⟨j, ⟨s.val, hs⟩⟩) le_rfl)
           (Real.iSup_nonneg fun _ ↦ apply_nonneg _ _))
         (Finite.le_ciSup_of_le none (by simp [mvPolyCoeffTuple])))
         (Real.iSup_nonneg fun _ ↦ apply_nonneg _ _)
@@ -627,7 +560,7 @@ private lemma log_max_mulHeightBound_map_div_le {E : Type*} [Field E] [NumberFie
         · simp only [Real.iSup_of_isEmpty, zero_le_one, sup_of_le_right]
           exact Function.hasFiniteMulSupport_fun_one
         exact (Function.HasFiniteMulSupport.iSup fun s : (pE j).support ↦
-          FinitePlace.hasFiniteMulSupport (MvPolynomial.mem_support_iff.mp s.2)).max
+          FinitePlace.hasFiniteMulSupport (MvPolynomial.mem_support_iff.mp s.property)).max
           Function.hasFiniteMulSupport_fun_one
     have hsup_rhs : (fun w : FinitePlace E ↦
         ⨆ k, w (f (mvPolyCoeffTuple p k))).HasFiniteMulSupport :=
@@ -635,7 +568,7 @@ private lemma log_max_mulHeightBound_map_div_le {E : Type*} [Field E] [NumberFie
         rcases k with _ | ⟨j, s⟩
         · simp [mvPolyCoeffTuple, Function.HasFiniteMulSupport]
         · exact FinitePlace.hasFiniteMulSupport
-            ((map_ne_zero f).mpr (MvPolynomial.mem_support_iff.mp s.2))
+            ((map_ne_zero f).mpr (MvPolynomial.mem_support_iff.mp s.property))
     have hfin_le : (∏ᶠ w : FinitePlace E,
         ⨆ j, max (⨆ s : (pE j).support, w ((pE j).coeff s)) 1) ≤
         mulHeight (mvPolyCoeffTuple p) ^ finrank K E :=
@@ -844,15 +777,15 @@ theorem abs_absLogHeight₁_eval_sub_le (P : K[X]) (x : K) :
 
 /-- Uniform height distortion constant for a finite set `ℱ : Finset K[X]`. -/
 noncomputable def finsetPolyHeightConst (ℱ : Finset K[X]) : ℝ :=
-  ⨆ P : ℱ, polyHeightConst P.1
+  ⨆ P : ℱ, polyHeightConst P.val
 
 /-- Unfolding formula for `NumberField.finsetPolyHeightConst`. -/
 theorem finsetPolyHeightConst_def (ℱ : Finset K[X]) :
-    finsetPolyHeightConst ℱ = ⨆ P : ℱ, polyHeightConst P.1 := by rfl
+    finsetPolyHeightConst ℱ = ⨆ P : ℱ, polyHeightConst P.val := by rfl
 
 /-- `NumberField.finsetPolyHeightConst ℱ` is nonnegative for every `ℱ : Finset K[X]`. -/
 theorem finsetPolyHeightConst_nonneg (ℱ : Finset K[X]) : 0 ≤ finsetPolyHeightConst ℱ :=
-  Real.iSup_nonneg fun P ↦ (polyHeightConst_pos P.1).le
+  Real.iSup_nonneg fun P ↦ (polyHeightConst_pos P.val).le
 
 /-- Monotonicity: `polyHeightConst P ≤ finsetPolyHeightConst ℱ` whenever `P ∈ ℱ`. -/
 theorem polyHeightConst_le_finsetPolyHeightConst {ℱ : Finset K[X]} {P : K[X]} (hP : P ∈ ℱ) :

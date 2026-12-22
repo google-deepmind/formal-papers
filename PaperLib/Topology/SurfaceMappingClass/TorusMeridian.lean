@@ -1211,7 +1211,8 @@ theorem exists_ambientIsotopy_torus_strip_core {a b : ℝ} (hab : a < b) (hba1 :
       by_contra hkne
       have hk1 : (1 : ℝ) ≤ |(k : ℝ)| := by exact_mod_cast Int.one_le_abs hkne
       have hs_abs : |(s₁ : ℝ) - (s₂ : ℝ)| ≤ 1 :=
-        abs_le.mpr ⟨by linarith [s₁.2.1, s₂.2.2], by linarith [s₁.2.2, s₂.2.1]⟩
+        abs_le.mpr ⟨by linarith [s₁.property.1, s₂.property.2], by linarith [s₁.property.2,
+            s₂.property.1]⟩
       have hprod : |((s₁ : ℝ) - (s₂ : ℝ)) * (b - a)| ≤ b - a := by
         rw [abs_mul, abs_of_pos hba_pos]; exact mul_le_of_le_one_left hba_pos.le hs_abs
       rw [hdiff] at hprod; linarith
@@ -1226,7 +1227,7 @@ theorem exists_ambientIsotopy_torus_strip_core {a b : ℝ} (hab : a < b) (hba1 :
         obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective θ
         have hs_Ioo : 0 < (s : ℝ) ∧ (s : ℝ) < 1 := by
           simp only [mem_compl_iff, mem_annulusBoundary_iff, not_or] at hs
-          exact ⟨lt_of_le_of_ne s.2.1 (Ne.symm hs.1), lt_of_le_of_ne s.2.2 hs.2⟩
+          exact ⟨lt_of_le_of_ne s.property.1 (Ne.symm hs.1), lt_of_le_of_ne s.property.2 hs.2⟩
         refine ⟨⟨x, a + (s : ℝ) * (b - a)⟩, ⟨by nlinarith, by nlinarith⟩, ?_⟩
         simp [torusCover_apply, ι, cH, homeomorphCircle_coe]
       · rintro ⟨z, ⟨hza, hzb⟩, rfl⟩
@@ -1313,7 +1314,7 @@ theorem exists_ambientIsotopy_torus_strip_core {a b : ℝ} (hab : a < b) (hba1 :
       exact ⟨t, by rw [← ht]; rfl⟩
     · rintro ⟨t, rfl⟩; exact ⟨cH (t : AddCircle (1 : ℝ)), by simp [e_add]⟩
   let eC : CompactAnnulus → ℂ := fun p ↦ (compactAnnulusToComplex p : ℂ)
-  have heCc : Continuous eC := continuous_subtype_val.comp compactAnnulusToComplex.continuous
+  have heCc : Continuous eC := continuous_subtypeVal.comp compactAnnulusToComplex.continuous
   have heCi : Injective eC := fun _ _ h ↦ compactAnnulusToComplex.injective (Subtype.ext h)
   have hJ_jc : IsJordanCurve (eC '' J) := by
     let f : Circle → eC '' J := fun z ↦ ⟨eC (e_circ z), ⟨e_circ z, mem_range_self z, rfl⟩⟩

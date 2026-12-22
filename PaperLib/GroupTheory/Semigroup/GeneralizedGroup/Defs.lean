@@ -66,6 +66,8 @@ structure on each local-identity fiber $G_a = \{x \in G \mid e(x) = e(a)\}$.
   **7**, Amer. Math. Soc. (1961), `doi:10.1090/surv/007.1`.
 - J. M. Howie, *Fundamentals of Semigroup Theory*, Oxford Univ. Press (1995),
   `doi:10.1093/oso/9780198511946.001.0001`.
+* Gheorghe Ivan, *On three generalizations of the group concept: groupoid, generalized group and
+  almost groupoid*, arXiv:2510.27652 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -518,7 +520,7 @@ theorem isSubgroup_iff_mul_mem_and_inv_mem {H : Set G} :
 /-- Induced `Semigroup` structure on a subset $H \subseteq G$ satisfying `IsSubgroup H`. -/
 @[expose, instance_reducible]
 def IsSubgroup.instSemigroup {H : Set G} (hH : IsSubgroup H) : Semigroup H where
-  mul a b := ⟨(a : G) * (b : G), hH.mul_mem a.2 b.2⟩
+  mul a b := ⟨(a : G) * (b : G), hH.mul_mem a.property b.property⟩
   mul_assoc a b c := Subtype.ext (mul_assoc (a : G) (b : G) (c : G))
 
 /-- Induced `IsGeneralizedGroup` structure on a subset $H \subseteq G$ satisfying `IsSubgroup H`. -/
@@ -529,12 +531,12 @@ theorem IsSubgroup.instIsGeneralizedGroup {H : Set G} (hH : IsSubgroup H) :
   · rcases hH.nonempty with ⟨a, ha⟩
     exact ⟨⟨a, ha⟩⟩
   · intro a
-    refine ⟨⟨localId (a : G), hH.localId_mem a.2⟩,
+    refine ⟨⟨localId (a : G), hH.localId_mem a.property⟩,
       ⟨Subtype.ext (mul_localId (a : G)), Subtype.ext (localId_mul (a : G))⟩, ?_⟩
     rintro ⟨e, he⟩ ⟨hae, hea⟩
     exact Subtype.ext (localId_unique (congrArg Subtype.val hae) (congrArg Subtype.val hea))
   · intro a
-    exact ⟨⟨inv (a : G), hH.inv_mem a.2⟩, ⟨localId (a : G), hH.localId_mem a.2⟩,
+    exact ⟨⟨inv (a : G), hH.inv_mem a.property⟩, ⟨localId (a : G), hH.localId_mem a.property⟩,
       ⟨Subtype.ext (mul_localId (a : G)), Subtype.ext (localId_mul (a : G))⟩,
       Subtype.ext (mul_inv (a : G)), Subtype.ext (inv_mul (a : G))⟩
 
@@ -725,7 +727,7 @@ elements of $G$ sharing the local identity of $a$. -/
 /-- Underlying element of $G$ associated with an element of `Fiber a`. -/
 @[expose, coe]
 def Fiber.val {a : G} (x : Fiber a) : G :=
-  x.1
+  Subtype.val x
 
 /-- Coercion from the fiber group `Fiber a` to the ambient generalized group $G$. -/
 instance Fiber.instCoeOut (a : G) : CoeOut (Fiber a) G where
@@ -744,7 +746,7 @@ theorem Fiber.coe_mk {a : G} (x : G) (hx : localId x = localId a) :
 /-- Every element of `Fiber a` has local identity `localId a` in $G$. -/
 @[simp, grind =]
 theorem Fiber.localId_coe {a : G} (x : Fiber a) : localId (x : G) = localId a :=
-  x.2
+  x.property
 
 @[ext]
 theorem Fiber.ext {a : G} {x y : Fiber a} (h : (x : G) = (y : G)) : x = y :=

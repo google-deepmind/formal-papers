@@ -41,6 +41,11 @@ normalization on compact contractible ANRs and nonempty compact convex metrizabl
 - `Dynamics.anrFixedPointIndex_retract_eq`,
   `Dynamics.anrFixedPointIndex_univ_eq_one_of_contractible`,
   `Dynamics.anrFixedPointIndex_univ_eq_one_of_convex`
+
+## References
+
+* Nicolas Monod, Omer Tamuz, Lizzy Teryoshin, *Groups with the fixed-point property*,
+  arXiv:2610.18070 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -228,15 +233,15 @@ private lemma isOpen_liftDom {A E : Type*} [TopologicalSpace A] [TopologicalSpac
     IsOpen (liftDom r U) := by
   have hEq : liftDom r U = Subtype.val '' (r ⁻¹' U) := by
     ext e; exact ⟨fun ⟨he, hru⟩ ↦ ⟨⟨e, he⟩, hru, rfl⟩, fun ⟨⟨_, he⟩, hru, hEq⟩ ↦ hEq ▸ ⟨he, hru⟩⟩
-  exact hEq ▸ hN.isOpenMap_subtype_val _ (hU.preimage r.continuous)
+  exact hEq ▸ hN.isOpenMap_subtypeVal _ (hU.preimage r.continuous)
 
 private lemma continuousOn_liftBetween {A B E₁ E₂ : Type*} [TopologicalSpace A] [TopologicalSpace B]
     [TopologicalSpace E₁] [TopologicalSpace E₂] [Zero E₂] {N₁ : Set E₁} {ι₂ : B → E₂}
     (hι₂ : Continuous ι₂) (r₁ : C(N₁, A)) {f : A → B} {U : Set A} (hf : ContinuousOn f U) :
     ContinuousOn (liftBetween ι₂ r₁ f) (liftDom r₁ U) := by
   rw [continuousOn_iff_continuous_domRestrict]
-  exact (hι₂.comp (hf.comp_continuous (r₁.continuous.comp (continuous_subtype_val.subtype_mk _))
-    fun x ↦ x.2.2)).congr fun x ↦ (liftBetween_of_mem ι₂ r₁ f x.2.1).symm
+  exact (hι₂.comp (hf.comp_continuous (r₁.continuous.comp (continuous_subtypeVal.subtype_mk _))
+    fun x ↦ x.property.2)).congr fun x ↦ (liftBetween_of_mem ι₂ r₁ f x.property.1).symm
 
 private lemma isCompact_closure_of_image_subset {X Y : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] [T2Space Y] {φ : X → Y} {K : Set X} {S : Set Y} (hφ : Continuous φ)
@@ -516,7 +521,7 @@ private lemma exists_anr_presentation {A : Type u} [TopologicalSpace A]
 `Subtype.val '' U`. -/
 theorem anrFixedPointIndex_open_normed {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {N : Set E} (hN : IsOpen N) {f : ↥N → ↥N} {U : Set ↥N} (hf : IsCompactAdmissibleMapOn f U)
-    {F : E → E} (hF : ∀ x : ↥N, x ∈ U → F x.1 = (f x).1) :
+    {F : E → E} (hF : ∀ x : ↥N, x ∈ U → F x.val = (f x).val) :
     anrFixedPointIndex f U = leraySchauderIndex F (Subtype.val '' U) := by
   have hANR : IsAbsoluteNeighborhoodRetractForMetrizable ↥N :=
     hN.isAbsoluteNeighborhoodRetractForMetrizable
@@ -534,15 +539,17 @@ theorem anrFixedPointIndex_open_normed {E : Type u} [NormedAddCommGroup E] [Norm
     · rintro ⟨⟨he, hru⟩, hfx⟩; rw [liftBetween_of_mem Subtype.val rN f he] at hfx
       exact ⟨⟨e, he⟩, ⟨hru, Subtype.ext hfx⟩, rfl⟩
     · rintro ⟨x, ⟨hxU, hfx⟩, rfl⟩
-      exact ⟨⟨x.2, hxU⟩, (liftBetween_of_mem Subtype.val rN f x.2).trans (congrArg Subtype.val hfx)⟩
+      exact ⟨⟨x.property, hxU⟩, (liftBetween_of_mem Subtype.val rN f x.property).trans
+          (congrArg Subtype.val hfx)⟩
   have hadmN : IsCompactAdmissibleOn (liftBetween Subtype.val rN f) (liftDom rN U) :=
-    ⟨isOpen_liftDom hN rN hf.1, continuousOn_liftBetween continuous_subtype_val rN hf.2.1,
-      isCompact_closure_liftBetween continuous_subtype_val rN hf.2.2.1,
-      hfix_eq ▸ hf.2.2.2.image continuous_subtype_val⟩
+    ⟨isOpen_liftDom hN rN hf.1, continuousOn_liftBetween continuous_subtypeVal rN hf.2.1,
+      isCompact_closure_liftBetween continuous_subtypeVal rN hf.2.2.1,
+      hfix_eq ▸ hf.2.2.2.image continuous_subtypeVal⟩
   have hcomp : leraySchauderIndex (liftBetween ι₀ r₀ f) (liftDom r₀ U) =
       leraySchauderIndex (liftBetween Subtype.val rN f) (liftDom rN U) := by
     simpa using leraySchauderIndex_liftBetween_comp_eq hN₀ hι₀.continuous hrange₀ r₀ hr₀ hN
-      continuous_subtype_val (fun _ ⟨x, hx⟩ ↦ hx ▸ x.2) rN (fun _ ↦ rfl) hf.1 isOpen_univ hf.2.1
+      continuous_subtypeVal (fun _ ⟨x, hx⟩ ↦ hx ▸ x.property) rN
+          (fun _ ↦ rfl) hf.1 isOpen_univ hf.2.1
       continuousOn_id (by simpa using hf.2.2.1)
       (by simpa using isCompactAdmissibleOn_liftBetween hN₀ hι₀ hrange₀ r₀ hr₀ hf)
       (by simpa using hadmN)
@@ -725,9 +732,10 @@ theorem anrFixedPointIndex_homotopy (hA : IsAbsoluteNeighborhoodRetractForMetriz
     ⟨isOpen_liftDom hN r hH.1, ?_, ?_, ?_⟩
   · rw [continuousOn_iff_continuous_domRestrict]
     exact (hι.continuous.comp (hH.2.1.comp_continuous
-      ((continuous_fst.comp continuous_subtype_val).prodMk
-        (r.continuous.comp ((continuous_snd.comp continuous_subtype_val).subtype_mk _)))
-      fun p ↦ ⟨p.2.1, p.2.2.2⟩)).congr fun p ↦ (liftBetween_of_mem ι r (H p.1.1) p.2.2.1).symm
+      ((continuous_fst.comp continuous_subtypeVal).prodMk
+        (r.continuous.comp ((continuous_snd.comp continuous_subtypeVal).subtype_mk _)))
+      fun p ↦ ⟨p.property.1, p.property.2.2⟩)).congr fun p ↦ (liftBetween_of_mem ι r
+          (H p.val.1) p.property.2.1).symm
   · exact isCompact_closure_of_image_subset hι.continuous hH.2.2.1
       fun _ ⟨⟨t, e⟩, ⟨ht, he, hru⟩, hEq⟩ ↦
         ⟨H t (r ⟨e, he⟩), subset_closure ⟨(t, r ⟨e, he⟩), ⟨ht, hru⟩, rfl⟩,
@@ -1123,10 +1131,10 @@ theorem not_isCompactAdmissibleMapHomotopyOn_id_ball :
 /-- Concrete positive witness on `[0, 1]`: `x ↦ 1 - x` has global `anrFixedPointIndex` equal to
 `1`. -/
 theorem anrFixedPointIndex_unitInterval_rev :
-    anrFixedPointIndex (fun x : Icc (0 : ℝ) 1 ↦ (⟨1 - x.1, by
-      constructor <;> linarith [x.2.1, x.2.2]⟩ : Icc (0 : ℝ) 1)) Set.univ = 1 :=
+    anrFixedPointIndex (fun x : Icc (0 : ℝ) 1 ↦ (⟨1 - x.val, by
+      constructor <;> linarith [x.property.1, x.property.2]⟩ : Icc (0 : ℝ) 1)) Set.univ = 1 :=
   (anrFixedPointIndex_univ_eq_one_of_convex ⟨0, left_mem_Icc.mpr zero_le_one⟩ isCompact_Icc
-    (convex_Icc (0 : ℝ) 1) ((continuous_const.sub continuous_subtype_val).subtype_mk _)).2
+    (convex_Icc (0 : ℝ) 1) ((continuous_const.sub continuous_subtypeVal).subtype_mk _)).2
 
 /-- Concrete negative ANR witness: `anrFixedPointIndex` vanishes on `harmonicCompactum`. -/
 theorem anrFixedPointIndex_harmonicCompactum_eq_zero (f : ↥harmonicCompactum → ↥harmonicCompactum)

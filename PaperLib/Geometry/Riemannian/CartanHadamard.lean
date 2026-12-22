@@ -62,6 +62,12 @@ This module develops the Riemannian geometry of Hadamard manifolds
   `Manifold.upperHalfSpace_fin_one_hadamard_curved_witness`:
   flat Hadamard rigidity and concrete flat (`E`) and strictly negatively curved (`ℍ²`, `K = -1`)
   Hadamard manifold instances and witnesses.
+
+## References
+
+* Shikher Sharma, Simeon Reich, *A Bregman Regularized Proximal Point Method for Solving
+  Equilibrium Problems on Hadamard Manifolds*, arXiv:2601.13959 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public noncomputable section
@@ -172,9 +178,10 @@ theorem isNormalDomain_univ (p : M) : IsNormalDomain I M p Set.univ where
   subset_expDomain := (expDomain_eq_univ_of_completeSpace (I := I) p).symm ▸ subset_univ _
   injOn v _ w _ h := (hadamardExpDiffeomorph I p).injective (by simpa using h)
   isLocalDiffeomorphOn := by
-    rw [← expDomain_eq_univ_of_completeSpace (I := I) p]
-    exact isLocalDiffeomorphOn_riemannianExp_of_sectionalCurvature_nonpos
-      (fun x u w hli ↦ IsHadamardManifold.sectionalCurvature_nonpos I x u w hli) p
+    have hfun : ⇑(hadamardExpDiffeomorph I p) = riemannianExp I M p :=
+      funext (coe_hadamardExpDiffeomorph I p)
+    rw [← hfun]
+    exact (hadamardExpDiffeomorph I p).isLocalDiffeomorph.isLocalDiffeomorphOn Set.univ
 
 /-- The global **Riemannian logarithm** on a Hadamard manifold, sending `(p, q)` to the unique
 tangent vector `v ∈ T_p M` with `exp_p v = q`. -/
@@ -390,8 +397,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 private lemma injective_mfderiv_prodMk_proj_riemannianExp (z : TangentBundle I M) :
     Function.Injective (mfderiv I.tangent (I.prod I)
-      (fun w : TangentBundle I M ↦ (w.proj, riemannianExp I M w.proj w.2)) z) := by
-  let F : TangentBundle I M → M × M := fun w ↦ (w.proj, riemannianExp I M w.proj w.2)
+      (fun w : TangentBundle I M ↦ (w.proj, riemannianExp I M w.proj w.snd)) z) := by
+  let F : TangentBundle I M → M × M := fun w ↦ (w.proj, riemannianExp I M w.proj w.snd)
   let e := trivializationAt E (TangentSpace I) z.proj
   have hz_base : z.proj ∈ e.baseSet := mem_baseSet_trivializationAt E (TangentSpace I) z.proj
   have hz_src : z ∈ e.source := e.mem_source.mpr hz_base
@@ -401,7 +408,7 @@ private lemma injective_mfderiv_prodMk_proj_riemannianExp (z : TangentBundle I M
   have hF_smooth : ContMDiff I.tangent (I.prod I) ∞ F := by
     rw [← contMDiffOn_univ]
     refine contMDiffOn_prodMk_proj_riemannianExp.mono fun w _ ↦ ?_
-    change w.2 ∈ expDomain I M w.proj
+    change w.snd ∈ expDomain I M w.proj
     rw [expDomain_eq_univ_of_completeSpace (I := I)]
     trivial
   have hFd : MDifferentiableAt I.tangent (I.prod I) F z :=
@@ -411,7 +418,7 @@ private lemma injective_mfderiv_prodMk_proj_riemannianExp (z : TangentBundle I M
     filter_upwards [e.open_source.mem_nhds hz_src] with w hw
     exact (e.coe_fst hw).symm
   let ι : TangentSpace I z.proj → TangentBundle I M := TotalSpace.mk z.proj
-  have hιd : MDifferentiableAt 𝓘(ℝ, TangentSpace I z.proj) I.tangent ι z.2 :=
+  have hιd : MDifferentiableAt 𝓘(ℝ, TangentSpace I z.proj) I.tangent ι z.snd :=
     (contMDiff_totalSpaceMk (IB := I) (n := 1) z.proj).mdifferentiableAt one_ne_zero
   have heι : e ∘ ι = fun w : TangentSpace I z.proj ↦
       (z.proj, tangentSpaceCastModel I z.proj w) := by
@@ -441,53 +448,53 @@ private lemma injective_mfderiv_prodMk_proj_riemannianExp (z : TangentBundle I M
     exact (hpf.symm.trans hfst0)
   let w₀ : TangentSpace I z.proj := (mfderiv I.tangent (I.prod 𝓘(ℝ, E)) e z ξ).2
   have hvert : mfderiv I.tangent (I.prod 𝓘(ℝ, E)) e z
-      (mfderiv 𝓘(ℝ, TangentSpace I z.proj) I.tangent ι z.2 w₀) =
+      (mfderiv 𝓘(ℝ, TangentSpace I z.proj) I.tangent ι z.snd w₀) =
       mfderiv I.tangent (I.prod 𝓘(ℝ, E)) e z ξ := by
-    rw [← mfderiv_comp_apply z.2 he_diff hιd w₀, heι]
+    rw [← mfderiv_comp_apply z.snd he_diff hιd w₀, heι]
     have hpair : mfderiv 𝓘(ℝ, TangentSpace I z.proj) (I.prod 𝓘(ℝ, E))
-        (fun w : TangentSpace I z.proj ↦ (z.proj, tangentSpaceCastModel I z.proj w)) z.2 w₀ =
+        (fun w : TangentSpace I z.proj ↦ (z.proj, tangentSpaceCastModel I z.proj w)) z.snd w₀ =
         (0, tangentSpaceCastModel I z.proj w₀) := by
       have hT : HasMFDerivAt 𝓘(ℝ, TangentSpace I z.proj) 𝓘(ℝ, E)
-          (tangentSpaceCastModel I z.proj) z.2
+          (tangentSpaceCastModel I z.proj) z.snd
           (tangentSpaceCastModel I z.proj).toContinuousLinearMap :=
         (tangentSpaceCastModel I z.proj).toContinuousLinearMap.hasMFDerivAt
       rw [mfderiv_prodMk mdifferentiableAt_const hT.mdifferentiableAt, mfderiv_const, hT.mfderiv]
       rfl
     rw [hpair]
     exact Prod.ext he1.symm rfl
-  have hξ_eq : ξ = mfderiv 𝓘(ℝ, TangentSpace I z.proj) I.tangent ι z.2 w₀ :=
+  have hξ_eq : ξ = mfderiv 𝓘(ℝ, TangentSpace I z.proj) I.tangent ι z.snd w₀ :=
     ((he_loc.isInvertible_mfderiv (by simp)).injective hvert).symm
-  have hFw : mfderiv 𝓘(ℝ, TangentSpace I z.proj) I (riemannianExp I M z.proj) z.2 w₀ = 0 := by
+  have hFw : mfderiv 𝓘(ℝ, TangentSpace I z.proj) I (riemannianExp I M z.proj) z.snd w₀ = 0 := by
     have hSndF : MDifferentiableAt I.tangent I (Prod.snd ∘ F) z :=
       mdifferentiableAt_snd.comp z hFd
     have h1 : mfderiv I.tangent I (Prod.snd ∘ F) z ξ = 0 := by
       rw [mfderiv_comp_apply z mdifferentiableAt_snd hFd ξ, hξ, map_zero]
-    have h2 := mfderiv_comp_apply z.2 hSndF hιd w₀
+    have h2 := mfderiv_comp_apply z.snd hSndF hιd w₀
     have hSndFι : (Prod.snd ∘ F) ∘ ι = riemannianExp I M z.proj := rfl
     rw [hSndFι, ← hξ_eq, h1] at h2
     exact h2
   have hw₀ : w₀ = 0 := by
-    have hn := norm_le_norm_mfderiv_riemannianExp_of_hadamard I z.proj z.2 w₀
+    have hn := norm_le_norm_mfderiv_riemannianExp_of_hadamard I z.proj z.snd w₀
     rw [hFw, norm_zero] at hn
     exact norm_le_zero_iff.mp hn
   rw [hξ_eq, hw₀]
-  exact (mfderiv 𝓘(ℝ, TangentSpace I z.proj) I.tangent ι z.2).map_zero
+  exact (mfderiv 𝓘(ℝ, TangentSpace I z.proj) I.tangent ι z.snd).map_zero
 
 variable (M) in
 /-- **Global tangent-exponential diffeomorphism**: on a Hadamard manifold `M`, the map
 `⟨x, v⟩ ↦ (x, exp_x v)` is a global `C^∞` diffeomorphism `TM ≃ₘ^∞ (M × M)`. -/
 def tangentExpDiffeomorph :
     TangentBundle I M ≃ₘ^∞⟮I.tangent, I.prod I⟯ (M × M) :=
-  let F : TangentBundle I M → M × M := fun z ↦ (z.proj, riemannianExp I M z.proj z.2)
+  let F : TangentBundle I M → M × M := fun z ↦ (z.proj, riemannianExp I M z.proj z.snd)
   have hF_smooth : ContMDiff I.tangent (I.prod I) ∞ F := by
     rw [← contMDiffOn_univ]
     refine contMDiffOn_prodMk_proj_riemannianExp.mono fun z _ ↦ ?_
-    change z.2 ∈ expDomain I M z.proj
+    change z.snd ∈ expDomain I M z.proj
     rw [expDomain_eq_univ_of_completeSpace (I := I)]
     trivial
   have hF_loc : IsLocalDiffeomorph I.tangent (I.prod I) ∞ F :=
     isLocalDiffeomorph_of_mfderiv_eq hF_smooth (by simp) fun z ↦
-      TauCeti.isInvertible_mfderiv_of_injective (by rfl)
+      (TauCeti.isInvertible_mfderiv_iff_injective (by rfl)).mpr
         (injective_mfderiv_prodMk_proj_riemannianExp I z)
   have hF_bij : Function.Bijective F := by
     refine Function.bijective_iff_has_inverse.mpr
@@ -501,7 +508,7 @@ def tangentExpDiffeomorph :
 /-- Evaluating `tangentExpDiffeomorph` sends `⟨x, v⟩` to `(x, exp_x v)`. -/
 @[simp]
 theorem coe_tangentExpDiffeomorph (z : TangentBundle I M) :
-    tangentExpDiffeomorph I M z = (z.proj, riemannianExp I M z.proj z.2) := by
+    tangentExpDiffeomorph I M z = (z.proj, riemannianExp I M z.proj z.snd) := by
   exact congrFun (IsLocalDiffeomorph.coe_diffeomorphOfBijective _ _) z
 
 /-- Evaluating the inverse of `tangentExpDiffeomorph` sends `(x, y)` to `⟨x, log_x y⟩`. -/
@@ -598,10 +605,10 @@ theorem mgradient_half_dist_sq (y x : M) :
         (fun z : ℝ × ℝ ↦ TotalSpace.mk' E (γ z.1) (z.2 • hadamardLog I (γ z.1) y)) :=
       contDiff_snd.contMDiff.smul_totalSpace (hlog_s.comp contDiff_fst.contMDiff)
     have hexp : ContMDiff I.tangent I ∞
-        (fun w : TangentBundle I M ↦ riemannianExp I M w.proj w.2) := by
+        (fun w : TangentBundle I M ↦ riemannianExp I M w.proj w.snd) := by
       rw [← contMDiffOn_univ]
       refine contMDiffOn_riemannianExp_tangentBundle.mono fun w _ ↦ ?_
-      change w.2 ∈ expDomain I M w.proj
+      change w.snd ∈ expDomain I M w.proj
       rw [expDomain_eq_univ_of_completeSpace (I := I)]
       trivial
     exact hexp.comp hvec
@@ -770,8 +777,9 @@ theorem hadamardParallelTransport_self (x : M) :
           (TauCeti.heq_tangentSpaceCast (congrFun hγ_const s) v).symm)
     have heq_chart : extChartAt I (γ t) ∘ γ = fun _ ↦ extChartAt I (γ t) x :=
       funext fun s ↦ congrArg (extChartAt I (γ t)) (congrFun hγ_const s)
-    rw [heq_coord, heq_chart, derivWithin_fun_const, derivWithin_fun_const,
-      Pi.zero_apply, map_zero, add_zero, map_zero]
+    rw [heq_coord, heq_chart, derivWithin_fun_const, derivWithin_fun_const]
+    dsimp only
+    rw [map_zero, add_zero, map_zero]
   have h0 : W 0 = tangentSpaceCast I x (γ 0) v := rfl
   have heq := eq_geodesicParallelSection_of_alongCurveWithin_eq_zero hγ zero_le_one
     hW_coord hW_par h0 ⟨zero_le_one, le_rfl⟩
@@ -803,7 +811,7 @@ private lemma alongCurveWithin_eq_zero_of_eqOn_Icc
       TotalSpace.ext (heq hu) (TauCeti.heq_tangentSpaceCast (heq hu) (V₁ u)).symm
     rw [sectionCoord_apply, sectionCoord_apply]
     exact congrArg (fun z : TangentBundle I M ↦
-      (trivializationAt E (TangentSpace I) (γ₂ t)).continuousLinearMapAt ℝ z.proj z.2) htot
+      (trivializationAt E (TangentSpace I) (γ₂ t)).continuousLinearMapAt ℝ z.proj z.snd) htot
   have hinchart : alongCurveInChartWithin (leviCivitaConnection I M) γ₁ V₁ (Icc 0 1) (γ₂ t) t =
       alongCurveInChartWithin (leviCivitaConnection I M) γ₂
         (fun u ↦ tangentSpaceCast I (γ₁ u) (γ₂ u) (V₁ u)) (Icc 0 1) (γ₂ t) t := by
@@ -1299,7 +1307,7 @@ theorem upperHalfSpace_fin_one_hadamard_curved_witness :
   let u : TangentSpace J p := b ⟨0, by omega⟩
   let v : TangentSpace J p := b ⟨1, by omega⟩
   have hli : LinearIndependent ℝ ![u, v] := by
-    let idx : Fin 2 → Fin (Module.finrank ℝ (TangentSpace J p)) := fun i ↦ ⟨i.1, by omega⟩
+    let idx : Fin 2 → Fin (Module.finrank ℝ (TangentSpace J p)) := fun i ↦ ⟨i.val, by omega⟩
     have hinj : Function.Injective idx := fun i j h ↦
       Fin.ext (by simpa [idx] using congrArg Fin.val h)
     have hcomp : b ∘ idx = ![u, v] := by

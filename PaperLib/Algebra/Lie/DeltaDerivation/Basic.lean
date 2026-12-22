@@ -209,26 +209,26 @@ theorem IsDeltaDerivation.conj (e : L ≃ₗ⁅R⁆ L') {δ : R} {φ : L →ₗ[
 /-- Linear equivalence between `δ`-derivation submodules induced by a Lie algebra equivalence. -/
 def deltaDerivationSubmoduleCongr (e : L ≃ₗ⁅R⁆ L') (δ : R) :
     deltaDerivationSubmodule R L δ ≃ₗ[R] deltaDerivationSubmodule R L' δ where
-  toFun φ := ⟨e.toLinearEquiv.conj φ.1, φ.2.conj e⟩
-  invFun ψ := ⟨e.symm.toLinearEquiv.conj ψ.1, ψ.2.conj e.symm⟩
+  toFun φ := ⟨e.toLinearEquiv.conj φ.val, φ.property.conj e⟩
+  invFun ψ := ⟨e.symm.toLinearEquiv.conj ψ.val, ψ.property.conj e.symm⟩
   map_add' _ _ := Subtype.ext (map_add e.toLinearEquiv.conj _ _)
   map_smul' _ _ := Subtype.ext (map_smul e.toLinearEquiv.conj _ _)
   left_inv φ := by
     apply Subtype.ext
     ext x
-    change e.symm (e (φ.1 (e.symm (e x)))) = φ.1 x
+    change e.symm (e (φ.val (e.symm (e x)))) = φ.val x
     rw [e.symm_apply_apply, e.symm_apply_apply]
   right_inv ψ := by
     apply Subtype.ext
     ext x
-    change e (e.symm (ψ.1 (e (e.symm x)))) = ψ.1 x
+    change e (e.symm (ψ.val (e (e.symm x)))) = ψ.val x
     rw [e.apply_symm_apply, e.apply_symm_apply]
 
 /-- Pointwise evaluation of `LieAlgebra.deltaDerivationSubmoduleCongr`. -/
 @[simp, grind =]
 theorem deltaDerivationSubmoduleCongr_apply (e : L ≃ₗ⁅R⁆ L') (δ : R)
     (φ : deltaDerivationSubmodule R L δ) (x : L') :
-    (deltaDerivationSubmoduleCongr e δ φ : L' →ₗ[R] L') x = e (φ.1 (e.symm x)) := rfl
+    (deltaDerivationSubmoduleCongr e δ φ : L' →ₗ[R] L') x = e (φ.val (e.symm x)) := rfl
 
 /-- The linear endomorphism of `L ⧸ I` induced by a linear map `φ : L →ₗ[R] L` leaving the Lie
 ideal `I` invariant (`I.toSubmodule ≤ I.toSubmodule.comap φ`). -/

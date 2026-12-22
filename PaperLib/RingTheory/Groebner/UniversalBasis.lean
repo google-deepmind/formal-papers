@@ -278,25 +278,26 @@ private theorem exists_strictMono_forall_eventually_iff {α : Type*} [Countable 
   let Q : ℕ → ℕ → Prop := fun n j ↦ ∃ x : α, enc x = j ∧ P n x
   let Sseq : ℕ → {s : Set ℕ // s.Infinite} :=
     Nat.rec ⟨Set.univ, Set.infinite_univ⟩ fun j S ↦
-      let hex := exists_infinite_subset_const Q j S.2
+      let hex := exists_infinite_subset_const Q j S.property
       ⟨Classical.choose hex, (Classical.choose_spec hex).1⟩
-  have hanti : Antitone (fun j ↦ (Sseq j).1) :=
+  have hanti : Antitone (fun j ↦ (Sseq j).val) :=
     antitone_nat_of_succ_le fun j ↦
-      (Classical.choose_spec (exists_infinite_subset_const Q j (Sseq j).2)).2.1
-  let φAux : ∀ k : ℕ, {m : ℕ // m ∈ (Sseq k).1} :=
-    Nat.rec ⟨Classical.choose (Sseq 0).2.nonempty, Classical.choose_spec (Sseq 0).2.nonempty⟩
+      (Classical.choose_spec (exists_infinite_subset_const Q j (Sseq j).property)).2.1
+  let φAux : ∀ k : ℕ, {m : ℕ // m ∈ (Sseq k).val} :=
+    Nat.rec ⟨Classical.choose (Sseq 0).property.nonempty,
+      Classical.choose_spec (Sseq 0).property.nonempty⟩
       fun k ih ↦
-        let hex := (Sseq (k + 1)).2.exists_gt ih.1
+        let hex := (Sseq (k + 1)).property.exists_gt ih.val
         ⟨Classical.choose hex, (Classical.choose_spec hex).1⟩
-  let φ : ℕ → ℕ := fun k ↦ (φAux k).1
+  let φ : ℕ → ℕ := fun k ↦ (φAux k).val
   have hφ_strict : StrictMono φ :=
     strictMono_nat_of_lt_succ fun k ↦
-      (Classical.choose_spec ((Sseq (k + 1)).2.exists_gt (φ k))).2
+      (Classical.choose_spec ((Sseq (k + 1)).property.exists_gt (φ k))).2
   refine ⟨φ, hφ_strict, fun x ↦ ⟨Q (φ (enc x + 1)) (enc x), enc x + 1, fun k hk ↦ ?_⟩⟩
-  have hmem_k : φ k ∈ (Sseq (enc x + 1)).1 := hanti hk (φAux k).2
-  have hmem_0 : φ (enc x + 1) ∈ (Sseq (enc x + 1)).1 := (φAux (enc x + 1)).2
+  have hmem_k : φ k ∈ (Sseq (enc x + 1)).val := hanti hk (φAux k).property
+  have hmem_0 : φ (enc x + 1) ∈ (Sseq (enc x + 1)).val := (φAux (enc x + 1)).property
   have hQ := (Classical.choose_spec
-    (exists_infinite_subset_const Q (enc x) (Sseq (enc x)).2)).2.2 _ hmem_k _ hmem_0
+    (exists_infinite_subset_const Q (enc x) (Sseq (enc x)).property)).2.2 _ hmem_k _ hmem_0
   have hQx (n : ℕ) : Q n (enc x) ↔ P n x :=
     ⟨fun ⟨y, hy, hPy⟩ ↦ henc hy ▸ hPy, fun hPx ↦ ⟨x, rfl, hPx⟩⟩
   exact (hQx (φ k)).symm.trans hQ
@@ -572,7 +573,7 @@ theorem finite_range_span_leadingTerm (I : Ideal (MvPolynomial σ k)) :
   have hSinf : (Set.range fun m : MonomialOrder.{u, w} σ ↦
       Ideal.span (m.leadingTerm '' (I : Set (MvPolynomial σ k)))).Infinite := hinf
   let emb := hSinf.natEmbedding
-  choose m hm using fun i : ℕ ↦ (emb i).2
+  choose m hm using fun i : ℕ ↦ (emb i).property
   obtain ⟨φ, mLim, hφ, hle⟩ := exists_strictMono_eventually_le_iff m
   obtain ⟨G, hG⟩ := mLim.exists_isReducedGroebnerBasis I
   obtain ⟨C, hCm, hCn⟩ := hG.isGroebnerBasis.exists_finset_comparisons hG.finite
@@ -595,7 +596,7 @@ theorem exists_finset_isUniversalGroebnerBasis (I : Ideal (MvPolynomial σ k)) :
     Ideal.span (m.leadingTerm '' (I : Set (MvPolynomial σ k)))
   have hfin : (Set.range initOf).Finite := finite_range_span_leadingTerm I
   let instFin : Fintype (Set.range initOf) := hfin.fintype
-  choose mOf hmOf using fun M : Set.range initOf ↦ M.2
+  choose mOf hmOf using fun M : Set.range initOf ↦ M.property
   choose GOf hGOf using fun M : Set.range initOf ↦ (mOf M).exists_isReducedGroebnerBasis I
   have hGfin (M : Set.range initOf) : (GOf M).Finite := (hGOf M).finite
   let U : Finset (MvPolynomial σ k) := Finset.univ.biUnion fun M ↦ (hGfin M).toFinset
@@ -633,7 +634,7 @@ private lemma degree_add_X_of_lt {k : Type*} [Field k] {m : MonomialOrder (Fin 2
   have hcoeff : (X i + X j : MvPolynomial (Fin 2) k).coeff (Finsupp.single i 1) = 1 := by
     change lcoeff k (Finsupp.single i 1) (X i + X j) = 1
     rw [map_add, lcoeff_apply, lcoeff_apply, coeff_X, coeff_X,
-      ite_eq_left_iff.2 fun h ↦ absurd rfl h, ite_eq_right_iff.2 fun h ↦ absurd h.symm hne_s,
+      ite_eq_left_iff.2 fun h ↦ absurd rfl h, ite_eq_right_iff.2 fun h ↦ absurd h hne_s,
       add_zero]
   have hmem : Finsupp.single i 1 ∈ (X i + X j : MvPolynomial (Fin 2) k).support :=
     mem_support_iff.2 (by rw [hcoeff]; exact one_ne_zero)
@@ -970,7 +971,8 @@ private lemma coeff_aeval_ite_X {k : Type*} [CommSemiring k] (i : Fin 2)
           fun h ↦ hed (by simpa using congrArg (· 0) h)
         have hnei : e ≠ Finsupp.single i d :=
           fun h ↦ hed (by simpa using congrArg (· i) h)
-        rw [ite_eq_right_iff.2 fun h ↦ absurd h hne0, ite_eq_right_iff.2 fun h ↦ absurd h hnei]
+        rw [ite_eq_right_iff.2 fun h ↦ absurd h.symm hne0,
+          ite_eq_right_iff.2 fun h ↦ absurd h hnei]
     · have hnei : e ≠ Finsupp.single i d :=
         fun h ↦ hej (by simpa [hij] using congrArg (· j) h)
       rw [zero_pow hej, mul_zero, mul_zero]
@@ -1063,12 +1065,12 @@ private lemma not_isSAGBIBasis_finset_robbianoSweedlerSubalgebra_of_lt
     | zero => exact ⟨fun _ ↦ rfl, fun h ↦ by simp at h⟩
     | add x y _ _ ihx ihy =>
       refine ⟨fun h0 ↦ ?_, fun h1 ↦ ?_⟩
-      · simp only [Finsupp.add_apply, Nat.add_eq_zero_iff] at h0
+      · simp only [add_apply, Nat.add_eq_zero_iff] at h0
         rw [ihx.1 h0.1, ihy.1 h0.2, add_zero]
-      · simp only [Finsupp.add_apply] at h1 ⊢
+      · simp only [add_apply] at h1 ⊢
         rcases (by omega : (x 0 = 0 ∧ y 0 = 1) ∨ (x 0 = 1 ∧ y 0 = 0)) with ⟨hx0, hy1⟩ | ⟨hx1, hy0⟩
-        · rw [ihx.1 hx0, Finsupp.coe_zero, Pi.zero_apply, zero_add]; exact ihy.2 hy1
-        · rw [ihy.1 hy0, Finsupp.coe_zero, Pi.zero_apply, add_zero]; exact ihx.2 hx1
+        · rw [ihx.1 hx0, FunLike.coe_zero, Pi.zero_apply, zero_add]; exact ihy.2 hy1
+        · rw [ihy.1 hy0, FunLike.coe_zero, Pi.zero_apply, add_zero]; exact ihx.2 hx1
   let f : MvPolynomial (Fin 2) k := X 0 * X 1 ^ (B + 1)
   have hfA : f ∈ robbianoSweedlerSubalgebra k :=
     mul_X_pow_succ_mem_robbianoSweedlerSubalgebra B

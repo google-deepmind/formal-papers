@@ -45,6 +45,11 @@ commutative ring `R` (Yamaguti 1963, 1969; Sheng–Zhao 2022):
   (1969), no. 4, 135–146.
 - Y. Sheng and J. Zhao, *Relative Rota–Baxter operators and symplectic structures on
   Lie-Yamaguti algebras*, Comm. Algebra 50 (2022), no. 9, 4056–4073.
+
+## References
+
+* A. Nourou Issa, *A note on representations of Lie-Yamaguti algebras induced by left Leibniz
+  algebras*, arXiv:2501.16163 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

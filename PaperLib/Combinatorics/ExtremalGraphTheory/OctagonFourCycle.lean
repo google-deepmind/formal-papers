@@ -65,6 +65,11 @@ The argument proceeds in four stages:
   `SimpleGraph.one_le_generalizedExtremalNumber_four_eight`,
   `SimpleGraph.not_free_cycleGraph_eight_completeBipartiteGraph_fin_four`:
   concrete positive and sharpness witnesses on $K_{2, 2}$ and $K_{4, 4}$.
+
+## References
+
+* Zian Chen, Jinghua Deng, *The exact generalized Turán number for \(C_6\) in \(C_8\)-free
+  graphs*, arXiv:2607.03856 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -126,8 +131,8 @@ private lemma sum_degree_eq_two_mul_induce_add_cutBipartite {V : Type*} [Fintype
     rw [← (G.induce (S : Set V)).card_neighborFinset_eq_degree, ← Finset.sum_filter,
       Finset.sum_const, smul_eq_mul, mul_one]
     symm
-    refine Finset.card_bij (fun (y : S) _ ↦ y.1)
-      (fun y hy ↦ Finset.mem_filter.mpr ⟨y.2, by simpa [mem_neighborFinset] using hy⟩)
+    refine Finset.card_bij (fun (y : S) _ ↦ y.val)
+      (fun y hy ↦ Finset.mem_filter.mpr ⟨y.property, by simpa [mem_neighborFinset] using hy⟩)
       (fun y₁ _ y₂ _ h ↦ Subtype.ext h)
       (fun w hw ↦ ⟨⟨w, (Finset.mem_filter.mp hw).1⟩,
         by simpa [mem_neighborFinset] using (Finset.mem_filter.mp hw).2, rfl⟩)

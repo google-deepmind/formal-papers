@@ -40,6 +40,11 @@ $T_k(J(z)) = (z^k + z^{-k}) / 2$ for all $z \neq 0$ and $k \in \mathbb{Z}$.
   $\{1 < \|z\| < \rho\}$ onto $\mathcal{E}_\rho \setminus [-1, 1]$.
 * `Complex.eval_chebyshevT_joukowsky`: the Joukowsky-Chebyshev identity
   $T_k(J(z)) = (z^k + z^{-k}) / 2$ for $z \neq 0$ and $k \in \mathbb{Z}$.
+
+## References
+
+* Tolga Birkandan, *Solutions of a charged scalar field in five-dimensional helicoid solution
+  with electromagnetic field*, arXiv:2204.10627 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

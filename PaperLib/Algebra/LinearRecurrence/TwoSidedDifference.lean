@@ -45,6 +45,11 @@ any `d`-term initial window $[m, m + d - 1]$.
   `LinearDifference.not_isHomSol_quadVarCoeffs_const_one`,
   `LinearDifference.not_isHomSol_quadVarCoeffs_shift_canonBasis`: constant- and
   variable-coefficient witnesses over `ℚ` under standard Lean axioms.
+
+## References
+
+* S. R. Mane, *Solutions of inhomogeneous linear difference equations using Green's functions*,
+  arXiv:2503.19231 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -336,6 +341,7 @@ private lemma eq_solveForward_of_isInhomSol {d : ℕ} {c : Fin (d + 1) → ℤ �
     f (m + k) = solveForward d c r m (fun i ↦ f (m + i)) k := by
   induction k using Nat.strong_induction_on with | ind k ih =>
   rw [solveForward]
+  dsimp only
   split_ifs with hkd
   · rfl
   · have heq := hf (m + k)
@@ -422,13 +428,13 @@ the `d`-dimensional window space `Fin d → K`, sending `u` to `(i ↦ u.1 (m + 
 def toWindowEquiv (d : ℕ) (c : Fin (d + 1) → ℤ → K)
     (hc0 : ∀ n, c 0 n ≠ 0) (hcd : ∀ n, c (Fin.last d) n ≠ 0) (m : ℤ) :
     homSolSpace d c ≃ₗ[K] (Fin d → K) where
-  toFun u i := u.1 (m + i)
+  toFun u i := u.val (m + i)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun init :=
     ⟨solveFrom d c 0 m init, (mem_homSolSpace_iff d c _).mpr (isInhomSol_solveFrom hc0 hcd m init)⟩
   left_inv u := Subtype.ext (eq_solveFrom_of_isInhomSol hc0 hcd
-    ((mem_homSolSpace_iff d c u.1).mp u.2) m).symm
+    ((mem_homSolSpace_iff d c u.val).mp u.property) m).symm
   right_inv init := funext fun i ↦ solveFrom_eq_init d c 0 m init i
 
 /-- Evaluating `toWindowEquiv` at `u` and `i` returns `u.1 (m + i)`. -/
@@ -436,7 +442,7 @@ def toWindowEquiv (d : ℕ) (c : Fin (d + 1) → ℤ → K)
 theorem toWindowEquiv_apply (d : ℕ) (c : Fin (d + 1) → ℤ → K)
     (hc0 : ∀ n, c 0 n ≠ 0) (hcd : ∀ n, c (Fin.last d) n ≠ 0) (m : ℤ)
     (u : homSolSpace d c) (i : Fin d) :
-    toWindowEquiv d c hc0 hcd m u i = u.1 (m + i) := rfl
+    toWindowEquiv d c hc0 hcd m u i = u.val (m + i) := rfl
 
 /-- The sequence underlying `(toWindowEquiv d c hc0 hcd m).symm init` is
 `solveFrom d c 0 m init`. -/
@@ -666,6 +672,7 @@ private lemma solveForward_constCoeffs_eq_mkSol (E : LinearRecurrence K) (init :
     solveForward E.order (constCoeffs E.order E.coeffs) 0 0 init n = E.mkSol init n := by
   induction n using Nat.strong_induction_on with | ind n ih =>
   rw [solveForward, LinearRecurrence.mkSol]
+  dsimp only
   split_ifs with hn
   · rfl
   · simp only [zero_add, constCoeffs_zero, inv_one, one_mul, Pi.zero_apply, zero_sub,

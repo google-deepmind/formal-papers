@@ -46,6 +46,11 @@ defect and variation-of-constants trajectory error bound for linear Schrödinger
   `PaperLib.Matrix.mclachlanCumulError_eq_zero_of_invariant`: Arnoldi defect identity, exact
   Duhamel error formula, variation-of-constants defect bound, and exactness on `H`-invariant
   subspaces.
+
+## References
+
+* Jeongbin Jo, *McLachlan-projected reduced dynamics for ill-posed Schrödingerized backward
+  diffusion*, arXiv:2605.17996 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -287,11 +292,11 @@ theorem injective_toEuclideanLin_iff_mulVec (V : Matrix ι κ ℂ) :
   constructor
   · intro h x y hxy
     have heq : V.toEuclideanLin (WithLp.toLp 2 x) = V.toEuclideanLin (WithLp.toLp 2 y) := by
-      simpa only [toLpLin_toLp, toLin'_apply] using congrArg (WithLp.toLp 2) hxy
+      simpa only [toLpLin_toLp, mulVecLin_apply] using congrArg (WithLp.toLp 2) hxy
     exact congrArg WithLp.ofLp (h heq)
   · intro h x y hxy
     have heq : V *ᵥ x.ofLp = V *ᵥ y.ofLp := by
-      simpa only [ofLp_toLpLin, toLin'_apply] using congrArg WithLp.ofLp hxy
+      simpa only [ofLp_toLpLin, mulVecLin_apply] using congrArg WithLp.ofLp hxy
     exact WithLp.ofLp_injective 2 (h heq)
 
 /-- Right-multiplying a full-column-rank frame `V` by a nonsingular basis-change matrix `R`

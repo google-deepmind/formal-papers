@@ -50,6 +50,9 @@ integral representations of subelliptic heat kernels, proved under standard Lean
   Heisenberg groups*, J. Math. Pures Appl. (2000), doi:10.1016/s0021-7824(00)00169-0.
 * A. Sánchez-Calle, *Fundamental solutions and geometry of the sum of squares of vector fields*,
   Invent. Math. (1984), doi:10.1007/bf01388721.
+* Der-Chen Chang, Ophir Frieder, Chi-Feng Hung, Hao-Ren Yao, *The Analysis from Nonlinear
+  Distance Metric to Kernel-based Drug Prescription Prediction System*, arXiv:2102.02446 (2021)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -6,7 +6,12 @@ module
 
 public import TauCeti.Geometry.Manifold.Degree.Integral
 public import TauCeti.Geometry.Manifold.DeRham.Integration.Pullback
-public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.DegreeZero
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.DisjointUnion
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Duality
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.MayerVietoris
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.StarConvex
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.FubiniStudy
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Sphere
 public import TauCeti.Geometry.Manifold.Complex.Orientation
@@ -47,6 +52,8 @@ This module develops two standard differential-topological tools on smooth orien
 
 * J. Milnor, *Topology from the Differentiable Viewpoint*, University Press of Virginia, 1965.
 * R. Bott and L. W. Tu, *Differential Forms in Algebraic Topology*, Springer GTM 82, 1982.
+* Pierre Delplace, *Berry-Chern monopoles and spectral flows*, arXiv:2110.13024 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,58 +85,58 @@ theorem integralTopForm_mpullback_eq_degreeAtRegularValue_mul
     (o : Manifold.Orientation I M (Fin k)) (o' : Manifold.Orientation J N (Fin k))
     {f : M → N} (hf : ContMDiff I J ∞ f) {y : N} (hy : IsRegularValue I J f y)
     (φ : SmoothForm J N ℝ k) (hφ : φ ∈ compactlySupportedForms J N k) :
-    integralTopForm o (SmoothForm.mpullback f hf φ).1 =
-      (degreeAtRegularValue o o' f y : ℝ) * integralTopForm o' φ.1 := by
+    integralTopForm o (SmoothForm.mpullback f hf φ).val =
+      (degreeAtRegularValue o o' f y : ℝ) * integralTopForm o' φ.val := by
   have hp : IsProperMap f := hf.continuous.isProperMap
   obtain ⟨V, hV, hdeg⟩ := exists_mem_nhds_integralTopForm_mpullback_eq_degreeAtRegularValue_mul
     o o' (hf.of_le (by simp)) hp hy
   obtain ⟨ψ, hψ_supp, hψ_int⟩ := exists_compactlySupportedClosedForms_integralTopForm_eq_one o' y hV
-  let c : ℝ := integralTopForm o' φ.1
+  let c : ℝ := integralTopForm o' φ.val
   have hk : Module.finrank ℝ E ≤ k := by simpa using o.card_eq.ge
   let φc : compactlySupportedClosedForms J N k :=
     compactlySupportedForms.toClosedOfFinrankLe J hk ⟨φ, hφ⟩
   let diff : compactlySupportedClosedForms J N k := φc - c • ψ
   let b := Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm)
-  have hφ_i : IntegrableTopForm φ.1 :=
+  have hφ_i : IntegrableTopForm φ.val :=
     φ.isSmoothForm.integrableTopForm ((mem_compactlySupportedForms J).1 hφ) b
-  have hψ_mem : ψ.1 ∈ compactlySupportedForms J N k :=
-    compactlySupportedClosedForms_le_compactlySupportedForms J k ψ.2
-  have hψ_i : IntegrableTopForm ψ.1.1 :=
-    ψ.1.isSmoothForm.integrableTopForm ((mem_compactlySupportedForms J).1 hψ_mem) b
-  have hdiff_coe : diff.1 = φ + (-c) • ψ.1 := by
+  have hψ_mem : ψ.val ∈ compactlySupportedForms J N k :=
+    compactlySupportedClosedForms_le_compactlySupportedForms J k ψ.property
+  have hψ_i : IntegrableTopForm ψ.val.val :=
+    ψ.val.isSmoothForm.integrableTopForm ((mem_compactlySupportedForms J).1 hψ_mem) b
+  have hdiff_coe : diff.val = φ + (-c) • ψ.val := by
     dsimp [diff, φc]
-    change φc.1 - (c • ψ).1 = _
+    change φc.val - (c • ψ).val = _
     rw [compactlySupportedForms.coe_toClosedOfFinrankLe]
-    change φ - c • ψ.1 = φ + (-c) • ψ.1
+    change φ - c • ψ.val = φ + (-c) • ψ.val
     rw [sub_eq_add_neg, ← neg_smul]
-  have hdiff_int : integralTopForm o' diff.1.1 = 0 := by
-    have hcoe : diff.1.1 = φ.1 + (-c) • ψ.1.1 := by rw [hdiff_coe]; rfl
+  have hdiff_int : integralTopForm o' diff.val.val = 0 := by
+    have hcoe : diff.val.val = φ.val + (-c) • ψ.val.val := by rw [hdiff_coe]; rfl
     rw [hcoe, integralTopForm_add_of_integrable o' hφ_i (hψ_i.smul (-c)),
       integralTopForm_smul, hψ_int, mul_one]
     simp [c]
-  have hdiff_exact : diff.1 ∈ exactCompactlySupportedForms J N k :=
+  have hdiff_exact : diff.val ∈ exactCompactlySupportedForms J N k :=
     (mem_exactCompactlySupportedForms_iff_integralTopForm_eq_zero o'
-      (compactlySupportedClosedForms_le_compactlySupportedForms J k diff.2)).2 hdiff_int
-  have hpull_exact : SmoothForm.mpullback f hf diff.1 ∈ exactCompactlySupportedForms I M k :=
+      (compactlySupportedClosedForms_le_compactlySupportedForms J k diff.property)).2 hdiff_int
+  have hpull_exact : SmoothForm.mpullback f hf diff.val ∈ exactCompactlySupportedForms I M k :=
     SmoothForm.mpullback_mem_exactCompactlySupportedForms f hf hp hdiff_exact
-  have hpull_int : integralTopForm o (SmoothForm.mpullback f hf diff.1).1 = 0 :=
+  have hpull_int : integralTopForm o (SmoothForm.mpullback f hf diff.val).val = 0 :=
     integralTopForm_eq_zero_of_mem_exactCompactlySupportedForms o hpull_exact
-  have hψ_pull := hdeg ψ.1.1 hψ_i hψ_supp
-  rw [hψ_int, mul_one, ← SmoothForm.coe_mpullback f hf ψ.1] at hψ_pull
+  have hψ_pull := hdeg ψ.val.val hψ_i hψ_supp
+  rw [hψ_int, mul_one, ← SmoothForm.coe_mpullback f hf ψ.val] at hψ_pull
   have hpull_φ : SmoothForm.mpullback f hf φ ∈ compactlySupportedForms I M k := by
     rw [← compactlySupportedForms.coe_mpullback f hf hp k ⟨φ, hφ⟩]
-    exact (compactlySupportedForms.mpullback f hf hp k ⟨φ, hφ⟩).2
-  have hpull_ψ : SmoothForm.mpullback f hf ψ.1 ∈ compactlySupportedForms I M k := by
-    rw [← compactlySupportedForms.coe_mpullback f hf hp k ⟨ψ.1, hψ_mem⟩]
-    exact (compactlySupportedForms.mpullback f hf hp k ⟨ψ.1, hψ_mem⟩).2
-  have hpull_φ_i : IntegrableTopForm (SmoothForm.mpullback f hf φ).1 :=
+    exact (compactlySupportedForms.mpullback f hf hp k ⟨φ, hφ⟩).property
+  have hpull_ψ : SmoothForm.mpullback f hf ψ.val ∈ compactlySupportedForms I M k := by
+    rw [← compactlySupportedForms.coe_mpullback f hf hp k ⟨ψ.val, hψ_mem⟩]
+    exact (compactlySupportedForms.mpullback f hf hp k ⟨ψ.val, hψ_mem⟩).property
+  have hpull_φ_i : IntegrableTopForm (SmoothForm.mpullback f hf φ).val :=
     (SmoothForm.mpullback f hf φ).isSmoothForm.integrableTopForm
       ((mem_compactlySupportedForms I).1 hpull_φ) b
-  have hpull_ψ_i : IntegrableTopForm (SmoothForm.mpullback f hf ψ.1).1 :=
-    (SmoothForm.mpullback f hf ψ.1).isSmoothForm.integrableTopForm
+  have hpull_ψ_i : IntegrableTopForm (SmoothForm.mpullback f hf ψ.val).val :=
+    (SmoothForm.mpullback f hf ψ.val).isSmoothForm.integrableTopForm
       ((mem_compactlySupportedForms I).1 hpull_ψ) b
-  have hsplit : (SmoothForm.mpullback f hf diff.1).1 =
-      (SmoothForm.mpullback f hf φ).1 + (-c) • (SmoothForm.mpullback f hf ψ.1).1 := by
+  have hsplit : (SmoothForm.mpullback f hf diff.val).val =
+      (SmoothForm.mpullback f hf φ).val + (-c) • (SmoothForm.mpullback f hf ψ.val).val := by
     rw [hdiff_coe, map_add, map_smul]
     rfl
   rw [hsplit, integralTopForm_add_of_integrable o hpull_φ_i (hpull_ψ_i.smul (-c)),
@@ -146,9 +153,9 @@ theorem degreeAtRegularValue_eq_of_isRegularValue
     degreeAtRegularValue o o' f y₁ = degreeAtRegularValue o o' f y₂ := by
   obtain ⟨ψ, _, hψ_int⟩ :=
     exists_compactlySupportedClosedForms_integralTopForm_eq_one o' y₁ Filter.univ_mem
-  have hmem := compactlySupportedClosedForms_le_compactlySupportedForms J k ψ.2
-  have h1 := integralTopForm_mpullback_eq_degreeAtRegularValue_mul o o' hf hy₁ ψ.1 hmem
-  have h2 := integralTopForm_mpullback_eq_degreeAtRegularValue_mul o o' hf hy₂ ψ.1 hmem
+  have hmem := compactlySupportedClosedForms_le_compactlySupportedForms J k ψ.property
+  have h1 := integralTopForm_mpullback_eq_degreeAtRegularValue_mul o o' hf hy₁ ψ.val hmem
+  have h2 := integralTopForm_mpullback_eq_degreeAtRegularValue_mul o o' hf hy₂ ψ.val hmem
   rw [hψ_int, mul_one] at h1 h2
   exact Int.cast_injective (h1.symm.trans h2)
 
@@ -160,10 +167,10 @@ theorem surjective_of_degreeAtRegularValue_ne_zero
     Function.Surjective f := by
   obtain ⟨ψ, _, hψ_int⟩ :=
     exists_compactlySupportedClosedForms_integralTopForm_eq_one o' y Filter.univ_mem
-  have hmem := compactlySupportedClosedForms_le_compactlySupportedForms J k ψ.2
-  have hmul := integralTopForm_mpullback_eq_degreeAtRegularValue_mul o o' hf hy ψ.1 hmem
+  have hmem := compactlySupportedClosedForms_le_compactlySupportedForms J k ψ.property
+  have hmul := integralTopForm_mpullback_eq_degreeAtRegularValue_mul o o' hf hy ψ.val hmem
   rw [hψ_int, mul_one] at hmul
-  have hne : integralTopForm o (SmoothForm.mpullback f hf ψ.1).1 ≠ 0 := by
+  have hne : integralTopForm o (SmoothForm.mpullback f hf ψ.val).val ≠ 0 := by
     rw [hmul]
     exact Int.cast_ne_zero.2 hdeg
   exact surjective_of_integralTopForm_mpullback_ne_zero o o' hf hf.continuous.isProperMap
@@ -214,7 +221,7 @@ theorem integralTopForm_fubiniStudyForm :
     TauCeti.integralTopForm
       ((TauCeti.complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
         (finCongr (by simp)))
-      OnePoint.fubiniStudyForm.1 = 1 := by
+      OnePoint.fubiniStudyForm.val = 1 := by
   let eℂ : Fin (finrank ℝ ℂ) ≃ Fin 2 := finCongr Complex.finrank_real_complex
   let l : TauCeti.Manifold.OrientationLift 𝓘(ℝ, ℂ) (OnePoint ℂ) (Fin 2) :=
     (TauCeti.complexOrientationLift ℂ (OnePoint ℂ)).reindex eℂ
@@ -232,7 +239,7 @@ theorem integralTopForm_fubiniStudyForm :
     rw [orientation_reindex_trans]
     congr 1
   let B : Module.Basis (Fin 2) ℝ ℂ := Complex.basisOneI
-  have hi : TauCeti.IntegrableTopForm OnePoint.fubiniStudyForm.1 :=
+  have hi : TauCeti.IntegrableTopForm OnePoint.fubiniStudyForm.val :=
     (OnePoint.fubiniStudyForm.isSmoothForm.of_le zero_le).integrableTopForm
       (isClosed_tsupport _).isCompact B
   have himg : ((↑) : ℂ → OnePoint ℂ) '' Set.univ = {(OnePoint.infty : OnePoint ℂ)}ᶜ := by
@@ -257,14 +264,14 @@ theorem integralTopForm_fubiniStudyForm :
     rw [hre, TauCeti.reindex_complexOrientation_complex]
     rfl
   have hparam := TauCeti.integralTopForm_eq_oriented_parametrization l B
-    OnePoint.fubiniStudyForm.1 hi MeasurableSet.univ
+    OnePoint.fubiniStudyForm.val hi MeasurableSet.univ
     (Set.countable_singleton (OnePoint.infty : OnePoint ℂ)).isNullSet himg
     (OnePoint.coe_injective.injOn) e (fun z _ ↦ hasMFDerivAt_onePointCoe z) hor
   rw [← ho, hparam.2]
   have hhaar : B.addHaar = (volume : Measure ℂ) := by
     simpa [B] using Complex.orthonormalBasisOneI.addHaar_eq_volume
   have hint (z : ℂ) :
-      OnePoint.fubiniStudyForm.1 (z : OnePoint ℂ) (fun i ↦ e z (B i)) =
+      OnePoint.fubiniStudyForm.val (z : OnePoint ℂ) (fun i ↦ e z (B i)) =
         OnePoint.fubiniStudyDensity z := by
     have hev := OnePoint.eval₂_fubiniStudyForm_coe z 1 Complex.I
     erw [TauCeti.SmoothBundleForm.eval₂_apply] at hev
@@ -304,7 +311,7 @@ private noncomputable def planeOrthoNorthPole :
   left_inv z := by
     apply Complex.ext <;> simp
   right_inv w := by
-    have hw := w.2
+    have hw := w.property
     rw [Submodule.mem_orthogonal_singleton_iff_inner_right] at hw
     have hw2 : WithLp.ofLp (w : EuclideanSpace ℝ (Fin 3)) 2 = 0 := by
       simpa [northPoleSphere, northPoleVec, EuclideanSpace.inner_eq_star_dotProduct,
@@ -321,7 +328,8 @@ private noncomputable def planeOrthoNorthPole :
 private theorem integralTopForm_sphereVolumeForm_std_two :
     TauCeti.integralTopForm
       (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation
-      (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereVolumeForm.1 = 4 * Real.pi := by
+      (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereVolumeForm.val =
+        4 * Real.pi := by
   let o₃ := (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation
   let o₁ : TauCeti.Manifold.Orientation 𝓘(ℝ, ℂ) (OnePoint ℂ) (Fin 2) :=
     (TauCeti.complexManifoldOrientation ℂ (OnePoint ℂ)).reindex (finCongr (by simp))
@@ -332,7 +340,7 @@ private theorem integralTopForm_sphereVolumeForm_std_two :
   let vt (x : OnePoint ℂ) : Fin 2 → TangentSpace 𝓘(ℝ, ℂ) x :=
     ![((1 : ℂ) : TangentSpace 𝓘(ℝ, ℂ) x), (Complex.I : TangentSpace 𝓘(ℝ, ℂ) x)]
   have hΦabs : ∀ x : OnePoint ℂ,
-      |TauCeti.mpullback 𝓘(ℝ, ℂ) (𝓡 2) Φ o₃.sphereVolumeForm.1 x (vt x)| =
+      |TauCeti.mpullback 𝓘(ℝ, ℂ) (𝓡 2) Φ o₃.sphereVolumeForm.val x (vt x)| =
         4 * Real.pi * OnePoint.fubiniStudyDensity (chartAt ℂ x x) := by
     intro x
     let p : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := Φ x
@@ -344,7 +352,7 @@ private theorem integralTopForm_sphereVolumeForm_std_two :
     let w₂ : EuclideanSpace ℝ (Fin 3) :=
       mvfderiv (𝓡 2) ((↑) : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 →
         EuclideanSpace ℝ (Fin 3)) p v₂
-    have hm1 : TauCeti.mpullback 𝓘(ℝ, ℂ) (𝓡 2) Φ o₃.sphereVolumeForm.1 x (vt x) =
+    have hm1 : TauCeti.mpullback 𝓘(ℝ, ℂ) (𝓡 2) Φ o₃.sphereVolumeForm.val x (vt x) =
         o₃.volumeForm ![((p : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
           EuclideanSpace ℝ (Fin 3)), w₁, w₂] := by
       rw [TauCeti.mpullback_apply, Orientation.sphereVolumeForm_apply]
@@ -392,7 +400,7 @@ private theorem integralTopForm_sphereVolumeForm_std_two :
     have hpos : 0 ≤ 4 * Real.pi * ρ := by positivity
     simpa [mul_assoc, sq] using Real.sqrt_sq hpos
   have hzero :
-      0 < TauCeti.mpullback 𝓘(ℝ, ℂ) (𝓡 2) Φ o₃.sphereVolumeForm.1 ((0 : ℂ) : OnePoint ℂ)
+      0 < TauCeti.mpullback 𝓘(ℝ, ℂ) (𝓡 2) Φ o₃.sphereVolumeForm.val ((0 : ℂ) : OnePoint ℂ)
         (vt ((0 : ℂ) : OnePoint ℂ)) := by
     let g : ℂ → EuclideanSpace ℝ (Fin 3) :=
       fun z ↦ (Φ (z : OnePoint ℂ) : EuclideanSpace ℝ (Fin 3))
@@ -470,7 +478,7 @@ private theorem integralTopForm_sphereVolumeForm_std_two :
       rw [← h1]
       rfl
     rw [TauCeti.mpullback_apply]
-    change o₃.sphereVolumeForm.1 (Φ ((0 : ℂ) : OnePoint ℂ))
+    change o₃.sphereVolumeForm.val (Φ ((0 : ℂ) : OnePoint ℂ))
       (fun i ↦ mfderiv 𝓘(ℝ, ℂ) (𝓡 2) Φ ((0 : ℂ) : OnePoint ℂ) (vstd i)) > 0
     rw [Orientation.sphereVolumeForm_apply]
     have hp0 : ((Φ ((0 : ℂ) : OnePoint ℂ) :
@@ -519,23 +527,23 @@ private theorem integralTopForm_sphereVolumeForm_std_two :
     rw [hvecs, hnorm]
     norm_num
   have hpull_eq (x : OnePoint ℂ) :
-      TauCeti.mpullback 𝓘(ℝ, ℂ) (𝓡 2) Φ o₃.sphereVolumeForm.1 x =
-        (4 * Real.pi) • OnePoint.fubiniStudyForm.1 x ∨
-      TauCeti.mpullback 𝓘(ℝ, ℂ) (𝓡 2) Φ o₃.sphereVolumeForm.1 x =
-        (-(4 * Real.pi)) • OnePoint.fubiniStudyForm.1 x := by
+      TauCeti.mpullback 𝓘(ℝ, ℂ) (𝓡 2) Φ o₃.sphereVolumeForm.val x =
+        (4 * Real.pi) • OnePoint.fubiniStudyForm.val x ∨
+      TauCeti.mpullback 𝓘(ℝ, ℂ) (𝓡 2) Φ o₃.sphereVolumeForm.val x =
+        (-(4 * Real.pi)) • OnePoint.fubiniStudyForm.val x := by
     have hρpos : (0 : ℝ) ≤ 4 * Real.pi * OnePoint.fubiniStudyDensity (chartAt ℂ x x) :=
       mul_nonneg (by positivity) (OnePoint.fubiniStudyDensity_pos (chartAt ℂ x x)).le
     have hval := (abs_eq hρpos).1 (hΦabs x)
-    have hfs : OnePoint.fubiniStudyForm.1 x (vt x) =
+    have hfs : OnePoint.fubiniStudyForm.val x (vt x) =
         OnePoint.fubiniStudyDensity (chartAt ℂ x x) := by
       have hev := OnePoint.eval₂_fubiniStudyForm x 1 Complex.I
       erw [TauCeti.SmoothBundleForm.eval₂_apply] at hev
       simpa [vt, vstd] using hev
     have hcongr (c : ℝ)
-        (hc : TauCeti.mpullback 𝓘(ℝ, ℂ) (𝓡 2) Φ o₃.sphereVolumeForm.1 x (vt x) =
-          c * OnePoint.fubiniStudyForm.1 x (vt x)) :
-        TauCeti.mpullback 𝓘(ℝ, ℂ) (𝓡 2) Φ o₃.sphereVolumeForm.1 x =
-          c • OnePoint.fubiniStudyForm.1 x := by
+        (hc : TauCeti.mpullback 𝓘(ℝ, ℂ) (𝓡 2) Φ o₃.sphereVolumeForm.val x (vt x) =
+          c * OnePoint.fubiniStudyForm.val x (vt x)) :
+        TauCeti.mpullback 𝓘(ℝ, ℂ) (𝓡 2) Φ o₃.sphereVolumeForm.val x =
+          c • OnePoint.fubiniStudyForm.val x := by
       ext v
       let Bx : Module.Basis (Fin 2) ℝ (TangentSpace 𝓘(ℝ, ℂ) x) := Complex.basisOneI
       have hb : ⇑Bx = vt x := by
@@ -543,10 +551,10 @@ private theorem integralTopForm_sphereVolumeForm_std_two :
         ext i
         fin_cases i <;> simp
       have h1 := ContinuousAlternatingMap.apply_eq_det_mul
-        (TauCeti.mpullback 𝓘(ℝ, ℂ) (𝓡 2) Φ o₃.sphereVolumeForm.1 x) Bx v
+        (TauCeti.mpullback 𝓘(ℝ, ℂ) (𝓡 2) Φ o₃.sphereVolumeForm.val x) Bx v
       have h2 := ContinuousAlternatingMap.apply_eq_det_mul
-        (OnePoint.fubiniStudyForm.1 x) Bx v
-      change _ = c * OnePoint.fubiniStudyForm.1 x v
+        (OnePoint.fubiniStudyForm.val x) Bx v
+      change _ = c * OnePoint.fubiniStudyForm.val x v
       rw [h1, h2, hb, hc]
       ring
     rcases hval with h | h
@@ -555,7 +563,7 @@ private theorem integralTopForm_sphereVolumeForm_std_two :
     · right
       exact hcongr (-(4 * Real.pi)) (by rw [h, hfs]; ring)
   have ho₁_eq : o₁ = TauCeti.Manifold.Orientation.ofTopForm Complex.finrank_real_complex
-      OnePoint.fubiniStudyForm.1
+      OnePoint.fubiniStudyForm.val
       (OnePoint.fubiniStudyForm.isSmoothForm.of_le zero_le)
       OnePoint.fubiniStudyForm_apply_ne_zero := by
     ext z
@@ -580,12 +588,13 @@ private theorem integralTopForm_sphereVolumeForm_std_two :
       erw [hev]
       simpa using OnePoint.fubiniStudyDensity_pos (chartAt ℂ z z)
   have ho₂_eq : o₂ = TauCeti.Manifold.Orientation.ofTopForm finrank_euclideanSpace_fin
-      o₃.sphereVolumeForm.1
+      o₃.sphereVolumeForm.val
       (o₃.sphereVolumeForm.isSmoothForm.of_le zero_le) o₃.sphereVolumeForm_apply_ne_zero := by
     ext u
     rw [TauCeti.Manifold.Orientation.orientationAt_ofTopForm]
     let b := finBasisOfFinrankEq ℝ (TangentSpace (𝓡 2) u) finrank_euclideanSpace_fin
-    rcases (o₂.orientationAt u).eq_or_eq_neg b.orientation (o₂.finrank_tangentSpace_eq u).symm with
+    rcases (o₂.orientationAt u).eq_or_eq_neg b.orientation
+        (Nat.card_eq_fintype_card.trans (o₂.finrank_tangentSpace_eq u).symm) with
       h | h
     · have hp := (o₃.orientation_eq_orientationAt_sphereOrientation_iff b).1 h.symm
       rw [← Orientation.sphereVolumeForm_apply] at hp
@@ -597,12 +606,12 @@ private theorem integralTopForm_sphereVolumeForm_std_two :
       have hp := (o₃.orientation_eq_neg_orientationAt_sphereOrientation_iff b).1 hb_neg
       rw [← Orientation.sphereVolumeForm_apply] at hp
       have hne : b.orientation ≠
-          TauCeti.topFormOrientationAt finrank_euclideanSpace_fin o₃.sphereVolumeForm.1 u := by
+          TauCeti.topFormOrientationAt finrank_euclideanSpace_fin o₃.sphereVolumeForm.val u := by
         rw [ne_eq, TauCeti.topFormOrientationAt_spec finrank_euclideanSpace_fin u
           (o₃.sphereVolumeForm_apply_ne_zero u) b]
         exact not_lt.2 hp.le
       have hn := (_root_.Orientation.ne_iff_eq_neg _ _
-        (o₂.finrank_tangentSpace_eq u).symm).1 hne
+        (Nat.card_eq_fintype_card.trans (o₂.finrank_tangentSpace_eq u).symm)).1 hne
       rw [h, hn, neg_neg]
   have hsign (x : OnePoint ℂ) :
       TauCeti.Manifold.Orientation.orientationSign o₁ o₂ Φ x = 1 := by
@@ -625,19 +634,19 @@ private theorem integralTopForm_sphereVolumeForm_std_two :
     · exact h
     · exfalso
       have hval := DFunLike.congr_fun h (vt ((0 : ℂ) : OnePoint ℂ))
-      have hfs : OnePoint.fubiniStudyForm.1 ((0 : ℂ) : OnePoint ℂ)
+      have hfs : OnePoint.fubiniStudyForm.val ((0 : ℂ) : OnePoint ℂ)
           (vt ((0 : ℂ) : OnePoint ℂ)) = Real.pi⁻¹ := by
         have hev := OnePoint.eval₂_fubiniStudyForm (0 : ℂ) 1 Complex.I
         erw [TauCeti.SmoothBundleForm.eval₂_apply] at hev
         simpa [vt, vstd] using hev
-      simp only [ContinuousAlternatingMap.smul_apply, smul_eq_mul, hfs] at hval
+      simp only [smul_apply, smul_eq_mul, hfs] at hval
       rw [neg_mul, mul_assoc, mul_inv_cancel₀ Real.pi_ne_zero, mul_one] at hval
       linarith [hzero]
   have hpres : ∀ x : OnePoint ℂ,
       TauCeti.Manifold.Orientation.IsOrientationPreservingAt o₁ o₂ Φ x := fun x ↦
     TauCeti.Manifold.Orientation.orientationSign_eq_one_iff.1 (hsign x)
-  have hpull_all : TauCeti.mpullback 𝓘(ℝ, ℂ) (𝓡 2) Φ o₃.sphereVolumeForm.1 =
-      (4 * Real.pi) • OnePoint.fubiniStudyForm.1 := by
+  have hpull_all : TauCeti.mpullback 𝓘(ℝ, ℂ) (𝓡 2) Φ o₃.sphereVolumeForm.val =
+      (4 * Real.pi) • OnePoint.fubiniStudyForm.val := by
     funext x
     rcases hpull_eq x with h | h
     · exact h
@@ -654,7 +663,7 @@ private theorem integralTopForm_sphereVolumeForm_std_two :
       exact TauCeti.Manifold.Orientation.not_isOrientationPreservingAt_and_isOrientationReversingAt
         o₁ o₂ Φ x ⟨hx_or, hrev⟩
   have hsupp : _root_.tsupport (α := (EuclideanSpace ℝ (Fin 2)) [⋀^Fin 2]→L[ℝ] ℝ)
-      (o₃.sphereVolumeForm.1 : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → _) ⊆ range ⇑Φ :=
+      (o₃.sphereVolumeForm.val : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → _) ⊆ range ⇑Φ :=
     fun _ _ ↦ Φ.surjective _
   have hcov := Φ.toHomeomorph.isOpenEmbedding.integralTopForm_mpullback_of_isOrientationPreservingAt
     hpres hsupp
@@ -666,9 +675,9 @@ with the standard outward-normal orientation, equals `4π`. -/
 theorem integralTopForm_sphereAreaForm :
     TauCeti.integralTopForm
       (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereOrientation
-      TauCeti.sphereAreaForm.1 = 4 * Real.pi := by
-  have hform : TauCeti.sphereAreaForm.1 =
-      (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereVolumeForm.1 := by
+      TauCeti.sphereAreaForm.val = 4 * Real.pi := by
+  have hform : TauCeti.sphereAreaForm.val =
+      (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation.sphereVolumeForm.val := by
     funext u
     ext v
     have hcons : (Fin.cons (u : EuclideanSpace ℝ (Fin 3)) fun i ↦
@@ -702,10 +711,11 @@ private theorem integralTopForm_sphereVolumeForm_eq_of_orientation_map
     [Fact (Module.finrank ℝ E = n + 1)] [Fact (Module.finrank ℝ E' = n + 1)]
     (o : Orientation ℝ E (Fin (n + 1))) (o' : Orientation ℝ E' (Fin (n + 1)))
     (e : E ≃ₗᵢ[ℝ] E') (he : Orientation.map (Fin (n + 1)) e.toLinearEquiv o = o') :
-    TauCeti.integralTopForm o.sphereOrientation o.sphereVolumeForm.1 =
-      TauCeti.integralTopForm o'.sphereOrientation o'.sphereVolumeForm.1 := by
+    TauCeti.integralTopForm o.sphereOrientation o.sphereVolumeForm.val =
+      TauCeti.integralTopForm o'.sphereOrientation o'.sphereVolumeForm.val := by
   let Φ := LinearIsometryEquiv.unitSphereDiffeomorph (n := n) (k := n) e ∞
-  have hpull : TauCeti.mpullback (𝓡 n) (𝓡 n) Φ o'.sphereVolumeForm.1 = o.sphereVolumeForm.1 := by
+  have hpull : TauCeti.mpullback (𝓡 n) (𝓡 n) Φ o'.sphereVolumeForm.val =
+    o.sphereVolumeForm.val := by
     funext u
     ext v
     rw [TauCeti.mpullback_apply, Orientation.sphereVolumeForm_apply,
@@ -762,7 +772,7 @@ private theorem integralTopForm_sphereVolumeForm_eq_of_orientation_map
       exact e.symm_apply_apply (vec i)
     rw [hvol]
   have hsupp : _root_.tsupport (α := (EuclideanSpace ℝ (Fin n)) [⋀^Fin n]→L[ℝ] ℝ)
-      (o'.sphereVolumeForm.1 : sphere (0 : E') 1 → _) ⊆ range ⇑Φ :=
+      (o'.sphereVolumeForm.val : sphere (0 : E') 1 → _) ⊆ range ⇑Φ :=
     fun _ _ ↦ Φ.surjective _
   have hcov := Φ.toHomeomorph.isOpenEmbedding.integralTopForm_mpullback_of_isOrientationPreservingAt
     hpres hsupp
@@ -774,7 +784,7 @@ three-dimensional real inner product space equals `4π`. -/
 theorem integralTopForm_sphereVolumeForm_two
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [Fact (Module.finrank ℝ E = 3)] (o : Orientation ℝ E (Fin 3)) :
-    TauCeti.integralTopForm o.sphereOrientation o.sphereVolumeForm.1 = 4 * Real.pi := by
+    TauCeti.integralTopForm o.sphereOrientation o.sphereVolumeForm.val = 4 * Real.pi := by
   have hE : Module.finrank ℝ E = Fintype.card (Fin 3) := by
     simpa using (Fact.out : Module.finrank ℝ E = 3)
   have hR : Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) = Fintype.card (Fin 3) :=
@@ -789,7 +799,7 @@ two-dimensional real inner product space equals `2π`. -/
 theorem integralTopForm_sphereVolumeForm_one
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [Fact (Module.finrank ℝ E = 2)] (o : Orientation ℝ E (Fin 2)) :
-    TauCeti.integralTopForm o.sphereOrientation o.sphereVolumeForm.1 = 2 * Real.pi := by
+    TauCeti.integralTopForm o.sphereOrientation o.sphereVolumeForm.val = 2 * Real.pi := by
   let : Fact (Module.finrank ℝ ℂ = 1 + 1) := finrank_real_complex_fact'
   have hE : Module.finrank ℝ E = Fintype.card (Fin 2) := by
     simpa using (Fact.out : Module.finrank ℝ E = 2)
@@ -798,8 +808,8 @@ theorem integralTopForm_sphereVolumeForm_one
   refine (integralTopForm_sphereVolumeForm_eq_of_orientation_map o Complex.orientation
     e he).trans ?_
   have hform_apply (z : Circle) (v : Fin 1 → TangentSpace (𝓡 1) z) :
-      Complex.orientation.sphereVolumeForm.1 z v = TauCeti.circleAngularForm z v := by
-    have hsp : Complex.orientation.sphereVolumeForm.1 (z : sphere (0 : ℂ) 1) v =
+      Complex.orientation.sphereVolumeForm.val z v = TauCeti.circleAngularForm z v := by
+    have hsp : Complex.orientation.sphereVolumeForm.val (z : sphere (0 : ℂ) 1) v =
         Complex.orientation.volumeForm (Fin.cons (z : ℂ) fun i ↦
           mvfderiv (𝓡 1) ((↑) : sphere (0 : ℂ) 1 → ℂ) z (v i)) :=
       Orientation.sphereVolumeForm_apply Complex.orientation z v
@@ -817,7 +827,7 @@ theorem integralTopForm_sphereVolumeForm_one
     rw [hcons, ← Orientation.areaForm_to_volumeForm]
     simp only [Complex.areaForm, Complex.mul_im, Complex.conj_re, Complex.conj_im]
     ring
-  have hform : Complex.orientation.sphereVolumeForm.1 = TauCeti.circleAngularForm := by
+  have hform : Complex.orientation.sphereVolumeForm.val = TauCeti.circleAngularForm := by
     funext z
     ext v
     exact hform_apply z v
@@ -827,7 +837,7 @@ theorem integralTopForm_sphereVolumeForm_one
     have hc : c.orientation = Complex.orientation.sphereOrientation.orientationAt z :=
       TauCeti.orientation_circleTangentBasis z
     have hpos : 0 < TauCeti.circleAngularForm (z : Circle) c := by
-      have h0 : Complex.orientation.sphereVolumeForm.1 z c =
+      have h0 : Complex.orientation.sphereVolumeForm.val z c =
           TauCeti.circleAngularForm (z : Circle) c :=
         hform_apply z c
       rw [← h0, Orientation.sphereVolumeForm_apply]

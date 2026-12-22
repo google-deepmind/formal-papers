@@ -275,7 +275,7 @@ private theorem rowLens_ofRowLensFin_eq_filter {k : ℕ} (lam : Fin k → ℕ) (
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb
       have hcol : (b : ℕ) < D.colLen 0 := YoungDiagram.mem_iff_lt_colLen.mp
         (YoungDiagram.mem_iff_lt_rowLen.mpr (by simpa [D] using hb ▸ hx))
-      exact ⟨b.1, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hcol, by simpa [D] using hb.symm⟩,
+      exact ⟨b.val, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hcol, by simpa [D] using hb.symm⟩,
         rfl⟩
 
 /-- Canonical bijection between `rectPartitions k l j` and partitions of `j` with at most `k`
@@ -284,18 +284,18 @@ def rectPartitionsEquivPartition (k l j : ℕ) :
     rectPartitions k l j ≃
       {μ : Nat.Partition j // μ.parts.card ≤ k ∧ ∀ x ∈ μ.parts, x ≤ l} where
   toFun lam :=
-    let hlam := mem_rectPartitions_iff.mp lam.2
-    let D := YoungDiagram.ofRowLensFin lam.1 hlam.1
+    let hlam := mem_rectPartitions_iff.mp lam.property
+    let D := YoungDiagram.ofRowLensFin lam.val hlam.1
     ⟨D.toPartition (by rw [YoungDiagram.card_ofRowLensFin, hlam.2.2]),
       ⟨by
         rw [YoungDiagram.toPartition_parts, Multiset.coe_card, YoungDiagram.length_rowLens]
-        exact YoungDiagram.colLen_zero_ofRowLensFin_le lam.1 hlam.1,
+        exact YoungDiagram.colLen_zero_ofRowLensFin_le lam.val hlam.1,
        fun x hx ↦ by
         rw [YoungDiagram.toPartition_parts, rowLens_ofRowLensFin_eq_filter] at hx
         simp only [Multiset.mem_coe, List.mem_filter, List.mem_ofFn, bne_iff_ne, ne_eq] at hx
         obtain ⟨⟨i, hi⟩, hix⟩ := hx.1; exact hix ▸ hlam.2.1 ⟨i, hi⟩⟩⟩
   invFun μ :=
-    let D := YoungDiagram.ofPartition μ.1
+    let D := YoungDiagram.ofPartition μ.val
     ⟨fun i : Fin k ↦ D.rowLen i, mem_rectPartitions_iff.mpr
       ⟨fun _ _ h ↦ D.rowLen_anti _ _ h,
        fun i ↦ by
@@ -304,13 +304,14 @@ def rectPartitionsEquivPartition (k l j : ℕ) :
         · rw [h0]; exact Nat.zero_le l
         · have hcol : (i : ℕ) < D.colLen 0 :=
             YoungDiagram.mem_iff_lt_colLen.mp (YoungDiagram.mem_iff_lt_rowLen.mpr hpos)
-          have hmem : D.rowLen i ∈ μ.1.parts := by
+          have hmem : D.rowLen i ∈ μ.val.parts := by
             rw [← Multiset.mem_sort (· ≥ ·), ← YoungDiagram.rowLens_ofPartition_eq_sort_parts,
               ← YoungDiagram.get_rowLens (h := by rwa [YoungDiagram.length_rowLens])]
             exact List.getElem_mem (by rwa [YoungDiagram.length_rowLens])
-          exact μ.2.2 _ hmem,
+          exact μ.property.2 _ hmem,
        by
-        have hcol : D.colLen 0 ≤ k := by rw [YoungDiagram.colLen_zero_ofPartition]; exact μ.2.1
+        have hcol : D.colLen 0 ≤ k := by
+          rw [YoungDiagram.colLen_zero_ofPartition]; exact μ.property.1
         rw [Fin.sum_univ_eq_sum_range (fun i ↦ D.rowLen i) k,
           ← YoungDiagram.card_eq_sum_range_rowLen D hcol, YoungDiagram.card_ofPartition]⟩⟩
   left_inv lam := by
@@ -318,16 +319,16 @@ def rectPartitionsEquivPartition (k l j : ℕ) :
     rw [YoungDiagram.ofPartition_toPartition, YoungDiagram.rowLen_ofRowLensFin]
   right_inv μ := by
     apply Subtype.ext; apply Nat.Partition.ext; dsimp only
-    have hcol : (YoungDiagram.ofPartition μ.1).colLen 0 ≤ k := by
-      rw [YoungDiagram.colLen_zero_ofPartition]; exact μ.2.1
+    have hcol : (YoungDiagram.ofPartition μ.val).colLen 0 ≤ k := by
+      rw [YoungDiagram.colLen_zero_ofPartition]; exact μ.property.1
     rw [YoungDiagram.toPartition_parts,
-      YoungDiagram.ofRowLensFin_rowLen (YoungDiagram.ofPartition μ.1) hcol,
+      YoungDiagram.ofRowLensFin_rowLen (YoungDiagram.ofPartition μ.val) hcol,
       YoungDiagram.rowLens_ofPartition_eq_sort_parts, Multiset.sort_eq]
 
 /-- Forward evaluation of `rectPartitionsEquivPartition` on parts. -/
 @[simp]
 theorem rectPartitionsEquivPartition_apply_parts (k l j : ℕ) (lam : rectPartitions k l j) :
-    (rectPartitionsEquivPartition k l j lam).1.parts =
+    (rectPartitionsEquivPartition k l j lam).val.parts =
       ↑((List.ofFn (lam : Fin k → ℕ)).filter (· != 0)) := by
   dsimp [rectPartitionsEquivPartition]
   rw [YoungDiagram.toPartition_parts, rowLens_ofRowLensFin_eq_filter]
@@ -337,9 +338,9 @@ theorem rectPartitionsEquivPartition_apply_parts (k l j : ℕ) (lam : rectPartit
 theorem rectPartitionsEquivPartition_symm_apply_coe (k l j : ℕ)
     (μ : {μ : Nat.Partition j // μ.parts.card ≤ k ∧ ∀ x ∈ μ.parts, x ≤ l}) (i : Fin k) :
     ((rectPartitionsEquivPartition k l j).symm μ : Fin k → ℕ) i =
-      (μ.1.parts.sort (· ≥ ·)).getD (i : ℕ) 0 := by
+      (μ.val.parts.sort (· ≥ ·)).getD (i : ℕ) 0 := by
   dsimp [rectPartitionsEquivPartition]
-  exact YoungDiagram.rowLen_ofPartition μ.1 i
+  exact YoungDiagram.rowLen_ofPartition μ.val i
 
 /-- Cardinality equality between `rectPartitions k l j` and bounded integer partitions of `j`. -/
 theorem card_rectPartitions_eq_card_partition (k l j : ℕ) :
@@ -394,10 +395,11 @@ theorem IsTwoStrictRectPartition.complement {k l j : ℕ} {lam : Fin k → ℕ}
 private def complementFinsetEquiv {k l : ℕ} {S T : Finset (Fin k → ℕ)}
     (h1 : ∀ f ∈ S, (fun i ↦ l - f (Fin.rev i)) ∈ T ∧ ∀ i, f i ≤ l)
     (h2 : ∀ g ∈ T, (fun i ↦ l - g (Fin.rev i)) ∈ S ∧ ∀ i, g i ≤ l) : S ≃ T where
-  toFun f := ⟨fun i ↦ l - f.1 (Fin.rev i), (h1 f.1 f.2).1⟩
-  invFun g := ⟨fun i ↦ l - g.1 (Fin.rev i), (h2 g.1 g.2).1⟩
-  left_inv f := Subtype.ext <| funext fun _ ↦ by simp [Nat.sub_sub_self ((h1 f.1 f.2).2 _)]
-  right_inv g := Subtype.ext <| funext fun _ ↦ by simp [Nat.sub_sub_self ((h2 g.1 g.2).2 _)]
+  toFun f := ⟨fun i ↦ l - f.val (Fin.rev i), (h1 f.val f.property).1⟩
+  invFun g := ⟨fun i ↦ l - g.val (Fin.rev i), (h2 g.val g.property).1⟩
+  left_inv f := Subtype.ext <| funext fun _ ↦ by simp [Nat.sub_sub_self ((h1 f.val f.property).2 _)]
+  right_inv g :=
+    Subtype.ext <| funext fun _ ↦ by simp [Nat.sub_sub_self ((h2 g.val g.property).2 _)]
 
 /-- Box-complement bijection `rectPartitions k l j ≃ rectPartitions k l (k * l - j)` for
 `j ≤ k * l`, sending `lam i ↦ l - lam (Fin.rev i)`. -/
@@ -578,9 +580,9 @@ private theorem sub_staircase_le_bound {k l s : ℕ} {f : Fin k → ℕ}
 private def shiftFinsetEquiv {k : ℕ} {S T : Finset (Fin k → ℕ)} (c : Fin k → ℕ)
     (hsub : ∀ f ∈ S, (fun i ↦ f i - c i) ∈ T ∧ ∀ i, c i ≤ f i)
     (hadd : ∀ g ∈ T, (fun i ↦ g i + c i) ∈ S) : S ≃ T where
-  toFun f := ⟨fun i ↦ f.1 i - c i, (hsub f.1 f.2).1⟩
-  invFun g := ⟨fun i ↦ g.1 i + c i, hadd g.1 g.2⟩
-  left_inv f := Subtype.ext <| funext fun i ↦ Nat.sub_add_cancel ((hsub f.1 f.2).2 i)
+  toFun f := ⟨fun i ↦ f.val i - c i, (hsub f.val f.property).1⟩
+  invFun g := ⟨fun i ↦ g.val i + c i, hadd g.val g.property⟩
+  left_inv f := Subtype.ext <| funext fun i ↦ Nat.sub_add_cancel ((hsub f.val f.property).2 i)
   right_inv _ := Subtype.ext <| funext fun _ ↦ Nat.add_sub_cancel _ _
 
 /-- Staircase-shift bijection `strictRectPartitions k l j ≃ rectPartitions k (l - (k - 1))
@@ -592,7 +594,8 @@ def strictRectPartitionsEquiv {k l j : ℕ} (hk : k - 1 ≤ l) (hj : k * (k - 1)
       let h := mem_strictRectPartitions_iff.mp hlam
       have hanti : Antitone fun i : Fin k ↦ lam i - (k - 1 - (i : ℕ)) := fun i₁ i₂ hij ↦ by
         dsimp only; have := (isStrictRectPartition_iff_add_sub_le.mp h).1 hij
-        have := h.sub_le i₁; have := h.sub_le i₂; have : (i₁ : ℕ) ≤ i₂ := hij; have := i₂.2; omega
+        have := h.sub_le i₁; have := h.sub_le i₂; have : (i₁ : ℕ) ≤ i₂ := hij; have :=
+          i₂.isLt; omega
       ⟨mem_rectPartitions_iff.mpr ⟨hanti,
         fun i ↦ by simpa using sub_staircase_le_bound (s := 1) (by simpa using hanti) h.2.1 i,
         by simpa using (sum_sub_staircase (s := 1) (fun i ↦ by simpa using h.sub_le i) h.2.2)⟩,
@@ -601,8 +604,8 @@ def strictRectPartitionsEquiv {k l j : ℕ} (hk : k - 1 ≤ l) (hj : k * (k - 1)
       let h := mem_rectPartitions_iff.mp hmu
       mem_strictRectPartitions_iff.mpr
         ⟨fun i₁ i₂ hij ↦ by
-          dsimp only; have := h.1 hij.le; have : (i₁ : ℕ) < i₂ := hij; have := i₂.2; omega,
-         fun i ↦ by dsimp only; have := h.2.1 i; have := i.2; omega,
+          dsimp only; have := h.1 hij.le; have : (i₁ : ℕ) < i₂ := hij; have := i₂.isLt; omega,
+         fun i ↦ by dsimp only; have := h.2.1 i; have := i.isLt; omega,
          by rw [Finset.sum_add_distrib, h.2.2, sum_staircase]; exact Nat.sub_add_cancel hj⟩)
 
 /-- Forward evaluation of `strictRectPartitionsEquiv`. -/
@@ -650,7 +653,7 @@ def twoStrictRectPartitionsToStrictEquiv {k l j : ℕ} (hk : k - 1 ≤ l)
       have hst : StrictAnti fun i : Fin k ↦ lam i - (k - 1 - (i : ℕ)) := fun i₁ i₂ hij ↦ by
         dsimp only; have := (isTwoStrictRectPartition_iff_add_two_mul_sub_le.mp h).1 hij.le
         have := h.isStrictRectPartition.sub_le i₁; have := h.isStrictRectPartition.sub_le i₂
-        have : (i₁ : ℕ) < i₂ := hij; have := i₂.2; omega
+        have : (i₁ : ℕ) < i₂ := hij; have := i₂.isLt; omega
       ⟨mem_strictRectPartitions_iff.mpr ⟨hst,
         fun i ↦ by
           simpa using sub_staircase_le_bound (s := 1) (by simpa using hst.antitone) h.2.1 i,
@@ -662,8 +665,8 @@ def twoStrictRectPartitionsToStrictEquiv {k l j : ℕ} (hk : k - 1 ≤ l)
       mem_twoStrictRectPartitions_iff.mpr
         ⟨fun i₁ i₂ hij ↦ by
           dsimp only; have := (isStrictRectPartition_iff_add_sub_le.mp h).1 hij.le
-          have : (i₁ : ℕ) < i₂ := hij; have := i₂.2; omega,
-         fun i ↦ by dsimp only; have := h.2.1 i; have := i.2; omega,
+          have : (i₁ : ℕ) < i₂ := hij; have := i₂.isLt; omega,
+         fun i ↦ by dsimp only; have := h.2.1 i; have := i.isLt; omega,
          by rw [Finset.sum_add_distrib, h.2.2, sum_staircase]; exact Nat.sub_add_cancel hj⟩)
 
 /-- Forward evaluation of `twoStrictRectPartitionsToStrictEquiv`. -/
@@ -714,7 +717,7 @@ def twoStrictRectPartitionsToRectEquiv {k l j : ℕ} (hk : 2 * (k - 1) ≤ l)
       have hanti : Antitone fun i : Fin k ↦ lam i - 2 * (k - 1 - (i : ℕ)) := fun i₁ i₂ hij ↦ by
         dsimp only; have := (isTwoStrictRectPartition_iff_add_two_mul_sub_le.mp h).1 hij
         have := h.two_mul_sub_le i₁; have := h.two_mul_sub_le i₂
-        have : (i₁ : ℕ) ≤ i₂ := hij; have := i₂.2; omega
+        have : (i₁ : ℕ) ≤ i₂ := hij; have := i₂.isLt; omega
       have hmul : 2 * (k * (k - 1) / 2) = k * (k - 1) := by
         have hsum := sum_two_mul_staircase k; rwa [← Finset.mul_sum, sum_staircase] at hsum
       ⟨mem_rectPartitions_iff.mpr ⟨hanti, fun i ↦ sub_staircase_le_bound hanti h.2.1 i,
@@ -724,8 +727,8 @@ def twoStrictRectPartitionsToRectEquiv {k l j : ℕ} (hk : 2 * (k - 1) ≤ l)
       let h := mem_rectPartitions_iff.mp hmu
       mem_twoStrictRectPartitions_iff.mpr
         ⟨fun i₁ i₂ hij ↦ by
-          dsimp only; have := h.1 hij.le; have : (i₁ : ℕ) < i₂ := hij; have := i₂.2; omega,
-         fun i ↦ by dsimp only; have := h.2.1 i; have := i.2; omega,
+          dsimp only; have := h.1 hij.le; have : (i₁ : ℕ) < i₂ := hij; have := i₂.isLt; omega,
+         fun i ↦ by dsimp only; have := h.2.1 i; have := i.isLt; omega,
          by rw [Finset.sum_add_distrib, h.2.2, sum_two_mul_staircase]; exact Nat.sub_add_cancel hj⟩)
 
 /-- Forward evaluation of `twoStrictRectPartitionsToRectEquiv`. -/

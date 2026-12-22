@@ -1,13 +1,13 @@
 module
 
-public import CslibFrontier.Foundations.BooleanAnalysis.Bernoulli
 public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Probability.Independence.Basic
 
-import CslibFrontier.Foundations.Combinatorics.BinomialTail
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -19,7 +19,7 @@ import Mathlib.Tactic.Ring
 
 Formalizes Bernstein's exponential tail inequality for sums of independent and identically
 distributed Bernoulli random variables under standard Lean axioms. Both exact binomial-sum /
-Boolean-cube formulations (via `Cslib.BitString.bernoulliAverage` and uniform coordinate sampling)
+Boolean-cube formulations (via `bernoulliAverage` and uniform coordinate sampling)
 and the general measure-theoretic statement for `ProbabilityTheory.iIndepFun` Bernoulli families
 are established.
 
@@ -32,7 +32,7 @@ are established.
 * `PaperLib.Probability.sum_choose_bernstein_abs`: two-sided binomial Bernstein bound with
   prefactor `2`.
 * `PaperLib.Probability.bernoulliAverage_abs_weight_sub_gt_le`: two-sided Bernstein inequality for
-  the Hamming weight under the product Bernoulli distribution `Cslib.BitString.bernoulliAverage`.
+  the Hamming weight under the product Bernoulli distribution `bernoulliAverage`.
 * `PaperLib.Probability.card_sample_abs_weight_sub_gt_le`: two-sided Bernstein inequality for
   uniform coordinate sampling with replacement from a fixed Boolean string.
 * `PaperLib.Probability.iIndepFun_bernoulli_abs_sum_sub_gt_le`: general measure-theoretic
@@ -51,6 +51,96 @@ public section
 
 open Finset Real MeasureTheory ProbabilityTheory
 open scoped BigOperators ENNReal
+
+/-- Hamming weight (number of `true` coordinates) of a Boolean vector `x : ι → Bool`. -/
+def boolWeight {ι : Type*} [Fintype ι] (x : ι → Bool) : ℕ :=
+  #(univ.filter fun i : ι ↦ x i = true)
+
+/-- Product Bernoulli weight of `x : ι → Bool` with parameter `q : ℝ`. -/
+def bernoulliWeight {ι : Type*} [Fintype ι] (q : ℝ) (x : ι → Bool) : ℝ :=
+  ∏ i : ι, if x i then q else 1 - q
+
+/-- Expectation of `f : (ι → Bool) → ℝ` under the product Bernoulli distribution of parameter `q`.
+-/
+def bernoulliAverage {ι : Type*} [Fintype ι] [DecidableEq ι] (q : ℝ) (f : (ι → Bool) → ℝ) : ℝ :=
+  ∑ x : ι → Bool, bernoulliWeight q x * f x
+
+private lemma bernoulliWeight_eq_pow_mul_pow {ι : Type*} [Fintype ι] (q : ℝ) (x : ι → Bool) :
+    bernoulliWeight q x = q ^ boolWeight x * (1 - q) ^ (Fintype.card ι - boolWeight x) := by
+  classical
+  simp only [bernoulliWeight, prod_ite, prod_const]
+  have hfalse : #(univ.filter fun i : ι ↦ ¬x i = true) = Fintype.card ι - boolWeight x := by
+    have hp := card_filter_add_card_filter_not (s := (univ : Finset ι)) (fun i : ι ↦ x i = true)
+    simp only [card_univ] at hp
+    change boolWeight x + _ = Fintype.card ι at hp
+    omega
+  rw [hfalse]
+  rfl
+
+private lemma bernoulliAverage_comp_weight {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (q : ℝ) (g : ℕ → ℝ) :
+    bernoulliAverage q (fun x : ι → Bool ↦ g (boolWeight x)) =
+      ∑ k ∈ range (Fintype.card ι + 1),
+        ((Fintype.card ι).choose k : ℝ) * q ^ k * (1 - q) ^ (Fintype.card ι - k) * g k := by
+  classical
+  unfold bernoulliAverage
+  have hpart : (univ : Finset (ι → Bool)) =
+      (range (Fintype.card ι + 1)).biUnion fun k ↦
+        univ.filter fun x : ι → Bool ↦ boolWeight x = k := by
+    ext x
+    simp only [mem_univ, mem_biUnion, mem_range, mem_filter, true_and, true_iff]
+    refine ⟨boolWeight x, Nat.lt_succ_of_le ?_, rfl⟩
+    simpa [boolWeight] using card_filter_le (univ : Finset ι) (fun i ↦ x i = true)
+  rw [hpart, sum_biUnion]
+  · refine sum_congr rfl fun k _ ↦ ?_
+    have hconst : ∀ x ∈ univ.filter (fun x : ι → Bool ↦ boolWeight x = k),
+        bernoulliWeight q x * g (boolWeight x) =
+          q ^ k * (1 - q) ^ (Fintype.card ι - k) * g k := fun x hx ↦ by
+      have hwx : boolWeight x = k := (mem_filter.mp hx).2
+      rw [bernoulliWeight_eq_pow_mul_pow, hwx]
+    rw [sum_congr rfl hconst, sum_const, nsmul_eq_mul]
+    have hcard : #(univ.filter fun x : ι → Bool ↦ boolWeight x = k) =
+        (Fintype.card ι).choose k := by
+      rw [← card_univ, ← card_powersetCard]
+      refine card_bij (fun x _ ↦ univ.filter fun i : ι ↦ x i = true) ?_ ?_ ?_
+      · intro x hx
+        exact mem_powersetCard.mpr ⟨subset_univ _, (mem_filter.mp hx).2⟩
+      · intro x₁ _ x₂ _ hEq
+        funext i
+        have hi : i ∈ univ.filter (fun j : ι ↦ x₁ j = true) ↔
+            i ∈ univ.filter (fun j : ι ↦ x₂ j = true) := by rw [hEq]
+        simp only [mem_filter, mem_univ, true_and] at hi
+        cases h1 : x₁ i <;> cases h2 : x₂ i <;> simp [h1, h2] at hi ⊢
+      · intro S hS
+        have hfilt : (univ.filter fun i : ι ↦ decide (i ∈ S) = true) = S := by
+          ext i
+          rw [mem_filter]
+          exact ⟨fun ⟨_, h⟩ ↦ of_decide_eq_true h, fun h ↦ ⟨mem_univ _, decide_eq_true h⟩⟩
+        refine ⟨fun i ↦ decide (i ∈ S), ?_, hfilt⟩
+        exact mem_filter.mpr ⟨mem_univ _, by
+          rw [boolWeight, hfilt]
+          exact (mem_powersetCard.mp hS).2⟩
+    rw [hcard]; ring
+  · intro k₁ _ k₂ _ hne
+    exact disjoint_left.mpr fun x hx₁ hx₂ ↦
+      hne ((mem_filter.mp hx₁).2.symm.trans (mem_filter.mp hx₂).2)
+
+private lemma sum_choose_mul_pow_mul_exp (m : ℕ) (q s : ℝ) :
+    ∑ k ∈ range (m + 1),
+        (m.choose k : ℝ) * q ^ k * (1 - q) ^ (m - k) * exp (s * ((k : ℝ) - m * q)) =
+      ((1 - q) * exp (-s * q) + q * exp (s * (1 - q))) ^ m := by
+  rw [add_comm ((1 - q) * exp (-s * q)), add_pow]
+  refine sum_congr rfl fun k hk ↦ ?_
+  have hkm : k ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hk)
+  rw [mul_pow, mul_pow, ← exp_natCast_mul, ← exp_natCast_mul]
+  have hexp : exp ((k : ℝ) * (s * (1 - q))) * exp (((m - k : ℕ) : ℝ) * (-s * q)) =
+      exp (s * ((k : ℝ) - m * q)) := by
+    rw [← exp_add, Nat.cast_sub hkm]
+    congr 1; ring
+  calc (m.choose k : ℝ) * q ^ k * (1 - q) ^ (m - k) * exp (s * ((k : ℝ) - m * q))
+      = (q ^ k * exp ((k : ℝ) * (s * (1 - q)))) *
+          ((1 - q) ^ (m - k) * exp (((m - k : ℕ) : ℝ) * (-s * q))) * (m.choose k : ℝ) := by
+        rw [← hexp]; ring
 
 namespace PaperLib
 
@@ -310,7 +400,7 @@ theorem sum_choose_bernstein_upper (m : ℕ) {q θ : ℝ} (hq0 : 0 ≤ q) (hq1 :
     have hmgf : ∑ k ∈ range (m + 1),
         (m.choose k : ℝ) * q ^ k * (1 - q) ^ (m - k) * exp (s * ((k : ℝ) - m * q)) ≤
         exp (v * s ^ 2 / (2 * (1 - s / 3))) := by
-      rw [Cslib.sum_choose_mul_pow_mul_exp]
+      rw [sum_choose_mul_pow_mul_exp]
       have hbase_nn : 0 ≤ (1 - q) * exp (-s * q) + q * exp (s * (1 - q)) :=
         add_nonneg (mul_nonneg (sub_nonneg.mpr hq1) (exp_pos _).le)
           (mul_nonneg hq0 (exp_pos _).le)
@@ -318,7 +408,7 @@ theorem sum_choose_bernstein_upper (m : ℕ) {q θ : ℝ} (hq0 : 0 ≤ q) (hq1 :
           ≤ (exp (q * (1 - q) * s ^ 2 / (2 * (1 - s / 3)))) ^ m :=
             pow_le_pow_left₀ hbase_nn (bernoulli_mgf_le hq0 hq1 hs_pos.le hs3) m
         _ = exp (v * s ^ 2 / (2 * (1 - s / 3))) := by
-            rw [← exp_nat_mul]
+            rw [← exp_natCast_mul]
             congr 1
             simp only [v]
             ring
@@ -421,29 +511,29 @@ theorem sum_choose_bernstein_abs (m : ℕ) {q θ : ℝ} (hq0 : 0 ≤ q) (hq1 : q
     _ = 2 * exp (-θ ^ 2 / (2 * m * q * (1 - q) + 2 * θ / 3)) := by ring
 
 /-- **Bernstein's inequality on the product-Bernoulli Boolean cube**: under the `q`-biased product
-distribution `Cslib.BitString.bernoulliAverage q` over `ι → Bool` (`m = Fintype.card ι`), the
+distribution `bernoulliAverage q` over `ι → Bool` (`m = Fintype.card ι`), the
 probability that the Hamming weight deviates from `m * q` by more than `θ > 0` is at most
 `2 * exp (-θ² / (2 * m * q * (1 - q) + 2 * θ / 3))`. -/
 theorem bernoulliAverage_abs_weight_sub_gt_le {ι : Type*} [Fintype ι] [DecidableEq ι]
     {q θ : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hθ : 0 < θ)
     [inst : DecidablePred fun x : ι → Bool ↦
-      θ < |(Cslib.BitString.weight x : ℝ) - Fintype.card ι * q|] :
-    Cslib.BitString.bernoulliAverage q
+      θ < |(boolWeight x : ℝ) - Fintype.card ι * q|] :
+    bernoulliAverage q
       (fun x : ι → Bool ↦
-        if θ < |(Cslib.BitString.weight x : ℝ) - Fintype.card ι * q| then (1 : ℝ) else 0) ≤
+        if θ < |(boolWeight x : ℝ) - Fintype.card ι * q| then (1 : ℝ) else 0) ≤
       2 * exp (-θ ^ 2 / (2 * Fintype.card ι * q * (1 - q) + 2 * θ / 3)) := by
   let decK : DecidablePred (fun k : ℕ ↦ θ < |(k : ℝ) - Fintype.card ι * q|) :=
     fun _ ↦ Classical.propDecidable _
-  have hcon : Cslib.BitString.bernoulliAverage q
+  have hcon : bernoulliAverage q
       (fun x : ι → Bool ↦
-        @ite ℝ (θ < |(Cslib.BitString.weight x : ℝ) - Fintype.card ι * q|) (inst x) 1 0) =
-      Cslib.BitString.bernoulliAverage q
+        @ite ℝ (θ < |(boolWeight x : ℝ) - Fintype.card ι * q|) (inst x) 1 0) =
+      bernoulliAverage q
         (fun x : ι → Bool ↦
-          @ite ℝ (θ < |(Cslib.BitString.weight x : ℝ) - Fintype.card ι * q|)
-            (decK (Cslib.BitString.weight x)) 1 0) :=
+          @ite ℝ (θ < |(boolWeight x : ℝ) - Fintype.card ι * q|)
+            (decK (boolWeight x)) 1 0) :=
     sum_congr rfl fun x _ ↦ by
-      by_cases h : θ < |(Cslib.BitString.weight x : ℝ) - Fintype.card ι * q| <;> simp [h]
-  have hcomp := Cslib.BitString.bernoulliAverage_comp_weight (ι := ι) q
+      by_cases h : θ < |(boolWeight x : ℝ) - Fintype.card ι * q| <;> simp [h]
+  have hcomp := bernoulliAverage_comp_weight (ι := ι) q
     (fun k ↦ @ite ℝ (θ < |(k : ℝ) - Fintype.card ι * q|) (decK k) 1 0)
   have hsf : (∑ k ∈ range (Fintype.card ι + 1),
       ((Fintype.card ι).choose k : ℝ) * q ^ k * (1 - q) ^ (Fintype.card ι - k) *
@@ -454,10 +544,10 @@ theorem bernoulliAverage_abs_weight_sub_gt_le {ι : Type*} [Fintype ι] [Decidab
     rw [sum_filter]
     refine sum_congr rfl fun k _ ↦ ?_
     by_cases h : θ < |(k : ℝ) - Fintype.card ι * q| <;> simp [h]
-  have hRHS : Cslib.BitString.bernoulliAverage q
+  have hRHS : bernoulliAverage q
       (fun x : ι → Bool ↦
-        @ite ℝ (θ < |(Cslib.BitString.weight x : ℝ) - Fintype.card ι * q|)
-          (decK (Cslib.BitString.weight x)) 1 0) ≤
+        @ite ℝ (θ < |(boolWeight x : ℝ) - Fintype.card ι * q|)
+          (decK (boolWeight x)) 1 0) ≤
       2 * exp (-θ ^ 2 / (2 * Fintype.card ι * q * (1 - q) + 2 * θ / 3)) := by
     refine (le_of_eq (hcomp.trans hsf)).trans ?_
     refine (le_of_eq (by refine sum_congr ?_ fun _ _ ↦ rfl; ext k; simp)).trans
@@ -471,19 +561,19 @@ weight concentrating around `m * q`. -/
 theorem card_sample_abs_weight_sub_gt_le {α : Type*} [Fintype α] [Nonempty α]
     (a : α → Bool) (m : ℕ) {θ : ℝ} (hθ : 0 < θ) :
     (#(univ.filter (fun I : Fin m → α ↦
-      θ < |(Cslib.BitString.weight (fun j : Fin m ↦ a (I j)) : ℝ) -
-        m * ((Cslib.BitString.weight a : ℝ) / Fintype.card α)|)) : ℝ) /
+      θ < |(boolWeight (fun j : Fin m ↦ a (I j)) : ℝ) -
+        m * ((boolWeight a : ℝ) / Fintype.card α)|)) : ℝ) /
       (Fintype.card α : ℝ) ^ m ≤
       2 * exp (-θ ^ 2 /
-        (2 * m * ((Cslib.BitString.weight a : ℝ) / Fintype.card α) *
-          (1 - (Cslib.BitString.weight a : ℝ) / Fintype.card α) + 2 * θ / 3)) := by
+        (2 * m * ((boolWeight a : ℝ) / Fintype.card α) *
+          (1 - (boolWeight a : ℝ) / Fintype.card α) + 2 * θ / 3)) := by
   classical
   set n : ℕ := Fintype.card α
   have hn_pos : 0 < n := Fintype.card_pos
   have hn_pos_r : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn_pos
-  set w : ℕ := Cslib.BitString.weight a
+  set w : ℕ := boolWeight a
   have hwn : w ≤ n := by
-    simpa [w, n, Cslib.BitString.weight] using
+    simpa [w, n, boolWeight] using
       (card_filter_le (univ : Finset α) (fun i ↦ a i = true))
   set q : ℝ := (w : ℝ) / (n : ℝ)
   have hq0 : 0 ≤ q := div_nonneg (Nat.cast_nonneg w) hn_pos_r.le
@@ -491,7 +581,7 @@ theorem card_sample_abs_weight_sub_gt_le {α : Type*} [Fintype α] [Nonempty α]
   -- Partition `Fin m → α` according to the induced Boolean pattern `j ↦ a (I j)`.
   have hcount : ∀ x : Fin m → Bool,
       (#(univ.filter (fun I : Fin m → α ↦ (fun j ↦ a (I j)) = x)) : ℝ) =
-        (w : ℝ) ^ Cslib.BitString.weight x * (n - w : ℝ) ^ (m - Cslib.BitString.weight x) := by
+        (w : ℝ) ^ boolWeight x * (n - w : ℝ) ^ (m - boolWeight x) := by
     intro x
     have hset : univ.filter (fun I : Fin m → α ↦ (fun j ↦ a (I j)) = x) =
         Fintype.piFinset (fun j : Fin m ↦ univ.filter (fun i : α ↦ a i = x j)) := by
@@ -509,29 +599,29 @@ theorem card_sample_abs_weight_sub_gt_le {α : Type*} [Fintype α] [Nonempty α]
         have hfalse : #(univ.filter (fun i : α ↦ a i = false)) = n - w := by
           change _ + w = n at hpart; omega
         simp [hfalse, Nat.cast_sub hwn]
-      · simp [w, Cslib.BitString.weight]
+      · simp [w, boolWeight]
     simp_rw [hfactor]
     rw [prod_ite, prod_const, prod_const]
-    have htrue : #(univ.filter (fun j : Fin m ↦ x j = true)) = Cslib.BitString.weight x := rfl
-    have hfalse : #(univ.filter (fun j : Fin m ↦ ¬x j = true)) = m - Cslib.BitString.weight x := by
+    have htrue : #(univ.filter (fun j : Fin m ↦ x j = true)) = boolWeight x := rfl
+    have hfalse : #(univ.filter (fun j : Fin m ↦ ¬x j = true)) = m - boolWeight x := by
       have hp := card_filter_add_card_filter_not (s := (univ : Finset (Fin m)))
         (fun j : Fin m ↦ x j = true)
       simp only [card_univ, Fintype.card_fin] at hp
       omega
     rw [htrue, hfalse]
   have heq : (#(univ.filter (fun I : Fin m → α ↦
-      θ < |(Cslib.BitString.weight (fun j : Fin m ↦ a (I j)) : ℝ) - m * q|)) : ℝ) /
+      θ < |(boolWeight (fun j : Fin m ↦ a (I j)) : ℝ) - m * q|)) : ℝ) /
       (n : ℝ) ^ m =
-      Cslib.BitString.bernoulliAverage q
+      bernoulliAverage q
         (fun x : Fin m → Bool ↦
-          if θ < |(Cslib.BitString.weight x : ℝ) - Fintype.card (Fin m) * q| then 1 else 0) := by
-    simp only [Fintype.card_fin, Cslib.BitString.bernoulliAverage, mul_ite, mul_one, mul_zero,
+          if θ < |(boolWeight x : ℝ) - Fintype.card (Fin m) * q| then 1 else 0) := by
+    simp only [Fintype.card_fin, bernoulliAverage, mul_ite, mul_one, mul_zero,
       ← sum_filter]
     rw [div_eq_iff (pow_ne_zero m hn_pos_r.ne'), sum_mul]
     have hfiber : #(univ.filter (fun I : Fin m → α ↦
-        θ < |(Cslib.BitString.weight (fun j : Fin m ↦ a (I j)) : ℝ) - m * q|)) =
+        θ < |(boolWeight (fun j : Fin m ↦ a (I j)) : ℝ) - m * q|)) =
         ∑ x ∈ univ.filter (fun x : Fin m → Bool ↦
-          θ < |(Cslib.BitString.weight x : ℝ) - m * q|),
+          θ < |(boolWeight x : ℝ) - m * q|),
           #(univ.filter (fun I : Fin m → α ↦ (fun j ↦ a (I j)) = x)) := by
       rw [← card_biUnion]
       · congr 1
@@ -543,17 +633,17 @@ theorem card_sample_abs_weight_sub_gt_le {α : Type*} [Fintype α] [Nonempty α]
           exact hxy (hIx.symm.trans hIy)
     rw [hfiber, Nat.cast_sum]
     refine sum_congr rfl fun x _ ↦ ?_
-    rw [hcount x, Cslib.BitString.bernoulliWeight_eq_pow_mul_pow]
+    rw [hcount x, bernoulliWeight_eq_pow_mul_pow]
     simp only [Fintype.card_fin]
-    have hwx : Cslib.BitString.weight x ≤ m := by
-      simpa [Cslib.BitString.weight] using
+    have hwx : boolWeight x ≤ m := by
+      simpa [boolWeight] using
         (card_filter_le (univ : Finset (Fin m)) (fun j ↦ x j = true))
     have h1q : 1 - q = (n - w : ℝ) / (n : ℝ) := by
       simp only [q]
       field_simp
     rw [h1q, div_pow, div_pow]
     have hpow : (n : ℝ) ^ m =
-        (n : ℝ) ^ Cslib.BitString.weight x * (n : ℝ) ^ (m - Cslib.BitString.weight x) := by
+        (n : ℝ) ^ boolWeight x * (n : ℝ) ^ (m - boolWeight x) := by
       rw [← pow_add, Nat.add_sub_of_le hwx]
     rw [hpow]
     field_simp
@@ -598,7 +688,7 @@ theorem iIndepFun_bernoulli_abs_sum_sub_gt_le {Ω : Type*} [MeasurableSpace Ω]
   let atom : (Fin m → Bool) → Set Ω :=
     fun x ↦ ⋂ i : Fin m, {ω | X i ω = if x i then (1 : ℝ) else 0}
   have hatom_meas : ∀ x : Fin m → Bool,
-      P (atom x) = ENNReal.ofReal (Cslib.BitString.bernoulliWeight q x) := by
+      P (atom x) = ENNReal.ofReal (bernoulliWeight q x) := by
     intro x
     have hset : atom x = ⋂ i ∈ (univ : Finset (Fin m)),
         X i ⁻¹' {if x i then (1 : ℝ) else 0} := by
@@ -620,7 +710,7 @@ theorem iIndepFun_bernoulli_abs_sum_sub_gt_le {Ω : Type*} [MeasurableSpace Ω]
       · exact sub_nonneg.mpr hq1
   -- Step 3: Cover the tail event by the bad null set together with the tail Boolean atoms.
   let tail : Finset (Fin m → Bool) :=
-    univ.filter (fun x ↦ θ < |(Cslib.BitString.weight x : ℝ) - m * q|)
+    univ.filter (fun x ↦ θ < |(boolWeight x : ℝ) - m * q|)
   have hcover : {ω | θ < |(∑ i : Fin m, X i ω) - m * q|} ⊆
       (⋃ i : Fin m, {ω | X i ω ≠ 1 ∧ X i ω ≠ 0}) ∪ ⋃ x ∈ tail, atom x := by
     intro ω hω
@@ -637,18 +727,18 @@ theorem iIndepFun_bernoulli_abs_sum_sub_gt_le {Ω : Type*} [MeasurableSpace Ω]
         rcases hbad' i with hi1 | hi0
         · simp [x, hi1]
         · simp [x, hi0]
-      have hsum_eq : ∑ i : Fin m, X i ω = (Cslib.BitString.weight x : ℝ) := by
+      have hsum_eq : ∑ i : Fin m, X i ω = (boolWeight x : ℝ) := by
         have hpt : ∀ i : Fin m, X i ω = if x i then (1 : ℝ) else 0 := by
           simpa [atom] using hx_atom
         simp_rw [hpt]
-        simp [Cslib.BitString.weight]
+        simp [boolWeight]
       have hx_tail : x ∈ tail := by
         simp only [tail, mem_filter, mem_univ, true_and]
         rw [← hsum_eq]
         exact hω
       exact Set.mem_biUnion hx_tail hx_atom
   have hle_enn : P {ω | θ < |(∑ i : Fin m, X i ω) - m * q|} ≤
-      ENNReal.ofReal (∑ x ∈ tail, Cslib.BitString.bernoulliWeight q x) := by
+      ENNReal.ofReal (∑ x ∈ tail, bernoulliWeight q x) := by
     calc P {ω | θ < |(∑ i : Fin m, X i ω) - m * q|}
         ≤ P ((⋃ i : Fin m, {ω | X i ω ≠ 1 ∧ X i ω ≠ 0}) ∪ ⋃ x ∈ tail, atom x) :=
           measure_mono hcover
@@ -656,28 +746,28 @@ theorem iIndepFun_bernoulli_abs_sum_sub_gt_le {Ω : Type*} [MeasurableSpace Ω]
           measure_union_le _ _
       _ = P (⋃ x ∈ tail, atom x) := by rw [hbad_zero, zero_add]
       _ ≤ ∑ x ∈ tail, P (atom x) := measure_biUnion_finset_le tail atom
-      _ = ∑ x ∈ tail, ENNReal.ofReal (Cslib.BitString.bernoulliWeight q x) :=
+      _ = ∑ x ∈ tail, ENNReal.ofReal (bernoulliWeight q x) :=
           sum_congr rfl fun x _ ↦ hatom_meas x
-      _ = ENNReal.ofReal (∑ x ∈ tail, Cslib.BitString.bernoulliWeight q x) := by
+      _ = ENNReal.ofReal (∑ x ∈ tail, bernoulliWeight q x) := by
           rw [ENNReal.ofReal_sum_of_nonneg]
           intro x _
           refine prod_nonneg fun i _ ↦ ?_
           split_ifs
           · exact hq0
           · exact sub_nonneg.mpr hq1
-  have hsum_nn : 0 ≤ ∑ x ∈ tail, Cslib.BitString.bernoulliWeight q x :=
+  have hsum_nn : 0 ≤ ∑ x ∈ tail, bernoulliWeight q x :=
     sum_nonneg fun x _ ↦ prod_nonneg fun i _ ↦ by
       split_ifs
       · exact hq0
       · exact sub_nonneg.mpr hq1
   calc (P {ω | θ < |(∑ i : Fin m, X i ω) - m * q|}).toReal
-      ≤ (ENNReal.ofReal (∑ x ∈ tail, Cslib.BitString.bernoulliWeight q x)).toReal :=
+      ≤ (ENNReal.ofReal (∑ x ∈ tail, bernoulliWeight q x)).toReal :=
         ENNReal.toReal_mono ENNReal.ofReal_ne_top hle_enn
-    _ = ∑ x ∈ tail, Cslib.BitString.bernoulliWeight q x := ENNReal.toReal_ofReal hsum_nn
-    _ = Cslib.BitString.bernoulliAverage q
+    _ = ∑ x ∈ tail, bernoulliWeight q x := ENNReal.toReal_ofReal hsum_nn
+    _ = bernoulliAverage q
           (fun x : Fin m → Bool ↦
-            if θ < |(Cslib.BitString.weight x : ℝ) - Fintype.card (Fin m) * q| then 1 else 0) := by
-        simp [Cslib.BitString.bernoulliAverage, tail, mul_ite, ← sum_filter]
+            if θ < |(boolWeight x : ℝ) - Fintype.card (Fin m) * q| then 1 else 0) := by
+        simp [bernoulliAverage, tail, mul_ite, ← sum_filter]
     _ ≤ 2 * exp (-θ ^ 2 / (2 * m * q * (1 - q) + 2 * θ / 3)) := by
         refine (bernoulliAverage_abs_weight_sub_gt_le (ι := Fin m) hq0 hq1 hθ).trans (le_of_eq ?_)
         rw [Fintype.card_fin]

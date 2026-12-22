@@ -50,6 +50,12 @@ Extends `PaperLib.Combinatorics.RecursiveTree.RootFiber` with:
   `OrderedTree.lowerPart_graftTubing_of_mem_left`,
   `OrderedTree.upperPart_graftTubing_of_mem_right`,
   `OrderedTree.lowerPart_graftTubing_of_mem_right`, `OrderedTree.upperTubes_graftTubing`.
+
+## References
+
+* Michael Borinsky, Gerald V. Dunne, Karen Yeats, *Tree-tubings and the combinatorics of
+  resurgent Dyson-Schwinger equations*, arXiv:2408.15883 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -741,9 +747,9 @@ private theorem isBinaryTubing_graftAtSlot_aux {t₂ t₁ : OrderedTree α}
     hrt
   exact ⟨ht, hbin, hparts.1, hparts.2⟩
 
-/-- **Forward grafting decomposition (`\label{thm:binary-tubing-grafting-decomposition}` part 1)**:
+/-- **Forward grafting decomposition ( part 1)**:
 grafting two disjoint distinct-label binary-tubed trees `(t₁, τ₁)` and `(t₂, τ₂)` at slot
-`pos ∈ [1, t₂.slotCount]` produces a distinct-label tree `t := t₂.graftAtSlot pos t₁` with binary
+`pos ∈ [1, t₂.slotCount]` produces a distinct-label tree `t:= t₂.graftAtSlot pos t₁` with binary
 tubing `graftTubing t₂ t₁ τ₂ τ₁`, upper part `t₂.vertexFinset`, and lower part `t₁.vertexFinset`.
 -/
 theorem isBinaryTubing_graftAtSlot {t₂ t₁ : OrderedTree α} {τ₂ τ₁ : Finset (Finset α)}
@@ -777,8 +783,8 @@ theorem exists_extractSubtree_lowerPart_root {t : OrderedTree α} (ht : t.IsDist
   rw [hfst] at hex
   exact ⟨t₂, t₁, pos, hex⟩
 
-/-- **Converse grafting decomposition (`\label{thm:binary-tubing-grafting-decomposition}` part 1)**:
-extracting the subtree rooted at `u := t.tubeRoot (t.lowerPart τ t.vertexFinset)` from a
+/-- **Converse grafting decomposition ( part 1)**:
+extracting the subtree rooted at `u:= t.tubeRoot (t.lowerPart τ t.vertexFinset)` from a
 distinct-label binary-tubed tree `(t, τ)` with `2 ≤ t.nodeCount` produces `(t₂, t₁, pos)` such
 that `t = t₂.graftAtSlot pos t₁`, `t₁.vertexFinset = t.lowerPart τ t.vertexFinset`,
 `t₂.vertexFinset = t.upperPart τ t.vertexFinset`, restricting `τ` yields binary tubings of `t₁`
@@ -1011,7 +1017,7 @@ theorem extractSubtree_eq_of_graftAtSlot_graftTubing {t t₁ t₂ : OrderedTree 
       · exact hC₂
   exact ⟨hex, hτ₁_eq, hτ₂_eq⟩
 
-/-- **Uniqueness of grafting decomposition (`\label{thm:binary-tubing-grafting-decomposition}` part
+/-- **Uniqueness of grafting decomposition ( part
 1)**: any two disjoint distinct-label binary-tubed quintuples `(t₁, τ₁, t₂, τ₂, pos)` and
 `(t₁', τ₁', t₂', τ₂', pos')` grafting to the same pair `(t, τ)` are identically equal. -/
 theorem graftAtSlot_binaryTubing_unique {t t₁ t₁' t₂ t₂' : OrderedTree α}

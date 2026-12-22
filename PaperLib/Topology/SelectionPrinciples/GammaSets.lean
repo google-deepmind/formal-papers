@@ -54,6 +54,12 @@ $\mathbb{R}$, Booth's lemma, and the Galvin--Miller theorem under Martin's Axiom
   `Topology.hasGammaProperty_and_frechetUrysohn_of_martinsAxiomFull`,
   `Topology.hasGammaProperty_of_martinsAxiomFull_not_ch`,
   `Topology.hasGammaProperty_and_frechetUrysohn_of_mk_eq_aleph_one`
+
+## References
+
+* Vladislav V. Maksimov, Evgenii A. Reznichenko, *When are metrizable linear subspaces of
+  topological vector spaces finite-dimensional?*, arXiv:2610.30800 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -227,16 +233,16 @@ theorem isAbsoluteMeasureZero_iff_forall_subtype_measure_eq_zero {X : Set ℝ} :
   · intro hX ν hfin hatom
     let μ : Measure ℝ := ν.map (Subtype.val : X → ℝ)
     have hμ_fin : IsFiniteMeasure μ := ⟨by
-      rw [Measure.map_apply measurable_subtype_coe MeasurableSet.univ, preimage_univ]
+      rw [Measure.map_apply measurable_subtypeVal MeasurableSet.univ, preimage_univ]
       exact measure_lt_top ν univ⟩
     have hμ_atom : NullSingletonClass μ := ⟨fun r ↦ by
-      rw [Measure.map_apply measurable_subtype_coe (measurableSet_singleton r)]
+      rw [Measure.map_apply measurable_subtypeVal (measurableSet_singleton r)]
       exact (Set.Subsingleton.preimage (subsingleton_singleton (a := r))
         Subtype.val_injective).measure_zero ν⟩
     obtain ⟨t, hXt, ht_meas, hμt⟩ := exists_measurable_superset_of_null (hX μ hμ_fin hμ_atom)
-    have hpre : (Subtype.val : X → ℝ) ⁻¹' t = univ := eq_univ_iff_forall.mpr fun x ↦ hXt x.2
+    have hpre : (Subtype.val : X → ℝ) ⁻¹' t = univ := eq_univ_iff_forall.mpr fun x ↦ hXt x.property
     exact Measure.measure_univ_eq_zero.mp <| by
-      rw [← hpre, ← Measure.map_apply measurable_subtype_coe ht_meas, hμt]
+      rw [← hpre, ← Measure.map_apply measurable_subtypeVal ht_meas, hμt]
   · intro hsub μ hfin hatom
     let m : ∀ A : Set X, MeasurableSet A → ℝ≥0∞ := fun A _ ↦ μ (Subtype.val '' A)
     have mU : ∀ ⦃A : ℕ → Set X⦄ (hA : ∀ n, MeasurableSet (A n)),
@@ -270,7 +276,7 @@ theorem isAbsoluteMeasureZero_iff_forall_subtype_measure_eq_zero {X : Set ℝ} :
       rw [hν_apply univ MeasurableSet.univ, Subtype.coe_image_univ]
       exact (measure_mono (subset_univ X)).trans_lt (measure_lt_top μ univ)⟩
     have hν_atom : NullSingletonClass ν := ⟨fun x ↦ by
-      rw [hν_apply {x} (measurableSet_singleton x), image_singleton]; exact measure_singleton x.1⟩
+      rw [hν_apply {x} (measurableSet_singleton x), image_singleton]; exact measure_singleton x.val⟩
     have huniv : ν univ = 0 := by simp [hsub ν hν_fin hν_atom]
     rwa [hν_apply univ MeasurableSet.univ, Subtype.coe_image_univ] at huniv
 
@@ -300,7 +306,7 @@ private lemma mem_closure_continuousRealFuns_iff {X : Type*} [TopologicalSpace X
       rw [nhds_pi, Filter.mem_pi]
       exact ⟨(F : Set X), F.finite_toSet, fun y ↦ Metric.ball ((g : X → ℝ) y) ε,
         fun y ↦ Metric.ball_mem_nhds _ hε, fun h hh y hy ↦ by simpa [Real.dist_eq] using hh y hy⟩
-    obtain ⟨f, hfV, hfs⟩ := hg _ (continuous_subtype_val.continuousAt.preimage_mem_nhds hV)
+    obtain ⟨f, hfV, hfs⟩ := hg _ (continuous_subtypeVal.continuousAt.preimage_mem_nhds hV)
     exact ⟨f, hfs, hfV⟩
   · intro hall t ht
     obtain ⟨S, hS, hSub⟩ := mem_comap.mp (nhds_induced Subtype.val g ▸ ht)
@@ -330,8 +336,8 @@ theorem HasGammaProperty.frechetUrysohnSpace_continuousRealFuns {X : Type*} [Top
       refine mem_omegaOpenCovers_iff.mpr ⟨?_, isOmegaCover_iff_isUnrestrictedOmegaCover.mpr
         ⟨isUnrestrictedOmegaCover_iff.mpr fun F ↦ ?_, ?_⟩⟩
       · rintro _ ⟨n, f, _, rfl⟩
-        exact (isOpen_lt ((mem_continuousRealFuns_iff.mp f.2).sub
-          (mem_continuousRealFuns_iff.mp g.2)).abs continuous_const).sdiff isClosed_singleton
+        exact (isOpen_lt ((mem_continuousRealFuns_iff.mp f.property).sub
+          (mem_continuousRealFuns_iff.mp g.property)).abs continuous_const).sdiff isClosed_singleton
       · obtain ⟨n, hn⟩ := (infinite_univ.sdiff (F.finite_toSet.preimage hx_inj.injOn)).nonempty
         obtain ⟨f, hfs, hfF⟩ :=
           mem_closure_continuousRealFuns_iff.mp hg F (1 / (n + 1 : ℝ)) (by positivity)
@@ -372,10 +378,10 @@ theorem frechetUrysohnSpace_continuousRealFuns_imp_hasGammaProperty {X : Type*}
   have hg0 : g0 ∈ closure s := mem_closure_continuousRealFuns_iff.mpr fun F ε hε ↦ by
     obtain ⟨U, hU𝒰, hFU⟩ := h𝒰_fin F
     choose φ hφ_cont hφ_zero hφ_one using fun y : F ↦
-      CompletelyRegularSpace.completely_regular_isOpen y.1 U (h𝒰_open U hU𝒰) (hFU y.2)
+      CompletelyRegularSpace.completely_regular_isOpen y.val U (h𝒰_open U hU𝒰) (hFU y.property)
     let fFun : X → ℝ := fun x ↦ ∏ y ∈ F.attach, (φ y x : ℝ)
     refine ⟨⟨fFun, mem_continuousRealFuns_iff.mpr <|
-      continuous_finsetProd F.attach fun y _ ↦ continuous_subtype_val.comp (hφ_cont y)⟩,
+      continuous_finsetProd F.attach fun y _ ↦ continuous_subtypeVal.comp (hφ_cont y)⟩,
       ⟨U, hU𝒰, fun z hz ↦ Finset.prod_eq_one fun w _ ↦ congrArg Subtype.val (hφ_one w hz)⟩,
       fun y hy ↦ ?_⟩
     have hf0 : fFun y = 0 :=
@@ -520,9 +526,9 @@ theorem IsRothbergerSpace.isStrongMeasureZeroReal {X : Set ℝ} (h : IsRothberge
   let 𝒰 : ℕ → Set (Set X) := fun n ↦
     {U | ∃ c : ℝ, U = (Subtype.val : X → ℝ) ⁻¹' Metric.ball c (r n)}
   have h𝒰 : ∀ n, (∀ U ∈ 𝒰 n, IsOpen U) ∧ ⋃₀ 𝒰 n = univ := fun n ↦
-    ⟨by rintro _ ⟨c, rfl⟩; exact Metric.isOpen_ball.preimage continuous_subtype_val,
+    ⟨by rintro _ ⟨c, rfl⟩; exact Metric.isOpen_ball.preimage continuous_subtypeVal,
       eq_univ_iff_forall.mpr fun x ↦ mem_sUnion.mpr
-        ⟨(Subtype.val : X → ℝ) ⁻¹' Metric.ball x.1 (r n), ⟨x.1, rfl⟩,
+        ⟨(Subtype.val : X → ℝ) ⁻¹' Metric.ball x.val (r n), ⟨x.val, rfl⟩,
           Metric.mem_ball_self (hr_pos n)⟩⟩
   obtain ⟨U, hU_mem, hU_cov⟩ := h 𝒰 h𝒰
   choose c hc using hU_mem
@@ -764,7 +770,7 @@ private lemma exists_countable_omegaSubcover {X : Type*} [TopologicalSpace X]
       ⟨isUnrestrictedOmegaCover_iff.mpr fun F ↦ ?_, fun hu ↦ h𝒰_univ (h𝒱_sub hu)⟩⟩⟩
   obtain ⟨U, hU𝒰, hFU⟩ := h𝒰_fin F
   choose B hB_mem hB_y hB_sub using fun y : F ↦
-    hℬ_basis.isOpen_iff.mp (h𝒰_open U hU𝒰) y.1 (hFU y.2)
+    hℬ_basis.isOpen_iff.mp (h𝒰_open U hU𝒰) y.val (hFU y.property)
   let S : Finset ℬ := F.attach.image fun y ↦ ⟨B y, hB_mem y⟩
   have hSgood : S ∈ Good := ⟨U, hU𝒰, iUnion₂_subset fun B' hB' ↦ by
     obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hB'; exact hB_sub y⟩
@@ -796,7 +802,7 @@ theorem hasGammaProperty_of_martinsAxiom {κ : Cardinal.{0}}
     have hVn : V n = W := by simp [V, n]
     exact hWnot ⟨n, mem_iInter₂.mpr fun x hx ↦ show x ∈ V n from hVn ▸ hFW hx, hVn⟩
   obtain ⟨P, hP_inf, hP_pseudo⟩ := Forcing.exists_pseudoIntersection_of_martinsAxiom hma hX hsfip
-  have hsub : V '' P ⊆ 𝒱 := by rintro _ ⟨n, _, rfl⟩; exact (e n).2
+  have hsub : V '' P ⊆ 𝒱 := by rintro _ ⟨n, _, rfl⟩; exact (e n).property
   refine ⟨V '' P, hsub.trans h𝒱sub, mem_gammaOpenCovers_iff.mpr ⟨fun W hW ↦ h𝒱_open W (hsub hW),
     isGammaCover_iff_isUnrestrictedGammaCover.mpr
       ⟨isUnrestrictedGammaCover_iff.mpr ⟨hP_inf.image hV_inj.injOn, fun x ↦

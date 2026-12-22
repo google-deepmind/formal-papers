@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
-public import TauCeti.Analysis.Fourier.LaplacianSymbol
+public import TauCeti.Analysis.Fourier.Laplacian.Symbol
 
 import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
@@ -37,7 +37,8 @@ section PeriodicMultiplier
 
 namespace FractionalPrimitiveEquations
 
-open MeasureTheory AddCircle Filter Set
+open MeasureTheory Filter Set
+open AddCircle (haarAddCircle)
 open scoped ENNReal ComplexConjugate
 
 private lemma volume_unitAddCircle_eq_haar :
@@ -46,27 +47,27 @@ private lemma volume_unitAddCircle_eq_haar :
 
 /-- Complex Fourier coefficient $\widehat{f}(k) = \int_{\mathbb{T}} e^{-2\pi i k x} f(x)\,dx$. -/
 noncomputable def circleFourierCoeff (f : UnitAddCircle → ℝ) (k : ℤ) : ℂ :=
-  fourierCoeff (fun x : UnitAddCircle ↦ (f x : ℂ)) k
+  AddCircle.fourierCoeff (fun x : UnitAddCircle ↦ (f x : ℂ)) k
 
 /-- Definitional equality for `circleFourierCoeff`. -/
 lemma circleFourierCoeff_def (f : UnitAddCircle → ℝ) (k : ℤ) :
-    circleFourierCoeff f k = fourierCoeff (fun x : UnitAddCircle ↦ (f x : ℂ)) k := rfl
+    circleFourierCoeff f k = AddCircle.fourierCoeff (fun x : UnitAddCircle ↦ (f x : ℂ)) k := rfl
 
 /-- Every Fourier coefficient of the zero profile vanishes. -/
 @[simp, grind =] lemma circleFourierCoeff_zero_fun (k : ℤ) : circleFourierCoeff 0 k = 0 := by
-  simp [circleFourierCoeff_def, fourierCoeff]
+  simp [circleFourierCoeff_def, AddCircle.fourierCoeff]
 
 /-- Hermitian conjugate symmetry $\widehat{f}(-k) = \overline{\widehat{f}(k)}$ for real profiles. -/
 lemma circleFourierCoeff_neg_freq (f : UnitAddCircle → ℝ) (k : ℤ) :
     circleFourierCoeff f (-k) = conj (circleFourierCoeff f k) := by
-  simp only [circleFourierCoeff_def, fourierCoeff, neg_neg, smul_eq_mul, ← integral_conj]
+  simp only [circleFourierCoeff_def, AddCircle.fourierCoeff, smul_eq_mul, ← integral_conj]
   exact integral_congr_ae (Eventually.of_forall fun _ ↦ by simp)
 
 /-- Real scalar homogeneity $\widehat{c f}(k) = c\,\widehat{f}(k)$ of Fourier coefficients. -/
 lemma circleFourierCoeff_smul (c : ℝ) (f : UnitAddCircle → ℝ) (k : ℤ) :
     circleFourierCoeff (c • f) k = (c : ℂ) * circleFourierCoeff f k := by
   simpa [circleFourierCoeff_def, Pi.smul_apply] using
-    fourierCoeff.const_mul (fun x : UnitAddCircle ↦ (f x : ℂ)) (c : ℂ) k
+    AddCircle.fourierCoeff_const_mul (fun x : UnitAddCircle ↦ (f x : ℂ)) (c : ℂ) k
 
 /-- Additivity $\widehat{f + g}(k) = \widehat{f}(k) + \widehat{g}(k)$ for integrable profiles. -/
 lemma circleFourierCoeff_add {f g : UnitAddCircle → ℝ}
@@ -79,28 +80,29 @@ lemma circleFourierCoeff_add {f g : UnitAddCircle → ℝ}
     Complex.ofRealCLM.integrable_comp hg
   rw [circleFourierCoeff_def, circleFourierCoeff_def, circleFourierCoeff_def,
     show (fun x : UnitAddCircle ↦ ((f + g) x : ℂ)) = (fun x ↦ (f x : ℂ)) + fun x ↦ (g x : ℂ)
-      by ext x; simp, congr_fun (fourierCoeff.add hfC hgC) k, Pi.add_apply]
+      by ext x; simp, congr_fun (AddCircle.fourierCoeff_add hfC hgC) k, Pi.add_apply]
 
 /-- Almost-everywhere equal real profiles on `UnitAddCircle` have identical Fourier sequences. -/
 theorem circleFourierCoeff_congr_ae {f g : UnitAddCircle → ℝ} (hfg : f =ᵐ[volume] g) :
     circleFourierCoeff f = circleFourierCoeff g := by
   rw [volume_unitAddCircle_eq_haar] at hfg; ext k
   rw [circleFourierCoeff_def, circleFourierCoeff_def,
-    fourierCoeff_congr_ae (hfg.mono fun _ hx ↦ congr_arg Complex.ofReal hx)]
+    AddCircle.fourierCoeff_congr_ae (hfg.mono fun _ hx ↦ congr_arg Complex.ofReal hx)]
 
 /-- Fourier coefficients of a constant real profile $x \mapsto c$ on `UnitAddCircle`. -/
 theorem circleFourierCoeff_const (c : ℝ) (k : ℤ) :
     circleFourierCoeff (fun _ : UnitAddCircle ↦ c) k = if k = 0 then (c : ℂ) else 0 := by
   rw [circleFourierCoeff_def, show (fun x : UnitAddCircle ↦ ((c : ℝ) : ℂ)) =
-    fun x ↦ (c : ℂ) * fourier (T := 1) 0 x by ext x; simp, fourierCoeff.const_mul,
-    fourierCoeff_fourier]; by_cases hk : k = 0 <;> simp [hk]
+    fun x ↦ (c : ℂ) * AddCircle.fourier (T := 1) 0 x by ext x; simp,
+    AddCircle.fourierCoeff_const_mul, AddCircle.fourierCoeff_fourier]
+  by_cases hk : k = 0 <;> simp [hk]
 
 private lemma integral_eq_re_circleFourierCoeff_zero {g : UnitAddCircle → ℝ}
     (hg : MemLp g 2 volume) : (∫ x : UnitAddCircle, g x) = (circleFourierCoeff g 0).re := by
   rw [volume_unitAddCircle_eq_haar] at hg ⊢
   have hintC := (Complex.ofRealCLM.comp_memLp' hg).integrable one_le_two
   have h0 : circleFourierCoeff g 0 = ∫ x : UnitAddCircle, (g x : ℂ) ∂haarAddCircle := by
-    simp [circleFourierCoeff_def, fourierCoeff]
+    simp [circleFourierCoeff_def, AddCircle.fourierCoeff]
   rw [h0]; exact (by simpa using Complex.reCLM.integral_comp_comm hintC)
 
 /-- Spectral $\ell^2$ domain predicate: $(m(k)\widehat{f}(k))_{k \in \mathbb{Z}} \in \ell^2$. -/
@@ -164,12 +166,12 @@ lemma summableCircleMultiplier_const (m : ℤ → ℂ) (c : ℝ) :
 /-- Symmetric Fourier partial sum $\mathrm{Re}\sum_{k=-N}^{N} c(k) e^{2\pi i k x}$ on
 `UnitAddCircle`. -/
 noncomputable def circlePartialSum (c : ℤ → ℂ) (N : ℕ) (x : UnitAddCircle) : ℝ :=
-  Complex.re (∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), c k * fourier (T := 1) k x)
+  Complex.re (∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), c k * AddCircle.fourier (T := 1) k x)
 
 /-- Pointwise evaluation formula for `circlePartialSum`. -/
 @[simp, grind =] lemma circlePartialSum_apply (c : ℤ → ℂ) (N : ℕ) (x : UnitAddCircle) :
     circlePartialSum c N x =
-      Complex.re (∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), c k * fourier (T := 1) k x) := rfl
+      Complex.re (∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), c k * AddCircle.fourier (T := 1) k x) := rfl
 
 /-- Extended-nonnegative $\ell^2$ tail energy $\sum_{|k| > N} \|c(k)\|^2 \in [0, \infty]$ of a
 Fourier coefficient sequence `c : ℤ → ℂ`. -/
@@ -277,16 +279,16 @@ private lemma circleTailEnergy_subseqIndex_le {c : ℤ → ℂ} (hc : Memℓp c 
 
 private lemma circleL2Synth_eq_re_tsum_of_summable {c : ℤ → ℂ} (hc : Summable (fun k ↦ ‖c k‖))
     (x : UnitAddCircle) :
-    circleL2Synth c x = Complex.re (∑' k : ℤ, c k * fourier (T := 1) k x) := by
+    circleL2Synth c x = Complex.re (∑' k : ℤ, c k * AddCircle.fourier (T := 1) k x) := by
   have hc2 : Memℓp c 2 :=
     ((memℓp_gen_iff (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal)).mpr
       (by simpa using hc)).of_exponent_ge (by norm_num)
-  have hcx : Summable (fun k : ℤ ↦ c k * fourier (T := 1) k x) :=
-    Summable.of_norm (by simpa [fourier_apply] using hc)
+  have hcx : Summable (fun k : ℤ ↦ c k * AddCircle.fourier (T := 1) k x) :=
+    Summable.of_norm (by simpa [AddCircle.fourier_apply] using hc)
   have hconv_c : Tendsto
       (fun j : ℕ ↦ ∑ k ∈ Finset.Icc (-(circleSubseqIndex c j : ℤ)) (circleSubseqIndex c j),
-        c k * fourier (T := 1) k x)
-      atTop (nhds (∑' k : ℤ, c k * fourier (T := 1) k x)) := by
+        c k * AddCircle.fourier (T := 1) k x)
+      atTop (nhds (∑' k : ℤ, c k * AddCircle.fourier (T := 1) k x)) := by
     rw [Metric.tendsto_atTop]
     intro ε hε
     obtain ⟨F, hF⟩ := Metric.tendsto_atTop.mp hcx.hasSum ε hε
@@ -315,8 +317,8 @@ private lemma circleL2Synth_eq_re_tsum_of_summable {c : ℤ → ℂ} (hc : Summa
           if N < m.natAbs then ENNReal.ofReal (‖c m‖ ^ 2) else 0) k
         simpa [hlt] using this
       exact not_lt_of_ge (hle1.trans (circleTailEnergy_subseqIndex_le hc2 j)) (hJ j hj k hk)
-    have hsum_eq : (∑ k ∈ G, c k * fourier (T := 1) k x) =
-        ∑ k ∈ G ∪ F, c k * fourier (T := 1) k x := by
+    have hsum_eq : (∑ k ∈ G, c k * AddCircle.fourier (T := 1) k x) =
+        ∑ k ∈ G ∪ F, c k * AddCircle.fourier (T := 1) k x := by
       refine Finset.sum_subset Finset.subset_union_left fun k hkU hkG ↦ ?_
       have hkF : k ∈ F := (Finset.mem_union.mp hkU).resolve_left hkG
       have hck : c k = 0 := by
@@ -324,40 +326,44 @@ private lemma circleL2Synth_eq_re_tsum_of_summable {c : ℤ → ℂ} (hc : Summa
         exact hkG (hF'G (Finset.mem_filter.mpr ⟨hkF, hne⟩))
       simp [hck]
     rw [show (∑ k ∈ Finset.Icc (-(circleSubseqIndex c j : ℤ)) (circleSubseqIndex c j),
-      c k * fourier (T := 1) k x) = ∑ k ∈ G, c k * fourier (T := 1) k x from rfl, hsum_eq]
+      c k * AddCircle.fourier (T := 1) k x) =
+        ∑ k ∈ G, c k * AddCircle.fourier (T := 1) k x from rfl, hsum_eq]
     exact hF (G ∪ F) Finset.subset_union_right
   have hconv_r : Tendsto (fun j : ℕ ↦ circlePartialSum c (circleSubseqIndex c j) x) atTop
-      (nhds (Complex.re (∑' k : ℤ, c k * fourier (T := 1) k x))) :=
+      (nhds (Complex.re (∑' k : ℤ, c k * AddCircle.fourier (T := 1) k x))) :=
     Complex.continuous_re.continuousAt.tendsto.comp hconv_c
   have hconv_e : Tendsto (fun j : ℕ ↦ (circlePartialSum c (circleSubseqIndex c j) x : EReal)) atTop
-      (nhds ((Complex.re (∑' k : ℤ, c k * fourier (T := 1) k x) : ℝ) : EReal)) :=
+      (nhds ((Complex.re (∑' k : ℤ, c k * AddCircle.fourier (T := 1) k x) : ℝ) : EReal)) :=
     continuous_coe_real_ereal.continuousAt.tendsto.comp hconv_r
   rw [circleL2Synth_apply, hconv_e.limsup_eq, EReal.toReal_coe]
 
 private lemma lintegral_sq_sub_partialSum {c : ℤ → ℂ} (hc : Memℓp c 2) (N : ℕ) :
     (∫⁻ x : UnitAddCircle,
-        ENNReal.ofReal (‖((fourierBasis (T := 1)).repr.symm
-          ⟨(c : PreLp (fun _ : ℤ ↦ ℂ)), hc⟩ : Lp ℂ 2 (haarAddCircle : Measure UnitAddCircle)) x -
-          ∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), c k * fourier (T := 1) k x‖ ^ 2)
+        ENNReal.ofReal (‖((AddCircle.fourierBasis (T := 1)).repr.symm
+          ⟨c, hc⟩ : Lp ℂ 2 (haarAddCircle : Measure UnitAddCircle)) x -
+          ∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), c k * AddCircle.fourier (T := 1) k x‖ ^ 2)
       ∂haarAddCircle) = circleTailEnergy c N := by
   let g : Lp ℂ 2 (haarAddCircle : Measure UnitAddCircle) :=
-    (fourierBasis (T := 1)).repr.symm ⟨(c : PreLp (fun _ : ℤ ↦ ℂ)), hc⟩
+    (AddCircle.fourierBasis (T := 1)).repr.symm ⟨c, hc⟩
   let S : UnitAddCircle → ℂ :=
-    fun x ↦ ∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), c k * fourier (T := 1) k x
+    fun x ↦ ∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), c k * AddCircle.fourier (T := 1) k x
   let sN : Lp ℂ 2 (haarAddCircle : Measure UnitAddCircle) :=
-    ∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), c k • fourierBasis (T := 1) k
+    ∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), c k • AddCircle.fourierBasis (T := 1) k
   have hsN_ae : (sN : UnitAddCircle → ℂ) =ᵐ[haarAddCircle] S := by
     have hsum_ae := Lp.coeFn_fun_finsetSum (Finset.Icc (-(N : ℤ)) (N : ℤ))
-      (fun k ↦ c k • fourierBasis (T := 1) k)
+      (fun k ↦ c k • AddCircle.fourierBasis (T := 1) k)
     have hterm_ae : ∀ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ),
-        ((c k • fourierBasis (T := 1) k : Lp ℂ 2 (haarAddCircle : Measure UnitAddCircle)) :
-          UnitAddCircle → ℂ) =ᵐ[haarAddCircle] fun x ↦ c k * fourier (T := 1) k x := fun k _ ↦ by
-      have hfb : ((fourierBasis (T := 1) k : Lp ℂ 2 (haarAddCircle : Measure UnitAddCircle)) :
-          UnitAddCircle → ℂ) =ᵐ[haarAddCircle] fourier (T := 1) k := by
-        rw [coe_fourierBasis]; exact coeFn_fourierLp 2 k
-      filter_upwards [Lp.coeFn_smul (c k) (fourierBasis (T := 1) k), hfb] with x hx1 hx2
-      show ((c k • fourierBasis (T := 1) k : Lp ℂ 2 _) : UnitAddCircle → ℂ) x =
-        c k * fourier (T := 1) k x
+        ((c k • AddCircle.fourierBasis (T := 1) k :
+            Lp ℂ 2 (haarAddCircle : Measure UnitAddCircle)) :
+          UnitAddCircle → ℂ) =ᵐ[haarAddCircle]
+          fun x ↦ c k * AddCircle.fourier (T := 1) k x := fun k _ ↦ by
+      have hfb : ((AddCircle.fourierBasis (T := 1) k :
+            Lp ℂ 2 (haarAddCircle : Measure UnitAddCircle)) :
+          UnitAddCircle → ℂ) =ᵐ[haarAddCircle] AddCircle.fourier (T := 1) k := by
+        rw [AddCircle.coe_fourierBasis]; exact AddCircle.coeFn_fourierLp 2 k
+      filter_upwards [Lp.coeFn_smul (c k) (AddCircle.fourierBasis (T := 1) k), hfb] with x hx1 hx2
+      show ((c k • AddCircle.fourierBasis (T := 1) k : Lp ℂ 2 _) : UnitAddCircle → ℂ) x =
+        c k * AddCircle.fourier (T := 1) k x
       rw [hx1, Pi.smul_apply, smul_eq_mul, hx2]
     filter_upwards [hsum_ae, (Filter.eventually_all_finset _).mpr hterm_ae] with x hx hxs
     show (sN : UnitAddCircle → ℂ) x = S x
@@ -369,24 +375,24 @@ private lemma lintegral_sq_sub_partialSum {c : ℤ → ℂ} (hc : Memℓp c 2) (
     show ((g - sN : Lp ℂ 2 _) : UnitAddCircle → ℂ) x = g x - S x
     rw [h1, Pi.sub_apply, h2]
   have hcoeff (k : ℤ) :
-      fourierCoeff ((g - sN : Lp ℂ 2 (haarAddCircle : Measure UnitAddCircle)) :
+      AddCircle.fourierCoeff ((g - sN : Lp ℂ 2 (haarAddCircle : Measure UnitAddCircle)) :
         UnitAddCircle → ℂ) k = if N < k.natAbs then c k else 0 := by
-    rw [← fourierBasis_repr, map_sub]
-    have hg : ((fourierBasis (T := 1)).repr g : ℤ → ℂ) k = c k :=
+    rw [← AddCircle.fourierBasis_repr, map_sub]
+    have hg : ((AddCircle.fourierBasis (T := 1)).repr g : ℤ → ℂ) k = c k :=
       congr_arg (fun v : lp (fun _ : ℤ ↦ ℂ) 2 ↦ (v : ℤ → ℂ) k)
-        ((fourierBasis (T := 1)).repr.apply_symm_apply ⟨(c : PreLp (fun _ : ℤ ↦ ℂ)), hc⟩)
-    have hs : ((fourierBasis (T := 1)).repr sN : ℤ → ℂ) k =
+        ((AddCircle.fourierBasis (T := 1)).repr.apply_symm_apply ⟨c, hc⟩)
+    have hs : ((AddCircle.fourierBasis (T := 1)).repr sN : ℤ → ℂ) k =
         if k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ) then c k else 0 := by
       simp only [sN, map_sum, map_smul, HilbertBasis.repr_self]
-      rw [lp.coeFn_sum, Finset.sum_apply]
+      rw [FunLike.coe_sum, Finset.sum_apply]
       trans ∑ j ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), if j = k then c j else 0
       · refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply]
+        rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply]
         by_cases hjk : j = k
         · subst hjk; simp
         · simp [Ne.symm hjk, hjk]
       · simp
-    rw [lp.coeFn_sub, Pi.sub_apply, hg, hs]
+    rw [FunLike.coe_sub, Pi.sub_apply, hg, hs]
     by_cases hk : N < k.natAbs
     · have hnot : k ∉ Finset.Icc (-(N : ℤ)) (N : ℤ) := by
         rw [mem_Icc_neg_iff_natAbs_le]; omega
@@ -394,10 +400,11 @@ private lemma lintegral_sq_sub_partialSum {c : ℤ → ℂ} (hc : Memℓp c 2) (
     · have hmem : k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ) := by
         rw [mem_Icc_neg_iff_natAbs_le]; omega
       simp [hk, hmem]
-  have hsum := hasSum_sq_fourierCoeff (g - sN)
+  have hsum := AddCircle.hasSum_sq_fourierCoeff (g - sN)
   have hsum_tail : HasSum (fun k : ℤ ↦ if N < k.natAbs then ‖c k‖ ^ 2 else 0)
       (∫ x : UnitAddCircle, ‖g x - S x‖ ^ 2 ∂haarAddCircle) := by
-    have hfun : (fun k : ℤ ↦ ‖fourierCoeff ((g - sN : Lp ℂ 2 _) : UnitAddCircle → ℂ) k‖ ^ 2) =
+    have hfun : (fun k : ℤ ↦
+          ‖AddCircle.fourierCoeff ((g - sN : Lp ℂ 2 _) : UnitAddCircle → ℂ) k‖ ^ 2) =
         fun k : ℤ ↦ if N < k.natAbs then ‖c k‖ ^ 2 else 0 := by
       ext k; rw [hcoeff k]; split_ifs <;> simp
     have hint : (∫ x : UnitAddCircle, ‖(g - sN) x‖ ^ 2 ∂haarAddCircle) =
@@ -414,15 +421,15 @@ private lemma lintegral_sq_sub_partialSum {c : ℤ → ℂ} (hc : Memℓp c 2) (
 
 private lemma circleL2Synth_ae_eq_re_fourierBasis_symm {c : ℤ → ℂ} (hc : Memℓp c 2) :
     circleL2Synth c =ᵐ[haarAddCircle] fun x ↦
-      Complex.re (((fourierBasis (T := 1)).repr.symm ⟨(c : PreLp (fun _ : ℤ ↦ ℂ)), hc⟩ :
+      Complex.re (((AddCircle.fourierBasis (T := 1)).repr.symm ⟨c, hc⟩ :
         Lp ℂ 2 (haarAddCircle : Measure UnitAddCircle)) x) := by
   let g : Lp ℂ 2 (haarAddCircle : Measure UnitAddCircle) :=
-    (fourierBasis (T := 1)).repr.symm ⟨(c : PreLp (fun _ : ℤ ↦ ℂ)), hc⟩
+    (AddCircle.fourierBasis (T := 1)).repr.symm ⟨c, hc⟩
   let S : ℕ → UnitAddCircle → ℂ :=
-    fun N x ↦ ∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), c k * fourier (T := 1) k x
+    fun N x ↦ ∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), c k * AddCircle.fourier (T := 1) k x
   have hS_meas (N : ℕ) : Measurable (S N) :=
     Finset.measurable_sum _ fun k _ ↦
-      measurable_const.mul (fourier (T := 1) k).continuous.measurable
+      measurable_const.mul (AddCircle.fourier (T := 1) k).continuous.measurable
   have hterm_meas (j : ℕ) : AEMeasurable
       (fun x : UnitAddCircle ↦ ENNReal.ofReal (‖g x - S (circleSubseqIndex c j) x‖ ^ 2))
       haarAddCircle :=
@@ -530,7 +537,7 @@ theorem measurable_circleL2Synth {Z : Type*} [MeasurableSpace Z] {c : Z → ℤ 
     refine Complex.continuous_re.measurable.comp ?_
     exact Finset.measurable_sum _ fun k _ ↦
       ((hc k).comp measurable_snd).mul
-        ((fourier (T := 1) k).continuous.measurable.comp measurable_fst)
+        ((AddCircle.fourier (T := 1) k).continuous.measurable.comp measurable_fst)
   have hsub (j : ℕ) : Measurable fun q : UnitAddCircle × Z ↦
       circlePartialSum (c q.2) (circleSubseqIndex (c q.2) j) q.1 := by
     intro s hs
@@ -560,7 +567,7 @@ lemma circleMultiplier_def (m : ℤ → ℂ) (f : UnitAddCircle → ℝ) : circl
 /-- Pointwise Fourier-series evaluation of `circleMultiplier m f` on `SummableCircleMultiplier`. -/
 theorem circleMultiplier_eq_re_tsum_of_summable {m : ℤ → ℂ} {f : UnitAddCircle → ℝ}
     (hs : SummableCircleMultiplier m f) (x : UnitAddCircle) : circleMultiplier m f x =
-      Complex.re (∑' k : ℤ, m k * circleFourierCoeff f k * fourier (T := 1) k x) := by
+      Complex.re (∑' k : ℤ, m k * circleFourierCoeff f k * AddCircle.fourier (T := 1) k x) := by
   classical
   rw [circleMultiplier_def, ite_eq_left hs.memCircleMultiplierDomain]
   exact circleL2Synth_eq_re_tsum_of_summable hs x
@@ -585,13 +592,14 @@ theorem measurable_circleMultiplier_prod {Z : Type*} [MeasurableSpace Z] (m : �
     (Complex.continuous_ofReal.measurable.comp hf).stronglyMeasurable
   have hc (k : ℤ) : Measurable fun z : Z ↦ m k * circleFourierCoeff (fun x ↦ f (x, z)) k := by
     have hint : StronglyMeasurable fun z : Z ↦
-        ∫ x : UnitAddCircle, fourier (T := 1) (-k) x * (f (x, z) : ℂ) ∂haarAddCircle :=
-      (((fourier (T := 1) (-k)).continuous.measurable.comp measurable_fst).stronglyMeasurable.mul
-        hfC).integral_prod_left'
+        ∫ x : UnitAddCircle, AddCircle.fourier (T := 1) (-k) x * (f (x, z) : ℂ) ∂haarAddCircle :=
+      (((AddCircle.fourier (T := 1) (-k)).continuous.measurable.comp
+        measurable_fst).stronglyMeasurable.mul hfC).integral_prod_left'
     have hcoeff : (fun z : Z ↦ m k * circleFourierCoeff (fun x ↦ f (x, z)) k) =
         fun z ↦ m k *
-          ∫ x : UnitAddCircle, fourier (T := 1) (-k) x * (f (x, z) : ℂ) ∂haarAddCircle := by
-      ext z; simp [circleFourierCoeff_def, fourierCoeff, smul_eq_mul]
+          ∫ x : UnitAddCircle,
+            AddCircle.fourier (T := 1) (-k) x * (f (x, z) : ℂ) ∂haarAddCircle := by
+      ext z; simp [circleFourierCoeff_def, AddCircle.fourierCoeff]
     rw [hcoeff]
     exact measurable_const.mul hint.measurable
   have hnorm_sum : Measurable fun z : Z ↦
@@ -671,8 +679,8 @@ theorem circleMultiplier_smul_of_summable {m : ℤ → ℂ} {f : UnitAddCircle �
     circleMultiplier m (c • f) = c • circleMultiplier m f := by
   ext x; rw [Pi.smul_apply, smul_eq_mul, circleMultiplier_eq_re_tsum_of_summable (hs.smul c) x,
     circleMultiplier_eq_re_tsum_of_summable hs x, show (∑' k : ℤ, m k *
-      circleFourierCoeff (c • f) k * fourier (T := 1) k x) = (c : ℂ) * ∑' k : ℤ, m k *
-      circleFourierCoeff f k * fourier (T := 1) k x by
+      circleFourierCoeff (c • f) k * AddCircle.fourier (T := 1) k x) = (c : ℂ) * ∑' k : ℤ, m k *
+      circleFourierCoeff f k * AddCircle.fourier (T := 1) k x by
       rw [← tsum_mul_left]; congr 1 with k; rw [circleFourierCoeff_smul]; ring,
     Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
 
@@ -684,10 +692,10 @@ theorem circleMultiplier_add_of_summable {m : ℤ → ℂ} {f g : UnitAddCircle 
   ext x; rw [Pi.add_apply, circleMultiplier_eq_re_tsum_of_summable (hsf.add hf_int hg_int hsg) x,
     circleMultiplier_eq_re_tsum_of_summable hsf x, circleMultiplier_eq_re_tsum_of_summable hsg x,
     ← Complex.add_re]; congr 1
-  have hcf : Summable (fun k : ℤ ↦ m k * circleFourierCoeff f k * fourier (T := 1) k x) :=
-    Summable.of_norm (by simpa [fourier_apply] using hsf)
-  have hcg : Summable (fun k : ℤ ↦ m k * circleFourierCoeff g k * fourier (T := 1) k x) :=
-    Summable.of_norm (by simpa [fourier_apply] using hsg)
+  have hcf : Summable (fun k : ℤ ↦ m k * circleFourierCoeff f k * AddCircle.fourier (T := 1) k x) :=
+    Summable.of_norm (by simpa [AddCircle.fourier_apply] using hsf)
+  have hcg : Summable (fun k : ℤ ↦ m k * circleFourierCoeff g k * AddCircle.fourier (T := 1) k x) :=
+    Summable.of_norm (by simpa [AddCircle.fourier_apply] using hsg)
   rw [← hcf.tsum_add hcg]; congr 1 with k; rw [circleFourierCoeff_add hf_int hg_int k]; ring
 
 /-- Continuity of `circleMultiplier m f` whenever `SummableCircleMultiplier m f` holds. -/
@@ -695,40 +703,43 @@ theorem continuous_circleMultiplier_of_summable {m : ℤ → ℂ} {f : UnitAddCi
     (hs : SummableCircleMultiplier m f) : Continuous (circleMultiplier m f) := by
   rw [funext (circleMultiplier_eq_re_tsum_of_summable hs)]
   exact Complex.continuous_re.comp (continuous_tsum
-    (fun k ↦ continuous_const.mul (fourier (T := 1) k).continuous) hs fun _ _ ↦ by simp)
+    (fun k ↦ continuous_const.mul (AddCircle.fourier (T := 1) k).continuous) hs fun _ _ ↦ by simp)
 
 private lemma conj_closed_of_fourierCoeff_symm {g : Lp ℂ 2 (haarAddCircle : Measure UnitAddCircle)}
-    (hsym : ∀ k : ℤ, fourierCoeff (g : UnitAddCircle → ℂ) (-k) =
-      conj (fourierCoeff (g : UnitAddCircle → ℂ) k)) :
+    (hsym : ∀ k : ℤ, AddCircle.fourierCoeff (g : UnitAddCircle → ℂ) (-k) =
+      conj (AddCircle.fourierCoeff (g : UnitAddCircle → ℂ) k)) :
     ∀ᵐ x ∂(haarAddCircle : Measure UnitAddCircle), (Complex.re (g x) : ℂ) = g x := by
   have hg_conj : MemLp (star (g : UnitAddCircle → ℂ)) 2 haarAddCircle := (Lp.memLp g).star
-  have h_eq : hg_conj.toLp _ = g := (fourierBasis (T := 1)).repr.injective <| by
-    ext k; rw [fourierBasis_repr, fourierBasis_repr, fourierCoeff_congr_ae hg_conj.coeFn_toLp,
-      show fourierCoeff (star (g : UnitAddCircle → ℂ)) k =
-        conj (fourierCoeff (g : UnitAddCircle → ℂ) (-k)) by
-        simp only [fourierCoeff, neg_neg, smul_eq_mul, ← integral_conj]
+  have h_eq : hg_conj.toLp _ = g := (AddCircle.fourierBasis (T := 1)).repr.injective <| by
+    ext k
+    rw [AddCircle.fourierBasis_repr, AddCircle.fourierBasis_repr,
+      AddCircle.fourierCoeff_congr_ae hg_conj.coeFn_toLp,
+      show AddCircle.fourierCoeff (star (g : UnitAddCircle → ℂ)) k =
+        conj (AddCircle.fourierCoeff (g : UnitAddCircle → ℂ) (-k)) by
+        simp only [AddCircle.fourierCoeff, neg_neg, smul_eq_mul, ← integral_conj]
         exact integral_congr_ae (Eventually.of_forall fun _ ↦ by simp), hsym k, RCLike.conj_conj]
   filter_upwards [h_eq ▸ hg_conj.coeFn_toLp] with _ hx using Complex.conj_eq_iff_re.mp hx.symm
 
 private lemma circleFourierCoeff_re_fourierBasis_symm {u : ℤ → ℂ} (hu : Memℓp u 2)
     (hsym : ∀ k : ℤ, u (-k) = conj (u k)) (k : ℤ) :
     circleFourierCoeff (fun x : UnitAddCircle ↦
-      Complex.re (((fourierBasis (T := 1)).repr.symm ⟨(u : PreLp (fun _ : ℤ ↦ ℂ)), hu⟩ :
+      Complex.re (((AddCircle.fourierBasis (T := 1)).repr.symm ⟨u, hu⟩ :
         Lp ℂ 2 (haarAddCircle : Measure UnitAddCircle)) x)) k = u k := by
-  let g := (fourierBasis (T := 1)).repr.symm ⟨(u : PreLp (fun _ : ℤ ↦ ℂ)), hu⟩
-  have hg_coeff (j : ℤ) : fourierCoeff (g : UnitAddCircle → ℂ) j = u j := by
-    rw [← fourierBasis_repr]
+  let g := (AddCircle.fourierBasis (T := 1)).repr.symm ⟨u, hu⟩
+  have hg_coeff (j : ℤ) : AddCircle.fourierCoeff (g : UnitAddCircle → ℂ) j = u j := by
+    rw [← AddCircle.fourierBasis_repr]
     exact congr_arg (fun v : lp (fun _ : ℤ ↦ ℂ) 2 ↦ (v : ℤ → ℂ) j)
-      ((fourierBasis (T := 1)).repr.apply_symm_apply ⟨(u : PreLp (fun _ : ℤ ↦ ℂ)), hu⟩)
-  rw [circleFourierCoeff_def, fourierCoeff_congr_ae (conj_closed_of_fourierCoeff_symm fun j ↦ by
-    rw [hg_coeff (-j), hg_coeff j, hsym j]), hg_coeff]
+      ((AddCircle.fourierBasis (T := 1)).repr.apply_symm_apply ⟨u, hu⟩)
+  rw [circleFourierCoeff_def,
+    AddCircle.fourierCoeff_congr_ae (conj_closed_of_fourierCoeff_symm fun j ↦ by
+      rw [hg_coeff (-j), hg_coeff j, hsym j]), hg_coeff]
 
 /-- Every `circleMultiplier m f` belongs to $L^2(\mathbb{T})$. -/
 theorem memLp_circleMultiplier_two (m : ℤ → ℂ) (f : UnitAddCircle → ℝ) :
     MemLp (circleMultiplier m f) 2 volume := by
   rw [volume_unitAddCircle_eq_haar]; classical
   rw [circleMultiplier_def]; split_ifs with hm
-  · exact ((Lp.memLp ((fourierBasis (T := 1)).repr.symm ⟨_, hm⟩)).re).ae_eq
+  · exact ((Lp.memLp ((AddCircle.fourierBasis (T := 1)).repr.symm ⟨_, hm⟩)).re).ae_eq
       (circleL2Synth_ae_eq_re_fourierBasis_symm hm).symm
   · exact MemLp.zero
 
@@ -737,8 +748,8 @@ theorem circleFourierCoeff_circleMultiplier {m : ℤ → ℂ} (hmsym : ∀ k : �
     {f : UnitAddCircle → ℝ} (hmf : MemCircleMultiplierDomain m f) (k : ℤ) :
     circleFourierCoeff (circleMultiplier m f) k = m k * circleFourierCoeff f k := by
   have hae : circleMultiplier m f =ᵐ[volume] fun x : UnitAddCircle ↦
-      Complex.re (((fourierBasis (T := 1)).repr.symm
-        ⟨(fun j ↦ m j * circleFourierCoeff f j : PreLp (fun _ : ℤ ↦ ℂ)), hmf⟩ :
+      Complex.re (((AddCircle.fourierBasis (T := 1)).repr.symm
+        ⟨fun j ↦ m j * circleFourierCoeff f j, hmf⟩ :
         Lp ℂ 2 (haarAddCircle : Measure UnitAddCircle)) x) := by
     rw [volume_unitAddCircle_eq_haar]; classical
     rw [circleMultiplier_def, ite_eq_left hmf]
@@ -753,10 +764,10 @@ private lemma hasSum_sq_circleFourierCoeff {f : UnitAddCircle → ℝ} (hf : Mem
   have hfC : MemLp (fun x : UnitAddCircle ↦ (f x : ℂ)) 2 haarAddCircle :=
     Complex.ofRealCLM.comp_memLp' hf
   have hcoe : (hfC.toLp _ : UnitAddCircle → ℂ) =ᵐ[haarAddCircle] fun x ↦ (f x : ℂ) := hfC.coeFn_toLp
-  have hsum := hasSum_sq_fourierCoeff (hfC.toLp _)
-  have hcoeff : (fun k : ℤ ↦ ‖fourierCoeff ((hfC.toLp _) : UnitAddCircle → ℂ) k‖ ^ 2) =
+  have hsum := AddCircle.hasSum_sq_fourierCoeff (hfC.toLp _)
+  have hcoeff : (fun k : ℤ ↦ ‖AddCircle.fourierCoeff ((hfC.toLp _) : UnitAddCircle → ℂ) k‖ ^ 2) =
       fun k : ℤ ↦ ‖circleFourierCoeff f k‖ ^ 2 := by
-    ext k; rw [fourierCoeff_congr_ae hcoe, circleFourierCoeff]
+    ext k; rw [AddCircle.fourierCoeff_congr_ae hcoe, circleFourierCoeff]
   have hint : (∫ x : UnitAddCircle, ‖(hfC.toLp _) x‖ ^ 2 ∂haarAddCircle) =
       lpNorm f 2 haarAddCircle ^ 2 := by
     rw [lpNorm_eq_integral_norm_rpow_toReal two_ne_zero ENNReal.ofNat_ne_top
@@ -886,9 +897,12 @@ theorem circleFracLaplacian_zero_ae_eq {f : UnitAddCircle → ℝ} (hf : MemLp f
     Complex.ofRealCLM.comp_memLp' h1
   have hLP2 : MemLp (fun x : UnitAddCircle ↦ (f x : ℂ)) 2 haarAddCircle :=
     Complex.ofRealCLM.comp_memLp' hf
-  have heqLp : hLP1.toLp _ = hLP2.toLp _ := (fourierBasis (T := 1)).repr.injective <| by
-    ext k; rw [fourierBasis_repr, fourierBasis_repr, fourierCoeff_congr_ae hLP1.coeFn_toLp,
-      fourierCoeff_congr_ae hLP2.coeFn_toLp, ← circleFourierCoeff_def, ← circleFourierCoeff_def,
+  have heqLp : hLP1.toLp _ = hLP2.toLp _ := (AddCircle.fourierBasis (T := 1)).repr.injective <| by
+    ext k
+    rw [AddCircle.fourierBasis_repr, AddCircle.fourierBasis_repr,
+      AddCircle.fourierCoeff_congr_ae hLP1.coeFn_toLp,
+      AddCircle.fourierCoeff_congr_ae hLP2.coeFn_toLp,
+      ← circleFourierCoeff_def, ← circleFourierCoeff_def,
       circleFracLaplacian_def, circleFourierCoeff_circleMultiplier (fracLaplacianSymbol_conj_symm 0)
         hdom k, fracLaplacianSymbol_zero_order, Complex.ofReal_one, one_mul]
   filter_upwards [hLP1.coeFn_toLp.symm.trans (heqLp ▸ hLP2.coeFn_toLp)] with _ hx
@@ -1114,46 +1128,49 @@ theorem lpNorm_circleHorizDeriv_two_eq {f : UnitAddCircle → ℝ}
   rw [norm_horizDerivSymbol, Complex.norm_of_nonneg (fracLaplacianSymbol_nonneg 1 k)]
 
 /-- Real cosine Fourier mode $\phi_n(x) = \mathrm{Re}(e^{2\pi i n x}) = \cos(2\pi n x)$. -/
-noncomputable def cosMode (n : ℤ) (x : UnitAddCircle) : ℝ := (fourier (T := 1) n x).re
+noncomputable def cosMode (n : ℤ) (x : UnitAddCircle) : ℝ := (AddCircle.fourier (T := 1) n x).re
 
 /-- Pointwise evaluation formula for `cosMode`. -/
 @[simp, grind =] lemma cosMode_apply (n : ℤ) (x : UnitAddCircle) :
-    cosMode n x = (fourier (T := 1) n x).re := rfl
+    cosMode n x = (AddCircle.fourier (T := 1) n x).re := rfl
 
 /-- Functional definitional equality for `cosMode`. -/
-lemma cosMode_def (n : ℤ) : cosMode n = fun x : UnitAddCircle ↦ (fourier (T := 1) n x).re := rfl
+lemma cosMode_def (n : ℤ) :
+    cosMode n = fun x : UnitAddCircle ↦ (AddCircle.fourier (T := 1) n x).re := rfl
 
 /-- Real sine Fourier mode $\psi_n(x) = \mathrm{Im}(e^{2\pi i n x}) = \sin(2\pi n x)$. -/
-noncomputable def sinMode (n : ℤ) (x : UnitAddCircle) : ℝ := (fourier (T := 1) n x).im
+noncomputable def sinMode (n : ℤ) (x : UnitAddCircle) : ℝ := (AddCircle.fourier (T := 1) n x).im
 
 /-- Pointwise evaluation formula for `sinMode`. -/
 @[simp, grind =] lemma sinMode_apply (n : ℤ) (x : UnitAddCircle) :
-    sinMode n x = (fourier (T := 1) n x).im := rfl
+    sinMode n x = (AddCircle.fourier (T := 1) n x).im := rfl
 
 /-- Functional definitional equality for `sinMode`. -/
-lemma sinMode_def (n : ℤ) : sinMode n = fun x : UnitAddCircle ↦ (fourier (T := 1) n x).im := rfl
+lemma sinMode_def (n : ℤ) :
+    sinMode n = fun x : UnitAddCircle ↦ (AddCircle.fourier (T := 1) n x).im := rfl
 
 private lemma fourier_coe_unit_eq (n : ℤ) (y : ℝ) :
-    fourier (T := 1) n (y : UnitAddCircle) =
+    AddCircle.fourier (T := 1) n (y : UnitAddCircle) =
       Real.cos (2 * Real.pi * n * y) + Real.sin (2 * Real.pi * n * y) * Complex.I := by
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   have hexp : (2 : ℂ) * Real.pi * Complex.I * (n : ℂ) * (y : ℂ) / (1 : ℝ) =
       ((2 * Real.pi * (n : ℝ) * y : ℝ) : ℂ) * Complex.I := by push_cast; ring
   rw [hexp, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
 
 private lemma integrable_const_mul_fourier (c : ℂ) (m : ℤ) :
-    Integrable (fun x : UnitAddCircle ↦ c * fourier (T := 1) m x) haarAddCircle := by
+    Integrable (fun x : UnitAddCircle ↦ c * AddCircle.fourier (T := 1) m x) haarAddCircle := by
   refine MemLp.integrable one_le_two (MemLp.of_bound
-    (continuous_const.mul (fourier m).continuous).aestronglyMeasurable ‖c‖
-    (Eventually.of_forall fun x ↦ ?_)); simp [fourier_apply]
+    (continuous_const.mul (AddCircle.fourier m).continuous).aestronglyMeasurable ‖c‖
+    (Eventually.of_forall fun x ↦ ?_)); simp [AddCircle.fourier_apply]
 
 private lemma fourierCoeff_pair_fourier {n : ℤ} (hn : n ≠ 0) (a b : ℂ) (k : ℤ) :
-    fourierCoeff (T := 1) ((fun x : UnitAddCircle ↦ a * fourier (T := 1) n x) +
-      fun x ↦ b * fourier (T := 1) (-n) x) k =
+    AddCircle.fourierCoeff (T := 1) ((fun x : UnitAddCircle ↦ a * AddCircle.fourier (T := 1) n x) +
+      fun x ↦ b * AddCircle.fourier (T := 1) (-n) x) k =
       if k = n then a else if k = -n then b else 0 := by
-  rw [congr_fun (fourierCoeff.add (integrable_const_mul_fourier a n)
-    (integrable_const_mul_fourier b (-n))) k, Pi.add_apply, fourierCoeff.const_mul,
-    fourierCoeff.const_mul, fourierCoeff_fourier, fourierCoeff_fourier]
+  rw [congr_fun (AddCircle.fourierCoeff_add (integrable_const_mul_fourier a n)
+    (integrable_const_mul_fourier b (-n))) k, Pi.add_apply, AddCircle.fourierCoeff_const_mul,
+    AddCircle.fourierCoeff_const_mul, AddCircle.fourierCoeff_fourier,
+    AddCircle.fourierCoeff_fourier]
   have hne : n ≠ -n := by omega
   rcases eq_or_ne k n with rfl | hkn
   · simp [hne]
@@ -1164,9 +1181,9 @@ theorem circleFourierCoeff_cosMode {n : ℤ} (hn : n ≠ 0) (k : ℤ) :
     circleFourierCoeff (cosMode n) k =
       if k = n then (1 / 2 : ℂ) else if k = -n then (1 / 2 : ℂ) else 0 := by
   rw [circleFourierCoeff_def, show (fun x : UnitAddCircle ↦ (cosMode n x : ℂ)) =
-      (fun x ↦ (1 / 2 : ℂ) * fourier (T := 1) n x) +
-        fun x ↦ (1 / 2 : ℂ) * fourier (T := 1) (-n) x by
-    ext x; simp only [cosMode_apply, Pi.add_apply, fourier_neg]
+      (fun x ↦ (1 / 2 : ℂ) * AddCircle.fourier (T := 1) n x) +
+        fun x ↦ (1 / 2 : ℂ) * AddCircle.fourier (T := 1) (-n) x by
+    ext x; simp only [cosMode_apply, Pi.add_apply, AddCircle.fourier_neg]
     exact Complex.ext (by simp only [Complex.ofReal_re, Complex.add_re, Complex.mul_re,
         Complex.div_ofNat_re, Complex.div_ofNat_im, Complex.one_re, Complex.one_im,
         Complex.conj_re]; ring)
@@ -1179,9 +1196,9 @@ theorem circleFourierCoeff_sinMode {n : ℤ} (hn : n ≠ 0) (k : ℤ) :
     circleFourierCoeff (sinMode n) k =
       if k = n then -Complex.I / 2 else if k = -n then Complex.I / 2 else 0 := by
   rw [circleFourierCoeff_def, show (fun x : UnitAddCircle ↦ (sinMode n x : ℂ)) =
-      (fun x ↦ (-Complex.I / 2 : ℂ) * fourier (T := 1) n x) +
-        fun x ↦ (Complex.I / 2 : ℂ) * fourier (T := 1) (-n) x by
-    ext x; simp only [sinMode_apply, Pi.add_apply, fourier_neg]
+      (fun x ↦ (-Complex.I / 2 : ℂ) * AddCircle.fourier (T := 1) n x) +
+        fun x ↦ (Complex.I / 2 : ℂ) * AddCircle.fourier (T := 1) (-n) x by
+    ext x; simp only [sinMode_apply, Pi.add_apply, AddCircle.fourier_neg]
     exact Complex.ext (by simp only [Complex.ofReal_re, Complex.add_re, Complex.mul_re,
         Complex.div_ofNat_re, Complex.div_ofNat_im, Complex.neg_re, Complex.neg_im, Complex.I_re,
         Complex.I_im, Complex.conj_re, Complex.conj_im]; ring)
@@ -1207,7 +1224,7 @@ private lemma circleMultiplier_apply_of_support_pair (m : ℤ → ℂ) {f : Unit
   have hne : n ≠ -n := by omega
   rw [circleMultiplier_eq_re_tsum_of_summable (summableCircleMultiplier_of_support_pair m hzero) x,
     tsum_eq_sum (s := {n, -n})]
-  · rw [Finset.sum_pair hne, fourier_neg]
+  · rw [Finset.sum_pair hne, AddCircle.fourier_neg]
     simp only [cosMode_apply, sinMode_apply, Complex.add_re, Complex.mul_re, Complex.conj_re,
       Complex.conj_im]; ring
   · intro k hk; rw [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
@@ -1307,21 +1324,23 @@ lemma cosMode_mul_cosMode (m n : ℤ) :
 
 /-- Continuity of the cosine Fourier mode $\phi_n(x) = \cos(2\pi n x)$ on `UnitAddCircle`. -/
 lemma continuous_cosMode (n : ℤ) : Continuous (cosMode n) :=
-  Complex.continuous_re.comp (fourier (T := 1) n).continuous
+  Complex.continuous_re.comp (AddCircle.fourier (T := 1) n).continuous
 
 /-- Continuity of the sine Fourier mode $\psi_n(x) = \sin(2\pi n x)$ on `UnitAddCircle`. -/
 lemma continuous_sinMode (n : ℤ) : Continuous (sinMode n) :=
-  Complex.continuous_im.comp (fourier (T := 1) n).continuous
+  Complex.continuous_im.comp (AddCircle.fourier (T := 1) n).continuous
 
 /-- Every cosine Fourier mode `cosMode n` belongs to $L^p(\mathbb{T})$ for all $p$. -/
 lemma memLp_cosMode (n : ℤ) (p : ℝ≥0∞) : MemLp (cosMode n) p volume :=
   MemLp.of_bound (continuous_cosMode n).aestronglyMeasurable 1 (.of_forall fun x ↦ by
-    simpa [cosMode_apply, fourier_apply] using Complex.abs_re_le_norm (fourier (T := 1) n x))
+    simpa [cosMode_apply, AddCircle.fourier_apply] using
+      Complex.abs_re_le_norm (AddCircle.fourier (T := 1) n x))
 
 /-- Every sine Fourier mode `sinMode n` belongs to $L^p(\mathbb{T})$ for all $p$. -/
 lemma memLp_sinMode (n : ℤ) (p : ℝ≥0∞) : MemLp (sinMode n) p volume :=
   MemLp.of_bound (continuous_sinMode n).aestronglyMeasurable 1 (.of_forall fun x ↦ by
-    simpa [sinMode_apply, fourier_apply] using Complex.abs_im_le_norm (fourier (T := 1) n x))
+    simpa [sinMode_apply, AddCircle.fourier_apply] using
+      Complex.abs_im_le_norm (AddCircle.fourier (T := 1) n x))
 
 /-- Exact $L^2(\mathbb{T})$ norm square $\|\cos(2\pi n \cdot)\|_{L^2}^2 = 1/2$ for $n \ne 0$. -/
 theorem lpNorm_cosMode_two_sq {n : ℤ} (hn : n ≠ 0) : lpNorm (cosMode n) 2 volume ^ 2 = 1 / 2 := by
@@ -1342,7 +1361,8 @@ theorem lpNorm_cosMode_two {n : ℤ} (hn : n ≠ 0) :
 theorem lpNorm_cosMode_le_one (n : ℤ) (p : ℝ≥0∞) : lpNorm (cosMode n) p volume ≤ 1 := by
   rcases eq_or_ne p 0 with rfl | hp; · simp
   refine (lpNorm_mono_real (memLp_const (1 : ℝ)) fun x ↦ ?_).trans_eq ?_
-  · simpa [cosMode_apply, fourier_apply] using Complex.abs_re_le_norm (fourier (T := 1) n x)
+  · simpa [cosMode_apply, AddCircle.fourier_apply] using
+      Complex.abs_re_le_norm (AddCircle.fourier (T := 1) n x)
   · rw [lpNorm_const hp (NeZero.ne _)]; simp [volume_unitAddCircle_eq_haar, Measure.real]
 
 /-- Pointwise bound $\|g(x_0)\| \le \|g\|_{L^\infty}$ for continuous $g \in L^\infty$. -/
@@ -1416,7 +1436,7 @@ theorem exists_memLp_two_not_memCircleMultiplierDomain_fracLaplacian_one :
       by_cases hn : n = 0 <;> simp [c, hn]
     exact ⟨hnat, by simp_rw [hc_neg]; exact hnat⟩
   let g : Lp ℂ 2 (haarAddCircle : Measure UnitAddCircle) :=
-    (fourierBasis (T := 1)).repr.symm ⟨(c : PreLp (fun _ : ℤ ↦ ℂ)), hc_lp⟩
+    (AddCircle.fourierBasis (T := 1)).repr.symm ⟨c, hc_lp⟩
   let f : UnitAddCircle → ℝ := fun x ↦ Complex.re (g x)
   have hf_coeff (k : ℤ) : circleFourierCoeff f k = c k :=
     circleFourierCoeff_re_fourierBasis_symm hc_lp hc_sym k

@@ -25,6 +25,11 @@ Constructive existence classification for `(2, k, m)` homogeneous Latin bitrades
    `LatinTrade.existsHomogeneousLatinTrade_two_two_four`,
    `LatinTrade.not_existsHomogeneousLatinTrade_two_two_three`)**: positive witnesses and the odd
    parity obstruction at `(2, 2, 3)`.
+
+## References
+
+* Behrooz Bagheri Gh., Diane Donovan, E. S. Mahmoodian, *On the existence of 3-way k-homogeneous
+  Latin trades*, arXiv:1207.1969 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section

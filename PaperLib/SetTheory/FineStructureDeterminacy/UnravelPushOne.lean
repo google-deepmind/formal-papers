@@ -641,8 +641,8 @@ noncomputable def unravelPushOne {T : PrunedTree} {S : Descriptive.tree T.Alpha}
 to a play `y` consistent with `σ` projecting to `x` via `unravelProj`. -/
 lemma unravelPushOne_lift {T : PrunedTree} {S : Descriptive.tree T.Alpha} {k : ℕ}
     (σ : StrategyOne (unravelTree T S k)) {x : ℕ → T.Alpha}
-    (hx : x ∈ Tree.body (unravelPushOne σ).tree) :
-    ∃ y ∈ Tree.body σ.tree, unravelProj ∘ y = x := by
+    (hx : x ∈ PaperLib.SetTheory.Descriptive.body (unravelPushOne σ).tree) :
+    ∃ y ∈ PaperLib.SetTheory.Descriptive.body σ.tree, unravelProj ∘ y = x := by
   have hinv (n : ℕ) : PushOneInv σ (seqPrefix x n) := pushOneInv_of_mem σ (hx n)
   let p := seqPrefix x (2 * k)
   have hp : p.length = 2 * k := length_seqPrefix x (2 * k)

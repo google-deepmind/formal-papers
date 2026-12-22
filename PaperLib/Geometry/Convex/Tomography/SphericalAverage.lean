@@ -80,7 +80,7 @@ private lemma finrank_ortho_sphere {n : ℕ} (ξ : SFin (n + 1)) :
   rw [finrank_euclideanSpace_fin, finrank_span_singleton (ne_zero_of_sphere_one ξ)] at h; omega
 
 private lemma firstCountable_orthogonalGroup (n : ℕ) : FirstCountableTopology (OFin n) := by
-  let f : OFin n → (Fin n → Fin n → ℝ) := fun g i j ↦ g.1 i j
+  let f : OFin n → (Fin n → Fin n → ℝ) := fun g i j ↦ g.val i j
   have hf : Topology.IsInducing f :=
     (Topology.IsInducing.id : Topology.IsInducing (Matrix.of.symm : Matrix _ _ ℝ → _)).comp
       Topology.IsInducing.subtypeVal
@@ -192,7 +192,7 @@ theorem volume_real_starBody_eq_one_div_mul_integral_radialFun_pow
 theorem volume_real_le_of_radialFun_le {K L : Set (EuclideanSpace ℝ (Fin n))} (hK : IsCompact K)
     (hKstar : StarConvex ℝ (0 : EuclideanSpace ℝ (Fin n)) K) (hL : IsCompact L)
     (hLstar : StarConvex ℝ (0 : EuclideanSpace ℝ (Fin n)) L)
-    (hle : ∀ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, radialFun K u.1 ≤ radialFun L u.1) :
+    (hle : ∀ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, radialFun K u.val ≤ radialFun L u.val) :
     volume.real K ≤ volume.real L := by
   have := nontrivial_euclideanSpace_fin (n := n)
   rw [volume_real_starBody_eq_one_div_mul_integral_radialFun_pow hK hKstar,
@@ -207,12 +207,12 @@ theorem volume_real_le_of_radialFun_le {K L : Set (EuclideanSpace ℝ (Fin n))} 
 /-- Strict volume monotonicity for compact star-shaped sets with continuous radial functions. -/
 theorem volume_real_lt_of_radialFun_lt {K L : Set (EuclideanSpace ℝ (Fin n))} (hK : IsCompact K)
     (hKstar : StarConvex ℝ (0 : EuclideanSpace ℝ (Fin n)) K)
-    (hKcont : Continuous (fun u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ radialFun K u.1))
+    (hKcont : Continuous (fun u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ radialFun K u.val))
     (hL : IsCompact L) (hLstar : StarConvex ℝ (0 : EuclideanSpace ℝ (Fin n)) L)
-    (hLcont : Continuous (fun u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ radialFun L u.1))
-    (hle : ∀ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, radialFun K u.1 ≤ radialFun L u.1)
+    (hLcont : Continuous (fun u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ radialFun L u.val))
+    (hle : ∀ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, radialFun K u.val ≤ radialFun L u.val)
     (hlt : ∃ u₀ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      radialFun K u₀.1 < radialFun L u₀.1) : volume.real K < volume.real L := by
+      radialFun K u₀.val < radialFun L u₀.val) : volume.real K < volume.real L := by
   have := nontrivial_euclideanSpace_fin (n := n); obtain ⟨u₀, hu₀⟩ := hlt
   rw [volume_real_starBody_eq_one_div_mul_integral_radialFun_pow hK hKstar,
     volume_real_starBody_eq_one_div_mul_integral_radialFun_pow hL hLstar]
@@ -228,15 +228,15 @@ theorem IsStarBody.volume_real_pos {L : Set (EuclideanSpace ℝ (Fin n))} (hL : 
   simpa using volume_real_lt_of_radialFun_lt isCompact_empty
     (fun _ hx ↦ False.elim hx : StarConvex ℝ (0 : EFin n) ∅)
     (by simp only [radialFun_empty]; exact continuous_const) hL.isCompact hL.starConvex
-    hL.continuous_radialFun (fun u ↦ by simp only [radialFun_empty]; exact radialFun_nonneg L u.1)
+    hL.continuous_radialFun (fun u ↦ by simp only [radialFun_empty]; exact radialFun_nonneg L u.val)
     ⟨u₀, by simp only [radialFun_empty]; exact hL.radialFun_pos (ne_zero_of_sphere_one u₀)⟩
 
 /-- Strict volume monotonicity for star bodies. -/
 theorem IsStarBody.volume_real_lt_of_radialFun_lt {K L : Set (EuclideanSpace ℝ (Fin n))}
     (hK : IsStarBody K) (hL : IsStarBody L)
-    (hle : ∀ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, radialFun K u.1 ≤ radialFun L u.1)
+    (hle : ∀ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, radialFun K u.val ≤ radialFun L u.val)
     (hlt : ∃ u₀ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      radialFun K u₀.1 < radialFun L u₀.1) : volume.real K < volume.real L :=
+      radialFun K u₀.val < radialFun L u₀.val) : volume.real K < volume.real L :=
   Convex.volume_real_lt_of_radialFun_lt hK.isCompact hK.starConvex hK.continuous_radialFun
     hL.isCompact hL.starConvex hL.continuous_radialFun hle hlt
 end EuclideanPolarVolume
@@ -246,18 +246,18 @@ section FunkTransformBasic
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- Canonical inclusion of the unit sphere of $(\mathbb{R} \cdot \xi)^\perp$ into $\mathbb{S}_E$. -/
 def orthoSphereIncl (ξ : sphere (0 : E) 1) (u : sphere (0 : (ℝ ∙ (ξ : E))ᗮ) 1) : sphere (0 : E) 1 :=
-  ⟨(u.1 : E), by rw [mem_sphere_zero_iff_norm]; exact mem_sphere_zero_iff_norm.mp u.2⟩
+  ⟨(u.val : E), by rw [mem_sphere_zero_iff_norm]; exact mem_sphere_zero_iff_norm.mp u.property⟩
 
 @[simp, grind =] theorem coe_orthoSphereIncl (ξ : sphere (0 : E) 1)
     (u : sphere (0 : (ℝ ∙ (ξ : E))ᗮ) 1) :
-    ((orthoSphereIncl ξ u : sphere (0 : E) 1) : E) = u.1 := rfl
+    ((orthoSphereIncl ξ u : sphere (0 : E) 1) : E) = u.val := rfl
 
 theorem inner_orthoSphereIncl_eq_zero (ξ : sphere (0 : E) 1)
     (u : sphere (0 : (ℝ ∙ (ξ : E))ᗮ) 1) : ⟪(orthoSphereIncl ξ u : E), (ξ : E)⟫_ℝ = 0 :=
-  Submodule.mem_orthogonal_singleton_iff_inner_left.mp u.1.2
+  Submodule.mem_orthogonal_singleton_iff_inner_left.mp u.val.property
 
 theorem continuous_orthoSphereIncl (ξ : sphere (0 : E) 1) : Continuous (orthoSphereIncl ξ) :=
-  (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
+  (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
 
 @[simp] theorem orthoSphereIncl_neg (ξ : sphere (0 : E) 1) (u : sphere (0 : (ℝ ∙ (ξ : E))ᗮ) 1) :
     orthoSphereIncl ξ (-u) = -orthoSphereIncl ξ u := Subtype.ext rfl
@@ -304,17 +304,18 @@ theorem funkTransform_sub {f g : sphere (0 : E) 1 → ℝ} (hf : Continuous f) (
 
 private def restrictOrtho (T : E ≃ₗᵢ[ℝ] E) (ξ : sphere (0 : E) 1) :
     (ℝ ∙ (ξ : E))ᗮ ≃ₗᵢ[ℝ] (ℝ ∙ (T.unitSphereEquiv ξ : E))ᗮ :=
-  { toFun := fun x ↦ ⟨T x.1, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr <| by
+  { toFun := fun x ↦ ⟨T x.val, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr <| by
       rw [LinearIsometryEquiv.coe_unitSphereEquiv_apply, T.inner_map_map]
-      exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp x.2⟩
-    invFun := fun y ↦ ⟨T.symm y.1, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr <| by
+      exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp x.property⟩
+    invFun := fun y ↦ ⟨T.symm y.val, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr <| by
       rw [← T.inner_map_map, T.apply_symm_apply]
       simpa [LinearIsometryEquiv.coe_unitSphereEquiv_apply] using
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2⟩
-    map_add' := fun x y ↦ Subtype.ext (map_add T x.1 y.1)
-    map_smul' := fun c x ↦ Subtype.ext (map_smul T c x.1)
-    left_inv := fun x ↦ Subtype.ext (T.symm_apply_apply x.1)
-    right_inv := fun y ↦ Subtype.ext (T.apply_symm_apply y.1), norm_map' := fun x ↦ T.norm_map x.1 }
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property⟩
+    map_add' := fun x y ↦ Subtype.ext (map_add T x.val y.val)
+    map_smul' := fun c x ↦ Subtype.ext (map_smul T c x.val)
+    left_inv := fun x ↦ Subtype.ext (T.symm_apply_apply x.val)
+    right_inv := fun y ↦ Subtype.ext (T.apply_symm_apply y.val), norm_map' :=
+        fun x ↦ T.norm_map x.val }
 
 private lemma integral_toSphere_linearIsometryEquiv {E₁ E₂ : Type*}
     [NormedAddCommGroup E₁] [InnerProductSpace ℝ E₁] [FiniteDimensional ℝ E₁]
@@ -354,15 +355,16 @@ theorem funkTransform_comp_linearIsometryEquiv_of_fix {T : E ≃ₗᵢ[ℝ] E}
 /-- `funkTransform f` is even on the sphere: $(F f)(-\xi) = (F f)(\xi)$. -/
 theorem funkTransform_neg_dir (f : sphere (0 : E) 1 → ℝ) (ξ : sphere (0 : E) 1) :
     funkTransform f (-ξ) = funkTransform f ξ := by
-  have hsub (x : E) : x ∈ (ℝ ∙ (-ξ : sphere (0 : E) 1).1)ᗮ ↔ x ∈ (ℝ ∙ (ξ : E))ᗮ := by
+  have hsub (x : E) : x ∈ (ℝ ∙ (-ξ : sphere (0 : E) 1).val)ᗮ ↔ x ∈ (ℝ ∙ (ξ : E))ᗮ := by
     have hξ : ((-ξ : sphere (0 : E) 1) : E) = -(ξ : E) := rfl
     simp [Submodule.mem_orthogonal_singleton_iff_inner_left, hξ, inner_neg_right]
-  let e : (ℝ ∙ (-ξ : sphere (0 : E) 1).1)ᗮ ≃ₗᵢ[ℝ] (ℝ ∙ (ξ : E))ᗮ :=
-    { toFun := fun x ↦ ⟨x.1, (hsub x.1).mp x.2⟩, invFun := fun y ↦ ⟨y.1, (hsub y.1).mpr y.2⟩
+  let e : (ℝ ∙ (-ξ : sphere (0 : E) 1).val)ᗮ ≃ₗᵢ[ℝ] (ℝ ∙ (ξ : E))ᗮ :=
+    { toFun := fun x ↦ ⟨x.val, (hsub x.val).mp x.property⟩, invFun :=
+        fun y ↦ ⟨y.val, (hsub y.val).mpr y.property⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, norm_map' := fun _ ↦ rfl }
   rw [funkTransform_def, funkTransform_def]
-  simp_rw [show ∀ u : sphere (0 : (ℝ ∙ (-ξ : sphere (0 : E) 1).1)ᗮ) 1,
+  simp_rw [show ∀ u : sphere (0 : (ℝ ∙ (-ξ : sphere (0 : E) 1).val)ᗮ) 1,
       orthoSphereIncl (-ξ) u = orthoSphereIncl ξ (e.unitSphereEquiv u) from fun _ ↦ Subtype.ext
     (by simp only [coe_orthoSphereIncl, LinearIsometryEquiv.coe_unitSphereEquiv_apply]; rfl)]
   exact integral_toSphere_linearIsometryEquiv e (fun v ↦ f (orthoSphereIncl ξ v))
@@ -384,7 +386,7 @@ theorem funkTransform_eq_zero_of_odd {f : sphere (0 : E) 1 → ℝ}
 /-- Monotonicity of `funkTransform` under rotated pointwise inequality on the equator. -/
 theorem funkTransform_le_of_exists_subspaceRotation_le {f g : sphere (0 : E) 1 → ℝ}
     (hf : Continuous f) (hg : Continuous g) {ξ : sphere (0 : E) 1}
-    (hrot : ∃ φ : E ≃ₗᵢ[ℝ] E, φ ξ.1 = ξ.1 ∧ ∀ u : sphere (0 : E) 1, ⟪u.1, ξ.1⟫_ℝ = 0 →
+    (hrot : ∃ φ : E ≃ₗᵢ[ℝ] E, φ ξ.val = ξ.val ∧ ∀ u : sphere (0 : E) 1, ⟪u.val, ξ.val⟫_ℝ = 0 →
       f (φ.unitSphereEquiv u) ≤ g u) : funkTransform f ξ ≤ funkTransform g ξ := by
   obtain ⟨φ, hfix, hle⟩ := hrot
   rw [← funkTransform_comp_linearIsometryEquiv_of_fix hfix f, funkTransform_def, funkTransform_def]
@@ -431,7 +433,7 @@ private def embedCastSuccOrth (m : ℕ) : EFin m ≃ₗᵢ[ℝ] (ℝ ∙ (lastPo
   left_inv _ := by ext i; simp [EuclideanSpace.equiv]
   right_inv w := Subtype.ext <| by
     ext i; refine Fin.lastCases ?_ (fun _ ↦ by simp [EuclideanSpace.equiv]) i
-    have h := Submodule.mem_orthogonal_singleton_iff_inner_left.mp w.2
+    have h := Submodule.mem_orthogonal_singleton_iff_inner_left.mp w.property
     simpa [lastPole, EuclideanSpace.inner_single_right, EuclideanSpace.equiv] using h.symm
   norm_map' v := by
     rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← Submodule.norm_coe,
@@ -456,9 +458,9 @@ private lemma continuous_embedCastSuccSphere (m : ℕ) : Continuous (embedCastSu
 private lemma continuous_orthoAction (m : ℕ) :
     Continuous (fun p : OFin m × SFin m ↦ (toLIE p.1).unitSphereEquiv p.2) := by
   refine Continuous.subtype_mk (((PiLp.continuous_toLp 2 _).comp
-    ((continuous_subtype_val.comp continuous_fst).matrix_mulVec ((PiLp.continuous_ofLp 2 _).comp
-      (continuous_subtype_val.comp continuous_snd)))).congr fun p ↦ ?_) _
-  change WithLp.toLp 2 ((p.1 : Matrix (Fin m) (Fin m) ℝ).mulVec (WithLp.ofLp p.2.1)) = _
+    ((continuous_subtypeVal.comp continuous_fst).matrix_mulVec ((PiLp.continuous_ofLp 2 _).comp
+      (continuous_subtypeVal.comp continuous_snd)))).congr fun p ↦ ?_) _
+  change WithLp.toLp 2 ((p.1 : Matrix (Fin m) (Fin m) ℝ).mulVec (WithLp.ofLp p.2.val)) = _
   simp [LinearIsometryEquiv.coe_unitSphereEquiv_apply,
     Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
 
@@ -551,8 +553,8 @@ variable {n : ℕ} {f g : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ}
   (hf : Continuous f) (hg : Continuous g)
   (hrot : ∀ ξ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
     ∃ φ : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n),
-      φ ξ.1 = ξ.1 ∧ ∀ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-        ⟪u.1, ξ.1⟫_ℝ = 0 → f (φ.unitSphereEquiv u) ≤ g u)
+      φ ξ.val = ξ.val ∧ ∀ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
+        ⟪u.val, ξ.val⟫_ℝ = 0 → f (φ.unitSphereEquiv u) ≤ g u)
 include hf hg hrot
 /-- Sphere integral comparison under hyperplane rotations ($n \ge 2$). -/
 theorem integral_toSphere_le_of_forall_exists_subspaceRotation_le (hn : 2 ≤ n) :
@@ -582,11 +584,11 @@ theorem eq_on_orthogonal_sphere_of_integral_toSphere_eq
     (heq : ∫ u, f u ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere =
       ∫ u, g u ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere)
     (ξ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1)
-    (φ : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)) (hfix : φ ξ.1 = ξ.1)
+    (φ : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n)) (hfix : φ ξ.val = ξ.val)
     (hle : ∀ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      ⟪u.1, ξ.1⟫_ℝ = 0 → f (φ.unitSphereEquiv u) ≤ g u) :
+      ⟪u.val, ξ.val⟫_ℝ = 0 → f (φ.unitSphereEquiv u) ≤ g u) :
     ∀ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-      ⟪u.1, ξ.1⟫_ℝ = 0 → f (φ.unitSphereEquiv u) = g u := fun u hu ↦ by
+      ⟪u.val, ξ.val⟫_ℝ = 0 → f (φ.unitSphereEquiv u) = g u := fun u hu ↦ by
   have hF := funkTransform_eq_of_integral_toSphere_eq hf hg hrot heq ξ
   rw [← funkTransform_comp_linearIsometryEquiv_of_fix hfix f, funkTransform_def,
     funkTransform_def] at hF
@@ -594,7 +596,7 @@ theorem eq_on_orthogonal_sphere_of_integral_toSphere_eq
     ((hf.comp φ.isometry_unitSphereEquiv.continuous).comp (continuous_orthoSphereIncl ξ))
     (hg.comp (continuous_orthoSphereIncl ξ))
     (fun w ↦ hle (orthoSphereIncl ξ w) (inner_orthoSphereIncl_eq_zero ξ w)) hF
-    ⟨⟨u.1, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hu⟩,
+    ⟨⟨u.val, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hu⟩,
       by rw [mem_sphere_zero_iff_norm]; exact norm_eq_of_mem_sphere u⟩
 end ComparisonAndRigidity
 /-- Star-body volume comparison under hyperplane rotations ($n \ge 2$). -/
@@ -602,8 +604,8 @@ theorem volume_real_le_of_forall_exists_subspaceRotation_radialFun_le {n : ℕ} 
     {K L : Set (EuclideanSpace ℝ (Fin n))} (hK : IsStarBody K) (hL : IsStarBody L)
     (hrot : ∀ ξ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
       ∃ φ : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n),
-        φ ξ.1 = ξ.1 ∧ ∀ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-          ⟪u.1, ξ.1⟫_ℝ = 0 → radialFun K (φ u.1) ≤ radialFun L u.1) :
+        φ ξ.val = ξ.val ∧ ∀ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
+          ⟪u.val, ξ.val⟫_ℝ = 0 → radialFun K (φ u.val) ≤ radialFun L u.val) :
     volume.real K ≤ volume.real L := by
   have : NeZero n := ⟨by omega⟩
   rw [volume_real_starBody_eq_one_div_mul_integral_radialFun_pow hK.isCompact hK.starConvex,
@@ -641,9 +643,10 @@ private lemma integral_toSphere_real (g : sphere (0 : ℝ) 1 → ℝ) :
 
 /-- Exact formula for `funkTransform` on $S^1$: if $u \perp \xi$, $(F f)(\xi) = f(u) + f(-u)$. -/
 theorem funkTransform_fin_two_eq_add_neg (f : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → ℝ)
-    {ξ u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1} (horth : ⟪u.1, ξ.1⟫_ℝ = 0) :
+    {ξ u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1} (horth : ⟪u.val, ξ.val⟫_ℝ = 0) :
     funkTransform f ξ = f u + f (-u) := by
-  let uW : (ℝ ∙ (ξ : EFin 2))ᗮ := ⟨u.1, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr horth⟩
+  let uW : (ℝ ∙ (ξ : EFin 2))ᗮ :=
+      ⟨u.val, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr horth⟩
   have huW : ‖uW‖ = 1 := norm_eq_of_mem_sphere u
   let e : ℝ ≃ₗᵢ[ℝ] (ℝ ∙ (ξ : EFin 2))ᗮ := (LinearIsometryEquiv.toSpanUnitSingleton uW huW).trans
     (LinearIsometryEquiv.ofTop _ _ (Submodule.eq_top_of_finrank_eq <| by
@@ -653,15 +656,15 @@ theorem funkTransform_fin_two_eq_add_neg (f : sphere (0 : EuclideanSpace ℝ (Fi
   congr 1 <;> exact congrArg f (Subtype.ext (by simp [e, uW]))
 
 private def rot90FinTwo (u : SFin 2) : SFin 2 :=
-  ⟨(EuclideanSpace.equiv (Fin 2) ℝ).symm ![-(u.1 1), u.1 0], by
+  ⟨(EuclideanSpace.equiv (Fin 2) ℝ).symm ![-(u.val 1), u.val 0], by
     have hun := congrArg (· ^ 2) (norm_eq_of_mem_sphere u)
     rw [mem_sphere_zero_iff_norm, ← sq_eq_sq₀ (norm_nonneg _) zero_le_one, one_pow,
       EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
     rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, one_pow] at hun
     simp only [Real.norm_eq_abs, sq_abs, EuclideanSpace.equiv] at hun ⊢
-    change (-u.1 1) ^ 2 + (u.1 0) ^ 2 = 1; linarith⟩
+    change (-u.val 1) ^ 2 + (u.val 0) ^ 2 = 1; linarith⟩
 
-private lemma inner_rot90FinTwo (u : SFin 2) : ⟪u.1, (rot90FinTwo u).1⟫_ℝ = 0 := by
+private lemma inner_rot90FinTwo (u : SFin 2) : ⟪u.val, (rot90FinTwo u).val⟫_ℝ = 0 := by
   rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Fin.sum_univ_two]
   simp [rot90FinTwo, EuclideanSpace.equiv]; ring
 
@@ -697,10 +700,10 @@ private lemma ringPoint_one (m : ℕ) (v : SFin m) : ringPoint m 1 v = lastPole 
 
 private lemma ringPoint_neg (m : ℕ) (z : ℝ) (v : SFin m) :
     ringPoint m (-z) (-v) = -ringPoint m z v := Subtype.ext <| by
-  have hneg : (embedCastSuccSphere m (-v) : EFin (m + 1)) = -(embedCastSuccSphere m v).1 := by
+  have hneg : (embedCastSuccSphere m (-v) : EFin (m + 1)) = -(embedCastSuccSphere m v).val := by
     ext i; exact Fin.lastCases (by simp [coe_embedCastSuccSphere_last])
       (fun _ ↦ by simp [coe_embedCastSuccSphere_castSucc]) i
-  change _ = -(ringPoint m z v).1
+  change _ = -(ringPoint m z v).val
   simp only [ringPoint, clampUnit_neg, neg_sq, hneg, smul_neg, neg_smul, neg_add]
 
 private lemma continuous_ringPoint_left (m : ℕ) (v : SFin m) :
@@ -712,7 +715,7 @@ private lemma continuous_ringPoint_left (m : ℕ) (v : SFin m) :
 private lemma continuous_ringPoint_right (m : ℕ) (z : ℝ) :
     Continuous (fun v : SFin m ↦ ringPoint m z v) :=
   Continuous.subtype_mk (((continuous_const (y := Real.sqrt (1 - (clampUnit z) ^ 2))).smul
-    (continuous_subtype_val.comp (continuous_embedCastSuccSphere m))).add continuous_const) _
+    (continuous_subtypeVal.comp (continuous_embedCastSuccSphere m))).add continuous_const) _
 
 private lemma blockSucc_apply_castSucc (m : ℕ) (k : OFin m) (u : EFin (m + 1)) (i : Fin m) :
     (toLIE (orthogonalBlockSucc ℝ m k) u) i.castSucc =
@@ -737,8 +740,8 @@ private lemma integral_orthogonalBlockSucc_eq_zonal {m : ℕ} (hm : 1 ≤ m) {f 
         ∂uniformSphereMeasure (EFin m) := by
   obtain ⟨d, rfl⟩ : ∃ d, m = d + 1 := Nat.exists_eq_succ_of_ne_zero (by omega)
   have : NeZero (d + 1) := ⟨Nat.succ_ne_zero d⟩; have := nontrivial_euclideanSpace_fin (n := d + 1)
-  set z : ℝ := u.1 (Fin.last (d + 1))
-  set w : EFin (d + 1) := (EuclideanSpace.equiv (Fin (d + 1)) ℝ).symm (fun j ↦ u.1 j.castSucc)
+  set z : ℝ := u.val (Fin.last (d + 1))
+  set w : EFin (d + 1) := (EuclideanSpace.equiv (Fin (d + 1)) ℝ).symm (fun j ↦ u.val j.castSucc)
   have hnorm_sq : ‖w‖ ^ 2 + z ^ 2 = 1 := by
     have hun := congrArg (· ^ 2) (norm_eq_of_mem_sphere u)
     rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_castSucc, one_pow] at hun
@@ -751,7 +754,7 @@ private lemma integral_orthogonalBlockSucc_eq_zonal {m : ℕ} (hm : 1 ≤ m) {f 
   let v₀ : SFin (d + 1) := if hw : w = 0 then lastPole d else
     ⟨‖w‖⁻¹ • w, by rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg (by positivity),
       inv_mul_cancel₀ (norm_pos_iff.mpr hw).ne']⟩
-  have hkw : w = ‖w‖ • v₀.1 := by by_cases hw : w = 0 <;> simp [v₀, hw, smul_smul]
+  have hkw : w = ‖w‖ • v₀.val := by by_cases hw : w = 0 <;> simp [v₀, hw, smul_smul]
   have hact (k : OFin (d + 1)) : (toLIE (orthogonalBlockSucc ℝ (d + 1) k)).unitSphereEquiv u =
       ringPoint (d + 1) z ((toLIE k).unitSphereEquiv v₀) := Subtype.ext <| by
     rw [LinearIsometryEquiv.coe_unitSphereEquiv_apply]; ext i
@@ -866,12 +869,12 @@ private lemma continuous_orthogonalBlockSucc (m : ℕ) :
   change Continuous (fun k : OFin m ↦
     (orthogonalBlockSucc ℝ m k : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ) i j)
   rw [show (fun k : OFin m ↦ (orthogonalBlockSucc ℝ m k : Matrix _ _ ℝ) i j) =
-      fun (k : OFin m) ↦ Matrix.blockSucc (k.1 : Matrix (Fin m) (Fin m) ℝ) i j from
+      fun (k : OFin m) ↦ Matrix.blockSucc (k.val : Matrix (Fin m) (Fin m) ℝ) i j from
     funext fun k ↦ congrFun₂ (coe_orthogonalBlockSucc ℝ m k) i j]
   refine Fin.lastCases ?_ (fun _ ↦ ?_) i <;> refine Fin.lastCases ?_ (fun _ ↦ ?_) j <;>
     simp only [Matrix.blockSucc_last_last, Matrix.blockSucc_last_castSucc,
       Matrix.blockSucc_castSucc_last, Matrix.blockSucc_castSucc_castSucc] <;>
-    first | exact continuous_const | exact (continuous_apply_apply _ _).comp continuous_subtype_val
+    first | exact continuous_const | exact (continuous_apply_apply _ _).comp continuous_subtypeVal
 
 private lemma eq_zero_at_lastPole_of_even_of_funkTransform_eq_zero {m : ℕ} (hm : 2 ≤ m)
     {f : SFin (m + 1) → ℝ} (hf : Continuous f) (heven : ∀ u, f (-u) = f u)
@@ -899,12 +902,12 @@ private lemma eq_zero_at_lastPole_of_even_of_funkTransform_eq_zero {m : ℕ} (hm
   rw [← hψ_one]
   refine eval_one_eq_zero_of_abel_eq_zero (n := m + 1) (by omega) hψ_cont fun q ⟨hq, hq1⟩ ↦ ?_
   set s : ℝ := Real.sqrt (1 - q ^ 2); have hs_sq : s ^ 2 = 1 - q ^ 2 := Real.sq_sqrt (by nlinarith)
-  let e0 : EFin (m + 1) := EuclideanSpace.single ⟨0, by omega⟩ 1; let el := (lastPole m).1
+  let e0 : EFin (m + 1) := EuclideanSpace.single ⟨0, by omega⟩ 1; let el := (lastPole m).val
   have hel : ‖el‖ = 1 := norm_eq_of_mem_sphere (lastPole m)
   have he0l : ⟪e0, el⟫_ℝ = 0 := by simp [e0, el, lastPole, EuclideanSpace.inner_single_left]; omega
   let ξvec : EFin (m + 1) := q • e0 + s • el
   have hξnorm : ‖ξvec‖ = 1 := norm_smul_add_smul_eq_one (by simp [e0]) hel he0l (by linarith)
-  let ξ₀ : SFin (m + 1) := ⟨ξvec, mem_sphere_zero_iff_norm.mpr hξnorm⟩; set W := (ℝ ∙ ξ₀.1)ᗮ
+  let ξ₀ : SFin (m + 1) := ⟨ξvec, mem_sphere_zero_iff_norm.mpr hξnorm⟩; set W := (ℝ ∙ ξ₀.val)ᗮ
   have hξl : ⟪el, ξvec⟫_ℝ = s := by
     rw [inner_add_right, real_inner_smul_right, real_inner_smul_right, real_inner_comm e0 el, he0l,
       real_inner_self_eq_norm_sq, hel]; ring
@@ -937,8 +940,8 @@ private lemma eq_zero_at_lastPole_of_even_of_funkTransform_eq_zero {m : ℕ} (hm
   have hW_unif : ∫ u : sphere (0 : W) 1, ψ ⟪vq, (u : W)⟫_ℝ ∂uniformSphereMeasure W = 0 := by
     simp_rw [show ∀ u : sphere (0 : W) 1,
         (orthoSphereIncl ξ₀ u : EFin (m + 1)) (Fin.last m) = ⟪vq, (u : W)⟫_ℝ from fun u ↦ by
-      have horth := Submodule.mem_orthogonal_singleton_iff_inner_right.mp u.1.2
-      change (u.1 : EFin (m + 1)) (Fin.last m) = ⟪el - s • ξvec, (u.1 : EFin (m + 1))⟫_ℝ
+      have horth := Submodule.mem_orthogonal_singleton_iff_inner_right.mp u.val.property
+      change (u.val : EFin (m + 1)) (Fin.last m) = ⟪el - s • ξvec, (u.val : EFin (m + 1))⟫_ℝ
       rw [inner_sub_left, real_inner_smul_left, horth, mul_zero, sub_zero]
       simp [el, lastPole, EuclideanSpace.inner_single_left]] at hW_int
     rw [uniformSphereMeasure_def, integral_smul_measure, smul_eq_mul, hW_int, mul_zero]
@@ -991,8 +994,8 @@ theorem eq_or_eq_neg_on_sphere_of_forall_exists_subspaceRotation_eq {n : ℕ} (h
     {f g : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ} (hf : Continuous f) (hg : Continuous g)
     (hrot : ∀ ξ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
       ∃ φ : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n),
-        φ ξ.1 = ξ.1 ∧ ∀ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
-          ⟪u.1, ξ.1⟫_ℝ = 0 → f (φ.unitSphereEquiv u) = g u) :
+        φ ξ.val = ξ.val ∧ ∀ u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
+          ⟪u.val, ξ.val⟫_ℝ = 0 → f (φ.unitSphereEquiv u) = g u) :
     (∀ u, f u + f (-u) = g u + g (-u)) ∧ (∀ u, f u ^ 2 + f (-u) ^ 2 = g u ^ 2 + g (-u) ^ 2) ∧
       (∀ u, f u = g u ∨ f u = g (-u)) := by
   have hpow (k : ℕ) (ξ : SFin n) :
@@ -1041,8 +1044,8 @@ kernel. -/
 theorem exists_odd_continuous_ne_zero_funkTransform_eq_zero_fin_three :
     ∃ f : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → ℝ,
       Continuous f ∧ (∀ u, f (-u) = -f u) ∧ (∃ u, f u ≠ 0) ∧ (∀ ξ, funkTransform f ξ = 0) := by
-  let f : SFin 3 → ℝ := fun u ↦ u.1 0; have hodd : ∀ u, f (-u) = -f u := fun _ ↦ by simp [f]
-  exact ⟨f, (EuclideanSpace.proj (0 : Fin 3)).continuous.comp continuous_subtype_val, hodd,
+  let f : SFin 3 → ℝ := fun u ↦ u.val 0; have hodd : ∀ u, f (-u) = -f u := fun _ ↦ by simp [f]
+  exact ⟨f, (EuclideanSpace.proj (0 : Fin 3)).continuous.comp continuous_subtypeVal, hodd,
     ⟨⟨EuclideanSpace.single 0 1, by simp⟩, by simp [f]⟩,
     fun ξ ↦ funkTransform_eq_zero_of_odd hodd ξ⟩
 
@@ -1052,10 +1055,10 @@ theorem exists_subspaceRotation_eq_ne_fin_three :
     ∃ f g : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → ℝ, Continuous f ∧ Continuous g ∧
       (∀ ξ : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
         ∃ φ : EuclideanSpace ℝ (Fin 3) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 3),
-          φ ξ.1 = ξ.1 ∧ ∀ u : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-            ⟪u.1, ξ.1⟫_ℝ = 0 → f (φ.unitSphereEquiv u) = g u) ∧ (∃ u, f u ≠ g u) := by
-  let f : SFin 3 → ℝ := fun u ↦ u.1 0; let g : SFin 3 → ℝ := fun u ↦ -(u.1 0)
-  have hf : Continuous f := (EuclideanSpace.proj (0 : Fin 3)).continuous.comp continuous_subtype_val
+          φ ξ.val = ξ.val ∧ ∀ u : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
+            ⟪u.val, ξ.val⟫_ℝ = 0 → f (φ.unitSphereEquiv u) = g u) ∧ (∃ u, f u ≠ g u) := by
+  let f : SFin 3 → ℝ := fun u ↦ u.val 0; let g : SFin 3 → ℝ := fun u ↦ -(u.val 0)
+  have hf : Continuous f := (EuclideanSpace.proj (0 : Fin 3)).continuous.comp continuous_subtypeVal
   refine ⟨f, g, hf, hf.neg, fun ξ ↦ ⟨Submodule.reflection (ℝ ∙ (ξ : EFin 3)),
     Submodule.reflection_mem_subspace_eq_self (Submodule.mem_span_singleton_self _), fun u hu ↦ by
       have hrefl := Submodule.reflection_mem_subspace_orthogonalComplement_eq_neg

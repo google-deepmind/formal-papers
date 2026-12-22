@@ -30,6 +30,12 @@ spaces:
   `VariationalAnalysis.innerProximalNormalCone_inter_orthogonal_subset_dirProximalNormalCone`,
   `VariationalAnalysis.dirProximalNormalCone_subset_innerFrechetNormalCone_posTangentConeAt`,
   `VariationalAnalysis.dirProximalNormalCone_eq_dirLimitingNormalCone_of_convex`.
+
+## References
+
+* Matúš Benko, Helmut Gfrerer, Jane J. Ye, Jin Zhang, Jinchuan Zhou, *Second-Order Optimality
+  Conditions for General Nonconvex Optimization Problems and Variational Analysis of Disjunctive
+  Systems*, arXiv:2203.10015 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -296,7 +302,8 @@ theorem dirProximalNormalCone_zero (S : Set H) (z : H) :
 theorem innerProximalNormalCone_subset_dirProximalPrenormalCone {S : Set H} {z w : H}
     (hw : w ∈ posTangentConeAt S z) :
     innerProximalNormalCone S z ⊆ dirProximalPrenormalCone S z w := by
-  rintro zStar ⟨hz, γ, hγ, hb⟩
+  rintro zStar hzStar
+  obtain ⟨hz, γ, hγ, hb⟩ := mem_innerProximalNormalCone_iff.mp hzStar
   exact ⟨hz, hw, 1, zero_lt_one, 1, zero_lt_one, γ, hγ, fun z' hz' _ ↦ hb z' hz'⟩
 
 /-- Orthogonal proximal normal inclusion:

@@ -31,8 +31,11 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.Distributions.Gaussian.Density
-import TauCeti.Probability.Distributions.Gaussian.L2
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Probability.Distributions.Gaussian.MixedMoments
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Heat-Kernel Characterization of Dirichlet Energy and `D^{1,2}_0` Lifting
@@ -50,6 +53,12 @@ existence, `D^{1,2}_0(ℝᵈ)` characterization, truncation, and `L^{2^*}`-limit
 * `TauCeti.exists_d1p0_of_tendsto_sobolevEmbeddingL`,
   `TauCeti.tendsto_norm_nhdsWithin_Ici_of_antitone`,
   `TauCeti.exists_nonzero_heatKernel_dirichlet_witness`.
+
+## References
+
+* Jean Dolbeault, Maria J. Esteban, Alessio Figalli, Rupert L. Frank, Michael Loss, *Sharp
+  stability for Sobolev and log-Sobolev inequalities, with optimal dimensional dependence*,
+  arXiv:2209.08651 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -413,8 +422,7 @@ private lemma continuous_w1pValueToL2 : Continuous (w1pValueToL2 (E := E)) := by
   refine continuous_iff_continuousAt.2 fun U ↦ ?_
   rw [ContinuousAt, Lp.tendsto_Lp_iff_tendsto_eLpNorm']
   refine ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1
-    (W1p.valueL.continuous.continuousAt (x := U))).congr fun V ↦ ?_
-  simp only [W1p.valueL_apply]
+    (W1p.value.continuous.continuousAt (x := U))).congr fun V ↦ ?_
   rw [← eLpNorm_congr_ae (p := (2 : ℝ≥0∞)) (Lp.coeFn_sub (W1p.value V) (W1p.value U))]
   simp only [Opens.coe_top, Measure.restrict_univ]; refine eLpNorm_congr_ae ?_
   filter_upwards [ae_univ_iff.1 (Lp.coeFn_sub (W1p.value V) (W1p.value U)),
@@ -444,17 +452,17 @@ theorem heatKernel_dirichlet_le {s : ℝ} (hs : 0 < s) {u : E → ℝ} {D : E �
   have hlhs_cont : Continuous lhs := continuous_const.mul ((continuous_norm.comp
     continuous_w1pValueToL2 |>.pow 2).sub (continuous_w1pValueToL2.inner ((heatSemigroup (E := E)
     (F := ℝ) (p := 2) (by simp) ⟨s, hs.le⟩).continuous.comp continuous_w1pValueToL2)))
-  have hle_U : lhs U ≤ ‖W1p.gradientL U‖ ^ 2 := by
+  have hle_U : lhs U ≤ ‖W1p.gradient U‖ ^ 2 := by
     refine (W1p.denseRange_ofTestFunctionₗ_top (mu := (volume : Measure E)) (p := 2)
       (by simp)).induction_on U
-      (isClosed_le hlhs_cont ((continuous_norm.comp W1p.gradientL.continuous).pow 2)) fun φ ↦ ?_
+      (isClosed_le hlhs_cont ((continuous_norm.comp W1p.gradient.continuous).pow 2)) fun φ ↦ ?_
     have hmemφ : MemLp (φ : E → ℝ) 2 volume :=
       memLp_univ_iff.1 (memLp_testFunction (mu := (volume : Measure E)) (Omega := ⊤) 2 φ)
-    rw [hlhs_eq _ hmemφ (W1p.value_ofTestFunctionₗ_top_ae φ), W1p.gradientL_apply,
+    rw [hlhs_eq _ hmemφ (W1p.value_ofTestFunctionₗ_top_ae φ),
       W1p.norm_gradient_ofTestFunctionₗ_top_sq]
     simp_rw [fderiv_eq_innerSL_gradient, innerSL_apply_norm]
     exact heatKernel_dirichlet_le_testFunction hs φ
-  rw [hlhs_eq U hu (ae_univ_iff.1 hUval), W1p.gradientL_apply,
+  rw [hlhs_eq U hu (ae_univ_iff.1 hUval),
     ← Lp.integral_norm_sq_eq_norm_sq] at hle_U
   refine hle_U.trans_eq ?_
   simp only [Opens.coe_top, Measure.restrict_univ]; refine integral_congr_ae ?_
@@ -871,16 +879,16 @@ theorem exists_hasWeakFDerivOn_of_heatKernel_dirichlet_le {v : E → ℝ} (hv : 
     ∃ g : E → E, MemLp g 2 volume ∧ HasWeakFDerivOn volume ⊤ v (fun x ↦ innerSL ℝ (g x)) ∧
       ∫ x : E, ‖g x‖ ^ 2 ≤ C := by
   have hdiv_bound (Φ : 𝓓((⊤ : Opens E), E)) : |∫ x : E, v x * TestFunction.divergenceCLM Φ x| ≤
-      √C * ‖TestFunction.ambientToLp 2 volume Φ‖ := by
+      √C * ‖TestFunction.ambientToLp ℝ 2 volume Φ‖ := by
     rw [← show √(∫ x : E, ‖Φ x‖ ^ 2) =
-        ‖TestFunction.ambientToLp (E := E) (F := E) (n := ⊤) 2 volume Φ‖ by
-      rw [← TestFunction.norm_ambientToLp_sq, Real.sqrt_sq (norm_nonneg _)]]
+        ‖TestFunction.ambientToLp (E := E) (F := E) (n := ⊤) ℝ 2 volume Φ‖ by
+      rw [← TestFunction.norm_ambientToLp_sq (𝕜 := ℝ), Real.sqrt_sq (norm_nonneg _)]]
     simpa only [Function.comp_def, abs_neg] using le_of_tendsto
       ((continuous_abs.tendsto (- ∫ x : E, v x * TestFunction.divergenceCLM Φ x)).comp
         (tendsto_dirichletPairing hv Φ)) (Eventually.mono (Ioo_mem_nhdsGT hs₀) fun s hs ↦
           abs_dirichletPairing_le hs.1 hv (hbound s hs) Φ)
   let emb : 𝓓((⊤ : Opens E), E) →ₗ[ℝ] Lp E 2 volume :=
-    (TestFunction.ambientToLp (E := E) (F := E) (n := ⊤) 2 volume).toLinearMap
+    (TestFunction.ambientToLp (E := E) (F := E) (n := ⊤) ℝ 2 volume).toLinearMap
   let S : Submodule ℝ (Lp E 2 volume) := LinearMap.range emb
   let T : 𝓓((⊤ : Opens E), E) → ℝ := fun Φ ↦ - ∫ x : E, v x * TestFunction.divergenceCLM Φ x
   have hT_add (Φ Ψ) : T (Φ + Ψ) = T Φ + T Ψ := by
@@ -902,18 +910,20 @@ theorem exists_hasWeakFDerivOn_of_heatKernel_dirichlet_le {v : E → ℝ} (hv : 
       rw [sub_eq_add_neg, hT_add, show -Ψ = (-1 : ℝ) • Ψ by simp, hT_smul]; ring
     linarith
   let L₀_lin : S →ₗ[ℝ] ℝ :=
-    { toFun := fun y ↦ T y.2.choose
+    { toFun := fun y ↦ T y.property.choose
       map_add' := fun y₁ y₂ ↦ by
-        rw [← hT_well (y₁.2.choose + y₂.2.choose) (y₁ + y₂).2.choose (by
-          rw [map_add, y₁.2.choose_spec, y₂.2.choose_spec, (y₁ + y₂).2.choose_spec]; rfl), hT_add]
+        rw [← hT_well (y₁.property.choose + y₂.property.choose) (y₁ + y₂).property.choose (by
+          rw [map_add, y₁.property.choose_spec, y₂.property.choose_spec,
+            (y₁ + y₂).property.choose_spec]; rfl), hT_add]
       map_smul' := fun c y ↦ by
-        rw [← hT_well (c • y.2.choose) (c • y).2.choose
-          (by rw [map_smul, y.2.choose_spec, (c • y).2.choose_spec]; rfl),
+        rw [← hT_well (c • y.property.choose) (c • y).property.choose
+          (by rw [map_smul, y.property.choose_spec, (c • y).property.choose_spec]; rfl),
           hT_smul, RingHom.id_apply, smul_eq_mul] }
   let L₀ : StrongDual ℝ S := L₀_lin.mkContinuous √C fun y ↦ by
     rw [Real.norm_eq_abs, ← Submodule.norm_coe y, show (y : Lp E 2 volume) =
-      TestFunction.ambientToLp 2 volume y.2.choose from y.2.choose_spec.symm]
-    simpa only [L₀_lin, LinearMap.coe_mk, AddHom.coe_mk, T, abs_neg] using hdiv_bound y.2.choose
+      TestFunction.ambientToLp ℝ 2 volume y.property.choose from y.property.choose_spec.symm]
+    simpa only [L₀_lin, LinearMap.coe_mk, AddHom.coe_mk, T, abs_neg] using
+      hdiv_bound y.property.choose
   obtain ⟨Λ, hΛ_ext, hΛ_norm⟩ := exists_extension_norm_eq S L₀
   let G : Lp E 2 volume := (InnerProductSpace.toDual ℝ (Lp E 2 volume)).symm Λ
   refine ⟨G, Lp.memLp G, ?_, ?_⟩
@@ -923,11 +933,12 @@ theorem exists_hasWeakFDerivOn_of_heatKernel_dirichlet_le {v : E → ℝ} (hv : 
     refine ⟨inferInstance, (hv.locallyIntegrable (by norm_num)).locallyIntegrableOn _,
       (hGw.locallyIntegrable (by norm_num)).locallyIntegrableOn _, fun φ ↦ ?_⟩
     let Φ := TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ w) φ
-    have hinner : ⟪G, TestFunction.ambientToLp (E := E) (F := E) (n := ⊤) 2 volume Φ⟫_ℝ = T Φ := by
-      calc ⟪G, TestFunction.ambientToLp (E := E) (F := E) (n := ⊤) 2 volume Φ⟫_ℝ = Λ (emb Φ) := by
+    have hinner : ⟪G, TestFunction.ambientToLp (E := E) (F := E) (n := ⊤) ℝ 2 volume Φ⟫_ℝ =
+        T Φ := by
+      calc ⟪G, TestFunction.ambientToLp (E := E) (F := E) (n := ⊤) ℝ 2 volume Φ⟫_ℝ = Λ (emb Φ) := by
             rw [← (InnerProductSpace.toDual ℝ (Lp E 2 volume)).apply_symm_apply Λ]; rfl
         _ = L₀ ⟨emb Φ, ⟨Φ, rfl⟩⟩ := hΛ_ext ⟨emb Φ, ⟨Φ, rfl⟩⟩
-        _ = T Φ := hT_well _ _ (⟨emb Φ, ⟨Φ, rfl⟩⟩ : S).2.choose_spec
+        _ = T Φ := hT_well _ _ (⟨emb Φ, ⟨Φ, rfl⟩⟩ : S).property.choose_spec
     rw [TestFunction.inner_ambientToLp] at hinner
     have hL : ∫ x : E, ⟪G x, Φ x⟫_ℝ = ∫ x : E, (φ : E → ℝ) x • innerSL ℝ (G x) w :=
       integral_congr_ae (.of_forall fun x ↦ by
@@ -976,7 +987,7 @@ private lemma memLp_two_smulRight_fderiv {d : ℕ} (hd : 2 < d) {ψ : Euc d → 
   have : ENNReal.HolderTriple (d : ℝ≥0∞) _ 2 := ⟨h⟩
   refine MemLp.of_bilin (fun (L : Euc d →L[ℝ] ℝ) (a : ℝ) ↦ L.smulRight a) 1
     (((hψ.continuous_fderiv (by simp)).memLp_of_hasCompactSupport (hψ_cpt.fderiv ℝ)) :
-      MemLp _ (d : ℝ≥0∞) volume) hv (ContinuousLinearMap.smulRightL ℝ (Euc d) ℝ).continuous₂
+      MemLp _ (d : ℝ≥0∞) volume) hv (StrongDual.smulRightL ℝ (Euc d) ℝ).continuous₂
     (.of_forall fun _ ↦ by rw [one_mul, ← NNReal.coe_le_coe]; simp)
 
 private lemma memLp_two_cutoff_mul {d : ℕ} (hd : 2 < d) {ψ : Euc d → ℝ} (hψ : ContDiff ℝ ∞ ψ)
@@ -1103,7 +1114,7 @@ theorem exists_d1p0_of_memLp_hasWeakFDerivOn {d : ℕ} (hd : 2 < d) {v : Euclide
     simpa only [NNReal.coe_one, ENNReal.coe_one, one_mul] using
       eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm_of_pos (μ := (volume : Measure _))
         (fun (L : Euc d →L[ℝ] ℝ) (a : ℝ) ↦ L.smulRight a) (1 : ℝ≥0)
-        (ContinuousLinearMap.smulRightL ℝ (Euc d) ℝ).continuous₂ (.of_forall fun _ ↦ by simp)
+        (StrongDual.smulRightL ℝ (Euc d) ℝ).continuous₂ (.of_forall fun _ ↦ by simp)
         (by norm_num : (0 : ℝ≥0∞) < 2)
   have hchiD_tendsto :
       Tendsto (fun n ↦ eLpNorm (fun x ↦ χn n x • D x - D x) 2 volume) atTop (𝓝 0) :=
@@ -1178,7 +1189,7 @@ theorem exists_d1p0_of_memLp_hasWeakFDerivOn {d : ℕ} (hd : 2 < d) {v : Euclide
       rw [← map_sub]; exact (LinearIsometryEquiv.norm_map _ _).le))
     have hgr : eLpNorm (∇ (φ n : Euc d → ℝ) - fun x ↦ dual (Dn n x)) 2 volume =
         ‖W1p.gradient (toW1p (φ n) - U n)‖ₑ := by
-      rw [Lp.eNorm_def, W1p.gradient_sub]; simp only [Opens.coe_top, Measure.restrict_univ]
+      rw [Lp.eNorm_def, map_sub]; simp only [Opens.coe_top, Measure.restrict_univ]
       refine eLpNorm_congr_ae ?_
       filter_upwards [W1p.gradient_ofTestFunctionₗ_top_ae (mu := (volume : Measure (Euc d)))
         (p := 2) (φ n), ae_univ_iff.1 (Lp.coeFn_sub (W1p.gradient (toW1p (φ n)))
@@ -1260,7 +1271,7 @@ theorem hasWeakFDerivOn_posPart_sub_of_d1p0 {d : ℕ} (hd : 2 < d)
         (fun x ↦ innerSL ℝ (g x)) ∧
       ∫ x : EuclideanSpace ℝ (Fin d), ‖g x‖ ^ 2 ≤ ‖f‖ ^ 2 := by
   let hexp := Yamabe.inv_ofReal_criticalExponent_add_inv_finrank_eq hd
-  let u : Euc d → ℝ := D1p0.sobolevEmbeddingL hexp f; let G := f.1
+  let u : Euc d → ℝ := D1p0.sobolevEmbeddingL hexp f; let G := f.val
   have hu_mem : MemLp u (ENNReal.ofReal (Yamabe.criticalExponent d)) volume :=
     memLp_univ_iff.1 (Lp.memLp (D1p0.sobolevEmbeddingL hexp f))
   have hG_mem : MemLp (G : Euc d → Euc d) 2 volume := memLp_univ_iff.1 (Lp.memLp G)

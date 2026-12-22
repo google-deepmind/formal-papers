@@ -1,0 +1,94 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: Request Paper Formalization
+description: Suggest one or more openly licensed papers (or an author's publication list) for formalization in Formal Papers.
+title: "[Request] "
+labels:
+  - formalization-request
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to suggest one or more papers — or an author's full body of work — to formalize.
+
+        **Licensing requirement:** Formal Papers includes formalizations of works available under a permissive open license (such as `CC BY 4.0`, `CC BY 3.0`, `CC0 1.0`, or public domain — not arXiv's default non-exclusive distribution license, `CC BY-NC`, `CC BY-ND`, or `CC BY-SA`).
+        - If an arXiv preprint uses the default non-exclusive distribution license, please link the **published journal version of record** DOI below if it is available under `CC BY`.
+        - Otherwise, authors who retain the necessary rights can submit a new arXiv version under `CC BY 4.0` or `CC0 1.0` (see [arXiv's license options](https://info.arxiv.org/help/license/index.html)). Please do not use this issue as a license grant.
+        - For a list of papers or an author profile, only papers with a permissive open license on arXiv or in their published version are currently in scope.
+
+        Requests are reviewed on a best-effort basis with no guaranteed turnaround. Standalone `PaperLib` additions without a downstream paper are out of scope for now (prerequisites live inside the paper package and are extracted later). Pull requests are also welcome (see `CONTRIBUTING.md`).
+  - type: textarea
+    id: papers
+    attributes:
+      label: Paper(s) / Source Work(s)
+      description: One paper per line (title plus arXiv ID with version and/or published journal DOI URL of the permissively licensed version), or a link to an author publication list (e.g. arXiv author page, ORCID, or homepage) to request all eligible papers.
+      placeholder: |
+        Single paper or list (one per line):
+        - Paper Title — arXiv:2407.14091v2 (CC BY 4.0)
+        - Another Paper — https://doi.org/10.xxxx/... (CC BY 4.0 journal VoR)
+
+        Or all eligible papers by an author:
+        - https://arxiv.org/a/lastname_f_1.html / https://orcid.org/0000-0000-0000-0000
+    validations:
+      required: true
+  - type: input
+    id: authors
+    attributes:
+      label: Author(s)
+      description: Author(s) of the source work(s) (for a multi-paper request by one author, their name alone is fine; co-authors can be taken from the links above).
+      placeholder: "e.g. Jane Doe (or Jane Doe, John Smith)"
+    validations:
+      required: true
+  - type: dropdown
+    id: relationship
+    attributes:
+      label: Relationship to the Paper(s)
+      options:
+        - Author / co-author
+        - Third-party reader / researcher
+        - Interested in contributing a formalization PR
+    validations:
+      required: true
+  - type: dropdown
+    id: license
+    attributes:
+      label: License of the Linked Source Version(s)
+      description: Select the license displayed on the linked version(s). For a mixed list, choose "Mixed licenses" and note per-paper licenses above if known.
+      options:
+        - CC BY 4.0
+        - CC BY 3.0 (or earlier CC BY)
+        - CC0 1.0 / Public Domain Dedication
+        - Public domain (e.g. pre-1931 work)
+        - Apache-2.0 / MIT / BSD
+        - Mixed licenses across the listed papers (see above / Notes)
+        - arXiv default non-exclusive license only (not currently in scope)
+        - Other / unsure (please clarify in Notes)
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Requested Scope
+      options:
+        - Full paper(s) (standalone formal-papers-<period> package(s))
+        - All eligible openly licensed papers from the linked author profile / list
+        - Specific theorem(s) or section(s) from the listed paper(s) (note in Notes)
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes (Optional)
+      description: Any priority order among listed papers, papers to exclude, key theorems or definitions of interest, preferred versions, known errata/corrections, or related Mathlib/PaperLib modules.

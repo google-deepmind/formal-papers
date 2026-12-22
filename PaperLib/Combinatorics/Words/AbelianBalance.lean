@@ -45,6 +45,11 @@ independence of letter frequencies.
   `InfiniteWord.not_linearIndependent_rat_of_sum_eq_one_of_exists_rat`,
   `InfiniteWord.not_hasRationallyIndependentFrequencies_of_isEventuallyPeriodicOneSided`.
 * `InfiniteWord.altBool_witness_properties`.
+
+## References
+
+* Mélodie Andrieu, Léo Vivion, *A proof of Rauzy's conjecture on abelian complexity*,
+  arXiv:2605.01577 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -322,14 +327,14 @@ theorem add_one_le_oneSidedAbelianComplexity_of_count_diff [Finite α] {w : ℕ 
   classical
   choose g hg using hex
   let φ : Fin (k + 1) → oneSidedAbelianVectors w n := fun r ↦
-    ⟨(infSlice w (g r.1 (Finset.mem_range.2 r.2)) n).abelianVector,
+    ⟨(infSlice w (g r.val (Finset.mem_range.2 r.isLt)) n).abelianVector,
       abelianVector_infSlice_mem w _ n⟩
   have hinj : Function.Injective φ := by
     intro r₁ r₂ h
-    have happ := congrArg (fun x ↦ (x.1 : α →₀ ℕ) a) h
+    have happ := congrArg (fun x ↦ (x.val : α →₀ ℕ) a) h
     simp only [φ, List.abelianVector_apply] at happ
-    have h1 := (hg r₁.1 (Finset.mem_range.2 r₁.2)).2.2
-    have h2 := (hg r₂.1 (Finset.mem_range.2 r₂.2)).2.2
+    have h1 := (hg r₁.val (Finset.mem_range.2 r₁.isLt)).2.2
+    have h2 := (hg r₂.val (Finset.mem_range.2 r₂.isLt)).2.2
     dsimp [f] at h1 h2
     exact Fin.ext (by omega)
   have : Finite (oneSidedAbelianVectors w n) := (oneSidedAbelianVectors_finite w n).to_subtype
@@ -390,10 +395,10 @@ theorem oneSidedAbelianComplexity_le_of_isBalancedWord [Fintype α]
     omega
   let β := {a : α // a ≠ a₀}
   let ψ : oneSidedAbelianVectors w n → (β → Fin (C + 1)) := fun v a ↦
-    ⟨v.1 a.1 - minCount a.1, by
-      obtain ⟨i, hi⟩ := mem_oneSidedAbelianVectors_iff.1 v.2
-      have h1 := hmin_le a.1 i
-      have h2 := hmax_le a.1 i
+    ⟨v.val a.val - minCount a.val, by
+      obtain ⟨i, hi⟩ := mem_oneSidedAbelianVectors_iff.1 v.property
+      have h1 := hmin_le a.val i
+      have h2 := hmax_le a.val i
       rw [← hi, List.abelianVector_apply]
       omega⟩
   have hinj : Function.Injective ψ := by
@@ -401,36 +406,36 @@ theorem oneSidedAbelianComplexity_le_of_isBalancedWord [Fintype α]
     ext a
     by_cases ha : a = a₀
     · subst ha
-      obtain ⟨i₁, hi₁⟩ := mem_oneSidedAbelianVectors_iff.1 v₁.2
-      obtain ⟨i₂, hi₂⟩ := mem_oneSidedAbelianVectors_iff.1 v₂.2
-      have hsum₁ : ∑ x : α, v₁.1 x = n := by
+      obtain ⟨i₁, hi₁⟩ := mem_oneSidedAbelianVectors_iff.1 v₁.property
+      obtain ⟨i₂, hi₂⟩ := mem_oneSidedAbelianVectors_iff.1 v₂.property
+      have hsum₁ : ∑ x : α, v₁.val x = n := by
         have hlen := List.sum_abelianVector_eq_length (infSlice w i₁ n)
         rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), length_infSlice] at hlen
         simpa [hi₁] using hlen
-      have hsum₂ : ∑ x : α, v₂.1 x = n := by
+      have hsum₂ : ∑ x : α, v₂.val x = n := by
         have hlen := List.sum_abelianVector_eq_length (infSlice w i₂ n)
         rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), length_infSlice] at hlen
         simpa [hi₂] using hlen
-      have hsplit₁ := Finset.add_sum_erase Finset.univ (fun x ↦ v₁.1 x) (Finset.mem_univ a)
-      have hsplit₂ := Finset.add_sum_erase Finset.univ (fun x ↦ v₂.1 x) (Finset.mem_univ a)
-      have herase : ∑ x ∈ Finset.univ.erase a, v₁.1 x = ∑ x ∈ Finset.univ.erase a, v₂.1 x := by
+      have hsplit₁ := Finset.add_sum_erase Finset.univ (fun x ↦ v₁.val x) (Finset.mem_univ a)
+      have hsplit₂ := Finset.add_sum_erase Finset.univ (fun x ↦ v₂.val x) (Finset.mem_univ a)
+      have herase : ∑ x ∈ Finset.univ.erase a, v₁.val x = ∑ x ∈ Finset.univ.erase a, v₂.val x := by
         refine Finset.sum_congr rfl fun x hx ↦ ?_
         have hxne : x ≠ a := Finset.ne_of_mem_erase hx
-        have hval := congrArg (fun f : β → Fin (C + 1) ↦ (f ⟨x, hxne⟩).1) h
+        have hval := congrArg (fun f : β → Fin (C + 1) ↦ (f ⟨x, hxne⟩).val) h
         dsimp only [ψ] at hval
-        have hmin₁ : minCount x ≤ v₁.1 x := by
+        have hmin₁ : minCount x ≤ v₁.val x := by
           have := hmin_le x i₁; rwa [← hi₁, List.abelianVector_apply]
-        have hmin₂ : minCount x ≤ v₂.1 x := by
+        have hmin₂ : minCount x ≤ v₂.val x := by
           have := hmin_le x i₂; rwa [← hi₂, List.abelianVector_apply]
         omega
       omega
-    · have hval := congrArg (fun f : β → Fin (C + 1) ↦ (f ⟨a, ha⟩).1) h
+    · have hval := congrArg (fun f : β → Fin (C + 1) ↦ (f ⟨a, ha⟩).val) h
       dsimp only [ψ] at hval
-      obtain ⟨i₁, hi₁⟩ := mem_oneSidedAbelianVectors_iff.1 v₁.2
-      obtain ⟨i₂, hi₂⟩ := mem_oneSidedAbelianVectors_iff.1 v₂.2
-      have hmin₁ : minCount a ≤ v₁.1 a := by
+      obtain ⟨i₁, hi₁⟩ := mem_oneSidedAbelianVectors_iff.1 v₁.property
+      obtain ⟨i₂, hi₂⟩ := mem_oneSidedAbelianVectors_iff.1 v₂.property
+      have hmin₁ : minCount a ≤ v₁.val a := by
         have := hmin_le a i₁; rwa [← hi₁, List.abelianVector_apply]
-      have hmin₂ : minCount a ≤ v₂.1 a := by
+      have hmin₂ : minCount a ≤ v₂.val a := by
         have := hmin_le a i₂; rwa [← hi₂, List.abelianVector_apply]
       omega
   have : Finite (oneSidedAbelianVectors w n) := (oneSidedAbelianVectors_finite w n).to_subtype

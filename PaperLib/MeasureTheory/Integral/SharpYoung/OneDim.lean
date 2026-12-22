@@ -37,6 +37,12 @@ together with strict non-vacuity and exact Gaussian extremizer witnesses.
 - 1D Sharp Young convolution inequality: `MeasureTheory.lintegral_rpow_conv_le_becknerYoungConst`.
 - Gaussian extremizer witness:
   `MeasureTheory.lintegral_lintegral_rpow_add_gaussian_eq_becknerTrilinearConst`.
+
+## References
+
+* Dylan J. Altschuler, Pandelis Dodos, Konstantin Tikhomirov, Konstantinos Tyros, *A universal
+  threshold for geometric embeddings of trees*, arXiv:2504.15212 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

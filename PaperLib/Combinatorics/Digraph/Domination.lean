@@ -63,6 +63,11 @@ tournaments, building on `PaperLib.Combinatorics.Digraph.Kernel` (`closedOutNeig
   `Digraph.IsTournament.exists_subset_ncard_eq_of_outDominationNumber_ge`,
   `Digraph.IsTournament.exists_subset_ncard_eq_of_dominationNumber_ge`,
   `Digraph.IsTournament.exists_dom_absorb_or_isCluster`
+
+## References
+
+* Felix Klingelhoefer, Alantha Newman, *Bounding the chromatic number of dense digraphs by arc
+  neighborhoods*, arXiv:2307.04446 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -167,7 +172,7 @@ lemma arcNeighborSet_def (D : Digraph V) (u v : V) :
 /-- The arc-neighborhood in an induced subdigraph `D.induce S` is the preimage of the ambient
 arc-neighborhood. -/
 theorem arcNeighborSet_induce (D : Digraph V) (S : Set V) (u v : S) :
-    (D.induce S).arcNeighborSet u v = Subtype.val ⁻¹' D.arcNeighborSet u.1 v.1 := by
+    (D.induce S).arcNeighborSet u v = Subtype.val ⁻¹' D.arcNeighborSet u.val v.val := by
   ext w; simp [induce_adj]
 
 end Neighborhoods
@@ -253,14 +258,14 @@ theorem indepNum_induce_nonNeighborSet_add_one_le [Finite V] (D : Digraph V) (v 
     (D.induce (D.nonNeighborSet v)).toSimpleGraphInclusive.exists_isNIndepSet_indepNum
   let t : Finset V := s.map ⟨Subtype.val, Subtype.val_injective⟩
   have hv_not : v ∉ t := by
-    intro hv; obtain ⟨x, -, hx⟩ := Finset.mem_map.mp hv; exact x.2.1 hx
+    intro hv; obtain ⟨x, -, hx⟩ := Finset.mem_map.mp hv; exact x.property.1 hx
   have hind : D.toSimpleGraphInclusive.IsIndepSet ((insert v t : Finset V) : Set V) := by
     intro a ha b hb hab hadj
     simp only [Finset.coe_insert, Set.mem_insert_iff, Finset.mem_coe] at ha hb
     rcases ha with rfl | ha <;> rcases hb with rfl | hb
     · exact hab rfl
-    · obtain ⟨y, -, rfl⟩ := Finset.mem_map.mp hb; exact hadj.2.elim y.2.2.1 y.2.2.2
-    · obtain ⟨x, -, rfl⟩ := Finset.mem_map.mp ha; exact hadj.2.elim x.2.2.2 x.2.2.1
+    · obtain ⟨y, -, rfl⟩ := Finset.mem_map.mp hb; exact hadj.2.elim y.property.2.1 y.property.2.2
+    · obtain ⟨x, -, rfl⟩ := Finset.mem_map.mp ha; exact hadj.2.elim x.property.2.2 x.property.2.1
     · obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp ha
       obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp hb
       exact hs.isIndepSet hx hy (fun h ↦ hab (congrArg Subtype.val h))
@@ -474,7 +479,7 @@ theorem outDominationNumber_induce_setClosedOutNeighborSet_le [Finite V] (D : Di
   let S : Set (D.setClosedOutNeighborSet X) := Subtype.val ⁻¹' X
   have hS : PaperLib.Digraph.IsDominatingSet (D.induce (D.setClosedOutNeighborSet X)) S := by
     intro v hv
-    rcases mem_setClosedOutNeighborSet_iff.mp v.2 with hvX | ⟨u, huX, huv⟩
+    rcases mem_setClosedOutNeighborSet_iff.mp v.property with hvX | ⟨u, huX, huv⟩
     · exact (hv hvX).elim
     · exact ⟨⟨u, subset_setClosedOutNeighborSet D X huX⟩, huX, induce_adj.mpr huv⟩
   have hcard : S.ncard = X.ncard := by
@@ -493,15 +498,16 @@ theorem outDominationNumber_induce_union_le [Finite V] (D : Digraph V) (X Y : Se
   let T : Set (X ∪ Y : Set V) := Subtype.val ⁻¹' (Subtype.val '' S₁ ∪ Subtype.val '' S₂)
   have hT : PaperLib.Digraph.IsDominatingSet (D.induce (X ∪ Y)) T := by
     intro v hv
-    rcases v.2 with hvX | hvY
-    · have hv1 : (⟨v.1, hvX⟩ : X) ∉ S₁ := fun h ↦ hv (.inl ⟨⟨v.1, hvX⟩, h, rfl⟩)
-      obtain ⟨u, hu, huv⟩ := hS₁ ⟨v.1, hvX⟩ hv1
-      exact ⟨⟨u.1, .inl u.2⟩, .inl ⟨u, hu, rfl⟩, by simpa [induce_adj] using huv⟩
-    · have hv2 : (⟨v.1, hvY⟩ : Y) ∉ S₂ := fun h ↦ hv (.inr ⟨⟨v.1, hvY⟩, h, rfl⟩)
-      obtain ⟨u, hu, huv⟩ := hS₂ ⟨v.1, hvY⟩ hv2
-      exact ⟨⟨u.1, .inr u.2⟩, .inr ⟨u, hu, rfl⟩, by simpa [induce_adj] using huv⟩
+    rcases v.property with hvX | hvY
+    · have hv1 : (⟨v.val, hvX⟩ : X) ∉ S₁ := fun h ↦ hv (.inl ⟨⟨v.val, hvX⟩, h, rfl⟩)
+      obtain ⟨u, hu, huv⟩ := hS₁ ⟨v.val, hvX⟩ hv1
+      exact ⟨⟨u.val, .inl u.property⟩, .inl ⟨u, hu, rfl⟩, by simpa [induce_adj] using huv⟩
+    · have hv2 : (⟨v.val, hvY⟩ : Y) ∉ S₂ := fun h ↦ hv (.inr ⟨⟨v.val, hvY⟩, h, rfl⟩)
+      obtain ⟨u, hu, huv⟩ := hS₂ ⟨v.val, hvY⟩ hv2
+      exact ⟨⟨u.val, .inr u.property⟩, .inr ⟨u, hu, rfl⟩, by simpa [induce_adj] using huv⟩
   have hsub : Subtype.val '' S₁ ∪ Subtype.val '' S₂ ⊆ X ∪ Y :=
-    Set.union_subset (fun _ ⟨u, _, h⟩ ↦ .inl (h ▸ u.2)) (fun _ ⟨u, _, h⟩ ↦ .inr (h ▸ u.2))
+    Set.union_subset (fun _ ⟨u, _, h⟩ ↦ .inl (h ▸ u.property)) (fun _ ⟨u, _, h⟩ ↦ .inr
+        (h ▸ u.property))
   have hcard : T.ncard ≤ S₁.ncard + S₂.ncard := by
     rw [← Set.ncard_image_of_injective T Subtype.val_injective,
       Set.image_preimage_eq_iff.mpr (by rwa [Subtype.range_coe])]
@@ -535,9 +541,9 @@ variable {V W : Type*}
 
 private def isoInduceInduce (D : Digraph V) (S : Set V) (T : Set S) :
     ((D.induce S).induce T).Iso (D.induce (Subtype.val '' T)) where
-  toFun x := ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩
-  invFun y := ⟨⟨y.1, let ⟨u, _, hu⟩ := y.2; hu ▸ u.2⟩,
-    let ⟨u, hu, heq⟩ := y.2; (Subtype.ext heq : u = ⟨y.1, heq ▸ u.2⟩) ▸ hu⟩
+  toFun x := ⟨x.val.val, ⟨x.val, x.property, rfl⟩⟩
+  invFun y := ⟨⟨y.val, let ⟨u, _, hu⟩ := y.property; hu ▸ u.property⟩,
+    let ⟨u, hu, heq⟩ := y.property; (Subtype.ext heq : u = ⟨y.val, heq ▸ u.property⟩) ▸ hu⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := by simp [induce_adj]
@@ -600,13 +606,13 @@ theorem AcyclicColorable.union {D : Digraph V} {X Y : Set V} {m n : ℕ}
   classical
   obtain ⟨c₁, hc₁⟩ := hX; obtain ⟨c₂, hc₂⟩ := hY
   let c : (X ∪ Y : Set V) → Fin (m + n) := fun v ↦
-    if hv : v.1 ∈ X then Fin.castAdd n (c₁ ⟨v.1, hv⟩)
-    else Fin.natAdd m (c₂ ⟨v.1, v.2.resolve_left hv⟩)
+    if hv : v.val ∈ X then Fin.castAdd n (c₁ ⟨v.val, hv⟩)
+    else Fin.natAdd m (c₂ ⟨v.val, v.property.resolve_left hv⟩)
   refine ⟨c, fun a ↦ ?_⟩
   refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) a
-  · have hmem : ∀ v : c ⁻¹' {Fin.castAdd n i}, ∃ hv : v.1.1 ∈ X, c₁ ⟨v.1.1, hv⟩ = i := by
-      intro v; have hvEq : c v.1 = Fin.castAdd n i := v.2
-      by_cases hv : v.1.1 ∈ X
+  · have hmem : ∀ v : c ⁻¹' {Fin.castAdd n i}, ∃ hv : v.val.val ∈ X, c₁ ⟨v.val.val, hv⟩ = i := by
+      intro v; have hvEq : c v.val = Fin.castAdd n i := v.property
+      by_cases hv : v.val.val ∈ X
       · simp only [c, hv, ↓reduceDIte] at hvEq
         exact ⟨hv, Fin.castAdd_injective m n hvEq⟩
       · simp only [c, hv, ↓reduceDIte] at hvEq
@@ -614,19 +620,19 @@ theorem AcyclicColorable.union {D : Digraph V} {X Y : Set V} {m n : ℕ}
         simp only [Fin.val_natAdd, Fin.val_castAdd] at hval; omega
     let φ : ((D.induce (X ∪ Y)).induce (c ⁻¹' {Fin.castAdd n i})).Hom
         ((D.induce X).induce (c₁ ⁻¹' {i})) :=
-      ⟨fun v ↦ ⟨⟨v.1.1, (hmem v).1⟩, (hmem v).2⟩, fun h ↦ by simpa [induce_adj] using h⟩
+      ⟨fun v ↦ ⟨⟨v.val.val, (hmem v).1⟩, (hmem v).2⟩, fun h ↦ by simpa [induce_adj] using h⟩
     exact φ.isAcyclic_of_codomain (hc₁ i)
-  · have hmem : ∀ v : c ⁻¹' {Fin.natAdd m j}, ∃ hv : v.1.1 ∈ Y, c₂ ⟨v.1.1, hv⟩ = j := by
-      intro v; have hvEq : c v.1 = Fin.natAdd m j := v.2
-      by_cases hv : v.1.1 ∈ X
+  · have hmem : ∀ v : c ⁻¹' {Fin.natAdd m j}, ∃ hv : v.val.val ∈ Y, c₂ ⟨v.val.val, hv⟩ = j := by
+      intro v; have hvEq : c v.val = Fin.natAdd m j := v.property
+      by_cases hv : v.val.val ∈ X
       · simp only [c, hv, ↓reduceDIte] at hvEq
         have hval := congrArg Fin.val hvEq
         simp only [Fin.val_castAdd, Fin.val_natAdd] at hval; omega
       · simp only [c, hv, ↓reduceDIte] at hvEq
-        exact ⟨v.1.2.resolve_left hv, Fin.natAdd_injective n m hvEq⟩
+        exact ⟨v.val.property.resolve_left hv, Fin.natAdd_injective n m hvEq⟩
     let φ : ((D.induce (X ∪ Y)).induce (c ⁻¹' {Fin.natAdd m j})).Hom
         ((D.induce Y).induce (c₂ ⁻¹' {j})) :=
-      ⟨fun v ↦ ⟨⟨v.1.1, (hmem v).1⟩, (hmem v).2⟩, fun h ↦ by simpa [induce_adj] using h⟩
+      ⟨fun v ↦ ⟨⟨v.val.val, (hmem v).1⟩, (hmem v).2⟩, fun h ↦ by simpa [induce_adj] using h⟩
     exact φ.isAcyclic_of_codomain (hc₂ j)
 
 /-- Binary union subadditivity of `Digraph.echromaticNumber`. -/
@@ -697,16 +703,17 @@ theorem AcyclicColorable.of_biUnion_eq_univ {D : Digraph V} {m k : ℕ} (c : V �
   refine ⟨f, fun a ↦ ?_⟩
   obtain ⟨⟨i, j⟩, rfl⟩ := finProdFinEquiv.surjective a
   have hmem : ∀ v : f ⁻¹' {finProdFinEquiv (i, j)},
-      ∃ hv : c v.1 = i, col i ⟨v.1, hv⟩ = j := by
+      ∃ hv : c v.val = i, col i ⟨v.val, hv⟩ = j := by
     intro v
-    have hp := finProdFinEquiv.injective (v.2 : finProdFinEquiv _ = finProdFinEquiv (i, j))
-    have hi : c v.1 = i := congrArg Prod.fst hp
-    have htr : ∀ (i' : Fin m) (h : c v.1 = i'), col i' ⟨v.1, h⟩ = col (c v.1) ⟨v.1, rfl⟩ := by
+    have hp := finProdFinEquiv.injective (v.property : finProdFinEquiv _ = finProdFinEquiv (i, j))
+    have hi : c v.val = i := congrArg Prod.fst hp
+    have htr : ∀ (i' : Fin m) (h : c v.val = i'), col i' ⟨v.val, h⟩ =
+        col (c v.val) ⟨v.val, rfl⟩ := by
       rintro _ rfl; rfl
     exact ⟨hi, (htr i hi).trans (congrArg Prod.snd hp)⟩
   let φ : (D.induce (f ⁻¹' {finProdFinEquiv (i, j)})).Hom ((D.induce (c ⁻¹' {i})).induce
       (col i ⁻¹' {j})) :=
-    ⟨fun v ↦ ⟨⟨v.1, (hmem v).1⟩, (hmem v).2⟩, fun hxy ↦ by simpa [induce_adj] using hxy⟩
+    ⟨fun v ↦ ⟨⟨v.val, (hmem v).1⟩, (hmem v).2⟩, fun hxy ↦ by simpa [induce_adj] using hxy⟩
   exact φ.isAcyclic_of_codomain (hcol i j)
 
 /-- **Fiber-product chromatic bound**: for a finite loopless digraph `D`, if `c : V → Fin m` and
@@ -728,33 +735,33 @@ theorem acyclicColorable_iff_forall_scc {D : Digraph V} {n : ℕ} :
   choose col hcol using h
   let c : V → Fin n := fun v ↦ col (D.toSCC v) ⟨v, rfl⟩
   refine ⟨c, fun a x hx ↦ ?_⟩
-  let C : D.SCC := D.toSCC x.1
-  have hcol_eq : ∀ (y : c ⁻¹' {a}) (hy : y.1 ∈ C.carrier), col C ⟨y.1, hy⟩ = a := by
+  let C : D.SCC := D.toSCC x.val
+  have hcol_eq : ∀ (y : c ⁻¹' {a}) (hy : y.val ∈ C.carrier), col C ⟨y.val, hy⟩ = a := by
     intro y hy
-    have htr : ∀ (C' : D.SCC) (h : D.toSCC y.1 = C'),
-        col C' ⟨y.1, h⟩ = col (D.toSCC y.1) ⟨y.1, rfl⟩ := by rintro _ rfl; rfl
-    exact (htr C hy).trans y.2
+    have htr : ∀ (C' : D.SCC) (h : D.toSCC y.val = C'),
+        col C' ⟨y.val, h⟩ = col (D.toSCC y.val) ⟨y.val, rfl⟩ := by rintro _ rfl; rfl
+    exact (htr C hy).trans y.property
   have hrt : ∀ {y z : c ⁻¹' {a}}, TransGen (D.induce (c ⁻¹' {a})).Adj y z →
-      ReflTransGen D.Adj y.1 z.1 := by
+      ReflTransGen D.Adj y.val z.val := by
     intro y z hyz; induction hyz with
     | single hadj => exact .single (induce_adj.mp hadj)
     | tail _ hadj ih => exact ih.tail (induce_adj.mp hadj)
   have hlift : ∀ {y z : c ⁻¹' {a}}, TransGen (D.induce (c ⁻¹' {a})).Adj y z →
-      ReflTransGen D.Adj x.1 y.1 → ReflTransGen D.Adj z.1 x.1 →
-      ∀ (hy : y.1 ∈ C.carrier) (hz : z.1 ∈ C.carrier),
+      ReflTransGen D.Adj x.val y.val → ReflTransGen D.Adj z.val x.val →
+      ∀ (hy : y.val ∈ C.carrier) (hz : z.val ∈ C.carrier),
         TransGen ((D.induce C.carrier).induce (col C ⁻¹' {a})).Adj
-          ⟨⟨y.1, hy⟩, hcol_eq y hy⟩ ⟨⟨z.1, hz⟩, hcol_eq z hz⟩ := by
+          ⟨⟨y.val, hy⟩, hcol_eq y hy⟩ ⟨⟨z.val, hz⟩, hcol_eq z hz⟩ := by
     intro y z hyz
     induction hyz with
     | @single z hadj =>
       intro _ _ hy hz; exact .single (by simpa [induce_adj] using hadj)
     | @tail w z hyw hwz ih =>
       intro hxy hzx hy hz
-      have hwx : ReflTransGen D.Adj w.1 x.1 := ReflTransGen.head (induce_adj.mp hwz) hzx
-      have hxw : ReflTransGen D.Adj x.1 w.1 := hxy.trans (hrt hyw)
-      have hw : w.1 ∈ C.carrier := SCC.mem_carrier_of_reflTransGen_between rfl rfl hxw hwx
+      have hwx : ReflTransGen D.Adj w.val x.val := ReflTransGen.head (induce_adj.mp hwz) hzx
+      have hxw : ReflTransGen D.Adj x.val w.val := hxy.trans (hrt hyw)
+      have hw : w.val ∈ C.carrier := SCC.mem_carrier_of_reflTransGen_between rfl rfl hxw hwx
       exact (ih hxy hwx hy hw).tail (by simpa [induce_adj] using hwz)
-  exact hcol C a ⟨⟨x.1, rfl⟩, hcol_eq x rfl⟩ (hlift hx .refl .refl rfl rfl)
+  exact hcol C a ⟨⟨x.val, rfl⟩, hcol_eq x rfl⟩ (hlift hx .refl .refl rfl rfl)
 
 /-- **SCC supremum identity**: on an arbitrary vertex type `V`, `D.echromaticNumber` equals the
 supremum of `(D.induce C.carrier).echromaticNumber` over all strongly connected components `C`. -/
@@ -797,7 +804,7 @@ theorem exists_subset_isStronglyConnected_chromaticNumber_eq [Finite V] {D : Dig
   obtain ⟨C', hC'⟩ := exists_scc_chromaticNumber_eq (hD.induce S)
   let C : Set V := Subtype.val '' C'.carrier
   let φ := isoInduceInduce D S C'.carrier
-  refine ⟨C, fun _ ⟨u, _, hu⟩ ↦ hu ▸ u.2, C'.carrier_nonempty.image Subtype.val,
+  refine ⟨C, fun _ ⟨u, _, hu⟩ ↦ hu ▸ u.property, C'.carrier_nonempty.image Subtype.val,
     φ.isStronglyConnected_iff.mp (isStronglyConnected_induce_scc C'),
     φ.chromaticNumber_eq.symm.trans hC'⟩
 
@@ -863,11 +870,11 @@ theorem IsCluster.induce_preimage {D : Digraph V} {X S : Set V} {k l : ℕ} (hSX
 theorem Iso.isCluster_iff {D : Digraph V} {E : Digraph W} (φ : D.Iso E) {k l : ℕ} {S : Set V} :
     E.IsCluster k l (φ '' S) ↔ D.IsCluster k l S := by
   let ψ : (D.induce S).Iso (E.induce (φ '' S)) :=
-    { toFun := fun x ↦ ⟨φ x.1, ⟨x.1, x.2, rfl⟩⟩
+    { toFun := fun x ↦ ⟨φ x.val, ⟨x.val, x.property, rfl⟩⟩
       invFun := fun y ↦
-        ⟨φ.symm y.1, let ⟨x, hx, hEq⟩ := y.2; hEq ▸ (φ.symm_apply_apply x).symm ▸ hx⟩
-      left_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.1)
+        ⟨φ.symm y.val, let ⟨x, hx, hEq⟩ := y.property; hEq ▸ (φ.symm_apply_apply x).symm ▸ hx⟩
+      left_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.val)
       map_rel_iff' := fun {a b} ↦ by simp [induce_adj, φ.map_rel_iff] }
   simp only [Digraph.isCluster_iff, ← ψ.echromaticNumber_eq, ← ψ.isStronglyConnected_iff,
     Set.finite_image_iff φ.injective.injOn, Set.ncard_image_of_injective _ φ.injective]
@@ -899,9 +906,9 @@ theorem IsCluster.three_le_ncard_of_two_le {D : Digraph V} (hD : D.IsOriented) {
   · exact (hxy_ne rfl).elim
   · have hzy : z ≠ y := ((hD.induce S).isLoopless.ne_of_adj hyz).symm
     have hzx : z ≠ x := fun heq ↦ hnyx (heq ▸ hyz)
-    have hsub : ({x.1, y.1, z.1} : Set V) ⊆ S := by
+    have hsub : ({x.val, y.val, z.val} : Set V) ⊆ S := by
       rintro u (rfl | rfl | rfl) <;> exact Subtype.coe_prop _
-    have hcard : ({x.1, y.1, z.1} : Set V).ncard = 3 := by
+    have hcard : ({x.val, y.val, z.val} : Set V).ncard = 3 := by
       rw [Set.ncard_insert_of_notMem, Set.ncard_insert_of_notMem, Set.ncard_singleton]
       · simp [Subtype.val_injective.ne hzy.symm]
       · simp [Subtype.val_injective.ne hxy_ne, Subtype.val_injective.ne hzx.symm]
@@ -1008,29 +1015,30 @@ private lemma isCompletePair_of_sdiff_out_nonNeighbor {D : Digraph V} {A W S T :
 private lemma exists_color_mem_of_le_echromaticNumber {D : Digraph V} {A' X : Set V} (hXA : X ⊆ A')
     {k : ℕ} {c : A' → Fin (k + 1)} (hc : (D.induce A').IsAcyclicColoring c)
     (hX : ((k + 1 : ℕ) : ℕ∞) ≤ (D.induce X).echromaticNumber) (i : Fin (k + 1)) :
-    ∃ x : X, c ⟨x.1, hXA x.2⟩ = i := by
+    ∃ x : X, c ⟨x.val, hXA x.property⟩ = i := by
   by_contra hno; push Not at hno
   have hcol : (D.induce X).AcyclicColorable k := by
     rcases Nat.eq_zero_or_pos k with rfl | hk
     · have : IsEmpty X := ⟨fun x ↦ hno x (Fin.ext (by omega))⟩
       exact AcyclicColorable.of_isEmpty _ 0
     · let g : Fin (k + 1) → Fin k := fun j ↦
-        if hlt : j.1 < i.1 then ⟨j.1, by omega⟩ else ⟨j.1 - 1, by omega⟩
+        if hlt : j.val < i.val then ⟨j.val, by omega⟩ else ⟨j.val - 1, by omega⟩
       have hg_inj : ∀ j₁ j₂ : Fin (k + 1), j₁ ≠ i → j₂ ≠ i → g j₁ = g j₂ → j₁ = j₂ := by
         intro j₁ j₂ h₁ h₂ hEq
-        have h₁' : j₁.1 ≠ i.1 := fun h ↦ h₁ (Fin.ext h)
-        have h₂' : j₂.1 ≠ i.1 := fun h ↦ h₂ (Fin.ext h)
+        have h₁' : j₁.val ≠ i.val := fun h ↦ h₁ (Fin.ext h)
+        have h₂' : j₂.val ≠ i.val := fun h ↦ h₂ (Fin.ext h)
         have hval := congrArg Fin.val hEq
         dsimp only [g] at hval; split_ifs at hval <;> exact Fin.ext (by dsimp at hval; omega)
-      let c' : X → Fin k := fun x ↦ g (c ⟨x.1, hXA x.2⟩)
+      let c' : X → Fin k := fun x ↦ g (c ⟨x.val, hXA x.property⟩)
       refine ⟨c', fun a ↦ ?_⟩
       by_cases hne : (c' ⁻¹' {a}).Nonempty
       · obtain ⟨x₀, hx₀⟩ := hne
-        let j₀ : Fin (k + 1) := c ⟨x₀.1, hXA x₀.2⟩
-        have hsame : ∀ x : c' ⁻¹' {a}, c ⟨x.1.1, hXA x.1.2⟩ = j₀ := fun x ↦
-          hg_inj _ _ (hno x.1) (hno x₀) (x.2.trans hx₀.symm)
+        let j₀ : Fin (k + 1) := c ⟨x₀.val, hXA x₀.property⟩
+        have hsame : ∀ x : c' ⁻¹' {a}, c ⟨x.val.val, hXA x.val.property⟩ = j₀ := fun x ↦
+          hg_inj _ _ (hno x.val) (hno x₀) (x.property.trans hx₀.symm)
         let φ : ((D.induce X).induce (c' ⁻¹' {a})).Hom ((D.induce A').induce (c ⁻¹' {j₀})) :=
-          ⟨fun x ↦ ⟨⟨x.1.1, hXA x.1.2⟩, hsame x⟩, fun h ↦ by simpa [induce_adj] using h⟩
+          ⟨fun x ↦ ⟨⟨x.val.val, hXA x.val.property⟩, hsame x⟩, fun h ↦ by simpa [induce_adj] using
+              h⟩
         exact φ.isAcyclic_of_codomain (hc j₀)
       · rw [Set.not_nonempty_iff_eq_empty] at hne
         have : IsEmpty (c' ⁻¹' {a}) := hne ▸ inferInstanceAs (IsEmpty (∅ : Set X))
@@ -1083,7 +1091,7 @@ private lemma domination_compl_ge [Finite V] {D : Digraph V} {W : Set V} {R : V 
     by_cases hvU : v ∈ U
     · have hvR₀ : (⟨v, hvU⟩ : U) ∉ R₀' := fun h ↦ hvT (.inl (.inl ⟨⟨v, hvU⟩, h, rfl⟩))
       obtain ⟨u, hu, huv⟩ := hR₀'dom ⟨v, hvU⟩ hvR₀
-      exact ⟨u.1, .inl (.inl ⟨u, hu, rfl⟩), induce_adj.mp huv⟩
+      exact ⟨u.val, .inl (.inl ⟨u, hu, rfl⟩), induce_adj.mp huv⟩
     · rw [Set.mem_compl_iff, not_not] at hvU
       rcases hvU with hcl | hnn
       · rcases mem_setClosedOutNeighborSet_iff.mp hcl with hvW | ⟨w, hwW, hwv⟩
@@ -1144,7 +1152,7 @@ private lemma domination_sdiff_ge [Finite V] {D : Digraph V} {B W A S : Set V} {
               ⟨mem_setOutNeighborSet_iff.mpr ⟨b, hbS, hbv⟩, fun h ↦ h.elim hvOA hvNA⟩
             have hvS₁ : (⟨v, hvN'⟩ : N') ∉ S₁' := fun h ↦ hvB' (.inr ⟨⟨v, hvN'⟩, h, rfl⟩)
             obtain ⟨u, hu, huv⟩ := hS₁'dom ⟨v, hvN'⟩ hvS₁
-            exact ⟨u.1, .inr ⟨u, hu, rfl⟩, induce_adj.mp huv⟩
+            exact ⟨u.val, .inr ⟨u, hu, rfl⟩, induce_adj.mp huv⟩
       · exact ⟨b, .inl (.inl (.inl ⟨hbB, hbS⟩)), hbv⟩
   have hdiff : (B \ S).ncard + (kPrev + lPrev * (kSub + 1) + 1) = B.ncard := by
     rw [← hScard, ← Set.ncard_union_eq disjoint_sdiff_self_left (Set.toFinite _) (Set.toFinite _),
@@ -1222,8 +1230,8 @@ private lemma exists_isCluster_of_outDominationNumber_ge_aux :
         refine ⟨?_, by simp, isStronglyConnected_of_subsingleton _⟩
         have ha : (D.induce ({v} : Set V)).IsAcyclic := by
           intro x hx; obtain ⟨y, hxy, -⟩ := TransGen.head'_iff.mp hx
-          have hx' : x.1 = v := x.2; have hy' : y.1 = v := y.2
-          have hxy' : D.Adj x.1 y.1 := induce_adj.mp hxy
+          have hx' : x.val = v := x.property; have hy' : y.val = v := y.property
+          have hxy' : D.Adj x.val y.val := induce_adj.mp hxy
           rw [hx', hy'] at hxy'; exact hD.isLoopless.not_adj_self v hxy'
         have : Nonempty ({v} : Set V) := ⟨⟨v, rfl⟩⟩
         rw [ha.chromaticNumber_eq_one]
@@ -1254,11 +1262,11 @@ private lemma exists_isCluster_of_outDominationNumber_ge_aux :
               exact hsub ⟨Subtype.val '' C', hC'.induce_image⟩
             obtain ⟨R', hR'dom, hR'card⟩ :=
               exists_isDominatingSet_ncard_eq_outDominationNumber (D.induce (D.nonNeighborSet v))
-            refine ⟨Subtype.val '' R', fun _ ⟨x, _, h⟩ ↦ h ▸ x.2,
+            refine ⟨Subtype.val '' R', fun _ ⟨x, _, h⟩ ↦ h ▸ x.property,
               (Set.ncard_image_of_injective _ Subtype.val_injective).trans_le
                 (hR'card ▸ hdom_lt.le), fun w hw hwR ↦ ?_⟩
             obtain ⟨u, hu, huw⟩ := hR'dom ⟨w, hw⟩ fun h ↦ hwR ⟨⟨w, hw⟩, h, rfl⟩
-            exact ⟨u.1, ⟨u, hu, rfl⟩, induce_adj.mp huw⟩
+            exact ⟨u.val, ⟨u, hu, rfl⟩, induce_adj.mp huw⟩
           choose R _ hR_card hR_dom using hR_ex
           obtain ⟨B, hBdom, hBcard⟩ := exists_isDominatingSet_ncard_eq_outDominationNumber D
           have hw_le_B : wSize ≤ B.ncard := by rw [hBcard]; rw [hKeq] at hdom; nlinarith
@@ -1271,21 +1279,21 @@ private lemma exists_isCluster_of_outDominationNumber_ge_aux :
           have hAcl : D.IsCluster (k + 1) lPrev A := hA'cl.induce_image
           have hAne : A.Nonempty := hAcl.nonempty_of_pos (Nat.succ_pos k)
           have hAW : D.IsCompletePair A W :=
-            isCompletePair_of_compl_closedOut_nonNeighbor (fun _ ⟨x, _, h⟩ ↦ h ▸ x.2)
+            isCompletePair_of_compl_closedOut_nonNeighbor (fun _ ⟨x, _, h⟩ ↦ h ▸ x.property)
           let Sfam : Finset (Finset V) := W.toFinset.powersetCard sSize
-          have hAS_ex : ∀ S : Sfam, ∃ AS ⊆ D.setOutNeighborSet (S.1 : Set V) \
+          have hAS_ex : ∀ S : Sfam, ∃ AS ⊆ D.setOutNeighborSet (S.val : Set V) \
               (D.setOutNeighborSet A ∪ D.setNonNeighborSet A), D.IsCluster (k + 1) lPrev AS := by
             intro S
-            have hSW : (S.1 : Set V) ⊆ W := fun v hv ↦
-              (Set.mem_toFinset).mp ((Finset.mem_powersetCard.mp S.2).1 hv)
-            have hScard : (S.1 : Set V).ncard = sSize := by
-              rw [Set.ncard_coe_finset]; exact (Finset.mem_powersetCard.mp S.2).2
-            let N' : Set V := D.setOutNeighborSet (S.1 : Set V) \
+            have hSW : (S.val : Set V) ⊆ W := fun v hv ↦
+              (Set.mem_toFinset).mp ((Finset.mem_powersetCard.mp S.property).1 hv)
+            have hScard : (S.val : Set V).ncard = sSize := by
+              rw [Set.ncard_coe_finset]; exact (Finset.mem_powersetCard.mp S.property).2
+            let N' : Set V := D.setOutNeighborSet (S.val : Set V) \
               (D.setOutNeighborSet A ∪ D.setNonNeighborSet A)
             have hN'dom : kPrev ≤ (D.induce N').outDominationNumber :=
               domination_sdiff_ge hBdom hBcard hWB hSW hAne hAW hAcl.2.2.1 hR_card hR_dom hScard
             obtain ⟨C', hC'⟩ := ihk (hD.induce N') ((indepNum_induce_le D N').trans hα) hN'dom
-            exact ⟨Subtype.val '' C', fun _ ⟨x, _, h⟩ ↦ h ▸ x.2, hC'.induce_image⟩
+            exact ⟨Subtype.val '' C', fun _ ⟨x, _, h⟩ ↦ h ▸ x.property, hC'.induce_image⟩
           choose AS hAS_sub hAS_cl using hAS_ex
           let A'set : Set V := A ∪ W ∪ ⋃ S ∈ (Finset.univ : Finset Sfam), AS S
           have hA'card : A'set.ncard ≤ domClusterL (α + 1) (k + 2) := by

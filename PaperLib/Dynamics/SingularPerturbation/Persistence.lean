@@ -47,6 +47,11 @@ together with its five standard consequences:
   $O(|\epsilon|)$ tangent-alignment corollary.
 * `Dynamics.fenichel_isCkInvariantSubmanifold_partialGraphSet`: $C^{r+1}$-submanifold and
   invariance bridge for `Dynamics.partialGraphSet`.
+
+## References
+
+* Ludovic Righetti, Jonas Buchli, Auke J. Ijspeert, *Slow-fast dynamics of strongly coupled
+  adaptive frequency oscillators*, arXiv:2108.07423 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -42,6 +42,11 @@ multihomogeneous components, infinite-field multihomogeneity of non-unital polyn
   `NonUnitalAlgebra.SatisfiesPoly.multidegreePart_of_infinite`,
   `NonUnitalAlgebra.ordinaryTIdeal_multidegreePart_mem`,
   `NonUnitalAlgebra.not_satisfiesPoly_multidegreePart_zmod_two`.
+
+## References
+
+* Leandro Cioletti, José Antônio Freitas, Dimas José Gonçalves, *Multihomogeneous Normed
+  Algebras and Polynomial Identities*, arXiv:1304.2451 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -123,7 +128,10 @@ theorem wordMultidegree_of (x : X) :
     wordMultidegree (of x) = Finsupp.single x 1 := by
   classical
   ext y
-  rw [wordMultidegree_apply, varDegree_of, Finsupp.single_apply, eq_comm]
+  rw [wordMultidegree_apply, varDegree_of, Finsupp.single_apply]
+  by_cases h : x = y
+  · subst h; simp
+  · simp [h, Ne.symm h]
 
 @[simp, grind =]
 theorem wordMultidegree_mul (u v : FreeSemigroup X) :
@@ -135,7 +143,7 @@ theorem wordMultidegree_ne_zero (w : FreeSemigroup X) : wordMultidegree w ≠ 0 
   rcases w with ⟨a, l⟩
   intro h
   have hhead := congrArg (fun d : X →₀ ℕ ↦ d a) h
-  rw [wordMultidegree_apply, Finsupp.coe_zero, Pi.zero_apply, varDegree_eq_zero_iff,
+  rw [wordMultidegree_apply, FunLike.coe_zero, Pi.zero_apply, varDegree_eq_zero_iff,
     toFreeMonoid_mk_eq_cons] at hhead
   exact hhead (by simp)
 
@@ -144,31 +152,32 @@ theorem finite_wordMultidegree_eq (d : X →₀ ℕ) :
     Finite {w : FreeSemigroup X // wordMultidegree w = d} := by
   let L := ∑ x ∈ d.support, d x
   let f : {w : FreeSemigroup X // wordMultidegree w = d} → (Fin L → d.support) := fun w i ↦
-    have hmem : ∀ z ∈ (toFreeMonoid w.1).toList, z ∈ d.support := fun z hz ↦ by
-      rw [Finsupp.mem_support_iff, ← w.2, wordMultidegree_apply, ne_eq, varDegree_eq_zero_iff,
+    have hmem : ∀ z ∈ (toFreeMonoid w.val).toList, z ∈ d.support := fun z hz ↦ by
+      rw [Finsupp.mem_support_iff, ← w.property, wordMultidegree_apply, ne_eq,
+          varDegree_eq_zero_iff,
         not_not]
       exact hz
-    have hlen : (toFreeMonoid w.1).toList.length = L := by
+    have hlen : (toFreeMonoid w.val).toList.length = L := by
       rw [← sum_varDegree_eq_length hmem]
       refine Finset.sum_congr rfl fun x _ ↦ ?_
-      rw [← wordMultidegree_apply, w.2]
-    ⟨(toFreeMonoid w.1).toList[i.1], hmem _ (List.getElem_mem (by omega))⟩
+      rw [← wordMultidegree_apply, w.property]
+    ⟨(toFreeMonoid w.val).toList[i.val], hmem _ (List.getElem_mem (by omega))⟩
   refine Finite.of_injective f fun u v huv ↦ Subtype.ext <| toFreeMonoid_injective ?_
-  have hmem_u : ∀ z ∈ (toFreeMonoid u.1).toList, z ∈ d.support := fun z hz ↦ by
-    rw [Finsupp.mem_support_iff, ← u.2, wordMultidegree_apply, ne_eq, varDegree_eq_zero_iff,
+  have hmem_u : ∀ z ∈ (toFreeMonoid u.val).toList, z ∈ d.support := fun z hz ↦ by
+    rw [Finsupp.mem_support_iff, ← u.property, wordMultidegree_apply, ne_eq, varDegree_eq_zero_iff,
       not_not]
     exact hz
-  have hmem_v : ∀ z ∈ (toFreeMonoid v.1).toList, z ∈ d.support := fun z hz ↦ by
-    rw [Finsupp.mem_support_iff, ← v.2, wordMultidegree_apply, ne_eq, varDegree_eq_zero_iff,
+  have hmem_v : ∀ z ∈ (toFreeMonoid v.val).toList, z ∈ d.support := fun z hz ↦ by
+    rw [Finsupp.mem_support_iff, ← v.property, wordMultidegree_apply, ne_eq, varDegree_eq_zero_iff,
       not_not]
     exact hz
-  have hlen_u : (toFreeMonoid u.1).toList.length = L := by
+  have hlen_u : (toFreeMonoid u.val).toList.length = L := by
     rw [← sum_varDegree_eq_length hmem_u]
-    exact Finset.sum_congr rfl fun x _ ↦ by rw [← wordMultidegree_apply, u.2]
-  have hlen_v : (toFreeMonoid v.1).toList.length = L := by
+    exact Finset.sum_congr rfl fun x _ ↦ by rw [← wordMultidegree_apply, u.property]
+  have hlen_v : (toFreeMonoid v.val).toList.length = L := by
     rw [← sum_varDegree_eq_length hmem_v]
-    exact Finset.sum_congr rfl fun x _ ↦ by rw [← wordMultidegree_apply, v.2]
-  have hlist : (toFreeMonoid u.1).toList = (toFreeMonoid v.1).toList := by
+    exact Finset.sum_congr rfl fun x _ ↦ by rw [← wordMultidegree_apply, v.property]
+  have hlist : (toFreeMonoid u.val).toList = (toFreeMonoid v.val).toList := by
     refine List.ext_getElem (hlen_u.trans hlen_v.symm) fun i hi₁ hi₂ ↦ ?_
     exact congrArg Subtype.val (congrFun huv ⟨i, by omega⟩)
   simpa using congrArg FreeMonoid.ofList hlist
@@ -210,12 +219,12 @@ theorem varDegreePart_zero (x : X) (k : ℕ) :
 
 theorem varDegreePart_add (x : X) (k : ℕ) (f g : NonUnitalFreeAlgebra R X) :
     varDegreePart x k (f + g) = varDegreePart x k f + varDegreePart x k g := by
-  ext w; simp only [coeff_varDegreePart, MonoidAlgebra.coeff_add, Finsupp.add_apply]
+  ext w; simp only [coeff_varDegreePart, MonoidAlgebra.coeff_add, add_apply]
   split_ifs <;> simp
 
 theorem varDegreePart_smul (x : X) (k : ℕ) (r : R) (f : NonUnitalFreeAlgebra R X) :
     varDegreePart x k (r • f) = r • varDegreePart x k f := by
-  ext w; simp only [coeff_varDegreePart, MonoidAlgebra.coeff_smul, Finsupp.smul_apply]
+  ext w; simp only [coeff_varDegreePart, MonoidAlgebra.coeff_smul, smul_apply]
   split_ifs <;> simp
 
 /-- The multihomogeneous component of `f : NonUnitalFreeAlgebra R X` of multidegree
@@ -261,14 +270,14 @@ theorem multidegreePart_zero (d : X →₀ ℕ) :
 theorem multidegreePart_add (f g : NonUnitalFreeAlgebra R X) (d : X →₀ ℕ) :
     multidegreePart (f + g) d = multidegreePart f d + multidegreePart g d := by
   classical
-  ext w; simp only [coeff_multidegreePart, MonoidAlgebra.coeff_add, Finsupp.add_apply]
+  ext w; simp only [coeff_multidegreePart, MonoidAlgebra.coeff_add, add_apply]
   split_ifs <;> simp
 
 @[simp]
 theorem multidegreePart_smul (r : R) (f : NonUnitalFreeAlgebra R X) (d : X →₀ ℕ) :
     multidegreePart (r • f) d = r • multidegreePart f d := by
   classical
-  ext w; simp only [coeff_multidegreePart, MonoidAlgebra.coeff_smul, Finsupp.smul_apply]
+  ext w; simp only [coeff_multidegreePart, MonoidAlgebra.coeff_smul, smul_apply]
   split_ifs <;> simp
 
 theorem multidegreePart_single [DecidableEq X] (w : FreeSemigroup X) (r : R) (d : X →₀ ℕ) :
@@ -278,15 +287,15 @@ theorem multidegreePart_single [DecidableEq X] (w : FreeSemigroup X) (r : R) (d 
   · rw [ite_eq_left hw]
     ext u
     rw [coeff_multidegreePart, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-    by_cases hwu : w = u
+    by_cases hwu : u = w
     · subst hwu; rw [ite_eq_left hw, ite_eq_left rfl]
     · rw [ite_eq_right hwu]
       split_ifs <;> rfl
   · rw [ite_eq_right hw]
     ext u
     rw [coeff_multidegreePart, MonoidAlgebra.coeff_single, Finsupp.single_apply,
-      MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
-    by_cases hwu : w = u
+      MonoidAlgebra.coeff_zero, zero_apply]
+    by_cases hwu : u = w
     · subst hwu; rw [ite_eq_right hw]
     · rw [ite_eq_right hwu]
       split_ifs <;> rfl
@@ -298,7 +307,7 @@ theorem sum_multidegreePart_support (f : NonUnitalFreeAlgebra R X) :
       ∑ d ∈ f.coeff.support.image FreeSemigroup.wordMultidegree, multidegreePart f d) = f := by
   classical
   ext w
-  rw [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [MonoidAlgebra.coeff_sum, sum_apply]
   by_cases hfw : f.coeff w = 0
   · rw [hfw]
     refine Finset.sum_eq_zero fun d _ ↦ ?_
@@ -323,12 +332,12 @@ def multidegreeSubmodule (R X : Type*) [CommSemiring R] (d : X →₀ ℕ) :
     w.wordMultidegree = d}
   zero_mem' w hw := absurd (by simp) hw
   add_mem' {a b} ha hb w hw := by
-    rw [MonoidAlgebra.coeff_add, Finsupp.add_apply] at hw
+    rw [MonoidAlgebra.coeff_add, add_apply] at hw
     by_cases hwa : a.coeff w = 0
     · exact hb w fun hwb ↦ hw (by rw [hwa, hwb, add_zero])
     · exact ha w hwa
   smul_mem' r {a} ha w hw := by
-    rw [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul] at hw
+    rw [MonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul] at hw
     exact ha w fun hwa ↦ hw (by rw [hwa, mul_zero])
 
 theorem multidegreeSubmodule_def (R X : Type*) [CommSemiring R] (d : X →₀ ℕ) :
@@ -370,7 +379,7 @@ theorem multidegreePart_eq_zero_of_ne {R X : Type*} [CommSemiring R]
     multidegreePart f d' = 0 := by
   classical
   ext w
-  rw [coeff_multidegreePart, MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  rw [coeff_multidegreePart, MonoidAlgebra.coeff_zero, zero_apply]
   split_ifs with hwd
   · by_contra hfw
     exact hne ((hf w hfw).symm.trans hwd)
@@ -383,19 +392,19 @@ instance instModuleFiniteMultidegreeSubmodule (F X : Type*) [Field F] (d : X →
     FreeSemigroup.finite_wordMultidegree_eq d
   let toCoord : multidegreeSubmodule F X d →ₗ[F]
       ({w : FreeSemigroup X // w.wordMultidegree = d} → F) :=
-    { toFun := fun f w ↦ f.1.coeff w.1
+    { toFun := fun f w ↦ f.val.coeff w.val
       map_add' := fun f g ↦ funext fun w ↦ by simp
       map_smul' := fun r f ↦ funext fun w ↦ by simp }
   refine Module.Finite.of_injective toCoord fun f g hfg ↦ Subtype.ext <| ?_
   ext w
   by_cases hwd : w.wordMultidegree = d
   · exact congrFun hfg ⟨w, hwd⟩
-  · have hfw : f.1.coeff w = 0 := by
+  · have hfw : f.val.coeff w = 0 := by
       by_contra hne
-      exact hwd (f.2 w hne)
-    have hgw : g.1.coeff w = 0 := by
+      exact hwd (f.property w hne)
+    have hgw : g.val.coeff w = 0 := by
       by_contra hne
-      exact hwd (g.2 w hne)
+      exact hwd (g.property w hne)
     exact hfw.trans hgw.symm
 
 end MultidegreeSubmodule
@@ -407,27 +416,27 @@ variable {R X : Type*} [CommRing R]
 @[simp]
 theorem varDegreePart_neg (x : X) (k : ℕ) (f : NonUnitalFreeAlgebra R X) :
     varDegreePart x k (-f) = -varDegreePart x k f := by
-  ext w; simp only [coeff_varDegreePart, MonoidAlgebra.coeff_neg, Finsupp.neg_apply]
+  ext w; simp only [coeff_varDegreePart, MonoidAlgebra.coeff_neg, neg_apply]
   split_ifs <;> simp
 
 @[simp]
 theorem varDegreePart_sub (x : X) (k : ℕ) (f g : NonUnitalFreeAlgebra R X) :
     varDegreePart x k (f - g) = varDegreePart x k f - varDegreePart x k g := by
-  ext w; simp only [coeff_varDegreePart, MonoidAlgebra.coeff_sub, Finsupp.sub_apply]
+  ext w; simp only [coeff_varDegreePart, MonoidAlgebra.coeff_sub, sub_apply]
   split_ifs <;> simp
 
 @[simp]
 theorem multidegreePart_neg (f : NonUnitalFreeAlgebra R X) (d : X →₀ ℕ) :
     multidegreePart (-f) d = -multidegreePart f d := by
   classical
-  ext w; simp only [coeff_multidegreePart, MonoidAlgebra.coeff_neg, Finsupp.neg_apply]
+  ext w; simp only [coeff_multidegreePart, MonoidAlgebra.coeff_neg, neg_apply]
   split_ifs <;> simp
 
 @[simp]
 theorem multidegreePart_sub (f g : NonUnitalFreeAlgebra R X) (d : X →₀ ℕ) :
     multidegreePart (f - g) d = multidegreePart f d - multidegreePart g d := by
   classical
-  ext w; simp only [coeff_multidegreePart, MonoidAlgebra.coeff_sub, Finsupp.sub_apply]
+  ext w; simp only [coeff_multidegreePart, MonoidAlgebra.coeff_sub, sub_apply]
   split_ifs <;> simp
 
 end ComponentsRing
@@ -550,7 +559,7 @@ theorem isPI_iff_ordinaryTIdeal_ne_bot (F A : Type*) [Field F]
       hsat.rename (Fin.val : Fin d → ℕ)
     rw [hbot, Submodule.mem_bot] at hmem
     have hc := NonUnitalFreeAlgebra.coeff_rename_of_injective Fin.val_injective f w₀
-    rw [hmem, MonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+    rw [hmem, MonoidAlgebra.coeff_zero, zero_apply] at hc
     exact hw₀.ne_zero hc.symm
   · obtain ⟨g, hg_mem, hg_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
     have hfin : ∃ N : ℕ, ∀ w ∈ g.coeff.support, ∀ x ∈ (FreeSemigroup.toFreeMonoid w).toList,
@@ -596,7 +605,7 @@ theorem isPI_iff_ordinaryTIdeal_ne_bot (F A : Type*) [Field F]
         exact hrec w (hN w hw)
       have hdecomp : g = ∑ w ∈ g.coeff.support, MonoidAlgebra.single w (g.coeff w) := by
         ext u
-        rw [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+        rw [MonoidAlgebra.coeff_sum, sum_apply]
         by_cases hu : u ∈ g.coeff.support
         · rw [Finset.sum_eq_single u]
           · simp
@@ -674,7 +683,7 @@ theorem SatisfiesPoly.varDegreePart_of_infinite {F A X : Type*} [Field F] [Infin
   have hk_le : k ≤ N := le_max_left _ _
   have hdecomp : f = ∑ w ∈ f.coeff.support, MonoidAlgebra.single w (f.coeff w) := by
     ext u
-    rw [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+    rw [MonoidAlgebra.coeff_sum, sum_apply]
     by_cases hu : u ∈ f.coeff.support
     · rw [Finset.sum_eq_single u]
       · simp
@@ -692,7 +701,7 @@ theorem SatisfiesPoly.varDegreePart_of_infinite {F A X : Type*} [Field F] [Infin
           MonoidAlgebra.single w (f.coeff w) := by
       ext u
       rw [NonUnitalFreeAlgebra.coeff_varDegreePart, MonoidAlgebra.coeff_sum,
-        Finsupp.finsetSum_apply]
+        sum_apply]
       by_cases hu : u ∈ f.coeff.support ∧ FreeSemigroup.varDegree x u = j
       · rw [ite_eq_left hu.2, Finset.sum_eq_single u]
         · simp

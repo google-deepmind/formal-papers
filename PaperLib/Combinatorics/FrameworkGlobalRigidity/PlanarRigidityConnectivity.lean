@@ -50,8 +50,8 @@ private lemma eq_of_isInfinitesimalRigidMotion_eq_pair
     simp only [v, Pi.sub_apply]
     rw [show v₁ a - v₂ a - (v₁ b - v₂ b) = (v₁ a - v₁ b) - (v₂ a - v₂ b) by abel,
       inner_sub_left, hv₁ a b, hv₂ a b, sub_self]
-  let A := (linearPartOfInfinitesimalRigidMotion hv).1
-  have hA : IsSkewSymmetricLinearMap A := (linearPartOfInfinitesimalRigidMotion hv).2
+  let A := (linearPartOfInfinitesimalRigidMotion hv).val
+  have hA : IsSkewSymmetricLinearMap A := (linearPartOfInfinitesimalRigidMotion hv).property
   have hvx : v x = 0 := sub_eq_zero.mpr hx
   have hvy : v y = 0 := sub_eq_zero.mpr hy
   have hAw : A (x - y) = 0 := by
@@ -184,13 +184,13 @@ theorem isRigidOn_iff_isInfinitesimallyRigid_of_isGenericConfig {V : Type*} [Fin
             (G.induce (({a, b} : Finset V) : Set V)) (p ∘ Subtype.val)) := by
           rw [← infinitesimalFlexSubmodule_def, mem_infinitesimalFlexSubmodule_iff]
           intro x y hxy
-          have hx := x.2; have hy := y.2
+          have hx := x.property; have hy := y.property
           simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hx hy
           rcases hx with hx | hx <;> rcases hy with hy | hy
           · exact (hxy.ne (Subtype.ext (hx.trans hy.symm))).elim
-          · have hGxy : G.Adj x.1 y.1 := hxy
+          · have hGxy : G.Adj x.val y.val := hxy
             rw [hx, hy] at hGxy; exact (hnadj hGxy).elim
-          · have hGxy : G.Adj x.1 y.1 := hxy
+          · have hGxy : G.Adj x.val y.val := hxy
             rw [hx, hy] at hGxy; exact (hnadj hGxy.symm).elim
           · exact (hxy.ne (Subtype.ext (hx.trans hy.symm))).elim
         rw [isInfinitesimallyRigid_iff.mp hrig, mem_trivialFlexSubmodule_iff] at hu_ker
@@ -239,7 +239,7 @@ theorem isRigidOn_iff_isInfinitesimallyRigid_of_isGenericConfig {V : Type*} [Fin
         refine mem_trivialFlexSubmodule_iff.mpr
           ⟨v, isInfinitesimalRigidMotion_of_skewSymmetric_add_const hJ_skew _, ?_⟩
         funext x
-        have hx := x.2
+        have hx := x.property
         simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at hx
         rcases hx with hx | hx
         · have hxa : x = a' := Subtype.ext hx
@@ -276,23 +276,23 @@ theorem isRigidOn_union_of_card_inter_ge_two {V : Type*} [Fintype V] [DecidableE
   have hA_rig := (isRigidOn_iff_isInfinitesimallyRigid_of_isGenericConfig hA.1 hp).mp hA
   have hB_rig := (isRigidOn_iff_isInfinitesimallyRigid_of_isGenericConfig hB.1 hp).mp hB
   let uA : ↥(A : Set V) → EuclideanSpace ℝ (Fin 2) :=
-    fun x ↦ u ⟨x.1, Finset.mem_coe.mpr (Finset.mem_union_left B x.2)⟩
+    fun x ↦ u ⟨x.val, Finset.mem_coe.mpr (Finset.mem_union_left B x.property)⟩
   let uB : ↥(B : Set V) → EuclideanSpace ℝ (Fin 2) :=
-    fun x ↦ u ⟨x.1, Finset.mem_coe.mpr (Finset.mem_union_right A x.2)⟩
+    fun x ↦ u ⟨x.val, Finset.mem_coe.mpr (Finset.mem_union_right A x.property)⟩
   have huA : uA ∈ LinearMap.ker
       (asimowRothRigidityMap (G.induce (A : Set V)) (p ∘ Subtype.val)) := by
     rw [← infinitesimalFlexSubmodule_def, mem_infinitesimalFlexSubmodule_iff]
     intro x y hxy
     exact (mem_infinitesimalFlexSubmodule_iff.mp hu)
-      ⟨x.1, Finset.mem_coe.mpr (Finset.mem_union_left B x.2)⟩
-      ⟨y.1, Finset.mem_coe.mpr (Finset.mem_union_left B y.2)⟩ hxy
+      ⟨x.val, Finset.mem_coe.mpr (Finset.mem_union_left B x.property)⟩
+      ⟨y.val, Finset.mem_coe.mpr (Finset.mem_union_left B y.property)⟩ hxy
   have huB : uB ∈ LinearMap.ker
       (asimowRothRigidityMap (G.induce (B : Set V)) (p ∘ Subtype.val)) := by
     rw [← infinitesimalFlexSubmodule_def, mem_infinitesimalFlexSubmodule_iff]
     intro x y hxy
     exact (mem_infinitesimalFlexSubmodule_iff.mp hu)
-      ⟨x.1, Finset.mem_coe.mpr (Finset.mem_union_right A x.2)⟩
-      ⟨y.1, Finset.mem_coe.mpr (Finset.mem_union_right A y.2)⟩ hxy
+      ⟨x.val, Finset.mem_coe.mpr (Finset.mem_union_right A x.property)⟩
+      ⟨y.val, Finset.mem_coe.mpr (Finset.mem_union_right A y.property)⟩ hxy
   obtain ⟨vA, hvA, hvA_eq⟩ := mem_trivialFlexSubmodule_iff.mp
     ((isInfinitesimallyRigid_iff.mp hA_rig) ▸ huA)
   obtain ⟨vB, hvB, hvB_eq⟩ := mem_trivialFlexSubmodule_iff.mp
@@ -305,9 +305,9 @@ theorem isRigidOn_union_of_card_inter_ge_two {V : Type*} [Fintype V] [DecidableE
     ((congr_fun hvA_eq ⟨x, hxA⟩).trans (congr_fun hvB_eq ⟨x, hxB⟩).symm)
     ((congr_fun hvA_eq ⟨y, hyA⟩).trans (congr_fun hvB_eq ⟨y, hyB⟩).symm)
   refine mem_trivialFlexSubmodule_iff.mpr ⟨vA, hvA, funext fun z ↦ ?_⟩
-  rcases Finset.mem_union.mp (Finset.mem_coe.mp z.2) with hzA | hzB
-  · exact congr_fun hvA_eq ⟨z.1, hzA⟩
-  · rw [hv_eq]; exact congr_fun hvB_eq ⟨z.1, hzB⟩
+  rcases Finset.mem_union.mp (Finset.mem_coe.mp z.property) with hzA | hzB
+  · exact congr_fun hvA_eq ⟨z.val, hzA⟩
+  · rw [hv_eq]; exact congr_fun hvB_eq ⟨z.val, hzB⟩
 
 /-- Monotonicity of `IsRigidOn` under spanning supergraphs `G ≤ H`. -/
 theorem IsRigidOn.mono {V : Type*} [Fintype V] {G H : SimpleGraph V} (hGH : G ≤ H)
@@ -951,16 +951,16 @@ theorem isRigidityConnected_of_isVertexConnected_of_isRedundantlyRigidGraph
   -- Along the walk from u ∈ V_q q₀ to w ∉ V_q q₀, find an edge crossing out of V_q q₀
   have hcross : ∀ {a b : ((Y_q q₀ : Set V)ᶜ : Set V)}
       (p : (G.induce (Y_q q₀ : Set V)ᶜ).Walk a b),
-      a.1 ∈ V_q q₀ → b.1 ∉ V_q q₀ →
+      a.val ∈ V_q q₀ → b.val ∉ V_q q₀ →
       ∃ x y : V, x ∈ V_q q₀ ∧ x ∉ Y_q q₀ ∧ y ∉ V_q q₀ ∧ G.Adj x y := by
     intro a b p
     induction p with
     | nil => intro ha hb; exact (hb ha).elim
     | @cons a c b hac p' ih =>
       intro ha hb
-      by_cases hc : c.1 ∈ V_q q₀
+      by_cases hc : c.val ∈ V_q q₀
       · exact ih hc hb
-      · exact ⟨a.1, c.1, ha, a.2, hc, hac⟩
+      · exact ⟨a.val, c.val, ha, a.property, hc, hac⟩
   obtain ⟨x, y, hx0, hx_notY, hy_not0, hxy⟩ := hcross walk hu_in hw_not0
   let e_xy : Sym2 V := s(x, y)
   have he_xy : e_xy ∈ M.E := G.mem_edgeSet.mpr hxy

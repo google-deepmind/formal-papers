@@ -157,34 +157,36 @@ private lemma strictAnti_fin_cons {α : Type*} [Preorder α] {r : ℕ} {head : �
 private def strictAntiFinSuccEquiv (n r : ℕ) :
     {k : Fin (r + 1) → Fin (n + 1) // StrictAnti k} ≃
       {k : Fin (r + 1) → Fin n // StrictAnti k} ⊕ {k : Fin r → Fin n // StrictAnti k} where
-  toFun k := if h : (k.1 0 : ℕ) < n then
-      Sum.inl ⟨fun i ↦ ⟨(k.1 i : ℕ), lt_of_le_of_lt (k.2.antitone (Fin.zero_le i)) h⟩,
-        fun _ _ hij ↦ k.2 hij⟩
-    else Sum.inr ⟨fun i ↦ ⟨(k.1 i.succ : ℕ), by
-        have := (k.1 0).2; have := k.2 (Fin.succ_pos i); omega⟩,
-      fun _ _ hij ↦ k.2 (Fin.succ_lt_succ_iff.mpr hij)⟩
+  toFun k := if h : (k.val 0 : ℕ) < n then
+      Sum.inl ⟨fun i ↦ ⟨(k.val i : ℕ), lt_of_le_of_lt (k.property.antitone (Fin.zero_le i)) h⟩,
+        fun _ _ hij ↦ k.property hij⟩
+    else Sum.inr ⟨fun i ↦ ⟨(k.val i.succ : ℕ), by
+        have := (k.val 0).isLt; have := k.property (Fin.succ_pos i); omega⟩,
+      fun _ _ hij ↦ k.property (Fin.succ_lt_succ_iff.mpr hij)⟩
   invFun
-    | Sum.inl k => ⟨fun i ↦ ⟨(k.1 i : ℕ), Nat.lt_succ_of_lt (k.1 i).2⟩, fun _ _ hij ↦ k.2 hij⟩
+    | Sum.inl k => ⟨fun i ↦ ⟨(k.val i : ℕ), Nat.lt_succ_of_lt
+        (k.val i).isLt⟩, fun _ _ hij ↦ k.property hij⟩
     | Sum.inr k =>
-      ⟨Fin.cons ⟨n, Nat.lt_succ_self n⟩ (fun i ↦ ⟨(k.1 i : ℕ), Nat.lt_succ_of_lt (k.1 i).2⟩),
-        strictAnti_fin_cons (fun i ↦ (k.1 i).2) (fun _ _ hij ↦ k.2 hij)⟩
+      ⟨Fin.cons ⟨n, Nat.lt_succ_self n⟩ (fun i ↦ ⟨(k.val i : ℕ), Nat.lt_succ_of_lt (k.val i).isLt⟩),
+        strictAnti_fin_cons (fun i ↦ (k.val i).isLt) (fun _ _ hij ↦ k.property hij)⟩
   left_inv k := by
     dsimp only; split_ifs with h; · rfl
-    · have h0 : (k.1 0 : ℕ) = n := by have := (k.1 0).2; omega
+    · have h0 : (k.val 0 : ℕ) = n := by have := (k.val 0).isLt; omega
       exact Subtype.ext (funext fun i ↦ Fin.cases (Fin.ext h0.symm) (fun _ ↦ rfl) i)
   right_inv
-    | Sum.inl k => by simp only [(k.1 0).2, ↓reduceDIte]
+    | Sum.inl k => by simp only [(k.val 0).isLt, ↓reduceDIte]
     | Sum.inr k => by simp
 
 private lemma multipleHarmonic_replicate_pos_one (n r : ℕ) :
     multipleHarmonic n (List.replicate r (.pos 1)) =
-      ∑ k : {k : Fin r → Fin n // StrictAnti k}, ∏ i : Fin r, 1 / ((k.1 i : ℕ) + 1 : ℝ) := by
+      ∑ k : {k : Fin r → Fin n // StrictAnti k}, ∏ i : Fin r, 1 / ((k.val i : ℕ) + 1 : ℝ) := by
   rw [multipleHarmonic_def]
   have hlen : (List.replicate r (SignedIndex.pos 1)).length = r := List.length_replicate
   let e : {k : Fin r → Fin n // StrictAnti k} ≃
       {k : Fin (List.replicate r (SignedIndex.pos 1)).length → Fin n // StrictAnti k} :=
-    ⟨fun k ↦ ⟨fun i ↦ k.1 (i.cast hlen), fun _ _ hij ↦ k.2 hij⟩,
-     fun k ↦ ⟨fun i ↦ k.1 (i.cast hlen.symm), fun _ _ hij ↦ k.2 hij⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun k ↦ ⟨fun i ↦ k.val (i.cast hlen), fun _ _ hij ↦ k.property hij⟩,
+     fun k ↦ ⟨fun i ↦ k.val
+         (i.cast hlen.symm), fun _ _ hij ↦ k.property hij⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [← e.sum_comp]; refine sum_congr rfl fun k _ ↦ ?_
   rw [← (finCongr hlen.symm).prod_comp]; exact prod_congr rfl fun i _ ↦ by simp [e]
 
@@ -210,7 +212,7 @@ theorem multipleHarmonicUnit_eq_multipleHarmonic (n r : ℕ) :
 /-- Explicit strictly-decreasing tuple sum formula for `multipleHarmonicUnit n r`. -/
 theorem multipleHarmonicUnit_eq_sum_strictAnti (n r : ℕ) :
     multipleHarmonicUnit n r =
-      ∑ k : {k : Fin r → Fin n // StrictAnti k}, ∏ i : Fin r, (1 / ((k.1 i : ℕ) + 1 : ℝ)) := by
+      ∑ k : {k : Fin r → Fin n // StrictAnti k}, ∏ i : Fin r, (1 / ((k.val i : ℕ) + 1 : ℝ)) := by
   rw [multipleHarmonicUnit_eq_multipleHarmonic, multipleHarmonic_replicate_pos_one]
 
 private lemma ringChoose_succ_real (l : ℝ) (n : ℕ) :

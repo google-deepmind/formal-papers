@@ -28,6 +28,11 @@ log-Hölder continuity of the variable exponent `p`.
 - `VariableWiener.abs_seriesVal_sub_le`: uniform oscillation bound for `seriesVal`.
 - `VariableWiener.abs_seriesVal_sub_le_on_Icc`: Hölder-type increment bound
   `|seriesVal p c' d u u₂ - seriesVal p c' d u u₁| ≤ K₁ * ‖u‖ * ((u₂ - u₁) / (d - c)) ^ (1 / p̄)`.
+
+## References
+
+* Ani Ozbetelashvili, Shalva Zviadadze, *On the generalized Wiener bounded variation spaces with
+  p-variable*, arXiv:2201.11537 (2022) (source licensed under CC0 1.0).
 -/
 
 namespace VariableWiener

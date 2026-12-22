@@ -75,7 +75,7 @@ theorem exp_ge_pow_of_le {y a : ℝ} {m : ℕ} (hy : 0 ≤ y) (hm : 0 < m)
     norm_num
   have hstep : a ≤ Real.exp (y / m) := ha.trans (hexp7 ▸ hsum)
   have hpow : a ^ m ≤ Real.exp (y / m) ^ m := pow_le_pow_left₀ ha0 hstep m
-  rw [← Real.exp_nat_mul] at hpow
+  rw [← Real.exp_natCast_mul] at hpow
   have hmul : (m : ℝ) * (y / m) = y := mul_div_cancel₀ y hm_pos.ne'
   rwa [hmul] at hpow
 
@@ -96,7 +96,7 @@ theorem exp_le_pow_of_le {y b : ℝ} {m : ℕ} (hy : 0 ≤ y) (hym : y ≤ m) (h
     ring
   have hstep : Real.exp (y / m) ≤ b := (hexp7 ▸ hbd).trans hb
   have hpow : Real.exp (y / m) ^ m ≤ b ^ m := pow_le_pow_left₀ (Real.exp_pos _).le hstep m
-  rw [← Real.exp_nat_mul] at hpow
+  rw [← Real.exp_natCast_mul] at hpow
   have hmul : (m : ℝ) * (y / m) = y := mul_div_cancel₀ y hm_pos.ne'
   rwa [hmul] at hpow
 

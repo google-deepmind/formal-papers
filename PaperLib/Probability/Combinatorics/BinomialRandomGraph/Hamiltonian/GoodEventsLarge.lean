@@ -30,6 +30,11 @@ and `#Y ≥ n / 4`, and the deterministic deduction of connectivity and `|V| / 4
 * `SimpleGraph.PosaThresholdDetail.connected_and_expander_of_good`:
   deterministic deduction of connectivity and `|V| / 4`-bounded `2`-expansion from the five
   good events.
+
+## References
+
+* Guorui Ma, Zhifei Yan, *Sharp threshold for Hamilton cycles in randomly perturbed sparse
+  graphs*, arXiv:2605.29553 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -61,8 +66,8 @@ private lemma binomialRandom_real_extNeighbor_le_two_mul {V : Type*} [Fintype V]
   set L : ℝ := Real.log (n : ℝ)
   set LL : ℝ := Real.log L
   set x : ℕ := #X
-  have hp0 : 0 ≤ (p₁ : ℝ) := p₁.2.1
-  have h1p0 : 0 ≤ 1 - (p₁ : ℝ) := sub_nonneg.mpr p₁.2.2
+  have hp0 : 0 ≤ (p₁ : ℝ) := p₁.property.1
+  have h1p0 : 0 ≤ 1 - (p₁ : ℝ) := sub_nonneg.mpr p₁.property.2
   have hL_pos : 0 < L := by linarith
   have hLL_pos : 0 < LL :=
     lt_of_lt_of_le (Real.log_pos (by norm_num : (1 : ℝ) < 3000))
@@ -103,7 +108,7 @@ private lemma binomialRandom_real_extNeighbor_le_two_mul {V : Type*} [Fintype V]
         _ = 2 / L := by
             field_simp [hL_pos.ne', hn_pos.ne']
     have hqX_ge : (x : ℝ) * (p₁ : ℝ) * (1 - 1 / L) ≤ (qX : ℝ) := by
-      have hbon := one_sub_pow_ge_bonferroni (p₁ : ℝ) p₁.2.1 p₁.2.2 x
+      have hbon := one_sub_pow_ge_bonferroni (p₁ : ℝ) p₁.property.1 p₁.property.2 x
       have h12 : 1 - 1 / L ≤ 1 - (x : ℝ) * (p₁ : ℝ) / 2 := by
         have hxp2 : (x : ℝ) * (p₁ : ℝ) / 2 ≤ 1 / L := by
           rw [div_le_div_iff₀ (by norm_num) hL_pos]
@@ -115,7 +120,7 @@ private lemma binomialRandom_real_extNeighbor_le_two_mul {V : Type*} [Fintype V]
         mul_le_mul_of_nonneg_left h12 (mul_nonneg hx_pos.le hp0)
       exact hmul.trans hbon
     have hqX_le : (qX : ℝ) ≤ (x : ℝ) * (p₁ : ℝ) := by
-      have hbern := one_add_mul_le_pow (by linarith [p₁.2.2] : -2 ≤ -(p₁ : ℝ)) x
+      have hbern := one_add_mul_le_pow (by linarith [p₁.property.2] : -2 ≤ -(p₁ : ℝ)) x
       have h1p : 1 + -(p₁ : ℝ) = 1 - (p₁ : ℝ) := by ring
       rw [h1p] at hbern
       simp only [qX]
@@ -142,7 +147,7 @@ private lemma binomialRandom_real_extNeighbor_le_two_mul {V : Type*} [Fintype V]
           field_simp [hL_pos.ne']
           ring
         have hpos : 0 ≤ (L - 1) / L ^ 2 + 1 / L ^ 3 :=
-          add_nonneg (div_nonneg (by linarith) (sq_nonneg L)) (by positivity)
+          add_nonneg (div_nonneg (by linarith) (sq_pos_of_pos hL_pos).le) (by positivity)
         linarith
       have hLL_div : (7 / 2 : ℝ) * (LL / L) ≤ 2 := by
         rw [mul_div_assoc', div_le_iff₀ hL_pos]
@@ -170,7 +175,7 @@ private lemma binomialRandom_real_extNeighbor_le_two_mul {V : Type*} [Fintype V]
               (mul_le_mul_of_nonneg_right hp_lo (mul_nonneg h1L h1L2)) hx_pos.le
         _ = ((x : ℝ) * (p₁ : ℝ) * (1 - 1 / L)) * ((n : ℝ) * (1 - 1 / L ^ 2)) := by ring
         _ ≤ (qX : ℝ) * ((n - x : ℕ) : ℝ) :=
-            mul_le_mul hqX_ge hnx_ge (mul_nonneg hn_pos.le h1L2) qX.2.1
+            mul_le_mul hqX_ge hnx_ge (mul_nonneg hn_pos.le h1L2) qX.property.1
     have hμX_gt : 2 * (x : ℝ) < μX := by nlinarith
     have hμX_pos : 0 < μX := by linarith
     let δ : ℝ := 1 - 2 * (x : ℝ) / μX
@@ -220,18 +225,19 @@ private lemma binomialRandom_real_extNeighbor_le_two_mul {V : Type*} [Fintype V]
         _ = Real.exp ((x : ℕ) * (2 + 2 * Real.log L)) * Real.exp (-μX) := by
             rw [sub_eq_add_neg, Real.exp_add]
         _ = (Real.exp (2 + 2 * Real.log L)) ^ x * Real.exp (-μX) := by
-            rw [Real.exp_nat_mul]
+            rw [Real.exp_natCast_mul]
         _ = ((Real.exp 1) ^ 2 * L ^ 2) ^ x * Real.exp (-μX) := by
             congr 1
             rw [Real.exp_add, show (2 : ℝ) = ((2 : ℕ) : ℝ) * 1 by norm_num,
-              Real.exp_nat_mul, show ((2 : ℕ) : ℝ) * 1 * Real.log L = ((2 : ℕ) : ℝ) * Real.log L
-                by ring, Real.exp_nat_mul, Real.exp_log hL_pos]
+              Real.exp_natCast_mul,
+              show ((2 : ℕ) : ℝ) * 1 * Real.log L = ((2 : ℕ) : ℝ) * Real.log L by ring,
+              Real.exp_natCast_mul, Real.exp_log hL_pos]
     have hexp_negμ : Real.exp (-μX) ≤ ((n : ℝ)⁻¹ * L ^ (-(7 / 4 : ℝ)) * Real.exp 4) ^ x := by
       have harg : -μX ≤ (x : ℝ) * (-L + (-(7 / 4 : ℝ)) * LL + 4) := by linarith
       calc Real.exp (-μX)
         _ ≤ Real.exp ((x : ℕ) * (-L + (-(7 / 4 : ℝ)) * LL + 4)) := Real.exp_le_exp.mpr harg
         _ = ((n : ℝ)⁻¹ * L ^ (-(7 / 4 : ℝ)) * Real.exp 4) ^ x := by
-            rw [Real.exp_nat_mul]
+            rw [Real.exp_natCast_mul]
             congr 1
             rw [Real.exp_add, Real.exp_add, Real.exp_neg, Real.exp_log hn_pos,
               mul_comm (-(7 / 4 : ℝ)) LL, ← Real.rpow_def_of_pos hL_pos]
@@ -241,7 +247,7 @@ private lemma binomialRandom_real_extNeighbor_le_two_mul {V : Type*} [Fintype V]
           ((n : ℝ)⁻¹ * L ^ (-(7 / 4 : ℝ)) * Real.exp 4) =
           Real.exp 7 * L ^ (1 / 4 : ℝ) / (x : ℝ) := by
         have hexp7 : Real.exp 1 * (Real.exp 1) ^ 2 * Real.exp 4 = Real.exp 7 := by
-          rw [← Real.exp_nat_mul, ← Real.exp_add, ← Real.exp_add]
+          rw [← Real.exp_natCast_mul, ← Real.exp_add, ← Real.exp_add]
           norm_num
         have hL_pow : L ^ 2 * L ^ (-(7 / 4 : ℝ)) = L ^ (1 / 4 : ℝ) := by
           rw [← Real.rpow_natCast L 2, ← Real.rpow_add hL_pos]
@@ -293,7 +299,7 @@ private lemma binomialRandom_real_extNeighbor_le_two_mul {V : Type*} [Fintype V]
   · have hx_gt : (n : ℝ) / L ^ 2 < (x : ℝ) := lt_of_not_ge hsub_regime
     have hqX_ge : (1 / 36 : ℝ) * ((x : ℝ) * (p₁ : ℝ)) ≤ (qX : ℝ) := by
       by_cases hxp1 : (x : ℝ) * (p₁ : ℝ) ≤ 1
-      · have hbon := one_sub_pow_ge_bonferroni (p₁ : ℝ) p₁.2.1 p₁.2.2 x
+      · have hbon := one_sub_pow_ge_bonferroni (p₁ : ℝ) p₁.property.1 p₁.property.2 x
         have hhalf : 1 / 36 ≤ 1 - (x : ℝ) * (p₁ : ℝ) / 2 := by linarith
         have hmul : (x : ℝ) * (p₁ : ℝ) * (1 / 36 : ℝ) ≤
             (x : ℝ) * (p₁ : ℝ) * (1 - (x : ℝ) * (p₁ : ℝ) / 2) :=
@@ -305,7 +311,7 @@ private lemma binomialRandom_real_extNeighbor_le_two_mul {V : Type*} [Fintype V]
             _ ≤ (Real.exp (-(p₁ : ℝ))) ^ x :=
                 pow_le_pow_left₀ h1p0 (by linarith [Real.add_one_le_exp (-(p₁ : ℝ))]) x
             _ = Real.exp (-(x : ℝ) * (p₁ : ℝ)) := by
-                rw [← Real.exp_nat_mul]
+                rw [← Real.exp_natCast_mul]
                 ring_nf
             _ ≤ Real.exp (-1) := Real.exp_le_exp.mpr (by linarith)
         have hexp_neg1 : Real.exp (-1) ≤ 1 / 2 := by
@@ -331,7 +337,7 @@ private lemma binomialRandom_real_extNeighbor_le_two_mul {V : Type*} [Fintype V]
             mul_le_mul_of_nonneg_left hnp_ge (by positivity)
         _ = ((1 / 36 : ℝ) * ((x : ℝ) * (p₁ : ℝ))) * ((n : ℝ) / 2) := by ring
         _ ≤ (qX : ℝ) * ((n - x : ℕ) : ℝ) :=
-            mul_le_mul hqX_ge hnx_ge (by positivity) qX.2.1
+            mul_le_mul hqX_ge hnx_ge (by positivity) qX.property.1
     have hμX_ge_4x : 4 * (x : ℝ) ≤ μX := by nlinarith only [hμX_ge, hL_3000, hx_pos]
     have hμX_pos : 0 < μX := by linarith only [hμX_ge_4x, hx_pos]
     let δ : ℝ := 1 - 2 * (x : ℝ) / μX
@@ -370,13 +376,13 @@ private lemma binomialRandom_real_extNeighbor_le_two_mul {V : Type*} [Fintype V]
           _ = Real.exp 1 * Real.exp (2 * LL) := by
               congr 1
               rw [show (2 : ℝ) * LL = ((2 : ℕ) : ℝ) * LL by norm_num,
-                Real.exp_nat_mul, Real.exp_log hL_pos]
+                Real.exp_natCast_mul, Real.exp_log hL_pos]
           _ = Real.exp (1 + 2 * LL) := (Real.exp_add 1 (2 * LL)).symm
       calc (Real.exp 1 * (n : ℝ) / (x : ℝ)) ^ x
         _ ≤ (Real.exp (1 + 2 * LL)) ^ x :=
             pow_le_pow_left₀ (by positivity) hbase_le x
         _ = Real.exp ((x : ℝ) * (1 + 2 * LL)) := by
-            rw [← Real.exp_nat_mul]
+            rw [← Real.exp_natCast_mul]
     have hexp_neg1 : Real.exp (-1) ≤ 1 / 2 := by
       have hexp1 : (2 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
       rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos 1) (by norm_num)]
@@ -395,7 +401,7 @@ private lemma binomialRandom_real_extNeighbor_le_two_mul {V : Type*} [Fintype V]
             have hmul := mul_le_mul_of_nonneg_left hrate_neg hx_pos.le
             linarith only [hmul])
       _ = (Real.exp (-1)) ^ x := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           ring_nf
       _ ≤ (1 / 2 : ℝ) ^ x := pow_le_pow_left₀ (Real.exp_pos _).le hexp_neg1 x
 
@@ -519,7 +525,7 @@ lemma binomialRandom_real_largeCut_empty_le {V : Type*} [Fintype V] [DecidableEq
   classical
   set n : ℕ := Fintype.card V
   set L : ℝ := Real.log (n : ℝ)
-  have h1p0 : 0 ≤ 1 - (p₁ : ℝ) := sub_nonneg.mpr p₁.2.2
+  have h1p0 : 0 ≤ 1 - (p₁ : ℝ) := sub_nonneg.mpr p₁.property.2
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn1
   let PX := (Finset.univ : Finset V).powerset.filter
     (fun X ↦ 9 * (n : ℝ) / L ≤ (#X : ℝ))
@@ -545,11 +551,11 @@ lemma binomialRandom_real_largeCut_empty_le {V : Type*} [Fintype V] [DecidableEq
       _ ≤ (Real.exp (-(p₁ : ℝ))) ^ (#X * #Y) :=
           pow_le_pow_left₀ h1p0 (by linarith [Real.add_one_le_exp (-(p₁ : ℝ))]) _
       _ = Real.exp (-((#X * #Y : ℕ) : ℝ) * (p₁ : ℝ)) := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           ring_nf
       _ ≤ Real.exp (-(9 / 4 : ℝ) * (n : ℝ)) := Real.exp_le_exp.mpr (by linarith)
       _ = (Real.exp (-(9 / 4 : ℝ))) ^ n := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           ring_nf
   have hPX_card : (#PX : ℝ) ≤ (2 : ℝ) ^ n := by
     have h1 : #PX ≤ #(Finset.univ : Finset V).powerset := Finset.card_filter_le _ _

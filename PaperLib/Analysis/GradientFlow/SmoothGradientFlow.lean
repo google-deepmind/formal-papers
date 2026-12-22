@@ -12,7 +12,8 @@ public import TauCeti.Analysis.Calculus.Morse.GradientFlow
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Topology.Order.MonotoneConvergence
+import TauCeti.Topology.Order.Monotone.Convergence
+import Mathlib.Topology.Order.MonotoneConvergence
 
 /-!
 # Smooth Negative Gradient Flow Trajectories and Asymptotic Stationarity
@@ -43,6 +44,12 @@ $t \ge 0$, and establish:
    $\limsup_{t \to +\infty} N(\nabla f(x(t))) = 0$.
 4. **Non-degenerate witness**: `Optimization.exists_isGradientFlowSol_exp_decay` exhibits the
    exponential-decay trajectory $x(t) = e^{-t}$ for $f(u) = \frac{1}{2} u^2$ on $\mathbb{R}$.
+
+## References
+
+* Arzu Ahmadova, *Convergence results for gradient flow and gradient descent systems in the
+  artificial neural network training*, arXiv:2306.13086 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 noncomputable section
@@ -277,7 +284,7 @@ theorem IsGradientFlowSol.converges [FiniteDimensional ℝ E] (hx : IsGradientFl
   have hL_le : ∀ t ∈ Set.Ici (0 : ℝ), L ≤ f (x t) := by
     intro t ht
     have hbdd_range : BddBelow (Set.range (fun u : Set.Ici (0 : ℝ) ↦ f (x u))) :=
-      hbdd.mono (by rintro _ ⟨u, rfl⟩; exact ⟨u.1, u.2, rfl⟩)
+      hbdd.mono (by rintro _ ⟨u, rfl⟩; exact ⟨u.val, u.property, rfl⟩)
     exact ciInf_le hbdd_range ⟨t, ht⟩
   obtain ⟨_, c₂, _, hc₂, hbound⟩ :=
     Seminorm.exists_pos_le_le (Seminorm.isDefinite_normSeminorm ℝ E) hN

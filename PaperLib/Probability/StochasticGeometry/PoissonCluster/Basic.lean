@@ -75,6 +75,8 @@ product spaces, and provides positive and negative witnesses on `EuclideanSpace 
   doi:10.1017/9781316104477.
 * J. Neyman and E. L. Scott, *Statistical approach to problems of cosmology*, J. R. Stat. Soc.
   Ser. B 20 (1958), 1–43, doi:10.1111/j.2517-6161.1958.tb00272.x.
+* Kaushlendra Pandey, Abhishek Gupta, *On the Coverage Performance of Boolean-Poisson Cluster
+  Models for Wireless Sensor Networks*, arXiv:2001.11920 (2020) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -838,14 +840,14 @@ private lemma ae_mem_closedBallPiIntSet_canonical
     rw [hbind_sum]
     refine Measure.IsIntegerValued.sum fun n ↦ ?_
     have hΦ_eq : Φ (g n) =
-        Measure.sum fun i : ↥(Finset.range (g n).1) ↦ Measure.dirac ((g n).2 i.1) := by
+        Measure.sum fun i : ↥(Finset.range (g n).1) ↦ Measure.dirac ((g n).2 i.val) := by
       dsimp [Φ]
       rw [← Measure.sum_coe_finset]
     rw [hΦ_eq, Measure.bind_sum _ clusterPointMap measurable_clusterPointMap.aemeasurable]
     refine Measure.IsIntegerValued.sum fun i ↦ ?_
     rw [Measure.dirac_bind measurable_clusterPointMap]
     exact PaperLib.MeasureTheory.Measure.IsIntegerValued.clusterShiftMap _
-      (hS_int_imp _ (hg_base n i.1))
+      (hS_int_imp _ (hg_base n i.val))
   rw [hlaw_eq]
   exact (ae_map_iff hΨ.aemeasurable hGoodConfig).mpr hpi_good
 

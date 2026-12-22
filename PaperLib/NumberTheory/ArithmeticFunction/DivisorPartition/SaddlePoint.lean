@@ -48,6 +48,11 @@ truncated Gaussian integral—and minor arcs controlled by
 ## Formalization notes
 
 None.
+
+## References
+
+* Noah Lebowitz-Lockard, *On a theorem of Erdős and Loxton*, arXiv:2504.03446 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -383,18 +383,18 @@ theorem one_le_clusterSize {ω : List ℕ → Measure ℝ≥0} (hfin : clusterSi
 /-- Depth-`d` truncated extended-real cluster size counting nodes `u` of generation `u.length ≤ d`
 with finite birth time. -/
 def clusterSizeLe (d : ℕ) (ω : List ℕ → Measure ℝ≥0) : ℝ≥0∞ :=
-  ∑' u : {u : List ℕ // u.length ≤ d}, if clusterBirthTime ω u.1 ≠ ∞ then 1 else 0
+  ∑' u : {u : List ℕ // u.length ≤ d}, if clusterBirthTime ω u.val ≠ ∞ then 1 else 0
 
 /-- Definitional unfolding of `clusterSizeLe`. -/
 theorem clusterSizeLe_def (d : ℕ) (ω : List ℕ → Measure ℝ≥0) :
     clusterSizeLe d ω =
-      ∑' u : {u : List ℕ // u.length ≤ d}, if clusterBirthTime ω u.1 ≠ ∞ then 1 else 0 := (rfl)
+      ∑' u : {u : List ℕ // u.length ≤ d}, if clusterBirthTime ω u.val ≠ ∞ then 1 else 0 := (rfl)
 
 /-- Measurability of `clusterSizeLe d`. -/
 @[fun_prop] theorem measurable_clusterSizeLe (d : ℕ) :
     Measurable (clusterSizeLe d) := by
   refine Measurable.tsum fun u ↦ Measurable.ite ?_ measurable_const measurable_const
-  exact (measurableSet_singleton ∞).compl.preimage (measurable_clusterBirthTime u.1)
+  exact (measurableSet_singleton ∞).compl.preimage (measurable_clusterBirthTime u.val)
 
 /-- At depth `0`, only the root `[]` has length `≤ 0`, so `clusterSizeLe 0 ω = 1`. -/
 @[simp, grind =] theorem clusterSizeLe_zero (ω : List ℕ → Measure ℝ≥0) :
@@ -434,11 +434,11 @@ private lemma tsum_list_eq_nil_add (f : List ℕ → ℝ≥0∞) :
     simpa [e] using tsum_prod (f := fun (i : ℕ) (u : List ℕ) ↦ f (u ++ [i]))
 
 private lemma tsum_list_depth_eq_nil_add (d : ℕ) (f : List ℕ → ℝ≥0∞) :
-    (∑' w : {w : List ℕ // w.length ≤ d + 1}, f w.1) =
-      f [] + ∑' i : ℕ, ∑' u : {u : List ℕ // u.length ≤ d}, f (u.1 ++ [i]) := by
+    (∑' w : {w : List ℕ // w.length ≤ d + 1}, f w.val) =
+      f [] + ∑' i : ℕ, ∑' u : {u : List ℕ // u.length ≤ d}, f (u.val ++ [i]) := by
   let w₀ : {w : List ℕ // w.length ≤ d + 1} := ⟨[], Nat.zero_le _⟩
   have h1 := (CompleteLattice.summable.tsum_add_tsum_compl (s := ({w₀} : Set _))
-    (f := fun w : {w : List ℕ // w.length ≤ d + 1} ↦ f w.1)
+    (f := fun w : {w : List ℕ // w.length ≤ d + 1} ↦ f w.val)
     CompleteLattice.summable).symm
   rw [h1]
   congr 1
@@ -464,7 +464,8 @@ private lemma tsum_list_depth_eq_nil_add (d : ℕ) (f : List ℕ → ℝ≥0∞)
             have hr := congrArg List.reverse heq
             simpa using hr.symm }
     rw [← e.tsum_eq]
-    simpa [e] using tsum_prod (f := fun (i : ℕ) (u : {u : List ℕ // u.length ≤ d}) ↦ f (u.1 ++ [i]))
+    simpa [e] using tsum_prod (f :=
+        fun (i : ℕ) (u : {u : List ℕ // u.length ≤ d}) ↦ f (u.val ++ [i]))
 
 /-- Exact 1-step branching recursion for `clusterSizeLe`:
 `clusterSizeLe (d + 1) ω = 1 + ∑' i, if (ω []).occurrenceTime i ≠ ∞ then ... else 0`. -/
@@ -520,7 +521,8 @@ theorem monotone_clusterSizeLe (ω : List ℕ → Measure ℝ≥0) :
   have hemb : Function.Injective emb := fun ⟨_, _⟩ ⟨_, _⟩ h ↦ Subtype.ext (Subtype.mk.inj h)
   simpa only [clusterSizeLe_def] using
     tsum_comp_le_tsum_of_injective hemb
-      (fun u : {u : List ℕ // u.length ≤ d₂} ↦ if clusterBirthTime ω u.1 ≠ ∞ then (1 : ℝ≥0∞) else 0)
+      (fun u : {u : List ℕ // u.length ≤
+          d₂} ↦ if clusterBirthTime ω u.val ≠ ∞ then (1 : ℝ≥0∞) else 0)
 
 /-- As `d → ∞`, `clusterSizeLe d ω` increases to `clusterSizeENN ω`. -/
 theorem iSup_clusterSizeLe (ω : List ℕ → Measure ℝ≥0) :
@@ -541,10 +543,10 @@ theorem iSup_clusterSizeLe (ω : List ℕ → Measure ℝ≥0) :
         fun ⟨_, _⟩ ⟨_, _⟩ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
     calc ∑ u ∈ s, (if clusterBirthTime ω u ≠ ∞ then (1 : ℝ≥0∞) else 0)
         = ∑ u ∈ s.attach.map emb,
-            (if clusterBirthTime ω u.1 ≠ ∞ then (1 : ℝ≥0∞) else 0) := by
+            (if clusterBirthTime ω u.val ≠ ∞ then (1 : ℝ≥0∞) else 0) := by
           rw [Finset.sum_map, ← s.sum_attach]; rfl
       _ ≤ ∑' u : {u : List ℕ // u.length ≤ d},
-            if clusterBirthTime ω u.1 ≠ ∞ then (1 : ℝ≥0∞) else 0 :=
+            if clusterBirthTime ω u.val ≠ ∞ then (1 : ℝ≥0∞) else 0 :=
           sum_le_tsum (s.attach.map emb)
 
 /-- Under `hawkesClusterLaw φ`, `ω ↦ ω []` is a Poisson random measure with intensity

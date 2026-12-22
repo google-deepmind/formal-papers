@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Analytic.IsolatedZeros
 public import TauCeti.Analysis.Complex.Conformal.Reflection.Principle
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Analytic
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.Analysis.Complex.CauchyIntegral
@@ -41,6 +42,11 @@ and canonical benchmark examples (the real axis and the unit circle).
 * `Complex.isReflectionDomain_realAxis`, `Complex.isReflectionDomain_unitCircle_annulus`,
   `Complex.isReflectionDomain_unitCircle`: canonical real-axis (`S(z) = z`) and unit-circle
   (`S(z) = z⁻¹`) reflection domains, together with explicit holomorphic reflection witnesses.
+
+## References
+
+* Yuji Nakatsukasa, Lloyd N. Trefethen, *Applications of AAA rational approximation*,
+  arXiv:2510.16237 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

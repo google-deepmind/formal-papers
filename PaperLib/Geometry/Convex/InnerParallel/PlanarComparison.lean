@@ -32,6 +32,12 @@ $\lambda$-convex lens equality rigidity at every inner-parallel offset $t \in [0
 - Non-vacuity and strict-separation witnesses on $\mathbb{R}^2$:
   `Convex.planar_innerParallel_comparison_lens_witness`,
   `Convex.planar_innerParallel_comparison_disk_strict_witness`.
+
+## References
+
+* Kostiantyn Drach, Kateryna Tatarko, *Stability of reverse isoperimetric inequalities in the
+  plane: Area, Cheeger, and inradius*, arXiv:2410.06096 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

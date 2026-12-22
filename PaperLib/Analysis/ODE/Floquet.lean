@@ -355,14 +355,16 @@ theorem ker_twistedLinearOperator_ne_bot_iff_exists_ne_zero {M : ℝ → X →L[
   constructor
   · rintro ⟨w, hw_ker, hw_ne⟩
     exact (exists_ne_zero_hasDerivAt_and_add_eq_smul_iff hM hper μ).1
-      ⟨w, fun h ↦ hw_ne (Subtype.ext h), (mem_ker_twistedLinearOperator_iff hM hper w).1 hw_ker,
-        (mem_twistedContDiff.1 w.2).2⟩
+      ⟨w, fun h ↦ hw_ne (Subtype.ext h),
+        fun t ↦ by simpa only [Submodule.coe_zero, Pi.zero_apply, add_zero] using
+          (twistedLinearOperator_eq_iff hM hper w 0).1 hw_ker t,
+        (mem_twistedContDiff.1 w.property).2⟩
   · rintro ⟨x₀, hx₀, heig⟩
     have hx_ker : x₀ ∈ LinearMap.ker (μ • 1 - (↑(dysonSeriesLeft M T) : X →ₗ[ℝ] X)) := by
       rw [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self,
         ContinuousLinearMap.coe_coe, heig, sub_self]
     let w := (kerTwistedLinearOperatorEquiv hM hper μ).symm ⟨x₀, hx_ker⟩
-    exact ⟨w.1, w.2, fun hw0 ↦ hx₀ (by
+    exact ⟨w.val, w.property, fun hw0 ↦ hx₀ (by
       simpa [w, dysonSeriesLeft_zero] using
         congrArg (fun u : twistedContDiff X T μ ↦ (u : ℝ → X) 0) hw0)⟩
 

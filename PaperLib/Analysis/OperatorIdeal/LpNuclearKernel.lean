@@ -41,6 +41,11 @@ discrete `ℓᵖ` counterparts).
   discrete kernel matrix characterization and diagonal trace formula on `ℓᵖ`.
 * `MeasureTheory.Lp.nuclearKernel_volume_witness`, `lp.nuclearKernel_nat_witness`:
   concrete non-vacuity witnesses on `L¹(ℝ)` and `ℓ¹(ℕ)`.
+
+## References
+
+* Shyam Swarup Mondal, *Boundedness and Nuclearity of pseudo-differential operators on
+  Homogeneous Trees*, arXiv:2111.11685 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -337,16 +342,16 @@ theorem hasMetricApproximationProperty {α : Type*} [MeasurableSpace α] (𝕜 :
   let σ : F → SimpleFunc α 𝕜 := fun g ↦ Lp.simpleFunc.toSimpleFunc (s g)
   let Φ : α → (F → 𝕜) := fun x g ↦ σ g x
   let W : Finset (F → 𝕜) := (Fintype.piFinset fun g : F ↦ (σ g).range).erase 0
-  let A : W → Set α := fun w ↦ Φ ⁻¹' {w.1}
+  let A : W → Set α := fun w ↦ Φ ⁻¹' {w.val}
   have hA_meas : ∀ w : W, MeasurableSet (A w) := by
     intro w
-    have heq : A w = ⋂ g : F, σ g ⁻¹' {w.1 g} := by ext x; simp [A, Φ, funext_iff]
+    have heq : A w = ⋂ g : F, σ g ⁻¹' {w.val g} := by ext x; simp [A, Φ, funext_iff]
     rw [heq]
-    exact MeasurableSet.iInter fun g ↦ (σ g).measurableSet_preimage {w.1 g}
+    exact MeasurableSet.iInter fun g ↦ (σ g).measurableSet_preimage {w.val g}
   have hA_fin : ∀ w : W, μ (A w) ≠ ∞ := by
     intro w
-    obtain ⟨g₀, hg₀⟩ := Function.ne_iff.1 (Finset.ne_of_mem_erase w.2)
-    have hsub : A w ⊆ σ g₀ ⁻¹' {w.1 g₀} := fun x hx ↦
+    obtain ⟨g₀, hg₀⟩ := Function.ne_iff.1 (Finset.ne_of_mem_erase w.property)
+    have hsub : A w ⊆ σ g₀ ⁻¹' {w.val g₀} := fun x hx ↦
       Set.mem_preimage.2 (congr_fun (Set.mem_preimage.1 hx) g₀)
     exact ne_top_of_le_ne_top
       (measure_preimage_ne_top_of_memLp (Lp.simpleFunc.memLp (s g₀)) hp₀ hp hg₀)
@@ -358,11 +363,11 @@ theorem hasMetricApproximationProperty {α : Type*} [MeasurableSpace α] (𝕜 :
   have hP_fix : ∀ g : F, P (s g : Lp 𝕜 p μ) = (s g : Lp 𝕜 p μ) := by
     intro g
     refine Lp.ext ?_
-    have hint_w : ∀ w : W, ∫ y in A w, (s g : Lp 𝕜 p μ) y ∂μ = (μ.real (A w) : 𝕜) * w.1 g := by
+    have hint_w : ∀ w : W, ∫ y in A w, (s g : Lp 𝕜 p μ) y ∂μ = (μ.real (A w) : 𝕜) * w.val g := by
       intro w
       have h1 : ((s g : Lp 𝕜 p μ) : α → 𝕜) =ᵐ[μ.restrict (A w)] (σ g : α → 𝕜) :=
         ae_restrict_of_ae (Lp.simpleFunc.toSimpleFunc_eq_toFun (s g)).symm
-      have hcongr : ((s g : Lp 𝕜 p μ) : α → 𝕜) =ᵐ[μ.restrict (A w)] fun _ ↦ w.1 g := by
+      have hcongr : ((s g : Lp 𝕜 p μ) : α → 𝕜) =ᵐ[μ.restrict (A w)] fun _ ↦ w.val g := by
         filter_upwards [h1, ae_restrict_mem (hA_meas w)] with x hx1 hx2
         rw [hx1]
         exact congr_fun (Set.mem_preimage.1 hx2) g
@@ -381,7 +386,7 @@ theorem hasMetricApproximationProperty {α : Type*} [MeasurableSpace α] (𝕜 :
     · rw [congr_fun hΦ0 g]
       refine Finset.sum_eq_zero fun w _ ↦ ?_
       have hxw : x ∉ A w := fun hx ↦
-        Finset.ne_of_mem_erase w.2 ((Set.mem_preimage.1 hx).symm.trans hΦ0)
+        Finset.ne_of_mem_erase w.property ((Set.mem_preimage.1 hx).symm.trans hΦ0)
       simp [hxw]
     · have hΦ_mem : Φ x ∈ W :=
         Finset.mem_erase.2 ⟨hΦ0, Fintype.mem_piFinset.2 fun g' ↦ (σ g').mem_range_self x⟩
@@ -466,7 +471,7 @@ private def nuclearQuotToTensor (hE : TauCeti.HasApproximationProperty 𝕜 E) :
           (CompletedProjectiveTensor.toContinuousLinearMap 𝕜 E E).ker kerBot).toLinearMap
         1 fun q ↦ ?_
       induction q using Submodule.Quotient.induction_on with | H u => ?_
-      simp only [LinearEquiv.coe_coe, Submodule.quotEquivOfEqBot_apply_mk, one_mul]
+      simp only [LinearEquiv.coe_toLinearMap, Submodule.quotEquivOfEqBot_apply_mk, one_mul]
       exact (norm_quotMk_eq_of_ker_eq_bot 𝕜 E kerBot u).ge }
 
 private theorem nuclearQuotToTensor_mk (hE : TauCeti.HasApproximationProperty 𝕜 E)
@@ -1255,7 +1260,7 @@ private theorem eval_tsum_apply_smul_eq {𝕜 ι₁ ι₂ : Type*} [RCLike 𝕜]
     (hT : ∀ x, HasSum (fun n ↦ φ n x • g n) (T x)) (x : lp (fun _ : ι₁ ↦ 𝕜) p₁) (i₂ : ι₂) :
     T x i₂ = ∑' n, φ n x * g n i₂ := by
   have heval := (hT x).map (lp.evalCLM 𝕜 (fun _ : ι₂ ↦ 𝕜) p₂ i₂) (ContinuousLinearMap.continuous _)
-  simpa only [Function.comp_def, lp.evalCLM_apply, lp.coeFn_smul, Pi.smul_apply,
+  simpa only [Function.comp_def, lp.evalCLM_apply, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul] using heval.tsum_eq.symm
 
 /-- **Discrete kernel characterization of nuclear operators on `ℓᵖ`.** For `1 ≤ p₁ < ∞`,

@@ -29,6 +29,11 @@ aspect-ratio-bounded `d`-dimensional hyperrectangle meshes under standard Lean a
   `FiniteElement.exists_cartesianPPR_bounded_const`.
 * Witnesses: `FiniteElement.exists_cellSuperPatch_bounded_witness`,
   `FiniteElement.exists_cellSuperPatch_boundary_witness`.
+
+## References
+
+* Ferhat Sindy, Annalisa Buffa, Marco Picasso, *A Recovery-Based Error Indicator for Finite
+  Difference Methods*, arXiv:2601.11308 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,30 +105,30 @@ private theorem patchCellEnd1D_le_cellSuperPatchEnd1D {M e v : ℕ} (hM2 : 2 ≤
 /-- Lower-corner coordinate vector of the cell super-patch `Ω_{Q_α}`. -/
 def cellSuperPatchLower {d : ℕ} (a b : Fin d → ℝ) (M : Fin d → ℕ)
     (α : CartesianCellIdx M) : Fin d → ℝ :=
-  fun k ↦ a k + ((cellSuperPatchStart1D (M k) (α k).1 : ℝ) / (M k : ℝ)) * (b k - a k)
+  fun k ↦ a k + ((cellSuperPatchStart1D (M k) (α k).val : ℝ) / (M k : ℝ)) * (b k - a k)
 
 theorem cellSuperPatchLower_apply {d : ℕ} (a b : Fin d → ℝ) (M : Fin d → ℕ)
     (α : CartesianCellIdx M) (k : Fin d) :
     cellSuperPatchLower a b M α k =
-      a k + ((cellSuperPatchStart1D (M k) (α k).1 : ℝ) / (M k : ℝ)) * (b k - a k) := by rfl
+      a k + ((cellSuperPatchStart1D (M k) (α k).val : ℝ) / (M k : ℝ)) * (b k - a k) := by rfl
 
 /-- Upper-corner coordinate vector of the cell super-patch `Ω_{Q_α}`. -/
 def cellSuperPatchUpper {d : ℕ} (a b : Fin d → ℝ) (M : Fin d → ℕ)
     (α : CartesianCellIdx M) : Fin d → ℝ :=
-  fun k ↦ a k + (((cellSuperPatchStart1D (M k) (α k).1 +
-    cellSuperPatchWidth1D (M k) (α k).1 : ℕ) : ℝ) / (M k : ℝ)) * (b k - a k)
+  fun k ↦ a k + (((cellSuperPatchStart1D (M k) (α k).val +
+    cellSuperPatchWidth1D (M k) (α k).val : ℕ) : ℝ) / (M k : ℝ)) * (b k - a k)
 
 theorem cellSuperPatchUpper_apply {d : ℕ} (a b : Fin d → ℝ) (M : Fin d → ℕ)
     (α : CartesianCellIdx M) (k : Fin d) :
     cellSuperPatchUpper a b M α k =
-      a k + (((cellSuperPatchStart1D (M k) (α k).1 +
-        cellSuperPatchWidth1D (M k) (α k).1 : ℕ) : ℝ) / (M k : ℝ)) * (b k - a k) := by rfl
+      a k + (((cellSuperPatchStart1D (M k) (α k).val +
+        cellSuperPatchWidth1D (M k) (α k).val : ℕ) : ℝ) / (M k : ℝ)) * (b k - a k) := by rfl
 
 @[simp, grind =]
 theorem cellSuperPatchUpper_sub_cellSuperPatchLower {d : ℕ} (a b : Fin d → ℝ) (M : Fin d → ℕ)
     (α : CartesianCellIdx M) (k : Fin d) :
     cellSuperPatchUpper a b M α k - cellSuperPatchLower a b M α k =
-      (cellSuperPatchWidth1D (M k) (α k).1 : ℝ) * ((b k - a k) / (M k : ℝ)) := by
+      (cellSuperPatchWidth1D (M k) (α k).val : ℝ) * ((b k - a k) / (M k : ℝ)) := by
   rw [cellSuperPatchUpper_apply, cellSuperPatchLower_apply, Nat.cast_add]; ring
 
 private theorem cellSuperPatchLower_lt_upper {d : ℕ} {a b : Fin d → ℝ} {M : Fin d → ℕ}
@@ -131,7 +136,7 @@ private theorem cellSuperPatchLower_lt_upper {d : ℕ} {a b : Fin d → ℝ} {M 
     cellSuperPatchLower a b M α k < cellSuperPatchUpper a b M α k := by
   rw [← sub_pos, cellSuperPatchUpper_sub_cellSuperPatchLower]
   have hMk : (0 : ℝ) < M k := Nat.cast_pos.mpr (Nat.zero_lt_of_lt (α k).isLt)
-  have hw : (0 : ℝ) < cellSuperPatchWidth1D (M k) (α k).1 :=
+  have hw : (0 : ℝ) < cellSuperPatchWidth1D (M k) (α k).val :=
     Nat.cast_pos.mpr (Nat.lt_of_lt_of_le (by omega) (two_le_cellSuperPatchWidth1D _ _))
   exact mul_pos hw (div_pos (sub_pos.mpr (hab k)) hMk)
 
@@ -148,9 +153,9 @@ theorem cellSuperPatch_def {d : ℕ} (a b : Fin d → ℝ) (M : Fin d → ℕ) (
 private theorem meshCell_le_cellSuperPatch_iff_index {d : ℕ} {a b : Fin d → ℝ} {M : Fin d → ℕ}
     (hab : ∀ k, a k < b k) (α β : CartesianCellIdx M) :
     meshCell a b M β ≤ cellSuperPatch a b M α ↔
-      ∀ k, cellSuperPatchStart1D (M k) (α k).1 ≤ (β k).1 ∧
-        (β k).1 + 1 ≤
-          cellSuperPatchStart1D (M k) (α k).1 + cellSuperPatchWidth1D (M k) (α k).1 := by
+      ∀ k, cellSuperPatchStart1D (M k) (α k).val ≤ (β k).val ∧
+        (β k).val + 1 ≤
+          cellSuperPatchStart1D (M k) (α k).val + cellSuperPatchWidth1D (M k) (α k).val := by
   refine ⟨fun hle k ↦ ?_, fun hidx x hx ↦ ?_⟩
   · let xβ : EuclideanSpace ℝ (Fin d) :=
       WithLp.toLp 2 (fun i ↦ (cellLower a b M β i + cellUpper a b M β i) / 2)
@@ -169,12 +174,12 @@ private theorem meshCell_le_cellSuperPatch_iff_index {d : ℕ} {a b : Fin d → 
       coarseKnot1D_apply, coarseKnot1D_apply, Fin.val_castSucc, Fin.val_succ] at h2
     have hstep : 0 < (b k - a k) / (M k : ℝ) :=
       div_pos (sub_pos.mpr (hab k)) (Nat.cast_pos.mpr (Nat.zero_lt_of_lt (β k).isLt))
-    have h1' : (cellSuperPatchStart1D (M k) (α k).1 : ℝ) < ((β k).1 : ℝ) + 1 / 2 :=
+    have h1' : (cellSuperPatchStart1D (M k) (α k).val : ℝ) < ((β k).val : ℝ) + 1 / 2 :=
       by_contra fun hc ↦ by
         have hmul := mul_le_mul_of_nonneg_right (not_lt.mp hc) hstep.le
         push_cast at h1; ring_nf at h1 hmul; linarith
-    have h2' : ((β k).1 : ℝ) + 1 / 2 < ((cellSuperPatchStart1D (M k) (α k).1 +
-        cellSuperPatchWidth1D (M k) (α k).1 : ℕ) : ℝ) :=
+    have h2' : ((β k).val : ℝ) + 1 / 2 < ((cellSuperPatchStart1D (M k) (α k).val +
+        cellSuperPatchWidth1D (M k) (α k).val : ℕ) : ℝ) :=
       by_contra fun hc ↦ by
         have hmul := mul_le_mul_of_nonneg_right (not_lt.mp hc) hstep.le
         push_cast at h2 hmul; ring_nf at h2 hmul; linarith
@@ -198,7 +203,7 @@ theorem meshCell_le_cellSuperPatch {d : ℕ} {a b : Fin d → ℝ} {M : Fin d �
     (hab : ∀ k, a k < b k) (α : CartesianCellIdx M) :
     meshCell a b M α ≤ cellSuperPatch a b M α :=
   (meshCell_le_cellSuperPatch_iff_index hab α α).mpr fun k ↦
-    ⟨cellSuperPatchStart1D_le (M k) (α k).1, succ_le_cellSuperPatchEnd1D (M k) (α k).1⟩
+    ⟨cellSuperPatchStart1D_le (M k) (α k).val, succ_le_cellSuperPatchEnd1D (M k) (α k).val⟩
 
 /-- Every super-patch `cellSuperPatch a b M α` (`2 ≤ M k`) is contained in `openBox a b`. -/
 theorem cellSuperPatch_le {d : ℕ} {a b : Fin d → ℝ} {M : Fin d → ℕ}
@@ -218,7 +223,7 @@ lie in `closure (cellSuperPatch a b M α)`. -/
 theorem cartesianPatchNode_mem_closure_cellSuperPatch {d : ℕ} {a b : Fin d → ℝ} {M : Fin d → ℕ}
     {r : ℕ} (hab : ∀ k, a k < b k) (hM2 : ∀ k, 2 ≤ M k) (hr : 1 ≤ r)
     (α : CartesianCellIdx M) {v : CartesianVertexIdx M}
-    (hv : ∀ k, (α k).1 ≤ (v k).1 ∧ (v k).1 ≤ (α k).1 + 1) (s : CartesianPatchNodeIdx d r) :
+    (hv : ∀ k, (α k).val ≤ (v k).val ∧ (v k).val ≤ (α k).val + 1) (s : CartesianPatchNodeIdx d r) :
     cartesianPatchNode a b M r hM2 v s ∈
       closure (cellSuperPatch a b M α : Set (EuclideanSpace ℝ (Fin d))) := by
   rw [cellSuperPatch_def, closure_openBox (cellSuperPatchLower_lt_upper hab α)]; intro k
@@ -227,19 +232,19 @@ theorem cartesianPatchNode_mem_closure_cellSuperPatch {d : ℕ} {a b : Fin d →
   have hrM : (0 : ℝ) < (r * M k : ℕ) := by push_cast; exact mul_pos (Nat.cast_pos.mpr hr) hMk
   rw [cartesianPatchNode_apply, uniformNode1D_apply, val_cartesianPatchNodeIdx_apply,
     cellSuperPatchLower_apply, cellSuperPatchUpper_apply]
-  have hdiv1 : (cellSuperPatchStart1D (M k) (α k).1 : ℝ) / (M k : ℝ) ≤
-      ((r * patchCellStart1D (M k) (v k).1 + (s k).1 : ℕ) : ℝ) / ((r * M k : ℕ) : ℝ) :=
+  have hdiv1 : (cellSuperPatchStart1D (M k) (α k).val : ℝ) / (M k : ℝ) ≤
+      ((r * patchCellStart1D (M k) (v k).val + (s k).val : ℕ) : ℝ) / ((r * M k : ℕ) : ℝ) :=
     (div_le_div_iff₀ hMk hrM).mpr (by
-      have h1 : r * cellSuperPatchStart1D (M k) (α k).1 ≤
-          r * patchCellStart1D (M k) (v k).1 + (s k).1 := by
+      have h1 : r * cellSuperPatchStart1D (M k) (α k).val ≤
+          r * patchCellStart1D (M k) (v k).val + (s k).val := by
         have := cellSuperPatchStart1D_le_patchCellStart1D (hM2 k) (α k).isLt (hv k); nlinarith
       have hc := Nat.cast_le (α := ℝ).mpr h1; push_cast at hc ⊢; nlinarith)
-  have hdiv2 : ((r * patchCellStart1D (M k) (v k).1 + (s k).1 : ℕ) : ℝ) / ((r * M k : ℕ) : ℝ) ≤
-      ((cellSuperPatchStart1D (M k) (α k).1 + cellSuperPatchWidth1D (M k) (α k).1 : ℕ) : ℝ) /
+  have hdiv2 : ((r * patchCellStart1D (M k) (v k).val + (s k).val : ℕ) : ℝ) / ((r * M k : ℕ) : ℝ) ≤
+      ((cellSuperPatchStart1D (M k) (α k).val + cellSuperPatchWidth1D (M k) (α k).val : ℕ) : ℝ) /
         (M k : ℝ) :=
     (div_le_div_iff₀ hrM hMk).mpr (by
-      have h2 : r * patchCellStart1D (M k) (v k).1 + (s k).1 ≤
-          r * (cellSuperPatchStart1D (M k) (α k).1 + cellSuperPatchWidth1D (M k) (α k).1) := by
+      have h2 : r * patchCellStart1D (M k) (v k).val + (s k).val ≤
+          r * (cellSuperPatchStart1D (M k) (α k).val + cellSuperPatchWidth1D (M k) (α k).val) := by
         have := patchCellEnd1D_le_cellSuperPatchEnd1D (hM2 k) (α k).isLt (hv k)
         nlinarith [(s k).isLt]
       have hc := Nat.cast_le (α := ℝ).mpr h2; push_cast at hc ⊢; nlinarith)
@@ -251,7 +256,7 @@ private theorem cell_node_of_tensorLagrangeBasis_ne_zero {d : ℕ} {a b : Fin d 
     {α : CartesianCellIdx M} {x : EuclideanSpace ℝ (Fin d)}
     (hx : x ∈ closure (meshCell a b M α : Set (EuclideanSpace ℝ (Fin d))))
     {ν : CartesianNodeIdx M r} (hν : tensorLagrangeBasis a b M r ν x ≠ 0) :
-    ∀ k, r * (α k).1 ≤ (ν k).1 ∧ (ν k).1 ≤ r * ((α k).1 + 1) := by
+    ∀ k, r * (α k).val ≤ (ν k).val ∧ (ν k).val ≤ r * ((α k).val + 1) := by
   have hlt : ∀ k, cellLower a b M α k < cellUpper a b M α k := fun k ↦ by
     rw [cellLower_apply, cellUpper_apply]
     exact strictMono_coarseKnot1D (hab k) (M k) (α k).castSucc_lt_succ
@@ -268,7 +273,7 @@ theorem cartesianPPR_cell_congr {d : ℕ} {a b : Fin d → ℝ} {M : Fin d → �
     (α : CartesianCellIdx M) {u₁ u₂ : EuclideanSpace ℝ (Fin d) → ℝ}
     {x : EuclideanSpace ℝ (Fin d)}
     (hx : x ∈ closure (meshCell a b M α : Set (EuclideanSpace ℝ (Fin d))))
-    (hu : ∀ v : CartesianVertexIdx M, (∀ k, (α k).1 ≤ (v k).1 ∧ (v k).1 ≤ (α k).1 + 1) →
+    (hu : ∀ v : CartesianVertexIdx M, (∀ k, (α k).val ≤ (v k).val ∧ (v k).val ≤ (α k).val + 1) →
       ∀ s : CartesianPatchNodeIdx d r,
         u₁ (cartesianPatchNode a b M r hM2 v s) = u₂ (cartesianPatchNode a b M r hM2 v s)) :
     cartesianPPR a b M r hab hM2 hr u₁ x = cartesianPPR a b M r hab hM2 hr u₂ x :=
@@ -283,7 +288,7 @@ theorem cellSuperPatch_overlap_card_le {d : ℕ} {a b : Fin d → ℝ} {M : Fin 
     (hab : ∀ k, a k < b k) (hM2 : ∀ k, 2 ≤ M k) (β : CartesianCellIdx M)
     (S : Finset (CartesianCellIdx M))
     (hS : ∀ α ∈ S, meshCell a b M β ≤ cellSuperPatch a b M α) : S.card ≤ 3 ^ d := by
-  have hindex : ∀ α ∈ S, ∀ k : Fin d, (β k).1 ≤ (α k).1 + 1 ∧ (α k).1 ≤ (β k).1 + 1 :=
+  have hindex : ∀ α ∈ S, ∀ k : Fin d, (β k).val ≤ (α k).val + 1 ∧ (α k).val ≤ (β k).val + 1 :=
     fun α hα k ↦ by
       obtain ⟨hn1, hn2⟩ := (meshCell_le_cellSuperPatch_iff_index hab α β).mp (hS α hα) k
       have := hM2 k; have := (α k).isLt; have := (β k).isLt
@@ -291,7 +296,7 @@ theorem cellSuperPatch_overlap_card_le {d : ℕ} {a b : Fin d → ℝ} {M : Fin 
       rw [cellSuperPatchStart1D_def, cellSuperPatchWidth1D_def] at hn2
       split_ifs at hn1 hn2 <;> omega
   let f : CartesianCellIdx M → (Fin d → Fin 3) := fun α k ↦
-    ⟨min 2 ((α k).1 + 1 - (β k).1), by omega⟩
+    ⟨min 2 ((α k).val + 1 - (β k).val), by omega⟩
   refine (Finset.card_le_card_of_injOn f (fun _ _ ↦ Finset.mem_univ _)
     fun α₁ hα₁ α₂ hα₂ heq ↦ funext fun k ↦ Fin.ext ?_).trans_eq (by simp)
   have hval := congrArg Fin.val (congr_fun heq k); dsimp only [f] at hval
@@ -304,13 +309,13 @@ end SuperPatches
 section Boundedness
 
 private def refPatchNode (d r : ℕ) (s : CartesianPatchNodeIdx d r) : EuclideanSpace ℝ (Fin d) :=
-  WithLp.toLp 2 (fun k ↦ ((s k).1 : ℝ) / (r : ℝ))
+  WithLp.toLp 2 (fun k ↦ ((s k).val : ℝ) / (r : ℝ))
 
 private theorem isNodallyInjective_refPatchNode {d r : ℕ} (hr : 1 ≤ r) :
     IsNodallyInjective (coordPolySubmodule (fun _ : Fin d ↦ r + 1)) (refPatchNode d r) := by
   have hr_pos : (0 : ℝ) < r := Nat.cast_pos.mpr hr
   refine isNodallyInjective_coordPolySubmodule_of_product (m := fun _ ↦ 2 * r + 1)
-    (p := fun _ ↦ r + 1) (t := fun _ (j : Fin (2 * r + 1)) ↦ (j.1 : ℝ) / (r : ℝ))
+    (p := fun _ ↦ r + 1) (t := fun _ (j : Fin (2 * r + 1)) ↦ (j.val : ℝ) / (r : ℝ))
     (fun _ ↦ by omega) fun _ j₁ j₂ hj ↦ Fin.ext (Nat.cast_injective (R := ℝ) ?_)
   have := congrArg (· * (r : ℝ)) hj; dsimp only at this
   rwa [div_mul_cancel₀ _ hr_pos.ne', div_mul_cancel₀ _ hr_pos.ne'] at this
@@ -354,7 +359,7 @@ private theorem exists_refPatch_dlspa_grad_bound (d : ℕ) {r : ℕ} (hr : 1 ≤
       ∀ xhat ∈ closure (openBox (0 : Fin d → ℝ) (fun _ ↦ (2 : ℝ)) :
         Set (EuclideanSpace ℝ (Fin d))),
         ‖∇ (dlspaProj (coordPolySubmodule (fun _ : Fin d ↦ r + 1))
-          (refPatchNode d r) (isNodallyInjective_refPatchNode hr) w).1 xhat‖ ≤ C_ref * B := by
+          (refPatchNode d r) (isNodallyInjective_refPatchNode hr) w).val xhat‖ ≤ C_ref * B := by
   let proj := dlspaProj (coordPolySubmodule (fun _ : Fin d ↦ r + 1))
     (refPatchNode d r) (isNodallyInjective_refPatchNode hr)
   let K := closure (openBox (0 : Fin d → ℝ) (fun _ ↦ (2 : ℝ)) : Set (EuclideanSpace ℝ (Fin d)))
@@ -364,26 +369,27 @@ private theorem exists_refPatch_dlspa_grad_bound (d : ℕ) {r : ℕ} (hr : 1 ≤
       (fun _ ↦ (by norm_num : (0 : ℝ) < 2))]
     exact fun _ ↦ ⟨le_rfl, by norm_num⟩
   have hmax : ∀ s : CartesianPatchNodeIdx d r,
-      ∃ Ms : ℝ, 0 ≤ Ms ∧ ∀ xhat ∈ K, ‖∇ (proj (Pi.single s 1)).1 xhat‖ ≤ Ms := fun s ↦ by
-    have hcont : Continuous (∇ (proj (Pi.single s 1)).1) :=
+      ∃ Ms : ℝ, 0 ≤ Ms ∧ ∀ xhat ∈ K, ‖∇ (proj (Pi.single s 1)).val xhat‖ ≤ Ms := fun s ↦ by
+    have hcont : Continuous (∇ (proj (Pi.single s 1)).val) :=
       (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin d))).symm.continuous.comp
-        ((contDiff_of_mem_coordPolySubmodule (proj (Pi.single s 1)).2).continuous_fderiv (by simp))
+        ((contDiff_of_mem_coordPolySubmodule (proj (Pi.single s 1)).property).continuous_fderiv
+            (by simp))
     obtain ⟨y₀, _, hy₀⟩ := (isBounded_openBox _ _).isCompact_closure.exists_isMaxOn
       ⟨0, h0_mem⟩ hcont.norm.continuousOn
-    exact ⟨‖∇ (proj (Pi.single s 1)).1 y₀‖, norm_nonneg _, fun xhat hx ↦ hy₀ hx⟩
+    exact ⟨‖∇ (proj (Pi.single s 1)).val y₀‖, norm_nonneg _, fun xhat hx ↦ hy₀ hx⟩
   choose Ms hMs_nn hMs using hmax
   refine ⟨(∑ s : CartesianPatchNodeIdx d r, Ms s) + 1,
     add_pos_of_nonneg_of_pos (Finset.sum_nonneg fun s _ ↦ hMs_nn s) zero_lt_one,
     fun w {B} hB hw xhat hxhat ↦ ?_⟩
-  rw [show (proj w).1 = fun y ↦ ∑ s, w s * (proj (Pi.single s 1)).1 y from by
+  rw [show (proj w).val = fun y ↦ ∑ s, w s * (proj (Pi.single s 1)).val y from by
       conv_lhs => rw [show w = ∑ s, w s • Pi.single s (1 : ℝ) from by
         ext t; simp [Pi.single_apply], map_sum]
       ext y; simp [map_smul],
-    gradient_finset_sum Finset.univ w (fun s ↦ (proj (Pi.single s 1)).1)
-      (fun s _ ↦ (contDiff_of_mem_coordPolySubmodule (proj (Pi.single s 1)).2).differentiable
+    gradient_finset_sum Finset.univ w (fun s ↦ (proj (Pi.single s 1)).val)
+      (fun s _ ↦ (contDiff_of_mem_coordPolySubmodule (proj (Pi.single s 1)).property).differentiable
         (by simp)) xhat]
-  calc ‖∑ s, w s • ∇ (proj (Pi.single s 1)).1 xhat‖
-      ≤ ∑ s, ‖w s • ∇ (proj (Pi.single s 1)).1 xhat‖ := norm_sum_le _ _
+  calc ‖∑ s, w s • ∇ (proj (Pi.single s 1)).val xhat‖
+      ≤ ∑ s, ‖w s • ∇ (proj (Pi.single s 1)).val xhat‖ := norm_sum_le _ _
     _ ≤ ∑ s, B * Ms s := Finset.sum_le_sum fun s _ ↦ by
         rw [norm_smul, Real.norm_eq_abs]
         exact mul_le_mul (hw s) (hMs s xhat hxhat) (norm_nonneg _) hB
@@ -392,17 +398,18 @@ private theorem exists_refPatch_dlspa_grad_bound (d : ℕ) {r : ℕ} (hr : 1 ≤
 
 private def coordPolyBoxEquiv {d : ℕ} (q_deg : Fin d → ℕ) {p₀ p₁ : Fin d → ℝ}
     (hp : ∀ k, p₀ k < p₁ k) : coordPolySubmodule q_deg ≃ₗ[ℝ] coordPolySubmodule q_deg where
-  toFun q := ⟨fun x ↦ q.1 (boxAffineMap p₀ p₁ x),
-    comp_boxAffineMap_mem_coordPolySubmodule p₀ p₁ q.2⟩
+  toFun q := ⟨fun x ↦ q.val (boxAffineMap p₀ p₁ x),
+    comp_boxAffineMap_mem_coordPolySubmodule p₀ p₁ q.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun q := ⟨fun y ↦ q.1 (boxAffineMapInv hp y), by
-    rw [show (fun y ↦ q.1 (boxAffineMapInv hp y)) = fun y ↦ q.1 (WithLp.toLp 2
+  invFun q := ⟨fun y ↦ q.val (boxAffineMapInv hp y), by
+    rw [show (fun y ↦ q.val (boxAffineMapInv hp y)) = fun y ↦ q.val (WithLp.toLp 2
       (fun k ↦ (-(p₁ k - p₀ k)⁻¹ * p₀ k) + (p₁ k - p₀ k)⁻¹ * y k)) from
-      funext fun y ↦ congrArg q.1 (by ext k; rw [boxAffineMapInv_apply]; ring)]
-    exact comp_axisAffine_mem_coordPolySubmodule _ _ q.2⟩
-  left_inv q := Subtype.ext (funext fun x ↦ congrArg q.1 (boxAffineMap_comp_boxAffineMapInv hp x))
-  right_inv q := Subtype.ext (funext fun y ↦ congrArg q.1 (boxAffineMapInv_comp_boxAffineMap hp y))
+      funext fun y ↦ congrArg q.val (by ext k; rw [boxAffineMapInv_apply]; ring)]
+    exact comp_axisAffine_mem_coordPolySubmodule _ _ q.property⟩
+  left_inv q := Subtype.ext (funext fun x ↦ congrArg q.val (boxAffineMap_comp_boxAffineMapInv hp x))
+  right_inv q := Subtype.ext (funext fun y ↦ congrArg q.val
+      (boxAffineMapInv_comp_boxAffineMap hp y))
 
 private theorem gradient_comp_boxAffineMapInv_coord {d : ℕ} {p₀ p₁ : Fin d → ℝ}
     (hp : ∀ k, p₀ k < p₁ k) {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : Differentiable ℝ f)
@@ -434,7 +441,7 @@ theorem exists_cartesianPPR_local_nodal_sup_const {d r : ℕ} (hd : 0 < d) (hr :
       HasBoundedAspectRatio (fun _ ↦ 0) (fun k ↦ (b k - a k) / (M k : ℝ)) γ →
       ∀ (c : CartesianNodeIdx M r → ℝ) (α : CartesianCellIdx M) (B : ℝ),
         (∀ (v : CartesianVertexIdx M),
-          (∀ k, (α k).1 ≤ (v k).1 ∧ (v k).1 ≤ (α k).1 + 1) →
+          (∀ k, (α k).val ≤ (v k).val ∧ (v k).val ≤ (α k).val + 1) →
           ∀ s : CartesianPatchNodeIdx d r, |c (cartesianPatchNodeIdx M r hM2 v s)| ≤ B) →
         ∀ x ∈ closure (meshCell a b M α : Set (EuclideanSpace ℝ (Fin d))),
           ‖cartesianPPR a b M r hab hM2 hr (tensorLagrangeFun a b M r c) x‖ ≤
@@ -457,13 +464,13 @@ theorem exists_cartesianPPR_local_nodal_sup_const {d r : ℕ} (hd : 0 < d) (hr :
   let P := coordPolySubmodule (fun _ : Fin d ↦ r + 1)
   let M_grad := C_ref * γ * (cartesianMeshSize a b M)⁻¹ * B
   have hv_bound : ∀ (ν : CartesianNodeIdx M r),
-      (∀ k, r * (α k).1 ≤ (ν k).1 ∧ (ν k).1 ≤ r * ((α k).1 + 1)) →
-      ∀ (v : CartesianVertexIdx M), (∀ k, (α k).1 ≤ (v k).1 ∧ (v k).1 ≤ (α k).1 + 1) →
+      (∀ k, r * (α k).val ≤ (ν k).val ∧ (ν k).val ≤ r * ((α k).val + 1)) →
+      ∀ (v : CartesianVertexIdx M), (∀ k, (α k).val ≤ (v k).val ∧ (v k).val ≤ (α k).val + 1) →
         ‖∇ (pprVertexFit (fun _ ↦ P) (cartesianPatchNode a b M r hM2)
-          (isNodallyInjective_cartesianPatchNode hab hM2 hr) uh v).1
+          (isNodallyInjective_cartesianPatchNode hab hM2 hr) uh v).val
             (cartesianNode a b M r ν)‖ ≤ M_grad := fun ν hν v hv ↦ by
     let H : Fin d → ℝ := fun k ↦ (b k - a k) / (M k : ℝ)
-    let p₀ : Fin d → ℝ := fun k ↦ a k + (patchCellStart1D (M k) (v k).1 : ℝ) * H k
+    let p₀ : Fin d → ℝ := fun k ↦ a k + (patchCellStart1D (M k) (v k).val : ℝ) * H k
     let p₁ : Fin d → ℝ := fun k ↦ p₀ k + H k
     have hp : ∀ k, p₀ k < p₁ k := fun k ↦ by
       have hMk : (0 : ℝ) < M k := Nat.cast_pos.mpr (show 0 < M k by have := hM2 k; omega)
@@ -474,13 +481,13 @@ theorem exists_cartesianPPR_local_nodal_sup_const {d r : ℕ} (hd : 0 < d) (hr :
       have hr0 : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
       rw [Function.comp_apply, boxAffineMap_apply, cartesianPatchNode_apply, uniformNode1D_apply,
         val_cartesianPatchNodeIdx_apply]
-      change _ = p₀ k + (p₁ k - p₀ k) * (((s k).1 : ℝ) / (r : ℝ))
+      change _ = p₀ k + (p₁ k - p₀ k) * (((s k).val : ℝ) / (r : ℝ))
       dsimp only [p₀, p₁, H]; push_cast; field_simp [hMk, hr0]; ring
     let wv : CartesianPatchNodeIdx d r → ℝ := fun s ↦ uh (cartesianPatchNode a b M r hM2 v s)
     let p_ref := dlspaProj P (refPatchNode d r) (isNodallyInjective_refPatchNode hr) wv
     have hfit_eq : (pprVertexFit (fun _ ↦ P) (cartesianPatchNode a b M r hM2)
-        (isNodallyInjective_cartesianPatchNode hab hM2 hr) uh v).1 =
-        fun z ↦ p_ref.1 (boxAffineMapInv hp z) := by
+        (isNodallyInjective_cartesianPatchNode hab hM2 hr) uh v).val =
+        fun z ↦ p_ref.val (boxAffineMapInv hp z) := by
       ext z; rw [pprVertexFit_apply]
       have hinj' : IsNodallyInjective P (boxAffineMap p₀ p₁ ∘ refPatchNode d r) :=
         hpatch_eq ▸ isNodallyInjective_cartesianPatchNode hab hM2 hr v
@@ -500,29 +507,29 @@ theorem exists_cartesianPPR_local_nodal_sup_const {d r : ℕ} (hd : 0 < d) (hr :
       have hr_pos : (0 : ℝ) < r := Nat.cast_pos.mpr hr
       have hba_pos : 0 < b k - a k := sub_pos.mpr (hab k)
       have hxhat_k : xhat k =
-          (((ν k).1 : ℝ) - (r : ℝ) * (patchCellStart1D (M k) (v k).1 : ℝ)) / (r : ℝ) := by
+          (((ν k).val : ℝ) - (r : ℝ) * (patchCellStart1D (M k) (v k).val : ℝ)) / (r : ℝ) := by
         dsimp only [xhat, zν, p₀, p₁, H]
         rw [boxAffineMapInv_apply, cartesianNode_apply, uniformNode1D_apply,
           show ((r * M k : ℕ) : ℝ) = (r : ℝ) * (M k : ℝ) by push_cast; ring,
-          show a k + (patchCellStart1D (M k) (v k).1 : ℝ) * ((b k - a k) / (M k : ℝ)) +
-            (b k - a k) / (M k : ℝ) - (a k + (patchCellStart1D (M k) (v k).1 : ℝ) *
+          show a k + (patchCellStart1D (M k) (v k).val : ℝ) * ((b k - a k) / (M k : ℝ)) +
+            (b k - a k) / (M k : ℝ) - (a k + (patchCellStart1D (M k) (v k).val : ℝ) *
             ((b k - a k) / (M k : ℝ))) = (b k - a k) / (M k : ℝ) by ring]
         field_simp [hMk.ne', hr_pos.ne', hba_pos.ne']; ring
       rw [hxhat_k]
-      have hlo : (r : ℝ) * (patchCellStart1D (M k) (v k).1 : ℝ) ≤ ((ν k).1 : ℝ) := by
-        exact_mod_cast (show r * patchCellStart1D (M k) (v k).1 ≤ (ν k).1 by
+      have hlo : (r : ℝ) * (patchCellStart1D (M k) (v k).val : ℝ) ≤ ((ν k).val : ℝ) := by
+        exact_mod_cast (show r * patchCellStart1D (M k) (v k).val ≤ (ν k).val by
           have := patchCellStart1D_le_cell (α k).isLt (hv k); nlinarith [(hν k).1])
-      have hhi : ((ν k).1 : ℝ) ≤ (r : ℝ) * ((patchCellStart1D (M k) (v k).1 : ℝ) + 2) := by
-        exact_mod_cast (show (ν k).1 ≤ r * (patchCellStart1D (M k) (v k).1 + 2) by
+      have hhi : ((ν k).val : ℝ) ≤ (r : ℝ) * ((patchCellStart1D (M k) (v k).val : ℝ) + 2) := by
+        exact_mod_cast (show (ν k).val ≤ r * (patchCellStart1D (M k) (v k).val + 2) by
           have := cell_succ_le_patchCellEnd1D (hM2 k) (α k).isLt (hv k); nlinarith [(hν k).2])
       exact ⟨div_nonneg (by linarith) hr_pos.le, (div_le_iff₀ hr_pos).mpr (by linarith)⟩
     have href_bound := href wv hB (fun s ↦ by
       dsimp [wv, uh]; rw [cartesianPatchNode_def, tensorLagrangeFun_cartesianNode hab hM1 hr]
       exact hc v hv s) xhat hxhat_mem
-    have hdiff_p := (contDiff_of_mem_coordPolySubmodule p_ref.2).differentiable (by simp)
+    have hdiff_p := (contDiff_of_mem_coordPolySubmodule p_ref.property).differentiable (by simp)
     have hsq : ‖∇ (pprVertexFit (fun _ ↦ P) (cartesianPatchNode a b M r hM2)
-        (isNodallyInjective_cartesianPatchNode hab hM2 hr) uh v).1 zν‖ ^ 2 ≤
-        (γ * (cartesianMeshSize a b M)⁻¹) ^ 2 * ‖∇ p_ref.1 xhat‖ ^ 2 := by
+        (isNodallyInjective_cartesianPatchNode hab hM2 hr) uh v).val zν‖ ^ 2 ≤
+        (γ * (cartesianMeshSize a b M)⁻¹) ^ 2 * ‖∇ p_ref.val xhat‖ ^ 2 := by
       rw [hfit_eq, EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
       refine Finset.sum_le_sum fun k _ ↦ ?_
       rw [gradient_comp_boxAffineMapInv_coord hp hdiff_p zν k,
@@ -532,8 +539,8 @@ theorem exists_cartesianPPR_local_nodal_sup_const {d r : ℕ} (hd : 0 < d) (hr :
       exact mul_le_mul_of_nonneg_right
         (pow_le_pow_left₀ (inv_nonneg.mpr hHk.le) (hH_inv k) 2) (sq_nonneg _)
     have hnorm_le : ‖∇ (pprVertexFit (fun _ ↦ P) (cartesianPatchNode a b M r hM2)
-        (isNodallyInjective_cartesianPatchNode hab hM2 hr) uh v).1 zν‖ ≤
-        γ * (cartesianMeshSize a b M)⁻¹ * ‖∇ p_ref.1 xhat‖ :=
+        (isNodallyInjective_cartesianPatchNode hab hM2 hr) uh v).val zν‖ ≤
+        γ * (cartesianMeshSize a b M)⁻¹ * ‖∇ p_ref.val xhat‖ :=
       le_of_pow_le_pow_left₀ two_ne_zero (by positivity) (by rw [mul_pow]; exact hsq)
     exact (hnorm_le.trans (mul_le_mul_of_nonneg_left href_bound (by positivity))).trans_eq
       (by dsimp [M_grad]; ring)
@@ -546,11 +553,11 @@ theorem exists_cartesianPPR_local_nodal_sup_const {d r : ℕ} (hd : 0 < d) (hr :
     rw [pprNodalGrad_apply]
     calc ‖∑ v, pprVertexWeight M r ν v •
             ∇ (pprVertexFit (fun _ ↦ P) (cartesianPatchNode a b M r hM2)
-              (isNodallyInjective_cartesianPatchNode hab hM2 hr) uh v).1
+              (isNodallyInjective_cartesianPatchNode hab hM2 hr) uh v).val
               (cartesianNode a b M r ν)‖
         ≤ ∑ v, ‖pprVertexWeight M r ν v •
             ∇ (pprVertexFit (fun _ ↦ P) (cartesianPatchNode a b M r hM2)
-              (isNodallyInjective_cartesianPatchNode hab hM2 hr) uh v).1
+              (isNodallyInjective_cartesianPatchNode hab hM2 hr) uh v).val
               (cartesianNode a b M r ν)‖ := norm_sum_le _ _
       _ ≤ ∑ v, pprVertexWeight M r ν v * M_grad := Finset.sum_le_sum fun v _ ↦ by
           rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (pprVertexWeight_nonneg hr ν v)]
@@ -617,10 +624,10 @@ private theorem exists_refSuperPatch_nodal_bound (d : ℕ) {r : ℕ} (hr : 1 ≤
       |>.comp ((tensorLagrangeToWkp 0 1 MW r h01 hMW1 hr).comp V₀.subtype)
     have hT₀_inj : Function.Injective T₀ := by
       rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro c hc
-      let u₀ := tensorLagrangeToWkp 0 1 MW r h01 hMW1 hr c.1
+      let u₀ := tensorLagrangeToWkp 0 1 MW r h01 hMW1 hr c.val
       have hgrad0 : TauCeti.Wkp.iteratedGradient 0 u₀ = 0 := by
         rw [← TauCeti.Wkp.iteratedGradientL_apply]; exact hc
-      let uh := tensorLagrangeFun 0 1 MW r c.1
+      let uh := tensorLagrangeFun 0 1 MW r c.val
       have hlt_cell : ∀ β : CartesianCellIdx MW, ∀ k,
           cellLower 0 1 MW β k < cellUpper 0 1 MW β k := fun β k ↦ by
         rw [cellLower_apply, cellUpper_apply]
@@ -631,7 +638,7 @@ private theorem exists_refSuperPatch_nodal_bound (d : ℕ) {r : ℕ} (hr : 1 ≤
         let Uβ := meshCell 0 1 MW β
         have hUb : Bornology.IsBounded (Uβ : Set (EuclideanSpace ℝ (Fin d))) := by
           rw [show Uβ = openBox _ _ from meshCell_def 0 1 MW β]; exact isBounded_openBox _ _
-        let q := cellCoordPoly 0 1 MW r c.1 β
+        let q := cellCoordPoly 0 1 MW r c.val β
         have hae0 : (TauCeti.Wkp.iteratedGradient 0 u₀ :
             EuclideanSpace ℝ (Fin d) → _) =ᵐ[volume.restrict (Uβ : Set _)] 0 := by
           rw [hgrad0]
@@ -644,32 +651,32 @@ private theorem exists_refSuperPatch_nodal_bound (d : ℕ) {r : ℕ} (hr : 1 ≤
           have htr :=
             (TauCeti.Wkp.iteratedGradient_restrictL_ae (meshCell_le h01 β) 0 u₀).trans hae0
           dsimp only [u₀, Uβ] at htr
-          rwa [restrictL_tensorLagrangeToWkp_eq_polyToWkp h01 hMW1 hr c.1 β] at htr
-        have hq_cd := contDiff_of_mem_coordPolySubmodule q.2
+          rwa [restrictL_tensorLagrangeToWkp_eq_polyToWkp h01 hMW1 hr c.val β] at htr
+        have hq_cd := contDiff_of_mem_coordPolySubmodule q.property
         have hae2 := TauCeti.Wkp.iteratedGradient_ae_eq_of_contDiffOn 0 (polyToWkp Uβ hUb 1 q)
           (hq_cd.of_le (by simp)).contDiffOn (value_polyToWkp_ae Uβ hUb 1 q)
-        have hgrad_z := eq_zero_on_open_of_ae_zero Uβ (f := ∇ q.1)
+        have hgrad_z := eq_zero_on_open_of_ae_zero Uβ (f := ∇ q.val)
           ((InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin d))).symm.continuous.comp
             (hq_cd.continuous_fderiv (by simp)))
           (by filter_upwards [hae1, hae2] with z hz1 hz2; simpa using hz2.symm.trans hz1)
         have hq_diff := hq_cd.differentiable (by simp)
-        have hfdw : ∀ z ∈ (Uβ : Set _), fderivWithin ℝ q.1 (Uβ : Set _) z = 0 := fun z hz ↦ by
+        have hfdw : ∀ z ∈ (Uβ : Set _), fderivWithin ℝ q.val (Uβ : Set _) z = 0 := fun z hz ↦ by
           rw [fderivWithin_eq_fderiv (Uβ.isOpen.uniqueDiffWithinAt hz) (hq_diff z)]
           ext v; rw [← inner_gradient_left, hgrad_z z hz, inner_zero_left, zero_apply]
         obtain ⟨mβ, hmβ⟩ : (Uβ : Set (EuclideanSpace ℝ (Fin d))).Nonempty := by
           rw [show Uβ = openBox _ _ from meshCell_def 0 1 MW β]; exact nonempty_openBox (hlt_cell β)
         have hconv : Convex ℝ (Uβ : Set (EuclideanSpace ℝ (Fin d))) := by
           rw [show Uβ = openBox _ _ from meshCell_def 0 1 MW β]; exact convex_openBox _ _
-        have hcl : closure (Uβ : Set _) ⊆ {z | q.1 z = q.1 mβ} :=
+        have hcl : closure (Uβ : Set _) ⊆ {z | q.val z = q.val mβ} :=
           closure_minimal (fun z hz ↦ Convex.is_const_of_fderivWithin_eq_zero hconv
             hq_diff.differentiableOn hfdw hz hmβ) (isClosed_eq hq_diff.continuous continuous_const)
         dsimp only [uh]
-        rw [← cellCoordPoly_eq_tensorLagrangeFun_on_closure h01 hMW1 hr c.1 β hx,
-          ← cellCoordPoly_eq_tensorLagrangeFun_on_closure h01 hMW1 hr c.1 β hy, hcl hx, hcl hy]
+        rw [← cellCoordPoly_eq_tensorLagrangeFun_on_closure h01 hMW1 hr c.val β hx,
+          ← cellCoordPoly_eq_tensorLagrangeFun_on_closure h01 hMW1 hr c.val β hy, hcl hx, hcl hy]
       have hcell_mem_lo : ∀ β : CartesianCellIdx MW,
           WithLp.toLp 2 (cellLower 0 1 MW β) ∈ closure (meshCell 0 1 MW β : Set _) := fun β ↦ by
         rw [meshCell_def, closure_openBox (hlt_cell β)]; exact fun k ↦ ⟨le_rfl, (hlt_cell β k).le⟩
-      have hcorner0 : ∀ (n : ℕ) (β : CartesianCellIdx MW), ∑ k, (β k).1 = n →
+      have hcorner0 : ∀ (n : ℕ) (β : CartesianCellIdx MW), ∑ k, (β k).val = n →
           uh (WithLp.toLp 2 (cellLower 0 1 MW β)) = 0 := by
         intro n; induction n with
         | zero =>
@@ -681,19 +688,19 @@ private theorem exists_refSuperPatch_nodal_bound (d : ℕ) {r : ℕ} (hr : 1 ≤
               cartesianNode 0 1 MW r 0 from by
             ext k; simp [cellLower_apply, coarseKnot1D_apply, cartesianNode_apply,
               uniformNode1D_apply]]
-          dsimp [uh]; rw [tensorLagrangeFun_cartesianNode h01 hMW1 hr]; exact c.2
+          dsimp [uh]; rw [tensorLagrangeFun_cartesianNode h01 hMW1 hr]; exact c.property
         | succ m ih =>
           intro β hn
-          obtain ⟨k₀, hk₀⟩ : ∃ k₀ : Fin d, (β k₀).1 ≠ 0 := by
+          obtain ⟨k₀, hk₀⟩ : ∃ k₀ : Fin d, (β k₀).val ≠ 0 := by
             by_contra hall; push Not at hall; simp [hall] at hn
-          let β' : CartesianCellIdx MW := Function.update β k₀ ⟨(β k₀).1 - 1, by omega⟩
-          have hsum' : ∑ k, (β' k).1 = m := by
-            have h1 := Finset.add_sum_erase Finset.univ (fun k ↦ (β' k).1) (Finset.mem_univ k₀)
-            have h2 := Finset.add_sum_erase Finset.univ (fun k ↦ (β k).1) (Finset.mem_univ k₀)
-            have h3 : ∑ k ∈ Finset.univ.erase k₀, (β' k).1 =
-                ∑ k ∈ Finset.univ.erase k₀, (β k).1 := Finset.sum_congr rfl fun k hk ↦ by
+          let β' : CartesianCellIdx MW := Function.update β k₀ ⟨(β k₀).val - 1, by omega⟩
+          have hsum' : ∑ k, (β' k).val = m := by
+            have h1 := Finset.add_sum_erase Finset.univ (fun k ↦ (β' k).val) (Finset.mem_univ k₀)
+            have h2 := Finset.add_sum_erase Finset.univ (fun k ↦ (β k).val) (Finset.mem_univ k₀)
+            have h3 : ∑ k ∈ Finset.univ.erase k₀, (β' k).val =
+                ∑ k ∈ Finset.univ.erase k₀, (β k).val := Finset.sum_congr rfl fun k hk ↦ by
               simp [β', Function.update_of_ne (Finset.ne_of_mem_erase hk)]
-            have h4 : (β' k₀).1 = (β k₀).1 - 1 := by simp [β']
+            have h4 : (β' k₀).val = (β k₀).val - 1 := by simp [β']
             omega
           have hmem : WithLp.toLp 2 (cellLower 0 1 MW β) ∈
               closure (meshCell 0 1 MW β' : Set _) := by
@@ -709,7 +716,7 @@ private theorem exists_refSuperPatch_nodal_bound (d : ℕ) {r : ℕ} (hr : 1 ≤
               exact ⟨le_rfl, (hlt_cell β' k).le⟩
           exact (hcell_const β' hmem (hcell_mem_lo β')).trans (ih β' hsum')
       apply Subtype.ext; funext ν
-      let β : CartesianCellIdx MW := fun k ↦ ⟨min ((ν k).1 / r) (MW k - 1), by
+      let β : CartesianCellIdx MW := fun k ↦ ⟨min ((ν k).val / r) (MW k - 1), by
         have := hMW1 k; omega⟩
       have hν_mem : cartesianNode 0 1 MW r ν ∈ closure (meshCell 0 1 MW β : Set _) := by
         rw [meshCell_def, closure_openBox (hlt_cell β)]; intro k
@@ -719,23 +726,23 @@ private theorem exists_refSuperPatch_nodal_bound (d : ℕ) {r : ℕ} (hr : 1 ≤
         rw [cartesianNode_apply, uniformNode1D_apply, cellLower_apply, cellUpper_apply,
           coarseKnot1D_apply, coarseKnot1D_apply, Fin.val_castSucc, Fin.val_succ]
         simp only [Pi.zero_apply, Pi.one_apply, sub_zero, mul_one, zero_add]
-        have hidx : r * (β k).1 ≤ (ν k).1 ∧ (ν k).1 ≤ r * ((β k).1 + 1) := by
+        have hidx : r * (β k).val ≤ (ν k).val ∧ (ν k).val ≤ r * ((β k).val + 1) := by
           dsimp only [β]
           have hν_le := Nat.le_of_lt_succ (ν k).isLt
-          have hle_div := Nat.mul_div_le (ν k).1 r
-          have hdiv_le : (ν k).1 ≤ r * ((ν k).1 / r + 1) := by
-            have := Nat.div_add_mod (ν k).1 r; have := Nat.mod_lt (ν k).1 hr
+          have hle_div := Nat.mul_div_le (ν k).val r
+          have hdiv_le : (ν k).val ≤ r * ((ν k).val / r + 1) := by
+            have := Nat.div_add_mod (ν k).val r; have := Nat.mod_lt (ν k).val hr
             rw [mul_add, mul_one]; omega
-          by_cases hle : (ν k).1 / r ≤ MW k - 1
+          by_cases hle : (ν k).val / r ≤ MW k - 1
           · rw [Nat.min_eq_left hle]; exact ⟨hle_div, hdiv_le⟩
           · rw [Nat.min_eq_right (by omega)]
-            exact ⟨(Nat.mul_le_mul_left r (by omega : MW k - 1 ≤ (ν k).1 / r)).trans hle_div,
+            exact ⟨(Nat.mul_le_mul_left r (by omega : MW k - 1 ≤ (ν k).val / r)).trans hle_div,
               by rw [Nat.sub_add_cancel (hMW1 k)]; exact hν_le⟩
         exact ⟨(div_le_div_iff₀ hMW_pos hrMW_pos).mpr (by
             have hcast := Nat.cast_le (α := ℝ).mpr hidx.1; push_cast at hcast ⊢; nlinarith),
           (div_le_div_iff₀ hrMW_pos hMW_pos).mpr (by
             have hcast := Nat.cast_le (α := ℝ).mpr hidx.2; push_cast at hcast ⊢; nlinarith)⟩
-      change c.1 ν = 0; rw [← tensorLagrangeFun_cartesianNode h01 hMW1 hr c.1 ν]
+      change c.val ν = 0; rw [← tensorLagrangeFun_cartesianNode h01 hMW1 hr c.val ν]
       exact (hcell_const β hν_mem (hcell_mem_lo β)).trans (hcorner0 _ β rfl)
     let e : V₀ ≃ₗ[ℝ] LinearMap.range T₀ := LinearEquiv.ofInjective T₀ hT₀_inj
     have : FiniteDimensional ℝ (LinearMap.range T₀) := LinearMap.finiteDimensional_range T₀
@@ -775,14 +782,14 @@ theorem exists_cartesianPPR_local_bounded_const {d r : ℕ} (hd : 0 < d) (hr : 1
   refine ⟨3 * C_nod * C_sup, by positivity, fun a b M hab hM2 hγ c α ↦ ?_⟩
   have hM1 : ∀ k, 1 ≤ M k := fun k ↦ by have := hM2 k; omega
   have hh_pos : 0 < cartesianMeshSize a b M := cartesianMeshSize_pos hd hab hM1
-  let s1D : Fin d → ℕ := fun k ↦ cellSuperPatchStart1D (M k) (α k).1
-  let W : Fin d → Bool := fun k ↦ !decide ((α k).1 = 0 ∨ (α k).1 + 1 = M k)
-  have hW_eq : ∀ k, refSuperPatchMesh W k = cellSuperPatchWidth1D (M k) (α k).1 := fun k ↦ by
+  let s1D : Fin d → ℕ := fun k ↦ cellSuperPatchStart1D (M k) (α k).val
+  let W : Fin d → Bool := fun k ↦ !decide ((α k).val = 0 ∨ (α k).val + 1 = M k)
+  have hW_eq : ∀ k, refSuperPatchMesh W k = cellSuperPatchWidth1D (M k) (α k).val := fun k ↦ by
     dsimp [W, refSuperPatchMesh]; rw [cellSuperPatchWidth1D_def]
-    by_cases h : (α k).1 = 0 ∨ (α k).1 + 1 = M k <;> simp [h]
+    by_cases h : (α k).val = 0 ∨ (α k).val + 1 = M k <;> simp [h]
   let ν₀ : CartesianNodeIdx M r := fun k ↦ ⟨r * s1D k, by
     have := cellSuperPatchStart1D_add_width_le (hM2 k) (α k).isLt
-    have := two_le_cellSuperPatchWidth1D (M k) (α k).1; dsimp [s1D]; nlinarith⟩
+    have := two_le_cellSuperPatchWidth1D (M k) (α k).val; dsimp [s1D]; nlinarith⟩
   let c₀ : ℝ := c ν₀; let c' : CartesianNodeIdx M r → ℝ := c - fun _ ↦ c₀
   have hPPR_const : cartesianPPRToLpLM a b M r hab hM2 hr (fun _ ↦ c₀) = 0 := by
     apply Lp.ext
@@ -837,8 +844,8 @@ theorem exists_cartesianPPR_local_bounded_const {d r : ℕ} (hd : 0 < d) (hr : 1
   have hγ_super : HasBoundedAspectRatio a' b' (3 * γ) := by
     rw [hasBoundedAspectRatio_iff]; refine ⟨by positivity, hab', fun k ↦ hb'_le.trans ?_⟩
     rw [cellSuperPatchUpper_sub_cellSuperPatchLower]
-    have hw2 : (1 : ℝ) ≤ cellSuperPatchWidth1D (M k) (α k).1 := by
-      have := two_le_cellSuperPatchWidth1D (M k) (α k).1; exact_mod_cast (by omega : 1 ≤ _)
+    have hw2 : (1 : ℝ) ≤ cellSuperPatchWidth1D (M k) (α k).val := by
+      have := two_le_cellSuperPatchWidth1D (M k) (α k).val; exact_mod_cast (by omega : 1 ≤ _)
     have hHk_pos : 0 < H k := by simpa [H] using hγ'.2.1 k
     have hle_k : cartesianMeshSize a b M ≤ γ * H k := by simpa [H] using hγ'.2.2 k
     nlinarith [mul_le_mul_of_nonneg_right hw2 hHk_pos.le]
@@ -847,7 +854,7 @@ theorem exists_cartesianPPR_local_bounded_const {d r : ℕ} (hd : 0 < d) (hr : 1
   let MW := refSuperPatchMesh W; have hMW1 : ∀ k, 1 ≤ MW k := one_le_refSuperPatchMesh W
   have h01 : ∀ k : Fin d, (0 : Fin d → ℝ) k < (1 : Fin d → ℝ) k := fun _ ↦ zero_lt_one
   let c_sub : CartesianNodeIdx MW r → ℝ := fun μ ↦ c' fun k ↦
-    ⟨r * s1D k + (μ k).1, by
+    ⟨r * s1D k + (μ k).val, by
       have := cellSuperPatchStart1D_add_width_le (hM2 k) (α k).isLt
       have := (μ k).isLt; have := hW_eq k; dsimp [MW, s1D] at *; nlinarith⟩
   have hw_eq : w = tensorLagrangeToWkp 0 1 MW r h01 hMW1 hr c_sub := by
@@ -889,7 +896,7 @@ theorem exists_cartesianPPR_local_bounded_const {d r : ℕ} (hd : 0 < d) (hr : 1
         rw [← preimage_boxAffineMap_openBox hlt_γ, mem_preimage,
           boxAffineMap_comp_boxAffineMapInv hlt_γ]
         simpa only [meshCell_def] using hx_γ)
-    let β : CartesianCellIdx M := fun k ↦ ⟨s1D k + (γ_c k).1, by
+    let β : CartesianCellIdx M := fun k ↦ ⟨s1D k + (γ_c k).val, by
       have := cellSuperPatchStart1D_add_width_le (hM2 k) (α k).isLt
       have := (γ_c k).isLt; have := hW_eq k; dsimp [MW, s1D] at *; omega⟩
     have hmap_eq : boxAffineMap a' b' x =
@@ -897,22 +904,22 @@ theorem exists_cartesianPPR_local_bounded_const {d r : ℕ} (hd : 0 < d) (hr : 1
       conv_lhs => rw [← boxAffineMap_comp_boxAffineMapInv hlt_γ x]
       ext k
       have hMk : (M k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by have := hM2 k; omega)
-      have hMWk : (cellSuperPatchWidth1D (M k) (α k).1 : ℝ) ≠ 0 :=
-        Nat.cast_ne_zero.mpr (by have := two_le_cellSuperPatchWidth1D (M k) (α k).1; omega)
+      have hMWk : (cellSuperPatchWidth1D (M k) (α k).val : ℝ) ≠ 0 :=
+        Nat.cast_ne_zero.mpr (by have := two_le_cellSuperPatchWidth1D (M k) (α k).val; omega)
       rw [boxAffineMap_apply, boxAffineMap_apply, boxAffineMap_apply]
       dsimp only [a', b', β, s1D]
       rw [cellSuperPatchUpper_sub_cellSuperPatchLower, cellSuperPatchLower_apply,
         cellUpper_sub_cellLower, cellLower_apply, cellUpper_sub_cellLower, cellLower_apply,
         coarseKnot1D_apply, coarseKnot1D_apply, Fin.val_castSucc, Fin.val_castSucc,
-        show (MW k : ℝ) = cellSuperPatchWidth1D (M k) (α k).1 by exact_mod_cast hW_eq k]
+        show (MW k : ℝ) = cellSuperPatchWidth1D (M k) (α k).val by exact_mod_cast hW_eq k]
       simp only [Pi.zero_apply, Pi.one_apply, sub_zero, mul_one, zero_add, Nat.cast_add]
       field_simp [hMk, hMWk]; ring
     have ht1 := tensorLagrangeFun_comp_boxAffineMap_cell hab hM1 hr c' β hyhat_mem
     have ht2 := tensorLagrangeFun_comp_boxAffineMap_cell h01 hMW1 hr c_sub γ_c hyhat_mem
     rw [boxAffineMap_comp_boxAffineMapInv hlt_γ x] at ht2
     rw [hx1, hx2, hx3, hmap_eq, ht1, show (fun m : CartesianNodeIdx (fun _ ↦ 1) r ↦
-        c' fun k ↦ ⟨r * (β k).1 + (m k).1, by nlinarith [(β k).isLt, (m k).isLt]⟩) =
-        (fun m ↦ c_sub fun k ↦ ⟨r * (γ_c k).1 + (m k).1,
+        c' fun k ↦ ⟨r * (β k).val + (m k).val, by nlinarith [(β k).isLt, (m k).isLt]⟩) =
+        (fun m ↦ c_sub fun k ↦ ⟨r * (γ_c k).val + (m k).val,
           by nlinarith [(γ_c k).isLt, (m k).isLt]⟩) from by
       funext m; dsimp [c_sub, β]; congr 1; funext k; apply Fin.ext; dsimp; ring, ← ht2]
   let S_α := sobolevSeminorm (cellSuperPatch a b M α) 1 1 le_rfl
@@ -923,18 +930,18 @@ theorem exists_cartesianPPR_local_bounded_const {d r : ℕ} (hd : 0 < d) (hr : 1
   have hV_super_pos : 0 < V_super := Finset.prod_pos fun k _ ↦ sub_pos.mpr (hab' k)
   let B_val := 3 * C_sup * cartesianMeshSize a b M * V_super ^ (-(1 : ℝ) / 2) * S_α
   have hc'_patch : ∀ (v : CartesianVertexIdx M),
-      (∀ k, (α k).1 ≤ (v k).1 ∧ (v k).1 ≤ (α k).1 + 1) →
+      (∀ k, (α k).val ≤ (v k).val ∧ (v k).val ≤ (α k).val + 1) →
       ∀ s : CartesianPatchNodeIdx d r, |c' (cartesianPatchNodeIdx M r hM2 v s)| ≤ B_val :=
     fun v hv s ↦ by
       let μ : CartesianNodeIdx MW r := fun k ↦
-        ⟨r * (patchCellStart1D (M k) (v k).1 - s1D k) + (s k).1, by
+        ⟨r * (patchCellStart1D (M k) (v k).val - s1D k) + (s k).val, by
           have hlo := cellSuperPatchStart1D_le_patchCellStart1D (hM2 k) (α k).isLt (hv k)
           have hhi := patchCellEnd1D_le_cellSuperPatchEnd1D (hM2 k) (α k).isLt (hv k)
-          have hdiff : patchCellStart1D (M k) (v k).1 - s1D k + 2 ≤ MW k := by
+          have hdiff : patchCellStart1D (M k) (v k).val - s1D k + 2 ≤ MW k := by
             have := hW_eq k; dsimp [MW, s1D] at *; omega
           nlinarith [(s k).isLt, hdiff]⟩
       rw [show cartesianPatchNodeIdx M r hM2 v s = fun k ↦
-          ⟨r * s1D k + (μ k).1, by
+          ⟨r * s1D k + (μ k).val, by
             have := cellSuperPatchStart1D_add_width_le (hM2 k) (α k).isLt
             have := (μ k).isLt; have := hW_eq k; dsimp [MW, s1D] at *; nlinarith⟩ from by
         funext k; apply Fin.ext
@@ -973,8 +980,8 @@ theorem exists_cartesianPPR_local_bounded_const {d r : ℕ} (hd : 0 < d) (hr : 1
     (fun k _ ↦ (sub_pos.mpr (hlt_α k)).le) fun k _ ↦ by
     dsimp only [a', b']
     rw [cellUpper_sub_cellLower, cellSuperPatchUpper_sub_cellSuperPatchLower]
-    have hw : (1 : ℝ) ≤ cellSuperPatchWidth1D (M k) (α k).1 := by
-      have := two_le_cellSuperPatchWidth1D (M k) (α k).1; exact_mod_cast (by omega : 1 ≤ _)
+    have hw : (1 : ℝ) ≤ cellSuperPatchWidth1D (M k) (α k).val := by
+      have := two_le_cellSuperPatchWidth1D (M k) (α k).val; exact_mod_cast (by omega : 1 ≤ _)
     have hHk_pos : 0 < (b k - a k) / (M k : ℝ) := by
       have h := sub_pos.mpr (hlt_α k); rwa [cellUpper_sub_cellLower] at h
     simpa using mul_le_mul_of_nonneg_right hw hHk_pos.le
@@ -1023,16 +1030,16 @@ theorem exists_cartesianPPR_bounded_const {d r : ℕ} (hd : 0 < d) (hr : 1 ≤ r
         ∑ β ∈ Finset.univ.filter (fun β ↦ meshCell a b M β ≤ cellSuperPatch a b M α), F β :=
     fun α ↦ by
       let a' := cellSuperPatchLower a b M α; let b' := cellSuperPatchUpper a b M α
-      let W_α : Fin d → ℕ := fun k ↦ cellSuperPatchWidth1D (M k) (α k).1
+      let W_α : Fin d → ℕ := fun k ↦ cellSuperPatchWidth1D (M k) (α k).val
       have hab' : ∀ k, a' k < b' k := cellSuperPatchLower_lt_upper hab α
       have hW1 : ∀ k, 1 ≤ W_α k := fun k ↦ by
-        have := two_le_cellSuperPatchWidth1D (M k) (α k).1; dsimp [W_α]; omega
+        have := two_le_cellSuperPatchWidth1D (M k) (α k).val; dsimp [W_α]; omega
       have hle_α : openBox a' b' ≤ openBox a b := cellSuperPatch_le hab hM2 α
       let u_α := TauCeti.Wkp.restrictL hle_α 1 U
       change sobolevSeminorm (openBox a' b') 1 1 le_rfl u_α ^ 2 ≤ _
       rw [sobolevSeminorm_sq_eq_sum_meshCell hab' hW1 1 1 le_rfl u_α]
       let f : CartesianCellIdx W_α → CartesianCellIdx M := fun γ_c k ↦
-        ⟨cellSuperPatchStart1D (M k) (α k).1 + (γ_c k).1, by
+        ⟨cellSuperPatchStart1D (M k) (α k).val + (γ_c k).val, by
           have := cellSuperPatchStart1D_add_width_le (hM2 k) (α k).isLt
           have h2 := (γ_c k).isLt; dsimp [W_α] at h2; omega⟩
       have hf_inj : Function.Injective f := fun γ₁ γ₂ h ↦ funext fun k ↦ Fin.ext (by
@@ -1048,8 +1055,8 @@ theorem exists_cartesianPPR_bounded_const {d r : ℕ} (hd : 0 < d) (hr : 1 ≤ r
         have hsub : meshCell a' b' W_α γ_c ≤ meshCell a b M (f γ_c) := fun x hx ↦ by
           rw [mem_meshCell_iff] at hx ⊢; intro k
           have hMk : (M k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by have := hM2 k; omega)
-          have hWk : (cellSuperPatchWidth1D (M k) (α k).1 : ℝ) ≠ 0 :=
-            Nat.cast_ne_zero.mpr (by have := two_le_cellSuperPatchWidth1D (M k) (α k).1; omega)
+          have hWk : (cellSuperPatchWidth1D (M k) (α k).val : ℝ) ≠ 0 :=
+            Nat.cast_ne_zero.mpr (by have := two_le_cellSuperPatchWidth1D (M k) (α k).val; omega)
           have hlo : cellLower a' b' W_α γ_c k = cellLower a b M (f γ_c) k := by
             dsimp only [a', b', W_α, f]
             rw [cellLower_apply, cellLower_apply, coarseKnot1D_apply, coarseKnot1D_apply,

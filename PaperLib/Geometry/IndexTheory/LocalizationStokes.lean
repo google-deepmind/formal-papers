@@ -87,11 +87,12 @@ theorem berlineVergne_equivariant_localization_succ
           (fun y : M ↦ mulInvariantExp (I := IG) (G := G) (t • X) • y) p : E →L[ℝ] E))
           0 : E →L[ℝ] E)).toLinearMap) = rotationSkewMatrix (w p))
     (hnd : ∀ p ∈ s, ∀ j : Fin (m' + 1), w p j ≠ 0)
-    (η : (k : Fin (m' + 2)) → SmoothForm I M ℝ (2 * k.1))
+    (η : (k : Fin (m' + 2)) → SmoothForm I M ℝ (2 * k.val))
     (hη : ∀ k : Fin (m' + 1),
-      mextDeriv (η k.castSucc).1 = RoughForm.interior (fundamentalVectorField I X) (η k.succ).1) :
-    integralTopForm o (η (Fin.last (m' + 1))).1 =
-      ∑ p ∈ s, (2 * Real.pi) ^ (m' + 1) * ((η 0).1 p 0) / ∏ j : Fin (m' + 1), w p j := by
+      mextDeriv (η k.castSucc).val =
+          RoughForm.interior (fundamentalVectorField I X) (η k.succ).val) :
+    integralTopForm o (η (Fin.last (m' + 1))).val =
+      ∑ p ∈ s, (2 * Real.pi) ^ (m' + 1) * ((η 0).val p 0) / ∏ j : Fin (m' + 1), w p j := by
   classical
   let : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
@@ -108,22 +109,24 @@ theorem berlineVergne_equivariant_localization_succ
   have hε0 : Tendsto ε atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
   let η_top : SmoothForm I M ℝ (2 * (m' + 1)) := η (Fin.last (m' + 1))
-  let dα : SmoothForm I M ℝ 2 := ⟨mextDeriv α.1, mextDeriv_mem_smoothBundleForms α.2⟩
+  let dα : SmoothForm I M ℝ 2 := ⟨mextDeriv α.val, mextDeriv_mem_smoothBundleForms α.property⟩
   let γ : (j : ℕ) → RoughForm I M ℝ (2 * j + 1) := fun j y ↦
-    -((α.1 y ![fundamentalVectorField I X y]) ^ (j + 1))⁻¹ •
-      (SmoothForm.wedge (SmoothForm.wedgePow dα j) α).1 y
+    -((α.val y ![fundamentalVectorField I X y]) ^ (j + 1))⁻¹ •
+      (SmoothForm.wedge (SmoothForm.wedgePow dα j) α).val y
   let β : RoughForm I M ℝ (2 * m' + 1) := ∑ k : Fin (m' + 1),
-    castRough (by omega : 2 * (m' - k.1) + 1 + 2 * k.1 = 2 * m' + 1)
-      ((γ (m' - k.1)).wedge (η k.castSucc).1)
+    castRough (by omega : 2 * (m' - k.val) + 1 + 2 * k.val = 2 * m' + 1)
+      ((γ (m' - k.val)).wedge (η k.castSucc).val)
   let ρ_M : ℕ → ∀ p ∈ s, M → ℝ := fun n p hp ↦
     Set.indicator (e₀ p hp).source fun y ↦ ρ (B₀ p hp (e₀ p hp y) (e₀ p hp y) / (ε n) ^ 2)
-  let f n (p : {p // p ∈ s}) : RoughForm I M ℝ (2 * (m' + 1)) := fun y ↦ ρ_M n p.1 p.2 y • η_top.1 y
+  let f n (p : {p // p ∈ s}) : RoughForm I M ℝ (2 * (m' + 1)) :=
+      fun y ↦ ρ_M n p.val p.property y • η_top.val y
   have hloc : ∀ p : {p // p ∈ s},
       Tendsto (fun n ↦ integralTopForm o (f n p)) atTop (𝓝 0) ∧
       Tendsto (fun n ↦ integralTopForm o
         (castRough (by omega : 0 + 1 + (2 * m' + 1) = 2 * (m' + 1))
-          ((mextDeriv (RoughForm.ofFunction I (ρ_M n p.1 p.2))).wedge β)))
-        atTop (𝓝 ((2 * Real.pi) ^ (m' + 1) * ((η 0).1 p.1 0) / ∏ j : Fin (m' + 1), w p.1 j)) := by
+          ((mextDeriv (RoughForm.ofFunction I (ρ_M n p.val p.property))).wedge β)))
+        atTop (𝓝 ((2 * Real.pi) ^ (m' + 1) * ((η 0).val p.val 0) / ∏ j : Fin (m' +
+            1), w p.val j)) := by
     rintro ⟨p, hp⟩
     let B := B₀ p hp; let b₁ := b₁₀ p hp; let e := e₀ p hp
     let T : E →L[ℝ] E := deriv (fun t : ℝ ↦ (mfderiv I I
@@ -141,7 +144,7 @@ theorem berlineVergne_equivariant_localization_succ
       have hz' : B z z ≤ 3 / 4 := hz
       nlinarith [mul_le_mul ht.2 ht.2 ht.1 (half_pos hr).le, sq_pos_of_pos hr, hBnn z]
     have hpb_c : ∀ {k} (φ : SmoothForm I M ℝ k) {u}, u ∈ e.target →
-        ContinuousAt (Y := E [⋀^Fin k]→L[ℝ] ℝ) (mpullback 𝓘(ℝ, E) I e.symm φ.1) u := by
+        ContinuousAt (Y := E [⋀^Fin k]→L[ℝ] ℝ) (mpullback 𝓘(ℝ, E) I e.symm φ.val) u := by
       intro k φ u hu
       exact (RoughForm.contDiffWithinAt_of_contMDiffWithinAt_modelSpace (s := univ)
         ((((φ.contMDiff _).of_le (by simp : (0 : WithTop ℕ∞) ≤ ∞)).mpullback_form
@@ -215,7 +218,7 @@ theorem berlineVergne_equivariant_localization_succ
           · simp [hΦ0 _ z hz])⟩
     have hpr := fun n ↦ radial_cutoff_in_chart_props hBp het hes hρs hρ1 hρ0 (hεp n) (hεlt n)
     refine ⟨?_, ?_⟩
-    · let η_fn : E → E [⋀^Fin (2 * (m' + 1))]→L[ℝ] ℝ := mpullback 𝓘(ℝ, E) I e.symm η_top.1
+    · let η_fn : E → E [⋀^Fin (2 * (m' + 1))]→L[ℝ] ℝ := mpullback 𝓘(ℝ, E) I e.symm η_top.val
       let Φ₀ : ℝ → E → E [⋀^Fin (2 * (m' + 1))]→L[ℝ] ℝ := fun t z ↦ ρ (B z z) • η_fn (t • z)
       have hΦ0 : ∀ t, ∀ z ∉ K₀, Φ₀ t z = 0 := fun _ z hz ↦ by
         dsimp only [Φ₀]; rw [hρ0 _ (not_le.mp hz).le, zero_smul]
@@ -240,15 +243,15 @@ theorem berlineVergne_equivariant_localization_succ
           dsimp only [f]; rw [image_eq_zero_of_notMem_tsupport hy, zero_smul]; rfl).trans
           ((hpr n).2.1.trans (hpr n).2.2.1))
         (fun y hy v ↦ by
-          have h1 := congrArg (fun f ↦ f v) (hpb_id η_top.1 hy)
+          have h1 := congrArg (fun f ↦ f v) (hpb_id η_top.val hy)
           rw [mpullback_apply] at h1
-          change ρ_M n p hp y * η_top.1 y v = ρ (B (e y) (e y) / (ε n) ^ 2) *
-            mpullback 𝓘(ℝ, E) I e.symm η_top.1 (e y) (fun i ↦ mfderiv I 𝓘(ℝ, E) e y (v i))
+          change ρ_M n p hp y * η_top.val y v = ρ (B (e y) (e y) / (ε n) ^ 2) *
+            mpullback 𝓘(ℝ, E) I e.symm η_top.val (e y) (fun i ↦ mfderiv I 𝓘(ℝ, E) e y (v i))
           rw [h1]; simp [ρ_M, indicator_of_mem hy, B, e]),
         hrescale _ n, ← integral_const_mul]
       exact integral_congr_ae (ae_of_all μ fun z ↦ by simp [hφeq, inv_smul_smul₀ (hεp n).ne'])
-    · let η_fn : (k : Fin (m' + 1)) → E → E [⋀^Fin (2 * k.1)]→L[ℝ] ℝ :=
-        fun k ↦ mpullback 𝓘(ℝ, E) I e.symm (η k.castSucc).1
+    · let η_fn : (k : Fin (m' + 1)) → E → E [⋀^Fin (2 * k.val)]→L[ℝ] ℝ :=
+        fun k ↦ mpullback 𝓘(ℝ, E) I e.symm (η k.castSucc).val
       let A := {z : E | 1 / 4 ≤ B z z ∧ B z z ≤ 3 / 4}
       have hAc : IsCompact A := hK₀.of_isClosed_subset
         ((isClosed_le continuous_const hBc).inter (isClosed_le hBc continuous_const))
@@ -281,16 +284,16 @@ theorem berlineVergne_equivariant_localization_succ
             hρ1 _ ⟨by linarith [hBnn u], hu.le⟩
         · exact hc 0 (isOpen_lt continuous_const hBc) (not_le.mp h) fun u hu ↦ hρ0 _ hu.le
       let Ψ : (k : Fin (m' + 1)) → ℝ → E → E [⋀^Fin (2 * (m' + 1))]→L[ℝ] ℝ := fun k t z ↦
-        (by omega : 1 + (2 * (m' - k.1) + 1 + 2 * k.1) = 2 * (m' + 1)) ▸
-          wedge (dρ₁ z) (wedge (modelGamma B T (m' - k.1) z) (η_fn k (t • z)))
+        (by omega : 1 + (2 * (m' - k.val) + 1 + 2 * k.val) = 2 * (m' + 1)) ▸
+          wedge (dρ₁ z) (wedge (modelGamma B T (m' - k.val) z) (η_fn k (t • z)))
       have hΨ0 : ∀ k t, ∀ z ∉ A, Ψ k t z = 0 := fun k t z hz ↦ by
         ext v; dsimp only [Ψ]
         rw [castAlt_apply, hdρ₁0 z hz, wedge_def, ContinuousAlternatingMap.pairedWedge_zero_left]
         rfl
       have hΨd : ∀ k, (∀ t ∈ Icc 0 (r / 2), Continuous (Ψ k t)) ∧
-          Tendsto (fun n ↦ ∫ z, (ε n) ^ (2 * k.1) * Ψ k (ε n) z b₁ ∂μ) atTop
-            (𝓝 (∫ z, (0 : ℝ) ^ (2 * k.1) * Ψ k 0 z b₁ ∂μ)) := fun k ↦
-        hdct hAc (2 * k.1) (Ψ k) (hΨ0 k) fun {t z} ht hz ↦ by
+          Tendsto (fun n ↦ ∫ z, (ε n) ^ (2 * k.val) * Ψ k (ε n) z b₁ ∂μ) atTop
+            (𝓝 (∫ z, (0 : ℝ) ^ (2 * k.val) * Ψ k 0 z b₁ ∂μ)) := fun k ↦
+        hdct hAc (2 * k.val) (Ψ k) (hΨ0 k) fun {t z} ht hz ↦ by
           have hcw : ∀ {a b} {φ : ℝ × E → E [⋀^Fin a]→L[ℝ] ℝ} {ψ : ℝ × E → E [⋀^Fin b]→L[ℝ] ℝ},
               ContinuousAt φ (t, z) → ContinuousAt ψ (t, z) →
               ContinuousAt (fun q ↦ wedge (φ q) (ψ q)) (t, z) := by
@@ -300,49 +303,49 @@ theorem berlineVergne_equivariant_localization_succ
               .of_forall fun _ ↦ by simp [wedge_def]
           have hopen : IsOpen {x : E | B (T x) (T x) ≠ 0} := isOpen_ne.preimage
             (B.isBoundedBilinearMap.continuous.comp (T.continuous.prodMk T.continuous))
-          have h2 : ContinuousAt (modelGamma B T (m' - k.1)) z :=
-            (contDiffOn_modelGamma B T (m' - k.1) z (hAnz z hz)).continuousWithinAt.continuousAt
+          have h2 : ContinuousAt (modelGamma B T (m' - k.val)) z :=
+            (contDiffOn_modelGamma B T (m' - k.val) z (hAnz z hz)).continuousWithinAt.continuousAt
               (hopen.mem_nhds (hAnz z hz))
-          exact continuousAt_cast (by omega : 1 + (2 * (m' - k.1) + 1 + 2 * k.1) = 2 * (m' + 1))
+          exact continuousAt_cast (by omega : 1 + (2 * (m' - k.val) + 1 + 2 * k.val) = 2 * (m' + 1))
             (hcw (hdρ₁c.comp continuous_snd).continuousAt
-              (hcw (ContinuousAt.comp (g := modelGamma B T (m' - k.1)) (f := fun q : ℝ × E ↦ q.2)
+              (hcw (ContinuousAt.comp (g := modelGamma B T (m' - k.val)) (f := fun q : ℝ × E ↦ q.2)
                   h2 continuousAt_snd)
                 ((hpb_c (η k.castSucc) (htz ht hz.2)).comp (f := fun tz : ℝ × E ↦ tz.1 • tz.2)
                   (continuous_fst.smul continuous_snd).continuousAt)))
       have hpull : ∀ n, integralTopForm o
           (castRough (by omega : 0 + 1 + (2 * m' + 1) = 2 * (m' + 1))
             ((mextDeriv (RoughForm.ofFunction I (ρ_M n p hp))).wedge β)) =
-          ∑ k : Fin (m' + 1), ∫ z, (ε n) ^ (2 * k.1) * Ψ k (ε n) z b₁ ∂μ := fun n ↦ by
+          ∑ k : Fin (m' + 1), ∫ z, (ε n) ^ (2 * k.val) * Ψ k (ε n) z b₁ ∂μ := fun n ↦ by
         let g_ε : E → ℝ := fun u ↦ ρ (B u u / (ε n) ^ 2)
         let dρ_ε : E → E [⋀^Fin 1]→L[ℝ] ℝ := extDeriv fun u : E ↦ constOfIsEmpty ℝ E (Fin 0) (g_ε u)
         let φ_k : Fin (m' + 1) → E → E [⋀^Fin (2 * (m' + 1))]→L[ℝ] ℝ := fun k u ↦
-          (by omega : 1 + (2 * (m' - k.1) + 1 + 2 * k.1) = 2 * (m' + 1)) ▸
-            wedge (dρ_ε u) (wedge (modelGamma B T (m' - k.1) u) (η_fn k u))
+          (by omega : 1 + (2 * (m' - k.val) + 1 + 2 * k.val) = 2 * (m' + 1)) ▸
+            wedge (dρ_ε u) (wedge (modelGamma B T (m' - k.val) u) (η_fn k u))
         let φ_n : E → E [⋀^Fin (2 * (m' + 1))]→L[ℝ] ℝ := fun u ↦ ∑ k, φ_k k u
         have hsc : ∀ k z, (ε n) ^ (2 * (m' + 1)) • φ_k k (ε n • z) =
-            (ε n) ^ (2 * k.1) • Ψ k (ε n) z := fun k z ↦ by
-          have hd : 1 + (2 * (m' - k.1) + 1 + 2 * k.1) = 2 * (m' + 1) := by omega
+            (ε n) ^ (2 * k.val) • Ψ k (ε n) z := fun k z ↦ by
+          have hd : 1 + (2 * (m' - k.val) + 1 + 2 * k.val) = 2 * (m' + 1) := by omega
           have hsm : ∀ {d} (Φ : E [⋀^Fin d]→L[ℝ] ℝ),
               Φ.compContinuousLinearMap (ε n • ContinuousLinearMap.id ℝ E) = (ε n) ^ d • Φ :=
             fun Φ ↦ by
               ext v; change Φ (fun i ↦ ε n • v i) = _
               simpa [Finset.prod_const] using Φ.toMultilinearMap.map_smul_univ (fun _ ↦ ε n) v
-          ext v; rw [ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.smul_apply,
+          ext v; rw [smul_apply, smul_apply,
             smul_eq_mul, smul_eq_mul]; dsimp only [φ_k, Ψ]; rw [castAlt_apply hd, castAlt_apply hd]
           let Φ := wedge (dρ_ε (ε n • z))
-            (wedge (modelGamma B T (m' - k.1) (ε n • z)) (η_fn k (ε n • z)))
+            (wedge (modelGamma B T (m' - k.val) (ε n • z)) (η_fn k (ε n • z)))
           change (ε n) ^ (2 * (m' + 1)) * Φ (v ∘ Fin.cast hd) = _
-          rw [← smul_eq_mul, ← ContinuousAlternatingMap.smul_apply,
-            show (ε n) ^ (2 * (m' + 1)) = (ε n) ^ (1 + (2 * (m' - k.1) + 1 + 2 * k.1)) from
+          rw [← smul_eq_mul, ← smul_apply,
+            show (ε n) ^ (2 * (m' + 1)) = (ε n) ^ (1 + (2 * (m' - k.val) + 1 + 2 * k.val)) from
               congrArg _ hd.symm, ← hsm Φ]
           simp only [Φ, dρ_ε, g_ε, dρ₁, wedge_def,
             ContinuousAlternatingMap.pairedWedge_compContinuousLinearMap,
             extDeriv_radialCutoff_comp_smul B hρs (hεp n).ne' z,
-            modelGamma_compContinuousLinearMap_smul B T (m' - k.1) (hεp n).ne' z,
+            modelGamma_compContinuousLinearMap_smul B T (m' - k.val) (hεp n).ne' z,
             hsm (η_fn k (ε n • z)), ContinuousAlternatingMap.pairedWedge_smul_right,
-            ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+            smul_apply, smul_eq_mul]
         have hφ_eq : ∀ k, φ_k k = fun u ↦ ((ε n) ^ (2 * (m' + 1)))⁻¹ •
-            ((ε n) ^ (2 * k.1) • Ψ k (ε n) ((ε n)⁻¹ • u)) := fun k ↦ funext fun u ↦ by
+            ((ε n) ^ (2 * k.val) • Ψ k (ε n) ((ε n)⁻¹ • u)) := fun k ↦ funext fun u ↦ by
           have h := hsc k ((ε n)⁻¹ • u); rw [smul_inv_smul₀ (hεp n).ne'] at h
           rw [← h, inv_smul_smul₀ (pow_ne_zero _ (hεp n).ne')]
         have hAnc := hAc.image (continuous_const_smul (ε n))
@@ -353,7 +356,7 @@ theorem berlineVergne_equivariant_localization_succ
         have hφc : ∀ k, Continuous (φ_k k) := fun k ↦ by
           rw [hφ_eq k]
           exact ((((hΨd k).1 _ (hεb n)).comp (continuous_const_smul (ε n)⁻¹)).const_smul
-            ((ε n) ^ (2 * k.1))).const_smul (((ε n) ^ (2 * (m' + 1)))⁻¹)
+            ((ε n) ^ (2 * k.val))).const_smul (((ε n) ^ (2 * (m' + 1)))⁻¹)
         rw [hchart hAnc (by rintro _ ⟨z, hz, rfl⟩; exact htz (hεb n) hz.2)
           φ_n (continuous_finsetSum Finset.univ fun k _ ↦ hφc k)
           (tsupport_subset_of_zero_outside hAnc.isClosed fun u hu ↦
@@ -389,12 +392,12 @@ theorem berlineVergne_equivariant_localization_succ
             rw [castRough_apply, RoughForm.wedge_def, RoughForm.wedgeWith_apply', hdρ]
             rw [show β y = ∑ k : Fin (m' + 1), castRough (b := 2 * m' + 1)
                 (by simp only [Fin.val_castSucc]; omega)
-                ((γ (m' - k.1)).wedge (η k.castSucc).1) y from Finset.sum_apply y _ _]
+                ((γ (m' - k.val)).wedge (η k.castSucc).val) y from Finset.sum_apply y _ _]
             let wv : Fin (2 * (m' + 1)) → E := fun i ↦ mfderiv I 𝓘(ℝ, E) e y (v i)
             change pairedWedge mul mul.continuous₂ (mpullback I 𝓘(ℝ, E) e dρ_r y) _
                 (v ∘ Fin.cast (by omega)) = (∑ k : Fin (m' + 1), φ_k k (e y)) wv
-            rw [ContinuousAlternatingMap.pairedWedge_sum_right, ContinuousAlternatingMap.sum_apply,
-              ContinuousAlternatingMap.sum_apply]
+            rw [ContinuousAlternatingMap.pairedWedge_sum_right, sum_apply,
+              sum_apply]
             refine Finset.sum_congr rfl fun k _ ↦ ?_
             have hcpb : ∀ {a b} (h : a = b) (f : RoughForm I M ℝ a) (g : RoughForm 𝓘(ℝ, E) E ℝ a)
                 (_ : f y = mpullback I 𝓘(ℝ, E) e g y) (u : Fin (1 + b) → TangentSpace I y),
@@ -405,19 +408,20 @@ theorem berlineVergne_equivariant_localization_succ
               rintro a _ rfl f g h u; dsimp only [castRough]
               rw [h, ← RoughForm.wedgeWith_apply', ← RoughForm.wedge_def, ← mpullback_wedge,
                 mpullback_apply]
-            let mg : RoughForm 𝓘(ℝ, E) E ℝ (2 * (m' - k.1) + 1) := modelGamma B T (m' - k.1)
-            let ηr : RoughForm 𝓘(ℝ, E) E ℝ (2 * k.1) := mpullback 𝓘(ℝ, E) I e.symm (η k.castSucc).1
+            let mg : RoughForm 𝓘(ℝ, E) E ℝ (2 * (m' - k.val) + 1) := modelGamma B T (m' - k.val)
+            let ηr : RoughForm 𝓘(ℝ, E) E ℝ (2 * k.val) :=
+                mpullback 𝓘(ℝ, E) I e.symm (η k.castSucc).val
             rw [hcpb _ _ (mg.wedge ηr) (by
-              have hγ : γ (m' - k.1) y = mpullback I 𝓘(ℝ, E) e mg y :=
-                local_gamma_eq_mpullback_modelGamma hes (hev₀ p hp) (hαl₀ p hp) (m' - k.1) hy
+              have hγ : γ (m' - k.val) y = mpullback I 𝓘(ℝ, E) e mg y :=
+                local_gamma_eq_mpullback_modelGamma hes (hev₀ p hp) (hαl₀ p hp) (m' - k.val) hy
               rw [mpullback_wedge]; ext u; rw [RoughForm.wedge_def, RoughForm.wedgeWith_apply',
                 RoughForm.wedge_def, RoughForm.wedgeWith_apply', hγ,
-                hpb_id (η k.castSucc).1 hy]), castRough_apply]
+                hpb_id (η k.castSucc).val hy]), castRough_apply]
             dsimp only [φ_k]; rw [castAlt_apply]
             simp only [RoughForm.wedge_def, RoughForm.wedgeWith_apply', wedge_def]
             dsimp only [mg, ηr, η_fn, dρ_r, wv]; rfl),
           show (fun u ↦ φ_n u b₁) = fun u ↦ ∑ k, φ_k k u b₁ from
-            funext fun _ ↦ ContinuousAlternatingMap.sum_apply _ _,
+            funext fun _ ↦ sum_apply _ _ _,
           integral_finsetSum (f := fun k u ↦ φ_k k u b₁) Finset.univ fun k _ ↦
             (ev.continuous.comp (hφc k)).integrable_of_hasCompactSupport
               (hAnc.of_isClosed_subset isClosed_closure
@@ -429,25 +433,25 @@ theorem berlineVergne_equivariant_localization_succ
       simp_rw [hpull]
       simpa only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] using
         tendsto_finsetSum Finset.univ fun (k : Fin (m' + 1)) _ ↦ show Tendsto _ atTop (𝓝 (if k = 0
-            then (2 * Real.pi) ^ (m' + 1) * ((η 0).1 p 0) / ∏ j : Fin (m' + 1), w p j
+            then (2 * Real.pi) ^ (m' + 1) * ((η 0).val p 0) / ∏ j : Fin (m' + 1), w p j
             else 0)) from by
           have hlim := (hΨd k).2
           by_cases hk0 : k = 0
           · subst hk0; simp only [↓reduceIte]
-            have hη0 : (η_fn 0 0 : E [⋀^Fin 0]→L[ℝ] ℝ) 0 = (η 0).1 p 0 := by
-              change (mpullback 𝓘(ℝ, E) I e.symm (η (Fin.castSucc 0)).1 0) 0 = _
+            have hη0 : (η_fn 0 0 : E [⋀^Fin 0]→L[ℝ] ℝ) 0 = (η 0).val p 0 := by
+              change (mpullback 𝓘(ℝ, E) I e.symm (η (Fin.castSucc 0)).val 0) 0 = _
               rw [mpullback_apply,
                 show e.symm 0 = p by rw [← hep₀ p hp]; exact e.left_inv (hpe₀ p hp)]
-              exact congrArg ((η 0).1 p) (funext fun i ↦ Fin.elim0 (Fin.cast (by simp) i))
-            have hG0 : ∀ z, (0 : ℝ) ^ (2 * (0 : Fin (m' + 1)).1) * Ψ 0 0 z b₁ = ((η 0).1 p 0) *
+              exact congrArg ((η 0).val p) (funext fun i ↦ Fin.elim0 (Fin.cast (by simp) i))
+            have hG0 : ∀ z, (0 : ℝ) ^ (2 * (0 : Fin (m' + 1)).val) * Ψ 0 0 z b₁ = ((η 0).val p 0) *
                 wedge (dρ₁ z) (modelGamma B T m' z) (b₁ ∘ Fin.cast (by omega)) := fun z ↦ by
               let g : E [⋀^Fin 0]→L[ℝ] ℝ := η_fn 0 0
-              have hw : wedge (modelGamma B T m' z) g = (η 0).1 p 0 • modelGamma B T m' z := by
+              have hw : wedge (modelGamma B T m' z) g = (η 0).val p 0 • modelGamma B T m' z := by
                 ext u; rw [wedge_def, ContinuousAlternatingMap.pairedWedge_apply_zero_right,
-                  ContinuousLinearMap.mul_apply', ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+                  ContinuousLinearMap.mul_apply', smul_apply, smul_eq_mul,
                   mul_comm, ← hη0]; congr 2
               dsimp only [Ψ]
-              rw [show (0 : ℝ) ^ (2 * (0 : Fin (m' + 1)).1) = 1 by simp, one_mul,
+              rw [show (0 : ℝ) ^ (2 * (0 : Fin (m' + 1)).val) = 1 by simp, one_mul,
                 castAlt_apply, zero_smul]
               change wedge (dρ₁ z) (wedge (modelGamma B T m' z) g) (b₁ ∘ Fin.cast (by omega)) = _
               rw [hw, wedge_def, ContinuousAlternatingMap.pairedWedge_smul_right]; simp [wedge_def]
@@ -456,30 +460,31 @@ theorem berlineVergne_equivariant_localization_succ
                 (2 * Real.pi) ^ (m' + 1) / ∏ j : Fin (m' + 1), w p j from
                 integral_extDeriv_cutoff_wedge_modelGamma (b p hp) b₁ T (w p) (hb_mat p hp)
                   (hnd p hp) B (hBs₀ p hp) hBp (hTs₀ p hp) (hbo₀ p hp) (hbr₀ p hp)
-                  hρs hρr hρ1 hρ0, mul_div_assoc', mul_comm ((η 0).1 p 0)] at hlim
+                  hρs hρr hρ1 hρ0, mul_div_assoc', mul_comm ((η 0).val p 0)] at hlim
           · simp only [hk0, ↓reduceIte]
             simpa [zero_pow (mul_ne_zero two_ne_zero fun h ↦ hk0 (Fin.ext h))] using hlim
   have hbulk : Tendsto (fun n ↦ integralTopForm o
-      (fun y ↦ (1 - ∑ p ∈ s.attach, ρ_M n p.1 p.2 y) • η_top.1 y)) atTop
-      (𝓝 (integralTopForm o η_top.1)) :=
+      (fun y ↦ (1 - ∑ p ∈ s.attach, ρ_M n p.val p.property y) • η_top.val y)) atTop
+      (𝓝 (integralTopForm o η_top.val)) :=
     (by simpa using tendsto_const_nhds.sub (tendsto_finsetSum s.attach fun p _ ↦ (hloc p).1) :
-      Tendsto (fun n ↦ integralTopForm o η_top.1 - ∑ p ∈ s.attach,
+      Tendsto (fun n ↦ integralTopForm o η_top.val - ∑ p ∈ s.attach,
         integralTopForm o (f n p)) atTop _).congr fun n ↦ by
-      have hη0 : IsSmoothForm I 0 η_top.1 := η_top.isSmoothForm.of_le (by simp)
+      have hη0 : IsSmoothForm I 0 η_top.val := η_top.isSmoothForm.of_le (by simp)
       have hsm : ∀ p ∈ s.attach, IsSmoothForm I 0 (f n p) := fun p _ ↦ hη0.fun_smul
-        ((radial_cutoff_in_chart_props (hBp₀ p.1 p.2) (het₀ p.1 p.2) (hes₀ p.1 p.2)
+        ((radial_cutoff_in_chart_props (hBp₀ p.val p.property) (het₀ p.val p.property)
+            (hes₀ p.val p.property)
           hρs hρ1 hρ0 (hεp n) (hεlt n)).1.of_le (by simp))
-      have hχ : (fun y ↦ (1 - ∑ p ∈ s.attach, ρ_M n p.1 p.2 y) • η_top.1 y) =
-          η_top.1 + -(∑ p ∈ s.attach, f n p) := by
+      have hχ : (fun y ↦ (1 - ∑ p ∈ s.attach, ρ_M n p.val p.property y) • η_top.val y) =
+          η_top.val + -(∑ p ∈ s.attach, f n p) := by
         funext y; ext v; simp [f, sub_mul, Finset.sum_mul]; ring
       have hadd := integralTopForm_add_of_compactSpace o
         (hχ ▸ hη0.add (IsSmoothForm.sum _ _ hsm).neg) (IsSmoothForm.sum _ _ hsm)
-      rw [show _ + ∑ p ∈ s.attach, f n p = η_top.1 by rw [hχ, neg_add_cancel_right],
+      rw [show _ + ∑ p ∈ s.attach, f n p = η_top.val by rw [hχ, neg_add_cancel_right],
         integralTopForm_sum o _ s.attach fun p hp ↦
           (hsm p hp).integrableTopForm (isClosed_tsupport _).isCompact
             (Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm))] at hadd
       linarith
-  simpa only [Finset.sum_attach s (fun p ↦ (2 * Real.pi) ^ (m' + 1) * ((η 0).1 p 0) /
+  simpa only [Finset.sum_attach s (fun p ↦ (2 * Real.pi) ^ (m' + 1) * ((η 0).val p 0) /
     ∏ j : Fin (m' + 1), w p j)] using tendsto_nhds_unique (hbulk.congr fun n ↦
       stokes_cutoff_identity o (contMDiff_fundamentalVectorField (m := 1) (n := ∞) (by simp) X)
         α hαi hαp η hη B₀ hBp₀ e₀ hpe₀ hep₀ het₀ hed₀ hes₀ hρs hρ1 hρ0 (hεp n) (hεlt n))

@@ -96,6 +96,8 @@ logical divergence.
   Springer, Cham, 2021, Chapters 1–2, doi:10.1007/978-3-030-86552-8, ISBN 978-3-030-86552-8.
 * T. M. Cover and J. A. Thomas, *Elements of Information Theory*, 2nd ed., Wiley-Interscience,
   Hoboken, NJ, 2006, doi:10.1002/047174882x, ISBN 978-0-471-24195-9.
+* David Ellerman, *Introduction to Logical Entropy and its Relationship to Shannon Entropy*,
+  arXiv:2112.01966 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

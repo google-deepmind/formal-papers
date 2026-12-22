@@ -63,6 +63,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   *Operationen mit periodischen Stabilisatoren*.
 - I. Kaplansky, *Infinite Abelian Groups* (characteristic non-fully-invariant subgroup in
   `ℤ/2ℤ × ℤ/8ℤ`).
+* Andrey R. Chekhlov, Peter V. Danchev, *Solution to the Uniformly Fully Inert Subgroups Problem
+  for Abelian Groups*, arXiv:2307.15932 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -257,7 +259,7 @@ theorem isFullyInert_zmultiples_one_rat :
     rw [isFiniteRelIndex_iff_finiteIndex, finiteIndex_iff_finite_quotient]
     have : NeZero d := ⟨hd_pos.ne'⟩
     let toQuot : Fin d → ↥Z ⧸ D.addSubgroupOf Z := fun i ↦
-      QuotientAddGroup.mk ⟨(i.1 : ℚ), ⟨(i.1 : ℤ), by simp⟩⟩
+      QuotientAddGroup.mk ⟨(i.val : ℚ), ⟨(i.val : ℤ), by simp⟩⟩
     have hsurj : Function.Surjective toQuot := by
       intro q
       induction q using QuotientAddGroup.induction_on with

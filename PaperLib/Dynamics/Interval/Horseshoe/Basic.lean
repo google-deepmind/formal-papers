@@ -44,6 +44,12 @@ interval horseshoes, symbolic coding loci, itinerary maps, and metric Li--Yorke 
   `Dynamics.isLiYorkeChaoticOn_iff_of_homeomorph_compact`,
   `Dynamics.IsMetricLiYorkePair.of_iterate`, `Dynamics.IsScrambledSet.of_iterate`,
   `Dynamics.IsLiYorkeChaoticOn.of_iterate`: compact conjugacy invariance and iterate descent.
+
+## References
+
+* José M. Amigó, Angel Giménez, Oscar Martínez-Bonastre, José Valero, *Internet congestion
+  control: from stochastic to dynamical models*, arXiv:2001.08482 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -148,34 +154,34 @@ point $x$ in the coding locus to the unique symbol sequence recording the interv
 $f^{[n]}(x)$. -/
 noncomputable def IsIntervalHorseshoe.itineraryMap {f : α → α} {a b : ι → α}
     (hh : IsIntervalHorseshoe f a b) (x : horseshoeCodingSet f a b) (n : ℕ) : ι :=
-  (hh.existsUnique_mem_Icc x.2 n).choose
+  (hh.existsUnique_mem_Icc x.property n).choose
 
 /-- Definitional formula for `Dynamics.IsIntervalHorseshoe.itineraryMap`. -/
 lemma IsIntervalHorseshoe.itineraryMap_def {f : α → α} {a b : ι → α}
     (hh : IsIntervalHorseshoe f a b) (x : horseshoeCodingSet f a b) (n : ℕ) :
-    hh.itineraryMap x n = (hh.existsUnique_mem_Icc x.2 n).choose := rfl
+    hh.itineraryMap x n = (hh.existsUnique_mem_Icc x.property n).choose := rfl
 
 /-- At every time $n \in \mathbb{N}$, $f^{[n]}(x)$ lies in the interval indexed by
 `hh.itineraryMap x n`. -/
 theorem IsIntervalHorseshoe.itineraryMap_spec {f : α → α} {a b : ι → α}
     (hh : IsIntervalHorseshoe f a b) (x : horseshoeCodingSet f a b) (n : ℕ) :
-    f^[n] x.1 ∈ Icc (a (hh.itineraryMap x n)) (b (hh.itineraryMap x n)) :=
-  (hh.existsUnique_mem_Icc x.2 n).choose_spec.1
+    f^[n] x.val ∈ Icc (a (hh.itineraryMap x n)) (b (hh.itineraryMap x n)) :=
+  (hh.existsUnique_mem_Icc x.property n).choose_spec.1
 
 /-- Characterization of the $n$-th itinerary symbol: `hh.itineraryMap x n = i` if and only if
 $f^{[n]}(x) \in [a_i, b_i]$. -/
 @[simp]
 theorem IsIntervalHorseshoe.itineraryMap_eq_iff {f : α → α} {a b : ι → α}
     (hh : IsIntervalHorseshoe f a b) (x : horseshoeCodingSet f a b) (n : ℕ) (i : ι) :
-    hh.itineraryMap x n = i ↔ f^[n] x.1 ∈ Icc (a i) (b i) :=
+    hh.itineraryMap x n = i ↔ f^[n] x.val ∈ Icc (a i) (b i) :=
   ⟨fun h ↦ h ▸ hh.itineraryMap_spec x n,
-    fun hi ↦ ((hh.existsUnique_mem_Icc x.2 n).choose_spec.2 i hi).symm⟩
+    fun hi ↦ ((hh.existsUnique_mem_Icc x.property n).choose_spec.2 i hi).symm⟩
 
 /-- Semiconjugacy identity $\pi(f(x)) = \sigma(\pi(x))$ between the restricted dynamics on
 `Dynamics.horseshoeCodingSet` and `Dynamics.oneSidedShift`. -/
 theorem IsIntervalHorseshoe.itineraryMap_semiconj {f : α → α} {a b : ι → α}
     (hh : IsIntervalHorseshoe f a b) (x : horseshoeCodingSet f a b) :
-    hh.itineraryMap ⟨f x.1, mapsTo_horseshoeCodingSet f a b x.2⟩ =
+    hh.itineraryMap ⟨f x.val, mapsTo_horseshoeCodingSet f a b x.property⟩ =
       oneSidedShift (hh.itineraryMap x) := by
   funext n
   rw [oneSidedShift_apply, hh.itineraryMap_eq_iff, ← Function.iterate_succ_apply]
@@ -274,28 +280,28 @@ theorem isMetricLiYorkePair_comm {f : X → X} {x y : X} :
 
 private lemma homeomorph_symm_conj {f : X → X} {g : Y → Y} {F : Set X} {G : Set Y}
     (hF : MapsTo f F F) (hG : MapsTo g G G) (φ : F ≃ₜ G)
-    (hconj : ∀ x : F, (φ ⟨f x.1, hF x.2⟩ : Y) = g (φ x)) (z : G) :
-    (φ.symm ⟨g z.1, hG z.2⟩ : X) = f (φ.symm z) := by
-  have hsub : (⟨g z.1, hG z.2⟩ : G) = φ ⟨f (φ.symm z).1, hF (φ.symm z).2⟩ := by
+    (hconj : ∀ x : F, (φ ⟨f x.val, hF x.property⟩ : Y) = g (φ x)) (z : G) :
+    (φ.symm ⟨g z.val, hG z.property⟩ : X) = f (φ.symm z) := by
+  have hsub : (⟨g z.val, hG z.property⟩ : G) = φ ⟨f (φ.symm z).val, hF (φ.symm z).property⟩ := by
     apply Subtype.ext; dsimp only; rw [hconj (φ.symm z), φ.apply_symm_apply z]
   rw [hsub, Homeomorph.symm_apply_apply]
 
 private lemma homeomorph_apply_iterate_eq {f : X → X} {g : Y → Y} {F : Set X} {G : Set Y}
     (hF : MapsTo f F F) (φ : F ≃ₜ G)
-    (hconj : ∀ x : F, (φ ⟨f x.1, hF x.2⟩ : Y) = g (φ x)) (n : ℕ) (x : F) :
-    (φ ⟨f^[n] x.1, (hF.iterate n) x.2⟩ : Y) = g^[n] (φ x).1 := by
+    (hconj : ∀ x : F, (φ ⟨f x.val, hF x.property⟩ : Y) = g (φ x)) (n : ℕ) (x : F) :
+    (φ ⟨f^[n] x.val, (hF.iterate n) x.property⟩ : Y) = g^[n] (φ x).val := by
   induction n with
   | zero => rfl
   | succ n ih =>
     simp only [Function.iterate_succ_apply']
-    exact (hconj ⟨f^[n] x.1, (hF.iterate n) x.2⟩).trans (congrArg g ih)
+    exact (hconj ⟨f^[n] x.val, (hF.iterate n) x.property⟩).trans (congrArg g ih)
 
 private lemma isMetricLiYorkePair_of_homeomorph_compact_aux {f : X → X} {g : Y → Y}
     {F : Set X} {G : Set Y} (hFc : IsCompact F) (hGc : IsCompact G)
     (hF : MapsTo f F F) (φ : F ≃ₜ G)
-    (hconj : ∀ x : F, (φ ⟨f x.1, hF x.2⟩ : Y) = g (φ x)) {x y : F}
-    (hxy : IsMetricLiYorkePair f x.1 y.1) :
-    IsMetricLiYorkePair g (φ x).1 (φ y).1 := by
+    (hconj : ∀ x : F, (φ ⟨f x.val, hF x.property⟩ : Y) = g (φ x)) {x y : F}
+    (hxy : IsMetricLiYorkePair f x.val y.val) :
+    IsMetricLiYorkePair g (φ x).val (φ y).val := by
   have : CompactSpace F := isCompact_iff_compactSpace.mp hFc
   have : CompactSpace G := isCompact_iff_compactSpace.mp hGc
   have huc₁ := CompactSpace.uniformContinuous_of_continuous φ.continuous
@@ -304,8 +310,8 @@ private lemma isMetricLiYorkePair_of_homeomorph_compact_aux {f : X → X} {g : Y
   refine ⟨fun ε hε N ↦ ?_, ?_⟩
   · obtain ⟨η, hη, hball⟩ := Metric.uniformContinuous_iff.mp huc₁ ε hε
     obtain ⟨n, hn, hlt⟩ := hprox η hη N
-    have himg : dist (φ ⟨f^[n] x.1, (hF.iterate n) x.2⟩)
-        (φ ⟨f^[n] y.1, (hF.iterate n) y.2⟩) < ε := hball hlt
+    have himg : dist (φ ⟨f^[n] x.val, (hF.iterate n) x.property⟩)
+        (φ ⟨f^[n] y.val, (hF.iterate n) y.property⟩) < ε := hball hlt
     exact ⟨n, hn, by
       simpa only [Subtype.dist_eq, homeomorph_apply_iterate_eq hF φ hconj] using himg⟩
   · obtain ⟨δ', hδ', hball⟩ := Metric.uniformContinuous_iff.mp huc₂ δ hδ
@@ -313,8 +319,8 @@ private lemma isMetricLiYorkePair_of_homeomorph_compact_aux {f : X → X} {g : Y
     obtain ⟨n, hn, hge⟩ := hsep N
     refine ⟨n, hn, ?_⟩
     by_contra! hlt
-    let ux : F := ⟨f^[n] x.1, (hF.iterate n) x.2⟩
-    let uy : F := ⟨f^[n] y.1, (hF.iterate n) y.2⟩
+    let ux : F := ⟨f^[n] x.val, (hF.iterate n) x.property⟩
+    let uy : F := ⟨f^[n] y.val, (hF.iterate n) y.property⟩
     have hlt_sub : dist (φ ux) (φ uy) < δ' := by
       rw [Subtype.dist_eq]; dsimp only [ux, uy]
       rwa [homeomorph_apply_iterate_eq hF φ hconj, homeomorph_apply_iterate_eq hF φ hconj]
@@ -327,8 +333,8 @@ subsets of pseudometric spaces. -/
 theorem isMetricLiYorkePair_iff_of_homeomorph_compact {f : X → X} {g : Y → Y}
     {F : Set X} {G : Set Y} (hFc : IsCompact F) (hGc : IsCompact G)
     (hF : MapsTo f F F) (hG : MapsTo g G G) (φ : F ≃ₜ G)
-    (hconj : ∀ x : F, (φ ⟨f x.1, hF x.2⟩ : Y) = g (φ x)) (x y : F) :
-    IsMetricLiYorkePair f x.1 y.1 ↔ IsMetricLiYorkePair g (φ x).1 (φ y).1 :=
+    (hconj : ∀ x : F, (φ ⟨f x.val, hF x.property⟩ : Y) = g (φ x)) (x y : F) :
+    IsMetricLiYorkePair f x.val y.val ↔ IsMetricLiYorkePair g (φ x).val (φ y).val :=
   ⟨isMetricLiYorkePair_of_homeomorph_compact_aux hFc hGc hF φ hconj, fun hg_pair ↦ by
     simpa only [Homeomorph.symm_apply_apply] using
       isMetricLiYorkePair_of_homeomorph_compact_aux hGc hFc hG φ.symm
@@ -337,26 +343,26 @@ theorem isMetricLiYorkePair_iff_of_homeomorph_compact {f : X → X} {g : Y → Y
 private lemma isLiYorkeChaoticOn_of_homeomorph_compact {f : X → X} {g : Y → Y}
     {F : Set X} {G : Set Y} (hFc : IsCompact F) (hGc : IsCompact G)
     (hF : MapsTo f F F) (hG : MapsTo g G G) (φ : F ≃ₜ G)
-    (hconj : ∀ x : F, (φ ⟨f x.1, hF x.2⟩ : Y) = g (φ x))
+    (hconj : ∀ x : F, (φ ⟨f x.val, hF x.property⟩ : Y) = g (φ x))
     (hf : IsLiYorkeChaoticOn f F) : IsLiYorkeChaoticOn g G := by
   obtain ⟨S, hSF, hcnt, hscr⟩ := hf
   let S_sub : Set F := Subtype.val ⁻¹' S
-  let T : Set Y := (fun x : F ↦ (φ x).1) '' S_sub
+  let T : Set Y := (fun x : F ↦ (φ x).val) '' S_sub
   refine ⟨T, ?_, ?_, ?_⟩
-  · rintro _ ⟨x, _, rfl⟩; exact (φ x).2
+  · rintro _ ⟨x, _, rfl⟩; exact (φ x).property
   · intro hTcnt
     have hS_eq : S = Subtype.val '' S_sub := by
       ext x
       exact ⟨fun hx ↦ ⟨⟨x, hSF hx⟩, hx, rfl⟩, fun ⟨u, hu, hux⟩ ↦ hux ▸ hu⟩
     have : Countable T := hTcnt.to_subtype
-    let toT (u : S_sub) : T := ⟨(φ u.1).1, ⟨u.1, u.2, rfl⟩⟩
+    let toT (u : S_sub) : T := ⟨(φ u.val).val, ⟨u.val, u.property, rfl⟩⟩
     have hinj : Injective toT := fun u v h ↦
-      Subtype.ext (φ.injective (Subtype.ext (congrArg (fun w : T ↦ w.1) h)))
+      Subtype.ext (φ.injective (Subtype.ext (congrArg (fun w : T ↦ w.val) h)))
     have : Countable S_sub := Injective.countable hinj
     exact hcnt (hS_eq ▸ (Set.to_countable S_sub).image Subtype.val)
   · rintro _ ⟨u, hu, rfl⟩ _ ⟨v, hv, rfl⟩ huv
-    have huv_val : u.1 ≠ v.1 :=
-      fun hEq ↦ huv (congrArg (fun w : F ↦ (φ w).1) (Subtype.ext hEq))
+    have huv_val : u.val ≠ v.val :=
+      fun hEq ↦ huv (congrArg (fun w : F ↦ (φ w).val) (Subtype.ext hEq))
     exact (isMetricLiYorkePair_iff_of_homeomorph_compact hFc hGc hF hG φ hconj u v).mp
       (hscr hu hv huv_val)
 
@@ -365,7 +371,7 @@ forward-invariant subsets of pseudometric spaces. -/
 theorem isLiYorkeChaoticOn_iff_of_homeomorph_compact {f : X → X} {g : Y → Y}
     {F : Set X} {G : Set Y} (hFc : IsCompact F) (hGc : IsCompact G)
     (hF : MapsTo f F F) (hG : MapsTo g G G) (φ : F ≃ₜ G)
-    (hconj : ∀ x : F, (φ ⟨f x.1, hF x.2⟩ : Y) = g (φ x)) :
+    (hconj : ∀ x : F, (φ ⟨f x.val, hF x.property⟩ : Y) = g (φ x)) :
     IsLiYorkeChaoticOn f F ↔ IsLiYorkeChaoticOn g G :=
   ⟨isLiYorkeChaoticOn_of_homeomorph_compact hFc hGc hF hG φ hconj,
     isLiYorkeChaoticOn_of_homeomorph_compact hGc hFc hG hF φ.symm

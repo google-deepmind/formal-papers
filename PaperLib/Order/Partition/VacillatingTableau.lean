@@ -45,6 +45,11 @@ transposition therefore induces an involution `Finpartition.transposeArcDual` ex
 - `Finpartition.transposeArcDual`, `Finpartition.isKNoncrossingEquivIsKNonnesting`,
   `Finpartition.card_isKNoncrossing_eq_isKNonnesting`: crossing/nesting involution, explicit
   bijection, and cardinality equality for all `m, k : ℕ`.
+
+## References
+
+* Sherry H. F. Yan, *Ascent sequences and 3-nonnesting set partitions*, arXiv:1208.1915 (2012)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -195,16 +200,16 @@ and each step from `2 * i + 1` to `2 * i + 2` removes at most one cell. -/
 def IsVacillatingSeq (n : ℕ) (V : Fin (2 * n + 1) → YoungDiagram) : Prop :=
   V 0 = ⊥ ∧ V (Fin.last (2 * n)) = ⊥ ∧
     ∀ i : Fin n,
-      IsAddAtMostOne (V ⟨2 * i.1, by omega⟩) (V ⟨2 * i.1 + 1, by omega⟩) ∧
-      IsAddAtMostOne (V ⟨2 * i.1 + 2, by omega⟩) (V ⟨2 * i.1 + 1, by omega⟩)
+      IsAddAtMostOne (V ⟨2 * i.val, by omega⟩) (V ⟨2 * i.val + 1, by omega⟩) ∧
+      IsAddAtMostOne (V ⟨2 * i.val + 2, by omega⟩) (V ⟨2 * i.val + 1, by omega⟩)
 
 /-- Definitional characterization of `YoungDiagram.IsVacillatingSeq`. -/
 theorem isVacillatingSeq_def (n : ℕ) (V : Fin (2 * n + 1) → YoungDiagram) :
     IsVacillatingSeq n V =
       (V 0 = ⊥ ∧ V (Fin.last (2 * n)) = ⊥ ∧
         ∀ i : Fin n,
-          IsAddAtMostOne (V ⟨2 * i.1, by omega⟩) (V ⟨2 * i.1 + 1, by omega⟩) ∧
-          IsAddAtMostOne (V ⟨2 * i.1 + 2, by omega⟩) (V ⟨2 * i.1 + 1, by omega⟩)) := by
+          IsAddAtMostOne (V ⟨2 * i.val, by omega⟩) (V ⟨2 * i.val + 1, by omega⟩) ∧
+          IsAddAtMostOne (V ⟨2 * i.val + 2, by omega⟩) (V ⟨2 * i.val + 1, by omega⟩)) := by
   rfl
 
 /-- Characterization of `YoungDiagram.IsVacillatingSeq`. -/
@@ -213,8 +218,8 @@ theorem isVacillatingSeq_iff (n : ℕ) (V : Fin (2 * n + 1) → YoungDiagram) :
     IsVacillatingSeq n V ↔
       V 0 = ⊥ ∧ V (Fin.last (2 * n)) = ⊥ ∧
         ∀ i : Fin n,
-          IsAddAtMostOne (V ⟨2 * i.1, by omega⟩) (V ⟨2 * i.1 + 1, by omega⟩) ∧
-          IsAddAtMostOne (V ⟨2 * i.1 + 2, by omega⟩) (V ⟨2 * i.1 + 1, by omega⟩) := by
+          IsAddAtMostOne (V ⟨2 * i.val, by omega⟩) (V ⟨2 * i.val + 1, by omega⟩) ∧
+          IsAddAtMostOne (V ⟨2 * i.val + 2, by omega⟩) (V ⟨2 * i.val + 1, by omega⟩) := by
   rfl
 
 /-- The type of vacillating Young-diagram sequences of length `2 * n`. -/
@@ -228,7 +233,7 @@ def emptyVacillatingSeq (n : ℕ) : VacillatingSeq n :=
 /-- Evaluation of `YoungDiagram.emptyVacillatingSeq` at any index `t`. -/
 @[simp]
 theorem emptyVacillatingSeq_apply_coe (n : ℕ) (t : Fin (2 * n + 1)) :
-    (emptyVacillatingSeq n).1 t = ⊥ := by
+    (emptyVacillatingSeq n).val t = ⊥ := by
   rfl
 
 private theorem transpose_bot : (⊥ : YoungDiagram).transpose = ⊥ := by
@@ -248,15 +253,15 @@ theorem isVacillatingSeq_transpose_iff (n : ℕ) (V : Fin (2 * n + 1) → YoungD
 /-- Diagram transposition induces a canonical involution on vacillating sequences of length
 `2 * n`. -/
 def transposeVacillating (n : ℕ) : VacillatingSeq n ≃ VacillatingSeq n where
-  toFun V := ⟨fun t ↦ (V.1 t).transpose, (isVacillatingSeq_transpose_iff n V.1).mpr V.2⟩
-  invFun V := ⟨fun t ↦ (V.1 t).transpose, (isVacillatingSeq_transpose_iff n V.1).mpr V.2⟩
-  left_inv V := Subtype.ext (funext fun t ↦ transpose_transpose (V.1 t))
-  right_inv V := Subtype.ext (funext fun t ↦ transpose_transpose (V.1 t))
+  toFun V := ⟨fun t ↦ (V.val t).transpose, (isVacillatingSeq_transpose_iff n V.val).mpr V.property⟩
+  invFun V := ⟨fun t ↦ (V.val t).transpose, (isVacillatingSeq_transpose_iff n V.val).mpr V.property⟩
+  left_inv V := Subtype.ext (funext fun t ↦ transpose_transpose (V.val t))
+  right_inv V := Subtype.ext (funext fun t ↦ transpose_transpose (V.val t))
 
 /-- Evaluation of `YoungDiagram.transposeVacillating` at index `t`. -/
 @[simp]
 theorem transposeVacillating_apply_coe (n : ℕ) (V : VacillatingSeq n) (t : Fin (2 * n + 1)) :
-    (transposeVacillating n V).1 t = (V.1 t).transpose := by
+    (transposeVacillating n V).val t = (V.val t).transpose := by
   rfl
 
 /-- `YoungDiagram.transposeVacillating` is self-inverse. -/
@@ -286,7 +291,7 @@ private def arcSetToFilling (n : ℕ)
 
 private def fillingToArcSet (n : ℕ) (M : ℕ → ℕ → ℕ) :
     Finset (Fin (n + 1) × Fin (n + 1)) :=
-  Finset.univ.filter fun p ↦ p.1 < p.2 ∧ M p.1.1 (n - p.2.1) = 1
+  Finset.univ.filter fun p ↦ p.1 < p.2 ∧ M p.1.val (n - p.2.val) = 1
 
 private lemma arcSetToFilling_eq_one_iff {n : ℕ}
     {A : Finset (Fin (n + 1) × Fin (n + 1))} {x y : ℕ} :
@@ -326,7 +331,7 @@ private lemma arcSetToFilling_le_one (n : ℕ)
 
 private lemma mem_fillingToArcSet {n : ℕ} {M : ℕ → ℕ → ℕ}
     {p : Fin (n + 1) × Fin (n + 1)} :
-    p ∈ fillingToArcSet n M ↔ p.1 < p.2 ∧ M p.1.1 (n - p.2.1) = 1 := by
+    p ∈ fillingToArcSet n M ↔ p.1 < p.2 ∧ M p.1.val (n - p.2.val) = 1 := by
   simp [fillingToArcSet]
 
 private lemma sum_range_le_one_of_pairwise_eq {k : ℕ} {f : ℕ → ℕ}
@@ -377,8 +382,8 @@ private lemma eq_of_sum_range_le_one {k : ℕ} {f : ℕ → ℕ}
 private lemma arcSetToFilling_isStaircaseMatrix (n : ℕ)
     (A : {A : Finset (Fin (n + 1) × Fin (n + 1)) //
       IsArcSet (Finset.univ : Finset (Fin (n + 1))) A}) :
-    IsStaircaseZeroOneArcMatrix n (arcSetToFilling n A.1) := by
-  refine ⟨(YoungDiagram.isFerrersFilling_iff).mpr ⟨arcSetToFilling_le_one n A.1, ?_, ?_⟩, ?_, ?_⟩
+    IsStaircaseZeroOneArcMatrix n (arcSetToFilling n A.val) := by
+  refine ⟨(YoungDiagram.isFerrersFilling_iff).mpr ⟨arcSetToFilling_le_one n A.val, ?_, ?_⟩, ?_, ?_⟩
   · intro x y h
     obtain ⟨hxy, -⟩ := arcSetToFilling_eq_one_iff.mp h
     exact YoungDiagram.mem_staircase.mpr (by omega)
@@ -387,42 +392,42 @@ private lemma arcSetToFilling_isStaircaseMatrix (n : ℕ)
     rintro ⟨hxy, -⟩
     exact hnot (YoungDiagram.mem_staircase.mpr (by omega))
   · intro x
-    refine sum_range_le_one_of_pairwise_eq (arcSetToFilling_le_one n A.1 x)
+    refine sum_range_le_one_of_pairwise_eq (arcSetToFilling_le_one n A.val x)
       fun y₁ hy₁ y₂ hy₂ h1 h2 ↦ ?_
     obtain ⟨hx1, ha1⟩ := arcSetToFilling_eq_one_iff.mp h1
     obtain ⟨hx2, ha2⟩ := arcSetToFilling_eq_one_iff.mp h2
-    have hjeq := A.2.right_unique ha1 ha2
+    have hjeq := A.property.right_unique ha1 ha2
     have hval := congrArg Fin.val hjeq
     dsimp only at hval
     omega
   · intro y
-    refine sum_range_le_one_of_pairwise_eq (fun x ↦ arcSetToFilling_le_one n A.1 x y)
+    refine sum_range_le_one_of_pairwise_eq (fun x ↦ arcSetToFilling_le_one n A.val x y)
       fun x₁ hx₁ x₂ hx₂ h1 h2 ↦ ?_
     obtain ⟨hx1, ha1⟩ := arcSetToFilling_eq_one_iff.mp h1
     obtain ⟨hx2, ha2⟩ := arcSetToFilling_eq_one_iff.mp h2
-    have hieq := A.2.left_unique ha1 ha2
+    have hieq := A.property.left_unique ha1 ha2
     exact congrArg Fin.val hieq
 
 private lemma fillingToArcSet_isArcSet (n : ℕ)
     (M : {M : ℕ → ℕ → ℕ // IsStaircaseZeroOneArcMatrix n M}) :
-    IsArcSet (Finset.univ : Finset (Fin (n + 1))) (fillingToArcSet n M.1) := by
+    IsArcSet (Finset.univ : Finset (Fin (n + 1))) (fillingToArcSet n M.val) := by
   refine (isArcSet_iff _ _).mpr ⟨fun p hp ↦ ?_, fun i j₁ j₂ h₁ h₂ ↦ ?_, fun i₁ i₂ j h₁ h₂ ↦ ?_⟩
   · exact ⟨Finset.mem_univ _, Finset.mem_univ _, (mem_fillingToArcSet.mp hp).1⟩
   · obtain ⟨hij₁, hm₁⟩ := mem_fillingToArcSet.mp h₁
     obtain ⟨hij₂, hm₂⟩ := mem_fillingToArcSet.mp h₂
-    have hj₁_lt : j₁.1 ≤ n := Nat.lt_succ_iff.mp j₁.isLt
-    have hj₂_lt : j₂.1 ≤ n := Nat.lt_succ_iff.mp j₂.isLt
-    have hlt₁ : i.1 < j₁.1 := hij₁
-    have hlt₂ : i.1 < j₂.1 := hij₂
-    have hy := eq_of_sum_range_le_one (M.2.2.1 i.1) (i₁ := n - j₁.1) (i₂ := n - j₂.1)
+    have hj₁_lt : j₁.val ≤ n := Nat.lt_succ_iff.mp j₁.isLt
+    have hj₂_lt : j₂.val ≤ n := Nat.lt_succ_iff.mp j₂.isLt
+    have hlt₁ : i.val < j₁.val := hij₁
+    have hlt₂ : i.val < j₂.val := hij₂
+    have hy := eq_of_sum_range_le_one (M.property.2.1 i.val) (i₁ := n - j₁.val) (i₂ := n - j₂.val)
       (by omega) (by omega) hm₁ hm₂
     exact Fin.ext (by omega)
   · obtain ⟨hi₁j, hm₁⟩ := mem_fillingToArcSet.mp h₁
     obtain ⟨hi₂j, hm₂⟩ := mem_fillingToArcSet.mp h₂
-    have hj_lt : j.1 ≤ n := Nat.lt_succ_iff.mp j.isLt
-    have hlt₁ : i₁.1 < j.1 := hi₁j
-    have hlt₂ : i₂.1 < j.1 := hi₂j
-    have hx := eq_of_sum_range_le_one (M.2.2.2 (n - j.1)) (i₁ := i₁.1) (i₂ := i₂.1)
+    have hj_lt : j.val ≤ n := Nat.lt_succ_iff.mp j.isLt
+    have hlt₁ : i₁.val < j.val := hi₁j
+    have hlt₂ : i₂.val < j.val := hi₂j
+    have hx := eq_of_sum_range_le_one (M.property.2.2 (n - j.val)) (i₁ := i₁.val) (i₂ := i₂.val)
       (by omega) (by omega) hm₁ hm₂
     exact Fin.ext hx
 
@@ -430,46 +435,46 @@ private noncomputable def arcSetMatrixEquiv (n : ℕ) :
     {A : Finset (Fin (n + 1) × Fin (n + 1)) //
         IsArcSet (Finset.univ : Finset (Fin (n + 1))) A} ≃
       {M : ℕ → ℕ → ℕ // IsStaircaseZeroOneArcMatrix n M} where
-  toFun A := ⟨arcSetToFilling n A.1, arcSetToFilling_isStaircaseMatrix n A⟩
-  invFun M := ⟨fillingToArcSet n M.1, fillingToArcSet_isArcSet n M⟩
+  toFun A := ⟨arcSetToFilling n A.val, arcSetToFilling_isStaircaseMatrix n A⟩
+  invFun M := ⟨fillingToArcSet n M.val, fillingToArcSet_isArcSet n M⟩
   left_inv A := by
     apply Subtype.ext
     ext ⟨i, j⟩
     rw [mem_fillingToArcSet, arcSetToFilling_eq_one_iff]
     constructor
     · rintro ⟨hij, hx, ha⟩
-      have hj_le : j.1 ≤ n := Nat.lt_succ_iff.mp j.isLt
-      have hij' : i.1 < j.1 := hij
-      have h_eq : (⟨i.1, by omega⟩, ⟨n - (n - j.1), by omega⟩) = (i, j) := by
+      have hj_le : j.val ≤ n := Nat.lt_succ_iff.mp j.isLt
+      have hij' : i.val < j.val := hij
+      have h_eq : (⟨i.val, by omega⟩, ⟨n - (n - j.val), by omega⟩) = (i, j) := by
         exact Prod.ext (Fin.ext rfl) (Fin.ext (by dsimp only; omega))
       rwa [← h_eq]
     · intro hijA
-      have hij : i < j := A.2.lt hijA
-      have hj_le : j.1 ≤ n := Nat.lt_succ_iff.mp j.isLt
-      have hij' : i.1 < j.1 := hij
+      have hij : i < j := A.property.lt hijA
+      have hj_le : j.val ≤ n := Nat.lt_succ_iff.mp j.isLt
+      have hij' : i.val < j.val := hij
       dsimp only
       refine ⟨hij, by omega, ?_⟩
-      have h_eq : (⟨i.1, by omega⟩, ⟨n - (n - j.1), by omega⟩) = (i, j) := by
+      have h_eq : (⟨i.val, by omega⟩, ⟨n - (n - j.val), by omega⟩) = (i, j) := by
         exact Prod.ext (Fin.ext rfl) (Fin.ext (by dsimp only; omega))
       rwa [h_eq]
   right_inv M := by
     apply Subtype.ext
     funext x y
-    change arcSetToFilling n (fillingToArcSet n M.1) x y = M.1 x y
-    have hM := M.2.1
-    by_cases h1 : M.1 x y = 1
+    change arcSetToFilling n (fillingToArcSet n M.val) x y = M.val x y
+    have hM := M.property.1
+    by_cases h1 : M.val x y = 1
     · have hmem := YoungDiagram.mem_staircase.mp (hM.mem_of_eq_one h1)
       have hlt : (⟨x, by omega⟩ : Fin (n + 1)) < ⟨n - y, by omega⟩ := by
         change x < n - y; omega
       have hsub : n - (n - y) = y := by omega
-      have ha : arcSetToFilling n (fillingToArcSet n M.1) x y = 1 := by
+      have ha : arcSetToFilling n (fillingToArcSet n M.val) x y = 1 := by
         rw [arcSetToFilling_eq_one_iff]
         refine ⟨by omega, mem_fillingToArcSet.mpr ⟨hlt, ?_⟩⟩
         dsimp only
         rwa [hsub]
       rw [h1, ha]
-    · have h0 : M.1 x y = 0 := by have := hM.le_one x y; omega
-      have ha : arcSetToFilling n (fillingToArcSet n M.1) x y = 0 := by
+    · have h0 : M.val x y = 0 := by have := hM.le_one x y; omega
+      have ha : arcSetToFilling n (fillingToArcSet n M.val) x y = 0 := by
         rw [arcSetToFilling_eq_zero_iff]
         rintro ⟨hxy, ha⟩
         have hm := (mem_fillingToArcSet.mp (ha hxy)).2
@@ -500,38 +505,38 @@ private lemma uncastBoundaryIdx_castBoundaryIdx (n : ℕ) (t : Fin (2 * n + 1)) 
 private lemma matrix_to_vacillating_spec (n : ℕ)
     (M : {M : ℕ → ℕ → ℕ // IsStaircaseZeroOneArcMatrix n M}) :
     YoungDiagram.IsVacillatingSeq n
-      (fun t ↦ YoungDiagram.ferrersGrowthBoundary (YoungDiagram.staircase n) M.1
+      (fun t ↦ YoungDiagram.ferrersGrowthBoundary (YoungDiagram.staircase n) M.val
         (castBoundaryIdx n t)) := by
-  have hM := M.2.1
-  have hcol := M.2.2.1
-  have hrow := M.2.2.2
+  have hM := M.property.1
+  have hcol := M.property.2.1
+  have hrow := M.property.2.2
   refine (YoungDiagram.isVacillatingSeq_iff n _).mpr ⟨?_, ?_, fun k ↦ ⟨?_, ?_⟩⟩
   · have h0 : castBoundaryIdx n 0 = 0 := Fin.ext rfl
     rw [h0]
-    exact YoungDiagram.ferrersGrowthBoundary_zero (YoungDiagram.staircase n) M.1
+    exact YoungDiagram.ferrersGrowthBoundary_zero (YoungDiagram.staircase n) M.val
   · have hl : castBoundaryIdx n (Fin.last (2 * n)) =
         Fin.last (YoungDiagram.ferrersWord (YoungDiagram.staircase n)).length := by
       ext
       simp only [castBoundaryIdx, Fin.val_cast, Fin.val_last,
         YoungDiagram.length_ferrersWord_staircase]
     rw [hl]
-    exact YoungDiagram.ferrersGrowthBoundary_last (YoungDiagram.staircase n) M.1
+    exact YoungDiagram.ferrersGrowthBoundary_last (YoungDiagram.staircase n) M.val
   · let i : Fin (YoungDiagram.ferrersWord (YoungDiagram.staircase n)).length :=
-      ⟨2 * k.1, by rw [YoungDiagram.length_ferrersWord_staircase]; omega⟩
+      ⟨2 * k.val, by rw [YoungDiagram.length_ferrersWord_staircase]; omega⟩
     have hi : (YoungDiagram.ferrersWord (YoungDiagram.staircase n))[i] = .right :=
-      YoungDiagram.ferrersWord_staircase_even n k.1 k.isLt
-    have hcorner : ((YoungDiagram.ferrersBoundaryCorners (YoungDiagram.staircase n))[i.1]'(
+      YoungDiagram.ferrersWord_staircase_even n k.val k.isLt
+    have hcorner : ((YoungDiagram.ferrersBoundaryCorners (YoungDiagram.staircase n))[i.val]'(
         Nat.lt_succ_of_lt i.isLt |>.trans_eq
           (by rw [YoungDiagram.length_ferrersBoundaryCorners,
-            YoungDiagram.length_ferrersWord]))).1 = k.1 := by
+            YoungDiagram.length_ferrersWord]))).1 = k.val := by
       dsimp only [i]
-      rw [YoungDiagram.ferrersBoundaryCorners_staircase_even n k.1 k.isLt.le]
-    have hsum_eq : ∑ y' ∈ Finset.range ((YoungDiagram.staircase n).colLen k.1), M.1 k.1 y' =
-        ∑ y' ∈ Finset.range (n - k.1), M.1 k.1 y' := by
+      rw [YoungDiagram.ferrersBoundaryCorners_staircase_even n k.val k.isLt.le]
+    have hsum_eq : ∑ y' ∈ Finset.range ((YoungDiagram.staircase n).colLen k.val), M.val k.val y' =
+        ∑ y' ∈ Finset.range (n - k.val), M.val k.val y' := by
       rw [YoungDiagram.colLen_staircase_eq]
-    have hbound := hcol k.1
-    have hcast0 : castBoundaryIdx n ⟨2 * k.1, by omega⟩ = i.castSucc := Fin.ext rfl
-    have hcast1 : castBoundaryIdx n ⟨2 * k.1 + 1, by omega⟩ = i.succ := Fin.ext rfl
+    have hbound := hcol k.val
+    have hcast0 : castBoundaryIdx n ⟨2 * k.val, by omega⟩ = i.castSucc := Fin.ext rfl
+    have hcast1 : castBoundaryIdx n ⟨2 * k.val + 1, by omega⟩ = i.succ := Fin.ext rfl
     rw [hcast0, hcast1]
     rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hbound with h0 | h1
     · have heq := (YoungDiagram.ferrersGrowthBoundary_succ_eq_castSucc_of_right_iff
@@ -542,25 +547,25 @@ private lemma matrix_to_vacillating_spec (n : ℕ)
         hM.le_one hi).mpr (by rw [hcorner, hsum_eq]; exact h1)
       exact YoungDiagram.isAddAtMostOne_iff_eq_or_isSingleSquareAdd.mpr (Or.inr hsingle)
   · let i : Fin (YoungDiagram.ferrersWord (YoungDiagram.staircase n)).length :=
-      ⟨2 * k.1 + 1, by rw [YoungDiagram.length_ferrersWord_staircase]; omega⟩
+      ⟨2 * k.val + 1, by rw [YoungDiagram.length_ferrersWord_staircase]; omega⟩
     have hi : (YoungDiagram.ferrersWord (YoungDiagram.staircase n))[i] = .down :=
-      YoungDiagram.ferrersWord_staircase_odd n k.1 k.isLt
-    have hcorner : ((YoungDiagram.ferrersBoundaryCorners (YoungDiagram.staircase n))[i.1]'(
+      YoungDiagram.ferrersWord_staircase_odd n k.val k.isLt
+    have hcorner : ((YoungDiagram.ferrersBoundaryCorners (YoungDiagram.staircase n))[i.val]'(
         Nat.lt_succ_of_lt i.isLt |>.trans_eq
           (by rw [YoungDiagram.length_ferrersBoundaryCorners,
-            YoungDiagram.length_ferrersWord]))).2 - 1 = n - (k.1 + 1) := by
+            YoungDiagram.length_ferrersWord]))).2 - 1 = n - (k.val + 1) := by
       dsimp only [i]
-      rw [YoungDiagram.ferrersBoundaryCorners_staircase_odd n k.1 k.isLt]
+      rw [YoungDiagram.ferrersBoundaryCorners_staircase_odd n k.val k.isLt]
       dsimp only
       omega
     have hsum_eq :
-        ∑ x' ∈ Finset.range ((YoungDiagram.staircase n).rowLen (n - (k.1 + 1))),
-          M.1 x' (n - (k.1 + 1)) =
-        ∑ x' ∈ Finset.range (n - (n - (k.1 + 1))), M.1 x' (n - (k.1 + 1)) := by
+        ∑ x' ∈ Finset.range ((YoungDiagram.staircase n).rowLen (n - (k.val + 1))),
+          M.val x' (n - (k.val + 1)) =
+        ∑ x' ∈ Finset.range (n - (n - (k.val + 1))), M.val x' (n - (k.val + 1)) := by
       rw [YoungDiagram.rowLen_staircase_eq]
-    have hbound := hrow (n - (k.1 + 1))
-    have hcast1 : castBoundaryIdx n ⟨2 * k.1 + 1, by omega⟩ = i.castSucc := Fin.ext rfl
-    have hcast2 : castBoundaryIdx n ⟨2 * k.1 + 2, by omega⟩ = i.succ := Fin.ext rfl
+    have hbound := hrow (n - (k.val + 1))
+    have hcast1 : castBoundaryIdx n ⟨2 * k.val + 1, by omega⟩ = i.castSucc := Fin.ext rfl
+    have hcast2 : castBoundaryIdx n ⟨2 * k.val + 2, by omega⟩ = i.succ := Fin.ext rfl
     rw [hcast1, hcast2]
     rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hbound with h0 | h1
     · have heq := (YoungDiagram.ferrersGrowthBoundary_succ_eq_castSucc_of_down_iff
@@ -573,11 +578,11 @@ private lemma matrix_to_vacillating_spec (n : ℕ)
 
 private lemma vacillating_to_ferrersGrowthSeq (n : ℕ) (V : YoungDiagram.VacillatingSeq n) :
     YoungDiagram.IsFerrersGrowthSeq (YoungDiagram.ferrersWord (YoungDiagram.staircase n))
-      (fun i ↦ V.1 (uncastBoundaryIdx n i)) := by
+      (fun i ↦ V.val (uncastBoundaryIdx n i)) := by
   refine YoungDiagram.isFerrersGrowthSeq_iff.mpr ⟨?_, ?_, fun i ↦ ?_⟩
   · have h0 : uncastBoundaryIdx n 0 = 0 := Fin.ext rfl
     rw [h0]
-    exact V.2.1
+    exact V.property.1
   · have hl : uncastBoundaryIdx n
         (Fin.last (YoungDiagram.ferrersWord (YoungDiagram.staircase n)).length) =
         Fin.last (2 * n) := by
@@ -585,27 +590,27 @@ private lemma vacillating_to_ferrersGrowthSeq (n : ℕ) (V : YoungDiagram.Vacill
       simp only [uncastBoundaryIdx, Fin.val_cast, Fin.val_last,
         YoungDiagram.length_ferrersWord_staircase]
     rw [hl]
-    exact V.2.2.1
-  · have hi_lt : i.1 < 2 * n := i.isLt.trans_eq (YoungDiagram.length_ferrersWord_staircase n)
-    obtain ⟨k, hk | hk⟩ := Nat.even_or_odd' i.1
+    exact V.property.2.1
+  · have hi_lt : i.val < 2 * n := i.isLt.trans_eq (YoungDiagram.length_ferrersWord_staircase n)
+    obtain ⟨k, hk | hk⟩ := Nat.even_or_odd' i.val
     · have hkn : k < n := by omega
       have hstep : (YoungDiagram.ferrersWord (YoungDiagram.staircase n))[i] = .right := by
-        change (YoungDiagram.ferrersWord (YoungDiagram.staircase n))[i.1] = .right
+        change (YoungDiagram.ferrersWord (YoungDiagram.staircase n))[i.val] = .right
         convert YoungDiagram.ferrersWord_staircase_even n k hkn using 2
-      have hvac := (V.2.2.2 ⟨k, hkn⟩).1.interlacedBy
+      have hvac := (V.property.2.2 ⟨k, hkn⟩).1.interlacedBy
       have h0 : uncastBoundaryIdx n i.castSucc = ⟨2 * k, by omega⟩ := Fin.ext hk
       have h1 : uncastBoundaryIdx n i.succ = ⟨2 * k + 1, by omega⟩ := by
-        ext; change i.1 + 1 = 2 * k + 1; omega
+        ext; change i.val + 1 = 2 * k + 1; omega
       rw [hstep, h0, h1]
       exact hvac
     · have hkn : k < n := by omega
       have hstep : (YoungDiagram.ferrersWord (YoungDiagram.staircase n))[i] = .down := by
-        change (YoungDiagram.ferrersWord (YoungDiagram.staircase n))[i.1] = .down
+        change (YoungDiagram.ferrersWord (YoungDiagram.staircase n))[i.val] = .down
         convert YoungDiagram.ferrersWord_staircase_odd n k hkn using 2
-      have hvac := (V.2.2.2 ⟨k, hkn⟩).2.isVerticalStrip
+      have hvac := (V.property.2.2 ⟨k, hkn⟩).2.isVerticalStrip
       have h0 : uncastBoundaryIdx n i.castSucc = ⟨2 * k + 1, by omega⟩ := Fin.ext hk
       have h1 : uncastBoundaryIdx n i.succ = ⟨2 * k + 2, by omega⟩ := by
-        ext; change i.1 + 1 = 2 * k + 2; omega
+        ext; change i.val + 1 = 2 * k + 2; omega
       rw [hstep, h0, h1]
       exact hvac
 
@@ -613,12 +618,12 @@ private lemma vacillating_inverse_isStaircaseMatrix (n : ℕ) (V : YoungDiagram.
     let F := YoungDiagram.staircase n
     let lam : {l : Fin ((YoungDiagram.ferrersWord F).length + 1) → YoungDiagram //
         YoungDiagram.IsFerrersGrowthSeq (YoungDiagram.ferrersWord F) l} :=
-      ⟨fun i ↦ V.1 (uncastBoundaryIdx n i), vacillating_to_ferrersGrowthSeq n V⟩
-    IsStaircaseZeroOneArcMatrix n ((YoungDiagram.ferrersGrowthEquiv F).symm lam).1 := by
+      ⟨fun i ↦ V.val (uncastBoundaryIdx n i), vacillating_to_ferrersGrowthSeq n V⟩
+    IsStaircaseZeroOneArcMatrix n ((YoungDiagram.ferrersGrowthEquiv F).symm lam).val := by
   intro F lam
   let M_sub := (YoungDiagram.ferrersGrowthEquiv F).symm lam
-  have hM : F.IsFerrersFilling M_sub.1 := M_sub.2
-  have hbound : YoungDiagram.ferrersGrowthBoundary F M_sub.1 = lam.1 :=
+  have hM : F.IsFerrersFilling M_sub.val := M_sub.property
+  have hbound : YoungDiagram.ferrersGrowthBoundary F M_sub.val = lam.val :=
     YoungDiagram.ferrersGrowthBoundary_symm_ferrersGrowthEquiv F lam
   refine ⟨hM, fun x ↦ ?_, fun y ↦ ?_⟩
   · by_cases hx : x < n
@@ -627,14 +632,14 @@ private lemma vacillating_inverse_isStaircaseMatrix (n : ℕ) (V : YoungDiagram.
       have hstep : (YoungDiagram.ferrersWord F)[i] = .right :=
         YoungDiagram.ferrersWord_staircase_even n x hx
       have hvac : YoungDiagram.IsAddAtMostOne
-          (YoungDiagram.ferrersGrowthBoundary F M_sub.1 i.castSucc)
-          (YoungDiagram.ferrersGrowthBoundary F M_sub.1 i.succ) := by
+          (YoungDiagram.ferrersGrowthBoundary F M_sub.val i.castSucc)
+          (YoungDiagram.ferrersGrowthBoundary F M_sub.val i.succ) := by
         rw [hbound]
         have h0 : uncastBoundaryIdx n i.castSucc = ⟨2 * x, by omega⟩ := Fin.ext rfl
         have h1 : uncastBoundaryIdx n i.succ = ⟨2 * x + 1, by omega⟩ := Fin.ext rfl
         dsimp only [lam]
         rw [h0, h1]
-        exact (V.2.2.2 ⟨x, hx⟩).1
+        exact (V.property.2.2 ⟨x, hx⟩).1
       rcases YoungDiagram.isAddAtMostOne_iff_eq_or_isSingleSquareAdd.mp hvac with heq | hs
       · have hs0 := (YoungDiagram.ferrersGrowthBoundary_succ_eq_castSucc_of_right_iff
           hM.le_one hstep).mp heq
@@ -661,14 +666,15 @@ private lemma vacillating_inverse_isStaircaseMatrix (n : ℕ) (V : YoungDiagram.
         ⟨2 * k + 1, by rw [YoungDiagram.length_ferrersWord_staircase]; omega⟩
       have hstep : (YoungDiagram.ferrersWord F)[i] = .down :=
         YoungDiagram.ferrersWord_staircase_odd n k hkn
-      have hvac : YoungDiagram.IsAddAtMostOne (YoungDiagram.ferrersGrowthBoundary F M_sub.1 i.succ)
-          (YoungDiagram.ferrersGrowthBoundary F M_sub.1 i.castSucc) := by
+      have hvac : YoungDiagram.IsAddAtMostOne
+          (YoungDiagram.ferrersGrowthBoundary F M_sub.val i.succ)
+          (YoungDiagram.ferrersGrowthBoundary F M_sub.val i.castSucc) := by
         rw [hbound]
         have h0 : uncastBoundaryIdx n i.castSucc = ⟨2 * k + 1, by omega⟩ := Fin.ext rfl
         have h1 : uncastBoundaryIdx n i.succ = ⟨2 * k + 2, by omega⟩ := Fin.ext rfl
         dsimp only [lam]
         rw [h0, h1]
-        exact (V.2.2.2 ⟨k, hkn⟩).2
+        exact (V.property.2.2 ⟨k, hkn⟩).2
       rcases YoungDiagram.isAddAtMostOne_iff_eq_or_isSingleSquareAdd.mp hvac with heq | hs
       · have hs0 := (YoungDiagram.ferrersGrowthBoundary_succ_eq_castSucc_of_down_iff
           hM.le_one hstep).mp heq.symm
@@ -694,25 +700,26 @@ private lemma vacillating_inverse_isStaircaseMatrix (n : ℕ) (V : YoungDiagram.
 private noncomputable def staircaseMatrixVacillatingEquiv (n : ℕ) :
     {M : ℕ → ℕ → ℕ // IsStaircaseZeroOneArcMatrix n M} ≃ YoungDiagram.VacillatingSeq n where
   toFun M :=
-    ⟨fun t ↦ YoungDiagram.ferrersGrowthBoundary (YoungDiagram.staircase n) M.1
+    ⟨fun t ↦ YoungDiagram.ferrersGrowthBoundary (YoungDiagram.staircase n) M.val
         (castBoundaryIdx n t),
       matrix_to_vacillating_spec n M⟩
   invFun V :=
     let lam : {l : Fin ((YoungDiagram.ferrersWord (YoungDiagram.staircase n)).length + 1) →
         YoungDiagram //
         YoungDiagram.IsFerrersGrowthSeq (YoungDiagram.ferrersWord (YoungDiagram.staircase n)) l} :=
-      ⟨fun i ↦ V.1 (uncastBoundaryIdx n i), vacillating_to_ferrersGrowthSeq n V⟩
-    ⟨((YoungDiagram.ferrersGrowthEquiv (YoungDiagram.staircase n)).symm lam).1,
+      ⟨fun i ↦ V.val (uncastBoundaryIdx n i), vacillating_to_ferrersGrowthSeq n V⟩
+    ⟨((YoungDiagram.ferrersGrowthEquiv (YoungDiagram.staircase n)).symm lam).val,
       vacillating_inverse_isStaircaseMatrix n V⟩
   left_inv M := by
     apply Subtype.ext
     let F := YoungDiagram.staircase n
-    let M_sub : {m : ℕ → ℕ → ℕ // F.IsFerrersFilling m} := ⟨M.1, M.2.1⟩
+    let M_sub : {m : ℕ → ℕ → ℕ // F.IsFerrersFilling m} := ⟨M.val, M.property.1⟩
     let lam : {l : Fin ((YoungDiagram.ferrersWord F).length + 1) → YoungDiagram //
         YoungDiagram.IsFerrersGrowthSeq (YoungDiagram.ferrersWord F) l} :=
-      ⟨fun i ↦ YoungDiagram.ferrersGrowthBoundary F M.1 (castBoundaryIdx n (uncastBoundaryIdx n i)),
+      ⟨fun i ↦ YoungDiagram.ferrersGrowthBoundary F M.val (castBoundaryIdx n
+          (uncastBoundaryIdx n i)),
         vacillating_to_ferrersGrowthSeq n
-          ⟨fun t ↦ YoungDiagram.ferrersGrowthBoundary F M.1 (castBoundaryIdx n t),
+          ⟨fun t ↦ YoungDiagram.ferrersGrowthBoundary F M.val (castBoundaryIdx n t),
             matrix_to_vacillating_spec n M⟩⟩
     have hlam_eq : YoungDiagram.ferrersGrowthEquiv F M_sub = lam := by
       apply Subtype.ext
@@ -720,7 +727,7 @@ private noncomputable def staircaseMatrixVacillatingEquiv (n : ℕ) :
       dsimp only [lam]
       rw [YoungDiagram.ferrersGrowthEquiv_apply_coe, castBoundaryIdx_uncastBoundaryIdx]
     have hinv := (YoungDiagram.ferrersGrowthEquiv F).left_inv M_sub
-    change ((YoungDiagram.ferrersGrowthEquiv F).symm lam).1 = M.1
+    change ((YoungDiagram.ferrersGrowthEquiv F).symm lam).val = M.val
     rw [← hlam_eq]
     exact congrArg Subtype.val hinv
   right_inv V := by
@@ -729,7 +736,7 @@ private noncomputable def staircaseMatrixVacillatingEquiv (n : ℕ) :
     let F := YoungDiagram.staircase n
     let lam : {l : Fin ((YoungDiagram.ferrersWord F).length + 1) → YoungDiagram //
         YoungDiagram.IsFerrersGrowthSeq (YoungDiagram.ferrersWord F) l} :=
-      ⟨fun i ↦ V.1 (uncastBoundaryIdx n i), vacillating_to_ferrersGrowthSeq n V⟩
+      ⟨fun i ↦ V.val (uncastBoundaryIdx n i), vacillating_to_ferrersGrowthSeq n V⟩
     have hbound := YoungDiagram.ferrersGrowthBoundary_symm_ferrersGrowthEquiv F lam
     have hval := congrFun hbound (castBoundaryIdx n t)
     dsimp only [lam] at hval
@@ -748,7 +755,7 @@ noncomputable def equivVacillating (n : ℕ) :
 
 private lemma equivVacillating_apply_coe (n : ℕ)
     (P : Finpartition (Finset.univ : Finset (Fin (n + 1)))) (t : Fin (2 * n + 1)) :
-    (equivVacillating n P).1 t =
+    (equivVacillating n P).val t =
       YoungDiagram.ferrersGrowthBoundary (YoungDiagram.staircase n) (arcSetToFilling n P.arcs)
         (castBoundaryIdx n t) := by
   dsimp [equivVacillating, staircaseMatrixVacillatingEquiv, arcSetMatrixEquiv]
@@ -773,7 +780,7 @@ theorem equivVacillating_bot (n : ℕ) :
   have hM_le : ∀ x y, M x y ≤ 1 := fun x y ↦ by rw [hM0]; omega
   suffices h : ∀ k : ℕ, ∀ hk : k ≤ (YoungDiagram.ferrersWord (YoungDiagram.staircase n)).length,
       YoungDiagram.ferrersGrowthBoundary (YoungDiagram.staircase n) M ⟨k, by omega⟩ = ⊥ by
-    exact h (castBoundaryIdx n t).1 (Nat.le_of_lt_succ (castBoundaryIdx n t).isLt)
+    exact h (castBoundaryIdx n t).val (Nat.le_of_lt_succ (castBoundaryIdx n t).isLt)
   intro k
   induction k with
   | zero =>
@@ -803,7 +810,7 @@ theorem equivVacillating_one_top_ne_empty :
     equivVacillating 1 (⊤ : Finpartition (Finset.univ : Finset (Fin 2))) ≠
       YoungDiagram.emptyVacillatingSeq 1 := by
   intro heq
-  have h1 := congrArg (fun V : YoungDiagram.VacillatingSeq 1 ↦ (V.1 1).card) heq
+  have h1 := congrArg (fun V : YoungDiagram.VacillatingSeq 1 ↦ (V.val 1).card) heq
   rw [equivVacillating_apply_coe, YoungDiagram.emptyVacillatingSeq_apply_coe] at h1
   let M := arcSetToFilling 1 (⊤ : Finpartition (Finset.univ : Finset (Fin 2))).arcs
   have hM_le : ∀ x y, M x y ≤ 1 := arcSetToFilling_le_one 1 _
@@ -818,7 +825,7 @@ theorem equivVacillating_one_top_ne_empty :
   have hstep : (YoungDiagram.ferrersWord (YoungDiagram.staircase 1))[i] = .right :=
     YoungDiagram.ferrersWord_staircase_even 1 0 Nat.zero_lt_one
   have hc := YoungDiagram.card_ferrersGrowthBoundary_succ_of_right hM_le hstep
-  have hcorner : ((YoungDiagram.ferrersBoundaryCorners (YoungDiagram.staircase 1))[i.1]'(
+  have hcorner : ((YoungDiagram.ferrersBoundaryCorners (YoungDiagram.staircase 1))[i.val]'(
       Nat.lt_succ_of_lt i.isLt |>.trans_eq
         (by rw [YoungDiagram.length_ferrersBoundaryCorners,
           YoungDiagram.length_ferrersWord]))).1 = 0 := by
@@ -843,43 +850,43 @@ section CrossingNestingCharacterization
 private lemma fin_strictMono_of_lt_succ {k : ℕ} {α : Type*} [Preorder α] {f : Fin k → α}
     (h : ∀ r (hr : r + 1 < k), f ⟨r, by omega⟩ < f ⟨r + 1, hr⟩) : StrictMono f := by
   intro a b hab
-  obtain ⟨d, hd⟩ : ∃ d, b.1 = a.1 + (d + 1) := ⟨b.1 - a.1 - 1, by omega⟩
+  obtain ⟨d, hd⟩ : ∃ d, b.val = a.val + (d + 1) := ⟨b.val - a.val - 1, by omega⟩
   induction d generalizing a b with
   | zero =>
-    have hb : b = ⟨a.1 + 1, by omega⟩ := Fin.ext (by omega)
-    have ha : a = ⟨a.1, a.isLt⟩ := rfl
+    have hb : b = ⟨a.val + 1, by omega⟩ := Fin.ext (by omega)
+    have ha : a = ⟨a.val, a.isLt⟩ := rfl
     rw [ha, hb]
-    exact h a.1 (by omega)
+    exact h a.val (by omega)
   | succ d ih =>
-    let m : Fin k := ⟨a.1 + (d + 1), by omega⟩
-    have hm_lt : a < m := by change a.1 < a.1 + (d + 1); omega
-    have hmb : m.1 + 1 < k := by change a.1 + (d + 1) + 1 < k; omega
-    have hb : b = ⟨m.1 + 1, hmb⟩ := Fin.ext (by change b.1 = a.1 + (d + 1) + 1; omega)
-    exact (ih hm_lt rfl).trans (hb ▸ h m.1 hmb)
+    let m : Fin k := ⟨a.val + (d + 1), by omega⟩
+    have hm_lt : a < m := by change a.val < a.val + (d + 1); omega
+    have hmb : m.val + 1 < k := by change a.val + (d + 1) + 1 < k; omega
+    have hb : b = ⟨m.val + 1, hmb⟩ := Fin.ext (by change b.val = a.val + (d + 1) + 1; omega)
+    exact (ih hm_lt rfl).trans (hb ▸ h m.val hmb)
 
 private lemma fin_strictAnti_of_succ_lt {k : ℕ} {α : Type*} [Preorder α] {f : Fin k → α}
     (h : ∀ r (hr : r + 1 < k), f ⟨r + 1, hr⟩ < f ⟨r, by omega⟩) : StrictAnti f := by
   intro a b hab
-  obtain ⟨d, hd⟩ : ∃ d, b.1 = a.1 + (d + 1) := ⟨b.1 - a.1 - 1, by omega⟩
+  obtain ⟨d, hd⟩ : ∃ d, b.val = a.val + (d + 1) := ⟨b.val - a.val - 1, by omega⟩
   induction d generalizing a b with
   | zero =>
-    have hb : b = ⟨a.1 + 1, by omega⟩ := Fin.ext (by omega)
-    have ha : a = ⟨a.1, a.isLt⟩ := rfl
+    have hb : b = ⟨a.val + 1, by omega⟩ := Fin.ext (by omega)
+    have ha : a = ⟨a.val, a.isLt⟩ := rfl
     rw [ha, hb]
-    exact h a.1 (by omega)
+    exact h a.val (by omega)
   | succ d ih =>
-    let m : Fin k := ⟨a.1 + (d + 1), by omega⟩
-    have hm_lt : a < m := by change a.1 < a.1 + (d + 1); omega
-    have hmb : m.1 + 1 < k := by change a.1 + (d + 1) + 1 < k; omega
-    have hb : b = ⟨m.1 + 1, hmb⟩ := Fin.ext (by change b.1 = a.1 + (d + 1) + 1; omega)
-    exact (hb ▸ h m.1 hmb).trans (ih hm_lt rfl)
+    let m : Fin k := ⟨a.val + (d + 1), by omega⟩
+    have hm_lt : a < m := by change a.val < a.val + (d + 1); omega
+    have hmb : m.val + 1 < k := by change a.val + (d + 1) + 1 < k; omega
+    have hb : b = ⟨m.val + 1, hmb⟩ := Fin.ext (by change b.val = a.val + (d + 1) + 1; omega)
+    exact (hb ▸ h m.val hmb).trans (ih hm_lt rfl)
 
 /-- A set partition `P` of `Fin (n + 1)` has a `k`-nesting if and only if some Young diagram in its
 vacillating sequence `equivVacillating n P` has first-row length at least `k`. -/
 theorem hasKNesting_iff_exists_le_rowLen_equivVacillating {n : ℕ}
     (P : Finpartition (Finset.univ : Finset (Fin (n + 1)))) (k : ℕ) :
     P.HasKNesting k ↔
-      ∃ t : Fin (2 * n + 1), k ≤ ((equivVacillating n P).1 t).rowLen 0 := by
+      ∃ t : Fin (2 * n + 1), k ≤ ((equivVacillating n P).val t).rowLen 0 := by
   let M := arcSetToFilling n P.arcs
   have hM : IsStaircaseZeroOneArcMatrix n M :=
     arcSetToFilling_isStaircaseMatrix n ⟨P.arcs, isArcSet_arcs P⟩
@@ -889,15 +896,15 @@ theorem hasKNesting_iff_exists_le_rowLen_equivVacillating {n : ℕ}
     constructor
     · intro hnest
       obtain ⟨f, g, hf, hg, harc⟩ := (P.hasKNesting_iff k).mp hnest
-      refine ⟨List.ofFn fun r : Fin k ↦ ((f r).1, n - (g r).1), ?_, by simp⟩
+      refine ⟨List.ofFn fun r : Fin k ↦ ((f r).val, n - (g r).val), ?_, by simp⟩
       refine YoungDiagram.isFerrersNEChain_iff.mpr ⟨fun p hp ↦ ?_, ?_⟩
       · obtain ⟨r, rfl⟩ := List.mem_ofFn.mp hp
         have hlt := (harc r).lt
-        have hgj : (g r).1 ≤ n := Nat.lt_succ_iff.mp (g r).isLt
+        have hgj : (g r).val ≤ n := Nat.lt_succ_iff.mp (g r).isLt
         have hmemA : (f r, g r) ∈ P.arcs := mem_arcs.mpr (harc r)
-        have hm1 : M (f r).1 (n - (g r).1) = 1 := by
+        have hm1 : M (f r).val (n - (g r).val) = 1 := by
           refine arcSetToFilling_eq_one_iff.mpr ⟨by omega, ?_⟩
-          have h_eq : (⟨(f r).1, by omega⟩, ⟨n - (n - (g r).1), by omega⟩) = (f r, g r) := by
+          have h_eq : (⟨(f r).val, by omega⟩, ⟨n - (n - (g r).val), by omega⟩) = (f r, g r) := by
             exact Prod.ext (Fin.ext rfl) (Fin.ext (by dsimp only; omega))
           rwa [h_eq]
         exact ⟨YoungDiagram.mem_staircase.mpr (by omega), hm1⟩
@@ -905,9 +912,9 @@ theorem hasKNesting_iff_exists_le_rowLen_equivVacillating {n : ℕ}
         have hr0 : r < k := by simp only [List.length_ofFn] at hr; omega
         have hr1 : r + 1 < k := by simp only [List.length_ofFn] at hr; omega
         simp only [List.getElem_ofFn]
-        have hf_lt : (f ⟨r, hr0⟩).1 < (f ⟨r + 1, hr1⟩).1 := hf (by simp)
-        have hg_lt : (g ⟨r + 1, hr1⟩).1 < (g ⟨r, hr0⟩).1 := hg (by simp)
-        have hgj : (g ⟨r, hr0⟩).1 ≤ n := Nat.lt_succ_iff.mp (g ⟨r, hr0⟩).isLt
+        have hf_lt : (f ⟨r, hr0⟩).val < (f ⟨r + 1, hr1⟩).val := hf (by simp)
+        have hg_lt : (g ⟨r + 1, hr1⟩).val < (g ⟨r, hr0⟩).val := hg (by simp)
+        have hgj : (g ⟨r, hr0⟩).val ≤ n := Nat.lt_succ_iff.mp (g ⟨r, hr0⟩).isLt
         exact ⟨hf_lt.le, by omega⟩
     · rintro ⟨c, hc, hlen⟩
       rw [YoungDiagram.isFerrersNEChain_iff] at hc
@@ -935,10 +942,11 @@ theorem hasKNesting_iff_exists_le_rowLen_equivVacillating {n : ℕ}
         intro r hr
         omega
       have hf_mono : StrictMono fun r : Fin k ↦
-          (⟨(c[r.1]'(r.isLt.trans_eq hlen.symm)).1, hmem_fst r.1 r.isLt⟩ : Fin (n + 1)) :=
+          (⟨(c[r.val]'(r.isLt.trans_eq hlen.symm)).1, hmem_fst r.val r.isLt⟩ : Fin (n + 1)) :=
         fin_strictMono_of_lt_succ fun r hr ↦ (hget_lt r (by omega)).1
       have hg_anti : StrictAnti fun r : Fin k ↦
-          (⟨n - (c[r.1]'(r.isLt.trans_eq hlen.symm)).2, hmem_snd r.1 r.isLt⟩ : Fin (n + 1)) := by
+          (⟨n - (c[r.val]'(r.isLt.trans_eq hlen.symm)).2, hmem_snd r.val r.isLt⟩ : Fin (n +
+              1)) := by
         refine fin_strictAnti_of_succ_lt fun r hr ↦ ?_
         have hlt := (hget_lt r (by omega)).2
         have hm := YoungDiagram.mem_staircase.mp
@@ -946,7 +954,7 @@ theorem hasKNesting_iff_exists_le_rowLen_equivVacillating {n : ℕ}
         change n - c[r + 1].2 < n - c[r].2
         omega
       refine (P.hasKNesting_iff k).mpr ⟨_, _, hf_mono, hg_anti, fun r ↦ ?_⟩
-      have hm := hc.1 (c[r.1]'(r.isLt.trans_eq hlen.symm)) (List.getElem_mem _)
+      have hm := hc.1 (c[r.val]'(r.isLt.trans_eq hlen.symm)) (List.getElem_mem _)
       obtain ⟨hxy, ha⟩ := arcSetToFilling_eq_one_iff.mp hm.2
       exact mem_arcs.mp ha
   rw [hiff, hchain]
@@ -964,7 +972,7 @@ vacillating sequence `equivVacillating n P` has first-column height at least `k`
 theorem hasKCrossing_iff_exists_le_colLen_equivVacillating {n : ℕ}
     (P : Finpartition (Finset.univ : Finset (Fin (n + 1)))) (k : ℕ) :
     P.HasKCrossing k ↔
-      ∃ t : Fin (2 * n + 1), k ≤ ((equivVacillating n P).1 t).colLen 0 := by
+      ∃ t : Fin (2 * n + 1), k ≤ ((equivVacillating n P).val t).colLen 0 := by
   let M := arcSetToFilling n P.arcs
   have hM : IsStaircaseZeroOneArcMatrix n M :=
     arcSetToFilling_isStaircaseMatrix n ⟨P.arcs, isArcSet_arcs P⟩
@@ -975,15 +983,15 @@ theorem hasKCrossing_iff_exists_le_colLen_equivVacillating {n : ℕ}
     constructor
     · intro hcross
       obtain ⟨f, g, hf, hg, harc, hlt⟩ := (P.hasKCrossing_iff k).mp hcross
-      refine ⟨List.ofFn fun r : Fin k ↦ ((f r).1, n - (g r).1), ?_, fun p hp q hq ↦ ?_, by simp⟩
+      refine ⟨List.ofFn fun r : Fin k ↦ ((f r).val, n - (g r).val), ?_, fun p hp q hq ↦ ?_, by simp⟩
       · refine YoungDiagram.isFerrersSEChain_iff.mpr ⟨fun p hp ↦ ?_, ?_⟩
         · obtain ⟨r, rfl⟩ := List.mem_ofFn.mp hp
           have harc_lt := (harc r).lt
-          have hgj : (g r).1 ≤ n := Nat.lt_succ_iff.mp (g r).isLt
+          have hgj : (g r).val ≤ n := Nat.lt_succ_iff.mp (g r).isLt
           have hmemA : (f r, g r) ∈ P.arcs := mem_arcs.mpr (harc r)
-          have hm1 : M (f r).1 (n - (g r).1) = 1 := by
+          have hm1 : M (f r).val (n - (g r).val) = 1 := by
             refine arcSetToFilling_eq_one_iff.mpr ⟨by omega, ?_⟩
-            have h_eq : (⟨(f r).1, by omega⟩, ⟨n - (n - (g r).1), by omega⟩) = (f r, g r) := by
+            have h_eq : (⟨(f r).val, by omega⟩, ⟨n - (n - (g r).val), by omega⟩) = (f r, g r) := by
               exact Prod.ext (Fin.ext rfl) (Fin.ext (by dsimp only; omega))
             rwa [h_eq]
           exact ⟨YoungDiagram.mem_staircase.mpr (by omega), hm1⟩
@@ -991,13 +999,13 @@ theorem hasKCrossing_iff_exists_le_colLen_equivVacillating {n : ℕ}
           have hr0 : r < k := by simp only [List.length_ofFn] at hr; omega
           have hr1 : r + 1 < k := by simp only [List.length_ofFn] at hr; omega
           simp only [List.getElem_ofFn]
-          have hf_lt : (f ⟨r, hr0⟩).1 < (f ⟨r + 1, hr1⟩).1 := hf (by simp)
-          have hg_lt : (g ⟨r, hr0⟩).1 < (g ⟨r + 1, hr1⟩).1 := hg (by simp)
+          have hf_lt : (f ⟨r, hr0⟩).val < (f ⟨r + 1, hr1⟩).val := hf (by simp)
+          have hg_lt : (g ⟨r, hr0⟩).val < (g ⟨r + 1, hr1⟩).val := hg (by simp)
           exact ⟨hf_lt, by omega⟩
       · obtain ⟨r₁, rfl⟩ := List.mem_ofFn.mp hp
         obtain ⟨r₂, rfl⟩ := List.mem_ofFn.mp hq
-        have hfg : (f r₂).1 < (g r₁).1 := hlt r₂ r₁
-        have hgj : (g r₁).1 ≤ n := Nat.lt_succ_iff.mp (g r₁).isLt
+        have hfg : (f r₂).val < (g r₁).val := hlt r₂ r₁
+        have hgj : (g r₁).val ≤ n := Nat.lt_succ_iff.mp (g r₁).isLt
         exact YoungDiagram.mem_staircase.mpr (by dsimp only; omega)
     · rintro ⟨c, hc, hbox, hlen⟩
       rw [YoungDiagram.isFerrersSEChain_iff] at hc
@@ -1025,10 +1033,11 @@ theorem hasKCrossing_iff_exists_le_colLen_equivVacillating {n : ℕ}
         intro r hr
         omega
       have hf_mono : StrictMono fun r : Fin k ↦
-          (⟨(c[r.1]'(r.isLt.trans_eq hlen.symm)).1, hmem_fst r.1 r.isLt⟩ : Fin (n + 1)) :=
+          (⟨(c[r.val]'(r.isLt.trans_eq hlen.symm)).1, hmem_fst r.val r.isLt⟩ : Fin (n + 1)) :=
         fin_strictMono_of_lt_succ fun r hr ↦ (hget_lt r (by omega)).1
       have hg_mono : StrictMono fun r : Fin k ↦
-          (⟨n - (c[r.1]'(r.isLt.trans_eq hlen.symm)).2, hmem_snd r.1 r.isLt⟩ : Fin (n + 1)) := by
+          (⟨n - (c[r.val]'(r.isLt.trans_eq hlen.symm)).2, hmem_snd r.val r.isLt⟩ : Fin (n +
+              1)) := by
         refine fin_strictMono_of_lt_succ fun r hr ↦ ?_
         have hlt := (hget_lt r (by omega)).2
         have hm := YoungDiagram.mem_staircase.mp
@@ -1036,13 +1045,13 @@ theorem hasKCrossing_iff_exists_le_colLen_equivVacillating {n : ℕ}
         change n - c[r].2 < n - c[r + 1].2
         omega
       refine (P.hasKCrossing_iff k).mpr ⟨_, _, hf_mono, hg_mono, fun r ↦ ?_, fun r₁ r₂ ↦ ?_⟩
-      · have hm := hc.1 (c[r.1]'(r.isLt.trans_eq hlen.symm)) (List.getElem_mem _)
+      · have hm := hc.1 (c[r.val]'(r.isLt.trans_eq hlen.symm)) (List.getElem_mem _)
         obtain ⟨hxy, ha⟩ := arcSetToFilling_eq_one_iff.mp hm.2
         exact mem_arcs.mp ha
       · have hstair := YoungDiagram.mem_staircase.mp
-          (hbox (c[r₂.1]'(r₂.isLt.trans_eq hlen.symm)) (List.getElem_mem _)
-            (c[r₁.1]'(r₁.isLt.trans_eq hlen.symm)) (List.getElem_mem _))
-        change c[r₁.1].1 < n - c[r₂.1].2
+          (hbox (c[r₂.val]'(r₂.isLt.trans_eq hlen.symm)) (List.getElem_mem _)
+            (c[r₁.val]'(r₁.isLt.trans_eq hlen.symm)) (List.getElem_mem _))
+        change c[r₁.val].1 < n - c[r₂.val].2
         omega
   rw [hiff, hchain]
   constructor
@@ -1059,7 +1068,7 @@ theorem hasKCrossing_iff_exists_le_colLen_equivVacillating {n : ℕ}
 theorem isKNonnesting_iff_forall_rowLen_lt_equivVacillating {n : ℕ}
     (P : Finpartition (Finset.univ : Finset (Fin (n + 1)))) (k : ℕ) :
     P.IsKNonnesting k ↔
-      ∀ t : Fin (2 * n + 1), ((equivVacillating n P).1 t).rowLen 0 < k := by
+      ∀ t : Fin (2 * n + 1), ((equivVacillating n P).val t).rowLen 0 < k := by
   rw [isKNonnesting_iff, hasKNesting_iff_exists_le_rowLen_equivVacillating]
   push Not
   rfl
@@ -1069,7 +1078,7 @@ theorem isKNonnesting_iff_forall_rowLen_lt_equivVacillating {n : ℕ}
 theorem isKNoncrossing_iff_forall_colLen_lt_equivVacillating {n : ℕ}
     (P : Finpartition (Finset.univ : Finset (Fin (n + 1)))) (k : ℕ) :
     P.IsKNoncrossing k ↔
-      ∀ t : Fin (2 * n + 1), ((equivVacillating n P).1 t).colLen 0 < k := by
+      ∀ t : Fin (2 * n + 1), ((equivVacillating n P).val t).colLen 0 < k := by
   rw [isKNoncrossing_iff, hasKCrossing_iff_exists_le_colLen_equivVacillating]
   push Not
   rfl
@@ -1180,15 +1189,16 @@ partitions of `Fin m`. -/
 noncomputable def isKNoncrossingEquivIsKNonnesting (m k : ℕ) :
     {P : Finpartition (Finset.univ : Finset (Fin m)) // P.IsKNoncrossing k} ≃
       {P : Finpartition (Finset.univ : Finset (Fin m)) // P.IsKNonnesting k} where
-  toFun P := ⟨transposeArcDual m P.1, (isKNonnesting_transposeArcDual_iff P.1 k).mpr P.2⟩
-  invFun P := ⟨transposeArcDual m P.1, (isKNoncrossing_transposeArcDual_iff P.1 k).mpr P.2⟩
+  toFun P := ⟨transposeArcDual m P.val, (isKNonnesting_transposeArcDual_iff P.val k).mpr P.property⟩
+  invFun P := ⟨transposeArcDual m P.val,
+      (isKNoncrossing_transposeArcDual_iff P.val k).mpr P.property⟩
   left_inv P := by
     apply Subtype.ext
-    have ha := (transposeArcDual m).apply_symm_apply P.1
+    have ha := (transposeArcDual m).apply_symm_apply P.val
     rwa [transposeArcDual_symm_eq] at ha
   right_inv P := by
     apply Subtype.ext
-    have ha := (transposeArcDual m).apply_symm_apply P.1
+    have ha := (transposeArcDual m).apply_symm_apply P.val
     rwa [transposeArcDual_symm_eq] at ha
 
 /-- Underlying partition of `Finpartition.isKNoncrossingEquivIsKNonnesting`. -/
@@ -1196,7 +1206,7 @@ noncomputable def isKNoncrossingEquivIsKNonnesting (m k : ℕ) :
 theorem isKNoncrossingEquivIsKNonnesting_apply_coe (m k : ℕ)
     (P : {P : Finpartition (Finset.univ : Finset (Fin m)) // P.IsKNoncrossing k}) :
     (isKNoncrossingEquivIsKNonnesting m k P :
-      Finpartition (Finset.univ : Finset (Fin m))) = transposeArcDual m P.1 := by
+      Finpartition (Finset.univ : Finset (Fin m))) = transposeArcDual m P.val := by
   rfl
 
 /-- Underlying partition of `(Finpartition.isKNoncrossingEquivIsKNonnesting m k).symm`. -/
@@ -1204,7 +1214,7 @@ theorem isKNoncrossingEquivIsKNonnesting_apply_coe (m k : ℕ)
 theorem isKNoncrossingEquivIsKNonnesting_symm_apply_coe (m k : ℕ)
     (P : {P : Finpartition (Finset.univ : Finset (Fin m)) // P.IsKNonnesting k}) :
     ((isKNoncrossingEquivIsKNonnesting m k).symm P :
-      Finpartition (Finset.univ : Finset (Fin m))) = transposeArcDual m P.1 := by
+      Finpartition (Finset.univ : Finset (Fin m))) = transposeArcDual m P.val := by
   rfl
 
 /-- `k`-noncrossing and `k`-nonnesting set partitions of `Fin m` are equinumerous for all

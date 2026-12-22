@@ -2,9 +2,11 @@ module
 
 public import PaperLib.Analysis.Spectral.TransferCocycle.Defs
 import PaperLib.Analysis.Spectral.TransferCocycle.Lyapunov
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
@@ -94,14 +96,14 @@ private lemma continuousOn_sliceLogIntegral {δ₀ α : ℝ} {A : ℂ → SL2ℂ
       Real.log ‖(complexIterate α A n ((x : ℂ) + (ε : ℂ) * Complex.I) : Mat2ℂ)‖)
       (Set.Ioo (-δ₀) δ₀) := by
   rw [continuousOn_iff_continuous_domRestrict]
-  have hmap : Continuous (fun p : Set.Ioo (-δ₀) δ₀ × ℝ ↦ (p.2 : ℂ) + (p.1.1 : ℂ) * Complex.I) :=
+  have hmap : Continuous (fun p : Set.Ioo (-δ₀) δ₀ × ℝ ↦ (p.2 : ℂ) + (p.1.val : ℂ) * Complex.I) :=
     (Complex.continuous_ofReal.comp continuous_snd).add
-      ((Complex.continuous_ofReal.comp (continuous_subtype_val.comp continuous_fst)).mul
+      ((Complex.continuous_ofReal.comp (continuous_subtypeVal.comp continuous_fst)).mul
         continuous_const)
   have hmat : Continuous (fun p : Set.Ioo (-δ₀) δ₀ × ℝ ↦
-      (complexIterate α A n ((p.2 : ℂ) + (p.1.1 : ℂ) * Complex.I) : Mat2ℂ)) :=
+      (complexIterate α A n ((p.2 : ℂ) + (p.1.val : ℂ) * Complex.I) : Mat2ℂ)) :=
     (differentiableOn_complexIterate hA n).continuousOn.comp_continuous hmap fun p ↦
-      slice_mem_horizontalStrip p.1.2 p.2
+      slice_mem_horizontalStrip p.1.property p.2
   exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
     (Continuous.log (continuous_norm.comp hmat) fun _ ↦
       ne_of_gt (lt_of_lt_of_le zero_lt_one (Matrix.SpecialLinearGroup.one_le_l2_opNorm_coe _))) 0 1
@@ -337,10 +339,10 @@ private lemma convexOn_Ioo_of_local_sin_average {δ₀ : ℝ} {h : ℝ → ℝ}
   let S : Set ℝ := {t ∈ Set.Icc ε₁ ε₂ | q t = M}
   have hS_bdd : BddBelow S := ⟨ε₁, fun _ ht ↦ ht.1.1⟩
   have hS_closed : IsClosed S := by
-    rw [show S = (fun x : Set.Icc ε₁ ε₂ ↦ x.1) '' {x : Set.Icc ε₁ ε₂ | q x.1 = M} by
+    rw [show S = (fun x : Set.Icc ε₁ ε₂ ↦ x.val) '' {x : Set.Icc ε₁ ε₂ | q x.val = M} by
       ext; simp [S]; tauto]
     exact ((isClosed_eq (continuousOn_iff_continuous_domRestrict.mp hq_cont) continuous_const)
-      |>.isCompact.image continuous_subtype_val).isClosed
+      |>.isCompact.image continuous_subtypeVal).isClosed
   set ε_star : ℝ := sInf S
   have hε_star_mem : ε_star ∈ S := hS_closed.csInf_mem ⟨t₀, ht₀Icc, rfl⟩ hS_bdd
   have hε_star_gt : ε₁ < ε_star := lt_of_le_of_ne hε_star_mem.1.1 fun heq ↦ by

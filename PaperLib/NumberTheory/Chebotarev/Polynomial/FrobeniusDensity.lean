@@ -44,6 +44,11 @@ modular irreducibility, and modular root-density corollaries.
   `Polynomial.hasNaturalDensity_modRootPrimeSet_splittingField`,
   `Polynomial.hasDirichletDensity_modRootPrimeSet_splittingField`: natural and Dirichlet density
   of `f.modRootPrimeSet` as the proportion of Galois elements fixing at least one root.
+
+## References
+
+* Andrzej Kukla, Piotr Miska, *On practical sets and $A$-practical numbers*, arXiv:2405.18225
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,8 +66,9 @@ attribute [local instance] Gal.splits_ℚ_ℂ
 
 private theorem one_mem_fullCycleType_iff_exists_apply_eq {α : Type*} [Fintype α] [DecidableEq α]
     (π : Equiv.Perm α) : 1 ∈ π.fullCycleType ↔ ∃ x : α, π x = x := by
-  rw [← Multiset.count_pos, Equiv.Perm.count_one_fullCycleType,
-    ← Equiv.Perm.card_subtype_apply_eq, Fintype.card_pos_iff, nonempty_subtype]
+  rw [← Multiset.count_pos, Equiv.Perm.count_one_fullCycleType_eq_card_filter,
+    Finset.card_pos, Finset.filter_nonempty_iff]
+  simp
 
 private theorem galActionHom_eq_permCongr_toPermHom {F : Type*} [Field F] (p : F[X])
     (E : Type*) [Field E] [Algebra F E] [Fact ((p.map (algebraMap F E)).Splits)] (σ : p.Gal) :
@@ -121,15 +127,15 @@ private theorem hasNaturalDensity_of_factorDegrees_pred {f : ℤ[X]} (hf : f.Mon
     have hsq : Squarefree (f.map (Int.castRingHom (ZMod (Ideal.absNorm 𝔭.asIdeal)))) :=
       ((hf.separable_map_zmod_iff_not_dvd_discr _).mpr hndvd).squarefree
     obtain ⟨P, hP⟩ := NumberField.Chebotarev.exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk h𝔭
-    have : P.1.IsPrime := P.2.1
-    have : P.1.LiesOver 𝔭.asIdeal := P.2.2
-    have : P.1.LiesOver (Ideal.span {((Ideal.absNorm 𝔭.asIdeal : ℕ) : ℤ)}) :=
-      Rat.HeightOneSpectrum.liesOver_span_absNorm 𝔭 P.1
-    have hP_int : _root_.IsArithFrobAt ℤ σ P.1 :=
-      (Ideal.isArithFrobAt_ringOfIntegers_rat_iff σ P.1).mp hP
+    have : P.val.IsPrime := P.property.1
+    have : P.val.LiesOver 𝔭.asIdeal := P.property.2
+    have : P.val.LiesOver (Ideal.span {((Ideal.absNorm 𝔭.asIdeal : ℕ) : ℤ)}) :=
+      Rat.HeightOneSpectrum.liesOver_span_absNorm 𝔭 P.val
+    have hP_int : _root_.IsArithFrobAt ℤ σ P.val :=
+      (Ideal.isArithFrobAt_ringOfIntegers_rat_iff σ P.val).mp hP
     dsimp only [φ, MonoidHom.comp_apply]
     rw [Gal.galActionHom_eq_permCongr g M E, Equiv.Perm.fullCycleType_permCongr]
-    exact TauCeti.NumberField.fullCycleType_galActionHom_restrict_eq_factorDegrees hf hsq P.1
+    exact TauCeti.NumberField.fullCycleType_galActionHom_restrict_eq_factorDegrees hf hsq P.val
       hP_int
   let 𝒞 : Finset (ConjClasses (M ≃ₐ[ℚ] M)) :=
     Finset.univ.filter fun C ↦ ∃ σ ∈ C.carrier, Q_deg (φ σ).fullCycleType
@@ -296,21 +302,11 @@ theorem hasDirichletDensity_factorDegreesPrimeSet_replicate_one {f : ℤ[X]} (hf
 private theorem fullCycleType_eq_singleton_card_iff_exists_forall_sameCycle {α : Type*}
     [Fintype α] [DecidableEq α] [Nonempty α] (π : Equiv.Perm α) :
     π.fullCycleType = {Fintype.card α} ↔ ∃ x : α, ∀ y : α, π.SameCycle x y := by
-  classical
-  refine ⟨fun h ↦ ?_, fun ⟨x, hx⟩ ↦ Equiv.Perm.fullCycleType_of_forall_sameCycle π hx⟩
-  have hcard : Multiset.card
-      ((Finset.univ : Finset (MulAction.orbitRel.Quotient (Subgroup.zpowers π) α)).val.map
-        fun ω ↦ Nat.card ω.orbit) = 1 := by
-    rw [← Equiv.Perm.fullCycleType_eq_map_card_orbit, h, Multiset.card_singleton]
-  rw [Multiset.card_map, Finset.card_val, Finset.card_univ, Fintype.card_eq_one_iff] at hcard
-  obtain ⟨ω, hω⟩ := hcard
-  obtain ⟨x⟩ := ‹Nonempty α›
-  exact ⟨x, fun y ↦ (Equiv.Perm.orbitRel_zpowers_apply π).mp <|
-    Quotient.exact' ((hω (Quotient.mk'' x)).trans (hω (Quotient.mk'' y)).symm)⟩
+  simp [Equiv.Perm.fullCycleType_eq_singleton_iff]
 
 private theorem fullCycleType_eq_singleton_card_iff_isCycle {α : Type*} [Fintype α]
     [DecidableEq α] (hcard : 2 ≤ Fintype.card α) (π : Equiv.Perm α) :
-    π.fullCycleType = {Fintype.card α} ↔ π.IsCycle ∧ π.support.card = Fintype.card α := by
+    π.fullCycleType = {Fintype.card α} ↔ π.IsCycle ∧ π.supportFinset.card = Fintype.card α := by
   refine ⟨fun h ↦ ?_, fun ⟨hcyc, hsup⟩ ↦ ?_⟩
   · have hfilt := congrArg (Multiset.filter (fun n ↦ 2 ≤ n)) h
     rwa [Equiv.Perm.filter_fullCycleType_eq_cycleType, Multiset.filter_singleton,
@@ -407,7 +403,7 @@ theorem hasNaturalDensity_setOf_irreducible_map_zmod_isCycle {f : ℤ[X]} (hf : 
         Irreducible (f.map (Int.castRingHom (ZMod (Ideal.absNorm 𝔭.asIdeal))))}
       ((Nat.card {σ : (f.map (Int.castRingHom ℚ)).Gal //
           (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ σ).IsCycle ∧
-            (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ σ).support.card =
+            (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ σ).supportFinset.card =
               f.natDegree} : ℝ) /
         (Nat.card (f.map (Int.castRingHom ℚ)).Gal : ℝ)) := by
   rw [setOf_irreducible_map_zmod_eq_factorDegreesPrimeSet hf]
@@ -418,7 +414,7 @@ theorem hasNaturalDensity_setOf_irreducible_map_zmod_isCycle {f : ℤ[X]} (hf : 
       (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ σ).fullCycleType = {f.natDegree}} =
       Nat.card {σ : (f.map (Int.castRingHom ℚ)).Gal //
         (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ σ).IsCycle ∧
-          (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ σ).support.card = f.natDegree} := by
+          (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ σ).supportFinset.card = f.natDegree} := by
     refine Nat.card_congr (Equiv.subtypeEquivRight fun σ ↦ ?_)
     rw [← hcard_roots, fullCycleType_eq_singleton_card_iff_isCycle (hcard_roots ▸ hdeg)]
   rwa [hcongr] at h
@@ -431,7 +427,7 @@ theorem hasDirichletDensity_setOf_irreducible_map_zmod_isCycle {f : ℤ[X]} (hf 
         Irreducible (f.map (Int.castRingHom (ZMod (Ideal.absNorm 𝔭.asIdeal))))}
       ((Nat.card {σ : (f.map (Int.castRingHom ℚ)).Gal //
           (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ σ).IsCycle ∧
-            (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ σ).support.card =
+            (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ σ).supportFinset.card =
               f.natDegree} : ℝ) /
         (Nat.card (f.map (Int.castRingHom ℚ)).Gal : ℝ)) :=
   NumberField.Set.hasDirichletDensity_of_hasNaturalDensity

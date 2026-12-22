@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.BanachLattice.Operators.Lwc
 public import PaperLib.Analysis.Normed.BanachLattice.OrderedDual
+import TauCeti.Algebra.Order.Group.Lattice
 
 /-!
 # Burkinshaw–Dodds Duality, Dual Truncation Projections, and Lwc Witnesses
@@ -39,6 +40,11 @@ This module builds on `PaperLib.Analysis.BanachLattice.Operators.Lwc`, developin
   `PaperLib.OrderedDual.exists_lt_abs_of_le_abs`,
   `PaperLib.exists_disjoint_splitting_of_pairwise_disjoint_orderedDual`
 - `PaperLib.NormedSpace.burkinshaw_dodds`, `PaperLib.NormedSpace.burkinshaw_dodds_strongDual`
+
+## References
+
+* Safak Alpay, Svetlana Gorokhova, Eduard Emelyanov, *Limitedly L-weakly compact operators*,
+  arXiv:2306.16338 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -47,23 +53,6 @@ open Bornology Filter Function LatticeOrderedAddCommGroup Metric Set Topology
 open scoped ENNReal Pointwise
 
 namespace PaperLib
-
-/-! ### Internal Lattice Helper -/
-
-section InternalConeHelpers
-
-private lemma add_inf_le_add_inf' {E : Type*} [AddCommGroup E] [Lattice E]
-    [IsOrderedAddMonoid E] {a b c : E} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) :
-    (a + b) ⊓ c ≤ a ⊓ c + b ⊓ c := by
-  have h1 : c ⊓ (a + b) - c ⊓ a ≤ c ⊓ b := by
-    refine le_inf ((sub_le_self (c ⊓ (a + b)) (le_inf hc ha)).trans inf_le_left) ?_
-    rw [sub_eq_add_neg, neg_inf, add_sup, ← sub_eq_add_neg, ← sub_eq_add_neg]
-    exact sup_le ((sub_nonpos.mpr inf_le_left).trans hb)
-      (sub_le_iff_le_add'.mpr (inf_le_right.trans (add_comm a b ▸ le_rfl)))
-  rw [inf_comm (a + b) c, inf_comm a c, inf_comm b c]
-  exact le_add_of_sub_left_le h1
-
-end InternalConeHelpers
 
 /-! ### Section 1: Dual Meet Formula, Truncation Projections, and Kantorovich Modulus -/
 
@@ -150,7 +139,7 @@ private lemma truncProjCone_add
   · refine csSup_le (range_nonempty _) ?_
     rintro _ ⟨n, rfl⟩
     have hinf : (u + v) ⊓ n • x ≤ (u ⊓ n • x) + (v ⊓ n • x) :=
-      add_inf_le_add_inf' hu hv (nsmul_nonneg hx n)
+      TauCeti.add_inf_le_inf_add_inf_of_nonneg hu hv (nsmul_nonneg hx n)
     have h1 := hmono _ _ hinf
     rw [map_add] at h1
     have hbu := le_csSup (bddAbove_truncProjCone x hf u) ⟨n, rfl⟩
@@ -702,8 +691,8 @@ private lemma exists_disjoint_sub_of_infinitely_many_eval_ge
       | succ t => exact (Classical.choose_spec (hSinf (pickNat t + 1))).2
     have hpickNat_strict : StrictMono pickNat := strictMono_nat_of_lt_succ fun t ↦
       Nat.lt_of_succ_le (Classical.choose_spec (hSinf (pickNat t + 1))).1
-    let pickFin : Fin (K k) → ℕ := fun i ↦ pickNat i.1
-    have hpick_mem : ∀ i, pickFin i ∈ S := fun i ↦ hpickNat_mem i.1
+    let pickFin : Fin (K k) → ℕ := fun i ↦ pickNat i.val
+    have hpick_mem : ∀ i, pickFin i ∈ S := fun i ↦ hpickNat_mem i.val
     have hpick_inj : Function.Injective pickFin := fun i j hij ↦
       Fin.ext (hpickNat_strict.injective hij)
     let δk : ℝ := η / (2 * (2 : ℝ) ^ (k + 3))
@@ -872,44 +861,48 @@ private lemma exists_disjoint_sub_of_infinitely_many_eval_ge
       have h1 : (1 / 2 : ℝ) + (1 / 2 : ℝ) ^ (0 + 1) = 1 := by norm_num
       rw [h1, mul_one]; exact hn⟩⟩
   let stepFn (st : ResState) : ResState :=
-    let h := hstep st.1 st.2.1.1 st.2.1.2 st.2.2.1 st.2.2.2.1 st.2.2.2.2.1 st.2.2.2.2.2
+    let h := hstep st.1 st.2.val.1 st.2.val.2 st.2.property.1 st.2.property.2.1
+        st.2.property.2.2.1 st.2.property.2.2.2
     let S' := Classical.choose h
     let x' := Classical.choose
       (Classical.choose_spec (Classical.choose_spec (Classical.choose_spec h)))
     have hs := Classical.choose_spec
       (Classical.choose_spec (Classical.choose_spec (Classical.choose_spec h)))
-    ⟨st.1 + 1, ⟨(S', x'), hs.1, hs.2.2.2.1, hs.2.2.2.2.1.trans st.2.2.2.2.1, hs.2.2.2.2.2.2.2⟩⟩
+    ⟨st.1 + 1, ⟨(S', x'), hs.1, hs.2.2.2.1, hs.2.2.2.2.1.trans st.2.property.2.2.1,
+        hs.2.2.2.2.2.2.2⟩⟩
   let seqState : ℕ → ResState := Nat.rec init fun _ st ↦ stepFn st
-  let stepProof (k : ℕ) := hstep (seqState k).1 (seqState k).2.1.1 (seqState k).2.1.2
-    (seqState k).2.2.1 (seqState k).2.2.2.1 (seqState k).2.2.2.2.1 (seqState k).2.2.2.2.2
+  let stepProof (k : ℕ) := hstep (seqState k).1 (seqState k).2.val.1 (seqState k).2.val.2
+    (seqState k).2.property.1 (seqState k).2.property.2.1 (seqState k).2.property.2.2.1
+        (seqState k).2.property.2.2.2
   let m : ℕ → ℕ := fun k ↦ Classical.choose (Classical.choose_spec (stepProof k))
   let c : ℕ → E := fun k ↦
     Classical.choose (Classical.choose_spec (Classical.choose_spec (stepProof k)))
-  have hc_prop : ∀ k, 0 ≤ c k ∧ c k ≤ (seqState k).2.1.2 ∧
-      VectorLattice.Disjoint (c k) (seqState (k + 1)).2.1.2 ∧
+  have hc_prop : ∀ k, 0 ≤ c k ∧ c k ≤ (seqState k).2.val.2 ∧
+      VectorLattice.Disjoint (c k) (seqState (k + 1)).2.val.2 ∧
       η / 2 < OrderedDual.ofOrderedDual (b (m k)) (c k) := fun k ↦ by
     have hs := Classical.choose_spec (Classical.choose_spec (Classical.choose_spec
       (Classical.choose_spec (stepProof k))))
     exact ⟨hs.2.1, hs.2.2.1, hs.2.2.2.2.2.1, hs.2.2.2.2.2.2.1⟩
-  have hstep_le : ∀ r : ℕ, (seqState (r + 1)).2.1.2 ≤ (seqState r).2.1.2 := fun r ↦ by
-    have h := hstep (seqState r).1 (seqState r).2.1.1 (seqState r).2.1.2
-      (seqState r).2.2.1 (seqState r).2.2.2.1 (seqState r).2.2.2.2.1 (seqState r).2.2.2.2.2
+  have hstep_le : ∀ r : ℕ, (seqState (r + 1)).2.val.2 ≤ (seqState r).2.val.2 := fun r ↦ by
+    have h := hstep (seqState r).1 (seqState r).2.val.1 (seqState r).2.val.2
+      (seqState r).2.property.1 (seqState r).2.property.2.1 (seqState r).2.property.2.2.1
+          (seqState r).2.property.2.2.2
     have hs := Classical.choose_spec (Classical.choose_spec (Classical.choose_spec
       (Classical.choose_spec h)))
     exact hs.2.2.2.2.1
-  have hle_state : ∀ j k, j ≤ k → (seqState k).2.1.2 ≤ (seqState j).2.1.2 := fun j k hjk ↦ by
+  have hle_state : ∀ j k, j ≤ k → (seqState k).2.val.2 ≤ (seqState j).2.val.2 := fun j k hjk ↦ by
     induction hjk with
     | refl => exact le_rfl
     | @step m _ ih => exact (hstep_le m).trans ih
-  refine ⟨c, m, fun k ↦ ⟨(hc_prop k).1, (hc_prop k).2.1.trans (seqState k).2.2.2.2.1⟩,
+  refine ⟨c, m, fun k ↦ ⟨(hc_prop k).1, (hc_prop k).2.1.trans (seqState k).2.property.2.2.1⟩,
     fun j k hjk ↦ ?_, fun k ↦ (hc_prop k).2.2.2⟩
   rcases lt_or_gt_of_ne hjk with hlt | hgt
-  · have hck_le : |c k| ≤ |(seqState (j + 1)).2.1.2| := by
-      rw [abs_of_nonneg (hc_prop k).1, abs_of_nonneg (seqState (j + 1)).2.2.2.1]
+  · have hck_le : |c k| ≤ |(seqState (j + 1)).2.val.2| := by
+      rw [abs_of_nonneg (hc_prop k).1, abs_of_nonneg (seqState (j + 1)).2.property.2.1]
       exact (hc_prop k).2.1.trans (hle_state (j + 1) k hlt)
     exact VectorLattice.disjoint_of_abs_le_right hck_le (hc_prop j).2.2.1
-  · have hcj_le : |c j| ≤ |(seqState (k + 1)).2.1.2| := by
-      rw [abs_of_nonneg (hc_prop j).1, abs_of_nonneg (seqState (k + 1)).2.2.2.1]
+  · have hcj_le : |c j| ≤ |(seqState (k + 1)).2.val.2| := by
+      rw [abs_of_nonneg (hc_prop j).1, abs_of_nonneg (seqState (k + 1)).2.property.2.1]
       exact (hc_prop j).2.1.trans (hle_state (k + 1) j hgt)
     exact (VectorLattice.disjoint_of_abs_le_right hcj_le (hc_prop k).2.2.1).symm
 
@@ -1191,7 +1184,7 @@ theorem burkinshaw_dodds
       refine le_antisymm ?_ (le_inf hx (nsmul_nonneg hy (k + 1)))
       rw [succ_nsmul]
       have h1 : x ⊓ (k • y + y) ≤ x ⊓ k • y + x ⊓ y := by
-        have h' := add_inf_le_add_inf' (nsmul_nonneg hy k) hy hx
+        have h' := TauCeti.add_inf_le_inf_add_inf_of_nonneg (nsmul_nonneg hy k) hy hx
         rwa [inf_comm (k • y + y) x, inf_comm (k • y) x, inf_comm y x] at h'
       calc x ⊓ (k • y + y) ≤ x ⊓ k • y + x ⊓ y := h1
         _ = 0 := by rw [ih, hxy, add_zero]
@@ -1346,7 +1339,7 @@ private theorem not_isLwcSet_closedBall_lp_two :
   have he_disj : ∀ m n, m ≠ n → VectorLattice.Disjoint (e m) (e n) := fun m n hmn ↦ by
     rw [VectorLattice.disjoint_iff]
     ext k
-    change min |(e m).1 k| |(e n).1 k| = 0
+    change min |e m k| |e n k| = 0
     simp only [e, _root_.lp.single_apply, Pi.single_apply]
     split_ifs with h1 h2 <;> simp_all
   have hlim := hLwc e he_mem he_disj
@@ -1386,11 +1379,11 @@ private theorem cConstOne_not_mem_orderContinuousPart :
   have hd_disj : ∀ m n, m ≠ n → VectorLattice.Disjoint (d m) (d n) := fun m n hmn ↦ by
     rw [VectorLattice.disjoint_iff]
     ext k
-    change min |(d m).1 k| |(d n).1 k| = 0
+    change min |(d m).val k| |(d n).val k| = 0
     simp only [d, cSingle_apply]
     split_ifs with h1 h2 <;> simp_all
   have hd_le : ∀ n, |d n| ≤ |cConstOne ℝ| := fun n k ↦ by
-    change |(d n).1 k| ≤ |(cConstOne ℝ).1 k|
+    change |(d n).val k| ≤ |(cConstOne ℝ).val k|
     simp only [d, cSingle_apply, cConstOne_apply, abs_one]
     split_ifs <;> norm_num
   have hlim := hmem d hd_disj hd_le

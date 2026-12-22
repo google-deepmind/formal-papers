@@ -509,7 +509,7 @@ def cellularUniversalCoefficientEquiv (n : ℕ) :
   ((exact_cellularExtToCohomology_cellularKronecker C R M n).splitSurjectiveEquiv
     (cellularExtToCohomology_injective C R M n)
     ⟨cellularKroneckerSection C R M (n + 1),
-      LinearMap.ext (cellularKronecker_cellularKroneckerSection C R M (n + 1))⟩).1
+      LinearMap.ext (cellularKronecker_cellularKroneckerSection C R M (n + 1))⟩).val
 
 /-- On the first summand `(e, 0)`, the inverse of `TauCeti.cellularUniversalCoefficientEquiv` is
 `TauCeti.cellularExtToCohomology`. -/
@@ -729,7 +729,7 @@ private def pairSingularUniversalCoefficientEquiv {k : Type w} [CommRing k]
       (Y := M) (i := m + 1) (j := m) rfl)
     ⟨TauCeti.ChainComplex.kroneckerSection k (P.singularChainComplex R) M (m + 1),
       LinearMap.ext (TauCeti.ChainComplex.kronecker_kroneckerSection
-        (X := P.singularChainComplex R) (m + 1))⟩).1
+        (X := P.singularChainComplex R) (m + 1))⟩).val
 
 /-- **Cellular–singular cohomology comparison over a hereditary ring**: `H_cell^n ≃ₗ[k] H^n`. -/
 def cellularSingularCohomologyEquiv {k : Type w} [CommRing k]
@@ -972,8 +972,8 @@ theorem isZero_singularCohomology_int_of_odd (hk : Odd k) (hkN : k < N) :
     (theCell hkN.le) (theCell hkN)
   have : Subsingleton (LinearMap.ker (L.d k (k + 1)).hom) := by
     refine ⟨fun a b ↦ Subtype.ext <| (coordTermEquiv ℤ hkN.le).injective ?_⟩
-    have ha : coordTermEquiv ℤ hkN (L.d k (k + 1) a.1) = 0 := by rw [a.2, map_zero]
-    have hb : coordTermEquiv ℤ hkN (L.d k (k + 1) b.1) = 0 := by rw [b.2, map_zero]
+    have ha : coordTermEquiv ℤ hkN (L.d k (k + 1) a.val) = 0 := by rw [a.property, map_zero]
+    have hb : coordTermEquiv ℤ hkN (L.d k (k + 1) b.val) = 0 := by rw [b.property, map_zero]
     rw [coordTermEquiv_d ℤ hkN] at ha hb
     rcases hinc with h2 | h2 <;> rw [h2] at ha hb <;> omega
   let eEq : singCohomology N ℤ k ≃ₗ[ℤ] LinearMap.ker (L.d k (k + 1)).hom :=

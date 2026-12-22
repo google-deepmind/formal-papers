@@ -8,14 +8,15 @@ module
 public import PaperLib.Analysis.BoundedVariation.OperatorBV.VanSchaftingenSlice
 
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
-import Mathlib.Analysis.Fourier.LpSpace
+import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 import TauCeti.Analysis.Fourier.MihlinHormander
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Duality
 
 /-!
@@ -50,6 +51,8 @@ standard Lean axioms:
 
 * J. Van Schaftingen, *Limiting Sobolev inequalities for vector fields and canceling linear
   differential operators*, J. Eur. Math. Soc. (JEMS) 15 (2013), no. 3, 877–921.
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -267,18 +270,7 @@ private theorem schwartz_inner_plancherel {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (f g : 𝓢(E, ℂ)) :
     ∫ x, starRingEnd ℂ (f x) * g x = ∫ ξ, starRingEnd ℂ (𝓕 f ξ) * 𝓕 g ξ := by
-  have h1 : ∫ x, starRingEnd ℂ (f x) * g x = ⟪f.toLp 2 volume, g.toLp 2 volume⟫_ℂ := by
-    rw [L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [f.coeFn_toLp 2 volume, g.coeFn_toLp 2 volume] with x hfx hgx
-    simp [hfx, hgx, mul_comm]
-  have h2 : ∫ ξ, starRingEnd ℂ (𝓕 f ξ) * 𝓕 g ξ = ⟪(𝓕 f).toLp 2 volume, (𝓕 g).toLp 2 volume⟫_ℂ := by
-    rw [L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [(𝓕 f).coeFn_toLp 2 volume, (𝓕 g).coeFn_toLp 2 volume] with ξ hfx hgx
-    simp [hfx, hgx, mul_comm]
-  rw [h1, h2, ← SchwartzMap.toLp_fourier_eq, ← SchwartzMap.toLp_fourier_eq,
-    MeasureTheory.Lp.inner_fourier_eq]
+  simpa [Complex.inner, mul_comm] using (SchwartzMap.integral_inner_fourier_fourier f g).symm
 
 private theorem eLpNorm_fderiv_re_basis_sum_le {E W : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -796,14 +788,10 @@ theorem exists_eLpNorm_sobolev_le_of_cancelling {E V W : Type*}
       _ = 1 := ENNReal.div_self hd0 hd_top
   let _ : ENNReal.HolderConjugate q q' := hq_conj
   have : Fact (1 ≤ q') := ⟨hq_conj.symm.one_le⟩
-  have hq_ne_top : q ≠ ⊤ := by
-    dsimp only [q]
-    exact ENNReal.div_ne_top (ENNReal.natCast_ne_top d)
-      (by exact_mod_cast (show d - 1 ≠ 0 by omega))
   have hq'_ne_top : q' ≠ ⊤ := ENNReal.natCast_ne_top d
   refine ⟨C, hC_pos, fun u ↦ ?_⟩
   refine u.continuous.aestronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_le
-    (𝕜 := ℝ) (q := q) (q' := q') hq_ne_top fun g _ _ _ hg_top ↦ ?_
+    (𝕜 := ℝ) (q := q) (q' := q') fun g _ _ _ hg_top ↦ ?_
   obtain ⟨R₀, hR₀⟩ := u.hasCompactSupport.isCompact.isBounded.subset_ball (0 : E)
   let R : ℝ := max R₀ 1
   have hR_pos : 0 < R := lt_of_lt_of_le one_pos (le_max_right R₀ 1)

@@ -32,6 +32,11 @@ for bounded `[1, M]`-bi-Lipschitz Alberti representations into `ℝ^n`:
   `MeasureTheory.curveLocusMeasure_le_measure`
 - `MeasureTheory.exists_good_alberti_cone_loci`
 - `MeasureTheory.curveDensityEst_witness_unitInterval`
+
+## References
+
+* David Bate, *Characterising rectifiable metric spaces using tangent spaces*, arXiv:2109.12371
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,7 +98,8 @@ private lemma slice_map_invParam_apply {K : Type*} [MetricSpace K] [MeasurableSp
   have heq : γ.invParam ⁻¹' T ∩ γ.image = γ.extendFun '' (γ.dom ∩ T) := by
     ext x; constructor
     · rintro ⟨ht, ⟨t, rfl⟩⟩
-      exact ⟨t.1, ⟨t.2, by simpa [γ.invParam_apply t] using ht⟩, γ.extendFun_apply t.2⟩
+      exact ⟨t.val, ⟨t.property, by simpa [γ.invParam_apply t] using ht⟩, γ.extendFun_apply
+          t.property⟩
     · rintro ⟨t, ⟨ht_dom, htT⟩, rfl⟩; rw [γ.extendFun_apply ht_dom]
       exact ⟨by simpa [γ.invParam_apply ⟨t, ht_dom⟩] using htT, ⟨⟨t, ht_dom⟩, rfl⟩⟩
   rw [← measure_inter_add_sdiff (γ.invParam ⁻¹' T) γ.isCompact_image.isClosed.measurableSet,
@@ -116,12 +122,12 @@ theorem measurableSet_projInc {K : Type*} [MetricSpace K] [MeasurableSpace K]
     MeasurableSet {p : BoundedBiLipCurve K M Lmax × ℝ |
       p.2 ∈ p.1.dom ∧ p.1.extendFun p.2 ∈ E} := by
   let Inc : Set (BoundedBiLipCurve K M Lmax × ℝ) := {p | p.2 ∈ p.1.dom}
-  have hF_cont : Continuous (fun q : Inc ↦ q.1.1.extendFun q.1.2) :=
+  have hF_cont : Continuous (fun q : Inc ↦ q.val.1.extendFun q.val.2) :=
     continuousOn_iff_continuous_domRestrict.mp (continuousOn_extendFun_incidence M Lmax)
   rw [show {p : BoundedBiLipCurve K M Lmax × ℝ | p.2 ∈ p.1.dom ∧ p.1.extendFun p.2 ∈ E} =
-      Subtype.val '' ((fun q : Inc ↦ q.1.1.extendFun q.1.2) ⁻¹' E) by
+      Subtype.val '' ((fun q : Inc ↦ q.val.1.extendFun q.val.2) ⁻¹' E) by
     ext ⟨γ, t⟩; simp [Inc, and_comm]]
-  exact (MeasurableEmbedding.subtype_coe
+  exact (MeasurableEmbedding.subtypeVal
     (isClosed_boundedBiLipCurve_incidence (K := K) M Lmax).measurableSet).measurableSet_image.mpr
     (hE.preimage hF_cont.measurable)
 
@@ -501,7 +507,8 @@ private lemma tendsto_U_base_measure {K : Type*} [MetricSpace K] [CompactSpace K
       · rintro ⟨t, ⟨ht, _, hxA⟩, rfl⟩
         rw [γ.extendFun_apply ht] at hxA ⊢; exact ⟨hxA, ⟨t, ht⟩, rfl⟩
       · rintro ⟨hxA, ⟨t, rfl⟩⟩
-        exact ⟨t.1, ⟨t.2, t.2, by rwa [γ.extendFun_apply t.2]⟩, γ.extendFun_apply t.2⟩
+        exact ⟨t.val, ⟨t.property, t.property, by rwa [γ.extendFun_apply t.property]⟩,
+            γ.extendFun_apply t.property⟩
     change ∫⁻ t in S_lim, curveDensityEst 𝒜 (γ, t) ∂volume = 𝒜.slice γ A
     rw [h_eq_int,
       ← withDensity_rnDeriv_restrict γ σ_γ hγ_ac hSA_meas fun _ (h : _ ∈ S_A) ↦ h.1,
@@ -555,9 +562,9 @@ private lemma tendsto_S₁_measure {K : Type*} [MetricSpace K] [SecondCountableT
       refine ⟨m₁, ?_⟩; rw [hS₁_def m₁]; refine ⟨htA, mem_iInter.mpr fun q ↦ ?_⟩
       have hmul := (ENNReal.lt_div_iff_mul_lt
         (Or.inl (by rw [Real.volume_closedBall]
-                    exact (ENNReal.ofReal_pos.mpr (by linarith [q.2.1])).ne'))
+                    exact (ENNReal.ofReal_pos.mpr (by linarith [q.property.1])).ne'))
         (Or.inl (by rw [Real.volume_closedBall]; exact ENNReal.ofReal_ne_top))).mp
-        (hδ ⟨q.2.1, q.2.2.trans hm₁⟩)
+        (hδ ⟨q.property.1, q.property.2.trans hm₁⟩)
       rw [Real.volume_closedBall, ← ENNReal.ofReal_mul (sub_pos.mpr hε₁.2).le] at hmul
       exact hmul.le
     let B₁ := {t : ℝ | (γ, t) ∈ S₁_lim ∧ γ.extendFun t ∈ K_base}
@@ -818,11 +825,11 @@ theorem exists_good_alberti_cone_loci {K : Type*} [MetricSpace K] [CompactSpace 
         volume ({t' : ℝ | (p.1, t') ∈ S₀ i} ∩ closedBall p.2 (q : ℝ))}
   have hS₁_meas (i : Fin n) (m₁ : ℕ) : MeasurableSet (S₁_of i m₁) := (hS₀_meas i).inter
     (MeasurableSet.iInter fun q ↦ measurableSet_le measurable_const
-      (measurable_volume_inter_closedBall_of_sub (hS₀_meas i) (hS₀_sub i) q.1))
+      (measurable_volume_inter_closedBall_of_sub (hS₀_meas i) (hS₀_sub i) q.val))
   have hS₁_sub (i : Fin n) (m₁ : ℕ) : S₁_of i m₁ ⊆ Inc :=
     inter_subset_left.trans (hS₀_sub i)
   have hS₁_mono (i : Fin n) : Monotone (S₁_of i) := fun a b hab p hp ↦
-    ⟨hp.1, mem_iInter.mpr fun q ↦ (mem_iInter.mp hp.2) ⟨q.1, q.2.1, q.2.2.trans_le
+    ⟨hp.1, mem_iInter.mpr fun q ↦ (mem_iInter.mp hp.2) ⟨q.val, q.property.1, q.property.2.trans_le
       (one_div_le_one_div_of_le (by positivity) (add_le_add (Nat.cast_le.mpr hab) le_rfl))⟩⟩
   have h_hi (i : Fin n) {E : Set K} (hE : MeasurableSet E) (hEK : E ⊆ K_base) :
       ENNReal.ofReal c_rep * μ E ≤ ν_of i (S₀ i) (hS₀_meas i) (hS₀_sub i) E := by

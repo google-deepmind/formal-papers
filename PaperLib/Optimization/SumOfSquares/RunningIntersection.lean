@@ -40,6 +40,12 @@ polynomial optimization over `ℝ`, following Kojima–Kim–Waki (2005), Waki�
 - `not_exists_supported_pos_decomp_diagonal`, `not_exists_supported_pos_decomp_three_cycle`,
   `isSupportedSOS_singleton_X_zero_sq`, `not_isVarsSOS_singleton_zero_X_one_sq`
   (all in `Optimization.SumOfSquares`).
+
+## References
+
+* Masakazu Muramatsu, Hayato Waki, Levent Tuncel, *A Perturbed Sums of Squares Theorem for
+  Polynomial Optimization and its Applications*, arXiv:1304.0065 (2013) (source licensed under
+  CC BY 3.0).
 -/
 
 @[expose] public section
@@ -123,7 +129,7 @@ theorem IsSupportedSOS.add {F : Finset (σ →₀ ℕ)} {p q : MvPolynomial σ �
 theorem IsSupportedSOS.smul {F : Finset (σ →₀ ℕ)} {c : ℝ} (hc : 0 ≤ c) {p : MvPolynomial σ ℝ}
     (hp : IsSupportedSOS F p) : IsSupportedSOS F (c • p) := by
   obtain ⟨k, g, hg, rfl⟩ := hp; refine ⟨k, fun j ↦ Real.sqrt c • g j, fun j α hα ↦ ?_, ?_⟩
-  · rw [mem_support_iff, coeff_smul, smul_eq_mul] at hα
+  · rw [mem_support_iff, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul] at hα
     exact hg j (mem_support_iff.mpr (right_ne_zero_of_mul hα))
   · rw [Finset.smul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by rw [smul_pow, Real.sq_sqrt hc]
 
@@ -194,11 +200,12 @@ theorem isSupportedSOS_pow_two_mul [DecidableEq σ] {F : Finset (σ →₀ ℕ)}
 
 /-- The polynomial `∑ α : F, ∑ β : F, C (Q α β) * monomial (α + β) 1` associated to `Q`. -/
 noncomputable def supportedGramPoly {F : Finset (σ →₀ ℕ)} (Q : Matrix F F ℝ) : MvPolynomial σ ℝ :=
-  ∑ α : F, ∑ β : F, MvPolynomial.C (Q α β) * monomial (α.1 + β.1) 1
+  ∑ α : F, ∑ β : F, MvPolynomial.C (Q α β) * monomial (α.val + β.val) 1
 
 /-- Definitional formula for `Optimization.SumOfSquares.supportedGramPoly`. -/
 theorem supportedGramPoly_def {F : Finset (σ →₀ ℕ)} (Q : Matrix F F ℝ) :
-    supportedGramPoly Q = ∑ α : F, ∑ β : F, MvPolynomial.C (Q α β) * monomial (α.1 + β.1) 1 := rfl
+    supportedGramPoly Q =
+        ∑ α : F, ∑ β : F, MvPolynomial.C (Q α β) * monomial (α.val + β.val) 1 := rfl
 
 /-- The sparse Gram polynomial of the zero matrix is `0`. -/
 @[simp] theorem supportedGramPoly_zero (F : Finset (σ →₀ ℕ)) :
@@ -227,32 +234,32 @@ theorem supportedGramPoly_sum {ι : Type*} {F : Finset (σ →₀ ℕ)} (s : Fin
 @[simp] theorem supportedGramPoly_transpose {F : Finset (σ →₀ ℕ)} (Q : Matrix F F ℝ) :
     supportedGramPoly Qᵀ = supportedGramPoly Q := by
   simp only [supportedGramPoly_def, Matrix.transpose_apply]; rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun α _ ↦ Finset.sum_congr rfl fun β _ ↦ by rw [add_comm β.1 α.1]
+  exact Finset.sum_congr rfl fun α _ ↦ Finset.sum_congr rfl fun β _ ↦ by rw [add_comm β.val α.val]
 
 /-- Pointwise evaluation of `supportedGramPoly Q` at `x : σ → ℝ` equals the quadratic form of `Q`
 at `α ↦ eval x (monomial α.1 1)`. -/
 theorem eval_supportedGramPoly {F : Finset (σ →₀ ℕ)} (Q : Matrix F F ℝ) (x : σ → ℝ) :
     eval x (supportedGramPoly Q) =
-      dotProduct (fun α : F ↦ eval x (monomial α.1 1))
-        (Q.mulVec (fun α : F ↦ eval x (monomial α.1 1))) := by
+      dotProduct (fun α : F ↦ eval x (monomial α.val 1))
+        (Q.mulVec (fun α : F ↦ eval x (monomial α.val 1))) := by
   simp only [supportedGramPoly_def, map_sum, map_mul, eval_C, dotProduct, Matrix.mulVec,
     Finset.mul_sum]
   refine Finset.sum_congr rfl fun α _ ↦ Finset.sum_congr rfl fun β _ ↦ ?_
-  rw [show monomial (α.1 + β.1) (1 : ℝ) = monomial α.1 1 * monomial β.1 1 by
+  rw [show monomial (α.val + β.val) (1 : ℝ) = monomial α.val 1 * monomial β.val 1 by
     rw [monomial_mul_monomial, one_mul], map_mul]; ring
 
 /-- The sparse Gram polynomial of `c cᵀ` equals `(∑ α : F, C (c α) * monomial α.1 1) ^ 2`. -/
 theorem supportedGramPoly_vecMulVec {F : Finset (σ →₀ ℕ)} (c : F → ℝ) :
     supportedGramPoly (Matrix.vecMulVec c c) =
-      (∑ α : F, MvPolynomial.C (c α) * monomial α.1 1) ^ 2 := by
+      (∑ α : F, MvPolynomial.C (c α) * monomial α.val 1) ^ 2 := by
   rw [supportedGramPoly_def, sq, Finset.sum_mul]; refine Finset.sum_congr rfl fun α _ ↦ ?_
   rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun β _ ↦ ?_
   simp only [Matrix.vecMulVec_apply, map_mul]
-  rw [show monomial (α.1 + β.1) (1 : ℝ) = monomial α.1 1 * monomial β.1 1 by
+  rw [show monomial (α.val + β.val) (1 : ℝ) = monomial α.val 1 * monomial β.val 1 by
     rw [monomial_mul_monomial, one_mul]]; ring
 
 private lemma eq_sum_finset_of_support_subset {F : Finset (σ →₀ ℕ)} {g : MvPolynomial σ ℝ}
-    (hg : g.support ⊆ F) : g = ∑ α : F, MvPolynomial.C (g.coeff α.1) * monomial α.1 1 := by
+    (hg : g.support ⊆ F) : g = ∑ α : F, MvPolynomial.C (g.coeff α.val) * monomial α.val 1 := by
   classical
   have hsub : g.support ⊆ (Finset.univ : Finset F).map ⟨Subtype.val, Subtype.val_injective⟩ :=
     fun s hs ↦ Finset.mem_map.mpr ⟨⟨s, hg hs⟩, Finset.mem_univ _, rfl⟩
@@ -260,16 +267,16 @@ private lemma eq_sum_finset_of_support_subset {F : Finset (σ →₀ ℕ)} {g : 
     _ = ∑ s ∈ (Finset.univ : Finset F).map ⟨Subtype.val, Subtype.val_injective⟩,
           monomial s (g.coeff s) :=
         Finset.sum_subset hsub fun s _ hs ↦ by rw [notMem_support_iff.mp hs, monomial_zero]
-    _ = ∑ α : F, monomial α.1 (g.coeff α.1) := by rw [Finset.sum_map]; rfl
-    _ = ∑ α : F, MvPolynomial.C (g.coeff α.1) * monomial α.1 1 :=
+    _ = ∑ α : F, monomial α.val (g.coeff α.val) := by rw [Finset.sum_map]; rfl
+    _ = ∑ α : F, MvPolynomial.C (g.coeff α.val) * monomial α.val 1 :=
         Finset.sum_congr rfl fun α _ ↦ by rw [C_mul_monomial, mul_one]
 
 private lemma support_sum_finset_subset {F : Finset (σ →₀ ℕ)} (c : F → ℝ) :
-    (∑ α : F, MvPolynomial.C (c α) * monomial α.1 (1 : ℝ)).support ⊆ F := by
+    (∑ α : F, MvPolynomial.C (c α) * monomial α.val (1 : ℝ)).support ⊆ F := by
   classical
   refine support_sum.trans (Finset.biUnion_subset.mpr fun α _ β hβ ↦ ?_)
   rw [C_mul_monomial, mul_one, mem_support_iff, coeff_monomial] at hβ
-  split_ifs at hβ with h; · exact h.symm ▸ α.2
+  split_ifs at hβ with h; · exact h.symm ▸ α.property
   exact absurd rfl hβ
 
 private lemma posSemidef_finset_sum {ι n : Type*} {s : Finset ι}
@@ -286,7 +293,7 @@ private lemma posSemidef_finset_sum {ι n : Type*} {s : Finset ι}
 theorem isSupportedSOS_iff_exists_posSemidef {F : Finset (σ →₀ ℕ)} {p : MvPolynomial σ ℝ} :
     IsSupportedSOS F p ↔ ∃ Q : Matrix F F ℝ, Q.PosSemidef ∧ supportedGramPoly Q = p := by
   refine ⟨?_, ?_⟩
-  · rintro ⟨k, g, hg, rfl⟩; let c : Fin k → F → ℝ := fun j α ↦ (g j).coeff α.1
+  · rintro ⟨k, g, hg, rfl⟩; let c : Fin k → F → ℝ := fun j α ↦ (g j).coeff α.val
     refine ⟨∑ j : Fin k, Matrix.vecMulVec (c j) (c j), posSemidef_finset_sum fun j _ ↦ ?_, ?_⟩
     · simpa only [star_trivial] using Matrix.posSemidef_vecMulVec_self_star (c j)
     · rw [supportedGramPoly_sum]; exact Finset.sum_congr rfl fun j _ ↦ by
@@ -303,7 +310,7 @@ theorem isSupportedSOS_iff_exists_posSemidef {F : Finset (σ →₀ ℕ)} {p : M
       ext α β; rw [← hRR, Matrix.mul_apply, Matrix.sum_apply]
       exact Finset.sum_congr rfl fun γ _ ↦ by rw [Matrix.vecMulVec_apply, hR_symm α γ]
     let e := Fintype.equivFin F
-    refine ⟨Fintype.card F, fun j ↦ ∑ α : F, MvPolynomial.C (R (e.symm j) α) * monomial α.1 1,
+    refine ⟨Fintype.card F, fun j ↦ ∑ α : F, MvPolynomial.C (R (e.symm j) α) * monomial α.val 1,
       fun _ ↦ support_sum_finset_subset _, ?_⟩
     rw [hQ_eq, supportedGramPoly_sum]; conv_lhs => arg 2; ext γ; rw [supportedGramPoly_vecMulVec]
     exact (Fintype.sum_equiv e.symm _ _ fun _ ↦ rfl).symm
@@ -530,20 +537,20 @@ section RunningIntersection
 property* (RIP) if for every `h : Fin p` with `h + 1 < p`, `C (h + 1) ∩ ⋃_{s ≤ h} C s ⊆ C t` for
 some earlier index `t ≤ h`. -/
 def HasRunningIntersection {σ : Type*} {p : ℕ} (C : Fin p → Set σ) : Prop :=
-  ∀ (h : Fin p) (hh : h.1 + 1 < p),
-    ∃ t : Fin p, t.1 ≤ h.1 ∧ C ⟨h.1 + 1, hh⟩ ∩ (⋃ (s : Fin p) (_ : s.1 ≤ h.1), C s) ⊆ C t
+  ∀ (h : Fin p) (hh : h.val + 1 < p),
+    ∃ t : Fin p, t.val ≤ h.val ∧ C ⟨h.val + 1, hh⟩ ∩ (⋃ (s : Fin p) (_ : s.val ≤ h.val), C s) ⊆ C t
 
 /-- Definitional formula for `Optimization.SumOfSquares.HasRunningIntersection`. -/
 theorem hasRunningIntersection_def {σ : Type*} {p : ℕ} (C : Fin p → Set σ) :
-    HasRunningIntersection C = (∀ (h : Fin p) (hh : h.1 + 1 < p),
-      ∃ t : Fin p, t.1 ≤ h.1 ∧
-        C ⟨h.1 + 1, hh⟩ ∩ (⋃ (s : Fin p) (_ : s.1 ≤ h.1), C s) ⊆ C t) := rfl
+    HasRunningIntersection C = (∀ (h : Fin p) (hh : h.val + 1 < p),
+      ∃ t : Fin p, t.val ≤ h.val ∧
+        C ⟨h.val + 1, hh⟩ ∩ (⋃ (s : Fin p) (_ : s.val ≤ h.val), C s) ⊆ C t) := rfl
 
 /-- Characterization of `Optimization.SumOfSquares.HasRunningIntersection`. -/
 theorem hasRunningIntersection_iff {σ : Type*} {p : ℕ} {C : Fin p → Set σ} :
-    HasRunningIntersection C ↔ ∀ (h : Fin p) (hh : h.1 + 1 < p),
-      ∃ t : Fin p, t.1 ≤ h.1 ∧
-        C ⟨h.1 + 1, hh⟩ ∩ (⋃ (s : Fin p) (_ : s.1 ≤ h.1), C s) ⊆ C t := Iff.rfl
+    HasRunningIntersection C ↔ ∀ (h : Fin p) (hh : h.val + 1 < p),
+      ∃ t : Fin p, t.val ≤ h.val ∧
+        C ⟨h.val + 1, hh⟩ ∩ (⋃ (s : Fin p) (_ : s.val ≤ h.val), C s) ⊆ C t := Iff.rfl
 
 /-- Every family of at most one variable subset (`p ≤ 1`) satisfies `HasRunningIntersection`. -/
 theorem hasRunningIntersection_of_le_one {σ : Type*} {p : ℕ} (hp : p ≤ 1) (C : Fin p → Set σ) :
@@ -555,8 +562,8 @@ theorem HasRunningIntersection.castLE {σ : Type*} {p q : ℕ} (hqp : q ≤ p) {
     (hC : HasRunningIntersection C) :
     HasRunningIntersection (fun i : Fin q ↦ C (Fin.castLE hqp i)) := by
   intro h hh; obtain ⟨t, hth, hsub⟩ := hC (Fin.castLE hqp h) (hh.trans_le hqp)
-  refine ⟨⟨t.1, hth.trans_lt h.2⟩, hth, ?_⟩; dsimp only
-  rw [show Fin.castLE hqp ⟨t.1, hth.trans_lt h.2⟩ = t from Fin.ext rfl]
+  refine ⟨⟨t.val, hth.trans_lt h.isLt⟩, hth, ?_⟩; dsimp only
+  rw [show Fin.castLE hqp ⟨t.val, hth.trans_lt h.isLt⟩ = t from Fin.ext rfl]
   refine Set.Subset.trans (Set.inter_subset_inter_right _ fun x hx ↦ ?_) hsub
   rcases Set.mem_iUnion₂.mp hx with ⟨s, hs, hxs⟩
   exact Set.mem_iUnion₂.mpr ⟨Fin.castLE hqp s, hs, hxs⟩
@@ -592,20 +599,20 @@ private lemma continuous_min_fiber {X Z : Type*} [MetricSpace X] [CompactSpace X
 
 private lemma exists_mvPolynomial_approx_on_compact {τ : Type*} {K : Set (τ → ℝ)}
     (hK : IsCompact K) (f : C(K, ℝ)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ q : MvPolynomial τ ℝ, ∀ y : K, |eval y.1 q - f y| < ε := by
+    ∃ q : MvPolynomial τ ℝ, ∀ y : K, |eval y.val q - f y| < ε := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   let evalHom : MvPolynomial τ ℝ →ₐ[ℝ] C(K, ℝ) :=
-    { toFun := fun q ↦ ⟨fun y : K ↦ eval y.1 q,
-        (MvPolynomial.continuous_eval q).comp continuous_subtype_val⟩
+    { toFun := fun q ↦ ⟨fun y : K ↦ eval y.val q,
+        (MvPolynomial.continuous_eval q).comp continuous_subtypeVal⟩
       map_one' := by ext; simp
       map_mul' := fun _ _ ↦ by ext; simp
       map_zero' := by ext; simp
       map_add' := fun _ _ ↦ by ext; simp
       commutes' := fun _ ↦ by ext; simp }
   have hsep : evalHom.range.SeparatesPoints := fun y₁ y₂ hy ↦ by
-    obtain ⟨i, hi⟩ : ∃ i : τ, y₁.1 i ≠ y₂.1 i := by
+    obtain ⟨i, hi⟩ : ∃ i : τ, y₁.val i ≠ y₂.val i := by
       by_contra hall; push Not at hall; exact hy (Subtype.ext (funext hall))
-    exact ⟨fun y : K ↦ y.1 i, ⟨evalHom (X i), ⟨X i, rfl⟩, by ext y; simp [evalHom]⟩, hi⟩
+    exact ⟨fun y : K ↦ y.val i, ⟨evalHom (X i), ⟨X i, rfl⟩, by ext y; simp [evalHom]⟩, hi⟩
   have hdense := ContinuousMap.subalgebra_topologicalClosure_eq_top_of_separatesPoints
     evalHom.range hsep
   have hf_mem : f ∈ closure (evalHom.range : Set C(K, ℝ)) :=
@@ -635,26 +642,26 @@ private lemma exists_splitting_poly_step {σ : Type*} [Finite σ]
   have h2δ_le : ∀ x ∈ B, 2 * δ ≤ eval x Φ + eval x ψ := fun x hx ↦ by
     have hle : eval x_min (Φ + ψ) ≤ eval x (Φ + ψ) := hmin hx
     dsimp [δ]; simp only [map_add] at hle ⊢; linarith
-  let B_I : Set (I → ℝ) := Set.pi Set.univ (fun i : I ↦ S i.1)
-  have hBI_comp : IsCompact B_I := isCompact_univ_pi fun i : I ↦ hS_comp i.1
+  let B_I : Set (I → ℝ) := Set.pi Set.univ (fun i : I ↦ S i.val)
+  have hBI_comp : IsCompact B_I := isCompact_univ_pi fun i : I ↦ hS_comp i.val
   have : CompactSpace B_I := isCompact_iff_compactSpace.mp hBI_comp
   have : CompactSpace B := isCompact_iff_compactSpace.mp hB_comp
   have : Nonempty B := hB_ne.to_subtype
   let splice : (I → ℝ) → (σ → ℝ) → (σ → ℝ) := fun y z i ↦ if hi : i ∈ I then y ⟨i, hi⟩ else z i
-  have hsplice_cont : Continuous (fun p : B_I × B ↦ eval (splice p.1.1 p.2.1) ψ) := by
+  have hsplice_cont : Continuous (fun p : B_I × B ↦ eval (splice p.1.val p.2.val) ψ) := by
     refine (MvPolynomial.continuous_eval ψ).comp (continuous_pi fun i ↦ ?_)
     by_cases hi : i ∈ I <;> simp only [splice, hi, ↓reduceDIte]
-    · exact (continuous_apply (⟨i, hi⟩ : I)).comp (continuous_subtype_val.comp continuous_fst)
-    · exact (continuous_apply i).comp (continuous_subtype_val.comp continuous_snd)
+    · exact (continuous_apply (⟨i, hi⟩ : I)).comp (continuous_subtypeVal.comp continuous_fst)
+    · exact (continuous_apply i).comp (continuous_subtypeVal.comp continuous_snd)
   obtain ⟨φ, hφ_le, hφ_att⟩ := continuous_min_fiber hsplice_cont
   have hΦ_add_φ : ∀ (x : σ → ℝ) (hx : x ∈ B),
-      2 * δ ≤ eval x Φ + φ ⟨fun i : I ↦ x i.1, fun i _ ↦ hx i.1 trivial⟩ := by
-    intro x hx; let y : B_I := ⟨fun i : I ↦ x i.1, fun i _ ↦ hx i.1 trivial⟩
-    obtain ⟨z, hz_eq⟩ := hφ_att y; let x' : σ → ℝ := fun i ↦ if i ∈ U then x i else z.1 i
+      2 * δ ≤ eval x Φ + φ ⟨fun i : I ↦ x i.val, fun i _ ↦ hx i.val trivial⟩ := by
+    intro x hx; let y : B_I := ⟨fun i : I ↦ x i.val, fun i _ ↦ hx i.val trivial⟩
+    obtain ⟨z, hz_eq⟩ := hφ_att y; let x' : σ → ℝ := fun i ↦ if i ∈ U then x i else z.val i
     have hx'_mem : x' ∈ B := fun i _ ↦ by
       dsimp [x']; split_ifs
       · exact hx i trivial
-      · exact z.2 i trivial
+      · exact z.property i trivial
     have hevΦ := eval_eq_of_mem_supported hΦ_supp (x₁ := x') (x₂ := x) fun i hi ↦ by simp [x', hi]
     have hevψ : eval x' ψ = φ y := by
       rw [hz_eq]; refine eval_eq_of_mem_supported hψ_supp fun i hi_last ↦ ?_
@@ -668,13 +675,14 @@ private lemma exists_splitting_poly_step {σ : Type*} [Finite σ]
   have hq_mem : q ∈ MvPolynomial.supported ℝ I := by
     rw [MvPolynomial.supported_eq_range_rename]; exact ⟨q₀, rfl⟩
   have hq_eval : ∀ (x : σ → ℝ) (hx : x ∈ B),
-      |eval x q - (φ ⟨fun i : I ↦ x i.1, fun i _ ↦ hx i.1 trivial⟩ - δ)| < δ / 2 := fun x hx ↦ by
-    simpa only [q, MvPolynomial.eval_rename, Function.comp_def, ContinuousMap.sub_apply,
-      ContinuousMap.const_apply] using hq₀ ⟨fun i : I ↦ x i.1, fun i _ ↦ hx i.1 trivial⟩
+      |eval x q - (φ ⟨fun i : I ↦ x i.val, fun i _ ↦ hx i.val trivial⟩ - δ)| < δ / 2 :=
+          fun x hx ↦ by
+    simpa only [q, MvPolynomial.eval_rename, Function.comp_def, sub_apply,
+      ContinuousMap.const_apply] using hq₀ ⟨fun i : I ↦ x i.val, fun i _ ↦ hx i.val trivial⟩
   refine ⟨q, hq_mem, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · rw [map_add]; linarith [(abs_lt.mp (hq_eval x hx)).1, hΦ_add_φ x hx]
-  · let y : B_I := ⟨fun i : I ↦ x i.1, fun i _ ↦ hx i.1 trivial⟩
-    have hid : splice y.1 x = x := by ext i; dsimp [splice, y]; split_ifs <;> rfl
+  · let y : B_I := ⟨fun i : I ↦ x i.val, fun i _ ↦ hx i.val trivial⟩
+    have hid : splice y.val x = x := by ext i; dsimp [splice, y]; split_ifs <;> rfl
     rw [map_sub]; linarith [(abs_lt.mp (hq_eval x hx)).2, show φ y ≤ eval x ψ by
       simpa only [hid] using hφ_le y ⟨x, hx⟩]
 
@@ -707,13 +715,13 @@ theorem exists_supported_pos_decomp_of_hasRunningIntersection {σ : Type*} [Fini
       let U : Set σ := ⋃ s : Fin (k + 1), C' s; let C_last : Set σ := C (Fin.last (k + 1))
       obtain ⟨t₀, ht₀, hI_sub₀⟩ :=
         hrip ⟨k, Nat.lt_succ_of_lt (Nat.lt_succ_self k)⟩ (Nat.lt_succ_self (k + 1))
-      let t : Fin (k + 1) := ⟨t₀.1, Nat.lt_succ_of_le ht₀⟩
+      let t : Fin (k + 1) := ⟨t₀.val, Nat.lt_succ_of_le ht₀⟩
       have hI_sub_t : C_last ∩ U ⊆ C' t := by
         rw [show C' t = C t₀ from congrArg C (Fin.ext rfl)]; refine Set.Subset.trans ?_ hI_sub₀
         rw [show C_last = C ⟨k + 1, Nat.lt_succ_self (k + 1)⟩ from congrArg C (Fin.ext rfl)]
         refine Set.inter_subset_inter_right _ fun x hx ↦ ?_
         rcases Set.mem_iUnion.mp hx with ⟨s, hxs⟩
-        exact Set.mem_iUnion₂.mpr ⟨Fin.castSucc s, Nat.lt_succ_iff.mp s.2, hxs⟩
+        exact Set.mem_iUnion₂.mpr ⟨Fin.castSucc s, Nat.lt_succ_iff.mp s.isLt, hxs⟩
       let Φ : MvPolynomial σ ℝ := ∑ s : Fin (k + 1), fHat (Fin.castSucc s)
       let ψ : MvPolynomial σ ℝ := fHat (Fin.last (k + 1))
       have hsum_split : ∑ h : Fin (k + 2), fHat h = Φ + ψ := Fin.sum_univ_castSucc fHat

@@ -34,6 +34,11 @@ supersymmetric index identity of Gahramanov and Rosengren):
    Eq. (2.1), proved from `PaperLib.Analysis.QCalculus.TrigonometricBetaKernel`,
    `PaperLib.Analysis.QCalculus.TrigonometricBetaShift`, and
    `PaperLib.Analysis.QCalculus.TrigonometricBetaZero`.
+
+## References
+
+* Erdal Catak, Mustafa Mullahasanoglu, *More solutions to the decoration transformation*,
+  arXiv:2509.11842 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

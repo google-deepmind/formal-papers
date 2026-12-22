@@ -98,7 +98,7 @@ theorem card_ptStab : Fintype.card PtStab = 24 := by
     · rintro ⟨g, hg⟩
       rcases Prod.mk.inj hg with ⟨hx, hy⟩
       have hsm : stackMult 0 x y = 6 := by
-        rw [← mem_stab0_iff.mp g.2, ← hx, ← hy, stackMult_actPart]
+        rw [← mem_stab0_iff.mp g.property, ← hx, ← hy, stackMult_actPart]
         exact hs0
       obtain ⟨t, ht1, ht2⟩ := (stackMult_zero_eq_six_iff x y).mp hsm
       exact ⟨t, Prod.ext ht1.symm ht2.symm⟩
@@ -127,7 +127,7 @@ theorem card_ptStab : Fintype.card PtStab = 24 := by
       rw [s0Star_eq, actTriple_def]; dsimp only
       dsimp only [act2] at hg
       rcases Prod.mk.inj hg with ⟨hx, hy⟩
-      rw [mem_stab0_iff.mp g.2, hx, hy]
+      rw [mem_stab0_iff.mp g.property, hx, hy]
     · change actTriple g s0Star = s0Star at hg
       rw [s0Star_eq, actTriple_def] at hg; dsimp only at hg
       exact mem_stab0_iff.mpr (Prod.mk.inj hg).1
@@ -163,12 +163,12 @@ noncomputable instance : Fintype FullStab :=
 
 /-- Unique coordinate permutation `π : Equiv.Perm (Fin 3)` induced by `g : Matrix.FullStab`. -/
 noncomputable def fullStabPi (g : FullStab) : Equiv.Perm (Fin 3) :=
-  Classical.choose g.2
+  Classical.choose g.property
 
 /-- Defining property of `Matrix.fullStabPi`. -/
 lemma permTriple_fullStabPi (g : FullStab) :
     permTriple (fullStabPi g) (actTriple g.val s0Star) = s0Star :=
-  Classical.choose_spec g.2
+  Classical.choose_spec g.property
 
 /-- Uniqueness of the coordinate permutation restoring `Matrix.s0Star`. -/
 lemma fullStabPi_unique (g : FullStab) (π : Equiv.Perm (Fin 3))

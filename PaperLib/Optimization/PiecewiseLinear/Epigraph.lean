@@ -54,6 +54,12 @@ quartic latency functions together with their global tangent lower envelopes.
   `Optimization.sum_pwlDelay_lt_sum_epigraph_witness`,
   `Optimization.bprTangent_pwlDelay_twoPoint_witness`,
   `Optimization.not_monotone_pwlDelay_bprTangent_neg_witness`.
+
+## References
+
+* Ekaterina Kotliarova, Alexander Gasnikov, Evgenia Gasnikova, Demyan Yarmoshik, *Finding
+  equilibrium in two-stage traffic assignment model*, arXiv:2012.04516 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

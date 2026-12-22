@@ -20,6 +20,12 @@ representation of the $(N+1)$-step transfer matrix product.
 - `dirichletMatrix`, `dirichletPolyP`, `dirichletPolyQ`, `transferProd_succ_eq_dirichlet`:
   finite-volume Dirichlet tridiagonal truncations, Dirichlet characteristic polynomials of the
   first and second kind, and the exact Dirichlet determinant representation of `transferProd`.
+
+## References
+
+* Dan S. Borgnia, Ashvin Vishwanath, Robert-Jan Slager, *Rational Approximations of
+  Quasi-Periodic Problems via Projected Green's Functions*, arXiv:2109.13933 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -72,6 +72,11 @@ isomorphisms, group-algebra adjacency matrices, conjugacy-class spectral moments
 * `SimpleGraph.GainGraph.switchingIso_witness_fin_three`,
   `SimpleGraph.GainGraph.not_areGCospectral_fin_three`,
   `Matrix.wqhBlock_mul_conj_eq_witness`.
+
+## References
+
+* Aida Abiad, Francesco Belardo, Antonina P. Khramova, *A switching method for constructing
+  cospectral gain graphs*, arXiv:2304.03555 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -119,19 +124,19 @@ theorem gain_symm_mul (Γ : GainGraph V G) (d : Γ.graph.Dart) :
 /-- Extensionality for `SimpleGraph.GainGraph` with possibly distinct syntactic graphs. -/
 @[ext (iff := false)]
 theorem ext {Γ₁ Γ₂ : GainGraph V G} (hgraph : Γ₁.graph = Γ₂.graph)
-    (hgain : ∀ d : Γ₁.graph.Dart, Γ₁.gain d = Γ₂.gain ⟨d.1, hgraph ▸ d.2⟩) : Γ₁ = Γ₂ := by
+    (hgain : ∀ d : Γ₁.graph.Dart, Γ₁.gain d = Γ₂.gain ⟨d.toProd, hgraph ▸ d.adj⟩) : Γ₁ = Γ₂ := by
   cases Γ₁; cases Γ₂; dsimp at hgraph; subst hgraph; congr; funext d; exact hgain d
 
 /-- Extensionality for `SimpleGraph.GainGraph` against a common ambient simple graph `H`. -/
 theorem ext_of_graph_eq {Γ₁ Γ₂ : GainGraph V G} {H : SimpleGraph V}
     (h₁ : Γ₁.graph = H) (h₂ : Γ₂.graph = H)
-    (hgain : ∀ d : H.Dart, Γ₁.gain ⟨d.1, h₁ ▸ d.2⟩ = Γ₂.gain ⟨d.1, h₂ ▸ d.2⟩) :
+    (hgain : ∀ d : H.Dart, Γ₁.gain ⟨d.toProd, h₁ ▸ d.adj⟩ = Γ₂.gain ⟨d.toProd, h₂ ▸ d.adj⟩) :
     Γ₁ = Γ₂ := by
   refine ext (h₁.trans h₂.symm) fun d ↦ ?_
-  simpa using hgain ⟨d.1, h₁ ▸ d.2⟩
+  simpa using hgain ⟨d.toProd, h₁ ▸ d.adj⟩
 
 private lemma gain_eq_of_eq {Γ₁ Γ₂ : GainGraph V G} (h : Γ₁ = Γ₂) (d : Γ₁.graph.Dart) :
-    Γ₁.gain d = Γ₂.gain ⟨d.1, h ▸ d.2⟩ := by
+    Γ₁.gain d = Γ₂.gain ⟨d.toProd, h ▸ d.adj⟩ := by
   subst h; rfl
 
 /-- Bridge to `TauCeti.SerreGraph.IsGainAssignment` on `Γ.graph.toSerreGraph`. -/
@@ -650,7 +655,8 @@ theorem adjMatrix_pow_apply [Fintype V] [DecidableEq V] (R : Type*) [Semiring R]
     · rw [← (Γ.graph.neighborFinset u).sum_coe_sort]
       refine Fintype.sum_equiv (Equiv.subtypeEquivRight fun w ↦ mem_neighborFinset Γ.graph u w) _ _
         fun w ↦ ?_
-      rw [ih w.1 v, adjMatrix_apply_of_adj R Γ ((mem_neighborFinset Γ.graph u w.1).mp w.2),
+      rw [ih w.val v, adjMatrix_apply_of_adj R Γ
+          ((mem_neighborFinset Γ.graph u w.val).mp w.property),
         Finset.mul_sum, Finset.sum_map]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
       rw [MonoidAlgebra.single_mul_single, one_mul]
@@ -1434,7 +1440,7 @@ theorem not_areGCospectral_fin_three :
       change (Finsupp.single (ConjClasses.mk (Γ₁.walkGain p)) (1 : ℕ)) (ConjClasses.mk σ) = 0
       rw [ht, Finsupp.single_apply, ite_eq_right_iff.mpr]
       intro hmk
-      have h1 : σ = 1 := isConj_one_left.mp (ConjClasses.mk_eq_mk_iff_isConj.mp hmk.symm)
+      have h1 : σ = 1 := isConj_one_left.mp (ConjClasses.mk_eq_mk_iff_isConj.mp hmk)
       have h0 := Equiv.Perm.ext_iff.mp h1 0
       simp [σ] at h0
     rw [hzero] at hcoeff

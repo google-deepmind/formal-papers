@@ -105,7 +105,7 @@ private lemma exists_rect_smith_factors {k m : ℕ} (hkm : k < m)
     (A : Matrix (Fin k) (Fin m) ℤ) (hA : A.minorGcd ≠ 0) :
     ∃ (L : Matrix (Fin k) (Fin k) ℤ) (Q : Matrix (Fin m) (Fin m) ℤ) (d : Fin k → ℤ),
       IsUnit L.det ∧ IsUnit Q.det ∧
-      (∀ (i : Fin k) (j : Fin m), (L * A * Q) i j = if i.1 = j.1 then d i else 0) ∧
+      (∀ (i : Fin k) (j : Fin m), (L * A * Q) i j = if i.val = j.val then d i else 0) ∧
       (∀ i : Fin k, (d i).natAbs ∣ A.minorGcd.natAbs) := by
   classical
   let f : (Fin m → ℤ) →ₗ[ℤ] (Fin k → ℤ) := A.mulVecLin
@@ -123,11 +123,11 @@ private lemma exists_rect_smith_factors {k m : ℕ} (hkm : k < m)
   let e₀ := b.indexEquiv eSrc
   obtain ⟨τ, hτ⟩ := Equiv.Perm.exists_extending_pair
     (fun j : Fin n ↦ e₀ (Sum.inr j))
-    (fun j : Fin n ↦ (⟨j.1, lt_of_lt_of_le j.2 (le_trans hn_le_k hkm.le)⟩ : Fin m))
+    (fun j : Fin n ↦ (⟨j.val, lt_of_lt_of_le j.isLt (le_trans hn_le_k hkm.le)⟩ : Fin m))
     (e₀.injective.comp Sum.inr_injective)
     (fun j₁ j₂ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
   obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_extending_pair
-    (fun j : Fin n ↦ (⟨j.1, lt_of_lt_of_le j.2 hn_le_k⟩ : Fin k)) snf.f
+    (fun j : Fin n ↦ (⟨j.val, lt_of_lt_of_le j.isLt hn_le_k⟩ : Fin k)) snf.f
     (fun j₁ j₂ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
     snf.f.injective
   let e := e₀.trans τ
@@ -145,38 +145,38 @@ private lemma exists_rect_smith_factors {k m : ℕ} (hkm : k < m)
     rw [← hAmat]
     exact basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix r eSrc c eDst f
   have hEntry : ∀ (i : Fin k) (j : Fin m),
-      (L * A * Q) i j = if h : j.1 < n ∧ i.1 = j.1 then snf.a ⟨j.1, h.1⟩ else 0 := by
+      (L * A * Q) i j = if h : j.val < n ∧ i.val = j.val then snf.a ⟨j.val, h.1⟩ else 0 := by
     intro i j
     rw [hLAQ_eq, LinearMap.toMatrix_apply]
-    by_cases hj : j.1 < n
-    · let j' : Fin n := ⟨j.1, hj⟩
+    by_cases hj : j.val < n
+    · let j' : Fin n := ⟨j.val, hj⟩
       have hej : e (Sum.inr j') = j := by
         ext
         simp only [e, Equiv.trans_apply, hτ j', j']
       have hrj : r j = b (Sum.inr j') := by
         simpa [r] using congrArg r hej.symm
-      have hfrj : f (r j) = snf.a j' • c ⟨j.1, lt_of_lt_of_le hj hn_le_k⟩ := by
-        have hσ' : σ ⟨j.1, lt_of_lt_of_le hj hn_le_k⟩ = snf.f j' := hσ j'
+      have hfrj : f (r j) = snf.a j' • c ⟨j.val, lt_of_lt_of_le hj hn_le_k⟩ := by
+        have hσ' : σ ⟨j.val, lt_of_lt_of_le hj hn_le_k⟩ = snf.f j' := hσ j'
         rw [hrj]
         simp only [b, Module.Basis.ofExactLift_inr, c, Module.Basis.reindex_apply,
           Equiv.symm_symm, hσ']
         exact (congrArg Subtype.val (LinearMap.congr_fun hs (snf.bN j'))).trans (snf.snf j')
-      rw [hfrj, map_smul, Finsupp.smul_apply, c.repr_self, smul_eq_mul, Finsupp.single_apply]
-      by_cases hij : i.1 = j.1
-      · have hIdx : (⟨j.1, lt_of_lt_of_le hj hn_le_k⟩ : Fin k) = i := Fin.ext hij.symm
+      rw [hfrj, map_smul, smul_apply, c.repr_self, smul_eq_mul, Finsupp.single_apply]
+      by_cases hij : i.val = j.val
+      · have hIdx : (⟨j.val, lt_of_lt_of_le hj hn_le_k⟩ : Fin k) = i := Fin.ext hij.symm
         simp [hj, hij, hIdx, j']
-      · have hIdx : (⟨j.1, lt_of_lt_of_le hj hn_le_k⟩ : Fin k) ≠ i := fun h ↦
-          hij (congrArg Fin.val h).symm
+      · have hIdx : i ≠ (⟨j.val, lt_of_lt_of_le hj hn_le_k⟩ : Fin k) := fun h ↦
+          hij (congrArg Fin.val h)
         simp [hj, hij, hIdx]
     · have hInl : ∃ u, e.symm j = Sum.inl u := by
         rcases hEj : e.symm j with u | j'
         · exact ⟨u, rfl⟩
         · exfalso
           have hjeq : j = e (Sum.inr j') := (e.symm_apply_eq.mp hEj)
-          have hval : j.1 = j'.1 := by
+          have hval : j.val = j'.val := by
             have := congrArg Fin.val hjeq
             simpa [e, hτ j'] using this
-          exact hj (hval ▸ j'.2)
+          exact hj (hval ▸ j'.isLt)
       rcases hInl with ⟨u, hu⟩
       have hfrj : f (r j) = 0 := by
         simp only [r, Module.Basis.reindex_apply, hu, b, Module.Basis.ofExactLift_inl]
@@ -195,29 +195,29 @@ private lemma exists_rect_smith_factors {k m : ℕ} (hkm : k < m)
       · rfl
     rw [minorGcd_unit_mul_unit L A Q hL hQ] at hzero
     exact hA hzero
-  let d : Fin k → ℤ := fun i ↦ snf.a ⟨i.1, hnk.symm ▸ i.2⟩
-  have hDiag : ∀ (i : Fin k) (j : Fin m), (L * A * Q) i j = if i.1 = j.1 then d i else 0 := by
+  let d : Fin k → ℤ := fun i ↦ snf.a ⟨i.val, hnk.symm ▸ i.isLt⟩
+  have hDiag : ∀ (i : Fin k) (j : Fin m), (L * A * Q) i j = if i.val = j.val then d i else 0 := by
     intro i j
     rw [hEntry i j]
-    by_cases hij : i.1 = j.1
-    · have hj : j.1 < n := by omega
+    by_cases hij : i.val = j.val
+    · have hj : j.val < n := by omega
       simp only [hj, hij, and_self, ↓reduceDIte, ↓reduceIte, d]
     · simp [hij]
   let D := L * A * Q
   have hProd_dvd_D : (∏ i : Fin k, d i) ∣ D.minorGcd := by
     refine Matrix.dvd_minorGcd_iff.mpr fun emb ↦ ?_
-    by_cases hAll : ∀ i : Fin k, ∃ j : Fin k, (emb j).1 = i.1
-    · have hLt : ∀ j : Fin k, (emb j).1 < k := by
+    by_cases hAll : ∀ i : Fin k, ∃ j : Fin k, (emb j).val = i.val
+    · have hLt : ∀ j : Fin k, (emb j).val < k := by
         let g : Fin k → Fin k := fun i ↦ Classical.choose (hAll i)
-        have hg_spec : ∀ i, (emb (g i)).1 = i.1 := fun i ↦ Classical.choose_spec (hAll i)
+        have hg_spec : ∀ i, (emb (g i)).val = i.val := fun i ↦ Classical.choose_spec (hAll i)
         have hg_inj : Function.Injective g := fun i₁ i₂ h ↦
           Fin.ext ((hg_spec i₁).symm.trans (by rw [h]; exact hg_spec i₂))
         have hg_surj : Function.Surjective g := Finite.injective_iff_surjective.mp hg_inj
         intro j
         obtain ⟨i, rfl⟩ := hg_surj j
         rw [hg_spec i]
-        exact i.2
-      let σe_fun : Fin k → Fin k := fun j ↦ ⟨(emb j).1, hLt j⟩
+        exact i.isLt
+      let σe_fun : Fin k → Fin k := fun j ↦ ⟨(emb j).val, hLt j⟩
       have hσe_inj : Function.Injective σe_fun := fun j₁ j₂ h ↦
         emb.injective (Fin.ext (by simpa [σe_fun] using congrArg Fin.val h))
       let σe : Equiv.Perm (Fin k) :=
@@ -226,9 +226,9 @@ private lemma exists_rect_smith_factors {k m : ℕ} (hkm : k < m)
         ext i j
         simp only [Matrix.submatrix_apply, id_eq, D, hDiag, Matrix.diagonal_apply, σe,
           Equiv.ofBijective_apply, σe_fun]
-        by_cases hij : i = ⟨(emb j).1, hLt j⟩
+        by_cases hij : i = ⟨(emb j).val, hLt j⟩
         · simp [hij]
-        · have hv : i.1 ≠ (emb j).1 := fun h ↦ hij (Fin.ext h)
+        · have hv : i.val ≠ (emb j).val := fun h ↦ hij (Fin.ext h)
           simp [hij, hv]
       rw [hSub, Matrix.det_permute', Matrix.det_diagonal]
       exact dvd_mul_of_dvd_right dvd_rfl _
@@ -239,14 +239,15 @@ private lemma exists_rect_smith_factors {k m : ℕ} (hkm : k < m)
       exact dvd_zero _
   have hD_dvd_prod : D.minorGcd ∣ ∏ i : Fin k, d i := by
     let emb₀ : Fin k ↪ Fin m :=
-      ⟨fun i ↦ ⟨i.1, lt_trans i.2 hkm⟩, fun _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
+      ⟨fun i ↦ ⟨i.val, lt_trans i.isLt hkm⟩, fun _ _ h ↦ Fin.ext
+          (by simpa using congrArg Fin.val h)⟩
     have hSub : D.submatrix id emb₀ = Matrix.diagonal d := by
       ext i j
       simp only [Matrix.submatrix_apply, id_eq, D, hDiag, Matrix.diagonal_apply]
-      change (if i.1 = j.1 then d i else 0) = if i = j then d i else 0
+      change (if i.val = j.val then d i else 0) = if i = j then d i else 0
       by_cases hij : i = j
       · subst hij; simp
-      · have hv : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+      · have hv : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
         simp [hij, hv]
     simpa [hSub, Matrix.det_diagonal] using Matrix.minorGcd_dvd D emb₀
   have hNatAbsEq : A.minorGcd.natAbs = (∏ i : Fin k, d i).natAbs := by
@@ -290,30 +291,30 @@ private lemma exists_kernel_matrices {k m : ℕ} (hkm : k < m)
     ∃ (B : Matrix (Fin m) (Fin (m - k)) ℤ) (W : Matrix (Fin (m - k)) (Fin m) ℤ)
       (L : Matrix (Fin k) (Fin k) ℤ) (Q : Matrix (Fin m) (Fin m) ℤ) (d : Fin k → ℤ),
       IsUnit L.det ∧ IsUnit Q.det ∧ W * B = 1 ∧ A * B = 0 ∧
-      (∀ (i : Fin k) (j : Fin m), (L * A * Q) i j = if i.1 = j.1 then d i else 0) ∧
+      (∀ (i : Fin k) (j : Fin m), (L * A * Q) i j = if i.val = j.val then d i else 0) ∧
       (∀ i : Fin k, (d i).natAbs ∣ A.minorGcd.natAbs) ∧
-      (∀ (j : Fin m) (r : Fin (m - k)), B j r = Q j ⟨k + r.1, by omega⟩) ∧
-      (∀ (r : Fin (m - k)) (j : Fin m), W r j = Q⁻¹ ⟨k + r.1, by omega⟩ j) := by
+      (∀ (j : Fin m) (r : Fin (m - k)), B j r = Q j ⟨k + r.val, by omega⟩) ∧
+      (∀ (r : Fin (m - k)) (j : Fin m), W r j = Q⁻¹ ⟨k + r.val, by omega⟩ j) := by
   obtain ⟨L, Q, d, hL, hQ, hDiag, hdvd⟩ := exists_rect_smith_factors hkm A hA
-  let B : Matrix (Fin m) (Fin (m - k)) ℤ := Matrix.of fun j r ↦ Q j ⟨k + r.1, by omega⟩
-  let W : Matrix (Fin (m - k)) (Fin m) ℤ := Matrix.of fun r j ↦ Q⁻¹ ⟨k + r.1, by omega⟩ j
+  let B : Matrix (Fin m) (Fin (m - k)) ℤ := Matrix.of fun j r ↦ Q j ⟨k + r.val, by omega⟩
+  let W : Matrix (Fin (m - k)) (Fin m) ℤ := Matrix.of fun r j ↦ Q⁻¹ ⟨k + r.val, by omega⟩ j
   have hWB : W * B = 1 := by
     ext r₁ r₂
-    have hmul : (W * B) r₁ r₂ = (Q⁻¹ * Q) ⟨k + r₁.1, by omega⟩ ⟨k + r₂.1, by omega⟩ := by
+    have hmul : (W * B) r₁ r₂ = (Q⁻¹ * Q) ⟨k + r₁.val, by omega⟩ ⟨k + r₂.val, by omega⟩ := by
       simp [Matrix.mul_apply, W, B]
     rw [hmul, Matrix.nonsing_inv_mul Q hQ, Matrix.one_apply, Matrix.one_apply]
     by_cases hr : r₁ = r₂
     · subst hr; simp
-    · have hne : (⟨k + r₁.1, by omega⟩ : Fin m) ≠ ⟨k + r₂.1, by omega⟩ := fun h ↦
-        hr (Fin.ext (by have hv : k + r₁.1 = k + r₂.1 := congrArg Fin.val h; omega))
+    · have hne : (⟨k + r₁.val, by omega⟩ : Fin m) ≠ ⟨k + r₂.val, by omega⟩ := fun h ↦
+        hr (Fin.ext (by have hv : k + r₁.val = k + r₂.val := congrArg Fin.val h; omega))
       simp [hr, hne]
   have hLAB : L * (A * B) = 0 := by
     ext i r
-    have hmul : (L * (A * B)) i r = (L * A * Q) i ⟨k + r.1, by omega⟩ := by
+    have hmul : (L * (A * B)) i r = (L * A * Q) i ⟨k + r.val, by omega⟩ := by
       rw [← Matrix.mul_assoc]
       simp [Matrix.mul_apply, B]
     rw [hmul, hDiag, Matrix.zero_apply]
-    have hne : i.1 ≠ k + r.1 := by omega
+    have hne : i.val ≠ k + r.val := by omega
     simp [hne]
   have hAB : A * B = 0 := by
     calc A * B = (L⁻¹ * L) * (A * B) := by rw [Matrix.nonsing_inv_mul L hL, Matrix.one_mul]
@@ -326,10 +327,10 @@ private lemma sol_eq_kernel_param {k m : ℕ} (hkm : k < m)
     {W : Matrix (Fin (m - k)) (Fin m) ℤ} {L : Matrix (Fin k) (Fin k) ℤ}
     {Q : Matrix (Fin m) (Fin m) ℤ} {d : Fin k → ℤ}
     (hQ : IsUnit Q.det)
-    (hDiag : ∀ (i : Fin k) (j : Fin m), (L * A * Q) i j = if i.1 = j.1 then d i else 0)
+    (hDiag : ∀ (i : Fin k) (j : Fin m), (L * A * Q) i j = if i.val = j.val then d i else 0)
     (hdvd : ∀ i : Fin k, (d i).natAbs ∣ A.minorGcd.natAbs)
-    (hB : ∀ (j : Fin m) (r : Fin (m - k)), B j r = Q j ⟨k + r.1, by omega⟩)
-    (hW : ∀ (r : Fin (m - k)) (j : Fin m), W r j = Q⁻¹ ⟨k + r.1, by omega⟩ j)
+    (hB : ∀ (j : Fin m) (r : Fin (m - k)), B j r = Q j ⟨k + r.val, by omega⟩)
+    (hW : ∀ (r : Fin (m - k)) (j : Fin m), W r j = Q⁻¹ ⟨k + r.val, by omega⟩ j)
     {G : Type*} [AddCommGroup G] [Fintype G]
     (hcop : Nat.Coprime (Fintype.card G) A.minorGcd.natAbs)
     {x : Fin m → G} (hx : ∀ i, ∑ j, A i j • x j = 0) (j : Fin m) :
@@ -339,46 +340,46 @@ private lemma sol_eq_kernel_param {k m : ℕ} (hkm : k < m)
     intro u
     rw [← zMatVec_mul Q Q⁻¹ x u, Matrix.mul_nonsing_inv Q hQ]
     simp [Matrix.one_apply]
-  have hy_zero : ∀ i : Fin k, y ⟨i.1, lt_trans i.2 hkm⟩ = 0 := by
+  have hy_zero : ∀ i : Fin k, y ⟨i.val, lt_trans i.isLt hkm⟩ = 0 := by
     intro i
     have hLAQy : ∑ t : Fin m, (L * A * Q) i t • y t = 0 := by
       rw [Matrix.mul_assoc, zMatVec_mul L (A * Q) y i]
       refine Finset.sum_eq_zero fun i' _ ↦ ?_
       rw [zMatVec_mul A Q y i']
       simp only [hQy, hx i', smul_zero]
-    have hSingle : ∑ t : Fin m, (L * A * Q) i t • y t = d i • y ⟨i.1, lt_trans i.2 hkm⟩ := by
-      rw [Finset.sum_eq_single ⟨i.1, lt_trans i.2 hkm⟩]
+    have hSingle : ∑ t : Fin m, (L * A * Q) i t • y t = d i • y ⟨i.val, lt_trans i.isLt hkm⟩ := by
+      rw [Finset.sum_eq_single ⟨i.val, lt_trans i.isLt hkm⟩]
       · simp [hDiag]
       · intro t _ ht
-        have hne : i.1 ≠ t.1 := fun h ↦ ht (Fin.ext h.symm)
+        have hne : i.val ≠ t.val := fun h ↦ ht (Fin.ext h.symm)
         simp [hDiag, hne]
       · intro h; exact absurd (Finset.mem_univ _) h
     rw [hSingle] at hLAQy
     exact eq_zero_of_coprime_zsmul (hcop.coprime_dvd_right (hdvd i)) hLAQy
   have hSplit : ∑ t : Fin m, Q j t • y t =
-      ∑ r : Fin (m - k), Q j ⟨k + r.1, by omega⟩ • y ⟨k + r.1, by omega⟩ := by
-    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun t : Fin m ↦ t.1 < k)]
-    have hLow : ∑ t ∈ Finset.univ.filter (fun t : Fin m ↦ t.1 < k), Q j t • y t = 0 := by
+      ∑ r : Fin (m - k), Q j ⟨k + r.val, by omega⟩ • y ⟨k + r.val, by omega⟩ := by
+    rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun t : Fin m ↦ t.val < k)]
+    have hLow : ∑ t ∈ Finset.univ.filter (fun t : Fin m ↦ t.val < k), Q j t • y t = 0 := by
       refine Finset.sum_eq_zero fun t ht ↦ ?_
-      have htk : t.1 < k := (Finset.mem_filter.mp ht).2
-      have hyt : y t = 0 := by simpa using hy_zero ⟨t.1, htk⟩
+      have htk : t.val < k := (Finset.mem_filter.mp ht).2
+      have hyt : y t = 0 := by simpa using hy_zero ⟨t.val, htk⟩
       rw [hyt, smul_zero]
     rw [hLow, zero_add]
-    refine Finset.sum_bij (fun t ht ↦ (⟨t.1 - k, by
+    refine Finset.sum_bij (fun t ht ↦ (⟨t.val - k, by
         have := (Finset.mem_filter.mp ht).2; omega⟩ : Fin (m - k))) ?_ ?_ ?_ ?_
     · intro _ _; exact Finset.mem_univ _
     · intro t₁ ht₁ t₂ ht₂ heq
-      have h1 : ¬ t₁.1 < k := (Finset.mem_filter.mp ht₁).2
-      have h2 : ¬ t₂.1 < k := (Finset.mem_filter.mp ht₂).2
-      have hv : t₁.1 - k = t₂.1 - k := congrArg Fin.val heq
+      have h1 : ¬ t₁.val < k := (Finset.mem_filter.mp ht₁).2
+      have h2 : ¬ t₂.val < k := (Finset.mem_filter.mp ht₂).2
+      have hv : t₁.val - k = t₂.val - k := congrArg Fin.val heq
       exact Fin.ext (by omega)
     · intro r _
-      refine ⟨⟨k + r.1, by omega⟩,
+      refine ⟨⟨k + r.val, by omega⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp only; omega⟩, ?_⟩
       exact Fin.ext (by simp)
     · intro t ht
-      have htk : ¬ t.1 < k := (Finset.mem_filter.mp ht).2
-      have hEq : (⟨k + (t.1 - k), by omega⟩ : Fin m) = t := Fin.ext (by dsimp only; omega)
+      have htk : ¬ t.val < k := (Finset.mem_filter.mp ht).2
+      have hEq : (⟨k + (t.val - k), by omega⟩ : Fin m) = t := Fin.ext (by dsimp only; omega)
       simp [hEq]
   rw [← hQy j, hSplit]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
@@ -391,10 +392,10 @@ private lemma card_sol_eq_card_kernel {k m : ℕ} (hkm : k < m)
     {W : Matrix (Fin (m - k)) (Fin m) ℤ} {L : Matrix (Fin k) (Fin k) ℤ}
     {Q : Matrix (Fin m) (Fin m) ℤ} {d : Fin k → ℤ}
     (hQ : IsUnit Q.det) (hWB : W * B = 1) (hAB : A * B = 0)
-    (hDiag : ∀ (i : Fin k) (j : Fin m), (L * A * Q) i j = if i.1 = j.1 then d i else 0)
+    (hDiag : ∀ (i : Fin k) (j : Fin m), (L * A * Q) i j = if i.val = j.val then d i else 0)
     (hdvd : ∀ i : Fin k, (d i).natAbs ∣ A.minorGcd.natAbs)
-    (hB : ∀ (j : Fin m) (r : Fin (m - k)), B j r = Q j ⟨k + r.1, by omega⟩)
-    (hW : ∀ (r : Fin (m - k)) (j : Fin m), W r j = Q⁻¹ ⟨k + r.1, by omega⟩ j)
+    (hB : ∀ (j : Fin m) (r : Fin (m - k)), B j r = Q j ⟨k + r.val, by omega⟩)
+    (hW : ∀ (r : Fin (m - k)) (j : Fin m), W r j = Q⁻¹ ⟨k + r.val, by omega⟩ j)
     {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
     (hcop : Nat.Coprime (Fintype.card G) A.minorGcd.natAbs) (X : Fin m → Finset G) :
     #{x ∈ Fintype.piFinset X | ∀ i, ∑ j, A i j • x j = 0} =
@@ -492,13 +493,13 @@ private lemma kernel_removal_type0_of_delta {k m s : ℕ} (hs : 2 ≤ s) (hkm : 
     (hδ : ∀ (V : Fin m → Type) [∀ t, Fintype (V t)] [∀ t, Nonempty (V t)]
         (H : ∀ e : Finset (Fin m), Set (∀ t : e, V t)),
         ({x : ∀ t, V t | ∀ e ∈ (Finset.univ : Finset (Fin m)).powersetCard (m - 1),
-            (fun t : e ↦ x t.1) ∈ H e}.ncard : ℝ) ≤
+            (fun t : e ↦ x t.val) ∈ H e}.ncard : ℝ) ≤
           δ * (Fintype.card (∀ t, V t) : ℝ) →
         ∃ D : ∀ e : Finset (Fin m), Set (∀ t : e, V t),
           (∀ e ∈ (Finset.univ : Finset (Fin m)).powersetCard (m - 1),
             ((D e).ncard : ℝ) ≤ (ε / (m : ℝ)) * (Fintype.card (∀ t : e, V t) : ℝ)) ∧
           ∀ x : ∀ t, V t, ∃ e ∈ (Finset.univ : Finset (Fin m)).powersetCard (m - 1),
-            (fun t : e ↦ x t.1) ∉ H e \ D e)
+            (fun t : e ↦ x t.val) ∉ H e \ D e)
     {G : Type} [AddCommGroup G] [Fintype G] [DecidableEq G] (X : Fin m → Finset G)
     (hsol : (#{z ∈ (Finset.univ : Finset (Fin s → G)) | ∀ j, ∑ r, B j r • z r ∈ X j} : ℝ) ≤
       δ * (Fintype.card G : ℝ) ^ s) :
@@ -513,7 +514,7 @@ private lemma kernel_removal_type0_of_delta {k m s : ℕ} (hs : 2 ≤ s) (hkm : 
       map_add' := fun w₁ w₂ ↦ by simp [Finset.sum_add_distrib] }
   let V : Fin m → Type := fun j ↦ (L j).ker
   let Φ : (∀ j : Fin m, V j) →+ (Fin s → G) :=
-    { toFun := fun x ↦ ∑ j : Fin m, (x j).1
+    { toFun := fun x ↦ ∑ j : Fin m, (x j).val
       map_zero' := by simp
       map_add' := fun x₁ x₂ ↦ by
         rw [← Finset.sum_add_distrib]
@@ -521,13 +522,13 @@ private lemma kernel_removal_type0_of_delta {k m s : ℕ} (hs : 2 ≤ s) (hkm : 
   have hΦ_surj : Function.Surjective Φ := by
     have hSingle : ∀ (r₁ : Fin s) (g : G), ∃ x : ∀ j : Fin m, V j, Φ x = Pi.single r₁ g := by
       intro r₁ g
-      let r₂ : Fin s := ⟨(r₁.1 + 1) % s, Nat.mod_lt _ (by omega)⟩
+      let r₂ : Fin s := ⟨(r₁.val + 1) % s, Nat.mod_lt _ (by omega)⟩
       have hr_ne : r₂ ≠ r₁ := by
         intro hEq
-        have hv : (r₁.1 + 1) % s = r₁.1 := congrArg Fin.val hEq
-        by_cases hlt : r₁.1 + 1 < s
+        have hv : (r₁.val + 1) % s = r₁.val := congrArg Fin.val hEq
+        by_cases hlt : r₁.val + 1 < s
         · rw [Nat.mod_eq_of_lt hlt] at hv; omega
-        · have htop : r₁.1 + 1 = s := by omega
+        · have htop : r₁.val + 1 = s := by omega
           rw [htop, Nat.mod_self] at hv; omega
       let p₁ : Fin s → G := Pi.single r₁ g
       let p₂ : Fin s → G := Pi.single r₂ g
@@ -566,24 +567,24 @@ private lemma kernel_removal_type0_of_delta {k m s : ℕ} (hs : 2 ≤ s) (hkm : 
     ext r
     simp [Finset.sum_apply, Pi.single_apply]
   let ej : Fin m → Finset (Fin m) := fun j ↦ Finset.univ.erase j
-  let M : ∀ j : Fin m, (∀ t : ej j, V t.1) →+ G := fun j ↦
-    { toFun := fun w ↦ ∑ t : ej j, L j (w t).1
+  let M : ∀ j : Fin m, (∀ t : ej j, V t.val) →+ G := fun j ↦
+    { toFun := fun w ↦ ∑ t : ej j, L j (w t).val
       map_zero' := by simp
       map_add' := fun w₁ w₂ ↦ by
         rw [← Finset.sum_add_distrib]
-        exact Finset.sum_congr rfl fun t _ ↦ map_add (L j) (w₁ t).1 (w₂ t).1 }
+        exact Finset.sum_congr rfl fun t _ ↦ map_add (L j) (w₁ t).val (w₂ t).val }
   have hM_restrict : ∀ (j : Fin m) (x : ∀ t : Fin m, V t),
-      M j (fun t : ej j ↦ x t.1) = L j (Φ x) := by
+      M j (fun t : ej j ↦ x t.val) = L j (Φ x) := by
     intro j x
-    change ∑ t : ej j, L j (x t.1).1 = L j (∑ t : Fin m, (x t).1)
-    rw [map_sum, ← Finset.add_sum_erase Finset.univ (fun t : Fin m ↦ L j (x t).1)
+    change ∑ t : ej j, L j (x t.val).val = L j (∑ t : Fin m, (x t).val)
+    rw [map_sum, ← Finset.add_sum_erase Finset.univ (fun t : Fin m ↦ L j (x t).val)
       (Finset.mem_univ j)]
-    have hxj : L j (x j).1 = 0 := (x j).2
+    have hxj : L j (x j).val = 0 := (x j).property
     rw [hxj, zero_add]
-    exact Finset.sum_coe_sort (ej j) (fun t : Fin m ↦ L j (x t).1)
-  let H : ∀ e : Finset (Fin m), Set (∀ t : e, V t.1) := fun e ↦
-    {w | ∀ j : Fin m, j ∉ e → (∑ t : e, L j (w t).1) ∈ X j}
-  have hMemH_ej : ∀ (j : Fin m) (w : ∀ t : ej j, V t.1), w ∈ H (ej j) ↔ M j w ∈ X j := by
+    exact Finset.sum_coe_sort (ej j) (fun t : Fin m ↦ L j (x t).val)
+  let H : ∀ e : Finset (Fin m), Set (∀ t : e, V t.val) := fun e ↦
+    {w | ∀ j : Fin m, j ∉ e → (∑ t : e, L j (w t).val) ∈ X j}
+  have hMemH_ej : ∀ (j : Fin m) (w : ∀ t : ej j, V t.val), w ∈ H (ej j) ↔ M j w ∈ X j := by
     intro j w
     constructor
     · intro hw
@@ -597,7 +598,7 @@ private lemma kernel_removal_type0_of_delta {k m s : ℕ} (hs : 2 ≤ s) (hkm : 
   let S : Finset (Fin s → G) := Finset.univ.filter fun z ↦ ∀ j : Fin m, L j z ∈ X j
   have hSimpEq : {x : ∀ t : Fin m, V t |
       ∀ e ∈ (Finset.univ : Finset (Fin m)).powersetCard (m - 1),
-        (fun t : e ↦ x t.1) ∈ H e} = {x : ∀ t : Fin m, V t | Φ x ∈ S} := by
+        (fun t : e ↦ x t.val) ∈ H e} = {x : ∀ t : Fin m, V t | Φ x ∈ S} := by
     ext x
     simp only [Set.mem_ofPred_eq, S, Finset.mem_filter, Finset.mem_univ, true_and]
     constructor
@@ -621,7 +622,7 @@ private lemma kernel_removal_type0_of_delta {k m s : ℕ} (hs : 2 ≤ s) (hkm : 
     simpa [hΦ_im, Fintype.card_pi, Fintype.card_fin] using h1
   have hSimpNcard : ({x : ∀ t : Fin m, V t |
       ∀ e ∈ (Finset.univ : Finset (Fin m)).powersetCard (m - 1),
-        (fun t : e ↦ x t.1) ∈ H e}.ncard : ℝ) ≤
+        (fun t : e ↦ x t.val) ∈ H e}.ncard : ℝ) ≤
       δ * (Fintype.card (∀ t : Fin m, V t) : ℝ) := by
     rw [hSimpEq, Set.ncard_eq_toFinset_card _ (Set.toFinite _)]
     have hToFin : (Set.toFinite {x : ∀ t : Fin m, V t | Φ x ∈ S}).toFinset =
@@ -646,10 +647,10 @@ private lemma kernel_removal_type0_of_delta {k m s : ℕ} (hs : 2 ≤ s) (hkm : 
     have hS_le : (#S : ℝ) ≤ δ * (Fintype.card G : ℝ) ^ s := hsol
     nlinarith [show (0 : ℝ) ≤ (Fintype.card (∀ t : Fin m, V t) : ℝ) from Nat.cast_nonneg _]
   obtain ⟨D, hD_card, hD_hit⟩ := hδ V H hSimpNcard
-  let Dj : ∀ j : Fin m, Finset (∀ t : ej j, V t.1) := fun j ↦
+  let Dj : ∀ j : Fin m, Finset (∀ t : ej j, V t.val) := fun j ↦
     Finset.univ.filter fun w ↦ w ∈ D (ej j)
   have hDj_card : ∀ j : Fin m,
-      (#(Dj j) : ℝ) ≤ (ε / (m : ℝ)) * (Fintype.card (∀ t : ej j, V t.1) : ℝ) := by
+      (#(Dj j) : ℝ) ≤ (ε / (m : ℝ)) * (Fintype.card (∀ t : ej j, V t.val) : ℝ) := by
     intro j
     have hej : ej j ∈ (Finset.univ : Finset (Fin m)).powersetCard (m - 1) :=
       (powersetCard_pred_iff (by omega)).mpr ⟨j, rfl⟩
@@ -660,15 +661,15 @@ private lemma kernel_removal_type0_of_delta {k m s : ℕ} (hs : 2 ≤ s) (hkm : 
     exact hD_card (ej j) hej
   let R : Fin m → Finset G := fun j ↦
     (X j ∩ Finset.univ.image (M j)).filter fun g ↦
-      Fintype.card (∀ t : ej j, V t.1) ≤
+      Fintype.card (∀ t : ej j, V t.val) ≤
         m * #(Finset.univ.image (M j)) * #{w ∈ Dj j | M j w = g}
   refine ⟨fun j ↦ X j \ R j, fun _ ↦ Finset.sdiff_subset, fun j ↦ ?_, fun z ↦ ?_⟩
   · have hRsub : R j ⊆ X j := (Finset.filter_subset _ _).trans Finset.inter_subset_left
     rw [sdiff_sdiff_right_self, Finset.inter_eq_right.mpr hRsub]
-    have hSumR : #(R j) * Fintype.card (∀ t : ej j, V t.1) ≤
+    have hSumR : #(R j) * Fintype.card (∀ t : ej j, V t.val) ≤
         m * #(Finset.univ.image (M j)) * #(Dj j) := by
-      calc #(R j) * Fintype.card (∀ t : ej j, V t.1)
-          = ∑ _g ∈ R j, Fintype.card (∀ t : ej j, V t.1) := by
+      calc #(R j) * Fintype.card (∀ t : ej j, V t.val)
+          = ∑ _g ∈ R j, Fintype.card (∀ t : ej j, V t.val) := by
               rw [Finset.sum_const, smul_eq_mul]
         _ ≤ ∑ g ∈ R j, m * #(Finset.univ.image (M j)) * #{w ∈ Dj j | M j w = g} :=
               Finset.sum_le_sum fun g hg ↦ (Finset.mem_filter.mp hg).2
@@ -676,20 +677,20 @@ private lemma kernel_removal_type0_of_delta {k m s : ℕ} (hs : 2 ≤ s) (hkm : 
               rw [Finset.mul_sum]
         _ ≤ m * #(Finset.univ.image (M j)) * #(Dj j) :=
               Nat.mul_le_mul_left _ (sum_card_filter_fiber_le (Dj j) (M j) (R j))
-    have hVej_pos : (0 : ℝ) < (Fintype.card (∀ t : ej j, V t.1) : ℝ) := by
-      exact_mod_cast Fintype.card_pos (α := ∀ t : ej j, V t.1)
+    have hVej_pos : (0 : ℝ) < (Fintype.card (∀ t : ej j, V t.val) : ℝ) := by
+      exact_mod_cast Fintype.card_pos (α := ∀ t : ej j, V t.val)
     have hIm_le : (#(Finset.univ.image (M j)) : ℝ) ≤ (Fintype.card G : ℝ) := by
       exact_mod_cast Finset.card_le_univ (Finset.univ.image (M j))
-    have hSumR_real : (#(R j) : ℝ) * (Fintype.card (∀ t : ej j, V t.1) : ℝ) ≤
+    have hSumR_real : (#(R j) : ℝ) * (Fintype.card (∀ t : ej j, V t.val) : ℝ) ≤
         (m : ℝ) * (#(Finset.univ.image (M j)) : ℝ) * (#(Dj j) : ℝ) := by
       exact_mod_cast hSumR
     have hStep : (m : ℝ) * (#(Finset.univ.image (M j)) : ℝ) * (#(Dj j) : ℝ) ≤
-        ε * (Fintype.card G : ℝ) * (Fintype.card (∀ t : ej j, V t.1) : ℝ) := by
+        ε * (Fintype.card G : ℝ) * (Fintype.card (∀ t : ej j, V t.val) : ℝ) := by
       have h1 := mul_le_mul_of_nonneg_left (hDj_card j)
         (mul_nonneg hm_pos.le (Nat.cast_nonneg #(Finset.univ.image (M j))))
       have hCancel : (m : ℝ) * (#(Finset.univ.image (M j)) : ℝ) *
-          ((ε / (m : ℝ)) * (Fintype.card (∀ t : ej j, V t.1) : ℝ)) =
-          ε * (#(Finset.univ.image (M j)) : ℝ) * (Fintype.card (∀ t : ej j, V t.1) : ℝ) := by
+          ((ε / (m : ℝ)) * (Fintype.card (∀ t : ej j, V t.val) : ℝ)) =
+          ε * (#(Finset.univ.image (M j)) : ℝ) * (Fintype.card (∀ t : ej j, V t.val) : ℝ) := by
         field_simp [hm_pos.ne']
       rw [hCancel] at h1
       exact h1.trans (mul_le_mul_of_nonneg_right
@@ -697,12 +698,12 @@ private lemma kernel_removal_type0_of_delta {k m s : ℕ} (hs : 2 ≤ s) (hkm : 
     nlinarith
   · by_contra hAll
     push Not at hAll
-    have hFibBij : ∀ (j : Fin m) (P : (∀ t : ej j, V t.1) → Prop) [DecidablePred P],
+    have hFibBij : ∀ (j : Fin m) (P : (∀ t : ej j, V t.val) → Prop) [DecidablePred P],
         #{x ∈ (Finset.univ : Finset (∀ t : Fin m, V t)) |
-            Φ x = z ∧ P (fun t : ej j ↦ x t.1)} =
-          #{w ∈ (Finset.univ : Finset (∀ t : ej j, V t.1)) | M j w = L j z ∧ P w} := by
+            Φ x = z ∧ P (fun t : ej j ↦ x t.val)} =
+          #{w ∈ (Finset.univ : Finset (∀ t : ej j, V t.val)) | M j w = L j z ∧ P w} := by
       intro j P _
-      refine Finset.card_bij (fun x _ t ↦ x t.1) ?_ ?_ ?_
+      refine Finset.card_bij (fun x _ t ↦ x t.val) ?_ ?_ ?_
       · intro x hx
         rcases Finset.mem_filter.mp hx with ⟨-, hΦx, hPx⟩
         rw [Finset.mem_filter]
@@ -714,15 +715,15 @@ private lemma kernel_removal_type0_of_delta {k m s : ℕ} (hs : 2 ≤ s) (hkm : 
         by_cases htj : t = j
         · subst htj
           apply Subtype.ext
-          have hSum₁ : (x₁ t).1 + ∑ u ∈ ej t, (x₁ u).1 = z := by
+          have hSum₁ : (x₁ t).val + ∑ u ∈ ej t, (x₁ u).val = z := by
             simpa [Φ, ej] using
-              (Finset.add_sum_erase Finset.univ (fun u : Fin m ↦ (x₁ u).1)
+              (Finset.add_sum_erase Finset.univ (fun u : Fin m ↦ (x₁ u).val)
                 (Finset.mem_univ t)).trans hΦ₁
-          have hSum₂ : (x₂ t).1 + ∑ u ∈ ej t, (x₂ u).1 = z := by
+          have hSum₂ : (x₂ t).val + ∑ u ∈ ej t, (x₂ u).val = z := by
             simpa [Φ, ej] using
-              (Finset.add_sum_erase Finset.univ (fun u : Fin m ↦ (x₂ u).1)
+              (Finset.add_sum_erase Finset.univ (fun u : Fin m ↦ (x₂ u).val)
                 (Finset.mem_univ t)).trans hΦ₂
-          have hTail : ∑ u ∈ ej t, (x₁ u).1 = ∑ u ∈ ej t, (x₂ u).1 := by
+          have hTail : ∑ u ∈ ej t, (x₁ u).val = ∑ u ∈ ej t, (x₂ u).val := by
             refine Finset.sum_congr rfl fun u hu ↦ ?_
             exact congrArg Subtype.val (congrFun hEq ⟨u, hu⟩)
           rw [hTail] at hSum₁
@@ -730,43 +731,43 @@ private lemma kernel_removal_type0_of_delta {k m s : ℕ} (hs : 2 ≤ s) (hkm : 
         · exact congrFun hEq ⟨t, Finset.mem_erase.mpr ⟨htj, Finset.mem_univ t⟩⟩
       · intro w hw
         rcases Finset.mem_filter.mp hw with ⟨-, hMw, hPw⟩
-        have hKer : z - ∑ t : ej j, (w t).1 ∈ (L j).ker := by
-          change L j (z - ∑ t : ej j, (w t).1) = 0
+        have hKer : z - ∑ t : ej j, (w t).val ∈ (L j).ker := by
+          change L j (z - ∑ t : ej j, (w t).val) = 0
           rw [map_sub, map_sum]
           exact sub_eq_zero.mpr hMw.symm
         let x : ∀ t : Fin m, V t := fun t ↦
-          if htj : t = j then htj.symm ▸ (⟨z - ∑ u : ej j, (w u).1, hKer⟩ : V j)
+          if htj : t = j then htj.symm ▸ (⟨z - ∑ u : ej j, (w u).val, hKer⟩ : V j)
           else w ⟨t, Finset.mem_erase.mpr ⟨htj, Finset.mem_univ t⟩⟩
-        have hx_rest : (fun t : ej j ↦ x t.1) = w := by
+        have hx_rest : (fun t : ej j ↦ x t.val) = w := by
           funext t
-          have hne : t.1 ≠ j := (Finset.mem_erase.mp t.2).1
+          have hne : t.val ≠ j := (Finset.mem_erase.mp t.property).1
           simp [x, hne]
         have hx_sum : Φ x = z := by
-          change ∑ t : Fin m, (x t).1 = z
-          rw [← Finset.add_sum_erase Finset.univ (fun t : Fin m ↦ (x t).1) (Finset.mem_univ j)]
-          have hTail : ∑ t ∈ ej j, (x t).1 = ∑ u : ej j, (w u).1 := by
-            rw [← Finset.sum_coe_sort (ej j) (fun t : Fin m ↦ (x t).1)]
+          change ∑ t : Fin m, (x t).val = z
+          rw [← Finset.add_sum_erase Finset.univ (fun t : Fin m ↦ (x t).val) (Finset.mem_univ j)]
+          have hTail : ∑ t ∈ ej j, (x t).val = ∑ u : ej j, (w u).val := by
+            rw [← Finset.sum_coe_sort (ej j) (fun t : Fin m ↦ (x t).val)]
             refine Finset.sum_congr rfl fun u _ ↦ ?_
-            have hne : u.1 ≠ j := (Finset.mem_erase.mp u.2).1
+            have hne : u.val ≠ j := (Finset.mem_erase.mp u.property).1
             simp [x, hne]
-          change (x j).1 + ∑ t ∈ ej j, (x t).1 = z
+          change (x j).val + ∑ t ∈ ej j, (x t).val = z
           rw [hTail]
           simp only [x, ↓reduceDIte]
           exact sub_add_cancel z _
         exact ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx_sum, hx_rest.symm ▸ hPw⟩, hx_rest⟩
     have hEachLt : ∀ j : Fin m,
         m * #{x ∈ (Finset.univ : Finset (∀ t : Fin m, V t)) |
-            Φ x = z ∧ (fun t : ej j ↦ x t.1) ∈ D (ej j)} <
+            Φ x = z ∧ (fun t : ej j ↦ x t.val) ∈ D (ej j)} <
           #{x ∈ (Finset.univ : Finset (∀ t : Fin m, V t)) | Φ x = z} := by
       intro j
       have hMemX : L j z ∈ X j := (Finset.mem_sdiff.mp (hAll j)).1
       have hNotR : L j z ∉ R j := (Finset.mem_sdiff.mp (hAll j)).2
       obtain ⟨x₀, hx₀⟩ := hΦ_surj z
       have hMemIm : L j z ∈ Finset.univ.image (M j) :=
-        Finset.mem_image.mpr ⟨fun t : ej j ↦ x₀ t.1, Finset.mem_univ _, by
+        Finset.mem_image.mpr ⟨fun t : ej j ↦ x₀ t.val, Finset.mem_univ _, by
           rw [hM_restrict j x₀, hx₀]⟩
       have hStrict : m * #(Finset.univ.image (M j)) * #{w ∈ Dj j | M j w = L j z} <
-          Fintype.card (∀ t : ej j, V t.1) := by
+          Fintype.card (∀ t : ej j, V t.val) := by
         by_contra hGe
         push Not at hGe
         exact hNotR (Finset.mem_filter.mpr ⟨Finset.mem_inter.mpr ⟨hMemX, hMemIm⟩, hGe⟩)
@@ -774,31 +775,31 @@ private lemma kernel_removal_type0_of_delta {k m s : ℕ} (hs : 2 ≤ s) (hkm : 
       have hImPos : 0 < #(Finset.univ.image (M j)) :=
         Finset.card_pos.mpr ⟨L j z, hMemIm⟩
       have hCancel : m * #{w ∈ Dj j | M j w = L j z} <
-          #{w ∈ (Finset.univ : Finset (∀ t : ej j, V t.1)) | M j w = L j z} := by
+          #{w ∈ (Finset.univ : Finset (∀ t : ej j, V t.val)) | M j w = L j z} := by
         have hRearr : (m * #{w ∈ Dj j | M j w = L j z}) * #(Finset.univ.image (M j)) <
-            #{w ∈ (Finset.univ : Finset (∀ t : ej j, V t.1)) | M j w = L j z} *
+            #{w ∈ (Finset.univ : Finset (∀ t : ej j, V t.val)) | M j w = L j z} *
               #(Finset.univ.image (M j)) := by
           linarith
         exact Nat.lt_of_mul_lt_mul_right hRearr
       have hLhs : #{x ∈ (Finset.univ : Finset (∀ t : Fin m, V t)) |
-          Φ x = z ∧ (fun t : ej j ↦ x t.1) ∈ D (ej j)} =
+          Φ x = z ∧ (fun t : ej j ↦ x t.val) ∈ D (ej j)} =
           #{w ∈ Dj j | M j w = L j z} := by
         rw [hFibBij j (fun w ↦ w ∈ D (ej j))]
         congr 1; ext w; simp [Dj, and_comm]
       have hRhs : #{x ∈ (Finset.univ : Finset (∀ t : Fin m, V t)) | Φ x = z} =
-          #{w ∈ (Finset.univ : Finset (∀ t : ej j, V t.1)) | M j w = L j z} := by
+          #{w ∈ (Finset.univ : Finset (∀ t : ej j, V t.val)) | M j w = L j z} := by
         simpa using hFibBij j (fun _ ↦ True)
       rw [hLhs, hRhs]
       exact hCancel
     have hSumLt : ∑ j : Fin m, #{x ∈ (Finset.univ : Finset (∀ t : Fin m, V t)) |
-        Φ x = z ∧ (fun t : ej j ↦ x t.1) ∈ D (ej j)} <
+        Φ x = z ∧ (fun t : ej j ↦ x t.val) ∈ D (ej j)} <
         #{x ∈ (Finset.univ : Finset (∀ t : Fin m, V t)) | Φ x = z} := by
       have hSumM : m * ∑ j : Fin m, #{x ∈ (Finset.univ : Finset (∀ t : Fin m, V t)) |
-          Φ x = z ∧ (fun t : ej j ↦ x t.1) ∈ D (ej j)} <
+          Φ x = z ∧ (fun t : ej j ↦ x t.val) ∈ D (ej j)} <
           m * #{x ∈ (Finset.univ : Finset (∀ t : Fin m, V t)) | Φ x = z} := by
         rw [Finset.mul_sum]
         calc ∑ j : Fin m, m * #{x ∈ (Finset.univ : Finset (∀ t : Fin m, V t)) |
-              Φ x = z ∧ (fun t : ej j ↦ x t.1) ∈ D (ej j)}
+              Φ x = z ∧ (fun t : ej j ↦ x t.val) ∈ D (ej j)}
             < ∑ _j : Fin m, #{x ∈ (Finset.univ : Finset (∀ t : Fin m, V t)) | Φ x = z} :=
               Finset.sum_lt_sum_of_nonempty
                 (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩) (fun j _ ↦ hEachLt j)
@@ -808,21 +809,21 @@ private lemma kernel_removal_type0_of_delta {k m s : ℕ} (hs : 2 ≤ s) (hkm : 
     have hCover : (Finset.univ.filter fun x : ∀ t : Fin m, V t ↦ Φ x = z) ⊆
         Finset.univ.biUnion fun j : Fin m ↦
           Finset.univ.filter fun x : ∀ t : Fin m, V t ↦
-            Φ x = z ∧ (fun t : ej j ↦ x t.1) ∈ D (ej j) := by
+            Φ x = z ∧ (fun t : ej j ↦ x t.val) ∈ D (ej j) := by
       intro x hx
       have hΦx : Φ x = z := (Finset.mem_filter.mp hx).2
       obtain ⟨e, he, hNotDiff⟩ := hD_hit x
       obtain ⟨j, rfl⟩ := (powersetCard_pred_iff (by omega)).mp he
-      have hInH : (fun t : ej j ↦ x t.1) ∈ H (ej j) :=
+      have hInH : (fun t : ej j ↦ x t.val) ∈ H (ej j) :=
         (hMemH_ej j _).mpr (by rw [hM_restrict j x, hΦx]; exact (Finset.mem_sdiff.mp (hAll j)).1)
-      have hInD : (fun t : ej j ↦ x t.1) ∈ D (ej j) := by
+      have hInD : (fun t : ej j ↦ x t.val) ∈ D (ej j) := by
         by_contra hNotD
         exact hNotDiff ⟨hInH, hNotD⟩
       exact Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ j,
         Finset.mem_filter.mpr ⟨Finset.mem_univ x, hΦx, hInD⟩⟩
     have hGe : #{x ∈ (Finset.univ : Finset (∀ t : Fin m, V t)) | Φ x = z} ≤
         ∑ j : Fin m, #{x ∈ (Finset.univ : Finset (∀ t : Fin m, V t)) |
-          Φ x = z ∧ (fun t : ej j ↦ x t.1) ∈ D (ej j)} :=
+          Φ x = z ∧ (fun t : ej j ↦ x t.val) ∈ D (ej j)} :=
       (Finset.card_le_card hCover).trans Finset.card_biUnion_le
     omega
 

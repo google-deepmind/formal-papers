@@ -10,7 +10,9 @@ public import PaperLib.Topology.LocallyCompactGroupLie.GleasonYamabe.LieQuotient
 
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Projection
+import TauCeti.Algebra.Module.ZLattice.DenseSubgroup
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Basic
+import TauCeti.Geometry.Manifold.Algebra.Quotient
 import TauCeti.Geometry.Manifold.Algebra.TypeTags
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
@@ -60,6 +62,8 @@ for the general theory of pro-Lie groups (and especially abelian pro-Lie groups)
   2008, doi:10.2991/978-94-91216-35-0, ISBN 978-94-91216-35-0.
 - N. Bourbaki, *Elements of Mathematics. General Topology. Part 1*, Hermann / Addison-Wesley,
   1966.
+* Wolfgang Herfort, Karl H. Hofmann, Francesco G. Russo, *A short note on coproducts of abelian
+  pro-Lie groups*, arXiv:2304.11544 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,7 +120,8 @@ theorem isRaikovComplete_of_isClosed {G : Type*} [Group G] [TopologicalSpace G]
   have hH_complete : @IsComplete G (IsTopologicalGroup.twoSidedUniformSpace G) (H : Set G) :=
     hH.isComplete
   have hfG_le : f.map (Subtype.val : H → G) ≤ 𝓟 (H : Set G) :=
-    Filter.le_principal_iff.mpr (Filter.mem_map.mpr (Filter.Eventually.of_forall fun x ↦ x.2))
+    Filter.le_principal_iff.mpr (Filter.mem_map.mpr
+        (Filter.Eventually.of_forall fun x ↦ x.property))
   obtain ⟨x, hxH, hconv⟩ := hH_complete (f.map Subtype.val) hfG hfG_le
   refine ⟨⟨x, hxH⟩, ?_⟩
   rw [hui.isInducing.nhds_eq_comap]
@@ -157,79 +162,9 @@ real line is discrete. -/
 theorem discreteTopology_of_realLineSubmodule_eq_bot {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] {M : _root_.AddSubgroup E}
     (hM : IsClosed (M : Set E))
-    (htriv : realLineSubmodule M = ⊥) : DiscreteTopology M := by
-  by_contra hnot
-  have hnot_open : ¬ IsOpen ({(0 : M)} : Set M) := fun hopen ↦
-    hnot (discreteTopology_of_isOpen_singleton_zero hopen)
-  have hnot_nhds : ({(0 : M)} : Set M) ∉ 𝓝 (0 : M) := fun hnhds ↦
-    hnot_open <| isOpen_iff_mem_nhds.mpr fun y hy ↦ by rcases hy with rfl; exact hnhds
-  have hseq : ∀ n : ℕ, ∃ x : M, x ≠ 0 ∧ ‖(x : E)‖ < 1 / ((n : ℝ) + 1) := by
-    intro n
-    have hball : Subtype.val ⁻¹' Metric.ball (0 : E) (1 / ((n : ℝ) + 1)) ∈ 𝓝 (0 : M) :=
-      continuous_subtype_val.continuousAt.preimage_mem_nhds
-        (Metric.ball_mem_nhds 0 (by positivity))
-    by_contra hno
-    push Not at hno
-    apply hnot_nhds
-    refine Filter.mem_of_superset hball fun y hy ↦ ?_
-    rw [Set.mem_singleton_iff]
-    by_contra hne
-    have hge := hno y hne
-    rw [Set.mem_preimage, Metric.mem_ball, dist_zero_right] at hy
-    linarith
-  choose x hx_ne hx_norm using hseq
-  let u : ℕ → E := fun n ↦ (‖(x n : E)‖⁻¹) • (x n : E)
-  have hu_mem : ∀ n : ℕ, u n ∈ Metric.sphere (0 : E) 1 := fun n ↦ by
-    have hx0 : (x n : E) ≠ 0 := fun h ↦ hx_ne n (Subtype.ext h)
-    have hnpos : ‖(x n : E)‖ ≠ 0 := norm_ne_zero_iff.mpr hx0
-    rw [Metric.mem_sphere, dist_zero_right, norm_smul, Real.norm_of_nonneg (by positivity),
-      inv_mul_cancel₀ hnpos]
-  have hcomp : IsCompact (Metric.sphere (0 : E) 1) := isCompact_sphere (0 : E) 1
-  obtain ⟨v, hv_sphere, φ, hφ_mono, hφ_lim⟩ := hcomp.tendsto_subseq hu_mem
-  have hv_line : v ∈ realLineSubmodule M := by
-    intro r
-    let k : ℕ → ℤ := fun n ↦ ⌊r / ‖(x (φ n) : E)‖⌋
-    let approx : ℕ → E := fun n ↦ (k n : ℤ) • (x (φ n) : E)
-    have happrox_mem : ∀ n : ℕ, approx n ∈ M := fun n ↦ M.zsmul_mem (x (φ n)).2 (k n)
-    have hdiv_tend : Tendsto (fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) + 1)) atTop (𝓝 0) :=
-      tendsto_const_nhds.div_atTop
-        (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-    have hx_tend : Tendsto (fun n : ℕ ↦ ‖(x (φ n) : E)‖) atTop (𝓝 0) := by
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-        (hdiv_tend.comp hφ_mono.tendsto_atTop)
-        (fun n ↦ norm_nonneg _) (fun n ↦ (hx_norm (φ n)).le)
-    have hdiff_bound : ∀ n : ℕ,
-        ‖r • u (φ n) - approx n‖ ≤ ‖(x (φ n) : E)‖ := fun n ↦ by
-      have hz : (k n : ℤ) • (x (φ n) : E) = ((k n : ℝ)) • (x (φ n) : E) :=
-        (Int.cast_smul_eq_zsmul ℝ (k n) _).symm
-      have hsub : r • u (φ n) - approx n =
-          (r / ‖(x (φ n) : E)‖ - (k n : ℝ)) • (x (φ n) : E) := by
-        simp only [u, approx, hz, sub_smul, smul_smul, div_eq_mul_inv]
-      rw [hsub, norm_smul, Real.norm_eq_abs]
-      have hfrac_nonneg : 0 ≤ r / ‖(x (φ n) : E)‖ - (k n : ℝ) :=
-        sub_nonneg.mpr (Int.floor_le _)
-      have hfrac_lt_one : r / ‖(x (φ n) : E)‖ - (k n : ℝ) < 1 := by
-        have := Int.lt_floor_add_one (r / ‖(x (φ n) : E)‖)
-        change r / ‖(x (φ n) : E)‖ < (k n : ℝ) + 1 at this
-        linarith
-      have habs : |r / ‖(x (φ n) : E)‖ - (k n : ℝ)| ≤ 1 :=
-        abs_le.mpr ⟨by linarith, hfrac_lt_one.le⟩
-      calc |r / ‖(x (φ n) : E)‖ - (k n : ℝ)| * ‖(x (φ n) : E)‖
-          ≤ 1 * ‖(x (φ n) : E)‖ := mul_le_mul_of_nonneg_right habs (norm_nonneg _)
-        _ = ‖(x (φ n) : E)‖ := one_mul _
-    have hdiff_lim : Tendsto (fun n : ℕ ↦ r • u (φ n) - approx n) atTop (𝓝 0) :=
-      squeeze_zero_norm hdiff_bound hx_tend
-    have hru_lim : Tendsto (fun n : ℕ ↦ r • u (φ n)) atTop (𝓝 (r • v)) :=
-      tendsto_const_nhds.smul hφ_lim
-    have happrox_lim : Tendsto approx atTop (𝓝 (r • v)) := by
-      have heq : approx = fun n ↦ r • u (φ n) - (r • u (φ n) - approx n) := by
-        ext n; abel
-      rw [heq]
-      simpa using hru_lim.sub hdiff_lim
-    exact hM.mem_of_tendsto happrox_lim (Eventually.of_forall happrox_mem)
-  rw [htriv, Submodule.mem_bot] at hv_line
-  rw [Metric.mem_sphere, dist_zero_right, hv_line, norm_zero] at hv_sphere
-  norm_num at hv_sphere
+    (htriv : realLineSubmodule M = ⊥) : DiscreteTopology M :=
+  (_root_.AddSubgroup.discreteTopology_iff_forall_smul_mem_imp_eq_zero hM).mpr fun v hv ↦
+    (Submodule.mem_bot ℝ).mp (htriv ▸ (hv : v ∈ realLineSubmodule M))
 
 end AddSubgroup
 
@@ -249,14 +184,14 @@ theorem isFiniteDimRealLieGroup_multiplicative_quotient_of_isClosed {E : Type*}
   let e : (V × W) ≃L[ℝ] E := (V.prodEquivOfIsCompl W hVW).toContinuousLinearEquiv
   let p : E →L[ℝ] W := (ContinuousLinearMap.snd ℝ V W).comp e.symm.toContinuousLinearMap
   let Λ : _root_.AddSubgroup W := M.comap W.subtype.toAddMonoidHom
-  have hΛ_closed : IsClosed (Λ : Set W) := hM.preimage continuous_subtype_val
+  have hΛ_closed : IsClosed (Λ : Set W) := hM.preimage continuous_subtypeVal
   have hΛ_triv : PaperLib.AddSubgroup.realLineSubmodule Λ = ⊥ := by
     refine eq_bot_iff.mpr fun w hw ↦ ?_
     have hw_V : (w : E) ∈ V := fun r ↦ by
       have hwr : r • w ∈ Λ := hw r
       change (r • w : E) ∈ M at hwr
       exact hwr
-    have hw_inf : (w : E) ∈ V ⊓ W := ⟨hw_V, w.2⟩
+    have hw_inf : (w : E) ∈ V ⊓ W := ⟨hw_V, w.property⟩
     rw [hVW.disjoint.eq_bot, Submodule.mem_bot] at hw_inf
     exact Subtype.ext hw_inf
   have hΛ_disc : DiscreteTopology Λ :=
@@ -283,7 +218,7 @@ theorem isFiniteDimRealLieGroup_multiplicative_quotient_of_isClosed {E : Type*}
       calc x = e (e.symm x) := (e.apply_symm_apply x).symm
         _ = (vw.1 : E) + (vw.2 : E) := rfl
     have hpx : (p x : E) = (vw.2 : E) := rfl
-    have hv_M : (vw.1 : E) ∈ M := by simpa using vw.1.2 1
+    have hv_M : (vw.1 : E) ∈ M := by simpa using vw.1.property 1
     rw [hpx]
     conv_rhs => rw [hx_eq]
     exact ⟨fun h ↦ M.add_mem hv_M h, fun h ↦ by
@@ -315,17 +250,6 @@ section CommutativeLieQuotients
 namespace TopologicalGroup
 
 open _root_.TopologicalGroup
-
-private noncomputable def mulEquivContinuousMulEquivAdditive (G : Type*) [Group G]
-    [TopologicalSpace G] :
-    Multiplicative (Additive G) ≃ₜ* G where
-  toFun x := Additive.toMul x.toAdd
-  invFun g := Multiplicative.ofAdd (Additive.ofMul g)
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
-  continuous_toFun := continuous_toMul.comp continuous_toAdd
-  continuous_invFun := continuous_ofAdd.comp continuous_ofMul
 
 private noncomputable def homeomorphAdditiveOfMul (G : Type*) [TopologicalSpace G] :
     G ≃ₜ Additive G where
@@ -394,7 +318,7 @@ private theorem isFiniteDimRealLieGroup_quotient_of_isClosed_of_preconnected {G 
   let eqv2 : Multiplicative (𝔤 ⧸ f.ker) ≃ₜ* Multiplicative (Additive (G ⧸ K)) :=
     ContinuousAddEquiv.toMultiplicative eqv1
   let eqv : Multiplicative (𝔤 ⧸ f.ker) ≃ₜ* (G ⧸ K) :=
-    eqv2.trans (mulEquivContinuousMulEquivAdditive (G ⧸ K))
+    eqv2.trans (TauCeti.ContinuousMulEquiv.multiplicativeAdditive (G ⧸ K))
   exact hLie_quot.of_continuousMulEquiv eqv.symm
 
 /-- Every quotient `G ⧸ K` of a commutative Hausdorff finite-dimensional smooth real Lie group
@@ -411,25 +335,25 @@ theorem IsFiniteDimRealLieGroup.quotient_of_isClosed {G : Type*} [Group G] [Topo
     ⟨_root_.Subgroup.connectedComponentOfOne G, hG.isOpen_connectedComponent 1⟩
   have hU₀_lie : IsFiniteDimRealLieGroup U₀ := hG.openSubgroup U₀
   have _ : PreconnectedSpace U₀ := Subtype.preconnectedSpace isPreconnected_connectedComponent
-  have _ : IsMulCommutative U₀ := ⟨⟨fun a b ↦ Subtype.ext (mul_comm' a.1 b.1)⟩⟩
+  have _ : IsMulCommutative U₀ := ⟨⟨fun a b ↦ Subtype.ext (mul_comm' a.val b.val)⟩⟩
   let q := QuotientGroup.mk' K
   have hV₀_open : IsOpen ((U₀.toSubgroup.map q : _root_.Subgroup (G ⧸ K)) : Set (G ⧸ K)) := by
     rw [_root_.Subgroup.coe_map]
     exact QuotientGroup.isOpenMap_coe _ U₀.isOpen
   let V₀ : OpenSubgroup (G ⧸ K) := ⟨U₀.toSubgroup.map q, hV₀_open⟩
   let f₀ : U₀ →* V₀ :=
-    { toFun := fun u ↦ ⟨q u.1, _root_.Subgroup.mem_map.mpr ⟨u.1, u.2, rfl⟩⟩
+    { toFun := fun u ↦ ⟨q u.val, _root_.Subgroup.mem_map.mpr ⟨u.val, u.property, rfl⟩⟩
       map_one' := Subtype.ext (map_one q)
-      map_mul' := fun a b ↦ Subtype.ext (map_mul q a.1 b.1) }
+      map_mul' := fun a b ↦ Subtype.ext (map_mul q a.val b.val) }
   have hf₀_cont : Continuous f₀ :=
-    (QuotientGroup.continuous_mk.comp continuous_subtype_val).subtype_mk _
+    (QuotientGroup.continuous_mk.comp continuous_subtypeVal).subtype_mk _
   have hf₀_surj : Function.Surjective f₀ := by
     rintro ⟨y, hy⟩
     obtain ⟨u, hu, rfl⟩ := _root_.Subgroup.mem_map.mp hy
     exact ⟨⟨u, hu⟩, rfl⟩
   have hf₀_open : IsOpenMap f₀ := by
     intro W hW
-    have hW_G : IsOpen ((Subtype.val : U₀ → G) '' W) := U₀.isOpen.isOpenMap_subtype_val _ hW
+    have hW_G : IsOpen ((Subtype.val : U₀ → G) '' W) := U₀.isOpen.isOpenMap_subtypeVal _ hW
     have hq_W : IsOpen ((q : G → G ⧸ K) '' ((Subtype.val : U₀ → G) '' W)) :=
       QuotientGroup.isOpenMap_coe _ hW_G
     have heq : f₀ '' W =
@@ -437,11 +361,11 @@ theorem IsFiniteDimRealLieGroup.quotient_of_isClosed {G : Type*} [Group G] [Topo
       ext ⟨y, hy⟩
       constructor
       · rintro ⟨u, huW, hu⟩
-        refine ⟨u.1, ⟨u, huW, rfl⟩, congrArg Subtype.val hu⟩
+        refine ⟨u.val, ⟨u, huW, rfl⟩, congrArg Subtype.val hu⟩
       · rintro ⟨g, ⟨u, huW, rfl⟩, hg⟩
         exact ⟨u, huW, Subtype.ext hg⟩
     rw [heq]
-    exact hq_W.preimage continuous_subtype_val
+    exact hq_W.preimage continuous_subtypeVal
   have hf₀_ker_closed : IsClosed (f₀.ker : Set U₀) := by
     have heq : (f₀.ker : Set U₀) = f₀ ⁻¹' {1} := by ext; simp
     rw [heq]

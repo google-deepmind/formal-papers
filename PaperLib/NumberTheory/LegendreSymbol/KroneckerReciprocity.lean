@@ -7,8 +7,7 @@ import TauCeti.NumberTheory.LegendreSymbol.ZModChar
 /-!
 # Signed Odd Parts, Uniqueness, and General Quadratic Reciprocity for the Kronecker Symbol
 
-This module introduces the signed odd part `Int.oddPart` of an integer, establishes complete left
-multiplicativity of `TauCeti.kroneckerSym` away from the denominator `-1` and the axiomatic
+This module introduces the signed odd part `Int.oddPart` of an integer, establishes the axiomatic
 uniqueness characterization of the Kronecker symbol on nonzero denominators, and proves the general
 quadratic reciprocity law for `TauCeti.kroneckerSym` on arbitrary nonzero integers together with
 its positive-argument specialization, negative-pair sharpness witness, denominator periodicity
@@ -19,8 +18,8 @@ modulo `4 * a` on odd integers, and supplementary evaluation at `-2`.
 * `Int.oddPart`: the signed odd part `a / 2 ^ (a.natAbs.factorization 2)` of an integer `a : ℤ`.
 * `Int.two_pow_mul_oddPart`, `Int.odd_oddPart`, `Int.oddPart_of_odd`, `Int.oddPart_mul`,
   `Int.oddPart_two_pow_mul_of_odd`: structural and multiplicative properties of `Int.oddPart`.
-* `TauCeti.kroneckerSym_mul_left_of_ne_neg_one_kronecker_reciprocity`: complete multiplicativity of
-  `kroneckerSym` in the numerator for any denominator `b ≠ -1`.
+* `TauCeti.kroneckerSym_mul_left_of_pos`: complete multiplicativity of
+  `kroneckerSym` in the numerator for any positive denominator `b > 0`.
 * `TauCeti.eq_kroneckerSym_of_mul_right`: uniqueness of `kroneckerSym` among right-multiplicative
   functions matching its values at `-1`, `2`, and odd primes.
 * `TauCeti.kroneckerSym_reciprocity`: general quadratic reciprocity for `kroneckerSym a b` on
@@ -142,7 +141,7 @@ theorem oddPart_mul (a b : ℤ) : (a * b).oddPart = a.oddPart * b.oddPart := by
   have hb_abs : b.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr hb
   have hfac : (a * b).natAbs.factorization 2 =
       a.natAbs.factorization 2 + b.natAbs.factorization 2 := by
-    rw [Int.natAbs_mul, Nat.factorization_mul ha_abs hb_abs, Finsupp.add_apply]
+    rw [Int.natAbs_mul, Nat.factorization_mul ha_abs hb_abs, add_apply]
   have hpow_ne : (2 : ℤ) ^ ((a * b).natAbs.factorization 2) ≠ 0 := by positivity
   apply mul_left_cancel₀ hpow_ne
   rw [two_pow_mul_oddPart (a * b), hfac, pow_add]
@@ -181,26 +180,11 @@ namespace TauCeti
 
 /-! ### Complete left multiplicativity and uniqueness characterization -/
 
-/-- For a denominator other than `-1`, the Kronecker symbol is completely multiplicative in the
-numerator (dual to `TauCeti.kroneckerSym_mul_right_of_ne_neg_one`). At `b = -1` this fails for
-`a₁ = 0`, `a₂ = -1`, since `(0 / -1) = 1` whereas `(-1 / -1) = -1`. -/
-theorem kroneckerSym_mul_left_of_ne_neg_one_kronecker_reciprocity {b : ℤ} (hb : b ≠
-    -1) (a₁ a₂ : ℤ) :
-    kroneckerSym (a₁ * a₂) b = kroneckerSym a₁ b * kroneckerSym a₂ b := by
-  by_cases hb₁ : b = 1
-  · simp [hb₁]
-  have h₀ : kroneckerSym 0 b = 0 := by simp [hb, hb₁]
-  rcases eq_or_ne a₁ 0 with rfl | ha₁
-  · rw [zero_mul, h₀, zero_mul]
-  rcases eq_or_ne a₂ 0 with rfl | ha₂
-  · rw [mul_zero, h₀, mul_zero]
-  exact kroneckerSym_mul_left ha₁ ha₂ b
-
 /-- For any positive denominator `b > 0`, the Kronecker symbol is completely multiplicative in the
 numerator. -/
 theorem kroneckerSym_mul_left_of_pos {b : ℤ} (hb : 0 < b) (a₁ a₂ : ℤ) :
     kroneckerSym (a₁ * a₂) b = kroneckerSym a₁ b * kroneckerSym a₂ b :=
-  kroneckerSym_mul_left_of_ne_neg_one_kronecker_reciprocity (by omega) a₁ a₂
+  kroneckerSym_mul_left_of_ne_neg_one (by omega) a₁ a₂
 
 /-- **Uniqueness characterization of the Kronecker symbol.** Any function `f : ℤ → ℤ → ℤ` that is
 multiplicative in nonzero denominators and matches the Kronecker symbol at `-1`, `2`, and odd
@@ -240,32 +224,6 @@ theorem eq_kroneckerSym_of_mul_right {f : ℤ → ℤ → ℤ}
       hneg_one a, kroneckerSym_neg_one_right, hnat hb_abs]
 
 /-! ### General quadratic reciprocity -/
-
-/-- At an odd integer denominator `b`, the first supplementary law reads `(-1 / b) = χ₄ b`. -/
-theorem kroneckerSym_neg_one_left_of_odd {b : ℤ} (hb : Odd b) :
-    kroneckerSym (-1) b = ZMod.χ₄ b := by
-  have hb_odd : Odd b.natAbs := Int.natAbs_odd.mpr hb
-  rw [kroneckerSym_of_odd (-1) hb, jacobiSym.at_neg_one hb_odd]
-  rcases Int.natAbs_eq b with h | h
-  · have hb_nn : ¬ (-1 < 0 ∧ b < 0) := by
-      have := hb_odd.pos
-      omega
-    rw [ite_eq_right hb_nn, one_mul]
-    conv_rhs => rw [h, Int.cast_natCast]
-  · have hb_neg : (-1 : ℤ) < 0 ∧ b < 0 := by
-      have := hb_odd.pos
-      omega
-    rw [ite_eq_left hb_neg, neg_one_mul]
-    conv_rhs => rw [h, Int.cast_neg, Int.cast_natCast, ZMod.χ₄_neg]
-
-/-- At an odd integer denominator `b`, the second supplementary law reads `(2 / b) = χ₈ b`. -/
-theorem kroneckerSym_two_left_of_odd {b : ℤ} (hb : Odd b) :
-    kroneckerSym 2 b = ZMod.χ₈ b := by
-  have hb_odd : Odd b.natAbs := Int.natAbs_odd.mpr hb
-  rw [kroneckerSym_of_odd 2 hb, ite_eq_right (by omega), one_mul, jacobiSym.at_two hb_odd]
-  rcases Int.natAbs_eq b with h | h <;> conv_rhs => rw [h]
-  · rw [Int.cast_natCast]
-  · rw [Int.cast_neg, Int.cast_natCast, ZMod.χ₈_neg]
 
 private theorem neg_one_pow_sub_one_div_two_natAbs {x : ℤ} (hx : Odd x) :
     (-1 : ℤ) ^ (((x - 1) / 2).natAbs) = ZMod.χ₄ x := by
@@ -354,7 +312,7 @@ theorem kroneckerSym_reciprocity {a b : ℤ} (ha : a ≠ 0) (hb : b ≠ 0) :
       (if a' < 0 ∧ b' < 0 then -1 else 1) := by
     simp only [a', b', Int.oddPart_lt_zero_iff]
   rw [hab, hba, hexpand a' b' e f ha'0 hb'0 h2e h2f, hexpand b' a' f e hb'0 ha'0 h2f h2e,
-    kroneckerSym_two_left_of_odd hb', kroneckerSym_two_left_of_odd ha',
+    kroneckerSym_two_left b', kroneckerSym_two_left a',
     kroneckerSym_two_right b', kroneckerSym_two_right a', hsign,
     kroneckerSym_reciprocity_of_odd ha' hb', mul_comm f e]
   ring
@@ -445,7 +403,7 @@ theorem kroneckerSym_congr_right_of_odd_nat (a : ℕ) {b₁ b₂ : ℕ} (hb₁ :
 theorem kroneckerSym_neg_two_left (b : ℤ) : kroneckerSym (-2) b = ZMod.χ₈' b := by
   by_cases hb : Odd b
   · rw [show (-2 : ℤ) = -1 * 2 by ring, kroneckerSym_mul_left (by norm_num) two_ne_zero,
-      kroneckerSym_neg_one_left_of_odd hb, kroneckerSym_two_left_of_odd hb,
+      kroneckerSym_neg_one_left_of_odd hb, kroneckerSym_two_left b,
       ← ZMod.χ₈'_int_eq_χ₄_mul_χ₈]
   · have h2 : (2 : ℤ) ∣ b := even_iff_two_dvd.mp (Int.not_odd_iff_even.mp hb)
     have hgcd : (-2 : ℤ).gcd b ≠ 1 := by

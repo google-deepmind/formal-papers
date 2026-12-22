@@ -19,6 +19,8 @@ $\theta(x) \ge x (1 - 19 / (20 \log x))$ for $\log x \ge 2000$.
 -/
 
 open Real Complex Set Filter Finset
+open MeromorphicOn (divisor)
+open TauCeti.LFunctions (zetaEntireCompletion re_mem_Ioo_of_zetaEntireCompletion_eq_zero)
 
 namespace Nat.ExplicitPrimeAbundancy
 
@@ -61,31 +63,39 @@ private lemma zetaZeroCountPos_le_div_six {T : ℝ} (hT : 2000 ≤ T) :
   exact h1.trans ((div_le_div_of_nonneg_right (by linarith) (by norm_num)).trans hdiv)
 
 private lemma zetaZeroCountAbs_cast_eq (T : ℝ) :
-    (∑ ρ ∈ zetaZeroFinsetAbs T, (zetaZeroMult ρ : ℝ)) = 2 * (zetaZeroCountPos T : ℝ) := by
-  have h1 : (∑ ρ ∈ zetaZeroFinsetAbs T, zetaZeroMult ρ) = zetaZeroCountAbs T := rfl
+    (∑ ρ ∈ zetaZeroFinsetAbs T, ((divisor zetaEntireCompletion univ ρ).toNat : ℝ)) =
+      2 * (zetaZeroCountPos T : ℝ) := by
+  have h1 : (∑ ρ ∈ zetaZeroFinsetAbs T, (divisor zetaEntireCompletion univ ρ).toNat) =
+      zetaZeroCountAbs T := rfl
   rw [← Nat.cast_sum, h1, zetaZeroCountAbs_eq_two_mul T, Nat.cast_mul, Nat.cast_ofNat]
 
 private lemma sum_shell_mult {A B : ℝ} (hAB : A ≤ B) :
-    (∑ ρ ∈ zetaZeroFinsetAbs B \ zetaZeroFinsetAbs A, (zetaZeroMult ρ : ℝ)) =
+    (∑ ρ ∈ zetaZeroFinsetAbs B \ zetaZeroFinsetAbs A,
+        ((divisor zetaEntireCompletion univ ρ).toNat : ℝ)) =
       2 * ((zetaZeroCountPos B : ℝ) - (zetaZeroCountPos A : ℝ)) := by
   have hsub : zetaZeroFinsetAbs A ⊆ zetaZeroFinsetAbs B := by
     intro ρ hρ
     rw [mem_zetaZeroFinsetAbs_iff] at hρ ⊢
     exact hρ.trans hAB
-  have hadd := Finset.sum_sdiff (f := fun ρ : zetaZeroSupport ↦ (zetaZeroMult ρ : ℝ)) hsub
+  have hadd := Finset.sum_sdiff
+    (f := fun ρ : zetaZeroSupport ↦ ((divisor zetaEntireCompletion univ ρ).toNat : ℝ)) hsub
   rw [zetaZeroCountAbs_cast_eq A, zetaZeroCountAbs_cast_eq B] at hadd
   linarith
 
 public theorem sum_shell_le {A B C : ℝ} {f : zetaZeroSupport → ℝ} (hAB : A ≤ B)
     (hf : ∀ ρ : zetaZeroSupport, A < |(ρ : ℂ).im| → |(ρ : ℂ).im| ≤ B → f ρ ≤ C) :
-    (∑ ρ ∈ zetaZeroFinsetAbs B \ zetaZeroFinsetAbs A, (zetaZeroMult ρ : ℝ) * f ρ) ≤
+    (∑ ρ ∈ zetaZeroFinsetAbs B \ zetaZeroFinsetAbs A,
+        ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) * f ρ) ≤
       2 * ((zetaZeroCountPos B : ℝ) - (zetaZeroCountPos A : ℝ)) * C := by
-  calc (∑ ρ ∈ zetaZeroFinsetAbs B \ zetaZeroFinsetAbs A, (zetaZeroMult ρ : ℝ) * f ρ)
-      ≤ ∑ ρ ∈ zetaZeroFinsetAbs B \ zetaZeroFinsetAbs A, (zetaZeroMult ρ : ℝ) * C := by
+  calc (∑ ρ ∈ zetaZeroFinsetAbs B \ zetaZeroFinsetAbs A,
+          ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) * f ρ)
+      ≤ ∑ ρ ∈ zetaZeroFinsetAbs B \ zetaZeroFinsetAbs A,
+          ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) * C := by
         refine Finset.sum_le_sum fun ρ hρ ↦ ?_
         rw [Finset.mem_sdiff, mem_zetaZeroFinsetAbs_iff, mem_zetaZeroFinsetAbs_iff, not_le] at hρ
         exact mul_le_mul_of_nonneg_left (hf ρ hρ.2 hρ.1) (Nat.cast_nonneg _)
-    _ = (∑ ρ ∈ zetaZeroFinsetAbs B \ zetaZeroFinsetAbs A, (zetaZeroMult ρ : ℝ)) * C := by
+    _ = (∑ ρ ∈ zetaZeroFinsetAbs B \ zetaZeroFinsetAbs A,
+          ((divisor zetaEntireCompletion univ ρ).toNat : ℝ)) * C := by
         rw [← Finset.sum_mul]
     _ = 2 * ((zetaZeroCountPos B : ℝ) - (zetaZeroCountPos A : ℝ)) * C := by
         rw [sum_shell_mult hAB]
@@ -194,12 +204,14 @@ public theorem tsum_split_zetaZero_two {f : zetaZeroSupport → ℝ} (hf_nn : �
 
 private lemma summable_tail_inv_pow_four {T : ℝ} (hT : 2 ≤ T) :
     Summable (fun ρ : zetaZeroSupport ↦
-      if T < |(ρ : ℂ).im| then (zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im| ^ 4 else 0) := by
+      if T < |(ρ : ℂ).im| then
+        ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im| ^ 4
+      else 0) := by
   refine Summable.of_nonneg_of_le (fun ρ ↦ by split_ifs <;> positivity) (fun ρ ↦ ?_)
     summable_zetaZeroMult_div_norm_sq
   split_ifs with hgt
-  · have hre := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero
-      (mem_zetaZeroSupport_iff.mp ρ.2)
+  · have hre := mem_Ioo.mp (re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+      (mem_zetaZeroSupport_iff.mp ρ.property))
     have hnorm_le : ‖(ρ : ℂ)‖ ^ 2 ≤ 2 * |(ρ : ℂ).im| ^ 2 := by
       rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, sq_abs]
       have hγ1 : 1 ≤ (ρ : ℂ).im ^ 2 := by nlinarith [sq_abs (ρ : ℂ).im]
@@ -219,7 +231,8 @@ private lemma norm_hannKernel_div_le_tail {h : ℝ} (hh : 0 < h) {ρ : zetaZeroS
       (4 / 3 : ℝ) * ((2 * Real.pi / h) ^ 3 / Real.pi) / |(ρ : ℂ).im| ^ 4 := by
   set w : ℝ := 2 * Real.pi / h
   have hw_pos : 0 < w := by dsimp [w]; positivity
-  have hρ := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+  have hρ := mem_Ioo.mp (re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+    (mem_zetaZeroSupport_iff.mp ρ.property))
   have him_sq : w ^ 2 + 1 < (ρ : ℂ).im ^ 2 := by
     rw [← sq_abs (ρ : ℂ).im]; nlinarith
   have hkern := norm_hannKernel_div_le_of_im_gt hh hρ.1.le hρ.2.le him_sq
@@ -237,18 +250,22 @@ private lemma norm_hannKernel_div_le_tail {h : ℝ} (hh : 0 < h) {ρ : zetaZeroS
 
 public theorem summable_hannKernel_zero_term {x h : ℝ} (hx : 1 ≤ x) (hh : 0 < h) :
     Summable (fun ρ : zetaZeroSupport ↦
-      (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)) := by
+      ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
+        x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)) := by
   set w : ℝ := 2 * Real.pi / h
   set T : ℝ := max 2000 (2 * w + 2)
   have hT2 : 2 ≤ T := le_trans (by norm_num) (le_max_left _ _)
   have hTw : 2 * w + 2 ≤ T := le_max_right _ _
   let f : zetaZeroSupport → ℝ := fun ρ ↦
-    (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
+    ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
+      x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
   refine Summable.of_nonneg_of_le (fun ρ ↦ by positivity)
     (f := fun ρ ↦
       (if ρ ∈ zetaZeroFinsetAbs T then f ρ else 0) +
         (x * ((4 / 3 : ℝ) * (w ^ 3 / Real.pi))) *
-          (if T < |(ρ : ℂ).im| then (zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im| ^ 4 else 0))
+          (if T < |(ρ : ℂ).im| then
+            ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im| ^ 4
+          else 0))
     (fun ρ ↦ ?_) ((summable_of_ne_finset_zero (s := zetaZeroFinsetAbs T)
       (fun ρ hρ ↦ by simp [hρ])).add ((summable_tail_inv_pow_four hT2).mul_left _))
   by_cases hle : |(ρ : ℂ).im| ≤ T
@@ -259,23 +276,31 @@ public theorem summable_hannKernel_zero_term {x h : ℝ} (hx : 1 ≤ x) (hh : 0 
   · have hm : ρ ∉ zetaZeroFinsetAbs T := by rw [mem_zetaZeroFinsetAbs_iff]; exact hle
     have hgt : T < |(ρ : ℂ).im| := lt_of_not_ge hle
     simp only [hm, ↓reduceIte, hgt, zero_add]
-    have hρ := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+    have hρ := mem_Ioo.mp (re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+      (mem_zetaZeroSupport_iff.mp ρ.property))
     have hkern := norm_hannKernel_div_le_tail hh (by linarith : 2 * w + 2 < |(ρ : ℂ).im|)
     have hxr : x ^ (ρ : ℂ).re ≤ x := by
       calc x ^ (ρ : ℂ).re ≤ x ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hx hρ.2.le
         _ = x := Real.rpow_one x
-    calc (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
-        ≤ (zetaZeroMult ρ : ℝ) * x * ((4 / 3 : ℝ) * (w ^ 3 / Real.pi) / |(ρ : ℂ).im| ^ 4) := by
+    calc ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
+            x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
+        ≤ ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
+            x * ((4 / 3 : ℝ) * (w ^ 3 / Real.pi) / |(ρ : ℂ).im| ^ 4) := by
           gcongr
-      _ = x * ((4 / 3 : ℝ) * (w ^ 3 / Real.pi)) * ((zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im| ^ 4) := by
+      _ = x * ((4 / 3 : ℝ) * (w ^ 3 / Real.pi)) *
+            (((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im| ^ 4) := by
           ring
 
 private lemma tsum_tail_inv_pow_four_le {T : ℝ} (hT : 2000 ≤ T) :
     (∑' ρ : zetaZeroSupport,
-        if T < |(ρ : ℂ).im| then (zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im| ^ 4 else 0) ≤
+        if T < |(ρ : ℂ).im| then
+          ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im| ^ 4
+        else 0) ≤
       (5 * Real.log T + 4) / (7 * T ^ 3) := by
   let g : zetaZeroSupport → ℝ := fun ρ ↦
-    if T < |(ρ : ℂ).im| then (zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im| ^ 4 else 0
+    if T < |(ρ : ℂ).im| then
+      ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im| ^ 4
+    else 0
   have hg_nn : ∀ ρ, 0 ≤ g ρ := fun ρ ↦ by dsimp [g]; split_ifs <;> positivity
   set B : ℝ := (5 * Real.log T + 4) / (7 * T ^ 3)
   have hfin : ∀ s : Finset zetaZeroSupport, (∑ ρ ∈ s, g ρ) ≤ B := by
@@ -304,7 +329,7 @@ private lemma tsum_tail_inv_pow_four_le {T : ℝ} (hT : 2000 ≤ T) :
       dsimp [Tk]; rw [pow_succ]; nlinarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 2) k]
     have hs_le : (∑ ρ ∈ s, g ρ) ≤
         ∑ ρ ∈ zetaZeroFinsetAbs (Tk (K' + 1)) \ zetaZeroFinsetAbs (Tk 0),
-          (zetaZeroMult ρ : ℝ) * (1 / |(ρ : ℂ).im| ^ 4) := by
+          ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) * (1 / |(ρ : ℂ).im| ^ 4) := by
       have hsub : s.filter (fun ρ : zetaZeroSupport ↦ T < |(ρ : ℂ).im|) ⊆
           zetaZeroFinsetAbs (Tk (K' + 1)) \ zetaZeroFinsetAbs (Tk 0) := by
         intro ρ hρ
@@ -316,19 +341,19 @@ private lemma tsum_tail_inv_pow_four_le {T : ℝ} (hT : 2000 ≤ T) :
         exact ⟨hleM.trans hM_le, by simpa [Tk] using hρ.2⟩
       calc (∑ ρ ∈ s, g ρ)
           = ∑ ρ ∈ s.filter (fun ρ : zetaZeroSupport ↦ T < |(ρ : ℂ).im|),
-              (zetaZeroMult ρ : ℝ) * (1 / |(ρ : ℂ).im| ^ 4) := by
+              ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) * (1 / |(ρ : ℂ).im| ^ 4) := by
             rw [Finset.sum_filter]
             refine Finset.sum_congr rfl fun ρ _ ↦ ?_
             dsimp [g]; split_ifs <;> ring
         _ ≤ ∑ ρ ∈ zetaZeroFinsetAbs (Tk (K' + 1)) \ zetaZeroFinsetAbs (Tk 0),
-              (zetaZeroMult ρ : ℝ) * (1 / |(ρ : ℂ).im| ^ 4) :=
+              ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) * (1 / |(ρ : ℂ).im| ^ 4) :=
             Finset.sum_le_sum_of_subset_of_nonneg hsub fun ρ _ _ ↦ by positivity
     rw [sum_finset_sdiff_chain Tk hTk_mono] at hs_le
     let a : ℕ → ℝ := fun k ↦ (zetaZeroCountPos (Tk k) : ℝ)
     let w : ℕ → ℝ := fun k ↦ 1 / (Tk k) ^ 4
     have hshell : (∑ k ∈ Finset.range (K' + 1),
           ∑ ρ ∈ zetaZeroFinsetAbs (Tk (k + 1)) \ zetaZeroFinsetAbs (Tk k),
-            (zetaZeroMult ρ : ℝ) * (1 / |(ρ : ℂ).im| ^ 4)) ≤
+            ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) * (1 / |(ρ : ℂ).im| ^ 4)) ≤
         2 * ∑ k ∈ Finset.range (K' + 1), (a (k + 1) - a k) * w k := by
       rw [Finset.mul_sum]
       refine Finset.sum_le_sum fun k hk ↦ ?_
@@ -454,7 +479,7 @@ private lemma tsum_tail_inv_pow_four_le {T : ℝ} (hT : 2000 ≤ T) :
 
 private lemma sum_band_inv_im_le {U : ℝ} (hU : 4005 / 2 ≤ U) :
     (∑ ρ ∈ zetaZeroFinsetAbs U \ zetaZeroFinsetAbs (4005 / 2),
-        (zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im|) ≤
+        ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im|) ≤
       (Real.log U) ^ 2 := by
   set T0 : ℝ := 4005 / 2
   have hT0pos : 0 < T0 := by dsimp [T0]; norm_num
@@ -484,13 +509,13 @@ private lemma sum_band_inv_im_le {U : ℝ} (hU : 4005 / 2 ≤ U) :
     rw [Finset.mem_sdiff, mem_zetaZeroFinsetAbs_iff, mem_zetaZeroFinsetAbs_iff] at hρ ⊢
     exact ⟨hρ.1.trans hU_le_Tk1, by simpa [Tk] using hρ.2⟩
   have hstep1 : (∑ ρ ∈ zetaZeroFinsetAbs U \ zetaZeroFinsetAbs T0,
-        (zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im|) ≤
+        ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im|) ≤
       ∑ ρ ∈ zetaZeroFinsetAbs (Tk (k0 + 1)) \ zetaZeroFinsetAbs (Tk 0),
-        (zetaZeroMult ρ : ℝ) * (1 / |(ρ : ℂ).im|) := by
+        ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) * (1 / |(ρ : ℂ).im|) := by
     calc (∑ ρ ∈ zetaZeroFinsetAbs U \ zetaZeroFinsetAbs T0,
-            (zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im|)
+            ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im|)
         = ∑ ρ ∈ zetaZeroFinsetAbs U \ zetaZeroFinsetAbs T0,
-            (zetaZeroMult ρ : ℝ) * (1 / |(ρ : ℂ).im|) := by
+            ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) * (1 / |(ρ : ℂ).im|) := by
           refine Finset.sum_congr rfl fun ρ _ ↦ by ring
       _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ by positivity
   rw [sum_finset_sdiff_chain Tk hTk_mono] at hstep1
@@ -498,7 +523,7 @@ private lemma sum_band_inv_im_le {U : ℝ} (hU : 4005 / 2 ≤ U) :
   let w : ℕ → ℝ := fun k ↦ 1 / Tk k
   have hstep2 : (∑ k ∈ Finset.range (k0 + 1),
         ∑ ρ ∈ zetaZeroFinsetAbs (Tk (k + 1)) \ zetaZeroFinsetAbs (Tk k),
-          (zetaZeroMult ρ : ℝ) * (1 / |(ρ : ℂ).im|)) ≤
+          ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) * (1 / |(ρ : ℂ).im|)) ≤
       2 * ∑ k ∈ Finset.range (k0 + 1), (a (k + 1) - a k) * w k := by
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun k hk ↦ ?_
@@ -786,7 +811,8 @@ public theorem zeroCountUp_sound {T : ℕ} (hT1 : 1 ≤ T) (hT2 : T + 39 ≤ 499
 /-! ### Low-Zero Sum Bound ($|\mathrm{Im}\,\rho| \le 4005 / 2$) -/
 
 private lemma sum_low_zeros_le :
-    (∑ ρ ∈ zetaZeroFinsetAbs (4005 / 2), (zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖) ≤ 10 := by
+    (∑ ρ ∈ zetaZeroFinsetAbs (4005 / 2),
+        ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / ‖(ρ : ℂ)‖) ≤ 10 := by
   let g : ℕ → ℝ := fun k ↦
     match k with
     | 0 => 27 / 2
@@ -811,7 +837,7 @@ private lemma sum_low_zeros_le :
     linarith [abs_im_gt_of_zetaZeroSupport ρ]
   have hN0 : zetaZeroCountPos (27 / 2) = 0 := by
     have h0 : zetaZeroCountAbs (27 / 2) = 0 := by
-      change ∑ ρ ∈ zetaZeroFinsetAbs (27 / 2), zetaZeroMult ρ = 0
+      change ∑ ρ ∈ zetaZeroFinsetAbs (27 / 2), (divisor zetaEntireCompletion univ ρ).toNat = 0
       rw [hempty, Finset.sum_empty]
     have := zetaZeroCountAbs_eq_two_mul (27 / 2)
     omega
@@ -820,16 +846,16 @@ private lemma sum_low_zeros_le :
     simp [g, hempty]
   rw [hsdiff]
   have hrew : (∑ ρ ∈ zetaZeroFinsetAbs (g 11) \ zetaZeroFinsetAbs (g 0),
-        (zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖) =
+        ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / ‖(ρ : ℂ)‖) =
       ∑ ρ ∈ zetaZeroFinsetAbs (g 11) \ zetaZeroFinsetAbs (g 0),
-        (zetaZeroMult ρ : ℝ) * (1 / ‖(ρ : ℂ)‖) := by
+        ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) * (1 / ‖(ρ : ℂ)‖) := by
     refine Finset.sum_congr rfl fun ρ _ ↦ by ring
   rw [hrew, sum_finset_sdiff_chain g hg_mono]
   let a : ℕ → ℝ := fun k ↦ (zetaZeroCountPos (g k) : ℝ)
   let w : ℕ → ℝ := fun k ↦ 1 / g k
   have hstep : (∑ k ∈ Finset.range 11,
         ∑ ρ ∈ zetaZeroFinsetAbs (g (k + 1)) \ zetaZeroFinsetAbs (g k),
-          (zetaZeroMult ρ : ℝ) * (1 / ‖(ρ : ℂ)‖)) ≤
+          ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) * (1 / ‖(ρ : ℂ)‖)) ≤
       2 * ∑ k ∈ Finset.range 11, (a (k + 1) - a k) * w k := by
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun k hk ↦ ?_
@@ -892,7 +918,7 @@ public theorem theta_ge_of_high_zeros {x h : ℝ} (hx : 200000 ≤ x) (hh : 0 < 
     x * (1 - h / 2 - 13 * Real.exp (-Real.log x / 2)) -
         (∑' ρ : zetaZeroSupport,
           if 4005 / 2 < |(ρ : ℂ).im| then
-            (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re *
+            ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) * x ^ (ρ : ℂ).re *
               (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
           else 0) ≤
       Chebyshev.theta x := by
@@ -901,14 +927,15 @@ public theorem theta_ge_of_high_zeros {x h : ℝ} (hx : 200000 ≤ x) (hh : 0 < 
   have hpsi := psi_ge_of_hannKernel hh hhx
   have hdiff := psi_sub_theta_add_three_le hx
   let f : zetaZeroSupport → ℝ := fun ρ ↦
-    (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
+    ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
+      x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
   have hf_nn : ∀ ρ, 0 ≤ f ρ := fun ρ ↦ by dsimp [f]; positivity
   have hf_sum : Summable f := summable_hannKernel_zero_term hx1 hh
   rw [tsum_split_zetaZero hf_nn hf_sum (4005 / 2)] at hpsi
   have hlow : (∑ ρ ∈ zetaZeroFinsetAbs (4005 / 2), f ρ) ≤ 10 * Real.sqrt x := by
     calc (∑ ρ ∈ zetaZeroFinsetAbs (4005 / 2), f ρ)
         ≤ ∑ ρ ∈ zetaZeroFinsetAbs (4005 / 2),
-            Real.sqrt x * ((zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖) := by
+            Real.sqrt x * (((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / ‖(ρ : ℂ)‖) := by
           refine Finset.sum_le_sum fun ρ hρ ↦ ?_
           have hle := mem_zetaZeroFinsetAbs_iff.mp hρ
           have hre := riemannHypothesis_up_to_top hle
@@ -917,12 +944,16 @@ public theorem theta_ge_of_high_zeros {x h : ℝ} (hx : 200000 ≤ x) (hh : 0 < 
           rw [hre.1, ← Real.sqrt_eq_rpow]
           have hdiv : ‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖ ≤ 1 / ‖(ρ : ℂ)‖ :=
             div_le_div_of_nonneg_right hker (norm_nonneg _)
-          calc (zetaZeroMult ρ : ℝ) * Real.sqrt x * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
-              ≤ (zetaZeroMult ρ : ℝ) * Real.sqrt x * (1 / ‖(ρ : ℂ)‖) :=
+          calc ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) * Real.sqrt x *
+                  (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
+              ≤ ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) * Real.sqrt x *
+                  (1 / ‖(ρ : ℂ)‖) :=
                 mul_le_mul_of_nonneg_left hdiv (by positivity)
-            _ = Real.sqrt x * ((zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖) := by ring
+            _ = Real.sqrt x *
+                  (((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / ‖(ρ : ℂ)‖) := by ring
       _ = Real.sqrt x * ∑ ρ ∈ zetaZeroFinsetAbs (4005 / 2),
-            (zetaZeroMult ρ : ℝ) / ‖(ρ : ℂ)‖ := by rw [← Finset.mul_sum]
+            ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / ‖(ρ : ℂ)‖ := by
+          rw [← Finset.mul_sum]
       _ ≤ Real.sqrt x * 10 := mul_le_mul_of_nonneg_left sum_low_zeros_le (Real.sqrt_nonneg x)
       _ = 10 * Real.sqrt x := by ring
   have hsqrt_eq : Real.sqrt x = x * Real.exp (-Real.log x / 2) := by
@@ -938,7 +969,8 @@ public theorem high_zero_tail_le {x h T : ℝ} (hx : 1 ≤ x) (hh : 0 < h)
     (hT2000 : 2000 ≤ T) (hTw : 2 * (2 * Real.pi / h) + 2 ≤ T) :
     (∑' ρ : zetaZeroSupport,
         if T < |(ρ : ℂ).im| then
-          (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
+          ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
+            x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
         else 0) ≤
       x * ((4 / 3 : ℝ) * ((2 * Real.pi / h) ^ 3 / Real.pi) *
         (5 * Real.log T + 4) / (7 * T ^ 3)) := by
@@ -948,40 +980,54 @@ public theorem high_zero_tail_le {x h T : ℝ} (hx : 1 ≤ x) (hh : 0 < h)
   have hC_nn : 0 ≤ C := by dsimp [C]; positivity
   have hpt : ∀ ρ : zetaZeroSupport,
       (if T < |(ρ : ℂ).im| then
-          (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
+          ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
+            x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
         else 0) ≤
-      C * (if T < |(ρ : ℂ).im| then (zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im| ^ 4 else 0) := by
+      C * (if T < |(ρ : ℂ).im| then
+          ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im| ^ 4
+        else 0) := by
     intro ρ
     split_ifs with hgt
-    · have hρ := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero (mem_zetaZeroSupport_iff.mp ρ.2)
+    · have hρ := mem_Ioo.mp (re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+        (mem_zetaZeroSupport_iff.mp ρ.property))
       have hkern := norm_hannKernel_div_le_tail hh (by linarith : 2 * w + 2 < |(ρ : ℂ).im|)
       have hxr : x ^ (ρ : ℂ).re ≤ x := by
         calc x ^ (ρ : ℂ).re ≤ x ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hx hρ.2.le
           _ = x := Real.rpow_one x
       dsimp [C]
-      calc (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
-          ≤ (zetaZeroMult ρ : ℝ) * x * ((4 / 3 : ℝ) * (w ^ 3 / Real.pi) / |(ρ : ℂ).im| ^ 4) := by
+      calc ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
+              x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
+          ≤ ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
+              x * ((4 / 3 : ℝ) * (w ^ 3 / Real.pi) / |(ρ : ℂ).im| ^ 4) := by
             gcongr
         _ = x * ((4 / 3 : ℝ) * (w ^ 3 / Real.pi)) *
-              ((zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im| ^ 4) := by ring
+              (((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im| ^ 4) := by ring
     · simp
   have hsum_inv4 : Summable (fun ρ : zetaZeroSupport ↦
-      if T < |(ρ : ℂ).im| then (zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im| ^ 4 else 0) :=
+      if T < |(ρ : ℂ).im| then
+        ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im| ^ 4
+      else 0) :=
     summable_tail_inv_pow_four (by linarith)
   have hsum_lhs : Summable (fun ρ : zetaZeroSupport ↦
       if T < |(ρ : ℂ).im| then
-        (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
+        ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
+          x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
       else 0) :=
     Summable.of_nonneg_of_le (fun ρ ↦ by split_ifs <;> positivity) hpt (hsum_inv4.mul_left C)
   calc (∑' ρ : zetaZeroSupport,
           if T < |(ρ : ℂ).im| then
-            (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
+            ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
+              x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
           else 0)
       ≤ ∑' ρ : zetaZeroSupport,
-          C * (if T < |(ρ : ℂ).im| then (zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im| ^ 4 else 0) :=
+          C * (if T < |(ρ : ℂ).im| then
+              ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im| ^ 4
+            else 0) :=
         Summable.tsum_le_tsum hpt hsum_lhs (hsum_inv4.mul_left C)
     _ = C * ∑' ρ : zetaZeroSupport,
-          (if T < |(ρ : ℂ).im| then (zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im| ^ 4 else 0) := by
+          (if T < |(ρ : ℂ).im| then
+            ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im| ^ 4
+          else 0) := by
         rw [tsum_mul_left]
     _ ≤ C * ((5 * Real.log T + 4) / (7 * T ^ 3)) :=
         mul_le_mul_of_nonneg_left (tsum_tail_inv_pow_four_le hT2000) hC_nn
@@ -1123,7 +1169,8 @@ private lemma log_ge_2000_exp_band {L : ℝ} (hL : 2000 ≤ L) :
 
 private lemma log_ge_2000_band_unw {L : ℝ} (hL : 2000 ≤ L) :
     (∑ ρ ∈ zetaZeroFinsetAbs (5 * L ^ 2) \ zetaZeroFinsetAbs (4005 / 2),
-        (zetaZeroMult ρ : ℝ) * (‖hannKernel (1 / (2 * L)) (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)) ≤
+        ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
+          (‖hannKernel (1 / (2 * L)) (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)) ≤
       (Real.log L + 4.5) ^ 2 := by
   have hLpos : 0 < L := by linarith only [hL]
   set h : ℝ := 1 / (2 * L)
@@ -1141,7 +1188,7 @@ private lemma log_ge_2000_band_unw {L : ℝ} (hL : 2000 ≤ L) :
   have hsub2 : zetaZeroFinsetAbs U ⊆ zetaZeroFinsetAbs Tc := by
     intro ρ hρ; rw [mem_zetaZeroFinsetAbs_iff] at hρ ⊢; exact hρ.trans hU_le_Tc
   let g : zetaZeroSupport → ℝ := fun ρ ↦
-    (zetaZeroMult ρ : ℝ) * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
+    ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
   have hsplit_s : (∑ ρ ∈ zetaZeroFinsetAbs Tc \ zetaZeroFinsetAbs (4005 / 2), g ρ) =
       (∑ ρ ∈ zetaZeroFinsetAbs U \ zetaZeroFinsetAbs (4005 / 2), g ρ) +
       (∑ ρ ∈ zetaZeroFinsetAbs Tc \ zetaZeroFinsetAbs U, g ρ) := by
@@ -1156,19 +1203,19 @@ private lemma log_ge_2000_band_unw {L : ℝ} (hL : 2000 ≤ L) :
   have hpart1 : (∑ ρ ∈ zetaZeroFinsetAbs U \ zetaZeroFinsetAbs (4005 / 2), g ρ) ≤
       (Real.log U) ^ 2 := by
     calc _ ≤ ∑ ρ ∈ zetaZeroFinsetAbs U \ zetaZeroFinsetAbs (4005 / 2),
-            (zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im| := by
+            ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im| := by
           refine Finset.sum_le_sum fun ρ hρ ↦ ?_
           rw [Finset.mem_sdiff, mem_zetaZeroFinsetAbs_iff, mem_zetaZeroFinsetAbs_iff,
             not_le] at hρ
-          have hre := re_pos_and_lt_one_of_zetaEntireCompletion_eq_zero
-            (mem_zetaZeroSupport_iff.mp ρ.2)
+          have hre := mem_Ioo.mp (re_mem_Ioo_of_zetaEntireCompletion_eq_zero
+            (mem_zetaZeroSupport_iff.mp ρ.property))
           have hker := norm_hannKernel_le_one hh0 hre.1.le
           have h1 : ‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖ ≤ 1 / |(ρ : ℂ).im| :=
             (div_le_div_of_nonneg_right hker (norm_nonneg _)).trans
               (one_div_le_one_div_of_le (by linarith only [hρ.2]) (Complex.abs_im_le_norm _))
-          calc g ρ ≤ (zetaZeroMult ρ : ℝ) * (1 / |(ρ : ℂ).im|) :=
+          calc g ρ ≤ ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) * (1 / |(ρ : ℂ).im|) :=
                 mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg _)
-            _ = (zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im| := by ring
+            _ = ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im| := by ring
       _ ≤ (Real.log U) ^ 2 := sum_band_inv_im_le hT0_le_U
   have hpart2 : (∑ ρ ∈ zetaZeroFinsetAbs Tc \ zetaZeroFinsetAbs U, g ρ) ≤ Real.log U := by
     have hU2000 : 2000 ≤ U := by linarith only [hT0_le_U]
@@ -1176,23 +1223,30 @@ private lemma log_ge_2000_band_unw {L : ℝ} (hL : 2000 ≤ L) :
     have hfin_le : (∑ ρ ∈ zetaZeroFinsetAbs Tc \ zetaZeroFinsetAbs U, g ρ) ≤
         ((4 / 3 : ℝ) * (w ^ 3 / Real.pi)) *
           ∑' ρ : zetaZeroSupport,
-            if U < |(ρ : ℂ).im| then (zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im| ^ 4 else 0 := by
+            if U < |(ρ : ℂ).im| then
+              ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im| ^ 4
+            else 0 := by
       calc _ ≤ ∑ ρ ∈ zetaZeroFinsetAbs Tc \ zetaZeroFinsetAbs U,
               ((4 / 3 : ℝ) * (w ^ 3 / Real.pi)) *
-                (if U < |(ρ : ℂ).im| then (zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im| ^ 4 else 0) := by
+                (if U < |(ρ : ℂ).im| then
+                  ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im| ^ 4
+                else 0) := by
             refine Finset.sum_le_sum fun ρ hρ ↦ ?_
             rw [Finset.mem_sdiff, mem_zetaZeroFinsetAbs_iff, mem_zetaZeroFinsetAbs_iff,
               not_le] at hρ
             simp only [hρ.2, ↓reduceIte]
             have hkern := norm_hannKernel_div_le_tail hh0 hρ.2
-            calc g ρ ≤ (zetaZeroMult ρ : ℝ) *
+            calc g ρ ≤ ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
                     ((4 / 3 : ℝ) * (w ^ 3 / Real.pi) / |(ρ : ℂ).im| ^ 4) :=
                   mul_le_mul_of_nonneg_left hkern (Nat.cast_nonneg _)
               _ = ((4 / 3 : ℝ) * (w ^ 3 / Real.pi)) *
-                    ((zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im| ^ 4) := by ring
+                    (((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im| ^ 4) := by
+                  ring
         _ = ((4 / 3 : ℝ) * (w ^ 3 / Real.pi)) *
               ∑ ρ ∈ zetaZeroFinsetAbs Tc \ zetaZeroFinsetAbs U,
-                (if U < |(ρ : ℂ).im| then (zetaZeroMult ρ : ℝ) / |(ρ : ℂ).im| ^ 4 else 0) := by
+                (if U < |(ρ : ℂ).im| then
+                  ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) / |(ρ : ℂ).im| ^ 4
+                else 0) := by
             rw [← Finset.mul_sum]
         _ ≤ _ := mul_le_mul_of_nonneg_left
             (hsum_inv4.sum_le_tsum _ fun _ _ ↦ by split_ifs <;> positivity) (by positivity)
@@ -1258,7 +1312,8 @@ public theorem theta_ge_of_log_ge_2000 {x : ℝ} (hx : 200000 ≤ x) (hL : 2000 
   set Tc : ℝ := 5 * L ^ 2
   have hT0_le_Tc : 4005 / 2 ≤ Tc := by dsimp [Tc]; nlinarith
   let f : zetaZeroSupport → ℝ := fun ρ ↦
-    (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
+    ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
+      x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
   have hf_nn : ∀ ρ, 0 ≤ f ρ := fun ρ ↦ by dsimp [f]; positivity
   have hf_sum : Summable f := summable_hannKernel_zero_term hx1 hh0
   have hsplit := tsum_split_zetaZero_two hf_nn hf_sum hT0_le_Tc
@@ -1297,18 +1352,23 @@ public theorem theta_ge_of_log_ge_2000 {x : ℝ} (hx : 200000 ≤ x) (hL : 2000 
     calc (∑ ρ ∈ zetaZeroFinsetAbs Tc \ zetaZeroFinsetAbs (4005 / 2), f ρ)
         ≤ ∑ ρ ∈ zetaZeroFinsetAbs Tc \ zetaZeroFinsetAbs (4005 / 2),
             (x * Real.exp (-L / (7.46 * Real.log Tc))) *
-              ((zetaZeroMult ρ : ℝ) * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)) := by
+              (((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
+                (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)) := by
           refine Finset.sum_le_sum fun ρ hρ ↦ ?_
           dsimp [f]
           have hf1 := hband_factor ρ hρ
-          calc (zetaZeroMult ρ : ℝ) * x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
-              ≤ (zetaZeroMult ρ : ℝ) * (x * Real.exp (-L / (7.46 * Real.log Tc))) *
+          calc ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
+                  x ^ (ρ : ℂ).re * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)
+              ≤ ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
+                  (x * Real.exp (-L / (7.46 * Real.log Tc))) *
                   (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖) := by gcongr
             _ = (x * Real.exp (-L / (7.46 * Real.log Tc))) *
-                  ((zetaZeroMult ρ : ℝ) * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)) := by ring
+                  (((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
+                    (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖)) := by ring
       _ = (x * Real.exp (-L / (7.46 * Real.log Tc))) *
             ∑ ρ ∈ zetaZeroFinsetAbs Tc \ zetaZeroFinsetAbs (4005 / 2),
-              (zetaZeroMult ρ : ℝ) * (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖) := by
+              ((divisor zetaEntireCompletion univ ρ).toNat : ℝ) *
+                (‖hannKernel h (ρ : ℂ)‖ / ‖(ρ : ℂ)‖) := by
           rw [← Finset.mul_sum]
       _ ≤ (x * Real.exp (-L / (7.46 * Real.log Tc))) * (Real.log L + 4.5) ^ 2 :=
           mul_le_mul_of_nonneg_left (log_ge_2000_band_unw hL) (by positivity)

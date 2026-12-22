@@ -61,6 +61,11 @@ planar Oseledets splitting:
   `MeasureTheory.integral_chiTop_add_chiBot`, `MeasureTheory.chiTop_invCocycle`,
   `MeasureTheory.chiBot_invCocycle`, `MeasureTheory.chiTop_invCocycle_ae`,
   `MeasureTheory.chiBot_invCocycle_ae`: extremal Lyapunov exponents and time-reversal symmetry.
+
+## References
+
+* Martin Andersson, Pablo D. Carrasco, Radu Saghin, *Non-uniformly hyperbolic endomorphisms*,
+  arXiv:2206.08295 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -284,9 +289,9 @@ theorem euclideanTwoHomeomorphOnePoint_def :
 /-- Scale-invariant Rayleigh norm ratio `Φ(B, [v]) = ‖B v‖ / ‖v‖` on `(V →L[ℝ] V) × ℙ ℝ V`. -/
 @[expose] noncomputable def rayleighNorm {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (B : V →L[ℝ] V) (p : ℙ ℝ V) : ℝ :=
-  Projectivization.lift (fun v : {w : V // w ≠ 0} ↦ ‖B v.1‖ / ‖v.1‖)
+  Projectivization.lift (fun v : {w : V // w ≠ 0} ↦ ‖B v.val‖ / ‖v.val‖)
     (fun a b t hab ↦ by
-      have ht : t ≠ 0 := fun h0 ↦ a.2 (by simp [hab, h0])
+      have ht : t ≠ 0 := fun h0 ↦ a.property (by simp [hab, h0])
       rw [hab, map_smul, norm_smul, norm_smul, Real.norm_eq_abs,
         mul_div_mul_left _ _ (abs_ne_zero.mpr ht)]) p
 
@@ -303,12 +308,12 @@ theorem continuous_rayleighNorm {V : Type*} [NormedAddCommGroup V] [NormedSpace 
       (mk' ℝ : {w : V // w ≠ 0} → ℙ ℝ V)) :=
     (IsOpenQuotientMap.id.prodMap isOpenQuotientMap_mk').isQuotientMap
   rw [hq.continuous_iff]
-  have hnum : Continuous (fun x : (V →L[ℝ] V) × {w : V // w ≠ 0} ↦ ‖x.1 x.2.1‖) :=
+  have hnum : Continuous (fun x : (V →L[ℝ] V) × {w : V // w ≠ 0} ↦ ‖x.1 x.2.val‖) :=
     (isBoundedBilinearMap_apply.continuous.comp
-      (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))).norm
-  have hden : Continuous (fun x : (V →L[ℝ] V) × {w : V // w ≠ 0} ↦ ‖x.2.1‖) :=
-    (continuous_subtype_val.comp continuous_snd).norm
-  exact hnum.div hden fun x ↦ norm_ne_zero_iff.mpr x.2.2
+      (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).norm
+  have hden : Continuous (fun x : (V →L[ℝ] V) × {w : V // w ≠ 0} ↦ ‖x.2.val‖) :=
+    (continuous_subtypeVal.comp continuous_snd).norm
+  exact hnum.div hden fun x ↦ norm_ne_zero_iff.mpr x.2.property
 
 /-- Counterclockwise quarter-turn rotation `(w₀, w₁) ↦ (-w₁, w₀)` on `EuclideanSpace ℝ (Fin 2)`. -/
 @[expose] def e2Rot90 (w : EuclideanSpace ℝ (Fin 2)) : EuclideanSpace ℝ (Fin 2) :=
@@ -776,16 +781,17 @@ namespace Projectivization
 @[expose] noncomputable def planarVeronese (p : ℙ ℝ (EuclideanSpace ℝ (Fin 2))) : ℝ × ℝ :=
   Projectivization.lift
     (fun v : {w : EuclideanSpace ℝ (Fin 2) // w ≠ 0} ↦
-      ((v.1 0 ^ 2 - v.1 1 ^ 2) / ‖v.1‖ ^ 2, (2 * v.1 0 * v.1 1) / ‖v.1‖ ^ 2))
+      ((v.val 0 ^ 2 - v.val 1 ^ 2) / ‖v.val‖ ^ 2, (2 * v.val 0 * v.val 1) / ‖v.val‖ ^ 2))
     (fun a b t hab ↦ by
-      have ht : t ≠ 0 := fun h0 ↦ a.2 (by simp [hab, h0])
+      have ht : t ≠ 0 := fun h0 ↦ a.property (by simp [hab, h0])
       have ht2 : t ^ 2 ≠ 0 := pow_ne_zero 2 ht
       rw [hab, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
       simp only [PiLp.smul_apply, smul_eq_mul]
       ext <;> dsimp only
-      · rw [show (t * b.1 0) ^ 2 - (t * b.1 1) ^ 2 = t ^ 2 * (b.1 0 ^ 2 - b.1 1 ^ 2) by ring,
+      · rw [show (t * b.val 0) ^ 2 - (t * b.val 1) ^ 2 =
+          t ^ 2 * (b.val 0 ^ 2 - b.val 1 ^ 2) by ring,
           mul_div_mul_left _ _ ht2]
-      · rw [show 2 * (t * b.1 0) * (t * b.1 1) = t ^ 2 * (2 * b.1 0 * b.1 1) by ring,
+      · rw [show 2 * (t * b.val 0) * (t * b.val 1) = t ^ 2 * (2 * b.val 0 * b.val 1) by ring,
           mul_div_mul_left _ _ ht2]) p
 
 /-- Evaluation of `planarVeronese` on a nonzero representative `mk ℝ v hv`. -/
@@ -815,14 +821,14 @@ theorem veronese_sq_dist_unit {u w : EuclideanSpace ℝ (Fin 2)} (hu : ‖u‖ =
 /-- Continuity of the planar Veronese embedding `Projectivization.planarVeronese`. -/
 theorem continuous_planarVeronese : Continuous planarVeronese := by
   rw [isQuotientMap_mk'.continuous_iff]
-  have hc0 : Continuous (fun v : {w : E2 // w ≠ 0} ↦ v.1 0) :=
-    (PiLp.continuous_apply 2 _ 0).comp continuous_subtype_val
-  have hc1 : Continuous (fun v : {w : E2 // w ≠ 0} ↦ v.1 1) :=
-    (PiLp.continuous_apply 2 _ 1).comp continuous_subtype_val
-  have hden : Continuous (fun v : {w : E2 // w ≠ 0} ↦ ‖v.1‖ ^ 2) :=
-    continuous_subtype_val.norm.pow 2
-  have hne : ∀ v : {w : E2 // w ≠ 0}, ‖v.1‖ ^ 2 ≠ 0 :=
-    fun v ↦ pow_ne_zero 2 (norm_ne_zero_iff.mpr v.2)
+  have hc0 : Continuous (fun v : {w : E2 // w ≠ 0} ↦ v.val 0) :=
+    (PiLp.continuous_apply 2 _ 0).comp continuous_subtypeVal
+  have hc1 : Continuous (fun v : {w : E2 // w ≠ 0} ↦ v.val 1) :=
+    (PiLp.continuous_apply 2 _ 1).comp continuous_subtypeVal
+  have hden : Continuous (fun v : {w : E2 // w ≠ 0} ↦ ‖v.val‖ ^ 2) :=
+    continuous_subtypeVal.norm.pow 2
+  have hne : ∀ v : {w : E2 // w ≠ 0}, ‖v.val‖ ^ 2 ≠ 0 :=
+    fun v ↦ pow_ne_zero 2 (norm_ne_zero_iff.mpr v.property)
   exact (((hc0.pow 2).sub (hc1.pow 2)).div hden hne).prodMk
     (((continuous_const.mul hc0).mul hc1).div hden hne)
 

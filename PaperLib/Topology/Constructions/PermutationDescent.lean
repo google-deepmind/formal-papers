@@ -60,6 +60,9 @@ from `TauCeti.Topology.Sym.Basic` and `PaperLib.Topology.Constructions.Sym.Basic
   viii+529, ISBN 3-88538-006-4, MR1039321.
 * [A. Hatcher, *Algebraic topology*][hatcher02] (2002), Cambridge University Press,
   ISBN 0-521-79540-0.
+* Ahmad Hazazi Ahmad Sumadi, Nurisya Mohd Shah, Umair Abdul Halim, Hishamuddin Zainuddin, *Qubit
+  Geometry through Holomorphic Quantization*, arXiv:2504.16426 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

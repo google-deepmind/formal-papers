@@ -203,9 +203,9 @@ private lemma card_orbitRelQuotient_eq_of_section {X Y : Type*} {ρ₁ α₁ : P
         fun _ _ ⟨⟨g, hg⟩, h⟩ ↦ Quotient.sound (h ▸ h1 g hg _)
       invFun := Quotient.lift (fun y ↦ Quotient.mk'' (π y))
         fun _ _ ⟨⟨g, hg⟩, h⟩ ↦ Quotient.sound (h ▸ h2 g hg _)
-      left_inv := fun q ↦ Quotient.inductionOn' q fun x ↦ by
+      left_inv := fun q ↦ Quotient.inductionOn q fun x ↦ by
         change Quotient.mk'' (π (ι x)) = Quotient.mk'' x; rw [hπι]
-      right_inv := fun q ↦ Quotient.inductionOn' q fun y ↦ Quotient.sound (hsec y) })
+      right_inv := fun q ↦ Quotient.inductionOn q fun y ↦ Quotient.sound (hsec y) })
 
 private lemma card_orbitRelQuotient_permCongr_aux {X Y : Type*} (e : X ≃ Y) (ρ α : Perm X) :
     Nat.card (orbitRel.Quotient (Subgroup.closure {e.permCongr ρ, e.permCongr α}) Y) =
@@ -484,8 +484,8 @@ private def subdivideStar {V : Type*} (G : SimpleGraph V) (v : V) (T : Finset V)
     SimpleGraph (V ⊕ {u : V // u ∈ T}) where
   Adj a b := match a, b with
     | Sum.inl x, Sum.inl y => G.Adj x y ∧ ¬ (x = v ∧ y ∈ T) ∧ ¬ (y = v ∧ x ∈ T)
-    | Sum.inl x, Sum.inr u => x = v ∨ x = u.1
-    | Sum.inr u, Sum.inl y => y = v ∨ y = u.1
+    | Sum.inl x, Sum.inr u => x = v ∨ x = u.val
+    | Sum.inr u, Sum.inl y => y = v ∨ y = u.val
     | Sum.inr _, Sum.inr _ => False
   symm := ⟨fun a b h ↦ by cases a <;> cases b <;> tauto⟩
   loopless := ⟨fun a h ↦ by
@@ -498,7 +498,7 @@ private lemma graphGenus_subdivideStar_le {V : Type*} [Finite V]
   induction T using Finset.induction_on with
   | empty =>
     let iso : subdivideStar G v ∅ ≃g G :=
-      { toFun := Sum.elim id fun u ↦ (Finset.notMem_empty u.1 u.2).elim
+      { toFun := Sum.elim id fun u ↦ (Finset.notMem_empty u.val u.property).elim
         invFun := Sum.inl
         left_inv := fun | Sum.inl _ => rfl | Sum.inr ⟨_, hu⟩ => (Finset.notMem_empty _ hu).elim
         right_inv := fun _ ↦ rfl
@@ -517,11 +517,12 @@ private lemma graphGenus_subdivideStar_le {V : Type*} [Finite V]
       ⟨hva, fun h ↦ ha h.2, fun h ↦ hva.ne h.1.symm⟩
     let iso : (subdivideStar G v s).subdivideEdge s(Sum.inl v, Sum.inl a) ≃g
         subdivideStar G v (insert a s) :=
-      { toFun := Sum.elim (Sum.elim Sum.inl fun u ↦ Sum.inr ⟨u.1, Finset.mem_insert_of_mem u.2⟩)
+      { toFun := Sum.elim (Sum.elim Sum.inl fun u ↦ Sum.inr ⟨u.val, Finset.mem_insert_of_mem
+          u.property⟩)
           (fun _ ↦ Sum.inr ⟨a, Finset.mem_insert_self a s⟩)
         invFun := Sum.elim (fun x ↦ Sum.inl (Sum.inl x))
-          (fun u ↦ if h : u.1 = a then Sum.inr () else
-            Sum.inl (Sum.inr ⟨u.1, (Finset.mem_insert.mp u.2).resolve_left h⟩))
+          (fun u ↦ if h : u.val = a then Sum.inr () else
+            Sum.inl (Sum.inr ⟨u.val, (Finset.mem_insert.mp u.property).resolve_left h⟩))
         left_inv := by
           rintro ((_ | ⟨u, hu⟩) | ⟨⟩)
           · rfl
@@ -556,33 +557,33 @@ attaching a degree-`2` subdivision vertex `Sum.inr u` adjacent exclusively to `v
 def starContractGraph {V : Type*} (G : SimpleGraph V) (v v₀ : V) :
     SimpleGraph ({x : V // x ≠ v} ⊕ {u : V // G.Adj v u ∧ u ≠ v₀ ∧ ¬ G.Adj v₀ u}) where
   Adj a b := match a, b with
-    | Sum.inl x, Sum.inl y => G.Adj x.1 y.1
-    | Sum.inl x, Sum.inr u => x.1 = v₀ ∨ x.1 = u.1
-    | Sum.inr u, Sum.inl y => y.1 = v₀ ∨ y.1 = u.1
+    | Sum.inl x, Sum.inl y => G.Adj x.val y.val
+    | Sum.inl x, Sum.inr u => x.val = v₀ ∨ x.val = u.val
+    | Sum.inr u, Sum.inl y => y.val = v₀ ∨ y.val = u.val
     | Sum.inr _, Sum.inr _ => False
   symm := ⟨fun a b h ↦ by cases a <;> cases b <;> [exact h.symm; exact h; exact h; exact h]⟩
   loopless := ⟨fun a h ↦ by
-    cases a with | inl x => exact G.loopless.irrefl x.1 h | inr _ => exact h⟩
+    cases a with | inl x => exact G.loopless.irrefl x.val h | inr _ => exact h⟩
 
 lemma starContractGraph_def {V : Type*} (G : SimpleGraph V) (v v₀ : V)
     (a b : {x : V // x ≠ v} ⊕ {u : V // G.Adj v u ∧ u ≠ v₀ ∧ ¬ G.Adj v₀ u}) :
     (starContractGraph G v v₀).Adj a b = match a, b with
-      | Sum.inl x, Sum.inl y => G.Adj x.1 y.1
-      | Sum.inl x, Sum.inr u => x.1 = v₀ ∨ x.1 = u.1
-      | Sum.inr u, Sum.inl y => y.1 = v₀ ∨ y.1 = u.1
+      | Sum.inl x, Sum.inl y => G.Adj x.val y.val
+      | Sum.inl x, Sum.inr u => x.val = v₀ ∨ x.val = u.val
+      | Sum.inr u, Sum.inl y => y.val = v₀ ∨ y.val = u.val
       | Sum.inr _, Sum.inr _ => False := rfl
 
 @[simp, grind =] lemma starContractGraph_adj_inl_inl {V : Type*} (G : SimpleGraph V) (v v₀ : V)
     (x y : {x : V // x ≠ v}) :
-    (starContractGraph G v v₀).Adj (Sum.inl x) (Sum.inl y) ↔ G.Adj x.1 y.1 := Iff.rfl
+    (starContractGraph G v v₀).Adj (Sum.inl x) (Sum.inl y) ↔ G.Adj x.val y.val := Iff.rfl
 
 @[simp, grind =] lemma starContractGraph_adj_inl_inr {V : Type*} (G : SimpleGraph V) (v v₀ : V)
     (x : {x : V // x ≠ v}) (u : {u : V // G.Adj v u ∧ u ≠ v₀ ∧ ¬ G.Adj v₀ u}) :
-    (starContractGraph G v v₀).Adj (Sum.inl x) (Sum.inr u) ↔ x.1 = v₀ ∨ x.1 = u.1 := Iff.rfl
+    (starContractGraph G v v₀).Adj (Sum.inl x) (Sum.inr u) ↔ x.val = v₀ ∨ x.val = u.val := Iff.rfl
 
 @[simp, grind =] lemma starContractGraph_adj_inr_inl {V : Type*} (G : SimpleGraph V) (v v₀ : V)
     (u : {u : V // G.Adj v u ∧ u ≠ v₀ ∧ ¬ G.Adj v₀ u}) (y : {x : V // x ≠ v}) :
-    (starContractGraph G v v₀).Adj (Sum.inr u) (Sum.inl y) ↔ y.1 = v₀ ∨ y.1 = u.1 := Iff.rfl
+    (starContractGraph G v v₀).Adj (Sum.inr u) (Sum.inl y) ↔ y.val = v₀ ∨ y.val = u.val := Iff.rfl
 
 @[simp] lemma starContractGraph_adj_inr_inr {V : Type*} (G : SimpleGraph V) (v v₀ : V)
     (u₁ u₂ : {u : V // G.Adj v u ∧ u ≠ v₀ ∧ ¬ G.Adj v₀ u}) :
@@ -599,20 +600,22 @@ theorem graphGenus_starContract_le {V : Type*} [Finite V] {G : SimpleGraph V} {v
   have hvv₀_sub : Gsub.Adj (Sum.inl v) (Sum.inl v₀) :=
     ⟨hvv₀, fun h ↦ (Finset.mem_filter.mp h.2).2.2.1 rfl, fun h ↦ hvv₀.ne h.1.symm⟩
   let S := {u : V // G.Adj v u ∧ u ≠ v₀ ∧ ¬ G.Adj v₀ u}
-  let toT : S → {u : V // u ∈ T} := fun u ↦ ⟨u.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.2⟩⟩
+  let toT : S → {u : V // u ∈ T} :=
+      fun u ↦ ⟨u.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, u.property⟩⟩
   let B : ({x : V // x ≠ v} ⊕ S) → Set (V ⊕ {u : V // u ∈ T}) :=
-    Sum.elim (fun x ↦ if x.1 = v₀ then {Sum.inl v, Sum.inl v₀} else {Sum.inl x.1})
+    Sum.elim (fun x ↦ if x.val = v₀ then {Sum.inl v, Sum.inl v₀} else {Sum.inl x.val})
       (fun u ↦ {Sum.inr (toT u)})
   have hminor : IsMinor (starContractGraph G v v₀) Gsub := by
     rw [isMinor_iff]; refine ⟨B, (isMinorModel_iff _ _ _).mpr ⟨?_, ?_, ?_, ?_⟩⟩
     · rintro (x | u)
       · dsimp [B]; split_ifs
         · exact ⟨Sum.inl v₀, by simp⟩
-        · exact ⟨Sum.inl x.1, by simp⟩
+        · exact ⟨Sum.inl x.val, by simp⟩
       · exact ⟨Sum.inr (toT u), by simp [B]⟩
     · rintro (x | u)
-      · change (Gsub.induce (if x.1 = v₀ then {Sum.inl v, Sum.inl v₀} else {Sum.inl x.1})).Connected
-        by_cases hx : x.1 = v₀
+      · change (Gsub.induce (if x.val =
+          v₀ then {Sum.inl v, Sum.inl v₀} else {Sum.inl x.val})).Connected
+        by_cases hx : x.val = v₀
         · rw [ite_eq_left hx]
           refine { preconnected := fun ⟨a, ha⟩ ⟨b, hb⟩ ↦ ?_, nonempty := ⟨⟨Sum.inl v, by simp⟩⟩ }
           simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha hb
@@ -622,7 +625,7 @@ theorem graphGenus_starContract_le {V : Type*} [Finite V] {G : SimpleGraph V} {v
           · exact Adj.reachable hvv₀_sub.symm
           · exact .refl _
         · rw [ite_eq_right hx]
-          exact { preconnected := Preconnected.of_subsingleton, nonempty := ⟨⟨Sum.inl x.1, rfl⟩⟩ }
+          exact { preconnected := Preconnected.of_subsingleton, nonempty := ⟨⟨Sum.inl x.val, rfl⟩⟩ }
       · change (Gsub.induce {Sum.inr (toT u)}).Connected
         exact { preconnected := Preconnected.of_subsingleton,
                 nonempty := ⟨⟨Sum.inr (toT u), rfl⟩⟩ }
@@ -632,10 +635,10 @@ theorem graphGenus_starContract_le {V : Type*} [Finite V] {G : SimpleGraph V} {v
         split_ifs at hz₁ with hx <;> split_ifs at hz₂ with hy
         · exact hne (congrArg Sum.inl (Subtype.ext (hx.trans hy.symm)))
         · rcases hz₁ with rfl | rfl
-          · exact y.2 (Sum.inl.inj (Set.mem_singleton_iff.mp hz₂)).symm
+          · exact y.property (Sum.inl.inj (Set.mem_singleton_iff.mp hz₂)).symm
           · exact hy (Sum.inl.inj (Set.mem_singleton_iff.mp hz₂)).symm
         · rcases hz₂ with rfl | rfl
-          · exact x.2 (Sum.inl.inj (Set.mem_singleton_iff.mp hz₁)).symm
+          · exact x.property (Sum.inl.inj (Set.mem_singleton_iff.mp hz₁)).symm
           · exact hx (Sum.inl.inj (Set.mem_singleton_iff.mp hz₁)).symm
         · exact hne (congrArg Sum.inl (Subtype.ext (Sum.inl.inj
             ((Set.mem_singleton_iff.mp hz₁).symm.trans (Set.mem_singleton_iff.mp hz₂)))))
@@ -649,19 +652,20 @@ theorem graphGenus_starContract_le {V : Type*} [Finite V] {G : SimpleGraph V} {v
         rw [Set.disjoint_singleton]
         exact fun h ↦ by
           have h' := Sum.inr.inj h
-          exact hne (congrArg Sum.inr (Subtype.ext (congrArg (fun z : {x // x ∈ T} ↦ z.1) h')))
+          exact hne (congrArg Sum.inr (Subtype.ext (congrArg (fun z : {x // x ∈ T} ↦ z.val) h')))
     · rintro (x | u) (y | w) hadj
-      · refine ⟨Sum.inl x.1, ?_, Sum.inl y.1, ?_,
-          ⟨(starContractGraph_adj_inl_inl G v v₀ x y).mp hadj, fun h ↦ x.2 h.1, fun h ↦ y.2 h.1⟩⟩
+      · refine ⟨Sum.inl x.val, ?_, Sum.inl y.val, ?_,
+          ⟨(starContractGraph_adj_inl_inl G v v₀ x y).mp hadj, fun h ↦ x.property h.1, fun h ↦
+              y.property h.1⟩⟩
         · dsimp [B]; split_ifs with hx <;> simp [hx]
         · dsimp [B]; split_ifs with hy <;> simp [hy]
       · rcases (starContractGraph_adj_inl_inr G v v₀ x w).mp hadj with hx | hx
         · exact ⟨Sum.inl v, by simp [B, hx], Sum.inr (toT w), by simp [B], Or.inl rfl⟩
-        · refine ⟨Sum.inl x.1, ?_, Sum.inr (toT w), by simp [B], Or.inr hx⟩
+        · refine ⟨Sum.inl x.val, ?_, Sum.inr (toT w), by simp [B], Or.inr hx⟩
           dsimp [B]; split_ifs with h0 <;> simp [h0]
       · rcases (starContractGraph_adj_inr_inl G v v₀ u y).mp hadj with hy | hy
         · exact ⟨Sum.inr (toT u), by simp [B], Sum.inl v, by simp [B, hy], Or.inl rfl⟩
-        · refine ⟨Sum.inr (toT u), by simp [B], Sum.inl y.1, ?_, Or.inr hy⟩
+        · refine ⟨Sum.inr (toT u), by simp [B], Sum.inl y.val, ?_, Or.inr hy⟩
           dsimp [B]; split_ifs with h0 <;> simp [h0]
       · exact (starContractGraph_adj_inr_inr G v v₀ u w hadj).elim
   exact hminor.graphGenus_le.trans hsub_le
@@ -670,38 +674,38 @@ theorem graphGenus_starContract_le {V : Type*} [Finite V] {G : SimpleGraph V} {v
 def blowUpDegThree {V : Type*} (G : SimpleGraph V) (u u₀ u₁ u₂ : V) :
     SimpleGraph ({x : V // x ≠ u} ⊕ Fin 3) where
   Adj a b := match a, b with
-    | Sum.inl x, Sum.inl y => G.Adj x.1 y.1
-    | Sum.inl x, Sum.inr i => x.1 = match i with | 0 => u₀ | 1 => u₁ | 2 => u₂
-    | Sum.inr i, Sum.inl y => y.1 = match i with | 0 => u₀ | 1 => u₁ | 2 => u₂
+    | Sum.inl x, Sum.inl y => G.Adj x.val y.val
+    | Sum.inl x, Sum.inr i => x.val = match i with | 0 => u₀ | 1 => u₁ | 2 => u₂
+    | Sum.inr i, Sum.inl y => y.val = match i with | 0 => u₀ | 1 => u₁ | 2 => u₂
     | Sum.inr i, Sum.inr j => i ≠ j
   symm := ⟨fun a b h ↦ by cases a <;> cases b <;> [exact h.symm; exact h; exact h; exact h.symm]⟩
   loopless := ⟨fun a h ↦ by
-    cases a with | inl x => exact G.loopless.irrefl x.1 h | inr _ => exact h rfl⟩
+    cases a with | inl x => exact G.loopless.irrefl x.val h | inr _ => exact h rfl⟩
 
 lemma blowUpDegThree_def {V : Type*} (G : SimpleGraph V) (u u₀ u₁ u₂ : V)
     (a b : {x : V // x ≠ u} ⊕ Fin 3) :
     (blowUpDegThree G u u₀ u₁ u₂).Adj a b = match a, b with
-      | Sum.inl x, Sum.inl y => G.Adj x.1 y.1
-      | Sum.inl x, Sum.inr i => x.1 = match i with | 0 => u₀ | 1 => u₁ | 2 => u₂
-      | Sum.inr i, Sum.inl y => y.1 = match i with | 0 => u₀ | 1 => u₁ | 2 => u₂
+      | Sum.inl x, Sum.inl y => G.Adj x.val y.val
+      | Sum.inl x, Sum.inr i => x.val = match i with | 0 => u₀ | 1 => u₁ | 2 => u₂
+      | Sum.inr i, Sum.inl y => y.val = match i with | 0 => u₀ | 1 => u₁ | 2 => u₂
       | Sum.inr i, Sum.inr j => i ≠ j := rfl
 
 @[simp, grind =]
 lemma blowUpDegThree_adj_inl_inl {V : Type*} (G : SimpleGraph V) (u u₀ u₁ u₂ : V)
     (x y : {x : V // x ≠ u}) :
-    (blowUpDegThree G u u₀ u₁ u₂).Adj (Sum.inl x) (Sum.inl y) ↔ G.Adj x.1 y.1 := Iff.rfl
+    (blowUpDegThree G u u₀ u₁ u₂).Adj (Sum.inl x) (Sum.inl y) ↔ G.Adj x.val y.val := Iff.rfl
 
 @[simp, grind =]
 lemma blowUpDegThree_adj_inl_inr {V : Type*} (G : SimpleGraph V) (u u₀ u₁ u₂ : V)
     (x : {x : V // x ≠ u}) (i : Fin 3) :
     (blowUpDegThree G u u₀ u₁ u₂).Adj (Sum.inl x) (Sum.inr i) ↔
-      x.1 = match i with | 0 => u₀ | 1 => u₁ | 2 => u₂ := Iff.rfl
+      x.val = match i with | 0 => u₀ | 1 => u₁ | 2 => u₂ := Iff.rfl
 
 @[simp, grind =]
 lemma blowUpDegThree_adj_inr_inl {V : Type*} (G : SimpleGraph V) (u u₀ u₁ u₂ : V)
     (i : Fin 3) (y : {x : V // x ≠ u}) :
     (blowUpDegThree G u u₀ u₁ u₂).Adj (Sum.inr i) (Sum.inl y) ↔
-      y.1 = match i with | 0 => u₀ | 1 => u₁ | 2 => u₂ := Iff.rfl
+      y.val = match i with | 0 => u₀ | 1 => u₁ | 2 => u₂ := Iff.rfl
 
 @[simp, grind =]
 lemma blowUpDegThree_adj_inr_inr {V : Type*} (G : SimpleGraph V) (u u₀ u₁ u₂ : V)
@@ -790,7 +794,7 @@ private noncomputable def blowUpDartEquiv {V : Type*} {G : SimpleGraph V} {u u�
     exact Dart.ext _ _ (Prod.ext (congrArg Sum.inl (Subtype.ext (congrArg nbr hc)))
       (congrArg Sum.inr hc))
   let fromG' : G'.Dart → G.Dart ⊕ (Fin 3 ⊕ Fin 3) := fun
-    | ⟨⟨Sum.inl x, Sum.inl y⟩, hadj⟩ => Sum.inl ⟨(x.1, y.1), hadj⟩
+    | ⟨⟨Sum.inl x, Sum.inl y⟩, hadj⟩ => Sum.inl ⟨(x.val, y.val), hadj⟩
     | ⟨⟨Sum.inr i, Sum.inl _⟩, _⟩ => Sum.inl (dOut i)
     | ⟨⟨Sum.inl _, Sum.inr i⟩, _⟩ => Sum.inl (dOut i).symm
     | ⟨⟨Sum.inr i, Sum.inr j⟩, _⟩ =>
@@ -807,11 +811,11 @@ private noncomputable def blowUpDartEquiv {V : Type*} {G : SimpleGraph V} {u u�
         · dsimp [toG', fromG']; rw [ite_eq_left rfl]
       right_inv := by
         rintro ⟨⟨x | i, y | j⟩, hadj⟩
-        · dsimp [fromG', toG']; rw [dite_eq_right x.2, dite_eq_right y.2]
-        · have hx : x.1 = nbr j := (blowUpDegThree_adj_inl_inr G u u₀ u₁ u₂ x j).mp hadj
+        · dsimp [fromG', toG']; rw [dite_eq_right x.property, dite_eq_right y.property]
+        · have hx : x.val = nbr j := (blowUpDegThree_adj_inl_inr G u u₀ u₁ u₂ x j).mp hadj
           dsimp [fromG']; rw [htoG'_dIn]
           exact Dart.ext _ _ (Prod.ext (congrArg Sum.inl (Subtype.ext hx.symm)) rfl)
-        · have hy : y.1 = nbr i := (blowUpDegThree_adj_inr_inl G u u₀ u₁ u₂ i y).mp hadj
+        · have hy : y.val = nbr i := (blowUpDegThree_adj_inr_inl G u u₀ u₁ u₂ i y).mp hadj
           dsimp [fromG']; rw [htoG'_dOut]
           exact Dart.ext _ _ (Prod.ext rfl (congrArg Sum.inl (Subtype.ext hy.symm)))
         · have hij : i ≠ j := (blowUpDegThree_adj_inr_inr G u u₀ u₁ u₂ i j).mp hadj
@@ -999,14 +1003,14 @@ private lemma blowUp_orbitCount_rot_aux {V : Type*} [Finite V] {G : SimpleGraph 
   have hrot' : IsGraphRotation G' (e.permCongr ρ0) := blowUp_isGraphRotation_aux h01 h02 h12 hnbr hρ
   rw [show orbitCount ρ0 = orbitCount (e.permCongr ρ0) from (Equiv.orbitCount_permCongr e ρ0).symm,
     orbitCount_of_isGraphRotation hrot', orbitCount_of_isGraphRotation hρ]
-  have hnoniso : ∀ x : {x : V // x ≠ u}, (∃ y, G'.Adj (Sum.inl x) y) ↔ (∃ w, G.Adj x.1 w) :=
+  have hnoniso : ∀ x : {x : V // x ≠ u}, (∃ y, G'.Adj (Sum.inl x) y) ↔ (∃ w, G.Adj x.val w) :=
     fun x ↦ ⟨by
       rintro ⟨y | i, hy⟩
-      · exact ⟨y.1, hy⟩
-      · exact ⟨u, (show x.1 = blowUpNbr u₀ u₁ u₂ i from hy) ▸ (blowUpNbr_adj hnbr i).symm⟩,
+      · exact ⟨y.val, hy⟩
+      · exact ⟨u, (show x.val = blowUpNbr u₀ u₁ u₂ i from hy) ▸ (blowUpNbr_adj hnbr i).symm⟩,
       fun ⟨w, hw⟩ ↦ by
         by_cases hwu : w = u
-        · subst hwu; rcases (hnbr x.1).mp hw.symm with h | h | h
+        · subst hwu; rcases (hnbr x.val).mp hw.symm with h | h | h
           · exact ⟨Sum.inr 0, h⟩
           · exact ⟨Sum.inr 1, h⟩
           · exact ⟨Sum.inr 2, h⟩
@@ -1020,11 +1024,11 @@ private lemma blowUp_orbitCount_rot_aux {V : Type*} [Finite V] {G : SimpleGraph 
   let φV : {v : V // ∃ w, G.Adj v w} ⊕ Fin 2 ≃
       {x : {x : V // x ≠ u} ⊕ Fin 3 // ∃ y, G'.Adj x y} :=
     { toFun := Sum.elim
-        (fun v ↦ if hv : v.1 = u then ⟨Sum.inr 0, Sum.inr 1, hadj01⟩
-          else ⟨Sum.inl ⟨v.1, hv⟩, (hnoniso ⟨v.1, hv⟩).mpr v.2⟩)
+        (fun v ↦ if hv : v.val = u then ⟨Sum.inr 0, Sum.inr 1, hadj01⟩
+          else ⟨Sum.inl ⟨v.val, hv⟩, (hnoniso ⟨v.val, hv⟩).mpr v.property⟩)
         (fun | 0 => ⟨Sum.inr 1, Sum.inr 0, hadj10⟩ | 1 => ⟨Sum.inr 2, Sum.inr 0, hadj20⟩)
       invFun := fun
-        | ⟨Sum.inl x, hx⟩ => Sum.inl ⟨x.1, (hnoniso x).mp hx⟩
+        | ⟨Sum.inl x, hx⟩ => Sum.inl ⟨x.val, (hnoniso x).mp hx⟩
         | ⟨Sum.inr 0, _⟩ => Sum.inl ⟨u, u₀, blowUpNbr_adj hnbr 0⟩
         | ⟨Sum.inr 1, _⟩ => Sum.inr 0
         | ⟨Sum.inr 2, _⟩ => Sum.inr 1
@@ -1036,7 +1040,7 @@ private lemma blowUp_orbitCount_rot_aux {V : Type*} [Finite V] {G : SimpleGraph 
         · rcases (by decide : ∀ k : Fin 2, k = 0 ∨ k = 1) i with rfl | rfl <;> rfl
       right_inv := by
         rintro ⟨x | i, hx⟩
-        · dsimp only [Sum.elim_inl]; rw [dite_eq_right x.2]
+        · dsimp only [Sum.elim_inl]; rw [dite_eq_right x.property]
         · rcases (by decide : ∀ j : Fin 3, j = 0 ∨ j = 1 ∨ j = 2) i with rfl | rfl | rfl
           · simp
           · rfl

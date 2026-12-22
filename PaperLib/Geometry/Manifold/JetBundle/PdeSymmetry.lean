@@ -41,6 +41,11 @@ witnesses on the `(1+1)`-dimensional Airy equation `airyPde`.
   `IsScalarPde3SymmetryOn.smul`, `isScalarPde3SymmetryOn_sum`.
 - `airyPde`, `isScalarPde3SymmetryOn_coordTrans_airy`,
   `isScalarPde3SymmetryOn_fieldScale_airy`, `not_isScalarPde3SymmetryOn_timeSq_airy`.
+
+## References
+
+* Andronikos Paliathanasis, *Lie symmetry analysis and similarity solutions for the Camassa-Choi
+  equations*, arXiv:2101.11843 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

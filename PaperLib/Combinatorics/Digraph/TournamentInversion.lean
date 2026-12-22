@@ -21,7 +21,7 @@ vertex types, building on `PaperLib.Combinatorics.Digraph.Tournament`:
    single-subset inversion `Digraph.invertSet D X` reversing all arcs with both endpoints in `X`,
    its involution and commutativity laws (`invertSet_invertSet`, `invertSet_comm`), tournament and
    induced-subdigraph compatibility, and isomorphism equivariance (`Iso.invertSet`); iterated
-   inversion `Digraph.invertList D L := L.foldl Digraph.invertSet D` with self-cancellation
+   inversion `Digraph.invertList D L:= L.foldl Digraph.invertSet D` with self-cancellation
    (`invertList_invertList_self`) and the 3-inversion reversal of a dijoin
    (`invertListDijoinThreeIso`); and binary vector encoding `Digraph.invertVec D v` via
    `dotProduct (v x) (v y) = 1` over `ZMod 2`, with bidirectional correspondence
@@ -29,7 +29,7 @@ vertex types, building on `PaperLib.Combinatorics.Digraph.Tournament`:
 3. **Inversion number and finite tournament bounds**:
    the `k`-invertibility predicate `Digraph.IsInvertibleIn D k` (existence of `≤ k` subset
    inversions yielding a transitive digraph) and the inversion number
-   `Digraph.invNum D := sInf {k | D.IsInvertibleIn k}`, exact characterizations by length-`k`
+   `Digraph.invNum D:= sInf {k | D.IsInvertibleIn k}`, exact characterizations by length-`k`
    lists, $\mathbb{F}_2^k$ vector assignments, and linear-order vector realizations; the finite
    tournament upper bound `IsTournament.isInvertibleIn_card_sub_one` (`inv(T) ≤ |V| - 1`) and
    resulting `invNum` API (`invNum_le_iff`, `invNum_le_card_sub_one`, `invNum_lt_card`,
@@ -38,7 +38,7 @@ vertex types, building on `PaperLib.Combinatorics.Digraph.Tournament`:
    witnesses showing `invNum = 0` for linear-order tournaments and `invNum = 1` for
    `Digraph.cycTournamentFinThree`.
 
-### Boundary regimes (`\label{rem:digraph_inversion_boundaries}`)
+### Boundary regimes
 For empty or one-vertex types `V`, every tournament is already transitive and `invNum D = 0`,
 matching `Fintype.card V - 1 = 0` in `ℕ`. On non-tournament or infinite digraphs where
 `{k | D.IsInvertibleIn k}` may be empty, `sInf ∅ = 0` in `ℕ`, so all `invNum` characterizations
@@ -66,6 +66,11 @@ inequalities) are stated with explicit finite-tournament hypotheses ensuring non
   `Digraph.IsTournament.invNum_dijoin_le_add`
 - `Digraph.invNum_ofLinearOrder`, `Digraph.invNum_cycTournamentFinThree`,
   `Digraph.exists_fin_three_invNum_zero_and_one`
+
+## References
+
+* Kada Williams, *Inverting Dependently Random Tournaments*, arXiv:2610.30185 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -476,7 +481,7 @@ theorem IsTournament.invertVec {D : Digraph V} (h : D.IsTournament) {k : ℕ}
 
 /-- Vector inversion commutes with taking induced subdigraphs. -/
 theorem invertVec_induce (D : Digraph V) {k : ℕ} (v : V → Fin k → ZMod 2) (S : Set V) :
-    (D.invertVec v).induce S = (D.induce S).invertVec (fun x : S ↦ v x.1) := by
+    (D.invertVec v).induce S = (D.induce S).invertVec (fun x : S ↦ v x.val) := by
   ext x y
   simp
 
@@ -658,7 +663,7 @@ theorem IsInvertibleIn.induce {D : Digraph V} {k : ℕ} (h : D.IsInvertibleIn k)
   refine ⟨L.map fun X ↦ (↑) ⁻¹' X, by simpa using hlen, ?_⟩
   rw [← invertList_induce]
   exact ⟨fun u v w huv hvw ↦
-    induce_adj.mpr (htrans.trans u.1 v.1 w.1 (induce_adj.mp huv) (induce_adj.mp hvw))⟩
+    induce_adj.mpr (htrans.trans u.val v.val w.val (induce_adj.mp huv) (induce_adj.mp hvw))⟩
 
 /-- Pushing `k`-invertibility forward along a digraph isomorphism. -/
 private lemma isInvertibleIn_of_iso {D : Digraph V} {E : Digraph W} (φ : D.Iso E) {k : ℕ}

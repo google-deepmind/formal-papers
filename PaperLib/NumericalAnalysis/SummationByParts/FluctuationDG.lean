@@ -45,6 +45,13 @@ operators (Castro et al. 2013, Renac 2019, Chan 2019):
   `totalElementDiscreteEntropy`, `hasDerivAt_totalElementDiscreteEntropy_closed`,
   `hasDerivAt_totalElementDiscreteEntropy_ec`, `deriv_totalElementDiscreteEntropy_es_le`,
   `ncModel_midpointSkewHybrid_periodic_witness`.
+
+## References
+
+* Maciej Waruszewski, Jeremy E. Kozdon, Lucas C. Wilcox, Thomas H. Gibson, Francis X. Giraldo,
+  *Entropy Stable Discontinuous Galerkin Methods for Balance Laws in Non-Conservative Form:
+  Applications to the Euler Equations with Gravity*, arXiv:2110.15920 (2021) (source licensed
+  under CC0 1.0).
 -/
 
 @[expose] public section

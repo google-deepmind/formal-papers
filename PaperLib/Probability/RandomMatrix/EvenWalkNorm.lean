@@ -35,6 +35,11 @@ symmetrization (avoiding any extra `√(log n)` factor on `√(σ² n)`).
   `μ.real {ω | t ≤ ‖Δ ω‖} ≤ (n : ℝ) ^ (-c)` for `t ≥ C * (√(σ² * n) + B * log n)`.
 * `ProbabilityTheory.exists_rademacher_symm_opNorm_tail_witness_fin_two`: concrete non-vacuity
   witness on `Fin 2`.
+
+## References
+
+* Laurentiu Marchis, Olga Klopp, Po-Ling Loh, Ilias Zadik, *Near-optimal node-private community
+  estimation in polynomial-time*, arXiv:2607.09441 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -647,7 +652,7 @@ theorem integral_trace_pow_two_mul_symmetrized_le
     {n k : ℕ} {Δ : Ω → Matrix (Fin n) (Fin n) ℝ}
     (hmeas : ∀ i j, Measurable fun ω ↦ Δ ω i j) (hsymm : ∀ ω, (Δ ω).IsSymm)
     (hdiag : ∀ ω i, Δ ω i i = 0)
-    (hindep : iIndepFun (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ fun ω ↦ Δ ω p.1.1 p.1.2) μ)
+    (hindep : iIndepFun (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ fun ω ↦ Δ ω p.val.1 p.val.2) μ)
     {sigmaSq B : ℝ} (hbound : ∀ ω i j, |Δ ω i j| ≤ B)
     (hvar : ∀ i j, ∫ ω, (Δ ω i j - ∫ ω', Δ ω' i j ∂μ) ^ 2 ∂μ ≤ sigmaSq) :
     ∫ p : Ω × Ω, ((Δ p.1 - Δ p.2) ^ (2 * k)).trace ∂(μ.prod μ) ≤
@@ -714,16 +719,16 @@ theorem integral_trace_pow_two_mul_symmetrized_le
         (∀ t : Fin (2 * k), u t.castSucc ≠ u t.succ)
     · rcases hc with ⟨hu_closed, hu_loop⟩
       let E := Finset.univ.image (walkEdge u)
-      have hE_nondiag (e : E) : ¬e.1.IsDiag := by
-        obtain ⟨t, _, ht⟩ := Finset.mem_image.mp e.2
+      have hE_nondiag (e : E) : ¬e.val.IsDiag := by
+        obtain ⟨t, _, ht⟩ := Finset.mem_image.mp e.property
         rw [← ht, walkEdge, Sym2.mk_isDiag_iff]; exact hu_loop t
-      let g : E → {q : Fin n × Fin n // q.1 < q.2} := fun e ↦ ⟨sym2Pair e.1, by
-        obtain ⟨t, _, ht⟩ := Finset.mem_image.mp e.2
+      let g : E → {q : Fin n × Fin n // q.1 < q.2} := fun e ↦ ⟨sym2Pair e.val, by
+        obtain ⟨t, _, ht⟩ := Finset.mem_image.mp e.property
         rw [← ht, walkEdge]; exact sym2Pair_lt (hu_loop t)⟩
       have hg_inj : Function.Injective g := fun e₁ e₂ h ↦ Subtype.ext
         (sym2Pair_inj (hE_nondiag e₁) (hE_nondiag e₂) (congrArg Subtype.val h))
-      let W (e : E) (ω : Ω) : ℝ := Δ ω (g e).1.1 (g e).1.2
-      let mult (e : E) : ℕ := (Finset.univ.filter fun t : Fin (2 * k) ↦ walkEdge u t = e.1).card
+      let W (e : E) (ω : Ω) : ℝ := Δ ω (g e).val.1 (g e).val.2
+      let mult (e : E) : ℕ := (Finset.univ.filter fun t : Fin (2 * k) ↦ walkEdge u t = e.val).card
       have hprod_eq (p : Ω × Ω) : f u p = ∏ e : E, (W e p.1 - W e p.2) ^ mult e := by
         dsimp only [f]
         rw [ite_eq_left_iff.mpr (fun h ↦ (h ⟨hu_closed, hu_loop⟩).elim)]
@@ -741,7 +746,7 @@ theorem integral_trace_pow_two_mul_symmetrized_le
         simp only [Finset.prod_const]
         rfl
       have hW_ind : iIndepFun W μ := hindep.precomp hg_inj
-      have hW_meas (e : E) : Measurable (W e) := hmeas (g e).1.1 (g e).1.2
+      have hW_meas (e : E) : Measurable (W e) := hmeas (g e).val.1 (g e).val.2
       have hW_bd (e : E) (ω : Ω) : |W e ω| ≤ B := hbound ω _ _
       rw [show (fun p ↦ f u p) = fun p ↦ ∏ e : E, (W e p.1 - W e p.2) ^ mult e from funext hprod_eq,
         integral_prod_symm_diff_pow hW_meas hW_ind hW_bd mult]
@@ -757,7 +762,7 @@ theorem integral_trace_pow_two_mul_symmetrized_le
             change Even (Finset.univ.filter fun t : Fin (2 * k) ↦ walkEdge u t = e).card
             rw [h0, Finset.card_empty]; exact Even.zero
         have hm_pos (e : E) : 2 ≤ mult e := by
-          obtain ⟨t, _, ht⟩ := Finset.mem_image.mp e.2
+          obtain ⟨t, _, ht⟩ := Finset.mem_image.mp e.property
           have hpos : 0 < mult e :=
             Finset.card_pos.mpr ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht⟩⟩
           obtain ⟨r, hr⟩ := heven e; omega
@@ -997,7 +1002,7 @@ theorem measureReal_opNorm_sub_integral_ge_le_of_indep_symm_entries
     {n k : ℕ} (hk : 0 < k) {Y : Ω → Matrix (Fin n) (Fin n) ℝ}
     (hmeas : ∀ i j, Measurable fun ω ↦ Y ω i j) (hsymm : ∀ ω, (Y ω).IsSymm)
     (hdiag : ∀ ω i, Y ω i i = 0)
-    (hindep : iIndepFun (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ fun ω ↦ Y ω p.1.1 p.1.2) μ)
+    (hindep : iIndepFun (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ fun ω ↦ Y ω p.val.1 p.val.2) μ)
     {sigmaSq B t : ℝ} (hbound : ∀ ω i j, |Y ω i j| ≤ B)
     (hvar : ∀ i j, ∫ ω, (Y ω i j - ∫ ω', Y ω' i j ∂μ) ^ 2 ∂μ ≤ sigmaSq) (ht : 0 < t) :
     μ.real {ω | t ≤ ‖Y ω - ∫ ω', Y ω' ∂μ‖} ≤
@@ -1055,7 +1060,7 @@ theorem measureReal_opNorm_ge_le_of_indep_symm_entries
     {n k : ℕ} (hk : 0 < k) {Δ : Ω → Matrix (Fin n) (Fin n) ℝ}
     (hmeas : ∀ i j, Measurable fun ω ↦ Δ ω i j) (hsymm : ∀ ω, (Δ ω).IsSymm)
     (hdiag : ∀ ω i, Δ ω i i = 0)
-    (hindep : iIndepFun (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ fun ω ↦ Δ ω p.1.1 p.1.2) μ)
+    (hindep : iIndepFun (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ fun ω ↦ Δ ω p.val.1 p.val.2) μ)
     (hmean : ∀ i j, ∫ ω, Δ ω i j ∂μ = 0)
     {sigmaSq B t : ℝ} (hbound : ∀ ω i j, |Δ ω i j| ≤ B)
     (hvar : ∀ i j, ∫ ω, Δ ω i j ^ 2 ∂μ ≤ sigmaSq) (ht : 0 < t) :
@@ -1083,7 +1088,7 @@ theorem exists_const_measureReal_opNorm_sub_integral_ge_le_rpow :
         (∀ i j, Measurable fun ω ↦ Y ω i j) →
         (∀ ω, (Y ω).IsSymm) →
         (∀ ω i, Y ω i i = 0) →
-        iIndepFun (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ fun ω ↦ Y ω p.1.1 p.1.2) μ →
+        iIndepFun (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ fun ω ↦ Y ω p.val.1 p.val.2) μ →
         ∀ {sigmaSq B t : ℝ},
           (∀ ω i j, |Y ω i j| ≤ B) →
           (∀ i j, ∫ ω, (Y ω i j - ∫ ω', Y ω' i j ∂μ) ^ 2 ∂μ ≤ sigmaSq) →
@@ -1149,7 +1154,7 @@ theorem exists_const_measureReal_opNorm_sub_integral_ge_le_rpow :
       _ ≤ (n : ℝ) ^ 2 * (Real.exp (-2)) ^ (2 * k) := by
           gcongr
       _ = (n : ℝ) ^ 2 * Real.exp (-4 * (k : ℝ)) := by
-          rw [← Real.exp_nat_mul]; congr 1; push_cast; ring_nf
+          rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring_nf
       _ ≤ (n : ℝ) ^ 2 * Real.exp (-4 * Real.log n) :=
           mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by linarith)) (sq_nonneg _)
       _ = (n : ℝ) ^ (-2 : ℝ) := by
@@ -1169,7 +1174,7 @@ theorem exists_const_measureReal_opNorm_ge_le_rpow :
         (∀ i j, Measurable fun ω ↦ Δ ω i j) →
         (∀ ω, (Δ ω).IsSymm) →
         (∀ ω i, Δ ω i i = 0) →
-        iIndepFun (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ fun ω ↦ Δ ω p.1.1 p.1.2) μ →
+        iIndepFun (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ fun ω ↦ Δ ω p.val.1 p.val.2) μ →
         (∀ i j, ∫ ω, Δ ω i j ∂μ = 0) →
         ∀ {sigmaSq B t : ℝ},
           (∀ ω i j, |Δ ω i j| ≤ B) →
@@ -1203,7 +1208,7 @@ theorem exists_rademacher_symm_opNorm_tail_witness_fin_two :
       (∀ i j, Measurable fun x ↦ Δ x i j) ∧
       (∀ x, (Δ x).IsSymm) ∧
       (∀ x i, Δ x i i = 0) ∧
-      iIndepFun (fun p : {p : Fin 2 × Fin 2 // p.1 < p.2} ↦ fun x ↦ Δ x p.1.1 p.1.2)
+      iIndepFun (fun p : {p : Fin 2 × Fin 2 // p.1 < p.2} ↦ fun x ↦ Δ x p.val.1 p.val.2)
         TauCeti.Probability.rademacherMeasure ∧
       (∀ i j, ∫ x, Δ x i j ∂TauCeti.Probability.rademacherMeasure = 0) ∧
       (∀ x i j, |Δ x i j| ≤ 1) ∧
@@ -1223,11 +1228,11 @@ theorem exists_rademacher_symm_opNorm_tail_witness_fin_two :
     ext i j; simp only [Δ, Matrix.transpose_apply, Matrix.of_apply, eq_comm]
   have hdiag : ∀ x i, Δ x i i = 0 := fun x i ↦ by simp [Δ]
   have hindep :
-      iIndepFun (fun p : {p : Fin 2 × Fin 2 // p.1 < p.2} ↦ fun x ↦ Δ x p.1.1 p.1.2)
+      iIndepFun (fun p : {p : Fin 2 × Fin 2 // p.1 < p.2} ↦ fun x ↦ Δ x p.val.1 p.val.2)
         TauCeti.Probability.rademacherMeasure := by
     have hsub : Subsingleton {p : Fin 2 × Fin 2 // p.1 < p.2} := ⟨fun a b ↦ Subtype.ext (by
       rcases a with ⟨⟨a1, a2⟩, ha⟩; rcases b with ⟨⟨b1, b2⟩, hb⟩
-      change a1.1 < a2.1 at ha; change b1.1 < b2.1 at hb
+      change a1.val < a2.val at ha; change b1.val < b2.val at hb
       fin_cases a1 <;> fin_cases a2 <;> fin_cases b1 <;> fin_cases b2 <;>
         first | rfl | omega)⟩
     rw [iIndepFun_iff]

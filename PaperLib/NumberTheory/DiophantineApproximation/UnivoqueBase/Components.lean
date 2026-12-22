@@ -30,6 +30,11 @@ admissible blocks `t` (preparing `thm:univoque-components` (2)–(4) in `Closure
   by an admissible block $t$, together with `univoqueComponentLeft_injOn`,
   `univoqueComponentLeft_lt_univoqueComponentRight`, and
   `not_isShiftBoundedBase_of_mem_Ioo_component`.
+
+## References
+
+* Derong Kong, Wenxia Li, Fan Lü, Martijn de Vries, *Univoque bases and Hausdorff dimensions*,
+  arXiv:1606.03791 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,7 +169,7 @@ lemma isShiftBoundedBase_zero_ge_div_two_add_one {M : ℕ} (hM : 0 < M) {q : ℝ
   exact lt_irrefl _ hlt
 
 private lemma fin_val_add_one_lt {M : ℕ} {a : Fin (M + 1)} (ha : a < Fin.last M) :
-    (a + 1 : Fin (M + 1)).1 = a.1 + 1 := by
+    (a + 1 : Fin (M + 1)).val = a.val + 1 := by
   rw [Fin.lt_def, Fin.val_last] at ha
   have h1 : ((1 : Fin (M + 1)) : ℕ) = 1 := Nat.mod_eq_of_lt (Nat.succ_lt_succ (by omega))
   rw [Fin.val_add, h1]; exact Nat.mod_eq_of_lt (Nat.succ_lt_succ ha)

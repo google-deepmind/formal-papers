@@ -54,6 +54,8 @@ unconditionally under standard Lean axioms.
   ISBN 9780429130595, `doi:10.1201/b10959`.
 * G. Chartrand and P. Zhang, *Chromatic Graph Theory*, Chapman and Hall/CRC, 2008,
   ISBN 9780429438868, `doi:10.1201/9780429438868`.
+* Shamil Asgarli, Sara Krehbiel, Howard W. Levinson, *Coloring graphs as complete graph
+  invariants*, arXiv:2504.20978 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,7 +153,7 @@ connected components `c.toSimpleGraph`. -/
   toEquiv := verticesEquivSigmaConnectedComponent G
   map_rel_iff' {u v} := by
     have hval : ∀ {c₁ c₂ : G.ConnectedComponent} (h : c₁ = c₂) (x : c₂),
-        ((h ▸ x : c₁) : V) = x.1 := by
+        ((h ▸ x : c₁) : V) = x.val := by
       rintro c₁ _ rfl x; rfl
     have heq : ∀ w : V,
         G.verticesEquivSigmaConnectedComponent w = ⟨G.connectedComponentMk w, ⟨w, rfl⟩⟩ :=
@@ -177,7 +179,7 @@ theorem disjointUnionConnectedComponentIso_apply (G : SimpleGraph V) (v : V) :
 @[simp]
 theorem disjointUnionConnectedComponentIso_symm_apply (G : SimpleGraph V)
     (x : Σ c : G.ConnectedComponent, c) :
-    (disjointUnionConnectedComponentIso G).symm x = x.2.1 :=
+    (disjointUnionConnectedComponentIso G).symm x = x.2.val :=
   verticesEquivSigmaConnectedComponent_symm_apply G x
 
 end RecoloringProduct

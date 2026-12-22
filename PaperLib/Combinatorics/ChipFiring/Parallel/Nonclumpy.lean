@@ -55,6 +55,11 @@ examples:
 - `SimpleGraph.directedCycle4Fire`, `SimpleGraph.directedCycle4Step`,
   `SimpleGraph.completeGraph_three_210_nonclumpy`, `SimpleGraph.cycleGraph_four_3111_period_two`,
   `SimpleGraph.pathGraph_four_1201_transient`, `SimpleGraph.directedCycle4_1001_clumpy`
+
+## References
+
+* Daniel Wang, Nathan Lannan, *All parallel chip-firing games with $2|E|-|V|<|σ|<2|E|$ have
+  period $2$*, arXiv:2608.04153 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,17 +76,17 @@ variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 private lemma connectedComponent_degree_toSimpleGraph (C : G.ConnectedComponent) [Fintype C]
     [DecidableRel C.toSimpleGraph.Adj] (x : C) :
-    C.toSimpleGraph.degree x = G.degree x.1 := by
+    C.toSimpleGraph.degree x = G.degree x.val := by
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun y _ ↦ y.1) ?_ ?_ ?_
+  refine Finset.card_bij (fun y _ ↦ y.val) ?_ ?_ ?_
   · intro y hy
     rw [mem_neighborFinset, C.toSimpleGraph_adj] at hy
-    exact (mem_neighborFinset G x.1 y.1).mpr hy
+    exact (mem_neighborFinset G x.val y.val).mpr hy
   · intro y₁ _ y₂ _ h
     exact Subtype.ext h
   · intro y hy
     rw [mem_neighborFinset] at hy
-    have hyC : y ∈ C := C.mem_supp_of_adj_mem_supp x.2 hy
+    have hyC : y ∈ C := C.mem_supp_of_adj_mem_supp x.property hy
     refine ⟨⟨y, hyC⟩, ?_, rfl⟩
     rw [mem_neighborFinset, C.toSimpleGraph_adj]
     exact hy
@@ -90,26 +95,26 @@ private lemma connectedComponent_degree_toSimpleGraph (C : G.ConnectedComponent)
 firing indicators. -/
 theorem ConnectedComponent.chipFireInd_toSimpleGraph (C : G.ConnectedComponent) [Fintype C]
     [DecidableRel C.toSimpleGraph.Adj] (σ : V → ℕ) (x : C) :
-    C.toSimpleGraph.chipFireInd (fun y ↦ σ y.1) x = G.chipFireInd σ x.1 := by
+    C.toSimpleGraph.chipFireInd (fun y ↦ σ y.val) x = G.chipFireInd σ x.val := by
   rw [chipFireInd_def, chipFireInd_def, connectedComponent_degree_toSimpleGraph C x]
 
 /-- Restricting a chip configuration `σ` to a connected component `C` commutes with one parallel
 chip-firing step. -/
 theorem ConnectedComponent.chipStep_toSimpleGraph (C : G.ConnectedComponent) [Fintype C]
     [DecidableRel C.toSimpleGraph.Adj] (σ : V → ℕ) (x : C) :
-    C.toSimpleGraph.chipStep (fun y ↦ σ y.1) x = G.chipStep σ x.1 := by
+    C.toSimpleGraph.chipStep (fun y ↦ σ y.val) x = G.chipStep σ x.val := by
   rw [chipStep_def, chipStep_def, connectedComponent_degree_toSimpleGraph C x,
     C.chipFireInd_toSimpleGraph σ x]
   congr 1
-  refine Finset.sum_bij (fun y _ ↦ y.1) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun y _ ↦ y.val) ?_ ?_ ?_ ?_
   · intro y hy
     rw [mem_neighborFinset, C.toSimpleGraph_adj] at hy
-    exact (mem_neighborFinset G x.1 y.1).mpr hy
+    exact (mem_neighborFinset G x.val y.val).mpr hy
   · intro y₁ _ y₂ _ h
     exact Subtype.ext h
   · intro y hy
     rw [mem_neighborFinset] at hy
-    have hyC : y ∈ C := C.mem_supp_of_adj_mem_supp x.2 hy
+    have hyC : y ∈ C := C.mem_supp_of_adj_mem_supp x.property hy
     refine ⟨⟨y, hyC⟩, ?_, rfl⟩
     rw [mem_neighborFinset, C.toSimpleGraph_adj]
     exact hy
@@ -120,12 +125,12 @@ theorem ConnectedComponent.chipStep_toSimpleGraph (C : G.ConnectedComponent) [Fi
 parallel chip-firing steps. -/
 theorem ConnectedComponent.chipStep_iterate_toSimpleGraph (C : G.ConnectedComponent) [Fintype C]
     [DecidableRel C.toSimpleGraph.Adj] (σ : V → ℕ) (t : ℕ) (x : C) :
-    (C.toSimpleGraph.chipStep^[t] fun y ↦ σ y.1) x = (G.chipStep^[t] σ) x.1 := by
+    (C.toSimpleGraph.chipStep^[t] fun y ↦ σ y.val) x = (G.chipStep^[t] σ) x.val := by
   induction t generalizing x with
   | zero => rfl
   | succ t ih =>
-    have hfun : C.toSimpleGraph.chipStep^[t] (fun y ↦ σ y.1) =
-        fun y ↦ (G.chipStep^[t] σ) y.1 := funext ih
+    have hfun : C.toSimpleGraph.chipStep^[t] (fun y ↦ σ y.val) =
+        fun y ↦ (G.chipStep^[t] σ) y.val := funext ih
     rw [Function.iterate_succ_apply', hfun, C.chipStep_toSimpleGraph,
       (Function.iterate_succ_apply' G.chipStep t σ).symm]
 
@@ -134,7 +139,7 @@ configuration on `C.toSimpleGraph`. -/
 theorem ConnectedComponent.chipStep_iterate_eq_self_toSimpleGraph (C : G.ConnectedComponent)
     [Fintype C] [DecidableRel C.toSimpleGraph.Adj] {σ : V → ℕ} {T : ℕ}
     (hper : G.chipStep^[T] σ = σ) :
-    C.toSimpleGraph.chipStep^[T] (fun y ↦ σ y.1) = fun y ↦ σ y.1 := by
+    C.toSimpleGraph.chipStep^[T] (fun y ↦ σ y.val) = fun y ↦ σ y.val := by
   funext x
   rw [C.chipStep_iterate_toSimpleGraph, hper]
 
@@ -142,11 +147,11 @@ theorem ConnectedComponent.chipStep_iterate_eq_self_toSimpleGraph (C : G.Connect
 counts. -/
 theorem ConnectedComponent.chipCumFire_toSimpleGraph (C : G.ConnectedComponent) [Fintype C]
     [DecidableRel C.toSimpleGraph.Adj] (σ : V → ℕ) (t : ℕ) (x : C) :
-    C.toSimpleGraph.chipCumFire (fun y ↦ σ y.1) t x = G.chipCumFire σ t x.1 := by
+    C.toSimpleGraph.chipCumFire (fun y ↦ σ y.val) t x = G.chipCumFire σ t x.val := by
   rw [chipCumFire_def, chipCumFire_def]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  have hfun : C.toSimpleGraph.chipStep^[s] (fun y ↦ σ y.1) =
-      fun y ↦ (G.chipStep^[s] σ) y.1 :=
+  have hfun : C.toSimpleGraph.chipStep^[s] (fun y ↦ σ y.val) =
+      fun y ↦ (G.chipStep^[s] σ) y.val :=
     funext (C.chipStep_iterate_toSimpleGraph σ s)
   rw [hfun, C.chipFireInd_toSimpleGraph]
 
@@ -1017,19 +1022,19 @@ theorem chipCyclicCount00_eq_zero_of_le_two_mul_chipCumFire {σ : V → ℕ} {T 
   · classical
     let C : G.ConnectedComponent := G.connectedComponentMk v
     let H : SimpleGraph C := C.toSimpleGraph
-    let τ : C → ℕ := fun x ↦ σ x.1
+    let τ : C → ℕ := fun x ↦ σ x.val
     let v' : C := ⟨v, ConnectedComponent.connectedComponentMk_mem⟩
     have hperH : H.chipStep^[T] τ = τ := C.chipStep_iterate_eq_self_toSimpleGraph hper
     have hna : H.IsChipNonAbundant τ := by
       rw [H.isChipNonAbundant_iff]
       intro x
-      have hreach : G.Reachable v x.1 :=
-        ConnectedComponent.exact ((ConnectedComponent.mem_supp_iff C x.1).mp x.2).symm
+      have hreach : G.Reachable v x.val :=
+        ConnectedComponent.exact ((ConnectedComponent.mem_supp_iff C x.val).mp x.property).symm
       have hcum : H.chipCumFire τ T x < T := by
         dsimp [H, τ]
         rw [C.chipCumFire_toSimpleGraph]
         have hEq := (G.chipStep_iterate_eq_self_iff_chipCumFire_eq_of_reachable σ T).mp
-          hper v x.1 hreach
+          hper v x.val hreach
         omega
       exact H.lt_two_mul_degree_of_chipCumFire_lt hperH hcum
     let τc : C → ℕ := H.chipComplement τ
@@ -1052,15 +1057,15 @@ theorem chipCyclicCount00_eq_zero_of_le_two_mul_chipCumFire {σ : V → ℕ} {T 
         hna.chipFireInd_chipStep_iterate_chipComplement]
       have hs : H.chipFireInd (H.chipStep^[s] τ) v' = G.chipFireInd (G.chipStep^[s] σ) v := by
         dsimp [H, τ, v']
-        have hfun : C.toSimpleGraph.chipStep^[s] (fun y ↦ σ y.1) =
-            fun y ↦ (G.chipStep^[s] σ) y.1 :=
+        have hfun : C.toSimpleGraph.chipStep^[s] (fun y ↦ σ y.val) =
+            fun y ↦ (G.chipStep^[s] σ) y.val :=
           funext (C.chipStep_iterate_toSimpleGraph σ s)
         rw [hfun, C.chipFireInd_toSimpleGraph]
       have hs1 : H.chipFireInd (H.chipStep^[(s + 1) % T] τ) v' =
           G.chipFireInd (G.chipStep^[(s + 1) % T] σ) v := by
         dsimp [H, τ, v']
-        have hfun : C.toSimpleGraph.chipStep^[(s + 1) % T] (fun y ↦ σ y.1) =
-            fun y ↦ (G.chipStep^[(s + 1) % T] σ) y.1 :=
+        have hfun : C.toSimpleGraph.chipStep^[(s + 1) % T] (fun y ↦ σ y.val) =
+            fun y ↦ (G.chipStep^[(s + 1) % T] σ) y.val :=
           funext (C.chipStep_iterate_toSimpleGraph σ ((s + 1) % T))
         rw [hfun, C.chipFireInd_toSimpleGraph]
       rw [hs, hs1]

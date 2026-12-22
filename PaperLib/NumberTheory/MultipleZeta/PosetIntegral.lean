@@ -51,6 +51,11 @@ sets:
   `MultipleZeta.integrableOn_mplPosetForm_orderPolytope`,
   `MultipleZeta.integrableOn_mmvPosetForm_orderPolytope`: canonical MPL and MMV 1-forms,
   general endpoint-redistribution criterion, and admissible poset integrability theorems.
+
+## References
+
+* Ce Xu, Jianqiang Zhao, *Explicit Relations of Some Variants of Convoluted Multiple Zeta
+  Values*, arXiv:2103.01377 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -783,26 +788,27 @@ private lemma endpoint_exp_bounds {X : Type*} [Fintype X] [DecidableEq X]
 
 private lemma prod_endpoint_rpow_bound {X : Type*} [Fintype X] [DecidableEq X]
     {P : X → Prop} [DecidablePred P] (p : X → ℝ) (hp : ∀ w, 0 < p w) {η : ℝ} (hη : 0 < η)
-    (next : {x : X // ¬ P x} → X) (hnext_le : ∀ x : {x : X // ¬ P x}, p (next x) ≤ p x.1) :
+    (next : {x : X // ¬ P x} → X) (hnext_le : ∀ x : {x : X // ¬ P x}, p (next x) ≤ p x.val) :
     ∏ x : X, (if P x then (1 : ℝ) else (p x)⁻¹) ≤
       ∏ w : X, p w ^ ((if P w then 0 else -1 + η) +
         ∑ x : {x : X // ¬ P x}, if next x = w then -η else 0) := by
-  have hinv : ∀ x : {x : X // ¬ P x}, (p x.1)⁻¹ ≤ p x.1 ^ (-1 + η) * p (next x) ^ (-η) := fun x ↦
-    calc (p x.1)⁻¹ = p x.1 ^ ((-1 + η) + (-η)) := by ring_nf; rw [Real.rpow_neg_one]
-      _ = p x.1 ^ (-1 + η) * p x.1 ^ (-η) := Real.rpow_add (hp x.1) _ _
-      _ ≤ p x.1 ^ (-1 + η) * p (next x) ^ (-η) := mul_le_mul_of_nonneg_left
+  have hinv : ∀ x : {x : X // ¬ P x}, (p x.val)⁻¹ ≤ p x.val ^ (-1 + η) * p (next x) ^ (-η) :=
+    fun x ↦
+    calc (p x.val)⁻¹ = p x.val ^ ((-1 + η) + (-η)) := by ring_nf; rw [Real.rpow_neg_one]
+      _ = p x.val ^ (-1 + η) * p x.val ^ (-η) := Real.rpow_add (hp x.val) _ _
+      _ ≤ p x.val ^ (-1 + η) * p (next x) ^ (-η) := mul_le_mul_of_nonneg_left
           (Real.rpow_le_rpow_of_nonpos (hp (next x)) (hnext_le x) (by linarith))
-          (Real.rpow_nonneg (hp x.1).le _)
+          (Real.rpow_nonneg (hp x.val).le _)
   have hsub_prod : ∀ q : X → ℝ,
-      (∏ w : X, if P w then (1 : ℝ) else q w) = ∏ x : {x : X // ¬ P x}, q x.1 := fun q ↦ by
+      (∏ w : X, if P w then (1 : ℝ) else q w) = ∏ x : {x : X // ¬ P x}, q x.val := fun q ↦ by
     rw [← Fintype.prod_subtype_mul_prod_subtype P (fun w ↦ if P w then (1 : ℝ) else q w)]
-    have h1 : (∏ i : {w : X // P w}, (if P i.1 then (1 : ℝ) else q i.1)) = 1 :=
-      Finset.prod_eq_one fun i _ ↦ by simp [i.2]
-    have h2 : (∏ i : {w : X // ¬ P w}, (if P i.1 then (1 : ℝ) else q i.1)) =
-        ∏ i : {w : X // ¬ P w}, q i.1 := Finset.prod_congr rfl fun i _ ↦ by simp [i.2]
+    have h1 : (∏ i : {w : X // P w}, (if P i.val then (1 : ℝ) else q i.val)) = 1 :=
+      Finset.prod_eq_one fun i _ ↦ by simp [i.property]
+    have h2 : (∏ i : {w : X // ¬ P w}, (if P i.val then (1 : ℝ) else q i.val)) =
+        ∏ i : {w : X // ¬ P w}, q i.val := Finset.prod_congr rfl fun i _ ↦ by simp [i.property]
     rw [h1, h2, one_mul]
   have hprod_mid : (∏ w : X, p w ^ (if P w then (0 : ℝ) else -1 + η)) =
-      ∏ x : {x : X // ¬ P x}, p x.1 ^ (-1 + η) := by
+      ∏ x : {x : X // ¬ P x}, p x.val ^ (-1 + η) := by
     rw [← hsub_prod (fun w ↦ p w ^ (-1 + η))]
     exact Finset.prod_congr rfl fun w _ ↦ by by_cases hw : P w <;> simp [hw]
   have hprod_next : (∏ w : X, p w ^ (∑ x : {x : X // ¬ P x}, if next x = w then -η else 0)) =
@@ -817,9 +823,9 @@ private lemma prod_endpoint_rpow_bound {X : Type*} [Fintype X] [DecidableEq X]
         Finset.prod_eq_one fun w hw ↦ by simp [(Finset.ne_of_mem_erase hw).symm]
       rw [herase, one_mul]
   calc ∏ x : X, (if P x then (1 : ℝ) else (p x)⁻¹)
-      = ∏ x : {x : X // ¬ P x}, (p x.1)⁻¹ := hsub_prod _
-    _ ≤ ∏ x : {x : X // ¬ P x}, (p x.1 ^ (-1 + η) * p (next x) ^ (-η)) :=
-        Finset.prod_le_prod₀ (fun x _ ↦ inv_nonneg.mpr (hp x.1).le) fun x _ ↦ hinv x
+      = ∏ x : {x : X // ¬ P x}, (p x.val)⁻¹ := hsub_prod _
+    _ ≤ ∏ x : {x : X // ¬ P x}, (p x.val ^ (-1 + η) * p (next x) ^ (-η)) :=
+        Finset.prod_le_prod₀ (fun x _ ↦ inv_nonneg.mpr (hp x.val).le) fun x _ ↦ hinv x
     _ = (∏ w : X, p w ^ (if P w then (0 : ℝ) else -1 + η)) *
           ∏ w : X, p w ^ (∑ x : {x : X // ¬ P x}, if next x = w then -η else 0) := by
         rw [Finset.prod_mul_distrib, hprod_mid, hprod_next]
@@ -851,8 +857,8 @@ theorem integrableOn_orderPolytope_of_endpoint_bounds {X : Type*} [Fintype X] [P
     · simpa [hmax, hmin] using (hC u hu).2.2.1 hmax hmin
     · simpa [hmax, hmin] using (hC u hu).2.2.2 hmax hmin
   choose C hC0 hCf using hbdd'
-  choose M hM_lt hM_max using fun x : {x : X // ¬ IsMax x} ↦ exists_lt_isMax x.2
-  choose m hm_lt hm_min using fun x : {x : X // ¬ IsMin x} ↦ exists_lt_isMin x.2
+  choose M hM_lt hM_max using fun x : {x : X // ¬ IsMax x} ↦ exists_lt_isMax x.property
+  choose m hm_lt hm_min using fun x : {x : X // ¬ IsMin x} ↦ exists_lt_isMin x.property
   let N : ℝ := Fintype.card X
   let η : ℝ := 1 / (2 * (N + 1))
   have hN0 : 0 ≤ N := Nat.cast_nonneg _
@@ -888,10 +894,10 @@ theorem integrableOn_orderPolytope_of_endpoint_bounds {X : Type*} [Fintype X] [P
   simp only [g, Finset.prod_mul_distrib, mul_assoc]
   refine mul_le_mul_of_nonneg_left (mul_le_mul ?_ ?_ ?_ ?_) (Finset.prod_nonneg fun x _ ↦ hC0 x)
   · exact prod_endpoint_rpow_bound (P := IsMax) t (fun w ↦ (ht.1 w).1) hη_pos M
-      fun x ↦ (ht.2 (M x) x.1 (hM_lt x)).le
+      fun x ↦ (ht.2 (M x) x.val (hM_lt x)).le
   · exact prod_endpoint_rpow_bound (P := IsMin) (fun w ↦ 1 - t w)
       (fun w ↦ sub_pos.mpr (ht.1 w).2) hη_pos m
-      fun x ↦ sub_le_sub_left (ht.2 x.1 (m x) (hm_lt x)).le 1
+      fun x ↦ sub_le_sub_left (ht.2 x.val (m x) (hm_lt x)).le 1
   · exact Finset.prod_nonneg fun w _ ↦ by split_ifs <;> positivity [(ht.1 w).2]
   · exact Finset.prod_nonneg fun w _ ↦ Real.rpow_nonneg (ht.1 w).1.le _
 

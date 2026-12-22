@@ -35,6 +35,11 @@ and second-order polynomial and exponential tail integral bounds.
   `ProbabilityTheory.setIntegral_sq_le_rpow_mul_integral_rpow`,
   `ProbabilityTheory.setIntegral_sub_sq_le_rpow_mul_integral_rpow`,
   `ProbabilityTheory.setIntegral_sub_sq_le_exp_mul_integral_exp`.
+
+## References
+
+* Kateryna Akbash, Ivan Matsak, Oleg Zakusylo, *Estimates of the probability of a regenerative
+  process reaching a high level*, arXiv:2510.24600 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -521,7 +526,7 @@ theorem exists_hasPolyRenewalRemainder_not_hasExpRenewalRemainder :
       have hhalf : 1 + Cφ' * x / 2 ≤ Real.exp (Cφ' * x / 2) := by
         linarith [Real.add_one_le_exp (Cφ' * x / 2)]
       have hsq := pow_le_pow_left₀ (by positivity) hhalf 2
-      rwa [← Real.exp_nat_mul, show (2 : ℕ) * (Cφ' * x / 2) = Cφ' * x by ring] at hsq
+      rwa [← Real.exp_natCast_mul, show (2 : ℕ) * (Cφ' * x / 2) = Cφ' * x by ring] at hsq
     have hmul_pos : 0 < Cφ' ^ 2 * x := by positivity
     have hcx : 8 * Cφ < Cφ' ^ 2 * x := by
       have := (div_lt_iff₀ (by positivity : (0 : ℝ) < Cφ' ^ 2)).1 hx_gt

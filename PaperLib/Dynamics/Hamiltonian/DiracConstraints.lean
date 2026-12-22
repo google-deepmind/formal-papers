@@ -68,6 +68,8 @@ dichotomy between second-class multiplier determination and first-class secondar
   Princeton, NJ, Chapter 1, ISBN 978-0-691-03769-1.
 * P. A. M. Dirac, *Lectures on Quantum Mechanics* (2001), Dover Publications, Mineola, NY, Lecture
   1, ISBN 978-0-486-41713-4.
+* Eleonora Svanberg, *Theories with higher-order time derivatives and the Ostrogradsky ghost*,
+  arXiv:2211.14319 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

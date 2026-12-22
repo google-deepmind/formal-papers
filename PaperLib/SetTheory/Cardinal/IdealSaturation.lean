@@ -385,9 +385,9 @@ theorem isSaturated_succ_principal_empty (α : Type u) :
   intro A hA
   have hne : ∀ a : A, (a : Set α).Nonempty := by
     intro a
-    rw [nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty]
     intro hemp
-    apply hA.1 a a.2
+    apply hA.1 a a.property
     rw [hemp]
     exact (Order.Ideal.principal (∅ : Set α)).bot_mem
   let f : A → α := fun a ↦ Classical.choose (hne a)
@@ -396,7 +396,7 @@ theorem isSaturated_succ_principal_empty (α : Type u) :
     intro a b hab
     by_contra hne_ab
     have hinter : (a : Set α) ∩ (b : Set α) = ∅ := by
-      have hmem := hA.2 a.2 b.2 (Subtype.coe_ne_coe.mpr hne_ab)
+      have hmem := hA.2 a.property b.property (Subtype.coe_ne_coe.mpr hne_ab)
       simpa [Order.Ideal.mem_principal] using hmem
     have hmem_inter : f a ∈ (a : Set α) ∩ (b : Set α) := ⟨hf a, hab ▸ hf b⟩
     rw [hinter] at hmem_inter

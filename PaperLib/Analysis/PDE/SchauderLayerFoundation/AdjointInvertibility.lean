@@ -75,18 +75,18 @@ private lemma eq_zero_of_singleLayerPotential_eq_zero {n : ℕ} {α : ℝ≥0}
   obtain ⟨vMinusShell, hvMinus⟩ :=
     singleLayerPotential_exteriorShell_schauder hn hα₀ hα₁ hΩ hR hcl
   have hvPlus0 : vPlus μ = 0 := by
-    ext z; rw [hvPlus μ z, hu z.1, HarmonicClosureC1Holder.zero_apply]
+    ext z; rw [hvPlus μ z, hu z.val, HarmonicClosureC1Holder.zero_apply]
   have hvMinus0 : vMinusShell μ = 0 := by
-    ext z; rw [hvMinus μ z, hu z.1, HarmonicClosureC1Holder.zero_apply]
+    ext z; rw [hvMinus μ z, hu z.val, HarmonicClosureC1Holder.zero_apply]
   ext z
   have hJ1 := singleLayerPotential_normalDeriv_interior_jump hn hα₀ hα₁ hΩ vPlus hvPlus μ z
   have hJ2 := singleLayerPotential_normalDeriv_shell_jump hn hα₀ hα₁ hΩ hR hcl hΩsh vMinusShell
     hvMinus μ z
   rw [hvPlus0, map_zero] at hJ1; rw [hvMinus0, map_zero] at hJ2
   have h1 : (0 : ℝ) = -2⁻¹ * μ z + doubleLayerAdjointBoundaryOp (by omega) Ω
-      (extFrontierFun Ω fun w ↦ μ w) z.1 := by simpa using hJ1
+      (extFrontierFun Ω fun w ↦ μ w) z.val := by simpa using hJ1
   have h2 : (0 : ℝ) = -(2⁻¹ * μ z + doubleLayerAdjointBoundaryOp (by omega) Ω
-      (extFrontierFun Ω fun w ↦ μ w) z.1) := by simpa using hJ2
+      (extFrontierFun Ω fun w ↦ μ w) z.val) := by simpa using hJ2
   rw [TauCeti.HolderSpace.zero_apply]; linarith
 
 /-- Injectivity of the single-layer boundary operator `S_Ω` on `C^{0,α}(∂Ω)` for `n ≥ 3`. -/
@@ -95,7 +95,7 @@ theorem singleLayerBoundaryOp_injective {n : ℕ} {α : ℝ≥0}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω)
     {μ : TauCeti.HolderSpace α (frontier Ω) ℝ}
     (hμ : ∀ z : frontier Ω, HolderPotential.singleLayerBoundaryOp Ω
-      (HolderPotential.extFrontierFun Ω fun w ↦ μ w) z.1 = 0) : μ = 0 := by
+      (HolderPotential.extFrontierFun Ω fun w ↦ μ w) z.val = 0) : μ = 0 := by
   classical
   let u := singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w)
   have hΩc1 := isC1Domain_of_isBoundedCkHolderDomain hΩ
@@ -180,7 +180,7 @@ private lemma eq_zero_of_adjointDoubleLayer_perturb_eq_zero {n : ℕ} {α : ℝ�
     {τ : ℝ} (hτ : |τ| < 1)
     (Wstar : TauCeti.HolderSpace α (frontier Ω) ℝ →L[ℝ] TauCeti.HolderSpace α (frontier Ω) ℝ)
     (hWstar : ∀ μ (z : frontier Ω), Wstar μ z = doubleLayerAdjointBoundaryOp (by omega) Ω
-      (extFrontierFun Ω fun w ↦ μ w) z.1)
+      (extFrontierFun Ω fun w ↦ μ w) z.val)
     {μ : TauCeti.HolderSpace α (frontier Ω) ℝ}
     (hμ : ((2 : ℝ)⁻¹ • ContinuousLinearMap.id ℝ (TauCeti.HolderSpace α (frontier Ω) ℝ) +
       τ • Wstar) μ = 0) : μ = 0 := by
@@ -208,9 +208,9 @@ private lemma eq_zero_of_adjointDoubleLayer_perturb_eq_zero {n : ℕ} {α : ℝ�
   have ⟨hI_int, hG_minus⟩ := greenFirstIdentity_exterior_shell hn hα₀ hα₁ hΩ hR hcl hΩsh
     u (vMinusShell μ) hu_harm_ext hu_inf (hvMinus μ)
   let Wval (w : frontier Ω) :=
-    doubleLayerAdjointBoundaryOp (by omega) Ω (extFrontierFun Ω fun z ↦ μ z) w.1
-  let g1 (w : frontier Ω) := u w.1 * (-2⁻¹ * μ w + Wval w)
-  let g2 (w : frontier Ω) := u w.1 * -(2⁻¹ * μ w + Wval w)
+    doubleLayerAdjointBoundaryOp (by omega) Ω (extFrontierFun Ω fun z ↦ μ z) w.val
+  let g1 (w : frontier Ω) := u w.val * (-2⁻¹ * μ w + Wval w)
+  let g2 (w : frontier Ω) := u w.val * -(2⁻¹ * μ w + Wval w)
   have hG1_eq : I_plus = ∫ x, extFrontierFun Ω g1 x ∂euclideanSurfaceMeasure Ω := by
     dsimp [I_plus]; rw [hG_plus]; congr 1; ext x; by_cases hx : x ∈ frontier Ω
     · rw [extFrontierFun_of_mem _ hx, extFrontierFun_of_mem _ hx, extFrontierFun_of_mem _ hx,
@@ -227,9 +227,9 @@ private lemma eq_zero_of_adjointDoubleLayer_perturb_eq_zero {n : ℕ} {α : ℝ�
   have hcomb_int : ((1 - τ) / 2) * I_plus + ((1 + τ) / 2) * I_minus = 0 := by
     rw [hG1_eq, hG2_eq, ← integral_const_mul, ← integral_const_mul, ← integral_add
       ((integrable_extFrontierFun_of_continuous hΩ (g := g1) ((hu_cont.comp
-        continuous_subtype_val).mul ((μ.continuous.const_mul (-2⁻¹)).add hW_cont))).const_mul _)
+        continuous_subtypeVal).mul ((μ.continuous.const_mul (-2⁻¹)).add hW_cont))).const_mul _)
       ((integrable_extFrontierFun_of_continuous hΩ (g := g2) ((hu_cont.comp
-        continuous_subtype_val).mul (((μ.continuous.const_mul 2⁻¹).add hW_cont).neg))).const_mul _)]
+        continuous_subtypeVal).mul (((μ.continuous.const_mul 2⁻¹).add hW_cont).neg))).const_mul _)]
     have hzero (x : EuclideanSpace ℝ (Fin n)) :
         ((1 - τ) / 2) * extFrontierFun Ω g1 x + ((1 + τ) / 2) * extFrontierFun Ω g2 x = 0 := by
       by_cases hx : x ∈ frontier Ω
@@ -279,7 +279,7 @@ private lemma eq_zero_of_adjointDoubleLayer_halfAdd_eq_zero {n : ℕ} {α : ℝ�
     (hΩ : IsBoundedCkHolderDomain 1 (α : ℝ) Ω) (hΩ_ext_conn : IsPreconnected (closure Ω)ᶜ)
     (Wstar : TauCeti.HolderSpace α (frontier Ω) ℝ →L[ℝ] TauCeti.HolderSpace α (frontier Ω) ℝ)
     (hWstar : ∀ μ (z : frontier Ω), Wstar μ z = doubleLayerAdjointBoundaryOp (by omega) Ω
-      (extFrontierFun Ω fun w ↦ μ w) z.1)
+      (extFrontierFun Ω fun w ↦ μ w) z.val)
     {μ : TauCeti.HolderSpace α (frontier Ω) ℝ}
     (hμ : ((2 : ℝ)⁻¹ • ContinuousLinearMap.id ℝ (TauCeti.HolderSpace α (frontier Ω) ℝ) +
       Wstar) μ = 0) : μ = 0 := by
@@ -333,7 +333,7 @@ theorem adjointDoubleLayer_perturb_isBijective {n : ℕ} {α : ℝ≥0}
       ∀ μ (z : frontier Ω), T μ z = (2 : ℝ)⁻¹ * μ z +
         τ * HolderPotential.doubleLayerAdjointBoundaryOp
           (Nat.lt_of_lt_of_le (Nat.zero_lt_succ 2) hn) Ω
-          (HolderPotential.extFrontierFun Ω fun w ↦ μ w) z.1 := by
+          (HolderPotential.extFrontierFun Ω fun w ↦ μ w) z.val := by
   obtain ⟨Wstar, hWstar⟩ := adjointDoubleLayerOp_bounded hn hα₀ hα₁ hΩ
   have hW_comp := isCompactOperator_adjointDoubleLayerCLM hn hα₀ hα₁ hΩ Wstar hWstar
   let T₀ : TauCeti.HolderSpace α (frontier Ω) ℝ →L[ℝ]
@@ -357,7 +357,7 @@ theorem adjointDoubleLayer_halfAdd_isBijective {n : ℕ} {α : ℝ≥0}
       ∀ μ (z : frontier Ω), T μ z = (2 : ℝ)⁻¹ * μ z +
         HolderPotential.doubleLayerAdjointBoundaryOp
           (Nat.lt_of_lt_of_le (Nat.zero_lt_succ 2) hn) Ω
-          (HolderPotential.extFrontierFun Ω fun w ↦ μ w) z.1 := by
+          (HolderPotential.extFrontierFun Ω fun w ↦ μ w) z.val := by
   obtain ⟨Wstar, hWstar⟩ := adjointDoubleLayerOp_bounded hn hα₀ hα₁ hΩ
   let T₀ : TauCeti.HolderSpace α (frontier Ω) ℝ →L[ℝ]
       TauCeti.HolderSpace α (frontier Ω) ℝ :=
@@ -378,14 +378,14 @@ example :
       (∃ T : TauCeti.HolderSpace α (frontier B) ℝ ≃L[ℝ] TauCeti.HolderSpace α (frontier B) ℝ,
         ∀ μ (z : frontier B), T μ z = (2 : ℝ)⁻¹ * μ z +
           2⁻¹ * HolderPotential.doubleLayerAdjointBoundaryOp (by norm_num) B
-            (HolderPotential.extFrontierFun B fun w ↦ μ w) z.1) ∧
+            (HolderPotential.extFrontierFun B fun w ↦ μ w) z.val) ∧
       (∃ T₁ : TauCeti.HolderSpace α (frontier B) ℝ ≃L[ℝ] TauCeti.HolderSpace α (frontier B) ℝ,
         ∀ μ (z : frontier B), T₁ μ z = (2 : ℝ)⁻¹ * μ z +
           HolderPotential.doubleLayerAdjointBoundaryOp (by norm_num) B
-            (HolderPotential.extFrontierFun B fun w ↦ μ w) z.1) ∧
+            (HolderPotential.extFrontierFun B fun w ↦ μ w) z.val) ∧
       (∀ μ : TauCeti.HolderSpace α (frontier B) ℝ,
         (∀ z : frontier B, HolderPotential.singleLayerBoundaryOp B
-          (HolderPotential.extFrontierFun B fun w ↦ μ w) z.1 = 0) → μ = 0) := by
+          (HolderPotential.extFrontierFun B fun w ↦ μ w) z.val = 0) → μ = 0) := by
   intro B α
   have hα₀ : 0 < (α : ℝ) := by change (0 : ℝ) < 2⁻¹; norm_num
   have hα₁ : (α : ℝ) < 1 := by change (2⁻¹ : ℝ) < 1; norm_num

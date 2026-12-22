@@ -61,6 +61,11 @@ sums `c : Fin n → ℕ` via integral maximum flows and min-cut inequalities:
 * `Matrix.exists_bounded_realization_fin2_two`,
   `Matrix.not_exists_bounded_realization_fin2_two_obstruction`,
   `Matrix.not_exists_bounded_realization_fin2_two_not_antitone`
+
+## References
+
+* Richard A. Brualdi, Geir Dahl, *Sign-restricted matrices of $0$'s, $1$'s, and $-1$'s*,
+  arXiv:2101.04150 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -417,25 +422,27 @@ theorem matrixToBipartiteBoundedFlow_bipartiteBoundedFlowToMatrix
 def bipartiteBoundedFlowEquivMatrix (p : ℕ) (hsum : ∑ i, r i = ∑ j, c j) :
     {f : TauCeti.Flow (bipartiteBoundedCap p r c) .source .sink // f.val = ∑ i, (r i : ℤ)} ≃
       {A : Matrix (Fin m) (Fin n) ℕ // (∀ i j, A i j ≤ p) ∧ A.rowSum = r ∧ A.colSum = c} where
-  toFun f := ⟨bipartiteBoundedFlowToMatrix f.1, bipartiteBoundedFlowToMatrix_le f.1,
-    rowSum_bipartiteBoundedFlowToMatrix_of_val_eq f.1 f.2,
-    colSum_bipartiteBoundedFlowToMatrix_of_val_eq f.1 hsum f.2⟩
-  invFun A := ⟨matrixToBipartiteBoundedFlow A.1 A.2.1 A.2.2.1 A.2.2.2,
-    val_matrixToBipartiteBoundedFlow A.1 A.2.1 A.2.2.1 A.2.2.2⟩
-  left_inv f := Subtype.ext (matrixToBipartiteBoundedFlow_bipartiteBoundedFlowToMatrix f.1 hsum f.2)
+  toFun f := ⟨bipartiteBoundedFlowToMatrix f.val, bipartiteBoundedFlowToMatrix_le f.val,
+    rowSum_bipartiteBoundedFlowToMatrix_of_val_eq f.val f.property,
+    colSum_bipartiteBoundedFlowToMatrix_of_val_eq f.val hsum f.property⟩
+  invFun A := ⟨matrixToBipartiteBoundedFlow A.val A.property.1 A.property.2.1 A.property.2.2,
+    val_matrixToBipartiteBoundedFlow A.val A.property.1 A.property.2.1 A.property.2.2⟩
+  left_inv f := Subtype.ext
+      (matrixToBipartiteBoundedFlow_bipartiteBoundedFlowToMatrix f.val hsum f.property)
   right_inv A := Subtype.ext
-    (bipartiteBoundedFlowToMatrix_matrixToBipartiteBoundedFlow A.1 A.2.1 A.2.2.1 A.2.2.2)
+    (bipartiteBoundedFlowToMatrix_matrixToBipartiteBoundedFlow A.val A.property.1 A.property.2.1
+        A.property.2.2)
 
 @[simp, grind =]
 lemma bipartiteBoundedFlowEquivMatrix_apply_coe (p : ℕ) (hsum : ∑ i, r i = ∑ j, c j)
     (f : {f : TauCeti.Flow (bipartiteBoundedCap p r c) .source .sink // f.val = ∑ i, (r i : ℤ)}) :
-    (bipartiteBoundedFlowEquivMatrix p hsum f).1 = bipartiteBoundedFlowToMatrix f.1 := rfl
+    (bipartiteBoundedFlowEquivMatrix p hsum f).val = bipartiteBoundedFlowToMatrix f.val := rfl
 
 @[simp, grind =]
 lemma bipartiteBoundedFlowEquivMatrix_symm_apply_coe (p : ℕ) (hsum : ∑ i, r i = ∑ j, c j)
     (A : {A : Matrix (Fin m) (Fin n) ℕ // (∀ i j, A i j ≤ p) ∧ A.rowSum = r ∧ A.colSum = c}) :
-    ((bipartiteBoundedFlowEquivMatrix p hsum).symm A).1 =
-      matrixToBipartiteBoundedFlow A.1 A.2.1 A.2.2.1 A.2.2.2 := rfl
+    ((bipartiteBoundedFlowEquivMatrix p hsum).symm A).val =
+      matrixToBipartiteBoundedFlow A.val A.property.1 A.property.2.1 A.property.2.2 := rfl
 
 end Correspondence
 
@@ -558,16 +565,16 @@ theorem exists_le_rowSum_colSum_iff_forall_row_subset (p : ℕ) (r : Fin m → �
   rw [htr, exists_le_rowSum_colSum_iff_forall_subset p c r, eq_comm]
 
 private lemma card_filter_fin_lt_eq {k : ℕ} (hk : k ≤ n) :
-    (univ.filter fun j : Fin n ↦ j.1 < k).card = k := by
-  have hbij : (univ.filter fun j : Fin n ↦ j.1 < k) = univ.map (Fin.castLEEmb hk) := by
+    (univ.filter fun j : Fin n ↦ j.val < k).card = k := by
+  have hbij : (univ.filter fun j : Fin n ↦ j.val < k) = univ.map (Fin.castLEEmb hk) := by
     ext j
     simp only [mem_filter, mem_univ, true_and, mem_map, Fin.castLEEmb_apply]
-    exact ⟨fun hj ↦ ⟨⟨j.1, hj⟩, rfl⟩, fun ⟨l, hl⟩ ↦ hl ▸ l.2⟩
+    exact ⟨fun hj ↦ ⟨⟨j.val, hj⟩, rfl⟩, fun ⟨l, hl⟩ ↦ hl ▸ l.isLt⟩
   rw [hbij, card_map, card_fin]
 
 private lemma sum_le_sum_filter_lt_of_antitone {c : Fin n → ℕ} (hc : Antitone c)
     (J : Finset (Fin n)) :
-    ∑ j ∈ J, c j ≤ ∑ j : Fin n with j.1 < J.card, c j := by
+    ∑ j ∈ J, c j ≤ ∑ j : Fin n with j.val < J.card, c j := by
   have hcR : Antitone (fun j : Fin n ↦ (c j : ℝ)) := Nat.mono_cast.comp_antitone hc
   have hreal := TauCeti.sum_le_prefixSum_decSort (fun j : Fin n ↦ (c j : ℝ)) J
   rw [TauCeti.decSort_eq_self_of_antitone hcR, TauCeti.prefixSum_def] at hreal
@@ -581,10 +588,10 @@ theorem exists_le_rowSum_colSum_iff_of_antitone (p : ℕ) {r : Fin m → ℕ} {c
     (hc : Antitone c) :
     (∃ A : Matrix (Fin m) (Fin n) ℕ, (∀ i j, A i j ≤ p) ∧ A.rowSum = r ∧ A.colSum = c) ↔
       ∑ i, r i = ∑ j, c j ∧
-        ∀ k ≤ n, ∑ j : Fin n with j.1 < k, c j ≤ ∑ i : Fin m, min (r i) (p * k) := by
+        ∀ k ≤ n, ∑ j : Fin n with j.val < k, c j ≤ ∑ i : Fin m, min (r i) (p * k) := by
   rw [exists_le_rowSum_colSum_iff_forall_subset p r c]
   refine and_congr_right' ⟨fun h k hk ↦ ?_, fun h J ↦ ?_⟩
-  · have hk' := h (univ.filter fun j : Fin n ↦ j.1 < k)
+  · have hk' := h (univ.filter fun j : Fin n ↦ j.val < k)
     rwa [card_filter_fin_lt_eq hk] at hk'
   · have hJ : J.card ≤ n := by simpa using card_le_univ J
     exact (sum_le_sum_filter_lt_of_antitone hc J).trans (h J.card hJ)
@@ -597,12 +604,12 @@ theorem exists_le_rowSum_colSum_iff_of_antitone_fin (p : ℕ) {r : Fin m → ℕ
     (hc : Antitone c) :
     (∃ A : Matrix (Fin m) (Fin n) ℕ, (∀ i j, A i j ≤ p) ∧ A.rowSum = r ∧ A.colSum = c) ↔
       ∑ i, r i = ∑ j, c j ∧
-        ∀ k : Fin n, ∑ j : Fin n with j ≤ k, c j ≤ ∑ i : Fin m, min (r i) (p * (k.1 + 1)) := by
+        ∀ k : Fin n, ∑ j : Fin n with j ≤ k, c j ≤ ∑ i : Fin m, min (r i) (p * (k.val + 1)) := by
   rw [exists_le_rowSum_colSum_iff_of_antitone p hc]
   refine and_congr_right' ⟨fun h k ↦ ?_, fun h k hk ↦ ?_⟩
-  · have hk := h (k.1 + 1) k.2
+  · have hk := h (k.val + 1) k.isLt
     have hfilt : (univ.filter fun j : Fin n ↦ j ≤ k) =
-        univ.filter fun j : Fin n ↦ j.1 < k.1 + 1 := by
+        univ.filter fun j : Fin n ↦ j.val < k.val + 1 := by
       ext j
       simp only [mem_filter, mem_univ, true_and, ← Fin.val_fin_le]
       omega
@@ -610,8 +617,8 @@ theorem exists_le_rowSum_colSum_iff_of_antitone_fin (p : ℕ) {r : Fin m → ℕ
   · rcases eq_or_ne k 0 with rfl | hk0
     · simp
     · let k' : Fin n := ⟨k - 1, by omega⟩
-      have hk_eq : k'.1 + 1 = k := by simp [k']; omega
-      have hfilt : (univ.filter fun j : Fin n ↦ j.1 < k) =
+      have hk_eq : k'.val + 1 = k := by simp [k']; omega
+      have hfilt : (univ.filter fun j : Fin n ↦ j.val < k) =
           univ.filter fun j : Fin n ↦ j ≤ k' := by
         ext j
         simp only [mem_filter, mem_univ, true_and, ← Fin.val_fin_le, k']
@@ -707,7 +714,7 @@ theorem exists_int_icc_zero_rowSum_colSum_iff_le_of_antitone (p : ℕ) {r : Fin 
     (∃ A : Matrix (Fin m) (Fin n) ℤ,
       (∀ i j, 0 ≤ A i j ∧ A i j ≤ (p : ℤ)) ∧ A.rowSum = r ∧ A.colSum = c) ↔
       ∑ i, r i = ∑ j, c j ∧
-        ∀ k ≤ n, ∑ j : Fin n with j.1 < k, c j ≤ ∑ i : Fin m, min (r i) ((p : ℤ) * k) := by
+        ∀ k ≤ n, ∑ j : Fin n with j.val < k, c j ≤ ∑ i : Fin m, min (r i) ((p : ℤ) * k) := by
   have hcN : Antitone (fun j : Fin n ↦ (c j).toNat) := fun j₁ j₂ hle ↦ by
     rw [← Int.ofNat_le, Int.toNat_of_nonneg (hc0 j₁), Int.toNat_of_nonneg (hc0 j₂)]
     exact hc hle
@@ -726,7 +733,7 @@ theorem exists_int_icc_zero_rowSum_colSum_iff_of_antitone (p : ℕ) {r : Fin m �
       (∀ i j, 0 ≤ A i j ∧ A i j ≤ (p : ℤ)) ∧ A.rowSum = r ∧ A.colSum = c) ↔
       ∑ i, r i = ∑ j, c j ∧
         ∀ k : Fin n,
-          ∑ j : Fin n with j ≤ k, c j ≤ ∑ i : Fin m, min (r i) ((p : ℤ) * (k.1 + 1)) := by
+          ∑ j : Fin n with j ≤ k, c j ≤ ∑ i : Fin m, min (r i) ((p : ℤ) * (k.val + 1)) := by
   have hcN : Antitone (fun j : Fin n ↦ (c j).toNat) := fun j₁ j₂ hle ↦ by
     rw [← Int.ofNat_le, Int.toNat_of_nonneg (hc0 j₁), Int.toNat_of_nonneg (hc0 j₂)]
     exact hc hle
@@ -734,7 +741,7 @@ theorem exists_int_icc_zero_rowSum_colSum_iff_of_antitone (p : ℕ) {r : Fin m �
     exists_le_rowSum_colSum_iff_of_antitone_fin p hcN, nat_sum_toNat_eq_iff hr hc0]
   refine and_congr_right' (forall_congr' fun k ↦ ?_)
   simpa only [Nat.cast_add, Nat.cast_one] using
-    (nat_sum_toNat_le_min_iff (s := univ.filter fun j : Fin n ↦ j ≤ k) (t := k.1 + 1) hr hc0)
+    (nat_sum_toNat_le_min_iff (s := univ.filter fun j : Fin n ↦ j ≤ k) (t := k.val + 1) hr hc0)
 
 end IntTransfer
 
@@ -812,7 +819,7 @@ theorem not_exists_bounded_realization_fin2_two_obstruction :
 every prefix inequality `k ≤ 2` holds, yet no `{0, 1, 2}`-matrix realizes `(r, c)`. -/
 theorem not_exists_bounded_realization_fin2_two_not_antitone :
     (∑ i : Fin 2, (![3, 1] : Fin 2 → ℕ) i) = (∑ j : Fin 2, (![0, 4] : Fin 2 → ℕ) j) ∧
-      (∀ k ≤ 2, ∑ j : Fin 2 with j.1 < k, (![0, 4] : Fin 2 → ℕ) j ≤
+      (∀ k ≤ 2, ∑ j : Fin 2 with j.val < k, (![0, 4] : Fin 2 → ℕ) j ≤
         ∑ i : Fin 2, min ((![3, 1] : Fin 2 → ℕ) i) (2 * k)) ∧
       ¬∃ A : Matrix (Fin 2) (Fin 2) ℕ,
         (∀ i j, A i j ≤ 2) ∧ A.rowSum = ![3, 1] ∧ A.colSum = ![0, 4] := by

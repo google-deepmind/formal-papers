@@ -69,6 +69,12 @@ Walsh's locally-uniform convergence theorem for entire functions:
   `Complex.norm_sub_sum_cramerWeight_inv_sub_three_halves_ge`,
   `Complex.not_tendsto_sum_cramerWeight_inv_sub_three_halves`: concrete quadratic witness and
   sharpness counterexample for non-entire holomorphic functions.
+
+## References
+
+* Y. Aharonov, F. Colombo, I. Sabadini, T. Shushi, D. C. Struppa, et al., *A new method to
+  generate superoscillating functions and supershifts*, arXiv:2101.06416 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

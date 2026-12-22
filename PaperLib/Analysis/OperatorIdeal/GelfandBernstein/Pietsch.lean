@@ -33,6 +33,12 @@ sandwiched inside Pietsch's universal bound under standard Lean axioms.
 * `ContinuousLinearMap.banachSeparationOp_gelfandNumber_one_lt_singularValue_and_le_pietsch`,
   `ContinuousLinearMap.banachSeparationDualOp_kolmogorovNumber_one_lt_singularValue_and_le_pietsch`:
   explicit three-dimensional sandwich witnesses at $n = 1$.
+
+## References
+
+* David Krieg, Paweł Siedlecki, Mario Ullrich, Henryk Woźniakowski, *Exponential tractability of
+  $L_2$-approximation with function values*, arXiv:2205.04141 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -91,7 +97,7 @@ private theorem singularValue_le_one_add_sqrt_mul_norm_comp_subtypeL
   have hTP_rank : (T ∘L P).rank ≤ n := by
     have hle := (LinearMap.lift_rank_comp_le_right (P : E →ₗ[𝕜] E) (T : E →ₗ[𝕜] F)).trans
       (Cardinal.lift_le.mpr hP_rank)
-    rwa [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] at hle
+    rwa [Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff] at hle
   have hsub_mem : ∀ x : E, x - P x ∈ Mbar := fun x ↦ by
     rw [← hP_ker, LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, sub_eq_zero]
     exact (ContinuousLinearMap.ext_iff.mp hP_idem x).symm
@@ -126,7 +132,7 @@ theorem singularValue_le_one_add_sqrt_mul_gelfandNumber
   suffices h : T.singularValue n ≤ C * T.gelfandNumber n by exact_mod_cast h
   rw [gelfandNumber_def, NNReal.mul_iInf]
   refine le_ciInf fun M ↦ ?_
-  exact_mod_cast singularValue_le_one_add_sqrt_mul_norm_comp_subtypeL T M.2.2
+  exact_mod_cast singularValue_le_one_add_sqrt_mul_norm_comp_subtypeL T M.property.2
 
 /-- **Pietsch's `2√n` approximation-to-Gelfand inequality.** Over `ℝ` or `ℂ`, for every bounded
 linear operator `T : E →L[𝕜] F` between normed spaces and every `n ≥ 1`,
@@ -135,7 +141,7 @@ theorem singularValue_le_two_sqrt_mul_gelfandNumber
     (T : E →L[𝕜] F) {n : ℕ} (hn : 1 ≤ n) :
     (T.singularValue n : ℝ) ≤ 2 * Real.sqrt n * (T.gelfandNumber n : ℝ) :=
   (T.singularValue_le_one_add_sqrt_mul_gelfandNumber n).trans
-    (mul_le_mul_of_nonneg_right (one_add_sqrt_le_two_sqrt hn) (T.gelfandNumber n).2)
+    (mul_le_mul_of_nonneg_right (one_add_sqrt_le_two_sqrt hn) (T.gelfandNumber n).val_nonneg)
 
 private theorem singularValue_le_one_add_sqrt_mul_norm_mkQL_comp
     (T : E →L[𝕜] F) {n : ℕ} {V : Submodule 𝕜 F} (hV : Module.rank 𝕜 V ≤ n) :
@@ -148,7 +154,7 @@ private theorem singularValue_le_one_add_sqrt_mul_norm_mkQL_comp
     hP_norm.trans (Real.sqrt_le_sqrt (Nat.cast_le.mpr hfinrank))
   set R : E →L[𝕜] F := (V.subtypeL ∘L P) ∘L T
   have hR_rank : R.rank ≤ n :=
-    (Submodule.rank_mono (by rintro _ ⟨x, rfl⟩; exact (P (T x)).2)).trans hV
+    (Submodule.rank_mono (by rintro _ ⟨x, rfl⟩; exact (P (T x)).property)).trans hV
   set S : F →L[𝕜] F := ContinuousLinearMap.id 𝕜 F - V.subtypeL ∘L P
   have hker : V ≤ S.ker := fun y hy ↦ by
     have hPy : P y = ⟨y, hy⟩ := hP_id ⟨y, hy⟩
@@ -178,7 +184,7 @@ theorem singularValue_le_one_add_sqrt_mul_kolmogorovNumber
   suffices h : T.singularValue n ≤ C * T.kolmogorovNumber n by exact_mod_cast h
   rw [kolmogorovNumber_def, NNReal.mul_iInf]
   refine le_ciInf fun V ↦ ?_
-  exact_mod_cast singularValue_le_one_add_sqrt_mul_norm_mkQL_comp T V.2
+  exact_mod_cast singularValue_le_one_add_sqrt_mul_norm_mkQL_comp T V.property
 
 /-- **Pietsch's `2√n` approximation-to-Kolmogorov inequality.** Over `ℝ` or `ℂ`, for every bounded
 linear operator `T : E →L[𝕜] F` between normed spaces and every `n ≥ 1`,
@@ -187,7 +193,7 @@ theorem singularValue_le_two_sqrt_mul_kolmogorovNumber
     (T : E →L[𝕜] F) {n : ℕ} (hn : 1 ≤ n) :
     (T.singularValue n : ℝ) ≤ 2 * Real.sqrt n * (T.kolmogorovNumber n : ℝ) :=
   (T.singularValue_le_one_add_sqrt_mul_kolmogorovNumber n).trans
-    (mul_le_mul_of_nonneg_right (one_add_sqrt_le_two_sqrt hn) (T.kolmogorovNumber n).2)
+    (mul_le_mul_of_nonneg_right (one_add_sqrt_le_two_sqrt hn) (T.kolmogorovNumber n).val_nonneg)
 
 /-- Over `ℝ` or `ℂ`, for every bounded linear operator `T : E →L[𝕜] F` between normed spaces and
 every `n : ℕ`, `a_n(T) ≤ (1 + √n) * min(c_n(T), d_n(T))`. -/

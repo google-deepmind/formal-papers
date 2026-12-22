@@ -156,7 +156,7 @@ lemma seqPrefix_baireProdHomeomorph (x y : ℕ → ℕ) (n : ℕ) :
 
 lemma not_isWellFounded_fiberTree_iff (T : tree ℕ) (x : ℕ → ℕ) :
     ¬ Tree.IsWellFounded (fiberTree T x) ↔
-      ∃ y : ℕ → ℕ, baireProdHomeomorph (x, y) ∈ Tree.body T := by
+      ∃ y : ℕ → ℕ, baireProdHomeomorph (x, y) ∈ PaperLib.SetTheory.Descriptive.body T := by
   rw [Tree.not_isWellFounded_iff_nonempty_body]
   refine ⟨fun ⟨y, hy⟩ ↦ ⟨y, fun n ↦ ?_⟩, fun ⟨y, hy⟩ ↦ ⟨y, fun n ↦ ?_⟩⟩
   · rw [seqPrefix_baireProdHomeomorph]
@@ -293,24 +293,24 @@ private lemma exists_stable_of_antitone_nat (g : ℕ → ℕ) (hg : ∀ n, g (n 
 /-- **Kleene–Brouwer Theorem**: a descriptive tree `S : tree ℕ` is well-founded if and only if
 the Kleene–Brouwer strict linear order `kbLT` restricted to `S` is well-founded. -/
 theorem isWellFounded_iff_wellFounded_kbLT (S : tree ℕ) :
-    Tree.IsWellFounded S ↔ WellFounded (fun u v : S ↦ kbLT u.1 v.1) := by
+    Tree.IsWellFounded S ↔ WellFounded (fun u v : S ↦ kbLT u.val v.val) := by
   refine ⟨fun hS ↦ ?_, fun hwf ↦ ?_⟩
   · by_contra hnot
     obtain ⟨c, hc⟩ :=
       not_isEmpty_iff.mp (wellFounded_iff_isEmpty_descending_chain.not.mp hnot)
     have hstep : ∀ k : ℕ, ∃ (p : List ℕ) (N : ℕ),
-        p.length = k ∧ ∀ n ≥ N, ∃ t : List ℕ, t ≠ [] ∧ (c n).1 = p ++ t := by
+        p.length = k ∧ ∀ n ≥ N, ∃ t : List ℕ, t ≠ [] ∧ (c n).val = p ++ t := by
       intro k
       induction k with
       | zero =>
         refine ⟨[], 1, rfl, fun n hn ↦ ?_⟩
         obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hn
-        have hne : (c (1 + m)).1 ≠ [] := by
+        have hne : (c (1 + m)).val ≠ [] := by
           intro hnil
           have hdesc := hc m
           rw [show m + 1 = 1 + m by omega, hnil] at hdesc
           exact not_kbLT_nil _ hdesc
-        exact ⟨(c (1 + m)).1, hne, by simp⟩
+        exact ⟨(c (1 + m)).val, hne, by simp⟩
       | succ k ih =>
         rcases ih with ⟨p, N, hplen, hpref⟩
         choose tail htail_ne htail_eq using hpref
@@ -318,11 +318,11 @@ theorem isWellFounded_iff_wellFounded_kbLT (S : tree ℕ) :
           (tail (N + n) (Nat.le_add_right N n)).head (htail_ne (N + n) (Nat.le_add_right N n))
         let rest (n : ℕ) : List ℕ :=
           (tail (N + n) (Nat.le_add_right N n)).tail
-        have hdecomp (n : ℕ) : (c (N + n)).1 = p ++ a n :: rest n := by
+        have hdecomp (n : ℕ) : (c (N + n)).val = p ++ a n :: rest n := by
           rw [htail_eq (N + n) (Nat.le_add_right N n),
             List.cons_head_tail (htail_ne (N + n) (Nat.le_add_right N n))]
         have hanti (n : ℕ) : a (n + 1) ≤ a n := by
-          have hlt : kbLT (c (N + (n + 1))).1 (c (N + n)).1 := hc (N + n)
+          have hlt : kbLT (c (N + (n + 1))).val (c (N + n)).val := hc (N + n)
           rw [hdecomp (n + 1), hdecomp n] at hlt
           rcases kbLT_step_at hlt with h1 | ⟨h1, _⟩
           · exact h1.le
@@ -332,7 +332,7 @@ theorem isWellFounded_iff_wellFounded_kbLT (S : tree ℕ) :
         obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hn
         have hidx1 : N + M + 1 + d = N + (M + d + 1) := by omega
         have hidx0 : N + (M + d) + 1 = N + (M + d + 1) := by omega
-        have hlt : kbLT (c (N + (M + d + 1))).1 (c (N + (M + d))).1 := by
+        have hlt : kbLT (c (N + (M + d + 1))).val (c (N + (M + d))).val := by
           rw [← hidx0]; exact hc (N + (M + d))
         rw [hdecomp (M + d + 1), hdecomp (M + d),
           hM (M + d + 1) (by omega), hM (M + d) (by omega)] at hlt
@@ -351,10 +351,10 @@ theorem isWellFounded_iff_wellFounded_kbLT (S : tree ℕ) :
       let n := max (N j) (N k)
       obtain ⟨t₁, _, ht₁⟩ := hpref_ext j n (le_max_left _ _)
       obtain ⟨t₂, _, ht₂⟩ := hpref_ext k n (le_max_right _ _)
-      have htake : (c n).1.take j = pref j := by
+      have htake : (c n).val.take j = pref j := by
         rw [ht₁, List.take_append_of_le_length (hpref_len j).ge]
         exact List.take_of_length_le (hpref_len j).le
-      have htake2 : (c n).1.take k = pref k := by
+      have htake2 : (c n).val.take k = pref k := by
         rw [ht₂, List.take_append_of_le_length (hpref_len k).ge]
         exact List.take_of_length_le (hpref_len k).le
       rw [← htake, ← htake2, List.prefix_iff_eq_take, List.length_take,
@@ -362,7 +362,7 @@ theorem isWellFounded_iff_wellFounded_kbLT (S : tree ℕ) :
         List.take_take, Nat.min_eq_left hjk]
     have hpref_mem (k : ℕ) : pref k ∈ S := by
       obtain ⟨t, _, ht⟩ := hpref_ext k (N k) le_rfl
-      exact Tree.mem_of_prefix ⟨t, ht.symm⟩ (c (N k)).2
+      exact Tree.mem_of_prefix ⟨t, ht.symm⟩ (c (N k)).property
     let f : ℕ → ℕ := fun k ↦
       (pref (k + 1))[k]'(by rw [hpref_len]; exact Nat.lt_succ_self k)
     have hseq (k : ℕ) : seqPrefix f k = pref k := by
@@ -373,26 +373,27 @@ theorem isWellFounded_iff_wellFounded_kbLT (S : tree ℕ) :
       rcases hpref_agree (i + 1) k hik with ⟨t, ht⟩
       have hi_len : i < (pref (i + 1)).length := by rw [hpref_len]; exact Nat.lt_succ_self i
       simp [← ht, List.getElem_append_left hi_len]
-    have hbody : f ∈ Tree.body S := fun k ↦ by rw [hseq k]; exact hpref_mem k
+    have hbody : f ∈ PaperLib.SetTheory.Descriptive.body S := fun k ↦ by
+      rw [hseq k]; exact hpref_mem k
     exact (Tree.not_isWellFounded_iff_nonempty_body.mpr ⟨f, hbody⟩) hS
   · rw [Tree.isWellFounded_iff]
-    refine Subrelation.wf (r := fun u v : S ↦ kbLT u.1 v.1) ?_ hwf
+    refine Subrelation.wf (r := fun u v : S ↦ kbLT u.val v.val) ?_ hwf
     intro v u h
     rcases Tree.childRel_iff.mp h with ⟨a, ha⟩
     rw [ha]
-    exact kbLT_append_singleton u.1 a
+    exact kbLT_append_singleton u.val a
 
 /-- Every well-founded tree `S : tree ℕ` admits a strictly `kbLT`-order-preserving map into any
 uncountable subset `H : Set Λ` of a well-ordered type `Λ`. -/
 theorem exists_kbLT_embedding_of_aleph0_lt {Λ : Type u} [LinearOrder Λ] [WellFoundedLT Λ]
     {H : Set Λ} (hH : (ℵ₀ : Cardinal.{u}) < #H) {S : tree ℕ} (hS : Tree.IsWellFounded S) :
-    ∃ e : S → Λ, (∀ u, e u ∈ H) ∧ ∀ u v : S, kbLT u.1 v.1 → e u < e v := by
-  let r : ULift.{u} S → ULift.{u} S → Prop := fun u v ↦ kbLT u.down.1 v.down.1
-  have hwf_S : WellFounded (fun u v : S ↦ kbLT u.1 v.1) :=
+    ∃ e : S → Λ, (∀ u, e u ∈ H) ∧ ∀ u v : S, kbLT u.val v.val → e u < e v := by
+  let r : ULift.{u} S → ULift.{u} S → Prop := fun u v ↦ kbLT u.down.val v.down.val
+  have hwf_S : WellFounded (fun u v : S ↦ kbLT u.val v.val) :=
     (isWellFounded_iff_wellFounded_kbLT S).mp hS
   have hwo : IsWellOrder (ULift.{u} S) r :=
     { trichotomous := fun u v h1 h2 ↦ by
-        rcases kbLT_trichotomous u.down.1 v.down.1 with h | h | h
+        rcases kbLT_trichotomous u.down.val v.down.val with h | h | h
         · exact absurd h h1
         · exact ULift.ext (Subtype.ext h)
         · exact absurd h h2
@@ -414,7 +415,7 @@ theorem exists_kbLT_embedding_of_aleph0_lt {Λ : Type u} [LinearOrder Λ] [WellF
       simp at h3 ⊢
     exact (hH.trans_le (hcard_le.trans hS_le)).false
   obtain ⟨f⟩ := (@Ordinal.type_le_iff' (ULift.{u} S) H r (· < ·) hwo _).mp hle_type
-  refine ⟨fun u ↦ (f (ULift.up u)).1, fun u ↦ (f (ULift.up u)).2, fun u v huv ↦ ?_⟩
+  refine ⟨fun u ↦ (f (ULift.up u)).val, fun u ↦ (f (ULift.up u)).property, fun u v huv ↦ ?_⟩
   exact f.map_rel_iff.mpr huv
 
 end KleeneBrouwer
@@ -486,12 +487,12 @@ theorem isClosed_martinGameSet (T : tree ℕ) (Λ : Type u) [LinearOrder Λ] :
   refine IsClosed.inter ?_ ?_
   · refine isClosed_iInter fun k ↦ ?_
     let proj : (ℕ → MartinMove Λ) → (Fin (2 * k + 1) → MartinMove Λ) :=
-      fun p i ↦ p i.1
+      fun p i ↦ p i.val
     have hcont : Continuous proj :=
-      continuous_pi fun i ↦ continuous_apply i.1
+      continuous_pi fun i ↦ continuous_apply i.val
     let S : Set (Fin (2 * k + 1) → MartinMove Λ) :=
       {q | (q ⟨2 * k, Nat.lt_succ_self _⟩).ord.isSome ↔
-        inFiberPrefix T (List.ofFn (fun i : Fin (2 * k) ↦ (q ⟨i.1, by omega⟩).nat))
+        inFiberPrefix T (List.ofFn (fun i : Fin (2 * k) ↦ (q ⟨i.val, by omega⟩).nat))
           (decodeList k)}
     have hpre : proj ⁻¹' S = {p : ℕ → MartinMove Λ |
         (p (2 * k)).ord.isSome ↔
@@ -567,7 +568,7 @@ theorem exists_isWinningOne_fiberTree_of_martinGame {T : tree ℕ} {Λ : Type u}
     ∃ σ : PlayerOneStrategy ℕ,
       IsWinningOne {x : ℕ → ℕ | Tree.IsWellFounded (fiberTree T x)} σ := by
   let σ : PlayerOneStrategy ℕ := fun h ↦
-    (σM ⟨liftHistOne σM h.1, by rw [length_liftHistOne]; exact h.2⟩).nat
+    (σM ⟨liftHistOne σM h.val, by rw [length_liftHistOne]; exact h.property⟩).nat
   refine ⟨σ, fun x hx ↦ ?_⟩
   let p : ℕ → MartinMove Λ := playAgainstOne σM (fun k ↦ ⟨x (2 * k + 1), none⟩)
   have hp_pref (n : ℕ) : seqPrefix p n = liftHistOne σM (seqPrefix x n) := by
@@ -615,16 +616,16 @@ theorem exists_isWinningOne_fiberTree_of_martinGame {T : tree ℕ} {Λ : Type u}
   dsimp only [martinGameSet, mem_ofPred_eq] at hp_mem
   rw [hproj] at hp_mem
   rw [mem_ofPred_eq, isWellFounded_iff_wellFounded_kbLT]
-  have hsome (u : fiberTree T x) : (p (2 * codeList u.1)).ord.isSome :=
-    (hp_mem.1 (codeList u.1)).mpr (by simp [u.2])
+  have hsome (u : fiberTree T x) : (p (2 * codeList u.val)).ord.isSome :=
+    (hp_mem.1 (codeList u.val)).mpr (by simp [u.property])
   let rankFn : fiberTree T x → Λ := fun u ↦
-    (p (2 * codeList u.1)).ord.get (hsome u)
+    (p (2 * codeList u.val)).ord.get (hsome u)
   refine Subrelation.wf (r := InvImage (· < ·) rankFn) ?_
     (InvImage.wf rankFn wellFounded_lt)
   intro u v huv
-  have hu : (p (2 * codeList u.1)).ord = some (rankFn u) := (Option.some_get (hsome u)).symm
-  have hv : (p (2 * codeList v.1)).ord = some (rankFn v) := (Option.some_get (hsome v)).symm
-  exact hp_mem.2 (codeList u.1) (codeList v.1) (rankFn u) (rankFn v) hu hv (by simpa using huv)
+  have hu : (p (2 * codeList u.val)).ord = some (rankFn u) := (Option.some_get (hsome u)).symm
+  have hv : (p (2 * codeList v.val)).ord = some (rankFn v) := (Option.some_get (hsome v)).symm
+  exact hp_mem.2 (codeList u.val) (codeList v.val) (rankFn u) (rankFn v) hu hv (by simpa using huv)
 
 /-- Extend a finite sequence of Player I moves `Fin (m + 1) → MartinMove Λ` to an infinite
 sequence by padding with `⟨0, none⟩`. -/
@@ -640,7 +641,7 @@ def natResp {Λ : Type u} (τM : PlayerTwoStrategy (MartinMove Λ)) (m : ℕ)
 lemma natResp_eq_playAgainstTwo {Λ : Type u} (τM : PlayerTwoStrategy (MartinMove Λ))
     (A : ℕ → MartinMove Λ) (m : ℕ) :
     (playAgainstTwo τM A (2 * m + 1)).nat =
-      natResp τM m (fun i : Fin (m + 1) ↦ A i.1) := by
+      natResp τM m (fun i : Fin (m + 1) ↦ A i.val) := by
   dsimp only [natResp]
   congr 1
   exact playAgainstTwo_two_mul_add_one_congr τM fun i hi ↦ by
@@ -682,20 +683,20 @@ theorem exists_isWinningTwo_fiberTree_of_indiscernible {T : tree ℕ} {Λ : Type
   have hH_inf : H.Infinite := by
     intro hfin
     have hfin' : Finite H := Set.finite_coe_iff.mpr hfin
-    have hlt : #H < ℵ₀ := @Cardinal.lt_aleph0_of_finite H hfin'
+    have hlt : #H < ℵ₀ := @mk_lt_aleph0 H hfin'
     exact (hH.trans hlt).false
   obtain ⟨incH, hincH_mono, hincH_mem⟩ := hH_inf.exists_strictMono_of_wellFoundedLT
   let active (w : List ℕ) (m : ℕ) (i : Fin (m + 1)) : Prop :=
-    inFiberPrefix T (w.take (2 * i.1)) (decodeList i.1)
+    inFiberPrefix T (w.take (2 * i.val)) (decodeList i.val)
   let rankIdx (w : List ℕ) (m : ℕ) (i : Fin (m + 1)) : ℕ :=
     ((Finset.univ : Finset (Fin (m + 1))).filter
-      (fun j ↦ active w m j ∧ kbLT (decodeList j.1) (decodeList i.1))).card
+      (fun j ↦ active w m j ∧ kbLT (decodeList j.val) (decodeList i.val))).card
   let buildMove (w : List ℕ) (m : ℕ) (hw : w.length = 2 * m + 1) (i : Fin (m + 1)) :
       MartinMove Λ :=
-    ⟨w[2 * i.1]'(by omega),
+    ⟨w[2 * i.val]'(by omega),
       if active w m i then some (incH (rankIdx w m i)) else none⟩
   have hrank_strict : ∀ (w : List ℕ) (m : ℕ) (i j : Fin (m + 1)),
-      active w m i → active w m j → kbLT (decodeList i.1) (decodeList j.1) →
+      active w m i → active w m j → kbLT (decodeList i.val) (decodeList j.val) →
       rankIdx w m i < rankIdx w m j := by
     intro w m i j hi hj hij
     refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨?_, ?_⟩)
@@ -704,17 +705,17 @@ theorem exists_isWinningTwo_fiberTree_of_indiscernible {T : tree ℕ} {Λ : Type
       exact ⟨hr.1, kbLT_trans hr.2 hij⟩
     · intro heq
       have himem : i ∈ (Finset.univ : Finset (Fin (m + 1))).filter
-          (fun r ↦ active w m r ∧ kbLT (decodeList r.1) (decodeList j.1)) := by
+          (fun r ↦ active w m r ∧ kbLT (decodeList r.val) (decodeList j.val)) := by
         simp [hi, hij]
       rw [← heq] at himem
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at himem
       exact kbLT_irrefl _ himem.2
   let τ : PlayerTwoStrategy ℕ := fun h ↦
-    let m := h.1.length / 2
-    have hm : h.1.length = 2 * m + 1 := by
-      rcases h.2 with ⟨k, hk⟩
+    let m := h.val.length / 2
+    have hm : h.val.length = 2 * m + 1 := by
+      rcases h.property with ⟨k, hk⟩
       omega
-    natResp τM m (buildMove h.1 m hm)
+    natResp τM m (buildMove h.val m hm)
   refine ⟨τ, fun x hx hwf ↦ ?_⟩
   obtain ⟨E, hE_mem, hE_mono⟩ := exists_kbLT_embedding_of_aleph0_lt hH hwf
   let A : ℕ → MartinMove Λ := fun i ↦
@@ -734,11 +735,11 @@ theorem exists_isWinningTwo_fiberTree_of_indiscernible {T : tree ℕ} {Λ : Type
         split_ifs <;> rfl
       · let w := seqPrefix x (2 * m + 1)
         have hw_len : w.length = 2 * m + 1 := length_seqPrefix x (2 * m + 1)
-        have hact (i : Fin (m + 1)) : active w m i ↔ decodeList i.1 ∈ fiberTree T x := by
+        have hact (i : Fin (m + 1)) : active w m i ↔ decodeList i.val ∈ fiberTree T x := by
           dsimp only [active, w]
           rw [take_seqPrefix, Nat.min_eq_left (by omega)]
           exact inFiberPrefix_iff_mem_fiberTree T x (by rw [length_seqPrefix])
-            (by rw [length_seqPrefix]; exact (length_decodeList_le i.1).trans (by omega))
+            (by rw [length_seqPrefix]; exact (length_decodeList_le i.val).trans (by omega))
         have hx_move : x (2 * m + 1) = natResp τM m (buildMove w m hw_len) := by
           have hstep := hx m
           dsimp only [τ] at hstep
@@ -750,17 +751,17 @@ theorem exists_isWinningTwo_fiberTree_of_indiscernible {T : tree ℕ} {Λ : Type
             rintro _ hm' rfl; rfl
           exact hstep.trans (hbuild_eq _ (by rw [hdiv]; exact hw_len) hdiv)
         have hp_move : projPlay p (2 * m + 1) =
-            natResp τM m (fun i : Fin (m + 1) ↦ A i.1) := by
+            natResp τM m (fun i : Fin (m + 1) ↦ A i.val) := by
           simpa [projPlay, p] using natResp_eq_playAgainstTwo τM A m
         rw [hx_move, hp_move]
-        refine (hind m (buildMove w m hw_len) (fun i : Fin (m + 1) ↦ A i.1) ?_).symm
+        refine (hind m (buildMove w m hw_len) (fun i : Fin (m + 1) ↦ A i.val) ?_).symm
         refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
         · intro i
           dsimp only [buildMove, A, w]
           split_ifs <;> simp
         · intro i
           dsimp only [buildMove, A]
-          by_cases hi : decodeList i.1 ∈ fiberTree T x
+          by_cases hi : decodeList i.val ∈ fiberTree T x
           · have hai : active w m i := (hact i).mpr hi
             simp [hi, hai]
           · have hai : ¬ active w m i := fun h ↦ hi ((hact i).mp h)
@@ -778,9 +779,9 @@ theorem exists_isWinningTwo_fiberTree_of_indiscernible {T : tree ℕ} {Λ : Type
           split_ifs at hα with hai
           split_ifs at hβ with haj
           cases hα; cases hβ
-          have hne : decodeList i.1 ≠ decodeList j.1 :=
+          have hne : decodeList i.val ≠ decodeList j.val :=
             fun h ↦ hij (Fin.ext (decodeList_injective h))
-          rcases kbLT_trichotomous (decodeList i.1) (decodeList j.1) with hlt | heq | hgt
+          rcases kbLT_trichotomous (decodeList i.val) (decodeList j.val) with hlt | heq | hgt
           · exact (hincH_mono (hrank_strict w m i j hai haj hlt)).ne
           · exact absurd heq hne
           · exact (hincH_mono (hrank_strict w m j i haj hai hgt)).ne'
@@ -792,7 +793,7 @@ theorem exists_isWinningTwo_fiberTree_of_indiscernible {T : tree ℕ} {Λ : Type
           split_ifs at hα' with hi
           split_ifs at hβ' with hj
           cases hα; cases hβ; cases hα'; cases hβ'
-          rcases kbLT_trichotomous (decodeList i.1) (decodeList j.1) with hlt | heq | hgt
+          rcases kbLT_trichotomous (decodeList i.val) (decodeList j.val) with hlt | heq | hgt
           · exact ⟨fun _ ↦ hE_mono ⟨_, hi⟩ ⟨_, hj⟩ hlt,
               fun _ ↦ hincH_mono (hrank_strict w m i j hai haj hlt)⟩
           · have hij : i = j := Fin.ext (decodeList_injective heq)
@@ -800,7 +801,7 @@ theorem exists_isWinningTwo_fiberTree_of_indiscernible {T : tree ℕ} {Λ : Type
             simp
           · have h1 : incH (rankIdx w m j) < incH (rankIdx w m i) :=
               hincH_mono (hrank_strict w m j i haj hai hgt)
-            have h2 : E ⟨decodeList j.1, hj⟩ < E ⟨decodeList i.1, hi⟩ :=
+            have h2 : E ⟨decodeList j.val, hj⟩ < E ⟨decodeList i.val, hi⟩ :=
               hE_mono ⟨_, hj⟩ ⟨_, hi⟩ hgt
             exact ⟨fun h ↦ absurd (h.trans h1) (lt_irrefl _),
               fun h ↦ absurd (h.trans h2) (lt_irrefl _)⟩
@@ -898,15 +899,15 @@ theorem exists_normal_ultrafilter_of_isMeasurable {κ : Cardinal.{u}} (hκ : κ.
       refine Filter.mem_of_superset hcompl fun x hx ↦ ?_
       exact not_lt.mp (show ¬ b < g (f₀ x) from hx)
     by_contra! hnot
-    have hne (a : Set.Iic b) : {y | g y ≠ a.1} ∈ (V : Filter κ.ord.ToType) :=
-      Ultrafilter.mem_coe.mpr (Ultrafilter.compl_mem_iff_notMem.mpr (hnot a.1))
-    have hinter_V : (⋂ a : Set.Iic b, {y | g y ≠ a.1}) ∈ (V : Filter κ.ord.ToType) := by
-      have hpre : f₀ ⁻¹' (⋂ a : Set.Iic b, {y | g y ≠ a.1}) =
-          ⋂ a : Set.Iic b, f₀ ⁻¹' {y | g y ≠ a.1} := Set.preimage_iInter
+    have hne (a : Set.Iic b) : {y | g y ≠ a.val} ∈ (V : Filter κ.ord.ToType) :=
+      Ultrafilter.mem_coe.mpr (Ultrafilter.compl_mem_iff_notMem.mpr (hnot a.val))
+    have hinter_V : (⋂ a : Set.Iic b, {y | g y ≠ a.val}) ∈ (V : Filter κ.ord.ToType) := by
+      have hpre : f₀ ⁻¹' (⋂ a : Set.Iic b, {y | g y ≠ a.val}) =
+          ⋂ a : Set.Iic b, f₀ ⁻¹' {y | g y ≠ a.val} := Set.preimage_iInter
       change f₀ ⁻¹' _ ∈ (U : Filter κ.ord.ToType)
       rw [hpre]
       exact hcomp (mk_Iic_lt_of_isMeasurable ⟨hω, U, hcomp, hnp⟩ b) _ hne
-    have hempty : ({y | g y ≤ b} ∩ ⋂ a : Set.Iic b, {y | g y ≠ a.1}) = ∅ := by
+    have hempty : ({y | g y ≤ b} ∩ ⋂ a : Set.Iic b, {y | g y ≠ a.val}) = ∅ := by
       ext y
       simp only [mem_inter_iff, mem_ofPred_eq, mem_iInter, Subtype.forall, mem_Iic,
         mem_empty_iff_false, iff_false, not_and]
@@ -963,13 +964,13 @@ theorem rowbottom_nat_of_normal {κ : Cardinal.{u}} (hω : ℵ₀ < κ)
   | succ n ih =>
     intro c
     let cSlice (a : κ.ord.ToType) : {s : Fin n → κ.ord.ToType // StrictMono s} → ℕ := fun s ↦
-      if h : ∀ i : Fin n, a < s.1 i then
-        c ⟨Fin.cons a s.1, by
+      if h : ∀ i : Fin n, a < s.val i then
+        c ⟨Fin.cons a s.val, by
           intro i j
           refine Fin.cases ?_ (fun i' ↦ ?_) i
           · refine Fin.cases (fun h0 ↦ absurd h0 (lt_irrefl _)) (fun j' _ ↦ h j') j
           · refine Fin.cases (fun h0 ↦ absurd h0 (Fin.not_lt_zero _))
-              (fun j' h' ↦ s.2 (Fin.succ_lt_succ_iff.mp h')) j⟩
+              (fun j' h' ↦ s.property (Fin.succ_lt_succ_iff.mp h')) j⟩
       else 0
     choose Ha vala hHa_mem hHa_hom using fun a ↦ ih (cSlice a)
     have hcov : (⋃ v : ULift.{u} ℕ, {a : κ.ord.ToType | vala a = v.down}) = Set.univ := by
@@ -1026,7 +1027,7 @@ theorem exists_mem_normal_isOrderIndiscernible {κ : Cardinal.{u}} (hω : ℵ₀
       ⟨tpl.2.1 i,
         if hi : tpl.2.2.1 i = true then some (t (tpl.2.2.2.2 ⟨i, hi⟩)) else none⟩
   let color (tpl : Template) (t : {t : Fin tpl.2.2.2.1 → κ.ord.ToType // StrictMono t}) : ℕ :=
-    natResp τM tpl.1 (mkMoves tpl t.1)
+    natResp τM tpl.1 (mkMoves tpl t.val)
   choose Htpl valtpl hHtpl_mem hHtpl_hom using fun tpl : Template ↦
     rowbottom_nat_of_normal hω hV tpl.2.2.2.1 (color tpl)
   have hlt_tpl : #(ULift.{u} Template) < κ := by
@@ -1043,15 +1044,15 @@ theorem exists_mem_normal_isOrderIndiscernible {κ : Cardinal.{u}} (hω : ℵ₀
   let xs : Fin (m + 1) → ℕ := fun i ↦ (a i).nat
   let mask : Fin (m + 1) → Bool := fun i ↦ (a i).ord.isSome
   let Active := {i : Fin (m + 1) // mask i = true}
-  let aVal (i : Active) : κ.ord.ToType := (a i.1).ord.get i.2
+  let aVal (i : Active) : κ.ord.ToType := (a i.val).ord.get i.property
   let bVal (i : Active) : κ.ord.ToType :=
-    (b i.1).ord.get ((hisSome i.1).symm.trans i.2)
+    (b i.val).ord.get ((hisSome i.val).symm.trans i.property)
   have haVal_inj : Injective aVal := by
     intro i j hij
     by_contra hne
-    have h1 : (a i.1).ord = some (aVal i) := (Option.some_get i.2).symm
-    have h2 : (a j.1).ord = some (aVal j) := (Option.some_get j.2).symm
-    exact hainj i.1 j.1 (aVal i) (aVal j) (fun h ↦ hne (Subtype.ext h)) h1 h2 hij
+    have h1 : (a i.val).ord = some (aVal i) := (Option.some_get i.property).symm
+    have h2 : (a j.val).ord = some (aVal j) := (Option.some_get j.property).symm
+    exact hainj i.val j.val (aVal i) (aVal j) (fun h ↦ hne (Subtype.ext h)) h1 h2 hij
   let k : ℕ := Fintype.card Active
   have hlt_card (i : Active) : (Finset.univ.filter fun j : Active ↦ aVal j < aVal i).card < k := by
     refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.filter_subset _ _, ?_⟩)
@@ -1096,22 +1097,23 @@ theorem exists_mem_normal_isOrderIndiscernible {κ : Cardinal.{u}} (hω : ℵ₀
       exact absurd (hr.trans h1) (lt_irrefl _)
   have htb_mono : StrictMono tb := fun r₁ r₂ hr ↦ by
     have h1 : ta r₁ < ta r₂ := hta_mono hr
-    have ha1 : (a (perm.symm r₁).1).ord = some (ta r₁) :=
-      (Option.some_get (perm.symm r₁).2).symm
-    have ha2 : (a (perm.symm r₂).1).ord = some (ta r₂) :=
-      (Option.some_get (perm.symm r₂).2).symm
-    have hb1 : (b (perm.symm r₁).1).ord = some (tb r₁) :=
-      (Option.some_get ((hisSome _).symm.trans (perm.symm r₁).2)).symm
-    have hb2 : (b (perm.symm r₂).1).ord = some (tb r₂) :=
-      (Option.some_get ((hisSome _).symm.trans (perm.symm r₂).2)).symm
+    have ha1 : (a (perm.symm r₁).val).ord = some (ta r₁) :=
+      (Option.some_get (perm.symm r₁).property).symm
+    have ha2 : (a (perm.symm r₂).val).ord = some (ta r₂) :=
+      (Option.some_get (perm.symm r₂).property).symm
+    have hb1 : (b (perm.symm r₁).val).ord = some (tb r₁) :=
+      (Option.some_get ((hisSome _).symm.trans (perm.symm r₁).property)).symm
+    have hb2 : (b (perm.symm r₂).val).ord = some (tb r₂) :=
+      (Option.some_get ((hisSome _).symm.trans (perm.symm r₂).property)).symm
     exact (hord _ _ _ _ _ _ ha1 ha2 hb1 hb2).mp h1
   let tpl : Template := ⟨m, xs, mask, k, perm⟩
   have hta_H (r : Fin k) : ta r ∈ Htpl tpl :=
-    Set.mem_iInter.mp (haH (perm.symm r).1 (ta r) (Option.some_get (perm.symm r).2).symm)
+    Set.mem_iInter.mp (haH (perm.symm r).val (ta r) (Option.some_get (perm.symm r).property).symm)
       (ULift.up tpl)
   have htb_H (r : Fin k) : tb r ∈ Htpl tpl :=
     Set.mem_iInter.mp
-      (hbH (perm.symm r).1 (tb r) (Option.some_get ((hisSome _).symm.trans (perm.symm r).2)).symm)
+      (hbH (perm.symm r).val (tb r) (Option.some_get ((hisSome _).symm.trans
+          (perm.symm r).property)).symm)
       (ULift.up tpl)
   have ha_eq : a = mkMoves tpl ta := by
     funext i

@@ -1,25 +1,30 @@
 module
 
+public import PaperLib.Geometry.Euclidean.FedererReach
 public import PaperLib.Geometry.Euclidean.MedialAxis
 public import PaperLib.Optimization.TrustRegion.ProjectedGradient
 public import PaperLib.Optimization.VariationalAnalysis.NormalConeCalculus
 
 /-!
-# Proximal Normal Cones and Uniformly Prox-Regular Sets
+# Proximal Normal Cones, Proximal Smoothness, and Uniformly Prox-Regular Sets
 
-Theory of proximal normal cones, proper-space limiting normal equivalence, and uniformly
-$\rho$-prox-regular sets in real inner product spaces (`PaperLib.Optimization` namespace), proved
-under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
+Theory of proximal normal cones, proximal smoothness (sets of positive Federer reach),
+proper-space limiting normal equivalence, and uniformly $\rho$-prox-regular sets in real inner
+product spaces (`PaperLib.Optimization` namespace), proved under standard Lean axioms
+(`propext`, `Classical.choice`, `Quot.sound`):
 
 1. **Proximal normal cones (`PaperLib.Optimization.proximalNormalCone`)**:
    set-valued proximal normal cone
    $N^P(S; x) = \{v \mid x \in S \wedge \exists \sigma \ge 0,\ \forall y \in S,\
    \langle v, y - x \rangle \le \sigma \|y - x\|^2\}$ (empty off $S$), equivalence with positive
-   moduli $\sigma > 0$ and metric nearest-point projection rays
-   $x \in \Pi_S(x + \tau v)$ (`Metric.metricProjSet`), convex cone closure properties, inclusions
-   $N^P(S; x) \subseteq \widehat{N}_S^{\mathrm{in}}(x) \subseteq N_S^{\mathrm{in}}(x)$,
-   coincidence with `Optimization.normalCone` for convex sets, translation invariance, and the
-   metric projection inclusion $x - p \in N^P(S; p)$.
+   moduli $\sigma > 0$, local ball bounds, metric nearest-point projection rays
+   $x \in \Pi_S(x + \tau v)$ (`Metric.metricProjSet`) and unique-projection rays
+   $x + t v \in \mathrm{Unp}(S)$ with $\pi_S(x + t v) = x$ (`Metric.nearestPointProj`), convex
+   cone closure properties, inclusions
+   $N^P(S; x) \subseteq \widehat{N}_S^{\mathrm{in}}(x) \subseteq N_S^{\mathrm{in}}(x)$ and
+   $N^P(S; x) \subseteq N(S, x)$ (`Metric.federerNormalCone`), coincidence with
+   `Optimization.normalCone` for convex sets, translation invariance, and the metric projection
+   inclusion $x - p \in N^P(S; p)$ (and $x - \pi_S(x) \in N^P(S; \pi_S(x))$ on `Metric.unpSet S`).
 2. **Sequential closure, proper-space proximal generation, interior criterion, and local
    convexity**:
    - Graph sequential closure of `VariationalAnalysis.innerLimitingNormalCone` in arbitrary real
@@ -28,12 +33,12 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
      sequential approximation of every primal Fréchet normal by proximal normals, coincidence of
      `innerLimitingNormalCone S x₀` with sequential limits of proximal normals, and the interior
      criterion `innerLimitingNormalCone S x₀ = {0} ↔ x₀ ∈ interior S`.
-   - Local polar characterization of `innerLimitingNormalCone S x₀` whenever `S ∩ V` is convex on
-     a neighborhood `V ∈ 𝓝 x₀` of `x₀ ∈ S`.
+   - Local polar characterization of `innerLimitingNormalCone S x₀` when `S ∩ V` is convex on a
+     neighborhood `V ∈ 𝓝 x₀` of `x₀ ∈ S`.
 3. **Strict inclusion witnesses**:
-   - For the two-line union `(ℝ ∙ u) ∪ (ℝ ∙ v)` in any real inner product space, characterization
-     of `proximalNormalCone S 0` as `(Submodule.span ℝ {u, v})ᗮ` and strict inclusion
-     `proximalNormalCone S 0 ⊂ innerLimitingNormalCone S 0` for orthogonal nonzero lines.
+   - For the two-line union `(ℝ ∙ u) ∪ (ℝ ∙ v)` in any real inner product space,
+     characterization of `proximalNormalCone S 0` as `(Submodule.span ℝ {u, v})ᗮ` and strict
+     inclusion `proximalNormalCone S 0 ⊂ innerLimitingNormalCone S 0` for orthogonal lines.
    - Exact collapse `proximalNormalCone coordAxesSet 0 = {0}` and strict inclusion into
      `innerLimitingNormalCone coordAxesSet 0` on `EuclideanSpace ℝ (Fin 2)`.
 4. **Uniformly $\rho$-prox-regular sets (`PaperLib.Optimization.IsUniformlyProxRegular`)**:
@@ -42,19 +47,31 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
    monotonicity in $\rho$, membership of closed convex sets for every $\rho > 0$, translation
    invariance, and $1/\rho$-hypomonotonicity of the truncated proximal normal mapping
    $N^P(S; \cdot) \cap \overline{\mathbb{B}}(0, 1)$.
+5. **Tubular neighborhoods and proximal smoothness (`PaperLib.Optimization.tubeSet`,
+   `PaperLib.Optimization.closedTubeSet`, `PaperLib.Optimization.IsProximallySmooth`)**:
+   open and closed $\gamma$-tubes, $\gamma$-proximal smoothness (`0 < γ`, `S.Nonempty`,
+   `IsClosed S`, `ENNReal.ofReal γ ≤ Metric.federerReachEdist S`), unique projection on open and
+   half-radius closed tubes, the Clarke–Stern–Wolenski quadratic normal inequality, and
+   $2$-Lipschitz regularity of `Metric.nearestPointProj S` on `closedTubeSet S γ`.
 
 ## Main definitions
 
 - `PaperLib.Optimization.proximalNormalCone`: set-valued proximal normal cone $N^P(S; x)$.
 - `PaperLib.Optimization.IsUniformlyProxRegular`: uniform $\rho$-prox-regularity predicate
   (`0 < ρ ≤ ∞`).
+- `PaperLib.Optimization.tubeSet`, `PaperLib.Optimization.closedTubeSet`: open and closed
+  $\gamma$-tubular neighborhoods in any pseudometric space.
+- `PaperLib.Optimization.IsProximallySmooth`: $\gamma$-proximal smoothness via
+  `Metric.federerReachEdist`.
 
 ## Main results
 
 - `PaperLib.Optimization.proximalNormalCone_def`,
   `PaperLib.Optimization.mem_proximalNormalCone_iff`,
   `PaperLib.Optimization.mem_proximalNormalCone_iff_exists_pos_norm_sq`,
+  `PaperLib.Optimization.mem_proximalNormalCone_iff_exists_pos_ball`,
   `PaperLib.Optimization.mem_proximalNormalCone_iff_exists_pos_metricProjSet`,
+  `PaperLib.Optimization.mem_proximalNormalCone_iff_exists_pos_nearestPointProj`,
   `PaperLib.Optimization.mem_of_mem_proximalNormalCone`,
   `PaperLib.Optimization.proximalNormalCone_of_notMem`,
   `PaperLib.Optimization.zero_mem_proximalNormalCone_iff`,
@@ -64,9 +81,11 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `PaperLib.Optimization.convex_proximalNormalCone`,
   `PaperLib.Optimization.proximalNormalCone_subset_innerFrechetNormalCone`,
   `PaperLib.Optimization.proximalNormalCone_subset_innerLimitingNormalCone`,
+  `PaperLib.Optimization.proximalNormalCone_subset_federerNormalCone`,
   `PaperLib.Optimization.proximalNormalCone_eq_normalCone_of_convex`,
   `PaperLib.Optimization.proximalNormalCone_translate`,
-  `PaperLib.Optimization.sub_mem_proximalNormalCone_of_mem_metricProjSet`.
+  `PaperLib.Optimization.sub_mem_proximalNormalCone_of_mem_metricProjSet`,
+  `PaperLib.Optimization.sub_nearestPointProj_mem_proximalNormalCone`.
 - `PaperLib.Optimization.mem_innerLimitingNormalCone_of_seq_tendsto`,
   `PaperLib.Optimization.nonempty_metricProjSet_of_isClosed_inter_closedBall`,
   `PaperLib.Optimization.exists_proximalNormalCone_tendsto_of_mem_innerFrechetNormalCone`,
@@ -90,9 +109,15 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `PaperLib.Optimization.isUniformlyProxRegular_of_convex`,
   `PaperLib.Optimization.isUniformlyProxRegular_translate_iff`,
   `PaperLib.Optimization.IsUniformlyProxRegular.hypomonotone`.
+- `PaperLib.Optimization.IsProximallySmooth.normal_ineq`,
+  `PaperLib.Optimization.IsProximallySmooth.norm_nearestPointProj_sub_le`,
+  `PaperLib.Optimization.IsProximallySmooth.nearestPointProj_lipschitzOn`.
 
 ## References
 
+- F. H. Clarke, R. J. Stern, and P. R. Wolenski, *Proximal smoothness and the lower-$C^2$
+  property*, J. Convex Anal. **2** (1995), no. 1–2, 117–144,
+  DOI `10.68381/jca02008`.
 - R. A. Poliquin, R. T. Rockafellar, and L. Thibault, *Local differentiability of distance
   functions*, Trans. Amer. Math. Soc. **352** (2000), no. 11, 5231–5249,
   DOI `10.1090/s0002-9947-00-02550-2`.
@@ -108,6 +133,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 - B. S. Mordukhovich, *Variational Analysis and Generalized Differentiation I: Basic Theory*,
   Grundlehren der mathematischen Wissenschaften, vol. 330, Springer, 2006, Sec. 1.1,
   DOI `10.1007/3-540-31247-1`.
+* Emilio Vilches, *Well-posedness for integro-differential sweeping processes of Volterra type*,
+  arXiv:2404.07279 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -205,6 +232,54 @@ theorem mem_proximalNormalCone_iff_exists_pos_metricProjSet {S : Set H} {x v : H
     rw [add_sub_cancel_left, real_inner_smul_left] at h1
     rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
     linarith
+
+/-- Local ball equivalence for `PaperLib.Optimization.proximalNormalCone`. -/
+theorem mem_proximalNormalCone_iff_exists_pos_ball {S : Set H} {x v : H} :
+    v ∈ proximalNormalCone S x ↔
+      x ∈ S ∧ ∃ δ > (0 : ℝ), ∃ γ > (0 : ℝ),
+        ∀ y ∈ S, ‖y - x‖ < δ → ⟪v, y - x⟫_ℝ ≤ γ * ‖y - x‖ ^ 2 := by
+  rw [mem_proximalNormalCone_iff_exists_pos_norm_sq]
+  refine ⟨fun ⟨hx, γ, hγ, hb⟩ ↦
+    ⟨hx, 1, zero_lt_one, γ, hγ, fun y hy _ ↦ hb y hy⟩, ?_⟩
+  rintro ⟨hx, δ, hδ, γ, hγ, hb⟩
+  refine ⟨hx, max γ (‖v‖ / δ), lt_max_of_lt_left hγ, fun y hy ↦ ?_⟩
+  rcases lt_or_ge ‖y - x‖ δ with hlt | hge
+  · exact (hb y hy hlt).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _))
+  · have hdiv : ‖v‖ ≤ (‖v‖ / δ) * ‖y - x‖ :=
+      (div_mul_cancel₀ _ hδ.ne').symm.trans_le (mul_le_mul_of_nonneg_left hge (by positivity))
+    have hquad : ‖v‖ * ‖y - x‖ ≤ (‖v‖ / δ) * ‖y - x‖ ^ 2 := by
+      rw [sq, ← mul_assoc]
+      exact mul_le_mul_of_nonneg_right hdiv (norm_nonneg _)
+    exact ((real_inner_le_norm v (y - x)).trans hquad).trans
+      (mul_le_mul_of_nonneg_right (le_max_right _ _) (sq_nonneg _))
+
+/-- Unique nearest-point ray characterization of `PaperLib.Optimization.proximalNormalCone`:
+`v ∈ proximalNormalCone S x` if and only if `x ∈ S` and there exists `c > 0` such that
+`x + t • v ∈ Metric.unpSet S` and `Metric.nearestPointProj S (x + t • v) = x` for every
+`t ∈ Set.Ioo (0 : ℝ) c`. -/
+theorem mem_proximalNormalCone_iff_exists_pos_nearestPointProj {S : Set H} {x v : H} :
+    v ∈ proximalNormalCone S x ↔
+      x ∈ S ∧ ∃ c : ℝ, 0 < c ∧ ∀ t ∈ Set.Ioo (0 : ℝ) c,
+        x + t • v ∈ Metric.unpSet S ∧ Metric.nearestPointProj S (x + t • v) = x := by
+  rw [mem_proximalNormalCone_iff_exists_pos_metricProjSet]
+  constructor
+  · rintro ⟨τ, hτ, hproj⟩
+    refine ⟨Metric.metricProjSet_subset _ _ hproj, τ, hτ, fun t ht ↦ ?_⟩
+    have hs : t / τ ∈ Set.Ico (0 : ℝ) 1 :=
+      ⟨(div_pos ht.1 hτ).le, (div_lt_one hτ).mpr ht.2⟩
+    have hcomb : (1 - t / τ) • x + (t / τ) • (x + τ • v) = x + t • v := by
+      rw [smul_add, smul_smul, div_mul_cancel₀ _ hτ.ne']
+      module
+    refine ⟨?_, ?_⟩
+    · rw [← hcomb]
+      exact (Metric.combo_mem_unpSet_diff_medialAxisCore hproj hs).1
+    · rw [← hcomb]
+      exact Metric.nearestPointProj_combo_eq hproj hs
+  · rintro ⟨_, c, hc, hray⟩
+    obtain ⟨hunp, hproj⟩ := hray (c / 2) ⟨half_pos hc, half_lt_self hc⟩
+    refine ⟨c / 2, half_pos hc, ?_⟩
+    convert Metric.nearestPointProj_mem_metricProjSet_of_mem_unpSet hunp using 1
+    exact hproj.symm
 
 /-- Any vector in `proximalNormalCone S x` forces the base point `x` to belong to `S`. -/
 theorem mem_of_mem_proximalNormalCone {S : Set H} {x v : H}
@@ -346,6 +421,28 @@ theorem sub_mem_proximalNormalCone_of_mem_metricProjSet {S : Set H} {x p : H}
   obtain ⟨hpS, hinner⟩ := Metric.mem_metricProjSet_iff_inner_le_norm_sq.mp hp
   refine ⟨hpS, 1 / 2, by norm_num, fun y hy ↦ ?_⟩
   linarith [hinner y hy]
+
+/-- Every proximal normal vector belongs to Federer's contingent normal cone
+`Metric.federerNormalCone`. -/
+theorem proximalNormalCone_subset_federerNormalCone (S : Set H) (x : H) :
+    proximalNormalCone S x ⊆ Metric.federerNormalCone S x := by
+  intro v hv
+  obtain ⟨t, ht, hmem⟩ := mem_proximalNormalCone_iff_exists_pos_metricProjSet.mp hv
+  have hfed := Metric.sub_mem_federerNormalCone_of_mem_metricProjSet hmem
+  rw [add_sub_cancel_left] at hfed
+  simp only [Metric.mem_federerNormalCone_iff] at hfed ⊢
+  intro w hw
+  have hle := hfed w hw
+  rw [real_inner_smul_left] at hle
+  exact nonpos_of_mul_nonpos_right hle ht
+
+/-- For any `x ∈ Metric.unpSet S`, the projection residual `x - Metric.nearestPointProj S x` lies
+in `proximalNormalCone S (Metric.nearestPointProj S x)`. -/
+theorem sub_nearestPointProj_mem_proximalNormalCone {S : Set H} {x : H}
+    (hx : x ∈ Metric.unpSet S) :
+    x - Metric.nearestPointProj S x ∈ proximalNormalCone S (Metric.nearestPointProj S x) :=
+  sub_mem_proximalNormalCone_of_mem_metricProjSet
+    (Metric.nearestPointProj_mem_metricProjSet_of_mem_unpSet hx)
 
 /-- Graph sequential closure of `VariationalAnalysis.innerLimitingNormalCone` in a real inner
 product space: if `a n → x`, `w n → v`, and `w n ∈ innerLimitingNormalCone S (a n)` for every `n`,
@@ -1035,5 +1132,213 @@ theorem IsUniformlyProxRegular.hypomonotone {S : Set H} {ρ : ℝ≥0∞}
   linarith
 
 end UniformlyProxRegular
+
+section TubeSets
+
+variable {V : Type*} [PseudoMetricSpace V]
+
+/-- Open `γ`-tubular neighborhood `{x | Metric.infDist x S < γ}` of a set `S`. -/
+@[expose]
+noncomputable def tubeSet (S : Set V) (γ : ℝ) : Set V :=
+  {x : V | Metric.infDist x S < γ}
+
+/-- Closed `γ`-tubular neighborhood `{x | Metric.infDist x S ≤ γ}` of a set `S`. -/
+@[expose]
+noncomputable def closedTubeSet (S : Set V) (γ : ℝ) : Set V :=
+  {x : V | Metric.infDist x S ≤ γ}
+
+/-- Membership characterization for `PaperLib.Optimization.tubeSet`. -/
+@[simp]
+theorem mem_tubeSet_iff {S : Set V} {γ : ℝ} {x : V} :
+    x ∈ tubeSet S γ ↔ Metric.infDist x S < γ :=
+  Iff.rfl
+
+/-- Membership characterization for `PaperLib.Optimization.closedTubeSet`. -/
+@[simp]
+theorem mem_closedTubeSet_iff {S : Set V} {γ : ℝ} {x : V} :
+    x ∈ closedTubeSet S γ ↔ Metric.infDist x S ≤ γ :=
+  Iff.rfl
+
+/-- Every open `γ`-tubular neighborhood is contained in the closed `γ`-tubular neighborhood. -/
+theorem tubeSet_subset_closedTubeSet (S : Set V) (γ : ℝ) :
+    tubeSet S γ ⊆ closedTubeSet S γ :=
+  fun _ hx ↦ mem_closedTubeSet_iff.mpr (le_of_lt (mem_tubeSet_iff.mp hx))
+
+/-- Monotonicity of `tubeSet S γ` in the tube radius `γ`. -/
+@[gcongr]
+theorem tubeSet_mono {S : Set V} {γ₁ γ₂ : ℝ} (h : γ₁ ≤ γ₂) :
+    tubeSet S γ₁ ⊆ tubeSet S γ₂ :=
+  fun _ hx ↦ mem_tubeSet_iff.mpr (lt_of_lt_of_le (mem_tubeSet_iff.mp hx) h)
+
+/-- Monotonicity of `closedTubeSet S γ` in the tube radius `γ`. -/
+@[gcongr]
+theorem closedTubeSet_mono {S : Set V} {γ₁ γ₂ : ℝ} (h : γ₁ ≤ γ₂) :
+    closedTubeSet S γ₁ ⊆ closedTubeSet S γ₂ :=
+  fun _ hx ↦ mem_closedTubeSet_iff.mpr (le_trans (mem_closedTubeSet_iff.mp hx) h)
+
+/-- Any set `S` is contained in its closed `γ`-tubular neighborhood for `0 ≤ γ`. -/
+theorem subset_closedTubeSet_of_nonneg {S : Set V} {γ : ℝ} (hγ : 0 ≤ γ) :
+    S ⊆ closedTubeSet S γ := by
+  intro x hx
+  rw [mem_closedTubeSet_iff, Metric.infDist_zero_of_mem hx]
+  exact hγ
+
+/-- Any set `S` is contained in its open `γ`-tubular neighborhood for `0 < γ`. -/
+theorem subset_tubeSet_of_pos {S : Set V} {γ : ℝ} (hγ : 0 < γ) :
+    S ⊆ tubeSet S γ := by
+  intro x hx
+  rw [mem_tubeSet_iff, Metric.infDist_zero_of_mem hx]
+  exact hγ
+
+end TubeSets
+
+section ProximallySmooth
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+
+/-- A closed nonempty set `S` in a real inner product space is `γ`-proximally smooth (`γ > 0`)
+if its extended Federer reach is at least `γ`
+(`ENNReal.ofReal γ ≤ Metric.federerReachEdist S`). -/
+@[expose]
+def IsProximallySmooth (S : Set H) (γ : ℝ) : Prop :=
+  0 < γ ∧ S.Nonempty ∧ IsClosed S ∧ ENNReal.ofReal γ ≤ Metric.federerReachEdist S
+
+/-- Definitional equality for `PaperLib.Optimization.IsProximallySmooth`. -/
+theorem isProximallySmooth_def (S : Set H) (γ : ℝ) :
+    IsProximallySmooth S γ =
+      (0 < γ ∧ S.Nonempty ∧ IsClosed S ∧ ENNReal.ofReal γ ≤ Metric.federerReachEdist S) :=
+  rfl
+
+/-- Logical characterization of `PaperLib.Optimization.IsProximallySmooth`. -/
+theorem isProximallySmooth_iff {S : Set H} {γ : ℝ} :
+    IsProximallySmooth S γ ↔
+      0 < γ ∧ S.Nonempty ∧ IsClosed S ∧ ENNReal.ofReal γ ≤ Metric.federerReachEdist S :=
+  Iff.rfl
+
+/-- Positivity of the radius `γ` for a `γ`-proximally smooth set. -/
+theorem IsProximallySmooth.pos {S : Set H} {γ : ℝ} (h : IsProximallySmooth S γ) : 0 < γ :=
+  h.1
+
+/-- Nonemptiness of a `γ`-proximally smooth set. -/
+theorem IsProximallySmooth.nonempty {S : Set H} {γ : ℝ} (h : IsProximallySmooth S γ) :
+    S.Nonempty :=
+  h.2.1
+
+/-- Closedness of a `γ`-proximally smooth set. -/
+theorem IsProximallySmooth.isClosed {S : Set H} {γ : ℝ} (h : IsProximallySmooth S γ) :
+    IsClosed S :=
+  h.2.2.1
+
+/-- Lower bound `ENNReal.ofReal γ ≤ Metric.federerReachEdist S` for a `γ`-proximally smooth
+set. -/
+theorem IsProximallySmooth.le_federerReachEdist {S : Set H} {γ : ℝ}
+    (h : IsProximallySmooth S γ) : ENNReal.ofReal γ ≤ Metric.federerReachEdist S :=
+  h.2.2.2
+
+/-- Downward monotonicity of proximal smoothness in the radius `γ`. -/
+theorem IsProximallySmooth.mono {S : Set H} {γ₁ γ₂ : ℝ} (h : IsProximallySmooth S γ₂)
+    (hγ₁ : 0 < γ₁) (hle : γ₁ ≤ γ₂) : IsProximallySmooth S γ₁ :=
+  ⟨hγ₁, h.nonempty, h.isClosed, (ENNReal.ofReal_le_ofReal hle).trans h.le_federerReachEdist⟩
+
+/-- Every nonempty closed convex set is `γ`-proximally smooth for any `γ > 0`. -/
+theorem IsProximallySmooth.of_convex {S : Set H} (hne : S.Nonempty) (hclosed : IsClosed S)
+    (hconv : Convex ℝ S) {γ : ℝ} (hγ : 0 < γ) : IsProximallySmooth S γ :=
+  ⟨hγ, hne, hclosed, (Metric.federerReachEdist_eq_top_of_convex hconv) ▸ le_top⟩
+
+/-- Every point in the open `γ`-tube of a `γ`-proximally smooth set admits a unique nearest
+point in `S`. -/
+theorem IsProximallySmooth.tubeSet_subset_unpSet [ProperSpace H] {S : Set H} {γ : ℝ}
+    (h : IsProximallySmooth S γ) : tubeSet S γ ⊆ Metric.unpSet S :=
+  Metric.infDist_lt_subset_unpSet_of_le_federerReachEdist h.nonempty h.isClosed
+    h.le_federerReachEdist
+
+/-- In a `2 * γ`-proximally smooth set `S`, the closed `γ`-tube lies inside
+`Metric.unpSet S`. -/
+theorem IsProximallySmooth.closedTubeSet_subset_unpSet [ProperSpace H] {S : Set H} {γ : ℝ}
+    (h : IsProximallySmooth S (2 * γ)) : closedTubeSet S γ ⊆ Metric.unpSet S := by
+  have hγ : 0 < γ := by linarith [h.pos]
+  intro x hx
+  rw [mem_closedTubeSet_iff] at hx
+  exact h.tubeSet_subset_unpSet (lt_of_le_of_lt hx (by linarith))
+
+/-- Every point `x` in the closed `γ`-tube of a `2 * γ`-proximally smooth set `S` projects onto
+`Metric.nearestPointProj S x ∈ S`. -/
+theorem IsProximallySmooth.nearestPointProj_mem_of_mem_closedTubeSet [ProperSpace H]
+    {S : Set H} {γ : ℝ} (h : IsProximallySmooth S (2 * γ)) {x : H}
+    (hx : x ∈ closedTubeSet S γ) : Metric.nearestPointProj S x ∈ S :=
+  Metric.nearestPointProj_mem_of_mem_unpSet (h.closedTubeSet_subset_unpSet hx)
+
+/-- Distance bound `‖x - Metric.nearestPointProj S x‖ ≤ γ` on `closedTubeSet S γ`. -/
+theorem IsProximallySmooth.norm_sub_nearestPointProj_le [ProperSpace H] {S : Set H} {γ : ℝ}
+    (h : IsProximallySmooth S (2 * γ)) {x : H} (hx : x ∈ closedTubeSet S γ) :
+    ‖x - Metric.nearestPointProj S x‖ ≤ γ := by
+  have hunp := h.closedTubeSet_subset_unpSet hx
+  rw [← dist_eq_norm, Metric.dist_nearestPointProj_of_mem_unpSet hunp]
+  exact hx
+
+/-- **Clarke–Stern–Wolenski normal inequality**: for a `2 * γ`-proximally smooth set `S` in a
+real inner product space, every `x ∈ S`, `v ∈ proximalNormalCone S x`, and `y ∈ S`
+satisfy `⟪v, y - x⟫_ℝ ≤ (‖v‖ / (4 * γ)) * ‖y - x‖ ^ 2`. -/
+theorem IsProximallySmooth.normal_ineq {S : Set H} {γ : ℝ} (h : IsProximallySmooth S (2 * γ))
+    {x v y : H} (hx : x ∈ S) (hv : v ∈ proximalNormalCone S x) (hy : y ∈ S) :
+    ⟪v, y - x⟫_ℝ ≤ (‖v‖ / (4 * γ)) * ‖y - x‖ ^ 2 := by
+  have hinner := (Metric.ofReal_le_federerReachEdist_iff_inner_le h.pos).mp
+    h.le_federerReachEdist x hx y hy v (proximalNormalCone_subset_federerNormalCone S x hv)
+  have hhalf :
+      ‖v‖ / (2 * γ) * ‖y - x‖ ^ 2 = 2 * ((‖v‖ / (4 * γ)) * ‖y - x‖ ^ 2) := by ring
+  linarith
+
+/-- Pointwise `2`-Lipschitz bound for `Metric.nearestPointProj S` on the half-radius closed
+tubular neighborhood `closedTubeSet S γ` of a `2 * γ`-proximally smooth set `S`. -/
+theorem IsProximallySmooth.norm_nearestPointProj_sub_le [ProperSpace H] {S : Set H} {γ : ℝ}
+    (h : IsProximallySmooth S (2 * γ)) {x y : H}
+    (hx : x ∈ closedTubeSet S γ) (hy : y ∈ closedTubeSet S γ) :
+    ‖Metric.nearestPointProj S x - Metric.nearestPointProj S y‖ ≤ 2 * ‖x - y‖ := by
+  have hγ : 0 < γ := by linarith [h.pos]
+  have hlip := Metric.norm_nearestPointProj_sub_le_of_le_federerReachEdist
+    h.nonempty h.isClosed h.pos h.le_federerReachEdist (by linarith : γ < 2 * γ) x hx y hy
+  have htwo : (2 * γ) / (2 * γ - γ) = 2 := by
+    rw [show 2 * γ - γ = γ by ring]
+    field_simp [hγ.ne']
+  rwa [htwo] at hlip
+
+/-- On the half-radius closed tubular neighborhood `closedTubeSet S γ` of a `2 * γ`-proximally
+smooth set `S`, the nearest-point projection `Metric.nearestPointProj S` is `2`-Lipschitz. -/
+theorem IsProximallySmooth.nearestPointProj_lipschitzOn [ProperSpace H] {S : Set H} {γ : ℝ}
+    (h : IsProximallySmooth S (2 * γ)) :
+    LipschitzOnWith 2 (Metric.nearestPointProj S) (closedTubeSet S γ) := by
+  refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
+  rw [NNReal.coe_ofNat, dist_eq_norm, dist_eq_norm]
+  exact h.norm_nearestPointProj_sub_le hx hy
+
+end ProximallySmooth
+
+section ProximallySmoothWitnesses
+
+/-- Non-vacuity on the non-convex unit sphere in `ℝ²`: `Metric.sphere 0 1` is `1`-proximally
+smooth (`2 * (1 / 2)`-proximally smooth), so its nearest-point projection is `2`-Lipschitz on
+`closedTubeSet (Metric.sphere 0 1) (1 / 2)`. -/
+example :
+    IsProximallySmooth (Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) (2 * (1 / 2 : ℝ)) ∧
+      LipschitzOnWith 2
+        (Metric.nearestPointProj (Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))
+        (closedTubeSet (Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) (1 / 2 : ℝ)) := by
+  let S : Set (EuclideanSpace ℝ (Fin 2)) := Metric.sphere 0 1
+  have hne : S.Nonempty := ⟨EuclideanSpace.single 0 1, by simp [S]⟩
+  have hreach : ENNReal.ofReal (2 * (1 / 2 : ℝ)) ≤ Metric.federerReachEdist S := by
+    rw [show (2 * (1 / 2 : ℝ)) = 1 by norm_num, Metric.federerReachEdist_sphere 0 zero_lt_one]
+  have hs : IsProximallySmooth S (2 * (1 / 2 : ℝ)) :=
+    ⟨by norm_num, hne, Metric.isClosed_sphere, hreach⟩
+  exact ⟨hs, hs.nearestPointProj_lipschitzOn⟩
+
+/-- Sharpness: the non-convex planar corner `Metric.planarCornerSet` has zero reach and is not
+`γ`-proximally smooth for any `γ > 0`. -/
+example {γ : ℝ} (hγ : 0 < γ) : ¬ IsProximallySmooth Metric.planarCornerSet γ := by
+  intro h
+  have hreach := h.le_federerReachEdist
+  rw [Metric.federerReachEdist_planarCornerSet] at hreach
+  exact not_lt_of_ge hreach (ENNReal.ofReal_pos.mpr hγ)
+
+end ProximallySmoothWitnesses
 
 end PaperLib.Optimization

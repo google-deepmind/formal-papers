@@ -11,7 +11,10 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Normed.Module.WeakSpace.EberleinSmulian
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Grothendieck's Weak-Compactness Theorem on $C(Z, \mathbb{R})$ and Pointwise Compacta
@@ -45,6 +48,12 @@ balls), and shrinking-tent positive and unbounded sharpness witnesses on `unitIn
   - D. Amir and J. Lindenstrauss, *The structure of weakly compact sets in Banach spaces*, Ann.
     of Math. (2) 88 (1968), 35–46.
   - A. V. Arhangel'skiĭ, *Topological Function Spaces*, Kluwer, 1992.
+
+## References
+
+* Oleksandr Maslyuchenko, Vadym Myronyk, Roman Ivasiuk, *Compact subspaces of the space of
+  separately continuous functions with the cross-uniform topology*, arXiv:2406.05705 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -159,21 +168,21 @@ theorem isCompact_toWeakSpace_of_isCompact_pointwiseContinuousMap
   -- `K_Q` embeds into `↥D → ℝ`, hence is second-countable and sequentially compact.
   have hKQ_seq : SeqCompactSpace ↥K_Q := by
     have hKQ_space : CompactSpace ↥K_Q := isCompact_iff_compactSpace.mp hKQ_cpt
-    let resD : ↥K_Q → (↥D → ℝ) := fun h d ↦ h.1 d.1
+    let resD : ↥K_Q → (↥D → ℝ) := fun h d ↦ h.val d.val
     have hres_cont : Continuous resD :=
-      continuous_pi fun d ↦ (PointwiseContinuousMap.continuous_eval_const d.1).comp
-        continuous_subtype_val
+      continuous_pi fun d ↦ (PointwiseContinuousMap.continuous_eval_const d.val).comp
+        continuous_subtypeVal
     have hres_inj : Function.Injective resD := by
       intro h₁ h₂ heq
-      exact Subtype.ext (DFunLike.coe_injective (Continuous.ext_on hDd h₁.1.continuous
-        h₂.1.continuous fun d hd ↦ congrFun heq ⟨d, hd⟩))
+      exact Subtype.ext (DFunLike.coe_injective (Continuous.ext_on hDd h₁.val.continuous
+        h₂.val.continuous fun d hd ↦ congrFun heq ⟨d, hd⟩))
     have hD_count : Countable ↥D := Set.Countable.to_subtype hDc
     have hKQ_sc : SecondCountableTopology ↥K_Q :=
       (hres_cont.isClosedEmbedding hres_inj).isEmbedding.secondCountableTopology
     infer_instance
   let fQ : ℕ → PointwiseContinuousMap ↥Q ℝ := fun n ↦
     PointwiseContinuousMap.ofContinuousMap
-      ⟨fun q : ↥Q ↦ q.1 n, (continuous_apply n).comp continuous_subtype_val⟩
+      ⟨fun q : ↥Q ↦ q.val n, (continuous_apply n).comp continuous_subtypeVal⟩
   have hfQ_mem (n : ℕ) : fQ n ∈ K_Q := by
     change Φ (fQ n) ∈ PointwiseContinuousMap.ofContinuousMap '' K
     have hΦ_eq : Φ (fQ n) = PointwiseContinuousMap.ofContinuousMap (f n) := by
@@ -184,7 +193,7 @@ theorem isCompact_toWeakSpace_of_isCompact_pointwiseContinuousMap
   obtain ⟨⟨h, hhKQ⟩, σ, hσ, hlim_sub⟩ :=
     SeqCompactSpace.tendsto_subseq (fun n ↦ (⟨fQ n, hfQ_mem n⟩ : ↥K_Q))
   have hlim : Tendsto (fun n ↦ fQ (σ n)) atTop (𝓝 h) :=
-    continuous_subtype_val.continuousAt.tendsto.comp hlim_sub
+    continuous_subtypeVal.continuousAt.tendsto.comp hlim_sub
   obtain ⟨g, hgK, hg_eq⟩ := hhKQ
   have h_ptwise (z : Z) : Tendsto (fun n ↦ f (σ n) z) atTop (𝓝 (g z)) := by
     have hlim_z := PointwiseContinuousMap.tendsto_iff_forall_eval.mp hlim (γ z)
@@ -207,7 +216,7 @@ private lemma continuous_toPointwiseContinuousMap
     Continuous (fun w : WeakSpace ℝ C(Z, ℝ) ↦
       PointwiseContinuousMap.ofContinuousMap ((toWeakSpace ℝ C(Z, ℝ)).symm w)) :=
   PointwiseContinuousMap.continuous_iff_forall_eval.mpr fun z ↦
-    WeakBilin.eval_continuous (topDualPairing ℝ C(Z, ℝ)).flip (ContinuousMap.evalCLM ℝ z)
+    LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ C(Z, ℝ)) (ContinuousMap.evalCLM ℝ z)
 
 /-- **Grothendieck's weak-compactness characterization on `C(Z, ℝ)`**: on a compact Hausdorff
 space `Z`, a subset `K ⊆ C(Z, ℝ)` is weakly compact if and only if it is norm-bounded and compact
@@ -243,19 +252,17 @@ def weakSpaceHomeomorphPointwiseContinuousMap
     isCompact_iff_compactSpace.mp hK_weak
   let e : ↥(toWeakSpace ℝ C(Z, ℝ) '' K) ≃ ↥(PointwiseContinuousMap.ofContinuousMap '' K) :=
     { toFun := fun w ↦
-        ⟨PointwiseContinuousMap.ofContinuousMap ((toWeakSpace ℝ C(Z, ℝ)).symm w.1), by
-          obtain ⟨f, hf, hfw⟩ := w.2
+        ⟨PointwiseContinuousMap.ofContinuousMap ((toWeakSpace ℝ C(Z, ℝ)).symm w.val), by
+          obtain ⟨f, hf, hfw⟩ := w.property
           exact ⟨f, hf, by rw [← hfw, LinearEquiv.symm_apply_apply]⟩⟩
-      invFun := fun g ↦ ⟨toWeakSpace ℝ C(Z, ℝ) g.1.toContinuousMap, by
-        obtain ⟨f, hf, hfg⟩ := g.2
+      invFun := fun g ↦ ⟨toWeakSpace ℝ C(Z, ℝ) g.val.toContinuousMap, by
+        obtain ⟨f, hf, hfg⟩ := g.property
         refine ⟨f, hf, ?_⟩
         rw [← hfg, PointwiseContinuousMap.toContinuousMap_ofContinuousMap]⟩
       left_inv := fun w ↦ Subtype.ext (by simp)
       right_inv := fun g ↦ Subtype.ext (by simp) }
   let he_cont : Continuous e :=
-    (PointwiseContinuousMap.continuous_iff_forall_eval.mpr fun z ↦
-      (WeakBilin.eval_continuous (topDualPairing ℝ C(Z, ℝ)).flip
-        (ContinuousMap.evalCLM ℝ z)).comp continuous_subtype_val).subtype_mk _
+    (continuous_toPointwiseContinuousMap.comp continuous_subtypeVal).subtype_mk _
   @Equiv.toHomeomorphOfContinuousClosed _ _ _ _ e he_cont
     (@Continuous.isClosedMap _ _ _ _ hWeakSpace inferInstance e he_cont)
 
@@ -268,7 +275,7 @@ theorem weakSpaceHomeomorphPointwiseContinuousMap_apply
     (w : ↥(toWeakSpace ℝ C(Z, ℝ) '' K)) :
     (weakSpaceHomeomorphPointwiseContinuousMap hK_bd hK_cpt w :
         PointwiseContinuousMap Z ℝ) =
-      PointwiseContinuousMap.ofContinuousMap ((toWeakSpace ℝ C(Z, ℝ)).symm w.1) := by
+      PointwiseContinuousMap.ofContinuousMap ((toWeakSpace ℝ C(Z, ℝ)).symm w.val) := by
   rfl
 
 /-- Inverse evaluation of `ContinuousMap.weakSpaceHomeomorphPointwiseContinuousMap`. -/
@@ -280,7 +287,7 @@ theorem weakSpaceHomeomorphPointwiseContinuousMap_symm_apply
     (g : ↥(PointwiseContinuousMap.ofContinuousMap '' K)) :
     ((weakSpaceHomeomorphPointwiseContinuousMap hK_bd hK_cpt).symm g :
         WeakSpace ℝ C(Z, ℝ)) =
-      toWeakSpace ℝ C(Z, ℝ) g.1.toContinuousMap := by
+      toWeakSpace ℝ C(Z, ℝ) g.val.toContinuousMap := by
   rfl
 
 end GrothendieckTheorem
@@ -328,20 +335,21 @@ theorem exists_banach_isEmbedding_of_isCompact
     rw [himg_eq]
     exact hK.image hΦ_cont
   let φ₀ : ↥K → ↥(ofContinuousMap '' K_C) := fun f ↦
-    ⟨ofContinuousMap (arctanContinuousMap f.1), mem_image_of_mem _ (mem_image_of_mem _ f.2)⟩
+    ⟨ofContinuousMap (arctanContinuousMap f.val), mem_image_of_mem _
+        (mem_image_of_mem _ f.property)⟩
   have hφ₀_bij : Function.Bijective φ₀ := by
     refine ⟨fun f₁ f₂ heq ↦ Subtype.ext (hΦ_inj (congrArg Subtype.val heq)), fun ⟨g, hg⟩ ↦ ?_⟩
     obtain ⟨f, ⟨k, hk, rfl⟩, rfl⟩ := hg
     exact ⟨⟨k, hk⟩, rfl⟩
   let eqv₁ : ↥K ≃ ↥(ofContinuousMap '' K_C) := Equiv.ofBijective φ₀ hφ₀_bij
   have heqv₁_cont : Continuous eqv₁ :=
-    (hΦ_cont.comp continuous_subtype_val).subtype_mk _
+    (hΦ_cont.comp continuous_subtypeVal).subtype_mk _
   let e₁ : ↥K ≃ₜ ↥(ofContinuousMap '' K_C) :=
     @Equiv.toHomeomorphOfContinuousClosed _ _ _ _ eqv₁ heqv₁_cont
       (@Continuous.isClosedMap _ _ _ _ hK_space inferInstance eqv₁ heqv₁_cont)
   let e₂ := (ContinuousMap.weakSpaceHomeomorphPointwiseContinuousMap
     hK_C_bd hK_C_cpt).symm
-  let φ : ↥K → WeakSpace ℝ C(Z, ℝ) := fun f ↦ (e₂ (e₁ f)).1
+  let φ : ↥K → WeakSpace ℝ C(Z, ℝ) := fun f ↦ (e₂ (e₁ f)).val
   have hφ_emb : IsEmbedding φ :=
     IsEmbedding.subtypeVal.comp (e₂.isEmbedding.comp e₁.isEmbedding)
   have hφ_range : Set.range φ = toWeakSpace ℝ C(Z, ℝ) '' K_C := by
@@ -374,7 +382,7 @@ theorem exists_banach_isEmbedding_of_compactSpace
   let Θ : PointwiseContinuousMap Z ℝ → PointwiseContinuousMap (StoneCech Z) ℝ := fun f ↦
     ofContinuousMap
       ⟨fun w ↦ (stoneCechExtend (β := ↥I_bd) (liftI f).continuous w : ℝ),
-        continuous_subtype_val.comp
+        continuous_subtypeVal.comp
           (continuous_stoneCechExtend (β := ↥I_bd) (liftI f).continuous)⟩
   have hΘ_unit (f : PointwiseContinuousMap Z ℝ) (z : Z) :
       Θ f (stoneCechUnit z) = Real.arctan (f z) := by
@@ -395,13 +403,13 @@ theorem exists_banach_isEmbedding_of_compactSpace
     rw [hΘ_unit f₁ z, hΘ_unit f₂ z] at hz
     exact hz
   have hK_space : CompactSpace ↥K := isCompact_iff_compactSpace.mp hK
-  let Θ₀ : ↥K → ↥(Θ '' K) := fun f ↦ ⟨Θ f.1, mem_image_of_mem Θ f.2⟩
+  let Θ₀ : ↥K → ↥(Θ '' K) := fun f ↦ ⟨Θ f.val, mem_image_of_mem Θ f.property⟩
   have hΘ₀_bij : Function.Bijective Θ₀ :=
     ⟨fun _ _ h ↦ Subtype.ext (hΘ_inj (congrArg Subtype.val h)),
       fun ⟨_, ⟨f, hf, rfl⟩⟩ ↦ ⟨⟨f, hf⟩, rfl⟩⟩
   let eqv : ↥K ≃ ↥(Θ '' K) := Equiv.ofBijective Θ₀ hΘ₀_bij
   have heqv_cont : Continuous eqv :=
-    (hΘ_cont.comp continuous_subtype_val).subtype_mk _
+    (hΘ_cont.comp continuous_subtypeVal).subtype_mk _
   let e : ↥K ≃ₜ ↥(Θ '' K) :=
     @Equiv.toHomeomorphOfContinuousClosed _ _ _ _ eqv heqv_cont
       (@Continuous.isClosedMap _ _ _ _ hK_space inferInstance eqv heqv_cont)
@@ -431,11 +439,11 @@ theorem exists_compact_pointwiseContinuousMap_isEmbedding_of_isCompact
     isCompact_iff_compactSpace.mp (WeakDual.isCompact_closedBall (0 : StrongDual ℝ E) 1)
   let evalBall : WeakSpace ℝ E → PointwiseContinuousMap ↥T ℝ := fun x ↦
     PointwiseContinuousMap.ofContinuousMap
-      ⟨fun f : ↥T ↦ f.1 ((toWeakSpace ℝ E).symm x),
-        (WeakDual.eval_continuous _).comp continuous_subtype_val⟩
+      ⟨fun f : ↥T ↦ f.val ((toWeakSpace ℝ E).symm x),
+        WeakDual.continuous_eval continuous_subtypeVal _⟩
   have hev_cont : Continuous evalBall :=
     PointwiseContinuousMap.continuous_iff_forall_eval.mpr fun f ↦
-      WeakBilin.eval_continuous (topDualPairing ℝ E).flip (WeakDual.toStrongDual f.1)
+      LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) (WeakDual.toStrongDual f.val)
   have hev_inj : Function.Injective evalBall := by
     intro x₁ x₂ heq
     by_contra hne
@@ -478,9 +486,9 @@ theorem exists_compact_pointwiseContinuousMap_isEmbedding_of_isCompact
       change c * (c⁻¹ * g ((toWeakSpace ℝ E).symm x)) = g ((toWeakSpace ℝ E).symm x)
       rw [← mul_assoc, mul_inv_cancel₀ hc_pos.ne', one_mul]
     simpa only [h_eq] using hmul
-  refine ⟨↥T, inferInstance, hTcpt, inferInstance, fun x ↦ evalBall x.1,
+  refine ⟨↥T, inferInstance, hTcpt, inferInstance, fun x ↦ evalBall x.val,
     hev_emb.comp IsEmbedding.subtypeVal, ?_⟩
-  have hrange : (Set.range fun x : ↥K ↦ evalBall x.1) = evalBall '' K := by
+  have hrange : (Set.range fun x : ↥K ↦ evalBall x.val) = evalBall '' K := by
     ext y
     simp
   rw [hrange]
@@ -497,7 +505,7 @@ section Witnesses
 private def unitTent (n : ℕ) : C(unitInterval, ℝ) where
   toFun x := max 0 (1 - |((n : ℝ) + 2) * (x : ℝ) - 1|)
   continuous_toFun := continuous_const.max <| continuous_const.sub <|
-    ((continuous_const.mul continuous_subtype_val).sub continuous_const).abs
+    ((continuous_const.mul continuous_subtypeVal).sub continuous_const).abs
 
 private lemma unitTent_nonneg (n : ℕ) (x : unitInterval) : 0 ≤ unitTent n x :=
   le_max_left 0 _

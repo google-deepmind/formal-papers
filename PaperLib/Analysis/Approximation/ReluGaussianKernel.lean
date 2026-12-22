@@ -44,6 +44,12 @@ coefficients `Real.reluKernelCoeff`, together with the Gaussian inner-product Re
   `ProbabilityTheory.dotProduct_eq_zero_of_reluGaussianKernel_mulVec_eq_zero`,
   `ProbabilityTheory.reluGaussianKernel_fin_two_collinear`,
   `ProbabilityTheory.reluGaussianKernel_fin_two_orth`.
+
+## References
+
+* Mohammad Hossein Amani, Simone Bombari, Marco Mondelli, Rattana Pukdee, Stefano Rini, *Sharp
+  asymptotics on the compression of two-layer neural networks*, arXiv:2205.08199 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -417,7 +423,7 @@ theorem hasSum_reluArcKernel_Icc {α : ℝ} (hα : α ∈ Set.Icc (-1) 1) :
     summable_reluKernelCoeff.of_norm_bounded fun k ↦ hbd k hx
   have hcont_tsum : Continuous (fun x : Set.Icc (-1 : ℝ) 1 ↦
       ∑' k : ℕ, reluKernelCoeff (k + 1) * (x : ℝ) ^ (2 * (k + 1))) :=
-    continuous_tsum (fun k ↦ by fun_prop) summable_reluKernelCoeff fun k x ↦ hbd k x.2
+    continuous_tsum (fun k ↦ by fun_prop) summable_reluKernelCoeff fun k x ↦ hbd k x.property
   have h_one : ∑' k : ℕ, reluKernelCoeff (k + 1) * (1 : ℝ) ^ (2 * (k + 1)) =
       reluArcKernel 1 - (1 / (2 * Real.pi) + (1 / 4) * 1) := by
     let r : ℕ → Set.Icc (-1 : ℝ) 1 := fun n ↦
@@ -563,7 +569,7 @@ private lemma integral_relu_fin_two_stdGaussian (β : ℝ) (hβ₁ : -(Real.pi /
     have hm : ∀ i : Fin 2, Measurable (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
         (u : EuclideanSpace ℝ (Fin 2)) i) := fun i ↦
       (PiLp.continuous_apply 2 (fun _ : Fin 2 ↦ ℝ) i).measurable.comp
-        continuous_subtype_val.measurable
+        continuous_subtypeVal.measurable
     exact (Real.continuous_relu.measurable.comp (hm 0)).mul
       (Real.continuous_relu.measurable.comp
         (((hm 0).const_mul (Real.sin β)).add ((hm 1).const_mul (Real.cos β))))
@@ -807,8 +813,8 @@ theorem posSemidef_reluGaussianKernel_matrix {ι : Type*} (v : ι → E) :
   · ext i j; simp [Matrix.conjTranspose_apply, reluGaussianKernel_comm]
   · classical
     let S := k.support
-    let G : Matrix S S ℝ := Matrix.of fun i j ↦ reluGaussianKernel (v i.1) (v j.1)
-    let c : S → ℝ := fun i ↦ k i.1
+    let G : Matrix S S ℝ := Matrix.of fun i j ↦ reluGaussianKernel (v i.val) (v j.val)
+    let c : S → ℝ := fun i ↦ k i.val
     have hsum : (k.sum fun i xi ↦ k.sum fun j xj ↦ star xi *
         (Matrix.of fun a b ↦ reluGaussianKernel (v a) (v b)) i j * xj) = c ⬝ᵥ (G *ᵥ c) := by
       simp only [Finsupp.sum, dotProduct, Matrix.mulVec, Matrix.of_apply, G, c, star_trivial,

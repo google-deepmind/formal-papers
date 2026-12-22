@@ -43,6 +43,11 @@ the second kind on Banach spaces:
   `MeasureTheory.volterraNeumannSolution_const_smul_id_const`,
   `MeasureTheory.exists_isVolterraSecondKindSolutionOn_const_smul_id`,
   `MeasureTheory.exists_not_isVolterraSecondKindSolutionOn_const_smul_id`.
+
+## References
+
+* Monica Conti, Lorenzo Liverani, Vittorino Pata, *On the Moore-Gibson-Thompson equation with
+  memory with nonconvex kernels*, arXiv:2106.12391 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

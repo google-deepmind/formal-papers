@@ -38,6 +38,11 @@ inner product with Cauchy–Schwarz.
 * `Quaternion.quatL2Inner`, `Quaternion.norm_integral_star_mul_sq_le`,
   `Quaternion.norm_quatL2Inner_sq_le`, `Quaternion.twoSidedQFT_gaussian`,
   `Quaternion.exists_exp_mul_exp_ne_mul_mul`: `L²` inner product, Cauchy–Schwarz, and witnesses.
+
+## References
+
+* Youssef El Haoui, Said Fahlaoui, *The uncertainty principle for the two-sided quaternion
+  Fourier transform*, arXiv:1710.01131 (2017) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -751,7 +756,8 @@ theorem eLpNorm_twoSidedQFT_two_eq (hf₁ : Integrable f volume) (hf₂ : MemLp 
 /-- The two-sided QFT of a function in `L¹ ∩ L²` lies in `L²`. -/
 theorem memLp_twoSidedQFT_two (hf₁ : Integrable f volume) (hf₂ : MemLp f 2 volume) :
     MemLp (twoSidedQFT f) 2 volume :=
-  memLp_iff.2 ((eLpNorm_twoSidedQFT_two_eq hf₁ hf₂).trans_lt hf₂.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2
+    ((eLpNorm_twoSidedQFT_two_eq hf₁ hf₂).trans_lt hf₂.eLpNorm_lt_top)
 
 /-- **Plancherel's theorem on `L¹ ∩ L²` (integral form)**:
 `∫ ω, ‖twoSidedQFT f ω‖ ^ 2 = ∫ x, ‖f x‖ ^ 2`. -/
@@ -845,19 +851,12 @@ private lemma fourier_fourierInv_postcomp (S : ℍ →L[ℝ] ℂ)
 the quaternionic Schwartz space `𝓢(EuclideanSpace ℝ (Fin 2), ℍ)`. -/
 noncomputable def twoSidedQFTSchwartz :
     𝓢(EuclideanSpace ℝ (Fin 2), ℍ) ≃L[ℝ] 𝓢(EuclideanSpace ℝ (Fin 2), ℍ) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (mkSchwartzQFTCLM (FourierTransform.fourierCLM ℂ 𝓢(EuclideanSpace ℝ (Fin 2), ℂ)))
     (mkSchwartzQFTCLM (FourierTransform.fourierInvCLM ℂ 𝓢(EuclideanSpace ℝ (Fin 2), ℂ)))
-    (fun f ↦ by
-      ext1 x
-      have hF : ⇑(mkSchwartzQFTCLM (FourierTransform.fourierCLM ℂ _) f) = twoSidedQFT f :=
-        funext (twoSidedQFTSchwartzCLM_apply f)
-      rw [twoSidedQFTInvSchwartzCLM_apply, hF]
-      exact twoSidedQFTInv_twoSidedQFT_of_continuous f.continuous (f.integrable (μ := volume))
-        (hF ▸ (mkSchwartzQFTCLM (FourierTransform.fourierCLM ℂ _) f).integrable
-          (μ := volume)) x)
-    (fun g ↦ by
+    (ContinuousLinearMap.ext fun g ↦ by
       ext1 ω
+      dsimp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
       have hG : ⇑(mkSchwartzQFTCLM (FourierTransform.fourierInvCLM ℂ _) g) = twoSidedQFTInv g :=
         funext (twoSidedQFTInvSchwartzCLM_apply g)
       rw [twoSidedQFTSchwartzCLM_apply, hG]
@@ -874,6 +873,15 @@ noncomputable def twoSidedQFTSchwartz :
             𝓕⁻ (fun u ↦ splitMinusCLM (g u)) from
               funext fun x ↦ splitMinusCLM_twoSidedQFTInv hg x]
         exact fourier_fourierInv_postcomp splitMinusCLM g ω)
+    (ContinuousLinearMap.ext fun f ↦ by
+      ext1 x
+      dsimp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
+      have hF : ⇑(mkSchwartzQFTCLM (FourierTransform.fourierCLM ℂ _) f) = twoSidedQFT f :=
+        funext (twoSidedQFTSchwartzCLM_apply f)
+      rw [twoSidedQFTInvSchwartzCLM_apply, hF]
+      exact twoSidedQFTInv_twoSidedQFT_of_continuous f.continuous (f.integrable (μ := volume))
+        (hF ▸ (mkSchwartzQFTCLM (FourierTransform.fourierCLM ℂ _) f).integrable
+          (μ := volume)) x)
 
 @[simp] theorem twoSidedQFTSchwartz_apply (f : 𝓢(EuclideanSpace ℝ (Fin 2), ℍ))
     (ω : EuclideanSpace ℝ (Fin 2)) : twoSidedQFTSchwartz f ω = twoSidedQFT f ω :=

@@ -6,7 +6,9 @@ public import Mathlib.Analysis.Matrix.Normed
 
 import Mathlib.Probability.Moments.Basic
 import TauCeti.Analysis.InnerProductSpace.SingularValues
-import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.ChiSquared.Basic
@@ -46,6 +48,12 @@ building on `PaperLib.NumericalAnalysis.LinearAlgebra.WeightedExpBound` and
   `Matrix.measureReal_frobeniusNorm_mul_gaussian_lt_le_of_hasLaw`,
   `Matrix.measureReal_frobeniusNorm_mul_gaussian_two_sided_ge`,
   `Matrix.measureReal_frobeniusNorm_mul_gaussian_two_sided_ge_of_hasLaw`.
+
+## References
+
+* Noah Amsel, Pratyush Avi, Tyler Chen, Feyza Duman Keles, Chinmay Hegde, et al., *Query
+  Efficient Structured Matrix Learning*, arXiv:2507.19290 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

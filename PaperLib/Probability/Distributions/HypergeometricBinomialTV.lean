@@ -53,6 +53,8 @@ distribution `ProbabilityTheory.binomial k p` with matching success probability 
   Statistica Sinica **6** (1996), 703–714.
 - W. Hoeffding, *Probability inequalities for sums of bounded random variables*, Journal of the
   American Statistical Association **58** (1963), 13–30, doi:10.1080/01621459.1963.10500830.
+* Vedat Levi Alev, Uriya A. First, *Hypergraph Samplers: Typical and Worst Case Behavior*,
+  arXiv:2601.20039 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -413,8 +415,8 @@ private lemma binomial_tail_ineq_left {k j : ℕ} (hjk : j < k) (p : unitInterva
     Finset.sum_le_sum_of_subset_of_nonneg
       (fun r hr ↦ by simp only [Finset.mem_Ico, Finset.mem_Icc] at hr ⊢; omega)
       (fun _ _ _ ↦ measureReal_nonneg)
-  have hp_nn : 0 ≤ (p : ℝ) := p.2.1
-  have hq_nn : 0 ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.2.2
+  have hp_nn : 0 ≤ (p : ℝ) := p.property.1
+  have hq_nn : 0 ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.property.2
   have hkj_nn : 0 ≤ (k : ℝ) - (j : ℝ) := sub_nonneg.mpr (Nat.cast_le.mpr (le_of_lt hjk))
   calc
     (1 - (p : ℝ)) * (j : ℝ) * ∑ r ∈ Finset.Icc (j + 1) k, b r
@@ -448,8 +450,8 @@ private lemma binomial_tail_ineq_right {k j : ℕ} (hjk : j < k) (p : unitInterv
     linarith
   have hdrop0 : ∑ r ∈ Finset.range j, b (r + 1) ≤ ∑ r ∈ Finset.range (j + 1), b r := by
     rw [Finset.sum_range_succ']; linarith [show 0 ≤ b 0 from measureReal_nonneg]
-  have hp_nn : 0 ≤ (p : ℝ) := p.2.1
-  have hq_nn : 0 ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.2.2
+  have hp_nn : 0 ≤ (p : ℝ) := p.property.1
+  have hq_nn : 0 ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.property.2
   calc
     (p : ℝ) * ((k : ℝ) - (j : ℝ)) * ∑ r ∈ Finset.range j, b r
         = ∑ r ∈ Finset.range j, (p : ℝ) * ((k : ℝ) - (j : ℝ)) * b r := Finset.mul_sum ..
@@ -497,7 +499,7 @@ private lemma binomial_stein_coeff_bound {k j : ℕ} (hj1 : 1 ≤ j) (hjk : j < 
       linear_combination ((p : ℝ) ^ r * (p : ℝ) * (1 - (p : ℝ)) ^ (k - r)) * hchoose
     have hr1_le : ((r + 1 : ℕ) : ℝ) ≤ (j : ℝ) :=
       Nat.cast_le.mpr (Nat.succ_le_of_lt (Finset.mem_range.mp hr))
-    have hpb_nn : 0 ≤ (p : ℝ) * b r := mul_nonneg p.2.1 measureReal_nonneg
+    have hpb_nn : 0 ≤ (p : ℝ) * b r := mul_nonneg p.property.1 measureReal_nonneg
     have hb'_nn : 0 ≤ b' (r + 1) := measureReal_nonneg
     have hstep : (k : ℝ) * (p : ℝ) * b r ≤ b' (r + 1) * (j : ℝ) := by
       calc
@@ -860,17 +862,17 @@ theorem hasSubgaussianMGF_binomial (k : ℕ) (p : unitInterval) :
       refine h1_mgf.trans_eq ?_
       congr 1; norm_num
     have hbase_nn : 0 ≤ Real.exp (-(t * (p : ℝ))) * (1 - (p : ℝ) + (p : ℝ) * Real.exp t) := by
-      have hq : 0 ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.2.2
-      have hp_nn : 0 ≤ (p : ℝ) := p.2.1
+      have hq : 0 ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.property.2
+      have hp_nn : 0 ≤ (p : ℝ) := p.property.1
       positivity
     rw [mgf_sub_const_eq, TauCeti.Probability.mgf_id_map_cast_binomial]
     calc
       Real.exp (-(t * ((k : ℝ) * (p : ℝ)))) * (1 - (p : ℝ) + (p : ℝ) * Real.exp t) ^ k
           = (Real.exp (-(t * (p : ℝ))) * (1 - (p : ℝ) + (p : ℝ) * Real.exp t)) ^ k := by
-            rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+            rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; ring
       _ ≤ (Real.exp ((1 / 4 : ℝ) * t ^ 2 / 2)) ^ k := pow_le_pow_left₀ hbase_nn hbase_le k
       _ = Real.exp ((((k : ℝ≥0) / 4 : ℝ≥0) : ℝ) * t ^ 2 / 2) := by
-            rw [← Real.exp_nat_mul]; congr 1
+            rw [← Real.exp_natCast_mul]; congr 1
             simp only [NNReal.coe_div, NNReal.coe_natCast, NNReal.coe_ofNat]; ring
 
 /-- **Two-sided additive Hoeffding bound for the binomial distribution (non-strict event)**: for all
@@ -998,7 +1000,7 @@ private lemma mgf_hypergeometricMeasure_le_binomial_of_nonneg {n m k : ℕ}
     intro j hj
     have hjk : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
     have hpow : Real.exp (t * (j : ℝ)) = (u + 1) ^ j := by
-      dsimp only [u]; rw [sub_add_cancel, ← Real.exp_nat_mul, mul_comm]
+      dsimp only [u]; rw [sub_add_cancel, ← Real.exp_natCast_mul, mul_comm]
     rw [hpow, add_pow]
     have hsub : Finset.range (j + 1) ⊆ Finset.range (k + 1) :=
       Finset.range_mono (Nat.succ_le_succ hjk)
@@ -1094,7 +1096,7 @@ theorem mgf_id_map_cast_hypergeometricMeasure_le_binomial {n m k : ℕ}
             mul_le_mul_of_nonneg_left hpos (Real.exp_nonneg _)
       _ = (1 - (p : ℝ) + (p : ℝ) * Real.exp t) ^ k := by
             rw [show Real.exp (t * (k : ℝ)) = (Real.exp t) ^ k by
-              rw [← Real.exp_nat_mul, mul_comm], ← mul_pow]
+              rw [← Real.exp_natCast_mul, mul_comm], ← mul_pow]
             congr 1
             change Real.exp t * (1 - (1 - (p : ℝ)) + (1 - (p : ℝ)) * Real.exp (-t)) = _
             have hmul : Real.exp t * Real.exp (-t) = 1 := by

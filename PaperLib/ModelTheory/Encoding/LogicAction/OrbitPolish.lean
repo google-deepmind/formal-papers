@@ -54,6 +54,12 @@ first-order structure and that of its $R$-ultrahomogeneous orbit-completion expa
   `PaperLib.FirstOrder.Language.StructureSpace.orbitReductIsoClassMeasurableEquiv`,
   `StructureSpace.smulInvariantMeasure_map_orbitReductIsoClassMeasurableEquiv`,
   `PaperLib.FirstOrder.Language.unarySuccSpace_orbitCompletion_polish_and_measurableEquiv`
+
+## References
+
+* Clinton Conley, Colin Jahel, Aristotelis Panagiotopoulos, *Quasi-invariant measures
+  concentrating on countable structures*, arXiv:2408.07454 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -161,12 +167,12 @@ private noncomputable def fgEquivOfSameQFType {L : Language.{u, v}} {M N : Type*
       hqf φ (BoundedFormula.IsAtomic.rel R _).isQF
   let A := Substructure.closure L (Set.range x)
   let B := Substructure.closure L (Set.range u)
-  let tA : A → L.Term (Fin n) := fun a ↦ (exists_term_realize_of_mem_closure x a.2).choose
-  have htA (a : A) : (tA a).realize x = a.1 :=
-    (exists_term_realize_of_mem_closure x a.2).choose_spec
-  let tB : B → L.Term (Fin n) := fun b ↦ (exists_term_realize_of_mem_closure u b.2).choose
-  have htB (b : B) : (tB b).realize u = b.1 :=
-    (exists_term_realize_of_mem_closure u b.2).choose_spec
+  let tA : A → L.Term (Fin n) := fun a ↦ (exists_term_realize_of_mem_closure x a.property).choose
+  have htA (a : A) : (tA a).realize x = a.val :=
+    (exists_term_realize_of_mem_closure x a.property).choose_spec
+  let tB : B → L.Term (Fin n) := fun b ↦ (exists_term_realize_of_mem_closure u b.property).choose
+  have htB (b : B) : (tB b).realize u = b.val :=
+    (exists_term_realize_of_mem_closure u b.property).choose_spec
   let toFun : A → B := fun a ↦ ⟨(tA a).realize u, term_realize_mem_closure u (tA a)⟩
   let invFun : B → A := fun b ↦ ⟨(tB b).realize x, term_realize_mem_closure x (tB b)⟩
   refine ⟨{ dom := A, cod := B, toEquiv := ?_ }, Substructure.fg_closure (Set.finite_range x)⟩
@@ -184,16 +190,16 @@ private noncomputable def fgEquivOfSameQFType {L : Language.{u, v}} {M N : Type*
         exact (hterm_eq (tA ⟨t.realize x, term_realize_mem_closure x t⟩) t).mp
           (htA ⟨t.realize x, term_realize_mem_closure x t⟩)
       map_rel' := fun {k} R xs ↦ by
-        have hxs_x : (fun j ↦ (tA (xs j)).realize x) = (fun j ↦ (xs j).1) :=
+        have hxs_x : (fun j ↦ (tA (xs j)).realize x) = (fun j ↦ (xs j).val) :=
           funext fun j ↦ htA (xs j)
         change Structure.RelMap R (fun j ↦ (tA (xs j)).realize u) ↔
-          Structure.RelMap R (fun j ↦ (xs j).1)
+          Structure.RelMap R (fun j ↦ (xs j).val)
         rw [← hxs_x]; exact (hterm_rel R (fun j ↦ tA (xs j))).symm }
 
 private theorem fgEquivOfSameQFType_apply_var {L : Language.{u, v}} {M N : Type*}
     [L.Structure M] [L.Structure N] {n : ℕ} (x : Fin n → M) (u : Fin n → N)
     (hqf : ∀ φ : L.Formula (Fin n), φ.IsQF → (φ.Realize x ↔ φ.Realize u)) (i : Fin n) :
-    ((fgEquivOfSameQFType x u hqf).1.toEquiv
+    ((fgEquivOfSameQFType x u hqf).val.toEquiv
       ⟨x i, Substructure.subset_closure ⟨i, rfl⟩⟩ : N) = u i := by
   dsimp [fgEquivOfSameQFType]
   let hm : x i ∈ Substructure.closure L (Set.range x) := Substructure.subset_closure ⟨i, rfl⟩
@@ -212,31 +218,31 @@ private theorem fgEquivOfSameQFType_le_snoc {L : Language.{u, v}} {M N : Type*}
     (hqf' : ∀ φ : L.Formula (Fin (n + 1)), φ.IsQF →
       (φ.Realize (Fin.snoc x y) ↔ φ.Realize (Fin.snoc u b))) :
     fgEquivOfSameQFType x u hqf ≤ fgEquivOfSameQFType (Fin.snoc x y) (Fin.snoc u b) hqf' := by
-  have hdom : (fgEquivOfSameQFType x u hqf).1.dom ≤
-      (fgEquivOfSameQFType (Fin.snoc x y) (Fin.snoc u b) hqf').1.dom := by
+  have hdom : (fgEquivOfSameQFType x u hqf).val.dom ≤
+      (fgEquivOfSameQFType (Fin.snoc x y) (Fin.snoc u b) hqf').val.dom := by
     refine Substructure.closure_mono ?_
     rintro _ ⟨i, rfl⟩; exact ⟨i.castSucc, by simp⟩
   refine (PartialEquiv.le_def _ _).mpr ⟨hdom, Language.Embedding.ext fun z ↦ ?_⟩
-  let f₁ : (fgEquivOfSameQFType x u hqf).1.dom ↪[L] N :=
+  let f₁ : (fgEquivOfSameQFType x u hqf).val.dom ↪[L] N :=
     (Substructure.subtype _).comp
-      ((fgEquivOfSameQFType (Fin.snoc x y) (Fin.snoc u b) hqf').1.toEquiv.toEmbedding.comp
+      ((fgEquivOfSameQFType (Fin.snoc x y) (Fin.snoc u b) hqf').val.toEquiv.toEmbedding.comp
         (Substructure.inclusion hdom))
-  let f₂ : (fgEquivOfSameQFType x u hqf).1.dom ↪[L] N :=
-    (Substructure.subtype _).comp (fgEquivOfSameQFType x u hqf).1.toEquiv.toEmbedding
+  let f₂ : (fgEquivOfSameQFType x u hqf).val.dom ↪[L] N :=
+    (Substructure.subtype _).comp (fgEquivOfSameQFType x u hqf).val.toEquiv.toEmbedding
   change f₁ z = f₂ z
   have hp : ∀ m ∈ Substructure.closure L (Set.range x),
-      ∃ hm : m ∈ (fgEquivOfSameQFType x u hqf).1.dom, f₁ ⟨m, hm⟩ = f₂ ⟨m, hm⟩ := fun m hm ↦
+      ∃ hm : m ∈ (fgEquivOfSameQFType x u hqf).val.dom, f₁ ⟨m, hm⟩ = f₂ ⟨m, hm⟩ := fun m hm ↦
     Substructure.closure_induction hm
       (fun _ hw ↦ by
         obtain ⟨i, rfl⟩ := hw
-        have hm₀ : x i ∈ (fgEquivOfSameQFType x u hqf).1.dom :=
+        have hm₀ : x i ∈ (fgEquivOfSameQFType x u hqf).val.dom :=
           Substructure.subset_closure ⟨i, rfl⟩
         refine ⟨hm₀, ?_⟩
         have hinc : Substructure.inclusion hdom ⟨x i, hm₀⟩ =
             ⟨(Fin.snoc x y : Fin (n + 1) → M) i.castSucc,
               Substructure.subset_closure ⟨i.castSucc, rfl⟩⟩ := Subtype.ext (by simp)
         have h₁ : f₁ ⟨x i, hm₀⟩ = (Fin.snoc u b : Fin (n + 1) → N) i.castSucc := by
-          change ((fgEquivOfSameQFType (Fin.snoc x y) (Fin.snoc u b) hqf').1.toEquiv
+          change ((fgEquivOfSameQFType (Fin.snoc x y) (Fin.snoc u b) hqf').val.toEquiv
             (Substructure.inclusion hdom ⟨x i, hm₀⟩) : N) =
               (Fin.snoc u b : Fin (n + 1) → N) i.castSucc
           rw [hinc]
@@ -244,15 +250,15 @@ private theorem fgEquivOfSameQFType_le_snoc {L : Language.{u, v}} {M N : Type*}
         have h₂ : f₂ ⟨x i, hm₀⟩ = u i := fgEquivOfSameQFType_apply_var x u hqf i
         rw [h₁, h₂, Fin.snoc_castSucc])
       (fun {k} F xs ih ↦ by
-        let xsA : Fin k → (fgEquivOfSameQFType x u hqf).1.dom := fun j ↦ ⟨xs j, (ih j).choose⟩
-        have hmem : Structure.funMap F xs ∈ (fgEquivOfSameQFType x u hqf).1.dom :=
-          (fgEquivOfSameQFType x u hqf).1.dom.fun_mem F xs fun j ↦ (ih j).choose
+        let xsA : Fin k → (fgEquivOfSameQFType x u hqf).val.dom := fun j ↦ ⟨xs j, (ih j).choose⟩
+        have hmem : Structure.funMap F xs ∈ (fgEquivOfSameQFType x u hqf).val.dom :=
+          (fgEquivOfSameQFType x u hqf).val.dom.fun_mem F xs fun j ↦ (ih j).choose
         refine ⟨hmem, ?_⟩
-        have hval : (⟨Structure.funMap F xs, hmem⟩ : (fgEquivOfSameQFType x u hqf).1.dom) =
+        have hval : (⟨Structure.funMap F xs, hmem⟩ : (fgEquivOfSameQFType x u hqf).val.dom) =
             Structure.funMap F xsA := rfl
         rw [hval, f₁.map_fun F xsA, f₂.map_fun F xsA]
         exact congrArg (Structure.funMap F) (funext fun j ↦ (ih j).choose_spec))
-  exact (hp z.1 z.2).choose_spec
+  exact (hp z.val z.property).choose_spec
 
 private theorem sameQFType_quotientOut {L : Language.{u, v}} {M : Type*} [L.Structure M]
     {n : ℕ} (u : Fin n → M) :
@@ -326,7 +332,7 @@ private theorem iso_of_orbitCoherence {L : Language.{u, v}} {V : Type w} [Counta
     obtain ⟨q₀, hq₀⟩ := hT1 0 Fin.elim0
     exact ⟨_, 0, Fin.elim0, Quotient.out q₀, fun φ hφ ↦ hT2 0 q₀ Fin.elim0 φ hφ hq₀, rfl⟩
   have hForth : ∀ f ∈ Fam, ∀ y : V,
-      ∃ g ∈ Fam, y ∈ (@PartialEquiv.dom L V V T.toStructure S.toStructure g.1) ∧ f ≤ g := by
+      ∃ g ∈ Fam, y ∈ (@PartialEquiv.dom L V V T.toStructure S.toStructure g.val) ∧ f ≤ g := by
     rintro _ ⟨n, x, u, hxu, rfl⟩ y
     obtain ⟨q₁, hq₁⟩ := hT1 (n + 1) (Fin.snoc x y)
     have hxu' : ∃ b : V, QEq (Fin.snoc x y) (Fin.snoc u b) := by
@@ -358,7 +364,7 @@ private theorem iso_of_orbitCoherence {L : Language.{u, v}} {V : Type w} [Counta
         (Set.range (Fin.snoc x y : Fin (n + 1) → V)) y ⟨Fin.last n, by simp⟩,
       @fgEquivOfSameQFType_le_snoc L V V T.toStructure S.toStructure n x u hxu y b hxu_b⟩
   have hBack : ∀ f ∈ Fam, ∀ b : V,
-      ∃ g ∈ Fam, b ∈ (@PartialEquiv.cod L V V T.toStructure S.toStructure g.1) ∧ f ≤ g := by
+      ∃ g ∈ Fam, b ∈ (@PartialEquiv.cod L V V T.toStructure S.toStructure g.val) ∧ f ≤ g := by
     rintro _ ⟨n, x, u, hxu, rfl⟩ b
     let q := Quotient.mk (@tupleOrbitSetoid L V S.toStructure n) u
     have hrel : T.relEval (rCap q) x = true := hrelEval_of_QEq x u hxu
@@ -515,7 +521,7 @@ variable {L : Language.{u, v}} {V : Type w}
 /-- Restricted logic action of `Equiv.Perm V` on an isomorphism class `S.isoClass`. -/
 instance instSMulPermIsoClass (S : StructureSpace L V) :
     SMul (Equiv.Perm V) S.isoClass where
-  smul g T := ⟨g • T.1, (smul_mem_isoClass_iff g).mpr T.2⟩
+  smul g T := ⟨g • T.val, (smul_mem_isoClass_iff g).mpr T.property⟩
 
 /-- Coercing `g • T` in `S.isoClass` back to `StructureSpace L V` gives `g • T.1`. -/
 @[simp, grind =] theorem coe_smul_isoClass (S : StructureSpace L V) (g : Equiv.Perm V)
@@ -525,8 +531,8 @@ instance instSMulPermIsoClass (S : StructureSpace L V) :
 /-- Restricted `MulAction` of `Equiv.Perm V` on `S.isoClass`. -/
 instance instMulActionPermIsoClass (S : StructureSpace L V) :
     MulAction (Equiv.Perm V) S.isoClass where
-  one_smul T := Subtype.ext (one_smul _ T.1)
-  mul_smul g h T := Subtype.ext (mul_smul g h T.1)
+  one_smul T := Subtype.ext (one_smul _ T.val)
+  mul_smul g h T := Subtype.ext (mul_smul g h T.val)
 
 /-- Joint continuity of the restricted logic action of `Equiv.Perm V` on `S.isoClass` over a
 discrete topological carrier `V`. -/
@@ -534,12 +540,12 @@ instance instContinuousSMulPermIsoClass [TopologicalSpace V] [DiscreteTopology V
     (S : StructureSpace L V) : ContinuousSMul (Equiv.Perm V) S.isoClass where
   continuous_smul :=
     (continuous_smul.comp (continuous_fst.prodMk
-      (continuous_subtype_val.comp continuous_snd))).subtype_mk _
+      (continuous_subtypeVal.comp continuous_snd))).subtype_mk _
 
 /-- Each permutation acts measurably on `S.isoClass` over a discrete measurable carrier `V`. -/
 instance instMeasurableConstSMulPermIsoClass [MeasurableSpace V] [DiscreteMeasurableSpace V]
     (S : StructureSpace L V) : MeasurableConstSMul (Equiv.Perm V) S.isoClass where
-  measurable_const_smul g := ((measurable_const_smul g).comp measurable_subtype_coe).subtype_mk
+  measurable_const_smul g := ((measurable_const_smul g).comp measurable_subtypeVal).subtype_mk
 
 end SMulIsoClass
 
@@ -608,15 +614,15 @@ noncomputable def reductIsoClassEquiv :
     S'.isoClass ≃ (LHom.reductStructureSpace φ S').isoClass :=
   _root_.Equiv.ofBijective
     (fun T' : S'.isoClass ↦
-      ⟨LHom.reductStructureSpace φ T'.1, reductStructureSpace_mem_isoClass φ T'.2⟩)
+      ⟨LHom.reductStructureSpace φ T'.val, reductStructureSpace_mem_isoClass φ T'.property⟩)
     (by
       refine ⟨fun T₁ T₂ h ↦ ?_, fun T ↦ ?_⟩
-      · have hval : LHom.reductStructureSpace φ T₁.1 = LHom.reductStructureSpace φ T₂.1 :=
+      · have hval : LHom.reductStructureSpace φ T₁.val = LHom.reductStructureSpace φ T₂.val :=
           congrArg Subtype.val h
-        have h₁ : T₁.1 ∈ MulAction.orbit (Equiv.Perm V) S' := by
-          rw [← isoClass_eq_orbit]; exact T₁.2
-        have h₂ : T₂.1 ∈ MulAction.orbit (Equiv.Perm V) S' := by
-          rw [← isoClass_eq_orbit]; exact T₂.2
+        have h₁ : T₁.val ∈ MulAction.orbit (Equiv.Perm V) S' := by
+          rw [← isoClass_eq_orbit]; exact T₁.property
+        have h₂ : T₂.val ∈ MulAction.orbit (Equiv.Perm V) S' := by
+          rw [← isoClass_eq_orbit]; exact T₂.property
         obtain ⟨g₁, hg₁⟩ := MulAction.mem_orbit_iff.mp h₁
         obtain ⟨g₂, hg₂⟩ := MulAction.mem_orbit_iff.mp h₂
         rw [← hg₁, ← hg₂, LHom.reductStructureSpace_smul, LHom.reductStructureSpace_smul] at hval
@@ -628,8 +634,8 @@ noncomputable def reductIsoClassEquiv :
             ((haut (g₂⁻¹ * g₁)).mpr (smul_eq_self_iff_exists_aut.mp hstab))
         rw [mul_smul, inv_smul_eq_iff] at hstab'
         exact Subtype.ext (hg₁ ▸ hg₂ ▸ hstab')
-      · have hT : T.1 ∈ MulAction.orbit (Equiv.Perm V) (LHom.reductStructureSpace φ S') := by
-          rw [← isoClass_eq_orbit]; exact T.2
+      · have hT : T.val ∈ MulAction.orbit (Equiv.Perm V) (LHom.reductStructureSpace φ S') := by
+          rw [← isoClass_eq_orbit]; exact T.property
         obtain ⟨g, hg⟩ := MulAction.mem_orbit_iff.mp hT
         have hgS' : g • S' ∈ S'.isoClass := by
           rw [isoClass_eq_orbit, MulAction.mem_orbit_iff]; exact ⟨g, rfl⟩
@@ -637,18 +643,19 @@ noncomputable def reductIsoClassEquiv :
 
 /-- Forward evaluation of `reductIsoClassEquiv` applies `LHom.reductStructureSpace φ`. -/
 @[simp, grind =] theorem coe_reductIsoClassEquiv_apply (T' : S'.isoClass) :
-    (reductIsoClassEquiv φ S' haut T' : StructureSpace L V) = LHom.reductStructureSpace φ T'.1 := by
+    (reductIsoClassEquiv φ S' haut T' : StructureSpace L V) =
+        LHom.reductStructureSpace φ T'.val := by
   rfl
 
 /-- `reductIsoClassEquiv` is continuous on every topological carrier `V`. -/
 @[fun_prop] theorem continuous_reductIsoClassEquiv [TopologicalSpace V] :
     Continuous (reductIsoClassEquiv φ S' haut) :=
-  ((LHom.continuous_reductStructureSpace φ).comp continuous_subtype_val).subtype_mk _
+  ((LHom.continuous_reductStructureSpace φ).comp continuous_subtypeVal).subtype_mk _
 
 /-- `reductIsoClassEquiv` is forward `Equiv.Perm V`-equivariant. -/
 @[simp, grind =] theorem reductIsoClassEquiv_smul (g : Equiv.Perm V) (T' : S'.isoClass) :
     reductIsoClassEquiv φ S' haut (g • T') = g • reductIsoClassEquiv φ S' haut T' :=
-  Subtype.ext (LHom.reductStructureSpace_smul φ g T'.1)
+  Subtype.ext (LHom.reductStructureSpace_smul φ g T'.val)
 
 /-- `(reductIsoClassEquiv φ S' haut).symm` is `Equiv.Perm V`-equivariant. -/
 @[simp, grind =] theorem reductIsoClassEquiv_symm_smul (g : Equiv.Perm V)
@@ -669,14 +676,14 @@ noncomputable def reductIsoClassMeasurableEquiv :
     S'.isoClass ≃ᵐ (LHom.reductStructureSpace φ S').isoClass where
   toEquiv := reductIsoClassEquiv φ S' haut
   measurable_toFun :=
-    ((LHom.measurable_reductStructureSpace φ).comp measurable_subtype_coe).subtype_mk
+    ((LHom.measurable_reductStructureSpace φ).comp measurable_subtypeVal).subtype_mk
   measurable_invFun := by
     let _ : TopologicalSpace V := ⊥; have _ : DiscreteTopology V := ⟨rfl⟩
     have _ : PolishSpace V := inferInstance
     have _ : BorelSpace V := DiscreteMeasurableSpace.toBorelSpace
     have _ : StandardBorelSpace S'.isoClass := (measurableSet_isoClass S').standardBorel
     exact measurable_symm_of_standardBorelEquiv (reductIsoClassEquiv φ S' haut)
-      (((LHom.measurable_reductStructureSpace φ).comp measurable_subtype_coe).subtype_mk)
+      (((LHom.measurable_reductStructureSpace φ).comp measurable_subtypeVal).subtype_mk)
 
 /-- Underlying bijection of `reductIsoClassMeasurableEquiv` is `reductIsoClassEquiv`. -/
 @[simp] theorem reductIsoClassMeasurableEquiv_toEquiv :
@@ -685,7 +692,7 @@ noncomputable def reductIsoClassMeasurableEquiv :
 /-- Coercing `reductIsoClassMeasurableEquiv` applies `LHom.reductStructureSpace φ`. -/
 @[simp, grind =] theorem coe_reductIsoClassMeasurableEquiv_apply (T' : S'.isoClass) :
     (reductIsoClassMeasurableEquiv φ S' haut T' : StructureSpace L V) =
-      LHom.reductStructureSpace φ T'.1 := by rfl
+      LHom.reductStructureSpace φ T'.val := by rfl
 
 /-- `reductIsoClassMeasurableEquiv` is forward `Equiv.Perm V`-equivariant. -/
 @[simp, grind =] theorem reductIsoClassMeasurableEquiv_smul (g : Equiv.Perm V) (T' : S'.isoClass) :
@@ -825,8 +832,8 @@ theorem hasNoAlgebraicity_orbitCompletion_iff (S : StructureSpace L V) :
 /-- Restricting `LHom.reductStructureSpace (@orbitInclusion L V S.toStructure)` maps
 `S.orbitCompletion.isoClass` into `S.isoClass`. -/
 theorem orbitReduct_mem_isoClass (S : StructureSpace L V) (T' : S.orbitCompletion.isoClass) :
-    LHom.reductStructureSpace (@orbitInclusion L V S.toStructure) T'.1 ∈ S.isoClass := by
-  have h := reductStructureSpace_mem_isoClass (@orbitInclusion L V S.toStructure) T'.2
+    LHom.reductStructureSpace (@orbitInclusion L V S.toStructure) T'.val ∈ S.isoClass := by
+  have h := reductStructureSpace_mem_isoClass (@orbitInclusion L V S.toStructure) T'.property
   rwa [reductStructureSpace_orbitCompletion] at h
 
 /-- Canonical `Equiv.Perm V`-equivariant bijection from `S.orbitCompletion.isoClass` onto
@@ -836,7 +843,7 @@ noncomputable def orbitReductIsoClassEquiv (S : StructureSpace L V) :
     S.orbitCompletion.isoClass ≃ S.isoClass :=
   _root_.Equiv.ofBijective
     (fun T' : S.orbitCompletion.isoClass ↦
-      ⟨LHom.reductStructureSpace (@orbitInclusion L V S.toStructure) T'.1,
+      ⟨LHom.reductStructureSpace (@orbitInclusion L V S.toStructure) T'.val,
         orbitReduct_mem_isoClass S T'⟩)
     (by
       have h₁ :
@@ -862,33 +869,33 @@ noncomputable def orbitReductIsoClassEquiv (S : StructureSpace L V) :
       let e₀ := reductIsoClassEquiv (@orbitInclusion L V S.toStructure) S.orbitCompletion haut
       refine ⟨fun T₁ T₂ h ↦ ?_, fun T ↦ ?_⟩
       · have hval :
-            LHom.reductStructureSpace (@orbitInclusion L V S.toStructure) T₁.1 =
-              LHom.reductStructureSpace (@orbitInclusion L V S.toStructure) T₂.1 :=
+            LHom.reductStructureSpace (@orbitInclusion L V S.toStructure) T₁.val =
+              LHom.reductStructureSpace (@orbitInclusion L V S.toStructure) T₂.val :=
           congrArg Subtype.val h
         exact e₀.injective (Subtype.ext hval)
-      · have hT : T.1 ∈ (LHom.reductStructureSpace (@orbitInclusion L V S.toStructure)
-            S.orbitCompletion).isoClass := h₁.symm ▸ T.2
-        refine ⟨e₀.symm ⟨T.1, hT⟩, Subtype.ext ?_⟩
-        change (e₀ (e₀.symm ⟨T.1, hT⟩) : StructureSpace L V) = T.1
+      · have hT : T.val ∈ (LHom.reductStructureSpace (@orbitInclusion L V S.toStructure)
+            S.orbitCompletion).isoClass := h₁.symm ▸ T.property
+        refine ⟨e₀.symm ⟨T.val, hT⟩, Subtype.ext ?_⟩
+        change (e₀ (e₀.symm ⟨T.val, hT⟩) : StructureSpace L V) = T.val
         rw [e₀.apply_symm_apply])
 
 /-- Forward evaluation of `orbitReductIsoClassEquiv S` takes the `orbitInclusion` reduct. -/
 @[simp, grind =] theorem coe_orbitReductIsoClassEquiv_apply (S : StructureSpace L V)
     (T' : S.orbitCompletion.isoClass) :
     (orbitReductIsoClassEquiv S T' : StructureSpace L V) =
-      LHom.reductStructureSpace (@orbitInclusion L V S.toStructure) T'.1 := by rfl
+      LHom.reductStructureSpace (@orbitInclusion L V S.toStructure) T'.val := by rfl
 
 /-- `orbitReductIsoClassEquiv S` is continuous on every topological carrier `V`. -/
 @[fun_prop] theorem continuous_orbitReductIsoClassEquiv [TopologicalSpace V]
     (S : StructureSpace L V) : Continuous (orbitReductIsoClassEquiv S) :=
   ((LHom.continuous_reductStructureSpace (@orbitInclusion L V S.toStructure)).comp
-    continuous_subtype_val).subtype_mk _
+    continuous_subtypeVal).subtype_mk _
 
 /-- `orbitReductIsoClassEquiv S` is forward `Equiv.Perm V`-equivariant. -/
 @[simp, grind =] theorem orbitReductIsoClassEquiv_smul (S : StructureSpace L V)
     (g : Equiv.Perm V) (T' : S.orbitCompletion.isoClass) :
     orbitReductIsoClassEquiv S (g • T') = g • orbitReductIsoClassEquiv S T' :=
-  Subtype.ext (LHom.reductStructureSpace_smul (@orbitInclusion L V S.toStructure) g T'.1)
+  Subtype.ext (LHom.reductStructureSpace_smul (@orbitInclusion L V S.toStructure) g T'.val)
 
 /-- `(orbitReductIsoClassEquiv S).symm` is `Equiv.Perm V`-equivariant. -/
 @[simp, grind =] theorem orbitReductIsoClassEquiv_symm_smul (S : StructureSpace L V)
@@ -922,14 +929,14 @@ noncomputable def orbitReductIsoClassMeasurableEquiv (S : StructureSpace L V) :
   toEquiv := orbitReductIsoClassEquiv S
   measurable_toFun :=
     ((LHom.measurable_reductStructureSpace (@orbitInclusion L V S.toStructure)).comp
-      measurable_subtype_coe).subtype_mk
+      measurable_subtypeVal).subtype_mk
   measurable_invFun := by
     let _ : TopologicalSpace V := ⊥; have _ : DiscreteTopology V := ⟨rfl⟩
     have _ : PolishSpace V := inferInstance
     have _ : BorelSpace V := DiscreteMeasurableSpace.toBorelSpace
     exact measurable_symm_of_standardBorelEquiv (orbitReductIsoClassEquiv S)
       (((LHom.measurable_reductStructureSpace (@orbitInclusion L V S.toStructure)).comp
-        measurable_subtype_coe).subtype_mk)
+        measurable_subtypeVal).subtype_mk)
 
 /-- `toEquiv` of `orbitReductIsoClassMeasurableEquiv S` is `orbitReductIsoClassEquiv S`. -/
 @[simp] theorem orbitReductIsoClassMeasurableEquiv_toEquiv (S : StructureSpace L V) :
@@ -939,7 +946,7 @@ noncomputable def orbitReductIsoClassMeasurableEquiv (S : StructureSpace L V) :
 @[simp, grind =] theorem coe_orbitReductIsoClassMeasurableEquiv_apply
     (S : StructureSpace L V) (T' : S.orbitCompletion.isoClass) :
     (orbitReductIsoClassMeasurableEquiv S T' : StructureSpace L V) =
-      LHom.reductStructureSpace (@orbitInclusion L V S.toStructure) T'.1 := by rfl
+      LHom.reductStructureSpace (@orbitInclusion L V S.toStructure) T'.val := by rfl
 
 /-- `orbitReductIsoClassMeasurableEquiv S` is forward `Equiv.Perm V`-equivariant. -/
 @[simp, grind =] theorem orbitReductIsoClassMeasurableEquiv_smul

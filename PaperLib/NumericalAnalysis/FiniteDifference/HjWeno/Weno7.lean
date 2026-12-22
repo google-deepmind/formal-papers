@@ -86,6 +86,9 @@ Seventh-order Hamilton–Jacobi WENO7 derivative reconstruction on `ℝ`, `Fin 7
 * G.-S. Jiang and D. Peng, *Weighted ENO Schemes for Hamilton–Jacobi Equations*, SIAM J. Sci.
   Comput. **21** (2000), 2126–2143, `doi:10.1137/s106482759732455x`.
 * J. A. Sethian, *Level Set Methods and Fast Marching Methods*, Cambridge University Press, 1999.
+* Yuan Liu, Jianliang Qian, *High-order WENO-based semi-implicit Newton-type fast sweeping
+  methods for static Hamilton-Jacobi equations*, arXiv:2608.01304 (2026) (source licensed under
+  CC0 1.0).
 
 ## Tags
 
@@ -182,11 +185,11 @@ theorem hjWeno7Linear_eq (D : Fin 7 → ℝ) :
 
 /-- Optimal seventh-order linear right-biased WENO7 reconstruction by mirror reversal of `D`. -/
 @[expose] noncomputable def hjWeno7LinearRight (D : Fin 7 → ℝ) : ℝ :=
-  hjWeno7Linear (fun j ↦ D ⟨6 - j.1, by omega⟩)
+  hjWeno7Linear (fun j ↦ D ⟨6 - j.val, by omega⟩)
 
 /-- Definitional expansion of `NumericalAnalysis.hjWeno7LinearRight`. -/
 theorem hjWeno7LinearRight_def (D : Fin 7 → ℝ) :
-    hjWeno7LinearRight D = hjWeno7Linear (fun j ↦ D ⟨6 - j.1, by omega⟩) := rfl
+    hjWeno7LinearRight D = hjWeno7Linear (fun j ↦ D ⟨6 - j.val, by omega⟩) := rfl
 
 /-- Explicit closed form of `hjWeno7LinearRight`. -/
 theorem hjWeno7LinearRight_eq (D : Fin 7 → ℝ) :
@@ -276,11 +279,11 @@ theorem hjWeno7Left_def (ε : ℝ) (D : Fin 7 → ℝ) :
 
 /-- Right-biased (`∂⁺`) nonlinear HJ-WENO7 reconstruction by mirror reversal of `D`. -/
 @[expose] noncomputable def hjWeno7Right (ε : ℝ) (D : Fin 7 → ℝ) : ℝ :=
-  hjWeno7Left ε (fun j ↦ D ⟨6 - j.1, by omega⟩)
+  hjWeno7Left ε (fun j ↦ D ⟨6 - j.val, by omega⟩)
 
 /-- Definitional expansion of `NumericalAnalysis.hjWeno7Right`. -/
 theorem hjWeno7Right_def (ε : ℝ) (D : Fin 7 → ℝ) :
-    hjWeno7Right ε D = hjWeno7Left ε (fun j ↦ D ⟨6 - j.1, by omega⟩) := rfl
+    hjWeno7Right ε D = hjWeno7Left ε (fun j ↦ D ⟨6 - j.val, by omega⟩) := rfl
 
 /-- Constant-shift invariance of `hjWeno7Weights`. -/
 @[simp] theorem hjWeno7Weights_add_const (ε : ℝ) (D : Fin 7 → ℝ) (c : ℝ) (k : Fin 4) :
@@ -443,8 +446,8 @@ private lemma sum_smul_hjWeno7BasisPoly (k : Fin 4) (c : Fin 4 → ℝ) :
 -/
 theorem hjWeno7Beta_eq_240_mul_balsaraShuBeta (D : Fin 7 → ℝ) (k : Fin 4) :
     hjWeno7Beta D k =
-      240 * balsaraShuBeta (hjWeno7BasisPoly k) (fun u ↦ D ⟨k.1 + u.1, by omega⟩) := by
-  let c : Fin 4 → ℝ := fun u ↦ D ⟨k.1 + u.1, by omega⟩
+      240 * balsaraShuBeta (hjWeno7BasisPoly k) (fun u ↦ D ⟨k.val + u.val, by omega⟩) := by
+  let c : Fin 4 → ℝ := fun u ↦ D ⟨k.val + u.val, by omega⟩
   have hb : balsaraShuBeta (hjWeno7BasisPoly k) c = ∑ l ∈ Finset.Ico 1 4, ∫ x in (-1 : ℝ)..0,
       ((Polynomial.derivative^[l] (cubicPoly (basisComboC0 k c) (basisComboC1 k c)
         (basisComboC2 k c) (basisComboC3 c))).eval x) ^ 2 := by
@@ -481,10 +484,10 @@ theorem hjWeno7Beta_nonneg (D : Fin 7 → ℝ) (k : Fin 4) : 0 ≤ hjWeno7Beta D
 
 /-- Exact vanishing characterization of `hjWeno7Beta D k`. -/
 theorem hjWeno7Beta_eq_zero_iff (D : Fin 7 → ℝ) (k : Fin 4) :
-    hjWeno7Beta D k = 0 ↔ D ⟨k.1, by omega⟩ = D ⟨k.1 + 1, by omega⟩ ∧
-        D ⟨k.1 + 1, by omega⟩ = D ⟨k.1 + 2, by omega⟩ ∧
-        D ⟨k.1 + 2, by omega⟩ = D ⟨k.1 + 3, by omega⟩ := by
-  set c : Fin 4 → ℝ := fun u ↦ D ⟨k.1 + u.1, by omega⟩
+    hjWeno7Beta D k = 0 ↔ D ⟨k.val, by omega⟩ = D ⟨k.val + 1, by omega⟩ ∧
+        D ⟨k.val + 1, by omega⟩ = D ⟨k.val + 2, by omega⟩ ∧
+        D ⟨k.val + 2, by omega⟩ = D ⟨k.val + 3, by omega⟩ := by
+  set c : Fin 4 → ℝ := fun u ↦ D ⟨k.val + u.val, by omega⟩
   change hjWeno7Beta D k = 0 ↔ c 0 = c 1 ∧ c 1 = c 2 ∧ c 2 = c 3
   rw [hjWeno7Beta_eq_240_mul_balsaraShuBeta, mul_eq_zero,
     or_iff_right (by norm_num : (240 : ℝ) ≠ 0), balsaraShuBeta_eq_zero_iff (by omega : 2 ≤ 4),
@@ -563,7 +566,7 @@ theorem hjWeno7Weights_mem_Ioo {ε : ℝ} (hε : 0 < ε) (D : Fin 7 → ℝ) (k 
 /-- Shift equivariance of `hjWeno7Right` under constant additive shift `c` for `0 < ε`. -/
 @[simp] theorem hjWeno7Right_add_const {ε : ℝ} (hε : 0 < ε) (D : Fin 7 → ℝ) (c : ℝ) :
     hjWeno7Right ε (fun j ↦ D j + c) = hjWeno7Right ε D + c :=
-  hjWeno7Left_add_const hε (fun j ↦ D ⟨6 - j.1, by omega⟩) c
+  hjWeno7Left_add_const hε (fun j ↦ D ⟨6 - j.val, by omega⟩) c
 
 end BalsaraShuBridge
 
@@ -573,19 +576,19 @@ section DerivativeOperators
 
 /-- Left-biased 7-difference vector `(D_{-4}, ..., D_2)` of `u` at `x` with spacing `h`. -/
 @[expose] noncomputable def hjWeno7DiffLeft (h : ℝ) (u : ℝ → ℝ) (x : ℝ) : Fin 7 → ℝ :=
-  fun j ↦ (u (x + ((j.1 : ℝ) - 3) * h) - u (x + ((j.1 : ℝ) - 4) * h)) / h
+  fun j ↦ (u (x + ((j.val : ℝ) - 3) * h) - u (x + ((j.val : ℝ) - 4) * h)) / h
 
 /-- Right-biased 7-difference vector `(D_{-3}, ..., D_3)` of `u` at `x` with spacing `h`. -/
 @[expose] noncomputable def hjWeno7DiffRight (h : ℝ) (u : ℝ → ℝ) (x : ℝ) : Fin 7 → ℝ :=
-  fun j ↦ (u (x + ((j.1 : ℝ) - 2) * h) - u (x + ((j.1 : ℝ) - 3) * h)) / h
+  fun j ↦ (u (x + ((j.val : ℝ) - 2) * h) - u (x + ((j.val : ℝ) - 3) * h)) / h
 
 /-- Definitional expansion of `NumericalAnalysis.hjWeno7DiffLeft`. -/
 theorem hjWeno7DiffLeft_def (h : ℝ) (u : ℝ → ℝ) (x : ℝ) : hjWeno7DiffLeft h u x =
-    fun j ↦ (u (x + ((j.1 : ℝ) - 3) * h) - u (x + ((j.1 : ℝ) - 4) * h)) / h := rfl
+    fun j ↦ (u (x + ((j.val : ℝ) - 3) * h) - u (x + ((j.val : ℝ) - 4) * h)) / h := rfl
 
 /-- Definitional expansion of `NumericalAnalysis.hjWeno7DiffRight`. -/
 theorem hjWeno7DiffRight_def (h : ℝ) (u : ℝ → ℝ) (x : ℝ) : hjWeno7DiffRight h u x =
-    fun j ↦ (u (x + ((j.1 : ℝ) - 2) * h) - u (x + ((j.1 : ℝ) - 3) * h)) / h := rfl
+    fun j ↦ (u (x + ((j.val : ℝ) - 2) * h) - u (x + ((j.val : ℝ) - 3) * h)) / h := rfl
 
 /-- 1D left-biased (`∂⁻`) HJ-WENO7 derivative operator at spacing `h`. -/
 @[expose] noncomputable def hjWeno7DerivLeft (ε h : ℝ) (u : ℝ → ℝ) (x : ℝ) : ℝ :=
@@ -620,13 +623,13 @@ theorem hjWeno7LinearDerivRight_def (h : ℝ) (u : ℝ → ℝ) (x : ℝ) :
     hjWeno7LinearDerivRight h u x = hjWeno7LinearRight (hjWeno7DiffRight h u x) := rfl
 
 private lemma hjWeno7DiffRight_rev_eq (h : ℝ) (u : ℝ → ℝ) (x : ℝ) (j : Fin 7) :
-    hjWeno7DiffRight h u x ⟨6 - j.1, by omega⟩ =
+    hjWeno7DiffRight h u x ⟨6 - j.val, by omega⟩ =
       hjWeno7DiffLeft h (fun t ↦ -u (2 * x - t)) x j := by
-  have hjle : j.1 ≤ 6 := by omega
+  have hjle : j.val ≤ 6 := by omega
   simp only [hjWeno7DiffRight_def, hjWeno7DiffLeft_def, Nat.cast_sub hjle, Nat.cast_ofNat]
   congr 1
-  rw [show 2 * x - (x + ((j.1 : ℝ) - 3) * h) = x + (6 - (j.1 : ℝ) - 3) * h by ring,
-    show 2 * x - (x + ((j.1 : ℝ) - 4) * h) = x + (6 - (j.1 : ℝ) - 2) * h by ring]
+  rw [show 2 * x - (x + ((j.val : ℝ) - 3) * h) = x + (6 - (j.val : ℝ) - 3) * h by ring,
+    show 2 * x - (x + ((j.val : ℝ) - 4) * h) = x + (6 - (j.val : ℝ) - 2) * h by ring]
   ring
 
 /-- Mirror identity expressing `hjWeno7DerivRight` via `hjWeno7DerivLeft` on `t ↦ -u (2 * x - t)`.
@@ -666,7 +669,7 @@ private lemma hjWeno7DiffLeft_const (h c x : ℝ) : hjWeno7DiffLeft h (fun _ ↦
   exact hjWeno7LinearRight_const 0
 
 /-- 5-node stencil offsets for the four WENO7 substencils (`k : Fin 4`). -/
-@[expose] def hjWeno7SubOffs (k : Fin 4) : Fin 5 → ℝ := fun j ↦ (k.1 : ℝ) + (j.1 : ℝ) - 4
+@[expose] def hjWeno7SubOffs (k : Fin 4) : Fin 5 → ℝ := fun j ↦ (k.val : ℝ) + (j.val : ℝ) - 4
 
 /-- 5-node finite-difference derivative stencil weights for the four WENO7 substencils. -/
 @[expose] noncomputable def hjWeno7SubWeights (k : Fin 4) : Fin 5 → ℝ := fun j ↦ match k, j with
@@ -696,7 +699,7 @@ theorem hasDerivOrder_hjWeno7Sub (k : Fin 4) :
     first | omega | norm_num [hjWeno7SubWeights, hjWeno7SubOffs]
 
 /-- 8-node stencil offsets `[-4..3]` for `hjWeno7LinearDerivLeft`. -/
-@[expose] def hjWeno7OptOffsLeft : Fin 8 → ℝ := fun j ↦ (j.1 : ℝ) - 4
+@[expose] def hjWeno7OptOffsLeft : Fin 8 → ℝ := fun j ↦ (j.val : ℝ) - 4
 
 /-- 8-node stencil weights `[1/140, -1/15, 3/10, -1, 1/4, 3/5, -1/10, 1/105]` for left linear. -/
 @[expose] noncomputable def hjWeno7OptWeightsLeft : Fin 8 → ℝ := fun j ↦ match j with
@@ -704,11 +707,11 @@ theorem hasDerivOrder_hjWeno7Sub (k : Fin 4) :
   | 4 => 1 / 4 | 5 => 3 / 5 | 6 => -1 / 10 | 7 => 1 / 105
 
 /-- 8-node stencil offsets `[-3..4]` for `hjWeno7LinearDerivRight`. -/
-@[expose] def hjWeno7OptOffsRight : Fin 8 → ℝ := fun j ↦ (j.1 : ℝ) - 3
+@[expose] def hjWeno7OptOffsRight : Fin 8 → ℝ := fun j ↦ (j.val : ℝ) - 3
 
 /-- 8-node stencil weights for `hjWeno7LinearDerivRight` (negated reversal of left). -/
 @[expose] noncomputable def hjWeno7OptWeightsRight : Fin 8 → ℝ := fun j ↦
-  -hjWeno7OptWeightsLeft ⟨7 - j.1, by omega⟩
+  -hjWeno7OptWeightsLeft ⟨7 - j.val, by omega⟩
 
 /-- Expresses `hjWeno7LinearDerivLeft` as `fdStencilOp`. -/
 theorem hjWeno7LinearDerivLeft_eq_fdStencilOp (h : ℝ) (u : ℝ → ℝ) (x : ℝ) :
@@ -748,13 +751,13 @@ theorem hasDerivOrder_hjWeno7OptRight :
       (-1 : ℝ) ^ (m + 1) *
         (hjWeno7OptWeightsLeft (Fin.revPerm j) *
           (hjWeno7OptOffsLeft (Fin.revPerm j)) ^ m) := fun j ↦ by
-    have hrev : Fin.revPerm j = ⟨7 - j.1, by omega⟩ := by
+    have hrev : Fin.revPerm j = ⟨7 - j.val, by omega⟩ := by
       apply Fin.ext
       simp only [Fin.revPerm_apply, Fin.val_rev]
       omega
     have hoff : hjWeno7OptOffsRight j = -hjWeno7OptOffsLeft (Fin.revPerm j) := by
       rw [hrev]
-      change (j.1 : ℝ) - 3 = -(((7 - j.1 : ℕ) : ℝ) - 4)
+      change (j.val : ℝ) - 3 = -(((7 - j.val : ℕ) : ℝ) - 4)
       rw [Nat.cast_sub (by omega)]
       ring
     rw [show hjWeno7OptWeightsRight j = -hjWeno7OptWeightsLeft (Fin.revPerm j) by rw [hrev]; rfl,
@@ -989,7 +992,7 @@ section Witnesses
 /-- Non-oscillatory weight concentration near the unit step `(0, 0, 0, 0, 1, 1, 1)` at
 `ε = 1 / 100`: the smooth left substencil `0` receives weight `> 99 / 100`. -/
 theorem hjWeno7Weights_step_gt :
-    let D : Fin 7 → ℝ := fun j ↦ if j.1 < 4 then 0 else 1
+    let D : Fin 7 → ℝ := fun j ↦ if j.val < 4 then 0 else 1
     (99 / 100 : ℝ) < hjWeno7Weights (1 / 100) D 0 := by
   intro D
   rw [hjWeno7Weights_def, wenoWeights_apply, Fin.sum_univ_four]
@@ -1005,7 +1008,7 @@ theorem hjWeno7Weights_step_gt :
 /-- Strict separation witness: on `(0, 0, 0, 0, 1, 1, 1)` at `ε = 1 / 100`, nonlinear
 `hjWeno7Left` strictly differs from the optimal linear reconstruction `hjWeno7Linear`. -/
 theorem hjWeno7Left_step_ne_linear :
-    let D : Fin 7 → ℝ := fun j ↦ if j.1 < 4 then 0 else 1
+    let D : Fin 7 → ℝ := fun j ↦ if j.val < 4 then 0 else 1
     hjWeno7Left (1 / 100) D ≠ hjWeno7Linear D := by
   intro D
   have hlin : hjWeno7Linear D = 3 / 7 := by

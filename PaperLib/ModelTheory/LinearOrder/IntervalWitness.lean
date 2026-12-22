@@ -57,6 +57,11 @@ extension, and finite universality in dense linear orders without endpoints:
 - `Order.exists_between_zero_one_rat`, `Order.not_exists_between_zero_one_int`,
   `Order.not_exists_gt_rat_Icc_zero_one`, `Order.not_exists_lt_rat_Icc_zero_one`: concrete
   nontrivial positive and hypothesis-sharpness witnesses on `ℚ`, `ℤ`, and `Set.Icc (0 : ℚ) 1`.
+
+## References
+
+* Grzegorz Jagiella, *On canonicity of almost linear minimal orders*, arXiv:2609.36313 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

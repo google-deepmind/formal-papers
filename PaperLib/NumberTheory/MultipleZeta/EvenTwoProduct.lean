@@ -364,25 +364,25 @@ theorem unsignedZetaStarFrom_succ_replicate_two_le (n l : ℕ) :
     have hlen : (List.replicate l 2).length = l := List.length_replicate
     let emb : {k : Fin (List.replicate l 2).length → Finset.Icc (n + 1) N // Antitone k} ↪
         (Fin l → Finset.Icc (n + 1) N) :=
-      ⟨fun k i ↦ k.1 (i.cast hlen.symm),
+      ⟨fun k i ↦ k.val (i.cast hlen.symm),
         fun k₁ k₂ h ↦ Subtype.ext (funext fun i ↦ by simpa using congrFun h (i.cast hlen))⟩
     have hle_sum :
         (∑ k : {k : Fin (List.replicate l 2).length → Finset.Icc (n + 1) N // Antitone k},
           ∏ i : Fin (List.replicate l 2).length,
-            1 / (((k.1 i : ℕ) : ℝ) ^ (List.replicate l 2)[i])) ≤
+            1 / (((k.val i : ℕ) : ℝ) ^ (List.replicate l 2)[i])) ≤
         ∑ f : Fin l → Finset.Icc (n + 1) N,
           ∏ i : Fin l, 1 / (((f i : ℕ) : ℝ) ^ 2) := by
       have hmap :
           (∑ k : {k : Fin (List.replicate l 2).length → Finset.Icc (n + 1) N // Antitone k},
             ∏ i : Fin (List.replicate l 2).length,
-              1 / (((k.1 i : ℕ) : ℝ) ^ (List.replicate l 2)[i])) =
+              1 / (((k.val i : ℕ) : ℝ) ^ (List.replicate l 2)[i])) =
           ∑ f ∈ Finset.univ.map emb, ∏ i : Fin l, 1 / (((f i : ℕ) : ℝ) ^ 2) := by
         rw [Finset.sum_map]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         rw [← (finCongr hlen).prod_comp]
         refine Finset.prod_congr rfl fun i _ ↦ ?_
-        change 1 / (((k.1 i : ℕ) : ℝ) ^ (List.replicate l 2)[i]) =
-          1 / (((k.1 i : ℕ) : ℝ) ^ 2)
+        change 1 / (((k.val i : ℕ) : ℝ) ^ (List.replicate l 2)[i]) =
+          1 / (((k.val i : ℕ) : ℝ) ^ 2)
         rw [Fin.getElem_fin, List.getElem_replicate]
       rw [hmap]
       exact Finset.sum_le_univ_sum_of_nonneg fun _ ↦ Finset.prod_nonneg fun _ _ ↦ by positivity
@@ -572,38 +572,39 @@ theorem sum_neg_one_pow_mul_multipleHarmonic_replicate_pos_two (n : ℕ) (q : �
         {k : Fin ((List.replicate m x₂).length + 1) → Fin (n + 1) // StrictAnti k} :=
       { toFun := fun s ↦ match s with
           | Sum.inl k =>
-            ⟨fun i ↦ Fin.castSucc (k.1 i),
-              fun _ _ hij ↦ Fin.castSucc_lt_castSucc_iff.mpr (k.2 hij)⟩
+            ⟨fun i ↦ Fin.castSucc (k.val i),
+              fun _ _ hij ↦ Fin.castSucc_lt_castSucc_iff.mpr (k.property hij)⟩
           | Sum.inr k =>
-            ⟨Fin.cons (Fin.last n) (fun i ↦ Fin.castSucc (k.1 i)), by
+            ⟨Fin.cons (Fin.last n) (fun i ↦ Fin.castSucc (k.val i)), by
               intro i₁ i₂
               refine Fin.cases ?_ (fun i₁' ↦ ?_) i₁ <;>
                 refine Fin.cases ?_ (fun i₂' ↦ ?_) i₂ <;> intro hij
               · exact (lt_irrefl _ hij).elim
               · rw [Fin.cons_zero, Fin.cons_succ]
-                exact Fin.castSucc_lt_last (k.1 i₂')
+                exact Fin.castSucc_lt_last (k.val i₂')
               · exact (not_lt_of_gt (Fin.succ_pos i₁') hij).elim
               · rw [Fin.cons_succ, Fin.cons_succ]
-                exact Fin.castSucc_lt_castSucc_iff.mpr (k.2 (Fin.succ_lt_succ_iff.mp hij))⟩
+                exact Fin.castSucc_lt_castSucc_iff.mpr (k.property (Fin.succ_lt_succ_iff.mp hij))⟩
         invFun := fun k ↦
-          if h : (k.1 0 : ℕ) < n then
-            Sum.inl ⟨fun i ↦ ⟨(k.1 i : ℕ), lt_of_le_of_lt (k.2.antitone (Fin.zero_le i)) h⟩,
-              fun _ _ hij ↦ k.2 hij⟩
+          if h : (k.val 0 : ℕ) < n then
+            Sum.inl ⟨fun i ↦ ⟨(k.val i : ℕ), lt_of_le_of_lt (k.property.antitone
+                (Fin.zero_le i)) h⟩,
+              fun _ _ hij ↦ k.property hij⟩
           else
-            Sum.inr ⟨fun i ↦ ⟨(k.1 i.succ : ℕ),
-                lt_of_lt_of_le (k.2 (Fin.succ_pos i)) (Nat.lt_succ_iff.mp (k.1 0).2)⟩,
-              fun _ _ hij ↦ k.2 (Fin.succ_lt_succ_iff.mpr hij)⟩
+            Sum.inr ⟨fun i ↦ ⟨(k.val i.succ : ℕ),
+                lt_of_lt_of_le (k.property (Fin.succ_pos i)) (Nat.lt_succ_iff.mp (k.val 0).isLt)⟩,
+              fun _ _ hij ↦ k.property (Fin.succ_lt_succ_iff.mpr hij)⟩
         left_inv := fun s ↦ by
           rcases s with k | k
-          · have h : (k.1 0 : ℕ) < n := (k.1 0).2
+          · have h : (k.val 0 : ℕ) < n := (k.val 0).isLt
             simp [h]
           · simp
         right_inv := fun k ↦ by
-          by_cases h : (k.1 0 : ℕ) < n
+          by_cases h : (k.val 0 : ℕ) < n
           · simp [h]
           · simp only [h, ↓reduceDIte]
-            have h0 : k.1 0 = Fin.last n := by
-              have hle : (k.1 0 : ℕ) ≤ n := Nat.lt_succ_iff.mp (k.1 0).2
+            have h0 : k.val 0 = Fin.last n := by
+              have hle : (k.val 0 : ℕ) ≤ n := Nat.lt_succ_iff.mp (k.val 0).isLt
               exact Fin.ext (by rw [Fin.val_last]; omega)
             refine Subtype.ext (funext fun i ↦ ?_)
             refine Fin.cases ?_ (fun _ ↦ rfl) i
@@ -675,24 +676,24 @@ theorem hasSum_neg_one_pow_mul_multipleZeta_replicate_two_real_sin
     have hlen : (List.replicate m x₂).length = (List.replicate m 2).length := by simp
     let emb : {k : Fin (List.replicate m x₂).length → Fin n // StrictAnti k} ↪
         {k : Fin (List.replicate m 2).length → Fin n // Antitone k} :=
-      ⟨fun k ↦ ⟨fun i ↦ k.1 (i.cast hlen.symm), fun _ _ hij ↦ k.2.antitone hij⟩,
+      ⟨fun k ↦ ⟨fun i ↦ k.val (i.cast hlen.symm), fun _ _ hij ↦ k.property.antitone hij⟩,
         fun k₁ k₂ h ↦ Subtype.ext (funext fun i ↦ by
           simpa using congrFun (Subtype.mk.inj h) (i.cast hlen))⟩
     have hmap :
         (∑ k : {k : Fin (List.replicate m x₂).length → Fin n // StrictAnti k},
           ∏ i : Fin (List.replicate m x₂).length,
-            (List.replicate m x₂)[i].sgn ^ ((k.1 i : ℕ) + 1) /
-              (((k.1 i : ℕ) + 1 : ℝ) ^ (List.replicate m x₂)[i].abs)) =
+            (List.replicate m x₂)[i].sgn ^ ((k.val i : ℕ) + 1) /
+              (((k.val i : ℕ) + 1 : ℝ) ^ (List.replicate m x₂)[i].abs)) =
         ∑ k ∈ Finset.univ.map emb,
           ∏ i : Fin (List.replicate m 2).length,
-            1 / (((k.1 i : ℕ) + 1 : ℝ) ^ (List.replicate m 2)[i]) := by
+            1 / (((k.val i : ℕ) + 1 : ℝ) ^ (List.replicate m 2)[i]) := by
       rw [Finset.sum_map]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [← (finCongr hlen).prod_comp]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
-      change (List.replicate m x₂)[i].sgn ^ ((k.1 i : ℕ) + 1) /
-          (((k.1 i : ℕ) + 1 : ℝ) ^ (List.replicate m x₂)[i].abs) =
-        1 / (((k.1 i : ℕ) + 1 : ℝ) ^ (List.replicate m 2)[(finCongr hlen) i])
+      change (List.replicate m x₂)[i].sgn ^ ((k.val i : ℕ) + 1) /
+          (((k.val i : ℕ) + 1 : ℝ) ^ (List.replicate m x₂)[i].abs) =
+        1 / (((k.val i : ℕ) + 1 : ℝ) ^ (List.replicate m 2)[(finCongr hlen) i])
       simp [x₂]
     rw [hmap]
     exact Finset.sum_le_univ_sum_of_nonneg fun _ ↦ Finset.prod_nonneg fun _ _ ↦ by positivity

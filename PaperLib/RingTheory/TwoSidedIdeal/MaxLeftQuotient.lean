@@ -45,6 +45,11 @@ convention so that `R` embeds canonically as a ring homomorphism `Ring.MaxLeftQu
   `Ring.MaxLeftQuotient.not_isPrimeRing_prod_rat`,
   `Ring.MaxLeftQuotient.not_isPrimeRing_maxLeftQuotient_prod_rat`,
   `Ring.MaxLeftQuotient.coeHom_prod_rat_sandwich_zero`.
+
+## References
+
+* Xiaofei Qi, Jinchuan Hou, *Strong skew commutativity preserving maps on von Neumann algebras*,
+  arXiv:1204.1841 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -203,7 +208,7 @@ private def repAdd {R : Type u} [Ring R] (p q : MaxLeftQuotientRep R) : MaxLeftQ
 
 private lemma repMul_mem_ideal {R : Type u} [Ring R] {p q : MaxLeftQuotientRep R} {x : R}
     (hx : x ∈ (Submodule.comap p.toFun q.ideal).map p.ideal.subtype) : x ∈ p.ideal := by
-  obtain ⟨y, _, rfl⟩ := Submodule.mem_map.mp hx; exact y.2
+  obtain ⟨y, _, rfl⟩ := Submodule.mem_map.mp hx; exact y.property
 
 private lemma repMul_mem_target {R : Type u} [Ring R] {p q : MaxLeftQuotientRep R} {x : R}
     (hx : x ∈ (Submodule.comap p.toFun q.ideal).map p.ideal.subtype) :
@@ -216,24 +221,25 @@ private def repMul {R : Type u} [Ring R] (p q : MaxLeftQuotientRep R) : MaxLeftQ
   ideal := (Submodule.comap p.toFun q.ideal).map p.ideal.subtype
   dense := p.dense.comap_linearMap q.dense p.toFun
   toFun :=
-    { toFun := fun x ↦ q.toFun ⟨p.toFun ⟨x.1, repMul_mem_ideal x.2⟩, repMul_mem_target x.2⟩
+    { toFun := fun x ↦ q.toFun ⟨p.toFun ⟨x.val, repMul_mem_ideal x.property⟩, repMul_mem_target
+        x.property⟩
       map_add' := fun x y ↦ by
-        have h1 : (⟨(x + y).1, repMul_mem_ideal (x + y).2⟩ : p.ideal) =
-            ⟨x.1, repMul_mem_ideal x.2⟩ + ⟨y.1, repMul_mem_ideal y.2⟩ := rfl
-        have h2 : (⟨p.toFun ⟨(x + y).1, repMul_mem_ideal (x + y).2⟩,
-            repMul_mem_target (x + y).2⟩ : q.ideal) =
-            ⟨p.toFun ⟨x.1, repMul_mem_ideal x.2⟩, repMul_mem_target x.2⟩ +
-              ⟨p.toFun ⟨y.1, repMul_mem_ideal y.2⟩, repMul_mem_target y.2⟩ := by
-          ext; change p.toFun ⟨(x + y).1, _⟩ = p.toFun ⟨x.1, _⟩ + p.toFun ⟨y.1, _⟩
+        have h1 : (⟨(x + y).val, repMul_mem_ideal (x + y).property⟩ : p.ideal) =
+            ⟨x.val, repMul_mem_ideal x.property⟩ + ⟨y.val, repMul_mem_ideal y.property⟩ := rfl
+        have h2 : (⟨p.toFun ⟨(x + y).val, repMul_mem_ideal (x + y).property⟩,
+            repMul_mem_target (x + y).property⟩ : q.ideal) =
+            ⟨p.toFun ⟨x.val, repMul_mem_ideal x.property⟩, repMul_mem_target x.property⟩ +
+              ⟨p.toFun ⟨y.val, repMul_mem_ideal y.property⟩, repMul_mem_target y.property⟩ := by
+          ext; change p.toFun ⟨(x + y).val, _⟩ = p.toFun ⟨x.val, _⟩ + p.toFun ⟨y.val, _⟩
           rw [h1, p.toFun.map_add]
         rw [h2, q.toFun.map_add]
       map_smul' := fun r x ↦ by
-        have h1 : (⟨(r • x).1, repMul_mem_ideal (r • x).2⟩ : p.ideal) =
-            r • ⟨x.1, repMul_mem_ideal x.2⟩ := rfl
-        have h2 : (⟨p.toFun ⟨(r • x).1, repMul_mem_ideal (r • x).2⟩,
-            repMul_mem_target (r • x).2⟩ : q.ideal) =
-            r • ⟨p.toFun ⟨x.1, repMul_mem_ideal x.2⟩, repMul_mem_target x.2⟩ := by
-          ext; change p.toFun ⟨(r • x).1, _⟩ = r * p.toFun ⟨x.1, _⟩
+        have h1 : (⟨(r • x).val, repMul_mem_ideal (r • x).property⟩ : p.ideal) =
+            r • ⟨x.val, repMul_mem_ideal x.property⟩ := rfl
+        have h2 : (⟨p.toFun ⟨(r • x).val, repMul_mem_ideal (r • x).property⟩,
+            repMul_mem_target (r • x).property⟩ : q.ideal) =
+            r • ⟨p.toFun ⟨x.val, repMul_mem_ideal x.property⟩, repMul_mem_target x.property⟩ := by
+          ext; change p.toFun ⟨(r • x).val, _⟩ = r * p.toFun ⟨x.val, _⟩
           rw [h1, p.toFun.map_smul, smul_eq_mul]
         rw [h2, q.toFun.map_smul]; rfl }
 
@@ -471,9 +477,9 @@ theorem exists_dense_forall_linearMap :
       (fun i ↦ (f₁ i).comp (Submodule.inclusion inf_le_right)), fun i l ↦ ?_⟩
     refine Fin.cases ?_ (fun j ↦ ?_) i
     · simp only [Fin.cases_zero, LinearMap.comp_apply, Submodule.inclusion_apply]
-      rw [rfl_q0]; exact coeHom_mul_ofDenseLinearMap L₀ hL₀ f₀ ⟨l.1, l.2.1⟩
+      rw [rfl_q0]; exact coeHom_mul_ofDenseLinearMap L₀ hL₀ f₀ ⟨l.val, l.property.1⟩
     · simp only [Fin.cases_succ, LinearMap.comp_apply, Submodule.inclusion_apply]
-      exact hf₁ j ⟨l.1, l.2.2⟩
+      exact hf₁ j ⟨l.val, l.property.2⟩
 
 /-- Dense left cancellation in `MaxLeftQuotient R`: if `L.IsDense` and `coeHom l * q = 0` for
 all `l ∈ L`, then `q = 0`. -/
@@ -683,14 +689,14 @@ theorem exists_coeHom_two_mul_eq_one_int :
     simpa only [Ideal.asIdeal_toTwoSided] using @TwoSidedIdeal.isDense_asIdeal ℤ _ hprimeZ _ hbot
   let I : Ideal ℤ := Ideal.span {(2 : ℤ)}
   let f : I →ₗ[ℤ] ℤ :=
-    { toFun := fun x ↦ x.1 / 2
+    { toFun := fun x ↦ x.val / 2
       map_add' := fun x y ↦ by
-        obtain ⟨a, ha⟩ := Ideal.mem_span_singleton.mp x.2
-        obtain ⟨b, hb⟩ := Ideal.mem_span_singleton.mp y.2
-        change (x.1 + y.1) / 2 = x.1 / 2 + y.1 / 2; omega
+        obtain ⟨a, ha⟩ := Ideal.mem_span_singleton.mp x.property
+        obtain ⟨b, hb⟩ := Ideal.mem_span_singleton.mp y.property
+        change (x.val + y.val) / 2 = x.val / 2 + y.val / 2; omega
       map_smul' := fun r x ↦ by
-        obtain ⟨a, ha⟩ := Ideal.mem_span_singleton.mp x.2
-        change (r * x.1) / 2 = r * (x.1 / 2)
+        obtain ⟨a, ha⟩ := Ideal.mem_span_singleton.mp x.property
+        change (r * x.val) / 2 = r * (x.val / 2)
         have heq : r * (2 * a) = 2 * (r * a) := by ring
         rw [ha, heq, Int.mul_ediv_cancel_left _ (by decide),
           Int.mul_ediv_cancel_left _ (by decide)] }

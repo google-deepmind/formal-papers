@@ -11,14 +11,14 @@ This module establishes Seifert-state exponent bounds for the Jones polynomial o
 diagram codes and closed braids, together with the exact minimum-degree monomial and non-unknotting
 theorems for closures of positive braid words.
 
-For any oriented diagram code `D : OrientedPDCode n` and smoothing state `s : Fin n → Bool`, the
+For any oriented diagram code `D: OrientedPDCode n` and smoothing state `s: Fin n → Bool`, the
 Hamming distance from `D.seifertState` splits into the number of positive crossings smoothed by
 `false` and the number of negative crossings smoothed by `true`. Rewriting `D.jonesStateWeight s` in
 terms of these two flip counts and bounding `D.toPDCode.stateLoopCount s` along the cube of
 resolutions confines every nonzero monomial of `D.jonesPolynomial` to an interval determined by the
 writhe, crossing-sign counts, and Seifert circle count.
 
-For the closure `w.closure` of a braid word `w : BraidWord (k + 1)`, the Seifert circle count equals
+For the closure `w.closure` of a braid word `w: BraidWord (k + 1)`, the Seifert circle count equals
 `k + 1`, yielding explicit closed-braid degree bounds in the positive and negative letter counts.
 Moreover, at every crossing `c` of a closed braid, the two smoothed arcs of the horizontal Seifert
 resolution lie on distinct strand positions and therefore on two distinct Seifert circles
@@ -66,7 +66,7 @@ ruling out Reidemeister equivalence to the unknot (and Markov equivalence to `�
 
 ## Source correspondence
 
-- `\label{sec:degree_bounds_and_positive_braids}`:
+-
   `TauCeti.OrientedPDCode.jonesStateWeight_eq_pow_mul_T`,
   `TauCeti.OrientedPDCode.degree_jonesPolynomial_le`,
   `TauCeti.BraidWord.degree_jonesPolynomial_closure_le`,
@@ -74,7 +74,7 @@ ruling out Reidemeister equivalence to the unknot (and Markov equivalence to `�
   `TauCeti.BraidWord.card_circlesAt_seifertState_closure`,
   `TauCeti.BraidWord.IsPositive.coeff_jonesPolynomial_closure_min`,
   `TauCeti.BraidWord.IsPositive.not_reidemeisterEquiv_closure_unknot`
-- `\label{def:crossing_sign_counts_and_positive_braids}`:
+-
   `TauCeti.OrientedPDCode.positiveCrossingCount`,
   `TauCeti.OrientedPDCode.negativeCrossingCount`,
   `TauCeti.BraidWord.positiveCrossingCount_closure`,
@@ -90,7 +90,7 @@ ruling out Reidemeister equivalence to the unknot (and Markov equivalence to `�
   `TauCeti.BraidWord.isPositive_reverse`,
   `TauCeti.BraidWord.isPositive_single_pos`,
   `TauCeti.BraidWord.not_isPositive_single_neg`
-- `\label{thm:seifert_degree_bounds_and_positive_braids}`:
+-
   `TauCeti.OrientedPDCode.card_filter_ne_seifertState`,
   `TauCeti.OrientedPDCode.jonesStateWeight_eq_pow_mul_T`,
   `TauCeti.OrientedPDCode.coeff_neg_T_add_T_neg_pow_eq_zero_of_lt`,
@@ -127,7 +127,7 @@ private lemma coeff_T_mul (e d : ℤ) (f : ℤ[T;T⁻¹]) :
   induction f using LaurentPolynomial.induction_on' with
   | add p q hp hq =>
     rw [mul_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, Finsupp.add_apply, hp, hq]
+      add_apply, add_apply, hp, hq]
   | C_mul_T b a =>
     rw [T_mul, mul_T_assoc, ← single_eq_C_mul_T, ← single_eq_C_mul_T,
       AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_single,
@@ -139,15 +139,15 @@ private lemma coeff_neg_one_pow_mul (m : ℕ) (d : ℤ) (f : ℤ[T;T⁻¹]) :
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [pow_succ', mul_assoc, neg_one_mul, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply, ih,
+    rw [pow_succ', mul_assoc, neg_one_mul, AddMonoidAlgebra.coeff_neg, neg_apply, ih,
       pow_succ', neg_one_mul, neg_mul]
 
 private lemma coeff_neg_T_add_T_neg_pow_succ (m : ℕ) (d : ℤ) :
     ((-(T 1 + T (-1)) : ℤ[T;T⁻¹]) ^ (m + 1)).coeff d =
       -((((-(T 1 + T (-1)) : ℤ[T;T⁻¹]) ^ m).coeff (d - 1)) +
         (((-(T 1 + T (-1)) : ℤ[T;T⁻¹]) ^ m).coeff (d + 1))) := by
-  rw [pow_succ', neg_mul, add_mul, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply,
-    AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_T_mul, coeff_T_mul, sub_neg_eq_add]
+  rw [pow_succ', neg_mul, add_mul, AddMonoidAlgebra.coeff_neg, neg_apply,
+    AddMonoidAlgebra.coeff_add, add_apply, coeff_T_mul, coeff_T_mul, sub_neg_eq_add]
 
 private lemma degree_le_of_coeff_eq_zero {f : ℤ[T;T⁻¹]} {b : ℤ}
     (h : ∀ d, b < d → f.coeff d = 0) :
@@ -274,7 +274,7 @@ theorem coeff_jonesPolynomial_eq_zero_of_lt (D : OrientedPDCode n)
     (hd : d < D.writhe - 2 * (D.negativeCrossingCount : ℤ) -
       ((D.toPDCode.stateLoopCount D.seifertState : ℤ) - 1)) :
     D.jonesPolynomial.coeff d = 0 := by
-  rw [D.jonesPolynomial_def, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+  rw [D.jonesPolynomial_def, AddMonoidAlgebra.coeff_sum, sum_apply]
   refine Finset.sum_eq_zero fun s _ ↦ ?_
   rw [D.jonesStateWeight_eq_pow_mul_T s, mul_assoc, coeff_neg_one_pow_mul, coeff_T_mul]
   have hloop := D.stateLoopCount_le_seifertState_add_flips s
@@ -294,7 +294,7 @@ theorem coeff_jonesPolynomial_eq_zero_of_gt (D : OrientedPDCode n)
     (hd : D.writhe + 2 * (D.positiveCrossingCount : ℤ) +
       ((D.toPDCode.stateLoopCount D.seifertState : ℤ) - 1) < d) :
     D.jonesPolynomial.coeff d = 0 := by
-  rw [D.jonesPolynomial_def, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+  rw [D.jonesPolynomial_def, AddMonoidAlgebra.coeff_sum, sum_apply]
   refine Finset.sum_eq_zero fun s _ ↦ ?_
   rw [D.jonesStateWeight_eq_pow_mul_T s, mul_assoc, coeff_neg_one_pow_mul, coeff_T_mul]
   have hloop := D.stateLoopCount_le_seifertState_add_flips s
@@ -324,12 +324,12 @@ namespace BraidWord
 open BraidGroup PDCode OrientedPDCode
 
 private lemma card_fin_filter_getElem {α : Type*} (l : List α) (p : α → Bool) :
-    #{j : Fin l.length | p l[j.1] = true} = (l.filter p).length := by
+    #{j : Fin l.length | p l[j.val] = true} = (l.filter p).length := by
   induction l with
   | nil => simp
   | cons a t ih =>
     have hstep := Fin.card_filter_univ_succ'
-      (p := fun j : Fin (t.length + 1) ↦ p (a :: t)[j.1] = true)
+      (p := fun j : Fin (t.length + 1) ↦ p (a :: t)[j.val] = true)
     simp only [Fin.val_zero, List.getElem_cons_zero, Fin.val_succ, List.getElem_cons_succ,
       ih] at hstep
     rw [List.filter_cons]
@@ -470,11 +470,11 @@ theorem card_circlesAt_seifertState_closure {n : ℕ} (w : BraidWord n) (c : Fin
       show slotSmoothing true 0 = 1 by rw [slotSmoothing_true]; decide] at hsm
   intro heq
   have hout :
-      (⟦w.closure.crossing c (w.outgoingSlot c (strandSucc w[c.1].1))⟧ :
+      (⟦w.closure.crossing c (w.outgoingSlot c (strandSucc w[c.val].1))⟧ :
         w.closure.CrossingCircle w.closure.seifertState) =
-      ⟦w.closure.crossing c (w.outgoingSlot c (strand w[c.1].1))⟧ := by
+      ⟦w.closure.crossing c (w.outgoingSlot c (strand w[c.val].1))⟧ := by
     rw [w.outgoingSlot_strandSucc c, w.outgoingSlot_strand c, h01, heq]
-  exact strand_ne_strandSucc w[c.1].1
+  exact strand_ne_strandSucc w[c.val].1
     (w.eq_of_seifertCircle_mk_closure_outgoingSlot_eq
       (w.mem_crossingsAt_strandSucc c) (w.mem_crossingsAt_strand c) hout).symm
 
@@ -482,7 +482,7 @@ theorem card_circlesAt_seifertState_closure {n : ℕ} (w : BraidWord n) (c : Fin
 theorem IsPositive.crossingSign_closure {n : ℕ} {w : BraidWord n} (hw : w.IsPositive)
     (j : Fin w.length) :
     w.closure.crossingSign j = 1 := by
-  rw [BraidWord.crossingSign_closure, hw w[j.1] (List.getElem_mem j.isLt), Units.val_one]
+  rw [BraidWord.crossingSign_closure, hw w[j.val] (List.getElem_mem j.isLt), Units.val_one]
 
 /-- For a positive braid word, the Seifert state of its closure selects the `A`-smoothing (`true`)
 at every crossing. -/
@@ -525,7 +525,7 @@ theorem IsPositive.coeff_jonesPolynomial_closure_eq_zero_of_lt {k : ℕ} {w : Br
 theorem IsPositive.coeff_jonesPolynomial_closure_min {k : ℕ} {w : BraidWord (k + 1)}
     (hw : w.IsPositive) :
     w.closure.jonesPolynomial.coeff ((w.length : ℤ) - k) = (-1 : ℤ) ^ (w.length + k) := by
-  rw [w.closure.jonesPolynomial_def, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+  rw [w.closure.jonesPolynomial_def, AddMonoidAlgebra.coeff_sum, sum_apply]
   have hfneg_zero (s : Fin w.length → Bool) :
       #{j : Fin w.length | w.closure.crossingSign j = -1 ∧ s j = true} = 0 := by
     rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
@@ -594,7 +594,7 @@ theorem IsPositive.jonesPolynomial_closure_ne_zero {k : ℕ} {w : BraidWord (k +
   intro hzero
   have hcoeff := congrArg (fun f : ℤ[T;T⁻¹] ↦ f.coeff ((w.length : ℤ) - k)) hzero
   rw [hw.coeff_jonesPolynomial_closure_min, AddMonoidAlgebra.coeff_zero,
-    Finsupp.zero_apply] at hcoeff
+    zero_apply] at hcoeff
   exact pow_ne_zero (w.length + k) (by decide : (-1 : ℤ) ≠ 0) hcoeff
 
 /-- If a positive braid word `w` on `k + 1` strands has length strictly greater than `k`, then the

@@ -4,6 +4,7 @@ public import PaperLib.Analysis.ODE.ControlBarrier
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import TauCeti.Dynamics.Flow.OfLipschitz
 
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -55,6 +56,8 @@ Lipschitz vector fields on real Hilbert spaces:
   World Scientific, 1990. DOI: `10.1142/1192`, ISBN `9789810203511`.
 - G. Teschl, *Ordinary Differential Equations and Dynamical Systems*, American Mathematical
   Society, 2012. DOI: `10.1090/gsm/140`, ISBN `9780821883280`.
+* Ibrahim K. Ozaslan, Mihailo R. Jovanović, *From exponential to finite/fixed-time stability:
+  Applications to optimization*, arXiv:2409.11713 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -490,7 +493,7 @@ theorem exists_contDiff_quadraticLyapunov_of_expDecay {v : H → H} {K : ℝ≥0
       have hsq : (Real.exp (-((K : ℝ) * T)) * ‖x‖) ^ 2 ≤ ‖φ t x‖ ^ 2 :=
         pow_le_pow_left₀ (by positivity) (h2.trans h1) 2
       have hexp2 : (Real.exp (-((K : ℝ) * T))) ^ 2 = Real.exp (-2 * (K : ℝ) * T) := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+        rw [← Real.exp_natCast_mul]; congr 1; ring
       calc Real.exp (-2 * (K : ℝ) * T) * ‖x‖ ^ 2
           = (Real.exp (-((K : ℝ) * T)) * ‖x‖) ^ 2 := by rw [mul_pow, hexp2]
         _ ≤ ‖φ t x‖ ^ 2 := hsq
@@ -565,7 +568,7 @@ theorem exists_contDiff_quadraticLyapunov_of_expDecay {v : H → H} {K : ℝ≥0
             pow_le_pow_left₀ (norm_nonneg _) h1 2
         _ = M ^ 2 * (Real.exp (-ρ * T)) ^ 2 * ‖x‖ ^ 2 := by ring
         _ = M ^ 2 * Real.exp (-2 * ρ * T) * ‖x‖ ^ 2 := by
-            rw [← Real.exp_nat_mul]; congr 2; ring_nf
+            rw [← Real.exp_natCast_mul]; congr 2; ring_nf
     have hhalf : ‖φ T x‖ ^ 2 ≤ (1 / 2) * ‖x‖ ^ 2 :=
       hφT.trans (mul_le_mul_of_nonneg_right hexp_bound (sq_nonneg ‖x‖))
     dsimp [k₃]

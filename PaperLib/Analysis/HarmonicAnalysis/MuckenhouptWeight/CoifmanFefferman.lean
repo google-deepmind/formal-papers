@@ -455,15 +455,15 @@ private lemma setLAverage_dyadicCube_rpow_neg_le_of_subset_bound {ι : Type*} [F
     rw [hUQ_eq, measure_biUnion (Set.to_countable S_max) hdisj
       (fun p _ ↦ TauCeti.measurableSet_dyadicCube p.1 p.2)]
     let s_j := ENNReal.ofReal (M ^ (-((j : ℝ) + 1))) * A₀
-    have hp_le : ∀ p : S_max, (volume.withDensity u₀) (TauCeti.dyadicCube p.1.1 p.1.2) ≤
-        s_j * volume (TauCeti.dyadicCube p.1.1 p.1.2) := fun p ↦ by
+    have hp_le : ∀ p : S_max, (volume.withDensity u₀) (TauCeti.dyadicCube p.val.1 p.val.2) ≤
+        s_j * volume (TauCeti.dyadicCube p.val.1 p.val.2) := fun p ↦ by
       rw [withDensity_apply _ (TauCeti.measurableSet_dyadicCube _ _),
         ← measure_mul_setLAverage _ (TauCeti.volume_dyadicCube_ne_top _ _), mul_comm]
-      exact mul_le_mul_left (hS_sub p.2).1.2.2 _
+      exact mul_le_mul_left (hS_sub p.property).1.2.2 _
     have h2s_le : 2 * s_j ≤ ⨍⁻ y in Q, u₀ y ∂volume := by
       dsimp [s_j, Q]; rwa [← mul_assoc]
-    calc ∑' p : S_max, (volume.withDensity u₀) (TauCeti.dyadicCube p.1.1 p.1.2)
-      _ ≤ ∑' p : S_max, s_j * volume (TauCeti.dyadicCube p.1.1 p.1.2) := tsum_le_tsum hp_le
+    calc ∑' p : S_max, (volume.withDensity u₀) (TauCeti.dyadicCube p.val.1 p.val.2)
+      _ ≤ ∑' p : S_max, s_j * volume (TauCeti.dyadicCube p.val.1 p.val.2) := tsum_le_tsum hp_le
       _ = s_j * volume (U j ∩ Q) := by
           rw [ENNReal.tsum_mul_left, hUQ_eq, measure_biUnion (Set.to_countable S_max) hdisj
             (fun p _ ↦ TauCeti.measurableSet_dyadicCube p.1 p.2)]
@@ -1166,7 +1166,7 @@ theorem isMuckenhouptInfty_of_subset_bound {w : E → ℝ≥0∞} (hw_meas : AEM
       calc volume (TauCeti.dyadicCube k m)
         _ = ENNReal.ofReal ((2 : ℝ) ^ k) ^ d := hvol_Q
         _ ≤ ENNReal.ofReal ((4 * L₁ * L₂) * (2 * (r / L₂))) ^ d :=
-            pow_le_pow_left' (ENNReal.ofReal_le_ofReal hratio_r) d
+            pow_le_pow_left (ENNReal.ofReal_le_ofReal hratio_r) d
         _ = ENNReal.ofReal ((4 * L₁ * L₂) ^ d) * ENNReal.ofReal (2 * (r / L₂)) ^ d := by
             rw [ENNReal.ofReal_mul (by positivity), mul_pow, ENNReal.ofReal_pow (by positivity)]
         _ = ENNReal.ofReal ((4 * L₁ * L₂) ^ d) * volume (ball (e x) (r / L₂)) := by

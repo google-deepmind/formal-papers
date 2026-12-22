@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Probability.Martingale.Basic
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 
 /-!
 # Vovk–Azoury–Warmuth Online Linear Regression Forecaster
@@ -54,6 +55,11 @@ Chapter 11.8):
 ## Implementation notes
 
 All proofs use standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+## References
+
+* Karthik Sridharan, Seung Won Wilson Yoo, *Online Learning with Unknown Constraints*,
+  arXiv:2403.04033 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -270,8 +276,10 @@ $\det V_{t+1} = \det V_t \cdot (1 + x_t^\top V_t^{-1} x_t)$. -/
 theorem vawDesignMatrix_det_succ {lam : ℝ} (hlam : 0 < lam) (x : ℕ → ι → ℝ) (t : ℕ) :
     (vawDesignMatrix lam x (t + 1)).det =
       (vawDesignMatrix lam x t).det * (1 + x t ⬝ᵥ ((vawDesignMatrix lam x t)⁻¹ *ᵥ x t)) := by
-  rw [vawDesignMatrix_succ]
-  exact Matrix.det_add_vecMulVec (vawDesignMatrix_isUnit hlam x t) (x t) (x t)
+  have hdet : (vawDesignMatrix lam x t).det ≠ 0 := (vawDesignMatrix_det_pos hlam x t).ne'
+  rw [vawDesignMatrix_succ, Matrix.det_add_vecMulVec, Matrix.inv_def, Ring.inverse_eq_inv',
+    smul_mulVec_real, dotProduct_smul, smul_eq_mul, mul_add, mul_one, ← mul_assoc,
+    mul_inv_cancel₀ hdet, one_mul]
 
 /-- **Elliptical potential lemma (log-determinant form)**:
 $\sum_{t=0}^{T-1} x_t^\top V_{t+1}^{-1} x_t \le \log(\det V_T / \det(\lambda I))$. -/

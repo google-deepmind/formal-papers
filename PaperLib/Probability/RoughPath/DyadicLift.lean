@@ -2,7 +2,9 @@ module
 
 public import PaperLib.Topology.ConstrainedRoughPaths.ChenGroup
 public import Mathlib.Probability.Process.Kolmogorov
-public import TauCeti.Probability.BrownianMotion.QuadraticVariation
+public import TauCeti.Probability.BrownianMotion.QuadraticVariation.Basic
+public import TauCeti.Probability.BrownianMotion.QuadraticVariation.Directional
+public import TauCeti.Probability.BrownianMotion.QuadraticVariation.Uniform
 
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Probability.Distributions.Gaussian.Cdf
@@ -119,8 +121,8 @@ theorem coe_nnrealDyadicNode_castSucc_sub (n : ℕ) {s t : ℝ≥0} (hst : s ≤
 
 /-- Level-$m$ dyadic node embedded into a finer level-$n$ dyadic grid ($m \le n$). -/
 theorem nnrealDyadicNode_scale {m n : ℕ} (hmn : m ≤ n) (s t : ℝ≥0) (a : Fin (2 ^ m + 1)) :
-    nnrealDyadicNode m s t a = nnrealDyadicNode n s t ⟨a.1 * 2 ^ (n - m), by
-      have ha := a.2; have hp : 2 ^ m * 2 ^ (n - m) = 2 ^ n := by
+    nnrealDyadicNode m s t a = nnrealDyadicNode n s t ⟨a.val * 2 ^ (n - m), by
+      have ha := a.isLt; have hp : 2 ^ m * 2 ^ (n - m) = 2 ^ n := by
         rw [← pow_add, Nat.add_sub_cancel' hmn]
       have hd : 0 < 2 ^ (n - m) := Nat.two_pow_pos (n - m); nlinarith⟩ := by
   rw [nnrealDyadicNode_def, nnrealDyadicNode_def]; congr 1
@@ -130,13 +132,13 @@ theorem nnrealDyadicNode_scale {m n : ℕ} (hmn : m ≤ n) (s t : ℝ≥0) (a : 
 
 /-- Even-indexed node $2k$ at level $n + 1$ coincides with node $k$ at level $n$. -/
 theorem nnrealDyadicNode_succ_even (n : ℕ) (s t : ℝ≥0) (k : Fin (2 ^ n)) :
-    nnrealDyadicNode (n + 1) s t ⟨2 * k.1, by have := k.2; rw [pow_succ]; omega⟩ =
+    nnrealDyadicNode (n + 1) s t ⟨2 * k.val, by have := k.isLt; rw [pow_succ]; omega⟩ =
       nnrealDyadicNode n s t k.castSucc := by
   rw [nnrealDyadicNode_scale (Nat.le_succ n) s t k.castSucc]; congr 1; ext; simp [mul_comm]
 
 /-- Even-indexed node $2k + 2$ at level $n + 1$ coincides with node $k + 1$ at level $n$. -/
 theorem nnrealDyadicNode_succ_even_add_two (n : ℕ) (s t : ℝ≥0) (k : Fin (2 ^ n)) :
-    nnrealDyadicNode (n + 1) s t ⟨2 * k.1 + 2, by have := k.2; rw [pow_succ]; omega⟩ =
+    nnrealDyadicNode (n + 1) s t ⟨2 * k.val + 2, by have := k.isLt; rw [pow_succ]; omega⟩ =
       nnrealDyadicNode n s t k.succ := by
   rw [nnrealDyadicNode_scale (Nat.le_succ n) s t k.succ]; congr 1; ext; simp; omega
 
@@ -144,24 +146,24 @@ theorem nnrealDyadicNode_succ_even_add_two (n : ℕ) (s t : ℝ≥0) (k : Fin (2
 midpoint. -/
 theorem nnrealDyadicNode_midpoint_separation {p q : ℕ} (hpq : p < q) (s t : ℝ≥0)
     (k : Fin (2 ^ p)) (r : Fin (2 ^ q)) :
-    (nnrealDyadicNode (q + 1) s t ⟨2 * r.1 + 2, by have := r.2; rw [pow_succ]; omega⟩ ≤
-      nnrealDyadicNode (p + 1) s t ⟨2 * k.1 + 1, by have := k.2; rw [pow_succ]; omega⟩) ∨
-    (nnrealDyadicNode (p + 1) s t ⟨2 * k.1 + 1, by have := k.2; rw [pow_succ]; omega⟩ ≤
-      nnrealDyadicNode (q + 1) s t ⟨2 * r.1, by have := r.2; rw [pow_succ]; omega⟩) := by
-  let d : ℕ := 2 ^ (q - (p + 1)); let a : ℕ := r.1 / d
-  have h1 : d * a + r.1 % d = r.1 := Nat.div_add_mod r.1 d
-  have h2 : r.1 % d < d := Nat.mod_lt r.1 (Nat.two_pow_pos (q - (p + 1)))
+    (nnrealDyadicNode (q + 1) s t ⟨2 * r.val + 2, by have := r.isLt; rw [pow_succ]; omega⟩ ≤
+      nnrealDyadicNode (p + 1) s t ⟨2 * k.val + 1, by have := k.isLt; rw [pow_succ]; omega⟩) ∨
+    (nnrealDyadicNode (p + 1) s t ⟨2 * k.val + 1, by have := k.isLt; rw [pow_succ]; omega⟩ ≤
+      nnrealDyadicNode (q + 1) s t ⟨2 * r.val, by have := r.isLt; rw [pow_succ]; omega⟩) := by
+  let d : ℕ := 2 ^ (q - (p + 1)); let a : ℕ := r.val / d
+  have h1 : d * a + r.val % d = r.val := Nat.div_add_mod r.val d
+  have h2 : r.val % d < d := Nat.mod_lt r.val (Nat.two_pow_pos (q - (p + 1)))
   have hd2 : 2 ^ (q + 1 - (p + 1)) = 2 * d := by
     rw [show q + 1 - (p + 1) = (q - (p + 1)) + 1 by omega, pow_succ]; ring
   rw [nnrealDyadicNode_scale (Nat.le_succ_of_le hpq) s t
-    ⟨2 * k.1 + 1, by have := k.2; rw [pow_succ]; omega⟩]
-  exact (le_or_gt a (2 * k.1)).imp
+    ⟨2 * k.val + 1, by have := k.isLt; rw [pow_succ]; omega⟩]
+  exact (le_or_gt a (2 * k.val)).imp
     (fun hle ↦ monotone_nnrealDyadicNode (q + 1) s t (Fin.mk_le_mk.mpr (by
-      have hm : d * a + d ≤ d * (2 * k.1 + 1) := by
+      have hm : d * a + d ≤ d * (2 * k.val + 1) := by
         simpa only [Nat.mul_add_one] using Nat.mul_le_mul_left d (Nat.add_le_add_right hle 1)
       dsimp only; rw [hd2, Nat.mul_comm _ (2 * d), Nat.mul_assoc]; omega)))
     (fun hgt ↦ monotone_nnrealDyadicNode (q + 1) s t (Fin.mk_le_mk.mpr (by
-      have hm := Nat.mul_le_mul_left d (show 2 * k.1 + 1 ≤ a from hgt)
+      have hm := Nat.mul_le_mul_left d (show 2 * k.val + 1 ≤ a from hgt)
       dsimp only; rw [hd2, Nat.mul_comm _ (2 * d), Nat.mul_assoc]; omega)))
 
 /-- Level-$n$ left-point discrete Itô step-two matrix approximant of $X$ over $[s, t]$. -/
@@ -260,7 +262,7 @@ theorem IsPreBrownianReal.integral_abs_sub_pow_two_mul (hW : IsPreBrownianReal W
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hm
   have heq : (fun ω ↦ |W t ω - W s ω| ^ (2 * (k + 1))) =
       (fun x : ℝ ↦ (x - 0) ^ (2 * (k + 1))) ∘ (W t - W s) := by ext; simp [pow_mul, sq_abs]
-  have hd : ((nndist t.1 s.1 : ℝ≥0) : ℝ) = |(t : ℝ) - (s : ℝ)| := Real.dist_eq t s
+  have hd : ((nnDist t.val s.val : ℝ≥0) : ℝ) = |(t : ℝ) - (s : ℝ)| := Real.dist_eq t s
   rw [heq, (hW.hasLaw_sub t s).integral_comp (by fun_prop),
     TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal, hd, mul_comm]
 
@@ -280,10 +282,10 @@ theorem IsPreBrownianReal.isKolmogorovProcess_two_mul (hW : IsPreBrownianReal W 
     refine lintegral_congr fun _ ↦ ?_
     rw [edist_dist, Real.dist_eq, abs_sub_comm,
       ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) (by positivity)]; norm_cast
-  have hdist : ((nndist s t : ℝ≥0) : ℝ) = |(t : ℝ) - (s : ℝ)| := by
+  have hdist : ((nnDist s t : ℝ≥0) : ℝ) = |(t : ℝ) - (s : ℝ)| := by
     change dist (s : ℝ) (t : ℝ) = |(t : ℝ) - (s : ℝ)|; rw [Real.dist_eq, abs_sub_comm]
   rw [hint_eq, hW.integral_abs_sub_pow_two_mul hm s t, ENNReal.ofReal_mul (by positivity),
-    edist_nndist, ← hdist, ENNReal.ofReal_pow (NNReal.coe_nonneg _), ENNReal.ofReal_coe_nnreal,
+    eDist_nnDist, ← hdist, ENNReal.ofReal_pow (NNReal.coe_nonneg _), ENNReal.ofReal_coe_nnreal,
     ENNReal.rpow_natCast, ← NNReal.coe_natCast, ENNReal.ofReal_coe_nnreal]
 
 /-- **Sub-$1/2$ Kolmogorov–Chentsov exponent attainability** for $\alpha < 1/2$. -/

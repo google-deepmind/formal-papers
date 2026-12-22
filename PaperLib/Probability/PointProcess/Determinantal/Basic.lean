@@ -64,6 +64,11 @@ point configurations:
   `ProbabilityTheory.isReproducingKernel_fourierIndicatorKernel`.
 - `ProbabilityTheory.isDeterminantalPointProcess_dirac_empty_zero`,
   `ProbabilityTheory.not_isReproducingKernel_two_smul_fourierIndicatorKernel_Icc`.
+
+## References
+
+* Zhaofeng Lin, Yanqi Qiu, Kai Wang, *Number rigid determinantal point processes induced by
+  generalized Cantor sets*, arXiv:2407.14168 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -338,7 +343,7 @@ private lemma pointConfigLinearStat_sq_eq {E : Type*} [MetricSpace E]
     rw [integral_dirac (fun y ↦ f y ^ 2) x, indicator_of_mem ((ht_mem x).mp hx).2]
   have hfact :
       MeasureTheory.factorialIntegral 2 ω.toMeasure (fun z : Fin 2 → E ↦ f (z 0) * f (z 1)) =
-        ∑ e : Fin 2 ↪ t, f (e 0).1 * f (e 1).1 := by
+        ∑ e : Fin 2 ↪ t, f (e 0).val * f (e 1).val := by
     have hrest_fact :
         MeasureTheory.factorialIntegral 2 ω.toMeasure (fun z : Fin 2 → E ↦ f (z 0) * f (z 1)) =
           MeasureTheory.factorialIntegral 2 (ω.toMeasure.restrict S)
@@ -377,8 +382,8 @@ private lemma pointConfigLinearStat_sq_eq {E : Type*} [MetricSpace E]
   congr 1
   symm
   refine Finset.sum_bij
-    (fun (e : Fin 2 ↪ t) _ ↦ ((e 0).1, (e 1).1))
-    (fun e _ ↦ Finset.mem_offDiag.mpr ⟨(e 0).2, (e 1).2, fun h ↦ by
+    (fun (e : Fin 2 ↪ t) _ ↦ ((e 0).val, (e 1).val))
+    (fun e _ ↦ Finset.mem_offDiag.mpr ⟨(e 0).property, (e 1).property, fun h ↦ by
       have h01 : (0 : Fin 2) = 1 := e.injective (Subtype.ext h)
       exact absurd h01 (by decide)⟩)
     (fun e₁ _ e₂ _ heq ↦ by

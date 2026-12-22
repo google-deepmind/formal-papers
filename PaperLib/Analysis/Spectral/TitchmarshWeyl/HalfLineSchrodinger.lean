@@ -13,6 +13,7 @@ import PaperLib.Analysis.StokesOseenExterior.NormalFourier
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Distribution.TestFunction.Integral
+import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
@@ -27,12 +28,9 @@ $-v'' + V v = \lambda v$.
 
 ## Main declarations
 
-* `TitchmarshWeyl.posHalfLine`, `TitchmarshWeyl.csmulPosHalfLineTest`,
-  `TitchmarshWeyl.posHalfLineTestToLp`, `TitchmarshWeyl.posHalfLineTestSubmodule`,
-  `TitchmarshWeyl.injective_ambientToLp_posHalfLine`,
-  `TitchmarshWeyl.denseRange_ambientToLp_posHalfLine`,
+* `TitchmarshWeyl.posHalfLine`, `TitchmarshWeyl.posHalfLineTestSubmodule`,
   `TitchmarshWeyl.dense_posHalfLineTestSubmodule`: complex test-function domain on
-  $(0, \infty)$, injective embedding, and density in $L^2((0, \infty); \mathbb{C})$.
+  $(0, \infty)$ and its dense embedding in $L^2((0, \infty); \mathbb{C})$.
 * `TitchmarshWeyl.locallyIntegrableOn_of_sq`,
   `TitchmarshWeyl.memLp_posHalfLineSchrodingerApply`,
   `TitchmarshWeyl.posHalfLineSchrodingerOp`,
@@ -43,6 +41,11 @@ $-v'' + V v = \lambda v$.
 * `TitchmarshWeyl.isSchrodingerSolOn_of_mem_deficiencySubspace`,
   `TitchmarshWeyl.mem_deficiencySubspace_of_isSchrodingerSolOn`: exact identification of the
   deficiency subspaces $\ker(T_0^* - \lambda I)$ with $L^2((0, \infty))$ Carathéodory solutions.
+
+## References
+
+* Eugenio Pozzoli, *Quantum confinement in $\alpha$-Grushin planes*, arXiv:2101.04412 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,148 +75,39 @@ theorem posHalfLine_coe : (posHalfLine : Set ℝ) = Ioi (0 : ℝ) := by rfl
 /-- Membership characterization for `TitchmarshWeyl.posHalfLine`. -/
 theorem mem_posHalfLine_iff (x : ℝ) : x ∈ posHalfLine ↔ 0 < x := Iff.rfl
 
-/-- Complex scalar multiplication on `𝓓(posHalfLine, ℂ)`. -/
-def csmulPosHalfLineTest (c : ℂ) (φ : 𝓓(posHalfLine, ℂ)) : 𝓓(posHalfLine, ℂ) :=
-  ⟨fun x ↦ c * φ x, contDiff_const.mul φ.contDiff, φ.hasCompactSupport.mul_left,
-    (tsupport_mul_subset_right (f := fun _ : ℝ ↦ c)).trans φ.tsupport_subset⟩
-
-/-- Underlying function of `TitchmarshWeyl.csmulPosHalfLineTest`. -/
-theorem csmulPosHalfLineTest_coe (c : ℂ) (φ : 𝓓(posHalfLine, ℂ)) :
-    (csmulPosHalfLineTest c φ : ℝ → ℂ) = fun x ↦ c * φ x := by rfl
-
-@[simp]
-theorem csmulPosHalfLineTest_apply (c : ℂ) (φ : 𝓓(posHalfLine, ℂ)) (x : ℝ) :
-    csmulPosHalfLineTest c φ x = c * φ x := by rfl
-
-/-- `TestFunction.ambientToLp` intertwines `csmulPosHalfLineTest` with `ℂ`-scalar multiplication. -/
-theorem ambientToLp_csmulPosHalfLineTest (c : ℂ) (φ : 𝓓(posHalfLine, ℂ)) :
-    TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) (csmulPosHalfLineTest c φ) =
-      c • TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ := by
-  apply Lp.ext
-  filter_upwards [TestFunction.coeFn_ambientToLp (p := 2) (ν := volume.restrict (Ioi (0 : ℝ)))
-      (csmulPosHalfLineTest c φ),
-    Lp.coeFn_smul c (TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ),
-    TestFunction.coeFn_ambientToLp (p := 2) (ν := volume.restrict (Ioi (0 : ℝ))) φ]
-    with x h1 h2 h3
-  rw [h1, h2, Pi.smul_apply, h3, csmulPosHalfLineTest_apply, smul_eq_mul]
-
-/-- The continuous `ℝ`-linear embedding of `𝓓(posHalfLine, ℂ)` into
-`Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))`. -/
-def posHalfLineTestToLp :
-    𝓓(posHalfLine, ℂ) →L[ℝ] Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) :=
-  TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ)))
-
-/-- Definitional unfolding of `TitchmarshWeyl.posHalfLineTestToLp`. -/
-theorem posHalfLineTestToLp_def :
-    posHalfLineTestToLp = TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) := by rfl
-
-@[simp]
-theorem posHalfLineTestToLp_apply (φ : 𝓓(posHalfLine, ℂ)) :
-    posHalfLineTestToLp φ = TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ := by
-  rfl
-
 /-- The complex submodule of `Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))` spanned by images of test
 functions in `𝓓(posHalfLine, ℂ)`. -/
-def posHalfLineTestSubmodule : Submodule ℂ (Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))) where
-  carrier := Set.range (TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) :
-    𝓓(posHalfLine, ℂ) → Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ))))
-  zero_mem' := ⟨0, map_zero _⟩
-  add_mem' := by
-    rintro _ _ ⟨φ, rfl⟩ ⟨ψ, rfl⟩
-    exact ⟨φ + ψ, map_add _ φ ψ⟩
-  smul_mem' := by
-    rintro c _ ⟨φ, rfl⟩
-    exact ⟨csmulPosHalfLineTest c φ, ambientToLp_csmulPosHalfLineTest c φ⟩
+def posHalfLineTestSubmodule : Submodule ℂ (Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))) :=
+  LinearMap.range
+    (TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) :
+      𝓓(posHalfLine, ℂ) →L[ℂ] Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))).toLinearMap
 
 /-- Definitional carrier characterization of `TitchmarshWeyl.posHalfLineTestSubmodule`. -/
 theorem posHalfLineTestSubmodule_def :
     (posHalfLineTestSubmodule : Set (Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ))))) =
-      Set.range (TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) :
-        𝓓(posHalfLine, ℂ) → Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))) := by rfl
+      Set.range (TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) :
+        𝓓(posHalfLine, ℂ) → Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))) :=
+  LinearMap.coe_range _
 
 @[simp]
 theorem mem_posHalfLineTestSubmodule_iff (u : Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))) :
     u ∈ posHalfLineTestSubmodule ↔
       ∃ φ : 𝓓(posHalfLine, ℂ),
-        TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ = u := Iff.rfl
-
-/-- Injectivity of `TestFunction.ambientToLp` on `𝓓(posHalfLine, ℂ)`. -/
-theorem injective_ambientToLp_posHalfLine :
-    Function.Injective (TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) :
-      𝓓(posHalfLine, ℂ) → Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))) := by
-  intro φ₁ φ₂ heq
-  have hae : (φ₁ : ℝ → ℂ) =ᵐ[volume.restrict (Ioi (0 : ℝ))] (φ₂ : ℝ → ℂ) := by
-    have h1 := TestFunction.coeFn_ambientToLp (p := 2) (ν := volume.restrict (Ioi (0 : ℝ))) φ₁
-    have h2 := TestFunction.coeFn_ambientToLp (p := 2) (ν := volume.restrict (Ioi (0 : ℝ))) φ₂
-    filter_upwards [h1, h2] with x hx1 hx2
-    rw [← hx1, ← hx2, heq]
-  have hdiff : EqOn (φ₁ : ℝ → ℂ) (φ₂ : ℝ → ℂ) (Ioi (0 : ℝ)) := by
-    intro x hx
-    by_contra hne
-    have hopen : IsOpen ((Ioi (0 : ℝ)) ∩ {y : ℝ | φ₁ y ≠ φ₂ y}) :=
-      isOpen_Ioi.inter (isOpen_ne_fun φ₁.continuous φ₂.continuous)
-    have hpos : 0 < volume ((Ioi (0 : ℝ)) ∩ {y : ℝ | φ₁ y ≠ φ₂ y}) :=
-      hopen.measure_pos volume ⟨x, hx, hne⟩
-    have hzero : volume ((Ioi (0 : ℝ)) ∩ {y : ℝ | φ₁ y ≠ φ₂ y}) = 0 := by
-      rw [inter_comm, ← Measure.restrict_apply' measurableSet_Ioi]
-      exact ae_iff.mp hae
-    exact hpos.ne' hzero
-  apply TestFunction.ext
-  intro x
-  by_cases hx : x ∈ (Ioi (0 : ℝ))
-  · exact hdiff hx
-  · have hx1 : φ₁ x = 0 := φ₁.zero_on_compl (by simpa [posHalfLine_coe] using hx)
-    have hx2 : φ₂ x = 0 := φ₂.zero_on_compl (by simpa [posHalfLine_coe] using hx)
-    rw [hx1, hx2]
-
-/-- Density of the range of `TestFunction.ambientToLp` on `𝓓(posHalfLine, ℂ)` in
-`Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))`. -/
-theorem denseRange_ambientToLp_posHalfLine :
-    DenseRange (TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) :
-      𝓓(posHalfLine, ℂ) → Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))) := by
-  let μSub : Measure posHalfLine :=
-    Measure.comap (Subtype.val : posHalfLine → ℝ) (volume : Measure ℝ)
-  have hopen : Topology.IsOpenEmbedding (Subtype.val : posHalfLine → ℝ) :=
-    posHalfLine.isOpen.isOpenEmbedding_subtypeVal
-  have : μSub.Regular := Measure.Regular.comap' volume hopen
-  have hmp : MeasurePreserving (Subtype.val : posHalfLine → ℝ) μSub
-      (volume.restrict (Ioi (0 : ℝ))) := by
-    refine ⟨hopen.continuous.measurable, ?_⟩
-    exact map_comap_subtype_coe posHalfLine.isOpen.measurableSet volume
-  have hdense_sub := TestFunction.denseRange_toLp (n := (⊤ : ℕ∞)) (Ω := posHalfLine)
-    (F := ℂ) (p := 2) (μ := μSub) (by norm_num)
-  intro f
-  rw [Metric.mem_closure_iff]
-  intro ε hε
-  have hf_sub : MemLp (fun z : posHalfLine ↦ f z.1) 2 μSub :=
-    (Lp.memLp f).comp_measurePreserving hmp
-  obtain ⟨_, ⟨φ, rfl⟩, hdist⟩ :=
-    Metric.mem_closure_iff.mp (hdense_sub (hf_sub.toLp _)) ε hε
-  refine ⟨TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ, mem_range_self φ, ?_⟩
-  rw [dist_eq_norm, Lp.norm_def]
-  have hsub_ae : ⇑(f - TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ) =ᵐ[
-      volume.restrict (Ioi (0 : ℝ))] fun z ↦ f z - φ z := by
-    filter_upwards [Lp.coeFn_sub f
-        (TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ),
-      TestFunction.coeFn_ambientToLp (p := 2) (ν := volume.restrict (Ioi (0 : ℝ))) φ]
-      with z h1 h2
-    rw [h1, Pi.sub_apply, h2]
-  have hsub_sub : ⇑(hf_sub.toLp _ - TestFunction.toLp 2 μSub φ) =ᵐ[μSub]
-      fun z : posHalfLine ↦ f z.1 - φ z.1 := by
-    filter_upwards [Lp.coeFn_sub (hf_sub.toLp _) (TestFunction.toLp 2 μSub φ),
-      hf_sub.coeFn_toLp, TestFunction.coeFn_toLp (p := 2) (μ := μSub) φ] with z h1 h2 h3
-    rw [h1, Pi.sub_apply, h2, h3]
-  rw [eLpNorm_congr_ae hsub_ae,
-    ← eLpNorm_comp_measurePreserving (g := fun z ↦ f z - φ z)
-      ((Lp.aestronglyMeasurable f).sub φ.continuous.aestronglyMeasurable) hmp]
-  change (eLpNorm (fun z : posHalfLine ↦ f z.1 - φ z.1) 2 μSub).toReal < ε
-  rw [← eLpNorm_congr_ae hsub_sub, ← Lp.norm_def, ← dist_eq_norm]
-  exact hdist
+        TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) φ = u :=
+  LinearMap.mem_range
 
 /-- `posHalfLineTestSubmodule` is dense in `Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))`. -/
 theorem dense_posHalfLineTestSubmodule :
-    Dense (posHalfLineTestSubmodule : Set (Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ))))) :=
-  denseRange_ambientToLp_posHalfLine
+    Dense (posHalfLineTestSubmodule : Set (Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ))))) := by
+  rw [posHalfLineTestSubmodule_def]
+  have heq : (TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) :
+        𝓓(posHalfLine, ℂ) → Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))) =
+      (TestFunction.ambientToLp ℝ 2 (volume.restrict (Ioi (0 : ℝ))) :
+        𝓓(posHalfLine, ℂ) → Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))) :=
+    funext fun φ ↦ by rw [TestFunction.ambientToLp_apply, TestFunction.ambientToLp_apply]
+  rw [heq]
+  exact TestFunction.denseRange_ambientToLp_restrict (n := ⊤) (Ω := posHalfLine) (F := ℂ) (p := 2)
+    (μ := volume) (by norm_num)
 
 end TestSpace
 
@@ -341,14 +235,33 @@ private lemma deriv_secondDeriv_add (φ₁ φ₂ : 𝓓(posHalfLine, ℂ)) (x : 
   exact deriv_add ((contDiff_deriv_test φ₁).differentiable (by simp)).differentiableAt
     ((contDiff_deriv_test φ₂).differentiable (by simp)).differentiableAt
 
-private lemma deriv_secondDeriv_csmul (c : ℂ) (φ : 𝓓(posHalfLine, ℂ)) (x : ℝ) :
-    deriv (deriv (csmulPosHalfLineTest c φ : ℝ → ℂ)) x = c * deriv (deriv (φ : ℝ → ℂ)) x := by
-  have hd1 : deriv (csmulPosHalfLineTest c φ : ℝ → ℂ) =
+private lemma deriv_secondDeriv_smul (c : ℂ) (φ : 𝓓(posHalfLine, ℂ)) (x : ℝ) :
+    deriv (deriv ((c • φ : 𝓓(posHalfLine, ℂ)) : ℝ → ℂ)) x = c * deriv (deriv (φ : ℝ → ℂ)) x := by
+  have hd1 : deriv ((c • φ : 𝓓(posHalfLine, ℂ)) : ℝ → ℂ) =
       fun t ↦ c * deriv (φ : ℝ → ℂ) t := funext fun t ↦ by
     change deriv (fun s ↦ c * φ s) t = _
     exact deriv_const_mul c (φ.contDiff.differentiable (by simp)).differentiableAt
   rw [hd1]
   exact deriv_const_mul c ((contDiff_deriv_test φ).differentiable (by simp)).differentiableAt
+
+private def posHalfLineSchrodingerLinear (V : ℝ → ℝ)
+    (hVm : AEStronglyMeasurable V (volume.restrict (Ioi (0 : ℝ))))
+    (hV : LocallyIntegrableOn (fun x ↦ V x ^ 2) (Ioi (0 : ℝ)) volume) :
+    𝓓(posHalfLine, ℂ) →ₗ[ℂ] Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) where
+  toFun φ :=
+    (memLp_posHalfLineSchrodingerApply hVm hV φ).toLp
+      (fun x ↦ -(deriv (deriv (φ : ℝ → ℂ)) x) + (V x : ℂ) * φ x)
+  map_add' φ₁ φ₂ := by
+    rw [← MemLp.toLp_add]
+    refine MemLp.toLp_congr _ _ (.of_eq (funext fun x ↦ ?_))
+    rw [deriv_secondDeriv_add, FunLike.coe_add]
+    simp only [Pi.add_apply]
+    ring
+  map_smul' c φ := by
+    rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
+    refine MemLp.toLp_congr _ _ (.of_eq (funext fun x ↦ ?_))
+    rw [deriv_secondDeriv_smul, Pi.smul_apply, smul_apply, smul_eq_mul, smul_eq_mul]
+    ring
 
 /-- The minimal 1D Schrödinger operator `T₀ = -d²/dx² + V(x)` on `C_c^∞((0, ∞))`, realized as a
 `ℂ`-partial linear map on `Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))`. -/
@@ -356,61 +269,18 @@ def posHalfLineSchrodingerOp (V : ℝ → ℝ)
     (hVm : AEStronglyMeasurable V (volume.restrict (Ioi (0 : ℝ))))
     (hV : LocallyIntegrableOn (fun x ↦ V x ^ 2) (Ioi (0 : ℝ)) volume) :
     Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) →ₗ.[ℂ]
-      Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) where
-  domain := posHalfLineTestSubmodule
-  toFun :=
-    { toFun := fun u ↦
-        let φ := ((mem_posHalfLineTestSubmodule_iff u.1).mp u.2).choose
-        (memLp_posHalfLineSchrodingerApply hVm hV φ).toLp
-          (fun x ↦ -(deriv (deriv (φ : ℝ → ℂ)) x) + (V x : ℂ) * φ x)
-      map_add' := fun u₁ u₂ ↦ by
-        have h1 : TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ)))
-            ((mem_posHalfLineTestSubmodule_iff u₁.1).mp u₁.2).choose = u₁.1 :=
-          ((mem_posHalfLineTestSubmodule_iff u₁.1).mp u₁.2).choose_spec
-        have h2 : TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ)))
-            ((mem_posHalfLineTestSubmodule_iff u₂.1).mp u₂.2).choose = u₂.1 :=
-          ((mem_posHalfLineTestSubmodule_iff u₂.1).mp u₂.2).choose_spec
-        have h12 : TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ)))
-            ((mem_posHalfLineTestSubmodule_iff (u₁ + u₂ : posHalfLineTestSubmodule).1).mp
-              (u₁ + u₂).2).choose = (u₁ + u₂ : posHalfLineTestSubmodule).1 :=
-          ((mem_posHalfLineTestSubmodule_iff (u₁ + u₂ : posHalfLineTestSubmodule).1).mp
-            (u₁ + u₂).2).choose_spec
-        have hφ : ((mem_posHalfLineTestSubmodule_iff (u₁ + u₂ : posHalfLineTestSubmodule).1).mp
-              (u₁ + u₂).2).choose =
-            ((mem_posHalfLineTestSubmodule_iff u₁.1).mp u₁.2).choose +
-              ((mem_posHalfLineTestSubmodule_iff u₂.1).mp u₂.2).choose :=
-          injective_ambientToLp_posHalfLine <| by rw [h12, map_add, h1, h2]; rfl
-        dsimp only
-        rw [← MemLp.toLp_add]
-        refine MemLp.toLp_congr _ _ (.of_eq (funext fun x ↦ ?_))
-        rw [hφ, deriv_secondDeriv_add, FunLike.coe_add]
-        simp only [Pi.add_apply]
-        ring
-      map_smul' := fun c u ↦ by
-        have h1 : TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ)))
-            ((mem_posHalfLineTestSubmodule_iff u.1).mp u.2).choose = u.1 :=
-          ((mem_posHalfLineTestSubmodule_iff u.1).mp u.2).choose_spec
-        have hc : TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ)))
-            ((mem_posHalfLineTestSubmodule_iff (c • u : posHalfLineTestSubmodule).1).mp
-              (c • u).2).choose = (c • u : posHalfLineTestSubmodule).1 :=
-          ((mem_posHalfLineTestSubmodule_iff (c • u : posHalfLineTestSubmodule).1).mp
-            (c • u).2).choose_spec
-        have hφ : ((mem_posHalfLineTestSubmodule_iff (c • u : posHalfLineTestSubmodule).1).mp
-              (c • u).2).choose =
-            csmulPosHalfLineTest c ((mem_posHalfLineTestSubmodule_iff u.1).mp u.2).choose :=
-          injective_ambientToLp_posHalfLine <| by
-            rw [hc, ambientToLp_csmulPosHalfLineTest, h1]; rfl
-        dsimp only
-        rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
-        refine MemLp.toLp_congr _ _ (.of_eq (funext fun x ↦ ?_))
-        rw [hφ, deriv_secondDeriv_csmul, csmulPosHalfLineTest_apply, Pi.smul_apply, smul_eq_mul]
-        ring }
+      Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) :=
+  (TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) :
+    𝓓(posHalfLine, ℂ) →L[ℂ] Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))).toLinearMap.domainOperator
+    (posHalfLineSchrodingerLinear V hVm hV)
+    TestFunction.ambientToLp_restrict_injective
 
 /-- The domain of `posHalfLineSchrodingerOp` equals `posHalfLineTestSubmodule`. -/
 theorem posHalfLineSchrodingerOp_domain (V : ℝ → ℝ)
     (hVm : AEStronglyMeasurable V (volume.restrict (Ioi (0 : ℝ))))
     (hV : LocallyIntegrableOn (fun x ↦ V x ^ 2) (Ioi (0 : ℝ)) volume) :
-    (posHalfLineSchrodingerOp V hVm hV).domain = posHalfLineTestSubmodule := by rfl
+    (posHalfLineSchrodingerOp V hVm hV).domain = posHalfLineTestSubmodule :=
+  LinearMap.domain_domainOperator _ _ _
 
 /-- Domain membership characterization for `posHalfLineSchrodingerOp`. -/
 theorem mem_posHalfLineSchrodingerOp_domain_iff (V : ℝ → ℝ)
@@ -419,7 +289,8 @@ theorem mem_posHalfLineSchrodingerOp_domain_iff (V : ℝ → ℝ)
     (u : Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ)))) :
     u ∈ (posHalfLineSchrodingerOp V hVm hV).domain ↔
       ∃ φ : 𝓓(posHalfLine, ℂ),
-        TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ = u := Iff.rfl
+        TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) φ = u :=
+  LinearMap.mem_domain_domainOperator_iff _ _ _
 
 /-- Every test function `φ : 𝓓(posHalfLine, ℂ)` embeds into the domain of
 `posHalfLineSchrodingerOp`. -/
@@ -427,9 +298,9 @@ theorem ambientToLp_mem_posHalfLineSchrodingerOp_domain (V : ℝ → ℝ)
     (hVm : AEStronglyMeasurable V (volume.restrict (Ioi (0 : ℝ))))
     (hV : LocallyIntegrableOn (fun x ↦ V x ^ 2) (Ioi (0 : ℝ)) volume)
     (φ : 𝓓(posHalfLine, ℂ)) :
-    TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ ∈
+    TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) φ ∈
       (posHalfLineSchrodingerOp V hVm hV).domain :=
-  ⟨φ, rfl⟩
+  LinearMap.apply_mem_domain_domainOperator _ _ _ φ
 
 /-- Explicit action of `posHalfLineSchrodingerOp` on an embedded test function `φ`. -/
 theorem posHalfLineSchrodingerOp_apply_ambientToLp (V : ℝ → ℝ)
@@ -437,18 +308,11 @@ theorem posHalfLineSchrodingerOp_apply_ambientToLp (V : ℝ → ℝ)
     (hV : LocallyIntegrableOn (fun x ↦ V x ^ 2) (Ioi (0 : ℝ)) volume)
     (φ : 𝓓(posHalfLine, ℂ)) :
     posHalfLineSchrodingerOp V hVm hV
-        ⟨TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ,
+        ⟨TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) φ,
           ambientToLp_mem_posHalfLineSchrodingerOp_domain V hVm hV φ⟩ =
       (memLp_posHalfLineSchrodingerApply hVm hV φ).toLp
-        (fun x ↦ -(deriv (deriv (φ : ℝ → ℂ)) x) + (V x : ℂ) * φ x) := by
-  dsimp only [posHalfLineSchrodingerOp, LinearPMap.mk_apply, LinearMap.coe_mk, AddHom.coe_mk]
-  have hφ' : ((mem_posHalfLineTestSubmodule_iff
-      (TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ)).mp
-      (ambientToLp_mem_posHalfLineSchrodingerOp_domain V hVm hV φ)).choose = φ :=
-    injective_ambientToLp_posHalfLine ((mem_posHalfLineTestSubmodule_iff _).mp
-      (ambientToLp_mem_posHalfLineSchrodingerOp_domain V hVm hV φ)).choose_spec
-  refine MemLp.toLp_congr _ _ (.of_eq (funext fun x ↦ ?_))
-  rw [hφ']
+        (fun x ↦ -(deriv (deriv (φ : ℝ → ℂ)) x) + (V x : ℂ) * φ x) :=
+  LinearMap.domainOperator_apply_mk _ _ _ φ _
 
 /-- Almost-everywhere representative of `posHalfLineSchrodingerOp` applied to a test function `φ`.
 -/
@@ -457,7 +321,7 @@ theorem posHalfLineSchrodingerOp_apply_ambientToLp_ae (V : ℝ → ℝ)
     (hV : LocallyIntegrableOn (fun x ↦ V x ^ 2) (Ioi (0 : ℝ)) volume)
     (φ : 𝓓(posHalfLine, ℂ)) :
     ⇑(posHalfLineSchrodingerOp V hVm hV
-        ⟨TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ,
+        ⟨TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) φ,
           ambientToLp_mem_posHalfLineSchrodingerOp_domain V hVm hV φ⟩)
       =ᵐ[volume.restrict (Ioi (0 : ℝ))]
       fun x ↦ -(deriv (deriv (φ : ℝ → ℂ)) x) + (V x : ℂ) * φ x := by
@@ -469,8 +333,9 @@ theorem dense_posHalfLineSchrodingerOp_domain (V : ℝ → ℝ)
     (hVm : AEStronglyMeasurable V (volume.restrict (Ioi (0 : ℝ))))
     (hV : LocallyIntegrableOn (fun x ↦ V x ^ 2) (Ioi (0 : ℝ)) volume) :
     Dense ((posHalfLineSchrodingerOp V hVm hV).domain :
-      Set (Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ))))) :=
-  dense_posHalfLineTestSubmodule
+      Set (Lp ℂ 2 (volume.restrict (Ioi (0 : ℝ))))) := by
+  rw [posHalfLineSchrodingerOp_domain]
+  exact dense_posHalfLineTestSubmodule
 
 private lemma intervalIntegral_conj_secondDeriv_mul (φ ψ : 𝓓(posHalfLine, ℂ))
     {a b : ℝ} (_hab : a ≤ b)
@@ -528,34 +393,35 @@ theorem isFormalAdjoint_posHalfLineSchrodingerOp (V : ℝ → ℝ)
     (posHalfLineSchrodingerOp V hVm hV).IsFormalAdjoint
       (posHalfLineSchrodingerOp V hVm hV) := by
   intro x y
-  obtain ⟨φ, hx⟩ := (mem_posHalfLineSchrodingerOp_domain_iff V hVm hV x.1).mp x.2
-  obtain ⟨ψ, hy⟩ := (mem_posHalfLineSchrodingerOp_domain_iff V hVm hV y.1).mp y.2
-  have hx_eq : x = ⟨TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ,
+  obtain ⟨φ, hx⟩ := (mem_posHalfLineSchrodingerOp_domain_iff V hVm hV x.val).mp x.property
+  obtain ⟨ψ, hy⟩ := (mem_posHalfLineSchrodingerOp_domain_iff V hVm hV y.val).mp y.property
+  have hx_eq : x = ⟨TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) φ,
       ambientToLp_mem_posHalfLineSchrodingerOp_domain V hVm hV φ⟩ := Subtype.ext hx.symm
-  have hy_eq : y = ⟨TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) ψ,
+  have hy_eq : y = ⟨TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) ψ,
       ambientToLp_mem_posHalfLineSchrodingerOp_domain V hVm hV ψ⟩ := Subtype.ext hy.symm
   rw [hx_eq, hy_eq, L2.inner_def, L2.inner_def]
   have hL : (fun t : ℝ ↦ ⟪(posHalfLineSchrodingerOp V hVm hV
-        ⟨TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ,
+        ⟨TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) φ,
           ambientToLp_mem_posHalfLineSchrodingerOp_domain V hVm hV φ⟩) t,
-        (TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) ψ) t⟫_ℂ)
+        (TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) ψ) t⟫_ℂ)
       =ᵐ[volume.restrict (Ioi (0 : ℝ))]
       fun t ↦ -(starRingEnd ℂ (deriv (deriv (φ : ℝ → ℂ)) t) * ψ t) +
         starRingEnd ℂ (φ t) * ((V t : ℂ) * ψ t) := by
     filter_upwards [posHalfLineSchrodingerOp_apply_ambientToLp_ae V hVm hV φ,
-      TestFunction.coeFn_ambientToLp (p := 2) (ν := volume.restrict (Ioi (0 : ℝ))) ψ]
+      TestFunction.coeFn_ambientToLp (𝕜 := ℂ) (p := 2) (ν := volume.restrict (Ioi (0 : ℝ))) ψ]
       with t ht1 ht2
     rw [ht1, ht2, RCLike.inner_apply, mul_comm (ψ t)]
     simp only [map_add, map_neg, map_mul, Complex.conj_ofReal]
     ring
-  have hR : (fun t : ℝ ↦ ⟪(TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ) t,
+  have hR : (fun t : ℝ ↦ ⟪(TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) φ) t,
         (posHalfLineSchrodingerOp V hVm hV
-          ⟨TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) ψ,
+          ⟨TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) ψ,
             ambientToLp_mem_posHalfLineSchrodingerOp_domain V hVm hV ψ⟩) t⟫_ℂ)
       =ᵐ[volume.restrict (Ioi (0 : ℝ))]
       fun t ↦ -(starRingEnd ℂ (φ t) * deriv (deriv (ψ : ℝ → ℂ)) t) +
         starRingEnd ℂ (φ t) * ((V t : ℂ) * ψ t) := by
-    filter_upwards [TestFunction.coeFn_ambientToLp (p := 2) (ν := volume.restrict (Ioi (0 : ℝ))) φ,
+    filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℂ) (p := 2)
+        (ν := volume.restrict (Ioi (0 : ℝ))) φ,
       posHalfLineSchrodingerOp_apply_ambientToLp_ae V hVm hV ψ]
       with t ht1 ht2
     rw [ht1, ht2, RCLike.inner_apply, mul_comm _ (starRingEnd ℂ (φ t))]
@@ -709,23 +575,25 @@ private lemma integral_secondDeriv_realTest_mul_eq {V : ℝ → ℝ}
     (∫ t : ℝ, Complex.ofReal (deriv (deriv (φ : ℝ → ℝ)) t) * u t) =
       ∫ t : ℝ, (φ t : ℂ) * (((V t : ℂ) - lam) * u t) := by
   let T := posHalfLineSchrodingerOp V hVm hV
-  obtain ⟨hu_dom, hTu⟩ := (LinearPMap.mem_deficiencySubspace_iff T lam u).mp hu
+  obtain ⟨hu_dom, hTu⟩ := (LinearPMap.mem_deficiencySubspace_iff_adjoint
+    (dense_posHalfLineSchrodingerOp_domain V hVm hV)).mp hu
   let φC : 𝓓(posHalfLine, ℂ) := TestFunction.postcompCLM Complex.ofRealCLM φ
-  let x : T.domain := ⟨TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φC,
+  let x : T.domain := ⟨TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) φC,
     ambientToLp_mem_posHalfLineSchrodingerOp_domain V hVm hV φC⟩
   have hadj := LinearPMap.adjoint_isFormalAdjoint
     (dense_posHalfLineSchrodingerOp_domain V hVm hV) ⟨u, hu_dom⟩ x
   rw [hTu] at hadj
   have hconj := congrArg (starRingEnd ℂ) hadj
   rw [inner_conj_symm, inner_conj_symm, L2.inner_def, L2.inner_def] at hconj
-  have hL : (fun t : ℝ ↦ ⟪(x.1 : ℝ → ℂ) t, (lam • u) t⟫_ℂ)
+  have hL : (fun t : ℝ ↦ ⟪(x.val : ℝ → ℂ) t, (lam • u) t⟫_ℂ)
       =ᵐ[volume.restrict (Ioi (0 : ℝ))]
       fun t ↦ (φ t : ℂ) * (lam * u t) := by
-    filter_upwards [TestFunction.coeFn_ambientToLp (p := 2) (ν := volume.restrict (Ioi (0 : ℝ))) φC,
+    filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℂ) (p := 2)
+        (ν := volume.restrict (Ioi (0 : ℝ))) φC,
       Lp.coeFn_smul lam u] with t h1 h2
     rw [RCLike.inner_apply, mul_comm]
-    change starRingEnd ℂ (x.1 t) * (lam • u) t = _
-    rw [show x.1 = TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φC from rfl,
+    change starRingEnd ℂ (x.val t) * (lam • u) t = _
+    rw [show x.val = TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) φC from rfl,
       h1, h2, Pi.smul_apply, smul_eq_mul]
     simp only [φC, TestFunction.postcompCLM_apply, Function.comp_apply, Complex.ofRealCLM_apply,
       Complex.conj_ofReal]
@@ -735,7 +603,7 @@ private lemma integral_secondDeriv_realTest_mul_eq {V : ℝ → ℝ}
     filter_upwards [posHalfLineSchrodingerOp_apply_ambientToLp_ae V hVm hV φC] with t ht
     rw [RCLike.inner_apply, mul_comm]
     change starRingEnd ℂ ((T x) t) * u t = _
-    rw [show x = ⟨TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φC,
+    rw [show x = ⟨TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) φC,
       ambientToLp_mem_posHalfLineSchrodingerOp_domain V hVm hV φC⟩ from rfl,
       ht, secondDeriv_postcomp_ofReal φ t]
     simp only [φC, TestFunction.postcompCLM_apply, Function.comp_apply, Complex.ofRealCLM_apply,
@@ -1160,96 +1028,92 @@ theorem mem_deficiencySubspace_of_isSchrodingerSolOn {V : ℝ → ℝ}
     hv_Lp.toLp v ∈ (posHalfLineSchrodingerOp V hVm hV).deficiencySubspace lam := by
   let T := posHalfLineSchrodingerOp V hVm hV
   rw [LinearPMap.mem_deficiencySubspace_iff]
-  have hortho : ∀ x : T.domain, ⟪hv_Lp.toLp v, (starRingEnd ℂ lam) • (x : _) - T x⟫_ℂ = 0 := by
-    intro x
-    obtain ⟨φ, hx⟩ := (mem_posHalfLineSchrodingerOp_domain_iff V hVm hV x.1).mp x.2
-    have hx_eq : x = ⟨TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ,
-        ambientToLp_mem_posHalfLineSchrodingerOp_domain V hVm hV φ⟩ := Subtype.ext hx.symm
-    rw [hx_eq, L2.inner_def]
-    have hae : (fun t : ℝ ↦ ⟪(hv_Lp.toLp v) t,
-          ((starRingEnd ℂ lam) •
-            TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ -
-            T ⟨TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ,
-              ambientToLp_mem_posHalfLineSchrodingerOp_domain V hVm hV φ⟩) t⟫_ℂ)
-        =ᵐ[volume.restrict (Ioi (0 : ℝ))]
-        fun t ↦ starRingEnd ℂ (v t) * deriv (deriv (φ : ℝ → ℂ)) t -
-          starRingEnd ℂ (((V t : ℂ) - lam) * v t) * φ t := by
-      have hsub := Lp.coeFn_sub
-        ((starRingEnd ℂ lam) • TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ)
-        (T ⟨TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ,
-          ambientToLp_mem_posHalfLineSchrodingerOp_domain V hVm hV φ⟩)
-      have hsmul := Lp.coeFn_smul (starRingEnd ℂ lam)
-        (TestFunction.ambientToLp 2 (volume.restrict (Ioi (0 : ℝ))) φ)
-      filter_upwards [hv_Lp.coeFn_toLp, hsub, hsmul,
-        TestFunction.coeFn_ambientToLp (p := 2) (ν := volume.restrict (Ioi (0 : ℝ))) φ,
-        posHalfLineSchrodingerOp_apply_ambientToLp_ae V hVm hV φ]
-        with t hvt hsub_t hsmul_t hφt hTt
-      rw [RCLike.inner_apply, mul_comm, hvt, hsub_t, Pi.sub_apply, hsmul_t, Pi.smul_apply,
-        smul_eq_mul, hφt, hTt]
-      simp only [map_mul, map_sub, Complex.conj_ofReal]
-      ring
-    rw [integral_congr_ae hae]
-    obtain ⟨a, b, ha0, hab, hφ_sub⟩ :=
-      exists_interval_subset_Ioi_of_tsupport φ.hasCompactSupport φ.tsupport_subset
-    have hIoo_Ioi : Ioo a b ⊆ Ioi (0 : ℝ) := fun t ht ↦ lt_trans ha0 ht.1
-    have hIoo_Ioc : Ioo a b ⊆ Ioc a b := Ioo_subset_Ioc_self
-    have hzero : ∀ t ∉ Ioo a b, starRingEnd ℂ (v t) * deriv (deriv (φ : ℝ → ℂ)) t -
-        starRingEnd ℂ (((V t : ℂ) - lam) * v t) * φ t = 0 := fun t ht ↦ by
-      have h1 : deriv (deriv (φ : ℝ → ℂ)) t = 0 :=
-        image_eq_zero_of_notMem_tsupport fun hm ↦
-          ht (hφ_sub (tsupport_deriv_subset (tsupport_deriv_subset hm)))
-      have h2 : φ t = 0 := image_eq_zero_of_notMem_tsupport fun hm ↦ ht (hφ_sub hm)
-      rw [h1, h2, mul_zero, mul_zero, sub_zero]
-    rw [setIntegral_eq_integral_of_forall_compl_eq_zero
-        fun t ht ↦ hzero t fun hm ↦ ht (hIoo_Ioi hm),
-      ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioc a b) fun t ht ↦
-        hzero t fun hm ↦ ht (hIoo_Ioc hm),
-      ← intervalIntegral.integral_of_le hab.le]
-    obtain ⟨hvc_ac, hvc'_ac, hvc_d, hvc'_d⟩ := ac_and_ae_deriv_of_sol hv.conj ha0 hab.le
-    have hφ_ac : AbsolutelyContinuousOnInterval (φ : ℝ → ℂ) a b :=
-      ((φ.contDiff.of_le (by simp)).contDiffOn).absolutelyContinuousOnInterval
-    have hφ'_ac : AbsolutelyContinuousOnInterval (deriv (φ : ℝ → ℂ)) a b :=
-      (((contDiff_deriv_test φ).of_le (by simp)).contDiffOn).absolutelyContinuousOnInterval
-    have hφ_d : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt (φ : ℝ → ℂ) (deriv (φ : ℝ → ℂ) t) t :=
-      Eventually.of_forall fun t _ ↦
-        (φ.contDiff.differentiable (by simp)).differentiableAt.hasDerivAt
-    have hφ'_d : ∀ᵐ t, t ∈ uIoc a b →
-        HasDerivAt (deriv (φ : ℝ → ℂ)) (deriv (deriv (φ : ℝ → ℂ)) t) t :=
-      Eventually.of_forall fun t _ ↦
-        ((contDiff_deriv_test φ).differentiable (by simp)).differentiableAt.hasDerivAt
-    have hibp1 := hvc_ac.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt hφ'_ac hvc_d hφ'_d
-    have hibp2 := hvc'_ac.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt hφ_ac hvc'_d hφ_d
-    have hφ_a : φ a = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ lt_irrefl a (hφ_sub h).1
-    have hφ_b : φ b = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ lt_irrefl b (hφ_sub h).2
-    have hφ'_a : deriv (φ : ℝ → ℂ) a = 0 :=
-      image_eq_zero_of_notMem_tsupport fun h ↦ lt_irrefl a (hφ_sub (tsupport_deriv_subset h)).1
-    have hφ'_b : deriv (φ : ℝ → ℂ) b = 0 :=
-      image_eq_zero_of_notMem_tsupport fun h ↦ lt_irrefl b (hφ_sub (tsupport_deriv_subset h)).2
-    rw [hφ'_b, hφ'_a, mul_zero, mul_zero, sub_zero] at hibp1
-    rw [hφ_b, hφ_a, mul_zero, mul_zero, sub_zero] at hibp2
-    have hV_conj : (fun t : ℝ ↦ ((V t : ℂ) - starRingEnd ℂ lam) * starRingEnd ℂ (v t) * φ t) =
-        fun t ↦ starRingEnd ℂ (((V t : ℂ) - lam) * v t) * φ t := funext fun t ↦ by
-      simp only [map_mul, map_sub, Complex.conj_ofReal]
-    rw [hV_conj] at hibp2
-    have hIcc : Icc a b ⊆ Ioi (0 : ℝ) := fun t ht ↦ lt_of_lt_of_le ha0 ht.1
-    have hhi1 : IntervalIntegrable (fun t : ℝ ↦ starRingEnd ℂ (v t) * deriv (deriv (φ : ℝ → ℂ)) t)
-        volume a b :=
-      (((Complex.continuous_conj.comp_continuousOn (hv.continuousOn.mono hIcc)).mul
-        (contDiff_secondDeriv_test φ).continuous.continuousOn).mono
-          (by rw [uIcc_of_le hab.le])).intervalIntegrable
-    have hhi2 : IntervalIntegrable
-        (fun t : ℝ ↦ starRingEnd ℂ (((V t : ℂ) - lam) * v t) * φ t) volume a b := by
-      have hci := (hv.conj.intervalIntegrable_of_le (hIcc (left_mem_Icc.mpr hab.le))
-        (hIcc (right_mem_Icc.mpr hab.le)) hab.le).mul_continuousOn φ.continuous.continuousOn
-      exact ⟨hci.1.congr_fun (fun t _ ↦ by simp [map_mul, map_sub, Complex.conj_ofReal])
-          measurableSet_Ioc,
-        hci.2.congr_fun (fun t _ ↦ by simp [map_mul, map_sub, Complex.conj_ofReal])
-          measurableSet_Ioc⟩
-    rw [intervalIntegral.integral_sub hhi1 hhi2]
-    linear_combination hibp1 - hibp2
-  obtain ⟨hy, hTy⟩ := LinearPMap.exists_adjoint_apply_eq_of_inner_smul_sub_eq_zero
-    (dense_posHalfLineSchrodingerOp_domain V hVm hV) hortho
-  exact ⟨hy, by simpa using hTy⟩
+  intro x
+  obtain ⟨φ, hx⟩ := (mem_posHalfLineSchrodingerOp_domain_iff V hVm hV x.val).mp x.property
+  have hx_eq : x = ⟨TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) φ,
+      ambientToLp_mem_posHalfLineSchrodingerOp_domain V hVm hV φ⟩ := Subtype.ext hx.symm
+  rw [hx_eq, L2.inner_def]
+  have hae : (fun t : ℝ ↦ ⟪(hv_Lp.toLp v) t,
+        ((starRingEnd ℂ lam) •
+          TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) φ -
+          T ⟨TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) φ,
+            ambientToLp_mem_posHalfLineSchrodingerOp_domain V hVm hV φ⟩) t⟫_ℂ)
+      =ᵐ[volume.restrict (Ioi (0 : ℝ))]
+      fun t ↦ starRingEnd ℂ (v t) * deriv (deriv (φ : ℝ → ℂ)) t -
+        starRingEnd ℂ (((V t : ℂ) - lam) * v t) * φ t := by
+    have hsub := Lp.coeFn_sub
+      ((starRingEnd ℂ lam) • TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) φ)
+      (T ⟨TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) φ,
+        ambientToLp_mem_posHalfLineSchrodingerOp_domain V hVm hV φ⟩)
+    have hsmul := Lp.coeFn_smul (starRingEnd ℂ lam)
+      (TestFunction.ambientToLp ℂ 2 (volume.restrict (Ioi (0 : ℝ))) φ)
+    filter_upwards [hv_Lp.coeFn_toLp, hsub, hsmul,
+      TestFunction.coeFn_ambientToLp (𝕜 := ℂ) (p := 2) (ν := volume.restrict (Ioi (0 : ℝ))) φ,
+      posHalfLineSchrodingerOp_apply_ambientToLp_ae V hVm hV φ]
+      with t hvt hsub_t hsmul_t hφt hTt
+    rw [RCLike.inner_apply, mul_comm, hvt, hsub_t, Pi.sub_apply, hsmul_t, Pi.smul_apply,
+      smul_eq_mul, hφt, hTt]
+    simp only [map_mul, map_sub, Complex.conj_ofReal]
+    ring
+  rw [integral_congr_ae hae]
+  obtain ⟨a, b, ha0, hab, hφ_sub⟩ :=
+    exists_interval_subset_Ioi_of_tsupport φ.hasCompactSupport φ.tsupport_subset
+  have hIoo_Ioi : Ioo a b ⊆ Ioi (0 : ℝ) := fun t ht ↦ lt_trans ha0 ht.1
+  have hIoo_Ioc : Ioo a b ⊆ Ioc a b := Ioo_subset_Ioc_self
+  have hzero : ∀ t ∉ Ioo a b, starRingEnd ℂ (v t) * deriv (deriv (φ : ℝ → ℂ)) t -
+      starRingEnd ℂ (((V t : ℂ) - lam) * v t) * φ t = 0 := fun t ht ↦ by
+    have h1 : deriv (deriv (φ : ℝ → ℂ)) t = 0 :=
+      image_eq_zero_of_notMem_tsupport fun hm ↦
+        ht (hφ_sub (tsupport_deriv_subset (tsupport_deriv_subset hm)))
+    have h2 : φ t = 0 := image_eq_zero_of_notMem_tsupport fun hm ↦ ht (hφ_sub hm)
+    rw [h1, h2, mul_zero, mul_zero, sub_zero]
+  rw [setIntegral_eq_integral_of_forall_compl_eq_zero
+      fun t ht ↦ hzero t fun hm ↦ ht (hIoo_Ioi hm),
+    ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioc a b) fun t ht ↦
+      hzero t fun hm ↦ ht (hIoo_Ioc hm),
+    ← intervalIntegral.integral_of_le hab.le]
+  obtain ⟨hvc_ac, hvc'_ac, hvc_d, hvc'_d⟩ := ac_and_ae_deriv_of_sol hv.conj ha0 hab.le
+  have hφ_ac : AbsolutelyContinuousOnInterval (φ : ℝ → ℂ) a b :=
+    ((φ.contDiff.of_le (by simp)).contDiffOn).absolutelyContinuousOnInterval
+  have hφ'_ac : AbsolutelyContinuousOnInterval (deriv (φ : ℝ → ℂ)) a b :=
+    (((contDiff_deriv_test φ).of_le (by simp)).contDiffOn).absolutelyContinuousOnInterval
+  have hφ_d : ∀ᵐ t, t ∈ uIoc a b → HasDerivAt (φ : ℝ → ℂ) (deriv (φ : ℝ → ℂ) t) t :=
+    Eventually.of_forall fun t _ ↦
+      (φ.contDiff.differentiable (by simp)).differentiableAt.hasDerivAt
+  have hφ'_d : ∀ᵐ t, t ∈ uIoc a b →
+      HasDerivAt (deriv (φ : ℝ → ℂ)) (deriv (deriv (φ : ℝ → ℂ)) t) t :=
+    Eventually.of_forall fun t _ ↦
+      ((contDiff_deriv_test φ).differentiable (by simp)).differentiableAt.hasDerivAt
+  have hibp1 := hvc_ac.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt hφ'_ac hvc_d hφ'_d
+  have hibp2 := hvc'_ac.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt hφ_ac hvc'_d hφ_d
+  have hφ_a : φ a = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ lt_irrefl a (hφ_sub h).1
+  have hφ_b : φ b = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ lt_irrefl b (hφ_sub h).2
+  have hφ'_a : deriv (φ : ℝ → ℂ) a = 0 :=
+    image_eq_zero_of_notMem_tsupport fun h ↦ lt_irrefl a (hφ_sub (tsupport_deriv_subset h)).1
+  have hφ'_b : deriv (φ : ℝ → ℂ) b = 0 :=
+    image_eq_zero_of_notMem_tsupport fun h ↦ lt_irrefl b (hφ_sub (tsupport_deriv_subset h)).2
+  rw [hφ'_b, hφ'_a, mul_zero, mul_zero, sub_zero] at hibp1
+  rw [hφ_b, hφ_a, mul_zero, mul_zero, sub_zero] at hibp2
+  have hV_conj : (fun t : ℝ ↦ ((V t : ℂ) - starRingEnd ℂ lam) * starRingEnd ℂ (v t) * φ t) =
+      fun t ↦ starRingEnd ℂ (((V t : ℂ) - lam) * v t) * φ t := funext fun t ↦ by
+    simp only [map_mul, map_sub, Complex.conj_ofReal]
+  rw [hV_conj] at hibp2
+  have hIcc : Icc a b ⊆ Ioi (0 : ℝ) := fun t ht ↦ lt_of_lt_of_le ha0 ht.1
+  have hhi1 : IntervalIntegrable (fun t : ℝ ↦ starRingEnd ℂ (v t) * deriv (deriv (φ : ℝ → ℂ)) t)
+      volume a b :=
+    (((Complex.continuous_conj.comp_continuousOn (hv.continuousOn.mono hIcc)).mul
+      (contDiff_secondDeriv_test φ).continuous.continuousOn).mono
+        (by rw [uIcc_of_le hab.le])).intervalIntegrable
+  have hhi2 : IntervalIntegrable
+      (fun t : ℝ ↦ starRingEnd ℂ (((V t : ℂ) - lam) * v t) * φ t) volume a b := by
+    have hci := (hv.conj.intervalIntegrable_of_le (hIcc (left_mem_Icc.mpr hab.le))
+      (hIcc (right_mem_Icc.mpr hab.le)) hab.le).mul_continuousOn φ.continuous.continuousOn
+    exact ⟨hci.1.congr_fun (fun t _ ↦ by simp [map_mul, map_sub, Complex.conj_ofReal])
+        measurableSet_Ioc,
+      hci.2.congr_fun (fun t _ ↦ by simp [map_mul, map_sub, Complex.conj_ofReal])
+        measurableSet_Ioc⟩
+  rw [intervalIntegral.integral_sub hhi1 hhi2]
+  linear_combination hibp1 - hibp2
 
 end DeficiencyCharacterization
 

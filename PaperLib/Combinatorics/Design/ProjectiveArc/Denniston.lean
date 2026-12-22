@@ -80,6 +80,8 @@ characteristic `2`:
   `doi:10.1017/cbo9781316257449`.
 * J. A. Thas, *Construction of maximal arcs and partial geometries*, Geom. Dedicata **3** (1974),
   61–64, `doi:10.1007/bf00181361`.
+* Tim L. Alderson, *When Arcs Extend Uniquely: A Higher-Dimensional Generalization of Barlotti's
+  Result*, arXiv:2511.06193 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,16 +170,16 @@ projective image `dennistonProjectiveArc θ A`. -/
 noncomputable def dennistonLiftEquivProjectiveArc (θ : F) (A : Submodule (ZMod 2) F) :
     FiniteFieldIncidence.dennistonLift θ A ≃ dennistonProjectiveArc θ A := by
   exact Equiv.ofBijective
-    (fun v ↦ ⟨mk F v.1 (ne_zero_of_mem_dennistonLift v.2), v.1, v.2,
-      ne_zero_of_mem_dennistonLift v.2, rfl⟩)
+    (fun v ↦ ⟨mk F v.val (ne_zero_of_mem_dennistonLift v.property), v.val, v.property,
+      ne_zero_of_mem_dennistonLift v.property, rfl⟩)
     ⟨fun u v huv ↦ Subtype.ext <|
-        eq_of_mem_dennistonLift_of_mk_eq u.2 v.2 (Subtype.ext_iff.mp huv),
+        eq_of_mem_dennistonLift_of_mk_eq u.property v.property (Subtype.ext_iff.mp huv),
       fun ⟨_, w, hw, _, hmk⟩ ↦ ⟨⟨w, hw⟩, Subtype.ext hmk⟩⟩
 
 /-- Evaluation of `dennistonLiftEquivProjectiveArc θ A` as a homogeneous point `mk F v.1 hv`. -/
 theorem coe_dennistonLiftEquivProjectiveArc_apply_mk (θ : F) (A : Submodule (ZMod 2) F)
-    (v : FiniteFieldIncidence.dennistonLift θ A) (hv : v.1 ≠ 0) :
-    (dennistonLiftEquivProjectiveArc θ A v : ℙ F (Fin 3 → F)) = mk F v.1 hv := by rfl
+    (v : FiniteFieldIncidence.dennistonLift θ A) (hv : v.val ≠ 0) :
+    (dennistonLiftEquivProjectiveArc θ A v : ℙ F (Fin 3 → F)) = mk F v.val hv := by rfl
 
 /-- For every projective subspace `L : Projectivization.Subspace F (Fin 3 → F)`, the intersection
 cardinality `(dennistonProjectiveArc θ A ∩ L).ncard` equals the affine-lift intersection
@@ -191,13 +193,14 @@ theorem ncard_dennistonProjectiveArc_inter_subspace (θ : F) (A : Submodule (ZMo
       (L.submodule : Set (Fin 3 → F)) : Set (Fin 3 → F)) →
       (dennistonProjectiveArc θ A ∩ (L : Set (ℙ F (Fin 3 → F))) : Set (ℙ F (Fin 3 → F))) :=
     fun v ↦
-      ⟨mk F v.1 (ne_zero_of_mem_dennistonLift v.2.1),
-        ⟨v.1, v.2.1, ne_zero_of_mem_dennistonLift v.2.1, rfl⟩,
-        (Subspace.mem_submodule_iff L (ne_zero_of_mem_dennistonLift v.2.1)).mp v.2.2⟩
+      ⟨mk F v.val (ne_zero_of_mem_dennistonLift v.property.1),
+        ⟨v.val, v.property.1, ne_zero_of_mem_dennistonLift v.property.1, rfl⟩,
+        (Subspace.mem_submodule_iff L (ne_zero_of_mem_dennistonLift v.property.1)).mp v.property.2⟩
   have hf : Function.Bijective f := by
     constructor
     · intro u v huv
-      exact Subtype.ext (eq_of_mem_dennistonLift_of_mk_eq u.2.1 v.2.1 (Subtype.ext_iff.mp huv))
+      exact Subtype.ext (eq_of_mem_dennistonLift_of_mk_eq u.property.1 v.property.1
+          (Subtype.ext_iff.mp huv))
     · rintro ⟨P, ⟨w, hwA, hw0, rfl⟩, hPL⟩
       have hwL : w ∈ L.submodule := (Subspace.mem_submodule_iff L hw0).mpr hPL
       exact ⟨⟨w, hwA, hwL⟩, Subtype.ext rfl⟩

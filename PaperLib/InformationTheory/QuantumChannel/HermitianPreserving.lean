@@ -6,7 +6,7 @@ public import PaperLib.InformationTheory.QuantumChannel.Tensor
 import PaperLib.Analysis.Matrix.PosSemidefProjection
 import PaperLib.InformationTheory.QuantumEntropy.Gibbs
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Hermitian-Preserving Maps, HPTP Maps, and CPTP Difference Decompositions
@@ -58,6 +58,11 @@ Theory of Hermitian-preserving (self-adjoint-preserving) and Hermitian-preservin
 - `QuantumInformation.isHPTP_transposeLinearMap`,
   `QuantumInformation.exists_isHPTP_not_cp_of_nontrivial`,
   `QuantumInformation.exists_isHPTP_not_cp_fin_two`.
+
+## References
+
+* Yu-Ao Chen, Chengkai Zhu, Keming He, Mingrui Jing, Xin Wang, *Virtual Quantum Markov Chains*,
+  arXiv:2312.02031 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -472,7 +477,7 @@ private lemma posSemidef_re_trace_smul_one_sub {n : Type*} [Fintype n] [Decidabl
       simpa [u, Unitary.conjStarAlgAut_apply, Matrix.mul_assoc, Matrix.star_eq_conjTranspose]
         using hM.1.spectral_theorem
     have hu_unit : (u : Matrix n n ℂ) * Matrix.conjTranspose (u : Matrix n n ℂ) = 1 := by
-      simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff.mp u.2
+      simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff.mp u.property
     have hdiag_split : Matrix.diagonal (fun i ↦ (d i : ℂ)) =
         (RCLike.re M.trace : ℂ) • (1 : Matrix n n ℂ) -
           Matrix.diagonal (RCLike.ofReal ∘ hM.1.eigenvalues) := by

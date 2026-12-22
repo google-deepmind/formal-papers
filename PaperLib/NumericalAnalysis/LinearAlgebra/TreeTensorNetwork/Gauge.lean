@@ -81,7 +81,6 @@ private lemma transpose_reindex_mul_eq_one {a b : ℕ} (h : a = b) {R : Type*} [
     {A : Matrix (Fin a) (Fin a) R} {B : Matrix (Fin b) (Fin b) R}
     (hAB : Aᵀ * B.reindex (finCongr h.symm) (finCongr h.symm) = 1) :
     (A.reindex (finCongr h) (finCongr h))ᵀ * B = 1 := by subst h; simpa using hAB
-
 end ReindexHelpers
 
 section EdgeGaugeMatrixHelpers
@@ -91,8 +90,9 @@ variable {V : Type*} [DecidableEq V] {T : SimpleGraph V} {rank : T.edgeSet → �
 `hadj : T.Adj u v`, leaving all other vertices and incident edges as `1`. -/
 def edgeGaugeMatrixAlongAdj [Semiring R] {u v : V} (hadj : T.Adj u v)
     (C₁ C₂ : Matrix (Fin (rank ⟨s(u, v), hadj⟩)) (Fin (rank ⟨s(u, v), hadj⟩)) R)
-    (q : V) (e : T.incidenceSet q) : Matrix (Fin (rank ⟨e.1, e.2.1⟩)) (Fin (rank ⟨e.1, e.2.1⟩)) R :=
-  if he : e.1 = s(u, v) then
+    (q : V) (e : T.incidenceSet q) : Matrix (Fin (rank ⟨e.val, e.property.1⟩)) (Fin (rank ⟨e.val,
+        e.property.1⟩)) R :=
+  if he : e.val = s(u, v) then
     let iso := finCongr (congrArg rank (Subtype.ext he.symm))
     if q = u then C₁.reindex iso iso else if q = v then C₂.reindex iso iso else 1
   else 1
@@ -102,7 +102,7 @@ theorem edgeGaugeMatrixAlongAdj_def [Semiring R] {u v : V} (hadj : T.Adj u v)
     (C₁ C₂ : Matrix (Fin (rank ⟨s(u, v), hadj⟩)) (Fin (rank ⟨s(u, v), hadj⟩)) R)
     (q : V) (e : T.incidenceSet q) :
     edgeGaugeMatrixAlongAdj (rank := rank) hadj C₁ C₂ q e =
-      if he : e.1 = s(u, v) then
+      if he : e.val = s(u, v) then
         let iso := finCongr (congrArg rank (Subtype.ext he.symm))
         if q = u then C₁.reindex iso iso else if q = v then C₂.reindex iso iso else 1
       else 1 := rfl
@@ -110,7 +110,7 @@ theorem edgeGaugeMatrixAlongAdj_def [Semiring R] {u v : V} (hadj : T.Adj u v)
 /-- On any edge other than `s(u, v)`, `edgeGaugeMatrixAlongAdj` equals `1`. -/
 @[simp, grind =] theorem edgeGaugeMatrixAlongAdj_of_ne_edge [Semiring R] {u v : V}
     (hadj : T.Adj u v) (C₁ C₂ : Matrix (Fin (rank ⟨s(u, v), hadj⟩)) (Fin (rank ⟨s(u, v), hadj⟩)) R)
-    {q : V} {e : T.incidenceSet q} (he : e.1 ≠ s(u, v)) :
+    {q : V} {e : T.incidenceSet q} (he : e.val ≠ s(u, v)) :
     edgeGaugeMatrixAlongAdj (rank := rank) hadj C₁ C₂ q e = 1 := by
   simp [edgeGaugeMatrixAlongAdj_def, he]
 
@@ -124,7 +124,7 @@ theorem edgeGaugeMatrixAlongAdj_def [Semiring R] {u v : V} (hadj : T.Adj u v)
 /-- At endpoint `u` on edge `s(u, v)`, `edgeGaugeMatrixAlongAdj` equals `C₁` up to `finCongr`. -/
 theorem edgeGaugeMatrixAlongAdj_fst [Semiring R] {u v : V} (hadj : T.Adj u v)
     (C₁ C₂ : Matrix (Fin (rank ⟨s(u, v), hadj⟩)) (Fin (rank ⟨s(u, v), hadj⟩)) R)
-    {e : T.incidenceSet u} (he : e.1 = s(u, v)) :
+    {e : T.incidenceSet u} (he : e.val = s(u, v)) :
     edgeGaugeMatrixAlongAdj (rank := rank) hadj C₁ C₂ u e =
       C₁.reindex (finCongr (congrArg rank (Subtype.ext he.symm)))
         (finCongr (congrArg rank (Subtype.ext he.symm))) := by
@@ -133,7 +133,7 @@ theorem edgeGaugeMatrixAlongAdj_fst [Semiring R] {u v : V} (hadj : T.Adj u v)
 /-- At endpoint `v` on edge `s(u, v)`, `edgeGaugeMatrixAlongAdj` equals `C₂` up to `finCongr`. -/
 theorem edgeGaugeMatrixAlongAdj_snd [Semiring R] {u v : V} (hadj : T.Adj u v)
     (C₁ C₂ : Matrix (Fin (rank ⟨s(u, v), hadj⟩)) (Fin (rank ⟨s(u, v), hadj⟩)) R)
-    {e : T.incidenceSet v} (he : e.1 = s(u, v)) :
+    {e : T.incidenceSet v} (he : e.val = s(u, v)) :
     edgeGaugeMatrixAlongAdj (rank := rank) hadj C₁ C₂ v e =
       C₂.reindex (finCongr (congrArg rank (Subtype.ext he.symm)))
         (finCongr (congrArg rank (Subtype.ext he.symm))) := by
@@ -144,18 +144,18 @@ theorem edgeGaugeMatrixAlongAdj_snd [Semiring R] {u v : V} (hadj : T.Adj u v)
 def edgeGaugeMatrixByDir
     (C : ∀ {u v : V} (h : T.Adj u v), Matrix (Fin (rank ⟨s(u, v), h⟩)) (Fin (rank ⟨s(u, v), h⟩)) R)
     (q : V) (e : T.incidenceSet q) :
-    Matrix (Fin (rank ⟨e.1, e.2.1⟩)) (Fin (rank ⟨e.1, e.2.1⟩)) R :=
+    Matrix (Fin (rank ⟨e.val, e.property.1⟩)) (Fin (rank ⟨e.val, e.property.1⟩)) R :=
   let v := otherVertex q e
-  have he : (⟨s(v.1, q), v.2.symm⟩ : T.edgeSet) = ⟨e.1, e.2.1⟩ :=
+  have he : (⟨s(v.val, q), v.property.symm⟩ : T.edgeSet) = ⟨e.val, e.property.1⟩ :=
     Subtype.ext (Sym2.eq_swap.trans (incidentEdge_otherVertex q e))
-  (C v.2.symm).reindex (finCongr (congrArg rank he)) (finCongr (congrArg rank he))
+  (C v.property.symm).reindex (finCongr (congrArg rank he)) (finCongr (congrArg rank he))
 
 /-- Definitional expansion of `TreeTensorNetwork.edgeGaugeMatrixByDir`. -/
 theorem edgeGaugeMatrixByDir_def
     (C : ∀ {u v : V} (h : T.Adj u v), Matrix (Fin (rank ⟨s(u, v), h⟩)) (Fin (rank ⟨s(u, v), h⟩)) R)
     (q : V) (e : T.incidenceSet q) :
     edgeGaugeMatrixByDir (rank := rank) C q e =
-      (C (otherVertex q e).2.symm).reindex
+      (C (otherVertex q e).property.symm).reindex
         (finCongr (congrArg rank
           (Subtype.ext (Sym2.eq_swap.trans (incidentEdge_otherVertex q e)))))
         (finCongr (congrArg rank
@@ -166,7 +166,7 @@ theorem edgeGaugeMatrixByDir_def
     (C : ∀ {u v : V} (h : T.Adj u v), Matrix (Fin (rank ⟨s(u, v), h⟩)) (Fin (rank ⟨s(u, v), h⟩)) R)
     (q : V) (e : T.incidenceSet q) :
     edgeGaugeMatrixByDir (rank := rank) C q e =
-      (C (otherVertex q e).2.symm).reindex
+      (C (otherVertex q e).property.symm).reindex
         (finCongr (congrArg rank
           (Subtype.ext (Sym2.eq_swap.trans (incidentEdge_otherVertex q e)))))
         (finCongr (congrArg rank
@@ -174,18 +174,17 @@ theorem edgeGaugeMatrixByDir_def
 
 private lemma edgeGaugeMatrixByDir_eq_of_other {q v : V} {e : T.incidenceSet q}
     (C : ∀ {a b : V} (h : T.Adj a b), Matrix (Fin (rank ⟨s(a, b), h⟩)) (Fin (rank ⟨s(a, b), h⟩)) R)
-    (hv : (otherVertex q e).1 = v) (hadj : T.Adj q v)
-    (heq : (⟨s(v, q), hadj.symm⟩ : T.edgeSet) = ⟨e.1, e.2.1⟩) :
+    (hv : (otherVertex q e).val = v) (hadj : T.Adj q v)
+    (heq : (⟨s(v, q), hadj.symm⟩ : T.edgeSet) = ⟨e.val, e.property.1⟩) :
     edgeGaugeMatrixByDir (rank := rank) C q e =
       (C hadj.symm).reindex (finCongr (congrArg rank heq)) (finCongr (congrArg rank heq)) := by
   rw [edgeGaugeMatrixByDir_def]
-  have hgen : ∀ (x : T.neighborSet q) (hx : x.1 = v)
-      (h1 : (⟨s(x.1, q), x.2.symm⟩ : T.edgeSet) = ⟨e.1, e.2.1⟩),
-      (C x.2.symm).reindex (finCongr (congrArg rank h1)) (finCongr (congrArg rank h1)) =
+  have hgen : ∀ (x : T.neighborSet q) (hx : x.val = v)
+      (h1 : (⟨s(x.val, q), x.property.symm⟩ : T.edgeSet) = ⟨e.val, e.property.1⟩),
+      (C x.property.symm).reindex (finCongr (congrArg rank h1)) (finCongr (congrArg rank h1)) =
         (C hadj.symm).reindex (finCongr (congrArg rank heq)) (finCongr (congrArg rank heq)) := by
     intro ⟨w, hw⟩ hxv h1; dsimp at hxv; subst hxv; rfl
   exact hgen (otherVertex q e) hv (Subtype.ext (Sym2.eq_swap.trans (incidentEdge_otherVertex q e)))
-
 end EdgeGaugeMatrixHelpers
 
 section EdgeGaugeDefs
@@ -196,21 +195,21 @@ variable {V : Type*} [DecidableEq V] {T : SimpleGraph V} [Fintype V] [DecidableR
 `Matrix.multilinearContract`. -/
 def TreeTensor.edgeGaugeApply (N : TreeTensor T ext n rank R)
     (C : ∀ (q : V) (e : T.incidenceSet q),
-      Matrix (Fin (rank ⟨e.1, e.2.1⟩)) (Fin (rank ⟨e.1, e.2.1⟩)) R) :
+      Matrix (Fin (rank ⟨e.val, e.property.1⟩)) (Fin (rank ⟨e.val, e.property.1⟩)) R) :
     TreeTensor T ext n rank R :=
   TreeTensor.ofCore fun q p ↦ Matrix.multilinearContract (C q) (N.core q p)
 
 /-- Definitional expansion of `TreeTensorNetwork.TreeTensor.edgeGaugeApply`. -/
 theorem TreeTensor.edgeGaugeApply_def (N : TreeTensor T ext n rank R)
     (C : ∀ (q : V) (e : T.incidenceSet q),
-      Matrix (Fin (rank ⟨e.1, e.2.1⟩)) (Fin (rank ⟨e.1, e.2.1⟩)) R) :
+      Matrix (Fin (rank ⟨e.val, e.property.1⟩)) (Fin (rank ⟨e.val, e.property.1⟩)) R) :
     N.edgeGaugeApply C =
       TreeTensor.ofCore fun q p ↦ Matrix.multilinearContract (C q) (N.core q p) := rfl
 
 /-- Core-level simplification of `TreeTensorNetwork.TreeTensor.edgeGaugeApply`. -/
 @[simp, grind =] theorem TreeTensor.edgeGaugeApply_core (N : TreeTensor T ext n rank R)
     (C : ∀ (q : V) (e : T.incidenceSet q),
-      Matrix (Fin (rank ⟨e.1, e.2.1⟩)) (Fin (rank ⟨e.1, e.2.1⟩)) R) (q : V)
+      Matrix (Fin (rank ⟨e.val, e.property.1⟩)) (Fin (rank ⟨e.val, e.property.1⟩)) R) (q : V)
     (p : NodePhys ext n q) :
     (N.edgeGaugeApply C).core q p = Matrix.multilinearContract (C q) (N.core q p) :=
   funext fun β ↦ TreeTensor.core_ofCore _ q p β
@@ -225,7 +224,7 @@ theorem TreeTensor.edgeGaugeApply_def (N : TreeTensor T ext n rank R)
 each vertex and edge. -/
 theorem TreeTensor.edgeGaugeApply_edgeGaugeApply (N : TreeTensor T ext n rank R)
     (C D : ∀ (q : V) (e : T.incidenceSet q),
-      Matrix (Fin (rank ⟨e.1, e.2.1⟩)) (Fin (rank ⟨e.1, e.2.1⟩)) R) :
+      Matrix (Fin (rank ⟨e.val, e.property.1⟩)) (Fin (rank ⟨e.val, e.property.1⟩)) R) :
     (N.edgeGaugeApply C).edgeGaugeApply D = N.edgeGaugeApply (fun q e ↦ D q e * C q e) :=
   TreeTensor.core_ext fun q p β ↦ by
     rw [TreeTensor.edgeGaugeApply_core, TreeTensor.edgeGaugeApply_core,
@@ -268,8 +267,8 @@ theorem TreeTensor.gaugeAlongAdj_symm (N : TreeTensor T ext n rank R) {u v : V} 
       N.gaugeAlongAdj hadj.symm (C₂.reindex iso iso) (C₁.reindex iso iso) := by
   intro iso; apply TreeTensor.core_ext; intro q p β
   rw [TreeTensor.gaugeAlongAdj_core, TreeTensor.gaugeAlongAdj_core]; congr 1; funext e
-  by_cases he : e.1 = s(u, v)
-  · have he' : e.1 = s(v, u) := he.trans Sym2.eq_swap
+  by_cases he : e.val = s(u, v)
+  · have he' : e.val = s(v, u) := he.trans Sym2.eq_swap
     by_cases hqu : q = u
     · subst hqu; rw [edgeGaugeMatrixAlongAdj_fst hadj C₁ C₂ he,
         edgeGaugeMatrixAlongAdj_snd hadj.symm _ _ he']; ext a b; rfl
@@ -303,28 +302,28 @@ theorem TreeTensor.gaugeByDir_def (N : TreeTensor T ext n rank R)
   N.edgeGaugeApply_core _ q p
 
 private def neighborBondEquivIncidence (q : V) :
-    ((v : T.neighborSet q) → Fin (rank ⟨s(q, v.1), v.2⟩)) ≃
-      ((e : T.incidenceSet q) → Fin (rank ⟨e.1, e.2.1⟩)) where
+    ((v : T.neighborSet q) → Fin (rank ⟨s(q, v.val), v.property⟩)) ≃
+      ((e : T.incidenceSet q) → Fin (rank ⟨e.val, e.property.1⟩)) where
   toFun δ e := Fin.cast (congrArg rank (Subtype.ext (incidentEdge_otherVertex q e)))
     (δ (otherVertex q e))
   invFun θ v := θ ((incidenceEquivNeighbor q).symm v)
   left_inv δ := funext fun v ↦ Fin.ext
-    (congrArg (fun x ↦ (δ x).1) ((incidenceEquivNeighbor q).apply_symm_apply v))
+    (congrArg (fun x ↦ (δ x).val) ((incidenceEquivNeighbor q).apply_symm_apply v))
   right_inv θ := funext fun e ↦ Fin.ext
-    (congrArg (fun x ↦ (θ x).1) ((incidenceEquivNeighbor q).symm_apply_apply e))
+    (congrArg (fun x ↦ (θ x).val) ((incidenceEquivNeighbor q).symm_apply_apply e))
 
 private lemma multilinearContract_edgeGaugeMatrixByDir_eq (q : V)
     (C : ∀ {u v : V} (h : T.Adj u v),
       Matrix (Fin (rank ⟨s(u, v), h⟩)) (Fin (rank ⟨s(u, v), h⟩)) R)
-    (f : ((v : T.neighborSet q) → Fin (rank ⟨s(q, v.1), v.2⟩)) → R)
-    (α : (v : T.neighborSet q) → Fin (rank ⟨s(q, v.1), v.2⟩)) :
+    (f : ((v : T.neighborSet q) → Fin (rank ⟨s(q, v.val), v.property⟩)) → R)
+    (α : (v : T.neighborSet q) → Fin (rank ⟨s(q, v.val), v.property⟩)) :
     Matrix.multilinearContract (edgeGaugeMatrixByDir C q)
         (fun θ ↦ f (fun v ↦ θ ((incidenceEquivNeighbor q).symm v)))
         (neighborBondEquivIncidence q α) =
       Matrix.multilinearContract
-        (fun v : T.neighborSet q ↦ (C v.2.symm).reindex
-          (finCongr (congrArg rank (edge_swap v.2.symm)))
-          (finCongr (congrArg rank (edge_swap v.2.symm)))) f α := by
+        (fun v : T.neighborSet q ↦ (C v.property.symm).reindex
+          (finCongr (congrArg rank (edge_swap v.property.symm)))
+          (finCongr (congrArg rank (edge_swap v.property.symm)))) f α := by
   rw [Matrix.multilinearContract_apply, Matrix.multilinearContract_apply,
     ← (neighborBondEquivIncidence (rank := rank) q).sum_comp]
   refine Finset.sum_congr rfl fun δ _ ↦ ?_
@@ -341,7 +340,8 @@ private lemma multilinearContract_edgeGaugeMatrixByDir_eq (q : V)
     congr_fun ((neighborBondEquivIncidence (rank := rank) q).left_inv δ) v
   change edgeGaugeMatrixByDir C q e (neighborBondEquivIncidence q α e)
       (neighborBondEquivIncidence q δ e) = _
-  rw [edgeGaugeMatrixByDir_eq_of_other C (congrArg Subtype.val hov) v.2 (edge_swap v.2.symm),
+  rw [edgeGaugeMatrixByDir_eq_of_other C (congrArg Subtype.val hov) v.property (edge_swap
+      v.property.symm),
     hα, hδ]; rfl
 
 /-- Bridge identifying incidence-indexed `TreeTensor.gaugeByDir` with neighbor-indexed
@@ -381,19 +381,20 @@ theorem TreeTensor.gaugeByDir_eq_gaugeTransform (N : TreeTensor T ext n rank R)
 incident edge `e` at both endpoints with `Q e`. -/
 def TreeTensor.orthogonalGauge (N : TreeTensor T ext n rank R)
     (Q : (e : T.edgeSet) → Matrix (Fin (rank e)) (Fin (rank e)) R) :
-    TreeTensor T ext n rank R := N.edgeGaugeApply (fun _ e ↦ Q ⟨e.1, e.2.1⟩)
+    TreeTensor T ext n rank R := N.edgeGaugeApply (fun _ e ↦ Q ⟨e.val, e.property.1⟩)
 
 /-- Definitional expansion of `TreeTensorNetwork.TreeTensor.orthogonalGauge`. -/
 theorem TreeTensor.orthogonalGauge_def (N : TreeTensor T ext n rank R)
     (Q : (e : T.edgeSet) → Matrix (Fin (rank e)) (Fin (rank e)) R) :
-    N.orthogonalGauge Q = N.edgeGaugeApply (fun _ e ↦ Q ⟨e.1, e.2.1⟩) := rfl
+    N.orthogonalGauge Q = N.edgeGaugeApply (fun _ e ↦ Q ⟨e.val, e.property.1⟩) := rfl
 
 /-- Core-level simplification of `TreeTensorNetwork.TreeTensor.orthogonalGauge`. -/
 @[simp, grind =] theorem TreeTensor.orthogonalGauge_core (N : TreeTensor T ext n rank R)
     (Q : (e : T.edgeSet) → Matrix (Fin (rank e)) (Fin (rank e)) R)
     (q : V) (p : NodePhys ext n q) :
     (N.orthogonalGauge Q).core q p =
-      Matrix.multilinearContract (fun e : T.incidenceSet q ↦ Q ⟨e.1, e.2.1⟩) (N.core q p) :=
+      Matrix.multilinearContract (fun e : T.incidenceSet q ↦ Q ⟨e.val,
+          e.property.1⟩) (N.core q p) :=
   N.edgeGaugeApply_core _ q p
 
 /-- Every `TreeTensor.orthogonalGauge` coincides with `TreeTensor.gaugeByDir` along
@@ -406,7 +407,6 @@ theorem TreeTensor.orthogonalGauge_eq_gaugeByDir (N : TreeTensor T ext n rank R)
     rw [edgeGaugeMatrixByDir_def]
     exact (reindex_finCongr_eq_of_eq Q
       (Subtype.ext (Sym2.eq_swap.trans (incidentEdge_otherVertex q e)))).symm
-
 end EdgeGaugeDefs
 
 /-! ### 2. Single-Edge, All-Edge, and Subtree Gauge Invariance -/
@@ -417,7 +417,7 @@ variable {V : Type*} [DecidableEq V] {T : SimpleGraph V} {rank : T.edgeSet → �
 private lemma glueIncidenceBond_update_swap {u v : V} (hadj : T.Adj u v)
     (γ γ' : Fin (rank ⟨s(u, v), hadj⟩))
     (δ : (w : {w : V // w ∈ T.neighborSet v \ {u}}) →
-      Fin (rank ⟨s(w.1, v), ((T.mem_neighborSet v w.1).mp w.2.1).symm⟩)) :
+      Fin (rank ⟨s(w.val, v), ((T.mem_neighborSet v w.val).mp w.property.1).symm⟩)) :
     let e_v : T.incidenceSet v := ⟨s(u, v), hadj, Sym2.mem_mk_right u v⟩
     Function.update (glueIncidenceBond hadj.symm (adjEdgeCast rank hadj γ) δ) e_v γ' =
       glueIncidenceBond hadj.symm (adjEdgeCast rank hadj γ') δ := by
@@ -425,7 +425,7 @@ private lemma glueIncidenceBond_update_swap {u v : V} (hadj : T.Adj u v)
   · subst he; apply Fin.ext; rw [Function.update_self]
     exact (glueIncidenceBond_bridge hadj.symm (adjEdgeCast rank hadj γ') δ Sym2.eq_swap).symm
   · rw [Function.update_of_ne he]
-    have hwq : (otherVertex v e).1 ≠ u := fun h ↦ he (Subtype.ext
+    have hwq : (otherVertex v e).val ≠ u := fun h ↦ he (Subtype.ext
       ((incidentEdge_otherVertex v e).symm.trans (by rw [incidentEdge_val, h]; exact Sym2.eq_swap)))
     exact Fin.ext ((glueIncidenceBond_child_val hadj.symm _ δ hwq).trans
       (glueIncidenceBond_child_val hadj.symm _ δ hwq).symm)
@@ -500,7 +500,6 @@ private lemma sum_branch_contraction_cancel {ι : Type*} [Fintype ι] [Decidable
   rw [Finset.sum_eq_single δ' (fun θ _ hne ↦ by simp only [hne.symm, ↓reduceIte, zero_mul])
     (fun h ↦ (h (Finset.mem_univ δ')).elim)]
   simp
-
 end GlueHelpers
 
 section EdgeGaugeInvariance
@@ -512,7 +511,7 @@ variable {V : Type*} [DecidableEq V] {T : SimpleGraph V} [Fintype V] [DecidableR
 theorem TreeTensor.subtreeEval_gaugeAlongAdj_right (N : TreeTensor T ext n rank R) (hT : T.IsTree)
     {u v : V} (hadj : T.Adj u v)
     (C₁ C₂ : Matrix (Fin (rank ⟨s(u, v), hadj⟩)) (Fin (rank ⟨s(u, v), hadj⟩)) R)
-    (γ : Fin (rank ⟨s(u, v), hadj⟩)) (i_sub : (w : sideExt T ext v u) → Fin (n w.1)) :
+    (γ : Fin (rank ⟨s(u, v), hadj⟩)) (i_sub : (w : sideExt T ext v u) → Fin (n w.val)) :
     (N.gaugeAlongAdj hadj C₁ C₂).subtreeEval v u hadj.symm (adjEdgeCast rank hadj γ) i_sub =
       ∑ γ' : Fin (rank ⟨s(u, v), hadj⟩),
         C₂ γ γ' * N.subtreeEval v u hadj.symm (adjEdgeCast rank hadj γ') i_sub := by
@@ -526,22 +525,25 @@ theorem TreeTensor.subtreeEval_gaugeAlongAdj_right (N : TreeTensor T ext n rank 
     · rw [edgeGaugeMatrixAlongAdj_of_ne_edge hadj C₁ C₂ (fun h ↦ he (Subtype.ext h)),
         Matrix.singleModeEndo_ne _ _ he]
   have hprod_eq : ∀ (δ : (w : {w : V // w ∈ T.neighborSet v \ {u}}) →
-        Fin (rank ⟨s(w.1, v), ((T.mem_neighborSet v w.1).mp w.2.1).symm⟩)),
+        Fin (rank ⟨s(w.val, v), ((T.mem_neighborSet v w.val).mp w.property.1).symm⟩)),
       (∏ w : {w : V // w ∈ T.neighborSet v \ {u}},
-        (N.gaugeAlongAdj hadj C₁ C₂).subtreeEval w.1 v ((T.mem_neighborSet v w.1).mp w.2.1).symm
-          (δ w) (fun z ↦ i_sub ⟨z.1, edgeSide_subset_of_adj hT hadj w.2.1 w.2.2 z.2⟩)) =
+        (N.gaugeAlongAdj hadj C₁ C₂).subtreeEval w.val v ((T.mem_neighborSet v w.val).mp
+            w.property.1).symm
+          (δ w) (fun z ↦ i_sub ⟨z.val,
+              edgeSide_subset_of_adj hT hadj w.property.1 w.property.2 z.property⟩)) =
       ∏ w : {w : V // w ∈ T.neighborSet v \ {u}},
-        N.subtreeEval w.1 v ((T.mem_neighborSet v w.1).mp w.2.1).symm (δ w)
-          (fun z ↦ i_sub ⟨z.1, edgeSide_subset_of_adj hT hadj w.2.1 w.2.2 z.2⟩) := fun δ ↦ by
+        N.subtreeEval w.val v ((T.mem_neighborSet v w.val).mp w.property.1).symm (δ w)
+          (fun z ↦ i_sub ⟨z.val,
+              edgeSide_subset_of_adj hT hadj w.property.1 w.property.2 z.property⟩) := fun δ ↦ by
     refine Finset.prod_congr rfl fun w _ ↦
       TreeTensor.subtreeEval_eq_of_core_eqOn _ (fun z hz ↦ ?_) _ _
-    have hzw : z ∈ T.edgeSide v u := edgeSide_subset_of_adj hT hadj w.2.1 w.2.2 hz
+    have hzw : z ∈ T.edgeSide v u := edgeSide_subset_of_adj hT hadj w.property.1 w.property.2 hz
     have hzu : z ≠ u := fun h ↦ notMem_edgeSide_of_adj hT hadj.symm (h ▸ hzw)
     have hzv : z ≠ v := fun h ↦ notMem_edgeSide_of_adj hT
-      ((T.mem_neighborSet v w.1).mp w.2.1).symm (h ▸ hz)
+      ((T.mem_neighborSet v w.val).mp w.property.1).symm (h ▸ hz)
     exact funext fun p ↦ N.gaugeAlongAdj_core_ne hadj C₁ C₂ hzu hzv p
   have hnode_eq : ∀ (δ : (w : {w : V // w ∈ T.neighborSet v \ {u}}) →
-        Fin (rank ⟨s(w.1, v), ((T.mem_neighborSet v w.1).mp w.2.1).symm⟩)),
+        Fin (rank ⟨s(w.val, v), ((T.mem_neighborSet v w.val).mp w.property.1).symm⟩)),
       (N.gaugeAlongAdj hadj C₁ C₂).core v
           (restrictSideNodePhys ext n v (T.self_mem_edgeSide v u) i_sub)
           (glueIncidenceBond hadj.symm (adjEdgeCast rank hadj γ) δ) =
@@ -563,7 +565,7 @@ by matrix-vector multiplication with `C₁`. -/
 theorem TreeTensor.subtreeEval_gaugeAlongAdj_left (N : TreeTensor T ext n rank R) (hT : T.IsTree)
     {u v : V} (hadj : T.Adj u v)
     (C₁ C₂ : Matrix (Fin (rank ⟨s(u, v), hadj⟩)) (Fin (rank ⟨s(u, v), hadj⟩)) R)
-    (γ : Fin (rank ⟨s(u, v), hadj⟩)) (i_sub : (w : sideExt T ext u v) → Fin (n w.1)) :
+    (γ : Fin (rank ⟨s(u, v), hadj⟩)) (i_sub : (w : sideExt T ext u v) → Fin (n w.val)) :
     (N.gaugeAlongAdj hadj C₁ C₂).subtreeEval u v hadj γ i_sub =
       ∑ γ' : Fin (rank ⟨s(u, v), hadj⟩), C₁ γ γ' * N.subtreeEval u v hadj γ' i_sub := by
   let iso := finCongr (congrArg rank (edge_swap hadj))
@@ -609,19 +611,19 @@ theorem TreeTensor.eval_gaugeAlongAdj_eq (N : TreeTensor T ext n rank R) (hT : T
 
 private def edgeGaugeMatrixByDirOn (S : Finset T.edgeSet)
     (C : ∀ {u v : V} (h : T.Adj u v), Matrix (Fin (rank ⟨s(u, v), h⟩)) (Fin (rank ⟨s(u, v), h⟩)) R)
-    (q : V) (e : T.incidenceSet q) : Matrix (Fin (rank ⟨e.1, e.2.1⟩)) (Fin (rank ⟨e.1, e.2.1⟩)) R :=
-  if ⟨e.1, e.2.1⟩ ∈ S then edgeGaugeMatrixByDir C q e else 1
-
+    (q : V) (e : T.incidenceSet q) : Matrix (Fin (rank ⟨e.val, e.property.1⟩)) (Fin (rank ⟨e.val,
+        e.property.1⟩)) R :=
+  if ⟨e.val, e.property.1⟩ ∈ S then edgeGaugeMatrixByDir C q e else 1
 omit [Fintype V] [DecidableRel T.Adj] in
 private lemma edgeGaugeMatrixByDir_eq_along {u v : V} (hadj : T.Adj u v)
     (C : ∀ {a b : V} (h : T.Adj a b), Matrix (Fin (rank ⟨s(a, b), h⟩)) (Fin (rank ⟨s(a, b), h⟩)) R)
-    {q : V} {e : T.incidenceSet q} (he : e.1 = s(u, v)) :
+    {q : V} {e : T.incidenceSet q} (he : e.val = s(u, v)) :
     let iso := finCongr (congrArg rank (edge_swap hadj.symm))
     edgeGaugeMatrixByDir (rank := rank) C q e =
       edgeGaugeMatrixAlongAdj (rank := rank) hadj ((C hadj.symm).reindex iso iso) (C hadj) q e := by
   intro iso
-  have hmem : q ∈ s(u, v) := he ▸ e.2.2
-  have ho_eq : (incidentEdge q (otherVertex q e)).1 = s(u, v) :=
+  have hmem : q ∈ s(u, v) := he ▸ e.property.2
+  have ho_eq : (incidentEdge q (otherVertex q e)).val = s(u, v) :=
     (incidentEdge_otherVertex q e).trans he
   rcases Sym2.mem_iff.mp hmem with rfl | rfl
   · rw [edgeGaugeMatrixAlongAdj_fst hadj _ (C hadj) he]
@@ -631,7 +633,6 @@ private lemma edgeGaugeMatrixByDir_eq_along {u v : V} (hadj : T.Adj u v)
   · rw [edgeGaugeMatrixAlongAdj_snd hadj _ (C hadj) he]
     exact edgeGaugeMatrixByDir_eq_of_other C (Sym2.congr_right.mp (ho_eq.trans Sym2.eq_swap))
       hadj.symm (Subtype.ext he.symm)
-
 omit [Fintype V] [DecidableRel T.Adj] in
 private lemma edgeGaugeMatrixByDirOn_insert {u v : V} (hadj : T.Adj u v)
     {S : Finset T.edgeSet} (hne : (⟨s(u, v), hadj⟩ : T.edgeSet) ∉ S)
@@ -642,12 +643,12 @@ private lemma edgeGaugeMatrixByDirOn_insert {u v : V} (hadj : T.Adj u v)
       edgeGaugeMatrixAlongAdj (rank := rank) hadj ((C hadj.symm).reindex iso iso) (C hadj) q e *
         edgeGaugeMatrixByDirOn (rank := rank) S C q e := by
   intro iso
-  by_cases hcur : (⟨e.1, e.2.1⟩ : T.edgeSet) = ⟨s(u, v), hadj⟩
+  by_cases hcur : (⟨e.val, e.property.1⟩ : T.edgeSet) = ⟨s(u, v), hadj⟩
   · simp only [edgeGaugeMatrixByDirOn, Finset.mem_insert, hcur, true_or, ↓reduceIte, hne,
       Matrix.mul_one]
     exact edgeGaugeMatrixByDir_eq_along hadj C (congrArg Subtype.val hcur)
-  · have hne_e : e.1 ≠ s(u, v) := fun h ↦ hcur (Subtype.ext h)
-    by_cases hS : (⟨e.1, e.2.1⟩ : T.edgeSet) ∈ S
+  · have hne_e : e.val ≠ s(u, v) := fun h ↦ hcur (Subtype.ext h)
+    by_cases hS : (⟨e.val, e.property.1⟩ : T.edgeSet) ∈ S
     · simp [edgeGaugeMatrixByDirOn, hS, hne_e]
     · simp [edgeGaugeMatrixByDirOn, hcur, hS, hne_e]
 
@@ -700,23 +701,24 @@ instance instDecidableEqNodeAxis (T : SimpleGraph V) (ext : Finset V) (n : ext �
     DecidableEq (NodeAxis T ext n rank q k) := by
   cases k with
   | none => exact instDecidableEqNodePhys ext n q
-  | some e => exact instDecidableEqFin (rank ⟨e.1, e.2.1⟩)
+  | some e => exact instDecidableEqFin (rank ⟨e.val, e.property.1⟩)
 
 private def liftIncidenceGauge (q : V)
-    (C : (e : T.incidenceSet q) → Matrix (Fin (rank ⟨e.1, e.2.1⟩)) (Fin (rank ⟨e.1, e.2.1⟩)) R)
+    (C : (e : T.incidenceSet q) → Matrix (Fin (rank ⟨e.val, e.property.1⟩)) (Fin (rank ⟨e.val,
+        e.property.1⟩)) R)
     (k : Option (T.incidenceSet q)) :
     Matrix (NodeAxis T ext n rank q k) (NodeAxis T ext n rank q k) R :=
   match k with | none => 1 | some e => C e
 
 private lemma coreTensor_edgeGaugeApply (N : TreeTensor T ext n rank R)
     (C : ∀ (q : V) (e : T.incidenceSet q),
-      Matrix (Fin (rank ⟨e.1, e.2.1⟩)) (Fin (rank ⟨e.1, e.2.1⟩)) R) (q : V) :
+      Matrix (Fin (rank ⟨e.val, e.property.1⟩)) (Fin (rank ⟨e.val, e.property.1⟩)) R) (q : V) :
     (N.edgeGaugeApply C).coreTensor q =
       Matrix.multilinearContract (liftIncidenceGauge (ext := ext) (n := n) q (C q))
         (N.coreTensor q) := by
   ext idx
   let p : NodePhys ext n q := idx none
-  let β : (e : T.incidenceSet q) → Fin (rank ⟨e.1, e.2.1⟩) := fun e ↦ idx (some e)
+  let β : (e : T.incidenceSet q) → Fin (rank ⟨e.val, e.property.1⟩) := fun e ↦ idx (some e)
   have hlhs : (N.edgeGaugeApply C).coreTensor q idx = (N.edgeGaugeApply C).core q p β :=
     TreeTensor.coreTensor_apply _ _ _
   have hrhs : Matrix.multilinearContract (liftIncidenceGauge (ext := ext) (n := n) q (C q))
@@ -750,7 +752,7 @@ theorem TreeTensor.frobeniusNorm_coreTensor_orthogonalGauge (N : TreeTensor T ex
   refine Matrix.frobeniusNorm_multilinearContract_of_isOrthonormalCols (fun k ↦ ?_) _
   cases k with
   | none => exact Matrix.isOrthonormalCols_one
-  | some e => exact hQ ⟨e.1, e.2.1⟩
+  | some e => exact hQ ⟨e.val, e.property.1⟩
 
 /-- Left-inverse property of orthogonal edge gauges: applying `fun e ↦ (Q e)ᵀ` after `Q` recovers
 `N` whenever `∀ e, (Q e).IsOrthonormalCols`. -/
@@ -760,10 +762,10 @@ theorem TreeTensor.orthogonalGauge_inv (N : TreeTensor T ext n rank R)
     (N.orthogonalGauge Q).orthogonalGauge (fun e ↦ (Q e)ᵀ) = N := by
   rw [TreeTensor.orthogonalGauge_def, TreeTensor.orthogonalGauge_def,
     TreeTensor.edgeGaugeApply_edgeGaugeApply,
-    show (fun (q : V) (e : T.incidenceSet q) ↦ (Q ⟨e.1, e.2.1⟩)ᵀ * Q ⟨e.1, e.2.1⟩) =
+    show (fun (q : V) (e : T.incidenceSet q) ↦ (Q ⟨e.val, e.property.1⟩)ᵀ * Q ⟨e.val,
+        e.property.1⟩) =
       fun _ _ ↦ 1 from funext fun q ↦ funext fun e ↦ Matrix.isOrthonormalCols_iff.mp (hQ _),
     TreeTensor.edgeGaugeApply_one]
-
 end EdgeGaugeInvariance
 
 section EdgeGaugeCommRing
@@ -778,11 +780,11 @@ theorem TreeTensor.orthogonalGauge_transpose_inv (N : TreeTensor T ext n rank R)
     (N.orthogonalGauge (fun e ↦ (Q e)ᵀ)).orthogonalGauge Q = N := by
   rw [TreeTensor.orthogonalGauge_def, TreeTensor.orthogonalGauge_def,
     TreeTensor.edgeGaugeApply_edgeGaugeApply,
-    show (fun (q : V) (e : T.incidenceSet q) ↦ Q ⟨e.1, e.2.1⟩ * (Q ⟨e.1, e.2.1⟩)ᵀ) =
+    show (fun (q : V) (e : T.incidenceSet q) ↦ Q ⟨e.val, e.property.1⟩ * (Q ⟨e.val,
+        e.property.1⟩)ᵀ) =
       fun _ _ ↦ 1 from
         funext fun q ↦ funext fun e ↦ mul_eq_one_comm.mp (Matrix.isOrthonormalCols_iff.mp (hQ _)),
     TreeTensor.edgeGaugeApply_one]
-
 end EdgeGaugeCommRing
 
 section BranchCovariance
@@ -793,20 +795,20 @@ private def branchIncidenceEquiv {v q : V} (hvq : T.Adj v q) :
     Option {u : V // u ∈ T.neighborSet v \ {q}} ≃ T.incidenceSet v where
   toFun
     | none => ⟨s(v, q), hvq, Sym2.mem_mk_left v q⟩
-    | some u => ⟨s(v, u.1), u.2.1, Sym2.mem_mk_left v u.1⟩
-  invFun e := if he : e.1 = s(v, q) then none else
-    some ⟨(otherVertex v e).1, (otherVertex v e).2,
+    | some u => ⟨s(v, u.val), u.property.1, Sym2.mem_mk_left v u.val⟩
+  invFun e := if he : e.val = s(v, q) then none else
+    some ⟨(otherVertex v e).val, (otherVertex v e).property,
       fun h ↦ he ((incidentEdge_otherVertex v e).symm.trans (h ▸ rfl))⟩
   left_inv x := by
     cases x with
     | none => simp
     | some u =>
-      have hne : s(v, u.1) ≠ s(v, q) := fun h ↦ u.2.2 (Sym2.congr_right.mp h)
-      have ho : (otherVertex v ⟨s(v, u.1), u.2.1, Sym2.mem_mk_left v u.1⟩).1 = u.1 :=
+      have hne : s(v, u.val) ≠ s(v, q) := fun h ↦ u.property.2 (Sym2.congr_right.mp h)
+      have ho : (otherVertex v ⟨s(v, u.val), u.property.1, Sym2.mem_mk_left v u.val⟩).val = u.val :=
         Sym2.congr_right.mp (incidentEdge_otherVertex v _)
       simp [hne, ho]
   right_inv e := by
-    by_cases he : e.1 = s(v, q)
+    by_cases he : e.val = s(v, q)
     · simp [he, Subtype.ext_iff]
     · simp only [he, ↓reduceDIte]; exact Subtype.ext (incidentEdge_otherVertex v e)
 
@@ -817,7 +819,7 @@ private lemma subtreeEval_gaugeByDir_aux (N : TreeTensor T ext n rank R) (hT : T
         (finCongr (congrArg rank (edge_swap h.symm)))
         (finCongr (congrArg rank (edge_swap h.symm))) = 1) (m : ℕ) :
     ∀ {v q : V} (hvq : T.Adj v q), (T.edgeSide v q).card ≤ m →
-      ∀ (γ : Fin (rank ⟨s(v, q), hvq⟩)) (i_sub : (w : sideExt T ext v q) → Fin (n w.1)),
+      ∀ (γ : Fin (rank ⟨s(v, q), hvq⟩)) (i_sub : (w : sideExt T ext v q) → Fin (n w.val)),
         (N.gaugeByDir C).subtreeEval v q hvq γ i_sub =
           ∑ γ' : Fin (rank ⟨s(v, q), hvq⟩),
             (C hvq.symm).reindex (finCongr (congrArg rank (edge_swap hvq.symm)))
@@ -827,25 +829,26 @@ private lemma subtreeEval_gaugeByDir_aux (N : TreeTensor T ext n rank R) (hT : T
   | ind m ih =>
     intro v q hvq hcard γ i_sub
     let Child := {u : V // u ∈ T.neighborSet v \ {q}}
-    have hlt : ∀ u : Child, (T.edgeSide u.1 v).card < m := fun u ↦
+    have hlt : ∀ u : Child, (T.edgeSide u.val v).card < m := fun u ↦
       lt_of_lt_of_le (Finset.card_lt_card
-        ⟨edgeSide_subset_of_adj hT hvq.symm u.2.1 u.2.2,
-          fun hsub ↦ notMem_edgeSide_of_adj hT u.2.1.symm
+        ⟨edgeSide_subset_of_adj hT hvq.symm u.property.1 u.property.2,
+          fun hsub ↦ notMem_edgeSide_of_adj hT u.property.1.symm
             (hsub (T.self_mem_edgeSide v q))⟩) hcard
     have hchild : ∀ (u : Child) (δu)
-        (iu : (w : sideExt T ext u.1 v) → Fin (n w.1)),
-        (N.gaugeByDir C).subtreeEval u.1 v ((T.mem_neighborSet v u.1).mp u.2.1).symm δu iu =
-          ∑ θu, (C u.2.1).reindex (finCongr (congrArg rank (edge_swap u.2.1)))
-              (finCongr (congrArg rank (edge_swap u.2.1))) δu θu *
-            N.subtreeEval u.1 v ((T.mem_neighborSet v u.1).mp u.2.1).symm θu iu :=
-      fun u δu iu ↦ ih _ (hlt u) ((T.mem_neighborSet v u.1).mp u.2.1).symm le_rfl δu iu
+        (iu : (w : sideExt T ext u.val v) → Fin (n w.val)),
+        (N.gaugeByDir C).subtreeEval u.val v ((T.mem_neighborSet v u.val).mp u.property.1).symm δu
+            iu =
+          ∑ θu, (C u.property.1).reindex (finCongr (congrArg rank (edge_swap u.property.1)))
+              (finCongr (congrArg rank (edge_swap u.property.1))) δu θu *
+            N.subtreeEval u.val v ((T.mem_neighborSet v u.val).mp u.property.1).symm θu iu :=
+      fun u δu iu ↦ ih _ (hlt u) ((T.mem_neighborSet v u.val).mp u.property.1).symm le_rfl δu iu
     let eInc := branchIncidenceEquiv (T := T) hvq
     let rChild : Child → ℕ :=
-      fun u ↦ rank ⟨s(u.1, v), ((T.mem_neighborSet v u.1).mp u.2.1).symm⟩
-    let βEquiv : ((e : T.incidenceSet v) → Fin (rank ⟨e.1, e.2.1⟩)) ≃
+      fun u ↦ rank ⟨s(u.val, v), ((T.mem_neighborSet v u.val).mp u.property.1).symm⟩
+    let βEquiv : ((e : T.incidenceSet v) → Fin (rank ⟨e.val, e.property.1⟩)) ≃
         Fin (rank ⟨s(v, q), hvq⟩) × ((u : Child) → Fin (rChild u)) :=
       { toFun := fun β ↦ (β (eInc none), fun u ↦ Fin.cast
-          (congrArg rank (edge_swap ((T.mem_neighborSet v u.1).mp u.2.1)))
+          (congrArg rank (edge_swap ((T.mem_neighborSet v u.val).mp u.property.1)))
           (β (eInc (some u))))
         invFun := fun p ↦ glueIncidenceBond hvq p.1 p.2
         left_inv := fun β ↦ funext fun e ↦ by
@@ -861,10 +864,10 @@ private lemma subtreeEval_gaugeByDir_aux (N : TreeTensor T ext n rank R) (hT : T
     let C_par := (C hvq.symm).reindex (finCongr (congrArg rank (edge_swap hvq.symm)))
       (finCongr (congrArg rank (edge_swap hvq.symm)))
     let R_u : (u : Child) → Matrix (Fin (rChild u)) (Fin (rChild u)) R :=
-      fun u ↦ C ((T.mem_neighborSet v u.1).mp u.2.1).symm
+      fun u ↦ C ((T.mem_neighborSet v u.val).mp u.property.1).symm
     let C_u : (u : Child) → Matrix (Fin (rChild u)) (Fin (rChild u)) R := fun u ↦
-      (C u.2.1).reindex (finCongr (congrArg rank (edge_swap u.2.1)))
-        (finCongr (congrArg rank (edge_swap u.2.1)))
+      (C u.property.1).reindex (finCongr (congrArg rank (edge_swap u.property.1)))
+        (finCongr (congrArg rank (edge_swap u.property.1)))
     have hnode : ∀ δ : (u : Child) → Fin (rChild u),
         (N.gaugeByDir C).core v (restrictSideNodePhys ext n v (T.self_mem_edgeSide v q) i_sub)
             (glueIncidenceBond hvq γ δ) =
@@ -885,23 +888,26 @@ private lemma subtreeEval_gaugeByDir_aux (N : TreeTensor T ext n rank R) (hT : T
             (incidentEdge_otherVertex v (eInc none))) hvq (edge_swap hvq.symm)]
         rfl
       · congr 1; refine Finset.prod_congr rfl fun u _ ↦ ?_
-        have h1 : (glueIncidenceBond hvq γ δ (eInc (some u))).1 = (δ u).1 :=
+        have h1 : (glueIncidenceBond hvq γ δ (eInc (some u))).val = (δ u).val :=
           glueIncidenceBond_child hvq γ δ rfl
-        have h2 : ((βEquiv.symm (γ', δ')) (eInc (some u))).1 = (δ' u).1 :=
+        have h2 : ((βEquiv.symm (γ', δ')) (eInc (some u))).val = (δ' u).val :=
           glueIncidenceBond_child hvq γ' δ' rfl
         rw [edgeGaugeMatrixByDir_eq_of_other C
           (Sym2.congr_right.mp (incidentEdge_otherVertex v (eInc (some u))))
-          u.2.1 (edge_swap u.2.1.symm), Matrix.reindex_apply]
+          u.property.1 (edge_swap u.property.1.symm), Matrix.reindex_apply]
         dsimp only [R_u, Matrix.submatrix_apply, Equiv.symm_symm, finCongr_apply]
         congr 1 <;> exact Fin.ext (by simp [h1, h2])
     have hprod_eq : ∀ δ : (u : Child) → Fin (rChild u),
-        (∏ u : Child, (N.gaugeByDir C).subtreeEval u.1 v
-            ((T.mem_neighborSet v u.1).mp u.2.1).symm (δ u)
-            (fun w ↦ i_sub ⟨w.1, edgeSide_subset_of_adj hT hvq.symm u.2.1 u.2.2 w.2⟩)) =
+        (∏ u : Child, (N.gaugeByDir C).subtreeEval u.val v
+            ((T.mem_neighborSet v u.val).mp u.property.1).symm (δ u)
+            (fun w ↦ i_sub ⟨w.val,
+                edgeSide_subset_of_adj hT hvq.symm u.property.1 u.property.2 w.property⟩)) =
           ∑ θ : (u : Child) → Fin (rChild u),
             (∏ u : Child, C_u u (δ u) (θ u)) *
-              (∏ u : Child, N.subtreeEval u.1 v ((T.mem_neighborSet v u.1).mp u.2.1).symm (θ u)
-                (fun w ↦ i_sub ⟨w.1, edgeSide_subset_of_adj hT hvq.symm u.2.1 u.2.2 w.2⟩)) :=
+              (∏ u : Child,
+                  N.subtreeEval u.val v ((T.mem_neighborSet v u.val).mp u.property.1).symm (θ u)
+                (fun w ↦ i_sub ⟨w.val,
+                    edgeSide_subset_of_adj hT hvq.symm u.property.1 u.property.2 w.property⟩)) :=
       fun δ ↦ by
         rw [Finset.prod_congr rfl fun u _ ↦ hchild u (δ u) _, Fintype.prod_sum]
         exact Finset.sum_congr rfl fun θ _ ↦ Finset.prod_mul_distrib
@@ -910,16 +916,20 @@ private lemma subtreeEval_gaugeByDir_aux (N : TreeTensor T ext n rank R) (hT : T
     calc (∑ δ : D,
           (N.gaugeByDir C).core v (restrictSideNodePhys ext n v (T.self_mem_edgeSide v q) i_sub)
               (glueIncidenceBond hvq γ δ) *
-            ∏ u : Child, (N.gaugeByDir C).subtreeEval u.1 v
-              ((T.mem_neighborSet v u.1).mp u.2.1).symm (δ u)
-              (fun w ↦ i_sub ⟨w.1, edgeSide_subset_of_adj hT hvq.symm u.2.1 u.2.2 w.2⟩))
+            ∏ u : Child, (N.gaugeByDir C).subtreeEval u.val v
+              ((T.mem_neighborSet v u.val).mp u.property.1).symm (δ u)
+              (fun w ↦ i_sub ⟨w.val,
+                  edgeSide_subset_of_adj hT hvq.symm u.property.1 u.property.2 w.property⟩))
         = ∑ δ : D, (∑ γ' : Fin (rank ⟨s(v, q), hvq⟩), C_par γ γ' *
             ∑ δ' : D, (∏ u : Child, R_u u (δ u) (δ' u)) *
               N.core v (restrictSideNodePhys ext n v (T.self_mem_edgeSide v q) i_sub)
                 (glueIncidenceBond hvq γ' δ')) *
             (∑ θ : D, (∏ u : Child, C_u u (δ u) (θ u)) *
-              (∏ u : Child, N.subtreeEval u.1 v ((T.mem_neighborSet v u.1).mp u.2.1).symm (θ u)
-                (fun w ↦ i_sub ⟨w.1, edgeSide_subset_of_adj hT hvq.symm u.2.1 u.2.2 w.2⟩))) := by
+              (∏ u : Child,
+                  N.subtreeEval u.val v ((T.mem_neighborSet v u.val).mp u.property.1).symm (θ u)
+                (fun w ↦ i_sub ⟨w.val,
+                    edgeSide_subset_of_adj hT hvq.symm u.property.1 u.property.2 w.property⟩)))
+                        := by
           refine Finset.sum_congr rfl fun δ _ ↦ ?_; rw [hnode δ, hprod_eq δ]
       _ = ∑ γ' : Fin (rank ⟨s(v, q), hvq⟩), C_par γ γ' *
             ∑ δ : D,
@@ -927,9 +937,11 @@ private lemma subtreeEval_gaugeByDir_aux (N : TreeTensor T ext n rank R) (hT : T
                 N.core v (restrictSideNodePhys ext n v (T.self_mem_edgeSide v q) i_sub)
                   (glueIncidenceBond hvq γ' δ')) *
                 (∑ θ : D, (∏ u : Child, C_u u (δ u) (θ u)) *
-                  (∏ u : Child, N.subtreeEval u.1 v ((T.mem_neighborSet v u.1).mp u.2.1).symm (θ u)
+                  (∏ u : Child,
+                      N.subtreeEval u.val v ((T.mem_neighborSet v u.val).mp u.property.1).symm (θ u)
                     (fun w ↦ i_sub
-                      ⟨w.1, edgeSide_subset_of_adj hT hvq.symm u.2.1 u.2.2 w.2⟩))) := by
+                      ⟨w.val, edgeSide_subset_of_adj hT hvq.symm u.property.1 u.property.2
+                          w.property⟩))) := by
           rw [Finset.sum_congr rfl fun δ _ ↦ Finset.sum_mul _ _ _, Finset.sum_comm]
           refine Finset.sum_congr rfl fun γ' _ ↦ ?_
           rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun δ _ ↦ mul_assoc _ _ _
@@ -937,12 +949,13 @@ private lemma subtreeEval_gaugeByDir_aux (N : TreeTensor T ext n rank R) (hT : T
           refine Finset.sum_congr rfl fun γ' _ ↦ congrArg (C_par γ γ' * ·) ?_
           rw [TreeTensor.subtreeEval_eq_sum_prod _ hT hvq]
           exact sum_branch_contraction_cancel R_u C_u
-            (fun u ↦ hC ((T.mem_neighborSet v u.1).mp u.2.1).symm)
+            (fun u ↦ hC ((T.mem_neighborSet v u.val).mp u.property.1).symm)
             (fun δ' ↦ N.core v (restrictSideNodePhys ext n v (T.self_mem_edgeSide v q) i_sub)
               (glueIncidenceBond hvq γ' δ'))
-            (fun θ ↦ ∏ u : Child, N.subtreeEval u.1 v
-              ((T.mem_neighborSet v u.1).mp u.2.1).symm (θ u)
-              (fun w ↦ i_sub ⟨w.1, edgeSide_subset_of_adj hT hvq.symm u.2.1 u.2.2 w.2⟩))
+            (fun θ ↦ ∏ u : Child, N.subtreeEval u.val v
+              ((T.mem_neighborSet v u.val).mp u.property.1).symm (θ u)
+              (fun w ↦ i_sub ⟨w.val,
+                  edgeSide_subset_of_adj hT hvq.symm u.property.1 u.property.2 w.property⟩))
 
 /-- **Subtree Branch Covariance under Directed Edge Gauge**: under compatible directed edge
 matrices `C`, gauging all interior edges inside `T.edgeSide v q` cancels while the cut edge
@@ -956,7 +969,7 @@ theorem TreeTensor.subtreeEval_gaugeByDir (N : TreeTensor T ext n rank R) (hT : 
         (finCongr (congrArg rank (Subtype.ext Sym2.eq_swap :
           (⟨s(v, u), h.symm⟩ : T.edgeSet) = ⟨s(u, v), h⟩))) = 1)
     {v q : V} (hvq : T.Adj v q) (γ : Fin (rank ⟨s(v, q), hvq⟩))
-    (i_sub : (w : sideExt T ext v q) → Fin (n w.1)) :
+    (i_sub : (w : sideExt T ext v q) → Fin (n w.val)) :
     (N.gaugeByDir C).subtreeEval v q hvq γ i_sub =
       ∑ γ' : Fin (rank ⟨s(v, q), hvq⟩),
         (C hvq.symm).reindex
@@ -973,7 +986,7 @@ edge acts linearly by `Q ⟨s(v, q), hvq⟩`. -/
 theorem TreeTensor.subtreeEval_orthogonalGauge (N : TreeTensor T ext n rank R) (hT : T.IsTree)
     (Q : (e : T.edgeSet) → Matrix (Fin (rank e)) (Fin (rank e)) R)
     (hQ : ∀ e, (Q e).IsOrthonormalCols) {v q : V} (hvq : T.Adj v q)
-    (γ : Fin (rank ⟨s(v, q), hvq⟩)) (i_sub : (w : sideExt T ext v q) → Fin (n w.1)) :
+    (γ : Fin (rank ⟨s(v, q), hvq⟩)) (i_sub : (w : sideExt T ext v q) → Fin (n w.val)) :
     (N.orthogonalGauge Q).subtreeEval v q hvq γ i_sub =
       ∑ γ' : Fin (rank ⟨s(v, q), hvq⟩),
         Q ⟨s(v, q), hvq⟩ γ γ' * N.subtreeEval v q hvq γ' i_sub := by
@@ -982,9 +995,7 @@ theorem TreeTensor.subtreeEval_orthogonalGauge (N : TreeTensor T ext n rank R) (
     rw [reindex_finCongr_eq_of_eq Q (edge_swap h.symm)]
     exact Matrix.isOrthonormalCols_iff.mp (hQ _)) hvq γ i_sub
   simpa only [reindex_finCongr_eq_of_eq Q (edge_swap hvq.symm)] using hret
-
 end BranchCovariance
-
 end TreeTensorNetwork
 
 /-! ### 3. Cholesky-Weighted Orthogonal Procrustes Expansion, SVD Optimality, and Absorption -/
@@ -1118,7 +1129,6 @@ theorem procrustes_svd_minimizer {ι κ : Type*} [Fintype ι] [Fintype κ] [Deci
   refine ⟨hQ₀, hval, fun Q hQ ↦ ?_⟩
   have hmin := (isLeast_procrustes_orthogonal X Z).2 ⟨Q, hQ, rfl⟩
   rw [hSVD, nuclearNorm_of_svd hU hW hσ] at hmin; linarith
-
 end WeightedProcrustes
 
 section CholeskyAbsorption
@@ -1243,7 +1253,6 @@ theorem exists_cholesky_weightedProcrustesObjective {E' : Type*} [Fintype E'] [D
   obtain ⟨R, hR⟩ := exists_isUpperTriangular_cholesky_family M hM
   exact ⟨R, hR, fun A B Q ↦
     frobeniusInner_multilinearContract_eq_weightedProcrustes e₀ M R (fun e _ ↦ (hR e).2.2) A B Q⟩
-
 end CholeskyAbsorption
 
 /-! ### 4. Rotated-Frame Matrix Conjugation -/
@@ -1302,9 +1311,7 @@ theorem multilinearContract_conjugated_posSemidef {ι : Type*} [Fintype ι] [Dec
     fun k ↦ isSymm_rotatedModeMatrix (by
       simpa only [IsSymm, ← conjTranspose_eq_transpose_of_trivial] using (hM k).isHermitian.eq),
     fun k ↦ posSemidef_rotatedModeMatrix (hM k)⟩
-
 end RotatedFrameConjugation
-
 end Matrix
 
 namespace TreeTensorNetwork
@@ -1320,12 +1327,14 @@ matricizations. -/
 theorem TreeTensor.exists_cholesky_weightedProcrustes_coreTensor {V : Type*} [DecidableEq V]
     {T : SimpleGraph V} [Fintype V] [DecidableRel T.Adj] (ext : Finset V) (n : ext → ℕ)
     (rank : T.edgeSet → ℕ) (q : V)
-    (M : (e : T.incidenceSet q) → Matrix (Fin (rank ⟨e.1, e.2.1⟩)) (Fin (rank ⟨e.1, e.2.1⟩)) ℝ)
+    (M : (e : T.incidenceSet q) → Matrix (Fin (rank ⟨e.val, e.property.1⟩)) (Fin (rank ⟨e.val,
+        e.property.1⟩)) ℝ)
     (hM : ∀ e, (M e).PosSemidef) (e₀ : T.incidenceSet q) :
-    ∃ R : (e : T.incidenceSet q) → Matrix (Fin (rank ⟨e.1, e.2.1⟩)) (Fin (rank ⟨e.1, e.2.1⟩)) ℝ,
+    ∃ R : (e : T.incidenceSet q) → Matrix (Fin (rank ⟨e.val, e.property.1⟩)) (Fin (rank ⟨e.val,
+        e.property.1⟩)) ℝ,
       (∀ e, (R e).IsUpperTriangular ∧ (∀ i, 0 ≤ R e i i) ∧ M e = (R e)ᵀ * R e) ∧
       ∀ (A B : ((k : Option (T.incidenceSet q)) → NodeAxis T ext n rank q k) → ℝ)
-        (Q : Matrix (Fin (rank ⟨e₀.1, e₀.2.1⟩)) (Fin (rank ⟨e₀.1, e₀.2.1⟩)) ℝ),
+        (Q : Matrix (Fin (rank ⟨e₀.val, e₀.property.1⟩)) (Fin (rank ⟨e₀.val, e₀.property.1⟩)) ℝ),
         let M_opt : (k : Option (T.incidenceSet q)) →
             Matrix (NodeAxis T ext n rank q k) (NodeAxis T ext n rank q k) ℝ :=
           fun k ↦ match k with | none => 1 | some e => M e
@@ -1393,7 +1402,7 @@ theorem core_quartetWitness_givens_ne :
   have huniq : ∀ e : SimpleGraph.quartetTree.incidenceSet 3, e = e03 := fun e ↦ Subtype.ext <|
     (incidentEdge_otherVertex 3 e).symm.trans (by
       rw [incidentEdge_val, (by decide : ∀ y : Fin 6, SimpleGraph.quartetTree.Adj 3 y → y = 0)
-        (otherVertex 3 e).1 (otherVertex 3 e).2]; exact Sym2.eq_swap)
+        (otherVertex 3 e).val (otherVertex 3 e).property]; exact Sym2.eq_swap)
   have _ : Unique (SimpleGraph.quartetTree.incidenceSet 3) := ⟨⟨e03⟩, huniq⟩
   let βEquiv : ((e : SimpleGraph.quartetTree.incidenceSet 3) → Fin 2) ≃ Fin 2 :=
     ⟨fun θ ↦ θ e03, fun γ _ ↦ γ, fun θ ↦ funext fun e ↦ congrArg θ (huniq e).symm, fun _ ↦ rfl⟩
@@ -1483,7 +1492,6 @@ theorem procrustes_witness_givens_lt_one :
       Fin.sum_univ_two, Matrix.mul_assoc Matrix.givensFinTwo, Matrix.diagonal_mul_diagonal]
     simp [Matrix.trace, Matrix.givensFinTwo_def, Fin.sum_univ_two]; norm_num
   linarith
-
 end ProcrustesWitness
 
 end TreeTensorNetwork

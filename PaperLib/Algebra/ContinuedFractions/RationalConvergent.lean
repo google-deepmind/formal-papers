@@ -53,6 +53,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   `ISBN 978-0-88385-926-1`, `doi:10.5948/upo9780883859261`.
 * P. Flajolet, *Combinatorial aspects of continued fractions*, Discrete Mathematics 32 (1980),
   125–161, `doi:10.1016/0012-365x(80)90050-3`.
+* Noble Mushtak, Daniel Lemire, *Fast Number Parsing Without Fallback*, arXiv:2212.06644 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

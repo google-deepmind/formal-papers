@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Algebra.Dialgebra.HomDialgebra
+public import PaperLib.Algebra.Dialgebra.Diderivation
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 
@@ -11,7 +12,9 @@ This module develops $\alpha^k$-derivations, twisted inner adjoint maps, Hom-ass
 systems, and associative, Jordan, and generalized triple $\alpha^k$-derivations of Hom-associative
 dialgebras over commutative semirings and commutative rings, establishing graded commutator closure,
 submodule chains, outer defect skew-symmetry, characterizations when $2 \in R^\times$, isomorphism
-invariance, and concrete `[Nontrivial R]` witnesses on `Prod.projDialgebra`.
+invariance, concrete `[Nontrivial R]` witnesses on `Prod.projDialgebra`, and canonical bridges
+identifying untwisted derivations and adjoints with `DialgebraDerivation`,
+`Dialgebra.derivationLieAlgebra`, and `Dialgebra.ad`.
 
 ## Main declarations
 
@@ -38,9 +41,21 @@ invariance, and concrete `[Nontrivial R]` witnesses on `Prod.projDialgebra`.
   `HomDialgebraEquiv.finrank_derivationSubmodule_eq`: isomorphism transport and `finrank` equality.
 - `Prod.projShearDerivation`, `Prod.isAlphaPowDerivation_projShearDerivation`,
   `Prod.not_isAlphaPowDerivation_id_projDialgebra`: `[Nontrivial R]` witnesses on $R \times R$.
+- `HomDialgebra.derivationSubmodule_toHomDialgebra_eq`,
+  `HomDialgebra.derivationLieSubalgebra_toHomDialgebra_eq`,
+  `HomDialgebra.derivationSubmoduleEquivDialgebraDerivation`,
+  `HomDialgebra.twistedAdjoint_toHomDialgebra_eq_ad`,
+  `Dialgebra.derivationLieSubalgebraEquiv`: bridges identifying untwisted Hom-dialgebra
+  derivations and adjoints with canonical `DialgebraDerivation`, `Dialgebra.derivationLieAlgebra`,
+  and `Dialgebra.ad`.
+
+## References
+
+* Ahmed Zahari, *Classification, $\alpha^k$-Derivations and Centroids of $4$-dimensional Complex
+  Hom-associative Dialgebras*, arXiv:2305.04041 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 /-! ### 1. Commuting with iterates of $\alpha$ and $\alpha^k$-derivations -/
 
@@ -63,7 +78,7 @@ theorem commute_homMap_pow_apply {H : HomDialgebra R A} {T : A →ₗ[R] A}
 /-- An $R$-linear map $D : A \to_R A$ is an $\alpha^k$-derivation of a Hom-associative dialgebra $H$
 if $D \circ \alpha = \alpha \circ D$ and $D$ satisfies the $\alpha^k$-twisted Leibniz rules for
 both `leftMul` ($\dashv$) and `rightMul` ($\vdash$). -/
-def IsAlphaPowDerivation (H : HomDialgebra R A) (k : ℕ) (D : A →ₗ[R] A) : Prop :=
+@[expose] def IsAlphaPowDerivation (H : HomDialgebra R A) (k : ℕ) (D : A →ₗ[R] A) : Prop :=
   (D.comp H.homMap = H.homMap.comp D) ∧
     (∀ x y : A, D (H.leftMul x y) =
       H.leftMul (D x) ((H.homMap ^ k) y) + H.leftMul ((H.homMap ^ k) x) (D y)) ∧
@@ -148,7 +163,7 @@ theorem isAlphaPowDerivation_zero (H : HomDialgebra R A) (k : ℕ) :
 
 /-- The $R$-submodule $\mathrm{Der}_{\alpha^k}(H) \subseteq \mathrm{End}_R(A)$ of all
 $\alpha^k$-derivations of a Hom-associative dialgebra $H$. -/
-def derivationSubmodule (H : HomDialgebra R A) (k : ℕ) : Submodule R (A →ₗ[R] A) :=
+@[expose] def derivationSubmodule (H : HomDialgebra R A) (k : ℕ) : Submodule R (A →ₗ[R] A) :=
   ⟨⟨⟨{D | H.IsAlphaPowDerivation k D}, fun h₁ h₂ ↦ h₁.add h₂⟩,
     H.isAlphaPowDerivation_zero k⟩, fun r _ hD ↦ hD.smul r⟩
 
@@ -212,7 +227,8 @@ end IsAlphaPowDerivation
 attribute [local instance 100] LieRing.ofAssociativeRing in
 /-- Untwisted derivations $\mathrm{Der}_{\alpha^0}(H)$ form a Lie $R$-subalgebra of
 $\mathrm{End}_R(A)$ under the commutator bracket. -/
-def derivationLieSubalgebra (H : HomDialgebra R A) : LieSubalgebra R (Module.End R A) where
+@[expose] def derivationLieSubalgebra (H : HomDialgebra R A) :
+    LieSubalgebra R (Module.End R A) where
   toSubmodule := H.derivationSubmodule 0
   lie_mem' hD hD' := by
     rw [Ring.lie_def, Module.End.mul_eq_comp, Module.End.mul_eq_comp]
@@ -224,7 +240,7 @@ attribute [local instance 100] LieRing.ofAssociativeRing in
 
 /-- The $k$-twisted adjoint $R$-linear map $\mathrm{ad}_f^{(k)}(g) = \alpha^k(g) \dashv f -
 f \vdash \alpha^k(g)$ on a Hom-associative dialgebra $H$. -/
-def twistedAdjoint (H : HomDialgebra R A) (k : ℕ) (f : A) : A →ₗ[R] A :=
+@[expose] def twistedAdjoint (H : HomDialgebra R A) (k : ℕ) (f : A) : A →ₗ[R] A :=
   H.leftMul.flip f ∘ₗ (H.homMap ^ k) - H.rightMul f ∘ₗ (H.homMap ^ k)
 
 theorem twistedAdjoint_def (H : HomDialgebra R A) (k : ℕ) (f : A) :
@@ -275,7 +291,7 @@ variable {R A : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A]
 $\beta : A \to_R A$ forms a Hom-associative triple system if
 $\mu(\mu(x, y, z), \beta(u), \beta(w)) = \mu(\beta(x), \mu(y, z, u), \beta(w)) =
 \mu(\beta(x), \beta(y), \mu(z, u, w))$ for all $x, y, z, u, w \in A$. -/
-def IsHomAssocTripleSystem (μ : A →ₗ[R] A →ₗ[R] A →ₗ[R] A) (β : A →ₗ[R] A) : Prop :=
+@[expose] def IsHomAssocTripleSystem (μ : A →ₗ[R] A →ₗ[R] A →ₗ[R] A) (β : A →ₗ[R] A) : Prop :=
   (∀ x y z u w : A, μ (μ x y z) (β u) (β w) = μ (β x) (μ y z u) (β w)) ∧
     ∀ x y z u w : A, μ (μ x y z) (β u) (β w) = μ (β x) (β y) (μ z u w)
 
@@ -311,7 +327,7 @@ def leftTripleMul (H : HomDialgebra R A) : A →ₗ[R] A →ₗ[R] A →ₗ[R] A
     (fun _ _ _ ↦ by ext; simp [map_add]) (fun _ _ _ ↦ by ext; simp [map_smul])
 
 @[simp, grind =] theorem leftTripleMul_apply (H : HomDialgebra R A) (x y z : A) :
-    H.leftTripleMul x y z = H.leftMul (H.leftMul x y) (H.homMap z) := rfl
+    H.leftTripleMul x y z = H.leftMul (H.leftMul x y) (H.homMap z) := by rfl
 
 /-- Right Hom-triple product $(x, y, z) \mapsto (x \vdash y) \vdash \alpha(z)$ on $H$. -/
 def rightTripleMul (H : HomDialgebra R A) : A →ₗ[R] A →ₗ[R] A →ₗ[R] A :=
@@ -320,7 +336,7 @@ def rightTripleMul (H : HomDialgebra R A) : A →ₗ[R] A →ₗ[R] A →ₗ[R] 
     (fun _ _ _ ↦ by ext; simp [map_add]) (fun _ _ _ ↦ by ext; simp [map_smul])
 
 @[simp, grind =] theorem rightTripleMul_apply (H : HomDialgebra R A) (x y z : A) :
-    H.rightTripleMul x y z = H.rightMul (H.rightMul x y) (H.homMap z) := rfl
+    H.rightTripleMul x y z = H.rightMul (H.rightMul x y) (H.homMap z) := by rfl
 
 private lemma fivefold_homAssoc {m : A →ₗ[R] A →ₗ[R] A} {α : A →ₗ[R] A}
     (hm : ∀ x y z : A, m (m x y) (α z) = m (α x) (m y z)) (x y z u w : A) :
@@ -393,7 +409,7 @@ namespace HomDialgebra
 /-- Left triple $\alpha^k$-derivation defect $\Delta_\dashv^{(k)}(D; x, y, z) =
 D((x \dashv y) \dashv z) - (D x \dashv \alpha^k y) \dashv \alpha^k z -
 (\alpha^k x \dashv D y) \dashv \alpha^k z - (\alpha^k x \dashv \alpha^k y) \dashv D z$. -/
-def leftTripleDefect (H : HomDialgebra R A) (k : ℕ) (D : A →ₗ[R] A) (x y z : A) : A :=
+@[expose] def leftTripleDefect (H : HomDialgebra R A) (k : ℕ) (D : A →ₗ[R] A) (x y z : A) : A :=
   D (H.leftMul (H.leftMul x y) z) -
     H.leftMul (H.leftMul (D x) ((H.homMap ^ k) y)) ((H.homMap ^ k) z) -
     H.leftMul (H.leftMul ((H.homMap ^ k) x) (D y)) ((H.homMap ^ k) z) -
@@ -415,7 +431,7 @@ theorem leftTripleDefect_def (H : HomDialgebra R A) (k : ℕ) (D : A →ₗ[R] A
 /-- Right triple $\alpha^k$-derivation defect $\Delta_\vdash^{(k)}(D; x, y, z) =
 D((x \vdash y) \vdash z) - (D x \vdash \alpha^k y) \vdash \alpha^k z -
 (\alpha^k x \vdash D y) \vdash \alpha^k z - (\alpha^k x \vdash \alpha^k y) \vdash D z$. -/
-def rightTripleDefect (H : HomDialgebra R A) (k : ℕ) (D : A →ₗ[R] A) (x y z : A) : A :=
+@[expose] def rightTripleDefect (H : HomDialgebra R A) (k : ℕ) (D : A →ₗ[R] A) (x y z : A) : A :=
   D (H.rightMul (H.rightMul x y) z) -
     H.rightMul (H.rightMul (D x) ((H.homMap ^ k) y)) ((H.homMap ^ k) z) -
     H.rightMul (H.rightMul ((H.homMap ^ k) x) (D y)) ((H.homMap ^ k) z) -
@@ -437,7 +453,8 @@ theorem rightTripleDefect_def (H : HomDialgebra R A) (k : ℕ) (D : A →ₗ[R] 
 /-- Generalized left triple $\alpha^k$-derivation defect $\Delta_\dashv^{(k)}(D, \delta; x, y, z) =
 D((x \dashv y) \dashv z) - (D x \dashv \alpha^k y) \dashv \alpha^k z -
 (\alpha^k x \dashv \delta y) \dashv \alpha^k z - (\alpha^k x \dashv \alpha^k y) \dashv \delta z$. -/
-def genLeftTripleDefect (H : HomDialgebra R A) (k : ℕ) (D δ : A →ₗ[R] A) (x y z : A) : A :=
+@[expose] def genLeftTripleDefect (H : HomDialgebra R A) (k : ℕ) (D δ : A →ₗ[R] A)
+    (x y z : A) : A :=
   D (H.leftMul (H.leftMul x y) z) -
     H.leftMul (H.leftMul (D x) ((H.homMap ^ k) y)) ((H.homMap ^ k) z) -
     H.leftMul (H.leftMul ((H.homMap ^ k) x) (δ y)) ((H.homMap ^ k) z) -
@@ -463,7 +480,8 @@ theorem genLeftTripleDefect_def (H : HomDialgebra R A) (k : ℕ) (D δ : A →�
 D((x \vdash y) \vdash z) - (D x \vdash \alpha^k y) \vdash \alpha^k z -
 (\alpha^k x \vdash \delta y) \vdash \alpha^k z -
 (\alpha^k x \vdash \alpha^k y) \vdash \delta z$. -/
-def genRightTripleDefect (H : HomDialgebra R A) (k : ℕ) (D δ : A →ₗ[R] A) (x y z : A) : A :=
+@[expose] def genRightTripleDefect (H : HomDialgebra R A) (k : ℕ) (D δ : A →ₗ[R] A)
+    (x y z : A) : A :=
   D (H.rightMul (H.rightMul x y) z) -
     H.rightMul (H.rightMul (D x) ((H.homMap ^ k) y)) ((H.homMap ^ k) z) -
     H.rightMul (H.rightMul ((H.homMap ^ k) x) (δ y)) ((H.homMap ^ k) z) -
@@ -488,7 +506,7 @@ theorem genRightTripleDefect_def (H : HomDialgebra R A) (k : ℕ) (D δ : A →�
 /-- An $R$-linear map $D \in \mathrm{End}_R(A)$ is an associative triple $\alpha^k$-derivation of
 $H$ if $D \circ \alpha = \alpha \circ D$ and both `leftTripleDefect` and `rightTripleDefect` vanish
 identically on $A^3$. -/
-def IsAssocTripleDerivation (H : HomDialgebra R A) (k : ℕ) (D : A →ₗ[R] A) : Prop :=
+@[expose] def IsAssocTripleDerivation (H : HomDialgebra R A) (k : ℕ) (D : A →ₗ[R] A) : Prop :=
   (D.comp H.homMap = H.homMap.comp D) ∧
     (∀ x y z : A, H.leftTripleDefect k D x y z = 0) ∧
     ∀ x y z : A, H.rightTripleDefect k D x y z = 0
@@ -506,7 +524,7 @@ theorem isAssocTripleDerivation_def (H : HomDialgebra R A) (k : ℕ) (D : A →�
 /-- An $R$-linear map $D \in \mathrm{End}_R(A)$ is a Jordan triple $\alpha^k$-derivation of $H$ if
 $D \circ \alpha = \alpha \circ D$ and $\Delta_\dashv^{(k)}(D; x, y, x) = 0 =
 \Delta_\vdash^{(k)}(D; x, y, x)$ for all $x, y \in A$. -/
-def IsJordanTripleDerivation (H : HomDialgebra R A) (k : ℕ) (D : A →ₗ[R] A) : Prop :=
+@[expose] def IsJordanTripleDerivation (H : HomDialgebra R A) (k : ℕ) (D : A →ₗ[R] A) : Prop :=
   (D.comp H.homMap = H.homMap.comp D) ∧
     (∀ x y : A, H.leftTripleDefect k D x y x = 0) ∧ ∀ x y : A, H.rightTripleDefect k D x y x = 0
 
@@ -599,7 +617,8 @@ theorem IsJordanTripleDerivation.smul {H : HomDialgebra R A} {k : ℕ} {D : A �
 
 /-- The $R$-submodule $\mathrm{TDer}_{\alpha^k}(H) \subseteq \mathrm{End}_R(A)$ of associative
 triple $\alpha^k$-derivations of $H$. -/
-def assocTripleDerivationSubmodule (H : HomDialgebra R A) (k : ℕ) : Submodule R (A →ₗ[R] A) :=
+@[expose] def assocTripleDerivationSubmodule (H : HomDialgebra R A) (k : ℕ) :
+    Submodule R (A →ₗ[R] A) :=
   ⟨⟨⟨{D | H.IsAssocTripleDerivation k D}, fun h₁ h₂ ↦ h₁.add h₂⟩,
     H.isAssocTripleDerivation_zero k⟩, fun r _ hD ↦ hD.smul r⟩
 
@@ -609,7 +628,8 @@ def assocTripleDerivationSubmodule (H : HomDialgebra R A) (k : ℕ) : Submodule 
 
 /-- The $R$-submodule $\mathrm{JTDer}_{\alpha^k}(H) \subseteq \mathrm{End}_R(A)$ of Jordan triple
 $\alpha^k$-derivations of $H$. -/
-def jordanTripleDerivationSubmodule (H : HomDialgebra R A) (k : ℕ) : Submodule R (A →ₗ[R] A) :=
+@[expose] def jordanTripleDerivationSubmodule (H : HomDialgebra R A) (k : ℕ) :
+    Submodule R (A →ₗ[R] A) :=
   ⟨⟨⟨{D | H.IsJordanTripleDerivation k D}, fun h₁ h₂ ↦ h₁.add h₂⟩,
     H.isJordanTripleDerivation_zero k⟩, fun r _ hD ↦ hD.smul r⟩
 
@@ -702,7 +722,8 @@ theorem isAssocTripleDerivation_iff_isJordanTripleDerivation_and_symm {H : HomDi
 $\alpha^k$-derivation of $H$ associated with $\delta \in \mathrm{End}_R(A)$ if
 $D \circ \alpha = \alpha \circ D$, $\delta$ is an associative triple $\alpha^k$-derivation of $H$,
 and both `genLeftTripleDefect` and `genRightTripleDefect` vanish on $A^3$. -/
-def IsGenAssocTripleDerivation (H : HomDialgebra R A) (k : ℕ) (D δ : A →ₗ[R] A) : Prop :=
+@[expose] def IsGenAssocTripleDerivation (H : HomDialgebra R A) (k : ℕ)
+    (D δ : A →ₗ[R] A) : Prop :=
   (D.comp H.homMap = H.homMap.comp D) ∧ H.IsAssocTripleDerivation k δ ∧
     (∀ x y z : A, D (H.leftMul (H.leftMul x y) z) =
       H.leftMul (H.leftMul (D x) ((H.homMap ^ k) y)) ((H.homMap ^ k) z) +
@@ -741,7 +762,8 @@ theorem isGenAssocTripleDerivation_def (H : HomDialgebra R A) (k : ℕ) (D δ : 
 $\alpha^k$-derivation of $H$ associated with $\delta \in \mathrm{End}_R(A)$ if
 $D \circ \alpha = \alpha \circ D$, $\delta$ is a Jordan triple $\alpha^k$-derivation of $H$, and
 the generalized triple $\alpha^k$-derivation identities hold for $z = x$. -/
-def IsGenJordanTripleDerivation (H : HomDialgebra R A) (k : ℕ) (D δ : A →ₗ[R] A) : Prop :=
+@[expose] def IsGenJordanTripleDerivation (H : HomDialgebra R A) (k : ℕ)
+    (D δ : A →ₗ[R] A) : Prop :=
   (D.comp H.homMap = H.homMap.comp D) ∧ H.IsJordanTripleDerivation k δ ∧
     (∀ x y : A, D (H.leftMul (H.leftMul x y) x) =
       H.leftMul (H.leftMul (D x) ((H.homMap ^ k) y)) ((H.homMap ^ k) x) +
@@ -835,7 +857,7 @@ variable {H₁ : HomDialgebra R A} {H₂ : HomDialgebra R B}
 
 /-- Conjugation of an endomorphism $D \in \mathrm{End}_R(A)$ along a Hom-dialgebra isomorphism
 $e : H_1 \simeq H_2$, sending $D \mapsto e \circ D \circ e^{-1}$. -/
-def conjEnd (e : HomDialgebraEquiv H₁ H₂) (D : A →ₗ[R] A) : B →ₗ[R] B :=
+@[expose] def conjEnd (e : HomDialgebraEquiv H₁ H₂) (D : A →ₗ[R] A) : B →ₗ[R] B :=
   e.toLinearEquiv.toLinearMap ∘ₗ D ∘ₗ e.symm.toLinearEquiv.toLinearMap
 
 theorem conjEnd_def (e : HomDialgebraEquiv H₁ H₂) (D : A →ₗ[R] A) :
@@ -872,18 +894,18 @@ theorem isAlphaPowDerivation_conjEnd (e : HomDialgebraEquiv H₁ H₂) {k : ℕ}
 \mathrm{Der}_{\alpha_2^k}(H_2)$ induced by conjugation $D \mapsto e \circ D \circ e^{-1}$. -/
 def derivationLinearEquiv (e : HomDialgebraEquiv H₁ H₂) (k : ℕ) :
     H₁.derivationSubmodule k ≃ₗ[R] H₂.derivationSubmodule k :=
-  LinearEquiv.mk ⟨⟨fun D ↦ ⟨e.conjEnd D.1, e.isAlphaPowDerivation_conjEnd D.2⟩,
+  LinearEquiv.mk ⟨⟨fun D ↦ ⟨e.conjEnd D.val, e.isAlphaPowDerivation_conjEnd D.property⟩,
     fun _ _ ↦ by ext y; simp [conjEnd_apply]⟩, fun _ _ ↦ by ext y; simp [conjEnd_apply]⟩
-    (fun D ↦ ⟨e.symm.conjEnd D.1, e.symm.isAlphaPowDerivation_conjEnd D.2⟩)
+    (fun D ↦ ⟨e.symm.conjEnd D.val, e.symm.isAlphaPowDerivation_conjEnd D.property⟩)
     (fun _ ↦ by ext x; simp) (fun _ ↦ by ext y; simp)
 
 @[simp, grind =] theorem derivationLinearEquiv_apply (e : HomDialgebraEquiv H₁ H₂) (k : ℕ)
     (D : H₁.derivationSubmodule k) : (e.derivationLinearEquiv k D : B →ₗ[R] B) =
-      e.toLinearEquiv.toLinearMap ∘ₗ D.1 ∘ₗ e.symm.toLinearEquiv.toLinearMap := rfl
+      e.toLinearEquiv.toLinearMap ∘ₗ D.val ∘ₗ e.symm.toLinearEquiv.toLinearMap := by rfl
 
 @[simp, grind =] theorem derivationLinearEquiv_symm_apply (e : HomDialgebraEquiv H₁ H₂) (k : ℕ)
     (D : H₂.derivationSubmodule k) : ((e.derivationLinearEquiv k).symm D : A →ₗ[R] A) =
-      e.symm.toLinearEquiv.toLinearMap ∘ₗ D.1 ∘ₗ e.toLinearEquiv.toLinearMap := rfl
+      e.symm.toLinearEquiv.toLinearMap ∘ₗ D.val ∘ₗ e.toLinearEquiv.toLinearMap := by rfl
 
 /-- Isomorphic Hom-associative dialgebras have equal derivation-submodule `Module.finrank` at every
 degree $k \in \mathbb{N}$. -/
@@ -931,39 +953,39 @@ theorem isJordanTripleDerivation_conjEnd (e : HomDialgebraEquiv H₁ H₂) {k : 
 \mathrm{TDer}_{\alpha_2^k}(H_2)$ induced by conjugation $D \mapsto e \circ D \circ e^{-1}$. -/
 def assocTripleDerivationLinearEquiv (e : HomDialgebraEquiv H₁ H₂) (k : ℕ) :
     H₁.assocTripleDerivationSubmodule k ≃ₗ[R] H₂.assocTripleDerivationSubmodule k :=
-  LinearEquiv.mk ⟨⟨fun D ↦ ⟨e.conjEnd D.1, e.isAssocTripleDerivation_conjEnd D.2⟩,
+  LinearEquiv.mk ⟨⟨fun D ↦ ⟨e.conjEnd D.val, e.isAssocTripleDerivation_conjEnd D.property⟩,
     fun _ _ ↦ by ext y; simp [conjEnd_apply]⟩, fun _ _ ↦ by ext y; simp [conjEnd_apply]⟩
-    (fun D ↦ ⟨e.symm.conjEnd D.1, e.symm.isAssocTripleDerivation_conjEnd D.2⟩)
+    (fun D ↦ ⟨e.symm.conjEnd D.val, e.symm.isAssocTripleDerivation_conjEnd D.property⟩)
     (fun _ ↦ by ext x; simp) (fun _ ↦ by ext y; simp)
 
 @[simp, grind =] theorem assocTripleDerivationLinearEquiv_apply (e : HomDialgebraEquiv H₁ H₂)
     (k : ℕ) (D : H₁.assocTripleDerivationSubmodule k) :
     (e.assocTripleDerivationLinearEquiv k D : B →ₗ[R] B) =
-      e.toLinearEquiv.toLinearMap ∘ₗ D.1 ∘ₗ e.symm.toLinearEquiv.toLinearMap := rfl
+      e.toLinearEquiv.toLinearMap ∘ₗ D.val ∘ₗ e.symm.toLinearEquiv.toLinearMap := by rfl
 
 @[simp, grind =] theorem assocTripleDerivationLinearEquiv_symm_apply (e : HomDialgebraEquiv H₁ H₂)
     (k : ℕ) (D : H₂.assocTripleDerivationSubmodule k) :
     ((e.assocTripleDerivationLinearEquiv k).symm D : A →ₗ[R] A) =
-      e.symm.toLinearEquiv.toLinearMap ∘ₗ D.1 ∘ₗ e.toLinearEquiv.toLinearMap := rfl
+      e.symm.toLinearEquiv.toLinearMap ∘ₗ D.val ∘ₗ e.toLinearEquiv.toLinearMap := by rfl
 
 /-- Canonical $R$-linear isomorphism $\mathrm{JTDer}_{\alpha_1^k}(H_1) \simeq_R
 \mathrm{JTDer}_{\alpha_2^k}(H_2)$ induced by conjugation $D \mapsto e \circ D \circ e^{-1}$. -/
 def jordanTripleDerivationLinearEquiv (e : HomDialgebraEquiv H₁ H₂) (k : ℕ) :
     H₁.jordanTripleDerivationSubmodule k ≃ₗ[R] H₂.jordanTripleDerivationSubmodule k :=
-  LinearEquiv.mk ⟨⟨fun D ↦ ⟨e.conjEnd D.1, e.isJordanTripleDerivation_conjEnd D.2⟩,
+  LinearEquiv.mk ⟨⟨fun D ↦ ⟨e.conjEnd D.val, e.isJordanTripleDerivation_conjEnd D.property⟩,
     fun _ _ ↦ by ext y; simp [conjEnd_apply]⟩, fun _ _ ↦ by ext y; simp [conjEnd_apply]⟩
-    (fun D ↦ ⟨e.symm.conjEnd D.1, e.symm.isJordanTripleDerivation_conjEnd D.2⟩)
+    (fun D ↦ ⟨e.symm.conjEnd D.val, e.symm.isJordanTripleDerivation_conjEnd D.property⟩)
     (fun _ ↦ by ext x; simp) (fun _ ↦ by ext y; simp)
 
 @[simp, grind =] theorem jordanTripleDerivationLinearEquiv_apply (e : HomDialgebraEquiv H₁ H₂)
     (k : ℕ) (D : H₁.jordanTripleDerivationSubmodule k) :
     (e.jordanTripleDerivationLinearEquiv k D : B →ₗ[R] B) =
-      e.toLinearEquiv.toLinearMap ∘ₗ D.1 ∘ₗ e.symm.toLinearEquiv.toLinearMap := rfl
+      e.toLinearEquiv.toLinearMap ∘ₗ D.val ∘ₗ e.symm.toLinearEquiv.toLinearMap := by rfl
 
 @[simp, grind =] theorem jordanTripleDerivationLinearEquiv_symm_apply (e : HomDialgebraEquiv H₁ H₂)
     (k : ℕ) (D : H₂.jordanTripleDerivationSubmodule k) :
     ((e.jordanTripleDerivationLinearEquiv k).symm D : A →ₗ[R] A) =
-      e.symm.toLinearEquiv.toLinearMap ∘ₗ D.1 ∘ₗ e.toLinearEquiv.toLinearMap := rfl
+      e.symm.toLinearEquiv.toLinearMap ∘ₗ D.val ∘ₗ e.toLinearEquiv.toLinearMap := by rfl
 
 end HomDialgebraEquiv
 end TripleDerivationTransportRing
@@ -979,10 +1001,10 @@ def projShearDerivation : (R × R) →ₗ[R] R × R :=
   LinearMap.prod 0 (LinearMap.snd R R R - LinearMap.fst R R R)
 
 theorem projShearDerivation_def : (projShearDerivation : (R × R) →ₗ[R] R × R) =
-    LinearMap.prod 0 (LinearMap.snd R R R - LinearMap.fst R R R) := rfl
+    LinearMap.prod 0 (LinearMap.snd R R R - LinearMap.fst R R R) := by rfl
 
 @[simp, grind =] theorem projShearDerivation_apply (x : R × R) :
-    projShearDerivation x = (0, x.2 - x.1) := rfl
+    projShearDerivation x = (0, x.2 - x.1) := by rfl
 
 /-- The shear map `(x₁, x₂) ↦ (0, x₂ - x₁)` is an $\alpha^k$-derivation of
 `(Prod.projDialgebra : Dialgebra R (R × R)).toHomDialgebra` for every $k \in \mathbb{N}$. -/
@@ -1024,3 +1046,120 @@ theorem not_isAlphaPowDerivation_id_projDialgebra [Nontrivial R] (k : ℕ) :
 
 end ProjDerivationWitnesses
 end Prod
+
+/-! ### 7. Bridge to canonical `DialgebraDerivation`, `derivationLieAlgebra`, and `Dialgebra.ad` -/
+
+section CanonicalDerivationBridge
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+namespace HomDialgebra
+variable (R A : Type*) [CommRing R] [DiassociativeRing A] [DialgebraModule R A]
+
+private theorem dashvMap_apply' {R' A' : Type*} [CommRing R'] [DialgebraRing A']
+    [DialgebraModule R' A'] (x y : A') :
+    DialgebraModule.dashvMap R' A' x y = DialgebraRing.dashv x y := rfl
+
+private theorem vdashMap_apply' {R' A' : Type*} [CommRing R'] [DialgebraRing A']
+    [DialgebraModule R' A'] (x y : A') :
+    DialgebraModule.vdashMap R' A' x y = DialgebraRing.vdash x y := rfl
+
+/-- On `DiassociativeRing.toHomDialgebra R A`, `IsAlphaPowDerivation k D` coincides with membership
+in the canonical `Dialgebra.derivationLieAlgebra R A` for every `k : ℕ`. -/
+theorem isAlphaPowDerivation_toHomDialgebra_iff_mem_derivationLieAlgebra (k : ℕ)
+    (D : Module.End R A) :
+    (DiassociativeRing.toHomDialgebra R A).IsAlphaPowDerivation k D ↔
+      D ∈ Dialgebra.derivationLieAlgebra R A := by
+  simp only [isAlphaPowDerivation_iff, DiassociativeRing.toHomDialgebra_leftMul,
+    DiassociativeRing.toHomDialgebra_rightMul, DiassociativeRing.toHomDialgebra_homMap,
+    Module.End.id_pow, LinearMap.id_apply, LinearMap.comp_id, LinearMap.id_comp, true_and,
+    DialgebraModule.dashvMap, DialgebraModule.vdashMap, LinearMap.mk₂_apply,
+    Dialgebra.mem_derivationLieAlgebra, and_comm]
+
+/-- For every `k : ℕ`, `(DiassociativeRing.toHomDialgebra R A).derivationSubmodule k` equals the
+underlying `R`-submodule of the canonical `Dialgebra.derivationLieAlgebra R A`. -/
+theorem derivationSubmodule_toHomDialgebra_eq (k : ℕ) :
+    (DiassociativeRing.toHomDialgebra R A).derivationSubmodule k =
+      (Dialgebra.derivationLieAlgebra R A : Submodule R (Module.End R A)) := by
+  ext D
+  exact isAlphaPowDerivation_toHomDialgebra_iff_mem_derivationLieAlgebra R A k D
+
+/-- `(DiassociativeRing.toHomDialgebra R A).derivationLieSubalgebra` equals the canonical
+`Dialgebra.derivationLieAlgebra R A`. -/
+theorem derivationLieSubalgebra_toHomDialgebra_eq :
+    (DiassociativeRing.toHomDialgebra R A).derivationLieSubalgebra =
+      Dialgebra.derivationLieAlgebra R A := by
+  ext D
+  exact isAlphaPowDerivation_toHomDialgebra_iff_mem_derivationLieAlgebra R A 0 D
+
+/-- Canonical `R`-linear equivalence identifying
+`(DiassociativeRing.toHomDialgebra R A).derivationSubmodule k` with `DialgebraDerivation R A`. -/
+def derivationSubmoduleEquivDialgebraDerivation (k : ℕ) :
+    (DiassociativeRing.toHomDialgebra R A).derivationSubmodule k ≃ₗ[R] DialgebraDerivation R A :=
+  (LinearEquiv.ofEq _ _ (derivationSubmodule_toHomDialgebra_eq R A k)).trans
+    DialgebraDerivation.equivDerivationLieAlgebra.symm
+
+@[simp] theorem derivationSubmoduleEquivDialgebraDerivation_apply (k : ℕ)
+    (D : (DiassociativeRing.toHomDialgebra R A).derivationSubmodule k) (x : A) :
+    derivationSubmoduleEquivDialgebraDerivation R A k D x = D.val x := by rfl
+
+@[simp] theorem derivationSubmoduleEquivDialgebraDerivation_symm_apply (k : ℕ)
+    (D : DialgebraDerivation R A) (x : A) :
+    ((derivationSubmoduleEquivDialgebraDerivation R A k).symm D : Module.End R A) x = D x := by rfl
+
+/-- On `DiassociativeRing.toHomDialgebra R A`, `twistedAdjoint k a` coincides with the canonical
+inner derivation `Dialgebra.ad R a` for every `k : ℕ`. -/
+theorem twistedAdjoint_toHomDialgebra_eq_ad (k : ℕ) (a : A) :
+    (DiassociativeRing.toHomDialgebra R A).twistedAdjoint k a =
+      (Dialgebra.ad R a : Module.End R A) := by
+  ext b
+  simp only [twistedAdjoint_apply, DiassociativeRing.toHomDialgebra_leftMul,
+    DiassociativeRing.toHomDialgebra_rightMul, DiassociativeRing.toHomDialgebra_homMap,
+    Module.End.id_pow, LinearMap.id_apply, DialgebraModule.dashvMap,
+    DialgebraModule.vdashMap, LinearMap.mk₂_apply, Dialgebra.ad_apply]
+end HomDialgebra
+
+namespace Dialgebra
+variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
+
+/-- Lie algebra isomorphism identifying `D.toHomDialgebra.derivationLieSubalgebra` with the
+canonical `Dialgebra.derivationLieAlgebra R D.Carrier` via `Dialgebra.Carrier.ofLinearEquiv D`. -/
+def derivationLieSubalgebraEquiv (D : Dialgebra R A) :
+    D.toHomDialgebra.derivationLieSubalgebra ≃ₗ⁅R⁆ Dialgebra.derivationLieAlgebra R D.Carrier :=
+  LieEquiv.ofSubalgebras _ _ (Dialgebra.Carrier.ofLinearEquiv D).lieConj <| by
+    have hsymm : ∀ x : D.Carrier, D.carrierHomDialgebraEquiv.symm x = Carrier.toInner x :=
+      fun x ↦ D.carrierHomDialgebraEquiv.toLinearEquiv.injective <| by
+        change D.carrierHomDialgebraEquiv (D.carrierHomDialgebraEquiv.symm x) =
+          D.carrierHomDialgebraEquiv x.toInner
+        rw [HomDialgebraEquiv.apply_symm_apply, carrierHomDialgebraEquiv_apply, Carrier.of_toInner]
+    refine SetLike.ext fun d ↦ ?_
+    obtain ⟨d', rfl⟩ := (Dialgebra.Carrier.ofLinearEquiv D).lieConj.surjective d
+    have hconj : D.carrierHomDialgebraEquiv.conjEnd d' =
+        (Dialgebra.Carrier.ofLinearEquiv D).lieConj d' := by
+      ext x
+      simp [HomDialgebraEquiv.conjEnd_apply, hsymm]
+    have hconj' : D.carrierHomDialgebraEquiv.symm.conjEnd
+        ((Dialgebra.Carrier.ofLinearEquiv D).lieConj d') = d' := by
+      ext x
+      simp [HomDialgebraEquiv.conjEnd_apply, hsymm]
+    simp only [LieSubalgebra.mem_map, LieEquiv.coe_toLieHom, EquivLike.apply_eq_iff_eq,
+      exists_eq_right, HomDialgebra.mem_derivationLieSubalgebra_iff,
+      ← HomDialgebra.isAlphaPowDerivation_toHomDialgebra_iff_mem_derivationLieAlgebra R D.Carrier 0]
+    exact ⟨fun h ↦ hconj ▸ D.carrierHomDialgebraEquiv.isAlphaPowDerivation_conjEnd h,
+      fun h ↦ hconj' ▸ D.carrierHomDialgebraEquiv.symm.isAlphaPowDerivation_conjEnd h⟩
+
+@[simp] theorem derivationLieSubalgebraEquiv_apply (D : Dialgebra R A)
+    (d : D.toHomDialgebra.derivationLieSubalgebra) (x : D.Carrier) :
+    (D.derivationLieSubalgebraEquiv d : Module.End R D.Carrier) x =
+      Carrier.of D ((d : Module.End R A) (Carrier.toInner x)) := by rfl
+
+@[simp] theorem derivationLieSubalgebraEquiv_symm_apply (D : Dialgebra R A)
+    (d : Dialgebra.derivationLieAlgebra R D.Carrier) (x : A) :
+    (D.derivationLieSubalgebraEquiv.symm d : Module.End R A) x =
+      Carrier.toInner ((d : Module.End R D.Carrier) (Carrier.of D x)) := by
+  simp only [derivationLieSubalgebraEquiv, LieEquiv.ofSubalgebras_symm_apply,
+    LinearEquiv.lieConj_symm, LinearEquiv.lieConj_apply, LinearEquiv.conj_apply_apply,
+    LinearEquiv.symm_symm, Carrier.ofLinearEquiv_apply, Carrier.ofLinearEquiv_symm_apply]
+end Dialgebra
+
+end CanonicalDerivationBridge

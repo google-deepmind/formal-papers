@@ -1,28 +1,37 @@
 module
 
 public import PaperLib.Analysis.Nevanlinna.Counting
+public import PaperLib.NumberTheory.Analytic.LogarithmicMeasure
+
+import Mathlib.MeasureTheory.Function.JacobianOneDim
 
 /-!
 # Logarithmic Measure, Finite Logarithmic Measure, and Zero Logarithmic Density
 
 Foundational theory of logarithmic outer measure and zero logarithmic density on `[1, ∞)` for
-non-measurable sets `E : Set ℝ` in Nevanlinna theory:
+non-measurable sets `E : Set ℝ` in Nevanlinna theory, factored onto the canonical
+`MeasureTheory.logMeasure` and predicate `MeasureTheory.HasFiniteLogMeasure`:
 
-1. **Logarithmic measure** (`logMeasure`): defined as `∫⁻ t in E ∩ Ici 1, ENNReal.ofReal t⁻¹`
-   without requiring `MeasurableSet E`, with monotonicity, finite and countable subadditivity,
-   exact interval evaluation `logMeasure_Icc_eq` (`log R` on `[1, R]`), finiteness on `[1, R]`,
-   and simultaneous Borel hull (`exists_measurable_superset_volume_and_logMeasure`,
+1. **Logarithmic measure** (`logMeasure`): defined as
+   `MeasureTheory.logMeasure E + ∫⁻ t in E ∩ Ico 1 2, ENNReal.ofReal t⁻¹`
+   (matching `∫⁻ t in E ∩ Ici 1, ENNReal.ofReal t⁻¹` without requiring `MeasurableSet E`), with
+   monotonicity, finite and countable subadditivity, exact interval evaluation `logMeasure_Icc_eq`
+   (`log R` on `[1, R]`), finiteness on `[1, R]`, and simultaneous Borel hull
+   (`exists_measurable_superset_volume_and_logMeasure`,
    `exists_measurable_superset_nullMeasurable_volume_and_logMeasure`).
-2. **Finite logarithmic measure** (`HasFiniteLogMeasure`): `logMeasure E < ⊤`, closed under
-   subsets and finite unions, holding for sets of finite Lebesgue measure, with tail vanishing on
-   `E ∩ Ici K` and countable diagonalization (`exists_hasFiniteLogMeasure_diagonal`).
+2. **Finite logarithmic measure** (`HasFiniteLogMeasure`): alias for
+   `MeasureTheory.HasFiniteLogMeasure`, equivalent to `logMeasure E < ⊤`, closed under subsets and
+   finite unions, holding for sets of finite Lebesgue measure, with tail vanishing on `E ∩ Ici K`
+   and countable diagonalization (`exists_hasFiniteLogMeasure_diagonal`).
 3. **Zero logarithmic density** (`HasZeroLogDensity`):
-   `(logMeasure (E ∩ Icc 1 R)).toReal / Real.log R → 0` as `R → +∞`, closed under subsets and
-   finite unions, implied by `HasFiniteLogMeasure` and `HasZeroUpperDensity`, implying
-   `HasZeroUpperDensity` from `HasFiniteLogMeasure`, admitting arbitrarily large complement points
-   (`HasZeroLogDensity.frequently_notMem`), failing on `univ`, closed under countable
-   diagonalization (`exists_hasZeroLogDensity_diagonal`), and extending to `IsSmallError`
-   exceptional sets (`exists_hasZeroLogDensity_of_isSmallError`).
+   `(logMeasure (E ∩ Icc 1 R)).toReal / Real.log R → 0` as `R → +∞`, proved equivalent to
+   `HasZeroUpperDensity (Real.exp ⁻¹' E)`
+   (`hasZeroLogDensity_iff_hasZeroUpperDensity_preimage_exp`),
+   closed under subsets and finite unions, implied by `HasFiniteLogMeasure` and
+   `HasZeroUpperDensity`, implying `HasZeroUpperDensity` from `HasFiniteLogMeasure`, admitting
+   arbitrarily large complement points (`HasZeroLogDensity.frequently_notMem`), failing on `univ`,
+   closed under countable diagonalization (`exists_hasZeroLogDensity_diagonal`), and extending to
+   `IsSmallError` exceptional sets (`exists_hasZeroLogDensity_of_isSmallError`).
 
 ## Main declarations
 
@@ -44,6 +53,7 @@ non-measurable sets `E : Set ℝ` in Nevanlinna theory:
   `ValueDistribution.HasFiniteLogMeasure.tendsto_logMeasure_inter_Ici`,
   `ValueDistribution.exists_hasFiniteLogMeasure_diagonal`
 * `ValueDistribution.HasZeroLogDensity`, `ValueDistribution.hasZeroLogDensity_def`,
+  `ValueDistribution.hasZeroLogDensity_iff_hasZeroUpperDensity_preimage_exp`,
   `ValueDistribution.hasZeroLogDensity_empty`, `ValueDistribution.hasZeroLogDensity_subset`,
   `ValueDistribution.hasZeroLogDensity_union`,
   `ValueDistribution.hasZeroLogDensity_biUnion_finset`,
@@ -55,11 +65,18 @@ non-measurable sets `E : Set ℝ` in Nevanlinna theory:
   `ValueDistribution.not_hasZeroLogDensity_univ`,
   `ValueDistribution.exists_hasZeroLogDensity_diagonal`,
   `ValueDistribution.exists_hasZeroLogDensity_of_isSmallError`
+
+## References
+
+* Ta Thi Hoai An, Nguyen Viet Phuong, *A note on Hayman's conjecture*, arXiv:2003.08846 (2020)
+  (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
-open Filter MeasureTheory Real Set Topology
+open Filter Real Set Topology
+open MeasureTheory hiding logMeasure HasFiniteLogMeasure hasFiniteLogMeasure_def
+  hasFiniteLogMeasure_empty not_hasFiniteLogMeasure_Ici
 open scoped ENNReal
 
 namespace ValueDistribution
@@ -68,13 +85,31 @@ namespace ValueDistribution
 
 section LogMeasure
 
-/-- Logarithmic outer measure `∫⁻ t in E ∩ Ici 1, ENNReal.ofReal t⁻¹` of `E : Set ℝ`. -/
+/-- Logarithmic outer measure `∫⁻ t in E ∩ Ici 1, ENNReal.ofReal t⁻¹` of `E : Set ℝ`,
+factored onto `MeasureTheory.logMeasure`. -/
 noncomputable def logMeasure (E : Set ℝ) : ℝ≥0∞ :=
-  ∫⁻ t in E ∩ Ici 1, ENNReal.ofReal t⁻¹
+  MeasureTheory.logMeasure E + ∫⁻ t in E ∩ Ico 1 2, ENNReal.ofReal t⁻¹
 
 /-- Definitional formula for `ValueDistribution.logMeasure`. -/
 theorem logMeasure_def (E : Set ℝ) :
-    logMeasure E = ∫⁻ t in E ∩ Ici 1, ENNReal.ofReal t⁻¹ := rfl
+    logMeasure E = ∫⁻ t in E ∩ Ici 1, ENNReal.ofReal t⁻¹ := by
+  have hdisj : Disjoint (Ici (2 : ℝ)) (Ico 1 2) := by
+    rw [Set.disjoint_left]; intro x hx1 hx2; exact not_le_of_gt hx2.2 hx1
+  have hunion : Ici (1 : ℝ) = Ici 2 ∪ Ico 1 2 := by
+    ext x; simp only [mem_Ici, mem_union, mem_Ico]
+    exact ⟨fun h ↦ (le_or_gt 2 x).imp id (fun hlt ↦ ⟨h, hlt⟩),
+      fun h ↦ h.elim (fun h2 ↦ (by linarith : (1 : ℝ) ≤ 2).trans h2) And.left⟩
+  have hmeas : volume.restrict (E ∩ Ici (1 : ℝ)) =
+      volume.restrict (E ∩ Ici 2) + volume.restrict (E ∩ Ico 1 2) := by
+    rw [inter_comm E (Ici 1), inter_comm E (Ici 2), inter_comm E (Ico 1 2),
+      ← Measure.restrict_restrict measurableSet_Ici,
+      ← Measure.restrict_restrict measurableSet_Ici,
+      ← Measure.restrict_restrict measurableSet_Ico,
+      hunion, Measure.restrict_union hdisj measurableSet_Ico]
+  have hmt : MeasureTheory.logMeasure E = ∫⁻ t in E ∩ Ici 2, ENNReal.ofReal t⁻¹ := by
+    rw [MeasureTheory.logMeasure_def, MeasureTheory.withDensity_apply',
+      Measure.restrict_restrict' measurableSet_Ici]
+  rw [logMeasure, hmt, hmeas, lintegral_add_measure]
 
 /-- The empty set has logarithmic measure `0`. -/
 @[simp]
@@ -82,13 +117,15 @@ theorem logMeasure_empty : logMeasure (∅ : Set ℝ) = 0 := by
   simp [logMeasure_def]
 
 /-- Monotonicity of `ValueDistribution.logMeasure` under arbitrary set inclusion. -/
-theorem logMeasure_mono {E₁ E₂ : Set ℝ} (h : E₁ ⊆ E₂) : logMeasure E₁ ≤ logMeasure E₂ :=
-  lintegral_mono' (Measure.restrict_mono (inter_subset_inter_left (Ici 1) h) le_rfl) le_rfl
+theorem logMeasure_mono {E₁ E₂ : Set ℝ} (h : E₁ ⊆ E₂) : logMeasure E₁ ≤ logMeasure E₂ := by
+  rw [logMeasure_def, logMeasure_def]
+  exact lintegral_mono' (Measure.restrict_mono (inter_subset_inter_left (Ici 1) h) le_rfl) le_rfl
 
 /-- Finite subadditivity of `ValueDistribution.logMeasure` for arbitrary sets. -/
 theorem logMeasure_union_le (E₁ E₂ : Set ℝ) :
     logMeasure (E₁ ∪ E₂) ≤ logMeasure E₁ + logMeasure E₂ := by
-  rw [logMeasure_def, union_inter_distrib_right]
+  simp_rw [logMeasure_def]
+  rw [union_inter_distrib_right]
   refine (lintegral_mono'
     (Measure.restrict_union_le (E₁ ∩ Ici 1) (E₂ ∩ Ici 1)) le_rfl).trans_eq ?_
   exact lintegral_add_measure _ _ _
@@ -113,7 +150,8 @@ private lemma measure_restrict_iUnion_le {α ι : Type*} [MeasurableSpace α] [C
 /-- Countable subadditivity of `ValueDistribution.logMeasure` without measurability hypotheses. -/
 theorem logMeasure_iUnion_le {ι : Type*} [Countable ι] (E : ι → Set ℝ) :
     logMeasure (⋃ i, E i) ≤ ∑' i, logMeasure (E i) := by
-  rw [logMeasure_def, iUnion_inter]
+  simp_rw [logMeasure_def]
+  rw [iUnion_inter]
   refine (lintegral_mono' (measure_restrict_iUnion_le volume fun i ↦ E i ∩ Ici 1) le_rfl).trans_eq
     ?_
   exact lintegral_sum_measure _ _
@@ -212,32 +250,47 @@ end LogMeasure
 
 section FiniteLogMeasure
 
-/-- A set `E ⊆ ℝ` has finite logarithmic measure if `logMeasure E < ⊤`. -/
-def HasFiniteLogMeasure (E : Set ℝ) : Prop :=
-  logMeasure E < ⊤
+private lemma lintegral_Ico_one_two_lt_top (E : Set ℝ) :
+    (∫⁻ t in E ∩ Ico 1 2, ENNReal.ofReal t⁻¹) < ⊤ := by
+  have hle1 : ∫⁻ t in E ∩ Ico 1 2, ENNReal.ofReal t⁻¹ ≤ ∫⁻ t in Ico (1 : ℝ) 2, ENNReal.ofReal t⁻¹ :=
+    lintegral_mono' (Measure.restrict_mono inter_subset_right le_rfl) le_rfl
+  have hle2 : ∫⁻ t in Ico (1 : ℝ) 2, ENNReal.ofReal t⁻¹ ≤ ∫⁻ _ in Ico (1 : ℝ) 2, (1 : ℝ≥0∞) :=
+    lintegral_mono_ae (ae_restrict_of_forall_mem measurableSet_Ico fun t ht ↦
+      ENNReal.ofReal_le_one.mpr (inv_le_one_of_one_le₀ ht.1))
+  refine (hle1.trans hle2).trans_lt ?_
+  rw [setLIntegral_const, one_mul, Real.volume_Ico]
+  exact ENNReal.ofReal_lt_top
+
+/-- A set `E ⊆ ℝ` has finite logarithmic measure if `MeasureTheory.logMeasure E < ⊤`
+(equivalently `logMeasure E < ⊤`). -/
+abbrev HasFiniteLogMeasure (E : Set ℝ) : Prop :=
+  MeasureTheory.HasFiniteLogMeasure E
 
 /-- Definitional characterization of `ValueDistribution.HasFiniteLogMeasure`. -/
 theorem hasFiniteLogMeasure_def (E : Set ℝ) :
-    HasFiniteLogMeasure E ↔ logMeasure E < ⊤ := Iff.rfl
+    HasFiniteLogMeasure E ↔ logMeasure E < ⊤ := by
+  change MeasureTheory.HasFiniteLogMeasure E ↔ _
+  rw [MeasureTheory.hasFiniteLogMeasure_def, logMeasure, ENNReal.add_lt_top]
+  exact ⟨fun h ↦ ⟨h, lintegral_Ico_one_two_lt_top E⟩, fun h ↦ h.1⟩
 
 /-- Characterization of `HasFiniteLogMeasure` via non-equality with `⊤`. -/
 theorem hasFiniteLogMeasure_iff_ne_top (E : Set ℝ) :
-    HasFiniteLogMeasure E ↔ logMeasure E ≠ ⊤ := lt_top_iff_ne_top
+    HasFiniteLogMeasure E ↔ logMeasure E ≠ ⊤ :=
+  (hasFiniteLogMeasure_def E).trans lt_top_iff_ne_top
 
 /-- The empty set has finite logarithmic measure. -/
-@[simp]
-theorem hasFiniteLogMeasure_empty : HasFiniteLogMeasure (∅ : Set ℝ) := by
-  simp [HasFiniteLogMeasure]
+theorem hasFiniteLogMeasure_empty : HasFiniteLogMeasure (∅ : Set ℝ) :=
+  MeasureTheory.hasFiniteLogMeasure_empty
 
 /-- Every subset of a set of finite logarithmic measure has finite logarithmic measure. -/
 theorem hasFiniteLogMeasure_subset {E₁ E₂ : Set ℝ} (hsub : E₁ ⊆ E₂)
     (h₂ : HasFiniteLogMeasure E₂) : HasFiniteLogMeasure E₁ :=
-  (logMeasure_mono hsub).trans_lt h₂
+  MeasureTheory.HasFiniteLogMeasure.mono h₂ hsub
 
 /-- The union of two sets of finite logarithmic measure has finite logarithmic measure. -/
 theorem hasFiniteLogMeasure_union {E₁ E₂ : Set ℝ} (h₁ : HasFiniteLogMeasure E₁)
     (h₂ : HasFiniteLogMeasure E₂) : HasFiniteLogMeasure (E₁ ∪ E₂) :=
-  (logMeasure_union_le E₁ E₂).trans_lt (ENNReal.add_lt_top.mpr ⟨h₁, h₂⟩)
+  MeasureTheory.HasFiniteLogMeasure.union h₁ h₂
 
 /-- Any finite indexed union of sets of finite logarithmic measure has finite logarithmic
 measure. -/
@@ -269,23 +322,8 @@ theorem hasFiniteLogMeasure_of_measure_ne_top {E : Set ℝ} (hE : volume E ≠ �
   exact hle.trans_lt (lt_top_iff_ne_top.mpr hE)
 
 /-- A half-line `Ici a` does not have finite logarithmic measure. -/
-theorem not_hasFiniteLogMeasure_Ici (a : ℝ) : ¬ HasFiniteLogMeasure (Ici a) := by
-  intro hfin
-  set M := max a 1
-  have hM1 : 1 ≤ M := le_max_right a 1
-  set R := Real.exp (log M + (logMeasure (Ici a)).toReal + 1)
-  have hR1 : 1 ≤ R := Real.one_le_exp (by
-    linarith [log_nonneg hM1, ENNReal.toReal_nonneg (a := logMeasure (Ici a))])
-  have hsub : Icc 1 R ⊆ Icc 1 M ∪ Ici a := fun x hx ↦
-    (le_total x M).imp (fun hle ↦ ⟨hx.1, hle⟩) fun hge ↦ (le_max_left a 1).trans hge
-  have hle := (logMeasure_mono hsub).trans (logMeasure_union_le (Icc 1 M) (Ici a))
-  rw [logMeasure_Icc_eq hR1, logMeasure_Icc_eq hM1] at hle
-  have hto := ENNReal.toReal_mono (ENNReal.add_ne_top.mpr
-    ⟨ENNReal.ofReal_ne_top, (hasFiniteLogMeasure_iff_ne_top _).mp hfin⟩) hle
-  rw [ENNReal.toReal_add ENNReal.ofReal_ne_top ((hasFiniteLogMeasure_iff_ne_top _).mp hfin),
-    ENNReal.toReal_ofReal (log_nonneg hR1), ENNReal.toReal_ofReal (log_nonneg hM1),
-    Real.log_exp] at hto
-  linarith
+theorem not_hasFiniteLogMeasure_Ici (a : ℝ) : ¬ HasFiniteLogMeasure (Ici a) :=
+  MeasureTheory.not_hasFiniteLogMeasure_Ici a
 
 /-- For a set `E` of finite logarithmic measure, the tail `logMeasure (E ∩ Ici K)` tends to `0`
 as `K → +∞`. -/
@@ -307,8 +345,8 @@ theorem HasFiniteLogMeasure.tendsto_logMeasure_inter_Ici {E : Set ℝ}
     · simp [Set.indicator_of_notMem, mem_Ici, hn]
   have hf0 : ∫⁻ t, f 0 t ∂μ ≠ ⊤ := by
     have hle : ∫⁻ t, f 0 t ∂μ ≤ logMeasure E :=
-      lintegral_mono fun t ↦ Set.indicator_le_self _ _ t
-    exact (hle.trans_lt hE).ne
+      (lintegral_mono fun t ↦ Set.indicator_le_self _ _ t).trans (logMeasure_def E).ge
+    exact (hle.trans_lt ((hasFiniteLogMeasure_def E).mp hE)).ne
   have hf_tendsto : ∀ᵐ t ∂μ, Tendsto (fun n ↦ f n t) atTop (𝓝 (0 : ℝ≥0∞)) :=
     ae_of_all μ fun t ↦ by
       obtain ⟨N, hN⟩ := exists_nat_gt t
@@ -351,14 +389,16 @@ theorem exists_hasFiniteLogMeasure_diagonal (E : ℕ → Set ℝ)
   choose R₀ hR₀ using hex
   refine ⟨⋃ n : ℕ, E n ∩ Ici (R₀ n), ?_, fun n ↦ ⟨R₀ n, fun r hr hmem ↦
     mem_iUnion.mpr ⟨n, hmem, hr⟩⟩⟩
-  rw [hasFiniteLogMeasure_def]
-  have hsum_le : (∑' n : ℕ, logMeasure (E n ∩ Ici (R₀ n))) ≤ ∑' n : ℕ, (2 : ℝ≥0∞)⁻¹ ^ n :=
-    (tsum_le_tsum hR₀).trans
-      (tsum_le_tsum fun n ↦ pow_le_pow_right_of_le_one' (by norm_num) (Nat.le_succ n))
+  refine MeasureTheory.HasFiniteLogMeasure.iUnion_of_tsum_lt_top ?_
+  have hsum_le : (∑' n : ℕ, MeasureTheory.logMeasure (E n ∩ Ici (R₀ n))) ≤
+      ∑' n : ℕ, (2 : ℝ≥0∞)⁻¹ ^ n :=
+    (tsum_le_tsum fun n ↦ (le_self_add : MeasureTheory.logMeasure _ ≤ logMeasure _).trans
+      (hR₀ n)).trans
+      (tsum_le_tsum fun n ↦ pow_le_pow_right_of_le_one (by norm_num) (Nat.le_succ n))
   have hgeom : (∑' n : ℕ, (2 : ℝ≥0∞)⁻¹ ^ n) = 2 := by
     rw [ENNReal.tsum_geometric, show (1 : ℝ≥0∞) - (2 : ℝ≥0∞)⁻¹ = (2 : ℝ≥0∞)⁻¹ by
       norm_num, inv_inv]
-  exact (logMeasure_iUnion_le _).trans_lt (hsum_le.trans_lt (hgeom ▸ by norm_num))
+  exact hsum_le.trans_lt (hgeom ▸ by norm_num)
 
 end FiniteLogMeasure
 
@@ -376,6 +416,72 @@ theorem hasZeroLogDensity_def (E : Set ℝ) :
     HasZeroLogDensity E ↔
       Tendsto (fun R : ℝ ↦ (logMeasure (E ∩ Icc 1 R)).toReal / log R) atTop (𝓝 0) :=
   Iff.rfl
+
+private lemma measurableEmbedding_exp : MeasurableEmbedding Real.exp := by
+  refine ⟨Real.exp_injective, Real.continuous_exp.measurable, fun s hs ↦ ?_⟩
+  have h : Real.exp '' s = Ioi (0 : ℝ) ∩ Real.log ⁻¹' s := by
+    ext t; simp only [mem_image, mem_inter_iff, mem_Ioi, mem_preimage]
+    exact ⟨fun ⟨u, hu, htu⟩ ↦ htu ▸ ⟨Real.exp_pos u, by rwa [Real.log_exp]⟩,
+      fun ⟨ht, hlog⟩ ↦ ⟨Real.log t, hlog, Real.exp_log ht⟩⟩
+  rw [h]; exact measurableSet_Ioi.inter (Real.measurable_log hs)
+
+private lemma logMeasure_eq_volume_preimage_exp (E : Set ℝ) :
+    logMeasure E = volume (Real.exp ⁻¹' E ∩ Ici 0) := by
+  let ν : Measure ℝ := (volume.restrict (Ici (1 : ℝ))).withDensity (fun t ↦ ENNReal.ofReal t⁻¹)
+  have hν_eq : ν = Measure.map Real.exp (volume.restrict (Ici (0 : ℝ))) := by
+    ext s hs
+    rw [Measure.map_apply Real.continuous_exp.measurable hs,
+      Measure.restrict_apply (Real.continuous_exp.measurable hs),
+      withDensity_apply _ hs, Measure.restrict_restrict hs]
+    have himg : Real.exp '' (Real.exp ⁻¹' s ∩ Ici (0 : ℝ)) = s ∩ Ici (1 : ℝ) := by
+      ext t; simp only [mem_image, mem_inter_iff, mem_preimage, mem_Ici]
+      refine ⟨fun ⟨u, ⟨hu1, hu2⟩, htu⟩ ↦ htu ▸ ⟨hu1, Real.one_le_exp hu2⟩, fun ⟨ht1, ht2⟩ ↦ ?_⟩
+      have ht_pos : 0 < t := zero_lt_one.trans_le ht2
+      exact ⟨Real.log t, ⟨by rwa [Real.exp_log ht_pos], Real.log_nonneg ht2⟩, Real.exp_log ht_pos⟩
+    rw [← himg, lintegral_image_eq_lintegral_abs_deriv_mul
+      ((Real.continuous_exp.measurable hs).inter measurableSet_Ici)
+      (fun u _ ↦ (Real.hasDerivAt_exp u).hasDerivWithinAt) Real.exp_injective.injOn]
+    have hconst : ∀ u : ℝ, ENNReal.ofReal |Real.exp u| * ENNReal.ofReal (Real.exp u)⁻¹ = 1 :=
+      fun u ↦ by
+        rw [abs_of_pos (Real.exp_pos u), ← ENNReal.ofReal_mul (Real.exp_pos u).le,
+          mul_inv_cancel₀ (Real.exp_pos u).ne', ENNReal.ofReal_one]
+    simp_rw [hconst]; simp
+  calc logMeasure E
+      = ∫⁻ t in E ∩ Ici 1, ENNReal.ofReal t⁻¹ := logMeasure_def E
+    _ = ∫⁻ t in E, ENNReal.ofReal t⁻¹ ∂(volume.restrict (Ici (1 : ℝ))) := by
+        rw [Measure.restrict_restrict' measurableSet_Ici]
+    _ = ν E := (MeasureTheory.withDensity_apply' _ E).symm
+    _ = volume (Real.exp ⁻¹' E ∩ Ici 0) := by
+        rw [hν_eq, measurableEmbedding_exp.map_apply, Measure.restrict_apply' measurableSet_Ici]
+
+private lemma logMeasure_inter_Icc_eq_volume_preimage_exp (E : Set ℝ) {R : ℝ} (hR : 1 ≤ R) :
+    logMeasure (E ∩ Icc 1 R) = volume (Real.exp ⁻¹' E ∩ Icc 0 (Real.log R)) := by
+  rw [logMeasure_eq_volume_preimage_exp]
+  congr 1; ext u
+  simp only [mem_inter_iff, mem_preimage, mem_Icc, mem_Ici]
+  have hR_pos : 0 < R := zero_lt_one.trans_le hR
+  refine ⟨fun ⟨⟨hE, _, h2⟩, h0⟩ ↦ ⟨hE, h0, ?_⟩, fun ⟨hE, h0, h2⟩ ↦ ⟨⟨hE, ?_, ?_⟩, h0⟩⟩
+  · simpa [Real.log_exp] using Real.log_le_log (Real.exp_pos u) h2
+  · exact Real.one_le_exp h0
+  · rw [← Real.exp_log hR_pos]; exact Real.exp_le_exp.mpr h2
+
+/-- **Equivalence of zero logarithmic density and zero upper density of `exp⁻¹(E)`**:
+a set `E ⊆ ℝ` has zero logarithmic density if and only if `Real.exp ⁻¹' E` has zero upper
+linear density on `[0, ∞)`. -/
+theorem hasZeroLogDensity_iff_hasZeroUpperDensity_preimage_exp (E : Set ℝ) :
+    HasZeroLogDensity E ↔ HasZeroUpperDensity (Real.exp ⁻¹' E) := by
+  rw [hasZeroLogDensity_def, hasZeroUpperDensity_def]
+  constructor
+  · intro h
+    refine (h.comp Real.tendsto_exp_atTop).congr' ?_
+    filter_upwards [eventually_ge_atTop (0 : ℝ)] with L hL
+    dsimp only [Function.comp_apply]
+    rw [logMeasure_inter_Icc_eq_volume_preimage_exp E (Real.one_le_exp hL), Real.log_exp]
+  · intro h
+    refine (h.comp Real.tendsto_log_atTop).congr' ?_
+    filter_upwards [eventually_ge_atTop (1 : ℝ)] with R hR
+    dsimp only [Function.comp_apply]
+    rw [logMeasure_inter_Icc_eq_volume_preimage_exp E hR]
 
 /-- The empty set has zero logarithmic density. -/
 @[simp]
@@ -486,9 +592,10 @@ theorem HasFiniteLogMeasure.hasZeroUpperDensity {E : Set ℝ} (hE : HasFiniteLog
       _ ≤ ∫⁻ t in (E ∩ Ici K) ∩ Ici 1, ENNReal.ofReal t⁻¹ := by
           rw [hIci1]
           exact lintegral_mono' (Measure.restrict_mono hIcc_sub le_rfl) le_rfl
+      _ = logMeasure (E ∩ Ici K) := (logMeasure_def _).symm
   have hlog_real : (volume (E ∩ Icc (δ * R) R)).toReal / R ≤ (logMeasure (E ∩ Ici K)).toReal := by
     have hfin_log : logMeasure (E ∩ Ici K) ≠ ⊤ :=
-      ((logMeasure_mono inter_subset_left).trans_lt hE).ne
+      ((logMeasure_mono inter_subset_left).trans_lt ((hasFiniteLogMeasure_def E).mp hE)).ne
     have hto := ENNReal.toReal_mono hfin_log hlog_bound
     rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (inv_nonneg.mpr hR_pos.le),
       inv_mul_eq_div] at hto

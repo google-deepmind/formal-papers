@@ -51,6 +51,8 @@ and derives the factorial and exponential Lieb–Robinson bounds (`liebRobinson_
 - S. Bravyi, M. B. Hastings, and F. Verstraete, *Lieb–Robinson bounds and the generation of
   correlations and topological quantum order*, Phys. Rev. Lett. **97** (2006), 050401.
   DOI: `10.1103/physrevlett.97.050401`.
+* Christopher L. Baldwin, *Sub-ballistic operator growth in spin chains with heavy-tailed random
+  fields*, arXiv:2409.17242 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -246,7 +248,7 @@ structure NearestNeighborChain (N d : ℕ) where
   bond : Fin (N - 1) → ℝ → SpinChainOp N d
   hbond_cont : ∀ j, Continuous (bond j)
   hbond_sa : ∀ j t, (bond j t).adjoint = bond j t
-  hbond_supp : ∀ j t, IsSupportedOn ({⟨j.1, by omega⟩, ⟨j.1 + 1, by omega⟩} : Finset (Fin N))
+  hbond_supp : ∀ j t, IsSupportedOn ({⟨j.val, by omega⟩, ⟨j.val + 1, by omega⟩} : Finset (Fin N))
     (bond j t)
   hbond_norm : ∀ j t, ‖bond j t‖ ≤ J
   /-- Static self-adjoint single-site operator $\hat{s}_j$ on site $j$. -/
@@ -623,7 +625,7 @@ lemma hamiltonian_congr {N d : ℕ} {C₁ C₂ : NearestNeighborChain N d}
 
 lemma isSupportedOn_transformedBond {N d : ℕ} (C : NearestNeighborChain N d) (j : Fin (N - 1))
     (s t : ℝ) :
-    IsSupportedOn ({⟨j.1, by omega⟩, ⟨j.1 + 1, by omega⟩} : Finset (Fin N))
+    IsSupportedOn ({⟨j.val, by omega⟩, ⟨j.val + 1, by omega⟩} : Finset (Fin N))
       (C.transformedBond j s t) :=
   isSupportedOn_list_site_unitary_conj _ (fun k ↦ C.siteFieldUnitary k s)
     (fun k ↦ C.isSupportedOn_siteFieldUnitary k s)
@@ -751,16 +753,16 @@ $T \in \mathbb{R}$, and $s \ge 0$,
 $f_{x,T}(j + 1, s) \le 4J \int_0^s f_{x,T}(k, u)\,\mathrm{d}u$. -/
 theorem lrRevWeight_succ_le_integral {N d : ℕ} (C : NearestNeighborChain N d) (T : ℝ)
     {x j : Fin N} {A_x : SpinChainOp N d} (hAx : IsSupportedOn ({x} : Finset (Fin N)) A_x)
-    {k : ℤ} (hkj : k ≤ (j : ℤ)) (hxj : x ≤ j) (hjN : j.1 + 1 < N) {s : ℝ} (hs : 0 ≤ s) :
+    {k : ℤ} (hkj : k ≤ (j : ℤ)) (hxj : x ≤ j) (hjN : j.val + 1 < N) {s : ℝ} (hs : 0 ≤ s) :
     lrRevWeight C.hamiltonian T A_x ((j : ℤ) + 1) s ≤
       4 * C.J * ∫ u in 0..s, lrRevWeight C.hamiltonian T A_x k u := by
-  let jBond : Fin (N - 1) := ⟨j.1, by omega⟩
+  let jBond : Fin (N - 1) := ⟨j.val, by omega⟩
   let W : ℝ → SpinChainOp N d := fun u ↦ C.transformedBond jBond u (T - u)
   let H₁ : ℝ → SpinChainOp N d := fun u ↦
-    ∑ m ∈ Finset.univ.filter (fun m : Fin (N - 1) ↦ m.1 < j.1),
+    ∑ m ∈ Finset.univ.filter (fun m : Fin (N - 1) ↦ m.val < j.val),
       C.transformedBond m u (T - u)
   let H₂ : ℝ → SpinChainOp N d := fun u ↦
-    ∑ m ∈ Finset.univ.filter (fun m : Fin (N - 1) ↦ j.1 < m.1),
+    ∑ m ∈ Finset.univ.filter (fun m : Fin (N - 1) ↦ j.val < m.val),
       C.transformedBond m u (T - u)
   let H₀ : ℝ → SpinChainOp N d := fun u ↦ H₁ u + H₂ u
   have hHrev : ∀ u, C.transformedRevHamiltonian T u = H₀ u + W u := by
@@ -769,19 +771,19 @@ theorem lrRevWeight_succ_le_integral {N d : ℕ} (C : NearestNeighborChain N d) 
     have hpart1 : Finset.univ =
         insert jBond (Finset.univ.erase jBond) := (Finset.insert_erase (Finset.mem_univ jBond)).symm
     have hpart2 : Finset.univ.erase jBond =
-        (Finset.univ.filter (fun m : Fin (N - 1) ↦ m.1 < j.1)) ∪
-        (Finset.univ.filter (fun m : Fin (N - 1) ↦ j.1 < m.1)) := by
+        (Finset.univ.filter (fun m : Fin (N - 1) ↦ m.val < j.val)) ∪
+        (Finset.univ.filter (fun m : Fin (N - 1) ↦ j.val < m.val)) := by
       ext m
       simp only [Finset.mem_erase, Finset.mem_univ, Finset.mem_union, Finset.mem_filter, true_and,
         and_true, Fin.ne_iff_vne]
-      change m.1 ≠ j.1 ↔ m.1 < j.1 ∨ j.1 < m.1
-      rcases lt_trichotomy m.1 j.1 with h | h | h
+      change m.val ≠ j.val ↔ m.val < j.val ∨ j.val < m.val
+      rcases lt_trichotomy m.val j.val with h | h | h
       · simp [h, Nat.ne_of_lt]
       · simp [h]
       · simp [h, Nat.ne_of_gt]
     have hdisj_idx : Disjoint
-        (Finset.univ.filter (fun m : Fin (N - 1) ↦ m.1 < j.1))
-        (Finset.univ.filter (fun m : Fin (N - 1) ↦ j.1 < m.1)) := by
+        (Finset.univ.filter (fun m : Fin (N - 1) ↦ m.val < j.val))
+        (Finset.univ.filter (fun m : Fin (N - 1) ↦ j.val < m.val)) := by
       rw [Finset.disjoint_left]
       intro m hm₁ hm₂
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hm₁ hm₂
@@ -811,7 +813,7 @@ theorem lrRevWeight_succ_le_integral {N d : ℕ} (C : NearestNeighborChain N d) 
     rw [sdiff_geSites_succ]
     refine IsSupportedOn.finset_sum _ _ fun m hm ↦ ?_
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hm
-    have hmN : m.1 < N - 1 := m.isLt
+    have hmN : m.val < N - 1 := m.isLt
     refine (C.isSupportedOn_transformedBond m u (T - u)).mono ?_
     intro i hi
     simp only [Finset.mem_insert, Finset.mem_singleton] at hi
@@ -827,7 +829,7 @@ theorem lrRevWeight_succ_le_integral {N d : ℕ} (C : NearestNeighborChain N d) 
     intro u
     refine IsSupportedOn.finset_sum _ _ fun m hm ↦ ?_
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hm
-    have hmN : m.1 < N - 1 := m.isLt
+    have hmN : m.val < N - 1 := m.isLt
     refine (C.isSupportedOn_transformedBond m u (T - u)).mono ?_
     intro i hi
     simp only [Finset.mem_insert, Finset.mem_singleton] at hi
@@ -929,7 +931,7 @@ $f_x(j + 1, t) \le 4J \int_0^t f_x(k, u)\,\mathrm{d}u$. -/
 theorem lrWeight_succ_le_integral_of_const {N d : ℕ} (C : NearestNeighborChain N d)
     (hconst : ∀ j t, C.bond j t = C.bond j 0) {x j : Fin N} {A_x : SpinChainOp N d}
     (hAx : IsSupportedOn ({x} : Finset (Fin N)) A_x) {k : ℤ} (hkj : k ≤ (j : ℤ))
-    (hxj : x ≤ j) (hjN : j.1 + 1 < N) {t : ℝ} (ht : 0 ≤ t) :
+    (hxj : x ≤ j) (hjN : j.val + 1 < N) {t : ℝ} (ht : 0 ≤ t) :
     lrWeight C.hamiltonian A_x ((j : ℤ) + 1) t ≤
       4 * C.J * ∫ u in 0..t, lrWeight C.hamiltonian A_x k u := by
   have hHeq : ∀ T u, C.hamiltonian (T - u) = C.hamiltonian u := by
@@ -1015,7 +1017,7 @@ theorem pow_div_factorial_le_exp_mul_sub {u : ℝ} (hu : 0 ≤ u) (m : ℕ) :
     have hpow_fac : (m : ℝ) ^ m / Nat.factorial m ≤ Real.exp m := by
       simpa using Real.pow_div_factorial_le_exp (m : ℝ) hm_pos.le m
     have h_inv_fac : (1 : ℝ) / Nat.factorial m ≤ (Real.exp 1 / m) ^ m := by
-      rw [div_pow, ← Real.exp_nat_mul, mul_one]
+      rw [div_pow, ← Real.exp_natCast_mul, mul_one]
       rw [div_le_div_iff₀ (by positivity) (by positivity)]
       have h1 : (m : ℝ) ^ m ≤ Real.exp m * (Nat.factorial m : ℝ) :=
         (div_le_iff₀ (by positivity)).1 hpow_fac
@@ -1026,7 +1028,7 @@ theorem pow_div_factorial_le_exp_mul_sub {u : ℝ} (hu : 0 ≤ u) (m : ℕ) :
     have h_pow : (Real.exp 1 * u / m) ^ m ≤ Real.exp (Real.exp 1 * u - m) := by
       have h1 : (Real.exp 1 * u / m) ^ m ≤ (Real.exp (Real.exp 1 * u / m - 1)) ^ m :=
         pow_le_pow_left₀ (by positivity) h_lin m
-      rw [← Real.exp_nat_mul] at h1
+      rw [← Real.exp_natCast_mul] at h1
       have hexp_eq : (m : ℝ) * (Real.exp 1 * u / m - 1) = Real.exp 1 * u - m := by
         field_simp [hm_pos.ne']
       rwa [hexp_eq] at h1
@@ -1047,12 +1049,12 @@ theorem liebRobinson_factorial {N d : ℕ} (C : NearestNeighborChain N d)
     {x y : Fin N} (hxy : x ≤ y) {A_x : SpinChainOp N d}
     (hAx : IsSupportedOn ({x} : Finset (Fin N)) A_x) {t : ℝ} (ht : 0 ≤ t) :
     lrWeight C.hamiltonian A_x y t ≤
-      2 * ‖A_x‖ * (4 * C.J * t) ^ (y.1 - x.1) / Nat.factorial (y.1 - x.1) := by
+      2 * ‖A_x‖ * (4 * C.J * t) ^ (y.val - x.val) / Nat.factorial (y.val - x.val) := by
   rw [lrWeight_eq_lrRevWeight C.continuous_hamiltonian C.adjoint_hamiltonian t A_x y]
   let g : ℕ → ℝ → ℝ := fun r s ↦ lrRevWeight C.hamiltonian t A_x ((x : ℤ) + r) s
-  have hg_eq : lrRevWeight C.hamiltonian t A_x y t = g (y.1 - x.1) t := by
+  have hg_eq : lrRevWeight C.hamiltonian t A_x y t = g (y.val - x.val) t := by
     simp only [g]
-    have hidx : ((x : ℤ) + ((y.1 - x.1 : ℕ) : ℤ)) = (y : ℤ) := by omega
+    have hidx : ((x : ℤ) + ((y.val - x.val : ℕ) : ℤ)) = (y : ℤ) := by omega
     rw [hidx]
   rw [hg_eq]
   refine nested_integral_factorial_bound g (by have := C.hJ; positivity) ht ?_ ?_ ?_
@@ -1061,8 +1063,8 @@ theorem liebRobinson_factorial {N d : ℕ} (C : NearestNeighborChain N d)
   · intro s _
     exact lrRevWeight_le C.continuous_hamiltonian C.adjoint_hamiltonian t A_x x s
   · intro r hr s hs
-    have hjN : x.1 + r + 1 < N := by omega
-    let j : Fin N := ⟨x.1 + r, by omega⟩
+    have hjN : x.val + r + 1 < N := by omega
+    let j : Fin N := ⟨x.val + r, by omega⟩
     have hj_eq : ((x : ℤ) + (r : ℤ) + 1) = (j : ℤ) + 1 := by
       simp only [j]
       omega
@@ -1070,7 +1072,7 @@ theorem liebRobinson_factorial {N d : ℕ} (C : NearestNeighborChain N d)
       simp only [j]
       omega
     have hstep := C.lrRevWeight_succ_le_integral t (x := x) (j := j) hAx (k := (j : ℤ)) le_rfl
-      (Fin.mk_le_mk.2 (Nat.le_add_right x.1 r)) hjN hs.1
+      (Fin.mk_le_mk.2 (Nat.le_add_right x.val r)) hjN hs.1
     dsimp only [g]
     push_cast
     rw [← add_assoc, hj_eq, hk_eq]
@@ -1084,18 +1086,18 @@ theorem liebRobinson_exp {N d : ℕ} (C : NearestNeighborChain N d)
     {x y : Fin N} (hxy : x ≤ y) {A_x : SpinChainOp N d}
     (hAx : IsSupportedOn ({x} : Finset (Fin N)) A_x) {t : ℝ} (ht : 0 ≤ t) :
     lrWeight C.hamiltonian A_x y t ≤
-      2 * ‖A_x‖ * Real.exp (4 * Real.exp 1 * C.J * t - ((y.1 - x.1 : ℕ) : ℝ)) := by
+      2 * ‖A_x‖ * Real.exp (4 * Real.exp 1 * C.J * t - ((y.val - x.val : ℕ) : ℝ)) := by
   have hfac := liebRobinson_factorial C hxy hAx ht
   have hexp := pow_div_factorial_le_exp_mul_sub (by have := C.hJ; positivity : 0 ≤ 4 * C.J * t)
-    (y.1 - x.1)
-  have hmul : 2 * ‖A_x‖ * ((4 * C.J * t) ^ (y.1 - x.1) / Nat.factorial (y.1 - x.1)) ≤
-      2 * ‖A_x‖ * Real.exp (Real.exp 1 * (4 * C.J * t) - ((y.1 - x.1 : ℕ) : ℝ)) := by
+    (y.val - x.val)
+  have hmul : 2 * ‖A_x‖ * ((4 * C.J * t) ^ (y.val - x.val) / Nat.factorial (y.val - x.val)) ≤
+      2 * ‖A_x‖ * Real.exp (Real.exp 1 * (4 * C.J * t) - ((y.val - x.val : ℕ) : ℝ)) := by
     gcongr
   refine hfac.trans ?_
-  calc 2 * ‖A_x‖ * (4 * C.J * t) ^ (y.1 - x.1) / Nat.factorial (y.1 - x.1)
-      = 2 * ‖A_x‖ * ((4 * C.J * t) ^ (y.1 - x.1) / Nat.factorial (y.1 - x.1)) := by ring
-    _ ≤ 2 * ‖A_x‖ * Real.exp (Real.exp 1 * (4 * C.J * t) - ((y.1 - x.1 : ℕ) : ℝ)) := hmul
-    _ = 2 * ‖A_x‖ * Real.exp (4 * Real.exp 1 * C.J * t - ((y.1 - x.1 : ℕ) : ℝ)) := by
+  calc 2 * ‖A_x‖ * (4 * C.J * t) ^ (y.val - x.val) / Nat.factorial (y.val - x.val)
+      = 2 * ‖A_x‖ * ((4 * C.J * t) ^ (y.val - x.val) / Nat.factorial (y.val - x.val)) := by ring
+    _ ≤ 2 * ‖A_x‖ * Real.exp (Real.exp 1 * (4 * C.J * t) - ((y.val - x.val : ℕ) : ℝ)) := hmul
+    _ = 2 * ‖A_x‖ * Real.exp (4 * Real.exp 1 * C.J * t - ((y.val - x.val : ℕ) : ℝ)) := by
         rw [show Real.exp 1 * (4 * C.J * t) = 4 * Real.exp 1 * C.J * t by ring]
 
 /-- **Linear-Response Commutator Bound**: for any single-site observable $B_y$ on $\{y\}$ and
@@ -1177,17 +1179,17 @@ theorem exists_nonvacuous_nearestNeighborChain :
   let C : NearestNeighborChain 4 2 :=
     { J := 1
       hJ := zero_le_one
-      bond := fun j _ ↦ embedSiteOp ⟨j.1, by omega⟩ xLocal
+      bond := fun j _ ↦ embedSiteOp ⟨j.val, by omega⟩ xLocal
       hbond_cont := fun _ ↦ continuous_const
       hbond_sa := fun j _ ↦ by rw [← embedSiteOp_adjoint, hx_sa]
-      hbond_supp := fun j _ ↦ (isSupportedOn_embedSiteOp ⟨j.1, by omega⟩ xLocal).mono
+      hbond_supp := fun j _ ↦ (isSupportedOn_embedSiteOp ⟨j.val, by omega⟩ xLocal).mono
         (Finset.singleton_subset_iff.2 (Finset.mem_insert_self _ _))
       hbond_norm := fun j _ ↦ by
         rw [norm_embedSiteOp]
         exact hx_norm
       localOp := fun _ ↦ zLocal
       hlocal_sa := fun _ ↦ hz_sa
-      field := fun j ↦ (j.1 : ℝ) + 1 }
+      field := fun j ↦ (j.val : ℝ) + 1 }
   refine ⟨C, embedSiteOp 0 xLocal, embedSiteOp 0 zLocal, rfl,
     isSupportedOn_embedSiteOp 0 xLocal, isSupportedOn_embedSiteOp 0 zLocal, ?_, ?_⟩
   · intro hcomm

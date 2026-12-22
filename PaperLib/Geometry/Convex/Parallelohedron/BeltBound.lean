@@ -252,7 +252,7 @@ private lemma measure_badSlice_eq_zero {G : Set E} {T : Set E} (hTc : T.Countabl
   set S : Set L := {z : L | (y : E) + (z : E) ∈ s +ᵥ K}
   by_cases hemp : S = ∅
   · rw [hemp, measure_empty]
-  obtain ⟨z₀, hz₀⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+  obtain ⟨z₀, hz₀⟩ := Set.ne_empty_iff_nonempty.mp hemp
   let M : Submodule ℝ L := (vectorSpan ℝ K).comap L.subtype
   have hM_ne_top : M ≠ ⊤ := fun htop ↦ hBad_not_le K hK fun x hxL ↦ by
     have hxM : (⟨x, hxL⟩ : L) ∈ M := htop ▸ Submodule.mem_top

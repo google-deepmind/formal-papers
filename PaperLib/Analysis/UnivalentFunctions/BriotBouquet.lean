@@ -39,6 +39,11 @@ Develops three interconnected results in geometric function theory on `Metric.ba
   `Complex.briotBouquetDiscSol`, `Complex.briotBouquetDiscSol_spec`,
   `Complex.IsBriotBouquetDiscSol.eqOn`, `Complex.IsBriotBouquetDiscSol.injOn_of_isConvexOnDisc`,
   `Complex.IsBriotBouquetDiscSol.injOn_of_convex_image`
+
+## References
+
+* Mark Elin, Fiana Jacobzon, Nikola Tuneski, *The Fekete--Szeg\"{o} problem and filtration of
+  generators*, arXiv:2111.04176 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

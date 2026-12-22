@@ -91,7 +91,7 @@ lemma card_conjClass_mul_centralizer {G : Type*} [Group G] (σ : G) :
   have hf_bij : Function.Bijective f := by
     constructor
     · intro x y hxy
-      refine Quotient.inductionOn₂' x y (fun g₁ g₂ h ↦ ?_) hxy
+      refine Quotient.inductionOn₂ x y (fun g₁ g₂ h ↦ ?_) hxy
       have heq : g₁ * σ * g₁⁻¹ = g₂ * σ * g₂⁻¹ := congrArg Subtype.val h
       apply Quotient.sound'
       rw [QuotientGroup.leftRel_apply, hmemZ]
@@ -213,8 +213,8 @@ lemma placeChangeConst_degree {k : Type*} (k' : Type*) {F : Type*}
         (R := (placeChangeConst k' P).integers) y
       have hx : (x : F) ∈ ((placeChangeConst k' P).restrict k F).integers := by
         rw [hres]
-        exact (mem_integers_placeChangeConst_iff k' P x.1).mp x.2
-      exact ⟨IsLocalRing.residue _ ⟨x.1, hx⟩, rfl⟩
+        exact (mem_integers_placeChangeConst_iff k' P x.val).mp x.property
+      exact ⟨IsLocalRing.residue _ ⟨x.val, hx⟩, rfl⟩
     let e := AlgEquiv.ofBijective f hbij
     have hcard : Module.finrank ((placeChangeConst k' P).restrict k F).ResidueField
         (placeChangeConst k' P).ResidueField = 1 := by
@@ -300,12 +300,12 @@ private lemma decompositionSubgroup_eq_zpowers_unramified {K M E : Type*}
     obtain ⟨n, hn⟩ := (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow
       (Q₀.restrict K M).ResidueField Q₀.ResidueField).2 (Place.residueAut M Q₀ ⟨g, hg⟩)
     have heq :
-        (⟨φ₀, hφ₀⟩ : Q₀.integers.decompositionSubgroup M) ^ n.1 = ⟨g, hg⟩ := by
+        (⟨φ₀, hφ₀⟩ : Q₀.integers.decompositionSubgroup M) ^ n.val = ⟨g, hg⟩ := by
       apply hinj
       rw [map_pow, hres_eq]
       exact hn
-    have hval : φ₀ ^ n.1 = g := congrArg Subtype.val heq
-    exact ⟨(n.1 : ℤ), by simpa [zpow_natCast] using hval⟩
+    have hval : φ₀ ^ n.val = g := congrArg Subtype.val heq
+    exact ⟨(n.val : ℤ), by simpa [zpow_natCast] using hval⟩
   · rintro ⟨k, rfl⟩
     exact Subgroup.zpow_mem _ hφ₀ k
 
@@ -507,9 +507,9 @@ lemma constantCompositum_galois_fiberProd
             ← IsScalarTower.algebraMap_apply k_L L L'] }
     ∃ (act : Γ ≃* (L' ≃ₐ[K] L')),
       FiniteDimensional K L' ∧ IsGalois K L' ∧
-      (∀ p : Γ, ∀ e : L, act p (algebraMap L L' e) = algebraMap L L' (p.1.2 e)) ∧
-      (∀ p : Γ, ∀ c : K', act p (algebraMap K' L' c) = algebraMap K' L' (p.1.1 c)) ∧
-      (∀ g : L ≃ₐ[K] L, ({p : Γ | p.1.2 = g}).ncard = Module.finrank k_L K') := by
+      (∀ p : Γ, ∀ e : L, act p (algebraMap L L' e) = algebraMap L L' (p.val.2 e)) ∧
+      (∀ p : Γ, ∀ c : K', act p (algebraMap K' L' c) = algebraMap K' L' (p.val.1 c)) ∧
+      (∀ g : L ≃ₐ[K] L, ({p : Γ | p.val.2 = g}).ncard = Module.finrank k_L K') := by
   classical
   intro Γ
   have _ : FiniteDimensional k_K k_L := Module.Finite.of_finite
@@ -586,38 +586,38 @@ lemma constantCompositum_galois_fiberProd
     change eAdj (algebraMap L (AdjoinRoot (minpoly L γ')) e) = algebraMap L L' e
     exact eAdj.commutes e
   have hlift_eval (p : Γ) :
-      (minpoly L γ').eval₂ ((algebraMap L L').comp p.1.2.toRingHom)
-        (algebraMap K' L' (p.1.1 γ)) = 0 := by
+      (minpoly L γ').eval₂ ((algebraMap L L').comp p.val.2.toRingHom)
+        (algebraMap K' L' (p.val.1 γ)) = 0 := by
     rw [hmin_eq, Polynomial.eval₂_map]
-    have hcomp : ((algebraMap L L').comp p.1.2.toRingHom).comp (algebraMap k_L L) =
-        ((algebraMap K' L').comp p.1.1.toRingHom).comp (algebraMap k_L K') := by
+    have hcomp : ((algebraMap L L').comp p.val.2.toRingHom).comp (algebraMap k_L L) =
+        ((algebraMap K' L').comp p.val.1.toRingHom).comp (algebraMap k_L K') := by
       ext c
-      exact (p.2 c).symm
+      exact (p.property c).symm
     rw [hcomp]
     change Polynomial.eval₂
-      (((algebraMap K' L').comp p.1.1.toRingHom).comp (algebraMap k_L K'))
-      (((algebraMap K' L').comp p.1.1.toRingHom) γ) (minpoly k_L γ) = 0
+      (((algebraMap K' L').comp p.val.1.toRingHom).comp (algebraMap k_L K'))
+      (((algebraMap K' L').comp p.val.1.toRingHom) γ) (minpoly k_L γ) = 0
     rw [← Polynomial.hom_eval₂ (minpoly k_L γ) (algebraMap k_L K')
-      ((algebraMap K' L').comp p.1.1.toRingHom) γ]
+      ((algebraMap K' L').comp p.val.1.toRingHom) γ]
     have hev : Polynomial.eval₂ (algebraMap k_L K') γ (minpoly k_L γ) = 0 :=
       minpoly.aeval k_L γ
     rw [hev, map_zero]
   let actHom (p : Γ) : L' →+* L' :=
-    (AdjoinRoot.lift ((algebraMap L L').comp p.1.2.toRingHom)
-      (algebraMap K' L' (p.1.1 γ)) (hlift_eval p)).comp eAdj.symm.toRingHom
-  have hactHom_L (p : Γ) (e : L) : actHom p (algebraMap L L' e) = algebraMap L L' (p.1.2 e) := by
+    (AdjoinRoot.lift ((algebraMap L L').comp p.val.2.toRingHom)
+      (algebraMap K' L' (p.val.1 γ)) (hlift_eval p)).comp eAdj.symm.toRingHom
+  have hactHom_L (p : Γ) (e : L) : actHom p (algebraMap L L' e) = algebraMap L L' (p.val.2 e) := by
     have harg : eAdj.symm (algebraMap L L' e) = AdjoinRoot.of (minpoly L γ') e :=
       eAdj.injective (by rw [AlgEquiv.apply_symm_apply, heAdj_of])
     change AdjoinRoot.lift _ _ (hlift_eval p) (eAdj.symm (algebraMap L L' e)) = _
     rw [harg, AdjoinRoot.lift_of]
     rfl
-  have hactHom_γ (p : Γ) : actHom p γ' = algebraMap K' L' (p.1.1 γ) := by
+  have hactHom_γ (p : Γ) : actHom p γ' = algebraMap K' L' (p.val.1 γ) := by
     have harg : eAdj.symm γ' = AdjoinRoot.root (minpoly L γ') :=
       eAdj.injective (by rw [AlgEquiv.apply_symm_apply, heAdj_root])
     change AdjoinRoot.lift _ _ (hlift_eval p) (eAdj.symm γ') = _
     rw [harg, AdjoinRoot.lift_root]
   have hactHom_K' (p : Γ) (c : K') :
-      actHom p (algebraMap K' L' c) = algebraMap K' L' (p.1.1 c) := by
+      actHom p (algebraMap K' L' c) = algebraMap K' L' (p.val.1 c) := by
     have hc_mem : c ∈ Algebra.adjoin k_L ({γ} : Set K') := by
       have h1 : c ∈ (k_L⟮γ⟯).toSubalgebra := hγ_gen.symm ▸ IntermediateField.mem_top
       rwa [IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic hγ_int.isAlgebraic] at h1
@@ -627,7 +627,7 @@ lemma constantCompositum_galois_fiberProd
     · rw [Set.mem_singleton_iff.mp hx]
       exact hactHom_γ p
     · rw [← IsScalarTower.algebraMap_apply k_L K' L', IsScalarTower.algebraMap_apply k_L L L',
-        hactHom_L p, ← p.2 r]
+        hactHom_L p, ← p.property r]
   have hactHom_comp (p₁ p₂ : Γ) : (actHom p₁).comp (actHom p₂) = actHom (p₁ * p₂) := by
     refine RingHom.ext fun z ↦ ?_
     have hz : z ∈ Algebra.adjoin L ({γ'} : Set L') := hγ'_adjoin.symm ▸ trivial
@@ -666,7 +666,8 @@ lemma constantCompositum_galois_fiberProd
         exact h
       map_mul' := (actHom p).map_mul
       map_add' := (actHom p).map_add
-      commutes' := fun x ↦ by
+      map_smul' := fun x z ↦ by
+        simp only [Algebra.smul_def, map_mul]
         rw [IsScalarTower.algebraMap_apply K L L', hactHom_L p, AlgEquiv.commutes] }
   let actMon : Γ →* (L' ≃ₐ[K] L') :=
     { toFun := actFun
@@ -684,7 +685,7 @@ lemma constantCompositum_galois_fiberProd
       apply (algebraMap L L').injective
       rw [← hactHom_L p₁ e, ← hactHom_L p₂ e]
       exact congrFun (congrArg DFunLike.coe h) (algebraMap L L' e)
-  have hfib_card (g : L ≃ₐ[K] L) : ({p : Γ | p.1.2 = g}).ncard = Module.finrank k_L K' := by
+  have hfib_card (g : L ≃ₐ[K] L) : ({p : Γ | p.val.2 = g}).ncard = Module.finrank k_L K' := by
     let _ : Fintype k_K := Fintype.ofFinite k_K
     have hex_lift (h : L ≃ₐ[K] L) (c : k_L) :
         ∃ c' : k_L, algebraMap k_L L c' = h (algebraMap k_L L c) :=
@@ -706,14 +707,16 @@ lemma constantCompositum_galois_fiberProd
           rw [hlift_spec g, map_mul, map_mul, map_mul, hlift_spec g, hlift_spec g]
         map_add' := fun a b ↦ (algebraMap k_L L).injective <| by
           rw [hlift_spec g, map_add, map_add, map_add, hlift_spec g, hlift_spec g]
-        commutes' := fun r ↦ (algebraMap k_L L).injective <| by
-          rw [hlift_spec g, ← IsScalarTower.algebraMap_apply k_K k_L L,
-            IsScalarTower.algebraMap_apply k_K K L, g.commutes] }
+        map_smul' := fun r c ↦ (algebraMap k_L L).injective <| by
+          rw [hlift_spec g]
+          simp only [Algebra.smul_def, map_mul]
+          rw [← IsScalarTower.algebraMap_apply k_K k_L L,
+            IsScalarTower.algebraMap_apply k_K K L, g.commutes, hlift_spec g] }
     have hτ_L_spec (c : k_L) : algebraMap k_L L (τ_L c) = g (algebraMap k_L L c) :=
       hlift_spec g c
     obtain ⟨j, hj⟩ := (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow k_K k_L).2 τ_L
-    change (FiniteField.frobeniusAlgEquivOfAlgebraic k_K k_L) ^ j.1 = τ_L at hj
-    let α₀ : K' ≃ₐ[k_K] K' := (FiniteField.frobeniusAlgEquivOfAlgebraic k_K K') ^ j.1
+    change (FiniteField.frobeniusAlgEquivOfAlgebraic k_K k_L) ^ j.val = τ_L at hj
+    let α₀ : K' ≃ₐ[k_K] K' := (FiniteField.frobeniusAlgEquivOfAlgebraic k_K K') ^ j.val
     have hα₀_spec (c : k_L) : α₀ (algebraMap k_L K' c) = algebraMap k_L K' (τ_L c) := by
       have hpow : ∀ m : ℕ, ∀ c : k_L,
           ((FiniteField.frobeniusAlgEquivOfAlgebraic k_K K') ^ m) (algebraMap k_L K' c) =
@@ -728,8 +731,8 @@ lemma constantCompositum_galois_fiberProd
           change (algebraMap k_L K' _) ^ Fintype.card k_K =
             algebraMap k_L K' (_ ^ Fintype.card k_K)
           rw [map_pow]
-      rw [hpow j.1 c, hj]
-    let ψ : (K' ≃ₐ[k_L] K') → {p : Γ | p.1.2 = g} := fun β ↦
+      rw [hpow j.val c, hj]
+    let ψ : (K' ≃ₐ[k_L] K') → {p : Γ | p.val.2 = g} := fun β ↦
       ⟨⟨(α₀ * β.restrictScalars k_K, g), fun c ↦ by
         simp only [AlgEquiv.mul_apply, AlgEquiv.restrictScalars_apply, β.commutes, hα₀_spec c]
         rw [← IsScalarTower.algebraMap_apply k_L K' L', IsScalarTower.algebraMap_apply k_L L L',
@@ -738,7 +741,7 @@ lemma constantCompositum_galois_fiberProd
       constructor
       · intro β₁ β₂ h
         have h1 : α₀ * β₁.restrictScalars k_K = α₀ * β₂.restrictScalars k_K :=
-          congrArg (fun x : {p : Γ | p.1.2 = g} ↦ x.1.1.1) h
+          congrArg (fun x : {p : Γ | p.val.2 = g} ↦ x.val.val.1) h
         have h2 : β₁.restrictScalars k_K = β₂.restrictScalars k_K := mul_left_cancel h1
         exact AlgEquiv.ext fun c ↦ congrFun (congrArg DFunLike.coe h2) c
       · rintro ⟨⟨⟨α, g'⟩, hmem⟩, rfl⟩
@@ -749,9 +752,7 @@ lemma constantCompositum_galois_fiberProd
                 ← IsScalarTower.algebraMap_apply k_L K' L']
           rw [AlgEquiv.mul_apply, hαc, ← hα₀_spec c]
           exact α₀.symm_apply_apply _
-        let β : K' ≃ₐ[k_L] K' :=
-          { toRingEquiv := (α₀⁻¹ * α).toRingEquiv
-            commutes' := hcomm }
+        let β : K' ≃ₐ[k_L] K' := AlgEquiv.ofCommutes (α₀⁻¹ * α).toRingEquiv hcomm
         refine ⟨β, Subtype.ext (Subtype.ext (Prod.ext ?_ rfl))⟩
         ext c
         change (α₀ * (α₀⁻¹ * α)) c = α c
@@ -762,12 +763,12 @@ lemma constantCompositum_galois_fiberProd
     have hΓ_fin : (Set.univ : Set Γ).Finite := Set.toFinite _
     have hG_fin : (Set.univ : Set (L ≃ₐ[K] L)).Finite := Set.toFinite _
     have hsum : hΓ_fin.toFinset.card =
-        ∑ g ∈ hG_fin.toFinset, (hΓ_fin.toFinset.filter fun p : Γ ↦ p.1.2 = g).card := by
-      rw [← Finset.card_eq_sum_card_fiberwise (f := fun p : Γ ↦ p.1.2) (t := hG_fin.toFinset)]
+        ∑ g ∈ hG_fin.toFinset, (hΓ_fin.toFinset.filter fun p : Γ ↦ p.val.2 = g).card := by
+      rw [← Finset.card_eq_sum_card_fiberwise (f := fun p : Γ ↦ p.val.2) (t := hG_fin.toFinset)]
       intro _ _
       simp
     have hterm : ∀ g ∈ hG_fin.toFinset,
-        (hΓ_fin.toFinset.filter fun p : Γ ↦ p.1.2 = g).card = Module.finrank k_L K' := by
+        (hΓ_fin.toFinset.filter fun p : Γ ↦ p.val.2 = g).card = Module.finrank k_L K' := by
       intro g _
       rw [← hfib_card g, Set.ncard_eq_toFinset_card _ (Set.toFinite _)]
       congr 1
@@ -818,8 +819,8 @@ lemma frobenius_fiberProd_eq
     (hK : IsFunctionField Fq K) (hL'_top : constantCompositum L K' L' = ⊤)
     {Γ : Subgroup ((K' ≃ₐ[k_K] K') × (L ≃ₐ[K] L))}
     (act : Γ ≃* (L' ≃ₐ[K] L'))
-    (hact_L : ∀ p : Γ, ∀ e : L, act p (algebraMap L L' e) = algebraMap L L' (p.1.2 e))
-    (hact_K' : ∀ p : Γ, ∀ c : K', act p (algebraMap K' L' c) = algebraMap K' L' (p.1.1 c))
+    (hact_L : ∀ p : Γ, ∀ e : L, act p (algebraMap L L' e) = algebraMap L L' (p.val.2 e))
+    (hact_K' : ∀ p : Γ, ∀ c : K', act p (algebraMap K' L' c) = algebraMap K' L' (p.val.1 c))
     {P : Place Fq K} (hP_unram : P.IsUnramified (k' := Fq) (F' := L))
     {Q₀ : Place Fq L} (hQ₀ : Q₀.restrict Fq K = P)
     {φ₀ : L ≃ₐ[K] L} (hφ₀ : φ₀ ∈ Q₀.integers.decompositionSubgroup K)
@@ -885,7 +886,7 @@ lemma frobenius_fiberProd_eq
     rw [hτ, FiniteField.frobeniusAlgEquivOfAlgebraic_apply, hcardP']
   obtain ⟨τ, hτ_frob⟩ := hres_frob_exists
   obtain ⟨p, hp⟩ := act.surjective (τ : L' ≃ₐ[K] L')
-  have hα_eq : p.1.1 = φ_P := by
+  have hα_eq : p.val.1 = φ_P := by
     refine AlgEquiv.ext fun c ↦ ?_
     have hc_int : algebraMap K' L' c ∈ Q''₀.integers :=
       Q''₀.mem_integers_of_mem_algebraicClosure
@@ -900,43 +901,43 @@ lemma frobenius_fiberProd_eq
         Q''₀.residue_eq_zero_iff_valuation_lt_one.mp hres_zero
     have hsub_eq : (τ : L' ≃ₐ[K] L') (algebraMap K' L' c) -
         (algebraMap K' L' c) ^ (Nat.card Fq ^ P.degree) =
-        algebraMap K' L' (p.1.1 c - φ_P c) := by
+        algebraMap K' L' (p.val.1 c - φ_P c) := by
       rw [← hp, map_sub, hact_K' p c, ← map_pow, hφ_P c]
     rw [hsub_eq] at hlt
     by_contra hne
-    have hne0 : algebraMap K' L' (p.1.1 c - φ_P c) ≠ 0 :=
+    have hne0 : algebraMap K' L' (p.val.1 c - φ_P c) ≠ 0 :=
       (map_ne_zero_iff _ (algebraMap K' L').injective).mpr (sub_ne_zero.mpr hne)
-    have halg : IsAlgebraic Fq (algebraMap K' L' (p.1.1 c - φ_P c)) :=
-      (Algebra.IsAlgebraic.isAlgebraic (p.1.1 c - φ_P c)).algebraMap
+    have halg : IsAlgebraic Fq (algebraMap K' L' (p.val.1 c - φ_P c)) :=
+      (Algebra.IsAlgebraic.isAlgebraic (p.val.1 c - φ_P c)).algebraMap
     exact lt_irrefl 1 (Q''₀.valuation_eq_one_of_isAlgebraic halg hne0 ▸ hlt)
-  have hg_eq : p.1.2 = φ₀ := by
-    have hact_res : (act p • Q''₀).restrict Fq L = p.1.2 • Q₀ := by
+  have hg_eq : p.val.2 = φ₀ := by
+    have hact_res : (act p • Q''₀).restrict Fq L = p.val.2 • Q₀ := by
       apply Place.integers_injective
       ext e
-      have hinv : (act p).symm (algebraMap L L' e) = algebraMap L L' (p.1.2.symm e) := by
+      have hinv : (act p).symm (algebraMap L L' e) = algebraMap L L' (p.val.2.symm e) := by
         apply (act p).injective
         rw [AlgEquiv.apply_symm_apply, hact_L, AlgEquiv.apply_symm_apply]
       rw [Place.mem_integers_restrict_iff, Place.mem_integers_smul_iff,
         Place.mem_integers_smul_iff, hinv, ← Place.mem_integers_restrict_iff Fq L Q''₀,
         hQ''₀_L]
-    have hg_fix : p.1.2 • Q₀ = Q₀ := by
+    have hg_fix : p.val.2 • Q₀ = Q₀ := by
       have hτ_fix : act p • Q''₀ = Q''₀ := by
         rw [hp]
         exact MulAction.mem_stabilizer_iff.mp
-          ((Place.stabilizer_eq_decompositionSubgroup (F := K) Q''₀).symm ▸ τ.2)
+          ((Place.stabilizer_eq_decompositionSubgroup (F := K) Q''₀).symm ▸ τ.property)
       rw [← hact_res, hτ_fix, hQ''₀_L]
-    have hg_mem : p.1.2 ∈ Q₀.integers.decompositionSubgroup K := by
+    have hg_mem : p.val.2 ∈ Q₀.integers.decompositionSubgroup K := by
       rw [← Place.stabilizer_eq_decompositionSubgroup, MulAction.mem_stabilizer_iff]
       exact hg_fix
     have hres_g :
-        Place.residueAut K Q₀ ⟨p.1.2, hg_mem⟩ =
+        Place.residueAut K Q₀ ⟨p.val.2, hg_mem⟩ =
           Place.residueAut K Q₀ ⟨φ₀, hφ₀⟩ := by
       ext z
       obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective (R := Q₀.integers) z
       rw [hfrob, Place.residueAut_residue]
       have hx_int : algebraMap L L' (x : L) ∈ Q''₀.integers := by
         rw [← Place.mem_integers_restrict_iff Fq L Q''₀, hQ''₀_L]
-        exact x.2
+        exact x.property
       let x' : Q''₀.integers := ⟨algebraMap L L' (x : L), hx_int⟩
       have hres0 :
           IsLocalRing.residue Q''₀.integers (τ • x' - x' ^ (Nat.card Fq ^ P.degree)) = 0 := by
@@ -945,15 +946,15 @@ lemma frobenius_fiberProd_eq
           (algebraMap L L' (x : L)) ^ (Nat.card Fq ^ P.degree)) < 1 := by
         simpa [x', ValuationSubring.coe_decompositionSubgroup_smul] using
           Q''₀.residue_eq_zero_iff_valuation_lt_one.mp hres0
-      have hlt₀ : Q₀.valuation (p.1.2 (x : L) - (x : L) ^ (Nat.card Fq ^ P.degree)) < 1 := by
-        let d : L := p.1.2 (x : L) - (x : L) ^ (Nat.card Fq ^ P.degree)
+      have hlt₀ : Q₀.valuation (p.val.2 (x : L) - (x : L) ^ (Nat.card Fq ^ P.degree)) < 1 := by
+        let d : L := p.val.2 (x : L) - (x : L) ^ (Nat.card Fq ^ P.degree)
         have hd : Q''₀.valuation (algebraMap L L' d) < 1 := by
           simpa only [d, map_sub, map_pow, ← hact_L p (x : L), hp] using hlt
         rw [Place.valuation_algebraMap_restrict Fq L Q''₀ d, hQ''₀_L] at hd
         by_contra hge
         exact not_lt.mpr (one_le_pow₀ (not_lt.mp hge)) hd
       have hres₀ : IsLocalRing.residue Q₀.integers
-          ((⟨p.1.2, hg_mem⟩ : Q₀.integers.decompositionSubgroup K) • x -
+          ((⟨p.val.2, hg_mem⟩ : Q₀.integers.decompositionSubgroup K) • x -
             x ^ (Nat.card Fq ^ P.degree)) = 0 := by
         rw [Q₀.residue_eq_zero_iff_valuation_lt_one]
         simpa [ValuationSubring.coe_decompositionSubgroup_smul] using hlt₀
@@ -964,12 +965,12 @@ lemma frobenius_fiberProd_eq
     have hinertia : Nat.card (Q₀.integers.inertiaSubgroup K) = 1 := by
       rw [Place.card_inertiaSubgroup K Q₀, hP_unram.ramificationIdx_eq_one hQ₀]
     have hker :
-        (⟨p.1.2, hg_mem⟩ : Q₀.integers.decompositionSubgroup K)⁻¹ * ⟨φ₀, hφ₀⟩ ∈
+        (⟨p.val.2, hg_mem⟩ : Q₀.integers.decompositionSubgroup K)⁻¹ * ⟨φ₀, hφ₀⟩ ∈
           Q₀.integers.inertiaSubgroup K := by
       rw [← Place.ker_residueAut K Q₀, MonoidHom.mem_ker, map_mul, map_inv, hres_g,
         inv_mul_cancel]
     have h1 :
-        (⟨p.1.2, hg_mem⟩ : Q₀.integers.decompositionSubgroup K)⁻¹ *
+        (⟨p.val.2, hg_mem⟩ : Q₀.integers.decompositionSubgroup K)⁻¹ *
           ⟨φ₀, hφ₀⟩ = 1 :=
       congrArg Subtype.val ((Nat.card_eq_one_iff_unique.mp hinertia).1.elim ⟨_, hker⟩ 1)
     exact congrArg Subtype.val (inv_mul_eq_one.mp h1)
@@ -977,7 +978,7 @@ lemma frobenius_fiberProd_eq
   have hτ_eq : (τ : L' ≃ₐ[K] L') = act ⟨(φ_P, φ₀), hpair⟩ := by rw [← hp, hp_eq]
   have hτ_mem :
       act ⟨(φ_P, φ₀), hpair⟩ ∈ Q''₀.integers.decompositionSubgroup K :=
-    hτ_eq ▸ τ.2
+    hτ_eq ▸ τ.property
   have hτ_sub_eq :
       (⟨act ⟨(φ_P, φ₀), hpair⟩, hτ_mem⟩ :
         Q''₀.integers.decompositionSubgroup K) = τ :=

@@ -23,6 +23,12 @@ of trivariate Bernstein–Bézier coefficients on `(0, 1)^3`.
   `Bezier.blossomVol_const_eq_evalVol`
 - `Bezier.subdivideVolControl`, `Bezier.subdivideVolControl_def`,
   `Bezier.evalVol_subdivideVolControl`
+
+## References
+
+* Yingying Yu, Yashu Liu, Jiaxuan Li, Xin Li, Ye Ji, et al., *Regularity analysis and
+  verification of Coons volume mappings*, arXiv:2512.21656 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -33,7 +39,7 @@ section Trivariate
 
 /-- Evaluate a trivariate tensor-product Bézier scalar function of degrees `(d₁, d₂, d₃)` with
 control net `P` at `(u, v, w) : ℝ³`. -/
-def evalVol (d₁ d₂ d₃ : ℕ) (P : Fin (d₁ + 1) → Fin (d₂ + 1) → Fin (d₃ + 1) → ℝ)
+noncomputable def evalVol (d₁ d₂ d₃ : ℕ) (P : Fin (d₁ + 1) → Fin (d₂ + 1) → Fin (d₃ + 1) → ℝ)
     (u v w : ℝ) : ℝ :=
   ∑ i : Fin (d₁ + 1), ∑ j : Fin (d₂ + 1), ∑ k : Fin (d₃ + 1),
     P i j k * bernsteinEval d₁ i u * bernsteinEval d₂ j v * bernsteinEval d₃ k w

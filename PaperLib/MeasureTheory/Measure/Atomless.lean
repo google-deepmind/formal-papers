@@ -356,9 +356,10 @@ private noncomputable def sierpinskiChain (μ : Measure X) (E : Set X) (t : ℝ�
   | 0 => ⟨∅, MeasurableSet.empty, empty_subset E, by simp⟩
   | n + 1 =>
     let C := sierpinskiChain μ E t ht n
-    let h := Classical.choose_spec (exists_sierpinski_step μ E C.2.2.2 ht)
-    ⟨C.1 ∪ Classical.choose (exists_sierpinski_step μ E C.2.2.2 ht), C.2.1.union h.1,
-      union_subset C.2.2.1 (h.2.1.trans sdiff_subset), by
+    let h := Classical.choose_spec (exists_sierpinski_step μ E C.property.2.2 ht)
+    ⟨C.val ∪ Classical.choose
+        (exists_sierpinski_step μ E C.property.2.2 ht), C.property.1.union h.1,
+      union_subset C.property.2.1 (h.2.1.trans sdiff_subset), by
         rw [measure_union (disjoint_sdiff_right.mono_right h.2.1) h.1]; exact h.2.2.1⟩
 
 private lemma tendsto_two_mul_step_zero {μ : Measure X} {C D : ℕ → Set X}
@@ -381,20 +382,21 @@ private theorem exists_subset_measure_eq_of_lt_top {μ : Measure X} [IsAtomless 
   · exact ⟨E, hE, Subset.rfl, rfl⟩
   have ht_fin : t < ∞ := hlt.trans_le hfin.le
   let chain := sierpinskiChain μ E t ht_fin
-  let C : ℕ → Set X := fun n ↦ (chain n).1
+  let C : ℕ → Set X := fun n ↦ (chain n).val
   have hC_mono : Monotone C := monotone_nat_of_le_succ fun _ ↦ subset_union_left
   let B : Set X := ⋃ n, C n
-  have hB_meas : MeasurableSet B := MeasurableSet.iUnion fun n ↦ (chain n).2.1
-  have hB_sub : B ⊆ E := iUnion_subset fun n ↦ (chain n).2.2.1
+  have hB_meas : MeasurableSet B := MeasurableSet.iUnion fun n ↦ (chain n).property.1
+  have hB_sub : B ⊆ E := iUnion_subset fun n ↦ (chain n).property.2.1
   refine ⟨B, hB_meas, hB_sub, le_antisymm
-    (le_of_tendsto' (tendsto_measure_iUnion_atTop hC_mono) fun n ↦ (chain n).2.2.2) ?_⟩
+    (le_of_tendsto' (tendsto_measure_iUnion_atTop hC_mono) fun n ↦ (chain n).property.2.2) ?_⟩
   by_contra hnot; have hB_lt : μ B < t := lt_of_not_ge hnot
   obtain ⟨F, hF_meas, hF_sub, hF_pos, hF_le⟩ := IsAtomless.exists_subset_measure_pos_le
     (hE.diff hB_meas) (measure_sdiff_pos_of_lt hB_meas hB_sub (hB_lt.trans hlt))
     ((measure_mono sdiff_subset).trans_lt hfin) (tsub_pos_of_lt hB_lt)
-  have hD := fun n ↦ Classical.choose_spec (exists_sierpinski_step μ E (chain n).2.2.2 ht_fin)
+  have hD := fun n ↦ Classical.choose_spec (exists_sierpinski_step μ E
+      (chain n).property.2.2 ht_fin)
   have hF_le_D : ∀ n, μ F ≤ 2 * μ (Classical.choose
-      (exists_sierpinski_step μ E (chain n).2.2.2 ht_fin)) := fun n ↦ by
+      (exists_sierpinski_step μ E (chain n).property.2.2 ht_fin)) := fun n ↦ by
     have hF_adm : MeasurableSet F ∧ F ⊆ E \ C n ∧ μ (C n) + μ F ≤ t :=
       ⟨hF_meas, hF_sub.trans (sdiff_subset_sdiff_right (subset_iUnion C n)),
         (add_le_add (measure_mono (subset_iUnion C n)) hF_le).trans_eq
@@ -519,26 +521,27 @@ theorem IsAtomless.of_absolutelyContinuous {μ ν : Measure X}
       let chain : ∀ m : ℕ, {D : Set X // D ⊆ E ∧ ν.IsAtom D ∧ ν D = ν E ∧
           (2 : ℝ≥0∞) ^ m * μ D = μ E} :=
         Nat.rec ⟨E, Subset.rfl, hE_atom, rfl, by simp⟩ fun m ih ↦
-          let hstep := exists_atom_bisect_step (μ := μ) ih.2.2.1
-            ((measure_mono ih.2.1).trans_lt hμE_fin)
+          let hstep := exists_atom_bisect_step (μ := μ) ih.property.2.1
+            ((measure_mono ih.property.1).trans_lt hμE_fin)
           let hD' := Classical.choose_spec hstep
-          ⟨Classical.choose hstep, hD'.1.trans ih.2.1, hD'.2.1, hD'.2.2.1.trans ih.2.2.2.1, by
-            rw [pow_succ, mul_assoc, hD'.2.2.2, ih.2.2.2.2]⟩
-      let D : ℕ → Set X := fun m ↦ (chain m).1
+          ⟨Classical.choose hstep, hD'.1.trans ih.property.1, hD'.2.1, hD'.2.2.1.trans
+              ih.property.2.2.1, by
+            rw [pow_succ, mul_assoc, hD'.2.2.2, ih.property.2.2.2]⟩
+      let D : ℕ → Set X := fun m ↦ (chain m).val
       have hD_anti : Antitone D := antitone_nat_of_succ_le fun m ↦
-        (Classical.choose_spec (exists_atom_bisect_step (μ := μ) (chain m).2.2.1
-          ((measure_mono (chain m).2.1).trans_lt hμE_fin))).1
+        (Classical.choose_spec (exists_atom_bisect_step (μ := μ) (chain m).property.2.1
+          ((measure_mono (chain m).property.1).trans_lt hμE_fin))).1
       have hD_nm : ∀ (ρ : Measure X) (m : ℕ), NullMeasurableSet (D m) ρ :=
-        fun _ m ↦ (chain m).2.2.1.measurableSet.nullMeasurableSet
+        fun _ m ↦ (chain m).property.2.1.measurableSet.nullMeasurableSet
       have hD_eq : ∀ m, μ (D m) = ((2 : ℝ≥0∞)⁻¹) ^ m * μ E := fun m ↦ by
-        rw [← (chain m).2.2.2.2, ← ENNReal.inv_pow, ← mul_assoc, ENNReal.inv_mul_cancel
+        rw [← (chain m).property.2.2.2, ← ENNReal.inv_pow, ← mul_assoc, ENNReal.inv_mul_cancel
           (pow_ne_zero m two_ne_zero) (ENNReal.pow_ne_top ENNReal.ofNat_ne_top), one_mul]
       have hμ_inter : μ (⋂ m, D m) = 0 := tendsto_nhds_unique
         (tendsto_measure_iInter_atTop (hD_nm μ) hD_anti ⟨0, hμE_fin.ne⟩)
         ((tendsto_inv_two_pow_mul_zero hμE_fin).congr fun m ↦ (hD_eq m).symm)
       have hν_inter : ν (⋂ m, D m) = ν E := tendsto_nhds_unique
         (tendsto_measure_iInter_atTop (hD_nm ν) hD_anti ⟨0, hνE_fin.ne⟩)
-        (tendsto_const_nhds.congr fun m ↦ ((chain m).2.2.2.1).symm)
+        (tendsto_const_nhds.congr fun m ↦ ((chain m).property.2.2.1).symm)
       exact hn_pos.ne' (hν_inter.symm.trans (hνμ hμ_inter))
     · rw [Measure.isAtom_iff] at hE_atom; push Not at hE_atom
       obtain ⟨B, hBE, hB, hBne0, hBneE⟩ := hE_atom hE_meas hn_pos
@@ -608,38 +611,38 @@ private noncomputable def atomExhaustChain (μ : Measure X) (S : Set X) (hS : μ
   | 0 => ⟨∅, MeasurableSet.empty, empty_subset S⟩
   | k + 1 =>
     let C := atomExhaustChain μ S hS k
-    let h := Classical.choose_spec (exists_atomExhaust_step μ S C.1 hS)
-    ⟨C.1 ∪ Classical.choose (exists_atomExhaust_step μ S C.1 hS),
-      C.2.1.union (measurableSet_of_eq_empty_or_isAtom h.2.1),
-      union_subset C.2.2 (h.1.trans sdiff_subset)⟩
+    let h := Classical.choose_spec (exists_atomExhaust_step μ S C.val hS)
+    ⟨C.val ∪ Classical.choose (exists_atomExhaust_step μ S C.val hS),
+      C.property.1.union (measurableSet_of_eq_empty_or_isAtom h.2.1),
+      union_subset C.property.2 (h.1.trans sdiff_subset)⟩
 
 private noncomputable def atomExhaustStep (μ : Measure X) (S : Set X) (hS : μ S < ∞) (k : ℕ) :
-    Set X := Classical.choose (exists_atomExhaust_step μ S (atomExhaustChain μ S hS k).1 hS)
+    Set X := Classical.choose (exists_atomExhaust_step μ S (atomExhaustChain μ S hS k).val hS)
 
 private lemma atomExhaustStep_spec (μ : Measure X) (S : Set X) (hS : μ S < ∞) (k : ℕ) :
-    atomExhaustStep μ S hS k ⊆ S \ (atomExhaustChain μ S hS k).1 ∧
+    atomExhaustStep μ S hS k ⊆ S \ (atomExhaustChain μ S hS k).val ∧
       (atomExhaustStep μ S hS k = ∅ ∨ μ.IsAtom (atomExhaustStep μ S hS k)) ∧
-      (⨆ (A : Set X) (_ : A ⊆ S \ (atomExhaustChain μ S hS k).1 ∧ μ.IsAtom A), μ A) ≤
+      (⨆ (A : Set X) (_ : A ⊆ S \ (atomExhaustChain μ S hS k).val ∧ μ.IsAtom A), μ A) ≤
         2 * μ (atomExhaustStep μ S hS k) :=
-  Classical.choose_spec (exists_atomExhaust_step μ S (atomExhaustChain μ S hS k).1 hS)
+  Classical.choose_spec (exists_atomExhaust_step μ S (atomExhaustChain μ S hS k).val hS)
 
 private lemma pairwise_disjoint_atomExhaustStep (μ : Measure X) (S : Set X) (hS : μ S < ∞) :
     Pairwise (Disjoint on atomExhaustStep μ S hS) :=
   Pairwise.of_lt fun _ k hjk ↦ disjoint_sdiff_right.mono
     (subset_union_right.trans ((monotone_nat_of_le_succ
-      (f := fun m ↦ (atomExhaustChain μ S hS m).1) fun _ ↦ subset_union_left) hjk))
+      (f := fun m ↦ (atomExhaustChain μ S hS m).val) fun _ ↦ subset_union_left) hjk))
     (atomExhaustStep_spec μ S hS k).1
 
 private lemma not_isAtom_of_subset_sdiff_atomExhaust (μ : Measure X) (S : Set X) (hS : μ S < ∞)
     {A : Set X} (hAsub : A ⊆ S \ ⋃ k, atomExhaustStep μ S hS k) : ¬ μ.IsAtom A := fun hAatom ↦ by
-  let C : ℕ → Set X := fun k ↦ (atomExhaustChain μ S hS k).1
+  let C : ℕ → Set X := fun k ↦ (atomExhaustChain μ S hS k).val
   let D : ℕ → Set X := atomExhaustStep μ S hS
   have hU_eq : (⋃ k, D k) = ⋃ k, C k := Subset.antisymm
     (iUnion_subset fun k ↦ subset_union_right.trans (subset_iUnion C (k + 1)))
     (iUnion_subset fun k ↦ Nat.rec (empty_subset _)
       (fun m ih ↦ union_subset ih (subset_iUnion D m)) k)
   have htend_two_D := tendsto_two_mul_step_zero (monotone_nat_of_le_succ fun _ ↦ subset_union_left)
-    ((measure_mono (iUnion_subset fun k ↦ (atomExhaustChain μ S hS k).2.2)).trans_lt hS)
+    ((measure_mono (iUnion_subset fun k ↦ (atomExhaustChain μ S hS k).property.2)).trans_lt hS)
     (fun k ↦ measurableSet_of_eq_empty_or_isAtom (atomExhaustStep_spec μ S hS k).2.1)
     (fun k ↦ disjoint_sdiff_right.mono_right (atomExhaustStep_spec μ S hS k).1) (fun _ ↦ rfl)
   exact hAatom.pos.not_ge <| ge_of_tendsto' htend_two_D fun k ↦ by

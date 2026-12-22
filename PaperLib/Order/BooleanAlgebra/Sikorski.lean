@@ -200,7 +200,7 @@ theorem IsDenseEmbedding.orderIso_eq_of_comp_eq {f : BoundedLatticeHom A B}
     (hf : f.IsDenseEmbedding) {e₁ e₂ : B ≃o C} (he : ∀ a : A, e₁ (f a) = e₂ (f a)) :
     e₁ = e₂ := by
   let h : BoundedLatticeHom B B :=
-    (e₁.symm : BoundedLatticeHom C B).comp (e₂ : BoundedLatticeHom B C)
+    e₁.symm.toBoundedLatticeHom.comp e₂.toBoundedLatticeHom
   have hid := hf.eq_id_of_comp_eq_self (h := h) (ext fun a ↦ e₁.symm_apply_eq.mpr (he a).symm)
   ext b
   exact (e₁.symm_apply_eq.mp (DFunLike.congr_fun hid b)).symm
@@ -700,25 +700,26 @@ theorem mem_adjoin_iff {M : BooleanSubalgebra A} {x z : A} :
 
 /-- Lower Sikorski bound `c_-(g, x) = ⨆ {g m | m ∈ M, m ≤ x}` in a complete Boolean algebra `C`. -/
 def sikorskiLower {M : BooleanSubalgebra A} (g : BoundedLatticeHom M C) (x : A) : C :=
-  ⨆ (m : {m : M // (m : A) ≤ x}), g m.1
+  ⨆ (m : {m : M // (m : A) ≤ x}), g m.val
 
 /-- Upper Sikorski bound `c_+(g, x) = ⨅ {g u | u ∈ M, x ≤ u}` in a complete Boolean algebra `C`. -/
 def sikorskiUpper {M : BooleanSubalgebra A} (g : BoundedLatticeHom M C) (x : A) : C :=
-  ⨅ (u : {u : M // x ≤ (u : A)}), g u.1
+  ⨅ (u : {u : M // x ≤ (u : A)}), g u.val
 
 /-- Unfolding equation for `BooleanSubalgebra.sikorskiLower`. -/
 theorem sikorskiLower_def {M : BooleanSubalgebra A} (g : BoundedLatticeHom M C) (x : A) :
-    sikorskiLower g x = ⨆ (m : {m : M // (m : A) ≤ x}), g m.1 := rfl
+    sikorskiLower g x = ⨆ (m : {m : M // (m : A) ≤ x}), g m.val := rfl
 
 /-- Unfolding equation for `BooleanSubalgebra.sikorskiUpper`. -/
 theorem sikorskiUpper_def {M : BooleanSubalgebra A} (g : BoundedLatticeHom M C) (x : A) :
-    sikorskiUpper g x = ⨅ (u : {u : M // x ≤ (u : A)}), g u.1 := rfl
+    sikorskiUpper g x = ⨅ (u : {u : M // x ≤ (u : A)}), g u.val := rfl
 
 /-- The lower Sikorski bound never exceeds the upper Sikorski bound:
 `sikorskiLower g x ≤ sikorskiUpper g x`. -/
 theorem sikorskiLower_le_sikorskiUpper {M : BooleanSubalgebra A} (g : BoundedLatticeHom M C)
     (x : A) : sikorskiLower g x ≤ sikorskiUpper g x :=
-  iSup_le fun m ↦ le_iInf fun u ↦ OrderHomClass.mono g (Subtype.coe_le_coe.mp (m.2.trans u.2))
+  iSup_le fun m ↦ le_iInf fun u ↦
+    OrderHomClass.mono g (Subtype.coe_le_coe.mp (m.property.trans u.property))
 
 open scoped symmDiff in
 private lemma symmDiff_inf_eq_bot_iff {D : Type*} [BooleanAlgebra D] {a b x : D} :
@@ -738,17 +739,17 @@ theorem exists_adjoin_extension_iff {M : BooleanSubalgebra A} (g : BoundedLattic
       (∀ m : M, h (BooleanSubalgebra.inclusion (M.le_adjoin x) m) = g m) ∧
       h ⟨x, M.mem_adjoin_self x⟩ = c) ↔
     sikorskiLower g x ≤ c ∧ c ≤ sikorskiUpper g x := by
-  refine ⟨fun ⟨h, hM, hx⟩ ↦ ⟨iSup_le fun m ↦ hM m.1 ▸ hx ▸ OrderHomClass.mono h m.2,
-    le_iInf fun u ↦ hM u.1 ▸ hx ▸ OrderHomClass.mono h u.2⟩, fun ⟨hlo, hhi⟩ ↦ ?_⟩
+  refine ⟨fun ⟨h, hM, hx⟩ ↦ ⟨iSup_le fun m ↦ hM m.val ▸ hx ▸ OrderHomClass.mono h m.property,
+    le_iInf fun u ↦ hM u.val ▸ hx ▸ OrderHomClass.mono h u.property⟩, fun ⟨hlo, hhi⟩ ↦ ?_⟩
   classical
   open scoped symmDiff in
   have hwd : ∀ (m₁ m₂ n₁ n₂ : M),
-      (m₁.1 ⊓ x) ⊔ (m₂.1 ⊓ xᶜ) = (n₁.1 ⊓ x) ⊔ (n₂.1 ⊓ xᶜ) →
+      (m₁.val ⊓ x) ⊔ (m₂.val ⊓ xᶜ) = (n₁.val ⊓ x) ⊔ (n₂.val ⊓ xᶜ) →
       (g m₁ ⊓ c) ⊔ (g m₂ ⊓ cᶜ) = (g n₁ ⊓ c) ⊔ (g n₂ ⊓ cᶜ) := fun m₁ m₂ n₁ n₂ heq ↦ by
-    have hx1 : m₁.1 ⊓ x = n₁.1 ⊓ x := by
+    have hx1 : m₁.val ⊓ x = n₁.val ⊓ x := by
       simpa only [inf_sup_right, inf_assoc, inf_idem, compl_inf_eq_bot, inf_bot_eq, sup_bot_eq]
         using congrArg (· ⊓ x) heq
-    have hx2 : m₂.1 ⊓ xᶜ = n₂.1 ⊓ xᶜ := by
+    have hx2 : m₂.val ⊓ xᶜ = n₂.val ⊓ xᶜ := by
       simpa only [inf_sup_right, inf_assoc, inf_idem, inf_compl_eq_bot, inf_bot_eq, bot_sup_eq]
         using congrArg (· ⊓ xᶜ) heq
     have hd1 : x ≤ (((m₁ ∆ n₁)ᶜ : M) : A) := by
@@ -757,19 +758,19 @@ theorem exists_adjoin_extension_iff {M : BooleanSubalgebra A} (g : BoundedLattic
     have hd2 : ((m₂ ∆ n₂ : M) : A) ≤ x :=
       disjoint_compl_right_iff.mp (disjoint_iff.mpr (symmDiff_inf_eq_bot_iff.mpr hx2))
     have hgc1 : c ≤ (g m₁ ∆ g n₁)ᶜ :=
-      hhi.trans <| (iInf_le (fun u : {u : M // x ≤ (u : A)} ↦ g u.1) ⟨(m₁ ∆ n₁)ᶜ, hd1⟩).trans_eq
+      hhi.trans <| (iInf_le (fun u : {u : M // x ≤ (u : A)} ↦ g u.val) ⟨(m₁ ∆ n₁)ᶜ, hd1⟩).trans_eq
         (by rw [map_compl', map_symmDiff'])
     have hgc2 : g m₂ ∆ g n₂ ≤ c :=
       (map_symmDiff' g m₂ n₂).symm.le.trans <|
-        (le_iSup (fun m : {m : M // (m : A) ≤ x} ↦ g m.1) ⟨m₂ ∆ n₂, hd2⟩).trans hlo
+        (le_iSup (fun m : {m : M // (m : A) ≤ x} ↦ g m.val) ⟨m₂ ∆ n₂, hd2⟩).trans hlo
     rw [symmDiff_inf_eq_bot_iff.mp (disjoint_iff.mp (le_compl_iff_disjoint_left.mp hgc1)),
       symmDiff_inf_eq_bot_iff.mp (disjoint_iff.mp (disjoint_compl_right_iff.mpr hgc2))]
-  let rep : ∀ z : M.adjoin x, ∃ p : M × M, (z : A) = (p.1.1 ⊓ x) ⊔ (p.2.1 ⊓ xᶜ) := fun z ↦
-    let ⟨m₁, hm₁, m₂, hm₂, hz⟩ := mem_adjoin_iff.mp z.2; ⟨(⟨m₁, hm₁⟩, ⟨m₂, hm₂⟩), hz⟩
+  let rep : ∀ z : M.adjoin x, ∃ p : M × M, (z : A) = (p.1.val ⊓ x) ⊔ (p.2.val ⊓ xᶜ) := fun z ↦
+    let ⟨m₁, hm₁, m₂, hm₂, hz⟩ := mem_adjoin_iff.mp z.property; ⟨(⟨m₁, hm₁⟩, ⟨m₂, hm₂⟩), hz⟩
   let toFun : M.adjoin x → C := fun z ↦
     let p := Classical.choose (rep z); (g p.1 ⊓ c) ⊔ (g p.2 ⊓ cᶜ)
   have toFun_eq : ∀ (z : M.adjoin x) (m₁ m₂ : M),
-      (z : A) = (m₁.1 ⊓ x) ⊔ (m₂.1 ⊓ xᶜ) → toFun z = (g m₁ ⊓ c) ⊔ (g m₂ ⊓ cᶜ) :=
+      (z : A) = (m₁.val ⊓ x) ⊔ (m₂.val ⊓ xᶜ) → toFun z = (g m₁ ⊓ c) ⊔ (g m₂ ⊓ cᶜ) :=
     fun z m₁ m₂ hz ↦ hwd _ _ m₁ m₂ ((Classical.choose_spec (rep z)).symm.trans hz)
   refine ⟨{
     toFun := toFun
@@ -794,8 +795,8 @@ theorem exists_adjoin_extension_iff {M : BooleanSubalgebra A} (g : BoundedLattic
   }, fun m ↦ ?_, ?_⟩
   · change toFun _ = g m
     have hm_eq : ((BooleanSubalgebra.inclusion (M.le_adjoin x) m : M.adjoin x) : A) =
-        (m.1 ⊓ x) ⊔ (m.1 ⊓ xᶜ) := by
-      change (m : A) = (m.1 ⊓ x) ⊔ (m.1 ⊓ xᶜ)
+        (m.val ⊓ x) ⊔ (m.val ⊓ xᶜ) := by
+      change (m : A) = (m.val ⊓ x) ⊔ (m.val ⊓ xᶜ)
       rw [← inf_sup_left, sup_compl_eq_top, inf_top_eq]
     rw [toFun_eq _ m m hm_eq, ← inf_sup_left, sup_compl_eq_top, inf_top_eq]
   · change toFun _ = c
@@ -836,7 +837,7 @@ homomorphism `f₀ : S → C` into a complete Boolean algebra `C`, there exists 
 homomorphism `f : A → C` extending `f₀` (`∀ s : S, f s.1 = f₀ s`). -/
 theorem exists_boundedLatticeHom_extension (S : BooleanSubalgebra A)
     (f₀ : BoundedLatticeHom S C) :
-    ∃ f : BoundedLatticeHom A C, ∀ s : S, f s.1 = f₀ s := by
+    ∃ f : BoundedLatticeHom A C, ∀ s : S, f s.val = f₀ s := by
   classical
   have hchain : ∀ c : Set (PartialExt S f₀), IsChain (· ≤ ·) c → BddAbove c := fun c hc ↦ by
     by_cases hne : c.Nonempty
@@ -857,16 +858,16 @@ theorem exists_boundedLatticeHom_extension (S : BooleanSubalgebra A)
             let ⟨p₂, hp₂, hb₂⟩ := Set.mem_iUnion₂.mp hb
             let ⟨q, hq, h₁q, h₂q⟩ := hdir p₁ hp₁ p₂ hp₂
             Set.mem_biUnion hq (q.subalg.inf_mem (h₁q.1 ha₁) (h₂q.1 hb₂)) }
-      have hex : ∀ u : U, ∃ p : {p // p ∈ c}, (u : A) ∈ p.1.subalg := fun u ↦
-        let ⟨p, hp, hu⟩ := Set.mem_iUnion₂.mp u.2; ⟨⟨p, hp⟩, hu⟩
+      have hex : ∀ u : U, ∃ p : {p // p ∈ c}, (u : A) ∈ p.val.subalg := fun u ↦
+        let ⟨p, hp, hu⟩ := Set.mem_iUnion₂.mp u.property; ⟨⟨p, hp⟩, hu⟩
       let toFun : U → C := fun u ↦
-        (Classical.choose (hex u)).1.hom ⟨u.1, Classical.choose_spec (hex u)⟩
+        (Classical.choose (hex u)).val.hom ⟨u.val, Classical.choose_spec (hex u)⟩
       have toFun_eq : ∀ (u : U) (p : PartialExt S f₀) (hp : p ∈ c) (hu : (u : A) ∈ p.subalg),
-          toFun u = p.hom ⟨u.1, hu⟩ := fun u p hp hu ↦ by
+          toFun u = p.hom ⟨u.val, hu⟩ := fun u p hp hu ↦ by
         let p₁ := Classical.choose (hex u)
-        have hu₁ : (u : A) ∈ p₁.1.subalg := Classical.choose_spec (hex u)
-        obtain ⟨q, _, h₁q, hpq⟩ := hdir p₁.1 p₁.2 p hp
-        exact (h₁q.2 ⟨u.1, hu₁⟩).symm.trans (hpq.2 ⟨u.1, hu⟩)
+        have hu₁ : (u : A) ∈ p₁.val.subalg := Classical.choose_spec (hex u)
+        obtain ⟨q, _, h₁q, hpq⟩ := hdir p₁.val p₁.property p hp
+        exact (h₁q.2 ⟨u.val, hu₁⟩).symm.trans (hpq.2 ⟨u.val, hu⟩)
       refine ⟨{
         subalg := U
         le_subalg := p₀.le_subalg.trans (fun _ hx ↦ Set.mem_biUnion hp₀ hx)
@@ -877,20 +878,20 @@ theorem exists_boundedLatticeHom_extension (S : BooleanSubalgebra A)
             map_sup' := fun u₁ u₂ ↦ by
               obtain ⟨⟨p₁, hp₁⟩, hu₁⟩ := hex u₁; obtain ⟨⟨p₂, hp₂⟩, hu₂⟩ := hex u₂
               obtain ⟨q, hq, h₁q, h₂q⟩ := hdir p₁ hp₁ p₂ hp₂
-              let q₁ : q.subalg := ⟨u₁.1, h₁q.1 hu₁⟩; let q₂ : q.subalg := ⟨u₂.1, h₂q.1 hu₂⟩
-              rw [toFun_eq u₁ q hq q₁.2, toFun_eq u₂ q hq q₂.2,
-                toFun_eq (u₁ ⊔ u₂) q hq (q₁ ⊔ q₂).2]
+              let q₁ : q.subalg := ⟨u₁.val, h₁q.1 hu₁⟩; let q₂ : q.subalg := ⟨u₂.val, h₂q.1 hu₂⟩
+              rw [toFun_eq u₁ q hq q₁.property, toFun_eq u₂ q hq q₂.property,
+                toFun_eq (u₁ ⊔ u₂) q hq (q₁ ⊔ q₂).property]
               exact map_sup q.hom q₁ q₂
             map_inf' := fun u₁ u₂ ↦ by
               obtain ⟨⟨p₁, hp₁⟩, hu₁⟩ := hex u₁; obtain ⟨⟨p₂, hp₂⟩, hu₂⟩ := hex u₂
               obtain ⟨q, hq, h₁q, h₂q⟩ := hdir p₁ hp₁ p₂ hp₂
-              let q₁ : q.subalg := ⟨u₁.1, h₁q.1 hu₁⟩; let q₂ : q.subalg := ⟨u₂.1, h₂q.1 hu₂⟩
-              rw [toFun_eq u₁ q hq q₁.2, toFun_eq u₂ q hq q₂.2,
-                toFun_eq (u₁ ⊓ u₂) q hq (q₁ ⊓ q₂).2]
+              let q₁ : q.subalg := ⟨u₁.val, h₁q.1 hu₁⟩; let q₂ : q.subalg := ⟨u₂.val, h₂q.1 hu₂⟩
+              rw [toFun_eq u₁ q hq q₁.property, toFun_eq u₂ q hq q₂.property,
+                toFun_eq (u₁ ⊓ u₂) q hq (q₁ ⊓ q₂).property]
               exact map_inf q.hom q₁ q₂ }
         extends_f₀ := fun s ↦
-          (toFun_eq _ p₀ hp₀ (p₀.le_subalg s.2)).trans (p₀.extends_f₀ s)
-      }, fun p hp ↦ ⟨fun _ hx ↦ Set.mem_biUnion hp hx, fun m ↦ toFun_eq _ p hp m.2⟩⟩
+          (toFun_eq _ p₀ hp₀ (p₀.le_subalg s.property)).trans (p₀.extends_f₀ s)
+      }, fun p hp ↦ ⟨fun _ hx ↦ Set.mem_biUnion hp hx, fun m ↦ toFun_eq _ p hp m.property⟩⟩
     · rw [Set.not_nonempty_iff_eq_empty] at hne; subst hne
       exact ⟨⟨S, le_rfl, f₀, fun _ ↦ rfl⟩, fun _ hp ↦ hp.elim⟩
   obtain ⟨m, hm⟩ := zorn_le hchain
@@ -925,11 +926,11 @@ theorem exists_boundedLatticeHom_comp_eq {ι : BoundedLatticeHom B A} (hι : Fun
     ∃ f : BoundedLatticeHom A C, f.comp ι = f₀ := by
   classical
   let S : BooleanSubalgebra A := (⊤ : BooleanSubalgebra B).map ι
-  have hmem : ∀ s : S, ∃ b : B, ι b = s.1 := fun s ↦ by
-    rcases s.2 with ⟨b, -, hb⟩
+  have hmem : ∀ s : S, ∃ b : B, ι b = s.val := fun s ↦ by
+    rcases s.property with ⟨b, -, hb⟩
     exact ⟨b, hb⟩
   let invFun : S → B := fun s ↦ Classical.choose (hmem s)
-  have invFun_spec : ∀ s : S, ι (invFun s) = s.1 := fun s ↦ Classical.choose_spec (hmem s)
+  have invFun_spec : ∀ s : S, ι (invFun s) = s.val := fun s ↦ Classical.choose_spec (hmem s)
   let invHom : BoundedLatticeHom S B :=
     { toFun := invFun
       map_bot' := hι (by rw [invFun_spec, map_bot]; rfl)

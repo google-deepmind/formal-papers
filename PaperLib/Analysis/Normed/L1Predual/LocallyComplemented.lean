@@ -11,7 +11,7 @@ import TauCeti.Analysis.Normed.Module.Dual.LocalReflexivity
 This module formalizes *locally complemented subspaces* (also known as *ideals* in Banach space
 theory) via the existence of local $(1 + \varepsilon)$-retractions on finite-dimensional ambient
 subspaces, together with the canonical norm-$1$ Dixmier projection
-`PaperLib.Analysis.Normed.L1Predual.dixmierProj : X*** →L[𝕜] X*`.
+`PaperLib.Analysis.Normed.L1Predual.dixmierProj: X*** →L[𝕜] X*`.
 
 As a central application of the Principle of Local Reflexivity (`TauCeti`), every normed space
 `E` sits as a locally complemented subspace inside its bidual `StrongDual ℝ (StrongDual ℝ E)` via
@@ -53,20 +53,20 @@ witnesses (the first coordinate line in $\ell_\infty^2$ and the zero-sum hyperpl
 
 ## Source correspondence
 
-* `\label{sec:l1predual_locally_complemented}` —
+* —
   `PaperLib.Analysis.Normed.L1Predual.IsLocallyComplemented`,
   `PaperLib.Analysis.Normed.L1Predual.dixmierProj`,
   `PaperLib.Analysis.Normed.L1Predual.isLocallyComplemented_range_inclusionInDoubleDual`.
-* `\label{def:locally_complemented}` —
+* —
   `PaperLib.Analysis.Normed.L1Predual.IsLocallyComplemented`,
   `PaperLib.Analysis.Normed.L1Predual.isLocallyComplemented_def`,
   `PaperLib.Analysis.Normed.L1Predual.isLocallyComplemented_iff_opNorm_le`,
   `PaperLib.Analysis.Normed.L1Predual.isLocallyComplemented_iff_linearMap`.
-* `\label{prop:dixmier_proj}` — `PaperLib.Analysis.Normed.L1Predual.dixmierProj`,
+* — `PaperLib.Analysis.Normed.L1Predual.dixmierProj`,
   `PaperLib.Analysis.Normed.L1Predual.dixmierProj_inclusionInDoubleDual`,
   `PaperLib.Analysis.Normed.L1Predual.norm_dixmierProj_le`,
   `PaperLib.Analysis.Normed.L1Predual.norm_dixmierProj_eq`.
-* `\label{prop:plr_locally_complemented}` —
+* —
   `PaperLib.Analysis.Normed.L1Predual.isLocallyComplemented_range_inclusionInDoubleDual`,
   `PaperLib.Analysis.Normed.L1Predual.isLocallyComplemented_firstCoord_piLp_top`,
   `PaperLib.Analysis.Normed.L1Predual.not_isLocallyComplemented_ker_sum_piLp_one`.
@@ -83,6 +83,8 @@ witnesses (the first coordinate line in $\ell_\infty^2$ and the zero-sum hyperpl
   Math. Nachr. **115** (1984), 71–97, DOI: `10.1002/mana.19841150107`.
 * P. Harmand, D. Werner, and W. Werner, *M-Ideals in Banach Spaces and Banach Algebras*,
   Lecture Notes in Math. **1547**, Springer (1993), DOI: `10.1007/bfb0084355`.
+* Abraham Rueda Zoca, *A characterisation of $L_1$-preduals in terms of extending Lipschitz
+  maps*, arXiv:2104.06738 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,18 +192,18 @@ private theorem isLocallyComplemented_of_map_linearIsometryEquiv {A B : Type*}
   have hE' : FiniteDimensional ℝ E' := Module.Finite.map E φ.toLinearMap
   obtain ⟨T, hTfix, hTbound⟩ := hW E' hE' ε hε
   let φE : E →L[ℝ] E' :=
-    { toFun := fun x ↦ ⟨φ x.1, mem_map_of_mem x.2⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add φ x.1 y.1)
-      map_smul' := fun c x ↦ Subtype.ext (map_smul φ c x.1)
-      cont := Continuous.subtype_mk (φ.continuous.comp continuous_subtype_val) _ }
-  have hback : ∀ z : W.map φ.toLinearMap, φ.symm z.1 ∈ W := by
+    { toFun := fun x ↦ ⟨φ x.val, mem_map_of_mem x.property⟩
+      map_add' := fun x y ↦ Subtype.ext (map_add φ x.val y.val)
+      map_smul' := fun c x ↦ Subtype.ext (map_smul φ c x.val)
+      cont := Continuous.subtype_mk (φ.continuous.comp continuous_subtypeVal) _ }
+  have hback : ∀ z : W.map φ.toLinearMap, φ.symm z.val ∈ W := by
     rintro ⟨_, x, hxW, rfl⟩
     simpa using hxW
   let invW : (W.map φ.toLinearMap) →L[ℝ] W :=
-    { toFun := fun z ↦ ⟨φ.symm z.1, hback z⟩
-      map_add' := fun z₁ z₂ ↦ Subtype.ext (map_add φ.symm z₁.1 z₂.1)
-      map_smul' := fun c z ↦ Subtype.ext (map_smul φ.symm c z.1)
-      cont := Continuous.subtype_mk (φ.symm.continuous.comp continuous_subtype_val) _ }
+    { toFun := fun z ↦ ⟨φ.symm z.val, hback z⟩
+      map_add' := fun z₁ z₂ ↦ Subtype.ext (map_add φ.symm z₁.val z₂.val)
+      map_smul' := fun c z ↦ Subtype.ext (map_smul φ.symm c z.val)
+      cont := Continuous.subtype_mk (φ.symm.continuous.comp continuous_subtypeVal) _ }
   refine ⟨invW.comp (T.comp φE), fun x hx ↦ ?_, fun x ↦ ?_⟩
   · have hmem : (φE x : B) ∈ W.map φ.toLinearMap := mem_map_of_mem hx
     have hfix := hTfix (φE x) hmem
@@ -221,7 +223,7 @@ theorem IsLocallyComplemented.map_linearIsometryEquiv_iff {Z : Type*} [Seminorme
     fun hY ↦ isLocallyComplemented_of_map_linearIsometryEquiv e.symm (Y.map e.toLinearMap) ?_⟩
   have hmap : (Y.map e.toLinearMap).map e.symm.toLinearMap = Y := by
     ext x
-    simp only [mem_map, LinearIsometryEquiv.coe_toLinearEquiv, LinearEquiv.coe_coe]
+    simp only [mem_map, LinearIsometryEquiv.coe_toLinearEquiv, LinearEquiv.coe_toLinearMap]
     constructor
     · rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩
       simpa using hy
@@ -361,7 +363,7 @@ example :
   refine ⟨ℝ, inferInstance, inferInstance, Y, ⟨⟨0, ⟨J 1, LinearMap.mem_range_self _ 1⟩, ?_⟩⟩,
     isLocallyComplemented_range_inclusionInDoubleDual ℝ⟩
   intro h
-  have h1 := congrArg (fun z : Y ↦ z.1 (ContinuousLinearMap.id ℝ ℝ)) h
+  have h1 := congrArg (fun z : Y ↦ z.val (ContinuousLinearMap.id ℝ ℝ)) h
   simp [J] at h1
 
 /-- Positive finite-dimensional `[Nontrivial]` witness: the first-coordinate line in `ℓ_∞^2(ℝ)`
@@ -374,7 +376,7 @@ theorem isLocallyComplemented_firstCoord_piLp_top :
   let v₀ : PiLp ∞ (fun _ : Fin 2 ↦ ℝ) := WithLp.toLp ∞ ![1, 0]
   have hv₀ : v₀ ∈ Y := subset_span (Set.mem_singleton v₀)
   have hnt : Nontrivial Y := ⟨⟨0, ⟨v₀, hv₀⟩, fun h ↦ by
-    have := congrArg (fun z : Y ↦ z.1.ofLp 0) h
+    have := congrArg (fun z : Y ↦ z.val.ofLp 0) h
     norm_num [v₀] at this⟩⟩
   let P : PiLp ∞ (fun _ : Fin 2 ↦ ℝ) →L[ℝ] Y :=
     { toFun := fun x ↦ ⟨x.ofLp 0 • v₀, Y.smul_mem (x.ofLp 0) hv₀⟩
@@ -428,7 +430,7 @@ theorem not_isLocallyComplemented_ker_sum_piLp_one :
   let v₀ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := WithLp.toLp 1 ![1, -1, 0]
   have hv₀M : v₀ ∈ M := by rw [hmem]; norm_num [v₀]
   have hnt : Nontrivial M := ⟨⟨0, ⟨v₀, hv₀M⟩, fun h ↦ by
-    have := congrArg (fun z : M ↦ z.1.ofLp 0) h
+    have := congrArg (fun z : M ↦ z.val.ofLp 0) h
     norm_num [v₀] at this⟩⟩
   refine ⟨hnt, fun hloc ↦ ?_⟩
   obtain ⟨P, hfix, hbound⟩ := hloc ⊤ inferInstance (1 / 6) (by norm_num)
@@ -459,11 +461,11 @@ theorem not_isLocallyComplemented_ker_sum_piLp_one :
       (e₀ : PiLp 1 (fun _ : Fin 3 ↦ ℝ)) - (e₂ : PiLp 1 (fun _ : Fin 3 ↦ ℝ)) := by
     have h2 := hfix (e₀ - e₂) hdiff02
     simpa only [map_sub, Submodule.coe_sub] using h2
-  set u₀ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := (P e₀).1
-  set u₁ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := (P e₁).1
-  set u₂ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := (P e₂).1
+  set u₀ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := (P e₀).val
+  set u₁ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := (P e₁).val
+  set u₂ : PiLp 1 (fun _ : Fin 3 ↦ ℝ) := (P e₂).val
   set a := u₀.ofLp 0; set b := u₀.ofLp 1; set c := u₀.ofLp 2
-  have habc : a + b + c = 0 := (hmem u₀).1 (P e₀).2
+  have habc : a + b + c = 0 := (hmem u₀).1 (P e₀).property
   have hu₁0 : u₁.ofLp 0 = a - 1 := by
     have := congrArg (fun z : PiLp 1 (fun _ : Fin 3 ↦ ℝ) ↦ z.ofLp 0) hP01
     change a - u₁.ofLp 0 = 1 - 0 at this; linarith

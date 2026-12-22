@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 
 import PaperLib.Geometry.HyperkahlerHarmonicMorphisms.FugledeIshihara
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.VectorSpace
 
 /-!
 # Conformal Kähler Four-Manifolds, Yamabe Green Sign, and Derdziński Killing Potentials
@@ -221,26 +220,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-/-- Fiberwise Riemannian Hessian of `f : M → ℝ` at `x : M` bundled as a real bilinear form on
-`TangentSpace I x`. -/
-@[expose] def hessianBilinForm (f : M → ℝ) (x : M) : BilinForm ℝ (TangentSpace I x) :=
-  LinearMap.mk₂ ℝ (TauCeti.Manifold.hessian I f x)
-    (fun _ _ _ ↦ by simp only [TauCeti.Manifold.hessian_def, map_add, inner_add_left])
-    (fun _ _ _ ↦ by
-      simp only [TauCeti.Manifold.hessian_def, map_smul, real_inner_smul_left, smul_eq_mul])
-    (fun _ _ _ ↦ by simp only [TauCeti.Manifold.hessian_def, inner_add_right])
-    (fun _ _ _ ↦ by
-      simp only [TauCeti.Manifold.hessian_def, real_inner_smul_right, smul_eq_mul])
-
-/-- Evaluation of `hessianBilinForm` equals `TauCeti.Manifold.hessian`. -/
-@[simp, grind =]
-theorem hessianBilinForm_apply (f : M → ℝ) (x : M) (u v : TangentSpace I x) :
-    hessianBilinForm (I := I) f x u v = TauCeti.Manifold.hessian I f x u v := rfl
-
-/-- The fiberwise Riemannian Hessian bilinear form of a smooth function is symmetric. -/
-theorem isSymm_hessianBilinForm (f : C^∞⟮I, M; 𝓘(ℝ, ℝ), ℝ⟯) (x : M) :
-    (hessianBilinForm (I := I) f x).IsSymm :=
-  ⟨fun u v ↦ TauCeti.Manifold.hessian_symm x (f.contMDiff.of_le (by simp)).contMDiffAt u v⟩
+/-- The fiberwise Riemannian Hessian bilinear form `(I.hessianForm f x).toLinearMap₁₂` of a
+smooth function is symmetric. -/
+theorem isSymm_toLinearMap₁₂_hessianForm (f : C^∞⟮I, M; 𝓘(ℝ, ℝ), ℝ⟯) (x : M) :
+    BilinForm.IsSymm ((I.hessianForm f x).toLinearMap₁₂ : BilinForm ℝ (TangentSpace I x)) :=
+  ⟨fun u v ↦ by
+    simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
+      ModelWithCorners.hessianForm_apply]
+    exact TauCeti.Manifold.hessian_symm x (f.contMDiff.of_le (by simp)).contMDiffAt u v⟩
 
 /-- The Riemannian gradient `∇^g f` of a smooth real-valued function `f : C^∞(M, ℝ)` bundled as a
 smooth tangent vector field `Cₛ^∞(M, TM)`. -/
@@ -290,38 +277,9 @@ theorem rotatedGradient_apply (J : SmoothAlmostComplexStructure I M)
 theorem rotatedGradient_const (J : SmoothAlmostComplexStructure I M) (c : ℝ) :
     J.rotatedGradient (ContMDiffMap.const c) = 0 := by
   ext x
-  have hc : TauCeti.Manifold.mgradient I (fun _ : M ↦ c) x = 0 := by
-    apply ext_inner_right ℝ; intro v
-    rw [TauCeti.Manifold.inner_mgradient, inner_zero_left]
-    change mvfderiv I (fun _ : M ↦ c) x v = 0
-    rw [mvfderiv_const (𝕜 := ℝ) (I := I)]; rfl
   rw [rotatedGradient_apply]
   change J.toEndomorphism x (TauCeti.Manifold.mgradient I (fun _ : M ↦ c) x) = 0
-  rw [hc, map_zero]
-
-omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- Additivity of the Riemannian gradient of smooth functions. -/
-theorem mgradient_add_apply (f g : C^∞⟮I, M; 𝓘(ℝ, ℝ), ℝ⟯) (x : M) :
-    TauCeti.Manifold.mgradient I (⇑(f + g)) x =
-      TauCeti.Manifold.mgradient I f x + TauCeti.Manifold.mgradient I g x := by
-  apply ext_inner_right ℝ; intro v
-  rw [TauCeti.Manifold.inner_mgradient, inner_add_left,
-    TauCeti.Manifold.inner_mgradient, TauCeti.Manifold.inner_mgradient]
-  have hd := mvfderiv_add (x := x)
-    (f.contMDiff.mdifferentiableAt (x := x) (by simp))
-    (g.contMDiff.mdifferentiableAt (x := x) (by simp))
-  exact DFunLike.congr_fun hd v
-
-omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- Real-scalar homogeneity of the Riemannian gradient of smooth functions. -/
-theorem mgradient_smul_apply (c : ℝ) (f : C^∞⟮I, M; 𝓘(ℝ, ℝ), ℝ⟯) (x : M) :
-    TauCeti.Manifold.mgradient I (⇑(c • f)) x = c • TauCeti.Manifold.mgradient I f x := by
-  apply ext_inner_right ℝ; intro v
-  rw [TauCeti.Manifold.inner_mgradient, real_inner_smul_left, TauCeti.Manifold.inner_mgradient]
-  have hd := mvfderiv_const_smul (c := c) (f.contMDiff.mdifferentiableAt (x := x) (by simp))
-  have hv := DFunLike.congr_fun hd v
-  change mvfderiv I (fun y ↦ c • f y) x v = c * mvfderiv I f x v
-  rw [hv, smul_apply, smul_eq_mul]
+  rw [TauCeti.Manifold.mgradient_const (I := I), Pi.zero_apply, map_zero]
 
 /-- Additivity of `J.rotatedGradient` in the potential. -/
 @[simp]
@@ -331,10 +289,12 @@ theorem rotatedGradient_add (J : SmoothAlmostComplexStructure I M)
   ext x
   change J.rotatedGradient (f + g) x = J.rotatedGradient f x + J.rotatedGradient g x
   rw [rotatedGradient_apply, rotatedGradient_apply, rotatedGradient_apply]
-  change J.toEndomorphism x (TauCeti.Manifold.mgradient I (⇑(f + g)) x) =
+  change J.toEndomorphism x (TauCeti.Manifold.mgradient I (⇑f + ⇑g) x) =
     J.toEndomorphism x (TauCeti.Manifold.mgradient I f x) +
       J.toEndomorphism x (TauCeti.Manifold.mgradient I g x)
-  rw [mgradient_add_apply, map_add]
+  rw [TauCeti.Manifold.mgradient_add_apply
+      (f.contMDiff.mdifferentiableAt (x := x) (by simp))
+      (g.contMDiff.mdifferentiableAt (x := x) (by simp)), map_add]
 
 /-- Real-scalar homogeneity of `J.rotatedGradient` in the potential. -/
 @[simp]
@@ -344,9 +304,9 @@ theorem rotatedGradient_smul (J : SmoothAlmostComplexStructure I M)
   ext x
   change J.rotatedGradient (c • f) x = c • J.rotatedGradient f x
   rw [rotatedGradient_apply, rotatedGradient_apply]
-  change J.toEndomorphism x (TauCeti.Manifold.mgradient I (⇑(c • f)) x) =
+  change J.toEndomorphism x (TauCeti.Manifold.mgradient I (c • ⇑f) x) =
     c • J.toEndomorphism x (TauCeti.Manifold.mgradient I f x)
-  rw [mgradient_smul_apply, map_smul]
+  rw [TauCeti.Manifold.mgradient_smul, Pi.smul_apply, map_smul]
 
 /-- Negating the almost complex structure negates `rotatedGradient`. -/
 @[simp]
@@ -462,7 +422,8 @@ theorem inner_leviCivitaConnection_rotatedGradient
   have h2 := hJ.isRiemannianHermitian.inner_apply_left x
     (leviCivitaConnection I M (TauCeti.Manifold.mgradient I f) x u) v
   rw [h1]
-  exact h2.trans (congrArg Neg.neg (TauCeti.Manifold.hessian_def I f x u (J x v)).symm)
+  exact h2.trans
+    (congrArg Neg.neg (I.hessian_eq_inner_leviCivitaConnection_mgradient f x u (J x v)).symm)
 
 /-- Sufficiency half of Derdziński's theorem (valid without `T2Space M`): if `Hess_g f` is
 pointwise `J`-invariant on a Kähler manifold, then `f` is a Killing potential. -/
@@ -483,11 +444,16 @@ theorem isKillingPotential_of_hessian_eq
     have hcomm := real_inner_comm (leviCivitaConnection I M (J.rotatedGradient f) x (Z x)) (Y x)
     have h1 := inner_leviCivitaConnection_rotatedGradient hJ f x (Y x) (Z x)
     have h2 := inner_leviCivitaConnection_rotatedGradient hJ f x (Z x) (Y x)
-    have hB : (hessianBilinForm (I := I) f x).IsEndInvariant (J.toEndomorphism x).toLinearMap :=
-      hH x
-    have hzero := ((isSymm_hessianBilinForm f x).isEndInvariant_iff_add_apply_eq_zero
-      (J.apply_apply x)).mp hB (Y x) (Z x)
-    simp only [hessianBilinForm_apply, ContinuousLinearMap.coe_coe] at hzero
+    have hB : BilinForm.IsEndInvariant
+        ((I.hessianForm f x).toLinearMap₁₂ : BilinForm ℝ (TangentSpace I x))
+        (J.toEndomorphism x).toLinearMap := fun u v ↦ by
+      simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
+        ModelWithCorners.hessianForm_apply, ContinuousLinearMap.coe_coe]
+      exact hH x u v
+    have hzero := (BilinForm.IsSymm.isEndInvariant_iff_add_apply_eq_zero
+      (isSymm_toLinearMap₁₂_hessianForm f x) (J.apply_apply x)).mp hB (Y x) (Z x)
+    simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
+      ModelWithCorners.hessianForm_apply, ContinuousLinearMap.coe_coe] at hzero
     change _ = _ at hzero
     linarith
   linarith
@@ -506,25 +472,35 @@ theorem isKillingPotential_iff_hessian_eq [T2Space M]
   refine ⟨fun hK x ↦ ?_, isKillingPotential_of_hessian_eq hJ⟩
   have hLC := isLeviCivitaConnection_leviCivitaConnection I (M := M)
   have hkill := ((hLC.isMetricCompatible.isKillingField_iff hLC.torsion).mp hK).2 x
-  refine ((isSymm_hessianBilinForm f x).isEndInvariant_iff_add_apply_eq_zero
-    (J.apply_apply x)).mpr fun u v ↦ ?_
-  simp only [hessianBilinForm_apply, ContinuousLinearMap.coe_coe]
-  have hk := hkill u v
-  have hcomm := real_inner_comm (leviCivitaConnection I M (J.rotatedGradient f) x v) u
-  have h1 := inner_leviCivitaConnection_rotatedGradient hJ f x u v
-  have h2 := inner_leviCivitaConnection_rotatedGradient hJ f x v u
-  change _ = _ at h1 h2
-  linarith
+  have hinv : BilinForm.IsEndInvariant
+      ((I.hessianForm f x).toLinearMap₁₂ : BilinForm ℝ (TangentSpace I x))
+      (J.toEndomorphism x).toLinearMap := by
+    refine (BilinForm.IsSymm.isEndInvariant_iff_add_apply_eq_zero
+      (isSymm_toLinearMap₁₂_hessianForm f x) (J.apply_apply x)).mpr fun u v ↦ ?_
+    simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
+      ModelWithCorners.hessianForm_apply, ContinuousLinearMap.coe_coe]
+    have hk := hkill u v
+    have hcomm := real_inner_comm (leviCivitaConnection I M (J.rotatedGradient f) x v) u
+    have h1 := inner_leviCivitaConnection_rotatedGradient hJ f x u v
+    have h2 := inner_leviCivitaConnection_rotatedGradient hJ f x v u
+    change _ = _ at h1 h2
+    linarith
+  intro u v
+  simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
+    ModelWithCorners.hessianForm_apply, ContinuousLinearMap.coe_coe] using hinv u v
 
 /-- Bundled bilinear-form formulation of Derdziński's equivalence via
-`LinearMap.BilinForm.IsEndInvariant`. -/
-theorem isKillingPotential_iff_isEndInvariant_hessianBilinForm [T2Space M]
+`LinearMap.BilinForm.IsEndInvariant` and `ModelWithCorners.hessianForm`. -/
+theorem isKillingPotential_iff_isEndInvariant_hessianForm [T2Space M]
     {J : SmoothAlmostComplexStructure I M} (hJ : J.IsKahlerStructure)
     (f : C^∞⟮I, M; 𝓘(ℝ, ℝ), ℝ⟯) :
     J.IsKillingPotential f ↔
-      ∀ x : M, (hessianBilinForm (I := I) f x).IsEndInvariant
-        (J.toEndomorphism x).toLinearMap :=
-  isKillingPotential_iff_hessian_eq hJ f
+      ∀ x : M, BilinForm.IsEndInvariant
+        ((I.hessianForm f x).toLinearMap₁₂ : BilinForm ℝ (TangentSpace I x))
+        (J.toEndomorphism x).toLinearMap := by
+  simp only [BilinForm.isEndInvariant_iff, ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
+    ModelWithCorners.hessianForm_apply, ContinuousLinearMap.coe_coe]
+  exact isKillingPotential_iff_hessian_eq hJ f
 
 /-- **Complex-linearity of `∇ K_f`**: whenever `f` is a Killing potential on a Hausdorff Kähler
 manifold `(M, g, J)`, the covariant derivative of `K_f = J(∇^g f)` commutes with `J`:
@@ -541,8 +517,7 @@ theorem IsKillingPotential.leviCivitaConnection_rotatedGradient_apply [T2Space M
   have rhs_step1 := hJ.isRiemannianHermitian.inner_apply_left x
     (leviCivitaConnection I M (J.rotatedGradient f) x u) v
   have rhs_step2 := inner_leviCivitaConnection_rotatedGradient hJ f x u (J x v)
-  rw [J.apply_apply, TauCeti.Manifold.hessian_def I f x u (-v), inner_neg_right,
-    ← TauCeti.Manifold.hessian_def] at rhs_step2
+  rw [J.apply_apply, ← I.hessianForm_apply, map_neg, I.hessianForm_apply] at rhs_step2
   linarith [hH x u v]
 
 /-- **Automatic real-holomorphicity**: whenever `f` is a Killing potential on a Hausdorff Kähler
@@ -628,24 +603,6 @@ theorem coe_complexReSqMap : (complexReSqMap : ℂ → ℝ) = fun z : ℂ ↦ z.
 @[simp, grind =]
 theorem complexReSqMap_apply (z : ℂ) : complexReSqMap z = z.re ^ 2 := by rfl
 
-private theorem fromTangentSpace_mgradient_norm_sq_complex (z : ℂ) :
-    NormedSpace.fromTangentSpace z
-        (TauCeti.Manifold.mgradient 𝓘(ℝ, ℂ) (fun w : ℂ ↦ ‖w‖ ^ 2) z) =
-      (2 : ℝ) • z := by
-  apply ext_inner_right ℝ; intro v
-  calc
-    inner ℝ (NormedSpace.fromTangentSpace z
-        (TauCeti.Manifold.mgradient 𝓘(ℝ, ℂ) (fun w : ℂ ↦ ‖w‖ ^ 2) z)) v
-      = inner ℝ (TauCeti.Manifold.mgradient 𝓘(ℝ, ℂ) (fun w : ℂ ↦ ‖w‖ ^ 2) z)
-          ((NormedSpace.fromTangentSpace z).symm v) :=
-        (TauCeti.Manifold.inner_tangentSpace_vectorSpace _ _).symm
-    _ = mvfderiv 𝓘(ℝ, ℂ) (fun w : ℂ ↦ ‖w‖ ^ 2) z ((NormedSpace.fromTangentSpace z).symm v) :=
-        TauCeti.Manifold.inner_mgradient _
-    _ = fderiv ℝ (fun w : ℂ ↦ ‖w‖ ^ 2) z v := by rw [mvfderiv_eq_fderiv]; simp
-    _ = inner ℝ ((2 : ℝ) • z) v := by
-        rw [fderiv_norm_sq_apply, smul_apply, innerSL_apply_apply, real_inner_smul_left, two_smul]
-        ring
-
 /-- The rotated gradient of `z ↦ ‖z‖ ^ 2` on `ℂ` is the infinitesimal rotation field
 `z ↦ 2 i z`. -/
 theorem rotatedGradient_complexNormSqMap_apply (z : ℂ) :
@@ -653,7 +610,8 @@ theorem rotatedGradient_complexNormSqMap_apply (z : ℂ) :
         ((ofComplexManifold ℂ ℂ).rotatedGradient complexNormSqMap z) =
       (2 : ℝ) • (Complex.I * z) := by
   rw [rotatedGradient_apply, coe_complexNormSqMap, fromTangentSpace_ofComplexManifold,
-    fromTangentSpace_mgradient_norm_sq_complex, smul_eq_mul, Algebra.smul_def, Algebra.smul_def]
+    TauCeti.Manifold.fromTangentSpace_mgradient_norm_sq_model_space,
+    smul_eq_mul, Algebra.smul_def, Algebra.smul_def]
   ring
 
 /-- The non-constant radial potential `z ↦ ‖z‖ ^ 2` on flat Kähler `ℂ` is a Killing potential. -/
@@ -661,34 +619,10 @@ theorem isKillingPotential_complexNormSqMap :
     (ofComplexManifold ℂ ℂ).IsKillingPotential complexNormSqMap := by
   have hK := isKahlerStructure_ofComplexManifold_complex
   refine isKillingPotential_of_hessian_eq hK fun z u v ↦ ?_
-  have hgrad_eq : TauCeti.Manifold.mgradient 𝓘(ℝ, ℂ) (fun w : ℂ ↦ ‖w‖ ^ 2) =
-      fun w : ℂ ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) w).symm ((2 : ℝ) • w) := by
-    ext w; apply (NormedSpace.fromTangentSpace (𝕜 := ℝ) w).injective
-    rw [fromTangentSpace_mgradient_norm_sq_complex, ContinuousLinearEquiv.apply_symm_apply]
-  rw [coe_complexNormSqMap, TauCeti.Manifold.hessian_def, TauCeti.Manifold.hessian_def, hgrad_eq]
-  have hd : DifferentiableAt ℝ
-      (fun w : ℂ ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) w).symm ((2 : ℝ) • w)) z := by
-    change DifferentiableAt ℝ (fun w : ℂ ↦ (2 : ℝ) • w) z
-    exact differentiableAt_id.const_smul (2 : ℝ)
-  have hconn (a : TangentSpace 𝓘(ℝ, ℂ) z) :
-      CovariantDerivative.leviCivitaConnection 𝓘(ℝ, ℂ) ℂ
-        (fun w : ℂ ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) w).symm ((2 : ℝ) • w)) z a =
-      (2 : ℝ) • a := by
-    apply (NormedSpace.fromTangentSpace (𝕜 := ℝ) z).injective
-    have hc := TauCeti.Manifold.leviCivitaConnection_eq_fderiv_model_space hd
-      (NormedSpace.fromTangentSpace (𝕜 := ℝ) z a)
-    have ha : (tangentSpaceCastModel 𝓘(ℝ, ℂ) z).symm
-        (NormedSpace.fromTangentSpace (𝕜 := ℝ) z a) = a :=
-      ContinuousLinearEquiv.symm_apply_apply _ a
-    rw [ha] at hc
-    have hfd : fderiv ℝ
-        (fun w : ℂ ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) w).symm ((2 : ℝ) • w)) z =
-        fderiv ℝ (fun w : ℂ ↦ (2 : ℝ) • w) z := rfl
-    change tangentSpaceCastModel 𝓘(ℝ, ℂ) z _ = _
-    have hlin : HasFDerivAt (fun w : ℂ ↦ (2 : ℝ) • w) ((2 : ℝ) • ContinuousLinearMap.id ℝ ℂ) z :=
-      (hasFDerivAt_id z).const_smul (2 : ℝ)
-    rw [hc, hfd, hlin.fderiv, smul_apply, ContinuousLinearMap.id_apply, map_smul]
-  rw [hconn, hconn, real_inner_smul_left, real_inner_smul_left,
+  rw [coe_complexNormSqMap, TauCeti.Manifold.hessian_norm_sq_model_space,
+    TauCeti.Manifold.hessian_norm_sq_model_space,
+    ← TauCeti.Manifold.inner_tangentSpace_vectorSpace,
+    ← TauCeti.Manifold.inner_tangentSpace_vectorSpace,
     hK.isRiemannianHermitian.inner_apply]
 
 /-- The rotated gradient `z ↦ 2 i z` of `z ↦ ‖z‖ ^ 2` on `ℂ` is real-holomorphic, nonzero, and
@@ -715,60 +649,20 @@ theorem not_isKillingPotential_complexReSqMap :
   have hH := (isKillingPotential_iff_hessian_eq hK complexReSqMap).mp hKP 0
     ((NormedSpace.fromTangentSpace (𝕜 := ℝ) (0 : ℂ)).symm 1)
     ((NormedSpace.fromTangentSpace (𝕜 := ℝ) (0 : ℂ)).symm 1)
-  have hmgrad : TauCeti.Manifold.mgradient 𝓘(ℝ, ℂ) (fun w : ℂ ↦ w.re ^ 2) =
-      fun w : ℂ ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) w).symm ((2 * w.re : ℝ) • (1 : ℂ)) := by
-    ext w
-    have hdiff : HasFDerivAt (fun z : ℂ ↦ z.re ^ 2) ((2 * w.re) • Complex.reCLM) w := by
-      simpa [pow_one] using (Complex.reCLM.hasFDerivAt.pow 2)
-    apply (NormedSpace.fromTangentSpace (𝕜 := ℝ) w).injective
-    apply ext_inner_right ℝ; intro v
-    calc
-      inner ℝ (NormedSpace.fromTangentSpace (𝕜 := ℝ) w
-          (TauCeti.Manifold.mgradient 𝓘(ℝ, ℂ) (fun z : ℂ ↦ z.re ^ 2) w)) v
-        = inner ℝ (TauCeti.Manifold.mgradient 𝓘(ℝ, ℂ) (fun z : ℂ ↦ z.re ^ 2) w)
-            ((NormedSpace.fromTangentSpace (𝕜 := ℝ) w).symm v) :=
-          (TauCeti.Manifold.inner_tangentSpace_vectorSpace _ _).symm
-      _ = mvfderiv 𝓘(ℝ, ℂ) (fun z : ℂ ↦ z.re ^ 2) w
-            ((NormedSpace.fromTangentSpace (𝕜 := ℝ) w).symm v) :=
-          TauCeti.Manifold.inner_mgradient _
-      _ = fderiv ℝ (fun z : ℂ ↦ z.re ^ 2) w v := by rw [mvfderiv_eq_fderiv]; simp
-      _ = 2 * w.re * v.re := by rw [hdiff.fderiv]; simp [smul_eq_mul]
-      _ = inner ℝ ((2 * w.re : ℝ) • (1 : ℂ)) v := by simp [Complex.inner]; ring
-      _ = inner ℝ (NormedSpace.fromTangentSpace (𝕜 := ℝ) w
-            ((NormedSpace.fromTangentSpace (𝕜 := ℝ) w).symm ((2 * w.re : ℝ) • (1 : ℂ)))) v := by
-          simp
-  rw [coe_complexReSqMap, TauCeti.Manifold.hessian_def, TauCeti.Manifold.hessian_def, hmgrad] at hH
-  have hd : DifferentiableAt ℝ
-      (fun w : ℂ ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) w).symm
-        ((2 * w.re : ℝ) • (1 : ℂ))) 0 := by
-    change DifferentiableAt ℝ (fun w : ℂ ↦ ((2 : ℝ) * Complex.reCLM w) • (1 : ℂ)) 0
-    exact (Complex.reCLM.differentiableAt.const_mul 2).smul_const (1 : ℂ)
-  have hconn (a : ℂ) :
-      CovariantDerivative.leviCivitaConnection 𝓘(ℝ, ℂ) ℂ
-        (fun w : ℂ ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) w).symm ((2 * w.re : ℝ) • (1 : ℂ))) 0
-        ((NormedSpace.fromTangentSpace (𝕜 := ℝ) (0 : ℂ)).symm a) =
-      (NormedSpace.fromTangentSpace (𝕜 := ℝ) (0 : ℂ)).symm ((2 * a.re : ℝ) • (1 : ℂ)) := by
-    apply (NormedSpace.fromTangentSpace (𝕜 := ℝ) (0 : ℂ)).injective
-    have hc := TauCeti.Manifold.leviCivitaConnection_eq_fderiv_model_space hd a
-    have hfd_eq :
-        fderiv ℝ (fun w : ℂ ↦ (NormedSpace.fromTangentSpace (𝕜 := ℝ) w).symm
-            ((2 * w.re : ℝ) • (1 : ℂ))) 0 =
-          fderiv ℝ (fun w : ℂ ↦ ((2 : ℝ) * Complex.reCLM w) • (1 : ℂ)) 0 := rfl
-    have hfd : HasFDerivAt (fun w : ℂ ↦ ((2 : ℝ) * Complex.reCLM w) • (1 : ℂ))
-        (((2 : ℝ) • Complex.reCLM).smulRight (1 : ℂ)) 0 :=
-      (Complex.reCLM.hasFDerivAt.const_mul 2).smul_const (1 : ℂ)
-    change tangentSpaceCastModel 𝓘(ℝ, ℂ) (0 : ℂ) _ = _
-    rw [ContinuousLinearEquiv.apply_symm_apply]
-    exact hc.trans (by rw [hfd_eq, hfd.fderiv]; simp [smul_eq_mul])
+  let A : ℂ →L[ℝ] ℂ := Complex.ofRealCLM.comp Complex.reCLM
+  have hA : (A : ℂ →ₗ[ℝ] ℂ).IsSymmetric := fun u v ↦ by
+    simp [A, Complex.inner, mul_comm]
+  have hfun : (complexReSqMap : ℂ → ℝ) = fun y : ℂ ↦ inner ℝ (A y) y := by
+    ext y
+    simp [A, Complex.inner, pow_two]
   have hJ1 : (ofComplexManifold ℂ ℂ) 0 ((NormedSpace.fromTangentSpace (𝕜 := ℝ) (0 : ℂ)).symm 1) =
       (NormedSpace.fromTangentSpace (𝕜 := ℝ) (0 : ℂ)).symm Complex.I := by
     apply (NormedSpace.fromTangentSpace (𝕜 := ℝ) (0 : ℂ)).injective
     rw [fromTangentSpace_ofComplexManifold]
     simp
-  rw [hJ1, hconn Complex.I, hconn 1,
-    TauCeti.Manifold.inner_tangentSpace_vectorSpace,
-    TauCeti.Manifold.inner_tangentSpace_vectorSpace] at hH
-  simp [Complex.inner] at hH
+  rw [hfun, hJ1, hA.hessian_inner_apply_self_model_space,
+    hA.hessian_inner_apply_self_model_space] at hH
+  simp [A] at hH
 
 end ComplexWitnesses
 

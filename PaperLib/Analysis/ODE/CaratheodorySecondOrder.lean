@@ -63,6 +63,12 @@ This module develops global mild-solution theory on `ℝ` for scalar second-orde
   `ODE.memWkpLocReal_one_deriv_div_of_isSecondOrderMildSol`.
 * `ODE.isSecondOrderMildSol_const_one_exp`, `ODE.isSecondOrderMildSol_const_one_neg_exp`,
   `ODE.scalarWronskian_exp_neg_exp`.
+
+## References
+
+* Vina Apriliani, Masato Kimura, Hiroshi Ohtsuka, *Two-step minimization approach to
+  Sobolev-type inequality with bounded potential in 1D*, arXiv:2311.00708 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

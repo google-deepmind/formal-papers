@@ -153,7 +153,7 @@ theorem indecomposable_map_iff {C : Type u} [Category.{v} C] [Preadditive C]
       hom_inv_id := by
         rw [biprod.lift_desc, ← ι.map_comp, ← ι.map_comp, ← ι.map_add, biprod.total, ι.map_id]
       inv_hom_id := by
-        apply biprod.hom_ext' <;> apply biprod.hom_ext <;> simp [← ι.map_comp] }
+        apply biprod.hom_ext' <;> apply biprod.hom_ext <;> simp }
   have isZero_of_map : ∀ {W : D}, IsZero (ι.obj W) → IsZero W := fun {W} hW ↦
     (IsZero.iff_id_eq_zero W).mpr <|
       ι.map_injective (by rw [ι.map_id, ι.map_zero, (IsZero.iff_id_eq_zero _).mp hW])
@@ -565,7 +565,7 @@ lemma inclSpanTwoHom_def : inclSpanTwoHom = ModuleCat.ofHom spanTwoZModFour.subt
 
 /-- Applying `ModuleCat.inclSpanTwoHom` returns the underlying element of `ZMod 4`. -/
 @[simp, grind =]
-lemma inclSpanTwoHom_apply (x : spanTwoZModFour) : inclSpanTwoHom.hom x = x.1 := rfl
+lemma inclSpanTwoHom_apply (x : spanTwoZModFour) : inclSpanTwoHom.hom x = x.val := rfl
 
 /-- Multiplication-by-`2` morphism `π₂ : ℤ/4ℤ ⟶ 2(ℤ/4ℤ)` (`x ↦ 2x`) in `ModuleCat.{0} (ZMod 4)`. -/
 def projSpanTwoHom :
@@ -585,7 +585,7 @@ lemma projSpanTwoHom_def :
 
 /-- Applying `ModuleCat.projSpanTwoHom` sends `x` to `2 * x` in `ZMod 4`. -/
 @[simp, grind =]
-lemma projSpanTwoHom_apply_coe (x : ZMod 4) : (projSpanTwoHom.hom x).1 = 2 * x := rfl
+lemma projSpanTwoHom_apply_coe (x : ZMod 4) : (projSpanTwoHom.hom x).val = 2 * x := rfl
 
 private lemma zmod_four_two_mul_ne_one : ∀ r : ZMod 4, 2 * r ≠ 1 := by decide
 
@@ -615,7 +615,7 @@ theorem inclSpanTwoHom_ne_zero : inclSpanTwoHom ≠ 0 := fun h0 ↦
 theorem not_isIso_inclSpanTwoHom : ¬ IsIso inclSpanTwoHom := fun hiso ↦ by
   have : IsIso inclSpanTwoHom := hiso
   have h1 := LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp (IsIso.inv_hom_id inclSpanTwoHom)) 1
-  rcases Ideal.mem_span_singleton.mp ((inv inclSpanTwoHom).hom 1).2 with ⟨r, hr⟩
+  rcases Ideal.mem_span_singleton.mp ((inv inclSpanTwoHom).hom 1).property with ⟨r, hr⟩
   exact zmod_four_two_mul_ne_one r (hr.symm.trans h1)
 
 /-- In `ModuleCat.{0} (ZMod 4)`, `inclSpanTwoHom : 2(ℤ/4ℤ) ↪ ℤ/4ℤ` is a left minimal
@@ -690,7 +690,7 @@ theorem isRightMinimalApproximation_projSpanTwoHom :
       projSpanTwoHom := by
   refine ⟨(ObjectProperty.isRightApproximation_additiveClosure_iff _ _).mpr
     ⟨TauCeti.additiveClosure_self _, fun g ↦ ?_⟩, isRightMinimal_iff.mpr fun g hg ↦ ?_⟩
-  · rcases Ideal.mem_span_singleton.mp (g.hom 1).2 with ⟨c, hc⟩
+  · rcases Ideal.mem_span_singleton.mp (g.hom 1).property with ⟨c, hc⟩
     refine ⟨c • 𝟙 _, ModuleCat.hom_ext (LinearMap.ext_ring (Subtype.ext ?_))⟩
     simp only [projSpanTwoHom, ModuleCat.hom_comp, ModuleCat.hom_smul, ModuleCat.hom_id,
       ModuleCat.hom_ofHom, LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply,

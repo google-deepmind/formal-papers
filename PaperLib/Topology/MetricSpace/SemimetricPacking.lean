@@ -53,6 +53,12 @@ while failing every $d = 0$ bound.
   `Metric.abs_nonOptLogPayoff_sub_le`, `Metric.nearOptDim_nonOptLogPayoff_eq_zero`,
   `Metric.not_exists_hasNearOptDimensionBound_zero_nonOptLogPayoff`: attained and non-attained
   dimension-zero $1$-Lipschitz payoff witnesses on $[0, 1]$.
+
+## References
+
+* Ricardo Quinteiro, Francisco S. Melo, Pedro A. Santos, *Limited depth bandit-based strategy
+  for Monte Carlo planning in continuous action spaces*, arXiv:2106.15594 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -422,7 +428,7 @@ private lemma hasNearOptDimensionBound_of_forall_card_le {X : Type*} {f : X → 
 
 private lemma card_le_of_isSemimetricBallPacking_Icc {s : Finset (Icc (0 : ℝ) 1)}
     {U : Set (Icc (0 : ℝ) 1)} {ε a b : ℝ} (hε : 0 < ε) (hab : a ≤ b)
-    (hs : IsSemimetricBallPacking dist U ε s) (hU : ∀ x ∈ U, x.1 ∈ Icc a b) :
+    (hs : IsSemimetricBallPacking dist U ε s) (hU : ∀ x ∈ U, x.val ∈ Icc a b) :
     (s.card : ℝ) ≤ (b - a) / (2 * ε) + 1 := by
   by_cases hne : s.Nonempty
   · let t : Finset ℝ := s.image Subtype.val
@@ -433,23 +439,23 @@ private lemma card_le_of_isSemimetricBallPacking_Icc {s : Finset (Icc (0 : ℝ) 
       have hlt : e i < e j := e.strictMono hij
       obtain ⟨x, hxs, hxi⟩ := Finset.mem_image.mp (Finset.orderEmbOfFin_mem t ht_card i)
       obtain ⟨y, hys, hyj⟩ := Finset.mem_image.mp (Finset.orderEmbOfFin_mem t ht_card j)
-      have hxy_lt : x.1 < y.1 := by simpa only [hxi, hyj] using hlt
+      have hxy_lt : x.val < y.val := by simpa only [hxi, hyj] using hlt
       have hdisj := hs.2 hxs hys (fun h ↦ hxy_lt.ne (congrArg Subtype.val h))
       by_contra hlt_sep
       push Not at hlt_sep
-      let mid : ℝ := (x.1 + y.1) / 2
+      let mid : ℝ := (x.val + y.val) / 2
       have hmid_mem : mid ∈ Icc (0 : ℝ) 1 := by
         dsimp only [mid]
-        exact ⟨by linarith [x.2.1, y.2.1], by linarith [x.2.2, y.2.2]⟩
+        exact ⟨by linarith [x.property.1, y.property.1], by linarith [x.property.2, y.property.2]⟩
       let m : Icc (0 : ℝ) 1 := ⟨mid, hmid_mem⟩
       have hdx : dist x m < ε := by
         rw [Subtype.dist_eq, Real.dist_eq]
-        have hsub : x.1 - mid = -(y.1 - x.1) / 2 := by dsimp [mid]; ring
+        have hsub : x.val - mid = -(y.val - x.val) / 2 := by dsimp [mid]; ring
         rw [hsub, abs_div, abs_neg, abs_of_pos (sub_pos.mpr hxy_lt), abs_of_pos zero_lt_two]
         linarith [hxi, hyj]
       have hdy : dist y m < ε := by
         rw [Subtype.dist_eq, Real.dist_eq]
-        have hsub : y.1 - mid = (y.1 - x.1) / 2 := by dsimp [mid]; ring
+        have hsub : y.val - mid = (y.val - x.val) / 2 := by dsimp [mid]; ring
         rw [hsub, abs_div, abs_of_pos (sub_pos.mpr hxy_lt), abs_of_pos zero_lt_two]
         linarith [hxi, hyj]
       exact Set.disjoint_left.mp hdisj (mem_semimetricBall.mpr hdx) (mem_semimetricBall.mpr hdy)
@@ -495,37 +501,39 @@ theorem exists_nearOptDim_zero_attained_Icc :
       ∀ ⦃c ε₀ : ℝ⦄, 0 < c → 0 < ε₀ →
         HasNearOptDimensionBound f dist xStar c ε₀ (c + 1) 0 ∧
           nearOptDim f dist xStar c ε₀ = 0 := by
-  let f : Icc (0 : ℝ) 1 → ℝ := fun x ↦ 1 - |x.1 - 1 / 2|
+  let f : Icc (0 : ℝ) 1 → ℝ := fun x ↦ 1 - |x.val - 1 / 2|
   let xStar : Icc (0 : ℝ) 1 := ⟨1 / 2, ⟨by norm_num, by norm_num⟩⟩
   refine ⟨f, xStar, ?_, ?_, ?_, ?_⟩
   · intro x
-    have habs : |x.1 - 1 / 2| ≤ 1 / 2 := abs_le.mpr ⟨by linarith [x.2.1], by linarith [x.2.2]⟩
-    exact ⟨by dsimp [f]; linarith, by dsimp [f]; linarith [abs_nonneg (x.1 - 1 / 2)]⟩
+    have habs : |x.val - 1 / 2| ≤ 1 / 2 :=
+        abs_le.mpr ⟨by linarith [x.property.1], by linarith [x.property.2]⟩
+    exact ⟨by dsimp [f]; linarith, by dsimp [f]; linarith [abs_nonneg (x.val - 1 / 2)]⟩
   · intro x y
     rw [Subtype.dist_eq, Real.dist_eq]
     dsimp [f]
-    have hsub : (1 - |x.1 - 1 / 2|) - (1 - |y.1 - 1 / 2|) = |y.1 - 1 / 2| - |x.1 - 1 / 2| := by ring
+    have hsub : (1 - |x.val - 1 / 2|) - (1 - |y.val - 1 / 2|) = |y.val - 1 / 2| - |x.val -
+        1 / 2| := by ring
     rw [hsub, abs_sub_comm]
     calc
-      abs (|x.1 - 1 / 2| - |y.1 - 1 / 2|) ≤ |(x.1 - 1 / 2) - (y.1 - 1 / 2)| :=
+      abs (|x.val - 1 / 2| - |y.val - 1 / 2|) ≤ |(x.val - 1 / 2) - (y.val - 1 / 2)| :=
         abs_abs_sub_abs_le_abs_sub _ _
-      _ = |x.1 - y.1| := by ring_nf
+      _ = |x.val - y.val| := by ring_nf
   · intro x
     have hxStar : f xStar = 1 := by simp [f, xStar]
     rw [hxStar]
     dsimp [f]
-    linarith [abs_nonneg (x.1 - 1 / 2)]
+    linarith [abs_nonneg (x.val - 1 / 2)]
   · intro c ε₀ hc hε₀
     have hbound : HasNearOptDimensionBound f dist xStar c ε₀ (c + 1) 0 := by
       refine hasNearOptDimensionBound_of_forall_card_le le_rfl (by linarith) hc hε₀ ?_
       intro ε hε0 _ s hs
       have hU : ∀ x ∈ nearOptSet f xStar (c * ε),
-          x.1 ∈ Icc (1 / 2 - c * ε) (1 / 2 + c * ε) := by
+          x.val ∈ Icc (1 / 2 - c * ε) (1 / 2 + c * ε) := by
         intro x hx
         have hxStar : f xStar = 1 := by simp [f, xStar]
         rw [mem_nearOptSet, hxStar] at hx
         dsimp [f] at hx
-        have habs : |x.1 - 1 / 2| ≤ c * ε := by linarith
+        have habs : |x.val - 1 / 2| ≤ c * ε := by linarith
         rw [abs_le] at habs
         exact ⟨by linarith, by linarith⟩
       have hcard := card_le_of_isSemimetricBallPacking_Icc hε0
@@ -542,22 +550,22 @@ theorem exists_nearOptDim_zero_attained_Icc :
 $f(x) = 1 - \frac{x}{2 + \log(1 + 1 / x)}$ for $x \in (0, 1]$, attaining its maximum at
 $x^\star = 0$ with vanishing near-optimality dimension that is not attained at $d = 0$. -/
 noncomputable def nonOptLogPayoff (x : Icc (0 : ℝ) 1) : ℝ :=
-  if x.1 = 0 then 1 else 1 - x.1 / (2 + Real.log (1 + 1 / x.1))
+  if x.val = 0 then 1 else 1 - x.val / (2 + Real.log (1 + 1 / x.val))
 
 /-- Definitional unfolding of `Metric.nonOptLogPayoff`. -/
 theorem nonOptLogPayoff_def (x : Icc (0 : ℝ) 1) :
     nonOptLogPayoff x =
-      if x.1 = 0 then 1 else 1 - x.1 / (2 + Real.log (1 + 1 / x.1)) :=
+      if x.val = 0 then 1 else 1 - x.val / (2 + Real.log (1 + 1 / x.val)) :=
   rfl
 
 private noncomputable def nonOptLogAux (t : ℝ) : ℝ :=
   if t ≤ 0 then 0 else t / (2 + Real.log (1 + 1 / t))
 
 private lemma nonOptLogPayoff_eq_one_sub_aux (x : Icc (0 : ℝ) 1) :
-    nonOptLogPayoff x = 1 - nonOptLogAux x.1 := by
-  by_cases hx : x.1 = 0
+    nonOptLogPayoff x = 1 - nonOptLogAux x.val := by
+  by_cases hx : x.val = 0
   · simp [nonOptLogPayoff, nonOptLogAux, hx]
-  · have hx_pos : 0 < x.1 := lt_of_le_of_ne x.2.1 (Ne.symm hx)
+  · have hx_pos : 0 < x.val := lt_of_le_of_ne x.property.1 (Ne.symm hx)
     simp [nonOptLogPayoff, nonOptLogAux, hx, hx_pos.not_ge]
 
 private lemma two_lt_two_add_log {t : ℝ} (ht : 0 < t) :
@@ -642,23 +650,24 @@ theorem nonOptLogPayoff_zero :
 theorem nonOptLogPayoff_mem_Icc (x : Icc (0 : ℝ) 1) :
     nonOptLogPayoff x ∈ Icc (0 : ℝ) 1 := by
   rw [nonOptLogPayoff_eq_one_sub_aux]
-  have h1 : 0 ≤ nonOptLogAux x.1 := nonOptLogAux_nonneg x.1
-  have h2 : nonOptLogAux x.1 ≤ x.1 / 2 := nonOptLogAux_le_half_mul x.2.1
-  exact ⟨by linarith [x.2.2], by linarith⟩
+  have h1 : 0 ≤ nonOptLogAux x.val := nonOptLogAux_nonneg x.val
+  have h2 : nonOptLogAux x.val ≤ x.val / 2 := nonOptLogAux_le_half_mul x.property.1
+  exact ⟨by linarith [x.property.2], by linarith⟩
 
 /-- `Metric.nonOptLogPayoff` is $1$-Lipschitz on $[0, 1]$. -/
 theorem abs_nonOptLogPayoff_sub_le (x y : Icc (0 : ℝ) 1) :
     |nonOptLogPayoff x - nonOptLogPayoff y| ≤ dist x y := by
   rw [nonOptLogPayoff_eq_one_sub_aux, nonOptLogPayoff_eq_one_sub_aux, Subtype.dist_eq, Real.dist_eq]
   have hsub :
-      (1 - nonOptLogAux x.1) - (1 - nonOptLogAux y.1) = nonOptLogAux y.1 - nonOptLogAux x.1 := by
+      (1 - nonOptLogAux x.val) - (1 - nonOptLogAux y.val) =
+          nonOptLogAux y.val - nonOptLogAux x.val := by
     ring
   rw [hsub]
-  rcases le_total x.1 y.1 with hxy | hyx
-  · obtain ⟨h0, hle⟩ := nonOptLogAux_mono_and_lip x.2.1 hxy
+  rcases le_total x.val y.val with hxy | hyx
+  · obtain ⟨h0, hle⟩ := nonOptLogAux_mono_and_lip x.property.1 hxy
     rw [abs_of_nonneg h0, abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hxy)]
     exact hle
-  · obtain ⟨h0, hle⟩ := nonOptLogAux_mono_and_lip y.2.1 hyx
+  · obtain ⟨h0, hle⟩ := nonOptLogAux_mono_and_lip y.property.1 hyx
     rw [abs_sub_comm, abs_of_nonneg h0, abs_of_nonneg (sub_nonneg.mpr hyx)]
     exact hle
 
@@ -682,68 +691,68 @@ theorem nearOptDim_nonOptLogPayoff_eq_zero {c ε₀ : ℝ} (hc : 0 < c) (hε₀ 
     refine hasNearOptDimensionBound_of_forall_card_le hd₁_nonneg hC₁_pos hc hε₀ ?_
     intro ε hε0 hε s hs
     have hU : ∀ x ∈ nearOptSet nonOptLogPayoff ⟨0, Set.left_mem_Icc.mpr zero_le_one⟩ (c * ε),
-        x.1 ∈ Icc 0 (K * ε ^ (1 / (1 + (d : ℝ)))) := by
+        x.val ∈ Icc 0 (K * ε ^ (1 / (1 + (d : ℝ)))) := by
       intro x hx
-      refine ⟨x.2.1, ?_⟩
-      rcases eq_or_lt_of_le x.2.1 with hx0 | hx_pos
+      refine ⟨x.property.1, ?_⟩
+      rcases eq_or_lt_of_le x.property.1 with hx0 | hx_pos
       · rw [← hx0]
         exact mul_nonneg hK_pos.le (Real.rpow_nonneg hε0.le _)
-      · have hx_mem : x.1 / (2 + Real.log (1 + 1 / x.1)) ≤ c * ε := by
+      · have hx_mem : x.val / (2 + Real.log (1 + 1 / x.val)) ≤ c * ε := by
           rw [mem_nearOptSet, nonOptLogPayoff_zero] at hx
           simp only [nonOptLogPayoff, hx_pos.ne', ↓reduceIte] at hx
           linarith
-        have hlog_le : 2 + Real.log (1 + 1 / x.1) ≤ M * x.1 ^ (-(d : ℝ)) := by
-          have h1_le : 1 ≤ 1 / x.1 := one_le_one_div hx_pos x.2.2
-          have h1 : 1 + 1 / x.1 ≤ 2 / x.1 := by
-            rw [show (2 : ℝ) / x.1 = 1 / x.1 + 1 / x.1 by ring]
+        have hlog_le : 2 + Real.log (1 + 1 / x.val) ≤ M * x.val ^ (-(d : ℝ)) := by
+          have h1_le : 1 ≤ 1 / x.val := one_le_one_div hx_pos x.property.2
+          have h1 : 1 + 1 / x.val ≤ 2 / x.val := by
+            rw [show (2 : ℝ) / x.val = 1 / x.val + 1 / x.val by ring]
             linarith
-          have hlog1 : Real.log (1 + 1 / x.1) ≤ Real.log (2 / x.1) :=
+          have hlog1 : Real.log (1 + 1 / x.val) ≤ Real.log (2 / x.val) :=
             Real.log_le_log (by positivity) h1
-          have h2div_pos : 0 < 2 / x.1 := by positivity
-          have hpow_log : Real.log (2 / x.1) = (d : ℝ)⁻¹ * Real.log ((2 / x.1) ^ (d : ℝ)) := by
+          have h2div_pos : 0 < 2 / x.val := by positivity
+          have hpow_log : Real.log (2 / x.val) = (d : ℝ)⁻¹ * Real.log ((2 / x.val) ^ (d : ℝ)) := by
             rw [Real.log_rpow h2div_pos, inv_mul_cancel_left₀ hd_pos.ne']
-          have hlog_pow_le : Real.log ((2 / x.1) ^ (d : ℝ)) ≤ (2 / x.1) ^ (d : ℝ) :=
+          have hlog_pow_le : Real.log ((2 / x.val) ^ (d : ℝ)) ≤ (2 / x.val) ^ (d : ℝ) :=
             (Real.log_le_sub_one_of_pos (Real.rpow_pos_of_pos h2div_pos _)).trans (by linarith)
-          have hpow_eq : (2 / x.1) ^ (d : ℝ) = 2 ^ (d : ℝ) * x.1 ^ (-(d : ℝ)) := by
+          have hpow_eq : (2 / x.val) ^ (d : ℝ) = 2 ^ (d : ℝ) * x.val ^ (-(d : ℝ)) := by
             rw [div_eq_mul_inv, Real.mul_rpow zero_le_two (inv_nonneg.mpr hx_pos.le),
               Real.inv_rpow hx_pos.le, Real.rpow_neg hx_pos.le]
           have hlog_bound :
-              Real.log (1 + 1 / x.1) ≤ (2 ^ (d : ℝ) / (d : ℝ)) * x.1 ^ (-(d : ℝ)) := by
+              Real.log (1 + 1 / x.val) ≤ (2 ^ (d : ℝ) / (d : ℝ)) * x.val ^ (-(d : ℝ)) := by
             calc
-              Real.log (1 + 1 / x.1) ≤ Real.log (2 / x.1) := hlog1
-              _ = (d : ℝ)⁻¹ * Real.log ((2 / x.1) ^ (d : ℝ)) := hpow_log
-              _ ≤ (d : ℝ)⁻¹ * (2 / x.1) ^ (d : ℝ) :=
+              Real.log (1 + 1 / x.val) ≤ Real.log (2 / x.val) := hlog1
+              _ = (d : ℝ)⁻¹ * Real.log ((2 / x.val) ^ (d : ℝ)) := hpow_log
+              _ ≤ (d : ℝ)⁻¹ * (2 / x.val) ^ (d : ℝ) :=
                   mul_le_mul_of_nonneg_left hlog_pow_le (inv_nonneg.mpr hd_pos.le)
-              _ = (2 ^ (d : ℝ) / (d : ℝ)) * x.1 ^ (-(d : ℝ)) := by rw [hpow_eq]; ring
-          have hxd_le_one : x.1 ^ (d : ℝ) ≤ 1 := Real.rpow_le_one hx_pos.le x.2.2 hd_pos.le
-          have h1_le_neg : 1 ≤ x.1 ^ (-(d : ℝ)) := by
+              _ = (2 ^ (d : ℝ) / (d : ℝ)) * x.val ^ (-(d : ℝ)) := by rw [hpow_eq]; ring
+          have hxd_le_one : x.val ^ (d : ℝ) ≤ 1 := Real.rpow_le_one hx_pos.le x.property.2 hd_pos.le
+          have h1_le_neg : 1 ≤ x.val ^ (-(d : ℝ)) := by
             rw [Real.rpow_neg hx_pos.le]
             exact (one_le_inv₀ (Real.rpow_pos_of_pos hx_pos _)).mpr hxd_le_one
           calc
-            2 + Real.log (1 + 1 / x.1) ≤ 2 * x.1 ^ (-(d : ℝ)) +
-                (2 ^ (d : ℝ) / (d : ℝ)) * x.1 ^ (-(d : ℝ)) := by linarith
-            _ = M * x.1 ^ (-(d : ℝ)) := by dsimp [M]; ring
-        have hpos_L : 0 < 2 + Real.log (1 + 1 / x.1) := by linarith [two_lt_two_add_log hx_pos]
-        have hx_le : x.1 ≤ c * ε * (M * x.1 ^ (-(d : ℝ))) :=
+            2 + Real.log (1 + 1 / x.val) ≤ 2 * x.val ^ (-(d : ℝ)) +
+                (2 ^ (d : ℝ) / (d : ℝ)) * x.val ^ (-(d : ℝ)) := by linarith
+            _ = M * x.val ^ (-(d : ℝ)) := by dsimp [M]; ring
+        have hpos_L : 0 < 2 + Real.log (1 + 1 / x.val) := by linarith [two_lt_two_add_log hx_pos]
+        have hx_le : x.val ≤ c * ε * (M * x.val ^ (-(d : ℝ))) :=
           ((div_le_iff₀ hpos_L).mp hx_mem).trans
             (mul_le_mul_of_nonneg_left hlog_le (mul_pos hc hε0).le)
-        have hpow_mul : x.1 ^ (1 + (d : ℝ)) ≤ M * c * ε := by
-          have hxd_pos : 0 < x.1 ^ (d : ℝ) := Real.rpow_pos_of_pos hx_pos _
+        have hpow_mul : x.val ^ (1 + (d : ℝ)) ≤ M * c * ε := by
+          have hxd_pos : 0 < x.val ^ (d : ℝ) := Real.rpow_pos_of_pos hx_pos _
           have hmul := mul_le_mul_of_nonneg_right hx_le hxd_pos.le
-          have hleft : x.1 * x.1 ^ (d : ℝ) = x.1 ^ (1 + (d : ℝ)) := by
+          have hleft : x.val * x.val ^ (d : ℝ) = x.val ^ (1 + (d : ℝ)) := by
             rw [Real.rpow_add hx_pos, Real.rpow_one]
-          have hright : c * ε * (M * x.1 ^ (-(d : ℝ))) * x.1 ^ (d : ℝ) = M * c * ε := by
-            have hcancel : x.1 ^ (-(d : ℝ)) * x.1 ^ (d : ℝ) = 1 := by
+          have hright : c * ε * (M * x.val ^ (-(d : ℝ))) * x.val ^ (d : ℝ) = M * c * ε := by
+            have hcancel : x.val ^ (-(d : ℝ)) * x.val ^ (d : ℝ) = 1 := by
               rw [Real.rpow_neg hx_pos.le, inv_mul_cancel₀ hxd_pos.ne']
             calc
-              c * ε * (M * x.1 ^ (-(d : ℝ))) * x.1 ^ (d : ℝ)
-                = M * c * ε * (x.1 ^ (-(d : ℝ)) * x.1 ^ (d : ℝ)) := by ring
+              c * ε * (M * x.val ^ (-(d : ℝ))) * x.val ^ (d : ℝ)
+                = M * c * ε * (x.val ^ (-(d : ℝ)) * x.val ^ (d : ℝ)) := by ring
               _ = M * c * ε := by rw [hcancel, mul_one]
           rwa [hleft, hright] at hmul
         have h1d_pos : 0 < 1 + (d : ℝ) := by linarith
         have hrpow_x := Real.rpow_le_rpow (Real.rpow_nonneg hx_pos.le _) hpow_mul
           (one_div_nonneg.mpr h1d_pos.le)
-        have hleft_id : (x.1 ^ (1 + (d : ℝ))) ^ (1 / (1 + (d : ℝ))) = x.1 := by
+        have hleft_id : (x.val ^ (1 + (d : ℝ))) ^ (1 / (1 + (d : ℝ))) = x.val := by
           rw [← Real.rpow_mul hx_pos.le, mul_one_div_cancel h1d_pos.ne', Real.rpow_one]
         have hright_eq : (M * c * ε) ^ (1 / (1 + (d : ℝ))) = K * ε ^ (1 / (1 + (d : ℝ))) := by
           rw [Real.mul_rpow (mul_pos hM_pos hc).le hε0.le]
@@ -846,12 +855,12 @@ theorem not_exists_hasNearOptDimensionBound_zero_nonOptLogPayoff {c ε₀ : ℝ}
         intro y hy
         rw [mem_semimetricBall, Subtype.dist_eq, Real.dist_eq, abs_lt] at hy
         have hk_le : (k : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast Nat.succ_le_of_lt k.isLt
-        have hy_le_b : y.1 ≤ b := by
-          have hy_lt : y.1 < (pt k).1 + ε := by linarith [hy.2]
+        have hy_le_b : y.val ≤ b := by
+          have hy_lt : y.val < (pt k).val + ε := by linarith [hy.2]
           dsimp only [pt, b] at hy_lt ⊢
           nlinarith
-        have hy_aux : nonOptLogAux y.1 ≤ nonOptLogAux b :=
-          sub_nonneg.mp (nonOptLogAux_mono_and_lip y.2.1 hy_le_b).1
+        have hy_aux : nonOptLogAux y.val ≤ nonOptLogAux b :=
+          sub_nonneg.mp (nonOptLogAux_mono_and_lip y.property.1 hy_le_b).1
         rw [mem_nearOptSet, nonOptLogPayoff_zero, nonOptLogPayoff_eq_one_sub_aux]
         linarith
       exact ⟨hball_sub ((Metric.isSemimetric_dist (Icc (0 : ℝ) 1)).self_mem_semimetricBall hε_pos),
@@ -863,14 +872,14 @@ theorem not_exists_hasNearOptDimensionBound_zero_nonOptLogPayoff {c ε₀ : ℝ}
       rw [Set.disjoint_left]
       intro z hzj hzk
       rw [mem_semimetricBall, Subtype.dist_eq, Real.dist_eq] at hzj hzk
-      have htri : |(pt j).1 - (pt k).1| < 2 * ε := by
+      have htri : |(pt j).val - (pt k).val| < 2 * ε := by
         calc
-          |(pt j).1 - (pt k).1| = |((pt j).1 - z.1) + (z.1 - (pt k).1)| := by ring_nf
-          _ ≤ |(pt j).1 - z.1| + |z.1 - (pt k).1| := abs_add_le _ _
-          _ < ε + ε := by rw [abs_sub_comm z.1 (pt k).1]; linarith
+          |(pt j).val - (pt k).val| = |((pt j).val - z.val) + (z.val - (pt k).val)| := by ring_nf
+          _ ≤ |(pt j).val - z.val| + |z.val - (pt k).val| := abs_add_le _ _
+          _ < ε + ε := by rw [abs_sub_comm z.val (pt k).val]; linarith
           _ = 2 * ε := by ring
-      have hsep : 2 * ε ≤ |(pt j).1 - (pt k).1| := by
-        have hdiff : (pt j).1 - (pt k).1 = 2 * ((j : ℝ) - (k : ℝ)) * ε := by
+      have hsep : 2 * ε ≤ |(pt j).val - (pt k).val| := by
+        have hdiff : (pt j).val - (pt k).val = 2 * ((j : ℝ) - (k : ℝ)) * ε := by
           dsimp only [pt]; ring
         rw [hdiff, abs_mul, abs_mul, abs_of_pos zero_lt_two, abs_of_pos hε_pos]
         have hjk_abs : (1 : ℝ) ≤ |(j : ℝ) - (k : ℝ)| := by

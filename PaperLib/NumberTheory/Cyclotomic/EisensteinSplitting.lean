@@ -1,7 +1,9 @@
 module
 
+public import Mathlib.Data.ZMod.Units
 public import PaperLib.NumberTheory.Cyclotomic.HalfCyclotomic
 
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
@@ -47,6 +49,11 @@ $\Phi_{m,3}^1(X), \Phi_{m,3}^2(X) \in E[X]$ of degree $\varphi(m)/2$ when $3 \mi
   `IsCyclotomicExtension.aeval_pow_eq_zero_of_mem_coprimeModThree_one`,
   `Complex.aeval_pow_eq_zero_of_mem_coprimeModThree_one`,
   `Complex.aeval_inv_eq_zero_of_not_three_dvd`.
+
+## References
+
+* Monu Kadyan, Bikash Bhattacharjya, *HS-integral and Eisenstein integral mixed Cayley graphs
+  over abelian groups*, arXiv:2112.15438 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -169,10 +176,10 @@ theorem image_sub_coprimeModThree_one {m : ℕ} (hm3 : 3 ∣ m) :
 `Nat.coprimeModThree m 2` given by $k \mapsto m - k$ when $3 \mid m$. -/
 def coprimeModThreeNegEquiv {m : ℕ} (hm3 : 3 ∣ m) :
     coprimeModThree m 1 ≃ coprimeModThree m 2 where
-  toFun k := ⟨m - k.1, sub_mem_coprimeModThree_two hm3 k.2⟩
-  invFun k := ⟨m - k.1, sub_mem_coprimeModThree_one hm3 k.2⟩
-  left_inv k := by ext; have hk := (mem_coprimeModThree.mp k.2).2.1; dsimp only; omega
-  right_inv k := by ext; have hk := (mem_coprimeModThree.mp k.2).2.1; dsimp only; omega
+  toFun k := ⟨m - k.val, sub_mem_coprimeModThree_two hm3 k.property⟩
+  invFun k := ⟨m - k.val, sub_mem_coprimeModThree_one hm3 k.property⟩
+  left_inv k := by ext; have hk := (mem_coprimeModThree.mp k.property).2.1; dsimp only; omega
+  right_inv k := by ext; have hk := (mem_coprimeModThree.mp k.property).2.1; dsimp only; omega
 
 /-- Forward evaluation of `Nat.coprimeModThreeNegEquiv`. -/
 @[simp, grind =]
@@ -490,11 +497,11 @@ private lemma irreducible_cyclotomic_of_not_three_dvd_aux {E K : Type*} [Field E
   let E' : IntermediateField ℚ K := IntermediateField.adjoin ℚ {η ^ m}
   have hadj_top := adjoin_pow_three_eq_top hcop hη h3m_pos
   have hcyc_E' : @IsCyclotomicExtension {3} ℚ E' _ _ E'.algebra' :=
-    hω.isCyclotomicExtension_adjoin_singleton (K := ℚ)
+    hω.intermediateField_adjoin_isCyclotomicExtension ℚ
   have : IsCyclotomicExtension {3} ℚ E' := isCyclotomicExtension_rat_congr inferInstance hcyc_E'
   have e : E ≃ₐ[ℚ] E' := IsCyclotomicExtension.algEquiv {3} ℚ E E'
   have hcyc_adj : IsCyclotomicExtension {m} E' (IntermediateField.adjoin E' {η ^ 3}) :=
-    hζ.isCyclotomicExtension_adjoin_singleton
+    hζ.intermediateField_adjoin_isCyclotomicExtension E'
   have : IsCyclotomicExtension {m} E' K :=
     IsCyclotomicExtension.equiv {m} E' (IntermediateField.adjoin E' {η ^ 3})
       ((IntermediateField.equivOfEq hadj_top).trans IntermediateField.topEquiv)
@@ -789,7 +796,7 @@ theorem isCyclotomicExtension_eisensteinSubfield {m : ℕ} (hm0 : 0 < m) (hm3 : 
     IsCyclotomicExtension {3} ℚ (eisensteinSubfield m K ζ) := by
   rw [eisensteinSubfield_def]
   exact isCyclotomicExtension_rat_congr inferInstance
-    (isPrimitiveRoot_pow_div_three hm0 hm3 hζ).isCyclotomicExtension_adjoin_singleton
+    ((isPrimitiveRoot_pow_div_three hm0 hm3 hζ).intermediateField_adjoin_isCyclotomicExtension ℚ)
 
 /-- When $m > 0$ and $3 \mid m$, `[L : ℚ] = 2` for $L = \mathrm{eisensteinSubfield}\,m\,K\,\zeta$.
 -/
@@ -863,7 +870,7 @@ theorem coe_eisensteinSubfieldGalEquiv_apply {m : ℕ} [NeZero m] (hm3 : 3 ∣ m
     (hζ : IsPrimitiveRoot ζ m) (τ : Gal(K/eisensteinSubfield m K ζ)) :
     (eisensteinSubfieldGalEquiv hm3 hζ τ : (ZMod m)ˣ) =
       autEquivPow K (Polynomial.cyclotomic.irreducible_rat (NeZero.pos m))
-        ((eisensteinSubfield m K ζ).fixingSubgroupEquiv.symm τ).1 := rfl
+        ((eisensteinSubfield m K ζ).fixingSubgroupEquiv.symm τ).val := rfl
 
 end EisensteinSubfield
 
@@ -1131,7 +1138,7 @@ private lemma exists_algEquiv_eisensteinSubfield_aux {E K K₀ : Type*} [Field E
     ∃ (φ : eisensteinSubfield m K₀ (IsCyclotomicExtension.zeta m ℚ K₀) ≃ₐ[ℚ] E)
       (ψ : K₀ →ₐ[ℚ] K), ψ (IsCyclotomicExtension.zeta m ℚ K₀) = ζ ∧
       ∀ x : eisensteinSubfield m K₀ (IsCyclotomicExtension.zeta m ℚ K₀),
-        algebraMap E K (φ x) = ψ x.1 := by
+        algebraMap E K (φ x) = ψ x.val := by
   have hm0 : 0 < m := NeZero.pos m
   let ζ₀ := IsCyclotomicExtension.zeta m ℚ K₀
   have hζ₀ : IsPrimitiveRoot ζ₀ m := IsCyclotomicExtension.zeta_spec m ℚ K₀
@@ -1284,7 +1291,7 @@ private lemma isCyclotomicExtension_complex_exp_three :
       (IntermediateField.adjoin ℚ {Complex.exp (2 * Real.pi * Complex.I / 3)}) := by
   have hω : IsPrimitiveRoot (Complex.exp (2 * Real.pi * Complex.I / 3)) 3 := by
     simpa using Complex.isPrimitiveRoot_exp 3 (by decide)
-  exact hω.isCyclotomicExtension_adjoin_singleton
+  exact hω.intermediateField_adjoin_isCyclotomicExtension ℚ
 
 /-- Over $E = \mathbb{Q}(e^{2\pi i/3}) \subseteq \mathbb{C}$, if $m > 0$ with $3 \mid m$,
 $\zeta \in \mathbb{C}$ is a primitive $m$-th root of unity, and $P \in E[X]$ satisfies

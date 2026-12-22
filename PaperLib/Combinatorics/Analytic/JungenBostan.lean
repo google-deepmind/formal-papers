@@ -64,6 +64,11 @@ algebraic over the polynomial ring, under standard Lean axioms.
 * `PowerSeries.not_isAlgebraic_harmonicSeries`,
   `PowerSeries.not_isAlgebraic_harmonicSeries_complex`,
   `PowerSeries.isAlgebraic_mk_one`: non-vacuity and sharpness (`m = 0`) witnesses.
+
+## References
+
+* Miklós Bóna, *Long increasing subsequences and non-algebraicity*, arXiv:2310.13649 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,7 +157,7 @@ theorem isAlgebraic_iff_exists_poly_sum_eq_zero {k K : Type*} [CommRing k] [Comm
       · intro j _ hj
         rw [ite_eq_right_iff]
         intro hjd
-        exact absurd (Fin.ext hjd) hj
+        exact absurd (Fin.ext hjd.symm) hj
       · intro hmem
         exact absurd (Finset.mem_univ _) hmem
     · simp only [map_sum, Polynomial.aeval_monomial]

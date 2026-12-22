@@ -23,6 +23,11 @@ eigenspace direct-sum decomposition theorems for singular cut-cell block-matrix 
   distinct eigenvalues, `S.unboundedSubspace α r` decomposes as the internal direct sum of the `m`
   one-dimensional eigenspaces corresponding to the unbounded branches `μ_k(α)` eventually as
   `α → 0⁺`.
+
+## References
+
+* Justo E. Karell, *Spectral Analysis and Redistribution Thresholds for Cut-Cell Finite-Volume
+  Methods*, arXiv:2607.28808 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -396,7 +401,7 @@ theorem directSum_isInternal_unboundedSubspace_eventually (hS : S.IsAsymptoticCu
     obtain ⟨f, hf_mem, rfl⟩ := hx_sup
     let g : Fin m → U := fun k ↦ ⟨f k, heig_le_U k (hf_mem k)⟩
     refine ⟨Finsupp.equivFunOnFinite.symm g, fun k ↦ hf_mem k, Subtype.ext ?_⟩
-    have hR : (⟨f.sum fun _i xi ↦ xi, hx⟩ : U).1 = ∑ i : Fin m, f i :=
+    have hR : (⟨f.sum fun _i xi ↦ xi, hx⟩ : U).val = ∑ i : Fin m, f i :=
       Finsupp.sum_fintype f (fun _ xi ↦ xi) (fun _ ↦ rfl)
     rw [hR, Finsupp.sum_fintype (Finsupp.equivFunOnFinite.symm g) (fun _ xi ↦ xi) (fun _ ↦ rfl),
       Submodule.coe_sum]

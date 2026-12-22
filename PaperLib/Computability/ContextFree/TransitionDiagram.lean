@@ -77,6 +77,9 @@ finite vertex sets, proved unconditionally under standard Lean axioms (`propext`
 * [D. Kozen, *A Completeness Theorem for Kleene Algebras and the Algebra of Regular
   Events*][kozen1994] (1994), *Information and Computation* **110**(2), 366--390, Sections 1--3,
   doi:10.1006/inco.1994.1037.
+* Krasimir Yordzhev, *On A. V. Anisimov's problem for finding a polynomial algorithm checking
+  inclusion of context-free languages in group languages*, arXiv:2602.18305 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -480,12 +483,12 @@ theorem finite_kleeneWalks {m : ℕ} (Hom : Fin m → Fin m → Type*)
     · have h₁ := (ih i ⟨k, hk⟩).to_subtype
       have h₂ := (ih ⟨k, hk⟩ j).to_subtype
       have himg : ((fun x : kleeneWalks Hom k i ⟨k, hk⟩ × kleeneWalks Hom k ⟨k, hk⟩ j ↦
-          x.1.1.comp x.2.1) '' Set.univ).Finite :=
+          x.1.val.comp x.2.val) '' Set.univ).Finite :=
         Set.finite_univ.image _
       have hEq : kleeneWalks Hom (k + 1) i j =
           kleeneWalks Hom k i j ∪
             (fun x : kleeneWalks Hom k i ⟨k, hk⟩ × kleeneWalks Hom k ⟨k, hk⟩ j ↦
-              x.1.1.comp x.2.1) '' Set.univ := by
+              x.1.val.comp x.2.val) '' Set.univ := by
         ext p
         rw [mem_kleeneWalks_succ_of_lt Hom hk i j p, Set.mem_union, Set.mem_image]
         constructor

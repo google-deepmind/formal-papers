@@ -48,6 +48,11 @@ intrinsic orbit-space open-embedding formulation:
   `Manifold.isOpenMap_sweptExpSliceMap_of_forall_isLocalDiffeomorphAt`,
   `Manifold.exists_riemannian_slice_ball`.
 - `Manifold.exists_isOpenEmbedding_orbitRelQuotient_orbitNormalSpace`.
+
+## References
+
+* Anton Ayzenberg, Dmitry Gugnin, *On actions of tori and quaternionic tori on products of
+  spheres*, arXiv:2309.05611 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -265,7 +270,7 @@ theorem isLocalDiffeomorphAt_transverseExpSliceMap_zero [IX.Boundaryless] [T2Spa
         (TauCeti.Lie.lieSubalgebraOfSubgroup (I := IG) (MulAction.stabilizer G x)).toSubmodule := by
       rw [LieSubalgebra.mem_toSubmodule, hstab_lie, LieSubalgebra.mem_comap]
       exact hiso
-    exact Subtype.ext (Submodule.disjoint_def.mp h𝔪.disjoint _ hmem_h q.2)
+    exact Subtype.ext (Submodule.disjoint_def.mp h𝔪.disjoint _ hmem_h q.property)
   have hα_range : LinearMap.range α = orbitTangentSubspace IG IX G x := by
     apply le_antisymm
     · rintro _ ⟨q, rfl⟩
@@ -371,11 +376,11 @@ theorem isOpenMap_sweptExpSliceMap_of_forall_isLocalDiffeomorphAt (x : X)
   rintro _ ⟨⟨g, v⟩, hgvO, rfl⟩
   obtain ⟨U_G, U_B, hUG_open, hUB_open, hgUG, hvUB, hprod_sub⟩ := isOpen_prod_iff.mp hO g v hgvO
   let U_W : Set W := Subtype.val '' U_B
-  have hUW_open : IsOpen U_W := Metric.isOpen_ball.isOpenMap_subtype_val U_B hUB_open
+  have hUW_open : IsOpen U_W := Metric.isOpen_ball.isOpenMap_subtypeVal U_B hUB_open
   have hvUW : (v : W) ∈ U_W := ⟨v, hvUB, rfl⟩
   have hloc_gv : IsLocalDiffeomorphAt (𝓘(ℝ, 𝔪).prod 𝓘(ℝ, W)) IX ∞
       ((Diffeomorph.smul IG IX ∞ g) ∘ transverseExpSliceMap IG IX G x 𝔪) (0, (v : W)) :=
-    (hloc (v : W) v.2).comp (hg := (Diffeomorph.smul IG IX ∞ g).isLocalDiffeomorph _)
+    (hloc (v : W) v.property).comp (hg := (Diffeomorph.smul IG IX ∞ g).isLocalDiffeomorph _)
   let θ := hloc_gv.localInverse.symm
   have hθ_mem : ((0 : 𝔪), (v : W)) ∈ θ.source := by
     simpa [θ] using hloc_gv.localInverse_mem_target
@@ -550,17 +555,17 @@ theorem exists_riemannian_slice_ball [CompactSpace G]
   have hslice_cont : Continuous (fun v : Metric.ball (0 : W) ε ↦
       riemannianExp IX X x ((v : W) : TangentSpace IX x)) := by
     refine (continuousOn_riemannianExp (I := IX) x).comp_continuous
-      (W.subtypeL.continuous.comp continuous_subtype_val) fun v ↦ ?_
+      (W.subtypeL.continuous.comp continuous_subtypeVal) fun v ↦ ?_
     apply hnorm_ε.subset_expDomain
     rw [Metric.mem_ball, dist_zero_right, Submodule.norm_coe]
-    exact mem_ball_zero_iff.mp v.2
+    exact mem_ball_zero_iff.mp v.property
   refine ⟨ε, hε, hnorm_ε, hopen_swept, hslice_cont, fun g v w ↦ ⟨fun h_eq ↦ ?_, ?_⟩⟩
   · have hg_NH : g ∈ N_H := by
       by_contra hgK
       have hvw_V0 : ((v : W), (w : W)) ∈ V_0 := by
         apply hball_δK
         rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
-        exact ⟨Metric.ball_subset_ball hε_δK v.2, Metric.ball_subset_ball hε_δK w.2⟩
+        exact ⟨Metric.ball_subset_ball hε_δK v.property, Metric.ball_subset_ball hε_δK w.property⟩
       have hmem_O := hUK_V0_sub (Set.mk_mem_prod (hK_sub_UK hgK) hvw_V0)
       exact hmem_O.2 h_eq
     rw [mem_iUnion₂] at hg_NH
@@ -575,7 +580,7 @@ theorem exists_riemannian_slice_ball [CompactSpace G]
         hf_prod.localInverse_right_inv hk_V.1
     have hz₁_H : lieExp (I := IG) (z.1 : LeftInvariantDerivation IG G) ∈ H :=
       TauCeti.Lie.lieExp_mem_of_mem_lieSubalgebraOfSubgroup hH_closed
-        ((LieSubalgebra.mem_toSubmodule _).mp z.1.2)
+        ((LieSubalgebra.mem_toSubmodule _).mp z.1.property)
     let h₁ : G := h₀ * lieExp (I := IG) (z.1 : LeftInvariantDerivation IG G)
     have hh₁ : h₁ ∈ H := H.mul_mem hh₀ hz₁_H
     have hg_decomp : h₀ * k = h₁ * lieExp (I := IG) (z.2 : LeftInvariantDerivation IG G) := by
@@ -593,10 +598,10 @@ theorem exists_riemannian_slice_ball [CompactSpace G]
       rw [← hinv_smul, ← h_eq, hg_decomp, mul_smul, inv_smul_smul]
     have hz₂_ball : z.2 ∈ Metric.ball (0 : 𝔪) δ_Ψ :=
       Metric.ball_subset_ball (min_le_right ε₀ δ_Ψ) hk_V.2
-    have hv_ball : (v : W) ∈ Metric.ball (0 : W) δ_Ψ := Metric.ball_subset_ball hε_δΨ v.2
+    have hv_ball : (v : W) ∈ Metric.ball (0 : W) δ_Ψ := Metric.ball_subset_ball hε_δΨ v.property
     have hw'_ball : w' ∈ Metric.ball (0 : W) δ_Ψ := by
       rw [mem_ball_zero_iff, norm_orthogonalSubrepresentation_apply]
-      exact mem_ball_zero_iff.mp (Metric.ball_subset_ball hε_δΨ w.2)
+      exact mem_ball_zero_iff.mp (Metric.ball_subset_ball hε_δΨ w.property)
     have hpair_eq := hΨ_inj ⟨hz₂_ball, hv_ball⟩ ⟨Metric.mem_ball_self hδ_Ψ, hw'_ball⟩ hΨ_eq
     have hz₂_zero : z.2 = 0 := congrArg Prod.fst hpair_eq
     have hg_eq_h₁ : h₀ * k = h₁ := by
@@ -655,11 +660,11 @@ theorem exists_isOpenEmbedding_orbitRelQuotient_orbitNormalSpace (x : X) :
   let actB : MulAction H B :=
     { smul h u := ⟨ρ_W h u, by
         rw [mem_ball_zero_iff]
-        exact (norm_orthogonalSubrepresentation_apply IG IX G x hinv h u.1).trans_lt
-          (mem_ball_zero_iff.mp u.2)⟩
-      one_smul u := Subtype.ext <| by change ρ_W 1 u.1 = u.1; rw [map_one, one_apply_eq_self]
+        exact (norm_orthogonalSubrepresentation_apply IG IX G x hinv h u.val).trans_lt
+          (mem_ball_zero_iff.mp u.property)⟩
+      one_smul u := Subtype.ext <| by change ρ_W 1 u.val = u.val; rw [map_one, one_apply_eq_self]
       mul_smul h₁ h₂ u := Subtype.ext <| by
-        change ρ_W (h₁ * h₂) u.1 = ρ_W h₁ (ρ_W h₂ u.1)
+        change ρ_W (h₁ * h₂) u.val = ρ_W h₁ (ρ_W h₂ u.val)
         rw [map_mul, mul_apply_eq_comp] }
   let e_orth : OrbitNormalSpace IG IX G x ≃ₜ W :=
     (orthogonalEquivOrbitNormalSpace IG IX G x).symm.toHomeomorph
@@ -689,8 +694,8 @@ theorem exists_isOpenEmbedding_orbitRelQuotient_orbitNormalSpace (x : X) :
       dsimp only [Function.comp_apply]
       apply Quotient.sound
       refine ⟨(h : G), ?_⟩
-      have hh' : ρ_W h v₂.1 = v₁.1 := congrArg Subtype.val hh
-      exact (htube_iff (h : G) v₂ v₁).mpr ⟨h.2, hh'⟩
+      have hh' : ρ_W h v₂.val = v₁.val := congrArg Subtype.val hh
+      exact (htube_iff (h : G) v₂ v₁).mpr ⟨h.property, hh'⟩
   have hι_cont : Continuous ι :=
     continuous_quot_lift _ (continuous_quotient_mk'.comp hslice_cont)
   have hι_inj : Injective ι := by

@@ -42,6 +42,12 @@ criteria applied to `ℚ`, `Rat.PruferGroup p`, and `ZMod (p ^ k)`.
   `AddCommGroup.isDirectlyIndecomposable_of_pSocle_eq_zmultiples`: direct indecomposability,
   product and `ℤ`-module characterizations, and essential/socle criteria (`ℚ`,
   `Rat.PruferGroup p`, `ZMod (p ^ k)`).
+
+## References
+
+* Sabri Najafi, Shaban Ghalandarzadeh, Arezou Ranjbar Nejad Esfahani, Fateme Olia,
+  *$\phi$-$\delta$-$S$-primary submodule*, arXiv:2307.16175 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -106,7 +112,7 @@ theorem isCoHopfian_iff_subgroup :
     MonoidHom.range_eq_top.mp (hs f.range ⟨MulEquiv.ofBijective f.rangeRestrict
       ⟨fun _ _ hxy ↦ hf (congrArg Subtype.val hxy), f.rangeRestrict_surjective⟩⟩)⟩
   obtain ⟨y, hy⟩ := hG (K.subtype.comp e.toMonoidHom) (K.subtype_injective.comp e.injective) x
-  exact hy ▸ (e y).2
+  exact hy ▸ (e y).property
 end CongruenceAndCharacterizations
 /-- Every finite group is co-Hopfian. -/
 @[to_additive /-- Every finite additive group is co-Hopfian. -/]
@@ -290,7 +296,7 @@ def pruferToPrimaryComponent {p : ℕ} (hp : p.Prime) :
     fun _ hx ↦ (QuotientAddGroup.eq_zero_iff _).mpr (mem_intSubgroupInInvPrimes.mp hx)).codRestrict
     (AddCommGroup.primaryComponent (ℚ ⧸ AddSubgroup.zmultiples (1 : ℚ)) p) fun z ↦ by
       obtain ⟨x, rfl⟩ := pruferQuotientMk_surjective p z
-      obtain ⟨a, k, hx⟩ := (mem_addSubgroupInvPrime_iff_exists_div_pow hp).mp x.2
+      obtain ⟨a, k, hx⟩ := (mem_addSubgroupInvPrime_iff_exists_div_pow hp).mp x.property
       refine ⟨k, ?_⟩
       change (p ^ k) • (QuotientAddGroup.mk (s := AddSubgroup.zmultiples (1 : ℚ)) (x : ℚ)) = 0
       rw [← QuotientAddGroup.mk_nsmul, QuotientAddGroup.eq_zero_iff, AddSubgroup.mem_zmultiples_iff]
@@ -442,7 +448,7 @@ instance instInfinite (p : ℕ) [Fact p.Prime] : Infinite (PruferGroup p) :=
 end PruferGroup
 private lemma exists_nsmul_pruferGen_of_pow_nsmul_eq_zero {p : ℕ} (hp : p.Prime) {k : ℕ}
     {x : PruferGroup p} (hx : (p ^ k) • x = 0) :
-    ∃ r : Fin (p ^ k), x = r.1 • pruferGen p k := by
+    ∃ r : Fin (p ^ k), x = r.val • pruferGen p k := by
   obtain ⟨⟨q, hq⟩, rfl⟩ := pruferQuotientMk_surjective p x
   rw [← map_nsmul, pruferQuotientMk_eq_zero_iff, mem_intSubgroupInInvPrimes,
     AddSubgroup.mem_zmultiples_iff] at hx
@@ -474,7 +480,7 @@ theorem PruferGroup.eq_top_or_finite_addSubgroup {p : ℕ} (hp : p.Prime)
   · left; rw [AddSubgroup.eq_top_iff']; intro x
     obtain ⟨k, hk⟩ := PruferGroup.exists_pow_smul_eq_zero hp x
     obtain ⟨r, rfl⟩ := exists_nsmul_pruferGen_of_pow_nsmul_eq_zero hp hk
-    exact H.nsmul_mem (h_all k) r.1
+    exact H.nsmul_mem (h_all k) r.val
   · right; push Not at h_all; obtain ⟨K, hK⟩ := h_all
     have hbound : ∀ x : H, (p ^ K) • (x : PruferGroup p) = 0 := by
       rintro ⟨x, hxH⟩; obtain ⟨r, hr⟩ := PruferGroup.exists_pow_smul_eq_zero hp x
@@ -508,7 +514,7 @@ theorem PruferGroup.eq_top_or_finite_addSubgroup {p : ℕ} (hp : p.Prime)
     refine Finite.of_injective f fun x y hxy ↦ Subtype.ext ?_
     have hx := Classical.choose_spec (exists_nsmul_pruferGen_of_pow_nsmul_eq_zero hp (hbound x))
     have hy := Classical.choose_spec (exists_nsmul_pruferGen_of_pow_nsmul_eq_zero hp (hbound y))
-    exact hx.trans ((congrArg (fun r : Fin (p ^ K) ↦ r.1 • pruferGen p K) hxy).trans hy.symm)
+    exact hx.trans ((congrArg (fun r : Fin (p ^ K) ↦ r.val • pruferGen p K) hxy).trans hy.symm)
 namespace PruferGroup
 /-- For prime $p$, the Prüfer $p^\infty$-group $\mathbb{Z}(p^\infty)$ is co-Hopfian. -/
 theorem isCoHopfian {p : ℕ} (hp : p.Prime) : AddGroup.IsCoHopfian (PruferGroup p) := by
@@ -564,7 +570,7 @@ private noncomputable def finsuppUnitAddEquiv (A : Type*) [AddCommGroup A] : (Un
   invFun a := Finsupp.single () a
   left_inv f := Finsupp.ext fun _ ↦ by simp
   right_inv a := by simp
-  map_add' f g := Finsupp.add_apply f g ()
+  map_add' f g := add_apply f g ()
 
 private noncomputable def finsuppNatAddEquivProd (A : Type*) [AddCommGroup A] :
     (ℕ →₀ A) ≃+ (ℕ →₀ A) × A :=
@@ -688,14 +694,15 @@ private noncomputable def Subgroup.prodMulEquivOfCommute {G : Type*} [Group G] {
     (hcomm : ∀ h ∈ H, ∀ k ∈ K, Commute h k) (hinf : H ⊓ K = ⊥) (hsup : H ⊔ K = ⊤) :
     H × K ≃* G :=
   let φ : H × K →* G :=
-    { toFun := fun p ↦ p.1.1 * p.2.1
+    { toFun := fun p ↦ p.1.val * p.2.val
       map_one' := mul_one 1
       map_mul' := fun p q ↦ by
         dsimp only [Prod.fst_mul, Prod.snd_mul, Subgroup.coe_mul]
-        calc (p.1.1 * q.1.1) * (p.2.1 * q.2.1)
-            = p.1.1 * (q.1.1 * p.2.1) * q.2.1 := by simp only [mul_assoc]
-          _ = p.1.1 * (p.2.1 * q.1.1) * q.2.1 := by rw [(hcomm q.1.1 q.1.2 p.2.1 p.2.2).eq]
-          _ = (p.1.1 * p.2.1) * (q.1.1 * q.2.1) := by simp only [mul_assoc] }
+        calc (p.1.val * q.1.val) * (p.2.val * q.2.val)
+            = p.1.val * (q.1.val * p.2.val) * q.2.val := by simp only [mul_assoc]
+          _ = p.1.val * (p.2.val * q.1.val) * q.2.val := by
+              rw [(hcomm q.1.val q.1.property p.2.val p.2.property).eq]
+          _ = (p.1.val * p.2.val) * (q.1.val * q.2.val) := by simp only [mul_assoc] }
   MulEquiv.ofBijective φ
     ⟨(injective_iff_map_eq_one φ).mpr fun ⟨⟨h, hh⟩, ⟨k, hk⟩⟩ heq ↦ by
       change h * k = 1 at heq
@@ -889,7 +896,7 @@ theorem Rat.PruferGroup.pSocle_eq_zmultiples {p : ℕ} (hp : p.Prime) :
   refine le_antisymm (fun x hx ↦ ?_) ?_
   · have hx1 : (p ^ 1) • x = 0 := by simpa [AddCommGroup.mem_pSocle_iff] using hx
     obtain ⟨r, rfl⟩ := Rat.exists_nsmul_pruferGen_of_pow_nsmul_eq_zero hp hx1
-    exact AddSubgroup.mem_zmultiples_iff.mpr ⟨r.1, natCast_zsmul _ _⟩
+    exact AddSubgroup.mem_zmultiples_iff.mpr ⟨r.val, natCast_zsmul _ _⟩
   · rw [AddSubgroup.zmultiples_le, AddCommGroup.mem_pSocle_iff]
     simpa using Rat.pow_nsmul_pruferGen p 1
 

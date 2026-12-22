@@ -60,6 +60,12 @@ spaces, and finite-dimensional Euclidean spaces:
   `Optimization.summable_sub_and_tendsto_of_subspaceMM_kl`.
 - `Optimization.exists_subspaceMM_anisotropic_convergence_witness`,
   `Optimization.exists_subspaceMM_not_tendsto_without_grad_in_range`.
+
+## References
+
+* Alessandro Benfenati, Emilie Chouzenoux, Giorgia Franchini, Salla Latva-Aijo, Dominik
+  Narnhofer, et al., *Majorization-Minimization for sparse SVMs*, arXiv:2308.16858 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

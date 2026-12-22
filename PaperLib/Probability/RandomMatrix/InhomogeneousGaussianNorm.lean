@@ -43,6 +43,9 @@ matrix symmetry `B.IsSymm`.
 * A. S. Bandeira and R. van Handel, *Sharp nonasymptotic bounds on the norm of random matrices
   with independent entries*, *Ann. Probab.* **44**(4) (2016), 2479--2506, Theorem 1.1 and
   Corollary 3.9.
+* Walid Hachem, *The SK model with a sparse variance profile: free energy and AMP-based
+  magnetization estimation at high temperature*, arXiv:2604.25535 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -869,9 +872,10 @@ theorem bandeira_vanHandel_opNorm_tail_of_strictUpper {ι : Type*} [Fintype ι] 
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {B : Matrix ι ι ℝ} (hB_symm : B.IsSymm) (hB_diag : ∀ i, B i i = 0)
     {W : Ω → Matrix ι ι ℝ} (hW_symm : ∀ ω, (W ω).IsSymm) (hW_diag : ∀ ω i, W ω i i = 0)
-    (hindep : iIndepFun (fun (p : {p : ι × ι // p.1 < p.2}) ω ↦ W ω p.1.1 p.1.2) P)
+    (hindep : iIndepFun (fun (p : {p : ι × ι // p.1 < p.2}) ω ↦ W ω p.val.1 p.val.2) P)
     (hlaw : ∀ p : {p : ι × ι // p.1 < p.2},
-      HasLaw (fun ω ↦ W ω p.1.1 p.1.2) (gaussianReal 0 ⟨(B p.1.1 p.1.2) ^ 2, sq_nonneg _⟩) P)
+      HasLaw (fun ω ↦ W ω p.val.1 p.val.2)
+          (gaussianReal 0 ⟨(B p.val.1 p.val.2) ^ 2, sq_nonneg _⟩) P)
     {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε ≤ 1 / 2) {T : ℝ}
     (hT : (1 + ε) * (2 * inhomogeneousRowStd B +
         (6 / Real.sqrt (Real.log (1 + ε))) * inhomogeneousMaxEntry B *
@@ -888,7 +892,7 @@ theorem bandeira_vanHandel_opNorm_tail_of_strictUpper {ι : Type*} [Fintype ι] 
 section SymmetrySharpness
 
 private def firstColAmplitude (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
-  Matrix.of fun _ j ↦ if j.1 = 0 then 1 else 0
+  Matrix.of fun _ j ↦ if j.val = 0 then 1 else 0
 
 private lemma inhomogeneousRowStd_firstColAmplitude {n : ℕ} (hn : 1 ≤ n) :
     inhomogeneousRowStd (firstColAmplitude n) = 1 := by
@@ -897,7 +901,7 @@ private lemma inhomogeneousRowStd_firstColAmplitude {n : ℕ} (hn : 1 ≤ n) :
     rw [Finset.sum_eq_single j₀]
     · simp [firstColAmplitude, j₀]
     · intro j _ hj
-      have hj0 : j.1 ≠ 0 := fun h ↦ hj (Fin.ext h)
+      have hj0 : j.val ≠ 0 := fun h ↦ hj (Fin.ext h)
       simp [firstColAmplitude, hj0]
     · intro hmem; exact False.elim (hmem (Finset.mem_univ j₀))
   refine le_antisymm ?_ ?_
@@ -912,7 +916,7 @@ private lemma inhomogeneousMaxEntry_firstColAmplitude {n : ℕ} (hn : 1 ≤ n) :
   let j₀ : Fin n := ⟨0, hn⟩
   refine le_antisymm ?_ ?_
   · refine inhomogeneousMaxEntry_le zero_le_one fun i j ↦ ?_
-    by_cases hj : j.1 = 0 <;> simp [firstColAmplitude, hj]
+    by_cases hj : j.val = 0 <;> simp [firstColAmplitude, hj]
   · have h1 := abs_apply_le_inhomogeneousMaxEntry (firstColAmplitude n) j₀ j₀
     have hval : |firstColAmplitude n j₀ j₀| = 1 := by simp [firstColAmplitude, j₀]
     rwa [hval] at h1

@@ -52,6 +52,12 @@ al.), together with $k$-optimality with respect to this bound:
   `InformationTheory.isCadambeMazumdarOptimal_of_le`,
   `InformationTheory.isCadambeMazumdarOptimal_repetitionCode_fin_three`: C-M $k$-optimal
   $(r, \delta)$-LRCs, minimum-attainment equivalence, and concrete witness.
+
+## References
+
+* Yuan Gao, Weijun Fang, Jingke Xu, Dong Wang, Sihuang Hu, *Optimal $(2,\delta)$ Locally
+  Repairable Codes via Punctured Simplex Codes*, arXiv:2307.04323 (2023) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -242,9 +248,10 @@ theorem finrank_puncture_le_of_subset {ι : Type*} [Finite ι] {C : LinearCode F
   have hS_dim : Module.finrank F (puncture C (S : Set ι)) ≤ S.card - (δ - 1) := by omega
   have hS_le_W : S.card ≤ W.card := Finset.card_le_card hSW
   let π : puncture C (W : Set ι) →ₗ[F] puncture C (S : Set ι) :=
-    { toFun := fun y ↦ ⟨fun s ↦ y.1 ⟨s.1, Finset.mem_coe.mpr (hSW (Finset.mem_coe.mp s.2))⟩, by
-        obtain ⟨x, hxC, hxy⟩ := mem_puncture.mp y.2
-        exact mem_puncture.mpr ⟨x, hxC, fun s ↦ hxy ⟨s.1, _⟩⟩⟩
+    { toFun := fun y ↦
+        ⟨fun s ↦ y.val ⟨s.val, Finset.mem_coe.mpr (hSW (Finset.mem_coe.mp s.property))⟩, by
+          obtain ⟨x, hxC, hxy⟩ := mem_puncture.mp y.property
+          exact mem_puncture.mpr ⟨x, hxC, fun s ↦ hxy ⟨s.val, _⟩⟩⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hrn := π.finrank_range_add_finrank_ker
@@ -253,7 +260,8 @@ theorem finrank_puncture_le_of_subset {ι : Type*} [Finite ι] {C : LinearCode F
   let T : Finset ι := W \ S
   let ρ : LinearMap.ker π →ₗ[F] (↥(T : Set ι) → F) :=
     { toFun := fun y t ↦
-        y.1.1 ⟨t.1, Finset.mem_coe.mpr (Finset.sdiff_subset (Finset.mem_coe.mp t.2))⟩
+        y.val.val ⟨t.val,
+          Finset.mem_coe.mpr (Finset.sdiff_subset (Finset.mem_coe.mp t.property))⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hρ_inj : Function.Injective ρ := by
@@ -263,13 +271,13 @@ theorem finrank_puncture_le_of_subset {ι : Type*} [Finite ι] {C : LinearCode F
     apply Subtype.ext
     apply Subtype.ext
     ext w
-    by_cases hwS : w.1 ∈ S
-    · have hp : (π y).1 ⟨w.1, Finset.mem_coe.mpr hwS⟩ = 0 := by
-        rw [LinearMap.mem_ker.mp y.2]
+    by_cases hwS : w.val ∈ S
+    · have hp : (π y).val ⟨w.val, Finset.mem_coe.mpr hwS⟩ = 0 := by
+        rw [LinearMap.mem_ker.mp y.property]
         rfl
       exact hp
-    · have hwT : w.1 ∈ T := Finset.mem_sdiff.mpr ⟨Finset.mem_coe.mp w.2, hwS⟩
-      exact congrFun (LinearMap.mem_ker.mp hy) ⟨w.1, Finset.mem_coe.mpr hwT⟩
+    · have hwT : w.val ∈ T := Finset.mem_sdiff.mpr ⟨Finset.mem_coe.mp w.property, hwS⟩
+      exact congrFun (LinearMap.mem_ker.mp hy) ⟨w.val, Finset.mem_coe.mpr hwT⟩
   have hker_le : Module.finrank F (LinearMap.ker π) ≤ W.card - S.card := by
     have hT_card : Fintype.card ↑(T : Set ι) = T.card := by simp
     have h1 := LinearMap.finrank_le_finrank_of_injective hρ_inj
@@ -287,11 +295,11 @@ private lemma hasSupportLocality_shorten_compl {ι : Type*} [Finite ι]
   intro j hj
   obtain ⟨z, hz_sh, hzj⟩ := mem_subcodeSupport.mp hj
   obtain ⟨x, hxC, hxW, hxz⟩ := mem_shorten.mp hz_sh
-  have hj_supp : j.1 ∈ subcodeSupport C :=
+  have hj_supp : j.val ∈ subcodeSupport C :=
     mem_subcodeSupport.mpr ⟨x, hxC, fun h0 ↦ hzj ((hxz j).symm.trans h0)⟩
-  obtain ⟨S, hjS, hScard, hdist⟩ := (hasCoordLocality_iff (C := C) (i := j.1) (r := r)
-    (δ := δ)).mp (hloc j.1 hj_supp)
-  let S' : Finset ↥Wᶜ := Finset.univ.filter fun u : ↥Wᶜ ↦ u.1 ∈ S
+  obtain ⟨S, hjS, hScard, hdist⟩ := (hasCoordLocality_iff (C := C) (i := j.val) (r := r)
+    (δ := δ)).mp (hloc j.val hj_supp)
+  let S' : Finset ↥Wᶜ := Finset.univ.filter fun u : ↥Wᶜ ↦ u.val ∈ S
   have hjS' : j ∈ S' := Finset.mem_filter.mpr ⟨Finset.mem_univ j, hjS⟩
   have hS'card : S'.card ≤ r + δ - 1 := by
     refine le_trans ?_ hScard
@@ -299,7 +307,7 @@ private lemma hasSupportLocality_shorten_compl {ι : Type*} [Finite ι]
       (fun u hu ↦ (Finset.mem_filter.mp hu).2)
       (fun u₁ _ u₂ _ h ↦ Subtype.ext h)
   let P' : LinearCode F ↥(S' : Set ↥Wᶜ) := puncture (shorten C Wᶜ) (S' : Set ↥Wᶜ)
-  let y₀ : ↥(S' : Set ↥Wᶜ) → F := fun u ↦ z u.1
+  let y₀ : ↥(S' : Set ↥Wᶜ) → F := fun u ↦ z u.val
   have hy₀_mem : y₀ ∈ P' := mem_puncture.mpr ⟨z, hz_sh, fun _ ↦ rfl⟩
   have hy₀_ne : y₀ ≠ 0 := by
     intro h0
@@ -311,35 +319,37 @@ private lemma hasSupportLocality_shorten_compl {ι : Type*} [Finite ι]
   rw [Submodule.coe_toAddSubgroup] at hymin
   obtain ⟨z', hz'sh, hz'y⟩ := mem_puncture.mp hyP
   obtain ⟨x', hx'C, hx'W, hx'z'⟩ := mem_shorten.mp hz'sh
-  let y' : ↥(S : Set ι) → F := fun u ↦ x' u.1
+  let y' : ↥(S : Set ι) → F := fun u ↦ x' u.val
   have hy'_mem : y' ∈ puncture C (S : Set ι) := mem_puncture.mpr ⟨x', hx'C, fun _ ↦ rfl⟩
   have hy'_ne : y' ≠ 0 := by
     intro h0
     apply hy0
     ext u
-    have huS : u.1.1 ∈ S := (Finset.mem_filter.mp u.2).2
-    have h1 := congrFun h0 ⟨u.1.1, huS⟩
-    exact (hz'y u).symm.trans ((hx'z' u.1).symm.trans h1)
+    have huS : u.val.val ∈ S := (Finset.mem_filter.mp u.property).2
+    have h1 := congrFun h0 ⟨u.val.val, huS⟩
+    exact (hz'y u).symm.trans ((hx'z' u.val).symm.trans h1)
   have hnorm_eq : hammingNorm y' = hammingNorm y := by
     have h1 : hammingNorm y' = (Finset.univ.filter fun v : ↥(S : Set ι) ↦ y' v ≠ 0).card := rfl
     have h2 : hammingNorm y = (Finset.univ.filter fun u : ↥(S' : Set ↥Wᶜ) ↦ y u ≠ 0).card := rfl
     rw [h1, h2]
     symm
     refine Finset.card_bij
-      (fun (u : ↥(S' : Set ↥Wᶜ)) _ ↦ (⟨u.1.1, (Finset.mem_filter.mp u.2).2⟩ : ↥(S : Set ι)))
+      (fun (u : ↥(S' : Set ↥Wᶜ)) _ ↦
+        (⟨u.val.val, (Finset.mem_filter.mp u.property).2⟩ : ↥(S : Set ι)))
       (fun u hu ↦ ?_) (fun u₁ _ u₂ _ h ↦ ?_) (fun v hv ↦ ?_)
     · rw [Finset.mem_filter] at hu ⊢
       refine ⟨Finset.mem_univ _, ?_⟩
-      simpa [y', hx'z' u.1, hz'y u] using hu.2
+      simpa [y', hx'z' u.val, hz'y u] using hu.2
     · exact Subtype.ext (Subtype.ext (Subtype.mk.inj h))
     · rw [Finset.mem_filter] at hv
-      have hvW : v.1 ∈ Wᶜ := by
-        simpa [y'] using mt (hx'W v.1) hv.2
-      have hvS' : (⟨v.1, hvW⟩ : ↥Wᶜ) ∈ S' := Finset.mem_filter.mpr ⟨Finset.mem_univ _, v.2⟩
-      have hy_ne : y ⟨⟨v.1, hvW⟩, hvS'⟩ ≠ 0 := by
-        rw [← hz'y ⟨⟨v.1, hvW⟩, hvS'⟩, ← hx'z' ⟨v.1, hvW⟩]
+      have hvW : v.val ∈ Wᶜ := by
+        simpa [y'] using mt (hx'W v.val) hv.2
+      have hvS' : (⟨v.val, hvW⟩ : ↥Wᶜ) ∈ S' :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, v.property⟩
+      have hy_ne : y ⟨⟨v.val, hvW⟩, hvS'⟩ ≠ 0 := by
+        rw [← hz'y ⟨⟨v.val, hvW⟩, hvS'⟩, ← hx'z' ⟨v.val, hvW⟩]
         exact hv.2
-      exact ⟨⟨⟨v.1, hvW⟩, hvS'⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy_ne⟩, rfl⟩
+      exact ⟨⟨⟨v.val, hvW⟩, hvS'⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy_ne⟩, rfl⟩
   have hdist' : δ ≤ (P' : Set (↥(S' : Set ↥Wᶜ) → F)).hammingMinDist := by
     rw [← hymin, ← hnorm_eq]
     exact hdist.trans (Set.hammingMinDist_le_hammingNorm (puncture C (S : Set ι)).zero_mem

@@ -38,6 +38,11 @@ monomial curve and computes the Cohen–Macaulay type of the origin local ring:
    `(closure (Set.range g)).numericalType` (`AddSubmonoid.moduleType_toricCurveOrigin_eq`), and the
    origin stalks are isomorphic (`AddSubmonoid.exists_ringEquiv_monomialCurveOrigin_stalk`,
    `AddSubmonoid.exists_ringEquiv_toricCurveOrigin_stalk`).
+
+## References
+
+* Alessio Moscariello, *On the boundedness of the type of an almost Gorenstein monomial curve in
+  $\mathbb{A}^5$*, arXiv:2208.14100 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,20 +98,22 @@ private lemma range_toricParamAlgHom (k : Type u) [CommRing k] {e : ℕ} (g : Fi
       refine Finset.sum_congr rfl fun n _ ↦ ?_
       rw [Algebra.smul_def, algebraMap_eq])
   have hp_eq : p = ∑ n ∈ (p : k[X]).support.attach,
-      (p : k[X]).coeff n.1 •
-        semigroupMonomial k n.1 (mem_semigroupSubalgebra_iff.mp p.2 n.1 n.2) := by
+      (p : k[X]).coeff n.val •
+        semigroupMonomial k n.val (mem_semigroupSubalgebra_iff.mp p.property n.val n.property) := by
     apply Subtype.ext
     change (p : k[X]) =
       ((semigroupSubalgebra k (closure (Set.range g))).val
-        (∑ n ∈ (p : k[X]).support.attach, (p : k[X]).coeff n.1 •
-          semigroupMonomial k n.1 (mem_semigroupSubalgebra_iff.mp p.2 n.1 n.2)))
+        (∑ n ∈ (p : k[X]).support.attach, (p : k[X]).coeff n.val •
+          semigroupMonomial k n.val
+            (mem_semigroupSubalgebra_iff.mp p.property n.val n.property)))
     rw [map_sum]
     simp only [Subalgebra.coe_val, SetLike.val_smul, coe_semigroupMonomial]
     rw [Finset.sum_attach (p : k[X]).support fun n ↦ (p : k[X]).coeff n • X ^ n]
     exact hsum
   rw [hp_eq]
   exact Subalgebra.sum_mem _ fun n _ ↦
-    Subalgebra.smul_mem _ (hmem n.1 (mem_semigroupSubalgebra_iff.mp p.2 n.1 n.2)) _
+    Subalgebra.smul_mem _
+      (hmem n.val (mem_semigroupSubalgebra_iff.mp p.property n.val n.property)) _
 
 /-- Canonical `k`-algebra isomorphism identifying the toric quotient
 `MvPolynomial (Fin e) k ⧸ TauCeti.toricIdeal k g` with `AddSubmonoid.semigroupSubalgebra k S`
@@ -117,8 +124,7 @@ noncomputable def quotientToricIdealEquivSemigroupSubalgebra (k : Type u) [CommR
       semigroupSubalgebra k (closure (Set.range g)) :=
   let eq1 : (MvPolynomial (Fin e) k ⧸ TauCeti.toricIdeal k g) ≃ₐ[k]
       (MvPolynomial (Fin e) k ⧸ RingHom.ker (toricParamAlgHom k g).toRingHom) :=
-    { Ideal.quotEquivOfEq (ker_toricParamAlgHom k g).symm with
-      commutes' := fun _ ↦ rfl }
+    Ideal.quotientEquivAlgOfEq k (ker_toricParamAlgHom k g).symm
   eq1.trans ((Ideal.quotientKerEquivRange (toricParamAlgHom k g)).trans
     ((Subalgebra.equivOfEq _ ⊤ (range_toricParamAlgHom k g)).trans Subalgebra.topEquiv))
 
@@ -376,7 +382,7 @@ private lemma originModMultiplicity_isUnit (k : Type u) [Field k]
     {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
     [(monomialCurveOriginPrime k S).IsPrime]
     (s : (monomialCurveOriginPrime k S).primeCompl) :
-    IsUnit (Ideal.Quotient.mkₐ k (Ideal.span {originXmA k hS}) s.1) := by
+    IsUnit (Ideal.Quotient.mkₐ k (Ideal.span {originXmA k hS}) s.val) := by
   let A := semigroupSubalgebra k S
   let m := S.numericalMultiplicity
   let xmA := originXmA k hS
@@ -384,13 +390,13 @@ private lemma originModMultiplicity_isUnit (k : Type u) [Field k]
   let c := S.numericalConductor
   let N := c + m
   have hq0 : ((s : A) : k[X]).coeff 0 ≠ 0 :=
-    fun h ↦ s.2 ((mem_monomialCurveOriginPrime_iff k S).mpr h)
+    fun h ↦ s.property ((mem_monomialCurveOriginPrime_iff k S).mpr h)
   have hspec := geomInv_aux k hq0 N
   let r₀ : k[X] := -C (((s : A) : k[X]).coeff 0)⁻¹ *
     (((s : A) : k[X]) - C (((s : A) : k[X]).coeff 0))
   let u : k[X] := C (((s : A) : k[X]).coeff 0)⁻¹ * ∑ j ∈ Finset.range N, r₀ ^ j
   have hr₀_mem : r₀ ∈ A :=
-    A.mul_mem (A.neg_mem (A.algebraMap_mem _)) (A.sub_mem s.1.2 (A.algebraMap_mem _))
+    A.mul_mem (A.neg_mem (A.algebraMap_mem _)) (A.sub_mem s.val.property (A.algebraMap_mem _))
   have hu_mem : u ∈ A :=
     A.mul_mem (A.algebraMap_mem _) (A.sum_mem fun j _ ↦ A.pow_mem hr₀_mem j)
   let uA : A := ⟨u, hu_mem⟩
@@ -409,15 +415,15 @@ private lemma originModMultiplicity_isUnit (k : Type u) [Field k]
     change r₀ ^ N = X ^ m * (X ^ c * w)
     rw [← mul_assoc, ← pow_add, add_comm m c]
     exact hw
-  have huq : uA * s.1 = 1 - xmA * wA := by
+  have huq : uA * s.val = 1 - xmA * wA := by
     apply Subtype.ext
     rw [Subalgebra.coe_mul, Subalgebra.coe_sub, Subalgebra.coe_one, ← Subalgebra.coe_mul,
       ← hr₀_eq]
     exact hspec.1
-  have hπ_mul : πA uA * πA s.1 = 1 := by
+  have hπ_mul : πA uA * πA s.val = 1 := by
     rw [← map_mul, huq, map_sub, map_one, sub_eq_self]
     exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mul_mem_right _ _ (Ideal.subset_span rfl))
-  exact ⟨⟨πA s.1, πA uA, by rw [mul_comm, hπ_mul], hπ_mul⟩, rfl⟩
+  exact ⟨⟨πA s.val, πA uA, by rw [mul_comm, hπ_mul], hπ_mul⟩, rfl⟩
 
 private noncomputable def originModMultiplicityLift (k : Type u) [Field k]
     {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
@@ -531,7 +537,7 @@ private lemma originModMultiplicityEquiv_symm_mk (k : Type u) [Field k]
 private noncomputable def aperyQuotLinearMap (k : Type u) [Field k]
     (S : AddSubmonoid ℕ) :
     semigroupSubalgebra k S →ₗ[k] (↥(S.aperySet S.numericalMultiplicity) → k) where
-  toFun a w := (a : k[X]).coeff w.1
+  toFun a w := (a : k[X]).coeff w.val
   map_add' a₁ a₂ := by ext w; simp
   map_smul' c a := by ext w; simp
 
@@ -551,7 +557,7 @@ private lemma ker_aperyQuotLinearMap (k : Type u) [Field k]
       refine A.sum_mem fun n hn ↦ ?_
       split_ifs with hmn
       · refine A.mul_mem (A.algebraMap_mem _) (X_pow_mem_semigroupSubalgebra_iff.mpr ?_)
-        have hnS : n ∈ S := mem_semigroupSubalgebra_iff.mp a.2 n hn
+        have hnS : n ∈ S := mem_semigroupSubalgebra_iff.mp a.property n hn
         by_contra hsub
         have hn_ap : n ∈ S.aperySet m := mem_aperySet_iff_sub.mpr ⟨hnS, fun _ ↦ hsub⟩
         exact Polynomial.notMem_support_iff.mpr (ha0 ⟨n, hn_ap⟩) hn
@@ -568,17 +574,17 @@ private lemma ker_aperyQuotLinearMap (k : Type u) [Field k]
               rw [← pow_add, Nat.add_sub_cancel' hmn]
         _ = X ^ m * (C ((a : k[X]).coeff n) * X ^ (n - m)) := by ring
     · exfalso
-      have hnS : n ∈ S := mem_semigroupSubalgebra_iff.mp a.2 n hn
+      have hnS : n ∈ S := mem_semigroupSubalgebra_iff.mp a.property n hn
       have hn_ap : n ∈ S.aperySet m := mem_aperySet_iff_sub.mpr ⟨hnS, fun h ↦ absurd h hmn⟩
       exact Polynomial.notMem_support_iff.mpr (ha0 ⟨n, hn_ap⟩) hn
   · rintro ⟨b, rfl⟩ w
-    change ((xmA : k[X]) * (b : k[X])).coeff w.1 = 0
+    change ((xmA : k[X]) * (b : k[X])).coeff w.val = 0
     rw [coe_semigroupMonomial, Polynomial.coeff_X_pow_mul']
     split_ifs with hmw
     · by_contra hne0
-      have hw_sub : w.1 - m ∈ S :=
-        mem_semigroupSubalgebra_iff.mp b.2 _ (Polynomial.mem_support_iff.mpr hne0)
-      exact ((mem_aperySet_iff_sub.mp w.2).2 hmw) hw_sub
+      have hw_sub : w.val - m ∈ S :=
+        mem_semigroupSubalgebra_iff.mp b.property _ (Polynomial.mem_support_iff.mpr hne0)
+      exact ((mem_aperySet_iff_sub.mp w.property).2 hmw) hw_sub
     · rfl
 
 private lemma surjective_aperyQuotLinearMap (k : Type u) [Field k]
@@ -588,12 +594,12 @@ private lemma surjective_aperyQuotLinearMap (k : Type u) [Field k]
   let m := S.numericalMultiplicity
   let A := semigroupSubalgebra k S
   have _ : Fintype ↥(S.aperySet m) := (hS.finite_aperySet (n := m)).fintype
-  let p : k[X] := ∑ w : ↥(S.aperySet m), C (f w) * X ^ w.1
+  let p : k[X] := ∑ w : ↥(S.aperySet m), C (f w) * X ^ w.val
   have hp_mem : p ∈ A := A.sum_mem fun w _ ↦
     A.mul_mem (A.algebraMap_mem _)
-      (X_pow_mem_semigroupSubalgebra_iff.mpr (aperySet_subset w.2))
+      (X_pow_mem_semigroupSubalgebra_iff.mpr (aperySet_subset w.property))
   refine ⟨⟨p, hp_mem⟩, funext fun w ↦ ?_⟩
-  change p.coeff w.1 = f w
+  change p.coeff w.val = f w
   dsimp [p]
   rw [Polynomial.finsetSum_coeff]
   simp only [Polynomial.coeff_C_mul_X_pow]
@@ -619,7 +625,7 @@ private lemma aperyQuotLinearEquiv_mk (k : Type u) [Field k]
     {S : AddSubmonoid ℕ} (hS : S.IsNumericalSemigroup)
     (a : semigroupSubalgebra k S) (w : ↥(S.aperySet S.numericalMultiplicity)) :
     aperyQuotLinearEquiv k hS (Ideal.Quotient.mk (Ideal.span {originXmA k hS}) a) w =
-      (a : k[X]).coeff w.1 :=
+      (a : k[X]).coeff w.val :=
   rfl
 
 private noncomputable def originModAperyEquiv (k : Type u) [Field k]
@@ -635,13 +641,13 @@ private lemma originModEquiv_smul (k : Type u) [Field k]
     (s : ℕ) (hs : s ∈ S)
     (z : Localization.AtPrime (monomialCurveOriginPrime k S) ⧸ Ideal.span {originXm k hS})
     (v : ↥(S.aperySet S.numericalMultiplicity)) :
-    (s ≤ v.1 → ∀ (hv : v.1 - s ∈ S.aperySet S.numericalMultiplicity),
+    (s ≤ v.val → ∀ (hv : v.val - s ∈ S.aperySet S.numericalMultiplicity),
       originModAperyEquiv k hS
           ((algebraMap (semigroupSubalgebra k S)
             (Localization.AtPrime (monomialCurveOriginPrime k S))
             (semigroupMonomial k s hs)) • z) v =
-        originModAperyEquiv k hS z ⟨v.1 - s, hv⟩) ∧
-    ((¬ s ≤ v.1 ∨ v.1 - s ∉ S.aperySet S.numericalMultiplicity) →
+        originModAperyEquiv k hS z ⟨v.val - s, hv⟩) ∧
+    ((¬ s ≤ v.val ∨ v.val - s ∉ S.aperySet S.numericalMultiplicity) →
       originModAperyEquiv k hS
           ((algebraMap (semigroupSubalgebra k S)
             (Localization.AtPrime (monomialCurveOriginPrime k S))
@@ -656,16 +662,16 @@ private lemma originModEquiv_smul (k : Type u) [Field k]
   let apEq := aperyQuotLinearEquiv k hS
   let e := originModAperyEquiv k hS
   have _ : Fintype ↥(S.aperySet m) := (hS.finite_aperySet (n := m)).fintype
-  let zPoly : k[X] := ∑ w : ↥(S.aperySet m), C (e z w) * X ^ w.1
+  let zPoly : k[X] := ∑ w : ↥(S.aperySet m), C (e z w) * X ^ w.val
   have hzPoly_mem : zPoly ∈ A := A.sum_mem fun w _ ↦
     A.mul_mem (A.algebraMap_mem _)
-      (X_pow_mem_semigroupSubalgebra_iff.mpr (aperySet_subset w.2))
+      (X_pow_mem_semigroupSubalgebra_iff.mpr (aperySet_subset w.property))
   let zA : A := ⟨zPoly, hzPoly_mem⟩
   have hz_eq : qRA z = Ideal.Quotient.mk (Ideal.span {xmA}) zA := by
     apply apEq.injective
     ext w
     rw [aperyQuotLinearEquiv_mk]
-    change e z w = zPoly.coeff w.1
+    change e z w = zPoly.coeff w.val
     dsimp [zPoly]
     rw [Polynomial.finsetSum_coeff]
     simp only [Polynomial.coeff_C_mul_X_pow]
@@ -695,7 +701,7 @@ private lemma originModEquiv_smul (k : Type u) [Field k]
     exact ((Ideal.Quotient.mk (Ideal.span {xmA})).map_mul (semigroupMonomial k s hs) zA).symm
   have hcoeff : originModAperyEquiv k hS
       ((algebraMap A R (semigroupMonomial k s hs)) • z) v =
-      ((X : k[X]) ^ s * zPoly).coeff v.1 := by
+      ((X : k[X]) ^ s * zPoly).coeff v.val := by
     change apEq (qRA ((algebraMap A R (semigroupMonomial k s hs)) • z)) v = _
     rw [hact, aperyQuotLinearEquiv_mk, Subalgebra.coe_mul, coe_semigroupMonomial]
   rw [Polynomial.coeff_X_pow_mul'] at hcoeff
@@ -705,7 +711,7 @@ private lemma originModEquiv_smul (k : Type u) [Field k]
     dsimp [zPoly]
     rw [Polynomial.finsetSum_coeff]
     simp only [Polynomial.coeff_C_mul_X_pow]
-    rw [Finset.sum_eq_single ⟨v.1 - s, hv_mem⟩]
+    rw [Finset.sum_eq_single ⟨v.val - s, hv_mem⟩]
     · simp [e]
     · intro b _ hb
       split_ifs with h
@@ -715,13 +721,13 @@ private lemma originModEquiv_smul (k : Type u) [Field k]
       exact absurd (Finset.mem_univ _) hmem
   · rw [hcoeff]
     split_ifs with hle
-    · have hv_mem : v.1 - s ∉ S.aperySet m := hnot.resolve_left (not_not.mpr hle)
+    · have hv_mem : v.val - s ∉ S.aperySet m := hnot.resolve_left (not_not.mpr hle)
       dsimp [zPoly]
       rw [Polynomial.finsetSum_coeff]
       refine Finset.sum_eq_zero fun b _ ↦ ?_
       rw [Polynomial.coeff_C_mul_X_pow]
       split_ifs with h
-      · exact absurd (h ▸ b.2) hv_mem
+      · exact absurd (h ▸ b.property) hv_mem
       · rfl
     · rfl
 
@@ -761,11 +767,11 @@ private lemma localization_mk'_smul_eq_zero {A : Type u} {R : Type u} {M : Type 
     IsLocalization.mk' R a q • z = 0 := by
   obtain ⟨uq, huq⟩ := IsLocalization.map_units R q
   calc IsLocalization.mk' R a q • z
-      = ((uq⁻¹ : Rˣ).1 * (uq : R)) • (IsLocalization.mk' R a q • z) := by
+      = ((uq⁻¹ : Rˣ).val * (uq : R)) • (IsLocalization.mk' R a q • z) := by
           rw [Units.inv_mul, one_smul]
-    _ = (uq⁻¹ : Rˣ).1 • ((algebraMap A R q.1 * IsLocalization.mk' R a q) • z) := by
+    _ = (uq⁻¹ : Rˣ).val • ((algebraMap A R q.val * IsLocalization.mk' R a q) • z) := by
           rw [huq, mul_smul, mul_smul]
-    _ = (uq⁻¹ : Rˣ).1 • (algebraMap A R a • z) := by
+    _ = (uq⁻¹ : Rˣ).val • (algebraMap A R a • z) := by
           rw [IsLocalization.mk'_spec' R a q]
     _ = 0 := by rw [ha, smul_zero]
 
@@ -790,28 +796,28 @@ private lemma finrank_socle_eq_card_of_kEquiv {k : Type u} {R : Type u} {M : Typ
   let φ₀ : ({w : ι // P w} → k) →ₗ[k] M := e.symm.toLinearMap.comp inc
   have hφ₀_soc : ∀ f : {w : ι // P w} → k, φ₀ f ∈ TauCeti.socle R M := fun f ↦
     (hsocle (φ₀ f)).mpr fun w hw ↦ by
-      dsimp only [φ₀, LinearMap.comp_apply, LinearEquiv.coe_coe, inc]
-      rw [e.apply_symm_apply]
+      dsimp only [φ₀, LinearMap.comp_apply, inc]
+      rw [LinearEquiv.coe_toLinearMap, e.apply_symm_apply]
       exact dite_eq_right_iff.mpr fun h ↦ absurd h hw
   let φ : ({w : ι // P w} → k) ≃ₛₗ[(σ : k →+* ResidueField R)] TauCeti.socle R M :=
     { toFun := fun f ↦ ⟨φ₀ f, hφ₀_soc f⟩
-      invFun := fun z w ↦ e z.1 w.1
+      invFun := fun z w ↦ e z.val w.val
       left_inv := fun f ↦ funext fun w ↦ by
-        change e (φ₀ f) w.1 = f w
-        dsimp only [φ₀, LinearMap.comp_apply, LinearEquiv.coe_coe]
-        rw [e.apply_symm_apply]
-        change (if hw : P w.1 then f ⟨w.1, hw⟩ else 0) = f w
+        change e (φ₀ f) w.val = f w
+        dsimp only [φ₀, LinearMap.comp_apply]
+        rw [LinearEquiv.coe_toLinearMap, e.apply_symm_apply]
+        change (if hw : P w.val then f ⟨w.val, hw⟩ else 0) = f w
         split_ifs with hw
         · rfl
-        · exact absurd w.2 hw
+        · exact absurd w.property hw
       right_inv := fun z ↦ Subtype.ext <| e.injective <| funext fun w ↦ by
-        change e (φ₀ fun w' ↦ e z.1 w'.1) w = e z.1 w
-        dsimp only [φ₀, LinearMap.comp_apply, LinearEquiv.coe_coe]
-        rw [e.apply_symm_apply]
-        change (if hw : P w then e z.1 w else 0) = e z.1 w
+        change e (φ₀ fun w' ↦ e z.val w'.val) w = e z.val w
+        dsimp only [φ₀, LinearMap.comp_apply]
+        rw [LinearEquiv.coe_toLinearMap, e.apply_symm_apply]
+        change (if hw : P w then e z.val w else 0) = e z.val w
         split_ifs with hw
         · rfl
-        · exact ((hsocle z.1).mp z.2 w hw).symm
+        · exact ((hsocle z.val).mp z.property w hw).symm
       map_add' := fun f₁ f₂ ↦ Subtype.ext (map_add φ₀ f₁ f₂)
       map_smul' := fun c f ↦ Subtype.ext <| by
         dsimp only
@@ -840,10 +846,10 @@ private lemma mem_originPrime_of_mk'_mem_maximalIdeal (k : Type u) [Field k]
   obtain ⟨u, hu⟩ := (IsLocalization.AtPrime.isUnit_to_map_iff R
     (monomialCurveOriginPrime k S) a).mpr ha_nmem
   have hunit : IsUnit (IsLocalization.mk' R a q) := by
-    refine ⟨⟨IsLocalization.mk' R a q, algebraMap A R q.1 * (u⁻¹ : Rˣ).1, ?_, ?_⟩, rfl⟩
+    refine ⟨⟨IsLocalization.mk' R a q, algebraMap A R q.val * (u⁻¹ : Rˣ).val, ?_, ?_⟩, rfl⟩
     · rw [← mul_assoc, mul_comm (IsLocalization.mk' R a q), IsLocalization.mk'_spec', ← hu]
       simp
-    · rw [mul_assoc, mul_comm (u⁻¹ : Rˣ).1, ← mul_assoc, IsLocalization.mk'_spec', ← hu]
+    · rw [mul_assoc, mul_comm (u⁻¹ : Rˣ).val, ← mul_assoc, IsLocalization.mk'_spec', ← hu]
       simp
   exact hr hunit
 
@@ -852,7 +858,7 @@ private lemma monomial_smul_eq_zero_of_aperyMax (k : Type u) [Field k]
     [(monomialCurveOriginPrime k S).IsPrime]
     (z : Localization.AtPrime (monomialCurveOriginPrime k S) ⧸ Ideal.span {originXm k hS})
     (hez : ∀ w : ↥(S.aperySet S.numericalMultiplicity),
-      w.1 ∉ S.semigroupMaximals (S.aperySet S.numericalMultiplicity) →
+      w.val ∉ S.semigroupMaximals (S.aperySet S.numericalMultiplicity) →
         originModAperyEquiv k hS z w = 0)
     (s : ℕ) (hs : s ∈ S) (hs_ne : s ≠ 0) :
     algebraMap (semigroupSubalgebra k S)
@@ -865,12 +871,12 @@ private lemma monomial_smul_eq_zero_of_aperyMax (k : Type u) [Field k]
   rw [originModAperyEquiv_map_zero]
   ext v
   rw [Pi.zero_apply]
-  by_cases hle : s ≤ v.1
-  · by_cases hv_mem : v.1 - s ∈ S.aperySet m
+  by_cases hle : s ≤ v.val
+  · by_cases hv_mem : v.val - s ∈ S.aperySet m
     · rw [(he_smul s hs z v).1 hle hv_mem]
-      refine hez ⟨v.1 - s, hv_mem⟩ fun hmax ↦ ?_
-      have hv_ne : v.1 ≠ v.1 - s := by omega
-      exact hv_ne ((mem_semigroupMaximals_iff.mp hmax).2 v.1 v.2
+      refine hez ⟨v.val - s, hv_mem⟩ fun hmax ↦ ?_
+      have hv_ne : v.val ≠ v.val - s := by omega
+      exact hv_ne ((mem_semigroupMaximals_iff.mp hmax).2 v.val v.property
         (semigroupLE_iff.mpr ⟨s, hs, by dsimp only; omega⟩))
     · exact (he_smul s hs z v).2 (Or.inr hv_mem)
   · exact (he_smul s hs z v).2 (Or.inl hle)
@@ -880,7 +886,7 @@ private lemma mem_originPrime_smul_eq_zero (k : Type u) [Field k]
     [(monomialCurveOriginPrime k S).IsPrime]
     (z : Localization.AtPrime (monomialCurveOriginPrime k S) ⧸ Ideal.span {originXm k hS})
     (hez : ∀ w : ↥(S.aperySet S.numericalMultiplicity),
-      w.1 ∉ S.semigroupMaximals (S.aperySet S.numericalMultiplicity) →
+      w.val ∉ S.semigroupMaximals (S.aperySet S.numericalMultiplicity) →
         originModAperyEquiv k hS z w = 0)
     (a : semigroupSubalgebra k S) (ha_mem : a ∈ monomialCurveOriginPrime k S) :
     algebraMap (semigroupSubalgebra k S)
@@ -891,28 +897,30 @@ private lemma mem_originPrime_smul_eq_zero (k : Type u) [Field k]
     (a : k[X]).as_sum_support_C_mul_X_pow.trans (Finset.sum_congr rfl fun s _ ↦ by
       rw [Algebra.smul_def, algebraMap_eq])
   have ha_eq : a = ∑ s ∈ (a : k[X]).support.attach,
-      (a : k[X]).coeff s.1 •
-        semigroupMonomial k s.1 (mem_semigroupSubalgebra_iff.mp a.2 s.1 s.2) := by
+      (a : k[X]).coeff s.val •
+        semigroupMonomial k s.val
+          (mem_semigroupSubalgebra_iff.mp a.property s.val s.property) := by
     apply Subtype.ext
     change (a : k[X]) = (A.val (∑ s ∈ (a : k[X]).support.attach,
-      (a : k[X]).coeff s.1 •
-        semigroupMonomial k s.1 (mem_semigroupSubalgebra_iff.mp a.2 s.1 s.2)))
+      (a : k[X]).coeff s.val •
+        semigroupMonomial k s.val
+          (mem_semigroupSubalgebra_iff.mp a.property s.val s.property)))
     rw [map_sum]
     simp only [Subalgebra.coe_val, SetLike.val_smul, coe_semigroupMonomial]
     rw [Finset.sum_attach (a : k[X]).support fun s ↦ (a : k[X]).coeff s • X ^ s]
     exact hsum
   rw [ha_eq, map_sum]
   refine finsetSum_smul_eq_zero _ _ z fun s _ ↦ ?_
-  have hsS : s.1 ∈ S := mem_semigroupSubalgebra_iff.mp a.2 s.1 s.2
-  have hs_ne : s.1 ≠ 0 := fun h0 ↦
+  have hsS : s.val ∈ S := mem_semigroupSubalgebra_iff.mp a.property s.val s.property
+  have hs_ne : s.val ≠ 0 := fun h0 ↦
     Polynomial.notMem_support_iff.mpr
-      (h0 ▸ (mem_monomialCurveOriginPrime_iff k S).mp ha_mem) s.2
+      (h0 ▸ (mem_monomialCurveOriginPrime_iff k S).mp ha_mem) s.property
   have hsmul_term :
-      algebraMap A R ((a : k[X]).coeff s.1 • semigroupMonomial k s.1 hsS) =
-        algebraMap k R ((a : k[X]).coeff s.1) *
-          algebraMap A R (semigroupMonomial k s.1 hsS) := by
+      algebraMap A R ((a : k[X]).coeff s.val • semigroupMonomial k s.val hsS) =
+        algebraMap k R ((a : k[X]).coeff s.val) *
+          algebraMap A R (semigroupMonomial k s.val hsS) := by
     rw [Algebra.smul_def, map_mul, IsScalarTower.algebraMap_apply k A R]
-  rw [hsmul_term, mul_smul, monomial_smul_eq_zero_of_aperyMax k hS z hez s.1 hsS hs_ne,
+  rw [hsmul_term, mul_smul, monomial_smul_eq_zero_of_aperyMax k hS z hez s.val hsS hs_ne,
     smul_zero]
 
 private lemma mem_socle_origin_iff (k : Type u) [Field k]
@@ -922,7 +930,7 @@ private lemma mem_socle_origin_iff (k : Type u) [Field k]
     z ∈ TauCeti.socle (Localization.AtPrime (monomialCurveOriginPrime k S))
         (Localization.AtPrime (monomialCurveOriginPrime k S) ⧸ Ideal.span {originXm k hS}) ↔
       ∀ w : ↥(S.aperySet S.numericalMultiplicity),
-        w.1 ∉ S.semigroupMaximals (S.aperySet S.numericalMultiplicity) →
+        w.val ∉ S.semigroupMaximals (S.aperySet S.numericalMultiplicity) →
           originModAperyEquiv k hS z w = 0 := by
   classical
   let A := semigroupSubalgebra k S
@@ -932,7 +940,7 @@ private lemma mem_socle_origin_iff (k : Type u) [Field k]
   have he_smul := originModEquiv_smul k hS
   rw [TauCeti.socle_eq_torsionBySet_maximalIdeal, Submodule.mem_torsionBySet_iff]
   refine ⟨fun hz w hw_nmax ↦ ?_, fun hez ⟨r, hr⟩ ↦ ?_⟩
-  · have hw_ap := w.2
+  · have hw_ap := w.property
     simp only [mem_semigroupMaximals_iff, not_and, not_forall] at hw_nmax
     obtain ⟨v, hv_ap, hle, hne_wv⟩ := hw_nmax hw_ap
     obtain ⟨s, hs, hs_eq⟩ := semigroupLE_iff.mp hle
@@ -949,7 +957,7 @@ private lemma mem_socle_origin_iff (k : Type u) [Field k]
     dsimp only at hz0
     have h0 := congrFun (congrArg e hz0) ⟨v, hv_ap⟩
     have hle_vs : s ≤ v := by omega
-    have hv_sub : v - s = w.1 := by omega
+    have hv_sub : v - s = w.val := by omega
     rw [originModAperyEquiv_map_zero, Pi.zero_apply,
       (he_smul s hs z ⟨v, hv_ap⟩).1 hle_vs (hv_sub ▸ hw_ap)] at h0
     simpa [e, hv_sub] using h0
@@ -1041,22 +1049,22 @@ private lemma moduleType_origin_eq (k : Type u) [Field k]
           (Localization.AtPrime (monomialCurveOriginPrime k S) ⧸
             Ideal.span {originXm k hS})) =
       Fintype.card {w : ↥(S.aperySet S.numericalMultiplicity) //
-        w.1 ∈ S.semigroupMaximals (S.aperySet S.numericalMultiplicity)} :=
+        w.val ∈ S.semigroupMaximals (S.aperySet S.numericalMultiplicity)} :=
     finrank_socle_eq_card_of_kEquiv (surjective_residue_monomialCurveOrigin k S)
       (originModAperyEquiv k hS)
       (fun w : ↥(S.aperySet S.numericalMultiplicity) ↦
-        w.1 ∈ S.semigroupMaximals (S.aperySet S.numericalMultiplicity))
+        w.val ∈ S.semigroupMaximals (S.aperySet S.numericalMultiplicity))
       (mem_socle_origin_iff k hS)
   have hM_sub : S.semigroupMaximals (S.aperySet S.numericalMultiplicity) ⊆
       S.aperySet S.numericalMultiplicity := fun _ hw ↦ (mem_semigroupMaximals_iff.mp hw).1
   have _ : Fintype ↥(S.semigroupMaximals (S.aperySet S.numericalMultiplicity)) :=
     ((hS.finite_aperySet (n := S.numericalMultiplicity)).subset hM_sub).fintype
   have hcard_eq : Fintype.card {w : ↥(S.aperySet S.numericalMultiplicity) //
-        w.1 ∈ S.semigroupMaximals (S.aperySet S.numericalMultiplicity)} =
+        w.val ∈ S.semigroupMaximals (S.aperySet S.numericalMultiplicity)} =
       Fintype.card ↥(S.semigroupMaximals (S.aperySet S.numericalMultiplicity)) := by
     refine Fintype.card_congr
-      { toFun := fun w ↦ ⟨w.1.1, w.2⟩
-        invFun := fun w ↦ ⟨⟨w.1, hM_sub w.2⟩, w.2⟩
+      { toFun := fun w ↦ ⟨w.val.val, w.property⟩
+        invFun := fun w ↦ ⟨⟨w.val, hM_sub w.property⟩, w.property⟩
         left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
         right_inv := fun ⟨_, _⟩ ↦ rfl }
   have hfin_M : Fintype.card ↥(S.semigroupMaximals (S.aperySet S.numericalMultiplicity)) =

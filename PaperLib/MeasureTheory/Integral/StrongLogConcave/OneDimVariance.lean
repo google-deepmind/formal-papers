@@ -873,9 +873,7 @@ theorem variance_le_inv_of_logConcave_mul_exp {κ : ℝ} {p : ℝ → ℝ}
       ENNReal.ofReal_one]
   have hμ_Lp2 : MemLp (id : ℝ → ℝ) 2 μ := by
     have hmeas : AEStronglyMeasurable (id : ℝ → ℝ) μ := continuous_id.aestronglyMeasurable
-    rw [memLp_iff, eLpNorm_eq_eLpNorm' (by norm_num) (by norm_num) hmeas,
-      eLpNorm'_eq_lintegral_eNorm]
-    refine ENNReal.rpow_lt_top_of_nonneg (by positivity) (ne_of_lt ?_)
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num) hmeas]
     simp only [μ, ENNReal.toReal_ofNat, id_eq]
     rw [lintegral_withDensity_eq_lintegral_mul _ hp_meas.ennreal_ofReal
       (continuous_id'.measurable.eNorm.pow_const 2)]

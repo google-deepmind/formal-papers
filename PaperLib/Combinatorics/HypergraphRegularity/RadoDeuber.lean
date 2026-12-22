@@ -22,7 +22,7 @@ def radoHypergraph {m₀ n₀ : ℕ} (A : Matrix (Fin m₀) (Fin n₀) ℤ) (N :
   edges := (univ.powersetCard n₀).filter fun e ↦
     ∃ x : Fin n₀ → ↥(Icc 1 N),
       Function.Injective x ∧ univ.image x = e ∧
-        A.mulVec (fun j ↦ ((x j).1 : ℤ)) = 0
+        A.mulVec (fun j ↦ ((x j).val : ℤ)) = 0
   edge_card := fun _ he ↦ (mem_powersetCard.mp (mem_filter.mp he).1).2
 
 /-- Edge membership for `radoHypergraph`. -/
@@ -32,7 +32,7 @@ lemma mem_radoHypergraph_edges {m₀ n₀ : ℕ} (A : Matrix (Fin m₀) (Fin n�
     e ∈ (radoHypergraph A N).edges ↔
       #e = n₀ ∧ ∃ x : Fin n₀ → ↥(Icc 1 N),
         Function.Injective x ∧ univ.image x = e ∧
-          A.mulVec (fun j ↦ ((x j).1 : ℤ)) = 0 := by
+          A.mulVec (fun j ↦ ((x j).val : ℤ)) = 0 := by
   simp only [radoHypergraph, mem_filter, mem_powersetCard, subset_univ, true_and]
 
 /-- Upper bound `#(radoHypergraph A N).edges ≤ N ^ (n₀ - m₀)` for full-row-rank `A`. -/
@@ -40,23 +40,23 @@ theorem card_radoHypergraph_edges_le {m₀ n₀ : ℕ} (A : Matrix (Fin m₀) (F
     (hrank : (A.map (Int.cast : ℤ → ℚ)).rank = m₀) (N : ℕ) :
     #(radoHypergraph A N).edges ≤ N ^ (n₀ - m₀) := by
   classical
-  have hfib := coord_fiber_card_le A hrank ∅ N fun j ↦ (notMem_empty _ j.2).elim
+  have hfib := coord_fiber_card_le A hrank ∅ N fun j ↦ (notMem_empty _ j.property).elim
   have hr : ((A.map (Int.cast : ℤ → ℚ)).submatrix id
-      fun j : {j : Fin n₀ // j ∉ (∅ : Finset (Fin n₀))} ↦ j.1).rank = m₀ :=
+      fun j : {j : Fin n₀ // j ∉ (∅ : Finset (Fin n₀))} ↦ j.val).rank = m₀ :=
     (rank_submatrix (A.map (Int.cast : ℤ → ℚ)) (Equiv.refl _)
       ⟨Subtype.val, fun j ↦ ⟨j, notMem_empty j⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩).trans hrank
   dsimp only at hfib; rw [card_empty, hr, zero_add, Nat.sub_self, Nat.sub_zero] at hfib
   let f (e : Finset ↥(Icc 1 N)) : Fin n₀ → ℕ :=
     if h : e ∈ (radoHypergraph A N).edges then
-      fun j ↦ (((mem_radoHypergraph_edges A N).mp h).2.choose j).1
+      fun j ↦ (((mem_radoHypergraph_edges A N).mp h).2.choose j).val
     else 0
   refine (card_le_card_of_injOn f (fun e h ↦ ?_) fun e₁ h₁ e₂ h₂ h ↦ ?_).trans hfib
   · rw [mem_coe] at h ⊢
     simp only [mem_filter, Fintype.mem_piFinset, f, h, ↓reduceDIte]
-    exact ⟨fun j ↦ (((mem_radoHypergraph_edges A N).mp h).2.choose j).2,
+    exact ⟨fun j ↦ (((mem_radoHypergraph_edges A N).mp h).2.choose j).property,
       ((mem_radoHypergraph_edges A N).mp h).2.choose_spec.2.2,
-      fun j ↦ (notMem_empty _ j.2).elim⟩
+      fun j ↦ (notMem_empty _ j.property).elim⟩
   · rw [mem_coe] at h₁ h₂
     have c₁ := ((mem_radoHypergraph_edges A N).mp h₁).2.choose_spec
     have c₂ := ((mem_radoHypergraph_edges A N).mp h₂).2.choose_spec
@@ -105,7 +105,7 @@ theorem exists_mono_deuber_levels {p c q : ℕ} (hc : 1 ≤ c) (M₁ : ℕ) :
     refine ⟨max W (c * W * B₁), max (c * W) (c * W * P₁), hW.trans (le_max_left _ _),
       (Nat.mul_le_mul hc hW).trans (le_max_left _ _), fun a χ ↦ ?_⟩
     obtain ⟨u, s₀, γ₀, hs₀, hGW⟩ := hGW fun ν ↦
-      χ ((c : ℤ) * a 0 + ∑ j : Fin M, ((c * (ν j).1 : ℕ) : ℤ) * a j.succ)
+      χ ((c : ℤ) * a 0 + ∑ j : Fin M, ((c * (ν j).val : ℕ) : ℤ) * a j.succ)
     let s := if 0 < M then s₀ else 1
     have hs1 : 1 ≤ s := by dsimp only [s]; split_ifs <;> omega
     have hsW : s ≤ W := by
@@ -115,7 +115,7 @@ theorem exists_mono_deuber_levels {p c q : ℕ} (hc : 1 ≤ c) (M₁ : ℕ) :
     have hcs1 : 1 ≤ c * s := Nat.mul_le_mul hc hs1
     have hcs : c * s ≤ c * W := Nat.mul_le_mul_left c hsW
     have hsh (j : Fin M) : u j + s * R < W := by
-      simpa [s, Nat.zero_lt_of_lt j.2] using (hGW (fun _ ↦ R) (hF _ fun _ ↦ by omega)).1 j
+      simpa [s, Nat.zero_lt_of_lt j.isLt] using (hGW (fun _ ↦ R) (hF _ fun _ ↦ by omega)).1 j
     let a' (j : Fin M) : ℤ := ((c * s : ℕ) : ℤ) * a j.succ
     obtain ⟨α', β', γ', hα', hβ0, hβa, hIH⟩ := hIH a' χ
     let α : Fin (M + 1) → ℕ := Fin.cases 1 fun k ↦ c * s * α' k
@@ -173,12 +173,12 @@ theorem exists_mono_deuber_levels {p c q : ℕ} (hc : 1 ≤ c) (M₁ : ℕ) :
         linear_combination (c : ℤ) * (s : ℤ) * a j.succ * (-h)
       refine ⟨by
           rw [hv, Fin.cases_zero]; convert hcol using 2; congr 1
-          exact sum_congr rfl fun j _ ↦ by simp [s, Nat.zero_lt_of_lt j.2],
+          exact sum_congr rfl fun j _ ↦ by simp [s, Nat.zero_lt_of_lt j.isLt],
         1, Fin.cases 0 fun j ↦ ((c * (u j + s * ν j) : ℕ) : ℤ),
         le_rfl, (Nat.mul_le_mul hc hW).trans (le_max_left _ _),
         Fin.cases (fun _ ↦ rfl) fun j h ↦ absurd h (Fin.succ_pos j).not_ge,
         Fin.cases (by simp) fun j ↦ by
-          have : u j + s * ν j < W := by simpa [s, Nat.zero_lt_of_lt j.2] using hbd j
+          have : u j + s * ν j < W := by simpa [s, Nat.zero_lt_of_lt j.isLt] using hbd j
           simp only [Fin.cases_succ, Int.natAbs_natCast]
           exact (Nat.mul_le_mul_left c this.le).trans (le_max_left _ _),
         by rw [hv, Fin.sum_univ_succ]; simp⟩

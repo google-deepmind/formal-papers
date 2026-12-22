@@ -49,6 +49,8 @@ simplify further in the lemniscatic case `k ^ 2 = 1 / 2`.
 * NIST *Digital Library of Mathematical Functions*, §§22.2, 22.6, 22.13,
   <https://dlmf.nist.gov/22>.
 * E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*, Chapter XXII.
+* Sirendaoreji, *Variable separated ODE method--A powerful tool for testing traveling wave
+  solutions of nonlinear equations*, arXiv:1811.05406 (2018) (source licensed under CC0 1.0).
 -/
 
 public section

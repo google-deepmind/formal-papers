@@ -25,9 +25,14 @@ transitivity of set-valued differential inclusions $\dot{\gamma}(t) \in -H(\gamm
    `ODE.lipschitzOnWith_of_isDiffInclusionSolOn_compact`,
    `ODE.exists_subseq_tendstoUniformlyOn_Icc_fixed`,
    `ODE.isDiffInclusionSolOn_of_perturbed_tendstoUniformlyOn_cthickening`).
+
+## References
+
+* Vyacheslav Kungurtsev, *Distributed Stochastic Nonsmooth Nonconvex Optimization*,
+  arXiv:1911.00844 (2019) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Finset Function MeasureTheory Metric ProbabilityTheory Set
 open scoped NNReal Topology
@@ -129,7 +134,7 @@ and `z₁, z₂ ∈ L`, there exists a finite chain of `k + 1` finite-horizon so
 `[0, t i]` (`t i > T`) remaining inside `L` with `dist (γ 0 0) z₁ ≤ ε`,
 `dist (γ (Fin.last k) (t (Fin.last k))) z₂ ≤ ε`, and jump gaps
 `dist (γ i.castSucc (t i.castSucc)) (γ i.succ 0) ≤ ε`. -/
-def IsDiffInclusionICT (H : E → Set E) (L : Set E) : Prop :=
+@[expose] def IsDiffInclusionICT (H : E → Set E) (L : Set E) : Prop :=
   L.Nonempty ∧ IsCompact L ∧
     ∀ ⦃ε : ℝ⦄, 0 < ε → ∀ ⦃T : ℝ⦄, 0 < T → ∀ z₁ ∈ L, ∀ z₂ ∈ L,
       ∃ (k : ℕ) (γ : Fin (k + 1) → ℝ → E) (t : Fin (k + 1) → ℝ),

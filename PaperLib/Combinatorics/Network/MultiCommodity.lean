@@ -67,7 +67,7 @@ theorem SimplePath.nil_def (s : V) :
     (SimplePath.nil s : SimplePath Q s s) = ⟨ArrowWalk.nil s, ArrowWalk.isPath_nil s⟩ := rfl
 
 @[simp, grind =] theorem SimplePath.nil_val (s : V) :
-    (SimplePath.nil s : SimplePath Q s s).1 = ArrowWalk.nil s := rfl
+    (SimplePath.nil s : SimplePath Q s s).val = ArrowWalk.nil s := rfl
 
 /-- A single arrow `e : Q s t` between distinct vertices `s ≠ t` forms a simple directed path. -/
 theorem ArrowWalk.isPath_nil_cons {s t : V} (e : Q s t) (hst : s ≠ t) :
@@ -82,7 +82,7 @@ theorem SimplePath.single_def {s t : V} (e : Q s t) (hst : s ≠ t) :
     SimplePath.single e hst = ⟨(ArrowWalk.nil s).cons e, ArrowWalk.isPath_nil_cons e hst⟩ := rfl
 
 @[simp, grind =] theorem SimplePath.single_val {s t : V} (e : Q s t) (hst : s ≠ t) :
-    (SimplePath.single e hst).1 = (ArrowWalk.nil s).cons e := rfl
+    (SimplePath.single e hst).val = (ArrowWalk.nil s).cons e := rfl
 
 /-- The only simple directed path from a vertex `s` to itself is the empty path. -/
 theorem SimplePath.eq_nil {s : V} (p : SimplePath Q s s) : p = SimplePath.nil s := by
@@ -104,11 +104,12 @@ theorem finite_simplePath [Finite V] [∀ u v, Finite (Q u v)] (s t : V) :
     TauCeti.Quiver.finite_boundedPaths (Fintype.card V) s t
   refine @Finite.of_injective _ _ hfin
     (fun p : SimplePath Q s t ↦
-      (⟨p.1,
-        (Quiver.Path.length_lt_card_of_nodup_vertices ((ArrowWalk.isPath_def p.1).mp p.2)).le⟩ :
+      (⟨p.val,
+        (Quiver.Path.length_lt_card_of_nodup_vertices
+            ((ArrowWalk.isPath_def p.val).mp p.property)).le⟩ :
         Quiver.Path.BoundedPaths s t (Fintype.card V))) ?_
   intro p₁ p₂ h
-  exact Subtype.ext (congrArg (fun x : Quiver.Path.BoundedPaths s t (Fintype.card V) ↦ x.1) h)
+  exact Subtype.ext (congrArg (fun x : Quiver.Path.BoundedPaths s t (Fintype.card V) ↦ x.val) h)
 
 /-- `Finite` instance on `TauCeti.SimplePath Q s t` for finite `V` and finite arrow sets. -/
 instance instFiniteSimplePath [Finite V] [∀ u v, Finite (Q u v)] (s t : V) :
@@ -397,15 +398,15 @@ variable [Finite V] [∀ u v, Finite (Q u v)] [AddCommMonoid K]
 `walkAssignment p.1 (x k p)` over all simple directed paths `p` from `s k` to `t k`. -/
 noncomputable def pathFlowToArc {s t : ι → V} (x : ∀ k, SimplePath Q (s k) (t k) → K) (k : ι) :
     Assignment Q K :=
-  ∑ p ∈ simplePathFinset Q (s k) (t k), walkAssignment p.1 (x k p)
+  ∑ p ∈ simplePathFinset Q (s k) (t k), walkAssignment p.val (x k p)
 
 theorem pathFlowToArc_def {s t : ι → V} (x : ∀ k, SimplePath Q (s k) (t k) → K) (k : ι) :
-    pathFlowToArc x k = ∑ p ∈ simplePathFinset Q (s k) (t k), walkAssignment p.1 (x k p) := rfl
+    pathFlowToArc x k = ∑ p ∈ simplePathFinset Q (s k) (t k), walkAssignment p.val (x k p) := rfl
 
 /-- Pointwise evaluation of `TauCeti.pathFlowToArc` on an arrow `e : Q u v`. -/
 theorem pathFlowToArc_apply {s t : ι → V} (x : ∀ k, SimplePath Q (s k) (t k) → K) (k : ι)
     {u v : V} (e : Q u v) :
-    pathFlowToArc x k e = ∑ p ∈ simplePathFinset Q (s k) (t k), walkAssignment p.1 (x k p) e := by
+    pathFlowToArc x k e = ∑ p ∈ simplePathFinset Q (s k) (t k), walkAssignment p.val (x k p) e := by
   rw [pathFlowToArc_def]; simp only [Finset.sum_apply]
 
 /-- Filtered-sum formula for `pathFlowToArc x k e`, summing `x k p` over paths traversing `e`. -/
@@ -413,20 +414,20 @@ theorem pathFlowToArc_apply_eq_sum_filter {s t : ι → V} (x : ∀ k, SimplePat
     (k : ι) {u v : V} (e : Q u v) :
     pathFlowToArc x k e =
       (by classical
-        exact ∑ p ∈ (simplePathFinset Q (s k) (t k)).filter (fun p ↦ ⟨u, v, e⟩ ∈ p.1.arrows),
+        exact ∑ p ∈ (simplePathFinset Q (s k) (t k)).filter (fun p ↦ ⟨u, v, e⟩ ∈ p.val.arrows),
           x k p) := by
   classical
   rw [pathFlowToArc_apply, Finset.sum_filter]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
-  by_cases he : (⟨u, v, e⟩ : Σ a b, Q a b) ∈ p.1.arrows
-  · simp only [he, ↓reduceIte, walkAssignment_eq_of_mem p.2.nodup_arrows _ he]
+  by_cases he : (⟨u, v, e⟩ : Σ a b, Q a b) ∈ p.val.arrows
+  · simp only [he, ↓reduceIte, walkAssignment_eq_of_mem p.property.nodup_arrows _ he]
   · simp only [he, ↓reduceIte, walkAssignment_eq_zero_of_notMem _ _ he]
 
 /-- Nonnegative path flows project to nonnegative arc assignments. -/
 theorem pathFlowToArc_nonneg [PartialOrder K] [IsOrderedAddMonoid K] {s t : ι → V}
     {x : ∀ k, SimplePath Q (s k) (t k) → K} (hx : ∀ k p, 0 ≤ x k p) (k : ι) :
     0 ≤ pathFlowToArc x k := by
-  rw [pathFlowToArc_def]; exact Finset.sum_nonneg fun p _ ↦ walkAssignment_nonneg p.1 (hx k p)
+  rw [pathFlowToArc_def]; exact Finset.sum_nonneg fun p _ ↦ walkAssignment_nonneg p.val (hx k p)
 
 /-- Path-based transshipment load at vertex `v`: sums `x k p` over all commodities `k` with
 `v ≠ s k ∧ v ≠ t k` and all simple paths `p` from `s k` to `t k` visiting `v`. -/
@@ -434,14 +435,14 @@ noncomputable def pathTransshipmentLoad [Fintype ι] {s t : ι → V}
     (x : ∀ k, SimplePath Q (s k) (t k) → K) (v : V) : K := by
   classical
   exact ∑ k ∈ Finset.univ.filter (fun k ↦ v ≠ s k ∧ v ≠ t k),
-    ∑ p ∈ (simplePathFinset Q (s k) (t k)).filter (fun p ↦ v ∈ p.1.vertices), x k p
+    ∑ p ∈ (simplePathFinset Q (s k) (t k)).filter (fun p ↦ v ∈ p.val.vertices), x k p
 
 theorem pathTransshipmentLoad_def [Fintype ι] {s t : ι → V}
     (x : ∀ k, SimplePath Q (s k) (t k) → K) (v : V) :
     pathTransshipmentLoad x v =
       (by classical
         exact ∑ k ∈ Finset.univ.filter (fun k ↦ v ≠ s k ∧ v ≠ t k),
-          ∑ p ∈ (simplePathFinset Q (s k) (t k)).filter (fun p ↦ v ∈ p.1.vertices), x k p) := rfl
+          ∑ p ∈ (simplePathFinset Q (s k) (t k)).filter (fun p ↦ v ∈ p.val.vertices), x k p) := rfl
 
 /-- Nonnegative path flows have nonnegative path-based transshipment load. -/
 theorem pathTransshipmentLoad_nonneg [Fintype ι] [PartialOrder K] [IsOrderedAddMonoid K]
@@ -464,7 +465,7 @@ theorem excessAt_pathFlowToArc [AddCommGroup K] [DecidableEq V] {s t : ι → V}
       (if v = t k then ∑ p ∈ simplePathFinset Q (s k) (t k), x k p else 0) -
         (if v = s k then ∑ p ∈ simplePathFinset Q (s k) (t k), x k p else 0) := by
   have hsum : excessAt (pathFlowToArc x k) v =
-      ∑ p ∈ simplePathFinset Q (s k) (t k), excessAt (walkAssignment p.1 (x k p)) v := by
+      ∑ p ∈ simplePathFinset Q (s k) (t k), excessAt (walkAssignment p.val (x k p)) v := by
     rw [pathFlowToArc_def, ← excessHom_apply, map_sum, Finset.sum_apply]
     simp only [excessHom_apply]
   rw [hsum]; simp only [excessAt_walkAssignment, Finset.sum_sub_distrib]
@@ -475,16 +476,16 @@ of `pathFlowToArc x k` equals the sum of `x k p` over simple paths `p` visiting 
 theorem inflowAt_pathFlowToArc_of_ne_source [AddCommMonoid K] [DecidableEq V] {s t : ι → V}
     (x : ∀ k, SimplePath Q (s k) (t k) → K) (k : ι) {v : V} (hv : v ≠ s k) :
     inflowAt (pathFlowToArc x k) v =
-      ∑ p ∈ (simplePathFinset Q (s k) (t k)).filter (fun p ↦ v ∈ p.1.vertices), x k p := by
+      ∑ p ∈ (simplePathFinset Q (s k) (t k)).filter (fun p ↦ v ∈ p.val.vertices), x k p := by
   rw [pathFlowToArc_def, inflowAt_sum, Finset.sum_filter]
-  exact Finset.sum_congr rfl fun p _ ↦ inflowAt_walkAssignment_of_isPath p.2 (x k p) hv
+  exact Finset.sum_congr rfl fun p _ ↦ inflowAt_walkAssignment_of_isPath p.property (x k p) hv
 
 /-- At the source vertex `s k`, the inflow of `pathFlowToArc x k` vanishes. -/
 theorem inflowAt_pathFlowToArc_source [AddCommMonoid K] {s t : ι → V}
     (x : ∀ k, SimplePath Q (s k) (t k) → K) (k : ι) :
     inflowAt (pathFlowToArc x k) (s k) = 0 := by
   rw [pathFlowToArc_def, inflowAt_sum]
-  exact Finset.sum_eq_zero fun p _ ↦ inflowAt_walkAssignment_source_of_isPath p.2 (x k p)
+  exact Finset.sum_eq_zero fun p _ ↦ inflowAt_walkAssignment_source_of_isPath p.property (x k p)
 
 /-- **Exact transshipment-load correspondence.** The arc-based transshipment load of
 `pathFlowToArc x` agrees identically with `pathTransshipmentLoad x` at every vertex `v`. -/
@@ -510,9 +511,9 @@ sum `∑ p, x k p • walkCost c p.1`. -/
 theorem assignmentCost_pathFlowToArc [Semiring K] [AddCommMonoid L] [Module K L]
     (c : Assignment Q L) {s t : ι → V} (x : ∀ k, SimplePath Q (s k) (t k) → K) (k : ι) :
     assignmentCost c (pathFlowToArc x k) =
-      ∑ p ∈ simplePathFinset Q (s k) (t k), x k p • walkCost c p.1 := by
+      ∑ p ∈ simplePathFinset Q (s k) (t k), x k p • walkCost c p.val := by
   rw [pathFlowToArc_def, assignmentCost_sum_right]
-  exact Finset.sum_congr rfl fun p _ ↦ assignmentCost_walkAssignment c p.1 (x k p)
+  exact Finset.sum_congr rfl fun p _ ↦ assignmentCost_walkAssignment c p.val (x k p)
 
 /-- **Node-cost inflow identity for a projected path flow.** For any node cost `w : V → L` and
 vertex subset `S`, summing `inflowAt (pathFlowToArc x k) v • w v` over `v ∈ S` equals summing
@@ -522,15 +523,15 @@ theorem sum_nodeCost_inflowAt_pathFlowToArc [DecidableEq V] [Semiring K] [AddCom
     (S : Finset V) :
     ∑ v ∈ S, inflowAt (pathFlowToArc x k) v • w v =
       ∑ p ∈ simplePathFinset Q (s k) (t k),
-        x k p • ∑ v ∈ S.filter (fun v ↦ v ≠ s k ∧ v ∈ p.1.vertices), w v := by
+        x k p • ∑ v ∈ S.filter (fun v ↦ v ≠ s k ∧ v ∈ p.val.vertices), w v := by
   have hterm : ∀ v ∈ S, inflowAt (pathFlowToArc x k) v • w v =
       ∑ p ∈ simplePathFinset Q (s k) (t k),
-        if v ≠ s k ∧ v ∈ p.1.vertices then x k p • w v else 0 := by
+        if v ≠ s k ∧ v ∈ p.val.vertices then x k p • w v else 0 := by
     intro v _
     by_cases hvs : v = s k
     · subst hvs; simp [inflowAt_pathFlowToArc_source]
     · rw [inflowAt_pathFlowToArc_of_ne_source x k hvs, Finset.sum_filter, Finset.sum_smul]
-      exact Finset.sum_congr rfl fun p _ ↦ by by_cases hvp : v ∈ p.1.vertices <;> simp [hvs, hvp]
+      exact Finset.sum_congr rfl fun p _ ↦ by by_cases hvp : v ∈ p.val.vertices <;> simp [hvs, hvp]
   rw [Finset.sum_congr rfl hterm, Finset.sum_comm]
   exact Finset.sum_congr rfl fun p _ ↦ by rw [Finset.smul_sum, Finset.sum_filter]
 
@@ -547,7 +548,7 @@ private lemma exists_simplePath_weights_of_list [Finite V] [∀ u v, Finite (Q u
     ∃ x : SimplePath Q s t → K,
       (∀ p, 0 ≤ x p) ∧
       (∑ p ∈ simplePathFinset Q s t, x p = (l.map WeightedWalk.weight).sum) ∧
-      (∑ p ∈ simplePathFinset Q s t, walkAssignment p.1 (x p) =
+      (∑ p ∈ simplePathFinset Q s t, walkAssignment p.val (x p) =
         (l.map WeightedWalk.assignment).sum) := by
   classical
   induction l with
@@ -579,8 +580,8 @@ private lemma exists_single_pathFlow_of_arcFlow [DecidableEq V] {s t : V} {d : K
     ∃ x : SimplePath Q s t → K,
       (∀ p, 0 ≤ x p) ∧
       (∑ p ∈ simplePathFinset Q s t, x p = d) ∧
-      (∑ p ∈ simplePathFinset Q s t, walkAssignment p.1 (x p) ≤ f) ∧
-      IsCirculation (f - ∑ p ∈ simplePathFinset Q s t, walkAssignment p.1 (x p)) := by
+      (∑ p ∈ simplePathFinset Q s t, walkAssignment p.val (x p) ≤ f) ∧
+      IsCirculation (f - ∑ p ∈ simplePathFinset Q s t, walkAssignment p.val (x p)) := by
   by_cases hst : s = t
   · subst hst
     refine ⟨fun _ ↦ d, fun _ ↦ hd, by simp [simplePathFinset_self],
@@ -614,7 +615,7 @@ private lemma exists_single_pathFlow_of_arcFlow [DecidableEq V] {s t : V} {d : K
       simp only [hex t, ↓reduceIte, Ne.symm hst, sub_zero, hft, hfs] at hext
       simpa using hext.symm
     have hcirc :
-        f - ∑ p ∈ simplePathFinset Q s t, walkAssignment p.1 (x p) = D.cycleAssignment := by
+        f - ∑ p ∈ simplePathFinset Q s t, walkAssignment p.val (x p) = D.cycleAssignment := by
       rw [hx_assign, ← D.pathAssignment_def]
       exact sub_eq_of_eq_add' D.pathAssignment_add_cycleAssignment.symm
     refine ⟨x, hx_nonneg, hx_sum.trans hsum_d, ?_, hcirc ▸ D.isCirculation_cycleAssignment⟩
@@ -636,8 +637,8 @@ theorem exists_pathFlow_of_arcFlow [DecidableEq V] {s t : ι → V} {d : ι → 
   have hexk : ∀ k : ι, ∃ xk : SimplePath Q (s k) (t k) → K,
       (∀ p, 0 ≤ xk p) ∧
       (∑ p ∈ simplePathFinset Q (s k) (t k), xk p = d k) ∧
-      (∑ p ∈ simplePathFinset Q (s k) (t k), walkAssignment p.1 (xk p) ≤ f k) ∧
-      IsCirculation (f k - ∑ p ∈ simplePathFinset Q (s k) (t k), walkAssignment p.1 (xk p)) :=
+      (∑ p ∈ simplePathFinset Q (s k) (t k), walkAssignment p.val (xk p) ≤ f k) ∧
+      IsCirculation (f k - ∑ p ∈ simplePathFinset Q (s k) (t k), walkAssignment p.val (xk p)) :=
     fun k ↦ exists_single_pathFlow_of_arcFlow (hf k) (hd k) (hex k)
   choose x hx_nonneg hx_sum hx_le hx_circ using hexk
   exact ⟨x, hx_nonneg, hx_sum, hx_le, hx_circ⟩
@@ -771,7 +772,8 @@ theorem shortestPathCompletion_ne_top_of_nonempty_walk {c : Assignment Q K} (hc 
 u v` is attained by a simple directed path `p : SimplePath Q u v`. -/
 theorem exists_simplePath_walkCost_eq_shortestPathCompletion {c : Assignment Q K} (hc : 0 ≤ c)
     {u v : V} (h : Nonempty (ArrowWalk Q u v)) :
-    ∃ p : SimplePath Q u v, ((walkCost c p.1 : K) : WithTop K) = shortestPathCompletion c u v := by
+    ∃ p : SimplePath Q u v, ((walkCost c p.val : K) : WithTop K) =
+        shortestPathCompletion c u v := by
   classical
   let _ : Fintype V := Fintype.ofFinite V; let _ : Quiver V := ⟨Q⟩
   obtain ⟨p, hp_nd, -, hp_eq⟩ :=
@@ -903,7 +905,7 @@ theorem exists_nontrivial_multicommodity_decomposition_fin3 :
     have h20 : pathFlowToArc x 0 e20 = 0 := by
       rw [pathFlowToArc_apply]
       exact Finset.sum_eq_zero fun p _ ↦ walkAssignment_eq_zero_of_notMem _ _ fun hmem ↦
-        p.2.source_ne_target_of_mem_arrows hmem rfl
+        p.property.source_ne_target_of_mem_arrows hmem rfl
     have hf20 : fin3ArcFlow 0 e20 = 1 := by simp [fin3ArcFlow]
     have := congrFun (congrFun (congrFun heq 2) 0) e20; omega
   exact ⟨fin3MultiHom, instFintypeFin3MultiHom, s, t, d, fin3ArcFlow, ⟨_, hp⟩, ⟨_, hnc⟩,
@@ -954,7 +956,7 @@ theorem exists_nontrivial_shortestPathCompletion_fin3 :
     refine not_ne_iff.mp fun hne ↦ ?_
     obtain ⟨w⟩ := (shortestPathCompletion_ne_top_iff (c := (0 : Assignment Q' ℤ)) le_rfl).mp hne
     cases w with
-    | cons _ e => exact absurd e.1.2 (by decide)
+    | cons _ e => exact absurd e.down.2 (by decide)
   refine ⟨fin3MultiHom, instFintypeFin3MultiHom, fin3Cost, e02, hc, ?_, ?_,
     Q', fun u v ↦ by dsimp [Q']; infer_instance, 0, le_rfl, htop⟩
   · have h5 : fin3Cost e02 = 5 := by simp [fin3Cost]

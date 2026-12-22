@@ -37,6 +37,11 @@ $$\min_{y \in \mathbb{R}^\iota} \; y^\top Q y + c^\top y
 - `PaperLib.Optimization.exists_con_isRational_not_attained_fin_two`: sharpness counterexample on
   `Fin 2` with irrational PSD `Q` and rational `A` where `(c, η) ∈ mixedIntQuadDom Q A Set.univ`
   yet `mixedIntQuadOptSet Q A Set.univ c η = ∅`.
+
+## References
+
+* Luke Fina, Christopher Petersen, *A Hybrid Perspective on Suboptimal Mixed-Integer Quadratic
+  Programming*, arXiv:2507.02772 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -197,7 +202,7 @@ theorem copositive_halfspacePolyhedron_zero_of_mem_dom_of_isRational [Finite κ]
   let dSeq : ℕ → ι → ℝ := fun k ↦ ∑ r ∈ R, (coeff k r : ℝ) • r
   have hcoeff_nn (k : ℕ) (r : ι → ℝ) : (0 : ℝ) ≤ (coeff k r : ℝ) := by
     have hfl : (0 : ℚ) ≤ (⌊((k + 1 : ℕ) : ℝ) * (μ r : ℝ)⌋ : ℚ) := by
-      exact_mod_cast Int.floor_nonneg.mpr (mul_nonneg (Nat.cast_nonneg _) (μ r).2)
+      exact_mod_cast Int.floor_nonneg.mpr (mul_nonneg (Nat.cast_nonneg _) (μ r).val_nonneg)
     have hden : (0 : ℚ) ≤ ((k + 1 : ℕ) : ℚ) := Nat.cast_nonneg _
     have hdiv : (0 : ℚ) ≤ coeff k r := div_nonneg hfl (by exact_mod_cast hden)
     exact_mod_cast hdiv
@@ -442,11 +447,11 @@ private lemma exists_int_zero_ray_of_isRational [Finite κ]
   cases nonempty_fintype κ
   obtain ⟨d₀, hd₀_B, hd₀_ne, hd₀_Q⟩ := hex
   let I : Finset κ := Finset.univ.filter fun i ↦ (B *ᵥ d₀) i = 0
-  let B_W : Matrix (I ⊕ I) ι ℝ := Matrix.of fun | Sum.inl i => B i.1 | Sum.inr i => -B i.1
+  let B_W : Matrix (I ⊕ I) ι ℝ := Matrix.of fun | Sum.inl i => B i.val | Sum.inr i => -B i.val
   have hB_W_rat : IsRational B_W := isRational_iff_forall_exists_rat.mpr fun idx j ↦ by
     rcases idx with i | i
-    · exact isRational_iff_forall_exists_rat.mp hB i.1 j
-    · obtain ⟨q, hq⟩ := isRational_iff_forall_exists_rat.mp hB i.1 j
+    · exact isRational_iff_forall_exists_rat.mp hB i.val j
+    · obtain ⟨q, hq⟩ := isRational_iff_forall_exists_rat.mp hB i.val j
       exact ⟨-q, by simp [B_W, hq]⟩
   have hB_W_iff (u : ι → ℝ) : u ∈ B_W.halfspacePolyhedron 0 ↔ ∀ i ∈ I, (B *ᵥ u) i = 0 := by
     rw [mem_halfspacePolyhedron_iff, Pi.le_def]
@@ -465,19 +470,20 @@ private lemma exists_int_zero_ray_of_isRational [Finite κ]
   have hQs_mulVec_rat (r : ι → ℝ) (hr : r ∈ R_W) (j : ι) : ∃ q : ℚ, (Qs *ᵥ r) j = (q : ℝ) := by
     obtain ⟨S_q, hS_q⟩ := hQs_rat; obtain ⟨z_r, hz_r⟩ := hR_W_int hr
     refine ⟨(S_q *ᵥ fun k ↦ (z_r k : ℚ)) j, ?_⟩
-    simp only [hS_q, ← hz_r, mulVec, dotProduct, map_apply, Pi.intCastAddMonoidHom_apply]
+    simp only [hS_q, ← hz_r, mulVec, dotProduct, map_apply, AddMonoidHom.compLeft_apply,
+      Int.coe_castAddHom]
     push_cast; rfl
   let B_FN : Matrix (κ ⊕ I ⊕ R_W ⊕ R_W) ι ℝ := Matrix.of fun
-    | Sum.inl i => B i | Sum.inr (Sum.inl i) => -B i.1
-    | Sum.inr (Sum.inr (Sum.inl r)) => Qs *ᵥ r.1
-    | Sum.inr (Sum.inr (Sum.inr r)) => -(Qs *ᵥ r.1)
+    | Sum.inl i => B i | Sum.inr (Sum.inl i) => -B i.val
+    | Sum.inr (Sum.inr (Sum.inl r)) => Qs *ᵥ r.val
+    | Sum.inr (Sum.inr (Sum.inr r)) => -(Qs *ᵥ r.val)
   have hB_FN_rat : IsRational B_FN := isRational_iff_forall_exists_rat.mpr fun idx j ↦ by
     rcases idx with i | i | r | r
     · exact isRational_iff_forall_exists_rat.mp hB i j
-    · obtain ⟨q, hq⟩ := isRational_iff_forall_exists_rat.mp hB i.1 j
+    · obtain ⟨q, hq⟩ := isRational_iff_forall_exists_rat.mp hB i.val j
       exact ⟨-q, by simp [B_FN, hq]⟩
-    · exact hQs_mulVec_rat r.1 r.2 j
-    · obtain ⟨q, hq⟩ := hQs_mulVec_rat r.1 r.2 j; exact ⟨-q, by simp [B_FN, hq]⟩
+    · exact hQs_mulVec_rat r.val r.property j
+    · obtain ⟨q, hq⟩ := hQs_mulVec_rat r.val r.property j; exact ⟨-q, by simp [B_FN, hq]⟩
   have hB_FN_iff (v : ι → ℝ) : v ∈ B_FN.halfspacePolyhedron 0 ↔
       v ∈ B.halfspacePolyhedron 0 ∧ (∀ i ∈ I, (B *ᵥ v) i = 0) ∧
         ∀ r ∈ R_W, (Qs *ᵥ r) ⬝ᵥ v = 0 := by

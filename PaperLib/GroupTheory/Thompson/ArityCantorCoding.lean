@@ -13,6 +13,11 @@ and `UnitAddCircle` ($S^1 = \mathbb{R} / \mathbb{Z}$) for every integer branchin
 establishes continuity, surjectivity, quotient-map properties, and lexicographic monotonicity, and
 identifies $n$-ary trees `ArityTree (Fin n)` with finite $n$-adic subdivisions
 `ThompsonGroupVn.IsNAdicSubdiv` of $[0, 1]$.
+
+## References
+
+* Xiaobing Sheng, *Quasi-isometric embeddings from the generalised Thompson's group $T_n$ to
+  $T$*, arXiv:1803.00866 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -122,11 +127,11 @@ noncomputable def cantorToCircle (n : ℕ) (_hn : 2 ≤ n) (x : ℕ → Fin n) :
 
 /-- Lower endpoint of the $n$-adic subinterval indexed by a finite prefix `w : List (Fin n)`. -/
 noncomputable def adicLower (n : ℕ) (w : List (Fin n)) : ℝ :=
-  ∑ j : Fin w.length, (w[j] : ℝ) / (n : ℝ) ^ (j.1 + 1)
+  ∑ j : Fin w.length, (w[j] : ℝ) / (n : ℝ) ^ (j.val + 1)
 
 /-- Definitional expansion of `ThompsonGroupVn.adicLower`. -/
 theorem adicLower_def (n : ℕ) (w : List (Fin n)) :
-    adicLower n w = ∑ j : Fin w.length, (w[j] : ℝ) / (n : ℝ) ^ (j.1 + 1) := by rfl
+    adicLower n w = ∑ j : Fin w.length, (w[j] : ℝ) / (n : ℝ) ^ (j.val + 1) := by rfl
 
 /-- Upper endpoint of the $n$-adic subinterval indexed by a finite prefix `w : List (Fin n)`. -/
 noncomputable def adicUpper (n : ℕ) (w : List (Fin n)) : ℝ :=
@@ -210,7 +215,7 @@ theorem cantorToUnitReal_prependWord {n : ℕ} (hn : 2 ≤ n) (w : List (Fin n))
   congr 1
   · rw [adicLower_def, Finset.sum_range]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [PiNat.prependWord_apply_of_lt j.2]; rfl
+    rw [PiNat.prependWord_apply_of_lt j.isLt]; rfl
   · rw [cantorToUnitReal_def, ← tsum_mul_left]
     refine congrArg tsum (funext fun j ↦ ?_)
     have hj : w.length ≤ j + w.length := Nat.le_add_left _ _
@@ -369,12 +374,12 @@ theorem surjective_cantorToUnit {n : ℕ} (hn : 2 ≤ n) :
   intro ε hε
   obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one hε (inv_n_lt_one hn)
   have hnk : (0 : ℝ) < (n : ℝ) ^ k := pow_pos (n_pos_of_two_le hn) k
-  rcases eq_or_lt_of_le t.2.2 with ht1 | ht1
+  rcases eq_or_lt_of_le t.property.2 with ht1 | ht1
   · refine ⟨1, ⟨fun _ ↦ ⟨n - 1, by omega⟩, Subtype.ext (cantorToUnitReal_const_max hn)⟩, ?_⟩
     have ht1' : t = 1 := Subtype.ext ht1
     simpa [ht1'] using hε
   · let m : ℕ := Nat.floor ((t : ℝ) * (n : ℝ) ^ k)
-    have ht0 : 0 ≤ (t : ℝ) * (n : ℝ) ^ k := mul_nonneg t.2.1 hnk.le
+    have ht0 : 0 ≤ (t : ℝ) * (n : ℝ) ^ k := mul_nonneg t.property.1 hnk.le
     have hmn : m < n ^ k := by
       have hm_le : (m : ℝ) ≤ (t : ℝ) * (n : ℝ) ^ k := Nat.floor_le ht0
       have hlt : (t : ℝ) * (n : ℝ) ^ k < (n : ℝ) ^ k := by
@@ -403,7 +408,7 @@ theorem surjective_cantorToCircle {n : ℕ} (hn : 2 ≤ n) :
   intro z
   let t := AddCircle.equivIco (1 : ℝ) 0 z
   have ht_mem : (t : ℝ) ∈ unitInterval :=
-    ⟨t.2.1, (t.2.2.trans_eq (by ring)).le⟩
+    ⟨t.property.1, (t.property.2.trans_eq (by ring)).le⟩
   obtain ⟨x, hx⟩ := surjective_cantorToUnit hn ⟨t, ht_mem⟩
   refine ⟨x, ?_⟩
   rw [cantorToCircle_apply, ← coe_cantorToUnit hn x, hx]
@@ -552,7 +557,7 @@ theorem adicLower_eq_iff_of_length_eq {n : ℕ} (hn : 2 ≤ n) {u v : List (Fin 
         field_simp [hn0.ne'] at h1
         exact h1
       have hab_nat : a = b := by
-        rcases lt_trichotomy a.1 b.1 with hlt | heq' | hgt
+        rcases lt_trichotomy a.val b.val with hlt | heq' | hgt
         · have h1 : (a : ℝ) + 1 ≤ (b : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
           linarith
         · exact Fin.ext heq'
@@ -586,7 +591,7 @@ theorem isNAdicSubdiv_def (n M : ℕ) (a : Fin (M + 1) → ℝ) :
 `t : ArityTree (Fin n)`. -/
 noncomputable def treeEndpoints {n : ℕ} (t : ArityTree (Fin n)) :
     Fin (t.numLeaves + 1) → ℝ :=
-  fun i ↦ if h : i.1 < t.numLeaves then adicLower n (t.leafAddr ⟨i.1, h⟩) else 1
+  fun i ↦ if h : i.val < t.numLeaves then adicLower n (t.leafAddr ⟨i.val, h⟩) else 1
 
 theorem treeEndpoints_castSucc {n : ℕ} (t : ArityTree (Fin n)) (i : Fin t.numLeaves) :
     treeEndpoints t i.castSucc = adicLower n (t.leafAddr i) := by
@@ -653,24 +658,24 @@ theorem adicUpper_leafAddr_eq_adicLower_succ {n : ℕ} (hn : 2 ≤ n)
     have hidx : ((nodeLeafEquiv c).symm ⟨a, j⟩ : ℕ) = i := by
       have h1 : (⟨a, j⟩ : Σ x : Fin n, Fin (c x).numLeaves) = nodeLeafEquiv c ⟨i, by omega⟩ := rfl
       rw [h1, Equiv.symm_apply_apply]
-    have hi_eq : i = (∑ b ∈ Finset.univ.filter (· < a), (c b).numLeaves) + j.1 := by
+    have hi_eq : i = (∑ b ∈ Finset.univ.filter (· < a), (c b).numLeaves) + j.val := by
       rw [← coe_nodeLeafEquiv_symm c a j, hidx]
     have haddr1 : (node c).leafAddr ⟨i, by omega⟩ = a :: (c a).leafAddr j := by
       have hfin : (⟨i, by omega⟩ : Fin (node c).numLeaves) = (nodeLeafEquiv c).symm ⟨a, j⟩ :=
         Fin.ext hidx.symm
       rw [hfin, leafAddr_node_symm]
-    by_cases hj : j.1 + 1 < (c a).numLeaves
-    · have hnext_idx : ((nodeLeafEquiv c).symm ⟨a, ⟨j.1 + 1, hj⟩⟩ : ℕ) = i + 1 := by
+    by_cases hj : j.val + 1 < (c a).numLeaves
+    · have hnext_idx : ((nodeLeafEquiv c).symm ⟨a, ⟨j.val + 1, hj⟩⟩ : ℕ) = i + 1 := by
         rw [coe_nodeLeafEquiv_symm]; dsimp only; omega
-      have haddr2 : (node c).leafAddr ⟨i + 1, hi⟩ = a :: (c a).leafAddr ⟨j.1 + 1, hj⟩ := by
+      have haddr2 : (node c).leafAddr ⟨i + 1, hi⟩ = a :: (c a).leafAddr ⟨j.val + 1, hj⟩ := by
         have hfin : (⟨i + 1, hi⟩ : Fin (node c).numLeaves) =
-            (nodeLeafEquiv c).symm ⟨a, ⟨j.1 + 1, hj⟩⟩ := Fin.ext hnext_idx.symm
+            (nodeLeafEquiv c).symm ⟨a, ⟨j.val + 1, hj⟩⟩ := Fin.ext hnext_idx.symm
         rw [hfin, leafAddr_node_symm]
-      rw [haddr1, haddr2, adicUpper_cons hn, adicLower_cons, ih a j.1 hj]
-    · have hj_last : j.1 = (c a).numLeaves - 1 := by have := j.isLt; omega
-      have ha_lt : a.1 + 1 < n := by
+      rw [haddr1, haddr2, adicUpper_cons hn, adicLower_cons, ih a j.val hj]
+    · have hj_last : j.val = (c a).numLeaves - 1 := by have := j.isLt; omega
+      have ha_lt : a.val + 1 < n := by
         by_contra hge
-        have ha_last : a.1 = n - 1 := by have := a.isLt; omega
+        have ha_last : a.val = n - 1 := by have := a.isLt; omega
         have hfilt : Finset.univ.filter (· < a) = Finset.univ.erase a := by
           ext b; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase,
             Fin.lt_def, ne_eq, Fin.ext_iff]
@@ -685,7 +690,7 @@ theorem adicUpper_leafAddr_eq_adicLower_succ {n : ℕ} (hn : 2 ≤ n)
             (∑ b ∈ Finset.univ.filter (· < a), (c b).numLeaves) + (c a).numLeaves := by
           rw [numLeaves_node, hsum_eq]
         omega
-      let a' : Fin n := ⟨a.1 + 1, ha_lt⟩
+      let a' : Fin n := ⟨a.val + 1, ha_lt⟩
       have hfilt_eq : Finset.univ.filter (· < a') =
           insert a (Finset.univ.filter (· < a)) := by
         ext b
@@ -717,10 +722,10 @@ theorem treeEndpoints_succ {n : ℕ} (hn : 2 ≤ n) (t : ArityTree (Fin n))
     (i : Fin t.numLeaves) :
     treeEndpoints t i.succ = adicUpper n (t.leafAddr i) := by
   have : NeZero n := ⟨by omega⟩
-  by_cases hi : i.1 + 1 < t.numLeaves
+  by_cases hi : i.val + 1 < t.numLeaves
   · simp only [treeEndpoints, Fin.val_succ, hi, dite_true]
-    exact (adicUpper_leafAddr_eq_adicLower_succ hn t i.1 hi).symm
-  · have hilast : i.1 = t.numLeaves - 1 := by have := i.isLt; omega
+    exact (adicUpper_leafAddr_eq_adicLower_succ hn t i.val hi).symm
+  · have hilast : i.val = t.numLeaves - 1 := by have := i.isLt; omega
     have hfin : i = ⟨t.numLeaves - 1, Nat.sub_lt t.numLeaves_pos Nat.one_pos⟩ := Fin.ext hilast
     have hval : (i.succ : ℕ) = t.numLeaves := by simp [hilast]; omega
     simp only [treeEndpoints, hval, lt_self_iff_false, dite_false]
@@ -734,7 +739,7 @@ theorem strictMono_treeEndpoints {n : ℕ} (hn : 2 ≤ n) (t : ArityTree (Fin n)
 
 private def digitsToNat (n : ℕ) : List (Fin n) → ℕ
   | [] => 0
-  | a :: w => a.1 * n ^ w.length + digitsToNat n w
+  | a :: w => a.val * n ^ w.length + digitsToNat n w
 
 private lemma adicLower_eq_digitsToNat {n : ℕ} (hn : 2 ≤ n) (w : List (Fin n)) :
     adicLower n w = (digitsToNat n w : ℝ) / (n : ℝ) ^ w.length := by
@@ -782,7 +787,7 @@ tree `t : ArityTree (Fin n)` with `t.numLeaves = M` and `treeEndpoints t = a`. -
 theorem exists_tree_of_isNAdicSubdiv {n : ℕ} (hn : 2 ≤ n) {M : ℕ}
     {a : Fin (M + 1) → ℝ} (ha : IsNAdicSubdiv n M a) :
     ∃ (t : ArityTree (Fin n)) (hM : t.numLeaves = M),
-      ∀ i : Fin (t.numLeaves + 1), treeEndpoints t i = a ⟨i.1, by omega⟩ := by
+      ∀ i : Fin (t.numLeaves + 1), treeEndpoints t i = a ⟨i.val, by omega⟩ := by
   classical
   have : NeZero n := ⟨by omega⟩
   rcases ha with ⟨hMpos, ha0, haM, hastrict, hadic⟩
@@ -908,12 +913,12 @@ theorem exists_tree_of_isNAdicSubdiv {n : ℕ} (hn : 2 ≤ n) {M : ℕ}
           (by simp [u, w, length_natDigits])
           (by rw [hu_lo, hw_lo, (hl_eq i).1, hdeq])
         exact Set.mem_iUnion₂.mpr ⟨w i, Finset.mem_image_of_mem w (Finset.mem_univ _), hu_eq ▸ hxu⟩
-      · have hi1 : i.1 + 1 < M := by
+      · have hi1 : i.val + 1 < M := by
           by_contra hge
           have hlast : i.succ = ⟨M, Nat.lt_succ_self M⟩ :=
             Fin.ext (by simp only [Fin.val_succ]; have := i.isLt; omega)
           linarith [ht_eq, hlast ▸ haM]
-        let i' : Fin M := ⟨i.1 + 1, hi1⟩
+        let i' : Fin M := ⟨i.val + 1, hi1⟩
         have hti' : t = a i'.castSucc := by
           have : i'.castSucc = i.succ := Fin.ext rfl
           rw [this]; exact ht_eq
@@ -1020,7 +1025,7 @@ theorem exists_tree_of_isNAdicSubdiv {n : ℕ} (hn : 2 ≤ n) {M : ℕ}
         simp only [Equiv.trans_apply, finCongr_symm_apply]
         exact ⟨fun h ↦ Fin.le_def.mp (he_mono.le_iff_le.mp h),
           fun h ↦ he_mono.monotone (Fin.le_def.mpr h)⟩ }
-  have hmono_le : ∀ (g : Fin M ≃o Fin M) (k : ℕ) (hk : k < M), k ≤ (g ⟨k, hk⟩).1 := fun g k ↦ by
+  have hmono_le : ∀ (g : Fin M ≃o Fin M) (k : ℕ) (hk : k < M), k ≤ (g ⟨k, hk⟩).val := fun g k ↦ by
     induction k with
     | zero => intro _; exact Nat.zero_le _
     | succ k ih =>
@@ -1028,18 +1033,18 @@ theorem exists_tree_of_isNAdicSubdiv {n : ℕ} (hn : 2 ≤ n) {M : ℕ}
       have hlt : g ⟨k, by omega⟩ < g ⟨k + 1, hk⟩ :=
         g.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self k))
       exact Nat.succ_le_of_lt ((ih (by omega)).trans_lt hlt)
-  have he_eq : ∀ p : Fin t.numLeaves, (e p).1 = p.1 := fun p ↦ by
-    have hpM : p.1 < M := by omega
-    have h1 : p.1 ≤ (f ⟨p.1, hpM⟩).1 := hmono_le f p.1 hpM
-    have h2 : (f ⟨p.1, hpM⟩).1 ≤ (f.symm (f ⟨p.1, hpM⟩)).1 :=
-      hmono_le f.symm (f ⟨p.1, hpM⟩).1 (f ⟨p.1, hpM⟩).isLt
-    have h3 : f.symm (f ⟨p.1, hpM⟩) = ⟨p.1, hpM⟩ := f.symm_apply_apply _
-    have h4 : (f.symm (f ⟨p.1, hpM⟩)).1 = p.1 := congrArg Fin.val h3
-    have hfx : (f ⟨p.1, hpM⟩).1 = (e p).1 := rfl
+  have he_eq : ∀ p : Fin t.numLeaves, (e p).val = p.val := fun p ↦ by
+    have hpM : p.val < M := by omega
+    have h1 : p.val ≤ (f ⟨p.val, hpM⟩).val := hmono_le f p.val hpM
+    have h2 : (f ⟨p.val, hpM⟩).val ≤ (f.symm (f ⟨p.val, hpM⟩)).val :=
+      hmono_le f.symm (f ⟨p.val, hpM⟩).val (f ⟨p.val, hpM⟩).isLt
+    have h3 : f.symm (f ⟨p.val, hpM⟩) = ⟨p.val, hpM⟩ := f.symm_apply_apply _
+    have h4 : (f.symm (f ⟨p.val, hpM⟩)).val = p.val := congrArg Fin.val h3
+    have hfx : (f ⟨p.val, hpM⟩).val = (e p).val := rfl
     omega
   refine ⟨t, hM, fun i ↦ ?_⟩
   rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp i.isLt) with hi | hi
-  · let p : Fin t.numLeaves := ⟨i.1, hi⟩
+  · let p : Fin t.numLeaves := ⟨i.val, hi⟩
     have hp : i = p.castSucc := rfl
     rw [hp, treeEndpoints_castSucc, ← (hmem_t p).choose_spec, hw_lo]
     congr 1; exact Fin.ext (he_eq p)

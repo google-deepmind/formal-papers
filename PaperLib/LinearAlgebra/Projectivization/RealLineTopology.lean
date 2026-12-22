@@ -340,23 +340,25 @@ theorem realCrossRatio_mem_compl_zero_one {p₀ p₁ p₂ p₃ : ℙ ℝ (Fin 2 
 /-- Continuity of `realCrossRatio` on pairwise distinct 4-tuples in `ℙ ℝ (Fin 2 → ℝ)`. -/
 theorem continuous_realCrossRatio_injective :
     Continuous (fun p : {f : Fin 4 → ℙ ℝ (Fin 2 → ℝ) // Function.Injective f} ↦
-      realCrossRatio (p.1 0) (p.1 1) (p.1 2) (p.1 3)) := by
+      realCrossRatio (p.val 0) (p.val 1) (p.val 2) (p.val 3)) := by
   let U : Set (Fin 4 → ℙ ℝ (Fin 2 → ℝ)) := {f | Function.Injective f}
   let q : (Fin 4 → {v : Fin 2 → ℝ // v ≠ 0}) → (Fin 4 → ℙ ℝ (Fin 2 → ℝ)) := Pi.map fun _ ↦ mk' ℝ
   rw [((IsOpenQuotientMap.piMap fun _ ↦ isOpenQuotientMap_mk').restrictPreimage
     U).isQuotientMap.continuous_iff]
-  have hc (k : Fin 4) (m : Fin 2) : Continuous (fun v : q ⁻¹' U ↦ (v.1 k).1 m) :=
-    (continuous_apply m).comp (continuous_subtype_val.comp
-      ((continuous_apply k).comp continuous_subtype_val))
-  have hdet (i j : Fin 4) : Continuous (fun v : q ⁻¹' U ↦ detFinTwo (v.1 i).1 (v.1 j).1) := by
+  have hc (k : Fin 4) (m : Fin 2) : Continuous (fun v : q ⁻¹' U ↦ (v.val k).val m) :=
+    (continuous_apply m).comp (continuous_subtypeVal.comp
+      ((continuous_apply k).comp continuous_subtypeVal))
+  have hdet (i j : Fin 4) : Continuous (fun v : q ⁻¹' U ↦ detFinTwo (v.val i).val
+      (v.val j).val) := by
     simp only [detFinTwo_def]; exact ((hc i 0).mul (hc j 1)).sub ((hc i 1).mul (hc j 0))
   refine (Continuous.div ((hdet 3 1).mul (hdet 2 0))
     ((hdet 3 0).mul (hdet 2 1)) fun v ↦ ?_).congr fun v ↦ ?_
   · have hne (i j : Fin 4) (hij : i ≠ j) :=
-      (mk_ne_mk_iff_detFinTwo_ne_zero (v.1 i).2 (v.1 j).2).mp (v.2.ne hij)
+      (mk_ne_mk_iff_detFinTwo_ne_zero (v.val i).property (v.val j).property).mp (v.property.ne hij)
     exact mul_ne_zero (hne 3 0 (by decide)) (hne 2 1 (by decide))
   · simp only [Function.comp_apply, Set.restrictPreimage_coe, q, Pi.map_apply, mk'_eq_mk]
-    exact (realCrossRatio_mk (v.1 0).2 (v.1 1).2 (v.1 2).2 (v.1 3).2).symm
+    exact (realCrossRatio_mk (v.val 0).property (v.val 1).property (v.val 2).property
+        (v.val 3).property).symm
 
 /-- Circular orientation of an ordered triple `(p₀, p₁, p₂)` in `ℙ ℝ (Fin 2 → ℝ)`. -/
 noncomputable def tripleOrient (p₀ p₁ p₂ : ℙ ℝ (Fin 2 → ℝ)) : SignType :=
@@ -491,14 +493,15 @@ private lemma normMat_mulVec (v₀ v₁ v₂ v : Fin 2 → ℝ) :
 
 private lemma normMat_det_ne_zero_of_inj {t : Fin 3 → {v : Fin 2 → ℝ // v ≠ 0}}
     (ht : Function.Injective fun i ↦ mk' ℝ (t i)) :
-    (normMat (t 0).1 (t 1).1 (t 2).1).det ≠ 0 := by
-  have hd : (normMat (t 0).1 (t 1).1 (t 2).1).det =
-      -(detFinTwo (t 0).1 (t 1).1 * detFinTwo (t 1).1 (t 2).1 * detFinTwo (t 2).1 (t 0).1) := by
+    (normMat (t 0).val (t 1).val (t 2).val).det ≠ 0 := by
+  have hd : (normMat (t 0).val (t 1).val (t 2).val).det =
+      -(detFinTwo (t 0).val (t 1).val * detFinTwo (t 1).val (t 2).val * detFinTwo (t 2).val
+          (t 0).val) := by
     simp only [normMat, detFinTwo_def, Matrix.det_fin_two, Matrix.of_apply,
       Matrix.cons_val_zero, Matrix.cons_val_one]; ring
   rw [hd, neg_ne_zero]
   have hne (i j : Fin 3) (hij : i ≠ j) :=
-    (mk_ne_mk_iff_detFinTwo_ne_zero (t i).2 (t j).2).mp (ht.ne hij)
+    (mk_ne_mk_iff_detFinTwo_ne_zero (t i).property (t j).property).mp (ht.ne hij)
   exact mul_ne_zero (mul_ne_zero (hne 0 1 (by decide)) (hne 1 2 (by decide))) (hne 2 0 (by decide))
 
 /-- The unique element of `PGL(2, ℝ)` normalizing an injective triple `t : Fin 3 → ℙ ℝ (Fin 2 → ℝ)`
@@ -506,56 +509,56 @@ to `(ofReal 0, infty, ofReal 1)`. -/
 noncomputable def normalizingPGL (t : {p : Fin 3 → ℙ ℝ (Fin 2 → ℝ) // Function.Injective p}) :
     PGL(2, ℝ) :=
   (existsUnique_pgl_smul_three
-    (t.2.ne (by decide : (0 : Fin 3) ≠ 1)) (t.2.ne (by decide : (0 : Fin 3) ≠ 2))
-    (t.2.ne (by decide : (1 : Fin 3) ≠ 2)) (ofReal_ne_infty 0)
+    (t.property.ne (by decide : (0 : Fin 3) ≠ 1)) (t.property.ne (by decide : (0 : Fin 3) ≠ 2))
+    (t.property.ne (by decide : (1 : Fin 3) ≠ 2)) (ofReal_ne_infty 0)
     (ofReal_injective.ne (by norm_num : (0 : ℝ) ≠ 1)) (infty_ne_ofReal 1)).choose
 
 /-- Specification of `Projectivization.normalizingPGL`. -/
 theorem normalizingPGL_spec (t : {p : Fin 3 → ℙ ℝ (Fin 2 → ℝ) // Function.Injective p}) :
-    normalizingPGL t • t.1 0 = ofReal 0 ∧
-      normalizingPGL t • t.1 1 = infty ∧ normalizingPGL t • t.1 2 = ofReal 1 :=
+    normalizingPGL t • t.val 0 = ofReal 0 ∧
+      normalizingPGL t • t.val 1 = infty ∧ normalizingPGL t • t.val 2 = ofReal 1 :=
   (existsUnique_pgl_smul_three
-    (t.2.ne (by decide : (0 : Fin 3) ≠ 1)) (t.2.ne (by decide : (0 : Fin 3) ≠ 2))
-    (t.2.ne (by decide : (1 : Fin 3) ≠ 2)) (ofReal_ne_infty 0)
+    (t.property.ne (by decide : (0 : Fin 3) ≠ 1)) (t.property.ne (by decide : (0 : Fin 3) ≠ 2))
+    (t.property.ne (by decide : (1 : Fin 3) ≠ 2)) (ofReal_ne_infty 0)
     (ofReal_injective.ne (by norm_num : (0 : ℝ) ≠ 1)) (infty_ne_ofReal 1)).choose_spec.1
 
 @[simp, grind =] theorem normalizingPGL_smul_zero
     (t : {p : Fin 3 → ℙ ℝ (Fin 2 → ℝ) // Function.Injective p}) :
-    normalizingPGL t • t.1 0 = ofReal 0 := (normalizingPGL_spec t).1
+    normalizingPGL t • t.val 0 = ofReal 0 := (normalizingPGL_spec t).1
 
 @[simp, grind =] theorem normalizingPGL_smul_one
     (t : {p : Fin 3 → ℙ ℝ (Fin 2 → ℝ) // Function.Injective p}) :
-    normalizingPGL t • t.1 1 = infty := (normalizingPGL_spec t).2.1
+    normalizingPGL t • t.val 1 = infty := (normalizingPGL_spec t).2.1
 
 @[simp, grind =] theorem normalizingPGL_smul_two
     (t : {p : Fin 3 → ℙ ℝ (Fin 2 → ℝ) // Function.Injective p}) :
-    normalizingPGL t • t.1 2 = ofReal 1 := (normalizingPGL_spec t).2.2
+    normalizingPGL t • t.val 2 = ofReal 1 := (normalizingPGL_spec t).2.2
 
 /-- Uniqueness characterization of `Projectivization.normalizingPGL`. -/
 theorem eq_normalizingPGL_iff {t : {p : Fin 3 → ℙ ℝ (Fin 2 → ℝ) // Function.Injective p}}
     {g : PGL(2, ℝ)} :
     g = normalizingPGL t ↔
-      g • t.1 0 = ofReal 0 ∧ g • t.1 1 = infty ∧ g • t.1 2 = ofReal 1 :=
+      g • t.val 0 = ofReal 0 ∧ g • t.val 1 = infty ∧ g • t.val 2 = ofReal 1 :=
   ⟨fun h ↦ h ▸ normalizingPGL_spec t, fun hg ↦
     (existsUnique_pgl_smul_three
-      (t.2.ne (by decide : (0 : Fin 3) ≠ 1)) (t.2.ne (by decide : (0 : Fin 3) ≠ 2))
-      (t.2.ne (by decide : (1 : Fin 3) ≠ 2)) (ofReal_ne_infty 0)
+      (t.property.ne (by decide : (0 : Fin 3) ≠ 1)) (t.property.ne (by decide : (0 : Fin 3) ≠ 2))
+      (t.property.ne (by decide : (1 : Fin 3) ≠ 2)) (ofReal_ne_infty 0)
       (ofReal_injective.ne (by norm_num : (0 : ℝ) ≠ 1)) (infty_ne_ofReal 1)).choose_spec.2 g hg⟩
 
 private lemma normalizingPGL_eq_mk_normMat {v : Fin 3 → {w : Fin 2 → ℝ // w ≠ 0}}
     (hinj : Function.Injective fun i ↦ mk' ℝ (v i)) :
     normalizingPGL ⟨fun i ↦ mk' ℝ (v i), hinj⟩ =
       Matrix.ProjGenLinGroup.mk (Matrix.GeneralLinearGroup.mkOfDetNeZero
-        (normMat (v 0).1 (v 1).1 (v 2).1) (normMat_det_ne_zero_of_inj hinj)) := by
+        (normMat (v 0).val (v 1).val (v 2).val) (normMat_det_ne_zero_of_inj hinj)) := by
   symm; rw [eq_normalizingPGL_iff]; refine ⟨?_, ?_, ?_⟩
   · simp only [mk'_eq_mk, pgl_mk_smul, smul_mk, ofReal_def, mk_eq_mk_iff_detFinTwo_eq_zero]
-    change detFinTwo ((normMat (v 0).1 (v 1).1 (v 2).1).mulVec (v 0).1) ![0, 1] = 0
+    change detFinTwo ((normMat (v 0).val (v 1).val (v 2).val).mulVec (v 0).val) ![0, 1] = 0
     rw [normMat_mulVec]; simp [detFinTwo_def]
   · simp only [mk'_eq_mk, pgl_mk_smul, smul_mk, infty_def, mk_eq_mk_iff_detFinTwo_eq_zero]
-    change detFinTwo ((normMat (v 0).1 (v 1).1 (v 2).1).mulVec (v 1).1) ![1, 0] = 0
+    change detFinTwo ((normMat (v 0).val (v 1).val (v 2).val).mulVec (v 1).val) ![1, 0] = 0
     rw [normMat_mulVec]; simp [detFinTwo_def]
   · simp only [mk'_eq_mk, pgl_mk_smul, smul_mk, ofReal_def, mk_eq_mk_iff_detFinTwo_eq_zero]
-    change detFinTwo ((normMat (v 0).1 (v 1).1 (v 2).1).mulVec (v 2).1) ![1, 1] = 0
+    change detFinTwo ((normMat (v 0).val (v 1).val (v 2).val).mulVec (v 2).val) ![1, 1] = 0
     rw [normMat_mulVec]; simp only [detFinTwo_def, Matrix.cons_val_zero, Matrix.cons_val_one]; ring
 
 /-- Continuity of `Projectivization.normalizingPGL` on the space of distinct triples. -/
@@ -564,13 +567,13 @@ private lemma normalizingPGL_eq_mk_normMat {v : Fin 3 → {w : Fin 2 → ℝ // 
   let q : (Fin 3 → {w : Fin 2 → ℝ // w ≠ 0}) → (Fin 3 → ℙ ℝ (Fin 2 → ℝ)) := Pi.map fun _ ↦ mk' ℝ
   rw [((IsOpenQuotientMap.piMap fun _ ↦ isOpenQuotientMap_mk').restrictPreimage
     U).isQuotientMap.continuous_iff]
-  have hinj (v : q ⁻¹' U) : Function.Injective (fun i ↦ mk' ℝ (v.1 i)) := v.2
-  have hc (k : Fin 3) (m : Fin 2) : Continuous (fun v : q ⁻¹' U ↦ (v.1 k).1 m) :=
-    (continuous_apply m).comp (continuous_subtype_val.comp
-      ((continuous_apply k).comp continuous_subtype_val))
-  have hd (i j : Fin 3) : Continuous (fun v : q ⁻¹' U ↦ detFinTwo (v.1 i).1 (v.1 j).1) := by
+  have hinj (v : q ⁻¹' U) : Function.Injective (fun i ↦ mk' ℝ (v.val i)) := v.property
+  have hc (k : Fin 3) (m : Fin 2) : Continuous (fun v : q ⁻¹' U ↦ (v.val k).val m) :=
+    (continuous_apply m).comp (continuous_subtypeVal.comp
+      ((continuous_apply k).comp continuous_subtypeVal))
+  have hd (i j : Fin 3) : Continuous (fun v : q ⁻¹' U ↦ detFinTwo (v.val i).val (v.val j).val) := by
     simp only [detFinTwo_def]; exact ((hc i 0).mul (hc j 1)).sub ((hc i 1).mul (hc j 0))
-  have hM : Continuous (fun v : q ⁻¹' U ↦ normMat (v.1 0).1 (v.1 1).1 (v.1 2).1) := by
+  have hM : Continuous (fun v : q ⁻¹' U ↦ normMat (v.val 0).val (v.val 1).val (v.val 2).val) := by
     refine continuous_matrix fun i j ↦ ?_
     fin_cases i <;> fin_cases j <;>
       simp only [normMat, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -579,7 +582,8 @@ private lemma normalizingPGL_eq_mk_normMat {v : Fin 3 → {w : Fin 2 → ℝ // 
     · exact (hd 2 1).mul (hc 0 0)
     · exact (hd 2 0).neg.mul (hc 1 1)
     · exact (hd 2 0).mul (hc 1 0)
-  have hadj : Continuous (fun v : q ⁻¹' U ↦ (normMat (v.1 0).1 (v.1 1).1 (v.1 2).1).adjugate) := by
+  have hadj : Continuous (fun v : q ⁻¹' U ↦ (normMat (v.val 0).val (v.val 1).val
+      (v.val 2).val).adjugate) := by
     refine continuous_matrix fun i j ↦ ?_
     have he (r s : Fin 2) := (continuous_apply s).comp ((continuous_apply r).comp hM)
     fin_cases i <;> fin_cases j <;>
@@ -590,11 +594,12 @@ private lemma normalizingPGL_eq_mk_normMat {v : Fin 3 → {w : Fin 2 → ℝ // 
     · exact (he 1 0).neg
     · exact he 0 0
   have hGL : Continuous (fun v : q ⁻¹' U ↦ Matrix.GeneralLinearGroup.mkOfDetNeZero
-      (normMat (v.1 0).1 (v.1 1).1 (v.1 2).1) (normMat_det_ne_zero_of_inj (hinj v))) := by
+      (normMat (v.val 0).val (v.val 1).val (v.val 2).val) (normMat_det_ne_zero_of_inj
+          (hinj v))) := by
     rw [Units.continuous_iff]
     refine ⟨hM, ((hM.matrix_det.inv₀ fun v ↦ normMat_det_ne_zero_of_inj (hinj v)).smul hadj).congr
       fun v ↦ ?_⟩
-    set M := normMat (v.1 0).1 (v.1 1).1 (v.1 2).1
+    set M := normMat (v.val 0).val (v.val 1).val (v.val 2).val
     have hu : IsUnit M.det := isUnit_iff_ne_zero.mpr (normMat_det_ne_zero_of_inj (hinj v))
     change M.det⁻¹ • M.adjugate =
       (((Matrix.GeneralLinearGroup.mkOfDetNeZero M
@@ -605,17 +610,17 @@ private lemma normalizingPGL_eq_mk_normMat {v : Fin 3 → {w : Fin 2 → ℝ // 
     (normalizingPGL_eq_mk_normMat (hinj v)).symm
 
 private noncomputable def glPosNorm (a : {A : GL (Fin 2) ℝ // 0 < A.det.val}) : SL(2, ℝ) :=
-  ⟨(Real.sqrt a.1.det.val)⁻¹ • (a.1 : Matrix (Fin 2) (Fin 2) ℝ), by
-    have hd : (a.1 : Matrix (Fin 2) (Fin 2) ℝ).det = a.1.det.val := rfl
-    rw [Matrix.det_smul, Fintype.card_fin, inv_pow, Real.sq_sqrt a.2.le, hd,
-      inv_mul_cancel₀ a.2.ne']⟩
+  ⟨(Real.sqrt a.val.det.val)⁻¹ • (a.val : Matrix (Fin 2) (Fin 2) ℝ), by
+    have hd : (a.val : Matrix (Fin 2) (Fin 2) ℝ).det = a.val.det.val := rfl
+    rw [Matrix.det_smul, Fintype.card_fin, inv_pow, Real.sq_sqrt a.property.le, hd,
+      inv_mul_cancel₀ a.property.ne']⟩
 
 private lemma toPGL_glPosNorm (a : {A : GL (Fin 2) ℝ // 0 < A.det.val}) :
     Matrix.ProjectiveSpecialLinearGroup.toPGL (glPosNorm a : PSL(2, ℝ)) =
-      Matrix.ProjGenLinGroup.mk a.1 := by
+      Matrix.ProjGenLinGroup.mk a.val := by
   rw [Matrix.ProjectiveSpecialLinearGroup.toPGL_mk, Matrix.ProjGenLinGroup.mk_eq_mk_iff]
-  let s : ℝ := Real.sqrt a.1.det.val
-  have hs : s ≠ 0 := (Real.sqrt_pos.mpr a.2).ne'
+  let s : ℝ := Real.sqrt a.val.det.val
+  have hs : s ≠ 0 := (Real.sqrt_pos.mpr a.property).ne'
   refine ⟨Units.mk0 s hs, Units.ext ?_⟩
   rw [Units.val_mul, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
     Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply]
@@ -818,21 +823,21 @@ section ProperDistinctTuples
 /-- Componentwise action of a group `G` on `{p : ι → X // Function.Injective p}`. -/
 instance instMulActionSubtypeInjective {G ι X : Type*} [Group G] [MulAction G X] :
     MulAction G {p : ι → X // Function.Injective p} where
-  smul g p := ⟨g • p.1, (MulAction.injective g).comp p.2⟩
-  one_smul p := Subtype.ext (one_smul G p.1)
-  mul_smul g h p := Subtype.ext (mul_smul g h p.1)
+  smul g p := ⟨g • p.val, (MulAction.injective g).comp p.property⟩
+  one_smul p := Subtype.ext (one_smul G p.val)
+  mul_smul g h p := Subtype.ext (mul_smul g h p.val)
 
 @[simp, grind =] theorem coe_smul_subtypeInjective {G ι X : Type*} [Group G] [MulAction G X]
     (g : G) (p : {p : ι → X // Function.Injective p}) :
-    ((g • p : {p : ι → X // Function.Injective p}) : ι → X) = g • p.1 := rfl
+    ((g • p : {p : ι → X // Function.Injective p}) : ι → X) = g • p.val := rfl
 
 /-- Joint continuity of the componentwise action on `{p : ι → X // Function.Injective p}`. -/
 instance instContinuousSMulSubtypeInjective {G ι X : Type*} [Group G] [TopologicalSpace G]
     [TopologicalSpace X] [MulAction G X] [ContinuousSMul G X] :
     ContinuousSMul G {p : ι → X // Function.Injective p} where
   continuous_smul := by
-    let hval : Continuous (fun q : G × {p : ι → X // Function.Injective p} ↦ q.2.1) :=
-      continuous_subtype_val.comp continuous_snd
+    let hval : Continuous (fun q : G × {p : ι → X // Function.Injective p} ↦ q.2.val) :=
+      continuous_subtypeVal.comp continuous_snd
     exact Continuous.subtype_mk
       (continuous_pi fun i ↦ continuous_fst.smul ((continuous_apply i).comp hval)) _
 
@@ -840,8 +845,8 @@ instance instContinuousSMulSubtypeInjective {G ι X : Type*} [Group G] [Topologi
     (x : {p : Fin 3 → ℙ ℝ (Fin 2 → ℝ) // Function.Injective p}) :
     normalizingPGL (g • x) = normalizingPGL x * g⁻¹ := by
   symm; rw [eq_normalizingPGL_iff]
-  have hs (i : Fin 3) : (normalizingPGL x * g⁻¹) • (g • x).1 i = normalizingPGL x • x.1 i := by
-    change (normalizingPGL x * g⁻¹) • (g • x.1 i) = normalizingPGL x • x.1 i
+  have hs (i : Fin 3) : (normalizingPGL x * g⁻¹) • (g • x).val i = normalizingPGL x • x.val i := by
+    change (normalizingPGL x * g⁻¹) • (g • x.val i) = normalizingPGL x • x.val i
     rw [mul_smul, inv_smul_smul]
   rw [hs 0, hs 1, hs 2]; exact normalizingPGL_spec x
 
@@ -856,14 +861,14 @@ instance instProperSMulPGLDistinctTriple :
          dsimp only
          rw [normalizingPGL_smul, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel, mul_one]) rfl,
        fun ⟨y, x⟩ ↦ Prod.ext (Subtype.ext (funext fun i ↦ by
-         change (((normalizingPGL y)⁻¹ * normalizingPGL x) • x.1) i = y.1 i
+         change (((normalizingPGL y)⁻¹ * normalizingPGL x) • x.val) i = y.val i
          simp only [Pi.smul_apply, mul_smul]
          fin_cases i
-         · change (normalizingPGL y)⁻¹ • (normalizingPGL x • x.1 0) = y.1 0
+         · change (normalizingPGL y)⁻¹ • (normalizingPGL x • x.val 0) = y.val 0
            rw [normalizingPGL_smul_zero x, ← normalizingPGL_smul_zero y, inv_smul_smul]
-         · change (normalizingPGL y)⁻¹ • (normalizingPGL x • x.1 1) = y.1 1
+         · change (normalizingPGL y)⁻¹ • (normalizingPGL x • x.val 1) = y.val 1
            rw [normalizingPGL_smul_one x, ← normalizingPGL_smul_one y, inv_smul_smul]
-         · change (normalizingPGL y)⁻¹ • (normalizingPGL x • x.1 2) = y.1 2
+         · change (normalizingPGL y)⁻¹ • (normalizingPGL x • x.val 2) = y.val 2
            rw [normalizingPGL_smul_two x, ← normalizingPGL_smul_two y, inv_smul_smul])) rfl⟩
       (by fun_prop) (by fun_prop)).isProperMap
 
@@ -896,15 +901,15 @@ private lemma isClosedEmbedding_psl_toPGL :
     rw [Matrix.ProjGenLinGroup.val_signDet_mk, Matrix.ProjGenLinGroup.val_signDet_mk,
       sign_pos (show 0 < B.det.val from hB)] at hsign
     exact sign_eq_one_iff.mp hsign.symm
-  let qU : U → V := fun a ↦ ⟨Matrix.ProjGenLinGroup.mk a.1, ⟨a.1, a.2, rfl⟩⟩
+  let qU : U → V := fun a ↦ ⟨Matrix.ProjGenLinGroup.mk a.val, ⟨a.val, a.property, rfl⟩⟩
   have hqU : IsQuotientMap qU := (isOpenQuotientMap_pgl_mk.restrictPreimage V).isQuotientMap.comp
     (Homeomorph.setCongr hpre).symm.isQuotientMap
   have hsecU : Continuous (fun a : U ↦ (glPosNorm a : PSL(2, ℝ))) :=
     continuous_quot_mk.comp (Continuous.subtype_mk
       (((Real.continuous_sqrt.comp (Units.continuous_val.comp
-        (Matrix.GeneralLinearGroup.continuous_det.comp continuous_subtype_val))).inv₀
-        fun a ↦ (Real.sqrt_pos.mpr a.2).ne').smul
-        (Units.continuous_val.comp continuous_subtype_val)) _)
+        (Matrix.GeneralLinearGroup.continuous_det.comp continuous_subtypeVal))).inv₀
+        fun a ↦ (Real.sqrt_pos.mpr a.property).ne').smul
+        (Units.continuous_val.comp continuous_subtypeVal)) _)
   have hqUsurj : Function.Surjective qU := fun ⟨_, A, hA, hy⟩ ↦ ⟨⟨A, hA⟩, Subtype.ext hy⟩
   let rV : V → PSL(2, ℝ) := fun v ↦ (glPosNorm (Function.surjInv hqUsurj v) : PSL(2, ℝ))
   have hrV_comp : rV ∘ qU = fun a : U ↦ (glPosNorm a : PSL(2, ℝ)) := funext fun a ↦
@@ -935,7 +940,7 @@ private lemma isClosedEmbedding_psl_toPGL :
 instance instProperSMulPSLDistinctTriple :
     ProperSMul PSL(2, ℝ) {p : Fin 3 → ℙ ℝ (Fin 2 → ℝ) // Function.Injective p} :=
   properSMul_of_isClosedEmbedding Matrix.ProjectiveSpecialLinearGroup.toPGL
-    isClosedEmbedding_psl_toPGL fun g x ↦ Subtype.ext (funext fun i ↦ toPGL_smul g (x.1 i))
+    isClosedEmbedding_psl_toPGL fun g x ↦ Subtype.ext (funext fun i ↦ toPGL_smul g (x.val i))
 
 /-- `PGL(2, ℝ)` acts properly on pairwise distinct 4-tuples in `ℙ ℝ (Fin 2 → ℝ)`. -/
 instance instProperSMulPGLDistinctQuadruple :
@@ -943,10 +948,11 @@ instance instProperSMulPGLDistinctQuadruple :
   isProperMap_smul_pair := by
     let res : {p : Fin 4 → ℙ ℝ (Fin 2 → ℝ) // Function.Injective p} →
         {p : Fin 3 → ℙ ℝ (Fin 2 → ℝ) // Function.Injective p} :=
-      fun p ↦ ⟨fun i ↦ p.1 (Fin.castSucc i), fun i j hij ↦ Fin.castSucc_injective _ (p.2 hij)⟩
+      fun p ↦ ⟨fun i ↦ p.val (Fin.castSucc i), fun i j hij ↦ Fin.castSucc_injective _
+          (p.property hij)⟩
     have hval : Continuous (Subtype.val :
         {p : Fin 4 → ℙ ℝ (Fin 2 → ℝ) // Function.Injective p} → (Fin 4 → ℙ ℝ (Fin 2 → ℝ))) :=
-      continuous_subtype_val
+      continuous_subtypeVal
     have hres : Continuous res :=
       Continuous.subtype_mk (continuous_pi fun i ↦ (continuous_apply (Fin.castSucc i)).comp hval) _
     let f : PGL(2, ℝ) × {p : Fin 4 → ℙ ℝ (Fin 2 → ℝ) // Function.Injective p} →
@@ -975,7 +981,7 @@ instance instProperSMulPGLDistinctQuadruple :
 instance instProperSMulPSLDistinctQuadruple :
     ProperSMul PSL(2, ℝ) {p : Fin 4 → ℙ ℝ (Fin 2 → ℝ) // Function.Injective p} :=
   properSMul_of_isClosedEmbedding Matrix.ProjectiveSpecialLinearGroup.toPGL
-    isClosedEmbedding_psl_toPGL fun g x ↦ Subtype.ext (funext fun i ↦ toPGL_smul g (x.1 i))
+    isClosedEmbedding_psl_toPGL fun g x ↦ Subtype.ext (funext fun i ↦ toPGL_smul g (x.val i))
 
 end ProperDistinctTuples
 
@@ -1063,7 +1069,7 @@ theorem isPathConnected_sl2_real : IsPathConnected (Set.univ : Set SL(2, ℝ)) :
     obtain ⟨d, hd, had⟩ := TauCeti.mem_posDiagonalSubgroup_iff.mp (Subgroup.mem_comap.mp ha)
     have hmat : (a : Matrix (Fin 2) (Fin 2) ℝ) = Matrix.diagonal d := had
     have hdet : d 0 * d 1 = 1 := by
-      have h := a.2; rw [hmat, Matrix.det_diagonal, Fin.prod_univ_two] at h; exact h
+      have h := a.property; rw [hmat, Matrix.det_diagonal, Fin.prod_univ_two] at h; exact h
     refine ⟨Real.log (d 0), Subtype.ext (Subtype.ext ?_)⟩
     change Matrix.diagonal ![Real.exp (Real.log (d 0)), Real.exp (-Real.log (d 0))] =
       (a : Matrix (Fin 2) (Fin 2) ℝ)
@@ -1187,7 +1193,7 @@ def sl2PosBorel : Subgroup SL(2, ℝ) where
       rw [h00]; exact mul_pos ha.2 hb.2⟩
   inv_mem' {a} ha := by
     have hdet : a 0 0 * a 1 1 = 1 := by
-      have h := a.2; rw [Matrix.det_fin_two] at h; simpa [ha.1] using h
+      have h := a.property; rw [Matrix.det_fin_two] at h; simpa [ha.1] using h
     have h11 : 0 < a 1 1 := pos_of_mul_pos_right (hdet.symm ▸ zero_lt_one) ha.2.le
     refine ⟨?_, ?_⟩
     · rw [SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two]; simp [ha.1]
@@ -1213,7 +1219,7 @@ theorem sl2Borel_eq_closure_neg_one_union_sl2PosBorel :
   · intro g hg
     rw [TauCeti.SL2Borel.mem_iff] at hg
     have hdet : g 0 0 * g 1 1 = 1 := by
-      have h := g.2; rw [Matrix.det_fin_two] at h; simpa [hg] using h
+      have h := g.property; rw [Matrix.det_fin_two] at h; simpa [hg] using h
     rcases lt_or_gt_of_ne (left_ne_zero_of_mul_eq_one hdet) with hneg | hpos
     · have heq : g = (-1 : SL(2, ℝ)) * (-g) := by ext i j; simp
       rw [heq]
@@ -1240,7 +1246,7 @@ theorem stabilizer_infty_eq_sl2Borel :
 instance instCompactSpaceQuotientSL2Borel : CompactSpace (SL(2, ℝ) ⧸ TauCeti.SL2Borel ℝ) := by
   have : CompactSpace so2Subgroup := isCompact_iff_compactSpace.mp isCompact_comap_unitarySubgroup
   have hsurj : Function.Surjective
-      (fun k : so2Subgroup ↦ (k.1 : SL(2, ℝ) ⧸ TauCeti.SL2Borel ℝ)) := fun q ↦ by
+      (fun k : so2Subgroup ↦ (k.val : SL(2, ℝ) ⧸ TauCeti.SL2Borel ℝ)) := fun q ↦ by
     induction q using QuotientGroup.induction_on with | H g =>
     obtain ⟨⟨⟨k, hk⟩, ⟨a, ha⟩, ⟨u, hu⟩⟩, hkau, -⟩ := existsUnique_iwasawa g
     dsimp only at hkau
@@ -1254,7 +1260,7 @@ instance instCompactSpaceQuotientSL2Borel : CompactSpace (SL(2, ℝ) ⧸ TauCeti
           (by decide : (0 : Fin 2) < 1))
     refine ⟨⟨k, hk⟩, QuotientGroup.eq.mpr ?_⟩
     rw [← hkau, mul_assoc, inv_mul_cancel_left]; exact mul_mem haB huB
-  exact hsurj.compactSpace (continuous_quot_mk.comp continuous_subtype_val)
+  exact hsurj.compactSpace (continuous_quot_mk.comp continuous_subtypeVal)
 
 /-- Canonical `SL(2, ℝ)`-equivariant homeomorphism `SL(2, ℝ) ⧸ SL2Borel ℝ ≃ₜ ℙ ℝ (Fin 2 → ℝ)`
 sending `⟦g⟧` to `g • Projectivization.infty`. -/
@@ -1308,10 +1314,10 @@ theorem sl2QuotBorelHomeomorph_mk_one :
 noncomputable def pslStabilizerInftyEquivPosBorel :
     MulAction.stabilizer PSL(2, ℝ) Projectivization.infty ≃* sl2PosBorel :=
   (MulEquiv.ofBijective
-    ({ toFun := fun b : sl2PosBorel ↦ ⟨(b.1 : PSL(2, ℝ)), by
+    ({ toFun := fun b : sl2PosBorel ↦ ⟨(b.val : PSL(2, ℝ)), by
          rw [MulAction.mem_stabilizer_iff, Matrix.ProjectiveSpecialLinearGroup.smul_proj_mk]
          exact MulAction.mem_stabilizer_iff.mp
-           (stabilizer_infty_eq_sl2Borel.symm ▸ sl2PosBorel_le_sl2Borel b.2)⟩
+           (stabilizer_infty_eq_sl2Borel.symm ▸ sl2PosBorel_le_sl2Borel b.property)⟩
        map_one' := rfl
        map_mul' := fun _ _ ↦ rfl } :
       sl2PosBorel →* MulAction.stabilizer PSL(2, ℝ) Projectivization.infty)
@@ -1319,8 +1325,8 @@ noncomputable def pslStabilizerInftyEquivPosBorel :
       rcases Matrix.ProjectiveSpecialLinearGroup.mk_eq_mk_iff.mp (congrArg Subtype.val hxy) with
         heq | hneg
       · exact Subtype.ext heq.symm
-      · exfalso; have h00 : y.1 0 0 = -x.1 0 0 := by rw [hneg]; simp
-        linarith [x.2.2, y.2.2],
+      · exfalso; have h00 : y.val 0 0 = -x.val 0 0 := by rw [hneg]; simp
+        linarith [x.property.2, y.property.2],
      fun ⟨q, hq⟩ ↦ by
       induction q using QuotientGroup.induction_on with | H g =>
       have hgB : g ∈ TauCeti.SL2Borel ℝ := by
@@ -1328,37 +1334,37 @@ noncomputable def pslStabilizerInftyEquivPosBorel :
         rwa [MulAction.mem_stabilizer_iff, Matrix.ProjectiveSpecialLinearGroup.smul_proj_mk] at hq
       have hg10 : g 1 0 = 0 := TauCeti.SL2Borel.mem_iff.mp hgB
       have hdet : g 0 0 * g 1 1 = 1 := by
-        have h := g.2; rw [Matrix.det_fin_two] at h; simpa [hg10] using h
+        have h := g.property; rw [Matrix.det_fin_two] at h; simpa [hg10] using h
       rcases lt_or_gt_of_ne (left_ne_zero_of_mul_eq_one hdet) with hneg | hpos
       · exact ⟨⟨-g, ⟨by simp [hg10], by simpa using neg_pos.mpr hneg⟩⟩,
           Subtype.ext (Matrix.ProjectiveSpecialLinearGroup.mk_neg g)⟩
       · exact ⟨⟨g, ⟨hg10, hpos⟩⟩, rfl⟩⟩).symm
 
 @[simp, grind =] theorem pslStabilizerInftyEquivPosBorel_symm_coe (b : sl2PosBorel) :
-    (pslStabilizerInftyEquivPosBorel.symm b : PSL(2, ℝ)) = (b.1 : PSL(2, ℝ)) := rfl
+    (pslStabilizerInftyEquivPosBorel.symm b : PSL(2, ℝ)) = (b.val : PSL(2, ℝ)) := rfl
 
 /-- Diagonal matrix `diag(√t, (√t)⁻¹)` in `SL(2, ℝ)` for `t ∈ Units.posSubgroup ℝ`. -/
 noncomputable def posUnitDiagSL (t : Units.posSubgroup ℝ) : SL(2, ℝ) :=
-  ⟨Matrix.diagonal ![Real.sqrt (t.1 : ℝ), (Real.sqrt (t.1 : ℝ))⁻¹], by
-    have ht : 0 < (t.1 : ℝ) := (Units.mem_posSubgroup t.1).mp t.2
-    have hs : Real.sqrt (t.1 : ℝ) ≠ 0 := (Real.sqrt_pos.mpr ht).ne'
+  ⟨Matrix.diagonal ![Real.sqrt (t.val : ℝ), (Real.sqrt (t.val : ℝ))⁻¹], by
+    have ht : 0 < (t.val : ℝ) := (Units.mem_posSubgroup t.val).mp t.property
+    have hs : Real.sqrt (t.val : ℝ) ≠ 0 := (Real.sqrt_pos.mpr ht).ne'
     rw [Matrix.det_diagonal, Fin.prod_univ_two]; simp [mul_inv_cancel₀ hs]⟩
 
 @[simp, grind =] theorem posUnitDiagSL_smul_ofReal (t : Units.posSubgroup ℝ) (y : ℝ) :
     (posUnitDiagSL t : PSL(2, ℝ)) • Projectivization.ofReal y =
-      Projectivization.ofReal ((t.1 : ℝ) * y) := by
-  have ht : 0 < (t.1 : ℝ) := (Units.mem_posSubgroup t.1).mp t.2
-  have hs : Real.sqrt (t.1 : ℝ) ≠ 0 := (Real.sqrt_pos.mpr ht).ne'
+      Projectivization.ofReal ((t.val : ℝ) * y) := by
+  have ht : 0 < (t.val : ℝ) := (Units.mem_posSubgroup t.val).mp t.property
+  have hs : Real.sqrt (t.val : ℝ) ≠ 0 := (Real.sqrt_pos.mpr ht).ne'
   rw [Matrix.ProjectiveSpecialLinearGroup.smul_proj_mk]
   change toGL (posUnitDiagSL t) • Projectivization.mk ℝ ![y, 1] (by simp) = _
   rw [Projectivization.smul_mk, Projectivization.ofReal_def,
     Projectivization.mk_eq_mk_iff_detFinTwo_eq_zero]
   change Projectivization.detFinTwo
-    ((Matrix.diagonal ![Real.sqrt (t.1 : ℝ), (Real.sqrt (t.1 : ℝ))⁻¹]).mulVec ![y, 1])
-    ![(t.1 : ℝ) * y, 1] = 0
+    ((Matrix.diagonal ![Real.sqrt (t.val : ℝ), (Real.sqrt (t.val : ℝ))⁻¹]).mulVec ![y, 1])
+    ![(t.val : ℝ) * y, 1] = 0
   simp only [Projectivization.detFinTwo_def, Matrix.mulVec_diagonal, Matrix.cons_val_zero,
     Matrix.cons_val_one]
-  have hsq : Real.sqrt (t.1 : ℝ) * Real.sqrt (t.1 : ℝ) = (t.1 : ℝ) := Real.mul_self_sqrt ht.le
+  have hsq : Real.sqrt (t.val : ℝ) * Real.sqrt (t.val : ℝ) = (t.val : ℝ) := Real.mul_self_sqrt ht.le
   field_simp [hs]; linear_combination y * hsq
 
 @[simp, grind =] theorem posUnitDiagSL_smul_infty (t : Units.posSubgroup ℝ) :
@@ -1368,7 +1374,7 @@ noncomputable def posUnitDiagSL (t : Units.posSubgroup ℝ) : SL(2, ℝ) :=
   rw [Projectivization.smul_mk, Projectivization.infty_def,
     Projectivization.mk_eq_mk_iff_detFinTwo_eq_zero]
   change Projectivization.detFinTwo
-    ((Matrix.diagonal ![Real.sqrt (t.1 : ℝ), (Real.sqrt (t.1 : ℝ))⁻¹]).mulVec ![(1 : ℝ), 0])
+    ((Matrix.diagonal ![Real.sqrt (t.val : ℝ), (Real.sqrt (t.val : ℝ))⁻¹]).mulVec ![(1 : ℝ), 0])
     ![(1 : ℝ), 0] = 0
   simp [Projectivization.detFinTwo_def]
 
@@ -1390,10 +1396,10 @@ noncomputable def pslFixingZeroInftyEquivPosUnits :
            (posUnitDiagSL a : PSL(2, ℝ)) * (posUnitDiagSL b : PSL(2, ℝ))
          have hm : posUnitDiagSL (a * b) = posUnitDiagSL a * posUnitDiagSL b := by
            apply SpecialLinearGroup.ext; rw [SpecialLinearGroup.coe_mul]
-           have ha : 0 ≤ (a.1 : ℝ) := ((Units.mem_posSubgroup a.1).mp a.2).le
-           have h11 : (Real.sqrt ((a * b).1 : ℝ))⁻¹ =
-               (Real.sqrt (a.1 : ℝ))⁻¹ * (Real.sqrt (b.1 : ℝ))⁻¹ := by
-             change (Real.sqrt ((a.1 : ℝ) * (b.1 : ℝ)))⁻¹ = _; rw [Real.sqrt_mul ha, mul_inv]
+           have ha : 0 ≤ (a.val : ℝ) := ((Units.mem_posSubgroup a.val).mp a.property).le
+           have h11 : (Real.sqrt ((a * b).val : ℝ))⁻¹ =
+               (Real.sqrt (a.val : ℝ))⁻¹ * (Real.sqrt (b.val : ℝ))⁻¹ := by
+             change (Real.sqrt ((a.val : ℝ) * (b.val : ℝ)))⁻¹ = _; rw [Real.sqrt_mul ha, mul_inv]
            intro i j; fin_cases i <;> fin_cases j
            · simp [posUnitDiagSL, Real.sqrt_mul ha]
            · simp [posUnitDiagSL]
@@ -1414,23 +1420,23 @@ noncomputable def pslFixingZeroInftyEquivPosUnits :
       have hq0 : q • Projectivization.ofReal 0 = Projectivization.ofReal 0 := hq' _ (Or.inl rfl)
       have hqinf : q • Projectivization.infty = Projectivization.infty := hq' _ (Or.inr rfl)
       let b := pslStabilizerInftyEquivPosBorel ⟨q, hqinf⟩
-      have hqb : (b.1 : PSL(2, ℝ)) = q :=
+      have hqb : (b.val : PSL(2, ℝ)) = q :=
         (pslStabilizerInftyEquivPosBorel_symm_coe b).symm.trans
           (congrArg Subtype.val (pslStabilizerInftyEquivPosBorel.symm_apply_apply ⟨q, hqinf⟩))
-      have hb10 : b.1 1 0 = 0 := b.2.1
-      have hb00 : 0 < b.1 0 0 := b.2.2
-      have hdet : b.1 0 0 * b.1 1 1 = 1 := by
-        have h := b.1.2; rw [Matrix.det_fin_two] at h; simpa [hb10] using h
-      have hb01 : b.1 0 1 = 0 := by
+      have hb10 : b.val 1 0 = 0 := b.property.1
+      have hb00 : 0 < b.val 0 0 := b.property.2
+      have hdet : b.val 0 0 * b.val 1 1 = 1 := by
+        have h := b.val.property; rw [Matrix.det_fin_two] at h; simpa [hb10] using h
+      have hb01 : b.val 0 1 = 0 := by
         rw [← hqb, Matrix.ProjectiveSpecialLinearGroup.smul_proj_mk] at hq0
-        change toGL b.1 • Projectivization.mk ℝ ![(0 : ℝ), 1] (by simp) = _ at hq0
+        change toGL b.val • Projectivization.mk ℝ ![(0 : ℝ), 1] (by simp) = _ at hq0
         rw [Projectivization.smul_mk, Projectivization.ofReal_def,
           Projectivization.mk_eq_mk_iff_detFinTwo_eq_zero] at hq0
-        change Projectivization.detFinTwo ((b.1 : Matrix (Fin 2) (Fin 2) ℝ).mulVec ![(0 : ℝ), 1])
+        change Projectivization.detFinTwo ((b.val : Matrix (Fin 2) (Fin 2) ℝ).mulVec ![(0 : ℝ), 1])
           ![(0 : ℝ), 1] = 0 at hq0
         simpa [Projectivization.detFinTwo_def, Matrix.mulVec_fin_two] using hq0
-      have htpos : 0 < b.1 0 0 ^ 2 := sq_pos_of_pos hb00
-      let u : ℝˣ := Units.mk0 (b.1 0 0 ^ 2) htpos.ne'
+      have htpos : 0 < b.val 0 0 ^ 2 := sq_pos_of_pos hb00
+      let u : ℝˣ := Units.mk0 (b.val 0 0 ^ 2) htpos.ne'
       let t : Units.posSubgroup ℝ := ⟨u, (Units.mem_posSubgroup u).mpr htpos⟩
       refine ⟨t, Subtype.ext ?_⟩
       change (posUnitDiagSL t : PSL(2, ℝ)) = q
@@ -1447,9 +1453,9 @@ noncomputable def pslFixingZeroInftyEquivPosUnits :
 def inverseTransposeAut {R : Type*} [CommRing R] :
     MulAut (SpecialLinearGroup (Fin 2) R) where
   toFun A := ⟨(Matrix.adjugate (A : Matrix (Fin 2) (Fin 2) R))ᵀ, by
-    rw [← SpecialLinearGroup.coe_inv A, Matrix.det_transpose, (A⁻¹).2]⟩
+    rw [← SpecialLinearGroup.coe_inv A, Matrix.det_transpose, (A⁻¹).property]⟩
   invFun A := ⟨(Matrix.adjugate (A : Matrix (Fin 2) (Fin 2) R))ᵀ, by
-    rw [← SpecialLinearGroup.coe_inv A, Matrix.det_transpose, (A⁻¹).2]⟩
+    rw [← SpecialLinearGroup.coe_inv A, Matrix.det_transpose, (A⁻¹).property]⟩
   left_inv A := by ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.adjugate_fin_two]
   right_inv A := by ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.adjugate_fin_two]
   map_mul' A B := by

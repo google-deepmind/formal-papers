@@ -5,7 +5,7 @@ public import PaperLib.Analysis.PDE.HalfPlaneBesselGreen.Basic
 /-!
 # Upper Half-Plane Bessel Potential Operator, Strip Decay, and Kinetic Energy
 
-Develops uniform thin-strip `L¹` and `L²` decay bounds for `besselFundamental2D` and
+Develops uniform thin-strip `L¹` and `L²` decay bounds for `TauCeti.heatResolventKernel 1` and
 `besselGreenHalfPlane`, local square-integrability of `besselGreenHalfPlane` on bounded planar
 balls, and the operator theory of the upper half-plane Bessel potential `besselPotentialHalfPlane`
 and kinetic energy `besselKineticEnergy` on `L¹(Π) ∩ L²(Π)`. For the canonical unification with
@@ -14,13 +14,13 @@ and kinetic energy `besselKineticEnergy` on `L¹(Π) ∩ L²(Π)`. For the canon
 
 ## Main declarations
 
-* `PDE.exists_const_setIntegral_besselFundamental2D_strip_le`,
-  `PDE.exists_const_setIntegral_besselFundamental2D_sq_strip_le`,
-  `PDE.tendsto_sup_setIntegral_besselFundamental2D_strip`,
-  `PDE.tendsto_sup_setIntegral_besselFundamental2D_sq_strip`,
+* `PDE.exists_const_setIntegral_heatResolventKernel_one_strip_le`,
+  `PDE.exists_const_setIntegral_heatResolventKernel_one_sq_strip_le`,
+  `PDE.tendsto_sup_setIntegral_heatResolventKernel_one_strip`,
+  `PDE.tendsto_sup_setIntegral_heatResolventKernel_one_sq_strip`,
   `PDE.tendsto_sup_setIntegral_besselGreenHalfPlane_strip`,
   `PDE.tendsto_sup_setIntegral_besselGreenHalfPlane_sq_strip`: uniform `O(δ)` and `ε`–`δ`
-  thin-strip `L¹` and `L²` bounds for `besselFundamental2D` and `besselGreenHalfPlane`.
+  thin-strip `L¹` and `L²` bounds for `TauCeti.heatResolventKernel 1` and `besselGreenHalfPlane`.
 * `PDE.integrableOn_besselGreenHalfPlane_sq_ball_prod`: local `L²` integrability of
   `besselGreenHalfPlane` on `(Metric.ball 0 R) ×ˢ (Metric.ball 0 R)`.
 * `PDE.besselPotentialHalfPlane`, `PDE.besselKineticEnergy`: the upper half-plane
@@ -39,6 +39,12 @@ and kinetic energy `besselKineticEnergy` on `L¹(Π) ∩ L²(Π)`. For the canon
   `PDE.tendsto_besselPotentialHalfPlane_cocompact`: decay at infinity on `upperHalfPlane`.
 * `PDE.exists_besselKineticEnergy_pos`: concrete nonnegative `L¹(Π) ∩ L²(Π)` witness with
   strictly positive kinetic energy.
+
+## References
+
+* Shanfa Lai, Guolin Qin, Weicheng Zhan, *Existence and Stability of the Lamb Dipoles for the
+  Quasi-Geostrophic Shallow-Water Equations*, arXiv:2206.02174 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -63,7 +69,7 @@ private lemma volume_preserving_planarProdEquiv :
   (PiLp.volume_preserving_toLp (Fin 2)).comp (volume_preserving_finTwoArrow ℝ).symm
 
 private def horizProfile (s : ℝ) : ℝ :=
-  besselFundamental2D !₂[s, 0]
+  TauCeti.heatResolventKernel 1 !₂[s, 0]
 
 private lemma continuous_horizEmbed :
     Continuous (fun s : ℝ ↦ (!₂[s, 0] : EuclideanSpace ℝ (Fin 2))) := by
@@ -73,14 +79,14 @@ private lemma continuous_horizEmbed :
   · exact continuous_const
 
 private lemma measurable_horizProfile : Measurable horizProfile :=
-  measurable_besselFundamental2D.comp continuous_horizEmbed.measurable
+  measurable_heatResolventKernel_one.comp continuous_horizEmbed.measurable
 
 private lemma horizProfile_nonneg (s : ℝ) : 0 ≤ horizProfile s :=
-  besselFundamental2D_nonneg !₂[s, 0]
+  TauCeti.heatResolventKernel_nonneg 1 !₂[s, 0]
 
 private lemma horizProfile_neg (s : ℝ) : horizProfile (-s) = horizProfile s := by
   dsimp [horizProfile]
-  apply besselFundamental2D_eq_of_norm_eq
+  apply TauCeti.heatResolventKernel_eq_of_norm_eq
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
   rw [EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq,
     Fin.sum_univ_two, Fin.sum_univ_two]
@@ -99,7 +105,7 @@ private lemma horizProfile_le_of_Ioc {s : ℝ} (hs0 : 0 < s) (hs2 : s ≤ 2) :
   have hnorm : ‖(!₂[s, 0] : EuclideanSpace ℝ (Fin 2))‖ = s := norm_horizEmbed_of_nonneg hs0.le
   have hne : (!₂[s, 0] : EuclideanSpace ℝ (Fin 2)) ≠ 0 := by
     rw [← norm_pos_iff, hnorm]; exact hs0
-  have hb := besselFundamental2D_le_log_of_norm_le_two hne (by rw [hnorm]; exact hs2)
+  have hb := heatResolventKernel_one_le_log_of_norm_le_two hne (by rw [hnorm]; exact hs2)
   rw [hnorm] at hb
   have hlog : Real.log (2 / s) ≤ 8 * s ^ (-1 / 4 : ℝ) := by
     have hu : 0 < 2 / s := by positivity
@@ -136,7 +142,7 @@ private lemma horizProfile_le_of_Ioi {s : ℝ} (hs2 : 2 < s) :
     horizProfile s ≤ Real.exp (-s / 2) := by
   have hs0 : 0 < s := by linarith
   have hnorm : ‖(!₂[s, 0] : EuclideanSpace ℝ (Fin 2))‖ = s := norm_horizEmbed_of_nonneg hs0.le
-  have hb := besselFundamental2D_le_exp_neg_half_of_two_le_norm
+  have hb := heatResolventKernel_one_le_exp_neg_half_of_two_le_norm
     (x := !₂[s, 0]) (by rw [hnorm]; exact hs2.le)
   simpa [horizProfile, hnorm] using hb
 
@@ -203,16 +209,16 @@ private lemma integrable_horizProfile_sq : Integrable (fun s : ℝ ↦ horizProf
           pow_le_pow_left₀ (horizProfile_nonneg s) (horizProfile_le_of_Ioi hs) 2
       _ = Real.exp (-s) := by rw [sq, ← Real.exp_add]; ring_nf
 
-private lemma besselFundamental2D_sub_planarProdEquiv_le (x : EuclideanSpace ℝ (Fin 2))
+private lemma heatResolventKernel_one_sub_planarProdEquiv_le (x : EuclideanSpace ℝ (Fin 2))
     {p : ℝ × ℝ} (hp : p.1 ≠ x 0) :
-    besselFundamental2D (x - planarProdEquiv p) ≤ horizProfile (x 0 - p.1) := by
+    TauCeti.heatResolventKernel 1 (x - planarProdEquiv p) ≤ horizProfile (x 0 - p.1) := by
   dsimp only [horizProfile, planarProdEquiv_apply]
   have hne : (!₂[x 0 - p.1, 0] : EuclideanSpace ℝ (Fin 2)) ≠ 0 := by
     intro h0
     have h := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) h0
     change x 0 - p.1 = 0 at h
     exact hp (sub_eq_zero.mp h).symm
-  refine besselFundamental2D_le_of_norm_le hne ?_
+  refine heatResolventKernel_one_le_of_norm_le hne ?_
   have hsq : ‖(!₂[x 0 - p.1, 0] : EuclideanSpace ℝ (Fin 2))‖ ^ 2 ≤
       ‖x - !₂[p.1, p.2]‖ ^ 2 := by
     rw [EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq,
@@ -231,10 +237,10 @@ private lemma preimage_planarProdEquiv_strip (δ : ℝ) :
 
 private lemma setIntegral_strip_pow_le {k : ℕ} (hk : k = 1 ∨ k = 2) {δ : ℝ} (hδ : 0 < δ)
     (x : EuclideanSpace ℝ (Fin 2)) :
-    IntegrableOn (fun y : EuclideanSpace ℝ (Fin 2) ↦ besselFundamental2D (x - y) ^ k)
+    IntegrableOn (fun y : EuclideanSpace ℝ (Fin 2) ↦ TauCeti.heatResolventKernel 1 (x - y) ^ k)
       {y | 0 < y 1 ∧ y 1 < δ} volume ∧
     ∫ y in {y : EuclideanSpace ℝ (Fin 2) | 0 < y 1 ∧ y 1 < δ},
-        besselFundamental2D (x - y) ^ k ≤
+        TauCeti.heatResolventKernel 1 (x - y) ^ k ≤
       δ * ∫ s : ℝ, horizProfile s ^ k := by
   have hprof_int : Integrable (fun s : ℝ ↦ horizProfile s ^ k) volume := by
     rcases hk with rfl | rfl
@@ -246,7 +252,7 @@ private lemma setIntegral_strip_pow_le {k : ℕ} (hk : k = 1 ∨ k = 2) {δ : �
     (hprof_int.comp_sub_left (x 0)).mul_prod
       (integrableOn_const (hs := measure_Ioo_lt_top.ne))
   have hae_le : ∀ᵐ p : ℝ × ℝ ∂volume.prod (volume.restrict (Ioo (0 : ℝ) δ)),
-      besselFundamental2D (x - planarProdEquiv p) ^ k ≤ dom p := by
+      TauCeti.heatResolventKernel 1 (x - planarProdEquiv p) ^ k ≤ dom p := by
     have hne1 : ∀ᵐ s : ℝ ∂volume, s ≠ x 0 := by
       rw [ae_iff]
       simp
@@ -255,24 +261,25 @@ private lemma setIntegral_strip_pow_le {k : ℕ} (hk : k = 1 ∨ k = 2) {δ : �
     filter_upwards [hne_prod] with p hp
     dsimp only [dom]
     rw [mul_one]
-    exact pow_le_pow_left₀ (besselFundamental2D_nonneg _)
-      (besselFundamental2D_sub_planarProdEquiv_le x hp) k
+    exact pow_le_pow_left₀ (TauCeti.heatResolventKernel_nonneg 1 _)
+      (heatResolventKernel_one_sub_planarProdEquiv_le x hp) k
   have hf_meas : Measurable (fun p : ℝ × ℝ ↦
-      besselFundamental2D (x - planarProdEquiv p) ^ k) :=
-    ((measurable_besselFundamental2D.comp
+      TauCeti.heatResolventKernel 1 (x - planarProdEquiv p) ^ k) :=
+    ((measurable_heatResolventKernel_one.comp
       ((measurable_const.sub planarProdEquiv.measurable))).pow_const k)
   have hf_prod_int : Integrable (fun p : ℝ × ℝ ↦
-      besselFundamental2D (x - planarProdEquiv p) ^ k)
+      TauCeti.heatResolventKernel 1 (x - planarProdEquiv p) ^ k)
       (volume.prod (volume.restrict (Ioo (0 : ℝ) δ))) := by
     refine hdom_int.mono' hf_meas.aestronglyMeasurable ?_
     filter_upwards [hae_le] with p hp
-    rw [Real.norm_of_nonneg (pow_nonneg (besselFundamental2D_nonneg _) k)]
+    rw [Real.norm_of_nonneg (pow_nonneg (TauCeti.heatResolventKernel_nonneg 1 _) k)]
     exact hp
   have hmeas_eq : (volume : Measure (ℝ × ℝ)).restrict (univ ×ˢ Ioo (0 : ℝ) δ) =
       volume.prod (volume.restrict (Ioo (0 : ℝ) δ)) := by
     rw [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
   have hint_on : IntegrableOn
-      (fun y : EuclideanSpace ℝ (Fin 2) ↦ besselFundamental2D (x - y) ^ k) strip volume := by
+      (fun y : EuclideanSpace ℝ (Fin 2) ↦ TauCeti.heatResolventKernel 1 (x - y) ^ k)
+      strip volume := by
     rw [← volume_preserving_planarProdEquiv.integrableOn_comp_preimage
       planarProdEquiv.measurableEmbedding, preimage_planarProdEquiv_strip, IntegrableOn, hmeas_eq]
     exact hf_prod_int
@@ -280,8 +287,8 @@ private lemma setIntegral_strip_pow_le {k : ℕ} (hk : k = 1 ∨ k = 2) {δ : �
   rw [← volume_preserving_planarProdEquiv.setIntegral_preimage_emb
     planarProdEquiv.measurableEmbedding _ strip, preimage_planarProdEquiv_strip]
   have h1 : (∫ p : ℝ × ℝ in univ ×ˢ Ioo (0 : ℝ) δ,
-        besselFundamental2D (x - planarProdEquiv p) ^ k) =
-      ∫ p : ℝ × ℝ, besselFundamental2D (x - planarProdEquiv p) ^ k
+        TauCeti.heatResolventKernel 1 (x - planarProdEquiv p) ^ k) =
+      ∫ p : ℝ × ℝ, TauCeti.heatResolventKernel 1 (x - planarProdEquiv p) ^ k
         ∂volume.prod (volume.restrict (Ioo (0 : ℝ) δ)) := by
     rw [hmeas_eq]
   rw [h1]
@@ -291,11 +298,11 @@ private lemma setIntegral_strip_pow_le {k : ℕ} (hk : k = 1 ∨ k = 2) {δ : �
     integral_sub_left_eq_self (fun s : ℝ ↦ horizProfile s ^ k) volume (x 0),
     setIntegral_const, Real.volume_real_Ioo_of_le hδ.le, sub_zero, smul_eq_mul, mul_one, mul_comm]
 
-/-- Uniform linear-in-`δ` `L¹` bound for `besselFundamental2D` over thin horizontal strips
-`{y | 0 < y 1 ∧ y 1 < δ}`. -/
-theorem exists_const_setIntegral_besselFundamental2D_strip_le :
+/-- Uniform linear-in-`δ` `L¹` bound for `TauCeti.heatResolventKernel 1` over thin horizontal
+strips `{y | 0 < y 1 ∧ y 1 < δ}`. -/
+theorem exists_const_setIntegral_heatResolventKernel_one_strip_le :
     ∃ C > 0, ∀ δ > 0, ∀ x : EuclideanSpace ℝ (Fin 2),
-      ∫ y in {y | 0 < y 1 ∧ y 1 < δ}, besselFundamental2D (x - y) ≤ C * δ := by
+      ∫ y in {y | 0 < y 1 ∧ y 1 < δ}, TauCeti.heatResolventKernel 1 (x - y) ≤ C * δ := by
   refine ⟨(∫ s : ℝ, horizProfile s) + 1, ?_, fun δ hδ x ↦ ?_⟩
   · have hnn : 0 ≤ ∫ s : ℝ, horizProfile s :=
       integral_nonneg horizProfile_nonneg
@@ -304,11 +311,11 @@ theorem exists_const_setIntegral_besselFundamental2D_strip_le :
     simp only [pow_one] at h
     nlinarith
 
-/-- Uniform linear-in-`δ` `L²` bound for `besselFundamental2D` over thin horizontal strips
-`{y | 0 < y 1 ∧ y 1 < δ}`. -/
-theorem exists_const_setIntegral_besselFundamental2D_sq_strip_le :
+/-- Uniform linear-in-`δ` `L²` bound for `TauCeti.heatResolventKernel 1` over thin horizontal
+strips `{y | 0 < y 1 ∧ y 1 < δ}`. -/
+theorem exists_const_setIntegral_heatResolventKernel_one_sq_strip_le :
     ∃ C > 0, ∀ δ > 0, ∀ x : EuclideanSpace ℝ (Fin 2),
-      ∫ y in {y | 0 < y 1 ∧ y 1 < δ}, besselFundamental2D (x - y) ^ 2 ≤ C * δ := by
+      ∫ y in {y | 0 < y 1 ∧ y 1 < δ}, TauCeti.heatResolventKernel 1 (x - y) ^ 2 ≤ C * δ := by
   refine ⟨(∫ s : ℝ, horizProfile s ^ 2) + 1, ?_, fun δ hδ x ↦ ?_⟩
   · have hnn : 0 ≤ ∫ s : ℝ, horizProfile s ^ 2 :=
       integral_nonneg fun s ↦ sq_nonneg _
@@ -331,29 +338,30 @@ private lemma tendsto_sup_strip_of_linear
     _ < ε := half_lt_self hε
 
 /-- **Thin-strip uniform `L¹` decay**: for every `ε > 0`, there exists `δ > 0` such that
-`∫ y in {y | 0 < y 1 ∧ y 1 < δ}, besselFundamental2D (x - y) < ε` for all `x ∈ ℝ²`. -/
-theorem tendsto_sup_setIntegral_besselFundamental2D_strip :
+`∫ y in {y | 0 < y 1 ∧ y 1 < δ}, TauCeti.heatResolventKernel 1 (x - y) < ε` for all `x ∈ ℝ²`. -/
+theorem tendsto_sup_setIntegral_heatResolventKernel_one_strip :
     ∀ ε > 0, ∃ δ > 0, ∀ x : EuclideanSpace ℝ (Fin 2),
-      ∫ y in {y | 0 < y 1 ∧ y 1 < δ}, besselFundamental2D (x - y) < ε :=
-  tendsto_sup_strip_of_linear exists_const_setIntegral_besselFundamental2D_strip_le
+      ∫ y in {y | 0 < y 1 ∧ y 1 < δ}, TauCeti.heatResolventKernel 1 (x - y) < ε :=
+  tendsto_sup_strip_of_linear exists_const_setIntegral_heatResolventKernel_one_strip_le
 
 /-- **Thin-strip uniform `L²` decay**: for every `ε > 0`, there exists `δ > 0` such that
-`∫ y in {y | 0 < y 1 ∧ y 1 < δ}, besselFundamental2D (x - y) ^ 2 < ε` for all `x ∈ ℝ²`. -/
-theorem tendsto_sup_setIntegral_besselFundamental2D_sq_strip :
+`∫ y in {y | 0 < y 1 ∧ y 1 < δ}, TauCeti.heatResolventKernel 1 (x - y) ^ 2 < ε` for all `x ∈ ℝ²`.
+-/
+theorem tendsto_sup_setIntegral_heatResolventKernel_one_sq_strip :
     ∀ ε > 0, ∃ δ > 0, ∀ x : EuclideanSpace ℝ (Fin 2),
-      ∫ y in {y | 0 < y 1 ∧ y 1 < δ}, besselFundamental2D (x - y) ^ 2 < ε :=
-  tendsto_sup_strip_of_linear exists_const_setIntegral_besselFundamental2D_sq_strip_le
+      ∫ y in {y | 0 < y 1 ∧ y 1 < δ}, TauCeti.heatResolventKernel 1 (x - y) ^ 2 < ε :=
+  tendsto_sup_strip_of_linear exists_const_setIntegral_heatResolventKernel_one_sq_strip_le
 
 /-- **Thin-strip uniform `L¹` decay for `besselGreenHalfPlane`** across `x ∈ upperHalfPlane`. -/
 theorem tendsto_sup_setIntegral_besselGreenHalfPlane_strip :
     ∀ ε > 0, ∃ δ > 0, ∀ x ∈ upperHalfPlane,
       ∫ y in {y | 0 < y 1 ∧ y 1 < δ}, besselGreenHalfPlane x y < ε := by
   intro ε hε
-  obtain ⟨C, hC, hbound⟩ := exists_const_setIntegral_besselFundamental2D_strip_le
+  obtain ⟨C, hC, hbound⟩ := exists_const_setIntegral_heatResolventKernel_one_strip_le
   let δ : ℝ := ε / (2 * C)
   have hδ : 0 < δ := by positivity
   refine ⟨δ, hδ, fun x hx ↦ ?_⟩
-  have hdom : IntegrableOn (fun y ↦ besselFundamental2D (x - y))
+  have hdom : IntegrableOn (fun y ↦ TauCeti.heatResolventKernel 1 (x - y))
       {y | 0 < y 1 ∧ y 1 < δ} volume := by
     simpa using (setIntegral_strip_pow_le (Or.inl rfl) hδ x).1
   have hsub : {y : EuclideanSpace ℝ (Fin 2) | 0 < y 1 ∧ y 1 < δ} ⊆ upperHalfPlane :=
@@ -365,11 +373,12 @@ theorem tendsto_sup_setIntegral_besselGreenHalfPlane_strip :
     hdom.mono' (measurable_besselGreenHalfPlane.comp
       (measurable_const.prodMk measurable_id)).aestronglyMeasurable
       (hae_nn.mono fun y hy ↦ by
-        rw [Real.norm_of_nonneg hy]; exact besselGreenHalfPlane_le_besselFundamental2D x y)
+        rw [Real.norm_of_nonneg hy]
+        exact besselGreenHalfPlane_le_heatResolventKernel_one x y)
   calc ∫ y in {y | 0 < y 1 ∧ y 1 < δ}, besselGreenHalfPlane x y
-      ≤ ∫ y in {y | 0 < y 1 ∧ y 1 < δ}, besselFundamental2D (x - y) :=
+      ≤ ∫ y in {y | 0 < y 1 ∧ y 1 < δ}, TauCeti.heatResolventKernel 1 (x - y) :=
         integral_mono_ae hint hdom
-          (Eventually.of_forall (besselGreenHalfPlane_le_besselFundamental2D x))
+          (Eventually.of_forall (besselGreenHalfPlane_le_heatResolventKernel_one x))
     _ ≤ C * δ := hbound δ hδ x
     _ = ε / 2 := by dsimp [δ]; field_simp [hC.ne']
     _ < ε := half_lt_self hε
@@ -379,7 +388,7 @@ theorem tendsto_sup_setIntegral_besselGreenHalfPlane_sq_strip :
     ∀ ε > 0, ∃ δ > 0, ∀ x ∈ upperHalfPlane,
       ∫ y in {y | 0 < y 1 ∧ y 1 < δ}, besselGreenHalfPlane x y ^ 2 < ε := by
   intro ε hε
-  obtain ⟨C, hC, hbound⟩ := exists_const_setIntegral_besselFundamental2D_sq_strip_le
+  obtain ⟨C, hC, hbound⟩ := exists_const_setIntegral_heatResolventKernel_one_sq_strip_le
   let δ : ℝ := ε / (2 * C)
   have hδ : 0 < δ := by positivity
   refine ⟨δ, hδ, fun x hx ↦ ?_⟩
@@ -390,15 +399,16 @@ theorem tendsto_sup_setIntegral_besselGreenHalfPlane_sq_strip :
     ae_mono (Measure.restrict_mono hsub le_rfl)
       (ae_besselGreenHalfPlane_nonneg (mem_upperHalfPlane_iff.mp hx).le)
   have hae_le : ∀ᵐ y ∂volume.restrict {y | 0 < y 1 ∧ y 1 < δ},
-      besselGreenHalfPlane x y ^ 2 ≤ besselFundamental2D (x - y) ^ 2 :=
-    hae_nn.mono fun y hy ↦ pow_le_pow_left₀ hy (besselGreenHalfPlane_le_besselFundamental2D x y) 2
+      besselGreenHalfPlane x y ^ 2 ≤ TauCeti.heatResolventKernel 1 (x - y) ^ 2 :=
+    hae_nn.mono fun y hy ↦
+      pow_le_pow_left₀ hy (besselGreenHalfPlane_le_heatResolventKernel_one x y) 2
   have hint : IntegrableOn (fun y ↦ besselGreenHalfPlane x y ^ 2)
       {y | 0 < y 1 ∧ y 1 < δ} volume :=
     hdom.mono' ((measurable_besselGreenHalfPlane.comp
       (measurable_const.prodMk measurable_id)).pow_const 2).aestronglyMeasurable
       (hae_le.mono fun y hy ↦ by rw [Real.norm_of_nonneg (sq_nonneg _)]; exact hy)
   calc ∫ y in {y | 0 < y 1 ∧ y 1 < δ}, besselGreenHalfPlane x y ^ 2
-      ≤ ∫ y in {y | 0 < y 1 ∧ y 1 < δ}, besselFundamental2D (x - y) ^ 2 :=
+      ≤ ∫ y in {y | 0 < y 1 ∧ y 1 < δ}, TauCeti.heatResolventKernel 1 (x - y) ^ 2 :=
         integral_mono_ae hint hdom hae_le
     _ ≤ C * δ := hbound δ hδ x
     _ = ε / 2 := by dsimp [δ]; field_simp [hC.ne']
@@ -420,38 +430,46 @@ theorem integrableOn_besselGreenHalfPlane_sq_ball_prod (R : ℝ) :
     measurable_besselGreenHalfPlane.pow_const 2
   refine ⟨hmeas.aestronglyMeasurable, ?_⟩
   rw [HasFiniteIntegral, ← Measure.prod_restrict, lintegral_prod _ hmeas.eNorm.aemeasurable]
-  set I₂ : ℝ≥0∞ := ∫⁻ z : EuclideanSpace ℝ (Fin 2), ‖besselFundamental2D z ^ 2‖ₑ ∂volume
+  set I₂ : ℝ≥0∞ :=
+    ∫⁻ z : EuclideanSpace ℝ (Fin 2), ‖TauCeti.heatResolventKernel 1 z ^ 2‖ₑ ∂volume
   have hinner : ∀ x : EuclideanSpace ℝ (Fin 2), ∫⁻ y in B, ‖besselGreenHalfPlane x y ^ 2‖ₑ ≤
     2 * I₂ := by
     intro x
     have hpt (y : EuclideanSpace ℝ (Fin 2)) :
         ‖besselGreenHalfPlane x y ^ 2‖ₑ ≤
-          ‖besselFundamental2D (x - y) ^ 2‖ₑ +
-            ‖besselFundamental2D (reflectSecond x - y) ^ 2‖ₑ := by
+          ‖TauCeti.heatResolventKernel 1 (x - y) ^ 2‖ₑ +
+            ‖TauCeti.heatResolventKernel 1 (reflectSecond x - y) ^ 2‖ₑ := by
       rw [Real.eNorm_eq_ofReal (sq_nonneg _), Real.eNorm_eq_ofReal (sq_nonneg _),
         Real.eNorm_eq_ofReal (sq_nonneg _), ← ENNReal.ofReal_add (sq_nonneg _) (sq_nonneg _)]
       apply ENNReal.ofReal_le_ofReal
       rw [besselGreenHalfPlane_def]
-      nlinarith [besselFundamental2D_nonneg (x - y), besselFundamental2D_nonneg (reflectSecond x -
-        y)]
-    have hm1 : Measurable (fun y : EuclideanSpace ℝ (Fin 2) ↦ ‖besselFundamental2D (x - y) ^ 2‖ₑ) :=
-      ((measurable_besselFundamental2D.comp (measurable_const.sub measurable_id)).pow_const 2).eNorm
+      nlinarith [TauCeti.heatResolventKernel_nonneg 1 (x - y),
+        TauCeti.heatResolventKernel_nonneg 1 (reflectSecond x - y)]
+    have hm1 : Measurable (fun y : EuclideanSpace ℝ (Fin 2) ↦
+        ‖TauCeti.heatResolventKernel 1 (x - y) ^ 2‖ₑ) :=
+      ((measurable_heatResolventKernel_one.comp
+        (measurable_const.sub measurable_id)).pow_const 2).eNorm
     calc ∫⁻ y in B, ‖besselGreenHalfPlane x y ^ 2‖ₑ
-        ≤ ∫⁻ y : EuclideanSpace ℝ (Fin 2), (‖besselFundamental2D (x - y) ^ 2‖ₑ +
-            ‖besselFundamental2D (reflectSecond x - y) ^ 2‖ₑ) :=
+        ≤ ∫⁻ y : EuclideanSpace ℝ (Fin 2),
+            (‖TauCeti.heatResolventKernel 1 (x - y) ^ 2‖ₑ +
+              ‖TauCeti.heatResolventKernel 1 (reflectSecond x - y) ^ 2‖ₑ) :=
           (lintegral_mono hpt).trans (lintegral_mono' Measure.restrict_le_self le_rfl)
-      _ = (∫⁻ y : EuclideanSpace ℝ (Fin 2), ‖besselFundamental2D (x - y) ^ 2‖ₑ) +
-          ∫⁻ y : EuclideanSpace ℝ (Fin 2), ‖besselFundamental2D (reflectSecond x - y) ^ 2‖ₑ :=
+      _ = (∫⁻ y : EuclideanSpace ℝ (Fin 2),
+            ‖TauCeti.heatResolventKernel 1 (x - y) ^ 2‖ₑ) +
+          ∫⁻ y : EuclideanSpace ℝ (Fin 2),
+            ‖TauCeti.heatResolventKernel 1 (reflectSecond x - y) ^ 2‖ₑ :=
           lintegral_add_left hm1 _
       _ = 2 * I₂ := by
-          rw [lintegral_sub_left_eq_self (fun z ↦ ‖besselFundamental2D z ^ 2‖ₑ) x,
-            lintegral_sub_left_eq_self (fun z ↦ ‖besselFundamental2D z ^ 2‖ₑ) (reflectSecond x),
+          rw [lintegral_sub_left_eq_self
+              (fun z ↦ ‖TauCeti.heatResolventKernel 1 z ^ 2‖ₑ) x,
+            lintegral_sub_left_eq_self
+              (fun z ↦ ‖TauCeti.heatResolventKernel 1 z ^ 2‖ₑ) (reflectSecond x),
             ← two_mul]
   calc ∫⁻ x in B, ∫⁻ y in B, ‖besselGreenHalfPlane x y ^ 2‖ₑ
       ≤ ∫⁻ _ in B, 2 * I₂ := lintegral_mono hinner
     _ = (2 * I₂) * volume B := by rw [setLIntegral_const]
     _ < ∞ := ENNReal.mul_lt_top (ENNReal.mul_lt_top (by norm_num)
-        integrable_besselFundamental2D_sq.hasFiniteIntegral) measure_ball_lt_top
+        integrable_heatResolventKernel_one_sq.hasFiniteIntegral) measure_ball_lt_top
 
 /-! ### 3. Half-plane Bessel potential operator and kinetic energy -/
 
@@ -540,46 +558,51 @@ theorem besselKineticEnergy_comp_add_horiz (ω : EuclideanSpace ℝ (Fin 2) → 
 
 /-! ### 4. Core `L¹ ∩ L²` potential and kinetic energy estimates -/
 
-private lemma lintegral_besselFundamental2D_mul_enorm_le
+private lemma lintegral_heatResolventKernel_one_mul_enorm_le
     {ω : EuclideanSpace ℝ (Fin 2) → ℝ}
     (hω_meas : AEStronglyMeasurable ω (volume.restrict upperHalfPlane))
     (z₀ : EuclideanSpace ℝ (Fin 2)) :
-    ∫⁻ y, ENNReal.ofReal (besselFundamental2D (z₀ - y)) * ‖ω y‖ₑ
+    ∫⁻ y, ENNReal.ofReal (TauCeti.heatResolventKernel 1 (z₀ - y)) * ‖ω y‖ₑ
         ∂volume.restrict upperHalfPlane ≤
-      eLpNorm besselFundamental2D 4 volume *
+      eLpNorm (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) 4 volume *
         (eLpNorm ω 1 (volume.restrict upperHalfPlane)) ^ (1 / 2 : ℝ) *
         (eLpNorm ω 2 (volume.restrict upperHalfPlane)) ^ (1 / 2 : ℝ) := by
   let μ : Measure (EuclideanSpace ℝ (Fin 2)) := volume.restrict upperHalfPlane
-  set c₄ : ℝ≥0∞ := eLpNorm besselFundamental2D 4 volume
+  set c₄ : ℝ≥0∞ :=
+    eLpNorm (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) 4 volume
   have hc₄_pow : ∫⁻ z : EuclideanSpace ℝ (Fin 2),
-      ENNReal.ofReal (besselFundamental2D z) ^ (4 : ℝ) ∂volume = c₄ ^ (4 : ℝ) := by
+      ENNReal.ofReal (TauCeti.heatResolventKernel 1 z) ^ (4 : ℝ) ∂volume = c₄ ^ (4 : ℝ) := by
     dsimp only [c₄]
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num)
-      measurable_besselFundamental2D.aestronglyMeasurable]
+      measurable_heatResolventKernel_one.aestronglyMeasurable]
     simp only [ENNReal.toReal_ofNat, one_div]
     rw [← ENNReal.rpow_mul, inv_mul_cancel₀ (by norm_num), ENNReal.rpow_one]
     refine lintegral_congr fun z ↦ ?_
-    rw [Real.eNorm_eq_ofReal (besselFundamental2D_nonneg z)]
+    rw [Real.eNorm_eq_ofReal (TauCeti.heatResolventKernel_nonneg 1 z)]
   have hg_meas : Measurable (fun y : EuclideanSpace ℝ (Fin 2) ↦
-      ENNReal.ofReal (besselFundamental2D (z₀ - y))) :=
+      ENNReal.ofReal (TauCeti.heatResolventKernel 1 (z₀ - y))) :=
     ENNReal.measurable_ofReal.comp
-      (measurable_besselFundamental2D.comp (measurable_const.sub measurable_id))
-  have hG4 : ∫⁻ y, (ENNReal.ofReal (besselFundamental2D (z₀ - y)) ^ (2 : ℝ)) ^ (2 : ℝ) ∂μ ≤
+      (measurable_heatResolventKernel_one.comp (measurable_const.sub measurable_id))
+  have hG4 : ∫⁻ y,
+      (ENNReal.ofReal (TauCeti.heatResolventKernel 1 (z₀ - y)) ^ (2 : ℝ)) ^ (2 : ℝ) ∂μ ≤
       c₄ ^ (4 : ℝ) := by
-    calc ∫⁻ y, (ENNReal.ofReal (besselFundamental2D (z₀ - y)) ^ (2 : ℝ)) ^ (2 : ℝ) ∂μ
-        = ∫⁻ y, ENNReal.ofReal (besselFundamental2D (z₀ - y)) ^ (4 : ℝ) ∂μ := by
+    calc ∫⁻ y,
+          (ENNReal.ofReal (TauCeti.heatResolventKernel 1 (z₀ - y)) ^ (2 : ℝ)) ^ (2 : ℝ) ∂μ
+        = ∫⁻ y, ENNReal.ofReal (TauCeti.heatResolventKernel 1 (z₀ - y)) ^ (4 : ℝ) ∂μ := by
           refine lintegral_congr fun y ↦ ?_
           rw [← ENNReal.rpow_mul]; norm_num
       _ ≤ ∫⁻ y : EuclideanSpace ℝ (Fin 2),
-            ENNReal.ofReal (besselFundamental2D (z₀ - y)) ^ (4 : ℝ) ∂volume :=
+            ENNReal.ofReal (TauCeti.heatResolventKernel 1 (z₀ - y)) ^ (4 : ℝ) ∂volume :=
           lintegral_mono' Measure.restrict_le_self le_rfl
       _ = c₄ ^ (4 : ℝ) := by
           rw [lintegral_sub_left_eq_self
-            (fun z ↦ ENNReal.ofReal (besselFundamental2D z) ^ (4 : ℝ)) z₀, hc₄_pow]
-  have hcs1 : ∫⁻ y, ENNReal.ofReal (besselFundamental2D (z₀ - y)) ^ (2 : ℝ) * ‖ω y‖ₑ ∂μ ≤
+            (fun z ↦ ENNReal.ofReal (TauCeti.heatResolventKernel 1 z) ^ (4 : ℝ)) z₀, hc₄_pow]
+  have hcs1 : ∫⁻ y,
+      ENNReal.ofReal (TauCeti.heatResolventKernel 1 (z₀ - y)) ^ (2 : ℝ) * ‖ω y‖ₑ ∂μ ≤
       c₄ ^ (2 : ℝ) * eLpNorm ω 2 μ := by
-    calc ∫⁻ y, ENNReal.ofReal (besselFundamental2D (z₀ - y)) ^ (2 : ℝ) * ‖ω y‖ₑ ∂μ
-        ≤ (∫⁻ y, (ENNReal.ofReal (besselFundamental2D (z₀ - y)) ^ (2 : ℝ)) ^ (2 : ℝ) ∂μ) ^
+    calc ∫⁻ y, ENNReal.ofReal (TauCeti.heatResolventKernel 1 (z₀ - y)) ^ (2 : ℝ) * ‖ω y‖ₑ ∂μ
+        ≤ (∫⁻ y,
+            (ENNReal.ofReal (TauCeti.heatResolventKernel 1 (z₀ - y)) ^ (2 : ℝ)) ^ (2 : ℝ) ∂μ) ^
             (1 / 2 : ℝ) *
           (∫⁻ y, ‖ω y‖ₑ ^ (2 : ℝ) ∂μ) ^ (1 / 2 : ℝ) :=
           ENNReal.lintegral_mul_le_Lp_mul_Lq μ Real.HolderConjugate.two_two
@@ -591,9 +614,9 @@ private lemma lintegral_besselFundamental2D_mul_enorm_le
       _ = c₄ ^ (2 : ℝ) * eLpNorm ω 2 μ := by
           rw [← ENNReal.rpow_mul]; norm_num
   have hsplit : ∀ y : EuclideanSpace ℝ (Fin 2),
-      ENNReal.ofReal (besselFundamental2D (z₀ - y)) * ‖ω y‖ₑ =
+      ENNReal.ofReal (TauCeti.heatResolventKernel 1 (z₀ - y)) * ‖ω y‖ₑ =
         ‖ω y‖ₑ ^ (1 / 2 : ℝ) *
-          (ENNReal.ofReal (besselFundamental2D (z₀ - y)) * ‖ω y‖ₑ ^ (1 / 2 : ℝ)) := by
+          (ENNReal.ofReal (TauCeti.heatResolventKernel 1 (z₀ - y)) * ‖ω y‖ₑ ^ (1 / 2 : ℝ)) := by
     intro y
     have hw : ‖ω y‖ₑ = ‖ω y‖ₑ ^ (1 / 2 : ℝ) * ‖ω y‖ₑ ^ (1 / 2 : ℝ) := by
       rw [← ENNReal.rpow_add_of_nonneg _ _ (by positivity) (by positivity)]
@@ -602,15 +625,15 @@ private lemma lintegral_besselFundamental2D_mul_enorm_le
     ring
   simp_rw [hsplit]
   calc ∫⁻ y, ‖ω y‖ₑ ^ (1 / 2 : ℝ) *
-          (ENNReal.ofReal (besselFundamental2D (z₀ - y)) * ‖ω y‖ₑ ^ (1 / 2 : ℝ)) ∂μ
+          (ENNReal.ofReal (TauCeti.heatResolventKernel 1 (z₀ - y)) * ‖ω y‖ₑ ^ (1 / 2 : ℝ)) ∂μ
       ≤ (∫⁻ y, (‖ω y‖ₑ ^ (1 / 2 : ℝ)) ^ (2 : ℝ) ∂μ) ^ (1 / 2 : ℝ) *
-          (∫⁻ y, (ENNReal.ofReal (besselFundamental2D (z₀ - y)) *
+          (∫⁻ y, (ENNReal.ofReal (TauCeti.heatResolventKernel 1 (z₀ - y)) *
             ‖ω y‖ₑ ^ (1 / 2 : ℝ)) ^ (2 : ℝ) ∂μ) ^ (1 / 2 : ℝ) :=
         ENNReal.lintegral_mul_le_Lp_mul_Lq μ Real.HolderConjugate.two_two
           (hω_meas.eNorm.pow_const (1 / 2 : ℝ))
           (hg_meas.aemeasurable.mul (hω_meas.eNorm.pow_const (1 / 2 : ℝ)))
     _ = (eLpNorm ω 1 μ) ^ (1 / 2 : ℝ) *
-          (∫⁻ y, ENNReal.ofReal (besselFundamental2D (z₀ - y)) ^ (2 : ℝ) * ‖ω y‖ₑ ∂μ) ^
+          (∫⁻ y, ENNReal.ofReal (TauCeti.heatResolventKernel 1 (z₀ - y)) ^ (2 : ℝ) * ‖ω y‖ₑ ∂μ) ^
             (1 / 2 : ℝ) := by
         rw [eLpNorm_one_eq_lintegral_eNorm hω_meas]
         congr 2
@@ -640,39 +663,43 @@ theorem integrableOn_besselGreenHalfPlane_mul {ω : EuclideanSpace ℝ (Fin 2) �
   rw [HasFiniteIntegral]
   have hpt : ∀ y : EuclideanSpace ℝ (Fin 2),
       ‖besselGreenHalfPlane x y * ω y‖ₑ ≤
-        ENNReal.ofReal (besselFundamental2D (x - y)) * ‖ω y‖ₑ +
-          ENNReal.ofReal (besselFundamental2D (reflectSecond x - y)) * ‖ω y‖ₑ := by
+        ENNReal.ofReal (TauCeti.heatResolventKernel 1 (x - y)) * ‖ω y‖ₑ +
+          ENNReal.ofReal (TauCeti.heatResolventKernel 1 (reflectSecond x - y)) * ‖ω y‖ₑ := by
     intro y
     rw [eNorm_mul, ← add_mul]
     refine mul_le_mul_of_nonneg_right ?_ bot_le
     rw [besselGreenHalfPlane_def, Real.eNorm_eq_ofReal_abs,
-      ← ENNReal.ofReal_add (besselFundamental2D_nonneg _) (besselFundamental2D_nonneg _)]
+      ← ENNReal.ofReal_add (TauCeti.heatResolventKernel_nonneg 1 _)
+        (TauCeti.heatResolventKernel_nonneg 1 _)]
     refine ENNReal.ofReal_le_ofReal ?_
     exact (abs_sub _ _).trans (by
-      rw [abs_of_nonneg (besselFundamental2D_nonneg _),
-        abs_of_nonneg (besselFundamental2D_nonneg _)])
+      rw [abs_of_nonneg (TauCeti.heatResolventKernel_nonneg 1 _),
+        abs_of_nonneg (TauCeti.heatResolventKernel_nonneg 1 _)])
   have hm1 : AEMeasurable
-      (fun y ↦ ENNReal.ofReal (besselFundamental2D (x - y)) * ‖ω y‖ₑ) μ :=
+      (fun y ↦ ENNReal.ofReal (TauCeti.heatResolventKernel 1 (x - y)) * ‖ω y‖ₑ) μ :=
     (ENNReal.measurable_ofReal.comp
-      (measurable_besselFundamental2D.comp (measurable_const.sub measurable_id))).aemeasurable.mul
+      (measurable_heatResolventKernel_one.comp
+        (measurable_const.sub measurable_id))).aemeasurable.mul
       hω1.aestronglyMeasurable.eNorm
-  have hfin : eLpNorm besselFundamental2D 4 volume *
+  have hfin : eLpNorm (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) 4 volume *
       (eLpNorm ω 1 μ) ^ (1 / 2 : ℝ) * (eLpNorm ω 2 μ) ^ (1 / 2 : ℝ) < ∞ :=
     ENNReal.mul_lt_top
-      (ENNReal.mul_lt_top memLp_besselFundamental2D_four.eLpNorm_lt_top
+      (ENNReal.mul_lt_top memLp_heatResolventKernel_one_four.eLpNorm_lt_top
         (ENNReal.rpow_lt_top_of_nonneg (by positivity) hω1.eLpNorm_ne_top))
       (ENNReal.rpow_lt_top_of_nonneg (by positivity) hω2.eLpNorm_ne_top)
   calc ∫⁻ y, ‖besselGreenHalfPlane x y * ω y‖ₑ ∂μ
-      ≤ ∫⁻ y, (ENNReal.ofReal (besselFundamental2D (x - y)) * ‖ω y‖ₑ +
-          ENNReal.ofReal (besselFundamental2D (reflectSecond x - y)) * ‖ω y‖ₑ) ∂μ :=
+      ≤ ∫⁻ y, (ENNReal.ofReal (TauCeti.heatResolventKernel 1 (x - y)) * ‖ω y‖ₑ +
+          ENNReal.ofReal (TauCeti.heatResolventKernel 1 (reflectSecond x - y)) * ‖ω y‖ₑ) ∂μ :=
         lintegral_mono hpt
-    _ = (∫⁻ y, ENNReal.ofReal (besselFundamental2D (x - y)) * ‖ω y‖ₑ ∂μ) +
-          ∫⁻ y, ENNReal.ofReal (besselFundamental2D (reflectSecond x - y)) * ‖ω y‖ₑ ∂μ :=
+    _ = (∫⁻ y, ENNReal.ofReal (TauCeti.heatResolventKernel 1 (x - y)) * ‖ω y‖ₑ ∂μ) +
+          ∫⁻ y, ENNReal.ofReal (TauCeti.heatResolventKernel 1 (reflectSecond x - y)) *
+            ‖ω y‖ₑ ∂μ :=
         lintegral_add_left' hm1 _
     _ < ∞ := ENNReal.add_lt_top.mpr
-        ⟨(lintegral_besselFundamental2D_mul_enorm_le hω1.aestronglyMeasurable x).trans_lt hfin,
-         (lintegral_besselFundamental2D_mul_enorm_le hω1.aestronglyMeasurable
-           (reflectSecond x)).trans_lt hfin⟩
+        ⟨(lintegral_heatResolventKernel_one_mul_enorm_le
+            hω1.aestronglyMeasurable x).trans_lt hfin,
+         (lintegral_heatResolventKernel_one_mul_enorm_le
+            hω1.aestronglyMeasurable (reflectSecond x)).trans_lt hfin⟩
 
 /-- Additivity of `besselPotentialHalfPlane` on `L¹(Π) ∩ L²(Π)`. -/
 theorem besselPotentialHalfPlane_add {ω₁ ω₂ : EuclideanSpace ℝ (Fin 2) → ℝ}
@@ -736,17 +763,18 @@ theorem aestronglyMeasurable_besselPotentialHalfPlane {ω : EuclideanSpace ℝ (
       (hω.comp_snd)
   exact hm.integral_prod_right'
 
-private lemma eLpNorm_besselFundamental2D_four_toReal_pos :
-    0 < (eLpNorm besselFundamental2D 4 volume).toReal := by
-  refine ENNReal.toReal_pos ?_ memLp_besselFundamental2D_four.eLpNorm_ne_top
+private lemma eLpNorm_heatResolventKernel_one_four_toReal_pos :
+    0 < (eLpNorm (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) 4 volume).toReal :=
+  by
+  refine ENNReal.toReal_pos ?_ memLp_heatResolventKernel_one_four.eLpNorm_ne_top
   intro h0
   have hae := (eLpNorm_eq_zero_iff (by norm_num : (4 : ℝ≥0∞) ≠ 0)).mp h0
   have hball : 0 < volume (ball (!₂[0, 2] : EuclideanSpace ℝ (Fin 2)) 1) :=
     measure_ball_pos volume !₂[0, 2] zero_lt_one
   have hsub : ball (!₂[0, 2] : EuclideanSpace ℝ (Fin 2)) 1 ⊆
-      {x | besselFundamental2D x ≠ 0} := by
+      {x | TauCeti.heatResolventKernel 1 x ≠ 0} := by
     intro x hx
-    refine (besselFundamental2D_pos ?_).ne'
+    refine (heatResolventKernel_one_pos ?_).ne'
     intro hx0
     rw [hx0, mem_ball, dist_zero_left] at hx
     have hnorm : (2 : ℝ) ≤ ‖(!₂[0, 2] : EuclideanSpace ℝ (Fin 2))‖ := by
@@ -756,40 +784,40 @@ private lemma eLpNorm_besselFundamental2D_four_toReal_pos :
         norm_num
       exact le_of_sq_le_sq hsq (norm_nonneg _)
     linarith
-  have hnull : volume {x : EuclideanSpace ℝ (Fin 2) | besselFundamental2D x ≠ 0} = 0 := by
+  have hnull : volume {x : EuclideanSpace ℝ (Fin 2) | TauCeti.heatResolventKernel 1 x ≠ 0} = 0 := by
     rw [EventuallyEq, ae_iff] at hae
     exact hae
   exact hball.ne' (measure_mono_null hsub hnull)
 
 /-- Quantitative `L^∞` bound on the closed upper half-plane (`0 ≤ x 1`): for `ω ∈ L¹(Π) ∩ L²(Π)`,
-`|besselPotentialHalfPlane ω x| ≤ ‖G‖_{L⁴(ℝ²)} * ‖ω‖_{L¹(Π)}^{1/2} * ‖ω‖_{L²(Π)}^{1/2}`. -/
+`|besselPotentialHalfPlane ω x| ≤ ‖G₁‖_{L⁴(ℝ²)} * ‖ω‖_{L¹(Π)}^{1/2} * ‖ω‖_{L²(Π)}^{1/2}`. -/
 theorem abs_besselPotentialHalfPlane_le {ω : EuclideanSpace ℝ (Fin 2) → ℝ}
     (hω1 : MemLp ω 1 (volume.restrict upperHalfPlane))
     (hω2 : MemLp ω 2 (volume.restrict upperHalfPlane))
     {x : EuclideanSpace ℝ (Fin 2)} (hx : 0 ≤ x 1) :
     |besselPotentialHalfPlane ω x| ≤
-      (eLpNorm besselFundamental2D 4 volume).toReal *
+      (eLpNorm (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) 4 volume).toReal *
         (eLpNorm ω 1 (volume.restrict upperHalfPlane)).toReal ^ (1 / 2 : ℝ) *
         (eLpNorm ω 2 (volume.restrict upperHalfPlane)).toReal ^ (1 / 2 : ℝ) := by
   let μ : Measure (EuclideanSpace ℝ (Fin 2)) := volume.restrict upperHalfPlane
   rw [besselPotentialHalfPlane_def, ← Real.norm_eq_abs]
   have hae : ∀ᵐ y ∂μ,
       ‖besselGreenHalfPlane x y * ω y‖ₑ ≤
-        ENNReal.ofReal (besselFundamental2D (x - y)) * ‖ω y‖ₑ := by
+        ENNReal.ofReal (TauCeti.heatResolventKernel 1 (x - y)) * ‖ω y‖ₑ := by
     filter_upwards [ae_besselGreenHalfPlane_nonneg hx] with y hG
     rw [eNorm_mul, Real.eNorm_eq_ofReal hG]
     exact mul_le_mul_of_nonneg_right
-      (ENNReal.ofReal_le_ofReal (besselGreenHalfPlane_le_besselFundamental2D x y)) bot_le
+      (ENNReal.ofReal_le_ofReal (besselGreenHalfPlane_le_heatResolventKernel_one x y)) bot_le
   have hle : ‖∫ y, besselGreenHalfPlane x y * ω y ∂μ‖ₑ ≤
-      eLpNorm besselFundamental2D 4 volume *
+      eLpNorm (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) 4 volume *
         (eLpNorm ω 1 μ) ^ (1 / 2 : ℝ) * (eLpNorm ω 2 μ) ^ (1 / 2 : ℝ) :=
     (eNorm_integral_le_lintegral_eNorm _).trans
       ((lintegral_mono_ae hae).trans
-        (lintegral_besselFundamental2D_mul_enorm_le hω1.aestronglyMeasurable x))
-  have hrhs_ne : eLpNorm besselFundamental2D 4 volume *
+        (lintegral_heatResolventKernel_one_mul_enorm_le hω1.aestronglyMeasurable x))
+  have hrhs_ne : eLpNorm (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) 4 volume *
       (eLpNorm ω 1 μ) ^ (1 / 2 : ℝ) * (eLpNorm ω 2 μ) ^ (1 / 2 : ℝ) ≠ ∞ :=
     ENNReal.mul_ne_top
-      (ENNReal.mul_ne_top memLp_besselFundamental2D_four.eLpNorm_ne_top
+      (ENNReal.mul_ne_top memLp_heatResolventKernel_one_four.eLpNorm_ne_top
         (ENNReal.rpow_ne_top_of_nonneg (by positivity) hω1.eLpNorm_ne_top))
       (ENNReal.rpow_ne_top_of_nonneg (by positivity) hω2.eLpNorm_ne_top)
   have htr := ENNReal.toReal_mono hrhs_ne hle
@@ -803,7 +831,8 @@ theorem integrableOn_mul_besselPotentialHalfPlane {ω₁ ω₂ : EuclideanSpace 
     (hω₂2 : MemLp ω₂ 2 (volume.restrict upperHalfPlane)) :
     IntegrableOn (fun x ↦ ω₁ x * besselPotentialHalfPlane ω₂ x) upperHalfPlane volume := by
   let μ : Measure (EuclideanSpace ℝ (Fin 2)) := volume.restrict upperHalfPlane
-  set M : ℝ := (eLpNorm besselFundamental2D 4 volume).toReal *
+  set M : ℝ :=
+    (eLpNorm (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) 4 volume).toReal *
     (eLpNorm ω₂ 1 μ).toReal ^ (1 / 2 : ℝ) * (eLpNorm ω₂ 2 μ).toReal ^ (1 / 2 : ℝ)
   have hω₁_int : Integrable ω₁ μ := memLp_one_iff_integrable.mp hω₁
   refine (hω₁_int.norm.mul_const M).mono'
@@ -815,16 +844,18 @@ theorem integrableOn_mul_besselPotentialHalfPlane {ω₁ ω₂ : EuclideanSpace 
     (abs_besselPotentialHalfPlane_le hω₂1 hω₂2 (mem_upperHalfPlane_iff.mp hx).le) (norm_nonneg _)
 
 /-- Quantitative kinetic-energy bound on `L¹(Π) ∩ L²(Π)`:
-`|besselKineticEnergy ω| ≤ (‖G‖_{L⁴(ℝ²)} / 2) * ‖ω‖_{L¹(Π)}^{3/2} * ‖ω‖_{L²(Π)}^{1/2}`. -/
+`|besselKineticEnergy ω| ≤ (‖G₁‖_{L⁴(ℝ²)} / 2) * ‖ω‖_{L¹(Π)}^{3/2} * ‖ω‖_{L²(Π)}^{1/2}`. -/
 theorem abs_besselKineticEnergy_le {ω : EuclideanSpace ℝ (Fin 2) → ℝ}
     (hω1 : MemLp ω 1 (volume.restrict upperHalfPlane))
     (hω2 : MemLp ω 2 (volume.restrict upperHalfPlane)) :
     |besselKineticEnergy ω| ≤
-      ((eLpNorm besselFundamental2D 4 volume).toReal / 2) *
+      ((eLpNorm (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) 4 volume).toReal /
+          2) *
         (eLpNorm ω 1 (volume.restrict upperHalfPlane)).toReal ^ (3 / 2 : ℝ) *
         (eLpNorm ω 2 (volume.restrict upperHalfPlane)).toReal ^ (1 / 2 : ℝ) := by
   let μ : Measure (EuclideanSpace ℝ (Fin 2)) := volume.restrict upperHalfPlane
-  set C₀ : ℝ := (eLpNorm besselFundamental2D 4 volume).toReal
+  set C₀ : ℝ :=
+    (eLpNorm (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) 4 volume).toReal
   set n₁ : ℝ := (eLpNorm ω 1 μ).toReal
   set n₂ : ℝ := (eLpNorm ω 2 μ).toReal
   have hω_int : Integrable ω μ := memLp_one_iff_integrable.mp hω1
@@ -875,8 +906,9 @@ theorem exists_const_besselPotentialHalfPlane_le_and_energy_le :
       besselKineticEnergy ω ≤
         C * (eLpNorm ω 1 (volume.restrict upperHalfPlane)).toReal ^ (3 / 2 : ℝ) *
           (eLpNorm ω 2 (volume.restrict upperHalfPlane)).toReal ^ (1 / 2 : ℝ) := by
-  set C : ℝ := (eLpNorm besselFundamental2D 4 volume).toReal
-  have hC : 0 < C := eLpNorm_besselFundamental2D_four_toReal_pos
+  set C : ℝ :=
+    (eLpNorm (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) 4 volume).toReal
+  have hC : 0 < C := eLpNorm_heatResolventKernel_one_four_toReal_pos
   refine ⟨C, hC, fun ω hω0 hω1 hω2 ↦ ⟨fun x hx ↦ ?_, ?_⟩⟩
   · have hx' : 0 ≤ x 1 := (mem_upperHalfPlane_iff.mp hx).le
     rw [abs_of_nonneg (besselPotentialHalfPlane_nonneg hω0 hx')]
@@ -908,35 +940,40 @@ theorem integral_mul_besselPotentialHalfPlane_symm {ω₁ ω₂ : EuclideanSpace
   have hF_int : Integrable (Function.uncurry F) (μ.prod μ) := by
     refine ⟨hF_meas, ?_⟩
     rw [HasFiniteIntegral, lintegral_prod _ hF_meas.eNorm]
-    set B₂ : ℝ≥0∞ := eLpNorm besselFundamental2D 4 volume *
+    set B₂ : ℝ≥0∞ :=
+      eLpNorm (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) 4 volume *
       (eLpNorm ω₂ 1 μ) ^ (1 / 2 : ℝ) * (eLpNorm ω₂ 2 μ) ^ (1 / 2 : ℝ)
     have hB₂_lt : B₂ < ∞ :=
       ENNReal.mul_lt_top
-        (ENNReal.mul_lt_top memLp_besselFundamental2D_four.eLpNorm_lt_top
+        (ENNReal.mul_lt_top memLp_heatResolventKernel_one_four.eLpNorm_lt_top
           (ENNReal.rpow_lt_top_of_nonneg (by positivity) hω₂1.eLpNorm_ne_top))
         (ENNReal.rpow_lt_top_of_nonneg (by positivity) hω₂2.eLpNorm_ne_top)
     have hae_x : ∀ᵐ x ∂μ, ∫⁻ y, ‖F x y‖ₑ ∂μ ≤ ‖ω₁ x‖ₑ * B₂ := by
       filter_upwards [ae_restrict_mem measurableSet_upperHalfPlane] with x hx
       have hae_y : ∀ᵐ y ∂μ,
-          ‖F x y‖ₑ ≤ ‖ω₁ x‖ₑ * (ENNReal.ofReal (besselFundamental2D (x - y)) * ‖ω₂ y‖ₑ) := by
+          ‖F x y‖ₑ ≤
+            ‖ω₁ x‖ₑ * (ENNReal.ofReal (TauCeti.heatResolventKernel 1 (x - y)) * ‖ω₂ y‖ₑ) := by
         filter_upwards [ae_besselGreenHalfPlane_nonneg (mem_upperHalfPlane_iff.mp hx).le] with y hG
         dsimp only [F]
         rw [eNorm_mul, eNorm_mul, Real.eNorm_eq_ofReal hG]
         exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
-          (ENNReal.ofReal_le_ofReal (besselGreenHalfPlane_le_besselFundamental2D x y)) bot_le)
+          (ENNReal.ofReal_le_ofReal (besselGreenHalfPlane_le_heatResolventKernel_one x y)) bot_le)
           bot_le
       calc ∫⁻ y, ‖F x y‖ₑ ∂μ
-          ≤ ∫⁻ y, ‖ω₁ x‖ₑ * (ENNReal.ofReal (besselFundamental2D (x - y)) * ‖ω₂ y‖ₑ) ∂μ :=
+          ≤ ∫⁻ y, ‖ω₁ x‖ₑ *
+              (ENNReal.ofReal (TauCeti.heatResolventKernel 1 (x - y)) * ‖ω₂ y‖ₑ) ∂μ :=
             lintegral_mono_ae hae_y
-        _ = ‖ω₁ x‖ₑ * ∫⁻ y, ENNReal.ofReal (besselFundamental2D (x - y)) * ‖ω₂ y‖ₑ ∂μ :=
+        _ = ‖ω₁ x‖ₑ *
+              ∫⁻ y, ENNReal.ofReal (TauCeti.heatResolventKernel 1 (x - y)) * ‖ω₂ y‖ₑ ∂μ :=
             lintegral_const_mul'' _
               ((ENNReal.measurable_ofReal.comp
-                (measurable_besselFundamental2D.comp
+                (measurable_heatResolventKernel_one.comp
                   (measurable_const.sub measurable_id))).aemeasurable.mul
                 hω₂1.aestronglyMeasurable.eNorm)
         _ ≤ ‖ω₁ x‖ₑ * B₂ :=
             mul_le_mul_of_nonneg_left
-              (lintegral_besselFundamental2D_mul_enorm_le hω₂1.aestronglyMeasurable x) bot_le
+              (lintegral_heatResolventKernel_one_mul_enorm_le
+                hω₂1.aestronglyMeasurable x) bot_le
     calc ∫⁻ x, ∫⁻ y, ‖F x y‖ₑ ∂μ ∂μ
         ≤ ∫⁻ x, ‖ω₁ x‖ₑ * B₂ ∂μ := lintegral_mono_ae hae_x
       _ = eLpNorm ω₁ 1 μ * B₂ := by
@@ -1041,7 +1078,8 @@ theorem exists_norm_ge_abs_besselPotentialHalfPlane_lt {ω : EuclideanSpace ℝ 
     ∀ ε > 0, ∃ R > 0, ∀ x ∈ upperHalfPlane, R ≤ ‖x‖ → |besselPotentialHalfPlane ω x| < ε := by
   let μ : Measure (EuclideanSpace ℝ (Fin 2)) := volume.restrict upperHalfPlane
   intro ε hε
-  set C₀ : ℝ := (eLpNorm besselFundamental2D 4 volume).toReal
+  set C₀ : ℝ :=
+    (eLpNorm (TauCeti.heatResolventKernel 1 : EuclideanSpace ℝ (Fin 2) → ℝ) 4 volume).toReal
   have hprod : Tendsto (fun r : ℝ ↦ C₀ *
       (eLpNorm ((ball (0 : EuclideanSpace ℝ (Fin 2)) r)ᶜ.indicator ω) 1 μ).toReal ^ (1 / 2 : ℝ) *
       (eLpNorm ((ball (0 : EuclideanSpace ℝ (Fin 2)) r)ᶜ.indicator ω) 2 μ).toReal ^ (1 / 2 : ℝ))
@@ -1081,9 +1119,10 @@ theorem exists_norm_ge_abs_besselPotentialHalfPlane_lt {ω : EuclideanSpace ℝ 
         have hR2r : 2 * r₀ ≤ R := (le_max_left _ _).trans (le_max_left _ _)
         have hR4 : 4 ≤ R := (le_max_right _ _).trans (le_max_left _ _)
         have htri := norm_sub_norm_le x y
-        exact mul_le_mul_of_nonneg_right ((besselGreenHalfPlane_le_besselFundamental2D x y).trans
-          ((besselFundamental2D_le_exp_neg_half_of_two_le_norm (by linarith)).trans
-            (Real.exp_le_exp.mpr (by linarith)))) (norm_nonneg _)
+        exact mul_le_mul_of_nonneg_right
+          ((besselGreenHalfPlane_le_heatResolventKernel_one x y).trans
+            ((heatResolventKernel_one_le_exp_neg_half_of_two_le_norm (by linarith)).trans
+              (Real.exp_le_exp.mpr (by linarith)))) (norm_nonneg _)
       · simp only [ω_in, indicator_of_notMem hy, mul_zero, norm_zero]; positivity
     have hint_le : ‖∫ y, besselGreenHalfPlane x y * ω_in y ∂μ‖ ≤
         Real.exp (-R / 4) * (eLpNorm ω 1 μ).toReal := by
@@ -1114,14 +1153,14 @@ theorem exists_norm_ge_abs_besselPotentialHalfPlane_lt {ω : EuclideanSpace ℝ 
 theorem tendsto_besselPotentialHalfPlane_cocompact {ω : EuclideanSpace ℝ (Fin 2) → ℝ}
     (hω1 : MemLp ω 1 (volume.restrict upperHalfPlane))
     (hω2 : MemLp ω 2 (volume.restrict upperHalfPlane)) :
-    Tendsto (fun x : upperHalfPlane ↦ besselPotentialHalfPlane ω x.1)
+    Tendsto (fun x : upperHalfPlane ↦ besselPotentialHalfPlane ω x.val)
       (comap Subtype.val (cocompact (EuclideanSpace ℝ (Fin 2)))) (𝓝 0) := by
   rw [Metric.tendsto_nhds]
   intro ε hε
   obtain ⟨R, _, hR⟩ := exists_norm_ge_abs_besselPotentialHalfPlane_lt hω1 hω2 ε hε
   filter_upwards [(tendsto_norm_cocompact_atTop.comp tendsto_comap).eventually
     (eventually_ge_atTop R)] with x hx
-  simpa [Real.dist_eq] using hR x.1 x.2 hx
+  simpa [Real.dist_eq] using hR x.val x.property hx
 
 /-- Concrete positive witness: there exists a nonnegative `ω ∈ L¹(Π) ∩ L²(Π)` with
 `0 < besselKineticEnergy ω`. -/

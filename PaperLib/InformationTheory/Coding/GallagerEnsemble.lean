@@ -44,6 +44,13 @@ and expansion concentration modules.
 - **Shared binomial, entropy, and geometric tail inequalities**: `choose_le_exp_mul_div_pow`,
   `div_pow_le_choose`, `choose_div_choose_le_div_pow`, `binEntropy_choose_bounds`,
   `sum_pow_le_of_small_ratio`.
+
+## References
+
+* Benedikt Placke, Grace M. Sommers, Nikolas P. Breuckmann, Tibor Rakovszky, Vedika Khemani,
+  *Expansion creates spin-glass order in finite-connectivity models: a rigorous and intuitive
+  approach from the theory of LDPC codes*, arXiv:2507.13342 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -197,7 +204,7 @@ private lemma rank_add_finrank_ker_transpose {m n : ℕ} (H : Matrix (Fin m) (Fi
   have htr : Hᵀ.rank = H.rank := Matrix.rank_transpose H
   have hrn := LinearMap.finrank_range_add_finrank_ker Hᵀ.mulVecLin
   rw [Module.finrank_pi, Fintype.card_fin] at hrn
-  rw [← htr, Matrix.rank]
+  rw [← htr, ← Matrix.finrank_range_mulVecLin]
   exact hrn
 
 /-- A binary `m × n` matrix has rank strictly less than `m` if and only if its left kernel
@@ -251,7 +258,7 @@ theorem rank_lt_sub_one_iff_exists_vecMul_eq_zero {m n : ℕ}
         Module.finrank (ZMod 2) (LinearMap.ker Hᵀ.mulVecLin) := by omega
     have hlt_sub : Submodule.span (ZMod 2) {ones} < LinearMap.ker Hᵀ.mulVecLin :=
       lt_of_le_of_ne hspan_le fun heq ↦ by rw [heq] at hgt; exact lt_irrefl _ hgt
-    obtain ⟨y, hyK, hyS⟩ := IsConcreteLE.exists_of_lt hlt_sub
+    obtain ⟨y, hyK, hyS⟩ := exists_mem_notMem_of_lt hlt_sub
     refine ⟨y, ?_, ?_, ?_⟩
     · intro rfl; exact hyS (Submodule.zero_mem _)
     · intro rfl; exact hyS (Submodule.subset_span (Set.mem_singleton _))
@@ -667,8 +674,8 @@ private lemma card_perm_image_eq {N : ℕ} (A B : Finset (Fin N)) (hcard : #A = 
     · rintro ⟨x, hx, rfl⟩
       simp [Equiv.sumCompl_symm_apply_of_pos hx]
     · intro hy
-      refine ⟨(e₁.symm ⟨y, hy⟩).1, (e₁.symm ⟨y, hy⟩).2, ?_⟩
-      simp [Equiv.sumCompl_symm_apply_of_pos (e₁.symm ⟨y, hy⟩).2]
+      refine ⟨(e₁.symm ⟨y, hy⟩).val, (e₁.symm ⟨y, hy⟩).property, ?_⟩
+      simp [Equiv.sumCompl_symm_apply_of_pos (e₁.symm ⟨y, hy⟩).property]
   · intro ⟨e₁, e₂⟩ _ ⟨f₁, f₂⟩ _ hEq
     refine Prod.ext (Equiv.ext fun ⟨x, hx⟩ ↦ Subtype.ext ?_)
       (Equiv.ext fun ⟨x, hx⟩ ↦ Subtype.ext ?_)
@@ -683,15 +690,16 @@ private lemma card_perm_image_eq {N : ℕ} (A B : Finset (Fin N)) (hcard : #A = 
       rw [← hAB, Finset.mem_image]
       exact ⟨fun ⟨x', hx', hxx'⟩ ↦ π.injective hxx' ▸ hx', fun hx ↦ ⟨x, hx, rfl⟩⟩
     let e₁ : {x : Fin N // x ∈ A} ≃ {y : Fin N // y ∈ B} :=
-      { toFun := fun x ↦ ⟨π x.1, (hmem x.1).mpr x.2⟩
-        invFun := fun y ↦ ⟨π.symm y.1, (hmem (π.symm y.1)).mp (by simp)⟩
-        left_inv := fun x ↦ Subtype.ext (π.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (π.apply_symm_apply y.1) }
+      { toFun := fun x ↦ ⟨π x.val, (hmem x.val).mpr x.property⟩
+        invFun := fun y ↦ ⟨π.symm y.val, (hmem (π.symm y.val)).mp (by simp)⟩
+        left_inv := fun x ↦ Subtype.ext (π.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (π.apply_symm_apply y.val) }
     let e₂ : {x : Fin N // x ∉ A} ≃ {y : Fin N // y ∉ B} :=
-      { toFun := fun x ↦ ⟨π x.1, fun hB ↦ x.2 ((hmem x.1).mp hB)⟩
-        invFun := fun y ↦ ⟨π.symm y.1, fun hA ↦ y.2 (by simpa using (hmem (π.symm y.1)).mpr hA)⟩
-        left_inv := fun x ↦ Subtype.ext (π.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (π.apply_symm_apply y.1) }
+      { toFun := fun x ↦ ⟨π x.val, fun hB ↦ x.property ((hmem x.val).mp hB)⟩
+        invFun := fun y ↦
+          ⟨π.symm y.val, fun hA ↦ y.property (by simpa using (hmem (π.symm y.val)).mpr hA)⟩
+        left_inv := fun x ↦ Subtype.ext (π.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (π.apply_symm_apply y.val) }
     refine ⟨(e₁, e₂), Finset.mem_univ _, Equiv.ext fun x ↦ ?_⟩
     by_cases hx : x ∈ A
     · simp [e₁, Equiv.sumCompl_symm_apply_of_pos hx]
@@ -923,7 +931,7 @@ theorem choose_le_exp_mul_div_pow {N k : ℕ} (hk : 1 ≤ k) :
   have hk_pos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr hk
   have hfact_pos : (0 : ℝ) < (k ! : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos k)
   have hinv : ((k ! : ℝ))⁻¹ ≤ (Real.exp 1 / (k : ℝ)) ^ k := by
-    rw [div_pow, ← Real.exp_nat_mul, mul_one, le_div_iff₀ (pow_pos hk_pos k)]
+    rw [div_pow, ← Real.exp_natCast_mul, mul_one, le_div_iff₀ (pow_pos hk_pos k)]
     rw [div_le_iff₀ hfact_pos] at h2
     rw [inv_mul_le_iff₀ hfact_pos]
     linarith

@@ -48,6 +48,12 @@ real Stieltjes, derivative, and power/Hölder specializations and positive/sharp
   `MeasureTheory.exists_continuousOn_integral_sub_div_le_and_sub_eq_one`: positive vector-valued
   realization, modulus-vs-gauge separation, critical divergence (`q ≤ 2 / γ`), and subcritical
   polynomial ramp counterexample (`γ = 1`, `q = 1`).
+
+## References
+
+* Zhongmin Qian, Xingcheng Xu, *Lévy Area Analysis and Parameter Estimation for fOU Processes
+  via Non-Geometric Rough Path Theory*, arXiv:1803.11039 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -762,11 +768,12 @@ private lemma bound_to_left_endpoint {Ψ p : ℝ → ℝ} (hΨ : IsGarsiaGauge �
       ∫⁻ v in Icc x₀ y₀, garsiaKernel Ψ p ψ z v ≤ ENNReal.ofReal (2 * B / d n)} :=
     Nat.rec ⟨y₀, ⟨hxy.le, by change y₀ ≤ x₀ + d 0; rw [hd0_eq]; linarith⟩,
       by change _ ≤ ENNReal.ofReal (2 * B / d 0); rwa [hd0_eq]⟩
-      fun n st ↦ ⟨(stepChain n st.1 st.2).1, (stepChain n st.1 st.2).2.1⟩
-  let z : ℕ → ℝ := fun n ↦ (chainState n).1
-  have hz_mem : ∀ n, z n ∈ Icc x₀ (x₀ + d n) := fun n ↦ (chainState n).2.1
+      fun n st ↦ ⟨(stepChain n st.val st.property).val, (stepChain n st.val st.property).property.1⟩
+  let z : ℕ → ℝ := fun n ↦ (chainState n).val
+  have hz_mem : ∀ n, z n ∈ Icc x₀ (x₀ + d n) := fun n ↦ (chainState n).property.1
   have hz_step : ∀ n, garsiaKernel Ψ p ψ (z n) (z (n + 1)) ≤
-      ENNReal.ofReal (4 * B / (d n * d (n + 1))) := fun n ↦ (stepChain n (z n) (chainState n).2).2.2
+      ENNReal.ofReal (4 * B / (d n * d (n + 1))) :=
+        fun n ↦ (stepChain n (z n) (chainState n).property).property.2
   set g : ℝ → ℝ≥0∞ := fun u ↦ ENNReal.ofReal (garsiaInv Ψ (4 * B / u ^ 2))
   set μ := (garsiaStieltjes p hp).measure
   have hsum_Ioc : ∀ N : ℕ,

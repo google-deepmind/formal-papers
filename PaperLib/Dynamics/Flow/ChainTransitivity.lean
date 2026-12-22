@@ -52,6 +52,11 @@ metric spaces:
 * `Flow.subset_of_isChainTransitive_of_ball_subset`,
   `Flow.subset_of_isChainTransitive_of_trapping`, `Flow.disjoint_attractor_of_isChainTransitive`
 * `Flow.addCircleRotFlow`, `Flow.realShiftFlow`, `Flow.expNegFlow` and examples
+
+## References
+
+* Lin Niu, Yi Wang, *Generic behavior of differentially positive systems on a globally orderable
+  Riemannian manifold*, arXiv:2405.11434 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

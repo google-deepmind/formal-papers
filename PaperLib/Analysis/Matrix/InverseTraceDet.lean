@@ -31,17 +31,17 @@ $F_b(A) = \mathrm{Re}\,\mathrm{tr}(A^{-1}) + b / \mathrm{Re}\,\det(A)$, and rela
 $Q_G(H), F_{G, b}(H), P_G(H)$ on positive-definite Hermitian matrices.
 
 ## Source correspondence
-- `\label{def:inv-trace-det-spectral}`: `TauCeti.invTrace`, `invTraceDetOp`, `maxPartialInvTrace`.
-- `\label{def:inv-trace-det-matrix}`: `Matrix.invTraceDetOp`, `relMetricEndo`, `relInvTraceDetOp`.
-- `\label{prop:inv-trace-det-spectral-rep}`: `PosDef.invTraceDetOp_eq_spectral`.
-- `\label{prop:inv-trace-restriction-schur-horn}`: `PosDef.relInvTrace_conjTranspose_mul_mul_le`.
-- `\label{thm:inv-trace-det-derivatives}`: `invTraceDetSecondDeriv_diagonal`.
-- `\label{thm:inv-trace-det-neg-convexity}`: `Matrix.convexOn_invTraceDetOp_neg`.
-- `\label{thm:inv-trace-det-strong-convexity}`: `Matrix.collinsSzekelyhidi_nonneg_of_neg_eps`.
-- `\label{prop:inv-trace-det-nonneg-regime}`: `Matrix.convexOn_invTraceDetOp_of_nonneg`.
-- `\label{thm:inv-trace-det-path-propagation}`: `invTrace_lt_along_continuous_path`.
-- `\label{thm:inv-trace-det-loewner-perturbation}`: `abs_relInvTraceDetOp_sub_le_of_loewner`.
-- `\label{prop:inv-trace-det-dominance}`: `Matrix.relMaxPartialInvTrace_le_relInvTraceDetOp`.
+- `TauCeti.invTrace`, `invTraceDetOp`, `maxPartialInvTrace`.
+- `Matrix.invTraceDetOp`, `relMetricEndo`, `relInvTraceDetOp`.
+- `PosDef.invTraceDetOp_eq_spectral`.
+- `PosDef.relInvTrace_conjTranspose_mul_mul_le`.
+- `invTraceDetSecondDeriv_diagonal`.
+- `Matrix.convexOn_invTraceDetOp_neg`.
+- `Matrix.collinsSzekelyhidi_nonneg_of_neg_eps`.
+- `Matrix.convexOn_invTraceDetOp_of_nonneg`.
+- `invTrace_lt_along_continuous_path`.
+- `abs_relInvTraceDetOp_sub_le_of_loewner`.
+- `Matrix.relMaxPartialInvTrace_le_relInvTraceDetOp`.
 -/
 
 public section

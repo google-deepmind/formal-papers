@@ -3,9 +3,11 @@ module
 public import PaperLib.Probability.StochasticGeometry.CampbellMecke.Basic
 
 import PaperLib.Probability.StochasticGeometry.CampbellMecke.Mecke
+import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Integral.Lebesgue.Dirac
-import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Graph
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
+import TauCeti.MeasureTheory.Measure.PiWithDensity
 
 /-!
 # Multivariate Factorial Moment Integrals and $q$-Variate Campbell Formulas
@@ -36,8 +38,6 @@ univariate (`q = 1`) and bivariate (`q = 2`) corollaries on `ℝ`.
   `factorialIntegral_zero_measure`, `factorialIntegral_eq_toReal_of_nonneg`,
   `factorialIntegral_one`, `factorialIntegral_two_of_lt_top`, and
   `factorialIntegral_finsetSum_dirac`.
-- `MeasureTheory.pi_withDensity`: product of `withDensity` measures equals `withDensity` of the
-  coordinate product density on `Measure.pi`.
 - `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_factorialLIntegral`: multivariate
   Campbell–Mecke $q$-th factorial moment identity for nonnegative measurable functions under
   sigma-finite atomless intensity `Λ` on any space with measurable diagonal (`[MeasurableEq X]`).
@@ -170,7 +170,7 @@ pairwise-distinct `q`-tuples from `x '' s`), without requiring measurability of 
 theorem factorialLIntegral_finsetSum_dirac {ι : Type*} [MeasurableSingletonClass X] (q : ℕ)
     {s : Finset ι} {x : ι → X} (hinj : Set.InjOn x s) (f : (Fin q → X) → ℝ≥0∞) :
     factorialLIntegral q (∑ i ∈ s, Measure.dirac (x i)) f =
-      ∑ e : Fin q ↪ {i : ι // i ∈ s}, f (fun k ↦ x (e k).1) := by
+      ∑ e : Fin q ↪ {i : ι // i ∈ s}, f (fun k ↦ x (e k).val) := by
   induction q generalizing s with
   | zero =>
     have huniq : Unique (Fin 0 ↪ {i : ι // i ∈ s}) :=
@@ -185,7 +185,7 @@ theorem factorialLIntegral_finsetSum_dirac {ι : Type*} [MeasurableSingletonClas
             ((∑ j ∈ s, Measure.dirac (x j)).restrict {z}ᶜ) (fun y ↦ f (Fin.cons z y))
             ∂Measure.dirac (x i) =
           ∑ e' : Fin q ↪ {j : ι // j ∈ s.erase i},
-            f (Fin.cons (x i) (fun k ↦ x (e' k).1)) := by
+            f (Fin.cons (x i) (fun k ↦ x (e' k).val)) := by
       rw [lintegral_dirac, restrict_compl_singleton_finsetSum_dirac hinj hi,
         ih (hinj.mono (Finset.erase_subset i s))]
     rw [Finset.sum_congr rfl hstep, ← Finset.sum_coe_sort s]
@@ -198,12 +198,12 @@ theorem factorialLIntegral_finsetSum_dirac {ι : Type*} [MeasurableSingletonClas
     · refine Finset.sum_congr rfl fun a _ ↦ ?_
       refine Finset.sum_bij
         (fun e he ↦
-          ⟨fun k ↦ ⟨(e k.succ).1, Finset.mem_erase.mpr
+          ⟨fun k ↦ ⟨(e k.succ).val, Finset.mem_erase.mpr
             ⟨fun hval ↦ (Fin.succ_ne_zero k) (e.injective (Subtype.ext
               (hval.trans (congrArg Subtype.val (Finset.mem_filter.mp he).2.symm)))),
-              (e k.succ).2⟩⟩,
+              (e k.succ).property⟩⟩,
             fun k₁ k₂ hk ↦ Fin.succ_injective _ (e.injective (Subtype.ext
-              (congrArg (Subtype.val : {j : ι // j ∈ s.erase a.1} → ι) hk)))⟩)
+              (congrArg (Subtype.val : {j : ι // j ∈ s.erase a.val} → ι) hk)))⟩)
         (fun _ _ ↦ Finset.mem_univ _) ?_ ?_ ?_
       · intro e₁ he₁ e₂ he₂ heq
         apply Function.Embedding.ext
@@ -211,10 +211,10 @@ theorem factorialLIntegral_finsetSum_dirac {ι : Type*} [MeasurableSingletonClas
         refine Fin.cases ?_ ?_ k
         · exact (Finset.mem_filter.mp he₁).2.trans (Finset.mem_filter.mp he₂).2.symm
         · intro m
-          exact Subtype.ext (congrArg (fun g : Fin q ↪ _ ↦ (g m).1) heq)
+          exact Subtype.ext (congrArg (fun g : Fin q ↪ _ ↦ (g m).val) heq)
       · intro e' _
         let g : Fin (q + 1) → {i : ι // i ∈ s} :=
-          Fin.cons a (fun m ↦ ⟨(e' m).1, Finset.mem_of_mem_erase (e' m).2⟩)
+          Fin.cons a (fun m ↦ ⟨(e' m).val, Finset.mem_of_mem_erase (e' m).property⟩)
         have hginj : Function.Injective g := by
           intro k₁ k₂ hk
           induction k₁ using Fin.cases with
@@ -223,16 +223,16 @@ theorem factorialLIntegral_finsetSum_dirac {ι : Type*} [MeasurableSingletonClas
             | zero => rfl
             | succ m₂ =>
               exfalso
-              have hv : a.1 = (e' m₂).1 := congrArg Subtype.val hk
-              exact (Finset.mem_erase.mp (e' m₂).2).1 hv.symm
+              have hv : a.val = (e' m₂).val := congrArg Subtype.val hk
+              exact (Finset.mem_erase.mp (e' m₂).property).1 hv.symm
           | succ m₁ =>
             induction k₂ using Fin.cases with
             | zero =>
               exfalso
-              have hv : (e' m₁).1 = a.1 := congrArg Subtype.val hk
-              exact (Finset.mem_erase.mp (e' m₁).2).1 hv
+              have hv : (e' m₁).val = a.val := congrArg Subtype.val hk
+              exact (Finset.mem_erase.mp (e' m₁).property).1 hv
             | succ m₂ =>
-              have hv : (e' m₁).1 = (e' m₂).1 := by simpa [g] using congrArg Subtype.val hk
+              have hv : (e' m₁).val = (e' m₂).val := by simpa [g] using congrArg Subtype.val hk
               exact congrArg Fin.succ (e'.injective (Subtype.ext hv))
         refine ⟨⟨g, hginj⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩, ?_⟩
         apply Function.Embedding.ext
@@ -370,7 +370,7 @@ theorem factorialIntegral_two_of_lt_top [MeasurableEq X] (ξ : Measure X) [SFini
 theorem factorialIntegral_finsetSum_dirac {ι : Type*} [MeasurableSingletonClass X]
     (q : ℕ) {s : Finset ι} {x : ι → X} (hinj : Set.InjOn x s) (f : (Fin q → X) → ℝ) :
     factorialIntegral q (∑ i ∈ s, Measure.dirac (x i)) f =
-      ∑ e : Fin q ↪ {i : ι // i ∈ s}, f (fun k ↦ x (e k).1) := by
+      ∑ e : Fin q ↪ {i : ι // i ∈ s}, f (fun k ↦ x (e k).val) := by
   rw [factorialIntegral_def, factorialLIntegral_finsetSum_dirac q hinj,
     factorialLIntegral_finsetSum_dirac q hinj,
     ENNReal.toReal_sum (fun _ _ ↦ ENNReal.ofReal_ne_top),
@@ -378,42 +378,6 @@ theorem factorialIntegral_finsetSum_dirac {ι : Type*} [MeasurableSingletonClass
   exact Finset.sum_congr rfl fun e _ ↦ toReal_ofReal_sub_neg _
 
 end FactorialFunctional
-
-/-! ### Product of `withDensity` measures -/
-
-section PiWithDensity
-
-/-- Product of `withDensity` measures over a finite index type equals `withDensity` of the
-coordinatewise product density with respect to `Measure.pi`, provided each factor measure and
-each weighted factor measure is sigma-finite (automatic for `ℝ≥0`-valued and `ENNReal.ofReal`
-densities). -/
-theorem pi_withDensity {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
-    (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] {ρ : ∀ i, α i → ℝ≥0∞}
-    [∀ i, SigmaFinite ((μ i).withDensity (ρ i))] (hρ : ∀ i, Measurable (ρ i)) :
-    (Measure.pi fun i ↦ (μ i).withDensity (ρ i)) =
-      (Measure.pi μ).withDensity (fun x ↦ ∏ i, ρ i (x i)) := by
-  refine Measure.pi_eq fun s hs ↦ ?_
-  rw [withDensity_apply _ (MeasurableSet.univ_pi hs),
-    ← lintegral_indicator (MeasurableSet.univ_pi hs)]
-  have hind (x : ∀ i, α i) :
-      (Set.univ.pi s).indicator (fun x : ∀ i, α i ↦ ∏ i, ρ i (x i)) x =
-        ∏ i, (s i).indicator (ρ i) (x i) := by
-    by_cases hx : x ∈ Set.univ.pi s
-    · rw [indicator_of_mem hx]
-      exact Finset.prod_congr rfl fun i _ ↦
-        (indicator_of_mem (hx i (mem_univ i)) (ρ i)).symm
-    · rw [indicator_of_notMem hx]
-      rw [mem_univ_pi] at hx
-      push Not at hx
-      obtain ⟨i₀, hi₀⟩ := hx
-      exact (Finset.prod_eq_zero (Finset.mem_univ i₀)
-        (indicator_of_notMem hi₀ (ρ i₀))).symm
-  simp_rw [hind]
-  rw [TauCeti.lintegral_fintype_prod_eq_prod μ fun i ↦ (hρ i).indicator (hs i)]
-  exact Finset.prod_congr rfl fun i _ ↦ by
-    rw [lintegral_indicator (hs i), ← withDensity_apply _ (hs i)]
-
-end PiWithDensity
 
 end MeasureTheory
 
@@ -719,8 +683,9 @@ theorem IsPoissonRandomMeasure.lintegral_factorialLIntegral [SigmaFinite Λ]
       _ = ∫⁻ p : X × (Fin q → X),
             f ((MeasurableEquiv.piFinSuccAbove (fun _ : Fin (q + 1) ↦ X) 0).symm p)
             ∂(Λ.prod (Measure.pi fun _ : Fin q ↦ Λ)) :=
-          lintegral_congr fun p ↦
-            congrArg f (MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons p.1 p.2).symm
+          lintegral_congr fun ⟨x, y⟩ ↦
+            congrArg f (MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons
+              (α := fun _ : Fin (q + 1) ↦ X) x y).symm
       _ = ∫⁻ z : Fin (q + 1) → X, f z ∂Measure.pi (fun _ : Fin (q + 1) ↦ Λ) :=
           ((measurePreserving_piFinSuccAbove (fun _ : Fin (q + 1) ↦ Λ) 0).symm).lintegral_comp_emb
             (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (q + 1) ↦ X) 0).symm.measurableEmbedding f
@@ -796,7 +761,7 @@ theorem IsPoissonRandomMeasure.lintegral_factorialLIntegral_withDensity [Measura
   have hprod_m : Measurable fun y : Fin q → X ↦ ∏ i, ρ (y i) :=
     Finset.measurable_prod _ fun i _ ↦ hρ.comp (measurable_pi_apply i)
   rw [hp.lintegral_factorialLIntegral q hf,
-    MeasureTheory.pi_withDensity (fun _ : Fin q ↦ μ) (fun _ ↦ hρ),
+    TauCeti.pi_withDensity (fun _ : Fin q ↦ μ) (fun _ ↦ hρ),
     lintegral_withDensity_eq_lintegral_mul _ hprod_m hf]
   exact lintegral_congr fun y ↦ mul_comm _ _
 
@@ -815,7 +780,7 @@ private lemma integrable_and_integral_withDensity_pi {μ : Measure X} [SigmaFini
   have hw_toReal (y : Fin q → X) : (w y).toReal = ∏ i, ρ (y i) := by
     rw [ENNReal.toReal_prod]
     exact Finset.prod_congr rfl fun i _ ↦ ENNReal.toReal_ofReal (hρ₀ (y i))
-  rw [MeasureTheory.pi_withDensity (fun _ : Fin q ↦ μ) (fun _ ↦ hρ.ennreal_ofReal)]
+  rw [TauCeti.pi_withDensity (fun _ : Fin q ↦ μ) (fun _ ↦ hρ.ennreal_ofReal)]
   refine ⟨(integrable_withDensity_iff hw_m hw_lt).mpr (by simpa only [hw_toReal] using hint), ?_⟩
   rw [integral_withDensity_eq_integral_toReal_smul hw_m hw_lt]
   refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)

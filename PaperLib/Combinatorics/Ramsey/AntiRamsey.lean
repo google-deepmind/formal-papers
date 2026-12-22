@@ -80,6 +80,11 @@ anti-Ramsey function `χ_S(n, e, L)` for rainbow subgraph colorings of simple gr
   `SimpleGraph.exists_isRainbowCopyColoring_pathGraph_five_three`,
   `SimpleGraph.not_isRainbowCopyColoring_pathGraph_four_const`,
   `SimpleGraph.exists_nontrivial_isRainbowCopyColoring_separation`.
+
+## References
+
+* Zixuan Yang, *On the maximal anti-Ramsey problem of Burr, Erdős, Graham, and Sós for $P_4$*,
+  arXiv:2607.05896 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -182,12 +187,12 @@ theorem IsInducedMatching.image_edgeSet_induce_matchingSupport {V : Type*} {G : 
   · rintro ⟨e', he', rfl⟩
     induction e' using Sym2.ind with
     | _ u v =>
-      have hadj : G.Adj u.1 v.1 := he'
-      obtain ⟨e₁, he₁, hu₁⟩ := u.2
-      obtain ⟨e₂, he₂, hv₂⟩ := v.2
+      have hadj : G.Adj u.val v.val := he'
+      obtain ⟨e₁, he₁, hu₁⟩ := u.property
+      obtain ⟨e₂, he₂, hv₂⟩ := v.property
       by_cases h12 : e₁ = e₂
       · subst h12
-        have heq : e₁ = s(u.1, v.1) := (Sym2.mem_and_mem_iff hadj.ne).mp ⟨hu₁, hv₂⟩
+        have heq : e₁ = s(u.val, v.val) := (Sym2.mem_and_mem_iff hadj.ne).mp ⟨hu₁, hv₂⟩
         simpa [Sym2.map_mk] using heq ▸ he₁
       · exact False.elim (hM.not_adj he₁ he₂ h12 hu₁ hv₂ hadj)
   · intro he
@@ -476,16 +481,16 @@ theorem isRainbowCopyColoring_pathGraph_four_of_forall_isInducedMatching {V α :
   let k : α := c (f.mapEdgeSet a₁)
   have he₁ : (f.mapEdgeSet a₁ : Sym2 V) ∈ (c.labelGraph k).edgeSet := by
     rw [EdgeLabeling.edgeSet_labelGraph]
-    exact ⟨(f.mapEdgeSet a₁).2, rfl⟩
+    exact ⟨(f.mapEdgeSet a₁).property, rfl⟩
   have he₂ : (f.mapEdgeSet a₂ : Sym2 V) ∈ (c.labelGraph k).edgeSet := by
     rw [EdgeLabeling.edgeSet_labelGraph]
-    exact ⟨(f.mapEdgeSet a₂).2, hca.symm⟩
-  have hmap : ∀ a : (pathGraph 4).edgeSet, (f.mapEdgeSet a : Sym2 V) = Sym2.map f a.1 := by
+    exact ⟨(f.mapEdgeSet a₂).property, hca.symm⟩
+  have hmap : ∀ a : (pathGraph 4).edgeSet, (f.mapEdgeSet a : Sym2 V) = Sym2.map f a.val := by
     rintro ⟨e₀, _⟩
     induction e₀ using Sym2.ind with
     | _ x y => rfl
-  have ha₁ := mem_edgeSet_pathGraph_four.mp a₁.2
-  have ha₂ := mem_edgeSet_pathGraph_four.mp a₂.2
+  have ha₁ := mem_edgeSet_pathGraph_four.mp a₁.property
+  have ha₂ := mem_edgeSet_pathGraph_four.mp a₂.property
   rw [hmap a₁] at he₁
   rw [hmap a₂] at he₂
   rw [hmap a₁, hmap a₂] at he_ne
@@ -542,8 +547,8 @@ theorem isKAntiRamseyColorable_zero_iff {V W : Type*} {G : SimpleGraph V} {L : S
   · rintro ⟨c, _⟩; rw [← edgeSet_eq_empty]; ext e
     exact ⟨fun he ↦ Fin.elim0 (c ⟨e, he⟩), False.elim⟩
   · rintro rfl
-    exact ⟨fun e ↦ False.elim (by simpa using e.2),
-      isRainbowCopyColoring_of_injective fun e ↦ False.elim (by simpa using e.2)⟩
+    exact ⟨fun e ↦ False.elim (by simpa using e.property),
+      isRainbowCopyColoring_of_injective fun e ↦ False.elim (by simpa using e.property)⟩
 
 /-- When `L` has at least two edges (`Nontrivial L.edgeSet`), `G` is `1`-anti-Ramsey colorable for
 `L` if and only if `G` is `L`-free. -/
@@ -773,7 +778,7 @@ theorem maxAntiRamseyNumber_eq_one_iff {n e : ℕ} {W : Type*} {L : SimpleGraph 
     exact hGe.trans ((ncard_edgeSet_eq_card_edgeFinset G).trans_le hext)
   · intro hex
     have ⟨a₁, _, _⟩ := hL
-    have hL_ne_bot : L ≠ ⊥ := edgeSet_nonempty.mp ⟨a₁.1, a₁.2⟩
+    have hL_ne_bot : L ≠ ⊥ := edgeSet_nonempty.mp ⟨a₁.val, a₁.property⟩
     obtain ⟨G₀, _, hG₀⟩ := exists_isExtremal_free (V := Fin n) hL_ne_bot
     obtain ⟨hfree₀, hcard₀⟩ := isExtremal_free_iff.mp hG₀
     rw [Fintype.card_fin] at hcard₀

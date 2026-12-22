@@ -34,6 +34,12 @@ exponential growth strictly below `π / 2` (`limsup_{r → ∞} log M_h(r) / r^2
 * `Complex.exists_not_isConst_bounded_gaussianInt_limsup_eq_pi_div_two`,
   `Complex.exists_not_isConst_norm_le_mul_exp_sq_pi_div_two_ne_zero`: sharpness witnesses at the
   critical quadratic exponential growth rate `π / 2`.
+
+## References
+
+* Rima Alaifari, Francesca Bartolucci, Matthias Wellershoff, *Uncovering the limits of
+  uniqueness in sampled Gabor phase retrieval: A dense set of counterexamples in
+  $L^2(\mathbb{R})$*, arXiv:2307.03940 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,7 +63,7 @@ private lemma summable_exp_neg_mul_sq_int {c : ℝ} (hc : 0 < c) :
     exact heven.even_add_odd hodd
   refine (Equiv.intEquivNat.symm.summable_iff).mp (hgeom.of_nonneg_of_le
     (fun _ ↦ (Real.exp_pos _).le) fun k ↦ ?_)
-  rw [← Real.exp_nat_mul]
+  rw [← Real.exp_natCast_mul]
   refine Real.exp_le_exp.mpr ?_
   have hsq : ((k / 2 : ℕ) : ℝ) ≤ ((Equiv.intEquivNat.symm k : ℤ) : ℝ) ^ 2 := by
     have hk : Equiv.intEquivNat (Equiv.intEquivNat.symm k) = k :=

@@ -64,29 +64,29 @@ private lemma hasFineBallCover_union {d k : ℕ} {S₁ S₂ : Set (Euc d)} {r_mi
   obtain ⟨m₁, c₁, r₁, hr₁, hcov₁, hsum₁⟩ := h₁
   obtain ⟨m₂, c₂, r₂, hr₂, hcov₂, hsum₂⟩ := h₂
   let c : Fin (m₁ + m₂) → Euc d := fun j ↦
-    if h : j.1 < m₁ then c₁ ⟨j.1, h⟩ else c₂ ⟨j.1 - m₁, by omega⟩
+    if h : j.val < m₁ then c₁ ⟨j.val, h⟩ else c₂ ⟨j.val - m₁, by omega⟩
   let r : Fin (m₁ + m₂) → ℝ := fun j ↦
-    if h : j.1 < m₁ then r₁ ⟨j.1, h⟩ else r₂ ⟨j.1 - m₁, by omega⟩
+    if h : j.val < m₁ then r₁ ⟨j.val, h⟩ else r₂ ⟨j.val - m₁, by omega⟩
   refine ⟨m₁ + m₂, c, r, ?_, ?_, ?_⟩
   · intro j; dsimp only [r]
     split_ifs with h
-    · exact hr₁ ⟨j.1, h⟩
-    · exact hr₂ ⟨j.1 - m₁, by omega⟩
+    · exact hr₁ ⟨j.val, h⟩
+    · exact hr₂ ⟨j.val - m₁, by omega⟩
   · rintro x (hx | hx)
     · obtain ⟨j, hj⟩ := mem_iUnion.mp (hcov₁ hx)
       exact mem_iUnion.mpr ⟨Fin.castAdd m₂ j, by
-        simpa only [c, r, Fin.val_castAdd, j.2, ↓reduceDIte, Fin.eta] using hj⟩
+        simpa only [c, r, Fin.val_castAdd, j.isLt, ↓reduceDIte, Fin.eta] using hj⟩
     · obtain ⟨j, hj⟩ := mem_iUnion.mp (hcov₂ hx)
       exact mem_iUnion.mpr ⟨Fin.natAdd m₁ j, by
-        simpa only [c, r, Fin.val_natAdd, not_lt.mpr (Nat.le_add_right m₁ j.1), ↓reduceDIte,
+        simpa only [c, r, Fin.val_natAdd, not_lt.mpr (Nat.le_add_right m₁ j.val), ↓reduceDIte,
           Nat.add_sub_cancel_left, Fin.eta] using hj⟩
   · rw [Fin.sum_univ_add]
     have h1eq : ∑ j : Fin m₁, r (Fin.castAdd m₂ j) ^ k = ∑ j : Fin m₁, r₁ j ^ k :=
       Finset.sum_congr rfl fun j _ ↦ by
-        simp only [r, Fin.val_castAdd, j.2, ↓reduceDIte, Fin.eta]
+        simp only [r, Fin.val_castAdd, j.isLt, ↓reduceDIte, Fin.eta]
     have h2eq : ∑ j : Fin m₂, r (Fin.natAdd m₁ j) ^ k = ∑ j : Fin m₂, r₂ j ^ k :=
       Finset.sum_congr rfl fun j _ ↦ by
-        simp only [r, Fin.val_natAdd, not_lt.mpr (Nat.le_add_right m₁ j.1), ↓reduceDIte,
+        simp only [r, Fin.val_natAdd, not_lt.mpr (Nat.le_add_right m₁ j.val), ↓reduceDIte,
           Nat.add_sub_cancel_left, Fin.eta]
     rw [h1eq, h2eq]; exact add_le_add hsum₁ hsum₂
 
@@ -197,11 +197,11 @@ private lemma exists_tube_subset_cover {d k : ℕ} (hk1 : 1 ≤ k) (hkd : k ≤ 
 private def HasAffIndep {d : ℕ} (H : Set (Euc d)) (t : ℝ) (m : ℕ) : Prop :=
   ∃ p : Fin m → Euc d,
     (∀ i, p i ∈ H) ∧
-    (∀ j : Fin (m - 1), ∀ c : Fin j.1 → ℝ,
-      t ≤ ‖(p ⟨j.1 + 1, by have := j.2; omega⟩ - p ⟨0, by have := j.2; omega⟩) -
-        ∑ l : Fin j.1, c l •
-          (p ⟨l.1 + 1, by have := j.2; have := l.2; omega⟩ -
-            p ⟨0, by have := j.2; omega⟩)‖)
+    (∀ j : Fin (m - 1), ∀ c : Fin j.val → ℝ,
+      t ≤ ‖(p ⟨j.val + 1, by have := j.isLt; omega⟩ - p ⟨0, by have := j.isLt; omega⟩) -
+        ∑ l : Fin j.val, c l •
+          (p ⟨l.val + 1, by have := j.isLt; have := l.isLt; omega⟩ -
+            p ⟨0, by have := j.isLt; omega⟩)‖)
 
 private lemma exists_lowDim_tube_of_not_affineIndep {d : ℕ} (hd : 3 ≤ d)
     {H : Set (Euc d)} {t : ℝ} (hH_ne : H.Nonempty) (hnot : ¬ HasAffIndep H t (d - 1)) :
@@ -232,7 +232,7 @@ private lemma exists_lowDim_tube_of_not_affineIndep {d : ℕ} (hd : 3 ≤ d)
     omega
   obtain ⟨q, hq_H, hq_ind⟩ := hm_P
   let p₀ : Euc d := q ⟨0, by omega⟩
-  let v : Fin m → Euc d := fun l ↦ q ⟨l.1 + 1, by omega⟩ - p₀
+  let v : Fin m → Euc d := fun l ↦ q ⟨l.val + 1, by omega⟩ - p₀
   let W : Submodule ℝ (Euc d) := Submodule.span ℝ (Set.range v)
   have hW_dim : Module.finrank ℝ W ≤ m := by
     have hrange : W = LinearMap.range (Fintype.linearCombination ℝ v) := by
@@ -246,48 +246,48 @@ private lemma exists_lowDim_tube_of_not_affineIndep {d : ℕ} (hd : 3 ≤ d)
     omega
   let b : OrthonormalBasis (Fin (Module.finrank ℝ Wᗮ)) ℝ Wᗮ :=
     (stdOrthonormalBasis ℝ Wᗮ).reindex (Fintype.equivOfCardEq (by simp))
-  let u : Fin (d - ((d - 2) - 1)) → Euc d := fun a ↦ (b ⟨a.1, by omega⟩ : Euc d)
+  let u : Fin (d - ((d - 2) - 1)) → Euc d := fun a ↦ (b ⟨a.val, by omega⟩ : Euc d)
   have hu_orth : Orthonormal ℝ u := by
     have hli : Orthonormal ℝ (fun i : Fin (Module.finrank ℝ Wᗮ) ↦ (b i : Euc d)) :=
       Wᗮ.subtypeₗᵢ.orthonormal_comp_iff.mpr b.orthonormal
-    exact hli.comp (fun a : Fin (d - ((d - 2) - 1)) ↦ (⟨a.1, by omega⟩ : Fin _))
+    exact hli.comp (fun a : Fin (d - ((d - 2) - 1)) ↦ (⟨a.val, by omega⟩ : Fin _))
       (fun a₁ a₂ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-  have hu_mem : ∀ a, u a ∈ Wᗮ := fun a ↦ (b ⟨a.1, by omega⟩).2
+  have hu_mem : ∀ a, u a ∈ Wᗮ := fun a ↦ (b ⟨a.val, by omega⟩).property
   refine ⟨p₀, u, hq_H ⟨0, by omega⟩, hu_orth, fun y hy ↦ ?_⟩
   have hex_c : ∃ c : Fin m → ℝ, ‖(y - p₀) - ∑ l : Fin m, c l • v l‖ < t := by
     by_contra hno
     push Not at hno
     apply hnot_succ
-    let q' : Fin (m + 2) → Euc d := fun i ↦ if h : i.1 < m + 1 then q ⟨i.1, h⟩ else y
+    let q' : Fin (m + 2) → Euc d := fun i ↦ if h : i.val < m + 1 then q ⟨i.val, h⟩ else y
     refine ⟨q', fun i ↦ ?_, fun j c ↦ ?_⟩
     · dsimp only [q']
       split_ifs with h
-      · exact hq_H ⟨i.1, h⟩
+      · exact hq_H ⟨i.val, h⟩
       · exact hy
     · have hq'0 : q' ⟨0, by omega⟩ = p₀ := by
         simp only [q', Nat.zero_lt_succ, ↓reduceDIte, p₀]
-      have hq'l : ∀ l : Fin j.1,
-          q' ⟨l.1 + 1, by omega⟩ = q ⟨l.1 + 1, by omega⟩ := fun l ↦ by
-        have hl : l.1 + 1 < m + 1 := by omega
+      have hq'l : ∀ l : Fin j.val,
+          q' ⟨l.val + 1, by omega⟩ = q ⟨l.val + 1, by omega⟩ := fun l ↦ by
+        have hl : l.val + 1 < m + 1 := by omega
         simp only [q', hl, ↓reduceDIte]
-      by_cases hjm : j.1 < m
-      · have hj1 : j.1 + 1 < m + 1 := by omega
-        have hq'j : q' ⟨j.1 + 1, by omega⟩ = q ⟨j.1 + 1, hj1⟩ := by
+      by_cases hjm : j.val < m
+      · have hj1 : j.val + 1 < m + 1 := by omega
+        have hq'j : q' ⟨j.val + 1, by omega⟩ = q ⟨j.val + 1, hj1⟩ := by
           simp only [q', hj1, ↓reduceDIte]
         rw [hq'j, hq'0]
-        simpa only [hq'l, hq'0, p₀] using hq_ind ⟨j.1, hjm⟩ c
-      · have hj_eq : j.1 = m := by omega
-        have hq'j : q' ⟨j.1 + 1, by omega⟩ = y := by
-          have hnotlt : ¬ j.1 + 1 < m + 1 := by omega
+        simpa only [hq'l, hq'0, p₀] using hq_ind ⟨j.val, hjm⟩ c
+      · have hj_eq : j.val = m := by omega
+        have hq'j : q' ⟨j.val + 1, by omega⟩ = y := by
+          have hnotlt : ¬ j.val + 1 < m + 1 := by omega
           simp only [q', hnotlt, ↓reduceDIte]
         rw [hq'j, hq'0]
-        let c' : Fin m → ℝ := fun l ↦ c ⟨l.1, by omega⟩
-        have hsum_eq : ∑ l : Fin j.1, c l • (q' ⟨l.1 + 1, by omega⟩ - p₀) =
+        let c' : Fin m → ℝ := fun l ↦ c ⟨l.val, by omega⟩
+        have hsum_eq : ∑ l : Fin j.val, c l • (q' ⟨l.val + 1, by omega⟩ - p₀) =
             ∑ l : Fin m, c' l • v l := by
-          refine Finset.sum_bij (fun l _ ↦ (⟨l.1, by omega⟩ : Fin m))
+          refine Finset.sum_bij (fun l _ ↦ (⟨l.val, by omega⟩ : Fin m))
             (fun _ _ ↦ Finset.mem_univ _)
             (fun l₁ _ l₂ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-            (fun l _ ↦ ⟨⟨l.1, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+            (fun l _ ↦ ⟨⟨l.val, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
             fun l _ ↦ ?_
           dsimp only [c', v]
           rw [hq'l l]
@@ -321,7 +321,7 @@ private lemma hausdorffMeasure_zero_le_of_covers {S : Set (Euc 2)} {B : ℝ} (hB
         have hlt_nat : m < A.card := Nat.cast_lt.mp (lt_of_le_of_lt hm_sum hgt); omega
       obtain ⟨x, hxA⟩ := Finset.card_pos.mp (Nat.cast_pos.mp (lt_of_le_of_lt hB hgt))
       obtain ⟨j, -⟩ := mem_iUnion.mp (hm_cov (hAS hxA))
-      exact absurd j.2 (by omega)
+      exact absurd j.isLt (by omega)
     · let P : Finset (Euc 2 × Euc 2) := (A ×ˢ A).filter (fun p ↦ p.1 ≠ p.2)
       obtain ⟨a₁, ha₁, a₂, ha₂, hne12⟩ := Finset.one_lt_card.mp (by omega : 1 < A.card)
       have hP_ne : P.Nonempty := ⟨(a₁, a₂), Finset.mem_filter.mpr
@@ -336,7 +336,7 @@ private lemma hausdorffMeasure_zero_le_of_covers {S : Set (Euc 2)} {B : ℝ} (hB
       have hex_j : ∀ a ∈ A, ∃ j : Fin m, a ∈ ball (c j) (r j) := fun a ha ↦
         mem_iUnion.mp (hm_cov (hAS ha))
       have hm_pos : 0 < m := by
-        obtain ⟨j, -⟩ := hex_j a₁ ha₁; exact Nat.lt_of_le_of_lt (Nat.zero_le _) j.2
+        obtain ⟨j, -⟩ := hex_j a₁ ha₁; exact Nat.lt_of_le_of_lt (Nat.zero_le _) j.isLt
       let f : Euc 2 → Fin m := fun a ↦
         if ha : a ∈ A then (hex_j a ha).choose else ⟨0, hm_pos⟩
       have hcard_lt : (Finset.univ : Finset (Fin m)).card < A.card := by
@@ -393,8 +393,8 @@ private lemma hausdorffMeasure_le_of_fine_covers {d : ℕ} (hd : 3 ≤ d)
       linarith only [dist_triangle x (c j) y, hx', hy']
   have hcov_t : S ⊆ ⋃ n : ℕ, t n := fun x hx ↦ by
     obtain ⟨j, hj⟩ := mem_iUnion.mp (hm_cov hx)
-    refine mem_iUnion.mpr ⟨j.1, ?_⟩
-    simpa only [t, j.2, ↓reduceDIte, Fin.eta] using hj
+    refine mem_iUnion.mpr ⟨j.val, ?_⟩
+    simpa only [t, j.isLt, ↓reduceDIte, Fin.eta] using hj
   have hdiam_t : ∀ n : ℕ, Metric.ediam (t n) ≤ δ := fun n ↦ by
     dsimp only [t]
     split_ifs with h
@@ -411,7 +411,7 @@ private lemma hausdorffMeasure_le_of_fine_covers {d : ℕ} (hd : 3 ≤ d)
     rw [tsum_eq_sum (s := Finset.range m)]
     · rw [← Fin.sum_univ_eq_sum_range (fun n ↦ Metric.ediam (t n) ^ (k : ℝ)) m]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      simp only [t, j.2, ↓reduceDIte, Fin.eta, ENNReal.rpow_natCast]
+      simp only [t, j.isLt, ↓reduceDIte, Fin.eta, ENNReal.rpow_natCast]
     · intro n hn
       have hge : ¬ n < m := by simpa [Finset.mem_range] using hn
       simp only [t, hge, ↓reduceDIte, Metric.ediam_empty, ENNReal.rpow_natCast,
@@ -419,7 +419,7 @@ private lemma hausdorffMeasure_le_of_fine_covers {d : ℕ} (hd : 3 ≤ d)
   rw [htsum_eq]
   calc ∑ j : Fin m, Metric.ediam (ball (c j) (r j)) ^ k
       ≤ ∑ j : Fin m, ENNReal.ofReal (2 * r j) ^ k :=
-        Finset.sum_le_sum fun j _ ↦ pow_le_pow_left' (hdiam_ball j) k
+        Finset.sum_le_sum fun j _ ↦ pow_le_pow_left (hdiam_ball j) k
     _ = ∑ j : Fin m, ENNReal.ofReal ((2 : ℝ) ^ k * r j ^ k) :=
         Finset.sum_congr rfl fun j _ ↦ by
           rw [← ENNReal.ofReal_pow (by linarith only [(hr j).1]), mul_pow]
@@ -811,11 +811,11 @@ private lemma neck_decomp_packing {d kL k_ρ : ℕ} (hd : 3 ≤ d)
   let N : ℕ := Leaves.card
   let e : Fin N ≃ {p : ℕ × Euc d // p ∈ Leaves} :=
     (Fintype.equivFinOfCardEq (Fintype.card_coe Leaves)).symm
-  let j_of : Fin N → ℕ := fun i ↦ (e i).1.1
-  let x : Fin N → Euc d := fun i ↦ (e i).1.2
+  let j_of : Fin N → ℕ := fun i ↦ (e i).val.1
+  let x : Fin N → Euc d := fun i ↦ (e i).val.2
   let r : Fin N → ℝ := fun i ↦ σ (j_of i)
   have hi_mem : ∀ i : Fin N, j_of i ≤ b ∧ x i ∈ L (j_of i) := fun i ↦ by
-    have hp := (e i).2
+    have hp := (e i).property
     rcases Finset.mem_biUnion.mp hp with ⟨j, hj_rng, hp_img⟩
     rcases Finset.mem_image.mp hp_img with ⟨c, hcL, heq⟩
     have hj_eq : j_of i = j := by dsimp only [j_of]; rw [← heq]

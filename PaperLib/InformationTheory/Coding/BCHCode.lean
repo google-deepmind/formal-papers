@@ -1,38 +1,41 @@
 module
 
-public import PaperLib.InformationTheory.Coding.CyclicCode
+public import PaperLib.InformationTheory.Coding.BCHCode.Basic
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.FieldTheory.Finite.Basic
+public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.RingTheory.Trace.Defs
 
 import PaperLib.FieldTheory.Finite.SubfieldLattice
+import PaperLib.InformationTheory.Coding.BCHBound
 import PaperLib.InformationTheory.Coding.CyclicEvaluation
-import PaperLib.InformationTheory.Coding.ReedSolomon
-import PaperLib.InformationTheory.LocallyRepairableCode.CyclicBCH
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.FieldTheory.Separable
 import TauCeti.FieldTheory.ArtinSchreier.Basic
 import TauCeti.FieldTheory.Finite.EulerCriterion
-import TauCeti.FieldTheory.Finite.MinpolyOrbit
+import TauCeti.FieldTheory.Finite.Minpoly.Orbit
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.FieldTheory.Finite.RootsOfUnity
 
 /-!
-# Primitive Narrow-Sense BCH Codes, Vanishing Polynomials, and Cyclotomic Dimension Formulas
+# Primitive Narrow-Sense BCH Codes, Nodal Vanishing, and Cyclotomic Dimension Formulas
 
-This module develops the general algebraic theory of vanishing polynomials, Euler--Jacobi
-barycentric vanishing, primitive narrow-sense BCH codes, base-$q$ cyclotomic coset dimension
-formulas, and finite-field Artin--Schreier and Kummer root-fiber decompositions:
+This module develops nodal polynomial separability and Euler--Jacobi barycentric vanishing (over
+Mathlib's `Lagrange.nodal`), splitting descent, primitive narrow-sense BCH codes, base-$q$
+cyclotomic coset dimension formulas, and finite-field Artin--Schreier and Kummer root-fiber
+decompositions:
 
-1. **Vanishing polynomials and Euler--Jacobi vanishing (`Polynomial.vanishingPoly`)**: monicity,
-   degree, homomorphism compatibility, derivative product formula
-   `Polynomial.derivative_vanishingPoly_eval`, separability, uniqueness from degree and roots,
+1. **Nodal polynomial separability, splitting descent, and Euler--Jacobi vanishing**:
+   separability of `Lagrange.nodal s v` for distinct nodes (`Lagrange.separable_nodal`),
    descent of complete splitting from field extensions (`Polynomial.splits_of_splits_map`), and the
-   Euler--Jacobi vanishing identity `Polynomial.sum_pow_div_eval_derivative_vanishingPoly_eq_zero`.
+   Euler--Jacobi vanishing identity `Lagrange.sum_pow_div_eval_derivative_nodal_eq_zero`.
 2. **Primitive narrow-sense BCH codes (`InformationTheory.bchGenPoly`,
-   `InformationTheory.bchCode`)**: generator divisibility against `X ^ n - 1`, nontriviality
-   for `δ ≤ n`, multiplicative parity-check characterizations
-   (`InformationTheory.mem_bchCode_iff_aeval_eq_zero`,
+   `InformationTheory.bchCode`)**: factored onto `Coding.bchGenPolyOfOffset`,
+   `Coding.bchCodeOfOffset` (`PaperLib.InformationTheory.Coding.BCHCode.Basic`), and
+   `PaperLib.InformationTheory.Coding.BCHBound`, with canonical bridges to `Coding.bchGenPoly` and
+   `Coding.bchCode`, generator divisibility against `X ^ n - 1`, nontriviality for `δ ≤ n`,
+   multiplicative parity-check characterizations (`InformationTheory.mem_bchCode_iff_aeval_eq_zero`,
    `InformationTheory.mem_bchCode_iff_sum_pow_eq_zero`), the BCH minimum-distance bound
    `InformationTheory.le_hammingMinDist_bchCode`, and permutation equivalence across primitive
    elements and splitting fields (`InformationTheory.isPermutationEquivalent_bchCode`,
@@ -48,13 +51,12 @@ formulas, and finite-field Artin--Schreier and Kummer root-fiber decompositions:
 
 ## Main declarations
 
-* `Polynomial.vanishingPoly`, `Polynomial.vanishingPoly_def`, `Polynomial.vanishingPoly_eval`,
-  `Polynomial.vanishingPoly_monic`, `Polynomial.natDegree_vanishingPoly`,
-  `Polynomial.derivative_vanishingPoly_eval`, `Polynomial.separable_vanishingPoly`,
-  `Polynomial.vanishingPoly_eq_of_monic_of_roots`, `Polynomial.splits_of_splits_map`,
-  `Polynomial.sum_pow_div_eval_derivative_vanishingPoly_eq_zero`: vanishing polynomials,
-  derivative evaluations, splitting descent, and Euler--Jacobi vanishing.
+* `Lagrange.separable_nodal`, `Lagrange.sum_pow_div_eval_derivative_nodal_eq_zero`,
+  `Polynomial.splits_of_splits_map`: nodal polynomial separability, Euler--Jacobi vanishing, and
+  splitting descent.
 * `InformationTheory.bchGenPoly`, `InformationTheory.bchCode`,
+  `InformationTheory.bchGenPoly_eq_coding_bchGenPoly`,
+  `InformationTheory.bchCode_eq_coding_bchCode`,
   `InformationTheory.bchGenPoly_dvd_X_pow_sub_one`, `InformationTheory.bchCode_ne_bot`,
   `InformationTheory.mem_bchCode_iff_aeval_eq_zero`,
   `InformationTheory.mem_bchCode_iff_sum_pow_eq_zero`,
@@ -68,144 +70,61 @@ formulas, and finite-field Artin--Schreier and Kummer root-fiber decompositions:
 * `FiniteField.splits_X_pow_sub_X_sub_C_of_trace_eq_zero`,
   `FiniteField.card_roots_X_pow_sub_C`: finite-field Artin--Schreier splitting and Kummer
   $v$-th-power root fibers.
+
+## References
+
+* Run Zheng, *Minimum distances of primitive narrow-sense BCH codes via good zero-sets*,
+  arXiv:2609.21994 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
 open Finset Polynomial
 
-/-! ### Vanishing polynomials and Euler--Jacobi vanishing -/
+/-! ### Nodal polynomial separability, Euler--Jacobi vanishing, and splitting descent -/
 
-namespace Polynomial
-
-section CommRing
-
-variable {R : Type*} [CommRing R]
-
-/-- The monic vanishing polynomial `∏ a ∈ s, (X - C a)` of a finite subset `s : Finset R`. -/
-def vanishingPoly (s : Finset R) : R[X] :=
-  ∏ a ∈ s, (X - C a)
-
-/-- Defining product formula for `Polynomial.vanishingPoly`. -/
-theorem vanishingPoly_def (s : Finset R) :
-    vanishingPoly s = ∏ a ∈ s, (X - C a) := (rfl)
-
-/-- Evaluation of `vanishingPoly s` at `x : R`. -/
-@[simp, grind =]
-theorem vanishingPoly_eval (s : Finset R) (x : R) :
-    (vanishingPoly s).eval x = ∏ a ∈ s, (x - a) := by
-  rw [vanishingPoly_def, eval_prod]
-  refine Finset.prod_congr rfl fun a _ ↦ ?_
-  simp
-
-/-- The vanishing polynomial of the empty set is `1`. -/
-@[simp]
-theorem vanishingPoly_empty : vanishingPoly (∅ : Finset R) = 1 :=
-  Finset.prod_empty
-
-/-- Inserting a fresh element `a ∉ s` multiplies `vanishingPoly s` by `X - C a`. -/
-theorem vanishingPoly_insert [DecidableEq R] {s : Finset R} {a : R} (ha : a ∉ s) :
-    vanishingPoly (insert a s) = (X - C a) * vanishingPoly s :=
-  Finset.prod_insert ha
-
-/-- `vanishingPoly s` is monic for every finite set `s`. -/
-theorem vanishingPoly_monic (s : Finset R) : (vanishingPoly s).Monic :=
-  monic_prod_of_monic s _ fun a _ ↦ monic_X_sub_C a
-
-/-- `vanishingPoly s` is nonzero over any nontrivial commutative ring. -/
-theorem vanishingPoly_ne_zero [Nontrivial R] (s : Finset R) : vanishingPoly s ≠ 0 :=
-  (vanishingPoly_monic s).ne_zero
-
-/-- The degree of `vanishingPoly s` over a nontrivial commutative ring equals `s.card`. -/
-@[simp]
-theorem natDegree_vanishingPoly [Nontrivial R] (s : Finset R) :
-    (vanishingPoly s).natDegree = s.card := by
-  rw [vanishingPoly_def, natDegree_prod_of_monic _ _ fun a _ ↦ monic_X_sub_C a]
-  simp
-
-/-- Mapping coefficients along a ring homomorphism `φ : R →+* S` sends `vanishingPoly s` to
-`∏ a ∈ s, (X - C (φ a))`. -/
-theorem map_vanishingPoly {S : Type*} [CommRing S] (φ : R →+* S) (s : Finset R) :
-    (vanishingPoly s).map φ = ∏ a ∈ s, (X - C (φ a)) := by
-  rw [vanishingPoly_def, Polynomial.map_prod]
-  simp
-
-/-- Derivative formula for `vanishingPoly s` evaluated at `a ∈ s`:
-`(vanishingPoly s).derivative.eval a = ∏ b ∈ s.erase a, (a - b)`. -/
-theorem derivative_vanishingPoly_eval [DecidableEq R] {s : Finset R} {a : R} (ha : a ∈ s) :
-    (vanishingPoly s).derivative.eval a = ∏ b ∈ s.erase a, (a - b) := by
-  have hins : insert a (s.erase a) = s := Finset.insert_erase ha
-  have hprod : vanishingPoly s = (X - C a) * vanishingPoly (s.erase a) := by
-    conv_lhs => rw [← hins]
-    exact vanishingPoly_insert (Finset.notMem_erase a s)
-  rw [hprod, derivative_mul, derivative_X_sub_C, one_mul, eval_add, eval_mul, eval_sub,
-    eval_X, eval_C, sub_self, zero_mul, add_zero, vanishingPoly_eval]
-
-end CommRing
+namespace Lagrange
 
 section Field
 
 variable {K : Type*} [Field K]
 
-/-- Over a field `K`, `vanishingPoly s` is separable for every finite subset `s : Finset K`. -/
-theorem separable_vanishingPoly (s : Finset K) : (vanishingPoly s).Separable := by
-  rw [vanishingPoly_def]
-  refine separable_prod' (fun a _ b _ hab ↦ ?_) fun a _ ↦ separable_X_sub_C
-  refine (irreducible_X_sub_C a).coprime_iff_not_dvd.mpr fun h ↦ hab ?_
+/-- Over a field `K`, the nodal polynomial `Lagrange.nodal s v` is separable whenever `v` is
+injective on `s`. -/
+theorem separable_nodal {ι : Type*} {s : Finset ι} {v : ι → K} (hv : Set.InjOn v s) :
+    (Lagrange.nodal s v).Separable := by
+  rw [Lagrange.nodal_eq]
+  refine separable_prod' (fun i hi j hj hij ↦ ?_) fun _ _ ↦ separable_X_sub_C
+  refine (irreducible_X_sub_C (v i)).coprime_iff_not_dvd.mpr fun h ↦ hij (hv hi hj ?_)
   rw [dvd_iff_isRoot, IsRoot.def, eval_sub, eval_X, eval_C, sub_eq_zero] at h
   exact h
 
-/-- Over a field `K`, `(vanishingPoly s).derivative.eval a ≠ 0` for every `a ∈ s`. -/
-theorem derivative_vanishingPoly_eval_ne_zero {s : Finset K} {a : K} (ha : a ∈ s) :
-    (vanishingPoly s).derivative.eval a ≠ 0 := by
+/-- **Euler--Jacobi Vanishing Identity**: for nodes `v : ι → K` injective on a finite set
+`s : Finset ι` with `2 ≤ s.card` and any `j ≤ s.card - 2`,
+`∑ i ∈ s, v i ^ j / (Lagrange.nodal s v).derivative.eval (v i) = 0`. -/
+theorem sum_pow_div_eval_derivative_nodal_eq_zero {ι : Type*} {s : Finset ι}
+    {v : ι → K} (hv : Set.InjOn v s) (hs : 2 ≤ s.card) {j : ℕ} (hj : j ≤ s.card - 2) :
+    ∑ i ∈ s, v i ^ j / (Lagrange.nodal s v).derivative.eval (v i) = 0 := by
   classical
-  rw [derivative_vanishingPoly_eval ha, Finset.prod_ne_zero_iff]
-  intro b hb
-  exact sub_ne_zero.mpr (Finset.ne_of_mem_erase hb).symm
+  have hdeg : (X ^ j : K[X]).degree < s.card :=
+    lt_of_le_of_lt (degree_X_pow_le j) (Nat.cast_lt.mpr (by omega))
+  have hsum := Lagrange.coeff_eq_sum hv hdeg
+  rw [coeff_X_pow, ite_eq_right (by omega)] at hsum
+  rw [hsum]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [eval_X_pow, Lagrange.eval_nodal_derivative_eval_node_eq hi, Lagrange.eval_nodal]
 
-/-- Any monic polynomial over a field `K` of degree `s.card` vanishing on `s : Finset K` equals
-`vanishingPoly s`. -/
-theorem vanishingPoly_eq_of_monic_of_roots {p : K[X]} {s : Finset K} (hp : p.Monic)
-    (hdeg : p.natDegree = s.card) (hroots : ∀ a ∈ s, p.eval a = 0) :
-    p = vanishingPoly s := by
-  classical
-  have hdvd : vanishingPoly s ∣ p := by
-    induction s using Finset.induction generalizing p with
-    | empty =>
-      rw [vanishingPoly_empty]
-      exact one_dvd p
-    | insert a t ha ih =>
-      have hpa : p.eval a = 0 := hroots a (Finset.mem_insert_self a t)
-      obtain ⟨q, hq⟩ := dvd_iff_isRoot.mpr hpa
-      have hq_monic : q.Monic := by
-        have hlc := congrArg leadingCoeff hq
-        rw [hp.leadingCoeff, leadingCoeff_mul, (monic_X_sub_C a).leadingCoeff, one_mul] at hlc
-        exact hlc.symm
-      have hq_deg : q.natDegree = t.card := by
-        have hd := congrArg natDegree hq
-        rw [natDegree_mul (X_sub_C_ne_zero a) hq_monic.ne_zero, natDegree_X_sub_C, hdeg,
-          Finset.card_insert_of_notMem ha] at hd
-        omega
-      have hq_roots : ∀ b ∈ t, q.eval b = 0 := fun b hb ↦ by
-        have hpb : ((X - C a) * q).eval b = 0 :=
-          hq ▸ hroots b (Finset.mem_insert_of_mem hb)
-        rw [eval_mul, eval_sub, eval_X, eval_C, mul_eq_zero] at hpb
-        exact hpb.resolve_left (sub_ne_zero.mpr (fun h ↦ ha (h ▸ hb)))
-      rw [vanishingPoly_insert ha, hq]
-      exact mul_dvd_mul_left (X - C a) (ih hq_monic hq_deg hq_roots)
-  obtain ⟨u, hu⟩ := hdvd
-  have hu0 : u ≠ 0 := fun h ↦ hp.ne_zero (by simp [hu, h])
-  have hu_deg : u.natDegree = 0 := by
-    have hd := congrArg natDegree hu
-    rw [natDegree_mul (vanishingPoly_ne_zero s) hu0, natDegree_vanishingPoly, hdeg] at hd
-    omega
-  rw [hu, eq_C_of_natDegree_eq_zero hu_deg]
-  have hlc := congrArg leadingCoeff hu
-  rw [hp.leadingCoeff, leadingCoeff_mul, (vanishingPoly_monic s).leadingCoeff, one_mul,
-    eq_C_of_natDegree_eq_zero hu_deg, leadingCoeff_C] at hlc
-  rw [← hlc, map_one, mul_one]
+end Field
+
+end Lagrange
+
+namespace Polynomial
+
+section Field
+
+variable {K : Type*} [Field K]
 
 /-- If `f : K →+* L` is a field homomorphism and `p : K[X]` splits over `L` with all roots in `L`
 lying in the image of `f`, then `p` splits over `K`. -/
@@ -243,40 +162,6 @@ theorem splits_of_splits_map {L : Type*} [Field L] (f : K →+* L) {p : K[X]}
         rw [hr_eq]
         exact (Splits.X_sub_C β).mul (ih r.natDegree hr_deg r rfl hrs hrr)
 
-/-- **Euler--Jacobi Vanishing Identity**: for any finite subset `s : Finset K` of a field `K`
-with `2 ≤ s.card` and any `j ≤ s.card - 2`,
-`∑ a ∈ s, a ^ j / (vanishingPoly s).derivative.eval a = 0`. -/
-theorem sum_pow_div_eval_derivative_vanishingPoly_eq_zero {s : Finset K} (hs : 2 ≤ s.card)
-    {j : ℕ} (hj : j ≤ s.card - 2) :
-    ∑ a ∈ s, a ^ j / (vanishingPoly s).derivative.eval a = 0 := by
-  classical
-  have hdeg : (X ^ j : K[X]).degree < ↑(Fintype.card s - 1) := by
-    rw [Fintype.card_coe]
-    refine lt_of_le_of_lt (degree_X_pow_le j) (Nat.cast_lt.mpr ?_)
-    omega
-  have hsum := TauCeti.sum_grsNodalUnit_mul_eval_eq_zero (α := (Subtype.val : s → K))
-    Subtype.coe_injective hdeg
-  have hsum_attach : (∑ i : s, (i : K) ^ j / (vanishingPoly s).derivative.eval (i : K)) =
-      ∑ a ∈ s, a ^ j / (vanishingPoly s).derivative.eval a :=
-    Finset.sum_attach s fun a ↦ a ^ j / (vanishingPoly s).derivative.eval a
-  rw [← hsum_attach]
-  refine Eq.trans ?_ hsum
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [eval_X_pow, div_eq_mul_inv, mul_comm, TauCeti.coe_grsNodalUnit]
-  congr 1
-  have hbij : ∏ k ∈ Finset.univ.erase i, ((i : K) - (k : K))⁻¹ =
-      (∏ b ∈ s.erase (i : K), ((i : K) - b))⁻¹ := by
-    rw [Finset.prod_inv_distrib]
-    congr 1
-    refine Finset.prod_bij (fun k _ ↦ (k : K))
-      (fun k hk ↦ Finset.mem_erase.mpr ⟨Subtype.coe_injective.ne (Finset.ne_of_mem_erase hk), k.2⟩)
-      (fun _ _ _ _ hk ↦ Subtype.ext hk)
-      (fun b hb ↦ ⟨⟨b, Finset.mem_of_mem_erase hb⟩,
-        Finset.mem_erase.mpr ⟨fun h ↦ Finset.ne_of_mem_erase hb (congrArg Subtype.val h),
-          Finset.mem_univ _⟩, rfl⟩)
-      (fun _ _ ↦ rfl)
-  rw [hbij, derivative_vanishingPoly_eval i.2]
-
 end Field
 
 end Polynomial
@@ -293,17 +178,26 @@ variable (F : Type*) [Field F] [DecidableEq F] {K : Type*} [Field K] [Algebra F 
 
 /-- The generator polynomial `lcm_{1 ≤ i < δ} minpoly F (α ^ i)` of the primitive narrow-sense
 BCH code over `F` associated to `α : K` and designed distance `δ`. -/
-def bchGenPoly (α : K) (δ : ℕ) : F[X] :=
-  (Finset.Ico 1 δ).lcm fun i ↦ minpoly F (α ^ i)
+@[expose] def bchGenPoly (F : Type*) [Field F] [DecidableEq F] {K : Type*} [Field K] [Algebra F K]
+    (α : K) (δ : ℕ) : F[X] :=
+  let _ := ‹DecidableEq F›
+  Coding.bchGenPolyOfOffset F α δ 1
 
 /-- Defining formula for `InformationTheory.bchGenPoly`. -/
 theorem bchGenPoly_def (α : K) (δ : ℕ) :
-    bchGenPoly F α δ = (Finset.Ico 1 δ).lcm fun i ↦ minpoly F (α ^ i) := (rfl)
+    bchGenPoly F α δ = (Finset.Ico 1 δ).lcm fun i ↦ minpoly F (α ^ i) := by
+  rw [bchGenPoly, Coding.bchGenPolyOfOffset_eq_lcm, Nat.add_sub_cancel_left]
+
+/-- Bridge to canonical `Coding.bchGenPolyOfOffset`:
+`InformationTheory.bchGenPoly F α δ = Coding.bchGenPolyOfOffset F α δ 1`. -/
+theorem bchGenPoly_eq_bchGenPolyOfOffset (α : K) (δ : ℕ) :
+    bchGenPoly F α δ = Coding.bchGenPolyOfOffset F α δ 1 := rfl
 
 /-- For every `1 ≤ i < δ`, `minpoly F (α ^ i)` divides `bchGenPoly F α δ`. -/
 theorem minpoly_dvd_bchGenPoly (α : K) {δ i : ℕ} (hi1 : 1 ≤ i) (hiδ : i < δ) :
-    minpoly F (α ^ i) ∣ bchGenPoly F α δ :=
-  Finset.dvd_lcm (Finset.mem_Ico.mpr ⟨hi1, hiδ⟩)
+    minpoly F (α ^ i) ∣ bchGenPoly F α δ := by
+  rw [bchGenPoly_def]
+  exact Finset.dvd_lcm (Finset.mem_Ico.mpr ⟨hi1, hiδ⟩)
 
 /-- Divisibility characterization of `bchGenPoly F α δ`. -/
 theorem bchGenPoly_dvd_iff (α : K) (δ : ℕ) (p : F[X]) :
@@ -313,17 +207,21 @@ theorem bchGenPoly_dvd_iff (α : K) (δ : ℕ) (p : F[X]) :
 
 /-- For any primitive `n`-th root of unity `α : K`, `bchGenPoly F α δ` divides `X ^ n - 1`. -/
 theorem bchGenPoly_dvd_X_pow_sub_one {α : K} {n : ℕ} (hα : IsPrimitiveRoot α n) (δ : ℕ) :
-    bchGenPoly F α δ ∣ X ^ n - 1 := by
-  rw [bchGenPoly_dvd_iff]
-  intro i _ _
-  refine minpoly.dvd F (α ^ i) ?_
-  rw [map_sub, map_pow, aeval_X, map_one, pow_right_comm, hα.pow_eq_one, one_pow, sub_self]
+    bchGenPoly F α δ ∣ X ^ n - 1 :=
+  Coding.bchGenPolyOfOffset_dvd_X_pow_sub_one hα.pow_eq_one δ 1
 
 /-- For a primitive `n`-th root of unity `α : K` (`n ≠ 0`), `bchGenPoly F α δ ≠ 0`. -/
 theorem bchGenPoly_ne_zero {α : K} {n : ℕ} [NeZero n] (hα : IsPrimitiveRoot α n) (δ : ℕ) :
     bchGenPoly F α δ ≠ 0 :=
   ne_zero_of_dvd_ne_zero (X_pow_sub_C_ne_zero (NeZero.pos n) (1 : F))
     (bchGenPoly_dvd_X_pow_sub_one F hα δ)
+
+/-- Canonical bridge: over a finite field `F` with `hα : IsPrimitiveRoot α n` (`n ≠ 0`),
+`InformationTheory.bchGenPoly F α δ` equals `Coding.bchGenPoly F n α δ 1`. -/
+theorem bchGenPoly_eq_coding_bchGenPoly [Fintype F] {α : K} {n : ℕ} [NeZero n]
+    (hα : IsPrimitiveRoot α n) (δ : ℕ) :
+    bchGenPoly F α δ = Coding.bchGenPoly F n α δ 1 :=
+  Coding.bchGenPolyOfOffset_eq_bchGenPoly F hα δ 1
 
 private lemma not_dvd_lcm_of_prime {R : Type*} [CommMonoidWithZero R] [NormalizedGCDMonoid R]
     {p : R} (hp : Prime p) (s : Finset ℕ) (f : ℕ → R) (h : ∀ i ∈ s, ¬ p ∣ f i) :
@@ -386,14 +284,16 @@ section BCHCodeDef
 
 /-- The **primitive narrow-sense BCH code** `bchCode F α δ` of length `n = Fintype.card K - 1`
 over `F` associated to a primitive element `α : K` and designed distance `δ`. -/
-def bchCode (F : Type*) [Field F] [DecidableEq F] {K : Type*} [Field K] [Fintype K] [Algebra F K]
-    (α : K) (δ : ℕ) : LinearCode F (Fin (Fintype.card K - 1)) :=
-  cyclicCodeOfGenPoly (Fintype.card K - 1) (bchGenPoly F α δ)
+@[expose] def bchCode (F : Type*) [Field F] [DecidableEq F] {K : Type*} [Field K] [Fintype K]
+    [Algebra F K] (α : K) (δ : ℕ) : LinearCode F (Fin (Fintype.card K - 1)) :=
+  let _ := ‹DecidableEq F›
+  Coding.bchCodeOfOffset F (Fintype.card K - 1) α δ 1
 
 /-- Defining formula for `InformationTheory.bchCode`. -/
 theorem bchCode_def (F : Type*) [Field F] [DecidableEq F] {K : Type*} [Field K] [Fintype K]
     [Algebra F K] (α : K) (δ : ℕ) :
-    bchCode F α δ = cyclicCodeOfGenPoly (Fintype.card K - 1) (bchGenPoly F α δ) := (rfl)
+    bchCode F α δ = cyclicCodeOfGenPoly (Fintype.card K - 1) (bchGenPoly F α δ) :=
+  Coding.bchCodeOfOffset_def F (Fintype.card K - 1) α δ 1
 
 end BCHCodeDef
 
@@ -405,6 +305,19 @@ omit [Field F] [DecidableEq F] [Field K] [Algebra F K] in
 private lemma neZero_card_sub_one (hK : 2 ≤ Fintype.card K) :
     NeZero (Fintype.card K - 1) :=
   ⟨by omega⟩
+
+/-- Bridge to `Coding.bchCodeOfOffset`:
+`InformationTheory.bchCode F α δ = Coding.bchCodeOfOffset F (Fintype.card K - 1) α δ 1`. -/
+theorem bchCode_eq_bchCodeOfOffset (α : K) (δ : ℕ) :
+    bchCode F α δ = Coding.bchCodeOfOffset F (Fintype.card K - 1) α δ 1 := rfl
+
+/-- Canonical bridge: over a finite field `F`, when `NeZero (Fintype.card K - 1)` and
+`hα : IsPrimitiveRoot α (Fintype.card K - 1)`, `InformationTheory.bchCode F α δ` equals
+`Coding.bchCode F (Fintype.card K - 1) α δ 1`. -/
+theorem bchCode_eq_coding_bchCode [Fintype F] [NeZero (Fintype.card K - 1)] {α : K}
+    (hα : IsPrimitiveRoot α (Fintype.card K - 1)) (δ : ℕ) :
+    bchCode F α δ = Coding.bchCode F (Fintype.card K - 1) α δ 1 :=
+  Coding.bchCodeOfOffset_eq_bchCode F hα δ 1
 
 /-- Every primitive narrow-sense BCH code is cyclic. -/
 theorem isCyclicCode_bchCode (hK : 2 ≤ Fintype.card K) {α : K}
@@ -420,8 +333,9 @@ theorem bchCode_ne_bot (hK : 2 ≤ Fintype.card K) {α : K}
     bchCode F α δ ≠ ⊥ := by
   have := neZero_card_sub_one hK
   have hdim : Module.finrank F (bchCode F α δ) =
-      (Fintype.card K - 1) - (bchGenPoly F α δ).natDegree :=
-    finrank_cyclicCodeOfGenPoly (bchGenPoly_dvd_X_pow_sub_one F hα δ)
+      (Fintype.card K - 1) - (bchGenPoly F α δ).natDegree := by
+    rw [bchCode_def]
+    exact finrank_cyclicCodeOfGenPoly (bchGenPoly_dvd_X_pow_sub_one F hα δ)
   have hlt : (bchGenPoly F α δ).natDegree < Fintype.card K - 1 :=
     natDegree_bchGenPoly_lt F hα hδ
   intro hbot
@@ -454,19 +368,19 @@ theorem le_hammingMinDist_bchCode (hK : 2 ≤ Fintype.card K) {α : K}
     (hα : IsPrimitiveRoot α (Fintype.card K - 1)) {δ : ℕ} (hδ1 : 1 ≤ δ)
     (hδn : δ ≤ Fintype.card K - 1) :
     δ ≤ (bchCode F α δ : Set (Fin (Fintype.card K - 1) → F)).hammingMinDist := by
+  let _ := hδ1
   have := neZero_card_sub_one hK
-  refine bch_le_hammingMinDist_cyclicCodeOfGenPoly (bchCode_ne_bot hK hα hδn) hα 1 hδ1 ?_
-  intro j hj
-  have hdvd : minpoly F (α ^ (1 + j)) ∣ bchGenPoly F α δ :=
-    minpoly_dvd_bchGenPoly F α (by omega) (by omega)
-  have hev := aeval_eq_zero_of_dvd_aeval_eq_zero hdvd (minpoly.aeval F (α ^ (1 + j)))
-  rw [show (1 : ℤ) + (j : ℤ) = ((1 + j : ℕ) : ℤ) from by omega, zpow_natCast]
-  exact hev
+  rw [bchCode_def]
+  refine TauCeti.le_hammingMinDist_cyclicCodeOfGenPoly_of_pow_inj (b := 1)
+    (hα.ne_zero (NeZero.ne _)) (fun i j hij ↦ Fin.ext (hα.pow_inj i.isLt j.isLt hij))
+    (by rw [← bchCode_def]; exact bchCode_ne_bot hK hα hδn) fun j hj ↦ ?_
+  rw [Finset.mem_range] at hj
+  exact minpoly.dvd_iff.mp (minpoly_dvd_bchGenPoly F α (by omega) (by omega))
 
 omit [Field F] [DecidableEq F] [Algebra F K] in
 /-- Bijection `Fin (Fintype.card K - 1) ≃ Kˣ` induced by `j ↦ α ^ (j : ℕ)` for a primitive
 `(Fintype.card K - 1)`-th root of unity `α : K`. -/
-def primRootEquivUnits {α : K} (hα : IsPrimitiveRoot α (Fintype.card K - 1)) :
+@[expose] def primRootEquivUnits {α : K} (hα : IsPrimitiveRoot α (Fintype.card K - 1)) :
     Fin (Fintype.card K - 1) ≃ Kˣ :=
   Equiv.ofBijective
     (fun j ↦ Units.mk0 (α ^ (j : ℕ)) (pow_ne_zero _ (hα.ne_zero (by
@@ -475,8 +389,8 @@ def primRootEquivUnits {α : K} (hα : IsPrimitiveRoot α (Fintype.card K - 1)) 
     (by
       classical
       exact (Fintype.bijective_iff_injective_and_card _).mpr
-        ⟨fun j₁ j₂ hj ↦ Fin.ext (hα.injOn_pow (Finset.mem_range.mpr j₁.2)
-          (Finset.mem_range.mpr j₂.2) (congrArg Units.val hj)),
+        ⟨fun j₁ j₂ hj ↦ Fin.ext (hα.injOn_pow (Finset.mem_range.mpr j₁.isLt)
+          (Finset.mem_range.mpr j₂.isLt) (congrArg Units.val hj)),
         by rw [Fintype.card_fin, Fintype.card_units]⟩)
 
 omit [Field F] [DecidableEq F] [Algebra F K] in
@@ -489,11 +403,11 @@ theorem coe_primRootEquivUnits_apply {α : K} (hα : IsPrimitiveRoot α (Fintype
 omit [Field F] [DecidableEq F] [Algebra F K] in
 /-- Bijection `Fin (Fintype.card K - 1) ≃ {x : K // x ≠ 0}` induced by `j ↦ α ^ (j : ℕ)` for a
 primitive `(Fintype.card K - 1)`-th root of unity `α : K`. -/
-def primRootEquivNonzero {α : K} (hα : IsPrimitiveRoot α (Fintype.card K - 1)) :
+@[expose] def primRootEquivNonzero {α : K} (hα : IsPrimitiveRoot α (Fintype.card K - 1)) :
     Fin (Fintype.card K - 1) ≃ {x : K // x ≠ 0} :=
   (primRootEquivUnits hα).trans
-    { toFun := fun u ↦ ⟨u.1, u.ne_zero⟩
-      invFun := fun x ↦ Units.mk0 x.1 x.2
+    { toFun := fun u ↦ ⟨u.val, u.ne_zero⟩
+      invFun := fun x ↦ Units.mk0 x.val x.property
       left_inv := fun _ ↦ Units.ext rfl
       right_inv := fun _ ↦ Subtype.ext rfl }
 
@@ -522,7 +436,7 @@ private lemma isPermutationEquivalent_bchCode_same_field {α₁ α₂ : K}
     intro k₁ k₂ hk
     have hmod : (k₁ : ℕ) % n = (k₂ : ℕ) % n :=
       Nat.ModEq.cancel_left_of_coprime hcop.symm (congrArg Fin.val hk)
-    rw [Nat.mod_eq_of_lt k₁.2, Nat.mod_eq_of_lt k₂.2] at hmod
+    rw [Nat.mod_eq_of_lt k₁.isLt, Nat.mod_eq_of_lt k₂.isLt] at hmod
     exact Fin.ext hmod
   let σ : Equiv.Perm (Fin n) :=
     Equiv.ofBijective _ ((Fintype.bijective_iff_injective_and_card _).mpr ⟨hinj, rfl⟩)
@@ -539,7 +453,7 @@ private lemma isPermutationEquivalent_bchCode_same_field {α₁ α₂ : K}
   · rintro ⟨w, hw, rfl⟩
     rw [mem_bchCode_iff_sum_pow_eq_zero] at hw ⊢
     intro i hi1 hiδ
-    simp only [LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
     have hsum_eq : ∑ k : Fin n, algebraMap F K (w (σ k)) * (α₂ ^ (k : ℕ)) ^ i =
         ∑ k : Fin n, algebraMap F K (w (σ k)) * (α₁ ^ ((σ k : ℕ))) ^ i :=
       Finset.sum_congr rfl fun k _ ↦ by rw [hpow k]
@@ -595,7 +509,8 @@ theorem isPermutationEquivalent_bchCode {K₁ K₂ : Type*} [Field K₁] [Fintyp
     · rintro ⟨w, hw, rfl⟩
       rw [mem_bchCode_iff_sum_pow_eq_zero] at hw ⊢
       intro i hi1 hiδ
-      simp only [LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
+      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply,
+          LinearMap.funLeft_apply]
       have hsum : ∑ j : Fin (Fintype.card K₂ - 1),
           algebraMap F K₂ (w (castEquiv.symm j)) * ((e α₁) ^ (j : ℕ)) ^ i =
           e (∑ j : Fin (Fintype.card K₁ - 1),
@@ -668,43 +583,43 @@ private def baseQDigits (q m : ℕ) (hq : 0 < q) : (Fin m → Fin q) ≃ Fin (q 
     { toFun := fun _ ↦ ⟨0, by simp⟩
       invFun := fun _ i ↦ Fin.elim0 i
       left_inv := fun d ↦ by ext i; exact Fin.elim0 i
-      right_inv := fun x ↦ Fin.ext (Nat.lt_one_iff.mp (by rw [← pow_zero q]; exact x.2)).symm }
+      right_inv := fun x ↦ Fin.ext (Nat.lt_one_iff.mp (by rw [← pow_zero q]; exact x.isLt)).symm }
   | m + 1 =>
     let ih := baseQDigits q m hq
     { toFun := fun d ↦
         ⟨(d 0 : ℕ) + q * (ih (fun i ↦ d i.succ) : ℕ), by
           calc (d 0 : ℕ) + q * (ih (fun i ↦ d i.succ) : ℕ)
-              < q + q * (ih (fun i ↦ d i.succ) : ℕ) := Nat.add_lt_add_right (d 0).2 _
+              < q + q * (ih (fun i ↦ d i.succ) : ℕ) := Nat.add_lt_add_right (d 0).isLt _
             _ = q * ((ih (fun i ↦ d i.succ) : ℕ) + 1) := by ring
-            _ ≤ q * q ^ m := Nat.mul_le_mul_left q (ih _).2
+            _ ≤ q * q ^ m := Nat.mul_le_mul_left q (ih _).isLt
             _ = q ^ (m + 1) := (pow_succ' q m).symm⟩
-      invFun := fun x ↦ Fin.cons ⟨x.1 % q, Nat.mod_lt _ hq⟩
-        (ih.symm ⟨x.1 / q, Nat.div_lt_of_lt_mul (by rw [← pow_succ']; exact x.2)⟩)
+      invFun := fun x ↦ Fin.cons ⟨x.val % q, Nat.mod_lt _ hq⟩
+        (ih.symm ⟨x.val / q, Nat.div_lt_of_lt_mul (by rw [← pow_succ']; exact x.isLt)⟩)
       left_inv := fun d ↦ by
         ext i
         cases i using Fin.cases with
         | zero =>
           simp only [Fin.cons_zero]
-          rw [add_comm, Nat.mul_add_mod_self_left, Nat.mod_eq_of_lt (d 0).2]
+          rw [add_comm, Nat.mul_add_mod_self_left, Nat.mod_eq_of_lt (d 0).isLt]
         | succ j =>
           simp only [Fin.cons_succ]
           have hlt_mul : (d 0 : ℕ) + q * (ih (fun k ↦ d k.succ) : ℕ) < q * q ^ m := by
             calc
               (d 0 : ℕ) + q * (ih (fun k ↦ d k.succ) : ℕ)
-                  < q + q * (ih (fun k ↦ d k.succ) : ℕ) := Nat.add_lt_add_right (d 0).2 _
+                  < q + q * (ih (fun k ↦ d k.succ) : ℕ) := Nat.add_lt_add_right (d 0).isLt _
               _ = q * ((ih (fun k ↦ d k.succ) : ℕ) + 1) := by ring
-              _ ≤ q * q ^ m := Nat.mul_le_mul_left q (ih _).2
+              _ ≤ q * q ^ m := Nat.mul_le_mul_left q (ih _).isLt
           have hfin : (⟨((d 0 : ℕ) + q * (ih (fun k ↦ d k.succ) : ℕ)) / q,
               Nat.div_lt_of_lt_mul hlt_mul⟩ : Fin (q ^ m)) =
               ih (fun k ↦ d k.succ) := Fin.ext (by
             change ((d 0 : ℕ) + q * (ih (fun k ↦ d k.succ) : ℕ)) / q =
               (ih (fun k ↦ d k.succ) : ℕ)
-            rw [add_comm, Nat.mul_add_div hq, Nat.div_eq_of_lt (d 0).2, add_zero])
+            rw [add_comm, Nat.mul_add_div hq, Nat.div_eq_of_lt (d 0).isLt, add_zero])
           rw [hfin, ih.symm_apply_apply]
       right_inv := fun x ↦ by
         ext
         simp only [Fin.cons_zero, Fin.cons_succ, ih.apply_symm_apply]
-        exact Nat.mod_add_div x.1 q }
+        exact Nat.mod_add_div x.val q }
 
 private lemma val_baseQDigits (q m : ℕ) (hq : 0 < q) (d : Fin m → Fin q) :
     (baseQDigits q m hq d : ℕ) = ∑ s : Fin m, (d s : ℕ) * q ^ (s : ℕ) := by
@@ -745,7 +660,7 @@ private lemma shiftDigitsPerm_pow_const (q m t : ℕ) (c : Fin q) :
 private lemma cyclicShiftPerm_pow_apply_val (n t : ℕ) [NeZero n] (x : Fin n) :
     (((cyclicShiftPerm n) ^ t) x : ℕ) = ((x : ℕ) + t) % n := by
   induction t with
-  | zero => simp [Nat.mod_eq_of_lt x.2]
+  | zero => simp [Nat.mod_eq_of_lt x.isLt]
   | succ t iht =>
     rw [pow_succ', Equiv.Perm.mul_apply, cyclicShiftPerm_apply_val, iht, Nat.mod_add_mod,
       Nat.add_assoc]
@@ -767,7 +682,7 @@ private lemma val_shiftDigitsPerm (q m : ℕ) (hq : 0 < q) (d : Fin (m + 1) → 
     refine Fin.ext ?_
     rw [cyclicShiftPerm_symm_apply_val, Fin.val_succ, Fin.val_castSucc]
     rw [show (i : ℕ) + 1 + (m + 1 - 1) = (i : ℕ) + (m + 1) from by omega, Nat.add_mod_right]
-    exact Nat.mod_eq_of_lt (Nat.lt_succ_of_lt i.2)
+    exact Nat.mod_eq_of_lt (Nat.lt_succ_of_lt i.isLt)
   rw [h0, Fin.val_zero, pow_zero, mul_one]
   have hsum : ∑ i : Fin m, q * ((d i.castSucc : ℕ) * q ^ (i.castSucc : ℕ)) =
       ∑ i : Fin m, (shiftDigitsPerm q m d i.succ : ℕ) * q ^ (i.succ : ℕ) :=
@@ -793,7 +708,7 @@ private lemma mod_pow_shiftDigitsPerm (q m : ℕ) (hq : 1 < q) (d : Fin (m + 1) 
     exact geom_sum_mul_pred_nat q (m + 1) (by omega)
   have hlt_of_ne : ∀ d' : Fin (m + 1) → Fin q,
       d' ≠ (fun _ ↦ ⟨q - 1, Nat.sub_lt hq0 Nat.one_pos⟩) → val d' < n := fun d' hd' ↦ by
-    have hle : val d' ≤ n := Nat.le_sub_one_of_lt (baseQDigits q (m + 1) hq0 d').2
+    have hle : val d' ≤ n := Nat.le_sub_one_of_lt (baseQDigits q (m + 1) hq0 d').isLt
     have hne : val d' ≠ n := fun heq ↦ hd'
       ((baseQDigits q (m + 1) hq0).injective (Fin.ext (heq.trans htop_val.symm)))
     omega
@@ -890,7 +805,8 @@ private lemma card_baseQDigits_all_ge (q m k : ℕ) :
   have heq : (Finset.univ.filter fun d : Fin m → Fin q ↦ ∀ s : Fin m, k ≤ (d s : ℕ)).card =
       Fintype.card (Fin m → Fin (q - k)) := by
     refine Finset.card_bij
-      (fun d hd s ↦ ⟨(d s : ℕ) - k, Nat.sub_lt_sub_right ((Finset.mem_filter.mp hd).2 s) (d s).2⟩)
+      (fun d hd s ↦ ⟨(d s : ℕ) -
+          k, Nat.sub_lt_sub_right ((Finset.mem_filter.mp hd).2 s) (d s).isLt⟩)
       (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
     · intro d₁ hd₁ d₂ hd₂ h
       rw [Finset.mem_filter] at hd₁ hd₂
@@ -901,7 +817,7 @@ private lemma card_baseQDigits_all_ge (q m k : ℕ) :
       have h2 : k ≤ (d₂ s : ℕ) := hd₂.2 s
       omega
     · intro g _
-      exact ⟨fun s ↦ ⟨k + (g s : ℕ), by have hgs := (g s).2; omega⟩,
+      exact ⟨fun s ↦ ⟨k + (g s : ℕ), by have hgs := (g s).isLt; omega⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun s ↦ by simp⟩, by ext s; simp⟩
   simpa only [Fintype.card_fun, Fintype.card_fin] using heq
 
@@ -924,7 +840,7 @@ private lemma exists_shift_lt_of_digit_lt {q m₀ k δ : ℕ} (hq1 : 1 < q) (hk1
     refine (Equiv.symm_apply_eq _).mpr (Fin.ext ?_)
     rw [cyclicShiftPerm_pow_apply_val, Fin.val_last]
     dsimp [r]
-    have hs₀ : (s₀ : ℕ) ≤ m₀ := Nat.le_of_lt_succ s₀.2
+    have hs₀ : (s₀ : ℕ) ≤ m₀ := Nat.le_of_lt_succ s₀.isLt
     rw [Nat.add_sub_of_le hs₀, Nat.mod_eq_of_lt (Nat.lt_succ_self m₀)]
   have hd'_pos : 1 ≤ (baseQDigits q (m₀ + 1) hq0 d' : ℕ) := by
     by_contra h0
@@ -938,7 +854,7 @@ private lemma exists_shift_lt_of_digit_lt {q m₀ k δ : ℕ} (hq1 : 1 < q) (hk1
     have hsum_cast : ∑ i : Fin m₀, (d' i.castSucc : ℕ) * q ^ (i.castSucc : ℕ) ≤ q ^ m₀ - 1 := by
       have hle_sum : ∑ i : Fin m₀, (d' i.castSucc : ℕ) * q ^ (i.castSucc : ℕ) ≤
           ∑ i : Fin m₀, (q - 1) * q ^ (i.castSucc : ℕ) :=
-        Finset.sum_le_sum fun i _ ↦ Nat.mul_le_mul_right _ (by have := (d' i.castSucc).2; omega)
+        Finset.sum_le_sum fun i _ ↦ Nat.mul_le_mul_right _ (by have := (d' i.castSucc).isLt; omega)
       refine hle_sum.trans_eq ?_
       simp only [Fin.val_castSucc]
       rw [← Finset.mul_sum, Fin.sum_univ_eq_sum_range, mul_comm]
@@ -1004,7 +920,7 @@ private lemma bchGenPoly_compl_card_eq {F K : Type*} [Field F] [DecidableEq F] [
   have hsep_xn : Separable (X ^ n - 1 : F[X]) := by
     have hn_cast : (n : F) ≠ 0 := by
       rw [hn_eq, Nat.cast_sub (Nat.one_le_pow (m₀ + 1) q hq0), Nat.cast_pow,
-        FiniteField.cast_card_eq_zero F, zero_pow (Nat.succ_ne_zero m₀), Nat.cast_one, zero_sub,
+        Nat.cast_card_eq_zero F, zero_pow (Nat.succ_ne_zero m₀), Nat.cast_one, zero_sub,
         neg_ne_zero]
       exact one_ne_zero
     simpa only [map_one] using separable_X_pow_sub_C (1 : F) hn_cast one_ne_zero
@@ -1021,7 +937,7 @@ private lemma bchGenPoly_compl_card_eq {F K : Type*} [Field F] [DecidableEq F] [
       n = (Finset.univ : Finset (Fin n)).card := (Finset.card_fin n).symm
       _ = ((Finset.univ : Finset (Fin n)).image (fun j : Fin n ↦ α ^ (j : ℕ))).card :=
         (Finset.card_image_of_injective _ fun j₁ j₂ hj ↦ Fin.ext (hα.injOn_pow
-          (Finset.mem_range.mpr j₁.2) (Finset.mem_range.mpr j₂.2) hj)).symm
+          (Finset.mem_range.mpr j₁.isLt) (Finset.mem_range.mpr j₂.isLt) hj)).symm
       _ ≤ (X ^ n - 1 : K[X]).roots.toFinset.card := Finset.card_le_card hinj
       _ ≤ (X ^ n - 1 : K[X]).roots.card := Multiset.toFinset_card_le _
     have hcr : (X ^ n - C (1 : K)).roots.card ≤ n :=
@@ -1052,7 +968,7 @@ private lemma bchGenPoly_compl_card_eq {F K : Type*} [Field F] [DecidableEq F] [
   have himg_card : ((Finset.univ : Finset (Fin n)).image (fun j : Fin n ↦ α ^ (j : ℕ))).card =
       n := by
     rw [Finset.card_image_of_injective _ fun j₁ j₂ hj ↦ Fin.ext (hα.injOn_pow
-      (Finset.mem_range.mpr j₁.2) (Finset.mem_range.mpr j₂.2) hj), Finset.card_fin]
+      (Finset.mem_range.mpr j₁.isLt) (Finset.mem_range.mpr j₂.isLt) hj), Finset.card_fin]
   have hnon_eq : (Finset.univ.filter fun j : Fin n ↦
         α ^ (j : ℕ) ∉ ((bchGenPoly F α δ).map (algebraMap F K)).roots.toFinset).card =
       ((Finset.univ : Finset (Fin n)).image (fun j : Fin n ↦ α ^ (j : ℕ)) \
@@ -1061,7 +977,7 @@ private lemma bchGenPoly_compl_card_eq {F K : Type*} [Field F] [DecidableEq F] [
       (fun j hj ↦ Finset.mem_sdiff.mpr
         ⟨Finset.mem_image_of_mem _ (Finset.mem_univ j), (Finset.mem_filter.mp hj).2⟩)
       (fun j₁ _ j₂ _ hj ↦ Fin.ext (hα.injOn_pow
-        (Finset.mem_range.mpr j₁.2) (Finset.mem_range.mpr j₂.2) hj))
+        (Finset.mem_range.mpr j₁.isLt) (Finset.mem_range.mpr j₂.isLt) hj))
       (fun β hβ ↦ by
         obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_sdiff.mp hβ).1
         exact ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, (Finset.mem_sdiff.mp hβ).2⟩, rfl⟩)
@@ -1146,8 +1062,8 @@ theorem finrank_bchCode_mul_add_one {F K : Type*} [Field F] [DecidableEq F] [Fin
       · apply Finset.mem_insert_of_mem
         have hd0 : d ≠ d_zero := fun h ↦ hj0 (by rw [← hd_val, h, hd_zero_val])
         have hd_ne_bot : d ≠ d_bot := fun h ↦ hnot_root ⟨0,
-          by rw [pow_zero, mul_one, Nat.mod_eq_of_lt j.2]; omega,
-          by rw [pow_zero, mul_one, Nat.mod_eq_of_lt j.2, ← hd_val, h, hd_bot_val]; omega⟩
+          by rw [pow_zero, mul_one, Nat.mod_eq_of_lt j.isLt]; omega,
+          by rw [pow_zero, mul_one, Nat.mod_eq_of_lt j.isLt, ← hd_val, h, hd_bot_val]; omega⟩
         refine Finset.mem_erase.mpr ⟨hd_ne_bot, Finset.mem_erase.mpr ⟨hd_ne_top,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun s₀ ↦ ?_⟩⟩⟩
         by_contra hlt_k
@@ -1169,7 +1085,7 @@ theorem finrank_bchCode_mul_add_one {F K : Type*} [Field F] [DecidableEq F] [Fin
       · rw [Finset.mem_erase, Finset.mem_erase, Finset.mem_filter] at hd
         obtain ⟨hd_ne_bot, hd_ne_top, _, hd_ge⟩ := hd
         set x := (baseQDigits q (m₀ + 1) hq0 d : ℕ)
-        have hx_lt_pow : x < q ^ (m₀ + 1) := (baseQDigits q (m₀ + 1) hq0 d).2
+        have hx_lt_pow : x < q ^ (m₀ + 1) := (baseQDigits q (m₀ + 1) hq0 d).isLt
         have hx_ne : x ≠ n := fun heq ↦ hd_ne_top ((baseQDigits q (m₀ + 1) hq0).injective
           (Fin.ext (by change x = _; rw [heq, hd_top_val])))
         have hx_lt : x < n := by
@@ -1269,7 +1185,7 @@ theorem card_roots_X_pow_sub_C {F K : Type*} [Field F] [Field K] [Fintype K] [De
   rw [hset_eq, Finset.card_image_of_injective]
   · exact Finset.card_fin v
   · intro j₁ j₂ hj
-    exact Fin.ext (hη.injOn_pow (Finset.mem_range.mpr j₁.2) (Finset.mem_range.mpr j₂.2)
+    exact Fin.ext (hη.injOn_pow (Finset.mem_range.mpr j₁.isLt) (Finset.mem_range.mpr j₂.isLt)
       (mul_left_cancel₀ hβ0 hj))
 
 end FiniteField

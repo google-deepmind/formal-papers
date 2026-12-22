@@ -23,6 +23,11 @@ refinements, and Cantor cone-partition reconstruction for uniform `ι`-ary roote
    (`ArityTree.exists_tree_of_pairwise_addrIncomparable`,
    `ArityTree.exists_unique_tree_of_cone_partition`)**: unique `ArityTree ι` determined by a finite
    clopen word-cylinder partition of `ℕ → ι`, plus `Bool` bridges to `BinaryTree Unit`.
+
+## References
+
+* Xiaobing Sheng, *Quasi-isometric embeddings from the generalised Thompson's group $T_n$ to
+  $T$*, arXiv:1803.00866 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,15 +183,15 @@ private lemma sum_toFinset_eq_filter_lt (c : ι → ArityTree ι) {a : ι}
 `sub.leaves` prefixed with `t.leafAddr i`. -/
 theorem leaves_graftAtLeaf (t : ArityTree ι) (i : Fin t.numLeaves) (sub : ArityTree ι) :
     (t.graftAtLeaf i sub).leaves =
-      t.leaves.take i.1 ++ sub.leaves.map (t.leafAddr i ++ ·) ++ t.leaves.drop (i.1 + 1) := by
+      t.leaves.take i.val ++ sub.leaves.map (t.leafAddr i ++ ·) ++ t.leaves.drop (i.val + 1) := by
   induction t with
   | leaf =>
-    have hi0 : i.1 = 0 := by simpa using i.2
+    have hi0 : i.val = 0 := by simpa using i.isLt
     rw [graftAtLeaf_leaf, leafAddr_leaf, leaves_leaf, hi0]; simp
   | node c ih =>
     let a := (nodeLeafEquiv c i).1
     let j := (nodeLeafEquiv c i).2
-    have hidx : i.1 = (∑ b ∈ Finset.univ.filter (· < a), (c b).numLeaves) + j.1 :=
+    have hidx : i.val = (∑ b ∈ Finset.univ.filter (· < a), (c b).numLeaves) + j.val :=
       (nodeLeafEquiv_def c i a j).mp rfl
     have haddr : (node c).leafAddr i = a :: (c a).leafAddr j := leafAddr_node c i
     obtain ⟨pre, post, hord, ha_pre, ha_post⟩ :=
@@ -207,18 +212,18 @@ theorem leaves_graftAtLeaf (t : ArityTree ι) (i : Fin t.numLeaves) (sub : Arity
     have hRHS_base : (node c).leaves =
         pre.flatMap f ++ ((c a).leaves.map (a :: ·) ++ post.flatMap f) := by
       rw [leaves_node, hord, List.flatMap_append, List.flatMap_cons]
-    have hj_le : j.1 ≤ ((c a).leaves.map (a :: ·)).length := by
-      rw [List.length_map, length_leaves]; exact j.2.le
-    have hj_succ : j.1 + 1 ≤ ((c a).leaves.map (a :: ·)).length := by
-      rw [List.length_map, length_leaves]; exact j.2
-    have hi_eq : i.1 = (pre.flatMap f).length + j.1 := by rw [hidx, hpre_len]
-    have htake : (node c).leaves.take i.1 =
-        pre.flatMap f ++ ((c a).leaves.take j.1).map (a :: ·) := by
+    have hj_le : j.val ≤ ((c a).leaves.map (a :: ·)).length := by
+      rw [List.length_map, length_leaves]; exact j.isLt.le
+    have hj_succ : j.val + 1 ≤ ((c a).leaves.map (a :: ·)).length := by
+      rw [List.length_map, length_leaves]; exact j.isLt
+    have hi_eq : i.val = (pre.flatMap f).length + j.val := by rw [hidx, hpre_len]
+    have htake : (node c).leaves.take i.val =
+        pre.flatMap f ++ ((c a).leaves.take j.val).map (a :: ·) := by
       rw [hRHS_base, hi_eq, List.take_append, List.take_of_length_le (Nat.le_add_right _ _),
         Nat.add_sub_cancel_left, List.take_append_of_le_length hj_le, List.map_take]
-    have hdrop : (node c).leaves.drop (i.1 + 1) =
-        ((c a).leaves.drop (j.1 + 1)).map (a :: ·) ++ post.flatMap f := by
-      rw [hRHS_base, show i.1 + 1 = (pre.flatMap f).length + (j.1 + 1) by omega,
+    have hdrop : (node c).leaves.drop (i.val + 1) =
+        ((c a).leaves.drop (j.val + 1)).map (a :: ·) ++ post.flatMap f := by
+      rw [hRHS_base, show i.val + 1 = (pre.flatMap f).length + (j.val + 1) by omega,
         List.drop_append, List.drop_eq_nil_of_le (Nat.le_add_right _ _), List.nil_append,
         Nat.add_sub_cancel_left, List.drop_append_of_le_length hj_succ, List.map_drop]
     rw [hLHS, htake, hdrop, ih a j, haddr]
@@ -257,7 +262,7 @@ theorem graftLeaves_def (t : ArityTree ι) (f : Fin t.numLeaves → ArityTree ι
 omit [LinearOrder ι] in
 private lemma fin_leaf_eq (i : Fin (.leaf : ArityTree ι).numLeaves) :
     i = ⟨0, Nat.zero_lt_one⟩ := by
-  apply Fin.ext; exact Nat.lt_one_iff.mp (numLeaves_leaf (ι := ι) ▸ i.2)
+  apply Fin.ext; exact Nat.lt_one_iff.mp (numLeaves_leaf (ι := ι) ▸ i.isLt)
 
 /-- Internal-vertex count of `t.graftLeaves f`. -/
 @[simp, grind =] theorem numInternal_graftLeaves (t : ArityTree ι)
@@ -350,7 +355,7 @@ def branchOrderEquiv (ι : Type*) [LinearOrder ι] [Fintype ι] : ι ≃ Fin (Fi
 theorem branchOrderEquiv_symm_apply {ι : Type*} [LinearOrder ι] [Fintype ι]
     (r : Fin (Fintype.card ι)) :
     (branchOrderEquiv ι).symm r =
-      (orderedAlphabet ι)[r.1]'(by rw [length_orderedAlphabet]; exact r.2) := by
+      (orderedAlphabet ι)[r.val]'(by rw [length_orderedAlphabet]; exact r.isLt) := by
   let e := Fintype.orderIsoFinOfCardEq ι rfl
   have hord : (List.finRange (Fintype.card ι)).map e = orderedAlphabet ι := by
     have h : (e : Fin (Fintype.card ι) → ι) = Finset.univ.orderEmbOfFin Finset.card_univ :=
@@ -392,16 +397,16 @@ theorem splitLeaf_def (t : ArityTree ι) (i : Fin t.numLeaves) :
 
 /-- Explicit leaf-list formula for `ArityTree.splitLeaf`. -/
 theorem leaves_splitLeaf (t : ArityTree ι) (i : Fin t.numLeaves) :
-    (t.splitLeaf i).leaves = t.leaves.take i.1 ++
-      ((orderedAlphabet ι).map fun a ↦ t.leafAddr i ++ [a]) ++ t.leaves.drop (i.1 + 1) := by
+    (t.splitLeaf i).leaves = t.leaves.take i.val ++
+      ((orderedAlphabet ι).map fun a ↦ t.leafAddr i ++ [a]) ++ t.leaves.drop (i.val + 1) := by
   simpa [splitLeaf_def, List.map_map, Function.comp_def] using t.leaves_graftAtLeaf i corolla
 
 /-- Strictly before the split index `i`, `t.splitLeaf i` preserves leaf addresses. -/
 theorem leafAddr_splitLeaf_of_lt {t : ArityTree ι} {i : Fin t.numLeaves}
-    {k : Fin (t.splitLeaf i).numLeaves} (hk : k.1 < i.1) :
-    (t.splitLeaf i).leafAddr k = t.leafAddr ⟨k.1, lt_trans hk i.2⟩ := by
-  have htake_len : (t.leaves.take i.1).length = i.1 :=
-    List.length_take_of_le (by rw [t.length_leaves]; exact i.2.le)
+    {k : Fin (t.splitLeaf i).numLeaves} (hk : k.val < i.val) :
+    (t.splitLeaf i).leafAddr k = t.leafAddr ⟨k.val, lt_trans hk i.isLt⟩ := by
+  have htake_len : (t.leaves.take i.val).length = i.val :=
+    List.length_take_of_le (by rw [t.length_leaves]; exact i.isLt.le)
   rw [leafAddr_def]; simp only [leaves_splitLeaf, List.append_assoc]
   rw [List.getElem_append_left (by omega), List.getElem_take, leafAddr_def]
 
@@ -413,18 +418,18 @@ variable [Nonempty ι]
 `t.leafAddr i ++ [a]`. -/
 theorem leafAddr_splitLeaf_mid (t : ArityTree ι) (i : Fin t.numLeaves) (a : ι) :
     (t.splitLeaf i).leafAddr
-      ⟨i.1 + (branchOrderEquiv ι a).1, by
-        rw [t.numLeaves_splitLeaf]; have := i.2; have := (branchOrderEquiv ι a).2; omega⟩ =
+      ⟨i.val + (branchOrderEquiv ι a).val, by
+        rw [t.numLeaves_splitLeaf]; have := i.isLt; have := (branchOrderEquiv ι a).isLt; omega⟩ =
       t.leafAddr i ++ [a] := by
-  have htake_len : (t.leaves.take i.1).length = i.1 :=
-    List.length_take_of_le (by rw [t.length_leaves]; exact i.2.le)
+  have htake_len : (t.leaves.take i.val).length = i.val :=
+    List.length_take_of_le (by rw [t.length_leaves]; exact i.isLt.le)
   have hmid_len : ((orderedAlphabet ι).map fun b ↦ t.leafAddr i ++ [b]).length =
       Fintype.card ι := by simp
   rw [leafAddr_def]; simp only [leaves_splitLeaf, List.append_assoc]
   rw [List.getElem_append_right (by omega)]
-  have hlt : i.1 + (branchOrderEquiv ι a).1 - (t.leaves.take i.1).length <
+  have hlt : i.val + (branchOrderEquiv ι a).val - (t.leaves.take i.val).length <
       ((orderedAlphabet ι).map fun b ↦ t.leafAddr i ++ [b]).length := by
-    rw [htake_len, hmid_len]; have := (branchOrderEquiv ι a).2; omega
+    rw [htake_len, hmid_len]; have := (branchOrderEquiv ι a).isLt; omega
   rw [List.getElem_append_left hlt, List.getElem_map]
   simp_rw [htake_len, Nat.add_sub_cancel_left]
   rw [← branchOrderEquiv_symm_apply, Equiv.symm_apply_apply]
@@ -432,16 +437,16 @@ theorem leafAddr_splitLeaf_mid (t : ArityTree ι) (i : Fin t.numLeaves) (a : ι)
 /-- At indices `i.1 + Fintype.card ι ≤ k.1`, `t.splitLeaf i` shifts original leaf indices up by
 `Fintype.card ι - 1`. -/
 theorem leafAddr_splitLeaf_of_gt {t : ArityTree ι} {i : Fin t.numLeaves}
-    {k : Fin (t.splitLeaf i).numLeaves} (hk : i.1 + Fintype.card ι ≤ k.1) :
+    {k : Fin (t.splitLeaf i).numLeaves} (hk : i.val + Fintype.card ι ≤ k.val) :
     (t.splitLeaf i).leafAddr k =
-      t.leafAddr ⟨k.1 - (Fintype.card ι - 1), by
-        have hk2 := k.2.trans_eq (t.numLeaves_splitLeaf i)
+      t.leafAddr ⟨k.val - (Fintype.card ι - 1), by
+        have hk2 := k.isLt.trans_eq (t.numLeaves_splitLeaf i)
         have := Fintype.card_pos (α := ι)
         omega⟩ := by
-  have htake_len : (t.leaves.take i.1).length = i.1 :=
-    List.length_take_of_le (by rw [t.length_leaves]; exact i.2.le)
-  have hleft_len : (t.leaves.take i.1 ++
-      ((orderedAlphabet ι).map fun a ↦ t.leafAddr i ++ [a])).length = i.1 + Fintype.card ι := by
+  have htake_len : (t.leaves.take i.val).length = i.val :=
+    List.length_take_of_le (by rw [t.length_leaves]; exact i.isLt.le)
+  have hleft_len : (t.leaves.take i.val ++
+      ((orderedAlphabet ι).map fun a ↦ t.leafAddr i ++ [a])).length = i.val + Fintype.card ι := by
     simp [htake_len]
   rw [leafAddr_def (t.splitLeaf i) k]; simp only [leaves_splitLeaf]
   rw [List.getElem_append_right (by omega), List.getElem_drop]
@@ -451,65 +456,67 @@ theorem leafAddr_splitLeaf_of_gt {t : ArityTree ι} {i : Fin t.numLeaves}
 
 private def splitPhi {t : ArityTree ι} (m k : Fin t.numLeaves) :
     Fin (t.splitLeaf m).numLeaves :=
-  ⟨if k.1 < m.1 then k.1 else k.1 + (Fintype.card ι - 1), by
-    rw [t.numLeaves_splitLeaf]; have := k.2; split_ifs <;> omega⟩
+  ⟨if k.val < m.val then k.val else k.val + (Fintype.card ι - 1), by
+    rw [t.numLeaves_splitLeaf]; have := k.isLt; split_ifs <;> omega⟩
 
 /-- Canonical decomposition of leaf indices of `t.splitLeaf i` into unsplit leaves `k ≠ i` and the
 `ι`-indexed children of the split leaf `i`. -/
 def splitLeafSumEquiv (t : ArityTree ι) (i : Fin t.numLeaves) :
     Fin (t.splitLeaf i).numLeaves ≃ {k : Fin t.numLeaves // k ≠ i} ⊕ ι where
   toFun p :=
-    if h₁ : p.1 < i.1 then .inl ⟨⟨p.1, lt_trans h₁ i.2⟩, fun heq ↦ h₁.ne (congrArg Fin.val heq)⟩
-    else if h₂ : p.1 < i.1 + Fintype.card ι then
-      .inr ((branchOrderEquiv ι).symm ⟨p.1 - i.1, by omega⟩)
-    else .inl ⟨⟨p.1 - (Fintype.card ι - 1), by
-        have hp2 := p.2.trans_eq (t.numLeaves_splitLeaf i)
+    if h₁ : p.val < i.val then
+      .inl ⟨⟨p.val, lt_trans h₁ i.isLt⟩, fun heq ↦ h₁.ne (congrArg Fin.val heq)⟩
+    else if h₂ : p.val < i.val + Fintype.card ι then
+      .inr ((branchOrderEquiv ι).symm ⟨p.val - i.val, by omega⟩)
+    else .inl ⟨⟨p.val - (Fintype.card ι - 1), by
+        have hp2 := p.isLt.trans_eq (t.numLeaves_splitLeaf i)
         have hc := Fintype.card_pos (α := ι); omega⟩,
       fun heq ↦ by
         have := congrArg Fin.val heq; dsimp at this; have := Fintype.card_pos (α := ι); omega⟩
   invFun
     | .inl ⟨k, _⟩ => splitPhi i k
-    | .inr a => ⟨i.1 + (branchOrderEquiv ι a).1, by
-        rw [t.numLeaves_splitLeaf]; have := i.2; have := (branchOrderEquiv ι a).2; omega⟩
+    | .inr a => ⟨i.val + (branchOrderEquiv ι a).val, by
+        rw [t.numLeaves_splitLeaf]; have := i.isLt; have := (branchOrderEquiv ι a).isLt; omega⟩
   left_inv p := by
     apply Fin.ext
-    by_cases h₁ : p.1 < i.1
+    by_cases h₁ : p.val < i.val
     · simp [h₁, splitPhi]
-    · by_cases h₂ : p.1 < i.1 + Fintype.card ι
+    · by_cases h₂ : p.val < i.val + Fintype.card ι
       · simp [h₁, h₂, Equiv.apply_symm_apply]; omega
       · have hc := Fintype.card_pos (α := ι)
-        simp [h₁, h₂, splitPhi, show ¬ p.1 - (Fintype.card ι - 1) < i.1 by omega]; omega
+        simp [h₁, h₂, splitPhi, show ¬ p.val - (Fintype.card ι - 1) < i.val by omega]; omega
   right_inv
     | .inl ⟨k, hk⟩ => by
-      have hkne : k.1 ≠ i.1 := Fin.val_ne_iff.mpr hk
-      by_cases h₁ : k.1 < i.1
+      have hkne : k.val ≠ i.val := Fin.val_ne_iff.mpr hk
+      by_cases h₁ : k.val < i.val
       · simp [splitPhi, h₁]
       · have hc := Fintype.card_pos (α := ι)
-        simp [splitPhi, h₁, show ¬ k.1 + (Fintype.card ι - 1) < i.1 by omega,
-          show ¬ k.1 + (Fintype.card ι - 1) < i.1 + Fintype.card ι by omega]
+        simp [splitPhi, h₁, show ¬ k.val + (Fintype.card ι - 1) < i.val by omega,
+          show ¬ k.val + (Fintype.card ι - 1) < i.val + Fintype.card ι by omega]
     | .inr a => by
-      have h₁ : ¬ i.1 + (branchOrderEquiv ι a).1 < i.1 := by omega
-      have h₂ : i.1 + (branchOrderEquiv ι a).1 < i.1 + Fintype.card ι := by
-        have := (branchOrderEquiv ι a).2; omega
+      have h₁ : ¬ i.val + (branchOrderEquiv ι a).val < i.val := by omega
+      have h₂ : i.val + (branchOrderEquiv ι a).val < i.val + Fintype.card ι := by
+        have := (branchOrderEquiv ι a).isLt; omega
       simp [h₁, h₂]
 
 /-- Evaluating `(t.splitLeaf i).leafAddr` on an unsplit leaf `.inl k` under `splitLeafSumEquiv`
 recovers `t.leafAddr k.1`. -/
 theorem leafAddr_splitLeafSumEquiv_symm_inl (t : ArityTree ι) (i : Fin t.numLeaves)
     (k : {k : Fin t.numLeaves // k ≠ i}) :
-    (t.splitLeaf i).leafAddr ((splitLeafSumEquiv t i).symm (.inl k)) = t.leafAddr k.1 := by
-  by_cases hlt : k.1 < i
+    (t.splitLeaf i).leafAddr ((splitLeafSumEquiv t i).symm (.inl k)) = t.leafAddr k.val := by
+  by_cases hlt : k.val < i
   · have hidx : (splitLeafSumEquiv t i).symm (.inl k) =
-        ⟨k.1.1, by rw [t.numLeaves_splitLeaf]; exact lt_of_lt_of_le k.1.2 (Nat.le_add_right _ _)⟩ :=
+        ⟨k.val.val, by
+          rw [t.numLeaves_splitLeaf]; exact lt_of_lt_of_le k.val.isLt (Nat.le_add_right _ _)⟩ :=
       Fin.ext (by simp [splitLeafSumEquiv, splitPhi, hlt])
     rw [hidx, leafAddr_splitLeaf_of_lt hlt]
   · have hidx : (splitLeafSumEquiv t i).symm (.inl k) =
-        ⟨k.1.1 + (Fintype.card ι - 1), by
-          rw [t.numLeaves_splitLeaf]; have := k.1.2; omega⟩ :=
+        ⟨k.val.val + (Fintype.card ι - 1), by
+          rw [t.numLeaves_splitLeaf]; have := k.val.isLt; omega⟩ :=
       Fin.ext (by simp [splitLeafSumEquiv, splitPhi, hlt])
-    have hk_gt : i.1 + Fintype.card ι ≤ k.1.1 + (Fintype.card ι - 1) := by
-      have hne : k.1.1 ≠ i.1 := Fin.val_ne_iff.mpr k.2
-      have hle : i.1 ≤ k.1.1 := le_of_not_gt hlt
+    have hk_gt : i.val + Fintype.card ι ≤ k.val.val + (Fintype.card ι - 1) := by
+      have hne : k.val.val ≠ i.val := Fin.val_ne_iff.mpr k.property
+      have hle : i.val ≤ k.val.val := le_of_not_gt hlt
       have hc := Fintype.card_pos (α := ι)
       omega
     rw [hidx, leafAddr_splitLeaf_of_gt hk_gt]

@@ -43,6 +43,12 @@ $A(\alpha) = A + \alpha G$ inside `namespace LinearProgramming`:
   `LinearProgramming.deriv_eq_neg_dotProduct_mulVec_of_hasDerivAt`,
   `LinearProgramming.IsNondegenerateOptimalBasis`,
   `LinearProgramming.hasDerivAt_perturbedLP_of_isNondegenerateOptimalBasis`.
+
+## References
+
+* Luc Cote, Andy Sun, *On Locational Marginal Emissions in Electricity Markets: A Two-Layered
+  Dispatch Mechanism and Its Fundamental Theorems*, arXiv:2603.19530 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

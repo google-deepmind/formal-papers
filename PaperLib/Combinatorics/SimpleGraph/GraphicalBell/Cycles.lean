@@ -44,6 +44,12 @@ $2$-Bell number, and average color count of $C_n \oplus_g p K_1$.
   `SimpleGraph.graphicalBell_cycleGraph_sum_bot`,
   `SimpleGraph.graphicalTwoBell_cycleGraph_sum_bot`,
   `SimpleGraph.avgColorCount_cycleGraph_sum_bot`.
+
+## References
+
+* Alain Hertz, Hadrien Mélot, Sébastien Bonte, Gauvain Devillez, *Lower Bounds and properties
+  for the average number of colors in the non-equivalent colorings of a graph*, arXiv:2104.14172
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,7 +70,7 @@ def Iso.sumMergeVerticesLeft (G : SimpleGraph V) (H : SimpleGraph W) (u v : V) :
     | ⟨Sum.inl a, h⟩ => Sum.inl ⟨a, fun ha ↦ h (congrArg Sum.inl ha)⟩
     | ⟨Sum.inr b, _⟩ => Sum.inr b
   invFun := fun
-    | Sum.inl a => ⟨Sum.inl a.1, fun ha ↦ a.2 (Sum.inl.inj ha)⟩
+    | Sum.inl a => ⟨Sum.inl a.val, fun ha ↦ a.property (Sum.inl.inj ha)⟩
     | Sum.inr b => ⟨Sum.inr b, Sum.inr_ne_inl⟩
   left_inv := by
     rintro ⟨a | b, h⟩ <;> rfl
@@ -92,8 +98,8 @@ def Iso.sumMergeVerticesLeft (G : SimpleGraph V) (H : SimpleGraph W) (u v : V) :
       · simp at hx
       · simp at hx
       · simp at hx
-    · have hb1 : (⟨Sum.inr b₁, h₁⟩ : {z : V ⊕ W // z ≠ .inl v}).1 ≠ .inl u := Sum.inr_ne_inl
-      have hb2 : (⟨Sum.inr b₂, h₂⟩ : {z : V ⊕ W // z ≠ .inl v}).1 ≠ .inl u := Sum.inr_ne_inl
+    · have hb1 : (⟨Sum.inr b₁, h₁⟩ : {z : V ⊕ W // z ≠ .inl v}).val ≠ .inl u := Sum.inr_ne_inl
+      have hb2 : (⟨Sum.inr b₂, h₂⟩ : {z : V ⊕ W // z ≠ .inl v}).val ≠ .inl u := Sum.inr_ne_inl
       simp [hb1, hb2]
 
 end SumMergeLeft
@@ -181,9 +187,9 @@ theorem deleteEdges_cycleGraph_zero_last (m : ℕ) :
 
 private def mergeCycleEquivFin {n : ℕ} :
     {x : Fin (n + 1) // x ≠ Fin.last n} ≃ Fin n where
-  toFun x := ⟨x.1.val, by
-    have hlt : x.1.val < n + 1 := x.1.isLt
-    have hne : x.1.val ≠ n := fun h ↦ x.2 (Fin.ext (h.trans (Fin.val_last n).symm))
+  toFun x := ⟨x.val.val, by
+    have hlt : x.val.val < n + 1 := x.val.isLt
+    have hne : x.val.val ≠ n := fun h ↦ x.property (Fin.ext (h.trans (Fin.val_last n).symm))
     omega⟩
   invFun i := ⟨i.castSucc, (Fin.castSucc_lt_last i).ne⟩
   left_inv x := Subtype.ext (Fin.ext rfl)
@@ -191,7 +197,7 @@ private def mergeCycleEquivFin {n : ℕ} :
 
 @[simp]
 private lemma mergeCycleEquivFin_val {n : ℕ} (x : {x : Fin (n + 1) // x ≠ Fin.last n}) :
-    (mergeCycleEquivFin x).val = x.1.val := rfl
+    (mergeCycleEquivFin x).val = x.val.val := rfl
 
 /-- Merging `0` and `Fin.last 2` in `cycleGraph 3` gives a graph isomorphic to `pathGraph 2`. -/
 def Iso.mergeVerticesCycleGraphThree :

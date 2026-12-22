@@ -57,6 +57,11 @@ Develops the unweighted-Gamma `L²` Laguerre infrastructure on `(0, ∞)` with w
   `Real.iteratedDeriv_unitLaguerrePoly_mul_sqrt_laguerreWeight`.
 * `Real.rpow_le_Gamma_add_div_factorial`, `Real.Gamma_add_div_factorial_le_rpow`,
   `Real.choose_add_div_choose_le`.
+
+## References
+
+* S. G. Solodky, Y. A. Volynets, *Numerical differentiation of functions on the half-line in a
+  weighted uniform metric*, arXiv:2609.23833 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

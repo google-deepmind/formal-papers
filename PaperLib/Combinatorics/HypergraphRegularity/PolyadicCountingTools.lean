@@ -5,6 +5,7 @@ public import Mathlib.Basic.Real.Basic
 public import TauCeti.Combinatorics.Hypergraph.Basic
 public import TauCeti.Combinatorics.Hypergraph.Complex.Basic
 
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Tactic.FieldSimp
@@ -250,7 +251,7 @@ private lemma sum_powerset_neg_one_pow {α : Type*} [DecidableEq α] (s : Finset
   by_cases hs : s = ∅
   · simp [hs]
   · simp only [hs, ↓reduceIte, neg_add_cancel]
-    exact prod_eq_zero (nonempty_iff_ne_empty.mpr hs).choose_spec rfl
+    exact prod_eq_zero (ne_empty_iff_nonempty.mp hs).choose_spec rfl
 
 /-- Inclusion-exclusion upgrade: `(δ, d, 1)`-partite-polyadic regularity implies
 `(δ', d, r)`-regularity whenever `2 ^ r * δ ≤ δ' ^ 2`. -/
@@ -270,7 +271,7 @@ lemma isPartitePolyadicRegular_of_one {J : HypergraphComplex k V}
   have hmem_KI : ∀ I ∈ neSub, ∀ M : Finset V,
       M ∈ partiteCliques P S (QI I) ↔ ∀ s ∈ I, M ∈ partiteCliques P S (Q s) := by
     intro I hI M
-    have hIne : I.Nonempty := nonempty_iff_ne_empty.mpr (mem_erase.mp hI).1
+    have hIne : I.Nonempty := ne_empty_iff_nonempty.mp (mem_erase.mp hI).1
     refine ⟨fun hM s hs ↦ partiteCliques_mono (fun f hf ↦ ?_) hM, fun hall ↦ ?_⟩
     · exact (mem_filter.mp (show f ∈ G.filter (fun f ↦ ∀ s ∈ I, f ∈ Q s) from hf)).2 s hs
     · obtain ⟨s₀, hs₀⟩ := hIne
@@ -319,7 +320,7 @@ lemma isPartitePolyadicRegular_of_one {J : HypergraphComplex k V}
         exact notMem_empty s this
       simp [hA, hMU]
     · have hMU : M ∈ U := by
-        obtain ⟨s, hs⟩ := nonempty_iff_ne_empty.mpr hA
+        obtain ⟨s, hs⟩ := ne_empty_iff_nonempty.mp hA
         exact mem_biUnion.mpr ⟨s, mem_univ s, (mem_filter.mp hs).2⟩
       simp [hA, hMU]
   let w : Finset V → ℝ := fun M ↦ (if M ∈ J.faces #S hS then 1 else 0) - d
@@ -762,30 +763,30 @@ def coveredSets (F : UniformHypergraph k (Fin m)) (j : ℕ) : Finset (Finset (Fi
 /-- Product box of parts outside `e`. -/
 def outsideBox (P : Fin m → Finset V) (e : Finset (Fin m)) :
     Finset ({i : Fin m // i ∉ e} → V) :=
-  Fintype.piFinset fun i : {i : Fin m // i ∉ e} ↦ P i.1
+  Fintype.piFinset fun i : {i : Fin m // i ∉ e} ↦ P i.val
 
 /-- Membership characterization for `outsideBox P e`. -/
 @[simp] lemma mem_outsideBox {P : Fin m → Finset V} {e : Finset (Fin m)}
     {h : {i : Fin m // i ∉ e} → V} :
-    h ∈ outsideBox P e ↔ ∀ x : {i : Fin m // i ∉ e}, h x ∈ P x.1 := by
+    h ∈ outsideBox P e ↔ ∀ x : {i : Fin m // i ∉ e}, h x ∈ P x.val := by
   simp [outsideBox]
 
 /-- Product box of parts inside `e`. -/
 def insideBox (P : Fin m → Finset V) (e : Finset (Fin m)) :
     Finset ({i : Fin m // i ∈ e} → V) :=
-  Fintype.piFinset fun i : {i : Fin m // i ∈ e} ↦ P i.1
+  Fintype.piFinset fun i : {i : Fin m // i ∈ e} ↦ P i.val
 
 /-- Membership characterization for `insideBox P e`. -/
 @[simp] lemma mem_insideBox {P : Fin m → Finset V} {e : Finset (Fin m)}
     {u : {i : Fin m // i ∈ e} → V} :
-    u ∈ insideBox P e ↔ ∀ x : {i : Fin m // i ∈ e}, u x ∈ P x.1 := by
+    u ∈ insideBox P e ↔ ∀ x : {i : Fin m // i ∈ e}, u x ∈ P x.val := by
   simp [insideBox]
 
 /-- Cardinality of `outsideBox P e` when every part has size `n`. -/
 lemma card_outsideBox {n : ℕ} (P : Fin m → Finset V) (hP : ∀ i, #(P i) = n)
     (e : Finset (Fin m)) :
     #(outsideBox P e) = n ^ (m - #e) := by
-  rw [outsideBox, Fintype.card_piFinset, prod_congr rfl fun i _ ↦ hP i.1, prod_const, card_univ]
+  rw [outsideBox, Fintype.card_piFinset, prod_congr rfl fun i _ ↦ hP i.val, prod_const, card_univ]
   congr 1
   rw [Fintype.card_subtype_compl, Fintype.card_coe, Fintype.card_fin]
 
@@ -793,7 +794,7 @@ lemma card_outsideBox {n : ℕ} (P : Fin m → Finset V) (hP : ∀ i, #(P i) = n
 lemma card_insideBox {n : ℕ} (P : Fin m → Finset V) (hP : ∀ i, #(P i) = n)
     (e : Finset (Fin m)) :
     #(insideBox P e) = n ^ #e := by
-  rw [insideBox, Fintype.card_piFinset, prod_congr rfl fun i _ ↦ hP i.1, prod_const, card_univ,
+  rw [insideBox, Fintype.card_piFinset, prod_congr rfl fun i _ ↦ hP i.val, prod_const, card_univ,
     Fintype.card_coe]
 
 /-- Combine assignments outside `e` and inside `e` into a full tuple `Fin m → V`. -/
@@ -902,10 +903,10 @@ lemma mem_transversal_iff_exists_insideBox {P : Fin m → Finset V}
   classical
   constructor
   · rintro ⟨hMp, hcross⟩
-    have hex : ∀ x : {i : Fin m // i ∈ e}, ∃ v, v ∈ M ∩ P x.1 := fun x ↦
-      card_pos.mp (by rw [hcross x.1 x.2]; omega)
+    have hex : ∀ x : {i : Fin m // i ∈ e}, ∃ v, v ∈ M ∩ P x.val := fun x ↦
+      card_pos.mp (by rw [hcross x.val x.property]; omega)
     let u : {i : Fin m // i ∈ e} → V := fun x ↦ (hex x).choose
-    have hu_mem : ∀ x, u x ∈ M ∧ u x ∈ P x.1 := fun x ↦ mem_inter.mp (hex x).choose_spec
+    have hu_mem : ∀ x, u x ∈ M ∧ u x ∈ P x.val := fun x ↦ mem_inter.mp (hex x).choose_spec
     have hu_box : u ∈ insideBox P e := mem_insideBox.mpr fun x ↦ (hu_mem x).2
     refine ⟨u, hu_box, ?_⟩
     have hsub : univ.image u ⊆ M := fun v hv ↦ by
@@ -919,13 +920,13 @@ lemma mem_transversal_iff_exists_insideBox {P : Fin m → Finset V}
     have hu' := mem_insideBox.mp hu
     refine ⟨mem_powersetCard.mpr ⟨fun v hv ↦ ?_, ?_⟩, fun i hi ↦ ?_⟩
     · rcases mem_image.mp hv with ⟨x, _, rfl⟩
-      exact mem_biUnion.mpr ⟨x.1, x.2, hu' x⟩
+      exact mem_biUnion.mpr ⟨x.val, x.property, hu' x⟩
     · rw [card_image_of_injective _ (insideBox_injective hdisj hu), card_univ, Fintype.card_coe]
     · have hinter : univ.image u ∩ P i = {u ⟨i, hi⟩} := by
         ext v
         simp only [mem_inter, mem_image, mem_univ, true_and, mem_singleton]
         refine ⟨fun ⟨⟨x, hx⟩, hvP⟩ ↦ ?_, fun hv ↦ ⟨⟨⟨i, hi⟩, hv.symm⟩, hv ▸ hu' ⟨i, hi⟩⟩⟩
-        have hxi : x.1 = i := by
+        have hxi : x.val = i := by
           by_contra hne
           exact Finset.disjoint_left.mp (hdisj hne) (hu' x) (hx ▸ hvP)
         have : x = ⟨i, hi⟩ := Subtype.ext hxi
@@ -963,13 +964,13 @@ lemma card_partialCopies_eq_sum_fiberSet (J : HypergraphComplex k V) (P : Fin m 
         combine e p.1 p.2 ∈ partialCopies J P F E) := by
     simp only [card_filter, sum_product]
   rw [hprod]
-  refine card_nbij' (fun v ↦ (fun x ↦ v x.1, fun x ↦ v x.1))
+  refine card_nbij' (fun v ↦ (fun x ↦ v x.val, fun x ↦ v x.val))
     (fun p ↦ combine e p.1 p.2) ?_ ?_ ?_ ?_
   · intro v hv
     have hvP := (mem_partialCopies.mp hv).1
-    refine mem_filter.mpr ⟨mem_product.mpr ⟨mem_outsideBox.mpr fun x ↦ hvP x.1,
-      mem_insideBox.mpr fun x ↦ hvP x.1⟩, ?_⟩
-    have hcomb : combine e (fun x ↦ v x.1) (fun x ↦ v x.1) = v := by
+    refine mem_filter.mpr ⟨mem_product.mpr ⟨mem_outsideBox.mpr fun x ↦ hvP x.val,
+      mem_insideBox.mpr fun x ↦ hvP x.val⟩, ?_⟩
+    have hcomb : combine e (fun x ↦ v x.val) (fun x ↦ v x.val) = v := by
       ext i; by_cases hi : i ∈ e <;> simp [hi]
     rwa [hcomb]
   · intro p hp
@@ -978,8 +979,8 @@ lemma card_partialCopies_eq_sum_fiberSet (J : HypergraphComplex k V) (P : Fin m 
     ext i; by_cases hi : i ∈ e <;> simp [hi]
   · intro p _
     refine Prod.ext ?_ ?_
-    · ext x; simp [x.2]
-    · ext x; simp [x.2]
+    · ext x; simp [x.property]
+    · ext x; simp [x.property]
 
 /-- Fiber decomposition after inserting one top-level edge `e`. -/
 lemma card_partialCopies_insert_eq_sum_inter_fiberSet (J : HypergraphComplex k V)
@@ -1016,7 +1017,7 @@ noncomputable def slicePolyad (J : HypergraphComplex k V) (P : Fin m → Finset 
   classical
   exact (J.faces (k - 1) (Nat.sub_le k 1)).filter fun g ↦
     ∃ i₀ ∈ e, ∃ u ∈ insideBox P e,
-      g = ((univ : Finset {i : Fin m // i ∈ e}).filter fun x ↦ x.1 ≠ i₀).image u ∧
+      g = ((univ : Finset {i : Fin m // i ∈ e}).filter fun x ↦ x.val ≠ i₀).image u ∧
       (∀ S ∈ coveredSets F (k - 1), i₀ ∉ S →
         S.image (combine e h u) ∈ J.faces (k - 1) (Nat.sub_le k 1)) ∧
       (∀ e' ∈ E, i₀ ∉ e' → e'.image (combine e h u) ∈ J.faces k le_rfl)
@@ -1060,27 +1061,27 @@ lemma fiberSet_eq_partiteCliques (hk : 1 ≤ k) (J : HypergraphComplex k V)
       rw [card_sdiff, inter_univ, card_univ, Fintype.card_coe, hcarde, hsub_card]
       omega
     obtain ⟨x₀, hx₀⟩ := card_eq_one.mp hcompl_card
-    have hsub_eq : sub = univ.filter fun x : {i : Fin m // i ∈ e} ↦ x.1 ≠ x₀.1 := by
+    have hsub_eq : sub = univ.filter fun x : {i : Fin m // i ∈ e} ↦ x.val ≠ x₀.val := by
       ext x
       have hx_iff : x ∉ sub ↔ x = x₀ := by
         rw [← mem_singleton, ← hx₀, mem_sdiff]; simp
       simp only [mem_filter, mem_univ, true_and]
       rw [ne_eq, ← Subtype.ext_iff, ← hx_iff, not_not]
-    have hg_eq : g = (univ.filter fun x : {i : Fin m // i ∈ e} ↦ x.1 ≠ x₀.1).image u := by
+    have hg_eq : g = (univ.filter fun x : {i : Fin m // i ∈ e} ↦ x.val ≠ x₀.val).image u := by
       rw [← hsub_eq, hpre_sub]
-    have hg_eq_er : g = (e.erase x₀.1).image (combine e h u) := by
+    have hg_eq_er : g = (e.erase x₀.val).image (combine e h u) := by
       rw [hg_eq]
       ext v
       simp only [mem_image, mem_filter, mem_univ, true_and, mem_erase, Subtype.exists]
       exact ⟨fun ⟨i, hi, hne, hEq⟩ ↦ ⟨i, ⟨hne, hi⟩, by simpa [hi] using hEq⟩,
         fun ⟨i, ⟨hne, hi⟩, hEq⟩ ↦ ⟨i, hi, hne, by simpa [hi] using hEq⟩⟩
-    have her_cov : e.erase x₀.1 ∈ coveredSets F (k - 1) := by
+    have her_cov : e.erase x₀.val ∈ coveredSets F (k - 1) := by
       refine mem_coveredSets.mpr ⟨?_, e, he, erase_subset _ _⟩
-      rw [card_erase_of_mem x₀.2, hcarde]
+      rw [card_erase_of_mem x₀.property, hcarde]
     have hpc := mem_partialCopies.mp hu_pc
     have hgJ : g ∈ J.faces (k - 1) (Nat.sub_le k 1) := by
       rw [hg_eq_er]; exact hpc.2.1 _ her_cov
-    refine mem_filter.mpr ⟨hgJ, x₀.1, x₀.2, u, hu_box, hg_eq,
+    refine mem_filter.mpr ⟨hgJ, x₀.val, x₀.property, u, hu_box, hg_eq,
       fun S hS _ ↦ hpc.2.1 S hS, fun e' he' _ ↦ hpc.2.2 e' he'⟩
   · intro hM
     rcases mem_partiteCliques.mp hM with ⟨hMp, hcross, hsubQ⟩
@@ -1093,11 +1094,11 @@ lemma fiberSet_eq_partiteCliques (hk : 1 ≤ k) (J : HypergraphComplex k V)
             S.image (combine e h u₁) ∈ J.faces (k - 1) (Nat.sub_le k 1)) ∧
           (∀ e' ∈ E, i₀ ∉ e' → e'.image (combine e h u₁) ∈ J.faces k le_rfl) := by
       intro i₀ hi₀
-      set g := (univ.filter fun x : {i : Fin m // i ∈ e} ↦ x.1 ≠ i₀).image u
+      set g := (univ.filter fun x : {i : Fin m // i ∈ e} ↦ x.val ≠ i₀).image u
       have hg_mem : g ∈ (univ.image u).powersetCard (#e - 1) := by
         refine mem_powersetCard.mpr ⟨image_subset_image (subset_univ _), ?_⟩
         rw [card_image_of_injective _ hu_inj]
-        have hfilt : (univ.filter fun x : {i : Fin m // i ∈ e} ↦ x.1 ≠ i₀) =
+        have hfilt : (univ.filter fun x : {i : Fin m // i ∈ e} ↦ x.val ≠ i₀) =
             univ.erase ⟨i₀, hi₀⟩ := by
           ext x; simp [Subtype.ext_iff]
         rw [hfilt, card_erase_of_mem (mem_univ _), card_univ, Fintype.card_coe]
@@ -1109,7 +1110,7 @@ lemma fiberSet_eq_partiteCliques (hk : 1 ≤ k) (J : HypergraphComplex k V)
           mem_image_of_mem u (mem_filter.mpr ⟨mem_univ _, hne⟩)
         rw [hg_eq] at hmem_g
         rcases mem_image.mp hmem_g with ⟨y, hy, hEq⟩
-        have hyne : y.1 ≠ i₁ := (mem_filter.mp hy).2
+        have hyne : y.val ≠ i₁ := (mem_filter.mp hy).2
         exact Finset.disjoint_left.mp (hdisj hyne)
           (mem_insideBox.mp hu₁_box y) (hEq ▸ mem_insideBox.mp hu_box ⟨i₁, hi₁⟩)
       subst hi10
@@ -1258,7 +1259,7 @@ lemma dense_hypergraph_counting_two.{u} {m : ℕ}
     simp only [show 2 - 1 = 1 from rfl, show Icc 2 1 = ∅ from by decide, prod_empty, mul_one,
       Nat.cast_pow, sub_self, abs_zero]
     positivity
-  · have hqpos : 0 < #F.edges := card_pos.mpr (nonempty_iff_ne_empty.mpr hFe)
+  · have hqpos : 0 < #F.edges := card_pos.mpr (ne_empty_iff_nonempty.mp hFe)
     let ε₀ : ℝ := min ε 1
     have hε₀ : 0 < ε₀ := lt_min hε zero_lt_one
     let δk : ℝ := ε₀ * dk ^ #F.edges / (2 * (#F.edges : ℝ))

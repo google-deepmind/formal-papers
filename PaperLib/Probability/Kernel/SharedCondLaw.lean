@@ -63,6 +63,12 @@ common Markov transition kernel $\kappa : \mathrm{Kernel}\,\beta\,\alpha$.
   `ProbabilityTheory.exists_not_sharedCondLaw_witness`,
   `ProbabilityTheory.exists_not_sharedCondLaw_trans_without_absolutelyContinuous`: nontrivial
   positive, negative, and absolute-continuity sharpness witnesses.
+
+## References
+
+* Spyridon M. Tzaninis, Nikolaos D. Macheras, *A characterization of equivalent martingale
+  probability measures in a mixed renewal risk model with applications in Risk Theory*,
+  arXiv:2007.09051 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -681,23 +687,10 @@ theorem map_prod_withDensity_comp_right_eq_compProd {Ω α β : Type*}
     (μ.withDensity (g ∘ B)).map (fun ω ↦ (B ω, A ω)) =
       ((μ.withDensity (g ∘ B)).map B) ⊗ₘ κ := by
   have hsf : SFinite (μ.map B) := sfinite_map_of_map_prod_eq_compProd hA hB h
-  let A₀ := hA.mk A
-  let B₀ := hB.mk B
-  have hA₀ : Measurable A₀ := hA.measurable_mk
-  have hB₀ : Measurable B₀ := hB.measurable_mk
-  have hBA_ae : (fun ω ↦ (B ω, A ω)) =ᵐ[μ] (fun ω ↦ (B₀ ω, A₀ ω)) := by
-    filter_upwards [hB.ae_eq_mk, hA.ae_eq_mk] with ω hb ha using Prod.ext hb ha
-  have hwd : μ.withDensity (g ∘ B) = μ.withDensity (g ∘ B₀) :=
-    withDensity_congr_ae (hB.ae_eq_mk.fun_comp g)
-  have hac : μ.withDensity (g ∘ B₀) ≪ μ := withDensity_absolutelyContinuous μ (g ∘ B₀)
-  have hsf₀ : SFinite (μ.map B₀) := by rwa [← Measure.map_congr hB.ae_eq_mk]
-  have h₀ : μ.map (fun ω ↦ (B₀ ω, A₀ ω)) = (μ.map B₀) ⊗ₘ κ := by
-    rwa [← Measure.map_congr hBA_ae, ← Measure.map_congr hB.ae_eq_mk]
-  rw [hwd, Measure.map_congr (hac.ae_eq hBA_ae), Measure.map_congr (hac.ae_eq hB.ae_eq_mk)]
-  have hcomp : g ∘ B₀ = (fun p : β × α ↦ g p.1) ∘ (fun ω ↦ (B₀ ω, A₀ ω)) := rfl
-  rw [Measure.map_withDensity_comp hB₀ hg, Measure.withDensity_compProd hg, ← h₀, hcomp]
+  have hcomp : g ∘ B = (fun p : β × α ↦ g p.1) ∘ (fun ω ↦ (B ω, A ω)) := rfl
+  rw [Measure.map_withDensity_comp hB hg.aemeasurable, Measure.withDensity_compProd hg, ← h, hcomp]
   exact Measure.map_withDensity_comp (g := fun ab : β × α ↦ g ab.1)
-    (hB₀.prodMk hA₀) (hg.comp measurable_fst)
+    (hB.prodMk hA) (hg.comp measurable_fst).aemeasurable
 
 /-- **Tilted conditioning-marginal invariance for `SharedCondLaw`**: if
 `SharedCondLaw A B μ A' B' μ'` holds, then weighting `μ` by `g ∘ B` and `μ'` by `g' ∘ B'` for

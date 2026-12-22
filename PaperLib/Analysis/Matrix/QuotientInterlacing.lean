@@ -7,6 +7,7 @@ module
 public import PaperLib.Analysis.Matrix.Interlacing
 public import PaperLib.LinearAlgebra.Matrix.EquitablePartition
 
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
 
@@ -64,6 +65,11 @@ forces a partition to be equitable with constant block row and column sums:
   `Matrix.isEquitablePartition_fin_two_of_eigenvalues₀_eq`.
 - `Matrix.exists_splitTightlyInterlaces_equitable_witness`,
   `Matrix.exists_pointwiseEndpoint_not_eq_mul_witness`.
+
+## References
+
+* Willem H. Haemers, *Hoffman's ratio bound*, arXiv:2102.05529 (2021) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -86,22 +92,22 @@ def SplitTightlyInterlaces {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
     (hB : B.IsHermitian) (hA : A.IsHermitian) (k : ℕ) : Prop :=
   ∃ hcard : Fintype.card m ≤ Fintype.card n,
     k ≤ Fintype.card m ∧
-    (∀ i : Fin (Fintype.card m), i.1 < k →
+    (∀ i : Fin (Fintype.card m), i.val < k →
       hB.eigenvaluesInc i = hA.eigenvaluesInc (Fin.castLE hcard i)) ∧
-    (∀ i : Fin (Fintype.card m), k ≤ i.1 →
+    (∀ i : Fin (Fintype.card m), k ≤ i.val →
       hB.eigenvaluesInc i =
-        hA.eigenvaluesInc ⟨i.1 + (Fintype.card n - Fintype.card m), by omega⟩)
+        hA.eigenvaluesInc ⟨i.val + (Fintype.card n - Fintype.card m), by omega⟩)
 
 theorem splitTightlyInterlaces_iff {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
     (hB : B.IsHermitian) (hA : A.IsHermitian) (k : ℕ) :
     SplitTightlyInterlaces hB hA k ↔
       ∃ hcard : Fintype.card m ≤ Fintype.card n,
         k ≤ Fintype.card m ∧
-        (∀ i : Fin (Fintype.card m), i.1 < k →
+        (∀ i : Fin (Fintype.card m), i.val < k →
           hB.eigenvaluesInc i = hA.eigenvaluesInc (Fin.castLE hcard i)) ∧
-        (∀ i : Fin (Fintype.card m), k ≤ i.1 →
+        (∀ i : Fin (Fintype.card m), k ≤ i.val →
           hB.eigenvaluesInc i =
-            hA.eigenvaluesInc ⟨i.1 + (Fintype.card n - Fintype.card m), by omega⟩) :=
+            hA.eigenvaluesInc ⟨i.val + (Fintype.card n - Fintype.card m), by omega⟩) :=
   Iff.rfl
 
 /-- Split tight interlacing at index `k` implies tight interlacing. -/
@@ -132,12 +138,12 @@ theorem SplitTightlyInterlaces.neg {B : Matrix m m 𝕜} {A : Matrix n n 𝕜}
     SplitTightlyInterlaces hB.neg hA.neg (Fintype.card m - k) := by
   rcases h with ⟨hcard, hk, hbot, htop⟩
   refine ⟨hcard, Nat.sub_le _ _, fun i hik ↦ ?_, fun i hki ↦ ?_⟩
-  · have hrev : k ≤ i.rev.1 := by simp only [Fin.val_rev]; have := i.2; omega
+  · have hrev : k ≤ i.rev.val := by simp only [Fin.val_rev]; have := i.isLt; omega
     rw [hB.eigenvaluesInc_neg, hA.eigenvaluesInc_neg, htop i.rev hrev]
-    congr 2; ext; simp only [Fin.val_rev, Fin.val_castLE]; have := i.2; omega
-  · have hrev : i.rev.1 < k := by simp only [Fin.val_rev]; have := i.2; omega
+    congr 2; ext; simp only [Fin.val_rev, Fin.val_castLE]; have := i.isLt; omega
+  · have hrev : i.rev.val < k := by simp only [Fin.val_rev]; have := i.isLt; omega
     rw [hB.eigenvaluesInc_neg, hA.eigenvaluesInc_neg, hbot i.rev hrev]
-    congr 2; ext; simp only [Fin.val_rev, Fin.val_castLE]; have := i.2; omega
+    congr 2; ext; simp only [Fin.val_rev, Fin.val_castLE]; have := i.isLt; omega
 
 private lemma proj_orth_eq_zero_and_norm_sq {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] {r : ℕ} {w : Fin r → E} (hw : Orthonormal 𝕜 w) (x : E) :
@@ -194,7 +200,7 @@ and saturates the sum of the bottom `r` ascending eigenvalues of a Hermitian mat
 theorem mul_subspace_invariant_of_sum_eigenvaluesInc_eq {A : Matrix n n 𝕜} (hA : A.IsHermitian)
     {r : ℕ} (hr : r ≤ Fintype.card n) {w : Fin r → EuclideanSpace 𝕜 n} (hw : Orthonormal 𝕜 w)
     (hsum : ∑ i : Fin r, RCLike.re ⟪A.toEuclideanLin (w i), w i⟫_𝕜 =
-      ∑ i : Fin r, hA.eigenvaluesInc ⟨i.1, lt_of_lt_of_le i.2 hr⟩) :
+      ∑ i : Fin r, hA.eigenvaluesInc ⟨i.val, lt_of_lt_of_le i.isLt hr⟩) :
     ∀ u ∈ Submodule.span 𝕜 (Set.range w),
       A.toEuclideanLin u ∈ Submodule.span 𝕜 (Set.range w) := by
   rcases Nat.eq_zero_or_pos r with rfl | hr0
@@ -246,39 +252,39 @@ theorem mul_subspace_invariant_of_sum_eigenvaluesInc_eq {A : Matrix n n 𝕜} (h
       simp only [p, Finset.mul_sum]
       refine Finset.sum_congr rfl fun i _ ↦ by rw [norm_inner_symm]
     set θ : ℝ := lam ⟨r - 1, by omega⟩
-    have hbot_eq : ∑ i : Fin r, lam ⟨i.1, lt_of_lt_of_le i.2 hr⟩ =
-        ∑ j : Fin (Fintype.card n), if j.1 < r then lam j else 0 := by
+    have hbot_eq : ∑ i : Fin r, lam ⟨i.val, lt_of_lt_of_le i.isLt hr⟩ =
+        ∑ j : Fin (Fintype.card n), if j.val < r then lam j else 0 := by
       rw [← Finset.sum_filter]
-      refine Finset.sum_nbij (fun i : Fin r ↦ ⟨i.1, lt_of_lt_of_le i.2 hr⟩)
-        (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩)
+      refine Finset.sum_nbij (fun i : Fin r ↦ ⟨i.val, lt_of_lt_of_le i.isLt hr⟩)
+        (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩)
         (fun _ _ _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-        (fun j hj ↦ ⟨⟨j.1, (Finset.mem_filter.mp hj).2⟩, Finset.mem_coe.mpr (Finset.mem_univ _),
+        (fun j hj ↦ ⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩, Finset.mem_coe.mpr (Finset.mem_univ _),
           rfl⟩)
         (fun _ _ ↦ rfl)
-    have hcard_eq : (r : ℝ) = ∑ j : Fin (Fintype.card n), if j.1 < r then (1 : ℝ) else 0 := by
+    have hcard_eq : (r : ℝ) = ∑ j : Fin (Fintype.card n), if j.val < r then (1 : ℝ) else 0 := by
       rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
       congr 1
-      have hbij : Finset.filter (fun j : Fin (Fintype.card n) ↦ j.1 < r) Finset.univ =
-          Finset.map ⟨fun i : Fin r ↦ ⟨i.1, lt_of_lt_of_le i.2 hr⟩,
+      have hbij : Finset.filter (fun j : Fin (Fintype.card n) ↦ j.val < r) Finset.univ =
+          Finset.map ⟨fun i : Fin r ↦ ⟨i.val, lt_of_lt_of_le i.isLt hr⟩,
             fun _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩ Finset.univ := by
         ext j
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
-        exact ⟨fun hj ↦ ⟨⟨j.1, hj⟩, rfl⟩, fun ⟨i, hi⟩ ↦ by rw [← hi]; exact i.2⟩
+        exact ⟨fun hj ↦ ⟨⟨j.val, hj⟩, rfl⟩, fun ⟨i, hi⟩ ↦ by rw [← hi]; exact i.isLt⟩
       rw [hbij, Finset.card_map, Finset.card_fin]
     have hdiff_zero : ∑ j : Fin (Fintype.card n),
-        (if j.1 < r then (θ - lam j) * (1 - p j) else (lam j - θ) * p j) = 0 := by
+        (if j.val < r then (θ - lam j) * (1 - p j) else (lam j - θ) * p j) = 0 := by
       have hterm : ∀ j : Fin (Fintype.card n),
-          (if j.1 < r then (θ - lam j) * (1 - p j) else (lam j - θ) * p j) =
-            (lam j * p j - (if j.1 < r then lam j else 0)) -
-              (θ * p j - θ * (if j.1 < r then (1 : ℝ) else 0)) := fun j ↦ by
-        by_cases hj : j.1 < r <;> simp only [hj, ↓reduceIte] <;> ring
+          (if j.val < r then (θ - lam j) * (1 - p j) else (lam j - θ) * p j) =
+            (lam j * p j - (if j.val < r then lam j else 0)) -
+              (θ * p j - θ * (if j.val < r then (1 : ℝ) else 0)) := fun j ↦ by
+        by_cases hj : j.val < r <;> simp only [hj, ↓reduceIte] <;> ring
       simp_rw [hterm]
       rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
         ← Finset.mul_sum, ← Finset.mul_sum, hp_sum, ← hcard_eq, sub_self, ← hspec, hsum,
         hbot_eq, sub_self, sub_zero]
     have hterm_nonneg : ∀ j ∈ (Finset.univ : Finset (Fin (Fintype.card n))),
-        0 ≤ (if j.1 < r then (θ - lam j) * (1 - p j) else (lam j - θ) * p j) := fun j _ ↦ by
-      by_cases hj : j.1 < r
+        0 ≤ (if j.val < r then (θ - lam j) * (1 - p j) else (lam j - θ) * p j) := fun j _ ↦ by
+      by_cases hj : j.val < r
       · simp only [hj, ↓reduceIte]
         have hle : lam j ≤ θ := hlam_mono (by simp only [Fin.le_def]; omega)
         exact mul_nonneg (sub_nonneg.mpr hle) (sub_nonneg.mpr (hp_le_one j))
@@ -286,10 +292,10 @@ theorem mul_subspace_invariant_of_sum_eigenvaluesInc_eq {A : Matrix n n 𝕜} (h
         have hle : θ ≤ lam j := hlam_mono (by simp only [Fin.le_def]; omega)
         exact mul_nonneg (sub_nonneg.mpr hle) (hp_nonneg j)
     have hterm_zero : ∀ j : Fin (Fintype.card n),
-        (if j.1 < r then (θ - lam j) * (1 - p j) else (lam j - θ) * p j) = 0 := fun j ↦
+        (if j.val < r then (θ - lam j) * (1 - p j) else (lam j - θ) * p j) = 0 := fun j ↦
       (Finset.sum_eq_zero_iff_of_nonneg hterm_nonneg).mp hdiff_zero j (Finset.mem_univ j)
     have hmem_of_lt : ∀ j : Fin (Fintype.card n), lam j < θ → b j ∈ W := fun j hlt ↦ by
-      have hjr : j.1 < r := by
+      have hjr : j.val < r := by
         by_contra hge
         have hle : θ ≤ lam j := hlam_mono (by simp only [Fin.le_def]; omega)
         exact hlt.not_ge hle
@@ -304,7 +310,7 @@ theorem mul_subspace_invariant_of_sum_eigenvaluesInc_eq {A : Matrix n n 𝕜} (h
           b.orthonormal.norm_eq_one j, one_pow])
     have horth_of_gt : ∀ j : Fin (Fintype.card n), θ < lam j →
         ∀ u ∈ W, ⟪b j, u⟫_𝕜 = 0 := fun j hgt ↦ by
-      have hge : r ≤ j.1 := by
+      have hge : r ≤ j.val := by
         by_contra hlt
         have hle : lam j ≤ θ := hlam_mono (by simp only [Fin.le_def]; omega)
         exact hgt.not_ge hle
@@ -395,41 +401,41 @@ theorem eq_mul_of_splitTightlyInterlaces {A : Matrix n n 𝕜} (hA : A.IsHermiti
   rcases hsplit with ⟨hcard, hk, hbot, htop⟩
   have hsplit_neg := SplitTightlyInterlaces.neg ⟨hcard, hk, hbot, htop⟩
   rcases hsplit_neg with ⟨_, hkm, hbot_neg, _⟩
-  let w₁ : Fin k → EuclideanSpace 𝕜 n := fun i ↦ w ⟨i.1, lt_of_lt_of_le i.2 hk⟩
+  let w₁ : Fin k → EuclideanSpace 𝕜 n := fun i ↦ w ⟨i.val, lt_of_lt_of_le i.isLt hk⟩
   have hw₁_orth : Orthonormal 𝕜 w₁ := by
     rw [orthonormal_iff_ite]
     intro i j
     simpa only [Fin.ext_iff, w₁] using (orthonormal_iff_ite.mp hw_orth)
-      (⟨i.1, lt_of_lt_of_le i.2 hk⟩ : Fin (Fintype.card m))
-      (⟨j.1, lt_of_lt_of_le j.2 hk⟩ : Fin (Fintype.card m))
+      (⟨i.val, lt_of_lt_of_le i.isLt hk⟩ : Fin (Fintype.card m))
+      (⟨j.val, lt_of_lt_of_le j.isLt hk⟩ : Fin (Fintype.card m))
   have hsum₁ : ∑ i : Fin k, RCLike.re ⟪A.toEuclideanLin (w₁ i), w₁ i⟫_𝕜 =
-      ∑ i : Fin k, hA.eigenvaluesInc ⟨i.1, lt_of_lt_of_le i.2 (hk.trans hcard)⟩ := by
+      ∑ i : Fin k, hA.eigenvaluesInc ⟨i.val, lt_of_lt_of_le i.isLt (hk.trans hcard)⟩ := by
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [w₁, hAw, RCLike.ofReal_re]
-    exact hbot ⟨i.1, lt_of_lt_of_le i.2 hk⟩ i.2
+    exact hbot ⟨i.val, lt_of_lt_of_le i.isLt hk⟩ i.isLt
   have hinv₁ := mul_subspace_invariant_of_sum_eigenvaluesInc_eq hA (hk.trans hcard) hw₁_orth hsum₁
   let w₂ : Fin (Fintype.card m - k) → EuclideanSpace 𝕜 n :=
-    fun i ↦ w (⟨i.1, lt_of_lt_of_le i.2 hkm⟩ : Fin (Fintype.card m)).rev
+    fun i ↦ w (⟨i.val, lt_of_lt_of_le i.isLt hkm⟩ : Fin (Fintype.card m)).rev
   have hw₂_orth : Orthonormal 𝕜 w₂ := by
     rw [orthonormal_iff_ite]
     intro i j
-    have hij : (⟨i.1, lt_of_lt_of_le i.2 hkm⟩ : Fin (Fintype.card m)).rev =
-        (⟨j.1, lt_of_lt_of_le j.2 hkm⟩ : Fin (Fintype.card m)).rev ↔ i = j := by
+    have hij : (⟨i.val, lt_of_lt_of_le i.isLt hkm⟩ : Fin (Fintype.card m)).rev =
+        (⟨j.val, lt_of_lt_of_le j.isLt hkm⟩ : Fin (Fintype.card m)).rev ↔ i = j := by
       rw [Fin.rev_inj]; simp [Fin.ext_iff]
     simpa only [hij, w₂] using (orthonormal_iff_ite.mp hw_orth)
-      (⟨i.1, lt_of_lt_of_le i.2 hkm⟩ : Fin (Fintype.card m)).rev
-      (⟨j.1, lt_of_lt_of_le j.2 hkm⟩ : Fin (Fintype.card m)).rev
+      (⟨i.val, lt_of_lt_of_le i.isLt hkm⟩ : Fin (Fintype.card m)).rev
+      (⟨j.val, lt_of_lt_of_le j.isLt hkm⟩ : Fin (Fintype.card m)).rev
   have hsum₂ : ∑ i : Fin (Fintype.card m - k),
       RCLike.re ⟪(-A).toEuclideanLin (w₂ i), w₂ i⟫_𝕜 =
       ∑ i : Fin (Fintype.card m - k),
-        hA.neg.eigenvaluesInc ⟨i.1, lt_of_lt_of_le i.2 (hkm.trans hcard)⟩ := by
+        hA.neg.eigenvaluesInc ⟨i.val, lt_of_lt_of_le i.isLt (hkm.trans hcard)⟩ := by
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have hneg_lin : (-A).toEuclideanLin (w₂ i) = -(A.toEuclideanLin (w₂ i)) := by
       rw [map_neg, LinearMap.neg_apply]
     rw [hneg_lin, inner_neg_left, map_neg]
     simp only [w₂, hAw, RCLike.ofReal_re]
-    rw [← hB.eigenvaluesInc_neg ⟨i.1, lt_of_lt_of_le i.2 hkm⟩]
-    exact hbot_neg ⟨i.1, lt_of_lt_of_le i.2 hkm⟩ i.2
+    rw [← hB.eigenvaluesInc_neg ⟨i.val, lt_of_lt_of_le i.isLt hkm⟩]
+    exact hbot_neg ⟨i.val, lt_of_lt_of_le i.isLt hkm⟩ i.isLt
   have hinv₂ := mul_subspace_invariant_of_sum_eigenvaluesInc_eq hA.neg (hkm.trans hcard)
     hw₂_orth hsum₂
   have hrange_w₁ : Submodule.span 𝕜 (Set.range w₁) ≤ LinearMap.range U.toEuclideanLin :=
@@ -438,19 +444,19 @@ theorem eq_mul_of_splitTightlyInterlaces {A : Matrix n n 𝕜} (hA : A.IsHermiti
     Submodule.span_le.mpr fun _ ⟨i, hi⟩ ↦ hi ▸ ⟨_, rfl⟩
   have hAw_mem : ∀ j : Fin (Fintype.card m),
       A.toEuclideanLin (w j) ∈ LinearMap.range U.toEuclideanLin := fun j ↦ by
-    by_cases hj : j.1 < k
+    by_cases hj : j.val < k
     · have hjmem : w j ∈ Submodule.span 𝕜 (Set.range w₁) :=
-        Submodule.subset_span ⟨⟨j.1, hj⟩, rfl⟩
+        Submodule.subset_span ⟨⟨j.val, hj⟩, rfl⟩
       exact hrange_w₁ (hinv₁ (w j) hjmem)
-    · have hrev_lt : j.rev.1 < Fintype.card m - k := by
-        simp only [Fin.val_rev]; have := j.2; omega
+    · have hrev_lt : j.rev.val < Fintype.card m - k := by
+        simp only [Fin.val_rev]; have := j.isLt; omega
       have hjmem : w j ∈ Submodule.span 𝕜 (Set.range w₂) :=
-        Submodule.subset_span ⟨⟨j.rev.1, hrev_lt⟩, by
+        Submodule.subset_span ⟨⟨j.rev.val, hrev_lt⟩, by
           simp only [w₂]
           congr 1
           ext
           simp only [Fin.val_rev]
-          have := j.2
+          have := j.isLt
           omega⟩
       have hneg_mem := hinv₂ (w j) hjmem
       have hneg_eq : (-A).toEuclideanLin (w j) = -(A.toEuclideanLin (w j)) := by
@@ -890,8 +896,8 @@ theorem isEquitablePartition_fin_two_of_eigenvalues₀_eq {π : n → Fin 2}
         Fin.ext (by simp), h1]
       congr 1
     · rw [hQinc0, IsHermitian.eigenvaluesInc_def]
-      have hi_lt : i.1 < 2 := by simpa only [Fintype.card_fin] using i.2
-      have hi1 : i = ⟨1, by simp⟩ := Fin.ext (by change i.1 = 1; omega)
+      have hi_lt : i.val < 2 := by simpa only [Fintype.card_fin] using i.isLt
+      have hi1 : i = ⟨1, by simp⟩ := Fin.ext (by change i.val = 1; omega)
       subst hi1
       rw [show (⟨1, by simp⟩ : Fin (Fintype.card (Fin 2))).rev = ⟨0, by simp⟩ from
         Fin.ext (by simp), h0]
@@ -906,7 +912,7 @@ theorem isEquitablePartition_fin_two_of_eigenvalues₀_eq {π : n → Fin 2}
       · rw [show (⟨1, by simp⟩ : Fin (Fintype.card (Fin 2))).rev = ⟨0, by simp⟩ from
           Fin.ext (by simp), h0]
         congr 1
-    · exfalso; have := i.2; simp only [Fintype.card_fin] at this; omega
+    · exfalso; have := i.isLt; simp only [Fintype.card_fin] at this; omega
 
 end TwoPartQuotient
 
@@ -915,12 +921,12 @@ end TwoPartQuotient
 section Witnesses
 
 private def cycleFourAdjMatrix : Matrix (Fin 4) (Fin 4) ℝ :=
-  Matrix.of fun i j ↦ if (i.1 + 1) % 4 = j.1 ∨ (j.1 + 1) % 4 = i.1 then 1 else 0
+  Matrix.of fun i j ↦ if (i.val + 1) % 4 = j.val ∨ (j.val + 1) % 4 = i.val then 1 else 0
 
 private lemma isSymm_cycleFourAdjMatrix : cycleFourAdjMatrix.IsSymm := by
   ext i j; simp only [transpose_apply, cycleFourAdjMatrix, of_apply, or_comm]
 
-private def parityMap : Fin 4 → Fin 2 := fun i ↦ ⟨i.1 % 2, Nat.mod_lt _ (by decide)⟩
+private def parityMap : Fin 4 → Fin 2 := fun i ↦ ⟨i.val % 2, Nat.mod_lt _ (by decide)⟩
 
 private lemma parityMap_surjective : Function.Surjective parityMap := fun b ↦ by
   fin_cases b
@@ -1014,9 +1020,9 @@ theorem exists_splitTightlyInterlaces_equitable_witness :
   have hsqrt2 : (1 / Real.sqrt 2) * (1 / Real.sqrt 2) = 1 / 2 := by
     rw [one_div, ← mul_inv, Real.mul_self_sqrt zero_le_two, one_div]
   have hQ_eig : ∀ i : Fin (Fintype.card (Fin 2)),
-      hQ.eigenvaluesInc i = if i.1 = 0 then -2 else 2 := by
+      hQ.eigenvaluesInc i = if i.val = 0 then -2 else 2 := by
     let u₀ : EuclideanSpace ℝ (Fin 2) :=
-      WithLp.toLp 2 fun a : Fin 2 ↦ if a.1 = 0 then 1 / Real.sqrt 2 else -(1 / Real.sqrt 2)
+      WithLp.toLp 2 fun a : Fin 2 ↦ if a.val = 0 then 1 / Real.sqrt 2 else -(1 / Real.sqrt 2)
     let u₁ : EuclideanSpace ℝ (Fin 2) :=
       WithLp.toLp 2 fun _ : Fin 2 ↦ 1 / Real.sqrt 2
     have hT := isSymmetric_toEuclideanLin_iff.mpr hQ
@@ -1039,8 +1045,8 @@ theorem exists_splitTightlyInterlaces_equitable_witness :
           simp [f, u₀, μQ, toLpLin_apply, mulVec, dotProduct, hQ_eq, Fin.sum_univ_two]
     have hμQ_anti : Antitone μQ := fun i j hij ↦ by
       fin_cases i <;> fin_cases j <;> simp_all [μQ]
-    have heq := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis hT finrank_euclideanSpace B
-      hμQ_anti hBeig
+    have heq := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis hT finrank_euclideanSpace
+      B.toBasis hμQ_anti hBeig
     intro i
     change hT.eigenvalues finrank_euclideanSpace i.rev = _
     rw [heq]
@@ -1053,13 +1059,13 @@ theorem exists_splitTightlyInterlaces_equitable_witness :
       hA.eigenvaluesInc ⟨3, by simp⟩ = 2 := by
     let v₀ : EuclideanSpace ℝ (Fin 4) := WithLp.toLp 2 fun _ : Fin 4 ↦ 1 / 2
     let v₁ : EuclideanSpace ℝ (Fin 4) :=
-      WithLp.toLp 2 fun a : Fin 4 ↦ if a.1 % 2 = 0 then 0 else if a.1 = 1 then 1 / Real.sqrt 2
+      WithLp.toLp 2 fun a : Fin 4 ↦ if a.val % 2 = 0 then 0 else if a.val = 1 then 1 / Real.sqrt 2
         else -(1 / Real.sqrt 2)
     let v₂ : EuclideanSpace ℝ (Fin 4) :=
-      WithLp.toLp 2 fun a : Fin 4 ↦ if a.1 % 2 = 1 then 0 else if a.1 = 0 then 1 / Real.sqrt 2
+      WithLp.toLp 2 fun a : Fin 4 ↦ if a.val % 2 = 1 then 0 else if a.val = 0 then 1 / Real.sqrt 2
         else -(1 / Real.sqrt 2)
     let v₃ : EuclideanSpace ℝ (Fin 4) :=
-      WithLp.toLp 2 fun a : Fin 4 ↦ if a.1 % 2 = 0 then 1 / 2 else -(1 / 2)
+      WithLp.toLp 2 fun a : Fin 4 ↦ if a.val % 2 = 0 then 1 / 2 else -(1 / 2)
     have hTA := isSymmetric_toEuclideanLin_iff.mpr hA
     let g : Fin 4 → EuclideanSpace ℝ (Fin 4) := ![v₀, v₁, v₂, v₃]
     have hg_orth : Orthonormal ℝ g := by
@@ -1089,8 +1095,8 @@ theorem exists_splitTightlyInterlaces_equitable_witness :
             Fin.sum_univ_four] <;> ring
     have hμ_anti : Antitone μ := fun i j hij ↦ by
       fin_cases i <;> fin_cases j <;> simp_all [μ]
-    have heqA := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis hTA finrank_euclideanSpace BA
-      hμ_anti hBAeig
+    have heqA := LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis hTA finrank_euclideanSpace
+      BA.toBasis hμ_anti hBAeig
     constructor
     · change hTA.eigenvalues finrank_euclideanSpace
           (⟨0, by simp⟩ : Fin (Fintype.card (Fin 4))).rev = -2
@@ -1109,8 +1115,8 @@ theorem exists_splitTightlyInterlaces_equitable_witness :
       have hidx : (Fin.castLE (by simp : Fintype.card (Fin 2) ≤ Fintype.card (Fin 4))
           ⟨0, by simp⟩ : Fin (Fintype.card (Fin 4))) = ⟨0, by simp⟩ := Fin.ext rfl
       rw [hidx, hA_eig.1]
-    · have hi_lt : i.1 < 2 := by simpa only [Fintype.card_fin] using i.2
-      have hi1 : i = ⟨1, by simp⟩ := Fin.ext (by change i.1 = 1; omega)
+    · have hi_lt : i.val < 2 := by simpa only [Fintype.card_fin] using i.isLt
+      have hi1 : i = ⟨1, by simp⟩ := Fin.ext (by change i.val = 1; omega)
       subst hi1
       rw [hQ_eig ⟨1, by simp⟩]
       simp only [Nat.one_ne_zero, ↓reduceIte]
@@ -1133,8 +1139,8 @@ theorem exists_pointwiseEndpoint_not_eq_mul_witness :
         hA.eigenvaluesInc (Fin.castLE (by simp) i) =
           (isHermitian_conjTranspose_mul_mul U hA).eigenvaluesInc i ∨
         (isHermitian_conjTranspose_mul_mul U hA).eigenvaluesInc i =
-          hA.eigenvaluesInc ⟨i.1 + (Fintype.card (Fin 3) - Fintype.card (Fin 2)),
-            by have := i.2; simp only [Fintype.card_fin] at this ⊢; omega⟩) ∧
+          hA.eigenvaluesInc ⟨i.val + (Fintype.card (Fin 3) - Fintype.card (Fin 2)),
+            by have := i.isLt; simp only [Fintype.card_fin] at this ⊢; omega⟩) ∧
       ¬ TightlyInterlaces (isHermitian_conjTranspose_mul_mul U hA) hA ∧
       A * U ≠ U * (Uᴴ * A * U) := by
   let A : Matrix (Fin 3) (Fin 3) ℝ := diagonal ![0, 1, 2]
@@ -1158,8 +1164,8 @@ theorem exists_pointwiseEndpoint_not_eq_mul_witness :
   have hpw : ∀ i : Fin (Fintype.card (Fin 2)),
       hA.eigenvaluesInc (Fin.castLE (by simp) i) = hB.eigenvaluesInc i ∨
       hB.eigenvaluesInc i =
-        hA.eigenvaluesInc ⟨i.1 + (Fintype.card (Fin 3) - Fintype.card (Fin 2)),
-          by have := i.2; simp only [Fintype.card_fin] at this ⊢; omega⟩ := fun i ↦ by
+        hA.eigenvaluesInc ⟨i.val + (Fintype.card (Fin 3) - Fintype.card (Fin 2)),
+          by have := i.isLt; simp only [Fintype.card_fin] at this ⊢; omega⟩ := fun i ↦ by
     have hBeig : hB.eigenvaluesInc i = 1 := by
       rw [congrFun (IsHermitian.eigenvaluesInc_congr (hB_eq.trans Matrix.diagonal_one.symm)
         hB (isHermitian_diagonal _)) i]

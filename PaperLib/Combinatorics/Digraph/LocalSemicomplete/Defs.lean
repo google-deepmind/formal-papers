@@ -45,6 +45,11 @@ theory:
   `Digraph.Iso.isLocallySemicomplete_iff`
 - `Digraph.IsViolatingTriple`, `Digraph.IsCanonicalViolatingTriple`, `Digraph.IsTypeOne`,
   `Digraph.IsTypeTwo` and their algebra lemmas
+
+## References
+
+* Jing Huang, Ying Ying Ye, *Chordality of locally semicomplete and weakly quasi-transitive
+  digraphs*, arXiv:2008.03568 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -100,10 +105,10 @@ theorem isLocallySemicomplete_iff_of_isLoopless (hL : D.IsLoopless) :
     fun ⟨hin, hout⟩ ↦ (isLocallySemicomplete_iff_induce_neighbors D).mpr fun v ↦
       ⟨⟨hL.induce _, fun u w hne ↦ by
          simpa only [induce_adj] using hin (Subtype.coe_ne_coe.mpr hne)
-           (mem_inNeighborSet_iff.mp u.2) (mem_inNeighborSet_iff.mp w.2)⟩,
+           (mem_inNeighborSet_iff.mp u.property) (mem_inNeighborSet_iff.mp w.property)⟩,
        ⟨hL.induce _, fun u w hne ↦ by
          simpa only [induce_adj] using hout (Subtype.coe_ne_coe.mpr hne)
-           (mem_outNeighborSet_iff.mp u.2) (mem_outNeighborSet_iff.mp w.2)⟩⟩⟩
+           (mem_outNeighborSet_iff.mp u.property) (mem_outNeighborSet_iff.mp w.property)⟩⟩⟩
 
 -- `@[simp]` omitted so `isLocallySemicomplete_bot` and `isLocallySemicomplete_toDigraph_top` stay
 -- in `simpNF`.

@@ -32,6 +32,11 @@ Waterhouse's non-Hausdorff counterexample showing that the Hausdorff hypothesis 
   $P_F = (F \hookrightarrow \mathbb{N})$ with the indiscrete topology, showing that dropping
   $T_2$ allows surjective continuous functorial bonding maps between nonempty compact spaces whose
   inverse limit is empty.
+
+## References
+
+* Mauricio Achigar, *Abstract entropy and expansiveness*, arXiv:2203.10394 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,35 +77,36 @@ theorem surjective_proj {Γ : Type*} [Preorder Γ] [IsDirected Γ (· ≤ ·)]
     exact ⟨γ', hγ, hδ⟩
   have instDir : IsDirected Γ' (· ≤ ·) :=
     ⟨fun a b ↦
-      let ⟨c, hac, hbc⟩ := directed_of (· ≤ ·) a.1 b.1
-      ⟨⟨c, a.2.trans hac⟩, hac, hbc⟩⟩
-  let Q : Γ' → Type _ := fun γ' ↦ {x : P γ'.1 | f γ'.2 x = y₀}
+      let ⟨c, hac, hbc⟩ := directed_of (· ≤ ·) a.val b.val
+      ⟨⟨c, a.property.trans hac⟩, hac, hbc⟩⟩
+  let Q : Γ' → Type _ := fun γ' ↦ {x : P γ'.val | f γ'.property x = y₀}
   have instComp : ∀ γ' : Γ', CompactSpace (Q γ') := fun γ' ↦
-    isCompact_iff_compactSpace.mp (isClosed_singleton.preimage (hf_cont γ'.2)).isCompact
+    isCompact_iff_compactSpace.mp (isClosed_singleton.preimage (hf_cont γ'.property)).isCompact
   have instNe : ∀ γ' : Γ', Nonempty (Q γ') := fun γ' ↦
-    let ⟨x, hx⟩ := hf_surj γ'.2 y₀
+    let ⟨x, hx⟩ := hf_surj γ'.property y₀
     ⟨⟨x, hx⟩⟩
   let g : ∀ ⦃γ'₁ γ'₂ : Γ'⦄, γ'₁ ≤ γ'₂ → Q γ'₂ → Q γ'₁ := fun ⦃γ'₁ _⦄ h x ↦
-    ⟨f h x.1, show f γ'₁.2 (f h x.1) = y₀ by rw [← hf_comp γ'₁.2 h x.1]; exact x.2⟩
+    ⟨f h x.val, show f γ'₁.property (f h x.val) =
+        y₀ by rw [← hf_comp γ'₁.property h x.val]; exact x.property⟩
   have hg_id : ∀ (γ' : Γ') (x : Q γ'), g le_rfl x = x := fun γ' x ↦
-    Subtype.ext (self_eq_id_of_surjective hf_comp (hf_surj (le_refl γ'.1)) x.1)
+    Subtype.ext (self_eq_id_of_surjective hf_comp (hf_surj (le_refl γ'.val)) x.val)
   have hg_comp : ∀ ⦃γ'₁ γ'₂ γ'₃ : Γ'⦄ (h₁₂ : γ'₁ ≤ γ'₂) (h₂₃ : γ'₂ ≤ γ'₃) (x : Q γ'₃),
       g (h₁₂.trans h₂₃) x = g h₁₂ (g h₂₃ x) := fun _ _ _ h₁₂ h₂₃ x ↦
-    Subtype.ext (hf_comp h₁₂ h₂₃ x.1)
+    Subtype.ext (hf_comp h₁₂ h₂₃ x.val)
   have hg_cont : ∀ ⦃γ'₁ γ'₂ : Γ'⦄ (h : γ'₁ ≤ γ'₂), Continuous (g h) := fun _ _ h ↦
-    ((hf_cont h).comp continuous_subtype_val).subtype_mk _
+    ((hf_cont h).comp continuous_subtypeVal).subtype_mk _
   obtain ⟨z⟩ := Topology.nonempty_directedInverseLimit hg_id hg_comp hg_cont
-  let y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h) :=
-    ⟨fun γ' ↦ (z.1 γ').1, fun _ _ h ↦ congrArg Subtype.val (z.bond h)⟩
+  let y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h) :=
+    ⟨fun γ' ↦ (z.val γ').val, fun _ _ h ↦ congrArg Subtype.val (z.bond h)⟩
   refine ⟨cofinalExtend h_cof hf_comp y, ?_⟩
   let γ'₀ : Γ' := ⟨γ, le_rfl⟩
   rw [proj_apply]
-  change (cofinalExtend h_cof hf_comp y).1 γ'₀.1 = y₀
+  change (cofinalExtend h_cof hf_comp y).val γ'₀.val = y₀
   rw [cofinalExtend_apply_coe h_cof hf_comp y γ'₀]
   calc
-    (z.1 γ'₀).1 = f (le_rfl : γ ≤ γ) (z.1 γ'₀).1 :=
-      (self_eq_id_of_surjective hf_comp (hf_surj (le_refl γ)) (z.1 γ'₀).1).symm
-    _ = y₀ := (z.1 γ'₀).2
+    (z.val γ'₀).val = f (le_rfl : γ ≤ γ) (z.val γ'₀).val :=
+      (self_eq_id_of_surjective hf_comp (hf_surj (le_refl γ)) (z.val γ'₀).val).symm
+    _ = y₀ := (z.val γ'₀).property
 
 end SurjectiveProj
 
@@ -115,14 +121,14 @@ private lemma exists_cylinder_subset_cover
     (h𝒰_open : ∀ U ∈ 𝒰, IsOpen U) (h𝒰_cover : ⋃₀ 𝒰 = Set.univ)
     (x : DirectedInverseLimit P f) :
     ∃ (U : Set (DirectedInverseLimit P f)) (I : Finset Γ) (u : ∀ γ, Set (P γ)),
-      U ∈ 𝒰 ∧ (∀ δ ∈ I, IsOpen (u δ) ∧ x.1 δ ∈ u δ) ∧
+      U ∈ 𝒰 ∧ (∀ δ ∈ I, IsOpen (u δ) ∧ x.val δ ∈ u δ) ∧
         Subtype.val ⁻¹' ((I : Set Γ).pi u) ⊆ U := by
   have hx_univ : x ∈ (Set.univ : Set (DirectedInverseLimit P f)) := Set.mem_univ x
   rw [← h𝒰_cover] at hx_univ
   obtain ⟨U, hU, hxU⟩ := hx_univ
   obtain ⟨W, hW_open, hWU⟩ := isInducing_val.isOpen_iff.mp (h𝒰_open U hU)
-  have hxW : x.1 ∈ W := by rw [← hWU] at hxU; exact hxU
-  obtain ⟨I, u, hu_open, hu_sub⟩ := isOpen_pi_iff.mp hW_open x.1 hxW
+  have hxW : x.val ∈ W := by rw [← hWU] at hxU; exact hxU
+  obtain ⟨I, u, hu_open, hu_sub⟩ := isOpen_pi_iff.mp hW_open x.val hxW
   have hsub : Subtype.val ⁻¹' ((I : Set Γ).pi u) ⊆ U := by
     rw [← hWU]
     exact Set.preimage_mono hu_sub
@@ -155,19 +161,19 @@ theorem exists_openCover_preimage_refinement
     fun x ↦ Subtype.val ⁻¹' ((Ix x : Set Γ).pi (ux x))
   have hB_open : ∀ x, IsOpen (B x) := fun x ↦
     (isOpen_set_pi (Ix x).finite_toSet fun δ hδ ↦ (hux_prop x δ hδ).1).preimage
-      continuous_subtype_val
+      continuous_subtypeVal
   have hB_cover : Set.univ ⊆ ⋃ x, B x := fun x _ ↦
     Set.mem_iUnion.mpr ⟨x, fun δ hδ ↦ (hux_prop x δ hδ).2⟩
   obtain ⟨S, hS_cover⟩ := isCompact_univ.elim_finite_subcover B hB_open hB_cover
   obtain ⟨γ, hγ⟩ := Finset.exists_le (S.biUnion Ix)
   let W : S → Set (P γ) := fun x ↦
-    ⋂ δ : Ix x.1,
-      f (hγ δ.1 (Finset.mem_biUnion.mpr ⟨x.1, x.2, δ.2⟩)) ⁻¹' (ux x.1 δ.1)
+    ⋂ δ : Ix x.val,
+      f (hγ δ.val (Finset.mem_biUnion.mpr ⟨x.val, x.property, δ.property⟩)) ⁻¹' (ux x.val δ.val)
   have hW_open : ∀ x : S, IsOpen (W x) := fun x ↦
-    isOpen_iInter_of_finite fun δ ↦ (hux_prop x.1 δ.1 δ.2).1.preimage (hf_cont _)
-  have hW_ref : ∀ x : S, (proj (P := P) (f := f) γ) ⁻¹' (W x) ⊆ Ux x.1 := by
+    isOpen_iInter_of_finite fun δ ↦ (hux_prop x.val δ.val δ.property).1.preimage (hf_cont _)
+  have hW_ref : ∀ x : S, (proj (P := P) (f := f) γ) ⁻¹' (W x) ⊆ Ux x.val := by
     intro x y hy
-    refine hsub x.1 fun δ hδ ↦ ?_
+    refine hsub x.val fun δ hδ ↦ ?_
     have hyδ := Set.mem_iInter.mp hy ⟨δ, hδ⟩
     rw [Set.mem_preimage, proj_apply, y.bond] at hyδ
     exact hyδ
@@ -194,14 +200,14 @@ theorem exists_openCover_preimage_refinement
         (Finset.mem_image_of_mem W (Finset.mem_attach S ⟨x, hxS⟩)), ?_⟩
       refine Set.mem_iInter.mpr fun δ ↦ ?_
       rw [Set.mem_preimage, proj_apply, y.bond]
-      exact hyB δ.1 δ.2
+      exact hyB δ.val δ.property
     · exact ⟨O, Finset.mem_insert_self O _, hp⟩
   · intro V hV
     rcases Finset.mem_insert.mp hV with rfl | hV_img
     · refine ⟨U₀, hU₀, fun y hy ↦ False.elim ?_⟩
       exact hy ⟨y, rfl⟩
     · obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hV_img
-      exact ⟨Ux x.1, hUx_mem x.1, hW_ref x⟩
+      exact ⟨Ux x.val, hUx_mem x.val, hW_ref x⟩
 
 /-- Goodwyn's open-cover preimage refinement lemma for a continuous functorial inverse system of
 nonempty compact Hausdorff spaces over a nonempty directed preorder. -/
@@ -325,7 +331,7 @@ theorem exists_not_surjective_proj_non_t2 :
     ⟨fun A B ↦ ⟨A ∪ B, Finset.subset_union_left, Finset.subset_union_right⟩⟩
   let P : Finset ℝ → Type := fun F ↦ (F ↪ ℕ)
   let f : ∀ ⦃F₁ F₂ : Finset ℝ⦄, F₁ ≤ F₂ → P F₂ → P F₁ := fun ⦃F₁ F₂⦄ h e ↦
-    ⟨fun x ↦ e ⟨x.1, h x.2⟩, fun x y hxy ↦
+    ⟨fun x ↦ e ⟨x.val, h x.property⟩, fun x y hxy ↦
       Subtype.ext (congrArg (Subtype.val : F₂ → ℝ) (e.injective hxy))⟩
   have hcomp : ∀ F : Finset ℝ, @CompactSpace (P F) ⊤ := by
     intro F
@@ -355,29 +361,29 @@ theorem exists_not_surjective_proj_non_t2 :
       Nat.lt_succ_of_le (Finset.le_sup (f := id) (Finset.mem_image_of_mem e₁ (F₁.mem_attach x)))
     let ψ := Fintype.equivFin ↥(F₂ \ F₁)
     let raw : F₂ → ℕ := fun x ↦
-      if hx : x.1 ∈ F₁ then e₁ ⟨x.1, hx⟩
-      else M + (ψ ⟨x.1, Finset.mem_sdiff.mpr ⟨x.2, hx⟩⟩).1
+      if hx : x.val ∈ F₁ then e₁ ⟨x.val, hx⟩
+      else M + (ψ ⟨x.val, Finset.mem_sdiff.mpr ⟨x.property, hx⟩⟩).val
     have hraw_inj : Function.Injective raw := by
       intro x y hxy
-      by_cases hx : x.1 ∈ F₁ <;> by_cases hy : y.1 ∈ F₁
+      by_cases hx : x.val ∈ F₁ <;> by_cases hy : y.val ∈ F₁
       · simp only [raw, dite_eq_left hx, dite_eq_left hy] at hxy
         exact Subtype.ext (congrArg (Subtype.val : F₁ → ℝ) (e₁.injective hxy))
       · simp only [raw, dite_eq_left hx, dite_eq_right hy] at hxy
-        have h1 := hltM ⟨x.1, hx⟩
+        have h1 := hltM ⟨x.val, hx⟩
         omega
       · simp only [raw, dite_eq_right hx, dite_eq_left hy] at hxy
-        have h1 := hltM ⟨y.1, hy⟩
+        have h1 := hltM ⟨y.val, hy⟩
         omega
       · simp only [raw, dite_eq_right hx, dite_eq_right hy] at hxy
-        have hval : (ψ ⟨x.1, Finset.mem_sdiff.mpr ⟨x.2, hx⟩⟩).1 =
-            (ψ ⟨y.1, Finset.mem_sdiff.mpr ⟨y.2, hy⟩⟩).1 := Nat.add_left_cancel hxy
+        have hval : (ψ ⟨x.val, Finset.mem_sdiff.mpr ⟨x.property, hx⟩⟩).val =
+            (ψ ⟨y.val, Finset.mem_sdiff.mpr ⟨y.property, hy⟩⟩).val := Nat.add_left_cancel hxy
         exact Subtype.ext (congrArg (Subtype.val : ↥(F₂ \ F₁) → ℝ) (ψ.injective (Fin.ext hval)))
     refine ⟨⟨raw, hraw_inj⟩, ?_⟩
     ext x
-    exact dite_eq_left x.2
+    exact dite_eq_left x.property
   have hempty : IsEmpty (DirectedInverseLimit P f) := by
     refine ⟨fun x ↦ ?_⟩
-    let g : ℝ → ℕ := fun r ↦ x.1 {r} ⟨r, Finset.mem_singleton_self r⟩
+    let g : ℝ → ℕ := fun r ↦ x.val {r} ⟨r, Finset.mem_singleton_self r⟩
     have hg_inj : Function.Injective g := by
       intro r₁ r₂ hgr
       let F : Finset ℝ := {r₁, r₂}
@@ -385,13 +391,13 @@ theorem exists_not_surjective_proj_non_t2 :
         Finset.singleton_subset_iff.mpr (Finset.mem_insert_self r₁ {r₂})
       have h₂ : ({r₂} : Finset ℝ) ≤ F :=
         Finset.singleton_subset_iff.mpr (Finset.mem_insert_of_mem (Finset.mem_singleton_self r₂))
-      have hb₁ : x.1 F ⟨r₁, h₁ (Finset.mem_singleton_self r₁)⟩ = g r₁ :=
+      have hb₁ : x.val F ⟨r₁, h₁ (Finset.mem_singleton_self r₁)⟩ = g r₁ :=
         congrArg (fun e : P {r₁} ↦ e ⟨r₁, Finset.mem_singleton_self r₁⟩) (x.bond h₁)
-      have hb₂ : x.1 F ⟨r₂, h₂ (Finset.mem_singleton_self r₂)⟩ = g r₂ :=
+      have hb₂ : x.val F ⟨r₂, h₂ (Finset.mem_singleton_self r₂)⟩ = g r₂ :=
         congrArg (fun e : P {r₂} ↦ e ⟨r₂, Finset.mem_singleton_self r₂⟩) (x.bond h₂)
-      have heq : x.1 F ⟨r₁, h₁ (Finset.mem_singleton_self r₁)⟩ =
-          x.1 F ⟨r₂, h₂ (Finset.mem_singleton_self r₂)⟩ := hb₁.trans (hgr.trans hb₂.symm)
-      exact congrArg Subtype.val ((x.1 F).injective heq)
+      have heq : x.val F ⟨r₁, h₁ (Finset.mem_singleton_self r₁)⟩ =
+          x.val F ⟨r₂, h₂ (Finset.mem_singleton_self r₂)⟩ := hb₁.trans (hgr.trans hb₂.symm)
+      exact congrArg Subtype.val ((x.val F).injective heq)
     exact Cardinal.not_countable_real (Set.countable_univ_iff.mpr hg_inj.countable)
   have hnot_surj : ∀ F : Finset ℝ, ¬ Function.Surjective (proj (P := P) (f := f) F) := by
     intro F hsurj

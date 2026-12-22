@@ -28,6 +28,12 @@ Core Banach-space infrastructure for `D1Phi E Φ μ`:
   `D1Phi.hasWeakFDerivOn_sobolevEmbeddingL`, `D1Phi.sobolevEmbeddingL_injective`.
 * `OrliczSpace.translateₗᵢ`, `OrliczSpace.continuous_translateₗᵢ`, `OrliczSpace.normedBumpL`,
   `OrliczSpace.tendsto_normedBumpL`, `OrliczSpace.normedBumpL_ae_eq_convolution`.
+
+## References
+
+* Lucas da Silva, Marco Souto, *A Generalized Choquard equation with weighted anisotropic
+  Stein-Weiss potential on nonreflexive Orlicz-Sobolev Spaces*, arXiv:2301.08899 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public noncomputable section
@@ -130,7 +136,7 @@ private lemma dt_luxemburgNorm_grad_pos [μ.IsAddHaarMeasure] {Φ : ℝ → ℝ}
     (luxemburgNorm_eq_zero_iff_ae_eq_zero hΦ hmem_g).1 h0.symm
   have hp' : 0 < (N : ℝ) / ((N : ℝ) - 1) := div_pos (by positivity) (sub_pos.2 hN1)
   let q : ℝ≥0 := ⟨(N : ℝ) / ((N : ℝ) - 1), hp'.le⟩
-  have hq_ne : (q : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 (Subtype.ext_iff.1.mt hp'.ne')
+  have hq_ne : (q : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 (NNReal.coe_ne_zero.1 hp'.ne')
   have hq_inv : (q : ℝ)⁻¹ = ((1 : ℝ≥0) : ℝ)⁻¹ - (N : ℝ)⁻¹ := by
     change ((N : ℝ) / ((N : ℝ) - 1))⁻¹ = 1⁻¹ - (N : ℝ)⁻¹
     rw [inv_div]; field_simp [(lt_trans zero_lt_one hN1).ne']
@@ -200,7 +206,7 @@ theorem luxemburgNorm_sobolevConjugate_le_mul_gradient [μ.IsAddHaarMeasure] {Φ
   have hexp_pos : 0 < ((N : ℝ) - 1) / (N : ℝ) := div_pos (sub_pos.2 hN1) (by positivity)
   have hq_pos : 0 < (N : ℝ) / ((N : ℝ) - 1) := div_pos (by positivity) (sub_pos.2 hN1)
   let q : ℝ≥0 := ⟨(N : ℝ) / ((N : ℝ) - 1), hq_pos.le⟩
-  have hq_ne : (q : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 (Subtype.ext_iff.1.mt hq_pos.ne')
+  have hq_ne : (q : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 (NNReal.coe_ne_zero.1 hq_pos.ne')
   have hq_inv : (q : ℝ)⁻¹ = ((1 : ℝ≥0) : ℝ)⁻¹ - (N : ℝ)⁻¹ := by
     change ((N : ℝ) / ((N : ℝ) - 1))⁻¹ = 1⁻¹ - (N : ℝ)⁻¹
     rw [inv_div]; field_simp [(lt_trans zero_lt_one hN1).ne']
@@ -499,7 +505,7 @@ theorem D1Phi.norm_ofTestFunctionₗ (φ : 𝓓((⊤ : Opens E), ℝ)) :
 /-- Test functions have dense range in `D1Phi E Φ μ`. -/
 theorem D1Phi.denseRange_ofTestFunctionₗ : DenseRange (D1Phi.ofTestFunctionₗ E Φ μ) := by
   intro u
-  have hu : (u : OrliczSpace E Φ μ) ∈ (d1PhiSubmodule E Φ μ : Set _) := u.2
+  have hu : (u : OrliczSpace E Φ μ) ∈ (d1PhiSubmodule E Φ μ : Set _) := u.property
   rw [coe_d1PhiSubmodule] at hu
   rw [Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image, Set.mem_preimage,
     ← Set.range_comp]
@@ -765,10 +771,10 @@ private lemma eLuxemburgNorm_compMeasurePreserving_add_right (h : E) (f : E →�
 /-- Right-translation `f ↦ f (· + h)` on `OrliczSpace F Φ μ` as a linear isometric equivalence. -/
 def OrliczSpace.translateₗᵢ (h : E) :
     OrliczSpace F Φ μ ≃ₗᵢ[ℝ] OrliczSpace F Φ μ where
-  toFun f := ⟨f.1.compMeasurePreserving (· + h) (measurePreserving_add_right μ h), by
+  toFun f := ⟨f.val.compMeasurePreserving (· + h) (measurePreserving_add_right μ h), by
     rw [OrliczSpace.mem_iff, eLuxemburgNorm_compMeasurePreserving_add_right]
     exact OrliczSpace.eLuxemburgNorm_lt_top f⟩
-  invFun f := ⟨f.1.compMeasurePreserving (· + -h) (measurePreserving_add_right μ (-h)), by
+  invFun f := ⟨f.val.compMeasurePreserving (· + -h) (measurePreserving_add_right μ (-h)), by
     rw [OrliczSpace.mem_iff, eLuxemburgNorm_compMeasurePreserving_add_right]
     exact OrliczSpace.eLuxemburgNorm_lt_top f⟩
   left_inv f := Subtype.ext <| by
@@ -786,39 +792,39 @@ def OrliczSpace.translateₗᵢ (h : E) :
   map_add' f g := OrliczSpace.ext <| by
     dsimp only
     have hmp := measurePreserving_add_right μ h
-    let tf : OrliczSpace F Φ μ := ⟨f.1.compMeasurePreserving (· + h) hmp, by
+    let tf : OrliczSpace F Φ μ := ⟨f.val.compMeasurePreserving (· + h) hmp, by
       rw [OrliczSpace.mem_iff, eLuxemburgNorm_compMeasurePreserving_add_right]
       exact OrliczSpace.eLuxemburgNorm_lt_top f⟩
-    let tg : OrliczSpace F Φ μ := ⟨g.1.compMeasurePreserving (· + h) hmp, by
+    let tg : OrliczSpace F Φ μ := ⟨g.val.compMeasurePreserving (· + h) hmp, by
       rw [OrliczSpace.mem_iff, eLuxemburgNorm_compMeasurePreserving_add_right]
       exact OrliczSpace.eLuxemburgNorm_lt_top g⟩
-    filter_upwards [(f + g).1.coeFn_compMeasurePreserving hmp,
+    filter_upwards [(f + g).val.coeFn_compMeasurePreserving hmp,
       hmp.quasiMeasurePreserving.ae_eq_comp (OrliczSpace.coeFn_add f g),
       OrliczSpace.coeFn_add tf tg,
-      f.1.coeFn_compMeasurePreserving hmp, g.1.coeFn_compMeasurePreserving hmp]
+      f.val.coeFn_compMeasurePreserving hmp, g.val.coeFn_compMeasurePreserving hmp]
       with x h1 h2 h3 h4 h5
     exact h1.trans (h2.trans ((congr_arg₂ (· + ·) h4.symm h5.symm).trans h3.symm))
   map_smul' c f := OrliczSpace.ext <| by
     dsimp only
     have hmp := measurePreserving_add_right μ h
-    let tf : OrliczSpace F Φ μ := ⟨f.1.compMeasurePreserving (· + h) hmp, by
+    let tf : OrliczSpace F Φ μ := ⟨f.val.compMeasurePreserving (· + h) hmp, by
       rw [OrliczSpace.mem_iff, eLuxemburgNorm_compMeasurePreserving_add_right]
       exact OrliczSpace.eLuxemburgNorm_lt_top f⟩
-    filter_upwards [(c • f).1.coeFn_compMeasurePreserving hmp,
+    filter_upwards [(c • f).val.coeFn_compMeasurePreserving hmp,
       hmp.quasiMeasurePreserving.ae_eq_comp (OrliczSpace.coeFn_smul c f),
       OrliczSpace.coeFn_smul c tf,
-      f.1.coeFn_compMeasurePreserving hmp] with x h1 h2 h3 h4
+      f.val.coeFn_compMeasurePreserving hmp] with x h1 h2 h3 h4
     exact h1.trans (h2.trans ((congrArg (c • ·) h4.symm).trans h3.symm))
   norm_map' f := by
-    change ‖(⟨f.1.compMeasurePreserving (· + h) (measurePreserving_add_right μ h), _⟩ :
+    change ‖(⟨f.val.compMeasurePreserving (· + h) (measurePreserving_add_right μ h), _⟩ :
       OrliczSpace F Φ μ)‖ = ‖f‖
     rw [OrliczSpace.norm_def, OrliczSpace.norm_def, luxemburgNorm_def, luxemburgNorm_def]
-    exact congrArg ENNReal.toReal (eLuxemburgNorm_compMeasurePreserving_add_right h f.1)
+    exact congrArg ENNReal.toReal (eLuxemburgNorm_compMeasurePreserving_add_right h f.val)
 
 /-- `OrliczSpace.translateₗᵢ h f` agrees `μ`-a.e. with `f ∘ (· + h)`. -/
 theorem OrliczSpace.coeFn_translateₗᵢ (h : E) (f : OrliczSpace F Φ μ) :
     ⇑(OrliczSpace.translateₗᵢ (μ := μ) h f) =ᵐ[μ] f ∘ (· + h) :=
-  f.1.coeFn_compMeasurePreserving (measurePreserving_add_right μ h)
+  f.val.coeFn_compMeasurePreserving (measurePreserving_add_right μ h)
 
 @[simp]
 theorem OrliczSpace.translateₗᵢ_zero (f : OrliczSpace F Φ μ) :
@@ -950,7 +956,7 @@ theorem OrliczSpace.normedBumpL_ae_eq_convolution [CompleteSpace F]
   refine ae_eq_of_forall_setIntegral_eq_of_sigmaFinite
     (fun s hs hμs ↦ OrliczSpace.integrableOn_of_measure_ne_top _ hs hμs.ne)
     (fun s _ hμs ↦ ?_) (fun s hs hμs ↦ ?_)
-  · have h := (TauCeti.integrable_convolution_integrand_restrict φ.integrable_normed hf1
+  · have h := (Integrable.convolution_integrand_restrict φ.integrable_normed hf1
       hμs).integral_prod_left
     simp only [Function.uncurry_apply_pair] at h
     exact h.congr (Eventually.of_forall fun _ ↦ convolution_lsmul.symm)
@@ -975,7 +981,7 @@ theorem OrliczSpace.normedBumpL_ae_eq_convolution [CompleteSpace F]
           rw [hx, Function.comp_apply, sub_eq_add_neg]
       _ = ∫ x in s, (φ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] f) x ∂μ := by
           rw [← integral_integral_swap
-            (TauCeti.integrable_convolution_integrand_restrict φ.integrable_normed hf1 hμs)]
+            (Integrable.convolution_integrand_restrict φ.integrable_normed hf1 hμs)]
           simp only [convolution_lsmul]
 
 end StrongContinuityAndBump

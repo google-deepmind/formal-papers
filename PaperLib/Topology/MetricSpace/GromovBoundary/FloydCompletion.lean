@@ -52,7 +52,7 @@ $a \delta \le \log 2$ on unit-geodesic Gromov hyperbolic spaces:
 
 ## Source correspondence
 
-- `\label{sec:floyd-completion-and-gromov-bridge}`: `Metric.FloydCompletion`,
+- `Metric.FloydCompletion`,
   `Metric.toFloydCompletion`, `Metric.floydBoundarySet`, `Metric.FloydBoundary`,
   `Metric.totallyBounded_floydSpace`, `Metric.compactSpace_floydCompletion`,
   `Metric.compactSpace_floydBoundary`, `Metric.max_dist_le_gromovProduct_add_one`,
@@ -61,7 +61,7 @@ $a \delta \le \log 2$ on unit-geodesic Gromov hyperbolic spaces:
   `Metric.gromovToFloydCompletion`, `Metric.floydCompletionHomeomorph`,
   `Metric.floydBoundaryHomeomorph`, `Metric.floydBoundaryDist`,
   `Metric.isVisualMetricWith_floydBoundaryDist`, `Metric.isVisualMetric_floydBoundaryDist`.
-- `\label{thm:floyd-gromov-homeomorph-and-visual}`:
+-
   `Metric.quarter_exp_neg_le_floydDist_of_basepointHyperbolic`,
   `Metric.quarter_exp_neg_le_floydDist`, `Metric.exp_neg_le_floydDist_of_zero`,
   `Metric.cauchySeq_floydSpace_and_tendsto_dist_iff_isGromovSeq`,
@@ -231,10 +231,10 @@ instance instCompleteSpace (o : X) (a : ℝ) : CompleteSpace (FloydBoundary o a)
 
 /-- Coerced boundary points lie in `floydBoundarySet o a`. -/
 theorem coe_mem (o : X) (a : ℝ) (ξ : FloydBoundary o a) :
-    (ξ : FloydCompletion o a) ∈ floydBoundarySet o a := ξ.2
+    (ξ : FloydCompletion o a) ∈ floydBoundarySet o a := ξ.property
 
 @[simp] lemma toFloydCompletion_ne_coe (o : X) (a : ℝ) (x : X) (ξ : FloydBoundary o a) :
-    toFloydCompletion o a x ≠ (ξ : FloydCompletion o a) := mem_floydBoundarySet_iff.mp ξ.2 x
+    toFloydCompletion o a x ≠ (ξ : FloydCompletion o a) := mem_floydBoundarySet_iff.mp ξ.property x
 
 @[simp] lemma coe_ne_toFloydCompletion (o : X) (a : ℝ) (ξ : FloydBoundary o a) (x : X) :
     (ξ : FloydCompletion o a) ≠ toFloydCompletion o a x := (toFloydCompletion_ne_coe o a x ξ).symm
@@ -722,13 +722,13 @@ variable {X : Type*} [MetricSpace X] [IsUnitGeodesicSpace X] [IsGromovHyperbolic
 sending the equivalence class of a Gromov-convergent sequence to its Floyd limit. -/
 noncomputable def gromovToFloydBoundary (o : X) {a : ℝ} (ha : 0 < a) :
     GromovBoundary o → FloydBoundary o a :=
-  Quotient.lift (fun s ↦ floydLimitOfGromovSeq ha s.2) fun _ _ hab ↦
+  Quotient.lift (fun s ↦ floydLimitOfGromovSeq ha s.property) fun _ _ hab ↦
     floydLimitOfGromovSeq_congr ha _ _ hab
 
 /-- Equational unfolding of `Metric.gromovToFloydBoundary`. -/
 theorem gromovToFloydBoundary_def (o : X) {a : ℝ} (ha : 0 < a) :
     gromovToFloydBoundary o ha =
-      Quotient.lift (fun s ↦ floydLimitOfGromovSeq ha s.2)
+      Quotient.lift (fun s ↦ floydLimitOfGromovSeq ha s.property)
         (fun _ _ hab ↦ floydLimitOfGromovSeq_congr ha _ _ hab) := rfl
 
 @[simp, grind =] lemma gromovToFloydBoundary_mk {o : X} {a : ℝ} (ha : 0 < a) {u : ℕ → X}
@@ -905,7 +905,7 @@ theorem continuous_gromovToFloydBoundary (o : X) {a : ℝ} (ha : 0 < a) :
     Continuous (gromovToFloydBoundary o ha) :=
   Continuous.subtype_mk
     ((continuous_gromovToFloydCompletion o ha).comp (isClosedEmbedding_inr o).continuous)
-    fun ξ ↦ (gromovToFloydBoundary o ha ξ).2
+    fun ξ ↦ (gromovToFloydBoundary o ha ξ).property
 
 private lemma rep_lower_floydDist_limit
     (o : X) {a K : ℝ} (ha : 0 < a) (hK : 0 < K)
@@ -1046,7 +1046,7 @@ theorem gromovToFloydBoundary_surjective {δ : ℝ} (hδ : IsGromovHyperbolicWit
     (o : X) {a : ℝ} (ha : 0 < a) (haδ : a * δ ≤ Real.log 2) :
     Function.Surjective (gromovToFloydBoundary o ha) := fun ζ ↦ by
   obtain ⟨u, hu⟩ := exists_seq_tendsto_toFloydCompletion (ζ : FloydCompletion o a)
-  have hdist := (mem_floydBoundarySet_iff_tendsto_dist_atTop hu).mp ζ.2
+  have hdist := (mem_floydBoundarySet_iff_tendsto_dist_atTop hu).mp ζ.property
   have hcauchy : CauchySeq (fun n ↦ FloydSpace.ofVal o a (u n)) := by
     rw [Metric.cauchySeq_iff]; intro ε hε
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hu.cauchySeq ε hε
@@ -1409,7 +1409,7 @@ theorem isEmpty_floydBoundary_of_boundedSpace {X : Type*} [MetricSpace X] [IsUni
   obtain ⟨C, hC⟩ := boundedSpace_iff.mp ‹BoundedSpace X›
   obtain ⟨u, hu⟩ := exists_seq_tendsto_toFloydCompletion (ζ : FloydCompletion o a)
   obtain ⟨N, hN⟩ := (tendsto_atTop_atTop.mp
-    ((mem_floydBoundarySet_iff_tendsto_dist_atTop hu).mp ζ.2)) (C + 1)
+    ((mem_floydBoundarySet_iff_tendsto_dist_atTop hu).mp ζ.property)) (C + 1)
   linarith [hN N le_rfl, hC o (u N)]⟩
 
 /-- Contrast witness on a bounded unit-geodesic space: on `Bool` equipped with the `{0, 1}` unit

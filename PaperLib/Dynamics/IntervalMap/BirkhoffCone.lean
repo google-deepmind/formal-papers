@@ -481,12 +481,12 @@ theorem norm_le_two_mul_variation_add_integral_abs {s : Set ℝ} {ν : Measure s
 to the subtype `s`. -/
 theorem eVariationOn_subtype_eq {α E : Type*} [LinearOrder α] [PseudoEMetricSpace E]
     (f : α → E) (s : Set α) :
-    eVariationOn (fun x : s ↦ f x.1) univ = eVariationOn f s :=
+    eVariationOn (fun x : s ↦ f x.val) univ = eVariationOn f s :=
   le_antisymm
     (eVariationOn.comp_le_of_monotoneOn f Subtype.val
-      ((Subtype.mono_coe _).monotoneOn univ) fun x _ ↦ x.2)
+      ((Subtype.val_monotone _).monotoneOn univ) fun x _ ↦ x.property)
     (iSup_le fun ⟨_, u, hu_mono, hu_mem⟩ ↦
-      eVariationOn.sum_le (f := fun x : s ↦ f x.1)
+      eVariationOn.sum_le (f := fun x : s ↦ f x.val)
         (u := fun i ↦ ⟨u i, hu_mem i⟩) (fun _ _ h ↦ hu_mono h) (fun _ ↦ mem_univ _))
 
 /-- Variation bridge relating `eVariationOn f s` to `.variation` of the bundled
@@ -494,7 +494,7 @@ theorem eVariationOn_subtype_eq {α E : Type*} [LinearOrder α] [PseudoEMetricSp
 theorem eVariationOn_eq_variation {α E : Type*} [LinearOrder α] [NormedAddCommGroup E]
     {f : α → E} {s : Set α} (hf : BoundedVariationOn f s) :
     (eVariationOn f s).toReal =
-      (BoundedVariationFun.mk (fun x : s ↦ f x.1)
+      (BoundedVariationFun.mk (fun x : s ↦ f x.val)
         (by rw [BoundedVariationOn, eVariationOn_subtype_eq]; exact hf)).variation := by
   rw [BoundedVariationFun.variation_def]
   exact congrArg ENNReal.toReal (eVariationOn_subtype_eq f s).symm
@@ -784,7 +784,7 @@ private lemma continuous_cdf_Ico {ν : Measure Ico01} [IsProbabilityMeasure ν]
     have ha : Antitone (fun n : ℕ ↦ val ⁻¹' Set.Ico (0 : ℝ) (t + 1 / ((n : ℝ) + 1))) :=
       fun _ _ h ↦ preimage_mono (Ico_subset_Ico_right (add_le_add_right (hinv_anti h) t))
     have ht := tendsto_measure_iInter_atTop (μ := ν)
-      (fun _ ↦ (measurableSet_Ico.preimage measurable_subtype_coe).nullMeasurableSet) ha
+      (fun _ ↦ (measurableSet_Ico.preimage measurable_subtypeVal).nullMeasurableSet) ha
       ⟨0, measure_ne_top ν _⟩
     have hIcc : ν (val ⁻¹' Set.Icc (0 : ℝ) t) = ν (val ⁻¹' Set.Ico (0 : ℝ) t) := by
       refine le_antisymm ?_ (measure_mono (preimage_mono Ico_subset_Icc_self))
@@ -793,7 +793,7 @@ private lemma continuous_cdf_Ico {ν : Measure Ico01} [IsProbabilityMeasure ν]
           fun x hx ↦ (lt_or_eq_of_le hx.2).elim (fun h ↦ Or.inl ⟨hx.1, h⟩)
             (fun h ↦ Or.inr (Subtype.ext h))
         exact (measure_mono hsub).trans ((measure_union_le _ _).trans (by rw [hν_atom, add_zero]))
-      · exact measure_mono fun x hx ↦ ⟨hx.1, lt_of_le_of_ne hx.2 fun h ↦ ht (h ▸ x.2)⟩
+      · exact measure_mono fun x hx ↦ ⟨hx.1, lt_of_le_of_ne hx.2 fun h ↦ ht (h ▸ x.property)⟩
     rw [hI, hIcc] at ht; exact (ENNReal.tendsto_toReal (measure_ne_top ν _)).comp ht
   obtain ⟨n₁, hn₁⟩ := Metric.tendsto_atTop.mp hleft ε hε
   obtain ⟨n₂, hn₂⟩ := Metric.tendsto_atTop.mp hright ε hε
@@ -818,7 +818,7 @@ private lemma exists_nu_equipartition {ν : Measure Ico01} [IsProbabilityMeasure
   have hF1 : F 1 = 1 := by simp [F, show val ⁻¹' Set.Ico (0 : ℝ) 1 = univ by ext x; simp [val]]
   have hmono : Monotone F := fun _ _ h ↦
     ENNReal.toReal_mono (measure_ne_top ν _) (measure_mono (preimage_mono (Ico_subset_Ico_right h)))
-  have hex : ∀ i : Fin (K + 1), ∃ s ∈ Set.Icc (0 : ℝ) 1, F s = (i.1 : ℝ) / K ∧
+  have hex : ∀ i : Fin (K + 1), ∃ s ∈ Set.Icc (0 : ℝ) 1, F s = (i.val : ℝ) / K ∧
       (i = 0 → s = 0) ∧ (i = Fin.last K → s = 1) := fun i ↦ by
     by_cases hi0 : i = 0
     · exact ⟨0, ⟨le_rfl, zero_le_one⟩, by subst hi0; simp [hF0], fun _ ↦ rfl,
@@ -826,9 +826,9 @@ private lemma exists_nu_equipartition {ν : Measure Ico01} [IsProbabilityMeasure
     by_cases hiK : i = Fin.last K
     · refine ⟨1, ⟨zero_le_one, le_rfl⟩, ?_, fun h ↦ (hi0 h).elim, fun _ ↦ rfl⟩
       subst hiK; simp [hF1, (show (K : ℝ) ≠ 0 by positivity)]
-    have hmem : (i.1 : ℝ) / K ∈ Set.Icc (F 0) (F 1) := by
+    have hmem : (i.val : ℝ) / K ∈ Set.Icc (F 0) (F 1) := by
       rw [hF0, hF1]; exact ⟨by positivity,
-        (div_le_one (by positivity)).mpr (by exact_mod_cast Nat.le_of_lt_succ i.2)⟩
+        (div_le_one (by positivity)).mpr (by exact_mod_cast Nat.le_of_lt_succ i.isLt)⟩
     obtain ⟨s, hs, hFs⟩ :=
       intermediate_value_Icc zero_le_one (continuous_cdf_Ico hν_atom).continuousOn hmem
     exact ⟨s, hs, hFs, fun h ↦ (hi0 h).elim, fun h ↦ (hiK h).elim⟩
@@ -851,13 +851,13 @@ private lemma exists_nu_equipartition {ν : Measure Ico01} [IsProbabilityMeasure
       (val ⁻¹' Set.Ico (t j.castSucc) (t j.succ)) :=
     Set.disjoint_left.mpr fun _ h1 h2 ↦ not_lt_of_ge h2.1 h1.2
   have hadd := congrArg ENNReal.toReal (measure_union (μ := ν) hdisj
-    (measurableSet_Ico.preimage measurable_subtype_coe))
+    (measurableSet_Ico.preimage measurable_subtypeVal))
   rw [← hunion, ENNReal.toReal_add (measure_ne_top ν _) (measure_ne_top ν _)] at hadd
-  have h2 : F (t j.succ) = ((j.1 : ℝ) + 1) / K := by
+  have h2 : F (t j.succ) = ((j.val : ℝ) + 1) / K := by
     simpa [Fin.val_succ, Nat.cast_add, Nat.cast_one] using htF j.succ
-  dsimp only [F] at h2; rw [show (ν (val ⁻¹' Set.Ico 0 (t j.castSucc))).toReal = (j.1 : ℝ) / K
+  dsimp only [F] at h2; rw [show (ν (val ⁻¹' Set.Ico 0 (t j.castSucc))).toReal = (j.val : ℝ) / K
     from htF j.castSucc, h2] at hadd
-  linarith [show ((j.1 : ℝ) + 1) / K - (j.1 : ℝ) / K = 1 / K by rw [← sub_div]; ring]
+  linarith [show ((j.val : ℝ) + 1) / K - (j.val : ℝ) / K = 1 / K by rw [← sub_div]; ring]
 
 private lemma sum_eVariationOn_Ico_le {K : ℕ} (t : Fin (K + 1) → ℝ) (ht0 : t 0 = 0)
     (ht_mono : ∀ j : Fin K, t j.castSucc < t j.succ) (w : BV01) :
@@ -866,7 +866,7 @@ private lemma sum_eVariationOn_Ico_le {K : ℕ} (t : Fin (K + 1) → ℝ) (ht0 :
   let val : Ico01 → ℝ := Subtype.val
   have hle_enn : ∀ (r : ℕ) (hr : r ≤ K),
       ∑ j : Fin r,
-        eVariationOn w (val ⁻¹' Set.Ico (t ⟨j.1, by omega⟩) (t ⟨j.1 + 1, by omega⟩)) ≤
+        eVariationOn w (val ⁻¹' Set.Ico (t ⟨j.val, by omega⟩) (t ⟨j.val + 1, by omega⟩)) ≤
       eVariationOn w (val ⁻¹' Set.Ico 0 (t ⟨r, by omega⟩)) := by
     intro r; induction r with
     | zero => intro _; simp [ht0]
@@ -881,7 +881,7 @@ private lemma sum_eVariationOn_Ico_le {K : ℕ} (t : Fin (K + 1) → ℝ) (ht0 :
           val ⁻¹' Set.Ico 0 (t ⟨r + 1, by omega⟩) := by
         rintro x (hx | hx)
         · exact ⟨hx.1, hx.2.trans (ht_mono ⟨r, hr⟩)⟩
-        · exact ⟨x.2.1, hx.2⟩
+        · exact ⟨x.property.1, hx.2⟩
       exact (add_le_add_left (ih (Nat.le_of_succ_le hr)) _).trans
         (h2.trans (eVariationOn.mono w hsub))
   rw [BoundedVariationFun.variation_def, ← ENNReal.toReal_sum fun _ _ ↦
@@ -897,13 +897,13 @@ private lemma exists_interval_ge_quarter {ν : Measure Ico01} [IsProbabilityMeas
       Set.Ico (t j.castSucc) (t j.succ))).toReal = 1 / K)
     {w : BV01} (hw : w ∈ bvCone ν a) (hνw : ∫ x, w x ∂ν = 1) :
     ∃ j : Fin K, ∀ y : Ico01,
-      y.1 ∈ Set.Ioo (t j.castSucc) (t j.succ) → (1 : ℝ) / 4 ≤ w y := by
+      y.val ∈ Set.Ioo (t j.castSucc) (t j.succ) → (1 : ℝ) / 4 ≤ w y := by
   by_contra hno; push Not at hno; choose y hy_mem hy_lt using hno
   let J : Fin K → Set Ico01 :=
     fun j ↦ (Subtype.val : Ico01 → ℝ) ⁻¹' Set.Ico (t j.castSucc) (t j.succ)
   have ht_strict : StrictMono t := Fin.strictMono_iff_lt_succ.mpr fun j ↦ (ht_mono j).2.1
   have hJ_meas : ∀ j, MeasurableSet (J j) :=
-    fun _ ↦ measurableSet_Ico.preimage measurable_subtype_coe
+    fun _ ↦ measurableSet_Ico.preimage measurable_subtypeVal
   have hJ_disj : Pairwise fun j₁ j₂ ↦ Disjoint (J j₁) (J j₂) := by
     intro j₁ j₂ hne
     wlog hlt : j₁ < j₂ generalizing j₁ j₂
@@ -912,19 +912,19 @@ private lemma exists_interval_ge_quarter {ν : Measure Ico01} [IsProbabilityMeas
       ((ht_strict.monotone (show j₁.succ ≤ j₂.castSucc from hlt)).trans h2.1) h1.2
   have hJ_union : (⋃ j : Fin K, J j) = univ := by
     ext x; simp only [mem_iUnion, mem_univ, iff_true]
-    have hx0 : t 0 ≤ x.1 := by rw [ht0]; exact x.2.1
-    have haux : ∀ (n : ℕ) (hn : n ≤ K), x.1 < t ⟨n, Nat.lt_succ_of_le hn⟩ →
-        ∃ (r : ℕ) (hr : r < n), t ⟨r, Nat.lt_succ_of_lt (hr.trans_le hn)⟩ ≤ x.1 ∧
-          x.1 < t ⟨r + 1, Nat.succ_lt_succ (hr.trans_le hn)⟩ := by
+    have hx0 : t 0 ≤ x.val := by rw [ht0]; exact x.property.1
+    have haux : ∀ (n : ℕ) (hn : n ≤ K), x.val < t ⟨n, Nat.lt_succ_of_le hn⟩ →
+        ∃ (r : ℕ) (hr : r < n), t ⟨r, Nat.lt_succ_of_lt (hr.trans_le hn)⟩ ≤ x.val ∧
+          x.val < t ⟨r + 1, Nat.succ_lt_succ (hr.trans_le hn)⟩ := by
       intro n; induction n with
       | zero => intro _ h; exact absurd h (not_lt_of_ge hx0)
       | succ n ih =>
         intro hn hlt
-        by_cases hle : t ⟨n, Nat.lt_succ_of_le (Nat.le_of_succ_le hn)⟩ ≤ x.1
+        by_cases hle : t ⟨n, Nat.lt_succ_of_le (Nat.le_of_succ_le hn)⟩ ≤ x.val
         · exact ⟨n, Nat.lt_succ_self n, hle, hlt⟩
         · obtain ⟨r, hr, h1, h2⟩ := ih (Nat.le_of_succ_le hn) (not_le.mp hle)
           exact ⟨r, hr.trans (Nat.lt_succ_self n), h1, h2⟩
-    obtain ⟨r, hr, h1, h2⟩ := haux K le_rfl (by rw [← Fin.last, htK]; exact x.2.2)
+    obtain ⟨r, hr, h1, h2⟩ := haux K le_rfl (by rw [← Fin.last, htK]; exact x.property.2)
     exact ⟨⟨r, hr⟩, h1, h2⟩
   have hsum_int : ∫ x, w x ∂ν = ∑ j : Fin K, ∫ x in J j, w x ∂ν := by
     rw [← setIntegral_univ, ← hJ_union,
@@ -1019,7 +1019,7 @@ private lemma bv_cone_diameter_of_covering {ν : Measure Ico01} [IsProbabilityMe
     (hcov : ∀ (K : ℕ), 1 ≤ K → ∀ (a b : Fin K → ℝ),
       (∀ j, 0 ≤ a j ∧ a j < b j ∧ b j ≤ 1) → ∀ m' : ℕ, 1 ≤ m' →
       ∃ N ≥ 1, m' ∣ N ∧ ∃ c₀ > 0, ∀ (j : Fin K) (w : BV01), (∀ x, 0 ≤ w x) →
-        (∀ y : Ico01, y.1 ∈ Set.Ioo (a j) (b j) → (1 : ℝ) / 4 ≤ w y) →
+        (∀ y : Ico01, y.val ∈ Set.Ioo (a j) (b j) → (1 : ℝ) / 4 ≤ w y) →
         ∀ x, c₀ ≤ ((L ^ N) w) x) :
     ∃ (N : ℕ) (a c₀ Δ : ℝ), 1 ≤ N ∧ 2 ≤ a ∧ 0 < c₀ ∧ 0 ≤ Δ ∧
       (∀ w ∈ bvCone ν a, (L ^ N) w ∈ bvCone ν a) ∧
@@ -1345,7 +1345,7 @@ theorem existsUnique_bv_eigenfunction_and_spectral_gap
       (∀ j, 0 ≤ a j ∧ a j < b j ∧ b j ≤ 1) → ∀ m : ℕ, 1 ≤ m →
       ∃ N ≥ 1, m ∣ N ∧ ∃ c₀ > 0, ∀ (j : Fin K)
         (w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ), (∀ x, 0 ≤ w x) →
-        (∀ y : Set.Ico (0 : ℝ) 1, y.1 ∈ Set.Ioo (a j) (b j) → (1 : ℝ) / 4 ≤ w y) →
+        (∀ y : Set.Ico (0 : ℝ) 1, y.val ∈ Set.Ioo (a j) (b j) → (1 : ℝ) / 4 ≤ w y) →
         ∀ x, c₀ ≤ ((L ^ N) w) x) :
     ∃ h : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ,
       L h = h ∧ (∫ x, h x ∂ν = 1) ∧ (∀ x, 0 ≤ h x) ∧
@@ -1485,7 +1485,7 @@ example {ν : Measure (Set.Ico (0 : ℝ) 1)} [IsProbabilityMeasure ν]
     _ = ∫ _ in S, ((1 : ℝ) / 4) ∂ν := by rw [setIntegral_const, smul_eq_mul, mul_comm]; rfl
     _ ≤ ∫ y in S, w y ∂ν := setIntegral_mono_on (integrableOn_const (measure_ne_top ν _))
         (integrable_boundedVariationFun w).integrableOn
-        (measurableSet_Ioo.preimage measurable_subtype_coe) fun y hy ↦ hge y hy
+        (measurableSet_Ioo.preimage measurable_subtypeVal) fun y hy ↦ hge y hy
     _ ≤ ∫ y, w y ∂ν := setIntegral_le_integral (integrable_boundedVariationFun w) (ae_of_all _ hw)
 
 end Witnesses

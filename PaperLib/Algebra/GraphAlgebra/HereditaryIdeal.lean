@@ -60,6 +60,11 @@ ideal lattice of `Quiver.LeavittPathAlgebra k V`:
 * `Quiver.LeavittPathAlgebra.bot_lt_hereditaryIdeal_disjointTwoLoops_and_lt_top`,
   `Quiver.LeavittPathAlgebra.hereditaryIdeal_orientedA2_singleton_v₁`,
   `Quiver.LeavittPathAlgebra.vertexTrace_hereditaryIdeal_orientedA2_singleton_v₁`.
+
+## References
+
+* Roman Gorazd, *Cocompact unfolding trees*, arXiv:2507.07503 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -91,7 +96,7 @@ namespace ComplSubquiver
 
 /-- Full induced quiver structure on `ComplSubquiver H`, with `(u ⟶ v) := (u.1 ⟶ v.1)`. -/
 @[reducible] instance instQuiver (H : Set V) : Quiver.{v} (ComplSubquiver H) where
-  Hom u v := u.1 ⟶ v.1
+  Hom u v := u.val ⟶ v.val
 
 /-- View an ambient arrow `e : u ⟶ v` with `hu : u ∉ H` and `hv : v ∉ H` as an arrow in
 `ComplSubquiver H`. -/
@@ -104,14 +109,14 @@ lemma ofHom_def {H : Set V} {u v : V} (hu : u ∉ H) (hv : v ∉ H) (e : u ⟶ v
 
 /-- Canonical inclusion `Prefunctor` from `ComplSubquiver H` into the ambient quiver `V`. -/
 @[expose] def incl (H : Set V) : ComplSubquiver H ⥤q V where
-  obj u := u.1
+  obj u := u.val
   map e := e
 
 /-- Definitional unfolding of `ComplSubquiver.incl`. -/
 lemma incl_def (H : Set V) : incl H = ⟨Subtype.val, fun e ↦ e⟩ := rfl
 
 /-- `ComplSubquiver.incl` maps `u` to its underlying vertex `u.1`. -/
-@[simp, grind =] theorem incl_obj (H : Set V) (u : ComplSubquiver H) : (incl H).obj u = u.1 := rfl
+@[simp, grind =] theorem incl_obj (H : Set V) (u : ComplSubquiver H) : (incl H).obj u = u.val := rfl
 
 /-- `ComplSubquiver.incl` acts definitionally as the identity on arrows. -/
 @[simp, grind =] theorem incl_map (H : Set V) {u v : ComplSubquiver H} (e : u ⟶ v) :
@@ -124,8 +129,8 @@ lemma incl_def (H : Set V) : incl H = ⟨Subtype.val, fun e ↦ e⟩ := rfl
 /-- Canonical embedding of the outgoing star of `u : ComplSubquiver H` into the ambient outgoing
 star `Star u.1`. -/
 @[expose] def starEmbedding {H : Set V} (u : ComplSubquiver H) :
-    Star u ↪ Star u.1 where
-  toFun x := ⟨x.1.1, x.2⟩
+    Star u ↪ Star u.val where
+  toFun x := ⟨x.1.val, x.2⟩
   inj' := by
     rintro ⟨⟨x₁, _⟩, e₁⟩ ⟨⟨x₂, _⟩, e₂⟩ h
     obtain ⟨rfl, he⟩ := Sigma.mk.inj h
@@ -134,18 +139,18 @@ star `Star u.1`. -/
 
 /-- Definitional unfolding of `ComplSubquiver.starEmbedding`. -/
 lemma starEmbedding_def {H : Set V} (u : ComplSubquiver H) (x : Star u) :
-    starEmbedding u x = ⟨x.1.1, x.2⟩ := rfl
+    starEmbedding u x = ⟨x.1.val, x.2⟩ := rfl
 
 /-- Target vertex of `starEmbedding u x` is the underlying ambient vertex `x.1.1`. -/
 @[simp, grind =] theorem starEmbedding_apply_fst {H : Set V} (u : ComplSubquiver H) (x : Star u) :
-    (starEmbedding u x).1 = x.1.1 := rfl
+    (starEmbedding u x).1 = x.1.val := rfl
 
 /-- Arrow component of `starEmbedding u x` agrees definitionally with `x.2`. -/
 @[simp, grind =] theorem starEmbedding_apply_snd {H : Set V} (u : ComplSubquiver H) (x : Star u) :
     (starEmbedding u x).2 = x.2 := rfl
 
 /-- Outgoing stars in `ComplSubquiver H` inherit finiteness from the ambient quiver `V`. -/
-theorem finite_star {H : Set V} (u : ComplSubquiver H) [Finite (Star u.1)] :
+theorem finite_star {H : Set V} (u : ComplSubquiver H) [Finite (Star u.val)] :
     Finite (Star u) :=
   Finite.of_injective (starEmbedding u) (starEmbedding u).injective
 
@@ -154,32 +159,32 @@ end ComplSubquiver
 /-- Every complement subquiver `ComplSubquiver H` of a row-finite quiver `V` is row-finite. -/
 theorem IsRowFinite.complSubquiver (hrow : IsRowFinite V) (H : Set V) :
     IsRowFinite (ComplSubquiver H) := fun u ↦
-  have _ : Finite (Star u.1) := hrow u.1
+  have _ : Finite (Star u.val) := hrow u.val
   ComplSubquiver.finite_star u
 
 /-- If `V` is row-finite and `H` is saturated, a vertex `u : ComplSubquiver H` is regular in
 `ComplSubquiver H` if and only if `u.1` is regular in `V`. -/
 theorem isRegularVertex_complSubquiver_iff (hrow : IsRowFinite V) {H : Set V}
     (hH : IsSaturatedSet H) (u : ComplSubquiver H) :
-    IsRegularVertex u ↔ IsRegularVertex u.1 := by
-  have _ : Finite (Star u.1) := hrow u.1
+    IsRegularVertex u ↔ IsRegularVertex u.val := by
+  have _ : Finite (Star u.val) := hrow u.val
   have _ : Finite (Star u) := (hrow.complSubquiver H) u
   rw [isRegularVertex_iff_nonempty_star, isRegularVertex_iff_nonempty_star]
-  refine ⟨fun ⟨⟨x⟩, _⟩ ↦ ⟨⟨ComplSubquiver.starEmbedding u x⟩, hrow u.1⟩,
+  refine ⟨fun ⟨⟨x⟩, _⟩ ↦ ⟨⟨ComplSubquiver.starEmbedding u x⟩, hrow u.val⟩,
     fun ⟨⟨s₀⟩, _⟩ ↦ ⟨?_, (hrow.complSubquiver H) u⟩⟩
   by_contra hemp
   rw [not_nonempty_iff] at hemp
-  have hall : ∀ s : Star u.1, s.1 ∈ H := fun s ↦ by
+  have hall : ∀ s : Star u.val, s.1 ∈ H := fun s ↦ by
     by_contra hs
     exact isEmptyElim (⟨⟨s.1, hs⟩, s.2⟩ : Star u)
-  exact u.2 (hH ⟨⟨s₀⟩, hrow u.1⟩ hall)
+  exact u.property (hH ⟨⟨s₀⟩, hrow u.val⟩ hall)
 
 /-- If `V` is row-finite and `H` is saturated, a vertex `u : ComplSubquiver H` is a sink in
 `ComplSubquiver H` if and only if `u.1` is a sink in `V`. -/
 theorem isSink_complSubquiver_iff (hrow : IsRowFinite V) {H : Set V}
     (hH : IsSaturatedSet H) (u : ComplSubquiver H) :
-    TauCeti.Quiver.IsSink u ↔ TauCeti.Quiver.IsSink u.1 := by
-  have _ : Finite (Star u.1) := hrow u.1
+    TauCeti.Quiver.IsSink u ↔ TauCeti.Quiver.IsSink u.val := by
+  have _ : Finite (Star u.val) := hrow u.val
   have _ : Finite (Star u) := (hrow.complSubquiver H) u
   rw [← not_iff_not, ← isRegularVertex_iff_not_isSink, ← isRegularVertex_iff_not_isSink]
   exact isRegularVertex_complSubquiver_iff hrow hH u
@@ -187,13 +192,13 @@ theorem isSink_complSubquiver_iff (hrow : IsRowFinite V) {H : Set V}
 /-- Bundled specialization of `isRegularVertex_complSubquiver_iff` to `HereditarySaturatedSet V`. -/
 theorem HereditarySaturatedSet.isRegularVertex_complSubquiver_iff (hrow : IsRowFinite V)
     (H : HereditarySaturatedSet V) (u : ComplSubquiver (H : Set V)) :
-    IsRegularVertex u ↔ IsRegularVertex u.1 :=
+    IsRegularVertex u ↔ IsRegularVertex u.val :=
   Quiver.isRegularVertex_complSubquiver_iff hrow H.isSaturatedSet u
 
 /-- Bundled specialization of `isSink_complSubquiver_iff` to `HereditarySaturatedSet V`. -/
 theorem HereditarySaturatedSet.isSink_complSubquiver_iff (hrow : IsRowFinite V)
     (H : HereditarySaturatedSet V) (u : ComplSubquiver (H : Set V)) :
-    TauCeti.Quiver.IsSink u ↔ TauCeti.Quiver.IsSink u.1 :=
+    TauCeti.Quiver.IsSink u ↔ TauCeti.Quiver.IsSink u.val :=
   Quiver.isSink_complSubquiver_iff hrow H.isSaturatedSet u
 
 end ComplSubquiverQuiver
@@ -638,10 +643,10 @@ private theorem isUnitalCuntzKriegerFamily_quotient (hrow : IsRowFinite V) {H : 
       cases eq_of_heq he
       rfl
     rw [hzero, map_zero]
-  · have hu_reg : IsRegularVertex u.1 := (isRegularVertex_complSubquiver_iff hrow hH.2 u).mp hu
-    have _ : Finite (Star u.1) := hrow u.1
+  · have hu_reg : IsRegularVertex u.val := (isRegularVertex_complSubquiver_iff hrow hH.2 u).mp hu
+    have _ : Finite (Star u.val) := hrow u.val
     have _ : Finite (Star u) := (hrow.complSubquiver H) u
-    let _ := Fintype.ofFinite (Star u.1)
+    let _ := Fintype.ofFinite (Star u.val)
     let _ := Fintype.ofFinite (Star u)
     rw [finsum_eq_sum_of_fintype, quotVertex, ComplSubquiver.incl_obj, vertex_eq_sum_star k hu_reg,
       map_sum]
@@ -649,7 +654,7 @@ private theorem isUnitalCuntzKriegerFamily_quotient (hrow : IsRowFinite V) {H : 
     symm
     exact Fintype.sum_of_injective emb emb.injective
       (fun y : Star u ↦ quotGhostArrow k H y.2 * quotArrow k H y.2)
-      (fun x : Star u.1 ↦ q (ghostArrow k x.2 * arrow k x.2))
+      (fun x : Star u.val ↦ q (ghostArrow k x.2 * arrow k x.2))
       (fun x hx ↦ by
         rcases x with ⟨w, f⟩
         have hwH : w ∈ H := by
@@ -837,7 +842,7 @@ class. -/
 @[simp, grind =] theorem quotientHereditaryAlgEquiv_symm_vertex (hrow : IsRowFinite V)
     {H : Set V} (hH : IsHereditarySaturated H) (u : ComplSubquiver H) :
     (quotientHereditaryAlgEquiv k hrow hH).symm (vertex k u) =
-      hereditaryQuotientMk k H (vertex k u.1) := by
+      hereditaryQuotientMk k H (vertex k u.val) := by
   change fromComplAlgHom k hrow hH (vertex k u) = _
   rw [fromComplAlgHom, liftAlgHom_vertex, quotVertex, ComplSubquiver.incl_obj]
 

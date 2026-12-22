@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.Fourier.BecknerHardy.BecknerHypercontractivity
+public import PaperLib.Analysis.Fourier.HausdorffYoungLp
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.MeasureTheory.Integral.Prod
@@ -8,7 +9,8 @@ import Mathlib.MeasureTheory.Measure.OpenPos
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.HausdorffYoung
-import TauCeti.MeasureTheory.Function.EssSup
+import TauCeti.MeasureTheory.Function.EssSup.Basic
+import TauCeti.MeasureTheory.Function.EssSup.Iic
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
@@ -37,6 +39,11 @@ with `becknerConst p < 1` for `1 < p < 2`.
   `MeasureTheory.norm_fourierTransformLp_eq_beckner`,
   `MeasureTheory.eLpNorm_fourier_chirped_gaussian_lt_beckner`: exact saturation by real Gaussians
   and strict sub-extremality of chirped complex Gaussians.
+
+## References
+
+* Nicola Garofalo, *Dispersive equations with invariant measures*, arXiv:2509.23466 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,6 +136,7 @@ private lemma fourier_hermite_span_le_beckner {p : ℝ≥0∞} (hp1 : 1 < p) (hp
         ENNReal.ofReal (becknerConst p) * eLpNorm g p volume := by
   intro g
   have hp_top : p ≠ ⊤ := (hp2.trans_lt ENNReal.ofNat_lt_top).ne
+  have hp0 : p ≠ 0 := (zero_lt_one.trans hp1).ne'
   have hp_real1 : 1 < p.toReal := one_lt_toReal_of_Ioo hp1 hp_top
   have hp_real2 : p.toReal ≤ 2 := by simpa using ENNReal.toReal_mono ENNReal.ofNat_ne_top hp2
   have hpq := holderConjugate_toReal_conjExponent hp1 hp_top
@@ -145,7 +153,7 @@ private lemma fourier_hermite_span_le_beckner {p : ℝ≥0∞} (hp1 : 1 < p) (hp
       (c k * (((Real.sqrt (k.factorial : ℝ))⁻¹ : ℝ) : ℂ))).congr (ae_of_all _ fun u ↦ by
         dsimp only [gk]; rw [normHermite_eq_eval_hermiteℝ, div_eq_mul_inv]; push_cast; ring)
   have hgk_memLp : ∀ k, MemLp (gk k) p volume := fun k ↦
-    ((memLp_poly_mul_gaussian (TauCeti.hermiteℝ k) α p).const_mul
+    ((memLp_poly_mul_gaussian (TauCeti.hermiteℝ k) α p hp0).const_mul
       (c k * (((Real.sqrt (k.factorial : ℝ))⁻¹ : ℝ) : ℂ))).ae_eq (ae_of_all _ fun u ↦ by
         dsimp only [gk]; rw [normHermite_eq_eval_hermiteℝ, div_eq_mul_inv]; push_cast; ring)
   have hg_sum : g = fun u ↦ ∑ k ∈ Finset.range D, gk k u := by
@@ -261,7 +269,7 @@ private lemma norm_fourierTransformLp_real_le_beckner {p : ℝ≥0∞} [hp : Fac
     have hη_le : ∀ u : ℝ, ‖η u‖ ≤ ‖φ u‖ := fun u ↦ by
       by_cases hu : u ∈ Icc (-(R : ℝ)) (R : ℝ) <;> simp [η, hu]
     have hηp : MemLp η p volume :=
-      (φ.memLp p volume).mono hη_meas.aestronglyMeasurable (ae_of_all _ hη_le)
+      (φ.memLp p hp_pos_e volume).mono hη_meas.aestronglyMeasurable (ae_of_all _ hη_le)
     refine ⟨hηp, ?_⟩
     let FR : ℝ → ℂ := fun x ↦ η (α⁻¹ * x) * cexp (((x ^ 2 / (2 * p.toReal) : ℝ) : ℂ))
     have hFR_meas : Measurable FR :=
@@ -386,7 +394,7 @@ private lemma norm_fourierTransformLp_real_le_beckner {p : ℝ≥0∞} [hp : Fac
       atTop (𝓝 0) := by
     have hint_φp : Integrable (fun u : ℝ ↦ ‖φ u‖ ^ p.toReal) volume :=
       (integrable_norm_rpow_iff φ.continuous.aestronglyMeasurable hp_pos_e hp_top).mpr
-        (φ.memLp p volume)
+        (φ.memLp p hp_pos_e volume)
     have hdct : Tendsto (fun R : ℕ ↦ ∫ u : ℝ, ‖η R u - φ u‖ ^ p.toReal) atTop (𝓝 0) := by
       have hmeas_R : ∀ R : ℕ, AEStronglyMeasurable
           (fun u : ℝ ↦ ‖η R u - φ u‖ ^ p.toReal) volume := fun R ↦
@@ -418,7 +426,7 @@ private lemma norm_fourierTransformLp_real_le_beckner {p : ℝ≥0∞} [hp : Fac
     have hae : (((hηp R).toLp (η R) - φ.toLp p volume : Lp ℂ p volume) : ℝ → ℂ) =ᵐ[volume]
         fun u ↦ η R u - φ u := by
       filter_upwards [Lp.coeFn_sub ((hηp R).toLp (η R)) (φ.toLp p volume),
-        (hηp R).coeFn_toLp, SchwartzMap.coeFn_toLp φ p volume] with u hsub h1 h2
+        (hηp R).coeFn_toLp, SchwartzMap.coeFn_toLp φ hp_pos_e volume] with u hsub h1 h2
       rw [hsub, Pi.sub_apply, h1, h2]
     have hm_sub : AEStronglyMeasurable (fun u ↦ η R u - φ u) volume :=
       ((φ.continuous.measurable.indicator measurableSet_Icc).sub
@@ -439,7 +447,8 @@ private lemma eLpNorm_fourier_real_le_beckner {f : ℝ → ℂ} (hf : Integrable
   have : Fact (1 ≤ p) := ⟨hp1⟩
   rcases eq_or_ne (eLpNorm f p volume) ⊤ with htop | hfin
   · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr (becknerConst_pos p)).ne']; exact le_top
-  have hfp : MemLp f p volume := memLp_iff.mpr (lt_top_iff_ne_top.mpr hfin)
+  have hfp : MemLp f p volume :=
+    (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp1)).mpr (lt_top_iff_ne_top.mpr hfin)
   have hnorm : ‖fourierTransformLp ℝ p hp2 (hfp.toLp f)‖ ≤ becknerConst p * ‖hfp.toLp f‖ :=
     (ContinuousLinearMap.le_opNorm _ (hfp.toLp f)).trans
       (mul_le_mul_of_nonneg_right (norm_fourierTransformLp_real_le_beckner hp2) (norm_nonneg _))
@@ -518,7 +527,7 @@ private lemma eLpNorm_fourier_euclidean_le_beckner :
         have h1 : Measurable
             (fun p : (ℝ × EuclideanSpace ℝ (Fin m)) × EuclideanSpace ℝ (Fin m) ↦
               (𝐞 (-⟪p.2, p.1.2⟫_ℝ) : ℂ)) :=
-          (continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+          (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
             ((continuous_snd.inner (continuous_snd.comp continuous_fst)).neg))).measurable
         have h2 : Measurable
             (fun p : (ℝ × EuclideanSpace ℝ (Fin m)) × EuclideanSpace ℝ (Fin m) ↦
@@ -532,7 +541,7 @@ private lemma eLpNorm_fourier_euclidean_le_beckner :
       intro η
       have hprod_η : Integrable (fun tu : ℝ × EuclideanSpace ℝ (Fin m) ↦
           (𝐞 (-⟪tu.2, η⟫_ℝ) : ℂ) * g tu) (volume.prod volume) :=
-        hg_int.mono (((continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+        hg_int.mono (((continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
           ((continuous_snd.inner continuous_const).neg))).measurable.mul
           hg_meas).aestronglyMeasurable)
           (ae_of_all _ fun _ ↦ by rw [norm_mul, Circle.norm_coe, one_mul])
@@ -543,7 +552,7 @@ private lemma eLpNorm_fourier_euclidean_le_beckner :
       rw [Real.fourier_eq, ← he_mp.integral_comp he_emb]
       have hprod_τη : Integrable (fun tu : ℝ × EuclideanSpace ℝ (Fin m) ↦
           (𝐞 (-⟪e tu, e (τ, η)⟫_ℝ) : ℂ) * g tu) (volume.prod volume) :=
-        hg_int.mono (((continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+        hg_int.mono (((continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
           ((e.continuous.inner continuous_const).neg))).measurable.mul
           hg_meas).aestronglyMeasurable)
           (ae_of_all _ fun _ ↦ by rw [norm_mul, Circle.norm_coe, one_mul])
@@ -699,6 +708,9 @@ theorem Integrable.eLpNorm_fourier_le_beckner {f : E → ℂ} (hf : Integrable f
 theorem norm_fourierTransformLp_le_beckner {p : ℝ≥0∞} [hp : Fact (1 ≤ p)] (hp2 : p ≤ 2) :
     ‖fourierTransformLp E p hp2‖ ≤ becknerConst p ^ Module.finrank ℝ E := by
   have hp_ne_top : p ≠ ⊤ := (hp2.trans_lt ENNReal.ofNat_lt_top).ne
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp.out).ne'
+  have hq0 : p.conjExponent ≠ 0 :=
+    (zero_lt_one.trans_le (inferInstance : Fact (1 ≤ p.conjExponent)).out).ne'
   have hdense : DenseRange (SchwartzMap.toLpCLM ℂ (E := E) ℂ p volume).toLinearMap :=
     SchwartzMap.denseRange_toLpCLM hp_ne_top
   refine ContinuousLinearMap.opNorm_le_bound _ (pow_nonneg (becknerConst_pos p).le _) fun u ↦ ?_
@@ -709,13 +721,13 @@ theorem norm_fourierTransformLp_le_beckner {p : ℝ≥0∞} [hp : Fact (1 ≤ p)
   rw [fourierTransformLp_toLp_schwartz hp2 φ, Lp.norm_def, Lp.norm_def]
   have h1 : eLpNorm ((𝓕 φ).toLp p.conjExponent volume : E → ℂ) p.conjExponent volume =
       eLpNorm (𝓕 (φ : E → ℂ)) p.conjExponent volume :=
-    (eLpNorm_congr_ae (SchwartzMap.coeFn_toLp (𝓕 φ) p.conjExponent volume)).trans
+    (eLpNorm_congr_ae (SchwartzMap.coeFn_toLp (𝓕 φ) hq0 volume)).trans
       (eLpNorm_congr_ae (ae_of_all _ fun ξ ↦ congrFun (SchwartzMap.fourier_coe φ) ξ))
   have h2 : eLpNorm (φ.toLp p volume : E → ℂ) p volume = eLpNorm (φ : E → ℂ) p volume :=
-    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp φ p volume)
+    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp φ hp0 volume)
   rw [h1, h2, ← ENNReal.toReal_ofReal (pow_nonneg (becknerConst_pos p).le _), ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono
-    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (φ.memLp p volume).eLpNorm_ne_top)
+    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (φ.memLp p hp0 volume).eLpNorm_ne_top)
     (φ.integrable.eLpNorm_fourier_le_beckner hp.out hp2)
 
 /-- **Beckner's sharp multidimensional Hausdorff–Young `eLpNorm` bound on `L^p(E)`**:
@@ -753,7 +765,7 @@ private lemma eLpNorm_cexp_neg_real_mul_sq_norm {c : ℝ} (hc : 0 < c)
     (by fun_prop : Continuous fun x : E ↦ cexp (-(c : ℂ) * (‖x‖ : ℂ) ^ 2)).aestronglyMeasurable
   have hmem : MemLp (fun x : E ↦ cexp (-(c : ℂ) * (‖x‖ : ℂ) ^ 2)) r volume := by
     let gS := SchwartzMap.gaussian (V := E) (b := (c : ℂ)) (by simpa using hc)
-    exact (gS.memLp r volume).ae_eq (ae_of_all _ fun x ↦ by
+    exact (gS.memLp r hr0 volume).ae_eq (ae_of_all _ fun x ↦ by
       rw [SchwartzMap.gaussian_apply])
   rw [← ofReal_lpNorm hmem, lpNorm_eq_integral_norm_rpow_toReal hr0 hr_top hm]; congr 1
   have hpt : ∀ x : E, ‖cexp (-(c : ℂ) * (‖x‖ : ℂ) ^ 2)‖ ^ r.toReal =
@@ -929,16 +941,17 @@ theorem norm_fourierTransformLp_eq_beckner {p : ℝ≥0∞} [hp : Fact (1 ≤ p)
   have hbase_pos : 0 < Real.pi / (p.toReal * 1) := by
     have := ENNReal.toReal_pos hp0 hp_top; positivity
   have hφ_pos : 0 < ‖φ.toLp p volume‖ := by
-    rw [Lp.norm_def, eLpNorm_congr_ae (SchwartzMap.coeFn_toLp φ p volume), hφ_eq,
+    rw [Lp.norm_def, eLpNorm_congr_ae (SchwartzMap.coeFn_toLp φ hp0 volume), hφ_eq,
       eLpNorm_cexp_neg_real_mul_sq_norm zero_lt_one hp0 hp_top,
       ENNReal.toReal_ofReal (Real.rpow_nonneg hbase_pos.le _)]
     exact Real.rpow_pos_of_pos hbase_pos _
   have hsat : ‖fourierTransformLp E p hp2 (φ.toLp p volume)‖ =
       becknerConst p ^ Module.finrank ℝ E * ‖φ.toLp p volume‖ := by
-    have htoLp : φ.toLp p volume = (φ.memLp p volume).toLp (φ : E → ℂ) := rfl
+    have htoLp : φ.toLp p volume = (φ.memLp p hp0 volume).toLp (φ : E → ℂ) :=
+      SchwartzMap.toLp_of_ne_zero φ hp0
     rw [Lp.norm_def, Lp.norm_def, htoLp,
-      eLpNorm_congr_ae (fourierTransformLp_eq_fourier_ae hp2 φ.integrable (φ.memLp p volume)),
-      eLpNorm_congr_ae (φ.memLp p volume).coeFn_toLp, hφ_eq,
+      eLpNorm_congr_ae (fourierTransformLp_eq_fourier_ae hp2 φ.integrable (φ.memLp p hp0 volume)),
+      eLpNorm_congr_ae (φ.memLp p hp0 volume).coeFn_toLp, hφ_eq,
       eLpNorm_fourier_gaussian_eq_beckner zero_lt_one hp.out hp2,
       ENNReal.toReal_mul, ENNReal.toReal_ofReal (pow_nonneg (becknerConst_pos p).le _)]
   have hle := ContinuousLinearMap.le_opNorm (fourierTransformLp E p hp2) (φ.toLp p volume)
@@ -1025,7 +1038,7 @@ theorem eLpNorm_fourier_chirped_gaussian_lt_beckner (hd : 0 < Module.finrank ℝ
       let gS := SchwartzMap.gaussian (V := E) (b := (c0 : ℂ)) (by simpa using hc0)
       have hdom : MemLp (fun ξ : E ↦ (((Real.pi / s) ^ ((d : ℝ) / 2) : ℝ) : ℂ) *
           cexp (-(c0 : ℂ) * (‖ξ‖ : ℂ) ^ 2)) p.conjExponent volume :=
-        ((gS.memLp p.conjExponent volume).const_mul
+        ((gS.memLp p.conjExponent hq0 volume).const_mul
           ((((Real.pi / s) ^ ((d : ℝ) / 2) : ℝ) : ℂ))).ae_eq (ae_of_all _ fun ξ ↦ by
           dsimp only [gS]; rw [SchwartzMap.gaussian_apply])
       refine hdom.mono hFgab_meas (ae_of_all _ fun ξ ↦ ?_)

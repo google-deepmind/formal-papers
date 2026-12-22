@@ -62,6 +62,11 @@ $(u + 1) e^{-\gamma} - \sigma(u) \to 0$, following:
 - `SmoothNumbers.exists_buchstabOmega_sub_exp_neg_eulerMascheroni_le`,
   `SmoothNumbers.tendsto_buchstabOmega`, `SmoothNumbers.tendsto_mertensDiscrepancy`:
   exponential convergence rate, Buchstab's limit theorem, and Mertens discrepancy convergence
+
+## References
+
+* David Broadhurst, Stephan Ohlmeyer, *Dickman multiple polylogarithms and the Lindemann-Furry
+  letters*, arXiv:2305.00563 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

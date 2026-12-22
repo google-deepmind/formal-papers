@@ -17,6 +17,7 @@ import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Finite
 import TauCeti.InformationTheory.KullbackLeibler.Variational
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Mixture.Basic
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Product
 
 /-!
@@ -34,8 +35,9 @@ relative entropy, mutual information, and squared Wasserstein-2 distance:
    \le P$, together with disintegration equivalences over joint probability laws and couplings on
    standard Borel spaces.
 2. **Monotonicity and joint convexity**: non-increasing monotonicity in $(D, P)$, convexity of
-   $\nu \mapsto W_2^2(\mu, \nu)$ in the target probability measure, convexity of mutual information
-   under fixed source marginal, and joint convexity of $(D, P) \mapsto R(D, P)$.
+   mutual information under fixed source marginal, and joint convexity of $(D, P) \mapsto R(D, P)$
+   (including under squared quadratic Wasserstein perception via
+   `TauCeti.wassersteinEDist_smul_add_smul_rpow_le`).
 3. **Infinite-product and Hilbert-space tensorization**: exact unconditional additivity of
    `klDiv` on arbitrary infinite product measures `Measure.infinitePi`, coordinate superadditivity
    and product equality of mutual information when source coordinates are mutually independent, and
@@ -56,10 +58,9 @@ relative entropy, mutual information, and squared Wasserstein-2 distance:
   `PaperLib.InformationTheory.rdpf_mono_right`, `PaperLib.InformationTheory.rdpf_mono`,
   `PaperLib.InformationTheory.rdpf_eq_iInf_joint`,
   `PaperLib.InformationTheory.rdpf_eq_iInf_coupling`: monotonicity and coupling characterizations.
-* `PaperLib.InformationTheory.wassersteinEDist_sq_convex_right`,
-  `PaperLib.InformationTheory.mutualInfo_smul_add_smul_le`,
+* `PaperLib.InformationTheory.mutualInfo_smul_add_smul_le`,
   `PaperLib.InformationTheory.rdpf_convex`,
-  `PaperLib.InformationTheory.rdpf_wassersteinSq_convex`: Wasserstein target convexity and joint
+  `PaperLib.InformationTheory.rdpf_wassersteinSq_convex`: mutual information convexity and joint
   convexity of the RDPF.
 * `PaperLib.InformationTheory.klDiv_infinitePi_eq_tsum`,
   `PaperLib.InformationTheory.tsum_mutualInfoRV_le_of_iIndepFun`,
@@ -90,6 +91,8 @@ relative entropy, mutual information, and squared Wasserstein-2 distance:
   2006, ISBN `978-0-471-24195-9`, DOI `10.1002/047174882x`.
 * C. Villani, *Optimal Transport: Old and New*, Springer-Verlag, 2008,
   DOI `10.1007/978-3-540-71050-9`.
+* Giuseppe Serra, Photios A. Stavrou, Marios Kountouris, *On the Rate-Distortion-Perception
+  Function for Gaussian Processes*, arXiv:2501.06363 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -228,55 +231,6 @@ private lemma isProbabilityMeasure_smul_add_smul {γ : Type*} [MeasurableSpace �
     IsProbabilityMeasure (p • μ + q • ν) :=
   ⟨by simp [hpq]⟩
 
-/-- Convexity of squared quadratic Wasserstein distance $\nu \mapsto W_2^2(\mu, \nu)$ in the
-second probability argument on any measurable pseudo-metric space. -/
-theorem wassersteinEDist_sq_convex_right {α : Type*} [MeasurableSpace α] [PseudoEMetricSpace α]
-    (hd : Measurable fun z : α × α ↦ edist z.1 z.2)
-    (μ ν₁ ν₂ : Measure α) [IsProbabilityMeasure ν₁] [IsProbabilityMeasure ν₂]
-    {p q : ℝ≥0∞} (hpq : p + q = 1) :
-    TauCeti.wassersteinEDist 2 μ (p • ν₁ + q • ν₂) ^ (2 : ℝ) ≤
-      p * TauCeti.wassersteinEDist 2 μ ν₁ ^ (2 : ℝ) +
-        q * TauCeti.wassersteinEDist 2 μ ν₂ ^ (2 : ℝ) := by
-  have hp_ne_top : p ≠ ∞ := fun h ↦ by simp [h] at hpq
-  have hq_ne_top : q ≠ ∞ := fun h ↦ by simp [h] at hpq
-  rcases eq_or_ne p 0 with rfl | hp0
-  · have hq1 : q = 1 := by simpa using hpq
-    subst hq1; simp
-  rcases eq_or_ne q 0 with rfl | hq0
-  · have hp1 : p = 1 := by simpa using hpq
-    subst hp1; simp
-  have : IsProbabilityMeasure (p • ν₁ + q • ν₂) :=
-    isProbabilityMeasure_smul_add_smul ν₁ ν₂ hpq
-  rw [show (2 : ℝ) = (2 : ℝ≥0∞).toReal by norm_num,
-    TauCeti.wassersteinEDist_rpow_eq_transportCost hd two_ne_zero ENNReal.ofNat_ne_top,
-    TauCeti.wassersteinEDist_rpow_eq_transportCost hd two_ne_zero ENNReal.ofNat_ne_top,
-    TauCeti.wassersteinEDist_rpow_eq_transportCost hd two_ne_zero ENNReal.ofNat_ne_top]
-  simp_rw [TauCeti.transportCost_def]
-  simp_rw [ENNReal.mul_iInf_of_ne hp0 hp_ne_top, ENNReal.mul_iInf_of_ne hq0 hq_ne_top,
-    ENNReal.iInf_add, ENNReal.add_iInf]
-  refine le_iInf fun ρ₁ ↦ le_iInf fun hρ₁ ↦ le_iInf fun ρ₂ ↦ le_iInf fun hρ₂ ↦ ?_
-  have hcoup : TauCeti.IsCoupling (p • ρ₁ + q • ρ₂) μ (p • ν₁ + q • ν₂) := by
-    refine ⟨?_, ?_⟩
-    · ext s hs
-      rw [Measure.fst_apply hs, FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, FunLike.coe_smul,
-        Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul,
-        ← Measure.fst_apply hs, ← Measure.fst_apply hs,
-        hρ₁.fst_eq, hρ₂.fst_eq, ← add_mul, hpq, one_mul]
-    · ext s hs
-      rw [Measure.snd_apply hs, FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, FunLike.coe_smul,
-        Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul,
-        ← Measure.snd_apply hs, ← Measure.snd_apply hs,
-        hρ₁.snd_eq, hρ₂.snd_eq, FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, FunLike.coe_smul,
-        Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul]
-  have hle : TauCeti.transportCost (fun z : α × α ↦ edist z.1 z.2 ^ (2 : ℝ≥0∞).toReal)
-      μ (p • ν₁ + q • ν₂) ≤
-      ∫⁻ z, edist z.1 z.2 ^ (2 : ℝ≥0∞).toReal ∂(p • ρ₁ + q • ρ₂) :=
-    TauCeti.transportCost_le_lintegral hcoup _
-  rw [TauCeti.transportCost_def] at hle
-  refine hle.trans_eq ?_
-  rw [lintegral_add_measure, lintegral_smul_measure, lintegral_smul_measure, smul_eq_mul,
-    smul_eq_mul]
-
 /-- Convexity of mutual information $I(\rho)$ over joint finite measures with a common first
 marginal. -/
 theorem mutualInfo_smul_add_smul_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
@@ -385,7 +339,9 @@ theorem rdpf_wassersteinSq_convex {α : Type*} [MeasurableSpace α] [PseudoEMetr
       p * rdpf P_X Δ (fun μ ν ↦ TauCeti.wassersteinEDist 2 μ ν ^ (2 : ℝ)) D₁ P₁ +
         q * rdpf P_X Δ (fun μ ν ↦ TauCeti.wassersteinEDist 2 μ ν ^ (2 : ℝ)) D₂ P₂ :=
   rdpf_convex P_X Δ (fun μ ν ↦ TauCeti.wassersteinEDist 2 μ ν ^ (2 : ℝ))
-    (fun ν₁ ν₂ _ _ _ _ hpq' ↦ wassersteinEDist_sq_convex_right hd P_X ν₁ ν₂ hpq')
+    (fun ν₁ ν₂ _ _ _ _ hpq' ↦ by
+      simpa only [ENNReal.toReal_ofNat] using
+        TauCeti.wassersteinEDist_smul_add_smul_rpow_le (p := 2) hd hpq' P_X ν₁ ν₂)
     D₁ D₂ P₁ P₂ hpq
 
 end Convexity
@@ -400,15 +356,15 @@ variable {ι : Type*} {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
 
 private noncomputable def finsetProjMeas (X : ι → Type*)
     (t : Finset ι) : (Π i : ι, X i) → (Π i : t, X i) :=
-  fun x i ↦ x i.1
+  fun x i ↦ x i.val
 
 private lemma measurable_finsetProjMeas (t : Finset ι) :
     Measurable (finsetProjMeas X t) :=
-  Measurable.of_eval fun i ↦ measurable_pi_apply i.1
+  Measurable.of_eval fun i ↦ measurable_pi_apply i.val
 
 private lemma map_infinitePi_finsetProj (μ : (i : ι) → Measure (X i))
     [∀ i, IsProbabilityMeasure (μ i)] (t : Finset ι) :
-    (Measure.infinitePi μ).map (finsetProjMeas X t) = Measure.pi (fun i : t ↦ μ i.1) := by
+    (Measure.infinitePi μ).map (finsetProjMeas X t) = Measure.pi (fun i : t ↦ μ i.val) := by
   exact Measure.infinitePi_map_restrict μ
 
 private def cylinderSets (X : ι → Type*) [∀ i, MeasurableSpace (X i)] :
@@ -431,9 +387,9 @@ private lemma mem_cylinderSets_inter {S₁ S₂ : Set (Π i : ι, X i)}
   rcases h₁ with ⟨t₁, B₁, hB₁, rfl⟩
   rcases h₂ with ⟨t₂, B₂, hB₂, rfl⟩
   let r₁ : (Π i : (t₁ ∪ t₂ : Finset ι), X i) → (Π i : t₁, X i) :=
-    fun y i ↦ y ⟨i.1, Finset.mem_union_left t₂ i.2⟩
+    fun y i ↦ y ⟨i.val, Finset.mem_union_left t₂ i.property⟩
   let r₂ : (Π i : (t₁ ∪ t₂ : Finset ι), X i) → (Π i : t₂, X i) :=
-    fun y i ↦ y ⟨i.1, Finset.mem_union_right t₁ i.2⟩
+    fun y i ↦ y ⟨i.val, Finset.mem_union_right t₁ i.property⟩
   have hr₁ : Measurable r₁ := Measurable.of_eval fun i ↦ measurable_pi_apply _
   have hr₂ : Measurable r₂ := Measurable.of_eval fun i ↦ measurable_pi_apply _
   refine ⟨t₁ ∪ t₂, (r₁ ⁻¹' B₁) ∩ (r₂ ⁻¹' B₂), (hB₁.preimage hr₁).inter (hB₂.preimage hr₂), ?_⟩
@@ -615,14 +571,14 @@ private lemma exists_cylinder_simpleFunc_approx (ρ : Measure (Π i : ι, X i)) 
       exists_cylinderSets_approx ρ (s.measurableSet_fiber c) hpos
     exact ⟨t, B, hB, hle⟩
   choose tc Bc hBc_meas hBc_le using fun c (hc : c ∈ R) ↦ hpiece c hc
-  let t : Finset ι := R.attach.biUnion fun c ↦ tc c.1 c.2
-  let proj : (c : R) → (Π i : t, X i) → (Π i : tc c.1 c.2, X i) :=
-    fun c y i ↦ y ⟨i.1, Finset.mem_biUnion.mpr ⟨c, Finset.mem_attach R c, i.2⟩⟩
+  let t : Finset ι := R.attach.biUnion fun c ↦ tc c.val c.property
+  let proj : (c : R) → (Π i : t, X i) → (Π i : tc c.val c.property, X i) :=
+    fun c y i ↦ y ⟨i.val, Finset.mem_biUnion.mpr ⟨c, Finset.mem_attach R c, i.property⟩⟩
   have hproj : ∀ c : R, Measurable (proj c) :=
     fun c ↦ Measurable.of_eval fun i ↦ measurable_pi_apply _
-  let B' : (c : R) → Set (Π i : t, X i) := fun c ↦ proj c ⁻¹' (Bc c.1 c.2)
+  let B' : (c : R) → Set (Π i : t, X i) := fun c ↦ proj c ⁻¹' (Bc c.val c.property)
   have hB' : ∀ c : R, MeasurableSet (B' c) :=
-    fun c ↦ (hBc_meas c.1 c.2).preimage (hproj c)
+    fun c ↦ (hBc_meas c.val c.property).preimage (hproj c)
   let g₀ : (Π i : t, X i) → ℝ :=
     fun y ↦ ∑ c : R, (B' c).indicator (fun _ ↦ (c : ℝ)) y
   have hg₀_meas : Measurable g₀ :=
@@ -637,16 +593,18 @@ private lemma exists_cylinder_simpleFunc_approx (ρ : Measure (Π i : ι, X i)) 
       |s x - g (finsetProjMeas X t x)| ≤
         ∑ c : R, |(c : ℝ)| *
           |(s ⁻¹' {(c : ℝ)}).indicator (fun _ ↦ (1 : ℝ)) x -
-            (finsetProjMeas X (tc c.1 c.2) ⁻¹' Bc c.1 c.2).indicator (fun _ ↦ (1 : ℝ)) x| := by
+            (finsetProjMeas X (tc c.val c.property) ⁻¹' Bc c.val c.property).indicator (fun _ ↦
+                (1 : ℝ)) x| := by
     intro x
     refine (abs_sub_clamp_le (hC x)).trans ?_
     have hcomp_eq : ∀ c : R,
         (finsetProjMeas X t x ∈ B' c) ↔
-          (finsetProjMeas X (tc c.1 c.2) x ∈ Bc c.1 c.2) := fun _ ↦ Iff.rfl
+          (finsetProjMeas X (tc c.val c.property) x ∈ Bc c.val c.property) := fun _ ↦ Iff.rfl
     have hdiff : s x - g₀ (finsetProjMeas X t x) =
         ∑ c : R, (c : ℝ) *
           ((s ⁻¹' {(c : ℝ)}).indicator (fun _ ↦ (1 : ℝ)) x -
-            (finsetProjMeas X (tc c.1 c.2) ⁻¹' Bc c.1 c.2).indicator (fun _ ↦ (1 : ℝ)) x) := by
+            (finsetProjMeas X (tc c.val c.property) ⁻¹' Bc c.val c.property).indicator (fun _ ↦
+                (1 : ℝ)) x) := by
       have hsx : s x = ∑ c : R, (s ⁻¹' {(c : ℝ)}).indicator (fun _ ↦ (c : ℝ)) x := by
         rw [Finset.sum_coe_sort R fun c ↦ (s ⁻¹' {c}).indicator (fun _ ↦ c) x]
         exact congrFun hs_eq x
@@ -654,10 +612,10 @@ private lemma exists_cylinder_simpleFunc_approx (ρ : Measure (Π i : ι, X i)) 
       dsimp only [g₀]
       rw [← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun c _ ↦ ?_
-      have h2_iff : (x ∈ finsetProjMeas X (tc c.1 c.2) ⁻¹' Bc c.1 c.2) ↔
-          finsetProjMeas X (tc c.1 c.2) x ∈ Bc c.1 c.2 := Iff.rfl
+      have h2_iff : (x ∈ finsetProjMeas X (tc c.val c.property) ⁻¹' Bc c.val c.property) ↔
+          finsetProjMeas X (tc c.val c.property) x ∈ Bc c.val c.property := Iff.rfl
       by_cases h1 : x ∈ s ⁻¹' {(c : ℝ)} <;>
-        by_cases h2 : finsetProjMeas X (tc c.1 c.2) x ∈ Bc c.1 c.2
+        by_cases h2 : finsetProjMeas X (tc c.val c.property) x ∈ Bc c.val c.property
       · simp [h1, (hcomp_eq c).mpr h2, h2_iff.mpr h2]
       · simp [h1, mt (hcomp_eq c).mp h2, mt h2_iff.mp h2]
       · simp [h1, (hcomp_eq c).mpr h2, h2_iff.mpr h2]
@@ -668,11 +626,12 @@ private lemma exists_cylinder_simpleFunc_approx (ρ : Measure (Π i : ι, X i)) 
   have hint_piece : ∀ c : R,
       Integrable (fun x ↦
         |(s ⁻¹' {(c : ℝ)}).indicator (fun _ ↦ (1 : ℝ)) x -
-          (finsetProjMeas X (tc c.1 c.2) ⁻¹' Bc c.1 c.2).indicator (fun _ ↦ (1 : ℝ)) x|) ρ := by
+          (finsetProjMeas X (tc c.val c.property) ⁻¹' Bc c.val c.property).indicator (fun _ ↦
+              (1 : ℝ)) x|) ρ := by
     intro c
-    have hA : MeasurableSet (s ⁻¹' {(c : ℝ)}) := s.measurableSet_fiber c.1
-    have hB : MeasurableSet (finsetProjMeas X (tc c.1 c.2) ⁻¹' Bc c.1 c.2) :=
-      (hBc_meas c.1 c.2).preimage (measurable_finsetProjMeas (tc c.1 c.2))
+    have hA : MeasurableSet (s ⁻¹' {(c : ℝ)}) := s.measurableSet_fiber c.val
+    have hB : MeasurableSet (finsetProjMeas X (tc c.val c.property) ⁻¹' Bc c.val c.property) :=
+      (hBc_meas c.val c.property).preimage (measurable_finsetProjMeas (tc c.val c.property))
     exact (((integrable_const (1 : ℝ)).indicator hA).sub
       ((integrable_const (1 : ℝ)).indicator hB)).abs
   have hs_int : Integrable (s : (Π i : ι, X i) → ℝ) ρ :=
@@ -684,43 +643,48 @@ private lemma exists_cylinder_simpleFunc_approx (ρ : Measure (Π i : ι, X i)) 
     (hs_int.sub hg_int_ρ).abs
   have hint_rhs : Integrable (fun x ↦ ∑ c : R, |(c : ℝ)| *
       |(s ⁻¹' {(c : ℝ)}).indicator (fun _ ↦ (1 : ℝ)) x -
-        (finsetProjMeas X (tc c.1 c.2) ⁻¹' Bc c.1 c.2).indicator (fun _ ↦ (1 : ℝ)) x|) ρ :=
+        (finsetProjMeas X (tc c.val c.property) ⁻¹' Bc c.val c.property).indicator (fun _ ↦
+            (1 : ℝ)) x|) ρ :=
     integrable_finsetSum Finset.univ fun c _ ↦ (hint_piece c).const_mul _
   calc ∫ x, |s x - g (finsetProjMeas X t x)| ∂ρ
       ≤ ∫ x, ∑ c : R, |(c : ℝ)| *
           |(s ⁻¹' {(c : ℝ)}).indicator (fun _ ↦ (1 : ℝ)) x -
-            (finsetProjMeas X (tc c.1 c.2) ⁻¹' Bc c.1 c.2).indicator (fun _ ↦ (1 : ℝ)) x| ∂ρ :=
+            (finsetProjMeas X (tc c.val c.property) ⁻¹' Bc c.val c.property).indicator (fun _ ↦
+                (1 : ℝ)) x| ∂ρ :=
         integral_mono hint_lhs hint_rhs hpoint
     _ = ∑ c : R, |(c : ℝ)| * ∫ x,
           |(s ⁻¹' {(c : ℝ)}).indicator (fun _ ↦ (1 : ℝ)) x -
-            (finsetProjMeas X (tc c.1 c.2) ⁻¹' Bc c.1 c.2).indicator (fun _ ↦ (1 : ℝ)) x| ∂ρ := by
+            (finsetProjMeas X (tc c.val c.property) ⁻¹' Bc c.val c.property).indicator (fun _ ↦
+                (1 : ℝ)) x| ∂ρ := by
         rw [integral_finsetSum _ fun c _ ↦ (hint_piece c).const_mul _]
         exact Finset.sum_congr rfl fun c _ ↦ integral_const_mul _ _
     _ = ∑ c : R, |(c : ℝ)| *
           (ρ (symmDiff (s ⁻¹' {(c : ℝ)})
-            (finsetProjMeas X (tc c.1 c.2) ⁻¹' Bc c.1 c.2))).toReal := by
+            (finsetProjMeas X (tc c.val c.property) ⁻¹' Bc c.val c.property))).toReal := by
         refine Finset.sum_congr rfl fun c _ ↦ ?_
         congr 1
-        have hA : MeasurableSet (s ⁻¹' {(c : ℝ)}) := s.measurableSet_fiber c.1
-        have hB : MeasurableSet (finsetProjMeas X (tc c.1 c.2) ⁻¹' Bc c.1 c.2) :=
-          (hBc_meas c.1 c.2).preimage (measurable_finsetProjMeas (tc c.1 c.2))
+        have hA : MeasurableSet (s ⁻¹' {(c : ℝ)}) := s.measurableSet_fiber c.val
+        have hB : MeasurableSet (finsetProjMeas X (tc c.val c.property) ⁻¹' Bc c.val c.property) :=
+          (hBc_meas c.val c.property).preimage (measurable_finsetProjMeas (tc c.val c.property))
         have hind_eq : (fun x ↦
             |(s ⁻¹' {(c : ℝ)}).indicator (fun _ ↦ (1 : ℝ)) x -
-              (finsetProjMeas X (tc c.1 c.2) ⁻¹' Bc c.1 c.2).indicator (fun _ ↦ (1 : ℝ)) x|) =
+              (finsetProjMeas X (tc c.val c.property) ⁻¹' Bc c.val c.property).indicator (fun _ ↦
+                  (1 : ℝ)) x|) =
             (symmDiff (s ⁻¹' {(c : ℝ)})
-              (finsetProjMeas X (tc c.1 c.2) ⁻¹' Bc c.1 c.2)).indicator (fun _ ↦ (1 : ℝ)) := by
+              (finsetProjMeas X (tc c.val c.property) ⁻¹' Bc c.val c.property)).indicator
+                  (fun _ ↦ (1 : ℝ)) := by
           funext x
           by_cases ha : x ∈ s ⁻¹' {(c : ℝ)} <;>
-            by_cases hb : x ∈ finsetProjMeas X (tc c.1 c.2) ⁻¹' Bc c.1 c.2 <;>
+            by_cases hb : x ∈ finsetProjMeas X (tc c.val c.property) ⁻¹' Bc c.val c.property <;>
             simp [ha, hb, symmDiff]
         rw [hind_eq, integral_indicator_const (1 : ℝ) (hA.symmDiff hB), smul_eq_mul, mul_one,
           Measure.real]
     _ ≤ ∑ c : R, |(c : ℝ)| * ((δ / (k + 1)) / (|(c : ℝ)| + 1)) := by
         refine Finset.sum_le_sum fun c _ ↦ mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
         have hto : (ρ (symmDiff (s ⁻¹' {(c : ℝ)})
-            (finsetProjMeas X (tc c.1 c.2) ⁻¹' Bc c.1 c.2))).toReal ≤
+            (finsetProjMeas X (tc c.val c.property) ⁻¹' Bc c.val c.property))).toReal ≤
             (ENNReal.ofReal ((δ / (k + 1)) / (|(c : ℝ)| + 1))).toReal :=
-          ENNReal.toReal_mono ENNReal.ofReal_ne_top (hBc_le c.1 c.2)
+          ENNReal.toReal_mono ENNReal.ofReal_ne_top (hBc_le c.val c.property)
         rwa [ENNReal.toReal_ofReal (div_nonneg (div_nonneg hδ.le hk.le) (by positivity))] at hto
     _ ≤ ∑ _c : R, (δ / (k + 1)) := by
         refine Finset.sum_le_sum fun c _ ↦ ?_
@@ -835,30 +799,30 @@ theorem klDiv_infinitePi_eq_tsum (μ ν : (i : ι) → Measure (X i))
     have hg_proj : ENNReal.ofReal (∫ x, g (finsetProjMeas X t x) ∂Measure.infinitePi μ -
         ∫ x, (exp (g (finsetProjMeas X t x)) - 1) ∂Measure.infinitePi ν) ≤
         ∑' i : ι, klDiv (μ i) (ν i) := by
-      have hg_int_μ : Integrable g (Measure.pi fun i : t ↦ μ i.1) := by
+      have hg_int_μ : Integrable g (Measure.pi fun i : t ↦ μ i.val) := by
         rw [← map_infinitePi_finsetProj μ t, integrable_map_measure hg_meas.aestronglyMeasurable
           (measurable_finsetProjMeas t).aemeasurable]
         exact hint_g
-      have hg_exp_ν : Integrable (fun y ↦ exp (g y)) (Measure.pi fun i : t ↦ ν i.1) := by
+      have hg_exp_ν : Integrable (fun y ↦ exp (g y)) (Measure.pi fun i : t ↦ ν i.val) := by
         rw [← map_infinitePi_finsetProj ν t]
         exact (integrable_map_measure
           (g := fun y ↦ exp (g y))
           (measurable_exp.comp hg_meas).aestronglyMeasurable
           (measurable_finsetProjMeas t).aemeasurable).mpr hexp_g
       have hm1 : ∫ x, g (finsetProjMeas X t x) ∂Measure.infinitePi μ =
-          ∫ y, g y ∂(Measure.pi fun i : t ↦ μ i.1) := by
+          ∫ y, g y ∂(Measure.pi fun i : t ↦ μ i.val) := by
         rw [← map_infinitePi_finsetProj μ t,
           integral_map (measurable_finsetProjMeas t).aemeasurable hg_meas.aestronglyMeasurable]
       have hm2 : ∫ x, (exp (g (finsetProjMeas X t x)) - 1) ∂Measure.infinitePi ν =
-          ∫ y, (exp (g y) - 1) ∂(Measure.pi fun i : t ↦ ν i.1) := by
+          ∫ y, (exp (g y) - 1) ∂(Measure.pi fun i : t ↦ ν i.val) := by
         rw [← map_infinitePi_finsetProj ν t]
         exact (integral_map (f := fun y ↦ exp (g y) - 1)
           (measurable_finsetProjMeas t).aemeasurable
           ((measurable_exp.comp hg_meas).sub measurable_const).aestronglyMeasurable).symm
       rw [hm1, hm2]
-      calc ENNReal.ofReal (∫ y, g y ∂(Measure.pi fun i : t ↦ μ i.1) -
-              ∫ y, (exp (g y) - 1) ∂(Measure.pi fun i : t ↦ ν i.1))
-          ≤ klDiv (Measure.pi fun i : t ↦ μ i.1) (Measure.pi fun i : t ↦ ν i.1) :=
+      calc ENNReal.ofReal (∫ y, g y ∂(Measure.pi fun i : t ↦ μ i.val) -
+              ∫ y, (exp (g y) - 1) ∂(Measure.pi fun i : t ↦ ν i.val))
+          ≤ klDiv (Measure.pi fun i : t ↦ μ i.val) (Measure.pi fun i : t ↦ ν i.val) :=
             _root_.TauCeti.ofReal_integral_sub_integral_exp_sub_one_le_klDiv hg_int_μ hg_exp_ν
         _ = ∑ i ∈ t, klDiv (μ i) (ν i) := by
             rw [klDiv_pi_eq_sum]
@@ -1025,21 +989,21 @@ theorem tsum_mutualInfoRV_le_of_iIndepFun {ι : Type*} {α β : ι → Type*}
   rw [tsum_eq_iSup_sum]
   refine iSup_le fun s ↦ ?_
   let e : Fin s.card ≃ s := s.equivFin.symm
-  have hind_s : iIndepFun (fun k : Fin s.card ↦ X (e k).1) P :=
+  have hind_s : iIndepFun (fun k : Fin s.card ↦ X (e k).val) P :=
     hind.precomp fun a b hab ↦ e.injective (Subtype.ext hab)
   have hfin := sum_mutualInfoRV_fin_le_of_iIndepFun
-    (fun k ↦ hX (e k).1) (fun k ↦ hY (e k).1) hind_s
+    (fun k ↦ hX (e k).val) (fun k ↦ hY (e k).val) hind_s
   have hsum : ∑ i ∈ s, mutualInfoRV (X i) (Y i) P =
-      ∑ k : Fin s.card, mutualInfoRV (X (e k).1) (Y (e k).1) P := by
+      ∑ k : Fin s.card, mutualInfoRV (X (e k).val) (Y (e k).val) P := by
     rw [← Finset.sum_coe_sort s fun i ↦ mutualInfoRV (X i) (Y i) P]
-    exact (e.sum_comp fun i : s ↦ mutualInfoRV (X i.1) (Y i.1) P).symm
-  have hdp : mutualInfoRV (fun ω (k : Fin s.card) ↦ X (e k).1 ω)
-      (fun ω (k : Fin s.card) ↦ Y (e k).1 ω) P ≤
+    exact (e.sum_comp fun i : s ↦ mutualInfoRV (X i.val) (Y i.val) P).symm
+  have hdp : mutualInfoRV (fun ω (k : Fin s.card) ↦ X (e k).val ω)
+      (fun ω (k : Fin s.card) ↦ Y (e k).val ω) P ≤
       mutualInfoRV (fun ω i ↦ X i ω) (fun ω i ↦ Y i ω) P :=
     mutualInfoRV_comp_le (Measurable.of_eval hX).aemeasurable
       (Measurable.of_eval hY).aemeasurable
-      (Measurable.of_eval fun k ↦ measurable_pi_apply (e k).1)
-      (Measurable.of_eval fun k ↦ measurable_pi_apply (e k).1)
+      (Measurable.of_eval fun k ↦ measurable_pi_apply (e k).val)
+      (Measurable.of_eval fun k ↦ measurable_pi_apply (e k).val)
   exact hsum.trans_le (hfin.trans hdp)
 
 private noncomputable def piProdEquiv {ι : Type*} (α β : ι → Type*)
@@ -1150,25 +1114,25 @@ theorem mutualInfoRV_eq_tsum_of_iIndepFun {ι : Type*} {α β : ι → Type*}
         Measure.infinitePi (fun i ↦ (P.map (X i)).prod (P.map (Y i))) := by
     refine Measure.eq_infinitePi (fun i ↦ (P.map (X i)).prod (P.map (Y i))) fun t E hE ↦ ?_
     rw [Measure.map_apply (piProdEquiv α β).measurable
-      (MeasurableSet.pi (Finset.countable_toSet t) fun i _ ↦ hE i)]
-    let pX : (Π i : ι, α i) → (Π i : t, α i.1) := finsetProjMeas α t
-    let pY : (Π i : ι, β i) → (Π i : t, β i.1) := finsetProjMeas β t
+      (MeasurableSet.pi (Finset.countable_toSet t) fun i hi ↦ hE i hi)]
+    let pX : (Π i : ι, α i) → (Π i : t, α i.val) := finsetProjMeas α t
+    let pY : (Π i : ι, β i) → (Π i : t, β i.val) := finsetProjMeas β t
     have hpX : Measurable pX := measurable_finsetProjMeas t
     have hpY : Measurable pY := measurable_finsetProjMeas t
-    let E' : (i : t) → Set (α i.1 × β i.1) := fun i ↦ E i.1
+    let E' : (i : t) → Set (α i.val × β i.val) := fun i ↦ E i.val
     have hpre : (piProdEquiv α β) ⁻¹' ((t : Set ι).pi E) =
-        (piProdEquiv (fun i : t ↦ α i.1) (fun i : t ↦ β i.1) ∘ Prod.map pX pY) ⁻¹'
+        (piProdEquiv (fun i : t ↦ α i.val) (fun i : t ↦ β i.val) ∘ Prod.map pX pY) ⁻¹'
           (Set.univ.pi E') := by
       ext ⟨x, y⟩
       simp only [Set.mem_preimage, Set.mem_pi, Finset.mem_coe, Set.mem_univ, forall_true_left,
         Function.comp_apply, Prod.map_apply, piProdEquiv, pX, pY, E']
-      exact ⟨fun h i ↦ h i.1 i.2, fun h i hi ↦ h ⟨i, hi⟩⟩
+      exact ⟨fun h i ↦ h i.val i.property, fun h i hi ↦ h ⟨i, hi⟩⟩
     rw [hpre, ← Measure.map_apply ((piProdEquiv _ _).measurable.comp (hpX.prodMap hpY))
-        (MeasurableSet.univ_pi fun i ↦ hE i.1),
+        (MeasurableSet.univ_pi fun i ↦ hE i.val i.property),
       ← Measure.map_map (piProdEquiv _ _).measurable (hpX.prodMap hpY),
       ← Measure.map_prod_map _ _ hpX hpY,
       map_infinitePi_finsetProj _ t, map_infinitePi_finsetProj _ t,
-      map_prod_pi_fin_piProdEquiv (fun i : t ↦ P.map (X i.1)) (fun i : t ↦ P.map (Y i.1)),
+      map_prod_pi_fin_piProdEquiv (fun i : t ↦ P.map (X i.val)) (fun i : t ↦ P.map (Y i.val)),
       Measure.pi_pi, Finset.prod_coe_sort t fun i ↦ ((P.map (X i)).prod (P.map (Y i))) (E i)]
   rw [mutualInfoRV_def, mutualInfo_def, hfst_eq, hsnd_eq]
   have hle := klDiv_map_le (P.map fun ω ↦ (fun i ↦ X i ω, fun i ↦ Y i ω))
@@ -1436,7 +1400,7 @@ theorem rdpf_bernoulliHalf_hamming_zero_zero :
     exact klDiv_diag_bernoulliHalf
   · refine le_rdpf_iff.mpr fun κ _ hD _ ↦ ?_
     have hzero : ∀ᵐ z ∂(μ ⊗ₘ κ), Function.uncurry boolHammingCost z = 0 :=
-      (lintegral_eq_zero_iff (measurable_of_countable _)).mp (le_zero_iff.mp hD)
+      (lintegral_eq_zero_iff (measurable_of_countable _)).mp (nonpos_iff_eq_zero.mp hD)
     have hid : (μ ⊗ₘ κ) = μ.map fun x : Bool ↦ (x, x) := by
       have hae : (fun z : Bool × Bool ↦ z) =ᵐ[μ ⊗ₘ κ] fun z ↦ (z.1, z.1) := by
         filter_upwards [hzero] with ⟨a, b⟩ hab

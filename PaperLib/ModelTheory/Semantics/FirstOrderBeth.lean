@@ -65,6 +65,9 @@ by `PaperLib.ModelTheory.Algebra.ValuedFieldDefinability`) together with
 - A. J. Engler and A. Prestel, *Valued Fields*, Springer, 2005, `doi:10.1007/3-540-30035-x`.
 - K. Tent and M. Ziegler, *A Course in Model Theory*, Lecture Notes in Logic, Cambridge University
   Press, 2012, `doi:10.1017/cbo9781139015417`.
+* Gessica Alecci, Ihsane Hadeg, Franziska Jahnke, Margarete Ketelsen, Isabella Negrini,
+  *Definability via the tilting correspondence*, arXiv:2605.23466 (2026) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 
@@ -194,13 +197,13 @@ private noncomputable def equivSubL₁ :
         | Sum.inr e => Empty.elim e }
   invLHom :=
     { onFunction := fun {_ _ _} f ↦
-        match f.1 with
+        match f.val with
         | Sum.inl (Sum.inl (Sum.inl g)) => Sum.inl (Sum.inl g)
         | Sum.inl (Sum.inl (Sum.inr e)) => Empty.elim e
         | Sum.inl (Sum.inr e) => Empty.elim e
         | Sum.inr c => Sum.inr c
       onRelation := fun {_ _} r ↦
-        match r.1, r.2 with
+        match r.val, r.property with
         | Sum.inl (Sum.inl (Sum.inr r₁)), _ => Sum.inl (Sum.inr r₁) }
   left_inv := by
     refine MSLanguage.LHom.ext ?_ ?_
@@ -237,13 +240,13 @@ private noncomputable def equivSubL₂ :
         | Sum.inr e => Empty.elim e }
   invLHom :=
     { onFunction := fun {_ _ _} f ↦
-        match f.1 with
+        match f.val with
         | Sum.inl (Sum.inl (Sum.inl g)) => Sum.inl (Sum.inl g)
         | Sum.inl (Sum.inl (Sum.inr e)) => Empty.elim e
         | Sum.inl (Sum.inr e) => Empty.elim e
         | Sum.inr c => Sum.inr c
       onRelation := fun {_ _} r ↦
-        match r.1, r.2 with
+        match r.val, r.property with
         | Sum.inl (Sum.inr r₂), _ => Sum.inl (Sum.inr r₂) }
   left_inv := by
     refine MSLanguage.LHom.ext ?_ ?_
@@ -280,13 +283,14 @@ private noncomputable def equivSubLInf :
         | Sum.inr e => Empty.elim e }
   invLHom :=
     { onFunction := fun {_ _ _} f ↦
-        match f.1 with
+        match f.val with
         | Sum.inl (Sum.inl (Sum.inl g)) => Sum.inl g
         | Sum.inl (Sum.inl (Sum.inr e)) => Empty.elim e
         | Sum.inl (Sum.inr e) => Empty.elim e
         | Sum.inr c => Sum.inr c
       onRelation := fun {n σ} r ↦
-        False.elim (Set.eq_empty_iff_forall_notMem.mp (subL_inf_relations_empty n σ) r.1 r.2) }
+        False.elim (Set.eq_empty_iff_forall_notMem.mp
+            (subL_inf_relations_empty n σ) r.val r.property) }
   left_inv := by
     refine MSLanguage.LHom.ext ?_ ?_
     · funext n σ s f
@@ -302,7 +306,8 @@ private noncomputable def equivSubLInf :
       · exact Empty.elim e
       · rfl
     · funext n σ r
-      exact False.elim (Set.eq_empty_iff_forall_notMem.mp (subL_inf_relations_empty n σ) r.1 r.2)
+      exact False.elim (Set.eq_empty_iff_forall_notMem.mp
+          (subL_inf_relations_empty n σ) r.val r.property)
 
 private lemma toLHom_comp_equivSubL₁ :
     subL₁.toLHom.comp equivSubL₁.toLHom = MSLanguage.LHom.equivSingleSorted.symm jValCToTwo₁ := by
@@ -902,7 +907,8 @@ theorem exists_ringFormula_of_unique_model {T : Language.valuedRing.Theory}
     · exact ⟨σ, hσ, Or.inl rfl⟩
     · exact ⟨σ, hσ, Or.inr rfl⟩
   choose f_src hf_mem hf_eq using hex_src
-  let T₀ : Finset Language.valuedRing.Sentence := S_fin.attach.image (fun x ↦ f_src x.1 x.2)
+  let T₀ : Finset Language.valuedRing.Sentence :=
+      S_fin.attach.image (fun x ↦ f_src x.val x.property)
   let σ₀ : Language.valuedRing.Sentence := conjList T₀.toList
   have hT_ent_σ₀ : ∀ (F₀ : Type 0) [Language.valuedRing.Structure F₀] [F₀ ⊨ T], F₀ ⊨ σ₀ := by
     intro F₀ _ hFT

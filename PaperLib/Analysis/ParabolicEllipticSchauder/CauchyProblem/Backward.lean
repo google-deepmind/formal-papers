@@ -16,9 +16,9 @@ closed slabs `ℝⁿ × [t₀, t₁]`:
 
 1. **Global backward terminal-value Banach space isomorphism**: involutive time reversal about
    `t₀ + t₁` transports `bijective_euclideanCauchyDataL` to `bijective_euclideanTerminalDataL`,
-   yielding `isInvertible_euclideanTerminalDataL`, `euclideanTerminalDataCLE`, unique
+   yielding `isInvertible_euclideanTerminalDataL`, `euclideanSlabTerminalDataCLE`, unique
    terminal-value solvability, and explicit time-reversal conjugation
-   `euclideanTerminalDataCLE_symm_eq_timeReverseLIE`.
+   `euclideanSlabTerminalDataCLE_symm_eq_timeReverseLIE`.
 2. **Uniform inverse bounds and coefficient stability**: uniform inverse bounds
    (`≤ C_par (‖f‖ + ‖h‖)` and operator norm `≤ 2 C_par`), explicit `4 C_par²` Lipschitz dependence
    on `(a, b, c)`, and operator-norm continuity across the open domain of uniformly elliptic Hölder
@@ -29,13 +29,13 @@ closed slabs `ℝⁿ × [t₀, t₁]`:
 * `TauCeti.ParabolicC2HolderSpace.bijective_euclideanTerminalDataL`,
   `TauCeti.ParabolicC2HolderSpace.surjective_euclideanTerminalDataL`,
   `TauCeti.ParabolicC2HolderSpace.isInvertible_euclideanTerminalDataL`,
-  `TauCeti.ParabolicC2HolderSpace.euclideanTerminalDataCLE`,
+  `TauCeti.ParabolicC2HolderSpace.euclideanSlabTerminalDataCLE`,
   `existsUnique_euclideanBackwardParabolicOperatorL_and_spatialTrace`,
-  `TauCeti.ParabolicC2HolderSpace.euclideanTerminalDataCLE_symm_eq_timeReverseLIE`.
-* `TauCeti.ParabolicC2HolderSpace.exists_norm_euclideanTerminalDataCLE_symm_le`,
-  `TauCeti.ParabolicC2HolderSpace.exists_norm_euclideanTerminalDataCLE_symm_le_of_norm_le`,
-  `TauCeti.ParabolicC2HolderSpace.exists_norm_euclideanTerminalDataCLE_symm_le_single`,
-  `TauCeti.ParabolicC2HolderSpace.exists_norm_euclideanTerminalDataCLE_symm_sub_le`,
+  `TauCeti.ParabolicC2HolderSpace.euclideanSlabTerminalDataCLE_symm_eq_timeReverseLIE`.
+* `TauCeti.ParabolicC2HolderSpace.exists_norm_euclideanSlabTerminalDataCLE_symm_le`,
+  `TauCeti.ParabolicC2HolderSpace.exists_norm_euclideanSlabTerminalDataCLE_symm_le_of_norm_le`,
+  `TauCeti.ParabolicC2HolderSpace.exists_norm_euclideanSlabTerminalDataCLE_symm_le_single`,
+  `TauCeti.ParabolicC2HolderSpace.exists_norm_euclideanSlabTerminalDataCLE_symm_sub_le`,
   `TauCeti.ParabolicC2HolderSpace.continuousOn_inverse_euclideanTerminalDataL`,
   `TauCeti.ParabolicC2HolderSpace.continuousOn_inverse_euclideanTerminalDataL_coeff`.
 -/
@@ -122,68 +122,70 @@ theorem isInvertible_euclideanTerminalDataL :
     (surjective_euclideanTerminalDataL ht hα hα1 a b c hlam ha_low) (C := 2 * C_par) fun u ↦ ?_
   rw [euclideanTerminalDataL_apply, Prod.norm_def]
   set m := max ‖euclideanBackwardParabolicOperatorL hα1.le a b c u‖
-    ‖u.spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩‖
+    ‖spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ u‖
   have hsum : ‖euclideanBackwardParabolicOperatorL hα1.le a b c u‖ +
-      ‖u.spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩‖ ≤ 2 * m := by
+      ‖spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ u‖ ≤ 2 * m := by
     linarith [le_max_left ‖euclideanBackwardParabolicOperatorL hα1.le a b c u‖
-        ‖u.spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩‖,
+        ‖spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ u‖,
       le_max_right ‖euclideanBackwardParabolicOperatorL hα1.le a b c u‖
-        ‖u.spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩‖]
+        ‖spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ u‖]
   exact (hC u).trans ((mul_le_mul_of_nonneg_left hsum hC_pos.le).trans_eq (by ring))
 
-/-- **Global Banach space isomorphism for the backward terminal-value problem.** -/
-def euclideanTerminalDataCLE :
+/-- **Global Banach space isomorphism for the backward terminal-value problem** on an arbitrary
+closed slab `ℝⁿ × [t₀, t₁]`. -/
+def euclideanSlabTerminalDataCLE :
     ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht ≃L[ℝ]
       HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ ×
         CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ :=
   let hinv := isInvertible_euclideanTerminalDataL ht hα hα1 a b c hlam ha_low
-  ContinuousLinearEquiv.equivOfInverse' (euclideanTerminalDataL hα1.le a b c)
+  ContinuousLinearEquiv.ofContinuousLinearMap (euclideanTerminalDataL hα1.le a b c)
     (euclideanTerminalDataL hα1.le a b c).inverse hinv.self_comp_inverse hinv.inverse_comp_self
 
-/-- The underlying continuous linear map of `euclideanTerminalDataCLE` is
+/-- The underlying continuous linear map of `euclideanSlabTerminalDataCLE` is
 `euclideanTerminalDataL`. -/
-theorem euclideanTerminalDataCLE_def :
-    (euclideanTerminalDataCLE ht hα hα1 a b c hlam ha_low).toContinuousLinearMap =
+theorem euclideanSlabTerminalDataCLE_def :
+    (euclideanSlabTerminalDataCLE ht hα hα1 a b c hlam ha_low).toContinuousLinearMap =
       euclideanTerminalDataL hα1.le a b c := by
-  rw [euclideanTerminalDataCLE, ContinuousLinearEquiv.toContinuousLinearMap_equivOfInverse']
+  rw [euclideanSlabTerminalDataCLE,
+    ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap]
 
-/-- Applying `euclideanTerminalDataCLE` evaluates `euclideanTerminalDataL`. -/
-@[simp, grind =] theorem euclideanTerminalDataCLE_apply
+/-- Applying `euclideanSlabTerminalDataCLE` evaluates `euclideanTerminalDataL`. -/
+@[simp, grind =] theorem euclideanSlabTerminalDataCLE_apply
     (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht) :
-    euclideanTerminalDataCLE ht hα hα1 a b c hlam ha_low u =
+    euclideanSlabTerminalDataCLE ht hα hα1 a b c hlam ha_low u =
       euclideanTerminalDataL hα1.le a b c u :=
-  DFunLike.congr_fun (euclideanTerminalDataCLE_def ht hα hα1 a b c hlam ha_low) u
+  DFunLike.congr_fun (euclideanSlabTerminalDataCLE_def ht hα hα1 a b c hlam ha_low) u
 
-/-- The underlying continuous linear map of `(euclideanTerminalDataCLE ...).symm` is
+/-- The underlying continuous linear map of `(euclideanSlabTerminalDataCLE ...).symm` is
 `(euclideanTerminalDataL ...).inverse`. -/
-theorem euclideanTerminalDataCLE_symm_toContinuousLinearMap :
-    (euclideanTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm.toContinuousLinearMap =
+theorem euclideanSlabTerminalDataCLE_symm_toContinuousLinearMap :
+    (euclideanSlabTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm.toContinuousLinearMap =
       (euclideanTerminalDataL hα1.le a b c).inverse := by
-  rw [← ContinuousLinearMap.inverse_equiv, euclideanTerminalDataCLE_def]
+  rw [← ContinuousLinearMap.inverse_equiv, euclideanSlabTerminalDataCLE_def]
 
-/-- Applying `(euclideanTerminalDataCLE ...).symm` evaluates `(euclideanTerminalDataL ...).inverse`.
--/
-@[simp, grind =] theorem euclideanTerminalDataCLE_symm_apply
+/-- Applying `(euclideanSlabTerminalDataCLE ...).symm` evaluates
+`(euclideanTerminalDataL ...).inverse`. -/
+@[simp, grind =] theorem euclideanSlabTerminalDataCLE_symm_apply
     (d : HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ ×
       CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ) :
-    (euclideanTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm d =
+    (euclideanSlabTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm d =
       (euclideanTerminalDataL hα1.le a b c).inverse d :=
   DFunLike.congr_fun
-    (euclideanTerminalDataCLE_symm_toContinuousLinearMap ht hα hα1 a b c hlam ha_low) d
+    (euclideanSlabTerminalDataCLE_symm_toContinuousLinearMap ht hα hα1 a b c hlam ha_low) d
 
 /-- Characterization of the inverse terminal-value solution operator:
-`(euclideanTerminalDataCLE ...).symm (f, h) = u` if and only if `u` solves
+`(euclideanSlabTerminalDataCLE ...).symm (f, h) = u` if and only if `u` solves
 `euclideanBackwardParabolicOperatorL hα1.le a b c u = f` with terminal spatial trace
-`u.spatialTrace t₁ = h`. -/
-theorem euclideanTerminalDataCLE_symm_eq_iff
+`spatialTraceL t₁ u = h`. -/
+theorem euclideanSlabTerminalDataCLE_symm_eq_iff
     (f : HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
     (h : CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ)
     (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht) :
-    (euclideanTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm (f, h) = u ↔
+    (euclideanSlabTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm (f, h) = u ↔
       euclideanBackwardParabolicOperatorL hα1.le a b c u = f ∧
-        u.spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩ = h := by
-  rw [(euclideanTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm_apply_eq, eq_comm,
-    euclideanTerminalDataCLE_apply, euclideanTerminalDataL_apply, Prod.mk.injEq]
+        spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ u = h := by
+  rw [(euclideanSlabTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm_apply_eq, eq_comm,
+    euclideanSlabTerminalDataCLE_apply, euclideanTerminalDataL_apply, Prod.mk.injEq]
 
 /-- **Unique global solvability of the backward terminal-value problem.** -/
 theorem existsUnique_euclideanBackwardParabolicOperatorL_and_spatialTrace
@@ -191,19 +193,19 @@ theorem existsUnique_euclideanBackwardParabolicOperatorL_and_spatialTrace
     (h : CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ) :
     ∃! u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht,
       euclideanBackwardParabolicOperatorL hα1.le a b c u = f ∧
-        u.spatialTrace ⟨t₁, right_mem_Icc.2 ht.le⟩ = h :=
-  ⟨(euclideanTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm (f, h),
-    (euclideanTerminalDataCLE_symm_eq_iff ht hα hα1 a b c hlam ha_low f h _).mp rfl,
-    fun _ hu ↦ ((euclideanTerminalDataCLE_symm_eq_iff ht hα hα1 a b c hlam ha_low f h _).mpr
+        spatialTraceL ⟨t₁, right_mem_Icc.2 ht.le⟩ u = h :=
+  ⟨(euclideanSlabTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm (f, h),
+    (euclideanSlabTerminalDataCLE_symm_eq_iff ht hα hα1 a b c hlam ha_low f h _).mp rfl,
+    fun _ hu ↦ ((euclideanSlabTerminalDataCLE_symm_eq_iff ht hα hα1 a b c hlam ha_low f h _).mpr
       hu).symm⟩
 
 end FixedSlabBackward
 
 /-- Explicit time-reversal conjugation of the backward terminal-value inverse: for any time
 reversal `R(x, s) = (x, T - s)` mapping `ℝⁿ × [a', b']` onto `ℝⁿ × [t₀, t₁]` (`ha : a' = T - t₁`,
-`hb : b' = T - t₀`), `(euclideanTerminalDataCLE ...).symm (f, h)` equals
+`hb : b' = T - t₀`), `(euclideanSlabTerminalDataCLE ...).symm (f, h)` equals
 `(timeReverseLIE T ha hb).symm ((euclideanCauchyDataCLE ... a_R b_R c_R ...).symm (-f ∘ R, h))`. -/
-theorem euclideanTerminalDataCLE_symm_eq_timeReverseLIE
+theorem euclideanSlabTerminalDataCLE_symm_eq_timeReverseLIE
     {t₀ t₁ a' b' T : ℝ} (ht : t₀ < t₁) (ha : a' = T - t₁) (hb : b' = T - t₀)
     (hα : 0 < α) (hα1 : α < 1)
     (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
@@ -222,7 +224,7 @@ theorem euclideanTerminalDataCLE_symm_eq_timeReverseLIE
       fun i ↦ HolderSpace.compLipschitzL _ hR_lip (b i)
     let cR : HolderSpace α (slab (E := EuclideanSpace ℝ ι) a' b') ℝ :=
       HolderSpace.compLipschitzL _ hR_lip c
-    (euclideanTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm (f, h) =
+    (euclideanSlabTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm (f, h) =
       (timeReverseLIE (hab := ht) T ha hb).symm
         ((euclideanCauchyDataCLE (ha ▸ hb ▸ sub_lt_sub_left ht T) hα hα1
             aR bR cR hlam (fun p ξ ↦ by simpa [aR] using ha_low (R p) ξ)).symm
@@ -238,7 +240,7 @@ theorem euclideanTerminalDataCLE_symm_eq_timeReverseLIE
     (ha ▸ hb ▸ sub_lt_sub_left ht T) hα hα1 aR bR cR hlam
     (fun p ξ ↦ by simpa [aR] using ha_low (R p) ξ)
     (-HolderSpace.compLipschitzL _ hR_lip f) h v).mp rfl
-  refine (euclideanTerminalDataCLE_symm_eq_iff ht hα hα1 a b c hlam ha_low f h u).mpr ⟨?_, ?_⟩
+  refine (euclideanSlabTerminalDataCLE_symm_eq_iff ht hα hα1 a b c hlam ha_low f h u).mpr ⟨?_, ?_⟩
   · have hrev := euclideanParabolicOperatorL_timeReverseLIE (T := T) (ha := ha)
       (hb := hb) (A := a) (B := b) (C := c) hα1.le u
     have hv_P := hv_spec.1
@@ -251,11 +253,11 @@ theorem euclideanTerminalDataCLE_symm_eq_timeReverseLIE
     have hq := congrArg (fun w : HolderSpace α (slab (E := EuclideanSpace ℝ ι) a' b') ℝ ↦
       w (R.symm q)) hinj
     simpa only [HolderSpace.compLipschitzL_apply, R.apply_symm_apply] using hq
-  · have htr := spatialTrace_timeReverseLIE_left (T := T) (ha := ha) (hb := hb) u
+  · have htr := spatialTraceL_timeReverseLIE_left (T := T) (ha := ha) (hb := hb) u
     rw [hv_rev] at htr; exact htr.symm.trans hv_spec.2
 
 /-- **Uniform inverse norm bound for the variable-coefficient backward terminal-value problem.** -/
-theorem exists_norm_euclideanTerminalDataCLE_symm_le (hα : 0 < α) (hα1 : α < 1) {lam : ℝ}
+theorem exists_norm_euclideanSlabTerminalDataCLE_symm_le (hα : 0 < α) (hα1 : α < 1) {lam : ℝ}
     (hlam : 0 < lam) (Lam : ℝ) {M_coeff T_max : ℝ} (hM : 0 ≤ M_coeff) (hT_max : 0 ≤ T_max) :
     ∃ C_par > 0, ∀ {t₀ t₁ : ℝ} (ht : t₀ < t₁), t₁ - t₀ ≤ T_max →
       ∀ (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
@@ -266,19 +268,19 @@ theorem exists_norm_euclideanTerminalDataCLE_symm_le (hα : 0 < α) (hα1 : α <
         (∀ p (ξ : EuclideanSpace ℝ ι),
           (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ ≤ Lam * ‖ξ‖ ^ 2) →
         (∀ i j, ‖a i j‖ ≤ M_coeff) → (∀ i, ‖b i‖ ≤ M_coeff) → ‖c‖ ≤ M_coeff →
-        (∀ f h, ‖(euclideanTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm (f, h)‖ ≤
+        (∀ f h, ‖(euclideanSlabTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm (f, h)‖ ≤
           C_par * (‖f‖ + ‖h‖)) ∧
-        ‖(euclideanTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm.toContinuousLinearMap‖ ≤
+        ‖(euclideanSlabTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm.toContinuousLinearMap‖ ≤
           2 * C_par := by
   obtain ⟨C_par, hC_pos, hC⟩ :=
     exists_norm_le_euclideanBackwardParabolicOperatorL (ι := ι) hα hα1 hlam Lam hM hT_max
   refine ⟨C_par, hC_pos, fun {t₀ t₁} ht hT a b c ha_low ha_high ha_n hb_n hc_n ↦
     symm_bounds_of_parabolic_le _ hC_pos.le fun u ↦ ?_⟩
-  rw [euclideanTerminalDataCLE_apply, euclideanTerminalDataL_apply]
+  rw [euclideanSlabTerminalDataCLE_apply, euclideanTerminalDataL_apply]
   exact hC ht hT a b c ha_low ha_high ha_n hb_n hc_n u
 
-/-- Convenience form of `exists_norm_euclideanTerminalDataCLE_symm_le` deriving `Lam`. -/
-theorem exists_norm_euclideanTerminalDataCLE_symm_le_of_norm_le (hα : 0 < α) (hα1 : α < 1)
+/-- Convenience form of `exists_norm_euclideanSlabTerminalDataCLE_symm_le` deriving `Lam`. -/
+theorem exists_norm_euclideanSlabTerminalDataCLE_symm_le_of_norm_le (hα : 0 < α) (hα1 : α < 1)
     {lam : ℝ} (hlam : 0 < lam) {M_coeff T_max : ℝ} (hM : 0 ≤ M_coeff) (hT_max : 0 ≤ T_max) :
     ∃ C_par > 0, ∀ {t₀ t₁ : ℝ} (ht : t₀ < t₁), t₁ - t₀ ≤ T_max →
       ∀ (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
@@ -287,18 +289,19 @@ theorem exists_norm_euclideanTerminalDataCLE_symm_le_of_norm_le (hα : 0 < α) (
         (ha_low : ∀ p (ξ : EuclideanSpace ℝ ι),
           lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ),
         (∀ i j, ‖a i j‖ ≤ M_coeff) → (∀ i, ‖b i‖ ≤ M_coeff) → ‖c‖ ≤ M_coeff →
-        (∀ f h, ‖(euclideanTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm (f, h)‖ ≤
+        (∀ f h, ‖(euclideanSlabTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm (f, h)‖ ≤
           C_par * (‖f‖ + ‖h‖)) ∧
-        ‖(euclideanTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm.toContinuousLinearMap‖ ≤
+        ‖(euclideanSlabTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm.toContinuousLinearMap‖ ≤
           2 * C_par := by
-  obtain ⟨C_par, hC_pos, hC⟩ := exists_norm_euclideanTerminalDataCLE_symm_le (ι := ι) hα hα1 hlam
-    ((Fintype.card ι : ℝ) ^ 2 * M_coeff) hM hT_max
+  obtain ⟨C_par, hC_pos, hC⟩ :=
+    exists_norm_euclideanSlabTerminalDataCLE_symm_le (ι := ι) hα hα1 hlam
+      ((Fintype.card ι : ℝ) ^ 2 * M_coeff) hM hT_max
   exact ⟨C_par, hC_pos, fun {t₀ t₁} ht hT a b c ha_low ha_n hb_n hc_n ↦
     hC ht hT a b c ha_low (quadraticForm'_le_card_sq_mul ha_n) ha_n hb_n hc_n⟩
 
-/-- Single-operator inverse norm bound for `euclideanTerminalDataCLE` requiring only `0 < lam`
+/-- Single-operator inverse norm bound for `euclideanSlabTerminalDataCLE` requiring only `0 < lam`
 and `ha_low` (computing `Lam = max 1 (∑ i, ∑ j, ‖a i j‖)` and `M_coeff` automatically). -/
-theorem exists_norm_euclideanTerminalDataCLE_symm_le_single {t₀ t₁ : ℝ} (ht : t₀ < t₁)
+theorem exists_norm_euclideanSlabTerminalDataCLE_symm_le_single {t₀ t₁ : ℝ} (ht : t₀ < t₁)
     (hα : 0 < α) (hα1 : α < 1)
     (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
     (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
@@ -307,17 +310,18 @@ theorem exists_norm_euclideanTerminalDataCLE_symm_le_single {t₀ t₁ : ℝ} (h
     (ha_low : ∀ p (ξ : EuclideanSpace ℝ ι),
       lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
     ∃ C_par > 0,
-      (∀ f h, ‖(euclideanTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm (f, h)‖ ≤
+      (∀ f h, ‖(euclideanSlabTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm (f, h)‖ ≤
         C_par * (‖f‖ + ‖h‖)) ∧
-      ‖(euclideanTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm.toContinuousLinearMap‖ ≤
+      ‖(euclideanSlabTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm.toContinuousLinearMap‖ ≤
         2 * C_par := by
   obtain ⟨M_coeff, Lam, hM1, -, ha_up, ha_n, hb_n, hc_n⟩ := coeff_bounds_of_tuple a b c
-  obtain ⟨C_par, hC_pos, hC⟩ := exists_norm_euclideanTerminalDataCLE_symm_le (ι := ι) hα hα1 hlam
-    Lam (zero_le_one.trans hM1) (sub_nonneg.2 ht.le)
+  obtain ⟨C_par, hC_pos, hC⟩ :=
+    exists_norm_euclideanSlabTerminalDataCLE_symm_le (ι := ι) hα hα1 hlam
+      Lam (zero_le_one.trans hM1) (sub_nonneg.2 ht.le)
   exact ⟨C_par, hC_pos, hC ht le_rfl a b c ha_low ha_up ha_n hb_n hc_n⟩
 
 /-- **Lipschitz dependence of the backward terminal-value inverse on Hölder coefficients.** -/
-theorem exists_norm_euclideanTerminalDataCLE_symm_sub_le (hα : 0 < α) (hα1 : α < 1) {lam : ℝ}
+theorem exists_norm_euclideanSlabTerminalDataCLE_symm_sub_le (hα : 0 < α) (hα1 : α < 1) {lam : ℝ}
     (hlam : 0 < lam) (Lam : ℝ) {M_coeff T_max : ℝ} (hM : 0 ≤ M_coeff) (hT_max : 0 ≤ T_max) :
     ∃ C_par > 0, ∀ {t₀ t₁ : ℝ} (ht : t₀ < t₁), t₁ - t₀ ≤ T_max →
       ∀ (a a' : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
@@ -333,18 +337,19 @@ theorem exists_norm_euclideanTerminalDataCLE_symm_sub_le (hα : 0 < α) (hα1 : 
           (Matrix.of fun i j ↦ a' i j p).toQuadraticForm' ξ ≤ Lam * ‖ξ‖ ^ 2) →
         (∀ i j, ‖a i j‖ ≤ M_coeff) → (∀ i, ‖b i‖ ≤ M_coeff) → ‖c‖ ≤ M_coeff →
         (∀ i j, ‖a' i j‖ ≤ M_coeff) → (∀ i, ‖b' i‖ ≤ M_coeff) → ‖c'‖ ≤ M_coeff →
-        ‖(euclideanTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm.toContinuousLinearMap -
-          (euclideanTerminalDataCLE ht hα hα1 a' b' c' hlam ha'_low).symm.toContinuousLinearMap‖ ≤
+        ‖(euclideanSlabTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm.toContinuousLinearMap -
+          (euclideanSlabTerminalDataCLE ht hα hα1 a' b' c'
+            hlam ha'_low).symm.toContinuousLinearMap‖ ≤
           4 * C_par ^ 2 *
             (∑ i, ∑ j, ‖a i j - a' i j‖ + 24 * ∑ i, ‖b i - b' i‖ + 24 * ‖c - c'‖) := by
   obtain ⟨C_par, hC_pos, hC⟩ :=
-    exists_norm_euclideanTerminalDataCLE_symm_le (ι := ι) hα hα1 hlam Lam hM hT_max
+    exists_norm_euclideanSlabTerminalDataCLE_symm_le (ι := ι) hα hα1 hlam Lam hM hT_max
   refine ⟨C_par, hC_pos, fun {t₀ t₁} ht hT a a' b b' c c' ha_low ha'_low ha_up ha'_up
       ha_n hb_n hc_n ha'_n hb'_n hc'_n ↦
     symm_sub_le_of_parabolic_opNorm _ _ hC_pos.le
       (hC ht hT a b c ha_low ha_up ha_n hb_n hc_n).2
       (hC ht hT a' b' c' ha'_low ha'_up ha'_n hb'_n hc'_n).2 ?_⟩
-  rw [euclideanTerminalDataCLE_def, euclideanTerminalDataCLE_def]
+  rw [euclideanSlabTerminalDataCLE_def, euclideanSlabTerminalDataCLE_def]
   exact norm_euclideanTerminalDataL_sub_le hα1.le
 
 /-- Continuous dependence in operator norm of `θ ↦ (euclideanTerminalDataL hα1.le (a θ) (b θ)

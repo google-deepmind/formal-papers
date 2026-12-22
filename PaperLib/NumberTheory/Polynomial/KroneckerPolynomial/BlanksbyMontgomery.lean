@@ -59,6 +59,8 @@ effective Kronecker gap theorem under standard Lean axioms.
   (1999), DOI: `10.1007/978-1-4471-3898-3`.
 - P. Borwein, *Computational Excursions in Analysis and Number Theory*, Springer (2002),
   DOI: `10.1007/978-0-387-21652-2`.
+* Philip Engel, Salim Tayou, *On the non-abelian Hodge locus I*, arXiv:2305.00943 (2023) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -372,7 +374,7 @@ private lemma vandermonde_addCases_det {d : ℕ} (z f : Fin d → ℂ) (P_C : �
           exact Fin.ext (by simpa using congrArg Fin.val h)
         · intro j hj
           simp only [Finset.mem_filter, Finset.mem_Ioi, Fin.lt_def, Fin.val_castAdd] at hj
-          refine ⟨⟨j.1, hj.2⟩, ?_, Fin.ext rfl⟩
+          refine ⟨⟨j.val, hj.2⟩, ?_, Fin.ext rfl⟩
           simp only [Finset.mem_Ioi, Fin.lt_def]
           exact hj.1
         · intro j _
@@ -386,7 +388,7 @@ private lemma vandermonde_addCases_det {d : ℕ} (z f : Fin d → ℂ) (P_C : �
           exact Fin.ext (by simpa using congrArg Fin.val h)
         · intro j hj
           simp only [Finset.mem_filter, Finset.mem_Ioi, Fin.lt_def, Fin.val_castAdd] at hj
-          refine ⟨⟨j.1 - d, by omega⟩, Finset.mem_univ _, Fin.ext (by simp; omega)⟩
+          refine ⟨⟨j.val - d, by omega⟩, Finset.mem_univ _, Fin.ext (by simp; omega)⟩
         · intro j _
           rw [Fin.addCases_right]
     simp_rw [hsplit, Finset.prod_mul_distrib]
@@ -409,7 +411,7 @@ private lemma vandermonde_addCases_det {d : ℕ} (z f : Fin d → ℂ) (P_C : �
       exact Fin.ext (by simpa using congrArg Fin.val h)
     · intro j hj
       simp only [Finset.mem_Ioi, Fin.lt_def, Fin.val_natAdd] at hj
-      refine ⟨⟨j.1 - d, by omega⟩, ?_, Fin.ext (by simp; omega)⟩
+      refine ⟨⟨j.val - d, by omega⟩, ?_, Fin.ext (by simp; omega)⟩
       simp only [Finset.mem_Ioi, Fin.lt_def]
       omega
     · intro j _
@@ -895,7 +897,7 @@ theorem exists_root_norm_ge_blanksbyMontgomery_of_not_isRootOfUnity
     rw [Multiset.length_toList, hPL_card]
   have hrlist_nodup : rlist.Nodup :=
     Multiset.coe_nodup.mp (by simpa [rlist] using hPL_nodup)
-  let y : Fin d → L := fun j ↦ rlist[j.1]'(by rw [hrlist_len]; exact j.isLt)
+  let y : Fin d → L := fun j ↦ rlist[j.val]'(by rw [hrlist_len]; exact j.isLt)
   have hy_inj : Function.Injective y := by
     intro i j hij
     exact Fin.ext (hrlist_nodup.getElem_inj_iff.mp hij)

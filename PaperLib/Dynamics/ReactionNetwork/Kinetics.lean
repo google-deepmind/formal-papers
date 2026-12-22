@@ -50,6 +50,12 @@ Reusable kinetic and dynamical foundations for chemical reaction networks
 - `Dynamics.ReactionNetwork.HasACR`, `Dynamics.ReactionNetwork.HasStableACR`,
   `Dynamics.ReactionNetwork.acrSpecies`, `Dynamics.ReactionNetwork.numACRSpecies`,
   `Dynamics.ReactionNetwork.numACRSpecies_le_numSpecies`
+
+## References
+
+* Eduardo R. Mendoza, Dylan Antonio SJ. Talabis, Editha C. Jose, Lauro L. Fontanil, *Absolute
+  Concentration Robustness in Rank-One Kinetic Systems*, arXiv:2304.03611 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,7 +92,7 @@ theorem ReactionNetwork.speciesRate_def (K : (S → ℝ) → ↥N.reactions → 
 @[simp, grind =]
 theorem ReactionNetwork.speciesRate_apply (K : (S → ℝ) → ↥N.reactions → ℝ) (x : S → ℝ)
     (s : S) :
-    N.speciesRate K x s = ∑ r : ↥N.reactions, K x r * ReactionNetwork.reactionVector r.1 s :=
+    N.speciesRate K x s = ∑ r : ↥N.reactions, K x r * ReactionNetwork.reactionVector r.val s :=
   N.stoichMap_apply (K x) s
 
 /-- The species formation rate vector always lies in the stoichiometric subspace `S_N`. -/
@@ -185,14 +191,14 @@ theorem ReactionNetwork.fderiv_speciesRate_mem_stoichSubspace [Finite S]
 /-- Restricted Jacobian linear endomorphism `Df(x)|_{S_N} : S_N →ₗ[ℝ] S_N`. -/
 noncomputable def ReactionNetwork.stoichJacobian [Fintype S]
     (K : (S → ℝ) → ↥N.reactions → ℝ) (x : S → ℝ) : Module.End ℝ N.stoichSubspace where
-  toFun v := ⟨fderiv ℝ (N.speciesRate K) x v.1, N.fderiv_speciesRate_mem_stoichSubspace K x v.1⟩
+  toFun v := ⟨fderiv ℝ (N.speciesRate K) x v.val, N.fderiv_speciesRate_mem_stoichSubspace K x v.val⟩
   map_add' u v := by ext1; simp
   map_smul' c u := by ext1; simp
 
 @[simp]
 theorem ReactionNetwork.stoichJacobian_apply_coe [Fintype S]
     (K : (S → ℝ) → ↥N.reactions → ℝ) (x : S → ℝ) (v : N.stoichSubspace) :
-    ((N.stoichJacobian K x v : N.stoichSubspace) : S → ℝ) = fderiv ℝ (N.speciesRate K) x v.1 :=
+    ((N.stoichJacobian K x v : N.stoichSubspace) : S → ℝ) = fderiv ℝ (N.speciesRate K) x v.val :=
   rfl
 
 /-- Linear stability of a steady state within its stoichiometric compatibility class: `f` is
@@ -365,16 +371,16 @@ theorem differentiableAt_speciesRate [Fintype S] (K : PowerLawKinetics N) {x : S
 /-- A PLK system has reactant-determined interactions (PL-RDK) if reactions sharing the same
 reactant complex have identical kinetic order vectors. -/
 def IsReactantDetermined (K : PowerLawKinetics N) : Prop :=
-  ∀ r₁ r₂ : ↥N.reactions, r₁.1.1 = r₂.1.1 → K.kineticOrder r₁ = K.kineticOrder r₂
+  ∀ r₁ r₂ : ↥N.reactions, r₁.val.1 = r₂.val.1 → K.kineticOrder r₁ = K.kineticOrder r₂
 
 theorem isReactantDetermined_def (K : PowerLawKinetics N) :
     K.IsReactantDetermined =
-      (∀ r₁ r₂ : ↥N.reactions, r₁.1.1 = r₂.1.1 → K.kineticOrder r₁ = K.kineticOrder r₂) := rfl
+      (∀ r₁ r₂ : ↥N.reactions, r₁.val.1 = r₂.val.1 → K.kineticOrder r₁ = K.kineticOrder r₂) := rfl
 
 @[simp, grind =]
 theorem isReactantDetermined_iff (K : PowerLawKinetics N) :
     K.IsReactantDetermined ↔
-      ∀ r₁ r₂ : ↥N.reactions, r₁.1.1 = r₂.1.1 → K.kineticOrder r₁ = K.kineticOrder r₂ := Iff.rfl
+      ∀ r₁ r₂ : ↥N.reactions, r₁.val.1 = r₂.val.1 → K.kineticOrder r₁ = K.kineticOrder r₂ := Iff.rfl
 
 /-- Two reactions form a Shinar–Feinberg pair (SF-pair) in species `X` if their kinetic order rows
 agree on every species `s ≠ X`. -/
@@ -390,7 +396,7 @@ theorem isSFPair_iff (K : PowerLawKinetics N) (X : S) (r₁ r₂ : ↥N.reaction
 
 /-- Every complex in a cycle-terminal network appears as the reactant complex of some reaction. -/
 theorem exists_reaction_of_isCycleTerminal (hct : N.IsCycleTerminal)
-    {y : S → ℕ} (hy : y ∈ N.complexes) : ∃ r : ↥N.reactions, r.1.1 = y := by
+    {y : S → ℕ} (hy : y ∈ N.complexes) : ∃ r : ↥N.reactions, r.val.1 = y := by
   have hyr : y ∈ N.reactantComplexes := by
     rwa [N.isCycleTerminal_iff_reactantComplexes_eq.mp hct]
   obtain ⟨y', hy'⟩ := N.mem_reactantComplexes_iff.mp hyr
@@ -401,14 +407,15 @@ noncomputable def kineticSubspace (K : PowerLawKinetics N)
     (hct : N.IsCycleTerminal) : Submodule ℝ (S → ℝ) :=
   Submodule.span ℝ (Set.range fun r : ↥N.reactions ↦
     K.kineticOrder
-        (Classical.choose (exists_reaction_of_isCycleTerminal hct (N.reactions_subset r.1 r.2).2)) -
+        (Classical.choose (exists_reaction_of_isCycleTerminal hct
+            (N.reactions_subset r.val r.property).2)) -
       K.kineticOrder r)
 
 theorem kineticSubspace_def (K : PowerLawKinetics N) (hct : N.IsCycleTerminal) :
     K.kineticSubspace hct =
       Submodule.span ℝ (Set.range fun r : ↥N.reactions ↦
         K.kineticOrder (Classical.choose
-            (exists_reaction_of_isCycleTerminal hct (N.reactions_subset r.1 r.2).2)) -
+            (exists_reaction_of_isCycleTerminal hct (N.reactions_subset r.val r.property).2)) -
           K.kineticOrder r) := rfl
 
 end PowerLawKinetics
@@ -428,7 +435,7 @@ variable {S : Type*} {N : ReactionNetwork S}
 def toPowerLawKinetics (K : MassActionKinetics N) : PowerLawKinetics N where
   rateConst := K.rateConst
   rateConst_pos := K.rateConst_pos
-  kineticOrder r s := (r.1.1 s : ℝ)
+  kineticOrder r s := (r.val.1 s : ℝ)
 
 @[simp]
 theorem toPowerLawKinetics_rateConst (K : MassActionKinetics N) :
@@ -436,7 +443,7 @@ theorem toPowerLawKinetics_rateConst (K : MassActionKinetics N) :
 
 @[simp]
 theorem toPowerLawKinetics_kineticOrder (K : MassActionKinetics N) (r : ↥N.reactions) (s : S) :
-    K.toPowerLawKinetics.kineticOrder r s = (r.1.1 s : ℝ) := rfl
+    K.toPowerLawKinetics.kineticOrder r s = (r.val.1 s : ℝ) := rfl
 
 /-- Every mass-action kinetics has reactant-determined kinetic orders. -/
 theorem isReactantDetermined (K : MassActionKinetics N) :
@@ -448,11 +455,11 @@ theorem isReactantDetermined (K : MassActionKinetics N) :
 /-- Exact monomial formula for mass-action kinetics on `posOrthant S`. -/
 theorem rate_eq_prod_pow [Fintype S] (K : MassActionKinetics N) (x : S → ℝ)
     (r : ↥N.reactions) :
-    K.toPowerLawKinetics.rate x r = K.rateConst r * ∏ s : S, (x s) ^ (r.1.1 s) := by
+    K.toPowerLawKinetics.rate x r = K.rateConst r * ∏ s : S, (x s) ^ (r.val.1 s) := by
   simp only [PowerLawKinetics.rate_apply, toPowerLawKinetics_rateConst,
     toPowerLawKinetics_kineticOrder]
   congr 1
-  exact Finset.prod_congr rfl fun s _ ↦ Real.rpow_natCast (x s) (r.1.1 s)
+  exact Finset.prod_congr rfl fun s _ ↦ Real.rpow_natCast (x s) (r.val.1 s)
 
 end MassActionKinetics
 

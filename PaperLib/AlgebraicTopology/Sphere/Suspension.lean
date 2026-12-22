@@ -59,8 +59,8 @@ def sphereLastFlip (n : ℕ) :
   have hf_cont : Continuous f := by
     refine Continuous.subtype_mk ((PiLp.continuous_toLp 2 _).comp ?_) _
     refine Continuous.finSnoc (continuous_pi fun i ↦ ?_) ?_
-    · exact (PiLp.continuous_apply 2 _ i.castSucc).comp continuous_subtype_val
-    · exact ((PiLp.continuous_apply 2 _ (Fin.last n)).comp continuous_subtype_val).neg
+    · exact (PiLp.continuous_apply 2 _ i.castSucc).comp continuous_subtypeVal
+    · exact ((PiLp.continuous_apply 2 _ (Fin.last n)).comp continuous_subtypeVal).neg
   have hf_inv : Function.Involutive f := fun y ↦ by
     ext i
     refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp [f]
@@ -278,8 +278,8 @@ private lemma sphereSuspLeftInv (n : ℕ) :
         · exact absurd hy1 hne1
         · refine congrArg UnreducedSuspension.mk (Prod.ext ?_ (Subtype.ext ?_))
           · refine Subtype.ext ?_
-            have h0 : 0 ≤ π * (t : ℝ) := mul_nonneg pi_pos.le t.2.1
-            have hpi : π * (t : ℝ) ≤ π := mul_le_of_le_one_right pi_pos.le t.2.2
+            have h0 : 0 ≤ π * (t : ℝ) := mul_nonneg pi_pos.le t.property.1
+            have hpi : π * (t : ℝ) ≤ π := mul_le_of_le_one_right pi_pos.le t.property.2
             simp only [sphereHeightToI, hlast, arccos_cos h0 hpi]
             exact mul_div_cancel_left₀ (t : ℝ) pi_ne_zero
           · ext i

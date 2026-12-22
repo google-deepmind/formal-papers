@@ -177,17 +177,18 @@ private noncomputable def jordanFrameRestrictCentral {z : J} (hz : IsCentralIdem
   let S : Finset (Fin r) := Finset.univ.filter fun i : Fin r ↦ F.idem i ∈ peirceOne ℝ z
   let e : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
   refine
-    { idem := fun idx ↦ ⟨F.idem (e idx).1, (Finset.mem_filter.mp (e idx).2).2⟩
+    { idem := fun idx ↦ ⟨F.idem (e idx).val, (Finset.mem_filter.mp (e idx).property).2⟩
       isPrimitive := fun idx ↦
-        isPrimitiveIdempotent_peirceOne_of_mem (F.isPrimitive (e idx).1)
-          (Finset.mem_filter.mp (e idx).2).2
+        isPrimitiveIdempotent_peirceOne_of_mem (F.isPrimitive (e idx).val)
+          (Finset.mem_filter.mp (e idx).property).2
       orthogonal := fun i j hij ↦ by
         refine PeirceOne.ext ?_
         exact F.orthogonal (fun h ↦ hij (e.injective (Subtype.ext h)))
       sum_eq_one := by
         refine PeirceOne.ext ?_
         have hval : (∑ idx : Fin S.card,
-            (⟨F.idem (e idx).1, (Finset.mem_filter.mp (e idx).2).2⟩ : PeirceOne hz.1)).val =
+            (⟨F.idem (e idx).val, (Finset.mem_filter.mp
+                (e idx).property).2⟩ : PeirceOne hz.1)).val =
             ∑ i ∈ S, F.idem i := by
           have hsum_val : ∀ (s : Finset (Fin S.card)) (f : Fin S.card → PeirceOne hz.1),
               (∑ x ∈ s, f x).val = ∑ x ∈ s, (f x).val := by
@@ -197,7 +198,7 @@ private noncomputable def jordanFrameRestrictCentral {z : J} (hz : IsCentralIdem
             | cons a s ha ih =>
               rw [Finset.sum_cons, Finset.sum_cons, PeirceOne.add_val, ih]
           rw [hsum_val]
-          exact Equiv.sum_comp e (fun x : S ↦ F.idem x.1) |>.trans (Finset.sum_coe_sort S F.idem)
+          exact Equiv.sum_comp e (fun x : S ↦ F.idem x.val) |>.trans (Finset.sum_coe_sort S F.idem)
         rw [hval, PeirceOne.one_val]
         calc ∑ i ∈ S, F.idem i
             = ∑ i ∈ S, z * F.idem i :=

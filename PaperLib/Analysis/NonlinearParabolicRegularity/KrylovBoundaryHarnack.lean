@@ -1114,20 +1114,22 @@ theorem krylov_boundary_holder_slope (hn : 0 < n) {lam Lam M₁ B₀ : ℝ}
       ⟨(Classical.choose hex, Classical.choose (Classical.choose_spec hex)),
         (Classical.choose_spec (Classical.choose_spec hex)).2.2⟩
     let seqSub : ∀ k, {p : ℝ × ℝ // Inv k p} := fun k ↦ Nat.rec ⟨(-A₀ / 2, A₀ / 2), hbase⟩ stepFn k
-    let m_s : ℕ → ℝ := fun k ↦ (seqSub k).1.1
-    let M_s : ℕ → ℝ := fun k ↦ (seqSub k).1.2
+    let m_s : ℕ → ℝ := fun k ↦ (seqSub k).val.1
+    let M_s : ℕ → ℝ := fun k ↦ (seqSub k).val.2
     have hmono_m : ∀ k, m_s k ≤ m_s (k + 1) := fun k ↦ by
       dsimp only [m_s, seqSub, stepFn]
       exact (Classical.choose_spec (Classical.choose_spec
-        (hstep_k k (seqSub k).1.1 (seqSub k).1.2 (seqSub k).2.1 (seqSub k).2.2))).1
+        (hstep_k k (seqSub k).val.1 (seqSub k).val.2 (seqSub k).property.1
+            (seqSub k).property.2))).1
     have hanti_M : ∀ k, M_s (k + 1) ≤ M_s k := fun k ↦ by
       dsimp only [M_s, seqSub, stepFn]
       exact (Classical.choose_spec (Classical.choose_spec
-        (hstep_k k (seqSub k).1.1 (seqSub k).1.2 (seqSub k).2.1 (seqSub k).2.2))).2.1
-    have hlen_s : ∀ k, M_s k - m_s k = A₀ * ρ_b ^ k := fun k ↦ (seqSub k).2.1
+        (hstep_k k (seqSub k).val.1 (seqSub k).val.2 (seqSub k).property.1
+            (seqSub k).property.2))).2.1
+    have hlen_s : ∀ k, M_s k - m_s k = A₀ * ρ_b ^ k := fun k ↦ (seqSub k).property.1
     have hbd_s : ∀ k, ∀ y ∈ ball z₀.1 (r_k k) ∩ {y | 0 ≤ y i_last},
         ∀ s ∈ Icc (z₀.2 - r_k k ^ 2) z₀.2, m_s k * y i_last ≤ u y s ∧ u y s ≤ M_s k * y i_last :=
-      fun k ↦ (seqSub k).2.2
+      fun k ↦ (seqSub k).property.2
     have hm_le_M : ∀ j k, m_s j ≤ M_s k := fun j k ↦ by
       have hm_mono : Monotone m_s := monotone_nat_of_le_succ hmono_m
       have hM_anti : Antitone M_s := antitone_nat_of_succ_le hanti_M

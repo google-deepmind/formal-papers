@@ -28,6 +28,11 @@ Fox–Luo–Pham–Zhou for arithmetic-progression-covered subsets of `ZMod p`.
 * `ZMod.exists_subset_card_le_three_card_add_ge_of_ap_cover`: three-element Cauchy–Davenport
   bound for nonempty subsets `A, B ⊆ ZMod p` of equal size `≤ c * p` when `B` is covered by an
   arithmetic progression of length `(1 + c) * #B`.
+
+## References
+
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -311,11 +316,11 @@ theorem ZMod.exists_subset_card_le_three_card_add_ge_of_ap_cover :
   · push Not at hn3
     rcases hAP with ⟨x₀, d, hd_ne, hB_prog⟩
     have hd : d ≠ 0 := hd_ne (by omega)
-    let idx : ↥B → ℕ := fun b ↦ (hB_prog b.1 b.2).choose
+    let idx : ↥B → ℕ := fun b ↦ (hB_prog b.val b.property).choose
     have hidx_le : ∀ b : ↥B, (idx b : ℝ) ≤ (1 + 1 / 100000 : ℝ) * #B :=
-      fun b ↦ (hB_prog b.1 b.2).choose_spec.1
+      fun b ↦ (hB_prog b.val b.property).choose_spec.1
     have hidx_eq : ∀ b : ↥B, (b : ZMod p) = x₀ + (idx b) • d :=
-      fun b ↦ (hB_prog b.1 b.2).choose_spec.2
+      fun b ↦ (hB_prog b.val b.property).choose_spec.2
     let I : Finset ℕ := B.attach.image idx
     have hI_ne : I.Nonempty := by
       obtain ⟨b, hb⟩ := hB
@@ -366,12 +371,12 @@ theorem ZMod.exists_subset_card_le_three_card_add_ge_of_ap_cover :
     have hB₀_card : #B₀ = #A := (card_image_of_injective B sub_left_injective).trans hAB.symm
     have h0B₀ : (0 : ZMod p) ∈ B₀ := by
       rcases mem_image.mp (min'_mem I hI_ne) with ⟨bmin, _, hmin_eq⟩
-      refine mem_image.mpr ⟨bmin.1, bmin.2, ?_⟩
+      refine mem_image.mpr ⟨bmin.val, bmin.property, ?_⟩
       rw [hidx_eq bmin, show idx bmin = imin from hmin_eq]
       dsimp [x₀']; abel
     have hxB₀ : x ∈ B₀ := by
       rcases mem_image.mp (max'_mem I hI_ne) with ⟨bmax, _, hmax_eq⟩
-      refine mem_image.mpr ⟨bmax.1, bmax.2, ?_⟩
+      refine mem_image.mpr ⟨bmax.val, bmax.property, ?_⟩
       rw [hidx_eq bmax, show idx bmax = imax from hmax_eq]
       dsimp [x, x₀', m]
       have hsum : imin + (imax - imin) = imax := Nat.add_sub_cancel' hmin_lt_max.le

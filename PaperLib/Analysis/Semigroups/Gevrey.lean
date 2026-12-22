@@ -33,6 +33,12 @@ and Hao–Liu–Yong, *J. Differential Equations* **259** (2015), 4763–4798):
   `isGevreySemigroupOfOrder_def`, `IsGevreySemigroupOfOrder.isGevreyOrbitOfOrder`,
   `IsGevreySemigroupOfOrder.contDiffOn_Ioi`, `IsGevreySemigroupOfOrder.mono`
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.ofBounded_isGevreySemigroupOfOrder`
+
+## References
+
+* Kaïs Ammari, Farhat Shel, Zhuangyi Liu, *Note on stability of an abstract coupled
+  hyperbolic-parabolic system: singular case*, arXiv:2211.15821 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 public section

@@ -4,7 +4,9 @@ public import PaperLib.Combinatorics.Caterpillar.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 
 import PaperLib.Combinatorics.SimpleGraph.Recoloring
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Components
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.MooreBound
 
 /-!
 # $k$-Sudoku Colorings, Defining Sets, and Structural Obstructions
@@ -70,6 +72,11 @@ canonical Mathlib `SimpleGraph` carriers.
   `SimpleGraph.not_isChromaticSudokuColoring_of_adj_degree_le`,
   `SimpleGraph.kSudokuNumber_top_fin_three`, `SimpleGraph.chromaticSudokuNumber_top_fin_three`,
   `SimpleGraph.not_isKSudokuColoring_pathGraph_three_leaf_witness`.
+
+## References
+
+* Manju S Nair, Aparna Lakshmanan S, S Arumugam, *The k-Sudoku Number of Graphs*,
+  arXiv:2505.04920 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,18 +93,18 @@ variable {V W α β : Type*}
 exists a global proper coloring `c : G.Coloring α` agreeing with `c₀` on `S`. -/
 def IsExtendablePartialColoring (G : SimpleGraph V) {S : Set V}
     (c₀ : (G.induce S).Coloring α) : Prop :=
-  ∃ c : G.Coloring α, ∀ x : S, c x.1 = c₀ x
+  ∃ c : G.Coloring α, ∀ x : S, c x.val = c₀ x
 
 /-- Definitional expansion of `SimpleGraph.IsExtendablePartialColoring`. -/
 lemma isExtendablePartialColoring_def (G : SimpleGraph V) {S : Set V}
     (c₀ : (G.induce S).Coloring α) :
-    G.IsExtendablePartialColoring c₀ = (∃ c : G.Coloring α, ∀ x : S, c x.1 = c₀ x) := by
+    G.IsExtendablePartialColoring c₀ = (∃ c : G.Coloring α, ∀ x : S, c x.val = c₀ x) := by
   unfold IsExtendablePartialColoring; rfl
 
 @[simp, grind =]
 theorem isExtendablePartialColoring_iff {G : SimpleGraph V} {S : Set V}
     {c₀ : (G.induce S).Coloring α} :
-    G.IsExtendablePartialColoring c₀ ↔ ∃ c : G.Coloring α, ∀ x : S, c x.1 = c₀ x := Iff.rfl
+    G.IsExtendablePartialColoring c₀ ↔ ∃ c : G.Coloring α, ∀ x : S, c x.val = c₀ x := Iff.rfl
 
 /-- Restricting any global proper coloring `c : G.Coloring α` to `G.induce S` yields an extendable
 partial coloring. -/
@@ -109,13 +116,13 @@ theorem Coloring.isExtendablePartialColoring_induce {G : SimpleGraph V}
 private lemma extends_coloringCongr_iff {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) (g : α ≃ β) {S : Set V} {T : Set W} (he : Set.BijOn e S T)
     (c : G.Coloring α) (c₀ : (G.induce S).Coloring α) :
-    (∀ x : S, c x.1 = c₀ x) ↔
-      ∀ y : T, coloringCongr e g c y.1 = coloringCongr (e.induce he) g c₀ y := by
+    (∀ x : S, c x.val = c₀ x) ↔
+      ∀ y : T, coloringCongr e g c y.val = coloringCongr (e.induce he) g c₀ y := by
   refine ⟨fun h y ↦ ?_, fun h x ↦ g.injective ?_⟩
   · exact congrArg g (h ((e.induce he).symm y))
   · have hy := h (e.induce he x)
-    have h1 : coloringCongr e g c (e x.1) = g (c x.1) := by
-      change g (c (e.symm (e x.1))) = g (c x.1)
+    have h1 : coloringCongr e g c (e x.val) = g (c x.val) := by
+      change g (c (e.symm (e x.val))) = g (c x.val)
       rw [e.symm_apply_apply]
     have h2 : coloringCongr (e.induce he) g c₀ (e.induce he x) = g (c₀ x) := by
       change g (c₀ ((e.induce he).symm (e.induce he x))) = g (c₀ x)
@@ -152,18 +159,18 @@ coloring) if there exists a unique global proper coloring `c : G.Coloring α` ag
 `S`. -/
 def IsUniqueExtensionColoring (G : SimpleGraph V) {S : Set V}
     (c₀ : (G.induce S).Coloring α) : Prop :=
-  ∃! c : G.Coloring α, ∀ x : S, c x.1 = c₀ x
+  ∃! c : G.Coloring α, ∀ x : S, c x.val = c₀ x
 
 /-- Definitional expansion of `SimpleGraph.IsUniqueExtensionColoring`. -/
 lemma isUniqueExtensionColoring_def (G : SimpleGraph V) {S : Set V}
     (c₀ : (G.induce S).Coloring α) :
-    G.IsUniqueExtensionColoring c₀ = (∃! c : G.Coloring α, ∀ x : S, c x.1 = c₀ x) := by
+    G.IsUniqueExtensionColoring c₀ = (∃! c : G.Coloring α, ∀ x : S, c x.val = c₀ x) := by
   unfold IsUniqueExtensionColoring; rfl
 
 @[simp, grind =]
 theorem isUniqueExtensionColoring_iff {G : SimpleGraph V} {S : Set V}
     {c₀ : (G.induce S).Coloring α} :
-    G.IsUniqueExtensionColoring c₀ ↔ ∃! c : G.Coloring α, ∀ x : S, c x.1 = c₀ x := Iff.rfl
+    G.IsUniqueExtensionColoring c₀ ↔ ∃! c : G.Coloring α, ∀ x : S, c x.val = c₀ x := Iff.rfl
 
 /-- Every uniquely extendable partial coloring is extendable. -/
 theorem IsUniqueExtensionColoring.isExtendablePartialColoring {G : SimpleGraph V} {S : Set V}
@@ -175,7 +182,7 @@ theorem IsUniqueExtensionColoring.isExtendablePartialColoring {G : SimpleGraph V
 /-- Any two global proper colorings extending a uniquely extendable partial coloring coincide. -/
 theorem IsUniqueExtensionColoring.eq_of_extends {G : SimpleGraph V} {S : Set V}
     {c₀ : (G.induce S).Coloring α} (h : G.IsUniqueExtensionColoring c₀)
-    {c₁ c₂ : G.Coloring α} (hc₁ : ∀ x : S, c₁ x.1 = c₀ x) (hc₂ : ∀ x : S, c₂ x.1 = c₀ x) :
+    {c₁ c₂ : G.Coloring α} (hc₁ : ∀ x : S, c₁ x.val = c₀ x) (hc₂ : ∀ x : S, c₂ x.val = c₀ x) :
     c₁ = c₂ :=
   let ⟨_, _, huniq⟩ := isUniqueExtensionColoring_iff.mp h
   (huniq c₁ hc₁).trans (huniq c₂ hc₂).symm
@@ -198,13 +205,13 @@ theorem Coloring.isUniqueExtensionColoring_univ {G : SimpleGraph V} (c : G.Color
 theorem IsUniqueExtensionColoring.mono_set {G : SimpleGraph V} {S T : Set V}
     {c₀ : (G.induce S).Coloring α} (hS : G.IsUniqueExtensionColoring c₀) (hST : S ⊆ T)
     {c₁ : (G.induce T).Coloring α} (hext : G.IsExtendablePartialColoring c₁)
-    (hres : ∀ x : S, c₁ ⟨x.1, hST x.2⟩ = c₀ x) :
+    (hres : ∀ x : S, c₁ ⟨x.val, hST x.property⟩ = c₀ x) :
     G.IsUniqueExtensionColoring c₁ := by
   obtain ⟨c, hc⟩ := isExtendablePartialColoring_iff.mp hext
   refine isUniqueExtensionColoring_iff.mpr ⟨c, hc, fun c' hc' ↦ hS.eq_of_extends (fun x ↦ ?_)
     (fun x ↦ ?_)⟩
-  · rw [hc' ⟨x.1, hST x.2⟩, hres x]
-  · rw [hc ⟨x.1, hST x.2⟩, hres x]
+  · rw [hc' ⟨x.val, hST x.property⟩, hres x]
+  · rw [hc ⟨x.val, hST x.property⟩, hres x]
 
 /-- Graph isomorphisms and color-palette equivalences preserve and reflect uniquely extendable
 partial colorings. -/
@@ -242,18 +249,18 @@ theorem isUniqueExtensionColoring_recolorOfEquiv_iff {G : SimpleGraph V} {S : Se
 extends uniquely to a global proper `Fin k`-coloring of `G`. -/
 def IsKSudokuColoring (G : SimpleGraph V) (k : ℕ) {S : Set V}
     (c₀ : (G.induce S).Coloring (Fin k)) : Prop :=
-  ∃! c : G.Coloring (Fin k), ∀ x : S, c x.1 = c₀ x
+  ∃! c : G.Coloring (Fin k), ∀ x : S, c x.val = c₀ x
 
 /-- Definitional expansion of `SimpleGraph.IsKSudokuColoring`. -/
 lemma isKSudokuColoring_def (G : SimpleGraph V) (k : ℕ) {S : Set V}
     (c₀ : (G.induce S).Coloring (Fin k)) :
-    G.IsKSudokuColoring k c₀ = (∃! c : G.Coloring (Fin k), ∀ x : S, c x.1 = c₀ x) := by
+    G.IsKSudokuColoring k c₀ = (∃! c : G.Coloring (Fin k), ∀ x : S, c x.val = c₀ x) := by
   unfold IsKSudokuColoring; rfl
 
 @[simp, grind =]
 theorem isKSudokuColoring_iff {G : SimpleGraph V} {k : ℕ} {S : Set V}
     {c₀ : (G.induce S).Coloring (Fin k)} :
-    G.IsKSudokuColoring k c₀ ↔ ∃! c : G.Coloring (Fin k), ∀ x : S, c x.1 = c₀ x := Iff.rfl
+    G.IsKSudokuColoring k c₀ ↔ ∃! c : G.Coloring (Fin k), ∀ x : S, c x.val = c₀ x := Iff.rfl
 
 /-- Equivalence between `k`-Sudoku colorings and uniquely extendable partial `Fin k`-colorings. -/
 theorem isKSudokuColoring_iff_uniqueExtension {G : SimpleGraph V} {k : ℕ} {S : Set V}
@@ -270,22 +277,22 @@ theorem IsKSudokuColoring.isExtendablePartialColoring {G : SimpleGraph V} {k : �
 /-- Any two global `Fin k`-colorings extending a `k`-Sudoku coloring coincide. -/
 theorem IsKSudokuColoring.eq_of_extends {G : SimpleGraph V} {k : ℕ} {S : Set V}
     {c₀ : (G.induce S).Coloring (Fin k)} (h : G.IsKSudokuColoring k c₀)
-    {c₁ c₂ : G.Coloring (Fin k)} (hc₁ : ∀ x : S, c₁ x.1 = c₀ x)
-    (hc₂ : ∀ x : S, c₂ x.1 = c₀ x) :
+    {c₁ c₂ : G.Coloring (Fin k)} (hc₁ : ∀ x : S, c₁ x.val = c₀ x)
+    (hc₂ : ∀ x : S, c₂ x.val = c₀ x) :
     c₁ = c₂ :=
   IsUniqueExtensionColoring.eq_of_extends (isKSudokuColoring_iff_uniqueExtension.mp h) hc₁ hc₂
 
 /-- Every `k`-Sudoku coloring admits a unique global extension `c : G.Coloring (Fin k)`. -/
 theorem IsKSudokuColoring.existsUnique_extension {G : SimpleGraph V} {k : ℕ} {S : Set V}
     {c₀ : (G.induce S).Coloring (Fin k)} (h : G.IsKSudokuColoring k c₀) :
-    ∃! c : G.Coloring (Fin k), ∀ x : S, c x.1 = c₀ x :=
+    ∃! c : G.Coloring (Fin k), ∀ x : S, c x.val = c₀ x :=
   isKSudokuColoring_iff.mp h
 
 /-- Monotonicity of `k`-Sudoku colorings under subset enlargement `S ⊆ T`. -/
 theorem IsKSudokuColoring.mono_set {G : SimpleGraph V} {k : ℕ} {S T : Set V}
     {c₀ : (G.induce S).Coloring (Fin k)} (hS : G.IsKSudokuColoring k c₀) (hST : S ⊆ T)
     {c₁ : (G.induce T).Coloring (Fin k)} (hext : G.IsExtendablePartialColoring c₁)
-    (hres : ∀ x : S, c₁ ⟨x.1, hST x.2⟩ = c₀ x) :
+    (hres : ∀ x : S, c₁ ⟨x.val, hST x.property⟩ = c₀ x) :
     G.IsKSudokuColoring k c₁ :=
   isKSudokuColoring_iff_uniqueExtension.mpr
     ((isKSudokuColoring_iff_uniqueExtension.mp hS).mono_set hST hext hres)
@@ -328,20 +335,20 @@ theorem isKSudokuColoring_recolorOfEquiv_iff {G : SimpleGraph V} {k : ℕ} {S : 
 `k = G.chromaticNumber.toNat`. -/
 def IsChromaticSudokuColoring (G : SimpleGraph V) {S : Set V}
     (c₀ : (G.induce S).Coloring (Fin G.chromaticNumber.toNat)) : Prop :=
-  ∃! c : G.Coloring (Fin G.chromaticNumber.toNat), ∀ x : S, c x.1 = c₀ x
+  ∃! c : G.Coloring (Fin G.chromaticNumber.toNat), ∀ x : S, c x.val = c₀ x
 
 /-- Definitional expansion of `SimpleGraph.IsChromaticSudokuColoring`. -/
 lemma isChromaticSudokuColoring_def (G : SimpleGraph V) {S : Set V}
     (c₀ : (G.induce S).Coloring (Fin G.chromaticNumber.toNat)) :
     G.IsChromaticSudokuColoring c₀ =
-      (∃! c : G.Coloring (Fin G.chromaticNumber.toNat), ∀ x : S, c x.1 = c₀ x) := by
+      (∃! c : G.Coloring (Fin G.chromaticNumber.toNat), ∀ x : S, c x.val = c₀ x) := by
   unfold IsChromaticSudokuColoring; rfl
 
 @[simp, grind =]
 theorem isChromaticSudokuColoring_iff {G : SimpleGraph V} {S : Set V}
     {c₀ : (G.induce S).Coloring (Fin G.chromaticNumber.toNat)} :
     G.IsChromaticSudokuColoring c₀ ↔
-      ∃! c : G.Coloring (Fin G.chromaticNumber.toNat), ∀ x : S, c x.1 = c₀ x := Iff.rfl
+      ∃! c : G.Coloring (Fin G.chromaticNumber.toNat), ∀ x : S, c x.val = c₀ x := Iff.rfl
 
 /-- Equivalence between chromatic Sudoku colorings and `k`-Sudoku colorings at
 `k = G.chromaticNumber.toNat`. -/
@@ -361,7 +368,7 @@ theorem IsChromaticSudokuColoring.eq_of_extends {G : SimpleGraph V} {S : Set V}
     {c₀ : (G.induce S).Coloring (Fin G.chromaticNumber.toNat)}
     (h : G.IsChromaticSudokuColoring c₀)
     {c₁ c₂ : G.Coloring (Fin G.chromaticNumber.toNat)}
-    (hc₁ : ∀ x : S, c₁ x.1 = c₀ x) (hc₂ : ∀ x : S, c₂ x.1 = c₀ x) :
+    (hc₁ : ∀ x : S, c₁ x.val = c₀ x) (hc₂ : ∀ x : S, c₂ x.val = c₀ x) :
     c₁ = c₂ :=
   (isChromaticSudokuColoring_iff_kSudoku.mp h).eq_of_extends hc₁ hc₂
 
@@ -529,8 +536,8 @@ theorem kSudokuNumber_eq_one_of_preconnected_of_adj [Finite V] {G : SimpleGraph 
     have hempty : S = ∅ := (Set.ncard_eq_zero (s := S)).mp (by omega)
     obtain ⟨c₁, hc₁⟩ := isExtendablePartialColoring_iff.mp hS.isExtendablePartialColoring
     let c₂ : G.Coloring (Fin 2) := G.recolorOfEquiv (Equiv.swap (c₁ u) (c₁ v)) c₁
-    have hc₂ : ∀ x : S, c₂ x.1 = c₀ x := fun x ↦ by
-      have hx : x.1 ∈ (∅ : Set V) := hempty ▸ x.2
+    have hc₂ : ∀ x : S, c₂ x.val = c₀ x := fun x ↦ by
+      have hx : x.val ∈ (∅ : Set V) := hempty ▸ x.property
       exact False.elim hx
     have hsw : c₁ v = c₁ u := by
       have heq := DFunLike.congr_fun (hS.eq_of_extends hc₂ hc₁) u
@@ -593,10 +600,10 @@ theorem kSudokuNumber_top_self [Fintype V] [Nonempty V] :
     let c₂ : (⊤ : SimpleGraph V).Coloring (Fin n) :=
       Coloring.mk (fun z ↦ c₁ (Equiv.swap x y z)) fun {a b} hab ↦
         c₁.valid ((Equiv.swap x y).injective.ne hab)
-    have hc₂ : ∀ z : S, c₂ z.1 = c₀ z := fun z ↦ by
-      have hzx : z.1 ≠ x := fun h ↦ hxS (h ▸ z.2)
-      have hzy : z.1 ≠ y := fun h ↦ hyS (h ▸ z.2)
-      change c₁ (Equiv.swap x y z.1) = c₀ z
+    have hc₂ : ∀ z : S, c₂ z.val = c₀ z := fun z ↦ by
+      have hzx : z.val ≠ x := fun h ↦ hxS (h ▸ z.property)
+      have hzy : z.val ≠ y := fun h ↦ hyS (h ▸ z.property)
+      change c₁ (Equiv.swap x y z.val) = c₀ z
       rw [Equiv.swap_apply_of_ne_of_ne hzx hzy, hc₁ z]
     have heq := DFunLike.congr_fun (hS.eq_of_extends hc₂ hc₁) x
     have hxy_col : c₁ y = c₁ x := by
@@ -635,8 +642,8 @@ theorem not_isKSudokuColoring_of_isLeaf_notMem {G : SimpleGraph V} {k : ℕ}
   obtain ⟨a, _, ha⟩ := Finset.exists_mem_notMem_of_card_lt_card hcard
   rw [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
   have hw_avoid : ∀ u, G.Adj v u → c u ≠ a := fun u hvu heq ↦ ha.2 (huniq u hvu ▸ heq.symm)
-  have hc' : ∀ x : S, c.recolorVertex v a hw_avoid x.1 = c₀ x := fun x ↦ by
-    have hxv : x.1 ≠ v := fun h : x.1 = v ↦ hvS (h ▸ x.2)
+  have hc' : ∀ x : S, c.recolorVertex v a hw_avoid x.val = c₀ x := fun x ↦ by
+    have hxv : x.val ≠ v := fun h : x.val = v ↦ hvS (h ▸ x.property)
     rw [c.recolorVertex_of_ne v a hw_avoid hxv, hc x]
   have heq := DFunLike.congr_fun (hS.eq_of_extends hc' hc) v
   rw [c.recolorVertex_self] at heq
@@ -756,10 +763,10 @@ theorem not_isKSudokuColoring_of_adj_degree_le [Fintype V] {G : SimpleGraph V}
                 Finset.mem_erase.mpr ⟨hux, (G.mem_neighborFinset y u).mpr (hwy ▸ huw.symm)⟩
               exact fun h ↦ hb.2 (h.symm ▸ Finset.mem_image_of_mem c huNy)
             · rw [ite_eq_right hwy]; exact c.valid huw
-  have hc' : ∀ z : S, c' z.1 = c₀ z := fun z ↦ by
-    have hzx : z.1 ≠ x := fun h ↦ hxS (h ▸ z.2)
-    have hzy : z.1 ≠ y := fun h ↦ hyS (h ▸ z.2)
-    change (if z.1 = x then a else if z.1 = y then b else c z.1) = c₀ z
+  have hc' : ∀ z : S, c' z.val = c₀ z := fun z ↦ by
+    have hzx : z.val ≠ x := fun h ↦ hxS (h ▸ z.property)
+    have hzy : z.val ≠ y := fun h ↦ hyS (h ▸ z.property)
+    change (if z.val = x then a else if z.val = y then b else c z.val) = c₀ z
     rw [ite_eq_right hzx, ite_eq_right hzy, hc z]
   have heq := DFunLike.congr_fun (hS.eq_of_extends hc' hc) x
   have hax : a = c x := by

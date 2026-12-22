@@ -71,6 +71,11 @@ hyperbolicity near hyperbolic singularities, and concrete two-dimensional witnes
   University Press, 2013, Theorem 2.4.9.2; M. W. Hirsch, S. Smale, and R. L. Devaney,
   *Differential Equations, Dynamical Systems, and an Introduction to Chaos*, 3rd ed., Academic
   Press, 2013.
+
+## References
+
+* Daniel Koch, Akhilesh P. Nandan, *Generalized saddle-node ghosts and their composite
+  structures in dynamical systems*, arXiv:2604.05194 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -48,6 +48,8 @@ bounds under standard Lean axioms.
   algorithms*, J. Comput. System Sci. 64(1):48--75.
 - N. Cesa-Bianchi and G. Lugosi (2006), *Prediction, Learning, and Games*, Cambridge University
   Press, Section 2.3.
+* Siddhartha Banerjee, Alankrita Bhatt, Christina Lee Yu, *The SMART approach to
+  instance-optimal online learning*, arXiv:2402.17720 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -93,14 +93,14 @@ def empty {h : ℕ} : EvenFinset h :=
   ⟨∅, Even.zero⟩
 
 @[simp, grind =]
-theorem val_empty {h : ℕ} : (empty (h := h)).1 = ∅ := rfl
+theorem val_empty {h : ℕ} : (empty (h := h)).val = ∅ := rfl
 
 /-- The two-element subset `{i, j} ⊆ Fin h` associated to a strictly increasing pair `i < j`. -/
 def pair {h : ℕ} {i j : Fin h} (hij : i < j) : EvenFinset h :=
   ⟨{i, j}, by rw [Finset.card_pair hij.ne]; exact even_two⟩
 
 @[simp, grind =]
-theorem val_pair {h : ℕ} {i j : Fin h} (hij : i < j) : (pair hij).1 = {i, j} := rfl
+theorem val_pair {h : ℕ} {i j : Fin h} (hij : i < j) : (pair hij).val = {i, j} := rfl
 
 /-- The four-element subset `{a, b, c, d} ⊆ Fin h` associated to `a < b < c < d`. -/
 def quad {h : ℕ} {a b c d : Fin h} (hab : a < b) (hbc : b < c) (hcd : c < d) : EvenFinset h :=
@@ -115,22 +115,22 @@ def quad {h : ℕ} {a b c d : Fin h} (hab : a < b) (hbc : b < c) (hcd : c < d) :
 
 @[simp, grind =]
 theorem val_quad {h : ℕ} {a b c d : Fin h} (hab : a < b) (hbc : b < c) (hcd : c < d) :
-    (quad hab hbc hcd).1 = {a, b, c, d} := rfl
+    (quad hab hbc hcd).val = {a, b, c, d} := rfl
 
 /-- Embeds an even-cardinality subset of `Fin s` into `Fin (s + 1)` via `Fin.castSucc`. -/
 def mapCastSucc {s : ℕ} (S : EvenFinset s) : EvenFinset (s + 1) :=
-  ⟨S.1.map Fin.castSuccEmb, by simpa using S.2⟩
+  ⟨S.val.map Fin.castSuccEmb, by simpa using S.property⟩
 
 @[simp, grind =]
 theorem val_mapCastSucc {s : ℕ} (S : EvenFinset s) :
-    S.mapCastSucc.1 = S.1.map Fin.castSuccEmb := rfl
+    S.mapCastSucc.val = S.val.map Fin.castSuccEmb := rfl
 
 @[simp]
 theorem mapCastSucc_empty {s : ℕ} : (empty (h := s)).mapCastSucc = empty :=
   Subtype.ext (by simp)
 
 /-- `Fin.last s` never belongs to the image of `Matrix.EvenFinset.mapCastSucc`. -/
-theorem last_notMem_mapCastSucc {s : ℕ} (S : EvenFinset s) : Fin.last s ∉ S.mapCastSucc.1 := by
+theorem last_notMem_mapCastSucc {s : ℕ} (S : EvenFinset s) : Fin.last s ∉ S.mapCastSucc.val := by
   simp [Fin.castSucc_ne_last]
 
 /-- `Matrix.EvenFinset.mapCastSucc` is injective. -/
@@ -140,45 +140,46 @@ theorem mapCastSucc_injective {s : ℕ} : Function.Injective (mapCastSucc (s := 
 /-- Removes two distinct elements `i, j ∈ S` from an even-cardinality subset `S`, yielding an
 even-cardinality subset of cardinality `S.1.card - 2`. -/
 def erasePair {h : ℕ} (S : EvenFinset h) {i j : Fin h}
-    (hi : i ∈ S.1) (hj : j ∈ S.1) (hij : i ≠ j) : EvenFinset h :=
-  ⟨(S.1.erase i).erase j, by
-    have hj' : j ∈ S.1.erase i := Finset.mem_erase.mpr ⟨hij.symm, hj⟩
-    have hcard : ((S.1.erase i).erase j).card = S.1.card - 2 := by
+    (hi : i ∈ S.val) (hj : j ∈ S.val) (hij : i ≠ j) : EvenFinset h :=
+  ⟨(S.val.erase i).erase j, by
+    have hj' : j ∈ S.val.erase i := Finset.mem_erase.mpr ⟨hij.symm, hj⟩
+    have hcard : ((S.val.erase i).erase j).card = S.val.card - 2 := by
       rw [Finset.card_erase_of_mem hj', Finset.card_erase_of_mem hi, Nat.sub_sub]
-    have h2 : 2 ≤ S.1.card :=
+    have h2 : 2 ≤ S.val.card :=
       (Finset.card_pair hij).symm.trans_le (Finset.card_le_card
         (Finset.insert_subset_iff.mpr ⟨hi, Finset.singleton_subset_iff.mpr hj⟩))
-    obtain ⟨m, hm⟩ := S.2
+    obtain ⟨m, hm⟩ := S.property
     rw [hcard]; exact ⟨m - 1, by omega⟩⟩
 
 @[simp, grind =]
 theorem val_erasePair {h : ℕ} (S : EvenFinset h) {i j : Fin h}
-    (hi : i ∈ S.1) (hj : j ∈ S.1) (hij : i ≠ j) :
-    (S.erasePair hi hj hij).1 = (S.1.erase i).erase j := rfl
+    (hi : i ∈ S.val) (hj : j ∈ S.val) (hij : i ≠ j) :
+    (S.erasePair hi hj hij).val = (S.val.erase i).erase j := rfl
 
 /-- Removing a pair of distinct elements reduces the cardinality of an `EvenFinset` by `2`. -/
 theorem card_erasePair {h : ℕ} (S : EvenFinset h) {i j : Fin h}
-    (hi : i ∈ S.1) (hj : j ∈ S.1) (hij : i ≠ j) :
-    (S.erasePair hi hj hij).1.card = S.1.card - 2 := by
-  have hj' : j ∈ S.1.erase i := Finset.mem_erase.mpr ⟨hij.symm, hj⟩
+    (hi : i ∈ S.val) (hj : j ∈ S.val) (hij : i ≠ j) :
+    (S.erasePair hi hj hij).val.card = S.val.card - 2 := by
+  have hj' : j ∈ S.val.erase i := Finset.mem_erase.mpr ⟨hij.symm, hj⟩
   rw [val_erasePair, Finset.card_erase_of_mem hj', Finset.card_erase_of_mem hi, Nat.sub_sub]
 
 /-- The canonical strictly increasing enumeration `Fin (2 * (S.1.card / 2)) ↪o Fin h` of an
 even-cardinality subset `S : EvenFinset h`. -/
-def orderEmb {h : ℕ} (S : EvenFinset h) : Fin (2 * (S.1.card / 2)) ↪o Fin h :=
-  S.1.orderEmbOfFin (Nat.mul_div_cancel' (even_iff_two_dvd.mp S.2)).symm
+def orderEmb {h : ℕ} (S : EvenFinset h) : Fin (2 * (S.val.card / 2)) ↪o Fin h :=
+  S.val.orderEmbOfFin (Nat.mul_div_cancel' (even_iff_two_dvd.mp S.property)).symm
 
 /-- Definitional unfolding of `Matrix.EvenFinset.orderEmb` via `Finset.orderEmbOfFin`. -/
 theorem orderEmb_def {h : ℕ} (S : EvenFinset h) :
-    S.orderEmb = S.1.orderEmbOfFin (Nat.mul_div_cancel' (even_iff_two_dvd.mp S.2)).symm := rfl
+    S.orderEmb = S.val.orderEmbOfFin (Nat.mul_div_cancel'
+        (even_iff_two_dvd.mp S.property)).symm := rfl
 
 @[simp]
-theorem orderEmb_mem {h : ℕ} (S : EvenFinset h) (k : Fin (2 * (S.1.card / 2))) :
-    S.orderEmb k ∈ S.1 := Finset.orderEmbOfFin_mem S.1 _ k
+theorem orderEmb_mem {h : ℕ} (S : EvenFinset h) (k : Fin (2 * (S.val.card / 2))) :
+    S.orderEmb k ∈ S.val := Finset.orderEmbOfFin_mem S.val _ k
 
 @[simp]
 theorem range_orderEmb {h : ℕ} (S : EvenFinset h) :
-    Set.range S.orderEmb = (S.1 : Set (Fin h)) := Finset.range_orderEmbOfFin S.1 _
+    Set.range S.orderEmb = (S.val : Set (Fin h)) := Finset.range_orderEmbOfFin S.val _
 
 end EvenFinset
 
@@ -201,13 +202,13 @@ theorem card_evenFinset (h : ℕ) :
             have hnot : Fin.last n ∉ t.map Fin.castSuccEmb := by simp [Fin.castSucc_ne_last]
             rw [Finset.card_insert_of_notMem hnot, Finset.card_map]
             exact (Nat.not_even_iff_odd.mp ht).add_one⟩
-        invFun := fun S ↦ S.1.preimage Fin.castSucc (Fin.castSucc_injective n).injOn
+        invFun := fun S ↦ S.val.preimage Fin.castSucc (Fin.castSucc_injective n).injOn
         left_inv := fun t ↦ by
           dsimp only; split_ifs <;> ext x <;> simp [Fin.castSucc_ne_last]
         right_inv := fun S ↦ by
           apply Subtype.ext; dsimp only
-          set t := S.1.preimage Fin.castSucc (Fin.castSucc_injective n).injOn
-          have hmap : t.map Fin.castSuccEmb = S.1.erase (Fin.last n) := by
+          set t := S.val.preimage Fin.castSucc (Fin.castSucc_injective n).injOn
+          have hmap : t.map Fin.castSuccEmb = S.val.erase (Fin.last n) := by
             ext x
             refine Fin.lastCases (by simp [Fin.castSucc_ne_last]) (fun a ↦ ?_) x
             simp only [Finset.mem_map, Fin.castSuccEmb_apply, Finset.mem_erase,
@@ -218,17 +219,17 @@ theorem card_evenFinset (h : ℕ) :
               subst this; exact Finset.mem_preimage.mp hb
             · intro ha
               exact ⟨a, Finset.mem_preimage.mpr ha, rfl⟩
-          have hcard_t : t.card = (S.1.erase (Fin.last n)).card := by
+          have hcard_t : t.card = (S.val.erase (Fin.last n)).card := by
             rw [← Finset.card_map Fin.castSuccEmb, hmap]
-          by_cases hlast : Fin.last n ∈ S.1
+          by_cases hlast : Fin.last n ∈ S.val
           · have hodd : ¬ Even t.card := by
               rw [hcard_t, Finset.card_erase_of_mem hlast, Nat.not_even_iff_odd]
-              obtain ⟨k, hk⟩ := S.2
-              have hpos : 1 ≤ S.1.card := Finset.card_pos.mpr ⟨Fin.last n, hlast⟩
+              obtain ⟨k, hk⟩ := S.property
+              have hpos : 1 ≤ S.val.card := Finset.card_pos.mpr ⟨Fin.last n, hlast⟩
               exact ⟨k - 1, by omega⟩
             rw [dite_eq_right hodd]; dsimp only; rw [hmap, Finset.insert_erase hlast]
           · have heven : Even t.card := by
-              rw [hcard_t, Finset.erase_eq_of_notMem hlast]; exact S.2
+              rw [hcard_t, Finset.erase_eq_of_notMem hlast]; exact S.property
             rw [dite_eq_left heven]; dsimp only; rw [hmap, Finset.erase_eq_of_notMem hlast] }
     rw [← Fintype.card_congr e, Fintype.card_finset, Fintype.card_fin]
 
@@ -255,15 +256,15 @@ theorem card_strictUpperIdx (h : ℕ) :
 /-- Extracts the strictly upper-triangular entries of a square matrix on a linearly ordered index
 type. -/
 def strictUpperOfMatrix {n R : Type*} [LinearOrder n] (U : Matrix n n R) :
-    {p : n × n // p.1 < p.2} → R := fun e ↦ U e.1.1 e.1.2
+    {p : n × n // p.1 < p.2} → R := fun e ↦ U e.val.1 e.val.2
 
 /-- Definitional unfolding of `Matrix.strictUpperOfMatrix`. -/
 theorem strictUpperOfMatrix_def {n R : Type*} [LinearOrder n] (U : Matrix n n R) :
-    strictUpperOfMatrix U = fun e ↦ U e.1.1 e.1.2 := rfl
+    strictUpperOfMatrix U = fun e ↦ U e.val.1 e.val.2 := rfl
 
 @[simp, grind =]
 theorem strictUpperOfMatrix_apply {n R : Type*} [LinearOrder n] (U : Matrix n n R)
-    (e : {p : n × n // p.1 < p.2}) : strictUpperOfMatrix U e = U e.1.1 e.1.2 := rfl
+    (e : {p : n × n // p.1 < p.2}) : strictUpperOfMatrix U e = U e.val.1 e.val.2 := rfl
 
 @[simp]
 theorem strictUpperOfMatrix_zero {n R : Type*} [LinearOrder n] [Zero R] :
@@ -318,9 +319,9 @@ def strictUpperLinearEquivAlternating (n R : Type*) [LinearOrder n] [CommRing R]
   toFun u := ⟨ofStrictUpper u, isAlternating_ofStrictUpper u⟩
   map_add' u v := Subtype.ext (ofStrictUpper_add u v)
   map_smul' c u := Subtype.ext (ofStrictUpper_smul c u)
-  invFun U := strictUpperOfMatrix U.1
+  invFun U := strictUpperOfMatrix U.val
   left_inv u := strictUpperOfMatrix_ofStrictUpper u
-  right_inv U := Subtype.ext (ofStrictUpper_strictUpperOfMatrix U.2)
+  right_inv U := Subtype.ext (ofStrictUpper_strictUpperOfMatrix U.property)
 
 @[simp, grind =]
 theorem strictUpperLinearEquivAlternating_apply {n R : Type*} [LinearOrder n] [CommRing R]
@@ -330,7 +331,7 @@ theorem strictUpperLinearEquivAlternating_apply {n R : Type*} [LinearOrder n] [C
 @[simp, grind =]
 theorem strictUpperLinearEquivAlternating_symm_apply {n R : Type*} [LinearOrder n] [CommRing R]
     (U : alternatingSubmodule n R) :
-    (strictUpperLinearEquivAlternating n R).symm U = strictUpperOfMatrix U.1 := rfl
+    (strictUpperLinearEquivAlternating n R).symm U = strictUpperOfMatrix U.val := rfl
 
 /-- Over any field `K` (of arbitrary characteristic), the space of alternating `h × h` matrices has
 dimension `h * (h - 1) / 2`. -/
@@ -368,10 +369,10 @@ private theorem pfaffian_submatrix_orderEmbOfFin_eq {m₁ m₂ : ℕ} (U : Matri
 `f : Fin (2 * m) → Fin h` onto `S.1`. -/
 theorem principalSubPfaffian_eq_of_strictMono {m : ℕ} (U : Matrix (Fin h) (Fin h) R)
     (S : EvenFinset h) {f : Fin (2 * m) → Fin h}
-    (hf : StrictMono f) (hrange : ∀ k, f k ∈ S.1) (hcard : S.1.card = 2 * m) :
+    (hf : StrictMono f) (hrange : ∀ k, f k ∈ S.val) (hcard : S.val.card = 2 * m) :
     principalSubPfaffian U S = (U.submatrix f f).pfaffian := by
   rw [principalSubPfaffian_def, EvenFinset.orderEmb_def,
-    pfaffian_submatrix_orderEmbOfFin_eq U S.1 _ hcard,
+    pfaffian_submatrix_orderEmbOfFin_eq U S.val _ hcard,
     Finset.orderEmbOfFin_unique hcard hrange hf]
 
 /-- The principal sub-Pfaffian on the empty subset is `1`. -/
@@ -386,7 +387,7 @@ theorem principalSubPfaffian_empty (U : Matrix (Fin h) (Fin h) R) :
 @[simp, grind =]
 theorem principalSubPfaffian_pair (U : Matrix (Fin h) (Fin h) R) {i j : Fin h} (hij : i < j) :
     principalSubPfaffian U (EvenFinset.pair hij) = U i j := by
-  have hcard : (EvenFinset.pair hij).1.card = 2 * 1 := by
+  have hcard : (EvenFinset.pair hij).val.card = 2 * 1 := by
     rw [EvenFinset.val_pair, Finset.card_pair hij.ne]
   rw [principalSubPfaffian_eq_of_strictMono U (EvenFinset.pair hij) (f := ![i, j])
     (fun a b hab ↦ by fin_cases a <;> fin_cases b <;> simp_all)
@@ -399,7 +400,7 @@ theorem principalSubPfaffian_quad (U : Matrix (Fin h) (Fin h) R) {a b c d : Fin 
     (hab : a < b) (hbc : b < c) (hcd : c < d) :
     principalSubPfaffian U (EvenFinset.quad hab hbc hcd) =
       U a b * U c d - U a c * U b d + U a d * U b c := by
-  have hcard : (EvenFinset.quad hab hbc hcd).1.card = 2 * 2 := by
+  have hcard : (EvenFinset.quad hab hbc hcd).val.card = 2 * 2 := by
     rw [EvenFinset.val_quad, Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
       Finset.card_insert_of_notMem, Finset.card_singleton]
     · simp [hcd.ne]
@@ -421,12 +422,12 @@ theorem principalSubPfaffian_zero (S : EvenFinset h) :
   by_cases hS : S = EvenFinset.empty
   · subst hS; simp
   · rw [ite_eq_right hS, principalSubPfaffian_def]
-    have hpos : 0 < S.1.card := Finset.card_pos.mpr
-      (Finset.nonempty_iff_ne_empty.mpr fun hemp ↦ hS (Subtype.ext hemp))
-    obtain ⟨k, hk⟩ := S.2
-    have hcard : S.1.card = 2 * ((k - 1) + 1) := by omega
+    have hpos : 0 < S.val.card := Finset.card_pos.mpr
+      (Finset.ne_empty_iff_nonempty.mp fun hemp ↦ hS (Subtype.ext hemp))
+    obtain ⟨k, hk⟩ := S.property
+    have hcard : S.val.card = 2 * ((k - 1) + 1) := by omega
     rw [EvenFinset.orderEmb_def,
-      pfaffian_submatrix_orderEmbOfFin_eq (0 : Matrix (Fin h) (Fin h) R) S.1 _ hcard]
+      pfaffian_submatrix_orderEmbOfFin_eq (0 : Matrix (Fin h) (Fin h) R) S.val _ hcard]
     exact pfaffian_zero_succ (k - 1)
 
 /-- `Matrix.principalSubPfaffian U S` depends only on the strictly upper-triangular entries of `U`,
@@ -454,9 +455,9 @@ theorem principalSubPfaffian_submatrix_castSucc {s : ℕ}
     (U.submatrix Fin.castSucc Fin.castSucc).principalSubPfaffian S =
       U.principalSubPfaffian S.mapCastSucc := by
   symm
-  have hcard : S.mapCastSucc.1.card = 2 * (S.1.card / 2) := by
+  have hcard : S.mapCastSucc.val.card = 2 * (S.val.card / 2) := by
     rw [EvenFinset.val_mapCastSucc, Finset.card_map]
-    exact (Nat.mul_div_cancel' (even_iff_two_dvd.mp S.2)).symm
+    exact (Nat.mul_div_cancel' (even_iff_two_dvd.mp S.property)).symm
   rw [principalSubPfaffian_eq_of_strictMono U S.mapCastSucc
     (Fin.strictMono_castSucc.comp S.orderEmb.strictMono)
     (fun k ↦ Finset.mem_map.mpr ⟨S.orderEmb k, S.orderEmb_mem k, rfl⟩) hcard,
@@ -609,7 +610,7 @@ private theorem pderiv_neg_one_pow {R : Type*} [CommRing R] {h : ℕ}
   rw [hC, MvPolynomial.pderiv_C]
 
 private theorem pderiv_genericSkewMatrix_eq_zero_of_ne {R : Type*} [CommRing R] {h : ℕ}
-    (e : StrictUpperIdx h) (a b : Fin h) (hne : (a, b) ≠ e.1 ∧ (b, a) ≠ e.1) :
+    (e : StrictUpperIdx h) (a b : Fin h) (hne : (a, b) ≠ e.val ∧ (b, a) ≠ e.val) :
     MvPolynomial.pderiv e (genericSkewMatrix R h a b) = 0 := by
   rcases lt_trichotomy a b with hab | rfl | hba
   · rw [genericSkewMatrix_apply_of_lt hab]
@@ -620,7 +621,7 @@ private theorem pderiv_genericSkewMatrix_eq_zero_of_ne {R : Type*} [CommRing R] 
 
 private theorem pderiv_pfaffian_submatrix_genericSkew_eq_zero {R : Type*} [CommRing R] {h : ℕ} :
     ∀ {m : ℕ} (e : StrictUpperIdx h) (f : Fin (2 * m) → Fin h),
-      (e.1.1 ∉ Set.range f ∨ e.1.2 ∉ Set.range f) →
+      (e.val.1 ∉ Set.range f ∨ e.val.2 ∉ Set.range f) →
       MvPolynomial.pderiv e (((genericSkewMatrix R h).submatrix f f).pfaffian) = 0
   | 0, _, _, _ => by simp [pfaffian_zero_dim]
   | m + 1, e, f, hnot => by
@@ -648,7 +649,7 @@ private theorem pderiv_pfaffian_submatrix_genericSkew_eq_zero {R : Type*} [CommR
 /-- If `i ∉ S.1` or `j ∉ S.1`, then the partial derivative of `genericPrincipalSubPfaffian R h S`
 with respect to `⟨(i, j), hij⟩` vanishes identically. -/
 theorem pderiv_genericPrincipalSubPfaffian_of_notMem {R : Type*} [CommRing R] {h : ℕ}
-    (S : EvenFinset h) (e : StrictUpperIdx h) (hnot : e.1.1 ∉ S.1 ∨ e.1.2 ∉ S.1) :
+    (S : EvenFinset h) (e : StrictUpperIdx h) (hnot : e.val.1 ∉ S.val ∨ e.val.2 ∉ S.val) :
     MvPolynomial.pderiv e (genericPrincipalSubPfaffian R h S) = 0 := by
   rw [genericPrincipalSubPfaffian_def, principalSubPfaffian_def]
   exact pderiv_pfaffian_submatrix_genericSkew_eq_zero e S.orderEmb
@@ -673,29 +674,29 @@ private theorem card_filter_lt_orderEmbOfFin {h k : ℕ} (s : Finset (Fin h)) (h
 with respect to `X_{i, j}` gives the signed generic principal sub-Pfaffian on `S \ {i, j}` with
 sign `(-1) ^ (|{x ∈ S | x < j}| - |{x ∈ S | x < i}| - 1)`. -/
 theorem pderiv_genericPrincipalSubPfaffian_of_mem {R : Type*} [CommRing R] {h : ℕ}
-    (S : EvenFinset h) {i j : Fin h} (hij : i < j) (hi : i ∈ S.1) (hj : j ∈ S.1) :
+    (S : EvenFinset h) {i j : Fin h} (hij : i < j) (hi : i ∈ S.val) (hj : j ∈ S.val) :
     MvPolynomial.pderiv (⟨(i, j), hij⟩ : StrictUpperIdx h)
         (genericPrincipalSubPfaffian R h S) =
       (-1 : MvPolynomial (StrictUpperIdx h) R) ^
-          ((S.1.filter (· < j)).card - (S.1.filter (· < i)).card - 1) *
+          ((S.val.filter (· < j)).card - (S.val.filter (· < i)).card - 1) *
         genericPrincipalSubPfaffian R h (S.erasePair hi hj hij.ne) := by
-  have h2le : 2 ≤ S.1.card :=
+  have h2le : 2 ≤ S.val.card :=
     (Finset.card_pair hij.ne).symm.trans_le (Finset.card_le_card
       (Finset.insert_subset_iff.mpr ⟨hi, Finset.singleton_subset_iff.mpr hj⟩))
-  obtain ⟨m, hm⟩ : ∃ m, S.1.card = 2 * (m + 1) := by
-    obtain ⟨k, hk⟩ := S.2; exact ⟨k - 1, by omega⟩
-  let emb : Fin (2 * (m + 1)) ↪o Fin h := S.1.orderEmbOfFin hm
+  obtain ⟨m, hm⟩ : ∃ m, S.val.card = 2 * (m + 1) := by
+    obtain ⟨k, hk⟩ := S.property; exact ⟨k - 1, by omega⟩
+  let emb : Fin (2 * (m + 1)) ↪o Fin h := S.val.orderEmbOfFin hm
   have hS_pf : genericPrincipalSubPfaffian R h S =
       ((genericSkewMatrix R h).submatrix emb emb).pfaffian :=
     principalSubPfaffian_eq_of_strictMono _ S emb.strictMono
-      (fun k ↦ Finset.orderEmbOfFin_mem S.1 hm k) hm
+      (fun k ↦ Finset.orderEmbOfFin_mem S.val hm k) hm
   obtain ⟨p, hp⟩ : ∃ p : Fin (2 * (m + 1)), emb p = i := by
     rw [← Set.mem_range, Finset.range_orderEmbOfFin]; exact hi
   obtain ⟨q, hq⟩ : ∃ q : Fin (2 * (m + 1)), emb q = j := by
     rw [← Set.mem_range, Finset.range_orderEmbOfFin]; exact hj
   have hpq : p < q := emb.lt_iff_lt.mp (by rw [hp, hq]; exact hij)
-  have hfp : (S.1.filter (· < i)).card = (p : ℕ) := hp ▸ card_filter_lt_orderEmbOfFin S.1 hm p
-  have hfq : (S.1.filter (· < j)).card = (q : ℕ) := hq ▸ card_filter_lt_orderEmbOfFin S.1 hm q
+  have hfp : (S.val.filter (· < i)).card = (p : ℕ) := hp ▸ card_filter_lt_orderEmbOfFin S.val hm p
+  have hfq : (S.val.filter (· < j)).card = (q : ℕ) := hq ▸ card_filter_lt_orderEmbOfFin S.val hm q
   let A := (genericSkewMatrix R h).submatrix emb emb
   have hA : A.IsAlternating := (isAlternating_genericSkewMatrix R h).submatrix emb
   let σ : Equiv.Perm (Fin (2 * (m + 1))) := p.cycleRange.symm
@@ -733,9 +734,9 @@ theorem pderiv_genericPrincipalSubPfaffian_of_mem {R : Type*} [CommRing R] {h : 
       let g : Fin (2 * m) → Fin h := emb ∘ p.succAbove ∘ k₀.succAbove
       have hg_mono : StrictMono g :=
         emb.strictMono.comp ((Fin.strictMono_succAbove p).comp (Fin.strictMono_succAbove k₀))
-      have hg_mem : ∀ r : Fin (2 * m), g r ∈ (S.erasePair hi hj hij.ne).1 := fun r ↦ by
+      have hg_mem : ∀ r : Fin (2 * m), g r ∈ (S.erasePair hi hj hij.ne).val := fun r ↦ by
         rw [EvenFinset.val_erasePair, Finset.mem_erase, Finset.mem_erase]
-        refine ⟨fun heq ↦ ?_, fun heq ↦ ?_, Finset.orderEmbOfFin_mem S.1 hm _⟩
+        refine ⟨fun heq ↦ ?_, fun heq ↦ ?_, Finset.orderEmbOfFin_mem S.val hm _⟩
         · have : p.succAbove (k₀.succAbove r) = q := emb.injective (heq.trans hq.symm)
           rw [← hk₀_succAbove] at this
           exact Fin.succAbove_ne k₀ r (Fin.succAbove_right_injective this)
@@ -784,11 +785,11 @@ theorem pderiv_genericPrincipalSubPfaffian_of_mem {R : Type*} [CommRing R] {h : 
 of `U` on `S \ {i, j}`. -/
 theorem eval_pderiv_genericPrincipalSubPfaffian_of_mem {R : Type*} [CommRing R] {h : ℕ}
     (U : Matrix (Fin h) (Fin h) R) (S : EvenFinset h)
-    {i j : Fin h} (hij : i < j) (hi : i ∈ S.1) (hj : j ∈ S.1) :
+    {i j : Fin h} (hij : i < j) (hi : i ∈ S.val) (hj : j ∈ S.val) :
     MvPolynomial.eval (strictUpperOfMatrix U)
         (MvPolynomial.pderiv (⟨(i, j), hij⟩ : StrictUpperIdx h)
           (genericPrincipalSubPfaffian R h S)) =
-      (-1 : R) ^ ((S.1.filter (· < j)).card - (S.1.filter (· < i)).card - 1) *
+      (-1 : R) ^ ((S.val.filter (· < j)).card - (S.val.filter (· < i)).card - 1) *
         principalSubPfaffian U (S.erasePair hi hj hij.ne) := by
   rw [pderiv_genericPrincipalSubPfaffian_of_mem S hij hi hj, map_mul, map_pow, map_neg, map_one,
     eval_genericPrincipalSubPfaffian_strictUpperOfMatrix]
@@ -997,12 +998,12 @@ def pairClosedOfBlockSet {m : ℕ} (B : Finset (Fin m)) : EvenFinset (2 * m) :=
 
 /-- Definitional unfolding of `Matrix.pairClosedOfBlockSet`. -/
 theorem pairClosedOfBlockSet_def {m : ℕ} (B : Finset (Fin m)) :
-    (pairClosedOfBlockSet B).1 =
+    (pairClosedOfBlockSet B).val =
       Finset.univ.filter fun i : Fin (2 * m) ↦ (⟨(i : ℕ) / 2, by omega⟩ : Fin m) ∈ B := rfl
 
 @[simp, grind =]
 theorem mem_pairClosedOfBlockSet_iff {m : ℕ} (B : Finset (Fin m)) (i : Fin (2 * m)) :
-    i ∈ (pairClosedOfBlockSet B).1 ↔ (⟨(i : ℕ) / 2, by omega⟩ : Fin m) ∈ B := by
+    i ∈ (pairClosedOfBlockSet B).val ↔ (⟨(i : ℕ) / 2, by omega⟩ : Fin m) ∈ B := by
   simp [pairClosedOfBlockSet_def]
 
 /-- **Principal sub-Pfaffian of `blockDiagSkew2 w` on a pair-closed subset**: equals the product
@@ -1025,7 +1026,7 @@ theorem principalSubPfaffian_blockDiagSkew2_pairClosed {m : ℕ} {R : Type*} [Co
       have helt : (eB ⟨(a : ℕ) / 2, by omega⟩ : ℕ) < (eB ⟨(b : ℕ) / 2, by omega⟩ : ℕ) :=
         eB.lt_iff_lt.mpr hlt
       omega
-  have hf_mem : ∀ r, f r ∈ (pairClosedOfBlockSet B).1 := fun r ↦ by
+  have hf_mem : ∀ r, f r ∈ (pairClosedOfBlockSet B).val := fun r ↦ by
     rw [mem_pairClosedOfBlockSet_iff]
     have hdiv : (⟨(f r : ℕ) / 2, by omega⟩ : Fin m) = eB ⟨(r : ℕ) / 2, by omega⟩ :=
       Fin.ext (by simp [f]; omega)
@@ -1060,10 +1061,10 @@ theorem principalSubPfaffian_blockDiagSkew2_of_not_pairClosed {m : ℕ} {R : Typ
     (hnot : ∀ B : Finset (Fin m), S ≠ pairClosedOfBlockSet B) :
     principalSubPfaffian (blockDiagSkew2 w) S = 0 := by
   let B : Finset (Fin m) :=
-    Finset.univ.filter fun k : Fin m ↦ (⟨2 * (k : ℕ), by omega⟩ : Fin (2 * m)) ∈ S.1
-  have hne : S.1 ≠ (pairClosedOfBlockSet B).1 := fun h ↦ hnot B (Subtype.ext h)
-  have hex : ∃ x ∈ S.1,
-      (⟨2 * ((x : ℕ) / 2) + (1 - (x : ℕ) % 2), by omega⟩ : Fin (2 * m)) ∉ S.1 := by
+    Finset.univ.filter fun k : Fin m ↦ (⟨2 * (k : ℕ), by omega⟩ : Fin (2 * m)) ∈ S.val
+  have hne : S.val ≠ (pairClosedOfBlockSet B).val := fun h ↦ hnot B (Subtype.ext h)
+  have hex : ∃ x ∈ S.val,
+      (⟨2 * ((x : ℕ) / 2) + (1 - (x : ℕ) % 2), by omega⟩ : Fin (2 * m)) ∉ S.val := by
     by_contra hall; push Not at hall; apply hne; ext i
     simp only [mem_pairClosedOfBlockSet_iff, B, Finset.mem_filter, Finset.mem_univ, true_and]
     constructor
@@ -1083,18 +1084,19 @@ theorem principalSubPfaffian_blockDiagSkew2_of_not_pairClosed {m : ℕ} {R : Typ
           Fin.ext (by dsimp; omega)
         rwa [h1]
   obtain ⟨x, hxS, hx'⟩ := hex
-  have hpos : 0 < S.1.card := Finset.card_pos.mpr ⟨x, hxS⟩
-  obtain ⟨k, hk⟩ : ∃ k, S.1.card = 2 * (k + 1) := by obtain ⟨r, hr⟩ := S.2; exact ⟨r - 1, by omega⟩
-  let emb : Fin (2 * (k + 1)) ↪o Fin (2 * m) := S.1.orderEmbOfFin hk
+  have hpos : 0 < S.val.card := Finset.card_pos.mpr ⟨x, hxS⟩
+  obtain ⟨k, hk⟩ : ∃ k, S.val.card = 2 * (k + 1) := by
+      obtain ⟨r, hr⟩ := S.property; exact ⟨r - 1, by omega⟩
+  let emb : Fin (2 * (k + 1)) ↪o Fin (2 * m) := S.val.orderEmbOfFin hk
   obtain ⟨p, hp⟩ : ∃ p : Fin (2 * (k + 1)), emb p = x := by
     rw [← Set.mem_range, Finset.range_orderEmbOfFin]; exact hxS
   rw [principalSubPfaffian_eq_of_strictMono _ S emb.strictMono
-    (fun r ↦ Finset.orderEmbOfFin_mem S.1 hk r) hk]
+    (fun r ↦ Finset.orderEmbOfFin_mem S.val hk r) hk]
   refine pfaffian_eq_zero_of_row_zero ((isAlternating_blockDiagSkew2 w).submatrix emb) p fun q ↦ ?_
   rw [submatrix_apply, hp, blockDiagSkew2_apply]
   have hneq_val : (emb q : ℕ) ≠ 2 * ((x : ℕ) / 2) + (1 - (x : ℕ) % 2) := fun h ↦
     hx' ((Fin.ext h : emb q = ⟨2 * ((x : ℕ) / 2) + (1 - (x : ℕ) % 2), by omega⟩) ▸
-      Finset.orderEmbOfFin_mem S.1 hk q)
+      Finset.orderEmbOfFin_mem S.val hk q)
   split_ifs <;> first | rfl | omega
 
 /-- The `R`-submodule of symmetric `n × n` matrices (`Sᵀ = S`) over a commutative semiring `R`. -/
@@ -1125,17 +1127,17 @@ def upperTriLinearEquivSymm (n R : Type*) [LinearOrder n] [CommSemiring R] :
       · simp [hji.le, hji.not_ge]⟩
   map_add' _ _ := Subtype.ext <| Matrix.ext fun i j ↦ by by_cases h : i ≤ j <;> simp [h]
   map_smul' _ _ := Subtype.ext <| Matrix.ext fun i j ↦ by by_cases h : i ≤ j <;> simp [h]
-  invFun S p := S.1 p.1.1 p.1.2
+  invFun S p := S.val p.val.1 p.val.2
   left_inv u := by ext ⟨⟨i, j⟩, hij⟩; simp [hij]
   right_inv S := Subtype.ext <| Matrix.ext fun i j ↦ by
     simp only [of_apply]; split_ifs with hij
     · rfl
-    · exact S.2.apply i j
+    · exact S.property.apply i j
 
 @[simp, grind =]
 theorem upperTriLinearEquivSymm_symm_apply {n R : Type*} [LinearOrder n] [CommSemiring R]
     (S : symmMatrixSubmodule n R) (p : {p : n × n // p.1 ≤ p.2}) :
-    (upperTriLinearEquivSymm n R).symm S p = S.1 p.1.1 p.1.2 := rfl
+    (upperTriLinearEquivSymm n R).symm S p = S.val p.val.1 p.val.2 := rfl
 
 /-- Over any field `K`, the space of symmetric `h × h` matrices has dimension `h * (h + 1) / 2`. -/
 theorem finrank_symmMatrixSubmodule (h : ℕ) (K : Type*) [Field K] :
@@ -1189,14 +1191,14 @@ theorem mem_symplecticSymmSubmodule_iff {m : ℕ} {R : Type*} [CommRing R]
 `Matrix.symplecticSymmSubmodule m R` onto `Matrix.symmMatrixSubmodule (Fin (2 * m)) R`. -/
 def symplecticSymmLinearEquiv (m : ℕ) (R : Type*) [CommRing R] :
     symplecticSymmSubmodule m R ≃ₗ[R] symmMatrixSubmodule (Fin (2 * m)) R where
-  toFun A := ⟨symplecticBlockDiag m R * A.1, A.2⟩
-  map_add' A B := Subtype.ext (mul_add _ A.1 B.1)
-  map_smul' c A := Subtype.ext (Matrix.mul_smul _ c A.1)
+  toFun A := ⟨symplecticBlockDiag m R * A.val, A.property⟩
+  map_add' A B := Subtype.ext (mul_add _ A.val B.val)
+  map_smul' c A := Subtype.ext (Matrix.mul_smul _ c A.val)
   invFun S :=
-    ⟨-(symplecticBlockDiag m R * S.1), by
+    ⟨-(symplecticBlockDiag m R * S.val), by
       rw [mem_symplecticSymmSubmodule_iff, mul_neg, ← Matrix.mul_assoc,
         symplecticBlockDiag_mul_symplecticBlockDiag, neg_mul, one_mul, neg_neg]
-      exact S.2⟩
+      exact S.property⟩
   left_inv A := Subtype.ext <| by
     dsimp only
     rw [← Matrix.mul_assoc, symplecticBlockDiag_mul_symplecticBlockDiag, neg_mul, one_mul, neg_neg]
@@ -1209,13 +1211,13 @@ def symplecticSymmLinearEquiv (m : ℕ) (R : Type*) [CommRing R] :
 theorem symplecticSymmLinearEquiv_apply {m : ℕ} {R : Type*} [CommRing R]
     (A : symplecticSymmSubmodule m R) :
     (symplecticSymmLinearEquiv m R A : Matrix (Fin (2 * m)) (Fin (2 * m)) R) =
-      symplecticBlockDiag m R * A.1 := rfl
+      symplecticBlockDiag m R * A.val := rfl
 
 @[simp, grind =]
 theorem symplecticSymmLinearEquiv_symm_apply {m : ℕ} {R : Type*} [CommRing R]
     (S : symmMatrixSubmodule (Fin (2 * m)) R) :
     ((symplecticSymmLinearEquiv m R).symm S : Matrix (Fin (2 * m)) (Fin (2 * m)) R) =
-      -(symplecticBlockDiag m R * S.1) := rfl
+      -(symplecticBlockDiag m R * S.val) := rfl
 
 /-- **Symplectic symmetric-product dimension**: over any field `K`, the space of `2m × 2m` matrices
 `A` satisfying `(symplecticBlockDiag m K * A)ᵀ = symplecticBlockDiag m K * A` has dimension
@@ -1294,7 +1296,7 @@ theorem principalSubPfaffian_borderSkewMatrix_mapCastSucc {s : ℕ} {R : Type*} 
 /-- At `y = 0`, every principal sub-Pfaffian of `borderSkewMatrix U 0` containing `Fin.last s`
 vanishes. -/
 theorem principalSubPfaffian_borderSkewMatrix_zero_of_last_mem {s : ℕ} {R : Type*} [CommRing R]
-    (U : Matrix (Fin s) (Fin s) R) {S : EvenFinset (s + 1)} (hlast : Fin.last s ∈ S.1) :
+    (U : Matrix (Fin s) (Fin s) R) {S : EvenFinset (s + 1)} (hlast : Fin.last s ∈ S.val) :
     (borderSkewMatrix U 0).principalSubPfaffian S = 0 := by
   rw [← principalSubPfaffian_ofStrictUpper_strictUpperOfMatrix]
   let V := ofStrictUpper (strictUpperOfMatrix (borderSkewMatrix U 0))
@@ -1304,13 +1306,14 @@ theorem principalSubPfaffian_borderSkewMatrix_zero_of_last_mem {s : ℕ} {R : Ty
     change ofStrictUpper (strictUpperOfMatrix (borderSkewMatrix U 0)) (Fin.last s) b.castSucc = 0
     rw [ofStrictUpper_apply_of_gt _ ⟨(b.castSucc, Fin.last s), Fin.castSucc_lt_last b⟩,
       strictUpperOfMatrix_apply, borderSkewMatrix_castSucc_last, Pi.zero_apply, neg_zero]
-  have hpos : 0 < S.1.card := Finset.card_pos.mpr ⟨Fin.last s, hlast⟩
-  obtain ⟨k, hk⟩ : ∃ k, S.1.card = 2 * (k + 1) := by obtain ⟨r, hr⟩ := S.2; exact ⟨r - 1, by omega⟩
-  let emb : Fin (2 * (k + 1)) ↪o Fin (s + 1) := S.1.orderEmbOfFin hk
+  have hpos : 0 < S.val.card := Finset.card_pos.mpr ⟨Fin.last s, hlast⟩
+  obtain ⟨k, hk⟩ : ∃ k, S.val.card = 2 * (k + 1) := by
+      obtain ⟨r, hr⟩ := S.property; exact ⟨r - 1, by omega⟩
+  let emb : Fin (2 * (k + 1)) ↪o Fin (s + 1) := S.val.orderEmbOfFin hk
   obtain ⟨p, hp⟩ : ∃ p : Fin (2 * (k + 1)), emb p = Fin.last s := by
     rw [← Set.mem_range, Finset.range_orderEmbOfFin]; exact hlast
   rw [principalSubPfaffian_eq_of_strictMono V S emb.strictMono
-    (fun r ↦ Finset.orderEmbOfFin_mem S.1 hk r) hk]
+    (fun r ↦ Finset.orderEmbOfFin_mem S.val hk r) hk]
   exact pfaffian_eq_zero_of_row_zero (hV.submatrix emb) p fun q ↦ by
     rw [submatrix_apply, hp, hV_last]
 
@@ -1326,7 +1329,7 @@ theorem eval_pderiv_borderSkewMatrix_pair_last {s : ℕ} {R : Type*} [CommRing R
   rw [pderiv_genericPrincipalSubPfaffian_pair]
   have heq : (⟨(a.castSucc, Fin.last s), Fin.castSucc_lt_last a⟩ : StrictUpperIdx (s + 1)) =
       ⟨(b.castSucc, Fin.last s), Fin.castSucc_lt_last b⟩ ↔ a = b :=
-    ⟨fun h ↦ Fin.castSucc_injective s (congrArg (fun p : StrictUpperIdx (s + 1) ↦ p.1.1) h),
+    ⟨fun h ↦ Fin.castSucc_injective s (congrArg (fun p : StrictUpperIdx (s + 1) ↦ p.val.1) h),
       fun h ↦ by subst h; rfl⟩
   by_cases hab : a = b
   · rw [ite_eq_left (heq.mpr hab), ite_eq_left hab, map_one]
@@ -1349,11 +1352,12 @@ theorem eval_pderiv_borderSkewMatrix_quad_last {s : ℕ} {R : Type*} [CommRing R
   have hne_cc (x z : Fin s) (hxz : x.castSucc < z.castSucc) :
       (⟨(x.castSucc, z.castSucc), hxz⟩ : StrictUpperIdx (s + 1)) ≠
         ⟨(b.castSucc, Fin.last s), Fin.castSucc_lt_last b⟩ :=
-    fun h ↦ Fin.castSucc_ne_last z (congrArg (fun p : StrictUpperIdx (s + 1) ↦ p.1.2) h)
+    fun h ↦ Fin.castSucc_ne_last z (congrArg (fun p : StrictUpperIdx (s + 1) ↦ p.val.2) h)
   have heq_cl (x : Fin s) :
       (⟨(x.castSucc, Fin.last s), Fin.castSucc_lt_last x⟩ : StrictUpperIdx (s + 1)) =
         ⟨(b.castSucc, Fin.last s), Fin.castSucc_lt_last b⟩ ↔ b = x :=
-    ⟨fun h ↦ (Fin.castSucc_injective s (congrArg (fun p : StrictUpperIdx (s + 1) ↦ p.1.1) h)).symm,
+    ⟨fun h ↦ (Fin.castSucc_injective s (congrArg (fun p : StrictUpperIdx (s +
+        1) ↦ p.val.1) h)).symm,
       fun h ↦ by subst h; rfl⟩
   simp only [hne_cc, ↓reduceIte, heq_cl, zero_add, add_zero, map_add, map_sub]
   by_cases hbi : b = i
@@ -1368,18 +1372,18 @@ theorem eval_pderiv_borderSkewMatrix_quad_last {s : ℕ} {R : Type*} [CommRing R
 `⟨(a.castSucc, b.castSucc), _⟩` of a principal sub-Pfaffian containing `Fin.last s` vanishes. -/
 theorem eval_pderiv_borderSkewMatrix_zero_castSucc_of_last_mem {s : ℕ} {R : Type*} [CommRing R]
     (U : Matrix (Fin s) (Fin s) R) {a b : Fin s} (hab : a < b)
-    {S : EvenFinset (s + 1)} (hlast : Fin.last s ∈ S.1) :
+    {S : EvenFinset (s + 1)} (hlast : Fin.last s ∈ S.val) :
     MvPolynomial.eval (strictUpperOfMatrix (borderSkewMatrix U 0))
         (MvPolynomial.pderiv
           (⟨(a.castSucc, b.castSucc), Fin.castSucc_lt_castSucc_iff.mpr hab⟩ :
             StrictUpperIdx (s + 1))
           (genericPrincipalSubPfaffian R (s + 1) S)) = 0 := by
-  by_cases ha : a.castSucc ∈ S.1
-  · by_cases hb : b.castSucc ∈ S.1
+  by_cases ha : a.castSucc ∈ S.val
+  · by_cases hb : b.castSucc ∈ S.val
     · rw [eval_pderiv_genericPrincipalSubPfaffian_of_mem _ S
         (Fin.castSucc_lt_castSucc_iff.mpr hab) ha hb]
       have hlast' : Fin.last s ∈
-          (S.erasePair ha hb (Fin.castSucc_lt_castSucc_iff.mpr hab).ne).1 := by
+          (S.erasePair ha hb (Fin.castSucc_lt_castSucc_iff.mpr hab).ne).val := by
         rw [EvenFinset.val_erasePair, Finset.mem_erase, Finset.mem_erase]
         exact ⟨(Fin.castSucc_ne_last b).symm, (Fin.castSucc_ne_last a).symm, hlast⟩
       rw [principalSubPfaffian_borderSkewMatrix_zero_of_last_mem U hlast', mul_zero]

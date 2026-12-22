@@ -50,6 +50,11 @@ submodules (`Submodule.IsWeaklyPrimary`).
   `Submodule.exists_isSemiprime_int`, `Submodule.exists_not_isSemiprime_int`,
   `Submodule.exists_isWeaklyPrimary_int`, `Submodule.exists_not_isWeaklyPrimary_int`:
   non-vacuity and non-tautology witnesses over $\mathbb{Z}$.
+
+## References
+
+* Jaka Cimprič, *Prime and semiprime submodules of $R^n$ and a related Nullstellensatz for
+  $M_n(R)$*, arXiv:2102.04786 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -689,11 +694,11 @@ theorem isWeaklyPrimary_comap_equiv_iff {M' : Type*} [AddCommMonoid M'] [Module 
     ⟨fun h r y hne hry ↦ ?_, fun h r x hne hrx ↦ ?_⟩
   · obtain ⟨x, rfl⟩ := e.surjective y
     have hne' : r • x ≠ 0 := fun h0 ↦ hne (by rw [← map_smul, h0, map_zero])
-    exact h hne' (by simpa only [mem_comap, LinearEquiv.coe_coe, map_smul] using hry)
+    exact h hne' (by simpa only [mem_comap, LinearEquiv.coe_toLinearMap, map_smul] using hry)
   · have hne' : r • e x ≠ 0 := by
       rw [← map_smul]
       exact (map_ne_zero_iff e e.injective).mpr hne
-    exact h hne' (by simpa only [mem_comap, LinearEquiv.coe_coe, map_smul] using hrx)
+    exact h hne' (by simpa only [mem_comap, LinearEquiv.coe_toLinearMap, map_smul] using hrx)
 
 /-- Pushing forward a submodule along an $R$-linear equivalence preserves and reflects weak
 primarity. -/

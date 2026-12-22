@@ -61,6 +61,8 @@ abelian base groups and cyclic wreath reflection groups `G(r, 1, n) = C_r ≀ S_
 * T. Ceccherini-Silberstein, F. Scarabotti, and F. Tolli, *Representation Theory and Harmonic
   Analysis of Wreath Products of Finite Groups*, LMS Lecture Note Ser. **410**, Cambridge Univ.
   Press (2014), `doi:10.1017/cbo9781107279087`.
+* Ron M. Adin, Yuval Roichman, *On characters of wreath products*, arXiv:2107.11899 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -150,60 +152,60 @@ private def ribbonTableauOuterPeelToFun {r t' m : ℕ} (lam : MultiPartition r)
     (α' : Fin t' → ℕ)
     (T : {T : MultiPartition.RibbonTableau lam (t' + 1) // T.stepLen = Fin.lastCases m α'}) :
     Σ (j : Fin r) (nu : {nu ∈ (lam j).rimHookSubdiagrams | nu.card + m = (lam j).card}),
-      {T' : MultiPartition.RibbonTableau (Function.update lam j nu.1) t' // T'.stepLen = α'} :=
-  let j := T.1.stepIndex (Fin.last t')
-  let nu := T.1.chain (Fin.last t').castSucc j
+      {T' : MultiPartition.RibbonTableau (Function.update lam j nu.val) t' // T'.stepLen = α'} :=
+  let j := T.val.stepIndex (Fin.last t')
+  let nu := T.val.chain (Fin.last t').castSucc j
   have hrim : (lam j).IsRimHook nu := by
-    have h := T.1.isRimHook_stepIndex (Fin.last t')
-    rwa [Fin.succ_last, T.1.chain_last] at h
-  have hlen_last : T.1.stepLen (Fin.last t') = m :=
-    (congrFun T.2 (Fin.last t')).trans Fin.lastCases_last
+    have h := T.val.isRimHook_stepIndex (Fin.last t')
+    rwa [Fin.succ_last, T.val.chain_last] at h
+  have hlen_last : T.val.stepLen (Fin.last t') = m :=
+    (congrFun T.property (Fin.last t')).trans Fin.lastCases_last
   have hcard : nu.card + m = (lam j).card := by
-    rw [MultiPartition.RibbonTableau.stepLen_def, Fin.succ_last, T.1.chain_last] at hlen_last
+    rw [MultiPartition.RibbonTableau.stepLen_def, Fin.succ_last, T.val.chain_last] at hlen_last
     have hlt := hrim.card_lt
     dsimp only [j, nu] at hlt ⊢
     omega
-  have hchain_penult : T.1.chain (Fin.last t').castSucc = Function.update lam j nu := by
+  have hchain_penult : T.val.chain (Fin.last t').castSucc = Function.update lam j nu := by
     funext k
     by_cases hkj : k = j
     · subst hkj; simp [nu]
     · rw [Function.update_of_ne hkj]
-      have h := T.1.chain_succ_eq_of_ne_stepIndex (Fin.last t') hkj
-      rw [Fin.succ_last, T.1.chain_last] at h
+      have h := T.val.chain_succ_eq_of_ne_stepIndex (Fin.last t') hkj
+      rw [Fin.succ_last, T.val.chain_last] at h
       exact h.symm
   let T' : MultiPartition.RibbonTableau (Function.update lam j nu) t' :=
-    { chain := fun q ↦ T.1.chain q.castSucc
-      chain_zero := T.1.chain_zero
+    { chain := fun q ↦ T.val.chain q.castSucc
+      chain_zero := T.val.chain_zero
       chain_last := hchain_penult
-      exists_isRimHook_step := fun q ↦ T.1.exists_isRimHook_step q.castSucc }
-  have hidx (q : Fin t') : T.1.stepIndex q.castSucc = T'.stepIndex q :=
-    ((MultiPartition.RibbonTableau.stepIndex_eq_iff T' q (T.1.stepIndex q.castSucc)).mpr
-      (T.1.isRimHook_stepIndex q.castSucc)).symm
+      exists_isRimHook_step := fun q ↦ T.val.exists_isRimHook_step q.castSucc }
+  have hidx (q : Fin t') : T.val.stepIndex q.castSucc = T'.stepIndex q :=
+    ((MultiPartition.RibbonTableau.stepIndex_eq_iff T' q (T.val.stepIndex q.castSucc)).mpr
+      (T.val.isRimHook_stepIndex q.castSucc)).symm
   ⟨j, ⟨nu, Finset.mem_filter.mpr ⟨YoungDiagram.mem_rimHookSubdiagrams.mpr hrim, hcard⟩⟩,
     ⟨T', funext fun q ↦ by
-      have hlen_q : T'.stepLen q = T.1.stepLen q.castSucc := by
+      have hlen_q : T'.stepLen q = T.val.stepLen q.castSucc := by
         rw [MultiPartition.RibbonTableau.stepLen_def, MultiPartition.RibbonTableau.stepLen_def,
           ← hidx q]
         rfl
       rw [hlen_q]
-      exact (congrFun T.2 q.castSucc).trans (Fin.lastCases_castSucc q)⟩⟩
+      exact (congrFun T.property q.castSucc).trans (Fin.lastCases_castSucc q)⟩⟩
 
 private def ribbonTableauOuterPeelInvFun {r t' m : ℕ} (lam : MultiPartition r)
     (α' : Fin t' → ℕ)
     (p : Σ (j : Fin r) (nu : {nu ∈ (lam j).rimHookSubdiagrams | nu.card + m = (lam j).card}),
-      {T' : MultiPartition.RibbonTableau (Function.update lam j nu.1) t' // T'.stepLen = α'}) :
+      {T' : MultiPartition.RibbonTableau (Function.update lam j nu.val) t' // T'.stepLen = α'}) :
     {T : MultiPartition.RibbonTableau lam (t' + 1) // T.stepLen = Fin.lastCases m α'} :=
-  have hrim : (lam p.1).IsRimHook p.2.1.1 :=
-    YoungDiagram.mem_rimHookSubdiagrams.mp (Finset.mem_filter.mp p.2.1.2).1
-  let T := appendRibbonTableauStep lam p.1 p.2.1.1 hrim p.2.2.1
+  have hrim : (lam p.1).IsRimHook p.2.1.val :=
+    YoungDiagram.mem_rimHookSubdiagrams.mp (Finset.mem_filter.mp p.2.1.property).1
+  let T := appendRibbonTableauStep lam p.1 p.2.1.val hrim p.2.2.val
   ⟨T, funext fun i ↦ Fin.lastCases
     (by
-      have hcard : p.2.1.1.card + m = (lam p.1).card := (Finset.mem_filter.mp p.2.1.2).2
+      have hcard : p.2.1.val.card + m = (lam p.1).card := (Finset.mem_filter.mp p.2.1.property).2
       rw [MultiPartition.RibbonTableau.stepLen_def,
         stepIndex_appendRibbonTableauStep_last, appendRibbonTableauStep_chain]
       dsimp only
       rw [Fin.succ_last, Fin.lastCases_last, Fin.lastCases_castSucc, Fin.lastCases_last,
-        p.2.2.1.chain_last, Function.update_self]
+        p.2.2.val.chain_last, Function.update_self]
       omega)
     (fun q ↦ by
       rw [MultiPartition.RibbonTableau.stepLen_def,
@@ -211,31 +213,32 @@ private def ribbonTableauOuterPeelInvFun {r t' m : ℕ} (lam : MultiPartition r)
       dsimp only
       rw [Fin.succ_castSucc, Fin.lastCases_castSucc, Fin.lastCases_castSucc,
         Fin.lastCases_castSucc, ← MultiPartition.RibbonTableau.stepLen_def]
-      exact congrFun p.2.2.2 q) i⟩
+      exact congrFun p.2.2.property q) i⟩
 
 private lemma ribbonTableauOuterPeelToFun_fst {r t' m : ℕ} (lam : MultiPartition r)
     (α' : Fin t' → ℕ)
     (T : {T : MultiPartition.RibbonTableau lam (t' + 1) // T.stepLen = Fin.lastCases m α'}) :
-    (ribbonTableauOuterPeelToFun lam α' T).1 = T.1.stepIndex (Fin.last t') := rfl
+    (ribbonTableauOuterPeelToFun lam α' T).1 = T.val.stepIndex (Fin.last t') := rfl
 
 private lemma ribbonTableauOuterPeelToFun_snd_fst_val {r t' m : ℕ} (lam : MultiPartition r)
     (α' : Fin t' → ℕ)
     (T : {T : MultiPartition.RibbonTableau lam (t' + 1) // T.stepLen = Fin.lastCases m α'}) :
-    (ribbonTableauOuterPeelToFun lam α' T).2.1.1 =
-      T.1.chain (Fin.last t').castSucc (T.1.stepIndex (Fin.last t')) := rfl
+    (ribbonTableauOuterPeelToFun lam α' T).2.1.val =
+      T.val.chain (Fin.last t').castSucc (T.val.stepIndex (Fin.last t')) := rfl
 
 private lemma ribbonTableauOuterPeelToFun_snd_snd_chain {r t' m : ℕ} (lam : MultiPartition r)
     (α' : Fin t' → ℕ)
     (T : {T : MultiPartition.RibbonTableau lam (t' + 1) // T.stepLen = Fin.lastCases m α'}) :
-    (ribbonTableauOuterPeelToFun lam α' T).2.2.1.chain = fun q ↦ T.1.chain q.castSucc := rfl
+    (ribbonTableauOuterPeelToFun lam α' T).2.2.val.chain = fun q ↦ T.val.chain q.castSucc := rfl
 
 private lemma ribbonTableauOuterPeelInvFun_val {r t' m : ℕ} (lam : MultiPartition r)
     (α' : Fin t' → ℕ)
     (p : Σ (j : Fin r) (nu : {nu ∈ (lam j).rimHookSubdiagrams | nu.card + m = (lam j).card}),
-      {T' : MultiPartition.RibbonTableau (Function.update lam j nu.1) t' // T'.stepLen = α'}) :
-    (ribbonTableauOuterPeelInvFun lam α' p).1 =
-      appendRibbonTableauStep lam p.1 p.2.1.1
-        (YoungDiagram.mem_rimHookSubdiagrams.mp (Finset.mem_filter.mp p.2.1.2).1) p.2.2.1 := rfl
+      {T' : MultiPartition.RibbonTableau (Function.update lam j nu.val) t' // T'.stepLen = α'}) :
+    (ribbonTableauOuterPeelInvFun lam α' p).val =
+      appendRibbonTableauStep lam p.1 p.2.1.val
+        (YoungDiagram.mem_rimHookSubdiagrams.mp
+            (Finset.mem_filter.mp p.2.1.property).1) p.2.2.val := rfl
 
 attribute [local irreducible] ribbonTableauOuterPeelToFun ribbonTableauOuterPeelInvFun
 
@@ -243,7 +246,8 @@ private def ribbonTableauOuterPeelEquiv {r t' m : ℕ} (lam : MultiPartition r)
     (α' : Fin t' → ℕ) :
     {T : MultiPartition.RibbonTableau lam (t' + 1) // T.stepLen = Fin.lastCases m α'} ≃
       Σ (j : Fin r) (nu : {nu ∈ (lam j).rimHookSubdiagrams | nu.card + m = (lam j).card}),
-        {T' : MultiPartition.RibbonTableau (Function.update lam j nu.1) t' // T'.stepLen = α'} where
+        {T' : MultiPartition.RibbonTableau (Function.update lam j nu.val) t' // T'.stepLen =
+            α'} where
   toFun := ribbonTableauOuterPeelToFun lam α'
   invFun := ribbonTableauOuterPeelInvFun lam α'
   left_inv T := Subtype.ext <| MultiPartition.RibbonTableau.ext <| funext fun k ↦ by
@@ -254,7 +258,7 @@ private def ribbonTableauOuterPeelEquiv {r t' m : ℕ} (lam : MultiPartition r)
     rcases p with ⟨j, ⟨nu, hnu⟩, ⟨T', hT'⟩⟩
     have hrim : (lam j).IsRimHook nu :=
       YoungDiagram.mem_rimHookSubdiagrams.mp (Finset.mem_filter.mp hnu).1
-    have hinv : (ribbonTableauOuterPeelInvFun lam α' ⟨j, ⟨nu, hnu⟩, ⟨T', hT'⟩⟩).1 =
+    have hinv : (ribbonTableauOuterPeelInvFun lam α' ⟨j, ⟨nu, hnu⟩, ⟨T', hT'⟩⟩).val =
         appendRibbonTableauStep lam j nu hrim T' := ribbonTableauOuterPeelInvFun_val lam α' _
     have hlast_idx :
         (ribbonTableauOuterPeelToFun lam α'
@@ -262,7 +266,7 @@ private def ribbonTableauOuterPeelEquiv {r t' m : ℕ} (lam : MultiPartition r)
       rw [ribbonTableauOuterPeelToFun_fst, hinv, stepIndex_appendRibbonTableauStep_last]
     have hval :
         (ribbonTableauOuterPeelToFun lam α'
-          (ribbonTableauOuterPeelInvFun lam α' ⟨j, ⟨nu, hnu⟩, ⟨T', hT'⟩⟩)).2.1.1 = nu := by
+          (ribbonTableauOuterPeelInvFun lam α' ⟨j, ⟨nu, hnu⟩, ⟨T', hT'⟩⟩)).2.1.val = nu := by
       rw [ribbonTableauOuterPeelToFun_snd_fst_val,
         ← ribbonTableauOuterPeelToFun_fst lam α'
           (ribbonTableauOuterPeelInvFun lam α' ⟨j, ⟨nu, hnu⟩, ⟨T', hT'⟩⟩),
@@ -271,7 +275,7 @@ private def ribbonTableauOuterPeelEquiv {r t' m : ℕ} (lam : MultiPartition r)
       rw [Fin.lastCases_castSucc, T'.chain_last, Function.update_self]
     have hch :
         (ribbonTableauOuterPeelToFun lam α'
-          (ribbonTableauOuterPeelInvFun lam α' ⟨j, ⟨nu, hnu⟩, ⟨T', hT'⟩⟩)).2.2.1.chain =
+          (ribbonTableauOuterPeelInvFun lam α' ⟨j, ⟨nu, hnu⟩, ⟨T', hT'⟩⟩)).2.2.val.chain =
         T'.chain := by
       rw [ribbonTableauOuterPeelToFun_snd_snd_chain, hinv, appendRibbonTableauStep_chain]
       funext q
@@ -300,7 +304,7 @@ private lemma cyclePartsMultiset_eq_of_isCycleOrdering {G : Type*} [Group G] {n 
   let instSub : Fintype {O : MulAction.orbitRel.Quotient (Subgroup.zpowers π.right) (Fin n) //
       RepresentationTheory.WreathProduct.cycleClass π O = δ} := Fintype.ofFinite _
   have hparts_inst : RepresentationTheory.WreathProduct.cyclePartsMultiset π δ =
-      (@Finset.univ _ instSub).val.map fun O ↦ Nat.card O.1.orbit := by
+      (@Finset.univ _ instSub).val.map fun O ↦ Nat.card O.val.orbit := by
     have h := RepresentationTheory.WreathProduct.coe_rowLens_cycleType π δ (inst := instSub)
     rwa [RepresentationTheory.WreathProduct.cycleType_def,
       YoungDiagram.rowLens_ofPartition_eq_sort_parts, Multiset.sort_eq,
@@ -331,7 +335,7 @@ private lemma cyclePartsMultiset_eq_of_isCycleOrdering {G : Type*} [Group G] {n 
     ext i; simp [emb]
   rw [hparts_inst, ← Finset.map_univ_equiv eSub, Finset.map_val, Multiset.map_map,
     ← himg, Finset.map_val, Multiset.map_map]
-  exact Multiset.map_congr rfl fun x _ ↦ hcard_i x.1
+  exact Multiset.map_congr rfl fun x _ ↦ hcard_i x.val
 
 private noncomputable def appendSumEquiv {n m : ℕ} (hmn : m ≤ n) : Fin (n - m) ⊕ Fin m ≃ Fin n :=
   finSumFinEquiv.trans (finCongr (Nat.sub_add_cancel hmn))
@@ -347,7 +351,7 @@ private noncomputable def appendEmbR {n m : ℕ} (hmn : m ≤ n) : Fin m ↪ Fin
 private noncomputable def appendCycleWreath {G : Type*} [Group G] {n m : ℕ} (hmn : m ≤ n)
     (g₀ : G) (π' : WreathProduct G (Fin (n - m))) : WreathProduct G (Fin n) :=
   congr (appendSumEquiv hmn)
-    ⟨Sum.elim π'.left (fun k : Fin m ↦ if k.1 = 0 then g₀ else 1),
+    ⟨Sum.elim π'.left (fun k : Fin m ↦ if k.val = 0 then g₀ else 1),
       Equiv.Perm.sumCongr π'.right (finRotate m)⟩
 
 private noncomputable def appendCycleFinsets {n m t' : ℕ} (hmn : m ≤ n)
@@ -471,10 +475,10 @@ private lemma isCycleOrdering_appendCycleWreath {G : Type*} [Group G] {n m t' : 
       have horb_all (a : Fin m) :
           appendEmbR hmn a ∈ MulAction.orbit (Subgroup.zpowers (appendCycleWreath hmn g₀ π').right)
             (appendEmbR hmn ⟨0, hm1⟩) := by
-        refine ⟨⟨(appendCycleWreath hmn g₀ π').right ^ a.1,
+        refine ⟨⟨(appendCycleWreath hmn g₀ π').right ^ a.val,
           Subgroup.pow_mem _ (Subgroup.mem_zpowers _) _⟩, ?_⟩
         simp only [Subgroup.smul_def, Equiv.Perm.smul_def]
-        change ((appendCycleWreath hmn g₀ π').right ^ (a.1 : ℤ))
+        change ((appendCycleWreath hmn g₀ π').right ^ (a.val : ℤ))
           (appendSumEquiv hmn (Sum.inr ⟨0, hm1⟩)) = appendSumEquiv hmn (Sum.inr a)
         rw [appendCycleWreath_right_zpow, sumCongr_zpow, Sum.map_inr, zpow_natCast,
           finRotate_pow_zero hm1]
@@ -592,7 +596,7 @@ private lemma exists_append_cycle_of_cyclePartsMultiset {G : Type*} [Group G]
       simp [π_tilde, appendCycleWreath, congr_left]
     rw [hrest, one_mul]
     simp only [pow_zero, Equiv.Perm.coe_one, id_eq, π_tilde, appendCycleWreath, congr_left]
-    change Sum.elim π'.left (fun k : Fin m ↦ if k.1 = 0 then g₀ else 1)
+    change Sum.elim π'.left (fun k : Fin m ↦ if k.val = 0 then g₀ else 1)
       ((appendSumEquiv hmn).symm (appendSumEquiv hmn (Sum.inr ⟨0, hm1⟩))) = g₀
     rw [(appendSumEquiv hmn).symm_apply_apply]
     rfl
@@ -666,11 +670,11 @@ theorem character_spechtKerberFDRepOfSize_rec {G : Type*} [Group G] [Finite G] {
       ∑ j : Fin r,
         RepresentationTheory.WreathProduct.classCharacter (E j) γ *
           ∑ nu : {nu ∈ (lam j).rimHookSubdiagrams | nu.card + m = (lam j).card},
-            (-1 : ℂ) ^ (lam j).rimHookHeight nu.1 *
+            (-1 : ℂ) ^ (lam j).rimHookHeight nu.val *
               (RepresentationTheory.WreathProduct.spechtKerberFDRepOfSize E (n - m)
-                ⟨Function.update lam j nu.1,
+                ⟨Function.update lam j nu.val,
                   RepresentationTheory.WreathProduct.size_update_of_card_add hlam
-                    (Finset.mem_filter.mp nu.2).2⟩).character π' := by
+                    (Finset.mem_filter.mp nu.property).2⟩).character π' := by
   classical
   -- Step 1: Replace `π` by its conjugate `π_tilde` appending a cycle of length `m` and class `γ`.
   obtain ⟨t', c', hc', π_tilde, c_tilde, hc_tilde, hconj, hcard_cast, hcard_last,
@@ -695,9 +699,9 @@ theorem character_spechtKerberFDRepOfSize_rec {G : Type*} [Group G] [Finite G] {
         RepresentationTheory.WreathProduct.classCharacter (E (T.stepIndex i))
           (RepresentationTheory.WreathProduct.orderedCycleClass π_tilde hc_tilde i)
   have heLen_val (T : {T : MultiPartition.RibbonTableau lam (t' + 1) //
-      T.stepLen = Fin.lastCases m α'}) : (eLen.symm T).1 = T.1 := rfl
+      T.stepLen = Fin.lastCases m α'}) : (eLen.symm T).val = T.val := rfl
   change ∑ T : {T : MultiPartition.RibbonTableau lam (t' + 1) //
-      T.stepLen = fun i ↦ (c_tilde i).card}, fSum T.1 = _
+      T.stepLen = fun i ↦ (c_tilde i).card}, fSum T.val = _
   rw [← Equiv.sum_comp eLen.symm]
   simp_rw [heLen_val]
   rw [← Equiv.sum_comp (ribbonTableauOuterPeelEquiv lam α').symm, Fintype.sum_sigma]
@@ -705,33 +709,33 @@ theorem character_spechtKerberFDRepOfSize_rec {G : Type*} [Group G] [Finite G] {
   rw [Fintype.sum_sigma, Finset.mul_sum]
   refine Finset.sum_congr rfl fun nu _ ↦ ?_
   rw [RepresentationTheory.WreathProduct.character_spechtKerberFDRepOfSize E
-      (Function.update lam j nu.1)
+      (Function.update lam j nu.val)
       (RepresentationTheory.WreathProduct.size_update_of_card_add hlam
-        (Finset.mem_filter.mp nu.2).2) π' hc',
+        (Finset.mem_filter.mp nu.property).2) π' hc',
     Finset.mul_sum, Finset.mul_sum]
   -- Step 3: Factor the last step's sign and base character out of each peeled tableau `T'`.
   refine Finset.sum_congr rfl fun T' _ ↦ ?_
-  let T := ((ribbonTableauOuterPeelEquiv lam α').symm ⟨j, nu, T'⟩).1
-  have hhrim : (lam j).IsRimHook nu.1 :=
-    YoungDiagram.mem_rimHookSubdiagrams.mp (Finset.mem_filter.mp nu.2).1
-  have hT_eq : T = appendRibbonTableauStep lam j nu.1 hhrim T'.1 :=
+  let T := ((ribbonTableauOuterPeelEquiv lam α').symm ⟨j, nu, T'⟩).val
+  have hhrim : (lam j).IsRimHook nu.val :=
+    YoungDiagram.mem_rimHookSubdiagrams.mp (Finset.mem_filter.mp nu.property).1
+  have hT_eq : T = appendRibbonTableauStep lam j nu.val hhrim T'.val :=
     ribbonTableauOuterPeelInvFun_val lam α' _
   have hidx_last : T.stepIndex (Fin.last t') = j := by
     rw [hT_eq, stepIndex_appendRibbonTableauStep_last]
-  have hidx_cast (q : Fin t') : T.stepIndex q.castSucc = T'.1.stepIndex q := by
+  have hidx_cast (q : Fin t') : T.stepIndex q.castSucc = T'.val.stepIndex q := by
     rw [hT_eq, stepIndex_appendRibbonTableauStep_castSucc]
-  have hht_last : T.stepHeight (Fin.last t') = (lam j).rimHookHeight nu.1 := by
+  have hht_last : T.stepHeight (Fin.last t') = (lam j).rimHookHeight nu.val := by
     rw [hT_eq, stepHeight_appendRibbonTableauStep_last]
-  have hht_cast (q : Fin t') : T.stepHeight q.castSucc = T'.1.stepHeight q := by
+  have hht_cast (q : Fin t') : T.stepHeight q.castSucc = T'.val.stepHeight q := by
     rw [hT_eq, stepHeight_appendRibbonTableauStep_castSucc]
   have hprod1 : (∏ q : Fin t', (-1 : ℂ) ^ T.stepHeight q.castSucc) =
-      ∏ q : Fin t', (-1 : ℂ) ^ T'.1.stepHeight q :=
+      ∏ q : Fin t', (-1 : ℂ) ^ T'.val.stepHeight q :=
     Finset.prod_congr rfl fun q _ ↦ by rw [hht_cast]
   have hprod2 : (∏ q : Fin t',
         RepresentationTheory.WreathProduct.classCharacter (E (T.stepIndex q.castSucc))
           (RepresentationTheory.WreathProduct.orderedCycleClass π_tilde hc_tilde q.castSucc)) =
       ∏ q : Fin t',
-        RepresentationTheory.WreathProduct.classCharacter (E (T'.1.stepIndex q))
+        RepresentationTheory.WreathProduct.classCharacter (E (T'.val.stepIndex q))
           (RepresentationTheory.WreathProduct.orderedCycleClass π' hc' q) :=
     Finset.prod_congr rfl fun q _ ↦ by rw [hidx_cast, hcls_cast]
   dsimp only [fSum]
@@ -740,10 +744,10 @@ theorem character_spechtKerberFDRepOfSize_rec {G : Type*} [Group G] [Finite G] {
         RepresentationTheory.WreathProduct.classCharacter (E (T.stepIndex i))
           (RepresentationTheory.WreathProduct.orderedCycleClass π_tilde hc_tilde i)) =
     RepresentationTheory.WreathProduct.classCharacter (E j) γ *
-      ((-1 : ℂ) ^ (lam j).rimHookHeight nu.1 *
-        ((∏ q : Fin t', (-1 : ℂ) ^ T'.1.stepHeight q) *
+      ((-1 : ℂ) ^ (lam j).rimHookHeight nu.val *
+        ((∏ q : Fin t', (-1 : ℂ) ^ T'.val.stepHeight q) *
           ∏ q : Fin t',
-            RepresentationTheory.WreathProduct.classCharacter (E (T'.1.stepIndex q))
+            RepresentationTheory.WreathProduct.classCharacter (E (T'.val.stepIndex q))
               (RepresentationTheory.WreathProduct.orderedCycleClass π' hc' q)))
   rw [Fin.prod_univ_castSucc (n := t'), Fin.prod_univ_castSucc (n := t'),
     hht_last, hidx_last, hcls_last, hprod1, hprod2]
@@ -761,8 +765,8 @@ theorem character_spechtKerberFDRepOfSize_inr {G : Type*} [Group G] [Finite G] {
     (RepresentationTheory.WreathProduct.spechtKerberFDRepOfSize E n ⟨lam, hlam⟩).character
         (SemidirectProduct.inr σ : WreathProduct G (Fin n)) =
       ∑ T : {T : MultiPartition.RibbonTableau lam t // T.stepLen = fun i ↦ (c i).card},
-        (∏ i : Fin t, (-1 : ℂ) ^ T.1.stepHeight i) *
-          ∏ i : Fin t, (Module.finrank ℂ (E (T.1.stepIndex i)) : ℂ) := by
+        (∏ i : Fin t, (-1 : ℂ) ^ T.val.stepHeight i) *
+          ∏ i : Fin t, (Module.finrank ℂ (E (T.val.stepIndex i)) : ℂ) := by
   rw [RepresentationTheory.WreathProduct.character_spechtKerberFDRepOfSize E lam hlam _ hc]
   exact Finset.sum_congr rfl fun T _ ↦ congrArg _ (Finset.prod_congr rfl fun i _ ↦ by
     rw [RepresentationTheory.WreathProduct.orderedCycleClass_def,
@@ -839,7 +843,7 @@ theorem cycleWord_eq_prod_of_mem_isCycleOrdering {G : Type*} [CommGroup G] {n t 
     ((Fintype.bijective_iff_injective_and_card fPt).mpr ⟨hinj, by simp⟩)
   rw [cycleWord_def, hcard, List.map_reverse, List.prod_reverse, list_range_map_prod_eq_fin_prod,
     Fintype.prod_equiv ePt (fun j : Fin (c i).card ↦ π.left ((π.right ^ (j : ℕ)) x))
-      (fun y : c i ↦ π.left y.1) fun _ ↦ rfl, Finset.prod_coe_sort]
+      (fun y : c i ↦ π.left y.val) fun _ ↦ rfl, Finset.prod_coe_sort]
 
 /-- **Abelian Murnaghan–Nakayama rule**: for a finite commutative base group `G`, linear characters
 `ψ : Fin r → (G →* ℂˣ)`, and `π : WreathProduct G (Fin n)` with ordered cycle decomposition
@@ -853,8 +857,8 @@ theorem character_spechtKerberFDRepOfSize_commGroup {G : Type*} [CommGroup G] [F
     (RepresentationTheory.WreathProduct.spechtKerberFDRepOfSize
         (fun j ↦ linearCharFDRep (ψ j)) n ⟨lam, hlam⟩).character π =
       ∑ T : {T : MultiPartition.RibbonTableau lam t // T.stepLen = fun i ↦ (c i).card},
-        (∏ i : Fin t, (-1 : ℂ) ^ T.1.stepHeight i) *
-          ∏ i : Fin t, (ψ (T.1.stepIndex i) (∏ y ∈ c i, π.left y) : ℂ) := by
+        (∏ i : Fin t, (-1 : ℂ) ^ T.val.stepHeight i) *
+          ∏ i : Fin t, (ψ (T.val.stepIndex i) (∏ y ∈ c i, π.left y) : ℂ) := by
   rw [RepresentationTheory.WreathProduct.character_spechtKerberFDRepOfSize _ lam hlam π hc]
   refine Finset.sum_congr rfl fun T _ ↦ congrArg _ (Finset.prod_congr rfl fun i _ ↦ ?_)
   let x := (hc.nonempty i).choose
@@ -875,10 +879,10 @@ theorem character_spechtKerberFDRepOfSize_commGroup_inr {G : Type*} [CommGroup G
         (fun j ↦ linearCharFDRep (ψ j)) n ⟨lam, hlam⟩).character
         (SemidirectProduct.inr σ : WreathProduct G (Fin n)) =
       ∑ T : {T : MultiPartition.RibbonTableau lam t // T.stepLen = fun i ↦ (c i).card},
-        ∏ i : Fin t, (-1 : ℂ) ^ T.1.stepHeight i := by
+        ∏ i : Fin t, (-1 : ℂ) ^ T.val.stepHeight i := by
   rw [character_spechtKerberFDRepOfSize_inr _ lam hlam σ hc]
   refine Finset.sum_congr rfl fun T _ ↦ ?_
-  have h1 : (∏ i : Fin t, (Module.finrank ℂ (linearCharFDRep (ψ (T.1.stepIndex i))) : ℂ)) = 1 :=
+  have h1 : (∏ i : Fin t, (Module.finrank ℂ (linearCharFDRep (ψ (T.val.stepIndex i))) : ℂ)) = 1 :=
     Finset.prod_eq_one fun i _ ↦ by
       rw [linearCharFDRep_def, FDRep.finrank_ofLinearCharacter, Nat.cast_one]
   rw [h1, mul_one]
@@ -978,9 +982,9 @@ theorem character_spechtKerberFDRepOfSize_cyclic {r n t : ℕ} (hr : 0 < r)
     (RepresentationTheory.WreathProduct.spechtKerberFDRepOfSize
         (cyclicSimpleFamily r) n ⟨lam, hlam⟩).character π =
       ∑ T : {T : MultiPartition.RibbonTableau lam t // T.stepLen = fun i ↦ (c i).card},
-        (∏ i : Fin t, (-1 : ℂ) ^ T.1.stepHeight i) *
+        (∏ i : Fin t, (-1 : ℂ) ^ T.val.stepHeight i) *
           ∏ i : Fin t, primitiveRootOfUnity r ^
-            ((T.1.stepIndex i : ℕ) * (Multiplicative.toAdd (∏ y ∈ c i, π.left y)).val) := by
+            ((T.val.stepIndex i : ℕ) * (Multiplicative.toAdd (∏ y ∈ c i, π.left y)).val) := by
   have : NeZero r := ⟨hr.ne'⟩
   rw [cyclicSimpleFamily_def,
     character_spechtKerberFDRepOfSize_commGroup (cyclicLinearChar r) lam hlam π hc]

@@ -42,6 +42,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Modelling **99**, Springer, 2021, doi:10.1007/978-3-030-61871-1.
 * S. Watanabe, *On discontinuous additive functionals and Lévy measures of a Markov process*,
   Japanese J. Math. **34** (1964), 53–70, doi:10.4099/jjm1924.34.0_53.
+* Eduardo Abi Jaber, Elie Attal, Dimitri Sotnikov, *Efficient Simulation of Hawkes Processes
+  using their Affine Volterra Structure*, arXiv:2511.13554 (2025) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -58,7 +61,7 @@ private lemma martingale_of_nonpos_ae_zero {Ω : Type*} {m : MeasurableSpace Ω}
     [IsFiniteMeasure P] {ℱ : Filtration ℝ m} {X : ℝ → Ω → ℝ} (hadap : StronglyAdapted ℱ X)
     (hzero : ∀ r ≤ 0, X r =ᵐ[P] 0)
     (hstep : ∀ ⦃s t : ℝ⦄, 0 ≤ s → s ≤ t → P[X t | ℱ s] =ᵐ[P] X s) :
-    Martingale X ℱ P := ⟨hadap, fun s t hst ↦ by
+    Martingale X ℱ P := ⟨hadap, fun {s t} hst ↦ by
   rcases le_or_gt t 0 with ht | ht
   · exact (condExp_congr_ae (hzero t ht)).trans
       ((EventuallyEq.of_eq condExp_zero).trans (hzero s (hst.trans ht)).symm)

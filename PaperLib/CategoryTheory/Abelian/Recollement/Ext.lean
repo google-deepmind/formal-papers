@@ -40,6 +40,12 @@ one-sided complex horseshoe lemmas in arbitrary abelian categories with $\mathrm
   `CategoryTheory.Abelian.horseshoe_complex_left`:
   Peng–Zhu–Huang complex horseshoe lemmas for semi-infinite cochain and chain complexes under
   $\mathrm{Ext}^1$-vanishing hypotheses.
+
+## References
+
+* Yongduo Wang, Hongyang Luo, Yu-Zhe Liu, Jian He, Dejun Wu, *Wakamatsu tilting subcategories
+  and weak support tau-tilting subcategories in recollements*, arXiv:2409.07026 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -565,13 +571,13 @@ private noncomputable def buildHorseRight {D : Type u} [Category.{v} D] [Abelian
   | n + 1 =>
     let prev := buildHorseRight aStep haStep bStep hbStep hbExact hExt s0 n
     let hSn := kernel_shortExact_of_exact (bStep n) (bStep (n + 1)) (hbStep n) (hbExact n)
-    have hcond : kernel.ι (bStep n) ≫ (-(prev.2.1 ≫ aStep (n + 1))) = 0 := by
-      rw [Preadditive.comp_neg, reassoc_of% prev.2.2, prev.1.zero, neg_zero]
+    have hcond : kernel.ι (bStep n) ≫ (-(prev.2.val ≫ aStep (n + 1))) = 0 := by
+      rw [Preadditive.comp_neg, reassoc_of% prev.2.property, prev.1.zero, neg_zero]
     let u' : kernel (bStep (n + 1)) ⟶ Xseq (n + 2) :=
-      hSn.gIsCokernel.desc (CokernelCofork.ofπ (-(prev.2.1 ≫ aStep (n + 1))) hcond)
+      hSn.gIsCokernel.desc (CokernelCofork.ofπ (-(prev.2.val ≫ aStep (n + 1))) hcond)
     have hu'_fac : kernel.lift (bStep (n + 1)) (bStep n) (hbStep n) ≫ u' =
-        -(prev.2.1 ≫ aStep (n + 1)) :=
-      hSn.gIsCokernel.fac (CokernelCofork.ofπ (-(prev.2.1 ≫ aStep (n + 1))) hcond)
+        -(prev.2.val ≫ aStep (n + 1)) :=
+      hSn.gIsCokernel.fac (CokernelCofork.ofπ (-(prev.2.val ≫ aStep (n + 1))) hcond)
         WalkingParallelPair.one
     have hu' : u' ≫ aStep (n + 2) = 0 := by
       have : Epi (kernel.lift (bStep (n + 1)) (bStep n) (hbStep n)) := hSn.epi_g
@@ -605,12 +611,12 @@ private noncomputable def buildHorseLeft {D : Type u} [Category.{v} D] [Abelian 
   | n + 1 =>
     let prev := buildHorseLeft aStep haStep haExact bStep hbStep hExt s0 n
     let hSn := cokernel_shortExact_of_exact (aStep (n + 1)) (aStep n) (haStep n) (haExact n)
-    have hcond : (-(bStep (n + 1) ≫ prev.2.1)) ≫ cokernel.π (aStep n) = 0 := by
-      rw [Preadditive.neg_comp, assoc, prev.2.2, prev.1.zero, neg_zero]
+    have hcond : (-(bStep (n + 1) ≫ prev.2.val)) ≫ cokernel.π (aStep n) = 0 := by
+      rw [Preadditive.neg_comp, assoc, prev.2.property, prev.1.zero, neg_zero]
     let u' : Zseq (n + 2) ⟶ cokernel (aStep (n + 1)) :=
-      hSn.fIsKernel.lift (KernelFork.ofι (-(bStep (n + 1) ≫ prev.2.1)) hcond)
+      hSn.fIsKernel.lift (KernelFork.ofι (-(bStep (n + 1) ≫ prev.2.val)) hcond)
     have hu'_fac : u' ≫ cokernel.desc (aStep (n + 1)) (aStep n) (haStep n) =
-        -(bStep (n + 1) ≫ prev.2.1) :=
+        -(bStep (n + 1) ≫ prev.2.val) :=
       Fork.IsLimit.lift_ι hSn.fIsKernel
     have hu' : bStep (n + 2) ≫ u' = 0 := by
       have : Mono (cokernel.desc (aStep (n + 1)) (aStep n) (haStep n)) := hSn.mono_f
@@ -937,13 +943,13 @@ theorem horseshoe_complex_right {D : Type u} [Category.{v} D] [Abelian D] [HasEx
     dsimp [u0]
     rw [assoc, hk0_a, comp_zero]
   let built := buildHorseRight aStep haStep bStep hbStep hbExact hExt ⟨u0, hu0⟩
-  let h : ∀ n : ℕ, Zseq n ⟶ Xseq (n + 1) := fun n ↦ (built n).2.1
+  let h : ∀ n : ℕ, Zseq n ⟶ Xseq (n + 1) := fun n ↦ (built n).2.val
   let c : S.X₂ ⟶ Zseq 0 ⊞ Xseq 0 := biprod.lift (S.g ≫ b) φ
   let cStep : ∀ n : ℕ, Zseq n ⊞ Xseq n ⟶ Zseq (n + 1) ⊞ Xseq (n + 1) :=
     fun n ↦ biprod.desc (bStep n ≫ biprod.inl + h n ≫ biprod.inr) (aStep n ≫ biprod.inr)
   have hb0_h0 : b ≫ h 0 = k0 := by
     calc b ≫ h 0 = eK0.hom ≫ kernel.ι (bStep 0) ≫ h 0 := by rw [← assoc, heK0]
-      _ = eK0.hom ≫ u0 := by rw [(built 0).2.2]; rfl
+      _ = eK0.hom ≫ u0 := by rw [(built 0).2.property]; rfl
       _ = k0 := by dsimp [u0]; rw [← assoc, eK0.hom_inv_id, id_comp]
   have hc : c ≫ cStep 0 = 0 := by
     dsimp [c, cStep]
@@ -958,7 +964,7 @@ theorem horseshoe_complex_right {D : Type u} [Category.{v} D] [Abelian D] [HasEx
       rw [biprod.inl_desc_assoc, add_comp, assoc, assoc, biprod.inl_desc, biprod.inr_desc,
         comp_add, ← assoc (bStep n) (bStep (n + 1)) _, hbStep n, zero_comp, zero_add]
       have hspec : kernel.ι (bStep (n + 1)) ≫ h (n + 1) = (built (n + 1)).1.u :=
-        (built (n + 1)).2.2
+        (built (n + 1)).2.property
       have hb_h : bStep n ≫ h (n + 1) = -(h n ≫ aStep (n + 1)) := by
         let hSn := kernel_shortExact_of_exact (bStep n) (bStep (n + 1)) (hbStep n) (hbExact n)
         have hlift : kernel.lift (bStep (n + 1)) (bStep n) (hbStep n) ≫
@@ -1000,18 +1006,18 @@ theorem horseshoe_complex_right {D : Type u} [Category.{v} D] [Abelian D] [HasEx
           have hL : KL.d 0 1 = a := mkCochainRight_d_zero (Xseq := Xseq) a aStep ha haStep
           have hM : KM.d 0 1 = c :=
             mkCochainRight_d_zero (Xseq := fun n ↦ Zseq n ⊞ Xseq n) c cStep hc hcStep
-          change S.f ≫ KM.d 0 1 = KL.d 0 1 ≫ biprod.inr
+          change KL.d 0 1 ≫ biprod.inr = S.f ≫ KM.d 0 1
           rw [hL, hM]
-          exact hfc
+          exact hfc.symm
         | succ n =>
           have hL : KL.d (n + 1) (n + 1 + 1) = aStep n :=
             mkCochainRight_d_succ (Xseq := Xseq) a aStep ha haStep n
           have hM : KM.d (n + 1) (n + 1 + 1) = cStep n :=
             mkCochainRight_d_succ (Xseq := fun n ↦ Zseq n ⊞ Xseq n) c cStep hc hcStep n
-          change biprod.inr ≫ KM.d (n + 1) (n + 1 + 1) =
-            KL.d (n + 1) (n + 1 + 1) ≫ biprod.inr
+          change KL.d (n + 1) (n + 1 + 1) ≫ biprod.inr =
+            biprod.inr ≫ KM.d (n + 1) (n + 1 + 1)
           rw [hL, hM]
-          exact hcInr n)
+          exact (hcInr n).symm)
     let gMap : KM ⟶ KR := CochainComplex.ofHom
       (fun n ↦ match n with | 0 => S.g | _ + 1 => biprod.fst)
       (fun n ↦ by
@@ -1020,18 +1026,18 @@ theorem horseshoe_complex_right {D : Type u} [Category.{v} D] [Abelian D] [HasEx
           have hM : KM.d 0 1 = c :=
             mkCochainRight_d_zero (Xseq := fun n ↦ Zseq n ⊞ Xseq n) c cStep hc hcStep
           have hR : KR.d 0 1 = b := mkCochainRight_d_zero (Xseq := Zseq) b bStep hb hbStep
-          change S.g ≫ KR.d 0 1 = KM.d 0 1 ≫ biprod.fst
+          change KM.d 0 1 ≫ biprod.fst = S.g ≫ KR.d 0 1
           rw [hM, hR]
-          exact hcb.symm
+          exact hcb
         | succ n =>
           have hM : KM.d (n + 1) (n + 1 + 1) = cStep n :=
             mkCochainRight_d_succ (Xseq := fun n ↦ Zseq n ⊞ Xseq n) c cStep hc hcStep n
           have hR : KR.d (n + 1) (n + 1 + 1) = bStep n :=
             mkCochainRight_d_succ (Xseq := Zseq) b bStep hb hbStep n
-          change biprod.fst ≫ KR.d (n + 1) (n + 1 + 1) =
-            KM.d (n + 1) (n + 1 + 1) ≫ biprod.fst
+          change KM.d (n + 1) (n + 1 + 1) ≫ biprod.fst =
+            biprod.fst ≫ KR.d (n + 1) (n + 1 + 1)
           rw [hM, hR]
-          exact (hcFst n).symm)
+          exact hcFst n)
     have hfg : fMap ≫ gMap = 0 := by
       ext n
       cases n with
@@ -1098,13 +1104,13 @@ theorem horseshoe_complex_left {D : Type u} [Category.{v} D] [Abelian D] [HasExt
     dsimp [u0]
     rw [← assoc, hk0_b, zero_comp]
   let built := buildHorseLeft aStep haStep haExact bStep hbStep hExt ⟨u0, hu0⟩
-  let h : ∀ n : ℕ, Zseq (n + 1) ⟶ Xseq n := fun n ↦ (built n).2.1
+  let h : ∀ n : ℕ, Zseq (n + 1) ⟶ Xseq n := fun n ↦ (built n).2.val
   let c : Zseq 0 ⊞ Xseq 0 ⟶ S.X₂ := biprod.desc φ (a ≫ S.f)
   let cStep : ∀ n : ℕ, Zseq (n + 1) ⊞ Xseq (n + 1) ⟶ Zseq n ⊞ Xseq n :=
     fun n ↦ biprod.desc (bStep n ≫ biprod.inl + h n ≫ biprod.inr) (aStep n ≫ biprod.inr)
   have hh0_a : h 0 ≫ a = k0 := by
     calc h 0 ≫ a = h 0 ≫ cokernel.π (aStep 0) ≫ eC0.hom := by rw [heC0]
-      _ = u0 ≫ eC0.hom := by rw [← assoc, (built 0).2.2]; rfl
+      _ = u0 ≫ eC0.hom := by rw [← assoc, (built 0).2.property]; rfl
       _ = k0 := by dsimp [u0]; rw [assoc, eC0.inv_hom_id, comp_id]
   have hc : cStep 0 ≫ c = 0 := by
     apply biprod.hom_ext'
@@ -1119,7 +1125,7 @@ theorem horseshoe_complex_left {D : Type u} [Category.{v} D] [Abelian D] [HasExt
       rw [biprod.inl_desc_assoc, add_comp, assoc, assoc, biprod.inl_desc, biprod.inr_desc,
         comp_add, ← assoc (bStep (n + 1)) (bStep n) _, hbStep n, zero_comp, zero_add]
       have hspec : h (n + 1) ≫ cokernel.π (aStep (n + 1)) = (built (n + 1)).1.u :=
-        (built (n + 1)).2.2
+        (built (n + 1)).2.property
       have hh_a : h (n + 1) ≫ aStep n = -(bStep (n + 1) ≫ h n) := by
         let hSn := cokernel_shortExact_of_exact (aStep (n + 1)) (aStep n) (haStep n) (haExact n)
         have hdesc : cokernel.π (aStep (n + 1)) ≫

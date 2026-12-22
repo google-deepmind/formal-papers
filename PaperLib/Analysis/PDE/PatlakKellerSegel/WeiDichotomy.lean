@@ -50,6 +50,9 @@ No new public definitions; this module operates on
 * Olga A. Ladyženskaja, Vsevolod A. Solonnikov, and Nina N. Ural'ceva,
   *Linear and Quasi-linear Equations of Parabolic Type*, Amer. Math. Soc., 1968,
   DOI: `10.1090/mmono/023`.
+* Patrick Maheux, *Upper bounds for the blow-up time of the 2-D parabolic-elliptic
+  Patlak-Keller-Segel model of chemotaxis*, arXiv:2306.07076 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

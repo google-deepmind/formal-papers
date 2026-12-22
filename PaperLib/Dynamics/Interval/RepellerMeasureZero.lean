@@ -27,6 +27,12 @@ negative Schwarzian derivative:
   $\mathrm{volume}([a, b] \setminus U) = 0$ of compact invariant critical-free repellers.
 - `Dynamics.HasNegSchwarzianOn.measure_compl_basin_eq_zero`: global Lebesgue nullity
   $\mathrm{volume}(U^c) = 0$ of the complement of the attracting basin.
+
+## References
+
+* Jakub Bielawski, Thiparat Chotibut, Fryderyk Falniowski, Michał Misiurewicz, Georgios
+  Piliouras, *Interval maps mimicking circle rotations*, arXiv:2411.01495 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -572,7 +578,7 @@ theorem HasNegSchwarzianOn.measure_compl_basin_eq_zero
         exact hx.2 hmem_U
       let I := {p : ℚ × ℚ //
         (p.1 : ℝ) ≤ p.2 ∧ ∀ y ∈ Set.Icc (p.1 : ℝ) p.2, deriv (f^[N]) y ≠ 0}
-      have hcov_N : (f^[N]) ⁻¹' K ⊆ ⋃ p : I, (f^[N]) ⁻¹' K ∩ Set.Icc (p.1.1 : ℝ) p.1.2 := by
+      have hcov_N : (f^[N]) ⁻¹' K ⊆ ⋃ p : I, (f^[N]) ⁻¹' K ∩ Set.Icc (p.val.1 : ℝ) p.val.2 := by
         intro x hx
         refine Set.mem_iUnion.mpr ?_
         have hopen : IsOpen {y : ℝ | deriv (f^[N]) y ≠ 0} :=
@@ -587,8 +593,8 @@ theorem HasNegSchwarzianOn.measure_compl_basin_eq_zero
         have hnc : ∀ y ∈ Set.Icc (p : ℝ) q, deriv (f^[N]) y ≠ 0 :=
           fun y hy ↦ hball (hsub_ball hy)
         exact ⟨⟨(p, q), hpq, hnc⟩, hx, hxp.le, hxq.le⟩
-      have hB_null : ∀ p : I, volume ((f^[N]) ⁻¹' K ∩ Set.Icc (p.1.1 : ℝ) p.1.2) = 0 :=
-        fun p ↦ measure_preimage_inter_Icc_eq_zero hC1_N p.2.1 p.2.2 hK_null
+      have hB_null : ∀ p : I, volume ((f^[N]) ⁻¹' K ∩ Set.Icc (p.val.1 : ℝ) p.val.2) = 0 :=
+        fun p ↦ measure_preimage_inter_Icc_eq_zero hC1_N p.property.1 p.property.2 hK_null
       exact measure_mono_null hcov_N (measure_iUnion_null hB_null)
   exact measure_mono_null hcover (measure_iUnion_null hpre_null)
 

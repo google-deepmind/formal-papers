@@ -78,6 +78,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 * [S. Basu, R. Pollack, and M.-F. Roy, *Algorithms in Real Algebraic Geometry*][basu2006] (2006),
   Algorithms and Computation in Mathematics 10, Ch. 2, Section 2.1, doi:10.1007/3-540-33099-2, ISBN
   978-3-540-33098-1.
+* Andrew Mackay, *Representation of arbitrary rational functions and polynomials by non-Foster
+  resistor-capacitor-inductor networks*, arXiv:2609.06047 (2026) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -237,13 +240,13 @@ theorem exists_realFactors {p : R[X]} (hp : p ≠ 0) :
   let eQuad := Q.toFinset.equivFin.symm
   let m : ℕ := p.roots.toFinset.card
   let n : ℕ := Q.toFinset.card
-  let d : Fin m → R := fun i ↦ (eLin i).1
+  let d : Fin m → R := fun i ↦ (eLin i).val
   let j : Fin m → ℕ := fun i ↦ p.rootMultiplicity (d i)
-  let qf : Fin n → R[X] := fun l ↦ (eQuad l).1
+  let qf : Fin n → R[X] := fun l ↦ (eQuad l).val
   let a : Fin n → R := fun l ↦ (qf l).coeff 1
   let b : Fin n → R := fun l ↦ (qf l).coeff 0
   let k : Fin n → ℕ := fun l ↦ Q.count (qf l)
-  have hq_mem : ∀ l : Fin n, qf l ∈ Q := fun l ↦ Multiset.mem_toFinset.mp (eQuad l).2
+  have hq_mem : ∀ l : Fin n, qf l ∈ Q := fun l ↦ Multiset.mem_toFinset.mp (eQuad l).property
   have hq_spec : ∀ l : Fin n,
       (qf l).Monic ∧ Irreducible (qf l) ∧ (qf l).natDegree = 2 := fun l ↦ hQ _ (hq_mem l)
   have hq_form : ∀ l : Fin n,
@@ -271,7 +274,7 @@ theorem exists_realFactors {p : R[X]} (hp : p ≠ 0) :
     exact eQuad.injective (Subtype.ext hq_eq)
   have hj_pos : ∀ i : Fin m, 0 < j i := by
     intro i
-    have hmem : d i ∈ p.roots := Multiset.mem_toFinset.mp (eLin i).2
+    have hmem : d i ∈ p.roots := Multiset.mem_toFinset.mp (eLin i).property
     exact (rootMultiplicity_pos hp).mpr (isRoot_of_mem_roots hmem)
   have hk_spec : ∀ l : Fin n, 0 < k l ∧ a l ^ 2 - 4 * b l < 0 :=
     fun l ↦ ⟨Multiset.count_pos.mpr (hq_mem l), (hq_form l).1⟩
@@ -280,13 +283,13 @@ theorem exists_realFactors {p : R[X]} (hp : p ≠ 0) :
       (p.roots.map fun r ↦ X - C r).prod = ∏ i : Fin m, (X - C (d i)) ^ j i := by
     rw [prod_multiset_root_eq_finset_root, ← Finset.prod_coe_sort p.roots.toFinset]
     exact (Fintype.prod_equiv eLin (fun i ↦ (X - C (d i)) ^ j i)
-      (fun r ↦ (X - C r.1) ^ p.rootMultiplicity r.1) fun _ ↦ rfl).symm
+      (fun r ↦ (X - C r.val) ^ p.rootMultiplicity r.val) fun _ ↦ rfl).symm
   have hquad_prod :
       Q.prod = ∏ l : Fin n, (X ^ 2 + C (a l) * X + C (b l)) ^ k l := by
     rw [Finset.prod_multiset_count, ← Finset.prod_coe_sort Q.toFinset]
     refine (Fintype.prod_equiv eQuad
       (fun l ↦ (X ^ 2 + C (a l) * X + C (b l)) ^ k l)
-      (fun q ↦ q.1 ^ Q.count q.1) fun l ↦ ?_).symm
+      (fun q ↦ q.val ^ Q.count q.val) fun l ↦ ?_).symm
     dsimp [k, qf]
     rw [← (hq_form l).2]
   have hp_fact : p = C p.leadingCoeff *
@@ -414,10 +417,10 @@ private lemma partialFraction_num_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hprod : ∏ z : ι, g z ^ np z = f.denom)
     (hpf : algebraMap R[X] (RatFunc R) f.num * ∏ z : ι, gi z ^ np z =
       algebraMap R[X] (RatFunc R) P +
-        ∑ z : ι, ∑ r : Fin (np z), algebraMap R[X] (RatFunc R) (rem z r) * gi z ^ (r.1 + 1)) :
+        ∑ z : ι, ∑ r : Fin (np z), algebraMap R[X] (RatFunc R) (rem z r) * gi z ^ (r.val + 1)) :
     f.num = P * f.denom +
       ∑ z : ι, ∑ r : Fin (np z),
-        rem z r * g z ^ (np z - (r.1 + 1)) * ∏ w ∈ Finset.univ.erase z, g w ^ np w := by
+        rem z r * g z ^ (np z - (r.val + 1)) * ∏ w ∈ Finset.univ.erase z, g w ^ np w := by
   apply RatFunc.algebraMap_injective R
   have hmul := congrArg (· * algebraMap R[X] (RatFunc R) (∏ z : ι, g z ^ np z)) hpf
   have hlhs : (algebraMap R[X] (RatFunc R) f.num * ∏ z : ι, gi z ^ np z) *
@@ -431,30 +434,30 @@ private lemma partialFraction_num_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
       rw [map_pow, ← mul_pow, hgi z, one_pow]
     rw [hprod_one, mul_one]
   have hterm : ∀ z : ι, ∀ r : Fin (np z),
-      (algebraMap R[X] (RatFunc R) (rem z r) * gi z ^ (r.1 + 1)) *
+      (algebraMap R[X] (RatFunc R) (rem z r) * gi z ^ (r.val + 1)) *
         algebraMap R[X] (RatFunc R) (∏ w : ι, g w ^ np w) =
         algebraMap R[X] (RatFunc R)
-          (rem z r * g z ^ (np z - (r.1 + 1)) * ∏ w ∈ Finset.univ.erase z, g w ^ np w) := by
+          (rem z r * g z ^ (np z - (r.val + 1)) * ∏ w ∈ Finset.univ.erase z, g w ^ np w) := by
     intro z r
-    have hpow : g z ^ np z = g z ^ (r.1 + 1) * g z ^ (np z - (r.1 + 1)) := by
+    have hpow : g z ^ np z = g z ^ (r.val + 1) * g z ^ (np z - (r.val + 1)) := by
       rw [← pow_add]
       congr 1
       have := r.isLt
       omega
     rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ z), hpow, map_mul, map_mul, map_pow]
     calc
-      algebraMap R[X] (RatFunc R) (rem z r) * gi z ^ (r.1 + 1) *
-          (algebraMap R[X] (RatFunc R) (g z) ^ (r.1 + 1) *
-            algebraMap R[X] (RatFunc R) (g z ^ (np z - (r.1 + 1))) *
+      algebraMap R[X] (RatFunc R) (rem z r) * gi z ^ (r.val + 1) *
+          (algebraMap R[X] (RatFunc R) (g z) ^ (r.val + 1) *
+            algebraMap R[X] (RatFunc R) (g z ^ (np z - (r.val + 1))) *
             algebraMap R[X] (RatFunc R) (∏ w ∈ Finset.univ.erase z, g w ^ np w))
           = algebraMap R[X] (RatFunc R) (rem z r) *
-              (gi z * algebraMap R[X] (RatFunc R) (g z)) ^ (r.1 + 1) *
-              algebraMap R[X] (RatFunc R) (g z ^ (np z - (r.1 + 1))) *
+              (gi z * algebraMap R[X] (RatFunc R) (g z)) ^ (r.val + 1) *
+              algebraMap R[X] (RatFunc R) (g z ^ (np z - (r.val + 1))) *
               algebraMap R[X] (RatFunc R) (∏ w ∈ Finset.univ.erase z, g w ^ np w) := by
         rw [mul_pow]
         ring
       _ = algebraMap R[X] (RatFunc R)
-            (rem z r * g z ^ (np z - (r.1 + 1)) * ∏ w ∈ Finset.univ.erase z, g w ^ np w) := by
+            (rem z r * g z ^ (np z - (r.val + 1)) * ∏ w ∈ Finset.univ.erase z, g w ^ np w) := by
         rw [hgi z, one_pow, mul_one, ← map_mul, ← map_mul]
   rw [hlhs, add_mul, Finset.sum_mul] at hmul
   simp_rw [Finset.sum_mul, hterm] at hmul
@@ -468,7 +471,7 @@ private lemma partialFraction_remSum_degree_lt {ι : Type*} [Fintype ι] [Decida
     (hprod : ∏ z : ι, g z ^ np z = f.denom)
     (hrem_deg : ∀ z ∈ (Finset.univ : Finset ι), ∀ r, (rem z r).degree < (g z).degree) :
     (∑ z : ι, ∑ r : Fin (np z),
-      rem z r * g z ^ (np z - (r.1 + 1)) * ∏ w ∈ Finset.univ.erase z, g w ^ np w).degree <
+      rem z r * g z ^ (np z - (r.val + 1)) * ∏ w ∈ Finset.univ.erase z, g w ^ np w).degree <
       f.denom.degree := by
   have hden_pos : (⊥ : WithBot ℕ) < f.denom.degree :=
     bot_lt_iff_ne_bot.mpr (degree_ne_bot.mpr (denom_ne_zero f))
@@ -486,28 +489,28 @@ private lemma partialFraction_remSum_degree_lt {ι : Type*} [Fintype ι] [Decida
     have hrem_nat : (rem z r).natDegree < (g z).natDegree :=
       natDegree_lt_natDegree hr0 (hrem_deg z (Finset.mem_univ z) r)
     have hterm_nat :
-        (rem z r * g z ^ (np z - (r.1 + 1)) *
+        (rem z r * g z ^ (np z - (r.val + 1)) *
           ∏ w ∈ Finset.univ.erase z, g w ^ np w).natDegree < f.denom.natDegree := by
-      have h1 : (rem z r * g z ^ (np z - (r.1 + 1))).natDegree ≤
-          (rem z r).natDegree + (g z ^ (np z - (r.1 + 1))).natDegree := natDegree_mul_le
-      have h2 : (rem z r * g z ^ (np z - (r.1 + 1)) *
+      have h1 : (rem z r * g z ^ (np z - (r.val + 1))).natDegree ≤
+          (rem z r).natDegree + (g z ^ (np z - (r.val + 1))).natDegree := natDegree_mul_le
+      have h2 : (rem z r * g z ^ (np z - (r.val + 1)) *
           ∏ w ∈ Finset.univ.erase z, g w ^ np w).natDegree ≤
-          (rem z r * g z ^ (np z - (r.1 + 1))).natDegree +
+          (rem z r * g z ^ (np z - (r.val + 1))).natDegree +
             (∏ w ∈ Finset.univ.erase z, g w ^ np w).natDegree := natDegree_mul_le
-      have h3 : (g z ^ (np z - (r.1 + 1))).natDegree = (np z - (r.1 + 1)) * (g z).natDegree :=
+      have h3 : (g z ^ (np z - (r.val + 1))).natDegree = (np z - (r.val + 1)) * (g z).natDegree :=
         hg_mon.natDegree_pow _
       have h4 : f.denom.natDegree =
           np z * (g z).natDegree + (∏ w ∈ Finset.univ.erase z, g w ^ np w).natDegree := by
         rw [← hprod, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ z),
           natDegree_mul (hg_mon.pow _).ne_zero hC_mon.ne_zero, hg_mon.natDegree_pow _]
-      have hle_exp : (rem z r).natDegree + (np z - (r.1 + 1)) * (g z).natDegree <
+      have hle_exp : (rem z r).natDegree + (np z - (r.val + 1)) * (g z).natDegree <
           np z * (g z).natDegree := by
-        have hr_le : r.1 + 1 ≤ np z := r.isLt
+        have hr_le : r.val + 1 ≤ np z := r.isLt
         calc
-          (rem z r).natDegree + (np z - (r.1 + 1)) * (g z).natDegree
-              < (g z).natDegree + (np z - (r.1 + 1)) * (g z).natDegree :=
+          (rem z r).natDegree + (np z - (r.val + 1)) * (g z).natDegree
+              < (g z).natDegree + (np z - (r.val + 1)) * (g z).natDegree :=
             Nat.add_lt_add_right hrem_nat _
-          _ = (1 + (np z - (r.1 + 1))) * (g z).natDegree := by rw [add_mul, one_mul]
+          _ = (1 + (np z - (r.val + 1))) * (g z).natDegree := by rw [add_mul, one_mul]
           _ ≤ np z * (g z).natDegree := Nat.mul_le_mul_right _ (by omega)
       omega
     exact degree_le_natDegree.trans_lt
@@ -566,10 +569,10 @@ private lemma exists_realPartialFraction_of_denom_eq (f : RatFunc R)
         P.natDegree ≤ f.num.natDegree - f.denom.natDegree) ∧
       f = algebraMap R[X] (RatFunc R) P +
         (∑ i : Fin m, ∑ r : Fin (j i),
-          RatFunc.C (D i r) / (RatFunc.X - RatFunc.C (d i)) ^ (r.1 + 1)) +
+          RatFunc.C (D i r) / (RatFunc.X - RatFunc.C (d i)) ^ (r.val + 1)) +
         (∑ l : Fin n, ∑ r : Fin (k l),
           (RatFunc.C (A l r) * RatFunc.X + RatFunc.C (B l r)) /
-            (RatFunc.X ^ 2 + RatFunc.C (a l) * RatFunc.X + RatFunc.C (b l)) ^ (r.1 + 1)) := by
+            (RatFunc.X ^ 2 + RatFunc.C (a l) * RatFunc.X + RatFunc.C (b l)) ^ (r.val + 1)) := by
   classical
   -- Step 1: Apply algebraic partial fractions to the coprime monic denominator factors.
   let g := rfFactor d a b
@@ -599,10 +602,10 @@ private lemma exists_realPartialFraction_of_denom_eq (f : RatFunc R)
   -- Step 3: Reassemble the partial fraction identity in `RatFunc R`.
   have hf_eq : f = algebraMap R[X] (RatFunc R) P +
       (∑ i : Fin m, ∑ r : Fin (j i),
-        RatFunc.C (D i r) / (RatFunc.X - RatFunc.C (d i)) ^ (r.1 + 1)) +
+        RatFunc.C (D i r) / (RatFunc.X - RatFunc.C (d i)) ^ (r.val + 1)) +
       (∑ l : Fin n, ∑ r : Fin (k l),
         (RatFunc.C (A l r) * RatFunc.X + RatFunc.C (B l r)) /
-          (RatFunc.X ^ 2 + RatFunc.C (a l) * RatFunc.X + RatFunc.C (b l)) ^ (r.1 + 1)) := by
+          (RatFunc.X ^ 2 + RatFunc.C (a l) * RatFunc.X + RatFunc.C (b l)) ^ (r.val + 1)) := by
     have hlhs : algebraMap R[X] (RatFunc R) f.num * ∏ z : Fin m ⊕ Fin n, gi z ^ np z = f := by
       have hprod_inv : ∏ z : Fin m ⊕ Fin n, gi z ^ np z =
           (algebraMap R[X] (RatFunc R) f.denom)⁻¹ := by
@@ -657,10 +660,10 @@ theorem exists_realPartialFraction (f : RatFunc R) :
         P.natDegree ≤ f.num.natDegree - f.denom.natDegree) ∧
       f = algebraMap R[X] (RatFunc R) P +
         (∑ i : Fin m, ∑ r : Fin (j i),
-          RatFunc.C (D i r) / (RatFunc.X - RatFunc.C (d i)) ^ (r.1 + 1)) +
+          RatFunc.C (D i r) / (RatFunc.X - RatFunc.C (d i)) ^ (r.val + 1)) +
         (∑ l : Fin n, ∑ r : Fin (k l),
           (RatFunc.C (A l r) * RatFunc.X + RatFunc.C (B l r)) /
-            (RatFunc.X ^ 2 + RatFunc.C (a l) * RatFunc.X + RatFunc.C (b l)) ^ (r.1 + 1)) := by
+            (RatFunc.X ^ 2 + RatFunc.C (a l) * RatFunc.X + RatFunc.C (b l)) ^ (r.val + 1)) := by
   obtain ⟨m, n, d, j, a, b, k, hd, hab, hj, hk, hdeg, hf_den⟩ :=
     Polynomial.exists_realFactors (denom_ne_zero f)
   rw [(monic_denom f).leadingCoeff, Polynomial.C_1, one_mul] at hf_den
@@ -713,16 +716,16 @@ theorem realPartialFraction_unique {m n : ℕ} {d : Fin m → R} {j : Fin m → 
     (heq :
       algebraMap R[X] (RatFunc R) P₁ +
         (∑ i : Fin m, ∑ r : Fin (j i),
-          RatFunc.C (D₁ i r) / (RatFunc.X - RatFunc.C (d i)) ^ (r.1 + 1)) +
+          RatFunc.C (D₁ i r) / (RatFunc.X - RatFunc.C (d i)) ^ (r.val + 1)) +
         (∑ l : Fin n, ∑ r : Fin (k l),
           (RatFunc.C (A₁ l r) * RatFunc.X + RatFunc.C (B₁ l r)) /
-            (RatFunc.X ^ 2 + RatFunc.C (a l) * RatFunc.X + RatFunc.C (b l)) ^ (r.1 + 1)) =
+            (RatFunc.X ^ 2 + RatFunc.C (a l) * RatFunc.X + RatFunc.C (b l)) ^ (r.val + 1)) =
       algebraMap R[X] (RatFunc R) P₂ +
         (∑ i : Fin m, ∑ r : Fin (j i),
-          RatFunc.C (D₂ i r) / (RatFunc.X - RatFunc.C (d i)) ^ (r.1 + 1)) +
+          RatFunc.C (D₂ i r) / (RatFunc.X - RatFunc.C (d i)) ^ (r.val + 1)) +
         (∑ l : Fin n, ∑ r : Fin (k l),
           (RatFunc.C (A₂ l r) * RatFunc.X + RatFunc.C (B₂ l r)) /
-            (RatFunc.X ^ 2 + RatFunc.C (a l) * RatFunc.X + RatFunc.C (b l)) ^ (r.1 + 1))) :
+            (RatFunc.X ^ 2 + RatFunc.C (a l) * RatFunc.X + RatFunc.C (b l)) ^ (r.val + 1))) :
     P₁ = P₂ ∧ (∀ i r, D₁ i r = D₂ i r) ∧ (∀ l r, A₁ l r = A₂ l r) ∧ (∀ l r, B₁ l r = B₂ l r) := by
   classical
   -- Step 1: Assemble the monic pairwise-coprime factor basis and degree bounds.
@@ -758,13 +761,13 @@ theorem realPartialFraction_unique {m n : ℕ} {d : Fin m → R} {j : Fin m → 
   have hrew : ∀ P D A B,
       algebraMap R[X] (RatFunc R) P +
         (∑ i : Fin m, ∑ r : Fin (j i),
-          RatFunc.C (D i r) / (RatFunc.X - RatFunc.C (d i)) ^ (r.1 + 1)) +
+          RatFunc.C (D i r) / (RatFunc.X - RatFunc.C (d i)) ^ (r.val + 1)) +
         (∑ l : Fin n, ∑ r : Fin (k l),
           (RatFunc.C (A l r) * RatFunc.X + RatFunc.C (B l r)) /
-            (RatFunc.X ^ 2 + RatFunc.C (a l) * RatFunc.X + RatFunc.C (b l)) ^ (r.1 + 1)) =
+            (RatFunc.X ^ 2 + RatFunc.C (a l) * RatFunc.X + RatFunc.C (b l)) ^ (r.val + 1)) =
       algebraMap R[X] (RatFunc R) P +
         ∑ z ∈ (Finset.univ : Finset (Fin m ⊕ Fin n)), ∑ r : Fin (np z),
-          algebraMap R[X] (RatFunc R) (mkRem D A B z r) * gi z ^ (r.1 + 1) := by
+          algebraMap R[X] (RatFunc R) (mkRem D A B z r) * gi z ^ (r.val + 1) := by
     intro P D A B
     rw [Fintype.sum_sum_type, ← add_assoc]
     congr 1
@@ -953,10 +956,10 @@ theorem not_exists_realPartialFraction_rat_witness :
       (∀ l, a l ^ 2 - 4 * b l < 0) ∧
       (1 : RatFunc ℚ) / (RatFunc.X ^ 2 - RatFunc.C 2) = algebraMap ℚ[X] (RatFunc ℚ) P +
         (∑ i : Fin m, ∑ r : Fin (j i),
-          RatFunc.C (D i r) / (RatFunc.X - RatFunc.C (d i)) ^ (r.1 + 1)) +
+          RatFunc.C (D i r) / (RatFunc.X - RatFunc.C (d i)) ^ (r.val + 1)) +
         (∑ l : Fin n, ∑ r : Fin (k l),
           (RatFunc.C (A l r) * RatFunc.X + RatFunc.C (B l r)) /
-            (RatFunc.X ^ 2 + RatFunc.C (a l) * RatFunc.X + RatFunc.C (b l)) ^ (r.1 + 1)) := by
+            (RatFunc.X ^ 2 + RatFunc.C (a l) * RatFunc.X + RatFunc.C (b l)) ^ (r.val + 1)) := by
   -- Step 1: Clear the hypothetical denominator product `Q` to deduce `(X ^ 2 - C 2) ∣ Q`.
   rintro ⟨P, m, n, d, j, a, b, k, D, A, B, hdisc, heq⟩
   let g := rfFactor d a b
@@ -967,7 +970,7 @@ theorem not_exists_realPartialFraction_rat_witness :
       ((1 : RatFunc ℚ) / (RatFunc.X ^ 2 - RatFunc.C 2)) *
         algebraMap ℚ[X] (RatFunc ℚ) Q = algebraMap ℚ[X] (RatFunc ℚ) R := by
     have hin_inl : ∀ i : Fin m, ∀ r : Fin (j i), ∃ R : ℚ[X],
-        (RatFunc.C (D i r) / (RatFunc.X - RatFunc.C (d i)) ^ (r.1 + 1)) *
+        (RatFunc.C (D i r) / (RatFunc.X - RatFunc.C (d i)) ^ (r.val + 1)) *
           algebraMap ℚ[X] (RatFunc ℚ) Q = algebraMap ℚ[X] (RatFunc ℚ) R := by
       intro i r
       rw [← algebraMap_C (D i r), show (RatFunc.X - RatFunc.C (d i) : RatFunc ℚ) =
@@ -977,7 +980,7 @@ theorem not_exists_realPartialFraction_rat_witness :
         (hg_mon (.inl i)) r.isLt (Finset.dvd_prod_of_mem _ (Finset.mem_univ (Sum.inl i)))
     have hin_inr : ∀ l : Fin n, ∀ r : Fin (k l), ∃ R : ℚ[X],
         ((RatFunc.C (A l r) * RatFunc.X + RatFunc.C (B l r)) /
-          (RatFunc.X ^ 2 + RatFunc.C (a l) * RatFunc.X + RatFunc.C (b l)) ^ (r.1 + 1)) *
+          (RatFunc.X ^ 2 + RatFunc.C (a l) * RatFunc.X + RatFunc.C (b l)) ^ (r.val + 1)) *
           algebraMap ℚ[X] (RatFunc ℚ) Q = algebraMap ℚ[X] (RatFunc ℚ) R := by
       intro l r
       rw [show (RatFunc.C (A l r) * RatFunc.X + RatFunc.C (B l r) : RatFunc ℚ) =

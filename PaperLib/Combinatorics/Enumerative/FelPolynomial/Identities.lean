@@ -6,7 +6,22 @@ public import PaperLib.NumberTheory.BernoulliPolynomial.HyperbolicGenerating
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 
 import Mathlib.RingTheory.PowerSeries.Inverse
-import TauCeti.RingTheory.PowerSeries.Exp
+import TauCeti.RingTheory.PowerSeries.Exp.Basic
+import TauCeti.RingTheory.PowerSeries.Exp.CongruencePart
+import TauCeti.RingTheory.PowerSeries.Exp.Derivative
+import TauCeti.RingTheory.PowerSeries.Exp.Eval
+import TauCeti.RingTheory.PowerSeries.Exp.HasseDeriv
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Basic
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Eval
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Frobenius
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Integrality
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Interpolation
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Polynomial
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Subst
+import TauCeti.RingTheory.PowerSeries.Exp.Subst
+import TauCeti.RingTheory.PowerSeries.Exp.Transcendental
+import TauCeti.RingTheory.PowerSeries.Exp.Trunc
+import TauCeti.RingTheory.PowerSeries.Exp.Ultra.Coefficient
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -90,6 +105,8 @@ Ramanujan $q$-series and Eisenstein polynomial avatar identities live in the sib
   `doi:10.1017/cbo9780511608650`.
 * I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Oxford University Press,
   Oxford, 1995, `doi:10.1093/oso/9780198534891.001.0001`.
+* Ann du Crest de Villeneuve, *From the Adler--Moser polynomials to the polynomial tau functions
+  of KdV*, arXiv:1709.05632 (2017) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -230,8 +247,8 @@ theorem sylvesterWaveSeries_eq_felSeries {ι : Type*} [Fintype ι] (x : ι → R
     simp only [logOf_rescale_dividedExp, coeff_mk, zero_add, one_ne_zero, ↓reduceIte, pow_one,
       bernoulli'_one, Nat.cast_one, Nat.factorial_one, mul_one, div_one]
     rw [← Finset.sum_mul]
-    have hhalf : (1 : R) - algebraMap ℚ R (1 / 2) = algebraMap ℚ R (1 / 2) := by
-      simpa using (show algebraMap ℚ R (1 - 1 / 2) = algebraMap ℚ R (1 / 2) by norm_num)
+    have hhalf : (1 : R) - algebraMap ℚ R 2⁻¹ = algebraMap ℚ R 2⁻¹ := by
+      simpa using (show algebraMap ℚ R (1 - 2⁻¹) = algebraMap ℚ R 2⁻¹ by norm_num)
     linear_combination (∑ i : ι, x i) * hhalf
   · rw [map_add, coeff_C_mul, coeff_X, ite_eq_right (by omega), mul_zero, zero_add, map_neg,
       map_sum, coeff_felLogSeries, ite_eq_right (by omega),

@@ -3,6 +3,7 @@ module
 public import PaperLib.Dynamics.HomogeneousTeichmullerRigidity.ProjectiveMeasure
 public import PaperLib.Dynamics.HomogeneousTeichmullerRigidity.UnimodularLattice
 public import Mathlib.Algebra.Lie.Classical
+public import TauCeti.Algebra.Lie.Sl2.Basic
 
 import PaperLib.Dynamics.HomogeneousTeichmullerRigidity.BorelHarishChandra
 import PaperLib.Dynamics.HomogeneousTeichmullerRigidity.SpinOppenheim
@@ -25,12 +26,12 @@ measure:
    (`Dynamics.isMulRightInvariant_haar_sl2`), via `Dynamics.isMulRightInvariant_of_isMeasureLattice`
    and the Borel--Harish-Chandra lattice $\mathrm{SL}(2, \mathbb{Z})$.
 2. **Adjoint representation of $\mathrm{SL}(2, \mathbb{R})$ and projective measure obstruction**:
-   the explicit linear equivalence `Dynamics.sl2ToFinThree` identifies
-   $\mathfrak{sl}(2, \mathbb{R}) \simeq \mathbb{R}^3$ and realizes the adjoint representation as a
-   continuous homomorphism `Dynamics.adSL2Rep : SL(2, ℝ) →ₜ* GL (Fin 3) ℝ`. We prove
-   irreducibility (`Dynamics.adSL2Rep_irreducible`) and deduce via Furstenberg's projective
-   measure lemma (`Dynamics.exists_invariant_subspace_precompact`) that $\mathbb{P}(\mathbb{R}^3)$
-   admits no `adSL2Rep`-invariant Borel probability measure
+   using `TauCeti.slFinTwoEquivFun ℝ` identifying $\mathfrak{sl}(2, \mathbb{R}) \simeq \mathbb{R}^3$
+   in the standard basis $(e, f, h)$, the adjoint representation is realized as a continuous
+   homomorphism `Dynamics.adSL2Rep : SL(2, ℝ) →ₜ* GL (Fin 3) ℝ`. We prove irreducibility
+   (`Dynamics.adSL2Rep_irreducible`) and deduce via Furstenberg's projective measure lemma
+   (`Dynamics.exists_invariant_subspace_precompact`) that $\mathbb{P}(\mathbb{R}^3)$ admits no
+   `adSL2Rep`-invariant Borel probability measure
    (`Dynamics.not_exists_adSL2Rep_invariant_probMeasure_projSpace`).
 3. **Borel density dichotomy for closed finite-covolume subgroups of $\mathrm{SL}(2, \mathbb{R})$**:
    for any closed subgroup $H \le \mathrm{SL}(2, \mathbb{R})$ whose quotient
@@ -51,11 +52,12 @@ measure:
 - `Dynamics.isMeasureLattice_of_discreteTopology_of_smulInvariant_probMeasure`,
   `Dynamics.isMulRightInvariant_haar_sl2`: finite-covolume lattice criterion from an invariant
   quotient probability measure and unimodularity of $\mathrm{SL}(2, \mathbb{R})$.
-- `Dynamics.sl2ToFinThree`, `Dynamics.adSL2Rep`, `Dynamics.adSL2Rep_sl2Geodesic`,
-  `Dynamics.adSL2Rep_sl2UpperHorocycle`, `Dynamics.adSL2Rep_sl2LowerHorocycle`,
-  `Dynamics.adSL2Rep_irreducible`, `Dynamics.not_exists_adSL2Rep_invariant_probMeasure_projSpace`:
-  explicit $3$-dimensional adjoint representation of $\mathrm{SL}(2, \mathbb{R})$, irreducibility,
-  and absence of invariant projective probability measures.
+- `Dynamics.adSL2Matrix`, `Dynamics.adSL2Rep`, `Dynamics.adSL2Rep_mulVec_slFinTwoEquivFun`,
+  `Dynamics.adSL2Rep_sl2Geodesic`, `Dynamics.adSL2Rep_sl2UpperHorocycle`,
+  `Dynamics.adSL2Rep_sl2LowerHorocycle`, `Dynamics.adSL2Rep_irreducible`,
+  `Dynamics.not_exists_adSL2Rep_invariant_probMeasure_projSpace`: explicit $3$-dimensional adjoint
+  representation of $\mathrm{SL}(2, \mathbb{R})$ in `TauCeti.slFinTwoEquivFun ℝ` coordinates,
+  irreducibility, and absence of invariant projective probability measures.
 - `Dynamics.discrete_or_eq_top_of_closed_smulInvariant_probMeasure_sl2`,
   `Dynamics.isMeasureLattice_or_eq_top_of_closed_smulInvariant_probMeasure_sl2`: closed
   finite-covolume subgroup dichotomy in $\mathrm{SL}(2, \mathbb{R})$.
@@ -65,6 +67,11 @@ measure:
   `Dynamics.upperParabolicSubgroup_ne_top`,
   `Dynamics.not_exists_smulInvariant_probMeasure_quotient_upperParabolicSubgroup`: positive and
   negative sharpness witnesses.
+
+## References
+
+* Florent Ygouf, *Isoperiodic dynamics in rank 1 affine invariant orbifolds*, arXiv:2101.01436
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -118,10 +125,10 @@ private lemma exists_countable_injOn_open_cover_of_discrete {G : Type*} [Topolog
 private lemma isOpenEmbedding_quotientMk_on {G : Type*} [TopologicalSpace G] [Group G]
     [IsTopologicalGroup G] {Γ : Subgroup G} {U : Set G} (hUo : IsOpen U)
     (hinj : InjOn (QuotientGroup.mk (s := Γ)) U) :
-    Topology.IsOpenEmbedding (fun u : U ↦ QuotientGroup.mk (s := Γ) u.1) :=
+    Topology.IsOpenEmbedding (fun u : U ↦ QuotientGroup.mk (s := Γ) u.val) :=
   Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
-    (continuous_quotient_mk'.comp continuous_subtype_val)
-    (fun a b hab ↦ Subtype.ext (hinj a.2 b.2 hab))
+    (continuous_quotient_mk'.comp continuous_subtypeVal)
+    (fun a b hab ↦ Subtype.ext (hinj a.property b.property hab))
     (QuotientGroup.isOpenMap_coe.comp hUo.isOpenEmbedding_subtypeVal.isOpenMap)
 
 private lemma measurableSet_quotientMk_image {G : Type*} [TopologicalSpace G] [Group G]
@@ -130,17 +137,17 @@ private lemma measurableSet_quotientMk_image {G : Type*} [TopologicalSpace G] [G
     (hinj : InjOn (QuotientGroup.mk (s := Γ)) U) (hSm : MeasurableSet S) (hSU : S ⊆ U) :
     MeasurableSet (QuotientGroup.mk (s := Γ) '' S) := by
   rw [show QuotientGroup.mk (s := Γ) '' S =
-      (fun u : U ↦ QuotientGroup.mk (s := Γ) u.1) '' (Subtype.val ⁻¹' S) by
+      (fun u : U ↦ QuotientGroup.mk (s := Γ) u.val) '' (Subtype.val ⁻¹' S) by
     ext y; exact ⟨by rintro ⟨x, hxS, rfl⟩; exact ⟨⟨x, hSU hxS⟩, hxS, rfl⟩,
       by rintro ⟨⟨x, _⟩, hxS, rfl⟩; exact ⟨x, hxS, rfl⟩⟩]
   exact (isOpenEmbedding_quotientMk_on hUo hinj).measurableEmbedding.measurableSet_image.mpr
-    (hSm.preimage measurable_subtype_coe)
+    (hSm.preimage measurable_subtypeVal)
 
 private noncomputable def liftQuotientMeasure {G : Type*} [Group G] [MeasurableSpace G]
     {Γ : Subgroup G} [MeasurableSpace (G ⧸ Γ)] (U : ℕ → Set G) (m : Measure (G ⧸ Γ)) :
     Measure G :=
   Measure.sum fun n : ℕ ↦
-    ((m.comap (fun u : U n ↦ QuotientGroup.mk (s := Γ) u.1)).restrict
+    ((m.comap (fun u : U n ↦ QuotientGroup.mk (s := Γ) u.val)).restrict
       (Subtype.val ⁻¹' disjointed U n)).map Subtype.val
 
 private lemma liftQuotientMeasure_apply {G : Type*} [TopologicalSpace G] [Group G]
@@ -151,10 +158,10 @@ private lemma liftQuotientMeasure_apply {G : Type*} [TopologicalSpace G] [Group 
     liftQuotientMeasure U m A =
       ∑' n : ℕ, m (QuotientGroup.mk (s := Γ) '' (A ∩ disjointed U n)) := by
   rw [liftQuotientMeasure, Measure.sum_apply _ hA]; congr 1; ext n
-  rw [Measure.map_apply measurable_subtype_coe hA,
+  rw [Measure.map_apply measurable_subtypeVal hA,
     Measure.restrict_apply'
       ((MeasurableSet.disjointed (fun k ↦ (hUo k).measurableSet) n).preimage
-        measurable_subtype_coe),
+        measurable_subtypeVal),
     (isOpenEmbedding_quotientMk_on (hUo n) (hinj n)).measurableEmbedding.comap_apply]
   congr 1; ext y
   exact ⟨by rintro ⟨⟨x, _⟩, ⟨hxA, hxE⟩, rfl⟩; exact ⟨x, ⟨hxA, hxE⟩, rfl⟩,
@@ -298,7 +305,7 @@ theorem isMeasureLattice_of_discreteTopology_of_smulInvariant_probMeasure
     {Γ : Subgroup G} [DiscreteTopology Γ] [MeasurableSpace (G ⧸ Γ)] [BorelSpace (G ⧸ Γ)]
     (μ₀ : Measure (G ⧸ Γ)) [IsProbabilityMeasure μ₀] [SMulInvariantMeasure G (G ⧸ Γ) μ₀] :
     Γ.IsMeasureLattice μG := by
-  have _ : Countable Γ := Γ.countable_of_discreteTopology
+  have _ : Countable Γ := (PaperLib.GroupTheory.ArithmeticLattice.countable_of_discreteTopology Γ)
   obtain ⟨U, hUo, hcov, hinj⟩ := exists_countable_injOn_open_cover_of_discrete (Γ := Γ)
   let μLift : Measure G := liftQuotientMeasure U μ₀
   have _ : μLift.IsHaarMeasure := isHaarMeasure_liftQuotientMeasure hUo hcov hinj
@@ -319,7 +326,8 @@ theorem isMeasureLattice_of_discreteTopology_of_smulInvariant_probMeasure
     · change (g * (γ : G)⁻¹)⁻¹ ∈ F₀
       rw [show (g * (γ : G)⁻¹)⁻¹ = γ • g⁻¹ by change (g * (γ : G)⁻¹)⁻¹ = (γ : G) * g⁻¹; group]
       exact hγF₀
-    · exact QuotientGroup.eq.mpr (by rw [show (g * (γ : G)⁻¹)⁻¹ * g = (γ : G) by group]; exact γ.2)
+    · exact QuotientGroup.eq.mpr
+        (by rw [show (g * (γ : G)⁻¹)⁻¹ * g = (γ : G) by group]; exact γ.property)
   have hμLift_F : μLift F = 1 := by
     rw [liftQuotientMeasure_eq_of_injOn hUo hcov hinj μ₀ hF₀_meas.inv hF_inj, hF_surj, measure_univ]
   let c : ℝ≥0 := Measure.haarScalarFactor μLift μG
@@ -359,92 +367,55 @@ end DiscreteLatticeAndUnimodularity
 
 section AdjointSL2
 
-/-- Explicit `ℝ`-linear equivalence $\mathfrak{sl}(2, \mathbb{R}) \simeq \mathbb{R}^3$ sending
-$\begin{pmatrix} h & e \\ f & -h \end{pmatrix}$ to $(e, h, f)$. -/
-def sl2ToFinThree : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ ≃ₗ[ℝ] (Fin 3 → ℝ) where
-  toFun X := ![X.1 0 1, X.1 0 0, X.1 1 0]
-  invFun v := ⟨Matrix.of fun i j : Fin 2 ↦
-      if i = 0 then (if j = 0 then v 1 else v 0)
-      else (if j = 0 then v 2 else -v 1),
-    LieAlgebra.SpecialLinear.mem_sl_iff.mpr (by simp [Matrix.trace, Fin.sum_univ_two])⟩
-  map_add' _ _ := by ext i; fin_cases i <;> rfl
-  map_smul' _ _ := by ext i; fin_cases i <;> rfl
-  left_inv X := by
-    have htr : X.1 0 0 + X.1 1 1 = 0 := by
-      simpa [Matrix.trace, Fin.sum_univ_two] using LieAlgebra.SpecialLinear.mem_sl_iff.mp X.2
-    ext i j; fin_cases i <;> fin_cases j <;> simp; linarith
-  right_inv v := by ext i; fin_cases i <;> simp
-
-/-- Definitional formula for `Dynamics.sl2ToFinThree`. -/
-theorem sl2ToFinThree_def (X : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ) :
-    sl2ToFinThree X = ![X.1 0 1, X.1 0 0, X.1 1 0] := by rfl
-
-@[simp, grind =]
-theorem sl2ToFinThree_apply_zero (X : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ) :
-    sl2ToFinThree X 0 = X.1 0 1 := by rw [sl2ToFinThree_def]; rfl
-
-@[simp, grind =]
-theorem sl2ToFinThree_apply_one (X : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ) :
-    sl2ToFinThree X 1 = X.1 0 0 := by rw [sl2ToFinThree_def]; rfl
-
-@[simp, grind =]
-theorem sl2ToFinThree_apply_two (X : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ) :
-    sl2ToFinThree X 2 = X.1 1 0 := by rw [sl2ToFinThree_def]; rfl
-
-/-- Entrywise evaluation of `Dynamics.sl2ToFinThree.symm`. -/
-@[simp, grind =]
-theorem sl2ToFinThree_symm_apply (v : Fin 3 → ℝ) (i j : Fin 2) :
-    (sl2ToFinThree.symm v).1 i j =
-      if i = 0 then (if j = 0 then v 1 else v 0)
-      else (if j = 0 then v 2 else -v 1) := by rfl
-
 /-- Explicit $3 \times 3$ matrix of conjugation $X \mapsto g X g^{-1}$ on
-$\mathfrak{sl}(2, \mathbb{R})$ in the `sl2ToFinThree` coordinates $(e, h, f)$. -/
+$\mathfrak{sl}(2, \mathbb{R})$ in the `TauCeti.slFinTwoEquivFun ℝ` coordinates $(e, f, h)$. -/
 def adSL2Matrix (g : SL(2, ℝ)) : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of fun i j : Fin 3 ↦
     match i, j with
-    | 0, 0 => g.1 0 0 ^ 2
-    | 0, 1 => -2 * g.1 0 0 * g.1 0 1
-    | 0, 2 => -(g.1 0 1 ^ 2)
-    | 1, 0 => -(g.1 0 0 * g.1 1 0)
-    | 1, 1 => g.1 0 0 * g.1 1 1 + g.1 0 1 * g.1 1 0
-    | 1, 2 => g.1 0 1 * g.1 1 1
-    | 2, 0 => -(g.1 1 0 ^ 2)
-    | 2, 1 => 2 * g.1 1 0 * g.1 1 1
-    | 2, 2 => g.1 1 1 ^ 2
+    | 0, 0 => g.val 0 0 ^ 2
+    | 0, 1 => -(g.val 0 1 ^ 2)
+    | 0, 2 => -2 * g.val 0 0 * g.val 0 1
+    | 1, 0 => -(g.val 1 0 ^ 2)
+    | 1, 1 => g.val 1 1 ^ 2
+    | 1, 2 => 2 * g.val 1 0 * g.val 1 1
+    | 2, 0 => -(g.val 0 0 * g.val 1 0)
+    | 2, 1 => g.val 0 1 * g.val 1 1
+    | 2, 2 => g.val 0 0 * g.val 1 1 + g.val 0 1 * g.val 1 0
 
 /-- Conjugation by `g : SL(2, ℝ)` preserves the trace-zero Lie algebra `sl (Fin 2) ℝ`. -/
 theorem sl2_conj_mem_sl (g : SL(2, ℝ)) (X : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ) :
-    g.1 * X.1 * g⁻¹.1 ∈ LieAlgebra.SpecialLinear.sl (Fin 2) ℝ := by
+    g.val * X.val * g⁻¹.val ∈ LieAlgebra.SpecialLinear.sl (Fin 2) ℝ := by
   rw [LieAlgebra.SpecialLinear.mem_sl_iff, Matrix.trace_mul_cycle,
     ← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel, Matrix.SpecialLinearGroup.coe_one,
     Matrix.one_mul]
-  exact LieAlgebra.SpecialLinear.mem_sl_iff.mp X.2
+  exact LieAlgebra.SpecialLinear.mem_sl_iff.mp X.property
 
 private lemma sl2_coe_inv_entry (g : SL(2, ℝ)) :
-    g⁻¹.1 0 0 = g.1 1 1 ∧ g⁻¹.1 0 1 = -g.1 0 1 ∧
-      g⁻¹.1 1 0 = -g.1 1 0 ∧ g⁻¹.1 1 1 = g.1 0 0 := by simp
+    g⁻¹.val 0 0 = g.val 1 1 ∧ g⁻¹.val 0 1 = -g.val 0 1 ∧
+      g⁻¹.val 1 0 = -g.val 1 0 ∧ g⁻¹.val 1 1 = g.val 0 0 := by simp
 
 private lemma adSL2Matrix_mulVec (g : SL(2, ℝ)) (X : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ) :
-    (adSL2Matrix g).mulVec (sl2ToFinThree X) =
-      sl2ToFinThree ⟨g.1 * X.1 * g⁻¹.1, sl2_conj_mem_sl g X⟩ := by
-  have htr : X.1 0 0 + X.1 1 1 = 0 := by
-    simpa [Matrix.trace, Fin.sum_univ_two] using LieAlgebra.SpecialLinear.mem_sl_iff.mp X.2
-  have hX11 : X.1 1 1 = -X.1 0 0 := by linarith
+    (adSL2Matrix g).mulVec (TauCeti.slFinTwoEquivFun ℝ X) =
+      TauCeti.slFinTwoEquivFun ℝ ⟨g.val * X.val * g⁻¹.val, sl2_conj_mem_sl g X⟩ := by
+  have hX11 : X.val 1 1 = -X.val 0 0 := by simp
   have hinv := sl2_coe_inv_entry g
+  rw [TauCeti.slFinTwoEquivFun_apply, TauCeti.slFinTwoEquivFun_apply]
   ext i; fin_cases i
-  · change (adSL2Matrix g).mulVec (sl2ToFinThree X) 0 = (g.1 * X.1 * g⁻¹.1) 0 1
+  · change _ = (g.val * X.val * g⁻¹.val) 0 1
     simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_three, adSL2Matrix, Matrix.of_apply,
-      sl2ToFinThree_apply_zero, sl2ToFinThree_apply_one, sl2ToFinThree_apply_two,
-      Matrix.mul_apply, Fin.sum_univ_two, hinv.2.1, hinv.2.2.2, hX11]; ring
-  · change (adSL2Matrix g).mulVec (sl2ToFinThree X) 1 = (g.1 * X.1 * g⁻¹.1) 0 0
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons,
+      Matrix.head_cons, Matrix.mul_apply, Fin.sum_univ_two, hinv.2.1, hinv.2.2.2, hX11]
+    ring
+  · change _ = (g.val * X.val * g⁻¹.val) 1 0
     simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_three, adSL2Matrix, Matrix.of_apply,
-      sl2ToFinThree_apply_zero, sl2ToFinThree_apply_one, sl2ToFinThree_apply_two,
-      Matrix.mul_apply, Fin.sum_univ_two, hinv.1, hinv.2.2.1, hX11]; ring
-  · change (adSL2Matrix g).mulVec (sl2ToFinThree X) 2 = (g.1 * X.1 * g⁻¹.1) 1 0
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons,
+      Matrix.head_cons, Matrix.mul_apply, Fin.sum_univ_two, hinv.1, hinv.2.2.1, hX11]
+    ring
+  · change _ = (g.val * X.val * g⁻¹.val) 0 0
     simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_three, adSL2Matrix, Matrix.of_apply,
-      sl2ToFinThree_apply_zero, sl2ToFinThree_apply_one, sl2ToFinThree_apply_two,
-      Matrix.mul_apply, Fin.sum_univ_two, hinv.1, hinv.2.2.1, hX11]; ring
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons,
+      Matrix.head_cons, Matrix.mul_apply, Fin.sum_univ_two, hinv.1, hinv.2.2.1, hX11]
+    ring
 
 private lemma adSL2Matrix_one : adSL2Matrix (1 : SL(2, ℝ)) = 1 := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [adSL2Matrix]
@@ -454,26 +425,27 @@ private lemma adSL2Matrix_mul (g₁ g₂ : SL(2, ℝ)) :
   ext i j
   have hv : ((adSL2Matrix (g₁ * g₂)).mulVec (Pi.single j 1)) i =
       ((adSL2Matrix g₁ * adSL2Matrix g₂).mulVec (Pi.single j 1)) i := by
-    let X : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ := sl2ToFinThree.symm (Pi.single j 1)
-    rw [← sl2ToFinThree.apply_symm_apply (Pi.single j 1), ← Matrix.mulVec_mulVec,
+    let X : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ :=
+      (TauCeti.slFinTwoEquivFun ℝ).symm (Pi.single j 1)
+    rw [← (TauCeti.slFinTwoEquivFun ℝ).apply_symm_apply (Pi.single j 1), ← Matrix.mulVec_mulVec,
       adSL2Matrix_mulVec, adSL2Matrix_mulVec, adSL2Matrix_mulVec]
-    have hsub : (⟨(g₁ * g₂).1 * X.1 * (g₁ * g₂)⁻¹.1, sl2_conj_mem_sl (g₁ * g₂) X⟩ :
+    have hsub : (⟨(g₁ * g₂).val * X.val * (g₁ * g₂)⁻¹.val, sl2_conj_mem_sl (g₁ * g₂) X⟩ :
         LieAlgebra.SpecialLinear.sl (Fin 2) ℝ) =
-      ⟨g₁.1 * (g₂.1 * X.1 * g₂⁻¹.1) * g₁⁻¹.1,
-        sl2_conj_mem_sl g₁ ⟨g₂.1 * X.1 * g₂⁻¹.1, sl2_conj_mem_sl g₂ X⟩⟩ :=
+      ⟨g₁.val * (g₂.val * X.val * g₂⁻¹.val) * g₁⁻¹.val,
+        sl2_conj_mem_sl g₁ ⟨g₂.val * X.val * g₂⁻¹.val, sl2_conj_mem_sl g₂ X⟩⟩ :=
       Subtype.ext (by simp only [Matrix.SpecialLinearGroup.coe_mul, mul_inv_rev, Matrix.mul_assoc])
-    exact congrArg (fun Y ↦ sl2ToFinThree Y i) hsub
+    exact congrArg (fun Y ↦ TauCeti.slFinTwoEquivFun ℝ Y i) hsub
   simpa [Matrix.mulVec_single] using hv
 
 private lemma continuous_adSL2Matrix : Continuous adSL2Matrix := by
   refine continuous_matrix fun i j ↦ ?_
-  have hc (a b : Fin 2) : Continuous (fun g : SL(2, ℝ) ↦ g.1 a b) :=
-    (continuous_apply_apply a b).comp continuous_subtype_val
+  have hc (a b : Fin 2) : Continuous (fun g : SL(2, ℝ) ↦ g.val a b) :=
+    (continuous_apply_apply a b).comp continuous_subtypeVal
   fin_cases i <;> fin_cases j <;> dsimp [adSL2Matrix] <;> fun_prop
 
 /-- The adjoint representation `adSL2Rep : SL(2, ℝ) →ₜ* GL (Fin 3) ℝ` of
 $\mathrm{SL}(2, \mathbb{R})$ on $\mathfrak{sl}(2, \mathbb{R}) \simeq \mathbb{R}^3$ via
-`sl2ToFinThree`. -/
+`TauCeti.slFinTwoEquivFun ℝ`. -/
 noncomputable def adSL2Rep : SL(2, ℝ) →ₜ* GL (Fin 3) ℝ where
   toFun g :=
     ⟨adSL2Matrix g, adSL2Matrix g⁻¹,
@@ -485,20 +457,21 @@ noncomputable def adSL2Rep : SL(2, ℝ) →ₜ* GL (Fin 3) ℝ where
     ⟨continuous_adSL2Matrix, continuous_adSL2Matrix.comp continuous_inv⟩
 
 /-- Definitional matrix formula for `Dynamics.adSL2Rep`. -/
-theorem adSL2Rep_def (g : SL(2, ℝ)) : (adSL2Rep g).1 = adSL2Matrix g := by rfl
+theorem adSL2Rep_def (g : SL(2, ℝ)) : (adSL2Rep g).val = adSL2Matrix g := by rfl
 
-/-- Conjugation intertwining law: `adSL2Rep g` acts on `sl2ToFinThree X` as `g * X * g⁻¹`. -/
-theorem adSL2Rep_mulVec_sl2ToFinThree (g : SL(2, ℝ))
+/-- Conjugation intertwining law: `adSL2Rep g` acts on `TauCeti.slFinTwoEquivFun ℝ X` as
+`g * X * g⁻¹`. -/
+theorem adSL2Rep_mulVec_slFinTwoEquivFun (g : SL(2, ℝ))
     (X : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ) :
-    (adSL2Rep g).1.mulVec (sl2ToFinThree X) =
-      sl2ToFinThree ⟨g.1 * X.1 * g⁻¹.1, sl2_conj_mem_sl g X⟩ :=
+    (adSL2Rep g).val.mulVec (TauCeti.slFinTwoEquivFun ℝ X) =
+      TauCeti.slFinTwoEquivFun ℝ ⟨g.val * X.val * g⁻¹.val, sl2_conj_mem_sl g X⟩ :=
   adSL2Matrix_mulVec g X
 
 /-- Explicit diagonal action of `adSL2Rep` on `sl2Geodesic t`:
-$\mathrm{diag}(e^{2t}, 1, e^{-2t})$. -/
+$\mathrm{diag}(e^{2t}, e^{-2t}, 1)$. -/
 @[simp, grind =]
 theorem adSL2Rep_sl2Geodesic (t : ℝ) :
-    (adSL2Rep (sl2Geodesic t)).1 = Matrix.diagonal ![Real.exp (2 * t), 1, Real.exp (-2 * t)] := by
+    (adSL2Rep (sl2Geodesic t)).val = Matrix.diagonal ![Real.exp (2 * t), Real.exp (-2 * t), 1] := by
   have h1 : Real.exp t ^ 2 = Real.exp (2 * t) := by rw [sq, ← Real.exp_add, two_mul]
   have h2 : Real.exp (-t) ^ 2 = Real.exp (-2 * t) := by rw [sq, ← Real.exp_add]; congr 1; ring
   have h3 : Real.exp t * Real.exp (-t) = 1 := by rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
@@ -507,41 +480,41 @@ theorem adSL2Rep_sl2Geodesic (t : ℝ) :
 /-- Explicit matrix of `adSL2Rep` on `sl2UpperHorocycle s`. -/
 @[simp, grind =]
 theorem adSL2Rep_sl2UpperHorocycle (s : ℝ) :
-    (adSL2Rep (sl2UpperHorocycle s)).1 =
+    (adSL2Rep (sl2UpperHorocycle s)).val =
       Matrix.of fun i j : Fin 3 ↦
         match i, j with
-        | 0, 0 => 1 | 0, 1 => -2 * s | 0, 2 => -(s ^ 2)
-        | 1, 1 => 1 | 1, 2 => s | 2, 2 => 1 | _, _ => 0 := by
+        | 0, 0 => 1 | 0, 1 => -(s ^ 2) | 0, 2 => -2 * s
+        | 1, 1 => 1 | 2, 1 => s | 2, 2 => 1 | _, _ => 0 := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [adSL2Rep_def, adSL2Matrix]
 
 /-- Explicit matrix of `adSL2Rep` on `sl2LowerHorocycle s`. -/
 @[simp, grind =]
 theorem adSL2Rep_sl2LowerHorocycle (s : ℝ) :
-    (adSL2Rep (sl2LowerHorocycle s)).1 =
+    (adSL2Rep (sl2LowerHorocycle s)).val =
       Matrix.of fun i j : Fin 3 ↦
         match i, j with
-        | 0, 0 => 1 | 1, 0 => -s | 1, 1 => 1
-        | 2, 0 => -(s ^ 2) | 2, 1 => 2 * s | 2, 2 => 1 | _, _ => 0 := by
+        | 0, 0 => 1 | 1, 0 => -(s ^ 2) | 1, 1 => 1
+        | 1, 2 => 2 * s | 2, 0 => -s | 2, 2 => 1 | _, _ => 0 := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [adSL2Rep_def, adSL2Matrix]
 
 /-- **Irreducibility of the adjoint representation of $\mathrm{SL}(2, \mathbb{R})$.** Every
 `adSL2Rep`-invariant subspace $W \le \mathbb{R}^3$ is either $\bot$ or $\top$. -/
 theorem adSL2Rep_irreducible (W : Submodule ℝ (Fin 3 → ℝ))
-    (hinv : ∀ g : SL(2, ℝ), W.map (Matrix.mulVecLin (adSL2Rep g).1) = W) :
+    (hinv : ∀ g : SL(2, ℝ), W.map (Matrix.mulVecLin (adSL2Rep g).val) = W) :
     W = ⊥ ∨ W = ⊤ := by
-  have hmem (g : SL(2, ℝ)) {v : Fin 3 → ℝ} (hv : v ∈ W) : (adSL2Rep g).1.mulVec v ∈ W := by
+  have hmem (g : SL(2, ℝ)) {v : Fin 3 → ℝ} (hv : v ∈ W) : (adSL2Rep g).val.mulVec v ∈ W := by
     rw [← hinv g]; exact ⟨v, hv, rfl⟩
   have hgeod (t : ℝ) (v : Fin 3 → ℝ) :
-      (adSL2Rep (sl2Geodesic t)).1.mulVec v =
-        ![Real.exp (2 * t) * v 0, v 1, Real.exp (-2 * t) * v 2] := by
+      (adSL2Rep (sl2Geodesic t)).val.mulVec v =
+        ![Real.exp (2 * t) * v 0, Real.exp (-2 * t) * v 1, v 2] := by
     ext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three]
   have hup (s : ℝ) (v : Fin 3 → ℝ) :
-      (adSL2Rep (sl2UpperHorocycle s)).1.mulVec v =
-        ![v 0 - 2 * s * v 1 - s ^ 2 * v 2, v 1 + s * v 2, v 2] := by
+      (adSL2Rep (sl2UpperHorocycle s)).val.mulVec v =
+        ![v 0 - s ^ 2 * v 1 - 2 * s * v 2, v 1, s * v 1 + v 2] := by
     ext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three]; ring
   have hlo (s : ℝ) (v : Fin 3 → ℝ) :
-      (adSL2Rep (sl2LowerHorocycle s)).1.mulVec v =
-        ![v 0, -s * v 0 + v 1, -(s ^ 2) * v 0 + 2 * s * v 1 + v 2] := by
+      (adSL2Rep (sl2LowerHorocycle s)).val.mulVec v =
+        ![v 0, -(s ^ 2) * v 0 + v 1 + 2 * s * v 2, -s * v 0 + v 2] := by
     ext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three]
   by_cases hbot : W = ⊥
   · exact Or.inl hbot
@@ -556,22 +529,22 @@ theorem adSL2Rep_irreducible (W : Submodule ℝ (Fin 3 → ℝ))
       have ha_pos : 0 < a := Real.exp_pos 2
       have ha_gt : 1 < a := Real.one_lt_exp_iff.mpr (by norm_num)
       have ha_inv : Real.exp (-2) = a⁻¹ := Real.exp_neg 2
-      have h1 : (adSL2Rep (sl2Geodesic 1)).1.mulVec w ∈ W := hmem (sl2Geodesic 1) hw
-      have h2 : (adSL2Rep (sl2Geodesic (-1))).1.mulVec w ∈ W := hmem (sl2Geodesic (-1)) hw
+      have h1 : (adSL2Rep (sl2Geodesic 1)).val.mulVec w ∈ W := hmem (sl2Geodesic 1) hw
+      have h2 : (adSL2Rep (sl2Geodesic (-1))).val.mulVec w ∈ W := hmem (sl2Geodesic (-1)) hw
       rw [hgeod, show (2 : ℝ) * 1 = 2 by ring, show (-2 : ℝ) * 1 = -2 by ring, ha_inv] at h1
       rw [hgeod, show (2 : ℝ) * (-1) = -2 by ring, show (-2 : ℝ) * (-1) = 2 by ring, ha_inv] at h2
-      let u1 : Fin 3 → ℝ := ![(a - 1) * w 0, 0, (a⁻¹ - 1) * w 2]
-      let u2 : Fin 3 → ℝ := ![(a⁻¹ - 1) * w 0, 0, (a - 1) * w 2]
+      let u1 : Fin 3 → ℝ := ![(a - 1) * w 0, (a⁻¹ - 1) * w 1, 0]
+      let u2 : Fin 3 → ℝ := ![(a⁻¹ - 1) * w 0, (a - 1) * w 1, 0]
       have hu1W : u1 ∈ W := by
         convert W.sub_mem h1 hw using 1; ext i; fin_cases i
         · change (a - 1) * w 0 = a * w 0 - w 0; ring
-        · change (0 : ℝ) = w 1 - w 1; ring
-        · change (a⁻¹ - 1) * w 2 = a⁻¹ * w 2 - w 2; ring
+        · change (a⁻¹ - 1) * w 1 = a⁻¹ * w 1 - w 1; ring
+        · change (0 : ℝ) = w 2 - w 2; ring
       have hu2W : u2 ∈ W := by
         convert W.sub_mem h2 hw using 1; ext i; fin_cases i
         · change (a⁻¹ - 1) * w 0 = a⁻¹ * w 0 - w 0; ring
-        · change (0 : ℝ) = w 1 - w 1; ring
-        · change (a - 1) * w 2 = a * w 2 - w 2; ring
+        · change (a - 1) * w 1 = a * w 1 - w 1; ring
+        · change (0 : ℝ) = w 2 - w 2; ring
       let D : ℝ := (a - 1) ^ 2 - (a⁻¹ - 1) ^ 2
       have hD_ne : D ≠ 0 := by
         have hlt : a⁻¹ < 1 := inv_lt_one_of_one_lt₀ ha_gt
@@ -586,33 +559,33 @@ theorem adSL2Rep_irreducible (W : Submodule ℝ (Fin 3 → ℝ))
           · change D⁻¹ * ((a - 1) * ((a - 1) * w 0) - (a⁻¹ - 1) * ((a⁻¹ - 1) * w 0)) = w 0 * 1
             rw [show (a - 1) * ((a - 1) * w 0) - (a⁻¹ - 1) * ((a⁻¹ - 1) * w 0) = D * w 0 by
               dsimp [D]; ring, ← mul_assoc, inv_mul_cancel₀ hD_ne, one_mul, mul_one]
+          · change D⁻¹ * ((a - 1) * ((a⁻¹ - 1) * w 1) - (a⁻¹ - 1) * ((a - 1) * w 1)) = w 0 * 0
+            ring
           · change D⁻¹ * ((a - 1) * 0 - (a⁻¹ - 1) * 0) = w 0 * 0; ring
-          · change D⁻¹ * ((a - 1) * ((a⁻¹ - 1) * w 2) - (a⁻¹ - 1) * ((a - 1) * w 2)) = w 0 * 0
-            ring
-        rwa [heq] at hcomb
-      have hw2W : w 2 • e2 ∈ W := by
-        have hcomb := W.smul_mem D⁻¹
-          (W.sub_mem (W.smul_mem (a - 1) hu2W) (W.smul_mem (a⁻¹ - 1) hu1W))
-        have heq : D⁻¹ • ((a - 1) • u2 - (a⁻¹ - 1) • u1) = w 2 • e2 := by
-          ext i; fin_cases i
-          · change D⁻¹ * ((a - 1) * ((a⁻¹ - 1) * w 0) - (a⁻¹ - 1) * ((a - 1) * w 0)) = w 2 * 0
-            ring
-          · change D⁻¹ * ((a - 1) * 0 - (a⁻¹ - 1) * 0) = w 2 * 0; ring
-          · change D⁻¹ * ((a - 1) * ((a - 1) * w 2) - (a⁻¹ - 1) * ((a⁻¹ - 1) * w 2)) = w 2 * 1
-            rw [show (a - 1) * ((a - 1) * w 2) - (a⁻¹ - 1) * ((a⁻¹ - 1) * w 2) = D * w 2 by
-              dsimp [D]; ring, ← mul_assoc, inv_mul_cancel₀ hD_ne, one_mul, mul_one]
         rwa [heq] at hcomb
       have hw1W : w 1 • e1 ∈ W := by
-        have hcomb := W.sub_mem (W.sub_mem hw hw0W) hw2W
-        have heq : w - w 0 • e0 - w 2 • e2 = w 1 • e1 := by
+        have hcomb := W.smul_mem D⁻¹
+          (W.sub_mem (W.smul_mem (a - 1) hu2W) (W.smul_mem (a⁻¹ - 1) hu1W))
+        have heq : D⁻¹ • ((a - 1) • u2 - (a⁻¹ - 1) • u1) = w 1 • e1 := by
           ext i; fin_cases i
-          · change w 0 - w 0 * 1 - w 2 * 0 = w 1 * 0; ring
-          · change w 1 - w 0 * 0 - w 2 * 0 = w 1 * 1; ring
-          · change w 2 - w 0 * 0 - w 2 * 1 = w 1 * 0; ring
+          · change D⁻¹ * ((a - 1) * ((a⁻¹ - 1) * w 0) - (a⁻¹ - 1) * ((a - 1) * w 0)) = w 1 * 0
+            ring
+          · change D⁻¹ * ((a - 1) * ((a - 1) * w 1) - (a⁻¹ - 1) * ((a⁻¹ - 1) * w 1)) = w 1 * 1
+            rw [show (a - 1) * ((a - 1) * w 1) - (a⁻¹ - 1) * ((a⁻¹ - 1) * w 1) = D * w 1 by
+              dsimp [D]; ring, ← mul_assoc, inv_mul_cancel₀ hD_ne, one_mul, mul_one]
+          · change D⁻¹ * ((a - 1) * 0 - (a⁻¹ - 1) * 0) = w 1 * 0; ring
+        rwa [heq] at hcomb
+      have hw2W : w 2 • e2 ∈ W := by
+        have hcomb := W.sub_mem (W.sub_mem hw hw0W) hw1W
+        have heq : w - w 0 • e0 - w 1 • e1 = w 2 • e2 := by
+          ext i; fin_cases i
+          · change w 0 - w 0 * 1 - w 1 * 0 = w 2 * 0; ring
+          · change w 1 - w 0 * 0 - w 1 * 1 = w 2 * 0; ring
+          · change w 2 - w 0 * 0 - w 1 * 0 = w 2 * 1; ring
         rwa [heq] at hcomb
       exact ⟨hw0W, hw1W, hw2W⟩
     have hfrom_e0 (he0 : e0 ∈ W) : W = ⊤ := by
-      have hlo1 : (adSL2Rep (sl2LowerHorocycle 1)).1.mulVec e0 ∈ W :=
+      have hlo1 : (adSL2Rep (sl2LowerHorocycle 1)).val.mulVec e0 ∈ W :=
         hmem (sl2LowerHorocycle 1) he0
       rw [hlo] at hlo1
       have ⟨_, h1W, h2W⟩ := hsplit _ hlo1
@@ -632,16 +605,16 @@ theorem adSL2Rep_irreducible (W : Submodule ℝ (Fin 3 → ℝ))
       have hup1 := hmem (sl2UpperHorocycle 1) he1
       rw [hup] at hup1
       have ⟨h0W, _, _⟩ := hsplit _ hup1
-      have he0 : e0 ∈ W := by
-        have := W.smul_mem (-2 : ℝ)⁻¹ (show (-2 : ℝ) • e0 ∈ W by simpa [e1] using h0W)
-        rwa [smul_smul, inv_mul_cancel₀ (by norm_num), one_smul] at this
-      exact hfrom_e0 he0
+      have h0W' : (-1 : ℝ) • e0 ∈ W := by simpa [e1] using h0W
+      exact hfrom_e0 (by simpa using W.smul_mem (-1 : ℝ) h0W')
     have hfrom_e2 (he2 : e2 ∈ W) : W = ⊤ := by
       have hup1 := hmem (sl2UpperHorocycle 1) he2
       rw [hup] at hup1
       have ⟨h0W, _, _⟩ := hsplit _ hup1
-      have h0W' : (-1 : ℝ) • e0 ∈ W := by simpa [e2] using h0W
-      exact hfrom_e0 (by simpa using W.smul_mem (-1 : ℝ) h0W')
+      have he0 : e0 ∈ W := by
+        have := W.smul_mem (-2 : ℝ)⁻¹ (show (-2 : ℝ) • e0 ∈ W by simpa [e2] using h0W)
+        rwa [smul_smul, inv_mul_cancel₀ (by norm_num), one_smul] at this
+      exact hfrom_e0 he0
     have ⟨hv0W, hv1W, hv2W⟩ := hsplit v hvW
     by_cases h0 : v 0 ≠ 0
     · exact hfrom_e0 (by simpa [smul_smul, inv_mul_cancel₀ h0] using W.smul_mem (v 0)⁻¹ hv0W)
@@ -666,10 +639,10 @@ theorem not_exists_adSL2Rep_invariant_probMeasure_projSpace :
     · exfalso; rw [hbot, projSubspace_bot, measure_empty] at hW_pos; exact lt_irrefl 0 hW_pos
     · exact htop
   let g : ℕ → SL(2, ℝ) := fun n ↦ sl2Geodesic (n : ℝ)
-  let A : ℕ → Matrix (Fin d) (Fin d) ℝ := fun n ↦ (ρW (g n)).1
+  let A : ℕ → Matrix (Fin d) (Fin d) ℝ := fun n ↦ (ρW (g n)).val
   have hA_ne (n : ℕ) : A n ≠ 0 := fun h0 ↦ by
     have h1 : (1 : Matrix (Fin d) (Fin d) ℝ) = 0 := by
-      have hv : A n * (ρW (g n))⁻¹.1 = 1 := (ρW (g n)).mul_inv
+      have hv : A n * (ρW (g n))⁻¹.val = 1 := (ρW (g n)).mul_inv
       rw [h0, Matrix.zero_mul] at hv; exact hv.symm
     have h00 := congrArg (fun M : Matrix (Fin d) (Fin d) ℝ ↦ M ⟨0, hd_pos⟩ ⟨0, hd_pos⟩) h1
     simp at h00
@@ -689,22 +662,22 @@ theorem not_exists_adSL2Rep_invariant_probMeasure_projSpace :
   have hEB_surj : Function.Surjective (Matrix.mulVecLin (E * B)) := by
     rw [Matrix.mulVecLin_mul]
     obtain ⟨uB, rfl⟩ := hB_unit
-    exact hE_surj.comp fun w ↦ ⟨(uB⁻¹ : (Matrix (Fin d) (Fin d) ℝ)ˣ).1.mulVec w, by
+    exact hE_surj.comp fun w ↦ ⟨(uB⁻¹ : (Matrix (Fin d) (Fin d) ℝ)ˣ).val.mulVec w, by
       change (uB : Matrix (Fin d) (Fin d) ℝ).mulVec
-          ((uB⁻¹ : (Matrix (Fin d) (Fin d) ℝ)ˣ).1.mulVec w) = w
+          ((uB⁻¹ : (Matrix (Fin d) (Fin d) ℝ)ˣ).val.mulVec w) = w
       rw [Matrix.mulVec_mulVec, Units.mul_inv, Matrix.one_mulVec]⟩
   obtain ⟨v₀, hv₀⟩ := hE_surj ![1, 0, 0]
-  have hEB_lim : Tendsto (fun k ↦ c (φ k) • ((adSL2Rep (g (φ k))).1 * E)) atTop (𝓝 (E * B)) :=
+  have hEB_lim : Tendsto (fun k ↦ c (φ k) • ((adSL2Rep (g (φ k))).val * E)) atTop (𝓝 (E * B)) :=
     (((continuous_const.matrix_mul continuous_id).tendsto B).comp hφ_lim).congr fun k ↦ by
       change E * (c (φ k) • A (φ k)) = _
       rw [Matrix.mul_smul, ← hρ_inter (g (φ k))]
-  have h00_lim : Tendsto (fun k ↦ (c (φ k) • ((adSL2Rep (g (φ k))).1 * E)).mulVec v₀ 0)
+  have h00_lim : Tendsto (fun k ↦ (c (φ k) • ((adSL2Rep (g (φ k))).val * E)).mulVec v₀ 0)
       atTop (𝓝 ((E * B).mulVec v₀ 0)) := by
     have hcont : Continuous (fun M : Matrix (Fin 3) (Fin d) ℝ ↦ M.mulVec v₀ 0) := by
       change Continuous (fun M : Matrix (Fin 3) (Fin d) ℝ ↦ ∑ j : Fin d, M 0 j * v₀ j)
       exact continuous_finsetSum _ fun j _ ↦ (continuous_apply_apply 0 j).mul continuous_const
     exact (hcont.tendsto _).comp hEB_lim
-  have h00_eq (k : ℕ) : (c (φ k) • ((adSL2Rep (g (φ k))).1 * E)).mulVec v₀ 0 =
+  have h00_eq (k : ℕ) : (c (φ k) • ((adSL2Rep (g (φ k))).val * E)).mulVec v₀ 0 =
       c (φ k) * Real.exp (2 * (φ k : ℝ)) := by
     have hv₀' : E.mulVec v₀ = ![1, 0, 0] := hv₀
     rw [Matrix.smul_mulVec, Pi.smul_apply, smul_eq_mul, ← Matrix.mulVec_mulVec, hv₀',
@@ -718,20 +691,20 @@ theorem not_exists_adSL2Rep_invariant_probMeasure_projSpace :
   have hc_lim : Tendsto (fun k ↦ c (φ k)) atTop (𝓝 0) := by
     have hprod := h00_lim.mul hexp_inv_lim; rw [mul_zero] at hprod
     exact hprod.congr fun k ↦ by rw [mul_assoc, mul_inv_cancel₀ (Real.exp_pos _).ne', mul_one]
-  have hrow1_zero : ∀ j : Fin d, (E * B) 1 j = 0 := fun j ↦ by
-    have hlim_ij : Tendsto (fun k ↦ (c (φ k) • ((adSL2Rep (g (φ k))).1 * E)) 1 j)
-        atTop (𝓝 ((E * B) 1 j)) :=
-      ((continuous_apply_apply 1 j).tendsto _).comp hEB_lim
-    have heq_ij (k : ℕ) : (c (φ k) • ((adSL2Rep (g (φ k))).1 * E)) 1 j = c (φ k) * E 1 j := by
-      have hgk : (adSL2Rep (g (φ k))).1 =
-          Matrix.diagonal ![Real.exp (2 * (φ k : ℝ)), 1, Real.exp (-2 * (φ k : ℝ))] :=
+  have hrow2_zero : ∀ j : Fin d, (E * B) 2 j = 0 := fun j ↦ by
+    have hlim_ij : Tendsto (fun k ↦ (c (φ k) • ((adSL2Rep (g (φ k))).val * E)) 2 j)
+        atTop (𝓝 ((E * B) 2 j)) :=
+      ((continuous_apply_apply 2 j).tendsto _).comp hEB_lim
+    have heq_ij (k : ℕ) : (c (φ k) • ((adSL2Rep (g (φ k))).val * E)) 2 j = c (φ k) * E 2 j := by
+      have hgk : (adSL2Rep (g (φ k))).val =
+          Matrix.diagonal ![Real.exp (2 * (φ k : ℝ)), Real.exp (-2 * (φ k : ℝ)), 1] :=
         adSL2Rep_sl2Geodesic (φ k : ℝ)
       rw [Matrix.smul_apply, smul_eq_mul, hgk, Matrix.diagonal_mul]; simp
     simp_rw [heq_ij] at hlim_ij
-    exact tendsto_nhds_unique hlim_ij (by simpa using hc_lim.mul_const (E 1 j))
-  obtain ⟨w, hw⟩ := hEB_surj ![0, 1, 0]
-  have hw1 : (E * B).mulVec w 1 = 1 := congrFun hw 1
-  have hw1_zero : (E * B).mulVec w 1 = 0 := by simp [Matrix.mulVec, dotProduct, hrow1_zero]
+    exact tendsto_nhds_unique hlim_ij (by simpa using hc_lim.mul_const (E 2 j))
+  obtain ⟨w, hw⟩ := hEB_surj ![0, 0, 1]
+  have hw2 : (E * B).mulVec w 2 = 1 := congrFun hw 2
+  have hw2_zero : (E * B).mulVec w 2 = 0 := by simp [Matrix.mulVec, dotProduct, hrow2_zero]
   linarith
 
 end AdjointSL2
@@ -741,45 +714,49 @@ end AdjointSL2
 section ClosedFiniteCovolumeDichotomy
 
 private def sl2TraceForm : LinearMap.BilinForm ℝ (Fin 3 → ℝ) :=
-  LinearMap.mk₂ ℝ (fun x y ↦ 2 * x 1 * y 1 + x 0 * y 2 + x 2 * y 0)
+  LinearMap.mk₂ ℝ (fun x y ↦ 2 * x 2 * y 2 + x 0 * y 1 + x 1 * y 0)
     (fun _ _ _ ↦ by simp only [Pi.add_apply]; ring)
     (fun _ _ _ ↦ by simp only [Pi.smul_apply, smul_eq_mul]; ring)
     (fun _ _ _ ↦ by simp only [Pi.add_apply]; ring)
     (fun _ _ _ ↦ by simp only [Pi.smul_apply, smul_eq_mul]; ring)
 
 private lemma sl2TraceForm_eq_trace (X Y : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ) :
-    sl2TraceForm (sl2ToFinThree X) (sl2ToFinThree Y) = (X.1 * Y.1).trace := by
-  have hX : X.1 1 1 = -X.1 0 0 := by
-    have h := LieAlgebra.SpecialLinear.mem_sl_iff.mp X.2
+    sl2TraceForm (TauCeti.slFinTwoEquivFun ℝ X) (TauCeti.slFinTwoEquivFun ℝ Y) =
+      (X.val * Y.val).trace := by
+  have hX : X.val 1 1 = -X.val 0 0 := by
+    have h := LieAlgebra.SpecialLinear.mem_sl_iff.mp X.property
     simp only [Matrix.trace, Matrix.diag, Fin.sum_univ_two] at h; linarith
-  have hY : Y.1 1 1 = -Y.1 0 0 := by
-    have h := LieAlgebra.SpecialLinear.mem_sl_iff.mp Y.2
+  have hY : Y.val 1 1 = -Y.val 0 0 := by
+    have h := LieAlgebra.SpecialLinear.mem_sl_iff.mp Y.property
     simp only [Matrix.trace, Matrix.diag, Fin.sum_univ_two] at h; linarith
-  simp only [sl2TraceForm, LinearMap.mk₂_apply, sl2ToFinThree_apply_zero, sl2ToFinThree_apply_one,
-    sl2ToFinThree_apply_two, Matrix.trace, Matrix.diag, Matrix.mul_apply, Fin.sum_univ_two, hX, hY]
+  simp only [sl2TraceForm, LinearMap.mk₂_apply, TauCeti.slFinTwoEquivFun_apply,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons,
+    Matrix.head_cons, Matrix.trace, Matrix.diag, Matrix.mul_apply, Fin.sum_univ_two, hX, hY]
   ring
 
 private lemma sl2TraceForm_adSL2Rep (g : SL(2, ℝ)) (x y : Fin 3 → ℝ) :
-    sl2TraceForm ((adSL2Rep g).1.mulVec x) ((adSL2Rep g).1.mulVec y) = sl2TraceForm x y := by
-  let X := sl2ToFinThree.symm x
-  let Y := sl2ToFinThree.symm y
-  rw [← sl2ToFinThree.apply_symm_apply x, ← sl2ToFinThree.apply_symm_apply y,
-    adSL2Rep_mulVec_sl2ToFinThree, adSL2Rep_mulVec_sl2ToFinThree,
+    sl2TraceForm ((adSL2Rep g).val.mulVec x) ((adSL2Rep g).val.mulVec y) = sl2TraceForm x y := by
+  let X := (TauCeti.slFinTwoEquivFun ℝ).symm x
+  let Y := (TauCeti.slFinTwoEquivFun ℝ).symm y
+  rw [← (TauCeti.slFinTwoEquivFun ℝ).apply_symm_apply x,
+    ← (TauCeti.slFinTwoEquivFun ℝ).apply_symm_apply y,
+    adSL2Rep_mulVec_slFinTwoEquivFun, adSL2Rep_mulVec_slFinTwoEquivFun,
     sl2TraceForm_eq_trace, sl2TraceForm_eq_trace]
-  have hginv : g⁻¹.1 * g.1 = 1 := by
+  have hginv : g⁻¹.val * g.val = 1 := by
     rw [← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel, Matrix.SpecialLinearGroup.coe_one]
-  calc (g.1 * X.1 * g⁻¹.1 * (g.1 * Y.1 * g⁻¹.1)).trace
-      = (g.1 * (X.1 * (g⁻¹.1 * g.1) * Y.1) * g⁻¹.1).trace := by simp [Matrix.mul_assoc]
-    _ = (g.1 * (X.1 * Y.1) * g⁻¹.1).trace := by rw [hginv, Matrix.mul_one]
-    _ = (g⁻¹.1 * g.1 * (X.1 * Y.1)).trace := by rw [Matrix.trace_mul_cycle, Matrix.mul_assoc]
-    _ = (X.1 * Y.1).trace := by rw [hginv, Matrix.one_mul]
+  calc (g.val * X.val * g⁻¹.val * (g.val * Y.val * g⁻¹.val)).trace
+      = (g.val * (X.val * (g⁻¹.val * g.val) * Y.val) * g⁻¹.val).trace := by simp [Matrix.mul_assoc]
+    _ = (g.val * (X.val * Y.val) * g⁻¹.val).trace := by rw [hginv, Matrix.mul_one]
+    _ = (g⁻¹.val * g.val * (X.val * Y.val)).trace := by
+          rw [Matrix.trace_mul_cycle, Matrix.mul_assoc]
+    _ = (X.val * Y.val).trace := by rw [hginv, Matrix.one_mul]
 
 private lemma sl2TraceForm_nondegenerate :
     Function.Injective (sl2TraceForm : (Fin 3 → ℝ) →ₗ[ℝ] Module.Dual ℝ (Fin 3 → ℝ)) := by
   rw [injective_iff_map_eq_zero]; intro x hx
-  have h0 : 2 * x 1 * 0 + x 0 * 1 + x 2 * 0 = 0 := congrArg (fun f ↦ f ![0, 0, 1]) hx
-  have h1 : 2 * x 1 * 1 + x 0 * 0 + x 2 * 0 = 0 := congrArg (fun f ↦ f ![0, 1, 0]) hx
-  have h2 : 2 * x 1 * 0 + x 0 * 0 + x 2 * 1 = 0 := congrArg (fun f ↦ f ![1, 0, 0]) hx
+  have h0 : 2 * x 2 * 0 + x 0 * 1 + x 1 * 0 = 0 := congrArg (fun f ↦ f ![0, 1, 0]) hx
+  have h1 : 2 * x 2 * 0 + x 0 * 0 + x 1 * 1 = 0 := congrArg (fun f ↦ f ![1, 0, 0]) hx
+  have h2 : 2 * x 2 * 1 + x 0 * 0 + x 1 * 0 = 0 := congrArg (fun f ↦ f ![0, 0, 1]) hx
   ext i; fin_cases i
   · change x 0 = 0; linarith
   · change x 1 = 0; linarith
@@ -790,18 +767,18 @@ private lemma not_exists_fixed_line_of_smulInvariant_probMeasure
     (μ₀ : Measure (SL(2, ℝ) ⧸ H)) [IsProbabilityMeasure μ₀]
     [SMulInvariantMeasure SL(2, ℝ) (SL(2, ℝ) ⧸ H) μ₀]
     (L : Submodule ℝ (Fin 3 → ℝ)) (hL_dim : Module.finrank ℝ L = 1)
-    (hL_inv : ∀ h ∈ H, L.map (Matrix.mulVecLin (adSL2Rep h).1) = L) : False := by
+    (hL_inv : ∀ h ∈ H, L.map (Matrix.mulVecLin (adSL2Rep h).val) = L) : False := by
   have hL_ne : L ≠ ⊥ := fun hbot ↦ by rw [hbot, finrank_bot] at hL_dim; norm_num at hL_dim
   obtain ⟨u, huL, hu_ne⟩ : ∃ u ∈ L, u ≠ 0 := by
     by_contra h; push Not at h; exact hL_ne (eq_bot_iff.mpr fun w hw ↦ h w hw)
   let p₀ : ProjSpace 3 := projOfVec u hu_ne
   have hp₀_fix : ∀ h ∈ H, glProjAct (adSL2Rep h) p₀ = p₀ := fun h hh ↦ by
-    have hhu_ne : (adSL2Rep h).1.mulVec u ≠ 0 := fun h0 ↦ hu_ne <| by
-      have := congrArg (adSL2Rep h)⁻¹.1.mulVec h0
+    have hhu_ne : (adSL2Rep h).val.mulVec u ≠ 0 := fun h0 ↦ hu_ne <| by
+      have := congrArg (adSL2Rep h)⁻¹.val.mulVec h0
       rw [Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul, inv_mul_cancel,
         Matrix.GeneralLinearGroup.coe_one, Matrix.one_mulVec, Matrix.mulVec_zero] at this
       exact this
-    have hhuL : (adSL2Rep h).1.mulVec u ∈ L := by rw [← hL_inv h hh]; exact ⟨u, huL, rfl⟩
+    have hhuL : (adSL2Rep h).val.mulVec u ∈ L := by rw [← hL_inv h hh]; exact ⟨u, huL, rfl⟩
     have hspan : Submodule.span ℝ {u} = L :=
       Submodule.eq_of_le_of_finrank_eq (Submodule.span_le.mpr (singleton_subset_iff.mpr huL))
         (by rw [finrank_span_singleton hu_ne, hL_dim])
@@ -855,14 +832,14 @@ private lemma exp_smul_nilpotent {A : Matrix (Fin 2) (Fin 2) ℝ} (hsq : A ^ 2 =
     rw [smul_pow, pow_add A, hsq, zero_mul, smul_zero, smul_zero]
 
 private lemma exp_smul_e01 (t : ℝ) :
-    NormedSpace.exp (t • (sl2ToFinThree.symm ![1, 0, 0]).1) =
+    NormedSpace.exp (t • ((TauCeti.slFinTwoEquivFun ℝ).symm ![1, 0, 0]).val) =
       (sl2UpperHorocycle t : Matrix (Fin 2) (Fin 2) ℝ) := by
   rw [exp_smul_nilpotent
     (by ext i j; fin_cases i <;> fin_cases j <;> simp [pow_two, Matrix.mul_apply])]
   ext i j; fin_cases i <;> fin_cases j <;> simp
 
 private lemma exp_smul_e10 (t : ℝ) :
-    NormedSpace.exp (t • (sl2ToFinThree.symm ![0, 0, 1]).1) =
+    NormedSpace.exp (t • ((TauCeti.slFinTwoEquivFun ℝ).symm ![0, 1, 0]).val) =
       (sl2LowerHorocycle t : Matrix (Fin 2) (Fin 2) ℝ) := by
   rw [exp_smul_nilpotent
     (by ext i j; fin_cases i <;> fin_cases j <;> simp [pow_two, Matrix.mul_apply])]
@@ -871,7 +848,7 @@ private lemma exp_smul_e10 (t : ℝ) :
 private lemma exists_lieSubmodule_of_closed_sl2 {H : Subgroup SL(2, ℝ)}
     (hH : IsClosed (H : Set SL(2, ℝ))) :
     ∃ 𝔥 : Submodule ℝ (Fin 3 → ℝ),
-      (∀ h ∈ H, 𝔥.map (Matrix.mulVecLin (adSL2Rep h).1) = 𝔥) ∧
+      (∀ h ∈ H, 𝔥.map (Matrix.mulVecLin (adSL2Rep h).val) = 𝔥) ∧
       (𝔥 = ⊥ → DiscreteTopology H) ∧
       (𝔥 = ⊤ → H = ⊤) := by
   let IGL := 𝓘(ℝ, Matrix (Fin 2) (Fin 2) ℝ)
@@ -888,69 +865,75 @@ private lemma exists_lieSubmodule_of_closed_sl2 {H : Subgroup SL(2, ℝ)}
       (n := Fin 2) (𝕂 := ℝ) (eGL Z)).mp ((eGL.symm_apply_apply Z).symm ▸ hmono hZ)
   let 𝔥 : Submodule ℝ (Fin 3 → ℝ) :=
     (𝔨.toSubmodule.comap (eGL.symm.toLinearEquiv.toLinearMap.comp
-      (LieAlgebra.SpecialLinear.sl (Fin 2) ℝ).incl.toLinearMap)).map sl2ToFinThree.toLinearMap
-  have hmem_𝔥 (v : Fin 3 → ℝ) : v ∈ 𝔥 ↔ eGL.symm (sl2ToFinThree.symm v).1 ∈ 𝔨 := by
+      (LieAlgebra.SpecialLinear.sl (Fin 2) ℝ).incl.toLinearMap)).map
+        (TauCeti.slFinTwoEquivFun ℝ).toLinearMap
+  have hmem_𝔥 (v : Fin 3 → ℝ) :
+      v ∈ 𝔥 ↔ eGL.symm ((TauCeti.slFinTwoEquivFun ℝ).symm v).val ∈ 𝔨 := by
     simp only [𝔥, Submodule.mem_map, Submodule.mem_comap, LinearMap.comp_apply,
       LinearEquiv.coe_toLinearMap, LieSubalgebra.mem_toSubmodule]
-    exact ⟨by rintro ⟨X, hX, rfl⟩; simpa using hX,
-      fun hv ↦ ⟨sl2ToFinThree.symm v, hv, sl2ToFinThree.apply_symm_apply v⟩⟩
+    exact ⟨by rintro ⟨X, hX, rfl⟩; rwa [LinearEquiv.symm_apply_apply],
+      fun hv ↦ ⟨(TauCeti.slFinTwoEquivFun ℝ).symm v, hv,
+        (TauCeti.slFinTwoEquivFun ℝ).apply_symm_apply v⟩⟩
   refine ⟨𝔥, fun h hh ↦ ?_, fun h𝔥_bot ↦ ?_, fun h𝔥_top ↦ ?_⟩
-  · have hlin_inj : Function.Injective (Matrix.mulVecLin (adSL2Rep h).1) := fun v₁ v₂ hv ↦ by
-      have := congrArg (adSL2Rep h)⁻¹.1.mulVec hv
+  · have hlin_inj : Function.Injective (Matrix.mulVecLin (adSL2Rep h).val) := fun v₁ v₂ hv ↦ by
+      have := congrArg (adSL2Rep h)⁻¹.val.mulVec hv
       simpa [Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul] using this
     refine Submodule.eq_of_le_of_finrank_eq ?_
-      (Submodule.equivMapOfInjective (Matrix.mulVecLin (adSL2Rep h).1) hlin_inj 𝔥).finrank_eq.symm
+      (Submodule.equivMapOfInjective (Matrix.mulVecLin (adSL2Rep h).val) hlin_inj 𝔥).finrank_eq.symm
     rintro _ ⟨v, hv, rfl⟩
-    have hv' : eGL.symm (sl2ToFinThree.symm v).1 ∈ 𝔨 := (hmem_𝔥 v).mp hv
+    have hv' : eGL.symm ((TauCeti.slFinTwoEquivFun ℝ).symm v).val ∈ 𝔨 := (hmem_𝔥 v).mp hv
     rw [Matrix.mulVecLin_apply, hmem_𝔥]
-    let X := sl2ToFinThree.symm v
-    have hconj : (adSL2Rep h).1.mulVec v =
-        sl2ToFinThree ⟨h.1 * X.1 * h⁻¹.1, sl2_conj_mem_sl h X⟩ := by
-      rw [← sl2ToFinThree.apply_symm_apply v, adSL2Rep_mulVec_sl2ToFinThree]
+    let X := (TauCeti.slFinTwoEquivFun ℝ).symm v
+    have hconj : (adSL2Rep h).val.mulVec v =
+        TauCeti.slFinTwoEquivFun ℝ ⟨h.val * X.val * h⁻¹.val, sl2_conj_mem_sl h X⟩ := by
+      rw [← (TauCeti.slFinTwoEquivFun ℝ).apply_symm_apply v, adSL2Rep_mulVec_slFinTwoEquivFun]
     rw [hconj, LinearEquiv.symm_apply_apply]
     have hh_norm : h.toGL ∈ Subgroup.normalizer (H_GL : Set (GL (Fin 2) ℝ)) :=
       Subgroup.le_normalizer ⟨h, hh, rfl⟩
     have had := TauCeti.Lie.Ad_mem_lieSubalgebraOfSubgroup (I := IGL) hh_norm hv'
-    have heq_ad : TauCeti.Lie.Ad (I := IGL) h.toGL (eGL.symm X.1) =
-        eGL.symm (h.1 * X.1 * h⁻¹.1) := by
+    have heq_ad : TauCeti.Lie.Ad (I := IGL) h.toGL (eGL.symm X.val) =
+        eGL.symm (h.val * X.val * h⁻¹.val) := by
       refine eGL.toLinearEquiv.injective ?_
-      change eGL (TauCeti.Lie.Ad (I := IGL) h.toGL (eGL.symm X.1)) =
-        eGL (eGL.symm (h.1 * X.1 * h⁻¹.1))
+      change eGL (TauCeti.Lie.Ad (I := IGL) h.toGL (eGL.symm X.val)) =
+        eGL (eGL.symm (h.val * X.val * h⁻¹.val))
       rw [eGL.apply_symm_apply]; dsimp only [eGL]
       rw [TauCeti.Lie.unitsLieAlgebraLieEquiv_apply, TauCeti.Lie.unitsLieAlgebraEquiv_Ad,
         ← TauCeti.Lie.unitsLieAlgebraLieEquiv_apply, LieEquiv.apply_symm_apply]
-      rw [show ((h.toGL⁻¹ : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = h⁻¹.1 by
+      rw [show ((h.toGL⁻¹ : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = h⁻¹.val by
         rw [← map_inv]; rfl]; rfl
     rwa [← heq_ad]
   · have h𝔨_bot : 𝔨 = ⊥ := eq_bot_iff.mpr fun Z hZ ↦ by
       rw [LieSubalgebra.mem_bot]
       let X : LieAlgebra.SpecialLinear.sl (Fin 2) ℝ := ⟨eGL Z, h𝔨_le_sl Z hZ⟩
-      have hv_mem : sl2ToFinThree X ∈ 𝔥 := by
+      have hv_mem : TauCeti.slFinTwoEquivFun ℝ X ∈ 𝔥 := by
         rw [hmem_𝔥, LinearEquiv.symm_apply_apply]; simpa [X] using hZ
       rw [h𝔥_bot, Submodule.mem_bot] at hv_mem
       have heZ0 : eGL Z = 0 :=
-        congrArg Subtype.val (sl2ToFinThree.injective (hv_mem.trans sl2ToFinThree.map_zero.symm))
+        congrArg Subtype.val ((TauCeti.slFinTwoEquivFun ℝ).injective
+          (hv_mem.trans (TauCeti.slFinTwoEquivFun ℝ).map_zero.symm))
       exact eGL.injective (heZ0.trans eGL.map_zero.symm)
     have hH_GL_disc : DiscreteTopology H_GL :=
       (TauCeti.Lie.discreteTopology_iff_lieSubalgebraOfSubgroup_eq_bot
         (I := IGL) hH_GL_closed).mpr h𝔨_bot
     let eH : H ≃ₜ H_GL :=
-      { toFun := fun g ↦ ⟨g.1.toGL, g.1, g.2, rfl⟩
-        invFun := fun u ↦ ⟨⟨u.1.1, by obtain ⟨g, _, hg⟩ := u.2; rw [← hg]; exact g.2⟩,
-          by obtain ⟨g, hg, hge⟩ := u.2
-             have heqg : (⟨u.1.1, by rw [← hge]; exact g.2⟩ : SL(2, ℝ)) = g :=
-               Subtype.ext (congrArg Units.val hge).symm
-             exact heqg.symm ▸ hg⟩
+      { toFun := fun g ↦ ⟨g.val.toGL, g.val, g.property, rfl⟩
+        invFun := fun u ↦
+          ⟨⟨u.val.val, by obtain ⟨g, _, hg⟩ := u.property; rw [← hg]; exact g.property⟩,
+            by obtain ⟨g, hg, hge⟩ := u.property
+               have heqg : (⟨u.val.val, by rw [← hge]; exact g.property⟩ : SL(2, ℝ)) = g :=
+                 Subtype.ext (congrArg Units.val hge).symm
+               exact heqg.symm ▸ hg⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ ↦ Subtype.ext (Units.ext rfl)
         continuous_toFun :=
-          (Matrix.SpecialLinearGroup.continuous_toGL.comp continuous_subtype_val).subtype_mk _
+          (Matrix.SpecialLinearGroup.continuous_toGL.comp continuous_subtypeVal).subtype_mk _
         continuous_invFun := by
           refine Continuous.subtype_mk ?_ _
-          exact (Units.continuous_val.comp continuous_subtype_val).subtype_mk _ }
+          exact (Units.continuous_val.comp continuous_subtypeVal).subtype_mk _ }
     exact eH.symm.discreteTopology
   · have hmem_exp (v : Fin 3 → ℝ) (g : SL(2, ℝ)) (s : ℝ)
-        (hexp : NormedSpace.exp (s • (sl2ToFinThree.symm v).1) = g.1) : g ∈ H := by
+        (hexp : NormedSpace.exp (s • ((TauCeti.slFinTwoEquivFun ℝ).symm v).val) = g.val) :
+        g ∈ H := by
       have hv : v ∈ 𝔥 := h𝔥_top ▸ Submodule.mem_top
       rw [hmem_𝔥,
         TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff hH_GL_closed] at hv
@@ -961,7 +944,7 @@ private lemma exists_lieSubmodule_of_closed_sl2 {H : Subgroup SL(2, ℝ)}
     rw [eq_top_iff, ← closure_range_sl2Horocycles_eq_top, Subgroup.closure_le]
     rintro _ (⟨s, rfl⟩ | ⟨s, rfl⟩)
     · exact hmem_exp ![1, 0, 0] (sl2UpperHorocycle s) s (exp_smul_e01 s)
-    · exact hmem_exp ![0, 0, 1] (sl2LowerHorocycle s) s (exp_smul_e10 s)
+    · exact hmem_exp ![0, 1, 0] (sl2LowerHorocycle s) s (exp_smul_e10 s)
 
 end LieAlgebraReduction
 
@@ -1001,7 +984,7 @@ theorem discrete_or_eq_top_of_closed_smulInvariant_probMeasure_sl2
             (Subspace.dual_finrank_eq.symm)).mp sl2TraceForm_nondegenerate⟩
       obtain ⟨v, hv⟩ := hbij.2 f'
       refine ⟨v, LinearMap.ext fun w ↦ ?_⟩
-      change sl2TraceForm v w.1 = f w
+      change sl2TraceForm v w.val = f w
       rw [hv]; exact congrArg (fun g : 𝔥 →ₗ[ℝ] ℝ ↦ g w) hf'
     have hL'_dim : Module.finrank ℝ L' = 1 := by
       have hrn := LinearMap.finrank_range_add_finrank_ker ψ
@@ -1009,23 +992,24 @@ theorem discrete_or_eq_top_of_closed_smulInvariant_probMeasure_sl2
         at hrn
       have h3 : Module.finrank ℝ (Fin 3 → ℝ) = 3 := by simp
       omega
-    have hL'_inv (h : SL(2, ℝ)) (hh : h ∈ H) : L'.map (Matrix.mulVecLin (adSL2Rep h).1) = L' := by
-      have hlin_inj : Function.Injective (Matrix.mulVecLin (adSL2Rep h).1) := fun v₁ v₂ hv ↦ by
-        have := congrArg (adSL2Rep h)⁻¹.1.mulVec hv
+    have hL'_inv (h : SL(2, ℝ)) (hh : h ∈ H) :
+        L'.map (Matrix.mulVecLin (adSL2Rep h).val) = L' := by
+      have hlin_inj : Function.Injective (Matrix.mulVecLin (adSL2Rep h).val) := fun v₁ v₂ hv ↦ by
+        have := congrArg (adSL2Rep h)⁻¹.val.mulVec hv
         simpa [Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul] using this
       refine Submodule.eq_of_le_of_finrank_eq ?_
-        (Submodule.equivMapOfInjective (Matrix.mulVecLin (adSL2Rep h).1)
+        (Submodule.equivMapOfInjective (Matrix.mulVecLin (adSL2Rep h).val)
           hlin_inj L').finrank_eq.symm
       rintro _ ⟨v, hv, rfl⟩ w hw
-      have hw' : (adSL2Rep h⁻¹).1.mulVec w ∈ 𝔥 := by
+      have hw' : (adSL2Rep h⁻¹).val.mulVec w ∈ 𝔥 := by
         rw [← h𝔥_inv h⁻¹ (H.inv_mem hh)]; exact ⟨w, hw, rfl⟩
-      have hinv_eq : (adSL2Rep h).1.mulVec ((adSL2Rep h⁻¹).1.mulVec w) = w := by
+      have hinv_eq : (adSL2Rep h).val.mulVec ((adSL2Rep h⁻¹).val.mulVec w) = w := by
         rw [Matrix.mulVec_mulVec, ← Matrix.GeneralLinearGroup.coe_mul, ← map_mul,
           mul_inv_cancel, map_one, Matrix.GeneralLinearGroup.coe_one, Matrix.one_mulVec]
-      calc sl2TraceForm ((adSL2Rep h).1.mulVec v) w
-          = sl2TraceForm ((adSL2Rep h).1.mulVec v)
-              ((adSL2Rep h).1.mulVec ((adSL2Rep h⁻¹).1.mulVec w)) := by rw [hinv_eq]
-        _ = sl2TraceForm v ((adSL2Rep h⁻¹).1.mulVec w) := sl2TraceForm_adSL2Rep h _ _
+      calc sl2TraceForm ((adSL2Rep h).val.mulVec v) w
+          = sl2TraceForm ((adSL2Rep h).val.mulVec v)
+              ((adSL2Rep h).val.mulVec ((adSL2Rep h⁻¹).val.mulVec w)) := by rw [hinv_eq]
+        _ = sl2TraceForm v ((adSL2Rep h⁻¹).val.mulVec w) := sl2TraceForm_adSL2Rep h _ _
         _ = 0 := hv _ hw'
     exact not_exists_fixed_line_of_smulInvariant_probMeasure μ₀ L' hL'_dim hL'_inv
   · exact Or.inr (h𝔥_top (Submodule.eq_top_of_finrank_eq (by simpa using h3)))
@@ -1102,8 +1086,7 @@ theorem exists_smulInvariant_probMeasure_quotient_top_sl2 :
   refine ⟨Measure.dirac x₀, Measure.dirac.isProbabilityMeasure, ⟨fun g s hs ↦ ?_⟩⟩
   rw [Measure.dirac_apply' _ (hs.preimage (continuous_const_smul g).measurable),
     Measure.dirac_apply' _ hs]
-  have hiff : x₀ ∈ (g • ·) ⁻¹' s ↔ x₀ ∈ s := by
-    simp [Set.mem_preimage, Subsingleton.elim (g • x₀) x₀]
+  have hiff : x₀ ∈ (g • ·) ⁻¹' s ↔ x₀ ∈ s := by simp
   by_cases hx : x₀ ∈ s
   · rw [Set.indicator_of_mem (hiff.mpr hx), Set.indicator_of_mem hx]
   · rw [Set.indicator_of_notMem (mt hiff.mp hx), Set.indicator_of_notMem hx]
@@ -1119,7 +1102,7 @@ theorem not_discreteTopology_upperParabolicSubgroup :
   have hpre_eq : γ ⁻¹' {(1 : upperParabolicSubgroup)} = {0} := by
     ext t; simp only [mem_preimage, mem_singleton_iff, γ]
     refine ⟨fun h ↦ Real.exp_injective (by
-        simpa using congrArg (fun M : upperParabolicSubgroup ↦ M.1.1 0 0) h),
+        simpa using congrArg (fun M : upperParabolicSubgroup ↦ M.val.val 0 0) h),
       fun h ↦ Subtype.ext (by simp [h])⟩
   rw [hpre_eq] at hpre_open
   exact absurd (IsClopen.eq_univ ⟨isClosed_singleton, hpre_open⟩ ⟨0, rfl⟩)
@@ -1128,7 +1111,7 @@ theorem not_discreteTopology_upperParabolicSubgroup :
 /-- The connected upper-triangular parabolic subgroup `upperParabolicSubgroup` is a proper subgroup
 of `SL(2, ℝ)`. -/
 theorem upperParabolicSubgroup_ne_top : upperParabolicSubgroup ≠ ⊤ := fun htop ↦ by
-  have h10 : (sl2LowerHorocycle 1).1 1 0 = 0 :=
+  have h10 : (sl2LowerHorocycle 1).val 1 0 = 0 :=
     (mem_upperParabolicSubgroup_iff.mp (htop ▸ Subgroup.mem_top _)).1
   simp at h10
 

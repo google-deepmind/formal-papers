@@ -38,6 +38,11 @@ standard Lean axioms, building on `PaperLib.GroupTheory.GroupAction.RootedTree.B
   `TreeAut.selfSimilarClosure`, `TreeAut.isSelfSimilar_selfSimilarClosure`,
   `TreeAut.Fin2.stateCount_odometer`, `TreeAut.stateCount_nonSelfSimilarElem`,
   `TreeAut.infiniteStateElem`, `TreeAut.not_isFiniteState_infiniteStateElem`
+
+## References
+
+* Andriy Oliynyk, Veronika Prokhorchuk, *On a finite state representation of
+  $GL(n,\mathbb{Z})$*, arXiv:2309.01241 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,14 +107,14 @@ theorem stateSet_inv (g : TreeAut X) : g⁻¹.stateSet = Inv.inv '' g.stateSet :
 
 /-- Equivalence between `g.stateSet` and `g⁻¹.stateSet` induced by inversion. -/
 def stateSetInvEquiv (g : TreeAut X) : g.stateSet ≃ g⁻¹.stateSet where
-  toFun s := ⟨s.1⁻¹, by rw [stateSet_inv]; exact Set.mem_image_of_mem _ s.2⟩
-  invFun s := ⟨s.1⁻¹, by
+  toFun s := ⟨s.val⁻¹, by rw [stateSet_inv]; exact Set.mem_image_of_mem _ s.property⟩
+  invFun s := ⟨s.val⁻¹, by
     rcases s with ⟨x, hx⟩
     rw [stateSet_inv] at hx
     rcases hx with ⟨t, ht, rfl⟩
     simpa using ht⟩
-  left_inv s := Subtype.ext (inv_inv s.1)
-  right_inv s := Subtype.ext (inv_inv s.1)
+  left_inv s := Subtype.ext (inv_inv s.val)
+  right_inv s := Subtype.ext (inv_inv s.val)
 
 /-- The state set of a product `g * h` is contained in the elementwise product of `g.stateSet`
 and `h.stateSet`. -/
@@ -218,10 +223,10 @@ theorem stateSet_conj_constPermAut (σ : Equiv.Perm X) (g : TreeAut X) :
 `h` equals `h`. -/
 def stateSetConjEquiv {g h : TreeAut X} (hh : ∀ v : List X, h.restrict v = h) :
     g.stateSet ≃ (h * g * h⁻¹).stateSet where
-  toFun s := ⟨h * s.1 * h⁻¹, by
+  toFun s := ⟨h * s.val * h⁻¹, by
     rw [stateSet_conj_of_forall_restrict_eq hh]
-    exact Set.mem_image_of_mem _ s.2⟩
-  invFun s := ⟨h⁻¹ * s.1 * h, by
+    exact Set.mem_image_of_mem _ s.property⟩
+  invFun s := ⟨h⁻¹ * s.val * h, by
     rcases s with ⟨x, hx⟩
     rw [stateSet_conj_of_forall_restrict_eq hh] at hx
     rcases hx with ⟨t, ht, rfl⟩
@@ -308,17 +313,17 @@ theorem MealyAutomaton.reindex_toTreeAut {Q Q' : Type*} (e : Q' ≃ Q) (M : Meal
 
 /-- The canonical Mealy automaton on `g.stateSet` realizing every state of `g`. -/
 def toMealyAutomaton (g : TreeAut X) : MealyAutomaton g.stateSet X where
-  output s := s.1.firstLevelPerm
-  step s x := ⟨s.1.restrictLetter x, by
-    obtain ⟨v, hv⟩ := s.2
+  output s := s.val.firstLevelPerm
+  step s x := ⟨s.val.restrictLetter x, by
+    obtain ⟨v, hv⟩ := s.property
     exact ⟨v ++ [x], by rw [g.restrict_append v [x], restrict_singleton, hv]⟩⟩
 
 /-- Every state `s` in `g.toMealyAutomaton` induces `s.1 : TreeAut X`. -/
 @[simp]
 theorem toTreeAut_toMealyAutomaton (g : TreeAut X) (s : g.stateSet) :
-    g.toMealyAutomaton.toTreeAut s = s.1 :=
-  (g.toMealyAutomaton.eq_toTreeAut_of_wreathMk (g := fun t : g.stateSet ↦ t.1)
-    (fun t ↦ (wreathMk_firstLevelPerm_restrictLetter t.1).symm) s).symm
+    g.toMealyAutomaton.toTreeAut s = s.val :=
+  (g.toMealyAutomaton.eq_toTreeAut_of_wreathMk (g := fun t : g.stateSet ↦ t.val)
+    (fun t ↦ (wreathMk_firstLevelPerm_restrictLetter t.val).symm) s).symm
 
 /-- An automorphism $g \in \mathrm{Aut}(X^*)$ is finite-state if and only if it is realized by a
 state of an invertible Mealy automaton on a finite state set $Q$. -/
@@ -412,12 +417,14 @@ theorem stateCount_mul_le {g h : TreeAut X} (hg : g.IsFiniteState) (hh : h.IsFin
     (g * h).stateCount ≤ g.stateCount * h.stateCount := by
   let _ := hg.to_subtype
   let _ := hh.to_subtype
-  have hsub : (g * h).stateSet ⊆ Set.range (fun p : g.stateSet × h.stateSet ↦ p.1.1 * p.2.1) := by
+  have hsub : (g * h).stateSet ⊆ Set.range
+      (fun p : g.stateSet × h.stateSet ↦ p.1.val * p.2.val) := by
     rintro s hs
     obtain ⟨a, ha, b, hb, rfl⟩ := stateSet_mul_subset g h hs
     exact ⟨(⟨a, ha⟩, ⟨b, hb⟩), rfl⟩
   calc
-    (g * h).stateCount ≤ Nat.card (Set.range (fun p : g.stateSet × h.stateSet ↦ p.1.1 * p.2.1)) :=
+    (g * h).stateCount ≤
+        Nat.card (Set.range (fun p : g.stateSet × h.stateSet ↦ p.1.val * p.2.val)) :=
       Nat.card_mono (Set.finite_range _) hsub
     _ ≤ Nat.card (g.stateSet × h.stateSet) := Finite.card_range_le _
     _ = g.stateCount * h.stateCount := Nat.card_prod _ _

@@ -53,6 +53,8 @@ natural density `Nat.squarefreeProgressionDensity a b`.
   `doi:10.1007/978-3-662-28579-4`.
 * G. Tenenbaum, *Introduction to Analytic and Probabilistic Number Theory*, 3rd ed., Grad. Stud.
   Math. **163**, Amer. Math. Soc., 2015, `doi:10.1090/gsm/163`.
+* Bhawesh Mishra, *Minimally Intersective Polynomials with Arbitrarily Many Quadratic Factors*,
+  arXiv:2102.09129 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -341,8 +343,8 @@ private lemma abs_card_Icc_modEq_and_dvd_sub_le_one {a b d M : ℕ} (ha : a ≠ 
         (M : ℝ) / (Nat.lcm a (d ^ 2) : ℝ)| ≤ 1 := by
   have hL_pos : 0 < Nat.lcm a (d ^ 2) := Nat.lcm_pos (Nat.pos_of_ne_zero ha) (pow_pos hd 2)
   have hmod_gcd : b ≡ 0 [MOD Nat.gcd a (d ^ 2)] := Nat.modEq_zero_iff_dvd.mpr hgcd
-  let r := (Nat.chineseRemainder' hmod_gcd).1
-  have hr_prop := (Nat.chineseRemainder' hmod_gcd).2
+  let r := (Nat.chineseRemainder' hmod_gcd).val
+  have hr_prop := (Nat.chineseRemainder' hmod_gcd).property
   have hcongr : (Finset.Icc 1 M).filter (fun n ↦ n ≡ b [MOD a] ∧ d ^ 2 ∣ n) =
       (Finset.Icc 1 M).filter (fun n ↦ n ≡ r [MOD Nat.lcm a (d ^ 2)]) := by
     ext n
@@ -752,7 +754,7 @@ private lemma one_add_sqfreeEulerFactor_prime {a b : ℕ} (ha : a ≠ 0)
     by_cases hfac1 : a.factorization p = 1
     · have hnp2a : ¬ p ^ 2 ∣ a := fun hdvd ↦ by
         have hle := (Nat.factorization_le_iff_dvd (pow_ne_zero 2 hp_ne) ha).mpr hdvd p
-        simp only [Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+        simp only [Nat.factorization_pow, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
           hp.factorization_self, mul_one] at hle
         omega
       have hgcd_eq : Nat.gcd a (p ^ 2) = p := by
@@ -837,14 +839,15 @@ private lemma tsum_sqfreeEulerFactor_eq {a b : ℕ} (ha : a ≠ 0) (hb : Squaref
   let ratio : Nat.Primes → ℝ :=
     fun p ↦ (1 + sqfreeEulerFactor a b (p : ℕ)) / (1 - 1 / ((p : ℕ) : ℝ) ^ 2)
   let F : Finset Nat.Primes :=
-    a.primeFactors.attach.image fun p ↦ (⟨p.1, Nat.prime_of_mem_primeFactors p.2⟩ : Nat.Primes)
+    a.primeFactors.attach.image fun p ↦
+        (⟨p.val, Nat.prime_of_mem_primeFactors p.property⟩ : Nat.Primes)
   have hF_mem : ∀ p : Nat.Primes, p ∈ F ↔ (p : ℕ) ∈ a.primeFactors := fun p ↦ by
     constructor
     · intro hp
       rcases Finset.mem_image.mp hp with ⟨q, _, hq⟩
-      exact hq ▸ q.2
+      exact hq ▸ q.property
     · intro hp
-      exact Finset.mem_image.mpr ⟨⟨p.1, hp⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩
+      exact Finset.mem_image.mpr ⟨⟨p.val, hp⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩
   have hratio_one : ∀ p : Nat.Primes, p ∉ F → ratio p = 1 := fun p hp ↦ by
     have hp_not : (p : ℕ) ∉ a.primeFactors := fun hm ↦ hp ((hF_mem p).mpr hm)
     have hval := one_add_sqfreeEulerFactor_prime ha hb p.prop

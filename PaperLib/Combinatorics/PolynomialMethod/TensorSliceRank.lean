@@ -1,56 +1,47 @@
 module
 
+public import PaperLib.Combinatorics.Additive.PartitionRank.Defs
 public import PaperLib.Combinatorics.PolynomialMethod.MultilinearRank
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Field.Defs
-public import Mathlib.Algebra.Ring.Defs
-public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Finset.Basic
-public import Mathlib.Data.Finset.Card
-public import Mathlib.Data.Finset.Image
-public import Mathlib.Data.Fintype.BigOperators
-public import Mathlib.Data.Fintype.Card
-public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Data.Nat.Find
 public import Mathlib.Data.Rat.Defs
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.Order.Defs.LinearOrder
-public import Mathlib.Order.Lattice.Nat
 public import Mathlib.Order.Minimal
 
+import PaperLib.Combinatorics.Additive.PartitionRank.DiagonalRank
+import PaperLib.Combinatorics.Additive.PartitionRank.TriangularRank
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Field.ZMod
-import Mathlib.Data.Finset.Max
-import Mathlib.Data.Fintype.Basic
-import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Data.Fin.VecNotation
+import Mathlib.Data.Finset.Card
+import Mathlib.Data.Finset.Image
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Fintype.Card
+import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Fintype.Sigma
 import Mathlib.Data.ZMod.Basic
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-import Mathlib.LinearAlgebra.Span.Basic
-import Mathlib.Logic.Equiv.Sum
+import Mathlib.Order.Lattice.Nat
 import Mathlib.Order.Preorder.Finite
 import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
 
 /-!
 # Multi-Indexed Tensor Slice Rank and Sawin–Tao's Functional Maximal-Support Lemma
 
-This module extends Tao's slice rank from three-tensors to arbitrary dependent multi-indexed
-tensors `T : (∀ i : ι, A i) → K` over a commutative semiring `K`, establishes Sawin–Tao's
-functional maximal-support covering bound over fields, and deduces the diagonal tensor slice-rank
-identity for order `|ι| ≥ 2`:
+This module bridges multi-indexed tensor slice rank (`IsTensorSliceAt`, `IsTensorSlice`,
+`HasTensorSliceRankLe`, `tensorSliceRank`) and Sawin–Tao's functional maximal-support covering
+bound to the canonical carrier `PaperLib.Function.HasSliceRankLe` / `PaperLib.Function.sliceRank`
+over arbitrary dependent multi-indexed tensors `T : (∀ i : ι, A i) → K`:
 
 1. **Multi-Indexed Coordinate Slices and Slice Rank**:
-   - `IsTensorSliceAt j S` and `IsTensorSlice S`: rank-one coordinate slices factoring off
-     coordinate `j : ι` (`isTensorSliceAt_def`, `isTensorSliceAt_zero`, `isTensorSliceAt_smul`,
-     `isTensorSliceAt_iff_exists_indep`, `isTensorSlice_def`, `isTensorSlice_iff`,
-     `isTensorSlice_zero`).
-   - `HasTensorSliceRankLe T r` and `tensorSliceRank T`: slice-rank bounds and minimum slice rank
+   - `IsTensorSliceAt j S` and `IsTensorSlice S`: aliases of `PaperLib.Function.IsModeSlice` and
+     `PaperLib.Function.IsSlice` (`isTensorSliceAt_def`, `isTensorSliceAt_zero`,
+     `isTensorSliceAt_smul`, `isTensorSliceAt_iff_exists_indep`, `isTensorSlice_def`,
+     `isTensorSlice_iff`, `isTensorSlice_zero`).
+   - `HasTensorSliceRankLe T r` and `tensorSliceRank T`: aliases of
+     `PaperLib.Function.HasSliceRankLe` and `PaperLib.Function.sliceRank`
      (`hasTensorSliceRankLe_def`, `HasTensorSliceRankLe.mono`, `hasTensorSliceRankLe_zero_iff`,
      `hasTensorSliceRankLe_add`, `hasTensorSliceRankLe_iff_exists_coordCounts`,
      `hasTensorSliceRankLe_card_of_index`, `hasTensorSliceRankLe_card`,
@@ -67,14 +58,13 @@ identity for order `|ι| ≥ 2`:
      `maxTensorSupport_subset_tensorSupport`).
    - `HasTensorSliceRankLe.exists_cover_maxTensorSupport`,
      `exists_cover_maxTensorSupport_le_tensorSliceRank`, `coverMaxTensorSupportCardSet_nonempty`,
-     `sInf_cover_maxTensorSupport_le_tensorSliceRank`: if `T` has slice rank at most `r` over a
-     field `K` and finite linearly ordered coordinate domains `A i`, then `maxTensorSupport T` is
-     covered by coordinate subsets `C j` whose `j`-projections have total cardinality at most `r`.
+     `sInf_cover_maxTensorSupport_le_tensorSliceRank`: deduced from
+     `PaperLib.Function.exists_cover_sum_card_image_le_sliceRank`.
 3. **Diagonal Tensor Slice Rank and Sharpness Witnesses**:
-   - `HasTensorSliceRankLe.diag_card_le` and `tensorSliceRank_diag_eq_card`: for `2 ≤ |ι|`,
-     diagonal tensors on `ι → B` over a field `K` have slice rank `Fintype.card B`.
-   - `tensorSliceRank_diag_finThree_eq_two`, `tensorSliceRank_diag_finOne_sharp`, and
-     `sInf_cover_maxTensorSupport_witness`: concrete non-vacuity and sharpness witnesses.
+   - `HasTensorSliceRankLe.diag_card_le` and `tensorSliceRank_diag_eq_card`: deduced from
+     `PaperLib.Function.IsDiagonalTensor.sliceRank_eq_card`.
+   - `tensorSliceRank_diag_finThree_eq_two` and `tensorSliceRank_diag_finOne_sharp`: concrete
+     non-vacuity and sharpness witnesses.
 
 ## Main declarations
 
@@ -98,17 +88,21 @@ identity for order `|ι| ≥ 2`:
   `exists_cover_maxTensorSupport_le_tensorSliceRank`, `coverMaxTensorSupportCardSet_nonempty`,
   `sInf_cover_maxTensorSupport_le_tensorSliceRank`
 * `HasTensorSliceRankLe.diag_card_le`, `tensorSliceRank_diag_eq_card`
-* `tensorSliceRank_diag_finThree_eq_two`, `tensorSliceRank_diag_finOne_sharp`,
-  `sInf_cover_maxTensorSupport_witness`
+* `tensorSliceRank_diag_finThree_eq_two`, `tensorSliceRank_diag_finOne_sharp`
 
 ## Source correspondence
 
 * Tao and Sawin (2016), *Notes on the "slice rank" of tensors*
   (`HasTensorSliceRankLe.exists_cover_maxTensorSupport`,
   `sInf_cover_maxTensorSupport_le_tensorSliceRank`, `tensorSliceRank_diag_eq_card`).
+
+## References
+
+* Omran Ahmadi, Hassan Norouzi, *On the Slice Rank of Tensors in P-Echelon Form*,
+  arXiv:2607.19168 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 /-! ### 1. Multi-Indexed Coordinate Slices and Slice Rank -/
 
@@ -118,15 +112,15 @@ variable {ι : Type*} {A : ι → Type*} {K : Type*}
 
 /-- A multi-indexed tensor `S : (∀ i : ι, A i) → K` is a *coordinate slice at `j : ι`* if it
 factors as `S x = f (x j) * g (fun i : {i // i ≠ j} ↦ x i.1)`. -/
+@[expose]
 def IsTensorSliceAt [CommSemiring K] (j : ι) (S : (∀ i : ι, A i) → K) : Prop :=
-  ∃ (f : A j → K) (g : (∀ i : {i : ι // i ≠ j}, A i.1) → K),
-    ∀ x : ∀ i : ι, A i, S x = f (x j) * g (fun i ↦ x i.1)
+  PaperLib.Function.IsModeSlice j S
 
 /-- Definitional characterization of `IsTensorSliceAt`. -/
 theorem isTensorSliceAt_def [CommSemiring K] (j : ι) (S : (∀ i : ι, A i) → K) :
     IsTensorSliceAt j S ↔
-      ∃ (f : A j → K) (g : (∀ i : {i : ι // i ≠ j}, A i.1) → K),
-        ∀ x : ∀ i : ι, A i, S x = f (x j) * g (fun i ↦ x i.1) :=
+      ∃ (f : A j → K) (g : (∀ i : {i : ι // i ≠ j}, A i.val) → K),
+        ∀ x : ∀ i : ι, A i, S x = f (x j) * g (fun i ↦ x i.val) :=
   Iff.rfl
 
 /-- The zero tensor is a coordinate slice at every index `j : ι`. -/
@@ -150,8 +144,8 @@ theorem isTensorSliceAt_iff_exists_indep [CommSemiring K] (j : ι) (S : (∀ i :
   classical
   constructor
   · rintro ⟨f, g, hfg⟩
-    refine ⟨f, (fun x ↦ g (fun i ↦ x i.1)), fun x y hxy ↦ ?_, hfg⟩
-    exact congrArg g (funext fun i ↦ hxy i.1 i.2)
+    refine ⟨f, (fun x ↦ g (fun i ↦ x i.val)), fun x y hxy ↦ ?_, hfg⟩
+    exact congrArg g (funext fun i ↦ hxy i.val i.property)
   · rintro ⟨f, g, hg, hfg⟩
     by_cases hAj : Nonempty (A j)
     · obtain ⟨a₀⟩ := hAj
@@ -164,8 +158,9 @@ theorem isTensorSliceAt_iff_exists_indep [CommSemiring K] (j : ι) (S : (∀ i :
 
 /-- A multi-indexed tensor `S : (∀ i : ι, A i) → K` is a *tensor slice* if it is a coordinate slice
 at some index `j : ι`. -/
+@[expose]
 def IsTensorSlice [CommSemiring K] (S : (∀ i : ι, A i) → K) : Prop :=
-  ∃ j : ι, IsTensorSliceAt j S
+  PaperLib.Function.IsSlice S
 
 /-- Definitional equality unfolding `IsTensorSlice`. -/
 theorem isTensorSlice_def [CommSemiring K] (S : (∀ i : ι, A i) → K) :
@@ -185,53 +180,42 @@ theorem isTensorSlice_zero [CommSemiring K] [Nonempty ι] :
 
 /-- A multi-indexed tensor `T : (∀ i : ι, A i) → K` has *slice rank at most `r`* if it is a sum
 of `k ≤ r` tensor slices. -/
+@[expose]
 def HasTensorSliceRankLe [CommSemiring K] (T : (∀ i : ι, A i) → K) (r : ℕ) : Prop :=
-  ∃ (k : ℕ), k ≤ r ∧ ∃ (S : Fin k → (∀ i : ι, A i) → K),
-    (∀ m : Fin k, IsTensorSlice (S m)) ∧ ∀ x : ∀ i : ι, A i, T x = ∑ m : Fin k, S m x
+  PaperLib.Function.HasSliceRankLe T r
 
 /-- Definitional characterization of `HasTensorSliceRankLe`. -/
 theorem hasTensorSliceRankLe_def [CommSemiring K] (T : (∀ i : ι, A i) → K) (r : ℕ) :
     HasTensorSliceRankLe T r ↔
       ∃ (k : ℕ), k ≤ r ∧ ∃ (S : Fin k → (∀ i : ι, A i) → K),
-        (∀ m : Fin k, IsTensorSlice (S m)) ∧ ∀ x : ∀ i : ι, A i, T x = ∑ m : Fin k, S m x :=
-  Iff.rfl
+        (∀ m : Fin k, IsTensorSlice (S m)) ∧ ∀ x : ∀ i : ι, A i, T x = ∑ m : Fin k, S m x := by
+  constructor
+  · rintro ⟨k, S, hkr, hS, rfl⟩
+    exact ⟨k, hkr, S, hS, fun x ↦ by simp⟩
+  · rintro ⟨k, hkr, S, hS, hT⟩
+    exact ⟨k, S, hkr, hS, funext fun x ↦ by simpa using hT x⟩
 
 /-- Slice-rank upper bounds are monotone in `r`. -/
 theorem HasTensorSliceRankLe.mono [CommSemiring K] {T : (∀ i : ι, A i) → K} {r s : ℕ}
-    (h : HasTensorSliceRankLe T r) (hrs : r ≤ s) : HasTensorSliceRankLe T s := by
-  rcases h with ⟨k, hkr, S, hS, hT⟩
-  exact ⟨k, hkr.trans hrs, S, hS, hT⟩
+    (h : HasTensorSliceRankLe T r) (hrs : r ≤ s) : HasTensorSliceRankLe T s :=
+  PaperLib.Function.HasSliceRankLe.mono h hrs
 
 /-- A tensor has slice rank at most `0` if and only if it is identically zero. -/
 @[simp]
 theorem hasTensorSliceRankLe_zero_iff [CommSemiring K] (T : (∀ i : ι, A i) → K) :
-    HasTensorSliceRankLe T 0 ↔ T = 0 := by
-  rw [hasTensorSliceRankLe_def]
-  constructor
-  · rintro ⟨k, hk, S, _, hT⟩
-    have hk0 : k = 0 := Nat.eq_zero_of_le_zero hk
-    subst hk0
-    funext x
-    simpa using hT x
-  · rintro rfl
-    exact ⟨0, le_rfl, Fin.elim0, fun m ↦ m.elim0, fun x ↦ by simp⟩
+    HasTensorSliceRankLe T 0 ↔ T = 0 :=
+  PaperLib.Function.hasSliceRankLe_zero_iff
 
 /-- Slice rank is subadditive under tensor addition. -/
 theorem hasTensorSliceRankLe_add [CommSemiring K] {T₁ T₂ : (∀ i : ι, A i) → K} {r₁ r₂ : ℕ}
     (h₁ : HasTensorSliceRankLe T₁ r₁) (h₂ : HasTensorSliceRankLe T₂ r₂) :
-    HasTensorSliceRankLe (T₁ + T₂) (r₁ + r₂) := by
-  rcases h₁ with ⟨k₁, hk₁, S₁, hS₁, hT₁⟩
-  rcases h₂ with ⟨k₂, hk₂, S₂, hS₂, hT₂⟩
-  refine ⟨k₁ + k₂, Nat.add_le_add hk₁ hk₂, Fin.append S₁ S₂, fun m ↦ ?_, fun x ↦ ?_⟩
-  · induction m using Fin.addCases with
-    | left m₁ => simpa using hS₁ m₁
-    | right m₂ => simpa using hS₂ m₂
-  · simp [Pi.add_apply, hT₁ x, hT₂ x, Fin.sum_univ_add]
+    HasTensorSliceRankLe (T₁ + T₂) (r₁ + r₂) :=
+  PaperLib.Function.HasSliceRankLe.add h₁ h₂
 
 private lemma sliceAt_cast {ι : Type*} {A : ι → Type*} {K : Type*} [CommSemiring K]
     {j j' : ι} (h : j' = j) (S : (∀ i : ι, A i) → K) (hS : IsTensorSliceAt j' S) :
-    ∃ (f : A j → K) (g : (∀ i : {i : ι // i ≠ j}, A i.1) → K),
-      ∀ x : ∀ i : ι, A i, S x = f (x j) * g (fun i ↦ x i.1) := by
+    ∃ (f : A j → K) (g : (∀ i : {i : ι // i ≠ j}, A i.val) → K),
+      ∀ x : ∀ i : ι, A i, S x = f (x j) * g (fun i ↦ x i.val) := by
   subst h
   exact hS
 
@@ -242,10 +226,11 @@ theorem hasTensorSliceRankLe_iff_exists_coordCounts [CommSemiring K] [Fintype ι
     HasTensorSliceRankLe T r ↔
       ∃ (c : ι → ℕ), (∑ j : ι, c j) ≤ r ∧
         ∃ (f : ∀ j : ι, Fin (c j) → A j → K)
-          (g : ∀ j : ι, Fin (c j) → (∀ i : {i : ι // i ≠ j}, A i.1) → K),
+          (g : ∀ j : ι, Fin (c j) → (∀ i : {i : ι // i ≠ j}, A i.val) → K),
           ∀ x : ∀ i : ι, A i,
-            T x = ∑ j : ι, ∑ m : Fin (c j), f j m (x j) * g j m (fun i ↦ x i.1) := by
+            T x = ∑ j : ι, ∑ m : Fin (c j), f j m (x j) * g j m (fun i ↦ x i.val) := by
   classical
+  rw [hasTensorSliceRankLe_def]
   constructor
   · rintro ⟨k, hkr, S, hS, hT⟩
     choose coord hcoord using hS
@@ -256,13 +241,13 @@ theorem hasTensorSliceRankLe_iff_exists_coordCounts [CommSemiring K] [Fintype ι
     let e : (Σ j : ι, Fin (c j)) ≃ Fin k :=
       (Equiv.sigmaCongrRight fun j ↦ (heqFiber j).symm).trans (Equiv.sigmaFiberEquiv coord)
     have hcoord_e : ∀ (j : ι) (m : Fin (c j)), coord (e ⟨j, m⟩) = j := fun j m ↦
-      ((heqFiber j).symm m).2
+      ((heqFiber j).symm m).property
     have hsum_c : (∑ j : ι, c j) = k := by
       have hcard := Fintype.card_congr e
       simpa only [Fintype.card_sigma, Fintype.card_fin] using hcard
     have hslice : ∀ (j : ι) (m : Fin (c j)),
-        ∃ (f : A j → K) (g : (∀ i : {i : ι // i ≠ j}, A i.1) → K),
-          ∀ x : ∀ i : ι, A i, S (e ⟨j, m⟩) x = f (x j) * g (fun i ↦ x i.1) :=
+        ∃ (f : A j → K) (g : (∀ i : {i : ι // i ≠ j}, A i.val) → K),
+          ∀ x : ∀ i : ι, A i, S (e ⟨j, m⟩) x = f (x j) * g (fun i ↦ x i.val) :=
       fun j m ↦ sliceAt_cast (hcoord_e j m) (S (e ⟨j, m⟩)) (hcoord (e ⟨j, m⟩))
     choose f g hfg using hslice
     refine ⟨c, hsum_c ▸ hkr, f, g, fun x ↦ ?_⟩
@@ -276,7 +261,7 @@ theorem hasTensorSliceRankLe_iff_exists_coordCounts [CommSemiring K] [Fintype ι
     let e : (Σ j : ι, Fin (c j)) ≃ Fin k := Fintype.equivOfCardEq hcard
     let S : Fin k → (∀ i : ι, A i) → K := fun m x ↦
       f (e.symm m).1 (e.symm m).2 (x (e.symm m).1) *
-        g (e.symm m).1 (e.symm m).2 (fun i ↦ x i.1)
+        g (e.symm m).1 (e.symm m).2 (fun i ↦ x i.val)
     refine ⟨k, hcr, S, fun m ↦ ⟨(e.symm m).1, f (e.symm m).1 (e.symm m).2,
       g (e.symm m).1 (e.symm m).2, fun _ ↦ rfl⟩, fun x ↦ ?_⟩
     rw [hT x, ← Fintype.sum_equiv e (fun p ↦ S (e p) x) (fun m ↦ S m x) (fun _ ↦ rfl),
@@ -291,6 +276,7 @@ theorem hasTensorSliceRankLe_card_of_index [CommSemiring K] [∀ i, Fintype (A i
     (T : (∀ i : ι, A i) → K) (j₀ : ι) :
     HasTensorSliceRankLe T (Fintype.card (A j₀)) := by
   classical
+  rw [hasTensorSliceRankLe_def]
   let k : ℕ := Fintype.card (A j₀)
   let e : Fin k ≃ A j₀ := (Fintype.equivFin (A j₀)).symm
   let S : Fin k → (∀ i : ι, A i) → K := fun m x ↦
@@ -336,26 +322,26 @@ theorem hasTensorSliceRankLe_finThree_iff {I K : Type*} [CommSemiring K]
   constructor
   · rintro ⟨c, hcr, f, g, hT⟩
     refine ⟨c 0, c 1, c 2, by simpa [Fin.sum_univ_three] using hcr,
-      f 0, (fun a y z ↦ g 0 a fun i ↦ if i.1 = 1 then y else z),
-      f 1, (fun b x z ↦ g 1 b fun i ↦ if i.1 = 0 then x else z),
-      f 2, (fun d x y ↦ g 2 d fun i ↦ if i.1 = 0 then x else y),
+      f 0, (fun a y z ↦ g 0 a fun i ↦ if i.val = 1 then y else z),
+      f 1, (fun b x z ↦ g 1 b fun i ↦ if i.val = 0 then x else z),
+      f 2, (fun d x y ↦ g 2 d fun i ↦ if i.val = 0 then x else y),
       fun x y z ↦ ?_⟩
-    have h0 : (fun i : {i : Fin 3 // i ≠ 0} ↦ ![x, y, z] i.1) =
-        fun i ↦ if i.1 = 1 then y else z := by
+    have h0 : (fun i : {i : Fin 3 // i ≠ 0} ↦ ![x, y, z] i.val) =
+        fun i ↦ if i.val = 1 then y else z := by
       ext ⟨i, hi⟩
       fin_cases i
       · exact absurd rfl hi
       · rfl
       · rfl
-    have h1 : (fun i : {i : Fin 3 // i ≠ 1} ↦ ![x, y, z] i.1) =
-        fun i ↦ if i.1 = 0 then x else z := by
+    have h1 : (fun i : {i : Fin 3 // i ≠ 1} ↦ ![x, y, z] i.val) =
+        fun i ↦ if i.val = 0 then x else z := by
       ext ⟨i, hi⟩
       fin_cases i
       · rfl
       · exact absurd rfl hi
       · rfl
-    have h2 : (fun i : {i : Fin 3 // i ≠ 2} ↦ ![x, y, z] i.1) =
-        fun i ↦ if i.1 = 0 then x else y := by
+    have h2 : (fun i : {i : Fin 3 // i ≠ 2} ↦ ![x, y, z] i.val) =
+        fun i ↦ if i.val = 0 then x else y := by
       ext ⟨i, hi⟩
       fin_cases i
       · rfl
@@ -392,22 +378,34 @@ theorem hasTensorSliceRankLe_finThree_iff {I K : Type*} [CommSemiring K]
 `HasTensorSliceRankLe T r`. -/
 noncomputable def tensorSliceRank [CommSemiring K] [Nonempty ι] [∀ i, Fintype (A i)]
     (T : (∀ i : ι, A i) → K) : ℕ :=
-  @Nat.find _ (Classical.decPred _)
-    ⟨Fintype.card (A (Classical.arbitrary ι)), hasTensorSliceRankLe_card T⟩
+  min (PaperLib.Function.sliceRank T) (Fintype.card (A (Classical.arbitrary ι)))
+
+private theorem tensorSliceRank_eq_sliceRank [CommSemiring K] [Nonempty ι] [∀ i, Fintype (A i)]
+    (T : (∀ i : ι, A i) → K) :
+    tensorSliceRank T = PaperLib.Function.sliceRank T :=
+  Nat.min_eq_left (PaperLib.Function.HasSliceRankLe.sliceRank_le (hasTensorSliceRankLe_card T))
 
 /-- Definitional expansion of `tensorSliceRank`. -/
 theorem tensorSliceRank_def [CommSemiring K] [Nonempty ι] [∀ i, Fintype (A i)]
     (T : (∀ i : ι, A i) → K) :
     tensorSliceRank T =
       @Nat.find _ (Classical.decPred _)
-        ⟨Fintype.card (A (Classical.arbitrary ι)), hasTensorSliceRankLe_card T⟩ :=
-  rfl
+        ⟨Fintype.card (A (Classical.arbitrary ι)), hasTensorSliceRankLe_card T⟩ := by
+  classical
+  have hex : ∃ n, HasTensorSliceRankLe T n :=
+    ⟨Fintype.card (A (Classical.arbitrary ι)), hasTensorSliceRankLe_card T⟩
+  have hex_mem : {r : ℕ | PaperLib.Function.HasSliceRankLe T r}.Nonempty := hex
+  rw [tensorSliceRank_eq_sliceRank, PaperLib.Function.sliceRank_def]
+  refine le_antisymm ?_ ?_
+  · exact Nat.sInf_le (@Nat.find_spec _ (Classical.decPred _) hex)
+  · exact @Nat.find_min' _ (Classical.decPred _) hex _ (Nat.sInf_mem hex_mem)
 
 /-- Every finite multi-indexed tensor admits a slice decomposition of size `tensorSliceRank T`. -/
 theorem hasTensorSliceRankLe_tensorSliceRank [CommSemiring K] [Nonempty ι]
     [∀ i, Fintype (A i)] (T : (∀ i : ι, A i) → K) :
-    HasTensorSliceRankLe T (tensorSliceRank T) :=
-  @Nat.find_spec _ (Classical.decPred _)
+    HasTensorSliceRankLe T (tensorSliceRank T) := by
+  rw [tensorSliceRank_eq_sliceRank, PaperLib.Function.sliceRank_def]
+  exact Nat.sInf_mem (s := {r : ℕ | PaperLib.Function.HasSliceRankLe T r})
     ⟨Fintype.card (A (Classical.arbitrary ι)), hasTensorSliceRankLe_card T⟩
 
 /-- Slice-rank upper bound characterization via `tensorSliceRank`. -/
@@ -416,8 +414,7 @@ theorem tensorSliceRank_le_iff [CommSemiring K] [Nonempty ι] [∀ i, Fintype (A
     (T : (∀ i : ι, A i) → K) (r : ℕ) :
     tensorSliceRank T ≤ r ↔ HasTensorSliceRankLe T r :=
   ⟨fun hle ↦ (hasTensorSliceRankLe_tensorSliceRank T).mono hle,
-    fun hr ↦ @Nat.find_min' _ (Classical.decPred _)
-      ⟨Fintype.card (A (Classical.arbitrary ι)), hasTensorSliceRankLe_card T⟩ r hr⟩
+    fun hr ↦ (PaperLib.Function.HasSliceRankLe.sliceRank_le hr).trans' (Nat.min_le_left _ _)⟩
 
 /-- Lower bound characterization of `tensorSliceRank`. -/
 theorem le_tensorSliceRank_iff [CommSemiring K] [Nonempty ι] [∀ i, Fintype (A i)]
@@ -437,8 +434,8 @@ theorem tensorSliceRank_le_card [CommSemiring K] [Nonempty ι] [∀ i, Fintype (
 /-- The zero tensor has slice rank `0`. -/
 @[simp]
 theorem tensorSliceRank_zero [CommSemiring K] [Nonempty ι] [∀ i, Fintype (A i)] :
-    tensorSliceRank (0 : (∀ i : ι, A i) → K) = 0 :=
-  Nat.eq_zero_of_le_zero ((tensorSliceRank_le_iff _ 0).mpr (by simp))
+    tensorSliceRank (0 : (∀ i : ι, A i) → K) = 0 := by
+  rw [tensorSliceRank_eq_sliceRank, PaperLib.Function.sliceRank_zero]
 
 /-- A tensor has slice rank `0` if and only if it is identically zero. -/
 theorem tensorSliceRank_eq_zero_iff [CommSemiring K] [Nonempty ι] [∀ i, Fintype (A i)]
@@ -479,25 +476,17 @@ theorem tensorSliceRank_finThree_eq {I K : Type*} [CommSemiring K] [Fintype I]
   · rw [sliceRank_le_iff, ← hasTensorSliceRankLe_finThree_iff]
     exact hasTensorSliceRankLe_tensorSliceRank T
 
-private lemma hasTensorSliceRankLe_comp_coordEquiv_aux {ι : Type*} {A B : ι → Type*} {K : Type*}
-    [CommSemiring K] (φ : ∀ i : ι, B i ≃ A i) (T : (∀ i : ι, A i) → K) (r : ℕ)
-    (hr : HasTensorSliceRankLe T r) :
-    HasTensorSliceRankLe (fun y : ∀ i : ι, B i ↦ T (fun i ↦ φ i (y i))) r := by
-  rcases hr with ⟨k, hkr, S, hS, hT⟩
-  refine ⟨k, hkr, (fun m y ↦ S m (fun i ↦ φ i (y i))), fun m ↦ ?_, fun y ↦ ?_⟩
-  · obtain ⟨j, f, g, hfg⟩ := hS m
-    exact ⟨j, (fun b ↦ f (φ j b)), (fun u ↦ g (fun i ↦ φ i.1 (u i))), fun y ↦ hfg _⟩
-  · exact hT _
-
 /-- Precomposing each coordinate with a bijection preserves slice-rank upper bounds. -/
 theorem hasTensorSliceRankLe_comp_coordEquiv {ι : Type*} {A B : ι → Type*} {K : Type*}
     [CommSemiring K] (φ : ∀ i : ι, B i ≃ A i) (T : (∀ i : ι, A i) → K) (r : ℕ) :
     HasTensorSliceRankLe (fun y : ∀ i : ι, B i ↦ T (fun i ↦ φ i (y i))) r ↔
       HasTensorSliceRankLe T r := by
-  refine ⟨fun h ↦ ?_, hasTensorSliceRankLe_comp_coordEquiv_aux φ T r⟩
-  have h' := hasTensorSliceRankLe_comp_coordEquiv_aux (fun i ↦ (φ i).symm)
-    (fun y : ∀ i : ι, B i ↦ T (fun i ↦ φ i (y i))) r h
-  simpa using h'
+  constructor
+  · intro h
+    have h' := PaperLib.Function.HasSliceRankLe.comp h (fun i ↦ (φ i).symm)
+    simpa [HasTensorSliceRankLe] using h'
+  · intro h
+    exact PaperLib.Function.HasSliceRankLe.comp h (fun i ↦ φ i)
 
 /-- Precomposing each coordinate with a bijection preserves `tensorSliceRank`. -/
 theorem tensorSliceRank_comp_coordEquiv {ι : Type*} {A B : ι → Type*} {K : Type*}
@@ -518,6 +507,7 @@ section SawinTao
 
 /-- The support of a finite multi-indexed tensor `T`, consisting of all tuples `x` with
 `T x ≠ 0`. -/
+@[expose]
 noncomputable def tensorSupport {ι : Type*} {A : ι → Type*} {K : Type*}
     [Zero K] [Fintype ι] [∀ i, Fintype (A i)] (T : (∀ i : ι, A i) → K) :
     Finset (∀ i : ι, A i) := by
@@ -541,6 +531,7 @@ theorem mem_tensorSupport {ι : Type*} {A : ι → Type*} {K : Type*}
 
 /-- The maximal support of a finite multi-indexed tensor `T`, consisting of the maximal elements
 of `tensorSupport T` with respect to the coordinatewise product order. -/
+@[expose]
 noncomputable def maxTensorSupport {ι : Type*} {A : ι → Type*} {K : Type*}
     [Zero K] [Fintype ι] [∀ i, Fintype (A i)] [∀ i, Preorder (A i)]
     (T : (∀ i : ι, A i) → K) :
@@ -586,264 +577,6 @@ theorem maxTensorSupport_subset_tensorSupport {ι : Type*} {A : ι → Type*} {K
   rw [maxTensorSupport_def]
   exact Finset.filter_subset _ _
 
-private lemma exists_pivotFinset_of_submodule {B K : Type*} [Fintype B] [LinearOrder B] [Field K]
-    (V : Submodule K (B → K)) :
-    ∃ P : Finset B, P.card ≤ Module.finrank K V ∧
-      ∀ b₀ ∉ P, ∃ w : B → K,
-        w b₀ = 1 ∧ (∀ b : B, w b ≠ 0 → b₀ ≤ b) ∧ ∀ h ∈ V, ∑ b : B, w b * h b = 0 := by
-  classical
-  let hasPivot : B → Prop := fun b ↦ ∃ h ∈ V, h b ≠ 0 ∧ ∀ b' : B, b < b' → h b' = 0
-  let P : Finset B := Finset.univ.filter hasPivot
-  have hP_card : P.card ≤ Module.finrank K V := by
-    have hP_spec : ∀ p : P, ∃ e ∈ V, e p.1 = 1 ∧ ∀ b' : B, p.1 < b' → e b' = 0 := by
-      intro p
-      obtain ⟨h, hhV, hhp, hhgt⟩ := (Finset.mem_filter.mp p.2).2
-      refine ⟨(h p.1)⁻¹ • h, V.smul_mem _ hhV, ?_, fun b' hb' ↦ ?_⟩
-      · simp [inv_mul_cancel₀ hhp]
-      · simp [hhgt b' hb']
-    choose e heV hep hegt using hP_spec
-    have hli : LinearIndependent K e := by
-      rw [Fintype.linearIndependent_iff]
-      intro g hg
-      by_contra hne
-      push Not at hne
-      let S : Finset P := Finset.univ.filter fun p : P ↦ g p ≠ 0
-      have hS_ne : S.Nonempty := by
-        obtain ⟨p, hp⟩ := hne
-        exact ⟨p, Finset.mem_filter.mpr ⟨Finset.mem_univ p, hp⟩⟩
-      let p₀ : B := (S.image Subtype.val).max' (hS_ne.image Subtype.val)
-      have hp₀_mem : p₀ ∈ S.image Subtype.val := Finset.max'_mem _ _
-      obtain ⟨⟨p₀, hp₀P⟩, hp₀S, rfl⟩ := Finset.mem_image.mp hp₀_mem
-      have hgp₀ : g ⟨p₀, hp₀P⟩ ≠ 0 := (Finset.mem_filter.mp hp₀S).2
-      have heval : (∑ p : P, g p • e p) p₀ = 0 := congrFun hg p₀
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at heval
-      rw [Finset.sum_eq_single ⟨p₀, hp₀P⟩] at heval
-      · rw [hep ⟨p₀, hp₀P⟩, mul_one] at heval
-        exact hgp₀ heval
-      · intro p _ hp
-        by_cases hgp : g p = 0
-        · simp [hgp]
-        · have hpS : p ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ p, hgp⟩
-          have hle : p.1 ≤ p₀ := Finset.le_max' _ _ (Finset.mem_image_of_mem _ hpS)
-          have hne_val : p.1 ≠ p₀ := fun h ↦ hp (Subtype.ext h)
-          have hlt : p.1 < p₀ := lt_of_le_of_ne hle hne_val
-          rw [hegt p p₀ hlt, mul_zero]
-      · intro hmem
-        exact absurd (Finset.mem_univ _) hmem
-    have hspan_le : Submodule.span K (Set.range e) ≤ V :=
-      Submodule.span_le.mpr (Set.range_subset_iff.mpr heV)
-    calc P.card = Fintype.card P := (Fintype.card_coe P).symm
-      _ = Module.finrank K (Submodule.span K (Set.range e)) := (finrank_span_eq_card hli).symm
-      _ ≤ Module.finrank K V := Submodule.finrank_mono hspan_le
-  refine ⟨P, hP_card, fun b₀ hb₀ ↦ ?_⟩
-  let Pgt : Finset B := P.filter fun p : B ↦ b₀ < p
-  let L : Pgt → V →ₗ[K] K := fun p ↦
-    { toFun := fun h ↦ h.1 p.1
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  let ev₀ : V →ₗ[K] K :=
-    { toFun := fun h ↦ h.1 b₀
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  have hker : ⨅ p : Pgt, LinearMap.ker (L p) ≤ LinearMap.ker ev₀ := by
-    intro h hh
-    rw [Submodule.mem_iInf] at hh
-    rw [LinearMap.mem_ker]
-    change h.1 b₀ = 0
-    by_contra hb₀_ne
-    let S : Finset B := Finset.univ.filter fun b : B ↦ b₀ ≤ b ∧ h.1 b ≠ 0
-    have hb₀_S : b₀ ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ b₀, le_rfl, hb₀_ne⟩
-    let p : B := S.max' ⟨b₀, hb₀_S⟩
-    have hp_S : p ∈ S := Finset.max'_mem S ⟨b₀, hb₀_S⟩
-    obtain ⟨_, hbp, hp_ne⟩ := Finset.mem_filter.mp hp_S
-    have hp_gt : ∀ b' : B, p < b' → h.1 b' = 0 := by
-      intro b' hpb'
-      by_contra hb'_ne
-      have hb'_S : b' ∈ S :=
-        Finset.mem_filter.mpr ⟨Finset.mem_univ b', hbp.trans hpb'.le, hb'_ne⟩
-      have hle : b' ≤ p := Finset.le_max' S b' hb'_S
-      exact (not_lt_of_ge hle) hpb'
-    have hpP : p ∈ P := Finset.mem_filter.mpr ⟨Finset.mem_univ p, h.1, h.2, hp_ne, hp_gt⟩
-    have hne_b₀ : b₀ ≠ p := fun hEq ↦ hb₀ (hEq ▸ hpP)
-    have hlt_b₀ : b₀ < p := lt_of_le_of_ne hbp hne_b₀
-    have hpPgt : p ∈ Pgt := Finset.mem_filter.mpr ⟨hpP, hlt_b₀⟩
-    have hLp : L ⟨p, hpPgt⟩ h = 0 := LinearMap.mem_ker.mp (hh ⟨p, hpPgt⟩)
-    exact hp_ne hLp
-  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun K).mp
-    (mem_span_of_iInf_ker_le_ker hker)
-  let w : B → K := fun b ↦ if b = b₀ then 1 else if h : b ∈ Pgt then -c ⟨b, h⟩ else 0
-  refine ⟨w, ?_, ?_, ?_⟩
-  · simp [w]
-  · intro b hwb
-    dsimp only [w] at hwb
-    split_ifs at hwb with h1 h2
-    · exact h1.symm.le
-    · exact (Finset.mem_filter.mp h2).2.le
-    · exact absurd rfl hwb
-  · intro h hhV
-    have hev : (∑ p : Pgt, c p • L p) ⟨h, hhV⟩ = ev₀ ⟨h, hhV⟩ :=
-      DFunLike.congr_fun hc ⟨h, hhV⟩
-    simp only [LinearMap.coe_sum, LinearMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
-      smul_eq_mul, L, ev₀, LinearMap.coe_mk, AddHom.coe_mk] at hev
-    have hb₀_notMem : b₀ ∉ Pgt := fun hmem ↦ (lt_irrefl b₀) (Finset.mem_filter.mp hmem).2
-    have hsplit : ∑ b : B, w b * h b =
-        w b₀ * h b₀ + ∑ b ∈ Finset.univ.erase b₀, w b * h b :=
-      (Finset.add_sum_erase Finset.univ (fun b ↦ w b * h b) (Finset.mem_univ b₀)).symm
-    have hPgt_sub : Pgt ⊆ Finset.univ.erase b₀ := fun b hb ↦
-      Finset.mem_erase.mpr ⟨fun heq ↦ hb₀_notMem (heq ▸ hb), Finset.mem_univ b⟩
-    have herase : ∑ b ∈ Finset.univ.erase b₀, w b * h b = -∑ p : Pgt, c p * h p.1 := by
-      rw [← Finset.sum_subset hPgt_sub]
-      · rw [← Finset.sum_coe_sort Pgt, ← Finset.sum_neg_distrib]
-        refine Finset.sum_congr rfl fun p _ ↦ ?_
-        have hne : (p : B) ≠ b₀ := fun heq ↦ hb₀_notMem (heq ▸ p.2)
-        simp [w, hne, p.2]
-      · intro b hb hbPgt
-        have hne : b ≠ b₀ := (Finset.mem_erase.mp hb).1
-        simp [w, hne, hbPgt]
-    rw [hsplit, herase]
-    have hwb₀ : w b₀ = 1 := by simp [w]
-    rw [hwb₀, one_mul, hev, add_neg_cancel]
-
-private lemma exists_coord_mem_pivot_of_mem_maxTensorSupport
-    {ι : Type*} [Fintype ι]
-    {A : ι → Type*} [∀ i, Fintype (A i)] [∀ i, LinearOrder (A i)]
-    {K : Type*} [Field K]
-    (V : ∀ j : ι, Submodule K (A j → K))
-    (P : ∀ j : ι, Finset (A j))
-    (hw : ∀ j : ι, ∀ b₀ ∉ P j, ∃ w : A j → K,
-      w b₀ = 1 ∧ (∀ b : A j, w b ≠ 0 → b₀ ≤ b) ∧ ∀ h ∈ V j, ∑ b : A j, w b * h b = 0)
-    (J : Finset ι) :
-    ∀ (c : ι → ℕ), (∀ j ∉ J, c j = 0) →
-      ∀ (f : ∀ j : ι, Fin (c j) → A j → K), (∀ j m, f j m ∈ V j) →
-      ∀ (g : ∀ j : ι, Fin (c j) → (∀ i : {i : ι // i ≠ j}, A i.1) → K)
-      (T : (∀ i : ι, A i) → K),
-      (∀ y : ∀ i : ι, A i,
-        T y = ∑ j : ι, ∑ m : Fin (c j), f j m (y j) * g j m (fun i ↦ y i.1)) →
-      ∀ (x : ∀ i : ι, A i), x ∈ maxTensorSupport T →
-      ∃ j ∈ J, x j ∈ P j := by
-  classical
-  induction J using Finset.induction_on with
-  | empty =>
-    intro c hc0 f _ g T hT x hx
-    have hxT : T x ≠ 0 := (mem_maxTensorSupport T x).mp hx |>.1
-    have hzero : T x = 0 := by
-      rw [hT x]
-      refine Finset.sum_eq_zero fun j _ ↦ Finset.sum_eq_zero fun m _ ↦ ?_
-      have hm0 : m.val < 0 := by simpa [hc0 j (Finset.notMem_empty j)] using m.isLt
-      exact False.elim (Nat.not_lt_zero m.val hm0)
-    exact absurd hzero hxT
-  | insert j₀ J' hj₀ ih =>
-    intro c hc0 f hfV g T hT x hx
-    by_cases hxj₀ : x j₀ ∈ P j₀
-    · exact ⟨j₀, Finset.mem_insert_self j₀ J', hxj₀⟩
-    · obtain ⟨w, hwb₀, hwle, hwV⟩ := hw j₀ (x j₀) hxj₀
-      obtain ⟨hxT, hxmax⟩ := (mem_maxTensorSupport T x).mp hx
-      let T' : (∀ i : ι, A i) → K := fun y ↦ ∑ a : A j₀, w a * T (Function.update y j₀ a)
-      let c' : ι → ℕ := fun j ↦ if j = j₀ then 0 else c j
-      have hc'0 : ∀ j ∉ J', c' j = 0 := by
-        intro j hjJ'
-        by_cases hj : j = j₀
-        · simp [c', hj]
-        · simp [c', hj, hc0 j (fun hmem ↦ (Finset.mem_insert.mp hmem).elim hj hjJ')]
-      let f' : ∀ j : ι, Fin (c' j) → A j → K := fun j m ↦
-        if hj : j = j₀ then
-          False.elim (Nat.not_lt_zero m.val (by simpa [c', hj] using m.isLt))
-        else
-          f j (m.cast (ite_eq_right hj))
-      have hf'V : ∀ j m, f' j m ∈ V j := by
-        intro j m
-        by_cases hj : j = j₀
-        · exact False.elim (Nat.not_lt_zero m.val (by simpa [c', hj] using m.isLt))
-        · simp only [f', hj, ↓reduceDIte]
-          exact hfV j _
-      let g' : ∀ j : ι, Fin (c' j) → (∀ i : {i : ι // i ≠ j}, A i.1) → K := fun j m u ↦
-        if hj : j = j₀ then
-          False.elim (Nat.not_lt_zero m.val (by simpa [c', hj] using m.isLt))
-        else
-          ∑ a : A j₀, w a *
-            g j (m.cast (ite_eq_right hj)) (fun i ↦ if hi : i.1 = j₀ then hi ▸ a else u i)
-      have hT' : ∀ y : ∀ i : ι, A i,
-          T' y = ∑ j : ι, ∑ m : Fin (c' j), f' j m (y j) * g' j m (fun i ↦ y i.1) := by
-        intro y
-        simp only [T', hT]
-        simp_rw [Finset.mul_sum]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        by_cases hj : j = j₀
-        · subst hj
-          have hzero1 : ∑ a : A j, ∑ m : Fin (c j), w a * (f j m (Function.update y j a j) *
-                g j m (fun i ↦ Function.update y j a i.1)) = 0 := by
-            rw [Finset.sum_comm]
-            refine Finset.sum_eq_zero fun m _ ↦ ?_
-            have hinner : ∑ a : A j, w a * (f j m (Function.update y j a j) *
-                g j m (fun i ↦ Function.update y j a i.1)) =
-                (∑ a : A j, w a * f j m a) * g j m (fun i ↦ y i.1) := by
-              rw [Finset.sum_mul]
-              refine Finset.sum_congr rfl fun a _ ↦ ?_
-              have hu : (fun i : {i : ι // i ≠ j} ↦ Function.update y j a i.1) =
-                  fun i : {i : ι // i ≠ j} ↦ y i.1 := by
-                ext ⟨i, hi⟩
-                exact Function.update_of_ne hi a y
-              rw [Function.update_self, hu, mul_assoc]
-            rw [hinner, hwV (f j m) (hfV j m), zero_mul]
-          have hzero2 : ∑ m : Fin (c' j), f' j m (y j) * g' j m (fun i ↦ y i.1) = 0 :=
-            Finset.sum_eq_zero fun m _ ↦
-              False.elim (Nat.not_lt_zero m.val (by simpa [c'] using m.isLt))
-          exact hzero1.trans hzero2.symm
-        · let eCast : Fin (c' j) ≃ Fin (c j) := (Fin.castOrderIso (ite_eq_right hj)).toEquiv
-          have hrhs : ∑ m : Fin (c' j), f' j m (y j) * g' j m (fun i ↦ y i.1) =
-              ∑ m : Fin (c j), f j m (y j) * ∑ a : A j₀, w a *
-                g j m (fun i ↦ if hi : i.1 = j₀ then hi ▸ a else y i.1) :=
-            Fintype.sum_equiv eCast _ _ fun m ↦ by simp [f', g', hj, eCast]
-          rw [hrhs, Finset.sum_comm]
-          refine Finset.sum_congr rfl fun m _ ↦ ?_
-          rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun a _ ↦ ?_
-          have hu : (fun i : {i : ι // i ≠ j} ↦ Function.update y j₀ a i.1) =
-              fun i ↦ if hi : i.1 = j₀ then hi ▸ a else y i.1 := by
-            funext ⟨i, hi'⟩
-            by_cases hi : i = j₀
-            · subst hi
-              simp
-            · simp [hi]
-          rw [Function.update_of_ne hj, hu, mul_left_comm]
-      have hxT' : T' x ≠ 0 := by
-        have hsingle : T' x = w (x j₀) * T (Function.update x j₀ (x j₀)) := by
-          refine Finset.sum_eq_single (x j₀) (fun a _ ha ↦ ?_)
-            (fun hmem ↦ absurd (Finset.mem_univ _) hmem)
-          by_contra hne
-          have hwa : w a ≠ 0 := left_ne_zero_of_mul hne
-          have hTa : T (Function.update x j₀ a) ≠ 0 := right_ne_zero_of_mul hne
-          have hle : x ≤ Function.update x j₀ a := by
-            intro i
-            by_cases hi : i = j₀
-            · subst hi
-              simpa using hwle a hwa
-            · simp [Function.update_of_ne hi]
-          have heq : Function.update x j₀ a = x := hxmax _ hTa hle
-          exact ha (by simpa using congrFun heq j₀)
-        rw [hsingle, hwb₀, one_mul, Function.update_eq_self]
-        exact hxT
-      obtain ⟨y, hxy, hymax⟩ :=
-        (tensorSupport T').exists_le_maximal ((mem_tensorSupport T' x).mpr hxT')
-      have hy : y ∈ maxTensorSupport T' := (mem_maxTensorSupport_iff_maximal T' y).mpr hymax
-      obtain ⟨j, hjJ', hyP⟩ := ih c' hc'0 f' hf'V g' T' hT' y hy
-      have hyT' : T' y ≠ 0 := (mem_maxTensorSupport T' y).mp hy |>.1
-      obtain ⟨a, _, ha_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hyT'
-      have hwa : w a ≠ 0 := left_ne_zero_of_mul ha_ne
-      have hTa : T (Function.update y j₀ a) ≠ 0 := right_ne_zero_of_mul ha_ne
-      have hle_x : x ≤ Function.update y j₀ a := by
-        intro i
-        by_cases hi : i = j₀
-        · subst hi
-          simpa using hwle a hwa
-        · simpa [Function.update_of_ne hi] using hxy i
-      have heq_x : Function.update y j₀ a = x := hxmax _ hTa hle_x
-      have hj_ne : j ≠ j₀ := fun h ↦ hj₀ (h ▸ hjJ')
-      have hyxj : y j = x j := by
-        simpa [Function.update_of_ne hj_ne] using congrFun heq_x j
-      exact ⟨j, Finset.mem_insert_of_mem hjJ', hyxj ▸ hyP⟩
-
 /-- **Sawin–Tao Functional Maximal-Support Lemma**: if `T : (∀ i : ι, A i) → K` over a field `K`
 and finite linearly ordered coordinate domains `A i` has slice rank at most `r`, then
 `maxTensorSupport T` can be covered by coordinate subsets `C j` (`j : ι`) whose `j`-th coordinate
@@ -856,34 +589,25 @@ theorem HasTensorSliceRankLe.exists_cover_maxTensorSupport
     ∃ C : ι → Finset (∀ i : ι, A i),
       Finset.univ.biUnion C = maxTensorSupport T ∧
       ∑ j : ι, ((C j).image (fun x ↦ x j)).card ≤ r := by
-  rw [hasTensorSliceRankLe_iff_exists_coordCounts] at hr
-  rcases hr with ⟨c, hcr, f, g, hT⟩
-  let V : ∀ j : ι, Submodule K (A j → K) := fun j ↦ Submodule.span K (Set.range (f j))
-  have hpivot : ∀ j : ι, ∃ P : Finset (A j), P.card ≤ Module.finrank K (V j) ∧
-      ∀ b₀ ∉ P, ∃ w : A j → K,
-        w b₀ = 1 ∧ (∀ b : A j, w b ≠ 0 → b₀ ≤ b) ∧ ∀ h ∈ V j, ∑ b : A j, w b * h b = 0 :=
-    fun j ↦ exists_pivotFinset_of_submodule (V j)
-  choose P hPcard hw using hpivot
-  let C : ι → Finset (∀ i : ι, A i) := fun j ↦ (maxTensorSupport T).filter fun x ↦ x j ∈ P j
-  refine ⟨C, ?_, ?_⟩
-  · ext x
-    simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, C, Finset.mem_filter]
-    constructor
-    · rintro ⟨_, hx, _⟩
-      exact hx
-    · intro hx
-      obtain ⟨j, _, hjP⟩ := exists_coord_mem_pivot_of_mem_maxTensorSupport V P hw Finset.univ
-        c (fun _ h ↦ absurd (Finset.mem_univ _) h) f (fun j m ↦ Submodule.subset_span ⟨m, rfl⟩)
-        g T hT x hx
-      exact ⟨j, hx, hjP⟩
-  · refine (Finset.sum_le_sum fun j _ ↦ ?_).trans hcr
-    have himg : (C j).image (fun x ↦ x j) ⊆ P j := by
-      intro a ha
-      obtain ⟨x, hxC, rfl⟩ := Finset.mem_image.mp ha
-      exact (Finset.mem_filter.mp hxC).2
-    have hVcard : Module.finrank K (V j) ≤ c j := by
-      simpa only [V, Set.finrank, Fintype.card_fin] using finrank_range_le_card (R := K) (f j)
-    exact (Finset.card_le_card himg).trans ((hPcard j).trans hVcard)
+  classical
+  by_cases hι : Nonempty ι
+  · let _ : ∀ i, Finite (A i) := fun i ↦ inferInstance
+    obtain ⟨Γ, hΓ_cov, hΓ_card⟩ := PaperLib.Function.exists_cover_sum_card_image_le_sliceRank T
+    refine ⟨Γ, ?_, hΓ_card.trans (PaperLib.Function.HasSliceRankLe.sliceRank_le hr)⟩
+    ext x
+    rw [Finset.mem_biUnion, mem_maxTensorSupport]
+    simp only [Finset.mem_univ, true_and, ← hΓ_cov, PaperLib.Function.mem_maximalSupport_iff]
+  · have : IsEmpty ι := not_nonempty_iff.mp hι
+    rcases hr with ⟨m, S, _, hS, hT⟩
+    have hm0 : m = 0 := by
+      by_contra hm
+      obtain ⟨i, _⟩ := hS ⟨0, Nat.pos_of_ne_zero hm⟩
+      exact IsEmpty.false i
+    subst hm0
+    have hT0 : T = 0 := by simpa using hT
+    refine ⟨fun _ ↦ ∅, ?_, by simp⟩
+    ext x
+    simp [hT0]
 
 /-- Sawin–Tao maximal-support covering bound in terms of `tensorSliceRank T`. -/
 theorem exists_cover_maxTensorSupport_le_tensorSliceRank
@@ -941,83 +665,6 @@ end SawinTao
 
 section DiagonalAndWitnesses
 
-private abbrev DiagFinCoord (n : ℕ) : Bool → Type
-  | false => Fin n
-  | true => (Fin n)ᵒᵈ
-
-private def diagCoordEquiv (n : ℕ) : ∀ b : Bool, Fin n ≃ DiagFinCoord n b
-  | false => Equiv.refl (Fin n)
-  | true => OrderDual.toDual
-
-private instance (n : ℕ) (b : Bool) : Fintype (DiagFinCoord n b) := by
-  cases b <;> infer_instance
-
-private instance (n : ℕ) (b : Bool) : LinearOrder (DiagFinCoord n b) := by
-  cases b <;> infer_instance
-
-private lemma diagCoordEquiv_le_false {n : ℕ} {d : Bool} (hd : d = false)
-    (x : Fin n) (y : DiagFinCoord n d) :
-    diagCoordEquiv n d x ≤ y → x ≤ (diagCoordEquiv n d).symm y := by
-  subst hd
-  exact id
-
-private lemma diagCoordEquiv_le_true {n : ℕ} {d : Bool} (hd : d = true)
-    (x : Fin n) (y : DiagFinCoord n d) :
-    diagCoordEquiv n d x ≤ y → (diagCoordEquiv n d).symm y ≤ x := by
-  subst hd
-  exact id
-
-private lemma diag_card_le_aux {ι B K : Type*} [Field K] [Finite ι] [Fintype B]
-    {A : ι → Type*} [∀ i, Finite (A i)] [∀ i, LinearOrder (A i)]
-    (φ : ∀ i : ι, B ≃ A i) (i₀ : ι)
-    (hanti : ∀ b : B, ∀ y : ∀ i : ι, A i,
-      (∀ i : ι, (φ i).symm (y i) = (φ i₀).symm (y i₀)) →
-      (fun i : ι ↦ φ i b) ≤ y → y = fun i : ι ↦ φ i b)
-    {T : (ι → B) → K}
-    (hdiag : ∀ b : B, T (fun _ ↦ b) ≠ 0)
-    (hoff : ∀ x : ι → B, T x ≠ 0 → ∀ i j : ι, x i = x j)
-    {r : ℕ} (hr : HasTensorSliceRankLe T r) :
-    Fintype.card B ≤ r := by
-  let _ : Fintype ι := Fintype.ofFinite ι
-  let _ : ∀ i, Fintype (A i) := fun i ↦ Fintype.ofFinite (A i)
-  let T' : (∀ i : ι, A i) → K := fun y ↦ T (fun i ↦ (φ i).symm (y i))
-  have hr' : HasTensorSliceRankLe T' r :=
-    (hasTensorSliceRankLe_comp_coordEquiv (fun i ↦ (φ i).symm) T r).mpr hr
-  obtain ⟨C, hU, hcard⟩ := hr'.exists_cover_maxTensorSupport
-  have hdiag_mem : ∀ b : B, (fun i : ι ↦ φ i b) ∈ maxTensorSupport T' := by
-    intro b
-    rw [mem_maxTensorSupport]
-    refine ⟨by simpa [T'] using hdiag b, fun y hyT hle ↦ ?_⟩
-    exact hanti b y (fun i ↦ hoff _ hyT i i₀) hle
-  have hinj_coord : ∀ j : ι, Set.InjOn (fun y : ∀ i : ι, A i ↦ y j) (C j) := by
-    intro j y₁ hy₁ y₂ hy₂ heq
-    have hy₁_max : y₁ ∈ maxTensorSupport T' := by
-      rw [← hU]
-      exact Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ j, hy₁⟩
-    have hy₂_max : y₂ ∈ maxTensorSupport T' := by
-      rw [← hU]
-      exact Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ j, hy₂⟩
-    have hy₁T : T' y₁ ≠ 0 := (mem_maxTensorSupport T' y₁).mp hy₁_max |>.1
-    have hy₂T : T' y₂ ≠ 0 := (mem_maxTensorSupport T' y₂).mp hy₂_max |>.1
-    funext i
-    have h1 : (φ i).symm (y₁ i) = (φ j).symm (y₁ j) := hoff _ hy₁T i j
-    have h2 : (φ i).symm (y₂ i) = (φ j).symm (y₂ j) := hoff _ hy₂T i j
-    exact (φ i).symm.injective (h1.trans ((congrArg (φ j).symm heq).trans h2.symm))
-  let diagEmb : B ↪ (∀ i : ι, A i) :=
-    ⟨fun b i ↦ φ i b, fun b₁ b₂ h ↦ (φ i₀).injective (congrFun h i₀)⟩
-  have hsub : Finset.univ.map diagEmb ⊆ maxTensorSupport T' := by
-    intro y hy
-    obtain ⟨b, _, rfl⟩ := Finset.mem_map.mp hy
-    exact hdiag_mem b
-  calc Fintype.card B
-      = (Finset.univ.map diagEmb).card := (Finset.card_map diagEmb).symm
-    _ ≤ (maxTensorSupport T').card := Finset.card_le_card hsub
-    _ = (Finset.univ.biUnion C).card := by rw [hU]
-    _ ≤ ∑ j : ι, (C j).card := Finset.card_biUnion_le
-    _ = ∑ j : ι, ((C j).image (fun y ↦ y j)).card :=
-        Finset.sum_congr rfl fun j _ ↦ (Finset.card_image_of_injOn (hinj_coord j)).symm
-    _ ≤ r := hcard
-
 /-- Over any field `K` and finite index type `ι` with `2 ≤ Fintype.card ι`, any diagonal tensor
 `T : (ι → B) → K` (`T (fun _ ↦ b) ≠ 0` and `T x ≠ 0 → ∀ i j, x i = x j`) has slice-rank lower
 bound `Fintype.card B ≤ r`. -/
@@ -1026,22 +673,9 @@ theorem HasTensorSliceRankLe.diag_card_le {ι B K : Type*} [Field K] [Fintype ι
     (hdiag : ∀ b : B, T (fun _ ↦ b) ≠ 0)
     (hoff : ∀ x : ι → B, T x ≠ 0 → ∀ i j : ι, x i = x j)
     {r : ℕ} (hr : HasTensorSliceRankLe T r) :
-    Fintype.card B ≤ r := by
-  classical
-  obtain ⟨i₀, i₁, hi₀₁⟩ := Fintype.one_lt_card_iff.mp (by omega : 1 < Fintype.card ι)
-  let n : ℕ := Fintype.card B
-  let e : B ≃ Fin n := Fintype.equivFin B
-  let A : ι → Type := fun i ↦ DiagFinCoord n (decide (i = i₁))
-  let φ : ∀ i : ι, B ≃ A i := fun i ↦ e.trans (diagCoordEquiv n (decide (i = i₁)))
-  refine diag_card_le_aux φ i₀ ?_ hdiag hoff hr
-  intro b y hy_const hle
-  have h0 : e b ≤ e ((φ i₀).symm (y i₀)) := by
-    simpa [φ] using diagCoordEquiv_le_false (decide_eq_false hi₀₁) (e b) (y i₀) (hle i₀)
-  have h1 : e ((φ i₁).symm (y i₁)) ≤ e b := by
-    simpa [φ] using diagCoordEquiv_le_true (decide_eq_true rfl) (e b) (y i₁) (hle i₁)
-  have hyb : (φ i₀).symm (y i₀) = b := e.injective (le_antisymm (hy_const i₁ ▸ h1) h0)
-  funext i
-  exact (φ i).symm.injective (by simpa using (hy_const i).trans hyb)
+    Fintype.card B ≤ r :=
+  (PaperLib.Function.IsDiagonalTensor.sliceRank_eq_card hι ⟨hdiag, hoff⟩).symm.trans_le
+    (PaperLib.Function.HasSliceRankLe.sliceRank_le hr)
 
 /-- Over any field `K` and finite index type `ι` with `2 ≤ Fintype.card ι`, any diagonal tensor
 `T : (ι → B) → K` has `tensorSliceRank T = Fintype.card B`. -/
@@ -1051,9 +685,9 @@ theorem tensorSliceRank_diag_eq_card {ι B K : Type*} [Field K] [Fintype ι] [Fi
     (hoff : ∀ x : ι → B, T x ≠ 0 → ∀ i j : ι, x i = x j) :
     let instNonempty : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
     tensorSliceRank T = Fintype.card B := by
-  let instNonempty : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
-  refine le_antisymm (tensorSliceRank_le_card T) ?_
-  exact (hasTensorSliceRankLe_tensorSliceRank T).diag_card_le hι hdiag hoff
+  intro instNonempty
+  rw [tensorSliceRank_eq_sliceRank]
+  exact PaperLib.Function.IsDiagonalTensor.sliceRank_eq_card hι ⟨hdiag, hoff⟩
 
 /-- Non-vacuity witness for `tensorSliceRank_diag_eq_card`: the diagonal `3`-tensor on `Fin 2`
 over `ZMod 3` has `tensorSliceRank = 2`. -/
@@ -1093,7 +727,7 @@ theorem tensorSliceRank_diag_finOne_sharp :
 /-- Sharp equality witness for `sInf_cover_maxTensorSupport_le_tensorSliceRank`: on `Fin 2 → Fin 2`
 over `ℚ`, the anti-diagonal tensor `fun x ↦ if x 0 ≠ x 1 then 1 else 0` has maximal support
 `{![0, 1], ![1, 0]}`, minimum coordinate-projection cover size `2`, and `tensorSliceRank = 2`. -/
-theorem sInf_cover_maxTensorSupport_witness :
+private theorem sInf_cover_maxTensorSupport_witness :
     let T : (Fin 2 → Fin 2) → ℚ := fun x ↦ if x 0 ≠ x 1 then 1 else 0
     sInf {n : ℕ | ∃ C : Fin 2 → Finset (Fin 2 → Fin 2),
       Finset.univ.biUnion C = maxTensorSupport T ∧

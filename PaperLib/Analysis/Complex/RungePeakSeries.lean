@@ -108,7 +108,7 @@ theorem isPreconnected_sdiff_singleton_of_isOpen {Ω : Set ℂ} (hΩ : IsOpen Ω
       exact ha_int
     obtain ⟨r, hr_pos, hball⟩ := Metric.isOpen_iff.mp (hΩ.inter hW_open) a ⟨ha, haW⟩
     let V : Set Ω := ((↑) : Ω → ℂ) ⁻¹' ball a r
-    refine ⟨V, (isOpen_ball.preimage continuous_subtype_val).mem_nhds (mem_ball_self hr_pos),
+    refine ⟨V, (isOpen_ball.preimage continuous_subtypeVal).mem_nhds (mem_ball_self hr_pos),
       fun y hy ↦ ?_, ?_⟩
     · have hyW : (y : ℂ) ∈ W := (hball hy).2
       have hy_int : y ∈ interior U := by rwa [← hW_eq]
@@ -124,7 +124,7 @@ theorem isPreconnected_sdiff_singleton_of_isOpen {Ω : Set ℂ} (hΩ : IsOpen Ω
           ext ⟨z, hz⟩
           simp [j, Set.domRestrict_apply, hsub_Ω hz]
         rw [hcomp]
-        exact continuous_subtype_val
+        exact continuous_subtypeVal
       have himg : j '' (ball a r \ {a}) = V \ {a'} := by
         ext y
         constructor
@@ -132,8 +132,8 @@ theorem isPreconnected_sdiff_singleton_of_isOpen {Ω : Set ℂ} (hΩ : IsOpen Ω
           simp only [j, dite_eq_left, hsub_Ω hz, Set.mem_sdiff, V]
           exact ⟨hz.1, fun h ↦ hz.2 (congrArg Subtype.val h)⟩
         · rintro ⟨hyV, hya⟩
-          refine ⟨y.1, ⟨hyV, fun h ↦ hya (Subtype.ext h)⟩, ?_⟩
-          simp [j, y.2]
+          refine ⟨y.val, ⟨hyV, fun h ↦ hya (Subtype.ext h)⟩, ?_⟩
+          simp [j, y.property]
       rw [← himg]
       exact hconn_ball.image j hj_cont
   have himg_compl : ((↑) : Ω → ℂ) '' ({a'}ᶜ : Set Ω) = Ω \ {a} := by
@@ -144,7 +144,7 @@ theorem isPreconnected_sdiff_singleton_of_isOpen {Ω : Set ℂ} (hΩ : IsOpen Ω
     · rintro ⟨hzΩ, hza⟩
       exact ⟨⟨z, hzΩ⟩, fun h ↦ hza (congrArg Subtype.val h), rfl⟩
   rw [← himg_compl]
-  exact hcompl_pre.image _ continuous_subtype_val.continuousOn
+  exact hcompl_pre.image _ continuous_subtypeVal.continuousOn
 
 end PuncturedOpen
 

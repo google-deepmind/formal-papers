@@ -45,6 +45,8 @@ rank functions, and a four-variable Vamos-type non-entropic polymatroid separati
 - T. M. Cover and J. A. Thomas, *Elements of Information Theory*, 2nd ed., Wiley, 2006.
 - I. Csiszár and J. Körner, *Information Theory: Coding Theorems for Discrete Memoryless Systems*,
   2nd ed., Cambridge University Press, 2011.
+* Stefan Mengel, Andrei Romashchenko, *Size Bounds for CQs Under Acyclic Constraints*,
+  arXiv:2608.26775 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace PaperLib.InformationTheory
@@ -567,7 +569,7 @@ private lemma subsetEntropyReal_eq_pmfShannonEntropyReal_map {I γ : Type*}
     have hval := hinj (extend u₁) (extend u₂) heq i hi
     simpa [extend, hi] using hval
   have hS_meas : Measurable (S.restrict : (I → α) → (∀ _ : S, α)) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   rw [subsetEntropyReal_eq_shannonEntropyReal, PMF.toMeasure_map S.restrict q hS_meas,
     shannonEntropyReal_toMeasure, hcomp, ← PMF.map_comp]
   exact (pmfShannonEntropyReal_map_of_injective (q.map S.restrict) hψ_inj).symm
@@ -578,11 +580,11 @@ private lemma subsetEntropyReal_map_comp {I J : Type*} [DecidableEq I]
     subsetEntropyReal (p.map fun ω j ↦ ω (g j)).toMeasure S =
       subsetEntropyReal p.toMeasure (S.image g) := by
   classical
-  let φ : (I → α) → (∀ _ : S, α) := fun ω j ↦ ω (g j.1)
+  let φ : (I → α) → (∀ _ : S, α) := fun ω j ↦ ω (g j.val)
   have h1 : subsetEntropyReal (p.map fun ω j ↦ ω (g j)).toMeasure S =
       pmfShannonEntropyReal (p.map φ) := by
     have hS_meas : Measurable (S.restrict : (J → α) → (∀ _ : S, α)) :=
-      measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.1
+      measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.val
     rw [subsetEntropyReal_eq_shannonEntropyReal,
       PMF.toMeasure_map S.restrict (p.map fun ω j ↦ ω (g j)) hS_meas,
       shannonEntropyReal_toMeasure, PMF.map_comp]

@@ -75,6 +75,9 @@ All results are proved unconditionally under standard Lean axioms.
   doi:10.1007/978-1-4613-0041-0, ISBN 978-0-387-95385-4.
 * [D. Gorenstein, *Finite Groups*][Gorenstein1968] (2007), American Mathematical Society 301,
   Ch. 2 and Ch. 5 (Nilpotent Groups and $p$-Groups), ISBN 978-0-8218-4342-0.
+* Thang Pham, Andrea Pinamonti, Dung The Tran, Boqing Xue, *Horizontal Kakeya maximal operators
+  in finite Heisenberg groups: Exact exponents and applications*, arXiv:2603.02111 (2026)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -322,7 +325,7 @@ theorem zAxis_le_center : zAxis ≤ Subgroup.center (SymplecticHeisenberg R n) :
 /-- Canonical isomorphism `Multiplicative R ≃* zAxis` sending `t` to `(0, 0, t)`. -/
 def zAxisMulEquiv : Multiplicative R ≃* zAxis (R := R) (n := n) where
   toFun t := ⟨⟨0, 0, t.toAdd⟩, rfl, rfl⟩
-  invFun a := Multiplicative.ofAdd a.1.t
+  invFun a := Multiplicative.ofAdd a.val.t
   left_inv _ := rfl
   right_inv a := by
     obtain ⟨a, hax, hay⟩ := a
@@ -337,7 +340,7 @@ theorem zAxisMulEquiv_apply (t : Multiplicative R) :
 
 @[simp]
 theorem zAxisMulEquiv_symm_apply (a : zAxis (R := R) (n := n)) :
-    (zAxisMulEquiv (R := R) (n := n)).symm a = Multiplicative.ofAdd a.1.t := by
+    (zAxisMulEquiv (R := R) (n := n)).symm a = Multiplicative.ofAdd a.val.t := by
   rfl
 
 /-- Every commutator lies on the `z`-axis. -/

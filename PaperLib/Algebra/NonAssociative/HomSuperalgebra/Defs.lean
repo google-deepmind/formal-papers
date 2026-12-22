@@ -42,7 +42,7 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `PaperLib.Superalgebra.isHomogeneousTrilinearMap_zero_purelyEvenGrading`,
   `PaperLib.Superalgebra.isHomogeneousBilinearMap_iff_multilinear`,
   `PaperLib.Superalgebra.isHomogeneousTrilinearMap_iff_multilinear`: trilinear extensionality and
-  homogeneity bridges with `TauCeti.MultilinearMap.IsHomogeneous`.
+  homogeneity bridges with `MultilinearMap.IsHomogeneous`.
 - `PaperLib.HomSuperalgebra.isHomSuperalgebra_iff_isNaryHomSuperalgebra`,
   `PaperLib.HomSuperalgebra.IsHomSuperalgebra.isHomSuperalgebra_unnormSuperComm`,
   `PaperLib.HomSuperalgebra.isTernaryHomSuperalgebra_iff_isNaryHomSuperalgebra`,
@@ -77,6 +77,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
 - F. Ammar, A. Makhlouf, and N. Saadaoui, *Cohomology of Hom-Lie superalgebras and q-deformed
   Witt superalgebra*, Czechoslovak Math. J. **63** (2013), 721–761,
   doi:10.1007/s10587-013-0049-6.
+* Donatien Gaparayi, Sylvain Attan, A. Nourou Issa, *On Hom-Leibniz and Hom-Lie-Yamaguti
+  Superalgebras*, arXiv:1805.04998 (2018) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -197,25 +199,25 @@ variable {R A : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A]
 @[simp, grind =] theorem trilinToMultilinear_apply (τ : A →ₗ[R] A →ₗ[R] A →ₗ[R] A)
     (x : Fin 3 → A) : trilinToMultilinear τ x = τ (x 0) (x 1) (x 2) := rfl
 
-/-- Curried bilinear homogeneity coincides with `TauCeti.MultilinearMap.IsHomogeneous` via
+/-- Curried bilinear homogeneity coincides with `MultilinearMap.IsHomogeneous` via
 `bilinToMultilinear`. -/
 theorem isHomogeneousBilinearMap_iff_multilinear (𝒜 : ZMod 2 → Submodule R A) (γ : ZMod 2)
     (φ : A →ₗ[R] A →ₗ[R] A) :
     IsHomogeneousBilinearMap 𝒜 γ φ ↔
-      TauCeti.MultilinearMap.IsHomogeneous (bilinToMultilinear φ) (fun _ ↦ 𝒜) 𝒜 γ := by
-  rw [isHomogeneousBilinearMap_iff, TauCeti.MultilinearMap.isHomogeneous_def]
+      MultilinearMap.IsHomogeneous (bilinToMultilinear φ) (fun _ ↦ 𝒜) 𝒜 γ := by
+  rw [isHomogeneousBilinearMap_iff, MultilinearMap.isHomogeneous_def]
   refine ⟨fun h d x hx ↦ ?_, fun h i j x y hx hy ↦ ?_⟩
   · rw [Fin.sum_univ_two, bilinToMultilinear_apply]
     exact h (d 0) (d 1) (x 0) (x 1) (hx 0) (hx 1)
   · simpa [Fin.sum_univ_two] using h ![i, j] ![x, y] fun t ↦ by fin_cases t <;> assumption
 
-/-- Curried trilinear homogeneity coincides with `TauCeti.MultilinearMap.IsHomogeneous` via
+/-- Curried trilinear homogeneity coincides with `MultilinearMap.IsHomogeneous` via
 `trilinToMultilinear`. -/
 theorem isHomogeneousTrilinearMap_iff_multilinear (𝒜 : ZMod 2 → Submodule R A) (γ : ZMod 2)
     (τ : A →ₗ[R] A →ₗ[R] A →ₗ[R] A) :
     IsHomogeneousTrilinearMap 𝒜 γ τ ↔
-      TauCeti.MultilinearMap.IsHomogeneous (trilinToMultilinear τ) (fun _ ↦ 𝒜) 𝒜 γ := by
-  rw [isHomogeneousTrilinearMap_iff, TauCeti.MultilinearMap.isHomogeneous_def]
+      MultilinearMap.IsHomogeneous (trilinToMultilinear τ) (fun _ ↦ 𝒜) 𝒜 γ := by
+  rw [isHomogeneousTrilinearMap_iff, MultilinearMap.isHomogeneous_def]
   refine ⟨fun h d x hx ↦ ?_, fun h i j k x y z hx hy hz ↦ ?_⟩
   · rw [Fin.sum_univ_three, trilinToMultilinear_apply]
     exact h (d 0) (d 1) (d 2) (x 0) (x 1) (x 2) (hx 0) (hx 1) (hx 2)
@@ -237,24 +239,24 @@ variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
 multilinear map, `α` is an even linear map, and `α (μ x) = μ (α ∘ x)` for all `x`. -/
 @[expose] def IsNaryHomSuperalgebra (𝒜 : ZMod 2 → Submodule R A) {n : ℕ}
     (μ : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) A) (α : A →ₗ[R] A) : Prop :=
-  TauCeti.MultilinearMap.IsHomogeneous μ (fun _ ↦ 𝒜) 𝒜 0 ∧
-    TauCeti.LinearMap.IsHomogeneous α 𝒜 𝒜 0 ∧ ∀ x : Fin n → A, α (μ x) = μ (α ∘ x)
+  MultilinearMap.IsHomogeneous μ (fun _ ↦ 𝒜) 𝒜 0 ∧
+    LinearMap.IsHomogeneous α 𝒜 𝒜 0 ∧ ∀ x : Fin n → A, α (μ x) = μ (α ∘ x)
 
 /-- Characterization of `IsNaryHomSuperalgebra` by its defining conjuncts. -/
 theorem isNaryHomSuperalgebra_iff {𝒜 : ZMod 2 → Submodule R A} {n : ℕ}
     {μ : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) A} {α : A →ₗ[R] A} :
     IsNaryHomSuperalgebra 𝒜 μ α ↔
-      TauCeti.MultilinearMap.IsHomogeneous μ (fun _ ↦ 𝒜) 𝒜 0 ∧
-        TauCeti.LinearMap.IsHomogeneous α 𝒜 𝒜 0 ∧ ∀ x : Fin n → A, α (μ x) = μ (α ∘ x) := Iff.rfl
+      MultilinearMap.IsHomogeneous μ (fun _ ↦ 𝒜) 𝒜 0 ∧
+        LinearMap.IsHomogeneous α 𝒜 𝒜 0 ∧ ∀ x : Fin n → A, α (μ x) = μ (α ∘ x) := Iff.rfl
 
 section NaryDot
 variable {𝒜 : ZMod 2 → Submodule R A} {n : ℕ}
 variable {μ : MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) A} {α : A →ₗ[R] A}
 theorem IsNaryHomSuperalgebra.isHomogeneous_mu (h : IsNaryHomSuperalgebra 𝒜 μ α) :
-    TauCeti.MultilinearMap.IsHomogeneous μ (fun _ ↦ 𝒜) 𝒜 0 := h.1
+    MultilinearMap.IsHomogeneous μ (fun _ ↦ 𝒜) 𝒜 0 := h.1
 
 theorem IsNaryHomSuperalgebra.isHomogeneous_alpha (h : IsNaryHomSuperalgebra 𝒜 μ α) :
-    TauCeti.LinearMap.IsHomogeneous α 𝒜 𝒜 0 := h.2.1
+    LinearMap.IsHomogeneous α 𝒜 𝒜 0 := h.2.1
 
 theorem IsNaryHomSuperalgebra.map_mu (h : IsNaryHomSuperalgebra 𝒜 μ α) (x : Fin n → A) :
     α (μ x) = μ (α ∘ x) := h.2.2 x
@@ -271,14 +273,14 @@ end NaryDot
 bilinear multiplication, `α` is an even linear map, and `α (mul x y) = mul (α x) (α y)`. -/
 @[expose] def IsHomSuperalgebra (𝒜 : ZMod 2 → Submodule R A) (mul : A →ₗ[R] A →ₗ[R] A)
     (α : A →ₗ[R] A) : Prop :=
-  IsHomogeneousBilinearMap 𝒜 0 mul ∧ TauCeti.LinearMap.IsHomogeneous α 𝒜 𝒜 0 ∧
+  IsHomogeneousBilinearMap 𝒜 0 mul ∧ LinearMap.IsHomogeneous α 𝒜 𝒜 0 ∧
     ∀ x y : A, α (mul x y) = mul (α x) (α y)
 
 /-- Characterization of `IsHomSuperalgebra` by its defining conjuncts. -/
 theorem isHomSuperalgebra_iff {𝒜 : ZMod 2 → Submodule R A}
     {mul : A →ₗ[R] A →ₗ[R] A} {α : A →ₗ[R] A} :
     IsHomSuperalgebra 𝒜 mul α ↔ IsHomogeneousBilinearMap 𝒜 0 mul ∧
-      TauCeti.LinearMap.IsHomogeneous α 𝒜 𝒜 0 ∧ ∀ x y : A, α (mul x y) = mul (α x) (α y) :=
+      LinearMap.IsHomogeneous α 𝒜 𝒜 0 ∧ ∀ x y : A, α (mul x y) = mul (α x) (α y) :=
   Iff.rfl
 
 section BinaryDot
@@ -287,7 +289,7 @@ theorem IsHomSuperalgebra.isHomogeneous_mul (h : IsHomSuperalgebra 𝒜 mul α) 
     IsHomogeneousBilinearMap 𝒜 0 mul := h.1
 
 theorem IsHomSuperalgebra.isHomogeneous_alpha (h : IsHomSuperalgebra 𝒜 mul α) :
-    TauCeti.LinearMap.IsHomogeneous α 𝒜 𝒜 0 := h.2.1
+    LinearMap.IsHomogeneous α 𝒜 𝒜 0 := h.2.1
 
 theorem IsHomSuperalgebra.map_mul (h : IsHomSuperalgebra 𝒜 mul α) (x y : A) :
     α (mul x y) = mul (α x) (α y) := h.2.2 x y
@@ -327,14 +329,14 @@ theorem IsHomSuperalgebra.isHomSuperalgebra_unnormSuperComm (𝒜 : ZMod 2 → S
 trilinear map, `α` is an even linear map, and `α (tern x y z) = tern (α x) (α y) (α z)`. -/
 @[expose] def IsTernaryHomSuperalgebra (𝒜 : ZMod 2 → Submodule R A)
     (tern : A →ₗ[R] A →ₗ[R] A →ₗ[R] A) (α : A →ₗ[R] A) : Prop :=
-  IsHomogeneousTrilinearMap 𝒜 0 tern ∧ TauCeti.LinearMap.IsHomogeneous α 𝒜 𝒜 0 ∧
+  IsHomogeneousTrilinearMap 𝒜 0 tern ∧ LinearMap.IsHomogeneous α 𝒜 𝒜 0 ∧
     ∀ x y z : A, α (tern x y z) = tern (α x) (α y) (α z)
 
 /-- Characterization of `IsTernaryHomSuperalgebra` by its defining conjuncts. -/
 theorem isTernaryHomSuperalgebra_iff {𝒜 : ZMod 2 → Submodule R A}
     {tern : A →ₗ[R] A →ₗ[R] A →ₗ[R] A} {α : A →ₗ[R] A} :
     IsTernaryHomSuperalgebra 𝒜 tern α ↔ IsHomogeneousTrilinearMap 𝒜 0 tern ∧
-      TauCeti.LinearMap.IsHomogeneous α 𝒜 𝒜 0 ∧
+      LinearMap.IsHomogeneous α 𝒜 𝒜 0 ∧
       ∀ x y z : A, α (tern x y z) = tern (α x) (α y) (α z) := Iff.rfl
 
 section TernaryDot
@@ -343,7 +345,7 @@ theorem IsTernaryHomSuperalgebra.isHomogeneous_tern (h : IsTernaryHomSuperalgebr
     IsHomogeneousTrilinearMap 𝒜 0 tern := h.1
 
 theorem IsTernaryHomSuperalgebra.isHomogeneous_alpha (h : IsTernaryHomSuperalgebra 𝒜 tern α) :
-    TauCeti.LinearMap.IsHomogeneous α 𝒜 𝒜 0 := h.2.1
+    LinearMap.IsHomogeneous α 𝒜 𝒜 0 := h.2.1
 
 theorem IsTernaryHomSuperalgebra.map_tern (h : IsTernaryHomSuperalgebra 𝒜 tern α) (x y z : A) :
     α (tern x y z) = tern (α x) (α y) (α z) := h.2.2 x y z
@@ -395,7 +397,7 @@ theorem IsBinaryTernaryHomSuperalgebra.isHomogeneous_tern
 
 theorem IsBinaryTernaryHomSuperalgebra.isHomogeneous_alpha
     (h : IsBinaryTernaryHomSuperalgebra 𝒜 mul tern α) :
-    TauCeti.LinearMap.IsHomogeneous α 𝒜 𝒜 0 := h.1.2.1
+    LinearMap.IsHomogeneous α 𝒜 𝒜 0 := h.1.2.1
 
 theorem IsBinaryTernaryHomSuperalgebra.map_mul
     (h : IsBinaryTernaryHomSuperalgebra 𝒜 mul tern α) (x y : A) : α (mul x y) = mul (α x) (α y) :=
@@ -435,7 +437,7 @@ theorem homAssociator_id_eq_mulAssociator (mul : A →ₗ[R] A →ₗ[R] A) (x y
 /-- The Hom-associator of an even bilinear multiplication and an even linear map is even. -/
 theorem isHomogeneousTrilinearMap_homAssociator {𝒜 : ZMod 2 → Submodule R A}
     {mul : A →ₗ[R] A →ₗ[R] A} {α : A →ₗ[R] A} (hmul : IsHomogeneousBilinearMap 𝒜 0 mul)
-    (hα : TauCeti.LinearMap.IsHomogeneous α 𝒜 𝒜 0) :
+    (hα : LinearMap.IsHomogeneous α 𝒜 𝒜 0) :
     IsHomogeneousTrilinearMap 𝒜 0 (homAssociator mul α) := by
   intro i j k x y z hx hy hz
   rw [homAssociator_apply, add_zero]
@@ -490,7 +492,7 @@ theorem isHomAssociativeSuper_id_iff (𝒜 : ZMod 2 → Submodule R A) [DirectSu
   refine ⟨fun ⟨h1, h2⟩ ↦ ⟨h1.isHomogeneous_mul, fun x y z ↦ ?_⟩, fun ⟨h1, h2⟩ ↦ ⟨?_, ?_⟩⟩
   · simpa only [homAssociator_id_eq_mulAssociator, LinearMap.zero_apply] using
       LinearMap.congr_fun (LinearMap.congr_fun (LinearMap.congr_fun h2 x) y) z
-  · exact ⟨h1, TauCeti.LinearMap.isHomogeneous_id 𝒜, fun _ _ ↦ rfl⟩
+  · exact ⟨h1, LinearMap.isHomogeneous_id 𝒜, fun _ _ ↦ rfl⟩
   · exact LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ LinearMap.ext fun z ↦ h2 x y z
 
 end HomAssociator
@@ -657,7 +659,7 @@ theorem isHomLieSuperalgebra_of_lieSuperalgebra (R : Type*) {L : Type*} [CommRin
     [AddCommGroup L] [Module R L] (ℒ : ZMod 2 → Submodule R L) [DirectSum.Decomposition ℒ]
     [LieSuperalgebra R ℒ] : IsHomLieSuperalgebra ℒ (LieSuperalgebra.bracket ℒ) LinearMap.id := by
   refine ⟨⟨LieSuperalgebra.isHomogeneousBilinearMap_zero_bracket ℒ,
-      TauCeti.LinearMap.isHomogeneous_id ℒ, fun _ _ ↦ rfl⟩,
+      LinearMap.isHomogeneous_id ℒ, fun _ _ ↦ rfl⟩,
     fun _ _ _ _ hx hy ↦ LieSuperalgebra.bracket_skew hx hy, fun i j k x y z hx hy hz ↦ ?_⟩
   rw [homSuperJacobianHom_id_eq, superJacobiatorHom_eq_jacobi_diff_of_isSuperSkew
       (LieSuperalgebra.isHomogeneousBilinearMap_zero_bracket ℒ)
@@ -686,8 +688,8 @@ theorem isHomLieSuperalgebra_purelyEvenGrading_iff (mul : A →ₗ[R] A →ₗ[R
         ∀ x y z : A,
           mul (mul x y) (α z) + mul (mul y z) (α x) + mul (mul z x) (α y) = 0 := by
   rw [isHomLieSuperalgebra_iff, isHomSuperalgebra_iff, isSuperSkewBilin_purelyEvenGrading_iff]
-  have hα : TauCeti.LinearMap.IsHomogeneous α (purelyEvenGrading R A) (purelyEvenGrading R A) 0 :=
-    TauCeti.LinearMap.isHomogeneous_def.mpr fun i x hx ↦ by
+  have hα : LinearMap.IsHomogeneous α (purelyEvenGrading R A) (purelyEvenGrading R A) 0 :=
+    LinearMap.isHomogeneous_def.mpr fun i x hx ↦ by
       rcases eq_zero_or_eq_one i with rfl | rfl
       · exact mem_purelyEvenGrading_zero R A _
       · rw [(mem_purelyEvenGrading_one_iff R A).mp hx, map_zero]; exact zero_mem _
@@ -737,7 +739,7 @@ theorem isHomLieAdmissibleSuper_id_iff_isLieAdmissibleSuper (𝒜 : ZMod 2 → S
     IsHomLieAdmissibleSuper 𝒜 mul LinearMap.id ↔ IsLieAdmissibleSuper 𝒜 mul := by
   rw [isHomLieAdmissibleSuper_iff_homSuperJacobianHom, isLieAdmissibleSuper_iff]
   refine ⟨fun ⟨h1, hjac⟩ ↦ ⟨h1.isHomogeneous_mul, fun i j k x y z hx hy hz ↦ ?_⟩,
-      fun ⟨h1, hjac⟩ ↦ ⟨⟨h1, TauCeti.LinearMap.isHomogeneous_id 𝒜, fun _ _ ↦ rfl⟩,
+      fun ⟨h1, hjac⟩ ↦ ⟨⟨h1, LinearMap.isHomogeneous_id 𝒜, fun _ _ ↦ rfl⟩,
         fun i j k x y z hx hy hz ↦ ?_⟩⟩
   · have hj := congrArg (koszulSign i k • ·) (hjac i j k x y z hx hy hz)
     rwa [homSuperJacobianHom_id_eq, smul_smul, koszulSign_mul_self, one_smul, smul_zero] at hj
@@ -810,8 +812,8 @@ theorem isHomAkivisSuperalgebra_purelyEvenGrading_id_eq (br : A →ₗ[R] A →�
           tern x y z + tern y z x + tern z x y - tern y x z - tern x z y - tern z y x := by
   rw [isHomAkivisSuperalgebra_iff, isBinaryTernaryHomSuperalgebra_iff,
     isHomSuperalgebra_iff, isTernaryHomSuperalgebra_iff, isSuperSkewBilin_purelyEvenGrading_iff]
-  have hα : TauCeti.LinearMap.IsHomogeneous (LinearMap.id : A →ₗ[R] A)
-      (purelyEvenGrading R A) (purelyEvenGrading R A) 0 := TauCeti.LinearMap.isHomogeneous_id _
+  have hα : LinearMap.IsHomogeneous (LinearMap.id : A →ₗ[R] A)
+      (purelyEvenGrading R A) (purelyEvenGrading R A) 0 := LinearMap.isHomogeneous_id _
   refine ⟨fun ⟨_, hskew, hta⟩ ↦ ⟨hskew, fun x y z ↦ ?_⟩, fun ⟨hskew, hta⟩ ↦
       ⟨⟨⟨isHomogeneousBilinearMap_zero_purelyEvenGrading br, hα, fun _ _ ↦ rfl⟩,
         ⟨isHomogeneousTrilinearMap_zero_purelyEvenGrading tern, hα, fun _ _ _ ↦ rfl⟩⟩,
@@ -887,7 +889,7 @@ theorem isHomAkivisSuperalgebra_purelyEvenGrading_id_iff [Invertible (2 : R)]
 
 private lemma superCommTerm_expand {𝒜 : ZMod 2 → Submodule R A} [DirectSum.Decomposition 𝒜]
     {mul : A →ₗ[R] A →ₗ[R] A} {α : A →ₗ[R] A}
-    (hmul : IsHomogeneousBilinearMap 𝒜 0 mul) (hα : TauCeti.LinearMap.IsHomogeneous α 𝒜 𝒜 0)
+    (hmul : IsHomogeneousBilinearMap 𝒜 0 mul) (hα : LinearMap.IsHomogeneous α 𝒜 𝒜 0)
     {p q r : ZMod 2} {a b c : A} (ha : a ∈ 𝒜 p) (hb : b ∈ 𝒜 q) (hc : c ∈ 𝒜 r) :
     koszulSign p r • unnormSuperComm 𝒜 mul (unnormSuperComm 𝒜 mul a b) (α c) =
       koszulSign p r • mul (mul a b) (α c) -
@@ -912,7 +914,7 @@ linear map `α`, the Koszul-signed Hom-super-Jacobian of `unnormSuperComm 𝒜 m
 graded six-term alternation `homAkivisAssocCyclic` of `homAssociator mul α`. -/
 theorem homSuperJacobianHom_unnormSuperComm_eq_homAssociator {𝒜 : ZMod 2 → Submodule R A}
     [DirectSum.Decomposition 𝒜] {mul : A →ₗ[R] A →ₗ[R] A} {α : A →ₗ[R] A}
-    (hmul : IsHomogeneousBilinearMap 𝒜 0 mul) (hα : TauCeti.LinearMap.IsHomogeneous α 𝒜 𝒜 0)
+    (hmul : IsHomogeneousBilinearMap 𝒜 0 mul) (hα : LinearMap.IsHomogeneous α 𝒜 𝒜 0)
     {i j k : ZMod 2} {x y z : A} (hx : x ∈ 𝒜 i) (hy : y ∈ 𝒜 j) (hz : z ∈ 𝒜 k) :
     koszulSign i k • homSuperJacobianHom i j k (unnormSuperComm 𝒜 mul) α x y z =
       homAkivisAssocCyclic i j k (homAssociator mul α) x y z := by

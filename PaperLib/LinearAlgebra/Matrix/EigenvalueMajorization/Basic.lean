@@ -9,10 +9,12 @@ public import Mathlib.Analysis.Matrix.Order
 public import PaperLib.Analysis.Convex.Majorization
 
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.InnerProductSpace.KyFan
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Strict Karamata Equality, Ky Fan Trace Bounds, Cauchy Interlacing, and Horn–Lidskii Majorization
@@ -48,6 +50,12 @@ for complex Hermitian matrices:
 * `Matrix.IsHermitian.interlacing_eigenvalues₀`
 * `Matrix.IsHermitian.exists_isometry_compl`
 * `Matrix.IsHermitian.eigenvalues₀_add_majorizes`
+
+## References
+
+* Yuanhao Cui, Fan Liu, Weijie Yuan, Junsheng Mu, Xiaojun Jing, et al., *Optimal Precoding
+  Design for Monostatic ISAC Systems: MSE Lower Bound and DoF Completion*, arXiv:2203.06409
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -314,7 +322,7 @@ theorem IsHermitian.re_trace_conjTranspose_mul_mul_eq {n : ℕ} {A : Matrix (Fin
   · ext r s
     have hUU : (star U * U) (e r) (e s) = (1 : Matrix (Fin n) (Fin n) ℂ) (e r) (e s) := by
       have hmem : star U * U = 1 :=
-        (Matrix.mem_unitaryGroup_iff'.mp hA.eigenvectorUnitary.2)
+        (Matrix.mem_unitaryGroup_iff'.mp hA.eigenvectorUnitary.property)
       rw [hmem]
     simpa [V, Matrix.mul_apply, Matrix.one_apply, he.eq_iff] using hUU
   · have hdiag : star U * A * U = diagonal (RCLike.ofReal ∘ hA.eigenvalues) := by
@@ -650,8 +658,8 @@ theorem IsHermitian.eigenvalues₀_add_majorizes {n : ℕ} {A B : Matrix (Fin n)
   · have hrev : ∑ i : Fin (Fintype.card (Fin n)), hB.eigenvalues₀ i.rev =
         ∑ i : Fin (Fintype.card (Fin n)), hB.eigenvalues₀ i :=
       Equiv.sum_comp Fin.revPerm hB.eigenvalues₀
-    rw [Finset.sum_add_distrib, hrev, sum_eigenvalues₀_eq_re_trace hA,
-      sum_eigenvalues₀_eq_re_trace hB, ← Complex.add_re, ← Matrix.trace_add,
-      ← sum_eigenvalues₀_eq_re_trace (hA.add hB)]
+    rw [Finset.sum_add_distrib, hrev, hA.sum_eigenvalues₀_eq_re_trace,
+      hB.sum_eigenvalues₀_eq_re_trace, ← map_add, ← Matrix.trace_add,
+      ← (hA.add hB).sum_eigenvalues₀_eq_re_trace]
 
 end Matrix

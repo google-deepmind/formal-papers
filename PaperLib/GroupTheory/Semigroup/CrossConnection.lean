@@ -49,6 +49,11 @@ $N^*\mathbb{L}(S)$:
   `Semigroup.deltaNormalCatIsoOfBijective_functor`.
 - `Semigroup.crossConnection_perm_fin3_witness`,
   `Semigroup.not_bijective_principalConeHom_leftZeroSemigroup_bool`.
+
+## References
+
+* P. A. Azeef Muhammed, C. S. Preenu, *Cross-connections in Clifford semigroups*,
+  arXiv:2208.00143 (2022) (source licensed under CC BY 4.0).
 -/
 
 namespace Semigroup
@@ -134,7 +139,7 @@ private lemma normalDual_inverse_map_eq_mul {C : Type u} [Category C] [NormalCat
     (hu : f * u * e = u) (c : C)
     (x : ((normalDualRightIdealCatNormalCatIso C).inverse.obj (RightIdealCat.mkObj he)).carrier c) :
     (((normalDualRightIdealCatNormalCatIso C).inverse.map (RightIdealCat.lMor he hf u hu)).app c
-      x).1 = u * x.1 := by
+      x).val = u * x.val := by
   let I₀ := RightIdealCat.mkObj he
   let J₀ := RightIdealCat.mkObj hf
   have hJ_gen : GreenR J₀.gen f :=
@@ -159,26 +164,26 @@ private lemma normalDual_inverse_map_eq_mul {C : Type u} [Category C] [NormalCat
     simp only [RightIdealCat.comp_toFun, RightIdealCat.eqToHom_toFun_coe,
       RightIdealCat.lMor_toFun_coe]
     rw [mul_assoc, I₀.isIdempotentElem_gen.mul_eq_right_of_greenRLE
-      (mem_rightPrincipalIdeal_iff.mp y.2)]
+      (mem_rightPrincipalIdeal_iff.mp y.property)]
   have hval : RightIdealCat.homVal I₀.isIdempotentElem_gen J₀.isIdempotentElem_gen
       (eqToHom I₀.mkObj_gen ≫ RightIdealCat.lMor he hf u hu ≫ eqToHom J₀.mkObj_gen.symm) =
       u * I₀.gen := by
     rw [hid, RightIdealCat.homVal_lMor]
-  change (RightIdealCat.homVal I₀.isIdempotentElem_gen J₀.isIdempotentElem_gen _ * x.1) = _
+  change (RightIdealCat.homVal I₀.isIdempotentElem_gen J₀.isIdempotentElem_gen _ * x.val) = _
   rw [hval, mul_assoc]
   have hgenI : GreenR (NormalDual.mkObj I₀.isIdempotentElem_gen).gen I₀.gen :=
     (NormalDual.mkObj_eq_mkObj_iff (NormalDual.mkObj I₀.isIdempotentElem_gen).isIdempotentElem_gen
       I₀.isIdempotentElem_gen).mp (NormalDual.mkObj_gen _)
-  have hxI : I₀.gen * x.1 = x.1 := I₀.isIdempotentElem_gen.mul_eq_right_of_greenRLE
-    (((NormalDual.mem_carrier_iff _).mp x.2).1.trans hgenI.1)
+  have hxI : I₀.gen * x.val = x.val := I₀.isIdempotentElem_gen.mul_eq_right_of_greenRLE
+    (((NormalDual.mem_carrier_iff _).mp x.property).1.trans hgenI.1)
   rw [hxI]
 
 /-- Action of `gammaFunctor S` on a morphism $l(e, u, f)$: left multiplication by $r^u$. -/
 public theorem gammaFunctor_map_lMor {e f : S} (he : IsIdempotentElem e)
     (hf : IsIdempotentElem f) (u : S) (hu : f * u * e = u) (c : LeftIdealCat S)
     (x : ((gammaFunctor S).obj (RightIdealCat.mkObj he)).carrier c) :
-    (((gammaFunctor S).map (RightIdealCat.lMor he hf u hu)).app c x).1 =
-      principalCone u * x.1 := by
+    (((gammaFunctor S).map (RightIdealCat.lMor he hf u hu)).app c x).val =
+      principalCone u * x.val := by
   have hobj_e := RightIdealCat.mapFunctor_obj_mkObj (principalConeHom (S := S)) he
   have hobj_f := RightIdealCat.mapFunctor_obj_mkObj (principalConeHom (S := S)) hf
   have hmap := RightIdealCat.mapFunctor_map_lMor (principalConeHom (S := S)) he hf u hu
@@ -201,16 +206,16 @@ public theorem gammaFunctor_map_lMor {e f : S} (he : IsIdempotentElem e)
     rfl
   change (((((gammaFunctor S).map (RightIdealCat.lMor he hf u hu)) :
       (gammaFunctor S).obj (RightIdealCat.mkObj he) ⟶
-        (gammaFunctor S).obj (RightIdealCat.mkObj hf)).app c) x).1 = principalCone u * x.1
+        (gammaFunctor S).obj (RightIdealCat.mkObj hf)).app c) x).val = principalCone u * x.val
   rw [heq]
   erw [NormalDual.eqToHom_comp_hom_comp_eqToHom_apply_coe
     (congrArg Φ.obj hobj_e) (congrArg Φ.obj hobj_f).symm]
-  have hx2 : x.1 ∈ (Φ.obj I₀).carrier c := by
-    have hx0 : x.1 ∈ (Φ.obj ((RightIdealCat.mapFunctor (principalConeHom (S := S))).obj
-        (RightIdealCat.mkObj he))).carrier c := x.2
+  have hx2 : x.val ∈ (Φ.obj I₀).carrier c := by
+    have hx0 : x.val ∈ (Φ.obj ((RightIdealCat.mapFunctor (principalConeHom (S := S))).obj
+        (RightIdealCat.mkObj he))).carrier c := x.property
     rwa [hobj_e] at hx0
   exact normalDual_inverse_map_eq_mul (he.map (principalConeHom (S := S)))
-    (hf.map (principalConeHom (S := S))) (principalCone u) hu' c ⟨x.1, hx2⟩
+    (hf.map (principalConeHom (S := S))) (principalCone u) hu' c ⟨x.val, hx2⟩
 
 end GammaFunctor
 
@@ -265,8 +270,8 @@ public theorem deltaFunctor_obj_idealObj_of_greenL {a e : S} (he : IsIdempotentE
 public theorem deltaFunctor_map_rMor {e f : S} (he : IsIdempotentElem e)
     (hf : IsIdempotentElem f) (u : S) (hu : e * u * f = u) (c : RightIdealCat S)
     (x : ((deltaFunctor S).obj (LeftIdealCat.mkObj he)).carrier c) :
-    (((deltaFunctor S).map (LeftIdealCat.rMor he hf u hu)).app c x).1 =
-      principalRightCone u * x.1 := by
+    (((deltaFunctor S).map (LeftIdealCat.rMor he hf u hu)).app c x).val =
+      principalRightCone u * x.val := by
   have hobj_e := LeftIdealCat.mapFunctor_obj_mkObj (principalRightConeHom (S := S)) he
   have hobj_f := LeftIdealCat.mapFunctor_obj_mkObj (principalRightConeHom (S := S)) hf
   have hmap := LeftIdealCat.mapFunctor_map_rMor (principalRightConeHom (S := S)) he hf u hu
@@ -291,8 +296,8 @@ public theorem deltaFunctor_map_rMor {e f : S} (he : IsIdempotentElem e)
     rw [hmap, Functor.map_comp, Functor.map_comp, functor_map_eqToHom'', functor_map_eqToHom'']
   change ((((deltaFunctor S).map (LeftIdealCat.rMor he hf u hu) :
       (deltaFunctor S).obj (LeftIdealCat.mkObj he) ⟶
-        (deltaFunctor S).obj (LeftIdealCat.mkObj hf)).app c) x).1 =
-      principalRightCone u * x.1
+        (deltaFunctor S).obj (LeftIdealCat.mkObj hf)).app c) x).val =
+      principalRightCone u * x.val
   rw [heq₁]
   erw [NormalDual.eqToHom_comp_hom_comp_eqToHom_apply_coe
     (congrArg K.obj hobj_e) (congrArg K.obj hobj_f).symm]
@@ -316,11 +321,11 @@ public theorem deltaFunctor_map_rMor {e f : S} (he : IsIdempotentElem e)
     simp only [RightIdealCat.comp_toFun, RightIdealCat.eqToHom_toFun_coe, m₂,
       RightIdealCat.lMor_toFun_coe]
     have hL : (((leftIdealCatOpNormalCatIsoRight (Cone (RightIdealCat S))).functor.map
-        m₁).toFun y).1 =
-        (m₁.toFun ⟨MulOpposite.op y.1, y.2⟩).1.unop := rfl
+        m₁).toFun y).val =
+        (m₁.toFun ⟨MulOpposite.op y.val, y.property⟩).val.unop := rfl
     rw [hL, LeftIdealCat.rMor_toFun_coe]
-    change (MulOpposite.op y.1 * MulOpposite.op (principalRightCone u)).unop =
-      principalRightCone u * y.1
+    change (MulOpposite.op y.val * MulOpposite.op (principalRightCone u)).unop =
+      principalRightCone u * y.val
     rw [← MulOpposite.op_mul, MulOpposite.unop_op]
   let Ψ := (normalDualRightIdealCatNormalCatIso (RightIdealCat S)).inverse
   have heq₂ : K.map m₁ =
@@ -330,16 +335,17 @@ public theorem deltaFunctor_map_rMor {e f : S} (he : IsIdempotentElem e)
   rw [heq₂]
   erw [NormalDual.eqToHom_comp_hom_comp_eqToHom_apply_coe
     (congrArg Ψ.obj hIso_e) (congrArg Ψ.obj hIso_f).symm]
-  have hx2 : x.1 ∈ (Ψ.obj I₀).carrier c := by
-    have hx0 : x.1 ∈ (Ψ.obj ((leftIdealCatOpNormalCatIsoRight (Cone (RightIdealCat S))).functor.obj
+  have hx2 : x.val ∈ (Ψ.obj I₀).carrier c := by
+    have hx0 : x.val ∈ (Ψ.obj ((leftIdealCatOpNormalCatIsoRight (Cone
+        (RightIdealCat S))).functor.obj
         ((LeftIdealCat.mapFunctor (principalRightConeHom (S := S))).obj
-          (LeftIdealCat.mkObj he)))).carrier c := x.2
+          (LeftIdealCat.mkObj he)))).carrier c := x.property
     rw [hobj_e] at hx0
-    change x.1 ∈ (Ψ.obj ((leftIdealCatOpNormalCatIsoRight (Cone (RightIdealCat S))).functor.obj
+    change x.val ∈ (Ψ.obj ((leftIdealCatOpNormalCatIsoRight (Cone (RightIdealCat S))).functor.obj
         (LeftIdealCat.mkObj pe))).carrier c at hx0
     rwa [hIso_e] at hx0
   exact normalDual_inverse_map_eq_mul (isIdempotentElem_principalRightCone he)
-    (isIdempotentElem_principalRightCone hf) (principalRightCone u) huf_cone c ⟨x.1, hx2⟩
+    (isIdempotentElem_principalRightCone hf) (principalRightCone u) huf_cone c ⟨x.val, hx2⟩
 
 end DeltaFunctor
 

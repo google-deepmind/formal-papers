@@ -6,6 +6,8 @@ module
 
 public import PaperLib.Order.UpperLower.KlymPoset
 
+import Mathlib.Data.Nat.Cast.Order.Ring
+
 /-!
 # Hierarchical Finite Posets, Rank Bridges, and Closure Layer Decompositions
 
@@ -75,6 +77,8 @@ results are proved unconditionally under standard Lean axioms.
   University Press, 1997, doi:10.1017/cbo9780511574719.
 * B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge
   University Press, 2002, doi:10.1017/cbo9780511809088, ISBN 0-521-78451-4.
+* Jerry Anderson Pinheiro, Marcelo Firer, *Classification of poset-block spaces admitting
+  MacWilliams-type identity*, arXiv:1202.6409 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -211,29 +215,29 @@ theorem biUnion_range_posetDepth_heightLayer_eq_univ [DecidableEq P] :
 below `x`, the `i`-th element has strict point height `i.1`. -/
 theorem strictPointHeight_chain_apply {k : ℕ} {x : P} {f : Fin k → P}
     (hk : k = strictPointHeight x) (hlt : ∀ i, f i < x) (hf : StrictMono f) (i : Fin k) :
-    strictPointHeight (f i) = i.1 := by
+    strictPointHeight (f i) = i.val := by
   refine le_antisymm ?_ ?_
   · -- Step 1: rule out `strictPointHeight (f i) > i.1` by splicing chains below `f i` and above `i`
     by_contra hgt
     let m := strictPointHeight (f i)
     obtain ⟨g, hglt, hg⟩ := exists_strictMono_lt_strictPointHeight (f i)
-    let h : Fin (m + (k - i.1)) → P := fun j ↦
-      if hj : j.1 < m then g ⟨j.1, hj⟩ else f ⟨i.1 + (j.1 - m), by omega⟩
+    let h : Fin (m + (k - i.val)) → P := fun j ↦
+      if hj : j.val < m then g ⟨j.val, hj⟩ else f ⟨i.val + (j.val - m), by omega⟩
     have hh_lt : ∀ j, h j < x := fun j ↦ by
       dsimp only [h]; split_ifs with hj
-      · exact (hglt ⟨j.1, hj⟩).trans (hlt i)
+      · exact (hglt ⟨j.val, hj⟩).trans (hlt i)
       · exact hlt _
     have hh_mono : StrictMono h := fun j₁ j₂ hj ↦ by
-      dsimp only [h]; have hjv : j₁.1 < j₂.1 := hj
-      by_cases h₁ : j₁.1 < m <;> by_cases h₂ : j₂.1 < m <;> simp only [h₁, h₂, ↓reduceDIte]
+      dsimp only [h]; have hjv : j₁.val < j₂.val := hj
+      by_cases h₁ : j₁.val < m <;> by_cases h₂ : j₂.val < m <;> simp only [h₁, h₂, ↓reduceDIte]
       · exact hg (Fin.mk_lt_mk.mpr hjv)
-      · exact lt_of_lt_of_le (hglt ⟨j₁.1, h₁⟩) (hf.monotone (Fin.mk_le_mk.mpr (by omega)))
+      · exact lt_of_lt_of_le (hglt ⟨j₁.val, h₁⟩) (hf.monotone (Fin.mk_le_mk.mpr (by omega)))
       · exfalso; exact h₁ (lt_trans hjv h₂)
       · exact hf (Fin.mk_lt_mk.mpr (by omega))
     have hbound := le_strictPointHeight_of_strictMono hh_lt hh_mono
     omega
   · -- Step 2: the prefix `f 0 < ... < f (i - 1) < f i` witnesses `i.1 ≤ strictPointHeight (f i)`
-    exact le_strictPointHeight_of_strictMono (f := fun j : Fin i.1 ↦ f ⟨j.1, by omega⟩)
+    exact le_strictPointHeight_of_strictMono (f := fun j : Fin i.val ↦ f ⟨j.val, by omega⟩)
       (fun j ↦ hf (Fin.mk_lt_mk.mpr j.isLt))
       (fun _ _ hj ↦ hf (Fin.mk_lt_mk.mpr (Fin.mk_lt_mk.mp hj)))
 
@@ -272,46 +276,46 @@ variable {P : Type*} [PartialOrder P] [Fintype P]
 /-- Deleting `heightLayer P 0` decreases every positive strict point height by `1`. -/
 @[simp, grind =] theorem strictPointHeight_subtype_pos
     [Fintype {x : P // 0 < strictPointHeight x}] (x : {x : P // 0 < strictPointHeight x}) :
-    strictPointHeight x = strictPointHeight x.1 - 1 := by
+    strictPointHeight x = strictPointHeight x.val - 1 := by
   refine le_antisymm ?_ ?_
   · -- Step 1: prepend a `heightLayer P 0` element below an attaining chain in the peeled subposet
     let m := strictPointHeight x
     rcases Nat.eq_zero_or_pos m with hm0 | hm_pos
     · rw [show strictPointHeight x = 0 from hm0]; exact Nat.zero_le _
     · obtain ⟨g, hglt, hg⟩ := exists_strictMono_lt_strictPointHeight x
-      have hx0 : 0 < strictPointHeight (g ⟨0, hm_pos⟩).1 := (g ⟨0, hm_pos⟩).2
-      obtain ⟨z, hz0, hzg⟩ := exists_mem_heightLayer_zero_le (g ⟨0, hm_pos⟩).1
+      have hx0 : 0 < strictPointHeight (g ⟨0, hm_pos⟩).val := (g ⟨0, hm_pos⟩).property
+      obtain ⟨z, hz0, hzg⟩ := exists_mem_heightLayer_zero_le (g ⟨0, hm_pos⟩).val
       rw [mem_heightLayer_iff] at hz0
-      have hz_lt : z < (g ⟨0, hm_pos⟩).1 := lt_of_le_of_ne hzg fun heq ↦ by
+      have hz_lt : z < (g ⟨0, hm_pos⟩).val := lt_of_le_of_ne hzg fun heq ↦ by
         rw [← heq, hz0] at hx0; exact Nat.lt_irrefl 0 hx0
-      let f : Fin (m + 1) → P := Fin.cons z (fun i ↦ (g i).1)
-      have hf_lt : ∀ j, f j < x.1 := Fin.cases (hz_lt.trans (hglt ⟨0, hm_pos⟩)) fun i ↦ hglt i
+      let f : Fin (m + 1) → P := Fin.cons z (fun i ↦ (g i).val)
+      have hf_lt : ∀ j, f j < x.val := Fin.cases (hz_lt.trans (hglt ⟨0, hm_pos⟩)) fun i ↦ hglt i
       have hf_mono : StrictMono f := fun i j hij ↦ by
         refine Fin.cases (Fin.cases (fun h ↦ (lt_irrefl _ h).elim) (fun j' _ ↦ ?_) j)
           (fun i' ↦ Fin.cases (fun h ↦ (Nat.not_lt_zero _ h).elim)
             (fun j' h ↦ hg (Fin.succ_lt_succ_iff.mp h)) j) i hij
-        exact lt_of_lt_of_le hz_lt (hg.monotone (Nat.zero_le j'.1))
+        exact lt_of_lt_of_le hz_lt (hg.monotone (Nat.zero_le j'.val))
       have hle := le_strictPointHeight_of_strictMono hf_lt hf_mono
       omega
   · -- Step 2: drop the minimal element from an attaining chain in `P` to stay inside the subposet
-    let h := strictPointHeight x.1
-    have hxpos : 0 < h := x.2
-    obtain ⟨f, hflt, hf⟩ := exists_strictMono_lt_strictPointHeight x.1
+    let h := strictPointHeight x.val
+    have hxpos : 0 < h := x.property
+    obtain ⟨f, hflt, hf⟩ := exists_strictMono_lt_strictPointHeight x.val
     let g : Fin (h - 1) → {y : P // 0 < strictPointHeight y} := fun i ↦
-      ⟨f ⟨i.1 + 1, by omega⟩, by
-        have hlt0 : (⟨0, hxpos⟩ : Fin h) < ⟨i.1 + 1, by omega⟩ :=
-          Fin.mk_lt_mk.mpr (Nat.zero_lt_succ i.1)
+      ⟨f ⟨i.val + 1, by omega⟩, by
+        have hlt0 : (⟨0, hxpos⟩ : Fin h) < ⟨i.val + 1, by omega⟩ :=
+          Fin.mk_lt_mk.mpr (Nat.zero_lt_succ i.val)
         have hstep := strictPointHeight_strict_mono (hf hlt0)
         omega⟩
-    exact le_strictPointHeight_of_strictMono (f := g) (fun i ↦ hflt ⟨i.1 + 1, by omega⟩)
+    exact le_strictPointHeight_of_strictMono (f := g) (fun i ↦ hflt ⟨i.val + 1, by omega⟩)
       fun _ _ hij ↦ hf (Fin.mk_lt_mk.mpr (Nat.add_lt_add_right (Fin.mk_lt_mk.mp hij) 1))
 
 /-- Membership characterization for height layers of `{x : P // 0 < strictPointHeight x}`. -/
 theorem mem_heightLayer_subtype_pos_iff [Fintype {x : P // 0 < strictPointHeight x}]
     {h : ℕ} {x : {x : P // 0 < strictPointHeight x}} :
-    x ∈ heightLayer {y : P // 0 < strictPointHeight y} h ↔ x.1 ∈ heightLayer P (h + 1) := by
+    x ∈ heightLayer {y : P // 0 < strictPointHeight y} h ↔ x.val ∈ heightLayer P (h + 1) := by
   simp only [mem_heightLayer_iff, strictPointHeight_subtype_pos]
-  have := x.2; omega
+  have := x.property; omega
 
 /-- Embedding `heightLayer {x : P // 0 < strictPointHeight x} h` into `P` yields
 `heightLayer P (h + 1)`. -/
@@ -342,7 +346,7 @@ theorem posetDepth_subtype_pos [Fintype {x : P // 0 < strictPointHeight x}] :
   rw [posetDepth_eq_sup_strictPointHeight_add_one]
   refine le_antisymm (Finset.sup_le fun x _ ↦ ?_) ?_
   · rw [strictPointHeight_subtype_pos]
-    have hlt := strictPointHeight_lt_posetDepth x.1; have := x.2; omega
+    have hlt := strictPointHeight_lt_posetDepth x.val; have := x.property; omega
   · rcases le_or_gt (posetDepth P) 1 with hle | hgt
     · have hsub : posetDepth P - 1 = 0 := by omega
       rw [hsub]; exact Nat.zero_le _
@@ -353,7 +357,7 @@ theorem posetDepth_subtype_pos [Fintype {x : P // 0 < strictPointHeight x}] :
       have hle := Finset.le_sup (f := fun y : {y : P // 0 < strictPointHeight y} ↦
         strictPointHeight y + 1) (Finset.mem_univ x')
       rw [strictPointHeight_subtype_pos] at hle
-      have hval : strictPointHeight x'.1 = posetDepth P - 1 := hx
+      have hval : strictPointHeight x'.val = posetDepth P - 1 := hx
       change posetDepth P - 1 ≤ _; omega
 
 end PeelingMinimalLayer
@@ -620,26 +624,26 @@ theorem IsHierarchicalPoset.strictPointHeight_toDual [IsHierarchicalPoset P] (x 
     rintro m ⟨_, g, hglt, hg⟩
     obtain ⟨f, hflt, hf⟩ := exists_strictMono_lt_strictPointHeight x
     let h := strictPointHeight x
-    let s : Fin (h + 1) → P := fun j ↦ if hj : j.1 < h then f ⟨j.1, hj⟩ else x
+    let s : Fin (h + 1) → P := fun j ↦ if hj : j.val < h then f ⟨j.val, hj⟩ else x
     have hs_mono : StrictMono s := fun j₁ j₂ hj ↦ by
-      dsimp only [s]; have hjv : j₁.1 < j₂.1 := hj
-      by_cases h₁ : j₁.1 < h <;> by_cases h₂ : j₂.1 < h <;> simp only [h₁, h₂, ↓reduceDIte]
+      dsimp only [s]; have hjv : j₁.val < j₂.val := hj
+      by_cases h₁ : j₁.val < h <;> by_cases h₂ : j₂.val < h <;> simp only [h₁, h₂, ↓reduceDIte]
       · exact hf (Fin.mk_lt_mk.mpr hjv)
-      · exact hflt ⟨j₁.1, h₁⟩
+      · exact hflt ⟨j₁.val, h₁⟩
       · exfalso; omega
       · exfalso; have := j₁.isLt; have := j₂.isLt; omega
     have hs_le : ∀ j, s j ≤ x := fun j ↦ by
       dsimp only [s]; split_ifs with hj
-      · exact (hflt ⟨j.1, hj⟩).le
+      · exact (hflt ⟨j.val, hj⟩).le
       · exact le_rfl
     let c : Fin ((h + 1) + m) → P := fun j ↦
-      if hj : j.1 < h + 1 then s ⟨j.1, hj⟩ else g ⟨j.1 - (h + 1), by have := j.isLt; omega⟩
+      if hj : j.val < h + 1 then s ⟨j.val, hj⟩ else g ⟨j.val - (h + 1), by have := j.isLt; omega⟩
     have hc_mono : StrictMono c := fun j₁ j₂ hj ↦ by
-      dsimp only [c]; have hjv : j₁.1 < j₂.1 := hj
-      by_cases h₁ : j₁.1 < h + 1 <;> by_cases h₂ : j₂.1 < h + 1 <;>
+      dsimp only [c]; have hjv : j₁.val < j₂.val := hj
+      by_cases h₁ : j₁.val < h + 1 <;> by_cases h₂ : j₂.val < h + 1 <;>
         simp only [h₁, h₂, ↓reduceDIte]
       · exact hs_mono (Fin.mk_lt_mk.mpr hjv)
-      · exact lt_of_le_of_lt (hs_le ⟨j₁.1, h₁⟩) (hglt _)
+      · exact lt_of_le_of_lt (hs_le ⟨j₁.val, h₁⟩) (hglt _)
       · exfalso; omega
       · exact hg (Fin.mk_lt_mk.mpr (by omega))
     have hc_le : h + 1 + m ≤ posetDepth P :=
@@ -649,16 +653,16 @@ theorem IsHierarchicalPoset.strictPointHeight_toDual [IsHierarchicalPoset P] (x 
     let h := strictPointHeight x
     let m := posetDepth P - 1 - h
     have hx_lt : h < posetDepth P := strictPointHeight_lt_posetDepth x
-    have hlayer : ∀ i : Fin m, (heightLayer P (h + 1 + i.1)).Nonempty := fun i ↦
+    have hlayer : ∀ i : Fin m, (heightLayer P (h + 1 + i.val)).Nonempty := fun i ↦
       heightLayer_nonempty_of_lt_posetDepth (by omega)
     let g : Fin m → P := fun i ↦ (hlayer i).choose
-    have hg_height : ∀ i, strictPointHeight (g i) = h + 1 + i.1 := fun i ↦
+    have hg_height : ∀ i, strictPointHeight (g i) = h + 1 + i.val := fun i ↦
       mem_heightLayer_iff.mp (hlayer i).choose_spec
     exact le_strictPointDepth_of_strictMono
       (fun i ↦ IsHierarchicalPoset.lt_of_strictPointHeight_lt
         (by rw [hg_height i]; change h < _; omega))
       fun i j hij ↦ IsHierarchicalPoset.lt_of_strictPointHeight_lt (by
-        rw [hg_height i, hg_height j]; have : i.1 < j.1 := hij; omega)
+        rw [hg_height i, hg_height j]; have : i.val < j.val := hij; omega)
 
 /-- Membership characterization for height layers of `Pᵒᵈ` when `P` is hierarchical and
 `h < posetDepth P`. -/

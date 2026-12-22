@@ -171,8 +171,8 @@ theorem IsColumnPartition.proj_mul_iso (h : IsColumnPartition M e₀ proj iso) (
 
 /-- Every column operator `iso n` is a partial isometry in `M`. -/
 theorem IsColumnPartition.isPartialIsometry_iso (h : IsColumnPartition M e₀ proj iso) (n : ℕ) :
-    IsPartialIsometry (iso n) := by
-  rw [TauCeti.isPartialIsometry_iff, h.iso_mul_star_self n, h.proj_mul_iso n]
+    IsStarPartialIsometry (iso n) := by
+  rw [isStarPartialIsometry_iff, h.iso_mul_star_self n, h.proj_mul_iso n]
 
 /-- Every projection `proj n` is Murray–von Neumann equivalent to the anchor `e₀`. -/
 theorem IsColumnPartition.murrayVonNeumannEquiv_proj (h : IsColumnPartition M e₀ proj iso)
@@ -208,29 +208,29 @@ theorem countable_orthog_projections_of_separableSpace [SeparableSpace H]
     (hproj : ∀ p ∈ S, IsStarProjection p ∧ p ≠ 0)
     (horth : S.Pairwise fun p q ↦ p * q = 0) :
     S.Countable := by
-  have hex : ∀ p : S, ∃ v : H, (p.1 : H →L[ℂ] H) v ≠ 0 := fun p ↦ by
+  have hex : ∀ p : S, ∃ v : H, (p.val : H →L[ℂ] H) v ≠ 0 := fun p ↦ by
     by_contra hzero
     push Not at hzero
-    exact (hproj p.1 p.2).2 (Subtype.ext (ContinuousLinearMap.ext hzero))
+    exact (hproj p.val p.property).2 (Subtype.ext (ContinuousLinearMap.ext hzero))
   choose v hv using hex
-  let u : S → H := fun p ↦ ((‖(p.1 : H →L[ℂ] H) (v p)‖⁻¹ : ℝ) : ℂ) • (p.1 : H →L[ℂ] H) (v p)
+  let u : S → H := fun p ↦ ((‖(p.val : H →L[ℂ] H) (v p)‖⁻¹ : ℝ) : ℂ) • (p.val : H →L[ℂ] H) (v p)
   have hu_norm : ∀ p : S, ‖u p‖ = 1 := fun p ↦ by
     dsimp only [u]
     rw [norm_smul, Complex.norm_real, Real.norm_eq_abs, abs_inv, abs_norm,
       inv_mul_cancel₀ (norm_ne_zero_iff.mpr (hv p))]
-  have hu_fix : ∀ p : S, (p.1 : H →L[ℂ] H) (u p) = u p := fun p ↦ by
+  have hu_fix : ∀ p : S, (p.val : H →L[ℂ] H) (u p) = u p := fun p ↦ by
     dsimp only [u]
     rw [map_smul, ← mul_apply_eq_comp,
-      (isStarProjection_coe (hproj p.1 p.2).1).isIdempotentElem.eq]
+      (isStarProjection_coe (hproj p.val p.property).1).isIdempotentElem.eq]
   have hu_dist : ∀ p q : S, p ≠ q → 1 ≤ dist (u p) (u q) := fun p q hpq ↦ by
     have hinner : ⟪u p, u q⟫_ℂ = 0 := by
-      have hp_sa := (isStarProjection_coe (hproj p.1 p.2).1).isSelfAdjoint.star_eq
-      have hpq0 : (p.1 : H →L[ℂ] H) * (q.1 : H →L[ℂ] H) = 0 :=
-        congrArg Subtype.val (horth p.2 q.2 (Subtype.coe_ne_coe.mpr hpq))
+      have hp_sa := (isStarProjection_coe (hproj p.val p.property).1).isSelfAdjoint.star_eq
+      have hpq0 : (p.val : H →L[ℂ] H) * (q.val : H →L[ℂ] H) = 0 :=
+        congrArg Subtype.val (horth p.property q.property (Subtype.coe_ne_coe.mpr hpq))
       calc ⟪u p, u q⟫_ℂ
-          = ⟪(p.1 : H →L[ℂ] H) (u p), (q.1 : H →L[ℂ] H) (u q)⟫_ℂ := by
+          = ⟪(p.val : H →L[ℂ] H) (u p), (q.val : H →L[ℂ] H) (u q)⟫_ℂ := by
               rw [hu_fix p, hu_fix q]
-        _ = ⟪u p, ((p.1 : H →L[ℂ] H) * (q.1 : H →L[ℂ] H)) (u q)⟫_ℂ := by
+        _ = ⟪u p, ((p.val : H →L[ℂ] H) * (q.val : H →L[ℂ] H)) (u q)⟫_ℂ := by
               rw [mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_right,
                 ← ContinuousLinearMap.star_eq_adjoint, hp_sa]
         _ = 0 := by rw [hpq0, zero_apply, inner_zero_right]
@@ -330,16 +330,17 @@ theorem exists_countable_orthog_equiv_family_of_isTypeIIInftyFactor [SeparableSp
     have : Finite S := not_infinite_iff_finite.mp hnotinf
     classical
     have : Fintype S := Fintype.ofFinite S
-    let Pfin : M := ∑ x : S, x.1
-    have hPfin : IsStarProjection Pfin := isStarProjection_finset_sum Finset.univ (fun x : S ↦ x.1)
-      (fun x _ ↦ (hS.1 x.1 x.2).1)
-      (fun x _ y _ hxy ↦ hS.2 x.2 y.2 (Subtype.coe_ne_coe.mpr hxy))
+    let Pfin : M := ∑ x : S, x.val
+    have hPfin : IsStarProjection Pfin :=
+        isStarProjection_finset_sum Finset.univ (fun x : S ↦ x.val)
+      (fun x _ ↦ (hS.1 x.val x.property).1)
+      (fun x _ y _ hxy ↦ hS.2 x.property y.property (Subtype.coe_ne_coe.mpr hxy))
     let R : M := 1 - Pfin
     have hR : IsStarProjection R := hPfin.one_sub
     have hR_orth : ∀ s ∈ S, s * R = 0 := fun s hs ↦ by
       have hsle : StarProjection.ProjLe s Pfin :=
-        projLe_finset_sum (p := fun x : S ↦ x.1) (fun x _ ↦ (hS.1 x.1 x.2).1)
-          (fun x _ y _ hxy ↦ hS.2 x.2 y.2 (Subtype.coe_ne_coe.mpr hxy))
+        projLe_finset_sum (p := fun x : S ↦ x.val) (fun x _ ↦ (hS.1 x.val x.property).1)
+          (fun x _ y _ hxy ↦ hS.2 x.property y.property (Subtype.coe_ne_coe.mpr hxy))
           (Finset.mem_univ (⟨s, hs⟩ : S))
       rw [mul_sub, mul_one, hsle.mul_eq, sub_self]
     have hR_sub : StarProjection.MurrayVonNeumannSubequiv R p₀ :=
@@ -347,8 +348,9 @@ theorem exists_countable_orthog_equiv_family_of_isTypeIIInftyFactor [SeparableSp
         (hnot_sub_of_orth hR hR_orth)
     have hDR_le : D R ≤ 1 := hDp₀ ▸ hD.mono_of_murrayVonNeumannSubequiv hp₀ hR hR_sub
     have hDPfin : D Pfin = (Fintype.card S : ℝ≥0∞) := by
-      rw [dimension_finset_sum hD Finset.univ (fun x : S ↦ x.1) (fun x _ ↦ (hS.1 x.1 x.2).1)
-        (fun x _ y _ hxy ↦ hS.2 x.2 y.2 (Subtype.coe_ne_coe.mpr hxy))]
+      rw [dimension_finset_sum hD Finset.univ (fun x : S ↦ x.val) (fun x _ ↦
+          (hS.1 x.val x.property).1)
+        (fun x _ y _ hxy ↦ hS.2 x.property y.property (Subtype.coe_ne_coe.mpr hxy))]
       simp [hS_dim]
     have hD_add : D (1 : M) = D Pfin + D R :=
       hD.apply_eq_add_sub (.one M) hPfin (StarProjection.projLe_one_right Pfin)
@@ -359,11 +361,12 @@ theorem exists_countable_orthog_equiv_family_of_isTypeIIInftyFactor [SeparableSp
     exact ENNReal.add_ne_top.mpr ⟨ENNReal.natCast_ne_top _, ENNReal.one_ne_top⟩
       (top_le_iff.mp htop_le)
   let e : ℕ ≃ S := Classical.choice nonempty_equiv_of_countable
-  let q : ℕ → M := fun n ↦ (e n).1
-  have hq : ∀ n, IsStarProjection (q n) := fun n ↦ (hS.1 (e n).1 (e n).2).1
+  let q : ℕ → M := fun n ↦ (e n).val
+  have hq : ∀ n, IsStarProjection (q n) := fun n ↦ (hS.1 (e n).val (e n).property).1
   have horth : ∀ i j, i ≠ j → q i * q j = 0 := fun i j hij ↦
-    hS.2 (e i).2 (e j).2 (Subtype.coe_ne_coe.mpr (e.injective.ne hij))
-  have heq : ∀ n, StarProjection.MurrayVonNeumannEquiv p₀ (q n) := fun n ↦ (hS.1 (e n).1 (e n).2).2
+    hS.2 (e i).property (e j).property (Subtype.coe_ne_coe.mpr (e.injective.ne hij))
+  have heq : ∀ n, StarProjection.MurrayVonNeumannEquiv p₀ (q n) :=
+      fun n ↦ (hS.1 (e n).val (e n).property).2
   let P : M := projSupFamily q
   have hP : IsStarProjection P := isStarProjection_projSupFamily q
   let R : M := 1 - P
@@ -540,7 +543,7 @@ theorem exists_isColumnPartition_top_lp_nat :
       change (⟪e n, x⟫_ℂ • e n) k = (lp.single 2 n (x n) : lp (fun _ : ℕ ↦ ℂ) 2) k
       have hcoef : ⟪e n, x⟫_ℂ = x n := by
         simp [e, lp.inner_single_left]
-      rw [hcoef, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+      rw [hcoef, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       by_cases hkn : k = n
       · subst hkn; simp [e]
       · simp [e, lp.single_apply, hkn]

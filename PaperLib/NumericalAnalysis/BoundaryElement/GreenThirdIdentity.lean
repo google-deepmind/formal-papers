@@ -57,6 +57,11 @@ monomial Cauchy and logarithmic layer potentials.
   `BoundaryElement.monomialCauchyContour_unitSegment_neg_one_zero`,
   `BoundaryElement.monomialCauchyContour_unitSegment_neg_one_one`,
   `BoundaryElement.monomialLogContour_unitSegment_neg_one_zero`.
+
+## References
+
+* Zewen Shen, Kirill Serkh, *Rapid evaluation of Newtonian potentials on planar domains*,
+  arXiv:2208.10443 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1158,7 +1163,7 @@ private lemma filledHull_sdiff_unitCircleCurve :
 private lemma jordanSign_unitCircleCurve :
     TauCeti.Contour.jordanSign (toComplex ∘ unitCircleCurve) 0 1 = 1 := by
   rw [toComplex_comp_unitCircleCurve_eq_circleMap_lineMap,
-    (TauCeti.absolutelyContinuousOnInterval_circleMap 0 1 0 (2 * Real.pi)).jordanSign_comp_lineMap,
+    TauCeti.Contour.jordanSign_comp_lineMap (circleMap 0 1) 0 (2 * Real.pi),
     TauCeti.Contour.jordanSign_circleMap 0 one_ne_zero]
 
 /-- **Interior witness (`x = 0`) for Planar Green's Third Identity on the unit disk**:

@@ -71,6 +71,9 @@ ordinal-sum decomposition of pseudo BL-algebras admitting a monolith atom (`m �
   Amsterdam, 2007, DOI `10.1016/s0049-237x(07)x8002-9`.
 - A. Dvurečenskij and S. Pulmannová, *New Trends in Quantum Structures*, Mathematics and Its
   Applications 516, Kluwer Academic Publishers, Dordrecht, 2000, DOI `10.1007/978-94-017-2422-7`.
+* Surdive Atamewoue Tsafack, Arnaud Fobasso Tchinda, Yuming Feng, Selestin Ndjeya, *A non
+  commutative generalization BL-rings*, arXiv:2104.08907 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -215,46 +218,46 @@ private lemma IsGood.impR_impL_eq_sup (hg : IsGood L) {x y : L}
 /-- Canonical `DistribLattice` structure on `annihilatorSetL L`. -/
 instance instDistribLatticeAnnihilatorL : DistribLattice (annihilatorSetL L) :=
   let _ : DistribLattice L := PseudoBLAlgebra.toDistribLattice (L := L)
-  { sup x y := ⟨x.1 ⊔ y.1, sup_mem_annihilatorSetL x.2 y.2⟩
-    inf x y := ⟨x.1 ⊓ y.1, inf_mem_annihilatorSetL x.2 y.2⟩
-    le_sup_left x y := le_sup_left (a := x.1) (b := y.1)
-    le_sup_right x y := le_sup_right (a := x.1) (b := y.1)
+  { sup x y := ⟨x.val ⊔ y.val, sup_mem_annihilatorSetL x.property y.property⟩
+    inf x y := ⟨x.val ⊓ y.val, inf_mem_annihilatorSetL x.property y.property⟩
+    le_sup_left x y := le_sup_left (a := x.val) (b := y.val)
+    le_sup_right x y := le_sup_right (a := x.val) (b := y.val)
     sup_le _ _ _ := sup_le
-    inf_le_left x y := inf_le_left (a := x.1) (b := y.1)
-    inf_le_right x y := inf_le_right (a := x.1) (b := y.1)
+    inf_le_left x y := inf_le_left (a := x.val) (b := y.val)
+    inf_le_right x y := inf_le_right (a := x.val) (b := y.val)
     le_inf _ _ _ := le_inf
     le_sup_inf x y z := by
-      change (x.1 ⊔ y.1) ⊓ (x.1 ⊔ z.1) ≤ x.1 ⊔ (y.1 ⊓ z.1)
+      change (x.val ⊔ y.val) ⊓ (x.val ⊔ z.val) ≤ x.val ⊔ (y.val ⊓ z.val)
       exact le_sup_inf }
 
 /-- Canonical `BoundedOrder` structure on `annihilatorSetL L`. -/
 instance instBoundedOrderAnnihilatorL : BoundedOrder (annihilatorSetL L) where
   top := ⟨1, one_mem_annihilatorSetL⟩
-  le_top x := le_one x.1
+  le_top x := le_one x.val
   bot := ⟨0, zero_mem_annihilatorSetL⟩
-  bot_le x := zero_le x.1
+  bot_le x := zero_le x.val
 
 /-- Canonical `DistribLattice` structure on `annihilatorSetR L`. -/
 instance instDistribLatticeAnnihilatorR : DistribLattice (annihilatorSetR L) :=
   let _ : DistribLattice L := PseudoBLAlgebra.toDistribLattice (L := L)
-  { sup x y := ⟨x.1 ⊔ y.1, sup_mem_annihilatorSetR x.2 y.2⟩
-    inf x y := ⟨x.1 ⊓ y.1, inf_mem_annihilatorSetR x.2 y.2⟩
-    le_sup_left x y := le_sup_left (a := x.1) (b := y.1)
-    le_sup_right x y := le_sup_right (a := x.1) (b := y.1)
+  { sup x y := ⟨x.val ⊔ y.val, sup_mem_annihilatorSetR x.property y.property⟩
+    inf x y := ⟨x.val ⊓ y.val, inf_mem_annihilatorSetR x.property y.property⟩
+    le_sup_left x y := le_sup_left (a := x.val) (b := y.val)
+    le_sup_right x y := le_sup_right (a := x.val) (b := y.val)
     sup_le _ _ _ := sup_le
-    inf_le_left x y := inf_le_left (a := x.1) (b := y.1)
-    inf_le_right x y := inf_le_right (a := x.1) (b := y.1)
+    inf_le_left x y := inf_le_left (a := x.val) (b := y.val)
+    inf_le_right x y := inf_le_right (a := x.val) (b := y.val)
     le_inf _ _ _ := le_inf
     le_sup_inf x y z := by
-      change (x.1 ⊔ y.1) ⊓ (x.1 ⊔ z.1) ≤ x.1 ⊔ (y.1 ⊓ z.1)
+      change (x.val ⊔ y.val) ⊓ (x.val ⊔ z.val) ≤ x.val ⊔ (y.val ⊓ z.val)
       exact le_sup_inf }
 
 /-- Canonical `BoundedOrder` structure on `annihilatorSetR L`. -/
 instance instBoundedOrderAnnihilatorR : BoundedOrder (annihilatorSetR L) where
   top := ⟨1, one_mem_annihilatorSetR⟩
-  le_top x := le_one x.1
+  le_top x := le_one x.val
   bot := ⟨0, zero_mem_annihilatorSetR⟩
-  bot_le x := zero_le x.1
+  bot_le x := zero_le x.val
 
 /-- On any good `PseudoBLAlgebra L`, the left annihilator set `annihilatorSetL L` forms a
 `PseudoMVAlgebra` (the pseudo MV-center of `L`) with `x + y = impR (negL x) y`, `pNegL = negR`,
@@ -264,31 +267,34 @@ def IsGood.pseudoMVAlgebraAnnihilatorL (hg : IsGood L) :
     PseudoMVAlgebra (annihilatorSetL L) :=
   let z0 : annihilatorSetL L := ⟨0, zero_mem_annihilatorSetL⟩
   let addOp (x y : annihilatorSetL L) : annihilatorSetL L :=
-    ⟨impR (negL x.1) y.1, hg.impR_mem_annihilatorSetL (negL x.1) y.2⟩
+    ⟨impR (negL x.val) y.val, hg.impR_mem_annihilatorSetL (negL x.val) y.property⟩
   let addMon : AddMonoid (annihilatorSetL L) :=
     { zero := z0
       add := addOp
       add_assoc x y z := Subtype.ext <| by
-        have hxy := hg.impR_mem_annihilatorSetL (negL x.1) y.2
+        have hxy := hg.impR_mem_annihilatorSetL (negL x.val) y.property
         calc
-          impR (negL (impR (negL x.1) y.1)) z.1 = impL (negR z.1) (impR (negL x.1) y.1) :=
-            hg.mvAdd_eq_impL hxy z.2
-          _ = impL (negR z.1) (impR (negL x.1) (impR (negL y.1) (0 : L))) := by
+          impR (negL (impR (negL x.val) y.val)) z.val =
+              impL (negR z.val) (impR (negL x.val) y.val) :=
+            hg.mvAdd_eq_impL hxy z.property
+          _ = impL (negR z.val) (impR (negL x.val) (impR (negL y.val) (0 : L))) := by
             rw [← negR_def,
-              mem_annihilatorSetR_iff_negR_negL.mp (hg.annihilatorSetL_eq_annihilatorSetR ▸ y.2)]
-          _ = impL (negR z.1) (impR (negL y.1 * negL x.1) (0 : L)) := by rw [impR_impR]
-          _ = impR (negL y.1 * negL x.1) (impL (negR z.1) (0 : L)) :=
-            impL_impR_comm (negR z.1) (negL y.1 * negL x.1) (0 : L)
-          _ = impR (negL x.1) (impR (negL y.1) z.1) := by
-            rw [← negL_def, mem_annihilatorSetL_iff_negL_negR.mp z.2, ← impR_impR]
+              mem_annihilatorSetR_iff_negR_negL.mp
+                  (hg.annihilatorSetL_eq_annihilatorSetR ▸ y.property)]
+          _ = impL (negR z.val) (impR (negL y.val * negL x.val) (0 : L)) := by rw [impR_impR]
+          _ = impR (negL y.val * negL x.val) (impL (negR z.val) (0 : L)) :=
+            impL_impR_comm (negR z.val) (negL y.val * negL x.val) (0 : L)
+          _ = impR (negL x.val) (impR (negL y.val) z.val) := by
+            rw [← negL_def, mem_annihilatorSetL_iff_negL_negR.mp z.property, ← impR_impR]
       zero_add x := Subtype.ext <| by
-        change impR (negL (0 : L)) x.1 = x.1
+        change impR (negL (0 : L)) x.val = x.val
         rw [negL_zero]
-        exact le_antisymm ((one_mul (impR 1 x.1)).symm.trans_le (mul_impR_le 1 x.1))
-          ((le_impR_iff 1 x.1 x.1).mpr (one_mul x.1).le)
+        exact le_antisymm ((one_mul (impR 1 x.val)).symm.trans_le (mul_impR_le 1 x.val))
+          ((le_impR_iff 1 x.val x.val).mpr (one_mul x.val).le)
       add_zero x := Subtype.ext <| by
-        change impR (negL x.1) (0 : L) = x.1
-        exact mem_annihilatorSetR_iff_negR_negL.mp (hg.annihilatorSetL_eq_annihilatorSetR ▸ x.2)
+        change impR (negL x.val) (0 : L) = x.val
+        exact mem_annihilatorSetR_iff_negR_negL.mp
+            (hg.annihilatorSetL_eq_annihilatorSetR ▸ x.property)
       nsmul := @nsmulRec _ ⟨z0⟩ ⟨addOp⟩
       nsmul_zero _ := rfl
       nsmul_succ _ _ := rfl }
@@ -296,78 +302,83 @@ def IsGood.pseudoMVAlgebraAnnihilatorL (hg : IsGood L) :
     __ := instDistribLatticeAnnihilatorL
     __ := instBoundedOrderAnnihilatorL
     one := ⟨1, one_mem_annihilatorSetL⟩
-    pNegL x := ⟨negR x.1, hg.negR_mem_annihilatorSetL x.1⟩
-    pNegR x := ⟨negL x.1, negL_mem_annihilatorSetL x.1⟩
+    pNegL x := ⟨negR x.val, hg.negR_mem_annihilatorSetL x.val⟩
+    pNegR x := ⟨negL x.val, negL_mem_annihilatorSetL x.val⟩
     add_one x := Subtype.ext <| by
-      change impR (negL x.1) 1 = 1
+      change impR (negL x.val) 1 = 1
       exact impR_eq_one_iff.mpr (le_one _)
     one_add x := Subtype.ext <| by
-      change impR (negL 1) x.1 = 1
+      change impR (negL 1) x.val = 1
       rw [negL_one]
       exact impR_eq_one_iff.mpr (zero_le _)
     pNegL_one := Subtype.ext negR_one
     pNegR_one := Subtype.ext negL_one
     pNegR_pNegL_add x y := Subtype.ext <| by
-      change negL (impR (negL (negR x.1)) (negR y.1)) =
-        negR (impR (negL (negL x.1)) (negL y.1))
-      rw [mem_annihilatorSetL_iff_negL_negR.mp x.2, ← negR_mul_eq_impR_negR y.1 x.1,
-        hg.mvAdd_eq_impL (negL_mem_annihilatorSetL x.1) (negL_mem_annihilatorSetL y.1),
-        mem_annihilatorSetR_iff_negR_negL.mp (hg.annihilatorSetL_eq_annihilatorSetR ▸ y.2),
-        ← negL_mul_eq_impL_negL y.1 x.1, hg (y.1 * x.1)]
+      change negL (impR (negL (negR x.val)) (negR y.val)) =
+        negR (impR (negL (negL x.val)) (negL y.val))
+      rw [mem_annihilatorSetL_iff_negL_negR.mp x.property, ← negR_mul_eq_impR_negR y.val x.val,
+        hg.mvAdd_eq_impL (negL_mem_annihilatorSetL x.val) (negL_mem_annihilatorSetL y.val),
+        mem_annihilatorSetR_iff_negR_negL.mp (hg.annihilatorSetL_eq_annihilatorSetR ▸ y.property),
+        ← negL_mul_eq_impL_negL y.val x.val, hg (y.val * x.val)]
     lukasiewicz_sup_comm x y := Subtype.ext <| by
       have hmul (a b : annihilatorSetL L) :
-          negL (impR (negL (negR b.1)) (negR a.1)) = negL (negR (a.1 * b.1)) := by
-        rw [mem_annihilatorSetL_iff_negL_negR.mp b.2, ← negR_mul_eq_impR_negR a.1 b.1]
+          negL (impR (negL (negR b.val)) (negR a.val)) = negL (negR (a.val * b.val)) := by
+        rw [mem_annihilatorSetL_iff_negL_negR.mp b.property, ← negR_mul_eq_impR_negR a.val b.val]
       have hsup (a b : annihilatorSetL L) :
-          impR (negL a.1) (negL (impR (negL (negR b.1)) (negR (negL a.1)))) = a.1 ⊔ b.1 := by
-        rw [hmul ⟨negL a.1, negL_mem_annihilatorSetL a.1⟩ b,
-          hg.mvAdd_eq_impL a.2 (negL_mem_annihilatorSetL _), negR_negL_negR,
+          impR (negL a.val) (negL (impR (negL (negR b.val)) (negR (negL a.val)))) =
+              a.val ⊔ b.val := by
+        rw [hmul ⟨negL a.val, negL_mem_annihilatorSetL a.val⟩ b,
+          hg.mvAdd_eq_impL a.property (negL_mem_annihilatorSetL _), negR_negL_negR,
           negR_mul_eq_impR_negR,
-          mem_annihilatorSetR_iff_negR_negL.mp (hg.annihilatorSetL_eq_annihilatorSetR ▸ a.2),
-          IsGood.impL_impR_eq_sup a.2 b.2]
-      change impR (negL x.1) (negL (impR (negL (negR y.1)) (negR (negL x.1)))) =
-        impR (negL y.1) (negL (impR (negL (negR x.1)) (negR (negL y.1))))
+          mem_annihilatorSetR_iff_negR_negL.mp (hg.annihilatorSetL_eq_annihilatorSetR ▸ a.property),
+          IsGood.impL_impR_eq_sup a.property b.property]
+      change impR (negL x.val) (negL (impR (negL (negR y.val)) (negR (negL x.val)))) =
+        impR (negL y.val) (negL (impR (negL (negR x.val)) (negR (negL y.val))))
       rw [hsup x y, hsup y x, sup_comm]
     lukasiewicz_sup_bridge x y := Subtype.ext <| by
       have hmul (a b : annihilatorSetL L) :
-          negL (impR (negL (negR b.1)) (negR a.1)) = negL (negR (a.1 * b.1)) := by
-        rw [mem_annihilatorSetL_iff_negL_negR.mp b.2, ← negR_mul_eq_impR_negR a.1 b.1]
+          negL (impR (negL (negR b.val)) (negR a.val)) = negL (negR (a.val * b.val)) := by
+        rw [mem_annihilatorSetL_iff_negL_negR.mp b.property, ← negR_mul_eq_impR_negR a.val b.val]
       have hlhs :
-          impR (negL x.1) (negL (impR (negL (negR y.1)) (negR (negL x.1)))) = x.1 ⊔ y.1 := by
-        rw [hmul ⟨negL x.1, negL_mem_annihilatorSetL x.1⟩ y,
-          hg.mvAdd_eq_impL x.2 (negL_mem_annihilatorSetL _), negR_negL_negR,
+          impR (negL x.val) (negL (impR (negL (negR y.val)) (negR (negL x.val)))) =
+              x.val ⊔ y.val := by
+        rw [hmul ⟨negL x.val, negL_mem_annihilatorSetL x.val⟩ y,
+          hg.mvAdd_eq_impL x.property (negL_mem_annihilatorSetL _), negR_negL_negR,
           negR_mul_eq_impR_negR,
-          mem_annihilatorSetR_iff_negR_negL.mp (hg.annihilatorSetL_eq_annihilatorSetR ▸ x.2),
-          IsGood.impL_impR_eq_sup x.2 y.2]
+          mem_annihilatorSetR_iff_negR_negL.mp (hg.annihilatorSetL_eq_annihilatorSetR ▸ x.property),
+          IsGood.impL_impR_eq_sup x.property y.property]
       have hrhs :
-          impR (negL (negL (impR (negL (negR (negR y.1))) (negR x.1)))) y.1 = y.1 ⊔ x.1 := by
-        rw [hmul x ⟨negR y.1, hg.negR_mem_annihilatorSetL y.1⟩, hg (x.1 * negR y.1),
-          negL_negR_negL, negL_mul_eq_impL_negL, mem_annihilatorSetL_iff_negL_negR.mp y.2,
-          hg.impR_impL_eq_sup y.2 x.2]
-      change impR (negL x.1) (negL (impR (negL (negR y.1)) (negR (negL x.1)))) =
-        impR (negL (negL (impR (negL (negR (negR y.1))) (negR x.1)))) y.1
+          impR (negL (negL (impR (negL (negR (negR y.val))) (negR x.val)))) y.val =
+              y.val ⊔ x.val := by
+        rw [hmul x ⟨negR y.val, hg.negR_mem_annihilatorSetL y.val⟩, hg (x.val * negR y.val),
+          negL_negR_negL, negL_mul_eq_impL_negL, mem_annihilatorSetL_iff_negL_negR.mp y.property,
+          hg.impR_impL_eq_sup y.property x.property]
+      change impR (negL x.val) (negL (impR (negL (negR y.val)) (negR (negL x.val)))) =
+        impR (negL (negL (impR (negL (negR (negR y.val))) (negR x.val)))) y.val
       rw [hlhs, hrhs, sup_comm]
     lukasiewicz_inf x y := Subtype.ext <| by
       have hlhs :
-          negL (impR (negL (negR (impR (negL (negR x.1)) y.1))) (negR x.1)) = x.1 ⊓ y.1 := by
-        rw [mem_annihilatorSetL_iff_negL_negR.mp x.2,
-          mem_annihilatorSetL_iff_negL_negR.mp (hg.impR_mem_annihilatorSetL x.1 y.2),
-          ← negR_mul_eq_impR_negR x.1 (impR x.1 y.1), ← inf_eq_mul_impR,
-          mem_annihilatorSetL_iff_negL_negR.mp (inf_mem_annihilatorSetL x.2 y.2)]
+          negL (impR (negL (negR (impR (negL (negR x.val)) y.val))) (negR x.val)) =
+              x.val ⊓ y.val := by
+        rw [mem_annihilatorSetL_iff_negL_negR.mp x.property,
+          mem_annihilatorSetL_iff_negL_negR.mp (hg.impR_mem_annihilatorSetL x.val y.property),
+          ← negR_mul_eq_impR_negR x.val (impR x.val y.val), ← inf_eq_mul_impR,
+          mem_annihilatorSetL_iff_negL_negR.mp (inf_mem_annihilatorSetL x.property y.property)]
       have hrhs :
-          negL (impR (negL (negR y.1)) (negR (impR (negL x.1) (negL y.1)))) = x.1 ⊓ y.1 := by
-        rw [mem_annihilatorSetL_iff_negL_negR.mp y.2,
-          hg.mvAdd_eq_impL x.2 (negL_mem_annihilatorSetL y.1),
-          mem_annihilatorSetR_iff_negR_negL.mp (hg.annihilatorSetL_eq_annihilatorSetR ▸ y.2),
-          ← negR_mul_eq_impR_negR (impL y.1 x.1) y.1, ← inf_eq_impL_mul, inf_comm,
-          mem_annihilatorSetL_iff_negL_negR.mp (inf_mem_annihilatorSetL x.2 y.2)]
+          negL (impR (negL (negR y.val)) (negR (impR (negL x.val) (negL y.val)))) =
+              x.val ⊓ y.val := by
+        rw [mem_annihilatorSetL_iff_negL_negR.mp y.property,
+          hg.mvAdd_eq_impL x.property (negL_mem_annihilatorSetL y.val),
+          mem_annihilatorSetR_iff_negR_negL.mp (hg.annihilatorSetL_eq_annihilatorSetR ▸ y.property),
+          ← negR_mul_eq_impR_negR (impL y.val x.val) y.val, ← inf_eq_impL_mul, inf_comm,
+          mem_annihilatorSetL_iff_negL_negR.mp (inf_mem_annihilatorSetL x.property y.property)]
       exact hlhs.trans hrhs.symm
-    pNegR_pNegL x := Subtype.ext (mem_annihilatorSetL_iff_negL_negR.mp x.2)
+    pNegR_pNegL x := Subtype.ext (mem_annihilatorSetL_iff_negL_negR.mp x.property)
     bot_eq_zero' := rfl
     top_eq_one' := rfl
     le_iff_pNegL_add_eq_one x y := by
-      change x.1 ≤ y.1 ↔ Subtype.mk (impR (negL (negR x.1)) y.1) _ = ⟨1, _⟩
-      rw [Subtype.mk.injEq, mem_annihilatorSetL_iff_negL_negR.mp x.2, le_iff_impR_eq_one] }
+      change x.val ≤ y.val ↔ Subtype.mk (impR (negL (negR x.val)) y.val) _ = ⟨1, _⟩
+      rw [Subtype.mk.injEq, mem_annihilatorSetL_iff_negL_negR.mp x.property, le_iff_impR_eq_one] }
 
 /-- On any good `PseudoBLAlgebra L`, the right annihilator set `annihilatorSetR L` carries the
 identical `PseudoMVAlgebra` structure with `x + y = impR (negL x) y`, `pNegL = negR`,
@@ -377,8 +388,8 @@ def IsGood.pseudoMVAlgebraAnnihilatorR (hg : IsGood L) :
     PseudoMVAlgebra (annihilatorSetR L) :=
   let mvL := hg.pseudoMVAlgebraAnnihilatorL
   let hEq : annihilatorSetL L = annihilatorSetR L := hg.annihilatorSetL_eq_annihilatorSetR
-  let toL (x : annihilatorSetR L) : annihilatorSetL L := ⟨x.1, hEq.symm ▸ x.2⟩
-  let toR (x : annihilatorSetL L) : annihilatorSetR L := ⟨x.1, hEq ▸ x.2⟩
+  let toL (x : annihilatorSetR L) : annihilatorSetL L := ⟨x.val, hEq.symm ▸ x.property⟩
+  let toR (x : annihilatorSetL L) : annihilatorSetR L := ⟨x.val, hEq ▸ x.property⟩
   let z0 : annihilatorSetR L := ⟨0, zero_mem_annihilatorSetR⟩
   let addOp (x y : annihilatorSetR L) : annihilatorSetR L := toR (mvL.add (toL x) (toL y))
   let addMon : AddMonoid (annihilatorSetR L) :=
@@ -419,7 +430,8 @@ def IsGood.pseudoMVAlgebraAnnihilatorR (hg : IsGood L) :
     top_eq_one' := rfl
     le_iff_pNegL_add_eq_one x y := by
       have h := mvL.le_iff_pNegL_add_eq_one (toL x) (toL y)
-      change x.1 ≤ y.1 ↔ toR (mvL.add (mvL.pNegL (toL x)) (toL y)) = ⟨1, one_mem_annihilatorSetR⟩
+      change x.val ≤ y.val ↔
+          toR (mvL.add (mvL.pNegL (toL x)) (toL y)) = ⟨1, one_mem_annihilatorSetR⟩
       rw [Subtype.ext_iff]
       exact h.trans Subtype.ext_iff }
 
@@ -442,27 +454,27 @@ def IsGood.pseudoBLAlgebraAnnihilatorR (hg : IsGood L) :
 lemma IsGood.pseudoBLAlgebraAnnihilatorL_mul (hg : IsGood L)
     (x y : annihilatorSetL L) :
     let _ : PseudoBLAlgebra (annihilatorSetL L) := hg.pseudoBLAlgebraAnnihilatorL
-    (x * y).1 = negL (negR (x.1 * y.1)) := by
+    (x * y).val = negL (negR (x.val * y.val)) := by
   let _ : PseudoMVAlgebra (annihilatorSetL L) := hg.pseudoMVAlgebraAnnihilatorL
-  change negL (impR (negL (negR y.1)) (negR x.1)) = negL (negR (x.1 * y.1))
-  rw [mem_annihilatorSetL_iff_negL_negR.mp y.2, ← negR_mul_eq_impR_negR x.1 y.1]
+  change negL (impR (negL (negR y.val)) (negR x.val)) = negL (negR (x.val * y.val))
+  rw [mem_annihilatorSetL_iff_negL_negR.mp y.property, ← negR_mul_eq_impR_negR x.val y.val]
 
 lemma IsGood.pseudoBLAlgebraAnnihilatorL_impL (hg : IsGood L)
     (x y : annihilatorSetL L) :
     let _ : PseudoBLAlgebra (annihilatorSetL L) := hg.pseudoBLAlgebraAnnihilatorL
-    (PseudoBLAlgebra.impL x y).1 = PseudoBLAlgebra.impL x.1 y.1 := by
+    (PseudoBLAlgebra.impL x y).val = PseudoBLAlgebra.impL x.val y.val := by
   let _ : PseudoMVAlgebra (annihilatorSetL L) := hg.pseudoMVAlgebraAnnihilatorL
-  change impR (negL y.1) (negL x.1) = impL x.1 y.1
-  rw [hg.mvAdd_eq_impL y.2 (negL_mem_annihilatorSetL x.1),
-    mem_annihilatorSetR_iff_negR_negL.mp (hg.annihilatorSetL_eq_annihilatorSetR ▸ x.2)]
+  change impR (negL y.val) (negL x.val) = impL x.val y.val
+  rw [hg.mvAdd_eq_impL y.property (negL_mem_annihilatorSetL x.val),
+    mem_annihilatorSetR_iff_negR_negL.mp (hg.annihilatorSetL_eq_annihilatorSetR ▸ x.property)]
 
 lemma IsGood.pseudoBLAlgebraAnnihilatorL_impR (hg : IsGood L)
     (x y : annihilatorSetL L) :
     let _ : PseudoBLAlgebra (annihilatorSetL L) := hg.pseudoBLAlgebraAnnihilatorL
-    (PseudoBLAlgebra.impR x y).1 = PseudoBLAlgebra.impR x.1 y.1 := by
+    (PseudoBLAlgebra.impR x y).val = PseudoBLAlgebra.impR x.val y.val := by
   let _ : PseudoMVAlgebra (annihilatorSetL L) := hg.pseudoMVAlgebraAnnihilatorL
-  change impR (negL (negR x.1)) y.1 = impR x.1 y.1
-  rw [mem_annihilatorSetL_iff_negL_negR.mp x.2]
+  change impR (negL (negR x.val)) y.val = impR x.val y.val
+  rw [mem_annihilatorSetL_iff_negL_negR.mp x.property]
 
 end GoodProperties
 
@@ -644,9 +656,9 @@ instance instPartialOrderQuotientDenseR {L : Type*} [PseudoBLAlgebra L] :
     Quotient (denseSetoidL L) ≃o annihilatorSetL L where
   toFun := Quotient.lift (fun x ↦ ⟨negL (negR x), negL_mem_annihilatorSetL _⟩)
     (fun _ _ h ↦ Subtype.ext (congrArg negL h))
-  invFun a := Quotient.mk (denseSetoidL L) a.1
+  invFun a := Quotient.mk (denseSetoidL L) a.val
   left_inv x := Quotient.inductionOn x fun a ↦ Quotient.sound (negR_negL_negR a)
-  right_inv a := Subtype.ext (mem_annihilatorSetL_iff_negL_negR.mp a.2)
+  right_inv a := Subtype.ext (mem_annihilatorSetL_iff_negL_negR.mp a.property)
   map_rel_iff' {q₁ q₂} := Quotient.inductionOn₂ q₁ q₂ fun x y ↦ by
     change negL (negR x) ≤ negL (negR y) ↔ negR y ≤ negR x
     exact ⟨fun h ↦ (negR_negL_negR y) ▸ (negR_negL_negR x) ▸ negR_anti h, negL_anti⟩
@@ -657,9 +669,9 @@ instance instPartialOrderQuotientDenseR {L : Type*} [PseudoBLAlgebra L] :
     Quotient (denseSetoidR L) ≃o annihilatorSetR L where
   toFun := Quotient.lift (fun x ↦ ⟨negR (negL x), negR_mem_annihilatorSetR _⟩)
     (fun _ _ h ↦ Subtype.ext (congrArg negR h))
-  invFun a := Quotient.mk (denseSetoidR L) a.1
+  invFun a := Quotient.mk (denseSetoidR L) a.val
   left_inv x := Quotient.inductionOn x fun a ↦ Quotient.sound (negL_negR_negL a)
-  right_inv a := Subtype.ext (mem_annihilatorSetR_iff_negR_negL.mp a.2)
+  right_inv a := Subtype.ext (mem_annihilatorSetR_iff_negR_negL.mp a.property)
   map_rel_iff' {q₁ q₂} := Quotient.inductionOn₂ q₁ q₂ fun x y ↦ by
     change negR (negL x) ≤ negR (negL y) ↔ negL y ≤ negL x
     exact ⟨fun h ↦ (negL_negR_negL y) ▸ (negL_negR_negL x) ▸ negL_anti h, negR_anti⟩
@@ -1255,7 +1267,7 @@ noncomputable def pseudoBLAlgebraHoopOrdinalSumL (hm : HasMonolith L m)
     ⟨⟨⟨1, one_mem_annihilatorSetL⟩, ⟨0, zero_mem_annihilatorSetL⟩, fun h ↦
       hm.1 (le_zero_iff.mp ((le_one m).trans_eq (congrArg Subtype.val h)))⟩⟩
   refine HoopOrdinalSum.pseudoBLAlgebraOfSupEqOne fun a b hab ↦ ?_
-  rcases hm.le_total_annihilatorSetL a.2 b.2 with h | h
+  rcases hm.le_total_annihilatorSetL a.property b.property with h | h
   · right
     have hle : a ≤ b := h
     have : a ⊔ b = b := sup_eq_right.mpr hle
@@ -1277,7 +1289,7 @@ noncomputable def pseudoBLAlgebraHoopOrdinalSumR (hm : HasMonolith L m)
     ⟨⟨⟨1, one_mem_annihilatorSetR⟩, ⟨0, zero_mem_annihilatorSetR⟩, fun h ↦
       hm.1 (le_zero_iff.mp ((le_one m).trans_eq (congrArg Subtype.val h)))⟩⟩
   refine HoopOrdinalSum.pseudoBLAlgebraOfSupEqOne fun a b hab ↦ ?_
-  rcases hm.le_total_annihilatorSetR a.2 b.2 with h | h
+  rcases hm.le_total_annihilatorSetR a.property b.property with h | h
   · right
     have hle : a ≤ b := h
     have : a ⊔ b = b := sup_eq_right.mpr hle
@@ -1307,7 +1319,7 @@ noncomputable def pseudoBLEquivHoopOrdinalSumL (hm : HasMonolith L m)
     intro x hx hx1 hd
     have hnr : negR x = 0 := mem_denseSetR_iff.mp ((hm.denseSetL_eq_denseSetR hsup) ▸ hd)
     exact hx1 ((mem_annihilatorSetL_iff_negL_negR.mp hx).symm.trans (by rw [hnr, negL_zero]))
-  have hval_ne1 : ∀ {a : annihilatorSetL L}, a ≠ 1 → a.1 ≠ 1 :=
+  have hval_ne1 : ∀ {a : annihilatorSetL L}, a ≠ 1 → a.val ≠ 1 :=
     fun h h1 ↦ h (Subtype.ext h1)
   have hmk_ne1 : ∀ {x : L} {hx : x ∈ annihilatorSetL L}, x ≠ 1 →
       (⟨x, hx⟩ : annihilatorSetL L) ≠ 1 := fun h h1 ↦ h (congrArg Subtype.val h1)
@@ -1319,8 +1331,8 @@ noncomputable def pseudoBLEquivHoopOrdinalSumL (hm : HasMonolith L m)
       have hx1 : x ≠ 1 := fun h1 ↦ hd (h1 ▸ one_mem_denseSetL)
       HoopOrdinalSum.lower ⟨x, hxA⟩ (hmk_ne1 hx1)
   let invF : HoopOrdinalSum (annihilatorSetL L) (denseSetL L) → L
-    | HoopOrdinalSum.lower a _ => a.1
-    | HoopOrdinalSum.upper d => d.1
+    | HoopOrdinalSum.lower a _ => a.val
+    | HoopOrdinalSum.upper d => d.val
   have hleft : Function.LeftInverse invF toF := fun x ↦ by
     dsimp only [toF]
     split_ifs <;> rfl
@@ -1328,9 +1340,9 @@ noncomputable def pseudoBLEquivHoopOrdinalSumL (hm : HasMonolith L m)
     cases q with
     | upper d =>
       dsimp only [toF, invF]
-      rw [dite_eq_left_of_eq_true (eq_true d.2)]
+      rw [dite_eq_left_of_eq_true (eq_true d.property)]
     | lower a ha =>
-      have hnd : a.1 ∉ denseSetL L := hdisj a.2 (hval_ne1 ha)
+      have hnd : a.val ∉ denseSetL L := hdisj a.property (hval_ne1 ha)
       dsimp only [toF, invF]
       rw [dite_eq_right_of_eq_false (eq_false hnd)]
   have hle_iff (q₁ q₂ : HoopOrdinalSum (annihilatorSetL L) (denseSetL L)) :
@@ -1340,28 +1352,28 @@ noncomputable def pseudoBLEquivHoopOrdinalSumL (hm : HasMonolith L m)
       | lower b hb => exact Iff.rfl
       | upper d =>
         exact ⟨fun _ ↦ (hm.annihilator_dense_absorption (hm.finite_annihilatorSetL hsup)
-          (hm.exists_negL_pow_eq_zero hsup) a.2 (hval_ne1 ha) d.2).1, fun _ ↦ trivial⟩
+          (hm.exists_negL_pow_eq_zero hsup) a.property (hval_ne1 ha) d.property).1, fun _ ↦ trivial⟩
     | upper d₁ => cases q₂ with
       | lower b hb =>
         refine ⟨fun h ↦ False.elim h, fun hle ↦ False.elim ?_⟩
-        exact hdisj b.2 (hval_ne1 hb) (mem_denseSetL_of_le d₁.2 hle)
+        exact hdisj b.property (hval_ne1 hb) (mem_denseSetL_of_le d₁.property hle)
       | upper d₂ => exact Iff.rfl
   have hinv_mul (q₁ q₂ : HoopOrdinalSum (annihilatorSetL L) (denseSetL L)) :
       invF (q₁ * q₂) = invF q₁ * invF q₂ := by
     cases q₁ with
     | lower a ha => cases q₂ with
       | lower b hb =>
-        change (a * b).1 = a.1 * b.1
+        change (a * b).val = a.val * b.val
         rw [(hm.isGood hsup).pseudoBLAlgebraAnnihilatorL_mul]
         exact mem_annihilatorSetL_iff_negL_negR.mp
-          (hm.mul_mem_annihilatorSetL hsup a.2 (hval_ne1 ha) b.2 (hval_ne1 hb))
+          (hm.mul_mem_annihilatorSetL hsup a.property (hval_ne1 ha) b.property (hval_ne1 hb))
       | upper d =>
         exact (hm.annihilator_dense_absorption (hm.finite_annihilatorSetL hsup)
-          (hm.exists_negL_pow_eq_zero hsup) a.2 (hval_ne1 ha) d.2).2.2.1.symm
+          (hm.exists_negL_pow_eq_zero hsup) a.property (hval_ne1 ha) d.property).2.2.1.symm
     | upper d => cases q₂ with
       | lower b hb =>
         exact (hm.annihilator_dense_absorption (hm.finite_annihilatorSetL hsup)
-          (hm.exists_negL_pow_eq_zero hsup) b.2 (hval_ne1 hb) d.2).2.1.symm
+          (hm.exists_negL_pow_eq_zero hsup) b.property (hval_ne1 hb) d.property).2.1.symm
       | upper d₂ => rfl
   have hto_le (x y : L) : toF x ≤ toF y ↔ x ≤ y := by
     rw [hle_iff, hleft x, hleft y]
@@ -1414,15 +1426,15 @@ noncomputable def pseudoBLEquivHoopOrdinalSumR (hm : HasMonolith L m)
   let hcast : HoopOrdinalSum (annihilatorSetL L) (denseSetL L) →
       HoopOrdinalSum (annihilatorSetR L) (denseSetR L)
     | HoopOrdinalSum.lower a ha =>
-        HoopOrdinalSum.lower ⟨a.1, hA ▸ a.2⟩ fun h ↦
+        HoopOrdinalSum.lower ⟨a.val, hA ▸ a.property⟩ fun h ↦
           ha (Subtype.ext (congrArg (Subtype.val : annihilatorSetR L → L) h))
-    | HoopOrdinalSum.upper d => HoopOrdinalSum.upper ⟨d.1, hD ▸ d.2⟩
+    | HoopOrdinalSum.upper d => HoopOrdinalSum.upper ⟨d.val, hD ▸ d.property⟩
   let huncast : HoopOrdinalSum (annihilatorSetR L) (denseSetR L) →
       HoopOrdinalSum (annihilatorSetL L) (denseSetL L)
     | HoopOrdinalSum.lower a ha =>
-        HoopOrdinalSum.lower ⟨a.1, hA.symm ▸ a.2⟩ fun h ↦
+        HoopOrdinalSum.lower ⟨a.val, hA.symm ▸ a.property⟩ fun h ↦
           ha (Subtype.ext (congrArg (Subtype.val : annihilatorSetL L → L) h))
-    | HoopOrdinalSum.upper d => HoopOrdinalSum.upper ⟨d.1, hD.symm ▸ d.2⟩
+    | HoopOrdinalSum.upper d => HoopOrdinalSum.upper ⟨d.val, hD.symm ▸ d.property⟩
   have hLR : ∀ q, huncast (hcast q) = q := fun q ↦ by cases q <;> rfl
   have hRL : ∀ q, hcast (huncast q) = q := fun q ↦ by cases q <;> rfl
   have hle_c (q₁ q₂ : HoopOrdinalSum (annihilatorSetL L) (denseSetL L)) :

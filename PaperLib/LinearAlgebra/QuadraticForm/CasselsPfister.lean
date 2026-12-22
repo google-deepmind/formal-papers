@@ -588,9 +588,10 @@ private theorem one_add_X_zero_sq_ne_zero (R : Type*) [CommRing R] [Nontrivial R
     (1 + X 0 ^ 2 : MvPolynomial (Fin 2) R) ≠ 0 := by
   intro h
   have hc := congrArg (MvPolynomial.coeffAddMonoidHom 0) h
-  have hs0 : Finsupp.single (0 : Fin 2) 2 ≠ 0 := Finsupp.single_ne_zero.mpr (by decide)
+  have hs0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single (0 : Fin 2) 2 :=
+    (Finsupp.single_ne_zero.mpr (by decide)).symm
   simp only [map_add, map_zero, coeffAddMonoidHom_apply, coeff_one, X_pow_eq_monomial,
-    coeff_monomial, ↓reduceIte, ite_eq_right_iff.mpr (fun h0 ↦ absurd h0 hs0), add_zero] at hc
+    coeff_monomial, ↓reduceIte, ite_eq_right hs0, add_zero] at hc
   exact one_ne_zero hc
 
 /-- Over any integral domain `R` (and in particular over any field `K`), Motzkin's polynomial
@@ -652,10 +653,10 @@ private theorem bideg_inj {a₁ b₁ a₂ b₂ : ℕ} :
 
 private theorem coeff_motzkinPoly_bideg {R : Type*} [CommRing R] (a b : ℕ) :
     (motzkinPoly R).coeff (bideg a b) =
-      (if 4 = a ∧ 2 = b then 1 else 0) +
-      (if 2 = a ∧ 4 = b then 1 else 0) -
-      (if 2 = a ∧ 2 = b then 3 else 0) +
-      (if 0 = a ∧ 0 = b then 1 else 0) := by
+      (if a = 4 ∧ b = 2 then 1 else 0) +
+      (if a = 2 ∧ b = 4 then 1 else 0) -
+      (if a = 2 ∧ b = 2 then 3 else 0) +
+      (if a = 0 ∧ b = 0 then 1 else 0) := by
   have hmon : ∀ c d : ℕ, (X 0 ^ c * X 1 ^ d : MvPolynomial (Fin 2) R) = monomial (bideg c d) 1 := by
     intro c d
     rw [X_pow_eq_monomial, X_pow_eq_monomial, monomial_mul_monomial, mul_one, bideg]
@@ -730,7 +731,7 @@ private theorem coeff_eq_zero_of_two_lt_coord {R ι : Type*} [CommRing R] [Linea
       have hx2_k : x.2 k ≤ A := Finset.le_max' S_k (x.2 k) (Finset.mem_image.mpr ⟨x.2, hx2_in, rfl⟩)
       have hksum : x.1 k + x.2 k = 2 * A := by
         have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f k) hx
-        dsimp at this
+        simp only [add_apply] at this
         omega
       have hx1_keq : x.1 k = A := by omega
       have hx2_keq : x.2 k = A := by omega
@@ -740,7 +741,7 @@ private theorem coeff_eq_zero_of_two_lt_coord {R ι : Type*} [CommRing R] [Linea
         (Finset.mem_image.mpr ⟨x.2, Finset.mem_filter.mpr ⟨hx2_in, hx2_keq⟩, rfl⟩)
       have hk'sum : x.1 k' + x.2 k' = 2 * B := by
         have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f k') hx
-        dsimp at this
+        simp only [add_apply] at this
         have hB : mB k' = B := hmBk'
         omega
       have hx1_eq : x.1 = mB := hext x.1 mB (hx1_keq.trans hmBk.symm) (by omega)
@@ -751,7 +752,7 @@ private theorem coeff_eq_zero_of_two_lt_coord {R ι : Type*} [CommRing R] [Linea
       exact False.elim (hnot hmem)
   have hsum0 : ∑ j, ((s j).coeff mB) ^ 2 = 0 := by
     have hP0 : P.coeff (mB + mB) = 0 := hP (mB + mB) (by
-      rw [Finsupp.add_apply]
+      rw [add_apply]
       omega)
     have hcsum : P.coeff (mB + mB) = ∑ j, ((s j) ^ 2).coeff (mB + mB) := by
       rw [← hs]
@@ -783,18 +784,18 @@ public theorem not_exists_sum_sq_eq_motzkinPoly {R ι : Type*} [CommRing R] [Lin
     refine coeff_eq_zero_of_two_lt_coord hs 0 (fun m hm ↦ ?_) i (bideg a b)
       (by rwa [bideg_apply_zero])
     rw [eq_bideg m, coeff_motzkinPoly_bideg]
-    have h4 : 4 ≠ m 0 := by omega
-    have h2 : 2 ≠ m 0 := by omega
-    have h0 : 0 ≠ m 0 := by omega
+    have h4 : m 0 ≠ 4 := by omega
+    have h2 : m 0 ≠ 2 := by omega
+    have h0 : m 0 ≠ 0 := by omega
     simp [h4, h2, h0]
   have hb_gt : ∀ i a b, 2 < b → (s i).coeff (bideg a b) = 0 := by
     intro i a b hb
     refine coeff_eq_zero_of_two_lt_coord hs 1 (fun m hm ↦ ?_) i (bideg a b)
       (by rwa [bideg_apply_one])
     rw [eq_bideg m, coeff_motzkinPoly_bideg]
-    have h4 : 4 ≠ m 1 := by omega
-    have h2 : 2 ≠ m 1 := by omega
-    have h0 : 0 ≠ m 1 := by omega
+    have h4 : m 1 ≠ 4 := by omega
+    have h2 : m 1 ≠ 2 := by omega
+    have h0 : m 1 ≠ 0 := by omega
     simp [h4, h2, h0]
   have hvan_zero : ∀ a b : ℕ, (motzkinPoly R).coeff (bideg (2 * a) (2 * b)) = 0 →
       (∀ i m₁ m₂, m₁ + m₂ = bideg (2 * a) (2 * b) → m₁ ≠ bideg a b →

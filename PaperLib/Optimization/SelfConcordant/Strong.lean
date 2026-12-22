@@ -61,6 +61,11 @@ Foundational theory of Rodomanov–Nesterov `Optimization.IsStronglySelfConcorda
 * `Optimization.nonDiagMat2D`, `Optimization.nonDiagQuad2D`, `Optimization.posDef_nonDiagMat2D`,
   `Optimization.isStronglySelfConcordant_nonDiagQuad2D`,
   `Optimization.strictConvexOn_nonDiagQuad2D`, `Optimization.nonDiagQuad2D_dampedNewton_witness`.
+
+## References
+
+* Nick Tsipinakis, Panos Parpas, *Convergence rates of Newton's method for strongly
+  self-concordant minimization*, arXiv:2507.23558 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

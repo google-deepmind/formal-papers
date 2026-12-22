@@ -72,12 +72,12 @@ variable {S : Type*}
 
 /-- The event that a trajectory first enters `B ∪ C` at exact time `n` and lands in `B`. -/
 def hitBeforeAtEvent (B C : Set S) (n : ℕ) : Set (ℕ → S) :=
-  {ω : ℕ → S | hittingAfter (fun k w ↦ w k) (B ∪ C) 0 ω = (n : WithTop ℕ) ∧ ω n ∈ B}
+  {ω : ℕ → S | Function.hittingAfter ω (B ∪ C) 0 = (n : WithTop ℕ) ∧ ω n ∈ B}
 
 /-- Definitional unfolding of `ProbabilityTheory.hitBeforeAtEvent`. -/
 theorem hitBeforeAtEvent_def (B C : Set S) (n : ℕ) :
     hitBeforeAtEvent B C n =
-      {ω : ℕ → S | hittingAfter (fun k w ↦ w k) (B ∪ C) 0 ω = (n : WithTop ℕ) ∧ ω n ∈ B} := by
+      {ω : ℕ → S | Function.hittingAfter ω (B ∪ C) 0 = (n : WithTop ℕ) ∧ ω n ∈ B} := by
   rfl
 
 /-- Explicit coordinate characterization of `hitBeforeAtEvent B C n`: the trajectory avoids
@@ -88,22 +88,22 @@ theorem mem_hitBeforeAtEvent_iff {B C : Set S} {n : ℕ} {ω : ℕ → S} :
   constructor
   · rintro ⟨hhit, hnB⟩
     refine ⟨fun k hk hkBC ↦ ?_, hnB⟩
-    have hle : hittingAfter (fun j w ↦ w j) (B ∪ C) 0 ω ≤ (k : WithTop ℕ) :=
-      hittingAfter_le_of_mem (Nat.zero_le k) hkBC
+    have hle : Function.hittingAfter ω (B ∪ C) 0 ≤ (k : WithTop ℕ) :=
+      Function.hittingAfter_le_of_mem (Nat.zero_le k) hkBC
     rw [hhit] at hle
     exact not_le_of_gt hk (WithTop.coe_le_coe.mp hle)
   · rintro ⟨havoid, hnB⟩
-    refine ⟨le_antisymm (hittingAfter_le_of_mem (Nat.zero_le n) (Or.inl hnB)) ?_, hnB⟩
+    refine ⟨le_antisymm (Function.hittingAfter_le_of_mem (Nat.zero_le n) (Or.inl hnB)) ?_, hnB⟩
     by_contra hlt
     push Not at hlt
-    cases h : hittingAfter (fun j w ↦ w j) (B ∪ C) 0 ω with
+    cases h : Function.hittingAfter ω (B ∪ C) 0 with
     | top => rw [h] at hlt; exact not_top_lt hlt
     | coe k =>
       rw [h] at hlt
       have hkn : k < n := WithTop.coe_lt_coe.mp hlt
       have hkBC : ω k ∈ B ∪ C := by
-        have hmem := hittingAfter_mem_set_of_ne_top (u := fun j (w : ℕ → S) ↦ w j)
-          (s := B ∪ C) (n := 0) (ω := ω) (by simp [h])
+        have hmem := Function.hittingAfter_mem_of_ne_top (f := ω)
+          (A := B ∪ C) (t₀ := 0) (by simp [h])
         rwa [h] at hmem
       exact havoid k hkn hkBC
 
@@ -118,14 +118,15 @@ theorem measurableSet_hitBeforeAtEvent [MeasurableSpace S] {B C : Set S} (hB : M
     (hC : MeasurableSet C) (n : ℕ) :
     MeasurableSet (hitBeforeAtEvent B C n) := by
   have heq : hitBeforeAtEvent B C n =
-      (⋂ k : Fin n, (fun ω : ℕ → S ↦ ω k.1) ⁻¹' (B ∪ C)ᶜ) ∩ (fun ω : ℕ → S ↦ ω n) ⁻¹' B := by
+      (⋂ k : Fin n, (fun ω : ℕ → S ↦ ω k.val) ⁻¹' (B ∪ C)ᶜ) ∩ (fun ω : ℕ → S ↦ ω n) ⁻¹' B := by
     ext ω
     simp only [mem_hitBeforeAtEvent_iff, Set.mem_inter_iff, Set.mem_iInter, Set.mem_preimage,
       Set.mem_compl_iff]
-    exact and_congr_left' ⟨fun h k ↦ h k.1 k.2, fun h k hk ↦ h ⟨k, hk⟩⟩
+    exact and_congr_left' ⟨fun h k ↦ h k.val k.isLt, fun h k hk ↦ h ⟨k, hk⟩⟩
   rw [heq]
   exact (MeasurableSet.iInter fun k : Fin n ↦
-    (measurable_pi_apply (a := k.1)) (hB.union hC).compl).inter ((measurable_pi_apply (a := n)) hB)
+    (measurable_pi_apply (a := k.val)) (hB.union hC).compl).inter ((measurable_pi_apply (a :=
+        n)) hB)
 
 /-- For distinct times `m ≠ n`, `hitBeforeAtEvent B C m` and `hitBeforeAtEvent B C n` are disjoint.
 -/
@@ -145,41 +146,41 @@ theorem iUnion_hitBeforeAtEvent_eq_hitBeforeEvent {B C : Set S} (hBC : Disjoint 
   simp only [Set.mem_iUnion, mem_hitBeforeAtEvent_iff, mem_hitBeforeEvent_iff]
   constructor
   · rintro ⟨n, havoid, hnB⟩
-    have hBn : hittingAfter (fun k w ↦ w k) B 0 ω ≤ (n : WithTop ℕ) :=
-      hittingAfter_le_of_mem (Nat.zero_le n) hnB
-    have hCn : (n : WithTop ℕ) < hittingAfter (fun k w ↦ w k) C 0 ω := by
+    have hBn : Function.hittingAfter ω B 0 ≤ (n : WithTop ℕ) :=
+      Function.hittingAfter_le_of_mem (Nat.zero_le n) hnB
+    have hCn : (n : WithTop ℕ) < Function.hittingAfter ω C 0 := by
       by_contra hle
       push Not at hle
-      cases h : hittingAfter (fun k w ↦ w k) C 0 ω with
+      cases h : Function.hittingAfter ω C 0 with
       | top => rw [h] at hle; exact not_le_of_gt (WithTop.coe_lt_top n) hle
       | coe k =>
         rw [h] at hle
         have hkn : k ≤ n := WithTop.coe_le_coe.mp hle
         have hkC : ω k ∈ C := by
-          have hmem := hittingAfter_mem_set_of_ne_top (u := fun j (w : ℕ → S) ↦ w j)
-            (s := C) (n := 0) (ω := ω) (by simp [h])
+          have hmem := Function.hittingAfter_mem_of_ne_top (f := ω)
+            (A := C) (t₀ := 0) (by simp [h])
           rwa [h] at hmem
         rcases eq_or_lt_of_le hkn with rfl | hlt
         · exact Set.disjoint_left.mp hBC hnB hkC
         · exact havoid k hlt (Or.inr hkC)
     exact lt_of_le_of_lt hBn hCn
   · intro hlt
-    have hne : hittingAfter (fun k w ↦ w k) B 0 ω ≠ ⊤ := ne_top_of_lt hlt
-    cases h : hittingAfter (fun k w ↦ w k) B 0 ω with
+    have hne : Function.hittingAfter ω B 0 ≠ ⊤ := ne_top_of_lt hlt
+    cases h : Function.hittingAfter ω B 0 with
     | top => exact absurd h hne
     | coe n =>
       refine ⟨n, fun k hkn hkBC ↦ ?_, ?_⟩
       · rcases hkBC with hkB | hkC
-        · have hle : hittingAfter (fun j w ↦ w j) B 0 ω ≤ (k : WithTop ℕ) :=
-            hittingAfter_le_of_mem (Nat.zero_le k) hkB
+        · have hle : Function.hittingAfter ω B 0 ≤ (k : WithTop ℕ) :=
+            Function.hittingAfter_le_of_mem (Nat.zero_le k) hkB
           rw [h] at hle
           exact not_le_of_gt hkn (WithTop.coe_le_coe.mp hle)
-        · have hle : hittingAfter (fun j w ↦ w j) C 0 ω ≤ (k : WithTop ℕ) :=
-            hittingAfter_le_of_mem (Nat.zero_le k) hkC
+        · have hle : Function.hittingAfter ω C 0 ≤ (k : WithTop ℕ) :=
+            Function.hittingAfter_le_of_mem (Nat.zero_le k) hkC
           rw [h] at hlt
           exact not_lt_of_ge (hle.trans (WithTop.coe_le_coe.mpr hkn.le)) hlt
-      · have hmem := hittingAfter_mem_set_of_ne_top (u := fun j (w : ℕ → S) ↦ w j)
-          (s := B) (n := 0) (ω := ω) (by simp [h])
+      · have hmem := Function.hittingAfter_mem_of_ne_top (f := ω)
+          (A := B) (t₀ := 0) (by simp [h])
         rwa [h] at hmem
 
 variable [MeasurableSpace S]
@@ -586,7 +587,7 @@ private lemma sInf_eq_and_zero_iff {A : ℕ} (f : ℕ → ℤ) (n : ℕ) :
     exact hmem.elim h0 hA
 
 private def ruinStepPartialSum (y n m : ℕ) (v : Fin n → ℤ) : ℤ :=
-  (y : ℤ) + ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < m), v i
+  (y : ℤ) + ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < m), v i
 
 private def ruinStepSet (A y n : ℕ) : Set (Fin n → ℤ) :=
   {v : Fin n → ℤ | (∀ m < n, ruinStepPartialSum y n m v ≠ 0 ∧
@@ -594,9 +595,9 @@ private def ruinStepSet (A y n : ℕ) : Set (Fin n → ℤ) :=
 
 private lemma sum_range_eq_sum_fin_filter (ξ : ℕ → ℤ) {n m : ℕ} (hm : m ≤ n) :
     ∑ k ∈ Finset.range m, ξ k =
-      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < m), ξ i.1 := by
+      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < m), ξ i.val := by
   symm
-  refine Finset.sum_bij (fun (i : Fin n) _ ↦ i.1) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun (i : Fin n) _ ↦ i.val) ?_ ?_ ?_ ?_
   · intro i hi
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
     exact Finset.mem_range.mpr hi
@@ -608,7 +609,7 @@ private lemma sum_range_eq_sum_fin_filter (ξ : ℕ → ℤ) {n m : ℕ} (hm : m
 
 private lemma sum_range_succ_eq_first_add (ξ : ℕ → ℤ) {n m : ℕ} (hm : m ≤ n) :
     ∑ k ∈ Finset.range (m + 1), ξ k =
-      ξ 0 + ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < m), ξ (i.1 + 1) := by
+      ξ 0 + ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < m), ξ (i.val + 1) := by
   rw [Finset.sum_range_succ', add_comm, sum_range_eq_sum_fin_filter (fun k ↦ ξ (k + 1)) hm]
 
 private lemma measureReal_split_pm_one {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
@@ -649,30 +650,31 @@ private lemma shift_tuple_indep_real {Ω : Type*} [MeasurableSpace Ω] (P : Meas
     [IsProbabilityMeasure P] {ξ : ℕ → Ω → ℤ} (hmeas : ∀ k, Measurable (ξ k))
     (hindep : iIndepFun ξ P) (hident : ∀ i j, IdentDistrib (ξ i) (ξ j) P P)
     (n : ℕ) (B : Set (Fin n → ℤ)) (c : ℤ) :
-    P.real ((fun ω (k : Fin n) ↦ ξ (k.1 + 1) ω) ⁻¹' B ∩ {ω | ξ 0 ω = c}) =
-      P.real ((fun ω (k : Fin n) ↦ ξ k.1 ω) ⁻¹' B) * P.real {ω | ξ 0 ω = c} := by
-  let Φ₀ : Ω → Fin n → ℤ := fun ω k ↦ ξ k.1 ω
-  let Φ₁ : Ω → Fin n → ℤ := fun ω k ↦ ξ (k.1 + 1) ω
-  have hΦ₀ : Measurable Φ₀ := measurable_pi_iff.mpr fun k ↦ hmeas k.1
-  have hΦ₁ : Measurable Φ₁ := measurable_pi_iff.mpr fun k ↦ hmeas (k.1 + 1)
-  have hg₀ : Function.Injective (fun k : Fin n ↦ k.1) := fun _ _ h ↦ Fin.ext h
-  have hg₁ : Function.Injective (fun k : Fin n ↦ k.1 + 1) := fun a b h ↦
+    P.real ((fun ω (k : Fin n) ↦ ξ (k.val + 1) ω) ⁻¹' B ∩ {ω | ξ 0 ω = c}) =
+      P.real ((fun ω (k : Fin n) ↦ ξ k.val ω) ⁻¹' B) * P.real {ω | ξ 0 ω = c} := by
+  let Φ₀ : Ω → Fin n → ℤ := fun ω k ↦ ξ k.val ω
+  let Φ₁ : Ω → Fin n → ℤ := fun ω k ↦ ξ (k.val + 1) ω
+  have hΦ₀ : Measurable Φ₀ := measurable_pi_iff.mpr fun k ↦ hmeas k.val
+  have hΦ₁ : Measurable Φ₁ := measurable_pi_iff.mpr fun k ↦ hmeas (k.val + 1)
+  have hg₀ : Function.Injective (fun k : Fin n ↦ k.val) := fun _ _ h ↦ Fin.ext h
+  have hg₁ : Function.Injective (fun k : Fin n ↦ k.val + 1) := fun a b h ↦
     Fin.ext (by dsimp at h; omega)
-  have hmap₀ := (iIndepFun_iff_map_fun_eq_pi_map fun k : Fin n ↦ (hmeas k.1).aemeasurable).mp
+  have hmap₀ := (iIndepFun_iff_map_fun_eq_pi_map fun k : Fin n ↦ (hmeas k.val).aemeasurable).mp
     (hindep.precomp hg₀)
-  have hmap₁ := (iIndepFun_iff_map_fun_eq_pi_map fun k : Fin n ↦ (hmeas (k.1 + 1)).aemeasurable).mp
+  have hmap₁ := (iIndepFun_iff_map_fun_eq_pi_map fun k : Fin n ↦ (hmeas (k.val +
+      1)).aemeasurable).mp
     (hindep.precomp hg₁)
   have hmap_eq : P.map Φ₁ = P.map Φ₀ := by
-    change Measure.map (fun ω (k : Fin n) ↦ ξ (k.1 + 1) ω) P =
-      Measure.map (fun ω (k : Fin n) ↦ ξ k.1 ω) P
+    change Measure.map (fun ω (k : Fin n) ↦ ξ (k.val + 1) ω) P =
+      Measure.map (fun ω (k : Fin n) ↦ ξ k.val ω) P
     rw [hmap₀, hmap₁]
     congr 1; ext k : 1
-    exact (hident (k.1 + 1) k.1).map_eq
+    exact (hident (k.val + 1) k.val).map_eq
   have hdisj : Disjoint (Finset.Icc 1 n) ({0} : Finset ℕ) := by
     rw [Finset.disjoint_singleton_right, Finset.mem_Icc]; omega
   have hind_ST := hindep.indepFun_finset (Finset.Icc 1 n) {0} hdisj hmeas
   let φ : (Finset.Icc 1 n → ℤ) → (Fin n → ℤ) :=
-    fun u k ↦ u ⟨k.1 + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
+    fun u k ↦ u ⟨k.val + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
   have hφ : Measurable φ := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
   have hψ : Measurable (fun v : ({0} : Finset ℕ) → ℤ ↦ v ⟨0, Finset.mem_singleton_self 0⟩) :=
     measurable_pi_apply _
@@ -714,11 +716,11 @@ theorem randomWalk_ruin_generating_function
       exact mul_le_of_le_one_left (pow_nonneg (abs_nonneg s) n)
         ((measureReal_mono (Set.subset_univ _)).trans_eq probReal_univ)
   have hpre : ∀ y n : ℕ, {ω : Ω | τ y ω = n ∧ S y n ω = 0} =
-      (fun ω (k : Fin n) ↦ ξ k.1 ω) ⁻¹' ruinStepSet A y n := fun y n ↦ by
+      (fun ω (k : Fin n) ↦ ξ k.val ω) ⁻¹' ruinStepSet A y n := fun y n ↦ by
     ext ω
     simp only [Set.mem_ofPred_eq, Set.mem_preimage, ruinStepSet]
     rw [sInf_eq_and_zero_iff (fun m ↦ S y m ω) n]
-    have hEq : ∀ m ≤ n, S y m ω = ruinStepPartialSum y n m (fun k ↦ ξ k.1 ω) := fun m hm ↦ by
+    have hEq : ∀ m ≤ n, S y m ω = ruinStepPartialSum y n m (fun k ↦ ξ k.val ω) := fun m hm ↦ by
       dsimp only [S, ruinStepPartialSum]; rw [sum_range_eq_sum_fin_filter (fun k ↦ ξ k ω) hm]
     exact and_congr (forall₂_congr fun m hm ↦ by rw [hEq m hm.le]) (by rw [hEq n le_rfl])
   have hG0 : G 0 s = 1 := by
@@ -758,14 +760,14 @@ theorem randomWalk_ruin_generating_function
       dsimp only [p_x]; rw [hempty, measureReal_empty]
     have hstep_inter : ∀ (y n : ℕ) (c : ℤ), (x : ℤ) + c = (y : ℤ) →
         {ω : Ω | τ x ω = n + 1 ∧ S x (n + 1) ω = 0} ∩ {ω | ξ 0 ω = c} =
-          (fun ω (k : Fin n) ↦ ξ (k.1 + 1) ω) ⁻¹' ruinStepSet A y n ∩ {ω | ξ 0 ω = c} :=
+          (fun ω (k : Fin n) ↦ ξ (k.val + 1) ω) ⁻¹' ruinStepSet A y n ∩ {ω | ξ 0 ω = c} :=
       fun y n c hy ↦ by
         ext ω
         simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_preimage, ruinStepSet]
         rw [sInf_eq_and_zero_iff (fun m ↦ S x m ω) (n + 1)]
         refine and_congr_left fun hc ↦ ?_
         have hS_succ : ∀ m ≤ n, S x (m + 1) ω =
-            ruinStepPartialSum y n m (fun k ↦ ξ (k.1 + 1) ω) := fun m hm ↦ by
+            ruinStepPartialSum y n m (fun k ↦ ξ (k.val + 1) ω) := fun m hm ↦ by
           dsimp only [S, ruinStepPartialSum]
           rw [sum_range_succ_eq_first_add (fun k ↦ ξ k ω) hm, hc, ← add_assoc, hy]
         constructor
@@ -779,7 +781,7 @@ theorem randomWalk_ruin_generating_function
     have hpx_succ : ∀ n : ℕ, p_x x (n + 1) = p * p_x (x + 1) n + q * p_x (x - 1) n := fun n ↦ by
       have hE_meas : MeasurableSet {ω : Ω | τ x ω = n + 1 ∧ S x (n + 1) ω = 0} := by
         rw [hpre x (n + 1)]
-        exact (measurable_pi_iff.mpr fun k : Fin (n + 1) ↦ hmeas k.1) MeasurableSet.of_discrete
+        exact (measurable_pi_iff.mpr fun k : Fin (n + 1) ↦ hmeas k.val) MeasurableSet.of_discrete
       dsimp only [p_x]
       rw [measureReal_split_pm_one P (hmeas 0) hpq (hξ_p 0) (hξ_q 0) hE_meas,
         hstep_inter (x + 1) n 1 (by push_cast; ring),

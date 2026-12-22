@@ -8,6 +8,7 @@ import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RingTheory.LaurentSeries.Derivative
 
 /-!
@@ -389,11 +390,11 @@ private lemma exists_col_submatrix_det_ne_zero {K : Type*} [Field K] {r N : ℕ}
   have hcard : Fintype.card s = r := by
     rw [← Module.finrank_eq_card_basis b, Module.finrank_fin_fun]
   let e : Fin r ≃ s := (Fintype.equivFinOfCardEq hcard).symm
-  choose p hp using fun j : Fin r ↦ hs_sub (e j).2
+  choose p hp using fun j : Fin r ↦ hs_sub (e j).property
   refine ⟨p, ?_⟩
   let B : Matrix (Fin r) (Fin r) K := M.submatrix id p
   have hli_cols : LinearIndependent K (fun j : Fin r ↦ fun k : Fin r ↦ B k j) := by
-    have heq : (fun j : Fin r ↦ fun k : Fin r ↦ B k j) = (fun x : s ↦ x.1) ∘ e := funext hp
+    have heq : (fun j : Fin r ↦ fun k : Fin r ↦ B k j) = (fun x : s ↦ x.val) ∘ e := funext hp
     rw [heq]; exact hli_s.comp e e.injective
   have hinj : Function.Injective (Matrix.mulVecLin B) := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
@@ -521,7 +522,7 @@ theorem ker_localDiffOpAction_le_span_of_isHomogFundamentalEuler (σ : OnePoint 
   by_contra hlt; push Not at hlt
   set d_span := Module.finrank ℂ W
   let bW := Module.finBasis ℂ W
-  let w : Fin d_span → HahnSeries.NilssonExpRing := fun l ↦ (bW l).1
+  let w : Fin d_span → HahnSeries.NilssonExpRing := fun l ↦ (bW l).val
   let c : Fin d_span → Fin N → ℂ := fun l j ↦ bW.repr ⟨R_vec j, Submodule.subset_span ⟨j, rfl⟩⟩ l
   have hR_comb (j : Fin N) : R_vec j = ∑ l : Fin d_span, c l j • w l := by
     have h1 := congrArg Subtype.val (bW.sum_repr ⟨R_vec j, Submodule.subset_span ⟨j, rfl⟩⟩)
@@ -572,8 +573,9 @@ theorem ker_localDiffOpAction_le_span_of_isHomogFundamentalEuler (σ : OnePoint 
       simp [h, map_prod, Matrix.map_apply]
   have hΦ_det_nzd : Φ.det ∈ nonZeroDivisors HahnSeries.NilssonExpRing := by
     rw [det_single_cols Q_A V_A]
-    exact single_mem_nonZeroDivisors_nilssonExp _
-      ((LaurentSeries.isHomogFundamentalEuler_iff _ _ _).mp hfund).1
+    exact TauCeti.AddMonoidAlgebra.single_mem_nonZeroDivisors_iff.mpr
+      (mem_nonZeroDivisors_of_ne_zero
+        ((LaurentSeries.isHomogFundamentalEuler_iff _ _ _).mp hfund).1)
   have hΦ_pow_nzd : Φ.det ^ (r' + 1) ∈ nonZeroDivisors HahnSeries.NilssonExpRing :=
     Submonoid.pow_mem (nonZeroDivisors HahnSeries.NilssonExpRing) hΦ_det_nzd (r' + 1)
   have hsub_ne : laurentAtExpAlgHom σ (V_row.submatrix id p).det ≠ 0 := fun h0 ↦
@@ -613,12 +615,13 @@ private lemma homog_mem_span_single_decomp {N : ℕ}
     have hrhs : (∑ j : Fin N, c j • AddMonoidAlgebra.single (Q_A j) (h_vec j)).coeff Q =
         ∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ Q_A j = Q), c j • h_vec j := by
       rw [AddMonoidAlgebra.coeff_sum]
-      change Finsupp.applyAddHom Q
+      change FunLike.evalAddMonoidHom _ Q
         (∑ j : Fin N, (c j • AddMonoidAlgebra.single (Q_A j) (h_vec j)).coeff) = _
       rw [map_sum]
-      simp only [Finsupp.applyAddHom_apply, AddMonoidAlgebra.coeff_smul, Finsupp.coe_smul,
+      simp only [FunLike.evalAddMonoidHom_apply, AddMonoidAlgebra.coeff_smul, FunLike.coe_smul,
         Pi.smul_apply, AddMonoidAlgebra.coeff_single, Finsupp.single_apply, smul_ite, smul_zero,
         Finset.sum_ite, Finset.sum_const_zero, add_zero]
+      exact Finset.sum_congr (Finset.filter_congr fun _ _ ↦ eq_comm) fun _ _ ↦ rfl
     rw [hlhs, hrhs] at h; exact h
   have hex : ∃ j₀ : Fin N, Q = Q_A j₀ := by
     by_contra hno; push Not at hno

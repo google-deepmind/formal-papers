@@ -25,6 +25,11 @@ widening and shortening inequalities for periodic sum of translates kernels.
   `SumOfTranslates.widening_add_le_of_le`, `SumOfTranslates.widening_add_lt_of_le`,
   `SumOfTranslates.widening_add_le`, `SumOfTranslates.widening_add_lt`,
   `SumOfTranslates.shortening_add_ge`, `SumOfTranslates.shortening_add_gt`.
+
+## References
+
+* Béla Nagy, Szilárd Gy. Révész, *On the weighted trigonometric Bojanov-Chebyshev extremal
+  problem*, arXiv:2309.06083 (2023) (source licensed under CC BY 4.0).
 -/
 
 open Filter Set

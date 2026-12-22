@@ -85,6 +85,9 @@ Ulam-nonmeasurable discrete spaces, together with Borel sharpness on `[0, 1]` an
 - K. P. S. Bhaskara Rao and M. Bhaskara Rao, *Theory of Charges: A Study of Finitely Additive
   Measures*, Pure and Applied Mathematics 109, Academic Press, 1983,
   `doi:10.1016/s0079-8169(09)x6004-6`.
+* Alexander Zhdanok, Anna Khuruma, *Decompositions of finitely additive Markov chains and
+  invariant measures in discrete space*, arXiv:2105.10418 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -339,12 +342,12 @@ private lemma measure_subset_eq_zero_of_not_isRealValuedMeasurable {α : Type u}
     have hν_single : ∀ y : S, ν {y} = 0 := fun y ↦ by
       rw [Measure.map_apply hg (MeasurableSet.of_discrete : MeasurableSet {y}),
         Measure.restrict_apply' (MeasurableSet.of_discrete : MeasurableSet S)]
-      have hsub : g ⁻¹' {y} ∩ S ⊆ {y.1} := by
+      have hsub : g ⁻¹' {y} ∩ S ⊆ {y.val} := by
         intro x ⟨hxg, hxS⟩
         have hgx : g x = ⟨x, hxS⟩ := dite_eq_left hxS
         have hxy : (⟨x, hxS⟩ : S) = y := hgx.symm.trans hxg
         exact Set.mem_singleton_iff.mpr (congrArg Subtype.val hxy)
-      exact measure_mono_null hsub (@measure_singleton _ ⊤ μ hnull y.1)
+      exact measure_mono_null hsub (@measure_singleton _ ⊤ μ hnull y.val)
     have hν0 : ν = 0 :=
       ((PaperLib.MeasureTheory.isUlamNonmeasurable_iff_not_isRealValuedMeasurable S).mpr hS)
         ν hν_fin hν_single
@@ -493,21 +496,21 @@ theorem not_isRealValuedMeasurable_of_not_isRegular {κ : Cardinal.{u}}
   obtain ⟨C, hC_cof, hC_card⟩ := Order.exists_cof_eq α
   have hC_lt : #C < κ := by rwa [hC_card, ← Ordinal.cof_type, Ordinal.type_toType]
   let φ : α → C := fun x ↦
-    WellFounded.min wellFounded_lt {c : C | x ≤ c.1}
+    WellFounded.min wellFounded_lt {c : C | x ≤ c.val}
       (let ⟨c, hcC, hxc⟩ := hC_cof x; ⟨⟨c, hcC⟩, hxc⟩)
-  have hφ_le : ∀ x : α, x ≤ (φ x).1 := fun x ↦
-    WellFounded.min_mem wellFounded_lt {c : C | x ≤ c.1} _
+  have hφ_le : ∀ x : α, x ≤ (φ x).val := fun x ↦
+    WellFounded.min_mem wellFounded_lt {c : C | x ≤ c.val} _
   have hIic_lt : ∀ a : α, #(Set.Iic a) < κ := fun a ↦ by
     rw [show Set.Iic a = insert a (Set.Iio a) by ext x; simp [le_iff_eq_or_lt, eq_comm]]
     exact mk_insert_le.trans_lt (add_lt_of_lt hω.le
       ((mk_Iio_lt a (by rw [mk_ord_toType, Ordinal.type_toType])).trans_eq (mk_ord_toType κ))
       (one_lt_aleph0.trans hω))
   have hfib_zero : ∀ c : C, μ (φ ⁻¹' {c}) = 0 := fun c ↦ by
-    have hsub : φ ⁻¹' {c} ⊆ Set.Iic c.1 := fun x hx ↦ by
+    have hsub : φ ⁻¹' {c} ⊆ Set.Iic c.val := fun x hx ↦ by
       have hxc : φ x = c := hx
       exact hxc ▸ hφ_le x
     have hcard_lt : #↥(φ ⁻¹' {c}) < κ :=
-      (_root_.Cardinal.mk_le_mk_of_subset hsub).trans_lt (hIic_lt c.1)
+      (_root_.Cardinal.mk_le_mk_of_subset hsub).trans_lt (hIic_lt c.val)
     exact measure_subset_eq_zero_of_not_isRealValuedMeasurable μ hnull (hlt _ hcard_lt)
   let : MeasurableSpace C := ⊤
   have hφm : Measurable φ := fun _ _ ↦ MeasurableSet.of_discrete
@@ -717,7 +720,7 @@ theorem eq_atomicPart_of_isUlamNonmeasurable (hX : IsUlamNonmeasurable X) (μ : 
 Dirac measures over its positive-mass singletons `μ.positiveSingletons`. -/
 theorem eq_sum_dirac_of_isUlamNonmeasurable (hX : IsUlamNonmeasurable X) (μ : Measure X)
     [IsFiniteMeasure μ] :
-    μ = Measure.sum fun x : μ.positiveSingletons ↦ μ {x.1} • Measure.dirac x.1 :=
+    μ = Measure.sum fun x : μ.positiveSingletons ↦ μ {x.val} • Measure.dirac x.val :=
   (eq_atomicPart_of_isUlamNonmeasurable hX μ).trans μ.atomicPart_eq_sum_dirac
 
 /-- On an Ulam-nonmeasurable discrete space, the `ℝ≥0∞`-valued measure `μ s` of any subset `s`
@@ -726,13 +729,13 @@ equals the `tsum` of its positive singleton masses `μ {x.1}` over `x ∈ μ.pos
 theorem tsum_singleton_eq_of_isUlamNonmeasurable (hX : IsUlamNonmeasurable X) (μ : Measure X)
     [IsFiniteMeasure μ] (s : Set X) :
     (∑' x : μ.positiveSingletons,
-      @ite ℝ≥0∞ (x.1 ∈ s) (Classical.propDecidable _) (μ {x.1}) 0) = μ s := by
+      @ite ℝ≥0∞ (x.val ∈ s) (Classical.propDecidable _) (μ {x.val}) 0) = μ s := by
   classical
   conv_rhs => rw [eq_sum_dirac_of_isUlamNonmeasurable hX μ]
   rw [Measure.sum_apply _ MeasurableSet.of_discrete]
   refine tsum_congr fun x ↦ ?_
-  rw [smul_apply, smul_eq_mul, Measure.dirac_apply' x.1 MeasurableSet.of_discrete]
-  by_cases hx : x.1 ∈ s <;> simp [hx]
+  rw [smul_apply, smul_eq_mul, Measure.dirac_apply' x.val MeasurableSet.of_discrete]
+  by_cases hx : x.val ∈ s <;> simp [hx]
 
 /-- On an Ulam-nonmeasurable discrete space, the real-valued measure `μ.real s` is the unconditional
 real sum `HasSum` of `μ.real {x.1}` over `x ∈ μ.positiveSingletons` with `x.1 ∈ s`. -/
@@ -740,22 +743,22 @@ theorem hasSum_measureReal_of_isUlamNonmeasurable (hX : IsUlamNonmeasurable X) (
     [IsFiniteMeasure μ] (s : Set X) :
     HasSum
       (fun x : μ.positiveSingletons ↦
-        @ite ℝ (x.1 ∈ s) (Classical.propDecidable _) (μ.real {x.1}) 0)
+        @ite ℝ (x.val ∈ s) (Classical.propDecidable _) (μ.real {x.val}) 0)
       (μ.real s) := by
   classical
   have htsum :
       (∑' x : μ.positiveSingletons,
-        @ite ℝ≥0∞ (x.1 ∈ s) (Classical.propDecidable _) (μ {x.1}) 0) = μ s :=
+        @ite ℝ≥0∞ (x.val ∈ s) (Classical.propDecidable _) (μ {x.val}) 0) = μ s :=
     tsum_singleton_eq_of_isUlamNonmeasurable hX μ s
   have hne :
       (∑' x : μ.positiveSingletons,
-        @ite ℝ≥0∞ (x.1 ∈ s) (Classical.propDecidable _) (μ {x.1}) 0) ≠ ⊤ := by
+        @ite ℝ≥0∞ (x.val ∈ s) (Classical.propDecidable _) (μ {x.val}) 0) ≠ ⊤ := by
     rw [htsum]
     exact measure_ne_top μ s
   have hsum := ENNReal.hasSum_toReal hne
   rw [← ENNReal.tsum_toReal_eq (ne_top_of_tsum_ne_top hne), htsum] at hsum
   refine hsum.congr_fun fun x ↦ ?_
-  by_cases hx : x.1 ∈ s <;> simp [hx, Measure.real]
+  by_cases hx : x.val ∈ s <;> simp [hx, Measure.real]
 
 /-- **Discrete atomic measure theorem**: on an Ulam-nonmeasurable discrete space, every nonzero
 finite measure `μ` is purely atomic on its nonempty countable support `D := μ.positiveSingletons`,
@@ -765,11 +768,11 @@ theorem exists_countable_atomic_support_of_isUlamNonmeasurable (hX : IsUlamNonme
     (μ : Measure X) [IsFiniteMeasure μ] (hμ : μ ≠ 0) :
     let D : Set X := μ.positiveSingletons
     D.Nonempty ∧ D.Countable ∧ (∀ x ∈ D, 0 < μ {x}) ∧
-      μ D = μ Set.univ ∧ μ Dᶜ = 0 ∧ (∑' x : D, μ {x.1}) = μ Set.univ ∧
-      HasSum (fun x : D ↦ μ.real {x.1}) (μ.real Set.univ) ∧
+      μ D = μ Set.univ ∧ μ Dᶜ = 0 ∧ (∑' x : D, μ {x.val}) = μ Set.univ ∧
+      HasSum (fun x : D ↦ μ.real {x.val}) (μ.real Set.univ) ∧
       ∀ s : Set X,
         HasSum
-          (fun x : D ↦ @ite ℝ (x.1 ∈ s) (Classical.propDecidable _) (μ.real {x.1}) 0)
+          (fun x : D ↦ @ite ℝ (x.val ∈ s) (Classical.propDecidable _) (μ.real {x.val}) 0)
           (μ.real s) := by
   intro D
   have hD_ne : D.Nonempty := by
@@ -790,9 +793,9 @@ theorem exists_countable_atomic_support_of_isUlamNonmeasurable (hX : IsUlamNonme
   have hDc0 : μ Dᶜ = 0 := by
     rw [eq_atomicPart_of_isUlamNonmeasurable hX μ]
     exact μ.atomicPart_apply_compl
-  have htsum_univ : (∑' x : D, μ {x.1}) = μ Set.univ := by
+  have htsum_univ : (∑' x : D, μ {x.val}) = μ Set.univ := by
     simpa using tsum_singleton_eq_of_isUlamNonmeasurable hX μ Set.univ
-  have hreal_univ : HasSum (fun x : D ↦ μ.real {x.1}) (μ.real Set.univ) := by
+  have hreal_univ : HasSum (fun x : D ↦ μ.real {x.val}) (μ.real Set.univ) := by
     simpa using hasSum_measureReal_of_isUlamNonmeasurable hX μ Set.univ
   exact ⟨hD_ne, hD_cnt, hD_pos, hD_univ, hDc0, htsum_univ, hreal_univ,
     hasSum_measureReal_of_isUlamNonmeasurable hX μ⟩
@@ -819,7 +822,7 @@ theorem borel_sharpness_Icc_zero_one :
       ν.atomicPart = 0 ∧ ν.diffusePart = ν := by
   intro ν
   have hm : MeasurableEmbedding (Subtype.val : Set.Icc (0 : ℝ) 1 → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Icc
+    MeasurableEmbedding.subtypeVal measurableSet_Icc
   have hprob : IsProbabilityMeasure ν :=
     ⟨by rw [hm.comap_apply, Subtype.coe_image_univ, Real.volume_Icc]; norm_num⟩
   have hne : ν ≠ 0 := IsProbabilityMeasure.ne_zero ν
@@ -962,8 +965,8 @@ theorem exists_countable_atomic_support_of_isUlamNonmeasurable (hX : IsUlamNonme
     let D : Set X := {x : X | 0 < μ {x}}
     D.Nonempty ∧ D.Countable ∧ (∀ x ∈ D, 0 < μ {x}) ∧
       μ D = μ Set.univ ∧ μ Dᶜ = 0 ∧
-      HasSum (fun x : D ↦ μ {x.1}) (μ Set.univ) ∧
-      ∀ s : Set X, HasSum (fun x : D ↦ s.indicator (fun y ↦ μ {y}) x.1) (μ s) := by
+      HasSum (fun x : D ↦ μ {x.val}) (μ Set.univ) ∧
+      ∀ s : Set X, HasSum (fun x : D ↦ s.indicator (fun y ↦ μ {y}) x.val) (μ s) := by
   let ν : Measure X := μ.toMeasure hμ0 hca
   have hν_ne : ν ≠ 0 := fun h0 ↦ hμ <| by
     rw [← ofMeasure_toMeasure μ hμ0 hca]
@@ -991,9 +994,9 @@ theorem exists_countable_atomic_support_of_isUlamNonmeasurable (hX : IsUlamNonme
     simp only [← _root_.MeasureTheory.Measure.real_def] at h
     simpa [ν, toMeasure_real_apply μ hμ0 hca MeasurableSet.of_discrete] using h
   · simpa [ν, hreal_eq, toMeasure_real_apply μ hμ0 hca MeasurableSet.univ] using hsum_univ
-  · have hs : HasSum (fun x : {x : X | 0 < μ {x}} ↦ s.indicator (fun y ↦ μ {y}) x.1) (ν.real s) :=
+  · have hs : HasSum (fun x : {x : X | 0 < μ {x}} ↦ s.indicator (fun y ↦ μ {y}) x.val) (ν.real s) :=
       (hsum_s s).congr_fun fun x ↦ by
-        by_cases hx : x.1 ∈ s <;> simp [hx, hreal_eq]
+        by_cases hx : x.val ∈ s <;> simp [hx, hreal_eq]
     simpa [ν, toMeasure_real_apply μ hμ0 hca MeasurableSet.of_discrete] using hs
 
 end DiscreteChargeAtomicity

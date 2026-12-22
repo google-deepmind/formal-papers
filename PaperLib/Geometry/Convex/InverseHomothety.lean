@@ -38,6 +38,12 @@ section conjecture for convex bodies in Euclidean space under standard Lean axio
 - E. Morales-Amaya, J. Jerónimo-Castro, and D. J. Verdusco-Hernández, *A characterization of
   centrally symmetric convex bodies in terms of visual cones*, Adv. Geom. 23 (2023), 93–98
   (Conjecture 1).
+
+## References
+
+* E. Morales-Amaya, J. Jerónimo-Castro, D. J. Verdusco-Hernández, *A characterization of
+  centrally symmetric convex bodies in terms of visual cones*, arXiv:2108.01732 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

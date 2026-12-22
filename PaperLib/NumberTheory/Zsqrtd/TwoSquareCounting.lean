@@ -2,8 +2,10 @@ module
 
 public import PaperLib.NumberTheory.Zsqrtd.GaussianCounting
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
+public import Mathlib.NumberTheory.LegendreSymbol.ZModChar
 
 import PaperLib.NumberTheory.Zsqrtd.GaussianValuation
+import Mathlib.Data.Finset.NatDivisors
 import Mathlib.Data.Nat.PadicValNat
 import Mathlib.NumberTheory.SumTwoSquares
 import Mathlib.NumberTheory.Zsqrtd.QuadraticReciprocity
@@ -16,11 +18,13 @@ Exact lattice-point counts on `GaussianInt.normShellFinset` (`r₂(n) = #{z ∈ 
 and parity applications to sums of two and three squares, proved under standard Lean axioms:
 
 1. **The modulo-$4$ quadratic character (`GaussianInt.chiFour`)**: non-principal Dirichlet
-   character modulo $4$ with full congruence, parity, and multiplicativity API.
+   character modulo $4$, factored onto Mathlib's canonical `ZMod.χ₄ : MulChar (ZMod 4) ℤ`
+   (`GaussianInt.chiFour_eq_χ₄`), with full congruence, parity, and multiplicativity API.
 2. **Twisted divisor sum (`GaussianInt.chiFourDivisorSum`)**: $D_{\chi_4}(n) = \sum_{d \mid n}
-   \chi_4(d)$, dyadic invariance $D_{\chi_4}(2n) = D_{\chi_4}(n)$, coprime multiplicativity,
-   prime-power evaluations, vanishing when a prime $q \equiv 3 \pmod 4$ appears to an odd
-   exponent, and product formula $\prod_{p \equiv 1 \pmod 4} (v_p(n) + 1)$.
+   \chi_4(d)$ via `ZMod.χ₄` (`GaussianInt.chiFourDivisorSum_eq_sum_χ₄`), dyadic invariance
+   $D_{\chi_4}(2n) = D_{\chi_4}(n)$, coprime multiplicativity, prime-power evaluations, vanishing
+   when a prime $q \equiv 3 \pmod 4$ appears to an odd exponent, and product formula
+   $\prod_{p \equiv 1 \pmod 4} (v_p(n) + 1)$.
 3. **Jacobi's two-square formula**: dyadic shell invariance
    `GaussianInt.card_normShellFinset_two_mul`, odd-shell count via `Associates GaussianInt`, the
    exact formula `GaussianInt.card_normShellFinset_eq_four_mul` ($r_2(n) = 4\,D_{\chi_4}(n)$ for
@@ -32,17 +36,19 @@ and parity applications to sums of two and three squares, proved under standard 
 
 ## Main declarations
 
-- `GaussianInt.chiFour`, `GaussianInt.chiFour_def`, `GaussianInt.chiFour_zero`,
-  `GaussianInt.chiFour_one`, `GaussianInt.chiFour_two`, `GaussianInt.chiFour_three`,
-  `GaussianInt.chiFour_even`, `GaussianInt.chiFour_mod_four`, `GaussianInt.chiFour_mul`.
+- `GaussianInt.chiFour`, `GaussianInt.chiFour_eq_χ₄`, `GaussianInt.chiFour_def`,
+  `GaussianInt.chiFour_zero`, `GaussianInt.chiFour_one`, `GaussianInt.chiFour_two`,
+  `GaussianInt.chiFour_three`, `GaussianInt.chiFour_even`, `GaussianInt.chiFour_mod_four`,
+  `GaussianInt.chiFour_mul`, `GaussianInt.chiFour_pow`.
 - `GaussianInt.chiFourDivisorSum`, `GaussianInt.chiFourDivisorSum_def`,
-  `GaussianInt.chiFourDivisorSum_zero`, `GaussianInt.chiFourDivisorSum_one`,
-  `GaussianInt.chiFourDivisorSum_two_mul`, `GaussianInt.chiFourDivisorSum_mul_of_coprime`,
-  `GaussianInt.chiFourDivisorSum_prime_pow_two`,
+  `GaussianInt.chiFourDivisorSum_eq_sum_χ₄`, `GaussianInt.chiFourDivisorSum_zero`,
+  `GaussianInt.chiFourDivisorSum_one`, `GaussianInt.chiFourDivisorSum_two_mul`,
+  `GaussianInt.chiFourDivisorSum_mul_of_coprime`, `GaussianInt.chiFourDivisorSum_prime_pow_two`,
   `GaussianInt.chiFourDivisorSum_prime_pow_mod_four_eq_one`,
   `GaussianInt.chiFourDivisorSum_prime_pow_mod_four_eq_three`,
   `GaussianInt.chiFourDivisorSum_eq_zero_of_odd_factorization`,
-  `GaussianInt.chiFourDivisorSum_eq_prod_of_even_factorization`.
+  `GaussianInt.chiFourDivisorSum_eq_prod_of_even_factorization`,
+  `GaussianInt.chiFourDivisorSum_nonneg`.
 - `GaussianInt.card_normShellFinset_two_mul`, `GaussianInt.card_normShellFinset_odd`,
   `GaussianInt.card_normShellFinset_eq_four_mul`, `GaussianInt.card_normShellFinset_one`,
   `GaussianInt.card_normShellFinset_two`, `GaussianInt.card_normShellFinset_five`,
@@ -50,9 +56,23 @@ and parity applications to sums of two and three squares, proved under standard 
   `GaussianInt.card_normShellFinset_twentyFive`.
 - `Nat.odd_sigma_zero_iff`, `Nat.half_sigma_zero_modEq_two_of_mod_four_eq_one`,
   `Nat.four_dvd_sum_sigma_zero_sub_sq_of_mod_four_eq_two`.
+
+## References
+
+- G. H. Hardy and E. M. Wright, *An Introduction to the Theory of Numbers*, 6th ed.,
+  Oxford University Press, 2008. DOI: `10.1093/oso/9780199219858.001.0001`.
+- K. Ireland and M. Rosen, *A Classical Introduction to Modern Number Theory*, 2nd ed.,
+  Springer GTM 84, 1990. DOI: `10.1007/978-1-4757-2103-4`.
+- D. A. Cox, *Primes of the Form $x^2 + ny^2$*, 2nd ed., Wiley, 2013.
+  DOI: `10.1002/9781118400722`.
+- H. Davenport, *Multiplicative Number Theory*, 2nd ed., Springer GTM 74, 1980.
+  DOI: `10.1007/978-1-4757-5927-3`.
+* Sittinon Jirattikansakul, Teeradej Kittipassorn, Kraiwich Kongsiri, Nitipon Moonwichit, Kirati
+  Sriamorn, *Congruences via Partitions with Exactly Two Part Sizes*, arXiv:2604.25394 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace GaussianInt
 
@@ -60,70 +80,76 @@ open Zsqrtd
 
 /-! ### The modulo-4 character `chiFour` -/
 
-/-- The non-principal Dirichlet character modulo $4$: $\chi_4(d) = 1$ for $d \equiv 1 \pmod 4$,
-$-1$ for $d \equiv 3 \pmod 4$, and $0$ for even $d$. -/
-def chiFour (d : ℕ) : ℤ :=
-  if d % 4 = 1 then 1 else if d % 4 = 3 then -1 else 0
+/-- The non-principal Dirichlet character modulo $4$, evaluated on $d \in \mathbb{N}$ via
+Mathlib's `ZMod.χ₄`: $\chi_4(d) = 1$ for $d \equiv 1 \pmod 4$, $-1$ for $d \equiv 3 \pmod 4$,
+and $0$ for even $d$. -/
+@[expose] def chiFour (d : ℕ) : ℤ :=
+  ZMod.χ₄ d
 
-/-- Definitional formula for `GaussianInt.chiFour`. -/
+/-- Identification of `GaussianInt.chiFour` with Mathlib's `ZMod.χ₄`. -/
+theorem chiFour_eq_χ₄ (d : ℕ) : chiFour d = ZMod.χ₄ d := rfl
+
+/-- Explicit residue formula for `GaussianInt.chiFour`. -/
 theorem chiFour_def (d : ℕ) :
-    chiFour d = if d % 4 = 1 then 1 else if d % 4 = 3 then -1 else 0 := rfl
+    chiFour d = if d % 4 = 1 then 1 else if d % 4 = 3 then -1 else 0 := by
+  rw [chiFour, ZMod.χ₄_nat_eq_if_mod_four]
+  split_ifs <;> first | rfl | omega
 
 /-- $\chi_4(0) = 0$. -/
-@[simp, grind =] theorem chiFour_zero : chiFour 0 = 0 := by decide
+@[simp, grind =] theorem chiFour_zero : chiFour 0 = 0 := by
+  rw [chiFour, ZMod.χ₄_nat_eq_if_mod_four]; rfl
 
 /-- $\chi_4(1) = 1$. -/
-@[simp, grind =] theorem chiFour_one : chiFour 1 = 1 := by decide
+@[simp, grind =] theorem chiFour_one : chiFour 1 = 1 := by
+  simp only [chiFour, Nat.cast_one, map_one]
 
 /-- $\chi_4(2) = 0$. -/
-@[simp, grind =] theorem chiFour_two : chiFour 2 = 0 := by decide
+@[simp, grind =] theorem chiFour_two : chiFour 2 = 0 := by
+  rw [chiFour, ZMod.χ₄_nat_eq_if_mod_four]; rfl
 
 /-- $\chi_4(3) = -1$. -/
-@[simp, grind =] theorem chiFour_three : chiFour 3 = -1 := by decide
+@[simp, grind =] theorem chiFour_three : chiFour 3 = -1 :=
+  ZMod.χ₄_nat_three_mod_four rfl
 
 /-- $\chi_4(d) = 0$ whenever $d$ is even. -/
 theorem chiFour_even {d : ℕ} (hd : Even d) : chiFour d = 0 := by
-  rcases hd with ⟨k, rfl⟩
-  simp only [chiFour_def]; omega
+  rw [chiFour, ZMod.χ₄_nat_eq_if_mod_four, Nat.even_iff.mp hd]; rfl
 
 /-- $\chi_4$ depends only on the residue modulo $4$. -/
-@[simp, grind =] theorem chiFour_mod_four (d : ℕ) : chiFour (d % 4) = chiFour d := by
-  simp only [chiFour_def, Nat.mod_mod]
+@[simp, grind =] theorem chiFour_mod_four (d : ℕ) : chiFour (d % 4) = chiFour d :=
+  (ZMod.χ₄_nat_mod_four d).symm
 
 /-- Complete multiplicativity of $\chi_4$: $\chi_4(a b) = \chi_4(a)\,\chi_4(b)$. -/
 @[simp, grind =] theorem chiFour_mul (a b : ℕ) :
     chiFour (a * b) = chiFour a * chiFour b := by
-  rw [← chiFour_mod_four (a * b), Nat.mul_mod, ← chiFour_mod_four a, ← chiFour_mod_four b]
-  have ha : a % 4 < 4 := Nat.mod_lt a (by decide)
-  have hb : b % 4 < 4 := Nat.mod_lt b (by decide)
-  generalize a % 4 = x at ha ⊢
-  generalize b % 4 = y at hb ⊢
-  interval_cases x <;> interval_cases y <;> decide
+  simp only [chiFour, Nat.cast_mul, map_mul]
 
 /-- Powers under $\chi_4$: $\chi_4(a^k) = \chi_4(a)^k$. -/
 @[simp, grind =] theorem chiFour_pow (a k : ℕ) : chiFour (a ^ k) = chiFour a ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [pow_succ, chiFour_mul, ih, pow_succ]
+  simp only [chiFour, Nat.cast_pow, map_pow]
 
 /-! ### The divisor sum `chiFourDivisorSum` -/
 
 /-- The twisted divisor sum $D_{\chi_4}(n) = \sum_{d \mid n} \chi_4(d)$ (with $D_{\chi_4}(0) = 0$).
 -/
-def chiFourDivisorSum (n : ℕ) : ℤ :=
-  ∑ d ∈ n.divisors, chiFour d
+@[expose] def chiFourDivisorSum (n : ℕ) : ℤ :=
+  ∑ d ∈ n.divisors, ZMod.χ₄ d
 
 /-- Definitional formula for `GaussianInt.chiFourDivisorSum`. -/
 theorem chiFourDivisorSum_def (n : ℕ) :
     chiFourDivisorSum n = ∑ d ∈ n.divisors, chiFour d := rfl
 
+/-- Formula expressing `GaussianInt.chiFourDivisorSum` directly via Mathlib's `ZMod.χ₄`. -/
+theorem chiFourDivisorSum_eq_sum_χ₄ (n : ℕ) :
+    chiFourDivisorSum n = ∑ d ∈ n.divisors, ZMod.χ₄ d := rfl
+
 /-- By convention, `chiFourDivisorSum 0 = 0`. -/
 @[simp, grind =] theorem chiFourDivisorSum_zero : chiFourDivisorSum 0 = 0 := by
-  simp [chiFourDivisorSum_def]
+  simp [chiFourDivisorSum]
 
 /-- `chiFourDivisorSum 1 = 1`. -/
 @[simp, grind =] theorem chiFourDivisorSum_one : chiFourDivisorSum 1 = 1 := by
-  simp [chiFourDivisorSum_def]
+  simp [chiFourDivisorSum]
 
 /-- Multiplying by $2$ leaves `chiFourDivisorSum` unchanged because even divisors contribute $0$.
 -/
@@ -131,35 +157,25 @@ theorem chiFourDivisorSum_def (n : ℕ) :
     chiFourDivisorSum (2 * n) = chiFourDivisorSum n := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  · rw [chiFourDivisorSum_def, chiFourDivisorSum_def]
+  · rw [chiFourDivisorSum, chiFourDivisorSum]
     refine (Finset.sum_subset (Nat.divisors_subset_of_dvd (by omega) (dvd_mul_left n 2))
       fun d hd hdn ↦ ?_).symm
     have hdvd2n : d ∣ 2 * n := (Nat.mem_divisors.mp hd).1
     have hndvd : ¬ (d ∣ n) := fun h ↦ hdn (Nat.mem_divisors.mpr ⟨h, hn⟩)
-    refine chiFour_even ((Nat.even_or_odd d).resolve_right fun hodd ↦ hndvd ?_)
-    exact (Nat.coprime_two_right.mpr hodd).dvd_of_dvd_mul_left hdvd2n
-
-private noncomputable def chiFourArith : ArithmeticFunction ℤ where
-  toFun := chiFour
-  map_zero' := chiFour_zero
-
-private lemma isMultiplicative_chiFourArith : chiFourArith.IsMultiplicative :=
-  ⟨chiFour_one, fun {_ _} _ ↦ chiFour_mul _ _⟩
-
-private lemma chiFourDivisorSum_eq_arith_mul_zeta (n : ℕ) :
-    chiFourDivisorSum n = (chiFourArith * (ArithmeticFunction.zeta : ArithmeticFunction ℤ)) n := by
-  rw [ArithmeticFunction.mul_apply, Nat.sum_divisorsAntidiagonal (fun x y ↦
-    chiFourArith x * (ArithmeticFunction.zeta : ArithmeticFunction ℤ) y), chiFourDivisorSum_def]
-  refine Finset.sum_congr rfl fun d hd ↦ ?_
-  have hdiv_pos : 0 < n / d := Nat.div_pos (Nat.divisor_le hd) (Nat.pos_of_mem_divisors hd)
-  simp [chiFourArith, hdiv_pos.ne']
+    have heven : Even d := (Nat.even_or_odd d).resolve_right fun hodd ↦
+      hndvd ((Nat.coprime_two_right.mpr hodd).dvd_of_dvd_mul_left hdvd2n)
+    rw [ZMod.χ₄_nat_eq_if_mod_four, Nat.even_iff.mp heven]; rfl
 
 /-- Multiplicativity of `chiFourDivisorSum` on coprime arguments. -/
 theorem chiFourDivisorSum_mul_of_coprime {m n : ℕ} (h : m.Coprime n) :
     chiFourDivisorSum (m * n) = chiFourDivisorSum m * chiFourDivisorSum n := by
-  simp only [chiFourDivisorSum_eq_arith_mul_zeta]
-  exact (isMultiplicative_chiFourArith.mul
-    ArithmeticFunction.isMultiplicative_zeta.natCast).map_mul_of_coprime h
+  rw [chiFourDivisorSum, chiFourDivisorSum, chiFourDivisorSum,
+    Nat.Coprime.divisors_mul h, Finset.sum_map]
+  trans ∑ p ∈ m.divisors ×ˢ n.divisors, ZMod.χ₄ (p.1 * p.2 : ℕ)
+  · exact Finset.sum_attach (m.divisors ×ˢ n.divisors) (fun p ↦ ZMod.χ₄ (p.1 * p.2 : ℕ))
+  · rw [Finset.sum_product, Finset.sum_mul_sum]
+    exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ by
+      simp only [Nat.cast_mul, map_mul]
 
 private lemma chiFourDivisorSum_eq_prod_primeFactors {n : ℕ} (hn : n ≠ 0) :
     chiFourDivisorSum n = ∏ p ∈ n.primeFactors, chiFourDivisorSum (p ^ n.factorization p) := by
@@ -178,17 +194,15 @@ private lemma chiFourDivisorSum_eq_prod_primeFactors {n : ℕ} (hn : n ≠ 0) :
 /-- For a prime $p \equiv 1 \pmod 4$, `chiFourDivisorSum (p ^ k) = k + 1`. -/
 theorem chiFourDivisorSum_prime_pow_mod_four_eq_one {p k : ℕ} (hp : p.Prime)
     (hp4 : p % 4 = 1) : chiFourDivisorSum (p ^ k) = (k : ℤ) + 1 := by
-  rw [chiFourDivisorSum_def, Nat.sum_divisors_prime_pow hp]
-  have hchi : chiFour p = 1 := by simp [chiFour_def, hp4]
-  simp [hchi]
+  rw [chiFourDivisorSum, Nat.sum_divisors_prime_pow hp]
+  simp [Nat.cast_pow, map_pow, ZMod.χ₄_nat_one_mod_four hp4]
 
 /-- For a prime $p \equiv 3 \pmod 4$, `chiFourDivisorSum (p ^ k)` equals $1$ when $k$ is even and
 $0$ when $k$ is odd. -/
 theorem chiFourDivisorSum_prime_pow_mod_four_eq_three {p k : ℕ} (hp : p.Prime)
     (hp4 : p % 4 = 3) : chiFourDivisorSum (p ^ k) = if Even k then 1 else 0 := by
-  rw [chiFourDivisorSum_def, Nat.sum_divisors_prime_pow hp]
-  have hchi : chiFour p = -1 := by simp [chiFour_def, hp4]
-  simp_rw [chiFour_pow, hchi]
+  rw [chiFourDivisorSum, Nat.sum_divisors_prime_pow hp]
+  simp_rw [Nat.cast_pow, map_pow, ZMod.χ₄_nat_three_mod_four hp4]
   induction k with
   | zero => simp
   | succ k ih =>
@@ -761,50 +775,50 @@ private lemma oddShell_bijection [DecidableEq (Associates GaussianInt)]
   have hS₃ : ∀ q ∈ S₃, q.Prime ∧ q % 4 = 3 := fun q hq ↦
     ⟨Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hq).1, (Finset.mem_filter.mp hq).2⟩
   let img := (normShellFinset n).image Associates.mk
-  let T := ∀ p : S₁, Fin (n.factorization p.1 + 1)
+  let T := ∀ p : S₁, Fin (n.factorization p.val + 1)
   have hT_card : Fintype.card T = ∏ p ∈ S₁, (n.factorization p + 1) := by
     rw [Fintype.card_pi]; simp only [Fintype.card_fin]
     exact Finset.prod_coe_sort S₁ (fun p ↦ n.factorization p + 1)
   rw [← hT_card]
-  let φ : img → T := fun ⟨b, hb⟩ p ↦ ⟨(oddSplitP₁ p.1).count b.factors, by
+  let φ : img → T := fun ⟨b, hb⟩ p ↦ ⟨(oddSplitP₁ p.val).count b.factors, by
     obtain ⟨z, hz, rfl⟩ := Finset.mem_image.mp hb
     have hznorm : z.norm = n := mem_normShellFinset.mp hz
-    have hp_pr := (hS₁ p.1 p.2).1
-    have hp1 := (hS₁ p.1 p.2).2
-    have hpow_dvd : oddSplitP₁ p.1 ^ (oddSplitP₁ p.1).count (Associates.mk z).factors ∣
+    have hp_pr := (hS₁ p.val p.property).1
+    have hp1 := (hS₁ p.val p.property).2
+    have hpow_dvd : oddSplitP₁ p.val ^ (oddSplitP₁ p.val).count (Associates.mk z).factors ∣
         Associates.mk z :=
       Associates.prime_pow_dvd_iff_le (by
         simpa [Associates.mk_eq_zero, ← norm_eq_zero, hznorm] using hn0)
         (splitPrime_prop hp_pr hp1).2.1 |>.mpr le_rfl
-    have hndvd : p.1 ^ (oddSplitP₁ p.1).count (Associates.mk z).factors ∣ n := by
+    have hndvd : p.val ^ (oddSplitP₁ p.val).count (Associates.mk z).factors ∣ n := by
       have hm := map_dvd assocNormHom hpow_dvd
       rw [map_pow, assocNormHom_oddSplitP₁ hp_pr hp1, assocNormHom_mk,
         Int.ofNat.inj ((Int.natAbs_of_nonneg z.norm_nonneg).trans hznorm)] at hm
       exact hm
     exact Nat.lt_succ_of_le ((hp_pr.pow_dvd_iff_le_factorization hn0).mp hndvd)⟩
   let ψ_elem : T → GaussianInt := fun f ↦
-    (∏ p ∈ S₁.attach, splitPrime p.1 ^ (f p).1 *
-      star (splitPrime p.1) ^ (n.factorization p.1 - (f p).1)) *
+    (∏ p ∈ S₁.attach, splitPrime p.val ^ (f p).val *
+      star (splitPrime p.val) ^ (n.factorization p.val - (f p).val)) *
     (∏ q ∈ S₃, (q : GaussianInt) ^ (n.factorization q / 2))
   let ψ : T → Associates GaussianInt := fun f ↦ Associates.mk (ψ_elem f)
   have hψ_eq (f : T) : ψ f =
-      (∏ p ∈ S₁.attach, oddSplitP₁ p.1 ^ (f p).1 *
-        oddSplitP₂ p.1 ^ (n.factorization p.1 - (f p).1)) *
+      (∏ p ∈ S₁.attach, oddSplitP₁ p.val ^ (f p).val *
+        oddSplitP₂ p.val ^ (n.factorization p.val - (f p).val)) *
       (∏ q ∈ S₃, oddSplitP₃ q ^ (n.factorization q / 2)) := by
     simp only [ψ, ψ_elem, oddSplitP₁, oddSplitP₂, oddSplitP₃, ← Associates.mk_mul_mk,
       mk_finset_prod, Associates.mk_pow]
   have hψ_mem (f : T) : ψ f ∈ img := by
     refine Finset.mem_image.mpr ⟨ψ_elem f, mem_normShellFinset.mpr ?_, rfl⟩
     have hnorm1 : (∏ p ∈ S₁.attach,
-        splitPrime p.1 ^ (f p).1 *
-          star (splitPrime p.1) ^ (n.factorization p.1 - (f p).1)).norm =
+        splitPrime p.val ^ (f p).val *
+          star (splitPrime p.val) ^ (n.factorization p.val - (f p).val)).norm =
         ∏ p ∈ S₁, (p : ℤ) ^ n.factorization p := by
       rw [norm_finset_prod,
         ← Finset.prod_attach (s := S₁) (fun p ↦ (p : ℤ) ^ n.factorization p)]
       refine Finset.prod_congr rfl fun p _ ↦ ?_
-      have hle : (f p).1 ≤ n.factorization p.1 := Nat.le_of_lt_succ (f p).2
+      have hle : (f p).val ≤ n.factorization p.val := Nat.le_of_lt_succ (f p).isLt
       rw [Zsqrtd.norm_mul, norm_pow_eq, norm_pow_eq, Zsqrtd.norm_conj,
-        (splitPrime_prop (hS₁ p.1 p.2).1 (hS₁ p.1 p.2).2).1,
+        (splitPrime_prop (hS₁ p.val p.property).1 (hS₁ p.val p.property).2).1,
         ← pow_add, Nat.add_sub_cancel' hle]
     have hnorm3 : (∏ q ∈ S₃, (q : GaussianInt) ^ (n.factorization q / 2)).norm =
         ∏ q ∈ S₃, (q : ℤ) ^ n.factorization q := by
@@ -818,8 +832,8 @@ private lemma oddShell_bijection [DecidableEq (Associates GaussianInt)]
   have hbij : Function.Bijective φ := by
     constructor
     · rintro ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩ heq
-      have hcnt : ∀ p : S₁, (oddSplitP₁ p.1).count b₁.factors =
-          (oddSplitP₁ p.1).count b₂.factors := fun p ↦ congrArg Fin.val (congrFun heq p)
+      have hcnt : ∀ p : S₁, (oddSplitP₁ p.val).count b₁.factors =
+          (oddSplitP₁ p.val).count b₂.factors := fun p ↦ congrArg Fin.val (congrFun heq p)
       congr 1; rw [oddShell_assoc_factorization hn hb₁, oddShell_assoc_factorization hn hb₂]
       congr 1; congr 1
       · exact Finset.prod_congr rfl fun p hp ↦ by rw [hcnt ⟨p, hp⟩]
@@ -827,18 +841,18 @@ private lemma oddShell_bijection [DecidableEq (Associates GaussianInt)]
     · intro f
       refine ⟨⟨ψ f, hψ_mem f⟩, ?_⟩
       ext p
-      let e₁ := fun q ↦ if h : q ∈ S₁ then (f ⟨q, h⟩).1 else 0
-      let e₂ := fun q ↦ if h : q ∈ S₁ then n.factorization q - (f ⟨q, h⟩).1 else 0
+      let e₁ := fun q ↦ if h : q ∈ S₁ then (f ⟨q, h⟩).val else 0
+      let e₂ := fun q ↦ if h : q ∈ S₁ then n.factorization q - (f ⟨q, h⟩).val else 0
       let e₃ := fun q ↦ n.factorization q / 2
       have hψf : ψ f = (∏ q ∈ S₁, oddSplitP₁ q ^ e₁ q) * (∏ q ∈ S₁, oddSplitP₂ q ^ e₂ q) *
           (∏ q ∈ S₃, oddSplitP₃ q ^ e₃ q) := by
         rw [hψ_eq f, ← Finset.prod_mul_distrib]
         congr 1
         rw [← Finset.prod_attach (s := S₁) (fun q ↦ oddSplitP₁ q ^ e₁ q * oddSplitP₂ q ^ e₂ q)]
-        exact Finset.prod_congr rfl fun q _ ↦ by simp [e₁, e₂, q.2]
-      have hcnt := (oddShell_count_prod hS₁ hS₃ e₁ e₂ e₃).2.1 p.1 p.2
-      change (oddSplitP₁ p.1).count (ψ f).factors = (f p).1
-      rw [hψf, hcnt]; simp [e₁, p.2]
+        exact Finset.prod_congr rfl fun q _ ↦ by simp [e₁, e₂, q.property]
+      have hcnt := (oddShell_count_prod hS₁ hS₃ e₁ e₂ e₃).2.1 p.val p.property
+      change (oddSplitP₁ p.val).count (ψ f).factors = (f p).val
+      rw [hψf, hcnt]; simp [e₁, p.property]
   rw [← Fintype.card_coe img]
   exact Fintype.card_of_bijective hbij
 
@@ -1144,14 +1158,13 @@ theorem half_sigma_zero_modEq_two_of_mod_four_eq_one {m : ℕ} (hm4 : m % 4 = 1)
   have hsigma_eq : σ 0 m = S₁.card + S₃.card := by
     rw [ArithmeticFunction.sigma_zero_apply, hS_union, Finset.card_union_of_disjoint hS_disj]
   have hchi_eq : GaussianInt.chiFourDivisorSum m = (S₁.card : ℤ) - (S₃.card : ℤ) := by
-    rw [GaussianInt.chiFourDivisorSum_def, hS_union, Finset.sum_union hS_disj]
-    have hs1 : ∑ d ∈ S₁, GaussianInt.chiFour d = ∑ _ ∈ S₁, (1 : ℤ) :=
-      Finset.sum_congr rfl fun d hd ↦ by
-        simp [GaussianInt.chiFour_def, (Finset.mem_filter.mp hd).2]
-    have hs3 : ∑ d ∈ S₃, GaussianInt.chiFour d = ∑ _ ∈ S₃, (-1 : ℤ) :=
-      Finset.sum_congr rfl fun d hd ↦ by
-        simp [GaussianInt.chiFour_def, (Finset.mem_filter.mp hd).2]
-    simp [hs1, hs3, sub_eq_add_neg]
+    rw [GaussianInt.chiFourDivisorSum_eq_sum_χ₄, hS_union, Finset.sum_union hS_disj]
+    have hs1 : ∑ d ∈ S₁, ZMod.χ₄ d = ∑ _ ∈ S₁, (1 : ℤ) :=
+      Finset.sum_congr rfl fun d hd ↦ ZMod.χ₄_nat_one_mod_four (Finset.mem_filter.mp hd).2
+    have hs3 : ∑ d ∈ S₃, ZMod.χ₄ d = ∑ _ ∈ S₃, (-1 : ℤ) :=
+      Finset.sum_congr rfl fun d hd ↦ ZMod.χ₄_nat_three_mod_four (Finset.mem_filter.mp hd).2
+    rw [hs1, hs3]
+    simp [sub_eq_add_neg]
   let P := (Finset.Icc 1 m ×ˢ Finset.Icc 1 m).filter
     fun p : ℕ × ℕ ↦ Odd p.1 ∧ Even p.2 ∧ p.1 ^ 2 + p.2 ^ 2 = m
   let A := (GaussianInt.normShellFinset m).filter fun z : GaussianInt ↦ Odd z.re.natAbs

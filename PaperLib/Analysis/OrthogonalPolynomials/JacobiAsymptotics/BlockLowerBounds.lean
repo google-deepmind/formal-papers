@@ -29,6 +29,12 @@ by parts.
 * `Polynomial.integral_liouvilleJacobi_sq_chebyshev_first`:
   exact evaluation of `∫ θ in 0..(π / 2), liouvilleJacobi (-1 / 2) (-1 / 2) 1 θ ^ 2 = π / 16`
   and `∫ θ in a..b, liouvilleJacobi (-1 / 2) (-1 / 2) 0 θ ^ 2 = b - a`.
+
+## References
+
+* Leonardo Cunha, Gauthier Gidel, Fabian Pedregosa, Damien Scieur, Courtney Paquette, *Only
+  Tails Matter: Average-Case Universality and Robustness in the Convex Regime*, arXiv:2206.09901
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -25,6 +25,11 @@ obtained from the bottom pipe dream of $w$ by a finite sequence of ladder moves.
 - Bergeron–Billey Theorem 3.7 & witnesses: `exists_ladderStep_of_not_isLeftJustified`,
   `mem_reducedPipeDreams_iff_reflTransGen_ladderMove`, `reducedPipeDreams_of_isDominant`,
   `reducedPipeDreams_perm4132`, `not_isReduced_doubleCross3`.
+
+## References
+
+* Dora Woodruff, *Single-SEM Schubert Polynomials*, arXiv:2503.03903 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -116,7 +121,7 @@ theorem lehmerCode_wirePerm_of_isLeftJustified {n : ℕ} {D : PipeDream n}
     induction k with
     | zero =>
       simp only [Nat.sub_zero, List.Ico.self_empty, List.flatMap_nil, wordProd_nil, one_mem,
-        Subgroup.coe_one, Equiv.Perm.coe_one, lehmerCode_one, Finsupp.coe_zero, Pi.zero_apply,
+        Subgroup.coe_one, Equiv.Perm.coe_one, lehmerCode_one, FunLike.coe_zero, Pi.zero_apply,
         true_and]
       exact ⟨fun _ _ ↦ rfl, fun i ↦ by
         split_ifs with hi; exacts [(D.rowWeight_eq_zero_of_le hi).symm, rfl]⟩

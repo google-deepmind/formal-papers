@@ -30,6 +30,12 @@ analytic combinatorics:
   `PowerSeries.borelTransform`, `PowerSeries.laplaceTransform`,
   `PowerSeries.borelLaplaceLinearEquiv`, `PowerSeries.hadamardMul`,
   `PowerSeries.OnOpenDisc.hadamardMul`, `PowerSeries.mul_radius_le_radius_hadamardMul`.
+
+## References
+
+* Bernhard Gittenberger, Zbigniew Gołębiewski, *On the number of lambda terms with prescribed
+  size of their De Bruijn representation*, arXiv:1509.06139 (2015) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -12,22 +12,24 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 
 import PaperLib.Analysis.UnboundedOperator.Friedrichs
 import Mathlib.Analysis.PSeries
+import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
+import TauCeti.Analysis.Normed.Lp.Diagonal.Positive
 
 /-!
 # Fractional Powers of Coercive Self-Adjoint Operators on Real Hilbert Spaces
 
 For a self-adjoint partial linear map `B : H →ₗ.[ℝ] H` on a real Hilbert space `H` satisfying a
-strictly positive lower bound `B.HasLowerBound m` (`m > 0`), `0` lies in `B.resolventSet` and the
-bounded positive inverse `B.posInv = -B.resolvent 0 : H →L[ℝ] H` is a self-adjoint, nonnegative,
-injective bounded operator with dense range `B.domain`, operator norm at most `m⁻¹`, and real
-spectrum contained in `[0, m⁻¹]`. Using the real continuous functional calculus (`CFC.rpow`) on
-`H →L[ℝ] H`, we construct and develop the full real-exponent scale of unbounded fractional powers
-`B.posRpow s : H →ₗ.[ℝ] H` (`s ∈ ℝ`), establishing self-adjointness, closedness, coercivity with
-lower bound `m ^ s` for `s ≥ 0`, domain monotonicity and quantitative norm bounds for `q ≤ p`,
-universal shift identities between `s` and `s - 1`, intertwining with bounded continuous functional
-calculus operators `cfc g B.posInv`, the half-power energy identity, the Kato operator-core
-property of `B.domain` inside `(B.posRpow (1 / 2)).domain`, relative form-to-operator domination,
-the Closed-Graph reverse estimate, and concrete infinite-dimensional witnesses on
+strictly positive lower bound `B.HasLowerBound m` (`m > 0`), `0` lies in `B.continuousResolventSet`
+and the bounded positive inverse `B.posInv = -B.resolvent 0 : H →L[ℝ] H` is a self-adjoint,
+nonnegative, injective bounded operator with dense range `B.domain`, operator norm at most `m⁻¹`,
+and real spectrum contained in `[0, m⁻¹]`. Using the real continuous functional calculus
+(`CFC.rpow`) on `H →L[ℝ] H`, we construct and develop the full real-exponent scale of unbounded
+fractional powers `B.posRpow s : H →ₗ.[ℝ] H` (`s ∈ ℝ`), establishing self-adjointness, closedness,
+coercivity with lower bound `m ^ s` for `s ≥ 0`, domain monotonicity and quantitative norm bounds
+for `q ≤ p`, universal shift identities between `s` and `s - 1`, intertwining with bounded
+continuous functional calculus operators `cfc g B.posInv`, the half-power energy identity, the Kato
+operator-core property of `B.domain` inside `(B.posRpow (1 / 2)).domain`, relative form-to-operator
+domination, the Closed-Graph reverse estimate, and concrete infinite-dimensional witnesses on
 `lp (fun _ : ℕ ↦ ℝ) 2`.
 
 ## Main declarations
@@ -76,6 +78,9 @@ the Closed-Graph reverse estimate, and concrete infinite-dimensional witnesses o
 * T. Kato, *Perturbation Theory for Linear Operators*, Springer (1995), Chapters V and VI.
 * M. Reed and B. Simon, *Methods of Modern Mathematical Physics I–II*, Academic Press (1975, 1980).
 * K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Springer (2012), Chapter 10.
+* Jemal Rogava, Mikheil Tsiklauri, Zurab Vashakidze, *On stability and convergence of a
+  three-layer semi-discrete scheme for an abstract analogue of the Ball integro-differential
+  equation*, arXiv:2201.12345 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,9 +99,9 @@ section PosInvDef
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 /-- The bounded inverse candidate `-B.resolvent 0 : H →L[ℝ] H` of a partial linear map `B` on a
-real inner product space. When `0 ∈ B.resolventSet` (in particular whenever `B` is self-adjoint on
-a complete space with a positive lower bound), `B.posInv` is the continuous two-sided inverse of
-`B : B.domain → H`. -/
+real inner product space. When `0 ∈ B.continuousResolventSet` (in particular whenever `B` is
+self-adjoint on a complete space with a positive lower bound), `B.posInv` is the continuous
+two-sided inverse of `B : B.domain → H`. -/
 def posInv (B : H →ₗ.[ℝ] H) : H →L[ℝ] H :=
   -B.resolvent 0
 
@@ -137,9 +142,9 @@ private lemma symm_ofInjective_apply {f : H →ₗ[ℝ] H} (hf : Function.Inject
 
 /-- **Sharpness of `0 < m` in `zero_mem_resolventSet_of_hasLowerBound`.** On any nontrivial real
 inner product space, the zero partial linear map `0 : H →ₗ.[ℝ] H` is nonnegative
-(`HasLowerBound 0`), yet `0` does not belong to its resolvent set. -/
+(`HasLowerBound 0`), yet `0` does not belong to its continuous resolvent set. -/
 theorem zero_notMem_resolventSet_zero [Nontrivial H] :
-    (0 : ℝ) ∉ (0 : H →ₗ.[ℝ] H).resolventSet := by
+    (0 : ℝ) ∉ (0 : H →ₗ.[ℝ] H).continuousResolventSet := by
   intro h0
   obtain ⟨x, hx⟩ := exists_ne (0 : H)
   have heig : (0 : H →ₗ.[ℝ] H) ⟨x, trivial⟩ = (0 : ℝ) • x := by simp
@@ -158,10 +163,10 @@ private lemma clm_selfAdjoint_inner {T : H →L[ℝ] H} (hT : IsSelfAdjoint T) (
   hT.isSymmetric x y
 
 /-- If `B : H →ₗ.[ℝ] H` is self-adjoint and bounded below by `m > 0`, then `0` belongs to the
-resolvent set of `B`. -/
+continuous resolvent set of `B`. -/
 theorem zero_mem_resolventSet_of_hasLowerBound {B : H →ₗ.[ℝ] H} (hB : IsSelfAdjoint B)
-    {m : ℝ} (hm_pos : 0 < m) (hm : B.HasLowerBound m) : (0 : ℝ) ∈ B.resolventSet :=
-  hB.mem_resolventSet_of_norm_le hm_pos (mul_norm_le_norm_zero_smul_sub hm)
+    {m : ℝ} (hm_pos : 0 < m) (hm : B.HasLowerBound m) : (0 : ℝ) ∈ B.continuousResolventSet :=
+  hB.mem_continuousResolventSet_of_norm_le hm_pos (mul_norm_le_norm_zero_smul_sub hm)
 
 /-- For a coercive self-adjoint `B`, `B.posInv` maps every vector of `H` into `B.domain`. -/
 theorem posInv_mem_domain {B : H →ₗ.[ℝ] H} (hB : IsSelfAdjoint B) {m : ℝ} (hm_pos : 0 < m)
@@ -227,14 +232,11 @@ theorem spectrum_posInv_subset {B : H →ₗ.[ℝ] H} (hB : IsSelfAdjoint B) {m 
     (hm : B.HasLowerBound m) : _root_.spectrum ℝ B.posInv ⊆ Set.Icc 0 m⁻¹ := by
   intro r hr
   have hr_nn : 0 ≤ r := spectrum_nonneg_of_nonneg (B.posInv_nonneg hB hm_pos hm) hr
-  have hr_norm : ‖r‖ ≤ ‖B.posInv‖ * ‖(1 : H →L[ℝ] H)‖ := _root_.spectrum.norm_le_norm_mul_of_mem hr
-  have h1 : ‖(1 : H →L[ℝ] H)‖ ≤ 1 := ContinuousLinearMap.norm_id_le
+  have hr_norm : ‖r‖ ≤ ‖B.posInv‖ := _root_.spectrum.norm_le_norm_of_mem hr
   have hr_le : r ≤ m⁻¹ := by
     calc r ≤ |r| := le_abs_self r
       _ = ‖r‖ := Real.norm_eq_abs r |>.symm
-      _ ≤ ‖B.posInv‖ * ‖(1 : H →L[ℝ] H)‖ := hr_norm
-      _ ≤ ‖B.posInv‖ * 1 := mul_le_mul_of_nonneg_left h1 (norm_nonneg _)
-      _ = ‖B.posInv‖ := mul_one _
+      _ ≤ ‖B.posInv‖ := hr_norm
       _ ≤ m⁻¹ := B.norm_posInv_le hB hm_pos hm
   exact ⟨hr_nn, hr_le⟩
 
@@ -390,7 +392,7 @@ theorem posRpow_zero_domain (B : H →ₗ.[ℝ] H) : (B.posRpow 0).domain = ⊤ 
 
 theorem posRpow_zero_apply (B : H →ₗ.[ℝ] H) (x : (B.posRpow 0).domain) :
     B.posRpow 0 x = (x : H) := by
-  rw [pmap_congr_fun (B.posRpow_zero) x.2 trivial]
+  rw [pmap_congr_fun (B.posRpow_zero) x.property trivial]
   rfl
 
 /-- Evaluation of `B.posRpow s` as `(B.posInv ^ (-s)).toPMap ⊤` when `s < 0`. -/
@@ -402,7 +404,7 @@ theorem posRpow_of_neg (B : H →ₗ.[ℝ] H) {s : ℝ} (hs : s < 0) :
 /-- Pointwise evaluation of `B.posRpow s` for `s < 0`. -/
 theorem posRpow_of_neg_apply (B : H →ₗ.[ℝ] H) {s : ℝ} (hs : s < 0) (x : (B.posRpow s).domain) :
     B.posRpow s x = (B.posInv ^ (-s)) (x : H) :=
-  pmap_congr_fun (B.posRpow_of_neg hs) x.2 trivial
+  pmap_congr_fun (B.posRpow_of_neg hs) x.property trivial
 
 /-- For every `s ≤ 0`, the domain of `B.posRpow s` is the entire space `⊤`. -/
 theorem posRpow_domain_of_nonpos (B : H →ₗ.[ℝ] H) {s : ℝ} (hs : s ≤ 0) :
@@ -476,7 +478,7 @@ theorem posRpow_posInv_rpow_apply {B : H →ₗ.[ℝ] H} (hB : IsSelfAdjoint B) 
 theorem posInv_rpow_posRpow_apply {B : H →ₗ.[ℝ] H} (hB : IsSelfAdjoint B) {m : ℝ}
     (hm_pos : 0 < m) (hm : B.HasLowerBound m) {s : ℝ} (hs : 0 < s) (u : (B.posRpow s).domain) :
     (B.posInv ^ s) (B.posRpow s u) = (u : H) := by
-  obtain ⟨y, hy⟩ := (B.mem_posRpow_domain_iff_of_pos hB hm_pos hm hs (u : H)).mp u.2
+  obtain ⟨y, hy⟩ := (B.mem_posRpow_domain_iff_of_pos hB hm_pos hm hs (u : H)).mp u.property
   have hu : u = ⟨(B.posInv ^ s) y, B.posInv_rpow_mem_posRpow_domain s y⟩ := Subtype.ext hy.symm
   rw [hu, B.posRpow_posInv_rpow_apply hB hm_pos hm hs y]
 
@@ -540,8 +542,8 @@ theorem isClosed_posRpow (B : H →ₗ.[ℝ] H) (s : ℝ) : (B.posRpow s).IsClos
         constructor
         · rintro ⟨u, rfl, rfl⟩
           have hmem : (u : H) ∈ LinearMap.range (B.posInv ^ s).toLinearMap :=
-            pmap_mem_of_eq heq u.2
-          rw [pmap_congr_fun heq u.2 hmem]
+            pmap_mem_of_eq heq u.property
+          rw [pmap_congr_fun heq u.property hmem]
           exact (ofInjective_symm_spec hinj ⟨(u : H), hmem⟩).symm
         · intro hxy
           have hmem' : x ∈ (B.posRpow s).domain := hxy ▸ B.posInv_rpow_mem_posRpow_domain s y
@@ -568,11 +570,12 @@ theorem isNonnegative_posRpow (B : H →ₗ.[ℝ] H) (s : ℝ) : (B.posRpow s).I
     exact sq_nonneg _
   · by_cases hinj : Function.Injective (B.posInv ^ s)
     · have heq := B.posRpow_of_pos_of_injective hs hinj
-      have hmem : (u : H) ∈ LinearMap.range (B.posInv ^ s).toLinearMap := pmap_mem_of_eq heq u.2
+      have hmem : (u : H) ∈ LinearMap.range (B.posInv ^ s).toLinearMap :=
+          pmap_mem_of_eq heq u.property
       set y : H := B.posRpow s u
       have huy : (u : H) = (B.posInv ^ s) y := by
         have hy : y = (LinearEquiv.ofInjective (B.posInv ^ s).toLinearMap hinj).symm
-            ⟨(u : H), hmem⟩ := pmap_congr_fun heq u.2 hmem
+            ⟨(u : H), hmem⟩ := pmap_congr_fun heq u.property hmem
         rw [hy]
         exact (ofInjective_symm_spec hinj ⟨(u : H), hmem⟩).symm
       have hhalf : B.posInv ^ s = B.posInv ^ (s / 2) * B.posInv ^ (s / 2) := by
@@ -581,7 +584,7 @@ theorem isNonnegative_posRpow (B : H →ₗ.[ℝ] H) (s : ℝ) : (B.posRpow s).I
         real_inner_self_eq_norm_sq]
       exact sq_nonneg _
     · have h0 : B.posRpow s u = 0 :=
-        pmap_congr_fun (B.posRpow_of_pos_of_not_injective hs hinj) u.2 trivial
+        pmap_congr_fun (B.posRpow_of_pos_of_not_injective hs hinj) u.property trivial
       rw [h0, inner_zero_right]
 
 /-- Every real-exponent fractional power `B.posRpow s` (`s : ℝ`) of a coercive self-adjoint
@@ -681,7 +684,7 @@ exponents `q < p` and every `u ∈ (B.posRpow p).domain`,
 theorem posRpow_eq_posInv_rpow_posRpow {B : H →ₗ.[ℝ] H} (hB : IsSelfAdjoint B) {m : ℝ}
     (hm_pos : 0 < m) (hm : B.HasLowerBound m) {p q : ℝ} (hqp : q < p)
     (u : (B.posRpow p).domain) :
-    B.posRpow q ⟨(u : H), B.posRpow_domain_le hB hm_pos hm hqp.le u.2⟩ =
+    B.posRpow q ⟨(u : H), B.posRpow_domain_le hB hm_pos hm hqp.le u.property⟩ =
       (B.posInv ^ (p - q)) (B.posRpow p u) := by
   have hpq : 0 < p - q := sub_pos.mpr hqp
   rcases lt_trichotomy q 0 with hq | rfl | hq
@@ -702,7 +705,8 @@ theorem posRpow_eq_posInv_rpow_posRpow {B : H →ₗ.[ℝ] H} (hB : IsSelfAdjoin
         _ = (B.posInv ^ (q + (p - q))) (B.posRpow p u) := by rw [add_sub_cancel]
         _ = (B.posInv ^ q) ((B.posInv ^ (p - q)) (B.posRpow p u)) := by
             rw [B.posInv_rpow_add hq hpq, clm_mul_apply]
-    have hsub : (⟨(u : H), B.posRpow_domain_le hB hm_pos hm hqp.le u.2⟩ : (B.posRpow q).domain) =
+    have hsub : (⟨(u : H), B.posRpow_domain_le hB hm_pos hm hqp.le u.property⟩ :
+        (B.posRpow q).domain) =
         ⟨(B.posInv ^ q) ((B.posInv ^ (p - q)) (B.posRpow p u)),
           B.posInv_rpow_mem_posRpow_domain q _⟩ := Subtype.ext hu
     rw [hsub, B.posRpow_posInv_rpow_apply hB hm_pos hm hq]
@@ -711,10 +715,11 @@ theorem posRpow_eq_posInv_rpow_posRpow {B : H →ₗ.[ℝ] H} (hB : IsSelfAdjoin
 `u : (B.posRpow p).domain`, `‖B.posRpow q u‖ ≤ m ^ (q - p) * ‖B.posRpow p u‖`. -/
 theorem norm_posRpow_le_of_le {B : H →ₗ.[ℝ] H} (hB : IsSelfAdjoint B) {m : ℝ} (hm_pos : 0 < m)
     (hm : B.HasLowerBound m) {p q : ℝ} (hqp : q ≤ p) (u : (B.posRpow p).domain) :
-    ‖B.posRpow q ⟨(u : H), B.posRpow_domain_le hB hm_pos hm hqp u.2⟩‖ ≤
+    ‖B.posRpow q ⟨(u : H), B.posRpow_domain_le hB hm_pos hm hqp u.property⟩‖ ≤
       m ^ (q - p) * ‖B.posRpow p u‖ := by
   rcases eq_or_lt_of_le hqp with rfl | hlt
-  · have hsub : (⟨(u : H), B.posRpow_domain_le hB hm_pos hm hqp u.2⟩ : (B.posRpow q).domain) = u :=
+  · have hsub : (⟨(u : H), B.posRpow_domain_le hB hm_pos hm hqp u.property⟩ :
+      (B.posRpow q).domain) = u :=
       Subtype.ext rfl
     rw [hsub, sub_self, Real.rpow_zero, one_mul]
   · rw [B.posRpow_eq_posInv_rpow_posRpow hB hm_pos hm hlt u]
@@ -731,7 +736,7 @@ theorem norm_posRpow_le_of_le {B : H →ₗ.[ℝ] H} (hB : IsSelfAdjoint B) {m :
 theorem posInv_posRpow_apply {B : H →ₗ.[ℝ] H} (hB : IsSelfAdjoint B) {m : ℝ} (hm_pos : 0 < m)
     (hm : B.HasLowerBound m) {s : ℝ} (u : (B.posRpow s).domain) :
     B.posInv (B.posRpow s u) =
-      B.posRpow (s - 1) ⟨(u : H), B.posRpow_domain_le hB hm_pos hm (by linarith) u.2⟩ := by
+      B.posRpow (s - 1) ⟨(u : H), B.posRpow_domain_le hB hm_pos hm (by linarith) u.property⟩ := by
   have hlt : s - 1 < s := by linarith
   have h1 : s - (s - 1) = 1 := by ring
   rw [B.posRpow_eq_posInv_rpow_posRpow hB hm_pos hm hlt u, h1, B.posInv_rpow_one hB hm_pos hm]
@@ -815,7 +820,7 @@ theorem posRpow_posInv_eq_sub_one {B : H →ₗ.[ℝ] H} (hB : IsSelfAdjoint B) 
         B.apply_posInv hB hm_pos hm (f : H)]
       have heq0 : B.posRpow ((1 : ℝ) - 1) = B.posRpow 0 := by rw [h0]
       have hf0 : B.posRpow ((1 : ℝ) - 1) f = (f : H) := by
-        rw [pmap_congr_fun heq0 f.2 (pmap_mem_of_eq heq0 f.2), B.posRpow_zero_apply]
+        rw [pmap_congr_fun heq0 f.property (pmap_mem_of_eq heq0 f.property), B.posRpow_zero_apply]
       exact hf0.symm
     · have hs_sub : 0 < s - 1 := sub_pos.mpr hs1
       have hsplit : 1 + (s - 1) = s := by ring
@@ -851,7 +856,8 @@ theorem cfc_posInv_mem_posRpow_domain (B : H →ₗ.[ℝ] H) (g : ℝ → ℝ) {
   · exact B.mem_posRpow_domain_of_nonpos hs _
   · by_cases hinj : Function.Injective (B.posInv ^ s)
     · have heq := B.posRpow_of_pos_of_injective hs hinj
-      have hmem : (u : H) ∈ LinearMap.range (B.posInv ^ s).toLinearMap := pmap_mem_of_eq heq u.2
+      have hmem : (u : H) ∈ LinearMap.range (B.posInv ^ s).toLinearMap :=
+          pmap_mem_of_eq heq u.property
       obtain ⟨y, hy⟩ := hmem
       have hy' : (B.posInv ^ s) y = (u : H) := hy
       have hcomm : cfc g B.posInv ((B.posInv ^ s) y) = (B.posInv ^ s) (cfc g B.posInv y) := by
@@ -875,11 +881,12 @@ theorem posRpow_cfc_posInv_apply (B : H →ₗ.[ℝ] H) (g : ℝ → ℝ) {s : �
   · rw [B.posRpow_zero_apply, B.posRpow_zero_apply u]
   · by_cases hinj : Function.Injective (B.posInv ^ s)
     · have heq := B.posRpow_of_pos_of_injective hs hinj
-      have hmem : (u : H) ∈ LinearMap.range (B.posInv ^ s).toLinearMap := pmap_mem_of_eq heq u.2
+      have hmem : (u : H) ∈ LinearMap.range (B.posInv ^ s).toLinearMap :=
+          pmap_mem_of_eq heq u.property
       set y : H := B.posRpow s u
       have huy : (u : H) = (B.posInv ^ s) y := by
         have hy : y = (LinearEquiv.ofInjective (B.posInv ^ s).toLinearMap hinj).symm
-            ⟨(u : H), hmem⟩ := pmap_congr_fun heq u.2 hmem
+            ⟨(u : H), hmem⟩ := pmap_congr_fun heq u.property hmem
         rw [hy]
         exact (ofInjective_symm_spec hinj ⟨(u : H), hmem⟩).symm
       have hcomm : cfc g B.posInv (u : H) = (B.posInv ^ s) (cfc g B.posInv y) := by
@@ -897,7 +904,7 @@ theorem posRpow_cfc_posInv_apply (B : H →ₗ.[ℝ] H) (g : ℝ → ℝ) {s : �
     · have heq := B.posRpow_of_pos_of_not_injective hs hinj
       have h1 : B.posRpow s ⟨cfc g B.posInv (u : H), B.cfc_posInv_mem_posRpow_domain g u⟩ = 0 :=
         pmap_congr_fun heq _ trivial
-      have h2 : B.posRpow s u = 0 := pmap_congr_fun heq u.2 trivial
+      have h2 : B.posRpow s u = 0 := pmap_congr_fun heq u.property trivial
       rw [h1, h2, ContinuousLinearMap.map_zero]
 
 /-! ### Half-power energy, Kato core property, relative domination, and Closed-Graph bound -/
@@ -914,15 +921,15 @@ theorem inner_posRpow_half_eq_inner {B : H →ₗ.[ℝ] H} (hB : IsSelfAdjoint B
     (hm_pos : 0 < m) (hm : B.HasLowerBound m) {u : H} (hu : u ∈ (B.posRpow (1 / 2)).domain)
     (v : B.domain) :
     ⟪B.posRpow (1 / 2) ⟨u, hu⟩,
-      B.posRpow (1 / 2) ⟨(v : H), B.domain_le_posRpow_half hB hm_pos hm v.2⟩⟫_ℝ =
+      B.posRpow (1 / 2) ⟨(v : H), B.domain_le_posRpow_half hB hm_pos hm v.property⟩⟫_ℝ =
       ⟪u, B v⟫_ℝ := by
   have hhalf : (0 : ℝ) < 1 / 2 := by norm_num
   have hu_eq : u = (B.posInv ^ (1 / 2 : ℝ)) (B.posRpow (1 / 2) ⟨u, hu⟩) :=
     (B.posInv_rpow_posRpow_apply hB hm_pos hm hhalf ⟨u, hu⟩).symm
   have heq1 := B.posRpow_one_eq_self hB hm_pos hm
-  have hv_mem : (v : H) ∈ (B.posRpow 1).domain := pmap_mem_of_eq heq1.symm v.2
-  have hv_eq1 : B.posRpow 1 ⟨(v : H), hv_mem⟩ = B v := pmap_congr_fun heq1 hv_mem v.2
-  have hv_half : B.posRpow (1 / 2) ⟨(v : H), B.domain_le_posRpow_half hB hm_pos hm v.2⟩ =
+  have hv_mem : (v : H) ∈ (B.posRpow 1).domain := pmap_mem_of_eq heq1.symm v.property
+  have hv_eq1 : B.posRpow 1 ⟨(v : H), hv_mem⟩ = B v := pmap_congr_fun heq1 hv_mem v.property
+  have hv_half : B.posRpow (1 / 2) ⟨(v : H), B.domain_le_posRpow_half hB hm_pos hm v.property⟩ =
       (B.posInv ^ (1 / 2 : ℝ)) (B v) := by
     have hlt : (1 / 2 : ℝ) < 1 := by norm_num
     have hdiff : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
@@ -934,10 +941,11 @@ theorem inner_posRpow_half_eq_inner {B : H →ₗ.[ℝ] H} (hB : IsSelfAdjoint B
 `v ∈ B.domain`. -/
 theorem norm_sq_posRpow_half {B : H →ₗ.[ℝ] H} (hB : IsSelfAdjoint B) {m : ℝ} (hm_pos : 0 < m)
     (hm : B.HasLowerBound m) (v : B.domain) :
-    ‖B.posRpow (1 / 2) ⟨(v : H), B.domain_le_posRpow_half hB hm_pos hm v.2⟩‖ ^ 2 =
+    ‖B.posRpow (1 / 2) ⟨(v : H), B.domain_le_posRpow_half hB hm_pos hm v.property⟩‖ ^ 2 =
       ⟪(v : H), B v⟫_ℝ := by
   rw [← real_inner_self_eq_norm_sq]
-  exact B.inner_posRpow_half_eq_inner hB hm_pos hm (B.domain_le_posRpow_half hB hm_pos hm v.2) v
+  exact B.inner_posRpow_half_eq_inner hB hm_pos hm
+      (B.domain_le_posRpow_half hB hm_pos hm v.property) v
 
 /-- **Kato core property for `B.posRpow (1 / 2)`:** `B.domain` is an operator core of
 `B.posRpow (1 / 2)`, i.e., every `u ∈ (B.posRpow (1 / 2)).domain` is approximated simultaneously in
@@ -947,7 +955,7 @@ theorem exists_seq_domain_tendsto_posRpow_half {B : H →ₗ.[ℝ] H} (hB : IsSe
     ∃ seq : ℕ → B.domain,
       Tendsto (fun n ↦ (seq n : H)) atTop (𝓝 (u : H)) ∧
         Tendsto (fun n ↦ B.posRpow (1 / 2)
-          ⟨(seq n : H), B.domain_le_posRpow_half hB hm_pos hm (seq n).2⟩)
+          ⟨(seq n : H), B.domain_le_posRpow_half hB hm_pos hm (seq n).property⟩)
           atTop (𝓝 (B.posRpow (1 / 2) u)) := by
   have hhalf : (0 : ℝ) < 1 / 2 := by norm_num
   set y : H := B.posRpow (1 / 2) u
@@ -961,8 +969,9 @@ theorem exists_seq_domain_tendsto_posRpow_half {B : H →ₗ.[ℝ] H} (hB : IsSe
     rw [← hw n, ← clm_mul_apply, ← B.posInv_rpow_add hhalf hhalf, add_halves,
       B.posInv_rpow_one hB hm_pos hm]
   have hseq_half (n : ℕ) :
-      B.posRpow (1 / 2) ⟨(seq n : H), B.domain_le_posRpow_half hB hm_pos hm (seq n).2⟩ = z n := by
-    have hsub : (⟨(seq n : H), B.domain_le_posRpow_half hB hm_pos hm (seq n).2⟩ :
+      B.posRpow (1 / 2) ⟨(seq n : H), B.domain_le_posRpow_half hB hm_pos hm (seq n).property⟩ =
+          z n := by
+    have hsub : (⟨(seq n : H), B.domain_le_posRpow_half hB hm_pos hm (seq n).property⟩ :
         (B.posRpow (1 / 2)).domain) =
         ⟨(B.posInv ^ (1 / 2 : ℝ)) (z n), B.posInv_rpow_mem_posRpow_domain (1 / 2) (z n)⟩ :=
       Subtype.ext (hseq_eq n)
@@ -978,10 +987,10 @@ theorem exists_seq_domain_tendsto_posRpow_half {B : H →ₗ.[ℝ] H} (hB : IsSe
 private lemma norm_apply_le_abs_mul_posRpow_half_on_domain {B A : H →ₗ.[ℝ] H}
     (hB : IsSelfAdjoint B) {m : ℝ} (hm_pos : 0 < m) (hm : B.HasLowerBound m)
     (hdom : B.domain ≤ A.domain) {b₀ : ℝ}
-    (hbound : ∀ u : B.domain, ‖A ⟨(u : H), hdom u.2⟩‖ ^ 2 ≤ b₀ ^ 2 * ⟪(u : H), B u⟫_ℝ)
+    (hbound : ∀ u : B.domain, ‖A ⟨(u : H), hdom u.property⟩‖ ^ 2 ≤ b₀ ^ 2 * ⟪(u : H), B u⟫_ℝ)
     (v : B.domain) :
-    ‖A ⟨(v : H), hdom v.2⟩‖ ≤
-      |b₀| * ‖B.posRpow (1 / 2) ⟨(v : H), B.domain_le_posRpow_half hB hm_pos hm v.2⟩‖ := by
+    ‖A ⟨(v : H), hdom v.property⟩‖ ≤
+      |b₀| * ‖B.posRpow (1 / 2) ⟨(v : H), B.domain_le_posRpow_half hB hm_pos hm v.property⟩‖ := by
   have hsq := hbound v
   rw [← B.norm_sq_posRpow_half hB hm_pos hm v, ← sq_abs b₀, ← mul_pow] at hsq
   exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp hsq
@@ -989,34 +998,34 @@ private lemma norm_apply_le_abs_mul_posRpow_half_on_domain {B A : H →ₗ.[ℝ]
 private lemma cauchySeq_apply_of_sq_le_inner {B A : H →ₗ.[ℝ] H}
     (hB : IsSelfAdjoint B) {m : ℝ} (hm_pos : 0 < m) (hm : B.HasLowerBound m)
     (hdom : B.domain ≤ A.domain) {b₀ : ℝ}
-    (hbound : ∀ u : B.domain, ‖A ⟨(u : H), hdom u.2⟩‖ ^ 2 ≤ b₀ ^ 2 * ⟪(u : H), B u⟫_ℝ)
+    (hbound : ∀ u : B.domain, ‖A ⟨(u : H), hdom u.property⟩‖ ^ 2 ≤ b₀ ^ 2 * ⟪(u : H), B u⟫_ℝ)
     {seq : ℕ → B.domain} {y : H}
     (hseq_half : Tendsto (fun n ↦ B.posRpow (1 / 2)
-      ⟨(seq n : H), B.domain_le_posRpow_half hB hm_pos hm (seq n).2⟩) atTop (𝓝 y)) :
-    CauchySeq (fun n ↦ A ⟨(seq n : H), hdom (seq n).2⟩) := by
+      ⟨(seq n : H), B.domain_le_posRpow_half hB hm_pos hm (seq n).property⟩) atTop (𝓝 y)) :
+    CauchySeq (fun n ↦ A ⟨(seq n : H), hdom (seq n).property⟩) := by
   let g : ℕ → H := fun n ↦
-    B.posRpow (1 / 2) ⟨(seq n : H), B.domain_le_posRpow_half hB hm_pos hm (seq n).2⟩
-  let a : ℕ → H := fun n ↦ A ⟨(seq n : H), hdom (seq n).2⟩
+    B.posRpow (1 / 2) ⟨(seq n : H), B.domain_le_posRpow_half hB hm_pos hm (seq n).property⟩
+  let a : ℕ → H := fun n ↦ A ⟨(seq n : H), hdom (seq n).property⟩
   rw [Metric.cauchySeq_iff]
   intro ε hε
   have hc : CauchySeq g := hseq_half.cauchySeq
   rw [Metric.cauchySeq_iff] at hc
   obtain ⟨N, hN⟩ := hc (ε / (|b₀| + 1)) (div_pos hε (by positivity))
   refine ⟨N, fun j hj k hk ↦ ?_⟩
-  have hdiff_a : a j - a k = A ⟨(seq j - seq k : B.domain), hdom (seq j - seq k).2⟩ := by
-    change A ⟨(seq j : H), hdom (seq j).2⟩ - A ⟨(seq k : H), hdom (seq k).2⟩ = _
+  have hdiff_a : a j - a k = A ⟨(seq j - seq k : B.domain), hdom (seq j - seq k).property⟩ := by
+    change A ⟨(seq j : H), hdom (seq j).property⟩ - A ⟨(seq k : H), hdom (seq k).property⟩ = _
     rw [← A.map_sub]
     rfl
   have hdiff_g : g j - g k = B.posRpow (1 / 2)
       ⟨(seq j - seq k : B.domain),
-        B.domain_le_posRpow_half hB hm_pos hm (seq j - seq k).2⟩ := by
+        B.domain_le_posRpow_half hB hm_pos hm (seq j - seq k).property⟩ := by
     change B.posRpow (1 / 2) ⟨(seq j : H), _⟩ - B.posRpow (1 / 2) ⟨(seq k : H), _⟩ = _
     rw [← (B.posRpow (1 / 2)).map_sub]
     rfl
   rw [dist_eq_norm, hdiff_a]
-  calc ‖A ⟨(seq j - seq k : B.domain), hdom (seq j - seq k).2⟩‖
+  calc ‖A ⟨(seq j - seq k : B.domain), hdom (seq j - seq k).property⟩‖
       ≤ |b₀| * ‖B.posRpow (1 / 2) ⟨(seq j - seq k : B.domain),
-          B.domain_le_posRpow_half hB hm_pos hm (seq j - seq k).2⟩‖ :=
+          B.domain_le_posRpow_half hB hm_pos hm (seq j - seq k).property⟩‖ :=
         norm_apply_le_abs_mul_posRpow_half_on_domain hB hm_pos hm hdom hbound (seq j - seq k)
     _ = |b₀| * dist (g j) (g k) := by rw [← hdiff_g, dist_eq_norm]
     _ ≤ (|b₀| + 1) * dist (g j) (g k) := mul_le_mul_of_nonneg_right (by linarith) dist_nonneg
@@ -1028,7 +1037,7 @@ private lemma cauchySeq_apply_of_sq_le_inner {B A : H →ₗ.[ℝ] H}
 theorem posRpow_half_domain_le_of_sq_le_inner {B A : H →ₗ.[ℝ] H} (hB : IsSelfAdjoint B) {m : ℝ}
     (hm_pos : 0 < m) (hm : B.HasLowerBound m) (hA_closed : A.IsClosed)
     (hdom : B.domain ≤ A.domain) {b₀ : ℝ}
-    (hbound : ∀ u : B.domain, ‖A ⟨(u : H), hdom u.2⟩‖ ^ 2 ≤ b₀ ^ 2 * ⟪(u : H), B u⟫_ℝ) :
+    (hbound : ∀ u : B.domain, ‖A ⟨(u : H), hdom u.property⟩‖ ^ 2 ≤ b₀ ^ 2 * ⟪(u : H), B u⟫_ℝ) :
     (B.posRpow (1 / 2)).domain ≤ A.domain := by
   intro x hx
   obtain ⟨seq, hseq_x, hseq_half⟩ := B.exists_seq_domain_tendsto_posRpow_half hB hm_pos hm ⟨x, hx⟩
@@ -1036,9 +1045,9 @@ theorem posRpow_half_domain_le_of_sq_le_inner {B A : H →ₗ.[ℝ] H} (hB : IsS
     (cauchySeq_apply_of_sq_le_inner hB hm_pos hm hdom hbound hseq_half)
   have hmem_graph : (x, z) ∈ (A.graph : Set (H × H)) :=
     hA_closed.mem_of_tendsto (hseq_x.prodMk_nhds hz)
-      (Eventually.of_forall fun n ↦ A.mem_graph ⟨(seq n : H), hdom (seq n).2⟩)
+      (Eventually.of_forall fun n ↦ A.mem_graph ⟨(seq n : H), hdom (seq n).property⟩)
   obtain ⟨u, rfl, -⟩ := A.mem_graph_iff.mp hmem_graph
-  exact u.2
+  exact u.property
 
 /-- **Quantitative half-power domination:** under the hypotheses of
 `posRpow_half_domain_le_of_sq_le_inner` with `0 ≤ b₀`, every `u : (B.posRpow (1 / 2)).domain`
@@ -1046,9 +1055,10 @@ satisfies `‖A u‖ ≤ b₀ * ‖B.posRpow (1 / 2) u‖`. -/
 theorem norm_apply_le_posRpow_half_of_sq_le_inner {B A : H →ₗ.[ℝ] H} (hB : IsSelfAdjoint B)
     {m : ℝ} (hm_pos : 0 < m) (hm : B.HasLowerBound m) (hA_closed : A.IsClosed)
     (hdom : B.domain ≤ A.domain) {b₀ : ℝ} (hb₀ : 0 ≤ b₀)
-    (hbound : ∀ u : B.domain, ‖A ⟨(u : H), hdom u.2⟩‖ ^ 2 ≤ b₀ ^ 2 * ⟪(u : H), B u⟫_ℝ)
+    (hbound : ∀ u : B.domain, ‖A ⟨(u : H), hdom u.property⟩‖ ^ 2 ≤ b₀ ^ 2 * ⟪(u : H), B u⟫_ℝ)
     (u : (B.posRpow (1 / 2)).domain) :
-    ‖A ⟨(u : H), B.posRpow_half_domain_le_of_sq_le_inner hB hm_pos hm hA_closed hdom hbound u.2⟩‖ ≤
+    ‖A ⟨(u : H), B.posRpow_half_domain_le_of_sq_le_inner hB hm_pos hm hA_closed hdom hbound
+        u.property⟩‖ ≤
       b₀ * ‖B.posRpow (1 / 2) u‖ := by
   have hdom' := B.posRpow_half_domain_le_of_sq_le_inner hB hm_pos hm hA_closed hdom hbound
   obtain ⟨seq, hseq_x, hseq_half⟩ := B.exists_seq_domain_tendsto_posRpow_half hB hm_pos hm u
@@ -1056,9 +1066,9 @@ theorem norm_apply_le_posRpow_half_of_sq_le_inner {B A : H →ₗ.[ℝ] H} (hB :
     (cauchySeq_apply_of_sq_le_inner hB hm_pos hm hdom hbound hseq_half)
   have hmem_graph : ((u : H), z) ∈ (A.graph : Set (H × H)) :=
     hA_closed.mem_of_tendsto (hseq_x.prodMk_nhds hz)
-      (Eventually.of_forall fun n ↦ A.mem_graph ⟨(seq n : H), hdom (seq n).2⟩)
+      (Eventually.of_forall fun n ↦ A.mem_graph ⟨(seq n : H), hdom (seq n).property⟩)
   obtain ⟨w, hw_x, hw_z⟩ := A.mem_graph_iff.mp hmem_graph
-  have hwu : w = ⟨(u : H), hdom' u.2⟩ := Subtype.ext hw_x
+  have hwu : w = ⟨(u : H), hdom' u.property⟩ := Subtype.ext hw_x
   rw [← hwu, hw_z]
   refine le_of_tendsto_of_tendsto (continuous_norm.tendsto z |>.comp hz)
     ((continuous_const.mul continuous_norm).tendsto _ |>.comp hseq_half)
@@ -1072,11 +1082,12 @@ theorem norm_apply_le_posRpow_half_of_sq_le_inner {B A : H →ₗ.[ℝ] H} (hB :
 theorem exists_clm_comp_posRpow_half_eq_of_sq_le_inner {B A : H →ₗ.[ℝ] H} (hB : IsSelfAdjoint B)
     {m : ℝ} (hm_pos : 0 < m) (hm : B.HasLowerBound m) (hA_closed : A.IsClosed)
     (hdom : B.domain ≤ A.domain) {b₀ : ℝ} (hb₀ : 0 ≤ b₀)
-    (hbound : ∀ u : B.domain, ‖A ⟨(u : H), hdom u.2⟩‖ ^ 2 ≤ b₀ ^ 2 * ⟪(u : H), B u⟫_ℝ) :
+    (hbound : ∀ u : B.domain, ‖A ⟨(u : H), hdom u.property⟩‖ ^ 2 ≤ b₀ ^ 2 * ⟪(u : H), B u⟫_ℝ) :
     ∃ L : H →L[ℝ] H, ‖L‖ ≤ b₀ ∧ ∀ u : (B.posRpow (1 / 2)).domain,
       L (B.posRpow (1 / 2) u) =
         A ⟨(u : H),
-          B.posRpow_half_domain_le_of_sq_le_inner hB hm_pos hm hA_closed hdom hbound u.2⟩ := by
+          B.posRpow_half_domain_le_of_sq_le_inner hB hm_pos hm hA_closed hdom hbound
+            u.property⟩ := by
   have hhalf : (0 : ℝ) < 1 / 2 := by norm_num
   have hdom' := B.posRpow_half_domain_le_of_sq_le_inner hB hm_pos hm hA_closed hdom hbound
   let emb : H →ₗ[ℝ] A.domain :=
@@ -1093,7 +1104,7 @@ theorem exists_clm_comp_posRpow_half_eq_of_sq_le_inner {B A : H →ₗ.[ℝ] H} 
     rwa [B.posRpow_posInv_rpow_apply hB hm_pos hm hhalf x] at hstep
   refine ⟨L₀.mkContinuous b₀ hL₀_bound, LinearMap.mkContinuous_norm_le L₀ hb₀ hL₀_bound, fun u ↦ ?_⟩
   rw [LinearMap.mkContinuous_apply]
-  change A ⟨(B.posInv ^ (1 / 2 : ℝ)) (B.posRpow (1 / 2) u), _⟩ = A ⟨(u : H), hdom' u.2⟩
+  change A ⟨(B.posInv ^ (1 / 2 : ℝ)) (B.posRpow (1 / 2) u), _⟩ = A ⟨(u : H), hdom' u.property⟩
   congr 1
   exact Subtype.ext (B.posInv_rpow_posRpow_apply hB hm_pos hm hhalf u)
 
@@ -1105,7 +1116,7 @@ theorem exists_clm_posRpow_half_of_domain_le (B : H →ₗ.[ℝ] H) {A : H →�
     (hA : IsSelfAdjoint A) {mA : ℝ} (hmA_pos : 0 < mA) (hmA : A.HasLowerBound mA)
     (hdom : A.domain ≤ (B.posRpow (1 / 2)).domain) :
     ∃ T : H →L[ℝ] H,
-      (∀ u : A.domain, T (A u) = B.posRpow (1 / 2) ⟨(u : H), hdom u.2⟩) ∧
+      (∀ u : A.domain, T (A u) = B.posRpow (1 / 2) ⟨(u : H), hdom u.property⟩) ∧
         ∀ x : H, T x =
           B.posRpow (1 / 2) ⟨A.posInv x, hdom (A.posInv_mem_domain hA hmA_pos hmA x)⟩ := by
   let emb : H →ₗ[ℝ] (B.posRpow (1 / 2)).domain :=
@@ -1130,7 +1141,7 @@ theorem exists_clm_posRpow_half_of_domain_le (B : H →ₗ.[ℝ] H) {A : H →�
       ((A.posInv.continuous.comp continuous_fst).prodMk continuous_snd)
   let T : H →L[ℝ] H := ContinuousLinearMap.ofIsClosedGraph hg_closed
   refine ⟨T, fun u ↦ ?_, fun x ↦ rfl⟩
-  change B.posRpow (1 / 2) ⟨A.posInv (A u), _⟩ = B.posRpow (1 / 2) ⟨(u : H), hdom u.2⟩
+  change B.posRpow (1 / 2) ⟨A.posInv (A u), _⟩ = B.posRpow (1 / 2) ⟨(u : H), hdom u.property⟩
   congr 1
   exact Subtype.ext (A.posInv_apply hA hmA_pos hmA u)
 
@@ -1141,7 +1152,7 @@ theorem exists_clm_posRpow_half_of_domain_eq (B : H →ₗ.[ℝ] H) {A : H →�
     (hA : IsSelfAdjoint A) {mA : ℝ} (hmA_pos : 0 < mA) (hmA : A.HasLowerBound mA)
     (hdom : A.domain = (B.posRpow (1 / 2)).domain) :
     ∃ T : H →L[ℝ] H,
-      (∀ u : A.domain, T (A u) = B.posRpow (1 / 2) ⟨(u : H), hdom ▸ u.2⟩) ∧
+      (∀ u : A.domain, T (A u) = B.posRpow (1 / 2) ⟨(u : H), hdom ▸ u.property⟩) ∧
         ∀ x : H, T x =
           B.posRpow (1 / 2) ⟨A.posInv x, hdom ▸ A.posInv_mem_domain hA hmA_pos hmA x⟩ :=
   B.exists_clm_posRpow_half_of_domain_le hA hmA_pos hmA hdom.le
@@ -1159,7 +1170,7 @@ def natSqShiftDiagDomain : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) 2) where
   zero_mem' := by
     rw [Set.mem_ofPred_eq,
       show (fun n : ℕ ↦ ((n + 1 : ℝ) ^ 2) * (0 : lp (fun _ : ℕ ↦ ℝ) 2) n) = 0 by ext n; simp]
-    exact (0 : lp (fun _ : ℕ ↦ ℝ) 2).2
+    exact zero_mem_ℓp'
   add_mem' {x y} hx hy := by
     rw [Set.mem_ofPred_eq, show (fun n : ℕ ↦ ((n + 1 : ℝ) ^ 2) * (x + y) n) =
       (fun n : ℕ ↦ ((n + 1 : ℝ) ^ 2) * x n) + (fun n : ℕ ↦ ((n + 1 : ℝ) ^ 2) * y n) by
@@ -1186,7 +1197,7 @@ def natSqShiftDiag : lp (fun _ : ℕ ↦ ℝ) 2 →ₗ.[ℝ] lp (fun _ : ℕ ↦
   toFun :=
     { toFun := fun x ↦
         ⟨fun n : ℕ ↦ ((n + 1 : ℝ) ^ 2) * (x : lp (fun _ : ℕ ↦ ℝ) 2) n,
-          (mem_natSqShiftDiagDomain_iff x.1).mp x.2⟩
+          (mem_natSqShiftDiagDomain_iff x.val).mp x.property⟩
       map_add' := fun x y ↦ by ext n; exact mul_add _ _ _
       map_smul' := fun c x ↦ by ext n; exact mul_left_comm _ _ _ }
 
@@ -1197,7 +1208,7 @@ theorem natSqShiftDiag_def :
         toFun :=
           { toFun := fun x ↦
               ⟨fun n : ℕ ↦ ((n + 1 : ℝ) ^ 2) * (x : lp (fun _ : ℕ ↦ ℝ) 2) n,
-                (mem_natSqShiftDiagDomain_iff x.1).mp x.2⟩
+                (mem_natSqShiftDiagDomain_iff x.val).mp x.property⟩
             map_add' := fun x y ↦ by ext n; exact mul_add _ _ _
             map_smul' := fun c x ↦ by ext n; exact mul_left_comm _ _ _ } } := (rfl)
 
@@ -1236,7 +1247,7 @@ theorem isSelfAdjoint_natSqShiftDiag : IsSelfAdjoint natSqShiftDiag := by
     ring
   refine isSelfAdjoint_of_surjective_sub_smul hsym (μ := 0) fun y ↦ ?_
   have h2pos : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
-  have hy2 := (memℓp_gen_iff h2pos).mp y.2
+  have hy2 := (memℓp_gen_iff h2pos).mp y.memℓp
   have hmem_x : Memℓp (fun n : ℕ ↦ ((n + 1 : ℝ) ^ 2)⁻¹ * y n) 2 :=
     (memℓp_gen_iff h2pos).mpr <| hy2.of_nonneg_of_le (fun _ ↦ by positivity) fun n ↦ by
       simp only [ENNReal.toReal_ofNat, Real.rpow_two, norm_mul, norm_inv]
@@ -1252,7 +1263,7 @@ theorem isSelfAdjoint_natSqShiftDiag : IsSelfAdjoint natSqShiftDiag := by
       change ((n + 1 : ℝ) ^ 2) * (((n + 1 : ℝ) ^ 2)⁻¹ * y n) = y n
       rw [← mul_assoc, mul_inv_cancel₀ (by positivity), one_mul]
     rw [heq]
-    exact y.2
+    exact y.memℓp
   refine ⟨⟨x, hx_dom⟩, ?_⟩
   ext n
   change ((n + 1 : ℝ) ^ 2) * (((n + 1 : ℝ) ^ 2)⁻¹ * y n) - 0 * x n = y n
@@ -1304,81 +1315,33 @@ theorem single_mem_natSqShiftDiag_posRpow_half_domain (n : ℕ) :
   natSqShiftDiag.domain_le_posRpow_half isSelfAdjoint_natSqShiftDiag zero_lt_one
     hasLowerBound_natSqShiftDiag (single_mem_natSqShiftDiag_domain n)
 
-private def invSuccRealDiagCLM : lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] lp (fun _ : ℕ ↦ ℝ) 2 :=
-  LinearMap.mkContinuous
-    { toFun := fun x ↦ ⟨fun n : ℕ ↦ (n + 1 : ℝ)⁻¹ * x n, by
-        have h2pos : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
-        refine (memℓp_gen_iff h2pos).mpr <|
-          ((memℓp_gen_iff h2pos).mp x.2).of_nonneg_of_le (fun _ ↦ by positivity) fun n ↦ ?_
-        simp only [ENNReal.toReal_ofNat, Real.rpow_two, norm_mul, norm_inv]
-        have hle1 : ‖(n + 1 : ℝ)‖⁻¹ ≤ 1 := by
-          rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-          exact inv_le_one_of_one_le₀ (by linarith [Nat.cast_nonneg (α := ℝ) n])
-        exact pow_le_pow_left₀ (by positivity) (mul_le_of_le_one_left (norm_nonneg _) hle1) 2⟩
-      map_add' := fun x y ↦ by ext n; exact mul_add _ _ _
-      map_smul' := fun c x ↦ by ext n; exact mul_left_comm _ _ _ }
-    1
-    fun x ↦ by
-      rw [one_mul]
-      have h2pos : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
-      let y : lp (fun _ : ℕ ↦ ℝ) 2 := ⟨fun n : ℕ ↦ (n + 1 : ℝ)⁻¹ * x n, by
-        refine (memℓp_gen_iff h2pos).mpr <|
-          ((memℓp_gen_iff h2pos).mp x.2).of_nonneg_of_le (fun _ ↦ by positivity) fun n ↦ ?_
-        simp only [ENNReal.toReal_ofNat, Real.rpow_two, norm_mul, norm_inv]
-        have hle1 : ‖(n + 1 : ℝ)‖⁻¹ ≤ 1 := by
-          rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-          exact inv_le_one_of_one_le₀ (by linarith [Nat.cast_nonneg (α := ℝ) n])
-        exact pow_le_pow_left₀ (by positivity) (mul_le_of_le_one_left (norm_nonneg _) hle1) 2⟩
-      change ‖y‖ ≤ ‖x‖
-      refine (Real.rpow_le_rpow_iff (norm_nonneg y) (norm_nonneg x) h2pos).mp ?_
-      rw [lp.norm_rpow_eq_tsum h2pos y, lp.norm_rpow_eq_tsum h2pos x]
-      refine ((memℓp_gen_iff h2pos).mp y.2).tsum_le_tsum (fun n ↦ ?_)
-        ((memℓp_gen_iff h2pos).mp x.2)
-      simp only [ENNReal.toReal_ofNat, Real.rpow_two]
-      change ‖(n + 1 : ℝ)⁻¹ * x n‖ ^ 2 ≤ ‖x n‖ ^ 2
-      rw [norm_mul, Real.norm_eq_abs ((n + 1 : ℝ)⁻¹), abs_of_nonneg (by positivity)]
-      have hle1 : (n + 1 : ℝ)⁻¹ ≤ 1 :=
-        inv_le_one_of_one_le₀ (by linarith [Nat.cast_nonneg (α := ℝ) n])
-      exact pow_le_pow_left₀ (by positivity) (mul_le_of_le_one_left (norm_nonneg (x n)) hle1) 2
-
-private lemma invSuccRealDiagCLM_apply (x : lp (fun _ : ℕ ↦ ℝ) 2) (n : ℕ) :
-    invSuccRealDiagCLM x n = (n + 1 : ℝ)⁻¹ * x n := rfl
-
 private lemma posInv_natSqShiftDiag_rpow_half_eq :
-    natSqShiftDiag.posInv ^ (1 / 2 : ℝ) = invSuccRealDiagCLM := by
-  have hS_sym : invSuccRealDiagCLM.IsSymmetric := fun x y ↦ by
-    rw [lp.inner_eq_tsum, lp.inner_eq_tsum]
-    congr 1; ext n
-    simp only [RCLike.inner_apply, conj_trivial]
-    change y n * (invSuccRealDiagCLM x n) = (invSuccRealDiagCLM y n) * x n
-    rw [invSuccRealDiagCLM_apply, invSuccRealDiagCLM_apply]
-    ring
-  have hS_nn : 0 ≤ invSuccRealDiagCLM := by
-    rw [ContinuousLinearMap.nonneg_iff_isPositive]
-    refine ⟨hS_sym, fun x ↦ ?_⟩
-    rw [ContinuousLinearMap.reApplyInnerSelf_apply, RCLike.re_to_real, lp.inner_eq_tsum]
-    refine tsum_nonneg fun n ↦ ?_
-    simp only [RCLike.inner_apply, conj_trivial]
-    change 0 ≤ x n * (invSuccRealDiagCLM x n)
-    rw [invSuccRealDiagCLM_apply]
-    have hrewrite : x n * ((n + 1 : ℝ)⁻¹ * x n) = (n + 1 : ℝ)⁻¹ * (x n) ^ 2 := by ring
-    rw [hrewrite]
-    positivity
-  have hsq : invSuccRealDiagCLM * invSuccRealDiagCLM = natSqShiftDiag.posInv := by
+    natSqShiftDiag.posInv ^ (1 / 2 : ℝ) =
+      (lp.ofAntitone ℝ TauCeti.antitone_one_div_add_one).diagonalCLM := by
+  let S : lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] lp (fun _ : ℕ ↦ ℝ) 2 :=
+    (lp.ofAntitone ℝ TauCeti.antitone_one_div_add_one).diagonalCLM
+  have hS_apply (x : lp (fun _ : ℕ ↦ ℝ) 2) (n : ℕ) : S x n = (n + 1 : ℝ)⁻¹ * x n := by
+    simp [S, lp.diagonalCLM_apply, lp.ofAntitone_apply]
+  have hS_nn : 0 ≤ S :=
+    ContinuousLinearMap.nonneg_iff_isPositive.mpr
+      (lp.isPositive_diagonalCLM_ofAntitone TauCeti.antitone_one_div_add_one)
+  have hsq : S * S = natSqShiftDiag.posInv := by
     ext x n
-    let z := (invSuccRealDiagCLM * invSuccRealDiagCLM) x
+    let z := (S * S) x
     have hz_dom : z ∈ natSqShiftDiag.domain := by
       rw [natSqShiftDiag_domain, mem_natSqShiftDiagDomain_iff]
       have heq : (fun k : ℕ ↦ ((k + 1 : ℝ) ^ 2) * z k) = fun k : ℕ ↦ x k := by
         ext k
-        change ((k + 1 : ℝ) ^ 2) * ((k + 1 : ℝ)⁻¹ * ((k + 1 : ℝ)⁻¹ * x k)) = x k
+        change ((k + 1 : ℝ) ^ 2) * (S (S x) k) = x k
+        rw [hS_apply, hS_apply]
         have hne : (k + 1 : ℝ) ≠ 0 := by positivity
         field_simp [hne]
       rw [heq]
-      exact x.2
+      exact x.memℓp
     have hBz : natSqShiftDiag ⟨z, hz_dom⟩ = x := by
       ext k
-      change ((k + 1 : ℝ) ^ 2) * ((k + 1 : ℝ)⁻¹ * ((k + 1 : ℝ)⁻¹ * x k)) = x k
+      change ((k + 1 : ℝ) ^ 2) * (S (S x) k) = x k
+      rw [hS_apply, hS_apply]
       have hne : (k + 1 : ℝ) ≠ 0 := by positivity
       field_simp [hne]
     have hposInv : natSqShiftDiag.posInv x = z := by
@@ -1401,10 +1364,11 @@ theorem posRpow_half_natSqShiftDiag_single (n : ℕ) :
   have hinv : (natSqShiftDiag.posInv ^ (1 / 2 : ℝ)) ((n + 1 : ℝ) • e) = e := by
     rw [posInv_natSqShiftDiag_rpow_half_eq]
     ext k
-    rw [invSuccRealDiagCLM_apply]
+    rw [lp.diagonalCLM_apply, lp.ofAntitone_apply]
     by_cases hkn : k = n
     · subst hkn
-      simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, e, lp.single_apply_self, mul_one]
+      simp only [RCLike.ofReal_real_eq_id, id_eq, one_div, FunLike.coe_smul, Pi.smul_apply,
+        smul_eq_mul, e, lp.single_apply_self, mul_one]
       exact inv_mul_cancel₀ (by positivity)
     · simp [e, lp.single_apply, hkn]
   have hsub : (⟨e, single_mem_natSqShiftDiag_posRpow_half_domain n⟩ :

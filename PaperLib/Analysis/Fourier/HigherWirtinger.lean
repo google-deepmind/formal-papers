@@ -50,11 +50,17 @@ All results are proved under standard Lean axioms.
   `FourierSeries.exists_isOrthogonalToLowerHarmonics_two_and_eq`,
   `FourierSeries.exists_periodic_integral_eq_zero_and_not_four_mul_integral_sq_le`: explicit
   second-harmonic extremal witness and first-harmonic sharpness counterexample.
+
+## References
+
+* Yunlong Yang, Yanwen Zhao, Jianbo Fang, Yanlong Zhang, *On length-preserving and
+  area-preserving inverse curvature flow of planar curves with singularities*, arXiv:2404.11872
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
 
-open MeasureTheory AddCircle Set Complex intervalIntegral TauCeti
+open MeasureTheory Set Complex intervalIntegral TauCeti
 open scoped ContDiff Real Interval RealInnerProductSpace
 
 namespace FourierSeries
@@ -66,56 +72,58 @@ section HigherWirtingerComplex
 variable {a b : ℝ}
 
 private theorem fourier_natCast_coe_apply {T : ℝ} (N : ℕ) (t : ℝ) :
-    fourier (N : ℤ) (t : AddCircle T) =
+    AddCircle.fourier (N : ℤ) (t : AddCircle T) =
       Real.cos (2 * π * N * t / T) + Real.sin (2 * π * N * t / T) * I := by
   have harg : 2 * (π : ℂ) * I * ((N : ℤ) : ℂ) * t / (T : ℂ) =
       ((2 * π * N * t / T : ℝ) : ℂ) * I := by push_cast; ring
-  rw [fourier_coe_apply, harg, Complex.exp_mul_I]
+  rw [AddCircle.fourier_coe_apply, harg, Complex.exp_mul_I]
   simp
 
 private theorem fourier_neg_natCast_coe_apply {T : ℝ} (N : ℕ) (t : ℝ) :
-    fourier (-(N : ℤ)) (t : AddCircle T) =
+    AddCircle.fourier (-(N : ℤ)) (t : AddCircle T) =
       Real.cos (2 * π * N * t / T) - Real.sin (2 * π * N * t / T) * I := by
   have harg : 2 * (π : ℂ) * I * ((-(N : ℤ) : ℤ) : ℂ) * t / (T : ℂ) =
       ((-(2 * π * N * t / T) : ℝ) : ℂ) * I := by push_cast; ring
-  rw [fourier_coe_apply, harg, Complex.exp_mul_I]
+  rw [AddCircle.fourier_coe_apply, harg, Complex.exp_mul_I]
   simp [sub_eq_add_neg]
 
 /-- An `N`-th harmonic on `[a, b]` has vanishing Fourier coefficients outside `{N, -N}`. -/
 theorem fourierCoeffOn_cos_mul_smul_add_sin_mul_smul (hab : a < b) (N : ℕ) (u v : ℂ) {n : ℤ}
     (hn₁ : n ≠ (N : ℤ)) (hn₂ : n ≠ -(N : ℤ)) :
-    fourierCoeffOn hab (fun t ↦ Real.cos (2 * π * N * t / (b - a)) • u +
+    AddCircle.fourierCoeffOn hab (fun t ↦ Real.cos (2 * π * N * t / (b - a)) • u +
       Real.sin (2 * π * N * t / (b - a)) • v) n = 0 := by
   have : Fact (0 < b - a) := ⟨sub_pos.2 hab⟩
   let G : C(AddCircle (b - a), ℂ) :=
-    ((u - I * v) / 2) • fourier (N : ℤ) + ((u + I * v) / 2) • fourier (-(N : ℤ))
+    ((u - I * v) / 2) • AddCircle.fourier (N : ℤ) +
+      ((u + I * v) / 2) • AddCircle.fourier (-(N : ℤ))
   have hG : AddCircle.liftIoc (b - a) a (fun t ↦ Real.cos (2 * π * N * t / (b - a)) • u +
       Real.sin (2 * π * N * t / (b - a)) • v) = G := by
     funext x
     obtain ⟨t, ht, rfl⟩ : x ∈ ((↑) : ℝ → AddCircle (b - a)) '' Ioc a (a + (b - a)) := by
       rw [AddCircle.coe_image_Ioc_eq]; trivial
     rw [AddCircle.liftIoc_coe_apply ht]
-    simp only [G, ContinuousMap.add_apply, ContinuousMap.smul_apply,
+    simp only [G, add_apply, smul_apply,
       fourier_natCast_coe_apply, fourier_neg_natCast_coe_apply, real_smul, smul_eq_mul]
     linear_combination ((Real.sin (2 * π * N * t / (b - a)) : ℂ) * v) * I_sq
-  have hint (k : ℤ) : Integrable (fourier k : AddCircle (b - a) → ℂ) AddCircle.haarAddCircle :=
+  have hint (k : ℤ) :
+      Integrable (AddCircle.fourier k : AddCircle (b - a) → ℂ) AddCircle.haarAddCircle :=
     (map_continuous _).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  change fourierCoeff (AddCircle.liftIoc (b - a) a _) n = 0
-  rw [hG, ContinuousMap.coe_add, ContinuousMap.coe_smul, ContinuousMap.coe_smul,
-    fourierCoeff.add ((hint (N : ℤ)).smul _) ((hint (-(N : ℤ))).smul _)]
-  simp [fourierCoeff.const_smul, fourierCoeff_fourier, hn₁, hn₂]
+  change AddCircle.fourierCoeff (AddCircle.liftIoc (b - a) a _) n = 0
+  rw [hG, FunLike.coe_add, FunLike.coe_smul, FunLike.coe_smul,
+    AddCircle.fourierCoeff_add ((hint (N : ℤ)).smul _) ((hint (-(N : ℤ))).smul _)]
+  simp [AddCircle.fourierCoeff_const_smul, AddCircle.fourierCoeff_fourier, hn₁, hn₂]
 
 /-- A continuous closed curve on `[a, b]` whose Fourier coefficients vanish outside `{N, -N}`
 agrees at every point of `[a, b]` with an `N`-th harmonic. -/
 theorem exists_cos_mul_smul_add_sin_mul_smul (hab : a < b) {N : ℕ} {g : ℝ → ℂ}
     (hg : ContinuousOn g (Icc a b)) (hgab : g a = g b)
-    (h : ∀ n : ℤ, n ≠ (N : ℤ) → n ≠ -(N : ℤ) → fourierCoeffOn hab g n = 0) :
+    (h : ∀ n : ℤ, n ≠ (N : ℤ) → n ≠ -(N : ℤ) → AddCircle.fourierCoeffOn hab g n = 0) :
     ∃ u v : ℂ, ∀ t ∈ Icc a b, g t = Real.cos (2 * π * N * t / (b - a)) • u +
       Real.sin (2 * π * N * t / (b - a)) • v := by
   have : Fact (0 < b - a) := ⟨sub_pos.2 hab⟩
   let G : C(AddCircle (b - a), ℂ) := ⟨AddCircle.liftIoc (b - a) a g,
     AddCircle.liftIoc_continuous (by rwa [add_sub_cancel]) (by rwa [add_sub_cancel])⟩
-  have hc (n : ℤ) : fourierCoeff G n = fourierCoeffOn hab g n := rfl
+  have hc (n : ℤ) : AddCircle.fourierCoeff G n = AddCircle.fourierCoeffOn hab g n := rfl
   have hab' : ((b : ℝ) : AddCircle (b - a)) = (a : ℝ) := by
     simpa using AddCircle.coe_add_period (b - a) a
   have hGg (t : ℝ) (ht : t ∈ Icc a b) : g t = G t := by
@@ -123,34 +131,38 @@ theorem exists_cos_mul_smul_add_sin_mul_smul (hab : a < b) {N : ℕ} {g : ℝ �
     · rw [hgab, ← hab']; exact (AddCircle.liftIoc_coe_apply (by simp [hab])).symm
     · exact (AddCircle.liftIoc_coe_apply (by simp [hlt, ht.2])).symm
   rcases eq_or_ne N 0 with rfl | hN0
-  · have hsupp (n : ℤ) (hn : n ∉ ({0} : Finset ℤ)) : fourierCoeff G n = 0 := by
+  · have hsupp (n : ℤ) (hn : n ∉ ({0} : Finset ℤ)) : AddCircle.fourierCoeff G n = 0 := by
       simp only [Finset.mem_singleton] at hn
       rw [hc, h n hn (by simpa using hn)]
-    have hrepr (x : AddCircle (b - a)) : G x = fourierCoeffOn hab g 0 := by
+    have hrepr (x : AddCircle (b - a)) : G x = AddCircle.fourierCoeffOn hab g 0 := by
       have hs := hasSum_sum_of_ne_finset_zero (L := SummationFilter.unconditional ℤ)
         (s := ({0} : Finset ℤ))
-        (f := fun n ↦ fourierCoeff G n • fourier n x) fun n hn ↦ by simp [hsupp n hn]
-      rw [(has_pointwise_sum_fourier_series_of_summable
+        (f := fun n ↦ AddCircle.fourierCoeff G n • AddCircle.fourier n x) fun n hn ↦ by
+          simp [hsupp n hn]
+      rw [(AddCircle.hasSum_fourier_series_apply_of_summable
         (summable_of_ne_finset_zero hsupp) x).unique hs]
       simp [hc]
-    refine ⟨fourierCoeffOn hab g 0, 0, fun t ht ↦ ?_⟩
+    refine ⟨AddCircle.fourierCoeffOn hab g 0, 0, fun t ht ↦ ?_⟩
     rw [hGg t ht, hrepr]
     simp
   · have hne : (N : ℤ) ≠ -(N : ℤ) := by omega
-    have hsupp (n : ℤ) (hn : n ∉ ({(N : ℤ), -(N : ℤ)} : Finset ℤ)) : fourierCoeff G n = 0 := by
+    have hsupp (n : ℤ) (hn : n ∉ ({(N : ℤ), -(N : ℤ)} : Finset ℤ)) :
+        AddCircle.fourierCoeff G n = 0 := by
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hn
       rw [hc, h n hn.1 hn.2]
     have hrepr (x : AddCircle (b - a)) :
-        G x = fourierCoeffOn hab g (N : ℤ) * fourier (N : ℤ) x +
-          fourierCoeffOn hab g (-(N : ℤ)) * fourier (-(N : ℤ)) x := by
+        G x = AddCircle.fourierCoeffOn hab g (N : ℤ) * AddCircle.fourier (N : ℤ) x +
+          AddCircle.fourierCoeffOn hab g (-(N : ℤ)) * AddCircle.fourier (-(N : ℤ)) x := by
       have hs := hasSum_sum_of_ne_finset_zero (L := SummationFilter.unconditional ℤ)
         (s := ({(N : ℤ), -(N : ℤ)} : Finset ℤ))
-        (f := fun n ↦ fourierCoeff G n • fourier n x) fun n hn ↦ by simp [hsupp n hn]
-      rw [(has_pointwise_sum_fourier_series_of_summable
+        (f := fun n ↦ AddCircle.fourierCoeff G n • AddCircle.fourier n x) fun n hn ↦ by
+          simp [hsupp n hn]
+      rw [(AddCircle.hasSum_fourier_series_apply_of_summable
         (summable_of_ne_finset_zero hsupp) x).unique hs, Finset.sum_pair hne]
       rfl
-    refine ⟨fourierCoeffOn hab g (N : ℤ) + fourierCoeffOn hab g (-(N : ℤ)),
-      I * (fourierCoeffOn hab g (N : ℤ) - fourierCoeffOn hab g (-(N : ℤ))), fun t ht ↦ ?_⟩
+    refine ⟨AddCircle.fourierCoeffOn hab g (N : ℤ) + AddCircle.fourierCoeffOn hab g (-(N : ℤ)),
+      I * (AddCircle.fourierCoeffOn hab g (N : ℤ) - AddCircle.fourierCoeffOn hab g (-(N : ℤ))),
+      fun t ht ↦ ?_⟩
     rw [hGg t ht, hrepr, fourier_natCast_coe_apply, fourier_neg_natCast_coe_apply,
       real_smul, real_smul]
     ring
@@ -167,7 +179,7 @@ private theorem mul_integral_norm_sq_le_and_eq_iff_complex (hab : a < b) {N : �
         ∃ u v : ℂ, ∀ t ∈ Icc a b, g t =
           Real.cos (2 * π * N * t / (b - a)) • u +
             Real.sin (2 * π * N * t / (b - a)) • v) := by
-  set c := fourierCoeffOn hab g
+  set c := AddCircle.fourierCoeffOn hab g
   set K := ((b - a) / (2 * π)) ^ 2
   have hinv : 0 < (b - a)⁻¹ := inv_pos.2 (sub_pos.2 hab)
   have hgc : ContinuousOn g (Icc a b) := by simpa only [uIcc_of_le hab.le] using hg.continuousOn
@@ -177,7 +189,7 @@ private theorem mul_integral_norm_sq_le_and_eq_iff_complex (hab : a < b) {N : �
     (isOrthogonalToLowerHarmonics_iff_fourierCoeffOn_eq_zero hab
       hg.continuousOn.intervalIntegrable).1 horth
   have hP : HasSum (fun n : ℤ ↦ ‖c n‖ ^ 2) ((b - a)⁻¹ * ∫ x in a..b, ‖g x‖ ^ 2) := by
-    simpa only [smul_eq_mul] using hasSum_sq_fourierCoeffOn hab hgL2
+    simpa only [smul_eq_mul] using AddCircle.hasSum_sq_fourierCoeffOn hab hgL2
   have hE : HasSum (fun n : ℤ ↦ K * ((2 * π * (n : ℝ) / (b - a)) ^ 2 * ‖c n‖ ^ 2))
       ((b - a)⁻¹ * (K * ∫ x in a..b, ‖g' x‖ ^ 2)) := by
     convert (hasSum_sq_frequency_mul_sq_fourierCoeffOn hab hg hgg' hgab hg').mul_left K using 1
@@ -188,14 +200,14 @@ private theorem mul_integral_norm_sq_le_and_eq_iff_complex (hab : a < b) {N : �
   obtain ⟨G, hGc⟩ := exists_Lp_fourierCoeff_eq_fourierCoeffOn hab hgL2
   have hGnorm :
       (∫ t, ‖G t‖ ^ 2 ∂AddCircle.haarAddCircle) = (b - a)⁻¹ * ∫ x in a..b, ‖g x‖ ^ 2 :=
-    calc (∫ t, ‖G t‖ ^ 2 ∂AddCircle.haarAddCircle) = ∑' n : ℤ, ‖fourierCoeff G n‖ ^ 2 :=
-          (tsum_sq_fourierCoeff G).symm
+    calc (∫ t, ‖G t‖ ^ 2 ∂AddCircle.haarAddCircle) = ∑' n : ℤ, ‖AddCircle.fourierCoeff G n‖ ^ 2 :=
+          (AddCircle.tsum_sq_fourierCoeff G).symm
       _ = ∑' n : ℤ, ‖c n‖ ^ 2 := tsum_congr fun n ↦ by rw [hGc]
       _ = (b - a)⁻¹ * ∫ x in a..b, ‖g x‖ ^ 2 := hP.tsum_eq
-  have hGenergy : HasSum (fun n : ℤ ↦ (n : ℝ) ^ 2 * ‖fourierCoeff G n‖ ^ 2)
+  have hGenergy : HasSum (fun n : ℤ ↦ (n : ℝ) ^ 2 * ‖AddCircle.fourierCoeff G n‖ ^ 2)
       ((b - a)⁻¹ * (K * ∫ x in a..b, ‖g' x‖ ^ 2)) := by
     convert hE using 1; funext n; rw [hGc, ← mul_assoc, hK]
-  have hGlow : ∀ n : ℤ, n.natAbs < N → fourierCoeff G n = 0 := fun n hn ↦ by
+  have hGlow : ∀ n : ℤ, n.natAbs < N → AddCircle.fourierCoeff G n = 0 := fun n hn ↦ by
     rw [hGc]; exact hlow n hn
   have hle' : (b - a)⁻¹ * ((N : ℝ) ^ 2 * ∫ x in a..b, ‖g x‖ ^ 2) ≤
       (b - a)⁻¹ * (K * ∫ x in a..b, ‖g' x‖ ^ 2) := by
@@ -207,7 +219,7 @@ private theorem mul_integral_norm_sq_le_and_eq_iff_complex (hab : a < b) {N : �
   constructor
   · intro heq
     have heq' : (N : ℝ) ^ 2 * (∫ t, ‖G t‖ ^ 2 ∂AddCircle.haarAddCircle) =
-        ∑' n : ℤ, (n : ℝ) ^ 2 * ‖fourierCoeff G n‖ ^ 2 := by
+        ∑' n : ℤ, (n : ℝ) ^ 2 * ‖AddCircle.fourierCoeff G n‖ ^ 2 := by
       rw [hGnorm, hGenergy.tsum_eq, ← heq]; ring
     refine exists_cos_mul_smul_add_sin_mul_smul hab hgc hgab fun n hn₁ hn₂ ↦ ?_
     exact (hGc n).symm.trans
@@ -219,7 +231,7 @@ private theorem mul_integral_norm_sq_le_and_eq_iff_complex (hab : a < b) {N : �
       ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦ huv t (Ioc_subset_Icc_self ht)
     have hc_zero (n : ℤ) (hn₁ : n ≠ (N : ℤ)) (hn₂ : n ≠ -(N : ℤ)) : c n = 0 := by
       dsimp only [c]
-      rw [congrFun (fourierCoeffOn_congr_ae hab hae) n]
+      rw [congrFun (AddCircle.fourierCoeffOn_congr_ae hab hae) n]
       exact fourierCoeffOn_cos_mul_smul_add_sin_mul_smul hab N u v hn₁ hn₂
     apply mul_left_cancel₀ hinv.ne'
     have hPN : HasSum (fun n : ℤ ↦ (N : ℝ) ^ 2 * ‖c n‖ ^ 2)

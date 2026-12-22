@@ -32,6 +32,11 @@ Hadamard factorization, quadratic/logarithmic division characterizations, and sm
   `TemperedDistribution.isSingleLayer_iff_forall_logNormSqCutoffMul_eq_zero`,
   `TemperedDistribution.isSingleLayer_integral_ball_radialProj`: division characterizations,
   weighted radial-projection ball integrals, and non-vacuity/sharpness witnesses.
+
+## References
+
+* David Lee, *Fundamental Solutions of the Logarithmic Laplacian: An Approach via the Division
+  Problem*, arXiv:2506.20121 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -339,7 +344,7 @@ theorem contDiff_sphereRadialExtend (τ : SphereTestFunction E) :
 /-- Every `τ : SphereTestFunction E` is continuous on the unit sphere. -/
 @[continuity, fun_prop]
 protected theorem continuous (τ : SphereTestFunction E) : Continuous τ :=
-  (τ.contDiff_sphereRadialExtend.continuous.comp continuous_subtype_val).congr fun ⟨_, hξ⟩ ↦
+  (τ.contDiff_sphereRadialExtend.continuous.comp continuous_subtypeVal).congr fun ⟨_, hξ⟩ ↦
     sphereRadialExtend_of_mem_sphere (fun _ ↦ sphereCutoff_eq_one_of_mem_sphere) τ hξ
 
 /-- Continuous-map-class instance for `SphereTestFunction E`. -/
@@ -550,7 +555,7 @@ instance instT1Space : T1Space (SphereTestFunction E) := by
   obtain ⟨ξ, hξ⟩ : ∃ ξ : Metric.sphere (0 : E) 1, τ ξ ≠ 0 := by
     by_contra h; push Not at h; exact hτ (SphereTestFunction.ext h)
   exact ⟨0, ne_of_gt (lt_of_lt_of_le (norm_pos_iff.mpr hξ)
-    (norm_apply_le_sphereTestSeminorm τ ξ.2))⟩
+    (norm_apply_le_sphereTestSeminorm τ ξ.property))⟩
 
 /-- Hausdorff (`T₂`) separation on `SphereTestFunction E`. -/
 instance instT2Space : T2Space (SphereTestFunction E) := inferInstance
@@ -563,7 +568,7 @@ section RestrictToSphere
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 private theorem sphereRadialExtend_restrict (φ : 𝓢(E, ℂ)) :
-    sphereRadialExtend (sphereCutoff E) (fun ξ : Metric.sphere (0 : E) 1 ↦ φ ξ.1) =
+    sphereRadialExtend (sphereCutoff E) (fun ξ : Metric.sphere (0 : E) 1 ↦ φ ξ.val) =
       fun ξ : E ↦ (sphereCutoff E ξ : ℂ) * φ (radialProj ξ) := by
   ext ξ; by_cases hξ : ξ = 0
   · subst hξ; simp [sphereCutoff_eq_zero_of_norm_le (by norm_num : ‖(0 : E)‖ ≤ 1 / 2)]
@@ -574,7 +579,7 @@ variable [FiniteDimensional ℝ E]
 /-- Continuous `ℂ`-linear restriction map `𝓢(E, ℂ) →L[ℂ] SphereTestFunction E`. -/
 def restrictToSphereCLM : 𝓢(E, ℂ) →L[ℂ] SphereTestFunction E :=
   let L : 𝓢(E, ℂ) →ₗ[ℂ] SphereTestFunction E :=
-    { toFun := fun φ ↦ ⟨fun ξ ↦ φ ξ.1, by
+    { toFun := fun φ ↦ ⟨fun ξ ↦ φ ξ.val, by
         rw [sphereRadialExtend_restrict]
         exact contDiff_smul_comp_radialProj contDiff_sphereCutoff tsupport_sphereCutoff_subset
           (φ.smooth ⊤)⟩
@@ -605,7 +610,7 @@ def restrictToSphereCLM : 𝓢(E, ℂ) →L[ℂ] SphereTestFunction E :=
 
 @[simp, grind =]
 theorem restrictToSphereCLM_apply (φ : 𝓢(E, ℂ)) (ξ : Metric.sphere (0 : E) 1) :
-    restrictToSphereCLM φ ξ = φ ξ.1 := rfl
+    restrictToSphereCLM φ ξ = φ ξ.val := rfl
 
 end RestrictToSphere
 end SchwartzMap
@@ -676,7 +681,7 @@ theorem extendWithCLM_apply {Λ : E → ℝ} (hΛ : IsSphereCutoff Λ)
 @[simp]
 theorem restrictToSphereCLM_extendWithCLM {Λ : E → ℝ} (hΛ : IsSphereCutoff Λ)
     (τ : SphereTestFunction E) : SchwartzMap.restrictToSphereCLM (extendWithCLM hΛ τ) = τ :=
-  ext fun ξ ↦ by simp [sphereRadialExtend_of_mem_sphere hΛ.2.2.2 τ ξ.2]
+  ext fun ξ ↦ by simp [sphereRadialExtend_of_mem_sphere hΛ.2.2.2 τ ξ.property]
 
 /-- For every cutoff `Λ` satisfying `IsSphereCutoff Λ`, `extendWithCLM hΛ` is a topological
 embedding into `𝓢(E, ℂ)`. -/
@@ -820,7 +825,7 @@ theorem dsupport_toTemperedDistribution_subset (T : SphereDistribution E) :
         SphereTestFunction.ext fun ⟨ξ, hξ⟩ ↦ by
           rw [SchwartzMap.restrictToSphereCLM_apply]
           exact image_eq_zero_of_notMem_tsupport fun hm ↦ hφ hm hξ, map_zero]
-  simpa using ((TemperedDistribution.isVanishingOn_iff_disjoint_dsupport _
+  simpa using ((Distribution.TemperedDistribution.isVanishingOn_iff_disjoint_dsupport _
     isClosed_sphere.isOpen_compl).mp hvan).symm.subset_compl_left
 end SphereDistribution
 
@@ -888,15 +893,15 @@ theorem isSingleLayer_iff_dsupport_subset_and_forall_eq_zero (T : 𝓢'(E, ℂ))
     fun h ↦ (isSingleLayer_iff_forall_eq_zero_of_eq_zero_on_sphere T).mpr h.2⟩
 
 /-- Equivalence with the classical test-function characterization on `𝓓((⊤ : Opens E), ℝ)`. -/
-theorem isSingleLayer_iff_toDistributionLM (T : 𝓢'(E, ℂ)) :
+theorem isSingleLayer_iff_toDistribution (T : 𝓢'(E, ℂ)) :
     T.IsSingleLayer ↔
       ∃ S : SphereDistribution E, ∀ φ : 𝓓((⊤ : Opens E), ℝ),
-        toDistributionLM T φ =
-          S (SchwartzMap.restrictToSphereCLM (TestFunction.toSchwartzCLM φ)) :=
-  ⟨fun ⟨S, hS⟩ ↦ ⟨S, fun φ ↦ hS (TestFunction.toSchwartzCLM φ)⟩,
+        toDistribution (⊤ : Opens E) T φ = S (SchwartzMap.restrictToSphereCLM
+          (TestFunction.toSchwartzMapCLM ℝ (TestFunction.postcompCLM Complex.ofRealCLM φ))) :=
+  ⟨fun ⟨S, hS⟩ ↦ ⟨S, fun φ ↦ (toDistribution_apply T φ).trans (hS _)⟩,
     fun ⟨S, hS⟩ ↦ ⟨S, fun φ ↦ by
-      rw [toDistributionLM_injective
-        (by ext ψ; exact hS ψ : toDistributionLM T = toDistributionLM S.toTemperedDistribution)]
+      rw [toDistribution_injective (by ext ψ; rw [hS ψ, toDistribution_apply]; rfl :
+        toDistribution (⊤ : Opens E) T = toDistribution (⊤ : Opens E) S.toTemperedDistribution)]
       rfl⟩⟩
 
 end SingleLayer
@@ -1263,7 +1268,7 @@ theorem isSingleLayer_iff_smulLeftCLM_normSq_sub_one_eq_zero (u : 𝓢'(E, ℂ))
       rwa [smulLeftCLM_apply_apply, zero_apply] at h
     have hsupp : Distribution.dsupport u ⊆ Metric.sphere (0 : E) 1 := by
       have hvan : Distribution.IsVanishingOn u (Metric.sphere (0 : E) 1)ᶜ := by
-        rw [isVanishingOn_iff_toDistributionLM]; intro φ hφ
+        rw [isVanishingOn_iff_toDistribution]; intro φ hφ
         let χFun : E → ℂ := fun ξ ↦ if ‖ξ‖ = 1 then 0 else (g ξ)⁻¹ * (φ ξ : ℂ)
         have hχ_smooth : ContDiff ℝ ∞ χFun := contDiff_iff_contDiffAt.mpr fun ξ ↦ by
           by_cases hξ : ‖ξ‖ = 1
@@ -1279,14 +1284,18 @@ theorem isSingleLayer_iff_smulLeftCLM_normSq_sub_one_eq_zero (u : 𝓢'(E, ℂ))
         have hχ_comp : HasCompactSupport χFun :=
           φ.hasCompactSupport.mono fun _ hξ h0 ↦ hξ (by simp [χFun, h0])
         let χ : 𝓢(E, ℂ) := hχ_comp.toSchwartzMap hχ_smooth
-        have hmul_eq : SchwartzMap.smulLeftCLM ℂ g χ = TestFunction.toSchwartzCLM φ := by
-          ext ξ; rw [SchwartzMap.smulLeftCLM_apply_apply hg, HasCompactSupport.toSchwartzMap_toFun]
+        have hmul_eq :
+            SchwartzMap.smulLeftCLM ℂ g χ =
+              TestFunction.toSchwartzMapCLM ℝ (TestFunction.postcompCLM Complex.ofRealCLM φ) := by
+          ext ξ
+          rw [SchwartzMap.smulLeftCLM_apply_apply hg, HasCompactSupport.toSchwartzMap_toFun,
+            TestFunction.toSchwartzMapCLM_apply, TestFunction.postcompCLM_apply]
           by_cases hξ : ‖ξ‖ = 1
           · simp [g, χFun, hξ, image_eq_zero_of_notMem_tsupport fun hm ↦ hφ hm (by simpa using hξ)]
           · simp [χFun, hξ, smul_eq_mul, mul_inv_cancel_left₀ (hg_ne hξ)]
-        rw [toDistributionLM_apply, ← hmul_eq, hmult χ]
-      simpa using ((isVanishingOn_iff_disjoint_dsupport _ isClosed_sphere.isOpen_compl).mp
-        hvan).symm.subset_compl_left
+        rw [toDistribution_apply, ← hmul_eq, hmult χ]
+      simpa using ((Distribution.TemperedDistribution.isVanishingOn_iff_disjoint_dsupport _
+        isClosed_sphere.isOpen_compl).mp hvan).symm.subset_compl_left
     refine (isSingleLayer_iff_forall_eq_zero_of_eq_zero_on_sphere u).mpr fun φ hφ ↦ ?_
     have hF : ContDiffOn ℝ ∞ (fun ξ : E ↦ ((‖ξ‖ + 1 : ℝ) : ℂ)⁻¹ * radialQuotient φ ξ) ({0}ᶜ) :=
       fun ξ hξ ↦ by

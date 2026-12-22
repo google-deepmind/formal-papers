@@ -77,6 +77,11 @@ conjectures under standard Lean axioms:
   `SimpleGraph.steinerHyperdet_pathGraph_three_eq_zero`,
   `SimpleGraph.steinerSpectralRadius_pathGraph_two`,
   `SimpleGraph.steinerSpectralRadius_pathMax_of_card_le_two`.
+
+## References
+
+* Joshua Cooper, Zhibin Du, *Note on the Spectra of Steiner Distance Hypermatrices*,
+  arXiv:2403.02287 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -389,7 +394,7 @@ theorem IsTree.steinerHyperdet_eq_zero_of_odd {V : Type*} [Fintype V] {T : Simpl
   let ζ : ℂ := Complex.exp (Real.pi * Complex.I / (r : ℂ))
   have hζ_pow : ζ ^ r = -1 := by
     dsimp only [ζ]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have hmul : (r : ℂ) * (Real.pi * Complex.I / (r : ℂ)) = Real.pi * Complex.I := by
       field_simp [Nat.cast_ne_zero.mpr hr0]
     rw [hmul, Complex.exp_pi_mul_I]

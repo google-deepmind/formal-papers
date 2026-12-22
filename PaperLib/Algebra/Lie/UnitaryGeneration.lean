@@ -39,6 +39,11 @@ openness, density, and Lebesgue-null complement of generating diagonal parameter
   `dense_setOf_lieSpan_diag_symm_eq_su`, `volume_compl_setOf_lieSpan_diag_symm_eq_su_eq_zero`.
 * Witnesses: `offDiagOneTwo`, `chainAdjThree`, `lieSpan_diag_symm_eq_su_fin_two`,
   `lieSpan_diag_symm_eq_su_fin_three`, `not_isStronglyRegular_fin_three_id`.
+
+## References
+
+* Gereon Koßmann, Lennart Binkowski, Lauritz van Luijk, Timo Ziegler, René Schwonnek,
+  *Deep-Circuit QAOA*, arXiv:2210.12406 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -335,16 +340,17 @@ private lemma mem_ideal_suSymm_suSkew_of_offDiag {I : LieIdeal ℝ (su V)} {x : 
       (⟨suSkew p q, suSkew_mem_su p q⟩ : su V) ∈ I := by
   let H : su V := ⟨suDiag p q, suDiag_mem_su p q⟩
   let d : V → ℝ := fun k ↦ if k = p then 1 else if k = q then -1 else 0
-  have hHval : H.1 = Complex.I • Matrix.diagonal (fun k ↦ (d k : ℂ)) := suDiag_eq_I_diagonal hpq
+  have hHval : H.val = Complex.I • Matrix.diagonal (fun k ↦ (d k : ℂ)) := suDiag_eq_I_diagonal hpq
   let B₁ : su V := ⁅H, ⁅H, x⁆⁆; let Y : su V := (1 / 12 : ℝ) • (⁅H, ⁅H, B₁⁆⁆ + B₁)
   have hY : Y ∈ I := I.smul_mem _ (I.add_mem (I.lie_mem (I.lie_mem (I.lie_mem (I.lie_mem hx))))
     (I.lie_mem (I.lie_mem hx)))
-  let a : ℝ := (x.1 p q).re; let b : ℝ := (x.1 p q).im
-  have hYval : Y.1 = a • suSkew p q + b • suSymm p q := by
-    rw [entry_comb_eq_single (su_le_u V x.2) p q]; ext r s
-    have hYrs : Y.1 r s =
-        (((1 / 12 : ℝ) * (-(d r - d s) ^ 2 + 1) * (-(d r - d s) ^ 2) : ℝ) : ℂ) * x.1 r s := by
-      change ((1 / 12 : ℝ) • (⁅H.1, ⁅H.1, ⁅H.1, ⁅H.1, x.1⁆⁆⁆⁆ + ⁅H.1, ⁅H.1, x.1⁆⁆)) r s = _
+  let a : ℝ := (x.val p q).re; let b : ℝ := (x.val p q).im
+  have hYval : Y.val = a • suSkew p q + b • suSymm p q := by
+    rw [entry_comb_eq_single (su_le_u V x.property) p q]; ext r s
+    have hYrs : Y.val r s =
+        (((1 / 12 : ℝ) * (-(d r - d s) ^ 2 + 1) * (-(d r - d s) ^ 2) : ℝ) : ℂ) * x.val r s := by
+      change ((1 / 12 : ℝ) • (⁅H.val, ⁅H.val, ⁅H.val, ⁅H.val, x.val⁆⁆⁆⁆ +
+          ⁅H.val, ⁅H.val, x.val⁆⁆)) r s = _
       rw [Matrix.smul_apply, Complex.real_smul, Matrix.add_apply, hHval,
         lie_I_diagonal_twice_apply, lie_I_diagonal_twice_apply]; push_cast; ring
     rw [hYrs, Matrix.add_apply, Matrix.single, Matrix.single, Matrix.of_apply, Matrix.of_apply]
@@ -353,22 +359,22 @@ private lemma mem_ideal_suSymm_suSkew_of_offDiag {I : LieIdeal ℝ (su V)} {x : 
       simp_all [d, Ne.symm] <;> norm_num
   let Z : su V := (1 / 2 : ℝ) • ⁅H, Y⁆
   have hZ : Z ∈ I := I.smul_mem (1 / 2 : ℝ) (I.lie_mem hY)
-  have hZval : Z.1 = (-b) • suSkew p q + a • suSymm p q := by
-    change (1 / 2 : ℝ) • ⁅H.1, Y.1⁆ = _
+  have hZval : Z.val = (-b) • suSkew p q + a • suSymm p q := by
+    change (1 / 2 : ℝ) • ⁅H.val, Y.val⁆ = _
     rw [hHval, hYval, lie_add, lie_smul, lie_smul, lie_I_diagonal_suSkew, lie_I_diagonal_suSymm,
       show d p - d q = 2 by simp [d, hpq.symm]; norm_num]; module
   have hn : a ^ 2 + b ^ 2 ≠ 0 := fun h0 ↦ hApq (Complex.ext
     (by simpa [a] using (show a = 0 by nlinarith [sq_nonneg a, sq_nonneg b]))
     (by simpa [b] using (show b = 0 by nlinarith [sq_nonneg a, sq_nonneg b])))
-  have hcomb : ∀ c₁ c₂ : ℝ, (c₁ • Y + c₂ • Z).1 =
+  have hcomb : ∀ c₁ c₂ : ℝ, (c₁ • Y + c₂ • Z).val =
       (c₁ * a - c₂ * b) • suSkew p q + (c₁ * b + c₂ * a) • suSymm p q := fun c₁ c₂ ↦ by
-    change c₁ • Y.1 + c₂ • Z.1 = _; rw [hYval, hZval]; module
+    change c₁ • Y.val + c₂ • Z.val = _; rw [hYval, hZval]; module
   have hSymm : ((a ^ 2 + b ^ 2)⁻¹ : ℝ) • (b • Y + a • Z) = ⟨suSymm p q, suSymm_mem_su hpq⟩ := by
-    apply Subtype.ext; change _ • (b • Y + a • Z).1 = _
+    apply Subtype.ext; change _ • (b • Y + a • Z).val = _
     rw [hcomb, show b * a - a * b = 0 by ring, show b * b + a * a = a ^ 2 + b ^ 2 by ring,
       zero_smul, zero_add, smul_smul, inv_mul_cancel₀ hn, one_smul]
   have hSkew : ((a ^ 2 + b ^ 2)⁻¹ : ℝ) • (a • Y + (-b) • Z) = ⟨suSkew p q, suSkew_mem_su p q⟩ := by
-    apply Subtype.ext; change _ • (a • Y + (-b) • Z).1 = _
+    apply Subtype.ext; change _ • (a • Y + (-b) • Z).val = _
     rw [hcomb, show a * a - -b * b = a ^ 2 + b ^ 2 by ring, show a * b + -b * a = 0 by ring,
       zero_smul, add_zero, smul_smul, inv_mul_cancel₀ hn, one_smul]
   exact ⟨hSymm ▸ I.smul_mem _ (I.add_mem (I.smul_mem _ hY) (I.smul_mem _ hZ)),
@@ -382,21 +388,22 @@ theorem lieIdeal_su_eq_bot_or_top (I : LieIdeal ℝ (su V)) : I = ⊥ ∨ I = �
     obtain ⟨x, hxI, hx0⟩ : ∃ x : su V, x ∈ I ∧ x ≠ 0 := by
       by_contra h; push Not at h
       exact hI (le_antisymm (fun x hx ↦ (LieSubmodule.mem_bot _).mpr (h x hx)) bot_le)
-    have hoff : ∃ y : su V, y ∈ I ∧ ∃ p q : V, p ≠ q ∧ y.1 p q ≠ 0 := by
-      by_cases h : ∃ p q : V, p ≠ q ∧ x.1 p q ≠ 0
+    have hoff : ∃ y : su V, y ∈ I ∧ ∃ p q : V, p ≠ q ∧ y.val p q ≠ 0 := by
+      by_cases h : ∃ p q : V, p ≠ q ∧ x.val p q ≠ 0
       · exact ⟨x, hxI, h⟩
-      · push Not at h; have hre := diag_re_eq_zero_of_mem_u (su_le_u V x.2)
-        obtain ⟨p, hp⟩ : ∃ p : V, x.1 p p ≠ 0 := by
+      · push Not at h; have hre := diag_re_eq_zero_of_mem_u (su_le_u V x.property)
+        obtain ⟨p, hp⟩ : ∃ p : V, x.val p p ≠ 0 := by
           by_contra h0; push Not at h0; apply hx0; apply Subtype.ext; ext r s
           by_cases hrs : r = s <;> [subst hrs; skip] <;> [exact h0 r; exact h r s hrs]
-        obtain ⟨q, hpq_val⟩ : ∃ q : V, x.1 p p ≠ x.1 q q := by
-          by_contra hc; push Not at hc; have htr := trace_eq_zero_of_mem_su x.2
-          rw [Matrix.trace, show (∑ q : V, Matrix.diag x.1 q) = (Fintype.card V : ℂ) * x.1 p p by
+        obtain ⟨q, hpq_val⟩ : ∃ q : V, x.val p p ≠ x.val q q := by
+          by_contra hc; push Not at hc; have htr := trace_eq_zero_of_mem_su x.property
+          rw [Matrix.trace, show (∑ q : V, Matrix.diag x.val q) =
+              (Fintype.card V : ℂ) * x.val p p by
             simp [Matrix.diag_apply, ← hc]] at htr
           have : Nonempty V := ⟨p⟩
           exact hp ((mul_eq_zero.mp htr).resolve_left (Nat.cast_ne_zero.mpr Fintype.card_ne_zero))
         have hpq : p ≠ q := fun heq ↦ hpq_val (by rw [heq])
-        have hx_diag : x.1 = Complex.I • Matrix.diagonal (fun k ↦ ((x.1 k k).im : ℂ)) := by
+        have hx_diag : x.val = Complex.I • Matrix.diagonal (fun k ↦ ((x.val k k).im : ℂ)) := by
           ext r s; by_cases hrs : r = s
           · subst hrs; rw [Matrix.smul_apply, smul_eq_mul, Matrix.diagonal_apply_eq]
             exact Complex.ext (by simp [hre r]) (by simp)
@@ -404,10 +411,10 @@ theorem lieIdeal_su_eq_bot_or_top (I : LieIdeal ℝ (su V)) : I = ⊥ ∨ I = �
             exact h r s hrs
         refine ⟨⁅x, ⟨suSymm p q, suSymm_mem_su hpq⟩⁆,
           by rw [← lie_skew]; exact I.neg_mem (I.lie_mem hxI), p, q, hpq, ?_⟩
-        have hy_val : (⁅x, ⟨suSymm p q, suSymm_mem_su hpq⟩⁆ : su V).1 =
-            -((x.1 p p).im - (x.1 q q).im) • suSkew p q := by
-          change ⁅x.1, suSymm p q⁆ = _; conv_lhs => rw [hx_diag]
-          exact lie_I_diagonal_suSymm (fun k ↦ (x.1 k k).im) p q
+        have hy_val : (⁅x, ⟨suSymm p q, suSymm_mem_su hpq⟩⁆ : su V).val =
+            -((x.val p p).im - (x.val q q).im) • suSkew p q := by
+          change ⁅x.val, suSymm p q⁆ = _; conv_lhs => rw [hx_diag]
+          exact lie_I_diagonal_suSymm (fun k ↦ (x.val k k).im) p q
         rw [hy_val, neg_smul, Matrix.neg_apply, Matrix.smul_apply, Complex.real_smul, suSkew_apply]
         simp only [hpq, hpq.symm, and_self, ↓reduceIte, sub_zero, mul_one]
         exact neg_ne_zero.mpr (Complex.ofReal_ne_zero.mpr fun h0 ↦
@@ -432,13 +439,15 @@ theorem lieIdeal_su_eq_bot_or_top (I : LieIdeal ℝ (su V)) : I = ⊥ ∨ I = �
             lie_suSkew_suSymm hpq (Ne.symm hrq) hrp.symm⟩,
           ⟨_, hbr ⟨suSkew q r, suSkew_mem_su q r⟩,
             lie_suSkew_suSkew hpq (Ne.symm hrq) hrp.symm⟩⟩
-    have hL_eq : L = su V := eq_su_of_connected_generators (by rintro _ ⟨z, _, rfl⟩; exact z.2)
+    have hL_eq : L = su V :=
+        eq_su_of_connected_generators (by rintro _ ⟨z, _, rfl⟩; exact z.property)
       G hG_conn (fun i j h ↦ h.elim (fun ⟨h1, h2⟩ ↦ h1 ▸ (hstar j h2).1)
         (fun ⟨h1, h2⟩ ↦ h1 ▸ suSymm_comm i p ▸ (hstar i h2).1))
       (fun i j h ↦ h.elim (fun ⟨h1, h2⟩ ↦ h1 ▸ (hstar j h2).2)
         (fun ⟨h1, h2⟩ ↦ h1 ▸ by rw [suSkew_skew]; exact L.neg_mem (hstar i h2).2))
     refine le_antisymm le_top fun z _ ↦ ?_
-    rcases (show z.1 ∈ L by rw [hL_eq]; exact z.2) with ⟨w, hw, hwz⟩; exact (Subtype.ext hwz) ▸ hw
+    rcases (show z.val ∈ L by rw [hL_eq]; exact z.property) with ⟨w, hw, hwz⟩; exact
+        (Subtype.ext hwz) ▸ hw
 
 end Simplicity
 
@@ -599,28 +608,28 @@ private lemma volume_ker_linear_eq_zero {V : Type*} [Fintype V] (f : (V → ℝ)
 theorem isOpen_setOf_isStronglyRegular {V : Type*} [Finite V] :
     IsOpen {d : V → ℝ | IsStronglyRegular d} := by
   have heq : {d : V → ℝ | IsStronglyRegular d} =
-      (⋂ p : {p : V × V // p.1 ≠ p.2}, {d : V → ℝ | d p.1.1 ≠ d p.1.2}) ∩
+      (⋂ p : {p : V × V // p.1 ≠ p.2}, {d : V → ℝ | d p.val.1 ≠ d p.val.2}) ∩
       (⋂ q : {q : (V × V) × (V × V) // q.1.1 ≠ q.1.2 ∧ q.2.1 ≠ q.2.2 ∧ q.1 ≠ q.2},
-        {d : V → ℝ | d q.1.1.1 - d q.1.1.2 ≠ d q.1.2.1 - d q.1.2.2}) := by
+        {d : V → ℝ | d q.val.1.1 - d q.val.1.2 ≠ d q.val.2.1 - d q.val.2.2}) := by
     ext d; simp only [Set.mem_ofPred_eq, isStronglyRegular_iff, Set.mem_inter_iff, Set.mem_iInter,
       Subtype.forall, Prod.forall, ne_eq, Prod.mk.injEq]
     exact ⟨fun ⟨hi, hd⟩ ↦ ⟨fun _ _ h ↦ hi.ne h,
         fun i j k l ⟨h1, h2, h3⟩ h ↦ h3 (hd i j k l h1 h2 h)⟩,
       fun ⟨h1, h2⟩ ↦ ⟨fun i j h ↦ by by_contra hn; exact h1 i j hn h,
         fun i j k l hij hkl h ↦ by by_contra hn; exact h2 i j k l ⟨hij, hkl, hn⟩ h⟩⟩
-  rw [heq]; exact (isOpen_iInter_of_finite fun p ↦ isOpen_ne_fun (continuous_apply p.1.1)
-    (continuous_apply p.1.2)).inter (isOpen_iInter_of_finite fun q ↦ isOpen_ne_fun
-      ((continuous_apply q.1.1.1).sub (continuous_apply q.1.1.2))
-      ((continuous_apply q.1.2.1).sub (continuous_apply q.1.2.2)))
+  rw [heq]; exact (isOpen_iInter_of_finite fun p ↦ isOpen_ne_fun (continuous_apply p.val.1)
+    (continuous_apply p.val.2)).inter (isOpen_iInter_of_finite fun q ↦ isOpen_ne_fun
+      ((continuous_apply q.val.1.1).sub (continuous_apply q.val.1.2))
+      ((continuous_apply q.val.2.1).sub (continuous_apply q.val.2.2)))
 
 /-- The complement of the set of strongly regular vectors has Lebesgue measure zero. -/
 theorem volume_compl_setOf_isStronglyRegular_eq_zero {V : Type*} [Fintype V] :
     volume {d : V → ℝ | IsStronglyRegular d}ᶜ = 0 := by
   classical
   have hsub : {d : V → ℝ | IsStronglyRegular d}ᶜ ⊆
-      (⋃ p : {p : V × V // p.1 ≠ p.2}, {d : V → ℝ | d p.1.1 - d p.1.2 = 0}) ∪
+      (⋃ p : {p : V × V // p.1 ≠ p.2}, {d : V → ℝ | d p.val.1 - d p.val.2 = 0}) ∪
       (⋃ q : {q : (V × V) × (V × V) // q.1.1 ≠ q.1.2 ∧ q.2.1 ≠ q.2.2 ∧ q.1 ≠ q.2},
-        {d : V → ℝ | (d q.1.1.1 - d q.1.1.2) - (d q.1.2.1 - d q.1.2.2) = 0}) := by
+        {d : V → ℝ | (d q.val.1.1 - d q.val.1.2) - (d q.val.2.1 - d q.val.2.2) = 0}) := by
     intro d hd; simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, isStronglyRegular_iff, not_and_or,
       Function.Injective, not_forall, Set.mem_union, Set.mem_iUnion, Subtype.exists, Prod.exists,
       ne_eq, Prod.mk.injEq] at hd ⊢
@@ -729,9 +738,9 @@ theorem isOpen_setOf_lieSpan_diag_symm_eq_su {V : Type*} [Fintype V] [DecidableE
   rw [isOpen_iff_mem_nhds]; intro d₀ hd₀
   have hspan_top : Submodule.span ℝ (Set.range (evalSu d₀)) = ⊤ :=
     le_antisymm le_top fun x _ ↦ by
-      have hxS : x.1 ∈ Submodule.span ℝ (Set.range (evalWord B d₀ ∘ id)) :=
+      have hxS : x.val ∈ Submodule.span ℝ (Set.range (evalWord B d₀ ∘ id)) :=
         diagSymmSpan_le_span_range_evalWord B d₀ (by
-          change x.1 ∈ diagSymmSpan B d₀; rw [hd₀]; exact x.2)
+          change x.val ∈ diagSymmSpan B d₀; rw [hd₀]; exact x.property)
       rw [← himg d₀ id] at hxS; rcases hxS with ⟨y, hy, hyx⟩; exact Subtype.ext hyx ▸ hy
   obtain ⟨t, ht_sub, ht_span, ht_li⟩ := exists_linearIndependent ℝ (Set.range (evalSu d₀))
   rw [hspan_top] at ht_span
@@ -739,7 +748,7 @@ theorem isOpen_setOf_lieSpan_diag_symm_eq_su {V : Type*} [Fintype V] [DecidableE
   have _ : Finite t := Module.Finite.finite_basis b'; let _ : Fintype t := Fintype.ofFinite t
   let eqv : Fin (Module.finrank ℝ (su V).toSubmodule) ≃ t :=
     Fintype.equivOfCardEq (by rw [Fintype.card_fin, ← Module.finrank_eq_card_basis b'])
-  choose w hw using fun k ↦ ht_sub (eqv k).2
+  choose w hw using fun k ↦ ht_sub (eqv k).property
   let f : (V → ℝ) → ℝ := fun d ↦ e.det (fun k ↦ evalSu d (w k))
   have hf_cont : Continuous f := by
     rw [show f = fun d ↦ (Matrix.of fun i j ↦ e.equivFun (evalSu d (w j)) i).det by

@@ -49,6 +49,12 @@ sets and the canonical chord-diagram planarity theory for spanning-tree contract
   `TauCeti.SpanningTreeContraction.isPlanarContraction_iff_isPlanarContraction`.
 * `TauCeti.planarFin4Contraction`, `TauCeti.crossingFin4Contraction`,
   `TauCeti.exists_nontrivial_isPlanarContraction_and_not`.
+
+## References
+
+* Markus Chimani, Ivo Hedtke, Tilo Wiedera, *Exact Algorithms for the Maximum Planar Subgraph
+  Problem: New Models and Experiments*, arXiv:1804.07143 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -149,7 +155,7 @@ theorem two_mul_involutionEdgeCount [Fintype X] [DecidableEq X] {α : Perm X}
     α.subtypePerm fun x ↦ by rw [hα x]; exact ne_comm
   have hpm : IsPerfectMatching αM := by
     rw [isPerfectMatching_iff]
-    exact ⟨fun a ↦ Subtype.ext (hα a.1), fun a h ↦ a.2 (congrArg Subtype.val h)⟩
+    exact ⟨fun a ↦ Subtype.ext (hα a.val), fun a h ↦ a.property (congrArg Subtype.val h)⟩
   have htwo : 2 * orbitCount αM = Fintype.card {x : X // α x ≠ x} := by
     simpa only [Nat.card_eq_fintype_card] using hpm.two_mul_orbitCount
   have hcard : Fintype.card {x : X // α x = x} + Fintype.card {x : X // α x ≠ x} =
@@ -157,31 +163,32 @@ theorem two_mul_involutionEdgeCount [Fintype X] [DecidableEq X] {α : Perm X}
     simp only [Fintype.card_subtype]
     simpa only [Finset.card_univ] using
       Finset.card_filter_add_card_filter_not (s := Finset.univ) (fun x : X ↦ α x = x)
-  have hscM (a b : {x : X // α x ≠ x}) : αM.SameCycle a b ↔ α.SameCycle a.1 b.1 := by
+  have hscM (a b : {x : X // α x ≠ x}) : αM.SameCycle a b ↔ α.SameCycle a.val b.val := by
     rw [hpm.involutive.sameCycle_iff, hα.sameCycle_iff, Subtype.ext_iff, Subtype.ext_iff]
     rfl
   let φ : Quotient (SameCycle.setoid αM) ⊕ {x : X // α x = x} →
       Quotient (SameCycle.setoid α) :=
     Sum.elim (Quotient.map Subtype.val fun a b hab ↦ (hscM a b).mp hab)
-      (fun x ↦ Quotient.mk (SameCycle.setoid α) x.1)
+      (fun x ↦ Quotient.mk (SameCycle.setoid α) x.val)
   have hinj : Function.Injective φ := by
     rintro (q₁ | x₁) (q₂ | x₂) h
     · induction q₁ using Quotient.inductionOn with | _ a =>
       induction q₂ using Quotient.inductionOn with | _ b =>
       exact congrArg Sum.inl (Quotient.sound ((hscM a b).mpr (Quotient.exact h)))
     · induction q₁ using Quotient.inductionOn with | _ a =>
-      rcases (hα.sameCycle_iff a.1 x₂.1).mp (Quotient.exact h) with hax | hax
-      · exact (a.2 (hax ▸ x₂.2)).elim
-      · rw [x₂.2] at hax
-        exact (a.2 (hax ▸ x₂.2)).elim
+      rcases (hα.sameCycle_iff a.val x₂.val).mp (Quotient.exact h) with hax | hax
+      · exact (a.property (hax ▸ x₂.property)).elim
+      · rw [x₂.property] at hax
+        exact (a.property (hax ▸ x₂.property)).elim
     · induction q₂ using Quotient.inductionOn with | _ b =>
-      rcases (hα.sameCycle_iff x₁.1 b.1).mp (Quotient.exact h) with hxb | hxb
-      · exact (b.2 (hxb ▸ x₁.2)).elim
-      · have hbx : b.1 = x₁.1 := (by rw [hxb, hα b.1] : α x₁.1 = b.1).symm.trans x₁.2
-        exact (b.2 (hbx ▸ x₁.2)).elim
-    · rcases (hα.sameCycle_iff x₁.1 x₂.1).mp (Quotient.exact h) with hxx | hxx
+      rcases (hα.sameCycle_iff x₁.val b.val).mp (Quotient.exact h) with hxb | hxb
+      · exact (b.property (hxb ▸ x₁.property)).elim
+      · have hbx : b.val = x₁.val :=
+        (by rw [hxb, hα b.val] : α x₁.val = b.val).symm.trans x₁.property
+        exact (b.property (hbx ▸ x₁.property)).elim
+    · rcases (hα.sameCycle_iff x₁.val x₂.val).mp (Quotient.exact h) with hxx | hxx
       · exact congrArg Sum.inr (Subtype.ext hxx)
-      · rw [x₂.2] at hxx
+      · rw [x₂.property] at hxx
         exact congrArg Sum.inr (Subtype.ext hxx)
   have hsurj : Function.Surjective φ := by
     intro c

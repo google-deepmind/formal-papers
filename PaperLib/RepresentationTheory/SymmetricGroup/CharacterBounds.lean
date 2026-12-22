@@ -201,7 +201,7 @@ theorem roichman_spechtChar_bound :
         |(spechtChar μ σ : ℝ) / (spechtChar μ 1 : ℝ)| ≤
           (max (max (((YoungDiagram.ofPartition μ).rowLen 0 : ℝ) / (n : ℝ))
             (((YoungDiagram.ofPartition μ).colLen 0 : ℝ) / (n : ℝ))) q) ^
-            (c * (σ.support.card : ℝ)) :=
+            (c * (σ.supportFinset.card : ℝ)) :=
   PaperLib.Roichman.roichman_spechtChar_bound_proof
 
 /-- **Larsen–Shalev Derangement Character Bound** (Larsen–Shalev 2008, *Invent. Math.* **174**,
@@ -224,7 +224,7 @@ theorem roichman_normalizedSpechtChar_bound :
     ∃ c q : ℝ, 0 < c ∧ 0 < q ∧ q < 1 ∧
       ∀ ⦃n : ℕ⦄, 5 ≤ n → ∀ (μ : n.Partition) (σ : Equiv.Perm (Fin n)),
         |normalizedSpechtChar μ σ| ≤
-          (max (partitionEdgeRatio μ) q) ^ (c * (σ.support.card : ℝ)) :=
+          (max (partitionEdgeRatio μ) q) ^ (c * (σ.supportFinset.card : ℝ)) :=
   roichman_spechtChar_bound
 
 /-- Exponential normalized character bound on derangements derived from Roichman's theorem: there
@@ -243,10 +243,10 @@ theorem roichman_derangement_exp_bound :
   obtain ⟨c, q, hc, hq0, hq1, hroich⟩ := roichman_normalizedSpechtChar_bound
   refine ⟨c, q, hc, hq0, hq1, fun {n} hn μ {σ} hσ ↦ ?_⟩
   have hn0 : (0 : ℝ) < (n : ℝ) := by positivity
-  have hsupp : σ.support = Finset.univ := by
+  have hsupp : σ.supportFinset = Finset.univ := by
     ext x
-    simp [Equiv.Perm.mem_support, hσ x]
-  have hcard : (σ.support.card : ℝ) = (n : ℝ) := by simp [hsupp]
+    simp [Equiv.Perm.mem_supportFinset_iff, hσ x]
+  have hcard : (σ.supportFinset.card : ℝ) = (n : ℝ) := by simp [hsupp]
   let b : ℝ := max (partitionEdgeRatio μ) q
   have hb0 : 0 < b := lt_of_lt_of_le hq0 (le_max_right _ _)
   have hstep1 : |normalizedSpechtChar μ σ| ≤ b ^ (c * (n : ℝ)) := by
@@ -475,12 +475,12 @@ theorem not_roichman_spechtChar_bound_four :
         |(spechtChar μ σ : ℝ) / (spechtChar μ 1 : ℝ)| ≤
           (max (max (((YoungDiagram.ofPartition μ).rowLen 0 : ℝ) / 4)
             (((YoungDiagram.ofPartition μ).colLen 0 : ℝ) / 4)) q) ^
-            (c * (σ.support.card : ℝ)) := by
+            (c * (σ.supportFinset.card : ℝ)) := by
   rintro ⟨c, q, hc, hq0, hq1, hbound⟩
   let σ : Equiv.Perm (Fin 4) := Equiv.swap 0 1 * Equiv.swap 2 3
   have h := hbound partitionTwoTwo σ
   obtain ⟨h1, hσ⟩ := spechtChar_twoTwo_swap_mul_swap
-  have hsupp : σ.support.card = 4 := by decide
+  have hsupp : σ.supportFinset.card = 4 := by decide
   rw [h1, hσ, rowLen_zero_partitionTwoTwo, colLen_zero_partitionTwoTwo, hsupp] at h
   norm_num at h
   have hbase_pos : 0 < max (2⁻¹ : ℝ) q := lt_of_lt_of_le (by norm_num) (le_max_left _ _)

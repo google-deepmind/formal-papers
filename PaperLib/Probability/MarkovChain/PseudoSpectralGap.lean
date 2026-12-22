@@ -47,6 +47,11 @@ contractions (Paulin 2015, Lemma 3.8 / Theorem 3.10 core).
   `ProbabilityTheory.not_isReversibleMeasure_biasedThreeCycleMatrix`,
   `ProbabilityTheory.pseudoSpectralGap_biasedThreeCycleMatrix_ge`: concrete non-reversible
   lazy 3-cycle witness on `Fin 3`.
+
+## References
+
+* Feng Zhu, Robert W. Heath Jr., Aritra Mitra, *A Short and Unified Convergence Analysis of the
+  SAG, SAGA, and IAG Algorithms*, arXiv:2602.05304 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

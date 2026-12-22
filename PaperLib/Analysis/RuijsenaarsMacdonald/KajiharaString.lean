@@ -27,6 +27,12 @@ at $a_i = -M_i \delta$ and $b_k = -N_k \delta$ ($\sum M_i = \sum N_k$) by specia
 * `RuijsenaarsMacdonald.kajiharaNoumi_duality_neg_nat`: terminating string specialization of
   Kajihara--Noumi duality at $a_i = -M_i \delta$, $b_k = -N_k \delta$ derived from
   `RuijsenaarsMacdonald.ruijsenaars_kernel_DD_sum` under string non-vanishing hypotheses.
+
+## References
+
+* Masatoshi Noumi, Ayako Sano, *An infinite family of higher-order difference operators that
+  commute with Ruijsenaars operators of type A*, arXiv:2012.03135 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 open scoped BigOperators
@@ -162,7 +168,7 @@ private lemma finset_fin_eq_Iio_of_downClosed {M : ℕ} (S : Finset (Fin M))
       hle_closed a s (Fin.le_def.mpr (Finset.mem_filter.mp ha).2) hs
     have hcard : (Finset.univ.filter (fun a : Fin M ↦ a.val ≤ s.val)).card = s.val + 1 := by
       refine Finset.card_eq_of_equiv_fin (Equiv.ofBijective
-        (fun a ↦ ⟨a.1.val, Nat.lt_succ_of_le (Finset.mem_filter.mp a.2).2⟩) ⟨?_, ?_⟩)
+        (fun a ↦ ⟨a.val.val, Nat.lt_succ_of_le (Finset.mem_filter.mp a.property).2⟩) ⟨?_, ?_⟩)
       · intro a b hab
         exact Subtype.ext (Fin.ext (by simpa using congrArg Fin.val hab))
       · intro k
@@ -179,7 +185,7 @@ private lemma finset_fin_eq_Iio_of_downClosed {M : ℕ} (S : Finset (Fin M))
       exact hns (hle_closed s b (Fin.le_def.mpr (by omega)) hb)
     have hcard : (Finset.univ.filter (fun b : Fin M ↦ b.val < s.val)).card = s.val := by
       refine Finset.card_eq_of_equiv_fin (Equiv.ofBijective
-        (fun b ↦ ⟨b.1.val, (Finset.mem_filter.mp b.2).2⟩) ⟨?_, ?_⟩)
+        (fun b ↦ ⟨b.val.val, (Finset.mem_filter.mp b.property).2⟩) ⟨?_, ?_⟩)
       · intro a b hab
         exact Subtype.ext (Fin.ext (by simpa using congrArg Fin.val hab))
       · intro k
@@ -197,7 +203,7 @@ private lemma prefixSet_card {m : ℕ} (M μ : Fin m → ℕ) (hμ : ∀ i, μ i
   rw [heq, Finset.card_sigma]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   refine Finset.card_eq_of_equiv_fin (Equiv.ofBijective
-    (fun s ↦ ⟨s.1.val, (Finset.mem_filter.mp s.2).2⟩) ⟨?_, ?_⟩)
+    (fun s ↦ ⟨s.val.val, (Finset.mem_filter.mp s.property).2⟩) ⟨?_, ?_⟩)
   · intro a b hab; exact Subtype.ext (Fin.ext (by simpa using congrArg Fin.val hab))
   · intro k
     have hk : k.val < M i := Nat.lt_of_lt_of_le k.isLt (hμ i)
@@ -688,7 +694,7 @@ public theorem kajiharaNoumi_duality_neg_nat {f : ℂ → ℂ} (hf : Complex.IsH
           have hcard (μ : Fin p₁ → ℕ) (hμ : μ i ≤ M' i) :
               (Finset.univ.filter fun s : Fin (M' i) ↦ s.val < μ i).card = μ i := by
             refine Finset.card_eq_of_equiv_fin (Equiv.ofBijective
-              (fun s ↦ ⟨s.1.val, (Finset.mem_filter.mp s.2).2⟩) ⟨?_, ?_⟩)
+              (fun s ↦ ⟨s.val.val, (Finset.mem_filter.mp s.property).2⟩) ⟨?_, ?_⟩)
             · intro a b hab; exact Subtype.ext (Fin.ext (by simpa using congrArg Fin.val hab))
             · intro k
               exact ⟨⟨⟨k.val, Nat.lt_of_lt_of_le k.isLt hμ⟩,

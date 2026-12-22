@@ -5,8 +5,9 @@ public import PaperLib.RingTheory.Nullstellensatz.Rabinowitsch
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Topology.Irreducible
 public import TauCeti.RingTheory.MvPolynomial.ZariskiClosure
+public import TauCeti.RingTheory.Nullstellensatz
 
-import PaperLib.RingTheory.Jacobian.ZariskiTangent
+import Mathlib.Algebra.TrivSqZeroExt.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.RingTheory.Jacobson.Artinian
 import TauCeti.RingTheory.MvPolynomial.Ideal
@@ -18,15 +19,15 @@ This module develops Hilbert's affine Nullstellensatz, the Zariski topology, the
 bijection, irreducible decompositions, and zero-dimensional quotient point counts on `σ → K` over
 a field extension `K / k`, building on `Mathlib.RingTheory.Nullstellensatz`,
 `TauCeti.RingTheory.Nullstellensatz`, `TauCeti.RingTheory.MvPolynomial.ZariskiClosure`, and
-`PaperLib.RingTheory.Jacobian.ZariskiTangent`.
+`TauCeti.RingTheory.MvPolynomial.Ideal`.
 
 1. **Weak and strong Nullstellensatz, Rabinowitsch criterion, and characterization of
    `IsAlgClosed`**: nonemptiness of zero loci of proper ideals, algebraic and geometric
    Rabinowitsch criteria, generator-set consistency, finite linear-combination / Bézout
    certificates, and the characterization of `IsAlgClosed` via nonemptiness of zero loci.
 2. **Point vanishing ideals and maximal-spectrum bijection**: coordinate-shift generators
-   `vanishingIdeal K {x} = Ideal.span {X i - C (x i)}` (reusing
-   `PaperLib.RingTheory.Jacobian.ZariskiTangent`) and the canonical bijection
+   `vanishingIdeal K {x} = Ideal.span {X i - C (x i)}` (reusing `MvPolynomial.ker_eval` from
+   `TauCeti.RingTheory.MvPolynomial.Ideal`) and the canonical bijection
    `MvPolynomial.maximalSpectrumEquiv : (σ → K) ≃ MaximalSpectrum (MvPolynomial σ K)`.
 3. **Ideal–variety lattice rules and explicit Zariski topology**: arbitrary-field laws for
    `MvPolynomial.zeroLocus`, `MvPolynomial.vanishingIdeal`, and `MvPolynomial.zariskiClosure`, the
@@ -58,17 +59,15 @@ a field extension `K / k`, building on `Mathlib.RingTheory.Nullstellensatz`,
   `IsAlgClosed.iff_forall_zeroLocus_nonempty_fin_one`,
   `IsAlgClosed.iff_forall_zeroLocus_nonempty`.
 - `MvPolynomial.vanishingIdeal_singleton_eq_ker_eval`,
-  `MvPolynomial.vanishingIdeal_singleton_eq_span`,
-  `MvPolynomial.vanishingIdeal_singleton_injective`,
-  `MvPolynomial.maximalSpectrumEquiv`,
+  `MvPolynomial.vanishingIdeal_singleton_eq_span`, `MvPolynomial.maximalSpectrumEquiv`,
   `MvPolynomial.maximalSpectrumEquiv_apply_asIdeal`,
   `MvPolynomial.maximalSpectrumEquiv_apply_asIdeal_eq_span`,
   `MvPolynomial.vanishingIdeal_singleton_maximalSpectrumEquiv_symm`,
   `MvPolynomial.maximalSpectrumEquiv_symm_apply_eq_iff`,
   `MvPolynomial.zeroLocus_asIdeal_eq_singleton`,
   `MvPolynomial.mem_asIdeal_iff_eval_symm_eq_zero`, `MvPolynomial.X_sub_C_mem_asIdeal_iff`
-  (reusing `zeroLocus_vanishingIdeal_singleton` from
-  `PaperLib.RingTheory.Nullstellensatz.Rabinowitsch`).
+  (reusing `vanishingIdeal_singleton_injective` from `TauCeti.RingTheory.Nullstellensatz` and
+  `zeroLocus_vanishingIdeal_singleton` from `PaperLib.RingTheory.Nullstellensatz.Rabinowitsch`).
 - `MvPolynomial.vanishingIdeal_zeroLocus_vanishingIdeal`,
   `MvPolynomial.zeroLocus_vanishingIdeal_union`,
   `MvPolynomial.zeroLocus_eq_biUnion_minimalPrimes` (reusing `zeroLocus_{sup,iSup,sSup,inf,mul}`,
@@ -130,13 +129,13 @@ theorem mem_radical_iff_one_mem_map_rename_some_sup (I : Ideal (MvPolynomial σ 
     (f : MvPolynomial σ R) :
     f ∈ I.radical ↔
       (1 : MvPolynomial (Option σ) R) ∈
-        I.map (rename some) ⊔ Ideal.span {rename some f * X none - 1} := by
+        I.map (rename (R := R) (σ := σ) some) ⊔ Ideal.span {rename some f * X none - 1} := by
   have h1 :
       (1 : MvPolynomial σ R) ∈
-        (I.map (rename some) ⊔ Ideal.span {rename some f * X none - 1}).comap
-          (rename (R := R) some) ↔
+        (I.map (rename (R := R) (σ := σ) some) ⊔ Ideal.span {rename some f * X none - 1}).comap
+          (rename (R := R) (σ := σ) some) ↔
       (1 : MvPolynomial (Option σ) R) ∈
-        I.map (rename some) ⊔ Ideal.span {rename some f * X none - 1} := by
+        I.map (rename (R := R) (σ := σ) some) ⊔ Ideal.span {rename some f * X none - 1} := by
     simp [Ideal.mem_comap]
   rw [← h1, Ideal.mem_comap_rename_some_map_rename_some_sup_span_iff, Ideal.mem_radical_iff]
   simp only [mul_one]
@@ -152,7 +151,7 @@ and finite `σ`, the affine zero locus in `σ → K` of an ideal `I` of `MvPolyn
 nonempty if and only if `I ≠ ⊤`. -/
 theorem zeroLocus_nonempty_iff (I : Ideal (MvPolynomial σ k)) :
     (zeroLocus K I).Nonempty ↔ I ≠ ⊤ := by
-  rw [Set.nonempty_iff_ne_empty, ne_eq, zeroLocus_eq_empty_iff]
+  rw [← Set.ne_empty_iff_nonempty, ne_eq, zeroLocus_eq_empty_iff]
 
 /-- **Strong Nullstellensatz (pointwise radical membership over extensions)**: for algebraically
 closed `K / k` and finite `σ`, `p ∈ I.radical` iff `aeval x p = 0` for all `x ∈ zeroLocus K I`. -/
@@ -167,7 +166,8 @@ theorem mem_radical_iff_forall_aeval_eq_zero (I : Ideal (MvPolynomial σ k))
 theorem mem_radical_iff_zeroLocus_map_rename_some_sup_eq_empty (I : Ideal (MvPolynomial σ k))
     (f : MvPolynomial σ k) :
     f ∈ I.radical ↔
-      zeroLocus K (I.map (rename some) ⊔ Ideal.span {rename some f * X none - 1}) = ∅ := by
+      zeroLocus K (I.map (rename (R := k) (σ := σ) some) ⊔
+        Ideal.span {rename some f * X none - 1}) = ∅ := by
   rw [zeroLocus_eq_empty_iff, Ideal.eq_top_iff_one, mem_radical_iff_one_mem_map_rename_some_sup]
 
 /-- **Weak Nullstellensatz (consistency criterion)**: `S ⊆ MvPolynomial σ k` admits a common zero
@@ -215,7 +215,7 @@ with finite `σ`, `S ⊆ MvPolynomial σ K` has no common zero in `σ → K` iff
 `MvPolynomial σ K`-linear combination of elements of `S`. -/
 theorem forall_exists_eval_ne_zero_iff_exists_finset_sum_eq_one {S : Set (MvPolynomial σ K)} :
     (∀ x : σ → K, ∃ p ∈ S, eval x p ≠ 0) ↔
-      ∃ (t : Finset S) (c : S → MvPolynomial σ K), ∑ p ∈ t, c p * p.1 = 1 := by
+      ∃ (t : Finset S) (c : S → MvPolynomial σ K), ∑ p ∈ t, c p * p.val = 1 := by
   have hmem : (∀ x : σ → K, ∃ p ∈ S, eval x p ≠ 0) ↔ (1 : MvPolynomial σ K) ∈ Ideal.span S := by
     simpa only [aeval_eq_eval] using
       forall_exists_aeval_ne_zero_iff_one_mem_span (k := K) (K := K) S
@@ -226,9 +226,9 @@ theorem forall_exists_eval_ne_zero_iff_exists_finset_sum_eq_one {S : Set (MvPoly
     classical
     refine ⟨Finset.univ.image g, fun p ↦ ∑ i ∈ Finset.univ.filter (fun i ↦ g i = p), f i, ?_⟩
     have hcongr :
-        ∑ p ∈ Finset.univ.image g, (∑ i ∈ Finset.univ.filter (fun i ↦ g i = p), f i) * p.1 =
+        ∑ p ∈ Finset.univ.image g, (∑ i ∈ Finset.univ.filter (fun i ↦ g i = p), f i) * p.val =
           ∑ p ∈ Finset.univ.image g,
-            ∑ i ∈ Finset.univ.filter (fun i ↦ g i = p), f i * (g i).1 := by
+            ∑ i ∈ Finset.univ.filter (fun i ↦ g i = p), f i * (g i).val := by
       refine Finset.sum_congr rfl fun p _ ↦ ?_
       rw [Finset.sum_mul]
       refine Finset.sum_congr rfl fun i hi ↦ ?_
@@ -238,7 +238,7 @@ theorem forall_exists_eval_ne_zero_iff_exists_finset_sum_eq_one {S : Set (MvPoly
     simpa only [smul_eq_mul] using hsum
   · rintro ⟨t, c, hsum⟩
     rw [← hsum]
-    exact Ideal.sum_mem _ fun p _ ↦ Ideal.mul_mem_left _ (c p) (Ideal.subset_span p.2)
+    exact Ideal.sum_mem _ fun p _ ↦ Ideal.mul_mem_left _ (c p) (Ideal.subset_span p.property)
 
 end WeakStrongSameField
 
@@ -307,21 +307,7 @@ theorem vanishingIdeal_singleton_eq_ker_eval (x : σ → K) :
 coordinate shifts `X i - C (x i)`. -/
 theorem vanishingIdeal_singleton_eq_span (x : σ → K) :
     vanishingIdeal K ({x} : Set (σ → K)) = Ideal.span (Set.range fun i : σ ↦ X i - C (x i)) := by
-  rw [vanishingIdeal_singleton_eq_ker_eval, ← pointVanishingIdeal_def,
-    pointVanishingIdeal_eq_span_X_sub_C]
-
-/-- Distinct points in `σ → K` have distinct vanishing ideals. -/
-theorem vanishingIdeal_singleton_injective :
-    Function.Injective (fun x : σ → K ↦ vanishingIdeal K {x}) := by
-  intro x y hxy
-  dsimp only at hxy
-  ext i
-  have hmem : X i - C (x i) ∈ vanishingIdeal K {y} := by
-    rw [← hxy, mem_vanishingIdeal_singleton_iff]; simp
-  have h0 := (mem_vanishingIdeal_singleton_iff y _).mp hmem
-  simp only [map_sub, aeval_X, aeval_C, Algebra.algebraMap_self, RingHom.id_apply,
-    sub_eq_zero] at h0
-  exact h0.symm
+  rw [vanishingIdeal_singleton_eq_ker_eval, ker_eval]
 
 end PointIdeal
 
@@ -512,7 +498,7 @@ in `MvPolynomial σ k`, without assuming `[IsAlgClosed K]` or `[Finite σ]`. -/
 theorem isIrreducible_relZariskiTopology_iff_isPrime_vanishingIdeal {S : Set (σ → K)} :
     @IsIrreducible (σ → K) (relZariskiTopology k K σ) S ↔ (vanishingIdeal k S).IsPrime := by
   let instTop : TopologicalSpace (σ → K) := relZariskiTopology k K σ
-  rw [Ideal.isPrime_iff, IsIrreducible, Set.nonempty_iff_ne_empty]
+  rw [Ideal.isPrime_iff, IsIrreducible, ← Set.ne_empty_iff_nonempty]
   refine and_congr ?_ ?_
   · constructor
     · intro hne htop
@@ -548,7 +534,7 @@ theorem isIrreducible_relZariskiTopology_iff_isPrime_vanishingIdeal {S : Set (σ
         hnot.1 (hz₁ ▸ le_zeroLocus_iff_le_vanishingIdeal.mpr hle)
       have h2 : ¬ vanishingIdeal k z₂ ≤ vanishingIdeal k S := fun hle ↦
         hnot.2 (hz₂ ▸ le_zeroLocus_iff_le_vanishingIdeal.mpr hle)
-      rw [IsConcreteLE.not_le_iff_exists] at h1 h2
+      rw [not_le_iff_exists_mem_notMem] at h1 h2
       obtain ⟨p, hp1, hpS⟩ := h1
       obtain ⟨q, hq2, hqS⟩ := h2
       rcases h (hsub' (Ideal.mul_mem_mul hp1 hq2)) with hp | hq
@@ -641,13 +627,15 @@ def radicalIdealOrderIsoZariskiClosed (k K σ : Type*) [Field k] [Field K] [Alge
     [IsAlgClosed K] [Finite σ] :
     {I : Ideal (MvPolynomial σ k) // I.IsRadical} ≃o
       ({V : Set (σ → K) // zeroLocus K (vanishingIdeal k V) = V})ᵒᵈ where
-  toFun I := OrderDual.toDual ⟨zeroLocus K I.1, zeroLocus_vanishingIdeal_zeroLocus I.1⟩
-  invFun V := ⟨vanishingIdeal k (OrderDual.ofDual V).1, vanishingIdeal_isRadical _⟩
-  left_inv I := Subtype.ext ((vanishingIdeal_zeroLocus_eq_radical I.1).trans I.2.radical)
-  right_inv V := OrderDual.ofDual.injective (Subtype.ext (OrderDual.ofDual V).2)
+  toFun I := OrderDual.toDual ⟨zeroLocus K I.val, zeroLocus_vanishingIdeal_zeroLocus I.val⟩
+  invFun V := ⟨vanishingIdeal k (OrderDual.ofDual V).val, vanishingIdeal_isRadical _⟩
+  left_inv I :=
+    Subtype.ext ((vanishingIdeal_zeroLocus_eq_radical I.val).trans I.property.radical)
+  right_inv V := OrderDual.ofDual.injective (Subtype.ext (OrderDual.ofDual V).property)
   map_rel_iff' {I J} := by
-    change zeroLocus K J.1 ≤ zeroLocus K I.1 ↔ I.1 ≤ J.1
-    rw [← radical_le_radical_iff_zeroLocus_subset (K := K) I.1 J.1, I.2.radical, J.2.radical]
+    change zeroLocus K J.val ≤ zeroLocus K I.val ↔ I.val ≤ J.val
+    rw [← radical_le_radical_iff_zeroLocus_subset (K := K) I.val J.val,
+      I.property.radical, J.property.radical]
 
 section OrderIsoAPI
 
@@ -660,7 +648,7 @@ zero locus in the dual order. -/
 theorem radicalIdealOrderIsoZariskiClosed_apply
     (I : {I : Ideal (MvPolynomial σ k) // I.IsRadical}) :
     radicalIdealOrderIsoZariskiClosed k K σ I =
-      OrderDual.toDual ⟨zeroLocus K I.1, zeroLocus_vanishingIdeal_zeroLocus I.1⟩ :=
+      OrderDual.toDual ⟨zeroLocus K I.val, zeroLocus_vanishingIdeal_zeroLocus I.val⟩ :=
   rfl
 
 /-- Inverse map of `radicalIdealOrderIsoZariskiClosed` sends a Zariski-closed set `V` to its
@@ -669,21 +657,21 @@ vanishing ideal `vanishingIdeal k V`. -/
 theorem radicalIdealOrderIsoZariskiClosed_symm_apply
     (V : ({V : Set (σ → K) // zeroLocus K (vanishingIdeal k V) = V})ᵒᵈ) :
     (radicalIdealOrderIsoZariskiClosed k K σ).symm V =
-      ⟨vanishingIdeal k (OrderDual.ofDual V).1, vanishingIdeal_isRadical _⟩ :=
+      ⟨vanishingIdeal k (OrderDual.ofDual V).val, vanishingIdeal_isRadical _⟩ :=
   rfl
 
-/-- The underlying set of `radicalIdealOrderIsoZariskiClosed k K σ I` is `zeroLocus K I.1`. -/
+/-- The underlying set of `radicalIdealOrderIsoZariskiClosed k K σ I` is `zeroLocus K I.val`. -/
 theorem coe_ofDual_radicalIdealOrderIsoZariskiClosed_apply
     (I : {I : Ideal (MvPolynomial σ k) // I.IsRadical}) :
-    (OrderDual.ofDual (radicalIdealOrderIsoZariskiClosed k K σ I)).1 = zeroLocus K I.1 :=
+    (OrderDual.ofDual (radicalIdealOrderIsoZariskiClosed k K σ I)).val = zeroLocus K I.val :=
   rfl
 
 /-- The underlying ideal of `(radicalIdealOrderIsoZariskiClosed k K σ).symm V` is
-`vanishingIdeal k (OrderDual.ofDual V).1`. -/
+`vanishingIdeal k (OrderDual.ofDual V).val`. -/
 theorem coe_radicalIdealOrderIsoZariskiClosed_symm_apply
     (V : ({V : Set (σ → K) // zeroLocus K (vanishingIdeal k V) = V})ᵒᵈ) :
     ((radicalIdealOrderIsoZariskiClosed k K σ).symm V : Ideal (MvPolynomial σ k)) =
-      vanishingIdeal k (OrderDual.ofDual V).1 :=
+      vanishingIdeal k (OrderDual.ofDual V).val :=
   rfl
 
 end OrderIsoAPI
@@ -705,23 +693,23 @@ def zeroLocusEquivAlgHom (I : Ideal (MvPolynomial σ k)) :
     (MvPolynomial σ k ⧸ I →ₐ[k] K) ≃ zeroLocus K I where
   toFun φ := ⟨fun i ↦ φ (Ideal.Quotient.mk I (X i)), fun p hp ↦ by
     have hcomp : aeval (fun i ↦ φ (Ideal.Quotient.mk I (X i))) =
-        φ.comp (Ideal.Quotient.mkₐ k I) := by ext i; simp [Ideal.Quotient.mkₐ_eq_mk]
+        φ.comp (Ideal.Quotient.mkₐ k I) := by ext i; simp
     rw [hcomp, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
       (Ideal.Quotient.eq_zero_iff_mem).2 hp, map_zero]⟩
-  invFun x := Ideal.Quotient.liftₐ I (aeval x.1) (fun p hp ↦ x.2 p hp)
+  invFun x := Ideal.Quotient.liftₐ I (aeval x.val) (fun p hp ↦ x.property p hp)
   left_inv φ := by
     apply Ideal.Quotient.algHom_ext
     ext i
     have hcomp := Ideal.Quotient.liftₐ_comp I (aeval fun j ↦ φ (Ideal.Quotient.mk I (X j)))
       (fun p hp ↦ by
         have ha : aeval (fun j ↦ φ (Ideal.Quotient.mk I (X j))) =
-            φ.comp (Ideal.Quotient.mkₐ k I) := by ext j; simp [Ideal.Quotient.mkₐ_eq_mk]
+            φ.comp (Ideal.Quotient.mkₐ k I) := by ext j; simp
         rw [ha, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
           (Ideal.Quotient.eq_zero_iff_mem).2 hp, map_zero])
-    exact (AlgHom.congr_fun hcomp (X i)).trans (by simp [Ideal.Quotient.mkₐ_eq_mk])
+    exact (AlgHom.congr_fun hcomp (X i)).trans (by simp)
   right_inv x := by
     ext i
-    have hcomp := Ideal.Quotient.liftₐ_comp I (aeval x.1) (fun p hp ↦ x.2 p hp)
+    have hcomp := Ideal.Quotient.liftₐ_comp I (aeval x.val) (fun p hp ↦ x.property p hp)
     simpa [Ideal.Quotient.mkₐ_eq_mk] using AlgHom.congr_fun hcomp (X i)
 
 /-- The `i`-th coordinate of `zeroLocusEquivAlgHom K I φ` is `φ (Ideal.Quotient.mk I (X i))`. -/
@@ -732,17 +720,17 @@ theorem zeroLocusEquivAlgHom_apply_coe (I : Ideal (MvPolynomial σ k))
   rfl
 
 /-- Precomposing `(zeroLocusEquivAlgHom K I).symm x` with `Ideal.Quotient.mkₐ k I` recovers
-polynomial evaluation `aeval x.1`. -/
+polynomial evaluation `aeval x.val`. -/
 theorem zeroLocusEquivAlgHom_symm_comp_mkₐ (I : Ideal (MvPolynomial σ k)) (x : zeroLocus K I) :
-    ((zeroLocusEquivAlgHom K I).symm x).comp (Ideal.Quotient.mkₐ k I) = aeval x.1 :=
-  Ideal.Quotient.liftₐ_comp I (aeval x.1) (fun p hp ↦ x.2 p hp)
+    ((zeroLocusEquivAlgHom K I).symm x).comp (Ideal.Quotient.mkₐ k I) = aeval x.val :=
+  Ideal.Quotient.liftₐ_comp I (aeval x.val) (fun p hp ↦ x.property p hp)
 
 /-- Evaluating `(zeroLocusEquivAlgHom K I).symm x` on the quotient class of `p` equals
-`aeval x.1 p`. -/
+`aeval x.val p`. -/
 @[simp]
 theorem zeroLocusEquivAlgHom_symm_apply_mk (I : Ideal (MvPolynomial σ k)) (x : zeroLocus K I)
     (p : MvPolynomial σ k) :
-    (zeroLocusEquivAlgHom K I).symm x (Ideal.Quotient.mk I p) = aeval x.1 p :=
+    (zeroLocusEquivAlgHom K I).symm x (Ideal.Quotient.mk I p) = aeval x.val p :=
   AlgHom.congr_fun (zeroLocusEquivAlgHom_symm_comp_mkₐ I x) p
 
 /-- Whenever `MvPolynomial σ k ⧸ I` is finite-dimensional over `k`, its affine zero locus
@@ -789,7 +777,7 @@ theorem finiteDimensional_quotient_iff_finite_zeroLocus (I : Ideal (MvPolynomial
   refine ⟨fun _ ↦ finite_zeroLocus_of_finiteDimensional I, fun hfin ↦ ?_⟩
   let A := MvPolynomial σ k ⧸ I
   have hex : ∀ m : {m : Ideal A // m.IsMaximal},
-      ∃ φ : A →ₐ[k] K, ∀ a : A, φ a = 0 ↔ a ∈ m.1 := by
+      ∃ φ : A →ₐ[k] K, ∀ a : A, φ a = 0 ↔ a ∈ m.val := by
     rintro ⟨m, hm⟩
     let instField : Field (A ⧸ m) := Ideal.Quotient.field m
     have hfinm : Module.Finite k (A ⧸ m) := finite_of_finite_type_of_isJacobsonRing k (A ⧸ m)

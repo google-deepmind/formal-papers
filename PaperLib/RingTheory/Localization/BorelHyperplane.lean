@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Algebra.Module.LocalizedModule.Map
 public import Mathlib.Algebra.Module.LocalizedModule.Basic
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.RingTheory.Ideal.Prime
@@ -40,7 +41,6 @@ localization at maximal hyperplane subgroups of elementary abelian groups and to
    Injectivity criteria on `S`-torsion-free elements, global injectivity under `IsSMulRegular`,
    uniqueness and isomorphism comparison for `IsLocalizedModule.map`, finite-product vanishing for
    commutative `R`-algebra homomorphisms (`IsLocalizedModule.eq_zero_of_map_injective`,
-   `IsLocalizedModule.injective_of_map_injective`,
    `IsLocalizedModule.prod_eq_zero_of_map_injective`,
    `IsLocalizedModule.prod_eq_zero_of_linearEquiv`), and concrete specializations to
    `MvPolynomial.hyperplaneComplSubmonoid` over `MvPolynomial ι F`.
@@ -61,7 +61,7 @@ localization at maximal hyperplane subgroups of elementary abelian groups and to
   `MvPolynomial.subspaceAnnihilatorIdeal`, `MvPolynomial.associatedSubgroupFamily`: hyperplane
   complement submonoids, subspace annihilator ideals, and associated subgroup families.
 - `IsLocalizedModule.exists_smul_eq_zero_of_map_injective`,
-  `IsLocalizedModule.eq_zero_of_map_injective`, `IsLocalizedModule.injective_of_map_injective`,
+  `IsLocalizedModule.eq_zero_of_map_injective`,
   `IsLocalizedModule.map_eq_of_comm`, `IsLocalizedModule.map_bijective_of_linearEquiv`,
   `IsLocalizedModule.map_injective_of_linearEquiv`,
   `IsLocalizedModule.eq_zero_of_linearEquiv_of_map_eq_zero`,
@@ -76,6 +76,11 @@ localization at maximal hyperplane subgroups of elementary abelian groups and to
   `MvPolynomial.injective_mvPolynomial_of_hyperplaneComplSubmonoid_map_injective`,
   `MvPolynomial.prod_eq_zero_mvPolynomial_of_hyperplaneComplSubmonoid_map_injective`: hyperplane
   complement Borel localization injectivity and finite-product vanishing over `MvPolynomial ι F`.
+
+## References
+
+* Ehud Meir, *The Image of Functor Morphing*, arXiv:2603.26368 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -168,7 +173,7 @@ that does not vanish on all of `H` (`¬ (H ≤ LinearMap.ker ψ)`). -/
 theorem exists_dual_le_ker_and_not_le_ker_of_not_le {H K : Submodule F V}
     (hnot : ¬ (H ≤ K)) :
     ∃ ψ : V →ₗ[F] F, K ≤ LinearMap.ker ψ ∧ ¬ (H ≤ LinearMap.ker ψ) := by
-  rw [IsConcreteLE.not_le_iff_exists] at hnot
+  rw [not_le_iff_exists_mem_notMem] at hnot
   rcases hnot with ⟨x, hxH, hxK⟩
   obtain ⟨ψ, hψK, hψx⟩ := exists_dual_le_ker_and_apply_eq_one_of_notMem hxK
   exact ⟨ψ, hψK, fun hle ↦ one_ne_zero (hψx ▸ LinearMap.mem_ker.mp (hle hxH))⟩
@@ -648,7 +653,7 @@ theorem exists_smul_eq_zero_of_map_injective
     simp only [IsLocalizedModule.map_apply, hx, map_zero]
   obtain ⟨c, hc⟩ := (IsLocalizedModule.eq_iff_exists S fX).mp (hinj hmap)
   rw [smul_zero] at hc
-  exact ⟨c.1, c.2, hc⟩
+  exact ⟨c.val, c.property, hc⟩
 
 /-- Borel localization injectivity on `S`-torsion-free elements: if `IsLocalizedModule.map` at
 `ι_star` is injective and `x : M_X` satisfies `∀ s ∈ S, s • x = 0 → x = 0`, then `ι_star x = 0`
@@ -659,21 +664,6 @@ theorem eq_zero_of_map_injective
     x = 0 := by
   rcases exists_smul_eq_zero_of_map_injective S fX fXH ι_star hinj hx with ⟨s, hs, hsx⟩
   exact htors s hs hsx
-
-/-- Global Borel localization injectivity: if `IsLocalizedModule.map` at `ι_star` is injective and
-every `s ∈ S` acts regularly on `M_X`, then `ι_star : M_X →ₗ[R] M_XH` is injective. -/
-theorem injective_of_map_injective
-    (hinj : Function.Injective (IsLocalizedModule.map S fX fXH ι_star))
-    (hreg : ∀ s ∈ S, IsSMulRegular M_X s) :
-    Function.Injective ι_star := by
-  have hregS : ∀ c : S, IsSMulRegular M_X c := fun c x y hxy ↦
-    hreg c.1 c.2 (by simpa only [Submonoid.smul_def] using hxy)
-  have hfX_inj : Function.Injective fX :=
-    (IsLocalizedModule.injective_iff_isRegular S fX).mpr hregS
-  intro x₁ x₂ h
-  apply hfX_inj
-  apply hinj
-  simp only [IsLocalizedModule.map_apply, h]
 
 /-- Any `R`-linear map `g : M_X' →ₗ[R] M_XH'` between `S`-localized modules satisfying
 `g (fX x) = fXH (ι_star x)` for all `x : M_X` coincides with
@@ -718,8 +708,8 @@ theorem injective_of_linearEquiv
     (e : M_X' ≃ₗ[R] M_XH') (he : ∀ x : M_X, e (fX x) = fXH (ι_star x))
     (hreg : ∀ s ∈ S, IsSMulRegular M_X s) :
     Function.Injective ι_star :=
-  injective_of_map_injective S fX fXH ι_star
-    (map_injective_of_linearEquiv S fX fXH ι_star e he) hreg
+  injective_of_map_injective S fX fXH (fun s ↦ hreg s.val s.property)
+    (map_injective_of_linearEquiv S fX fXH ι_star e he)
 
 end ModuleInjectivity
 
@@ -810,8 +800,8 @@ theorem injective_of_hyperplaneComplSubmonoid_map_injective
       (IsLocalizedModule.map (hyperplaneComplSubmonoid hφ_H) fX fXH ι_star))
     (hreg : ∀ s ∈ hyperplaneComplSubmonoid hφ_H, IsSMulRegular M_X s) :
     Function.Injective ι_star :=
-  IsLocalizedModule.injective_of_map_injective (hyperplaneComplSubmonoid hφ_H) fX fXH ι_star hinj
-    hreg
+  IsLocalizedModule.injective_of_map_injective (hyperplaneComplSubmonoid hφ_H) fX fXH
+    (fun s ↦ hreg s.val s.property) hinj
 
 /-- Hyperplane Borel localization finite-product vanishing for commutative
 `MvPolynomial ι F`-algebras: if `ι_star : A_X →ₐ[MvPolynomial ι F] A_XH` has injective localization

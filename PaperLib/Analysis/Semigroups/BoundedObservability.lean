@@ -2,6 +2,7 @@ module
 
 public import TauCeti.Analysis.Semigroups.Group.Stone.Basic
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.RealDeriv
@@ -9,7 +10,7 @@ import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Normed.Algebra.Exponential
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Operator.Exponential
 
@@ -40,6 +41,11 @@ This module develops two bounded self-adjoint observability principles in comple
 * `SemigroupObservability.witness_bounded_schr_heat_pos`,
   `SemigroupObservability.witness_bounded_heat_neg`: concrete witnesses on
   `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Zhiqiang Wan, Heng Zhang, *Observable sets for Schrödinger equations on combinatorial graphs*,
+  arXiv:2511.10358 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -333,8 +339,8 @@ theorem forall_obs_ofBoundedExp_of_exists {A : X →L[ℂ] X} (hA : IsSelfAdjoin
           simp at this
           linarith
         exact ⟨_, hVU ⟨hmem_V, hne⟩, hg_zero_on _ hmem_Icc⟩
-      exact fun z ↦ han.eqOn_zero_of_preconnected_of_frequently_eq_zero isPreconnected_univ
-        (Set.mem_univ _) hfreq (Set.mem_univ z)
+      exact fun z ↦ AnalyticOnNhd.eqOn_zero_of_preconnected_of_frequently_eq_zero han
+        isPreconnected_univ (Set.mem_univ _) hfreq (Set.mem_univ z)
     have hT0_lim : Tendsto (fun k ↦ ∫ t in (0 : ℝ)..T₀, (F (φ k) (t : ℂ)).re)
         atTop (𝓝 (∫ t in (0 : ℝ)..T₀, (g (t : ℂ)).re)) :=
       tendsto_intervalIntegral_re_of_tendstoUniformlyOn hT₀.le

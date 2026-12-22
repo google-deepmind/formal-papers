@@ -18,7 +18,7 @@ standard Lean axioms Riesz–Thorin interpolation for multi-piece Fourier multip
 
 ## Main declarations
 
-* `unitSmoothBump`, `unitSmoothKernel`, `affineReproKernel`, `schwartzConv`: affine frequency
+* `unitSmoothBump`, `unitSmoothKernel`, `affineReproKernel`: affine frequency
   reproducing kernels with `L¹` norm independent of the affine equivalence `A` and center `ξ₀`.
 * `eLpNorm_multiConvFun_riesz_thorin`: multi-piece Riesz–Thorin interpolation lifting `L²` and
   `L^{p₁}` (`2 < p₁ ≤ ∞`) bounds on simple functions to Schwartz tuples at `2 < p < p₁`.
@@ -184,95 +184,41 @@ lemma integral_norm_affineReproKernel
     exact h1.symm
   rw [hcov, ← mul_assoc, mul_inv_cancel₀ hJ_pos.ne', one_mul]
 
-/-- Convolution of two Schwartz functions, defined cleanly via `𝓕⁻ (𝓕 K * 𝓕 g) ∈ 𝓢(ℝ^d, ℂ)`. -/
-noncomputable def schwartzConv (K g : 𝓢(EuclideanSpace ℝ (Fin d), ℂ)) :
-    𝓢(EuclideanSpace ℝ (Fin d), ℂ) :=
-  𝓕⁻ (schwartzMul (𝓕 K) (𝓕 g))
-
-/-- Fourier transform of `schwartzConv K g` is the pointwise product `𝓕 K * 𝓕 g`. -/
-lemma fourier_schwartzConv (K g : 𝓢(EuclideanSpace ℝ (Fin d), ℂ))
-    (ξ : EuclideanSpace ℝ (Fin d)) :
-    𝓕 (schwartzConv K g : EuclideanSpace ℝ (Fin d) → ℂ) ξ =
-      𝓕 (K : EuclideanSpace ℝ (Fin d) → ℂ) ξ * 𝓕 (g : EuclideanSpace ℝ (Fin d) → ℂ) ξ := by
-  rw [← SchwartzMap.fourier_coe]
-  change (𝓕 (𝓕⁻ (schwartzMul (𝓕 K) (𝓕 g)) : 𝓢(EuclideanSpace ℝ (Fin d), ℂ))) ξ = _
-  rw [FourierTransform.fourier_fourierInv_eq, schwartzMul_apply,
-    SchwartzMap.fourier_coe, SchwartzMap.fourier_coe]
-
-/-- Frequency support of `schwartzConv K g` is contained in that of `K`. -/
-lemma tsupport_fourier_schwartzConv_subset (K g : 𝓢(EuclideanSpace ℝ (Fin d), ℂ)) :
-    tsupport (𝓕 (schwartzConv K g : EuclideanSpace ℝ (Fin d) → ℂ)) ⊆
+/-- Frequency support of `SchwartzMap.convolution (ContinuousLinearMap.mul ℂ ℂ) K g` is
+contained in that of `K`. -/
+lemma tsupport_fourier_schwartzMap_convolution_subset
+    (K g : 𝓢(EuclideanSpace ℝ (Fin d), ℂ)) :
+    tsupport (𝓕 (SchwartzMap.convolution (ContinuousLinearMap.mul ℂ ℂ) K g :
+      EuclideanSpace ℝ (Fin d) → ℂ)) ⊆
       tsupport (𝓕 (K : EuclideanSpace ℝ (Fin d) → ℂ)) := by
-  have heq : 𝓕 (schwartzConv K g : EuclideanSpace ℝ (Fin d) → ℂ) =
+  have heq : 𝓕 (SchwartzMap.convolution (ContinuousLinearMap.mul ℂ ℂ) K g :
+      EuclideanSpace ℝ (Fin d) → ℂ) =
       fun ξ ↦ 𝓕 (K : EuclideanSpace ℝ (Fin d) → ℂ) ξ *
         𝓕 (g : EuclideanSpace ℝ (Fin d) → ℂ) ξ := by
-    ext ξ; exact fourier_schwartzConv K g ξ
+    ext ξ
+    rw [← SchwartzMap.fourier_coe, SchwartzMap.fourier_convolution,
+      SchwartzMap.pairing_apply_apply, ContinuousLinearMap.mul_apply',
+      SchwartzMap.fourier_coe, SchwartzMap.fourier_coe]
   rw [heq]
   exact tsupport_mul_subset_left
 
-/-- Pointwise evaluation of `schwartzConv K g` as the Lebesgue convolution `K ⋆ g`. -/
-lemma schwartzConv_apply (K g : 𝓢(EuclideanSpace ℝ (Fin d), ℂ))
-    (x : EuclideanSpace ℝ (Fin d)) :
-    schwartzConv K g x =
-      ((K : EuclideanSpace ℝ (Fin d) → ℂ) ⋆[ContinuousLinearMap.mul ℂ ℂ, volume]
-        (g : EuclideanSpace ℝ (Fin d) → ℂ)) x := by
-  have hK_int : Integrable (K : EuclideanSpace ℝ (Fin d) → ℂ) volume := K.integrable
-  have hg_int : Integrable (g : EuclideanSpace ℝ (Fin d) → ℂ) volume := g.integrable
-  have hconv_int : Integrable ((K : EuclideanSpace ℝ (Fin d) → ℂ)
-      ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] (g : EuclideanSpace ℝ (Fin d) → ℂ)) volume := by
-    rw [← memLp_one_iff_integrable]
-    have hle := eLpNorm_convolution_le (μ := volume) (ContinuousLinearMap.mul ℂ ℂ)
-      K.continuous.aestronglyMeasurable g.continuous.aestronglyMeasurable le_rfl
-    have hfin : ‖ContinuousLinearMap.mul ℂ ℂ‖ₑ * eLpNorm (K : _ → ℂ) 1 volume *
-        eLpNorm (g : _ → ℂ) 1 volume < (∞ : ℝ≥0∞) :=
-      ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top
-        (K.memLp 1 volume).eLpNorm_lt_top) (g.memLp 1 volume).eLpNorm_lt_top
-    exact memLp_iff.mpr (hle.trans_lt hfin)
-  have hconv_cont : Continuous ((K : EuclideanSpace ℝ (Fin d) → ℂ)
-      ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] (g : EuclideanSpace ℝ (Fin d) → ℂ)) := by
-    let Mg : ℝ := SchwartzMap.seminorm ℂ 0 0 g
-    refine continuous_of_dominated
-      (bound := fun t : EuclideanSpace ℝ (Fin d) ↦ ‖K t‖ * Mg) ?_ ?_
-      (hK_int.norm.mul_const Mg) ?_
-    · intro y
-      exact (K.continuous.mul (g.continuous.comp
-        (continuous_const.sub continuous_id))).aestronglyMeasurable
-    · intro y
-      refine Filter.Eventually.of_forall fun t ↦ ?_
-      change ‖K t * g (y - t)‖ ≤ ‖K t‖ * Mg
-      rw [norm_mul]
-      exact mul_le_mul_of_nonneg_left (SchwartzMap.norm_le_seminorm ℂ g (y - t)) (norm_nonneg _)
-    · refine Filter.Eventually.of_forall fun t ↦ ?_
-      change Continuous fun y ↦ K t * g (y - t)
-      exact continuous_const.mul (g.continuous.comp (continuous_id.sub continuous_const))
-  have hF_eq : 𝓕 ((K : EuclideanSpace ℝ (Fin d) → ℂ)
-      ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] (g : EuclideanSpace ℝ (Fin d) → ℂ)) =
-      𝓕 (schwartzConv K g : EuclideanSpace ℝ (Fin d) → ℂ) := by
-    ext ξ
-    rw [Real.fourier_mul_convolution_eq hK_int hg_int ξ, fourier_schwartzConv]
-  have hF_int : Integrable (𝓕 ((K : EuclideanSpace ℝ (Fin d) → ℂ)
-      ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] (g : EuclideanSpace ℝ (Fin d) → ℂ))) volume := by
-    rw [hF_eq, ← SchwartzMap.fourier_coe]
-    exact (𝓕 (schwartzConv K g)).integrable
-  have hinv1 := hconv_int.fourierInv_fourier_eq hF_int (hconv_cont.continuousAt (x := x))
-  have hinv2 := (schwartzConv K g).integrable.fourierInv_fourier_eq
-    (by rw [← SchwartzMap.fourier_coe]; exact (𝓕 (schwartzConv K g)).integrable)
-    ((schwartzConv K g).continuous.continuousAt (x := x))
-  rw [← hinv2, ← hF_eq, hinv1]
-
-/-- Reproducing identity `schwartzConv K g = g` when `𝓕 K = 1` on `tsupport (𝓕 g)`. -/
-lemma schwartzConv_eq_self (K g : 𝓢(EuclideanSpace ℝ (Fin d), ℂ))
+/-- Reproducing identity `SchwartzMap.convolution (ContinuousLinearMap.mul ℂ ℂ) K g = g`
+when `𝓕 K = 1` on `tsupport (𝓕 g)`. -/
+lemma schwartzMap_convolution_eq_self (K g : 𝓢(EuclideanSpace ℝ (Fin d), ℂ))
     (h1 : ∀ ξ ∈ tsupport (𝓕 (g : EuclideanSpace ℝ (Fin d) → ℂ)),
       𝓕 (K : EuclideanSpace ℝ (Fin d) → ℂ) ξ = 1) :
-    schwartzConv K g = g := by
-  have hmul : schwartzMul (𝓕 K) (𝓕 g) = 𝓕 g := by
+    SchwartzMap.convolution (ContinuousLinearMap.mul ℂ ℂ) K g = g := by
+  have hmul : SchwartzMap.pairing (ContinuousLinearMap.mul ℂ ℂ) (𝓕 K) (𝓕 g) = 𝓕 g := by
     ext ξ
-    rw [schwartzMul_apply, SchwartzMap.fourier_coe, SchwartzMap.fourier_coe]
+    rw [SchwartzMap.pairing_apply_apply, ContinuousLinearMap.mul_apply',
+      SchwartzMap.fourier_coe, SchwartzMap.fourier_coe]
     by_cases hξ : ξ ∈ tsupport (𝓕 (g : EuclideanSpace ℝ (Fin d) → ℂ))
     · rw [h1 ξ hξ, one_mul]
     · rw [image_eq_zero_of_notMem_tsupport hξ, mul_zero]
-  change 𝓕⁻ (schwartzMul (𝓕 K) (𝓕 g)) = g
-  rw [hmul, FourierTransform.fourierInv_fourier_eq]
+  have hF : 𝓕 (SchwartzMap.convolution (ContinuousLinearMap.mul ℂ ℂ) K g) = 𝓕 g := by
+    rw [SchwartzMap.fourier_convolution, hmul]
+  have hinv := congrArg 𝓕⁻ hF
+  rwa [FourierTransform.fourierInv_fourier_eq, FourierTransform.fourierInv_fourier_eq] at hinv
 
 end AffineMultiplierKernels
 
@@ -357,7 +303,7 @@ lemma memLp_slice_of_memLp_prodCountVol {p : ℝ≥0∞} (hp0 : p ≠ 0) (hptop 
       rw [Set.mem_singleton_iff] at hj; subst hj; exact hx
     have h0 := measure_mono_null hsub hg_ae
     rwa [prodCountVol, Measure.prod_prod, Measure.count_singleton, one_mul] at h0
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hmeas_i]
+  rw [memLp_iff_eLpNorm_of_ne_zero hp0, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop hmeas_i]
   have hfin : (∑ j : Fin k, ∫⁻ x, ‖H (j, x)‖ₑ ^ p.toReal) ^ (1 / p.toReal) < (∞ : ℝ≥0∞) := by
     have heq := eLpNorm_prodCountVol_finite hr (by exact hH.aestronglyMeasurable)
     rw [← hp_eq] at heq
@@ -373,18 +319,12 @@ noncomputable def multiConvFun (K : Fin k → 𝓢(EuclideanSpace ℝ (Fin d), �
   ∑ i : Fin k, ((K i : EuclideanSpace ℝ (Fin d) → ℂ)
     ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] (fun y ↦ H (i, y))) x
 
-/-- Every simple function on `Fin k × ℝ^d` is uniformly bounded. -/
-lemma simpleFunc_bounded (H : SimpleFunc (Fin k × EuclideanSpace ℝ (Fin d)) ℂ) :
-    ∃ B : ℝ, 0 ≤ B ∧ ∀ z, ‖H z‖ ≤ B :=
-  ⟨∑ v ∈ H.range, ‖v‖, Finset.sum_nonneg fun _ _ ↦ norm_nonneg _, fun z ↦
-    Finset.single_le_sum (f := fun v : ℂ ↦ ‖v‖) (fun _ _ ↦ norm_nonneg _) (H.mem_range_self z)⟩
-
 /-- Pointwise integrability of the convolution integrand `t ↦ K t * H (i, x - t)`. -/
 lemma integrable_kernel_mul_simpleFunc (K : 𝓢(EuclideanSpace ℝ (Fin d), ℂ))
     (H : SimpleFunc (Fin k × EuclideanSpace ℝ (Fin d)) ℂ) (i : Fin k)
     (x : EuclideanSpace ℝ (Fin d)) :
     Integrable (fun t : EuclideanSpace ℝ (Fin d) ↦ K t * H (i, x - t)) volume := by
-  obtain ⟨B, hB, hH⟩ := simpleFunc_bounded H
+  obtain ⟨B, hH⟩ := H.exists_forall_norm_le
   have hKi : Integrable (K : EuclideanSpace ℝ (Fin d) → ℂ) volume := K.integrable
   refine (hKi.norm.mul_const B).mono' ?_ (Filter.Eventually.of_forall fun t ↦ ?_)
   · have hm : Measurable (fun t : EuclideanSpace ℝ (Fin d) ↦ H (i, x - t)) :=
@@ -465,6 +405,7 @@ lemma eLpNorm_multiConvFun_le_of_simpleFunc {p : ℝ} (hp : 1 ≤ p)
       (M : ℝ≥0∞) * eLpNorm (fun z ↦ f z.1 z.2) (ENNReal.ofReal p) (prodCountVol d k) := by
   have hp0 : 0 < p := by linarith
   let q : ℝ≥0∞ := ENNReal.ofReal p
+  have hq0 : q ≠ 0 := (ENNReal.ofReal_pos.mpr hp0).ne'
   have hq1 : 1 ≤ q := by simpa [q] using ENNReal.ofReal_le_ofReal hp
   have hqtop : q ≠ (∞ : ℝ≥0∞) := ENNReal.ofReal_ne_top
   let Hf : Fin k × EuclideanSpace ℝ (Fin d) → ℂ := fun z ↦ f z.1 z.2
@@ -472,10 +413,11 @@ lemma eLpNorm_multiConvFun_le_of_simpleFunc {p : ℝ} (hp : 1 ≤ p)
     measurable_uncurry_fin (fun i x ↦ (f i : EuclideanSpace ℝ (Fin d) → ℂ) x)
       fun i ↦ (f i).continuous.measurable
   have hHf_memLp : MemLp Hf q (prodCountVol d k) := by
-    rw [memLp_iff, eLpNorm_prodCountVol_finite hp0 hHf_meas.aestronglyMeasurable]
+    rw [memLp_iff_eLpNorm_of_ne_zero hq0,
+      eLpNorm_prodCountVol_finite hp0 hHf_meas.aestronglyMeasurable]
     refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
     refine (ENNReal.sum_lt_top.mpr fun i _ ↦ ?_).ne
-    have hfi := ((f i).memLp q volume).eLpNorm_lt_top
+    have hfi := ((f i).memLp q hq0 volume).eLpNorm_lt_top
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp0).ne' hqtop
       (f i).continuous.aestronglyMeasurable, ENNReal.toReal_ofReal hp0.le] at hfi
     have hpow := ENNReal.rpow_lt_top_of_nonneg hp0.le hfi.ne
@@ -579,7 +521,7 @@ lemma eLpNorm_multiConvLinear_two_le (K : Fin k → 𝓢(EuclideanSpace ℝ (Fin
     have hHi_L2 : ∀ i : Fin k, MemLp (Hi i) 2 volume := fun i ↦
       memLp_slice_of_memLp_prodCountVol two_ne_zero ENNReal.ofNat_ne_top hH2 i
     have hHi_int : ∀ i : Fin k, Integrable (Hi i) volume := fun i ↦
-      (SimpleFunc.memLp_iff_integrable two_ne_zero ENNReal.ofNat_ne_top).mp (hHi_L2 i)
+      (SimpleFunc.memLp_iff_integrable ENNReal.ofNat_ne_top).mp (hHi_L2 i)
     let Ci : Fin k → EuclideanSpace ℝ (Fin d) → ℂ := fun i ↦
       (K i : EuclideanSpace ℝ (Fin d) → ℂ) ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] (Hi i)
     have hCi_int : ∀ i : Fin k, Integrable (Ci i) volume := fun i ↦ by
@@ -589,17 +531,17 @@ lemma eLpNorm_multiConvLinear_two_le (K : Fin k → 𝓢(EuclideanSpace ℝ (Fin
       have hfin : ‖ContinuousLinearMap.mul ℂ ℂ‖ₑ * eLpNorm (K i : _ → ℂ) 1 volume *
           eLpNorm (Hi i) 1 volume < (∞ : ℝ≥0∞) :=
         ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top
-          ((K i).memLp 1 volume).eLpNorm_lt_top)
+          ((K i).memLp 1 one_ne_zero volume).eLpNorm_lt_top)
           ((memLp_one_iff_integrable.mpr (hHi_int i)).eLpNorm_lt_top)
-      exact memLp_iff.mpr (hle.trans_lt hfin)
+      exact (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).mpr (hle.trans_lt hfin)
     have hCi_L2 : ∀ i : Fin k, MemLp (Ci i) 2 volume := fun i ↦ by
       have hle := eLpNorm_convolution_le (μ := volume) (ContinuousLinearMap.mul ℂ ℂ)
         (K i).continuous.aestronglyMeasurable (Hi i).aestronglyMeasurable one_le_two
       have hfin : ‖ContinuousLinearMap.mul ℂ ℂ‖ₑ * eLpNorm (K i : _ → ℂ) 1 volume *
           eLpNorm (Hi i) 2 volume < (∞ : ℝ≥0∞) :=
         ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top
-          ((K i).memLp 1 volume).eLpNorm_lt_top) (hHi_L2 i).eLpNorm_lt_top
-      exact memLp_iff.mpr (hle.trans_lt hfin)
+          ((K i).memLp 1 one_ne_zero volume).eLpNorm_lt_top) (hHi_L2 i).eLpNorm_lt_top
+      exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr (hle.trans_lt hfin)
     have hsum_eq : multiConvFun K H = fun x ↦ ∑ i : Fin k, Ci i x := rfl
     have hsum_int : Integrable (multiConvFun K H) volume := by
       rw [hsum_eq]; exact integrable_finsetSum Finset.univ fun i _ ↦ hCi_int i
@@ -807,11 +749,13 @@ lemma eLpNorm_multiConvLinear_of_schwartz_decoupling
           ext x; rfl
         rwa [hcoe]
       choose g hg using hex
-      let ψ : Fin k → 𝓢(EuclideanSpace ℝ (Fin d), ℂ) := fun i ↦ schwartzConv (K i) (g i)
+      let ψ : Fin k → 𝓢(EuclideanSpace ℝ (Fin d), ℂ) := fun i ↦
+        SchwartzMap.convolution (ContinuousLinearMap.mul ℂ ℂ) (K i) (g i)
       have hψ_supp : ∀ i, tsupport (𝓕 (ψ i : _ → ℂ)) ⊆ tsupport (𝓕 (K i : _ → ℂ)) := fun i ↦
-        tsupport_fourier_schwartzConv_subset (K i) (g i)
+        tsupport_fourier_schwartzMap_convolution_subset (K i) (g i)
       have hψ_eq : ∀ i x, ψ i x = ((K i : _ → ℂ) ⋆[ContinuousLinearMap.mul ℂ ℂ, volume]
-          (g i : _ → ℂ)) x := fun i x ↦ schwartzConv_apply (K i) (g i) x
+          (g i : _ → ℂ)) x := fun i x ↦
+        SchwartzMap.convolution_apply (ContinuousLinearMap.mul ℂ ℂ) (K i) (g i) x
       -- Split `multiConvFun K H = ∑ ψ_i + ∑ (K_i ⋆ (H_i - g_i))`.
       have hsplit : multiConvFun K H =
           (fun x ↦ ∑ i : Fin k, ψ i x) +
@@ -1012,15 +956,15 @@ variable {d : ℕ}
 both sides of an `ℓ^p(L^p)` decoupling bound. -/
 private lemma sum_finset_eq_sum_fin {ι : Type*} (s : Finset ι)
     (g : ι → EuclideanSpace ℝ (Fin d) → ℂ) (x : EuclideanSpace ℝ (Fin d)) :
-    ∑ c ∈ s, g c x = ∑ i : Fin s.card, g (s.equivFin.symm i).1 x := by
+    ∑ c ∈ s, g c x = ∑ i : Fin s.card, g (s.equivFin.symm i).val x := by
   rw [← Finset.sum_attach s (fun c ↦ g c x)]
-  exact (Equiv.sum_comp s.equivFin.symm (fun c : {c // c ∈ s} ↦ g c.1 x)).symm
+  exact (Equiv.sum_comp s.equivFin.symm (fun c : {c // c ∈ s} ↦ g c.val x)).symm
 
 private lemma sum_finset_lintegral_eq_sum_fin {ι : Type*} (s : Finset ι)
     (h : ι → ℝ≥0∞) :
-    ∑ c ∈ s, h c = ∑ i : Fin s.card, h (s.equivFin.symm i).1 := by
+    ∑ c ∈ s, h c = ∑ i : Fin s.card, h (s.equivFin.symm i).val := by
   rw [← Finset.sum_attach s h]
-  exact (Equiv.sum_comp s.equivFin.symm (fun c : {c // c ∈ s} ↦ h c.1)).symm
+  exact (Equiv.sum_comp s.equivFin.symm (fun c : {c // c ∈ s} ↦ h c.val)).symm
 
 /-- **Flat `ℓ^p(L^p)` decoupling** in any dimension `d`: for any `2 ≤ p < ∞` and any finite
 collection of affine ellipsoids `{ξ : ‖(A c)⁻¹(ξ - ξ₀ c)‖ ≤ 1}` whose `2`-dilations have pointwise
@@ -1051,36 +995,34 @@ theorem flat_ellp_lp_decoupling (d : ℕ) :
   -- Reindex `s` to `Fin k` where `k = s.card`.
   set k : ℕ := s.card
   let e : Fin k ≃ {c : ι // c ∈ s} := s.equivFin.symm
-  let fi : Fin k → 𝓢(EuclideanSpace ℝ (Fin d), ℂ) := fun i ↦ f (e i).1
+  let fi : Fin k → 𝓢(EuclideanSpace ℝ (Fin d), ℂ) := fun i ↦ f (e i).val
   let Ki : Fin k → 𝓢(EuclideanSpace ℝ (Fin d), ℂ) := fun i ↦
-    affineReproKernel (A (e i).1) (ξ₀ (e i).1)
+    affineReproKernel (A (e i).val) (ξ₀ (e i).val)
   have hrepro : multiConvFun Ki (fun z ↦ fi z.1 z.2) =
       fun x ↦ ∑ c ∈ s, (f c : EuclideanSpace ℝ (Fin d) → ℂ) x := by
     ext x
     rw [sum_finset_eq_sum_fin s (fun c ↦ (f c : _ → ℂ)) x]
     dsimp only [multiConvFun]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← schwartzConv_apply (Ki i) (fi i) x]
-    have h1 : schwartzConv (Ki i) (fi i) = fi i := by
-      refine schwartzConv_eq_self (Ki i) (fi i) fun ξ hξ ↦ ?_
-      exact fourier_affineReproKernel_eq_one _ _ _ (hsupp (e i).1 (e i).2 ξ hξ)
-    rw [h1]
+    rw [← SchwartzMap.convolution_apply (ContinuousLinearMap.mul ℂ ℂ) (Ki i) (fi i) x,
+      schwartzMap_convolution_eq_self (Ki i) (fi i) fun ξ hξ ↦
+        fourier_affineReproKernel_eq_one _ _ _ (hsupp (e i).val (e i).property ξ hξ)]
   have hK_L1 : ∀ i : Fin k, ∫ u : EuclideanSpace ℝ (Fin d), ‖Ki i u‖ ≤ L₁ := fun i ↦ by
     rw [integral_norm_affineReproKernel]; dsimp [L₁]; linarith
   have hK_ov : ∀ ξ : EuclideanSpace ℝ (Fin d), ∃ t : Finset (Fin k), t.card ≤ B ∧
       ∀ i : Fin k, ξ ∈ tsupport (𝓕 (Ki i : EuclideanSpace ℝ (Fin d) → ℂ)) → i ∈ t := by
     intro ξ
     obtain ⟨t, ht_sub, ht_card, ht_mem⟩ := hov ξ
-    refine ⟨t.attach.map ⟨fun x ↦ e.symm ⟨x.1, ht_sub x.2⟩, fun a b h ↦ by
+    refine ⟨t.attach.map ⟨fun x ↦ e.symm ⟨x.val, ht_sub x.property⟩, fun a b h ↦ by
       have := congrArg e h
       simp only [Equiv.apply_symm_apply, Subtype.mk.injEq] at this
       exact Subtype.ext this⟩, ?_, fun i hi ↦ ?_⟩
     · rw [Finset.card_map, Finset.card_attach]; exact ht_card
-    · have hle2 : ‖(A (e i).1).symm (ξ - ξ₀ (e i).1)‖ ≤ 2 :=
+    · have hle2 : ‖(A (e i).val).symm (ξ - ξ₀ (e i).val)‖ ≤ 2 :=
         tsupport_fourier_affineReproKernel_subset _ _ hi
-      have hmem : (e i).1 ∈ t := ht_mem (e i).1 (e i).2 hle2
+      have hmem : (e i).val ∈ t := ht_mem (e i).val (e i).property hle2
       rw [Finset.mem_map]
-      refine ⟨⟨(e i).1, hmem⟩, Finset.mem_attach _ _, ?_⟩
+      refine ⟨⟨(e i).val, hmem⟩, Finset.mem_attach _ _, ?_⟩
       exact e.symm_apply_apply i
   have hsum_cont : Continuous (fun x ↦ ∑ c ∈ s, (f c : EuclideanSpace ℝ (Fin d) → ℂ) x) :=
     continuous_finsetSum s fun c _ ↦ (f c).continuous
@@ -1233,28 +1175,29 @@ theorem decoupling_interpolate_ellp_lp (d : ℕ) :
   · -- Endpoint `p = 2`: follow `flat_ellp_lp_decoupling` at `p = 2`.
     set k : ℕ := s.card
     let e : Fin k ≃ {c : ι // c ∈ s} := s.equivFin.symm
-    let fi : Fin k → 𝓢(EuclideanSpace ℝ (Fin d), ℂ) := fun i ↦ f (e i).1
+    let fi : Fin k → 𝓢(EuclideanSpace ℝ (Fin d), ℂ) := fun i ↦ f (e i).val
     let Ki : Fin k → 𝓢(EuclideanSpace ℝ (Fin d), ℂ) := fun i ↦
-      affineReproKernel (A (e i).1) (ξ₀ (e i).1)
+      affineReproKernel (A (e i).val) (ξ₀ (e i).val)
     have hrepro : multiConvFun Ki (fun z ↦ fi z.1 z.2) =
         fun x ↦ ∑ c ∈ s, (f c : EuclideanSpace ℝ (Fin d) → ℂ) x := by
       ext x
       rw [sum_finset_eq_sum_fin s (fun c ↦ (f c : _ → ℂ)) x]
       dsimp only [multiConvFun]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [← schwartzConv_apply (Ki i) (fi i) x,
-        schwartzConv_eq_self (Ki i) (fi i) fun ξ hξ ↦
-          fourier_affineReproKernel_eq_one _ _ _ (hsupp (e i).1 (e i).2 ξ hξ)]
+      rw [← SchwartzMap.convolution_apply (ContinuousLinearMap.mul ℂ ℂ) (Ki i) (fi i) x,
+        schwartzMap_convolution_eq_self (Ki i) (fi i) fun ξ hξ ↦
+          fourier_affineReproKernel_eq_one _ _ _ (hsupp (e i).val (e i).property ξ hξ)]
     have hK_ov : ∀ ξ : EuclideanSpace ℝ (Fin d), ∃ t : Finset (Fin k), t.card ≤ B ∧
         ∀ i : Fin k, ξ ∈ tsupport (𝓕 (Ki i : _ → ℂ)) → i ∈ t := fun ξ ↦ by
       obtain ⟨t, ht_sub, ht_card, ht_mem⟩ := hov ξ
-      refine ⟨t.attach.map ⟨fun x ↦ e.symm ⟨x.1, ht_sub x.2⟩, fun a b h ↦ by
+      refine ⟨t.attach.map ⟨fun x ↦ e.symm ⟨x.val, ht_sub x.property⟩, fun a b h ↦ by
         have := congrArg e h; simp only [Equiv.apply_symm_apply, Subtype.mk.injEq] at this
         exact Subtype.ext this⟩, by rw [Finset.card_map, Finset.card_attach]; exact ht_card,
         fun i hi ↦ ?_⟩
-      have hmem := ht_mem (e i).1 (e i).2 (tsupport_fourier_affineReproKernel_subset _ _ hi)
+      have hmem := ht_mem (e i).val (e i).property
+          (tsupport_fourier_affineReproKernel_subset _ _ hi)
       rw [Finset.mem_map]
-      exact ⟨⟨(e i).1, hmem⟩, Finset.mem_attach _ _, e.symm_apply_apply i⟩
+      exact ⟨⟨(e i).val, hmem⟩, Finset.mem_attach _ _, e.symm_apply_apply i⟩
     let M₀ : ℝ≥0 := ⟨Real.sqrt (B : ℝ) * 1, by positivity⟩
     have hM0_coe : (M₀ : ℝ≥0∞) = ENNReal.ofReal (Real.sqrt (B : ℝ) * 1) :=
       (ENNReal.ofReal_eq_coe_nnreal (by positivity)).symm
@@ -1295,30 +1238,30 @@ theorem decoupling_interpolate_ellp_lp (d : ℕ) :
   -- Strictly intermediate `2 < p < p₁`: Riesz–Thorin between `(2, 2)` and `(p₁, p₁)`.
   set k : ℕ := s.card
   let e : Fin k ≃ {c : ι // c ∈ s} := s.equivFin.symm
-  let fi : Fin k → 𝓢(EuclideanSpace ℝ (Fin d), ℂ) := fun i ↦ f (e i).1
+  let fi : Fin k → 𝓢(EuclideanSpace ℝ (Fin d), ℂ) := fun i ↦ f (e i).val
   let Ki : Fin k → 𝓢(EuclideanSpace ℝ (Fin d), ℂ) := fun i ↦
-    affineReproKernel (A (e i).1) (ξ₀ (e i).1)
+    affineReproKernel (A (e i).val) (ξ₀ (e i).val)
   have hrepro : multiConvFun Ki (fun z ↦ fi z.1 z.2) =
       fun x ↦ ∑ c ∈ s, (f c : EuclideanSpace ℝ (Fin d) → ℂ) x := by
     ext x
     rw [sum_finset_eq_sum_fin s (fun c ↦ (f c : _ → ℂ)) x]
     dsimp only [multiConvFun]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← schwartzConv_apply (Ki i) (fi i) x,
-      schwartzConv_eq_self (Ki i) (fi i) fun ξ hξ ↦
-        fourier_affineReproKernel_eq_one _ _ _ (hsupp (e i).1 (e i).2 ξ hξ)]
+    rw [← SchwartzMap.convolution_apply (ContinuousLinearMap.mul ℂ ℂ) (Ki i) (fi i) x,
+      schwartzMap_convolution_eq_self (Ki i) (fi i) fun ξ hξ ↦
+        fourier_affineReproKernel_eq_one _ _ _ (hsupp (e i).val (e i).property ξ hξ)]
   have hK_L1 : ∀ i : Fin k, ∫ u : EuclideanSpace ℝ (Fin d), ‖Ki i u‖ ≤ L₁ := fun i ↦ by
     rw [integral_norm_affineReproKernel]; dsimp [L₁]; linarith
   have hK_ov : ∀ ξ : EuclideanSpace ℝ (Fin d), ∃ t : Finset (Fin k), t.card ≤ B ∧
       ∀ i : Fin k, ξ ∈ tsupport (𝓕 (Ki i : _ → ℂ)) → i ∈ t := fun ξ ↦ by
     obtain ⟨t, ht_sub, ht_card, ht_mem⟩ := hov ξ
-    refine ⟨t.attach.map ⟨fun x ↦ e.symm ⟨x.1, ht_sub x.2⟩, fun a b h ↦ by
+    refine ⟨t.attach.map ⟨fun x ↦ e.symm ⟨x.val, ht_sub x.property⟩, fun a b h ↦ by
       have := congrArg e h; simp only [Equiv.apply_symm_apply, Subtype.mk.injEq] at this
       exact Subtype.ext this⟩, by rw [Finset.card_map, Finset.card_attach]; exact ht_card,
       fun i hi ↦ ?_⟩
-    have hmem := ht_mem (e i).1 (e i).2 (tsupport_fourier_affineReproKernel_subset _ _ hi)
+    have hmem := ht_mem (e i).val (e i).property (tsupport_fourier_affineReproKernel_subset _ _ hi)
     rw [Finset.mem_map]
-    exact ⟨⟨(e i).1, hmem⟩, Finset.mem_attach _ _, e.symm_apply_apply i⟩
+    exact ⟨⟨(e i).val, hmem⟩, Finset.mem_attach _ _, e.symm_apply_apply i⟩
   -- Transfer `hdec` from `s : Finset ι` to `Fin k`.
   let D_full : ℝ := D₁ * (k : ℝ) ^ ((1 : ℝ) / 2 - 1 / p₁)
   have hD_full_pos : 0 < D_full := by positivity
@@ -1329,15 +1272,16 @@ theorem decoupling_interpolate_ellp_lp (d : ℕ) :
     intro g hg_supp
     let gι : ι → 𝓢(EuclideanSpace ℝ (Fin d), ℂ) := fun c ↦
       if hc : c ∈ s then g (e.symm ⟨c, hc⟩) else 0
-    have hgι_eq : ∀ i : Fin k, gι (e i).1 = g i := fun i ↦ by
+    have hgι_eq : ∀ i : Fin k, gι (e i).val = g i := fun i ↦ by
       simp [gι]
     have hgι_supp : ∀ c ∈ s, ∀ ξ ∈ tsupport (𝓕 (gι c : _ → ℂ)),
         ‖(A c).symm (ξ - ξ₀ c)‖ ≤ 2 := fun c hc ξ hξ ↦ by
       let i := e.symm ⟨c, hc⟩
-      have hci : (e i).1 = c := by simp [i]
+      have hci : (e i).val = c := by simp [i]
       have hg_c : gι c = g i := by simp [gι, hc, i]
       rw [hg_c] at hξ
-      have hmem := tsupport_fourier_affineReproKernel_subset (A (e i).1) (ξ₀ (e i).1) (hg_supp i hξ)
+      have hmem := tsupport_fourier_affineReproKernel_subset (A (e i).val) (ξ₀ (e i).val)
+          (hg_supp i hξ)
       rwa [hci] at hmem
     have hsum_eq : ∀ x : EuclideanSpace ℝ (Fin d),
         ∑ i : Fin k, (g i : _ → ℂ) x = ∑ c ∈ s, (gι c : _ → ℂ) x := fun x ↦ by

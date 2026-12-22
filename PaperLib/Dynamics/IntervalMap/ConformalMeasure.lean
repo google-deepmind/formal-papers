@@ -316,9 +316,9 @@ private lemma exists_preimage_ball_ncard_le_three {T : ℝ → ℝ} {N : ℕ} {b
     ∃ δ > 0, ∀ z ∈ Ico (0 : ℝ) 1,
       {x ∈ Ico (0 : ℝ) 1 | (T^[n]) x = z ∧ |x - y| < δ}.ncard ≤ 3 := by
   classical
-  let B : Set ℝ := ⋃ k : Fin n, ⋃ i : Fin N, {x ∈ Ico (0 : ℝ) 1 | (T^[k.1]) x = b i.castSucc}
+  let B : Set ℝ := ⋃ k : Fin n, ⋃ i : Fin N, {x ∈ Ico (0 : ℝ) 1 | (T^[k.val]) x = b i.castSucc}
   have hE_fin : (B \ {y}).Finite := (finite_iUnion fun k : Fin n ↦ finite_iUnion fun i : Fin N ↦
-    hd.finite_preimage_iterate_Ico k.1 (b i.castSucc)).subset sdiff_subset
+    hd.finite_preimage_iterate_Ico k.val (b i.castSucc)).subset sdiff_subset
   obtain ⟨δ, hδ_pos, hδ_disj⟩ : ∃ δ > 0, ∀ e ∈ B, e ≠ y → δ ≤ |e - y| := by
     by_cases hne : (B \ {y}).Nonempty
     · let S := hE_fin.toFinset.image fun e ↦ |e - y|
@@ -606,7 +606,8 @@ private lemma patterson_cluster_conformal_eq {c a : ℕ → ℝ} {Nk : ℕ → �
       nlinarith [norm_nonneg g]
     linarith
   have hcont : Continuous (fun μ : WeakDual ℝ C(Icc (0 : ℝ) 1, ℝ) ↦ lam⁻¹ * μ h - μ g) :=
-    (continuous_const.mul (WeakDual.eval_continuous h)).sub (WeakDual.eval_continuous g)
+    (continuous_const.mul (WeakDual.continuous_eval continuous_id h)).sub
+      (WeakDual.continuous_eval continuous_id g)
   have heq0 : lam⁻¹ * L h = L g :=
     sub_eq_zero.mp (eq_of_nhds_neBot ((hL_cl.map hcont.continuousAt tendsto_map).mono hdiff))
   calc L h = lam * (lam⁻¹ * L h) := by rw [← mul_assoc, mul_inv_cancel₀ hlam.ne', one_mul]
@@ -695,9 +696,10 @@ private lemma patterson_cluster_measure {T : ℝ → ℝ} {N : ℕ} {b : Fin (N 
     fun f C hev ↦ by
       by_contra hlt; push Not at hlt
       obtain ⟨j, hj1, hj2⟩ := ((Filter.frequently_map.mp (Filter.frequently_map.mp
-        (clusterPt_iff_frequently.mp (hL_cl.map (WeakDual.eval_continuous f).continuousAt
-          tendsto_map) (Ioi C) (isOpen_Ioi.mem_nhds hlt)))).and_eventually hev).exists
-      linarith [mem_Ioi.mp hj1]
+        (clusterPt_iff_frequently.mp
+          (hL_cl.map (WeakDual.continuous_eval continuous_id f).continuousAt
+            tendsto_map) (Ioi C) (isOpen_Ioi.mem_nhds hlt)))).and_eventually hev).exists
+      linarith [show C < Λ j f from hj1]
   have hL1 : L 1 = 1 := by
     have h1 : ∀ j, Λ j 1 = 1 := fun j ↦ inv_mul_cancel₀ (lt_of_lt_of_le zero_lt_one (hS_ge1 j)).ne'
     exact le_antisymm (hL_le 1 1 (Eventually.of_forall fun j ↦ (h1 j).le))
@@ -761,26 +763,26 @@ private lemma patterson_measure_nonAtomic {T : ℝ → ℝ} {N : ℕ} {b : Fin (
   have hle_q : ∀ q ≥ 1, (ν_Icc {y}).toReal ≤ 3 * θ ^ q := fun q hq1 ↦ by
     let n := q * m₀; obtain ⟨δ, hδ_pos, hδ_card⟩ :=
       exists_preimage_ball_ncard_le_three hd
-        (Nat.mul_pos (by omega : 0 < q) (by omega : 0 < m₀)) y.1
-    let f : C(Icc (0 : ℝ) 1, ℝ) := ⟨fun x ↦ max 0 (1 - |x.1 - y.1| / δ),
+        (Nat.mul_pos (by omega : 0 < q) (by omega : 0 < m₀)) y.val
+    let f : C(Icc (0 : ℝ) 1, ℝ) := ⟨fun x ↦ max 0 (1 - |x.val - y.val| / δ),
       continuous_const.max (continuous_const.sub
-        (((continuous_subtype_val.sub continuous_const).abs).div_const δ))⟩
+        (((continuous_subtypeVal.sub continuous_const).abs).div_const δ))⟩
     have hsup : ∀ z ∈ Ico (0 : ℝ) 1,
         (intervalTransferOp T φ₀)^[n] (extIcc f) z ≤ 3 * potentialTopGrowth T φ₀ n :=
       fun z hz ↦ by
       rw [hd.iterate_intervalTransferOp φ₀ (extIcc f) n hz,
         finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_iterate_Ico n z)]
-      let A := (hd.finite_preimage_iterate_Ico n z).toFinset.filter fun x ↦ |x - y.1| < δ
-      rw [← Finset.sum_subset (Finset.filter_subset (fun x ↦ |x - y.1| < δ) _) fun x hx hxA ↦ by
-        have hge : δ ≤ |x - y.1| := by
+      let A := (hd.finite_preimage_iterate_Ico n z).toFinset.filter fun x ↦ |x - y.val| < δ
+      rw [← Finset.sum_subset (Finset.filter_subset (fun x ↦ |x - y.val| < δ) _) fun x hx hxA ↦ by
+        have hge : δ ≤ |x - y.val| := by
           rw [Finset.mem_filter] at hxA; push Not at hxA; exact hxA hx
-        have h1 : 1 ≤ |x - y.1| / δ := (one_le_div hδ_pos).mpr hge
+        have h1 : 1 ≤ |x - y.val| / δ := (one_le_div hδ_pos).mpr hge
         have hxI := ((hd.finite_preimage_iterate_Ico n z).mem_toFinset.mp hx).1
         simp [extIcc, f, projIcc_of_mem zero_le_one (Ico_subset_Icc_self hxI),
           max_eq_left (sub_nonpos.mpr h1)]]
       have hcard : A.card ≤ 3 := by
         rw [← ncard_coe_finset A]
-        have hfin3 : {x ∈ Ico (0 : ℝ) 1 | (T^[n]) x = z ∧ |x - y.1| < δ}.Finite :=
+        have hfin3 : {x ∈ Ico (0 : ℝ) 1 | (T^[n]) x = z ∧ |x - y.val| < δ}.Finite :=
           (hd.finite_preimage_iterate_Ico n z).subset fun _ hx ↦ ⟨hx.1, hx.2.1⟩
         exact (ncard_le_ncard (fun x hx ↦ by
           simp only [Finset.mem_coe, Finset.mem_filter, Set.Finite.mem_toFinset,
@@ -852,7 +854,7 @@ private lemma patterson_branch_continuous_test {T : ℝ → ℝ} {N : ℕ} {b : 
               (hd.openBranch_subset_Ico i (branchInv_mem_openBranch i hwi))
               (fun hm ↦ hw ⟨_, hm, branchInv_right_inv i hwi⟩), mul_zero]
           · exact (indicator_of_notMem hwi _).symm)
-  let hC : C(Icc (0 : ℝ) 1, ℝ) := ⟨fun x ↦ hfn x.1, hhfn_cont.comp continuous_subtype_val⟩
+  let hC : C(Icc (0 : ℝ) 1, ℝ) := ⟨fun x ↦ hfn x.val, hhfn_cont.comp continuous_subtypeVal⟩
   have hhC : ∀ z ∈ Ico (0 : ℝ) 1, extIcc hC z = intervalTransferOp T φ₀ (extIcc g) z :=
     fun z hz ↦ by
       simp only [extIcc, hC, ContinuousMap.coe_mk, projIcc_of_mem zero_le_one
@@ -920,10 +922,10 @@ private lemma patterson_branch_measure_eq_Ioo {T : ℝ → ℝ} {N : ℕ} {b : F
     exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)⟩
   have huv_sub : Icc u v ⊆ openBranch b i := fun _ hx ↦ ⟨hu.trans_le hx.1, hx.2.trans_lt hv⟩
   let g : ℕ → C(Icc (0 : ℝ) 1, ℝ) := fun k ↦
-    ⟨fun x ↦ min 1 (((k : ℝ) + 1) * max 0 (min (x.1 - u) (v - x.1))),
+    ⟨fun x ↦ min 1 (((k : ℝ) + 1) * max 0 (min (x.val - u) (v - x.val))),
       continuous_const.min (continuous_const.mul (continuous_const.max
-        ((continuous_subtype_val.sub continuous_const).min
-          (continuous_const.sub continuous_subtype_val))))⟩
+        ((continuous_subtypeVal.sub continuous_const).min
+          (continuous_const.sub continuous_subtypeVal))))⟩
   have hg_nn : ∀ k x, 0 ≤ extIcc (g k) x := fun k x ↦ le_min zero_le_one (by positivity)
   have hg_le1 : ∀ k x, extIcc (g k) x ≤ 1 := fun k x ↦ min_le_left _ _
   have hg_zero : ∀ k x, x ∈ Ico (0 : ℝ) 1 → x ∉ Ioo u v → extIcc (g k) x = 0 :=
@@ -1111,16 +1113,16 @@ private lemma patterson_borel_conformality {T : ℝ → ℝ} {N : ℕ} {b : Fin 
           (fun z ↦ ENNReal.ofReal (Real.exp (φ₀ (branchInv T b i z))))) =
       ENNReal.ofReal (transferVolRate T φ₀) • ν_real.restrict (openBranch b i))
     {w : ℝ → ℝ} (hw : Measurable w) (hwb : ∃ C, ∀ x ∈ Ico (0 : ℝ) 1, |w x| ≤ C) :
-    ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.1 ∂ν =
-      transferVolRate T φ * ∫ x : Set.Ico (0 : ℝ) 1, w x.1 ∂ν := by
+    ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.val ∂ν =
+      transferVolRate T φ * ∫ x : Set.Ico (0 : ℝ) 1, w x.val ∂ν := by
   let lam := transferVolRate T φ₀
   obtain ⟨C, hC⟩ := hwb
   have hC0 : 0 ≤ C := (abs_nonneg _).trans (hC 0 ⟨le_rfl, zero_lt_one⟩)
-  rw [← hvol_eq, show (fun x : Set.Ico (0 : ℝ) 1 ↦ intervalTransferOp T φ w x.1) =
-      fun x ↦ intervalTransferOp T φ₀ w x.1 from funext fun x ↦ (hL_eq w x.1).symm,
-    ← integral_map (μ := ν) measurable_subtype_coe.aemeasurable
+  rw [← hvol_eq, show (fun x : Set.Ico (0 : ℝ) 1 ↦ intervalTransferOp T φ w x.val) =
+      fun x ↦ intervalTransferOp T φ₀ w x.val from funext fun x ↦ (hL_eq w x.val).symm,
+    ← integral_map (μ := ν) measurable_subtypeVal.aemeasurable
       (hd.measurable_intervalTransferOp hφ₀_cont.measurable hw).aestronglyMeasurable,
-    ← integral_map (μ := ν) measurable_subtype_coe.aemeasurable hw.aestronglyMeasurable, hmap_ν]
+    ← integral_map (μ := ν) measurable_subtypeVal.aemeasurable hw.aestronglyMeasurable, hmap_ν]
   have hw_ae : ∀ᵐ x ∂ν_real, ‖w x‖ ≤ C := by
     filter_upwards [mem_ae_iff.mpr hν_real_Ico] with x hx
     rw [Real.norm_eq_abs]; exact hC x hx
@@ -1202,15 +1204,15 @@ private lemma patterson_pos_measure_Ioo {T : ℝ → ℝ} {N : ℕ} {b : Fin (N 
     (hvol_eq : transferVolRate T φ₀ = transferVolRate T φ) (hlam : 0 < transferVolRate T φ₀)
     {ν : Measure (Set.Ico (0 : ℝ) 1)} [IsProbabilityMeasure ν]
     (hconf_ν : ∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Ico (0 : ℝ) 1, |w x| ≤ C) →
-      ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.1 ∂ν =
-        transferVolRate T φ * ∫ x : Set.Ico (0 : ℝ) 1, w x.1 ∂ν)
+      ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.val ∂ν =
+        transferVolRate T φ * ∫ x : Set.Ico (0 : ℝ) 1, w x.val ∂ν)
     {a c : ℝ} (ha : 0 ≤ a) (hac : a < c) (hc : c ≤ 1) :
     0 < ν (Subtype.val ⁻¹' Ioo a c) := by
   let lam := transferVolRate T φ₀
   have hconf_it : ∀ (n : ℕ) (w : ℝ → ℝ), Measurable w →
       (∃ C, ∀ x ∈ Ico (0 : ℝ) 1, |w x| ≤ C) →
-      ∫ x : Set.Ico (0 : ℝ) 1, (intervalTransferOp T φ)^[n] w x.1 ∂ν =
-        lam ^ n * ∫ x : Set.Ico (0 : ℝ) 1, w x.1 ∂ν := fun n ↦ by
+      ∫ x : Set.Ico (0 : ℝ) 1, (intervalTransferOp T φ)^[n] w x.val ∂ν =
+        lam ^ n * ∫ x : Set.Ico (0 : ℝ) 1, w x.val ∂ν := fun n ↦ by
     induction n with
     | zero => intro _ _ _; simp
     | succ k ih =>
@@ -1219,8 +1221,8 @@ private lemma patterson_pos_measure_Ioo {T : ℝ → ℝ} {N : ℕ} {b : Fin (N 
       have hmeas_k : Measurable ((intervalTransferOp T φ)^[k] w) := by
         rw [← hLit_eq]
         exact hd.measurable_iterate_intervalTransferOp hφ₀_cont.measurable hw k
-      rw [show (fun x : Set.Ico (0 : ℝ) 1 ↦ (intervalTransferOp T φ)^[k + 1] w x.1) =
-          fun x ↦ intervalTransferOp T φ ((intervalTransferOp T φ)^[k] w) x.1 from
+      rw [show (fun x : Set.Ico (0 : ℝ) 1 ↦ (intervalTransferOp T φ)^[k + 1] w x.val) =
+          fun x ↦ intervalTransferOp T φ ((intervalTransferOp T φ)^[k] w) x.val from
         funext fun x ↦ Function.iterate_succ_apply' _ k w ▸ rfl,
         hconf_ν _ hmeas_k ⟨C * ((2 * N : ℝ) * Real.exp c_hi) ^ k, fun x hx ↦ by
             rw [← hLit_eq]
@@ -1234,40 +1236,41 @@ private lemma patterson_pos_measure_Ioo {T : ℝ → ℝ} {N : ℕ} {b : Fin (N 
   have hw_meas : Measurable w := measurable_const.indicator isOpen_Ioo.measurableSet
   have hw_bdd : ∃ C, ∀ x ∈ Ico (0 : ℝ) 1, |w x| ≤ C := ⟨1, fun x _ ↦ by
     by_cases hx : x ∈ Ioo a c <;> simp [w, hx]⟩
-  have hmeas_n : Measurable (fun x : Set.Ico (0 : ℝ) 1 ↦ (intervalTransferOp T φ)^[n] w x.1) := by
-    rw [show (fun x : Set.Ico (0 : ℝ) 1 ↦ (intervalTransferOp T φ)^[n] w x.1) =
-        fun x ↦ (intervalTransferOp T φ₀)^[n] w x.1 from
-      funext fun x ↦ (congrFun (hLit_eq n w) x.1).symm]
+  have hmeas_n : Measurable (fun x : Set.Ico (0 : ℝ) 1 ↦ (intervalTransferOp T φ)^[n] w x.val) := by
+    rw [show (fun x : Set.Ico (0 : ℝ) 1 ↦ (intervalTransferOp T φ)^[n] w x.val) =
+        fun x ↦ (intervalTransferOp T φ₀)^[n] w x.val from
+      funext fun x ↦ (congrFun (hLit_eq n w) x.val).symm]
     exact (hd.measurable_iterate_intervalTransferOp hφ₀_cont.measurable hw_meas n).comp
-      measurable_subtype_coe
+      measurable_subtypeVal
   have hint_pos : Real.exp c_lo ^ n ≤ lam ^ n * (ν (Subtype.val ⁻¹' Ioo a c)).toReal := by
     rw [show Real.exp c_lo ^ n = ∫ _x : Set.Ico (0 : ℝ) 1, Real.exp c_lo ^ n ∂ν by
         simp [integral_const],
-      show (ν (Subtype.val ⁻¹' Ioo a c)).toReal = ∫ x : Set.Ico (0 : ℝ) 1, w x.1 ∂ν by
-        rw [show (fun x : Set.Ico (0 : ℝ) 1 ↦ w x.1) =
+      show (ν (Subtype.val ⁻¹' Ioo a c)).toReal = ∫ x : Set.Ico (0 : ℝ) 1, w x.val ∂ν by
+        rw [show (fun x : Set.Ico (0 : ℝ) 1 ↦ w x.val) =
           (Subtype.val ⁻¹' Ioo a c).indicator (1 : Set.Ico (0 : ℝ) 1 → ℝ) from
-            funext fun x ↦ by by_cases hx : x.1 ∈ Ioo a c <;> simp [w, hx],
-          integral_indicator_one (isOpen_Ioo.measurableSet.preimage measurable_subtype_coe),
+            funext fun x ↦ by by_cases hx : x.val ∈ Ioo a c <;> simp [w, hx],
+          integral_indicator_one (isOpen_Ioo.measurableSet.preimage measurable_subtypeVal),
           Measure.real], ← hconf_it n w hw_meas hw_bdd]
     refine integral_mono (integrable_const _) (Integrable.mono'
       (integrable_const (((2 * N : ℝ) * Real.exp c_hi) ^ n)) hmeas_n.aestronglyMeasurable
       (Eventually.of_forall fun x ↦ by
         rw [← hLit_eq, Real.norm_eq_abs]
         exact (hd.abs_iterate_intervalTransferOp_le φ₀ (C := 1) (fun y _ ↦ by
-          by_cases hy : y ∈ Ioo a c <;> simp [w, hy]) n x.2).trans
-          (by rw [one_mul]; exact hd.iterate_intervalTransferOp_one_le hhi n x.2))) fun x ↦ ?_
-    rw [← hLit_eq, hd.iterate_intervalTransferOp φ₀ w n x.2,
-      finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_iterate_Ico n x.1)]
-    obtain ⟨y, hyac, hyx⟩ := hn x.2
+          by_cases hy : y ∈ Ioo a c <;> simp [w, hy]) n x.property).trans
+          (by rw [one_mul]; exact hd.iterate_intervalTransferOp_one_le hhi n x.property))) fun x ↦
+              ?_
+    rw [← hLit_eq, hd.iterate_intervalTransferOp φ₀ w n x.property,
+      finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_iterate_Ico n x.val)]
+    obtain ⟨y, hyac, hyx⟩ := hn x.property
     exact (show Real.exp c_lo ^ n ≤ Real.exp (∑ k ∈ Finset.range n, φ₀ ((T^[k]) y)) * w y by
       dsimp only [w]
-      rw [indicator_of_mem hyac, Pi.one_apply, mul_one, ← Real.exp_nat_mul]
+      rw [indicator_of_mem hyac, Pi.one_apply, mul_one, ← Real.exp_natCast_mul]
       exact Real.exp_le_exp.mpr ((by simp : (n : ℝ) * c_lo = ∑ _k ∈ Finset.range n, c_lo) ▸
         Finset.sum_le_sum fun k _ ↦ hlo _ (hd.mapsTo_Ico.iterate k (hsub hyac)))).trans
       (Finset.single_le_sum
         (f := fun u ↦ Real.exp (∑ k ∈ Finset.range n, φ₀ ((T^[k]) u)) * w u)
         (fun u _ ↦ mul_nonneg (Real.exp_nonneg _) (by by_cases hu : u ∈ Ioo a c <;> simp [w, hu]))
-        ((hd.finite_preimage_iterate_Ico n x.1).mem_toFinset.mpr ⟨hsub hyac, hyx⟩))
+        ((hd.finite_preimage_iterate_Ico n x.val).mem_toFinset.mpr ⟨hsub hyac, hyx⟩))
   exact (ENNReal.toReal_pos_iff.mp (by nlinarith [pow_pos (Real.exp_pos c_lo) n, pow_pos hlam n])).1
 
 /-- Patterson–Sullivan construction of a non-atomic Borel probability eigenmeasure $\nu$ on
@@ -1281,13 +1284,14 @@ theorem IsPiecewiseMonotoneWith.exists_conformal_eigenmeasure {T : ℝ → ℝ} 
     ∃ ν : Measure (Set.Ico (0 : ℝ) 1), IsProbabilityMeasure ν ∧
       (∀ y : Set.Ico (0 : ℝ) 1, ν {y} = 0) ∧
       (∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Ico (0 : ℝ) 1, |w x| ≤ C) →
-        ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.1 ∂ν =
-          transferVolRate T φ * ∫ x : Set.Ico (0 : ℝ) 1, w x.1 ∂ν) ∧
+        ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.val ∂ν =
+          transferVolRate T φ * ∫ x : Set.Ico (0 : ℝ) 1, w x.val ∂ν) ∧
       (∀ a c : ℝ, 0 ≤ a → a < c → c ≤ 1 → 0 < ν (Subtype.val ⁻¹' Ioo a c)) := by
   classical
   let φ₀ : ℝ → ℝ := fun x ↦ φ (Set.projIcc (0 : ℝ) 1 zero_le_one x)
   have hφ₀_cont : Continuous φ₀ := hφ_cont.comp_continuous
-    (continuous_subtype_val.comp continuous_projIcc) fun x ↦ (projIcc (0 : ℝ) 1 zero_le_one x).2
+    (continuous_subtypeVal.comp continuous_projIcc) fun x ↦ (projIcc
+        (0 : ℝ) 1 zero_le_one x).property
   have hφ₀_eq : EqOn φ₀ φ (Ico (0 : ℝ) 1) := fun x hx ↦ by
     simp only [φ₀, projIcc_of_mem zero_le_one (Ico_subset_Icc_self hx)]
   obtain ⟨x_lo, _, hx_lo⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.mpr zero_le_one)
@@ -1331,9 +1335,9 @@ theorem IsPiecewiseMonotoneWith.exists_conformal_eigenmeasure {T : ℝ → ℝ} 
     patterson_measure_nonAtomic hd hhi hlam hlt₀ hν_bound
   let ν_real : Measure ℝ := Measure.map (Subtype.val : Icc (0 : ℝ) 1 → ℝ) ν_Icc
   have : IsProbabilityMeasure ν_real := ⟨by
-    rw [Measure.map_apply measurable_subtype_coe MeasurableSet.univ, preimage_univ, measure_univ]⟩
+    rw [Measure.map_apply measurable_subtypeVal MeasurableSet.univ, preimage_univ, measure_univ]⟩
   have hν_real_na : ∀ y : ℝ, ν_real {y} = 0 := fun y ↦ by
-    rw [Measure.map_apply measurable_subtype_coe (measurableSet_singleton y)]
+    rw [Measure.map_apply measurable_subtypeVal (measurableSet_singleton y)]
     by_cases hy : y ∈ Icc (0 : ℝ) 1
     · rw [show (Subtype.val ⁻¹' {y} : Set (Icc (0 : ℝ) 1)) = {⟨y, hy⟩} by ext ⟨z, _⟩; simp,
         hν_Icc_na]
@@ -1341,7 +1345,7 @@ theorem IsPiecewiseMonotoneWith.exists_conformal_eigenmeasure {T : ℝ → ℝ} 
         ext ⟨z, hz⟩; exact ⟨fun h ↦ hy (h ▸ hz), False.elim⟩, measure_empty]
   have hν_real_Ico : ν_real (Ico (0 : ℝ) 1)ᶜ = 0 := by
     have hIcc_c : ν_real (Icc (0 : ℝ) 1)ᶜ = 0 := by
-      rw [Measure.map_apply measurable_subtype_coe measurableSet_Icc.compl,
+      rw [Measure.map_apply measurable_subtypeVal measurableSet_Icc.compl,
         show (Subtype.val ⁻¹' (Icc (0 : ℝ) 1)ᶜ : Set (Icc (0 : ℝ) 1)) = ∅ by
           ext ⟨x, hx⟩; simp, measure_empty]
     exact measure_mono_null (fun x hx ↦ by
@@ -1350,25 +1354,25 @@ theorem IsPiecewiseMonotoneWith.exists_conformal_eigenmeasure {T : ℝ → ℝ} 
       · exact Or.inl h) (measure_union_null hIcc_c (hν_real_na 1))
   let ν : Measure (Set.Ico (0 : ℝ) 1) := Measure.comap Subtype.val ν_real
   have hmap_ν : Measure.map (Subtype.val : Set.Ico (0 : ℝ) 1 → ℝ) ν = ν_real := by
-    rw [(MeasurableEmbedding.subtype_coe measurableSet_Ico).map_comap, Subtype.range_coe,
+    rw [(MeasurableEmbedding.subtypeVal measurableSet_Ico).map_comap, Subtype.range_coe,
       Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.mpr hν_real_Ico)]
   have hν_prob : IsProbabilityMeasure ν := ⟨by
-    have := Measure.map_apply (μ := ν) measurable_subtype_coe MeasurableSet.univ
+    have := Measure.map_apply (μ := ν) measurable_subtypeVal MeasurableSet.univ
     rw [hmap_ν, measure_univ, preimage_univ] at this; exact this.symm⟩
   have hν_na : ∀ y : Set.Ico (0 : ℝ) 1, ν {y} = 0 := fun y ↦ by
-    have := Measure.map_apply (μ := ν) measurable_subtype_coe (measurableSet_singleton y.1)
-    rw [hmap_ν, hν_real_na, show Subtype.val ⁻¹' {y.1} = ({y} : Set (Ico (0 : ℝ) 1)) by
+    have := Measure.map_apply (μ := ν) measurable_subtypeVal (measurableSet_singleton y.val)
+    rw [hmap_ν, hν_real_na, show Subtype.val ⁻¹' {y.val} = ({y} : Set (Ico (0 : ℝ) 1)) by
       ext z; simp [Subtype.ext_iff]] at this
     exact this.symm
   have hint_Icc : ∀ f : C(Icc (0 : ℝ) 1, ℝ), ∫ x, extIcc f x ∂ν_real = ∫ x, f x ∂ν_Icc := fun f ↦ by
-    rw [integral_map measurable_subtype_coe.aemeasurable (continuous_extIcc f).aestronglyMeasurable]
+    rw [integral_map measurable_subtypeVal.aemeasurable (continuous_extIcc f).aestronglyMeasurable]
     exact integral_congr_ae (Eventually.of_forall fun ⟨x, hx⟩ ↦ by
       simp only [extIcc, projIcc_of_mem zero_le_one hx])
   have hbranch_eq := fun i ↦
     patterson_branch_measure_eq hd hφ₀_cont hhi hlam hν_real_na hν_real_Ico hint_Icc hν_conf i
   have hconf_ν : ∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Ico (0 : ℝ) 1, |w x| ≤ C) →
-      ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.1 ∂ν =
-        transferVolRate T φ * ∫ x : Set.Ico (0 : ℝ) 1, w x.1 ∂ν := fun w hw hwb ↦
+      ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.val ∂ν =
+        transferVolRate T φ * ∫ x : Set.Ico (0 : ℝ) 1, w x.val ∂ν := fun w hw hwb ↦
     patterson_borel_conformality hd hφ₀_cont hhi hlam hL_eq hvol_eq hmap_ν hν_real_na hν_real_Ico
       hbranch_eq hw hwb
   exact ⟨ν, hν_prob, hν_na, hconf_ν, fun _ _ ha hac hc ↦
@@ -1380,8 +1384,8 @@ theorem exists_conformal_eigenmeasure_betaMap_two_zero :
     ∃ ν : Measure (Set.Ico (0 : ℝ) 1), IsProbabilityMeasure ν ∧
       (∀ y : Set.Ico (0 : ℝ) 1, ν {y} = 0) ∧
       (∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Ico (0 : ℝ) 1, |w x| ≤ C) →
-        ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp (betaMap 2) 0 w x.1 ∂ν =
-          transferVolRate (betaMap 2) 0 * ∫ x : Set.Ico (0 : ℝ) 1, w x.1 ∂ν) ∧
+        ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp (betaMap 2) 0 w x.val ∂ν =
+          transferVolRate (betaMap 2) 0 * ∫ x : Set.Ico (0 : ℝ) 1, w x.val ∂ν) ∧
       (∀ a c : ℝ, 0 ≤ a → a < c → c ≤ 1 → 0 < ν (Subtype.val ⁻¹' Ioo a c)) :=
   (isPiecewiseMonotoneWith_betaMap (by norm_num : (0 : ℝ) < 2)).exists_conformal_eigenmeasure
     (isTopologicallyExactOn_betaMap (by norm_num : (1 : ℝ) < 2))

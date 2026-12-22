@@ -73,6 +73,11 @@ standard Lean axioms:
   `ProbabilityTheory.hasLaw_norm_sq_map_infinitePi_stdGaussian`.
 * `ProbabilityTheory.map_mul_chiSquaredMeasure_ne`,
   `ProbabilityTheory.exists_hilbertGaussian_chiSquared_euclidean2_witness`.
+
+## References
+
+* Daisuke Kurisu, *On the estimation of locally stationary functional time series*,
+  arXiv:2105.11873 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -649,7 +654,7 @@ theorem integral_norm_sub_sum_repr_sq_eq_tsum {ι Ω₀ : Type*} [SecondCountabl
     [IsFiniteMeasure P₀] {Y : Ω₀ → H} (hY : MemLp Y 2 P₀) (b : HilbertBasis ι ℝ H)
     (F : Finset ι) :
     ∫ ω, ‖Y ω - ∑ i ∈ F, ⟪b i, Y ω⟫_ℝ • b i‖ ^ 2 ∂P₀ =
-      ∑' i : {j : ι // j ∉ F}, ∫ ω, ⟪b i.1, Y ω⟫_ℝ ^ 2 ∂P₀ := by
+      ∑' i : {j : ι // j ∉ F}, ∫ ω, ⟪b i.val, Y ω⟫_ℝ ^ 2 ∂P₀ := by
   have : Countable ι := countable_index_of_hilbertBasis b
   let R : Ω₀ → H := fun ω ↦ Y ω - ∑ i ∈ F, ⟪b i, Y ω⟫_ℝ • b i
   have hR_lp : MemLp R 2 P₀ :=
@@ -658,7 +663,7 @@ theorem integral_norm_sub_sum_repr_sq_eq_tsum {ι Ω₀ : Type*} [SecondCountabl
   have hR_int : Integrable (fun ω ↦ ‖R ω‖ ^ 2) P₀ := hR_lp.integrable_norm_pow (by norm_num)
   have hpt (ω : Ω₀) :
       ENNReal.ofReal (‖R ω‖ ^ 2) =
-        ∑' i : {j : ι // j ∉ F}, ENNReal.ofReal (⟪b i.1, Y ω⟫_ℝ ^ 2) := by
+        ∑' i : {j : ι // j ∉ F}, ENNReal.ofReal (⟪b i.val, Y ω⟫_ℝ ^ 2) := by
     classical
     have hhas : HasSum (fun i : ι ↦ ⟪b i, Y ω⟫_ℝ ^ 2) (‖Y ω‖ ^ 2) := by
       simpa only [RCLike.conj_to_real, real_inner_comm (Y ω) (b _), ← sq,
@@ -676,32 +681,32 @@ theorem integral_norm_sub_sum_repr_sq_eq_tsum {ι Ω₀ : Type*} [SecondCountabl
       rw [hrw] at hsub
       refine hsub.congr_fun fun i ↦ ?_
       dsimp only [f_fin]; split_ifs <;> ring
-    have hsub_has : HasSum (fun i : {j : ι // j ∉ F} ↦ ⟪b i.1, Y ω⟫_ℝ ^ 2) (‖R ω‖ ^ 2) := by
+    have hsub_has : HasSum (fun i : {j : ι // j ∉ F} ↦ ⟪b i.val, Y ω⟫_ℝ ^ 2) (‖R ω‖ ^ 2) := by
       have hinj := (Function.Injective.hasSum_iff (f := fun i : ι ↦ if i ∈ F then 0 else
           ⟪b i, Y ω⟫_ℝ ^ 2) (g := Subtype.val) Subtype.val_injective
         (fun i hi ↦ by
           have hiF : i ∈ F := by by_contra hni; exact hi ⟨⟨i, hni⟩, rfl⟩
           exact ite_eq_left_iff.mpr fun h ↦ absurd hiF h)).mpr hdiff
       exact hinj.congr_fun fun i ↦ by
-        change ⟪b i.1, Y ω⟫_ℝ ^ 2 = if i.1 ∈ F then 0 else ⟪b i.1, Y ω⟫_ℝ ^ 2
-        exact (ite_eq_right_iff.mpr fun h ↦ absurd h i.2).symm
+        change ⟪b i.val, Y ω⟫_ℝ ^ 2 = if i.val ∈ F then 0 else ⟪b i.val, Y ω⟫_ℝ ^ 2
+        exact (ite_eq_right_iff.mpr fun h ↦ absurd h i.property).symm
     rw [← hsub_has.tsum_eq,
       ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _) hsub_has.summable]
-  have hcoord_int (i : {j : ι // j ∉ F}) : Integrable (fun ω ↦ ⟪b i.1, Y ω⟫_ℝ ^ 2) P₀ := by
+  have hcoord_int (i : {j : ι // j ∉ F}) : Integrable (fun ω ↦ ⟪b i.val, Y ω⟫_ℝ ^ 2) P₀ := by
     simpa only [Real.norm_eq_abs, sq_abs] using
-      (MemLp.const_inner (𝕜 := ℝ) (b i.1) hY).integrable_norm_pow (by norm_num)
+      (MemLp.const_inner (𝕜 := ℝ) (b i.val) hY).integrable_norm_pow (by norm_num)
   have henn :
       ENNReal.ofReal (∫ ω, ‖R ω‖ ^ 2 ∂P₀) =
-        ∑' i : {j : ι // j ∉ F}, ENNReal.ofReal (∫ ω, ⟪b i.1, Y ω⟫_ℝ ^ 2 ∂P₀) := by
+        ∑' i : {j : ι // j ∉ F}, ENNReal.ofReal (∫ ω, ⟪b i.val, Y ω⟫_ℝ ^ 2 ∂P₀) := by
     rw [ofReal_integral_eq_lintegral_ofReal hR_int (ae_of_all _ fun _ ↦ sq_nonneg _)]
     simp_rw [hpt]
     rw [lintegral_tsum fun i ↦ (hcoord_int i).aemeasurable.ennreal_ofReal]
     refine tsum_congr fun i ↦ ?_
     exact (ofReal_integral_eq_lintegral_ofReal (hcoord_int i)
       (ae_of_all _ fun _ ↦ sq_nonneg _)).symm
-  have hlt : (∑' i : {j : ι // j ∉ F}, ENNReal.ofReal (∫ ω, ⟪b i.1, Y ω⟫_ℝ ^ 2 ∂P₀)) < ∞ :=
+  have hlt : (∑' i : {j : ι // j ∉ F}, ENNReal.ofReal (∫ ω, ⟪b i.val, Y ω⟫_ℝ ^ 2 ∂P₀)) < ∞ :=
     henn ▸ ENNReal.ofReal_lt_top
-  have hsum_real : Summable (fun i : {j : ι // j ∉ F} ↦ ∫ ω, ⟪b i.1, Y ω⟫_ℝ ^ 2 ∂P₀) :=
+  have hsum_real : Summable (fun i : {j : ι // j ∉ F} ↦ ∫ ω, ⟪b i.val, Y ω⟫_ℝ ^ 2 ∂P₀) :=
     (ENNReal.summable_toReal hlt.ne).congr fun i ↦
       ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ sq_nonneg _)
   rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ integral_nonneg fun _ ↦ sq_nonneg _) hsum_real]
@@ -739,19 +744,19 @@ theorem tendstoInDistribution_hilbert_of_inner_and_tail {ι Ω' : Type*}
     let E_F := EuclideanSpace ℝ F
     let _ : MeasurableSpace E_F := borel E_F
     have : BorelSpace E_F := ⟨rfl⟩
-    let φ : H → E_F := fun x ↦ WithLp.toLp 2 (fun i : F ↦ ⟪b i.1, x⟫_ℝ)
-    let ψ : E_F → H := fun y ↦ ∑ i : F, y.ofLp i • b i.1
+    let φ : H → E_F := fun x ↦ WithLp.toLp 2 (fun i : F ↦ ⟪b i.val, x⟫_ℝ)
+    let ψ : E_F → H := fun y ↦ ∑ i : F, y.ofLp i • b i.val
     have hφ_cont : Continuous φ :=
       (PiLp.continuous_toLp 2 _).comp
         (continuous_pi fun _ : F ↦ continuous_const.inner continuous_id)
     have hψ_cont : Continuous ψ := by
-      change Continuous (fun y : EuclideanSpace ℝ F ↦ ∑ i : F, y.ofLp i • b i.1)
+      change Continuous (fun y : EuclideanSpace ℝ F ↦ ∑ i : F, y.ofLp i • b i.val)
       fun_prop
     have hφ_lim : TendstoInDistribution (fun n ω ↦ φ (X n ω)) atTop (fun ω' ↦ φ (Z ω')) P P' := by
       refine TendstoInDistribution.of_tendsto_charFun
         (fun n ↦ hφ_cont.measurable.comp_aemeasurable (hX n).aemeasurable)
         (hφ_cont.measurable.comp_aemeasurable hZ) fun t ↦ ?_
-      let u : H := ∑ i : F, t.ofLp i • b i.1
+      let u : H := ∑ i : F, t.ofLp i • b i.val
       have hinner_φ (x : H) : ⟪φ x, t⟫_ℝ = ⟪x, u⟫_ℝ := by
         rw [PiLp.inner_apply]
         simp only [φ, u, RCLike.inner_apply, RCLike.conj_to_real, inner_sum,
@@ -871,14 +876,16 @@ theorem tendsto_hilbertGaussian_of_tendsto_inner_and_tail_trace {ι Ω' : Type*}
     (hinner : ∀ u : H, TendstoInDistribution (fun n ω ↦ ⟪X n ω, u⟫_ℝ) atTop (id : ℝ → ℝ) P
       (gaussianReal 0 (⟪C u, u⟫_ℝ).toNNReal))
     (htail : ∀ ε : ℝ, 0 < ε → ∃ F : Finset ι, ∀ᶠ n in atTop,
-      (∑' i : {j : ι // j ∉ F}, ∫ ω, ⟪b i.1, X n ω⟫_ℝ ^ 2 ∂(P n)) ≤ ε) :
+      (∑' i : {j : ι // j ∉ F}, ∫ ω, ⟪b i.val, X n ω⟫_ℝ ^ 2 ∂(P n)) ≤ ε) :
     TendstoInDistribution X atTop Z P P' := by
   refine tendstoInDistribution_hilbert_of_inner_and_tail hX hZ.aemeasurable b (fun u ↦ ?_)
     fun ε hε ↦ ?_
   · have hZu := hasLaw_inner_hilbertGaussian_zero hpos htc hZ u
     refine ⟨(hinner u).forall_aemeasurable, hZu.aemeasurable, ?_⟩
-    convert (hinner u).tendsto using 2
-    exact congrArg 𝓝 (ProbabilityMeasure.toMeasure_injective (by simp [hZu.map_eq]))
+    have hlim : ((gaussianReal 0 (⟪C u, u⟫_ℝ).toNNReal).map id).toProbabilityMeasure =
+        (P'.map (fun ω' ↦ ⟪Z ω', u⟫_ℝ)).toProbabilityMeasure :=
+      ProbabilityMeasure.toMeasure_injective (by simp [hZu.map_eq])
+    exact hlim ▸ (hinner u).tendsto
   · obtain ⟨F, hF⟩ := htail ε hε
     refine ⟨F, hF.mono fun n hn ↦ ?_⟩
     rwa [integral_norm_sub_sum_repr_sq_eq_tsum (hX n) b F]
@@ -1152,7 +1159,7 @@ theorem identDistrib_norm_sq_infinitePi_stdGaussian
       have hind := (TauCeti.Probability.iIndepFun_eval_infinitePi
         (fun _ : ℕ ↦ gaussianReal 0 1)).precomp (Fin.val_injective (n := N))
       rw [(iIndepFun_iff_map_fun_eq_pi_map fun j ↦
-        (measurable_pi_apply (j.1 : ℕ)).aemeasurable).mp hind]
+        (measurable_pi_apply (j.val : ℕ)).aemeasurable).mp hind]
       congr 1; funext j; exact Measure.infinitePi_map_eval (fun _ : ℕ ↦ gaussianReal 0 1) (j : ℕ)
     let Q : (Fin N → ℝ) → ℝ := fun z ↦ κ * ∑ j : Fin N, η j * (z j) ^ 2
     have hQ_meas : Measurable Q := by dsimp only [Q]; fun_prop

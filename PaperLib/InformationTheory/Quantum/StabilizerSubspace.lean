@@ -35,6 +35,11 @@ Ashikhmin–Knill error-detectability characterization
 - `PaperLib.QuantumInformation.detects_stabilizerSubmodule_iff`,
   `PaperLib.QuantumInformation.not_detects_stabilizerSubmodule_iff`,
   `PaperLib.QuantumInformation.detects_of_symplecticPosetWeight_lt`.
+
+## References
+
+* Mahir Bilen Can, *MDS Stabilizer Poset Codes*, arXiv:2410.20993 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -78,7 +83,7 @@ private lemma unitary_inner_toEuclideanLin (U : Matrix.unitaryGroup V ℂ)
     (x y : EuclideanSpace ℂ V) :
     ⟪(U : Matrix V V ℂ).toEuclideanLin x, (U : Matrix V V ℂ).toEuclideanLin y⟫_ℂ = ⟪x, y⟫_ℂ := by
   have hU : (U : Matrix V V ℂ)ᴴ * (U : Matrix V V ℂ) = 1 :=
-    Matrix.mem_unitaryGroup_iff'.mp U.2
+    Matrix.mem_unitaryGroup_iff'.mp U.property
   rw [← LinearMap.adjoint_inner_right, ← Matrix.toEuclideanLin_conjTranspose_eq_adjoint,
     ← LinearMap.comp_apply, ← toEuclideanLin_mul_aux, hU, toEuclideanLin_one_aux,
     LinearMap.id_apply]
@@ -95,14 +100,14 @@ noncomputable def stabilizerSubmodule (α β : Module.Basis I (ZMod p) F)
     (S : Subgroup (PaperLib.Matrix.quditErrorGroup α β J)) :
     Submodule ℂ (EuclideanSpace ℂ (J → I → ZMod p)) :=
   ⨅ g ∈ S, LinearMap.ker
-    ((g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).toEuclideanLin - LinearMap.id)
+    ((g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).toEuclideanLin - LinearMap.id)
 
 /-- Definitional unfolding of `PaperLib.QuantumInformation.stabilizerSubmodule`. -/
 theorem stabilizerSubmodule_def (α β : Module.Basis I (ZMod p) F)
     (S : Subgroup (PaperLib.Matrix.quditErrorGroup α β J)) :
     stabilizerSubmodule α β S =
       ⨅ g ∈ S, LinearMap.ker
-        ((g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).toEuclideanLin - LinearMap.id) := by
+        ((g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).toEuclideanLin - LinearMap.id) := by
   rfl
 
 /-- A state `ψ` belongs to `stabilizerSubmodule α β S` if and only if it is fixed by every operator
@@ -112,19 +117,19 @@ theorem mem_stabilizerSubmodule_iff (α β : Module.Basis I (ZMod p) F)
     (S : Subgroup (PaperLib.Matrix.quditErrorGroup α β J))
     (ψ : EuclideanSpace ℂ (J → I → ZMod p)) :
     ψ ∈ stabilizerSubmodule α β S ↔
-      ∀ g ∈ S, (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).toEuclideanLin ψ = ψ := by
+      ∀ g ∈ S, (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).toEuclideanLin ψ = ψ := by
   simp [stabilizerSubmodule_def, sub_eq_zero]
 
 private lemma conjTranspose_toEuclideanLin_mem_stabilizerSubmodule
     {α β : Module.Basis I (ZMod p) F} {S : Subgroup (PaperLib.Matrix.quditErrorGroup α β J)}
     {ψ : EuclideanSpace ℂ (J → I → ZMod p)} (hψ : ψ ∈ stabilizerSubmodule α β S)
     {g : PaperLib.Matrix.quditErrorGroup α β J} (hg : g ∈ S) :
-    (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ.toEuclideanLin ψ = ψ := by
-  have hinv : ((g⁻¹).1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
-      (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ := by
-    change ((g.1⁻¹ : Matrix.unitaryGroup (J → I → ZMod p) ℂ) :
+    (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ.toEuclideanLin ψ = ψ := by
+  have hinv : ((g⁻¹).val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
+      (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ := by
+    change ((g.val⁻¹ : Matrix.unitaryGroup (J → I → ZMod p) ℂ) :
       Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
-      (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ
+      (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ
     rfl
   rw [← hinv]
   exact (mem_stabilizerSubmodule_iff α β S ψ).mp hψ g⁻¹ (S.inv_mem hg)
@@ -136,32 +141,32 @@ theorem commute_of_mem_stabilizerSubmodule_ne_bot
     {g h : PaperLib.Matrix.quditErrorGroup α β J} (hg : g ∈ S) (hh : h ∈ S) :
     g * h = h * g := by
   obtain ⟨ψ, hψ, hψ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hS
-  obtain ⟨c₁, a₁, b₁, hc₁⟩ := (PaperLib.Matrix.mem_quditErrorGroup_iff_exists α β).mp g.2
-  obtain ⟨c₂, a₂, b₂, hc₂⟩ := (PaperLib.Matrix.mem_quditErrorGroup_iff_exists α β).mp h.2
+  obtain ⟨c₁, a₁, b₁, hc₁⟩ := (PaperLib.Matrix.mem_quditErrorGroup_iff_exists α β).mp g.property
+  obtain ⟨c₂, a₂, b₂, hc₂⟩ := (PaperLib.Matrix.mem_quditErrorGroup_iff_exists α β).mp h.property
   set ω : ZMod p :=
     (∑ j : J, ∑ i : I, α.repr (a₂ j) i * β.repr (b₁ j) i) -
       ∑ j : J, ∑ i : I, α.repr (a₁ j) i * β.repr (b₂ j) i
-  have hmat : ((g * h).1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
+  have hmat : ((g * h).val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
       WeylHeisenberg.rootOfUnity ω •
-        ((h * g).1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) := by
-    change (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
-        (h.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
+        ((h * g).val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) := by
+    change (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
+        (h.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
       WeylHeisenberg.rootOfUnity ω •
-        ((h.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
-          (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ))
+        ((h.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
+          (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ))
     rw [hc₁, hc₂, smul_mul_smul_comm, smul_mul_smul_comm, mul_comm (WeylHeisenberg.rootOfUnity c₂),
       PaperLib.Matrix.quditPauli_mul_comm_coords, smul_smul,
       mul_comm _ (WeylHeisenberg.rootOfUnity ω), ← smul_smul]
-  have h1 : ((g * h).1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).toEuclideanLin ψ = ψ :=
+  have h1 : ((g * h).val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).toEuclideanLin ψ = ψ :=
     (mem_stabilizerSubmodule_iff α β S ψ).mp hψ (g * h) (S.mul_mem hg hh)
-  have h2 : ((h * g).1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).toEuclideanLin ψ = ψ :=
+  have h2 : ((h * g).val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).toEuclideanLin ψ = ψ :=
     (mem_stabilizerSubmodule_iff α β S ψ).mp hψ (h * g) (S.mul_mem hh hg)
   have hsmul : WeylHeisenberg.rootOfUnity ω • ψ = ψ := by
     calc WeylHeisenberg.rootOfUnity ω • ψ
-        = WeylHeisenberg.rootOfUnity ω • ((h * g).1 : Matrix _ _ ℂ).toEuclideanLin ψ := by rw [h2]
-      _ = (WeylHeisenberg.rootOfUnity ω • ((h * g).1 : Matrix _ _ ℂ)).toEuclideanLin ψ := by
+        = WeylHeisenberg.rootOfUnity ω • ((h * g).val : Matrix _ _ ℂ).toEuclideanLin ψ := by rw [h2]
+      _ = (WeylHeisenberg.rootOfUnity ω • ((h * g).val : Matrix _ _ ℂ)).toEuclideanLin ψ := by
           rw [map_smul, LinearMap.smul_apply]
-      _ = ((g * h).1 : Matrix _ _ ℂ).toEuclideanLin ψ := by rw [← hmat]
+      _ = ((g * h).val : Matrix _ _ ℂ).toEuclideanLin ψ := by rw [← hmat]
       _ = ψ := h1
   have hroot : WeylHeisenberg.rootOfUnity ω = 1 :=
     smul_left_injective ℂ hψ0 (by simpa using hsmul)
@@ -174,7 +179,7 @@ theorem isAbelian_of_stabilizerSubmodule_ne_bot
     {α β : Module.Basis I (ZMod p) F} {S : Subgroup (PaperLib.Matrix.quditErrorGroup α β J)}
     (hS : stabilizerSubmodule α β S ≠ ⊥) :
     IsMulCommutative S :=
-  ⟨⟨fun g h ↦ Subtype.ext (commute_of_mem_stabilizerSubmodule_ne_bot hS g.2 h.2)⟩⟩
+  ⟨⟨fun g h ↦ Subtype.ext (commute_of_mem_stabilizerSubmodule_ne_bot hS g.property h.property)⟩⟩
 
 /-- Any stabilizer subgroup `S` with `stabilizerSubmodule α β S ≠ ⊥` meets the center of
 `PaperLib.Matrix.quditErrorGroup α β J` trivially. -/
@@ -184,22 +189,22 @@ theorem disjoint_center_of_stabilizerSubmodule_ne_bot
     Disjoint S (Subgroup.center (PaperLib.Matrix.quditErrorGroup α β J)) := by
   rw [disjoint_iff, eq_bot_iff]
   rintro g ⟨hgS, hgZ⟩
-  obtain ⟨c, a, b, hmat⟩ := (PaperLib.Matrix.mem_quditErrorGroup_iff_exists α β).mp g.2
+  obtain ⟨c, a, b, hmat⟩ := (PaperLib.Matrix.mem_quditErrorGroup_iff_exists α β).mp g.property
   have hcomm : ∀ a' b' : J → F,
       (∑ j : J, ∑ i : I, α.repr (a' j) i * β.repr (b j) i) =
         ∑ j : J, ∑ i : I, α.repr (a j) i * β.repr (b' j) i := fun a' b' ↦ by
     let V : PaperLib.Matrix.quditErrorGroup α β J :=
       ⟨⟨Matrix.quditPauli α β a' b', Matrix.quditPauli_mem_unitaryGroup α β a' b'⟩,
         PaperLib.Matrix.quditPauli_unitary_mem_quditErrorGroup α β a' b'⟩
-    have hVg : (V.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
-        (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
-        (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
-          (V.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) :=
+    have hVg : (V.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
+        (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
+        (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
+          (V.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) :=
       congrArg (fun x : PaperLib.Matrix.quditErrorGroup α β J ↦
-        (x.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ))
+        (x.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ))
         ((Subgroup.mem_center_iff.mp hgZ) V)
-    change Matrix.quditPauli α β a' b' * (g.1 : Matrix _ _ ℂ) =
-      (g.1 : Matrix _ _ ℂ) * Matrix.quditPauli α β a' b' at hVg
+    change Matrix.quditPauli α β a' b' * (g.val : Matrix _ _ ℂ) =
+      (g.val : Matrix _ _ ℂ) * Matrix.quditPauli α β a' b' at hVg
     rw [hmat, mul_smul_comm, smul_mul_assoc] at hVg
     have hc : WeylHeisenberg.rootOfUnity c ≠ 0 := by
       rw [WeylHeisenberg.rootOfUnity_def]; exact Complex.exp_ne_zero _
@@ -225,7 +230,7 @@ theorem disjoint_center_of_stabilizerSubmodule_ne_bot
     apply β.repr.injective
     ext i
     have h0 := hcomm (Pi.single j (α i)) 0
-    simp only [map_zero, Finsupp.coe_zero, Pi.zero_apply, mul_zero, Finset.sum_const_zero] at h0
+    simp only [map_zero, FunLike.coe_zero, Pi.zero_apply, mul_zero, Finset.sum_const_zero] at h0
     rw [Finset.sum_eq_single j] at h0
     · rw [Pi.single_eq_same, Finset.sum_eq_single i] at h0
       · simpa using h0
@@ -238,7 +243,7 @@ theorem disjoint_center_of_stabilizerSubmodule_ne_bot
     apply α.repr.injective
     ext i
     have h0 := (hcomm 0 (Pi.single j (β i))).symm
-    simp only [map_zero, Finsupp.coe_zero, Pi.zero_apply, zero_mul, Finset.sum_const_zero] at h0
+    simp only [map_zero, FunLike.coe_zero, Pi.zero_apply, zero_mul, Finset.sum_const_zero] at h0
     rw [Finset.sum_eq_single j] at h0
     · rw [Pi.single_eq_same, Finset.sum_eq_single i] at h0
       · simpa using h0
@@ -248,7 +253,7 @@ theorem disjoint_center_of_stabilizerSubmodule_ne_bot
     · intro h; exact (h (Finset.mem_univ _)).elim
   subst ha hb
   obtain ⟨ψ, hψ, hψ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hS
-  have hgψ : (g.1 : Matrix _ _ ℂ).toEuclideanLin ψ = ψ :=
+  have hgψ : (g.val : Matrix _ _ ℂ).toEuclideanLin ψ = ψ :=
     (mem_stabilizerSubmodule_iff α β S ψ).mp hψ g hgS
   rw [hmat, Matrix.quditPauli_zero_zero, map_smul, toEuclideanLin_one_aux, LinearMap.smul_apply,
     LinearMap.id_apply] at hgψ
@@ -302,12 +307,12 @@ private noncomputable def stabilizerProjectorMatrix (α β : Module.Basis I (ZMo
     Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ :=
   ((stabilizerFinset α β S).card : ℂ)⁻¹ •
     ∑ g ∈ stabilizerFinset α β S,
-      (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)
+      (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)
 
 private lemma stabilizerProjectorMatrix_mul_left
     (α β : Module.Basis I (ZMod p) F) (S : Subgroup (PaperLib.Matrix.quditErrorGroup α β J))
     {h : PaperLib.Matrix.quditErrorGroup α β J} (hh : h ∈ S) :
-    (h.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) * stabilizerProjectorMatrix α β S =
+    (h.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) * stabilizerProjectorMatrix α β S =
       stabilizerProjectorMatrix α β S := by
   rw [stabilizerProjectorMatrix, Matrix.mul_smul, Finset.mul_sum]
   congr 1
@@ -335,8 +340,8 @@ private lemma stabilizerProjectorMatrix_conjTranspose
   · exact inv_injective heq
   · simp only [mem_stabilizerFinset_iff] at hg' ⊢
     exact ⟨g'⁻¹, S.inv_mem hg', inv_inv g'⟩
-  · change (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ =
-      ((g.1⁻¹ : Matrix.unitaryGroup (J → I → ZMod p) ℂ) :
+  · change (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ =
+      ((g.val⁻¹ : Matrix.unitaryGroup (J → I → ZMod p) ℂ) :
         Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)
     rfl
 
@@ -355,7 +360,7 @@ private lemma stabilizerProjector_isProj
   · change (stabilizerProjectorMatrix α β S).toEuclideanLin ψ = ψ
     rw [stabilizerProjectorMatrix, map_smul, map_sum, LinearMap.smul_apply, LinearMap.sum_apply]
     have hsum : ∑ g ∈ stabilizerFinset α β S,
-        (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).toEuclideanLin ψ =
+        (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).toEuclideanLin ψ =
         ∑ _g ∈ stabilizerFinset α β S, ψ :=
       Finset.sum_congr rfl fun g hg ↦
         (mem_stabilizerSubmodule_iff α β S ψ).mp hψ g ((mem_stabilizerFinset_iff α β S g).mp hg)
@@ -422,13 +427,13 @@ theorem finrank_stabilizerSubmodule_mul_natCard_eq
     trace_toEuclideanLin_aux _
   obtain ⟨ψ, hψ, hψ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hS
   have htr_each : ∀ g ∈ stabilizerFinset α β S,
-      (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).trace =
+      (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).trace =
         if g = 1 then ((Fintype.card F ^ Fintype.card J : ℕ) : ℂ) else 0 := fun g hg ↦ by
     rw [mem_stabilizerFinset_iff] at hg
-    obtain ⟨c, a, b, hmat⟩ := (PaperLib.Matrix.mem_quditErrorGroup_iff_exists α β).mp g.2
+    obtain ⟨c, a, b, hmat⟩ := (PaperLib.Matrix.mem_quditErrorGroup_iff_exists α β).mp g.property
     by_cases hab : a = 0 ∧ b = 0
     · rcases hab with ⟨rfl, rfl⟩
-      have hgψ : (g.1 : Matrix _ _ ℂ).toEuclideanLin ψ = ψ :=
+      have hgψ : (g.val : Matrix _ _ ℂ).toEuclideanLin ψ = ψ :=
         (mem_stabilizerSubmodule_iff α β S ψ).mp hψ g hg
       rw [hmat, Matrix.quditPauli_zero_zero, map_smul, toEuclideanLin_one_aux,
         LinearMap.smul_apply, LinearMap.id_apply] at hgψ
@@ -508,13 +513,13 @@ theorem detects_stabilizerSubmodule_iff
     {S : Subgroup (PaperLib.Matrix.quditErrorGroup α β J)} (hS : stabilizerSubmodule α β S ≠ ⊥)
     (g : PaperLib.Matrix.quditErrorGroup α β J) :
     Detects (stabilizerSubmodule α β S)
-        (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) ↔
+        (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) ↔
       g ∈ Subgroup.center (PaperLib.Matrix.quditErrorGroup α β J) ⊔ S ∨
         g ∉ Subgroup.centralizer (S : Set (PaperLib.Matrix.quditErrorGroup α β J)) := by
   classical
   let _ := Fintype.ofFinite F
   let Q := stabilizerSubmodule α β S
-  let G : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ := g.1
+  let G : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ := g.val
   constructor
   · rintro ⟨lam, hlam⟩
     rw [or_iff_not_imp_right, not_not]
@@ -523,9 +528,9 @@ theorem detects_stabilizerSubmodule_iff
     have hGψ : G.toEuclideanLin ψ ∈ Q := by
       rw [mem_stabilizerSubmodule_iff]
       intro s hs
-      have hcomm : (s.1 : Matrix _ _ ℂ) * G = G * (s.1 : Matrix _ _ ℂ) :=
+      have hcomm : (s.val : Matrix _ _ ℂ) * G = G * (s.val : Matrix _ _ ℂ) :=
         congrArg (fun x : PaperLib.Matrix.quditErrorGroup α β J ↦
-          (x.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ))
+          (x.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ))
           ((Subgroup.mem_centralizer_iff.mp hcent) s hs)
       rw [← LinearMap.comp_apply, ← toEuclideanLin_mul_aux, hcomm, toEuclideanLin_mul_aux,
         LinearMap.comp_apply, (mem_stabilizerSubmodule_iff α β S ψ).mp hψ s hs]
@@ -536,7 +541,7 @@ theorem detects_stabilizerSubmodule_iff
       have hconj := congrArg star h2
       simpa [inner_conj_symm, mul_comm] using hconj
     have hnorm : ⟪G.toEuclideanLin ψ, G.toEuclideanLin ψ⟫_ℂ = ⟪ψ, ψ⟫_ℂ :=
-      unitary_inner_toEuclideanLin g.1 ψ ψ
+      unitary_inner_toEuclideanLin g.val ψ ψ
     have hinner_ne : ⟪ψ, ψ⟫_ℂ ≠ 0 := inner_self_ne_zero.mpr hψ0
     have hlam_unit : lam * star lam = 1 := by
       apply mul_right_cancel₀ hinner_ne
@@ -577,13 +582,13 @@ theorem detects_stabilizerSubmodule_iff
       exact mul_ne_zero hlam_ne (Nat.cast_ne_zero.mpr hfin_pos.ne')
     have hPG_sum : (P * G).trace = ((stabilizerFinset α β S).card : ℂ)⁻¹ *
         ∑ s ∈ stabilizerFinset α β S,
-          ((s * g).1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).trace := by
+          ((s * g).val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).trace := by
       rw [show P = stabilizerProjectorMatrix α β S from rfl, stabilizerProjectorMatrix,
         Matrix.smul_mul, Finset.sum_mul, Matrix.trace_smul, Matrix.trace_sum, smul_eq_mul]
       rfl
     rw [hPG_sum] at hPG_ne
     have hsum_ne : ∑ s ∈ stabilizerFinset α β S,
-        ((s * g).1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).trace ≠ 0 :=
+        ((s * g).val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).trace ≠ 0 :=
       right_ne_zero_of_mul hPG_ne
     obtain ⟨s, hsFin, hs_tr⟩ := Finset.exists_ne_zero_of_sum_ne_zero hsum_ne
     have hs : s ∈ S := (mem_stabilizerFinset_iff α β S s).mp hsFin
@@ -608,12 +613,12 @@ theorem detects_stabilizerSubmodule_iff
           PaperLib.Matrix.quditErrorGroup.toSymplecticFun_inv, hsg, add_neg_cancel]
       obtain ⟨c, hc⟩ := (PaperLib.Matrix.mem_center_quditErrorGroup_iff_exists hαβ).mp hz
       have hg_eq : g = (g * s⁻¹) * s := by group
-      have hmat_eq : G = ((g * s⁻¹).1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
-          (s.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) :=
+      have hmat_eq : G = ((g * s⁻¹).val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
+          (s.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) :=
         congrArg (fun x : PaperLib.Matrix.quditErrorGroup α β J ↦
-          (x.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)) hg_eq
+          (x.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)) hg_eq
       have hG : G = WeylHeisenberg.rootOfUnity c •
-          (s.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) := by
+          (s.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) := by
         rw [hmat_eq, hc, smul_mul_assoc, one_mul]
       refine ⟨WeylHeisenberg.rootOfUnity c, fun c₁ _ c₂ hc₂ ↦ ?_⟩
       change ⟪c₁, G.toEuclideanLin c₂⟫_ℂ = WeylHeisenberg.rootOfUnity c * ⟪c₁, c₂⟫_ℂ
@@ -631,14 +636,14 @@ theorem detects_stabilizerSubmodule_iff
         mt (WeylHeisenberg.rootOfUnity_eq_one_iff ω).mp hω_ne
       obtain ⟨c₁, hc₁⟩ := PaperLib.Matrix.quditErrorGroup.exists_rootOfUnity_smul hαβ g
       obtain ⟨c₂, hc₂⟩ := PaperLib.Matrix.quditErrorGroup.exists_rootOfUnity_smul hαβ s
-      have hGs : G * (s.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
+      have hGs : G * (s.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
           WeylHeisenberg.rootOfUnity ω •
-            ((s.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) * G) := by
-        change (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
-            (s.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
+            ((s.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) * G) := by
+        change (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
+            (s.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
           WeylHeisenberg.rootOfUnity ω •
-            ((s.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
-              (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ))
+            ((s.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
+              (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ))
         rw [hc₁, hc₂, smul_mul_smul_comm, smul_mul_smul_comm,
           mul_comm (WeylHeisenberg.rootOfUnity c₂), Matrix.quditPauli_mul_comm hαβ, smul_smul,
           mul_comm _ (WeylHeisenberg.rootOfUnity _), ← smul_smul]
@@ -658,21 +663,21 @@ theorem detects_stabilizerSubmodule_iff
           WeylHeisenberg.rootOfUnity ω * ⟪c₁, G.toEuclideanLin c₂⟫_ℂ := by
         calc ⟪c₁, G.toEuclideanLin c₂⟫_ℂ
             = ⟪c₁, G.toEuclideanLin
-                ((s.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).toEuclideanLin c₂)⟫_ℂ := by
+                ((s.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).toEuclideanLin c₂)⟫_ℂ := by
                 rw [(mem_stabilizerSubmodule_iff α β S c₂).mp hc₂ s hs]
-          _ = ⟪c₁, (G * (s.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)).toEuclideanLin
+          _ = ⟪c₁, (G * (s.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)).toEuclideanLin
                 c₂⟫_ℂ := by
                 rw [toEuclideanLin_mul_aux, LinearMap.comp_apply]
           _ = ⟪c₁, (WeylHeisenberg.rootOfUnity ω •
-                ((s.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) * G)).toEuclideanLin
+                ((s.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) * G)).toEuclideanLin
                 c₂⟫_ℂ := by rw [hGs]
           _ = WeylHeisenberg.rootOfUnity ω *
-                ⟪c₁, (s.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).toEuclideanLin
+                ⟪c₁, (s.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ).toEuclideanLin
                   (G.toEuclideanLin c₂)⟫_ℂ := by
                 rw [map_smul, LinearMap.smul_apply, inner_smul_right, toEuclideanLin_mul_aux,
                   LinearMap.comp_apply]
           _ = WeylHeisenberg.rootOfUnity ω *
-                ⟪(s.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ.toEuclideanLin c₁,
+                ⟪(s.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ.toEuclideanLin c₁,
                   G.toEuclideanLin c₂⟫_ℂ := by
                 rw [Matrix.toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.adjoint_inner_left]
           _ = WeylHeisenberg.rootOfUnity ω * ⟪c₁, G.toEuclideanLin c₂⟫_ℂ := by
@@ -688,7 +693,7 @@ theorem not_detects_stabilizerSubmodule_iff
     {S : Subgroup (PaperLib.Matrix.quditErrorGroup α β J)} (hS : stabilizerSubmodule α β S ≠ ⊥)
     (g : PaperLib.Matrix.quditErrorGroup α β J) :
     ¬ Detects (stabilizerSubmodule α β S)
-        (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) ↔
+        (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) ↔
       g ∈ Subgroup.centralizer (S : Set (PaperLib.Matrix.quditErrorGroup α β J)) ∧
         g ∉ Subgroup.center (PaperLib.Matrix.quditErrorGroup α β J) ⊔ S := by
   rw [detects_stabilizerSubmodule_iff hαβ hS g, not_or, not_not, and_comm]
@@ -707,7 +712,7 @@ theorem detects_of_symplecticPosetWeight_lt
     (hwt : Nat.card (@_root_.lowerClosure J P.toPreorder
       (PaperLib.Matrix.quditErrorOpSupport hαβ g)) < d) :
     Detects (stabilizerSubmodule α β S)
-      (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) := by
+      (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) := by
   by_contra hndet
   obtain ⟨hcent, hnsup⟩ := (not_detects_stabilizerSubmodule_iff hαβ hS g).mp hndet
   rw [PaperLib.Matrix.quditErrorGroup.mem_centralizer_iff hαβ] at hcent

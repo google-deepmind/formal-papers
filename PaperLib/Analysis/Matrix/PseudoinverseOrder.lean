@@ -51,6 +51,11 @@ eigenvalue interlacing, plus standard Lean axioms `Fin 2` positive and sharpness
   `Matrix.exists_fin_two_indefinite_pinv_le_pinv`,
   `Matrix.exists_fin_two_ker_eq_not_pinv_le_pinv`,
   `Matrix.exists_fin_two_negInertia_eq_not_pinv_le_pinv`.
+
+## References
+
+* Kenneth Beard, Aaron Welters, *Matrix monotonicity and concavity of the principal pivot
+  transform*, arXiv:2302.04293 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -163,16 +168,6 @@ private lemma pinv_le_pinv_of_conj_fromBlocks_zero {𝕜 m n₁ n₂ : Type*} [R
     ext (i | i) (j | j) <;> simp
   rw [hblk]
   exact (posSemidef_fromBlocks_zero_left (Matrix.le_iff.mp hinv)).mul_mul_conjTranspose_same V
-
-private lemma rank_eq_zero_iff_of_field {𝕜 m n : Type*} [Field 𝕜] [Fintype n]
-    {A : Matrix m n 𝕜} : A.rank = 0 ↔ A = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
-  have hbot : LinearMap.range A.mulVecLin = ⊥ := Submodule.finrank_eq_zero.mp h
-  classical
-  ext i j
-  have hmem : A.mulVecLin (Pi.single j 1) ∈ LinearMap.range A.mulVecLin := ⟨Pi.single j 1, rfl⟩
-  rw [hbot, Submodule.mem_bot] at hmem
-  simpa using congrFun hmem i
 
 private lemma rank_conjTranspose_mul_mul_of_unitary {𝕜 m n : Type*} [RCLike 𝕜]
     [Fintype m] [DecidableEq m] [Fintype n]
@@ -303,7 +298,7 @@ theorem Interlaces.posInertia_le {n : Type*} [Fintype n] [DecidableEq m] [Decida
     hB.card_eigenvalues_eq_card_eigenvaluesInc (fun x ↦ 0 < x),
     hA.card_eigenvalues_eq_card_eigenvaluesInc (fun x ↦ 0 < x)]
   let f : Fin (Fintype.card m) → Fin (Fintype.card n) :=
-    fun j ↦ ⟨j.1 + (Fintype.card n - Fintype.card m), by have := j.2; have := h.card_le; omega⟩
+    fun j ↦ ⟨j.val + (Fintype.card n - Fintype.card m), by have := j.isLt; have := h.card_le; omega⟩
   refine Finset.card_le_card_of_injOn f (fun j hj ↦ ?_) (fun j₁ _ j₂ _ hEq ↦ ?_)
   · simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
     exact hj.trans_le (h.eigenvaluesInc_le j)
@@ -330,7 +325,7 @@ theorem IsHermitian.exists_unitary_fromBlocks_diag_zero [DecidableEq m] {C : Mat
   have hU₂ : U * Uᴴ = 1 := by
     simpa [U, Matrix.star_eq_conjTranspose] using Unitary.coe_mul_star_self hC.eigenvectorUnitary
   let V : Matrix m (rType ⊕ kType) 𝕜 := U.submatrix id e
-  let C₀ : Matrix rType rType 𝕜 := diagonal fun i ↦ (hC.eigenvalues i.1 : 𝕜)
+  let C₀ : Matrix rType rType 𝕜 := diagonal fun i ↦ (hC.eigenvalues i.val : 𝕜)
   have hVV₁ : Vᴴ * V = 1 := by
     ext j₁ j₂
     have h1 := congrFun (congrFun hU₁ (e j₁)) (e j₂)
@@ -352,8 +347,8 @@ theorem IsHermitian.exists_unitary_fromBlocks_diag_zero [DecidableEq m] {C : Mat
       simp [V, Matrix.mul_apply, conjTranspose_apply, submatrix_apply]
     rw [hsub, hUCU]
     ext (i₁ | i₁) (i₂ | i₂)
-    · have hi₁ : e (Sum.inl i₁) = i₁.1 := rfl
-      have hi₂ : e (Sum.inl i₂) = i₂.1 := rfl
+    · have hi₁ : e (Sum.inl i₁) = i₁.val := rfl
+      have hi₂ : e (Sum.inl i₂) = i₂.val := rfl
       simp [C₀, hi₁, hi₂, diagonal_apply, Subtype.coe_inj]
     · have hne : e (Sum.inl i₁) ≠ e (Sum.inr i₂) := e.injective.ne Sum.inl_ne_inr
       simp [hne]
@@ -361,13 +356,13 @@ theorem IsHermitian.exists_unitary_fromBlocks_diag_zero [DecidableEq m] {C : Mat
       simp [hne]
     · simp only [Matrix.fromBlocks_apply₂₂, Matrix.zero_apply, submatrix_apply, diagonal_apply]
       split_ifs with h
-      · have hi : e (Sum.inr i₁) = i₁.1 := rfl
-        rw [hi]; simp [i₁.2]
+      · have hi : e (Sum.inr i₁) = i₁.val := rfl
+        rw [hi]; simp [i₁.property]
       · rfl
   have hC₀u : IsUnit C₀ := by
     rw [isUnit_iff_isUnit_det, det_diagonal, isUnit_iff_ne_zero, Finset.prod_ne_zero_iff]
     intro i _
-    exact RCLike.ofReal_ne_zero.mpr i.2
+    exact RCLike.ofReal_ne_zero.mpr i.property
   have hC₀h : C₀.IsHermitian := isHermitian_diagonal_of_self_adjoint _ (by ext i; simp)
   have hCeq : C = V * Matrix.fromBlocks C₀ 0 0 0 * Vᴴ := by
     calc C = (V * Vᴴ) * C * (V * Vᴴ) := by rw [hVV₂, Matrix.one_mul, Matrix.mul_one]
@@ -1166,7 +1161,7 @@ theorem IsHermitian.tfae_pinv_le_pinv {C D : Matrix m m 𝕜}
           hrank t htIcc]
       rw [rank_fromBlocks_eq_card_add_of_isUnit₁₁ _ _ _ hHt_u, hcard] at hrk_t
       have hmat0 : t • D₂₂ - (t • D₁₂ᴴ) * (H₁₁ t)⁻¹ * (t • D₁₂) = 0 :=
-        rank_eq_zero_iff_of_field.mp (by omega)
+        Matrix.rank_eq_zero_iff.mp (by omega)
       have hmat : t • D₂₂ = t • (t • (D₁₂ᴴ * (H₁₁ t)⁻¹ * D₁₂)) := by
         rw [sub_eq_zero] at hmat0
         simpa [Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.mul_assoc] using hmat0
@@ -1236,7 +1231,7 @@ theorem IsHermitian.pinv_le_pinv_iff_rank_convex_combo_const {C D : Matrix m m �
 
 end ConstantRank
 
-/-! ### 5. `Fin 2` Positive and Sharpness Witnesses (under standard Lean axioms)-/
+/-! ### 5. `Fin 2` Positive and Sharpness Witnesses (under standard Lean axioms) -/
 
 section Witnesses
 

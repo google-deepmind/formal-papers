@@ -17,7 +17,7 @@ for real matrices indexed by an arbitrary finite linearly ordered type `I` insid
 `namespace Matrix`, verified under standard Lean axioms:
 
 1. **Lower-triangular sparsity patterns**: `Matrix.IsLowerSparsityPattern` characterizing patterns
-   `diagSparsity I ⊆ S ⊆ lowerTriangularSparsity I`, and the zero-fill sparsity pattern
+   `Set.diagonal I ⊆ S ⊆ lowerTriangularSparsity I`, and the zero-fill sparsity pattern
    `Matrix.icZeroSparsity` (`IC(0)`) together with diagonal-perturbation invariance.
 2. **Declarative incomplete Cholesky factorizations**: `Matrix.IsIncompleteCholesky`, establishing
    strict positivity of determinants, invertibility, positive-definiteness of the reconstructed
@@ -42,7 +42,7 @@ for real matrices indexed by an arbitrary finite linearly ordered type `I` insid
 ## Main declarations
 
 - **Lower sparsity patterns & `IC(0)`**: `Matrix.IsLowerSparsityPattern`,
-  `Matrix.isLowerSparsityPattern_diagSparsity`,
+  `Matrix.isLowerSparsityPattern_diagonal`,
   `Matrix.isLowerSparsityPattern_lowerTriangularSparsity`, `Matrix.icZeroSparsity`,
   `Matrix.isLowerSparsityPattern_icZeroSparsity`, `Matrix.icZeroSparsity_add_diagonal`,
   `Matrix.icZeroSparsity_add_smul_one`.
@@ -63,6 +63,11 @@ for real matrices indexed by an arbitrary finite linearly ordered type `I` insid
 - **Sharpness & breakdown witnesses**: `Matrix.icFillDefectMatrixFinThree`,
   `Matrix.exists_posDef_icZero_fill_defect_fin_three`, `Matrix.icBreakdownPosDefMatrixFinFour`,
   `Matrix.exists_posDef_not_isICBreakdownFree_icZero_fin_four`.
+
+## References
+
+* Jennifer Scott, Miroslav Tůma, *Developing robust incomplete Cholesky factorizations in half
+  precision arithmetic*, arXiv:2403.13123 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,18 +80,18 @@ section SparsityPatterns
 variable {I R : Type*}
 
 /-- A sparsity pattern `S ⊆ I × I` is a *lower-triangular sparsity pattern* if it contains the
-main diagonal `diagSparsity I` and is contained in `lowerTriangularSparsity I`. -/
+main diagonal `Set.diagonal I` and is contained in `lowerTriangularSparsity I`. -/
 def IsLowerSparsityPattern [Preorder I] (S : Set (I × I)) : Prop :=
-  diagSparsity I ⊆ S ∧ S ⊆ lowerTriangularSparsity I
+  Set.diagonal I ⊆ S ∧ S ⊆ lowerTriangularSparsity I
 
 /-- Definitional characterization of `Matrix.IsLowerSparsityPattern`. -/
 theorem isLowerSparsityPattern_def [Preorder I] (S : Set (I × I)) :
-    IsLowerSparsityPattern S ↔ diagSparsity I ⊆ S ∧ S ⊆ lowerTriangularSparsity I := by
+    IsLowerSparsityPattern S ↔ Set.diagonal I ⊆ S ∧ S ⊆ lowerTriangularSparsity I := by
   rfl
 
 /-- Simplification characterization of `Matrix.IsLowerSparsityPattern`. -/
 @[grind =] theorem isLowerSparsityPattern_iff [Preorder I] {S : Set (I × I)} :
-    IsLowerSparsityPattern S ↔ diagSparsity I ⊆ S ∧ S ⊆ lowerTriangularSparsity I := by
+    IsLowerSparsityPattern S ↔ Set.diagonal I ⊆ S ∧ S ⊆ lowerTriangularSparsity I := by
   rfl
 
 /-- Every lower-triangular sparsity pattern contains all diagonal pairs `(i, i)`. -/
@@ -99,9 +104,9 @@ theorem IsLowerSparsityPattern.le_of_mem [Preorder I] {S : Set (I × I)}
     (hS : IsLowerSparsityPattern S) {i j : I} (hij : (i, j) ∈ S) : j ≤ i :=
   hS.2 hij
 
-/-- The diagonal pattern `diagSparsity I` is a lower-triangular sparsity pattern. -/
-@[simp] theorem isLowerSparsityPattern_diagSparsity (I : Type*) [Preorder I] :
-    IsLowerSparsityPattern (diagSparsity I) :=
+/-- The diagonal pattern `Set.diagonal I` is a lower-triangular sparsity pattern. -/
+@[simp] theorem isLowerSparsityPattern_diagonal (I : Type*) [Preorder I] :
+    IsLowerSparsityPattern (Set.diagonal I) :=
   ⟨Set.Subset.rfl, fun _ h ↦ le_of_eq h.symm⟩
 
 /-- The full lower-triangular pattern `lowerTriangularSparsity I` is a lower-triangular sparsity
@@ -113,11 +118,11 @@ pattern. -/
 /-- The zero-fill lower-triangular sparsity pattern `IC(0)` of a matrix `A`: the union of the main
 diagonal with all lower-triangular nonzero positions of `A`. -/
 def icZeroSparsity [Zero R] [Preorder I] (A : Matrix I I R) : Set (I × I) :=
-  diagSparsity I ∪ (A.supportPattern ∩ lowerTriangularSparsity I)
+  Set.diagonal I ∪ (A.sparsityPattern ∩ lowerTriangularSparsity I)
 
 /-- Definitional unfolding of `Matrix.icZeroSparsity`. -/
 theorem icZeroSparsity_def [Zero R] [Preorder I] (A : Matrix I I R) :
-    A.icZeroSparsity = diagSparsity I ∪ (A.supportPattern ∩ lowerTriangularSparsity I) := by
+    A.icZeroSparsity = Set.diagonal I ∪ (A.sparsityPattern ∩ lowerTriangularSparsity I) := by
   rfl
 
 /-- Membership characterization for `Matrix.icZeroSparsity`. -/
@@ -133,7 +138,7 @@ theorem icZeroSparsity_def [Zero R] [Preorder I] (A : Matrix I I R) :
    Set.union_subset (fun _ h ↦ le_of_eq h.symm) Set.inter_subset_right⟩
 
 /-- Adding any diagonal matrix leaves `icZeroSparsity` unchanged because diagonal positions already
-belong to `diagSparsity I` and off-diagonal entries are preserved. -/
+belong to `Set.diagonal I` and off-diagonal entries are preserved. -/
 @[simp] theorem icZeroSparsity_add_diagonal [AddZeroClass R] [Preorder I] [DecidableEq I]
     (A : Matrix I I R) (d : I → R) :
     (A + diagonal d).icZeroSparsity = A.icZeroSparsity := by
@@ -172,20 +177,20 @@ private lemma mul_transpose_apply_of_isLowerTriangular {L : Matrix I I ℝ}
 if `L` is lower triangular with strictly positive diagonal entries, `L` is supported inside `S`,
 and `L * Lᵀ` matches `A` at every entry in `S`. -/
 def IsIncompleteCholesky (A L : Matrix I I ℝ) (S : Set (I × I)) : Prop :=
-  L.IsLowerTriangular ∧ (∀ i : I, 0 < L i i) ∧ L.supportPattern ⊆ S ∧
+  L.IsLowerTriangular ∧ (∀ i : I, 0 < L i i) ∧ L.sparsityPattern ⊆ S ∧
     ∀ p ∈ S, (L * Lᵀ) p.1 p.2 = A p.1 p.2
 
 /-- Definitional unfolding of `Matrix.IsIncompleteCholesky`. -/
 theorem isIncompleteCholesky_def (A L : Matrix I I ℝ) (S : Set (I × I)) :
     A.IsIncompleteCholesky L S ↔
-      L.IsLowerTriangular ∧ (∀ i : I, 0 < L i i) ∧ L.supportPattern ⊆ S ∧
+      L.IsLowerTriangular ∧ (∀ i : I, 0 < L i i) ∧ L.sparsityPattern ⊆ S ∧
         ∀ p ∈ S, (L * Lᵀ) p.1 p.2 = A p.1 p.2 := by
   rfl
 
 /-- Simplification characterization of `Matrix.IsIncompleteCholesky`. -/
 @[simp, grind =] theorem isIncompleteCholesky_iff {A L : Matrix I I ℝ} {S : Set (I × I)} :
     A.IsIncompleteCholesky L S ↔
-      L.IsLowerTriangular ∧ (∀ i : I, 0 < L i i) ∧ L.supportPattern ⊆ S ∧
+      L.IsLowerTriangular ∧ (∀ i : I, 0 < L i i) ∧ L.sparsityPattern ⊆ S ∧
         ∀ p ∈ S, (L * Lᵀ) p.1 p.2 = A p.1 p.2 := by
   rfl
 
@@ -199,9 +204,9 @@ theorem IsIncompleteCholesky.diag_pos {A L : Matrix I I ℝ} {S : Set (I × I)}
     (h : A.IsIncompleteCholesky L S) (i : I) : 0 < L i i :=
   h.2.1 i
 
-/-- Support inclusion `L.supportPattern ⊆ S` of an incomplete Cholesky factor. -/
-theorem IsIncompleteCholesky.supportPattern_subset {A L : Matrix I I ℝ} {S : Set (I × I)}
-    (h : A.IsIncompleteCholesky L S) : L.supportPattern ⊆ S :=
+/-- Support inclusion `L.sparsityPattern ⊆ S` of an incomplete Cholesky factor. -/
+theorem IsIncompleteCholesky.sparsityPattern_subset {A L : Matrix I I ℝ} {S : Set (I × I)}
+    (h : A.IsIncompleteCholesky L S) : L.sparsityPattern ⊆ S :=
   h.2.2.1
 
 /-- Entrywise exactness `(L * Lᵀ) i j = A i j` on the sparsity pattern `S`. -/
@@ -214,7 +219,7 @@ theorem IsIncompleteCholesky.mul_transpose_eq_of_mem {A L : Matrix I I ℝ} {S :
 theorem IsIncompleteCholesky.apply_eq_zero_of_not_mem {A L : Matrix I I ℝ} {S : Set (I × I)}
     (h : A.IsIncompleteCholesky L S) {i j : I} (hij : (i, j) ∉ S) :
     L i j = 0 :=
-  by_contra fun hne ↦ hij (h.supportPattern_subset hne)
+  by_contra fun hne ↦ hij (h.sparsityPattern_subset hne)
 
 /-- Every incomplete Cholesky factor has strictly positive determinant. -/
 theorem IsIncompleteCholesky.det_pos {A L : Matrix I I ℝ} {S : Set (I × I)}
@@ -307,7 +312,8 @@ private noncomputable def icColStep (A : Matrix I I ℝ) (S : Set (I × I)) (j :
     classical
     exact if j ≤ r ∧ (r, j) ∈ S then
       A r j - ∑ k ∈ (Finset.univ.filter (· < j)).attach,
-        rec k.1 (Finset.mem_filter.mp k.2).2 r * rec k.1 (Finset.mem_filter.mp k.2).2 j
+        rec k.val (Finset.mem_filter.mp k.property).2 r * rec k.val
+            (Finset.mem_filter.mp k.property).2 j
     else 0
   if i = j then √(u j)
   else if j < i then by
@@ -341,7 +347,7 @@ private lemma icCol_eq (A : Matrix I I ℝ) (S : Set (I × I)) (j i : I) :
   have hfix : A.icFactor S i j = icColStep A S j (fun k _ ↦ icCol A S k) i :=
     congrFun (WellFoundedLT.fix_eq (icColStep A S) j) i
   have hsum : ∀ r : I,
-      ∑ k ∈ (Finset.univ.filter (· < j)).attach, icCol A S k.1 r * icCol A S k.1 j =
+      ∑ k ∈ (Finset.univ.filter (· < j)).attach, icCol A S k.val r * icCol A S k.val j =
         ∑ k ∈ Finset.univ.filter (· < j), icCol A S k r * icCol A S k j :=
     fun r ↦ Finset.sum_attach _ fun k ↦ icCol A S k r * icCol A S k j
   rw [hfix]
@@ -426,8 +432,8 @@ theorem icFactor_eq_zero_of_not_mem (A : Matrix I I ℝ) (S : Set (I × I)) {i j
   simp [hji.ne', hij]
 
 /-- For every sparsity pattern `S`, the support of `A.icFactor S` is contained in `S`. -/
-theorem supportPattern_icFactor_subset (A : Matrix I I ℝ) (S : Set (I × I)) :
-    (A.icFactor S).supportPattern ⊆ S := by
+theorem sparsityPattern_icFactor_subset (A : Matrix I I ℝ) (S : Set (I × I)) :
+    (A.icFactor S).sparsityPattern ⊆ S := by
   rintro ⟨i, j⟩ hne
   rcases lt_trichotomy i j with hij | rfl | hji
   · exact False.elim (hne (icFactor_eq_zero_of_lt A S hij))
@@ -457,7 +463,7 @@ incomplete Cholesky factor of `A` on `S`. -/
 theorem IsICBreakdownFree.isIncompleteCholesky_icFactor {A : Matrix I I ℝ} {S : Set (I × I)}
     (hbf : A.IsICBreakdownFree S) (hS : IsLowerSparsityPattern S) :
     A.IsIncompleteCholesky (A.icFactor S) S := by
-  refine ⟨isLowerTriangular_icFactor A S, fun j ↦ ?_, supportPattern_icFactor_subset A S, ?_⟩
+  refine ⟨isLowerTriangular_icFactor A S, fun j ↦ ?_, sparsityPattern_icFactor_subset A S, ?_⟩
   · rw [icFactor_diag]
     exact Real.sqrt_pos.mpr (hbf j)
   · rintro ⟨i, j⟩ hij

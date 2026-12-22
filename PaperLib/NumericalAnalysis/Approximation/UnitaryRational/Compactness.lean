@@ -2,6 +2,7 @@ module
 
 public import PaperLib.NumericalAnalysis.Approximation.UnitaryRational.Blaschke
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Topology.MetricSpace.ProperSpace
@@ -29,6 +30,11 @@ positivity of the unitary best approximation error `RatFunc.unitaryBestError n Ï
   `unitaryRatSet n`.
 * `RatFunc.tendsto_imagUniformDist_of_unique_nondeg_minimizer`: convergence of minimizing
   sequences under uniqueness and non-degeneracy of the minimizer.
+
+## References
+
+* Tobias Jawecki, *Computing the unitary best approximant to the exponential function*,
+  arXiv:2504.10062 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

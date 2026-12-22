@@ -40,6 +40,11 @@ $r_2 \in (0, 1]$, and $\varepsilon > 1$):
   `Shintani.norm_coneKernel_le_of_inv_le_of_nonneg`, `Shintani.norm_coneKernel_le_of_inv_le`
 - `Shintani.rayMellin`, `Shintani.coneMellin`
 - `Shintani.differentiableOn_rayMellin`, `Shintani.differentiableOn_coneMellin`
+
+## References
+
+* Elizabeth Athaide, Emma Cardwell, Christina Thompson, *Class Number Formulas for Certain
+  Biquadratic Fields*, arXiv:2309.04066 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

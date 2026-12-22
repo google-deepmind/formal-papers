@@ -75,6 +75,11 @@ algebras over commutative rings and fields under standard Lean axioms:
   `LieDerivation.expNilpotent_apply`, `LieDerivation.expNilpotent_symm`,
   `LieDerivation.expNilpotent_symm_apply`:
   truncated exponential automorphism of a nilpotent Lie derivation in characteristic zero.
+
+## References
+
+* Abror Khudoyberdiyev, Doston Jumaniyozov, *Local derivations and automorphisms of nilpotent
+  Lie algebras*, arXiv:2405.04209 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -528,7 +533,7 @@ private lemma twoStepGradingLinearMap_apply_left (a b : R) {V : Submodule R L}
     (hV : IsCompl V (LieModule.lowerCentralSeries R L L 1).toSubmodule)
     {v : L} (hv : v ∈ V) :
     twoStepGradingLinearMap a b V hV v = a • v := by
-  dsimp only [twoStepGradingLinearMap, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  dsimp only [twoStepGradingLinearMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   change (V.prodEquivOfIsCompl _ hV)
     (LinearMap.prodMap (a • LinearMap.id) (b • LinearMap.id)
       ((V.prodEquivOfIsCompl _ hV).symm (⟨v, hv⟩ : V))) = a • v
@@ -543,7 +548,7 @@ private lemma twoStepGradingLinearMap_apply_right (a b : R) {V : Submodule R L}
     twoStepGradingLinearMap a b V hV w = b • w := by
   let W := (LieModule.lowerCentralSeries R L L 1).toSubmodule
   have hw' : w ∈ W := hw
-  dsimp only [twoStepGradingLinearMap, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  dsimp only [twoStepGradingLinearMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   change (V.prodEquivOfIsCompl W hV)
     (LinearMap.prodMap (a • LinearMap.id) (b • LinearMap.id)
       ((V.prodEquivOfIsCompl W hV).symm (⟨w, hw'⟩ : W))) = b • w

@@ -4,7 +4,6 @@ public import PaperLib.AlgebraicGeometry.Blowup.UniversalProperty
 public import TauCeti.AlgebraicGeometry.Blowup.Product
 
 import PaperLib.AlgebraicGeometry.EffectiveCartierDivisor.Divisibility
-import TauCeti.AlgebraicGeometry.Blowup.BaseChange
 
 /-!
 # Algebra of Blowup Centers: Cartier Products, Veronese Powers, and Iterated Blowups
@@ -12,13 +11,14 @@ import TauCeti.AlgebraicGeometry.Blowup.BaseChange
 Because the universal property of blowing up (`AlgebraicGeometry.IsBlowupAlong`) tests whether
 inverse image ideal sheaves become effective Cartier divisors, algebraic identities among
 quasi-coherent blowup centers follow systematically from multiplicative cancellation and factor
-invertibility for effective Cartier ideal sheaves. Every theorem in this module holds over
+invertibility for effective Cartier ideal sheaves (provided upstream by
+`TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic` and
+`TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier`). Every theorem in this module holds over
 completely arbitrary schemes with zero Noetherian, reducedness, or finite-type hypotheses on the
 ambient scheme or the center ideal sheaves:
 
-1. **Unconditional factor invertibility**: a product `I * J` (or finite product `∏ i ∈ s, f i`, or
-   positive power `I ^ d` for `d ≠ 0`) of quasi-coherent ideal sheaves on `X` defines an effective
-   Cartier divisor on `X` if and only if each factor defines an effective Cartier divisor on `X`.
+1. **Unconditional factor invertibility extensions**: `Fintype`-indexed and `List`-product
+   specializations of factor invertibility, plus dot-notation `IsEffectiveCartier.of_pow`.
 2. **Veronese power invariance and effective-Cartier twists** (Stacks Project Tags `0809` and
    `080B`): for `d ≠ 0`, `IsBlowupAlong (I ^ d) π ↔ IsBlowupAlong I π`, inducing a canonical
    `X`-isomorphism `(I ^ d).blowup ≅ I.blowup` compatible with universal lifts; moreover, any
@@ -39,15 +39,14 @@ ambient scheme or the center ideal sheaves:
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.IdealSheafData.isEffectiveCartier_mul_iff`,
-  `AlgebraicGeometry.Scheme.IdealSheafData.isEffectiveCartier_prod_iff`,
-  `AlgebraicGeometry.Scheme.IdealSheafData.isEffectiveCartier_pow_iff`: unconditional factor
-  invertibility for binary products, finite products, and positive powers of ideal sheaves.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isEffectiveCartier_fintype_prod_iff`,
+  `AlgebraicGeometry.Scheme.IdealSheafData.isEffectiveCartier_list_prod_iff`,
+  `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.of_pow`: `Fintype`, `List`, and
+  dot-notation power specializations of factor invertibility for effective Cartier ideal sheaves.
 * `AlgebraicGeometry.isBlowupAlong_pow_iff`,
   `AlgebraicGeometry.Scheme.IdealSheafData.blowupPowIso`: Veronese power invariance of blowup
   centers and the canonical `X`-isomorphism `(I ^ d).blowup ≅ I.blowup` for `d ≠ 0`.
-* `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.comap_blowupToBase`,
-  `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.comap_of_isBlowupAlong`,
+* `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.comap_of_isBlowupAlong`,
   `AlgebraicGeometry.isBlowupAlong_mul_left_iff_of_isEffectiveCartier`,
   `AlgebraicGeometry.isBlowupAlong_mul_right_iff_of_isEffectiveCartier`,
   `AlgebraicGeometry.Scheme.IdealSheafData.blowupMulLeftIsoOfIsEffectiveCartier`,
@@ -66,14 +65,13 @@ ambient scheme or the center ideal sheaves:
 
 @[expose] public section
 
-open CategoryTheory Limits TopologicalSpace
-open TauCeti.AlgebraicGeometry
+open CategoryTheory Limits
 
 universe u
 
 namespace AlgebraicGeometry
 
-/-! ### 1. Factor invertibility for products and powers of effective Cartier ideal sheaves -/
+/-! ### 1. Factor invertibility extensions for products and powers of effective Cartier sheaves -/
 
 namespace Scheme.IdealSheafData
 
@@ -81,88 +79,7 @@ section FactorInvertibility
 
 variable {X : Scheme.{u}}
 
-private lemma span_quotients_eq_top_of_mul_eq_span_singleton {A : Type*} [CommRing A]
-    {I J : Ideal A} {g : A} (hg : IsSMulRegular A g) (hIJ : I * J = Ideal.span {g}) :
-    Ideal.span {q : A | ∃ a ∈ I, ∃ b ∈ J, a * b = q * g} = ⊤ := by
-  set S : Set A := {q : A | ∃ a ∈ I, ∃ b ∈ J, a * b = q * g}
-  have hle : I * J ≤ Ideal.span S * Ideal.span {g} := Ideal.mul_le.mpr fun a ha b hb ↦ by
-    obtain ⟨q, hq⟩ := Ideal.mem_span_singleton'.mp (hIJ ▸ Ideal.mul_mem_mul ha hb)
-    exact Ideal.mem_mul_span_singleton.mpr ⟨q, Ideal.subset_span ⟨a, ha, b, hb, hq.symm⟩, hq⟩
-  obtain ⟨z, hz, hzg⟩ :=
-    Ideal.mem_mul_span_singleton.mp (hle (hIJ ▸ Ideal.mem_span_singleton_self g))
-  have hz1 : z = 1 := hg (by dsimp only [smul_eq_mul]; rw [mul_comm g z, hzg, mul_one])
-  exact (Ideal.eq_top_iff_one _).mpr (hz1 ▸ hz)
-
-/-- Unconditional left-factor invertibility: if `I * J` defines an effective Cartier divisor on an
-arbitrary scheme `X`, then `I` defines an effective Cartier divisor on `X`. -/
-theorem IsEffectiveCartier.of_mul_left {I J : X.IdealSheafData}
-    (h : (I * J).IsEffectiveCartier) : I.IsEffectiveCartier := by
-  rw [isEffectiveCartier_iff] at h ⊢
-  intro x
-  obtain ⟨U, hxU, g, hg, hUg⟩ := h x
-  rw [ideal_mul, Pi.mul_apply] at hUg
-  set S : Set Γ(X, U) := {q | ∃ a ∈ I.ideal U, ∃ b ∈ J.ideal U, a * b = q * g}
-  have hcover := AlgebraicGeometry.iSup_basicOpen_of_span_eq_top U.1 S
-    (span_quotients_eq_top_of_mul_eq_span_singleton hg hUg)
-  obtain ⟨q, ⟨a, ha, b, hb, hab⟩, hxq⟩ : ∃ q ∈ S, x ∈ X.basicOpen q := by
-    have hx : x ∈ ⨆ q ∈ S, X.basicOpen q := hcover.symm ▸ hxU
-    simpa only [TopologicalSpace.Opens.mem_iSup, exists_prop] using hx
-  let φ := (X.presheaf.map (homOfLE (X.basicOpen_le q)).op).hom
-  have hq_unit : IsUnit (φ q) := X.toRingedSpace.isUnit_res_basicOpen q
-  have hqg_reg : IsSMulRegular Γ(X, X.basicOpen q) (φ q * φ g) :=
-    (hq_unit.isSMulRegular _).mul (U.2.isSMulRegular_map (X.basicOpen_le q) hg)
-  have hab_φ : φ a * φ b = φ q * φ g := by rw [← map_mul, hab, map_mul]
-  have ha_reg : IsSMulRegular Γ(X, X.basicOpen q) (φ a) := fun w₁ w₂ hw ↦ hqg_reg (by
-    dsimp only [smul_eq_mul] at hw ⊢
-    calc
-      (φ q * φ g) * w₁ = φ b * (φ a * w₁) := by rw [← hab_φ]; ring
-      _ = φ b * (φ a * w₂) := by rw [hw]
-      _ = (φ q * φ g) * w₂ := by rw [← hab_φ]; ring)
-  refine ⟨X.affineBasicOpen q, hxq, φ a, ha_reg, ?_⟩
-  change I.ideal (X.affineBasicOpen q) = Ideal.span (α := Γ(X, X.basicOpen q)) {φ a}
-  rw [← I.map_ideal_basicOpen U q]
-  refine le_antisymm (Ideal.map_le_iff_le_comap.mpr fun z hz ↦ ?_)
-    ((Ideal.span_singleton_le_iff_mem _).mpr (Ideal.mem_map_of_mem φ ha))
-  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp (hUg ▸ Ideal.mul_mem_mul hz hb)
-  have hqz : q * z = r * a := hg (by
-    dsimp only [smul_eq_mul]
-    linear_combination z * hab.symm + a * hr.symm)
-  rw [Ideal.mem_comap, Ideal.mem_span_singleton']
-  refine ⟨↑hq_unit.unit⁻¹ * φ r, ?_⟩
-  calc
-    (↑hq_unit.unit⁻¹ * φ r) * φ a = ↑hq_unit.unit⁻¹ * φ (r * a) := by rw [map_mul, mul_assoc]
-    _ = ↑hq_unit.unit⁻¹ * (φ q * φ z) := by rw [← hqz, map_mul]
-    _ = (↑hq_unit.unit⁻¹ * ↑hq_unit.unit) * φ z := by rw [IsUnit.unit_spec, mul_assoc]
-    _ = φ z := by simp
-
-/-- Unconditional right-factor invertibility: if `I * J` defines an effective Cartier divisor on an
-arbitrary scheme `X`, then `J` defines an effective Cartier divisor on `X`. -/
-theorem IsEffectiveCartier.of_mul_right {I J : X.IdealSheafData}
-    (h : (I * J).IsEffectiveCartier) : J.IsEffectiveCartier :=
-  (mul_comm I J ▸ h).of_mul_left
-
-/-- **Factor invertibility for binary products of quasi-coherent ideal sheaves**: on an arbitrary
-scheme `X`, the product `I * J` defines an effective Cartier divisor if and only if both `I` and
-`J` define effective Cartier divisors. -/
-@[simp, grind =]
-theorem isEffectiveCartier_mul_iff (I J : X.IdealSheafData) :
-    (I * J).IsEffectiveCartier ↔ I.IsEffectiveCartier ∧ J.IsEffectiveCartier :=
-  ⟨fun h ↦ ⟨h.of_mul_left, h.of_mul_right⟩,
-    fun ⟨hI, hJ⟩ ↦ TauCeti.isEffectiveCartier_mul hI hJ⟩
-
-/-- **Factor invertibility for finite products of quasi-coherent ideal sheaves**: on an arbitrary
-scheme `X`, `∏ i ∈ s, f i` defines an effective Cartier divisor if and only if `f i` defines an
-effective Cartier divisor for every `i ∈ s`. -/
-@[simp, grind =]
-theorem isEffectiveCartier_prod_iff {ι : Type*} (s : Finset ι) (f : ι → X.IdealSheafData) :
-    (∏ i ∈ s, f i).IsEffectiveCartier ↔ ∀ i ∈ s, (f i).IsEffectiveCartier := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    rw [Finset.prod_insert hi, isEffectiveCartier_mul_iff, ih, Finset.forall_mem_insert]
-
-/-- Fintype-indexed specialization of `isEffectiveCartier_prod_iff`. -/
+/-- Fintype-indexed specialization of `TauCeti.isEffectiveCartier_prod_iff`. -/
 theorem isEffectiveCartier_fintype_prod_iff {ι : Type*} [Fintype ι] (f : ι → X.IdealSheafData) :
     (∏ i, f i).IsEffectiveCartier ↔ ∀ i, (f i).IsEffectiveCartier := by
   simp
@@ -173,23 +90,14 @@ theorem isEffectiveCartier_list_prod_iff (L : List X.IdealSheafData) :
     L.prod.IsEffectiveCartier ↔ ∀ I ∈ L, I.IsEffectiveCartier := by
   induction L with
   | nil => simp
-  | cons I L ih => rw [List.prod_cons, isEffectiveCartier_mul_iff, ih, List.forall_mem_cons]
+  | cons I L ih =>
+    rw [List.prod_cons, TauCeti.isEffectiveCartier_mul_iff, ih, List.forall_mem_cons]
 
 /-- If a positive power `I ^ d` (`d ≠ 0`) defines an effective Cartier divisor on `X`, then `I`
 itself defines an effective Cartier divisor on `X`. -/
 theorem IsEffectiveCartier.of_pow {I : X.IdealSheafData} {d : ℕ} (hd : d ≠ 0)
-    (h : (I ^ d).IsEffectiveCartier) : I.IsEffectiveCartier := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hd
-  rw [pow_succ] at h
-  exact h.of_mul_right
-
-/-- **Positive-power equivalence for effective Cartier ideal sheaves**: for every nonzero exponent
-`d ≠ 0`, `I ^ d` defines an effective Cartier divisor on `X` if and only if `I` defines an
-effective Cartier divisor on `X`. -/
-@[simp, grind =]
-theorem isEffectiveCartier_pow_iff (I : X.IdealSheafData) {d : ℕ} (hd : d ≠ 0) :
-    (I ^ d).IsEffectiveCartier ↔ I.IsEffectiveCartier :=
-  ⟨IsEffectiveCartier.of_pow hd, fun hI ↦ TauCeti.isEffectiveCartier_pow hI d⟩
+    (h : (I ^ d).IsEffectiveCartier) : I.IsEffectiveCartier :=
+  (TauCeti.isEffectiveCartier_pow_iff hd).mp h
 
 end FactorInvertibility
 
@@ -206,7 +114,7 @@ variable {X B T : Scheme.{u}}
 theorem Scheme.IdealSheafData.isEffectiveCartier_comap_pow_iff (I : X.IdealSheafData) {d : ℕ}
     (hd : d ≠ 0) (f : T ⟶ X) :
     ((I ^ d).comap f).IsEffectiveCartier ↔ (I.comap f).IsEffectiveCartier := by
-  rw [Scheme.IdealSheafData.comap_pow, Scheme.IdealSheafData.isEffectiveCartier_pow_iff _ hd]
+  rw [Scheme.IdealSheafData.comap_pow, TauCeti.isEffectiveCartier_pow_iff hd]
 
 /-- **Veronese power invariance of blowup centers (Stacks Project Tag `0809`)**: for any scheme `X`,
 any quasi-coherent ideal sheaf `I : X.IdealSheafData`, and any `d ≠ 0`, `π : B ⟶ X` satisfies
@@ -290,63 +198,9 @@ end VeronesePower
 
 section CartierTwist
 
-private lemma isEffectiveCartier_comap_toSpecCoeff_span_singleton {R : Type u} [CommRing R]
-    (I : Ideal R) {s : R} (hs : IsSMulRegular R s) :
-    ((Scheme.IdealSheafData.ofIdealTop
-        ((Ideal.span {s}).map (Scheme.ΓSpecIso (.of R)).inv.hom)).comap
-      (Proj.toSpecCoeff (reesAlgebra.grade I))).IsEffectiveCartier := by
-  rw [Scheme.IdealSheafData.isEffectiveCartier_iff_exists_isOpenImmersion]
-  intro x
-  have hcover := TauCeti.AlgebraicGeometry.iSup_opensRange_affineBlowupι (I := I)
-    (s := ((↑) : I → R)) (by rw [Subtype.range_coe, Ideal.span_eq])
-  obtain ⟨⟨a, ha⟩, hx⟩ := TopologicalSpace.Opens.mem_iSup.mp (hcover.ge (Set.mem_univ x))
-  let S := Localization.Away a
-  let B := I.affineBlowup a S
-  let φ := algebraMap R B
-  have hsB : IsSMulRegular B (φ s) := fun z₁ z₂ hz ↦ by
-    dsimp only [smul_eq_mul] at hz
-    have hzS : algebraMap R S s * (z₁.1 - z₂.1) = 0 := by
-      have hval : algebraMap R S s * z₁.1 = algebraMap R S s * z₂.1 := congrArg Subtype.val hz
-      linear_combination hval
-    obtain ⟨r, m, hmk⟩ := IsLocalization.exists_mk'_eq (.powers a) (z₁.1 - z₂.1)
-    have hsr : algebraMap R S (s * r) = algebraMap R S 0 := by
-      rw [map_zero, map_mul]
-      calc
-        algebraMap R S s * algebraMap R S r =
-            algebraMap R S s * (IsLocalization.mk' S r m * algebraMap R S m.1) := by
-          rw [IsLocalization.mk'_spec]
-        _ = (algebraMap R S s * (z₁.1 - z₂.1)) * algebraMap R S m.1 := by rw [hmk]; ring
-        _ = 0 := by rw [hzS, zero_mul]
-    obtain ⟨c, hc⟩ := (IsLocalization.eq_iff_exists (.powers a) S).mp hsr
-    have hcr : (c : R) * r = 0 := hs (by dsimp only [smul_eq_mul]; linear_combination hc)
-    exact Subtype.ext (sub_eq_zero.mp (hmk ▸ (IsLocalization.mk'_eq_zero_iff _ _).mpr ⟨c, hcr⟩))
-  refine ⟨Spec (.of B), inferInstance, TauCeti.AlgebraicGeometry.affineBlowupι S ha,
-    inferInstance, hx, (Scheme.ΓSpecIso (.of B)).inv (φ s),
-    Scheme.isSMulRegular_ΓSpecIso_inv hsB, ?_⟩
-  rw [← Scheme.IdealSheafData.comap_comp, toSpecCoeff_reesAlgebra,
-    TauCeti.AlgebraicGeometry.affineBlowupι_toSpecZero,
-    Scheme.IdealSheafData.comap_ofIdealTop_map_ΓSpecIso_inv, CommRingCat.hom_ofHom,
-    Ideal.map_span, Set.image_singleton, Ideal.map_span, Set.image_singleton]
-
 namespace Scheme.IdealSheafData
 
 variable {X B : Scheme.{u}}
-
-/-- **Pullback of effective Cartier divisors along arbitrary blowups (Stacks Project Tag `080B`)**:
-if `D : X.IdealSheafData` defines an effective Cartier divisor on an arbitrary scheme `X`, then for
-every quasi-coherent ideal sheaf `I : X.IdealSheafData`, `D.comap I.blowupToBase` defines an
-effective Cartier divisor on `I.blowup`. -/
-theorem IsEffectiveCartier.comap_blowupToBase {D : X.IdealSheafData} (hD : D.IsEffectiveCartier)
-    (I : X.IdealSheafData) : (D.comap I.blowupToBase).IsEffectiveCartier := by
-  refine isEffectiveCartier_of_forall_exists_isOpenImmersion _ fun x ↦ ?_
-  obtain ⟨U, hxU, s, hs, hDU⟩ := (isEffectiveCartier_iff D).mp hD (I.blowupToBase x)
-  have hU : IsAffineOpen U.1 := U.2
-  refine ⟨_, I.blowupChart hU, inferInstance, ?_, ?_⟩
-  · rw [← Scheme.Hom.coe_opensRange, I.opensRange_blowupChart hU]
-    exact hxU
-  · rw [← comap_comp, I.blowupChart_blowupToBase hU, comap_comp,
-      D.comap_fromSpec_eq_ofIdealTop hU, hDU]
-    exact isEffectiveCartier_comap_toSpecCoeff_span_singleton (I.ideal U) hs
 
 /-- If `D : X.IdealSheafData` defines an effective Cartier divisor on `X` and `π : B ⟶ X` is a
 blowup along any quasi-coherent ideal sheaf `I`, then `D.comap π` defines an effective Cartier
@@ -369,10 +223,10 @@ theorem IsBlowupAlong.mul_left_of_isEffectiveCartier {D : X.IdealSheafData}
     (hD : D.IsEffectiveCartier) (I : X.IdealSheafData) (π : B ⟶ X) [IsBlowupAlong I π] :
     IsBlowupAlong (D * I) π where
   isEffectiveCartier_comap := by
-    rw [Scheme.IdealSheafData.comap_mul, Scheme.IdealSheafData.isEffectiveCartier_mul_iff]
+    rw [Scheme.IdealSheafData.comap_mul, TauCeti.isEffectiveCartier_mul_iff]
     exact ⟨hD.comap_of_isBlowupAlong I π, IsBlowupAlong.isEffectiveCartier_comap (I := I) (π := π)⟩
   existsUnique_lift _ f hf := by
-    rw [Scheme.IdealSheafData.comap_mul, Scheme.IdealSheafData.isEffectiveCartier_mul_iff] at hf
+    rw [Scheme.IdealSheafData.comap_mul, TauCeti.isEffectiveCartier_mul_iff] at hf
     exact IsBlowupAlong.existsUnique_lift (I := I) (π := π) f hf.2
 
 /-- **Left effective-Cartier twist invariance of blowups (Stacks Project Tag `080B`)**: when `D`
@@ -424,7 +278,7 @@ noncomputable def blowupMulLeftIsoOfIsEffectiveCartier {D : X.IdealSheafData}
     (hD : D.IsEffectiveCartier) (I : X.IdealSheafData) : (D * I).blowup ≅ I.blowup where
   hom := D.blowupMulSnd I
   inv := (D * I).blowupLift I.blowupToBase (by
-    rw [comap_mul, isEffectiveCartier_mul_iff]
+    rw [comap_mul, TauCeti.isEffectiveCartier_mul_iff]
     exact ⟨hD.comap_blowupToBase I, I.isEffectiveCartier_comap_blowupToBase⟩)
   hom_inv_id := (D * I).blowup_hom_ext (by simp) (by
     rw [Category.assoc, blowupLift_blowupToBase, blowupMulSnd_blowupToBase]
@@ -443,7 +297,7 @@ theorem blowupMulLeftIsoOfIsEffectiveCartier_hom_def {D : X.IdealSheafData}
 theorem blowupMulLeftIsoOfIsEffectiveCartier_inv_def {D : X.IdealSheafData}
     (hD : D.IsEffectiveCartier) (I : X.IdealSheafData) :
     (blowupMulLeftIsoOfIsEffectiveCartier hD I).inv = (D * I).blowupLift I.blowupToBase (by
-      rw [comap_mul, isEffectiveCartier_mul_iff]
+      rw [comap_mul, TauCeti.isEffectiveCartier_mul_iff]
       exact ⟨hD.comap_blowupToBase I, I.isEffectiveCartier_comap_blowupToBase⟩) :=
   rfl
 
@@ -469,7 +323,7 @@ noncomputable def blowupMulRightIsoOfIsEffectiveCartier {D : X.IdealSheafData}
     (hD : D.IsEffectiveCartier) (I : X.IdealSheafData) : (I * D).blowup ≅ I.blowup where
   hom := I.blowupMulFst D
   inv := (I * D).blowupLift I.blowupToBase (by
-    rw [comap_mul, isEffectiveCartier_mul_iff]
+    rw [comap_mul, TauCeti.isEffectiveCartier_mul_iff]
     exact ⟨I.isEffectiveCartier_comap_blowupToBase, hD.comap_blowupToBase I⟩)
   hom_inv_id := (I * D).blowup_hom_ext (by simp) (by
     rw [Category.assoc, blowupLift_blowupToBase, blowupMulFst_blowupToBase]
@@ -488,7 +342,7 @@ theorem blowupMulRightIsoOfIsEffectiveCartier_hom_def {D : X.IdealSheafData}
 theorem blowupMulRightIsoOfIsEffectiveCartier_inv_def {D : X.IdealSheafData}
     (hD : D.IsEffectiveCartier) (I : X.IdealSheafData) :
     (blowupMulRightIsoOfIsEffectiveCartier hD I).inv = (I * D).blowupLift I.blowupToBase (by
-      rw [comap_mul, isEffectiveCartier_mul_iff]
+      rw [comap_mul, TauCeti.isEffectiveCartier_mul_iff]
       exact ⟨I.isEffectiveCartier_comap_blowupToBase, hD.comap_blowupToBase I⟩) :=
   rfl
 
@@ -528,7 +382,7 @@ theorem Scheme.IdealSheafData.isEffectiveCartier_comap_mul_iff (I J : X.IdealShe
     (f : T ⟶ X) :
     ((I * J).comap f).IsEffectiveCartier ↔
       (I.comap f).IsEffectiveCartier ∧ (J.comap f).IsEffectiveCartier := by
-  rw [Scheme.IdealSheafData.comap_mul, Scheme.IdealSheafData.isEffectiveCartier_mul_iff]
+  rw [Scheme.IdealSheafData.comap_mul, TauCeti.isEffectiveCartier_mul_iff]
 
 /-- Universal factorization into a product-center blowup from effective Cartier pullbacks of both
 factors. -/
@@ -885,13 +739,12 @@ theorem isEffectiveCartier_specIntSpanThreeIdeal : specIntSpanThreeIdeal.IsEffec
 /-- On `Spec (.of ℤ)`, `(4)` defines an effective Cartier divisor. -/
 theorem isEffectiveCartier_specIntSpanFourIdeal : specIntSpanFourIdeal.IsEffectiveCartier := by
   rw [← specIntSpanTwoIdeal_sq]
-  exact (specIntSpanTwoIdeal.isEffectiveCartier_pow_iff (by decide)).mpr
+  exact (TauCeti.isEffectiveCartier_pow_iff (by decide)).mpr
     isEffectiveCartier_specIntSpanTwoIdeal
 
 /-- On `Spec (.of ℤ)`, `(6)` defines an effective Cartier divisor. -/
 theorem isEffectiveCartier_specIntSpanSixIdeal : specIntSpanSixIdeal.IsEffectiveCartier := by
-  rw [← specIntSpanTwoIdeal_mul_specIntSpanThreeIdeal,
-    Scheme.IdealSheafData.isEffectiveCartier_mul_iff]
+  rw [← specIntSpanTwoIdeal_mul_specIntSpanThreeIdeal, TauCeti.isEffectiveCartier_mul_iff]
   exact ⟨isEffectiveCartier_specIntSpanTwoIdeal, isEffectiveCartier_specIntSpanThreeIdeal⟩
 
 /-- The blowup of `Spec (.of ℤ)` along `(3)` is an integral scheme. -/

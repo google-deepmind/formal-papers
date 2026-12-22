@@ -40,6 +40,12 @@ inverse criteria over `Multicomplex ℝ (n + 1)`.
   invertibility criterion.
 - `Multicomplex.bicomplex_star_euclidean_witness`: non-degenerate bicomplex witness verifying
   the star-ring, Parseval, and matrix-unit properties in `Multicomplex ℝ 2`.
+
+## References
+
+* Rosa M. Fernández-Alcalá, José D. Jiménez-López, Nicolas Le Bihan, Clive Cheong Took, *An
+  Optimal Linear Fusion Estimation Algorithm of Reduced Dimension for T-Proper Systems with
+  Multiple Packet Dropouts*, arXiv:2410.14378 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -252,9 +258,8 @@ section Parseval
 private lemma mkSucc_eq_add_omegaSucc_mul (n : ℕ) (a b : Multicomplex ℝ n) :
     mkSucc a b = stepHom ℝ n a + omegaSucc ℝ n * stepHom ℝ n b := by
   apply (equivSucc ℝ n).injective
-  rw [mkSucc_def, AlgEquiv.apply_symm_apply, map_add, map_mul]
-  change (⟨a, b⟩ : QuadraticAlgebra (Multicomplex ℝ n) (-1) 0) =
-    ⟨a, 0⟩ + QuadraticAlgebra.omega * ⟨b, 0⟩
+  rw [mkSucc_def, AlgEquiv.apply_symm_apply, map_add, map_mul, stepHom_apply, stepHom_apply,
+    equivSucc_mkSucc, equivSucc_mkSucc, equivSucc_omegaSucc]
   ext <;> simp
 
 private lemma repr_stepHom_castSucc (n : ℕ) (a : Multicomplex ℝ n) (s : Finset (Fin n)) :
@@ -263,17 +268,12 @@ private lemma repr_stepHom_castSucc (n : ℕ) (a : Multicomplex ℝ n) (s : Fins
   have ha : a = ∑ t : Finset (Fin n), (standardBasis ℝ n).repr a t • prodUnit ℝ n t := by
     simpa [standardBasis_apply] using ((standardBasis ℝ n).sum_repr a).symm
   conv_lhs => rw [ha]
-  rw [map_sum, map_sum,
-    show (∑ t : Finset (Fin n), (standardBasis ℝ (n + 1)).repr
-        (stepHom ℝ n ((standardBasis ℝ n).repr a t • prodUnit ℝ n t))) (s.map Fin.castSuccEmb) =
-      ∑ t : Finset (Fin n), (standardBasis ℝ (n + 1)).repr
-        (stepHom ℝ n ((standardBasis ℝ n).repr a t • prodUnit ℝ n t)) (s.map Fin.castSuccEmb) from
-      map_sum (Finsupp.applyAddHom (s.map Fin.castSuccEmb)) _ _]
+  rw [map_sum, map_sum, sum_apply]
   rw [Finset.sum_eq_single s]
-  · rw [map_smul, map_smul, Finsupp.smul_apply, ← prodUnit_castSucc, ← standardBasis_apply,
+  · rw [map_smul, map_smul, smul_apply, ← prodUnit_castSucc, ← standardBasis_apply,
       Module.Basis.repr_self, Finsupp.single_eq_same, smul_eq_mul, mul_one]
   · intro t _ hts
-    rw [map_smul, map_smul, Finsupp.smul_apply, ← prodUnit_castSucc, ← standardBasis_apply,
+    rw [map_smul, map_smul, smul_apply, ← prodUnit_castSucc, ← standardBasis_apply,
       Module.Basis.repr_self]
     have hne : t.map Fin.castSuccEmb ≠ s.map Fin.castSuccEmb := by
       intro h
@@ -288,16 +288,9 @@ private lemma repr_omegaSucc_mul_stepHom_castSucc (n : ℕ) (b : Multicomplex �
   have hb : b = ∑ t : Finset (Fin n), (standardBasis ℝ n).repr b t • prodUnit ℝ n t := by
     simpa [standardBasis_apply] using ((standardBasis ℝ n).sum_repr b).symm
   conv_lhs => rw [hb]
-  rw [map_sum, Finset.mul_sum, map_sum,
-    show (∑ t : Finset (Fin n), (standardBasis ℝ (n + 1)).repr
-        (omegaSucc ℝ n * stepHom ℝ n ((standardBasis ℝ n).repr b t • prodUnit ℝ n t)))
-        (s.map Fin.castSuccEmb) =
-      ∑ t : Finset (Fin n), (standardBasis ℝ (n + 1)).repr
-        (omegaSucc ℝ n * stepHom ℝ n ((standardBasis ℝ n).repr b t • prodUnit ℝ n t))
-        (s.map Fin.castSuccEmb) from
-      map_sum (Finsupp.applyAddHom (s.map Fin.castSuccEmb)) _ _]
+  rw [map_sum, Finset.mul_sum, map_sum, sum_apply]
   refine Finset.sum_eq_zero fun t _ ↦ ?_
-  rw [map_smul, mul_smul_comm, map_smul, Finsupp.smul_apply, ← prodUnit_insert_last,
+  rw [map_smul, mul_smul_comm, map_smul, smul_apply, ← prodUnit_insert_last,
     ← standardBasis_apply, Module.Basis.repr_self]
   have hne : insert (Fin.last n) (t.map Fin.castSuccEmb) ≠ s.map Fin.castSuccEmb := by
     intro h
@@ -312,16 +305,9 @@ private lemma repr_stepHom_insert_last (n : ℕ) (a : Multicomplex ℝ n) (s : F
   have ha : a = ∑ t : Finset (Fin n), (standardBasis ℝ n).repr a t • prodUnit ℝ n t := by
     simpa [standardBasis_apply] using ((standardBasis ℝ n).sum_repr a).symm
   conv_lhs => rw [ha]
-  rw [map_sum, map_sum,
-    show (∑ t : Finset (Fin n), (standardBasis ℝ (n + 1)).repr
-        (stepHom ℝ n ((standardBasis ℝ n).repr a t • prodUnit ℝ n t)))
-        (insert (Fin.last n) (s.map Fin.castSuccEmb)) =
-      ∑ t : Finset (Fin n), (standardBasis ℝ (n + 1)).repr
-        (stepHom ℝ n ((standardBasis ℝ n).repr a t • prodUnit ℝ n t))
-        (insert (Fin.last n) (s.map Fin.castSuccEmb)) from
-      map_sum (Finsupp.applyAddHom (insert (Fin.last n) (s.map Fin.castSuccEmb))) _ _]
+  rw [map_sum, map_sum, sum_apply]
   refine Finset.sum_eq_zero fun t _ ↦ ?_
-  rw [map_smul, map_smul, Finsupp.smul_apply, ← prodUnit_castSucc, ← standardBasis_apply,
+  rw [map_smul, map_smul, smul_apply, ← prodUnit_castSucc, ← standardBasis_apply,
     Module.Basis.repr_self]
   have hne : t.map Fin.castSuccEmb ≠ insert (Fin.last n) (s.map Fin.castSuccEmb) := by
     intro h
@@ -338,19 +324,12 @@ private lemma repr_omegaSucc_mul_stepHom_insert_last (n : ℕ) (b : Multicomplex
   have hb : b = ∑ t : Finset (Fin n), (standardBasis ℝ n).repr b t • prodUnit ℝ n t := by
     simpa [standardBasis_apply] using ((standardBasis ℝ n).sum_repr b).symm
   conv_lhs => rw [hb]
-  rw [map_sum, Finset.mul_sum, map_sum,
-    show (∑ t : Finset (Fin n), (standardBasis ℝ (n + 1)).repr
-        (omegaSucc ℝ n * stepHom ℝ n ((standardBasis ℝ n).repr b t • prodUnit ℝ n t)))
-        (insert (Fin.last n) (s.map Fin.castSuccEmb)) =
-      ∑ t : Finset (Fin n), (standardBasis ℝ (n + 1)).repr
-        (omegaSucc ℝ n * stepHom ℝ n ((standardBasis ℝ n).repr b t • prodUnit ℝ n t))
-        (insert (Fin.last n) (s.map Fin.castSuccEmb)) from
-      map_sum (Finsupp.applyAddHom (insert (Fin.last n) (s.map Fin.castSuccEmb))) _ _]
+  rw [map_sum, Finset.mul_sum, map_sum, sum_apply]
   rw [Finset.sum_eq_single s]
-  · rw [map_smul, mul_smul_comm, map_smul, Finsupp.smul_apply, ← prodUnit_insert_last,
+  · rw [map_smul, mul_smul_comm, map_smul, smul_apply, ← prodUnit_insert_last,
       ← standardBasis_apply, Module.Basis.repr_self, Finsupp.single_eq_same, smul_eq_mul, mul_one]
   · intro t _ hts
-    rw [map_smul, mul_smul_comm, map_smul, Finsupp.smul_apply, ← prodUnit_insert_last,
+    rw [map_smul, mul_smul_comm, map_smul, smul_apply, ← prodUnit_insert_last,
       ← standardBasis_apply, Module.Basis.repr_self]
     have hne : insert (Fin.last n) (t.map Fin.castSuccEmb) ≠
         insert (Fin.last n) (s.map Fin.castSuccEmb) := by
@@ -373,14 +352,14 @@ private lemma repr_omegaSucc_mul_stepHom_insert_last (n : ℕ) (b : Multicomplex
 private lemma repr_mkSucc_castSucc (n : ℕ) (a b : Multicomplex ℝ n) (s : Finset (Fin n)) :
     (standardBasis ℝ (n + 1)).repr (mkSucc a b) (s.map Fin.castSuccEmb) =
       (standardBasis ℝ n).repr a s := by
-  rw [mkSucc_eq_add_omegaSucc_mul, map_add, Finsupp.add_apply,
+  rw [mkSucc_eq_add_omegaSucc_mul, map_add, add_apply,
     repr_stepHom_castSucc, repr_omegaSucc_mul_stepHom_castSucc, add_zero]
 
 private lemma repr_mkSucc_insert_last (n : ℕ) (a b : Multicomplex ℝ n) (s : Finset (Fin n)) :
     (standardBasis ℝ (n + 1)).repr (mkSucc a b)
         (insert (Fin.last n) (s.map Fin.castSuccEmb)) =
       (standardBasis ℝ n).repr b s := by
-  rw [mkSucc_eq_add_omegaSucc_mul, map_add, Finsupp.add_apply,
+  rw [mkSucc_eq_add_omegaSucc_mul, map_add, add_apply,
     repr_stepHom_insert_last, repr_omegaSucc_mul_stepHom_insert_last, zero_add]
 
 /-- Squared Euclidean norm of `mkSucc a b` equals `‖a‖ ^ 2 + ‖b‖ ^ 2`. -/
@@ -404,9 +383,8 @@ theorem norm_sq_omegaSucc_mul (n : ℕ) (x : Multicomplex ℝ (n + 1)) :
   have hmul : omegaSucc ℝ n * x = mkSucc (-x.imSucc) x.reSucc := by
     conv_lhs => rw [hx]
     apply (equivSucc ℝ n).injective
-    rw [map_mul, mkSucc_def, mkSucc_def, AlgEquiv.apply_symm_apply, AlgEquiv.apply_symm_apply]
-    change QuadraticAlgebra.omega * (⟨x.reSucc, x.imSucc⟩ :
-        QuadraticAlgebra (Multicomplex ℝ n) (-1) 0) = ⟨-x.imSucc, x.reSucc⟩
+    rw [map_mul, mkSucc_def, mkSucc_def, AlgEquiv.apply_symm_apply, AlgEquiv.apply_symm_apply,
+      equivSucc_omegaSucc]
     ext <;> simp
   rw [hmul, norm_sq_mkSucc, norm_neg, add_comm]
   conv_rhs => rw [hx, norm_sq_mkSucc]
@@ -614,11 +592,7 @@ section Witness
 
 private lemma projℂ_bicomplex_unit0 (k : Fin 2) :
     projℂ 1 k (unit ℝ 2 0) = Complex.I := by
-  have h : unit ℝ 2 0 = complexToMulticomplex 1 Complex.I := by
-    change unit ℝ 2 0 = embed (Nat.succ_le_succ (Nat.zero_le 1)) (equivComplex.symm Complex.I)
-    rw [equivComplex_symm_I, embed_unit]
-    rfl
-  rw [h, projℂ_complexToMulticomplex]
+  rw [← complexToMulticomplex_I 1, projℂ_complexToMulticomplex]
 
 private lemma canonIdem_one_zero_eq_stdGamma :
     canonIdem ℝ 1 0 = stdGamma ℝ 0 := by

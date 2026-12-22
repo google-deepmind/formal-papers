@@ -59,6 +59,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * D. F. Holt, S. Rees, and C. E. Röver, *Groups, languages and automata*, London Mathematical
   Society Student Texts **88**, Cambridge University Press, Cambridge, 2017,
   `doi:10.1017/9781316588246`.
+* Johan van Benthem, Thomas Icard, *Interleaving Logic and Counting*, arXiv:2507.05219 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -848,14 +850,14 @@ theorem Language.IsContextFree.isPDARecognizable {L : Language α} (hL : L.IsCon
     Finset.mem_insert_of_mem (Finset.mem_biUnion.mpr
       ⟨r, hr, Finset.mem_insert_of_mem (List.mem_toFinset.mpr hx)⟩)
   let liftRule (r : {r // r ∈ g.rules}) : List Γ :=
-    r.1.output.attach.map fun x ↦ ⟨x.1, hout r.1 r.2 x.1 x.2⟩
-  have hliftRule : ∀ r : {r // r ∈ g.rules}, (liftRule r).map Subtype.val = r.1.output := by
+    r.val.output.attach.map fun x ↦ ⟨x.val, hout r.val r.property x.val x.property⟩
+  have hliftRule : ∀ r : {r // r ∈ g.rules}, (liftRule r).map Subtype.val = r.val.output := by
     intro r; simp [liftRule, List.map_map, Function.comp_def]
   let P : PushdownAutomaton α Unit Γ :=
     { start := (), initStack := ⟨.nonterminal g.initial, hinit⟩, accept := ∅
-      step := fun _ a x ↦ match a, x.1 with
+      step := fun _ a x ↦ match a, x.val with
         | none, .nonterminal A =>
-            (fun r : {r // r ∈ g.rules} ↦ ((), liftRule r)) '' {r | r.1.input = A}
+            (fun r : {r // r ∈ g.rules} ↦ ((), liftRule r)) '' {r | r.val.input = A}
         | some c, .terminal b => if c = b then {((), [])} else ∅
         | _, _ => ∅ }
   have hfin : ∀ q a x, (P.step q a x).Finite := by
@@ -882,8 +884,8 @@ theorem Language.IsContextFree.isPDARecognizable {L : Language α} (hL : L.IsCon
           · exact (Set.notMem_empty _ ht).elim
           · rcases ht with ⟨r, hrA, hp⟩; simp only [Prod.mk.injEq] at hp; rcases hp with ⟨_, rfl⟩
             have hprod : g.Produces (.nonterminal A :: γ'.map Subtype.val)
-                (r.1.output ++ γ'.map Subtype.val) :=
-              ⟨r.1, r.2, hrA ▸ ContextFreeRule.Rewrites.head _⟩
+                (r.val.output ++ γ'.map Subtype.val) :=
+              ⟨r.val, r.property, hrA ▸ ContextFreeRule.Rewrites.head _⟩
             have hrest := ih rfl; rw [List.map_append, hliftRule] at hrest
             exact hprod.trans_derives hrest
         | @read _ _ c w₀ _ _ _ ht =>
@@ -942,7 +944,7 @@ theorem Language.IsContextFree.isPDARecognizable {L : Language α} (hL : L.IsCon
       exact h₁'.trans (hstep.head h₂)
   have hfwd : ∀ {u v : List (Symbol α g.NT)}, g.Derives u v →
       ∀ (w : List α), v = w.map Symbol.terminal → ∀ (hu : ∀ x ∈ u, x ∈ S),
-        P.Steps ((), w, u.attach.map fun x ↦ ⟨x.1, hu x.1 x.2⟩) ((), [], []) := by
+        P.Steps ((), w, u.attach.map fun x ↦ ⟨x.val, hu x.val x.property⟩) ((), [], []) := by
     intro u v h w hv hu; change Relation.ReflTransGen _ _ _ at h
     induction h using Relation.ReflTransGen.head_induction_on with
     | refl =>
@@ -977,7 +979,7 @@ private def lastState {Q Γ : Type*} (q₀ : Q) (γ : List Γ) (f : Fin γ.lengt
 private def tripleNTList {Q Γ : Type*} (q₀ : Q) (γ : List Γ) (f : Fin γ.length → Q) :
     List (Symbol α (Option (Q × Γ × Q))) :=
   List.ofFn fun i : Fin γ.length ↦
-    .nonterminal (some (if i.1 = 0 then q₀ else f ⟨i.1 - 1, by omega⟩, γ[i], f i))
+    .nonterminal (some (if i.val = 0 then q₀ else f ⟨i.val - 1, by omega⟩, γ[i], f i))
 
 private lemma lastState_cons {Q Γ : Type*} (q₀ : Q) (B : Γ) (γ : List Γ)
     (f : Fin (B :: γ).length → Q) :
@@ -995,7 +997,7 @@ private lemma tripleNTList_cons {Q Γ : Type*} (q₀ : Q) (B : Γ) (γ : List Γ
     List.cons.injEq]
   refine ⟨rfl, ?_⟩
   congr 1; funext i
-  by_cases hi : i.1 = 0
+  by_cases hi : i.val = 0
   · simp [hi, Fin.succ]
   · simp only [Fin.val_succ, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, hi,
       Nat.add_sub_cancel, Symbol.nonterminal.injEq, Option.some.injEq, Prod.mk.injEq, and_true]

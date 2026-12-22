@@ -19,6 +19,11 @@ Closed-form self-dual Weyl algebra of the three-parameter ingoing Kerr--NUT fami
    eigen-bivector expansion `selfDualWeyl_ingoingKerrNUTMetric_eq`, computes
    `weylScalarA = 24 w^2`, `weylScalarB = -48 w^3`, `weylScalarW`, `petrovTensorD = 0`, and
    `IsPetrovTypeDAt ... ↔ M₀ ≠ 0 ∨ n₀ ≠ 0`.
+
+## References
+
+* A. García-Parrado, *An ideal conformally covariant characterization of the Kerr conformal
+  structure*, arXiv:2308.04783 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -42,13 +47,13 @@ private def mux4 {α : Type*} (a₀ a₁ a₂ a₃ : α) : Fin 4 → α
   | 0 => a₀ | 1 => a₁ | 2 => a₂ | 3 => a₃
 
 private lemma sig_val_pos {a₀ n₀ : ℝ} (x : kerrNUTDomain a₀ n₀) :
-    0 < kerrNUTSigma a₀ n₀ x.1 := kerrNUTSigma_pos x.2
+    0 < kerrNUTSigma a₀ n₀ x.val := kerrNUTSigma_pos x.property
 
 private lemma sig_val_ne {a₀ n₀ : ℝ} (x : kerrNUTDomain a₀ n₀) :
-    kerrNUTSigma a₀ n₀ x.1 ≠ 0 := kerrNUTSigma_ne_zero x.2
+    kerrNUTSigma a₀ n₀ x.val ≠ 0 := kerrNUTSigma_ne_zero x.property
 
 private lemma P_val_pos {a₀ n₀ : ℝ} (x : kerrNUTDomain a₀ n₀) :
-    0 < kerrNUTP x.1 := kerrNUTP_pos x.2
+    0 < kerrNUTP x.val := kerrNUTP_pos x.property
 
 /-! ### 1. Complex Weyl Scalar `kerrNUTWeylW` -/
 
@@ -63,26 +68,26 @@ theorem kerrNUTWeylW_def (M₀ a₀ n₀ : ℝ) (z : E4) :
         ((z 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ z : ℂ)) ^ 3 := by rfl
 
 private lemma cplx_r_add_I_rho_ne_zero {a₀ n₀ : ℝ} (x : kerrNUTDomain a₀ n₀) :
-    (x.1 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.1 : ℂ) ≠ 0 := by
+    (x.val 1 : ℂ) + Complex.I * (kerrNUTRho a₀ n₀ x.val : ℂ) ≠ 0 := by
   intro h; have hs := sig_val_pos x
-  rw [kerrNUTSigma_def, show x.1 1 = 0 by simpa using congrArg Complex.re h,
-    show kerrNUTRho a₀ n₀ x.1 = 0 by simpa using congrArg Complex.im h] at hs
+  rw [kerrNUTSigma_def, show x.val 1 = 0 by simpa using congrArg Complex.re h,
+    show kerrNUTRho a₀ n₀ x.val = 0 by simpa using congrArg Complex.im h] at hs
   norm_num at hs
 
 /-- Algebraic expansion `kerrNUTWeylW = -(N₁ + i N₂) / Σ^3` on `kerrNUTDomain a₀ n₀`. -/
 theorem kerrNUTWeylW_eq_N1_N2 (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀) :
-    kerrNUTWeylW M₀ a₀ n₀ x.1 =
-      -((kerrNUTN1 M₀ a₀ n₀ x.1 : ℂ) + Complex.I * (kerrNUTN2 M₀ a₀ n₀ x.1 : ℂ)) /
-        (kerrNUTSigma a₀ n₀ x.1 : ℂ) ^ 3 := by
+    kerrNUTWeylW M₀ a₀ n₀ x.val =
+      -((kerrNUTN1 M₀ a₀ n₀ x.val : ℂ) + Complex.I * (kerrNUTN2 M₀ a₀ n₀ x.val : ℂ)) /
+        (kerrNUTSigma a₀ n₀ x.val : ℂ) ^ 3 := by
   have hz := cplx_r_add_I_rho_ne_zero x
-  have hs : (kerrNUTSigma a₀ n₀ x.1 : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (sig_val_ne x)
+  have hs : (kerrNUTSigma a₀ n₀ x.val : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (sig_val_ne x)
   rw [kerrNUTWeylW_def, div_eq_div_iff (pow_ne_zero 3 hz) (pow_ne_zero 3 hs),
     kerrNUTN1_def, kerrNUTN2_def, kerrNUTSigma_def]
   push_cast; apply Complex.ext <;> simp [pow_succ] <;> ring
 
 /-- On `kerrNUTDomain a₀ n₀`, `kerrNUTWeylW` is nonzero iff `M₀ ≠ 0 ∨ n₀ ≠ 0`. -/
 theorem kerrNUTWeylW_ne_zero_iff (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀) :
-    kerrNUTWeylW M₀ a₀ n₀ x.1 ≠ 0 ↔ M₀ ≠ 0 ∨ n₀ ≠ 0 := by
+    kerrNUTWeylW M₀ a₀ n₀ x.val ≠ 0 ↔ M₀ ≠ 0 ∨ n₀ ≠ 0 := by
   have hz := pow_ne_zero 3 (cplx_r_add_I_rho_ne_zero x)
   rw [kerrNUTWeylW_def, div_ne_zero_iff, and_iff_left hz, neg_ne_zero]
   constructor
@@ -211,8 +216,8 @@ private def knFrameCoeff (sig del Px : ℝ) (i j : Fin 4) : ℝ :=
 
 private lemma kerrNUTLorentzFrame_eq_sum (M₀ a₀ n₀ : ℝ) (i : Fin 4) (x : kerrNUTDomain a₀ n₀) :
     kerrNUTLorentzFrame M₀ a₀ n₀ i x =
-      ∑ j : Fin 4, knFrameCoeff (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1)
-        (kerrNUTP x.1) i j • kerrNUTRationalFrame a₀ n₀ j x := by
+      ∑ j : Fin 4, knFrameCoeff (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+        (kerrNUTP x.val) i j • kerrNUTRationalFrame a₀ n₀ j x := by
   simp only [Fin.sum_univ_four, kerrNUTLorentzFrame_def, knFrameCoeff, one_div]
   rcases fin4_cases i with rfl | rfl | rfl | rfl <;>
     simp [smul_add, smul_smul]
@@ -456,8 +461,8 @@ private lemma knRiemannAlg_swap (sig del Px N₁ N₂ : ℝ) (a b c d : Fin 4) :
 private lemma kerrNUTRiemannFrame_eq_neg_knRiemannAlg (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀)
     (a b c d : Fin 4) :
     kerrNUTRiemannFrame M₀ a₀ n₀ a b c d x =
-      -knRiemannAlg (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1) (kerrNUTP x.1)
-        (kerrNUTN1 M₀ a₀ n₀ x.1) (kerrNUTN2 M₀ a₀ n₀ x.1) a b c d := by
+      -knRiemannAlg (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val) (kerrNUTP x.val)
+        (kerrNUTN1 M₀ a₀ n₀ x.val) (kerrNUTN2 M₀ a₀ n₀ x.val) a b c d := by
   by_cases hab : a = b
   · subst hab; simp [kerrNUTRiemannFrame_def, knRiemannAlg]
   by_cases hcd : c = d
@@ -491,8 +496,8 @@ private lemma kerrNUTRiemannFrame_eq_neg_knRiemannAlg (M₀ a₀ n₀ : ℝ) (x 
   rw [kerrNUTRiemannFrame_def]
   simp only [knRiemannAlg, ← mul_neg]
   congr 1
-  exact hmatch (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1) (kerrNUTP x.1)
-    (kerrNUTN1 M₀ a₀ n₀ x.1) (kerrNUTN2 M₀ a₀ n₀ x.1)
+  exact hmatch (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val) (kerrNUTP x.val)
+    (kerrNUTN1 M₀ a₀ n₀ x.val) (kerrNUTN2 M₀ a₀ n₀ x.val)
     (min a b) (max a b) (min c d) (max c d) hpqm hrsm
 
 private lemma penroseWeyl_lorentz_eq (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀)
@@ -500,8 +505,8 @@ private lemma penroseWeyl_lorentz_eq (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a
     penroseWeylTensor (ingoingKerrNUTMetric M₀ a₀ n₀) x (kerrNUTLorentzFrame M₀ a₀ n₀ i x)
         (kerrNUTLorentzFrame M₀ a₀ n₀ j x) (kerrNUTLorentzFrame M₀ a₀ n₀ k x)
         (kerrNUTLorentzFrame M₀ a₀ n₀ l x) =
-      (-((knSDTab i j k l).1 : ℝ) * kerrNUTN1 M₀ a₀ n₀ x.1 +
-        ((knSDTab i j k l).2 : ℝ) * kerrNUTN2 M₀ a₀ n₀ x.1) / kerrNUTSigma a₀ n₀ x.1 ^ 3 := by
+      (-((knSDTab i j k l).1 : ℝ) * kerrNUTN1 M₀ a₀ n₀ x.val +
+        ((knSDTab i j k l).2 : ℝ) * kerrNUTN2 M₀ a₀ n₀ x.val) / kerrNUTSigma a₀ n₀ x.val ^ 3 := by
   have hs_pos := sig_val_pos x; have hP_pos := P_val_pos x
   rw [kerrNUTLorentzFrame_eq_sum M₀ a₀ n₀ i x, kerrNUTLorentzFrame_eq_sum M₀ a₀ n₀ j x,
     kerrNUTLorentzFrame_eq_sum M₀ a₀ n₀ k x, kerrNUTLorentzFrame_eq_sum M₀ a₀ n₀ l x]
@@ -529,43 +534,47 @@ private lemma penroseWeyl_lorentz_eq (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a
     linarith [hU_a2 a b c c]
   have hsum_reorder :
       (∑ x_1 : Fin 4,
-        knFrameCoeff (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1) (kerrNUTP x.1) l x_1 *
+        knFrameCoeff (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+            (kerrNUTP x.val) l x_1 *
           ∑ x_2 : Fin 4,
-            knFrameCoeff (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1) (kerrNUTP x.1) k x_2 *
+            knFrameCoeff (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+                (kerrNUTP x.val) k x_2 *
               ∑ x_3 : Fin 4,
-                knFrameCoeff (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1)
-                  (kerrNUTP x.1) j x_3 *
+                knFrameCoeff (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+                  (kerrNUTP x.val) j x_3 *
                   ∑ x_4 : Fin 4,
-                    knFrameCoeff (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1)
-                      (kerrNUTP x.1) i x_4 *
+                    knFrameCoeff (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+                      (kerrNUTP x.val) i x_4 *
                       -kerrNUTRiemannFrame M₀ a₀ n₀ x_4 x_3 x_2 x_1 x) =
       ∑ a : Fin 4, ∑ b : Fin 4,
-        knFrameCoeff (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1) (kerrNUTP x.1) i a *
-        knFrameCoeff (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1) (kerrNUTP x.1) j b *
+        knFrameCoeff (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val) (kerrNUTP x.val) i a *
+        knFrameCoeff (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val) (kerrNUTP x.val) j b *
         (∑ c : Fin 4, ∑ d : Fin 4,
-          knFrameCoeff (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1) (kerrNUTP x.1) k c *
-          knFrameCoeff (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1) (kerrNUTP x.1) l d *
+          knFrameCoeff (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+              (kerrNUTP x.val) k c *
+          knFrameCoeff (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+              (kerrNUTP x.val) l d *
             (-kerrNUTRiemannFrame M₀ a₀ n₀ a b c d x)) := by
     simp only [Fin.sum_univ_four]; ring
   rw [hsum_reorder]
   have hinner (a b : Fin 4) :
       (∑ c : Fin 4, ∑ d : Fin 4,
-        knFrameCoeff (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1) (kerrNUTP x.1) k c *
-        knFrameCoeff (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1) (kerrNUTP x.1) l d *
+        knFrameCoeff (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val) (kerrNUTP x.val) k c *
+        knFrameCoeff (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val) (kerrNUTP x.val) l d *
           (-kerrNUTRiemannFrame M₀ a₀ n₀ a b c d x)) =
-        -knHalfPenrose (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1) (kerrNUTP x.1)
+        -knHalfPenrose (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val) (kerrNUTP x.val)
           k l a b (fun c d p q ↦ kerrNUTRiemannFrame M₀ a₀ n₀ p q c d x) := by
-    have h := knHalfPenrose_contract (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1)
-      (kerrNUTP x.1) hs_pos hP_pos (fun c d p q ↦ kerrNUTRiemannFrame M₀ a₀ n₀ p q c d x)
+    have h := knHalfPenrose_contract (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+      (kerrNUTP x.val) hs_pos hP_pos (fun c d p q ↦ kerrNUTRiemannFrame M₀ a₀ n₀ p q c d x)
       (fun c d p q ↦ hU_a2 p q c d) (fun c p q ↦ hU_s2 p q c) k l a b
     rw [← neg_inj, neg_neg]
     convert h using 1
     simp only [← Finset.sum_neg_distrib, neg_neg, mul_neg]
   simp_rw [hinner]
-  have houter := knHalfPenrose_contract (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1)
-    (kerrNUTP x.1) hs_pos hP_pos
-    (fun a b _ _ ↦ knHalfPenrose (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1)
-      (kerrNUTP x.1) k l a b (fun c d p q ↦ kerrNUTRiemannFrame M₀ a₀ n₀ p q c d x))
+  have houter := knHalfPenrose_contract (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+    (kerrNUTP x.val) hs_pos hP_pos
+    (fun a b _ _ ↦ knHalfPenrose (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+      (kerrNUTP x.val) k l a b (fun c d p q ↦ kerrNUTRiemannFrame M₀ a₀ n₀ p q c d x))
     (fun a b _ _ ↦ by
       simp only [knHalfPenrose]
       rcases fin4_cases k with rfl | rfl | rfl | rfl <;>
@@ -581,46 +590,49 @@ private lemma penroseWeyl_lorentz_eq (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a
     i j 0 0
   have houter_neg :
       (∑ a : Fin 4, ∑ b : Fin 4,
-        knFrameCoeff (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1) (kerrNUTP x.1) i a *
-        knFrameCoeff (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1) (kerrNUTP x.1) j b *
-          -knHalfPenrose (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1) (kerrNUTP x.1)
+        knFrameCoeff (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val) (kerrNUTP x.val) i a *
+        knFrameCoeff (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val) (kerrNUTP x.val) j b *
+          -knHalfPenrose (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val) (kerrNUTP x.val)
             k l a b (fun c d p q ↦ kerrNUTRiemannFrame M₀ a₀ n₀ p q c d x)) =
-      -knHalfPenrose (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1) (kerrNUTP x.1) i j 0 0
-        (fun a b _ _ ↦ knHalfPenrose (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1)
-          (kerrNUTP x.1) k l a b (fun c d p q ↦ kerrNUTRiemannFrame M₀ a₀ n₀ p q c d x)) := by
+      -knHalfPenrose (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+          (kerrNUTP x.val) i j 0 0
+        (fun a b _ _ ↦ knHalfPenrose (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+          (kerrNUTP x.val) k l a b (fun c d p q ↦ kerrNUTRiemannFrame M₀ a₀ n₀ p q c d x)) := by
     rw [← neg_inj, neg_neg]
     convert houter using 1
     simp only [← Finset.sum_neg_distrib, neg_neg, mul_neg]
   rw [houter_neg]
-  let Ralg := knRiemannAlg (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1) (kerrNUTP x.1)
-    (kerrNUTN1 M₀ a₀ n₀ x.1) (kerrNUTN2 M₀ a₀ n₀ x.1)
+  let Ralg := knRiemannAlg (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val) (kerrNUTP x.val)
+    (kerrNUTN1 M₀ a₀ n₀ x.val) (kerrNUTN2 M₀ a₀ n₀ x.val)
   have hRalg_eq (a b c d : Fin 4) :
       kerrNUTRiemannFrame M₀ a₀ n₀ a b c d x = -Ralg c d a b := by
     rw [kerrNUTRiemannFrame_eq_neg_knRiemannAlg, knRiemannAlg_swap]
   have hinner_alg (a b : Fin 4) :
-      knHalfPenrose (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1)
-        (kerrNUTP x.1) k l a b (fun c d p q ↦ kerrNUTRiemannFrame M₀ a₀ n₀ p q c d x) =
-      -knHalfPenrose (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1)
-        (kerrNUTP x.1) k l a b Ralg := by
+      knHalfPenrose (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+        (kerrNUTP x.val) k l a b (fun c d p q ↦ kerrNUTRiemannFrame M₀ a₀ n₀ p q c d x) =
+      -knHalfPenrose (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+        (kerrNUTP x.val) k l a b Ralg := by
     simp_rw [hRalg_eq]
     rcases fin4_cases k with rfl | rfl | rfl | rfl <;>
       rcases fin4_cases l with rfl | rfl | rfl | rfl <;>
       (simp only [knHalfPenrose, Fin.isValue, Fin.reduceLT, ↓reduceIte, min_def, max_def,
         Fin.reduceLE]; ring)
   have hcongr :
-      -(knHalfPenrose (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1) (kerrNUTP x.1) i j 0 0
-        (fun a b _ _ ↦ knHalfPenrose (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1)
-          (kerrNUTP x.1) k l a b (fun c d p q ↦ kerrNUTRiemannFrame M₀ a₀ n₀ p q c d x))) =
-      knHalfPenrose (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1) (kerrNUTP x.1) i j 0 0
-        (fun a b _ _ ↦ knHalfPenrose (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1)
-          (kerrNUTP x.1) k l a b Ralg) := by
+      -(knHalfPenrose (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+          (kerrNUTP x.val) i j 0 0
+        (fun a b _ _ ↦ knHalfPenrose (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+          (kerrNUTP x.val) k l a b (fun c d p q ↦ kerrNUTRiemannFrame M₀ a₀ n₀ p q c d x))) =
+      knHalfPenrose (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+          (kerrNUTP x.val) i j 0 0
+        (fun a b _ _ ↦ knHalfPenrose (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+          (kerrNUTP x.val) k l a b Ralg) := by
     simp_rw [hinner_alg]
     rcases fin4_cases i with rfl | rfl | rfl | rfl <;>
       rcases fin4_cases j with rfl | rfl | rfl | rfl <;>
       (simp only [knHalfPenrose, Fin.isValue, Fin.reduceLT, ↓reduceIte, min_def, max_def,
         Fin.reduceLE]; ring)
-  rw [hcongr, knDoubleHalfPenrose_eq (kerrNUTSigma a₀ n₀ x.1) (kerrNUTDelta M₀ a₀ n₀ x.1)
-    (kerrNUTP x.1) (kerrNUTN1 M₀ a₀ n₀ x.1) (kerrNUTN2 M₀ a₀ n₀ x.1) hs_pos hP_pos]
+  rw [hcongr, knDoubleHalfPenrose_eq (kerrNUTSigma a₀ n₀ x.val) (kerrNUTDelta M₀ a₀ n₀ x.val)
+    (kerrNUTP x.val) (kerrNUTN1 M₀ a₀ n₀ x.val) (kerrNUTN2 M₀ a₀ n₀ x.val) hs_pos hP_pos]
 
 private lemma knMatchVal_real_penrose (N₁ N₂ S3 : ℝ) {a b c d : Fin 4} (hab : a < b) (hcd : c < d) :
     (-((knMatchZ a b c d).1 : ℝ) * N₁ + ((knMatchZ a b c d).2 : ℝ) * N₂) / S3 =
@@ -664,8 +676,8 @@ theorem penroseWeylTensor_kerrNUTLorentzBasis (M₀ a₀ n₀ : ℝ) (x : kerrNU
         (kerrNUTLorentzBasis M₀ a₀ n₀ x l) =
       ((if i < j then (1 : ℝ) else if j < i then -1 else 0) *
         (if k < l then (1 : ℝ) else if l < k then -1 else 0)) *
-        let N₁ := kerrNUTN1 M₀ a₀ n₀ x.1; let N₂ := kerrNUTN2 M₀ a₀ n₀ x.1
-        let S3 := kerrNUTSigma a₀ n₀ x.1 ^ 3
+        let N₁ := kerrNUTN1 M₀ a₀ n₀ x.val; let N₂ := kerrNUTN2 M₀ a₀ n₀ x.val
+        let S3 := kerrNUTSigma a₀ n₀ x.val ^ 3
         match min i j, max i j, min k l, max k l with
         | 0, 1, 0, 1 => -2 * N₁ / S3 | 2, 3, 2, 3 => 2 * N₁ / S3
         | 0, 1, 2, 3 | 2, 3, 0, 1 => 2 * N₂ / S3
@@ -685,18 +697,18 @@ theorem penroseWeylTensor_kerrNUTLorentzBasis (M₀ a₀ n₀ : ℝ) (x : kerrNU
   have hfac :
       (-(((if i < j then (1 : ℝ) else if j < i then -1 else 0) *
           (if k < l then (1 : ℝ) else if l < k then -1 else 0)) *
-          ((knMatchZ a b c d).1 : ℝ)) * kerrNUTN1 M₀ a₀ n₀ x.1 +
+          ((knMatchZ a b c d).1 : ℝ)) * kerrNUTN1 M₀ a₀ n₀ x.val +
         ((if i < j then (1 : ℝ) else if j < i then -1 else 0) *
           (if k < l then (1 : ℝ) else if l < k then -1 else 0)) *
-          ((knMatchZ a b c d).2 : ℝ) * kerrNUTN2 M₀ a₀ n₀ x.1) /
-          kerrNUTSigma a₀ n₀ x.1 ^ 3 =
+          ((knMatchZ a b c d).2 : ℝ) * kerrNUTN2 M₀ a₀ n₀ x.val) /
+          kerrNUTSigma a₀ n₀ x.val ^ 3 =
       ((if i < j then (1 : ℝ) else if j < i then -1 else 0) *
         (if k < l then (1 : ℝ) else if l < k then -1 else 0)) *
-        ((-((knMatchZ a b c d).1 : ℝ) * kerrNUTN1 M₀ a₀ n₀ x.1 +
-          ((knMatchZ a b c d).2 : ℝ) * kerrNUTN2 M₀ a₀ n₀ x.1) /
-          kerrNUTSigma a₀ n₀ x.1 ^ 3) := by ring
-  rw [hfac, knMatchVal_real_penrose (kerrNUTN1 M₀ a₀ n₀ x.1) (kerrNUTN2 M₀ a₀ n₀ x.1)
-    (kerrNUTSigma a₀ n₀ x.1 ^ 3) hab hcd]
+        ((-((knMatchZ a b c d).1 : ℝ) * kerrNUTN1 M₀ a₀ n₀ x.val +
+          ((knMatchZ a b c d).2 : ℝ) * kerrNUTN2 M₀ a₀ n₀ x.val) /
+          kerrNUTSigma a₀ n₀ x.val ^ 3) := by ring
+  rw [hfac, knMatchVal_real_penrose (kerrNUTN1 M₀ a₀ n₀ x.val) (kerrNUTN2 M₀ a₀ n₀ x.val)
+    (kerrNUTSigma a₀ n₀ x.val ^ 3) hab hcd]
   rfl
 
 private lemma weylRightDual_lorentz_eq (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀)
@@ -704,8 +716,8 @@ private lemma weylRightDual_lorentz_eq (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain
     weylRightDual (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x
         (kerrNUTLorentzFrame M₀ a₀ n₀ i x) (kerrNUTLorentzFrame M₀ a₀ n₀ j x)
         (kerrNUTLorentzFrame M₀ a₀ n₀ k x) (kerrNUTLorentzFrame M₀ a₀ n₀ l x) =
-      (((knSDTab i j k l).2 : ℝ) * kerrNUTN1 M₀ a₀ n₀ x.1 +
-        ((knSDTab i j k l).1 : ℝ) * kerrNUTN2 M₀ a₀ n₀ x.1) / kerrNUTSigma a₀ n₀ x.1 ^ 3 := by
+      (((knSDTab i j k l).2 : ℝ) * kerrNUTN1 M₀ a₀ n₀ x.val +
+        ((knSDTab i j k l).1 : ℝ) * kerrNUTN2 M₀ a₀ n₀ x.val) / kerrNUTSigma a₀ n₀ x.val ^ 3 := by
   let b := kerrNUTLorentzBasis M₀ a₀ n₀ x
   have h1 := weylRightDual_eq_sum_lorentzBasis (ingoingKerrNUTMetric M₀ a₀ n₀)
     (kerrNUTOrientation a₀ n₀) x b (ingoingKerrNUTMetric_lorentzBasis M₀ a₀ n₀ x)
@@ -722,9 +734,9 @@ private lemma weylRightDual_lorentz_eq (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain
       lorentzSignZ p * lorentzSignZ q * etaZ c d p q * (knSDTab a b p q).2) =
       2 * (knSDTab a b c d).1 := by decide
   have hc1 := congrArg (fun z : ℤ ↦ (1 / 2 : ℝ) * ((z : ℝ) *
-    kerrNUTN1 M₀ a₀ n₀ x.1 / kerrNUTSigma a₀ n₀ x.1 ^ 3)) (hz1 i j k l)
+    kerrNUTN1 M₀ a₀ n₀ x.val / kerrNUTSigma a₀ n₀ x.val ^ 3)) (hz1 i j k l)
   have hc2 := congrArg (fun z : ℤ ↦ (1 / 2 : ℝ) * ((z : ℝ) *
-    kerrNUTN2 M₀ a₀ n₀ x.1 / kerrNUTSigma a₀ n₀ x.1 ^ 3)) (hz2 i j k l)
+    kerrNUTN2 M₀ a₀ n₀ x.val / kerrNUTSigma a₀ n₀ x.val ^ 3)) (hz2 i j k l)
   simp only [sumFin4, Int.cast_add, Int.cast_mul, Int.cast_neg, Int.cast_ofNat,
     lorentzSignZ_cast] at hc1 hc2
   rw [h1]; simp only [Fin.sum_univ_four] at *; linear_combination hc1 + hc2
@@ -738,8 +750,8 @@ theorem weylRightDual_kerrNUTLorentzBasis (M₀ a₀ n₀ : ℝ) (x : kerrNUTDom
         (kerrNUTLorentzBasis M₀ a₀ n₀ x k) (kerrNUTLorentzBasis M₀ a₀ n₀ x l) =
       ((if i < j then (1 : ℝ) else if j < i then -1 else 0) *
         (if k < l then (1 : ℝ) else if l < k then -1 else 0)) *
-        let N₁ := kerrNUTN1 M₀ a₀ n₀ x.1; let N₂ := kerrNUTN2 M₀ a₀ n₀ x.1
-        let S3 := kerrNUTSigma a₀ n₀ x.1 ^ 3
+        let N₁ := kerrNUTN1 M₀ a₀ n₀ x.val; let N₂ := kerrNUTN2 M₀ a₀ n₀ x.val
+        let S3 := kerrNUTSigma a₀ n₀ x.val ^ 3
         match min i j, max i j, min k l, max k l with
         | 0, 1, 0, 1 => 2 * N₂ / S3 | 2, 3, 2, 3 => -2 * N₂ / S3
         | 0, 1, 2, 3 | 2, 3, 0, 1 => 2 * N₁ / S3
@@ -759,18 +771,18 @@ theorem weylRightDual_kerrNUTLorentzBasis (M₀ a₀ n₀ : ℝ) (x : kerrNUTDom
   have hfac :
       (((if i < j then (1 : ℝ) else if j < i then -1 else 0) *
           (if k < l then (1 : ℝ) else if l < k then -1 else 0)) *
-          ((knMatchZ a b c d).2 : ℝ) * kerrNUTN1 M₀ a₀ n₀ x.1 +
+          ((knMatchZ a b c d).2 : ℝ) * kerrNUTN1 M₀ a₀ n₀ x.val +
         ((if i < j then (1 : ℝ) else if j < i then -1 else 0) *
           (if k < l then (1 : ℝ) else if l < k then -1 else 0)) *
-          ((knMatchZ a b c d).1 : ℝ) * kerrNUTN2 M₀ a₀ n₀ x.1) /
-          kerrNUTSigma a₀ n₀ x.1 ^ 3 =
+          ((knMatchZ a b c d).1 : ℝ) * kerrNUTN2 M₀ a₀ n₀ x.val) /
+          kerrNUTSigma a₀ n₀ x.val ^ 3 =
       ((if i < j then (1 : ℝ) else if j < i then -1 else 0) *
         (if k < l then (1 : ℝ) else if l < k then -1 else 0)) *
-        ((((knMatchZ a b c d).2 : ℝ) * kerrNUTN1 M₀ a₀ n₀ x.1 +
-          ((knMatchZ a b c d).1 : ℝ) * kerrNUTN2 M₀ a₀ n₀ x.1) /
-          kerrNUTSigma a₀ n₀ x.1 ^ 3) := by ring
-  rw [hfac, knMatchVal_real_dual (kerrNUTN1 M₀ a₀ n₀ x.1) (kerrNUTN2 M₀ a₀ n₀ x.1)
-    (kerrNUTSigma a₀ n₀ x.1 ^ 3) hab hcd]
+        ((((knMatchZ a b c d).2 : ℝ) * kerrNUTN1 M₀ a₀ n₀ x.val +
+          ((knMatchZ a b c d).1 : ℝ) * kerrNUTN2 M₀ a₀ n₀ x.val) /
+          kerrNUTSigma a₀ n₀ x.val ^ 3) := by ring
+  rw [hfac, knMatchVal_real_dual (kerrNUTN1 M₀ a₀ n₀ x.val) (kerrNUTN2 M₀ a₀ n₀ x.val)
+    (kerrNUTSigma a₀ n₀ x.val ^ 3) hab hcd]
   rfl
 
 /-! ### 3. Self-Dual Weyl Expansion, Complex Scalars, and Petrov Type D -/
@@ -780,7 +792,7 @@ private lemma selfDualWeyl_lorentz_eq_cplxZ (M₀ a₀ n₀ : ℝ) (x : kerrNUTD
     selfDualWeyl (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x
         (kerrNUTLorentzFrame M₀ a₀ n₀ i x) (kerrNUTLorentzFrame M₀ a₀ n₀ j x)
         (kerrNUTLorentzFrame M₀ a₀ n₀ k x) (kerrNUTLorentzFrame M₀ a₀ n₀ l x) =
-      (1 / 2 : ℂ) * kerrNUTWeylW M₀ a₀ n₀ x.1 * cplxZ (knSDTab i j k l) := by
+      (1 / 2 : ℂ) * kerrNUTWeylW M₀ a₀ n₀ x.val * cplxZ (knSDTab i j k l) := by
   rw [selfDualWeyl_apply, penroseWeyl_lorentz_eq, weylRightDual_lorentz_eq, kerrNUTWeylW_eq_N1_N2]
   simp only [cplxZ]; push_cast; ring_nf; simp only [Complex.I_sq]; ring
 
@@ -793,7 +805,7 @@ theorem selfDualWeyl_kerrNUTLorentzBasis (M₀ a₀ n₀ : ℝ) (x : kerrNUTDoma
         (kerrNUTLorentzBasis M₀ a₀ n₀ x k) (kerrNUTLorentzBasis M₀ a₀ n₀ x l) =
       ((if i < j then (1 : ℂ) else if j < i then -1 else 0) *
         (if k < l then (1 : ℂ) else if l < k then -1 else 0)) *
-        kerrNUTWeylW M₀ a₀ n₀ x.1 *
+        kerrNUTWeylW M₀ a₀ n₀ x.val *
           match min i j, max i j, min k l, max k l with
           | 0, 1, 0, 1 => 1 | 2, 3, 2, 3 => -1 | 0, 1, 2, 3 | 2, 3, 0, 1 => Complex.I
           | 0, 2, 0, 2 | 0, 3, 0, 3 => -(1 / 2 : ℂ) | 1, 2, 1, 2 | 1, 3, 1, 3 => (1 / 2 : ℂ)
@@ -811,7 +823,7 @@ theorem selfDualWeyl_kerrNUTLorentzBasis (M₀ a₀ n₀ : ℝ) (x : kerrNUTDoma
   generalize min i j = a at hab ⊢; generalize max i j = b at hab ⊢
   generalize min k l = c at hcd ⊢; generalize max k l = d at hcd ⊢
   have hfac :
-      (1 / 2 : ℂ) * kerrNUTWeylW M₀ a₀ n₀ x.1 *
+      (1 / 2 : ℂ) * kerrNUTWeylW M₀ a₀ n₀ x.val *
           (((if i < j then (1 : ℂ) else if j < i then -1 else 0) *
               (if k < l then (1 : ℂ) else if l < k then -1 else 0)) *
               ((knMatchZ a b c d).1 : ℂ) +
@@ -820,7 +832,7 @@ theorem selfDualWeyl_kerrNUTLorentzBasis (M₀ a₀ n₀ : ℝ) (x : kerrNUTDoma
               ((knMatchZ a b c d).2 : ℂ))) =
         ((if i < j then (1 : ℂ) else if j < i then -1 else 0) *
           (if k < l then (1 : ℂ) else if l < k then -1 else 0)) *
-          kerrNUTWeylW M₀ a₀ n₀ x.1 * ((1 / 2 : ℂ) * cplxZ (knMatchZ a b c d)) := by
+          kerrNUTWeylW M₀ a₀ n₀ x.val * ((1 / 2 : ℂ) * cplxZ (knMatchZ a b c d)) := by
     simp only [cplxZ]; ring
   rw [hfac, knMatchVal_cplx_sd hab hcd]
   rfl
@@ -845,7 +857,7 @@ theorem selfDualMetricG_kerrNUTRationalFrame_01 (M₀ a₀ n₀ : ℝ) (x : kerr
     (u v : TangentSpace 𝓘(ℝ, E4) x) :
     selfDualMetricG (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x
         (kerrNUTLorentzBasis M₀ a₀ n₀ x 0) (kerrNUTLorentzBasis M₀ a₀ n₀ x 1) u v =
-      (kerrNUTSigma a₀ n₀ x.1 : ℂ)⁻¹ *
+      (kerrNUTSigma a₀ n₀ x.val : ℂ)⁻¹ *
         selfDualMetricG (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x
           (kerrNUTRationalFrame a₀ n₀ 0 x) (kerrNUTRationalFrame a₀ n₀ 1 x) u v := by
   let g := ingoingKerrNUTMetric M₀ a₀ n₀; let o := kerrNUTOrientation a₀ n₀
@@ -863,7 +875,7 @@ theorem selfDualMetricG_kerrNUTRationalFrame_01 (M₀ a₀ n₀ : ℝ) (x : kerr
   have hrt2 : (Real.sqrt 2 : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
   have hs2 : (Real.sqrt 2 : ℂ) ^ 2 = 2 := by
     rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]; norm_num
-  have hsig : (kerrNUTSigma a₀ n₀ x.1 : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (sig_val_ne x)
+  have hsig : (kerrNUTSigma a₀ n₀ x.val : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (sig_val_ne x)
   simp only [kerrNUTLorentzBasis_apply, kerrNUTLorentzFrame_def]; change M _ _ u v = _
   simp only [map_smul, map_add, LinearMap.smul_apply, LinearMap.add_apply, Complex.real_smul,
     hself, hswap, mul_zero, add_zero, zero_add]
@@ -891,20 +903,20 @@ theorem selfDualWeyl_ingoingKerrNUTMetric_lorentz_eq (M₀ a₀ n₀ : ℝ) (x :
     let g := ingoingKerrNUTMetric M₀ a₀ n₀; let o := kerrNUTOrientation a₀ n₀
     let e := kerrNUTLorentzBasis M₀ a₀ n₀ x
     selfDualWeyl g o x a b c d =
-      kerrNUTWeylW M₀ a₀ n₀ x.1 *
+      kerrNUTWeylW M₀ a₀ n₀ x.val *
         (selfDualMetricG g o x a b c d +
           6 * selfDualMetricG g o x (e 0) (e 1) a b * selfDualMetricG g o x (e 0) (e 1) c d) := by
   let g := ingoingKerrNUTMetric M₀ a₀ n₀; let o := kerrNUTOrientation a₀ n₀
   let B := kerrNUTLorentzBasis M₀ a₀ n₀ x
   refine sum_lorentz_quad4 B (selfDualWeyl g o x) (selfDualMetricG g o x)
-    (selfDualMetricG g o x (B 0) (B 1)) (kerrNUTWeylW M₀ a₀ n₀ x.1) ?_ a b c d
+    (selfDualMetricG g o x (B 0) (B 1)) (kerrNUTWeylW M₀ a₀ n₀ x.val) ?_ a b c d
   intro i j k l
   simp only [B, kerrNUTLorentzBasis_apply, g, o, selfDualWeyl_lorentz_eq_cplxZ,
     selfDualMetricG_kerrNUTLorentzFrame]
   have hsd := congrArg cplxZ (knSDZ_eq_tab i j k l)
   have hm := cplxZ_mul (bivZ 0 1 i j, -etaZ 0 1 i j) (bivZ 0 1 k l, -etaZ 0 1 k l)
   simp only [knSDZ, g01Z, cplxZ] at hsd hm ⊢; rw [← hsd]
-  trans kerrNUTWeylW M₀ a₀ n₀ x.1 *
+  trans kerrNUTWeylW M₀ a₀ n₀ x.val *
     ((1 / 2 : ℂ) * ((bivZ i j k l : ℂ) + Complex.I * ((-etaZ i j k l : ℤ) : ℂ)) +
       (3 / 2 : ℂ) * (((bivZ 0 1 i j : ℂ) + Complex.I * ((-etaZ 0 1 i j : ℤ) : ℂ)) *
         ((bivZ 0 1 k l : ℂ) + Complex.I * ((-etaZ 0 1 k l : ℤ) : ℂ))))
@@ -918,9 +930,9 @@ theorem selfDualWeyl_ingoingKerrNUTMetric_eq (M₀ a₀ n₀ : ℝ) (x : kerrNUT
     let g := ingoingKerrNUTMetric M₀ a₀ n₀; let o := kerrNUTOrientation a₀ n₀
     let U := fun k ↦ kerrNUTRationalFrame a₀ n₀ k x
     selfDualWeyl g o x a b c d =
-      kerrNUTWeylW M₀ a₀ n₀ x.1 *
+      kerrNUTWeylW M₀ a₀ n₀ x.val *
         (selfDualMetricG g o x a b c d +
-          (6 / (kerrNUTSigma a₀ n₀ x.1 : ℂ) ^ 2) *
+          (6 / (kerrNUTSigma a₀ n₀ x.val : ℂ) ^ 2) *
             selfDualMetricG g o x (U 0) (U 1) a b * selfDualMetricG g o x (U 0) (U 1) c d) := by
   dsimp only
   rw [selfDualWeyl_ingoingKerrNUTMetric_lorentz_eq,
@@ -930,7 +942,7 @@ theorem selfDualWeyl_ingoingKerrNUTMetric_eq (M₀ a₀ n₀ : ℝ) (x : kerrNUT
 /-- Exact quadratic complex Weyl scalar `a = 24 * kerrNUTWeylW^2` of `ingoingKerrNUTMetric`. -/
 theorem weylScalarA_ingoingKerrNUTMetric (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀) :
     weylScalarA (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x =
-      24 * kerrNUTWeylW M₀ a₀ n₀ x.1 ^ 2 := by
+      24 * kerrNUTWeylW M₀ a₀ n₀ x.val ^ 2 := by
   rw [weylScalarA_eq_sum_lorentzBasis _ _ _ (kerrNUTLorentzBasis M₀ a₀ n₀ x)
     (ingoingKerrNUTMetric_lorentzBasis M₀ a₀ n₀ x)]
   simp only [kerrNUTLorentzBasis_apply, selfDualWeyl_lorentz_eq_cplxZ, mul_assoc, mul_pow, cplxZ_sq]
@@ -941,7 +953,7 @@ theorem weylScalarA_ingoingKerrNUTMetric (M₀ a₀ n₀ : ℝ) (x : kerrNUTDoma
   have hc := congrArg cplxZ h96
   simp only [← cplxZ_sum4, cplxZ_smul, Int.cast_mul, lorentzSignZ_castC] at hc
   rw [show cplxZ (96, 0) = 96 from by simp [cplxZ]] at hc
-  trans ((1 / 2 : ℂ) ^ 2 * kerrNUTWeylW M₀ a₀ n₀ x.1 ^ 2) * 96
+  trans ((1 / 2 : ℂ) ^ 2 * kerrNUTWeylW M₀ a₀ n₀ x.val ^ 2) * 96
   · rw [← hc]; simp only [Finset.mul_sum]
     refine Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦
       Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -959,7 +971,7 @@ private lemma selfDualWeylCompose_kerrNUTLorentzFrame (M₀ a₀ n₀ : ℝ) (x 
     selfDualWeylCompose (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x
         (kerrNUTLorentzFrame M₀ a₀ n₀ i x) (kerrNUTLorentzFrame M₀ a₀ n₀ j x)
         (kerrNUTLorentzFrame M₀ a₀ n₀ k x) (kerrNUTLorentzFrame M₀ a₀ n₀ l x) =
-      ((1 / 2 : ℂ) * kerrNUTWeylW M₀ a₀ n₀ x.1) ^ 2 * cplxZ (knCompZ i j k l) := by
+      ((1 / 2 : ℂ) * kerrNUTWeylW M₀ a₀ n₀ x.val) ^ 2 * cplxZ (knCompZ i j k l) := by
   rw [selfDualWeylCompose_eq_sum_lorentzBasis _ _ _ (kerrNUTLorentzBasis M₀ a₀ n₀ x)
     (ingoingKerrNUTMetric_lorentzBasis M₀ a₀ n₀ x)]
   simp only [kerrNUTLorentzBasis_apply, selfDualWeyl_lorentz_eq_cplxZ]
@@ -985,7 +997,7 @@ private lemma dualBasis_kerrNUTLorentzBasis (M₀ a₀ n₀ : ℝ) (x : kerrNUTD
 /-- Exact cubic complex Weyl scalar `b = -48 * kerrNUTWeylW^3` of `ingoingKerrNUTMetric`. -/
 theorem weylScalarB_ingoingKerrNUTMetric (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀) :
     weylScalarB (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x =
-      -48 * kerrNUTWeylW M₀ a₀ n₀ x.1 ^ 3 := by
+      -48 * kerrNUTWeylW M₀ a₀ n₀ x.val ^ 3 := by
   rw [weylScalarB_eq_sum_compose_dualBasis _ _ _ (kerrNUTLorentzBasis M₀ a₀ n₀ x)]
   simp only [dualBasis_kerrNUTLorentzBasis, kerrNUTLorentzBasis_apply, map_smul,
     LinearMap.smul_apply, Complex.real_smul, selfDualWeylCompose_kerrNUTLorentzFrame,
@@ -997,7 +1009,7 @@ theorem weylScalarB_ingoingKerrNUTMetric (M₀ a₀ n₀ : ℝ) (x : kerrNUTDoma
   have hc := congrArg cplxZ hm384
   simp only [← cplxZ_sum4, cplxZ_smul, cplxZ_mul, Int.cast_mul, lorentzSignZ_castC] at hc
   rw [show cplxZ (-384, 0) = -384 from by simp [cplxZ]] at hc
-  trans ((1 / 2 : ℂ) * kerrNUTWeylW M₀ a₀ n₀ x.1) ^ 3 * (-384)
+  trans ((1 / 2 : ℂ) * kerrNUTWeylW M₀ a₀ n₀ x.val) ^ 3 * (-384)
   · rw [← hc]; simp only [Finset.mul_sum]
     refine Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦
       Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -1006,18 +1018,18 @@ theorem weylScalarB_ingoingKerrNUTMetric (M₀ a₀ n₀ : ℝ) (x : kerrNUTDoma
 /-- Exact complex Weyl eigenvalue scalar `weylScalarW = -b / (2a)` of `ingoingKerrNUTMetric`. -/
 theorem weylScalarW_ingoingKerrNUTMetric (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀) :
     weylScalarW (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x =
-      if M₀ = 0 ∧ n₀ = 0 then 0 else kerrNUTWeylW M₀ a₀ n₀ x.1 := by
+      if M₀ = 0 ∧ n₀ = 0 then 0 else kerrNUTWeylW M₀ a₀ n₀ x.val := by
   rw [weylScalarW_def, weylScalarA_ingoingKerrNUTMetric, weylScalarB_ingoingKerrNUTMetric]
   by_cases hMn : M₀ = 0 ∧ n₀ = 0
   · simp [hMn, kerrNUTWeylW_def]
-  · have hw : kerrNUTWeylW M₀ a₀ n₀ x.1 ≠ 0 :=
+  · have hw : kerrNUTWeylW M₀ a₀ n₀ x.val ≠ 0 :=
       (kerrNUTWeylW_ne_zero_iff M₀ a₀ n₀ x).mpr (not_and_or.mp hMn)
     rw [ite_eq_right_iff.mpr fun h ↦ (hMn h).elim]; field_simp [hw]; ring
 
 /-- Closed-form complex Weyl eigenvalue scalar `weylScalarW` in disjunctive non-vanishing form. -/
 theorem weylScalarW_ingoingKerrNUTMetric_formula (M₀ a₀ n₀ : ℝ) (x : kerrNUTDomain a₀ n₀) :
     weylScalarW (ingoingKerrNUTMetric M₀ a₀ n₀) (kerrNUTOrientation a₀ n₀) x =
-      if M₀ ≠ 0 ∨ n₀ ≠ 0 then kerrNUTWeylW M₀ a₀ n₀ x.1 else 0 := by
+      if M₀ ≠ 0 ∨ n₀ ≠ 0 then kerrNUTWeylW M₀ a₀ n₀ x.val else 0 := by
   rw [weylScalarW_ingoingKerrNUTMetric]
   by_cases hM : M₀ = 0 <;> by_cases hn : n₀ = 0 <;> simp [hM, hn]
 
@@ -1033,7 +1045,7 @@ theorem petrovTensorD_ingoingKerrNUTMetric_eq_zero (M₀ a₀ n₀ : ℝ) (x : k
     selfDualMetricG_kerrNUTLorentzFrame M₀ a₀ n₀]
   by_cases hMn : M₀ = 0 ∧ n₀ = 0
   · simp [hMn, kerrNUTWeylW_def]
-  · have hw : kerrNUTWeylW M₀ a₀ n₀ x.1 ≠ 0 :=
+  · have hw : kerrNUTWeylW M₀ a₀ n₀ x.val ≠ 0 :=
       (kerrNUTWeylW_ne_zero_iff M₀ a₀ n₀ x).mpr (not_and_or.mp hMn)
     simp only [knCompZ, cplxZ, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_ofNat]
     field_simp [hw]; ring

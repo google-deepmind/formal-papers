@@ -59,6 +59,11 @@ on real Hilbert and Euclidean spaces (Boyd and Vandenberghe, *Convex Optimizatio
 - `Optimization.exists_nonlinear_strictConvex_stdKKT_fin2`,
   `Optimization.exists_rankDeficient_hasStdSlater_stdKKT_fin2`,
   `Optimization.exists_convex_smooth_min_not_hasStdSlater_no_stdKKT_fin1`.
+
+## References
+
+* Carmine Delle Femine, *KKT-Informed Neural Network*, arXiv:2409.09087 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -545,7 +550,8 @@ private lemma exists_nonneg_lagrangian_le_on_ker
     rintro ⟨d, hd, hft, hgu⟩
     dsimp only [Prod.fst_zero, Prod.snd_zero, Pi.zero_apply] at hft hgu
     have hy_feas : xStar + (d : E) ∈ stdConvexFeasibleSet D g A b :=
-      ⟨hd, fun i ↦ (hgu i).le, by rw [map_add, show A (d : E) = 0 from d.2, add_zero]; exact hx.2.2⟩
+      ⟨hd, fun i ↦ (hgu i).le, by rw [map_add, show A (d : E) =
+          0 from d.property, add_zero]; exact hx.2.2⟩
     have hmin_y : f xStar ≤ f (xStar + (d : E)) := hmin hy_feas; linarith
   obtain ⟨f_hb, hf_hb⟩ := _root_.geometric_hahn_banach_open_point hS_conv hS_open h0_not_mem
   let L : StrongDual ℝ (ℝ × (ι → ℝ)) := -f_hb
@@ -653,7 +659,7 @@ theorem exists_isStdKKT_of_isMinOn_of_hasStdSlater
         ∑ i, InnerProductSpace.toDual ℝ E (lam i • ∇ (g i) xStar) by simp [G, map_add, map_sum]]
     exact hf'.fun_add (HasFDerivAt.fun_sum fun i _ ↦ hg' i)
   have hK_nhds : {d : A.ker | xStar + (d : E) ∈ D} ∈ 𝓝 (0 : A.ker) :=
-    (continuous_const.add continuous_subtype_val).continuousAt.preimage_mem_nhds
+    (continuous_const.add continuous_subtypeVal).continuousAt.preimage_mem_nhds
       (by simpa using hD)
   have hG_orth : -G ∈ A.kerᗮ := by
     rw [Submodule.mem_orthogonal']; intro v hv

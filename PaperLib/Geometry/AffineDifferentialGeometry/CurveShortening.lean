@@ -50,6 +50,11 @@ Processing*, Lecture Notes in Mathematics 1805, Springer (2003), built directly 
   `Affine.shrinkingCircle_zero_and_extinction`,
   `Affine.isAffineCurveShorteningFlow_stationary_line`,
   `Affine.not_isAffineCurveShorteningFlow_translating_line`.
+
+## References
+
+* Günter Rote, Moritz Rüber, Morteza Saghafian, *Grid Peeling of Parabolas*, arXiv:2402.15787
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

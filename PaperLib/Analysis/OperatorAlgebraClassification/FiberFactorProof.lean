@@ -184,7 +184,7 @@ private lemma norm_fiberCentralDual_le {sk : CountableSkeleton H N} {x : CantorS
         ‖fiberSpanVec sk x f‖ * ‖v‖ ≤ 0 := fun v ↦ by
     refine DenseRange.induction_on (denseRange_fiberDenseSubmodule_subtype sk x) v
       (isClosed_le hcont continuous_const) fun u ↦ ?_
-    obtain ⟨g, hg⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.2
+    obtain ⟨g, hg⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.property
     have hu_eq : (fiberDenseSubmodule sk x).subtypeL u = fiberSpanVec sk x g := by
       ext1; exact hg.symm
     rw [hu_eq, fiberCentralDual_apply_spanVec hgood h1 f g]
@@ -207,7 +207,7 @@ noncomputable def fiberCentralOpPre {sk : CountableSkeleton H N} {x : CantorSpac
           (isClosed_eq (fiberCentralDual hgood hc.1 _).continuous
             ((fiberCentralDual hgood hc.1 _).continuous.add
               (fiberCentralDual hgood hc.1 _).continuous)) fun v ↦ ?_
-        obtain ⟨g, hg⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x v.2
+        obtain ⟨g, hg⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x v.property
         have hv_eq : (fiberDenseSubmodule sk x).subtypeL v = fiberSpanVec sk x g := by
           ext1; exact hg.symm
         change (fiberCentralDual hgood hc.1 _) _ =
@@ -245,7 +245,7 @@ noncomputable def fiberCentralOpPre {sk : CountableSkeleton H N} {x : CantorSpac
         refine DenseRange.induction_on (denseRange_fiberDenseSubmodule_subtype sk x) w
           (isClosed_eq (fiberCentralDual hgood hc.1 _).continuous
             (continuous_const.mul (fiberCentralDual hgood hc.1 _).continuous)) fun v ↦ ?_
-        obtain ⟨g, hg⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x v.2
+        obtain ⟨g, hg⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x v.property
         have hv_eq : (fiberDenseSubmodule sk x).subtypeL v = fiberSpanVec sk x g := by
           ext1; exact hg.symm
         change (fiberCentralDual hgood hc.1 _) _ = star r * (fiberCentralDual hgood hc.1 _) _
@@ -329,7 +329,7 @@ lemma norm_fiberCentralOp_le {sk : CountableSkeleton H N} {x : CantorSpace}
       ‖fiberCentralOp hgood hc v‖ - ‖v‖ ≤ 0 := fun v ↦ by
     refine DenseRange.induction_on (denseRange_fiberDenseSubmodule_subtype sk x) v
       (isClosed_le hcont continuous_const) fun u ↦ ?_
-    obtain ⟨f, hf⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.2
+    obtain ⟨f, hf⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.property
     have hu_eq : (fiberDenseSubmodule sk x).subtypeL u = fiberSpanVec sk x f := by
       ext1; exact hf.symm
     have hnorm : ‖fiberCentralOp hgood hc (fiberSpanVec sk x f)‖ ≤
@@ -761,12 +761,12 @@ lemma integral_norm_gramForm_sigma_le (sk : CountableSkeleton H N)
 /-- Chosen finite linear-combination witness for a vector in the skeleton span. -/
 noncomputable def skSpanWitness (sk : CountableSkeleton H N)
     (u : Submodule.span ℂ (Set.range sk.v₀)) : ℕ →₀ ℂ :=
-  Classical.choose (Finsupp.mem_span_range_iff_exists_finsupp.mp u.2)
+  Classical.choose (Finsupp.mem_span_range_iff_exists_finsupp.mp u.property)
 
 lemma skSpanVec_witness (sk : CountableSkeleton H N)
     (u : Submodule.span ℂ (Set.range sk.v₀)) :
     skSpanVec sk (skSpanWitness sk u) = (u : H) := by
-  exact Classical.choose_spec (Finsupp.mem_span_range_iff_exists_finsupp.mp u.2)
+  exact Classical.choose_spec (Finsupp.mem_span_range_iff_exists_finsupp.mp u.property)
 
 /-- Dense-domain dual functional integrating `gramForm (σ x)` over `E`. -/
 noncomputable def globalCentralDualPre (sk : CountableSkeleton H N)

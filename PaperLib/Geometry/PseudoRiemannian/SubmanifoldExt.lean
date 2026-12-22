@@ -18,7 +18,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Fra
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
@@ -56,6 +59,12 @@ Gauss/Codazzi curvature equations are developed in
 - `TauCeti.Manifold.meanCurvature`, `TauCeti.Manifold.meanCurvature_eq_sum_pseudoOrthonormal`,
   `TauCeti.Manifold.IsTotallyGeodesic`, `TauCeti.Manifold.IsMinimal`,
   `TauCeti.Manifold.IsTotallyUmbilical`: mean curvature and extrinsic curvature classes.
+
+## References
+
+* Shyamal Kumar Hui, Laurian-Ioan Piscoran, Tanumoy Pal, *Invariant submanifolds of
+  (LCS)n-Manifolds with respect to quarter symmetric metric connection*, arXiv:1706.09159 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,8 +195,8 @@ theorem mdifferentiableAt_pushforwardVec {Y : Π x : M, TangentSpace I x} {x : M
       (fun y ↦ TotalSpace.mk' EN (E := TangentSpace J) (f y) (mfderiv I J f y (Y y))) x :=
     (((f.contMDiff.contMDiff_tangentMap (m := 1) (by simp)).mdifferentiable one_ne_zero) _).comp x
       hY
-  rw [mdifferentiableAt_section]
-  exact ((mdifferentiableAt_totalSpace (IB := J) (F := EN) (E := TangentSpace J)
+  rw [mdifferentiableAt_section_iff]
+  exact ((mdifferentiableAt_totalSpace_iff (IB := J) (F := EN) (E := TangentSpace J)
     (fun y ↦ TotalSpace.mk' EN (E := TangentSpace J) (f y) (mfderiv I J f y (Y y)))).mp hcomp).2
 end SmoothPushforward
 end ImmersionAndBasic
@@ -423,8 +432,8 @@ theorem mvfderiv_gN_pullback_eq {gN : ContMDiffNondegenerateMetric (I := J) (M :
     fun y ↦ e.localFrame b i (f y)
   have hfrM (i : Fin (Module.finrank ℝ EN)) : MDifferentiableAt I (I.prod 𝓘(ℝ, EN))
       (fun y ↦ TotalSpace.mk' EN (E := (f : M → N) *ᵖ (TangentSpace J)) y (fr i y)) x := by
-    rw [mdifferentiableAt_section (IB := I) (F := EN) (s := fr i)]
-    exact ((mdifferentiableAt_section (IB := J) (F := EN) (s := e.localFrame b i)).mp
+    rw [mdifferentiableAt_section_iff (IB := I) (F := EN) (s := fr i)]
+    exact ((mdifferentiableAt_section_iff (IB := J) (F := EN) (s := e.localFrame b i)).mp
       (hfrN i)).comp x (f.contMDiff.mdifferentiable (by simp) x)
   let coord (S : Π y : M, ((f : M → N) *ᵖ (TangentSpace J)) y) (i : Fin (Module.finrank ℝ EN))
       (y : M) : ℝ := b.coord i (e.continuousLinearMapAt ℝ (f y) (S y))
@@ -433,7 +442,7 @@ theorem mvfderiv_gN_pullback_eq {gN : ContMDiffNondegenerateMetric (I := J) (M :
         (fun y ↦ TotalSpace.mk' EN (E := (f : M → N) *ᵖ (TangentSpace J)) y (S y)) x)
       (i : Fin (Module.finrank ℝ EN)) : MDifferentiableAt I 𝓘(ℝ) (coord S i) x := by
     have hS0 : MDifferentiableAt I 𝓘(ℝ, EN) (fun y ↦ e.continuousLinearMapAt ℝ (f y) (S y)) x :=
-      ((mdifferentiableAt_section (IB := I) (F := EN) (s := S)).mp hS).congr_of_eventuallyEq
+      ((mdifferentiableAt_section_iff (IB := I) (F := EN) (s := S)).mp hS).congr_of_eventuallyEq
         (hnb.mono fun y hy ↦ e.continuousLinearMapAt_apply_of_mem ℝ hy (S y : TangentSpace J (f y)))
     exact (LinearMap.toContinuousLinearMap (b.coord i)).mdifferentiableAt.comp x hS0
   have hrep (S : Π y : M, ((f : M → N) *ᵖ (TangentSpace J)) y) : ∀ᶠ y in 𝓝 x,
@@ -455,11 +464,11 @@ theorem mvfderiv_gN_pullback_eq {gN : ContMDiffNondegenerateMetric (I := J) (M :
         Filter.univ_mem ((hrep S).mono fun y hy ↦ by
           change S y = ∑ i, coord S i y • fr i y at hy
           simpa only [Finset.sum_apply, Pi.smul_apply'] using hy),
-      TauCeti.Manifold.covariantDerivative_sum (cov.pullback I f).isCovariantDerivativeOnUniv
-        (Set.mem_univ x) fun i _ ↦ (hcoord S hS i).smul_section (hfrM i)]
+      (cov.pullback I f).isCovariantDerivativeOnUniv.sum fun i _ ↦
+        (hcoord S hS i).smul_section (hfrM i)]
     simp only [FunLike.coe_sum, Finset.sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [(cov.pullback I f).covariantDerivative_smul_section_apply (hcoord S hS i) (hfrM i) u,
+    rw [(cov.pullback I f).isCovariantDerivativeOnUniv.leibniz_apply (hfrM i) (hcoord S hS i) u,
       pullback_comp_apply cov f (f.contMDiff.mdifferentiable (by simp) x) (hfrN i) u]; rfl
   have hsum_bilin (y : M) (A B : Fin (Module.finrank ℝ EN) → TangentSpace J (f y)) :
       gN (f y) (∑ i, A i) (∑ j, B j) = ∑ i, ∑ j, gN (f y) (A i) (B j) := by
@@ -467,7 +476,8 @@ theorem mvfderiv_gN_pullback_eq {gN : ContMDiffNondegenerateMetric (I := J) (M :
   let gij (i j : Fin (Module.finrank ℝ EN)) (y : M) : ℝ :=
     gN (f y) (e.localFrame b i (f y)) (e.localFrame b j (f y))
   have hgij (i j : Fin (Module.finrank ℝ EN)) : MDifferentiableAt I 𝓘(ℝ) (gij i j) x :=
-    (gN.mdifferentiableAt_apply (hfrN i) (hfrN j)).comp x (f.contMDiff.mdifferentiable (by simp) x)
+    (gN.mdifferentiableAt_apply (by simp) (hfrN i) (hfrN j)).comp x
+      (f.contMDiff.mdifferentiable (by simp) x)
   have hterm (i j : Fin (Module.finrank ℝ EN)) :
       MDifferentiableAt I 𝓘(ℝ) (fun y ↦ coord V i y * coord W j y * gij i j y) x :=
     ((hcoord V hV i).mul (hcoord W hW j)).mul (hgij i j)
@@ -502,7 +512,7 @@ theorem mvfderiv_gN_pullback_eq {gN : ContMDiffNondegenerateMetric (I := J) (M :
       gN (f x) (cov (e.localFrame b i) (f x) (mfderiv I J f x u)) (e.localFrame b j (f x)) +
         gN (f x) (e.localFrame b i (f x)) (cov (e.localFrame b j) (f x) (mfderiv I J f x u)) := by
     change mfderiv I 𝓘(ℝ) ((fun z ↦ gN z (e.localFrame b i z) (e.localFrame b j z)) ∘ f) x u = _
-    rw [mfderiv_comp_apply x (gN.mdifferentiableAt_apply (hfrN i) (hfrN j))
+    rw [mfderiv_comp_apply x (gN.mdifferentiableAt_apply (by simp) (hfrN i) (hfrN j))
       (f.contMDiff.mdifferentiable (by simp) x) u]
     exact hcov.mvfderiv_eq (hfrN i) (hfrN j) (mfderiv I J f x u)
   have h1' : mvfderiv I (fun y ↦ coord V i y * coord W j y * gij i j y) x u =
@@ -543,7 +553,7 @@ theorem pullback_addOneForm_sub
             simp only [add_apply] at hadd ⊢; rw [hadd, ht]; abel
           leibniz := fun {S φ y} hS hφ _ ↦ by
             ext v
-            have hsm := (cov.pullback I f).covariantDerivative_smul_section_apply hφ hS v
+            have hsm := (cov.pullback I f).isCovariantDerivativeOnUniv.leibniz_apply hS hφ v
             have ht : term (φ • S) y v = φ y • term S y v := by
               let a : TangentSpace J (f y) := S y
               change (pbEquiv f y).symm (A (f y) (φ y • a) (mfderiv I J f y v)) = _
@@ -634,8 +644,8 @@ def inducedConn (hf : IsPseudoIsometricImmersion gM gN f) :
           funext fun y ↦ map_smul (mfderiv I J f y) (φ y) (Y y)
         change ((tanPullCLM gM gN f x).comp (pbEquiv f x : _ →L[ℝ] _))
             ((cov.pullback I f) (pushforwardVec f (φ • Y)) x u) = _
-        rw [hpsmul, (cov.pullback I f).covariantDerivative_smul_section_apply hφ
-          (mdifferentiableAt_pushforwardVec f hY) u, map_add, map_smul, map_smul]
+        rw [hpsmul, (cov.pullback I f).isCovariantDerivativeOnUniv.leibniz_apply
+          (mdifferentiableAt_pushforwardVec f hY) hφ u, map_add, map_smul, map_smul]
         congr 1; exact congrArg (mvfderiv I φ x u • ·) (by
           change tanPullCLM gM gN f x (mfderiv I J f x (Y x)) = Y x
           rw [tanPullCLM_apply, tanPull_mfderiv hf]) }
@@ -762,7 +772,7 @@ theorem secondFundForm_eq_norProj_pullback (hf : IsPseudoIsometricImmersion gM g
     bM.coord i (eM.continuousLinearMapAt ℝ y (Z y))
   have hc (i : Fin (Module.finrank ℝ EM)) : MDifferentiableAt I 𝓘(ℝ) (c i) x := by
     have hZ0 : MDifferentiableAt I 𝓘(ℝ, EM) (fun y ↦ eM.continuousLinearMapAt ℝ y (Z y)) x :=
-      ((mdifferentiableAt_section (IB := I) (F := EM) (s := Z)).mp hZ).congr_of_eventuallyEq
+      ((mdifferentiableAt_section_iff (IB := I) (F := EM) (s := Z)).mp hZ).congr_of_eventuallyEq
         (hnbM.mono fun y hy ↦ eM.continuousLinearMapAt_apply_of_mem ℝ hy _)
     exact (LinearMap.toContinuousLinearMap (bM.coord i)).mdifferentiableAt.comp x hZ0
   have hfr (i : Fin (Module.finrank ℝ EM)) : MDiffAt (T% (eM.localFrame bM i)) x :=
@@ -783,8 +793,8 @@ theorem secondFundForm_eq_norProj_pullback (hf : IsPseudoIsometricImmersion gM g
       fun i _ ↦ (hc i).smul_section (mdifferentiableAt_pushforwardVec f (hfr i))
   rw [(cov.pullback I f).isCovariantDerivativeOnUniv.congr_of_eventuallyEq
       (mdifferentiableAt_pushforwardVec f hZ) hsum_md Filter.univ_mem hsum_ev,
-    TauCeti.Manifold.covariantDerivative_sum (cov.pullback I f).isCovariantDerivativeOnUniv
-      (Set.mem_univ x) fun i _ ↦ (hc i).smul_section (mdifferentiableAt_pushforwardVec f (hfr i))]
+    (cov.pullback I f).isCovariantDerivativeOnUniv.sum fun i _ ↦
+      (hc i).smul_section (mdifferentiableAt_pushforwardVec f (hfr i))]
   simp only [FunLike.coe_sum, Finset.sum_apply]
   let norLM : ((f : M → N) *ᵖ (TangentSpace J)) x →ₗ[ℝ] TangentSpace J (f x) :=
     { toFun := fun w ↦ norProj gM gN f x w
@@ -793,8 +803,8 @@ theorem secondFundForm_eq_norProj_pullback (hf : IsPseudoIsometricImmersion gM g
   rw [map_sum]; refine Finset.sum_eq_zero fun i _ ↦ ?_
   change norProj gM gN f x
     ((cov.pullback I f) (c i • pushforwardVec f (eM.localFrame bM i)) x u) = 0
-  rw [(cov.pullback I f).covariantDerivative_smul_section_apply (hc i)
-      (mdifferentiableAt_pushforwardVec f (hfr i)) u, show c i x = 0 by simp [c, Z],
+  rw [(cov.pullback I f).isCovariantDerivativeOnUniv.leibniz_apply
+      (mdifferentiableAt_pushforwardVec f (hfr i)) (hc i) u, show c i x = 0 by simp [c, Z],
     zero_smul, zero_add, norProj_pb_smul, pushforwardVec_def, norProj_mfderiv hf, smul_zero]
 
 /-- **Gauss formula**: `(f^* ∇)_u (df Y) = df_x (∇^M_u Y) + σ(u, Y x)`. -/
@@ -851,8 +861,9 @@ theorem secondFundForm_smul_right (hf : IsPseudoIsometricImmersion gM gN f) (x :
   have hpsmul : pushforwardVec f Y = (fun _ : M ↦ c) • pushforwardVec f (FiberBundle.extend EM v) :=
     funext fun y ↦ map_smul (mfderiv I J f y) c _
   rw [show c • v = Y x by simp [Y], secondFundForm_eq_norProj_pullback cov gM gN f hf hY u, hpsmul,
-    (cov.pullback I f).covariantDerivative_smul_section_apply mdifferentiableAt_const
-      (mdifferentiableAt_pushforwardVec f (mdifferentiableAt_extend I EM v)) u,
+    (cov.pullback I f).isCovariantDerivativeOnUniv.leibniz_apply
+      (mdifferentiableAt_pushforwardVec f (mdifferentiableAt_extend I EM v))
+      mdifferentiableAt_const u,
     mvfderiv_const, zero_apply, zero_smul, add_zero, norProj_pb_smul, secondFundForm_def]
 
 /-- The second fundamental form bundled as `T_x M →ₗ[ℝ] T_x M →ₗ[ℝ] T_{f x} N`. -/
@@ -1050,7 +1061,8 @@ theorem normalConn_smul_section {φ : M → ℝ} {V : Π x : M, TangentSpace J (
     normalConn cov gM gN f (φ • V) x u =
       φ x • normalConn cov gM gN f V x u + mvfderiv I φ x u • V x := by
   let V' : Π y : M, ((f : M → N) *ᵖ (TangentSpace J)) y := V
-  have h := (cov.pullback I f).covariantDerivative_smul_section_apply (f := φ) (σ := V') hφ hV u
+  have h := (cov.pullback I f).isCovariantDerivativeOnUniv.leibniz_apply (f := φ) (σ := V')
+    hV hφ u
   change norProj gM gN f x ((cov.pullback I f) (φ • V') x u) = _
   rw [h, norProj_pb_add, norProj_pb_smul, norProj_pb_smul, norProj_of_isNormalAt gM gN f hVn]; rfl
 

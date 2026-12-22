@@ -37,6 +37,12 @@ moment–SOS hierarchy and the Curto–Fialkow flat extension / flat truncation 
   `momentMatrix_eq_sum_eval_of_forall_eq`, `eval_nonneg_of_posSemidef_localizingMatrix`,
   `eval_eq_zero_of_forall_mul_eq_zero`, `forall_mul_eq_zero_iff_monomial`.
 - `isFlatMomentMatrix_two_atoms_fin2`, `not_isFlatMomentMatrix_nonflat_psd_fin2`.
+
+## References
+
+* Rui Soares Barbosa, Tom Douce, Pierre-Emmanuel Emeriau, Elham Kashefi, Shane Mansfield,
+  *Continuous-variable nonlocality and contextuality*, arXiv:1905.08267 (2019) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -83,15 +89,15 @@ and linear functional `L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ`, with `(α, β)`
 noncomputable def localizingMatrix (d : ℕ) (g : MvPolynomial σ ℝ)
     (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) :
     Matrix (BoundedDegreeIndex σ d) (BoundedDegreeIndex σ d) ℝ :=
-  Matrix.of fun α β ↦ L (g * monomial (α.1 + β.1) 1)
+  Matrix.of fun α β ↦ L (g * monomial (α.val + β.val) 1)
 
 /-- Definitional formula for `Optimization.SumOfSquares.localizingMatrix`. -/
 theorem localizingMatrix_def (d : ℕ) (g : MvPolynomial σ ℝ) (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) :
-    localizingMatrix d g L = Matrix.of fun α β ↦ L (g * monomial (α.1 + β.1) 1) := rfl
+    localizingMatrix d g L = Matrix.of fun α β ↦ L (g * monomial (α.val + β.val) 1) := rfl
 
 @[simp, grind =] lemma localizingMatrix_apply (d : ℕ) (g : MvPolynomial σ ℝ)
     (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) (α β : BoundedDegreeIndex σ d) :
-    localizingMatrix d g L α β = L (g * monomial (α.1 + β.1) 1) := rfl
+    localizingMatrix d g L α β = L (g * monomial (α.val + β.val) 1) := rfl
 
 @[simp] theorem localizingMatrix_one (d : ℕ) (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) :
     localizingMatrix d 1 L = momentMatrix d L := by ext α β; simp
@@ -127,7 +133,7 @@ theorem localizingMatrix_smul_map (d : ℕ) (g : MvPolynomial σ ℝ) (c : ℝ)
 /-- Every localizing matrix `localizingMatrix d g L` is symmetric. -/
 theorem localizingMatrix_isSymm (d : ℕ) (g : MvPolynomial σ ℝ)
     (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) : (localizingMatrix d g L).IsSymm := by
-  ext α β; simp only [Matrix.transpose_apply, localizingMatrix_apply, add_comm β.1 α.1]
+  ext α β; simp only [Matrix.transpose_apply, localizingMatrix_apply, add_comm β.val α.val]
 
 /-- Every localizing matrix `localizingMatrix d g L` is Hermitian (real symmetric). -/
 theorem localizingMatrix_isHermitian (d : ℕ) (g : MvPolynomial σ ℝ)
@@ -149,7 +155,7 @@ private lemma exists_peel_exponent {m : ℕ} {α : σ →₀ ℕ} (hdeg : α.deg
     by_contra hall; push Not at hall; exact hne (Finsupp.ext hall)
   have hadd : Finsupp.single s 1 + (α - Finsupp.single s 1) = α := by
     ext t; by_cases hts : t = s
-    · subst hts; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+    · subst hts; simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
     · simp [Finsupp.single_eq_of_ne hts]
   have h := congrArg Finsupp.degree hadd; rw [map_add, Finsupp.degree_single, hdeg] at h
   exact ⟨s, α - Finsupp.single s 1, hadd, by omega⟩
@@ -181,7 +187,7 @@ private lemma totalDegree_sub_le_of_le {p q : MvPolynomial σ ℝ} {m : ℕ}
     rw [show -q = (-1 : ℝ) • q by simp]; exact MvPolynomial.totalDegree_smul_le (-1 : ℝ) q).trans hq
 
 private def boundedDegreeIndexCast {d₁ d₂ : ℕ} (hd : d₁ ≤ d₂) :
-    BoundedDegreeIndex σ d₁ → BoundedDegreeIndex σ d₂ := fun α ↦ ⟨α.1, α.2.trans hd⟩
+    BoundedDegreeIndex σ d₁ → BoundedDegreeIndex σ d₂ := fun α ↦ ⟨α.val, α.property.trans hd⟩
 
 private lemma momentMatrix_submatrix_eq {d₁ d₂ : ℕ} (hd : d₁ ≤ d₂)
     (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) :
@@ -200,10 +206,10 @@ section LocalizingFintype
 variable {σ : Type*} [Fintype σ]
 
 private lemma totalDegree_sum_boundedDegreeIndex_le {d : ℕ} (c : BoundedDegreeIndex σ d → ℝ) :
-    (∑ α : BoundedDegreeIndex σ d, C (c α) * monomial α.1 (1 : ℝ)).totalDegree ≤ d := by
+    (∑ α : BoundedDegreeIndex σ d, C (c α) * monomial α.val (1 : ℝ)).totalDegree ≤ d := by
   refine (MvPolynomial.totalDegree_finsetSum Finset.univ _).trans (Finset.sup_le fun α _ ↦ ?_)
   exact (totalDegree_mul _ _).trans <| by
-    rw [totalDegree_C, zero_add]; exact (totalDegree_monomial_le α.1 1).trans α.2
+    rw [totalDegree_C, zero_add]; exact (totalDegree_monomial_le α.val 1).trans α.property
 
 /-- **Localizing Riesz–Frobenius trace duality**: applying `L` to `g * gramPoly Q` equals the
 matrix trace `(Q * localizingMatrix d g L).trace`. -/
@@ -215,20 +221,22 @@ theorem rieszLinearMap_mul_gramPoly_eq_trace_mul {d : ℕ} (g : MvPolynomial σ 
   refine Finset.sum_congr rfl fun α _ ↦ ?_
   rw [Matrix.diag_apply, Matrix.mul_apply, Finset.mul_sum, map_sum]
   refine Finset.sum_congr rfl fun β _ ↦ ?_
-  rw [show g * (C (Q α β) * monomial (α.1 + β.1) (1 : ℝ)) = Q α β • (g * monomial (β.1 + α.1) 1)
-    by rw [smul_eq_C_mul, add_comm β.1 α.1]; ring, map_smul, smul_eq_mul, localizingMatrix_apply]
+  rw [show g * (C (Q α β) * monomial (α.val + β.val) (1 : ℝ)) =
+      Q α β • (g * monomial (β.val + α.val) 1)
+    by rw [smul_eq_C_mul, add_comm β.val α.val]; ring, map_smul, smul_eq_mul,
+        localizingMatrix_apply]
 
 /-- The quadratic form `cᵀ M_d(g L) c` of the localizing matrix evaluates `L` on
 `g * (∑ α, C (c α) * X^α) ^ 2`. -/
 theorem dotProduct_localizingMatrix_mulVec {d : ℕ} (g : MvPolynomial σ ℝ)
     (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) (c : BoundedDegreeIndex σ d → ℝ) :
     dotProduct c ((localizingMatrix d g L).mulVec c) =
-      L (g * (∑ α, C (c α) * monomial α.1 1) ^ 2) := by
+      L (g * (∑ α, C (c α) * monomial α.val 1) ^ 2) := by
   rw [← gramPoly_vecMulVec, rieszLinearMap_mul_gramPoly_eq_trace_mul, Matrix.trace]
   simp only [Matrix.diag_apply, Matrix.mul_apply, Matrix.vecMulVec_apply, dotProduct,
     Matrix.mulVec, Finset.mul_sum]
   refine Finset.sum_congr rfl fun α _ ↦ Finset.sum_congr rfl fun β _ ↦ ?_
-  rw [localizingMatrix_apply, localizingMatrix_apply, add_comm β.1 α.1]; ring
+  rw [localizingMatrix_apply, localizingMatrix_apply, add_comm β.val α.val]; ring
 
 /-- The localizing matrix of a point-evaluation functional `MvPolynomial.aeval x` is the scaled
 rank-one outer product `eval x g • v_d(x) v_d(x)ᵀ`. -/
@@ -274,7 +282,7 @@ end LocalizingFinite
 
 section Flatness
 
-variable {σ : Type*} [Fintype σ]
+variable {σ : Type*}
 
 /-- The flatness condition `IsFlatMomentMatrix d k L` for a truncated moment matrix of order `d`
 and shift `k`: `1 ≤ k`, `k ≤ d`, and `rank M_d(L) = rank M_{d - k}(L)`. -/
@@ -291,20 +299,22 @@ theorem isFlatMomentMatrix_def (d k : ℕ) (L : MvPolynomial σ ℝ →ₗ[ℝ] 
       1 ≤ k ∧ k ≤ d ∧ (momentMatrix d L).rank = (momentMatrix (d - k) L).rank := Iff.rfl
 
 /-- Monotonicity of truncated moment matrix rank with respect to truncation order `d₁ ≤ d₂`. -/
-theorem rank_momentMatrix_mono {d₁ d₂ : ℕ} (hd : d₁ ≤ d₂) {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ} :
+theorem rank_momentMatrix_mono [Finite σ] {d₁ d₂ : ℕ} (hd : d₁ ≤ d₂)
+    {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ} :
     (momentMatrix d₁ L).rank ≤ (momentMatrix d₂ L).rank := by
+  cases nonempty_fintype σ
   rw [← momentMatrix_submatrix_eq hd L]; exact Matrix.rank_submatrix_le (momentMatrix d₂ L) _ _
 
 /-- Under `IsFlatMomentMatrix d k L`, every intermediate moment matrix `momentMatrix t L` with
 `d - k ≤ t ≤ d` has the same rank as `momentMatrix (d - k) L`. -/
-theorem IsFlatMomentMatrix.rank_eq_of_le {d k t : ℕ} {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ}
+theorem IsFlatMomentMatrix.rank_eq_of_le [Finite σ] {d k t : ℕ} {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ}
     (hflat : IsFlatMomentMatrix d k L) (ht1 : d - k ≤ t) (ht2 : t ≤ d) :
     (momentMatrix t L).rank = (momentMatrix (d - k) L).rank :=
   le_antisymm ((rank_momentMatrix_mono ht2).trans_eq hflat.2.2) (rank_momentMatrix_mono ht1)
 
 /-- Any flat moment matrix of shift `k ≥ 1` is in particular step-one flat
 (`IsFlatMomentMatrix d 1 L`). -/
-theorem IsFlatMomentMatrix.one {d k : ℕ} {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ}
+theorem IsFlatMomentMatrix.one [Finite σ] {d k : ℕ} {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ}
     (hflat : IsFlatMomentMatrix d k L) : IsFlatMomentMatrix d 1 L :=
   ⟨le_rfl, hflat.1.trans hflat.2.1,
     hflat.2.2.trans (hflat.rank_eq_of_le (Nat.sub_le_sub_left hflat.1 d) (Nat.sub_le d 1)).symm⟩
@@ -356,11 +366,12 @@ private theorem exists_orthonormalBasis_simultaneous_eigenvectors_aux {σ : Type
         have hcomm_res : ∀ (U : Submodule ℝ H) (hU : ∀ s x, x ∈ U → T s x ∈ U) s t,
             ((T s).restrict (hU s)).comp ((T t).restrict (hU t)) =
               ((T t).restrict (hU t)).comp ((T s).restrict (hU s)) := fun _ _ s t ↦
-          LinearMap.ext fun u ↦ Subtype.ext (congrArg (fun f : H →ₗ[ℝ] H ↦ f u.1) (hcomm s t))
-        obtain ⟨b₁, Λ₁, hb₁⟩ := ih (Module.finrank ℝ W) hW_lt TW rfl (fun s u v ↦ hsym s u.1 v.1)
+          LinearMap.ext fun u ↦ Subtype.ext (congrArg (fun f : H →ₗ[ℝ] H ↦ f u.val) (hcomm s t))
+        obtain ⟨b₁, Λ₁, hb₁⟩ :=
+            ih (Module.finrank ℝ W) hW_lt TW rfl (fun s u v ↦ hsym s u.val v.val)
           (hcomm_res W hW_inv)
         obtain ⟨b₂, Λ₂, hb₂⟩ := ih (Module.finrank ℝ Wᗮ) (by omega) TWp rfl
-          (fun s u v ↦ hsym s u.1 v.1) (hcomm_res Wᗮ hWperp_inv)
+          (fun s u v ↦ hsym s u.val v.val) (hcomm_res Wᗮ hWperp_inv)
         let e : Fin (Module.finrank ℝ W) ⊕ Fin (Module.finrank ℝ Wᗮ) ≃ Fin m :=
           finSumFinEquiv.trans (finCongr hsum_dim)
         let v : Fin m → H := fun i ↦
@@ -368,7 +379,7 @@ private theorem exists_orthonormalBasis_simultaneous_eigenvectors_aux {σ : Type
         let Λ : Fin m → σ → ℝ := fun i ↦
           match e.symm i with | Sum.inl i₁ => Λ₁ i₁ | Sum.inr i₂ => Λ₂ i₂
         have hperp : ∀ c₁ c₂, ⟪(b₁ c₁ : H), (b₂ c₂ : H)⟫ = 0 := fun c₁ c₂ ↦
-          (Submodule.mem_orthogonal W _).mp (b₂ c₂).2 (b₁ c₁).1 (b₁ c₁).2
+          (Submodule.mem_orthogonal W _).mp (b₂ c₂).property (b₁ c₁).val (b₁ c₁).property
         have hv_orth : Orthonormal ℝ v := by
           rw [orthonormal_iff_ite]; intro i₁ i₂
           cases h1 : e.symm i₁ with
@@ -503,11 +514,11 @@ section CurtoFialkow
 variable {σ : Type*} [Fintype σ]
 
 private noncomputable def polyOfCoeffs (d : ℕ) (c : BoundedDegreeIndex σ d → ℝ) :
-    MvPolynomial σ ℝ := ∑ α : BoundedDegreeIndex σ d, C (c α) * monomial α.1 1
+    MvPolynomial σ ℝ := ∑ α : BoundedDegreeIndex σ d, C (c α) * monomial α.val 1
 
 private noncomputable def coeffsOfPolyLin (d : ℕ) :
     MvPolynomial σ ℝ →ₗ[ℝ] (BoundedDegreeIndex σ d → ℝ) where
-  toFun p α := p.coeff α.1
+  toFun p α := p.coeff α.val
   map_add' _ _ := by ext α; simp
   map_smul' _ _ := by ext α; simp
 
@@ -534,7 +545,7 @@ private lemma coeffsOfPolyLin_polyOfCoeffs {d : ℕ} (c : BoundedDegreeIndex σ 
   rw [Finset.sum_eq_single α]
   · simp [C_mul_monomial]
   · intro β _ hβα; rw [C_mul_monomial, mul_one, coeff_monomial]
-    exact ite_eq_right_iff.mpr fun h ↦ absurd (Subtype.ext h) hβα
+    exact ite_eq_right_iff.mpr fun h ↦ absurd (Subtype.ext h.symm) hβα
   · exact fun h ↦ absurd (Finset.mem_univ α) h
 
 private lemma dotProduct_momentMatrix_mulVec_bilin {d : ℕ} (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ)
@@ -543,22 +554,25 @@ private lemma dotProduct_momentMatrix_mulVec_bilin {d : ℕ} (L : MvPolynomial �
   simp only [polyOfCoeffs]; rw [Finset.sum_mul, map_sum]
   simp only [Finset.mul_sum, map_sum, dotProduct, Matrix.mulVec, momentMatrix_apply]
   refine Finset.sum_congr rfl fun α _ ↦ Finset.sum_congr rfl fun β _ ↦ ?_
-  rw [show C (c₁ α) * monomial α.1 (1 : ℝ) * (C (c₂ β) * monomial β.1 1) =
-    (c₁ α * c₂ β) • monomial (α.1 + β.1) 1 by
-    rw [smul_eq_C_mul, map_mul, show monomial (α.1 + β.1) (1 : ℝ) = monomial α.1 1 * monomial β.1 1
+  rw [show C (c₁ α) * monomial α.val (1 : ℝ) * (C (c₂ β) * monomial β.val 1) =
+    (c₁ α * c₂ β) • monomial (α.val + β.val) 1 by
+    rw [smul_eq_C_mul, map_mul, show monomial (α.val + β.val) (1 : ℝ) =
+        monomial α.val 1 * monomial β.val 1
       by rw [monomial_mul_monomial, one_mul]]; ring, map_smul, smul_eq_mul]; ring
 
+omit [Fintype σ] in
 /-- If `L 1 = 1`, then the truncated moment matrix `momentMatrix d L` has rank at least `1`. -/
-theorem one_le_rank_momentMatrix_of_map_one {d : ℕ} {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ}
+theorem one_le_rank_momentMatrix_of_map_one [Finite σ] {d : ℕ} {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ}
     (hL1 : L 1 = 1) : 1 ≤ (momentMatrix d L).rank := by
   classical
+  cases nonempty_fintype σ
   have hne : momentMatrix d L ≠ 0 := fun h0 ↦ by
     have h00 := congrFun (congrFun h0 ⟨0, by simp⟩) ⟨0, by simp⟩
     simp only [momentMatrix_apply, add_zero, Matrix.zero_apply] at h00
     rw [show (monomial (0 : σ →₀ ℕ) (1 : ℝ)) = 1 by simp, hL1] at h00; norm_num at h00
   by_contra hlt
   have hrange : LinearMap.range (momentMatrix d L).mulVecLin = ⊥ :=
-    Submodule.finrank_eq_zero.mp (show (momentMatrix d L).rank = 0 by omega)
+    Submodule.finrank_eq_zero.mp (by rw [Matrix.finrank_range_mulVecLin]; omega)
   apply hne; ext α β
   have hmem : (momentMatrix d L).mulVec (Pi.single β 1) ∈
       LinearMap.range (momentMatrix d L).mulVecLin := ⟨Pi.single β 1, rfl⟩
@@ -607,7 +621,7 @@ private theorem exists_flat_moment_hilbert_space {d k : ℕ} {L : MvPolynomial �
     calc Module.finrank ℝ H = S.rank := by
           rw [show H = (LinearMap.range S.mulVecLin).map toE.toLinearMap from
             LinearMap.range_comp S.mulVecLin toE.toLinearMap]
-          exact LinearEquiv.finrank_map_eq toE _
+          exact (LinearEquiv.finrank_map_eq toE _).trans (Matrix.finrank_range_mulVecLin S)
       _ = M.rank := by rw [← Matrix.rank_transpose_mul_self S, hS_mul]
   let inc : B' → B := boundedDegreeIndexCast (Nat.sub_le d k)
   let Ssub : Matrix B B' ℝ := S.submatrix id inc
@@ -615,20 +629,20 @@ private theorem exists_flat_moment_hilbert_space {d k : ℕ} {L : MvPolynomial �
     ext α β; simpa [Ssub, Matrix.mul_apply, M, inc, boundedDegreeIndexCast] using
       congrFun (congrFun hS_mul (inc α)) (inc β)
   let extVec : (B' → ℝ) →ₗ[ℝ] (B → ℝ) :=
-    { toFun := fun c α ↦ if h : α.1.degree ≤ d - k then c ⟨α.1, h⟩ else 0
-      map_add' := fun _ _ ↦ by ext α; by_cases h : α.1.degree ≤ d - k <;> simp [h]
-      map_smul' := fun _ _ ↦ by ext α; by_cases h : α.1.degree ≤ d - k <;> simp [h] }
+    { toFun := fun c α ↦ if h : α.val.degree ≤ d - k then c ⟨α.val, h⟩ else 0
+      map_add' := fun _ _ ↦ by ext α; by_cases h : α.val.degree ≤ d - k <;> simp [h]
+      map_smul' := fun _ _ ↦ by ext α; by_cases h : α.val.degree ≤ d - k <;> simp [h] }
   have hS_extVec : ∀ c : B' → ℝ, S *ᵥ extVec c = Ssub *ᵥ c := fun c ↦ by
     ext α; simp only [Matrix.mulVec, dotProduct, extVec, LinearMap.coe_mk, AddHom.coe_mk, Ssub,
       Matrix.submatrix_apply, id_eq]
-    trans ∑ γ ∈ (Finset.univ : Finset B).filter (fun γ ↦ γ.1.degree ≤ d - k),
-        S α γ * (if h : γ.1.degree ≤ d - k then c ⟨γ.1, h⟩ else 0)
+    trans ∑ γ ∈ (Finset.univ : Finset B).filter (fun γ ↦ γ.val.degree ≤ d - k),
+        S α γ * (if h : γ.val.degree ≤ d - k then c ⟨γ.val, h⟩ else 0)
     · rw [Finset.sum_filter]
-      exact Finset.sum_congr rfl fun γ _ ↦ by by_cases h : γ.1.degree ≤ d - k <;> simp [h]
-    · refine Finset.sum_bij (fun γ hγ ↦ ⟨γ.1, (Finset.mem_filter.mp hγ).2⟩)
+      exact Finset.sum_congr rfl fun γ _ ↦ by by_cases h : γ.val.degree ≤ d - k <;> simp [h]
+    · refine Finset.sum_bij (fun γ hγ ↦ ⟨γ.val, (Finset.mem_filter.mp hγ).2⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ hEq ↦ Subtype.ext (by simpa using congrArg Subtype.val hEq))
-        (fun β _ ↦ ⟨inc β, Finset.mem_filter.mpr ⟨Finset.mem_univ _, β.2⟩, by ext; rfl⟩)
+        (fun β _ ↦ ⟨inc β, Finset.mem_filter.mpr ⟨Finset.mem_univ _, β.property⟩, by ext; rfl⟩)
         (fun γ hγ ↦ by simp [(Finset.mem_filter.mp hγ).2, inc, boundedDegreeIndexCast])
   have hsurj_dk : ∀ x : H, ∃ p : MvPolynomial σ ℝ, p.totalDegree ≤ d - k ∧ φ p = x := by
     let H' : Submodule ℝ H := LinearMap.range (emb.comp extVec)
@@ -642,7 +656,9 @@ private theorem exists_flat_moment_hilbert_space {d k : ℕ} {L : MvPolynomial �
             subst hv; subst hc; simp [emb, Φ, hS_extVec]⟩⟩
       calc Module.finrank ℝ H' = Module.finrank ℝ (H'.map H.subtype) :=
             (Submodule.finrank_map_subtype_eq H H').symm
-        _ = Ssub.rank := by rw [hsub]; exact LinearEquiv.finrank_map_eq toE _
+        _ = Ssub.rank := by
+            rw [hsub]
+            exact (LinearEquiv.finrank_map_eq toE _).trans (Matrix.finrank_range_mulVecLin Ssub)
         _ = M.rank := by rw [← Matrix.rank_transpose_mul_self Ssub, hSsub_mul]; exact hflat.2.2.symm
     have hH'_top : H' = ⊤ := Submodule.eq_top_of_finrank_eq (hfinrank_H'.trans hfinrank_H.symm)
     intro x; obtain ⟨c, rfl⟩ := (hH'_top ▸ Submodule.mem_top : x ∈ H')
@@ -650,15 +666,15 @@ private theorem exists_flat_moment_hilbert_space {d k : ℕ} {L : MvPolynomial �
     have hvec : coeffsOfPolyLin d (polyOfCoeffs (d - k) c) = extVec c := by
       ext α; simp only [coeffsOfPolyLin, LinearMap.coe_mk, AddHom.coe_mk, polyOfCoeffs, coeff_sum,
         extVec]
-      by_cases hmem : α.1.degree ≤ d - k
-      · simp only [hmem, ↓reduceDIte]; rw [Finset.sum_eq_single ⟨α.1, hmem⟩]
+      by_cases hmem : α.val.degree ≤ d - k
+      · simp only [hmem, ↓reduceDIte]; rw [Finset.sum_eq_single ⟨α.val, hmem⟩]
         · simp [C_mul_monomial]
         · intro β _ hne; rw [C_mul_monomial, mul_one, coeff_monomial]
-          exact ite_eq_right_iff.mpr fun h ↦ absurd (Subtype.ext h) hne
+          exact ite_eq_right_iff.mpr fun h ↦ absurd (Subtype.ext h.symm) hne
         · exact fun h ↦ absurd (Finset.mem_univ _) h
       · simp only [hmem, ↓reduceDIte]; exact Finset.sum_eq_zero fun β _ ↦ by
           rw [C_mul_monomial, mul_one, coeff_monomial]
-          exact ite_eq_right_iff.mpr fun h ↦ absurd (h ▸ β.2) hmem
+          exact ite_eq_right_iff.mpr fun h ↦ absurd (h ▸ β.property) hmem
     simp only [φ, LinearMap.comp_apply, hvec]
   exact ⟨H, φ, hfinrank_H, hinner_φ, hsurj_d, hsurj_dk⟩
 
@@ -753,7 +769,7 @@ theorem exists_atomic_rep_of_isFlatMomentMatrix {d k : ℕ} {L : MvPolynomial σ
   choose interp hinterp_deg hinterp_eval using hlag
   have hlin : LinearIndependent ℝ (fun i ↦ monomialVec (d - k) (pts i)) :=
     Fintype.linearIndependent_iff.mpr fun a ha j ↦ by
-      have h0 : ∑ α : BoundedDegreeIndex σ (d - k), (interp j).coeff α.1 *
+      have h0 : ∑ α : BoundedDegreeIndex σ (d - k), (interp j).coeff α.val *
           (∑ i, a i • monomialVec (d - k) (pts i)) α = 0 := by rw [ha]; simp
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum] at h0
       rw [Finset.sum_comm] at h0
@@ -777,8 +793,9 @@ theorem momentMatrix_eq_sum_eval_of_forall_eq {σ : Type*} {d r : ℕ}
     momentMatrix d L = ∑ i : Fin r, w i • momentMatrix d (aeval (pts i)).toLinearMap := by
   ext α β; simp only [momentMatrix_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
     AlgHom.toLinearMap_apply, aeval_eq_eval]
-  have hdeg : (α.1 + β.1).degree ≤ 2 * d := by rw [map_add]; have := α.2; have := β.2; omega
-  exact hrep (monomial (α.1 + β.1) 1) ((totalDegree_monomial_le _ _).trans hdeg)
+  have hdeg : (α.val + β.val).degree ≤ 2 * d := by
+      rw [map_add]; have := α.property; have := β.property; omega
+  exact hrep (monomial (α.val + β.val) 1) ((totalDegree_monomial_le _ _).trans hdeg)
 
 private lemma atomic_eval_mul_interp_sq {σ : Type*} {d k dm r : ℕ}
     {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ} {pts : Fin r → σ → ℝ} {w : Fin r → ℝ}
@@ -820,8 +837,8 @@ vanishing on all monomials `X^α` with `α.degree ≤ m`. -/
 theorem forall_mul_eq_zero_iff_monomial {σ : Type*} {m : ℕ} {h : MvPolynomial σ ℝ}
     {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ} :
     (∀ q : MvPolynomial σ ℝ, q.totalDegree ≤ m → L (h * q) = 0) ↔
-      ∀ α : BoundedDegreeIndex σ m, L (h * monomial α.1 1) = 0 := by
-  refine ⟨fun hq α ↦ hq (monomial α.1 1) ((totalDegree_monomial_le α.1 1).trans α.2),
+      ∀ α : BoundedDegreeIndex σ m, L (h * monomial α.val 1) = 0 := by
+  refine ⟨fun hq α ↦ hq (monomial α.val 1) ((totalDegree_monomial_le α.val 1).trans α.property),
     fun hmon q hq ↦ ?_⟩
   conv_lhs => rw [poly_eq_sum_coeff_smul_monomial q, Finset.mul_sum, map_sum]
   exact Finset.sum_eq_zero fun α hα ↦ by
@@ -853,13 +870,13 @@ end SupportLocalization
 section Witnesses
 
 private lemma add_eq_zero_iff_boundedDegreeIndex {d : ℕ} (α β : BoundedDegreeIndex (Fin 2) d) :
-    α.1 + β.1 = 0 ↔ α = ⟨0, by simp⟩ ∧ β = ⟨0, by simp⟩ := by
+    α.val + β.val = 0 ↔ α = ⟨0, by simp⟩ ∧ β = ⟨0, by simp⟩ := by
   refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; simp⟩
   have hd := congrArg Finsupp.degree h; rw [map_add, map_zero] at hd
   exact ⟨Subtype.ext (eq_zero_of_degree_eq_zero (by omega)),
     Subtype.ext (eq_zero_of_degree_eq_zero (by omega))⟩
 
-private lemma rank_eq_of_transpose_mul_self_submatrix_det_ne_zero {m : ℕ} {n : Type*} [Fintype n]
+private lemma rank_eq_of_transpose_mul_self_submatrix_det_ne_zero {m : ℕ} {n : Type*} [Finite n]
     {M : Matrix n n ℝ} (A : Matrix (Fin m) n ℝ) (hM : M = Aᵀ * A) (cols : Fin m → n)
     (hdet : (A.submatrix id cols).det ≠ 0) : M.rank = m := by
   rw [hM, Matrix.rank_transpose_mul_self]
@@ -893,7 +910,7 @@ private lemma rank_momentMatrix_two_atoms_eq_two (d : ℕ) (hd : 1 ≤ d) :
   rw [Matrix.det_fin_two]
   simp only [A, v₀, v₁, α₀, α₁, Matrix.submatrix_apply, id_eq, Matrix.of_apply,
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Fin.isValue, ↓reduceIte,
-    one_ne_zero, monomialVec_apply, Fin.prod_univ_two, Finsupp.coe_zero, Pi.zero_apply, pow_zero,
+    one_ne_zero, monomialVec_apply, Fin.prod_univ_two, FunLike.coe_zero, Pi.zero_apply, pow_zero,
     mul_one, Finsupp.single_eq_same, pow_one, Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0)]
   nlinarith [mul_self_pos.mpr (by positivity : (1 / Real.sqrt 2 : ℝ) ≠ 0)]
 
@@ -921,25 +938,25 @@ theorem not_isFlatMomentMatrix_nonflat_psd_fin2 :
       ¬ IsFlatMomentMatrix 2 1 L := by
   classical
   let e04 : Fin 2 →₀ ℕ := Finsupp.single 0 4
-  let y : BoundedDegreeIndex (Fin 2) 4 → ℝ := fun α ↦ if α.1 = 0 ∨ α.1 = e04 then 1 else 0
+  let y : BoundedDegreeIndex (Fin 2) 4 → ℝ := fun α ↦ if α.val = 0 ∨ α.val = e04 then 1 else 0
   let L := truncatedRieszMap 2 y
   let α₀ : BoundedDegreeIndex (Fin 2) 2 := ⟨0, by simp⟩
   let α₂ : BoundedDegreeIndex (Fin 2) 2 := ⟨Finsupp.single 0 2, by simp⟩
   have hne02 : α₀ ≠ α₂ := fun h ↦ by
-    have := congrArg (fun γ : BoundedDegreeIndex (Fin 2) 2 ↦ γ.1 0) h; simp [α₀, α₂] at this
+    have := congrArg (fun γ : BoundedDegreeIndex (Fin 2) 2 ↦ γ.val 0) h; simp [α₀, α₂] at this
   let A : Matrix (Fin 2) (BoundedDegreeIndex (Fin 2) 2) ℝ :=
     Matrix.of fun j α ↦ if j = 0 then (if α = α₀ then 1 else 0) else (if α = α₂ then 1 else 0)
   have hM2_eq : momentMatrix 2 L = Aᵀ * A := by
     ext α β; rw [momentMatrix_truncatedRieszMap_apply]
-    have hdeg2 : ∀ γ : BoundedDegreeIndex (Fin 2) 2, γ.1 0 + γ.1 1 ≤ 2 := fun γ ↦ by
-      have h : (γ.1.sum fun _ e ↦ e) ≤ 2 := γ.2
+    have hdeg2 : ∀ γ : BoundedDegreeIndex (Fin 2) 2, γ.val 0 + γ.val 1 ≤ 2 := fun γ ↦ by
+      have h : (γ.val.sum fun _ e ↦ e) ≤ 2 := γ.property
       rwa [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two] at h
     have hα := hdeg2 α; have hβ := hdeg2 β
-    have h4_iff : α.1 + β.1 = e04 ↔ α = α₂ ∧ β = α₂ := by
+    have h4_iff : α.val + β.val = e04 ↔ α = α₂ ∧ β = α₂ := by
       refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; ext i; fin_cases i <;> simp [α₂, e04]⟩
       have h0 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) h
       have h1 := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h
-      simp only [e04, Finsupp.add_apply, Finsupp.single_eq_same,
+      simp only [e04, add_apply, Finsupp.single_eq_same,
         Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0)] at h0 h1
       exact ⟨Subtype.ext (Finsupp.ext fun i ↦ by fin_cases i <;> simp [α₂] <;> omega),
         Subtype.ext (Finsupp.ext fun i ↦ by fin_cases i <;> simp [α₂] <;> omega)⟩
@@ -957,10 +974,11 @@ theorem not_isFlatMomentMatrix_nonflat_psd_fin2 :
     Matrix.of fun _ α ↦ if α = β₀ then 1 else 0
   have hM1_eq : momentMatrix 1 L = Cᵀ * C := by
     ext α β
-    have hdeg_add : (α.1 + β.1).degree ≤ 2 := by rw [map_add]; exact Nat.add_le_add α.2 β.2
-    have hne4 : α.1 + β.1 ≠ e04 := fun h ↦ by
+    have hdeg_add : (α.val + β.val).degree ≤ 2 := by
+        rw [map_add]; exact Nat.add_le_add α.property β.property
+    have hne4 : α.val + β.val ≠ e04 := fun h ↦ by
       have hd := congrArg Finsupp.degree h; simp only [e04, Finsupp.degree_single] at hd; omega
-    rw [momentMatrix_apply, truncatedRieszMap_monomial 2 y ⟨α.1 + β.1, by omega⟩]
+    rw [momentMatrix_apply, truncatedRieszMap_monomial 2 y ⟨α.val + β.val, by omega⟩]
     simp only [y, hne4, or_false, add_eq_zero_iff_boundedDegreeIndex α β, C, Matrix.mul_apply,
       Matrix.transpose_apply, Matrix.of_apply, Fin.sum_univ_one]
     by_cases hα : α = β₀ <;> by_cases hβ : β = β₀ <;> simp [hα, hβ, β₀]

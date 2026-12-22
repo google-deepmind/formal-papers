@@ -46,6 +46,11 @@ two-sided ideals.
   `Semigroup.IsDefinedByPresentation.exists_idealComplIncl_and_lift_eq`,
   `Semigroup.IsDefinedByPresentation.lift_eq_of_lift_eq_of_notMem`: restriction of a presentation
   outside a two-sided ideal.
+
+## References
+
+* Jung Won Cho, Nik Ruskuc, *On Finite Presentability of Subsemigroups of the Monogenic Free
+  Inverse Semigroup*, arXiv:2404.05244 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -702,13 +707,13 @@ variable {A : Type u} {S : Type v}
 /-- Canonical word inclusion `FreeSemigroup {a : A // θ a ∉ I} →ₙ* FreeSemigroup A`. -/
 def idealComplIncl (I : Set S) (θ : A → S) :
     FreeSemigroup {a : A // θ a ∉ I} →ₙ* FreeSemigroup A :=
-  FreeSemigroup.lift fun a ↦ FreeSemigroup.of a.1
+  FreeSemigroup.lift fun a ↦ FreeSemigroup.of a.val
 
 lemma idealComplIncl_def (I : Set S) (θ : A → S) :
-    idealComplIncl I θ = FreeSemigroup.lift fun a ↦ FreeSemigroup.of a.1 := rfl
+    idealComplIncl I θ = FreeSemigroup.lift fun a ↦ FreeSemigroup.of a.val := rfl
 
 @[simp, grind =] theorem idealComplIncl_of (I : Set S) (θ : A → S) (a : {a : A // θ a ∉ I}) :
-    idealComplIncl I θ (FreeSemigroup.of a) = FreeSemigroup.of a.1 := rfl
+    idealComplIncl I θ (FreeSemigroup.of a) = FreeSemigroup.of a.val := rfl
 
 /-- Letter list of `idealComplIncl I θ w` obtained by mapping `Subtype.val` across `w.toList`. -/
 theorem toList_idealComplIncl (I : Set S) (θ : A → S)
@@ -728,10 +733,10 @@ theorem idealComplIncl_injective (I : Set S) (θ : A → S) :
 @[simp, grind =] theorem lift_idealComplIncl {U : Type*} [Semigroup U] (I : Set S) (θ : A → S)
     (ψ : A → U) (w : FreeSemigroup {a : A // θ a ∉ I}) :
     FreeSemigroup.lift ψ (idealComplIncl I θ w) =
-      FreeSemigroup.lift (fun a : {a : A // θ a ∉ I} ↦ ψ a.1) w :=
+      FreeSemigroup.lift (fun a : {a : A // θ a ∉ I} ↦ ψ a.val) w :=
   DFunLike.congr_fun (FreeSemigroup.hom_ext rfl :
     (FreeSemigroup.lift ψ).comp (idealComplIncl I θ) =
-      FreeSemigroup.lift fun a : {a : A // θ a ∉ I} ↦ ψ a.1) w
+      FreeSemigroup.lift fun a : {a : A // θ a ∉ I} ↦ ψ a.val) w
 end IdealComplIncl
 
 section IdealComplement
@@ -967,8 +972,8 @@ theorem IsDefinedByPresentation.lift_eq_of_lift_eq_of_notMem
     {u v : FreeSemigroup A} (huv : FreeSemigroup.lift θ u = FreeSemigroup.lift θ v)
     (hu : FreeSemigroup.lift θ u ∉ I) : FreeSemigroup.lift ψ u = FreeSemigroup.lift ψ v := by
   let u' := hI.toIdealComplWord θ u hu; let v' := hI.toIdealComplWord θ v (huv ▸ hu)
-  have heq : FreeSemigroup.lift (fun a : {a : A // θ a ∉ I} ↦ ψ a.1) u' =
-      FreeSemigroup.lift (fun a : {a : A // θ a ∉ I} ↦ ψ a.1) v' :=
+  have heq : FreeSemigroup.lift (fun a : {a : A // θ a ∉ I} ↦ ψ a.val) u' =
+      FreeSemigroup.lift (fun a : {a : A // θ a ∉ I} ↦ ψ a.val) v' :=
     hS.hom_idealCompl_eq_of_lift_eq hI
       (fun p hp ↦ by
         rw [← lift_idealComplIncl, ← lift_idealComplIncl]; exact hψ _ _ hp.1 hp.2)

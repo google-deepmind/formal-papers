@@ -48,11 +48,11 @@ public lemma eqMod_add {K : Type*} [CommRing K] {N : ℕ}
     {p₁ p₂ q₁ q₂ : MvPolynomial (Fin 2) K}
     (hp : EqMod N p₁ p₂) (hq : EqMod N q₁ q₂) :
     EqMod N (p₁ + q₁) (p₂ + q₂) := fun s hs ↦ by
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp s hs, hq s hs]
+  simp only [AddMonoidAlgebra.coeff_add, add_apply, hp s hs, hq s hs]
 
 public lemma eqMod_neg {K : Type*} [CommRing K] {N : ℕ} {p q : MvPolynomial (Fin 2) K}
     (h : EqMod N p q) : EqMod N (-p) (-q) := fun s hs ↦ by
-  simp only [AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply, h s hs]
+  simp only [AddMonoidAlgebra.coeff_neg, neg_apply, h s hs]
 
 public lemma eqMod_sub {K : Type*} [CommRing K] {N : ℕ}
     {p₁ p₂ q₁ q₂ : MvPolynomial (Fin 2) K}
@@ -66,12 +66,12 @@ public lemma eqMod_sub_zero_iff {K : Type*} [CommRing K] {N : ℕ} {p q : MvPoly
   · intro h s hs
     have h0 := h s hs
     simp only [sub_eq_add_neg, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_neg,
-      Finsupp.add_apply, Finsupp.neg_apply, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h0
+      add_apply, neg_apply, AddMonoidAlgebra.coeff_zero, zero_apply] at h0
     exact sub_eq_zero.mp (by simpa [sub_eq_add_neg] using h0)
   · intro h s hs
     have h0 := h s hs
     simp only [sub_eq_add_neg, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_neg,
-      Finsupp.add_apply, Finsupp.neg_apply, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, h0,
+      add_apply, neg_apply, AddMonoidAlgebra.coeff_zero, zero_apply, h0,
       add_neg_cancel]
 
 public lemma eqMod_mul {K : Type*} [CommRing K] {N : ℕ}
@@ -82,8 +82,8 @@ public lemma eqMod_mul {K : Type*} [CommRing K] {N : ℕ}
   rw [MvPolynomial.coeff_mul, MvPolynomial.coeff_mul]
   refine Finset.sum_congr rfl fun x hx ↦ ?_
   have hsum : x.1 + x.2 = s := Finset.mem_antidiagonal.mp hx
-  have h0 : x.1 0 + x.2 0 = s 0 := by rw [← hsum, Finsupp.add_apply]
-  have h1 : x.1 1 + x.2 1 = s 1 := by rw [← hsum, Finsupp.add_apply]
+  have h0 : x.1 0 + x.2 0 = s 0 := by rw [← hsum, add_apply]
+  have h1 : x.1 1 + x.2 1 = s 1 := by rw [← hsum, add_apply]
   rw [hp x.1 (by omega), hq x.2 (by omega)]
 
 public lemma eqMod_pow {K : Type*} [CommRing K] {N : ℕ} {p q : MvPolynomial (Fin 2) K}
@@ -100,18 +100,18 @@ public lemma eqMod_mul_of_low {K : Type*} [CommRing K] {a b : ℕ}
   classical
   intro s hs
   rw [MvPolynomial.coeff_mul]
-  simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
   refine Finset.sum_eq_zero fun x hx ↦ ?_
   have hsum : x.1 + x.2 = s := Finset.mem_antidiagonal.mp hx
-  have h0 : x.1 0 + x.2 0 = s 0 := by rw [← hsum, Finsupp.add_apply]
-  have h1 : x.1 1 + x.2 1 = s 1 := by rw [← hsum, Finsupp.add_apply]
+  have h0 : x.1 0 + x.2 0 = s 0 := by rw [← hsum, add_apply]
+  have h1 : x.1 1 + x.2 1 = s 1 := by rw [← hsum, add_apply]
   by_cases h1le : x.1 0 + x.1 1 ≤ a
   · have := hp x.1 h1le
-    simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at this
+    simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at this
     rw [this, zero_mul]
   · have h2le : x.2 0 + x.2 1 ≤ b := by omega
     have := hq x.2 h2le
-    simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at this
+    simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at this
     rw [this, mul_zero]
 
 public lemma eqMod_pow_of_coeff_zero {K : Type*} [CommRing K] {u : MvPolynomial (Fin 2) K}
@@ -137,7 +137,7 @@ public lemma eqMod_zero_of_mul_unit {K : Type*} [Field K] {N : ℕ}
       intro hdN s hs
       have hup := h s (by omega)
       rw [MvPolynomial.coeff_mul] at hup
-      simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hup
+      simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at hup
       have h0mem : ((0 : Fin 2 →₀ ℕ), s) ∈ Finset.antidiagonal s := by
         rw [Finset.mem_antidiagonal, zero_add]
       rw [Finset.sum_eq_single (0, s)] at hup
@@ -152,12 +152,12 @@ public lemma eqMod_zero_of_mul_unit {K : Type*} [Field K] {N : ℕ}
           by_contra h0
           apply hx1_ne
           ext i; fin_cases i <;> simp <;> omega
-        have h0 : x.1 0 + x.2 0 = s 0 := by rw [← hsum, Finsupp.add_apply]
-        have h1 : x.1 1 + x.2 1 = s 1 := by rw [← hsum, Finsupp.add_apply]
+        have h0 : x.1 0 + x.2 0 = s 0 := by rw [← hsum, add_apply]
+        have h1 : x.1 1 + x.2 1 = s 1 := by rw [← hsum, add_apply]
         rw [ih (x.2 0 + x.2 1) (by omega) (by omega) x.2 rfl, mul_zero]
       · intro hnot; exact (hnot h0mem).elim
   intro s hs
-  simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
   exact hstrong (s 0 + s 1) hs s rfl
 
 /-- Truncation of a bivariate polynomial to total degree `≤ N`. -/
@@ -176,7 +176,7 @@ public lemma coeff_trunc {K : Type*} [CommRing K] (N : ℕ)
   · rw [Finset.sum_eq_single s]
     · simp only [MvPolynomial.coeff_monomial, ↓reduceIte,
         (Finset.mem_filter.mp hmem).2]
-    · intro b _ hbs; simp [MvPolynomial.coeff_monomial, hbs]
+    · intro b _ hbs; simp [MvPolynomial.coeff_monomial, hbs.symm]
     · intro h; exact (h hmem).elim
   · rw [Finset.sum_eq_zero]
     · by_cases hle : s 0 + s 1 ≤ N
@@ -185,7 +185,7 @@ public lemma coeff_trunc {K : Type*} [CommRing K] (N : ℕ)
       · simp [hle]
     · intro b hb
       have hbs : b ≠ s := fun h ↦ hmem (h ▸ hb)
-      simp [MvPolynomial.coeff_monomial, hbs]
+      simp [MvPolynomial.coeff_monomial, hbs.symm]
 
 public lemma eqMod_trunc {K : Type*} [CommRing K] (N : ℕ) (p : MvPolynomial (Fin 2) K) :
     EqMod N (trunc N p) p := fun s hs ↦ by
@@ -196,7 +196,7 @@ public lemma coeff_zero_eq_eval_zero {K : Type*} [CommRing K] (p : MvPolynomial 
   induction p using MvPolynomial.induction_on with
   | C c => simp
   | add p q hp hq =>
-    simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, map_add, hp, hq]
+    simp only [AddMonoidAlgebra.coeff_add, add_apply, map_add, hp, hq]
   | mul_X p i hp =>
     rw [map_mul, MvPolynomial.eval_X]
     have hi : (![0, 0] : Fin 2 → K) i = 0 := by fin_cases i <;> rfl
@@ -354,7 +354,7 @@ public lemma evalZ_add_shift {K : Type*} [CommRing K] {k : ℕ} (hk : 1 ≤ k)
       have hp_sub : EqMod 0 (evalZ f p - MvPolynomial.C (MvPolynomial.eval ![0, 0, 0, 1] p)) 0 := by
         rw [eqMod_zero_coeff_zero_iff]
         simp only [sub_eq_add_neg, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_neg,
-          Finsupp.add_apply, Finsupp.neg_apply, coeff_zero_evalZ hf0, MvPolynomial.coeff_zero_C,
+          add_apply, neg_apply, coeff_zero_evalZ hf0, MvPolynomial.coeff_zero_C,
           add_neg_cancel]
       have hph : EqMod k
           ((evalZ f p - MvPolynomial.C (MvPolynomial.eval ![0, 0, 0, 1] p)) * h) 0 := by
@@ -479,7 +479,7 @@ public lemma evalZ_zero_eqMod_one {K : Type*} [CommRing K] {g : MvPolynomial (Fi
   have h00 : (evalZ 0 g).coeff 0 = 0 := by
     rw [coeff_zero_evalZ (by simp), hg0]
   intro s hs
-  simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+  simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
   have hcases :
       (s 0 = 0 ∧ s 1 = 0) ∨ (s 0 = 1 ∧ s 1 = 0) ∨ (s 0 = 0 ∧ s 1 = 1) := by omega
   rcases hcases with ⟨a, b⟩ | ⟨a, b⟩ | ⟨a, b⟩
@@ -510,11 +510,11 @@ public theorem exists_henselGraph {K : Type*} [CommRing K] {g : MvPolynomial (Fi
       let h : MvPolynomial (Fin 2) K := -trunc (n + 1) (evalZ f g)
       have hh_n : EqMod n h 0 := by
         intro s hs
-        simp only [h, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply, coeff_trunc,
+        simp only [h, AddMonoidAlgebra.coeff_neg, neg_apply, coeff_trunc,
           show s 0 + s 1 ≤ n + 1 by omega, ↓reduceIte, AddMonoidAlgebra.coeff_zero,
-          Finsupp.zero_apply]
+          zero_apply]
         have := hfn s hs
-        simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at this
+        simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at this
         rw [this, neg_zero]
       have hshift := evalZ_add_shift (k := n + 1) (by omega) hf0
         (by simpa using hh_n) g
@@ -524,8 +524,8 @@ public theorem exists_henselGraph {K : Type*} [CommRing K] {g : MvPolynomial (Fi
       · refine eqMod_trans hshift ?_
         intro s hs
         simp only [h, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_neg,
-          Finsupp.add_apply, Finsupp.neg_apply, coeff_trunc, hs, ↓reduceIte,
-          add_neg_cancel, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+          add_apply, neg_apply, coeff_trunc, hs, ↓reduceIte,
+          add_neg_cancel, AddMonoidAlgebra.coeff_zero, zero_apply]
 
 /-- **Hensel uniqueness**: any two formal graphs solving `g(x, y, f, 1) ≡ 0 (mod N)` with
 `f(0, 0) = 0` agree modulo degree `> N`. -/
@@ -539,7 +539,7 @@ public theorem eqMod_of_evalZ_eqMod_zero {K : Type*} [CommRing K] {g : MvPolynom
   | zero =>
     rw [← eqMod_sub_zero_iff, eqMod_zero_coeff_zero_iff]
     simp only [sub_eq_add_neg, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_neg,
-      Finsupp.add_apply, Finsupp.neg_apply, hf₁0, hf₂0, neg_zero, add_zero]
+      add_apply, neg_apply, hf₁0, hf₂0, neg_zero, add_zero]
   | succ n ih =>
     have hprev : EqMod n f₁ f₂ :=
       ih (eqMod_mono (Nat.le_succ n) hg₁) (eqMod_mono (Nat.le_succ n) hg₂)
@@ -935,13 +935,13 @@ public theorem shear_graph_eqMod {K : Type*} [Field K] {e m : ℕ}
   have hψ_zero : EqMod m (ψ (evalZ f g)) 0 := by
     classical
     intro s hs
-    simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
     rw [(evalZ f g).as_sum, map_sum, MvPolynomial.coeff_sum]
     refine Finset.sum_eq_zero fun t ht ↦ ?_
     have ht_gt : m < t 0 + t 1 := by
       by_contra hle
       have h0 := hfg t (by omega)
-      simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h0
+      simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at h0
       exact MvPolynomial.mem_support_iff.mp ht h0
     have hmon : ψ (MvPolynomial.monomial t ((evalZ f g).coeff t)) =
         MvPolynomial.C ((evalZ f g).coeff t) *
@@ -958,7 +958,7 @@ public theorem shear_graph_eqMod {K : Type*} [Field K] {e m : ℕ}
           (MvPolynomial.X 0 ^ t 0 * MvPolynomial.X 1 ^ t 1) * (wInv ^ t 0 * wInv ^ t 1) by ring]
       intro r hr
       rw [MvPolynomial.coeff_mul]
-      simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
       refine Finset.sum_eq_zero fun x hx ↦ ?_
       have hxsum : x.1 + x.2 = r := Finset.mem_antidiagonal.mp hx
       have hX_mon : (MvPolynomial.X (0 : Fin 2) ^ t 0 * MvPolynomial.X 1 ^ t 1 :
@@ -968,14 +968,14 @@ public theorem shear_graph_eqMod {K : Type*} [Field K] {e m : ℕ}
       rw [hX_mon, MvPolynomial.coeff_monomial]
       split_ifs with h
       · exfalso
-        have h0 : x.1 0 + x.2 0 = r 0 := by rw [← hxsum, Finsupp.add_apply]
-        have h1 : x.1 1 + x.2 1 = r 1 := by rw [← hxsum, Finsupp.add_apply]
-        have hx10 : x.1 0 = t 0 := by rw [← h]; simp [m2_def]
-        have hx11 : x.1 1 = t 1 := by rw [← h]; simp [m2_def]
+        have h0 : x.1 0 + x.2 0 = r 0 := by rw [← hxsum, add_apply]
+        have h1 : x.1 1 + x.2 1 = r 1 := by rw [← hxsum, add_apply]
+        have hx10 : x.1 0 = t 0 := by rw [h]; simp [m2_def]
+        have hx11 : x.1 1 = t 1 := by rw [h]; simp [m2_def]
         omega
       · rw [zero_mul]
     have := hmul_zero s hs
-    simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at this
+    simp only [AddMonoidAlgebra.coeff_zero, zero_apply] at this
     rw [this, mul_zero]
   have hprod0 : EqMod m
       (wInv ^ e * evalZ f' (MvPolynomial.linearSubst (shearMat α β γ) g)) 0 := by

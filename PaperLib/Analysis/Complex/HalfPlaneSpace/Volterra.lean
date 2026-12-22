@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Contour.Primitive
 
 /-!
@@ -42,6 +42,11 @@ boundedness and compactness criteria, and explicit examples `exp (I * z)` and `(
   `Complex.isCompactHardyToBloch_uhpVolterraI_tfae`,
   `Complex.not_isCompactHardyToBloch_uhpVolterraJ_exp_I_mul`,
   `Complex.isCompactHardyToBloch_uhpVolterraJ_inv_add_I`.
+
+## References
+
+* Ning Xu, *Integral-type operators from Hardy space to Bloch space on the upper half-plane*,
+  arXiv:1212.1526 (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -933,7 +938,7 @@ theorem uhpVolterraJWeightNorm_le_of_enorm_bound {C : ℝ}
   rw [← ENNReal.ofReal_mul (by positivity), Real.sqrt_mul (by norm_num) Real.pi]
   congr 1; field_simp [(Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 2)).ne']
   ring_nf; rw [Real.sq_sqrt (by norm_num)]; ring
-/-- **Boundedness characterization for `uhpVolterraJ`** (`\label{thm:hps-boundedness}`(i)). -/
+/-- **Boundedness characterization for `uhpVolterraJ`** ( (i)). -/
 theorem isBoundedHardyToBloch_uhpVolterraJ_iff :
     IsBoundedHardyToBloch (fun f : HalfPlaneHardyTwoSpace ↦ uhpVolterraJ z₀ g f) ↔
       uhpVolterraJWeightNorm g < ⊤ := by
@@ -979,7 +984,7 @@ theorem uhpVolterraJ_opNorm_bounds (hg_wt : uhpVolterraJWeightNorm g < ⊤)
       ‖L‖ ≤ (2 / Real.sqrt Real.pi) * (1 + ‖Complex.I - z₀‖ / min 1 z₀.im) *
         (uhpVolterraJWeightNorm g).toReal :=
   ⟨le_norm_uhpVolterraJ_clm hz₀ hg L hL, norm_uhpVolterraJ_clm_le hz₀ hg hg_wt L hL⟩
-/-- Four-way equivalence for boundedness of `uhpVolterraI` (`\label{thm:hps-boundedness}`(ii)). -/
+/-- Four-way equivalence for boundedness of `uhpVolterraI` ( (ii)). -/
 theorem isBoundedHardyToBloch_uhpVolterraI_tfae :
     List.TFAE
       [IsBoundedHardyToBloch (fun f : HalfPlaneHardyTwoSpace ↦ uhpVolterraI z₀ g f),
@@ -1231,7 +1236,7 @@ private lemma isCompactHardyToBloch_uhpVolterraJ_of_vanishing
     hsem_bound).trans_lt ?_
   rw [← ENNReal.ofReal_add hδ.le hδ.le]
   exact (ENNReal.ofReal_lt_ofReal_iff hε).mpr (by rw [hδ_def]; linarith)
-/-- **Compactness characterization for `uhpVolterraJ`** (`\label{thm:hps-compactness}`(ii), `𝓝 0`
+/-- **Compactness characterization for `uhpVolterraJ`** ( (ii), `𝓝 0`
 form). -/
 theorem isCompactHardyToBloch_uhpVolterraJ_iff :
     IsCompactHardyToBloch (fun f : HalfPlaneHardyTwoSpace ↦ uhpVolterraJ z₀ g f) ↔
@@ -1246,7 +1251,7 @@ theorem isCompactHardyToBloch_uhpVolterraJ_iff_nhdsWithin :
       Tendsto (uhpVolterraJSmallImSup g) (𝓝[>] 0) (𝓝 0) ∧
         Tendsto (uhpVolterraJLargeNormSup g) atTop (𝓝 0) := by
   rw [isCompactHardyToBloch_uhpVolterraJ_iff hz₀ hg, tendsto_uhpVolterraJSmallImSup_nhds_zero_iff]
-/-- Four-way compactness equivalence for `uhpVolterraI` (`\label{thm:hps-compactness}`(iv)). -/
+/-- Four-way compactness equivalence for `uhpVolterraI` ( (iv)). -/
 theorem isCompactHardyToBloch_uhpVolterraI_tfae :
     List.TFAE
       [IsCompactHardyToBloch (fun f : HalfPlaneHardyTwoSpace ↦ uhpVolterraI z₀ g f),
@@ -1349,7 +1354,7 @@ theorem le_halfPlaneBlochENorm_uhpVolterraJ_exp_I_mul_shiftFun {z₀ : ℂ}
     rw [halfPlaneShiftFun_apply_self n, show w.im = 1 by simp [w], one_mul, norm_mul,
       norm_deriv_exp_I_mul, show w.im = 1 by simp [w], Real.exp_neg, norm_inv, norm_mul,
       Complex.norm_ofNat, Complex.norm_I, mul_one]; ring] at hle
-/-- Non-compactness of `uhpVolterraJ z₀ (fun z ↦ exp (I * z))` (`\label{thm:hps-compactness}`(iii)).
+/-- Non-compactness of `uhpVolterraJ z₀ (fun z ↦ exp (I * z))` ( (iii)).
 -/
 theorem not_isCompactHardyToBloch_uhpVolterraJ_exp_I_mul {z₀ : ℂ}
     (hz₀ : z₀ ∈ UpperHalfPlane.upperHalfPlaneSet) :
@@ -1409,7 +1414,7 @@ theorem tendsto_uhpVolterraJLargeNormSup_inv_add_I :
         rw [Real.rpow_neg hz_pos.le, Real.rpow_neg (by linarith)]
         exact inv_anti₀ (by positivity) (Real.rpow_le_rpow (by linarith) hz2.le (by positivity)))
         (by norm_num)
-/-- Compactness of `uhpVolterraJ z₀ (fun z ↦ (z + I)⁻¹)` (`\label{rem:hps-compact-example}`). -/
+/-- Compactness of `uhpVolterraJ z₀ (fun z ↦ (z + I)⁻¹)`. -/
 theorem isCompactHardyToBloch_uhpVolterraJ_inv_add_I {z₀ : ℂ}
     (hz₀ : z₀ ∈ UpperHalfPlane.upperHalfPlaneSet) :
     IsCompactHardyToBloch

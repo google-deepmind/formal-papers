@@ -56,6 +56,11 @@ valuative criterion via `ValuativeRel`, and constructs the bivariate monomial wi
   `Ideal.monomialSquareIdeal_lt_integralClosureIdeal`,
   `Ideal.integralClosureIdeal_monomialSquareIdeal_lt_radical`: bivariate monomial reduction and
   strict separation witnesses in `MvPolynomial (Fin 2) ℚ`.
+
+## References
+
+* Shiya Duan, Guangjun Zhu, Yijun Cui, Jiaxin Li, *Integral closure and normality of edge ideals
+  of some edge-weighted graphs*, arXiv:2308.06016 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,7 +160,8 @@ theorem isIntegralOverIdeal_iff_isIntegral_reesAlgebra (I : Ideal R) (x : R) :
         rw [hm, Finset.range_zero, Finset.sum_empty, pow_zero, zero_add] at h0
         exact one_ne_zero h0
       obtain ⟨n, hm⟩ := Nat.exists_eq_succ_of_ne_zero hm0
-      refine ⟨n, fun k ↦ (P.coeff (n - k) : R[X]).coeff (k + 1), fun k _ ↦ (P.coeff (n - k)).2 _,
+      refine ⟨n, fun k ↦ (P.coeff (n - k) : R[X]).coeff (k +
+          1), fun k _ ↦ (P.coeff (n - k)).property _,
         ?_⟩
       have hrefl := Finset.sum_range_reflect
         (fun i ↦ ((P.coeff i : R[X]).coeff (n + 1 - i)) * x ^ i) (n + 1)
@@ -454,18 +460,18 @@ theorem isReduction_iff_le_and_le_integralClosureIdeal {J I : Ideal R} (hI : I.F
           rcases eq_or_ne ab.1 0 with ha0 | ha_pos
           · have hb : ab.2 = N + 1 := by omega
             rw [hb]
-            exact (J * I ^ N).mul_mem_left (q.1.coeff ab.1) hp_ih
+            exact (J * I ^ N).mul_mem_left (q.val.coeff ab.1) hp_ih
           · obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero ha_pos
-            have hq_mem : q.1.coeff ab.1 ∈ J * I ^ k := by
-              have hqk : q.1.coeff (k + 1) ∈ J * J ^ k := by
+            have hq_mem : q.val.coeff ab.1 ∈ J * I ^ k := by
+              have hqk : q.val.coeff (k + 1) ∈ J * J ^ k := by
                 rw [← pow_succ']
-                exact q.2 (k + 1)
+                exact q.property (k + 1)
               rw [hk]
               exact Ideal.mul_mono_right (Ideal.pow_right_mono hJI k) hqk
             have hp_mem : p.coeff ab.2 ∈ I ^ ab.2 := by
               rw [hT, Subalgebra.mem_toSubmodule, mem_reesSubalgebraOver_iff] at hpA
               exact hpA ab.2
-            have hmul : q.1.coeff ab.1 * p.coeff ab.2 ∈ J * I ^ k * I ^ ab.2 :=
+            have hmul : q.val.coeff ab.1 * p.coeff ab.2 ∈ J * I ^ k * I ^ ab.2 :=
               Ideal.mul_mem_mul hq_mem hp_mem
             have hsum_idx : k + ab.2 = N := by omega
             rwa [mul_assoc, ← pow_add, hsum_idx] at hmul
@@ -509,13 +515,13 @@ private lemma exists_mem_and_valuation_le_pow {Γ₀ : Type*} [LinearOrderedComm
         calc
           w (r * s) = w r * w s := w.map_mul r s
           _ ≤ w r * w b ^ (m + 1) := mul_le_mul' le_rfl hws
-          _ ≤ w r * w r ^ (m + 1) := mul_le_mul' le_rfl (pow_le_pow_left' hbr (m + 1))
+          _ ≤ w r * w r ^ (m + 1) := mul_le_mul' le_rfl (pow_le_pow_left hbr (m + 1))
           _ = w r ^ (m + 2) := (pow_succ' (w r) (m + 1)).symm
     · obtain ⟨b₁, hb₁, hw₁⟩ := ih₁
       obtain ⟨b₂, hb₂, hw₂⟩ := ih₂
       rcases le_total (w b₁) (w b₂) with hb₁₂ | hb₂₁
-      · exact ⟨b₂, hb₂, w.map_add_le (hw₁.trans (pow_le_pow_left' hb₁₂ (m + 2))) hw₂⟩
-      · exact ⟨b₁, hb₁, w.map_add_le hw₁ (hw₂.trans (pow_le_pow_left' hb₂₁ (m + 2)))⟩
+      · exact ⟨b₂, hb₂, w.map_add_le (hw₁.trans (pow_le_pow_left hb₁₂ (m + 2))) hw₂⟩
+      · exact ⟨b₁, hb₁, w.map_add_le hw₁ (hw₂.trans (pow_le_pow_left hb₂₁ (m + 2)))⟩
 
 /-- Rees–Wedhorn valuative criterion: an element `x : R` belongs to `I.integralClosureIdeal` if and
 only if for every valuative relation `v : ValuativeRel R` there exists `a ∈ I` with `v.vle x a`. -/
@@ -526,7 +532,7 @@ theorem mem_integralClosureIdeal_iff_forall_valuativeRel (I : Ideal R) (x : R) :
     let w := ValuativeRel.valuation R
     obtain ⟨n, c, hc, heq⟩ := (mem_integralClosureIdeal_iff_isIntegralOverIdeal I x).mp hx
     choose b hb hwb using fun k : Fin (n + 1) ↦
-      exists_mem_and_valuation_le_pow w I (hc k.val (Nat.lt_succ_iff.mp k.2))
+      exists_mem_and_valuation_le_pow w I (hc k.val (Nat.lt_succ_iff.mp k.isLt))
     obtain ⟨k₀, -, hk₀⟩ :=
       Finset.exists_max_image Finset.univ (fun k : Fin (n + 1) ↦ w (b k)) ⟨0, Finset.mem_univ 0⟩
     refine ⟨b k₀, hb k₀, w.vle_iff_le.mpr ?_⟩
@@ -536,14 +542,14 @@ theorem mem_integralClosureIdeal_iff_forall_valuativeRel (I : Ideal R) (x : R) :
         w (∑ k ∈ Finset.range (n + 1), c k * x ^ (n - k)) < w x ^ (n + 1) := by
       refine w.map_sum_lt' (pow_pos hwx_pos (n + 1)) fun k hk ↦ ?_
       let k' : Fin (n + 1) := ⟨k, Finset.mem_range.mp hk⟩
-      have hkle : k ≤ n := Nat.lt_succ_iff.mp k'.2
+      have hkle : k ≤ n := Nat.lt_succ_iff.mp k'.isLt
       have hbk_le : w (b k') ≤ w (b k₀) := hk₀ k' (Finset.mem_univ k')
       have hpow_lt : w (b k₀) ^ (k + 1) < w x ^ (k + 1) :=
         pow_lt_pow_left₀ hlt zero_le (Nat.succ_ne_zero k)
       calc
         w (c k * x ^ (n - k)) = w (c k) * w x ^ (n - k) := by rw [w.map_mul, w.map_pow]
         _ ≤ w (b k₀) ^ (k + 1) * w x ^ (n - k) :=
-          mul_le_mul' ((hwb k').trans (pow_le_pow_left' hbk_le (k + 1))) le_rfl
+          mul_le_mul' ((hwb k').trans (pow_le_pow_left hbk_le (k + 1))) le_rfl
         _ < w x ^ (k + 1) * w x ^ (n - k) :=
           mul_lt_mul_of_pos_right hpow_lt (pow_pos hwx_pos (n - k))
         _ = w x ^ (n + 1) := by
@@ -719,22 +725,23 @@ private lemma monomialQuadIdeal_eq_comap_inf :
     rw [r.as_sum]
     refine Submodule.sum_mem _ fun d hd ↦ ?_
     have hd_ne : r.coeff d ≠ 0 := MvPolynomial.mem_support_iff.mp hd
+    have h0_ne_10 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 := Ne.symm (by simp)
+    have h0_ne_01 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 1 := Ne.symm (by simp)
     have hd0 : d ≠ 0 := by
       rintro rfl
       refine hd_ne ?_
-      simp [r, l, MvPolynomial.coeff_C, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X]
-    have h0_ne_10 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 := Ne.symm (by simp)
-    have h0_ne_01 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 1 := Ne.symm (by simp)
+      simp [r, l, MvPolynomial.coeff_C, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X,
+        h0_ne_10, h0_ne_01]
     have hd10 : d ≠ Finsupp.single 0 1 := by
       rintro rfl
       refine hd_ne ?_
       simp [r, l, MvPolynomial.coeff_C, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X,
-        h0_ne_10, h10_ne_01.symm]
+        h10_ne_01]
     have hd01 : d ≠ Finsupp.single 1 1 := by
       rintro rfl
       refine hd_ne ?_
       simp [r, l, MvPolynomial.coeff_C, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X,
-        h0_ne_01, h10_ne_01]
+        h10_ne_01.symm]
     let c : ℚ := r.coeff d
     change MvPolynomial.monomial d c ∈ monomialQuadIdeal
     by_cases h0 : 2 ≤ d 0

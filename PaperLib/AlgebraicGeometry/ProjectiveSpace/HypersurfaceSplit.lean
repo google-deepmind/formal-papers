@@ -178,7 +178,7 @@ theorem isSmoothHypersurfaceForm_of_isHomogeneous_one {f : MvPolynomial κ K}
     (hf : f.IsHomogeneous 1) (hne : f ≠ 0) : IsSmoothHypersurfaceForm 1 f := by
   classical
   refine ⟨hf, fun v _ _ ↦ ?_⟩
-  obtain ⟨s, hs⟩ := Finset.nonempty_iff_ne_empty.mpr (mt support_eq_empty.mp hne)
+  obtain ⟨s, hs⟩ := Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp hne)
   have hsum : ∑ j ∈ s.support, s j = 1 := by
     simpa [Finsupp.weight_apply, Finsupp.sum] using hf (mem_support_iff.mp hs)
   obtain ⟨i, hi_mem, hi_pos⟩ : ∃ i ∈ s.support, 0 < s i := by
@@ -201,7 +201,7 @@ theorem isSmoothHypersurfaceForm_of_isHomogeneous_one {f : MvPolynomial κ K}
     rwa [← totalDegree_zero_iff_isHomogeneous, totalDegree_eq_zero_iff_eq_C] at hc
   refine ⟨i, ?_⟩
   rw [hp_eq, eval_C, coeff_pderiv, zero_add]
-  simp only [Finsupp.coe_zero, Pi.zero_apply, Nat.cast_zero, zero_add, mul_one, ← hs_eq]
+  simp only [FunLike.coe_zero, Pi.zero_apply, Nat.cast_zero, zero_add, mul_one, ← hs_eq]
   exact mem_support_iff.mp hs
 end EulerAndSmoothness
 
@@ -695,10 +695,6 @@ private theorem finAppend_smul {m₁ m₂ : ℕ} (c : K) (u₁ : Fin m₁ → K)
     c • Fin.append u₁ u₂ = Fin.append (c • u₁) (c • u₂) := _root_.funext fun k ↦
   Fin.addCases (fun i ↦ by simp [Fin.append_left]) (fun j ↦ by simp [Fin.append_right]) k
 
-private theorem finAppend_zero_zero {m₁ m₂ : ℕ} :
-    Fin.append (0 : Fin m₁ → K) (0 : Fin m₂ → K) = 0 := _root_.funext fun k ↦
-  Fin.addCases (fun i ↦ by simp [Fin.append_left]) (fun j ↦ by simp [Fin.append_right]) k
-
 private theorem mk_eq_of_smul_rep {n : ℕ} {v : Fin n → K} (hv : v ≠ 0) {q : ℙ K (Fin n → K)}
     {c : K} (hc : c ≠ 0) (heq : v = c • q.rep) : Projectivization.mk K v hv = q := by
   conv_rhs => rw [← q.mk_rep]
@@ -808,19 +804,21 @@ noncomputable def shiodaFinCenterEquiv (hd : 1 ≤ d) (h₁ : g₁.IsHomogeneous
     (h₂ : g₂.IsHomogeneous d) :
     ↥(shiodaFinCenter d g₁ g₂) ≃ ↥g₁.hypersurfaceLocus × ↥g₂.hypersurfaceLocus where
   toFun c :=
-    (⟨_, mk_init_mem_of_cone hd h₁ c.2.1 c.2.2.2.1⟩,
-     ⟨_, mk_init_mem_of_cone hd h₂ c.2.2.1 c.2.2.2.2⟩)
+    (⟨_, mk_init_mem_of_cone hd h₁ c.property.1 c.property.2.2.1⟩,
+     ⟨_, mk_init_mem_of_cone hd h₂ c.property.2.1 c.property.2.2.2⟩)
   invFun q :=
-    ⟨(Projectivization.mk K (Fin.snoc q.1.1.rep 0) (finSnoc_ne_zero_of_left q.1.1.rep_ne_zero 0),
-      Projectivization.mk K (Fin.snoc q.2.1.rep 0) (finSnoc_ne_zero_of_left q.2.1.rep_ne_zero 0)),
+    ⟨(Projectivization.mk K (Fin.snoc q.1.val.rep 0)
+      (finSnoc_ne_zero_of_left q.1.val.rep_ne_zero 0),
+      Projectivization.mk K (Fin.snoc q.2.val.rep 0)
+        (finSnoc_ne_zero_of_left q.2.val.rep_ne_zero 0)),
       (mk_mem_shiodaFinCenter_iff hd h₁ h₂ _ _).mpr
-        ⟨by simpa using (mem_hypersurfaceLocus_iff_eval_rep h₁ q.1.1).mp q.1.2,
-         by simpa using (mem_hypersurfaceLocus_iff_eval_rep h₂ q.2.1).mp q.2.2,
+        ⟨by simpa using (mem_hypersurfaceLocus_iff_eval_rep h₁ q.1.val).mp q.1.property,
+         by simpa using (mem_hypersurfaceLocus_iff_eval_rep h₂ q.2.val).mp q.2.property,
          by simp, by simp⟩⟩
   left_inv c := Subtype.ext <| Prod.ext
-    (mk_snoc_init_eq c.1.1 c.2.2.2.1 _) (mk_snoc_init_eq c.1.2 c.2.2.2.2 _)
+    (mk_snoc_init_eq c.val.1 c.property.2.2.1 _) (mk_snoc_init_eq c.val.2 c.property.2.2.2 _)
   right_inv q := Prod.ext
-    (Subtype.ext (mk_init_snoc_eq q.1.1 _)) (Subtype.ext (mk_init_snoc_eq q.2.1 _))
+    (Subtype.ext (mk_init_snoc_eq q.1.val _)) (Subtype.ext (mk_init_snoc_eq q.2.val _))
 
 /-- The regular domain `(X₁ × X₂) \ shiodaFinCenter` of the Katsura–Shioda rational map. -/
 noncomputable def shiodaFinDomain (d : ℕ) (g₁ : MvPolynomial (Fin m₁) K)
@@ -859,15 +857,15 @@ private theorem shiodaFinRationalVec_ne_zero (hd : 1 ≤ d) (h₁ : g₁.IsHomog
 noncomputable def shiodaFinRationalMap (hd : 1 ≤ d) (h₁ : g₁.IsHomogeneous d)
     (h₂ : g₂.IsHomogeneous d) (hζ : ζ ^ d = -1) (p : ↥(shiodaFinDomain d g₁ g₂)) :
     ↥(splitHypersurfaceFinPoly g₁ g₂).hypersurfaceLocus :=
-  ⟨Projectivization.mk K (Fin.append (p.1.2.rep (Fin.last m₂) • Fin.init p.1.1.rep)
-      ((ζ * p.1.1.rep (Fin.last m₁)) • Fin.init p.1.2.rep))
-    (shiodaFinRationalVec_ne_zero hd h₁ h₂ hζ p.2),
+  ⟨Projectivization.mk K (Fin.append (p.val.2.rep (Fin.last m₂) • Fin.init p.val.1.rep)
+      ((ζ * p.val.1.rep (Fin.last m₁)) • Fin.init p.val.2.rep))
+    (shiodaFinRationalVec_ne_zero hd h₁ h₂ hζ p.property),
    (mk_mem_hypersurfaceLocus_iff (isHomogeneous_splitHypersurfaceFinPoly h₁ h₂) _ _).mpr <|
      eval_shioda_append_eq_zero h₁ h₂ hζ
-       ((mem_hypersurfaceLocus_iff_eval_rep (isHomogeneous_fermatConeFinPoly h₁) p.1.1).mp
-         (mem_shiodaFinDomain_iff.mp p.2).1)
-       ((mem_hypersurfaceLocus_iff_eval_rep (isHomogeneous_fermatConeFinPoly h₂) p.1.2).mp
-         (mem_shiodaFinDomain_iff.mp p.2).2.1) (mul_comm _ _)⟩
+       ((mem_hypersurfaceLocus_iff_eval_rep (isHomogeneous_fermatConeFinPoly h₁) p.val.1).mp
+         (mem_shiodaFinDomain_iff.mp p.property).1)
+       ((mem_hypersurfaceLocus_iff_eval_rep (isHomogeneous_fermatConeFinPoly h₂) p.val.2).mp
+         (mem_shiodaFinDomain_iff.mp p.property).2.1) (mul_comm _ _)⟩
 
 /-- Homogeneous-coordinate formula for `MvPolynomial.shiodaFinRationalMap`. -/
 theorem shiodaFinRationalMap_mk (hd : 1 ≤ d) (h₁ : g₁.IsHomogeneous d)
@@ -876,7 +874,7 @@ theorem shiodaFinRationalMap_mk (hd : 1 ≤ d) (h₁ : g₁.IsHomogeneous d)
     (hp : (Projectivization.mk K v₁ hv₁, Projectivization.mk K v₂ hv₂) ∈ shiodaFinDomain d g₁ g₂)
     (hvec : Fin.append (v₂ (Fin.last m₂) • Fin.init v₁)
       ((ζ * v₁ (Fin.last m₁)) • Fin.init v₂) ≠ 0) :
-    (shiodaFinRationalMap hd h₁ h₂ hζ ⟨_, hp⟩).1 = Projectivization.mk K (Fin.append
+    (shiodaFinRationalMap hd h₁ h₂ hζ ⟨_, hp⟩).val = Projectivization.mk K (Fin.append
       (v₂ (Fin.last m₂) • Fin.init v₁) ((ζ * v₁ (Fin.last m₁)) • Fin.init v₂)) hvec := by
   obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep K v₁ hv₁
   obtain ⟨b, hb⟩ := Projectivization.exists_smul_eq_mk_rep K v₂ hv₂
@@ -887,27 +885,27 @@ theorem shiodaFinRationalMap_mk (hd : 1 ≤ d) (h₁ : g₁.IsHomogeneous d)
 /-- The open slice `{[u₁ : u₂] ∈ Z | g₁(u₁) ≠ 0}` of the split hypersurface `Z`. -/
 noncomputable def shiodaFinOpenSlice (g₁ : MvPolynomial (Fin m₁) K)
     (g₂ : MvPolynomial (Fin m₂) K) : Set ↥(splitHypersurfaceFinPoly g₁ g₂).hypersurfaceLocus :=
-  {q | eval (fun i ↦ q.1.rep (Fin.castAdd m₂ i)) g₁ ≠ 0}
+  {q | eval (fun i ↦ q.val.rep (Fin.castAdd m₂ i)) g₁ ≠ 0}
 
 /-- Definitional unfolding of `MvPolynomial.shiodaFinOpenSlice`. -/
 theorem shiodaFinOpenSlice_def (g₁ : MvPolynomial (Fin m₁) K) (g₂ : MvPolynomial (Fin m₂) K) :
-    shiodaFinOpenSlice g₁ g₂ = {q | eval (fun i ↦ q.1.rep (Fin.castAdd m₂ i)) g₁ ≠ 0} := by rfl
+    shiodaFinOpenSlice g₁ g₂ = {q | eval (fun i ↦ q.val.rep (Fin.castAdd m₂ i)) g₁ ≠ 0} := by rfl
 
 /-- Membership characterization of `MvPolynomial.shiodaFinOpenSlice`. -/
 @[simp, grind =]
 theorem mem_shiodaFinOpenSlice_iff {q : ↥(splitHypersurfaceFinPoly g₁ g₂).hypersurfaceLocus} :
-    q ∈ shiodaFinOpenSlice g₁ g₂ ↔ eval (fun i ↦ q.1.rep (Fin.castAdd m₂ i)) g₁ ≠ 0 := by rfl
+    q ∈ shiodaFinOpenSlice g₁ g₂ ↔ eval (fun i ↦ q.val.rep (Fin.castAdd m₂ i)) g₁ ≠ 0 := by rfl
 
 private theorem exists_shioda_yz [IsAlgClosed K] (hd : 1 ≤ d) (h₁ : g₁.IsHomogeneous d)
     (h₂ : g₂.IsHomogeneous d) (hζ : ζ ^ d = -1)
     (q : ↥(splitHypersurfaceFinPoly g₁ g₂).hypersurfaceLocus) :
-    ∃ y : K, y ^ d = -eval (fun i ↦ q.1.rep (Fin.castAdd m₂ i)) g₁ ∧
-      (ζ * y) ^ d = -eval (fun j ↦ q.1.rep (Fin.natAdd m₁ j)) g₂ := by
+    ∃ y : K, y ^ d = -eval (fun i ↦ q.val.rep (Fin.castAdd m₂ i)) g₁ ∧
+      (ζ * y) ^ d = -eval (fun j ↦ q.val.rep (Fin.natAdd m₁ j)) g₂ := by
   have hsum := (mem_hypersurfaceLocus_iff_eval_rep
-    (isHomogeneous_splitHypersurfaceFinPoly h₁ h₂) q.1).mp q.2
+    (isHomogeneous_splitHypersurfaceFinPoly h₁ h₂) q.val).mp q.property
   rw [eval_splitHypersurfaceFinPoly] at hsum
   obtain ⟨y, hy⟩ := IsAlgClosed.exists_pow_nat_eq
-    (-eval (fun i ↦ q.1.rep (Fin.castAdd m₂ i)) g₁) hd
+    (-eval (fun i ↦ q.val.rep (Fin.castAdd m₂ i)) g₁) hd
   exact ⟨y, hy, by rw [mul_pow, hζ, hy]; linear_combination hsum⟩
 
 /-- Open-slice dominance of `shiodaFinRationalMap` over an algebraically closed field `K`. -/
@@ -919,8 +917,8 @@ theorem shiodaFinOpenSlice_subset_range [IsAlgClosed K] (hd : 1 ≤ d) (h₁ : g
   have hy_ne : y ≠ 0 := fun h0 ↦ hq <| by
     rw [h0, zero_pow (by omega)] at hy; exact neg_eq_zero.mp hy.symm
   have hz_ne : ζ * y ≠ 0 := mul_ne_zero (ne_zero_of_pow_eq_neg_one hd hζ) hy_ne
-  let u₁ : Fin m₁ → K := fun i ↦ q.1.rep (Fin.castAdd m₂ i)
-  let u₂ : Fin m₂ → K := fun j ↦ q.1.rep (Fin.natAdd m₁ j)
+  let u₁ : Fin m₁ → K := fun i ↦ q.val.rep (Fin.castAdd m₂ i)
+  let u₂ : Fin m₂ → K := fun j ↦ q.val.rep (Fin.natAdd m₁ j)
   let v₁ : Fin (m₁ + 1) → K := Fin.snoc u₁ y; let v₂ : Fin (m₂ + 1) → K := Fin.snoc u₂ (ζ * y)
   have hv₁ := finSnoc_ne_zero_of_right u₁ hy_ne; have hv₂ := finSnoc_ne_zero_of_right u₂ hz_ne
   have hp : (Projectivization.mk K v₁ hv₁, Projectivization.mk K v₂ hv₂) ∈
@@ -931,10 +929,10 @@ theorem shiodaFinOpenSlice_subset_range [IsAlgClosed K] (hd : 1 ≤ d) (h₁ : g
     refine ⟨by simp [v₁, u₁, hy], by simp [v₂, u₂, hz], Or.inl ?_⟩
     rw [ne_eq, rep_last_eq_zero_iff]; simpa [v₁] using hy_ne
   have hvec : Fin.append (v₂ (Fin.last m₂) • Fin.init v₁)
-      ((ζ * v₁ (Fin.last m₁)) • Fin.init v₂) = (ζ * y) • q.1.rep := by
-    rw [← finAppend_castAdd_natAdd q.1.rep, finAppend_smul]; simp [v₁, v₂, u₁, u₂]
+      ((ζ * v₁ (Fin.last m₁)) • Fin.init v₂) = (ζ * y) • q.val.rep := by
+    rw [← finAppend_castAdd_natAdd q.val.rep, finAppend_smul]; simp [v₁, v₂, u₁, u₂]
   refine ⟨⟨_, hp⟩, Subtype.ext ?_⟩
-  rw [shiodaFinRationalMap_mk hd h₁ h₂ hζ hv₁ hv₂ hp (hvec ▸ smul_ne_zero hz_ne q.1.rep_ne_zero)]
+  rw [shiodaFinRationalMap_mk hd h₁ h₂ hζ hv₁ hv₂ hp (hvec ▸ smul_ne_zero hz_ne q.val.rep_ne_zero)]
   exact mk_eq_of_smul_rep _ hz_ne hvec
 
 private theorem exists_eval_ne_zero_of_ne_zero [Infinite K] {σ : Type*} {g : MvPolynomial σ K}
@@ -997,25 +995,25 @@ abbrev ShiodaFinBlowup (d : ℕ) (g₁ : MvPolynomial (Fin m₁) K)
 
 /-- The blowdown projection `ShiodaFinBlowup d g₁ g₂ ζ → ℙ^{m₁} × ℙ^{m₂}`. -/
 def shiodaFinBlowdown (b : ShiodaFinBlowup d g₁ g₂ ζ) :
-    ℙ K (Fin (m₁ + 1) → K) × ℙ K (Fin (m₂ + 1) → K) := b.1.1
+    ℙ K (Fin (m₁ + 1) → K) × ℙ K (Fin (m₂ + 1) → K) := b.val.1
 
 /-- Definitional unfolding of `MvPolynomial.shiodaFinBlowdown`. -/
 @[simp, grind =]
 theorem shiodaFinBlowdown_def (b : ShiodaFinBlowup d g₁ g₂ ζ) :
-    shiodaFinBlowdown b = b.1.1 := by rfl
+    shiodaFinBlowdown b = b.val.1 := by rfl
 
 /-- Resolved morphism `ShiodaFinBlowup d g₁ g₂ ζ → Z` extending `shiodaFinRationalMap`. -/
 def shiodaFinResolvedMap (b : ShiodaFinBlowup d g₁ g₂ ζ) :
-    ↥(splitHypersurfaceFinPoly g₁ g₂).hypersurfaceLocus := ⟨b.1.2, b.2.2.2.1⟩
+    ↥(splitHypersurfaceFinPoly g₁ g₂).hypersurfaceLocus := ⟨b.val.2, b.property.2.2.1⟩
 
 /-- Definitional unfolding of `MvPolynomial.shiodaFinResolvedMap`. -/
 theorem shiodaFinResolvedMap_def (b : ShiodaFinBlowup d g₁ g₂ ζ) :
-    shiodaFinResolvedMap b = ⟨b.1.2, b.2.2.2.1⟩ := by rfl
+    shiodaFinResolvedMap b = ⟨b.val.2, b.property.2.2.1⟩ := by rfl
 
 /-- Underlying projective point of `MvPolynomial.shiodaFinResolvedMap`. -/
 @[simp, grind =]
 theorem shiodaFinResolvedMap_coe (b : ShiodaFinBlowup d g₁ g₂ ζ) :
-    (shiodaFinResolvedMap b).1 = b.1.2 := by rfl
+    (shiodaFinResolvedMap b).val = b.val.2 := by rfl
 
 /-- Homogeneous-coordinate constructor for points of `MvPolynomial.shiodaFinBlowupLocus`. -/
 theorem mk_mem_shiodaFinBlowupLocus (h₁ : g₁.IsHomogeneous d) (h₂ : g₂.IsHomogeneous d)
@@ -1054,30 +1052,31 @@ noncomputable def shiodaFinBlowdownComplEquiv (hd : 1 ≤ d) (h₁ : g₁.IsHomo
     (h₂ : g₂.IsHomogeneous d) (hζ : ζ ^ d = -1) :
     {b : ShiodaFinBlowup d g₁ g₂ ζ // shiodaFinBlowdown b ∈ shiodaFinDomain d g₁ g₂} ≃
       ↥(shiodaFinDomain d g₁ g₂) where
-  toFun b := ⟨shiodaFinBlowdown b.1, b.2⟩
+  toFun b := ⟨shiodaFinBlowdown b.val, b.property⟩
   invFun p :=
-    ⟨⟨(p.1, (shiodaFinRationalMap hd h₁ h₂ hζ p).1),
-      ⟨(mem_shiodaFinDomain_iff.mp p.2).1, (mem_shiodaFinDomain_iff.mp p.2).2.1,
-        (shiodaFinRationalMap hd h₁ h₂ hζ p).2,
-        p.1.1.rep (Fin.last m₁), p.1.2.rep (Fin.last m₂),
-        shiodaFinRationalVec_ne_zero hd h₁ h₂ hζ p.2, mul_comm _ _, rfl⟩⟩, p.2⟩
+    ⟨⟨(p.val, (shiodaFinRationalMap hd h₁ h₂ hζ p).val),
+      ⟨(mem_shiodaFinDomain_iff.mp p.property).1, (mem_shiodaFinDomain_iff.mp p.property).2.1,
+        (shiodaFinRationalMap hd h₁ h₂ hζ p).property,
+        p.val.1.rep (Fin.last m₁), p.val.2.rep (Fin.last m₂),
+        shiodaFinRationalVec_ne_zero hd h₁ h₂ hζ p.property, mul_comm _ _, rfl⟩⟩, p.property⟩
   left_inv b := by
-    apply Subtype.ext; apply Subtype.ext; dsimp only; refine Prod.ext (shiodaFinBlowdown_def b.1) ?_
-    obtain ⟨_, _, hne_last⟩ := mem_shiodaFinDomain_iff.mp b.2
-    obtain ⟨s, t, hne, hrel, hq⟩ := b.1.2.2.2.2
+    apply Subtype.ext; apply Subtype.ext; dsimp only; refine Prod.ext
+      (shiodaFinBlowdown_def b.val) ?_
+    obtain ⟨_, _, hne_last⟩ := mem_shiodaFinDomain_iff.mp b.property
+    obtain ⟨s, t, hne, hrel, hq⟩ := b.val.property.2.2.2
     rw [hq, shiodaFinRationalMap, Projectivization.mk_eq_mk_iff]
     simp only [shiodaFinBlowdown_def] at hne_last ⊢
-    set y := b.1.1.1.1.rep (Fin.last m₁); set z := b.1.1.1.2.rep (Fin.last m₂)
+    set y := b.val.val.1.1.rep (Fin.last m₁); set z := b.val.val.1.2.rep (Fin.last m₂)
     obtain ⟨c, hc, hct, hcs⟩ : ∃ c : K, c ≠ 0 ∧ c * t = z ∧ c * s = y := by
       rcases hne_last with hy | hz
       · have hs : s ≠ 0 := fun hs0 ↦ hne <| by
           have ht0 : t = 0 := (mul_eq_zero.mp (by simpa [hs0] using hrel.symm)).resolve_right hy
-          simp [hs0, ht0, finAppend_zero_zero]
+          simp [hs0, ht0]
         exact ⟨y / s, div_ne_zero hy hs, by field_simp [hs]; linear_combination -hrel,
           div_mul_cancel₀ y hs⟩
       · have ht : t ≠ 0 := fun ht0 ↦ hne <| by
           have hs0 : s = 0 := (mul_eq_zero.mp (by simpa [ht0] using hrel)).resolve_right hz
-          simp [hs0, ht0, finAppend_zero_zero]
+          simp [hs0, ht0]
         exact ⟨z / t, div_ne_zero hz ht, div_mul_cancel₀ z ht,
           by field_simp [ht]; linear_combination hrel⟩
     refine ⟨Units.mk0 c hc, ?_⟩
@@ -1091,49 +1090,49 @@ noncomputable def shiodaFinBlowdownComplEquiv (hd : 1 ≤ d) (h₁ : g₁.IsHomo
 @[simp]
 theorem shiodaFinResolvedMap_blowdownComplEquiv_symm (hd : 1 ≤ d) (h₁ : g₁.IsHomogeneous d)
     (h₂ : g₂.IsHomogeneous d) (hζ : ζ ^ d = -1) (p : ↥(shiodaFinDomain d g₁ g₂)) :
-    shiodaFinResolvedMap ((shiodaFinBlowdownComplEquiv hd h₁ h₂ hζ).symm p).1 =
+    shiodaFinResolvedMap ((shiodaFinBlowdownComplEquiv hd h₁ h₂ hζ).symm p).val =
       shiodaFinRationalMap hd h₁ h₂ hζ p := by rfl
 
 private theorem shiodaFiberVec_ne_zero (hd : 1 ≤ d) (h₁ : g₁.IsHomogeneous d)
     (h₂ : g₂.IsHomogeneous d) (hζ : ζ ^ d = -1) (c : ↥(shiodaFinCenter d g₁ g₂))
     {w : Fin 2 → K} (hw : w ≠ 0) :
-    Fin.append (w 0 • Fin.init c.1.1.rep) ((ζ * w 1) • Fin.init c.1.2.rep) ≠ 0 := by
+    Fin.append (w 0 • Fin.init c.val.1.rep) ((ζ * w 1) • Fin.init c.val.2.rep) ≠ 0 := by
   by_cases h0 : w 0 = 0
   · have h1 : w 1 ≠ 0 := fun h1 ↦ hw <| _root_.funext fun i ↦ by fin_cases i <;> assumption
     exact finAppend_ne_zero_of_right _ <|
       smul_ne_zero (mul_ne_zero (ne_zero_of_pow_eq_neg_one hd hζ) h1)
-        (finInit_rep_ne_zero hd h₂ c.2.2.1)
-  · exact finAppend_ne_zero_of_left (smul_ne_zero h0 (finInit_rep_ne_zero hd h₁ c.2.1)) _
+        (finInit_rep_ne_zero hd h₂ c.property.2.1)
+  · exact finAppend_ne_zero_of_left (smul_ne_zero h0 (finInit_rep_ne_zero hd h₁ c.property.1)) _
 
 /-- Over every `c ∈ shiodaFinCenter d g₁ g₂`, the exceptional fiber of `shiodaFinBlowdown` is
 canonically bijective with `ℙ¹(K)`. -/
 noncomputable def shiodaFinFiberEquiv (hd : 1 ≤ d) (h₁ : g₁.IsHomogeneous d)
     (h₂ : g₂.IsHomogeneous d) (hζ : ζ ^ d = -1) (c : ↥(shiodaFinCenter d g₁ g₂)) :
-    {b : ShiodaFinBlowup d g₁ g₂ ζ // shiodaFinBlowdown b = c.1} ≃ ℙ K (Fin 2 → K) :=
+    {b : ShiodaFinBlowup d g₁ g₂ ζ // shiodaFinBlowdown b = c.val} ≃ ℙ K (Fin 2 → K) :=
   (Equiv.ofBijective
     (fun (r : ℙ K (Fin 2 → K)) ↦
-      (⟨⟨(c.1, Projectivization.mk K
-          (Fin.append (r.rep 0 • Fin.init c.1.1.rep) ((ζ * r.rep 1) • Fin.init c.1.2.rep))
+      (⟨⟨(c.val, Projectivization.mk K
+          (Fin.append (r.rep 0 • Fin.init c.val.1.rep) ((ζ * r.rep 1) • Fin.init c.val.2.rep))
           (shiodaFiberVec_ne_zero hd h₁ h₂ hζ c r.rep_ne_zero)),
-        ⟨c.2.1, c.2.2.1,
+        ⟨c.property.1, c.property.2.1,
           (mk_mem_hypersurfaceLocus_iff
             (isHomogeneous_splitHypersurfaceFinPoly h₁ h₂) _ _).mpr <|
             eval_shioda_append_eq_zero h₁ h₂ hζ
               ((mem_hypersurfaceLocus_iff_eval_rep
-                (isHomogeneous_fermatConeFinPoly h₁) c.1.1).mp c.2.1)
+                (isHomogeneous_fermatConeFinPoly h₁) c.val.1).mp c.property.1)
               ((mem_hypersurfaceLocus_iff_eval_rep
-                (isHomogeneous_fermatConeFinPoly h₂) c.1.2).mp c.2.2.1)
-              (by rw [c.2.2.2.1, c.2.2.2.2, mul_zero, mul_zero]),
+                (isHomogeneous_fermatConeFinPoly h₂) c.val.2).mp c.property.2.1)
+              (by rw [c.property.2.2.1, c.property.2.2.2, mul_zero, mul_zero]),
           r.rep 1, r.rep 0, shiodaFiberVec_ne_zero hd h₁ h₂ hζ c r.rep_ne_zero,
-          by rw [c.2.2.2.1, c.2.2.2.2, mul_zero, mul_zero], rfl⟩⟩, rfl⟩ :
-        {b : ShiodaFinBlowup d g₁ g₂ ζ // shiodaFinBlowdown b = c.1}))
+          by rw [c.property.2.2.1, c.property.2.2.2, mul_zero, mul_zero], rfl⟩⟩, rfl⟩ :
+        {b : ShiodaFinBlowup d g₁ g₂ ζ // shiodaFinBlowdown b = c.val}))
     ⟨by
       intro r₁ r₂ heq
       have hq := congrArg
-        (fun x : {b : ShiodaFinBlowup d g₁ g₂ ζ // shiodaFinBlowdown b = c.1} ↦ x.1.1.2) heq
+        (fun x : {b : ShiodaFinBlowup d g₁ g₂ ζ // shiodaFinBlowdown b = c.val} ↦ x.val.val.2) heq
       obtain ⟨a, ha⟩ := (Projectivization.mk_eq_mk_iff _ _ _ _ _).mp hq
-      obtain ⟨i₁, hi₁⟩ := Function.ne_iff.mp (finInit_rep_ne_zero hd h₁ c.2.1)
-      obtain ⟨i₂, hi₂⟩ := Function.ne_iff.mp (finInit_rep_ne_zero hd h₂ c.2.2.1)
+      obtain ⟨i₁, hi₁⟩ := Function.ne_iff.mp (finInit_rep_ne_zero hd h₁ c.property.1)
+      obtain ⟨i₂, hi₂⟩ := Function.ne_iff.mp (finInit_rep_ne_zero hd h₂ c.property.2.1)
       have h0 : (a : K) * r₂.rep 0 = r₁.rep 0 := mul_right_cancel₀ hi₁ <| by
         have h := congrFun ha (Fin.castAdd m₂ i₁)
         simp only [Units.smul_def, Pi.smul_apply, smul_eq_mul, Fin.append_left] at h
@@ -1147,11 +1146,11 @@ noncomputable def shiodaFinFiberEquiv (hd : 1 ≤ d) (h₁ : g₁.IsHomogeneous 
       exact ⟨a, _root_.funext fun j ↦ by fin_cases j <;> simp [Units.smul_def, h0, h1]⟩,
      by
       rintro ⟨⟨⟨p, q⟩, -, -, -, s, t, hne, -, hq_eq⟩, hpc⟩
-      change p = c.1 at hpc; subst hpc
+      change p = c.val at hpc; subst hpc
       have hw : (![t, s] : Fin 2 → K) ≠ 0 := fun h0 ↦ hne <| by
         have ht0 : t = 0 := by simpa using congrFun h0 (0 : Fin 2)
         have hs0 : s = 0 := by simpa using congrFun h0 (1 : Fin 2)
-        simp [ht0, hs0, finAppend_zero_zero]
+        simp [ht0, hs0]
       refine ⟨Projectivization.mk K ![t, s] hw, Subtype.ext <| Subtype.ext <| Prod.ext rfl ?_⟩
       obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep K ![t, s] hw
       rw [hq_eq, Projectivization.mk_eq_mk_iff]; refine ⟨a, ?_⟩
@@ -1177,26 +1176,26 @@ theorem shiodaFinResolvedMap_surjective [IsAlgClosed K] (hd : 1 ≤ d) (h₁ : g
       rw [h0, zero_pow (by omega)] at hy; exact neg_eq_zero.mp hy.symm
     exact ⟨Fin.snoc x y, finSnoc_ne_zero_of_right x hy_ne, by simp [hy]⟩
   intro q
-  let u₁ : Fin m₁ → K := fun i ↦ q.1.rep (Fin.castAdd m₂ i)
-  let u₂ : Fin m₂ → K := fun j ↦ q.1.rep (Fin.natAdd m₁ j)
-  have happend : Fin.append u₁ u₂ = q.1.rep := finAppend_castAdd_natAdd q.1.rep
+  let u₁ : Fin m₁ → K := fun i ↦ q.val.rep (Fin.castAdd m₂ i)
+  let u₂ : Fin m₂ → K := fun j ↦ q.val.rep (Fin.natAdd m₁ j)
+  have happend : Fin.append u₁ u₂ = q.val.rep := finAppend_castAdd_natAdd q.val.rep
   have hsum : eval u₁ g₁ + eval u₂ g₂ = 0 := by
     have h := (mem_hypersurfaceLocus_iff_eval_rep
-      (isHomogeneous_splitHypersurfaceFinPoly h₁ h₂) q.1).mp q.2
+      (isHomogeneous_splitHypersurfaceFinPoly h₁ h₂) q.val).mp q.property
     rwa [eval_splitHypersurfaceFinPoly] at h
   have hζ_ne := ne_zero_of_pow_eq_neg_one hd hζ
   by_cases hu₁ : u₁ = 0
-  · have hu₂ : u₂ ≠ 0 := fun h0 ↦ q.1.rep_ne_zero
-      (by rw [← happend, hu₁, h0, finAppend_zero_zero])
+  · have hu₂ : u₂ ≠ 0 := fun h0 ↦ q.val.rep_ne_zero
+      (by rw [← happend, hu₁, h0, Fin.append_zero_zero])
     have hgu₂ : eval u₂ g₂ = 0 := by
       rwa [hu₁, eval_zero_of_isHomogeneous h₁ (by omega), zero_add] at hsum
     obtain ⟨v₁, hv₁, he₁⟩ := exists_cone hg₁
     let v₂ : Fin (m₂ + 1) → K := Fin.snoc u₂ 0
     have hvec : Fin.append ((0 : K) • Fin.init v₁) ((ζ * 1) • Fin.init v₂) =
-        ζ • q.1.rep := by rw [← happend, hu₁, finAppend_smul]; simp [v₂]
+        ζ • q.val.rep := by rw [← happend, hu₁, finAppend_smul]; simp [v₂]
     exact ⟨⟨_, mk_mem_shiodaFinBlowupLocus h₁ h₂ hζ hv₁
       (finSnoc_ne_zero_of_left hu₂ 0) he₁ (by simp [hgu₂, zero_pow (by omega : d ≠ 0)])
-      (by simp) (hvec ▸ smul_ne_zero hζ_ne q.1.rep_ne_zero)⟩,
+      (by simp) (hvec ▸ smul_ne_zero hζ_ne q.val.rep_ne_zero)⟩,
       Subtype.ext (mk_eq_of_smul_rep _ hζ_ne hvec)⟩
   · by_cases hu₂ : u₂ = 0
     · have hgu₁ : eval u₁ g₁ = 0 := by
@@ -1204,18 +1203,18 @@ theorem shiodaFinResolvedMap_surjective [IsAlgClosed K] (hd : 1 ≤ d) (h₁ : g
       obtain ⟨v₂, hv₂, he₂⟩ := exists_cone hg₂
       let v₁ : Fin (m₁ + 1) → K := Fin.snoc u₁ 0
       have hvec : Fin.append ((1 : K) • Fin.init v₁) ((ζ * 0) • Fin.init v₂) =
-          (1 : K) • q.1.rep := by rw [← happend, hu₂]; simp [v₁]
+          (1 : K) • q.val.rep := by rw [← happend, hu₂]; simp [v₁]
       exact ⟨⟨_, mk_mem_shiodaFinBlowupLocus h₁ h₂ hζ
         (finSnoc_ne_zero_of_left hu₁ 0) hv₂ (by simp [hgu₁, zero_pow (by omega : d ≠ 0)])
-        he₂ (by simp) (hvec ▸ smul_ne_zero one_ne_zero q.1.rep_ne_zero)⟩,
+        he₂ (by simp) (hvec ▸ smul_ne_zero one_ne_zero q.val.rep_ne_zero)⟩,
         Subtype.ext (mk_eq_of_smul_rep _ one_ne_zero hvec)⟩
     · obtain ⟨y, hy, hz⟩ := exists_shioda_yz hd h₁ h₂ hζ q
       let v₁ : Fin (m₁ + 1) → K := Fin.snoc u₁ y; let v₂ : Fin (m₂ + 1) → K := Fin.snoc u₂ (ζ * y)
-      have hvec : Fin.append (ζ • Fin.init v₁) ((ζ * 1) • Fin.init v₂) = ζ • q.1.rep := by
+      have hvec : Fin.append (ζ • Fin.init v₁) ((ζ * 1) • Fin.init v₂) = ζ • q.val.rep := by
         rw [← happend, finAppend_smul]; simp [v₁, v₂]
       exact ⟨⟨_, mk_mem_shiodaFinBlowupLocus h₁ h₂ hζ (finSnoc_ne_zero_of_left hu₁ y)
         (finSnoc_ne_zero_of_left hu₂ (ζ * y)) (by simp [u₁, hy]) (by simp [u₂, hz]) (by simp)
-        (hvec ▸ smul_ne_zero hζ_ne q.1.rep_ne_zero)⟩,
+        (hvec ▸ smul_ne_zero hζ_ne q.val.rep_ne_zero)⟩,
         Subtype.ext (mk_eq_of_smul_rep _ hζ_ne hvec)⟩
 end FixedForms
 end ShiodaResolution
@@ -1259,14 +1258,14 @@ theorem shiodaFin_degree_one_counterexample :
   have hconst (p : ↥(shiodaFinDomain 1 g₁ g₂)) :
       shiodaFinRationalMap le_rfl h₁ h₂ (ζ := -1) (pow_one _) p = qB := by
     apply Subtype.ext
-    have hz : p.1.2.rep (Fin.last 1) = 0 := by
+    have hz : p.val.2.rep (Fin.last 1) = 0 := by
       simpa [g₂] using (mem_hypersurfaceLocus_iff_eval_rep
-        (isHomogeneous_fermatConeFinPoly h₂) p.1.2).mp (mem_shiodaFinDomain_iff.mp p.2).2.1
-    have hy := (mem_shiodaFinDomain_iff.mp p.2).2.2.resolve_right (not_not.mpr hz)
-    have hx₂ : p.1.2.rep 0 ≠ 0 := fun h0 ↦ p.1.2.rep_ne_zero <| _root_.funext fun i ↦ by
+        (isHomogeneous_fermatConeFinPoly h₂) p.val.2).mp (mem_shiodaFinDomain_iff.mp p.property).2.1
+    have hy := (mem_shiodaFinDomain_iff.mp p.property).2.2.resolve_right (not_not.mpr hz)
+    have hx₂ : p.val.2.rep 0 ≠ 0 := fun h0 ↦ p.val.2.rep_ne_zero <| _root_.funext fun i ↦ by
       fin_cases i <;> assumption
     rw [shiodaFinRationalMap, Projectivization.mk_eq_mk_iff]
-    refine ⟨Units.mk0 ((-1 : K) * p.1.1.rep (Fin.last 2) * p.1.2.rep 0)
+    refine ⟨Units.mk0 ((-1 : K) * p.val.1.rep (Fin.last 2) * p.val.2.rep 0)
       (mul_ne_zero (mul_ne_zero (neg_ne_zero.mpr one_ne_zero) hy) hx₂),
       _root_.funext fun k ↦ Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) k⟩
     · rw [Fin.append_left, Units.smul_def, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul,
@@ -1284,7 +1283,7 @@ theorem shiodaFin_degree_one_counterexample :
       Subtype.ext (hpx.symm.trans ((hconst px).trans ((hconst py).symm.trans hpy)))⟩,
     qA, fun ⟨p, hp⟩ ↦ hAB ((hconst p).symm.trans hp).symm⟩
   ext q; simp only [mem_shiodaFinOpenSlice_iff, Set.mem_empty_iff_false, iff_false, not_not]
-  have h := (mem_hypersurfaceLocus_iff_eval_rep hhom q.1).mp q.2
+  have h := (mem_hypersurfaceLocus_iff_eval_rep hhom q.val).mp q.property
   rw [eval_splitHypersurfaceFinPoly] at h; simpa [g₁, g₂] using h
 end DegreeOneCounterexample
 
@@ -1322,7 +1321,7 @@ private theorem coeff_dehomogUni_eq_sum (h : MvPolynomial (Fin 2) K) (k : ℕ) :
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   change (aeval ![Polynomial.X, (1 : Polynomial K)] (monomial s (h.coeff s))).coeff k = _
   rw [aeval_monomial, Finsupp.prod_fintype _ _ (by simp), Fin.prod_univ_two]
-  simp [Polynomial.C_mul_X_pow_eq_monomial, Finsupp.single_apply]
+  simp [Polynomial.C_mul_X_pow_eq_monomial, Finsupp.single_apply, eq_comm]
 
 private theorem sum_fin_two_of_isHomogeneous {d : ℕ} {h : MvPolynomial (Fin 2) K}
     (hh : h.IsHomogeneous d) {s : Fin 2 →₀ ℕ} (hs : s ∈ h.support) : s 0 + s 1 = d := by
@@ -1383,31 +1382,31 @@ private theorem card_toFinset_roots_dehomogUni [DecidableEq K] [IsAlgClosed K] {
 
 private noncomputable def affineRootsEquiv [DecidableEq K] {d : ℕ} {h : MvPolynomial (Fin 2) K}
     (hh : h.IsHomogeneous d) (hP : dehomogUni h ≠ 0) :
-    ↥(dehomogUni h).roots.toFinset ≃ {q : ↥h.hypersurfaceLocus // q.1.rep 1 ≠ 0} :=
+    ↥(dehomogUni h).roots.toFinset ≃ {q : ↥h.hypersurfaceLocus // q.val.rep 1 ≠ 0} :=
   have hne_t (t : K) : (![t, (1 : K)] : Fin 2 → K) ≠ 0 := fun h0 ↦ by
     have h1 := congrFun h0 (1 : Fin 2); simp at h1
   Equiv.ofBijective
-    (fun t ↦ ⟨⟨Projectivization.mk K ![t.1, 1] (hne_t t.1),
+    (fun t ↦ ⟨⟨Projectivization.mk K ![t.val, 1] (hne_t t.val),
         (mk_mem_hypersurfaceLocus_iff hh _ _).mpr <| by
           rw [← eval_dehomogUni]
-          exact (Polynomial.mem_roots hP).mp (Multiset.mem_toFinset.mp t.2)⟩,
+          exact (Polynomial.mem_roots hP).mp (Multiset.mem_toFinset.mp t.property)⟩,
       fun h0 ↦ by
-        obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep K ![t.1, 1] (hne_t t.1)
+        obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep K ![t.val, 1] (hne_t t.val)
         have h1 := congrFun ha (1 : Fin 2); simp [Units.smul_def, h0] at h1⟩)
     ⟨fun _ _ heq ↦ Subtype.ext <| by
       obtain ⟨a, ha⟩ :=
-        (Projectivization.mk_eq_mk_iff _ _ _ _ _).mp (congrArg (fun x ↦ x.1.1) heq)
+        (Projectivization.mk_eq_mk_iff _ _ _ _ _).mp (congrArg (fun x ↦ x.val.val) heq)
       have h1 : (a : K) = 1 := by simpa [Units.smul_def] using congrFun ha (1 : Fin 2)
       simpa [Units.smul_def, h1] using (congrFun ha (0 : Fin 2)).symm,
      fun ⟨q, hq1⟩ ↦ by
-      have ht_eq : Projectivization.mk K ![q.1.rep 0 / q.1.rep 1, (1 : K)]
-          (hne_t (q.1.rep 0 / q.1.rep 1)) = q.1 := by
-        conv_rhs => rw [← q.1.mk_rep]
-        exact (Projectivization.mk_eq_mk_iff _ _ _ _ _).mpr ⟨(Units.mk0 (q.1.rep 1) hq1)⁻¹,
+      have ht_eq : Projectivization.mk K ![q.val.rep 0 / q.val.rep 1, (1 : K)]
+          (hne_t (q.val.rep 0 / q.val.rep 1)) = q.val := by
+        conv_rhs => rw [← q.val.mk_rep]
+        exact (Projectivization.mk_eq_mk_iff _ _ _ _ _).mpr ⟨(Units.mk0 (q.val.rep 1) hq1)⁻¹,
           _root_.funext fun j ↦ by fin_cases j <;> simp [Units.smul_def, div_eq_inv_mul, hq1]⟩
       refine ⟨⟨_, ?_⟩, Subtype.ext (Subtype.ext ht_eq)⟩
       rw [Multiset.mem_toFinset, Polynomial.mem_roots hP, Polynomial.IsRoot.def,
-        eval_dehomogUni, ← mk_mem_hypersurfaceLocus_iff hh _ (hne_t _), ht_eq]; exact q.2⟩
+        eval_dehomogUni, ← mk_mem_hypersurfaceLocus_iff hh _ (hne_t _), ht_eq]; exact q.property⟩
 
 /-- For a smooth binary homogeneous form `h : MvPolynomial (Fin 2) K` of degree `d ≥ 1` over an
 algebraically closed field `K`, `V_+(h) ⊆ ℙ¹(K)` is finite and has exact cardinality `d`. -/
@@ -1417,7 +1416,7 @@ theorem natCard_hypersurfaceLocus_of_isSmoothHypersurfaceForm_fin_two [IsAlgClos
   classical
   have hne_inf : (![(1 : K), 0] : Fin 2 → K) ≠ 0 := fun h0 ↦ by
     have h1 := congrFun h0 (0 : Fin 2); simp at h1
-  have hpart := (Equiv.sumCompl (fun q : ↥h.hypersurfaceLocus ↦ q.1.rep 1 = 0)).symm
+  have hpart := (Equiv.sumCompl (fun q : ↥h.hypersurfaceLocus ↦ q.val.rep 1 = 0)).symm
   have hrep_inf (q : ℙ K (Fin 2 → K)) (hq1 : q.rep 1 = 0) :
       q = Projectivization.mk K ![(1 : K), 0] hne_inf := by
     have hq0 : q.rep 0 ≠ 0 := fun h0 ↦ q.rep_ne_zero <| _root_.funext fun j ↦ by
@@ -1448,17 +1447,17 @@ theorem natCard_hypersurfaceLocus_of_isSmoothHypersurfaceForm_fin_two [IsAlgClos
     let e := hpart.trans (Equiv.sumCongr
       (⟨fun _ ↦ (), fun _ ↦ ⟨⟨Projectivization.mk K ![(1 : K), 0] hne_inf,
           (mk_mem_hypersurfaceLocus_iff hh.1 _ _).mpr hinf⟩, hinf_rep⟩,
-        fun ⟨q, hq1⟩ ↦ Subtype.ext (Subtype.ext (hrep_inf q.1 hq1).symm), fun _ ↦ rfl⟩ :
-        {q : ↥h.hypersurfaceLocus // q.1.rep 1 = 0} ≃ Unit)
+        fun ⟨q, hq1⟩ ↦ Subtype.ext (Subtype.ext (hrep_inf q.val hq1).symm), fun _ ↦ rfl⟩ :
+        {q : ↥h.hypersurfaceLocus // q.val.rep 1 = 0} ≃ Unit)
       (affineRootsEquiv hh.1 hP).symm)
     exact ⟨Finite.of_equiv _ e.symm, by
       rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_sum, Fintype.card_unit,
         Fintype.card_coe, hcard]; omega⟩
   · obtain ⟨hP, hcard⟩ := hroots (k := d) (by rwa [coeff_dehomogUni_top hh.1])
       (fun _ hk ↦ coeff_dehomogUni_of_gt hh.1 hk)
-    have : IsEmpty {q : ↥h.hypersurfaceLocus // q.1.rep 1 = 0} :=
+    have : IsEmpty {q : ↥h.hypersurfaceLocus // q.val.rep 1 = 0} :=
       ⟨fun ⟨q, hq1⟩ ↦ hinf ((mk_mem_hypersurfaceLocus_iff hh.1 _ hne_inf).mp
-        ((hrep_inf q.1 hq1) ▸ q.2))⟩
+        ((hrep_inf q.val hq1) ▸ q.property))⟩
     let e := (hpart.trans (Equiv.emptySum _ _)).trans (affineRootsEquiv hh.1 hP).symm
     exact ⟨Finite.of_equiv _ e.symm, by
       rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe, hcard]⟩

@@ -36,6 +36,11 @@ operator `Real.besselGreenOp ν γ` on `L²((0, 1), dr)` as an injective compact
 * `Real.besselGreenOp`, `Real.coeFn_besselGreenOp`, `Real.isCompactOperator_besselGreenOp`,
   `Real.isSymmetric_besselGreenOp`, `Real.ker_besselGreenOp_eq_bot`: the compact symmetric integral
   operator on `L²((0, 1), dr)` and its injectivity (`ker = ⊥`).
+
+## References
+
+* Nikolay Filonov, Michael Levitin, Iosif Polterovich, David A. Sher, *P\'olya's conjecture for
+  Euclidean balls*, arXiv:2203.07696 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

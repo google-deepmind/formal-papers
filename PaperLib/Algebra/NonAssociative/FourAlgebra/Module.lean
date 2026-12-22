@@ -36,6 +36,11 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 - `FourAlgebra.LinearSemidirectGroup`, `FourAlgebra.precompInvMulAut`,
   `FourAlgebra.LinearSemidirectGroup.equivSemidirectProduct`,
   `FourAlgebra.LinearSemidirectGroup.exists_not_comm_rat`
+
+## References
+
+* G. Militaru, *Crossed products of 4-algebras. Applications*, arXiv:2204.09474 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

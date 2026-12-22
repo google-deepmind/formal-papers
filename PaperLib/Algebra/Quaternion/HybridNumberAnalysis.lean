@@ -52,6 +52,11 @@ normed, and topological infrastructure for Özdemir's hybrid number algebra
   `QuaternionAlgebra.HybridNumber.equivProdHomeomorph`,
   `QuaternionAlgebra.HybridNumber.equivTupleHomeomorph`,
   `QuaternionAlgebra.HybridNumber.hasSum_iff`, `QuaternionAlgebra.HybridNumber.summable_iff`.
+
+## References
+
+* Gamaliel Cerda-Morales, *Introduction to generalized Leonardo-Alwyn hybrid numbers*,
+  arXiv:2405.13074 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -364,7 +369,7 @@ every commutative ring `R`. -/
     · simp only [SplitQuaternion.imJ_mul, mul_imEps]; ring
     · simp only [SplitQuaternion.imK_mul, mul_imH]; ring
   map_add' z w := by ext <;> simp [sub_eq_add_neg] <;> ring
-  commutes' r := by ext <;> simp
+  map_smul' r z := by ext <;> simp [mul_sub]
 
 @[simp] theorem toSplitQuaternion_re (z : HybridNumber R) :
     (toSplitQuaternion z).re = z.re := rfl

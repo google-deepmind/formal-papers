@@ -31,6 +31,11 @@ $\underline{f}(G) \ge 4$, and concrete graph-family evaluations.
   `SimpleGraph.exists_areTwinVertices_of_minFortNumber_eq_two`.
 - **Open conjecture & witnesses**: `SimpleGraph.LargeMinFortMarginalObsConjecture` (plus
   universe-polymorphic equivalences) and witnesses on `pathGraph 2`, `starGraph`, `cycleGraph 5`.
+
+## References
+
+* Beth Bjorkman, Sean English, Johnathan Koch, *Cost-Benefit Analysis for PMU Placement in Power
+  Grids*, arXiv:2601.19775 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

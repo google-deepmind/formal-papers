@@ -63,6 +63,8 @@ convex `n`-gon, built on `PolygonDiagonal`, `PaperLib.PolygonTriangulation`,
 - D. D. Sleator, R. E. Tarjan, and W. P. Thurston, *Rotation distance, triangulations, and
   hyperbolic geometry*, Journal of the American Mathematical Society **1** (1988), 647–681,
   DOI `10.1090/s0894-0347-1988-0928904-4`.
+* Rob Silversmith, *Cross-ratio degrees and triangulations*, arXiv:2310.07377 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 namespace PaperLib
@@ -399,12 +401,12 @@ namespace PolygonTriangle
 def toTripleSubtypeEquiv (n : ℕ) :
     PolygonTriangle n ≃ { t : Fin n × Fin n × Fin n // t.1 < t.2.1 ∧ t.2.1 < t.2.2 } where
   toFun Δ := ⟨(Δ.v0, Δ.v1, Δ.v2), ⟨Δ.v0_lt_v1, Δ.v1_lt_v2⟩⟩
-  invFun t := ⟨t.1.1, t.1.2.1, t.1.2.2, t.2.1, t.2.2⟩
+  invFun t := ⟨t.val.1, t.val.2.1, t.val.2.2, t.property.1, t.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp, grind =] lemma toTripleSubtypeEquiv_apply {n : ℕ} (Δ : PolygonTriangle n) :
-    (toTripleSubtypeEquiv n Δ).1 = (Δ.v0, Δ.v1, Δ.v2) := by rfl
+    (toTripleSubtypeEquiv n Δ).val = (Δ.v0, Δ.v1, Δ.v2) := by rfl
 
 /-- `PolygonTriangle n` is finite for every `n`. -/
 instance instFintype (n : ℕ) : Fintype (PolygonTriangle n) :=

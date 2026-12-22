@@ -42,6 +42,11 @@ All results are proved under standard Lean axioms.
 - `PositiveSystem.isInternallyPositive_of_dominantPole_realization`,
   `PositiveSystem.subdominantAltImpulse`,
   `PositiveSystem.isInternallyPositive_subdominantAltImpulse`.
+
+## References
+
+* Mohammad Khosravi, Roy S. Smith, *Regularized Identification with Internal Positivity
+  Side-Information*, arXiv:2111.00407 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -394,20 +399,20 @@ private lemma sum_crossWeights_smul_single {n : ℕ} {R : ℝ} (hR : 0 < R) (y :
 private abbrev ConeIdx (N n : ℕ) := Fin N × Fin n × Bool
 
 private def coneGenScalar {N n : ℕ} (ρ : ℝ) (u : ConeIdx N n) : ℝ :=
-  ρ ^ u.1.1
+  ρ ^ u.1.val
 
 private def coneGenVec {N n : ℕ} (ρ R : ℝ) (B : Matrix (Fin n) (Fin n) ℝ)
     (u : ConeIdx N n) : Fin n → ℝ :=
-  (ρ ^ u.1.1 * (if u.2.2 then R else -R)) • ((B ^ u.1.1) *ᵥ Pi.single u.2.1 1)
+  (ρ ^ u.1.val * (if u.2.2 then R else -R)) • ((B ^ u.1.val) *ᵥ Pi.single u.2.1 1)
 
 private noncomputable def coneMatrix {N n : ℕ} (ρ R : ℝ) (B : Matrix (Fin n) (Fin n) ℝ) :
     Matrix (ConeIdx N n) (ConeIdx N n) ℝ :=
   Matrix.of fun u v ↦
-    if hr : v.1.1 + 1 < N then
-      if u = (⟨v.1.1 + 1, hr⟩, v.2.1, v.2.2) then 1 else 0
+    if hr : v.1.val + 1 < N then
+      if u = (⟨v.1.val + 1, hr⟩, v.2.1, v.2.2) then 1 else 0
     else
       let z : Fin n → ℝ := (if v.2.2 then R else -R) • ((B ^ N) *ᵥ Pi.single v.2.1 1)
-      if u.1.1 = 0 then
+      if u.1.val = 0 then
         ρ ^ N * (if u.2.2 then crossWeightPos R z u.2.1 else crossWeightNeg R z u.2.1)
       else 0
 
@@ -416,11 +421,11 @@ private lemma coneMatrix_nonneg {N n : ℕ} {ρ R : ℝ} (hρ : 0 ≤ ρ) (hR : 
     (u v : ConeIdx N n) :
     0 ≤ coneMatrix ρ R B u v := by
   simp only [coneMatrix, Matrix.of_apply]
-  by_cases hr : v.1.1 + 1 < N
+  by_cases hr : v.1.val + 1 < N
   · simp only [hr, ↓reduceDIte]
-    by_cases heq : u = (⟨v.1.1 + 1, hr⟩, v.2.1, v.2.2) <;> simp [heq]
+    by_cases heq : u = (⟨v.1.val + 1, hr⟩, v.2.1, v.2.2) <;> simp [heq]
   · simp only [hr, ↓reduceDIte]
-    by_cases hr0 : u.1.1 = 0
+    by_cases hr0 : u.1.val = 0
     · simp only [hr0, ↓reduceIte]
       have hz : vecL1Norm ((if v.2.2 then R else -R) • ((B ^ N) *ᵥ Pi.single v.2.1 1)) ≤ R := by
         rw [vecL1Norm_smul]
@@ -440,16 +445,16 @@ private lemma coneMatrix_col_scalar {N n : ℕ} (hN : 0 < N) (hn : 0 < n) {ρ R 
     (hR : 0 < R) (B : Matrix (Fin n) (Fin n) ℝ) (v : ConeIdx N n) :
     ∑ u : ConeIdx N n, coneMatrix ρ R B u v * coneGenScalar ρ u = ρ * coneGenScalar ρ v := by
   simp only [coneMatrix, Matrix.of_apply]
-  by_cases hr : v.1.1 + 1 < N
+  by_cases hr : v.1.val + 1 < N
   · simp only [hr, ↓reduceDIte]
-    rw [Finset.sum_eq_single (⟨v.1.1 + 1, hr⟩, v.2.1, v.2.2)]
+    rw [Finset.sum_eq_single (⟨v.1.val + 1, hr⟩, v.2.1, v.2.2)]
     · simp [coneGenScalar, pow_succ']
     · intro u _ huv
       simp [huv]
     · intro hmem
       exact absurd (Finset.mem_univ _) hmem
   · simp only [hr, ↓reduceDIte]
-    let m : ℕ := v.1.1
+    let m : ℕ := v.1.val
     have hvN : m + 1 = N := by omega
     let z : Fin n → ℝ := (if v.2.2 then R else -R) • ((B ^ N) *ᵥ Pi.single v.2.1 1)
     rw [Fintype.sum_prod_type]
@@ -470,7 +475,7 @@ private lemma coneMatrix_col_scalar {N n : ℕ} (hN : 0 < N) (hn : 0 < n) {ρ R 
       simp_rw [hrow]
       rw [← Finset.mul_sum, sum_crossWeights_eq_one hn hR z, mul_one, ← hvN, pow_succ']
     · intro r' _ hr'
-      have hr'0 : r'.1 ≠ 0 := fun h0 ↦ hr' (Fin.ext h0)
+      have hr'0 : r'.val ≠ 0 := fun h0 ↦ hr' (Fin.ext h0)
       simp [hr'0]
     · intro hmem
       exact absurd (Finset.mem_univ _) hmem
@@ -480,9 +485,9 @@ private lemma coneMatrix_col_vec {N n : ℕ} (hN : 0 < N) {ρ R : ℝ} (hR : 0 <
     ∑ u : ConeIdx N n, coneMatrix ρ R B u v • coneGenVec ρ R B u =
       ρ • (B *ᵥ coneGenVec ρ R B v) := by
   simp only [coneMatrix, Matrix.of_apply]
-  by_cases hr : v.1.1 + 1 < N
+  by_cases hr : v.1.val + 1 < N
   · simp only [hr, ↓reduceDIte]
-    rw [Finset.sum_eq_single (⟨v.1.1 + 1, hr⟩, v.2.1, v.2.2)]
+    rw [Finset.sum_eq_single (⟨v.1.val + 1, hr⟩, v.2.1, v.2.2)]
     · simp only [↓reduceIte, one_smul, coneGenVec, pow_succ', ← Matrix.mulVec_mulVec,
         Matrix.mulVec_smul]
       ext k
@@ -493,7 +498,7 @@ private lemma coneMatrix_col_vec {N n : ℕ} (hN : 0 < N) {ρ R : ℝ} (hR : 0 <
     · intro hmem
       exact absurd (Finset.mem_univ _) hmem
   · simp only [hr, ↓reduceDIte]
-    let m : ℕ := v.1.1
+    let m : ℕ := v.1.val
     let j : Fin n := v.2.1
     let sgn : Bool := v.2.2
     have hvN : m + 1 = N := by omega
@@ -527,7 +532,7 @@ private lemma coneMatrix_col_vec {N n : ℕ} (hN : 0 < N) {ρ R : ℝ} (hR : 0 <
       simp only [Pi.smul_apply, smul_eq_mul]
       ring
     · intro r' _ hr'
-      have hr'0 : r'.1 ≠ 0 := fun h0 ↦ hr' (Fin.ext h0)
+      have hr'0 : r'.val ≠ 0 := fun h0 ↦ hr' (Fin.ext h0)
       simp [hr'0]
     · intro hmem
       exact absurd (Finset.mem_univ _) hmem
@@ -672,7 +677,7 @@ theorem isInternallyPositive_of_dominantPole_realization {ρ a : ℝ} (hρ0 : 0 
     have : Nonempty (ConeIdx N n) := ⟨(⟨0, hN_pos⟩, ⟨0, hn⟩, true)⟩
     let A_cone : Matrix (ConeIdx N n) (ConeIdx N n) ℝ := coneMatrix ρ R B
     let b_cone : ConeIdx N n → ℝ := fun u ↦
-      if u.1.1 = 0 then
+      if u.1.val = 0 then
         ρ ^ (t₀ + 1) *
           (if u.2.2 then crossWeightPos R y₀ u.2.1 else crossWeightNeg R y₀ u.2.1)
       else 0
@@ -680,28 +685,28 @@ theorem isInternallyPositive_of_dominantPole_realization {ρ a : ℝ} (hρ0 : 0 
       a * coneGenScalar ρ u + c ⬝ᵥ coneGenVec ρ R B u
     have hc_cone_nonneg : ∀ u : ConeIdx N n, 0 ≤ c_cone u := fun u ↦ by
       simp only [c_cone, coneGenScalar, coneGenVec, dotProduct_smul, smul_eq_mul]
-      have hexpr : a * ρ ^ u.1.1 + ρ ^ u.1.1 * (if u.2.2 then R else -R) *
-            (c ⬝ᵥ ((B ^ u.1.1) *ᵥ Pi.single u.2.1 1)) =
-          ρ ^ u.1.1 *
-            (a + (if u.2.2 then R else -R) * (c ⬝ᵥ ((B ^ u.1.1) *ᵥ Pi.single u.2.1 1))) := by
+      have hexpr : a * ρ ^ u.1.val + ρ ^ u.1.val * (if u.2.2 then R else -R) *
+            (c ⬝ᵥ ((B ^ u.1.val) *ᵥ Pi.single u.2.1 1)) =
+          ρ ^ u.1.val *
+            (a + (if u.2.2 then R else -R) * (c ⬝ᵥ ((B ^ u.1.val) *ᵥ Pi.single u.2.1 1))) := by
         ring
       rw [hexpr]
       refine mul_nonneg (pow_nonneg hρ0.le _) ?_
       have habs_sign : |if u.2.2 then R else -R| = R := by
         cases u.2.2 <;> simp [abs_of_pos hR_pos]
       have hdot_abs :
-          |(if u.2.2 then R else -R) * (c ⬝ᵥ ((B ^ u.1.1) *ᵥ Pi.single u.2.1 1))| ≤ a / 2 := by
+          |(if u.2.2 then R else -R) * (c ⬝ᵥ ((B ^ u.1.val) *ᵥ Pi.single u.2.1 1))| ≤ a / 2 := by
         rw [abs_mul, habs_sign]
-        have h1 : |c ⬝ᵥ ((B ^ u.1.1) *ᵥ Pi.single u.2.1 1)| ≤ C_c * M_B := by
+        have h1 : |c ⬝ᵥ ((B ^ u.1.val) *ᵥ Pi.single u.2.1 1)| ≤ C_c * M_B := by
           calc
-            |c ⬝ᵥ ((B ^ u.1.1) *ᵥ Pi.single u.2.1 1)|
-              ≤ vecL1Norm c * vecL1Norm ((B ^ u.1.1) *ᵥ Pi.single u.2.1 1) :=
+            |c ⬝ᵥ ((B ^ u.1.val) *ᵥ Pi.single u.2.1 1)|
+              ≤ vecL1Norm c * vecL1Norm ((B ^ u.1.val) *ᵥ Pi.single u.2.1 1) :=
                 abs_dotProduct_le_vecL1Norm c _
-            _ ≤ C_c * matEntryL1Norm (B ^ u.1.1) :=
+            _ ≤ C_c * matEntryL1Norm (B ^ u.1.val) :=
                 mul_le_mul hCc_le (vecL1Norm_mulVec_single_le _ _)
                   (vecL1Norm_nonneg _) hCc_pos.le
             _ ≤ C_c * M_B :=
-                mul_le_mul_of_nonneg_left (hMB_bound u.1.1) hCc_pos.le
+                mul_le_mul_of_nonneg_left (hMB_bound u.1.val) hCc_pos.le
         have hR_eq : R * (C_c * M_B) = a / 2 := by
           dsimp only [R]
           have hMB0 : M_B ≠ 0 := hMB_pos.ne'
@@ -709,7 +714,7 @@ theorem isInternallyPositive_of_dominantPole_realization {ρ a : ℝ} (hρ0 : 0 
           field_simp
         exact (mul_le_mul_of_nonneg_left h1 hR_pos.le).trans_eq hR_eq
       linarith [neg_abs_le ((if u.2.2 then R else -R) *
-        (c ⬝ᵥ ((B ^ u.1.1) *ᵥ Pi.single u.2.1 1)))]
+        (c ⬝ᵥ ((B ^ u.1.val) *ᵥ Pi.single u.2.1 1)))]
     have hb_cone_nonneg : ∀ u : ConeIdx N n, 0 ≤ b_cone u := fun u ↦ by
       dsimp only [b_cone]
       split_ifs with hr0 hs
@@ -732,7 +737,7 @@ theorem isInternallyPositive_of_dominantPole_realization {ρ a : ℝ} (hρ0 : 0 
         simp only [↓reduceIte, hrow, ← Finset.mul_sum, sum_crossWeights_eq_one hn hR_pos y₀,
           mul_one]
       · intro r' _ hr'
-        have hr'0 : r'.1 ≠ 0 := fun h0 ↦ hr' (Fin.ext h0)
+        have hr'0 : r'.val ≠ 0 := fun h0 ↦ hr' (Fin.ext h0)
         simp [hr'0]
       · intro hmem
         exact absurd (Finset.mem_univ _) hmem
@@ -756,7 +761,7 @@ theorem isInternallyPositive_of_dominantPole_realization {ρ a : ℝ} (hρ0 : 0 
           ring
         simp only [↓reduceIte, hrow, ← Finset.smul_sum, sum_crossWeights_smul_single hR_pos y₀]
       · intro r' _ hr'
-        have hr'0 : r'.1 ≠ 0 := fun h0 ↦ hr' (Fin.ext h0)
+        have hr'0 : r'.val ≠ 0 := fun h0 ↦ hr' (Fin.ext h0)
         simp [hr'0]
       · intro hmem
         exact absurd (Finset.mem_univ _) hmem

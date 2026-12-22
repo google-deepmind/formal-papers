@@ -82,14 +82,14 @@ private lemma exists_wkp2_bootstrap_step {n : ℕ} (hn : 0 < n) {p s : ℝ≥0}
         ha_cont ha_ell hb hbβ hc hcγ hf_s u hu0 hPDE
       exact ⟨W, hxW, hw, Or.inr hg⟩
   choose W hxW hw hzero using fun x : closure (Omega : Set (EuclideanSpace ℝ (Fin n))) ↦
-    hloc x.1 x.2
+    hloc x.val x.property
   obtain ⟨t, ht⟩ := hcl_cpt.elim_finite_subcover
     (fun x : closure (Omega : Set (EuclideanSpace ℝ (Fin n))) ↦
       (W x : Set (EuclideanSpace ℝ (Fin n))))
     (fun x ↦ (W x).isOpen) (fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, hxW ⟨x, hx⟩⟩)
   let eFin := t.equivFin
   let m := t.card
-  let U : Fin m → Opens (EuclideanSpace ℝ (Fin n)) := fun i ↦ W (eFin.symm i).1
+  let U : Fin m → Opens (EuclideanSpace ℝ (Fin n)) := fun i ↦ W (eFin.symm i).val
   have hcov_cl : closure (Omega : Set (EuclideanSpace ℝ (Fin n))) ⊆ ⋃ i, (U i : Set _) := by
     intro x hx
     obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (ht hx)
@@ -98,7 +98,7 @@ private lemma exists_wkp2_bootstrap_step {n : ℕ} (hn : 0 < n) {p s : ℝ≥0}
     intro x hx
     obtain ⟨i, hi⟩ := mem_iUnion.1 (hcov_cl (subset_closure hx))
     exact Opens.mem_iSup.2 ⟨i, hx, hi⟩
-  choose wloc hwloc using fun i : Fin m ↦ hw (eFin.symm i).1
+  choose wloc hwloc using fun i : Fin m ↦ hw (eFin.symm i).val
   obtain ⟨v, hv_val, -⟩ := Wkp.exists_glue (mu := volume) (Omega := Omega)
     (V := fun i : Fin m ↦ Omega ⊓ U i) (fun _ ↦ inf_le_left) hcov_Ω 2 wloc hwloc
   obtain ⟨ψ, hψ_cd, hψ_cpt, hψ_supp, hψ_sum⟩ :=
@@ -120,7 +120,7 @@ private lemma exists_wkp2_bootstrap_step {n : ℕ} (hn : 0 < n) {p s : ℝ≥0}
   have hv0 : Wkp.firstOrder 1 v ∈ w1p0Submodule volume Omega (s : ℝ≥0∞) := by
     rw [hsplit]
     refine Submodule.sum_mem _ fun i _ ↦ ?_
-    rcases hzero (eFin.symm i).1 with hUΩ | ⟨g, hg0, hgu⟩
+    rcases hzero (eFin.symm i).val with hUΩ | ⟨g, hg0, hgu⟩
     · exact W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport ENNReal.coe_ne_top
         (hψ_cd i) (hM i) (fun x _ ↦ hψM i x) (fun x _ ↦ hgψM i x) (hψ_cpt i)
         ((hψ_supp i).trans hUΩ) (Wkp.firstOrder 1 v)

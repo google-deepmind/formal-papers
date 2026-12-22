@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.Fourier.SharpHausdorffYoung.GaussianHypercontractivity
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 import PaperLib.MeasureTheory.Integral.SharpYoung.Tensor
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
@@ -14,7 +15,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Slice
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.HausdorffYoung
 import TauCeti.Analysis.InnerProductSpace.PiL2
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 
 /-!
@@ -52,13 +53,18 @@ $d$-dimensional induction hypothesis before extending to $L^p$ by Schwartz densi
   `MeasureTheory.eLpNorm_fourierTransformLp_le_becknerYoungConst`,
   `MeasureTheory.Integrable.eLpNorm_fourier_le_becknerYoungConst`: coordinate-free versions on any
   finite-dimensional real inner product space `E` with exponent `Module.finrank ℝ E`.
-* `MeasureTheory.dotProductBilin`, `MeasureTheory.fourierTransformPiLp`,
+* `MeasureTheory.fourierTransformPiLp`,
   `MeasureTheory.norm_fourierTransformPiLp_le_becknerYoungConst`,
   `MeasureTheory.eLpNorm_fourierTransformPiLp_le_becknerYoungConst`,
   `MeasureTheory.Integrable.eLpNorm_vectorFourier_pi_le_becknerYoungConst`: coordinate-space
   counterparts on `Fin d → ℝ` (which carries the `L^∞` product norm rather than an inner product).
 * `MeasureTheory.eLpNorm_fourier_gaussian_pi_euclidean_eq`: exact $d$-dimensional Gaussian
   extremizer witness for $x \mapsto e^{-\pi \|x\|^2}$ on `EuclideanSpace ℝ (Fin d)`.
+
+## References
+
+* Bivek Gupta, Amit K. Verma, *Short time quaternion quadratic phase Fourier transform and its
+  uncertainty principles*, arXiv:2204.09017 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -135,7 +141,8 @@ private lemma eLpNorm_of_ae_fourierTransform_eq {α : Type*} [MeasurableSpace α
   by_cases htop : eLpNorm f p μ = ∞
   · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr (becknerYoungConst_pow_pos hp₁ hp₂ d)).ne']
     exact le_top
-  · have hfp : MemLp f p μ := memLp_iff.mpr (lt_top_iff_ne_top.mpr htop)
+  · have hfp : MemLp f p μ :=
+      (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp₁)).mpr (lt_top_iff_ne_top.mpr htop)
     rw [← eLpNorm_congr_ae (hfp_ae hfp), ← eLpNorm_congr_ae hfp.coeFn_toLp]
     exact hg_eLp (hfp.toLp f)
 
@@ -191,7 +198,7 @@ private lemma continuous_fourier_sliceRight {d : ℕ}
       (Real.fourierChar (-⟪u, z.2⟫) : ℂ) * ψ (z.1, u))
     (bound := bound) ?_ ?_ hbound_int ?_
   · intro z
-    exact ((continuous_subtype_val.comp
+    exact ((continuous_subtypeVal.comp
       (Real.continuous_fourierChar.comp (continuous_id.inner continuous_const).neg)).mul
       (ψ.continuous.comp (continuous_const.prodMk continuous_id))).aestronglyMeasurable
   · intro z
@@ -199,7 +206,7 @@ private lemma continuous_fourier_sliceRight {d : ℕ}
     rw [norm_mul, Circle.norm_coe, one_mul]
     exact hC z.1 u
   · refine ae_of_all _ fun u ↦ ?_
-    exact (continuous_subtype_val.comp
+    exact (continuous_subtypeVal.comp
       (Real.continuous_fourierChar.comp (continuous_const.inner continuous_snd).neg)).mul
       (ψ.continuous.comp (continuous_fst.prodMk continuous_const))
 
@@ -235,7 +242,7 @@ private lemma fourier_schwartz_consEquivL {d : ℕ}
       simpa only [Measure.volume_eq_prod] using ψ.integrable
     refine hψ_int.norm.mono' ?_ (ae_of_all _ fun z ↦ ?_)
     · simp_rw [Circle.smul_def, smul_eq_mul]
-      exact ((continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+      exact ((continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
         ((e.continuous.inner continuous_const).neg))).mul ψ.continuous).aestronglyMeasurable
     · rw [Circle.norm_smul]
   have hpoint : (fun z : ℝ × EuclideanSpace ℝ (Fin d) ↦
@@ -442,6 +449,8 @@ theorem norm_fourierTransformLp_le_becknerYoungConst {E : Type*} [NormedAddCommG
     ‖fourierTransformLp E p hp₂‖ ≤ becknerYoungConst p.toReal ^ Module.finrank ℝ E := by
   let d : ℕ := Module.finrank ℝ E
   let Ψ : EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] E := (stdOrthonormalBasis ℝ E).repr.symm
+  have hp_ne_zero : p ≠ 0 := (zero_lt_one.trans_le hp.out).ne'
+  have hq_ne_zero : p.conjExponent ≠ 0 := (zero_lt_one.trans_le le_self_add).ne'
   have hp_ne_top : p ≠ ∞ := (hp₂.trans_lt ENNReal.ofNat_lt_top).ne
   have hC_nn : 0 ≤ becknerYoungConst p.toReal ^ d :=
     becknerYoungConst_pow_nonneg hp.out hp₂ d
@@ -468,9 +477,9 @@ theorem norm_fourierTransformLp_le_becknerYoungConst {E : Type*} [NormedAddCommG
     ← ENNReal.toReal_ofReal hC_nn, ← ENNReal.toReal_mul]
   refine ENNReal.toReal_mono
     (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.eLpNorm_ne_top _)) ?_
-  rw [eLpNorm_congr_ae (SchwartzMap.coeFn_toLp (𝓕 φ) p.conjExponent volume),
+  rw [eLpNorm_congr_ae (SchwartzMap.coeFn_toLp (𝓕 φ) hq_ne_zero volume),
     eLpNorm_congr_ae (ae_of_all _ fun ξ ↦ congrFun (SchwartzMap.fourier_coe φ) ξ),
-    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp φ p volume), heLp_F, heLp_φ]
+    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp φ hp_ne_zero volume), heLp_F, heLp_φ]
   exact eLpNorm_fourier_schwartz_euclidean_le d hp.out hp₂ ψ
 
 /-- **Coordinate-free Babenko–Beckner sharp Hausdorff–Young inequality (`eLpNorm` on `Lp`)**: on
@@ -535,23 +544,6 @@ theorem Integrable.eLpNorm_fourier_euclidean_le_becknerYoungConst {d : ℕ}
 
 /-! ### Section 4: Coordinate-Space Formulation on `Fin d → ℝ` -/
 
-/-- The standard Euclidean dot product `(x, y) ↦ ∑ i, x i * y i` on `Fin d → ℝ` as an `ℝ`-bilinear
-map, used to define the Fourier transform on `Fin d → ℝ` via `VectorFourier.fourierIntegral`. -/
-def dotProductBilin (d : ℕ) : (Fin d → ℝ) →ₗ[ℝ] (Fin d → ℝ) →ₗ[ℝ] ℝ :=
-  LinearMap.mk₂ ℝ (fun x y : Fin d → ℝ ↦ ∑ i : Fin d, x i * y i)
-    (fun x₁ x₂ y ↦ by simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib])
-    (fun c x y ↦ by simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, Finset.mul_sum])
-    (fun x y₁ y₂ ↦ by simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib])
-    (fun c x y ↦ by
-      simp only [Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun i _ ↦ by ring)
-
-/-- Definitional evaluation of `dotProductBilin`. -/
-@[simp, grind =]
-theorem dotProductBilin_apply (d : ℕ) (x y : Fin d → ℝ) :
-    dotProductBilin d x y = ∑ i : Fin d, x i * y i := by
-  simp [dotProductBilin]
-
 private def lpPiToEuclidean (d : ℕ) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     Lp ℂ p (volume : Measure (Fin d → ℝ)) ≃ₗᵢ[ℂ]
       Lp ℂ p (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
@@ -577,11 +569,12 @@ def fourierTransformPiLp (d : ℕ) (p : ℝ≥0∞) [hp : Fact (1 ≤ p)] (hp₂
       (lpPiToEuclidean d p).toContinuousLinearEquiv.toContinuousLinearMap)
 
 /-- On `L¹(Fin d → ℝ) ∩ L^p(Fin d → ℝ)`, `fourierTransformPiLp` agrees almost everywhere with
-`VectorFourier.fourierIntegral Real.fourierChar volume (dotProductBilin d) f`. -/
+`VectorFourier.fourierIntegral Real.fourierChar volume (dotProductBilin (m := Fin d) ℝ ℝ) f`. -/
 theorem fourierTransformPiLp_eq_vectorFourier_ae {d : ℕ} {p : ℝ≥0∞} [hp : Fact (1 ≤ p)]
     (hp₂ : p ≤ 2) {f : (Fin d → ℝ) → ℂ} (hf₁ : Integrable f) (hfp : MemLp f p volume) :
     (fourierTransformPiLp d p hp₂ (hfp.toLp f) : (Fin d → ℝ) → ℂ) =ᵐ[volume]
-      VectorFourier.fourierIntegral Real.fourierChar volume (dotProductBilin d) f := by
+      VectorFourier.fourierIntegral Real.fourierChar volume
+        (dotProductBilin (m := Fin d) ℝ ℝ (A := ℝ)) f := by
   let toLp := (WithLp.toLp 2 : (Fin d → ℝ) → EuclideanSpace ℝ (Fin d))
   let ofLp := (WithLp.ofLp : EuclideanSpace ℝ (Fin d) → (Fin d → ℝ))
   have hmp_to : MeasurePreserving toLp volume volume := PiLp.volume_preserving_toLp (Fin d)
@@ -597,14 +590,16 @@ theorem fourierTransformPiLp_eq_vectorFourier_ae {d : ℕ} {p : ℝ≥0∞} [hp 
       hgp.coeFn_toLp] with x h1 h2 h3
     exact h1.trans (h2.trans h3.symm)
   have hFg_pt : ∀ ξ : Fin d → ℝ, 𝓕 g (toLp ξ) =
-      VectorFourier.fourierIntegral Real.fourierChar volume (dotProductBilin d) f ξ := fun ξ ↦ by
+      VectorFourier.fourierIntegral Real.fourierChar volume
+        (dotProductBilin (m := Fin d) ℝ ℝ (A := ℝ)) f ξ := fun ξ ↦ by
     rw [Real.fourier_eq,
       ← hmp_to.integral_comp (MeasurableEquiv.toLp 2 (Fin d → ℝ)).measurableEmbedding
         (fun y : EuclideanSpace ℝ (Fin d) ↦ Real.fourierChar (-⟪y, toLp ξ⟫) • g y)]
     rw [VectorFourier.fourierIntegral]
     refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    have hinner : ⟪toLp x, toLp ξ⟫ = dotProductBilin d x ξ := by
-      simp only [toLp, PiLp.inner_apply, RCLike.inner_apply, conj_trivial, dotProductBilin_apply]
+    have hinner : ⟪toLp x, toLp ξ⟫ = dotProductBilin ℝ ℝ x ξ := by
+      simp only [toLp, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
+        dotProductBilin_apply_apply, dotProduct]
       exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
     dsimp only
     rw [hinner]
@@ -649,12 +644,13 @@ theorem eLpNorm_fourierTransformPiLp_le_becknerYoungConst (d : ℕ) {p : ℝ≥0
 
 /-- **Multidimensional Babenko–Beckner sharp Hausdorff–Young inequality (integrable functions on
 `Fin d → ℝ`)**: for every `f : (Fin d → ℝ) → ℂ` with `Integrable f` and `1 ≤ p ≤ 2`,
-`eLpNorm (VectorFourier.fourierIntegral Real.fourierChar volume (dotProductBilin d) f)`
-`p.conjExponent volume ≤ ENNReal.ofReal (becknerYoungConst p.toReal ^ d) * eLpNorm f p volume`. -/
+`eLpNorm (VectorFourier.fourierIntegral Real.fourierChar volume`
+`(dotProductBilin (m := Fin d) ℝ ℝ) f) p.conjExponent volume ≤`
+`ENNReal.ofReal (becknerYoungConst p.toReal ^ d) * eLpNorm f p volume`. -/
 theorem Integrable.eLpNorm_vectorFourier_pi_le_becknerYoungConst {d : ℕ}
     {f : (Fin d → ℝ) → ℂ} (hf : Integrable f) {p : ℝ≥0∞} (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) :
-    eLpNorm (VectorFourier.fourierIntegral Real.fourierChar volume (dotProductBilin d) f)
-        p.conjExponent volume ≤
+    eLpNorm (VectorFourier.fourierIntegral Real.fourierChar volume
+        (dotProductBilin (m := Fin d) ℝ ℝ (A := ℝ)) f) p.conjExponent volume ≤
       ENNReal.ofReal (becknerYoungConst p.toReal ^ d) * eLpNorm f p volume := by
   have : Fact (1 ≤ p) := ⟨hp₁⟩
   exact eLpNorm_of_ae_fourierTransform_eq hp₁ hp₂ d (fourierTransformPiLp d p hp₂)

@@ -11,7 +11,6 @@ public import Mathlib.Data.Sym.Basic
 
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Data.Sym.Card
-import TauCeti.Data.Fin.Tuple.Sort
 
 /-!
 # Stars-and-Bars Enumeration of Monotone and Antitone Tuples and Rearrangement Uniqueness
@@ -64,6 +63,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 * [M. Aigner, *Combinatorial Theory*][aigner1997] (1997), Classics in Mathematics,
   Springer-Verlag, Berlin, Ch. I–II, doi:10.1007/978-3-642-59101-3, ISBN 3-540-61787-6,
   MR1434477.
+* Suat Evren, *Social Surplus Maximization in Sponsored Search Auctions Requires Communication*,
+  arXiv:2305.07729 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -82,8 +83,8 @@ variable (n : ℕ) (α : Type*) [Preorder α]
 $f$ to $f \circ \mathrm{Fin.rev}$. -/
 @[expose] def antitoneEquivMonotone :
     { f : Fin n → α // Antitone f } ≃ { f : Fin n → α // Monotone f } where
-  toFun f := ⟨f.1 ∘ Fin.rev, f.2.comp Fin.rev_anti⟩
-  invFun f := ⟨f.1 ∘ Fin.rev, f.2.comp_antitone Fin.rev_anti⟩
+  toFun f := ⟨f.val ∘ Fin.rev, f.property.comp Fin.rev_anti⟩
+  invFun f := ⟨f.val ∘ Fin.rev, f.property.comp_antitone Fin.rev_anti⟩
   left_inv f := Subtype.ext <| by
     ext i
     simp
@@ -94,8 +95,8 @@ $f$ to $f \circ \mathrm{Fin.rev}$. -/
 /-- Definitional equality for `Tuple.antitoneEquivMonotone`. -/
 lemma antitoneEquivMonotone_def :
     antitoneEquivMonotone n α =
-      { toFun := fun f ↦ ⟨f.1 ∘ Fin.rev, f.2.comp Fin.rev_anti⟩
-        invFun := fun f ↦ ⟨f.1 ∘ Fin.rev, f.2.comp_antitone Fin.rev_anti⟩
+      { toFun := fun f ↦ ⟨f.val ∘ Fin.rev, f.property.comp Fin.rev_anti⟩
+        invFun := fun f ↦ ⟨f.val ∘ Fin.rev, f.property.comp_antitone Fin.rev_anti⟩
         left_inv := fun f ↦ Subtype.ext <| by ext i; simp
         right_inv := fun f ↦ Subtype.ext <| by ext i; simp } :=
   rfl
@@ -103,14 +104,14 @@ lemma antitoneEquivMonotone_def :
 /-- Pointwise evaluation of `Tuple.antitoneEquivMonotone` at index $i \in \mathrm{Fin}\,n$. -/
 @[simp, grind =]
 lemma antitoneEquivMonotone_apply (f : { f : Fin n → α // Antitone f }) (i : Fin n) :
-    (antitoneEquivMonotone n α f).1 i = f.1 i.rev :=
+    (antitoneEquivMonotone n α f).val i = f.val i.rev :=
   rfl
 
 /-- Pointwise evaluation of `(Tuple.antitoneEquivMonotone n α).symm` at index
 $i \in \mathrm{Fin}\,n$. -/
 @[simp, grind =]
 lemma antitoneEquivMonotone_symm_apply (f : { f : Fin n → α // Monotone f }) (i : Fin n) :
-    ((antitoneEquivMonotone n α).symm f).1 i = f.1 i.rev :=
+    ((antitoneEquivMonotone n α).symm f).val i = f.val i.rev :=
   rfl
 
 end OrderReversal
@@ -139,43 +140,43 @@ and `Sym α n`, mapping a monotone tuple $f$ to the multiset of its entries and 
 monotone tuple from a multiset $s \in \mathrm{Sym}\,\alpha\,n$ via `Multiset.sort`. -/
 @[expose] def monotoneEquivSym :
     { f : Fin n → α // Monotone f } ≃ Sym α n where
-  toFun f := ⟨Multiset.ofList (List.ofFn f.1), by simp⟩
+  toFun f := ⟨Multiset.ofList (List.ofFn f.val), by simp⟩
   invFun s :=
-    ⟨fun i ↦ (s.1.sort (· ≤ ·)).get (Fin.cast ((Multiset.length_sort _).trans s.2).symm i),
-      fun _ _ hij ↦ (Multiset.pairwise_sort s.1 (· ≤ ·)).sortedLE.monotone_get hij⟩
+    ⟨fun i ↦ (s.val.sort (· ≤ ·)).get (Fin.cast ((Multiset.length_sort _).trans s.property).symm i),
+      fun _ _ hij ↦ (Multiset.pairwise_sort s.val (· ≤ ·)).sortedLE.monotone_get hij⟩
   left_inv f := by
     apply Subtype.ext
-    refine Monotone.eq_of_card_filter_eq
-      ((Multiset.pairwise_sort _ (· ≤ ·)).sortedLE.monotone_get.comp fun _ _ h ↦ h) f.2
-      fun a ↦ ?_
-    rw [← List.count_ofFn, ← List.count_ofFn, ofFn_get_cast (by simp), ← Multiset.coe_count,
-      ← Multiset.coe_count, Multiset.sort_eq]
+    apply List.ofFn_injective
+    rw [ofFn_get_cast (by simp)]
+    exact (Multiset.coe_eq_coe.mp (Multiset.sort_eq _ (· ≤ ·))).eq_of_sortedLE
+      (Multiset.pairwise_sort _ (· ≤ ·)).sortedLE f.property.sortedLE_ofFn
   right_inv s := by
     apply Sym.ext
     change Multiset.ofList (List.ofFn fun i : Fin n ↦
-      (s.1.sort (· ≤ ·)).get (Fin.cast ((Multiset.length_sort _).trans s.2).symm i)) = s.1
-    rw [ofFn_get_cast ((Multiset.length_sort _).trans s.2), Multiset.sort_eq]
+      (s.val.sort (· ≤ ·)).get (Fin.cast ((Multiset.length_sort _).trans s.property).symm i)) =
+        s.val
+    rw [ofFn_get_cast ((Multiset.length_sort _).trans s.property), Multiset.sort_eq]
 
 /-- Underlying multiset coercion of `Tuple.monotoneEquivSym`. -/
 @[simp, grind =]
 lemma coe_monotoneEquivSym (f : { f : Fin n → α // Monotone f }) :
-    (monotoneEquivSym n α f : Multiset α) = Multiset.ofList (List.ofFn f.1) :=
+    (monotoneEquivSym n α f : Multiset α) = Multiset.ofList (List.ofFn f.val) :=
   rfl
 
 /-- Pointwise evaluation of `(Tuple.monotoneEquivSym n α).symm` at index $i \in \mathrm{Fin}\,n$
 as the $i$-th entry of the sorted list `s.1.sort (· ≤ ·)`. -/
 @[simp, grind =]
 lemma monotoneEquivSym_symm_apply (s : Sym α n) (i : Fin n) :
-    ((monotoneEquivSym n α).symm s).1 i =
-      (s.1.sort (· ≤ ·)).get (Fin.cast ((Multiset.length_sort _).trans s.2).symm i) :=
+    ((monotoneEquivSym n α).symm s).val i =
+      (s.val.sort (· ≤ ·)).get (Fin.cast ((Multiset.length_sort _).trans s.property).symm i) :=
   rfl
 
 /-- The list of entries of `(Tuple.monotoneEquivSym n α).symm s` is the sorted list
 `s.1.sort (· ≤ ·)`. -/
 @[simp, grind =]
 theorem ofFn_monotoneEquivSym_symm (s : Sym α n) :
-    List.ofFn ((monotoneEquivSym n α).symm s).1 = s.1.sort (· ≤ ·) :=
-  ofFn_get_cast ((Multiset.length_sort _).trans s.2)
+    List.ofFn ((monotoneEquivSym n α).symm s).val = s.val.sort (· ≤ ·) :=
+  ofFn_get_cast ((Multiset.length_sort _).trans s.property)
 
 /-- Canonical stars-and-bars equivalence between antitone $n$-tuples over a linear order $\alpha$
 and `Sym α n`, obtained by composing `Tuple.antitoneEquivMonotone` with
@@ -192,10 +193,10 @@ lemma antitoneEquivSym_def :
 /-- Underlying multiset coercion of `Tuple.antitoneEquivSym`. -/
 @[simp, grind =]
 lemma coe_antitoneEquivSym (f : { f : Fin n → α // Antitone f }) :
-    (antitoneEquivSym n α f : Multiset α) = Multiset.ofList (List.ofFn f.1) := by
+    (antitoneEquivSym n α f : Multiset α) = Multiset.ofList (List.ofFn f.val) := by
   change (monotoneEquivSym n α (antitoneEquivMonotone n α f) : Multiset α) = _
   rw [coe_monotoneEquivSym]
-  have hcoe : (antitoneEquivMonotone n α f).1 = f.1 ∘ Fin.rev := rfl
+  have hcoe : (antitoneEquivMonotone n α f).val = f.val ∘ Fin.rev := rfl
   rw [hcoe, ofFn_comp_rev]
   exact Quot.sound (List.reverse_perm _)
 
@@ -203,8 +204,8 @@ lemma coe_antitoneEquivSym (f : { f : Fin n → α // Antitone f }) :
 as the reversed-index entry of `s.1.sort (· ≤ ·)`. -/
 @[simp, grind =]
 lemma antitoneEquivSym_symm_apply (s : Sym α n) (i : Fin n) :
-    ((antitoneEquivSym n α).symm s).1 i =
-      (s.1.sort (· ≤ ·)).get (Fin.cast ((Multiset.length_sort _).trans s.2).symm i.rev) :=
+    ((antitoneEquivSym n α).symm s).val i =
+      (s.val.sort (· ≤ ·)).get (Fin.cast ((Multiset.length_sort _).trans s.property).symm i.rev) :=
   rfl
 
 end StarsAndBarsEquiv

@@ -37,6 +37,11 @@ types.
   discrete $\ell^q$ ($1 \le q$), $\ell^2$, and $\ell^\infty$ norms of finite `PMF`s, with sharp
   upper bounds `≤ 1`, Dirac characterization for `1 < q` and `∞`, `q = 1` counterexample witness on
   `Fin 2`, `‖μ‖_∞ ≤ ‖μ‖_2`, and Cauchy–Schwarz lower bound `1 / #α ≤ ‖μ‖_2 ^ 2`.
+
+## References
+
+* Nikita Lvov, *Quantitative universality for products of i.i.d. random matrices*,
+  arXiv:2609.10899 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -63,6 +63,11 @@ standard Lean axioms:
   `List.card_stickyInsdelBall_strict_witness_bool`,
   `List.card_stickyInsdelBall_sharp_witness_bool`:
   concrete positive, negative, and sharpness witnesses over `Bool` and `Fin 3`.
+
+## References
+
+* Van Long Phuoc Pham, Yeow Meng Chee, Kui Cai, Van Khu Vu, *Sequence Reconstruction for Sticky
+  Insertion/Deletion Channels*, arXiv:2504.19363 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -135,12 +140,12 @@ namespace PosRunTuple
 /-- Extensionality for `PosRunTuple`: two positive run-length tuples are equal if all their
 entries agree. -/
 @[ext]
-theorem ext {r : ℕ} {u v : PosRunTuple r} (h : ∀ i : Fin r, u.1 i = v.1 i) : u = v :=
+theorem ext {r : ℕ} {u v : PosRunTuple r} (h : ∀ i : Fin r, u.val i = v.val i) : u = v :=
   Subtype.ext (funext h)
 
 /-- Reindex a `PosRunTuple` along a propositional equality of lengths. -/
 def cast {r₁ r₂ : ℕ} (h : r₁ = r₂) (u : PosRunTuple r₁) : PosRunTuple r₂ :=
-  ⟨fun i ↦ u.1 (i.cast h.symm), fun _ ↦ u.2 _⟩
+  ⟨fun i ↦ u.val (i.cast h.symm), fun _ ↦ u.property _⟩
 
 @[simp]
 theorem cast_rfl {r : ℕ} (u : PosRunTuple r) : u.cast rfl = u := by
@@ -149,16 +154,16 @@ theorem cast_rfl {r : ℕ} (u : PosRunTuple r) : u.cast rfl = u := by
 
 @[simp, grind =]
 theorem cast_apply {r₁ r₂ : ℕ} (h : r₁ = r₂) (u : PosRunTuple r₁) (i : Fin r₂) :
-    (u.cast h).1 i = u.1 (i.cast h.symm) :=
+    (u.cast h).val i = u.val (i.cast h.symm) :=
   rfl
 
 /-- Uniformly add `s` to every entry of a positive run-length tuple. -/
 def shift {r : ℕ} (u : PosRunTuple r) (s : ℕ) : PosRunTuple r :=
-  ⟨fun i ↦ u.1 i + s, fun i ↦ Nat.le_add_right_of_le (u.2 i)⟩
+  ⟨fun i ↦ u.val i + s, fun i ↦ Nat.le_add_right_of_le (u.property i)⟩
 
 @[simp, grind =]
 theorem shift_apply {r : ℕ} (u : PosRunTuple r) (s : ℕ) (i : Fin r) :
-    (u.shift s).1 i = u.1 i + s :=
+    (u.shift s).val i = u.val i + s :=
   rfl
 
 /-- Shifting by `s` is injective on `PosRunTuple r`. -/
@@ -166,42 +171,42 @@ theorem shift_injective {r : ℕ} (s : ℕ) :
     Function.Injective (fun u : PosRunTuple r ↦ u.shift s) := by
   intro u v h
   ext i
-  exact Nat.add_right_cancel (congrArg (fun w : PosRunTuple r ↦ w.1 i) h)
+  exact Nat.add_right_cancel (congrArg (fun w : PosRunTuple r ↦ w.val i) h)
 
 @[simp]
 theorem shift_zero {r : ℕ} (u : PosRunTuple r) : u.shift 0 = u := by
   ext i
-  exact Nat.add_zero (u.1 i)
+  exact Nat.add_zero (u.val i)
 
 /-- Delete the `i`-th entry from a positive run-length tuple of length `r + 1`. -/
 def removeIdx {r : ℕ} (u : PosRunTuple (r + 1)) (i : Fin (r + 1)) : PosRunTuple r :=
-  ⟨Fin.removeNth i u.1, fun j ↦ u.2 (i.succAbove j)⟩
+  ⟨Fin.removeNth i u.val, fun j ↦ u.property (i.succAbove j)⟩
 
 /-- Insert a positive entry `a` (`1 ≤ a`) at position `i` of a positive run-length tuple of
 length `r`. -/
 def insertIdx {r : ℕ} (u : PosRunTuple r) (i : Fin (r + 1)) (a : ℕ) (ha : 1 ≤ a) :
     PosRunTuple (r + 1) :=
-  ⟨Fin.insertNth i a u.1, fun j ↦ by
+  ⟨Fin.insertNth i a u.val, fun j ↦ by
     refine Fin.succAboveCases i ?_ ?_ j
     · simpa using ha
     · intro k
-      simpa using u.2 k⟩
+      simpa using u.property k⟩
 
 @[simp, grind =]
 theorem removeIdx_apply {r : ℕ} (u : PosRunTuple (r + 1)) (i : Fin (r + 1)) (j : Fin r) :
-    (u.removeIdx i).1 j = u.1 (i.succAbove j) :=
+    (u.removeIdx i).val j = u.val (i.succAbove j) :=
   rfl
 
 @[simp, grind =]
 theorem insertIdx_apply_same {r : ℕ} (u : PosRunTuple r) (i : Fin (r + 1)) (a : ℕ) (ha : 1 ≤ a) :
-    (u.insertIdx i a ha).1 i = a :=
-  @Fin.insertNth_apply_same r (fun _ ↦ ℕ) i a u.1
+    (u.insertIdx i a ha).val i = a :=
+  @Fin.insertNth_apply_same r (fun _ ↦ ℕ) i a u.val
 
 @[simp, grind =]
 theorem insertIdx_apply_succAbove {r : ℕ} (u : PosRunTuple r) (i : Fin (r + 1)) (a : ℕ)
     (ha : 1 ≤ a) (j : Fin r) :
-    (u.insertIdx i a ha).1 (i.succAbove j) = u.1 j :=
-  @Fin.insertNth_apply_succAbove r (fun _ ↦ ℕ) i a u.1 j
+    (u.insertIdx i a ha).val (i.succAbove j) = u.val j :=
+  @Fin.insertNth_apply_succAbove r (fun _ ↦ ℕ) i a u.val j
 
 @[simp]
 theorem removeIdx_insertIdx {r : ℕ} (u : PosRunTuple r) (i : Fin (r + 1)) (a : ℕ) (ha : 1 ≤ a) :
@@ -211,7 +216,7 @@ theorem removeIdx_insertIdx {r : ℕ} (u : PosRunTuple r) (i : Fin (r + 1)) (a :
 
 @[simp]
 theorem insertIdx_removeIdx {r : ℕ} (u : PosRunTuple (r + 1)) (i : Fin (r + 1)) :
-    (u.removeIdx i).insertIdx i (u.1 i) (u.2 i) = u := by
+    (u.removeIdx i).insertIdx i (u.val i) (u.property i) = u := by
   ext j
   refine Fin.succAboveCases i ?_ ?_ j <;> simp
 
@@ -224,7 +229,7 @@ theorem insertIdx_inj {r : ℕ} {u v : PosRunTuple r} {i : Fin (r + 1)} {a b : �
     refine ⟨?_, ?_⟩
     · have hrem := congrArg (fun w : PosRunTuple (r + 1) ↦ w.removeIdx i) h
       simpa using hrem
-    · have hat := congrArg (fun w : PosRunTuple (r + 1) ↦ w.1 i) h
+    · have hat := congrArg (fun w : PosRunTuple (r + 1) ↦ w.val i) h
       simpa using hat
   · rintro ⟨rfl, rfl⟩
     rfl
@@ -242,27 +247,27 @@ variable {α : Type*} [DecidableEq α]
 /-- Extract the positive run-length tuple of a word `x : List α`, indexed by its Smirnov
 skeleton `x.collapse`. -/
 def runTupleOfWord (x : List α) : Combinatorics.PosRunTuple x.collapse.length :=
-  ⟨fun i ↦ x.runLengths[i.1]'(by rw [runLengths_length]; exact i.isLt),
+  ⟨fun i ↦ x.runLengths[i.val]'(by rw [runLengths_length]; exact i.isLt),
     fun i ↦ one_le_of_mem_runLengths x (getElem_mem _)⟩
 
 /-- Entrywise evaluation of `List.runTupleOfWord`. -/
 theorem runTupleOfWord_apply (x : List α) (i : Fin x.collapse.length) :
-    (runTupleOfWord x).1 i = x.runLengths[i.1]'(by rw [runLengths_length]; exact i.isLt) :=
+    (runTupleOfWord x).val i = x.runLengths[i.val]'(by rw [runLengths_length]; exact i.isLt) :=
   rfl
 
 @[simp]
 theorem expandRuns_runTupleOfWord (x : List α) :
-    expandRuns x.collapse (runTupleOfWord x).1 = x :=
+    expandRuns x.collapse (runTupleOfWord x).val = x :=
   expandRuns_runLengths x
 
 /-- Evaluating `runTupleOfWord` on `expandRuns c u.1` recovers `u` up to index cast. -/
 theorem runTupleOfWord_expandRuns_apply {c : List α} (hc : c.IsChain (· ≠ ·))
-    (u : Combinatorics.PosRunTuple c.length) (i : Fin (expandRuns c u.1).collapse.length) :
-    (runTupleOfWord (expandRuns c u.1)).1 i =
-      u.1 (i.cast (congrArg length (collapse_expandRuns hc u.2))) := by
-  have hrl : (expandRuns c u.1).runLengths = ofFn u.1 := runLengths_expandRuns hc u.2
-  have hget := list_getElem_of_eq hrl (i := i.1) (by rw [runLengths_length]; exact i.isLt)
-    (by rw [length_ofFn]; exact (i.cast (congrArg length (collapse_expandRuns hc u.2))).isLt)
+    (u : Combinatorics.PosRunTuple c.length) (i : Fin (expandRuns c u.val).collapse.length) :
+    (runTupleOfWord (expandRuns c u.val)).val i =
+      u.val (i.cast (congrArg length (collapse_expandRuns hc u.property))) := by
+  have hrl : (expandRuns c u.val).runLengths = ofFn u.val := runLengths_expandRuns hc u.property
+  have hget := list_getElem_of_eq hrl (i := i.val) (by rw [runLengths_length]; exact i.isLt)
+    (by rw [length_ofFn]; exact (i.cast (congrArg length (collapse_expandRuns hc u.property))).isLt)
   rw [runTupleOfWord_apply, hget]
   simp
   rfl
@@ -274,41 +279,45 @@ end RunSkeletonBijection
 def runSkeletonEquiv (α : Type*) [DecidableEq α] (r : ℕ) :
     WordsWithRuns α r ≃ SmirnovWordsOfLength α r × Combinatorics.PosRunTuple r where
   toFun x :=
-    (⟨x.1.collapse, x.2, isChain_ne_collapse x.1⟩,
-      ⟨fun i ↦ x.1.runLengths[i.1]'(by rw [runLengths_length, x.2]; exact i.isLt),
-        fun i ↦ one_le_of_mem_runLengths x.1 (getElem_mem _)⟩)
+    (⟨x.val.collapse, x.property, isChain_ne_collapse x.val⟩,
+      ⟨fun i ↦ x.val.runLengths[i.val]'(by rw [runLengths_length, x.property]; exact i.isLt),
+        fun i ↦ one_le_of_mem_runLengths x.val (getElem_mem _)⟩)
   invFun p :=
-    ⟨expandRuns p.1.1 (fun i ↦ p.2.1 (i.cast p.1.2.1)), by
-      rw [collapse_expandRuns p.1.2.2 (fun i ↦ p.2.2 _), p.1.2.1]⟩
-  left_inv x := Subtype.ext (expandRuns_runLengths x.1)
+    ⟨expandRuns p.1.val (fun i ↦ p.2.val (i.cast p.1.property.1)), by
+      rw [collapse_expandRuns p.1.property.2 (fun i ↦ p.2.property _), p.1.property.1]⟩
+  left_inv x := Subtype.ext (expandRuns_runLengths x.val)
   right_inv p := by
     rcases p with ⟨c, u⟩
     refine Prod.ext (Subtype.ext ?_) (Combinatorics.PosRunTuple.ext fun i ↦ ?_)
-    · exact collapse_expandRuns c.2.2 (fun j ↦ u.2 _)
-    · have hrl : (expandRuns c.1 (fun j ↦ u.1 (j.cast c.2.1))).runLengths =
-          ofFn (fun j ↦ u.1 (j.cast c.2.1)) :=
-        runLengths_expandRuns c.2.2 (fun j ↦ u.2 _)
-      have hget := list_getElem_of_eq hrl (i := i.1)
-        (by rw [runLengths_length, collapse_expandRuns c.2.2 (fun j ↦ u.2 _), c.2.1]; exact i.isLt)
-        (by simp [c.2.1, i.isLt])
+    · exact collapse_expandRuns c.property.2 (fun j ↦ u.property _)
+    · have hrl : (expandRuns c.val (fun j ↦ u.val (j.cast c.property.1))).runLengths =
+          ofFn (fun j ↦ u.val (j.cast c.property.1)) :=
+        runLengths_expandRuns c.property.2 (fun j ↦ u.property _)
+      have hget := list_getElem_of_eq hrl (i := i.val)
+        (by
+          rw [runLengths_length, collapse_expandRuns c.property.2 (fun j ↦ u.property _),
+            c.property.1]
+          exact i.isLt)
+        (by simp [c.property.1, i.isLt])
       simpa using hget
 
 @[simp]
 theorem runSkeletonEquiv_apply_fst_val {α : Type*} [DecidableEq α] (r : ℕ)
-    (x : WordsWithRuns α r) : ((runSkeletonEquiv α r x).1).1 = x.1.collapse :=
+    (x : WordsWithRuns α r) : ((runSkeletonEquiv α r x).1).val = x.val.collapse :=
   rfl
 
 @[simp]
 theorem runSkeletonEquiv_apply_snd_apply {α : Type*} [DecidableEq α] (r : ℕ)
     (x : WordsWithRuns α r) (i : Fin r) :
-    ((runSkeletonEquiv α r x).2).1 i =
-      x.1.runLengths[i.1]'(by rw [runLengths_length, x.2]; exact i.isLt) :=
+    ((runSkeletonEquiv α r x).2).val i =
+      x.val.runLengths[i.val]'(by rw [runLengths_length, x.property]; exact i.isLt) :=
   rfl
 
 @[simp]
 theorem runSkeletonEquiv_symm_apply_val {α : Type*} [DecidableEq α] (r : ℕ)
     (c : SmirnovWordsOfLength α r) (u : Combinatorics.PosRunTuple r) :
-    ((runSkeletonEquiv α r).symm (c, u)).1 = expandRuns c.1 (fun i ↦ u.1 (i.cast c.2.1)) :=
+    ((runSkeletonEquiv α r).symm (c, u)).val =
+      expandRuns c.val (fun i ↦ u.val (i.cast c.property.1)) :=
   rfl
 
 section StickyOperations
@@ -559,55 +568,55 @@ section AsymmetricBalls
 positive run-length tuples `v` obtained from `u` by at most `s` total run-length decrements
 and at most `t` total run-length increments. -/
 def asymBall (t s : ℕ) {r : ℕ} (u : PosRunTuple r) : Finset (PosRunTuple r) :=
-  ((Fintype.piFinset fun i : Fin r ↦ Finset.Icc 1 (u.1 i + t)).attach.map
-    (⟨fun f ↦ ⟨f.1, fun i ↦ (Finset.mem_Icc.mp (Fintype.mem_piFinset.mp f.2 i)).1⟩,
-      fun _ _ h ↦ Subtype.ext (congrArg (fun w : PosRunTuple r ↦ w.1) h)⟩ :
-        {f : Fin r → ℕ // f ∈ Fintype.piFinset fun i : Fin r ↦ Finset.Icc 1 (u.1 i + t)} ↪
+  ((Fintype.piFinset fun i : Fin r ↦ Finset.Icc 1 (u.val i + t)).attach.map
+    (⟨fun f ↦ ⟨f.val, fun i ↦ (Finset.mem_Icc.mp (Fintype.mem_piFinset.mp f.property i)).1⟩,
+      fun _ _ h ↦ Subtype.ext (congrArg (fun w : PosRunTuple r ↦ w.val) h)⟩ :
+        {f : Fin r → ℕ // f ∈ Fintype.piFinset fun i : Fin r ↦ Finset.Icc 1 (u.val i + t)} ↪
           PosRunTuple r)).filter
-    fun v ↦ (∑ i : Fin r, (u.1 i - v.1 i)) ≤ s ∧ (∑ i : Fin r, (v.1 i - u.1 i)) ≤ t
+    fun v ↦ (∑ i : Fin r, (u.val i - v.val i)) ≤ s ∧ (∑ i : Fin r, (v.val i - u.val i)) ≤ t
 
 /-- Definitional unfolding of `Combinatorics.asymBall`. -/
 theorem asymBall_def (t s : ℕ) {r : ℕ} (u : PosRunTuple r) :
     asymBall t s u =
-      ((Fintype.piFinset fun i : Fin r ↦ Finset.Icc 1 (u.1 i + t)).attach.map
-        (⟨fun f ↦ ⟨f.1, fun i ↦ (Finset.mem_Icc.mp (Fintype.mem_piFinset.mp f.2 i)).1⟩,
-          fun _ _ h ↦ Subtype.ext (congrArg (fun w : PosRunTuple r ↦ w.1) h)⟩ :
-            {f : Fin r → ℕ // f ∈ Fintype.piFinset fun i : Fin r ↦ Finset.Icc 1 (u.1 i + t)} ↪
+      ((Fintype.piFinset fun i : Fin r ↦ Finset.Icc 1 (u.val i + t)).attach.map
+        (⟨fun f ↦ ⟨f.val, fun i ↦ (Finset.mem_Icc.mp (Fintype.mem_piFinset.mp f.property i)).1⟩,
+          fun _ _ h ↦ Subtype.ext (congrArg (fun w : PosRunTuple r ↦ w.val) h)⟩ :
+            {f : Fin r → ℕ // f ∈ Fintype.piFinset fun i : Fin r ↦ Finset.Icc 1 (u.val i + t)} ↪
               PosRunTuple r)).filter
-        fun v ↦ (∑ i : Fin r, (u.1 i - v.1 i)) ≤ s ∧ (∑ i : Fin r, (v.1 i - u.1 i)) ≤ t :=
+        fun v ↦ (∑ i : Fin r, (u.val i - v.val i)) ≤ s ∧ (∑ i : Fin r, (v.val i - u.val i)) ≤ t :=
   rfl
 
 @[simp, grind =]
 theorem mem_asymBall_iff (t s : ℕ) {r : ℕ} (u v : PosRunTuple r) :
     v ∈ asymBall t s u ↔
-      (∑ i : Fin r, (u.1 i - v.1 i)) ≤ s ∧ (∑ i : Fin r, (v.1 i - u.1 i)) ≤ t := by
+      (∑ i : Fin r, (u.val i - v.val i)) ≤ s ∧ (∑ i : Fin r, (v.val i - u.val i)) ≤ t := by
   rw [asymBall, Finset.mem_filter, Finset.mem_map]
   simp only [Finset.mem_attach, true_and, Subtype.exists, Fintype.mem_piFinset, Finset.mem_Icc]
   constructor
   · rintro ⟨⟨_, _, rfl⟩, h⟩
     exact h
   · rintro ⟨hs, ht⟩
-    refine ⟨⟨v.1, fun i ↦ ⟨v.2 i, ?_⟩, rfl⟩, hs, ht⟩
-    have hle : v.1 i - u.1 i ≤ ∑ j : Fin r, (v.1 j - u.1 j) :=
-      Finset.single_le_sum (f := fun j ↦ v.1 j - u.1 j) (fun j _ ↦ Nat.zero_le _)
+    refine ⟨⟨v.val, fun i ↦ ⟨v.property i, ?_⟩, rfl⟩, hs, ht⟩
+    have hle : v.val i - u.val i ≤ ∑ j : Fin r, (v.val j - u.val j) :=
+      Finset.single_le_sum (f := fun j ↦ v.val j - u.val j) (fun j _ ↦ Nat.zero_le _)
         (Finset.mem_univ i)
     omega
 
 /-- Integer positive-part characterization of membership in `Combinatorics.asymBall`. -/
 theorem mem_asymBall_iff_int (t s : ℕ) {r : ℕ} (u v : PosRunTuple r) :
     v ∈ asymBall t s u ↔
-      (∑ i : Fin r, max (0 : ℤ) ((u.1 i : ℤ) - (v.1 i : ℤ))) ≤ (s : ℤ) ∧
-        (∑ i : Fin r, max (0 : ℤ) ((v.1 i : ℤ) - (u.1 i : ℤ))) ≤ (t : ℤ) := by
+      (∑ i : Fin r, max (0 : ℤ) ((u.val i : ℤ) - (v.val i : ℤ))) ≤ (s : ℤ) ∧
+        (∑ i : Fin r, max (0 : ℤ) ((v.val i : ℤ) - (u.val i : ℤ))) ≤ (t : ℤ) := by
   rw [mem_asymBall_iff]
   have hsum1 :
-      ((∑ i : Fin r, (u.1 i - v.1 i) : ℕ) : ℤ) =
-        ∑ i : Fin r, max (0 : ℤ) ((u.1 i : ℤ) - (v.1 i : ℤ)) := by
+      ((∑ i : Fin r, (u.val i - v.val i) : ℕ) : ℤ) =
+        ∑ i : Fin r, max (0 : ℤ) ((u.val i : ℤ) - (v.val i : ℤ)) := by
     rw [Nat.cast_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     omega
   have hsum2 :
-      ((∑ i : Fin r, (v.1 i - u.1 i) : ℕ) : ℤ) =
-        ∑ i : Fin r, max (0 : ℤ) ((v.1 i : ℤ) - (u.1 i : ℤ)) := by
+      ((∑ i : Fin r, (v.val i - u.val i) : ℕ) : ℤ) =
+        ∑ i : Fin r, max (0 : ℤ) ((v.val i : ℤ) - (u.val i : ℤ)) := by
     rw [Nat.cast_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     omega
@@ -656,18 +665,18 @@ variable {α : Type*} [DecidableEq α]
 image of `Combinatorics.asymBall t s (runTupleOfWord x)` under run expansion along
 `x.collapse`. -/
 def stickyInsdelBall (t s : ℕ) (x : List α) : Finset (List α) :=
-  (Combinatorics.asymBall t s (runTupleOfWord x)).image fun v ↦ expandRuns x.collapse v.1
+  (Combinatorics.asymBall t s (runTupleOfWord x)).image fun v ↦ expandRuns x.collapse v.val
 
 /-- Definitional unfolding of `List.stickyInsdelBall`. -/
 theorem stickyInsdelBall_def (t s : ℕ) (x : List α) :
     stickyInsdelBall t s x =
-      (Combinatorics.asymBall t s (runTupleOfWord x)).image fun v ↦ expandRuns x.collapse v.1 :=
+      (Combinatorics.asymBall t s (runTupleOfWord x)).image fun v ↦ expandRuns x.collapse v.val :=
   rfl
 
 @[simp]
 theorem mem_stickyInsdelBall_iff (t s : ℕ) (x y : List α) :
     y ∈ stickyInsdelBall t s x ↔
-      ∃ v ∈ Combinatorics.asymBall t s (runTupleOfWord x), expandRuns x.collapse v.1 = y := by
+      ∃ v ∈ Combinatorics.asymBall t s (runTupleOfWord x), expandRuns x.collapse v.val = y := by
   simp [stickyInsdelBall]
 
 /-- Every word `x` belongs to its own `(t, s)` sticky insertion-deletion error ball. -/
@@ -686,15 +695,15 @@ theorem stickyInsdelBall_mono {t₁ t₂ s₁ s₂ : ℕ} (ht : t₁ ≤ t₂) (
 
 private theorem expandRuns_collapse_injective (x : List α) :
     Function.Injective (fun v : Combinatorics.PosRunTuple x.collapse.length ↦
-      expandRuns x.collapse v.1) := by
+      expandRuns x.collapse v.val) := by
   intro v₁ v₂ h
-  have hrl₁ := runLengths_expandRuns (isChain_ne_collapse x) v₁.2
-  have hrl₂ := runLengths_expandRuns (isChain_ne_collapse x) v₂.2
-  have hrl_eq : (expandRuns x.collapse v₁.1).runLengths =
-      (expandRuns x.collapse v₂.1).runLengths := congrArg runLengths h
+  have hrl₁ := runLengths_expandRuns (isChain_ne_collapse x) v₁.property
+  have hrl₂ := runLengths_expandRuns (isChain_ne_collapse x) v₂.property
+  have hrl_eq : (expandRuns x.collapse v₁.val).runLengths =
+      (expandRuns x.collapse v₂.val).runLengths := congrArg runLengths h
   rw [hrl₁, hrl₂] at hrl_eq
   ext i
-  have hget := list_getElem_of_eq hrl_eq (i := i.1) (by simp) (by simp)
+  have hget := list_getElem_of_eq hrl_eq (i := i.val) (by simp) (by simp)
   simpa using hget
 
 /-- Every word in `stickyInsdelBall t s x` has the same Smirnov collapse as `x`. -/
@@ -702,7 +711,7 @@ theorem collapse_eq_of_mem_stickyInsdelBall {t s : ℕ} {x y : List α}
     (hy : y ∈ stickyInsdelBall t s x) : y.collapse = x.collapse := by
   rw [mem_stickyInsdelBall_iff] at hy
   rcases hy with ⟨v, _, rfl⟩
-  exact collapse_expandRuns (isChain_ne_collapse x) v.2
+  exact collapse_expandRuns (isChain_ne_collapse x) v.property
 
 omit [DecidableEq α] in
 private theorem hasStickyInsSeq_replicate_add (k d : ℕ) (a : α) :
@@ -752,8 +761,8 @@ private theorem ListAddOneAt.length_eq {l₁ l₂ : List ℕ} (h : ListAddOneAt 
 
 private theorem ListAddOneAt.exists_index {l₁ l₂ : List ℕ} (h : ListAddOneAt l₁ l₂) :
     ∃ idx : Fin l₁.length, ∀ j : Fin l₁.length,
-      l₁[j.1] ≤ l₂[j.1]'(by rw [h.length_eq]; exact j.isLt) ∧
-        l₂[j.1]'(by rw [h.length_eq]; exact j.isLt) - l₁[j.1] = if j = idx then 1 else 0 := by
+      l₁[j.val] ≤ l₂[j.val]'(by rw [h.length_eq]; exact j.isLt) ∧
+        l₂[j.val]'(by rw [h.length_eq]; exact j.isLt) - l₁[j.val] = if j = idx then 1 else 0 := by
   induction h with
   | here k ks =>
     refine ⟨⟨0, by simp⟩, fun j ↦ ?_⟩
@@ -813,10 +822,10 @@ private theorem hasStickyInsSeq_runTuple_bound {x z : List α} {t' : ℕ}
     (h : HasStickyInsSeq x z t') :
     ∃ hcol : z.collapse = x.collapse,
       (∀ i : Fin x.collapse.length,
-        (runTupleOfWord x).1 i ≤ (runTupleOfWord z).1 (i.cast (congrArg length hcol.symm))) ∧
+        (runTupleOfWord x).val i ≤ (runTupleOfWord z).val (i.cast (congrArg length hcol.symm))) ∧
       (∑ i : Fin x.collapse.length,
-        ((runTupleOfWord z).1 (i.cast (congrArg length hcol.symm)) -
-          (runTupleOfWord x).1 i)) = t' := by
+        ((runTupleOfWord z).val (i.cast (congrArg length hcol.symm)) -
+          (runTupleOfWord x).val i)) = t' := by
   induction h with
   | refl u =>
     refine ⟨rfl, fun _ ↦ le_rfl, ?_⟩
@@ -828,12 +837,12 @@ private theorem hasStickyInsSeq_runTuple_bound {x z : List α} {t' : ℕ}
     rcases huv.runLengths_add_one.exists_index with ⟨idx_rl, hidx_rl⟩
     let idx : Fin u.collapse.length := idx_rl.cast (runLengths_length u)
     have hle_uv : ∀ i : Fin u.collapse.length,
-        (runTupleOfWord u).1 i ≤ (runTupleOfWord v).1 (i.cast (congrArg length hcol_uv.symm)) :=
+        (runTupleOfWord u).val i ≤ (runTupleOfWord v).val (i.cast (congrArg length hcol_uv.symm)) :=
       fun i ↦ (hidx_rl (i.cast (runLengths_length u).symm)).1
     have hsum_uv :
         (∑ i : Fin u.collapse.length,
-          ((runTupleOfWord v).1 (i.cast (congrArg length hcol_uv.symm)) -
-            (runTupleOfWord u).1 i)) = 1 := by
+          ((runTupleOfWord v).val (i.cast (congrArg length hcol_uv.symm)) -
+            (runTupleOfWord u).val i)) = 1 := by
       rw [Finset.sum_eq_single idx]
       · have h1 := (hidx_rl idx_rl).2
         simp only [ite_true] at h1
@@ -843,7 +852,7 @@ private theorem hasStickyInsSeq_runTuple_bound {x z : List α} {t' : ℕ}
           intro heq
           apply hj
           ext
-          have hval : j.1 = idx_rl.1 := congrArg Fin.val heq
+          have hval : j.val = idx_rl.val := congrArg Fin.val heq
           exact hval
         have h0 := (hidx_rl (j.cast (runLengths_length u).symm)).2
         simp only [ite_eq_right hj'] at h0
@@ -851,7 +860,8 @@ private theorem hasStickyInsSeq_runTuple_bound {x z : List α} {t' : ℕ}
       · intro hmem
         exact absurd (Finset.mem_univ idx) hmem
     have hle_uw : ∀ i : Fin u.collapse.length,
-        (runTupleOfWord u).1 i ≤ (runTupleOfWord w).1 (i.cast (congrArg length hcol_uw.symm)) := by
+        (runTupleOfWord u).val i ≤
+          (runTupleOfWord w).val (i.cast (congrArg length hcol_uw.symm)) := by
       intro i
       have h1 := hle_uv i
       have h2 := hle_vw (i.cast (congrArg length hcol_uv.symm))
@@ -862,18 +872,18 @@ private theorem hasStickyInsSeq_runTuple_bound {x z : List α} {t' : ℕ}
       exact h1.trans h2
     have hsum_uw :
         (∑ i : Fin u.collapse.length,
-          ((runTupleOfWord w).1 (i.cast (congrArg length hcol_uw.symm)) -
-            (runTupleOfWord u).1 i)) = k + 1 := by
+          ((runTupleOfWord w).val (i.cast (congrArg length hcol_uw.symm)) -
+            (runTupleOfWord u).val i)) = k + 1 := by
       have hsplit :
           (∑ i : Fin u.collapse.length,
-            ((runTupleOfWord w).1 (i.cast (congrArg length hcol_uw.symm)) -
-              (runTupleOfWord u).1 i)) =
+            ((runTupleOfWord w).val (i.cast (congrArg length hcol_uw.symm)) -
+              (runTupleOfWord u).val i)) =
           (∑ i : Fin u.collapse.length,
-            ((runTupleOfWord v).1 (i.cast (congrArg length hcol_uv.symm)) -
-              (runTupleOfWord u).1 i)) +
+            ((runTupleOfWord v).val (i.cast (congrArg length hcol_uv.symm)) -
+              (runTupleOfWord u).val i)) +
           (∑ i : Fin u.collapse.length,
-            ((runTupleOfWord w).1 (i.cast (congrArg length hcol_uw.symm)) -
-              (runTupleOfWord v).1 (i.cast (congrArg length hcol_uv.symm)))) := by
+            ((runTupleOfWord w).val (i.cast (congrArg length hcol_uw.symm)) -
+              (runTupleOfWord v).val (i.cast (congrArg length hcol_uv.symm)))) := by
         rw [← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         have h1 := hle_uv i
@@ -885,11 +895,11 @@ private theorem hasStickyInsSeq_runTuple_bound {x z : List α} {t' : ℕ}
         omega
       have hreindex :
           (∑ i : Fin u.collapse.length,
-            ((runTupleOfWord w).1 (i.cast (congrArg length hcol_uw.symm)) -
-              (runTupleOfWord v).1 (i.cast (congrArg length hcol_uv.symm)))) =
+            ((runTupleOfWord w).val (i.cast (congrArg length hcol_uw.symm)) -
+              (runTupleOfWord v).val (i.cast (congrArg length hcol_uv.symm)))) =
           ∑ j : Fin v.collapse.length,
-            ((runTupleOfWord w).1 (j.cast (congrArg length hcol_vw.symm)) -
-              (runTupleOfWord v).1 j) := by
+            ((runTupleOfWord w).val (j.cast (congrArg length hcol_vw.symm)) -
+              (runTupleOfWord v).val j) := by
         refine Fintype.sum_equiv (finCongr (congrArg length hcol_uv.symm)) _ _ fun i ↦ ?_
         rfl
       rw [hsplit, hsum_uv, hreindex, hsum_vw, Nat.add_comm]
@@ -898,7 +908,7 @@ private theorem hasStickyInsSeq_runTuple_bound {x z : List α} {t' : ℕ}
 omit [DecidableEq α] in
 private theorem expandRuns_cast {c₁ c₂ : List α} (h : c₁ = c₂)
     (u : Combinatorics.PosRunTuple c₁.length) :
-    expandRuns c₂ (u.cast (congrArg length h)).1 = expandRuns c₁ u.1 := by
+    expandRuns c₂ (u.cast (congrArg length h)).val = expandRuns c₁ u.val := by
   subst h
   simp
 
@@ -915,25 +925,25 @@ theorem mem_stickyInsdelBall_iff_isStickyInsdelReachable (t s : ℕ) (x y : List
     rcases hv with ⟨hs_sum, ht_sum⟩
     let u := runTupleOfWord x
     let w : Combinatorics.PosRunTuple x.collapse.length :=
-      ⟨fun i ↦ max (u.1 i) (v.1 i), fun i ↦ (u.2 i).trans (Nat.le_max_left _ _)⟩
-    let z := expandRuns x.collapse w.1
-    let t' := ∑ i : Fin x.collapse.length, (w.1 i - u.1 i)
-    let s' := ∑ i : Fin x.collapse.length, (w.1 i - v.1 i)
+      ⟨fun i ↦ max (u.val i) (v.val i), fun i ↦ (u.property i).trans (Nat.le_max_left _ _)⟩
+    let z := expandRuns x.collapse w.val
+    let t' := ∑ i : Fin x.collapse.length, (w.val i - u.val i)
+    let s' := ∑ i : Fin x.collapse.length, (w.val i - v.val i)
     have ht'_le : t' ≤ t := by
-      have heq : t' = ∑ i : Fin x.collapse.length, (v.1 i - u.1 i) :=
+      have heq : t' = ∑ i : Fin x.collapse.length, (v.val i - u.val i) :=
         Finset.sum_congr rfl fun i _ ↦ by dsimp only [w]; omega
       rw [heq]; exact ht_sum
     have hs'_le : s' ≤ s := by
-      have heq : s' = ∑ i : Fin x.collapse.length, (u.1 i - v.1 i) :=
+      have heq : s' = ∑ i : Fin x.collapse.length, (u.val i - v.val i) :=
         Finset.sum_congr rfl fun i _ ↦ by dsimp only [w]; omega
       rw [heq]; exact hs_sum
     have hxz : HasStickyInsSeq x z t' := by
-      have hraw := hasStickyInsSeq_expandRuns_of_le x.collapse u.2
-        (fun i ↦ Nat.le_max_left (u.1 i) (v.1 i))
+      have hraw := hasStickyInsSeq_expandRuns_of_le x.collapse u.property
+        (fun i ↦ Nat.le_max_left (u.val i) (v.val i))
       simpa only [u, expandRuns_runTupleOfWord] using hraw
-    have hyz : HasStickyInsSeq (expandRuns x.collapse v.1) z s' :=
-      hasStickyInsSeq_expandRuns_of_le x.collapse v.2
-        (fun i ↦ Nat.le_max_right (u.1 i) (v.1 i))
+    have hyz : HasStickyInsSeq (expandRuns x.collapse v.val) z s' :=
+      hasStickyInsSeq_expandRuns_of_le x.collapse v.property
+        (fun i ↦ Nat.le_max_right (u.val i) (v.val i))
     exact ⟨t', s', z, ht'_le, hs'_le, hxz,
       hasStickyDelSeq_iff_hasStickyInsSeq_symm.mpr hyz⟩
   · rintro ⟨t', s', z, ht', hs', hxz, hzy⟩
@@ -949,9 +959,9 @@ theorem mem_stickyInsdelBall_iff_isStickyInsdelReachable (t s : ℕ) (x y : List
     rw [Combinatorics.mem_asymBall_iff]
     refine ⟨?_, ?_⟩
     · have hle_term : ∀ i : Fin x.collapse.length,
-          (runTupleOfWord x).1 i - v.1 i ≤
-            (runTupleOfWord z).1 (i.cast (congrArg length hcol_xz.symm)) -
-              (runTupleOfWord y).1 (i.cast (congrArg length hcol_yx.symm)) := by
+          (runTupleOfWord x).val i - v.val i ≤
+            (runTupleOfWord z).val (i.cast (congrArg length hcol_xz.symm)) -
+              (runTupleOfWord y).val (i.cast (congrArg length hcol_yx.symm)) := by
         intro i
         have h1 := hle_xz i
         have h2 := hle_yz (i.cast (congrArg length hcol_yx.symm))
@@ -963,19 +973,19 @@ theorem mem_stickyInsdelBall_iff_isStickyInsdelReachable (t s : ℕ) (x y : List
         omega
       have hreindex :
           (∑ i : Fin x.collapse.length,
-            ((runTupleOfWord z).1 (i.cast (congrArg length hcol_xz.symm)) -
-              (runTupleOfWord y).1 (i.cast (congrArg length hcol_yx.symm)))) =
+            ((runTupleOfWord z).val (i.cast (congrArg length hcol_xz.symm)) -
+              (runTupleOfWord y).val (i.cast (congrArg length hcol_yx.symm)))) =
           ∑ j : Fin y.collapse.length,
-            ((runTupleOfWord z).1 (j.cast (congrArg length hcol_yz.symm)) -
-              (runTupleOfWord y).1 j) := by
+            ((runTupleOfWord z).val (j.cast (congrArg length hcol_yz.symm)) -
+              (runTupleOfWord y).val j) := by
         refine Fintype.sum_equiv (finCongr (congrArg length hcol_yx.symm)) _ _ fun i ↦ ?_
         rfl
       exact (Finset.sum_le_sum fun i _ ↦ hle_term i).trans
         ((hreindex.trans hsum_yz).trans_le hs')
     · have hle_term : ∀ i : Fin x.collapse.length,
-          v.1 i - (runTupleOfWord x).1 i ≤
-            (runTupleOfWord z).1 (i.cast (congrArg length hcol_xz.symm)) -
-              (runTupleOfWord x).1 i := by
+          v.val i - (runTupleOfWord x).val i ≤
+            (runTupleOfWord z).val (i.cast (congrArg length hcol_xz.symm)) -
+              (runTupleOfWord x).val i := by
         intro i
         have h1 := hle_xz i
         have h2 := hle_yz (i.cast (congrArg length hcol_yx.symm))
@@ -1007,14 +1017,14 @@ theorem card_stickyInsdelBall_inter_eq (t₁ s₁ t₂ s₂ : ℕ) (x y : List �
         stickyInsdelBall t₁ s₁ x ∩ stickyInsdelBall t₂ s₂ y =
           (Combinatorics.asymBall t₁ s₁ (runTupleOfWord x) ∩
             Combinatorics.asymBall t₂ s₂ ((runTupleOfWord y).cast (congrArg length h.symm))).image
-            fun w ↦ expandRuns x.collapse w.1 := by
+            fun w ↦ expandRuns x.collapse w.val := by
       ext z
       simp only [Finset.mem_inter, mem_stickyInsdelBall_iff, Finset.mem_image]
       constructor
       · rintro ⟨⟨w₁, hw₁, rfl⟩, ⟨w₂, hw₂, hw₂_eq⟩⟩
         let w₂' : Combinatorics.PosRunTuple x.collapse.length :=
           w₂.cast (congrArg length h.symm)
-        have hw₂'_eq : expandRuns x.collapse w₂'.1 = expandRuns y.collapse w₂.1 :=
+        have hw₂'_eq : expandRuns x.collapse w₂'.val = expandRuns y.collapse w₂.val :=
           expandRuns_cast h.symm w₂
         have hw_eq : w₁ = w₂' :=
           expandRuns_collapse_injective x (hw₂'_eq.trans hw₂_eq).symm
@@ -1131,12 +1141,12 @@ theorem card_asymBall_le_shift (t s : ℕ) {r : ℕ} (u : PosRunTuple r) :
     intro w hw
     rcases Finset.mem_image.mp hw with ⟨v, hv, rfl⟩
     rw [mem_asymBall_iff] at hv ⊢
-    have hsub1 : (∑ i : Fin r, ((u.shift s).1 i - (v.shift s).1 i)) =
-        ∑ i : Fin r, (u.1 i - v.1 i) :=
-      Finset.sum_congr rfl fun i _ ↦ Nat.add_sub_add_right (u.1 i) s (v.1 i)
-    have hsub2 : (∑ i : Fin r, ((v.shift s).1 i - (u.shift s).1 i)) =
-        ∑ i : Fin r, (v.1 i - u.1 i) :=
-      Finset.sum_congr rfl fun i _ ↦ Nat.add_sub_add_right (v.1 i) s (u.1 i)
+    have hsub1 : (∑ i : Fin r, ((u.shift s).val i - (v.shift s).val i)) =
+        ∑ i : Fin r, (u.val i - v.val i) :=
+      Finset.sum_congr rfl fun i _ ↦ Nat.add_sub_add_right (u.val i) s (v.val i)
+    have hsub2 : (∑ i : Fin r, ((v.shift s).val i - (u.shift s).val i)) =
+        ∑ i : Fin r, (v.val i - u.val i) :=
+      Finset.sum_congr rfl fun i _ ↦ Nat.add_sub_add_right (v.val i) s (u.val i)
     rw [hsub1, hsub2]
     exact hv
   calc
@@ -1147,25 +1157,25 @@ theorem card_asymBall_le_shift (t s : ℕ) {r : ℕ} (u : PosRunTuple r) :
 private theorem mem_asymBall_insertIdx_zero (t s : ℕ) {r : ℕ} (u : PosRunTuple (r + 1))
     (w : PosRunTuple r) (a : ℕ) (ha : 1 ≤ a) :
     w.insertIdx 0 a ha ∈ asymBall t s u ↔
-      (u.1 0 - a) + (∑ j : Fin r, ((u.removeIdx 0).1 j - w.1 j)) ≤ s ∧
-        (a - u.1 0) + (∑ j : Fin r, (w.1 j - (u.removeIdx 0).1 j)) ≤ t := by
+      (u.val 0 - a) + (∑ j : Fin r, ((u.removeIdx 0).val j - w.val j)) ≤ s ∧
+        (a - u.val 0) + (∑ j : Fin r, (w.val j - (u.removeIdx 0).val j)) ≤ t := by
   rw [mem_asymBall_iff, Fin.sum_univ_succ, Fin.sum_univ_succ]
   have h1 :
-      (∑ j : Fin r, (u.1 j.succ - (w.insertIdx 0 a ha).1 j.succ)) =
-        ∑ j : Fin r, ((u.removeIdx 0).1 j - w.1 j) := by
+      (∑ j : Fin r, (u.val j.succ - (w.insertIdx 0 a ha).val j.succ)) =
+        ∑ j : Fin r, ((u.removeIdx 0).val j - w.val j) := by
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     have hsucc : j.succ = (0 : Fin (r + 1)).succAbove j := (congrFun Fin.succAbove_zero j).symm
     rw [PosRunTuple.removeIdx_apply, ← hsucc, hsucc, PosRunTuple.insertIdx_apply_succAbove]
   have h2 :
-      (∑ j : Fin r, ((w.insertIdx 0 a ha).1 j.succ - u.1 j.succ)) =
-        ∑ j : Fin r, (w.1 j - (u.removeIdx 0).1 j) := by
+      (∑ j : Fin r, ((w.insertIdx 0 a ha).val j.succ - u.val j.succ)) =
+        ∑ j : Fin r, (w.val j - (u.removeIdx 0).val j) := by
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     have hsucc : j.succ = (0 : Fin (r + 1)).succAbove j := (congrFun Fin.succAbove_zero j).symm
     rw [PosRunTuple.removeIdx_apply, ← hsucc, hsucc, PosRunTuple.insertIdx_apply_succAbove]
   rw [PosRunTuple.insertIdx_apply_same, h1, h2]
 
 private theorem PosRunTuple.insertIdx_removeIdx_of_eq {r : ℕ} (v : PosRunTuple (r + 1))
-    (i : Fin (r + 1)) (a : ℕ) (ha : 1 ≤ a) (heq : v.1 i = a) :
+    (i : Fin (r + 1)) (a : ℕ) (ha : 1 ≤ a) (heq : v.val i = a) :
     (v.removeIdx i).insertIdx i a ha = v := by
   subst a
   exact PosRunTuple.insertIdx_removeIdx v i
@@ -1173,7 +1183,7 @@ private theorem PosRunTuple.insertIdx_removeIdx_of_eq {r : ℕ} (v : PosRunTuple
 private theorem PosRunTuple.insertIdx_zero_val_eq {r : ℕ} {w₁ w₂ : PosRunTuple r} {a₁ a₂ : ℕ}
     {ha₁ : 1 ≤ a₁} {ha₂ : 1 ≤ a₂}
     (heq : w₁.insertIdx 0 a₁ ha₁ = w₂.insertIdx 0 a₂ ha₂) : a₁ = a₂ := by
-  simpa using congrArg (fun z : PosRunTuple (r + 1) ↦ z.1 0) heq
+  simpa using congrArg (fun z : PosRunTuple (r + 1) ↦ z.val 0) heq
 
 private theorem disjoint_image_insertIdx_zero {r a₁ a₂ : ℕ} {ha₁ : 1 ≤ a₁} {ha₂ : 1 ≤ a₂}
     (hne : a₁ ≠ a₂) (S₁ S₂ : Finset (PosRunTuple r)) :
@@ -1188,7 +1198,7 @@ private theorem disjoint_image_insertIdx_zero {r a₁ a₂ : ℕ} {ha₁ : 1 ≤
 /-- Exact ball cardinality formula: whenever every run length of `u` is at least `s + 1`, the
 `(t, s)` asymmetric error ball around `u` attains the maximum size `asymBallMaxSize t s r`. -/
 theorem card_asymBall_eq_of_ge (t s : ℕ) {r : ℕ} (u : PosRunTuple r)
-    (hu : ∀ i : Fin r, s + 1 ≤ u.1 i) :
+    (hu : ∀ i : Fin r, s + 1 ≤ u.val i) :
     #(asymBall t s u) = asymBallMaxSize t s r := by
   induction r generalizing t s with
   | zero =>
@@ -1198,40 +1208,41 @@ theorem card_asymBall_eq_of_ge (t s : ℕ) {r : ℕ} (u : PosRunTuple r)
       exact ⟨fun _ ↦ by ext i; exact Fin.elim0 i, fun h ↦ h ▸ self_mem_asymBall t s u⟩
     rw [huniq, Finset.card_singleton, asymBallMaxSize_zero]
   | succ r ih =>
-    let u₀ : ℕ := u.1 0
+    let u₀ : ℕ := u.val 0
     let u' : PosRunTuple r := u.removeIdx 0
     have hu₀ : s + 1 ≤ u₀ := hu 0
-    have hu' : ∀ j : Fin r, s + 1 ≤ u'.1 j := fun j ↦ hu j.succ
+    have hu' : ∀ j : Fin r, s + 1 ≤ u'.val j := fun j ↦ hu j.succ
     let S_ins : Finset (PosRunTuple (r + 1)) :=
       (Finset.Icc 1 t).attach.biUnion fun i ↦
-        (asymBall (t - i.1) s u').image fun w ↦ w.insertIdx 0 (u₀ + i.1) (by omega)
+        (asymBall (t - i.val) s u').image fun w ↦ w.insertIdx 0 (u₀ + i.val) (by omega)
     let S_del : Finset (PosRunTuple (r + 1)) :=
       (Finset.Icc 1 s).attach.biUnion fun i ↦
-        (asymBall t (s - i.1) u').image fun w ↦
-          w.insertIdx 0 (u₀ - i.1) (by have hi := Finset.mem_Icc.mp i.2; omega)
+        (asymBall t (s - i.val) u').image fun w ↦
+          w.insertIdx 0 (u₀ - i.val) (by have hi := Finset.mem_Icc.mp i.property; omega)
     let S_eq : Finset (PosRunTuple (r + 1)) :=
-      (asymBall t s u').image fun w ↦ w.insertIdx 0 u₀ (u.2 0)
+      (asymBall t s u').image fun w ↦ w.insertIdx 0 u₀ (u.property 0)
     have hdecomp : asymBall t s u = S_ins ∪ S_del ∪ S_eq := by
       ext v
       simp only [S_ins, S_del, S_eq, Finset.mem_union, Finset.mem_biUnion, Finset.mem_attach,
         Finset.mem_image, true_and]
       constructor
       · intro hv
-        have hv_ins := (mem_asymBall_insertIdx_zero t s u (v.removeIdx 0) (v.1 0) (v.2 0)).mp
-          (by simpa [PosRunTuple.insertIdx_removeIdx] using hv)
-        rcases lt_trichotomy (v.1 0) u₀ with hlt | heq | hgt
+        have hv_ins :=
+          (mem_asymBall_insertIdx_zero t s u (v.removeIdx 0) (v.val 0) (v.property 0)).mp
+            (by simpa [PosRunTuple.insertIdx_removeIdx] using hv)
+        rcases lt_trichotomy (v.val 0) u₀ with hlt | heq | hgt
         · left; right
-          refine ⟨⟨u₀ - v.1 0, Finset.mem_Icc.mpr ⟨by omega, by dsimp only [u₀] at hlt ⊢; omega⟩⟩,
+          refine ⟨⟨u₀ - v.val 0, Finset.mem_Icc.mpr ⟨by omega, by dsimp only [u₀] at hlt ⊢; omega⟩⟩,
             v.removeIdx 0, ?_,
-            PosRunTuple.insertIdx_removeIdx_of_eq v 0 (u₀ - (u₀ - v.1 0)) _ (by omega)⟩
+            PosRunTuple.insertIdx_removeIdx_of_eq v 0 (u₀ - (u₀ - v.val 0)) _ (by omega)⟩
           rw [mem_asymBall_iff]; dsimp only [u', u₀] at hlt ⊢; omega
         · right
           refine ⟨v.removeIdx 0, ?_, PosRunTuple.insertIdx_removeIdx_of_eq v 0 u₀ _ heq⟩
           rw [mem_asymBall_iff]; dsimp only [u', u₀] at heq ⊢; omega
         · left; left
-          refine ⟨⟨v.1 0 - u₀, Finset.mem_Icc.mpr ⟨by omega, by dsimp only [u₀] at hgt ⊢; omega⟩⟩,
+          refine ⟨⟨v.val 0 - u₀, Finset.mem_Icc.mpr ⟨by omega, by dsimp only [u₀] at hgt ⊢; omega⟩⟩,
             v.removeIdx 0, ?_,
-            PosRunTuple.insertIdx_removeIdx_of_eq v 0 (u₀ + (v.1 0 - u₀)) _ (by omega)⟩
+            PosRunTuple.insertIdx_removeIdx_of_eq v 0 (u₀ + (v.val 0 - u₀)) _ (by omega)⟩
           rw [mem_asymBall_iff]; dsimp only [u', u₀] at hgt ⊢; omega
       · rintro ((⟨⟨i, hi⟩, w, hw, rfl⟩ | ⟨⟨i, hi⟩, w, hw, rfl⟩) | ⟨w, hw, rfl⟩)
         · rw [Finset.mem_Icc] at hi
@@ -1248,28 +1259,33 @@ theorem card_asymBall_eq_of_ge (t s : ℕ) {r : ℕ} (u : PosRunTuple r)
       rw [Finset.disjoint_biUnion_right]
       intro j _
       exact disjoint_image_insertIdx_zero
-        (by have hi := (Finset.mem_Icc.mp i.2).1; have hj := (Finset.mem_Icc.mp j.2).1; omega)
+        (by
+          have hi := (Finset.mem_Icc.mp i.property).1
+          have hj := (Finset.mem_Icc.mp j.property).1
+          omega)
         _ _
     have hdisj_eq : Disjoint (S_ins ∪ S_del) S_eq := by
       rw [Finset.disjoint_union_left]
       refine ⟨?_, ?_⟩
       · rw [Finset.disjoint_biUnion_left]
         intro i _
-        exact disjoint_image_insertIdx_zero (by have hi := (Finset.mem_Icc.mp i.2).1; omega) _ _
+        exact disjoint_image_insertIdx_zero
+          (by have hi := (Finset.mem_Icc.mp i.property).1; omega) _ _
       · rw [Finset.disjoint_biUnion_left]
         intro j _
-        exact disjoint_image_insertIdx_zero (by have hj := (Finset.mem_Icc.mp j.2).1; omega) _ _
+        exact disjoint_image_insertIdx_zero
+          (by have hj := (Finset.mem_Icc.mp j.property).1; omega) _ _
     have hcard_ins : #S_ins = ∑ i ∈ Finset.Icc 1 t, asymBallMaxSize (t - i) s r := by
       rw [Finset.card_biUnion]
       · have hterm :
             ∀ i ∈ (Finset.Icc 1 t).attach,
-              #((asymBall (t - i.1) s u').image
-                fun w ↦ w.insertIdx 0 (u₀ + i.1) (by omega)) =
-                asymBallMaxSize (t - i.1) s r := by
+              #((asymBall (t - i.val) s u').image
+                fun w ↦ w.insertIdx 0 (u₀ + i.val) (by omega)) =
+                asymBallMaxSize (t - i.val) s r := by
           intro i _
           rw [Finset.card_image_of_injective _ (fun w₁ w₂ h ↦
             (PosRunTuple.insertIdx_inj.mp h).1)]
-          exact ih (t - i.1) s u' hu'
+          exact ih (t - i.val) s u' hu'
         rw [Finset.sum_congr rfl hterm]
         exact Finset.sum_attach (Finset.Icc 1 t) fun i ↦ asymBallMaxSize (t - i) s r
       · exact fun i₁ _ i₂ _ hne ↦
@@ -1278,19 +1294,19 @@ theorem card_asymBall_eq_of_ge (t s : ℕ) {r : ℕ} (u : PosRunTuple r)
       rw [Finset.card_biUnion]
       · have hterm :
             ∀ i ∈ (Finset.Icc 1 s).attach,
-              #((asymBall t (s - i.1) u').image
-                fun w ↦ w.insertIdx 0 (u₀ - i.1) (by have hi := Finset.mem_Icc.mp i.2; omega)) =
-                asymBallMaxSize t (s - i.1) r := by
+              #((asymBall t (s - i.val) u').image fun w ↦ w.insertIdx 0 (u₀ - i.val)
+                (by have hi := Finset.mem_Icc.mp i.property; omega)) =
+                asymBallMaxSize t (s - i.val) r := by
           intro i _
           rw [Finset.card_image_of_injective _ (fun w₁ w₂ h ↦
             (PosRunTuple.insertIdx_inj.mp h).1)]
-          exact ih t (s - i.1) u' fun j ↦ by have hj := hu' j; omega
+          exact ih t (s - i.val) u' fun j ↦ by have hj := hu' j; omega
         rw [Finset.sum_congr rfl hterm]
         exact Finset.sum_attach (Finset.Icc 1 s) fun i ↦ asymBallMaxSize t (s - i) r
       · exact fun i₁ _ i₂ _ hne ↦
           disjoint_image_insertIdx_zero (fun h0 ↦ hne (Subtype.ext (by
-            have hi₁ := (Finset.mem_Icc.mp i₁.2).2
-            have hi₂ := (Finset.mem_Icc.mp i₂.2).2
+            have hi₁ := (Finset.mem_Icc.mp i₁.property).2
+            have hi₂ := (Finset.mem_Icc.mp i₂.property).2
             omega))) _ _
     have hcard_eq : #S_eq = asymBallMaxSize t s r := by
       rw [Finset.card_image_of_injective _ (fun w₁ w₂ h ↦ (PosRunTuple.insertIdx_inj.mp h).1)]
@@ -1307,7 +1323,7 @@ theorem card_asymBall_le (t s : ℕ) {r : ℕ} (u : PosRunTuple r) :
     #(asymBall t s u) ≤ #(asymBall t s (u.shift s)) := card_asymBall_le_shift t s u
     _ = asymBallMaxSize t s r :=
       card_asymBall_eq_of_ge t s (u.shift s) fun i ↦ by
-        have hi : 1 ≤ u.1 i := u.2 i
+        have hi : 1 ≤ u.val i := u.property i
         rw [PosRunTuple.shift_apply]
         omega
 
@@ -1330,7 +1346,7 @@ theorem card_stickyInsdelBall_le (t s : ℕ) (x : List α) :
 
 /-- Exact sticky ball cardinality when every run of `x` has length at least `s + 1`. -/
 theorem card_stickyInsdelBall_eq_of_ge (t s : ℕ) (x : List α)
-    (hx : ∀ i : Fin x.collapse.length, s + 1 ≤ (runTupleOfWord x).1 i) :
+    (hx : ∀ i : Fin x.collapse.length, s + 1 ≤ (runTupleOfWord x).val i) :
     #(stickyInsdelBall t s x) = Combinatorics.asymBallMaxSize t s x.numRuns := by
   rw [card_stickyInsdelBall_eq]
   exact Combinatorics.card_asymBall_eq_of_ge t s (runTupleOfWord x) hx
@@ -1339,7 +1355,7 @@ theorem card_stickyInsdelBall_eq_of_ge (t s : ℕ) (x : List α)
 `asymBallMaxSize t 0 x.numRuns`. -/
 theorem card_stickyInsdelBall_zero_right (t : ℕ) (x : List α) :
     #(stickyInsdelBall t 0 x) = Combinatorics.asymBallMaxSize t 0 x.numRuns :=
-  card_stickyInsdelBall_eq_of_ge t 0 x fun i ↦ (runTupleOfWord x).2 i
+  card_stickyInsdelBall_eq_of_ge t 0 x fun i ↦ (runTupleOfWord x).property i
 
 /-- Concrete positive witness over `Bool`: `[false, true, true, false]` is reachable from
 `[false, false, true, false]` via one sticky insertion and one sticky deletion. -/
@@ -1376,22 +1392,22 @@ theorem not_stickyInsdel_reachable_budget_witness_bool :
   have hmem := (mem_stickyInsdelBall_iff_isStickyInsdelReachable 1 1 _ _).mpr h
   rw [mem_stickyInsdelBall_iff] at hmem
   rcases hmem with ⟨v, hv, hexp⟩
-  have hrl : ofFn v.1 = [1, 3] := by
-    rw [← runLengths_expandRuns (isChain_ne_collapse _) v.2, hexp]
+  have hrl : ofFn v.val = [1, 3] := by
+    rw [← runLengths_expandRuns (isChain_ne_collapse _) v.property, hexp]
     decide
   let idx : Fin [false, false, true].collapse.length := ⟨1, by decide⟩
-  have hv1 : v.1 idx = 3 := by
+  have hv1 : v.val idx = 3 := by
     have hget := congrArg (fun l : List ℕ ↦ l[1]?) hrl
     simpa [idx] using hget
   rw [Combinatorics.mem_asymBall_iff] at hv
   have hsum : ∑ i : Fin [false, false, true].collapse.length,
-      (v.1 i - (runTupleOfWord [false, false, true]).1 i) ≤ 1 := hv.2
-  have hle : v.1 idx - (runTupleOfWord [false, false, true]).1 idx ≤
+      (v.val i - (runTupleOfWord [false, false, true]).val i) ≤ 1 := hv.2
+  have hle : v.val idx - (runTupleOfWord [false, false, true]).val idx ≤
       ∑ i : Fin [false, false, true].collapse.length,
-        (v.1 i - (runTupleOfWord [false, false, true]).1 i) :=
-    Finset.single_le_sum (f := fun i ↦ v.1 i - (runTupleOfWord [false, false, true]).1 i)
+        (v.val i - (runTupleOfWord [false, false, true]).val i) :=
+    Finset.single_le_sum (f := fun i ↦ v.val i - (runTupleOfWord [false, false, true]).val i)
       (fun j _ ↦ Nat.zero_le _) (Finset.mem_univ idx)
-  have hu1 : (runTupleOfWord [false, false, true]).1 idx = 1 := by decide
+  have hu1 : (runTupleOfWord [false, false, true]).val idx = 1 := by decide
   omega
 
 /-- Concrete strict-inequality witness over `Bool`: for `x = [false, true]` (`numRuns = 2`,
@@ -1411,11 +1427,12 @@ theorem card_stickyInsdelBall_strict_witness_bool :
     ext v
     rw [Combinatorics.mem_asymBall_iff, Fin.sum_univ_two, Fin.sum_univ_two]
     simp only [Finset.mem_insert, Finset.mem_singleton]
-    have hv0 : 1 ≤ v.1 0 := v.2 0
-    have hv1 : 1 ≤ v.1 1 := v.2 1
-    have hu0 : u.1 0 = 1 := by decide
-    have hu1 : u.1 1 = 1 := by decide
-    have heq_iff : ∀ w : Combinatorics.PosRunTuple 2, v = w ↔ v.1 0 = w.1 0 ∧ v.1 1 = w.1 1 :=
+    have hv0 : 1 ≤ v.val 0 := v.property 0
+    have hv1 : 1 ≤ v.val 1 := v.property 1
+    have hu0 : u.val 0 = 1 := by decide
+    have hu1 : u.val 1 = 1 := by decide
+    have heq_iff : ∀ w : Combinatorics.PosRunTuple 2,
+        v = w ↔ v.val 0 = w.val 0 ∧ v.val 1 = w.val 1 :=
       fun w ↦ ⟨fun h ↦ by subst h; exact ⟨rfl, rfl⟩,
         fun ⟨h0, h1⟩ ↦ Combinatorics.PosRunTuple.ext fun i ↦ by fin_cases i <;> assumption⟩
     rw [heq_iff v00, heq_iff v10, heq_iff v01]
@@ -1424,12 +1441,12 @@ theorem card_stickyInsdelBall_strict_witness_bool :
   have hne1 : v00 ∉ ({v10, v01} : Finset (Combinatorics.PosRunTuple 2)) := by
     simp only [Finset.mem_insert, Finset.mem_singleton]
     rintro (h | h)
-    · exact absurd (congrArg (fun w : Combinatorics.PosRunTuple 2 ↦ w.1 0) h) (by decide)
-    · exact absurd (congrArg (fun w : Combinatorics.PosRunTuple 2 ↦ w.1 1) h) (by decide)
+    · exact absurd (congrArg (fun w : Combinatorics.PosRunTuple 2 ↦ w.val 0) h) (by decide)
+    · exact absurd (congrArg (fun w : Combinatorics.PosRunTuple 2 ↦ w.val 1) h) (by decide)
   have hne2 : v10 ∉ ({v01} : Finset (Combinatorics.PosRunTuple 2)) := by
     simp only [Finset.mem_singleton]
     intro h
-    exact absurd (congrArg (fun w : Combinatorics.PosRunTuple 2 ↦ w.1 0) h) (by decide)
+    exact absurd (congrArg (fun w : Combinatorics.PosRunTuple 2 ↦ w.val 0) h) (by decide)
   have hcard : #({v00, v10, v01} : Finset (Combinatorics.PosRunTuple 2)) = 3 := by
     rw [Finset.card_insert_of_notMem hne1, Finset.card_insert_of_notMem hne2,
       Finset.card_singleton]

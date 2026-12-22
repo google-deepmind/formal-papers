@@ -44,6 +44,11 @@ assumptions.
   `ContinuousLinearMap.normAttainingNumericalRange_eq_jointMaximalNumericalRange_of_compact`
   : compactness and nonemptiness of `W₀(A)`, and coincidence `𝒱(A) = W₀(A)` in finite dimensions
   and for compact operator tuples.
+
+## References
+
+* Priyanka Grover, Sushil Singla, *A distance formula for tuples of operators*, arXiv:2206.01503
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -603,7 +608,7 @@ theorem normAttainingNumericalRange_eq_jointNumericalRange_compression [Complete
     rw [LinearMap.mem_ker, coe_coe, sub_apply, smul_apply, id_apply, sub_eq_zero, eq_comm]
   ext w; simp only [mem_normAttainingNumericalRange_iff, mem_jointNumericalRange_iff]
   refine ⟨fun ⟨x, hx, heig, hw⟩ ↦ ⟨⟨x, (hmem_E x).mpr heig⟩, by simpa using hx, fun j ↦ ?_⟩,
-    fun ⟨u, hu, hw⟩ ↦ ⟨(u : H), by simpa using hu, (hmem_E u).mp u.2, fun j ↦ ?_⟩⟩ <;>
+    fun ⟨u, hu, hw⟩ ↦ ⟨(u : H), by simpa using hu, (hmem_E u).mp u.property, fun j ↦ ?_⟩⟩ <;>
   · rw [hw j, comp_apply, comp_apply, Submodule.subtypeL_apply,
       E.inner_orthogonalProjectionOnto_eq_of_mem_left]
 

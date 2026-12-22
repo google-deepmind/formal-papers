@@ -62,6 +62,11 @@ Euclidean plane `EuclideanSpace ℝ (Fin 2)` on top of `PaperLib.Geometry.Euclid
   `LegendreCurve.IsRegularPlaneCurveOn.isLegendreCurveOn_regularNormal`,
   `LegendreCurve.IsLegendreCurveOn.legendreL_eq_planarSignedCurvatureOn_mul_abs_beta`,
   `LegendreCurve.unitCircle`, `LegendreCurve.circleInvolute`.
+
+## References
+
+* Nozomi Nakatsuyama, Masatomo Takahashi, *Bertrand Legendre curves in the unit tangent bundle
+  over Euclidean plane*, arXiv:2604.07905 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

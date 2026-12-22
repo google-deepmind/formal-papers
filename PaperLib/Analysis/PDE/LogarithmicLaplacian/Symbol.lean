@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Analysis.PDE.Nonlocal
-public import TauCeti.Analysis.Fourier.LaplacianSymbol
+public import TauCeti.Analysis.Fourier.Laplacian.Symbol
 
 import Mathlib.MeasureTheory.Integral.Pi
 
@@ -45,6 +45,12 @@ inner product space $E$:
   multiplier bounds.
 * `PDE.logLaplacianSymbol_real_inv_two_pi`, `PDE.logLaplacianSymbol_real_unit_level`: concrete
   zero-node and unit-level witnesses on $\mathbb{R}$.
+
+## References
+
+* Yuming Chen, Vitali Vougalter, *Existence of solutions for a class of integro-differential
+  equations with the logarithmic Laplacian and transport*, arXiv:2404.09019 (2024) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -553,7 +559,7 @@ theorem memLp_logLaplacianSymbol_mul_schwartz {E : Type*}
       (Continuous.rpow_const (by fun_prop) fun ξ ↦ Or.inl (by positivity)).aestronglyMeasurable
     have hpow_int : Integrable (fun ξ : E ↦ (1 + ‖ξ‖) ^ (-(2 * (k : ℝ)))) volume := by
       have hmem : MemLp (fun ξ : E ↦ (1 + ‖ξ‖) ^ (-k : ℝ)) 2 volume :=
-        memLp_iff.mpr hk
+        (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr hk
       rw [memLp_two_iff_integrable_sq hk_meas] at hmem
       refine hmem.congr (ae_of_all _ fun ξ ↦ ?_)
       dsimp only

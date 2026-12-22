@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 
 /-!
@@ -60,6 +60,12 @@ Appendix B):
   `Optimization.spAdmmStep_eq_self_iff_isSpAdmmKKT`, `Optimization.IsSpAdmmRun`,
   `Optimization.isSpAdmmRun_def`, `Optimization.isSpAdmmRun_iff`,
   `Optimization.isSpAdmmRun_spAdmmIter`, `Optimization.IsSpAdmmRun.eq_spAdmmIter`.
+
+## References
+
+* Wanqin Nie, Kai Tu, Minglu Ye, Shuqin Sun, *A double iteratively reweighted algorithm for
+  solving group sparse nonconvex optimization models*, arXiv:2511.19163 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

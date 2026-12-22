@@ -115,7 +115,7 @@ lemma abs_det_modelQuadNormal_eq {m s : ℕ}
     rw [h1, Matrix.det_succ_row (A * U) (Fin.last m), Finset.sum_eq_single (0 : Fin (m + 1))]
     · simp only [hAU_last 0, ↓reduceIte, mul_one]
       rw [hAU_sub, Matrix.det_mul, Matrix.det_diagonal]
-      have hsign : |(-1 : ℝ) ^ ((Fin.last m : Fin (m + 1)).1 + (0 : Fin (m + 1)).1)| = 1 := by
+      have hsign : |(-1 : ℝ) ^ ((Fin.last m : Fin (m + 1)).val + (0 : Fin (m + 1)).val)| = 1 := by
         rw [abs_pow, abs_neg, abs_one, one_pow]
       have hdiag : |∏ i : Fin m, -modelQuadSign m s i| = 1 := by
         rw [Finset.abs_prod]
@@ -408,8 +408,8 @@ theorem exists_simplex_or_hyperplane {m : ℕ} {η : ℝ} (hη : 0 < η)
                 have hyV : y ∈ V := by
                   refine Submodule.span_mono ?_ hy
                   rintro z ⟨j, hjl, rfl⟩
-                  refine ⟨⟨j.1, hjl⟩, ?_⟩
-                  have hj_eq : j.succ = (⟨j.1, hjl⟩ : Fin r).succ.castSucc := by
+                  refine ⟨⟨j.val, hjl⟩, ?_⟩
+                  have hj_eq : j.succ = (⟨j.val, hjl⟩ : Fin r).succ.castSucc := by
                     ext; simp
                   dsimp only [c']; rw [hj_eq, Fin.snoc_castSucc]
                 have hlast : c' (Fin.last r).succ = x := by
@@ -425,9 +425,9 @@ theorem exists_simplex_or_hyperplane {m : ℕ} {η : ℝ} (hη : 0 < η)
                 have hy' : y ∈ Submodule.span ℝ {c j.succ - c₀ | j < l} := by
                   refine Submodule.span_mono ?_ hy
                   rintro z ⟨j, hjl, rfl⟩
-                  have hjlt : j.1 < l.1 := hjl
-                  refine ⟨⟨j.1, lt_trans hjlt l.isLt⟩, hjlt, ?_⟩
-                  have hj_eq : j.succ = (⟨j.1, lt_trans hjlt l.isLt⟩ : Fin r).succ.castSucc := by
+                  have hjlt : j.val < l.val := hjl
+                  refine ⟨⟨j.val, lt_trans hjlt l.isLt⟩, hjlt, ?_⟩
+                  have hj_eq : j.succ = (⟨j.val, lt_trans hjlt l.isLt⟩ : Fin r).succ.castSucc := by
                     ext; simp
                   dsimp only [c']; rw [hj_eq, Fin.snoc_castSucc]
                 exact hdist l y hy'
@@ -826,11 +826,11 @@ private lemma isQuadPacking_gridCenter_image {d M : ℕ} (hM : 0 < M)
       have hdiff : -1 + ((a i : ℝ) + 1 / 2) / (M : ℝ) - (-1 + ((b i : ℝ) + 1 / 2) / (M : ℝ)) =
           ((a i : ℝ) - (b i : ℝ)) / (M : ℝ) := by ring
       rw [hdiff, abs_div, abs_of_pos hMr, inv_eq_one_div, div_le_div_iff_of_pos_right hMr]
-      have hne_val : (a i).1 ≠ (b i).1 := fun h ↦ hi (Fin.ext h)
+      have hne_val : (a i).val ≠ (b i).val := fun h ↦ hi (Fin.ext h)
       rcases lt_or_gt_of_ne hne_val with hlt | hgt
-      · have hle : ((a i).1 : ℝ) + 1 ≤ ((b i).1 : ℝ) := by exact_mod_cast hlt
+      · have hle : ((a i).val : ℝ) + 1 ≤ ((b i).val : ℝ) := by exact_mod_cast hlt
         rw [abs_of_neg (by linarith)]; linarith
-      · have hle : ((b i).1 : ℝ) + 1 ≤ ((a i).1 : ℝ) := by exact_mod_cast hgt
+      · have hle : ((b i).val : ℝ) + 1 ≤ ((a i).val : ℝ) := by exact_mod_cast hgt
         rw [abs_of_pos (by linarith)]; linarith
     have htri : |gridCenter d M a i - gridCenter d M b i| ≤
         |x i - gridCenter d M a i| + |x i - gridCenter d M b i| := by
@@ -1155,37 +1155,37 @@ theorem involution_orthonormal_diag {m s d : ℕ}
   let bpos : OrthonormalBasis (Fin s') ℝ Wpos := stdOrthonormalBasis ℝ Wpos
   let bneg : OrthonormalBasis (Fin (Module.finrank ℝ Wneg)) ℝ Wneg := stdOrthonormalBasis ℝ Wneg
   let v : Fin d → EuclideanSpace ℝ (Fin m) := fun i ↦
-    if h : i.1 < s' then (bpos ⟨i.1, h⟩).1 else (bneg ⟨i.1 - s', by omega⟩).1
+    if h : i.val < s' then (bpos ⟨i.val, h⟩).val else (bneg ⟨i.val - s', by omega⟩).val
   have hv_mem : ∀ i, v i ∈ W := fun i ↦ by
     dsimp [v]
     split_ifs with h
-    · exact ((hmem_pos _).mp (bpos ⟨i.1, h⟩).2).1
-    · exact ((hmem_neg _).mp (bneg ⟨i.1 - s', by omega⟩).2).1
+    · exact ((hmem_pos _).mp (bpos ⟨i.val, h⟩).property).1
+    · exact ((hmem_neg _).mp (bneg ⟨i.val - s', by omega⟩).property).1
   have hv_J : ∀ i, J (v i) = modelQuadSign d s' i • v i := fun i ↦ by
     dsimp [v]
     rw [modelQuadSign_def]
     split_ifs with h
-    · rw [one_smul]; exact ((hmem_pos _).mp (bpos ⟨i.1, h⟩).2).2
-    · rw [neg_one_smul]; exact ((hmem_neg _).mp (bneg ⟨i.1 - s', by omega⟩).2).2
+    · rw [one_smul]; exact ((hmem_pos _).mp (bpos ⟨i.val, h⟩).property).2
+    · rw [neg_one_smul]; exact ((hmem_neg _).mp (bneg ⟨i.val - s', by omega⟩).property).2
   have hv_orth : Orthonormal ℝ v := by
     rw [orthonormal_iff_ite]
     intro i j
     dsimp [v]
-    by_cases hi : i.1 < s' <;> by_cases hj : j.1 < s' <;> simp only [hi, hj, ↓reduceDIte]
-    · have h1 := (orthonormal_iff_ite.mp bpos.orthonormal) ⟨i.1, hi⟩ ⟨j.1, hj⟩
-      have hiff : (⟨i.1, hi⟩ : Fin s') = ⟨j.1, hj⟩ ↔ i = j := by simp [Fin.ext_iff]
+    by_cases hi : i.val < s' <;> by_cases hj : j.val < s' <;> simp only [hi, hj, ↓reduceDIte]
+    · have h1 := (orthonormal_iff_ite.mp bpos.orthonormal) ⟨i.val, hi⟩ ⟨j.val, hj⟩
+      have hiff : (⟨i.val, hi⟩ : Fin s') = ⟨j.val, hj⟩ ↔ i = j := by simp [Fin.ext_iff]
       simpa [hiff] using h1
     · have hne : i ≠ j := fun h ↦ hj (h ▸ hi)
       simp only [hne, ↓reduceIte]
-      exact horth _ (bpos ⟨i.1, hi⟩).2 _ (bneg ⟨j.1 - s', by omega⟩).2
+      exact horth _ (bpos ⟨i.val, hi⟩).property _ (bneg ⟨j.val - s', by omega⟩).property
     · have hne : i ≠ j := fun h ↦ hi (h ▸ hj)
       simp only [hne, ↓reduceIte]
       rw [real_inner_comm]
-      exact horth _ (bpos ⟨j.1, hj⟩).2 _ (bneg ⟨i.1 - s', by omega⟩).2
+      exact horth _ (bpos ⟨j.val, hj⟩).property _ (bneg ⟨i.val - s', by omega⟩).property
     · have h1 := (orthonormal_iff_ite.mp bneg.orthonormal)
-        ⟨i.1 - s', by omega⟩ ⟨j.1 - s', by omega⟩
-      have hiff : (⟨i.1 - s', by omega⟩ : Fin (Module.finrank ℝ Wneg)) =
-          ⟨j.1 - s', by omega⟩ ↔ i = j := by
+        ⟨i.val - s', by omega⟩ ⟨j.val - s', by omega⟩
+      have hiff : (⟨i.val - s', by omega⟩ : Fin (Module.finrank ℝ Wneg)) =
+          ⟨j.val - s', by omega⟩ ↔ i = j := by
         simp only [Fin.ext_iff]; omega
       simpa [hiff] using h1
   let eMap : EuclideanSpace ℝ (Fin d) →ₗ[ℝ] EuclideanSpace ℝ (Fin m) :=

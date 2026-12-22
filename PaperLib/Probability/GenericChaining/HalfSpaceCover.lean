@@ -57,6 +57,12 @@ that both `0 < E` and `∀ g, 0 ≤ sup_{t ∈ T} ∑ i, t i * g i` are essentia
   `exists_two_point_not_exists_halfSpace_cover`:
   non-vacuity witnesses and sharpness counterexamples refuting the covering theorem when either
   `0 < E` or `∀ g, 0 ≤ sSup ...` is omitted.
+
+## References
+
+* Jinyoung Park, Huy Tuan Pham, *On a conjecture of Talagrand on selector processes and a
+  consequence on positive empirical processes*, arXiv:2204.10309 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -499,7 +505,7 @@ private lemma exists_alpha_tsum_exp_le {ε : ℝ} (hε : 0 < ε) :
         ≤ Real.exp (-β * (n + 1 : ℝ)) := Real.exp_le_exp.mpr hexp_le
       _ = Real.exp (-β + (n : ℝ) * (-β)) := by congr 1; ring
       _ = Real.exp (-β) * (Real.exp (-β)) ^ n := by
-          rw [Real.exp_add, ← Real.exp_nat_mul]
+          rw [Real.exp_add, ← exp_natCast_mul]
   have hgeom : ∑ n ∈ Finset.range K, (Real.exp (-β)) ^ n ≤ 2 := by
     have hsum := hasSum_geometric_of_lt_one (Real.exp_nonneg _)
       (lt_of_le_of_lt hexp_half (by norm_num : (1 / 2 : ℝ) < 1))
@@ -543,7 +549,7 @@ private lemma card_chain_pairs_le_exp {α : Type*} {S : ℕ → Finset α} {T : 
     _ = (2 : ℝ) ^ (2 * 2 ^ n : ℕ) := by push_cast; rfl
     _ ≤ (Real.exp 1) ^ (2 * 2 ^ n : ℕ) := pow_le_pow_left₀ zero_le_two h2e _
     _ = Real.exp (2 * (2 : ℝ) ^ n) := by
-        rw [← Real.exp_nat_mul, mul_one]; push_cast; rfl
+        rw [← exp_natCast_mul, mul_one]; push_cast; rfl
 
 private lemma chain_step_sum_le {d : ℕ} {t t₀ : Fin d → ℝ} {proj : ℕ → Fin d → ℝ} {C : ℝ}
     (hC : 0 ≤ C) (ht₀ : euclideanDist d t₀ 0 ≤ C) (hproj0 : proj 0 = t₀)
@@ -1233,7 +1239,7 @@ private lemma two_point_sSup_eq {R : ℝ} (g : Fin 2 → ℝ) :
     · rintro (rfl | rfl)
       · exact ⟨![R, 1], Or.inl rfl, by simp⟩
       · exact ⟨![R, -1], Or.inr rfl, by simp [sub_eq_add_neg]⟩
-  rw [himg, csSup_pair]
+  rw [himg, sSup_pair]
   change max (R * g 0 + g 1) (R * g 0 - g 1) = R * g 0 + |g 1|
   rcases le_total 0 (g 1) with hg1 | hg1
   · rw [abs_of_nonneg hg1, max_eq_left (by linarith)]

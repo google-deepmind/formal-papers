@@ -51,6 +51,11 @@ of odd sums of three distinct primes.
     the sum of a $3$-element finite set of primes.
   - `PaperLib.Goldbach.infinite_odd_isSumOfThreeDistinctPrimes`: infinitely many odd natural numbers
     are sums of three pairwise distinct primes.
+
+## References
+
+* John M. Campbell, *On a problem on partitions into distinct primes*, arXiv:2610.19534 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

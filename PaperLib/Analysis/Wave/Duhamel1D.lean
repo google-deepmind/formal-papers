@@ -5,7 +5,11 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Wave.DAlembert
+public import TauCeti.Analysis.PDE.Wave.DAlembert.Basic
+public import TauCeti.Analysis.PDE.Wave.DAlembert.Duhamel
+public import TauCeti.Analysis.PDE.Wave.DAlembert.Estimates
+public import TauCeti.Analysis.PDE.Wave.DAlembert.HalfWave
+public import TauCeti.Analysis.PDE.Wave.DAlembert.Propagator
 
 import PaperLib.MeasureTheory.Integral.MovingBoundaryLeibniz
 import Mathlib.Analysis.Calculus.Deriv.Abs
@@ -67,6 +71,12 @@ Huygens theory are developed downstream in `PaperLib.Analysis.Wave.LightCone1D`.
 * `PDE.contDiffOn_two_waveDuhamel1D`,
   `PDE.derivWithin_derivWithin_waveDuhamel1D_sub_deriv_deriv`,
   `PDE.contDiffOn_two_of_eq_dAlembert_add_waveDuhamel1D`
+
+## References
+
+* Shunsuke Kitamura, Katsuaki Morisawa, Hiroyuki Takamura, *The lifespan of classical solutions
+  of semilinear wave equations with spatial weights and compactly supported data in one space
+  dimension*, arXiv:2103.08156 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -57,6 +57,9 @@ $\mathbb{Z}/q\mathbb{Z}$ when $p \mid q$.
   (1972), no. 5, 644–652, doi:10.1109/TIT.1972.1054860.
 * F. J. MacWilliams and N. J. A. Sloane, *The Theory of Error-Correcting Codes*, North-Holland,
   Amsterdam, 1977, ISBN 0-444-85193-3.
+* Abhishek Roy, Sudhan Majhi, Subhabrata Paul, *Systematic Construction of Golay Complementary
+  Sets of Arbitrary Lengths and Alphabet Sizes*, arXiv:2405.01421 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -75,18 +78,18 @@ associated with exponent multi-index `j : Fin m → Fin p` and input vector `x :
 where `(x α).val : ℕ` is the canonical representative of `x α` in `{0, …, p - 1}`. -/
 @[expose]
 def ebfMonomial (p q m : ℕ) (j : Fin m → Fin p) (x : Fin m → ZMod p) : ZMod q :=
-  ∏ α : Fin m, ((x α).val : ZMod q) ^ (j α).1
+  ∏ α : Fin m, ((x α).val : ZMod q) ^ (j α).val
 
 /-- Definitional equation for `PaperLib.InformationTheory.GolayComplementary.ebfMonomial`. -/
 theorem ebfMonomial_def (p q m : ℕ) (j : Fin m → Fin p) :
     ebfMonomial p q m j =
-      fun x : Fin m → ZMod p ↦ ∏ α : Fin m, ((x α).val : ZMod q) ^ (j α).1 :=
+      fun x : Fin m → ZMod p ↦ ∏ α : Fin m, ((x α).val : ZMod q) ^ (j α).val :=
   rfl
 
 /-- Pointwise evaluation formula for `PaperLib.InformationTheory.GolayComplementary.ebfMonomial`. -/
 @[simp, grind =]
 theorem ebfMonomial_apply (p q m : ℕ) (j : Fin m → Fin p) (x : Fin m → ZMod p) :
-    ebfMonomial p q m j x = ∏ α : Fin m, ((x α).val : ZMod q) ^ (j α).1 :=
+    ebfMonomial p q m j x = ∏ α : Fin m, ((x α).val : ZMod q) ^ (j α).val :=
   rfl
 
 /-- At the zero exponent multi-index `0 : Fin m → Fin p`, `ebfMonomial p q m 0` is the constant
@@ -108,17 +111,17 @@ with an extended Boolean function `f : (Fin m → ZMod p) → ZMod q`, sending `
 `f (pAryDigits p m i.1)`. -/
 @[expose]
 def ebfZModSeq (p q m L : ℕ) (f : (Fin m → ZMod p) → ZMod q) : Fin L → ZMod q :=
-  fun i ↦ f (pAryDigits p m i.1)
+  fun i ↦ f (pAryDigits p m i.val)
 
 /-- Definitional equation for `PaperLib.InformationTheory.GolayComplementary.ebfZModSeq`. -/
 theorem ebfZModSeq_def (p q m L : ℕ) (f : (Fin m → ZMod p) → ZMod q) :
-    ebfZModSeq p q m L f = fun i : Fin L ↦ f (pAryDigits p m i.1) :=
+    ebfZModSeq p q m L f = fun i : Fin L ↦ f (pAryDigits p m i.val) :=
   rfl
 
 /-- Pointwise evaluation formula for `PaperLib.InformationTheory.GolayComplementary.ebfZModSeq`. -/
 @[simp, grind =]
 theorem ebfZModSeq_apply (p q m L : ℕ) (f : (Fin m → ZMod p) → ZMod q) (i : Fin L) :
-    ebfZModSeq p q m L f i = f (pAryDigits p m i.1) :=
+    ebfZModSeq p q m L f i = f (pAryDigits p m i.val) :=
   rfl
 
 /-- Truncated complex $q$-ary phase sequence $\psi_L(f)$ of length `L` associated with an
@@ -169,7 +172,7 @@ theorem aperiodicAutoCorr_ebfComplexSeq_eq {p q m L : ℕ} [NeZero q]
     (f : (Fin m → ZMod p) → ZMod q) {τ : ℕ} (hτ : τ < L) :
     aperiodicAutoCorr (ebfComplexSeq p q m L f) (τ : ℤ) =
       ∑ i : Fin (L - τ),
-        phaseRoot q (f (pAryDigits p m i.1) - f (pAryDigits p m (i.1 + τ))) := by
+        phaseRoot q (f (pAryDigits p m i.val) - f (pAryDigits p m (i.val + τ))) := by
   rw [aperiodicAutoCorr_apply,
     aperiodicCrossCorr_of_nonneg _ _ (Int.natCast_nonneg τ) (Int.ofNat_lt.mpr hτ)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_

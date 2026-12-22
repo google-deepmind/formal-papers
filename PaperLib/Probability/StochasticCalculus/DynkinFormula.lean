@@ -56,6 +56,8 @@ optional sampling. Localization with a smooth bump function extends Dynkin's for
   Theorem 7.4.1 (Dynkin's formula), doi:10.1007/978-3-642-14394-6.
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, 2nd edition, Springer,
   1991, Chapter 3, §3.3, doi:10.1007/978-1-4612-0949-2.
+* Xinyu Wu, *A Stochastic Calculus Approach to the Oracle Separation of BQP and PH*,
+  doi:10.4086/toc.2022.v018a017 (2022) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -546,7 +548,7 @@ theorem martingale_sub_integral_brownianGenerator (hB : IsFilteredBrownian ℱ B
         (C := M_L) (fun u _ ↦ by rw [Real.norm_eq_abs]; exact hL_bound _)
       simpa only [Real.norm_eq_abs, sub_zero, abs_of_nonneg t.coe_nonneg, mul_comm] using hle
     exact (abs_sub _ _).trans (add_le_add h1 h2)
-  refine ⟨hadapt, fun s t hst ↦ ?_⟩
+  refine ⟨hadapt, fun {s t} hst ↦ ?_⟩
   symm
   refine ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) (hM_int t)
     (fun A _ _ ↦ (hM_int s).integrableOn) (fun A hA _ ↦ ?_) (hadapt s).aestronglyMeasurable

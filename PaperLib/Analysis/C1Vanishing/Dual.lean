@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.C1Vanishing.Basic
 public import PaperLib.MeasureTheory.Integral.LocallyCompactRiesz
 
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.MeasureTheory.VectorMeasure.IntegrationByParts
 
 /-!
@@ -40,6 +41,12 @@ kernel description and explicit non-uniqueness witnesses.
     `C1VanishingMap.complexDualPairing_smooth_ibp_kernel_eq_zero`,
     `C1VanishingMap.exists_nonzero_regular_complexDualPairing_eq_zero`,
     `C1VanishingMap.exists_nonzero_regular_signedDualPairing_eq_zero`.
+
+## References
+
+* José Afonso Barrionuevo, Felipe Gonçalves, José Victor Medeiros, Lucas Oliveira, *On the
+  Uniqueness of the Norton-Sullivan Quasiconformal extension*, arXiv:2409.19805 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

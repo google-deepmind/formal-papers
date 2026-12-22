@@ -57,6 +57,8 @@ This module develops the multipartite and bipartite Erdős–Rado canonization t
   J. Combin. Theory Ser. B **58** (1993), 1–13, doi:10.1006/jctb.1993.1025.
 - R. L. Graham, B. L. Rothschild, and J. H. Spencer, *Ramsey Theory*, 2nd ed., Wiley, 1990,
   ISBN 0-471-50046-1.
+* Dániel Dobák, Eion Mulrenin, *Sharp exponents for bipartite Erd\H{o}s-Rado numbers*,
+  arXiv:2410.08982 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,18 +71,19 @@ open _root_.Finset
 
 private lemma exists_preimage_of_subset_map {α β : Type*}
     {f : α ↪ β} {S : Finset α} {r : ℕ} {e : {e : Finset β // e.card = r}}
-    (hsub : e.1 ⊆ S.map f) :
+    (hsub : e.val ⊆ S.map f) :
     ∃ e' : {e' : Finset α // e'.card = r},
-      e'.1 ⊆ S ∧ (⟨e'.1.map f, (card_map f).trans e'.2⟩ : {u : Finset β // u.card = r}) = e := by
+      e'.val ⊆ S ∧ (⟨e'.val.map f, (card_map f).trans e'.property⟩ : {u : Finset β // u.card =
+          r}) = e := by
   classical
-  let s : Finset α := S.filter (fun x ↦ f x ∈ e.1)
-  have hs_map : s.map f = e.1 := by
+  let s : Finset α := S.filter (fun x ↦ f x ∈ e.val)
+  have hs_map : s.map f = e.val := by
     ext y
     simp only [s, mem_map, mem_filter]
     refine ⟨fun ⟨_, ⟨_, hfx⟩, hy⟩ ↦ hy ▸ hfx, fun hy ↦ ?_⟩
     obtain ⟨x, hxS, rfl⟩ := mem_map.mp (hsub hy)
     exact ⟨x, ⟨hxS, hy⟩, rfl⟩
-  have hs_card : s.card = r := by rw [← card_map f, hs_map, e.2]
+  have hs_card : s.card = r := by rw [← card_map f, hs_map, e.property]
   exact ⟨⟨s, hs_card⟩, filter_subset _ S, Subtype.ext hs_map⟩
 
 /-- Product uniform hypergraph Ramsey lemma: for every dimension `d`, arity `r`, target size `k`,
@@ -93,7 +96,7 @@ theorem exists_product_isUniformMono (d r k : ℕ) (κ : Type*) [Finite κ] :
         ∃ (M : Fin d → Finset (Fin N)) (γ : κ),
           (∀ i, (M i).card = k) ∧
             ∀ E : Fin d → {e : Finset (Fin N) // e.card = r},
-              (∀ i, (E i).1 ⊆ M i) → c E = γ := by
+              (∀ i, (E i).val ⊆ M i) → c E = γ := by
   induction d with
   | zero =>
     refine ⟨1, le_rfl, fun c ↦ ⟨Fin.elim0, c Fin.elim0, fun i ↦ Fin.elim0 i, fun E _ ↦ ?_⟩⟩
@@ -109,32 +112,33 @@ theorem exists_product_isUniformMono (d r k : ℕ) (κ : Type*) [Finite κ] :
     refine ⟨N, hN₀_pos.trans (le_max_left N₀ N_last), fun c ↦ ?_⟩
     let c_last : {e : Finset (Fin N_last) // e.card = r} → κ' := fun e_last E₀ ↦
       c (Fin.snoc
-        (fun j : Fin d ↦ ⟨(E₀ j).1.map emb₀, (card_map emb₀).trans (E₀ j).2⟩)
-        ⟨e_last.1.map emb_last, (card_map emb_last).trans e_last.2⟩)
+        (fun j : Fin d ↦ ⟨(E₀ j).val.map emb₀, (card_map emb₀).trans (E₀ j).property⟩)
+        ⟨e_last.val.map emb_last, (card_map emb_last).trans e_last.property⟩)
     obtain ⟨f₀, S_last, hS_card, hS_mono⟩ := isHypergraphRamsey_iff.mp hN_last c_last
     obtain ⟨M₀, γ, hM₀_card, hM₀_mono⟩ := hIH f₀
     let M : Fin (d + 1) → Finset (Fin N) :=
       Fin.snoc (fun j : Fin d ↦ (M₀ j).map emb₀) (S_last.map emb_last)
     refine ⟨M, γ, fun i ↦ Fin.lastCases (by simp only [M, Fin.snoc_last, card_map, hS_card])
       (fun j ↦ by simp only [M, Fin.snoc_castSucc, card_map, hM₀_card]) i, fun E hE ↦ ?_⟩
-    have hpre₀ : ∀ j : Fin d, ∃ e' : H₀, e'.1 ⊆ M₀ j ∧
-        (⟨e'.1.map emb₀, (card_map emb₀).trans e'.2⟩ :
+    have hpre₀ : ∀ j : Fin d, ∃ e' : H₀, e'.val ⊆ M₀ j ∧
+        (⟨e'.val.map emb₀, (card_map emb₀).trans e'.property⟩ :
           {u : Finset (Fin N) // u.card = r}) = E j.castSucc := fun j ↦
       exists_preimage_of_subset_map (by simpa only [M, Fin.snoc_castSucc] using hE j.castSucc)
     choose E₀ hE₀_sub hE₀_eq using hpre₀
     obtain ⟨e_last, he_last_sub, he_last_eq⟩ := exists_preimage_of_subset_map
       (by simpa only [M, Fin.snoc_last] using hE (Fin.last d) :
-        (E (Fin.last d)).1 ⊆ S_last.map emb_last)
+        (E (Fin.last d)).val ⊆ S_last.map emb_last)
     have hsnoc : Fin.snoc
-        (fun j : Fin d ↦ (⟨(E₀ j).1.map emb₀, (card_map emb₀).trans (E₀ j).2⟩ :
+        (fun j : Fin d ↦ (⟨(E₀ j).val.map emb₀, (card_map emb₀).trans (E₀ j).property⟩ :
           {u : Finset (Fin N) // u.card = r}))
-        ⟨e_last.1.map emb_last, (card_map emb_last).trans e_last.2⟩ = E := by
+        ⟨e_last.val.map emb_last, (card_map emb_last).trans e_last.property⟩ = E := by
       funext i
       refine Fin.lastCases ?_ (fun j ↦ ?_) i
       · simp only [Fin.snoc_last, he_last_eq]
       · simp only [Fin.snoc_castSucc, hE₀_eq]
     have hc_eq : c E = c_last e_last E₀ := by simpa only [c_last] using congrArg c hsnoc.symm
-    have hf₀_eq : c_last e_last = f₀ := isUniformMono_iff.mp hS_mono e_last.1 e_last.2 he_last_sub
+    have hf₀_eq : c_last e_last = f₀ :=
+        isUniformMono_iff.mp hS_mono e_last.val e_last.property he_last_sub
     rw [hc_eq, hf₀_eq]
     exact hM₀_mono E₀ hE₀_sub
 
@@ -322,12 +326,13 @@ theorem IsMultipartiteErdosRado.exists_isCanonicalBox {d n m : ℕ} {α : Type*}
   classical
   let e : (Fin d → Fin n) ≃ Fin (Fintype.card (Fin d → Fin n)) := Fintype.equivFin _
   let zOf : (Fin d → Fin n) → {z : α // ∃ y, Δ y = z} := fun x ↦ ⟨Δ x, x, rfl⟩
-  let Δ_nat : (Fin d → Fin n) → ℕ := fun x ↦ (e (zOf x).2.choose).val
+  let Δ_nat : (Fin d → Fin n) → ℕ := fun x ↦ (e (zOf x).property.choose).val
   have hiff : ∀ a b : Fin d → Fin n, Δ_nat a = Δ_nat b ↔ Δ a = Δ b := fun a b ↦ by
     refine ⟨fun hab ↦ ?_, fun hab ↦ ?_⟩
-    · have hchoose : (zOf a).2.choose = (zOf b).2.choose := e.injective (Fin.ext hab)
-      exact (zOf a).2.choose_spec.symm.trans ((congrArg Δ hchoose).trans (zOf b).2.choose_spec)
-    · exact congrArg (fun z : {z : α // ∃ y, Δ y = z} ↦ (e z.2.choose).val) (Subtype.ext hab)
+    · have hchoose : (zOf a).property.choose = (zOf b).property.choose := e.injective (Fin.ext hab)
+      exact (zOf a).property.choose_spec.symm.trans ((congrArg Δ hchoose).trans
+          (zOf b).property.choose_spec)
+    · exact congrArg (fun z : {z : α // ∃ y, Δ y = z} ↦ (e z.property.choose).val) (Subtype.ext hab)
   obtain ⟨A, J, hA_card, hA_box⟩ := h Δ_nat
   exact ⟨A, J, hA_card, fun a b ha hb ↦ (hiff a b).symm.trans (hA_box ha hb)⟩
 
@@ -350,7 +355,7 @@ theorem IsMultipartiteErdosRado.exists_subset_isCanonicalBox {d n m : ℕ} {V α
   refine ⟨fun i ↦ (A₀ i).map (f i), J, fun i y hy ↦ ?_,
     fun i ↦ (Finset.card_map (f i)).trans (hA₀_card i), hA₀_box.of_map f⟩
   obtain ⟨x, -, rfl⟩ := Finset.mem_map.mp hy
-  exact hTS i ((eT i x).2)
+  exact hTS i ((eT i x).property)
 
 /-- Equivalence of `PaperLib.Nat.IsMultipartiteErdosRado` with canonization for colorings into any
 infinite palette `α`. -/
@@ -374,18 +379,18 @@ theorem isMultipartiteErdosRado_iff_Icc {d n m : ℕ} :
   refine ⟨fun h Δ ↦ h.exists_subset_isCanonicalBox
     (fun _ ↦ by rw [Nat.card_Icc]; omega) Δ, fun h Δ₀ ↦ ?_⟩
   classical
-  let emb : Fin n ↪ ℕ := ⟨fun x ↦ x.1 + 1, fun a b hab ↦ Fin.ext (Nat.add_right_cancel hab)⟩
-  have hemb : ∀ x : Fin n, emb x = x.1 + 1 := fun _ ↦ rfl
+  let emb : Fin n ↪ ℕ := ⟨fun x ↦ x.val + 1, fun a b hab ↦ Fin.ext (Nat.add_right_cancel hab)⟩
+  have hemb : ∀ x : Fin n, emb x = x.val + 1 := fun _ ↦ rfl
   have hmap_univ : (Finset.univ : Finset (Fin n)).map emb = Finset.Icc 1 n := by
     ext k
     simp only [Finset.mem_map, Finset.mem_univ, true_and, Finset.mem_Icc, hemb]
-    refine ⟨fun ⟨x, hx⟩ ↦ ⟨by omega, by have := x.2; omega⟩,
+    refine ⟨fun ⟨x, hx⟩ ↦ ⟨by omega, by have := x.isLt; omega⟩,
       fun ⟨_, _⟩ ↦ ⟨⟨k - 1, by omega⟩, by dsimp; omega⟩⟩
   let Δ : (Fin d → ℕ) → ℕ := fun y ↦
     if hy : ∀ i, 1 ≤ y i ∧ y i ≤ n then Δ₀ (fun i ↦ ⟨y i - 1, by have := hy i; omega⟩) else 0
   have hΔ_emb : ∀ x : Fin d → Fin n, Δ (fun i ↦ emb (x i)) = Δ₀ x := fun x ↦ by
     have hx : ∀ i, 1 ≤ emb (x i) ∧ emb (x i) ≤ n := fun i ↦ by
-      have := (x i).2; rw [hemb]; omega
+      have := (x i).isLt; rw [hemb]; omega
     dsimp only [Δ]
     split_ifs
     congr 1
@@ -444,7 +449,7 @@ private lemma orderEmbOfFin_pair {N : ℕ} {u v : Fin N} (huv : u < v) :
 
 private lemma exists_superset_card_two {N : ℕ} {M : Finset (Fin N)} (hM : 2 ≤ M.card)
     {a b : Fin N} (ha : a ∈ M) (hb : b ∈ M) :
-    ∃ e : {e : Finset (Fin N) // e.card = 2}, e.1 ⊆ M ∧ a ∈ e.1 ∧ b ∈ e.1 := by
+    ∃ e : {e : Finset (Fin N) // e.card = 2}, e.val ⊆ M ∧ a ∈ e.val ∧ b ∈ e.val := by
   classical
   let s : Finset (Fin N) := {a, b}
   have hsM : s ⊆ M := Finset.insert_subset_iff.mpr ⟨ha, Finset.singleton_subset_iff.mpr hb⟩
@@ -616,7 +621,7 @@ theorem exists_isMultipartiteErdosRado (d m : ℕ) :
   obtain ⟨N, hN_pos, hRamsey⟩ := Finset.exists_product_isUniformMono d 2 k κ
   refine ⟨N, hN_pos, fun Δ ↦ ?_⟩
   let emb (E : Fin d → {e : Finset (Fin N) // e.card = 2}) (i : Fin d) : Fin 2 ↪o Fin N :=
-    (E i).1.orderEmbOfFin (E i).2
+    (E i).val.orderEmbOfFin (E i).property
   let c : (Fin d → {e : Finset (Fin N) // e.card = 2}) → κ := fun E ε η ↦
     decide (Δ (fun i ↦ emb E i (ε i)) = Δ (fun i ↦ emb E i (η i)))
   obtain ⟨M, P, hM_card, hP⟩ := hRamsey c
@@ -633,7 +638,7 @@ theorem exists_isMultipartiteErdosRado (d m : ℕ) :
     intro u v hu hv huv ε η
     let E : Fin d → {e : Finset (Fin N) // e.card = 2} := fun i ↦
       ⟨{u i, v i}, Finset.card_pair (huv i).ne⟩
-    have hEM : ∀ i, (E i).1 ⊆ M i := fun i ↦
+    have hEM : ∀ i, (E i).val ⊆ M i := fun i ↦
       Finset.insert_subset_iff.mpr ⟨hu i, Finset.singleton_subset_iff.mpr (hv i)⟩
     have hcE : c E ε η = P ε η := by rw [hP E hEM]
     have hemb_eval : ∀ (γ : Fin d → Fin 2) (i : Fin d),
@@ -1336,7 +1341,7 @@ private lemma bipartiteEdgeCoords_symm {U V : Type*} (x y : U ⊕ V)
 `completeBipartiteGraph U V`. -/
 def bipartiteEdgeEquiv (U V : Type*) : U × V ≃ (completeBipartiteGraph U V).edgeSet where
   toFun p := bipartiteEdgemk p.1 p.2
-  invFun e := e.1.fromRelNdrec (sym := (completeBipartiteGraph U V).symm) e.2
+  invFun e := e.val.fromRelNdrec (sym := (completeBipartiteGraph U V).symm) e.property
     bipartiteEdgeCoords bipartiteEdgeCoords_symm
   left_inv := fun ⟨_, _⟩ ↦ rfl
   right_inv := by

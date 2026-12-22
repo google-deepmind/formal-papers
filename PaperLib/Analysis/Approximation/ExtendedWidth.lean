@@ -56,6 +56,11 @@ requiring boundedness or nonemptiness hypotheses.
 ## Formalization Notes
 
 None.
+
+## References
+
+* Matthieu Dolbeault, David Krieg, Mario Ullrich, *A sharp upper bound for sampling numbers in
+  $L_{2}$*, arXiv:2204.12621 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -508,7 +513,7 @@ theorem kolmogorovWidthE_image_clm_le (T : E →L[𝕜] F) (S : Set E) (n : ℕ)
     let W : Submodule 𝕜 F := V.map T.toLinearMap
     have hW : Module.rank 𝕜 W ≤ n := by
       have h := (lift_rank_map_le T.toLinearMap V).trans (Cardinal.lift_le.mpr hV)
-      simpa only [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] using h
+      simpa only [Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff] using h
     exact (kolmogorovWidthE_le_worstApproxErrorE hW).trans
       (worstApproxErrorE_image_clm_le T S V)
 
@@ -619,13 +624,13 @@ theorem kolmogorovWidthE_le_linearApproxWidthE (𝕜 : Type*) {E : Type*} [Semin
 private lemma sum_fin_dite_eq_coe_sum {𝕜 E : Type*} [Semiring 𝕜] [AddCommGroup E] [Module 𝕜 E]
     {V : Submodule 𝕜 E} {m n : ℕ} (hmn : m ≤ n) (c : Fin m → 𝕜) (v : Fin m → V)
     (ℓ : Fin n → 𝕜) (φ : Fin n → E)
-    (hℓ : ∀ i : Fin n, ∀ hi : i.1 < m, ℓ i = c ⟨i.1, hi⟩)
-    (hℓ0 : ∀ i : Fin n, ¬ i.1 < m → ℓ i = 0)
-    (hφ : ∀ i : Fin n, ∀ hi : i.1 < m, φ i = (v ⟨i.1, hi⟩ : E)) :
+    (hℓ : ∀ i : Fin n, ∀ hi : i.val < m, ℓ i = c ⟨i.val, hi⟩)
+    (hℓ0 : ∀ i : Fin n, ¬ i.val < m → ℓ i = 0)
+    (hφ : ∀ i : Fin n, ∀ hi : i.val < m, φ i = (v ⟨i.val, hi⟩ : E)) :
     ∑ i : Fin n, ℓ i • φ i = ((∑ j : Fin m, c j • v j : V) : E) := by
   have hsub :
       ∑ i : Fin n, ℓ i • φ i =
-        ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < m), ℓ i • φ i := by
+        ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < m), ℓ i • φ i := by
     refine (Finset.sum_subset (Finset.filter_subset _ _) ?_).symm
     intro i _ hi
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
@@ -633,14 +638,14 @@ private lemma sum_fin_dite_eq_coe_sum {𝕜 E : Type*} [Semiring 𝕜] [AddCommG
   rw [hsub, Submodule.coe_sum]
   refine (Finset.sum_bij (i := fun j _ ↦ Fin.castLE hmn j) ?_ ?_ ?_ ?_).symm
   · intro j _
-    simp [j.2]
+    simp [j.isLt]
   · intro j₁ _ j₂ _ hj
     exact Fin.castLE_injective hmn hj
   · intro i hi
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-    exact ⟨⟨i.1, hi⟩, Finset.mem_univ _, Fin.ext rfl⟩
+    exact ⟨⟨i.val, hi⟩, Finset.mem_univ _, Fin.ext rfl⟩
   · intro j _
-    simp [hℓ (Fin.castLE hmn j) j.2, hφ (Fin.castLE hmn j) j.2]
+    simp [hℓ (Fin.castLE hmn j) j.isLt, hφ (Fin.castLE hmn j) j.isLt]
 
 /-- Over any division ring `𝕜`, the extended nonlinear approximation $n$-width coincides with the
 extended Kolmogorov $n$-width. -/
@@ -658,7 +663,7 @@ theorem nonlinApproxWidthE_eq_kolmogorovWidthE (𝕜 : Type*) {E : Type*} [Divis
   have hdim : Module.finrank 𝕜 V ≤ n := by
     rwa [← Module.finrank_eq_rank, Nat.cast_le] at hV
   let b := Module.finBasis 𝕜 V
-  let φ : Fin n → E := fun i ↦ if hi : i.1 < Module.finrank 𝕜 V then (b ⟨i.1, hi⟩ : E) else 0
+  let φ : Fin n → E := fun i ↦ if hi : i.val < Module.finrank 𝕜 V then (b ⟨i.val, hi⟩ : E) else 0
   have hVne : (V : Set E).Nonempty := ⟨0, V.zero_mem⟩
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
   have hε0 : (0 : ℝ≥0∞) < ε := ENNReal.coe_pos.mpr hε
@@ -668,7 +673,7 @@ theorem nonlinApproxWidthE_eq_kolmogorovWidthE (𝕜 : Type*) {E : Type*} [Divis
     exact ENNReal.lt_add_right (Metric.infEDist_ne_top hVne) hε0.ne'
   choose v hv_mem hv_dist using hex
   let ℓ : Fin n → (E → 𝕜) := fun i x ↦
-    if hi : i.1 < Module.finrank 𝕜 V then b.repr ⟨v x, hv_mem x⟩ ⟨i.1, hi⟩ else 0
+    if hi : i.val < Module.finrank 𝕜 V then b.repr ⟨v x, hv_mem x⟩ ⟨i.val, hi⟩ else 0
   have hsum (x : E) : ∑ i : Fin n, ℓ i x • φ i = v x := by
     have hcoe := sum_fin_dite_eq_coe_sum hdim (fun j ↦ b.repr ⟨v x, hv_mem x⟩ j) b
       (fun i ↦ ℓ i x) φ (fun i hi ↦ by simp [ℓ, hi]) (fun i hi ↦ by simp [ℓ, hi])
@@ -695,7 +700,7 @@ theorem linearApproxWidthE_eq_kolmogorovWidthE (𝕜 : Type*) {E : Type*} [RCLik
   have hdim : Module.finrank 𝕜 V ≤ n := by
     rwa [← Module.finrank_eq_rank, Nat.cast_le] at hV
   let b := stdOrthonormalBasis 𝕜 V
-  let φ : Fin n → E := fun i ↦ if hi : i.1 < Module.finrank 𝕜 V then (b ⟨i.1, hi⟩ : E) else 0
+  let φ : Fin n → E := fun i ↦ if hi : i.val < Module.finrank 𝕜 V then (b ⟨i.val, hi⟩ : E) else 0
   let ℓ : Fin n → (E →L[𝕜] 𝕜) := fun i ↦ innerSL 𝕜 (φ i)
   have hsum (x : E) : ∑ i : Fin n, ℓ i x • φ i = V.starProjection x := by
     have hproj_eq : V.starProjection x =

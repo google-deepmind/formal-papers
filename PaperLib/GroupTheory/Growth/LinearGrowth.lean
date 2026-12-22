@@ -52,6 +52,9 @@ infinite finitely generated group of linear word growth contains an element of i
   doi:10.2307/2371264.
 * A. Mann, *How Groups Grow*, London Math. Soc. Lecture Note Ser., vol. 395, Cambridge Univ.
   Press, 2012, ISBN 978-1-107-65750-2.
+* Sebastián Barbieri, Nicanor Carrasco-Vargas, Paola Rivera-Burgos, *The automorphism group of a
+  strongly irreducible subshift on a group*, arXiv:2501.14463 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -380,11 +383,11 @@ private lemma exists_shortLex_biInfinite_word_symmUnit {G : Type*} [Group G] [In
   classical
   let A : Finset G := symmUnitFinset S
   obtain ⟨k, ⟨e⟩⟩ := Finite.exists_equiv_fin ↥A
-  let f : Fin k → G := fun i ↦ (e.symm i).1
+  let f : Fin k → G := fun i ↦ (e.symm i).val
   have hf : Set.range f = symmUnit (S : Set G) := by
     ext g
     simp only [Set.mem_range, f]
-    refine ⟨fun ⟨i, hi⟩ ↦ hi ▸ (coe_symmUnitFinset S ▸ Finset.mem_coe.mpr (e.symm i).2),
+    refine ⟨fun ⟨i, hi⟩ ↦ hi ▸ (coe_symmUnitFinset S ▸ Finset.mem_coe.mpr (e.symm i).property),
       fun hg ↦ ?_⟩
     exact ⟨e ⟨g, Finset.mem_coe.mp (coe_symmUnitFinset S ▸ hg)⟩, by simp⟩
   obtain ⟨ω, hω⟩ := exists_shortLex_biInfinite_word hS f hf

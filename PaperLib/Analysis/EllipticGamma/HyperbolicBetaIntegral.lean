@@ -52,6 +52,11 @@ normalization (`HyperbolicBetaPinching`).
   `EllipticGamma.hyperbolicAskeyWilsonRHS_ne_zero_of_hypotheses`,
   `EllipticGamma.exists_hyperbolicAskeyWilson_hypotheses`,
   `EllipticGamma.not_hyperbolicAskeyWilson_of_decay_violated`
+
+## References
+
+* Erdal Catak, Mustafa Mullahasanoglu, *More solutions to the decoration transformation*,
+  arXiv:2509.11842 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -747,7 +752,7 @@ private lemma integrand_shift_two_norm {s : ℝ} (hs : 1 / 4 ≤ s) :
       abs_of_nonpos (by nlinarith [Real.pi_pos])]; nlinarith [Real.pi_gt_three]
   have hq_prod_le : ‖q1 * q2 * q3 * q4‖ ≤ 16 * Real.exp (-4 * Real.pi) := by
     rw [norm_mul, norm_mul, norm_mul, show 16 * Real.exp (-4 * Real.pi) =
-        (2 * Real.exp (-Real.pi)) ^ 4 by rw [mul_pow, ← Real.exp_nat_mul]; norm_num]
+        (2 * Real.exp (-Real.pi)) ^ 4 by rw [mul_pow, ← Real.exp_natCast_mul]; norm_num]
     linarith [mul_le_mul (mul_le_mul hq1_le hq2_le (norm_nonneg _) (by positivity))
       (mul_le_mul hq3_le hq4_le (norm_nonneg _) (by positivity)) (by positivity) (by positivity),
       show (2 * Real.exp (-Real.pi)) * (2 * Real.exp (-Real.pi)) *
@@ -761,7 +766,7 @@ private lemma integrand_shift_two_norm {s : ℝ} (hs : 1 / 4 ≤ s) :
       have hmul := mul_lt_mul_of_pos_right Real.exp_neg_one_lt_half (Real.exp_pos 1)
       rw [Real.exp_neg, inv_mul_cancel₀ (Real.exp_ne_zero 1)] at hmul; linarith
     have hpow := pow_le_pow_left₀ (by norm_num) he2 12
-    rw [← Real.exp_nat_mul] at hpow; norm_num at hpow
+    rw [← Real.exp_natCast_mul] at hpow; norm_num at hpow
     exact hpow.trans (Real.exp_le_exp.mpr (by linarith [Real.pi_gt_three]))
   have hratio_ge : 2 ≤ ‖(rp * rm) ^ 4 / (q1 * q2 * q3 * q4)‖ := by
     rw [norm_div, le_div_iff₀ (norm_pos_iff.mpr hq_ne)]
@@ -811,7 +816,7 @@ private lemma witness_integrand_lower_bound_Icc :
         2 * Real.pi * t by rw [neg_two_pi_I_div_one_add_I_re]; simp; ring,
       show (-2 * (Real.pi : ℂ) * Complex.I * ω₂ / ω₁).re = -2 * Real.pi by
         rw [neg_two_pi_I_div_one_add_I_re]; simp [ω₂]; ring,
-      ← Real.exp_nat_mul, ← Real.exp_add, Real.exp_eq_one_iff] at hnorm
+      ← Real.exp_natCast_mul, ← Real.exp_add, Real.exp_eq_one_iff] at hnorm
     have htk : t = (k : ℝ) := by
       rcases mul_eq_zero.mp (show 2 * Real.pi * (t - k) = 0 by linarith) with hpi | _ <;>
         linarith [Real.pi_pos]

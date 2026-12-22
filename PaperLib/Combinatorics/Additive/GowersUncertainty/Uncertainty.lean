@@ -34,6 +34,11 @@ equivalences.
   `ZMod.minFourierWeight_pow_le_cubeCount_of_le_maxCosetCard`,
   `ZMod.div_minFourierWeight_pow_three_eq_cubeCount_two_iff`,
   `ZMod.gowersUncertaintyConjectureAt_iff_prodDFT`.
+
+## References
+
+* Iana Vranesko, *A counterexample to the Gowers $U^k$ uncertainty conjecture for $k\ge 6$*,
+  arXiv:2609.06531 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -762,7 +767,7 @@ theorem one_le_minFourierWeight {N d : ℕ} [NeZero N] {S : Finset (Fin d → ZM
 @[simp, grind =] theorem minFourierWeight_eq_zero_iff {N d : ℕ} [NeZero N]
     {S : Finset (Fin d → ZMod N)} : minFourierWeight S = 0 ↔ S = ∅ := by
   rw [← not_iff_not, ← ne_eq, ← ne_eq, ← Nat.one_le_iff_ne_zero, one_le_minFourierWeight_iff,
-    Finset.nonempty_iff_ne_empty]
+    ← Finset.ne_empty_iff_nonempty]
 
 /-- Minimality property $m(S) \le |\mathrm{supp}(g)|$ for any nonzero competitor $g$ with
 $\mathrm{supp}(\widehat{g}) \subseteq S$. -/

@@ -72,6 +72,8 @@ All results are proved under standard Lean axioms.
   `arXiv:math/0505243`.
 * J. Neveu, *Discrete-Parameter Martingales*, North-Holland, Amsterdam, 1975, Proposition V.2.5,
   `doi:10.1016/s0924-6509(09)x7006-6`.
+* Lóránt Nagy, Miklós Rásonyi, *On the utility problem in a market where price impact is
+  transient*, arXiv:2511.12093 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -174,8 +176,8 @@ theorem ae_forall_eq_of_ae_eq_continuous
     ∀ᵐ ω ∂P, ∀ k : 𝒦, f ω k = g ω k := by
   obtain ⟨s, hs_count, hs_dense⟩ := TopologicalSpace.exists_countable_dense 𝒦
   have : Countable s := hs_count.to_subtype
-  have h_dense_ae : ∀ᵐ ω ∂P, ∀ q : s, f ω q.1 = g ω q.1 :=
-    ae_all_iff.mpr fun q ↦ heq q.1
+  have h_dense_ae : ∀ᵐ ω ∂P, ∀ q : s, f ω q.val = g ω q.val :=
+    ae_all_iff.mpr fun q ↦ heq q.val
   filter_upwards [hf, hg, h_dense_ae] with ω hfω hgω hω k
   exact congrFun (Continuous.ext_on hs_dense hfω hgω (fun q hq ↦ hω ⟨q, hq⟩)) k
 
@@ -191,8 +193,8 @@ theorem ae_forall_le_of_ae_le_continuous
     ∀ᵐ ω ∂P, ∀ k : 𝒦, f ω k ≤ g ω k := by
   obtain ⟨s, hs_count, hs_dense⟩ := TopologicalSpace.exists_countable_dense 𝒦
   have : Countable s := hs_count.to_subtype
-  have h_dense_ae : ∀ᵐ ω ∂P, ∀ q : s, f ω q.1 ≤ g ω q.1 :=
-    ae_all_iff.mpr fun q ↦ hle q.1
+  have h_dense_ae : ∀ᵐ ω ∂P, ∀ q : s, f ω q.val ≤ g ω q.val :=
+    ae_all_iff.mpr fun q ↦ hle q.val
   filter_upwards [hf, hg, h_dense_ae] with ω hfω hgω hω k
   have h_closed : IsClosed {y : 𝒦 | f ω y ≤ g ω y} := isClosed_le hfω hgω
   have h_sub : s ⊆ {y : 𝒦 | f ω y ≤ g ω y} := fun q hq ↦ hω ⟨q, hq⟩
@@ -434,18 +436,18 @@ theorem exists_continuous_condExp_piReal
       ∃ lN : Ω → piRealClosedCube d N → ℝ,
         (∀ ω : Ω, Continuous (lN ω)) ∧
         Measurable[m.prod inferInstance] (Function.uncurry lN) ∧
-        (∀ y : piRealClosedCube d N, P[fun ω ↦ L ω y.1 | m] =ᵐ[P] fun ω ↦ lN ω y) := by
+        (∀ y : piRealClosedCube d N, P[fun ω ↦ L ω y.val | m] =ᵐ[P] fun ω ↦ lN ω y) := by
     intro N
     have : CompactSpace (piRealClosedCube d N) :=
       isCompact_iff_compactSpace.mp (isCompact_piRealClosedCube d N)
     obtain ⟨M, hM_int, hM_bound⟩ := hloc (N + 1)
     refine exists_continuous_condExp_of_compact (m := m) (P := P)
-      (L := fun ω (y : piRealClosedCube d N) ↦ L ω y.1) ?_ (fun y ↦ hmeas y.1) hM_int ?_
+      (L := fun ω (y : piRealClosedCube d N) ↦ L ω y.val) ?_ (fun y ↦ hmeas y.val) hM_int ?_
     · filter_upwards [hcont] with ω hω
-      exact hω.comp continuous_subtype_val
+      exact hω.comp continuous_subtypeVal
     · filter_upwards [hM_bound] with ω hω y
-      refine hω y.1 fun i ↦ ?_
-      simpa [Nat.cast_add, Nat.cast_one] using y.2 i
+      refine hω y.val fun i ↦ ?_
+      simpa [Nat.cast_add, Nat.cast_one] using y.property i
   choose lN hlN_cont hlN_meas hlN_cond using h_cube
   -- Step 2: Build an `m`-measurable `P`-null bad set from countable dense agreement checks.
   have h_dense : ∀ N : ℕ, ∃ q : ℕ → piRealClosedCube d N, DenseRange q := fun N ↦ by
@@ -455,52 +457,54 @@ theorem exists_continuous_condExp_piReal
   let badSet : Set Ω :=
     ⋃ (N : ℕ) (j : ℕ),
       {ω : Ω | lN N ω (q N j) ≠
-        lN (N + 1) ω ⟨(q N j).1, piRealClosedCube_mono (Nat.le_succ N) (q N j).2⟩}
+        lN (N + 1) ω ⟨(q N j).val, piRealClosedCube_mono (Nat.le_succ N) (q N j).property⟩}
   have hbad_meas : MeasurableSet[m] badSet := by
     refine MeasurableSet.iUnion fun N ↦ MeasurableSet.iUnion fun j ↦ ?_
     have h1 : Measurable[m] (fun ω ↦ lN N ω (q N j)) :=
       (hlN_meas N).comp (measurable_id.prodMk measurable_const)
     have h2 : Measurable[m]
-        (fun ω ↦ lN (N + 1) ω ⟨(q N j).1, piRealClosedCube_mono (Nat.le_succ N) (q N j).2⟩) :=
+        (fun ω ↦ lN (N +
+          1) ω ⟨(q N j).val, piRealClosedCube_mono (Nat.le_succ N) (q N j).property⟩) :=
       (hlN_meas (N + 1)).comp (measurable_id.prodMk measurable_const)
     exact (measurableSet_eq_fun h1 h2).compl
   have hbad_null : ∀ᵐ ω ∂P, ω ∉ badSet := by
     have h_all : ∀ᵐ ω ∂P, ∀ N j : ℕ,
         lN N ω (q N j) =
-          lN (N + 1) ω ⟨(q N j).1, piRealClosedCube_mono (Nat.le_succ N) (q N j).2⟩ := by
+          lN (N + 1) ω ⟨(q N j).val, piRealClosedCube_mono (Nat.le_succ N) (q N j).property⟩ := by
       refine ae_all_iff.mpr fun N ↦ ae_all_iff.mpr fun j ↦ ?_
       have h1 := hlN_cond N (q N j)
-      have h2 := hlN_cond (N + 1) ⟨(q N j).1, piRealClosedCube_mono (Nat.le_succ N) (q N j).2⟩
+      have h2 := hlN_cond (N +
+        1) ⟨(q N j).val, piRealClosedCube_mono (Nat.le_succ N) (q N j).property⟩
       exact h1.symm.trans h2
     filter_upwards [h_all] with ω hω
     simpa [badSet] using hω
   -- Step 3: Upgrade dense agreement to full-cube consistency outside `badSet`.
   have h_agree_succ : ∀ {ω : Ω}, ω ∉ badSet → ∀ (N : ℕ) (y : piRealClosedCube d N),
-      lN N ω y = lN (N + 1) ω ⟨y.1, piRealClosedCube_mono (Nat.le_succ N) y.2⟩ := by
+      lN N ω y = lN (N + 1) ω ⟨y.val, piRealClosedCube_mono (Nat.le_succ N) y.property⟩ := by
     intro ω hω N y
     have h_step : ∀ j : ℕ,
         lN N ω (q N j) =
-          lN (N + 1) ω ⟨(q N j).1, piRealClosedCube_mono (Nat.le_succ N) (q N j).2⟩ := by
+          lN (N + 1) ω ⟨(q N j).val, piRealClosedCube_mono (Nat.le_succ N) (q N j).property⟩ := by
       intro j
       by_contra hne
       exact hω (Set.mem_iUnion.mpr ⟨N, Set.mem_iUnion.mpr ⟨j, hne⟩⟩)
     have h_cont_r : Continuous
         (fun z : piRealClosedCube d N ↦
-          lN (N + 1) ω ⟨z.1, piRealClosedCube_mono (Nat.le_succ N) z.2⟩) :=
+          lN (N + 1) ω ⟨z.val, piRealClosedCube_mono (Nat.le_succ N) z.property⟩) :=
       (hlN_cont (N + 1) ω).comp
-        (continuous_subtype_val.subtype_mk fun z ↦ piRealClosedCube_mono (Nat.le_succ N) z.2)
+        (continuous_subtypeVal.subtype_mk fun z ↦ piRealClosedCube_mono (Nat.le_succ N) z.property)
     have h_ext := Continuous.ext_on (hq_dense N) (hlN_cont N ω) h_cont_r
       (by rintro _ ⟨j, rfl⟩; exact h_step j)
     exact congrFun h_ext y
   have h_agree_le : ∀ {ω : Ω}, ω ∉ badSet → ∀ {N M : ℕ} (hNM : N ≤ M)
       (y : piRealClosedCube d N),
-      lN N ω y = lN M ω ⟨y.1, piRealClosedCube_mono hNM y.2⟩ := by
+      lN N ω y = lN M ω ⟨y.val, piRealClosedCube_mono hNM y.property⟩ := by
     intro ω hω N M hNM
     induction hNM with
     | refl => intro y; rfl
     | @step M hNM ih =>
       intro y
-      exact (ih y).trans (h_agree_succ hω M ⟨y.1, piRealClosedCube_mono hNM y.2⟩)
+      exact (ih y).trans (h_agree_succ hω M ⟨y.val, piRealClosedCube_mono hNM y.property⟩)
   -- Step 4: Glue the local versions via minimal open-cube index.
   let idx : (Fin d → ℝ) → ℕ := fun x ↦ Nat.find (exists_mem_piRealOpenCube x)
   let hx_cube : ∀ x : Fin d → ℝ, x ∈ piRealClosedCube d (idx x) := fun x ↦
@@ -517,13 +521,14 @@ theorem exists_continuous_condExp_piReal
       rw [continuousOn_iff_continuous_domRestrict]
       have h_eq :
           (piRealOpenCube d N).domRestrict (l ω) =
-            fun y : piRealOpenCube d N ↦ lN N ω ⟨y.1, piRealOpenCube_subset_closedCube y.2⟩ := by
+            fun y : piRealOpenCube d N ↦ lN N ω ⟨y.val,
+              piRealOpenCube_subset_closedCube y.property⟩ := by
         ext y
-        have h_idx : idx y.1 ≤ N := Nat.find_min' (exists_mem_piRealOpenCube y.1) y.2
-        simpa [Set.domRestrict_apply, l, hω] using h_agree_le hω h_idx ⟨y.1, hx_cube y.1⟩
+        have h_idx : idx y.val ≤ N := Nat.find_min' (exists_mem_piRealOpenCube y.val) y.property
+        simpa [Set.domRestrict_apply, l, hω] using h_agree_le hω h_idx ⟨y.val, hx_cube y.val⟩
       rw [h_eq]
       exact (hlN_cont N ω).comp
-        (continuous_subtype_val.subtype_mk fun y ↦ piRealOpenCube_subset_closedCube y.2)
+        (continuous_subtypeVal.subtype_mk fun y ↦ piRealOpenCube_subset_closedCube y.property)
   refine ⟨l, h_cont_l, ?_, ?_⟩
   · have h_meas_x : ∀ x : Fin d → ℝ, Measurable[m] (fun ω ↦ l ω x) := by
       intro x
@@ -609,7 +614,7 @@ theorem unitIntervalPiRealCondExpTarget_apply (ω : unitInterval) (x : Fin 1 →
 private lemma integral_coe_unitInterval :
     ∫ ω : unitInterval, (ω : ℝ) ∂(volume : Measure unitInterval) = 1 / 2 := by
   have h_int : Integrable (fun ω : unitInterval ↦ (ω : ℝ)) (volume : Measure unitInterval) :=
-    continuous_subtype_val.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    continuous_subtypeVal.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have h_symm :
       ∫ ω : unitInterval, (unitInterval.symm ω : ℝ) ∂(volume : Measure unitInterval) =
         ∫ ω : unitInterval, (ω : ℝ) ∂(volume : Measure unitInterval) :=
@@ -655,16 +660,16 @@ theorem exists_continuous_condExp_unitInterval_witness :
         l ω k = unitIntervalCondExpTarget ω k) := by
   have hcont : ∀ᵐ ω ∂(volume : Measure unitInterval),
       Continuous (unitIntervalCondExpField ω) :=
-    ae_of_all _ fun ω ↦ continuous_const.mul continuous_subtype_val
+    ae_of_all _ fun ω ↦ continuous_const.mul continuous_subtypeVal
   have hmeas : ∀ k : unitInterval,
       AEMeasurable (fun ω ↦ unitIntervalCondExpField ω k) (volume : Measure unitInterval) :=
-    fun k ↦ (continuous_subtype_val.mul continuous_const).measurable.aemeasurable
+    fun k ↦ (continuous_subtypeVal.mul continuous_const).measurable.aemeasurable
   have hbound : ∀ᵐ ω ∂(volume : Measure unitInterval), ∀ k : unitInterval,
       |unitIntervalCondExpField ω k| ≤ (1 : ℝ) := by
     refine ae_of_all _ fun ω k ↦ ?_
-    have h0 : 0 ≤ (ω : ℝ) * (k : ℝ) := mul_nonneg ω.2.1 k.2.1
+    have h0 : 0 ≤ (ω : ℝ) * (k : ℝ) := mul_nonneg ω.property.1 k.property.1
     have h1 : (ω : ℝ) * (k : ℝ) ≤ 1 := by
-      simpa using mul_le_mul ω.2.2 k.2.2 k.2.1 zero_le_one
+      simpa using mul_le_mul ω.property.2 k.property.2 k.property.1 zero_le_one
     simpa [unitIntervalCondExpField_apply, abs_of_nonneg h0] using h1
   obtain ⟨l, hl_cont, hl_meas, hl_cond⟩ :=
     exists_continuous_condExp_of_compact (m := ⊥) (P := (volume : Measure unitInterval))
@@ -672,7 +677,7 @@ theorem exists_continuous_condExp_unitInterval_witness :
   refine ⟨l, hl_cont, hl_meas, hl_cond, ?_⟩
   have h_target_cont : ∀ᵐ ω ∂(volume : Measure unitInterval),
       Continuous (unitIntervalCondExpTarget ω) :=
-    ae_of_all _ fun _ ↦ continuous_const.mul continuous_subtype_val
+    ae_of_all _ fun _ ↦ continuous_const.mul continuous_subtypeVal
   refine ae_forall_eq_of_ae_eq_continuous (ae_of_all _ hl_cont) h_target_cont fun k ↦ ?_
   have h_bot :
       (volume : Measure unitInterval)[fun ω ↦ unitIntervalCondExpField ω k | ⊥] =
@@ -697,15 +702,15 @@ theorem exists_continuous_condExp_piReal_unitInterval_witness :
     ae_of_all _ fun ω ↦ continuous_const.mul (continuous_apply 0)
   have hmeas : ∀ x : Fin 1 → ℝ,
       AEMeasurable (fun ω ↦ unitIntervalPiRealCondExpField ω x) (volume : Measure unitInterval) :=
-    fun x ↦ (continuous_subtype_val.mul continuous_const).measurable.aemeasurable
+    fun x ↦ (continuous_subtypeVal.mul continuous_const).measurable.aemeasurable
   have hloc : ∀ N : ℕ, ∃ M : unitInterval → ℝ, Integrable M (volume : Measure unitInterval) ∧
       ∀ᵐ ω ∂(volume : Measure unitInterval), ∀ x : Fin 1 → ℝ,
         (∀ i : Fin 1, |x i| ≤ (N : ℝ)) → |unitIntervalPiRealCondExpField ω x| ≤ M ω := by
     intro N
     refine ⟨fun _ ↦ (N : ℝ), integrable_const (N : ℝ), ae_of_all _ fun ω x hx ↦ ?_⟩
     have hω_abs : |(ω : ℝ)| ≤ 1 := by
-      rw [abs_of_nonneg ω.2.1]
-      exact ω.2.2
+      rw [abs_of_nonneg ω.property.1]
+      exact ω.property.2
     calc
       |unitIntervalPiRealCondExpField ω x| = |(ω : ℝ)| * |x 0| := by
         simp [unitIntervalPiRealCondExpField_apply, abs_mul]

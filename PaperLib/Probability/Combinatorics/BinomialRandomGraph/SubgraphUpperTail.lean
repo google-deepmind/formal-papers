@@ -4,7 +4,8 @@ public import PaperLib.Probability.Combinatorics.BinomialRandomGraph.SubgraphVar
 
 import PaperLib.Probability.Combinatorics.SetBernoulli.Basic
 import Mathlib.Probability.Independence.Integration
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Higher Central Moments and Polynomial Upper Tails for Subgraph Copy Counts in `G(V, p)`
@@ -48,6 +49,12 @@ super-threshold regime `1 ≤ subgraphPhi F (Fintype.card V) (p : ℝ)`:
   `SimpleGraph.binomialRandom_real_abs_copyCount_sub_integral_ge_le`,
   `SimpleGraph.exists_binomialRandom_real_abs_copyCount_sub_integral_ge_le`,
   `SimpleGraph.exists_nontrivial_subgraphUpperTail_fin_three_witness`.
+
+## References
+
+* Mindaugas Bloznelis, Joona Karjalainen, Lasse Leskelä, *Normal and stable approximation to
+  subgraph counts in superpositions of Bernoulli random graphs*, arXiv:2107.02683 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -229,16 +236,16 @@ private noncomputable def copyIsoOfMem {V W : Type*} [Fintype V] {F : SimpleGrap
 
 private noncomputable def copyEmbeddingOfMem {V W : Type*} [Fintype V] {F : SimpleGraph W}
     {F' : (⊤ : SimpleGraph V).Subgraph} (hF' : F' ∈ copySubgraphs V F) : W ↪ V :=
-  ⟨fun w ↦ (copyIsoOfMem hF' w).1, fun _ _ h ↦ (copyIsoOfMem hF').injective (Subtype.ext h)⟩
+  ⟨fun w ↦ (copyIsoOfMem hF' w).val, fun _ _ h ↦ (copyIsoOfMem hF').injective (Subtype.ext h)⟩
 
 private lemma copyEmbeddingOfMem_apply {V W : Type*} [Fintype V] {F : SimpleGraph W}
     {F' : (⊤ : SimpleGraph V).Subgraph} (hF' : F' ∈ copySubgraphs V F) (w : W) :
-    copyEmbeddingOfMem hF' w = (copyIsoOfMem hF' w).1 := rfl
+    copyEmbeddingOfMem hF' w = (copyIsoOfMem hF' w).val := rfl
 
 private lemma range_copyEmbeddingOfMem {V W : Type*} [Fintype V] {F : SimpleGraph W}
     {F' : (⊤ : SimpleGraph V).Subgraph} (hF' : F' ∈ copySubgraphs V F) :
     Set.range (copyEmbeddingOfMem hF') = F'.verts := by
-  ext v; refine ⟨fun ⟨w, hw⟩ ↦ hw ▸ (copyIsoOfMem hF' w).2,
+  ext v; refine ⟨fun ⟨w, hw⟩ ↦ hw ▸ (copyIsoOfMem hF' w).property,
     fun hv ↦ ⟨(copyIsoOfMem hF').symm ⟨v, hv⟩, by rw [copyEmbeddingOfMem_apply]; simp⟩⟩
 
 private lemma copyEmbeddingOfMem_adj_iff {V W : Type*} [Fintype V] {F : SimpleGraph W}
@@ -281,120 +288,123 @@ private lemma integral_centered_prod_eq_zero_of_disjoint {V W : Type*} [Fintype 
     (p : unitInterval) {F : SimpleGraph W} {q : ℕ}
     (g : Fin (2 * q) → copySubgraphs V F) {i : Fin (2 * q)}
     (hdisj : ∀ j : Fin (2 * q), j ≠ i →
-      Disjoint (subgraphEdgeFinset (g i).1) (subgraphEdgeFinset (g j).1)) :
+      Disjoint (subgraphEdgeFinset (g i).val) (subgraphEdgeFinset (g j).val)) :
     ∫ S, (∏ k : Fin (2 * q),
-      (subsetIndicator (subgraphEdgeFinset (g k).1) S - (p : ℝ) ^ F.edgeSet.ncard))
+      (subsetIndicator (subgraphEdgeFinset (g k).val) S - (p : ℝ) ^ F.edgeSet.ncard))
       ∂setBer((Sym2.diagSetᶜ : Set (Sym2 V)), p) = 0 := by
   classical
   let μ := setBer((Sym2.diagSetᶜ : Set (Sym2 V)), p)
   let B := subgraphEdgeFinset (V := V)
   let Y : (⊤ : SimpleGraph V).Subgraph → Set (Sym2 V) → ℝ :=
     fun F' S ↦ subsetIndicator (B F') S - (p : ℝ) ^ F.edgeSet.ncard
-  let v₁ : Set (Sym2 V) := (B (g i).1 : Set (Sym2 V))
-  let v₂ : Set (Sym2 V) := ⋃ j ∈ Finset.univ.erase i, (B (g j).1 : Set (Sym2 V))
+  let v₁ : Set (Sym2 V) := (B (g i).val : Set (Sym2 V))
+  let v₂ : Set (Sym2 V) := ⋃ j ∈ Finset.univ.erase i, (B (g j).val : Set (Sym2 V))
   have hv : Disjoint v₁ v₂ := by
     rw [Set.disjoint_iUnion₂_right]
     intro j hj
     exact Finset.disjoint_coe.mpr (hdisj j (Finset.mem_erase.mp hj).1)
   have hind := indepFun_inter_setBernoulli (Sym2.diagSetᶜ : Set (Sym2 V)) p hv
-  let φ₁ : Set (Sym2 V) → ℝ := fun T ↦ Y (g i).1 T
-  let φ₂ : Set (Sym2 V) → ℝ := fun T ↦ ∏ j ∈ Finset.univ.erase i, Y (g j).1 T
+  let φ₁ : Set (Sym2 V) → ℝ := fun T ↦ Y (g i).val T
+  let φ₂ : Set (Sym2 V) → ℝ := fun T ↦ ∏ j ∈ Finset.univ.erase i, Y (g j).val T
   have hm₁ : Measurable φ₁ := (measurable_subsetIndicator _).sub measurable_const
   have hm₂ : Measurable φ₂ :=
     Finset.measurable_prod _ fun j _ ↦ (measurable_subsetIndicator _).sub measurable_const
-  have hcomp₁ : (fun S ↦ Y (g i).1 S) = φ₁ ∘ fun S ↦ S ∩ v₁ := by
+  have hcomp₁ : (fun S ↦ Y (g i).val S) = φ₁ ∘ fun S ↦ S ∩ v₁ := by
     ext S; dsimp only [Function.comp_apply, φ₁, Y]
-    by_cases hsub : (B (g i).1 : Set (Sym2 V)) ⊆ S
-    · have hsub' : (B (g i).1 : Set (Sym2 V)) ⊆ S ∩ v₁ :=
+    by_cases hsub : (B (g i).val : Set (Sym2 V)) ⊆ S
+    · have hsub' : (B (g i).val : Set (Sym2 V)) ⊆ S ∩ v₁ :=
         Set.subset_inter hsub Set.Subset.rfl
       rw [subsetIndicator_of_subset hsub, subsetIndicator_of_subset hsub']
-    · have hsub' : ¬ (B (g i).1 : Set (Sym2 V)) ⊆ S ∩ v₁ :=
+    · have hsub' : ¬ (B (g i).val : Set (Sym2 V)) ⊆ S ∩ v₁ :=
         fun h ↦ hsub (h.trans Set.inter_subset_left)
       rw [subsetIndicator_of_not_subset hsub, subsetIndicator_of_not_subset hsub']
-  have hcomp₂ : (fun S ↦ ∏ j ∈ Finset.univ.erase i, Y (g j).1 S) = φ₂ ∘ fun S ↦ S ∩ v₂ := by
+  have hcomp₂ : (fun S ↦ ∏ j ∈ Finset.univ.erase i, Y (g j).val S) = φ₂ ∘ fun S ↦ S ∩ v₂ := by
     ext S; dsimp only [Function.comp_apply, φ₂]
     refine Finset.prod_congr rfl fun j hj ↦ ?_
-    have hjv₂ : (B (g j).1 : Set (Sym2 V)) ⊆ v₂ := fun e he ↦ Set.mem_biUnion hj he
+    have hjv₂ : (B (g j).val : Set (Sym2 V)) ⊆ v₂ := fun e he ↦ Set.mem_biUnion hj he
     dsimp only [Y]
-    by_cases hsub : (B (g j).1 : Set (Sym2 V)) ⊆ S
-    · have hsub' : (B (g j).1 : Set (Sym2 V)) ⊆ S ∩ v₂ := Set.subset_inter hsub hjv₂
+    by_cases hsub : (B (g j).val : Set (Sym2 V)) ⊆ S
+    · have hsub' : (B (g j).val : Set (Sym2 V)) ⊆ S ∩ v₂ := Set.subset_inter hsub hjv₂
       rw [subsetIndicator_of_subset hsub, subsetIndicator_of_subset hsub']
-    · have hsub' : ¬ (B (g j).1 : Set (Sym2 V)) ⊆ S ∩ v₂ :=
+    · have hsub' : ¬ (B (g j).val : Set (Sym2 V)) ⊆ S ∩ v₂ :=
         fun h ↦ hsub (h.trans Set.inter_subset_left)
       rw [subsetIndicator_of_not_subset hsub, subsetIndicator_of_not_subset hsub']
-  have hindY : IndepFun (fun S ↦ Y (g i).1 S)
-      (fun S ↦ ∏ j ∈ Finset.univ.erase i, Y (g j).1 S) μ := by
+  have hindY : IndepFun (fun S ↦ Y (g i).val S)
+      (fun S ↦ ∏ j ∈ Finset.univ.erase i, Y (g j).val S) μ := by
     rw [hcomp₁, hcomp₂]; exact hind.comp hm₁ hm₂
-  have hmY₁ : Measurable (fun S ↦ Y (g i).1 S) := hm₁
-  have hmY₂ : Measurable (fun S ↦ ∏ j ∈ Finset.univ.erase i, Y (g j).1 S) := hm₂
-  have hsplit : (fun S ↦ ∏ k : Fin (2 * q), Y (g k).1 S) =
-      fun S ↦ Y (g i).1 S * ∏ j ∈ Finset.univ.erase i, Y (g j).1 S := by
-    ext S; exact (Finset.mul_prod_erase Finset.univ (fun k ↦ Y (g k).1 S) (Finset.mem_univ i)).symm
-  change ∫ S, (∏ k : Fin (2 * q), Y (g k).1 S) ∂μ = 0
+  have hmY₁ : Measurable (fun S ↦ Y (g i).val S) := hm₁
+  have hmY₂ : Measurable (fun S ↦ ∏ j ∈ Finset.univ.erase i, Y (g j).val S) := hm₂
+  have hsplit : (fun S ↦ ∏ k : Fin (2 * q), Y (g k).val S) =
+      fun S ↦ Y (g i).val S * ∏ j ∈ Finset.univ.erase i, Y (g j).val S := by
+    ext S; exact (Finset.mul_prod_erase Finset.univ (fun k ↦ Y (g k).val S)
+        (Finset.mem_univ i)).symm
+  change ∫ S, (∏ k : Fin (2 * q), Y (g k).val S) ∂μ = 0
   rw [hsplit, hindY.integral_fun_mul_eq_mul_integral
     hmY₁.aestronglyMeasurable hmY₂.aestronglyMeasurable]
-  have hzero : ∫ S, Y (g i).1 S ∂μ = 0 := by
-    have hint1 : Integrable (subsetIndicator (B (g i).1)) μ := by
+  have hzero : ∫ S, Y (g i).val S ∂μ = 0 := by
+    have hint1 : Integrable (subsetIndicator (B (g i).val)) μ := by
       rw [subsetIndicator_eq_indicator,
-        integrable_indicator_iff (measurableSet_subset_finset (B (g i).1))]
+        integrable_indicator_iff (measurableSet_subset_finset (B (g i).val))]
       exact integrableOn_const (hs := measure_ne_top _ _)
     dsimp only [Y]
     rw [integral_sub hint1 (integrable_const _),
-      integral_subsetIndicator_setBernoulli p (subgraphEdgeFinset_subset_compl_diagSet (g i).1),
-      integral_const, probReal_univ, one_smul, card_subgraphEdgeFinset_of_mem (g i).2, sub_self]
+      integral_subsetIndicator_setBernoulli p (subgraphEdgeFinset_subset_compl_diagSet (g i).val),
+      integral_const, probReal_univ, one_smul, card_subgraphEdgeFinset_of_mem
+          (g i).property, sub_self]
   rw [hzero, zero_mul]
 
 private lemma abs_integral_centered_prod_le {V W : Type*} [Fintype V]
     [DecidableEq (Sym2 V)] (p : unitInterval) {F : SimpleGraph W} {q : ℕ}
     (g : Fin (2 * q) → copySubgraphs V F) :
     |∫ S, (∏ k : Fin (2 * q),
-        (subsetIndicator (subgraphEdgeFinset (g k).1) S - (p : ℝ) ^ F.edgeSet.ncard))
+        (subsetIndicator (subgraphEdgeFinset (g k).val) S - (p : ℝ) ^ F.edgeSet.ncard))
         ∂setBer((Sym2.diagSetᶜ : Set (Sym2 V)), p)| ≤
-      (2 : ℝ) ^ (2 * q) * (p : ℝ) ^ #(Finset.univ.biUnion fun i ↦ subgraphEdgeFinset (g i).1) := by
+      (2 : ℝ) ^ (2 * q) * (p : ℝ) ^ #(Finset.univ.biUnion fun i ↦ subgraphEdgeFinset
+          (g i).val) := by
   classical
   let μ := setBer((Sym2.diagSetᶜ : Set (Sym2 V)), p)
   let B := subgraphEdgeFinset (V := V)
   let c : ℝ := (p : ℝ) ^ F.edgeSet.ncard
   have hexpand : ∀ S : Set (Sym2 V),
-      (∏ k : Fin (2 * q), (subsetIndicator (B (g k).1) S - c)) =
+      (∏ k : Fin (2 * q), (subsetIndicator (B (g k).val) S - c)) =
       ∑ T : Finset (Fin (2 * q)),
-        subsetIndicator (T.biUnion fun i ↦ B (g i).1) S * (-c) ^ #(Tᶜ) := fun S ↦ by
+        subsetIndicator (T.biUnion fun i ↦ B (g i).val) S * (-c) ^ #(Tᶜ) := fun S ↦ by
     simp_rw [sub_eq_add_neg, Fintype.prod_add]
     refine Finset.sum_congr rfl fun T _ ↦ ?_
     rw [prod_subsetIndicator_eq, Finset.prod_const]
   have hint : ∀ T : Finset (Fin (2 * q)),
-      Integrable (fun S ↦ subsetIndicator (T.biUnion fun i ↦ B (g i).1) S * (-c) ^ #(Tᶜ)) μ :=
+      Integrable (fun S ↦ subsetIndicator (T.biUnion fun i ↦ B (g i).val) S * (-c) ^ #(Tᶜ)) μ :=
     fun T ↦ by
-      have h1 : Integrable (subsetIndicator (T.biUnion fun i ↦ B (g i).1)) μ := by
+      have h1 : Integrable (subsetIndicator (T.biUnion fun i ↦ B (g i).val)) μ := by
         rw [subsetIndicator_eq_indicator,
           integrable_indicator_iff (measurableSet_subset_finset _)]
         exact integrableOn_const (hs := measure_ne_top _ _)
       exact h1.mul_const _
-  change |∫ S, (∏ k : Fin (2 * q), (subsetIndicator (B (g k).1) S - c)) ∂μ| ≤ _
+  change |∫ S, (∏ k : Fin (2 * q), (subsetIndicator (B (g k).val) S - c)) ∂μ| ≤ _
   simp_rw [hexpand]
   rw [integral_finsetSum _ (fun T _ ↦ hint T)]
   have hterm : ∀ T : Finset (Fin (2 * q)),
-      |∫ S, subsetIndicator (T.biUnion fun i ↦ B (g i).1) S * (-c) ^ #(Tᶜ) ∂μ| ≤
-        (p : ℝ) ^ #(Finset.univ.biUnion fun i ↦ B (g i).1) := fun T ↦ by
-    have hsub_u : ((T.biUnion fun i ↦ B (g i).1 : Finset (Sym2 V)) : Set (Sym2 V)) ⊆
+      |∫ S, subsetIndicator (T.biUnion fun i ↦ B (g i).val) S * (-c) ^ #(Tᶜ) ∂μ| ≤
+        (p : ℝ) ^ #(Finset.univ.biUnion fun i ↦ B (g i).val) := fun T ↦ by
+    have hsub_u : ((T.biUnion fun i ↦ B (g i).val : Finset (Sym2 V)) : Set (Sym2 V)) ⊆
         Sym2.diagSetᶜ := by
       rw [Finset.coe_biUnion]
-      exact Set.iUnion₂_subset fun i _ ↦ subgraphEdgeFinset_subset_compl_diagSet (g i).1
+      exact Set.iUnion₂_subset fun i _ ↦ subgraphEdgeFinset_subset_compl_diagSet (g i).val
     rw [integral_mul_const, integral_subsetIndicator_setBernoulli p hsub_u, abs_mul, abs_pow,
-      abs_pow, abs_neg, abs_of_nonneg p.2.1, abs_of_nonneg (pow_nonneg p.2.1 _),
+      abs_pow, abs_neg, abs_of_nonneg p.property.1, abs_of_nonneg (pow_nonneg p.property.1 _),
       ← pow_mul, ← pow_add]
-    refine pow_le_pow_of_le_one p.2.1 p.2.2 ?_
-    have hsub_bi : Finset.univ.biUnion (fun i ↦ B (g i).1) ⊆
-        (T.biUnion fun i ↦ B (g i).1) ∪ (Tᶜ.biUnion fun i ↦ B (g i).1) := by
+    refine pow_le_pow_of_le_one p.property.1 p.property.2 ?_
+    have hsub_bi : Finset.univ.biUnion (fun i ↦ B (g i).val) ⊆
+        (T.biUnion fun i ↦ B (g i).val) ∪ (Tᶜ.biUnion fun i ↦ B (g i).val) := by
       intro e he
       obtain ⟨i, _, hei⟩ := Finset.mem_biUnion.mp he
       by_cases hiT : i ∈ T
       · exact Finset.mem_union_left _ (Finset.mem_biUnion.mpr ⟨i, hiT, hei⟩)
       · exact Finset.mem_union_right _
           (Finset.mem_biUnion.mpr ⟨i, Finset.mem_compl.mpr hiT, hei⟩)
-    have hcard_c : #(Tᶜ.biUnion fun i ↦ B (g i).1) ≤ F.edgeSet.ncard * #Tᶜ := by
+    have hcard_c : #(Tᶜ.biUnion fun i ↦ B (g i).val) ≤ F.edgeSet.ncard * #Tᶜ := by
       refine Finset.card_biUnion_le.trans ?_
-      rw [Finset.sum_congr rfl fun i _ ↦ card_subgraphEdgeFinset_of_mem (g i).2,
+      rw [Finset.sum_congr rfl fun i _ ↦ card_subgraphEdgeFinset_of_mem (g i).property,
         Finset.sum_const, smul_eq_mul, mul_comm]
     exact ((Finset.card_le_card hsub_bi).trans (Finset.card_union_le _ _)).trans
       (Nat.add_le_add_left hcard_c _)
@@ -411,7 +421,7 @@ section StructuralBound
 
 private noncomputable def tupleSetoid {V W : Type*} [Fintype V] {F : SimpleGraph W} {q : ℕ}
     (g : Fin (2 * q) → copySubgraphs V F) : Setoid (Fin (2 * q) × W) :=
-  Setoid.ker fun x ↦ copyEmbeddingOfMem (g x.1).2 x.2
+  Setoid.ker fun x ↦ copyEmbeddingOfMem (g x.1).property x.2
 
 private noncomputable def quotientCopyVerts {W : Type*} [Fintype W] {q : ℕ}
     (S : Setoid (Fin (2 * q) × W)) (i : Fin (2 * q)) : Finset (Quotient S) :=
@@ -445,27 +455,27 @@ private lemma quotientVertFinset_univ {W : Type*} [Fintype W] {q : ℕ}
 private lemma tupleSetoid_valid {V W : Type*} [Fintype V] {F : SimpleGraph W} {q : ℕ}
     (g : Fin (2 * q) → copySubgraphs V F)
     (hg : ∀ i : Fin (2 * q), ∃ j : Fin (2 * q), j ≠ i ∧
-      ¬ Disjoint (subgraphEdgeFinset (g i).1) (subgraphEdgeFinset (g j).1)) :
+      ¬ Disjoint (subgraphEdgeFinset (g i).val) (subgraphEdgeFinset (g j).val)) :
     (∀ i u v, (tupleSetoid g).r (i, u) (i, v) → u = v) ∧
     (∀ i : Fin (2 * q), ∃ j : Fin (2 * q), j ≠ i ∧
       ∃ u₁ v₁ u₂ v₂ : W, F.Adj u₁ v₁ ∧ F.Adj u₂ v₂ ∧
         (tupleSetoid g).r (i, u₁) (j, u₂) ∧ (tupleSetoid g).r (i, v₁) (j, v₂)) := by
-  refine ⟨fun i u v h ↦ (copyEmbeddingOfMem (g i).2).injective h, fun i ↦ ?_⟩
+  refine ⟨fun i u v h ↦ (copyEmbeddingOfMem (g i).property).injective h, fun i ↦ ?_⟩
   obtain ⟨j, hji, hnd⟩ := hg i
   obtain ⟨e, he1, he2⟩ := Finset.not_disjoint_iff.mp hnd
   induction e using Sym2.ind with | _ a b =>
   rw [mem_subgraphEdgeFinset, Subgraph.mem_edgeSet] at he1 he2
-  let u₁ := (copyIsoOfMem (g i).2).symm ⟨a, (g i).1.edge_vert he1⟩
-  let v₁ := (copyIsoOfMem (g i).2).symm ⟨b, (g i).1.edge_vert ((g i).1.adj_symm he1)⟩
-  let u₂ := (copyIsoOfMem (g j).2).symm ⟨a, (g j).1.edge_vert he2⟩
-  let v₂ := (copyIsoOfMem (g j).2).symm ⟨b, (g j).1.edge_vert ((g j).1.adj_symm he2)⟩
-  have hu1 : copyEmbeddingOfMem (g i).2 u₁ = a := by rw [copyEmbeddingOfMem_apply]; simp [u₁]
-  have hv1 : copyEmbeddingOfMem (g i).2 v₁ = b := by rw [copyEmbeddingOfMem_apply]; simp [v₁]
-  have hu2 : copyEmbeddingOfMem (g j).2 u₂ = a := by rw [copyEmbeddingOfMem_apply]; simp [u₂]
-  have hv2 : copyEmbeddingOfMem (g j).2 v₂ = b := by rw [copyEmbeddingOfMem_apply]; simp [v₂]
+  let u₁ := (copyIsoOfMem (g i).property).symm ⟨a, (g i).val.edge_vert he1⟩
+  let v₁ := (copyIsoOfMem (g i).property).symm ⟨b, (g i).val.edge_vert ((g i).val.adj_symm he1)⟩
+  let u₂ := (copyIsoOfMem (g j).property).symm ⟨a, (g j).val.edge_vert he2⟩
+  let v₂ := (copyIsoOfMem (g j).property).symm ⟨b, (g j).val.edge_vert ((g j).val.adj_symm he2)⟩
+  have hu1 : copyEmbeddingOfMem (g i).property u₁ = a := by rw [copyEmbeddingOfMem_apply]; simp [u₁]
+  have hv1 : copyEmbeddingOfMem (g i).property v₁ = b := by rw [copyEmbeddingOfMem_apply]; simp [v₁]
+  have hu2 : copyEmbeddingOfMem (g j).property u₂ = a := by rw [copyEmbeddingOfMem_apply]; simp [u₂]
+  have hv2 : copyEmbeddingOfMem (g j).property v₂ = b := by rw [copyEmbeddingOfMem_apply]; simp [v₂]
   refine ⟨j, hji, u₁, v₁, u₂, v₂, ?_, ?_, hu1.trans hu2.symm, hv1.trans hv2.symm⟩
-  · exact (copyEmbeddingOfMem_adj_iff (g i).2 u₁ v₁).mpr (by rwa [hu1, hv1])
-  · exact (copyEmbeddingOfMem_adj_iff (g j).2 u₂ v₂).mpr (by rwa [hu2, hv2])
+  · exact (copyEmbeddingOfMem_adj_iff (g i).property u₁ v₁).mpr (by rwa [hu1, hv1])
+  · exact (copyEmbeddingOfMem_adj_iff (g j).property u₂ v₂).mpr (by rwa [hu2, hv2])
 
 private lemma card_tupleSetoid_fiber_le {V W : Type*} [Fintype V] [Finite W] {F : SimpleGraph W}
     {q : ℕ} (s : Finset (Fin (2 * q) → copySubgraphs V F))
@@ -475,13 +485,13 @@ private lemma card_tupleSetoid_fiber_le {V W : Type*} [Fintype V] [Finite W] {F 
   let _ : Fintype (Quotient S) := Fintype.ofFinite (Quotient S)
   let fiber := s.filter fun g ↦ tupleSetoid g = S
   let Φ : {g // g ∈ fiber} → (Quotient S → V) := fun g ↦
-    Quotient.lift (fun x : Fin (2 * q) × W ↦ copyEmbeddingOfMem (g.1 x.1).2 x.2)
+    Quotient.lift (fun x : Fin (2 * q) × W ↦ copyEmbeddingOfMem (g.val x.1).property x.2)
       (fun x y hxy ↦ by
-        have hker : (tupleSetoid g.1).r x y := (Finset.mem_filter.mp g.2).2 ▸ hxy
+        have hker : (tupleSetoid g.val).r x y := (Finset.mem_filter.mp g.property).2 ▸ hxy
         exact hker)
   have hΦ_inj : Function.Injective Φ := fun g₁ g₂ hΦ ↦ by
     apply Subtype.ext; funext i; apply Subtype.ext
-    apply copyEmbeddingOfMem_injective (g₁.1 i).2 (g₂.1 i).2
+    apply copyEmbeddingOfMem_injective (g₁.val i).property (g₂.val i).property
     ext w
     exact congrFun hΦ (Quotient.mk S (i, w))
   have hcard := Fintype.card_le_of_injective Φ hΦ_inj
@@ -493,10 +503,10 @@ private lemma card_biUnion_subgraphEdgeFinset_eq {V W : Type*} [Fintype V] [Fini
     [DecidableEq (Sym2 V)] {F : SimpleGraph W} {q : ℕ}
     {g : Fin (2 * q) → copySubgraphs V F} {S : Setoid (Fin (2 * q) × W)}
     (hS : tupleSetoid g = S) :
-    #(Finset.univ.biUnion fun i ↦ subgraphEdgeFinset (g i).1) =
+    #(Finset.univ.biUnion fun i ↦ subgraphEdgeFinset (g i).val) =
       #(quotientEdgeFinset F S Finset.univ) := by
   classical
-  let ψ : Quotient S → V := Quotient.lift (fun x ↦ copyEmbeddingOfMem (g x.1).2 x.2)
+  let ψ : Quotient S → V := Quotient.lift (fun x ↦ copyEmbeddingOfMem (g x.1).property x.2)
     (fun x y hxy ↦ by rw [← hS] at hxy; exact hxy)
   have hψ_inj : Function.Injective ψ := fun x y hxy ↦ by
     obtain ⟨a, rfl⟩ := Quotient.exists_rep x
@@ -505,33 +515,35 @@ private lemma card_biUnion_subgraphEdgeFinset_eq {V W : Type*} [Fintype V] [Fini
     have hker : (tupleSetoid g).r a b := hxy
     rwa [hS] at hker
   have himg_i : ∀ i : Fin (2 * q),
-      (quotientCopyEdges F S i).image (Sym2.map ψ) = subgraphEdgeFinset (g i).1 := fun i ↦ by
+      (quotientCopyEdges F S i).image (Sym2.map ψ) = subgraphEdgeFinset (g i).val := fun i ↦ by
     ext e; induction e using Sym2.ind with | _ a b =>
     simp only [quotientCopyEdges, Finset.mem_image, Set.Finite.mem_toFinset,
       mem_subgraphEdgeFinset, Subgraph.mem_edgeSet]
     constructor
     · rintro ⟨e', ⟨e₀, he₀, rfl⟩, he'_eq⟩
       induction e₀ using Sym2.ind with | _ u v =>
-      have huv := (copyEmbeddingOfMem_adj_iff (g i).2 u v).mp he₀
+      have huv := (copyEmbeddingOfMem_adj_iff (g i).property u v).mp he₀
       have he_eq : s(ψ (Quotient.mk S (i, u)), ψ (Quotient.mk S (i, v))) = s(a, b) := by
         simpa [Sym2.map_mk] using he'_eq
-      have hu' : ψ (Quotient.mk S (i, u)) = copyEmbeddingOfMem (g i).2 u := rfl
-      have hv' : ψ (Quotient.mk S (i, v)) = copyEmbeddingOfMem (g i).2 v := rfl
+      have hu' : ψ (Quotient.mk S (i, u)) = copyEmbeddingOfMem (g i).property u := rfl
+      have hv' : ψ (Quotient.mk S (i, v)) = copyEmbeddingOfMem (g i).property v := rfl
       rw [hu', hv', Sym2.eq_iff] at he_eq
       rcases he_eq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · exact huv
-      · exact (g i).1.adj_symm huv
+      · exact (g i).val.adj_symm huv
     · intro hab
-      let u := (copyIsoOfMem (g i).2).symm ⟨a, (g i).1.edge_vert hab⟩
-      let v := (copyIsoOfMem (g i).2).symm ⟨b, (g i).1.edge_vert ((g i).1.adj_symm hab)⟩
-      have hu : copyEmbeddingOfMem (g i).2 u = a := by rw [copyEmbeddingOfMem_apply]; simp [u]
-      have hv : copyEmbeddingOfMem (g i).2 v = b := by rw [copyEmbeddingOfMem_apply]; simp [v]
+      let u := (copyIsoOfMem (g i).property).symm ⟨a, (g i).val.edge_vert hab⟩
+      let v := (copyIsoOfMem (g i).property).symm ⟨b, (g i).val.edge_vert ((g i).val.adj_symm hab)⟩
+      have hu : copyEmbeddingOfMem (g i).property u = a := by
+          rw [copyEmbeddingOfMem_apply]; simp [u]
+      have hv : copyEmbeddingOfMem (g i).property v = b := by
+          rw [copyEmbeddingOfMem_apply]; simp [v]
       refine ⟨Sym2.map (fun w ↦ Quotient.mk S (i, w)) s(u, v),
-        ⟨s(u, v), (copyEmbeddingOfMem_adj_iff (g i).2 u v).mpr (by rwa [hu, hv]), rfl⟩, ?_⟩
-      change s(copyEmbeddingOfMem (g i).2 u, copyEmbeddingOfMem (g i).2 v) = s(a, b)
+        ⟨s(u, v), (copyEmbeddingOfMem_adj_iff (g i).property u v).mpr (by rwa [hu, hv]), rfl⟩, ?_⟩
+      change s(copyEmbeddingOfMem (g i).property u, copyEmbeddingOfMem (g i).property v) = s(a, b)
       rw [hu, hv]
   have himg_all : (quotientEdgeFinset F S Finset.univ).image (Sym2.map ψ) =
-      Finset.univ.biUnion fun i ↦ subgraphEdgeFinset (g i).1 := by
+      Finset.univ.biUnion fun i ↦ subgraphEdgeFinset (g i).val := by
     rw [quotientEdgeFinset, Finset.biUnion_image]
     exact Finset.biUnion_congr rfl fun i _ ↦ himg_i i
   rw [← himg_all, Finset.card_image_of_injective _ (Sym2.map.injective hψ_inj)]
@@ -851,7 +863,7 @@ theorem centralMoment_copyCount_binomialRandom_le {V W : Type*} [Fintype V] [Fin
   classical
   cases nonempty_fintype W
   have hp_pos : 0 < (p : ℝ) := by
-    rcases eq_or_lt_of_le p.2.1 with hp0 | hp_pos
+    rcases eq_or_lt_of_le p.property.1 with hp0 | hp_pos
     · exfalso; rw [← hp0, subgraphPhi_zero_right] at hPhi; linarith
     · exact hp_pos
   have hV_pos : 0 < Fintype.card V := by
@@ -882,24 +894,24 @@ theorem centralMoment_copyCount_binomialRandom_le {V W : Type*} [Fintype V] [Fin
     dsimp only
     rw [fromEdgeSet_copyCount_eq_jansonCount, jansonCount_def, hE_eq, ← Finset.sum_sub_distrib]
   have hexpand_sum : ∀ S : Set (Sym2 V),
-      (∑ F' ∈ s, Y F' S) ^ (2 * q) = ∑ g : Fin (2 * q) → s, ∏ k : Fin (2 * q), Y (g k).1 S :=
+      (∑ F' ∈ s, Y F' S) ^ (2 * q) = ∑ g : Fin (2 * q) → s, ∏ k : Fin (2 * q), Y (g k).val S :=
     fun S ↦ by rw [← Finset.sum_coe_sort s, Fintype.sum_pow]
   have hint_prod : ∀ g : Fin (2 * q) → s,
-      Integrable (fun S ↦ ∏ k : Fin (2 * q), Y (g k).1 S) μ := fun g ↦ by
-    have hmeas : Measurable (fun S ↦ ∏ k : Fin (2 * q), Y (g k).1 S) :=
+      Integrable (fun S ↦ ∏ k : Fin (2 * q), Y (g k).val S) μ := fun g ↦ by
+    have hmeas : Measurable (fun S ↦ ∏ k : Fin (2 * q), Y (g k).val S) :=
       Finset.measurable_prod _ fun k _ ↦ (measurable_subsetIndicator _).sub measurable_const
     refine Integrable.of_bound hmeas.aestronglyMeasurable 1 (Filter.Eventually.of_forall fun S ↦ ?_)
     rw [Real.norm_eq_abs, Finset.abs_prod]
     refine Finset.prod_le_one₀ (fun _ _ ↦ abs_nonneg _) fun k _ ↦ ?_
-    have hsub0 := subsetIndicator_nonneg (B (g k).1) S
-    have hsub1 := subsetIndicator_le_one (B (g k).1) S
-    have hp0 : 0 ≤ (p : ℝ) ^ F.edgeSet.ncard := pow_nonneg p.2.1 _
-    have hp1 : (p : ℝ) ^ F.edgeSet.ncard ≤ 1 := pow_le_one₀ p.2.1 p.2.2
+    have hsub0 := subsetIndicator_nonneg (B (g k).val) S
+    have hsub1 := subsetIndicator_le_one (B (g k).val) S
+    have hp0 : 0 ≤ (p : ℝ) ^ F.edgeSet.ncard := pow_nonneg p.property.1 _
+    have hp1 : (p : ℝ) ^ F.edgeSet.ncard ≤ 1 := pow_le_one₀ p.property.1 p.property.2
     rw [abs_le]; constructor <;> linarith
   let coupledTuples : Finset (Fin (2 * q) → s) := Finset.univ.filter fun g ↦
-    ∀ i : Fin (2 * q), ∃ j : Fin (2 * q), j ≠ i ∧ ¬ Disjoint (B (g i).1) (B (g j).1)
+    ∀ i : Fin (2 * q), ∃ j : Fin (2 * q), j ≠ i ∧ ¬ Disjoint (B (g i).val) (B (g j).val)
   have hsum_coupled : ∫ S, (∑ F' ∈ s, Y F' S) ^ (2 * q) ∂μ =
-      ∑ g ∈ coupledTuples, ∫ S, (∏ k : Fin (2 * q), Y (g k).1 S) ∂μ := by
+      ∑ g ∈ coupledTuples, ∫ S, (∏ k : Fin (2 * q), Y (g k).val S) ∂μ := by
     simp_rw [hexpand_sum]
     rw [integral_finsetSum _ fun g _ ↦ hint_prod g]
     refine (Finset.sum_subset (Finset.subset_univ coupledTuples) fun g _ hg ↦ ?_).symm
@@ -908,11 +920,11 @@ theorem centralMoment_copyCount_binomialRandom_le {V W : Type*} [Fintype V] [Fin
     obtain ⟨i, hi⟩ := hg
     exact integral_centered_prod_eq_zero_of_disjoint p g hi
   let imageSetoids := coupledTuples.image tupleSetoid
-  have h_le_fibers : ∑ g ∈ coupledTuples, ∫ S, (∏ k : Fin (2 * q), Y (g k).1 S) ∂μ ≤
+  have h_le_fibers : ∑ g ∈ coupledTuples, ∫ S, (∏ k : Fin (2 * q), Y (g k).val S) ∂μ ≤
       ∑ S ∈ imageSetoids,
         #(coupledTuples.filter fun g ↦ tupleSetoid g = S) *
           ((2 : ℝ) ^ (2 * q) * (p : ℝ) ^ #(quotientEdgeFinset F S Finset.univ)) := by
-    have hstep1 : ∑ g ∈ coupledTuples, ∫ S, (∏ k : Fin (2 * q), Y (g k).1 S) ∂μ ≤
+    have hstep1 : ∑ g ∈ coupledTuples, ∫ S, (∏ k : Fin (2 * q), Y (g k).val S) ∂μ ≤
         ∑ g ∈ coupledTuples,
           (2 : ℝ) ^ (2 * q) * (p : ℝ) ^ #(quotientEdgeFinset F (tupleSetoid g) Finset.univ) := by
       refine Finset.sum_le_sum fun g _ ↦ ?_
@@ -951,8 +963,8 @@ theorem centralMoment_copyCount_binomialRandom_le {V W : Type*} [Fintype V] [Fin
           (∀ i : Fin (2 * q), ∃ j : Fin (2 * q), j ≠ i ∧
             ∃ u₁ v₁ u₂ v₂ : W, F.Adj u₁ v₁ ∧ F.Adj u₂ v₂ ∧
               S.r (i, u₁) (j, u₂) ∧ S.r (i, v₁) (j, v₂))} := fun S ↦
-      ⟨S.1, by
-        obtain ⟨g, hg, hEq⟩ := Finset.mem_image.mp S.2
+      ⟨S.val, by
+        obtain ⟨g, hg, hEq⟩ := Finset.mem_image.mp S.property
         rw [← hEq]
         exact tupleSetoid_valid g (Finset.mem_filter.mp hg).2⟩
     have hι_inj : Function.Injective ι := fun _ _ h ↦ Subtype.ext
@@ -960,7 +972,7 @@ theorem centralMoment_copyCount_binomialRandom_le {V W : Type*} [Fintype V] [Fin
         (∀ i u v, S.r (i, u) (i, v) → u = v) ∧
         (∀ i : Fin (2 * q), ∃ j : Fin (2 * q), j ≠ i ∧
           ∃ u₁ v₁ u₂ v₂ : W, F.Adj u₁ v₁ ∧ F.Adj u₂ v₂ ∧
-            S.r (i, u₁) (j, u₂) ∧ S.r (i, v₁) (j, v₂))} ↦ x.1) h)
+            S.r (i, u₁) (j, u₂) ∧ S.r (i, v₁) (j, v₂))} ↦ x.val) h)
     have hc := Nat.card_le_card_of_injective ι hι_inj
     rw [Nat.card_eq_fintype_card, Fintype.card_coe] at hc
     exact_mod_cast hc
@@ -969,8 +981,8 @@ theorem centralMoment_copyCount_binomialRandom_le {V W : Type*} [Fintype V] [Fin
   rw [Finset.sum_const, nsmul_eq_mul, subgraphMomentConst_def, mul_div_assoc]
   have hrhs_nn : 0 ≤ (subgraphPsi F (Fintype.card V) (p : ℝ)) ^ (2 * q) /
       (subgraphPhi F (Fintype.card V) (p : ℝ)) ^ q :=
-    div_nonneg (pow_nonneg (subgraphPsi_nonneg _ _ p.2.1) _)
-      (pow_nonneg (subgraphPhi_nonneg _ _ p.2.1) _)
+    div_nonneg (pow_nonneg (subgraphPsi_nonneg _ _ p.property.1) _)
+      (pow_nonneg (subgraphPhi_nonneg _ _ p.property.1) _)
   refine (mul_le_mul_of_nonneg_right hcard_image (mul_nonneg (by positivity) hrhs_nn)).trans_eq ?_
   ring
 
@@ -988,7 +1000,7 @@ theorem centralMoment_copyCount_binomialRandom_le_integral_pow {V W : Type*}
   have hpsi_pow : (subgraphPsi F (Fintype.card V) (p : ℝ)) ^ (2 * q) ≤
       ((Nat.card W : ℝ) ^ Nat.card W * (Nat.card (F ≃g F) : ℝ)) ^ (2 * q) *
         (∫ G, (G.copyCount F : ℝ) ∂G(V, p)) ^ (2 * q) :=
-    (pow_le_pow_left₀ (subgraphPsi_nonneg F _ p.2.1)
+    (pow_le_pow_left₀ (subgraphPsi_nonneg F _ p.property.1)
       (subgraphPsi_le_mul_integral_copyCount p F hWV) (2 * q)).trans_eq (mul_pow _ _ _)
   refine (centralMoment_copyCount_binomialRandom_le (V := V) hF q p hPhi).trans ?_
   rw [subgraphMomentIntegralConst_def]
@@ -1012,7 +1024,7 @@ theorem binomialRandom_real_abs_copyCount_sub_integral_ge_le {V W : Type*}
   · simp only [mul_zero, pow_zero, one_mul, div_one]
     exact measureReal_le_one.trans (one_le_subgraphMomentIntegralConst hF 0)
   · have hp_pos : 0 < (p : ℝ) := by
-      rcases eq_or_lt_of_le p.2.1 with hp0 | hp_pos
+      rcases eq_or_lt_of_le p.property.1 with hp0 | hp_pos
       · exfalso; rw [← hp0, subgraphPhi_zero_right] at hPhi; linarith
       · exact hp_pos
     let E : ℝ := ∫ G', (G'.copyCount F : ℝ) ∂G(V, p)

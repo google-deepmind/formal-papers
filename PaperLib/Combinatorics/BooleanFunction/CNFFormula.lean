@@ -50,6 +50,11 @@ $\Omega_d = (\mathrm{Fin}\,d \to \mathrm{Bool})$:
   `BooleanFunction.strictChain_length_le_sauerBound_of_mem_monotoneKCNFClass`,
   `BooleanFunction.strictChain_length_le_exp_mul_div_pow_of_mem_monotoneKCNFClass`: $k$-CNF and
   monotone $k$-CNF classes, distributive clause padding, and strict chain length bounds.
+
+## References
+
+* Fred Tyrrell, *New Lower Bounds for Cap Sets*, arXiv:2209.10045 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -709,7 +714,7 @@ lemma div_pow_mul_sauerBound_le_exp (hk : 1 ≤ k) (hkd : k ≤ d) :
     _ = ((k : ℝ) / (d : ℝ) + 1) ^ d := (add_pow ((k : ℝ) / (d : ℝ)) 1 d).symm
     _ ≤ (Real.exp ((k : ℝ) / (d : ℝ))) ^ d :=
           pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp _) d
-    _ = Real.exp k := by rw [← Real.exp_nat_mul, mul_div_cancel₀ _ hd_pos.ne']
+    _ = Real.exp k := by rw [← Real.exp_natCast_mul, mul_div_cancel₀ _ hd_pos.ne']
 
 /-- Exponential-polynomial upper bound on the Sauer--Shelah sum: for $1 \le k \le d$,
 $\Phi(k, d) \le e^k (d / k)^k$. -/

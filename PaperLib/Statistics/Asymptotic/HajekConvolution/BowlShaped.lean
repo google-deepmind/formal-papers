@@ -13,6 +13,7 @@ import PaperLib.Probability.CentralLimitTheorem.MultivariateDelta
 import PaperLib.Probability.CentralLimitTheorem.PolyaSlutsky
 import PaperLib.Probability.GaussianCorrelation.Anderson
 import PaperLib.Statistics.Asymptotic.Contiguity.LeCamThird
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
@@ -35,8 +36,7 @@ This module defines bowl-shaped loss functions (`ProbabilityTheory.IsBowlShaped`
 their structural, truncation, norm-power, and Gaussian-shift Anderson inequalities, establishes
 that local regularity on an open ball around `0` extends to global local regularity in sequential
 LAN experiments (`ProbabilityTheory.isLocallyRegularEstimator_of_ball`), and proves second-moment
-trace bounds for Gaussian convolutions (`ProbabilityTheory.integral_sq_norm_multivariateGaussian`,
-`ProbabilityTheory.lintegral_sq_norm_conv_ge_trace`,
+trace bounds for Gaussian convolutions (`ProbabilityTheory.lintegral_sq_norm_conv_ge_trace`,
 `ProbabilityTheory.integral_sq_norm_conv_ge_trace`).
 
 ## Main declarations
@@ -48,10 +48,15 @@ trace bounds for Gaussian convolutions (`ProbabilityTheory.integral_sq_norm_mult
 * `ProbabilityTheory.isLocallyRegularEstimator_of_ball`,
   `ProbabilityTheory.isLocallyRegularEstimator_of_ball_of_hasFDerivAt`: ball regularity implies
   full local regularity in a LAN experiment with positive definite Fisher information.
-* `ProbabilityTheory.integral_sq_norm_multivariateGaussian`,
-  `ProbabilityTheory.lintegral_sq_norm_conv_ge_trace`,
-  `ProbabilityTheory.integral_sq_norm_conv_ge_trace`: Gaussian second-moment trace identity and
-  convolution trace lower bound.
+* `ProbabilityTheory.lintegral_sq_norm_conv_ge_trace`,
+  `ProbabilityTheory.integral_sq_norm_conv_ge_trace`: Gaussian convolution second-moment trace
+  lower bounds.
+
+## References
+
+* Frederic J. N. Jorgensen, Steven G. Johnson, *Fundamental Bounds and Efficient Estimation for
+  Dead-Time-Constrained Event Detection, with Application to Single-Photon Lidar*,
+  arXiv:2605.23210 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -606,8 +611,7 @@ theorem isLocallyRegularEstimator_of_ball
       (fun k ↦ P (φ k) θ₀) μ_raw := by
     refine ⟨fun k ↦ (hW_base.forall_aemeasurable (φ k)).prodMk
         (hLAN.aemeasurable_score_base (φ k)), aemeasurable_id, ?_⟩
-    rwa [show (⟨μ_raw.map id, inferInstance⟩ :
-      ProbabilityMeasure (EuclideanSpace ℝ K₀ × EuclideanSpace ℝ I₀)) = μ_sub from
+    rwa [show (μ_raw.map id).toProbabilityMeasure = μ_sub from
       ProbabilityMeasure.toMeasure_injective Measure.map_id]
   have hΔ_sub : μ_raw.map Prod.snd = multivariateGaussian 0 I₀_mat := by
     simpa [Measure.map_id] using tendstoInDistribution_unique (fun k ω ↦ Δ (φ k) ω)
@@ -701,9 +705,9 @@ theorem isLocallyRegularEstimator_of_ball
     rw [mul_left_comm, ← Complex.exp_add, show (-((⟪J.toEuclideanLin h, t⟫ : ℂ) * I) -
       (⟪h, I₀_mat.toEuclideanLin h⟫ : ℂ) / 2) + ((⟪h, I₀_mat.toEuclideanLin h⟫ : ℂ) / 2 * 1 ^ 2 +
       (⟪J.toEuclideanLin h, t⟫ : ℂ) * I * 1) = 0 by ring, Complex.exp_zero, mul_one]
-  have hpm : (⟨Q_h.map (fun p ↦ p.1 - J.toEuclideanLin h), inferInstance⟩ :
-      ProbabilityMeasure (EuclideanSpace ℝ K₀)) = ⟨M.map id, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective (hQ_eq.trans Measure.map_id.symm)
+  have hpm : (Q_h.map (fun p ↦ p.1 - J.toEuclideanLin h)).toProbabilityMeasure =
+      (M.map id).toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj _ _).mpr (hQ_eq.trans Measure.map_id.symm)
   exact ⟨ψ₀ ∘ θ₀_sub, hpm ▸ hW_Qh.tendsto⟩
 
 /-- Fréchet-derivative corollary of `ProbabilityTheory.isLocallyRegularEstimator_of_ball`. -/
@@ -729,19 +733,9 @@ theorem isLocallyRegularEstimator_of_ball_of_hasFDerivAt
 
 end BallRegularity
 
-/-! ### 3. Gaussian Second Moment and Convolution Trace Lower Bound -/
+/-! ### 3. Gaussian Convolution Trace Lower Bound -/
 
 section SecondMomentTrace
-
-/-- The expected squared Euclidean norm of a centered multivariate Gaussian
-`multivariateGaussian 0 S` (`S.PosSemidef`) equals `Matrix.trace S`. -/
-theorem integral_sq_norm_multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) :
-    ∫ x, ‖x‖ ^ 2 ∂(multivariateGaussian 0 S) = Matrix.trace S := by
-  have h := TauCeti.integral_norm_sub_sq_eq_norm_integral_sub_sq_add_trace_covMatrix
-    (multivariateGaussian 0 S) (IsGaussian.memLp_id _ 2 (by simp)) 0
-  simpa [integral_id_multivariateGaussian, TauCeti.Probability.covMatrix_multivariateGaussian 0 hS]
-    using h
 
 /-- **Convolution trace lower bound (`ℝ≥0∞` form)**: if
 `M = (multivariateGaussian 0 S).conv ν` for a positive semidefinite matrix `S` and probability

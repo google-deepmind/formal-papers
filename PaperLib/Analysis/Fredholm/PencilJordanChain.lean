@@ -10,7 +10,8 @@ import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
-import TauCeti.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
+import TauCeti.LinearAlgebra.Matrix.Dual.RowRank
 
 /-!
 # Jordan Chains of Symmetric-at-Zero Operator Pencils
@@ -73,6 +74,12 @@ L\'opez-G\'omez & Mora-Corral (2007):
   `LinearMap.pencilTaylorMap_poly_zero`
 * `LinearMap.exists_finFour_maximalJordanChain_four`,
   `LinearMap.exists_pencilJordanObstruction_pairing_ne_of_not_symm`
+
+## References
+
+* Thomas J. Bridges, David J. B. Lloyd, Daniel J. Ratliff, Patrick Sprenger, *Heteroclinic
+  connections between finite-amplitude periodic orbits emerging from a codimension two
+  singularity*, arXiv:2602.05680 (2026) (source licensed under CC BY 4.0).
 -/
 
 open scoped ContDiff

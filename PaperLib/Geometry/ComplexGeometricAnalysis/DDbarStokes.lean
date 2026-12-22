@@ -2,7 +2,8 @@ module
 
 public import PaperLib.Geometry.Complex.KahlerPotential
 
-import PaperLib.Geometry.Symplectic.Cohomology
+import TauCeti.Geometry.Manifold.DeRham.DegreeZero
+import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.AlmostComplexType
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
@@ -76,7 +77,7 @@ private lemma interior_alternatingDerivation_apply {k : ℕ} (J : V →L[ℝ] V)
         curryLeftTopologicalLinear ℂ (J v) η := by
   ext w
   simp only [curryLeftTopologicalLinear_apply, curryLeftTopological_apply_apply,
-    ContinuousLinearMap.alternatingDerivation_apply, ContinuousAlternatingMap.add_apply,
+    ContinuousLinearMap.alternatingDerivation_apply, _root_.add_apply,
     Fin.sum_univ_succ, Matrix.vecCons, Fin.update_cons_zero, Fin.cons_zero, Fin.cons_succ,
     ← Fin.cons_update]
   exact add_comm _ _
@@ -210,9 +211,9 @@ theorem IsOfType.eq_zero_of_finrank_lt_left {U : Type*} [AddCommGroup U] [Module
     have h0 := interior_add_eq_zero_of_zero_right hJ hη v
     ext w
     have hw := congrArg (fun T : U [⋀^Fin m]→L[ℝ] F ↦ T w) h0
-    simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
-      ContinuousAlternatingMap.coe_zero, Pi.zero_apply, curryLeftTopologicalLinear_apply,
-      curryLeftTopological_apply_apply, _root_.smul_apply, ContinuousLinearMap.id_apply] at hw
+    simp only [_root_.add_apply, FunLike.coe_zero, Pi.zero_apply,
+      curryLeftTopologicalLinear_apply, curryLeftTopological_apply_apply, _root_.smul_apply,
+      ContinuousLinearMap.id_apply] at hw
     have hmul : Complex.I • (η (Matrix.vecCons v w) +
         Complex.I • η (Matrix.vecCons (Complex.I • v) w)) = 0 := by rw [hw, smul_zero]
     rw [smul_add, smul_smul, Complex.I_mul_I, neg_one_smul, add_neg_eq_zero] at hmul
@@ -229,8 +230,8 @@ theorem IsOfType.eq_zero_of_finrank_lt_left {U : Type*} [AddCommGroup U] [Module
         Complex.I • η.toAlternatingMap.curryLeft v := fun v ↦ by
       ext w
       have hw := congrArg (fun T : U [⋀^Fin (p + q)]→L[ℝ] F ↦ T w) (hsum v)
-      simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
-        ContinuousAlternatingMap.coe_zero, Pi.zero_apply, curryLeftTopologicalLinear_apply,
+      simp only [_root_.add_apply, _root_.smul_apply,
+        FunLike.coe_zero, Pi.zero_apply, curryLeftTopologicalLinear_apply,
         curryLeftTopological_apply_apply] at hw
       have hmul : Complex.I • (η (Matrix.vecCons v w) +
           Complex.I • η (Matrix.vecCons (Complex.I • v) w)) = 0 := by rw [hw, smul_zero]
@@ -300,13 +301,13 @@ open SmoothAlmostComplexStructure
 private lemma mapCoeff_ofReal_wedge {k l : ℕ} (α : SmoothForm 𝓘(ℝ, E) M ℝ k)
     (β : SmoothForm 𝓘(ℝ, E) M ℝ l) :
     SmoothForm.mapCoeff Complex.ofRealCLM (SmoothForm.wedge α β) =
-      SmoothForm.wedgeWith ((ContinuousLinearMap.mul ℂ ℂ).bilinearRestrictScalars ℝ)
+      SmoothForm.wedgeWith ((ContinuousLinearMap.mul ℂ ℂ).bilinearRestrictScalars ℝ ℝ)
         (SmoothForm.mapCoeff Complex.ofRealCLM α)
         (SmoothForm.mapCoeff Complex.ofRealCLM β) := by
   rw [SmoothForm.wedge_def, SmoothForm.mapCoeff_wedgeWith_mapCoeff,
     SmoothForm.mapCoeff_wedgeWith_eq_postcomp]
   have hμ : (ContinuousLinearMap.postcomp ℝ Complex.ofRealCLM).comp (ContinuousLinearMap.mul ℝ ℝ) =
-      ((ContinuousLinearMap.mul ℂ ℂ).bilinearRestrictScalars ℝ).bilinearComp
+      ((ContinuousLinearMap.mul ℂ ℂ).bilinearRestrictScalars ℝ ℝ).bilinearComp
         Complex.ofRealCLM Complex.ofRealCLM := by
     ext
     simp
@@ -321,7 +322,7 @@ private lemma du_wedge_halfDC_sub_complexify (u v : C^∞⟮𝓘(ℝ, E), M; �
           SmoothForm.wedge (mextDerivₗ 𝓘(ℝ, E) 0 (SmoothForm.ofFunction v)) (realHalfDC E u)) =
         α₂₀ + α₀₂ := by
   let J := ofComplexManifold E M
-  let μ := (ContinuousLinearMap.mul ℂ ℂ).bilinearRestrictScalars ℝ
+  let μ := (ContinuousLinearMap.mul ℂ ℂ).bilinearRestrictScalars ℝ ℝ
   have hμ₁ : ∀ (c : ℂ) a b, μ (c • a) b = c • μ a b := fun _ _ _ ↦ by simp [μ, mul_assoc]
   have hμ₂ : ∀ (c : ℂ) a b, μ a (c • b) = c • μ a b := fun _ _ _ ↦ by simp [μ, mul_left_comm]
   let fu : SmoothForm 𝓘(ℝ, E) M ℂ 0 :=
@@ -339,8 +340,8 @@ private lemma du_wedge_halfDC_sub_complexify (u v : C^∞⟮𝓘(ℝ, E), M; �
     rw [mapCoeff_ofReal_realHalfDC, dC_apply]
     ext x w
     simp only [SmoothForm.smul_toRoughForm, Submodule.coe_sub, Submodule.coe_add,
-      Pi.smul_apply, Pi.sub_apply, Pi.add_apply, ContinuousAlternatingMap.smul_apply,
-      ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.add_apply,
+      Pi.smul_apply, Pi.sub_apply, Pi.add_apply, smul_apply,
+      sub_apply, add_apply,
       Complex.real_smul, smul_eq_mul]
     push_cast; ring
   have hdCv : SmoothForm.mapCoeff Complex.ofRealCLM (realHalfDC E v) =
@@ -348,8 +349,8 @@ private lemma du_wedge_halfDC_sub_complexify (u v : C^∞⟮𝓘(ℝ, E), M; �
     rw [mapCoeff_ofReal_realHalfDC, dC_apply]
     ext x w
     simp only [SmoothForm.smul_toRoughForm, Submodule.coe_sub, Submodule.coe_add,
-      Pi.smul_apply, Pi.sub_apply, Pi.add_apply, ContinuousAlternatingMap.smul_apply,
-      ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.add_apply,
+      Pi.smul_apply, Pi.sub_apply, Pi.add_apply, smul_apply,
+      sub_apply, add_apply,
       Complex.real_smul, smul_eq_mul]
     push_cast; ring
   have hcomm_11 : ∀ (η ξ : SmoothForm 𝓘(ℝ, E) M ℂ 1),
@@ -386,8 +387,7 @@ private lemma du_wedge_halfDC_sub_complexify (u v : C^∞⟮𝓘(ℝ, E), M; �
     ext x w
     simp only [Submodule.coe_sub, Submodule.coe_add, SmoothForm.smul_toRoughForm,
       SmoothForm.neg_toRoughForm, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, Pi.neg_apply,
-      ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.add_apply,
-      ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.neg_apply, smul_eq_mul]
+      sub_apply, add_apply, smul_apply, _root_.neg_apply, smul_eq_mul]
     ring
 
 private lemma du_wedge_halfDC_sub_wedge_eq_zero [FiniteDimensional ℂ E] {m : ℕ}
@@ -399,7 +399,7 @@ private lemma du_wedge_halfDC_sub_wedge_eq_zero [FiniteDimensional ℂ E] {m : �
           SmoothForm.wedge (mextDerivₗ 𝓘(ℝ, E) 0 (SmoothForm.ofFunction v)) (realHalfDC E u)) Θ =
       0 := by
   obtain ⟨α₂₀, α₀₂, h₂₀, h₀₂, hdiff⟩ := du_wedge_halfDC_sub_complexify u v
-  let μ := (ContinuousLinearMap.mul ℂ ℂ).bilinearRestrictScalars ℝ
+  let μ := (ContinuousLinearMap.mul ℂ ℂ).bilinearRestrictScalars ℝ ℝ
   have hμ₁ : ∀ (c : ℂ) a b, μ (c • a) b = c • μ a b := fun _ _ _ ↦ by simp [μ, mul_assoc]
   have hμ₂ : ∀ (c : ℂ) a b, μ a (c • b) = c • μ a b := fun _ _ _ ↦ by simp [μ, mul_left_comm]
   set Ω := SmoothForm.wedge
@@ -414,9 +414,9 @@ private lemma du_wedge_halfDC_sub_wedge_eq_zero [FiniteDimensional ℂ E] {m : �
     dsimp [μ] at hz1 hz2
     rw [hz1, hz2, add_zero]
   ext x w
-  have hw := congrArg (fun η : SmoothForm 𝓘(ℝ, E) M ℂ (2 + 2 * m) ↦ η.1 x w) hcplx
+  have hw := congrArg (fun η : SmoothForm 𝓘(ℝ, E) M ℂ (2 + 2 * m) ↦ η.val x w) hcplx
   simp only [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, Complex.ofRealCLM_apply,
-    ZeroMemClass.coe_zero, Pi.zero_apply, ContinuousAlternatingMap.coe_zero] at hw
+    ZeroMemClass.coe_zero, Pi.zero_apply, FunLike.coe_zero] at hw
   exact Complex.ofReal_eq_zero.mp hw
 
 /-- Leibniz rule `d (u * realHalfDC E v) = du ∧ realHalfDC E v + u * (i ∂ ∂bar v)`. -/
@@ -432,7 +432,7 @@ theorem funSMul_realHalfDC_mextDeriv (u v : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, �
   have hv_diff := (realHalfDC E v).mdifferentiableAt x
   simp only [mextDerivₗ_apply, Submodule.coe_add, SmoothForm.coe_wedge, SmoothForm.coe_funSMulₗ,
     SmoothForm.coe_ofFunction, coe_realIDelDelBar, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    add_apply, smul_apply, smul_eq_mul]
   rw [mextDeriv_fun_smul_apply hu_diff hv_diff (w 0) (w 1),
     RoughForm.wedge_apply_one_one, mextDeriv_ofFunction]
   simp [ContinuousAlternatingMap.ofSubsingleton_apply_apply]
@@ -464,11 +464,11 @@ theorem integralTopForm_funSMul_realIDelDelBar_wedge_eq_succ [FiniteDimensional 
     integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hm)))
         (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
           (by omega : 2 + 2 * m = 2 * (m + 1))
-          (SmoothForm.wedge (SmoothForm.funSMulₗ u (realIDelDelBar E v)) Θ)).1 =
+          (SmoothForm.wedge (SmoothForm.funSMulₗ u (realIDelDelBar E v)) Θ)).val =
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hm)))
         (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
           (by omega : 2 + 2 * m = 2 * (m + 1))
-          (SmoothForm.wedge (SmoothForm.funSMulₗ v (realIDelDelBar E u)) Θ)).1 := by
+          (SmoothForm.wedge (SmoothForm.funSMulₗ v (realIDelDelBar E u)) Θ)).val := by
   let A₁ : SmoothForm 𝓘(ℝ, E) M ℝ (2 + 2 * m) :=
     SmoothForm.wedge (SmoothForm.wedge (mextDerivₗ 𝓘(ℝ, E) 0 (SmoothForm.ofFunction u))
       (realHalfDC E v)) Θ
@@ -503,12 +503,12 @@ theorem integralTopForm_funSMul_realIDelDelBar_wedge_eq_succ [FiniteDimensional 
     have hsub : LB₁ - LB₂ = L (B₁ - B₂) := (L.map_sub B₁ B₂).symm
     rw [hsub]
     exact cast_mem_exactForms _ hdiff_exact
-  have hint0 := TauCeti.integralTopForm_eq_zero_of_mem_exactForms (by omega) o hcast_exact
-  have hsplit : LB₁.1 = LB₂.1 + (LB₁ - LB₂).1 := by
+  have hint0 := TauCeti.integralTopForm_eq_zero_of_mem_exactForms o hcast_exact
+  have hsplit : LB₁.val = LB₂.val + (LB₁ - LB₂).val := by
     rw [Submodule.coe_sub, add_sub_cancel]
-  have hsm₂ : IsSmoothForm 𝓘(ℝ, E) 0 LB₂.1 := LB₂.isSmoothForm.of_le bot_le
-  have hsm_diff : IsSmoothForm 𝓘(ℝ, E) 0 (LB₁ - LB₂).1 := (LB₁ - LB₂).isSmoothForm.of_le bot_le
-  change integralTopForm o LB₁.1 = integralTopForm o LB₂.1
+  have hsm₂ : IsSmoothForm 𝓘(ℝ, E) 0 LB₂.val := LB₂.isSmoothForm.of_le bot_le
+  have hsm_diff : IsSmoothForm 𝓘(ℝ, E) 0 (LB₁ - LB₂).val := (LB₁ - LB₂).isSmoothForm.of_le bot_le
+  change integralTopForm o LB₁.val = integralTopForm o LB₂.val
   rw [hsplit, integralTopForm_add_of_compactSpace o hsm₂ hsm_diff, hint0, add_zero]
 
 /-- **Boundaryless $i\partial\bar{\partial}$ Stokes symmetry.** On a compact Hausdorff boundaryless
@@ -524,11 +524,11 @@ theorem integralTopForm_funSMul_realIDelDelBar_wedge_eq [FiniteDimensional ℂ E
     integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
         (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
           (by omega : 2 + (2 * n - 2) = 2 * n)
-          (SmoothForm.wedge (SmoothForm.funSMulₗ u (realIDelDelBar E v)) Θ)).1 =
+          (SmoothForm.wedge (SmoothForm.funSMulₗ u (realIDelDelBar E v)) Θ)).val =
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
         (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
           (by omega : 2 + (2 * n - 2) = 2 * n)
-          (SmoothForm.wedge (SmoothForm.funSMulₗ v (realIDelDelBar E u)) Θ)).1 := by
+          (SmoothForm.wedge (SmoothForm.funSMulₗ v (realIDelDelBar E u)) Θ)).val := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn1
   exact integralTopForm_funSMul_realIDelDelBar_wedge_eq_succ hn u v hΘ_closed hΘ_type
 
@@ -798,7 +798,7 @@ theorem wedgeProd_cons {k : ℕ} (σ : SmoothTwoForm I M)
   have hpow : (-1 : ℝ) ^ (2 * k * 2) = 1 := by
     rw [show 2 * k * 2 = 2 * (2 * k) by ring, pow_mul]; norm_num
   rw [hpow, one_smul] at hc
-  exact hc.trans (congrArg ((SmoothForm.wedge σ (wedgeProd τ)).1 x)
+  exact hc.trans (congrArg ((SmoothForm.wedge σ (wedgeProd τ)).val x)
     (funext fun _ ↦ by simp [Function.comp_apply]))
 
 /-- The ordered wedge product of closed smooth two-forms is closed. -/
@@ -827,7 +827,7 @@ theorem wedgeProd_isOfType {k : ℕ} {τ : Fin k → SmoothTwoForm 𝓘(ℝ, E) 
     (SmoothForm.mapCoeff Complex.ofRealCLM (wedgeProd τ)).IsOfType
       (SmoothAlmostComplexStructure.ofComplexManifold E M) k k := by
   let J := SmoothAlmostComplexStructure.ofComplexManifold E M
-  let μ := (ContinuousLinearMap.mul ℂ ℂ).bilinearRestrictScalars ℝ
+  let μ := (ContinuousLinearMap.mul ℂ ℂ).bilinearRestrictScalars ℝ ℝ
   have hμ₁ : ∀ (c : ℂ) a b, μ (c • a) b = c • μ a b := fun _ _ _ ↦ by simp [μ, mul_assoc]
   have hμ₂ : ∀ (c : ℂ) a b, μ a (c • b) = c • μ a b := fun _ _ _ ↦ by simp [μ, mul_left_comm]
   induction k with

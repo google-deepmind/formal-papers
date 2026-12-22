@@ -33,6 +33,11 @@ under standard Lean axioms.
   `PaperLib.Computability.Complexity.MaxKCover.inP_maxKCoverDecisionLanguage_iff_eq`,
   `PaperLib.Computability.Complexity.MaxKCover.independentSetToMaxKCover_yesWitness_mem`,
   `PaperLib.Computability.Complexity.MaxKCover.independentSetToMaxKCover_noWitness_not_mem`.
+
+## References
+
+* Marina Drygala, Silvio Lattanzi, Andreas Maggiori, Miltiadis Stouras, Ola Svensson, et al.,
+  *Data-Driven Solution Portfolios*, arXiv:2412.00717 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,21 +125,21 @@ private lemma getElem?_flatMap_of_length_eq {α β : Type*} (xs : List α) (f : 
       exact ih (fun y hy ↦ hlen y (List.mem_cons_of_mem x hy)) hi'
 
 private lemma encodeFinGraph_getD_entry (G : SimpleGraph.FinGraph) (i j : Fin G.1) :
-    (SimpleGraph.encodeFinGraph G).getD (i.1 * G.1 + j.1) false =
+    (SimpleGraph.encodeFinGraph G).getD (i.val * G.1 + j.val) false =
       let _ := Classical.decRel G.2.Adj; decide (G.2.Adj i j) := by
   rw [List.getD_eq_getElem?_getD, SimpleGraph.encodeFinGraph_def,
-    getElem?_flatMap_of_length_eq (List.finRange G.1) _ G.1 (by simp) (by simp) j.2]
+    getElem?_flatMap_of_length_eq (List.finRange G.1) _ G.1 (by simp) (by simp) j.isLt]
   simp
 
 private lemma flatMap_finRange_eq_range {β : Type*} (n : ℕ) (f : Fin n → List β) (g : ℕ → List β)
-    (h : ∀ i : Fin n, f i = g i.1) :
+    (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).flatMap f = (List.range n).flatMap g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
   rw [← hfin, List.flatMap_map]; exact List.flatMap_congr fun i _ ↦ h i
 
 private lemma map_finRange_eq_range {β : Type*} (n : ℕ) (f : Fin n → β) (g : ℕ → β)
-    (h : ∀ i : Fin n, f i = g i.1) :
+    (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).map f = (List.range n).map g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
@@ -282,13 +287,13 @@ noncomputable def independentSetToMaxKCover (inst : IndependentSetInstance) :
     let V := inst.1.1
     (⟨V * V, V,
       fun v ↦ Finset.univ.filter fun p : Fin (V * V) ↦
-        inst.1.2.Adj ⟨p.1 / V, Nat.div_lt_of_lt_mul p.2⟩
-          ⟨p.1 % V, Nat.mod_lt p.1 (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.2))⟩ ∧
-        (p.1 / V = v.1 ∨ p.1 % V = v.1),
+        inst.1.2.Adj ⟨p.val / V, Nat.div_lt_of_lt_mul p.isLt⟩
+          ⟨p.val % V, Nat.mod_lt p.val (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.isLt))⟩ ∧
+        (p.val / V = v.val ∨ p.val % V = v.val),
       V - inst.2⟩,
      (Finset.univ.filter fun p : Fin (V * V) ↦
-        inst.1.2.Adj ⟨p.1 / V, Nat.div_lt_of_lt_mul p.2⟩
-          ⟨p.1 % V, Nat.mod_lt p.1 (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.2))⟩).card)
+        inst.1.2.Adj ⟨p.val / V, Nat.div_lt_of_lt_mul p.isLt⟩
+          ⟨p.val % V, Nat.mod_lt p.val (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.isLt))⟩).card)
 
 lemma independentSetToMaxKCover_def (inst : IndependentSetInstance) :
     independentSetToMaxKCover inst =
@@ -301,15 +306,15 @@ lemma independentSetToMaxKCover_def (inst : IndependentSetInstance) :
         let V := inst.1.1
         (⟨V * V, V,
           fun v ↦ Finset.univ.filter fun p : Fin (V * V) ↦
-            inst.1.2.Adj ⟨p.1 / V, Nat.div_lt_of_lt_mul p.2⟩
-              ⟨p.1 % V,
-                Nat.mod_lt p.1 (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.2))⟩ ∧
-            (p.1 / V = v.1 ∨ p.1 % V = v.1),
+            inst.1.2.Adj ⟨p.val / V, Nat.div_lt_of_lt_mul p.isLt⟩
+              ⟨p.val % V,
+                Nat.mod_lt p.val (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.isLt))⟩ ∧
+            (p.val / V = v.val ∨ p.val % V = v.val),
           V - inst.2⟩,
          (Finset.univ.filter fun p : Fin (V * V) ↦
-            inst.1.2.Adj ⟨p.1 / V, Nat.div_lt_of_lt_mul p.2⟩
-              ⟨p.1 % V, Nat.mod_lt p.1
-                (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.2))⟩).card)) := by
+            inst.1.2.Adj ⟨p.val / V, Nat.div_lt_of_lt_mul p.isLt⟩
+              ⟨p.val % V, Nat.mod_lt p.val
+                (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.isLt))⟩).card)) := by
   rfl
 
 @[simp, grind =]
@@ -324,14 +329,15 @@ lemma independentSetToMaxKCover_of_lt {inst : IndependentSetInstance}
   rw [independentSetToMaxKCover_def]; simp [hs0, hlt]
 
 private lemma encodeFinGraph_getD_div_mod (G : SimpleGraph.FinGraph) (p : Fin (G.1 * G.1)) :
-    (SimpleGraph.encodeFinGraph G).getD p.1 false =
+    (SimpleGraph.encodeFinGraph G).getD p.val false =
       let _ := Classical.decRel G.2.Adj
-      decide (G.2.Adj ⟨p.1 / G.1, Nat.div_lt_of_lt_mul p.2⟩
-        ⟨p.1 % G.1, Nat.mod_lt p.1 (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.2))⟩) := by
-  let i : Fin G.1 := ⟨p.1 / G.1, Nat.div_lt_of_lt_mul p.2⟩
-  let j : Fin G.1 := ⟨p.1 % G.1, Nat.mod_lt p.1 (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.2))⟩
-  have hij : i.1 * G.1 + j.1 = p.1 := by
-    have hdiv := Nat.div_add_mod p.1 G.1
+      decide (G.2.Adj ⟨p.val / G.1, Nat.div_lt_of_lt_mul p.isLt⟩
+        ⟨p.val % G.1, Nat.mod_lt p.val (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.isLt))⟩) := by
+  let i : Fin G.1 := ⟨p.val / G.1, Nat.div_lt_of_lt_mul p.isLt⟩
+  let j : Fin G.1 :=
+      ⟨p.val % G.1, Nat.mod_lt p.val (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.isLt))⟩
+  have hij : i.val * G.1 + j.val = p.val := by
+    have hdiv := Nat.div_add_mod p.val G.1
     rw [Nat.mul_comm] at hdiv
     exact hdiv
   simpa [i, j, hij] using encodeFinGraph_getD_entry G i j
@@ -443,9 +449,9 @@ theorem computableInPolyTime_independentSetToMaxKCover :
         let _ := Classical.decRel inst.1.2.Adj
         let D : Finset (Fin (inst.1.1 * inst.1.1)) :=
           Finset.univ.filter fun p : Fin (inst.1.1 * inst.1.1) ↦
-            inst.1.2.Adj ⟨p.1 / inst.1.1, Nat.div_lt_of_lt_mul p.2⟩
-              ⟨p.1 % inst.1.1,
-                Nat.mod_lt p.1 (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.2))⟩
+            inst.1.2.Adj ⟨p.val / inst.1.1, Nat.div_lt_of_lt_mul p.isLt⟩
+              ⟨p.val % inst.1.1,
+                Nat.mod_lt p.val (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.isLt))⟩
         change _ = D.card
         rw [← Finset.card_image_of_injective D Fin.val_injective]
         congr 1; ext p
@@ -505,14 +511,14 @@ theorem independentSetToMaxKCover_mem_iff (inst : IndependentSetInstance) :
       let I : MaxKCoverInstance :=
         ⟨V * V, V,
           fun v ↦ Finset.univ.filter fun p : Fin (V * V) ↦
-            G.Adj ⟨p.1 / V, Nat.div_lt_of_lt_mul p.2⟩
-              ⟨p.1 % V, Nat.mod_lt p.1 (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.2))⟩ ∧
-            (p.1 / V = v.1 ∨ p.1 % V = v.1),
+            G.Adj ⟨p.val / V, Nat.div_lt_of_lt_mul p.isLt⟩
+              ⟨p.val % V, Nat.mod_lt p.val (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.isLt))⟩ ∧
+            (p.val / V = v.val ∨ p.val % V = v.val),
           V - s⟩
       let D : Finset (Fin (V * V)) :=
         Finset.univ.filter fun p : Fin (V * V) ↦
-          G.Adj ⟨p.1 / V, Nat.div_lt_of_lt_mul p.2⟩
-            ⟨p.1 % V, Nat.mod_lt p.1 (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.2))⟩
+          G.Adj ⟨p.val / V, Nat.div_lt_of_lt_mul p.isLt⟩
+            ⟨p.val % V, Nat.mod_lt p.val (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.isLt))⟩
       have hcov_sub : ∀ J : Finset ℕ, I.coverSet J ⊆ D := by
         intro J p hp
         rcases (I.mem_coverSet_iff J p).mp hp with ⟨v, _, hpv⟩
@@ -525,23 +531,23 @@ theorem independentSetToMaxKCover_mem_iff (inst : IndependentSetInstance) :
           (by simpa [I.coverCard_def] using hle)
         exact heq.symm.subset
       have hD_sub_iff : ∀ J : Finset ℕ,
-          D ⊆ I.coverSet J ↔ ∀ u w : Fin V, G.Adj u w → u.1 ∈ J ∨ w.1 ∈ J := by
+          D ⊆ I.coverSet J ↔ ∀ u w : Fin V, G.Adj u w → u.val ∈ J ∨ w.val ∈ J := by
         intro J
         constructor
         · intro hsub u w hadj
-          have hpos : 0 < V := Nat.zero_lt_of_lt u.2
-          have hp_lt : u.1 * V + w.1 < V * V := by nlinarith [u.2, w.2]
-          let p : Fin (V * V) := ⟨u.1 * V + w.1, hp_lt⟩
-          have hp_div : p.1 / V = u.1 := by
+          have hpos : 0 < V := Nat.zero_lt_of_lt u.isLt
+          have hp_lt : u.val * V + w.val < V * V := by nlinarith [u.isLt, w.isLt]
+          let p : Fin (V * V) := ⟨u.val * V + w.val, hp_lt⟩
+          have hp_div : p.val / V = u.val := by
             dsimp only [p]
-            rw [Nat.mul_comm, Nat.mul_add_div hpos, Nat.div_eq_of_lt w.2, Nat.add_zero]
-          have hp_mod : p.1 % V = w.1 := by
-            dsimp only [p]; rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt w.2]
+            rw [Nat.mul_comm, Nat.mul_add_div hpos, Nat.div_eq_of_lt w.isLt, Nat.add_zero]
+          have hp_mod : p.val % V = w.val := by
+            dsimp only [p]; rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt w.isLt]
           have hpD : p ∈ D := by
             refine Finset.mem_filter.mpr ⟨Finset.mem_univ p, ?_⟩
-            have hu : (⟨p.1 / V, Nat.div_lt_of_lt_mul p.2⟩ : Fin V) = u := Fin.ext hp_div
-            have hw : (⟨p.1 % V, Nat.mod_lt p.1
-                (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.2))⟩ : Fin V) = w := Fin.ext hp_mod
+            have hu : (⟨p.val / V, Nat.div_lt_of_lt_mul p.isLt⟩ : Fin V) = u := Fin.ext hp_div
+            have hw : (⟨p.val % V, Nat.mod_lt p.val
+                (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.isLt))⟩ : Fin V) = w := Fin.ext hp_mod
             rw [hu, hw]; exact hadj
           rcases (I.mem_coverSet_iff J p).mp (hsub hpD) with ⟨v, hvJ, hpv⟩
           simp only [I, Finset.mem_filter, Finset.mem_univ, true_and] at hpv
@@ -550,9 +556,9 @@ theorem independentSetToMaxKCover_mem_iff (inst : IndependentSetInstance) :
           · right; rw [← hp_mod, heq]; exact hvJ
         · intro hvc p hpD
           simp only [D, Finset.mem_filter, Finset.mem_univ, true_and] at hpD
-          let u : Fin V := ⟨p.1 / V, Nat.div_lt_of_lt_mul p.2⟩
+          let u : Fin V := ⟨p.val / V, Nat.div_lt_of_lt_mul p.isLt⟩
           let w : Fin V :=
-            ⟨p.1 % V, Nat.mod_lt p.1 (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.2))⟩
+            ⟨p.val % V, Nat.mod_lt p.val (Nat.pos_of_mul_pos_left (Nat.zero_lt_of_lt p.isLt))⟩
           rcases hvc u w hpD with huJ | hwJ
           · exact (I.mem_coverSet_iff J p).mpr
               ⟨u, huJ, Finset.mem_filter.mpr ⟨Finset.mem_univ p, hpD, Or.inl rfl⟩⟩
@@ -565,7 +571,7 @@ theorem independentSetToMaxKCover_mem_iff (inst : IndependentSetInstance) :
       · rintro ⟨J, hJ, hcov⟩
         obtain ⟨hJ_lt, hJ_card⟩ := (I.isFeasible_iff J).mp hJ
         have hvc := (hD_sub_iff J).mp ((hcard_ge_iff J).mp hcov)
-        let Jfin : Finset (Fin V) := Finset.univ.filter fun v : Fin V ↦ v.1 ∈ J
+        let Jfin : Finset (Fin V) := Finset.univ.filter fun v : Fin V ↦ v.val ∈ J
         have himg : Jfin.image Fin.val = J := by
           ext i; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, Jfin]
           exact ⟨fun ⟨v, hv, heq⟩ ↦ heq ▸ hv, fun hi ↦ ⟨⟨i, hJ_lt i hi⟩, hi, rfl⟩⟩
@@ -589,7 +595,7 @@ theorem independentSetToMaxKCover_mem_iff (inst : IndependentSetInstance) :
         let J : Finset ℕ := (Aᶜ).image Fin.val
         have hJ_feas : I.IsFeasible J := by
           refine (I.isFeasible_iff J).mpr ⟨fun i hi ↦ ?_, ?_⟩
-          · obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hi; exact v.2
+          · obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hi; exact v.isLt
           · rw [Finset.card_image_of_injective Aᶜ Fin.val_injective]
             have hsum := Finset.card_add_card_compl A
             simp only [Fintype.card_fin] at hsum
@@ -597,7 +603,7 @@ theorem independentSetToMaxKCover_mem_iff (inst : IndependentSetInstance) :
             change s ≤ A.card at hsA
             change Aᶜ.card ≤ V - s
             omega
-        have hvc : ∀ u w : Fin V, G.Adj u w → u.1 ∈ J ∨ w.1 ∈ J := fun u w hadj ↦ by
+        have hvc : ∀ u w : Fin V, G.Adj u w → u.val ∈ J ∨ w.val ∈ J := fun u w hadj ↦ by
           by_contra hneither
           simp only [not_or, J, Finset.mem_image, Finset.mem_compl, not_exists, not_and]
             at hneither

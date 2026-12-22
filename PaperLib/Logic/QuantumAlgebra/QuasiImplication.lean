@@ -46,6 +46,11 @@ $x \sqcap y = ((x \cdot y) \cdot (x \cdot 0)) \cdot 0$.
 - `BooleanAlgebra.toBoundedQuasiImplicationAlgebra`, `Bool.instBoundedQuasiImplicationAlgebra`,
   `ModularM.instBoundedQuasiImplicationAlgebraSum`,
   `ModularM.not_qImp_exchange_of_nontrivial`: Boolean and non-Boolean orthomodular witnesses.
+
+## References
+
+* Joseph McDonald, *Cylindric quasi-implication algebras*, arXiv:2511.16968 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

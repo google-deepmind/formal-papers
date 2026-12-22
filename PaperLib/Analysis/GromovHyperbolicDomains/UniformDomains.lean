@@ -58,6 +58,11 @@ quasihyperbolic bound along smooth uniform curves in real normed spaces:
   convex planar infinite strip counterexample.
 - `Metric.quasihyperbolicLength_le_of_uniform_speed`,
   `Metric.gehring_osgood_uniform_curve_bounds`: Gehring--Osgood quasihyperbolic bounds.
+
+## References
+
+* Shusen Ding, Dylan Helliwell, Gavin Pandya, Arya Yae, *Further Study on Domains and
+  Quasihyperbolic Distances*, arXiv:2207.08039 (2022) (source licensed under CC BY 4.0).
 -/
 
 namespace Metric

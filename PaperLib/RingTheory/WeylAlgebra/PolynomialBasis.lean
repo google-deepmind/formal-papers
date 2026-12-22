@@ -38,6 +38,11 @@ Grothendieck order filtration `TauCeti.differentialOperators`.
   `MvPolynomial.weylAlgebra_ne_top`, `MvPolynomial.weylAlgebra_eq_top_of_isEmpty`,
   `MvPolynomial.weylAlgebraIsEmptyAlgEquiv`: properness of the Weyl subalgebra when `σ` is
   nonempty and `k` is nontrivial, and collapse to `⊤` (isomorphic to `k`) when `σ` is empty.
+
+## References
+
+* Gilberto N. Santos Filho, *The exact solution of a fragmented Bose-Hubbard model and twisted
+  models*, arXiv:2105.13447 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -327,7 +332,7 @@ theorem weylPderivMonomial_monomial {σ : Type*} (α β : σ →₀ ℕ) (a : k)
     have hαi : α i = 0 := Finsupp.notMem_support_iff.mp hi
     have hsupp : (Finsupp.single i d + α).support = insert i α.support := by
       ext j
-      simp only [Finsupp.mem_support_iff, Finsupp.add_apply, Finset.mem_insert]
+      simp only [Finsupp.mem_support_iff, add_apply, Finset.mem_insert]
       rcases eq_or_ne j i with rfl | hji
       · simp [hαi, hd]
       · simp [Finsupp.single_eq_of_ne hji, hji]
@@ -337,7 +342,7 @@ theorem weylPderivMonomial_monomial {σ : Type*} (α β : σ →₀ ℕ) (a : k)
       rw [tsub_tsub, add_comm]
     rw [hsub, hsupp, Finset.prod_insert hi]
     congr 1
-    simp only [Finsupp.tsub_apply, hαi, Nat.sub_zero, Finsupp.add_apply, Finsupp.single_eq_same,
+    simp only [Finsupp.tsub_apply, hαi, Nat.sub_zero, add_apply, Finsupp.single_eq_same,
       add_zero]
     have hprod :
         (∏ j ∈ α.support, ((β j).descFactorial (Finsupp.single i d j + α j) : k)) =
@@ -692,7 +697,7 @@ theorem constantCoeff_weylDiffOp_X_pow_eq_zero {σ : Type*} (i : σ)
     have hlt : α i < m := Nat.lt_succ_of_le (Finset.le_sup (f := fun β : σ →₀ ℕ ↦ β i) hα)
     have hne : Finsupp.single i m - α ≠ 0 := fun h0 ↦ by
       have hi := Finsupp.ext_iff.mp h0 i
-      simp only [Finsupp.tsub_apply, Finsupp.single_eq_same, Finsupp.coe_zero, Pi.zero_apply] at hi
+      simp only [Finsupp.tsub_apply, Finsupp.single_eq_same, FunLike.coe_zero, Pi.zero_apply] at hi
       omega
     rw [MvPolynomial.constantCoeff_monomial]
     simp [hne]

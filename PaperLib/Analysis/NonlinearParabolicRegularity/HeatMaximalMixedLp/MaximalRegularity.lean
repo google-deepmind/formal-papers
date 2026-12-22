@@ -26,6 +26,11 @@ non-vacuity witness and a caloric polynomial sharpness witness.
   with strictly positive and finite mixed-norm time derivative.
 * `PDE.not_exists_localized_heat_bound_without_lowerOrder`: caloric polynomial sharpness witness
   showing necessity of lower-order interior terms in localized parabolic maximal regularity.
+
+## References
+
+* Mohamed Ali Hamza, Hatem Zaag, *The Blow-Up Rate for a Non-Scaling Invariant Semilinear Heat
+  Equation*, arXiv:2102.00768 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -203,8 +208,8 @@ private lemma eMixedLpNorm_eq_restrict_of_vanish {N : ℕ} {r m : ℝ≥0∞}
       rw [h0, eLpNorm_zero]
   have hm_pos : 0 < m.toReal := ENNReal.toReal_pos hm0 hmt
   rw [eMixedLpNorm_def, eMixedLpNorm_def,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hm0 hmt (hG_prod.eLpNorm_prod_left (q := r)),
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hm0 hmt (hG_rest.eLpNorm_prod_left (q := r))]
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hm0 hmt (hG_prod.eLpNorm_prod_left (p := r)),
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hm0 hmt (hG_rest.eLpNorm_prod_left (p := r))]
   congr 1
   have hfn : (fun t : ℝ => ‖eLpNorm (fun x : Euc N => G (x, t)) r volume‖ₑ ^ m.toReal) =
       B.indicator (fun t : ℝ =>
@@ -831,7 +836,7 @@ private lemma ofReal_setIntegral_rpow_eq_eMixedLpNorm_rpow {N : ℕ}
   have hg_meas : AEStronglyMeasurable g μT := by
     refine AEStronglyMeasurable.congr ?_ hg_ae_eq.symm
     exact (ENNReal.measurable_toReal.comp_aemeasurable
-      ((hH_meas.eLpNorm_prod_left (q := qr)).aemeasurable.pow_const m)).aestronglyMeasurable
+      ((hH_meas.eLpNorm_prod_left (p := qr)).aemeasurable.pow_const m)).aestronglyMeasurable
   have hg_bound : ∀ᵐ τ ∂μT, ‖g τ‖ ≤ (M' ^ r * (volume B₂).toReal) ^ (m / r) := by
     rw [ae_restrict_iff' measurableSet_Icc]
     refine ae_of_all _ fun τ hτ => ?_
@@ -863,7 +868,7 @@ private lemma ofReal_setIntegral_rpow_eq_eMixedLpNorm_rpow {N : ℕ}
   have hg_nn_ae : 0 ≤ᵐ[μT] g :=
     ae_of_all _ fun τ => rpow_nonneg (integral_nonneg fun y => rpow_nonneg (abs_nonneg _) r) _
   rw [ofReal_integral_eq_lintegral_ofReal hg_int hg_nn_ae, eMixedLpNorm_def,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hqm0 hqmt (hH_meas.eLpNorm_prod_left (q := qr)),
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hqm0 hqmt (hH_meas.eLpNorm_prod_left (p := qr)),
     hqm_toReal, ← ENNReal.rpow_mul, one_div_mul_cancel hm_pos.ne', ENNReal.rpow_one]
   rw [lintegral_congr_ae]
   rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_Icc]

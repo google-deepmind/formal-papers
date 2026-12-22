@@ -12,17 +12,17 @@ sequences `ℤ → ℝ`, Bochner-integrable profiles `ℝ → E`, and real modul
 `[AddCommGroup E] [Module ℝ E]` for nonuniform meshes, time-varying or newly created grid cells,
 and explicit-implicit flux bounding under standard Lean axioms:
 
-1. **Nonuniform Bochner cell averages** (`\label{def:fv-nonuniform-cell-average}`,
-   `\label{prop:fv-nonuniform-cell-average}`): `nonuniformCellAverageInt`, width scaling, constant
+1. **Nonuniform Bochner cell averages** (
+ ): `nonuniformCellAverageInt`, width scaling, constant
    preservation, two-cell additivity, and uniform-grid specialization.
-2. **Fixed nonuniform updates** (`\label{def:fv-nonuniform-moving-update}`,
-   `\label{thm:fv-nonuniform-moving-conservation}`): `nonuniformUpdate`, constant-state and
+2. **Fixed nonuniform updates** (
+ ): `nonuniformUpdate`, constant-state and
    uniform-grid (`conservativeUpdate`) reductions, and weighted conservation.
-3. **Moving and newly created cells** (`\label{def:fv-nonuniform-moving-update}`,
-   `\label{thm:fv-nonuniform-moving-conservation}`): `movingGridUpdate` from `hOld` to `hNew`
+3. **Moving and newly created cells** (
+ ): `movingGridUpdate` from `hOld` to `hNew`
    (including newly created cells with `hOld j = 0`), stationary reduction, and conservation.
-4. **Single-small-cell grid & flux bounding** (`\label{def:fv-nonuniform-flux-bounding}`,
-   `\label{thm:fv-nonuniform-flux-bounded-conservation}`): `singleSmallCellWidth`, interface-indexed
+4. **Single-small-cell grid & flux bounding** (
+ ): `singleSmallCellWidth`, interface-indexed
    `fluxBoundedIndexedFlux` and uniform `fluxBoundedInterfaceFlux`, coupled triple updates, global
    conservation over intervals enclosing `[k - 1, k + 1]`, and witnesses.
 
@@ -36,6 +36,11 @@ and explicit-implicit flux bounding under standard Lean axioms:
   `sum_Icc_smul_movingGridUpdate_fluxBoundedIndexed`, `sum_Icc_smul_nonuniformUpdate_fluxBounded`,
   `sum_Icc_smul_movingGridUpdate_fluxBounded`, `movingGridUpdate_createdCell_conservation_witness`,
   `exists_nonconservation_without_fluxBounding`.
+
+## References
+
+* Sandra May, Ferdinand Thein, *Explicit-Implicit Domain Splitting for Two Phase Flows with
+  Phase Transition*, arXiv:2211.00705 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

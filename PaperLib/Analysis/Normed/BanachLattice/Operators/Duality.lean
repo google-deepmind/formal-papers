@@ -18,7 +18,6 @@ domination theorems for operator classes on real Banach lattices (`thm:blo-du-di
 `thm:blo-du-lwc-mwc`, `thm:blo-du-alwc-llwc`, and `prop:blo-du-domination-alam`):
 
 ## Main declarations
-
 - `BanachLattice.disjoint_duality_iff`, `OrderedDual.norm_dualMap`
 - `ContinuousLinearMap.isCompactOperator_dualMap_iff`,
   `ContinuousLinearMap.isWeaklyCompact_dualMap_iff`
@@ -41,7 +40,10 @@ domination theorems for operator classes on real Banach lattices (`thm:blo-du-di
   `OrderedDual.hasOrderContinuousNorm_of_hasAMNorm`,
   `ContinuousLinearMap.IsMWeaklyCompactOperator.exists_modulus_dualMap_of_hasAMNorm`,
   `IsCompactOperator.hasOrderContinuousOpNorm_of_nonneg_le`
--/
+
+## References
+* Safak Alpay, Svetlana Gorokhova, *On limited and almost limited operators between Banach
+  lattices*, arXiv:2402.09123 (2024) (CC BY 4.0). -/
 
 @[expose] public section
 
@@ -261,7 +263,7 @@ private lemma le_of_mapClusterPt_weakDual {ι : Type*} {F : Filter ι} {f : ι �
     (hcl : MapClusterPt ψ_w F (fun i ↦ StrongDual.toWeakDual (OrderedDual.ofOrderedDual (f i))))
     (x : E) {c : ℝ} (hev : ∀ᶠ i in F, c ≤ OrderedDual.ofOrderedDual (f i) x) : c ≤ ψ_w x := by
   let S_cl : Set (WeakDual ℝ E) := {w | c ≤ w x}
-  have hclosed : IsClosed S_cl := isClosed_Ici.preimage (WeakDual.eval_continuous x)
+  have hclosed : IsClosed S_cl := isClosed_Ici.preimage (WeakDual.continuous_eval continuous_id x)
   have hmem : ψ_w ∈ closure S_cl := mem_closure_iff_clusterPt.mpr
     (ClusterPt.mono hcl (Filter.le_principal_iff.mpr (Filter.mem_map.mpr hev)))
   rwa [hclosed.closure_eq] at hmem
@@ -278,15 +280,15 @@ private lemma exists_disjoint_step_orderedDual {φ : ℕ → OrderedDual E}
       ∀ m ∈ S', η - 4 * δ ≤ OrderedDual.ofOrderedDual (φ m) w₁ := by
   have : Infinite S := hS.to_subtype
   let K : Set (WeakDual ℝ E) := WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ E) C
-  have hmap : Filter.map (fun a : S ↦ StrongDual.toWeakDual (OrderedDual.ofOrderedDual (φ a.1)))
+  have hmap : Filter.map (fun a : S ↦ StrongDual.toWeakDual (OrderedDual.ofOrderedDual (φ a.val)))
       atTop ≤ Filter.principal K := by
     rw [Filter.le_principal_iff, Filter.mem_map]
-    exact Eventually.of_forall fun a ↦ mem_closedBall_zero_iff.mpr (hnorm a.1)
+    exact Eventually.of_forall fun a ↦ mem_closedBall_zero_iff.mpr (hnorm a.val)
   obtain ⟨ψ_w, _, hcl⟩ := (WeakDual.isCompact_closedBall (0 : StrongDual ℝ E) C).exists_mapClusterPt
     hmap
   let ψ : OrderedDual E := OrderedDual.toOrderedDual (WeakDual.toStrongDual ψ_w)
   have hψ0 : 0 ≤ ψ := OrderedDual.nonneg_iff.mpr fun x hx ↦ le_of_mapClusterPt_weakDual hcl x
-    (Eventually.of_forall fun a : S ↦ OrderedDual.nonneg_iff.mp (hφ0 a.1) x hx)
+    (Eventually.of_forall fun a : S ↦ OrderedDual.nonneg_iff.mp (hφ0 a.val) x hx)
   let R : ℝ := (δ / 2 + C * ‖w₀‖ + 1) / δ
   have hR_pos : 0 < R := by dsimp [R]; positivity
   let θ : ℕ → OrderedDual E := fun n ↦ φ n ⊓ (R • ψ)
@@ -354,14 +356,14 @@ private lemma exists_disjoint_step_orderedDual {φ : ℕ → OrderedDual E}
     obtain ⟨m₁, hm₁S, hm₁_not⟩ :=
       (hS.sdiff (Finset.finite_toSet (Finset.range (N_max + 1)))).nonempty
     have hm₁_ge : N_max + 1 ≤ m₁ := by simpa [Finset.mem_range] using hm₁_not
-    have hev : ∀ᶠ a : S in atTop, 2 * δ ≤ OrderedDual.ofOrderedDual (φ a.1) u₀ := by
+    have hev : ∀ᶠ a : S in atTop, 2 * δ ≤ OrderedDual.ofOrderedDual (φ a.val) u₀ := by
       refine eventually_atTop.mpr ⟨⟨m₁, hm₁S⟩, fun a ha ↦ ?_⟩
       have ha_ge : N_max + 1 ≤ (a : ℕ) := hm₁_ge.trans (Subtype.coe_le_coe.mpr ha)
       have ha_gt : n₀ < (a : ℕ) := by dsimp [N_max] at ha_ge; omega
       have ha_not_S' : (a : ℕ) ∉ S' := fun hmem ↦ by
         have hle_sup := Finset.le_sup (f := id) (hfin.mem_toFinset.mpr hmem)
         dsimp [id] at hle_sup; dsimp [N_max] at ha_ge; omega
-      by_contra hlt; push Not at hlt; exact ha_not_S' ⟨a.2, ha_gt, hlt⟩
+      by_contra hlt; push Not at hlt; exact ha_not_S' ⟨a.property, ha_gt, hlt⟩
     have hle_lim : 2 * δ ≤ ψ_w u₀ := le_of_mapClusterPt_weakDual hcl u₀ hev
     change 2 * δ ≤ OrderedDual.ofOrderedDual ψ u₀ at hle_lim
     linarith [hψ_u₀, hδ]

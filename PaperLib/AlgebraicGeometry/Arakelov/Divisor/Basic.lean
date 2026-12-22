@@ -30,6 +30,11 @@ effectivity witnesses over $\mathbb{Q}$.
   `NumberField.ArakelovDivisor.isEffective_ofInfinite_one_rat`,
   `NumberField.ArakelovDivisor.not_isEffective_ofInfinite_neg_one_rat`: effectivity predicate
   $0 \le D$ and separating witnesses over $\mathbb{Q}$.
+
+## References
+
+* Alain Connes, Caterina Consani, *Riemann-Roch for the ring $\mathbb Z$*, arXiv:2306.00456
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

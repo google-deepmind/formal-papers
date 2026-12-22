@@ -49,6 +49,11 @@ witnesses on polynomials and dual numbers:
   `Algebra.Filtration.not_injective_mapAssociatedGraded_id_to_trivial`,
   `Algebra.Filtration.dualNumberFiltration`,
   `Algebra.Filtration.dualNumberFiltration_nilpotent_symbol_and_pos_unit_degree`.
+
+## References
+
+* Vitor O. Ferreira, Érica Z. Fornaroli, Javier Sánchez, *Algebraic aspects of general free skew
+  extensions of rings*, arXiv:2502.21058 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,13 +223,13 @@ theorem noZeroDivisors_associatedGraded_tfae :
     obtain ⟨j, hvj, hv_above⟩ := exists_max_deg_of_ne_zero F hv
     obtain ⟨a, ha⟩ := principalSymbol_surjective F i (u i)
     obtain ⟨b, hb⟩ := principalSymbol_surjective F j (v j)
-    have ha_prev : a.1 ∉ prev F i := fun hp ↦ hui (ha ▸ (principalSymbol_eq_zero_iff F a).mpr hp)
-    have hb_prev : b.1 ∉ prev F j := fun hp ↦ hvj (hb ▸ (principalSymbol_eq_zero_iff F b).mpr hp)
-    have hdeg_a : degree F a.1 = ↑i := (degree_eq_coe_iff F).mpr ⟨a.2, ha_prev⟩
-    have hdeg_b : degree F b.1 = ↑j := (degree_eq_coe_iff F).mpr ⟨b.2, hb_prev⟩
-    have hdeg_ab : degree F (a.1 * b.1) = ((i + j : ℕ) : WithBot ℕ) := by
+    have ha_prev : a.val ∉ prev F i := fun hp ↦ hui (ha ▸ (principalSymbol_eq_zero_iff F a).mpr hp)
+    have hb_prev : b.val ∉ prev F j := fun hp ↦ hvj (hb ▸ (principalSymbol_eq_zero_iff F b).mpr hp)
+    have hdeg_a : degree F a.val = ↑i := (degree_eq_coe_iff F).mpr ⟨a.property, ha_prev⟩
+    have hdeg_b : degree F b.val = ↑j := (degree_eq_coe_iff F).mpr ⟨b.property, hb_prev⟩
+    have hdeg_ab : degree F (a.val * b.val) = ((i + j : ℕ) : WithBot ℕ) := by
       rw [hadd, hdeg_a, hdeg_b]; rfl
-    have hab_prev : a.1 * b.1 ∉ prev F (i + j) := ((degree_eq_coe_iff F).mp hdeg_ab).2
+    have hab_prev : a.val * b.val ∉ prev F (i + j) := ((degree_eq_coe_iff F).mp hdeg_ab).2
     have htop : gradedMul F i j (u i) (v j) ≠ 0 := by
       rw [← ha, ← hb, gradedMul_principalSymbol]
       exact mt (principalSymbol_eq_zero_iff F _).mp hab_prev
@@ -296,7 +301,7 @@ theorem eq_of_le_of_initialIdeal_eq {I J : Ideal A} (hIJ : I ≤ J)
       simp only [symbol_def, LinearMap.comp_apply, DirectSum.lof_eq_of, DirectSum.of_eq_same] at hbu
       rw [← sub_eq_zero, ← map_sub, principalSymbol_eq_zero_iff, prev_zero,
         Submodule.mem_bot] at hbu
-      have hab : a = b.1 := sub_eq_zero.mp hbu
+      have hab : a = b.val := sub_eq_zero.mp hbu
       exact hab ▸ hbI
     | succ n ih =>
       intro a haF haJ
@@ -305,7 +310,7 @@ theorem eq_of_le_of_initialIdeal_eq {I J : Ideal A} (hIJ : I ≤ J)
       obtain ⟨b, hbI, hbu⟩ := (mem_initialIdeal_iff F I _).mp hmem (n + 1)
       simp only [symbol_def, LinearMap.comp_apply, DirectSum.lof_eq_of, DirectSum.of_eq_same] at hbu
       rw [← sub_eq_zero, ← map_sub, principalSymbol_eq_zero_iff, prev_succ] at hbu
-      have hdiff : a - b.1 ∈ I := ih hbu (J.sub_mem haJ (hIJ hbI))
+      have hdiff : a - b.val ∈ I := ih hbu (J.sub_mem haJ (hIJ hbI))
       simpa only [sub_add_cancel] using I.add_mem hdiff hbI
   intro a haJ
   obtain ⟨n, haF⟩ := exists_mem F a
@@ -362,14 +367,15 @@ theorem isLeftOreDomain_of_finrank_growth {k A : Type*} [Field k] [Ring A] [IsDo
   have hfin_m : Module.Finite k (F m) :=
     Module.Finite.of_injective (Submodule.inclusion hle_m) (Submodule.inclusion_injective hle_m)
   let L : (F m × F m) →ₗ[k] F (m + d) :=
-    { toFun := fun p ↦ ⟨p.1.1 * a - p.2.1 * s,
-        (F (m + d)).sub_mem (SetLike.mul_mem_graded p.1.2 haF) (SetLike.mul_mem_graded p.2.2 hsF)⟩
+    { toFun := fun p ↦ ⟨p.1.val * a - p.2.val * s,
+        (F (m + d)).sub_mem (SetLike.mul_mem_graded p.1.property haF)
+            (SetLike.mul_mem_graded p.2.property hsF)⟩
       map_add' := fun p q ↦ Subtype.ext <| by
-        change (p.1.1 + q.1.1) * a - (p.2.1 + q.2.1) * s =
-          (p.1.1 * a - p.2.1 * s) + (q.1.1 * a - q.2.1 * s)
+        change (p.1.val + q.1.val) * a - (p.2.val + q.2.val) * s =
+          (p.1.val * a - p.2.val * s) + (q.1.val * a - q.2.val * s)
         rw [add_mul, add_mul, sub_add_sub_comm]
       map_smul' := fun r p ↦ Subtype.ext <| by
-        change (r • p.1.1) * a - (r • p.2.1) * s = r • (p.1.1 * a - p.2.1 * s)
+        change (r • p.1.val) * a - (r • p.2.val) * s = r • (p.1.val * a - p.2.val * s)
         rw [smul_mul_assoc, smul_mul_assoc, smul_sub] }
   have hdim_dom : Module.finrank k (F m × F m) = 2 * Module.finrank k (F m) := by
     rw [Module.finrank_prod, two_mul]

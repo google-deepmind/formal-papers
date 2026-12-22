@@ -50,6 +50,11 @@ disjoint Boolean extensions `janiczExt B C` (`PaperLib.ModelTheory.Decidability.
   `FirstOrder.Language.isRE_janiczExt`,
   `FirstOrder.Language.isEssentiallyUndecidable_janiczExt_of_computablyInseparable`,
   `FirstOrder.Language.exists_isRE_isEssentiallyUndecidable_janiczExt`.
+
+## References
+
+* Fedor Pakhomov, Juvenal Murwanashyaka, Albert Visser, *There are no minimal essentially
+  undecidable Theories*, arXiv:2207.08174 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

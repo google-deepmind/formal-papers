@@ -30,6 +30,11 @@ for discrete-time rate-independent functionals and sequential Preisach stack eva
   `Dynamics.NonemptyWord.snocInduction`: prefix decomposition and snoc induction.
 - `Dynamics.NonemptyWord.equivProdList`: canonical equivalence `NonemptyWord α ≃ α × List α` and
   derived `Primcodable` / `Denumerable` instances.
+
+## References
+
+* Piotr Frydrych, *The Preisach Extremum Stack is a Shannon-Minimal Sufficient Statistic for
+  Rate-Independent Functionals*, arXiv:2606.04784 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -6,7 +6,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 # Breakpoint Subintervals, Open Monotonicity Cylinders, and Summable Cylinder Variation
 
 This module develops the geometric and regularity notions associated with finite breakpoint
-partitions of the half-open unit interval $[0, 1)$ for real maps $T : \mathbb{R} \to \mathbb{R}$:
+partitions of the half-open unit interval $[0, 1)$ for real maps $T: \mathbb{R} \to \mathbb{R}$:
 
 1. **Breakpoint branch subintervals and open monotonicity cylinders**: open monotonicity branches
    $(b_i, b_{i+1})$ (`Dynamics.openBranch`), half-open branch atoms $[b_i, b_{i+1})$
@@ -36,23 +36,23 @@ partitions of the half-open unit interval $[0, 1)$ for real maps $T : \mathbb{R}
 
 ## Source correspondence
 
-- Section `\label{sec:piecewise-monotone-transfer}`: module overview.
-- Definition `\label{def:piecewise-monotone-map}`:
+- Section: module overview.
+- Definition:
   `Dynamics.openBranch`, `Dynamics.openBranch_def`, `Dynamics.branchAtom`,
   `Dynamics.branchAtom_def`, `Dynamics.openBranchImage`, `Dynamics.openBranchImage_def`.
-- Theorem `\label{thm:piecewise-monotone-generating-partition}`:
+- Theorem:
   `Dynamics.openCylinder`, `Dynamics.openCylinder_def`, `Dynamics.openCylinder_zero`,
   `Dynamics.openCylinder_one_of_subset`, `Dynamics.openCylinder_succ`,
   `Dynamics.openCylinder_subset_Ico`.
-- Definition `\label{def:cylinder-variation-summable}`:
+- Definition:
   `Dynamics.cylinderVariation`, `Dynamics.cylinderVariation_def`,
   `Dynamics.HasSummableCylinderVariation`, `Dynamics.hasSummableCylinderVariation_iff`,
   `Dynamics.HasPSummableCylinderVariation`, `Dynamics.hasPSummableCylinderVariation_iff`,
   `Dynamics.hasPSummableCylinderVariation_one_iff`.
-- Proposition `\label{prop:holder-implies-summable-cylinder-variation}`:
+- Proposition:
   `HolderOnWith.hasPSummableCylinderVariation_of_diam_le`,
   `HolderOnWith.hasSummableCylinderVariation_of_diam_le`.
-- Theorem `\label{thm:beta-piecewise-monotone-instance}` (part (4) & witnesses):
+- Theorem (part (4) & witnesses):
   `Dynamics.unitBreakpoint`, `Dynamics.strictMono_unitBreakpoint`,
   `Dynamics.not_hasPSummableCylinderVariation_id_unitBreakpoint`,
   `Dynamics.not_hasSummableCylinderVariation_id_unitBreakpoint`,
@@ -112,17 +112,17 @@ lemma mem_openBranchImage_iff {T : ℝ → ℝ} {N : ℕ} {b : Fin (N + 1) → �
 /-- Rank-$n$ open monotonicity cylinder $\{x \in [0, 1) : \forall k < n,\, T^k(x) \in (b_{w_k},
 b_{w_k + 1})\} \subseteq \mathbb{R}$ associated with `T : ℝ → ℝ` and `b : Fin (N + 1) → ℝ`. -/
 def openCylinder (T : ℝ → ℝ) {N : ℕ} (b : Fin (N + 1) → ℝ) (n : ℕ) (w : Fin n → Fin N) : Set ℝ :=
-  {x : ℝ | x ∈ Set.Ico (0 : ℝ) 1 ∧ ∀ k : Fin n, (T^[k.1]) x ∈ openBranch b (w k)}
+  {x : ℝ | x ∈ Set.Ico (0 : ℝ) 1 ∧ ∀ k : Fin n, (T^[k.val]) x ∈ openBranch b (w k)}
 
 lemma openCylinder_def (T : ℝ → ℝ) {N : ℕ} (b : Fin (N + 1) → ℝ) (n : ℕ) (w : Fin n → Fin N) :
     openCylinder T b n w =
-      {x : ℝ | x ∈ Set.Ico (0 : ℝ) 1 ∧ ∀ k : Fin n, (T^[k.1]) x ∈ openBranch b (w k)} := rfl
+      {x : ℝ | x ∈ Set.Ico (0 : ℝ) 1 ∧ ∀ k : Fin n, (T^[k.val]) x ∈ openBranch b (w k)} := rfl
 
 @[simp, grind =]
 lemma mem_openCylinder_iff {T : ℝ → ℝ} {N : ℕ} {b : Fin (N + 1) → ℝ} {n : ℕ}
     {w : Fin n → Fin N} {x : ℝ} :
     x ∈ openCylinder T b n w ↔
-      x ∈ Set.Ico (0 : ℝ) 1 ∧ ∀ k : Fin n, (T^[k.1]) x ∈ openBranch b (w k) := Iff.rfl
+      x ∈ Set.Ico (0 : ℝ) 1 ∧ ∀ k : Fin n, (T^[k.val]) x ∈ openBranch b (w k) := Iff.rfl
 
 @[simp, grind =]
 lemma openCylinder_zero (T : ℝ → ℝ) {N : ℕ} (b : Fin (N + 1) → ℝ) (w : Fin 0 → Fin N) :
@@ -343,9 +343,9 @@ open Filter Function Set
 open scoped NNReal
 
 /-- Single-branch unit breakpoint tuple $(0, 1) \in \mathbb{R}^2$. -/
-def unitBreakpoint : Fin 2 → ℝ := fun j ↦ if j.1 = 0 then 0 else 1
+def unitBreakpoint : Fin 2 → ℝ := fun j ↦ if j.val = 0 then 0 else 1
 
-lemma unitBreakpoint_def : unitBreakpoint = fun j : Fin 2 ↦ if j.1 = 0 then (0 : ℝ) else 1 := rfl
+lemma unitBreakpoint_def : unitBreakpoint = fun j : Fin 2 ↦ if j.val = 0 then (0 : ℝ) else 1 := rfl
 
 @[simp]
 lemma unitBreakpoint_zero : unitBreakpoint 0 = 0 := rfl
@@ -385,7 +385,7 @@ theorem not_hasSummableCylinderVariation_id_unitBreakpoint :
 
 private noncomputable def dyadicDoublingMap (x : ℝ) : ℝ := if x < 1 / 2 then 2 * x else 2 * x - 1
 
-private noncomputable def dyadicBreakpoint : Fin 3 → ℝ := fun j ↦ (j.1 : ℝ) / 2
+private noncomputable def dyadicBreakpoint : Fin 3 → ℝ := fun j ↦ (j.val : ℝ) / 2
 
 private lemma mapsTo_dyadicDoublingMap_Ico :
     MapsTo dyadicDoublingMap (Set.Ico (0 : ℝ) 1) (Set.Ico 0 1) := by
@@ -440,7 +440,7 @@ lemma exists_hasPSummableCylinderVariation :
     ∃ (N : ℕ) (T : ℝ → ℝ) (b : Fin (N + 1) → ℝ) (φ : ℝ → ℝ),
       0 < N ∧ StrictMono b ∧ b 0 = 0 ∧ b (Fin.last N) = 1 ∧
       MapsTo T (Set.Ico (0 : ℝ) 1) (Set.Ico 0 1) ∧
-      (∃ x y : Set.Ico (0 : ℝ) 1, φ x.1 ≠ φ y.1) ∧
+      (∃ x y : Set.Ico (0 : ℝ) 1, φ x.val ≠ φ y.val) ∧
       ∀ p : ℝ, 0 < p → HasPSummableCylinderVariation p T b φ := by
   refine ⟨2, dyadicDoublingMap, dyadicBreakpoint, id, zero_lt_two,
     fun i j hij ↦ div_lt_div_of_pos_right (by exact_mod_cast hij) zero_lt_two,
@@ -458,7 +458,7 @@ lemma exists_hasSummableCylinderVariation :
     ∃ (N : ℕ) (T : ℝ → ℝ) (b : Fin (N + 1) → ℝ) (φ : ℝ → ℝ),
       0 < N ∧ StrictMono b ∧ b 0 = 0 ∧ b (Fin.last N) = 1 ∧
       MapsTo T (Set.Ico (0 : ℝ) 1) (Set.Ico 0 1) ∧
-      (∃ x y : Set.Ico (0 : ℝ) 1, φ x.1 ≠ φ y.1) ∧
+      (∃ x y : Set.Ico (0 : ℝ) 1, φ x.val ≠ φ y.val) ∧
       HasSummableCylinderVariation T b φ := by
   obtain ⟨N, T, b, φ, hN, hb, hb0, hb1, hT, hφ, hp⟩ := exists_hasPSummableCylinderVariation
   exact ⟨N, T, b, φ, hN, hb, hb0, hb1, hT, hφ,
@@ -470,7 +470,7 @@ lemma exists_not_hasPSummableCylinderVariation :
     ∃ (N : ℕ) (T : ℝ → ℝ) (b : Fin (N + 1) → ℝ) (φ : ℝ → ℝ),
       0 < N ∧ StrictMono b ∧ b 0 = 0 ∧ b (Fin.last N) = 1 ∧
       MapsTo T (Set.Ico (0 : ℝ) 1) (Set.Ico 0 1) ∧
-      (∃ x y : Set.Ico (0 : ℝ) 1, φ x.1 ≠ φ y.1) ∧
+      (∃ x y : Set.Ico (0 : ℝ) 1, φ x.val ≠ φ y.val) ∧
       ∀ p : ℝ, ¬ HasPSummableCylinderVariation p T b φ :=
   ⟨1, id, unitBreakpoint, id, zero_lt_one, strictMono_unitBreakpoint, rfl, rfl, mapsTo_id _,
     ⟨⟨0, by norm_num⟩, ⟨1 / 2, by norm_num⟩, by norm_num⟩,
@@ -482,7 +482,7 @@ lemma exists_not_hasSummableCylinderVariation :
     ∃ (N : ℕ) (T : ℝ → ℝ) (b : Fin (N + 1) → ℝ) (φ : ℝ → ℝ),
       0 < N ∧ StrictMono b ∧ b 0 = 0 ∧ b (Fin.last N) = 1 ∧
       MapsTo T (Set.Ico (0 : ℝ) 1) (Set.Ico 0 1) ∧
-      (∃ x y : Set.Ico (0 : ℝ) 1, φ x.1 ≠ φ y.1) ∧
+      (∃ x y : Set.Ico (0 : ℝ) 1, φ x.val ≠ φ y.val) ∧
       ¬ HasSummableCylinderVariation T b φ :=
   ⟨1, id, unitBreakpoint, id, zero_lt_one, strictMono_unitBreakpoint, rfl, rfl, mapsTo_id _,
     ⟨⟨0, by norm_num⟩, ⟨1 / 2, by norm_num⟩, by norm_num⟩,

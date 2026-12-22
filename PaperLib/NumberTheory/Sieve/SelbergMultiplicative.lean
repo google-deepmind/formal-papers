@@ -27,6 +27,11 @@ $\kappa = 1$ ($V(z) \gg \log z$) and $\kappa = 2$ ($V(z) \gg (\log z)^2$).
   `Finset.sq_sum_squarefree_prod_inv_sub_one_le`
 - `Nat.HasSelbergPrimeDensity.exists_pos_mul_log_le_sum_selberg`,
   `Nat.HasSelbergPrimeDensity.exists_pos_mul_log_sq_le_sum_selberg`
+
+## References
+
+* Victor Y. Wang, *Prime Hasse principles via Diophantine second moments*, arXiv:2304.08674
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -634,7 +639,8 @@ theorem sum_Ico_coprime_inv_le_sum_squarefree_prod_inv_sub_one (S : Finset ℕ) 
         (Nat.le_of_dvd hn1 (Nat.prod_primeFactors_dvd n)).trans_lt hnz⟩, hsq,
         fun p hpS hprad ↦ hnS p hpS (hprad.trans (Nat.prod_primeFactors_dvd n))⟩]
   refine Finset.sum_le_sum fun d _ ↦ ?_
-  let ψ : (∀ p ∈ d.primeFactors, ℕ) → ℕ := fun f ↦ ∏ p ∈ d.primeFactors.attach, p.1 ^ f p.1 p.2
+  let ψ : (∀ p ∈ d.primeFactors, ℕ) → ℕ :=
+      fun f ↦ ∏ p ∈ d.primeFactors.attach, p.val ^ f p.val p.property
   have hsub : Nset.filter (fun n ↦ rad n = d) ⊆
       (d.primeFactors.pi fun _ ↦ Finset.Icc 1 ⌈z⌉₊).image ψ := fun n hn ↦ by
     rcases Finset.mem_filter.mp hn with ⟨hnN, hrad_eq⟩

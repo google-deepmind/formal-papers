@@ -40,6 +40,12 @@ operator on convex polytopes in finite-dimensional real normed spaces, built on
   `Convex.IsSimplex.isSimplex_of_mem_facetLinking`,
   `Convex.IsPolytope.{isProperPolytopeDivision_facetLinking,ncard_facetLinking_eq}`,
   `Convex.IsProperPolytopeDivision.{refine,refine_vertexBarycenter}`, and `Fin 2 → ℝ` witnesses.
+
+## References
+
+* Evie Nielen, Oliver Tse, Karen Veroy, *Polytope Division Method: A Scalable Sampling Method
+  for Problems with High-dimensional Parameters*, arXiv:2410.17938 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -459,18 +465,18 @@ theorem injective_and_notMem_affineSpan_of_affineDim_eq {F : Set E} {n : ℕ} (h
   have hinj : Function.Injective x := by
     intro i j hij; by_contra hne; have hn_pos : 1 ≤ n := Nat.one_le_of_lt i.isLt
     let e : Fin (n - 1) ≃ {k : Fin n // k ≠ i} := (Fintype.equivFinOfCardEq (hcard i)).symm
-    let y : Fin (n - 1) → E := fun k ↦ x (e k).1
+    let y : Fin (n - 1) → E := fun k ↦ x (e k).val
     have hrange : Set.range y = Set.range x := by
-      ext z; simp only [mem_range, y]; refine ⟨fun ⟨k, hk⟩ ↦ ⟨(e k).1, hk⟩, fun ⟨k, hk⟩ ↦ ?_⟩
+      ext z; simp only [mem_range, y]; refine ⟨fun ⟨k, hk⟩ ↦ ⟨(e k).val, hk⟩, fun ⟨k, hk⟩ ↦ ?_⟩
       exact if hki : k = i then ⟨e.symm ⟨j, Ne.symm hne⟩, by simp [← hk, hki, hij]⟩
         else ⟨e.symm ⟨k, hki⟩, by simp [hk]⟩
     have hle := affineDim_range_union_le hFne y; rw [hrange] at hle; omega
   refine ⟨hinj, fun i ↦ ?_⟩; have hn_pos : 1 ≤ n := Nat.one_le_of_lt i.isLt
   let e : Fin (n - 1) ≃ {k : Fin n // k ≠ i} := (Fintype.equivFinOfCardEq (hcard i)).symm
-  let y : Fin (n - 1) → E := fun k ↦ x (e k).1
+  let y : Fin (n - 1) → E := fun k ↦ x (e k).val
   have hrange_diff : Set.range y = Set.range x \ {x i} := by
     ext z; simp only [mem_range, Set.mem_sdiff, mem_singleton_iff, y]
-    refine ⟨fun ⟨k, hk⟩ ↦ ⟨⟨(e k).1, hk⟩, fun hzx ↦ (e k).2 (hinj (hk.trans hzx))⟩, ?_⟩
+    refine ⟨fun ⟨k, hk⟩ ↦ ⟨⟨(e k).val, hk⟩, fun hzx ↦ (e k).property (hinj (hk.trans hzx))⟩, ?_⟩
     rintro ⟨⟨k, rfl⟩, hne⟩; exact ⟨e.symm ⟨k, fun hki ↦ hne (congrArg x hki)⟩, by simp⟩
   have hins : insert (x i) ((Set.range x \ {x i}) ∪ F) = Set.range x ∪ F := by
     ext z; simp only [mem_insert_iff, mem_union, Set.mem_sdiff, mem_singleton_iff, mem_range]
@@ -579,7 +585,7 @@ theorem facets_closedSimplex {n : ℕ} (hn : 1 ≤ n) (s : Affine.Simplex ℝ E 
   have hdim_sub (I : Finset (Fin (n + 1))) (hIne : I.Nonempty) :
       affineDim (convexHull ℝ (s.points '' (I : Set (Fin (n + 1))))) = I.card - 1 := by
     rw [affineDim_convexHull_eq, show s.points '' (I : Set (Fin (n + 1))) =
-      Set.range (fun i : I ↦ s.points i.1) by ext y; simp, affineDim_def]
+      Set.range (fun i : I ↦ s.points i.val) by ext y; simp, affineDim_def]
     exact (s.independent.comp_embedding (Function.Embedding.subtype _)).finrank_vectorSpan
       ((Fintype.card_coe I).trans (Nat.sub_add_cancel hIne.card_pos).symm)
   ext F; simp only [mem_facets_iff, isFacet_iff, hdimS, mem_range]; constructor

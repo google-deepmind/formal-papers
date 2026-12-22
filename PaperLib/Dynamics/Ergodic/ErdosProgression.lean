@@ -58,6 +58,12 @@ sets of positive measure:
   `MeasureTheory.three_point_abelianKroneckerHaar_pos`
 - `MeasureTheory.ae_exists_mem_support_kroneckerRelProd`,
   `MeasureTheory.exists_isErdosProgression_vadd_mem_of_finiteIndex`
+
+## References
+
+* Shisheng Li, Yong Su, *Solutions to several problems on infinite sumset configurations*,
+  arXiv:2610.39637 (2026) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2610.39637): https://github.com/daizisheng/kmrr25.
 -/
 
 public section
@@ -108,12 +114,12 @@ private noncomputable def erdosProgressionStep {Γ X : Type*} [AddCommGroup Γ]
     [TopologicalSpace X] [AddAction Γ X] [ContinuousConstVAdd Γ X] {x₀ x₁ x₂ : X}
     (h : IsErdosProgression Γ x₀ x₁ x₂) {U : Set X} (hU : IsOpen U) (hx₂ : x₂ ∈ U)
     (k : ℕ) (prev : ∀ j, j < k → {b : Γ // b +ᵥ x₁ ∈ U}) : {b : Γ // b +ᵥ x₁ ∈ U} :=
-  let V₁ : Set X := ⋂ j : Fin k, {x : X | (prev j.1 j.2).1 +ᵥ x ∈ U}
+  let V₁ : Set X := ⋂ j : Fin k, {x : X | (prev j.val j.isLt).val +ᵥ x ∈ U}
   have hV₁_open : IsOpen V₁ :=
     isOpen_iInter_of_finite fun (_ : Fin k) ↦ hU.preimage (continuous_const_vadd _)
-  have hx₁V₁ : x₁ ∈ V₁ := Set.mem_iInter.mpr fun j ↦ (prev j.1 j.2).2
+  have hx₁V₁ : x₁ ∈ V₁ := Set.mem_iInter.mpr fun j ↦ (prev j.val j.isLt).property
   have hex := h (hV₁_open.mem_nhds hx₁V₁) (hU.mem_nhds hx₂)
-    (Set.finite_range fun j : Fin k ↦ (prev j.1 j.2).1)
+    (Set.finite_range fun j : Fin k ↦ (prev j.val j.isLt).val)
   ⟨Classical.choose hex, (Classical.choose_spec hex).2.2⟩
 
 /-- **Restricted sumset extraction from an Erdős progression**: if `(x₀, x₁, x₂)` is a three-term
@@ -129,28 +135,28 @@ theorem IsErdosProgression.exists_infinite_restrictedAdd_subset {Γ X : Type*} [
   have hseq_eq : ∀ k : ℕ, seq k = erdosProgressionStep h hU hx₂ k (fun j _ ↦ seq j) :=
     fun k ↦ Nat.lt_wfRel.wf.fix_eq (erdosProgressionStep h hU hx₂) k
   have hstep : ∀ {i k : ℕ}, i < k →
-      (seq k).1 ≠ (seq i).1 ∧ ((seq i).1 + (seq k).1) +ᵥ x₀ ∈ U := fun {i k} hik ↦ by
+      (seq k).val ≠ (seq i).val ∧ ((seq i).val + (seq k).val) +ᵥ x₀ ∈ U := fun {i k} hik ↦ by
     have heq := congrArg Subtype.val (hseq_eq k)
     dsimp only [erdosProgressionStep] at heq
-    let V₁ : Set X := ⋂ j : Fin k, {x : X | (seq j.1).1 +ᵥ x ∈ U}
+    let V₁ : Set X := ⋂ j : Fin k, {x : X | (seq j.val).val +ᵥ x ∈ U}
     have hV₁_open : IsOpen V₁ :=
       isOpen_iInter_of_finite fun (_ : Fin k) ↦ hU.preimage (continuous_const_vadd _)
-    have hx₁V₁ : x₁ ∈ V₁ := Set.mem_iInter.mpr fun j ↦ (seq j.1).2
+    have hx₁V₁ : x₁ ∈ V₁ := Set.mem_iInter.mpr fun j ↦ (seq j.val).property
     have hspec := Classical.choose_spec
       (h (hV₁_open.mem_nhds hx₁V₁) (hU.mem_nhds hx₂)
-        (Set.finite_range (fun j : Fin k ↦ (seq j.1).1)))
+        (Set.finite_range (fun j : Fin k ↦ (seq j.val).val)))
     rw [heq]
     refine ⟨fun h_eq ↦ hspec.1 ⟨⟨i, hik⟩, h_eq.symm⟩, ?_⟩
     have hmem := Set.mem_iInter.mp hspec.2.1 ⟨i, hik⟩
     simpa only [Set.mem_ofPred_eq, add_vadd] using hmem
-  have hinj : Function.Injective (fun k : ℕ ↦ (seq k).1) := fun i j hij ↦ by
+  have hinj : Function.Injective (fun k : ℕ ↦ (seq k).val) := fun i j hij ↦ by
     rcases lt_trichotomy i j with hlt | rfl | hgt
     · exact absurd hij.symm (hstep hlt).1
     · rfl
     · exact absurd hij (hstep hgt).1
-  refine ⟨Set.range (fun k : ℕ ↦ (seq k).1), Set.infinite_range_of_injective hinj, ?_⟩
+  refine ⟨Set.range (fun k : ℕ ↦ (seq k).val), Set.infinite_range_of_injective hinj, ?_⟩
   rintro _ ⟨_, ⟨i, rfl⟩, _, ⟨j, rfl⟩, hne, rfl⟩
-  have hij : i ≠ j := fun h0 ↦ hne (congrArg (fun k ↦ (seq k).1) h0)
+  have hij : i ≠ j := fun h0 ↦ hne (congrArg (fun k ↦ (seq k).val) h0)
   rcases lt_or_gt_of_ne hij with hlt | hgt
   · exact (hstep hlt).2
   · rw [Set.mem_ofPred_eq, add_comm]
@@ -418,7 +424,7 @@ theorem abelianKroneckerHaar_preimage_two_add
   have hmH_pos : 0 < m (H_sub : Set (AbelianKroneckerGroup α)) :=
     abelianKroneckerHaar_kroneckerTwoSubgroup_pos α
   have hemb : MeasurableEmbedding (Subtype.val : H → AbelianKroneckerGroup α) :=
-    MeasurableEmbedding.subtype_coe (measurableSet_kroneckerTwoSubgroup α)
+    MeasurableEmbedding.subtypeVal (measurableSet_kroneckerTwoSubgroup α)
   let ν₂ : Measure H := (m (H_sub : Set (AbelianKroneckerGroup α)))⁻¹ • m.comap Subtype.val
   have _ : IsProbabilityMeasure ν₂ := ⟨by
     rw [smul_apply, hemb.comap_apply, Subtype.coe_image_univ, smul_eq_mul]
@@ -428,7 +434,7 @@ theorem abelianKroneckerHaar_preimage_two_add
     rw [Measure.map_apply (measurable_const_add h) hE, smul_apply, smul_apply,
       hemb.comap_apply, hemb.comap_apply, smul_eq_mul, smul_eq_mul]
     congr 1
-    have himg : Subtype.val '' ((h + ·) ⁻¹' E) = (h.1 + ·) ⁻¹' (Subtype.val '' E) := by
+    have himg : Subtype.val '' ((h + ·) ⁻¹' E) = (h.val + ·) ⁻¹' (Subtype.val '' E) := by
       ext x
       simp only [Set.mem_image, Set.mem_preimage]
       constructor
@@ -436,13 +442,13 @@ theorem abelianKroneckerHaar_preimage_two_add
         exact ⟨h + y, hy, rfl⟩
       · rintro ⟨e, he, hex⟩
         have hxH : x ∈ H_sub := by
-          have heq : x = e.1 - h.1 := by rw [hex]; abel
+          have heq : x = e.val - h.val := by rw [hex]; abel
           rw [heq]
-          exact H_sub.sub_mem e.2 h.2
+          exact H_sub.sub_mem e.property h.property
         refine ⟨⟨x, hxH⟩, ?_, rfl⟩
         have hsum : h + ⟨x, hxH⟩ = e := Subtype.ext hex.symm
         rwa [hsum]
-    rw [himg, ← Measure.map_apply (measurable_const_add h.1) (hemb.measurableSet_image.mpr hE),
+    rw [himg, ← Measure.map_apply (measurable_const_add h.val) (hemb.measurableSet_image.mpr hE),
       map_add_left_abelianKroneckerHaar]⟩
   have hν₂_eq : ν₂ = mH := by
     have hsmul := Measure.isAddLeftInvariant_eq_smul ν₂ mH
@@ -457,7 +463,7 @@ theorem abelianKroneckerHaar_preimage_two_add
   have hSm : MeasurableSet S := hB.preimage (measurable_add_const c)
   have heval := congrArg (fun μ' : Measure H ↦ μ' (Subtype.val ⁻¹' S)) h12
   have hlhs : ν₁ (Subtype.val ⁻¹' S) = m {z : AbelianKroneckerGroup α | (z + z) + c ∈ B} :=
-    Measure.map_apply hσ'_cont.measurable (hSm.preimage measurable_subtype_coe)
+    Measure.map_apply hσ'_cont.measurable (hSm.preimage measurable_subtypeVal)
   have hrhs : ν₂ (Subtype.val ⁻¹' S) =
       (m (H_sub : Set (AbelianKroneckerGroup α)))⁻¹ *
         m (B ∩ ((c + ·) '' (H_sub : Set (AbelianKroneckerGroup α)))) := by
@@ -466,7 +472,7 @@ theorem abelianKroneckerHaar_preimage_two_add
     have himg : (Subtype.val : H → _) '' ((Subtype.val : H → _) ⁻¹' S) = S ∩ (H_sub : Set _) := by
       ext x
       simp only [Set.mem_image, Set.mem_preimage, Set.mem_inter_iff, SetLike.mem_coe]
-      exact ⟨by rintro ⟨y, hy, rfl⟩; exact ⟨hy, y.2⟩, fun ⟨hxS, hxH⟩ ↦ ⟨⟨x, hxH⟩, hxS, rfl⟩⟩
+      exact ⟨by rintro ⟨y, hy, rfl⟩; exact ⟨hy, y.property⟩, fun ⟨hxS, hxH⟩ ↦ ⟨⟨x, hxH⟩, hxS, rfl⟩⟩
     have hshift : S ∩ (H_sub : Set _) =
         (· + c) ⁻¹' (B ∩ ((c + ·) '' (H_sub : Set _))) := by
       ext x
@@ -733,34 +739,34 @@ theorem ae_exists_mem_support_kroneckerRelProd {Γ Y : Type*} [AddCommGroup Γ]
   have hSm : MeasurableSet S :=
     hW₀m.preimage ((measurable_id.add measurable_id).sub_const z₀)
   let cell : B → Set Y := fun o ↦
-    (o.1 : Set Y) ∩ π ⁻¹'
-      (S ∩ {z₁ | (kroneckerRelProd μ π (z₁ - z₀)).real ((o.1 : Set Y) ×ˢ E') = 0})
+    (o.val : Set Y) ∩ π ⁻¹'
+      (S ∩ {z₁ | (kroneckerRelProd μ π (z₁ - z₀)).real ((o.val : Set Y) ×ˢ E') = 0})
   have hcell_null : ∀ o : B, μ (cell o) = 0 := fun o ↦ by
-    have hO₁o : IsOpen (o.1 : Set Y) := hB.isOpen o.2
-    have hO₁m : MeasurableSet (o.1 : Set Y) := hO₁o.measurableSet
+    have hO₁o : IsOpen (o.val : Set Y) := hB.isOpen o.property
+    have hO₁m : MeasurableSet (o.val : Set Y) := hO₁o.measurableSet
     let C : Set (AbelianKroneckerGroup α) :=
-      S ∩ {z₁ | (kroneckerRelProd μ π (z₁ - z₀)).real ((o.1 : Set Y) ×ˢ E') = 0}
+      S ∩ {z₁ | (kroneckerRelProd μ π (z₁ - z₀)).real ((o.val : Set Y) ×ˢ E') = 0}
     have hCm : MeasurableSet C :=
       hSm.inter ((isClosed_eq ((continuous_kroneckerRelProd_real_prod hO₁m hE'm).comp
         (continuous_id.sub continuous_const)) continuous_const).measurableSet)
-    change μ ((o.1 : Set Y) ∩ π ⁻¹' C) = 0
-    have hdis_eq : μ ((o.1 : Set Y) ∩ π ⁻¹' C) =
-        ∫⁻ z₁ in C, kroneckerDisintegration μ π z₁ (o.1 : Set Y) ∂m := by
-      have hpre : (o.1 : Set Y) ∩ π ⁻¹' C = (fun y ↦ (π y, y)) ⁻¹' (C ×ˢ (o.1 : Set Y)) := by
+    change μ ((o.val : Set Y) ∩ π ⁻¹' C) = 0
+    have hdis_eq : μ ((o.val : Set Y) ∩ π ⁻¹' C) =
+        ∫⁻ z₁ in C, kroneckerDisintegration μ π z₁ (o.val : Set Y) ∂m := by
+      have hpre : (o.val : Set Y) ∩ π ⁻¹' C = (fun y ↦ (π y, y)) ⁻¹' (C ×ˢ (o.val : Set Y)) := by
         ext y; simp [and_comm]
       rw [hpre, ← Measure.map_apply (hπ.measurable.prodMk measurable_id') (hCm.prod hO₁m),
         hπ.map_prodMk_eq_compProd, Measure.compProd_apply_prod hCm hO₁m]
     by_contra hne0
     rw [hdis_eq] at hne0
     let D : Set (AbelianKroneckerGroup α) :=
-      C ∩ {z₁ | 0 < (kroneckerDisintegration μ π z₁).real (o.1 : Set Y)}
+      C ∩ {z₁ | 0 < (kroneckerDisintegration μ π z₁).real (o.val : Set Y)}
     have hDm : MeasurableSet D :=
       hCm.inter (measurableSet_lt measurable_const
         (((kroneckerDisintegration μ π).measurable_coe hO₁m).ennreal_toReal))
     have hmD_pos : 0 < m D := by
       by_contra! hmD0
       have hmD_eq0 : m D = 0 := nonpos_iff_eq_zero.mp hmD0
-      have hlint0 : ∫⁻ z₁ in C, kroneckerDisintegration μ π z₁ (o.1 : Set Y) ∂m = 0 := by
+      have hlint0 : ∫⁻ z₁ in C, kroneckerDisintegration μ π z₁ (o.val : Set Y) ∂m = 0 := by
         rw [← lintegral_indicator hCm]
         refine (lintegral_eq_zero_iff
           (((kroneckerDisintegration μ π).measurable_coe hO₁m).indicator hCm)).mpr ?_
@@ -791,10 +797,10 @@ theorem ae_exists_mem_support_kroneckerRelProd {Γ Y : Type*} [AddCommGroup Γ]
     have hz₁D : z₁ ∈ D := by
       obtain ⟨z, hz⟩ := nonempty_of_measure_ne_zero hz₁_pos.ne'
       exact hz.1
-    have hz₁C0 : (kroneckerRelProd μ π (z₁ - z₀)).real ((o.1 : Set Y) ×ˢ E') = 0 := hz₁D.1.2
+    have hz₁C0 : (kroneckerRelProd μ π (z₁ - z₀)).real ((o.val : Set Y) ×ˢ E') = 0 := hz₁D.1.2
     rw [kroneckerRelProd_real_prod hO₁m hE'm] at hz₁C0
     let g_prod : AbelianKroneckerGroup α → ℝ := fun z ↦
-      (kroneckerDisintegration μ π z).real (o.1 : Set Y) *
+      (kroneckerDisintegration μ π z).real (o.val : Set Y) *
         (kroneckerDisintegration μ π (z + (z₁ - z₀))).real E'
     have hg_m : Measurable g_prod :=
       (((kroneckerDisintegration μ π).measurable_coe hO₁m).ennreal_toReal).mul
@@ -812,7 +818,7 @@ theorem ae_exists_mem_support_kroneckerRelProd {Γ Y : Type*} [AddCommGroup Γ]
     have hsub_supp : Prod.mk z₁ ⁻¹' P_set ⊆ {z | g_prod z ≠ 0} := by
       intro z ⟨_, hzD, hzW'⟩
       dsimp only [Set.mem_ofPred_eq, g_prod]
-      have h1 : 0 < (kroneckerDisintegration μ π z).real (o.1 : Set Y) := hzD.2
+      have h1 : 0 < (kroneckerDisintegration μ π z).real (o.val : Set Y) := hzD.2
       have h2 : 0 < (kroneckerDisintegration μ π (z + (z₁ - z₀))).real E' := by
         have hzw : (z₁ + z) - z₀ ∈ W₀ := hzW'
         rwa [show z + (z₁ - z₀) = (z₁ + z) - z₀ by abel]
@@ -822,9 +828,9 @@ theorem ae_exists_mem_support_kroneckerRelProd {Γ Y : Type*} [AddCommGroup Γ]
   filter_upwards [measure_eq_zero_iff_ae_notMem.mp hunion_null] with y₁ hy₁ hpos_E'
   by_contra! hno
   have hcover : ∀ y₂ : E', ∃ UV : Set Y × Set Y,
-      IsOpen UV.1 ∧ y₁ ∈ UV.1 ∧ IsOpen UV.2 ∧ y₂.1 ∈ UV.2 ∧
+      IsOpen UV.1 ∧ y₁ ∈ UV.1 ∧ IsOpen UV.2 ∧ y₂.val ∈ UV.2 ∧
         kroneckerRelProd μ π (π y₁ - z₀) (UV.1 ×ˢ UV.2) = 0 := fun y₂ ↦ by
-    obtain ⟨W, hW_nhds, hW0⟩ := Measure.notMem_support_iff_exists.mp (hno y₂.1 y₂.2)
+    obtain ⟨W, hW_nhds, hW0⟩ := Measure.notMem_support_iff_exists.mp (hno y₂.val y₂.property)
     obtain ⟨u, hu, v, hv, huv⟩ := mem_nhds_prod_iff.mp hW_nhds
     obtain ⟨U₁, hU₁u, hU₁o, hy₁U₁⟩ := mem_nhds_iff.mp hu
     obtain ⟨V₂, hV₂v, hV₂o, hy₂V₂⟩ := mem_nhds_iff.mp hv

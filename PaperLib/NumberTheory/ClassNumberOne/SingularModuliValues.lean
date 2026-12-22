@@ -14,13 +14,13 @@ attached to the imaginary quadratic orders of Picard number one
 ($\Delta \in \mathrm{heegnerOrderDiscriminants}$), together with their linear Hilbert class
 polynomials:
 
-1. **Exact singular-modulus table and finite set (`\label{def:smv-rational-cm-j-invariants}`)**:
-   defines `WeierstrassCurve.heegnerOrderJValue : ℕ → ℤ` mapping
+1. **Exact singular-modulus table and finite set**:
+   defines `WeierstrassCurve.heegnerOrderJValue: ℕ → ℤ` mapping
    `{3, 4, 7, 8, 11, 12, 16, 19, 27, 28, 43, 67, 163}` to their classical singular moduli and
-   `WeierstrassCurve.rationalCMJInvariants : Finset ℚ` of cardinality $13$, proving injectivity on
+   `WeierstrassCurve.rationalCMJInvariants: Finset ℚ` of cardinality $13$, proving injectivity on
    `heegnerOrderDiscriminants` and exact image equality.
 2. **Exact evaluation of the 13 class-number-one singular moduli
-   (`\label{thm:smv-exact-class-number-one-singular-moduli}`)**: combines rational integrality of
+**: combines rational integrality of
    degree-one singular moduli (`complexMultiplication_ringClassField_corollaries`) with Weber's
    level-two Siegel cubic `(g_{(0, 1/2)}(\tau)^{12} + 16)^3 = j(\tau)\,g_{(0, 1/2)}(\tau)^{12}` and
    certified enclosures of $e^{\pi\sqrt{\Delta}}$ to prove unconditionally
@@ -38,6 +38,11 @@ polynomials:
 - `WeierstrassCurve.j_principalRoot_of_mem_heegnerOrderDiscriminants`,
   `WeierstrassCurve.hilbertClassPolynomial_of_mem_heegnerOrderDiscriminants`,
   `WeierstrassCurve.singularModulus_of_mem_heegnerOrderDiscriminants`.
+
+## References
+
+* Adrian Barquero-Sanchez, Jimmy Calvo-Monge, *The density and distribution of CM elliptic
+  curves over $\mathbb{Q}$*, arXiv:2411.13526 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -163,7 +168,7 @@ private lemma pow_twenty_four_bounds {u : ℝ} (hu : |u| ≤ 1 / 100) :
   have h1 : (1 + u) ^ 24 ≤ Real.exp (24 * u) := by
     calc (1 + u) ^ 24 ≤ (Real.exp u) ^ 24 :=
           pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp u]) 24
-      _ = Real.exp (24 * u) := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp (24 * u) := by rw [← Real.exp_natCast_mul]; norm_num
   have hz : |24 * u| ≤ 1 := by
     rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 24)]
     linarith
@@ -311,9 +316,9 @@ private lemma exp_pi_mul_sqrt_bounds {Δ k M : ℕ}
   have hEk_lo : E_lo ≤ Real.exp k := by
     calc E_lo ≤ (27182818284590452353 / 10 ^ 19 : ℝ) ^ k := hE_lo
       _ ≤ (Real.exp 1) ^ k := pow_le_pow_left₀ (by norm_num) he_lo k
-      _ = Real.exp k := by rw [← Real.exp_nat_mul, mul_one]
+      _ = Real.exp k := by rw [← Real.exp_natCast_mul, mul_one]
   have hEk_hi : Real.exp k ≤ E_hi := by
-    calc Real.exp k = (Real.exp 1) ^ k := by rw [← Real.exp_nat_mul, mul_one]
+    calc Real.exp k = (Real.exp 1) ^ k := by rw [← Real.exp_natCast_mul, mul_one]
       _ ≤ (27182818284590452354 / 10 ^ 19 : ℝ) ^ k :=
           pow_le_pow_left₀ (Real.exp_pos 1).le he_hi k
       _ ≤ E_hi := hE_hi

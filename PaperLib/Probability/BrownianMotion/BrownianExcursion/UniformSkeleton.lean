@@ -2,9 +2,9 @@ module
 
 public import PaperLib.Probability.BrownianMotion.BrownianExcursion.BesselKernel
 public import PaperLib.Probability.Combinatorics.Permuton.LawDeterminacy
+public import Mathlib.Data.Fin.Tuple.Sort
 
 import PaperLib.Probability.BrownianMotion.ExcursionPath
-import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Integral.Prod
@@ -937,7 +937,7 @@ private lemma measurable_intervalInf :
           apply_intervalArgmin_le e min_le_max ⟨min_le_max, le_rfl⟩)⟩, fun q ⟨h1, h2⟩ ↦ ?_⟩,
         fun ⟨⟨hmn_c, hmx_c⟩, hq_c⟩ ↦ ?_⟩
       · have hqI : (q : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
-        ⟨(min a b).2.1.trans h1.le, h2.le.trans (max a b).2.2⟩
+        ⟨(min a b).property.1.trans h1.le, h2.le.trans (max a b).property.2⟩
         have hmem : Set.projIcc 0 1 zero_le_one (q : ℝ) ∈ Set.Icc (min a b) (max a b) := by
           constructor <;> change (_ : ℝ) ≤ (_ : ℝ) <;>
             rw [congrArg Subtype.val (Set.projIcc_of_mem zero_le_one hqI)] <;> linarith
@@ -958,8 +958,8 @@ private lemma measurable_intervalInf :
           min (max a b : ℝ) ((x : ℝ) + δ) from lt_min
             (max_lt (h1'.trans h2') (by linarith)) (max_lt (by linarith) (by linarith)))
         have hqI : (q : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
-          ⟨(min a b).2.1.trans ((le_max_left _ _).trans hq1.le),
-            (hq2.le.trans (min_le_left _ _)).trans (max a b).2.2⟩
+          ⟨(min a b).property.1.trans ((le_max_left _ _).trans hq1.le),
+            (hq2.le.trans (min_le_left _ _)).trans (max a b).property.2⟩
         have heq := hball (by
           rw [Subtype.dist_eq, Real.dist_eq,
             congrArg Subtype.val (Set.projIcc_of_mem zero_le_one hqI),
@@ -972,8 +972,8 @@ private lemma measurable_intervalInf :
       (measurableSet_le measurable_const (continuous_eval.measurable.comp
         (measurable_fst.prodMk hmx)))).inter
       (MeasurableSet.iInter fun q ↦
-        ((measurableSet_lt (measurable_subtype_coe.comp hmn) measurable_const).inter
-          (measurableSet_lt measurable_const (measurable_subtype_coe.comp hmx))).compl.union
+        ((measurableSet_lt (measurable_subtypeVal.comp hmn) measurable_const).inter
+          (measurableSet_lt measurable_const (measurable_subtypeVal.comp hmx))).compl.union
         (measurableSet_le measurable_const
           ((continuous_eval_const _).measurable.comp measurable_fst)))
 

@@ -18,11 +18,11 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Gamma
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.StretchedDecay
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Saddle-Point Asymptotics for $t$-Colored Partitions and the Hardy–Ramanujan Formula
@@ -42,6 +42,11 @@ Following Hardy–Ramanujan,
 Meinardus, *Asymptotische Aussagen über Partitionen*, Math. Z. 59 (1954), 388–398, and
 Andrews, *The Theory of Partitions* (1976), Theorem 6.2 (`def:part-ca-main-term`,
 `prop:part-ca-main-term-props`, `thm:part-ca-colored-asymptotic`, `cor:part-ca-hardy-ramanujan`).
+
+## References
+
+* Hannah Lang, Hamilton Wan, Nancy Xu, *Distributions of hook lengths divisible by two or
+  three*, arXiv:2207.06486 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -234,7 +239,7 @@ private lemma weightedPartitionCount_const_eq_fourier_integral (t m : ℕ) {ρ :
     have hFn : F n = fun θ : ℝ ↦
         ((weightedPartitionCount (fun _ ↦ t) n : ℂ) * cexp ((((m : ℝ) - (n : ℝ)) * ρ : ℝ))) *
           cexp (I * (((m : ℤ) - (n : ℤ) : ℤ) : ℂ) * (θ : ℂ)) := by
-      ext θ; dsimp only [F]; rw [← Complex.exp_nat_mul, mul_left_comm, ← Complex.exp_add,
+      ext θ; dsimp only [F]; rw [← exp_natCast_mul, mul_left_comm, ← Complex.exp_add,
         show (m : ℂ) * ((ρ : ℂ) + I * (θ : ℂ)) + (n : ℂ) * -((ρ : ℂ) + I * (θ : ℂ)) =
           ((((m : ℝ) - (n : ℝ)) * ρ : ℝ) : ℂ) + I * (((m : ℤ) - (n : ℤ) : ℤ) : ℂ) * (θ : ℂ) by
           push_cast; ring, Complex.exp_add]; ring
@@ -334,7 +339,7 @@ private lemma norm_inv_qPochhammerInf_cexp_le {ρ : ℝ} (hρ : 0 < ρ) (θ : �
     have hqk : q ^ (k + 1) =
         ((qR ^ (k + 1) : ℝ) : ℂ) * cexp (-I * ((((k + 1 : ℕ) : ℝ) * θ : ℝ) : ℂ)) := by
       dsimp [q, qR]
-      rw [← Complex.exp_nat_mul, ← Real.exp_nat_mul, Complex.ofReal_exp, ← Complex.exp_add]
+      rw [← exp_natCast_mul, ← Real.exp_natCast_mul, Complex.ofReal_exp, ← Complex.exp_add]
       congr 1; push_cast; ring
     dsimp [fC, fR]; rw [hqk]
     exact norm_inv_one_sub_mul_cexp_le (pow_pos hqR0 _)
@@ -355,7 +360,7 @@ private lemma norm_inv_qPochhammerInf_cexp_le {ρ : ℝ} (hρ : 0 < ρ) (θ : �
             exact_mod_cast Nat.succ_le_of_lt (Finset.mem_range.mp hk)
           have hkrho := (mul_le_mul_of_nonneg_right hk_le hρ.le).trans hKρ
           have hqR_ge : Real.exp (-1) ≤ qR ^ (k + 1) := by
-            dsimp [qR]; rw [← Real.exp_nat_mul, Real.exp_le_exp]; linarith
+            dsimp [qR]; rw [← Real.exp_natCast_mul, Real.exp_le_exp]; linarith
           have hc : 0 ≤ 1 - Real.cos (((k + 1 : ℕ) : ℝ) * θ) := sub_nonneg.mpr (Real.cos_le_one _)
           exact (hfac k).trans
             (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by nlinarith)) (hfR0 k))
@@ -485,7 +490,7 @@ private lemma isBigO_minorArc_bound {t : ℕ} (ht : 1 ≤ t) :
     have h1 := (norm_inv_qPochhammerInf_cexp_le hρ_pos θ K hKρ_le).trans
       (mul_le_mul hqR_le (Real.exp_le_exp.mpr hexp_cos) (Real.exp_nonneg _) (by positivity))
     refine (pow_le_pow_left₀ (norm_nonneg _) h1 t).trans_eq ?_
-    rw [mul_pow, mul_pow, ← Real.exp_nat_mul, ← Real.exp_nat_mul]; congr 2; dsimp [δ]; ring
+    rw [mul_pow, mul_pow, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul]; congr 2; dsimp [δ]; ring
   have hmain_eq : P_t * (m : ℝ) ^ (-(((t : ℝ) + 5) / 4)) *
       Real.exp (Real.pi * Real.sqrt (2 * (t : ℝ) * (m : ℝ) / 3)) =
       coloredPartitionMainTerm t m * (m : ℝ) ^ (-(1 / 2 : ℝ)) := by
@@ -834,7 +839,7 @@ private lemma coloredIntegrand_majorArc_eq {t m : ℕ} (ht : 1 ≤ t) (hm : 1 �
       rw [show ((1 : ℂ) / 2) = ((1 / 2 : ℝ) : ℂ) by norm_num,
         ← Complex.ofReal_cpow (by positivity), ← Complex.ofReal_pow,
         ← Real.rpow_mul_natCast (by positivity), show (1 / 2 : ℝ) * (t : ℕ) = (t : ℝ) / 2 by ring]
-    rw [hsplit, TauCeti.ofReal_mul_cpow (by positivity), mul_pow, hreal_pow]
+    rw [hsplit, Complex.ofReal_mul_cpow (by positivity), mul_pow, hreal_pow]
   have hexp_arg : (m : ℂ) * z + (t : ℂ) * ((Real.pi : ℂ) ^ 2 / (6 * z) - z / 24) =
       ((2 * ((m : ℝ) * ρ) : ℝ) : ℂ) + ((-((m : ℝ) / ρ) * θ ^ 2 : ℝ) : ℂ) +
         (-(t : ℂ) * z / 24) + I * (m : ℂ) * (θ : ℂ) ^ 3 / ((ρ : ℂ) * z) := by
@@ -855,7 +860,7 @@ private lemma coloredIntegrand_majorArc_eq {t m : ℕ} (ht : 1 ≤ t) (hm : 1 �
           have hz_def : (ρ : ℂ) + I * (θ : ℂ) = z := rfl
           rw [hz_def]; field_simp [hρC, hz0]; ring
   rw [coloredIntegrand, show saddleRho t m = ρ from rfl,
-    QSeries.inv_qPochhammerInf_cexp_neg_eq hz_re, mul_pow, mul_pow, ← Complex.exp_nat_mul, hcpow]
+    QSeries.inv_qPochhammerInf_cexp_neg_eq hz_re, mul_pow, mul_pow, ← exp_natCast_mul, hcpow]
   calc _ = (((ρ / (2 * Real.pi)) ^ ((t : ℝ) / 2) : ℝ) : ℂ) *
             cexp ((m : ℂ) * z + (t : ℂ) * ((Real.pi : ℂ) ^ 2 / (6 * z) - z / 24)) *
             ((((1 + I * ((θ / ρ : ℝ) : ℂ)) ^ ((1 : ℂ) / 2)) ^ t) *

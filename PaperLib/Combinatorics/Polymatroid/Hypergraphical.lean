@@ -38,6 +38,11 @@ polymatroid minors, and a three-line rank-four obstruction showing that the unif
   `Polymatroid.exists_not_isHypergraphical_of_three_ne`,
   `Polymatroid.exists_three_elem_not_isHypergraphical`: three-line obstruction and non-vacuity /
   non-tautology witnesses.
+
+## References
+
+* Xiaxia Guan, Xian'an Jin, *Connectivity for slice-projections of connected polymatroids*,
+  arXiv:2606.22819 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -190,7 +195,7 @@ private lemma edgeCompCount_insert_eq_self_of_inc_empty {H : MultiHypergraph V E
     ext x y
     simp only [Hypergraph.Adj, edgeSub_edgeSet, Set.mem_image, Set.mem_inter_iff,
       Set.mem_insert_iff, Finset.mem_coe]
-    refine ⟨?_, fun ⟨_, ⟨a, ⟨haS, haE⟩, rfl⟩, hx, hy⟩ ↦
+    refine and_congr_right fun _ ↦ ⟨?_, fun ⟨_, ⟨a, ⟨haS, haE⟩, rfl⟩, hx, hy⟩ ↦
         ⟨(H.inc a : Set V), ⟨a, ⟨Or.inr haS, haE⟩, rfl⟩, hx, hy⟩⟩
     rintro ⟨_, ⟨a, ⟨rfl | haS, haE⟩, rfl⟩, hx, hy⟩
     · simp [h0] at hx
@@ -407,7 +412,7 @@ private lemma image_vertReachable_iff {G : Hypergraph V} {φ : V → W}
         exact Hypergraph.VertReachable.refl hx
       | @tail z w _ hadj ih =>
         intro x hx hxa y hy hyb
-        obtain ⟨_, ⟨e, he, rfl⟩, ⟨z₀, hz₀e, rfl⟩, ⟨w₀, hw₀e, hwy⟩⟩ := hadj
+        obtain ⟨_, _, ⟨e, he, rfl⟩, ⟨z₀, hz₀e, rfl⟩, ⟨w₀, hw₀e, hwy⟩⟩ := hadj
         have hz₀V : z₀ ∈ G.vertexSet := G.mem_vertexSet_of_mem_edgeSet he hz₀e
         have hw₀V : w₀ ∈ G.vertexSet := G.mem_vertexSet_of_mem_edgeSet he hw₀e
         obtain rfl : y = w₀ := hinj hy hw₀V (hyb.trans hwy.symm)
@@ -419,8 +424,10 @@ private lemma image_vertReachable_iff {G : Hypergraph V} {φ : V → W}
     induction hrel with
     | refl => exact .refl
     | @tail x y _ hadj ih =>
-      obtain ⟨e, he, hx, hy⟩ := hadj
-      exact ih.tail ⟨φ '' e, G.image_mem_edgeSet_image he, Set.mem_image_of_mem φ hx,
+      obtain ⟨hxy, e, he, hx, hy⟩ := hadj
+      have hφxy : φ x ≠ φ y := fun h ↦
+        hxy (hinj (G.mem_vertexSet_of_mem_edgeSet he hx) (G.mem_vertexSet_of_mem_edgeSet he hy) h)
+      exact ih.tail ⟨hφxy, φ '' e, G.image_mem_edgeSet_image he, Set.mem_image_of_mem φ hx,
         Set.mem_image_of_mem φ hy⟩
 
 private lemma image_componentCount_eq {G : Hypergraph V} {φ : V → W}
@@ -738,7 +745,7 @@ private lemma contractEdge_vertReachable_iff (H : MultiHypergraph V E) (t : E)
       | @tail z w _ hadj ih =>
         intro x hx hxa y hy hyb
         rw [Hypergraph.Adj, edgeSub_edgeSet] at hadj
-        obtain ⟨_, ⟨e, ⟨heS, heE'⟩, rfl⟩, hzw, hww⟩ := hadj
+        obtain ⟨_, _, ⟨e, ⟨heS, heE'⟩, rfl⟩, hzw, hww⟩ := hadj
         rw [coe_contractEdge_edges] at heE'
         have hene : e ∉ ({t} : Set E) := heE'.2
         have hinc : ((H.contractEdge t).inc e : Set (Quot (contractRel H t))) =
@@ -771,7 +778,7 @@ private lemma contractEdge_vertReachable_iff (H : MultiHypergraph V E) (t : E)
     | refl => exact .refl
     | @tail x y _ hadj ih =>
       rw [Hypergraph.Adj, edgeSub_edgeSet] at hadj
-      obtain ⟨_, ⟨e, ⟨heSt, heE⟩, rfl⟩, hx, hy⟩ := hadj
+      obtain ⟨_, _, ⟨e, ⟨heSt, heE⟩, rfl⟩, hx, hy⟩ := hadj
       rcases heSt with heS | het
       · have hene : e ∉ ({t} : Set E) := (hS heS).2
         have heG' : (π '' (H.inc e : Set V)) ∈ G'.edgeSet := by
@@ -782,8 +789,10 @@ private lemma contractEdge_vertReachable_iff (H : MultiHypergraph V E) (t : E)
           · dsimp only
             rw [contractEdge_def, deleteEdge_def, deleteEdgeSet_inc_of_notMem hene,
               coe_contract_inc]
-        exact ih.tail ⟨π '' (H.inc e : Set V), heG', Set.mem_image_of_mem π hx,
-          Set.mem_image_of_mem π hy⟩
+        by_cases hpi : Quot.mk (contractRel H t) x = Quot.mk (contractRel H t) y
+        · exact hpi ▸ ih
+        · exact ih.tail ⟨hpi, π '' (H.inc e : Set V), heG', Set.mem_image_of_mem π hx,
+            Set.mem_image_of_mem π hy⟩
       · have hpi : Quot.mk (contractRel H t) x = Quot.mk (contractRel H t) y :=
           Quot.sound (Or.inr ⟨het ▸ hx, het ▸ hy⟩)
         exact hpi ▸ ih
@@ -876,7 +885,7 @@ theorem isHypergraphical_toPolymatroid {V : Type*} (H : MultiHypergraph V α) :
     H.toPolymatroid.IsHypergraphical := by
   classical
   let e : H.verts ≃ Fin #H.verts := H.verts.equivFin
-  let φ : V → ℕ := fun v ↦ if hv : v ∈ H.verts then (e ⟨v, hv⟩).1 else 0
+  let φ : V → ℕ := fun v ↦ if hv : v ∈ H.verts then (e ⟨v, hv⟩).val else 0
   have hinj : Set.InjOn φ (H.verts : Set V) := by
     intro u hu v hv huv
     have hu' : u ∈ H.verts := Finset.mem_coe.mp hu
@@ -896,7 +905,7 @@ private lemma Iso.isHypergraphical_mp {P : Polymatroid α} {Q : Polymatroid β} 
       inc_subset_verts := fun b hb ↦ by
         have hbQ : b ∈ Q.E := Q.finite_ground.mem_toFinset.mp hb
         simp only [hbQ, ↓reduceDIte]
-        exact H.inc_subset_verts (iso.symm.toEquiv ⟨b, hbQ⟩).2
+        exact H.inc_subset_verts (iso.symm.toEquiv ⟨b, hbQ⟩).property
       inc_eq_empty_of_notMem := fun b hb ↦ by
         have hbQ : b ∉ Q.E := fun h ↦ hb (Q.finite_ground.mem_toFinset.mpr h)
         simp only [hbQ, ↓reduceDIte] }
@@ -915,7 +924,7 @@ private lemma Iso.isHypergraphical_mp {P : Polymatroid α} {Q : Polymatroid β} 
         have hbQ : b ∈ Q.E := hYQ hbY
         let a : α := (iso.symm.toEquiv ⟨b, hbQ⟩ : α)
         have haX : a ∈ X := ⟨iso.symm.toEquiv ⟨b, hbQ⟩, ⟨⟨b, hbQ⟩, hbY, rfl⟩, rfl⟩
-        have haE : a ∈ H.edges := (iso.symm.toEquiv ⟨b, hbQ⟩).2
+        have haE : a ∈ H.edges := (iso.symm.toEquiv ⟨b, hbQ⟩).property
         refine ⟨a, ⟨haX, haE⟩, ?_⟩
         dsimp only [a, H']
         simp only [hbQ, ↓reduceDIte]
@@ -1093,7 +1102,7 @@ theorem not_isHypergraphical_of_three_lines {P : Polymatroid α} {a b c : α}
         | refl => rfl
         | tail _ hadj ih =>
           subst ih
-          obtain ⟨e, he, hvx, _⟩ := hadj
+          obtain ⟨_, e, he, hvx, _⟩ := hadj
           exact (hiso e he hvx).elim
       · rintro rfl
         have hvV := (H.edgeSub {a, b}).subset_vertexSet_of_mem_components hK hvK

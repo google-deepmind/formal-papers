@@ -42,6 +42,11 @@ dimensions for bounded self-covering sets $K \subseteq \bigcup_{i \in \iota} w_i
   `Dynamics.upperBoxDim_attractor_le_similarityDim`,
   `Dynamics.packingDim_attractor_le_similarityDim`, `Dynamics.dimH_attractor_le_similarityDim`,
   `Dynamics.upperBoxDim_attractor_le_log_div_neg_log`.
+
+## References
+
+* Manuj Verma, Amit Priyadarshi, Saurabh Verma, *Vector-valued fractal functions: Fractal
+  dimension and Fractional calculus*, arXiv:2205.00892 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -150,7 +155,7 @@ theorem SatisfiesSSC.satisfiesMetricSOSC [MetricSpace X] [Finite ι] {r : ι →
           Set.disjoint_left.mp (hssc.pairwise_disjoint hp) ha₀ (h ▸ hb₀),
           fun a ha b hb ↦ hmin (show (a, b) ∈ _ from ⟨ha, hb⟩)⟩
       choose d hd_pos hd_le using fun p : {p : ι × ι // p ∈ S} ↦
-        hpair p.1 (Finset.mem_filter.mp p.2).2
+        hpair p.val (Finset.mem_filter.mp p.property).2
       let d₀ : ℝ := S.attach.inf' (Finset.attach_nonempty_iff.mpr hS) d
       have hd₀_pos : 0 < d₀ := (Finset.lt_inf'_iff _).mpr fun p _ ↦ hd_pos p
       exact ⟨d₀ / 3, by positivity, fun p hp a ha b hb ↦
@@ -226,23 +231,24 @@ theorem subset_iUnion_stoppingWords_image [Fintype ι] [Nonempty ι] {r : ι →
     (hK_sub : K ⊆ ⋃ i : ι, w i '' K) {u : ℝ} (hu : u ∈ Ioc (0 : ℝ) 1) :
     K ⊆ ⋃ v ∈ stoppingWords r u, wordMap w v '' K := by
   classical
-  have hstep : ∀ z : {z : X // z ∈ K}, ∃ p : ι × {z : X // z ∈ K}, z.1 = w p.1 p.2.1 := fun z ↦ by
-    obtain ⟨i, y, hyK, hyz⟩ := mem_iUnion.mp (hK_sub z.2)
+  have hstep : ∀ z : {z : X // z ∈ K}, ∃ p : ι × {z : X // z ∈ K}, z.val = w p.1 p.2.val :=
+      fun z ↦ by
+    obtain ⟨i, y, hyK, hyz⟩ := mem_iUnion.mp (hK_sub z.property)
     exact ⟨(i, ⟨y, hyK⟩), hyz.symm⟩
   choose nxt hnxt using hstep
   intro x hx
   let z : ℕ → {z : X // z ∈ K} := fun n ↦ (fun q ↦ (nxt q).2)^[n] ⟨x, hx⟩
   let ω : ℕ → ι := fun n ↦ (nxt (z n)).1
-  have hz_step : ∀ n : ℕ, (z n).1 = w (ω n) (z (n + 1)).1 := fun n ↦ by
+  have hz_step : ∀ n : ℕ, (z n).val = w (ω n) (z (n + 1)).val := fun n ↦ by
     simpa [z, ω, Function.iterate_succ_apply'] using hnxt (z n)
-  have hrep : ∀ n : ℕ, x = wordMap w (seqRestrict ω n) (z n).1 := fun n ↦ by
+  have hrep : ∀ n : ℕ, x = wordMap w (seqRestrict ω n) (z n).val := fun n ↦ by
     induction n with
     | zero => rfl
     | succ n ih =>
       rw [seqRestrict_succ_append, wordMap_append, Function.comp_apply, wordMap_singleton,
         ← hz_step n, ih]
   obtain ⟨v, ⟨hv_mem, hv_pre⟩, _⟩ := existsUnique_stoppingWords_prefix hr0 hr1 hu ω
-  refine mem_iUnion₂.mpr ⟨v, hv_mem, (z v.length).1, (z v.length).2, ?_⟩
+  refine mem_iUnion₂.mpr ⟨v, hv_mem, (z v.length).val, (z v.length).property, ?_⟩
   symm; rw [hrep v.length, hv_pre]
 
 /-- Sub-unit stopping-word weight bound: if $\sum_{i \in \iota} r_i^s \le 1$, then
@@ -327,7 +333,7 @@ theorem hasBoxScaling_of_subset_iUnion_image [PseudoMetricSpace X] [Fintype ι] 
     let u : ℝ := min 1 ((ε : ℝ) / D)
     have hu_ioc : u ∈ Ioc (0 : ℝ) 1 := ⟨lt_min zero_lt_one (div_pos hε_pos hD_pos), min_le_left _ _⟩
     let F : Finset (Word ι) := (stoppingWords r u).filter fun v ↦ (wordMap w v '' K ∩ K).Nonempty
-    choose z hz using fun v : F ↦ (Finset.mem_filter.mp v.2).2
+    choose z hz using fun v : F ↦ (Finset.mem_filter.mp v.property).2
     let S : Set X := Set.range z
     have hS_sub : S ⊆ K := Set.range_subset_iff.mpr fun v ↦ (hz v).2
     have hcov : Metric.IsCover ε K S := by

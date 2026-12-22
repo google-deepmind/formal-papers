@@ -75,6 +75,11 @@ ideals:
 - `Module.isReflexive_of_satisfiesAmbientSerreS_two`,
   `Ideal.isPrincipal_of_isReflexive_of_ufd`,
   `IsRegularLocalRing.isPrincipal_of_satisfiesAmbientSerreS_two`.
+
+## References
+
+* Prashanth Sridhar, *A note concerning the vanishing of local cohomology for roots in mixed
+  characteristic*, arXiv:2506.09072 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -207,7 +212,7 @@ theorem isReflexive_of_satisfiesAmbientSerreS_two {R M : Type u} [CommRing R] [I
         (Localization.AtPrime p)) :=
       IsLocalRing.two_le_depth_of_isIntegrallyClosed h2
     refine ⟨hdepthM, ?_⟩
-    apply (TauCeti.one_le_depth_localizedModule_iff (p := p)).mp
+    apply (Ideal.FG.one_le_depth_localizedModule_iff (IsNoetherian.noetherian p)).mp
     exact one_le_two.trans (Ideal.le_depth_localizedModule_dual (M := Module.Dual R M) p le_rfl
       hdepthR)
 
@@ -242,8 +247,8 @@ theorem isPrincipal_of_isReflexive_of_ufd {R : Type u} [CommRing R] [IsDomain R]
     have hdx := hg_dvd x hx
     rw [h0, zero_dvd_iff] at hdx
     exact hdx
-  have hdiv : ∀ x : I, ∃ q : R, g * q = x.1 := fun x ↦ by
-    obtain ⟨q, hq⟩ := hg_dvd x.1 x.2
+  have hdiv : ∀ x : I, ∃ q : R, g * q = x.val := fun x ↦ by
+    obtain ⟨q, hq⟩ := hg_dvd x.val x.property
     exact ⟨q, hq.symm⟩
   choose divG hdivG using hdiv
   let φ : Module.Dual R I :=
@@ -256,10 +261,10 @@ theorem isPrincipal_of_isReflexive_of_ufd {R : Type u} [CommRing R] [IsDomain R]
   have hcomm : ∀ (f : Module.Dual R I) (x y : I), divG y * f x = divG x * f y := fun f x y ↦ by
     apply mul_left_cancel₀ hg0
     calc g * (divG y * f x) = (g * divG y) * f x := (mul_assoc _ _ _).symm
-      _ = y.1 * f x := by rw [hdivG y]
-      _ = f (y.1 • x) := (f.map_smul y.1 x).symm
-      _ = f (x.1 • y) := congrArg f (Subtype.ext (by simp [mul_comm]))
-      _ = x.1 * f y := f.map_smul x.1 y
+      _ = y.val * f x := by rw [hdivG y]
+      _ = f (y.val • x) := (f.map_smul y.val x).symm
+      _ = f (x.val • y) := congrArg f (Subtype.ext (by simp [mul_comm]))
+      _ = x.val * f y := f.map_smul x.val y
       _ = (g * divG x) * f y := by rw [hdivG x]
       _ = g * (divG x * f y) := mul_assoc _ _ _
   have hdiv_dvd_f : ∀ (f : Module.Dual R I), ∃ c : R, ∀ x : I, f x = c * divG x := by
@@ -271,36 +276,40 @@ theorem isPrincipal_of_isReflexive_of_ufd {R : Type u} [CommRing R] [IsDomain R]
       rw [h0, mul_zero] at h1
       exact h1.symm)
     have hdvd : divG a₀ ∣ f a₀ := by
-      have hgcd_unit : IsUnit (s.attach.gcd fun y ↦ divG ⟨y.1, hs ▸ Ideal.subset_span y.2⟩) := by
-        have hmul_gcd : g * (s.attach.gcd fun y ↦ divG ⟨y.1, hs ▸ Ideal.subset_span y.2⟩) ∣ g := by
+      have hgcd_unit : IsUnit
+          (s.attach.gcd fun y ↦ divG ⟨y.val, hs ▸ Ideal.subset_span y.property⟩) := by
+        have hmul_gcd : g * (s.attach.gcd fun y ↦ divG ⟨y.val, hs ▸ Ideal.subset_span y.property⟩)
+            ∣ g := by
           refine Finset.dvd_gcd fun y hy ↦ ?_
-          have h1 : (s.attach.gcd fun z ↦ divG ⟨z.1, hs ▸ Ideal.subset_span z.2⟩) ∣
+          have h1 : (s.attach.gcd fun z ↦ divG ⟨z.val, hs ▸ Ideal.subset_span z.property⟩) ∣
               divG ⟨y, hs ▸ Ideal.subset_span hy⟩ :=
             Finset.gcd_dvd (Finset.mem_attach s ⟨y, hy⟩)
           have h2 := mul_dvd_mul_left g h1
           rwa [hdivG ⟨y, hs ▸ Ideal.subset_span hy⟩] at h2
         obtain ⟨u, hu⟩ := hmul_gcd
-        have hu1 : (s.attach.gcd fun y ↦ divG ⟨y.1, hs ▸ Ideal.subset_span y.2⟩) * u = 1 :=
+        have hu1 : (s.attach.gcd fun y ↦ divG ⟨y.val, hs ▸ Ideal.subset_span y.property⟩) * u = 1 :=
           mul_left_cancel₀ hg0 (by
-            calc g * ((s.attach.gcd fun y ↦ divG ⟨y.1, hs ▸ Ideal.subset_span y.2⟩) * u) =
-                g * (s.attach.gcd fun y ↦ divG ⟨y.1, hs ▸ Ideal.subset_span y.2⟩) * u := by ring
+            calc g * ((s.attach.gcd fun y ↦ divG ⟨y.val, hs ▸ Ideal.subset_span y.property⟩) * u) =
+                g * (s.attach.gcd fun y ↦ divG ⟨y.val, hs ▸ Ideal.subset_span y.property⟩) * u :=
+                    by ring
               _ = g := hu.symm
               _ = g * 1 := (mul_one g).symm)
         exact isUnit_iff_exists_inv.mpr ⟨u, hu1⟩
       have hdvd_all : ∀ y ∈ s.attach,
-          divG a₀ ∣ divG ⟨y.1, hs ▸ Ideal.subset_span y.2⟩ * f a₀ := fun y _ ↦
-        ⟨f ⟨y.1, hs ▸ Ideal.subset_span y.2⟩,
-          hcomm f a₀ ⟨y.1, hs ▸ Ideal.subset_span y.2⟩⟩
+          divG a₀ ∣ divG ⟨y.val, hs ▸ Ideal.subset_span y.property⟩ * f a₀ := fun y _ ↦
+        ⟨f ⟨y.val, hs ▸ Ideal.subset_span y.property⟩,
+          hcomm f a₀ ⟨y.val, hs ▸ Ideal.subset_span y.property⟩⟩
       have hdvd_gcd : divG a₀ ∣
-          s.attach.gcd (fun y ↦ divG ⟨y.1, hs ▸ Ideal.subset_span y.2⟩ * f a₀) :=
+          s.attach.gcd (fun y ↦ divG ⟨y.val, hs ▸ Ideal.subset_span y.property⟩ * f a₀) :=
         Finset.dvd_gcd hdvd_all
       have hgcd_eq : Associated
-          (s.attach.gcd (fun y ↦ divG ⟨y.1, hs ▸ Ideal.subset_span y.2⟩ * f a₀))
-          ((s.attach.gcd fun y ↦ divG ⟨y.1, hs ▸ Ideal.subset_span y.2⟩) * f a₀) := by
+          (s.attach.gcd (fun y ↦ divG ⟨y.val, hs ▸ Ideal.subset_span y.property⟩ * f a₀))
+          ((s.attach.gcd fun y ↦ divG ⟨y.val, hs ▸ Ideal.subset_span y.property⟩) * f a₀) := by
         have hmul := Finset.gcd_mul_left (s := s.attach) (a := f a₀)
-          (f := fun y ↦ divG ⟨y.1, hs ▸ Ideal.subset_span y.2⟩)
-        have hfun : (fun y : {x // x ∈ s} ↦ divG ⟨y.1, hs ▸ Ideal.subset_span y.2⟩ * f a₀) =
-            (fun y : {x // x ∈ s} ↦ f a₀ * divG ⟨y.1, hs ▸ Ideal.subset_span y.2⟩) :=
+          (f := fun y ↦ divG ⟨y.val, hs ▸ Ideal.subset_span y.property⟩)
+        have hfun : (fun y : {x // x ∈ s} ↦ divG ⟨y.val, hs ▸ Ideal.subset_span y.property⟩ * f
+            a₀) =
+            (fun y : {x // x ∈ s} ↦ f a₀ * divG ⟨y.val, hs ▸ Ideal.subset_span y.property⟩) :=
           funext fun y ↦ mul_comm _ _
         rw [hfun, hmul, mul_comm _ (f a₀)]
         exact (normalize_associated (f a₀)).mul_right _
@@ -330,7 +339,7 @@ theorem isPrincipal_of_isReflexive_of_ufd {R : Type u} [CommRing R] [IsDomain R]
           simp only [RingHom.id_apply, smul_eq_mul]
           rw [mul_assoc, ← hcoeff f, ← hcoeff (r • f)]; rfl) }
   obtain ⟨x₀, hx₀⟩ := hRefl.bijective_dual_eval'.2 Φ
-  have hx₀_eq : x₀.1 = g := by
+  have hx₀_eq : x₀.val = g := by
     have hφ : Module.Dual.eval R I x₀ φ = Φ φ := congrArg (fun F ↦ F φ) hx₀
     have hcoeff_φ : coeff φ = 1 := by
       obtain ⟨y, hyI, hy0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hI
@@ -345,7 +354,7 @@ theorem isPrincipal_of_isReflexive_of_ufd {R : Type u} [CommRing R] [IsDomain R]
     rw [Ideal.mem_span_singleton]
     exact hg_dvd x hx
   · rw [Ideal.span_singleton_le_iff_mem]
-    exact hx₀_eq ▸ x₀.2
+    exact hx₀_eq ▸ x₀.property
 
 end Ideal
 
@@ -560,7 +569,8 @@ theorem free_of_satisfiesAmbientSerreS_of_le {k : ℕ} {M : Type u} [AddCommGrou
       · intro y
         induction y using LocalizedModule.induction_on with
         | h x s =>
-          have hunit : IsUnit s.1 := not_not.mp ((IsLocalRing.mem_maximalIdeal s.1).not.mp s.2)
+          have hunit : IsUnit s.val :=
+              not_not.mp ((IsLocalRing.mem_maximalIdeal s.val).not.mp s.property)
           obtain ⟨u, hu⟩ := hunit
           refine ⟨(u⁻¹ : Rˣ) • x, ?_⟩
           rw [LocalizedModule.mkLinearMap_apply, LocalizedModule.mk_eq]
@@ -669,17 +679,17 @@ private lemma exists_injective_pi_surjective_dual {A M : Type u} [CommRing A] [I
       exact ⟨b.coord i, hi⟩
     obtain ⟨t, ht⟩ := Module.Finite.fg_top (R := A) (M := M)
     have hdenom : ∀ x ∈ t, ∃ (d : nonZeroDivisors A) (r : A),
-        algebraMap A K r = (algebraMap A K d.1) *
+        algebraMap A K r = (algebraMap A K d.val) *
           ψ (LocalizedModule.mkLinearMap (nonZeroDivisors A) M x) := by
       intro x _
       obtain ⟨⟨r, d⟩, hrd⟩ := IsLocalization.surj (nonZeroDivisors A)
         (ψ (LocalizedModule.mkLinearMap (nonZeroDivisors A) M x))
       exact ⟨d, r, by rw [mul_comm]; exact hrd.symm⟩
     classical
-    choose dF rF hdF using fun x : t ↦ hdenom x.1 x.2
+    choose dF rF hdF using fun x : t ↦ hdenom x.val x.property
     let D : nonZeroDivisors A := ∏ x ∈ t.attach, dF x
     have hD_mem : ∀ x : M, ∃ r : A, algebraMap A K r =
-        algebraMap A K D.1 * ψ (LocalizedModule.mkLinearMap (nonZeroDivisors A) M x) := by
+        algebraMap A K D.val * ψ (LocalizedModule.mkLinearMap (nonZeroDivisors A) M x) := by
       intro x
       have hx : x ∈ Submodule.span A (t : Set M) := ht.symm ▸ Submodule.mem_top
       refine Submodule.span_induction (fun y hy ↦ ?_) ⟨0, by simp⟩
@@ -691,14 +701,14 @@ private lemma exists_injective_pi_surjective_dual {A M : Type u} [CommRing A] [I
       let y' : t := ⟨y, hy⟩
       have hdiv : dF y' ∣ D := Finset.dvd_prod_of_mem dF (Finset.mem_attach t y')
       obtain ⟨Q, hQ⟩ := hdiv
-      refine ⟨Q.1 * rF y', ?_⟩
-      calc algebraMap A K (Q.1 * rF y') = algebraMap A K Q.1 * algebraMap A K (rF y') :=
+      refine ⟨Q.val * rF y', ?_⟩
+      calc algebraMap A K (Q.val * rF y') = algebraMap A K Q.val * algebraMap A K (rF y') :=
             map_mul _ _ _
-        _ = algebraMap A K Q.1 * (algebraMap A K (dF y').1 *
+        _ = algebraMap A K Q.val * (algebraMap A K (dF y').val *
               ψ (LocalizedModule.mkLinearMap (nonZeroDivisors A) M y)) := by rw [hdF y']
-        _ = algebraMap A K ((dF y').1 * Q.1) *
+        _ = algebraMap A K ((dF y').val * Q.val) *
               ψ (LocalizedModule.mkLinearMap (nonZeroDivisors A) M y) := by rw [map_mul]; ring
-        _ = algebraMap A K D.1 * ψ (LocalizedModule.mkLinearMap (nonZeroDivisors A) M y) := by
+        _ = algebraMap A K D.val * ψ (LocalizedModule.mkLinearMap (nonZeroDivisors A) M y) := by
               rw [← Submonoid.coe_mul, ← hQ]
     choose φFun hφFun using hD_mem
     have hinjK : Function.Injective (algebraMap A K) :=
@@ -712,11 +722,11 @@ private lemma exists_injective_pi_surjective_dual {A M : Type u} [CommRing A] [I
             ← algebraMap_smul K c]
           ring) }
     have hφm : φFun m = 0 := hall φ
-    have hzero : algebraMap A K D.1 * ψ mK = 0 := by
+    have hzero : algebraMap A K D.val * ψ mK = 0 := by
       rw [← hφFun m, hφm, map_zero]
-    have hD0 : algebraMap A K D.1 ≠ 0 := by
+    have hD0 : algebraMap A K D.val ≠ 0 := by
       intro h0
-      exact nonZeroDivisors.ne_zero D.2 (hinjK (h0.trans (map_zero _).symm))
+      exact nonZeroDivisors.ne_zero D.property (hinjK (h0.trans (map_zero _).symm))
     exact (mul_eq_zero.mp hzero).resolve_left hD0 |> hψ
   exact ⟨n, j, hj_inj, hj_dual_surj⟩
 

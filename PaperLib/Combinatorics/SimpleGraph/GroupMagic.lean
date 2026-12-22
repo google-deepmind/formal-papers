@@ -50,6 +50,11 @@ axioms.
   `SimpleGraph.IsRegularOfDegree.isGroupVertexMagic`,
   `SimpleGraph.not_isVertexMagic_of_card_inter_neighborFinset`,
   `SimpleGraph.isVertexMagic_zmod_two_iff`.
+
+## References
+
+* Qianfen Liao, Weijun Liu, *The group vertex magicness of unicyclic and bicyclic graphs*,
+  arXiv:2303.04588 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

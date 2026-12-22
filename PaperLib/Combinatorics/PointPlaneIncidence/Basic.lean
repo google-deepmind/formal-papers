@@ -396,7 +396,7 @@ theorem maxCollinear_eq_card_iff {P : Finset (ℙ K V)} :
 /-- The empty point set has projective collinearity multiplicity `0`. -/
 @[simp, grind =]
 theorem maxCollinear_empty : maxCollinear (∅ : Finset (ℙ K V)) = 0 := by
-  simpa using le_zero_iff.mp (maxCollinear_le_card (∅ : Finset (ℙ K V)))
+  simpa using nonpos_iff_eq_zero.mp (maxCollinear_le_card (∅ : Finset (ℙ K V)))
 
 /-- A singleton point set has projective collinearity multiplicity `1`. -/
 @[simp, grind =]
@@ -419,7 +419,7 @@ theorem one_le_maxCollinear {P : Finset (ℙ K V)} (hP : P.Nonempty) : 1 ≤ max
 theorem maxCollinear_eq_zero_iff {P : Finset (ℙ K V)} : maxCollinear P = 0 ↔ P = ∅ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ maxCollinear_empty⟩
   by_contra hne
-  have h1 := one_le_maxCollinear (Finset.nonempty_iff_ne_empty.mpr hne); omega
+  have h1 := one_le_maxCollinear (Finset.ne_empty_iff_nonempty.mp hne); omega
 
 /-- Any point set with at least two points has collinearity multiplicity at least `2`. -/
 theorem two_le_maxCollinear {P : Finset (ℙ K V)} (hP : 1 < #P) : 2 ≤ maxCollinear P := by

@@ -59,8 +59,7 @@ Gödel's constructible universe $L$ whenever Jensen's square principle $\Box_\ka
   `PaperLib.Cardinal.not_isMahlo_of_isSingular`.
 * `PaperLib.ZFClass.isInnerModelRegularCardinal_of_subset`,
   `PaperLib.ZFClass.isInnerModelRegularCardinal_ord_of_isRegular`,
-  `PaperLib.ZFClass.IsInnerModelWeaklyMahlo`,
-  `PaperLib.ZFClass.isInnerModelWeaklyMahlo_univ_iff`,
+  `PaperLib.ZFClass.IsInnerModelWeaklyMahlo`, `PaperLib.ZFClass.isInnerModelWeaklyMahlo_univ_iff`,
   `PaperLib.ZFClass.IsInnerModelWeaklyMahlo.of_subset`,
   `PaperLib.ZFClass.IsInnerModelWeaklyMahlo.innerModelOrdSucc_lt`,
   `PaperLib.ZFClass.not_isInnerModelWeaklyMahlo_zero`,
@@ -79,7 +78,8 @@ Gödel's constructible universe $L$ whenever Jensen's square principle $\Box_\ka
   `PaperLib.ZFSet.isInnerModelMahlo_constructibleClass_of_not_hasSquare`,
   `PaperLib.ZFSet.isInnerModelMahlo_constructibleClass_aleph_two_of_not_hasSquare_aleph_one`,
   `PaperLib.ZFSet.isInnerModelMahlo_constructibleClass_omega_two_of_not_hasSquare_aleph_one`.
--/
+## References
+* Lorenzo Notaro, *Ladders and Squares*, arXiv:2505.00414 (2025) (CC BY 4.0). -/
 
 public section
 
@@ -144,23 +144,18 @@ namespace PaperLib.Cardinal
 
 open _root_.Cardinal PaperLib.Ordinal
 
-private lemma isClub_Ici_of_linearOrder {α : Type*} [LinearOrder α] (a : α) :
-    IsClub (Set.Ici a) :=
-  ⟨dirSupClosed_iff_of_linearOrder.mpr fun _ hd ⟨_, hb⟩ _ hx ↦ (hd hb).trans (hx.1 hb),
-    fun x ↦ ⟨max x a, Set.mem_Ici.mpr (le_max_right x a), le_max_left x a⟩⟩
-
 /-- Exact equivalence between `IsClub` on `α.ToType` and cofinality + limit-point closedness of a
 bounded set `S ⊆ Set.Iio α` of ordinals. -/
 private lemma isClub_toType_iff_ordinal_club {α : Ordinal.{u}} {S : Set Ordinal.{u}}
     (hS : S ⊆ Set.Iio α) :
-    IsClub {x : α.ToType | ((Ordinal.ToType.mk (o := α)).symm x).1 ∈ S} ↔
+    IsClub {x : α.ToType | ((Ordinal.ToType.mk (o := α)).symm x).val ∈ S} ↔
       (∀ ξ < α, ∃ η ∈ S, ξ ≤ η) ∧
       (∀ β < α, Ordinal.IsLimitPoint S β → β ∈ S) := by
   let e := (Ordinal.ToType.mk (o := α)).symm
-  let C : Set α.ToType := {x : α.ToType | (e x).1 ∈ S}
+  let C : Set α.ToType := {x : α.ToType | (e x).val ∈ S}
   refine ⟨fun hC ↦ ⟨fun ξ hξ ↦ ?_, fun β hβα hLim ↦ ?_⟩, fun ⟨hunb, hcl⟩ ↦ ?_⟩
   · obtain ⟨y, hyC, hle⟩ := hC.isCofinal (e.symm ⟨ξ, Set.mem_Iio.mpr hξ⟩)
-    refine ⟨(e y).1, hyC, ?_⟩
+    refine ⟨(e y).val, hyC, ?_⟩
     have hle' := Subtype.coe_le_coe.mpr (e.le_iff_le.mpr hle)
     simpa [e] using hle'
   · obtain ⟨hβ0, hβacc⟩ := Ordinal.isLimitPoint_iff.mp hLim
@@ -169,7 +164,7 @@ private lemma isClub_toType_iff_ordinal_club {α : Ordinal.{u}} {S : Set Ordinal
     obtain ⟨η₀, hη₀S, _, hη₀β⟩ := hβacc 0 hβ0
     have hd_ne : d.Nonempty := by
       refine ⟨e.symm ⟨η₀, Set.mem_Iio.mpr (hη₀β.trans hβα)⟩, ?_, ?_⟩
-      · change (e (e.symm ⟨η₀, Set.mem_Iio.mpr (hη₀β.trans hβα)⟩)).1 ∈ S
+      · change (e (e.symm ⟨η₀, Set.mem_Iio.mpr (hη₀β.trans hβα)⟩)).val ∈ S
         simpa using hη₀S
       · rw [Set.mem_Iio, ← e.lt_iff_lt, ← Subtype.coe_lt_coe]
         simpa [b] using hη₀β
@@ -177,14 +172,14 @@ private lemma isClub_toType_iff_ordinal_club {α : Ordinal.{u}} {S : Set Ordinal
       refine ⟨fun y hy ↦ (Set.mem_Iio.mp hy.2).le, fun u hu ↦ ?_⟩
       by_contra hlt
       have hub : u < b := lt_of_not_ge hlt
-      have hξβ : (e u).1 < β := by
+      have hξβ : (e u).val < β := by
         have h1 := Subtype.coe_lt_coe.mpr (e.lt_iff_lt.mpr hub)
         simpa [b] using h1
-      obtain ⟨η, hηS, hξη, hηβ⟩ := hβacc (e u).1 hξβ
+      obtain ⟨η, hηS, hξη, hηβ⟩ := hβacc (e u).val hξβ
       let y : α.ToType := e.symm ⟨η, Set.mem_Iio.mpr (hηβ.trans hβα)⟩
       have hy_mem : y ∈ d := by
         refine ⟨?_, ?_⟩
-        · change (e y).1 ∈ S
+        · change (e y).val ∈ S
           simpa [y] using hηS
         · rw [Set.mem_Iio, ← e.lt_iff_lt, ← Subtype.coe_lt_coe]
           simpa [y, b] using hηβ
@@ -193,14 +188,14 @@ private lemma isClub_toType_iff_ordinal_club {α : Ordinal.{u}} {S : Set Ordinal
         simpa [y] using hξη
       exact (hu hy_mem).not_gt huy
     have hbC : b ∈ C := hC.isLUB_mem Set.inter_subset_left hd_ne hd_lub
-    change (e b).1 ∈ S at hbC
+    change (e b).val ∈ S at hbC
     simpa [b] using hbC
   · refine ⟨dirSupClosed_iff_of_linearOrder.mpr fun d hd_sub ⟨y₀, hy₀⟩ b hb_lub ↦ ?_,
       fun x ↦ ?_⟩
     · by_cases hbd : b ∈ d
       · exact hd_sub hbd
-      · set β : Ordinal.{u} := (e b).1
-        have hβα : β < α := Set.mem_Iio.mp (e b).2
+      · set β : Ordinal.{u} := (e b).val
+        have hβα : β < α := Set.mem_Iio.mp (e b).property
         have hy₀_lt : y₀ < b := lt_of_le_of_ne (hb_lub.1 hy₀) fun hEq ↦ hbd (hEq ▸ hy₀)
         have hβ0 : 0 < β :=
           lt_of_le_of_lt zero_le (Subtype.coe_lt_coe.mpr (e.lt_iff_lt.mpr hy₀_lt))
@@ -214,14 +209,14 @@ private lemma isClub_toType_iff_ordinal_club {α : Ordinal.{u}} {S : Set Ordinal
           push Not at hnot_ub
           obtain ⟨y, hyd, huy⟩ := hnot_ub
           have hyb : y < b := lt_of_le_of_ne (hb_lub.1 hyd) fun hEq ↦ hbd (hEq ▸ hyd)
-          refine ⟨(e y).1, hd_sub hyd, ?_, Subtype.coe_lt_coe.mpr (e.lt_iff_lt.mpr hyb)⟩
+          refine ⟨(e y).val, hd_sub hyd, ?_, Subtype.coe_lt_coe.mpr (e.lt_iff_lt.mpr hyb)⟩
           have h1 := Subtype.coe_lt_coe.mpr (e.lt_iff_lt.mpr huy)
           simpa [u] using h1⟩
         exact hcl β hβα hLim
-    · obtain ⟨η, hηS, hle⟩ := hunb (e x).1 (Set.mem_Iio.mp (e x).2)
+    · obtain ⟨η, hηS, hle⟩ := hunb (e x).val (Set.mem_Iio.mp (e x).property)
       let y : α.ToType := e.symm ⟨η, hS hηS⟩
       have hyC : y ∈ C := by
-        change (e y).1 ∈ S
+        change (e y).val ∈ S
         simpa [y] using hηS
       refine ⟨y, hyC, ?_⟩
       rw [← e.le_iff_le, ← Subtype.coe_le_coe]
@@ -232,13 +227,13 @@ regular initial ordinals below `κ.ord` is stationary in `κ.ord.ToType`. -/
 def IsWeaklyMahlo (κ : Cardinal.{u}) : Prop :=
   ℵ₀ < κ ∧ κ.IsRegular ∧
     IsStationary
-      {x : κ.ord.ToType | IsRegularInitial ((Ordinal.ToType.mk (o := κ.ord)).symm x).1}
+      {x : κ.ord.ToType | IsRegularInitial ((Ordinal.ToType.mk (o := κ.ord)).symm x).val}
 
 theorem isWeaklyMahlo_def (κ : Cardinal.{u}) :
     IsWeaklyMahlo κ =
       (ℵ₀ < κ ∧ κ.IsRegular ∧
         IsStationary
-          {x : κ.ord.ToType | IsRegularInitial ((Ordinal.ToType.mk (o := κ.ord)).symm x).1}) := by
+          {x : κ.ord.ToType | IsRegularInitial ((Ordinal.ToType.mk (o := κ.ord)).symm x).val}) := by
   unfold IsWeaklyMahlo; rfl
 
 @[grind =]
@@ -246,7 +241,7 @@ theorem isWeaklyMahlo_iff {κ : Cardinal.{u}} :
     IsWeaklyMahlo κ ↔
       ℵ₀ < κ ∧ κ.IsRegular ∧
         IsStationary
-          {x : κ.ord.ToType | IsRegularInitial ((Ordinal.ToType.mk (o := κ.ord)).symm x).1} := by
+          {x : κ.ord.ToType | IsRegularInitial ((Ordinal.ToType.mk (o := κ.ord)).symm x).val} := by
   rw [isWeaklyMahlo_def]
 
 /-- Weakly Mahlo cardinals are uncountable (`ℵ₀ < κ`). -/
@@ -261,7 +256,7 @@ theorem IsWeaklyMahlo.isRegular {κ : Cardinal.{u}} (h : IsWeaklyMahlo κ) : κ.
 `κ.ord.ToType`. -/
 theorem IsWeaklyMahlo.isStationary {κ : Cardinal.{u}} (h : IsWeaklyMahlo κ) :
     IsStationary
-      {x : κ.ord.ToType | IsRegularInitial ((Ordinal.ToType.mk (o := κ.ord)).symm x).1} :=
+      {x : κ.ord.ToType | IsRegularInitial ((Ordinal.ToType.mk (o := κ.ord)).symm x).val} :=
   (isWeaklyMahlo_iff.mp h).2.2
 
 /-- Every weakly Mahlo cardinal is a limit cardinal (`Order.IsSuccLimit κ`). -/
@@ -274,9 +269,9 @@ theorem IsWeaklyMahlo.isSuccLimit {κ : Cardinal.{u}} (h : IsWeaklyMahlo κ) :
     have hlim : Order.IsSuccLimit κ.ord := isSuccLimit_ord h.aleph0_lt.le
     have h1 : μ.ord + 1 < κ.ord := hlim.add_one_lt (ord_lt_ord.mpr hμ)
     let a : κ.ord.ToType := Ordinal.ToType.mk ⟨μ.ord + 1, Set.mem_Iio.mpr h1⟩
-    obtain ⟨x, hxReg, hax⟩ := h.isStationary (isClub_Ici_of_linearOrder a)
-    set ξ : Ordinal.{u} := ((Ordinal.ToType.mk (o := κ.ord)).symm x).1
-    have hξlt : ξ < κ.ord := Set.mem_Iio.mp ((Ordinal.ToType.mk (o := κ.ord)).symm x).2
+    obtain ⟨x, hxReg, hax⟩ := h.isStationary (isClub_Ici a)
+    set ξ : Ordinal.{u} := ((Ordinal.ToType.mk (o := κ.ord)).symm x).val
+    have hξlt : ξ < κ.ord := Set.mem_Iio.mp ((Ordinal.ToType.mk (o := κ.ord)).symm x).property
     have ha_le : μ.ord + 1 ≤ ξ := by
       have hle := Subtype.coe_le_coe.mpr ((Ordinal.ToType.mk (o := κ.ord)).symm.le_iff_le.mpr hax)
       simpa [a, ξ] using hle
@@ -351,7 +346,7 @@ theorem IsMahlo.isInaccessible {κ : Cardinal.{u}} (h : IsMahlo κ) : κ.IsInacc
 `κ.ord`. -/
 theorem IsMahlo.isStationary_isInaccessible {κ : Cardinal.{u}} (h : IsMahlo κ) :
     IsStationary {x : κ.ord.ToType |
-      let ξ := ((Ordinal.ToType.mk (o := κ.ord)).symm x).1
+      let ξ := ((Ordinal.ToType.mk (o := κ.ord)).symm x).val
       ξ = ξ.card.ord ∧ ξ.card.IsInaccessible} := by
   intro C hC
   have hcof_ne : Order.cof κ.ord.ToType ≠ ℵ₀ := by
@@ -360,24 +355,25 @@ theorem IsMahlo.isStationary_isInaccessible {κ : Cardinal.{u}} (h : IsMahlo κ)
   have : IsRegularCardinalOrder κ.ord.ToType :=
     ⟨by rw [Ordinal.type_toType, Ordinal.cof_toType, h.isRegular.cof_ord]⟩
   let step : κ.ord.ToType → κ.ord.ToType := fun y ↦
-    let β := ((Ordinal.ToType.mk (o := κ.ord)).symm y).1
-    have hβ : β.card < κ := lt_ord.mp (Set.mem_Iio.mp ((Ordinal.ToType.mk (o := κ.ord)).symm y).2)
+    let β := ((Ordinal.ToType.mk (o := κ.ord)).symm y).val
+    have hβ : β.card < κ :=
+      lt_ord.mp (Set.mem_Iio.mp ((Ordinal.ToType.mk (o := κ.ord)).symm y).property)
     have hpow : Order.succ ((2 : Cardinal.{u}) ^ β.card) < κ :=
       h.isStrongLimit.isSuccLimit.succ_lt (h.isStrongLimit.isStrongPrelimit hβ)
     Ordinal.ToType.mk ⟨(Order.succ ((2 : Cardinal.{u}) ^ β.card)).ord,
       Set.mem_Iio.mpr (ord_lt_ord.mpr hpow)⟩
   have hDiag : IsClub {x : κ.ord.ToType | ∀ y < x, x ∈ Set.Ici (step y)} :=
-    IsClub.diag hcof_ne (fun y ↦ isClub_Ici_of_linearOrder (step y))
+    IsClub.diag hcof_ne (fun y ↦ isClub_Ici (step y))
   have hω1_lt : ω₁ < κ.ord := by
     rw [← ord_aleph, ord_lt_ord, ← succ_aleph0]
     exact h.isStrongLimit.isSuccLimit.succ_lt h.aleph0_lt
   let a1 : κ.ord.ToType := Ordinal.ToType.mk ⟨ω₁, Set.mem_Iio.mpr hω1_lt⟩
   have hAll : IsClub ((C ∩ Set.Ici a1) ∩ {x : κ.ord.ToType | ∀ y < x, x ∈ Set.Ici (step y)}) :=
-    (hC.inter hcof_ne (isClub_Ici_of_linearOrder a1)).inter hcof_ne hDiag
+    (hC.inter_Ici a1).inter hcof_ne hDiag
   obtain ⟨x, hxReg, ⟨⟨hxC, hx1⟩, hxDiag⟩⟩ := h.isWeaklyMahlo.isStationary hAll
   refine ⟨x, ?_, hxC⟩
   obtain ⟨hξInit, hξReg⟩ := isRegularInitial_iff.mp hxReg
-  set ξ : Ordinal.{u} := ((Ordinal.ToType.mk (o := κ.ord)).symm x).1
+  set ξ : Ordinal.{u} := ((Ordinal.ToType.mk (o := κ.ord)).symm x).val
   have hω1_le_ξ : ω₁ ≤ ξ := by
     have hle := Subtype.coe_le_coe.mpr ((Ordinal.ToType.mk (o := κ.ord)).symm.le_iff_le.mpr hx1)
     simpa [a1, ξ] using hle
@@ -388,7 +384,7 @@ theorem IsMahlo.isStationary_isInaccessible {κ : Cardinal.{u}} (h : IsMahlo κ)
   have hμ_ord_lt : μ.ord < ξ := by
     rw [hξInit, ord_lt_ord]
     exact hμ
-  have hxlt : ξ < κ.ord := Set.mem_Iio.mp ((Ordinal.ToType.mk (o := κ.ord)).symm x).2
+  have hxlt : ξ < κ.ord := Set.mem_Iio.mp ((Ordinal.ToType.mk (o := κ.ord)).symm x).property
   let y : κ.ord.ToType := Ordinal.ToType.mk ⟨μ.ord, Set.mem_Iio.mpr (hμ_ord_lt.trans hxlt)⟩
   have hyx : y < x := by
     rw [← (Ordinal.ToType.mk (o := κ.ord)).symm.lt_iff_lt, ← Subtype.coe_lt_coe]
@@ -495,11 +491,11 @@ theorem isInnerModelWeaklyMahlo_univ_iff {κ : Cardinal.{u}} :
     let S : Set Ordinal.{u} :=
       {ξ : Ordinal.{u} | ∃ h : ξ ∈ Set.Iio κ.ord, e.symm ⟨ξ, h⟩ ∈ C}
     have hS_sub : S ⊆ Set.Iio κ.ord := fun _ ⟨h, _⟩ ↦ h
-    have hC_eq : {x : κ.ord.ToType | (e x).1 ∈ S} = C := by
+    have hC_eq : {x : κ.ord.ToType | (e x).val ∈ S} = C := by
       ext x
-      change (∃ h : (e x).1 ∈ Set.Iio κ.ord, e.symm ⟨(e x).1, h⟩ ∈ C) ↔ x ∈ C
-      refine ⟨fun ⟨h, hx⟩ ↦ ?_, fun hx ↦ ⟨(e x).2, ?_⟩⟩
-      · have heq : (⟨(e x).1, h⟩ : Set.Iio κ.ord) = e x := Subtype.ext rfl
+      change (∃ h : (e x).val ∈ Set.Iio κ.ord, e.symm ⟨(e x).val, h⟩ ∈ C) ↔ x ∈ C
+      refine ⟨fun ⟨h, hx⟩ ↦ ?_, fun hx ↦ ⟨(e x).property, ?_⟩⟩
+      · have heq : (⟨(e x).val, h⟩ : Set.Iio κ.ord) = e x := Subtype.ext rfl
         rw [heq, e.symm_apply_apply] at hx
         exact hx
       · rw [Subtype.eta, e.symm_apply_apply]
@@ -517,17 +513,17 @@ theorem isInnerModelWeaklyMahlo_univ_iff {κ : Cardinal.{u}} :
     obtain ⟨hξlt', hxC⟩ := (hc_mem_iff ξ).mp hξc
     refine ⟨e.symm ⟨ξ, hξlt'⟩, ?_, hxC⟩
     rw [isInnerModelRegularCardinal_univ_iff] at hξreg
-    change IsRegularInitial ((Ordinal.ToType.mk (o := κ.ord)).symm (e.symm ⟨ξ, hξlt'⟩)).1
+    change IsRegularInitial ((Ordinal.ToType.mk (o := κ.ord)).symm (e.symm ⟨ξ, hξlt'⟩)).val
     simpa [e, isRegularInitial_iff] using hξreg
   · let S : Set Ordinal.{u} := {ξ : Ordinal.{u} | ξ.toZFSet ∈ c}
     have hS_sub : S ⊆ Set.Iio κ.ord := fun ξ hξ ↦
       Set.mem_Iio.mpr (Ordinal.toZFSet_mem_toZFSet_iff.mp (hc_sub hξ))
-    have hC : IsClub {x : κ.ord.ToType | ((Ordinal.ToType.mk (o := κ.ord)).symm x).1 ∈ S} :=
+    have hC : IsClub {x : κ.ord.ToType | ((Ordinal.ToType.mk (o := κ.ord)).symm x).val ∈ S} :=
       (PaperLib.Cardinal.isClub_toType_iff_ordinal_club hS_sub).mpr
         ⟨fun ξ hξ ↦ let ⟨η, _, hle, hηc⟩ := hc_unb ξ hξ; ⟨η, hηc, hle⟩, hc_cl⟩
     obtain ⟨x, hxReg, hxC⟩ := hstat hC
-    set ξ : Ordinal.{u} := ((Ordinal.ToType.mk (o := κ.ord)).symm x).1
-    have hξlt : ξ < κ.ord := Set.mem_Iio.mp ((Ordinal.ToType.mk (o := κ.ord)).symm x).2
+    set ξ : Ordinal.{u} := ((Ordinal.ToType.mk (o := κ.ord)).symm x).val
+    have hξlt : ξ < κ.ord := Set.mem_Iio.mp ((Ordinal.ToType.mk (o := κ.ord)).symm x).property
     exact ⟨ξ, hξlt, hxC, isInnerModelRegularCardinal_univ_iff.mpr
       (isRegularInitial_iff.mp hxReg)⟩
 
@@ -629,21 +625,21 @@ private lemma exists_isZFInjection_of_card_le {x y : ZFSet.{u}} (hle : x.card �
   let g : x → y := fun a ↦ (equivShrink.{u} y).symm (ι (equivShrink.{u} x a))
   have hg : Function.Injective g :=
     (equivShrink.{u} y).symm.injective.comp (ι.injective.comp (equivShrink.{u} x).injective)
-  let f : ZFSet.{u} := ZFSet.iUnion fun a : x ↦ {ZFSet.pair a.1 (g a).1}
-  have hmem : ∀ u v, ZFSet.pair u v ∈ f ↔ ∃ ha : u ∈ x, v = (g ⟨u, ha⟩).1 := fun u v ↦ by
+  let f : ZFSet.{u} := ZFSet.iUnion fun a : x ↦ {ZFSet.pair a.val (g a).val}
+  have hmem : ∀ u v, ZFSet.pair u v ∈ f ↔ ∃ ha : u ∈ x, v = (g ⟨u, ha⟩).val := fun u v ↦ by
     simp only [f, ZFSet.mem_iUnion, ZFSet.mem_singleton]
     exact ⟨fun ⟨a, hEq⟩ ↦ let ⟨h1, h2⟩ := ZFSet.pair_injective hEq
-      ⟨h1 ▸ a.2, h2.trans (congrArg (fun z : x ↦ (g z).1) (Subtype.ext h1.symm))⟩,
+      ⟨h1 ▸ a.property, h2.trans (congrArg (fun z : x ↦ (g z).val) (Subtype.ext h1.symm))⟩,
       fun ⟨ha, hv⟩ ↦ ⟨⟨u, ha⟩, hv ▸ rfl⟩⟩
-  refine ⟨f, ⟨fun p hp ↦ ?_, fun u hu ↦ ⟨(g ⟨u, hu⟩).1, (hmem u _).mpr ⟨hu, rfl⟩,
+  refine ⟨f, ⟨fun p hp ↦ ?_, fun u hu ↦ ⟨(g ⟨u, hu⟩).val, (hmem u _).mpr ⟨hu, rfl⟩,
       fun v hv ↦ ((hmem u v).mp hv).2⟩⟩,
     fun u₁ _ u₂ _ v h1 h2 ↦ ?_⟩
   · simp only [f, ZFSet.mem_iUnion, ZFSet.mem_singleton] at hp
     obtain ⟨a, rfl⟩ := hp
-    exact ZFSet.pair_mem_prod.mpr ⟨a.2, (g a).2⟩
+    exact ZFSet.pair_mem_prod.mpr ⟨a.property, (g a).property⟩
   · have hv1 := ((hmem u₁ v).mp h1).2
     have hv2 := ((hmem u₂ v).mp h2).2
-    exact congrArg (fun z : x ↦ z.1) (hg (Subtype.ext (hv1.symm.trans hv2)))
+    exact congrArg (fun z : x ↦ z.val) (hg (Subtype.ext (hv1.symm.trans hv2)))
 
 /-- Exact bridge: `IsInnerModelMahlo Set.univ κ.ord` coincides with `IsMahlo κ`. -/
 @[simp]
@@ -759,7 +755,7 @@ theorem IsWeaklyMahlo.isInnerModelMahlo_constructibleClass {κ : Cardinal.{u}}
 private lemma type_le_of_subset {S T : Set Ordinal.{u}} (h : S ⊆ T) :
     Ordinal.type (· < · : S → S → Prop) ≤ Ordinal.type (· < · : T → T → Prop) :=
   Ordinal.type_le_iff'.mpr
-    ⟨⟨⟨fun x ↦ ⟨x.1, h x.2⟩, fun _ _ hEq ↦ Subtype.ext (congrArg (fun z : T ↦ z.1) hEq)⟩,
+    ⟨⟨⟨fun x ↦ ⟨x.val, h x.property⟩, fun _ _ hEq ↦ Subtype.ext (congrArg (fun z : T ↦ z.val) hEq)⟩,
       Iff.rfl⟩⟩
 
 private lemma isLimitPoint_mono {S T : Set Ordinal.{u}} (h : S ⊆ T) {β : Ordinal.{u}}
@@ -792,28 +788,28 @@ private lemma type_insert_zero_le_of_omega0_le {S : Set Ordinal.{u}} {μ : Ordin
     let SumRel : U1 ⊕ S → U1 ⊕ S → Prop := Sum.Lex r0 (· < · : S → S → Prop)
     let φ : T → U1 ⊕ S := fun x ↦ by
       classical
-      exact if hx : x.1 = 0 then Sum.inl ⟨()⟩
-        else Sum.inr ⟨x.1, (Set.mem_insert_iff.mp x.2).resolve_left hx⟩
+      exact if hx : x.val = 0 then Sum.inl ⟨()⟩
+        else Sum.inr ⟨x.val, (Set.mem_insert_iff.mp x.property).resolve_left hx⟩
     have hφInj : Function.Injective φ := by
       intro x y hEq
       dsimp only [φ] at hEq
       split_ifs at hEq with hx hy
       · exact Subtype.ext (hx.trans hy.symm)
-      · exact Subtype.ext (congrArg (fun z : S ↦ z.1) (Sum.inr.inj hEq))
+      · exact Subtype.ext (congrArg (fun z : S ↦ z.val) (Sum.inr.inj hEq))
     have hφRel : ∀ x y : T, SumRel (φ x) (φ y) ↔ x < y := by
       intro x y
-      by_cases hx : x.1 = 0 <;> by_cases hy : y.1 = 0 <;>
+      by_cases hx : x.val = 0 <;> by_cases hy : y.val = 0 <;>
         simp only [φ, hx, hy, ↓reduceDIte, SumRel]
       · refine ⟨fun h ↦ by cases h; rename_i h'; exact h'.elim, fun hlt ↦ ?_⟩
-        change x.1 < y.1 at hlt
+        change x.val < y.val at hlt
         rw [hx, hy] at hlt
         exact (lt_irrefl (0 : Ordinal.{u}) hlt).elim
       · refine ⟨fun _ ↦ ?_, fun _ ↦ Sum.Lex.sep _ _⟩
-        change x.1 < y.1
+        change x.val < y.val
         rw [hx]
         exact pos_iff_ne_zero.mpr hy
       · refine ⟨fun h ↦ (Sum.lex_inr_inl h).elim, fun hlt ↦ ?_⟩
-        change x.1 < y.1 at hlt
+        change x.val < y.val at hlt
         rw [hy] at hlt
         exact (not_lt_of_ge zero_le hlt).elim
       · simp only [Sum.lex_inr_inr]
@@ -1045,29 +1041,30 @@ private lemma exists_cofinal_nat_seq_in_set {G : Set Ordinal.{u}} {α : Ordinal.
   have hStep : ∀ ξ < α, ∃ η, η < α ∧ η ∈ G ∧ ξ < η := fun ξ hξ ↦
     let ⟨η, hηG, hξη, hηα⟩ := hacc ξ hξ; ⟨η, hηα, hηG, hξη⟩
   let fNat : ℕ → Ordinal.{u} := fun k ↦
-    (f ⟨(k : Ordinal.{u}), Set.mem_Iio.mpr (Ordinal.natCast_lt_omega0 k)⟩).1
+    (f ⟨(k : Ordinal.{u}), Set.mem_Iio.mpr (Ordinal.natCast_lt_omega0 k)⟩).val
   have hfNat_lt : ∀ k, fNat k < α := fun k ↦
-    Set.mem_Iio.mp (f ⟨(k : Ordinal.{u}), Set.mem_Iio.mpr (Ordinal.natCast_lt_omega0 k)⟩).2
+    Set.mem_Iio.mp (f ⟨(k : Ordinal.{u}), Set.mem_Iio.mpr (Ordinal.natCast_lt_omega0 k)⟩).property
   let g0 : {η : Ordinal.{u} // η < α ∧ η ∈ G} :=
     let p := hStep (fNat 0) (hfNat_lt 0)
     ⟨Classical.choose p, (Classical.choose_spec p).1, (Classical.choose_spec p).2.1⟩
   let gStep : ℕ → {η : Ordinal.{u} // η < α ∧ η ∈ G} → {η : Ordinal.{u} // η < α ∧ η ∈ G} :=
     fun n prev ↦
-      let p := hStep (max prev.1 (fNat (n + 1))) (max_lt prev.2.1 (hfNat_lt (n + 1)))
+      let p := hStep (max prev.val (fNat (n + 1))) (max_lt prev.property.1 (hfNat_lt (n + 1)))
       ⟨Classical.choose p, (Classical.choose_spec p).1, (Classical.choose_spec p).2.1⟩
   let gAux := Nat.rec (motive := fun _ ↦ {η : Ordinal.{u} // η < α ∧ η ∈ G}) g0 gStep
-  let g : ℕ → Ordinal.{u} := fun n ↦ (gAux n).1
+  let g : ℕ → Ordinal.{u} := fun n ↦ (gAux n).val
   have hg_lt_succ : ∀ n, g n < g (n + 1) := fun n ↦
     (le_max_left _ _).trans_lt (Classical.choose_spec
-      (hStep (max (gAux n).1 (fNat (n + 1))) (max_lt (gAux n).2.1 (hfNat_lt (n + 1))))).2.2
+      (hStep (max (gAux n).val (fNat (n + 1))) (max_lt (gAux n).property.1 (hfNat_lt (n + 1))))).2.2
   have hg_ge_f : ∀ n : ℕ, fNat n ≤ g n := fun n ↦ by
     cases n with
     | zero => exact (Classical.choose_spec (hStep (fNat 0) (hfNat_lt 0))).2.2.le
-    | succ m => exact ((le_max_right _ _).trans_lt (Classical.choose_spec
-        (hStep (max (gAux m).1 (fNat (m + 1))) (max_lt (gAux m).2.1 (hfNat_lt (m + 1))))).2.2).le
-  refine ⟨g, strictMono_nat_of_lt_succ hg_lt_succ, fun n ↦ (gAux n).2, fun ξ hξ ↦ ?_⟩
+    | succ m =>
+      exact ((le_max_right _ _).trans_lt (Classical.choose_spec (hStep
+        (max (gAux m).val (fNat (m + 1))) (max_lt (gAux m).property.1 (hfNat_lt (m + 1))))).2.2).le
+  refine ⟨g, strictMono_nat_of_lt_succ hg_lt_succ, fun n ↦ (gAux n).property, fun ξ hξ ↦ ?_⟩
   obtain ⟨_, ⟨i, rfl⟩, hle⟩ := hf.isCofinal_range ⟨ξ, Set.mem_Iio.mpr hξ⟩
-  obtain ⟨n, hn⟩ := Ordinal.lt_omega0.mp (Set.mem_Iio.mp i.2)
+  obtain ⟨n, hn⟩ := Ordinal.lt_omega0.mp (Set.mem_Iio.mp i.property)
   rw [show i = ⟨(n : Ordinal.{u}), Set.mem_Iio.mpr (Ordinal.natCast_lt_omega0 n)⟩ from
     Subtype.ext hn] at hle
   exact ⟨n, (show ξ ≤ fNat n from hle).trans (hg_ge_f n)⟩
@@ -1095,27 +1092,27 @@ private lemma exists_multIndec_limitPoint_in_club {κ : Cardinal.{u}} (hκ : ℵ
     Nat.rec (motive := fun _ ↦ {z : Ordinal.{u} // z < (Order.succ κ).ord})
       ⟨max ξ (κ.ord + 1), max_lt hξ (hLam_lim.add_one_lt hκ_lt_Lam)⟩
       (fun _ prev ↦
-        let p := hStep prev.1 prev.2
+        let p := hStep prev.val prev.property
         let q := Classical.choose_spec p
         ⟨Classical.choose q.2, (Classical.choose_spec q.2).1⟩)
-  let aSeq : ℕ → Ordinal.{u} := fun n ↦ Classical.choose (hStep (s n).1 (s n).2)
-  have ha_spec : ∀ n, aSeq n ∈ A ∧ (s n).1 < aSeq n ∧ aSeq n < (s (n + 1)).1 ∧
-      Ordinal.IsMultIndec (s (n + 1)).1 := fun n ↦ by
-    have p_spec := Classical.choose_spec (hStep (s n).1 (s n).2)
+  let aSeq : ℕ → Ordinal.{u} := fun n ↦ Classical.choose (hStep (s n).val (s n).property)
+  have ha_spec : ∀ n, aSeq n ∈ A ∧ (s n).val < aSeq n ∧ aSeq n < (s (n + 1)).val ∧
+      Ordinal.IsMultIndec (s (n + 1)).val := fun n ↦ by
+    have p_spec := Classical.choose_spec (hStep (s n).val (s n).property)
     have q_spec := Classical.choose_spec p_spec.2
     exact ⟨p_spec.1, q_spec.2.1, q_spec.2.2.1, q_spec.2.2.2⟩
-  have hs_strict : StrictMono (fun n : ℕ ↦ (s n).1) :=
+  have hs_strict : StrictMono (fun n : ℕ ↦ (s n).val) :=
     strictMono_nat_of_lt_succ fun n ↦ (ha_spec n).2.1.trans (ha_spec n).2.2.1
-  let η : Ordinal.{u} := ⨆ k : ULift.{u} ℕ, (s k.down).1
+  let η : Ordinal.{u} := ⨆ k : ULift.{u} ℕ, (s k.down).val
   have hη_lt_Lam : η < (Order.succ κ).ord := by
-    refine Ordinal.iSup_lt_of_lt_cof ?_ (fun k ↦ (s k.down).2)
+    refine Ordinal.iSup_lt_of_lt_cof ?_ (fun k ↦ (s k.down).property)
     rw [hLam_reg_V.cof_ord, Cardinal.mk_uLift, Cardinal.mk_nat, Cardinal.lift_aleph0]
     exact hκ.trans_lt (Order.lt_succ κ)
-  have hs_le_η : ∀ n : ℕ, (s n).1 ≤ η :=
-    fun n ↦ Ordinal.le_iSup (fun k : ULift.{u} ℕ ↦ (s k.down).1) (ULift.up n)
+  have hs_le_η : ∀ n : ℕ, (s n).val ≤ η :=
+    fun n ↦ Ordinal.le_iSup (fun k : ULift.{u} ℕ ↦ (s k.down).val) (ULift.up n)
   have hη_pos : 0 < η :=
     zero_le.trans_lt ((ha_spec 0).2.1.trans_le ((ha_spec 0).2.2.1.le.trans (hs_le_η 1)))
-  have hlt : ∀ δ < η, ∃ n : ℕ, δ < (s n).1 := fun δ hδη ↦ by
+  have hlt : ∀ δ < η, ∃ n : ℕ, δ < (s n).val := fun δ hδη ↦ by
     have hnot : ¬ η ≤ δ := hδη.not_ge
     rw [Ordinal.iSup_le_iff] at hnot; push Not at hnot
     obtain ⟨⟨n⟩, hn⟩ := hnot; exact ⟨n, hn⟩
@@ -1125,7 +1122,7 @@ private lemma exists_multIndec_limitPoint_in_club {κ : Cardinal.{u}} (hκ : ℵ
   let MSet : Set Ordinal.{u} := {z : Ordinal.{u} | Ordinal.IsMultIndec z}
   have hLimM : Ordinal.IsLimitPoint MSet η := Ordinal.isLimitPoint_iff.mpr ⟨hη_pos, fun δ hδη ↦
     let ⟨n, hn⟩ := hlt δ hδη
-    ⟨(s (n + 1)).1, (ha_spec n).2.2.2, hn.trans (hs_strict (Nat.lt_succ_self n)),
+    ⟨(s (n + 1)).val, (ha_spec n).2.2.2, hn.trans (hs_strict (Nat.lt_succ_self n)),
       (hs_strict (Nat.lt_succ_self (n + 1))).trans_le (hs_le_η (n + 2))⟩⟩
   exact ⟨η, ((lt_add_one κ.ord).trans_le (le_max_right ξ (κ.ord + 1))).trans_le (hs_le_η 0),
     hη_lt_Lam, hLimA, (Ordinal.isMultIndecLim_of_isLimitPoint (fun _ hz ↦ hz) hLimM).1,
@@ -1189,11 +1186,11 @@ private lemma devlin_cof_aleph0_of_not_unbSq {κ : Cardinal.{u}} {G : Set Ordina
       (hG_noreg α (hG_cl α hαLam hLimG)))
   by_contra hcof_ne
   have hcof_toType : Order.cof α.ToType ≠ ℵ₀ := by rwa [Ordinal.cof_toType]
-  have hC1 : IsClub {x : α.ToType | ((Ordinal.ToType.mk (o := α)).symm x).1 ∈ squareClub α} :=
+  have hC1 : IsClub {x : α.ToType | ((Ordinal.ToType.mk (o := α)).symm x).val ∈ squareClub α} :=
     (Cardinal.isClub_toType_iff_ordinal_club hSqSub).mpr ⟨hSqUnb, hSqCl⟩
   obtain ⟨_, hGacc⟩ := Ordinal.isLimitPoint_iff.mp hLimG
   have hC2 : IsClub {x : α.ToType |
-      ((Ordinal.ToType.mk (o := α)).symm x).1 ∈ G ∩ Set.Iio α} :=
+      ((Ordinal.ToType.mk (o := α)).symm x).val ∈ G ∩ Set.Iio α} :=
     (Cardinal.isClub_toType_iff_ordinal_club Set.inter_subset_right).mpr
       ⟨fun ξ hξ ↦ let ⟨η, hηG, hξη, hηα⟩ := hGacc ξ hξ
         ⟨η, ⟨hηG, Set.mem_Iio.mpr hηα⟩, hξη.le⟩,
@@ -1202,7 +1199,7 @@ private lemma devlin_cof_aleph0_of_not_unbSq {κ : Cardinal.{u}} {G : Set Ordina
   refine hNotUnb fun ξ hξ ↦ ?_
   obtain ⟨y, ⟨hy1, hy2⟩, hle⟩ :=
     (hC1.inter hcof_toType hC2).isCofinal (Ordinal.ToType.mk ⟨ξ, Set.mem_Iio.mpr hξ⟩)
-  exact ⟨((Ordinal.ToType.mk (o := α)).symm y).1, ⟨hy1, hy2.1⟩,
+  exact ⟨((Ordinal.ToType.mk (o := α)).symm y).val, ⟨hy1, hy2.1⟩,
     by simpa using Subtype.coe_le_coe.mpr ((Ordinal.ToType.mk (o := α)).symm.le_iff_le.mpr hle)⟩
 
 private noncomputable def devlinEI (κ : Cardinal.{u}) (G : Set Ordinal.{u})

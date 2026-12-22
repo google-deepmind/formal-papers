@@ -72,6 +72,12 @@ sign-restricted Grönwall weights:
   `ODE.exists_solution_peanoCaratheodoryField`, `ODE.isCaratheodoryLipschitzOn_id`,
   `ODE.not_isCaratheodoryBoundedOn_id`, `ODE.gronwall_counterexample_indicator_Ioi`,
   `ODE.gronwall_counterexample_cantorFunction`.
+
+## References
+
+* Jonathan R. Cangelosi, Matthias Heinkenschloss, *Sensitivity of ODE Solutions and Quantities
+  of Interest with Respect to Component Functions in the Dynamics*, arXiv:2411.09655 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -409,7 +415,7 @@ private lemma norm_intervalIntegral_le_setIntegral {g : ℝ → E} {a b c d : �
 private noncomputable def peanoPicard {f : ℝ → E → E} {a b t₀ : ℝ} {m : ℝ → ℝ}
     (hf : IsCaratheodoryBoundedOn f a b m) (ht₀ : t₀ ∈ Icc a b) (x₀ : E)
     (γ : C(Icc a b, E)) : C(Icc a b, E) :=
-  ⟨fun t ↦ x₀ + ∫ s in t₀..t.1, f s (IccExtend hf.le γ s), by
+  ⟨fun t ↦ x₀ + ∫ s in t₀..t.val, f s (IccExtend hf.le γ s), by
     have hfg : IntegrableOn (fun s ↦ f s (IccExtend hf.le γ s)) (Icc a b) :=
       hf.integrableOn_comp γ.continuous.Icc_extend'.continuousOn
     have hsub : IntegrableOn (fun s ↦ f s (IccExtend hf.le γ s)) (uIcc a b) := by
@@ -417,14 +423,14 @@ private noncomputable def peanoPicard {f : ℝ → E → E} {a b t₀ : ℝ} {m 
     have hprim := intervalIntegral.continuousOn_primitive_interval hsub
     rw [uIcc_of_le hf.le] at hprim
     have ha : a ∈ Icc a b := left_mem_Icc.mpr hf.le
-    have hshift : ∀ t : Icc a b, (∫ s in t₀..t.1, f s (IccExtend hf.le γ s)) =
-        (∫ s in a..t.1, f s (IccExtend hf.le γ s)) - ∫ s in a..t₀, f s (IccExtend hf.le γ s) :=
+    have hshift : ∀ t : Icc a b, (∫ s in t₀..t.val, f s (IccExtend hf.le γ s)) =
+        (∫ s in a..t.val, f s (IccExtend hf.le γ s)) - ∫ s in a..t₀, f s (IccExtend hf.le γ s) :=
       fun t ↦ (intervalIntegral.integral_interval_sub_left
-        (intervalIntegrable_of_integrableOn_uIcc hfg ha t.2)
+        (intervalIntegrable_of_integrableOn_uIcc hfg ha t.property)
         (intervalIntegrable_of_integrableOn_uIcc hfg ha ht₀)).symm
     simp_rw [hshift]
     exact continuous_const.add
-      ((hprim.comp_continuous continuous_subtype_val Subtype.prop).sub continuous_const)⟩
+      ((hprim.comp_continuous continuous_subtypeVal Subtype.prop).sub continuous_const)⟩
 
 private lemma continuous_peanoPicard {f : ℝ → E → E} {a b t₀ : ℝ} {m : ℝ → ℝ}
     (hf : IsCaratheodoryBoundedOn f a b m) (ht₀ : t₀ ∈ Icc a b) (x₀ : E) :
@@ -451,12 +457,12 @@ private lemma continuous_peanoPicard {f : ℝ → E → E} {a b t₀ : ℝ} {m :
   refine tendsto_iff_dist_tendsto_zero.mpr (squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ ?_) hdom)
   rw [ContinuousMap.dist_le (integral_nonneg fun _ ↦ norm_nonneg _)]
   intro t; rw [dist_eq_norm]
-  change ‖(x₀ + ∫ s in t₀..t.1, f s (IccExtend hf.le (γseq n) s)) -
-    (x₀ + ∫ s in t₀..t.1, f s (IccExtend hf.le γ s))‖ ≤ _
+  change ‖(x₀ + ∫ s in t₀..t.val, f s (IccExtend hf.le (γseq n) s)) -
+    (x₀ + ∫ s in t₀..t.val, f s (IccExtend hf.le γ s))‖ ≤ _
   rw [add_sub_add_left_eq_sub, ← intervalIntegral.integral_sub
-    (intervalIntegrable_of_integrableOn_uIcc (hf_int (γseq n)) ht₀ t.2)
-    (intervalIntegrable_of_integrableOn_uIcc (hf_int γ) ht₀ t.2)]
-  exact norm_intervalIntegral_le_setIntegral ((hf_int (γseq n)).sub (hf_int γ)) ht₀ t.2
+    (intervalIntegrable_of_integrableOn_uIcc (hf_int (γseq n)) ht₀ t.property)
+    (intervalIntegrable_of_integrableOn_uIcc (hf_int γ) ht₀ t.property)]
+  exact norm_intervalIntegral_le_setIntegral ((hf_int (γseq n)).sub (hf_int γ)) ht₀ t.property
 
 private lemma equicontinuous_peanoPicard {f : ℝ → E → E} {a b t₀ : ℝ} {m : ℝ → ℝ}
     (hf : IsCaratheodoryBoundedOn f a b m) (ht₀ : t₀ ∈ Icc a b) (x₀ : E)
@@ -465,36 +471,36 @@ private lemma equicontinuous_peanoPicard {f : ℝ → E → E} {a b t₀ : ℝ} 
   have hm_u : IntegrableOn m (uIcc a b) := by rw [uIcc_of_le hf.le]; exact hf.integrableOn_bound
   have hprim := intervalIntegral.continuousOn_primitive_interval hm_u
   rw [uIcc_of_le hf.le] at hprim
-  let μm : Icc a b → ℝ := fun t ↦ ∫ s in a..t.1, m s
-  have hμm_cont : Continuous μm := hprim.comp_continuous continuous_subtype_val Subtype.prop
-  have hstep (γ : C(Icc a b, E)) {u v : Icc a b} (huv : u.1 ≤ v.1) :
+  let μm : Icc a b → ℝ := fun t ↦ ∫ s in a..t.val, m s
+  have hμm_cont : Continuous μm := hprim.comp_continuous continuous_subtypeVal Subtype.prop
+  have hstep (γ : C(Icc a b, E)) {u v : Icc a b} (huv : u.val ≤ v.val) :
       dist (peanoPicard hf ht₀ x₀ γ v) (peanoPicard hf ht₀ x₀ γ u) ≤ dist (μm v) (μm u) := by
     have hfg : IntegrableOn (fun s ↦ f s (IccExtend hf.le γ s)) (Icc a b) :=
       hf.integrableOn_comp γ.continuous.Icc_extend'.continuousOn
     have ha : a ∈ Icc a b := left_mem_Icc.mpr hf.le
     rw [dist_eq_norm, Real.dist_eq]
-    change ‖(x₀ + ∫ s in t₀..v.1, f s (IccExtend hf.le γ s)) -
-      (x₀ + ∫ s in t₀..u.1, f s (IccExtend hf.le γ s))‖ ≤
-        |(∫ s in a..v.1, m s) - ∫ s in a..u.1, m s|
+    change ‖(x₀ + ∫ s in t₀..v.val, f s (IccExtend hf.le γ s)) -
+      (x₀ + ∫ s in t₀..u.val, f s (IccExtend hf.le γ s))‖ ≤
+        |(∫ s in a..v.val, m s) - ∫ s in a..u.val, m s|
     rw [add_sub_add_left_eq_sub,
       intervalIntegral.integral_interval_sub_left
-        (intervalIntegrable_of_integrableOn_uIcc hfg ht₀ v.2)
-        (intervalIntegrable_of_integrableOn_uIcc hfg ht₀ u.2),
+        (intervalIntegrable_of_integrableOn_uIcc hfg ht₀ v.property)
+        (intervalIntegrable_of_integrableOn_uIcc hfg ht₀ u.property),
       intervalIntegral.integral_interval_sub_left
-        (intervalIntegrable_of_integrableOn_uIcc hf.integrableOn_bound ha v.2)
-        (intervalIntegrable_of_integrableOn_uIcc hf.integrableOn_bound ha u.2)]
-    have hbd : ∀ᵐ s, s ∈ Ioc u.1 v.1 → ‖f s (IccExtend hf.le γ s)‖ ≤ m s := by
+        (intervalIntegrable_of_integrableOn_uIcc hf.integrableOn_bound ha v.property)
+        (intervalIntegrable_of_integrableOn_uIcc hf.integrableOn_bound ha u.property)]
+    have hbd : ∀ᵐ s, s ∈ Ioc u.val v.val → ‖f s (IccExtend hf.le γ s)‖ ≤ m s := by
       filter_upwards [(ae_restrict_iff' measurableSet_Icc).mp hf.ae_norm_le] with s hs hsv
-      exact hs ⟨u.2.1.trans hsv.1.le, hsv.2.trans v.2.2⟩ _
+      exact hs ⟨u.property.1.trans hsv.1.le, hsv.2.trans v.property.2⟩ _
     exact (intervalIntegral.norm_integral_le_of_norm_le huv hbd
-      (intervalIntegrable_of_integrableOn_uIcc hf.integrableOn_bound u.2 v.2)).trans
+      (intervalIntegrable_of_integrableOn_uIcc hf.integrableOn_bound u.property v.property)).trans
       (le_abs_self _)
   intro t₁; rw [Metric.equicontinuousAt_iff]; intro ε hε
   obtain ⟨δ, hδ, hδ_ball⟩ := Metric.continuousAt_iff.mp hμm_cont.continuousAt ε hε
   refine ⟨δ, hδ, fun t₂ ht₂ i ↦ ?_⟩
   have hdist : dist (peanoPicard hf ht₀ x₀ (g i) t₁) (peanoPicard hf ht₀ x₀ (g i) t₂) ≤
       dist (μm t₂) (μm t₁) := by
-    rcases le_total t₁.1 t₂.1 with h12 | h21
+    rcases le_total t₁.val t₂.val with h12 | h21
     · rw [dist_comm]; exact hstep (g i) h12
     · rw [dist_comm (μm t₂)]; exact hstep (g i) h21
   exact hdist.trans_lt (hδ_ball ht₂)
@@ -519,10 +525,10 @@ theorem IsCaratheodoryBoundedOn.exists_solution_of_mem_Icc {f : ℝ → E → E}
   let P := peanoPicard hf ht₀ x₀
   have hP_ball (γ : C(Icc a b, E)) (t : Icc a b) : P γ t ∈ closedBall x₀ M := by
     rw [mem_closedBall, dist_eq_norm]
-    change ‖(x₀ + ∫ s in t₀..t.1, f s (IccExtend hf.le γ s)) - x₀‖ ≤ M
+    change ‖(x₀ + ∫ s in t₀..t.val, f s (IccExtend hf.le γ s)) - x₀‖ ≤ M
     rw [add_sub_cancel_left]
     exact (norm_intervalIntegral_le_setIntegral
-      (hf.integrableOn_comp γ.continuous.Icc_extend'.continuousOn) ht₀ t.2).trans
+      (hf.integrableOn_comp γ.continuous.Icc_extend'.continuousOn) ht₀ t.property).trans
       (hf.setIntegral_norm_comp_le (γ.continuous.Icc_extend'.continuousOn.aestronglyMeasurable
         measurableSet_Icc))
   let Cset : Set C(Icc a b, E) := {γ | γ t₀' = x₀ ∧ ∀ t : Icc a b, γ t ∈ closedBall x₀ M}
@@ -539,8 +545,8 @@ theorem IsCaratheodoryBoundedOn.exists_solution_of_mem_Icc {f : ℝ → E → E}
   have hP_maps : MapsTo P Cset Cset := fun γ _ ↦ ⟨by simp [P, peanoPicard, t₀'], hP_ball γ⟩
   have hP_compact : IsCompact (closure (P '' Cset)) := by
     have hrange := ArzelaAscoli.isCompact_closure_range_of_equicontinuous
-      (f := fun γ : Cset ↦ P γ.1) (equicontinuous_peanoPicard hf ht₀ x₀ Subtype.val)
-      (fun t ↦ ⟨closedBall x₀ M, isCompact_closedBall x₀ M, fun γ ↦ hP_ball γ.1 t⟩)
+      (f := fun γ : Cset ↦ P γ.val) (equicontinuous_peanoPicard hf ht₀ x₀ Subtype.val)
+      (fun t ↦ ⟨closedBall x₀ M, isCompact_closedBall x₀ M, fun γ ↦ hP_ball γ.val t⟩)
     rwa [image_eq_range P Cset]
   obtain ⟨γ, hγC, hfix⟩ := TauCeti.schauderFixedPoint_closedConvex_continuousOn
     hC_closed hC_conv hC_ne (continuous_peanoPicard hf ht₀ x₀).continuousOn hP_maps hP_compact

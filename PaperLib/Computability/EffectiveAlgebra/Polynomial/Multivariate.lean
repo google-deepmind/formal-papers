@@ -35,6 +35,11 @@ witnesses over `ℤ` and `ZMod 2`.
   `MvPolynomial.computablePred_exists_eval_fin_eq_zero_of_finite`,
   `MvPolynomial.exists_isSolvable_fin_two_int`,
   `MvPolynomial.exists_not_isSolvable_fin_one_zmod_two`.
+
+## References
+
+* Yuchen Ding, Junfeng Li, *An AI Proof of 18-Variable Undecidability for Diophantine Equations
+  over $\mathbb Z[i]$*, arXiv:2606.12776 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

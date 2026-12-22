@@ -12,6 +12,8 @@ public import Mathlib.RingTheory.Polynomial.GaussLemma
 public import Mathlib.RingTheory.Polynomial.RationalRoot
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
+import TauCeti.Algebra.MvPolynomial.Units
 
 /-!
 # Effective Kaltofen–Ruppert–Cafure–Matera Bertini Criterion
@@ -57,25 +59,25 @@ private lemma two_mul_card_bivIdx (e : ℕ) :
       ext <;> simp [Fin.eq_zero]
     rw [h1]
   | succ e ih =>
-    let p : BivIdx (e + 1) → Prop := fun x ↦ x.1.1.val + x.1.2.val ≤ e
+    let p : BivIdx (e + 1) → Prop := fun x ↦ x.val.1.val + x.val.2.val ≤ e
     have hsum := Fintype.card_congr (Equiv.sumCompl p)
     rw [Fintype.card_sum] at hsum
     have hleft : Fintype.card {x : BivIdx (e + 1) // p x} = Fintype.card (BivIdx e) := by
       refine Fintype.card_congr
-        { toFun := fun x ↦ ⟨(⟨x.1.1.1.val, by have := x.2; omega⟩,
-            ⟨x.1.1.2.val, by have := x.2; omega⟩), x.2⟩
-          invFun := fun y ↦ ⟨⟨(⟨y.1.1.val, by omega⟩, ⟨y.1.2.val, by omega⟩),
-            by simpa using Nat.le_succ_of_le y.2⟩, y.2⟩
+        { toFun := fun x ↦ ⟨(⟨x.val.val.1.val, by have := x.property; omega⟩,
+            ⟨x.val.val.2.val, by have := x.property; omega⟩), x.property⟩
+          invFun := fun y ↦ ⟨⟨(⟨y.val.1.val, by omega⟩, ⟨y.val.2.val, by omega⟩),
+            by simpa using Nat.le_succ_of_le y.property⟩, y.property⟩
           left_inv := fun x ↦ by ext <;> rfl
           right_inv := fun y ↦ by ext <;> rfl }
     have hright : Fintype.card {x : BivIdx (e + 1) // ¬ p x} = e + 2 := by
       let eR : {x : BivIdx (e + 1) // ¬ p x} ≃ Fin (e + 2) :=
-        { toFun := fun x ↦ x.1.1.1
+        { toFun := fun x ↦ x.val.val.1
           invFun := fun i ↦ ⟨⟨(i, ⟨e + 1 - i.val, by omega⟩),
             by have hi := i.isLt; dsimp only; omega⟩, by dsimp only [p]; omega⟩
           left_inv := fun x ↦ by
-            have h1 := x.1.2
-            have h2 : ¬ (x.1.1.1.val + x.1.1.2.val ≤ e) := x.2
+            have h1 := x.val.property
+            have h2 : ¬ (x.val.val.1.val + x.val.val.2.val ≤ e) := x.property
             ext
             · rfl
             · dsimp only; omega
@@ -97,22 +99,6 @@ end BivIdx
 /-! ### 2. Generic irreducibility of `sliceXY f (C ∘ w) X` -/
 
 section GenericIrred
-
-private lemma isUnit_iff_totalDegree_eq_zero {F σ : Type*} [Field F] {p : MvPolynomial σ F}
-    (hp : p ≠ 0) : IsUnit p ↔ p.totalDegree = 0 := by
-  constructor
-  · intro hu
-    obtain ⟨u, rfl⟩ := hu
-    have h1 : (u : MvPolynomial σ F).totalDegree +
-        ((u⁻¹ : (MvPolynomial σ F)ˣ) : MvPolynomial σ F).totalDegree = 0 := by
-      rw [← totalDegree_mul_of_isDomain u.ne_zero u⁻¹.ne_zero, Units.mul_inv, totalDegree_one]
-    omega
-  · intro h0
-    have hc : C (p.coeff 0) = p := (totalDegree_eq_zero_iff_eq_C.mp h0).symm
-    rw [← hc]
-    have hc0 : p.coeff 0 ≠ 0 := by
-      intro h; rw [h, map_zero] at hc; exact hp hc.symm
-    exact (Ne.isUnit hc0).map C
 
 private lemma totalDegree_map_eq_of_injective {σ R S : Type*} [CommSemiring R] [CommSemiring S]
     {φ : R →+* S} (hφ : Function.Injective φ) (p : MvPolynomial σ R) :
@@ -468,7 +454,7 @@ section HenselMatrix
 /-- Matrix of power-series coefficients `coeff_k (α^i · Y^j)` for `0 ≤ k ≤ d * e`, `i + j ≤ e`. -/
 private noncomputable def henselMatrix {A : Type*} [CommRing A]
     (α : PowerSeries A) (d e : ℕ) : Matrix (Fin (d * e + 1)) (BivIdx e) A :=
-  fun k p ↦ PowerSeries.coeff k.val (α ^ p.1.1.val * PowerSeries.X ^ p.1.2.val)
+  fun k p ↦ PowerSeries.coeff k.val (α ^ p.val.1.val * PowerSeries.X ^ p.val.2.val)
 
 private lemma henselMatrix_map {A B : Type*} [CommRing A] [CommRing B] (φ : A →+* B)
     (α : PowerSeries A) (d e : ℕ) :
@@ -503,9 +489,9 @@ private lemma henselMatrix_totalDegree_le {σ K : Type*} [CommRing K]
     (henselMatrix α d e k p).totalDegree ≤ d * e := by
   rw [henselMatrix, coeff_mul_X_pow_eq]
   split_ifs with hjk
-  · have hhom : (PowerSeries.coeff (k.val - p.1.2.val) (α ^ p.1.1.val)).IsHomogeneous
-        (k.val - p.1.2.val) :=
-      (isSeriesDiagHomog_pow hα p.1.1.val).coeff_isHomogeneous (k.val - p.1.2.val)
+  · have hhom : (PowerSeries.coeff (k.val - p.val.2.val) (α ^ p.val.1.val)).IsHomogeneous
+        (k.val - p.val.2.val) :=
+      (isSeriesDiagHomog_pow hα p.val.1.val).coeff_isHomogeneous (k.val - p.val.2.val)
     exact hhom.totalDegree_le.trans (by omega)
   · simp
 
@@ -513,45 +499,45 @@ private lemma henselMatrix_totalDegree_le {σ K : Type*} [CommRing K]
 private noncomputable def bivPolyOfVec {A : Type*} [CommRing A] {e : ℕ} (c : BivIdx e → A) :
     MvPolynomial (Fin 2) A :=
   ∑ p : BivIdx e,
-    monomial (Finsupp.single (0 : Fin 2) p.1.1.val + Finsupp.single 1 p.1.2.val) (c p)
+    monomial (Finsupp.single (0 : Fin 2) p.val.1.val + Finsupp.single 1 p.val.2.val) (c p)
 
 private lemma bivPolyOfVec_totalDegree_le {A : Type*} [CommRing A] {e : ℕ} (c : BivIdx e → A) :
     (bivPolyOfVec c).totalDegree ≤ e := by
   refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun p _ ↦ ?_)
   refine (totalDegree_monomial_le _ _).trans ?_
   rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]
-  simpa using p.2
+  simpa using p.property
 
 private lemma bivPolyOfVec_coeff {A : Type*} [CommRing A] {e : ℕ} (c : BivIdx e → A)
     (p : BivIdx e) :
-    (bivPolyOfVec c).coeff (Finsupp.single (0 : Fin 2) p.1.1.val + Finsupp.single 1 p.1.2.val) =
+    (bivPolyOfVec c).coeff (Finsupp.single (0 : Fin 2) p.val.1.val + Finsupp.single 1 p.val.2.val) =
       c p := by
   rw [bivPolyOfVec, coeff_sum, Finset.sum_eq_single p]
   · rw [coeff_monomial]; simp
   · intro q _ hqp
     rw [coeff_monomial]
-    have hne : Finsupp.single (0 : Fin 2) q.1.1.val + Finsupp.single 1 q.1.2.val ≠
-        Finsupp.single (0 : Fin 2) p.1.1.val + Finsupp.single 1 p.1.2.val := by
+    have hne : Finsupp.single (0 : Fin 2) q.val.1.val + Finsupp.single 1 q.val.2.val ≠
+        Finsupp.single (0 : Fin 2) p.val.1.val + Finsupp.single 1 p.val.2.val := by
       intro hEq
-      have h0 : q.1.1.val = p.1.1.val := by
+      have h0 : q.val.1.val = p.val.1.val := by
         simpa using congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) hEq
-      have h1 : q.1.2.val = p.1.2.val := by
+      have h1 : q.val.2.val = p.val.2.val := by
         simpa using congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) hEq
       exact hqp (Subtype.ext (Prod.ext (Fin.ext h0) (Fin.ext h1)))
-    simp [hne]
+    exact ite_eq_right hne.symm
   · intro habs; exact absurd (Finset.mem_univ p) habs
 
 private lemma bivPolyOfVec_of_totalDegree_le {A : Type*} [CommRing A] {e : ℕ}
     {g : MvPolynomial (Fin 2) A} (hg : g.totalDegree ≤ e) :
     bivPolyOfVec (fun p : BivIdx e ↦
-      g.coeff (Finsupp.single (0 : Fin 2) p.1.1.val + Finsupp.single 1 p.1.2.val)) = g := by
+      g.coeff (Finsupp.single (0 : Fin 2) p.val.1.val + Finsupp.single 1 p.val.2.val)) = g := by
   ext s
   by_cases hs : s 0 + s 1 ≤ e
   · have hEq : s = Finsupp.single (0 : Fin 2) (s 0) + Finsupp.single 1 (s 1) := by
       ext k; fin_cases k <;> simp
     let p : BivIdx e := ⟨(⟨s 0, by omega⟩, ⟨s 1, by omega⟩), hs⟩
     have h1 := bivPolyOfVec_coeff (fun q : BivIdx e ↦
-      g.coeff (Finsupp.single (0 : Fin 2) q.1.1.val + Finsupp.single 1 q.1.2.val)) p
+      g.coeff (Finsupp.single (0 : Fin 2) q.val.1.val + Finsupp.single 1 q.val.2.val)) p
     simpa [p, ← hEq] using h1
   · have hdeg : (s.sum fun _ n ↦ n) = s 0 + s 1 := by
       rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fin.sum_univ_two]
@@ -560,8 +546,8 @@ private lemma bivPolyOfVec_of_totalDegree_le {A : Type*} [CommRing A] {e : ℕ}
       have := (le_totalDegree (mem_support_iff.mpr hne)).trans hg
       omega
     have hlhs0 : (bivPolyOfVec (fun p : BivIdx e ↦
-        g.coeff (Finsupp.single (0 : Fin 2) p.1.1.val +
-          Finsupp.single 1 p.1.2.val))).coeff s = 0 := by
+        g.coeff (Finsupp.single (0 : Fin 2) p.val.1.val +
+          Finsupp.single 1 p.val.2.val))).coeff s = 0 := by
       by_contra hne
       have := (le_totalDegree (mem_support_iff.mpr hne)).trans (bivPolyOfVec_totalDegree_le _)
       omega
@@ -574,15 +560,15 @@ private lemma henselMatrix_mulVec_apply {A : Type*} [CommRing A]
         ((mvToBivX A (bivPolyOfVec c)).eval₂ Polynomial.coeToPowerSeries.ringHom α) := by
   have heval : (mvToBivX A (bivPolyOfVec c)).eval₂ Polynomial.coeToPowerSeries.ringHom α =
       ∑ p : BivIdx e,
-        PowerSeries.C (c p) * (α ^ p.1.1.val * PowerSeries.X ^ p.1.2.val) := by
+        PowerSeries.C (c p) * (α ^ p.val.1.val * PowerSeries.X ^ p.val.2.val) := by
     rw [bivPolyOfVec, map_sum, ← Polynomial.coe_eval₂RingHom, map_sum]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     rw [mvToBivX_monomial, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_mul,
       Polynomial.eval₂_C, Polynomial.eval₂_X_pow]
-    have h0 : (Finsupp.single (0 : Fin 2) p.1.1.val +
-        Finsupp.single (1 : Fin 2) p.1.2.val : Fin 2 →₀ ℕ) 0 = p.1.1.val := by simp
-    have h1 : (Finsupp.single (0 : Fin 2) p.1.1.val +
-        Finsupp.single (1 : Fin 2) p.1.2.val : Fin 2 →₀ ℕ) 1 = p.1.2.val := by simp
+    have h0 : (Finsupp.single (0 : Fin 2) p.val.1.val +
+        Finsupp.single (1 : Fin 2) p.val.2.val : Fin 2 →₀ ℕ) 0 = p.val.1.val := by simp
+    have h1 : (Finsupp.single (0 : Fin 2) p.val.1.val +
+        Finsupp.single (1 : Fin 2) p.val.2.val : Fin 2 →₀ ℕ) 1 = p.val.2.val := by simp
     rw [h0, h1]
     simp only [Polynomial.coeToPowerSeries.ringHom_apply, Polynomial.coe_mul, Polynomial.coe_C,
       Polynomial.coe_pow, Polynomial.coe_X]
@@ -724,14 +710,14 @@ private lemma exists_nonsingular_row_submatrix {L : Type*} [Field L]
   classical
   cases nonempty_fintype m
   have hrank : A.rank = Fintype.card n := by
-    rw [Matrix.rank]
+    rw [← Matrix.finrank_range_mulVecLin]
     have hker : LinearMap.ker A.mulVecLin = ⊥ :=
       LinearMap.ker_eq_bot.mpr hinj
     have h1 := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
     rw [hker, finrank_bot, add_zero, Module.finrank_pi L] at h1
     exact h1
   have hspan_rank : Module.finrank L (Submodule.span L (Set.range A.row)) = Fintype.card n := by
-    rw [← Matrix.rank_eq_finrank_span_row, hrank]
+    rw [Matrix.finrank_span_range_row, hrank]
   obtain ⟨κ, a, ha_inj, ha_span, ha_li⟩ := exists_linearIndependent' (K := L) A.row
   have hfin_κ : Finite κ := Finite.of_injective a ha_inj
   cases nonempty_fintype κ
@@ -838,7 +824,7 @@ private lemma exists_bertini_minor_for_root {K : Type*} [Field K] [IsAlgClosed K
     simpa only [Matrix.map_apply, hαu_eq] using hm
   rw [hΦ_eval]
   set c : BivIdx e → K := fun p ↦
-    g.coeff (Finsupp.single (0 : Fin 2) p.1.1.val + Finsupp.single 1 p.1.2.val)
+    g.coeff (Finsupp.single (0 : Fin 2) p.val.1.val + Finsupp.single 1 p.val.2.val)
   have hc_ne : c ≠ 0 := by
     intro hc0
     have hbg := bivPolyOfVec_of_totalDegree_le hg_deg
@@ -876,14 +862,14 @@ private lemma exists_distinct_simple_roots_of_separable {K : Type*} [Field K] [I
     rw [Multiset.toFinset_card_of_nodup hnodup, hcard]
   have e_rt : Fin p.natDegree ≃ {x : K // x ∈ p.roots.toFinset} :=
     Fintype.equivOfCardEq (by simp [hfin_card])
-  refine ⟨fun r ↦ (e_rt r).1, Subtype.val_injective.comp e_rt.injective, fun r ↦ ?_, fun r ↦ ?_⟩
-  · have hmem : (e_rt r).1 ∈ p.roots := Multiset.mem_toFinset.mp (e_rt r).2
+  refine ⟨fun r ↦ (e_rt r).val, Subtype.val_injective.comp e_rt.injective, fun r ↦ ?_, fun r ↦ ?_⟩
+  · have hmem : (e_rt r).val ∈ p.roots := Multiset.mem_toFinset.mp (e_rt r).property
     exact (Polynomial.mem_roots hp_monic.ne_zero).mp hmem
-  · have hrt : p.eval (e_rt r).1 = 0 :=
-      (Polynomial.mem_roots hp_monic.ne_zero).mp (Multiset.mem_toFinset.mp (e_rt r).2)
+  · have hrt : p.eval (e_rt r).val = 0 :=
+      (Polynomial.mem_roots hp_monic.ne_zero).mp (Multiset.mem_toFinset.mp (e_rt r).property)
     obtain ⟨a, b, hab⟩ := hp_sep
     intro hder0
-    have h1 := congrArg (Polynomial.eval (e_rt r).1) hab
+    have h1 := congrArg (Polynomial.eval (e_rt r).val) hab
     simp [hrt, hder0] at h1
 
 private lemma natDegree_le_card_filter_dvd_prod {F ι : Type*} [Field F]
@@ -898,8 +884,8 @@ private lemma natDegree_le_card_filter_dvd_prod {F ι : Type*} [Field F]
     intro t q
     have heq : {r : ι // r ∈ t ∧ (Polynomial.X - Polynomial.C (β r)) ∣ q} ≃
         (t.filter fun r ↦ (Polynomial.X - Polynomial.C (β r)) ∣ q) :=
-      { toFun := fun x ↦ ⟨x.1, Finset.mem_filter.mpr x.2⟩
-        invFun := fun x ↦ ⟨x.1, Finset.mem_filter.mp x.2⟩
+      { toFun := fun x ↦ ⟨x.val, Finset.mem_filter.mpr x.property⟩
+        invFun := fun x ↦ ⟨x.val, Finset.mem_filter.mp x.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Nat.card_congr heq, Nat.card_eq_fintype_card, Fintype.card_coe]
@@ -1273,7 +1259,7 @@ theorem exists_bertini_factor_count_polys {K : Type*} [Field K] [IsAlgClosed K] 
   have hcard_le_zero :
       Nat.card {r : Fin d // r ∈ Finset.univ ∧ (Polynomial.X - Polynomial.C (β r)) ∣ G_small} ≤
         Nat.card {r : Fin d // eval u (Φ r) = 0} :=
-    Nat.card_le_card_of_injective (fun x ↦ ⟨x.1, hfilter_sub x.1 x.2.2⟩)
+    Nat.card_le_card_of_injective (fun x ↦ ⟨x.val, hfilter_sub x.val x.property.2⟩)
       (fun x y hEq ↦ Subtype.ext (congrArg (Subtype.val : {r : Fin d // eval u (Φ r) = 0} → _) hEq))
   have hsmall_le : small.card ≤ Nat.card {r : Fin d // eval u (Φ r) = 0} :=
     hsmall_le_deg.trans (hdeg_le_filter.trans hcard_le_zero)

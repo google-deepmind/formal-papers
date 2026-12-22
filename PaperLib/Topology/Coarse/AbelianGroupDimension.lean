@@ -43,6 +43,11 @@ torsion-free rank `r₀(G) ∈ WithTop ℕ`.
   `asdim(G, E_finitary) = r₀(G)`.
 - Corollaries for `ℤ` (`asdim = 1`), `ℝ` (`asdim = ⊤`), and their coarse non-equivalence under
   finitary coarse structures.
+
+## References
+
+* Najmeh Khajoei, *Unified dynamical systems on coarse spaces*, arXiv:2105.02729 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,13 +154,13 @@ theorem natCast_le_torsionFreeRank_iff {G : Type u} [AddCommGroup G] {n : ℕ} :
           rw [Module.rank_def]
           refine ciSup_le' fun s ↦ ?_
           by_contra hgt
-          have hge : ((m + 1 : ℕ) : Cardinal.{u}) ≤ #s.1 := by
+          have hge : ((m + 1 : ℕ) : Cardinal.{u}) ≤ #s.val := by
             rw [Nat.cast_add, Nat.cast_one]
             exact Cardinal.add_one_le_of_lt (lt_of_not_ge hgt)
-          have hfin : Cardinal.lift.{u, 0} #(Fin (m + 1)) ≤ Cardinal.lift.{0, u} #s.1 := by
+          have hfin : Cardinal.lift.{u, 0} #(Fin (m + 1)) ≤ Cardinal.lift.{0, u} #s.val := by
             simpa using hge
           obtain ⟨f⟩ := Cardinal.lift_mk_le'.mp hfin
-          exact hno (Subtype.val ∘ f) (s.2.comp f f.injective)
+          exact hno (Subtype.val ∘ f) (s.property.comp f f.injective)
         exact lt_of_le_of_lt hle_m (by exact_mod_cast Nat.lt_succ_self m)
     exact (not_lt_of_ge hle) hrank
   · rintro ⟨v, hv⟩
@@ -176,13 +181,13 @@ theorem torsionFreeRank_le_natCast_iff {G : Type u} [AddCommGroup G] {n : ℕ} :
     rw [torsionFreeRank_le_natCast_iff_rank_le, Module.rank_def]
     refine ciSup_le' fun s ↦ ?_
     by_contra hgt
-    have hge : ((n + 1 : ℕ) : Cardinal.{u}) ≤ #s.1 := by
+    have hge : ((n + 1 : ℕ) : Cardinal.{u}) ≤ #s.val := by
       rw [Nat.cast_add, Nat.cast_one]
       exact Cardinal.add_one_le_of_lt (lt_of_not_ge hgt)
-    have hfin : Cardinal.lift.{u, 0} #(Fin (n + 1)) ≤ Cardinal.lift.{0, u} #s.1 := by
+    have hfin : Cardinal.lift.{u, 0} #(Fin (n + 1)) ≤ Cardinal.lift.{0, u} #s.val := by
       simpa using hge
     obtain ⟨f⟩ := Cardinal.lift_mk_le'.mp hfin
-    exact hno (Subtype.val ∘ f) (s.2.comp f f.injective)
+    exact hno (Subtype.val ∘ f) (s.property.comp f f.injective)
 
 /-- `torsionFreeRank G = ⊤` if and only if `G` admits `ℤ`-linearly independent `n`-tuples for
 every `n : ℕ`. -/
@@ -220,11 +225,11 @@ theorem ofAddGroupIdealLeft_finitary_eq_ofPseudoMetricSpace_pi_int (d : ℕ) :
   constructor
   · intro hH
     let s : Finset (Fin d → ℤ) := hH.toFinset
-    let R : NNReal := s.sup fun x ↦ nndist (0 : Fin d → ℤ) x
+    let R : NNReal := s.sup fun x ↦ nnDist (0 : Fin d → ℤ) x
     refine ⟨(R : ℝ), NNReal.coe_nonneg R, fun x hx ↦ ?_⟩
     have hmem : x ∈ s := hH.mem_toFinset.mpr hx
-    have hle : nndist (0 : Fin d → ℤ) x ≤ R :=
-      Finset.le_sup (f := fun y ↦ nndist (0 : Fin d → ℤ) y) hmem
+    have hle : nnDist (0 : Fin d → ℤ) x ≤ R :=
+      Finset.le_sup (f := fun y ↦ nnDist (0 : Fin d → ℤ) y) hmem
     exact_mod_cast hle
   · rintro ⟨R, _, hR⟩
     let M : ℤ := ⌈R⌉
@@ -467,7 +472,7 @@ theorem hasAsymptoticDimLE_finitary_of_forall_fg {n : ℕ} {G : Type*} [AddGroup
         conv_rhs => rw [← Quotient.out_eq q']
         change QuotientAddGroup.mk (r q' + (h' : G)) = QuotientAddGroup.mk (r q')
         rw [QuotientAddGroup.eq, neg_add_rev, add_assoc, neg_add_cancel, add_zero]
-        exact H.neg_mem h'.2
+        exact H.neg_mem h'.property
       rw [← hq'_y, hyU, hq_y]
     have hsub_inj : Set.InjOn Prod.snd {p : (G ⧸ H) × 𝒞 | (E.image {x} ∩ U p).Nonempty} := by
       rintro ⟨q₁, s₁⟩ hp₁ ⟨q₂, s₂⟩ hp₂ hs
@@ -543,15 +548,16 @@ private theorem finite_torsion_of_moduleFinite (H : Type*) [AddCommGroup H] [Mod
       exact hax'
     · rw [show (a.natAbs : ℤ) = -a by omega, neg_smul, hax', neg_zero]
   choose m hm_pos hm_zero using hex
-  let N : ℕ := ∏ x ∈ s.attach, m x.1 x.2
-  have hN_pos : 0 < N := Finset.prod_pos fun x _ ↦ hm_pos x.1 x.2
+  let N : ℕ := ∏ x ∈ s.attach, m x.val x.property
+  have hN_pos : 0 < N := Finset.prod_pos fun x _ ↦ hm_pos x.val x.property
   have hN_zero : ∀ x : H, (hx : x ∈ s) → (N : ℤ) • x = 0 := by
     intro x hx
     have hdvd : m x hx ∣ N :=
-      Finset.dvd_prod_of_mem (fun y : {y // y ∈ s} ↦ m y.1 y.2) (Finset.mem_attach s ⟨x, hx⟩)
+      Finset.dvd_prod_of_mem (fun y : {y // y ∈ s} ↦ m y.val y.property)
+          (Finset.mem_attach s ⟨x, hx⟩)
     obtain ⟨k, hk⟩ := hdvd
     rw [hk, Nat.cast_mul, mul_comm, mul_smul, hm_zero x hx, smul_zero]
-  let φ : (s → Fin N) → H := fun c ↦ ∑ x ∈ s.attach, (c x : ℤ) • x.1
+  let φ : (s → Fin N) → H := fun c ↦ ∑ x ∈ s.attach, (c x : ℤ) • x.val
   have hrange : (Submodule.torsion ℤ H : Set H) ⊆ Set.range φ := by
     intro y hy
     change y ∈ Submodule.torsion ℤ H at hy
@@ -564,7 +570,7 @@ private theorem finite_torsion_of_moduleFinite (H : Type*) [AddCommGroup H] [Mod
         omega⟩
     refine ⟨c, ?_⟩
     rw [← hl, Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp)]
-    change ∑ x ∈ s.attach, (c x : ℤ) • x.1 = ∑ x : s, l x • x.1
+    change ∑ x ∈ s.attach, (c x : ℤ) • x.val = ∑ x : s, l x • x.val
     rw [← Finset.univ_eq_attach]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
     have hmod : ((c x : ℕ) : ℤ) = l x % (N : ℤ) := by
@@ -573,7 +579,8 @@ private theorem finite_torsion_of_moduleFinite (H : Type*) [AddCommGroup H] [Mod
     have hdiv : l x = (N : ℤ) * (l x / (N : ℤ)) + l x % (N : ℤ) :=
       (Int.mul_ediv_add_emod _ _).symm
     rw [hmod]
-    conv_rhs => rw [hdiv, add_smul, mul_comm, mul_smul, hN_zero x.1 x.2, smul_zero, zero_add]
+    conv_rhs => rw [hdiv, add_smul, mul_comm, mul_smul, hN_zero x.val x.property, smul_zero,
+        zero_add]
   have hfin : (Submodule.torsion ℤ H : Set H).Finite := (Set.finite_range φ).subset hrange
   exact hfin.to_subtype
 

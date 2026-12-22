@@ -64,21 +64,22 @@ private lemma partialMatrix_map_real {m : ℕ} (b : Fin (m + 1) → ℤ) :
 
 private lemma cumulMatrix_map_mul_inv {m : ℕ} (B : ℕ → Fin (m + 1) → ℤ) (k : ℕ) :
     ((cumulMatrix B k).map (Int.cast : ℤ → ℝ)) *
-      (((cumulMatrixGL B k)⁻¹).1.map (Int.cast : ℤ → ℝ)) = 1 := by
+      (((cumulMatrixGL B k)⁻¹).val.map (Int.cast : ℤ → ℝ)) = 1 := by
   rw [← map_mul_real, ← cumulMatrixGL_val, Units.mul_inv, map_one_real]
 
 private lemma inv_map_mul_cumulMatrix_map {m : ℕ} (B : ℕ → Fin (m + 1) → ℤ) (k : ℕ) :
-    (((cumulMatrixGL B k)⁻¹).1.map (Int.cast : ℤ → ℝ)) *
+    (((cumulMatrixGL B k)⁻¹).val.map (Int.cast : ℤ → ℝ)) *
       ((cumulMatrix B k).map (Int.cast : ℤ → ℝ)) = 1 := by
   rw [← map_mul_real, ← cumulMatrixGL_val, Units.inv_mul, map_one_real]
 
 private lemma dualConeInter_inv_step {m : ℕ} (B : ℕ → Fin (m + 1) → ℤ) (w : Fin (m + 2) → ℝ)
-    (k : ℕ) : (((cumulMatrixGL B k)⁻¹).1.map (Int.cast : ℤ → ℝ)).mulVec w =
+    (k : ℕ) : (((cumulMatrixGL B k)⁻¹).val.map (Int.cast : ℤ → ℝ)).mulVec w =
       ((partialMatrix (B k)).map (Int.cast : ℤ → ℝ)).mulVec
-        ((((cumulMatrixGL B (k + 1))⁻¹).1.map (Int.cast : ℤ → ℝ)).mulVec w) := by
+        ((((cumulMatrixGL B (k + 1))⁻¹).val.map (Int.cast : ℤ → ℝ)).mulVec w) := by
   rw [Matrix.mulVec_mulVec, ← map_mul_real]; congr 2; rw [← partialMatrixGL_val]
   exact (by rw [← Units.val_mul, cumulMatrixGL_succ, mul_inv_rev, mul_inv_cancel_left] :
-    (partialMatrixGL (B k)).1 * ((cumulMatrixGL B (k + 1))⁻¹).1 = ((cumulMatrixGL B k)⁻¹).1).symm
+    (partialMatrixGL (B k)).val * ((cumulMatrixGL B (k + 1))⁻¹).val =
+        ((cumulMatrixGL B k)⁻¹).val).symm
 
 private lemma continuous_mulVec_apply {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) (i : Fin n) :
     Continuous (fun w : Fin n → ℝ ↦ M.mulVec w i) := by
@@ -256,7 +257,7 @@ theorem dualConeInter_eq_image_cumulMatrix_shift {m : ℕ} {B : ℕ → Fin (m +
       ((cumulMatrix B N).map (Int.cast : ℤ → ℝ)).mulVec ''
         Order.unimodularDualConeInter (fun k ↦ partialMatrixTransposeGL (B (N + k))) := by
   ext w; constructor
-  · intro hw; refine ⟨(((cumulMatrixGL B N)⁻¹).1.map (Int.cast : ℤ → ℝ)).mulVec w, ?_,
+  · intro hw; refine ⟨(((cumulMatrixGL B N)⁻¹).val.map (Int.cast : ℤ → ℝ)).mulVec w, ?_,
       by rw [Matrix.mulVec_mulVec, cumulMatrix_map_mul_inv, Matrix.one_mulVec]⟩
     rw [mem_unimodularDualConeInter_jacobiPerron_iff] at hw ⊢; intro k
     obtain ⟨q, hq, heq⟩ := hw (N + k)
@@ -273,7 +274,7 @@ theorem dualConeInter_eq_image_cumulMatrix_shift {m : ℕ} {B : ℕ → Fin (m +
 
 private lemma cumulMatrix_col_mem_stage_image {m : ℕ} {B : ℕ → Fin (m + 1) → ℤ}
     (hB : ∀ k i, 0 ≤ B k i) {n k : ℕ} (hnk : n ≤ k) (j i : Fin (m + 2)) :
-    0 ≤ ((((cumulMatrixGL B n)⁻¹).1.map (Int.cast : ℤ → ℝ)).mulVec
+    0 ≤ ((((cumulMatrixGL B n)⁻¹).val.map (Int.cast : ℤ → ℝ)).mulVec
       (fun r ↦ ((cumulMatrix B k r j : ℤ) : ℝ))) i := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hnk
   rw [show (fun r ↦ ((cumulMatrix B (n + d) r j : ℤ) : ℝ)) =
@@ -397,7 +398,7 @@ theorem isJacobiPerronConvergentTo_iff_dualConeInter_eq_ray {m : ℕ}
           Order.unimodularDualConeInter (fun k ↦ partialMatrixTransposeGL (B k)) := by
         rw [mem_unimodularDualConeInter_jacobiPerron_inv_iff]; intro n i
         refine (isClosed_le continuous_const (continuous_mulVec_apply
-          (((cumulMatrixGL B n)⁻¹).1.map (Int.cast : ℤ → ℝ)) i)).mem_of_mapClusterPt hw_cl
+          (((cumulMatrixGL B n)⁻¹).val.map (Int.cast : ℤ → ℝ)) i)).mem_of_mapClusterPt hw_cl
           ((Filter.eventually_ge_atTop n).mono fun k hnk ↦ ?_)
         change 0 ≤ _; rw [show u k = (S k)⁻¹ •
             (fun r ↦ ((cumulMatrix B k r (Fin.last (m + 1)) : ℤ) : ℝ)) from
@@ -430,7 +431,7 @@ theorem pos_of_mem_dualConeInter_ne_zero {m : ℕ} {B : ℕ → Fin (m + 1) → 
     (hw : w ∈ Order.unimodularDualConeInter (fun k ↦ partialMatrixTransposeGL (B k)))
     (hw_ne : w ≠ 0) : ∀ i : Fin (m + 2), 0 < w i := by
   let u : ℕ → Fin (m + 2) → ℝ := fun k ↦
-    (((cumulMatrixGL B k)⁻¹).1.map (Int.cast : ℤ → ℝ)).mulVec w
+    (((cumulMatrixGL B k)⁻¹).val.map (Int.cast : ℤ → ℝ)).mulVec w
   have hu_nn := (mem_unimodularDualConeInter_jacobiPerron_inv_iff B).mp hw
   have hu0 : ∀ k, 0 < u k 0 := fun k ↦ by
     obtain ⟨v, hv_mem, hv_eq⟩ := dualConeInter_eq_image_cumulMatrix_shift hB k ▸ hw
@@ -719,7 +720,7 @@ private lemma dualConeInter_shift_one_ray {m : ℕ} {B : ℕ → Fin (m + 1) →
         {w : Fin (m + 2) → ℝ | ∃ c : ℝ, 0 ≤ c ∧ w = c • v} := by
   obtain ⟨θ', hconv'⟩ := isJacobiPerronConvergent_of_isPerronBoundedRatio hP'
   refine ⟨((cumulMatrix B 1).map (Int.cast : ℤ → ℝ)).mulVec (Fin.cons 1 θ'), fun h0 ↦ by
-      have hmul := congrArg (((cumulMatrixGL B 1)⁻¹).1.map (Int.cast : ℤ → ℝ)).mulVec h0
+      have hmul := congrArg (((cumulMatrixGL B 1)⁻¹).val.map (Int.cast : ℤ → ℝ)).mulVec h0
       rw [Matrix.mulVec_mulVec, inv_map_mul_cumulMatrix_map, Matrix.one_mulVec,
         Matrix.mulVec_zero] at hmul; simpa using congrFun hmul 0, ?_⟩
   rw [dualConeInter_eq_image_cumulMatrix_shift hB 1,
@@ -780,7 +781,7 @@ theorem not_isJacobiPerronConvergent_jpDigits_of_isTerminating {m : ℕ}
     simp only [Pi.smul_apply, smul_eq_mul, Fin.cons_succ]
     rw [mul_comm]; exact (div_eq_iff (Int.cast_pos.mpr hpos).ne').mp heq
   have hker : ∀ u, P.mulVec u = 0 → u = 0 := fun u hu ↦ by
-    have hmul := congrArg (((cumulMatrixGL (jpDigits v) (k₀ + 1))⁻¹).1.map
+    have hmul := congrArg (((cumulMatrixGL (jpDigits v) (k₀ + 1))⁻¹).val.map
       (Int.cast : ℤ → ℝ)).mulVec hu
     rwa [Matrix.mulVec_mulVec, inv_map_mul_cumulMatrix_map, Matrix.one_mulVec,
       Matrix.mulVec_zero] at hmul
@@ -1150,7 +1151,7 @@ theorem exists_linearIndependent_mem_dualConeInter_effrosShen_of_monotone {β : 
   refine ⟨P.mulVec U', P.mulVec V', hshift ▸ ⟨U', hU', rfl⟩, hshift ▸ ⟨V', hV', rfl⟩,
     Fintype.linearIndependent_iff.mpr fun g hg ↦ ?_⟩
   rw [Fin.sum_univ_two] at hg
-  have hmul := congrArg (((cumulMatrixGL (effrosShenDigits β) N)⁻¹).1.map
+  have hmul := congrArg (((cumulMatrixGL (effrosShenDigits β) N)⁻¹).val.map
     (Int.cast : ℤ → ℝ)).mulVec hg
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.mulVec_add, Matrix.mulVec_smul,
     Matrix.mulVec_zero, Matrix.mulVec_mulVec] at hmul

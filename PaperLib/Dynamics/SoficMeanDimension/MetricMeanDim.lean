@@ -38,6 +38,11 @@ pseudometrics $\rho'$ (`Dynamics.soficMetricMeanDim_eq_iInf_isDynamicallyGenerat
 - `Dynamics.soficMetricMeanDim_eq_iInf_isDynamicallyGenerating`: equivalence between minimizing
   lower sofic metric mean dimension over compatible metrics and over dynamically generating
   continuous pseudometrics.
+
+## References
+
+* Xianqiang Li, Zhuowei Liu, *A Hard-Core Subshift Whose Sofic Mean Dimension Depends on the
+  Sofic Approximation*, arXiv:2607.21398 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -228,15 +233,15 @@ private lemma exists_finset_card_bound_of_compact_continuousPseudometric
   have hex : ∀ x ∈ E, ∃ c ∈ t, x ∈ B c := fun x hx ↦ by
     obtain ⟨c, hct, hxc⟩ := Set.mem_iUnion₂.mp (ht_cov (hES hx))
     exact ⟨c, ht_fin.mem_toFinset.mpr hct, hxc⟩
-  choose c hct hxc using fun x : E ↦ hex x.1 x.2
+  choose c hct hxc using fun x : E ↦ hex x.val x.property
   refine (Finset.card_eq_sum_ones E).trans_le ?_
   have hinj : ∀ x₁ x₂ : E, c x₁ = c x₂ → x₁ = x₂ := fun x₁ x₂ heq ↦ by
     by_contra hne
-    have h1 : ρ' x₁.1 (c x₁) < ε / 2 := hxc x₁
-    have h2 : ρ' x₂.1 (c x₁) < ε / 2 := heq ▸ hxc x₂
-    have h3 : ρ' (c x₁) x₂.1 < ε / 2 := by rw [hρ'.dist_comm]; exact h2
-    have htri := hρ'.dist_triangle x₁.1 (c x₁) x₂.1
-    have hgt := hsep x₁.2 x₂.2 (Subtype.coe_ne_coe.mpr hne)
+    have h1 : ρ' x₁.val (c x₁) < ε / 2 := hxc x₁
+    have h2 : ρ' x₂.val (c x₁) < ε / 2 := heq ▸ hxc x₂
+    have h3 : ρ' (c x₁) x₂.val < ε / 2 := by rw [hρ'.dist_comm]; exact h2
+    have htri := hρ'.dist_triangle x₁.val (c x₁) x₂.val
+    have hgt := hsep x₁.property x₂.property (Subtype.coe_ne_coe.mpr hne)
     linarith
   have hcard_le : E.attach.card ≤ t.card :=
     Finset.card_le_card_of_injOn c (fun x _ ↦ hct x) fun x₁ _ x₂ _ h ↦ hinj x₁ x₂ h
@@ -667,12 +672,12 @@ theorem soficScaleEntropyWith_def (G : Type*) {X : Type*} [SMul G X]
 noncomputable def soficScaleEntropy (G : Type*) {X : Type*} [SMul G X]
     (d : ℕ → ℕ) (σ : ∀ i, G → Equiv.Perm (Fin (d i))) (ρ : X → X → ℝ) (ε : ℝ) :
     WithBot ℝ≥0∞ :=
-  ⨅ (F : Finset G) (δ : {r : ℝ // 0 < r}), soficScaleEntropyWith G d σ ρ F δ.1 ε
+  ⨅ (F : Finset G) (δ : {r : ℝ // 0 < r}), soficScaleEntropyWith G d σ ρ F δ.val ε
 
 theorem soficScaleEntropy_def (G : Type*) {X : Type*} [SMul G X]
     (d : ℕ → ℕ) (σ : ∀ i, G → Equiv.Perm (Fin (d i))) (ρ : X → X → ℝ) (ε : ℝ) :
     soficScaleEntropy G d σ ρ ε =
-      ⨅ (F : Finset G) (δ : {r : ℝ // 0 < r}), soficScaleEntropyWith G d σ ρ F δ.1 ε := by rfl
+      ⨅ (F : Finset G) (δ : {r : ℝ // 0 < r}), soficScaleEntropyWith G d σ ρ F δ.val ε := by rfl
 
 /-- Lower sofic metric mean dimension $\underline{\mathrm{mdim}}_{\Sigma,\mathrm{M}}(X, \rho) =
 \liminf_{\varepsilon \to 0^+} h^\varepsilon_{\Sigma,\infty}(\rho) / \lvert \log \varepsilon \rvert$
@@ -715,13 +720,13 @@ theorem soficLowerMetricMeanDimWith_le_upper (G : Type*) {X : Type*} [SMul G X]
 noncomputable def soficMetricMeanDim (G X : Type*) [SMul G X] [TopologicalSpace X]
     (d : ℕ → ℕ) (σ : ∀ i, G → Equiv.Perm (Fin (d i))) : WithBot ℝ≥0∞ :=
   ⨅ (ρ : {ρ : X → X → ℝ // TopologicalSpace.IsCompatibleMetric ρ}),
-    soficLowerMetricMeanDimWith G d σ ρ.1
+    soficLowerMetricMeanDimWith G d σ ρ.val
 
 theorem soficMetricMeanDim_def (G X : Type*) [SMul G X] [TopologicalSpace X]
     (d : ℕ → ℕ) (σ : ∀ i, G → Equiv.Perm (Fin (d i))) :
     soficMetricMeanDim G X d σ =
       ⨅ (ρ : {ρ : X → X → ℝ // TopologicalSpace.IsCompatibleMetric ρ}),
-        soficLowerMetricMeanDimWith G d σ ρ.1 := by rfl
+        soficLowerMetricMeanDimWith G d σ ρ.val := by rfl
 
 end SoficMetricMeanDimDefs
 
@@ -817,7 +822,7 @@ private lemma card_supported_finset_fun_le {d M m : ℕ} (hM : 1 ≤ M) :
       Finset.mem_image.mpr ⟨p.2, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hzero⟩, rfl⟩⟩
   have hfib_card : ∀ B ∈ Bs, (fibres B).card ≤ M ^ m := fun B hB ↦ by
     have hBm : B.card ≤ m := (Finset.mem_filter.mp hB).2
-    let restrict : (Fin d → Fin M) → (B → Fin M) := fun f v ↦ f v.1
+    let restrict : (Fin d → Fin M) → (B → Fin M) := fun f v ↦ f v.val
     have hinj : ∀ f₁ ∈ fibres B, ∀ f₂ ∈ fibres B, restrict f₁ = restrict f₂ → f₁ = f₂ := by
       intro f₁ hf₁ f₂ hf₂ heq
       ext v
@@ -967,9 +972,9 @@ private lemma soficLowerMetricMeanDimWith_le_of_dynGen (G : Type*) {X : Type*} [
     refine le_withBot_iInf₂_add fun F' δ' ↦ ?_
     let F : Finset G := F' ∪ (Finset.range K).image g
     let δ_cand : ℝ := (ε / 16) * √(1 / ((K + 1 : ℝ) * Real.log (NC : ℝ)))
-    let δ : ℝ := min δ'.1 δ_cand
-    have hδ_pos : 0 < δ := lt_min δ'.2 (by positivity)
-    have hδ_le' : δ ≤ δ'.1 := min_le_left _ _
+    let δ : ℝ := min δ'.val δ_cand
+    have hδ_pos : 0 < δ := lt_min δ'.property (by positivity)
+    have hδ_le' : δ ≤ δ'.val := min_le_left _ _
     have hδ_cand : δ ≤ δ_cand := min_le_right _ _
     have hα_bound : (K : ℝ) * (16 * δ / ε) ^ 2 * Real.log (NC : ℝ) ≤ 1 := by
       have h1 : 16 * δ / ε ≤ √(1 / ((K + 1 : ℝ) * Real.log (NC : ℝ))) := by
@@ -992,10 +997,10 @@ private lemma soficLowerMetricMeanDimWith_le_of_dynGen (G : Type*) {X : Type*} [
     rw [soficScaleEntropyWith_def G (ρ := ρ), soficScaleEntropyWith_def G (ρ := ρ')]
     refine le_trans ?_ (withBot_limsup_add_const_le
       (fun i ↦ divENNWithBot (ennLogNat (sepCardWith (prodDistInfty ρ') (ε / 8)
-        (soficMapSet G ρ' F' δ'.1 (σ i)))) (d i)) ENNReal.ofReal_ne_top)
+        (soficMapSet G ρ' F' δ'.val (σ i)))) (d i)) ENNReal.ofReal_ne_top)
     refine Filter.limsup_le_limsup (Eventually.of_forall fun i ↦ ?_)
     let Y := soficMapSet G ρ F δ (σ i)
-    let Y' := soficMapSet G ρ' F' δ'.1 (σ i)
+    let Y' := soficMapSet G ρ' F' δ'.val (σ i)
     have hY_sub : Y ⊆ Y' := fun φ hφ s hs' ↦ by
       have hL2 : prodDistL2 ρ' (φ ∘ σ i s) (fun k ↦ s • φ k) ≤
           prodDistL2 ρ (φ ∘ σ i s) (fun k ↦ s • φ k) := by
@@ -1031,7 +1036,7 @@ private lemma soficLowerMetricMeanDimWith_le_of_dynGen (G : Type*) {X : Type*} [
       have hY'_comp : IsCompact Y' := by
         refine (IsClosed.isCompact ?_)
         rw [show Y' = ⋂ s ∈ F', {φ : Fin (d i) → X |
-            prodDistL2 ρ' (φ ∘ σ i s) (fun k ↦ s • φ k) ≤ δ'.1} by ext φ; simp [Y']]
+            prodDistL2 ρ' (φ ∘ σ i s) (fun k ↦ s • φ k) ≤ δ'.val} by ext φ; simp [Y']]
         refine isClosed_biInter fun s _ ↦ isClosed_le ?_ continuous_const
         refine Real.continuous_sqrt.comp
           (continuous_const.mul (continuous_finsetSum _ fun k _ ↦ ?_))
@@ -1104,7 +1109,7 @@ private lemma soficLowerMetricMeanDimWith_le_of_dynGen (G : Type*) {X : Type*} [
           (sφ, (badB φ, fun v ↦
             if hv : v ∈ badB φ then
               let c := (hC_cov (φ v)).choose
-              ⟨(c_list ⟨c, (hC_cov (φ v)).choose_spec.1⟩).1,
+              ⟨(c_list ⟨c, (hC_cov (φ v)).choose_spec.1⟩).val,
                 lt_of_lt_of_le (c_list ⟨c, _⟩).isLt (le_max_right _ _)⟩
             else ⟨0, hNC_pos⟩))
         else (φ, (∅, fun _ ↦ ⟨0, hNC_pos⟩))
@@ -1137,21 +1142,21 @@ private lemma soficLowerMetricMeanDimWith_le_of_dynGen (G : Type*) {X : Type*} [
         have hc_eq : ((fun v : Fin (d i) ↦
             if hv : v ∈ badB φ₁ then
               let c := (hC_cov (φ₁ v)).choose
-              ⟨(c_list ⟨c, (hC_cov (φ₁ v)).choose_spec.1⟩).1,
+              ⟨(c_list ⟨c, (hC_cov (φ₁ v)).choose_spec.1⟩).val,
                 lt_of_lt_of_le (c_list ⟨c, _⟩).isLt (le_max_right _ _)⟩
             else ⟨0, hNC_pos⟩) : Fin (d i) → Fin NC) =
             (fun v : Fin (d i) ↦
               if hv : v ∈ badB φ₂ then
                 let c := (hC_cov (φ₂ v)).choose
-                ⟨(c_list ⟨c, (hC_cov (φ₂ v)).choose_spec.1⟩).1,
+                ⟨(c_list ⟨c, (hC_cov (φ₂ v)).choose_spec.1⟩).val,
                   lt_of_lt_of_le (c_list ⟨c, _⟩).isLt (le_max_right _ _)⟩
               else ⟨0, hNC_pos⟩) := congrArg (Prod.snd ∘ Prod.snd) heq1
         by_cases hvB : v ∈ badB φ₁
         · have hvB2 : v ∈ badB φ₂ := hB_eq ▸ hvB
           have hcv := congrFun hc_eq v
           rw [dite_eq_left hvB, dite_eq_left hvB2] at hcv
-          have hval : (c_list ⟨(hC_cov (φ₁ v)).choose, (hC_cov (φ₁ v)).choose_spec.1⟩).1 =
-              (c_list ⟨(hC_cov (φ₂ v)).choose, (hC_cov (φ₂ v)).choose_spec.1⟩).1 :=
+          have hval : (c_list ⟨(hC_cov (φ₁ v)).choose, (hC_cov (φ₁ v)).choose_spec.1⟩).val =
+              (c_list ⟨(hC_cov (φ₂ v)).choose, (hC_cov (φ₂ v)).choose_spec.1⟩).val :=
             congrArg (Fin.val (n := NC)) hcv
           have hfin_eq : c_list ⟨(hC_cov (φ₁ v)).choose, (hC_cov (φ₁ v)).choose_spec.1⟩ =
               c_list ⟨(hC_cov (φ₂ v)).choose, (hC_cov (φ₂ v)).choose_spec.1⟩ := Fin.ext hval
@@ -1294,7 +1299,7 @@ theorem soficMetricMeanDim_eq_iInf_isDynamicallyGenerating
     soficMetricMeanDim G X d σ =
       ⨅ (ρ' : {ρ' : X → X → ℝ //
         TopologicalSpace.IsContinuousPseudometricFn ρ' ∧ IsDynamicallyGenerating G ρ'}),
-        soficLowerMetricMeanDimWith G d σ ρ'.1 := by
+        soficLowerMetricMeanDimWith G d σ ρ'.val := by
   refine le_antisymm ?_ ?_
   · refine le_iInf fun ρ' ↦ ?_
     rcases isEmpty_or_nonempty X with hempty | hne
@@ -1311,23 +1316,23 @@ theorem soficMetricMeanDim_eq_iInf_isDynamicallyGenerating
           soficLowerMetricMeanDimWith G d σ (fun _ _ : X ↦ (0 : ℝ)) := by
         rw [soficMetricMeanDim_def]
         exact iInf_le (fun ρ : {ρ : X → X → ℝ // TopologicalSpace.IsCompatibleMetric ρ} ↦
-          soficLowerMetricMeanDimWith G d σ ρ.1) ⟨fun _ _ ↦ 0, hρ0⟩
-      rw [soficLowerMetricMeanDimWith_of_isEmpty G hσ.pos σ ρ'.1]
+          soficLowerMetricMeanDimWith G d σ ρ.val) ⟨fun _ _ ↦ 0, hρ0⟩
+      rw [soficLowerMetricMeanDimWith_of_isEmpty G hσ.pos σ ρ'.val]
       rw [soficLowerMetricMeanDimWith_of_isEmpty G hσ.pos σ (fun _ _ : X ↦ (0 : ℝ))] at h1
       exact h1
     · obtain ⟨ρ, hρ_compat, hle⟩ :=
-        soficLowerMetricMeanDimWith_le_of_dynGen G hσ ρ'.2.1 ρ'.2.2
+        soficLowerMetricMeanDimWith_le_of_dynGen G hσ ρ'.property.1 ρ'.property.2
       have h1 : soficMetricMeanDim G X d σ ≤ soficLowerMetricMeanDimWith G d σ ρ := by
         rw [soficMetricMeanDim_def]
         exact iInf_le (fun ρ₀ : {ρ₀ : X → X → ℝ // TopologicalSpace.IsCompatibleMetric ρ₀} ↦
-          soficLowerMetricMeanDimWith G d σ ρ₀.1) ⟨ρ, hρ_compat⟩
+          soficLowerMetricMeanDimWith G d σ ρ₀.val) ⟨ρ, hρ_compat⟩
       exact h1.trans hle
   · refine le_iInf fun ρ ↦ ?_
     exact iInf_le (fun ρ' : {ρ' : X → X → ℝ //
         TopologicalSpace.IsContinuousPseudometricFn ρ' ∧ IsDynamicallyGenerating G ρ'} ↦
-      soficLowerMetricMeanDimWith G d σ ρ'.1)
-      ⟨ρ.1, TopologicalSpace.IsContinuousPseudometricFn.of_isCompatibleMetric ρ.2,
-        IsDynamicallyGenerating.of_isCompatibleMetric G ρ.2⟩
+      soficLowerMetricMeanDimWith G d σ ρ'.val)
+      ⟨ρ.val, TopologicalSpace.IsContinuousPseudometricFn.of_isCompatibleMetric ρ.property,
+        IsDynamicallyGenerating.of_isCompatibleMetric G ρ.property⟩
 
 end DynGenOptimization
 

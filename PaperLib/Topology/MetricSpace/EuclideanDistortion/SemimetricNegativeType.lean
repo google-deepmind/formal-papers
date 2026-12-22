@@ -54,6 +54,11 @@ inequality for $p > 2$.
   `Metric.infEuclideanDistortion_le_infFiniteEuclideanDistortion`,
   `Metric.infFiniteEuclideanDistortion_antitone`:
   scale-invariant semimetric bi-Lipschitz distortion and optimal Euclidean distortion invariants.
+
+## References
+
+* Gavin Robertson, *Negative type and bi-lipschitz embeddings into Hilbert space*,
+  arXiv:2309.16070 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -263,7 +268,7 @@ theorem inner_semimetricPDistLin_extendZero (d : X → X → ℝ) (s : Finset X)
     (ξ : EuclideanSpace ℝ s) :
     ⟪semimetricPDistLin d p (EuclideanSpace.extendZero s ξ),
       EuclideanSpace.extendZero s ξ⟫_ℝ =
-      ⟪semimetricPDistLin (fun a b : s ↦ d a.1 b.1) p ξ, ξ⟫_ℝ := by
+      ⟪semimetricPDistLin (fun a b : s ↦ d a.val b.val) p ξ, ξ⟫_ℝ := by
   classical
   let extξ := EuclideanSpace.extendZero s ξ
   rw [inner_semimetricPDistLin_self, inner_semimetricPDistLin_self]
@@ -273,14 +278,14 @@ theorem inner_semimetricPDistLin_extendZero (d : X → X → ℝ) (s : Finset X)
       simp [extξ, EuclideanSpace.ofLp_extendZero_of_notMem ξ hx]
   rw [← hsub₁, ← Finset.sum_attach s, Finset.sum_coe_sort_eq_attach]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  have hsub₂ : (∑ y ∈ s, semimetricDistPow d p x.1 y * extξ.ofLp x.1 * extξ.ofLp y) =
-      ∑ y : X, semimetricDistPow d p x.1 y * extξ.ofLp x.1 * extξ.ofLp y :=
+  have hsub₂ : (∑ y ∈ s, semimetricDistPow d p x.val y * extξ.ofLp x.val * extξ.ofLp y) =
+      ∑ y : X, semimetricDistPow d p x.val y * extξ.ofLp x.val * extξ.ofLp y :=
     Finset.sum_subset s.subset_univ fun y _ hy ↦ by
       simp [extξ, EuclideanSpace.ofLp_extendZero_of_notMem ξ hy]
   rw [← hsub₂, ← Finset.sum_attach s, Finset.sum_coe_sort_eq_attach]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
-  simp only [extξ, EuclideanSpace.ofLp_extendZero_of_mem ξ x.2,
-    EuclideanSpace.ofLp_extendZero_of_mem ξ y.2]; rfl
+  simp only [extξ, EuclideanSpace.ofLp_extendZero_of_mem ξ x.property,
+    EuclideanSpace.ofLp_extendZero_of_mem ξ y.property]; rfl
 
 end Fintype
 
@@ -296,7 +301,7 @@ $\langle D_{d, p} \xi, \xi \rangle \le 0$. -/
 def IsSemimetricPNegativeType {X : Type*} (d : X → X → ℝ) (p : ℝ) : Prop :=
   ∀ (s : Finset X) (ξ : EuclideanSpace ℝ s),
     ξ ∈ EuclideanSpace.zeroSumSubmodule s →
-      ⟪semimetricPDistLin (fun a b : s ↦ d a.1 b.1) p ξ, ξ⟫_ℝ ≤ 0
+      ⟪semimetricPDistLin (fun a b : s ↦ d a.val b.val) p ξ, ξ⟫_ℝ ≤ 0
 
 /-- A binary function $d : X \to X \to \mathbb{R}$ is of **strict semimetric $p$-negative type**
 if every finite subset $s \subseteq X$ and every nonzero zero-sum vector
@@ -304,14 +309,14 @@ $\xi \in F_0(s) \setminus \{0\}$ satisfy $\langle D_{d, p} \xi, \xi \rangle < 0$
 def IsSemimetricStrictPNegativeType {X : Type*} (d : X → X → ℝ) (p : ℝ) : Prop :=
   ∀ (s : Finset X) (ξ : EuclideanSpace ℝ s),
     ξ ∈ EuclideanSpace.zeroSumSubmodule s → ξ ≠ 0 →
-      ⟪semimetricPDistLin (fun a b : s ↦ d a.1 b.1) p ξ, ξ⟫_ℝ < 0
+      ⟪semimetricPDistLin (fun a b : s ↦ d a.val b.val) p ξ, ξ⟫_ℝ < 0
 
 /-- Definitional unfolding of `Metric.IsSemimetricPNegativeType`. -/
 theorem isSemimetricPNegativeType_def {X : Type*} (d : X → X → ℝ) (p : ℝ) :
     IsSemimetricPNegativeType d p =
       ∀ (s : Finset X) (ξ : EuclideanSpace ℝ s),
         ξ ∈ EuclideanSpace.zeroSumSubmodule s →
-          ⟪semimetricPDistLin (fun a b : s ↦ d a.1 b.1) p ξ, ξ⟫_ℝ ≤ 0 := by rfl
+          ⟪semimetricPDistLin (fun a b : s ↦ d a.val b.val) p ξ, ξ⟫_ℝ ≤ 0 := by rfl
 
 /-- Characterization of `Metric.IsSemimetricPNegativeType` over finite subsets. -/
 @[simp, grind =]
@@ -319,14 +324,14 @@ theorem isSemimetricPNegativeType_iff {X : Type*} {d : X → X → ℝ} {p : ℝ
     IsSemimetricPNegativeType d p ↔
       ∀ (s : Finset X) (ξ : EuclideanSpace ℝ s),
         ξ ∈ EuclideanSpace.zeroSumSubmodule s →
-          ⟪semimetricPDistLin (fun a b : s ↦ d a.1 b.1) p ξ, ξ⟫_ℝ ≤ 0 := by rfl
+          ⟪semimetricPDistLin (fun a b : s ↦ d a.val b.val) p ξ, ξ⟫_ℝ ≤ 0 := by rfl
 
 /-- Definitional unfolding of `Metric.IsSemimetricStrictPNegativeType`. -/
 theorem isSemimetricStrictPNegativeType_def {X : Type*} (d : X → X → ℝ) (p : ℝ) :
     IsSemimetricStrictPNegativeType d p =
       ∀ (s : Finset X) (ξ : EuclideanSpace ℝ s),
         ξ ∈ EuclideanSpace.zeroSumSubmodule s → ξ ≠ 0 →
-          ⟪semimetricPDistLin (fun a b : s ↦ d a.1 b.1) p ξ, ξ⟫_ℝ < 0 := by rfl
+          ⟪semimetricPDistLin (fun a b : s ↦ d a.val b.val) p ξ, ξ⟫_ℝ < 0 := by rfl
 
 /-- Characterization of `Metric.IsSemimetricStrictPNegativeType` over finite subsets. -/
 @[simp, grind =]
@@ -334,7 +339,7 @@ theorem isSemimetricStrictPNegativeType_iff {X : Type*} {d : X → X → ℝ} {p
     IsSemimetricStrictPNegativeType d p ↔
       ∀ (s : Finset X) (ξ : EuclideanSpace ℝ s),
         ξ ∈ EuclideanSpace.zeroSumSubmodule s → ξ ≠ 0 →
-          ⟪semimetricPDistLin (fun a b : s ↦ d a.1 b.1) p ξ, ξ⟫_ℝ < 0 := by rfl
+          ⟪semimetricPDistLin (fun a b : s ↦ d a.val b.val) p ξ, ξ⟫_ℝ < 0 := by rfl
 
 /-- Strict semimetric $p$-negative type implies semimetric $p$-negative type. -/
 theorem IsSemimetricStrictPNegativeType.isSemimetricPNegativeType {X : Type*} {d : X → X → ℝ}
@@ -350,7 +355,7 @@ theorem isSemimetricPNegativeType_fintype_iff {X : Type*} [Fintype X] {d : X →
     IsSemimetricPNegativeType d p ↔
       ∀ ξ ∈ EuclideanSpace.zeroSumSubmodule X, ⟪semimetricPDistLin d p ξ, ξ⟫_ℝ ≤ 0 := by
   refine ⟨fun h ξ hξ ↦ ?_, fun h s ξ hξ ↦ ?_⟩
-  · let ξ' : EuclideanSpace ℝ (Finset.univ : Finset X) := WithLp.toLp 2 fun x ↦ ξ.ofLp x.1
+  · let ξ' : EuclideanSpace ℝ (Finset.univ : Finset X) := WithLp.toLp 2 fun x ↦ ξ.ofLp x.val
     have hext : EuclideanSpace.extendZero Finset.univ ξ' = ξ := by
       ext x; exact EuclideanSpace.ofLp_extendZero_of_mem ξ' (Finset.mem_univ x)
     have hξ' : ξ' ∈ EuclideanSpace.zeroSumSubmodule (Finset.univ : Finset X) := by
@@ -367,7 +372,7 @@ theorem isSemimetricStrictPNegativeType_fintype_iff {X : Type*} [Fintype X] {d :
     IsSemimetricStrictPNegativeType d p ↔
       ∀ ξ ∈ EuclideanSpace.zeroSumSubmodule X, ξ ≠ 0 → ⟪semimetricPDistLin d p ξ, ξ⟫_ℝ < 0 := by
   refine ⟨fun h ξ hξ hne ↦ ?_, fun h s ξ hξ hne ↦ ?_⟩
-  · let ξ' : EuclideanSpace ℝ (Finset.univ : Finset X) := WithLp.toLp 2 fun x ↦ ξ.ofLp x.1
+  · let ξ' : EuclideanSpace ℝ (Finset.univ : Finset X) := WithLp.toLp 2 fun x ↦ ξ.ofLp x.val
     have hext : EuclideanSpace.extendZero Finset.univ ξ' = ξ := by
       ext x; exact EuclideanSpace.ofLp_extendZero_of_mem ξ' (Finset.mem_univ x)
     have hξ' : ξ' ∈ EuclideanSpace.zeroSumSubmodule (Finset.univ : Finset X) := by
@@ -391,38 +396,39 @@ theorem isSemimetricPNegativeType_iff_isConditionallyNegDef {X : Type*} {d : X �
   · classical
     let s : Finset X := Finset.univ.image x
     let g : X → ℝ := fun z ↦ ∑ i ∈ Finset.univ.filter (fun i ↦ x i = z), c i
-    let ξ : EuclideanSpace ℝ s := WithLp.toLp 2 fun u : s ↦ g u.1
+    let ξ : EuclideanSpace ℝ s := WithLp.toLp 2 fun u : s ↦ g u.val
     have hmaps : ∀ i ∈ (Finset.univ : Finset (Fin n)), x i ∈ s := fun i _ ↦
       Finset.mem_image_of_mem x (Finset.mem_univ i)
     have hξ : ξ ∈ EuclideanSpace.zeroSumSubmodule s := by
-      rw [EuclideanSpace.mem_zeroSumSubmodule_iff]; change ∑ u : s, g u.1 = 0
+      rw [EuclideanSpace.mem_zeroSumSubmodule_iff]; change ∑ u : s, g u.val = 0
       rw [s.sum_coe_sort g, Finset.sum_fiberwise_of_maps_to hmaps c, hc]
-    have hquad : ⟪semimetricPDistLin (fun a b : s ↦ d a.1 b.1) p ξ, ξ⟫_ℝ =
+    have hquad : ⟪semimetricPDistLin (fun a b : s ↦ d a.val b.val) p ξ, ξ⟫_ℝ =
         ∑ i, ∑ j, c i * c j * semimetricDistPow d p (x i) (x j) := by
       rw [inner_semimetricPDistLin_self]
-      have hstep : ∀ u : s, (∑ v : s, semimetricDistPow d p u.1 v.1 * ξ.ofLp u * ξ.ofLp v) =
-          ∑ i ∈ Finset.univ.filter (fun i ↦ x i = u.1),
+      have hstep : ∀ u : s, (∑ v : s, semimetricDistPow d p u.val v.val * ξ.ofLp u * ξ.ofLp v) =
+          ∑ i ∈ Finset.univ.filter (fun i ↦ x i = u.val),
             ∑ j : Fin n, c i * c j * semimetricDistPow d p (x i) (x j) := fun u ↦ by
-        have hv : (∑ v : s, semimetricDistPow d p u.1 v.1 * ξ.ofLp u * ξ.ofLp v) =
-            g u.1 * ∑ z ∈ s, semimetricDistPow d p u.1 z * g z := by
-          change (∑ v : s, semimetricDistPow d p u.1 v.1 * g u.1 * g v.1) = _
-          rw [s.sum_coe_sort (fun z ↦ semimetricDistPow d p u.1 z * g u.1 * g z), Finset.mul_sum]
+        have hv : (∑ v : s, semimetricDistPow d p u.val v.val * ξ.ofLp u * ξ.ofLp v) =
+            g u.val * ∑ z ∈ s, semimetricDistPow d p u.val z * g z := by
+          change (∑ v : s, semimetricDistPow d p u.val v.val * g u.val * g v.val) = _
+          rw [s.sum_coe_sort (fun z ↦ semimetricDistPow d p u.val z * g u.val * g z),
+              Finset.mul_sum]
           exact Finset.sum_congr rfl fun z _ ↦ by ring
-        have hz : (∑ z ∈ s, semimetricDistPow d p u.1 z * g z) =
-            ∑ j : Fin n, c j * semimetricDistPow d p u.1 (x j) := by
-          have hcongr : ∀ z ∈ s, semimetricDistPow d p u.1 z * g z =
+        have hz : (∑ z ∈ s, semimetricDistPow d p u.val z * g z) =
+            ∑ j : Fin n, c j * semimetricDistPow d p u.val (x j) := by
+          have hcongr : ∀ z ∈ s, semimetricDistPow d p u.val z * g z =
               ∑ j ∈ Finset.univ.filter (fun j ↦ x j = z),
-                c j * semimetricDistPow d p u.1 (x j) := fun z _ ↦ by
+                c j * semimetricDistPow d p u.val (x j) := fun z _ ↦ by
             rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j hj ↦ ?_
             rw [(Finset.mem_filter.mp hj).2]; ring
           rw [Finset.sum_congr rfl hcongr]
           exact Finset.sum_fiberwise_of_maps_to hmaps fun j ↦
-            c j * semimetricDistPow d p u.1 (x j)
+            c j * semimetricDistPow d p u.val (x j)
         rw [hv, hz, Finset.sum_mul]; refine Finset.sum_congr rfl fun i hi ↦ ?_
         rw [Finset.mul_sum, ← (Finset.mem_filter.mp hi).2]
         exact Finset.sum_congr rfl fun j _ ↦ by ring
-      simp_rw [show ∀ u v : s, semimetricDistPow (fun a b : s ↦ d a.1 b.1) p u v =
-          semimetricDistPow d p u.1 v.1 from fun _ _ ↦ rfl, hstep]
+      simp_rw [show ∀ u v : s, semimetricDistPow (fun a b : s ↦ d a.val b.val) p u v =
+          semimetricDistPow d p u.val v.val from fun _ _ ↦ rfl, hstep]
       rw [s.sum_coe_sort (fun z ↦ ∑ i ∈ Finset.univ.filter (fun i ↦ x i = z),
         ∑ j : Fin n, c i * c j * semimetricDistPow d p (x i) (x j))]
       exact Finset.sum_fiberwise_of_maps_to hmaps fun i ↦
@@ -431,12 +437,12 @@ theorem isSemimetricPNegativeType_iff_isConditionallyNegDef {X : Type*} {d : X �
   · rw [inner_semimetricPDistLin_self]
     refine (Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ ?_).trans_le
       (hK.sum_nonpos Subtype.val (EuclideanSpace.mem_zeroSumSubmodule_iff.mp hξ))
-    change semimetricDistPow d p x.1 y.1 * ξ.ofLp x * ξ.ofLp y =
-      ξ.ofLp x * ξ.ofLp y * semimetricDistPow d p x.1 y.1; ring
+    change semimetricDistPow d p x.val y.val * ξ.ofLp x * ξ.ofLp y =
+      ξ.ofLp x * ξ.ofLp y * semimetricDistPow d p x.val y.val; ring
 
 private lemma inner_semimetricPDistLin_dist_eq {X : Type*} [PseudoMetricSpace X] (s : Finset X)
     (p : ℝ) (ξ : EuclideanSpace ℝ s) :
-    ⟪semimetricPDistLin (fun a b : s ↦ dist a.1 b.1) p ξ, ξ⟫_ℝ = ⟪pDistLin p s ξ, ξ⟫_ℝ := by
+    ⟪semimetricPDistLin (fun a b : s ↦ dist a.val b.val) p ξ, ξ⟫_ℝ = ⟪pDistLin p s ξ, ξ⟫_ℝ := by
   rw [inner_semimetricPDistLin_self, inner_pDistLin_self]
   refine Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ ?_
   rw [semimetricDistPow_def, distPow_def, Subtype.dist_eq]
@@ -473,15 +479,15 @@ theorem IsSemimetric.isSemimetricStrictPNegativeType_zero {X : Type*} {d : X →
   intro s ξ hξ hne
   have hsum : ∑ x : s, ξ.ofLp x = 0 := EuclideanSpace.mem_zeroSumSubmodule_iff.mp hξ
   rw [inner_semimetricPDistLin_self]
-  have hterm : ∀ x y : s, _root_.Metric.semimetricDistPow d 0 x.1 y.1 * ξ.ofLp x * ξ.ofLp y =
+  have hterm : ∀ x y : s, _root_.Metric.semimetricDistPow d 0 x.val y.val * ξ.ofLp x * ξ.ofLp y =
       ξ.ofLp x * ξ.ofLp y - if x = y then (ξ.ofLp x) ^ 2 else 0 := fun x y ↦ by
     rcases eq_or_ne x y with rfl | hxy
-    · simp [semimetricDistPow_self (hd.self x.1), sq]
-    · have hne' : d x.1 y.1 ≠ 0 := (hd.pos_of_ne (Subtype.coe_ne_coe.mpr hxy)).ne'
+    · simp [semimetricDistPow_self (hd.self x.val), sq]
+    · have hne' : d x.val y.val ≠ 0 := (hd.pos_of_ne (Subtype.coe_ne_coe.mpr hxy)).ne'
       simp [semimetricDistPow_zero_of_ne_zero hne', hxy]
   have hcongr : ∀ x y : s,
-      _root_.Metric.semimetricDistPow (fun a b : s ↦ d a.1 b.1) 0 x y =
-        _root_.Metric.semimetricDistPow d 0 x.1 y.1 := fun _ _ ↦ rfl
+      _root_.Metric.semimetricDistPow (fun a b : s ↦ d a.val b.val) 0 x y =
+        _root_.Metric.semimetricDistPow d 0 x.val y.val := fun _ _ ↦ rfl
   simp_rw [hcongr, hterm, Finset.sum_sub_distrib]
   have hprod :
       (∑ x : s, ∑ y : s, ξ.ofLp x * ξ.ofLp y) = (∑ x : s, ξ.ofLp x) * ∑ y : s, ξ.ofLp y := by
@@ -802,12 +808,12 @@ theorem isSemimetricPNegativeType_supremal {X : Type*} {d : X → X → ℝ} (hd
   · rw [← hw0]; exact hd.isSemimetricPNegativeType_zero
   · rw [isSemimetricPNegativeType_iff]
     intro s ξ hξ
-    have htend : Tendsto (fun p : ℝ ↦ ⟪semimetricPDistLin (fun a b : s ↦ d a.1 b.1) p ξ, ξ⟫_ℝ)
-        (𝓝[<] w) (𝓝 ⟪semimetricPDistLin (fun a b : s ↦ d a.1 b.1) w ξ, ξ⟫_ℝ) :=
+    have htend : Tendsto (fun p : ℝ ↦ ⟪semimetricPDistLin (fun a b : s ↦ d a.val b.val) p ξ, ξ⟫_ℝ)
+        (𝓝[<] w) (𝓝 ⟪semimetricPDistLin (fun a b : s ↦ d a.val b.val) w ξ, ξ⟫_ℝ) :=
       (continuous_inner_semimetricPDistLin_self_left _ ξ).continuousAt.tendsto.mono_left
         nhdsWithin_le_nhds
     have hev : ∀ᶠ p : ℝ in 𝓝[<] w,
-        ⟪semimetricPDistLin (fun a b : s ↦ d a.1 b.1) p ξ, ξ⟫_ℝ ≤ 0 := by
+        ⟪semimetricPDistLin (fun a b : s ↦ d a.val b.val) p ξ, ξ⟫_ℝ ≤ 0 := by
       filter_upwards [nhdsWithin_le_nhds (Ioi_mem_nhds hw_pos), self_mem_nhdsWithin] with p hp₀ hpw
       have hp0 : 0 < p := mem_Ioi.mp hp₀
       have hpw' : p < w := mem_Iio.mp hpw
@@ -905,23 +911,23 @@ private lemma tendsto_semimetricExpQuad_atTop {X : Type*} {d : X → X → ℝ} 
     (s : Finset X) (q : ℝ) (ξ : EuclideanSpace ℝ s) :
     Tendsto
       (fun t : ℝ ↦ ∑ x : s, ∑ y : s,
-        Real.exp (-(t * semimetricDistPow d q x.1 y.1)) * ξ.ofLp x * ξ.ofLp y)
+        Real.exp (-(t * semimetricDistPow d q x.val y.val)) * ξ.ofLp x * ξ.ofLp y)
       atTop (𝓝 (‖ξ‖ ^ 2)) := by
   classical
   have hlim : Tendsto
       (fun t : ℝ ↦ ∑ x : s, ∑ y : s,
-        Real.exp (-(t * semimetricDistPow d q x.1 y.1)) * ξ.ofLp x * ξ.ofLp y)
+        Real.exp (-(t * semimetricDistPow d q x.val y.val)) * ξ.ofLp x * ξ.ofLp y)
       atTop (𝓝 (∑ x : s, ∑ y : s, if x = y then (ξ.ofLp x) ^ 2 else 0)) := by
     refine tendsto_finsetSum _ fun x _ ↦ tendsto_finsetSum _ fun y _ ↦ ?_
     by_cases hxy : x = y
     · subst hxy
-      simp only [semimetricDistPow_self (hd.self x.1), mul_zero, neg_zero, Real.exp_zero,
+      simp only [semimetricDistPow_self (hd.self x.val), mul_zero, neg_zero, Real.exp_zero,
         one_mul, ↓reduceIte, ← sq]
       exact tendsto_const_nhds
     · simp only [hxy, ↓reduceIte]
-      have hd_pos : 0 < semimetricDistPow d q x.1 y.1 :=
+      have hd_pos : 0 < semimetricDistPow d q x.val y.val :=
         (hd.semimetricDistPow q).pos_of_ne (Subtype.coe_ne_coe.mpr hxy)
-      have hexp : Tendsto (fun t : ℝ ↦ Real.exp (-(t * semimetricDistPow d q x.1 y.1)))
+      have hexp : Tendsto (fun t : ℝ ↦ Real.exp (-(t * semimetricDistPow d q x.val y.val)))
           atTop (𝓝 0) :=
         Real.tendsto_exp_atBot.comp
           (tendsto_neg_atTop_atBot.comp (tendsto_id.atTop_mul_const hd_pos))
@@ -948,7 +954,7 @@ theorem IsSemimetric.isSemimetricStrictPNegativeType_of_lt {X : Type*} {d : X �
     rw [isSemimetricStrictPNegativeType_iff]
     intro s ξ hξ hne
     let G : ℝ → ℝ := fun t ↦ ∑ x : s, ∑ y : s,
-      Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.1 y.1)) * ξ.ofLp x * ξ.ofLp y
+      Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.val y.val)) * ξ.ofLp x * ξ.ofLp y
     have hG_nonneg (t : ℝ) (ht : 0 ≤ t) : 0 ≤ G t := by
       have hpsd := (TauCeti.posSemidef_iff_finite_sum.mp
         (hK.posSemidef_real_exp_of_nonneg ht)).2 (Subtype.val : s → X) ξ.ofLp
@@ -961,62 +967,63 @@ theorem IsSemimetric.isSemimetricStrictPNegativeType_of_lt {X : Type*} {d : X �
       rw [hfac, EuclideanSpace.mem_zeroSumSubmodule_iff.mp hξ, zero_mul]
     have hG_eq (t : ℝ) :
         (∑ x : s, ∑ y : s, (ξ.ofLp x * ξ.ofLp y) *
-          ((1 - Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.1 y.1))) * t ^ (-α - 1))) =
+          ((1 - Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.val y.val))) * t ^ (-α -
+              1))) =
           -(G t * t ^ (-α - 1)) := by
       have hsub : (∑ x : s, ∑ y : s,
-            (1 - Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.1 y.1))) *
+            (1 - Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.val y.val))) *
               ξ.ofLp x * ξ.ofLp y) = -G t := by
         have hterm (x y : s) :
-            (1 - Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.1 y.1))) *
+            (1 - Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.val y.val))) *
                 ξ.ofLp x * ξ.ofLp y =
               ξ.ofLp x * ξ.ofLp y -
-                Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.1 y.1)) *
+                Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.val y.val)) *
                   ξ.ofLp x * ξ.ofLp y := by ring
         simp_rw [hterm, Finset.sum_sub_distrib, hzero_sum, zero_sub]; rfl
       calc (∑ x : s, ∑ y : s, (ξ.ofLp x * ξ.ofLp y) *
-            ((1 - Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.1 y.1))) *
+            ((1 - Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.val y.val))) *
               t ^ (-α - 1)))
           = (∑ x : s, ∑ y : s,
-              (1 - Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.1 y.1))) *
+              (1 - Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.val y.val))) *
                 ξ.ofLp x * ξ.ofLp y) * t ^ (-α - 1) := by
             rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun x _ ↦ ?_
             rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun y _ ↦ by ring
         _ = -(G t * t ^ (-α - 1)) := by rw [hsub, neg_mul]
     have hint_xy (x y : s) : IntegrableOn (fun t : ℝ ↦ (ξ.ofLp x * ξ.ofLp y) *
-        ((1 - Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.1 y.1))) *
+        ((1 - Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.val y.val))) *
           t ^ (-α - 1))) (Ioi 0) :=
       (integrableOn_one_sub_exp_mul_rpow hα₀ hα₁
-        (semimetricDistPow_nonneg (hd.nonneg x.1 y.1) q)).const_mul _
+        (semimetricDistPow_nonneg (hd.nonneg x.val y.val) q)).const_mul _
     have hG_int : IntegrableOn (fun t : ℝ ↦ G t * t ^ (-α - 1)) (Ioi 0) := by
       have hsum_int : IntegrableOn (fun t : ℝ ↦ ∑ x : s, ∑ y : s, (ξ.ofLp x * ξ.ofLp y) *
-          ((1 - Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.1 y.1))) *
+          ((1 - Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.val y.val))) *
             t ^ (-α - 1))) (Ioi 0) :=
         integrable_finsetSum _ fun x _ ↦ integrable_finsetSum _ fun y _ ↦ hint_xy x y
       exact (hsum_int.congr_fun (fun t _ ↦ hG_eq t) measurableSet_Ioi).neg.congr_fun
         (fun t _ ↦ neg_neg _) measurableSet_Ioi
-    have hC_quad : C * ⟪semimetricPDistLin (fun a b : s ↦ d a.1 b.1) p ξ, ξ⟫_ℝ =
+    have hC_quad : C * ⟪semimetricPDistLin (fun a b : s ↦ d a.val b.val) p ξ, ξ⟫_ℝ =
         -∫ t in Ioi (0 : ℝ), G t * t ^ (-α - 1) := by
       rw [inner_semimetricPDistLin_self, Finset.mul_sum]
       have hterm (x y : s) :
-          C * (_root_.Metric.semimetricDistPow d p x.1 y.1 * ξ.ofLp x * ξ.ofLp y) =
+          C * (_root_.Metric.semimetricDistPow d p x.val y.val * ξ.ofLp x * ξ.ofLp y) =
             ∫ t in Ioi (0 : ℝ), (ξ.ofLp x * ξ.ofLp y) *
-              ((1 - Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.1 y.1))) *
+              ((1 - Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.val y.val))) *
                 t ^ (-α - 1)) := by
-        have hpow : _root_.Metric.semimetricDistPow d q x.1 y.1 ^ α =
-            _root_.Metric.semimetricDistPow d p x.1 y.1 := by
-          rw [semimetricDistPow_rpow q hα₀ (hd.nonneg x.1 y.1), mul_div_cancel₀ p hq_pos.ne']
+        have hpow : _root_.Metric.semimetricDistPow d q x.val y.val ^ α =
+            _root_.Metric.semimetricDistPow d p x.val y.val := by
+          rw [semimetricDistPow_rpow q hα₀ (hd.nonneg x.val y.val), mul_div_cancel₀ p hq_pos.ne']
         rw [integral_const_mul, integral_one_sub_exp_mul_rpow hα₀
-          (semimetricDistPow_nonneg (hd.nonneg x.1 y.1) q), hpow]; ring
+          (semimetricDistPow_nonneg (hd.nonneg x.val y.val) q), hpow]; ring
       have hlhs : (∑ x : s, C * ∑ y : s,
-            _root_.Metric.semimetricDistPow d p x.1 y.1 * ξ.ofLp x * ξ.ofLp y) =
+            _root_.Metric.semimetricDistPow d p x.val y.val * ξ.ofLp x * ξ.ofLp y) =
           ∑ x : s, ∑ y : s, ∫ t in Ioi (0 : ℝ), (ξ.ofLp x * ξ.ofLp y) *
-            ((1 - Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.1 y.1))) *
+            ((1 - Real.exp (-(t * _root_.Metric.semimetricDistPow d q x.val y.val))) *
               t ^ (-α - 1)) := by
         refine Finset.sum_congr rfl fun x _ ↦ ?_
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun y _ ↦ hterm x y
       have hcongr : ∀ x y : s,
-          _root_.Metric.semimetricDistPow (fun a b : s ↦ d a.1 b.1) p x y =
-            _root_.Metric.semimetricDistPow d p x.1 y.1 := fun _ _ ↦ rfl
+          _root_.Metric.semimetricDistPow (fun a b : s ↦ d a.val b.val) p x y =
+            _root_.Metric.semimetricDistPow d p x.val y.val := fun _ _ ↦ rfl
       simp_rw [hcongr]
       rw [hlhs]
       simp_rw [← integral_finsetSum _ fun y _ ↦ hint_xy _ y]
@@ -1158,9 +1165,9 @@ theorem HasSemimetricDistortion.comp {X Y Z : Type*} {dX : X → X → ℝ} {dY 
 semimetric distortion at most $C$. -/
 theorem HasSemimetricDistortion.restrict {X Y : Type*} {dX : X → X → ℝ} {dY : Y → Y → ℝ}
     {C : ℝ} {f : X → Y} (hf : HasSemimetricDistortion dX dY C f) (s : Set X) :
-    HasSemimetricDistortion (fun x y : s ↦ dX x.1 y.1) dY C (s.domRestrict f) := by
+    HasSemimetricDistortion (fun x y : s ↦ dX x.val y.val) dY C (s.domRestrict f) := by
   obtain ⟨c, hc, h⟩ := hf
-  exact ⟨c, hc, fun x y ↦ h x.1 y.1⟩
+  exact ⟨c, hc, fun x y ↦ h x.val y.val⟩
 
 /-- Between pseudometric spaces, `Metric.HasSemimetricDistortion dist dist C f` coincides with
 `Metric.IsBiLipschitzDistortion C f`. -/
@@ -1360,14 +1367,14 @@ private lemma dist_euclideanToLp2 {n : ℕ} (x y : EuclideanSpace ℝ (Fin n)) :
   rw [dist_eq_norm, dist_eq_norm, EuclideanSpace.real_norm_sq_eq]
   have hnorm : ‖euclideanToLp2 n x - euclideanToLp2 n y‖ ^ 2 =
       ∑' k : ℕ, ‖euclideanToLp2 n x k - euclideanToLp2 n y k‖ ^ 2 := by
-    simpa only [h2eq, Real.rpow_two, lp.coeFn_sub, Pi.sub_apply] using
+    simpa only [h2eq, Real.rpow_two, FunLike.coe_sub, Pi.sub_apply] using
       lp.norm_rpow_eq_tsum h2pos (euclideanToLp2 n x - euclideanToLp2 n y)
   rw [hnorm, tsum_eq_sum (s := Finset.range n) fun k hk ↦ by
     have hkn : ¬ k < n := by simpa [Finset.mem_range] using hk
     simp [euclideanToLp2, hkn]]
   rw [← Fin.sum_univ_eq_sum_range (fun k ↦ ‖euclideanToLp2 n x k - euclideanToLp2 n y k‖ ^ 2) n]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp [euclideanToLp2, i.2, Real.norm_eq_abs, sq_abs]
+  simp [euclideanToLp2, i.isLt, Real.norm_eq_abs, sq_abs]
 
 /-- The $\ell^2$-distortion is bounded above by every finite-dimensional Euclidean distortion:
 $c_2(X, d_X) \le c_{\mathbb{R}^n}(X, d_X)$. -/
@@ -1379,7 +1386,7 @@ theorem infEuclideanDistortion_le_infFiniteEuclideanDistortion {X : Type*} (dX :
 theorem infFiniteEuclideanDistortion_antitone {X : Type*} (dX : X → X → ℝ) {m n : ℕ}
     (hmn : m ≤ n) : infFiniteEuclideanDistortion dX n ≤ infFiniteEuclideanDistortion dX m := by
   let g : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin n) := fun x ↦
-    WithLp.toLp 2 fun j ↦ if hj : j.1 < m then x.ofLp ⟨j.1, hj⟩ else 0
+    WithLp.toLp 2 fun j ↦ if hj : j.val < m then x.ofLp ⟨j.val, hj⟩ else 0
   refine infSemimetricDistortion_le_of_dist_eq dX g fun x y ↦ ?_
   refine (sq_eq_sq₀ dist_nonneg dist_nonneg).mp ?_
   rw [dist_eq_norm, dist_eq_norm, EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq]
@@ -1388,12 +1395,12 @@ theorem infFiniteEuclideanDistortion_antitone {X : Type*} (dX : X → X → ℝ)
     rw [← Fin.sum_univ_eq_sum_range
       (fun k ↦ if hk : k < m then ((x - y).ofLp ⟨k, hk⟩) ^ 2 else 0) n]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases hj : j.1 < m <;> simp [g, hj]
+    by_cases hj : j.val < m <;> simp [g, hj]
   have hR : (∑ i : Fin m, ((x - y).ofLp i) ^ 2) =
       ∑ k ∈ Finset.range m, if hk : k < m then ((x - y).ofLp ⟨k, hk⟩) ^ 2 else 0 := by
     rw [← Fin.sum_univ_eq_sum_range
       (fun k ↦ if hk : k < m then ((x - y).ofLp ⟨k, hk⟩) ^ 2 else 0) m]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [i.2]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp [i.isLt]
   rw [hL, hR]
   exact (Finset.sum_subset (Finset.range_mono hmn) fun k _ hk ↦ by
     have hkm : ¬ k < m := by simpa [Finset.mem_range] using hk

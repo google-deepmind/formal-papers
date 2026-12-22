@@ -13,12 +13,12 @@ public import PaperLib.Analysis.HarmonicAnalysis.MuckenhouptWeight.ReverseHolder
 public import PaperLib.Analysis.HarmonicAnalysis.MuckenhouptWeight.SelfImprovement
 public import PaperLib.Analysis.HarmonicAnalysis.MuckenhouptWeight.Stability
 public import PaperLib.Analysis.HarmonicAnalysis.MuckenhouptWeight.WeightedMaximal
-public import PaperLib.Meta.Megatheorem
 public import TauCeti.Analysis.Fourier.RieszTransform.Kernel
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 
 import PaperLib.Analysis.HarmonicAnalysis.Extrapolation
 import PaperLib.Analysis.HarmonicAnalysis.SparseDominationA2
+import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.BoundedMeanOscillation
 
@@ -76,7 +76,7 @@ weights) together with sharp endpoint ($p = 1$, $p = \infty$) and non-$A_2$
   and non-$A_2$ sharpness counterexamples.
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Metric Set
 open scoped ENNReal NNReal RealInnerProductSpace Topology
@@ -90,16 +90,17 @@ section StandardKernel
 variable {V G : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MeasurableSpace V]
   [SeminormedAddGroup G]
 
-/-- A kernel `K : V → V → G` on a finite-dimensional real inner product space `V` is a **standard
-Calderón–Zygmund kernel** with constants `C₀, C : ℝ≥0` and Hölder exponent `δ > 0` if `V` is
-finite-dimensional over `ℝ`, `Function.uncurry K` is strongly measurable, and `K` satisfies the size
-estimate `‖K x y‖ ≤ C₀ * dist x y ^ (-n)` (`x ≠ y`, `n = finrank ℝ V`) together with the
-two-variable smoothness estimates of exponent `δ`. -/
-def IsStandardCZKernel (K : V → V → G) (C₀ C : ℝ≥0) (δ : ℝ) : Prop :=
+/-- A kernel `K : V → V → G` on a finite-dimensional real inner product space `V` is a
+**standard Calderón–Zygmund kernel** with constants `C₀, C : ℝ≥0` and Hölder exponent
+`δ > 0` if `V` is finite-dimensional over `ℝ`, `Function.uncurry K` is strongly measurable,
+and `K` satisfies the size estimate `‖K x y‖ ≤ C₀ * dist x y ^ (-n)` (`x ≠ y`,
+`n = finrank ℝ V`) together with the two-variable smoothness estimates of exponent `δ`. -/
+@[expose] def IsStandardCZKernel (K : V → V → G) (C₀ C : ℝ≥0) (δ : ℝ) : Prop :=
   FiniteDimensional ℝ V ∧ StronglyMeasurable (Function.uncurry K) ∧ 0 < δ ∧
     (∀ x y, x ≠ y → ‖K x y‖ ≤ C₀ * dist x y ^ (-(Module.finrank ℝ V : ℝ))) ∧
     (∀ x y y', 2 * dist y y' < dist x y' →
-      ‖K x y - K x y'‖ ≤ C * (dist y y' ^ δ * dist x y' ^ (-(Module.finrank ℝ V + δ)))) ∧
+      ‖K x y - K x y'‖ ≤
+        C * (dist y y' ^ δ * dist x y' ^ (-(Module.finrank ℝ V + δ)))) ∧
     (∀ x x' y, 2 * dist x x' < dist x' y →
       ‖K x y - K x' y‖ ≤ C * (dist x x' ^ δ * dist x' y ^ (-(Module.finrank ℝ V + δ))))
 
@@ -109,9 +110,11 @@ theorem isStandardCZKernel_def (K : V → V → G) (C₀ C : ℝ≥0) (δ : ℝ)
       (FiniteDimensional ℝ V ∧ StronglyMeasurable (Function.uncurry K) ∧ 0 < δ ∧
         (∀ x y, x ≠ y → ‖K x y‖ ≤ C₀ * dist x y ^ (-(Module.finrank ℝ V : ℝ))) ∧
         (∀ x y y', 2 * dist y y' < dist x y' →
-          ‖K x y - K x y'‖ ≤ C * (dist y y' ^ δ * dist x y' ^ (-(Module.finrank ℝ V + δ)))) ∧
+          ‖K x y - K x y'‖ ≤
+            C * (dist y y' ^ δ * dist x y' ^ (-(Module.finrank ℝ V + δ)))) ∧
         (∀ x x' y, 2 * dist x x' < dist x' y →
-          ‖K x y - K x' y‖ ≤ C * (dist x x' ^ δ * dist x' y ^ (-(Module.finrank ℝ V + δ))))) :=
+          ‖K x y - K x' y‖ ≤
+            C * (dist x x' ^ δ * dist x' y ^ (-(Module.finrank ℝ V + δ))))) :=
   rfl
 
 @[simp, grind =]
@@ -120,14 +123,17 @@ theorem isStandardCZKernel_iff {K : V → V → G} {C₀ C : ℝ≥0} {δ : ℝ}
       FiniteDimensional ℝ V ∧ StronglyMeasurable (Function.uncurry K) ∧ 0 < δ ∧
         (∀ x y, x ≠ y → ‖K x y‖ ≤ C₀ * dist x y ^ (-(Module.finrank ℝ V : ℝ))) ∧
         (∀ x y y', 2 * dist y y' < dist x y' →
-          ‖K x y - K x y'‖ ≤ C * (dist y y' ^ δ * dist x y' ^ (-(Module.finrank ℝ V + δ)))) ∧
+          ‖K x y - K x y'‖ ≤
+            C * (dist y y' ^ δ * dist x y' ^ (-(Module.finrank ℝ V + δ)))) ∧
         (∀ x x' y, 2 * dist x x' < dist x' y →
-          ‖K x y - K x' y‖ ≤ C * (dist x x' ^ δ * dist x' y ^ (-(Module.finrank ℝ V + δ)))) :=
+          ‖K x y - K x' y‖ ≤
+            C * (dist x x' ^ δ * dist x' y ^ (-(Module.finrank ℝ V + δ)))) :=
   Iff.rfl
 
 /-- The zero kernel is a standard Calderón–Zygmund kernel on any finite-dimensional real inner
 product space `V`, for any constants and `δ > 0`. -/
-theorem isStandardCZKernel_zero [FiniteDimensional ℝ V] (C₀ C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
+theorem isStandardCZKernel_zero [FiniteDimensional ℝ V] (C₀ C : ℝ≥0) {δ : ℝ}
+    (hδ : 0 < δ) :
     IsStandardCZKernel (0 : V → V → G) C₀ C δ :=
   ⟨inferInstance, stronglyMeasurable_const, hδ,
     fun _ _ _ ↦ by simp only [Pi.zero_apply, norm_zero]; positivity,
@@ -169,16 +175,18 @@ estimates with identical constants. -/
 theorem IsStandardCZKernel.adjoint {H G : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
     [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace G]
-    {K : V → V → H →L[ℝ] G} {C₀ C : ℝ≥0} {δ : ℝ} (hK : IsStandardCZKernel K C₀ C δ) :
+    {K : V → V → H →L[ℝ] G} {C₀ C : ℝ≥0} {δ : ℝ}
+    (hK : IsStandardCZKernel K C₀ C δ) :
     IsStandardCZKernel (fun x y ↦ ContinuousLinearMap.adjoint (K y x)) C₀ C δ := by
   rcases hK.swap with ⟨hfin, hm, hδ, hsize, hs₂, hs₁⟩
   exact ⟨hfin, ContinuousLinearMap.adjoint.continuous.comp_stronglyMeasurable hm, hδ,
     fun x y hxy ↦ by simpa only [LinearIsometryEquiv.norm_map] using hsize x y hxy,
     fun x y y' h ↦ by simpa only [← map_sub, LinearIsometryEquiv.norm_map] using hs₂ x y y' h,
-    fun x x' y h ↦ by simpa only [← map_sub, LinearIsometryEquiv.norm_map] using hs₁ x x' y h⟩
+    fun x x' y h ↦ by
+      simpa only [← map_sub, LinearIsometryEquiv.norm_map] using hs₁ x x' y h⟩
 
-/-- Lifting a scalar standard kernel `K : V → V → 𝕜` to `(x, y) ↦ K x y • id_F` preserves all
-standard kernel estimates with identical constants. -/
+/-- Lifting a scalar standard kernel `K : V → V → 𝕜` to `(x, y) ↦ K x y • id_F` preserves
+all standard kernel estimates with identical constants. -/
 theorem IsStandardCZKernel.smul_id {𝕜 F : Type*} [NormedField 𝕜]
     [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
     {K : V → V → 𝕜} {C₀ C : ℝ≥0} {δ : ℝ} (hK : IsStandardCZKernel K C₀ C δ) :
@@ -201,7 +209,8 @@ theorem not_isStandardCZKernel_const_of_ne_zero [Nontrivial V]
   obtain ⟨e, he⟩ := exists_ne (0 : V)
   have he_pos : 0 < ‖e‖ := norm_pos_iff.mpr he
   have hc_pos : 0 < ‖c‖ := norm_pos_iff.mpr hc
-  have hn_pos : (1 : ℝ) ≤ (Module.finrank ℝ V : ℝ) := by exact_mod_cast Module.finrank_pos (R := ℝ)
+  have hn_pos : (1 : ℝ) ≤ (Module.finrank ℝ V : ℝ) := by
+    exact_mod_cast Module.finrank_pos (R := ℝ)
   let t : ℝ := max (1 / ‖e‖) ((C₀ + 1) / (‖c‖ * ‖e‖))
   have ht_pos : 0 < t := lt_of_lt_of_le (by positivity) (le_max_left _ _)
   have h1 : 1 ≤ t * ‖e‖ := (div_le_iff₀ he_pos).mp (le_max_left _ _)
@@ -226,13 +235,14 @@ variable {V H G : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Finit
 /-- An operator `T` on `L²(V; H) → L²(V; G)` has off-support **Calderón–Zygmund kernel
 representation** `K` if whenever `f ∈ L²` vanishes a.e. outside a compact set `s`, one has
 `T f x = ∫ z, K x z (f z)` for almost every `x ∉ s`. -/
-def HasCZKernelRep (T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (volume : Measure V))
+@[expose] def HasCZKernelRep (T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (volume : Measure V))
     (K : V → V → H →L[ℝ] G) : Prop :=
   ∀ (f : Lp H 2 (volume : Measure V)) (s : Set V), IsCompact s →
     (∀ᵐ x, x ∉ s → f x = 0) → ∀ᵐ x, x ∉ s → T f x = ∫ z, K x z (f z)
 
 /-- Definitional unfolding of `MeasureTheory.HasCZKernelRep`. -/
-theorem hasCZKernelRep_def (T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (volume : Measure V))
+theorem hasCZKernelRep_def
+    (T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (volume : Measure V))
     (K : V → V → H →L[ℝ] G) :
     HasCZKernelRep T K =
       (∀ (f : Lp H 2 (volume : Measure V)) (s : Set V), IsCompact s →
@@ -240,7 +250,8 @@ theorem hasCZKernelRep_def (T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (vo
   rfl
 
 @[simp, grind =]
-theorem hasCZKernelRep_iff {T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (volume : Measure V)}
+theorem hasCZKernelRep_iff
+    {T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (volume : Measure V)}
     {K : V → V → H →L[ℝ] G} :
     HasCZKernelRep T K ↔
       ∀ (f : Lp H 2 (volume : Measure V)) (s : Set V), IsCompact s →
@@ -274,7 +285,8 @@ variable {V H G : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Finit
 spaces is a **Calderón–Zygmund operator** with kernel `K` if `K` is a standard kernel, `T` is
 represented off compact supports by `K`, and `T†` is represented off compact supports by
 `(x, y) ↦ (K y x)†`. -/
-def IsCalderonZygmundOperator (T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (volume : Measure V))
+@[expose] def IsCalderonZygmundOperator
+    (T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (volume : Measure V))
     (K : V → V → H →L[ℝ] G) : Prop :=
   (∃ C₀ C δ, IsStandardCZKernel K C₀ C δ) ∧
     HasCZKernelRep T K ∧
@@ -283,7 +295,8 @@ def IsCalderonZygmundOperator (T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 
 
 /-- Definitional unfolding of `MeasureTheory.IsCalderonZygmundOperator`. -/
 theorem isCalderonZygmundOperator_def
-    (T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (volume : Measure V)) (K : V → V → H →L[ℝ] G) :
+    (T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (volume : Measure V))
+    (K : V → V → H →L[ℝ] G) :
     IsCalderonZygmundOperator T K =
       ((∃ C₀ C δ, IsStandardCZKernel K C₀ C δ) ∧ HasCZKernelRep T K ∧
         HasCZKernelRep (ContinuousLinearMap.adjoint T)
@@ -292,15 +305,16 @@ theorem isCalderonZygmundOperator_def
 
 @[simp, grind =]
 theorem isCalderonZygmundOperator_iff
-    {T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (volume : Measure V)} {K : V → V → H →L[ℝ] G} :
+    {T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (volume : Measure V)}
+    {K : V → V → H →L[ℝ] G} :
     IsCalderonZygmundOperator T K ↔
       (∃ C₀ C δ, IsStandardCZKernel K C₀ C δ) ∧ HasCZKernelRep T K ∧
         HasCZKernelRep (ContinuousLinearMap.adjoint T)
           (fun x y ↦ ContinuousLinearMap.adjoint (K y x)) :=
   Iff.rfl
 
-/-- The adjoint of a Calderón–Zygmund operator is a Calderón–Zygmund operator with the transposed
-adjoint kernel. -/
+/-- The adjoint of a Calderón–Zygmund operator is a Calderón–Zygmund operator with the
+transposed adjoint kernel. -/
 theorem IsCalderonZygmundOperator.adjoint
     {T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (volume : Measure V)}
     {K : V → V → H →L[ℝ] G} (hT : IsCalderonZygmundOperator T K) :
@@ -337,7 +351,8 @@ private lemma tendsto_annulus_indicator_Lp {H : Type*} [NormedAddCommGroup H]
         MeasurableSet (closedBall y (ρ + k + 1) \ ball y ρ)).nullMeasurableSet).toLp
       ((closedBall y (ρ + k + 1) \ ball y ρ).indicator b)) atTop (𝓝 b) := by
   let S : ℕ → Set V := fun k ↦ closedBall y (ρ + k + 1) \ ball y ρ
-  have hS_m : ∀ k, MeasurableSet (S k) := fun k ↦ measurableSet_closedBall.diff measurableSet_ball
+  have hS_m : ∀ k, MeasurableSet (S k) :=
+    fun k ↦ measurableSet_closedBall.diff measurableSet_ball
   let bSeq : ℕ → Lp H 2 (volume : Measure V) := fun k ↦
     ((Lp.memLp b).indicator (hS_m k).nullMeasurableSet).toLp ((S k).indicator b)
   have hbSeq_ae : ∀ k, (bSeq k : V → H) =ᵐ[volume] (S k).indicator b := fun k ↦
@@ -372,7 +387,8 @@ private lemma tendsto_annulus_indicator_Lp {H : Type*} [NormedAddCommGroup H]
     rw [Lp.norm_def, ← ENNReal.toReal_pow,
       eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num)
         (Lp.aestronglyMeasurable d), ENNReal.toReal_ofNat, ← ENNReal.rpow_natCast,
-      ← ENNReal.rpow_mul, Nat.cast_ofNat, one_div, inv_mul_cancel₀ two_ne_zero, ENNReal.rpow_one,
+      ← ENNReal.rpow_mul, Nat.cast_ofNat, one_div, inv_mul_cancel₀ two_ne_zero,
+      ENNReal.rpow_one,
       integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ ↦ sq_nonneg _)
         ((memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable d)).mp
           (Lp.memLp d)).aestronglyMeasurable]
@@ -394,7 +410,7 @@ private lemma memLp_two_indicator_compl_ball_kernel [Nontrivial V] {H G : Type*}
   have hmeas_dom : AEStronglyMeasurable ((ball y ρ)ᶜ.indicator (fun z ↦ ‖K x z‖)) volume :=
     (hm.comp_measurable (measurable_const.prodMk measurable_id)).norm.aestronglyMeasurable.indicator
       measurableSet_ball.compl
-  change eLpNorm ((ball y ρ)ᶜ.indicator (fun z ↦ ‖K x z‖)) 2 volume < ∞
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)]
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hmeas_dom]
   have hsub : (ball y ρ)ᶜ ⊆ {z : V | d < dist z x} := fun z hz ↦ by
     simp only [mem_compl_iff, mem_ball, not_lt] at hz
@@ -408,7 +424,8 @@ private lemma memLp_two_indicator_compl_ball_kernel [Nontrivial V] {H G : Type*}
       (fun r hr ↦ by rw [Measure.addHaar_ball volume x (hd.trans hr).le, Real.rpow_natCast,
         mul_comm]) (by push_cast; exact hn) hd).trans_lt
       (ENNReal.mul_lt_top measure_ball_lt_top ENNReal.ofReal_lt_top)
-  have hint2 : ∫⁻ z, ‖(ball y ρ)ᶜ.indicator (fun w ↦ ‖K x w‖) z‖ₑ ^ (2 : ℝ) < ∞ := by
+  have hint2 :
+      ∫⁻ z, ‖(ball y ρ)ᶜ.indicator (fun w ↦ ‖K x w‖) z‖ₑ ^ (2 : ℝ) < ∞ := by
     have hS_m : MeasurableSet {z : V | d < dist z x} :=
       measurableSet_lt measurable_const (continuous_id.dist continuous_const).measurable
     refine (?_ : _ ≤ ENNReal.ofReal ((C₀ : ℝ) ^ 2) * ∫⁻ z in {z : V | d < dist z x},
@@ -438,12 +455,14 @@ private lemma hasCZKernelRep_on_ball_of_isStandardCZKernel [Nontrivial V] {H G :
     {T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (volume : Measure V)}
     {K : V → V → H →L[ℝ] G} {C₀ C : ℝ≥0} {δ : ℝ}
     (hK : IsStandardCZKernel K C₀ C δ) (hrep : HasCZKernelRep T K)
-    (b : Lp H 2 (volume : Measure V)) (y : V) (ρ : ℝ) (hb : ∀ᵐ z, z ∈ ball y ρ → b z = 0) :
+    (b : Lp H 2 (volume : Measure V)) (y : V) (ρ : ℝ)
+    (hb : ∀ᵐ z, z ∈ ball y ρ → b z = 0) :
     ∀ᵐ x, x ∈ ball y ρ → T b x = ∫ z, K x z (b z) := by
   rcases le_or_gt ρ 0 with hρ | hρ
   · exact .of_forall fun x hx ↦ absurd ((ball_eq_empty (x := y)).mpr hρ ▸ hx) (notMem_empty x)
   let S : ℕ → Set V := fun k ↦ closedBall y (ρ + k + 1) \ ball y ρ
-  have hS_m : ∀ k, MeasurableSet (S k) := fun k ↦ measurableSet_closedBall.diff measurableSet_ball
+  have hS_m : ∀ k, MeasurableSet (S k) :=
+    fun k ↦ measurableSet_closedBall.diff measurableSet_ball
   let bSeq : ℕ → Lp H 2 (volume : Measure V) := fun k ↦
     ((Lp.memLp b).indicator (hS_m k).nullMeasurableSet).toLp ((S k).indicator b)
   have hbSeq_ae : ∀ k, (bSeq k : V → H) =ᵐ[volume] (S k).indicator b := fun k ↦
@@ -451,14 +470,17 @@ private lemma hasCZKernelRep_on_ball_of_isStandardCZKernel [Nontrivial V] {H G :
   have hT_tend : Tendsto (fun k ↦ T (bSeq k)) atTop (𝓝 (T b)) :=
     (T.continuous.tendsto b).comp (tendsto_annulus_indicator_Lp b y hρ hb)
   obtain ⟨ns, hns, hT_ae⟩ := (tendstoInMeasure_of_tendsto_Lp hT_tend).exists_seq_tendsto_ae
-  have hrep_k : ∀ k, ∀ᵐ x, x ∉ S k → T (bSeq k) x = ∫ z, K x z ((S k).indicator b z) := fun k ↦ by
-    have hvan : ∀ᵐ z, z ∉ S k → bSeq k z = 0 := by
-      filter_upwards [hbSeq_ae k] with z hz hzk; rw [hz, indicator_of_notMem hzk]
-    filter_upwards [hrep (bSeq k) (S k) ((isCompact_closedBall y _).diff isOpen_ball) hvan]
-      with x hx hxk
-    rw [hx hxk]; exact integral_congr_ae ((hbSeq_ae k).mono fun z hz ↦ by dsimp only; rw [hz])
+  have hrep_k : ∀ k, ∀ᵐ x, x ∉ S k → T (bSeq k) x = ∫ z, K x z ((S k).indicator b z) :=
+    fun k ↦ by
+      have hvan : ∀ᵐ z, z ∉ S k → bSeq k z = 0 := by
+        filter_upwards [hbSeq_ae k] with z hz hzk; rw [hz, indicator_of_notMem hzk]
+      filter_upwards [hrep (bSeq k) (S k) ((isCompact_closedBall y _).diff isOpen_ball) hvan]
+        with x hx hxk
+      rw [hx hxk]
+      exact integral_congr_ae ((hbSeq_ae k).mono fun z hz ↦ by dsimp only; rw [hz])
   have hint_conv : ∀ x ∈ ball y ρ,
-      Tendsto (fun m ↦ ∫ z, K x z ((S (ns m)).indicator b z)) atTop (𝓝 (∫ z, K x z (b z))) := by
+      Tendsto (fun m ↦ ∫ z, K x z ((S (ns m)).indicator b z)) atTop
+        (𝓝 (∫ z, K x z (b z))) := by
     intro x hx
     have hK_x_m : StronglyMeasurable (K x) :=
       hK.2.1.comp_measurable (measurable_const.prodMk measurable_id)
@@ -498,8 +520,8 @@ section UnweightedCZ
 /-- **Unweighted Calderón–Zygmund Weak-$(1, 1)$ Theorem** (under standard Lean axioms): every
 Calderón–Zygmund
 operator `T` on a nontrivial finite-dimensional real inner product space `V` satisfies
-`t * volume {x | t < ‖T f x‖ₑ} ≤ A * ∫⁻ x, ‖f x‖ₑ` uniformly for all `f ∈ L²(V; H)` and
-`t : ℝ≥0∞`. -/
+`t * volume {x | t < ‖T f x‖ₑ} ≤ A * ∫⁻ x, ‖f x‖ₑ` uniformly for all
+`f ∈ L²(V; H)` and `t : ℝ≥0∞`. -/
 theorem IsCalderonZygmundOperator.exists_weakType_one_one
     {V H G : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
     [Nontrivial V] [MeasurableSpace V] [BorelSpace V]
@@ -509,6 +531,7 @@ theorem IsCalderonZygmundOperator.exists_weakType_one_one
     {K : V → V → H →L[ℝ] G} (hT : IsCalderonZygmundOperator T K) :
     ∃ A : ℝ≥0, ∀ (f : Lp H 2 (volume : Measure V)) (t : ℝ≥0∞),
       t * volume {x | t < ‖T f x‖ₑ} ≤ A * ∫⁻ x, ‖f x‖ₑ := by
+  have _ := ‹Nontrivial V›
   rcases hT with ⟨⟨_, _, _, _, hm, hδ, hsize, hs₂, _⟩, hrep, _⟩
   exact T.exists_mul_volume_lt_enorm_le_of_norm_sub_le_mul_rpow hm hδ hsize hs₂ hrep
 
@@ -526,6 +549,7 @@ theorem IsCalderonZygmundOperator.exists_eLpNorm_le
     {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
     ∃ C : ℝ≥0, ∀ f : Lp H 2 (volume : Measure V),
       eLpNorm (T f) p volume ≤ C * eLpNorm f p volume := by
+  have _ := ‹Nontrivial V›
   rcases hT with ⟨⟨C₀, C, δ, hK⟩, hrep, hrep'⟩
   rcases hK with ⟨hfin, hm, hδ, hsize, hs₂, hs₁⟩
   rcases (IsStandardCZKernel.adjoint
@@ -539,10 +563,10 @@ variable {V H G : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Finit
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace G]
 
-/-- **Unweighted Calderón–Zygmund Full $L^p$ Extension Theorem** (under standard Lean axioms): for
-every
-`1 < p < ∞`, every Calderón–Zygmund operator `T` extends uniquely to a bounded real-linear
-operator `S : Lp H p volume →L[ℝ] Lp G p volume` agreeing a.e. with `T` on `L² ∩ L^p`. -/
+/-- **Unweighted Calderón–Zygmund Full $L^p$ Extension Theorem** (under standard Lean axioms):
+for every `1 < p < ∞`, every Calderón–Zygmund operator `T` extends uniquely to a bounded
+real-linear operator `S : Lp H p volume →L[ℝ] Lp G p volume` agreeing a.e. with `T` on
+`L² ∩ L^p`. -/
 theorem IsCalderonZygmundOperator.exists_strongTypeExtension
     {T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (volume : Measure V)}
     {K : V → V → H →L[ℝ] G} (hT : IsCalderonZygmundOperator T K)
@@ -553,7 +577,7 @@ theorem IsCalderonZygmundOperator.exists_strongTypeExtension
   obtain ⟨C, hC⟩ := hT.exists_eLpNorm_le hp hp_top
   have hC' : ∀ f : Lp H 2 (volume : Measure V), MemLp f p volume →
       eLpNorm (T f) p volume ≤ C * eLpNorm f p volume := fun f _ ↦ hC f
-  exact ⟨C, T.strongTypeExtension C hC' hp_top, T.norm_strongTypeExtension_le C hC' hp_top,
+  exact ⟨C, T.strongTypeExtension C hC', T.norm_strongTypeExtension_le C hC',
     fun f hf ↦ T.strongTypeExtension_apply_of_memLp C hC' hp_top f hf⟩
 
 /-- **Unweighted Calderón–Zygmund $L^\infty \to \mathrm{BMO}$ Theorem** (in Lean with standard
@@ -572,7 +596,8 @@ theorem IsCalderonZygmundOperator.exists_bmoSeminorm_le
   have hB_fin : B ≠ ∞ :=
     ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top measure_ball_lt_top.ne)
       ENNReal.ofReal_ne_top
-  have hHorm : ∀ x x' : V, ∫⁻ y in {y | 2 * dist x x' < dist y x'}, ‖K x y - K x' y‖ₑ ≤ B :=
+  have hHorm :
+      ∀ x x' : V, ∫⁻ y in {y | 2 * dist x x' < dist y x'}, ‖K x y - K x' y‖ₑ ≤ B :=
     fun x x' ↦ TauCeti.setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow (K := fun y u ↦ K u y)
       (fun r hr ↦ by rw [Measure.addHaar_closedBall volume x' hr.le, Real.rpow_natCast, mul_comm])
       hδ (fun y hy ↦ by rw [dist_comm y x'] at hy ⊢; exact hs₁ x x' y hy)
@@ -580,7 +605,8 @@ theorem IsCalderonZygmundOperator.exists_bmoSeminorm_le
     (hm.comp_measurable (measurable_const.prodMk measurable_id)).aestronglyMeasurable
   have hrep_ball :=
     hasCZKernelRep_on_ball_of_isStandardCZKernel ⟨hfin, hm, hδ, hsize, hs₂, hs₁⟩ hrep
-  let M : ℝ≥0∞ := 2 * ((5 ^ Module.finrank ℝ V : ℝ≥0∞) ^ (2⁻¹ : ℝ) * ‖T‖ₑ + B)
+  let M : ℝ≥0∞ :=
+    2 * ((5 ^ Module.finrank ℝ V : ℝ≥0∞) ^ (2⁻¹ : ℝ) * ‖T‖ₑ + B)
   have hM_fin : M ≠ ∞ :=
     ENNReal.mul_ne_top (by norm_num) (ENNReal.add_ne_top.mpr ⟨ENNReal.mul_ne_top
       (ENNReal.rpow_ne_top_of_nonneg (by positivity) (by finiteness)) eNorm_ne_top, hB_fin⟩)
@@ -620,7 +646,8 @@ private lemma volume_ball_pos_lt_top (x : V) {r : ℝ} (hr : 0 < r) :
 
 private lemma rpow_lintegral_rpow_mul_const {E : Type*} [NormedAddCommGroup E]
     {p : ℝ} (hp : 0 < p) {c : ℝ≥0∞} (hc_top : c < ∞) (g : Lp E 2 (volume : Measure V)) :
-    (∫⁻ x, ‖g x‖ₑ ^ p * c) ^ (1 / p) = eLpNorm g (ENNReal.ofReal p) volume * c ^ (1 / p) := by
+    (∫⁻ x, ‖g x‖ₑ ^ p * c) ^ (1 / p) =
+      eLpNorm g (ENNReal.ofReal p) volume * c ^ (1 / p) := by
   rw [lintegral_mul_const' _ _ hc_top.ne,
     ENNReal.mul_rpow_of_nonneg _ _ (by positivity : (0 : ℝ) ≤ 1 / p),
     eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp).ne' ENNReal.ofReal_ne_top
@@ -646,9 +673,7 @@ theorem muckenhouptConst_const_volume {p : ℝ} (hp : 1 < p) {c : ℝ≥0∞} (h
   exact hle
 
 /-- Base case (under standard Lean axioms) of Hytönen's sharp $A_2$ inequality at any constant
-  weight
-`w ≡ c`
-(`0 < c < ∞`), proved directly from `T.le_opENorm` with constant `‖T‖ₑ`. -/
+weight `w ≡ c` (`0 < c < ∞`), proved directly from `T.le_opENorm` with constant `‖T‖ₑ`. -/
 theorem weighted_L2_bound_const_weight {H G : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
     [NormedAddCommGroup G] [NormedSpace ℝ G]
     (T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (volume : Measure V))
@@ -662,18 +687,18 @@ theorem weighted_L2_bound_const_weight {H G : Type*} [NormedAddCommGroup H] [Nor
     ← Lp.eNorm_def, ← Lp.eNorm_def, ← mul_assoc]
   exact mul_le_mul_left (T.le_opENorm f) _
 
-/-- Base case (under standard Lean axioms) of the Coifman–Fefferman $A_p$ weighted Calderón–Zygmund
-bound at constant
-weights `w ≡ c` (`0 < c < ∞`) for every `1 < p < ∞`. -/
+/-- Base case (under standard Lean axioms) of the Coifman–Fefferman $A_p$ weighted
+Calderón–Zygmund bound at constant weights `w ≡ c` (`0 < c < ∞`) for every `1 < p < ∞`. -/
 theorem IsCalderonZygmundOperator.exists_weighted_Lp_bound_const_weight [Nontrivial V]
     {H G : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
     [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace G]
     {T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (volume : Measure V)}
     {K : V → V → H →L[ℝ] G} (hT : IsCalderonZygmundOperator T K) {p : ℝ} (hp : 1 < p) :
-    ∃ C : ℝ≥0, ∀ (c : ℝ≥0∞), 0 < c → c < ∞ → ∀ f : Lp H 2 (volume : Measure V),
-      (∫⁻ x, ‖T f x‖ₑ ^ p * c) ^ (1 / p) ≤
-        (C : ℝ≥0∞) * muckenhouptConst (volume : Measure V) p (fun _ ↦ c) *
-          (∫⁻ x, ‖f x‖ₑ ^ p * c) ^ (1 / p) := by
+    ∃ C : ℝ≥0, ∀ (c : ℝ≥0∞), 0 < c → c < ∞ →
+      ∀ f : Lp H 2 (volume : Measure V),
+        (∫⁻ x, ‖T f x‖ₑ ^ p * c) ^ (1 / p) ≤
+          (C : ℝ≥0∞) * muckenhouptConst (volume : Measure V) p (fun _ ↦ c) *
+            (∫⁻ x, ‖f x‖ₑ ^ p * c) ^ (1 / p) := by
   have hp_pos : 0 < p := zero_lt_one.trans hp
   obtain ⟨C, hC⟩ := hT.exists_eLpNorm_le
     (by rw [← ENNReal.ofReal_one]; exact (ENNReal.ofReal_lt_ofReal_iff hp_pos).mpr hp)
@@ -729,10 +754,11 @@ theorem isCalderonZygmundOperator_rieszTransform {F : Type*}
       (fun x y ↦ TauCeti.rieszKernel v (x - y) • ContinuousLinearMap.id ℝ F) := by
   let := InnerProductSpace.rclikeToReal ℂ F
   have hrep : HasCZKernelRep ((TauCeti.rieszTransform F v).restrictScalars ℝ)
-      (fun x y ↦ TauCeti.rieszKernel v (x - y) • ContinuousLinearMap.id ℝ F) := fun f s hs hf ↦ by
-    filter_upwards [TauCeti.ae_rieszTransform_eq_integral v f hs hf] with x hx hxs
-    simpa only [ContinuousLinearMap.coe_restrictScalars', smul_apply,
-      ContinuousLinearMap.id_apply] using hx hxs
+      (fun x y ↦ TauCeti.rieszKernel v (x - y) • ContinuousLinearMap.id ℝ F) :=
+    fun f s hs hf ↦ by
+      filter_upwards [TauCeti.ae_rieszTransform_eq_integral v f hs hf] with x hx hxs
+      simpa only [ContinuousLinearMap.coe_restrictScalars', smul_apply,
+        ContinuousLinearMap.id_apply] using hx hxs
   have hadj_T : ContinuousLinearMap.adjoint ((TauCeti.rieszTransform F v).restrictScalars ℝ) =
       -((TauCeti.rieszTransform F v).restrictScalars ℝ) := by
     refine ContinuousLinearMap.ext fun f ↦ ext_inner_right ℝ fun g ↦ ?_
@@ -761,25 +787,16 @@ section HilbertTransform
 
 /-- The canonical **Hilbert transform** on `L²(ℝ; ℂ)`, defined as the one-dimensional Riesz
 transform in the unit direction `1 : ℝ`. -/
-noncomputable def hilbertTransform :
+@[expose] noncomputable def hilbertTransform :
     Lp ℂ 2 (volume : Measure ℝ) →L[ℂ] Lp ℂ 2 (volume : Measure ℝ) :=
   TauCeti.rieszTransform ℂ (1 : ℝ)
 
 /-- Definitional unfolding of `MeasureTheory.hilbertTransform`. -/
 theorem hilbertTransform_def : hilbertTransform = TauCeti.rieszTransform ℂ (1 : ℝ) := rfl
 
-/-- The one-dimensional Riesz constant equals `π⁻¹`. -/
-theorem rieszConst_real : TauCeti.rieszConst ℝ = Real.pi⁻¹ := by
-  rw [TauCeti.rieszConst_def, Module.finrank_self]; norm_num [Real.Gamma_one]
-
 /-- The one-dimensional Riesz kernel in direction `1` is `(π * z)⁻¹`. -/
 theorem rieszKernel_real_one (z : ℝ) : TauCeti.rieszKernel (1 : ℝ) z = (Real.pi * z)⁻¹ := by
-  rw [TauCeti.rieszKernel_apply, rieszConst_real, Module.finrank_self]
-  rcases eq_or_ne z 0 with rfl | hz
-  · simp
-  · simp only [RCLike.inner_apply, conj_trivial, one_mul, Real.norm_eq_abs,
-      show (1 : ℕ) + 1 = 2 from rfl, sq_abs]
-    field_simp
+  rw [TauCeti.rieszKernel_real, one_div]
 
 /-- Under standard Lean axioms, witness: `hilbertTransform.restrictScalars ℝ` is a
 Calderón–Zygmund operator with
@@ -800,17 +817,15 @@ theorem hilbertTransform_comp_hilbertTransform :
 /-- The Hilbert transform is an `L²`-isometry: `‖hilbertTransform f‖ = ‖f‖`. -/
 theorem norm_hilbertTransform_apply (f : Lp ℂ 2 (volume : Measure ℝ)) :
     ‖hilbertTransform f‖ = ‖f‖ := by
-  have h := TauCeti.sum_norm_rieszTransform_apply_sq (F := ℂ)
-    (OrthonormalBasis.singleton Unit ℝ) f
-  simp only [Finset.univ_unique, Finset.sum_singleton, OrthonormalBasis.singleton_apply,
-    ← hilbertTransform_def] at h
-  nlinarith [norm_nonneg (hilbertTransform f), norm_nonneg f]
+  simp [hilbertTransform_def]
 
-/-- Off-support singular integral formula for the Hilbert transform: if `f ∈ L²(ℝ; ℂ)` vanishes
-a.e. outside a compact set `s`, then `H f x = ∫ y, (π * (x - y))⁻¹ • f y` for a.e. `x ∉ s`. -/
+/-- Off-support singular integral formula for the Hilbert transform: if `f ∈ L²(ℝ; ℂ)`
+vanishes a.e. outside a compact set `s`, then `H f x = ∫ y, (π * (x - y))⁻¹ • f y` for a.e.
+`x ∉ s`. -/
 theorem ae_hilbertTransform_eq_integral (f : Lp ℂ 2 (volume : Measure ℝ)) {s : Set ℝ}
     (hs : IsCompact s) (hf : ∀ᵐ x, x ∉ s → f x = 0) :
-    ∀ᵐ x, x ∉ s → hilbertTransform f x = ∫ y, ((Real.pi * (x - y))⁻¹ : ℝ) • f y := by
+    ∀ᵐ x, x ∉ s →
+      hilbertTransform f x = ∫ y, ((Real.pi * (x - y))⁻¹ : ℝ) • f y := by
   filter_upwards [TauCeti.ae_rieszTransform_eq_integral (1 : ℝ) f hs hf] with x hx hxs
   simpa only [hilbertTransform_def, rieszKernel_real_one] using hx hxs
 
@@ -820,8 +835,8 @@ theorem exists_weakType_one_one_hilbertTransform :
       t * volume {x | t < ‖hilbertTransform f x‖ₑ} ≤ A * ∫⁻ x, ‖f x‖ₑ :=
   isCalderonZygmundOperator_hilbertTransform.exists_weakType_one_one
 
-/-- M. Riesz strong-$(p, p)$ inequality for the Hilbert transform on `L² ∩ L^p` (`1 < p < ∞`, in
-standard Lean axioms). -/
+/-- M. Riesz strong-$(p, p)$ inequality for the Hilbert transform on `L² ∩ L^p` (`1 < p < ∞`,
+in standard Lean axioms). -/
 theorem exists_eLpNorm_hilbertTransform_le {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
     ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure ℝ),
       eLpNorm (hilbertTransform f) p volume ≤ C * eLpNorm f p volume :=
@@ -830,7 +845,8 @@ theorem exists_eLpNorm_hilbertTransform_le {p : ℝ≥0∞} (hp : 1 < p) (hp_top
 /-- Full $L^p$ extension of the Hilbert transform for `1 < p < ∞` (under standard Lean axioms). -/
 theorem exists_strongTypeExtension_hilbertTransform {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : 1 < p) (hp_top : p ≠ ∞) :
-    ∃ (C : ℝ≥0) (S : Lp ℂ p (volume : Measure ℝ) →L[ℝ] Lp ℂ p (volume : Measure ℝ)),
+    ∃ (C : ℝ≥0)
+      (S : Lp ℂ p (volume : Measure ℝ) →L[ℝ] Lp ℂ p (volume : Measure ℝ)),
       ‖S‖ ≤ C ∧ ∀ (f : Lp ℂ 2 (volume : Measure ℝ)) (hf : MemLp f p volume),
         (S (hf.toLp f) : ℝ → ℂ) =ᵐ[volume] hilbertTransform f :=
   isCalderonZygmundOperator_hilbertTransform.exists_strongTypeExtension hp hp_top
@@ -852,7 +868,8 @@ section HytonenSharpA2
 nontrivial finite-dimensional real inner product space `V`, there exists a constant `C : ℝ≥0`
 depending only on `T` and `K` such that for every Muckenhoupt $A_2$ weight `w` and every
 `f ∈ L²(V)`, the weighted $L²(w)$ norm satisfies the linear-$[w]_{A_2}$ bound
-`(∫⁻ x, ‖T f x‖ₑ ^ 2 * w x) ^ (1 / 2) ≤ C * [w]_{A_2} * (∫⁻ x, ‖f x‖ₑ ^ 2 * w x) ^ (1 / 2)`. -/
+`(∫⁻ x, ‖T f x‖ₑ ^ 2 * w x) ^ (1 / 2) ≤`
+`C * [w]_{A_2} * (∫⁻ x, ‖f x‖ₑ ^ 2 * w x) ^ (1 / 2)`. -/
 theorem hytonen_sharp_A2_calderonZygmund
     {V H G : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
     [Nontrivial V] [MeasurableSpace V] [BorelSpace V]
@@ -900,11 +917,13 @@ theorem IsCalderonZygmundOperator.exists_weighted_Lp_bound
   dsimp [N₀]
   exact mul_le_mul_left (mul_le_mul_right hκ₀ (C : ℝ≥0∞)) _
 
-/-- **Coifman–Fefferman Weighted $A_p$ Calderón–Zygmund Theorem** for a fixed $A_p$ weight `w`. -/
+/-- **Coifman–Fefferman Weighted $A_p$ Calderón–Zygmund Theorem** for a fixed $A_p$ weight
+`w`. -/
 theorem IsCalderonZygmundOperator.exists_weighted_Lp_bound_of_isMuckenhouptWeight
     {T : Lp H 2 (volume : Measure V) →L[ℝ] Lp G 2 (volume : Measure V)}
     {K : V → V → H →L[ℝ] G} (hT : IsCalderonZygmundOperator T K)
-    {p : ℝ} (hp : 1 < p) {w : V → ℝ≥0∞} (hw : IsMuckenhouptWeight (volume : Measure V) p w) :
+    {p : ℝ} (hp : 1 < p)
+    {w : V → ℝ≥0∞} (hw : IsMuckenhouptWeight (volume : Measure V) p w) :
     ∃ C : ℝ≥0, ∀ f : Lp H 2 (volume : Measure V),
       (∫⁻ x, ‖T f x‖ₑ ^ p * w x) ^ (1 / p) ≤
         (C : ℝ≥0∞) * (∫⁻ x, ‖f x‖ₑ ^ p * w x) ^ (1 / p) := by
@@ -917,7 +936,8 @@ end WeightedCorollaries
 /-- **Hunt–Muckenhoupt–Wheeden Sharp $A_2$ Bound for the Hilbert Transform**: linear-$[w]_{A_2}$
 weighted $L^2(w)$ estimate for `hilbertTransform`. -/
 theorem hilbertTransform_weighted_A2_bound :
-    ∃ C : ℝ≥0, ∀ (w : ℝ → ℝ≥0∞), IsMuckenhouptWeight (volume : Measure ℝ) 2 w →
+    ∃ C : ℝ≥0, ∀ (w : ℝ → ℝ≥0∞),
+      IsMuckenhouptWeight (volume : Measure ℝ) 2 w →
       ∀ f : Lp ℂ 2 (volume : Measure ℝ),
         (∫⁻ x, ‖hilbertTransform f x‖ₑ ^ (2 : ℝ) * w x) ^ ((1 : ℝ) / 2) ≤
           (C : ℝ≥0∞) * muckenhouptConst (volume : Measure ℝ) 2 w *
@@ -925,10 +945,12 @@ theorem hilbertTransform_weighted_A2_bound :
   hytonen_sharp_A2_calderonZygmund (hilbertTransform.restrictScalars ℝ)
     isCalderonZygmundOperator_hilbertTransform
 
-/-- **Hunt–Muckenhoupt–Wheeden Weighted $A_p$ Bound for the Hilbert Transform** (`1 < p < ∞`). -/
+/-- **Hunt–Muckenhoupt–Wheeden Weighted $A_p$ Bound for the Hilbert Transform**
+(`1 < p < ∞`). -/
 theorem hilbertTransform_weighted_Lp_bound {p : ℝ} (hp : 1 < p) :
     ∃ N : ℝ≥0 → ℝ≥0, Monotone N ∧
-      ∀ (w : ℝ → ℝ≥0∞) (κ : ℝ≥0), IsMuckenhouptWeight (volume : Measure ℝ) p w →
+      ∀ (w : ℝ → ℝ≥0∞) (κ : ℝ≥0),
+        IsMuckenhouptWeight (volume : Measure ℝ) p w →
         muckenhouptConst (volume : Measure ℝ) p w ≤ κ →
         ∀ f : Lp ℂ 2 (volume : Measure ℝ),
           (∫⁻ x, ‖hilbertTransform f x‖ₑ ^ p * w x) ^ (1 / p) ≤
@@ -940,8 +962,9 @@ theorem hilbertTransform_weighted_Lp_bound {p : ℝ} (hp : 1 < p) :
 section HilbertSharpness
 
 /-- The indicator function `1_{[0, 1]}` as an element of `L²(ℝ; ℂ)`, witnessing endpoint
-(`p = 1`, `p = ∞`) and non-$A_2$ (`w(x) = \lvert x \rvert`) unboundedness of `hilbertTransform`. -/
-noncomputable def unitIntervalIndicatorL2 : Lp ℂ 2 (volume : Measure ℝ) :=
+(`p = 1`, `p = ∞`) and non-$A_2$ (`w(x) = \lvert x \rvert`) unboundedness of
+`hilbertTransform`. -/
+@[expose] noncomputable def unitIntervalIndicatorL2 : Lp ℂ 2 (volume : Measure ℝ) :=
   (memLp_indicator_const (μ := (volume : Measure ℝ)) 2
     (measurableSet_Icc (a := (0 : ℝ)) (b := 1)).nullMeasurableSet (1 : ℂ)
     (Or.inr measure_Icc_lt_top.ne)).toLp ((Set.Icc (0 : ℝ) 1).indicator fun _ ↦ (1 : ℂ))
@@ -951,7 +974,8 @@ theorem unitIntervalIndicatorL2_def :
     unitIntervalIndicatorL2 =
       (memLp_indicator_const (μ := (volume : Measure ℝ)) 2
         (measurableSet_Icc (a := (0 : ℝ)) (b := 1)).nullMeasurableSet (1 : ℂ)
-        (Or.inr measure_Icc_lt_top.ne)).toLp ((Set.Icc (0 : ℝ) 1).indicator fun _ ↦ (1 : ℂ)) :=
+        (Or.inr measure_Icc_lt_top.ne)).toLp
+          ((Set.Icc (0 : ℝ) 1).indicator fun _ ↦ (1 : ℂ)) :=
   rfl
 
 /-- Almost-everywhere representative of `unitIntervalIndicatorL2`. -/
@@ -968,30 +992,13 @@ theorem ae_hilbertTransform_unitIntervalIndicator_eq_of_one_lt :
     ∀ᵐ x : ℝ, 1 < x →
       hilbertTransform unitIntervalIndicatorL2 x =
         ((Real.pi⁻¹ * Real.log (x / (x - 1)) : ℝ) : ℂ) := by
-  have hvan : ∀ᵐ x : ℝ, x ∉ Set.Icc (0 : ℝ) 1 → unitIntervalIndicatorL2 x = 0 := by
-    filter_upwards [coeFn_unitIntervalIndicatorL2] with x hx hmem
-    rw [hx, indicator_of_notMem hmem]
-  filter_upwards [ae_hilbertTransform_eq_integral unitIntervalIndicatorL2 isCompact_Icc hvan]
-    with x hx hx1
-  rw [hx (fun h ↦ by linarith [h.2])]
-  have hint1 : ∫ y, ((Real.pi * (x - y))⁻¹ : ℝ) • unitIntervalIndicatorL2 y =
-      ∫ y in Set.Icc (0 : ℝ) 1, Complex.ofRealCLM ((Real.pi * (x - y))⁻¹) := by
-    rw [← integral_indicator measurableSet_Icc]
-    refine integral_congr_ae (coeFn_unitIntervalIndicatorL2.mono fun y hy ↦ ?_)
-    dsimp only; rw [hy]
-    by_cases hy0 : y ∈ Set.Icc (0 : ℝ) 1 <;> simp [hy0, Complex.real_smul]
-  have hint_real : IntegrableOn (fun y : ℝ ↦ (Real.pi * (x - y))⁻¹) (Set.Icc 0 1) volume :=
-    ContinuousOn.integrableOn_Icc (ContinuousOn.inv₀
-      (continuousOn_const.mul (continuousOn_const.sub continuousOn_id))
-      fun y hy ↦ mul_ne_zero Real.pi_ne_zero (by linarith [hy.2]))
-  rw [hint1, Complex.ofRealCLM.integral_comp_comm hint_real]
-  change (((∫ y in Set.Icc (0 : ℝ) 1, (Real.pi * (x - y))⁻¹) : ℝ) : ℂ) = _
-  congr 1
-  rw [MeasureTheory.integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one]
-  simp_rw [mul_inv]
-  rw [intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_comp_sub_left (fun u : ℝ ↦ u⁻¹) x, sub_zero,
-    integral_inv_of_pos (sub_pos.mpr hx1) (by linarith)]
+  have h : unitIntervalIndicatorL2 =
+      indicatorConstLp (s := Set.Icc (0 : ℝ) 1) 2 measurableSet_Icc measure_Icc_lt_top.ne (1 : ℂ) :=
+    rfl
+  filter_upwards [TauCeti.ae_rieszTransform_indicatorConstLp_eq_log_smul (F := ℂ) 1
+    (zero_le_one : (0 : ℝ) ≤ 1) 1] with x hx hx1
+  rw [hilbertTransform_def, h]
+  simpa [one_div, Complex.real_smul] using hx (fun h ↦ by linarith [h.2])
 
 private lemma setLIntegral_Ioi_one_inv_eq_top :
     ∫⁻ x in Set.Ioi (1 : ℝ), ENNReal.ofReal x⁻¹ = ∞ := by
@@ -1017,7 +1024,8 @@ private lemma enorm_ofReal_complex (r : ℝ) : ‖(r : ℂ)‖ₑ = ENNReal.ofRe
 
 private lemma ae_inv_le_enorm_hilbertTransform_unitIntervalIndicator :
     ∀ᵐ x : ℝ, x ∈ Set.Ioi (1 : ℝ) →
-      ENNReal.ofReal (Real.pi⁻¹ * x⁻¹) ≤ ‖hilbertTransform unitIntervalIndicatorL2 x‖ₑ := by
+      ENNReal.ofReal (Real.pi⁻¹ * x⁻¹) ≤
+        ‖hilbertTransform unitIntervalIndicatorL2 x‖ₑ := by
   filter_upwards [ae_hilbertTransform_unitIntervalIndicator_eq_of_one_lt] with x hx hx1
   have hx1' : 1 < x := mem_Ioi.mp hx1
   have hlog : x⁻¹ ≤ Real.log (x / (x - 1)) := by
@@ -1029,95 +1037,44 @@ private lemma ae_inv_le_enorm_hilbertTransform_unitIntervalIndicator :
   rw [hx hx1', enorm_ofReal_complex, abs_of_nonneg (le_trans (by positivity) hle)]
   exact ENNReal.ofReal_le_ofReal hle
 
-/-- The Hilbert transform of `1_{[0, 1]}` does not lie in `L¹(ℝ)`: its `L¹` seminorm is `∞`. -/
+/-- The Hilbert transform of `1_{[0, 1]}` does not lie in `L¹(ℝ)`: its `L¹` seminorm is
+`∞`. -/
 theorem eLpNorm_one_hilbertTransform_unitIntervalIndicator_eq_top :
-    eLpNorm (hilbertTransform unitIntervalIndicatorL2) 1 volume = ∞ := by
-  rw [eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable _)]
-  refine top_le_iff.mp ?_
-  calc ∞ = ENNReal.ofReal Real.pi⁻¹ * ∫⁻ x in Set.Ioi (1 : ℝ), ENNReal.ofReal x⁻¹ := by
-        rw [setLIntegral_Ioi_one_inv_eq_top,
-          ENNReal.mul_top (ENNReal.ofReal_pos.mpr (inv_pos.mpr Real.pi_pos)).ne']
-    _ = ∫⁻ x in Set.Ioi (1 : ℝ), ENNReal.ofReal (Real.pi⁻¹ * x⁻¹) := by
-        rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-        exact setLIntegral_congr_fun measurableSet_Ioi fun _ _ ↦
-          (ENNReal.ofReal_mul (inv_nonneg.mpr Real.pi_pos.le)).symm
-    _ ≤ ∫⁻ x in Set.Ioi (1 : ℝ), ‖hilbertTransform unitIntervalIndicatorL2 x‖ₑ :=
-        setLIntegral_mono_ae' measurableSet_Ioi
-          ae_inv_le_enorm_hilbertTransform_unitIntervalIndicator
-    _ ≤ ∫⁻ x, ‖hilbertTransform unitIntervalIndicatorL2 x‖ₑ := setLIntegral_le_lintegral _ _
+    eLpNorm (hilbertTransform unitIntervalIndicatorL2) 1 volume = ∞ :=
+  not_lt_top_iff.1 fun h ↦
+    TauCeti.not_integrable_rieszTransform_indicatorConstLp (F := ℂ) one_ne_zero
+      (zero_lt_one : (0 : ℝ) < 1) (one_ne_zero : (1 : ℂ) ≠ 0)
+      (memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 h))
 
 /-- **Endpoint sharpness (`p = 1`)**: the Hilbert transform is NOT bounded from `L¹` to `L¹`
 on `L²(ℝ; ℂ)`. -/
 theorem not_exists_eLpNorm_one_hilbertTransform_le :
     ¬ ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure ℝ),
-      eLpNorm (hilbertTransform f) 1 volume ≤ C * eLpNorm f 1 volume := by
-  rintro ⟨C, hC⟩
-  have h1 : eLpNorm (unitIntervalIndicatorL2 : ℝ → ℂ) 1 volume = 1 := by
-    rw [eLpNorm_congr_ae coeFn_unitIntervalIndicatorL2,
-      eLpNorm_one_eq_lintegral_eNorm (aestronglyMeasurable_const.indicator measurableSet_Icc),
-      show (fun x : ℝ ↦ ‖(Set.Icc (0 : ℝ) 1).indicator (fun _ ↦ (1 : ℂ)) x‖ₑ) =
-        (Set.Icc (0 : ℝ) 1).indicator (fun _ ↦ (1 : ℝ≥0∞)) by
-        ext x; by_cases hx : x ∈ Set.Icc (0 : ℝ) 1 <;> simp [hx],
-      lintegral_indicator measurableSet_Icc, setLIntegral_const, one_mul, Real.volume_Icc]
-    norm_num
-  have hle := hC unitIntervalIndicatorL2
-  rw [eLpNorm_one_hilbertTransform_unitIntervalIndicator_eq_top, h1, mul_one] at hle
-  exact ENNReal.coe_ne_top (top_le_iff.mp hle)
+      eLpNorm (hilbertTransform f) 1 volume ≤ C * eLpNorm f 1 volume :=
+  TauCeti.not_exists_eLpNorm_one_rieszTransform_real_le one_ne_zero
 
-/-- The Hilbert transform of `1_{[0, 1]}` is essentially unbounded: its `L^∞` seminorm is `∞`. -/
+/-- The Hilbert transform of `1_{[0, 1]}` is essentially unbounded: its `L^∞` seminorm is
+`∞`. -/
 theorem eLpNorm_top_hilbertTransform_unitIntervalIndicator_eq_top :
-    eLpNorm (hilbertTransform unitIntervalIndicatorL2) ∞ volume = ∞ := by
-  rw [eLpNorm_exponent_top (Lp.aestronglyMeasurable _)]
-  refine ENNReal.eq_top_of_forall_nnreal_le fun M ↦ ?_
-  let δ : ℝ := Real.exp (-(Real.pi * ((M : ℝ) + 1)))
-  have hδ_pos : 0 < δ := Real.exp_pos _
-  have hvol_pos : 0 < (volume : Measure ℝ) (Set.Ioo 1 (1 + δ)) := by
-    rw [Real.volume_Ioo, add_sub_cancel_left]; exact ENNReal.ofReal_pos.mpr hδ_pos
-  have hgt : ∀ᵐ x ∂(volume.restrict (Set.Ioo 1 (1 + δ))),
-      (M : ℝ≥0∞) < ‖hilbertTransform unitIntervalIndicatorL2 x‖ₑ := by
-    rw [ae_restrict_iff' measurableSet_Ioo]
-    filter_upwards [ae_hilbertTransform_unitIntervalIndicator_eq_of_one_lt] with x hx ⟨hx1, hx2⟩
-    rw [hx hx1, enorm_ofReal_complex]
-    have hfrac : Real.exp (Real.pi * ((M : ℝ) + 1)) < x / (x - 1) := by
-      have h1 : 1 / δ < x / (x - 1) := by
-        rw [div_lt_div_iff₀ hδ_pos (sub_pos.mpr hx1), one_mul]; nlinarith
-      rwa [show 1 / δ = Real.exp (Real.pi * ((M : ℝ) + 1)) by
-        dsimp [δ]; rw [Real.exp_neg, one_div, inv_inv]] at h1
-    have hlog : Real.pi * ((M : ℝ) + 1) < Real.log (x / (x - 1)) := by
-      rw [← Real.log_exp (Real.pi * ((M : ℝ) + 1))]
-      exact Real.log_lt_log (Real.exp_pos _) hfrac
-    have hval : (M : ℝ) < Real.pi⁻¹ * Real.log (x / (x - 1)) := by
-      have hmul := mul_lt_mul_of_pos_left hlog (inv_pos.mpr Real.pi_pos)
-      rw [inv_mul_cancel_left₀ Real.pi_pos.ne'] at hmul; linarith
-    rw [abs_of_pos (lt_of_le_of_lt M.coe_nonneg hval), ← ENNReal.ofReal_coe_nnreal]
-    exact (ENNReal.ofReal_lt_ofReal_iff (lt_of_le_of_lt M.coe_nonneg hval)).mpr hval
-  have : (ae (volume.restrict (Set.Ioo 1 (1 + δ)))).NeBot := ae_restrict_neBot.mpr hvol_pos.ne'
-  have hle_ae := ae_restrict_of_ae (s := Set.Ioo 1 (1 + δ))
-    (ae_le_eLpNormEssSup (f := hilbertTransform unitIntervalIndicatorL2) (μ := volume))
-  obtain ⟨x, hx1, hx2⟩ := (hgt.and hle_ae).exists
-  exact hx1.le.trans hx2
+    eLpNorm (hilbertTransform unitIntervalIndicatorL2) ∞ volume = ∞ :=
+  TauCeti.eLpNorm_top_rieszTransform_indicatorConstLp_eq_top one_ne_zero
+    (zero_lt_one : (0 : ℝ) < 1) one_ne_zero
 
 /-- **Endpoint sharpness (`p = ∞`)**: the Hilbert transform is NOT bounded from `L^∞` to `L^∞`
 on `L²(ℝ; ℂ)`. -/
 theorem not_exists_eLpNorm_top_hilbertTransform_le :
     ¬ ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure ℝ),
-      eLpNorm (hilbertTransform f) ∞ volume ≤ C * eLpNorm f ∞ volume := by
-  rintro ⟨C, hC⟩
-  have h1 : eLpNorm (unitIntervalIndicatorL2 : ℝ → ℂ) ∞ volume ≤ 1 := by
-    rw [eLpNorm_congr_ae coeFn_unitIntervalIndicatorL2,
-      eLpNorm_exponent_top (aestronglyMeasurable_const.indicator measurableSet_Icc)]
-    refine eLpNormEssSup_le_of_ae_eNorm_bound (.of_forall fun x ↦ ?_)
-    by_cases hx : x ∈ Set.Icc (0 : ℝ) 1 <;> simp [hx]
-  have hle := (hC unitIntervalIndicatorL2).trans (mul_le_mul_right h1 (C : ℝ≥0∞))
-  rw [eLpNorm_top_hilbertTransform_unitIntervalIndicator_eq_top, mul_one] at hle
-  exact ENNReal.coe_ne_top (top_le_iff.mp hle)
+      eLpNorm (hilbertTransform f) ∞ volume ≤ C * eLpNorm f ∞ volume :=
+  TauCeti.not_exists_eLpNorm_top_rieszTransform_real_le one_ne_zero
 
 /-- For the non-$A_2$ power weight `realPowerWeight 1` (`w(x) = \lvert x \rvert`), the weighted
 `L²(w)` integral of `hilbertTransform unitIntervalIndicatorL2` diverges to `∞`. -/
 theorem lintegral_sq_hilbertTransform_mul_realPowerWeight_one_eq_top :
-    ∫⁻ x, ‖hilbertTransform unitIntervalIndicatorL2 x‖ₑ ^ (2 : ℝ) * realPowerWeight 1 x = ∞ := by
+    ∫⁻ x, ‖hilbertTransform unitIntervalIndicatorL2 x‖ₑ ^ (2 : ℝ) *
+        realPowerWeight 1 x = ∞ := by
   refine top_le_iff.mp ?_
-  calc ∞ = ENNReal.ofReal (Real.pi⁻¹ ^ 2) * ∫⁻ x in Set.Ioi (1 : ℝ), ENNReal.ofReal x⁻¹ := by
+  calc ∞ = ENNReal.ofReal (Real.pi⁻¹ ^ 2) *
+          ∫⁻ x in Set.Ioi (1 : ℝ), ENNReal.ofReal x⁻¹ := by
         rw [setLIntegral_Ioi_one_inv_eq_top,
           ENNReal.mul_top (ENNReal.ofReal_pos.mpr (sq_pos_of_pos (inv_pos.mpr Real.pi_pos))).ne']
     _ = ∫⁻ x in Set.Ioi (1 : ℝ), ENNReal.ofReal (Real.pi⁻¹ ^ 2 * x⁻¹) := by
@@ -1125,17 +1082,20 @@ theorem lintegral_sq_hilbertTransform_mul_realPowerWeight_one_eq_top :
         exact setLIntegral_congr_fun measurableSet_Ioi fun _ _ ↦
           (ENNReal.ofReal_mul (sq_nonneg _)).symm
     _ ≤ ∫⁻ x in Set.Ioi (1 : ℝ),
-          ‖hilbertTransform unitIntervalIndicatorL2 x‖ₑ ^ (2 : ℝ) * realPowerWeight 1 x := by
+          ‖hilbertTransform unitIntervalIndicatorL2 x‖ₑ ^ (2 : ℝ) *
+            realPowerWeight 1 x := by
         refine setLIntegral_mono_ae' measurableSet_Ioi ?_
         filter_upwards [ae_inv_le_enorm_hilbertTransform_unitIntervalIndicator] with x hx hx1
         have hx0 : (0 : ℝ) < x := zero_lt_one.trans (mem_Ioi.mp hx1)
         rw [realPowerWeight_apply, ENNReal.rpow_one, Real.eNorm_eq_ofReal_abs, abs_of_pos hx0]
-        refine (?_ : _ ≤ ENNReal.ofReal (Real.pi⁻¹ * x⁻¹) ^ (2 : ℝ) * ENNReal.ofReal x).trans
+        refine (?_ :
+            _ ≤ ENNReal.ofReal (Real.pi⁻¹ * x⁻¹) ^ (2 : ℝ) * ENNReal.ofReal x).trans
           (mul_le_mul_left (ENNReal.rpow_le_rpow (hx hx1) (by norm_num)) _)
         rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num),
           ← ENNReal.ofReal_mul (by positivity), Real.rpow_two, mul_pow]
         exact ENNReal.ofReal_le_ofReal (le_of_eq (by field_simp [hx0.ne']))
-    _ ≤ ∫⁻ x, ‖hilbertTransform unitIntervalIndicatorL2 x‖ₑ ^ (2 : ℝ) * realPowerWeight 1 x :=
+    _ ≤ ∫⁻ x,
+          ‖hilbertTransform unitIntervalIndicatorL2 x‖ₑ ^ (2 : ℝ) * realPowerWeight 1 x :=
         setLIntegral_le_lintegral _ _
 
 /-- **$A_2$-weight sharpness**: `realPowerWeight 1` (`w(x) = \lvert x \rvert`) does not belong to
@@ -1144,13 +1104,18 @@ it. -/
 theorem not_exists_weighted_L2_hilbertTransform_realPowerWeight_one :
     ¬ IsMuckenhouptWeight (volume : Measure ℝ) 2 (realPowerWeight 1) ∧
       ¬ ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure ℝ),
-        (∫⁻ x, ‖hilbertTransform f x‖ₑ ^ (2 : ℝ) * realPowerWeight 1 x) ^ ((1 : ℝ) / 2) ≤
-          (C : ℝ≥0∞) * (∫⁻ x, ‖f x‖ₑ ^ (2 : ℝ) * realPowerWeight 1 x) ^ ((1 : ℝ) / 2) := by
+        (∫⁻ x, ‖hilbertTransform f x‖ₑ ^ (2 : ℝ) * realPowerWeight 1 x) ^
+            ((1 : ℝ) / 2) ≤
+          (C : ℝ≥0∞) *
+            (∫⁻ x, ‖f x‖ₑ ^ (2 : ℝ) * realPowerWeight 1 x) ^ ((1 : ℝ) / 2) := by
   refine ⟨not_isMuckenhouptWeight_realPowerWeight_of_ge one_lt_two (by norm_num), ?_⟩
   rintro ⟨C, hC⟩
-  have hrhs_le : ∫⁻ x, ‖unitIntervalIndicatorL2 x‖ₑ ^ (2 : ℝ) * realPowerWeight 1 x ≤ 1 := by
-    have hae : (fun x : ℝ ↦ ‖unitIntervalIndicatorL2 x‖ₑ ^ (2 : ℝ) * realPowerWeight 1 x) =ᵐ[volume]
-        (Set.Icc (0 : ℝ) 1).indicator (fun x ↦ realPowerWeight 1 x) := by
+  have hrhs_le :
+      ∫⁻ x, ‖unitIntervalIndicatorL2 x‖ₑ ^ (2 : ℝ) * realPowerWeight 1 x ≤ 1 := by
+    have hae :
+        (fun x : ℝ ↦ ‖unitIntervalIndicatorL2 x‖ₑ ^ (2 : ℝ) *
+            realPowerWeight 1 x) =ᵐ[volume]
+          (Set.Icc (0 : ℝ) 1).indicator (fun x ↦ realPowerWeight 1 x) := by
       filter_upwards [coeFn_unitIntervalIndicatorL2] with x hx
       rw [hx]; by_cases hmem : x ∈ Set.Icc (0 : ℝ) 1 <;> simp [hmem]
     rw [lintegral_congr_ae hae, lintegral_indicator measurableSet_Icc]
@@ -1165,7 +1130,8 @@ theorem not_exists_weighted_L2_hilbertTransform_realPowerWeight_one :
   rw [lintegral_sq_hilbertTransform_mul_realPowerWeight_one_eq_top,
     ENNReal.top_rpow_of_pos (by norm_num : (0 : ℝ) < 1 / 2)] at hle
   have hrhs_fin : (C : ℝ≥0∞) *
-      (∫⁻ x, ‖unitIntervalIndicatorL2 x‖ₑ ^ (2 : ℝ) * realPowerWeight 1 x) ^ ((1 : ℝ) / 2) ≤ C :=
+      (∫⁻ x, ‖unitIntervalIndicatorL2 x‖ₑ ^ (2 : ℝ) * realPowerWeight 1 x) ^
+        ((1 : ℝ) / 2) ≤ C :=
     (mul_le_mul_right (ENNReal.rpow_le_rpow hrhs_le (by norm_num)) _).trans_eq (by simp)
   exact ENNReal.coe_ne_top (top_le_iff.mp (hle.trans hrhs_fin))
 

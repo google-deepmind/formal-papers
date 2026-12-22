@@ -42,6 +42,12 @@ Wronskian factorization (`PaperLib.ODE.polyaWeightOfECT`), and trigonometric obs
   `PaperLib.ODE.polyaWeightOfECT_pos`, `PaperLib.ODE.contDiffOn_polyaWeightOfECT`,
   `PaperLib.ODE.polyaTrunc_polyaWeightOfECT_eq_zero`, `PaperLib.ODE.polyaBasis_const_one`,
   `PaperLib.ODE.not_exists_polyaFactorization_sin_cos`
+
+## References
+
+* Daniel Panazzolo, *Solutions of the equation $a_n + (a_{n-1} + \cdots (a_2 + (a_1 +
+  x^{r_1})^{r_2}\cdots )^{r_{n}} = b\, x$*, arXiv:2405.03179 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -251,13 +257,13 @@ theorem polyaBasis_def (ρ : ℕ → ℝ → ℝ) (x₀ : ℝ) (k : ℕ) (x : �
 
 /-- The `m`-tuple `(polyaBasis ρ x₀ 0, ..., polyaBasis ρ x₀ (m - 1))`. -/
 @[expose] noncomputable def polyaBasisTuple (m : ℕ) (ρ : ℕ → ℝ → ℝ) (x₀ : ℝ) : Fin m → ℝ → ℝ :=
-  fun k ↦ polyaBasis ρ x₀ k.1
+  fun k ↦ polyaBasis ρ x₀ k.val
 
 theorem polyaBasisTuple_def (m : ℕ) (ρ : ℕ → ℝ → ℝ) (x₀ : ℝ) :
-    polyaBasisTuple m ρ x₀ = fun k ↦ polyaBasis ρ x₀ k.1 := rfl
+    polyaBasisTuple m ρ x₀ = fun k ↦ polyaBasis ρ x₀ k.val := rfl
 
 @[simp, grind =] theorem polyaBasisTuple_apply (m : ℕ) (ρ : ℕ → ℝ → ℝ) (x₀ : ℝ) (k : Fin m)
-    (x : ℝ) : polyaBasisTuple m ρ x₀ k x = polyaBasis ρ x₀ k.1 x := rfl
+    (x : ℝ) : polyaBasisTuple m ρ x₀ k x = polyaBasis ρ x₀ k.val x := rfl
 
 /-- On convex `I` with `x₀ ∈ I`, `PaperLib.ODE.polyaBasis ρ x₀ k` depends only on `ρ j` (`j ≤ k`)
 on `I`. -/
@@ -316,8 +322,8 @@ private theorem analyticAt_integral_fixed_of_le {E : Type*} [NormedAddCommGroup 
     {g : E × ℝ → ℝ} {w₀ : E} {a b : ℝ} (hab : a ≤ b) (hg : ∀ t ∈ Icc a b, AnalyticAt ℝ g (w₀, t)) :
     AnalyticAt ℝ (fun w : E ↦ ∫ t in a..b, g (w, t)) w₀ := by
   choose δ₀ hδ₀p hδ₀ using fun t₀ : Icc a b ↦
-    Metric.isOpen_iff.1 (isOpen_analyticAt ℝ g) (w₀, t₀.1) (hg t₀.1 t₀.2)
-  obtain ⟨F, hF⟩ := isCompact_Icc.elim_finite_subcover (fun t₀ : Icc a b ↦ Metric.ball t₀.1
+    Metric.isOpen_iff.1 (isOpen_analyticAt ℝ g) (w₀, t₀.val) (hg t₀.val t₀.property)
+  obtain ⟨F, hF⟩ := isCompact_Icc.elim_finite_subcover (fun t₀ : Icc a b ↦ Metric.ball t₀.val
     (δ₀ t₀)) (fun _ ↦ Metric.isOpen_ball) fun t ht ↦ mem_iUnion.mpr ⟨⟨t, ht⟩,
       Metric.mem_ball_self (hδ₀p ⟨t, ht⟩)⟩
   have hW₀ : (⋂ t₀ ∈ F, Metric.ball w₀ (δ₀ t₀)) ∈ 𝓝 w₀ := (isOpen_biInter_finset fun _ _ ↦
@@ -325,7 +331,7 @@ private theorem analyticAt_integral_fixed_of_le {E : Type*} [NormedAddCommGroup 
   have hWc : ∀ w ∈ ⋂ t₀ ∈ F, Metric.ball w₀ (δ₀ t₀), ContinuousOn (fun t ↦ g (w, t)) (Icc a b) :=
     fun w hw t ht ↦ by
       obtain ⟨t₀, ht₀F, htt₀⟩ := mem_iUnion₂.mp (hF ht)
-      have hball : (w, t) ∈ Metric.ball (w₀, t₀.1) (δ₀ t₀) := Metric.mem_ball.mpr (by
+      have hball : (w, t) ∈ Metric.ball (w₀, t₀.val) (δ₀ t₀) := Metric.mem_ball.mpr (by
         rw [Prod.dist_eq]
         exact max_lt (Metric.mem_ball.mp (mem_iInter₂.mp hw t₀ ht₀F)) (Metric.mem_ball.mp htt₀))
       exact (hδ₀ t₀ hball).continuousAt.comp_continuousWithinAt
@@ -492,7 +498,7 @@ section DualityAndECT
 private lemma smoothWronskian_congr_nhds {m : ℕ} {u v : Fin m → ℝ → ℝ} {x : ℝ}
     (huv : ∀ i, u i =ᶠ[𝓝 x] v i) : smoothWronskian u x = smoothWronskian v x := by
   simp only [smoothWronskian_def]; congr 1; ext i j
-  simp only [smoothWronskianMatrix_apply]; exact (huv j).iteratedDeriv_eq i.1
+  simp only [smoothWronskianMatrix_apply]; exact (huv j).iteratedDeriv_eq i.val
 
 section OpenConvexBase
 variable {I : Set ℝ} (hI_open : IsOpen I) (hI_cvx : Convex ℝ I) {x₀ : ℝ} (hx₀ : x₀ ∈ I)
@@ -659,7 +665,7 @@ regularity: `smoothWronskian (polyaBasisTuple m ρ x₀) x = ∏ j : Fin m, (ρ 
 theorem smoothWronskian_polyaBasisTuple {ρ : ℕ → ℝ → ℝ} {m : ℕ}
     (hρ_cd : ∀ j < m, ContDiffOn ℝ (m - 1 - j : ℕ) (ρ j) I)
     (hρ_ne : ∀ j < m, ∀ y ∈ I, ρ j y ≠ 0) {x : ℝ} (hx : x ∈ I) :
-    smoothWronskian (polyaBasisTuple m ρ x₀) x = ∏ j : Fin m, (ρ j.1 x) ^ (m - j.1) := by
+    smoothWronskian (polyaBasisTuple m ρ x₀) x = ∏ j : Fin m, (ρ j.val x) ^ (m - j.val) := by
   induction m generalizing ρ with
   | zero => simp
   | succ m ih =>
@@ -687,7 +693,8 @@ theorem hasNonvanishingWronskiansOn_polyaBasisTuple {ρ : ℕ → ℝ → ℝ} {
   rw [smoothWronskian_polyaBasisTuple hI_open hI_cvx hx₀ (fun j hj ↦ (hρ_cd j
     (lt_of_lt_of_le hj hk)).of_le (Nat.cast_le.mpr (by omega)))
     (fun j hj ↦ hρ_ne j (lt_of_lt_of_le hj hk)) hx]
-  exact Finset.prod_ne_zero_iff.mpr fun j _ ↦ pow_ne_zero _ (hρ_ne j.1 (lt_of_lt_of_le j.2 hk) x hx)
+  exact Finset.prod_ne_zero_iff.mpr fun j _ ↦ pow_ne_zero _ (hρ_ne j.val
+      (lt_of_lt_of_le j.isLt hk) x hx)
 
 /-- **Extended Complete Chebyshev property** of `polyaBasisTuple m ρ x₀` on `I`. -/
 theorem isECTSystemOn_polyaBasisTuple {ρ : ℕ → ℝ → ℝ} {m : ℕ}
@@ -699,7 +706,7 @@ theorem isECTSystemOn_polyaBasisTuple {ρ : ℕ → ℝ → ℝ} {m : ℕ}
   rw [smoothWronskian_polyaBasisTuple hI_open hI_cvx hx₀ (fun j hj ↦ (hρ_cd j
     (lt_of_lt_of_le hj hk)).of_le (Nat.cast_le.mpr (by omega)))
     (fun j hj x hx ↦ (hρ_pos j (lt_of_lt_of_le hj hk) x hx).ne') hx]
-  exact Finset.prod_pos fun j _ ↦ pow_pos (hρ_pos j.1 (lt_of_lt_of_le j.2 hk) x hx) _
+  exact Finset.prod_pos fun j _ ↦ pow_pos (hρ_pos j.val (lt_of_lt_of_le j.isLt hk) x hx) _
 
 end OpenConvexBase
 
@@ -826,7 +833,7 @@ theorem eq_sum_polyaBasis_of_polyaTrunc_eq_zero {x₀ : ℝ} (hx₀ : x₀ ∈ I
     (hρ_cd : ∀ j < m, ContDiffOn ℝ (m - j : ℕ) (ρ j) I)
     (hρ_ne : ∀ j ≤ m, ∀ x ∈ I, ρ j x ≠ 0) {u : ℝ → ℝ} (hu_cd : ContDiffOn ℝ m u I)
     (hu_sol : ∀ x ∈ I, polyaTrunc ρ m u x = 0) {x : ℝ} (hx : x ∈ I) :
-    u x = ∑ k : Fin m, polyaTrunc ρ k.1 u x₀ * polyaBasis ρ x₀ k.1 x := by
+    u x = ∑ k : Fin m, polyaTrunc ρ k.val u x₀ * polyaBasis ρ x₀ k.val x := by
   cases m with
   | zero =>
     have h0 := hu_sol x hx; rw [polyaTrunc_zero, div_eq_zero_iff] at h0
@@ -837,7 +844,7 @@ theorem eq_sum_polyaBasis_of_polyaTrunc_eq_zero {x₀ : ℝ} (hx₀ : x₀ ∈ I
     simp only [Nat.sub_self, polyaTrunc_zero] at hk1
     have hmul := congrArg (ρ 0 x * ·) hk1
     rw [mul_div_cancel₀ _ (hρ_ne 0 (Nat.zero_le _) x hx)] at hmul
-    have htail : ∑ k : Fin m, polyaTrunc ρ k.succ.1 u x₀ * polyaBasis ρ x₀ k.succ.1 x =
+    have htail : ∑ k : Fin m, polyaTrunc ρ k.succ.val u x₀ * polyaBasis ρ x₀ k.succ.val x =
         ∑ j ∈ Finset.Ico 1 (m + 1), polyaTrunc ρ j u x₀ * polyaBasis ρ x₀ j x := by
       rw [Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel, ← Fin.sum_univ_eq_sum_range]
       exact Finset.sum_congr rfl fun k _ ↦ by simp [Nat.add_comm]
@@ -847,22 +854,22 @@ theorem eq_sum_polyaBasis_of_polyaTrunc_eq_zero {x₀ : ℝ} (hx₀ : x₀ ∈ I
 theorem eq_polyaTrunc_of_eq_sum_polyaBasis {x₀ : ℝ} (hx₀ : x₀ ∈ I) {ρ : ℕ → ℝ → ℝ} {m : ℕ}
     (hρ_cd : ∀ j < m, ContDiffOn ℝ (m - 1 : ℕ) (ρ j) I)
     (hρ_ne : ∀ j < m, ∀ x ∈ I, ρ j x ≠ 0) {u : ℝ → ℝ} {c : Fin m → ℝ}
-    (hu_eq : ∀ x ∈ I, u x = ∑ k : Fin m, c k * polyaBasis ρ x₀ k.1 x) (k : Fin m) :
-    c k = polyaTrunc ρ k.1 u x₀ := by
-  have hbc : ∀ j : Fin m, ContDiffOn ℝ k.1 (polyaBasis ρ x₀ j.1) I := fun j ↦
+    (hu_eq : ∀ x ∈ I, u x = ∑ k : Fin m, c k * polyaBasis ρ x₀ k.val x) (k : Fin m) :
+    c k = polyaTrunc ρ k.val u x₀ := by
+  have hbc : ∀ j : Fin m, ContDiffOn ℝ k.val (polyaBasis ρ x₀ j.val) I := fun j ↦
     (contDiffOn_polyaBasis hI_open hI_cvx hx₀ fun i hi ↦
       hρ_cd i (lt_of_le_of_lt hi j.isLt)).of_le (Nat.cast_le.mpr (Nat.le_pred_of_lt k.isLt))
   rw [polyaTrunc_eqOn_of_isOpen hI_open hu_eq (fun _ _ _ _ ↦ rfl) hx₀,
-    show (fun t ↦ ∑ j : Fin m, c j * polyaBasis ρ x₀ j.1 t) =
-      ∑ j : Fin m, (fun t ↦ c j * polyaBasis ρ x₀ j.1 t) by ext t; simp,
+    show (fun t ↦ ∑ j : Fin m, c j * polyaBasis ρ x₀ j.val t) =
+      ∑ j : Fin m, (fun t ↦ c j * polyaBasis ρ x₀ j.val t) by ext t; simp,
     polyaTrunc_sum Finset.univ hI_open (fun j _ ↦ contDiffOn_const.mul (hbc j))
       (fun i hi ↦ (hρ_cd i (lt_trans hi k.isLt)).of_le (Nat.cast_le.mpr (by omega)))
       (fun i hi ↦ hρ_ne i (lt_trans hi k.isLt)) hx₀, Finset.sum_eq_single k]
-  · rw [polyaTrunc_const_mul, polyaTrunc_polyaBasis_eval_base hI_open hI_cvx hx₀ k.1 k.1
+  · rw [polyaTrunc_const_mul, polyaTrunc_polyaBasis_eval_base hI_open hI_cvx hx₀ k.val k.val
       (fun i hi ↦ (hρ_cd i (by omega)).continuousOn) (fun i hi ↦ hρ_ne i (by omega)),
       ite_eq_left_iff.mpr (fun h ↦ (h rfl).elim), mul_one]
   · intro j _ hjk
-    rw [polyaTrunc_const_mul, polyaTrunc_polyaBasis_eval_base hI_open hI_cvx hx₀ j.1 k.1
+    rw [polyaTrunc_const_mul, polyaTrunc_polyaBasis_eval_base hI_open hI_cvx hx₀ j.val k.val
       (fun i hi ↦ (hρ_cd i (by omega)).continuousOn) (fun i hi ↦ hρ_ne i (by omega)),
       ite_eq_right_iff.mpr (fun h ↦ (Fin.val_ne_of_ne hjk h).elim), mul_zero]
   · intro hk; exact (hk (Finset.mem_univ k)).elim
@@ -885,7 +892,7 @@ private lemma polyaTrunc_sol_coeff_ne_zero {ρ : ℕ → ℝ → ℝ} {m : ℕ}
     (hρ_cd : ∀ j < m, ContDiffOn ℝ (m - j : ℕ) (ρ j) I)
     (hρ_ne : ∀ j ≤ m, ∀ x ∈ I, ρ j x ≠ 0) {u : ℝ → ℝ} (hu_cd : ContDiffOn ℝ m u I)
     (hu_sol : ∀ x ∈ I, polyaTrunc ρ m u x = 0) {x₀ : ℝ} (hx₀ : x₀ ∈ I) (hux₀ : u x₀ ≠ 0) :
-    (fun k : Fin m ↦ polyaTrunc ρ k.1 u x₀) ≠ 0 := fun hc ↦ hux₀ (by
+    (fun k : Fin m ↦ polyaTrunc ρ k.val u x₀) ≠ 0 := fun hc ↦ hux₀ (by
   rw [eq_sum_polyaBasis_of_polyaTrunc_eq_zero hI_open hI_cvx hx₀ hρ_cd hρ_ne hu_cd hu_sol hx₀]
   exact Finset.sum_eq_zero fun k _ ↦ by simp [congrFun hc k])
 
@@ -900,8 +907,8 @@ private lemma polyaTrunc_sol_card_lt {ρ : ℕ → ℝ → ℝ} {m : ℕ}
       (fun j hj ↦ hρ_ne j hj.le))
     (polyaTrunc_sol_coeff_ne_zero hI_open hI_cvx hρ_cd hρ_ne hu_cd hu_sol hx₀ hux₀)
     (hZ.trans fun _ hx ↦ hx.1) fun x hx ↦ by
-      rw [show (∑ i : Fin m, polyaTrunc ρ i.1 u x₀ * polyaBasisTuple m ρ x₀ i x) =
-        ∑ k : Fin m, polyaTrunc ρ k.1 u x₀ * polyaBasis ρ x₀ k.1 x from rfl,
+      rw [show (∑ i : Fin m, polyaTrunc ρ i.val u x₀ * polyaBasisTuple m ρ x₀ i x) =
+        ∑ k : Fin m, polyaTrunc ρ k.val u x₀ * polyaBasis ρ x₀ k.val x from rfl,
         ← eq_sum_polyaBasis_of_polyaTrunc_eq_zero hI_open hI_cvx hx₀ hρ_cd hρ_ne hu_cd hu_sol
           (hZ hx).1]; exact (hZ hx).2
 
@@ -964,16 +971,16 @@ end OpenConvexKernel
 /-- Pólya's Wronskian weight sequence `W_{k + 1} * W_{k - 1} / W_k ^ 2` (`k < m`), `1` (`k ≥ m`). -/
 @[expose] noncomputable def polyaWeightOfECT {m : ℕ} (v : Fin m → ℝ → ℝ) (k : ℕ) (x : ℝ) : ℝ :=
   if hk : k < m then
-    smoothWronskian (fun i : Fin (k + 1) ↦ v ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩) x *
-      smoothWronskian (fun i : Fin (k - 1) ↦ v ⟨i.1, Nat.lt_of_lt_of_le i.2 (by omega)⟩) x /
-      (smoothWronskian (fun i : Fin k ↦ v ⟨i.1, lt_of_lt_of_le i.2 hk.le⟩) x) ^ 2
+    smoothWronskian (fun i : Fin (k + 1) ↦ v ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩) x *
+      smoothWronskian (fun i : Fin (k - 1) ↦ v ⟨i.val, Nat.lt_of_lt_of_le i.isLt (by omega)⟩) x /
+      (smoothWronskian (fun i : Fin k ↦ v ⟨i.val, lt_of_lt_of_le i.isLt hk.le⟩) x) ^ 2
   else 1
 
 theorem polyaWeightOfECT_def {m : ℕ} (v : Fin m → ℝ → ℝ) (k : ℕ) (x : ℝ) :
     polyaWeightOfECT v k x = if hk : k < m then
-      smoothWronskian (fun i : Fin (k + 1) ↦ v ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩) x *
-        smoothWronskian (fun i : Fin (k - 1) ↦ v ⟨i.1, Nat.lt_of_lt_of_le i.2 (by omega)⟩) x /
-        (smoothWronskian (fun i : Fin k ↦ v ⟨i.1, lt_of_lt_of_le i.2 hk.le⟩) x) ^ 2
+      smoothWronskian (fun i : Fin (k + 1) ↦ v ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩) x *
+        smoothWronskian (fun i : Fin (k - 1) ↦ v ⟨i.val, Nat.lt_of_lt_of_le i.isLt (by omega)⟩) x /
+        (smoothWronskian (fun i : Fin k ↦ v ⟨i.val, lt_of_lt_of_le i.isLt hk.le⟩) x) ^ 2
     else 1 := rfl
 
 @[simp, grind =] theorem polyaWeightOfECT_of_ge {m : ℕ} (v : Fin m → ℝ → ℝ) {k : ℕ} (hk : m ≤ k)
@@ -1013,7 +1020,7 @@ theorem contDiffOn_polyaWeightOfECT {m : ℕ} {v : Fin m → ℝ → ℝ} {I : S
     ContDiffOn ℝ (m - k : ℕ) (polyaWeightOfECT v k) I := by
   by_cases hk : k < m
   · have hW : ∀ (r : ℕ) (hr : r ≤ k + 1), ContDiffOn ℝ (m - k : ℕ)
-        (smoothWronskian (fun i : Fin r ↦ v ⟨i.1, Nat.lt_of_lt_of_le i.2 (by omega)⟩)) I :=
+        (smoothWronskian (fun i : Fin r ↦ v ⟨i.val, Nat.lt_of_lt_of_le i.isLt (by omega)⟩)) I :=
       fun r hr ↦ contDiffOn_smoothWronskian hI fun i ↦ (hv_cd _).of_le (Nat.cast_le.mpr (by omega))
     exact (((hW (k + 1) le_rfl).mul (hW (k - 1) (by omega))).div ((hW k (by omega)).pow 2)
       fun x hx ↦ pow_ne_zero 2 (hv.2 k hk.le x hx).ne').congr fun x _ ↦ by
@@ -1026,17 +1033,18 @@ private lemma polyaWeightOfECT_shift {m : ℕ} {v : Fin (m + 1) → ℝ → ℝ}
   simp only [polyaWeightOfECT_def, hj, Nat.succ_lt_succ hj, ↓reduceDIte]
   have hv0 : v 0 x ≠ 0 := (by simpa using hv.2 1 (Nat.succ_pos m) x hx : 0 < v 0 x).ne'
   have hprefix : ∀ (r : ℕ) (hr : r ≤ m), smoothWronskian
-      (fun i : Fin (r + 1) ↦ v ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.succ_le_succ hr)⟩) x =
+      (fun i : Fin (r + 1) ↦ v ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.succ_le_succ hr)⟩) x =
       (v 0 x) ^ (r + 1) * smoothWronskian
-        (fun i : Fin r ↦ quotientDerivSystem v ⟨i.1, lt_of_lt_of_le i.2 hr⟩) x := fun r hr ↦
+        (fun i : Fin r ↦ quotientDerivSystem v ⟨i.val, lt_of_lt_of_le i.isLt hr⟩) x := fun r hr ↦
     (smoothWronskian_eq_pow_mul_quotientDeriv
-      (fun i : Fin (r + 1) ↦ v ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.succ_le_succ hr)⟩)
-      (fun i ↦ (hv.1 ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.succ_le_succ hr)⟩ x hx).of_le
+      (fun i : Fin (r + 1) ↦ v ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.succ_le_succ hr)⟩)
+      (fun i ↦ (hv.1 ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.succ_le_succ hr)⟩ x hx).of_le
         (Nat.cast_le.mpr hr)) hv0).trans
       (congrArg (_ * ·) (smoothWronskian_congr_nhds fun _ ↦ .of_forall fun _ ↦ rfl))
   have h0 : smoothWronskian (fun i : Fin (j + 1 - 1) ↦
-      v ⟨i.1, Nat.lt_of_lt_of_le i.2 (by omega)⟩) x = (v 0 x) ^ j * smoothWronskian
-        (fun i : Fin (j - 1) ↦ quotientDerivSystem v ⟨i.1, lt_of_lt_of_le i.2 (by omega)⟩) x := by
+      v ⟨i.val, Nat.lt_of_lt_of_le i.isLt (by omega)⟩) x = (v 0 x) ^ j * smoothWronskian
+        (fun i : Fin (j -
+            1) ↦ quotientDerivSystem v ⟨i.val, lt_of_lt_of_le i.isLt (by omega)⟩) x := by
     cases j with | zero => simp | succ j' => simpa using hprefix j' (by omega)
   rw [hprefix (j + 1) hj, hprefix j hj.le, h0]; field_simp [hv0]
   rw [mul_assoc _ (v 0 x ^ (j + 1 + 1)) (v 0 x ^ j), ← pow_add, ← pow_mul,
@@ -1050,8 +1058,8 @@ private lemma polyaTrunc_polyaWeightOfECT_eq_div :
     ∀ (m : ℕ) {I : Set ℝ} (_hI : IsOpen I) {v : Fin m → ℝ → ℝ} (_hv : IsECTSystemOn v I)
       {k : ℕ} (hk : k < m) {f : ℝ → ℝ} {x : ℝ} (_hx : x ∈ I) (_hf : ContDiffAt ℝ k f x),
       polyaTrunc (polyaWeightOfECT v) k f x =
-        smoothWronskian (Fin.snoc (fun i : Fin k ↦ v ⟨i.1, lt_trans i.2 hk⟩) f) x /
-          smoothWronskian (fun i : Fin (k + 1) ↦ v ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩) x
+        smoothWronskian (Fin.snoc (fun i : Fin k ↦ v ⟨i.val, lt_trans i.isLt hk⟩) f) x /
+          smoothWronskian (fun i : Fin (k + 1) ↦ v ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩) x
   | 0, _, _, _, _, _, hk, _, _, _, _ => (Nat.not_lt_zero _ hk).elim
   | m + 1, _, _, _, _, 0, hk, f, x, _, _ => by
     have h0_last : (0 : Fin 1) = Fin.last 0 := rfl
@@ -1081,17 +1089,17 @@ private lemma polyaTrunc_polyaWeightOfECT_eq_div :
         (Nat.lt_of_succ_lt_succ hk) hx hf_div]
     have h0_cs : (0 : Fin (k + 2)) = Fin.castSucc 0 := rfl
     have hnum := smoothWronskian_eq_pow_mul_quotientDeriv
-      (Fin.snoc (fun i : Fin (k + 1) ↦ v ⟨i.1, lt_trans i.2 hk⟩) f)
+      (Fin.snoc (fun i : Fin (k + 1) ↦ v ⟨i.val, lt_trans i.isLt hk⟩) f)
       (Fin.lastCases (by simpa using hf) fun j ↦ by
-        simpa using (hv.1 ⟨j.1, lt_trans j.2 hk⟩ x hx).of_le (Nat.cast_le.mpr hkm))
+        simpa using (hv.1 ⟨j.val, lt_trans j.isLt hk⟩ x hx).of_le (Nat.cast_le.mpr hkm))
       (by rw [h0_cs, Fin.snoc_castSucc]; exact h0_ne x hx)
     have hden := smoothWronskian_eq_pow_mul_quotientDeriv
-      (fun i : Fin (k + 2) ↦ v ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩)
-      (fun i ↦ (hv.1 ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩ x hx).of_le (Nat.cast_le.mpr hkm))
+      (fun i : Fin (k + 2) ↦ v ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩)
+      (fun i ↦ (hv.1 ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩ x hx).of_le (Nat.cast_le.mpr hkm))
       (h0_ne x hx)
     have hnum_q : smoothWronskian (quotientDerivSystem
-        (Fin.snoc (fun i : Fin (k + 1) ↦ v ⟨i.1, lt_trans i.2 hk⟩) f)) x =
-        smoothWronskian (Fin.snoc (fun i : Fin k ↦ quotientDerivSystem v ⟨i.1, lt_trans i.2
+        (Fin.snoc (fun i : Fin (k + 1) ↦ v ⟨i.val, lt_trans i.isLt hk⟩) f)) x =
+        smoothWronskian (Fin.snoc (fun i : Fin k ↦ quotientDerivSystem v ⟨i.val, lt_trans i.isLt
           (Nat.lt_of_succ_lt_succ hk)⟩) (deriv (fun s ↦ f s / v 0 s))) x :=
       smoothWronskian_congr_nhds (Fin.lastCases (.of_forall fun _ ↦ by
           rw [quotientDerivSystem_apply, Fin.snoc_last, Fin.succ_last, Fin.snoc_last,
@@ -1099,13 +1107,13 @@ private lemma polyaTrunc_polyaWeightOfECT_eq_div :
           rw [quotientDerivSystem_apply, Fin.snoc_castSucc, quotientDerivSystem_apply,
             ← Fin.castSucc_succ, Fin.snoc_castSucc, h0_cs, Fin.snoc_castSucc]; rfl)
     have hden_q : smoothWronskian (quotientDerivSystem (fun i : Fin (k + 2) ↦
-        v ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩)) x = smoothWronskian (fun i : Fin (k + 1) ↦
-          quotientDerivSystem v ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.lt_of_succ_lt_succ hk)⟩) x :=
+        v ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩)) x = smoothWronskian (fun i : Fin (k + 1) ↦
+          quotientDerivSystem v ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.lt_of_succ_lt_succ hk)⟩) x :=
       smoothWronskian_congr_nhds fun _ ↦ .of_forall fun _ ↦ rfl
     rw [hnum, hden, hnum_q, hden_q, show Fin.snoc (α := fun _ : Fin (k + 2) ↦ ℝ → ℝ)
-        (fun i : Fin (k + 1) ↦ v ⟨i.1, lt_trans i.2 hk⟩) f (0 : Fin (k + 2)) x = v 0 x by
+        (fun i : Fin (k + 1) ↦ v ⟨i.val, lt_trans i.isLt hk⟩) f (0 : Fin (k + 2)) x = v 0 x by
           rw [h0_cs, Fin.snoc_castSucc]; rfl,
-      show v ⟨(0 : Fin (k + 2)).1, Nat.lt_of_lt_of_le (Fin.isLt 0) hk⟩ x = v 0 x from rfl]
+      show v ⟨(0 : Fin (k + 2)).val, Nat.lt_of_lt_of_le (Fin.isLt 0) hk⟩ x = v 0 x from rfl]
     exact (mul_div_mul_left _ _ (pow_ne_zero (k + 2) (h0_ne x hx))).symm
 
 /-- **Pólya's converse Wronskian factorization**: if `v : Fin m → ℝ → ℝ` is an ECT system on an
@@ -1117,24 +1125,24 @@ theorem polyaTrunc_polyaWeightOfECT_eq_zero {m : ℕ} {v : Fin m → ℝ → ℝ
   | zero => exact Fin.elim0 i
   | succ m =>
     have hconst : EqOn (polyaTrunc (polyaWeightOfECT v) m (v i))
-        (fun _ ↦ if i.1 = m then 1 else 0) I := fun t ht ↦ by
+        (fun _ ↦ if i.val = m then 1 else 0) I := fun t ht ↦ by
       rw [polyaTrunc_polyaWeightOfECT_eq_div (m + 1) hI hv (Nat.lt_succ_self m) ht (hv.1 i t ht)]
-      by_cases him : i.1 = m
-      · have hsnoc : Fin.snoc (fun j : Fin m ↦ v ⟨j.1, lt_trans j.2 (Nat.lt_succ_self m)⟩)
+      by_cases him : i.val = m
+      · have hsnoc : Fin.snoc (fun j : Fin m ↦ v ⟨j.val, lt_trans j.isLt (Nat.lt_succ_self m)⟩)
             (v i) = v := by
           ext j s; refine Fin.lastCases ?_ (fun k ↦ by rw [Fin.snoc_castSucc]; rfl) j
           rw [Fin.snoc_last, show i = Fin.last m from Fin.ext him]
         rw [ite_eq_left_iff.mpr (fun h ↦ (h him).elim), hsnoc,
           div_self (hv.2 (m + 1) le_rfl t ht).ne']
       · rw [ite_eq_right_iff.mpr (fun h ↦ (him h).elim)]
-        have him' : i.1 < m := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) him
-        have hzero : smoothWronskian (Fin.snoc (fun j : Fin m ↦ v ⟨j.1, lt_trans j.2
+        have him' : i.val < m := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) him
+        have hzero : smoothWronskian (Fin.snoc (fun j : Fin m ↦ v ⟨j.val, lt_trans j.isLt
             (Nat.lt_succ_self m)⟩) (v i)) t = 0 := by
           rw [smoothWronskian_def]; exact Matrix.det_zero_of_column_eq
-            (i := ⟨i.1, Nat.lt_succ_of_lt him'⟩) (j := Fin.last m)
+            (i := ⟨i.val, Nat.lt_succ_of_lt him'⟩) (j := Fin.last m)
             (Fin.ne_of_lt (Fin.mk_lt_mk.mpr him')) fun r ↦ by
               simp only [smoothWronskianMatrix_apply]
-              rw [show (⟨i.1, Nat.lt_succ_of_lt him'⟩ : Fin (m + 1)) = Fin.castSucc ⟨i.1, him'⟩
+              rw [show (⟨i.val, Nat.lt_succ_of_lt him'⟩ : Fin (m + 1)) = Fin.castSucc ⟨i.val, him'⟩
                 from rfl, Fin.snoc_castSucc, Fin.snoc_last]
         rw [hzero, zero_div]
     rw [polyaTrunc_succ, (eventuallyEq_of_mem (hI.mem_nhds hx) hconst).deriv_eq, deriv_const,

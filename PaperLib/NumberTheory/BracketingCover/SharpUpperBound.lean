@@ -40,6 +40,12 @@ weaker scaled corollaries with factor $c_s = \max(1, (11/10)^{s - 101}) \ge 1$ a
   `setCoveringNumber_anchoredBoxes_toNat_le_exp_stirling`,
   `setCoveringNumber_unanchoredBoxes_toNat_le_exp_stirling`: Stirling-type exponential upper
   bounds for anchored and unanchored axis-parallel boxes.
+
+## References
+
+* Jasmin Fiedler, Michael Gnewuch, Christian Weiß, *New Bounds for the Extreme and the Star
+  Discrepancy of Double-Infinite Matrices*, arXiv:2305.04686 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -317,12 +323,12 @@ theorem exists_isBracketingCover_card_le_sharp :
         (hk_lt k hk)
     choose ℬk hℬk_card hℬk_br hℬk_cov using hslice
     let ℬ : Finset ((Fin (n + 1) → ℝ) × (Fin (n + 1) → ℝ)) :=
-      ℬ₁ ∪ (Finset.Icc 2 m).attach.biUnion fun k ↦ ℬk k.1 k.2
+      ℬ₁ ∪ (Finset.Icc 2 m).attach.biUnion fun k ↦ ℬk k.val k.property
     refine ⟨ℬ, isBracketingCover_iff.mpr ⟨fun p hp ↦ ?_, fun x hx ↦ ?_⟩, ?_⟩
     · rcases Finset.mem_union.mp hp with hp₁ | hp₂
       · exact hℬ₁_br p hp₁
       · rcases Finset.mem_biUnion.mp hp₂ with ⟨k, _, hpk⟩
-        exact hℬk_br k.1 k.2 p hpk
+        exact hℬk_br k.val k.property p hpk
     · by_cases hx1 : x (Fin.last n) ≤ min 1 h
       · obtain ⟨p, hp, hpx⟩ := hℬ₁_cov x hx hx1
         exact Set.mem_iUnion₂.mpr ⟨p, Finset.mem_union_left _ hp, hpx⟩
@@ -334,14 +340,14 @@ theorem exists_isBracketingCover_card_le_sharp :
     · let c : ℕ → ℕ := fun k ↦ if hk : k ∈ Finset.Icc 2 m then (ℬk k hk).card else 0
       have hcard_le : (ℬ.card : ℝ) ≤ (ℬ₁.card : ℝ) + ∑ k ∈ Finset.Icc 2 m, (c k : ℝ) := by
         have h1 : ℬ.card ≤ ℬ₁.card +
-            ((Finset.Icc 2 m).attach.biUnion fun k ↦ ℬk k.1 k.2).card :=
+            ((Finset.Icc 2 m).attach.biUnion fun k ↦ ℬk k.val k.property).card :=
           Finset.card_union_le _ _
-        have h2 : ((Finset.Icc 2 m).attach.biUnion fun k ↦ ℬk k.1 k.2).card ≤
-            ∑ k ∈ (Finset.Icc 2 m).attach, (ℬk k.1 k.2).card := Finset.card_biUnion_le
-        have h3 : ∑ k ∈ (Finset.Icc 2 m).attach, (ℬk k.1 k.2).card =
+        have h2 : ((Finset.Icc 2 m).attach.biUnion fun k ↦ ℬk k.val k.property).card ≤
+            ∑ k ∈ (Finset.Icc 2 m).attach, (ℬk k.val k.property).card := Finset.card_biUnion_le
+        have h3 : ∑ k ∈ (Finset.Icc 2 m).attach, (ℬk k.val k.property).card =
             ∑ k ∈ Finset.Icc 2 m, c k := by
           rw [← Finset.sum_attach (Finset.Icc 2 m) c]
-          exact Finset.sum_congr rfl fun k _ ↦ by dsimp [c]; rw [dite_eq_left k.2]
+          exact Finset.sum_congr rfl fun k _ ↦ by dsimp [c]; rw [dite_eq_left k.property]
         have hnat : ℬ.card ≤ ℬ₁.card + ∑ k ∈ Finset.Icc 2 m, c k :=
           h1.trans ((Nat.add_le_add_left h2 _).trans_eq (by rw [h3]))
         exact_mod_cast hnat
@@ -534,7 +540,7 @@ theorem pow_div_factorial_le_exp_div_sqrt_two_pi_mul {d : ℕ} (hd : 1 ≤ d) :
   have hexp_pos : 0 < Real.exp d := Real.exp_pos d
   have hst := Stirling.le_factorial_stirling d
   have hpow_exp : ((d : ℝ) / Real.exp 1) ^ d = (d : ℝ) ^ d / Real.exp d := by
-    rw [div_pow, ← Real.exp_nat_mul, mul_one]
+    rw [div_pow, ← Real.exp_natCast_mul, mul_one]
   rw [hpow_exp, mul_div_assoc', div_le_iff₀ hexp_pos] at hst
   rw [div_le_div_iff₀ hfac_pos hsqrt_pos]
   linarith
@@ -600,7 +606,7 @@ theorem setBracketingNumber_anchoredBoxes_toNat_le_exp {d : ℕ} (hd : 1 ≤ d)
   have h1 := (setBracketingNumber_anchoredBoxes_toNat_le_sharp hd hδ).trans
     (mul_le_mul_of_nonneg_right (pow_div_factorial_le_exp hd) (by positivity))
   have hexp : Real.exp d * (δ⁻¹ + 1) ^ d = (Real.exp 1 * (δ⁻¹ + 1)) ^ d := by
-    rw [mul_pow, ← Real.exp_nat_mul, mul_one]
+    rw [mul_pow, ← Real.exp_natCast_mul, mul_one]
   exact h1.trans_eq hexp
 
 /-- Simplified exponential upper bound for unanchored-box bracketing numbers: for every $d \ge 1$

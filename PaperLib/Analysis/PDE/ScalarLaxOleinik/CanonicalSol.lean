@@ -9,8 +9,8 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # General Strictly Convex $C^2$ Lax–Oleinik Solutions and $L^1_{\mathrm{loc}}$ Trace Continuity
@@ -77,7 +77,7 @@ theorem laxOleinikSol_kruzkov_entropy_ineq {f U₀ : ℝ → ℝ} {M : NNReal}
     have hdx0 : ∀ p : ℝ × ℝ, deriv (fun w ↦ φ (p.1, w)) p.2 = 0 := fun p ↦ by
       simp [show (fun w ↦ φ (p.1, w)) = 0 from funext fun _ ↦ hφ0 _]
     simp [hdt0, hdx0]
-  have hts_ne : (tsupport φ).Nonempty := nonempty_iff_ne_empty.mpr hts_empty
+  have hts_ne : (tsupport φ).Nonempty := ne_empty_iff_nonempty.mp hts_empty
   obtain ⟨p_min, hp_min, hp_min_le⟩ := hts_comp.exists_isMinOn hts_ne continuous_fst.continuousOn
   obtain ⟨p_max, hp_max, hp_max_ge⟩ := hts_comp.exists_isMaxOn hts_ne continuous_fst.continuousOn
   obtain ⟨Rφ, hRφ⟩ := hts_comp.isBounded.subset_closedBall (0 : ℝ × ℝ)
@@ -430,21 +430,9 @@ lemma laxOleinikCanonicalSol_of_pos {f : ℝ → ℝ} {M : ℝ} {u₀ : ℝ → 
 `U₀(y) = ∫ s in 0..y, u₀ s` is `M`-Lipschitz on `ℝ`. -/
 theorem lipschitzWith_primitive_of_ae_abs_le {u₀ : ℝ → ℝ} {M : ℝ} (hM : 0 ≤ M)
     (hu₀_loc : LocallyIntegrable u₀ volume) (hu₀_bd : ∀ᵐ x ∂volume, |u₀ x| ≤ M) :
-    LipschitzWith ⟨M, hM⟩ (fun y : ℝ ↦ ∫ s in (0 : ℝ)..y, u₀ s) := by
-  refine LipschitzWith.of_dist_le_mul fun a b ↦ ?_
-  rw [Real.dist_eq, Real.dist_eq]
-  have hint : ∀ p q : ℝ, IntervalIntegrable u₀ volume p q := fun p q ↦
-    intervalIntegrable_iff.mpr
-      ((hu₀_loc.integrableOn_isCompact isCompact_uIcc).mono_set uIoc_subset_uIcc)
-  have hsub : (∫ s in (0 : ℝ)..a, u₀ s) - (∫ s in (0 : ℝ)..b, u₀ s) = ∫ s in b..a, u₀ s :=
-    intervalIntegral.integral_interval_sub_left (hint 0 a) (hint 0 b)
-  rw [hsub]
-  have hpt : ∀ᵐ s ∂volume, s ∈ uIoc b a → ‖u₀ s‖ ≤ M :=
-    hu₀_bd.mono fun s hs _ ↦ by simpa [Real.norm_eq_abs] using hs
-  have hnorm : ‖∫ s in b..a, u₀ s‖ ≤ M * |a - b| :=
-    intervalIntegral.norm_integral_le_of_norm_le_const_ae hpt
-  rw [Real.norm_eq_abs] at hnorm
-  exact hnorm
+    LipschitzWith ⟨M, hM⟩ (fun y : ℝ ↦ ∫ s in (0 : ℝ)..y, u₀ s) :=
+  TauCeti.intervalIntegral.lipschitzWith_primitive hu₀_loc
+    (hu₀_bd.mono fun _ hx ↦ by rw [Real.norm_eq_abs]; exact hx) 0
 
 /-- Sharp $L^\infty$ bound `|laxOleinikCanonicalSol f M u₀ t x| ≤ M` for all `t > 0, x ∈ ℝ`. -/
 theorem abs_laxOleinikCanonicalSol_le {f : ℝ → ℝ} {M : ℝ} {u₀ : ℝ → ℝ}
@@ -463,7 +451,10 @@ theorem abs_laxOleinikCanonicalSol_le {f : ℝ → ℝ} {M : ℝ} {u₀ : ℝ �
   have hL1 : ContDiff ℝ 1 (scalarLegendre ft) :=
     contDiff_scalarLegendre hft1 hft_sc hft_Top hft_Bot
   obtain ⟨C, hC⟩ := exists_linear_le_scalarLegendre hft1 hft_sc hft_Top hft_Bot ((M : ℝ) + 1)
-  exact abs_laxOleinikSol_le hL1 (lipschitzWith_primitive_of_ae_abs_le hM hu₀_loc hu₀_bd) hC ht x
+  have hU₀ : LipschitzWith ⟨M, hM⟩ (fun y : ℝ ↦ ∫ s in (0 : ℝ)..y, u₀ s) :=
+    TauCeti.intervalIntegral.lipschitzWith_primitive hu₀_loc
+      (hu₀_bd.mono fun _ hx ↦ by rw [Real.norm_eq_abs]; exact hx) 0
+  exact abs_laxOleinikSol_le hL1 hU₀ hC ht x
 
 /-- Pointwise convergence `laxOleinikSol (scalarLegendre f) U₀ t x → u₀ x` as `t → 0⁺` at any
 differentiability point `HasDerivAt U₀ (u₀ x) x`. -/
@@ -609,7 +600,9 @@ theorem tendsto_l1_laxOleinikCanonicalSol {f : ℝ → ℝ} {M : ℝ} {u₀ : �
   have hL1 : ContDiff ℝ 1 L := contDiff_scalarLegendre hft1 hft_sc hft_Top hft_Bot
   have hLsc : StrictConvexOn ℝ univ L := strictConvexOn_scalarLegendre hft1 hft_sc hft_Top hft_Bot
   let U₀ : ℝ → ℝ := fun y ↦ ∫ s in (0 : ℝ)..y, u₀ s
-  have hU₀ : LipschitzWith ⟨M, hM⟩ U₀ := lipschitzWith_primitive_of_ae_abs_le hM hu₀_loc hu₀_bd
+  have hU₀ : LipschitzWith ⟨M, hM⟩ U₀ :=
+    TauCeti.intervalIntegral.lipschitzWith_primitive hu₀_loc
+      (hu₀_bd.mono fun _ hx ↦ by rw [Real.norm_eq_abs]; exact hx) 0
   obtain ⟨C, hC⟩ := exists_linear_le_scalarLegendre hft1 hft_sc hft_Top hft_Bot ((M : ℝ) + 1)
   let u := laxOleinikCanonicalSol f M u₀
   have hu_aem : ∀ t ≥ 0, AEStronglyMeasurable (u t) (volume.restrict K) := fun t ht ↦ by

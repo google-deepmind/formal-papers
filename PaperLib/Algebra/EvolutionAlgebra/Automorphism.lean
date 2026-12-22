@@ -40,6 +40,11 @@ algebras.
 - **Canonical diagonal and cyclic evolution algebra automorphisms** (`EvolutionAlgebra`):
   `isPerfect_ofMatrix_diagMatrix`, `diagMatrixPermAut`, `diagMatrixAutEquivPerm`,
   `isPerfect_ofMatrix_cyclicMatrix`, `diagAutCyclicEquivRootsOfUnity`, `natCard_aut_cyclicMatrix`
+
+## References
+
+* Yangjiang Wei, Yi Ming Zou, *Isomorphism Classes of Idempotent Evolution Algebras*,
+  arXiv:2310.12368 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -145,16 +150,16 @@ theorem structureMatrix_eq_of_monomial_basis {b c : Module.Basis ι K A}
     rw [mul_self_eq_sum_structureMatrix c i]
     exact Finset.sum_congr rfl fun k _ ↦ by rw [hc k, smul_smul]
   have hrepr : b.repr (c i * c i) (σ j) = (t i : K) ^ 2 * structureMatrix b (σ i) (σ j) := by
-    rw [hsq1, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, structureMatrix_apply]
+    rw [hsq1, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, structureMatrix_apply]
   have hrepr2 : b.repr (c i * c i) (σ j) = structureMatrix c i j * (t j : K) := by
     rw [hsq2, map_sum]
-    change Finsupp.applyAddHom (σ j)
+    change FunLike.evalAddMonoidHom (ι →₀ K) (σ j)
       (∑ k : ι, b.repr ((structureMatrix c i k * (t k : K)) • b (σ k))) = _
     rw [map_sum, Finset.sum_eq_single j]
     · simp [Module.Basis.repr_self]
     · intro k _ hkj
-      simp only [Finsupp.applyAddHom_apply, map_smul, Module.Basis.repr_self, Finsupp.smul_single,
-        smul_eq_mul, mul_one]
+      simp only [FunLike.evalAddMonoidHom_apply, map_smul, Module.Basis.repr_self,
+        Finsupp.smul_single, smul_eq_mul, mul_one]
       exact Finsupp.single_eq_of_ne (σ.injective.ne hkj.symm)
     · intro hj; exact (hj (Finset.mem_univ j)).elim
   rw [mul_comm, ← hrepr2, hrepr]
@@ -422,29 +427,31 @@ variable {D R} in
 multiplicative monoid homomorphism (in particular any ring or `K`-algebra homomorphism)
 `f : R →* S`. -/
 def diagAutMap {S : Type*} [CommMonoid S] (f : R →* S) : diagAut D R →* diagAut D S where
-  toFun t := ⟨fun i ↦ Units.map f (t.1 i), fun x y hxy ↦ by dsimp only; rw [t.2 x y hxy, map_pow]⟩
+  toFun t := ⟨fun i ↦ Units.map f
+      (t.val i), fun x y hxy ↦ by dsimp only; rw [t.property x y hxy, map_pow]⟩
   map_one' := Subtype.ext <| funext fun _ ↦ by simp
   map_mul' _ _ := Subtype.ext <| funext fun _ ↦ by simp
 
 @[simp, grind =] theorem diagAutMap_apply {S : Type*} [CommMonoid S] (f : R →* S)
-    (t : diagAut D R) (i : ι) : (diagAutMap D R f t).1 i = Units.map f (t.1 i) := rfl
+    (t : diagAut D R) (i : ι) : (diagAutMap D R f t).val i = Units.map f (t.val i) := rfl
 
 /-- Transport of `diagAut` along a digraph isomorphism `φ : D₁.Iso D₂`. -/
 def diagAutCongr {ι₁ ι₂ : Type*} {D₁ : Digraph ι₁} {D₂ : Digraph ι₂} (φ : D₁.Iso D₂) :
     diagAut D₁ R ≃* diagAut D₂ R where
-  toFun t := ⟨fun y ↦ t.1 (φ.symm y), fun x y hxy ↦ t.2 _ _ <| by
+  toFun t := ⟨fun y ↦ t.val (φ.symm y), fun x y hxy ↦ t.property _ _ <| by
     simpa [φ.apply_symm_apply] using φ.map_rel_iff.mp (by simpa [φ.apply_symm_apply] using hxy)⟩
-  invFun s := ⟨fun x ↦ s.1 (φ x), fun x y hxy ↦ s.2 (φ x) (φ y) (φ.map_rel_iff.mpr hxy)⟩
+  invFun s := ⟨fun x ↦ s.val (φ x), fun x y hxy ↦ s.property (φ x) (φ y) (φ.map_rel_iff.mpr hxy)⟩
   left_inv _ := Subtype.ext <| funext fun _ ↦ by simp
   right_inv _ := Subtype.ext <| funext fun _ ↦ by simp
   map_mul' _ _ := Subtype.ext <| funext fun _ ↦ rfl
 
 @[simp, grind =] theorem diagAutCongr_apply {ι₁ ι₂ : Type*} {D₁ : Digraph ι₁} {D₂ : Digraph ι₂}
-    (φ : D₁.Iso D₂) (t : diagAut D₁ R) (y : ι₂) : (diagAutCongr R φ t).1 y = t.1 (φ.symm y) := rfl
+    (φ : D₁.Iso D₂) (t : diagAut D₁ R) (y : ι₂) : (diagAutCongr R φ t).val y =
+        t.val (φ.symm y) := rfl
 
 @[simp, grind =] theorem diagAutCongr_symm_apply {ι₁ ι₂ : Type*} {D₁ : Digraph ι₁}
     {D₂ : Digraph ι₂} (φ : D₁.Iso D₂) (s : diagAut D₂ R) (x : ι₁) :
-    ((diagAutCongr R φ).symm s).1 x = s.1 (φ x) := rfl
+    ((diagAutCongr R φ).symm s).val x = s.val (φ x) := rfl
 
 end DiagAutGeneral
 
@@ -455,12 +462,12 @@ variable {ι K A : Type*} [Field K] [NonUnitalNonAssocRing A] [Module K A]
 for `structureMatrix b`. -/
 theorem monomial_eq_of_mem_diagAut (b : Module.Basis ι K A) (t : diagAut (assocDigraph b) K)
     (x y : ι) :
-    (t.1 x : K) ^ 2 * structureMatrix b ((1 : Equiv.Perm ι) x) ((1 : Equiv.Perm ι) y) =
-      (t.1 y : K) * structureMatrix b x y := by
+    (t.val x : K) ^ 2 * structureMatrix b ((1 : Equiv.Perm ι) x) ((1 : Equiv.Perm ι) y) =
+      (t.val y : K) * structureMatrix b x y := by
   simp only [Equiv.Perm.one_apply]
   by_cases hxy : structureMatrix b x y = 0
   · rw [hxy, mul_zero, mul_zero]
-  · rw [t.2 x y hxy, Units.val_pow_eq_pow_val]
+  · rw [t.property x y hxy, Units.val_pow_eq_pow_val]
 
 variable [Finite ι] [IsScalarTower K A A] [SMulCommClass K A A]
 
@@ -470,15 +477,15 @@ noncomputable def diagAutToAut (b : Module.Basis ι K A) (hb : IsNaturalBasis b)
     (t : diagAut (assocDigraph b) K) : A ≃ₙₐ[K] A :=
   let _ : Fintype ι := Fintype.ofFinite ι
   let e := equivOfMatrix b hb
-  e.trans ((monomialAut (structureMatrix b) 1 t.1 (monomial_eq_of_mem_diagAut b t)).trans e.symm)
+  e.trans ((monomialAut (structureMatrix b) 1 t.val (monomial_eq_of_mem_diagAut b t)).trans e.symm)
 
 @[simp, grind =] theorem diagAutToAut_basis (b : Module.Basis ι K A) (hb : IsNaturalBasis b)
     (t : diagAut (assocDigraph b) K) (i : ι) :
-    diagAutToAut b hb t (b i) = (t.1 i : K) • b i := by
+    diagAutToAut b hb t (b i) = (t.val i : K) • b i := by
   let _ : Fintype ι := Fintype.ofFinite ι
   let e := equivOfMatrix b hb
-  have happ : e (diagAutToAut b hb t (b i)) = e ((t.1 i : K) • b i) := by
-    change e (e.symm ((monomialAut (structureMatrix b) 1 t.1
+  have happ : e (diagAutToAut b hb t (b i)) = e ((t.val i : K) • b i) := by
+    change e (e.symm ((monomialAut (structureMatrix b) 1 t.val
       (monomial_eq_of_mem_diagAut b t)) (e (b i)))) = _
     rw [e.apply_symm_apply, map_smul, equivOfMatrix_basis, monomialAut_stdBasis,
       Equiv.Perm.one_apply]
@@ -490,23 +497,24 @@ noncomputable def diagAutEquivKer (b : Module.Basis ι K A) (hb : IsNaturalBasis
     (hperf : NonAssocAlgebra.IsPerfect K A) :
     diagAut (assocDigraph b) K ≃* (autToPerm b hb hperf).ker :=
   let inv : (autToPerm b hb hperf).ker → diagAut (assocDigraph b) K := fun φ ↦
-    ⟨autScale b hb hperf φ.1, fun x y hxy ↦ Units.ext <| by
-      have hmat := aut_structureMatrix_eq b hb hperf φ.1 x y
-      rw [show autToPerm b hb hperf φ.1 = 1 from φ.2, Equiv.Perm.one_apply, Equiv.Perm.one_apply,
+    ⟨autScale b hb hperf φ.val, fun x y hxy ↦ Units.ext <| by
+      have hmat := aut_structureMatrix_eq b hb hperf φ.val x y
+      rw [show autToPerm b hb hperf φ.val =
+          1 from φ.property, Equiv.Perm.one_apply, Equiv.Perm.one_apply,
         ← Units.val_pow_eq_pow_val] at hmat
       exact mul_right_cancel₀ hxy hmat.symm⟩
   { toFun := fun t ↦ ⟨diagAutToAut b hb t, (eq_autToPerm_and_autScale_of_basis_eq (hb := hb)
-      (hperf := hperf) (σ := 1) (t := t.1) fun i ↦ by simp [diagAutToAut_basis]).1⟩
+      (hperf := hperf) (σ := 1) (t := t.val) fun i ↦ by simp [diagAutToAut_basis]).1⟩
     invFun := inv
     left_inv := fun t ↦ Subtype.ext <| (eq_autToPerm_and_autScale_of_basis_eq (hb := hb)
-      (hperf := hperf) (φ := diagAutToAut b hb t) (σ := 1) (t := t.1)
+      (hperf := hperf) (φ := diagAutToAut b hb t) (σ := 1) (t := t.val)
       fun i ↦ by simp [diagAutToAut_basis]).2
     right_inv := fun φ ↦ Subtype.ext <| NonUnitalAlgEquiv.ext fun x ↦ LinearMap.congr_fun
       (f := (NonAssocAlgebra.toLinearEquiv (diagAutToAut b hb (inv φ))).toLinearMap)
-      (g := (NonAssocAlgebra.toLinearEquiv φ.1).toLinearMap) (b.ext fun i ↦ by
-        change diagAutToAut b hb (inv φ) (b i) = φ.1 (b i)
-        rw [diagAutToAut_basis, aut_basis_eq b hb hperf φ.1 i,
-          show autToPerm b hb hperf φ.1 = 1 from φ.2, Equiv.Perm.one_apply]) x
+      (g := (NonAssocAlgebra.toLinearEquiv φ.val).toLinearMap) (b.ext fun i ↦ by
+        change diagAutToAut b hb (inv φ) (b i) = φ.val (b i)
+        rw [diagAutToAut_basis, aut_basis_eq b hb hperf φ.val i,
+          show autToPerm b hb hperf φ.val = 1 from φ.property, Equiv.Perm.one_apply]) x
     map_mul' := fun s t ↦ Subtype.ext <| NonUnitalAlgEquiv.ext fun x ↦ LinearMap.congr_fun
       (f := (NonAssocAlgebra.toLinearEquiv (diagAutToAut b hb (s * t))).toLinearMap)
       (g := (NonAssocAlgebra.toLinearEquiv (diagAutToAut b hb s * diagAutToAut b hb t)).toLinearMap)
@@ -517,11 +525,11 @@ noncomputable def diagAutEquivKer (b : Module.Basis ι K A) (hb : IsNaturalBasis
 
 @[simp, grind =] theorem diagAutEquivKer_symm_coe (b : Module.Basis ι K A) (hb : IsNaturalBasis b)
     (hperf : NonAssocAlgebra.IsPerfect K A) (φ : (autToPerm b hb hperf).ker) :
-    ((diagAutEquivKer b hb hperf).symm φ).1 = autScale b hb hperf φ.1 := rfl
+    ((diagAutEquivKer b hb hperf).symm φ).val = autScale b hb hperf φ.val := rfl
 
 @[simp, grind =] theorem diagAutEquivKer_basis (b : Module.Basis ι K A) (hb : IsNaturalBasis b)
     (hperf : NonAssocAlgebra.IsPerfect K A) (t : diagAut (assocDigraph b) K) (i : ι) :
-    (diagAutEquivKer b hb hperf t).1 (b i) = (t.1 i : K) • b i := diagAutToAut_basis b hb t i
+    (diagAutEquivKer b hb hperf t).val (b i) = (t.val i : K) • b i := diagAutToAut_basis b hb t i
 
 /-- Canonical isomorphism between `diagAut (assocDigraph b) K` and the kernel of
 `autToDigraphAut b hb hperf`. -/
@@ -559,18 +567,18 @@ private lemma odd_two_pow_sub_one {k : ℕ} (hk : 1 ≤ k) : Odd (2 ^ k - 1) := 
 has in-degree at least `1`, there is an odd integer `M` (namely `∏ k ∈ Icc 1 |ι|, (2^k - 1)`) such
 that `(t.1 x) ^ M = 1` for every `t ∈ diagAut D K` and every vertex `x : ι`. -/
 theorem exists_odd_pow_eq_one_diagAut_of_exists_in_adj (hin : ∀ x : ι, ∃ y : ι, D.Adj y x) :
-    ∃ M : ℕ, Odd M ∧ ∀ (t : diagAut D K) (x : ι), (t.1 x) ^ M = 1 := by
+    ∃ M : ℕ, Odd M ∧ ∀ (t : diagAut D K) (x : ι), (t.val x) ^ M = 1 := by
   have := Fintype.ofFinite ι
   let M : ℕ := ∏ k ∈ Finset.Icc 1 (Fintype.card ι), (2 ^ k - 1)
   refine ⟨M, odd_prod_finset _ _ fun k hk ↦ odd_two_pow_sub_one (Finset.mem_Icc.mp hk).1,
     fun t x ↦ ?_⟩
   choose pred hpred using hin
-  have hstep : ∀ (n : ℕ) (v : ι), t.1 v = (t.1 (pred^[n] v)) ^ (2 ^ n) := fun n ↦ by
+  have hstep : ∀ (n : ℕ) (v : ι), t.val v = (t.val (pred^[n] v)) ^ (2 ^ n) := fun n ↦ by
     induction n with
     | zero => intro v; simp
     | succ n ih =>
       intro v
-      rw [ih v, Function.iterate_succ_apply', t.2 (pred (pred^[n] v)) (pred^[n] v) (hpred _),
+      rw [ih v, Function.iterate_succ_apply', t.property (pred (pred^[n] v)) (pred^[n] v) (hpred _),
         ← pow_mul, mul_comm 2 (2 ^ n), ← pow_succ]
   obtain ⟨i, j, hij, hseq⟩ := Fintype.exists_ne_map_eq_of_card_lt
     (fun i : Fin (Fintype.card ι + 1) ↦ pred^[i.val] x) (by simp)
@@ -582,12 +590,12 @@ theorem exists_odd_pow_eq_one_diagAut_of_exists_in_adj (hin : ∀ x : ι, ∃ y 
   let y : ι := pred^[i.val] x
   have hy_cycle : pred^[k] y = y := by
     dsimp [y]; rw [← Function.iterate_add_apply, show k + i.val = j.val by omega]; exact hseq.symm
-  have hy_pow : (t.1 y) ^ (2 ^ k - 1) = 1 := by
+  have hy_pow : (t.val y) ^ (2 ^ k - 1) = 1 := by
     have h := hstep k y; rw [hy_cycle] at h
     have hpos : 1 ≤ 2 ^ k := Nat.one_le_pow k 2 (by omega)
-    apply mul_left_cancel (a := t.1 y)
+    apply mul_left_cancel (a := t.val y)
     rw [mul_one, ← pow_succ', show 2 ^ k - 1 + 1 = 2 ^ k by omega]; exact h.symm
-  have hx_pow : (t.1 x) ^ (2 ^ k - 1) = 1 := by
+  have hx_pow : (t.val x) ^ (2 ^ k - 1) = 1 := by
     rw [hstep i.val x, ← pow_mul, mul_comm (2 ^ i.val), pow_mul, hy_pow, one_pow]
   obtain ⟨q, hq⟩ := Finset.dvd_prod_of_mem (fun m ↦ 2 ^ m - 1) hk_mem
   dsimp only [M]; rw [hq, pow_mul, hx_pow, one_pow]
@@ -599,7 +607,7 @@ theorem finite_diagAut_of_exists_in_adj (hin : ∀ x : ι, ∃ y : ι, D.Adj y x
   obtain ⟨M, hOdd, hM⟩ := exists_odd_pow_eq_one_diagAut_of_exists_in_adj K hin
   have : NeZero M := ⟨hOdd.pos.ne'⟩
   refine Finite.of_injective (β := ι → rootsOfUnity M K)
-    (fun t x ↦ ⟨t.1 x, (mem_rootsOfUnity M (t.1 x)).mpr (hM t x)⟩)
+    (fun t x ↦ ⟨t.val x, (mem_rootsOfUnity M (t.val x)).mpr (hM t x)⟩)
     fun s t hst ↦ Subtype.ext <| funext fun x ↦ by simpa using congrFun hst x
 
 /-- **Elduque–Labra odd-order theorem for diagonal automorphisms**: if every vertex of a finite
@@ -623,7 +631,7 @@ theorem subsingleton_diagAut_of_no_odd_roots (hin : ∀ x : ι, ∃ y : ι, D.Ad
     Subsingleton (diagAut D K) := by
   obtain ⟨M, hOddM, hM⟩ := exists_odd_pow_eq_one_diagAut_of_exists_in_adj K hin
   exact ⟨fun s t ↦ Subtype.ext <| funext fun x ↦ by
-    rw [hodd (s.1 x) M hOddM (hM s x), hodd (t.1 x) M hOddM (hM t x)]⟩
+    rw [hodd (s.val x) M hOddM (hM s x), hodd (t.val x) M hOddM (hM t x)]⟩
 
 end DiagAutBounds
 
@@ -785,20 +793,20 @@ theorem der_diag_edge_eq_of_isPerfect (b : Module.Basis ι K A) (hb : IsNaturalB
         (∑ m ∈ s, f m) y = ∑ m ∈ s, f m y := fun s f ↦ by
       induction s using Finset.induction_on with
       | empty => simp
-      | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.add_apply, ih]
+      | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, add_apply, ih]
     rw [mul_self_eq_sum_structureMatrix b x, map_sum, map_sum, hsum_apply]
     rw [Finset.sum_eq_single y (fun m _ hmy ↦ by
         rw [map_smul, der_apply_basis_eq_smul_of_isPerfect b hb hperf D m, map_smul, map_smul,
-          b.repr_self, Finsupp.smul_apply, Finsupp.smul_apply, Finsupp.single_eq_of_ne hmy.symm,
+          b.repr_self, smul_apply, smul_apply, Finsupp.single_eq_of_ne hmy.symm,
           smul_zero, smul_zero])
       (fun hny ↦ (hny (Finset.mem_univ y)).elim)]
     rw [map_smul, der_apply_basis_eq_smul_of_isPerfect b hb hperf D y, map_smul, map_smul,
-      b.repr_self, Finsupp.smul_apply, Finsupp.smul_apply, Finsupp.single_eq_same,
+      b.repr_self, smul_apply, smul_apply, Finsupp.single_eq_same,
       smul_eq_mul, smul_eq_mul, mul_one, mul_comm]
   have hrhs : b.repr ((D : Module.End K A) (b x) * b x + b x * (D : Module.End K A) (b x)) y =
       (2 * d x) * structureMatrix b x y := by
     rw [der_apply_basis_eq_smul_of_isPerfect b hb hperf D x, smul_mul_assoc, mul_smul_comm,
-      ← two_smul K, smul_smul, map_smul, Finsupp.smul_apply, smul_eq_mul, ← structureMatrix_apply]
+      ← two_smul K, smul_smul, map_smul, smul_apply, smul_eq_mul, ← structureMatrix_apply]
   have heq : d y * structureMatrix b x y = (2 * d x) * structureMatrix b x y := by
     rw [← hlhs, ← hrhs, TauCeti.derivationLieAlgebra.leibniz D (b x) (b x)]
   exact mul_right_cancel₀ ((assocDigraph_adj b x y).mp hxy) heq
@@ -815,27 +823,27 @@ noncomputable def derivationLieAlgebraEquivDiagDer (b : Module.Basis ι K A) (hb
   map_add' D₁ D₂ := Subtype.ext <| funext fun i ↦ by simp
   map_smul' r D := Subtype.ext <| funext fun i ↦ by simp
   invFun d :=
-    ⟨b.constr K fun i ↦ d.1 i • b i, TauCeti.mem_derivationLieAlgebra.mpr fun x y ↦ by
+    ⟨b.constr K fun i ↦ d.val i • b i, TauCeti.mem_derivationLieAlgebra.mpr fun x y ↦ by
       classical
       have := Fintype.ofFinite ι
-      let L : Module.End K A := b.constr K fun m ↦ d.1 m • b m
+      let L : Module.End K A := b.constr K fun m ↦ d.val m • b m
       have hbasis (i j : ι) : L (b i * b j) = L (b i) * b j + b i * L (b j) := by
         by_cases hij : i = j
         · subst hij
           rw [mul_self_eq_sum_structureMatrix b i, map_sum,
-            show L (b i) = d.1 i • b i from Module.Basis.constr_basis b K _ i,
+            show L (b i) = d.val i • b i from Module.Basis.constr_basis b K _ i,
             smul_mul_assoc, mul_smul_comm, ← two_smul K, smul_smul,
             mul_self_eq_sum_structureMatrix b i, Finset.smul_sum]
           refine Finset.sum_congr rfl fun m _ ↦ ?_
-          rw [map_smul, show L (b m) = d.1 m • b m from Module.Basis.constr_basis b K _ m,
+          rw [map_smul, show L (b m) = d.val m • b m from Module.Basis.constr_basis b K _ m,
             smul_smul, smul_smul]
           by_cases him : structureMatrix b i m = 0
           · rw [structureMatrix_apply] at him; simp [him]
-          · have hdm := d.2 i m ((assocDigraph_adj b i m).mpr him)
+          · have hdm := d.property i m ((assocDigraph_adj b i m).mpr him)
             rw [hdm]; congr 1; ring
         · rw [hb i j hij, map_zero,
-            show L (b i) = d.1 i • b i from Module.Basis.constr_basis b K _ i,
-            show L (b j) = d.1 j • b j from Module.Basis.constr_basis b K _ j,
+            show L (b i) = d.val i • b i from Module.Basis.constr_basis b K _ i,
+            show L (b j) = d.val j • b j from Module.Basis.constr_basis b K _ j,
             smul_mul_assoc, mul_smul_comm, hb i j hij, smul_zero, smul_zero, add_zero]
       change L (x * y) = L x * y + x * L y
       rw [← b.sum_repr x, ← b.sum_repr y]
@@ -852,14 +860,14 @@ noncomputable def derivationLieAlgebraEquivDiagDer (b : Module.Basis ι K A) (hb
         (D : Module.End K A) (b i)
       rw [Module.Basis.constr_basis, ← der_apply_basis_eq_smul_of_isPerfect b hb hperf D i]) x
   right_inv d := Subtype.ext <| funext fun i ↦ by
-    change b.repr ((b.constr K fun m ↦ d.1 m • b m) (b i)) i = d.1 i
-    rw [Module.Basis.constr_basis, map_smul, b.repr_self, Finsupp.smul_apply,
+    change b.repr ((b.constr K fun m ↦ d.val m • b m) (b i)) i = d.val i
+    rw [Module.Basis.constr_basis, map_smul, b.repr_self, smul_apply,
       Finsupp.single_eq_same, smul_eq_mul, mul_one]
 
 @[simp, grind =] theorem derivationLieAlgebraEquivDiagDer_apply (b : Module.Basis ι K A)
     (hb : IsNaturalBasis b) (hperf : NonAssocAlgebra.IsPerfect K A)
     (D : TauCeti.derivationLieAlgebra K A) (i : ι) :
-    (derivationLieAlgebraEquivDiagDer b hb hperf D).1 i = b.repr ((D : Module.End K A) (b i)) i :=
+    (derivationLieAlgebraEquivDiagDer b hb hperf D).val i = b.repr ((D : Module.End K A) (b i)) i :=
   rfl
 
 /-- **Abelianity of derivations of perfect evolution algebras**: in arbitrary characteristic, the
@@ -879,7 +887,7 @@ theorem isLieAbelian_derivationLieAlgebra_of_isPerfect (b : Module.Basis ι K A)
     der_apply_basis_eq_smul_of_isPerfect b hb hperf D₂ i
   rw [h2, map_smul, h1, map_smul, h2, smul_smul, smul_smul, mul_comm, sub_self]
 
-/-- **Elduque–Labra derivation vanishing theorem (`\label{prop:evo_perfect_derivations}`)**: for any
+/-- **Elduque–Labra derivation vanishing theorem**: for any
 finite-dimensional perfect evolution algebra `A` over a field `K` with `char K = 0` or
 `char K = 2`, the derivation Lie algebra `TauCeti.derivationLieAlgebra K A` is trivial
 (`Subsingleton`). -/
@@ -1055,13 +1063,13 @@ theorem isPerfect_ofMatrix_cyclicMatrix (n : ℕ) [NeZero n] :
 
 private lemma cyclic_diagAut_coord {n : ℕ}
     (t : diagAut (matrixDigraph (cyclicMatrix n K)) K) (m : ℕ) :
-    t.1 (m : ZMod n) = (t.1 0) ^ (2 ^ m) := by
+    t.val (m : ZMod n) = (t.val 0) ^ (2 ^ m) := by
   induction m with
   | zero => simp
   | succ m ih =>
     have hadj : (matrixDigraph (cyclicMatrix n K)).Adj (m : ZMod n) ((m + 1 : ℕ) : ZMod n) := by
       rw [matrixDigraph_adj, cyclicMatrix_apply, Nat.cast_add, Nat.cast_one]; simp
-    rw [t.2 _ _ hadj, ih, ← pow_mul, ← pow_succ]
+    rw [t.property _ _ hadj, ih, ← pow_mul, ← pow_succ]
 
 /-- In `matrixDigraph (cyclicMatrix n K)` (`n ≥ 1`), the tuple `i ↦ ζ ^ (2 ^ i.val)` belongs to
 `diagAut` whenever `ζ ^ (2 ^ n - 1) = 1`. -/
@@ -1087,13 +1095,13 @@ theorem pow_two_pow_mem_diagAut_cyclicMatrix {n : ℕ} [NeZero n] {ζ : Kˣ}
 `rootsOfUnity (2 ^ n - 1) K` (whose underlying subtype is `{ζ : Kˣ // ζ ^ (2 ^ n - 1) = 1}`). -/
 def diagAutCyclicEquivRootsOfUnity (n : ℕ) [NeZero n] :
     diagAut (matrixDigraph (cyclicMatrix n K)) K ≃* rootsOfUnity (2 ^ n - 1) K where
-  toFun t := ⟨t.1 0, (mem_rootsOfUnity _ _).mpr <| by
+  toFun t := ⟨t.val 0, (mem_rootsOfUnity _ _).mpr <| by
     have h := cyclic_diagAut_coord t n; rw [ZMod.natCast_self] at h
     have hpos : 1 ≤ 2 ^ n := Nat.one_le_pow n 2 (by omega)
-    apply mul_left_cancel (a := t.1 0)
+    apply mul_left_cancel (a := t.val 0)
     rw [mul_one, ← pow_succ', Nat.sub_add_cancel hpos]; exact h.symm⟩
-  invFun ζ := ⟨fun i ↦ ζ.1 ^ (2 ^ i.val),
-    pow_two_pow_mem_diagAut_cyclicMatrix ((mem_rootsOfUnity _ _).mp ζ.2)⟩
+  invFun ζ := ⟨fun i ↦ ζ.val ^ (2 ^ i.val),
+    pow_two_pow_mem_diagAut_cyclicMatrix ((mem_rootsOfUnity _ _).mp ζ.property)⟩
   left_inv t := Subtype.ext <| funext fun i ↦ by
     have hi := cyclic_diagAut_coord t i.val; rw [ZMod.natCast_zmod_val] at hi; exact hi.symm
   right_inv _ := Subtype.ext <| by simp
@@ -1101,11 +1109,11 @@ def diagAutCyclicEquivRootsOfUnity (n : ℕ) [NeZero n] :
 
 @[simp, grind =] theorem diagAutCyclicEquivRootsOfUnity_apply (n : ℕ) [NeZero n]
     (t : diagAut (matrixDigraph (cyclicMatrix n K)) K) :
-    ((diagAutCyclicEquivRootsOfUnity n t : rootsOfUnity (2 ^ n - 1) K) : Kˣ) = t.1 0 := rfl
+    ((diagAutCyclicEquivRootsOfUnity n t : rootsOfUnity (2 ^ n - 1) K) : Kˣ) = t.val 0 := rfl
 
 @[simp, grind =] theorem diagAutCyclicEquivRootsOfUnity_symm_apply (n : ℕ) [NeZero n]
     (ζ : rootsOfUnity (2 ^ n - 1) K) (i : ZMod n) :
-    ((diagAutCyclicEquivRootsOfUnity n).symm ζ).1 i = ζ.1 ^ (2 ^ i.val) := rfl
+    ((diagAutCyclicEquivRootsOfUnity n).symm ζ).val i = ζ.val ^ (2 ^ i.val) := rfl
 
 private def cyclicShiftAut (n : ℕ) [NeZero n] (a : ZMod n) :
     OfMatrix (cyclicMatrix n K) ≃ₙₐ[K] OfMatrix (cyclicMatrix n K) :=
@@ -1154,16 +1162,16 @@ theorem natCard_aut_cyclicMatrix (n : ℕ) [NeZero n] :
       (φ := cyclicShiftAut n a) (σ := Equiv.addRight a) (t := 1) fun _ ↦ by
         simp [cyclicShiftAut, b, ω]).1
   have hrange_equiv : ρ.range ≃ ZMod n :=
-    { toFun := fun σ ↦ σ.1 0
+    { toFun := fun σ ↦ σ.val 0
       invFun := fun a ↦ ⟨ρ (cyclicShiftAut n a), cyclicShiftAut n a, rfl⟩
       left_inv := fun σ ↦ Subtype.ext <| RelIso.ext fun x ↦ by
-        change autToPerm b hb hperf (cyclicShiftAut n (σ.1 0)) x = σ.1 x
+        change autToPerm b hb hperf (cyclicShiftAut n (σ.val 0)) x = σ.val x
         rw [hshift, Equiv.coe_addRight]
         exact (cyclic_perm_eq_addRight (K := K) (n := n)
-          (σ := { toEquiv := σ.1.toEquiv
+          (σ := { toEquiv := σ.val.toEquiv
                   map_rel_iff' := fun {u v} ↦ by
-                    change (matrixDigraph ω).Adj (σ.1 u) (σ.1 v) ↔ (matrixDigraph ω).Adj u v
-                    rw [← assocDigraph_stdBasis ω]; exact σ.1.map_rel_iff }) x).symm
+                    change (matrixDigraph ω).Adj (σ.val u) (σ.val v) ↔ (matrixDigraph ω).Adj u v
+                    rw [← assocDigraph_stdBasis ω]; exact σ.val.map_rel_iff }) x).symm
       right_inv := fun a ↦ by
         change autToPerm b hb hperf (cyclicShiftAut n a) 0 = a; simp [hshift] }
   rw [← Subgroup.card_mul_index ρ.ker, hker_card, hindex, Nat.card_congr hrange_equiv,

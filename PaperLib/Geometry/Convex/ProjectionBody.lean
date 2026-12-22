@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Geometry.Convex.Blaschke
 public import PaperLib.Geometry.Convex.SupportFunction
+public import Mathlib.Analysis.Convex.Gauge
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 
 import PaperLib.Analysis.Convex.DirectionalDerivative
@@ -92,7 +93,7 @@ private lemma mem_projShadow_iff_exists_line {S : Set E} {u : E} {y : (ℝ ∙ u
     exact ⟨t, by rwa [show (y : E) + t • u = x by rw [ht]; abel]⟩
   · rintro ⟨t, ht⟩
     refine ⟨(y : E) + t • u, ht, ?_⟩
-    rw [map_add, map_smul, Submodule.starProjection_eq_self_iff.mpr y.2,
+    rw [map_add, map_smul, Submodule.starProjection_eq_self_iff.mpr y.property,
       Submodule.starProjection_orthogonalComplement_singleton_eq_zero, smul_zero, add_zero]
 
 private lemma projShadow_eq_image_proj (S : Set E) (u : E) :
@@ -128,7 +129,7 @@ private lemma projShadow_closedBall (x : E) (r : ℝ) (u : E) :
   · intro hy
     refine ⟨x + ((y : E) - (ℝ ∙ u)ᗮ.starProjection x),
       by simpa [add_sub_cancel_left] using hy, ?_⟩
-    rw [map_add, map_sub, Submodule.starProjection_eq_self_iff.mpr y.2,
+    rw [map_add, map_sub, Submodule.starProjection_eq_self_iff.mpr y.property,
       Submodule.starProjection_eq_self_iff.mpr (Submodule.starProjection_apply_mem _ x)]
     abel
 
@@ -186,7 +187,7 @@ private lemma isOpen_projShadow_of_isOpen {U : Set E} (hU : IsOpen U) (u : E) :
     ((ℝ ∙ u)ᗮ.starProjection.toLinearMap).codRestrict (ℝ ∙ u)ᗮ
       (Submodule.starProjection_apply_mem _)
   have hsurj : Function.Surjective L := fun y ↦
-    ⟨(y : E), Subtype.ext (Submodule.starProjection_eq_self_iff.mpr y.2)⟩
+    ⟨(y : E), Subtype.ext (Submodule.starProjection_eq_self_iff.mpr y.property)⟩
   exact L.isOpenMap_of_finiteDimensional hsurj U hU
 
 private lemma volume_projShadow_congr_span {S : Set E} {u v : E}
@@ -1119,7 +1120,7 @@ theorem not_hasDerivWithinAt_volume_real_inter_vadd_unitSegmentEuclideanFinTwo :
       ext y
       rw [mem_projShadow_iff, mem_closedBall_zero_iff]
       have hy1 : (y : EuclideanSpace ℝ (Fin 2)) 1 = 0 := by
-        have horth := Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.2
+        have horth := Submodule.mem_orthogonal_singleton_iff_inner_right.mp y.property
         simpa [e₁, EuclideanSpace.inner_single_left] using horth
       have hnorm_y : ‖y‖ = |(y : EuclideanSpace ℝ (Fin 2)) 0| := by
         have hsq : ‖(y : EuclideanSpace ℝ (Fin 2))‖ ^ 2 =
@@ -1138,7 +1139,7 @@ theorem not_hasDerivWithinAt_volume_real_inter_vadd_unitSegmentEuclideanFinTwo :
         exact abs_le.mpr hx.1
       · intro hy_le
         exact ⟨(y : EuclideanSpace ℝ (Fin 2)), ⟨abs_le.mp (hnorm_y ▸ hy_le), hy1⟩,
-          Submodule.starProjection_eq_self_iff.mpr y.2⟩
+          Submodule.starProjection_eq_self_iff.mpr y.property⟩
     have hdim : finrank ℝ (ℝ ∙ e₁)ᗮ = 1 := by
       rw [Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one he₁_ne,
         finrank_euclideanSpace_fin]

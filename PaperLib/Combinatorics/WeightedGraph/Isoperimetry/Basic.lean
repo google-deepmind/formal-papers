@@ -36,6 +36,11 @@ $(X, b)$.
   `WeightedGraph.sum_meanLaplacian_mul_weightedDegree_of_locallyFinite`,
   `WeightedGraph.sum_meanLaplacian_mul_finsupp_eq_neg_half`,
   `WeightedGraph.sum_meanLaplacian_mul_finsupp_eq_neg_half_of_locallyFinite`.
+
+## References
+
+* Stefano Nardulli, Francesco G. Russo, *Two bounds on the noncommuting graph*, arXiv:1502.01287
+  (2015) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

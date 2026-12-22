@@ -43,6 +43,12 @@ atom-mixture conjugacy, and explicit positive and negative witnesses on `ℝ`.
   `ProbabilityTheory.IsDirichletProcess.atomMixture_projIcc`
 - `ProbabilityTheory.isDirichletProcess_twoAtomDirichletMap`,
   `ProbabilityTheory.not_isDirichletProcess_const_restrict_Icc_volume`
+
+## References
+
+* Emanuele Dolera, Stefano Favaro, *The variance of the Pitman--Yor process:
+  Cifarelli--Regazzini-type identities and inversion formulas*, arXiv:2608.10215 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -315,14 +321,15 @@ theorem IsDirichletProcess.ae_integrable {E : Type*} [NormedAddCommGroup E]
     (h : IsDirichletProcess P D α) {f : X → E} (hf : Integrable f α) :
     ∀ᵐ ω ∂P, Integrable f (D ω) := by
   have hbind := integrable_bind_of_integrable_base h hf
-  exact ((Measure.integrable_bind_iff h.measurable hbind.1).mp hbind).1
+  exact ((Measure.integrable_bind_iff h.measurable.aemeasurable hbind.1).mp hbind).1
 
 /-- For every `α`-integrable Banach-valued function `f`, the random integral `ω ↦ ∫ x, f x ∂D ω` is
 `P`-integrable. -/
 theorem IsDirichletProcess.integrable_integral {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (h : IsDirichletProcess P D α) {f : X → E} (hf : Integrable f α) :
     Integrable (fun ω ↦ ∫ x, f x ∂D ω) P :=
-  Measure.integrable_integral_bind h.measurable (integrable_bind_of_integrable_base h hf)
+  Measure.integrable_integral_bind h.measurable.aemeasurable
+    (integrable_bind_of_integrable_base h hf)
 
 /-- **Bochner Campbell formula for a Dirichlet process.** For every `α`-integrable Banach-valued
 function `f`, `∫ ω, (∫ x, f x ∂D ω) ∂P = (α.real Set.univ)⁻¹ • ∫ x, f x ∂α`. -/
@@ -690,8 +697,8 @@ private lemma hasLaw_partition_atomMixture_null_cell {P : Measure Ω} {D : Ω �
   have hB_disj : Pairwise (Disjoint on B) := fun j₂ j₃ hj ↦ by
     dsimp only [B, Function.onFun]; split_ifs with h2 h3 h3
     exacts [False.elim (hj (h2.trans h3.symm)),
-      Disjoint.union_left (hd (Subtype.val_injective.ne hj)) (hd j₃.2.symm),
-      Disjoint.union_right (hd (Subtype.val_injective.ne hj)) (hd j₂.2),
+      Disjoint.union_left (hd (Subtype.val_injective.ne hj)) (hd j₃.property.symm),
+      Disjoint.union_right (hd (Subtype.val_injective.ne hj)) (hd j₂.property),
       hd (Subtype.val_injective.ne hj)]
   have hB_univ : (⋃ j : J, B j) = univ := eq_univ_iff_forall.mpr fun x ↦ by
     obtain ⟨i, hxi⟩ := mem_iUnion.mp (hu.symm ▸ mem_univ x)
@@ -700,9 +707,9 @@ private lemma hasLaw_partition_atomMixture_null_cell {P : Measure Ω} {D : Ω �
     · refine mem_iUnion.mpr ⟨⟨i, hi⟩, ?_⟩; dsimp only [B]; split_ifs; exacts [Or.inl hxi, hxi]
   have hB_base (j : J) : α.real (B j) = α.real (A j.val) := by
     dsimp only [B]; split_ifs
-    exacts [by rw [measureReal_union (hd j.2) (hA i₀), ha₀_eq, add_zero], rfl]
+    exacts [by rw [measureReal_union (hd j.property) (hA i₀), ha₀_eq, add_zero], rfl]
   have ha_J (j : J) : 0 < α.real (A j.val) := by
-    have hbj := hpos j.val; rwa [hbase_cell j.val, ite_eq_right j.2, add_zero] at hbj
+    have hbj := hpos j.val; rwa [hbase_cell j.val, ite_eq_right j.property, add_zero] at hbj
   have hZB_law : HasLaw (fun ω ↦ (EuclideanSpace.equiv J ℝ).symm fun j ↦ (D ω).real (B j))
       (dirichletMeasure fun j : J ↦ α.real (A j.val)) P := by
     simpa only [hB_base] using h.hasLaw_partition hB_meas hB_disj hB_univ
@@ -715,7 +722,8 @@ private lemma hasLaw_partition_atomMixture_null_cell {P : Measure Ω} {D : Ω �
     filter_upwards [hD_null, h.ae_isProbabilityMeasure] with ω hω0 hωP
     let _ : IsProbabilityMeasure (D ω) := hωP
     ext j; change (D ω).real (A j.val) = (D ω).real (if j = j₁ then A j.val ∪ A i₀ else A j.val)
-    split_ifs; exacts [by rw [measureReal_union (hd j.2) (hA i₀), measureReal_def (D ω) (A i₀),
+    split_ifs; exacts [by rw [measureReal_union (hd j.property) (hA i₀), measureReal_def (D ω)
+        (A i₀),
       hω0, ENNReal.toReal_zero, add_zero], rfl]
   let bOpt : Option J → ℝ := fun o ↦ Option.elim o 1 fun j ↦ α.real (A j.val)
   have hbOpt : ∀ o : Option J, 0 < bOpt o := fun o ↦ Option.casesOn o one_pos ha_J
@@ -730,7 +738,7 @@ private lemma hasLaw_partition_atomMixture_null_cell {P : Measure Ω} {D : Ω �
       |>.hasLaw_dirichletStickInsert hbOpt hW_opt (hZB_law.congr hYJ_eq)
   let eOpt : Option J ≃ Fin k :=
     ⟨fun o ↦ Option.elim o i₀ Subtype.val, fun i ↦ if hi : i = i₀ then none else some ⟨i, hi⟩,
-      fun o ↦ by cases o with | none => simp | some j => simp [j.2],
+      fun o ↦ by cases o with | none => simp | some j => simp [j.property],
       fun i ↦ by by_cases hi : i = i₀ <;> simp [hi]⟩
   have hre_opt := map_reindex_dirichletMeasure (e := eOpt) (a := bOpt)
   rw [show bOpt ∘ eOpt.symm = fun i ↦ (α + Measure.dirac x₀).real (A i) by

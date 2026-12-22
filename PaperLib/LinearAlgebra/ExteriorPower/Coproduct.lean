@@ -137,7 +137,7 @@ private noncomputable def powersetCardEquivModSumCongr (p q : ℕ) :
       finSumFinEquiv_unshufflePerm_apply, Sum.elim_inl,
       ← Set.mem_range, Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem]
   right_inv q₀ := by
-    induction q₀ using Quotient.inductionOn' with | h σ =>
+    induction q₀ using Quotient.inductionOn with | h σ =>
     apply Quotient.sound'
     rw [QuotientGroup.leftRel_apply]
     let s : Set.powersetCard (Fin (p + q)) p := powersetCardOfPerm σ
@@ -327,10 +327,10 @@ theorem lid_map_zeroEquiv_coprod (n : ℕ) :
       (LinearEquiv.ofEq _ _ (congrArg (⋀[R]^· M) (Nat.zero_add n))).toLinearMap := by
   refine LinearMap.ext_on (ιMulti_span R (0 + n) M) ?_
   rintro _ ⟨v, rfl⟩
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [ofEq_ιMulti (Nat.zero_add n), coprod_def, alternatingMapLinearEquiv_apply_ιMulti,
     AlternatingMap.pairedWedge_zero_deg_left_apply, TensorProduct.mk_apply,
-    TensorProduct.map_tmul, LinearEquiv.coe_coe, LinearMap.id_apply, zeroEquiv_ιMulti,
+    TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, LinearMap.id_apply, zeroEquiv_ιMulti,
     TensorProduct.lid_tmul, one_smul]
   congr 1
   funext i
@@ -354,7 +354,7 @@ theorem rid_map_zeroEquiv_coprod (n : ℕ) :
       (LinearEquiv.ofEq _ _ (congrArg (⋀[R]^· M) (Nat.add_zero n))).toLinearMap := by
   refine LinearMap.ext_on (ιMulti_span R (n + 0) M) ?_
   rintro _ ⟨v, rfl⟩
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coprod_def,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coprod_def,
     alternatingMapLinearEquiv_apply_ιMulti, AlternatingMap.pairedWedge_zero_deg_right_apply,
     TensorProduct.mk_apply, TensorProduct.map_tmul, LinearMap.id_apply, zeroEquiv_ιMulti,
     TensorProduct.rid_tmul, one_smul]
@@ -379,7 +379,7 @@ theorem comm_coprod (p q : ℕ) :
           (LinearEquiv.ofEq _ _ (congrArg (⋀[R]^· M) (Nat.add_comm p q))).toLinearMap) := by
   refine LinearMap.ext_on (ιMulti_span R (p + q) M) ?_
   rintro _ ⟨v, rfl⟩
-  simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
   rw [ofEq_ιMulti (Nat.add_comm p q), coprod_def, coprod_def,
     alternatingMapLinearEquiv_apply_ιMulti, alternatingMapLinearEquiv_apply_ιMulti]
   have hint := AlternatingMap.compAlternatingMap_pairedWedge
@@ -394,7 +394,7 @@ theorem comm_coprod (p q : ℕ) :
     (TensorProduct.mk R (⋀[R]^q M) (⋀[R]^p M)) (ιMulti R q) (ιMulti R p)
     (v ∘ Fin.cast (Nat.add_comm p q).symm)
   have hev := DFunLike.congr_fun hint v
-  simp only [LinearMap.compAlternatingMap_apply, LinearEquiv.coe_coe] at hev
+  simp only [LinearMap.compAlternatingMap_apply, LinearEquiv.coe_toLinearMap] at hev
   have hid_p : LinearMap.id.compAlternatingMap (ιMulti R p (M := M)) = ιMulti R p := by ext; rfl
   have hid_q : LinearMap.id.compAlternatingMap (ιMulti R q (M := M)) = ιMulti R q := by ext; rfl
   rw [hid_p, hid_q] at hev
@@ -422,7 +422,7 @@ theorem assoc_coprod (p q r : ℕ) :
         (LinearEquiv.ofEq _ _ (congrArg (⋀[R]^· M) (Nat.add_assoc p q r))).toLinearMap := by
   refine LinearMap.ext_on (ιMulti_span R (p + q + r) M) ?_
   rintro _ ⟨v, rfl⟩
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [ofEq_ιMulti (Nat.add_assoc p q r), coprod_def R M (p + q) r, coprod_def R M p (q + r),
     alternatingMapLinearEquiv_apply_ιMulti, alternatingMapLinearEquiv_apply_ιMulti]
   let B₁₂ := TensorProduct.mk R ↥(⋀[R]^p M) ↥(⋀[R]^q M)
@@ -464,7 +464,7 @@ theorem assoc_coprod (p q r : ℕ) :
   rw [coprod_comp_ιMulti, hid_p] at hrhs
   have hlhs_ev := DFunLike.congr_fun hlhs v
   have hrhs_ev := DFunLike.congr_fun hrhs (v ∘ Fin.cast (Nat.add_assoc p q r).symm)
-  simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     at hlhs_ev hrhs_ev
   have hcast :
       ((v ∘ Fin.cast (Nat.add_assoc p q r).symm) ∘ finCongr (Nat.add_assoc p q r)) = v := by
@@ -667,14 +667,15 @@ theorem contract_eq_coprod [Module.IsReflexive R M] (p : ℕ)
     refine LinearMap.ext_on (ιMulti_span R 1 M) ?_
     rintro _ ⟨v, rfl⟩
     rw [oneEquiv_symm_apply, pairingDual_ιMulti_ιMulti, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, oneEquiv_ιMulti]
+      LinearEquiv.coe_toLinearMap, oneEquiv_ιMulti]
     simp [Matrix.det_unique]
   have hlin : pairingDualTensor R M p 1 (η ⊗ₜ[R] (oneEquiv R (Module.Dual R M)).symm ξ) =
       ξ ∘ₗ (TensorProduct.lid R M).toLinearMap ∘ₗ
         TensorProduct.map (pairingDual R M p η) (oneEquiv R M).toLinearMap := by
     apply TensorProduct.ext'
     intro x y
-    simp only [pairingDualTensor_tmul_tmul, hpair1, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [pairingDualTensor_tmul_tmul, hpair1, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap,
       TensorProduct.map_tmul, TensorProduct.lid_tmul, map_smul, smul_eq_mul]
   exact LinearMap.congr_fun hlin (coprod R M p 1 θ)
 

@@ -64,6 +64,11 @@ characteristic:
   bijectivity criterion.
 - `FiniteField.twoPowRepCount_two_of_ne_zero`, `FiniteField.twoPowRepCount_two_of_natCard_eq_sq`:
   Lidl--Niederreiter representation counts for nonzero binary sums of squares.
+
+## References
+
+* Xiang-dong Hou, Vincenzo Pallozzi Lavorante, *A General Construction of Permutation
+  Polynomials of $\Bbb F_{q^2}$*, arXiv:2204.01545 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -249,7 +254,7 @@ section ParkLeeWangZieve
 private lemma bijOn_self_of_mapsTo_of_surjOn {α : Type*} [Finite α] {s : Set α} {f : α → α}
     (hmaps : Set.MapsTo f s s) (hsurj : Set.SurjOn f s s) :
     Set.BijOn f s s := by
-  let g : s → s := fun x ↦ ⟨f x.1, hmaps x.2⟩
+  let g : s → s := fun x ↦ ⟨f x.val, hmaps x.property⟩
   have hg_surj : Function.Surjective g := fun ⟨y, hy⟩ ↦ by
     obtain ⟨x, hx, hxy⟩ := hsurj hy
     exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
@@ -267,9 +272,9 @@ private lemma bijOn_of_mapsTo_of_injOn_of_natCard_eq {α : Type*} [Finite α] {s
   let _ : Fintype t := Fintype.ofFinite t
   have hcard_ft : Fintype.card s = Fintype.card t := by
     simpa only [Nat.card_eq_fintype_card] using hcard
-  let g : s → t := fun x ↦ ⟨f x.1, hmaps x.2⟩
+  let g : s → t := fun x ↦ ⟨f x.val, hmaps x.property⟩
   have hg_inj : Function.Injective g := fun x₁ x₂ hgx ↦
-    Subtype.ext (hinj x₁.2 x₂.2 (congrArg Subtype.val hgx))
+    Subtype.ext (hinj x₁.property x₂.property (congrArg Subtype.val hgx))
   have hg_bij : Function.Bijective g :=
     (Fintype.bijective_iff_injective_and_card g).mpr ⟨hg_inj, hcard_ft⟩
   refine ⟨hmaps, hinj, fun y hy ↦ ?_⟩

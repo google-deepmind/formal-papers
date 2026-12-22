@@ -64,6 +64,11 @@ a spanning antidirected path:
   `Digraph.IsGrunbaumException.exists_copy_altDirs_insert_source_induce`,
   `Digraph.IsGrunbaumException.exists_copy_altDirs_insert_sink_end_induce`,
   `Digraph.IsTournament.containsCopy_altDirs_or_iso_paleyTournamentSeven`
+
+## References
+
+* Charbel Bou Hanna, *Paths in tournaments a simple proof of Rosenfeld's Conjecture*,
+  arXiv:2011.14394 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -889,7 +894,7 @@ private lemma range_induce_comp_eq {V : Type*} {D : Digraph V} (S : Set V) [Fint
   have hbij : Bijective f :=
     (Fintype.bijective_iff_injective_and_card f).mpr ⟨f.injective, by rw [Fintype.card_fin, hk]⟩
   ext x
-  refine ⟨fun ⟨u, hu⟩ ↦ hu ▸ (f u).2, fun hx ↦ ?_⟩
+  refine ⟨fun ⟨u, hu⟩ ↦ hu ▸ (f u).property, fun hx ↦ ?_⟩
   obtain ⟨i, hi⟩ := hbij.surjective ⟨x, hx⟩
   exact ⟨i, congrArg Subtype.val hi⟩
 
@@ -901,22 +906,22 @@ private lemma adj_of_inDegree_eq_zero {V : Type*} [Fintype V] {D : Digraph V}
   exact hv (Finset.mem_univ x) hxv
 
 private lemma induce_inDegree_eq_zero {V : Type*} {D : Digraph V} {S : Set V} [Fintype S]
-    (hloop : D.IsLoopless) {v : S} (hall : ∀ x : S, x ≠ v → ¬ D.Adj x.1 v.1) :
+    (hloop : D.IsLoopless) {v : S} (hall : ∀ x : S, x ≠ v → ¬ D.Adj x.val v.val) :
     (D.induce S).inDegree v = 0 := by
   classical
   rw [inDegree_eq_ncard, Set.ncard_eq_zero]
   ext x; simp only [mem_inNeighborSet_iff, induce_adj, Set.mem_empty_iff_false, iff_false]
   intro hxv
-  exact if hne : x = v then hloop.not_adj_self x.1 (hne ▸ hxv) else hall x hne hxv
+  exact if hne : x = v then hloop.not_adj_self x.val (hne ▸ hxv) else hall x hne hxv
 
 private lemma induce_outDegree_eq_zero {V : Type*} {D : Digraph V} {S : Set V} [Fintype S]
-    (hloop : D.IsLoopless) {v : S} (hall : ∀ x : S, x ≠ v → ¬ D.Adj v.1 x.1) :
+    (hloop : D.IsLoopless) {v : S} (hall : ∀ x : S, x ≠ v → ¬ D.Adj v.val x.val) :
     (D.induce S).outDegree v = 0 := by
   classical
   rw [outDegree_eq_ncard, Set.ncard_eq_zero]
   ext x; simp only [mem_outNeighborSet_iff, induce_adj, Set.mem_empty_iff_false, iff_false]
   intro hvx
-  exact if hne : x = v then hloop.not_adj_self x.1 (hne ▸ hvx) else hall x hne hvx
+  exact if hne : x = v then hloop.not_adj_self x.val (hne ▸ hvx) else hall x hne hvx
 
 private def addSource {W : Type*} (T : Digraph W) : Digraph (Option W) where
   Adj o₁ o₂ := match o₁, o₂ with
@@ -944,7 +949,7 @@ private noncomputable def isoAddSourceOfInDegreeZero {V W : Type*} [Fintype V] {
     (φ : (D.induce ({v}ᶜ : Set V)).Iso T) : D.Iso (addSource T) := by
   classical
   let toOpt : V → Option W := fun y ↦ if hy : y = v then none else some (φ ⟨y, hy⟩)
-  let fromOpt : Option W → V := fun o ↦ match o with | none => v | some w => (φ.symm w).1
+  let fromOpt : Option W → V := fun o ↦ match o with | none => v | some w => (φ.symm w).val
   refine
     { toFun := toOpt
       invFun := fromOpt
@@ -957,7 +962,7 @@ private noncomputable def isoAddSourceOfInDegreeZero {V W : Type*} [Fintype V] {
         cases o with
         | none => simp [toOpt, fromOpt]
         | some w =>
-          have hne : (φ.symm w).1 ≠ v := (φ.symm w).2
+          have hne : (φ.symm w).val ≠ v := (φ.symm w).property
           dsimp only [toOpt, fromOpt]
           simp only [hne, ↓reduceDIte, Option.some.injEq]
           exact φ.apply_symm_apply w
@@ -1000,13 +1005,13 @@ private lemma card_compl_singleton_add_one {V : Type*} [Fintype V] (v : V)
     [Fintype ↑({v}ᶜ : Set V)] : Fintype.card ↑({v}ᶜ : Set V) + 1 = Fintype.card V := by
   classical
   let e : Option ↑({v}ᶜ : Set V) ≃ V :=
-    { toFun := fun o ↦ match o with | none => v | some x => x.1
+    { toFun := fun o ↦ match o with | none => v | some x => x.val
       invFun := fun y ↦ if hy : y = v then none else some ⟨y, hy⟩
       left_inv := fun o ↦ by
         cases o with
         | none => simp
         | some x =>
-          have hx : x.1 ≠ v := x.2
+          have hx : x.val ≠ v := x.property
           simp [hx]
       right_inv := fun y ↦ by dsimp; split_ifs with hy <;> [exact hy.symm; rfl] }
   simpa [Fintype.card_option] using Fintype.card_congr e
@@ -1086,14 +1091,15 @@ theorem IsGrunbaumException.exists_copy_altDirs_insert_source_induce {V : Type*}
   let v' : Rv := ⟨v, Set.mem_insert v R⟩
   have hv'_in : (D.induce Rv).inDegree v' = 0 :=
     induce_inDegree_eq_zero hD.isLoopless fun y hne ↦ by
-      rcases y.2 with hy_eq | hy_R
+      rcases y.property with hy_eq | hy_R
       · exact (hne (Subtype.ext hy_eq)).elim
-      · exact hD.isOriented (hv_src y.1 hy_R)
+      · exact hD.isOriented (hv_src y.val hy_R)
   let e : R ≃ ↑({v'}ᶜ : Set Rv) :=
-    { toFun := fun y ↦ ⟨⟨y.1, Set.mem_insert_of_mem v y.2⟩, fun hEq ↦ by
-        have hval : y.1 = v := congrArg Subtype.val hEq
-        exact hv_not (hval ▸ y.2)⟩
-      invFun := fun z ↦ ⟨z.1.1, z.1.2.resolve_left fun hEq ↦ z.2 (Subtype.ext hEq)⟩
+    { toFun := fun y ↦ ⟨⟨y.val, Set.mem_insert_of_mem v y.property⟩, fun hEq ↦ by
+        have hval : y.val = v := congrArg Subtype.val hEq
+        exact hv_not (hval ▸ y.property)⟩
+      invFun := fun z ↦ ⟨z.val.val, z.val.property.resolve_left fun hEq ↦ z.property
+          (Subtype.ext hEq)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let φ : (D.induce R).Iso ((D.induce Rv).induce ({v'}ᶜ : Set Rv)) :=
@@ -1125,14 +1131,15 @@ theorem IsGrunbaumException.exists_copy_altDirs_insert_sink_end_induce {V : Type
   let v' : Sv := ⟨v, Set.mem_insert v S⟩
   have hv'_out : (D.induce Sv).outDegree v' = 0 :=
     induce_outDegree_eq_zero hD.isLoopless fun y hne ↦ by
-      rcases y.2 with hy_eq | hy_S
+      rcases y.property with hy_eq | hy_S
       · exact (hne (Subtype.ext hy_eq)).elim
-      · exact hD.isOriented (hv_sink y.1 hy_S)
+      · exact hD.isOriented (hv_sink y.val hy_S)
   let e : S ≃ ↑({v'}ᶜ : Set Sv) :=
-    { toFun := fun y ↦ ⟨⟨y.1, Set.mem_insert_of_mem v y.2⟩, fun hEq ↦ by
-        have hval : y.1 = v := congrArg Subtype.val hEq
-        exact hv_not (hval ▸ y.2)⟩
-      invFun := fun z ↦ ⟨z.1.1, z.1.2.resolve_left fun hEq ↦ z.2 (Subtype.ext hEq)⟩
+    { toFun := fun y ↦ ⟨⟨y.val, Set.mem_insert_of_mem v y.property⟩, fun hEq ↦ by
+        have hval : y.val = v := congrArg Subtype.val hEq
+        exact hv_not (hval ▸ y.property)⟩
+      invFun := fun z ↦ ⟨z.val.val, z.val.property.resolve_left fun hEq ↦ z.property
+          (Subtype.ext hEq)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let φ : (D.induce S).Iso ((D.induce Sv).induce ({v'}ᶜ : Set Sv)) :=
@@ -1288,10 +1295,10 @@ theorem IsTournament.containsCopy_altDirs_or_iso_paleyTournamentSeven {V : Type*
   have hv_not₁ : v ∉ S₁ := hD.isLoopless.not_adj_self v
   have hv_not₂ : v ∉ S₂ := hD.isLoopless.not_adj_self v
   have hdisj₁₂ : Disjoint S₁ S₂ := Set.disjoint_left.mpr fun _ hx₁ hx₂ ↦ hD.isOriented hx₁ hx₂
-  let t : Fin 3 → V := fun p ↦ (φ₁.symm p).1
-  let y : Fin 3 → V := fun q ↦ (φ₂.symm q).1
-  have ht_S₁ : ∀ p, t p ∈ S₁ := fun p ↦ (φ₁.symm p).2
-  have hy_S₂ : ∀ q, y q ∈ S₂ := fun q ↦ (φ₂.symm q).2
+  let t : Fin 3 → V := fun p ↦ (φ₁.symm p).val
+  let y : Fin 3 → V := fun q ↦ (φ₂.symm q).val
+  have ht_S₁ : ∀ p, t p ∈ S₁ := fun p ↦ (φ₁.symm p).property
+  have hy_S₂ : ∀ q, y q ∈ S₂ := fun q ↦ (φ₂.symm q).property
   have ht_inj : Injective t := fun _ _ hp ↦ φ₁.symm.injective (Subtype.ext hp)
   have hy_inj : Injective y := fun _ _ hq ↦ φ₂.symm.injective (Subtype.ext hq)
   let g : Fin 7 → V

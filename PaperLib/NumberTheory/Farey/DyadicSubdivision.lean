@@ -34,6 +34,12 @@ intertwining correspondence between dyadic binary halving and Farey mediant inse
   `Nat.eq_dyadicTransitionSlope_of_affine_endpoints`,
   `Nat.eq_dyadicTransitionShift_of_affine_endpoints`, `Nat.dyadicToFareyInterval`,
   `Nat.dyadicToFareyInterval_dyadicLeftHalf`, `Nat.dyadicToFareyInterval_dyadicRightHalf`.
+
+## References
+
+* Jean-Christophe Aval, Sébastien Labbé, *$q$-analogs of rational numbers: from Ostrowski
+  numeration systems to perfect matchings*, arXiv:2511.11290 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -31,6 +31,12 @@ $\mathbb{Q}$-algebras, following:
   `PowerSeries.exp_add_one_mul_genocchiPoly`, `PowerSeries.genocchiPoly_add_one_add`,
   `PowerSeries.genocchi_eq_sub_rescale_bernoulliPowerSeries`: exponential generating series and
   functional identities over commutative $\mathbb{Q}$-algebras
+
+## References
+
+* Serkan Araci, Elif Cetin, Mehmet Acikgoz, Ismail Naci Cangul, *Some New Identities on the
+  (h,q)-Genocchi numbers and polynomials with weight alpha*, arXiv:1206.5461 (2012) (source
+  licensed under CC BY 3.0).
 -/
 
 @[expose] public section

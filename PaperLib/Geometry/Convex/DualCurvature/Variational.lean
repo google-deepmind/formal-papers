@@ -62,7 +62,7 @@ private lemma norm_sphere_one {E : Type*} [NormedAddCommGroup E] (u : sphere (0 
 
 private lemma isEmpty_sphere_of_not_nontrivial {E : Type*} [NormedAddCommGroup E]
     (hnt : ¬ Nontrivial E) : IsEmpty (sphere (0 : E) 1) :=
-  ⟨fun u ↦ ne_zero_of_sphere u ((not_nontrivial_iff_subsingleton.mp hnt).elim u.1 0)⟩
+  ⟨fun u ↦ ne_zero_of_sphere u ((not_nontrivial_iff_subsingleton.mp hnt).elim u.val 0)⟩
 
 private lemma zero_mem_interior_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {K : Set E} {c : ℝ} (hc : 0 < c) :
@@ -76,33 +76,33 @@ private lemma zero_mem_interior_smul {E : Type*} [NormedAddCommGroup E] [NormedS
 
 private lemma innerSupportFun_pos_of_zero_mem_interior {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (K : ConvexBody E) (h0 : (0 : E) ∈ interior (K : Set E))
-    (u : sphere (0 : E) 1) : 0 < K.innerSupportFun u.1 := by
+    (u : sphere (0 : E) 1) : 0 < K.innerSupportFun u.val := by
   obtain ⟨r, hr, hrK⟩ :=
     Metric.nhds_basis_closedBall.mem_iff.mp (mem_interior_iff_mem_nhds.mp h0)
-  have hmem : r • u.1 ∈ (K : Set E) := hrK <| by
+  have hmem : r • u.val ∈ (K : Set E) := hrK <| by
     rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg hr.le, norm_sphere_one u, mul_one]
   calc 0 < r := hr
-    _ = ⟪r • u.1, u.1⟫ := by
+    _ = ⟪r • u.val, u.val⟫ := by
         rw [real_inner_smul_left, real_inner_self_eq_norm_mul_norm, norm_sphere_one u,
           mul_one, mul_one]
-    _ ≤ K.innerSupportFun u.1 := K.inner_le_innerSupportFun u.1 hmem
+    _ ≤ K.innerSupportFun u.val := K.inner_le_innerSupportFun u.val hmem
 
 private lemma continuous_div_innerSupportFun {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (K : ConvexBody E) (h0 : (0 : E) ∈ interior (K : Set E))
     {f : sphere (0 : E) 1 → ℝ} (hf : Continuous f) :
-    Continuous (fun v : sphere (0 : E) 1 ↦ f v / K.innerSupportFun v.1) :=
+    Continuous (fun v : sphere (0 : E) 1 ↦ f v / K.innerSupportFun v.val) :=
   hf.div (continuous_innerSupportFun_sphere K) fun v ↦
     (innerSupportFun_pos_of_zero_mem_interior K h0 v).ne'
 
 private lemma radialFun_le_of_subset_closedBall {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {L : Set E} (hL : IsCompact L) (h0 : (0 : E) ∈ L) {R : ℝ}
-    (hLR : L ⊆ closedBall (0 : E) R) (u : sphere (0 : E) 1) : radialFun L u.1 ≤ R := by
+    (hLR : L ⊆ closedBall (0 : E) R) (u : sphere (0 : E) 1) : radialFun L u.val ≤ R := by
   simpa [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (radialFun_nonneg L _),
     norm_sphere_one u] using hLR (radialFun_smul_mem hL h0 (ne_zero_of_sphere u))
 
 private lemma le_radialFun_of_closedBall_subset {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {L : Set E} (hL : IsCompact L) {r : ℝ} (hr : 0 ≤ r)
-    (hrL : closedBall (0 : E) r ⊆ L) (u : sphere (0 : E) 1) : r ≤ radialFun L u.1 :=
+    (hrL : closedBall (0 : E) r ⊆ L) (u : sphere (0 : E) 1) : r ≤ radialFun L u.val :=
   le_csSup (bddAbove_radialSet hL (ne_zero_of_sphere u)) ⟨hr, hrL <| by
     simp [norm_smul, Real.norm_of_nonneg hr, norm_sphere_one u]⟩
 
@@ -136,7 +136,7 @@ private lemma abs_log_sub_log_le_of_mem_Icc {r R : ℝ} (hr : 0 < r)
 
 private lemma exists_bound_sphere_rpow {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [ProperSpace E] {Q : Set E} (hQ : IsStarBody Q) (a : ℝ) :
-    ∃ M ≥ 0, ∀ u : sphere (0 : E) 1, radialFun Q u.1 ^ a ≤ M := by
+    ∃ M ≥ 0, ∀ u : sphere (0 : E) 1, radialFun Q u.val ^ a ≤ M := by
   rcases isEmpty_or_nonempty (sphere (0 : E) 1) with hemp | hne
   · exact ⟨0, le_rfl, fun u ↦ hemp.elim u⟩
   · have : CompactSpace (sphere (0 : E) 1) :=
@@ -144,34 +144,34 @@ private lemma exists_bound_sphere_rpow {E : Type*} [NormedAddCommGroup E] [Norme
     let ⟨u₀⟩ := hne
     obtain ⟨w, _, hw⟩ := isCompact_univ.exists_isMaxOn ⟨u₀, mem_univ u₀⟩
       (continuous_radialFun_rpow hQ a).continuousOn
-    exact ⟨radialFun Q w.1 ^ a, rpow_nonneg (radialFun_nonneg Q w.1) a, fun u ↦ hw (mem_univ u)⟩
+    exact ⟨radialFun Q w.val ^ a, rpow_nonneg (radialFun_nonneg Q w.val) a, fun u ↦ hw (mem_univ u)⟩
 
 private lemma inner_radialBoundaryMap_radialGaussMap {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] (K : ConvexBody E)
     (h0 : (0 : E) ∈ interior (K : Set E)) (u : sphere (0 : E) 1) :
-    ⟪radialBoundaryMap (K : Set E) u, (radialGaussMap K u).1⟫ =
-      supportFun (K : Set E) (radialGaussMap K u).1 := by
+    ⟪radialBoundaryMap (K : Set E) u, (radialGaussMap K u).val⟫ =
+      supportFun (K : Set E) (radialGaussMap K u).val := by
   have hnor := isOuterNormal_radialGaussMap K h0 u; rw [supportFun_eq_innerSupportFun]
   refine le_antisymm (K.inner_le_innerSupportFun _ hnor.mem) ?_
-  obtain ⟨y, hy, hy_eq⟩ := K.exists_mem_inner_eq_innerSupportFun (radialGaussMap K u).1
+  obtain ⟨y, hy, hy_eq⟩ := K.exists_mem_inner_eq_innerSupportFun (radialGaussMap K u).val
   rw [← hy_eq, real_inner_comm]; nth_rw 2 [real_inner_comm]; exact hnor.inner_le hy
 
 private lemma inner_radialBoundaryMap_eq_supportFun_iff_radialGaussMap {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     (K : ConvexBody E) (h0 : (0 : E) ∈ interior (K : Set E)) {u : sphere (0 : E) 1}
-    (hu : DifferentiableAt ℝ (radialExt (K : Set E)) u.1) (v : sphere (0 : E) 1) :
-    ⟪radialBoundaryMap (K : Set E) u, v.1⟫ = supportFun (K : Set E) v.1 ↔
+    (hu : DifferentiableAt ℝ (radialExt (K : Set E)) u.val) (v : sphere (0 : E) 1) :
+    ⟪radialBoundaryMap (K : Set E) u, v.val⟫ = supportFun (K : Set E) v.val ↔
       v = radialGaussMap K u := by
   have hfront : radialBoundaryMap (K : Set E) u ∈ frontier (K : Set E) :=
     range_radialBoundaryMap K.isCompact K.convex h0 ▸ mem_range_self u
   constructor
   · intro heq
-    have hnor : K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.1 := by
+    have hnor : K.IsOuterNormal (radialBoundaryMap (K : Set E) u) v.val := by
       rw [ConvexBody.isOuterNormal_iff]
       refine ⟨hfront, norm_sphere_one v, fun y hy ↦ ?_⟩
       rw [real_inner_comm]; nth_rw 2 [real_inner_comm]
       rw [heq, supportFun_eq_innerSupportFun]
-      exact K.inner_le_innerSupportFun v.1 hy
+      exact K.inner_le_innerSupportFun v.val hy
     exact (radialGaussMap_eq_of_isOuterNormal K h0 hu hnor).symm
   · rintro rfl; exact inner_radialBoundaryMap_radialGaussMap K h0 u
 
@@ -179,7 +179,7 @@ private lemma radialFun_wulffPerturb_mem_Icc {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] {K : Set E} {f : sphere (0 : E) 1 → ℝ} {r R t : ℝ} (hr : 0 < r)
     (hW : IsOriginConvexBody (wulffPerturb K f t)) (hlo : closedBall 0 r ⊆ wulffPerturb K f t)
     (hhi : wulffPerturb K f t ⊆ closedBall 0 R) (u : sphere (0 : E) 1) :
-    radialFun (wulffPerturb K f t) u.1 ∈ Icc r R :=
+    radialFun (wulffPerturb K f t) u.val ∈ Icc r R :=
   ⟨le_radialFun_of_closedBall_subset hW.isCompact hr.le hlo u,
     radialFun_le_of_subset_closedBall hW.isCompact hW.zero_mem hhi u⟩
 
@@ -200,8 +200,8 @@ theorem isGroupInvariantSet_wulffShape {G : Subgroup (E ≃ₗᵢ[ℝ] E)}
   · have hgu := h (toHomeomorphSphere g u)
     rwa [toHomeomorphSphere_apply, g.inner_map_map, hf.apply_eq hg u] at hgu
   · have hgu := h (toHomeomorphSphere g⁻¹ u); rw [toHomeomorphSphere_apply] at hgu
-    calc ⟪g x, u.1⟫ = ⟪g x, g (g.symm u.1)⟫ := by rw [g.apply_symm_apply]
-      _ = ⟪x, g.symm u.1⟫ := g.inner_map_map x (g.symm u.1)
+    calc ⟪g x, u.val⟫ = ⟪g x, g (g.symm u.val)⟫ := by rw [g.apply_symm_apply]
+      _ = ⟪x, g.symm u.val⟫ := g.inner_map_map x (g.symm u.val)
       _ ≤ f (toHomeomorphSphere g⁻¹ u) := hgu
       _ = f u := hf.apply_eq (G.inv_mem hg) u
 
@@ -213,7 +213,7 @@ theorem isGroupInvariantSet_wulffPerturb {G : Subgroup (E ≃ₗᵢ[ℝ] E)} {K 
     IsGroupInvariantSet G (wulffPerturb K f t) := by
   rw [wulffPerturb_def]
   refine isGroupInvariantSet_wulffShape fun g hg u ↦ ?_
-  have hsupp : supportFun K (toHomeomorphSphere g u).1 = supportFun K u.1 := by
+  have hsupp : supportFun K (toHomeomorphSphere g u).val = supportFun K u.val := by
     nth_rw 1 [← hK.image_eq hg]
     rw [supportFun_def, supportFun_def, toHomeomorphSphere_apply]
     congr 1; ext r; simp only [mem_image, exists_exists_and_eq_and]
@@ -239,7 +239,7 @@ theorem hasDerivAt_dualMixedVolume_wulffPerturb (K : ConvexBody E)
     (h0 : (0 : E) ∈ interior (K : Set E)) {Q : Set E} (hQ : IsStarBody Q)
     {f : sphere (0 : E) 1 → ℝ} (hf : Continuous f) (q : ℝ) :
     HasDerivAt (fun t ↦ dualMixedVolume q (wulffPerturb (K : Set E) f t) Q)
-      (q * ∫ v, f v / K.innerSupportFun v.1 ∂(dualCurvatureMeasure q K Q)) 0 := by
+      (q * ∫ v, f v / K.innerSupportFun v.val ∂(dualCurvatureMeasure q K Q)) 0 := by
   by_cases hnt : Nontrivial E
   · have hK : IsOriginConvexBody (K : Set E) := (isOriginConvexBody_toConvexBody_iff K).mpr h0
     obtain ⟨δ₁, hδ₁, r, hr, R, _, hbounds⟩ := exists_bounds_wulffPerturb hK hf
@@ -248,11 +248,11 @@ theorem hasDerivAt_dualMixedVolume_wulffPerturb (K : ConvexBody E)
     obtain ⟨MQ, hMQ_nn, hMQ⟩ := exists_bound_sphere_rpow hQ ((Module.finrank ℝ E : ℝ) - q)
     let Lq := |q| * max (r ^ (q - 1)) (R ^ (q - 1)); let B := MQ * Lq * C
     let F : ℝ → sphere (0 : E) 1 → ℝ := fun t u ↦
-      radialFun (wulffPerturb (K : Set E) f t) u.1 ^ q *
-        radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q)
-    let F' : sphere (0 : E) 1 → ℝ := fun u ↦ q * radialFun (K : Set E) u.1 ^ q *
-      (f (radialGaussMap K u) / K.innerSupportFun (radialGaussMap K u).1) *
-      radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q)
+      radialFun (wulffPerturb (K : Set E) f t) u.val ^ q *
+        radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q)
+    let F' : sphere (0 : E) 1 → ℝ := fun u ↦ q * radialFun (K : Set E) u.val ^ q *
+      (f (radialGaussMap K u) / K.innerSupportFun (radialGaussMap K u).val) *
+      radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q)
     have hIoo : Ioo (-δ) δ ∈ 𝓝 (0 : ℝ) := Ioo_mem_nhds (neg_lt_zero.mpr hδ) hδ
     have hF_meas : ∀ᶠ t in 𝓝 (0 : ℝ),
         AEStronglyMeasurable (F t) (volume : Measure E).toSphere :=
@@ -271,16 +271,16 @@ theorem hasDerivAt_dualMixedVolume_wulffPerturb (K : ConvexBody E)
       refine ae_of_all _ fun u ↦ lipschitzOnWith_iff_dist_le_mul.mpr fun t ht s hs ↦ ?_
       have hWt := hbounds t ((abs_lt.mpr ht).trans_le (min_le_left _ _))
       have hWs := hbounds s ((abs_lt.mpr hs).trans_le (min_le_left _ _))
-      have hQ_nn : 0 ≤ radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q) :=
+      have hQ_nn : 0 ≤ radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q) :=
         rpow_nonneg (radialFun_nonneg Q _) _
       rw [Real.coe_nnabs, abs_of_nonneg (by positivity), Real.dist_eq, Real.dist_eq]
       calc |F t u - F s u|
-          = |radialFun (wulffPerturb (K : Set E) f t) u.1 ^ q -
-              radialFun (wulffPerturb (K : Set E) f s) u.1 ^ q| *
-              radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q) := by
+          = |radialFun (wulffPerturb (K : Set E) f t) u.val ^ q -
+              radialFun (wulffPerturb (K : Set E) f s) u.val ^ q| *
+              radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q) := by
             dsimp [F]; rw [← sub_mul, abs_mul, abs_of_nonneg hQ_nn]
-        _ ≤ (Lq * |radialFun (wulffPerturb (K : Set E) f t) u.1 -
-              radialFun (wulffPerturb (K : Set E) f s) u.1|) * MQ := mul_le_mul
+        _ ≤ (Lq * |radialFun (wulffPerturb (K : Set E) f t) u.val -
+              radialFun (wulffPerturb (K : Set E) f s) u.val|) * MQ := mul_le_mul
             (abs_rpow_sub_rpow_le_of_mem_Icc hr q
               (radialFun_wulffPerturb_mem_Icc hr hWt.1 hWt.2.1 hWt.2.2 u)
               (radialFun_wulffPerturb_mem_Icc hr hWs.1 hWs.2.1 hWs.2.2 u))
@@ -294,7 +294,7 @@ theorem hasDerivAt_dualMixedVolume_wulffPerturb (K : ConvexBody E)
       have hv₀ := inner_radialBoundaryMap_eq_supportFun_iff_radialGaussMap K h0 hu
       simpa only [F, F', supportFun_eq_innerSupportFun] using
         (hasDerivAt_rpow_radialFun_wulffPerturb hK hf hv₀ q).mul_const
-          (radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q))
+          (radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q))
     obtain ⟨_, hderiv⟩ := hasDerivAt_integral_of_dominated_loc_of_lip hIoo hF_meas hF_int
       hF'_meas hF_lip (integrable_const B) hF_diff
     have hvol : HasDerivAt (fun t ↦ dualMixedVolume q (wulffPerturb (K : Set E) f t) Q)
@@ -318,7 +318,7 @@ theorem hasDerivAt_dualMixedEntropy_wulffPerturb (K : ConvexBody E)
     (h0 : (0 : E) ∈ interior (K : Set E)) {Q : Set E} (hQ : IsStarBody Q)
     {f : sphere (0 : E) 1 → ℝ} (hf : Continuous f) :
     HasDerivAt (fun t ↦ dualMixedEntropy (wulffPerturb (K : Set E) f t) Q)
-      (∫ v, f v / K.innerSupportFun v.1 ∂(dualCurvatureMeasure 0 K Q)) 0 := by
+      (∫ v, f v / K.innerSupportFun v.val ∂(dualCurvatureMeasure 0 K Q)) 0 := by
   by_cases hnt : Nontrivial E
   · have hK : IsOriginConvexBody (K : Set E) := (isOriginConvexBody_toConvexBody_iff K).mpr h0
     obtain ⟨δ₁, hδ₁, r, hr, R, _, hbounds⟩ := exists_bounds_wulffPerturb hK hf
@@ -327,11 +327,11 @@ theorem hasDerivAt_dualMixedEntropy_wulffPerturb (K : ConvexBody E)
     obtain ⟨MQ, hMQ_nn, hMQ⟩ := exists_bound_sphere_rpow hQ (Module.finrank ℝ E : ℝ)
     let B := MQ * r⁻¹ * C
     let G : ℝ → sphere (0 : E) 1 → ℝ := fun t u ↦
-      Real.log (radialFun (wulffPerturb (K : Set E) f t) u.1 / radialFun Q u.1) *
-        radialFun Q u.1 ^ Module.finrank ℝ E
+      Real.log (radialFun (wulffPerturb (K : Set E) f t) u.val / radialFun Q u.val) *
+        radialFun Q u.val ^ Module.finrank ℝ E
     let G' : sphere (0 : E) 1 → ℝ := fun u ↦
-      (f (radialGaussMap K u) / K.innerSupportFun (radialGaussMap K u).1) *
-        radialFun Q u.1 ^ Module.finrank ℝ E
+      (f (radialGaussMap K u) / K.innerSupportFun (radialGaussMap K u).val) *
+        radialFun Q u.val ^ Module.finrank ℝ E
     have hIoo : Ioo (-δ) δ ∈ 𝓝 (0 : ℝ) := Ioo_mem_nhds (neg_lt_zero.mpr hδ) hδ
     have hG_cont : ∀ t : ℝ, |t| < δ₁ → Continuous (G t) := fun t ht ↦ by
       have hWt := (hbounds t ht).1
@@ -357,22 +357,22 @@ theorem hasDerivAt_dualMixedEntropy_wulffPerturb (K : ConvexBody E)
       have hWs := hbounds s ((abs_lt.mpr hs).trans_le (min_le_left _ _))
       have hmem_t := radialFun_wulffPerturb_mem_Icc hr hWt.1 hWt.2.1 hWt.2.2 u
       have hmem_s := radialFun_wulffPerturb_mem_Icc hr hWs.1 hWs.2.1 hWs.2.2 u
-      have hQ_pos : 0 < radialFun Q u.1 := hQ.radialFun_pos (ne_zero_of_sphere u)
-      have hQ_nn : 0 ≤ radialFun Q u.1 ^ Module.finrank ℝ E := pow_nonneg hQ_pos.le _
-      have hlog_eq : Real.log (radialFun (wulffPerturb (K : Set E) f t) u.1 / radialFun Q u.1) -
-          Real.log (radialFun (wulffPerturb (K : Set E) f s) u.1 / radialFun Q u.1) =
-          Real.log (radialFun (wulffPerturb (K : Set E) f t) u.1) -
-            Real.log (radialFun (wulffPerturb (K : Set E) f s) u.1) := by
+      have hQ_pos : 0 < radialFun Q u.val := hQ.radialFun_pos (ne_zero_of_sphere u)
+      have hQ_nn : 0 ≤ radialFun Q u.val ^ Module.finrank ℝ E := pow_nonneg hQ_pos.le _
+      have hlog_eq : Real.log (radialFun (wulffPerturb (K : Set E) f t) u.val / radialFun Q u.val) -
+          Real.log (radialFun (wulffPerturb (K : Set E) f s) u.val / radialFun Q u.val) =
+          Real.log (radialFun (wulffPerturb (K : Set E) f t) u.val) -
+            Real.log (radialFun (wulffPerturb (K : Set E) f s) u.val) := by
         rw [Real.log_div (lt_of_lt_of_le hr hmem_t.1).ne' hQ_pos.ne',
           Real.log_div (lt_of_lt_of_le hr hmem_s.1).ne' hQ_pos.ne']; ring
       rw [Real.coe_nnabs, abs_of_nonneg (by positivity), Real.dist_eq, Real.dist_eq]
       calc |G t u - G s u|
-          = |Real.log (radialFun (wulffPerturb (K : Set E) f t) u.1) -
-              Real.log (radialFun (wulffPerturb (K : Set E) f s) u.1)| *
-              radialFun Q u.1 ^ Module.finrank ℝ E := by
+          = |Real.log (radialFun (wulffPerturb (K : Set E) f t) u.val) -
+              Real.log (radialFun (wulffPerturb (K : Set E) f s) u.val)| *
+              radialFun Q u.val ^ Module.finrank ℝ E := by
             dsimp [G]; rw [← sub_mul, abs_mul, abs_of_nonneg hQ_nn, hlog_eq]
-        _ ≤ (r⁻¹ * |radialFun (wulffPerturb (K : Set E) f t) u.1 -
-              radialFun (wulffPerturb (K : Set E) f s) u.1|) * MQ := mul_le_mul
+        _ ≤ (r⁻¹ * |radialFun (wulffPerturb (K : Set E) f t) u.val -
+              radialFun (wulffPerturb (K : Set E) f s) u.val|) * MQ := mul_le_mul
             (abs_log_sub_log_le_of_mem_Icc hr hmem_t hmem_s)
             (by simpa [rpow_natCast] using hMQ u) hQ_nn (by positivity)
         _ ≤ (r⁻¹ * (C * |t - s|)) * MQ := mul_le_mul_of_nonneg_right
@@ -383,9 +383,9 @@ theorem hasDerivAt_dualMixedEntropy_wulffPerturb (K : ConvexBody E)
       filter_upwards [ae_differentiableAt_radialExt_of_finiteDimensional K h0] with u hu
       have hv₀ := inner_radialBoundaryMap_eq_supportFun_iff_radialGaussMap K h0 hu
       have hlog := ((hasDerivAt_log_radialFun_wulffPerturb hK hf hv₀).sub_const
-        (Real.log (radialFun Q u.1))).mul_const (radialFun Q u.1 ^ Module.finrank ℝ E)
-      have hev : (fun t ↦ (Real.log (radialFun (wulffPerturb (K : Set E) f t) u.1) -
-          Real.log (radialFun Q u.1)) * radialFun Q u.1 ^ Module.finrank ℝ E) =ᶠ[𝓝 0]
+        (Real.log (radialFun Q u.val))).mul_const (radialFun Q u.val ^ Module.finrank ℝ E)
+      have hev : (fun t ↦ (Real.log (radialFun (wulffPerturb (K : Set E) f t) u.val) -
+          Real.log (radialFun Q u.val)) * radialFun Q u.val ^ Module.finrank ℝ E) =ᶠ[𝓝 0]
           (G · u) := by
         filter_upwards [hIoo] with t ht
         have hWt := (hbounds t ((abs_lt.mpr ht).trans_le (min_le_left _ _))).1
@@ -417,19 +417,19 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 private lemma tendsto_sphere_of_tendsto_supportFun_sub_inner {K : ConvexBody E}
     (h0 : (0 : E) ∈ interior (K : Set E)) {u v₀ : sphere (0 : E) 1}
-    (hv₀ : ∀ v : sphere (0 : E) 1, ⟪radialBoundaryMap (K : Set E) u, v.1⟫ =
-      supportFun (K : Set E) v.1 ↔ v = v₀) {v : ℕ → sphere (0 : E) 1}
-    (htend : Tendsto (fun m ↦ supportFun (K : Set E) (v m).1 -
-      ⟪radialBoundaryMap (K : Set E) u, (v m).1⟫) atTop (𝓝 0)) : Tendsto v atTop (𝓝 v₀) := by
+    (hv₀ : ∀ v : sphere (0 : E) 1, ⟪radialBoundaryMap (K : Set E) u, v.val⟫ =
+      supportFun (K : Set E) v.val ↔ v = v₀) {v : ℕ → sphere (0 : E) 1}
+    (htend : Tendsto (fun m ↦ supportFun (K : Set E) (v m).val -
+      ⟪radialBoundaryMap (K : Set E) u, (v m).val⟫) atTop (𝓝 0)) : Tendsto v atTop (𝓝 v₀) := by
   have hK : IsOriginConvexBody (K : Set E) := (isOriginConvexBody_toConvexBody_iff K).mpr h0
   rw [Metric.tendsto_nhds]; intro ε hε
   let Φ : sphere (0 : E) 1 → ℝ := fun w ↦
-    supportFun (K : Set E) w.1 - ⟪radialBoundaryMap (K : Set E) u, w.1⟫
+    supportFun (K : Set E) w.val - ⟪radialBoundaryMap (K : Set E) u, w.val⟫
   have hΦ_cont : Continuous Φ := (continuous_supportFun_sphere K.nonempty K.isBounded).sub
-    (continuous_const.inner continuous_subtype_val)
+    (continuous_const.inner continuous_subtypeVal)
   have hΦ_pos : ∀ w : sphere (0 : E) 1, w ≠ v₀ → 0 < Φ w := fun w hw ↦
     sub_pos.mpr (lt_of_le_of_ne (inner_le_supportFun K.isBounded
-      (radialFun_smul_mem K.isCompact hK.zero_mem (ne_zero_of_sphere u)) w.1)
+      (radialFun_smul_mem K.isCompact hK.zero_mem (ne_zero_of_sphere u)) w.val)
       fun heq ↦ hw ((hv₀ w).mp heq))
   rcases ({w : sphere (0 : E) 1 | ε ≤ dist w v₀}).eq_empty_or_nonempty with hemp | hne
   · exact Eventually.of_forall fun m ↦ lt_of_not_ge fun hge ↦
@@ -471,11 +471,11 @@ theorem tendsto_integral_lpDualCurvatureMeasure_of_tendsto
     obtain ⟨MQ, _, hMQ⟩ := exists_bound_sphere_rpow hQ ((Module.finrank ℝ E : ℝ) - q)
     let B := |φ wφ| * max (r ^ (-p)) (R ^ (-p)) * (max (r ^ q) (R ^ q) * MQ)
     let F : ℕ → sphere (0 : E) 1 → ℝ := fun m u ↦ φ (radialGaussMap (Kseq m) u) *
-      (Kseq m).innerSupportFun (radialGaussMap (Kseq m) u).1 ^ (-p) *
-      (radialFun (Kseq m : Set E) u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q))
+      (Kseq m).innerSupportFun (radialGaussMap (Kseq m) u).val ^ (-p) *
+      (radialFun (Kseq m : Set E) u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q))
     let F₀ : sphere (0 : E) 1 → ℝ := fun u ↦ φ (radialGaussMap K u) *
-      K.innerSupportFun (radialGaussMap K u).1 ^ (-p) *
-      (radialFun (K : Set E) u.1 ^ q * radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q))
+      K.innerSupportFun (radialGaussMap K u).val ^ (-p) *
+      (radialFun (K : Set E) u.val ^ q * radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q))
     have hF_meas : ∀ n : ℕ, AEStronglyMeasurable (F (n + M₀)) (volume : Measure E).toSphere :=
       fun n ↦ by
         have hmn := hm0 (n + M₀) (Nat.le_add_left M₀ n)
@@ -483,7 +483,7 @@ theorem tendsto_integral_lpDualCurvatureMeasure_of_tendsto
           (Kseq (n + M₀)).convex hmn
         have hgm := aemeasurable_radialGaussMap (Kseq (n + M₀)) hmn
         have hsupp_cont : Continuous (fun v : sphere (0 : E) 1 ↦
-            (Kseq (n + M₀)).innerSupportFun v.1 ^ (-p)) :=
+            (Kseq (n + M₀)).innerSupportFun v.val ^ (-p)) :=
           (continuous_innerSupportFun_sphere (Kseq (n + M₀))).rpow_const fun v ↦
             Or.inl (innerSupportFun_pos_of_zero_mem_interior (Kseq (n + M₀)) hmn v).ne'
         exact ((((hφ.measurable.comp_aemeasurable hgm).mul
@@ -495,25 +495,25 @@ theorem tendsto_integral_lpDualCurvatureMeasure_of_tendsto
         have hm_sub := hM₀ (n + M₀) (Nat.le_add_left M₀ n)
         have hmn := hm0 (n + M₀) (Nat.le_add_left M₀ n)
         have hsupp_lo : r ≤ (Kseq (n + M₀)).innerSupportFun
-            (radialGaussMap (Kseq (n + M₀)) u).1 := by
+            (radialGaussMap (Kseq (n + M₀)) u).val := by
           rw [← supportFun_eq_innerSupportFun]
           simpa [norm_sphere_one] using le_supportFun_of_closedBall_subset
-            (Kseq (n + M₀)).isBounded hr.le hm_sub.1 (radialGaussMap (Kseq (n + M₀)) u).1
+            (Kseq (n + M₀)).isBounded hr.le hm_sub.1 (radialGaussMap (Kseq (n + M₀)) u).val
         have hsupp_hi : (Kseq (n + M₀)).innerSupportFun
-            (radialGaussMap (Kseq (n + M₀)) u).1 ≤ R := by
+            (radialGaussMap (Kseq (n + M₀)) u).val ≤ R := by
           rw [← supportFun_eq_innerSupportFun]
           simpa [norm_sphere_one] using supportFun_le_of_subset_closedBall
             (Kseq (n + M₀)).nonempty (hr.le.trans hR_ge) hm_sub.2
-            (radialGaussMap (Kseq (n + M₀)) u).1
-        have hrad_mem : radialFun (Kseq (n + M₀) : Set E) u.1 ∈ Icc r R :=
+            (radialGaussMap (Kseq (n + M₀)) u).val
+        have hrad_mem : radialFun (Kseq (n + M₀) : Set E) u.val ∈ Icc r R :=
           ⟨le_radialFun_of_closedBall_subset (Kseq (n + M₀)).isCompact hr.le hm_sub.1 u,
             radialFun_le_of_subset_closedBall (Kseq (n + M₀)).isCompact (interior_subset hmn)
               hm_sub.2 u⟩
         have hp_nn : 0 ≤ (Kseq (n + M₀)).innerSupportFun
-            (radialGaussMap (Kseq (n + M₀)) u).1 ^ (-p) :=
+            (radialGaussMap (Kseq (n + M₀)) u).val ^ (-p) :=
           rpow_nonneg (innerSupportFun_pos_of_zero_mem_interior (Kseq (n + M₀)) hmn _).le _
-        have hq_nn : 0 ≤ radialFun (Kseq (n + M₀) : Set E) u.1 ^ q *
-            radialFun Q u.1 ^ ((Module.finrank ℝ E : ℝ) - q) :=
+        have hq_nn : 0 ≤ radialFun (Kseq (n + M₀) : Set E) u.val ^ q *
+            radialFun Q u.val ^ ((Module.finrank ℝ E : ℝ) - q) :=
           mul_nonneg (rpow_nonneg (radialFun_nonneg _ _) _) (rpow_nonneg (radialFun_nonneg _ _) _)
         rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg hp_nn, abs_of_nonneg hq_nn]
         exact mul_le_mul (mul_le_mul (hwφ (mem_univ _))
@@ -528,8 +528,8 @@ theorem tendsto_integral_lpDualCurvatureMeasure_of_tendsto
         Tendsto (fun n ↦ F (n + M₀) u) atTop (𝓝 (F₀ u)) := by
       filter_upwards [ae_differentiableAt_radialExt_of_finiteDimensional K h0] with u hu
       have hv₀ := inner_radialBoundaryMap_eq_supportFun_iff_radialGaussMap K h0 hu
-      have hrad_u : Tendsto (fun m ↦ radialFun (Kseq m : Set E) u.1) atTop
-          (𝓝 (radialFun (K : Set E) u.1)) := by
+      have hrad_u : Tendsto (fun m ↦ radialFun (Kseq m : Set E) u.val) atTop
+          (𝓝 (radialFun (K : Set E) u.val)) := by
         rw [Metric.tendsto_nhds]; intro ε hε
         filter_upwards [hrad_tend ε hε] with m hm
         simpa [Real.dist_eq, abs_sub_comm] using hm u
@@ -537,23 +537,23 @@ theorem tendsto_integral_lpDualCurvatureMeasure_of_tendsto
           (𝓝 (radialGaussMap K u)) := by
         refine tendsto_sphere_of_tendsto_supportFun_sub_inner h0 hv₀ ?_
         have h_rhs : Tendsto (fun m ↦ dist (Kseq m) K +
-            |radialFun (Kseq m : Set E) u.1 - radialFun (K : Set E) u.1|) atTop (𝓝 0) := by
+            |radialFun (Kseq m : Set E) u.val - radialFun (K : Set E) u.val|) atTop (𝓝 0) := by
           simpa using hdist_tend.add (tendsto_sub_nhds_zero_iff.mpr hrad_u).abs
         refine squeeze_zero_norm' ?_ h_rhs
         filter_upwards [eventually_ge_atTop M₀] with m hm
         have hsupp_m := inner_radialBoundaryMap_radialGaussMap (Kseq m) (hm0 m hm) u
-        have hdiff_eq : supportFun (K : Set E) (radialGaussMap (Kseq m) u).1 -
-            ⟪radialBoundaryMap (K : Set E) u, (radialGaussMap (Kseq m) u).1⟫ =
-            (supportFun (K : Set E) (radialGaussMap (Kseq m) u).1 -
-              supportFun (Kseq m : Set E) (radialGaussMap (Kseq m) u).1) +
+        have hdiff_eq : supportFun (K : Set E) (radialGaussMap (Kseq m) u).val -
+            ⟪radialBoundaryMap (K : Set E) u, (radialGaussMap (Kseq m) u).val⟫ =
+            (supportFun (K : Set E) (radialGaussMap (Kseq m) u).val -
+              supportFun (Kseq m : Set E) (radialGaussMap (Kseq m) u).val) +
             ⟪radialBoundaryMap (Kseq m : Set E) u - radialBoundaryMap (K : Set E) u,
-              (radialGaussMap (Kseq m) u).1⟫ := by rw [← hsupp_m, inner_sub_left]; ring
-        have h1 : |supportFun (K : Set E) (radialGaussMap (Kseq m) u).1 -
-            supportFun (Kseq m : Set E) (radialGaussMap (Kseq m) u).1| ≤ dist (Kseq m) K := by
+              (radialGaussMap (Kseq m) u).val⟫ := by rw [← hsupp_m, inner_sub_left]; ring
+        have h1 : |supportFun (K : Set E) (radialGaussMap (Kseq m) u).val -
+            supportFun (Kseq m : Set E) (radialGaussMap (Kseq m) u).val| ≤ dist (Kseq m) K := by
           rw [abs_sub_comm]; exact abs_supportFun_sub_le_dist (Kseq m) K _
         have h2 : |⟪radialBoundaryMap (Kseq m : Set E) u - radialBoundaryMap (K : Set E) u,
-            (radialGaussMap (Kseq m) u).1⟫| ≤
-            |radialFun (Kseq m : Set E) u.1 - radialFun (K : Set E) u.1| :=
+            (radialGaussMap (Kseq m) u).val⟫| ≤
+            |radialFun (Kseq m : Set E) u.val - radialFun (K : Set E) u.val| :=
           (abs_real_inner_le_norm _ _).trans_eq <| by
             rw [norm_sphere_one, mul_one, radialBoundaryMap_def, radialBoundaryMap_def,
               ← sub_smul, norm_smul, Real.norm_eq_abs, norm_sphere_one, mul_one]
@@ -561,11 +561,11 @@ theorem tendsto_integral_lpDualCurvatureMeasure_of_tendsto
       have hrgm_s := hrgm_tend.comp (tendsto_add_atTop_nat M₀)
       have hrad_s := hrad_u.comp (tendsto_add_atTop_nat M₀)
       have hsupp_s : Tendsto (fun n ↦
-          (Kseq (n + M₀)).innerSupportFun (radialGaussMap (Kseq (n + M₀)) u).1) atTop
-          (𝓝 (K.innerSupportFun (radialGaussMap K u).1)) := by
+          (Kseq (n + M₀)).innerSupportFun (radialGaussMap (Kseq (n + M₀)) u).val) atTop
+          (𝓝 (K.innerSupportFun (radialGaussMap K u).val)) := by
         have hdiff_s : Tendsto (fun n ↦
-            (Kseq (n + M₀)).innerSupportFun (radialGaussMap (Kseq (n + M₀)) u).1 -
-              K.innerSupportFun (radialGaussMap (Kseq (n + M₀)) u).1) atTop (𝓝 0) := by
+            (Kseq (n + M₀)).innerSupportFun (radialGaussMap (Kseq (n + M₀)) u).val -
+              K.innerSupportFun (radialGaussMap (Kseq (n + M₀)) u).val) atTop (𝓝 0) := by
           refine squeeze_zero_norm' (Eventually.of_forall fun n ↦ ?_)
             (hdist_tend.comp (tendsto_add_atTop_nat M₀))
           rw [Real.norm_eq_abs, ← supportFun_eq_innerSupportFun, ← supportFun_eq_innerSupportFun]
@@ -729,15 +729,15 @@ section Witnesses
 
 private lemma integral_inv_innerSupportFun_closedBall_finTwo (q : ℝ) :
     let K : ConvexBody (EuclideanSpace ℝ (Fin 2)) := ConvexBody.closedBall 0 1 zero_le_one
-    ∫ v : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, (K.innerSupportFun v.1)⁻¹
+    ∫ v : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, (K.innerSupportFun v.val)⁻¹
       ∂(dualCurvatureMeasure q K (closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1)) =
       volume.real (closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1) := by
   intro K
-  have hsupp : ∀ v : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, K.innerSupportFun v.1 = 1 :=
+  have hsupp : ∀ v : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1, K.innerSupportFun v.val = 1 :=
     fun v ↦ by
       rw [← supportFun_eq_innerSupportFun, ConvexBody.coe_closedBall,
-        supportFun_closedBall zero_le_one v.1, norm_sphere_one v, mul_one]
-  rw [show (fun v : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ (K.innerSupportFun v.1)⁻¹) =
+        supportFun_closedBall zero_le_one v.val, norm_sphere_one v, mul_one]
+  rw [show (fun v : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ (K.innerSupportFun v.val)⁻¹) =
       fun _ ↦ (1 : ℝ) from funext fun v ↦ by rw [hsupp v, inv_one],
     integral_const, smul_eq_mul, mul_one,
     dualCurvatureMeasure_closedBall_finTwo_univ zero_lt_one zero_le_one q]
@@ -819,7 +819,7 @@ theorem not_differentiableAt_dualMixedVolume_wulffPerturb_singleton_finTwo :
     fun t ht ↦ by
       ext x; rw [mem_wulffPerturb_iff, mem_closedBall_zero_iff]
       simp only [hsupp0, zero_add, mul_one]
-      refine ⟨fun h ↦ ?_, fun hx v ↦ (real_inner_le_norm x v.1).trans <|
+      refine ⟨fun h ↦ ?_, fun hx v ↦ (real_inner_le_norm x v.val).trans <|
         by simpa [norm_sphere_one v] using hx⟩
       rcases eq_or_ne x 0 with rfl | hx0
       · simpa using ht

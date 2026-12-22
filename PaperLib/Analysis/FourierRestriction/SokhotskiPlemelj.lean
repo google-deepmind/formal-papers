@@ -364,7 +364,7 @@ theorem integral_inv_sub_I_mul_symm (lam ρ : ℝ) {ε s : ℝ} (hε : 0 < ε) (
     intervalIntegral.integral_congr fun t _ ↦ inv_sub_I_mul_eq t hε hs,
     intervalIntegral.integral_add (hcont_re.intervalIntegrable (-ρ) ρ)
       (hcont_im.intervalIntegrable (-ρ) ρ), intervalIntegral.integral_ofReal,
-    intervalIntegral.integral_eq_zero_of_odd (fun t ↦ by simp [neg_div]) ρ,
+    intervalIntegral.integral_eq_zero_of_odd (.of_forall fun t ↦ by simp [neg_div]) ρ,
     Complex.ofReal_zero, zero_add, intervalIntegral.integral_const_mul,
     intervalIntegral.integral_ofReal]
   have hmul : ∫ t in (-ρ)..ρ, ε / (t ^ 2 + ε ^ 2) = ε * ∫ t in (-ρ)..ρ, (ε ^ 2 + t ^ 2)⁻¹ := by
@@ -610,7 +610,7 @@ private lemma integral_symmetric_resolvent_eq_centered {a : ℝ → ℂ} {ω : �
       show (∫ t in (-ρ)..ρ, kr (lam + t)) = ∫ t in (-ρ)..ρ, ((t / (t ^ 2 + ε ^ 2) : ℝ) : ℂ) from
         intervalIntegral.integral_congr fun t _ ↦ by dsimp only [kr]; simp,
       intervalIntegral.integral_ofReal,
-      intervalIntegral.integral_eq_zero_of_odd (fun t ↦ by simp [neg_div]) ρ,
+      intervalIntegral.integral_eq_zero_of_odd (.of_forall fun t ↦ by simp [neg_div]) ρ,
       Complex.ofReal_zero, mul_zero]
   rw [show (fun τ : ℝ ↦ a τ * kr τ) = fun τ ↦ (a τ - a lam) * kr τ + a lam * kr τ by ext; ring,
     intervalIntegral.integral_add ha_sub_int (hkr_cont.intervalIntegrable _ _ |>.const_mul _),
@@ -1121,7 +1121,7 @@ theorem hasCauchyPV_cutoffScale_exp_div {η : ℝ → ℝ} (hη : IsEvenUnitCuto
         · rw [indicator_of_notMem (fun h ↦ hu (hmem.mp h)), indicator_of_notMem hu, neg_zero]
       rw [← integral_indicator (measurableSet_gt_abs_sub 0 δ),
         integral_eq_intervalIntegral_of_support hρ hsupp,
-        intervalIntegral.integral_eq_zero_of_odd hodd_ind ρ]
+        intervalIntegral.integral_eq_zero_of_odd (.of_forall hodd_ind) ρ]
     rw [cauchyPVTrunc_def, hof, hzero, Complex.ofReal_zero]
   have heven_intC : Integrable (fun u : ℝ ↦ Complex.I * (g_even u : ℂ)) volume :=
     (Complex.ofRealCLM.integrable_comp (integrable_cutoffScale_sin_div hη hρ lam)).const_mul _

@@ -46,6 +46,11 @@ combined $L^1([a, b])$ / Padé-Chebyshev coefficient-tail error bounds:
   `Polynomial.Chebyshev.integral_abs_sub_chebyshevQuadPartialSum_le_piProd_ge`,
   `Polynomial.Chebyshev.sum_abs_chebyshevQuadCoeff_le_piProd_lt`,
   `Polynomial.Chebyshev.sum_abs_chebyshevQuadCoeff_le_piProd_ge`
+
+## References
+
+* S. Akansha, S. Baskar, *Adaptive Pad\'e-Chebyshev Type Approximation of Piecewise Smooth
+  Functions*, arXiv:2110.07173 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

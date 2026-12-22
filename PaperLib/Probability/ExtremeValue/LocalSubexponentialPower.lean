@@ -32,6 +32,11 @@ Korshunov 2003; Denisov, Dieker, and Shneer 2008):
 - `ProbabilityTheory.isLocalSubexponential_of_rpow_mul`
 - `ProbabilityTheory.exists_convolutionPower_restrict_Ioi_le`
 - `ProbabilityTheory.isLocalSubexponential_withDensity_pareto_three`
+
+## References
+
+* Hao Wu, Wei Xu, *Uniform Local Asymptotics for Lévy Processes with Subexponential Jumps*,
+  arXiv:2608.11637 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

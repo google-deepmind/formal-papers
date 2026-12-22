@@ -1,12 +1,12 @@
 module
 
 public import PaperLib.Combinatorics.Hypergraph.Linear
+public import PaperLib.Combinatorics.Hypergraph.LinearTuran
 public import PaperLib.Combinatorics.Hypergraph.SpectralTensor
 public import PaperLib.Combinatorics.SpectralGraph.SpectralTuran
 public import PaperLib.LinearAlgebra.NonnegativeTensor.PerronFrobenius
 
 import PaperLib.Combinatorics.Hypergraph.LinearShadowSpectral
-import PaperLib.Combinatorics.Hypergraph.LinearTuran
 
 /-!
 # Linear Hypergraph Spectral Bounds and Gao–Chang–Hou Extremal Theorem
@@ -69,6 +69,11 @@ $r$-uniform hypergraphs together with its general-vertex-type and edge-count cor
 - `Hypergraph.gao_chang_hou_linear_spectral_radius`,
   `Hypergraph.isLinear_expansion_top_free_spectralRadius_le`,
   `Hypergraph.isLinear_expansion_top_free_sq_mul_card_edges_le`
+
+## References
+
+* Jiang Zhou, Changjiang Bu, *Spectral characterizations of local structures of graphs and
+  hypergraphs*, arXiv:2512.00896 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -205,7 +210,7 @@ private lemma adjTensor_two_apply_eq_primalGraph_adjMatrix {V : Type*} {H : Hype
       simp only [Set.mem_range, Fin.exists_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one,
         Set.mem_insert_iff, Set.mem_singleton_iff]
       tauto
-    rw [hrange, primalGraph_adj]
+    rw [hrange, primalGraph_adj, Adj, and_self_left]
     constructor
     · intro hE
       have hcard : ({u, v} : Set V).ncard = 2 := hU.ncard_eq hE
@@ -412,9 +417,9 @@ theorem spectralRadius_activeCore {r : ℕ} {V : Type*} [Fintype V] [DecidableEq
         rw [hcontr] at heqv
         have hpow0 : x v ^ (r - 1) = 0 := (mul_eq_zero.mp heqv.symm).resolve_left hpos.ne'
         exact eq_zero_of_pow_eq_zero hpow0
-      let y : ↥H.activeVertices → ℝ := fun v ↦ x v.1
+      let y : ↥H.activeVertices → ℝ := fun v ↦ x v.val
       have hy_sph : y ∈ Hypermatrix.unitSphereNonneg r ↥H.activeVertices := by
-        refine ⟨fun v ↦ hx_sph.1 v.1, ?_⟩
+        refine ⟨fun v ↦ hx_sph.1 v.val, ?_⟩
         calc (∑ v : ↥H.activeVertices, y v ^ r)
             = ∑ v ∈ H.activeVertices, x v ^ r :=
                 Finset.sum_coe_sort H.activeVertices fun v ↦ x v ^ r
@@ -476,19 +481,19 @@ hypergraph `H` on a finite vertex type `V` satisfies `H.toHypergraph.spectralRad
 (Note that every `2`-uniform hypergraph is automatically linear.) -/
 theorem nosal_mantel_linear_two_uniform {V : Type*} [Fintype V] [DecidableEq V]
     {H : TauCeti.UniformHypergraph 2 V}
-    (hfree : ¬ (TauCeti.UniformHypergraph.expansionHypergraph
+    (hfree : ¬ (TauCeti.UniformHypergraph.graphExpansion
       (⊤ : SimpleGraph (Fin 3)) 2 (by decide)).Embeds H) :
     H.toHypergraph.spectralRadius 2 ≤ (Fintype.card V : ℝ) / 2 := by
   classical
   let G : SimpleGraph V := H.primalGraph
   have hcf : G.CliqueFree 3 := by
     intro s hs
-    have hcard : Fintype.card s = 3 := by simpa using hs.2
+    have hcard : Fintype.card s = 3 := by simpa using hs.card_eq
     let φ : Fin 3 ≃ s := (Fintype.equivFinOfCardEq hcard).symm
     let g : Fin 3 → V := fun i ↦ (φ i : V)
     have hginj : Function.Injective g := Subtype.val_injective.comp φ.injective
     have hgadj : ∀ {a b : Fin 3}, a ≠ b → G.Adj (g a) (g b) := fun {a b} hab ↦
-      hs.1 (φ a).2 (φ b).2 (fun hEq ↦ hab (φ.injective (Subtype.ext hEq)))
+      hs.isClique (φ a).property (φ b).property (fun hEq ↦ hab (φ.injective (Subtype.ext hEq)))
     let f : Fin 3 ⊕ (⊤ : SimpleGraph (Fin 3)).edgeSet × Fin (2 - 2) → V
       | Sum.inl i => g i
       | Sum.inr p => Fin.elim0 p.2
@@ -500,11 +505,11 @@ theorem nosal_mantel_linear_two_uniform {V : Type*} [Fintype V] [DecidableEq V]
           | inl j => exact congrArg Sum.inl (hginj hxy)
           | inr q => exact Fin.elim0 q.2
       | inr p => exact Fin.elim0 p.2
-    have hhom : (TauCeti.UniformHypergraph.expansionHypergraph
+    have hhom : (TauCeti.UniformHypergraph.graphExpansion
         (⊤ : SimpleGraph (Fin 3)) 2 (by decide)).IsHom H f := by
       rw [TauCeti.UniformHypergraph.isHom_iff]
       intro e he
-      rcases TauCeti.UniformHypergraph.mem_edges_expansionHypergraph_iff.mp he with ⟨eG, rfl⟩
+      rcases TauCeti.UniformHypergraph.mem_edges_graphExpansion_iff.mp he with ⟨eG, rfl⟩
       rcases eG with ⟨sG, hsG⟩
       refine Sym2.ind (fun a b hab ↦ ?_) sG hsG
       have hne : a ≠ b := ((⊤ : SimpleGraph (Fin 3)).mem_edgeSet.mp hab).ne
@@ -549,7 +554,7 @@ standard Lean axioms): every $K_3^+$-free `2`-uniform hypergraph on `V` satisfie
 `4 * #H.edges ≤ Fintype.card V ^ 2`. -/
 theorem nosal_mantel_four_mul_card_edges_le {V : Type*} [Fintype V] [DecidableEq V]
     {H : TauCeti.UniformHypergraph 2 V}
-    (hfree : ¬ (TauCeti.UniformHypergraph.expansionHypergraph
+    (hfree : ¬ (TauCeti.UniformHypergraph.graphExpansion
       (⊤ : SimpleGraph (Fin 3)) 2 (by decide)).Embeds H) :
     4 * #H.edges ≤ Fintype.card V ^ 2 := by
   rcases isEmpty_or_nonempty V with _ | _
@@ -577,7 +582,7 @@ Gao–Chang–Hou's theorem. -/
 theorem fano_cooper_dutle_witness :
     let F := TauCeti.UniformHypergraph.fanoLinearHypergraph
     F.IsLinear ∧
-      ¬ (TauCeti.UniformHypergraph.expansionHypergraph
+      ¬ (TauCeti.UniformHypergraph.graphExpansion
         (⊤ : SimpleGraph (Fin 4)) 3 (by decide)).Embeds F ∧
       F.toHypergraph.size = 7 ∧
       F.toHypergraph.maxDegree = 3 ∧
@@ -601,7 +606,7 @@ theorem fano_cooper_dutle_witness :
       simp only [Set.mem_image, Set.mem_univ, true_and, Set.mem_singleton_iff]
       exact ⟨fun ⟨v, hv⟩ ↦ hv.symm.trans (hdeg v), fun hd ↦ ⟨0, hd ▸ hdeg 0⟩⟩
     rw [himg, csSup_singleton]
-  have hfree : ¬ (TauCeti.UniformHypergraph.expansionHypergraph
+  have hfree : ¬ (TauCeti.UniformHypergraph.graphExpansion
       (⊤ : SimpleGraph (Fin 4)) 3 (by decide)).Embeds F := by
     intro hemb
     rcases TauCeti.UniformHypergraph.embeds_iff.mp hemb with ⟨f, hf⟩
@@ -657,7 +662,7 @@ omitted in `nosal_mantel_linear_two_uniform`. -/
 theorem complete_two_fin_three_spectral_sharpness :
     let K3 := TauCeti.UniformHypergraph.complete 2 (Fin 3)
     K3.IsLinear ∧
-      (TauCeti.UniformHypergraph.expansionHypergraph
+      (TauCeti.UniformHypergraph.graphExpansion
         (⊤ : SimpleGraph (Fin 3)) 2 (by decide)).Embeds K3 ∧
       K3.toHypergraph.spectralRadius 2 = 2 ∧
       ¬ (K3.toHypergraph.spectralRadius 2 ≤ (3 : ℝ) / 2) := by
@@ -675,14 +680,14 @@ theorem complete_two_fin_three_spectral_sharpness :
         | inl j => exact congrArg Sum.inl hxy
         | inr q => exact Fin.elim0 q.2
     | inr p => exact Fin.elim0 p.2
-  have hemb : (TauCeti.UniformHypergraph.expansionHypergraph
+  have hemb : (TauCeti.UniformHypergraph.graphExpansion
       (⊤ : SimpleGraph (Fin 3)) 2 (by decide)).Embeds K3 := by
     refine TauCeti.UniformHypergraph.embeds_iff.mpr
       ⟨f, TauCeti.UniformHypergraph.isEmbed_iff.mpr ⟨hfinj, ?_⟩⟩
     rw [TauCeti.UniformHypergraph.isHom_iff]
     intro e he
     rw [TauCeti.UniformHypergraph.mem_edges_complete, Finset.card_image_of_injective _ hfinj]
-    exact (TauCeti.UniformHypergraph.expansionHypergraph
+    exact (TauCeti.UniformHypergraph.graphExpansion
       (⊤ : SimpleGraph (Fin 3)) 2 (by decide)).edge_card e he
   have hedges : K3.edges = Finset.univ.powersetCard 2 := by
     ext e
@@ -741,7 +746,7 @@ hyperedge contains `0`, whereas $K_4^+$ has two disjoint hyperedges), yet satisf
 theorem exists_not_isLinear_expansion_top_free_spectralRadius_gt {n : ℕ} (hn : 4 ≤ n) :
     ∃ H : TauCeti.UniformHypergraph 3 (Fin n),
       ¬ H.IsLinear ∧
-      ¬ (TauCeti.UniformHypergraph.expansionHypergraph
+      ¬ (TauCeti.UniformHypergraph.graphExpansion
         (⊤ : SimpleGraph (Fin 4)) 3 (by decide)).Embeds H ∧
       (n : ℝ) / 3 < H.toHypergraph.spectralRadius 3 := by
   have hn0 : 0 < n := by omega
@@ -773,27 +778,27 @@ theorem exists_not_isLinear_expansion_top_free_spectralRadius_gt {n : ℕ} (hn :
     exact ⟨e₁, he₁, e₂, he₂, hene, v₀, v₁, hv₀₁,
       Finset.mem_insert_self _ _, Finset.mem_insert_of_mem (Finset.mem_insert_self _ _),
       Finset.mem_insert_self _ _, Finset.mem_insert_of_mem (Finset.mem_insert_self _ _)⟩
-  have hfree : ¬ (TauCeti.UniformHypergraph.expansionHypergraph
+  have hfree : ¬ (TauCeti.UniformHypergraph.graphExpansion
       (⊤ : SimpleGraph (Fin 4)) 3 (by decide)).Embeds H := by
     intro hemb
     rcases TauCeti.UniformHypergraph.embeds_iff.mp hemb with ⟨f, hf⟩
     rcases TauCeti.UniformHypergraph.isEmbed_iff.mp hf with ⟨hinj, hhom⟩
-    let K4exp := TauCeti.UniformHypergraph.expansionHypergraph
+    let K4exp := TauCeti.UniformHypergraph.graphExpansion
       (⊤ : SimpleGraph (Fin 4)) 3 (by decide)
     let g₁ : (⊤ : SimpleGraph (Fin 4)).edgeSet := ⟨s(0, 1), by decide⟩
     let g₂ : (⊤ : SimpleGraph (Fin 4)).edgeSet := ⟨s(2, 3), by decide⟩
     let f₁ : Finset (Fin 4 ⊕ (⊤ : SimpleGraph (Fin 4)).edgeSet × Fin (3 - 2)) :=
-      g₁.1.toFinset.map Function.Embedding.inl ∪
+      g₁.val.toFinset.map Function.Embedding.inl ∪
         Finset.univ.map ⟨fun i : Fin (3 - 2) ↦ Sum.inr (g₁, i),
           fun _ _ h ↦ (Prod.ext_iff.mp (Sum.inr.inj h)).2⟩
     let f₂ : Finset (Fin 4 ⊕ (⊤ : SimpleGraph (Fin 4)).edgeSet × Fin (3 - 2)) :=
-      g₂.1.toFinset.map Function.Embedding.inl ∪
+      g₂.val.toFinset.map Function.Embedding.inl ∪
         Finset.univ.map ⟨fun i : Fin (3 - 2) ↦ Sum.inr (g₂, i),
           fun _ _ h ↦ (Prod.ext_iff.mp (Sum.inr.inj h)).2⟩
     have hf₁_mem : f₁ ∈ K4exp.edges :=
-      TauCeti.UniformHypergraph.mem_edges_expansionHypergraph_iff.mpr ⟨g₁, rfl⟩
+      TauCeti.UniformHypergraph.mem_edges_graphExpansion_iff.mpr ⟨g₁, rfl⟩
     have hf₂_mem : f₂ ∈ K4exp.edges :=
-      TauCeti.UniformHypergraph.mem_edges_expansionHypergraph_iff.mpr ⟨g₂, rfl⟩
+      TauCeti.UniformHypergraph.mem_edges_graphExpansion_iff.mpr ⟨g₂, rfl⟩
     have hv₀_mem₁ : v₀ ∈ f₁.image f := ((mem_edges_starThree_iff hn0).mp (hhom.image_mem hf₁_mem)).2
     have hv₀_mem₂ : v₀ ∈ f₂.image f := ((mem_edges_starThree_iff hn0).mp (hhom.image_mem hf₂_mem)).2
     rcases Finset.mem_image.mp hv₀_mem₁ with ⟨x₁, hx₁f₁, hfx₁⟩
@@ -846,7 +851,7 @@ theorem gao_chang_hou_linear_spectral_radius
     (r : ℕ) (hr : 3 ≤ r) :
     ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ H : TauCeti.UniformHypergraph r (Fin n),
       H.IsLinear →
-      ¬ (TauCeti.UniformHypergraph.expansionHypergraph
+      ¬ (TauCeti.UniformHypergraph.graphExpansion
           (⊤ : SimpleGraph (Fin (r + 1))) r (by omega)).Embeds H →
       H.toHypergraph.spectralRadius r ≤ (n : ℝ) / (r : ℝ) := by
   obtain ⟨N, hN⟩ :=
@@ -864,7 +869,7 @@ theorem isLinear_expansion_top_free_spectralRadius_le (r : ℕ) (hr : 2 ≤ r) :
       N ≤ Fintype.card V →
       ∀ H : TauCeti.UniformHypergraph r V,
         H.IsLinear →
-        ¬ (TauCeti.UniformHypergraph.expansionHypergraph
+        ¬ (TauCeti.UniformHypergraph.graphExpansion
             (⊤ : SimpleGraph (Fin (r + 1))) r hr).Embeds H →
         H.toHypergraph.spectralRadius r ≤ (Fintype.card V : ℝ) / (r : ℝ) := by
   rcases eq_or_lt_of_le hr with rfl | hr3
@@ -874,7 +879,7 @@ theorem isLinear_expansion_top_free_spectralRadius_le (r : ℕ) (hr : 2 ≤ r) :
     refine ⟨N, fun {V} _ _ hcard H hlin hfree ↦ ?_⟩
     let φ : V ≃ Fin (Fintype.card V) := Fintype.equivFin V
     have hlin' : (H.mapEquiv φ).IsLinear := hlin.mapEquiv φ
-    have hfree' : ¬ (TauCeti.UniformHypergraph.expansionHypergraph
+    have hfree' : ¬ (TauCeti.UniformHypergraph.graphExpansion
         (⊤ : SimpleGraph (Fin (r + 1))) r (by omega)).Embeds (H.mapEquiv φ) := by
       intro hemb
       rcases TauCeti.UniformHypergraph.embeds_iff.mp hemb with ⟨g, hg⟩
@@ -890,7 +895,7 @@ theorem isLinear_expansion_top_free_sq_mul_card_edges_le (r : ℕ) (hr : 2 ≤ r
       N ≤ Fintype.card V →
       ∀ H : TauCeti.UniformHypergraph r V,
         H.IsLinear →
-        ¬ (TauCeti.UniformHypergraph.expansionHypergraph
+        ¬ (TauCeti.UniformHypergraph.graphExpansion
             (⊤ : SimpleGraph (Fin (r + 1))) r hr).Embeds H →
         r ^ 2 * #H.edges ≤ Fintype.card V ^ 2 := by
   obtain ⟨N, hN⟩ := isLinear_expansion_top_free_spectralRadius_le r hr

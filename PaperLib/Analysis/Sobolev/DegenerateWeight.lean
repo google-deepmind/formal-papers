@@ -57,6 +57,12 @@ no. 1133):
   `MeasureTheory.isWeaklyDegenerate_degPowerWeight`,
   `MeasureTheory.isStronglyDegenerate_degPowerWeight`,
   `MeasureTheory.not_integrableOn_inv_degPowerWeight_one`
+
+## References
+
+* Ben Bakary Junior Siriki, Adama Coulibaly, *Boundary Stabilization of a Degenerate
+  Euler-Bernoulli Beam under Axial Force and Time Delay*, arXiv:2512.18179 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

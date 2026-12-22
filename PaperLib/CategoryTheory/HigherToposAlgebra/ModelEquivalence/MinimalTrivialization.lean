@@ -49,20 +49,6 @@ private lemma stdSimplex_map_comp_eq_id {a b : SimplexCategory}
   rw [← CategoryTheory.Functor.map_comp, h]
   exact CategoryTheory.Functor.map_id _ _
 
-private lemma isoHornOneZero_hom_ι :
-    isoHornOneZero.{u}.hom ≫ Λ[1, 0].ι = stdSimplex.δ (1 : Fin 2) := by
-  have heq : isoHornOneZero.{u}.hom = horn.ι (0 : Fin 2) (1 : Fin 2) (by decide) := by
-    rw [← cancel_mono isoHornOneZero.{u}.inv]
-    exact stdSimplex.isTerminalObj₀.hom_ext _ _
-  rw [heq, horn.ι_ι]
-
-private lemma isoHornOneOne_hom_ι :
-    isoHornOneOne.{u}.hom ≫ Λ[1, 1].ι = stdSimplex.δ (0 : Fin 2) := by
-  have heq : isoHornOneOne.{u}.hom = horn.ι (1 : Fin 2) (0 : Fin 2) (by decide) := by
-    rw [← cancel_mono isoHornOneOne.{u}.inv]
-    exact stdSimplex.isTerminalObj₀.hom_ext _ _
-  rw [heq, horn.ι_ι]
-
 /-- Any fiberwise endomorphism `e : E ⟶ E` of a minimal Kan fibration `q : E ⟶ B` that is
 fiberwise homotopic to `𝟙 E` is an isomorphism. -/
 theorem isIso_of_fiberwiseHomotopic_id {E B : SSet.{u}} {q : E ⟶ B}
@@ -94,9 +80,9 @@ theorem isIso_of_fiberwiseHomotopic_id {E B : SSet.{u}} {q : E ⟶ B}
       horn₂₂.isPushout.map (tensorLeft (Δ[n] : SSet.{u}))
     have hcompat₂ : (Δ[n] : SSet.{u}) ◁ stdSimplex.δ (0 : Fin 2) ≫ K₁ =
         (Δ[n] : SSet.{u}) ◁ stdSimplex.δ (0 : Fin 2) ≫ K₂ := by
-      rw [← cancel_epi (isoProdDeltaZero (Δ[n] : SSet.{u})).inv,
-        ← Category.assoc, ← ι₁_eq_isoProdDeltaZero_inv_δ₀,
-        ← Category.assoc, ← ι₁_eq_isoProdDeltaZero_inv_δ₀, hK₁₂_end]
+      rw [← cancel_epi (fstStdSimplexZeroIso (Δ[n] : SSet.{u})).inv,
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc,
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc, hK₁₂_end]
     let f₁ : (Δ[n] : SSet.{u}) ⊗ Λ[2, 2] ⟶ E := hpo.desc K₁ K₂ hcompat₂
     let f₂ : (∂Δ[n] : SSet.{u}) ⊗ Δ[2] ⟶ E :=
       (∂Δ[n] : SSet.{u}) ◁ stdSimplex.σ (0 : Fin 2) ≫ ∂Δ[n].ι ▷ Δ[1] ≫ K₁
@@ -135,18 +121,18 @@ theorem isIso_of_fiberwiseHomotopic_id {E B : SSet.{u}} {q : E ⟶ B}
     apply hq.eq_of_fiberwiseRelBoundaryHomotopic
     rw [fiberwiseRelBoundaryHomotopic_iff]
     refine ⟨hbd, hq_eq, Δ[n] ◁ stdSimplex.δ (2 : Fin 3) ≫ L, ?_, ?_, ?_, ?_⟩
-    · rw [ι₀_eq_isoProdDeltaZero_inv_δ₁, Category.assoc, ← whiskerLeft_comp_assoc]
+    · rw [← fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, ← whiskerLeft_comp_assoc]
       have hδ : stdSimplex.δ (1 : Fin 2) ≫ stdSimplex.δ (2 : Fin 3) =
           stdSimplex.δ (1 : Fin 2) ≫ horn₂₂.ι₀₂ ≫ Λ[2, 2].ι := by
         rw [horn.ι_ι]; exact stdSimplex_map_comp_eq _ _ _ _ (by decide)
       rw [hδ, whiskerLeft_comp_assoc, whiskerLeft_comp_assoc, hL₁, hpo.inl_desc,
-        ← Category.assoc, ← ι₀_eq_isoProdDeltaZero_inv_δ₁, hK₁₀]
-    · rw [ι₁_eq_isoProdDeltaZero_inv_δ₀, Category.assoc, ← whiskerLeft_comp_assoc]
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, hK₁₀]
+    · rw [← fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc, ← whiskerLeft_comp_assoc]
       have hδ : stdSimplex.δ (0 : Fin 2) ≫ stdSimplex.δ (2 : Fin 3) =
           stdSimplex.δ (1 : Fin 2) ≫ horn₂₂.ι₁₂ ≫ Λ[2, 2].ι := by
         rw [horn.ι_ι]; exact stdSimplex_map_comp_eq _ _ _ _ (by decide)
       rw [hδ, whiskerLeft_comp_assoc, whiskerLeft_comp_assoc, hL₁, hpo.inr_desc,
-        ← Category.assoc, ← ι₀_eq_isoProdDeltaZero_inv_δ₁, hK₂₀]
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, hK₂₀]
     · rw [← whisker_exchange_assoc, hL₂]
       dsimp [f₂]
       rw [← whiskerLeft_comp_assoc]
@@ -155,9 +141,9 @@ theorem isIso_of_fiberwiseHomotopic_id {E B : SSet.{u}} {q : E ⟶ B}
         stdSimplex_map_comp_eq _ _ _ _ (by decide)
       rw [hδσ, whiskerLeft_comp_assoc, whisker_exchange_assoc]
       have hι₀ : (Δ[n] : SSet.{u}) ◁ stdSimplex.δ (1 : Fin 2) ≫ K₁ = fst _ _ ≫ σ := by
-        rw [← cancel_epi (isoProdDeltaZero (Δ[n] : SSet.{u})).inv,
-          ← Category.assoc, ← ι₀_eq_isoProdDeltaZero_inv_δ₁, hK₁₀,
-          ← Category.assoc, ← isoProdDeltaZero_hom, (isoProdDeltaZero _).inv_hom_id,
+        rw [← cancel_epi (fstStdSimplexZeroIso (Δ[n] : SSet.{u})).inv,
+          fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, hK₁₀,
+          ← Category.assoc, ← fstStdSimplexZeroIso_hom, (fstStdSimplexZeroIso _).inv_hom_id,
           Category.id_comp]
       rw [hι₀, whiskerRight_fst_assoc, whiskerLeft_fst_assoc]
     · rw [Category.assoc, hLq]
@@ -178,9 +164,9 @@ theorem isIso_of_fiberwiseHomotopic_id {E B : SSet.{u}} {q : E ⟶ B}
       horn₂₀.isPushout.map (tensorLeft (Δ[n] : SSet.{u}))
     have hcompat₀ : (Δ[n] : SSet.{u}) ◁ stdSimplex.δ (1 : Fin 2) ≫ K₁ =
         (Δ[n] : SSet.{u}) ◁ stdSimplex.δ (1 : Fin 2) ≫ K₂ := by
-      rw [← cancel_epi (isoProdDeltaZero (Δ[n] : SSet.{u})).inv,
-        ← Category.assoc, ← ι₀_eq_isoProdDeltaZero_inv_δ₁,
-        ← Category.assoc, ← ι₀_eq_isoProdDeltaZero_inv_δ₁, hK₁₂_start]
+      rw [← cancel_epi (fstStdSimplexZeroIso (Δ[n] : SSet.{u})).inv,
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc,
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, hK₁₂_start]
     let f₁ : (Δ[n] : SSet.{u}) ⊗ Λ[2, 0] ⟶ E := hpo.desc K₁ K₂ hcompat₀
     let f₂ : (∂Δ[n] : SSet.{u}) ⊗ Δ[2] ⟶ E :=
       (∂Δ[n] : SSet.{u}) ◁ stdSimplex.σ (1 : Fin 2) ≫ ∂Δ[n].ι ▷ Δ[1] ≫ K₁
@@ -219,18 +205,18 @@ theorem isIso_of_fiberwiseHomotopic_id {E B : SSet.{u}} {q : E ⟶ B}
     apply hq.eq_of_fiberwiseRelBoundaryHomotopic
     rw [fiberwiseRelBoundaryHomotopic_iff]
     refine ⟨hbd, hq_eq, Δ[n] ◁ stdSimplex.δ (0 : Fin 3) ≫ L, ?_, ?_, ?_, ?_⟩
-    · rw [ι₀_eq_isoProdDeltaZero_inv_δ₁, Category.assoc, ← whiskerLeft_comp_assoc]
+    · rw [← fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, ← whiskerLeft_comp_assoc]
       have hδ : stdSimplex.δ (1 : Fin 2) ≫ stdSimplex.δ (0 : Fin 3) =
           stdSimplex.δ (0 : Fin 2) ≫ horn₂₀.ι₀₁ ≫ Λ[2, 0].ι := by
         rw [horn.ι_ι]; exact stdSimplex_map_comp_eq _ _ _ _ (by decide)
       rw [hδ, whiskerLeft_comp_assoc, whiskerLeft_comp_assoc, hL₁, hpo.inl_desc,
-        ← Category.assoc, ← ι₁_eq_isoProdDeltaZero_inv_δ₀, hK₁₁]
-    · rw [ι₁_eq_isoProdDeltaZero_inv_δ₀, Category.assoc, ← whiskerLeft_comp_assoc]
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc, hK₁₁]
+    · rw [← fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc, ← whiskerLeft_comp_assoc]
       have hδ : stdSimplex.δ (0 : Fin 2) ≫ stdSimplex.δ (0 : Fin 3) =
           stdSimplex.δ (0 : Fin 2) ≫ horn₂₀.ι₀₂ ≫ Λ[2, 0].ι := by
         rw [horn.ι_ι]; exact stdSimplex_map_comp_eq _ _ _ _ (by decide)
       rw [hδ, whiskerLeft_comp_assoc, whiskerLeft_comp_assoc, hL₁, hpo.inr_desc,
-        ← Category.assoc, ← ι₁_eq_isoProdDeltaZero_inv_δ₀, hK₂₁]
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc, hK₂₁]
     · rw [← whisker_exchange_assoc, hL₂]
       dsimp [f₂]
       rw [← whiskerLeft_comp_assoc]
@@ -239,17 +225,17 @@ theorem isIso_of_fiberwiseHomotopic_id {E B : SSet.{u}} {q : E ⟶ B}
         stdSimplex_map_comp_eq _ _ _ _ (by decide)
       rw [hδσ, whiskerLeft_comp_assoc, whisker_exchange_assoc]
       have hι₁ : (Δ[n] : SSet.{u}) ◁ stdSimplex.δ (0 : Fin 2) ≫ K₁ = fst _ _ ≫ σ := by
-        rw [← cancel_epi (isoProdDeltaZero (Δ[n] : SSet.{u})).inv,
-          ← Category.assoc, ← ι₁_eq_isoProdDeltaZero_inv_δ₀, hK₁₁,
-          ← Category.assoc, ← isoProdDeltaZero_hom, (isoProdDeltaZero _).inv_hom_id,
+        rw [← cancel_epi (fstStdSimplexZeroIso (Δ[n] : SSet.{u})).inv,
+          fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc, hK₁₁,
+          ← Category.assoc, ← fstStdSimplexZeroIso_hom, (fstStdSimplexZeroIso _).inv_hom_id,
           Category.id_comp]
       rw [hι₁, whiskerRight_fst_assoc, whiskerLeft_fst_assoc]
     · rw [Category.assoc, hLq]
       simp [b]
   have hdim_lt : ∀ {Δ : SimplexCategory} (a : (∂Δ[n] : SSet.{u}).obj (op Δ)),
-      (image (stdSimplex.objEquiv a.1)).len < n := by
+      (image (stdSimplex.objEquiv a.val)).len < n := by
     intro Δ a
-    let θ := stdSimplex.objEquiv a.1
+    let θ := stdSimplex.objEquiv a.val
     by_contra hge
     push Not at hge
     have hinj : Function.Injective (image.ι θ).toOrderHom :=
@@ -264,50 +250,50 @@ theorem isIso_of_fiberwiseHomotopic_id {E B : SSet.{u}} {q : E ⟶ B}
         (finCongr (congrArg (· + 1) heq))).1 hinj
     have hsurj_e : Function.Surjective (factorThruImage θ).toOrderHom :=
       SimplexCategory.epi_iff_surjective.1 inferInstance
-    exact a.2 (by
+    exact a.property (by
       change Function.Surjective θ.toOrderHom
       rw [← image.fac θ]
       exact hsurj_ι.comp hsurj_e)
   have hι_mem : ∀ {Δ : SimplexCategory} (a : (∂Δ[n] : SSet.{u}).obj (op Δ)),
-      stdSimplex.objEquiv.symm (image.ι (stdSimplex.objEquiv a.1)) ∈
-        ∂Δ[n].obj (op (image (stdSimplex.objEquiv a.1))) := by
+      stdSimplex.objEquiv.symm (image.ι (stdSimplex.objEquiv a.val)) ∈
+        ∂Δ[n].obj (op (image (stdSimplex.objEquiv a.val))) := by
     intro Δ a hsurj_ι
-    have hsurj_ι' : Function.Surjective (image.ι (stdSimplex.objEquiv a.1)).toOrderHom :=
+    have hsurj_ι' : Function.Surjective (image.ι (stdSimplex.objEquiv a.val)).toOrderHom :=
       hsurj_ι
-    have hsurj_e : Function.Surjective (factorThruImage (stdSimplex.objEquiv a.1)).toOrderHom :=
+    have hsurj_e : Function.Surjective (factorThruImage (stdSimplex.objEquiv a.val)).toOrderHom :=
       SimplexCategory.epi_iff_surjective.1 inferInstance
-    exact a.2 (by
-      change Function.Surjective (stdSimplex.objEquiv a.1).toOrderHom
-      rw [← image.fac (stdSimplex.objEquiv a.1)]
+    exact a.property (by
+      change Function.Surjective (stdSimplex.objEquiv a.val).toOrderHom
+      rw [← image.fac (stdSimplex.objEquiv a.val)]
       exact hsurj_ι'.comp hsurj_e)
   have hbd_lift (u : (∂Δ[n] : SSet.{u}) ⟶ E) : ∃ v : (∂Δ[n] : SSet.{u}) ⟶ E, v ≫ e = u := by
     have hbij_im {Δ : SimplexCategory} (a : (∂Δ[n] : SSet.{u}).obj (op Δ)) :
-        Function.Bijective (e.app (op (image (stdSimplex.objEquiv a.1)))) :=
+        Function.Bijective (e.app (op (image (stdSimplex.objEquiv a.val)))) :=
       ih _ (hdim_lt a)
     let liftIm {Δ : SimplexCategory} (a : (∂Δ[n] : SSet.{u}).obj (op Δ)) :
-        E.obj (op (image (stdSimplex.objEquiv a.1))) :=
+        E.obj (op (image (stdSimplex.objEquiv a.val))) :=
       (Equiv.ofBijective _ (hbij_im a)).symm
-        (u.app (op (image (stdSimplex.objEquiv a.1))) ⟨_, hι_mem a⟩)
+        (u.app (op (image (stdSimplex.objEquiv a.val))) ⟨_, hι_mem a⟩)
     have hliftIm_spec {Δ : SimplexCategory} (a : (∂Δ[n] : SSet.{u}).obj (op Δ)) :
         e.app _ (liftIm a) = u.app _ ⟨_, hι_mem a⟩ :=
       (Equiv.ofBijective _ (hbij_im a)).apply_symm_apply _
     let v : (∂Δ[n] : SSet.{u}) ⟶ E :=
       { app := fun Δ ↦ TypeCat.ofHom fun a ↦
-          E.map (factorThruImage (stdSimplex.objEquiv a.1)).op (liftIm a)
+          E.map (factorThruImage (stdSimplex.objEquiv a.val)).op (liftIm a)
         naturality := fun Δ₁ Δ₂ φ ↦ by
           ext a
           dsimp
-          let θ := stdSimplex.objEquiv a.1
+          let θ := stdSimplex.objEquiv a.val
           let a' := (∂Δ[n] : SSet.{u}).map φ a
-          have hθ' : stdSimplex.objEquiv a'.1 = φ.unop ≫ θ := rfl
-          let k : image (stdSimplex.objEquiv a'.1) ⟶ image θ :=
+          have hθ' : stdSimplex.objEquiv a'.val = φ.unop ≫ θ := rfl
+          let k : image (stdSimplex.objEquiv a'.val) ⟶ image θ :=
             image.lift
               { I := image θ
                 m := image.ι θ
                 e := φ.unop ≫ factorThruImage θ
                 fac := by rw [Category.assoc, image.fac]; exact hθ'.symm }
-          have hkm : k ≫ image.ι θ = image.ι (stdSimplex.objEquiv a'.1) := image.lift_fac _
-          have hek : factorThruImage (stdSimplex.objEquiv a'.1) ≫ k =
+          have hkm : k ≫ image.ι θ = image.ι (stdSimplex.objEquiv a'.val) := image.lift_fac _
+          have hek : factorThruImage (stdSimplex.objEquiv a'.val) ≫ k =
               φ.unop ≫ factorThruImage θ := by
             rw [← cancel_mono (image.ι θ), Category.assoc, hkm, image.fac, Category.assoc,
               image.fac]
@@ -327,38 +313,38 @@ theorem isIso_of_fiberwiseHomotopic_id {E B : SSet.{u}} {q : E ⟶ B}
                 u.app _ ((∂Δ[n] : SSet.{u}).map k.op ⟨_, hι_mem a⟩) := by
               simpa [ConcreteCategory.comp_apply] using hunat.symm
             rw [hu', hmk]
-          change E.map (factorThruImage (stdSimplex.objEquiv a'.1)).op (liftIm a') =
+          change E.map (factorThruImage (stdSimplex.objEquiv a'.val)).op (liftIm a') =
             E.map φ (E.map (factorThruImage θ).op (liftIm a))
           symm
           have hop : (factorThruImage θ).op ≫ φ =
-              k.op ≫ (factorThruImage (stdSimplex.objEquiv a'.1)).op :=
+              k.op ≫ (factorThruImage (stdSimplex.objEquiv a'.val)).op :=
             Quiver.Hom.unop_inj hek.symm
           rw [← ConcreteCategory.comp_apply, ← E.map_comp, hop, E.map_comp,
             ConcreteCategory.comp_apply, hk_lift] }
     refine ⟨v, ?_⟩
     ext Δ a
     dsimp [v]
-    have hnat : e.app Δ (E.map (factorThruImage (stdSimplex.objEquiv a.1)).op (liftIm a)) =
-        E.map (factorThruImage (stdSimplex.objEquiv a.1)).op (e.app _ (liftIm a)) := by
+    have hnat : e.app Δ (E.map (factorThruImage (stdSimplex.objEquiv a.val)).op (liftIm a)) =
+        E.map (factorThruImage (stdSimplex.objEquiv a.val)).op (e.app _ (liftIm a)) := by
       simp
-    have hunat : E.map (factorThruImage (stdSimplex.objEquiv a.1)).op (u.app _ ⟨_, hι_mem a⟩) =
-        u.app Δ ((∂Δ[n] : SSet.{u}).map (factorThruImage (stdSimplex.objEquiv a.1)).op
+    have hunat : E.map (factorThruImage (stdSimplex.objEquiv a.val)).op (u.app _ ⟨_, hι_mem a⟩) =
+        u.app Δ ((∂Δ[n] : SSet.{u}).map (factorThruImage (stdSimplex.objEquiv a.val)).op
           ⟨_, hι_mem a⟩) := by
       simpa [ConcreteCategory.comp_apply] using
         ConcreteCategory.congr_hom
-          (u.naturality (factorThruImage (stdSimplex.objEquiv a.1)).op).symm ⟨_, hι_mem a⟩
-    have ha_eq : (∂Δ[n] : SSet.{u}).map (factorThruImage (stdSimplex.objEquiv a.1)).op
+          (u.naturality (factorThruImage (stdSimplex.objEquiv a.val)).op).symm ⟨_, hι_mem a⟩
+    have ha_eq : (∂Δ[n] : SSet.{u}).map (factorThruImage (stdSimplex.objEquiv a.val)).op
         ⟨_, hι_mem a⟩ = a := by
       apply Subtype.ext
       apply stdSimplex.objEquiv.injective
-      change factorThruImage (stdSimplex.objEquiv a.1) ≫ image.ι (stdSimplex.objEquiv a.1) =
-        stdSimplex.objEquiv a.1
+      change factorThruImage (stdSimplex.objEquiv a.val) ≫ image.ι (stdSimplex.objEquiv a.val) =
+        stdSimplex.objEquiv a.val
       exact image.fac _
-    change e.app Δ (E.map (factorThruImage (stdSimplex.objEquiv a.1)).op (liftIm a)) = u.app Δ a
+    change e.app Δ (E.map (factorThruImage (stdSimplex.objEquiv a.val)).op (liftIm a)) = u.app Δ a
     rw [hnat, hliftIm_spec a, hunat, ha_eq]
   have hbd_inj {u₁ u₂ : (∂Δ[n] : SSet.{u}) ⟶ E} (hu : u₁ ≫ e = u₂ ≫ e) : u₁ = u₂ := by
     ext Δ a
-    let θ := stdSimplex.objEquiv a.1
+    let θ := stdSimplex.objEquiv a.val
     let a₀ : (∂Δ[n] : SSet.{u}).obj (op (image θ)) := ⟨_, hι_mem a⟩
     have ha_eq : (∂Δ[n] : SSet.{u}).map (factorThruImage θ).op a₀ = a := by
       apply Subtype.ext
@@ -401,17 +387,19 @@ theorem isIso_of_fiberwiseHomotopic_id {E B : SSet.{u}} {q : E ⟶ B}
     obtain ⟨u₀, hu₀⟩ := hbd_lift (∂Δ[n].ι ≫ σ_y)
     let f₁ : (Δ[n] : SSet.{u}) ⊗ (Λ[1, 1] : SSet.{u}) ⟶ E := fst _ _ ≫ σ_y
     let f₂ : (∂Δ[n] : SSet.{u}) ⊗ Δ[1] ⟶ E := u₀ ▷ Δ[1] ≫ H
+    have : IsIso (horn.ι.{u} (1 : Fin 2) 0 (by decide)) := horn.isIso_ι_one 1 0 (by decide)
+    have he₁_ι : horn.ι.{u} (1 : Fin 2) 0 (by decide) ≫ Λ[1, 1].ι = stdSimplex.δ (0 : Fin 2) :=
+      horn.ι_ι 1 0 (by decide)
     have hcompat : ∂Δ[n].ι ▷ (Λ[1, 1] : SSet.{u}) ≫ f₁ =
         (∂Δ[n] : SSet.{u}) ◁ Λ[1, 1].ι ≫ f₂ := by
-      rw [← cancel_epi ((∂Δ[n] : SSet.{u}) ◁ isoHornOneOne.hom), whisker_exchange_assoc,
-        ← whiskerLeft_comp_assoc, isoHornOneOne_hom_ι,
-        ← cancel_epi (isoProdDeltaZero (∂Δ[n] : SSet.{u})).inv,
-        ← Category.assoc (isoProdDeltaZero _).inv (_ ◁ stdSimplex.δ _),
-        ← ι₁_eq_isoProdDeltaZero_inv_δ₀]
+      rw [← cancel_epi ((∂Δ[n] : SSet.{u}) ◁ horn.ι (1 : Fin 2) 0 (by decide)),
+        whisker_exchange_assoc, ← whiskerLeft_comp_assoc, he₁_ι,
+        ← cancel_epi (fstStdSimplexZeroIso (∂Δ[n] : SSet.{u})).inv,
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc]
       dsimp [f₁, f₂]
       rw [whiskerLeft_fst_assoc, whiskerRight_fst_assoc,
-        ← Category.assoc (isoProdDeltaZero _).inv, ← isoProdDeltaZero_hom,
-        (isoProdDeltaZero _).inv_hom_id, Category.id_comp,
+        ← Category.assoc (fstStdSimplexZeroIso _).inv, ← fstStdSimplexZeroIso_hom,
+        (fstStdSimplexZeroIso _).inv_hom_id, Category.id_comp,
         ι₁_comp_assoc, hH₁, hu₀]
     let b : (Δ[n] : SSet.{u}) ⊗ Δ[1] ⟶ B := fst _ _ ≫ σ_y ≫ q
     have hb₁ : f₁ ≫ q = Δ[n] ◁ Λ[1, 1].ι ≫ b := by
@@ -427,11 +415,11 @@ theorem isIso_of_fiberwiseHomotopic_id {E B : SSet.{u}} {q : E ⟶ B}
     obtain ⟨K, hK₁, hK₂, hKq⟩ :=
       lift_pushoutProduct_horn ∂Δ[n].ι (1 : Fin 2) f₁ f₂ hcompat b hb₁ hb₂
     have hK_end : ι₁ ≫ K = σ_y := by
-      rw [ι₁_eq_isoProdDeltaZero_inv_δ₀, ← isoHornOneOne_hom_ι, whiskerLeft_comp, Category.assoc,
-        Category.assoc, hK₁]
+      rw [← fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc,
+        ← he₁_ι, whiskerLeft_comp_assoc, hK₁]
       dsimp [f₁]
-      rw [whiskerLeft_fst_assoc, ← Category.assoc, ← isoProdDeltaZero_hom,
-        (isoProdDeltaZero _).inv_hom_id, Category.id_comp]
+      rw [whiskerLeft_fst_assoc, ← Category.assoc, ← fstStdSimplexZeroIso_hom,
+        (fstStdSimplexZeroIso _).inv_hom_id, Category.id_comp]
     let σ_x : Δ[n] ⟶ E := ι₀ ≫ K
     have hbd_x : ∂Δ[n].ι ≫ σ_x = u₀ := by
       dsimp [σ_x]
@@ -460,53 +448,12 @@ theorem isIso_of_fiberwiseHomotopic_id {E B : SSet.{u}} {q : E ⟶ B}
 abbrev stdSimplexVertexZero (n : ℕ) : (Δ[n] : SSet.{u}) _⦋0⦌ :=
   stdSimplex.objEquiv.symm (⦋0⦌.const ⦋n⦌ 0)
 
-/-- Contraction homotopy `Δ[n] ⊗ Δ[1] ⟶ Δ[n]` from `const 0` (`ι₀`) to `𝟙 Δ[n]` (`ι₁`), given on
-vertices by `(a, b) ↦ if b = 0 then 0 else a`. -/
-private noncomputable def stdSimplexContract (n : ℕ) :
-    (Δ[n] : SSet.{u}) ⊗ Δ[1] ⟶ Δ[n] where
-  app Δ := TypeCat.ofHom fun p ↦ stdSimplex.objEquiv.symm
-    (SimplexCategory.Hom.mk ⟨fun k ↦
-      if (stdSimplex.objEquiv p.2).toOrderHom k = 0 then 0
-      else (stdSimplex.objEquiv p.1).toOrderHom k,
-      fun k₁ k₂ hk ↦ by
-        dsimp
-        have hm₁ := (stdSimplex.objEquiv p.1).toOrderHom.monotone hk
-        have hm₂ := (stdSimplex.objEquiv p.2).toOrderHom.monotone hk
-        split_ifs with h₁ h₂ h₂
-        · exact le_rfl
-        · exact Fin.zero_le _
-        · exfalso
-          apply h₁
-          exact le_antisymm (h₂ ▸ hm₂) (Fin.zero_le _)
-        · exact hm₁⟩)
-  naturality Δ₁ Δ₂ f := by
-    ext ⟨p₁, p₂⟩
-    apply stdSimplex.objEquiv.injective
-    apply SimplexCategory.Hom.ext
-    apply OrderHom.ext
-    funext k
-    rfl
-
-private lemma ι₀_stdSimplexContract (n : ℕ) :
-    ι₀ ≫ stdSimplexContract n = const (stdSimplexVertexZero n) := by
-  ext Δ p
+private lemma stdSimplexVertexZero_eq (n : ℕ) :
+    stdSimplexVertexZero.{u} n = stdSimplex.obj₀Equiv.symm 0 := by
   apply stdSimplex.objEquiv.injective
-  apply SimplexCategory.Hom.ext
-  apply OrderHom.ext
-  funext k
-  change (if (0 : Fin 2) = 0 then (0 : Fin (n + 1)) else (stdSimplex.objEquiv p).toOrderHom k) = 0
-  simp
-
-private lemma ι₁_stdSimplexContract (n : ℕ) :
-    ι₁ ≫ stdSimplexContract n = 𝟙 (Δ[n] : SSet.{u}) := by
-  ext Δ p
-  apply stdSimplex.objEquiv.injective
-  apply SimplexCategory.Hom.ext
-  apply OrderHom.ext
-  funext k
-  change (if (1 : Fin 2) = 0 then (0 : Fin (n + 1)) else
-    (stdSimplex.objEquiv p).toOrderHom k) = (stdSimplex.objEquiv p).toOrderHom k
-  simp
+  ext i
+  fin_cases i
+  rfl
 
 /-- If `q : M ⟶ B` is a minimal Kan fibration, then for any vertex `b : B _⦋0⦌` and any
 `X : SSet.{u}`, the projection `snd (fiber q b) X : fiber q b ⊗ X ⟶ X` is a minimal Kan
@@ -544,63 +491,70 @@ theorem trivial_minimal_fibration_over_stdSimplex {n : ℕ} {M : SSet.{u}} (q : 
   let F := fiber q v₀
   have hF_const : F.ι ≫ q = const v₀ :=
     (range_le_fiber_iff F.ι q v₀).1 (by simp [F])
-  -- Step 1: lift `G : (F ⊗ Δ[n]) ⊗ Δ[1] ⟶ M` starting at `fst ≫ F.ι` over `snd ▷ Δ[1] ≫ contract`.
+  let c := stdSimplex.contraction.{u} n
+  have hc₀ : ι₀ ≫ c.h = const v₀ := c.h₀.trans (congrArg const (stdSimplexVertexZero_eq n).symm)
+  have hc₁ : ι₁ ≫ c.h = 𝟙 (Δ[n] : SSet.{u}) := c.h₁
+  -- Step 1: lift `G : (F ⊗ Δ[n]) ⊗ Δ[1] ⟶ M` starting at `fst ≫ F.ι` over `snd ▷ Δ[1] ≫ c.h`.
   have hanod₀ : anodyneExtensions (((F : SSet.{u}) ⊗ Δ[n]) ◁ Λ[1, 0].ι) :=
     (anodyneExtensions.horn_ι (0 : Fin 2)).whiskerLeft _
   have : HasLiftingProperty (((F : SSet.{u}) ⊗ Δ[n]) ◁ Λ[1, 0].ι) q :=
     hanod₀ q ((modelCategoryQuillen.fibration_iff q).1 inferInstance)
   let topG : ((F : SSet.{u}) ⊗ Δ[n]) ⊗ Λ[1, 0] ⟶ M := fst _ _ ≫ fst _ _ ≫ F.ι
   let botG : ((F : SSet.{u}) ⊗ Δ[n]) ⊗ Δ[1] ⟶ Δ[n] :=
-    snd (F : SSet.{u}) Δ[n] ▷ Δ[1] ≫ stdSimplexContract n
+    snd (F : SSet.{u}) Δ[n] ▷ Δ[1] ≫ c.h
+  have : IsIso (horn.ι.{u} (0 : Fin 2) 1 (by decide)) := horn.isIso_ι_one 0 1 (by decide)
+  have he₀_ι : horn.ι.{u} (0 : Fin 2) 1 (by decide) ≫ Λ[1, 0].ι = stdSimplex.δ (1 : Fin 2) :=
+    horn.ι_ι 0 1 (by decide)
   have hsqG : CommSq topG (((F : SSet.{u}) ⊗ Δ[n]) ◁ Λ[1, 0].ι) q botG := ⟨by
-    rw [← cancel_epi (((F : SSet.{u}) ⊗ Δ[n]) ◁ isoHornOneZero.hom),
-      ← whiskerLeft_comp_assoc, isoHornOneZero_hom_ι,
-      ← cancel_epi (isoProdDeltaZero ((F : SSet.{u}) ⊗ Δ[n])).inv,
-      ← Category.assoc (isoProdDeltaZero _).inv (_ ◁ stdSimplex.δ _),
-      ← ι₀_eq_isoProdDeltaZero_inv_δ₁]
+    rw [← cancel_epi (((F : SSet.{u}) ⊗ Δ[n]) ◁ horn.ι (0 : Fin 2) 1 (by decide)),
+      ← whiskerLeft_comp_assoc, he₀_ι,
+      ← cancel_epi (fstStdSimplexZeroIso ((F : SSet.{u}) ⊗ Δ[n])).inv,
+      fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc]
     dsimp [topG, botG]
     rw [Category.assoc, Category.assoc, whiskerLeft_fst_assoc,
-      ← Category.assoc (isoProdDeltaZero _).inv, ← isoProdDeltaZero_hom,
-      (isoProdDeltaZero _).inv_hom_id, Category.id_comp, hF_const,
-      ι₀_comp_assoc, ι₀_stdSimplexContract]
+      ← Category.assoc (fstStdSimplexZeroIso _).inv, ← fstStdSimplexZeroIso_hom,
+      (fstStdSimplexZeroIso _).inv_hom_id, Category.id_comp, hF_const,
+      ι₀_comp_assoc, hc₀]
     ext Δ p; rfl⟩
   let G : ((F : SSet.{u}) ⊗ Δ[n]) ⊗ Δ[1] ⟶ M := hsqG.lift
   have hG₀ : ι₀ ≫ G = fst _ _ ≫ F.ι := by
-    rw [ι₀_eq_isoProdDeltaZero_inv_δ₁, ← isoHornOneZero_hom_ι, whiskerLeft_comp,
-      Category.assoc, Category.assoc, hsqG.fac_left]
+    rw [← fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, ← he₀_ι,
+      whiskerLeft_comp_assoc, hsqG.fac_left]
     dsimp [topG]
-    rw [whiskerLeft_fst_assoc, ← Category.assoc, ← isoProdDeltaZero_hom,
-      (isoProdDeltaZero _).inv_hom_id, Category.id_comp]
-  have hGq : G ≫ q = snd _ _ ▷ Δ[1] ≫ stdSimplexContract n := hsqG.fac_right
+    rw [whiskerLeft_fst_assoc, ← Category.assoc, ← fstStdSimplexZeroIso_hom,
+      (fstStdSimplexZeroIso _).inv_hom_id, Category.id_comp]
+  have hGq : G ≫ q = snd _ _ ▷ Δ[1] ≫ c.h := hsqG.fac_right
   let φ : (F : SSet.{u}) ⊗ Δ[n] ⟶ M := ι₁ ≫ G
   have hφq : φ ≫ q = snd _ _ := by
     dsimp [φ]
-    rw [Category.assoc, hGq, ι₁_comp_assoc, ι₁_stdSimplexContract, Category.comp_id]
-  -- Step 2: lift `K : M ⊗ Δ[1] ⟶ M` ending at `𝟙 M` over `q ▷ Δ[1] ≫ contract`.
+    rw [Category.assoc, hGq, ι₁_comp_assoc, hc₁, Category.comp_id]
+  -- Step 2: lift `K : M ⊗ Δ[1] ⟶ M` ending at `𝟙 M` over `q ▷ Δ[1] ≫ c.h`.
   have hanod₁ : anodyneExtensions (M ◁ Λ[1, 1].ι) :=
     (anodyneExtensions.horn_ι (1 : Fin 2)).whiskerLeft M
   have : HasLiftingProperty (M ◁ Λ[1, 1].ι) q :=
     hanod₁ q ((modelCategoryQuillen.fibration_iff q).1 inferInstance)
   let topK : M ⊗ Λ[1, 1] ⟶ M := fst _ _
-  let botK : M ⊗ Δ[1] ⟶ Δ[n] := q ▷ Δ[1] ≫ stdSimplexContract n
+  let botK : M ⊗ Δ[1] ⟶ Δ[n] := q ▷ Δ[1] ≫ c.h
+  have : IsIso (horn.ι.{u} (1 : Fin 2) 0 (by decide)) := horn.isIso_ι_one 1 0 (by decide)
+  have he₁_ι : horn.ι.{u} (1 : Fin 2) 0 (by decide) ≫ Λ[1, 1].ι = stdSimplex.δ (0 : Fin 2) :=
+    horn.ι_ι 1 0 (by decide)
   have hsqK : CommSq topK (M ◁ Λ[1, 1].ι) q botK := ⟨by
-    rw [← cancel_epi (M ◁ isoHornOneOne.hom), ← whiskerLeft_comp_assoc, isoHornOneOne_hom_ι,
-      ← cancel_epi (isoProdDeltaZero M).inv,
-      ← Category.assoc (isoProdDeltaZero _).inv (_ ◁ stdSimplex.δ _),
-      ← ι₁_eq_isoProdDeltaZero_inv_δ₀]
+    rw [← cancel_epi (M ◁ horn.ι (1 : Fin 2) 0 (by decide)), ← whiskerLeft_comp_assoc, he₁_ι,
+      ← cancel_epi (fstStdSimplexZeroIso M).inv,
+      fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc]
     dsimp [topK, botK]
-    rw [whiskerLeft_fst_assoc, ← Category.assoc (isoProdDeltaZero _).inv, ← isoProdDeltaZero_hom,
-      (isoProdDeltaZero _).inv_hom_id, Category.id_comp, ι₁_comp_assoc,
-      ι₁_stdSimplexContract, Category.comp_id]⟩
+    rw [whiskerLeft_fst_assoc, ← Category.assoc (fstStdSimplexZeroIso _).inv,
+      ← fstStdSimplexZeroIso_hom, (fstStdSimplexZeroIso _).inv_hom_id, Category.id_comp,
+      ι₁_comp_assoc, hc₁, Category.comp_id]⟩
   let K : M ⊗ Δ[1] ⟶ M := hsqK.lift
   have hK₁ : ι₁ ≫ K = 𝟙 M := by
-    rw [ι₁_eq_isoProdDeltaZero_inv_δ₀, ← isoHornOneOne_hom_ι, whiskerLeft_comp,
-      Category.assoc, Category.assoc, hsqK.fac_left]
+    rw [← fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc, ← he₁_ι,
+      whiskerLeft_comp_assoc, hsqK.fac_left]
     dsimp [topK]
-    rw [whiskerLeft_fst, ← isoProdDeltaZero_hom, (isoProdDeltaZero _).inv_hom_id]
-  have hKq : K ≫ q = q ▷ Δ[1] ≫ stdSimplexContract n := hsqK.fac_right
+    rw [whiskerLeft_fst, ← fstStdSimplexZeroIso_hom, (fstStdSimplexZeroIso _).inv_hom_id]
+  have hKq : K ≫ q = q ▷ Δ[1] ≫ c.h := hsqK.fac_right
   have hK₀_fib : Subcomplex.range (ι₀ ≫ K) ≤ F := by
-    rw [range_le_fiber_iff, Category.assoc, hKq, ι₀_comp_assoc, ι₀_stdSimplexContract]
+    rw [range_le_fiber_iff, Category.assoc, hKq, ι₀_comp_assoc, hc₀]
     ext Δ p; rfl
   let rM : M ⟶ F := Subcomplex.lift (ι₀ ≫ K) hK₀_fib
   have hrM_ι : rM ≫ F.ι = ι₀ ≫ K := Subcomplex.lift_ι _ _
@@ -617,16 +571,16 @@ theorem trivial_minimal_fibration_over_stdSimplex {n : ℕ} {M : SSet.{u}} (q : 
       rw [ι₀_comp_assoc, hG₀, ← Category.assoc, CartesianMonoidalCategory.lift_fst, hrM_ι]
     have hG'₁ : ι₁ ≫ G' = ψ ≫ φ := by
       dsimp [G', φ]; rw [ι₁_comp_assoc]
-    have hG'q : G' ≫ q = q ▷ Δ[1] ≫ stdSimplexContract n := by
+    have hG'q : G' ≫ q = q ▷ Δ[1] ≫ c.h := by
       dsimp [G']
       rw [Category.assoc, hGq, ← comp_whiskerRight_assoc, hψq]
     have hcompat₀ : M ◁ stdSimplex.δ (1 : Fin 2) ≫ K = M ◁ stdSimplex.δ (1 : Fin 2) ≫ G' := by
-      rw [← cancel_epi (isoProdDeltaZero M).inv,
-        ← Category.assoc, ← ι₀_eq_isoProdDeltaZero_inv_δ₁,
-        ← Category.assoc, ← ι₀_eq_isoProdDeltaZero_inv_δ₁, hG'₀]
+      rw [← cancel_epi (fstStdSimplexZeroIso M).inv,
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc,
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, hG'₀]
     let f₁ : M ⊗ Λ[2, 0] ⟶ M := hpo.desc K G' hcompat₀
     let bot : M ⊗ Δ[2] ⟶ Δ[n] :=
-      q ▷ Δ[2] ≫ Δ[n] ◁ stdSimplex.σ (1 : Fin 2) ≫ stdSimplexContract n
+      q ▷ Δ[2] ≫ Δ[n] ◁ stdSimplex.σ (1 : Fin 2) ≫ c.h
     have hanod20 : anodyneExtensions (M ◁ Λ[2, 0].ι) :=
       (anodyneExtensions.horn_ι (0 : Fin 3)).whiskerLeft M
     have : HasLiftingProperty (M ◁ Λ[2, 0].ι) q :=
@@ -649,19 +603,19 @@ theorem trivial_minimal_fibration_over_stdSimplex {n : ℕ} {M : SSet.{u}} (q : 
     let H_M : M ⊗ Δ[1] ⟶ M := M ◁ stdSimplex.δ (0 : Fin 3) ≫ hsq.lift
     refine isIso_of_fiberwiseHomotopic_id hq (ψ ≫ φ) (by rw [Category.assoc, hφq, hψq]) H_M ?_ ?_ ?_
     · dsimp [H_M]
-      rw [ι₀_eq_isoProdDeltaZero_inv_δ₁, Category.assoc, ← whiskerLeft_comp_assoc]
+      rw [← fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, ← whiskerLeft_comp_assoc]
       have hδ : stdSimplex.δ (1 : Fin 2) ≫ stdSimplex.δ (0 : Fin 3) =
           stdSimplex.δ (0 : Fin 2) ≫ horn₂₀.ι₀₁ ≫ Λ[2, 0].ι := by
         rw [horn.ι_ι]; exact stdSimplex_map_comp_eq _ _ _ _ (by decide)
       rw [hδ, whiskerLeft_comp_assoc, whiskerLeft_comp_assoc, hsq.fac_left, hpo.inl_desc,
-        ← Category.assoc, ← ι₁_eq_isoProdDeltaZero_inv_δ₀, hK₁]
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc, hK₁]
     · dsimp [H_M]
-      rw [ι₁_eq_isoProdDeltaZero_inv_δ₀, Category.assoc, ← whiskerLeft_comp_assoc]
+      rw [← fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc, ← whiskerLeft_comp_assoc]
       have hδ : stdSimplex.δ (0 : Fin 2) ≫ stdSimplex.δ (0 : Fin 3) =
           stdSimplex.δ (0 : Fin 2) ≫ horn₂₀.ι₀₂ ≫ Λ[2, 0].ι := by
         rw [horn.ι_ι]; exact stdSimplex_map_comp_eq _ _ _ _ (by decide)
       rw [hδ, whiskerLeft_comp_assoc, whiskerLeft_comp_assoc, hsq.fac_left, hpo.inr_desc,
-        ← Category.assoc, ← ι₁_eq_isoProdDeltaZero_inv_δ₀, hG'₁]
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc, hG'₁]
     · dsimp [H_M]
       rw [Category.assoc, hsq.fac_right]
       dsimp [bot]
@@ -670,11 +624,11 @@ theorem trivial_minimal_fibration_over_stdSimplex {n : ℕ} {M : SSet.{u}} (q : 
           stdSimplex.σ (0 : Fin 1) ≫ stdSimplex.δ (0 : Fin 2) :=
         stdSimplex_map_comp_eq _ _ _ _ (by decide)
       rw [hδσ, whiskerLeft_comp_assoc]
-      have hι₁ : (Δ[n] : SSet.{u}) ◁ stdSimplex.δ (0 : Fin 2) ≫ stdSimplexContract n =
+      have hι₁ : (Δ[n] : SSet.{u}) ◁ stdSimplex.δ (0 : Fin 2) ≫ c.h =
           fst Δ[n] Δ[0] := by
-        rw [← cancel_epi (isoProdDeltaZero (Δ[n] : SSet.{u})).inv,
-          ← Category.assoc, ← ι₁_eq_isoProdDeltaZero_inv_δ₀, ι₁_stdSimplexContract,
-          ← isoProdDeltaZero_hom, (isoProdDeltaZero _).inv_hom_id]
+        rw [← cancel_epi (fstStdSimplexZeroIso (Δ[n] : SSet.{u})).inv,
+          fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc, hc₁,
+          ← fstStdSimplexZeroIso_hom, (fstStdSimplexZeroIso _).inv_hom_id]
       rw [hι₁, whiskerLeft_fst, whiskerRight_fst]
   -- Step 4: `φ ≫ ψ` is fiberwise homotopic to `𝟙 (F ⊗ Δ[n])` over `Δ[n]` (via `horn₂₂`), hence iso!
   have hiso_φψ : IsIso (φ ≫ ψ) := by
@@ -687,15 +641,15 @@ theorem trivial_minimal_fibration_over_stdSimplex {n : ℕ} {M : SSet.{u}} (q : 
       dsimp [K']; rw [ι₀_comp_assoc, hrM_ι]
     have hK'₁ : ι₁ ≫ K' = φ := by
       dsimp [K']; rw [ι₁_comp_assoc, hK₁, Category.comp_id]
-    have hK'q : K' ≫ q = snd _ _ ▷ Δ[1] ≫ stdSimplexContract n := by
+    have hK'q : K' ≫ q = snd _ _ ▷ Δ[1] ≫ c.h := by
       dsimp [K']; rw [Category.assoc, hKq, ← comp_whiskerRight_assoc, hφq]
     have hcompat₂ : P ◁ stdSimplex.δ (0 : Fin 2) ≫ G = P ◁ stdSimplex.δ (0 : Fin 2) ≫ K' := by
-      rw [← cancel_epi (isoProdDeltaZero P).inv,
-        ← Category.assoc, ← ι₁_eq_isoProdDeltaZero_inv_δ₀,
-        ← Category.assoc, ← ι₁_eq_isoProdDeltaZero_inv_δ₀, hK'₁]
+      rw [← cancel_epi (fstStdSimplexZeroIso P).inv,
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc,
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc, hK'₁]
     let f₁ : P ⊗ Λ[2, 2] ⟶ M := hpo.desc G K' hcompat₂
     let bot : P ⊗ Δ[2] ⟶ Δ[n] :=
-      snd (F : SSet.{u}) Δ[n] ▷ Δ[2] ≫ Δ[n] ◁ stdSimplex.σ (0 : Fin 2) ≫ stdSimplexContract n
+      snd (F : SSet.{u}) Δ[n] ▷ Δ[2] ≫ Δ[n] ◁ stdSimplex.σ (0 : Fin 2) ≫ c.h
     have hanod22 : anodyneExtensions (P ◁ Λ[2, 2].ι) :=
       (anodyneExtensions.horn_ι (2 : Fin 3)).whiskerLeft P
     have : HasLiftingProperty (P ◁ Λ[2, 2].ι) q :=
@@ -726,11 +680,11 @@ theorem trivial_minimal_fibration_over_stdSimplex {n : ℕ} {M : SSet.{u}} (q : 
           stdSimplex.σ (0 : Fin 1) ≫ stdSimplex.δ (1 : Fin 2) :=
         stdSimplex_map_comp_eq _ _ _ _ (by decide)
       rw [hδσ, whiskerLeft_comp_assoc]
-      have hι₀ : (Δ[n] : SSet.{u}) ◁ stdSimplex.δ (1 : Fin 2) ≫ stdSimplexContract n =
+      have hι₀ : (Δ[n] : SSet.{u}) ◁ stdSimplex.δ (1 : Fin 2) ≫ c.h =
           fst Δ[n] Δ[0] ≫ const v₀ := by
-        rw [← cancel_epi (isoProdDeltaZero (Δ[n] : SSet.{u})).inv,
-          ← Category.assoc, ← ι₀_eq_isoProdDeltaZero_inv_δ₁, ι₀_stdSimplexContract,
-          ← Category.assoc, ← isoProdDeltaZero_hom, (isoProdDeltaZero _).inv_hom_id,
+        rw [← cancel_epi (fstStdSimplexZeroIso (Δ[n] : SSet.{u})).inv,
+          fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, hc₀,
+          ← Category.assoc, ← fstStdSimplexZeroIso_hom, (fstStdSimplexZeroIso _).inv_hom_id,
           Category.id_comp]
       rw [hι₀]
       ext Δ p; rfl
@@ -743,24 +697,25 @@ theorem trivial_minimal_fibration_over_stdSimplex {n : ℕ} {M : SSet.{u}} (q : 
       · rw [Category.assoc, CartesianMonoidalCategory.lift_fst, ← cancel_mono F.ι, Category.assoc,
           Subcomplex.lift_ι, Category.id_comp]
         dsimp [L₀₁]
-        rw [ι₀_eq_isoProdDeltaZero_inv_δ₁, Category.assoc, ← whiskerLeft_comp_assoc]
+        rw [← fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, ← whiskerLeft_comp_assoc]
         have hδ : stdSimplex.δ (1 : Fin 2) ≫ stdSimplex.δ (2 : Fin 3) =
             stdSimplex.δ (1 : Fin 2) ≫ horn₂₂.ι₀₂ ≫ Λ[2, 2].ι := by
           rw [horn.ι_ι]; exact stdSimplex_map_comp_eq _ _ _ _ (by decide)
         rw [hδ, whiskerLeft_comp_assoc, whiskerLeft_comp_assoc, hsq.fac_left, hpo.inl_desc,
-          ← Category.assoc, ← ι₀_eq_isoProdDeltaZero_inv_δ₁, hG₀]
+          fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, hG₀]
       · dsimp [H_P]
         rw [Category.assoc, CartesianMonoidalCategory.lift_snd, ι₀_fst_assoc, Category.id_comp]
     · apply CartesianMonoidalCategory.hom_ext
       · rw [Category.assoc, CartesianMonoidalCategory.lift_fst, Category.assoc,
           CartesianMonoidalCategory.lift_fst, ← cancel_mono F.ι, Category.assoc, Subcomplex.lift_ι]
         dsimp [L₀₁]
-        rw [ι₁_eq_isoProdDeltaZero_inv_δ₀, Category.assoc, ← whiskerLeft_comp_assoc]
+        rw [← fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc,
+          ← whiskerLeft_comp_assoc]
         have hδ : stdSimplex.δ (0 : Fin 2) ≫ stdSimplex.δ (2 : Fin 3) =
             stdSimplex.δ (1 : Fin 2) ≫ horn₂₂.ι₁₂ ≫ Λ[2, 2].ι := by
           rw [horn.ι_ι]; exact stdSimplex_map_comp_eq _ _ _ _ (by decide)
         rw [hδ, whiskerLeft_comp_assoc, whiskerLeft_comp_assoc, hsq.fac_left, hpo.inr_desc,
-          ← Category.assoc, ← ι₀_eq_isoProdDeltaZero_inv_δ₁, hK'₀]
+          fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, hK'₀]
         simp [φ, Category.assoc]
       · dsimp [H_P]
         rw [Category.assoc, CartesianMonoidalCategory.lift_snd, ι₁_fst_assoc, Category.assoc,

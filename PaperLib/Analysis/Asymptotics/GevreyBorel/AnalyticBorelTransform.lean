@@ -36,9 +36,23 @@ standard Lean axioms.
   `Asymptotics.norm_analyticBorelTransform_le`, `Asymptotics.hasSum_analyticBorelTransform`,
   `Asymptotics.eq_add_laplaceTransformDir_analyticBorelTransform`,
   `Asymptotics.exists_borelTransform_of_hasUniformGevrey1On_borelDisc`,
+  `Asymptotics.exists_borelTransform_of_hasUniformGevrey1On_laplaceHalfPlane`,
   `Asymptotics.differentiableOn_analyticBorelTransform_param`: holomorphy on ray tubes,
   exponential growth, power series representation at $0$, Laplace recovery, existential theorem,
   and parametric holomorphy.
+
+## References
+
+* G. N. Watson, *A theory of asymptotic series*, Philos. Trans. R. Soc. Lond. Ser. A **211**
+  (1912), DOI `10.1098/rsta.1912.0007`.
+* A. D. Sokal, *An improvement of Watson's theorem on Borel summability*, J. Math. Phys. **21**
+  (1980), DOI `10.1063/1.524408`.
+* B. L. J. Braaksma, *Multisummability and Stokes multipliers of linear meromorphic differential
+  equations*, J. Differential Equations **92** (1991), DOI `10.1016/0022-0396(91)90063-f`.
+* W. Balser, *From Divergent Power Series to Analytic Functions*, Springer, 1994,
+  DOI `10.1007/bfb0073564`.
+* O. Costin, *Asymptotics and Borel Summability*, Chapman & Hall/CRC, 2008,
+  DOI `10.1201/9781420070323`.
 -/
 
 public section
@@ -113,7 +127,7 @@ lemma borelVerticalDeriv_rotate (θ σ : ℝ) (f : ℂ → E) (c : ℕ → E) (n
         (fun k ↦ (Complex.exp ((θ : ℂ) * Complex.I)) ^ k • c k) n t₀ := by
   rw [borelVerticalDeriv_apply, borelVerticalDeriv_apply, smul_add, smul_smul, smul_smul,
     show Complex.exp (-((n + 1 : ℂ) * (θ : ℂ) * Complex.I)) = (eI θ ^ (n + 1))⁻¹ by
-      rw [← Complex.exp_nat_mul, ← Complex.exp_neg]; congr 1; push_cast; ring,
+      rw [← Complex.exp_natCast_mul, ← Complex.exp_neg]; congr 1; push_cast; ring,
     inv_mul_cancel₀ (pow_ne_zero _ (Complex.exp_ne_zero _)), one_smul]
   simp only [Complex.ofReal_zero, zero_mul, mul_zero, neg_zero, Complex.exp_zero, one_div]
   rw [div_eq_mul_inv, mul_comm ((eI θ ^ (n + 1))⁻¹)]; congr 2
@@ -454,13 +468,13 @@ theorem continuous_borelVerticalDeriv {θ R C M σ : ℝ}
   obtain ⟨hint_sq, _⟩ := integrable_and_integral_inv_sq_add hσ_pos
   rw [continuous_iff_continuousAt]; intro t₁
   have hcont_dom : Continuous fun t : {t : ℝ // t < t₁ + 1} ↦
-      ∫ s : ℝ, borelVerticalIntegrand θ σ f c n t.1 s := MeasureTheory.continuous_of_dominated
-    (fun t ↦ (borelVerticalIntegrand_continuous hR hσ hf_diff n t.1).aestronglyMeasurable)
-    (fun t ↦ Eventually.of_forall fun s ↦ (borelVerticalIntegrand_norm_le hR hC hM hσ hf_gev n t.1
-      s).trans (by have := hσ_pos.le; gcongr; exact t.2.le))
+      ∫ s : ℝ, borelVerticalIntegrand θ σ f c n t.val s := MeasureTheory.continuous_of_dominated
+    (fun t ↦ (borelVerticalIntegrand_continuous hR hσ hf_diff n t.val).aestronglyMeasurable)
+    (fun t ↦ Eventually.of_forall fun s ↦ (borelVerticalIntegrand_norm_le hR hC hM hσ hf_gev n
+      t.val s).trans (by have := hσ_pos.le; gcongr; exact t.property.le))
     (hint_sq.const_mul (Real.exp ((t₁ + 1) * σ) * C * M ^ (n + 2) * ((n + 2).factorial : ℝ)))
     (Eventually.of_forall fun s ↦ (Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp
-      continuous_subtype_val).mul continuous_const)).smul continuous_const)
+      continuous_subtypeVal).mul continuous_const)).smul continuous_const)
   exact continuousAt_const.add (continuousAt_const.smul ((hcont_dom.comp (Continuous.subtype_mk
     (continuous_id.min continuous_const) fun t ↦ (min_le_right t (t₁ + 1 / 2)).trans_lt
       (by linarith))).continuousAt.congr_of_eventuallyEq (Filter.Eventually.mono (Iio_mem_nhds
@@ -1100,6 +1114,28 @@ theorem exists_borelTransform_of_hasUniformGevrey1On_borelDisc {θ R : ℝ} (hR 
     differentiableOn_analyticBorelTransform hR hC hM hf_diff hgev, hK_bd,
     fun ξ hξ ↦ hasSum_analyticBorelTransform hR hC hM hf_diff hgev hξ,
     fun z hz ↦ eq_add_laplaceTransformDir_analyticBorelTransform hR hC hM hf_diff hgev hz⟩
+
+/-- **Nevanlinna--Sokal Theorem (Direction 2, $\theta = 0$ on `laplaceHalfPlane R⁻¹`)**: if $f$
+is holomorphic on `laplaceHalfPlane R⁻¹` ($R > 0$) with uniform Gevrey-$1$ expansion $(c_n)$, then
+there exist $\varepsilon > 0$ and $\varphi$ holomorphic on `rayTube 0 ε` of exponential type
+$\le 2 / R$ expanding as $\sum \frac{\xi^n}{n!} c_{n+1}$ at $0$ with
+$f(z) = c_0 + \mathcal{L}_0 \varphi(z)$ on `laplaceHalfPlane (R / 2)⁻¹`. -/
+theorem exists_borelTransform_of_hasUniformGevrey1On_laplaceHalfPlane {R : ℝ} (hR : 0 < R)
+    {f : ℂ → E} {c : ℕ → E} (hf_diff : DifferentiableOn ℂ f (laplaceHalfPlane R⁻¹))
+    (hf_gev : HasUniformGevrey1On (laplaceHalfPlane R⁻¹) f c) : ∃ ε > 0, ∃ M₀ L : ℝ,
+      L ≤ 2 / R ∧ ∃ φ : ℂ → E, DifferentiableOn ℂ φ (rayTube 0 ε) ∧
+      (∀ ξ ∈ rayTube 0 ε, ‖φ ξ‖ ≤ M₀ * Real.exp (L * ‖ξ‖)) ∧ (∀ ξ ∈ Metric.ball 0 ε,
+        HasSum (fun n : ℕ ↦ (ξ ^ n / (n.factorial : ℂ)) • c (n + 1)) (φ ξ)) ∧
+      ∀ z ∈ laplaceHalfPlane (R / 2)⁻¹, f z = c 0 + laplaceTransformDir 0 φ z := by
+  have hdisc : borelDisc 0 R = laplaceHalfPlane R⁻¹ := by
+    rw [borelDisc_zero_eq_laplaceHalfPlane, one_div]
+  have hdisc2 : borelDisc 0 (R / 2) = laplaceHalfPlane (R / 2)⁻¹ := by
+    rw [borelDisc_zero_eq_laplaceHalfPlane, one_div]
+  rw [← hdisc] at hf_diff hf_gev
+  obtain ⟨ε, hε, M₀, L, hLR, φ, hφ_diff, hφ_exp, hφ_sum, hrec⟩ :=
+    exists_borelTransform_of_hasUniformGevrey1On_borelDisc hR hf_diff hf_gev
+  exact ⟨ε, hε, M₀, L, hLR, φ, hφ_diff, hφ_exp, hφ_sum,
+    fun z hz ↦ hrec z (hdisc2 ▸ hz)⟩
 
 omit [CompleteSpace E] in
 private lemma borelDisc_slice_diff {U : Set ℂ} {θ R : ℝ} {f : ℂ × ℂ → E} (hf_diff :

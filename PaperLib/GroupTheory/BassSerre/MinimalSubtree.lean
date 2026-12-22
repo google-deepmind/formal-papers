@@ -27,7 +27,7 @@ nontrivial positive and negative witnesses (`TauCeti.GTree.line` and `TauCeti.GT
 * `TauCeti.GTree.hyperbolicCore`, `TauCeti.GTree.smul_mem_hyperbolicCore`,
   `TauCeti.GTree.isConvex_hyperbolicCore`, `TauCeti.GTree.exists_isHyperbolic_of_fg`,
   `TauCeti.GTree.hyperbolicCore_subset_of_invariant_convex`,
-  `TauCeti.GTree.hyperbolicCore_eq_sInter`, `TauCeti.GTree.minimalSubtree`,
+  `TauCeti.GTree.hyperbolicCore_eq_sInter`, `PaperLib.GroupTheory.BassSerre.minimalSubtree`,
   `TauCeti.GTree.minimalSubtree_isMinimal`, `TauCeti.GTree.isMinimal_iff_hyperbolicCore_eq_univ`.
 * `TauCeti.GTree.IsMinimal.finite_quotientGraph_V`,
   `TauCeti.GTree.IsMinimal.finite_quotientGraph_E`,
@@ -51,29 +51,29 @@ variable (Γ : SerreGraph.{u, v}) (S : Set Γ.V)
 @[expose] def inducedSubgraph : SerreGraph.{u, v} where
   V := ↥S
   E := {e : Γ.E // Γ.src e ∈ S ∧ Γ.tgt e ∈ S}
-  src e := ⟨Γ.src e.1, e.2.1⟩
-  rev e := ⟨Γ.rev e.1, by rw [Γ.src_rev, Γ.tgt_rev]; exact ⟨e.2.2, e.2.1⟩⟩
-  rev_rev e := Subtype.ext (Γ.rev_rev e.1)
-  rev_ne e he := Γ.rev_ne e.1 (congrArg Subtype.val he)
+  src e := ⟨Γ.src e.val, e.property.1⟩
+  rev e := ⟨Γ.rev e.val, by rw [Γ.src_rev, Γ.tgt_rev]; exact ⟨e.property.2, e.property.1⟩⟩
+  rev_rev e := Subtype.ext (Γ.rev_rev e.val)
+  rev_ne e he := Γ.rev_ne e.val (congrArg Subtype.val he)
 
 /-- Definitional unfolding of `TauCeti.SerreGraph.inducedSubgraph`. -/
 theorem inducedSubgraph_def : Γ.inducedSubgraph S =
-    ⟨↥S, {e : Γ.E // Γ.src e ∈ S ∧ Γ.tgt e ∈ S}, fun e ↦ ⟨Γ.src e.1, e.2.1⟩,
-      fun e ↦ ⟨Γ.rev e.1, by rw [Γ.src_rev, Γ.tgt_rev]; exact ⟨e.2.2, e.2.1⟩⟩,
-      fun e ↦ Subtype.ext (Γ.rev_rev e.1),
-      fun e he ↦ Γ.rev_ne e.1 (congrArg Subtype.val he)⟩ := (rfl)
+    ⟨↥S, {e : Γ.E // Γ.src e ∈ S ∧ Γ.tgt e ∈ S}, fun e ↦ ⟨Γ.src e.val, e.property.1⟩,
+      fun e ↦ ⟨Γ.rev e.val, by rw [Γ.src_rev, Γ.tgt_rev]; exact ⟨e.property.2, e.property.1⟩⟩,
+      fun e ↦ Subtype.ext (Γ.rev_rev e.val),
+      fun e he ↦ Γ.rev_ne e.val (congrArg Subtype.val he)⟩ := (rfl)
 
 /-- The underlying vertex of the source of a dart in `Γ.inducedSubgraph S` is `Γ.src e.1`. -/
 @[simp, grind =] theorem inducedSubgraph_src_val (e : (Γ.inducedSubgraph S).E) :
-    ((Γ.inducedSubgraph S).src e).1 = Γ.src e.1 := (rfl)
+    ((Γ.inducedSubgraph S).src e).val = Γ.src e.val := (rfl)
 
 /-- The underlying dart of the reversal of a dart in `Γ.inducedSubgraph S` is `Γ.rev e.1`. -/
 @[simp, grind =] theorem inducedSubgraph_rev_val (e : (Γ.inducedSubgraph S).E) :
-    ((Γ.inducedSubgraph S).rev e).1 = Γ.rev e.1 := (rfl)
+    ((Γ.inducedSubgraph S).rev e).val = Γ.rev e.val := (rfl)
 
 /-- The underlying vertex of the target of a dart in `Γ.inducedSubgraph S` is `Γ.tgt e.1`. -/
 @[simp, grind =] theorem inducedSubgraph_tgt_val (e : (Γ.inducedSubgraph S).E) :
-    ((Γ.inducedSubgraph S).tgt e).1 = Γ.tgt e.1 := by
+    ((Γ.inducedSubgraph S).tgt e).val = Γ.tgt e.val := by
   rw [(Γ.inducedSubgraph S).tgt_def, Γ.tgt_def]; rfl
 
 /-- Canonical inclusion morphism `(Γ.inducedSubgraph S).Hom Γ`. -/
@@ -86,11 +86,11 @@ theorem inducedInclusion_def : Γ.inducedInclusion S =
 
 /-- The vertex map of `Γ.inducedInclusion S` is the subtype coercion `Subtype.val`. -/
 @[simp, grind =] theorem inducedInclusion_mapV (v : (Γ.inducedSubgraph S).V) :
-    (Γ.inducedInclusion S).mapV v = v.1 := (rfl)
+    (Γ.inducedInclusion S).mapV v = v.val := (rfl)
 
 /-- The dart map of `Γ.inducedInclusion S` is the subtype coercion `Subtype.val`. -/
 @[simp, grind =] theorem inducedInclusion_mapE (e : (Γ.inducedSubgraph S).E) :
-    (Γ.inducedInclusion S).mapE e = e.1 := (rfl)
+    (Γ.inducedInclusion S).mapE e = e.val := (rfl)
 
 variable {Γ S}
 
@@ -103,13 +103,13 @@ theorem exists_inducedSubgraph_path {a b : Γ.V} (p : Γ.Path a b)
   induction p with
   | nil => exact ⟨.nil, rfl⟩
   | @cons b c p e ih =>
-    have he : Γ.src e.1 ∈ S ∧ Γ.tgt e.1 ∈ S := hp e.1 (by simp)
-    have hbS : b ∈ S := e.2.1 ▸ he.1
+    have he : Γ.src e.val ∈ S ∧ Γ.tgt e.val ∈ S := hp e.val (by simp)
+    have hbS : b ∈ S := e.property.1 ▸ he.1
     obtain ⟨q, hq⟩ := ih (fun f hf ↦ hp f (by simp [hf])) hbS
     let f : @Quiver.Hom (Γ.inducedSubgraph S).V (Γ.inducedSubgraph S).toQuiver
         ⟨b, hbS⟩ ⟨c, hb⟩ :=
-      ⟨⟨e.1, he⟩, Subtype.ext e.2.1,
-        Subtype.ext ((Γ.inducedSubgraph_tgt_val S ⟨e.1, he⟩).trans e.2.2)⟩
+      ⟨⟨e.val, he⟩, Subtype.ext e.property.1,
+        Subtype.ext ((Γ.inducedSubgraph_tgt_val S ⟨e.val, he⟩).trans e.property.2)⟩
     exact ⟨q.cons f, congrArg (fun t ↦ t.cons e) hq⟩
 
 /-- `Γ.inducedInclusion S` preserves and reflects reduced paths. -/
@@ -122,13 +122,15 @@ theorem exists_inducedSubgraph_path {a b : Γ.V} (p : Γ.Path a b)
 private theorem lift_reducedPath_inducedSubgraph (hT : Γ.IsTree) (hS_conv : Γ.IsConvex S)
     (u v : (Γ.inducedSubgraph S).V) :
     ∃ q : (Γ.inducedSubgraph S).Path u v,
-      (Γ.inducedInclusion S).toPrefunctor.mapPath q = hT.reducedPath u.1 v.1 ∧
+      (Γ.inducedInclusion S).toPrefunctor.mapPath q = hT.reducedPath u.val v.val ∧
         Path.IsReduced (Γ.inducedSubgraph S) q := by
-  obtain ⟨q, hq⟩ := exists_inducedSubgraph_path (hT.reducedPath u.1 v.1)
-    (fun e he ↦ ⟨isConvex_iff.mp hS_conv u.1 u.2 v.1 v.2 _ (hT.reducedPath_isReduced u.1 v.1) e he,
-      hS_conv.tgt_mem u.2 v.2 (hT.reducedPath_isReduced u.1 v.1) he⟩) u.2 v.2
+  obtain ⟨q, hq⟩ := exists_inducedSubgraph_path (hT.reducedPath u.val v.val)
+    (fun e he ↦ ⟨isConvex_iff.mp hS_conv u.val u.property v.val v.property _
+        (hT.reducedPath_isReduced u.val v.val) e he,
+      hS_conv.tgt_mem u.property v.property
+          (hT.reducedPath_isReduced u.val v.val) he⟩) u.property v.property
   exact ⟨q, hq,
-    (isReduced_inducedInclusion_mapPath_iff q).mp (hq ▸ hT.reducedPath_isReduced u.1 v.1)⟩
+    (isReduced_inducedInclusion_mapPath_iff q).mp (hq ▸ hT.reducedPath_isReduced u.val v.val)⟩
 
 /-- In a Serre tree `Γ`, the induced subgraph on any nonempty convex vertex set `S` is a Serre
 tree. -/
@@ -145,13 +147,13 @@ theorem IsTree.inducedSubgraph (hT : Γ.IsTree) (hS_ne : S.Nonempty) (hS_conv : 
 /-- Isometric vertex inclusion of an induced nonempty convex subtree of a Serre tree. -/
 @[simp, grind =] theorem IsTree.dist_inducedSubgraph (hT : Γ.IsTree) (hS_ne : S.Nonempty)
     (hS_conv : Γ.IsConvex S) (u v : (Γ.inducedSubgraph S).V) :
-    (Γ.inducedSubgraph S).dist u v = Γ.dist u.1 v.1 := by
+    (Γ.inducedSubgraph S).dist u v = Γ.dist u.val v.val := by
   obtain ⟨q, hq, hq_red⟩ := lift_reducedPath_inducedSubgraph hT hS_conv u v
-  have hlen : q.length = (hT.reducedPath u.1 v.1).length :=
+  have hlen : q.length = (hT.reducedPath u.val v.val).length :=
     (Prefunctor.length_mapPath (Γ.inducedInclusion S).toPrefunctor q).symm.trans
       (congrArg Quiver.Path.length hq)
   exact ((hT.inducedSubgraph hS_ne hS_conv).isAcyclic.dist_eq_length hq_red).trans
-    (hlen.trans (hT.length_reducedPath_eq_dist u.1 v.1))
+    (hlen.trans (hT.length_reducedPath_eq_dist u.val v.val))
 
 /-- For a convex vertex set `S` in a Serre tree `Γ`, a subset `U ⊆ S` is convex in
 `Γ.inducedSubgraph S` if and only if its ambient image `Subtype.val '' U` is convex in `Γ`. -/
@@ -163,16 +165,16 @@ theorem IsTree.isConvex_inducedSubgraph_iff (hT : Γ.IsTree) (hS_conv : Γ.IsCon
   · rcases ha with ⟨u, hu, rfl⟩; rcases hb with ⟨v, hv, rfl⟩
     obtain ⟨q, hq, hq_red⟩ := lift_reducedPath_inducedSubgraph hT hS_conv u v
     obtain rfl := hT.eq_reducedPath_of_isReduced hp
-    have hd : Path.darts Γ (hT.reducedPath u.1 v.1) =
+    have hd : Path.darts Γ (hT.reducedPath u.val v.val) =
         (Path.darts (Γ.inducedSubgraph S) q).map (Γ.inducedInclusion S).mapE :=
       (congrArg (Path.darts Γ) hq.symm).trans (Hom.darts_mapPath _ (Γ.inducedInclusion S) q)
     rw [hd, List.mem_map] at he
     obtain ⟨f, hf, rfl⟩ := he
     exact ⟨(Γ.inducedSubgraph S).src f, hU u hu v hv q hq_red f hf, rfl⟩
-  · have hm : e.1 ∈ Path.darts Γ ((Γ.inducedInclusion S).toPrefunctor.mapPath q) := by
+  · have hm : e.val ∈ Path.darts Γ ((Γ.inducedInclusion S).toPrefunctor.mapPath q) := by
       rw [Hom.darts_mapPath]; exact List.mem_map_of_mem he
-    obtain ⟨w, hw, hw_eq⟩ := hU u.1 ⟨u, hu, rfl⟩ v.1 ⟨v, hv, rfl⟩ _
-      ((isReduced_inducedInclusion_mapPath_iff q).mpr hq) e.1 hm
+    obtain ⟨w, hw, hw_eq⟩ := hU u.val ⟨u, hu, rfl⟩ v.val ⟨v, hv, rfl⟩ _
+      ((isReduced_inducedInclusion_mapPath_iff q).mpr hq) e.val hm
     exact (show w = (Γ.inducedSubgraph S).src e from Subtype.ext hw_eq) ▸ hw
 
 end InducedSubgraph
@@ -192,19 +194,21 @@ variable {G : Type w} [Group G] (T : GTree.{u, v} G) {S : Set T.V}
 @[expose] def inducedSubgraphAction (hS_inv : ∀ g : G, ∀ v ∈ S, g • v ∈ S) :
     G →* (T.toSerreGraph.inducedSubgraph S).Aut where
   toFun g :=
-    { equivV := ⟨fun v ↦ ⟨g • v.1, hS_inv g v.1 v.2⟩, fun v ↦ ⟨g⁻¹ • v.1, hS_inv g⁻¹ v.1 v.2⟩,
-        fun v ↦ Subtype.ext (inv_smul_smul g v.1), fun v ↦ Subtype.ext (smul_inv_smul g v.1)⟩
-      equivE := ⟨fun e ↦ ⟨g • e.1,
-          by rw [T.src_smul, T.tgt_smul]; exact ⟨hS_inv g _ e.2.1, hS_inv g _ e.2.2⟩⟩,
-        fun e ↦ ⟨g⁻¹ • e.1,
-          by rw [T.src_smul, T.tgt_smul]; exact ⟨hS_inv g⁻¹ _ e.2.1, hS_inv g⁻¹ _ e.2.2⟩⟩,
-        fun e ↦ Subtype.ext (inv_smul_smul g e.1), fun e ↦ Subtype.ext (smul_inv_smul g e.1)⟩
-      map_src := fun e ↦ Subtype.ext (T.src_smul g e.1)
-      map_rev := fun e ↦ Subtype.ext (T.rev_smul g e.1).symm }
-  map_one' := Iso.ext (fun v ↦ Subtype.ext (one_smul G v.1))
-    (fun e ↦ Subtype.ext (one_smul G e.1))
-  map_mul' g₁ g₂ := Iso.ext (fun v ↦ Subtype.ext (mul_smul g₁ g₂ v.1))
-    (fun e ↦ Subtype.ext (mul_smul g₁ g₂ e.1))
+    { equivV := ⟨fun v ↦ ⟨g • v.val, hS_inv g v.val v.property⟩, fun v ↦ ⟨g⁻¹ • v.val, hS_inv g⁻¹
+        v.val v.property⟩,
+        fun v ↦ Subtype.ext (inv_smul_smul g v.val), fun v ↦ Subtype.ext (smul_inv_smul g v.val)⟩
+      equivE := ⟨fun e ↦ ⟨g • e.val,
+          by rw [T.src_smul, T.tgt_smul]; exact ⟨hS_inv g _ e.property.1, hS_inv g _ e.property.2⟩⟩,
+        fun e ↦ ⟨g⁻¹ • e.val,
+          by rw [T.src_smul, T.tgt_smul]; exact ⟨hS_inv g⁻¹ _ e.property.1, hS_inv g⁻¹ _
+              e.property.2⟩⟩,
+        fun e ↦ Subtype.ext (inv_smul_smul g e.val), fun e ↦ Subtype.ext (smul_inv_smul g e.val)⟩
+      map_src := fun e ↦ Subtype.ext (T.src_smul g e.val)
+      map_rev := fun e ↦ Subtype.ext (T.rev_smul g e.val).symm }
+  map_one' := Iso.ext (fun v ↦ Subtype.ext (one_smul G v.val))
+    (fun e ↦ Subtype.ext (one_smul G e.val))
+  map_mul' g₁ g₂ := Iso.ext (fun v ↦ Subtype.ext (mul_smul g₁ g₂ v.val))
+    (fun e ↦ Subtype.ext (mul_smul g₁ g₂ e.val))
 
 /-- Induced convex `G`-subtree `T|_S` on a nonempty `G`-invariant convex subset `S ⊆ T.V`. -/
 @[expose] def convexSubtree (hS_ne : S.Nonempty) (hS_conv : T.IsConvex S)
@@ -212,7 +216,7 @@ variable {G : Type w} [Group G] (T : GTree.{u, v} G) {S : Set T.V}
   toSerreGraph := T.toSerreGraph.inducedSubgraph S
   isTree := T.isTree.inducedSubgraph hS_ne hS_conv
   action := T.inducedSubgraphAction hS_inv
-  action_smul_ne_rev g e he := T.smul_ne_rev g e.1 (congrArg Subtype.val he)
+  action_smul_ne_rev g e he := T.smul_ne_rev g e.val (congrArg Subtype.val he)
 
 /-- Definitional unfolding of `TauCeti.GTree.convexSubtree`. -/
 theorem convexSubtree_def (hS_ne : S.Nonempty) (hS_conv : T.IsConvex S)
@@ -220,7 +224,7 @@ theorem convexSubtree_def (hS_ne : S.Nonempty) (hS_conv : T.IsConvex S)
     T.convexSubtree hS_ne hS_conv hS_inv =
       ⟨T.toSerreGraph.inducedSubgraph S, T.isTree.inducedSubgraph hS_ne hS_conv,
         T.inducedSubgraphAction hS_inv,
-        fun g e he ↦ T.smul_ne_rev g e.1 (congrArg Subtype.val he)⟩ := (rfl)
+        fun g e he ↦ T.smul_ne_rev g e.val (congrArg Subtype.val he)⟩ := (rfl)
 
 /-- The underlying Serre graph of `T.convexSubtree` is `T.toSerreGraph.inducedSubgraph S`. -/
 @[simp, grind =] theorem convexSubtree_toSerreGraph (hS_ne : S.Nonempty) (hS_conv : T.IsConvex S)
@@ -232,14 +236,15 @@ theorem convexSubtree_def (hS_ne : S.Nonempty) (hS_conv : T.IsConvex S)
 @[simp, grind =] theorem convexSubtree_smul_vertex (hS_ne : S.Nonempty) (hS_conv : T.IsConvex S)
     (hS_inv : ∀ g : G, ∀ v ∈ S, g • v ∈ S) (g : G)
     (v : (T.convexSubtree hS_ne hS_conv hS_inv).V) :
-    g • v = ⟨g • v.1, hS_inv g v.1 v.2⟩ := (rfl)
+    g • v = ⟨g • v.val, hS_inv g v.val v.property⟩ := (rfl)
 
 /-- The `G`-action on darts of `T.convexSubtree` is the restriction of the action on `T.E`. -/
 @[simp, grind =] theorem convexSubtree_smul_dart (hS_ne : S.Nonempty) (hS_conv : T.IsConvex S)
     (hS_inv : ∀ g : G, ∀ v ∈ S, g • v ∈ S) (g : G)
     (e : (T.convexSubtree hS_ne hS_conv hS_inv).E) :
-    g • e = ⟨g • e.1,
-      by rw [T.src_smul, T.tgt_smul]; exact ⟨hS_inv g _ e.2.1, hS_inv g _ e.2.2⟩⟩ := (rfl)
+    g • e = ⟨g • e.val,
+      by rw [T.src_smul, T.tgt_smul]; exact ⟨hS_inv g _ e.property.1, hS_inv g _ e.property.2⟩⟩ :=
+          (rfl)
 
 /-- Canonical inclusion Serre-graph morphism from `T.convexSubtree` into `T.toSerreGraph`. -/
 @[expose] def convexSubtreeInclusion (hS_ne : S.Nonempty) (hS_conv : T.IsConvex S)
@@ -255,17 +260,17 @@ theorem convexSubtreeInclusion_def (hS_ne : S.Nonempty) (hS_conv : T.IsConvex S)
 /-- The vertex map of `T.convexSubtreeInclusion` is the subtype coercion `Subtype.val`. -/
 @[simp, grind =] theorem convexSubtreeInclusion_mapV (hS_ne : S.Nonempty) (hS_conv : T.IsConvex S)
     (hS_inv : ∀ g : G, ∀ v ∈ S, g • v ∈ S) (v : (T.convexSubtree hS_ne hS_conv hS_inv).V) :
-    (T.convexSubtreeInclusion hS_ne hS_conv hS_inv).mapV v = v.1 := (rfl)
+    (T.convexSubtreeInclusion hS_ne hS_conv hS_inv).mapV v = v.val := (rfl)
 
 /-- The dart map of `T.convexSubtreeInclusion` is the subtype coercion `Subtype.val`. -/
 @[simp, grind =] theorem convexSubtreeInclusion_mapE (hS_ne : S.Nonempty) (hS_conv : T.IsConvex S)
     (hS_inv : ∀ g : G, ∀ v ∈ S, g • v ∈ S) (e : (T.convexSubtree hS_ne hS_conv hS_inv).E) :
-    (T.convexSubtreeInclusion hS_ne hS_conv hS_inv).mapE e = e.1 := (rfl)
+    (T.convexSubtreeInclusion hS_ne hS_conv hS_inv).mapE e = e.val := (rfl)
 
 /-- Isometric vertex inclusion of an induced convex `G`-subtree. -/
 @[simp, grind =] theorem convexSubtree_dist (hS_ne : S.Nonempty) (hS_conv : T.IsConvex S)
     (hS_inv : ∀ g : G, ∀ v ∈ S, g • v ∈ S) (u v : (T.convexSubtree hS_ne hS_conv hS_inv).V) :
-    SerreGraph.dist (T.convexSubtree hS_ne hS_conv hS_inv).toSerreGraph u v = T.dist u.1 v.1 :=
+    SerreGraph.dist (T.convexSubtree hS_ne hS_conv hS_inv).toSerreGraph u v = T.dist u.val v.val :=
   T.isTree.dist_inducedSubgraph hS_ne hS_conv u v
 
 private theorem projMinSet_mem_of_convex_invariant (hS_conv : T.IsConvex S)
@@ -289,7 +294,7 @@ private theorem projMinSet_mem_of_convex_invariant (hS_conv : T.IsConvex S)
     exact T.dist_projMinSet_smul g hS_ne.some
   · obtain ⟨u, hu⟩ := (T.convexSubtree hS_ne hS_conv hS_inv).exists_dist_eq_translationLength g
     rw [← hu, T.convexSubtree_dist hS_ne hS_conv hS_inv, T.convexSubtree_smul_vertex]
-    exact T.translationLength_le g u.1
+    exact T.translationLength_le g u.val
 
 /-- An element is elliptic on `T.convexSubtree` if and only if it is elliptic on `T`. -/
 @[simp, grind =] theorem convexSubtree_isElliptic_iff (hS_ne : S.Nonempty)
@@ -307,7 +312,7 @@ private theorem projMinSet_mem_of_convex_invariant (hS_conv : T.IsConvex S)
 /-- The minimal displacement set of `g` on `T.convexSubtree` is `{v ∈ S | v ∈ T.minSet g}`. -/
 @[simp, grind =] theorem convexSubtree_minSet (hS_ne : S.Nonempty) (hS_conv : T.IsConvex S)
     (hS_inv : ∀ g : G, ∀ v ∈ S, g • v ∈ S) (g : G) :
-    (T.convexSubtree hS_ne hS_conv hS_inv).minSet g = {v : ↥S | v.1 ∈ T.minSet g} := by
+    (T.convexSubtree hS_ne hS_conv hS_inv).minSet g = {v : ↥S | v.val ∈ T.minSet g} := by
   ext v
   rw [mem_minSet_iff, T.convexSubtree_dist hS_ne hS_conv hS_inv, T.convexSubtree_smul_vertex,
     T.convexSubtree_translationLength]
@@ -324,7 +329,7 @@ theorem smul_mem_fixedPoints_normal (g : G) {v : T.V} (hv : v ∈ fixedPoints N 
     g • v ∈ fixedPoints N T.V := by
   rw [mem_fixedPoints] at hv ⊢
   intro n
-  have hconj : g⁻¹ * (n : G) * g ∈ N := Subgroup.Normal.conj_mem' ‹_› n.1 n.2 g
+  have hconj : g⁻¹ * (n : G) * g ∈ N := Subgroup.Normal.conj_mem' ‹_› n.val n.property g
   have hfix : (⟨g⁻¹ * (n : G) * g, hconj⟩ : N) • v = v := hv ⟨g⁻¹ * (n : G) * g, hconj⟩
   calc n • (g • v) = (n : G) • (g • v) := rfl
     _ = g • ((g⁻¹ * (n : G) * g) • v) := by simp [mul_smul]
@@ -340,9 +345,10 @@ theorem normal_le_ker_fixedPointsSubtree_action (hN : (fixedPoints N T.V).Nonemp
     N ≤ (T.fixedPointsSubtree N hN).action.ker := by
   intro n hn
   rw [MonoidHom.mem_ker]
-  refine Iso.ext (fun v ↦ Subtype.ext (v.2 ⟨n, hn⟩)) (fun e ↦ Subtype.ext ?_)
-  exact Aut.smul_eq_of_mem_darts T.isTree.isAcyclic (T.action n) (e.2.1 ⟨n, hn⟩) (e.2.2 ⟨n, hn⟩)
-    (Path.isReduced_toPath _ (T.dart e.1)) (by simp)
+  refine Iso.ext (fun v ↦ Subtype.ext (v.property ⟨n, hn⟩)) (fun e ↦ Subtype.ext ?_)
+  exact Aut.smul_eq_of_mem_darts T.isTree.isAcyclic (T.action n) (e.property.1 ⟨n, hn⟩)
+      (e.property.2 ⟨n, hn⟩)
+    (Path.isReduced_toPath _ (T.dart e.val)) (by simp)
 
 /-- When `N ⊴ G` has a nonempty fixed-point set on `T`, the action of `G` on the fixed-point
 subtree descends via `QuotientGroup.lift` to a `(G ⧸ N)`-tree. -/
@@ -352,7 +358,7 @@ subtree descends via `QuotientGroup.lift` to a `(G ⧸ N)`-tree. -/
   isTree := (T.fixedPointsSubtree N hN).isTree
   action := QuotientGroup.lift N (T.fixedPointsSubtree N hN).action
     (T.normal_le_ker_fixedPointsSubtree_action N hN)
-  action_smul_ne_rev q e := Quotient.inductionOn' q fun g ↦
+  action_smul_ne_rev q e := Quotient.inductionOn q fun g ↦
     (T.fixedPointsSubtree N hN).action_smul_ne_rev g e
 
 /-- Definitional unfolding of `TauCeti.GTree.fixedPointsQuotientTree`. -/
@@ -361,7 +367,7 @@ theorem fixedPointsQuotientTree_def (hN : (fixedPoints N T.V).Nonempty) :
       ⟨(T.fixedPointsSubtree N hN).toSerreGraph, (T.fixedPointsSubtree N hN).isTree,
         QuotientGroup.lift N (T.fixedPointsSubtree N hN).action
           (T.normal_le_ker_fixedPointsSubtree_action N hN),
-        fun q e ↦ Quotient.inductionOn' q fun g ↦
+        fun q e ↦ Quotient.inductionOn q fun g ↦
           (T.fixedPointsSubtree N hN).action_smul_ne_rev g e⟩ := (rfl)
 
 /-- The underlying Serre graph of `T.fixedPointsQuotientTree N hN` is the induced subgraph on
@@ -374,15 +380,15 @@ theorem fixedPointsQuotientTree_def (hN : (fixedPoints N T.V).Nonempty) :
 @[simp, grind =] theorem fixedPointsQuotientTree_smul_vertex (hN : (fixedPoints N T.V).Nonempty)
     (g : G) (v : (T.fixedPointsQuotientTree N hN).V) :
     (QuotientGroup.mk g : G ⧸ N) • v =
-      ⟨g • v.1, T.smul_mem_fixedPoints_normal N g v.2⟩ := (rfl)
+      ⟨g • v.val, T.smul_mem_fixedPoints_normal N g v.property⟩ := (rfl)
 
 /-- Action of a coset `QuotientGroup.mk g : G ⧸ N` on a dart of `T.fixedPointsQuotientTree`. -/
 @[simp, grind =] theorem fixedPointsQuotientTree_smul_dart (hN : (fixedPoints N T.V).Nonempty)
     (g : G) (e : (T.fixedPointsQuotientTree N hN).E) :
-    (QuotientGroup.mk g : G ⧸ N) • e = ⟨g • e.1, by
+    (QuotientGroup.mk g : G ⧸ N) • e = ⟨g • e.val, by
       rw [T.src_smul, T.tgt_smul]
-      exact ⟨T.smul_mem_fixedPoints_normal N g e.2.1,
-        T.smul_mem_fixedPoints_normal N g e.2.2⟩⟩ := (rfl)
+      exact ⟨T.smul_mem_fixedPoints_normal N g e.property.1,
+        T.smul_mem_fixedPoints_normal N g e.property.2⟩⟩ := (rfl)
 
 end FixedPointsQuotientTree
 
@@ -492,33 +498,35 @@ theorem hyperbolicCore_eq_sInter (hhyp : ∃ g : G, T.IsHyperbolic g) :
 variable (T) in
 /-- Canonical minimal `G`-invariant subtree `T|_{Core_hyp(T)}` when `G` contains a hyperbolic
 element on `T`. -/
-@[expose] def minimalSubtree (hhyp : ∃ g : G, T.IsHyperbolic g) : GTree.{u, v} G :=
+@[expose] def _root_.PaperLib.GroupTheory.BassSerre.minimalSubtree (hhyp : ∃ g : G,
+  T.IsHyperbolic g) : GTree.{u, v} G :=
   T.convexSubtree (T.hyperbolicCore_nonempty_iff.mpr hhyp) T.isConvex_hyperbolicCore
     (fun g _ hv ↦ T.smul_mem_hyperbolicCore g hv)
 
-/-- Definitional unfolding of `TauCeti.GTree.minimalSubtree`. -/
+/-- Definitional unfolding of `PaperLib.GroupTheory.BassSerre.minimalSubtree`. -/
 theorem minimalSubtree_def (hhyp : ∃ g : G, T.IsHyperbolic g) :
-    T.minimalSubtree hhyp =
+    (PaperLib.GroupTheory.BassSerre.minimalSubtree T) hhyp =
       T.convexSubtree (T.hyperbolicCore_nonempty_iff.mpr hhyp) T.isConvex_hyperbolicCore
         (fun g _ hv ↦ T.smul_mem_hyperbolicCore g hv) := (rfl)
 
 /-- The underlying Serre graph of `T.minimalSubtree hhyp` is the induced subgraph on
 `T.hyperbolicCore`. -/
 @[simp, grind =] theorem minimalSubtree_toSerreGraph (hhyp : ∃ g : G, T.IsHyperbolic g) :
-    (T.minimalSubtree hhyp).toSerreGraph = T.toSerreGraph.inducedSubgraph T.hyperbolicCore := (rfl)
+    ((PaperLib.GroupTheory.BassSerre.minimalSubtree T) hhyp).toSerreGraph
+      = T.toSerreGraph.inducedSubgraph T.hyperbolicCore := (rfl)
 
 /-- `T.minimalSubtree hhyp` is a minimal `G`-tree. -/
 theorem minimalSubtree_isMinimal (hhyp : ∃ g : G, T.IsHyperbolic g) :
-    (T.minimalSubtree hhyp).IsMinimal := by
+    ((PaperLib.GroupTheory.BassSerre.minimalSubtree T) hhyp).IsMinimal := by
   refine isMinimal_iff.mpr fun U hU_ne hU_conv hU_inv ↦ Set.eq_univ_of_forall fun u ↦ ?_
   have himg_conv : T.IsConvex (Subtype.val '' U) :=
     (T.isTree.isConvex_inducedSubgraph_iff T.isConvex_hyperbolicCore U).mp hU_conv
   have himg_inv : ∀ g : G, ∀ v ∈ Subtype.val '' U, g • v ∈ Subtype.val '' U := by
     rintro g _ ⟨w, hw, rfl⟩
-    let w' : (T.minimalSubtree hhyp).V := w
+    let w' : ((PaperLib.GroupTheory.BassSerre.minimalSubtree T) hhyp).V := w
     exact ⟨g • w', hU_inv g w' hw, rfl⟩
   obtain ⟨w, hw, hw_eq⟩ := T.hyperbolicCore_subset_of_invariant_convex (hU_ne.image Subtype.val)
-    himg_conv himg_inv u.2
+    himg_conv himg_inv u.property
   exact (Subtype.ext hw_eq : w = u) ▸ hw
 
 /-- When `G` contains a hyperbolic element on `T`, `T` is minimal if and only if
@@ -644,7 +652,7 @@ theorem IsMinimal.finite_quotientGraph_V [Group.FG G] (hmin : T.IsMinimal) :
     Finite (T.toSerreGraph.quotientGraph G).V := by
   obtain ⟨KV, _, hKV_fin, _, hSV, _⟩ := exists_finite_fundamental_sets hmin
   have : Finite ↥KV := hKV_fin.to_subtype
-  refine Finite.of_surjective (fun x : ↥KV ↦ (T.toSerreGraph.quotientHom G).mapV x.1) fun q ↦ ?_
+  refine Finite.of_surjective (fun x : ↥KV ↦ (T.toSerreGraph.quotientHom G).mapV x.val) fun q ↦ ?_
   obtain ⟨v, rfl⟩ := T.toSerreGraph.quotientHom_mapV_surjective G q
   obtain ⟨g, x, hx, rfl⟩ := hSV v
   exact ⟨⟨x, hx⟩, (T.toSerreGraph.quotientHom_mapV_smul G g x).symm⟩
@@ -655,7 +663,7 @@ theorem IsMinimal.finite_quotientGraph_E [Group.FG G] (hmin : T.IsMinimal) :
     Finite (T.toSerreGraph.quotientGraph G).E := by
   obtain ⟨_, KE, _, hKE_fin, _, hSE⟩ := exists_finite_fundamental_sets hmin
   have : Finite ↥KE := hKE_fin.to_subtype
-  refine Finite.of_surjective (fun d : ↥KE ↦ (T.toSerreGraph.quotientHom G).mapE d.1) fun q ↦ ?_
+  refine Finite.of_surjective (fun d : ↥KE ↦ (T.toSerreGraph.quotientHom G).mapE d.val) fun q ↦ ?_
   obtain ⟨e, rfl⟩ := T.toSerreGraph.quotientHom_mapE_surjective G q
   obtain ⟨g, d, hd, rfl⟩ := hSE e
   exact ⟨⟨d, hd⟩, (T.toSerreGraph.quotientHom_mapE_smul G g d).symm⟩
@@ -782,12 +790,12 @@ private theorem combSerreGraph_spine_reduced_coord {a b : combSerreGraph.V}
   induction p with
   | nil => simp
   | @cons b c p f ih =>
-    have hf_sp : (combDartEquiv f.1).2.1 = false := hspine f.1 (by simp)
+    have hf_sp : (combDartEquiv f.val).2.1 = false := hspine f.val (by simp)
     have hfc : (combVertEquiv c).1 =
-        (combVertEquiv b).1 + if (combDartEquiv f.1).2.2 then 1 else -1 := by
-      have hs := congrArg combVertEquiv f.2.1; have ht := congrArg combVertEquiv f.2.2
+        (combVertEquiv b).1 + if (combDartEquiv f.val).2.2 then 1 else -1 := by
+      have hs := congrArg combVertEquiv f.property.1; have ht := congrArg combVertEquiv f.property.2
       rw [combSerreGraph_src_equiv, hf_sp] at hs; rw [combSerreGraph_tgt_equiv, hf_sp] at ht
-      cases hfd : (combDartEquiv f.1).2.2 <;>
+      cases hfd : (combDartEquiv f.val).2.2 <;>
         (rw [hfd] at hs ht; have hs1 := congrArg Prod.fst hs; have ht1 := congrArg Prod.fst ht
          simp only [Bool.false_eq_true, ↓reduceIte] at hs1 ht1 ⊢; omega)
     cases p with
@@ -796,23 +804,23 @@ private theorem combSerreGraph_spine_reduced_coord {a b : combSerreGraph.V}
       subst hx; rw [Quiver.Path.length_cons, Quiver.Path.length_nil]; simpa using hfc
     | cons q e =>
       obtain ⟨hpe, hne⟩ := (Path.isReduced_cons_cons combSerreGraph q e f).mp hp
-      have he_sp : (combDartEquiv e.1).2.1 = false := hspine e.1 (by rw [Path.darts_cons]; simp)
+      have he_sp : (combDartEquiv e.val).2.1 = false := hspine e.val (by rw [Path.darts_cons]; simp)
       have ih' := ih hpe fun d hd ↦
         hspine d (by rw [Path.darts_cons]; exact List.mem_append_left _ hd)
-      have hdir := combSerreGraph_spine_step he_sp hf_sp (f.2.1.trans e.2.2.symm) hne
-      have he_eq := ih' e.1 (by rw [Path.darts_cons]; simp)
+      have hdir := combSerreGraph_spine_step he_sp hf_sp (f.property.1.trans e.property.2.symm) hne
+      have he_eq := ih' e.val (by rw [Path.darts_cons]; simp)
       rw [Quiver.Path.length_cons] at he_eq; rw [hdir] at hfc
       have hq_nn : (0 : ℤ) ≤ q.length := Int.natCast_nonneg q.length
       intro x hx; rw [Path.darts_cons, List.mem_append, List.mem_singleton] at hx
       rcases hx with hx | rfl
       · have hx_eq := ih' x hx; rw [Quiver.Path.length_cons] at hx_eq
         rw [Quiver.Path.length_cons, Quiver.Path.length_cons]; push_cast at he_eq hx_eq ⊢
-        cases hxd : (combDartEquiv x).2.2 <;> cases hed : (combDartEquiv e.1).2.2
+        cases hxd : (combDartEquiv x).2.2 <;> cases hed : (combDartEquiv e.val).2.2
         all_goals
           rw [hxd] at hx_eq; rw [hed] at he_eq hfc
           simp only [Bool.false_eq_true, ↓reduceIte] at he_eq hx_eq hfc ⊢; omega
       · rw [Quiver.Path.length_cons, Quiver.Path.length_cons, hdir]; push_cast at he_eq ⊢
-        cases hed : (combDartEquiv e.1).2.2
+        cases hed : (combDartEquiv e.val).2.2
         all_goals
           rw [hed] at he_eq hfc; simp only [Bool.false_eq_true, ↓reduceIte] at he_eq hfc ⊢; omega
 
@@ -820,19 +828,19 @@ private theorem combSerreGraph_no_hair_turn {a b c : combSerreGraph.V}
     (hb : (combVertEquiv b).2 = true)
     (e : @Quiver.Hom combSerreGraph.V combSerreGraph.toQuiver a b)
     (f : @Quiver.Hom combSerreGraph.V combSerreGraph.toQuiver b c) :
-    f.1 = combSerreGraph.rev e.1 := by
+    f.val = combSerreGraph.rev e.val := by
   apply combDartEquiv.injective; rw [combSerreGraph_rev_equiv]
-  have ht := congrArg combVertEquiv e.2.2; have hs := congrArg combVertEquiv f.2.1
+  have ht := congrArg combVertEquiv e.property.2; have hs := congrArg combVertEquiv f.property.1
   rw [combSerreGraph_tgt_equiv] at ht; rw [combSerreGraph_src_equiv] at hs
-  have he_eq : combDartEquiv e.1 = ((combVertEquiv b).1, true, true) := by
-    rcases hde : combDartEquiv e.1 with ⟨_, false | true, false | true⟩
+  have he_eq : combDartEquiv e.val = ((combVertEquiv b).1, true, true) := by
+    rcases hde : combDartEquiv e.val with ⟨_, false | true, false | true⟩
     all_goals rw [hde] at ht; have htb := (congrArg Prod.snd ht).trans hb; dsimp only at htb
     · cases htb
     · cases htb
     · cases htb
     · exact congrArg (·, true, true) (congrArg Prod.fst ht)
-  have hf_eq : combDartEquiv f.1 = ((combVertEquiv b).1, true, false) := by
-    rcases hdf : combDartEquiv f.1 with ⟨_, false | true, false | true⟩
+  have hf_eq : combDartEquiv f.val = ((combVertEquiv b).1, true, false) := by
+    rcases hdf : combDartEquiv f.val with ⟨_, false | true, false | true⟩
     all_goals rw [hdf] at hs; have hsb := (congrArg Prod.snd hs).trans hb; dsimp only at hsb
     · cases hsb
     · cases hsb
@@ -854,9 +862,10 @@ private theorem combSerreGraph_isAcyclic : combSerreGraph.IsAcyclic := by
       cases q₀ with
       | nil =>
         exfalso
-        have hst := (congrArg combVertEquiv f.2.1).trans (congrArg combVertEquiv f.2.2).symm
+        have hst := (congrArg combVertEquiv f.property.1).trans
+            (congrArg combVertEquiv f.property.2).symm
         rw [combSerreGraph_src_equiv, combSerreGraph_tgt_equiv] at hst
-        rcases hdf : combDartEquiv f.1 with ⟨m, false | true, false | true⟩
+        rcases hdf : combDartEquiv f.val with ⟨m, false | true, false | true⟩
         all_goals rw [hdf] at hst; dsimp only at hst
         · have h1 : m + 1 = m := congrArg Prod.fst hst; omega
         · have h1 : m = m + 1 := congrArg Prod.fst hst; omega
@@ -868,7 +877,7 @@ private theorem combSerreGraph_isAcyclic : combSerreGraph.IsAcyclic := by
           obtain ⟨y', g₁, r₁', hr₁', _⟩ :=
             (Quiver.Path.length_ne_zero_iff_eq_comp (q₁.cons e)).mp (by simp)
           have hfg := combSerreGraph_no_hair_turn hv_hair f g₁
-          have hwy : w = y' := by rw [← f.2.1, ← g₁.2.2, hfg, combSerreGraph.tgt_rev]
+          have hwy : w = y' := by rw [← f.property.1, ← g₁.property.2, hfg, combSerreGraph.tgt_rev]
           subst hwy
           have hr₁'_nil : r₁' = Quiver.Path.nil := ih r₁'.length
             (by have hl := congrArg Quiver.Path.length hr₁'
@@ -876,7 +885,7 @@ private theorem combSerreGraph_isAcyclic : combSerreGraph.IsAcyclic := by
                 rw [← hlen, Quiver.Path.length_cons]; omega)
             w r₁' rfl ((hr₁' ▸ hq.of_cons combSerreGraph).of_comp_right combSerreGraph)
           subst hr₁'_nil; rw [Quiver.Path.comp_nil] at hr₁'
-          have hed : e.1 = g₁.1 := by
+          have hed : e.val = g₁.val := by
             have hd := congrArg (Path.darts combSerreGraph) hr₁'
             rw [Path.darts_cons, Path.darts_toPath] at hd
             have hl := congrArg List.length hd
@@ -916,10 +925,10 @@ private theorem combSerreGraph_isAcyclic : combSerreGraph.IsAcyclic := by
             have hspine : ∀ d ∈ Path.darts combSerreGraph ((q₁.cons e).cons f),
                 (combDartEquiv d).2.1 = false := fun d hd ↦ by
               have := hhair d hd; cases hd2 : (combDartEquiv d).2.1 <;> simp_all
-            have hcoord := combSerreGraph_spine_reduced_coord ((q₁.cons e).cons f) hq hspine f.1
+            have hcoord := combSerreGraph_spine_reduced_coord ((q₁.cons e).cons f) hq hspine f.val
               (by rw [Path.darts_cons]; simp)
             rw [Quiver.Path.length_cons, Quiver.Path.length_cons] at hcoord
-            cases (combDartEquiv f.1).2.2 <;> simp at hcoord <;> omega
+            cases (combDartEquiv f.val).2.2 <;> simp at hcoord <;> omega
 
 /-- `combSerreGraph` is a Serre tree. -/
 theorem combSerreGraph_isTree : combSerreGraph.IsTree :=

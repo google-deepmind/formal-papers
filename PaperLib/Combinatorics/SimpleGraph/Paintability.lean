@@ -39,6 +39,11 @@ Develops variable-size list choosability (Erdős--Rubin--Taylor 1979), online li
   `SimpleGraph.ListerCanForceNonChoosable`,
   `SimpleGraph.not_isPaintable_iff_listerCanForceNonChoosable`,
   `SimpleGraph.isPaintable_two_cycleGraph_four`, `SimpleGraph.paintNumber_cycleGraph_four`.
+
+## References
+
+* Peter Bradshaw, *Separating the online and offline DP-chromatic numbers*, arXiv:2205.07157
+  (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -104,7 +109,7 @@ theorem IsFuncChoosable.anti_graph {G H : SimpleGraph V} {f : V → ℕ}
 
 /-- Restriction of `f`-choosability to any induced subgraph `G.induce S`. -/
 theorem IsFuncChoosable.induce {G : SimpleGraph V} {f : V → ℕ}
-    (h : G.IsFuncChoosable f) (S : Set V) : (G.induce S).IsFuncChoosable (fun v : S ↦ f v.1) := by
+    (h : G.IsFuncChoosable f) (S : Set V) : (G.induce S).IsFuncChoosable (fun v : S ↦ f v.val) := by
   classical
   intro L hL
   let L' : V → Finset ℕ := fun x ↦ if hx : x ∈ S then L ⟨x, hx⟩ else Finset.range (f x)
@@ -112,9 +117,9 @@ theorem IsFuncChoosable.induce {G : SimpleGraph V} {f : V → ℕ}
     dsimp only [L']; split_ifs with hx
     · exact hL ⟨x, hx⟩
     · simp
-  refine ⟨fun v ↦ c v.1, fun v ↦ ?_, fun _ _ huv ↦ hcA huv⟩
-  have hmem := hcL v.1
-  simpa only [L', v.2, ↓reduceDIte] using hmem
+  refine ⟨fun v ↦ c v.val, fun v ↦ ?_, fun _ _ huv ↦ hcA huv⟩
+  have hmem := hcL v.val
+  simpa only [L', v.property, ↓reduceDIte] using hmem
 
 /-- Graph isomorphisms preserve and reflect `f`-choosability along vertex pullback. -/
 theorem Iso.isFuncChoosable_comp_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
@@ -200,14 +205,14 @@ inductive IsPaintable.{u} : ∀ {V : Type u}, SimpleGraph V → (V → ℕ) → 
       (hindep : ∀ U : Set V, U.Nonempty → G.IsIndepSet (sel U))
       (hnext : ∀ U : Set V, U.Nonempty →
         IsPaintable (G.induce (sel U)ᶜ)
-          (fun v : ((sel U)ᶜ : Set V) ↦ paintNextTokens U f v.1)) :
+          (fun v : ((sel U)ᶜ : Set V) ↦ paintNextTokens U f v.val)) :
       IsPaintable G f
 
 /-- Existential round constructor for `SimpleGraph.IsPaintable`. -/
 theorem IsPaintable.step.{u} {V : Type u} [Nonempty V] {G : SimpleGraph V} {f : V → ℕ}
     (hpos : ∀ v : V, 1 ≤ f v)
     (hplay : ∀ U : Set V, U.Nonempty → ∃ I : Set V, I ⊆ U ∧ G.IsIndepSet I ∧
-      IsPaintable (G.induce Iᶜ) (fun v : (Iᶜ : Set V) ↦ paintNextTokens U f v.1)) :
+      IsPaintable (G.induce Iᶜ) (fun v : (Iᶜ : Set V) ↦ paintNextTokens U f v.val)) :
     IsPaintable G f := by
   classical
   let sel (U : Set V) : Set V := if h : U.Nonempty then (hplay U h).choose else ∅
@@ -223,7 +228,7 @@ theorem IsPaintable.step.{u} {V : Type u} [Nonempty V] {G : SimpleGraph V} {f : 
 theorem isPaintable_iff_step {V : Type*} [Nonempty V] {G : SimpleGraph V} {f : V → ℕ} :
     G.IsPaintable f ↔ (∀ v : V, 1 ≤ f v) ∧ ∀ U : Set V, U.Nonempty →
       ∃ I : Set V, I ⊆ U ∧ G.IsIndepSet I ∧
-        (G.induce Iᶜ).IsPaintable (fun v : (Iᶜ : Set V) ↦ paintNextTokens U f v.1) := by
+        (G.induce Iᶜ).IsPaintable (fun v : (Iᶜ : Set V) ↦ paintNextTokens U f v.val) := by
   constructor
   · intro h
     cases h with
@@ -267,12 +272,12 @@ theorem IsPaintable.mono {G : SimpleGraph V} {f₁ f₂ : V → ℕ}
   | @step' U _ G' f₁' hpos sel hsub hindep _ ih =>
     refine .step (fun v ↦ (hpos v).trans (hle v)) fun A hA ↦
       ⟨sel A, hsub A hA, hindep A hA, ih A hA fun v ↦ ?_⟩
-    change paintNextTokens A f₁' v.1 ≤ paintNextTokens A f₂ v.1
-    by_cases hvA : v.1 ∈ A
+    change paintNextTokens A f₁' v.val ≤ paintNextTokens A f₂ v.val
+    by_cases hvA : v.val ∈ A
     · rw [paintNextTokens_of_mem hvA, paintNextTokens_of_mem hvA]
-      exact Nat.sub_le_sub_right (hle v.1) 1
+      exact Nat.sub_le_sub_right (hle v.val) 1
     · rw [paintNextTokens_of_not_mem hvA, paintNextTokens_of_not_mem hvA]
-      exact hle v.1
+      exact hle v.val
 
 /-- Subgraph antimonotonicity of `f`-paintability (`H ≤ G`). -/
 theorem IsPaintable.anti_graph {G H : SimpleGraph V} {f : V → ℕ}
@@ -303,18 +308,18 @@ private lemma Iso.isPaintable_imp {H : SimpleGraph W} {f : W → ℕ} (hH : H.Is
     have hI_indep : G.IsIndepSet I := fun x hx y hy hne hadj ↦
       hindep A' hA' hx hy (e.injective.ne hne) (e.map_adj_iff.mpr hadj)
     let e_compl : G.induce Iᶜ ≃g H'.induce I'ᶜ :=
-      { toFun := fun v ↦ ⟨e v.1, v.2⟩
-        invFun := fun w ↦ ⟨e.symm w.1, fun hm ↦ by
-          change e (e.symm w.1) ∈ I' at hm; rw [e.apply_symm_apply] at hm; exact w.2 hm⟩
-        left_inv := fun v ↦ Subtype.ext (e.symm_apply_apply v.1)
-        right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.1)
+      { toFun := fun v ↦ ⟨e v.val, v.property⟩
+        invFun := fun w ↦ ⟨e.symm w.val, fun hm ↦ by
+          change e (e.symm w.val) ∈ I' at hm; rw [e.apply_symm_apply] at hm; exact w.property hm⟩
+        left_inv := fun v ↦ Subtype.ext (e.symm_apply_apply v.val)
+        right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.val)
         map_rel_iff' := e.map_adj_iff }
     refine ⟨I, hIU, hI_indep, (ih A' hA' e_compl).mono fun v ↦ ?_⟩
-    change paintNextTokens A' f' (e v.1) ≤ paintNextTokens A (fun x ↦ f' (e x)) v.1
-    by_cases hv : v.1 ∈ A
-    · have hv' : e v.1 ∈ A' := ⟨v.1, hv, rfl⟩
+    change paintNextTokens A' f' (e v.val) ≤ paintNextTokens A (fun x ↦ f' (e x)) v.val
+    by_cases hv : v.val ∈ A
+    · have hv' : e v.val ∈ A' := ⟨v.val, hv, rfl⟩
       rw [paintNextTokens_of_mem hv, paintNextTokens_of_mem hv']
-    · have hv' : e v.1 ∉ A' := fun ⟨w, hwA, hwe⟩ ↦ hv (e.injective hwe ▸ hwA)
+    · have hv' : e v.val ∉ A' := fun ⟨w, hwA, hwe⟩ ↦ hv (e.injective hwe ▸ hwA)
       rw [paintNextTokens_of_not_mem hv, paintNextTokens_of_not_mem hv']
 
 /-- Graph isomorphisms preserve and reflect `f`-paintability along vertex pullback. -/
@@ -330,14 +335,14 @@ theorem Iso.isPaintable_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g 
 
 /-- Restriction of `f`-paintability to any induced subgraph `G.induce W`. -/
 theorem IsPaintable.induce {G : SimpleGraph V} {f : V → ℕ} (h : G.IsPaintable f)
-    (W : Set V) : (G.induce W).IsPaintable (fun v : W ↦ f v.1) := by
+    (W : Set V) : (G.induce W).IsPaintable (fun v : W ↦ f v.val) := by
   induction h with
   | empty G' _ => exact .empty (G'.induce W) _
   | @step' U _ G' f' hpos sel hsub hindep _ ih =>
     by_cases hW : IsEmpty W
     · exact .empty (G'.induce W) _
     · have : Nonempty W := not_isEmpty_iff.mp hW
-      refine .step (fun w ↦ hpos w.1) fun A hA ↦ ?_
+      refine .step (fun w ↦ hpos w.val) fun A hA ↦ ?_
       let A_U : Set U := Subtype.val '' A
       have hA_U : A_U.Nonempty := hA.image Subtype.val
       let I_U : Set U := sel A_U
@@ -348,20 +353,20 @@ theorem IsPaintable.induce {G : SimpleGraph V} {f : V → ℕ} (h : G.IsPaintabl
       have hI_indep : (G'.induce W).IsIndepSet I := fun x hx y hy hne hadj ↦
         hindep A_U hA_U hx hy (Subtype.coe_ne_coe.mpr hne) hadj
       let e_rem : (G'.induce W).induce Iᶜ ≃g (G'.induce I_Uᶜ).induce
-          ({v : (I_Uᶜ : Set U) | v.1 ∈ W}) :=
-        { toFun := fun x ↦ ⟨⟨x.1.1, x.2⟩, x.1.2⟩
-          invFun := fun y ↦ ⟨⟨y.1.1, y.2⟩, y.1.2⟩
+          ({v : (I_Uᶜ : Set U) | v.val ∈ W}) :=
+        { toFun := fun x ↦ ⟨⟨x.val.val, x.property⟩, x.val.property⟩
+          invFun := fun y ↦ ⟨⟨y.val.val, y.property⟩, y.val.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_rel_iff' := Iff.rfl }
       refine ⟨I, hIA, hI_indep,
-        (e_rem.isPaintable_comp_iff.mpr (ih A_U hA_U {v : (I_Uᶜ : Set U) | v.1 ∈ W})).mono
+        (e_rem.isPaintable_comp_iff.mpr (ih A_U hA_U {v : (I_Uᶜ : Set U) | v.val ∈ W})).mono
           fun x ↦ ?_⟩
-      change paintNextTokens A_U f' x.1.1 ≤ paintNextTokens A (fun w : W ↦ f' w.1) x.1
-      by_cases hxA : x.1 ∈ A
-      · have hxAU : x.1.1 ∈ A_U := ⟨x.1, hxA, rfl⟩
+      change paintNextTokens A_U f' x.val.val ≤ paintNextTokens A (fun w : W ↦ f' w.val) x.val
+      by_cases hxA : x.val ∈ A
+      · have hxAU : x.val.val ∈ A_U := ⟨x.val, hxA, rfl⟩
         rw [paintNextTokens_of_mem hxA, paintNextTokens_of_mem hxAU]
-      · have hxAU : x.1.1 ∉ A_U := fun ⟨w, hwA, hweq⟩ ↦ hxA (Subtype.ext hweq ▸ hwA)
+      · have hxAU : x.val.val ∉ A_U := fun ⟨w, hwA, hweq⟩ ↦ hxA (Subtype.ext hweq ▸ hwA)
         rw [paintNextTokens_of_not_mem hxA, paintNextTokens_of_not_mem hxAU]
 
 /-- Induced graph embeddings pull back `f`-paintability. -/
@@ -381,7 +386,7 @@ theorem Copy.isPaintable_comp {H : SimpleGraph W} {G : SimpleGraph V} (e : Copy 
 
 /-- Induced paintability on `Set.univ` is equivalent to paintability on `G`. -/
 theorem isPaintable_induce_univ_iff {G : SimpleGraph V} {f : V → ℕ} :
-    (G.induce Set.univ).IsPaintable (fun v : (Set.univ : Set V) ↦ f v.1) ↔ G.IsPaintable f :=
+    (G.induce Set.univ).IsPaintable (fun v : (Set.univ : Set V) ↦ f v.val) ↔ G.IsPaintable f :=
   (G.induceUnivIso.isPaintable_comp_iff (f := f))
 
 /-- One-step Lister refutation on `G`: if Lister can play a nonempty set `U : Set V` such that
@@ -390,7 +395,7 @@ not `f`-paintable. -/
 theorem not_isPaintable_of_exists_move [Nonempty V] {G : SimpleGraph V} {f : V → ℕ}
     (U : Set V) (hU : U.Nonempty)
     (hwin : ∀ I : Set V, I ⊆ U → G.IsIndepSet I →
-      ¬ (G.induce Iᶜ).IsPaintable (fun v : (Iᶜ : Set V) ↦ paintNextTokens U f v.1)) :
+      ¬ (G.induce Iᶜ).IsPaintable (fun v : (Iᶜ : Set V) ↦ paintNextTokens U f v.val)) :
     ¬ G.IsPaintable f := by
   intro hp
   obtain ⟨_, hplay⟩ := isPaintable_iff_step.mp hp
@@ -403,13 +408,13 @@ updated tokens, then `G.induce W` is not `(fun v : W ↦ f v.1)`-paintable. -/
 theorem not_isPaintable_induce_of_exists_move {G : SimpleGraph V} {W : Set V} {f : V → ℕ}
     (U : Set V) (hUW : U ⊆ W) (hU : U.Nonempty)
     (hwin : ∀ I : Set V, I ⊆ U → G.IsIndepSet I →
-      ¬ (G.induce (W \ I)).IsPaintable (fun v : (W \ I : Set V) ↦ paintNextTokens U f v.1)) :
-    ¬ (G.induce W).IsPaintable (fun v : W ↦ f v.1) := by
+      ¬ (G.induce (W \ I)).IsPaintable (fun v : (W \ I : Set V) ↦ paintNextTokens U f v.val)) :
+    ¬ (G.induce W).IsPaintable (fun v : W ↦ f v.val) := by
   intro hp
   obtain ⟨u₀, hu₀⟩ := hU
   have : Nonempty W := ⟨⟨u₀, hUW hu₀⟩⟩
   obtain ⟨_, hplay⟩ := isPaintable_iff_step.mp hp
-  let U' : Set W := {w : W | w.1 ∈ U}
+  let U' : Set W := {w : W | w.val ∈ U}
   obtain ⟨I', hI'U, hI'_indep, hrem'⟩ := hplay U' ⟨⟨u₀, hUW hu₀⟩, hu₀⟩
   let I : Set V := Subtype.val '' I'
   have hIU : I ⊆ U := by
@@ -418,21 +423,23 @@ theorem not_isPaintable_induce_of_exists_move {G : SimpleGraph V} {W : Set V} {f
     rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hne hadj
     exact hI'_indep hx hy (Subtype.coe_ne_coe.mp hne) hadj
   let e : ((G.induce W).induce I'ᶜ) ≃g G.induce (W \ I) :=
-    { toFun := fun x ↦ ⟨x.1.1, x.1.2, fun ⟨w, hwI', hweq⟩ ↦ x.2 (Subtype.ext hweq ▸ hwI')⟩
-      invFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, fun hyI' ↦ y.2.2 ⟨⟨y.1, y.2.1⟩, hyI', rfl⟩⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.val.property, fun ⟨w, hwI', hweq⟩ ↦ x.property
+        (Subtype.ext hweq ▸ hwI')⟩
+      invFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, fun hyI' ↦ y.property.2 ⟨⟨y.val, y.property.1⟩,
+          hyI', rfl⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
   have hrem_flat : (G.induce (W \ I)).IsPaintable
-      (fun v : (W \ I : Set V) ↦ paintNextTokens U f v.1) := by
-    have heq : (fun x : (I'ᶜ : Set W) ↦ paintNextTokens U' (fun w : W ↦ f w.1) x.1) =
-        ((fun v : (W \ I : Set V) ↦ paintNextTokens U f v.1) ∘ e) := by
+      (fun v : (W \ I : Set V) ↦ paintNextTokens U f v.val) := by
+    have heq : (fun x : (I'ᶜ : Set W) ↦ paintNextTokens U' (fun w : W ↦ f w.val) x.val) =
+        ((fun v : (W \ I : Set V) ↦ paintNextTokens U f v.val) ∘ e) := by
       ext x
-      change paintNextTokens U' (fun w : W ↦ f w.1) x.1 = paintNextTokens U f x.1.1
-      by_cases hx : x.1.1 ∈ U
-      · have hx' : x.1 ∈ U' := hx
+      change paintNextTokens U' (fun w : W ↦ f w.val) x.val = paintNextTokens U f x.val.val
+      by_cases hx : x.val.val ∈ U
+      · have hx' : x.val ∈ U' := hx
         rw [paintNextTokens_of_mem hx, paintNextTokens_of_mem hx']
-      · have hx' : x.1 ∉ U' := hx
+      · have hx' : x.val ∉ U' := hx
         rw [paintNextTokens_of_not_mem hx, paintNextTokens_of_not_mem hx']
     rw [heq] at hrem'
     exact e.isPaintable_comp_iff.mp hrem'
@@ -466,18 +473,18 @@ private lemma isListColorable_of_isPaintable {G : SimpleGraph V} {f : V → ℕ}
     let A : Set U := {v : U | c₀ ∈ L v}
     have hA : A.Nonempty := ⟨u₀, hu₀⟩
     let I : Set U := sel A
-    let L' : (Iᶜ : Set U) → Finset ℕ := fun v ↦ (L v.1).erase c₀
-    have hL' : ∀ v : (Iᶜ : Set U), paintNextTokens A f' v.1 ≤ (L' v).card := by
+    let L' : (Iᶜ : Set U) → Finset ℕ := fun v ↦ (L v.val).erase c₀
+    have hL' : ∀ v : (Iᶜ : Set U), paintNextTokens A f' v.val ≤ (L' v).card := by
       intro v
-      by_cases hvA : v.1 ∈ A
+      by_cases hvA : v.val ∈ A
       · rw [paintNextTokens_of_mem hvA]
-        have hc₀ : c₀ ∈ L v.1 := hvA
+        have hc₀ : c₀ ∈ L v.val := hvA
         have heq := Finset.card_erase_of_mem hc₀
-        dsimp only [L']; rw [heq]; exact Nat.sub_le_sub_right (hL v.1) 1
+        dsimp only [L']; rw [heq]; exact Nat.sub_le_sub_right (hL v.val) 1
       · rw [paintNextTokens_of_not_mem hvA]
-        have hc₀ : c₀ ∉ L v.1 := hvA
+        have hc₀ : c₀ ∉ L v.val := hvA
         have heq := Finset.erase_eq_of_notMem hc₀
-        dsimp only [L']; rw [heq]; exact hL v.1
+        dsimp only [L']; rw [heq]; exact hL v.val
     obtain ⟨c', hc'L, hc'A⟩ := ih A hA L' hL'
     classical
     let c : U → ℕ := fun v ↦ if hv : v ∈ I then c₀ else c' ⟨v, hv⟩
@@ -546,10 +553,10 @@ theorem DPCover.unitMaximal_hasPartialTransversal_iff {G : SimpleGraph V} (U S :
       omega
     · exact hc (u := ⟨u, hu⟩) (v := ⟨v, hv⟩) huv huv
   · rintro ⟨hSU, hInd⟩
-    refine ⟨fun v ↦ ⟨0, ?_⟩, fun u v huv _ ↦ hInd u.2 v.2 huv.ne huv⟩
-    change 0 < @ite ℕ (v.1 ∈ U) (Classical.propDecidable _) 1 0
-    have h1 : (@ite ℕ (v.1 ∈ U) (Classical.propDecidable _) 1 0) = 1 := by
-      classical exact ite_eq_left (hSU v.2)
+    refine ⟨fun v ↦ ⟨0, ?_⟩, fun u v huv _ ↦ hInd u.property v.property huv.ne huv⟩
+    change 0 < @ite ℕ (v.val ∈ U) (Classical.propDecidable _) 1 0
+    have h1 : (@ite ℕ (v.val ∈ U) (Classical.propDecidable _) 1 0) = 1 := by
+      classical exact ite_eq_left (hSU v.property)
     omega
 
 /-- Every `f`-DP-paintable graph is `f`-paintable. -/
@@ -569,11 +576,12 @@ theorem IsDPPaintable.isPaintable {G : SimpleGraph V} {f : V → ℕ}
     have hpt : C.HasPartialTransversal (sel g C) := htrans g hg_le hg_pos C
     obtain ⟨hSA, hInd⟩ := (DPCover.unitMaximal_hasPartialTransversal_iff A (sel g C)).mp hpt
     refine ⟨sel g C, hSA, hInd, (ih g hg_le hg_pos C).mono fun v ↦ ?_⟩
-    change t' v.1 - @ite ℕ (v.1 ∈ A) (Classical.propDecidable _) 1 0 ≤ paintNextTokens A t' v.1
-    by_cases hv : v.1 ∈ A
-    · have h1 : (@ite ℕ (v.1 ∈ A) (Classical.propDecidable _) 1 0) = 1 := ite_eq_left hv
+    change t' v.val - @ite ℕ (v.val ∈ A) (Classical.propDecidable _) 1 0 ≤
+        paintNextTokens A t' v.val
+    by_cases hv : v.val ∈ A
+    · have h1 : (@ite ℕ (v.val ∈ A) (Classical.propDecidable _) 1 0) = 1 := ite_eq_left hv
       rw [paintNextTokens_of_mem hv, h1]
-    · have h0 : (@ite ℕ (v.1 ∈ A) (Classical.propDecidable _) 1 0) = 0 := ite_eq_right hv
+    · have h0 : (@ite ℕ (v.val ∈ A) (Classical.propDecidable _) 1 0) = 0 := ite_eq_right hv
       rw [paintNextTokens_of_not_mem hv, h0, Nat.sub_zero]
 
 /-- Characterization of `G.IsPaintable f` via the one-token maximal-edge DP-cover game:
@@ -583,7 +591,7 @@ remains paintable with updated tokens `paintNextTokens U f`. -/
 theorem isPaintable_iff_unitMaximalDP [Nonempty V] {G : SimpleGraph V} {f : V → ℕ} :
     G.IsPaintable f ↔ (∀ v : V, 1 ≤ f v) ∧ ∀ U : Set V, U.Nonempty →
       ∃ S : Set V, (DPCover.unitMaximal G U).HasPartialTransversal S ∧
-        (G.induce Sᶜ).IsPaintable (fun v : (Sᶜ : Set V) ↦ paintNextTokens U f v.1) := by
+        (G.induce Sᶜ).IsPaintable (fun v : (Sᶜ : Set V) ↦ paintNextTokens U f v.val) := by
   rw [isPaintable_iff_step]
   simp_rw [DPCover.unitMaximal_hasPartialTransversal_iff, and_assoc]
 
@@ -645,7 +653,7 @@ in a winning position `(W \ I, paintNextTokens U f)` (`step`). -/
 inductive ListerCanForceNonChoosable {V : Type*} (G : SimpleGraph V) :
     Set V → (V → ℕ) → Prop
   | now {W : Set V} {f : V → ℕ}
-      (hnot : ¬ (G.induce W).IsFuncChoosable (fun v : W ↦ f v.1)) :
+      (hnot : ¬ (G.induce W).IsFuncChoosable (fun v : W ↦ f v.val)) :
       ListerCanForceNonChoosable G W f
   | step {W : Set V} {f : V → ℕ} (U : Set V) (hUW : U ⊆ W) (hU : U.Nonempty)
       (hnext : ∀ I : Set V, I ⊆ U → G.IsIndepSet I →
@@ -656,7 +664,7 @@ inductive ListerCanForceNonChoosable {V : Type*} (G : SimpleGraph V) :
 position from `(W, f)`, then `G.induce W` is not `(fun v : W ↦ f v.1)`-paintable. -/
 theorem ListerCanForceNonChoosable.not_isPaintable_induce {G : SimpleGraph V} {W : Set V}
     {f : V → ℕ} (h : G.ListerCanForceNonChoosable W f) :
-    ¬ (G.induce W).IsPaintable (fun v : W ↦ f v.1) := by
+    ¬ (G.induce W).IsPaintable (fun v : W ↦ f v.val) := by
   induction h with
   | now hnot => exact fun hp ↦ hnot hp.isFuncChoosable
   | step U hUW hU _ ih => exact not_isPaintable_induce_of_exists_move U hUW hU ih
@@ -667,14 +675,14 @@ private noncomputable def activeTokenSum [Fintype V] (W : Set V) (f : V → ℕ)
 private lemma listerCanForce_of_not_isPaintable_aux [Fintype V] {G : SimpleGraph V} :
     ∀ (m : ℕ) (W : Set V) (f : V → ℕ),
       activeTokenSum W f ≤ m →
-      ¬ (G.induce W).IsPaintable (fun v : W ↦ f v.1) →
+      ¬ (G.induce W).IsPaintable (fun v : W ↦ f v.val) →
       G.ListerCanForceNonChoosable W f := by
   classical
   intro m
   induction m using Nat.strong_induction_on with
   | ind m ih =>
     intro W f hsum hnot
-    by_cases hpos : ∀ w : W, 1 ≤ f w.1
+    by_cases hpos : ∀ w : W, 1 ≤ f w.val
     · have hW_ne : Nonempty W := by
         by_contra hW_emp
         have : IsEmpty W := not_nonempty_iff.mp hW_emp
@@ -682,42 +690,42 @@ private lemma listerCanForce_of_not_isPaintable_aux [Fintype V] {G : SimpleGraph
       have hmove : ∃ U' : Set W, U'.Nonempty ∧ ∀ I' : Set W, I' ⊆ U' →
           (G.induce W).IsIndepSet I' →
           ¬ ((G.induce W).induce I'ᶜ).IsPaintable
-            (fun v : (I'ᶜ : Set W) ↦ paintNextTokens U' (fun w : W ↦ f w.1) v.1) := by
+            (fun v : (I'ᶜ : Set W) ↦ paintNextTokens U' (fun w : W ↦ f w.val) v.val) := by
         by_contra! hall
         exact hnot (IsPaintable.step hpos fun U' hU' ↦
           let ⟨I', hI'U, hI'ind, hrem⟩ := hall U' hU'
           ⟨I', hI'U, hI'ind, hrem⟩)
       obtain ⟨U', ⟨u₀, hu₀⟩, hwin'⟩ := hmove
       let U : Set V := Subtype.val '' U'
-      have hUW : U ⊆ W := by rintro _ ⟨w, _, rfl⟩; exact w.2
-      have hU : U.Nonempty := ⟨u₀.1, u₀, hu₀, rfl⟩
+      have hUW : U ⊆ W := by rintro _ ⟨w, _, rfl⟩; exact w.property
+      have hU : U.Nonempty := ⟨u₀.val, u₀, hu₀, rfl⟩
       refine .step U hUW hU fun I hIU hI_indep ↦ ?_
-      let I' : Set W := {w : W | w.1 ∈ I}
+      let I' : Set W := {w : W | w.val ∈ I}
       have hI'U : I' ⊆ U' := fun w hw ↦ by
         rcases hIU hw with ⟨w', hw'U, hw'eq⟩
         exact Subtype.ext hw'eq ▸ hw'U
       have hI'_indep : (G.induce W).IsIndepSet I' := fun x hx y hy hne hadj ↦
         hI_indep hx hy (Subtype.coe_ne_coe.mpr hne) hadj
       let e : ((G.induce W).induce I'ᶜ) ≃g G.induce (W \ I) :=
-        { toFun := fun x ↦ ⟨x.1.1, x.1.2, fun hmem ↦ x.2 hmem⟩
-          invFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, y.2.2⟩
+        { toFun := fun x ↦ ⟨x.val.val, x.val.property, fun hmem ↦ x.property hmem⟩
+          invFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, y.property.2⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_rel_iff' := Iff.rfl }
       have hnot_rem : ¬ (G.induce (W \ I)).IsPaintable
-          (fun v : (W \ I : Set V) ↦ paintNextTokens U f v.1) := by
+          (fun v : (W \ I : Set V) ↦ paintNextTokens U f v.val) := by
         intro hp
         have hcomp : ((G.induce W).induce I'ᶜ).IsPaintable
-            (fun x : (I'ᶜ : Set W) ↦ paintNextTokens U' (fun w : W ↦ f w.1) x.1) := by
-          have heq : (fun x : (I'ᶜ : Set W) ↦ paintNextTokens U' (fun w : W ↦ f w.1) x.1) =
-              ((fun v : (W \ I : Set V) ↦ paintNextTokens U f v.1) ∘ e) := by
+            (fun x : (I'ᶜ : Set W) ↦ paintNextTokens U' (fun w : W ↦ f w.val) x.val) := by
+          have heq : (fun x : (I'ᶜ : Set W) ↦ paintNextTokens U' (fun w : W ↦ f w.val) x.val) =
+              ((fun v : (W \ I : Set V) ↦ paintNextTokens U f v.val) ∘ e) := by
             ext x
-            change paintNextTokens U' (fun w : W ↦ f w.1) x.1 = paintNextTokens U f x.1.1
-            by_cases hx : x.1.1 ∈ U
-            · have hx' : x.1 ∈ U' := by
+            change paintNextTokens U' (fun w : W ↦ f w.val) x.val = paintNextTokens U f x.val.val
+            by_cases hx : x.val.val ∈ U
+            · have hx' : x.val ∈ U' := by
                 rcases hx with ⟨w, hwU, hweq⟩; exact Subtype.ext hweq ▸ hwU
               rw [paintNextTokens_of_mem hx, paintNextTokens_of_mem hx']
-            · have hx' : x.1 ∉ U' := fun hw ↦ hx ⟨x.1, hw, rfl⟩
+            · have hx' : x.val ∉ U' := fun hw ↦ hx ⟨x.val, hw, rfl⟩
               rw [paintNextTokens_of_not_mem hx, paintNextTokens_of_not_mem hx']
           rw [heq]
           exact e.isPaintable_comp_iff.mpr hp
@@ -726,19 +734,19 @@ private lemma listerCanForce_of_not_isPaintable_aux [Fintype V] {G : SimpleGraph
         change (∑ v : V,
             @ite ℕ (v ∈ W \ I) (Classical.propDecidable _) (paintNextTokens U f v) 0) <
           ∑ v : V, @ite ℕ (v ∈ W) (Classical.propDecidable _) (f v) 0
-        refine Finset.sum_lt_sum (fun v _ ↦ ?_) ⟨u₀.1, Finset.mem_univ _, ?_⟩
+        refine Finset.sum_lt_sum (fun v _ ↦ ?_) ⟨u₀.val, Finset.mem_univ _, ?_⟩
         · by_cases hvW : v ∈ W <;> by_cases hvI : v ∈ I
           · simp [hvW, hvI]
           · simp only [Set.mem_sdiff, hvW, hvI, not_false_eq_true, and_self, ↓reduceIte]
             exact paintNextTokens_le U f v
           · simp [hvW, hvI]
           · simp [hvW, hvI]
-        · have hu₀_mem : u₀.1 ∈ U := ⟨u₀, hu₀, rfl⟩
-          have hu₀_pos : 1 ≤ f u₀.1 := hpos u₀
-          by_cases hu₀I : u₀.1 ∈ I
-          · simp only [Set.mem_sdiff, hu₀I, not_true_eq_false, and_false, ↓reduceIte, u₀.2]
+        · have hu₀_mem : u₀.val ∈ U := ⟨u₀, hu₀, rfl⟩
+          have hu₀_pos : 1 ≤ f u₀.val := hpos u₀
+          by_cases hu₀I : u₀.val ∈ I
+          · simp only [Set.mem_sdiff, hu₀I, not_true_eq_false, and_false, ↓reduceIte, u₀.property]
             omega
-          · simp only [Set.mem_sdiff, u₀.2, hu₀I, not_false_eq_true, and_self, ↓reduceIte,
+          · simp only [Set.mem_sdiff, u₀.property, hu₀I, not_false_eq_true, and_self, ↓reduceIte,
               paintNextTokens_of_mem hu₀_mem]
             omega
       exact ih _ (lt_of_lt_of_le hlt_sum hsum) (W \ I) (paintNextTokens U f)
@@ -788,46 +796,46 @@ private lemma isPaintable_of_indep_finite :
           simp [hu₀]
         simpa [Fintype.card_subtype] using Finset.card_lt_card hsub
       refine ih (Fintype.card (Uᶜ : Set V)) (lt_of_lt_of_le hcard_lt hcard) _ _ le_rfl
-        (fun x _ y _ hne hadj ↦ hind (Set.mem_univ x.1) (Set.mem_univ y.1)
+        (fun x _ y _ hne hadj ↦ hind (Set.mem_univ x.val) (Set.mem_univ y.val)
           (Subtype.coe_ne_coe.mpr hne) hadj) fun v ↦ ?_
-      rw [paintNextTokens_of_not_mem v.2]
-      exact hpos v.1
+      rw [paintNextTokens_of_not_mem v.property]
+      exact hpos v.val
 
 private lemma isPaintable_fin4_subset (S : Set (Fin 4)) (f : Fin 4 → ℕ)
     (hpos : ∀ v ∈ S, 1 ≤ f v)
     (hind : S.Pairwise fun u v ↦ ¬ (cycleGraph 4).Adj u v) :
-    ((cycleGraph 4).induce S).IsPaintable (fun v : S ↦ f v.1) := by
+    ((cycleGraph 4).induce S).IsPaintable (fun v : S ↦ f v.val) := by
   classical
-  refine isPaintable_of_indep_finite (Fintype.card S) _ _ le_rfl ?_ fun v ↦ hpos v.1 v.2
+  refine isPaintable_of_indep_finite (Fintype.card S) _ _ le_rfl ?_ fun v ↦ hpos v.val v.property
   intro x _ y _ hne hadj
-  exact hind x.2 y.2 (Subtype.coe_ne_coe.mpr hne) hadj
+  exact hind x.property y.property (Subtype.coe_ne_coe.mpr hne) hadj
 
 private lemma isPaintable_pair_fin4 (a b : Fin 4) (f : Fin 4 → ℕ)
     (hfa : 1 ≤ f a) (hfb : 1 ≤ f b) (hmax : 2 ≤ f a ∨ 2 ≤ f b) :
-    ((cycleGraph 4).induce ({a, b} : Set (Fin 4))).IsPaintable (fun v ↦ f v.1) := by
+    ((cycleGraph 4).induce ({a, b} : Set (Fin 4))).IsPaintable (fun v ↦ f v.val) := by
   classical
   have : Nonempty ({a, b} : Set (Fin 4)) := ⟨⟨a, Or.inl rfl⟩⟩
-  have hpos : ∀ v : ({a, b} : Set (Fin 4)), 1 ≤ f v.1 := fun v ↦ by
-    rcases v.2 with h | h
+  have hpos : ∀ v : ({a, b} : Set (Fin 4)), 1 ≤ f v.val := fun v ↦ by
+    rcases v.property with h | h
     · rw [h]; exact hfa
     · rw [h]; exact hfb
   refine .step hpos fun U ⟨u₀, hu₀⟩ ↦ ?_
   let va : ({a, b} : Set (Fin 4)) := ⟨a, Or.inl rfl⟩
   let vb : ({a, b} : Set (Fin 4)) := ⟨b, Or.inr rfl⟩
   have hpair : ∀ v : ({a, b} : Set (Fin 4)), v = va ∨ v = vb := fun v ↦
-    v.2.elim (fun h ↦ Or.inl (Subtype.ext h)) (fun h ↦ Or.inr (Subtype.ext h))
+    v.property.elim (fun h ↦ Or.inl (Subtype.ext h)) (fun h ↦ Or.inr (Subtype.ext h))
   have finish_sing : ∀ (x y : ({a, b} : Set (Fin 4))), x ∈ U →
       (∀ z : ({a, b} : Set (Fin 4)), z ≠ x → z = y) →
-      1 ≤ paintNextTokens U (fun v ↦ f v.1) y →
+      1 ≤ paintNextTokens U (fun v ↦ f v.val) y →
       ∃ I ⊆ U, ((cycleGraph 4).induce ({a, b} : Set (Fin 4))).IsIndepSet I ∧
         (((cycleGraph 4).induce ({a, b} : Set (Fin 4))).induce Iᶜ).IsPaintable
-          (fun v ↦ paintNextTokens U (fun w ↦ f w.1) v.1) := by
+          (fun v ↦ paintNextTokens U (fun w ↦ f w.val) v.val) := by
     intro x y hx hother hy_pos
     refine ⟨{x}, Set.singleton_subset_iff.mpr hx, Set.pairwise_singleton _ _, ?_⟩
     refine isPaintable_of_indep_finite (Fintype.card ({x}ᶜ : Set ({a, b} : Set (Fin 4))))
       _ _ le_rfl (fun p _ q _ hne _ ↦ ?_) fun v ↦ ?_
-    · exact hne (Subtype.ext ((hother p.1 p.2).trans (hother q.1 q.2).symm))
-    · rw [hother v.1 v.2]; exact hy_pos
+    · exact hne (Subtype.ext ((hother p.val p.property).trans (hother q.val q.property).symm))
+    · rw [hother v.val v.property]; exact hy_pos
   by_cases hUa : va ∈ U <;> by_cases hUb : vb ∈ U
   · by_cases hab : va = vb
     · refine finish_sing va va hUa
@@ -853,36 +861,36 @@ private lemma isPaintable_pair_fin4 (a b : Fin 4) (f : Fin 4 → ℕ)
 private lemma isPaintable_path3_fin4 (a b c : Fin 4) (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
     (h_no_ac : ¬ (cycleGraph 4).Adj a c) (f : Fin 4 → ℕ)
     (hfa : 1 ≤ f a) (hfb : 2 ≤ f b) (hfc : 1 ≤ f c) (hne_one : ¬ (f a = 1 ∧ f c = 1)) :
-    ((cycleGraph 4).induce ({a, b, c} : Set (Fin 4))).IsPaintable (fun v ↦ f v.1) := by
+    ((cycleGraph 4).induce ({a, b, c} : Set (Fin 4))).IsPaintable (fun v ↦ f v.val) := by
   classical
   have : Nonempty ({a, b, c} : Set (Fin 4)) := ⟨⟨a, Or.inl rfl⟩⟩
   let va : ({a, b, c} : Set (Fin 4)) := ⟨a, Or.inl rfl⟩
   let vb : ({a, b, c} : Set (Fin 4)) := ⟨b, Or.inr (Or.inl rfl)⟩
   let vc : ({a, b, c} : Set (Fin 4)) := ⟨c, Or.inr (Or.inr rfl)⟩
   have htri : ∀ v : ({a, b, c} : Set (Fin 4)), v = va ∨ v = vb ∨ v = vc := fun v ↦
-    v.2.elim (fun h ↦ Or.inl (Subtype.ext h))
+    v.property.elim (fun h ↦ Or.inl (Subtype.ext h))
       (·.elim (fun h ↦ Or.inr (Or.inl (Subtype.ext h))) (fun h ↦ Or.inr (Or.inr (Subtype.ext h))))
-  have hpos : ∀ v : ({a, b, c} : Set (Fin 4)), 1 ≤ f v.1 := fun v ↦ by
+  have hpos : ∀ v : ({a, b, c} : Set (Fin 4)), 1 ≤ f v.val := fun v ↦ by
     rcases htri v with rfl | rfl | rfl
     · exact hfa
     · exact Nat.le_trans (by decide) hfb
     · exact hfc
   refine .step hpos fun U ⟨u₀, hu₀⟩ ↦ ?_
   have step_del_one : ∀ (x y z : Fin 4) (vx : ({a, b, c} : Set (Fin 4)))
-      (hx : vx.1 = x) (hset : ({a, b, c} : Set (Fin 4)) = {x, y, z}) (hxy : x ≠ y) (hxz : x ≠ z),
+      (hx : vx.val = x) (hset : ({a, b, c} : Set (Fin 4)) = {x, y, z}) (hxy : x ≠ y) (hxz : x ≠ z),
       vx ∈ U →
-      1 ≤ paintNextTokens U (fun v ↦ f v.1)
+      1 ≤ paintNextTokens U (fun v ↦ f v.val)
         ⟨y, by have h : y ∈ ({x, y, z} : Set (Fin 4)) := Or.inr (Or.inl rfl); rwa [← hset] at h⟩ →
-      1 ≤ paintNextTokens U (fun v ↦ f v.1)
+      1 ≤ paintNextTokens U (fun v ↦ f v.val)
         ⟨z, by have h : z ∈ ({x, y, z} : Set (Fin 4)) := Or.inr (Or.inr rfl); rwa [← hset] at h⟩ →
-      (2 ≤ paintNextTokens U (fun v ↦ f v.1)
+      (2 ≤ paintNextTokens U (fun v ↦ f v.val)
         ⟨y, by have h : y ∈ ({x, y, z} : Set (Fin 4)) := Or.inr (Or.inl rfl); rwa [← hset] at h⟩ ∨
-        2 ≤ paintNextTokens U (fun v ↦ f v.1)
+        2 ≤ paintNextTokens U (fun v ↦ f v.val)
           ⟨z, by have h : z ∈ ({x, y, z} : Set (Fin 4)) := Or.inr (Or.inr rfl)
                  rwa [← hset] at h⟩) →
       ∃ I ⊆ U, ((cycleGraph 4).induce ({a, b, c} : Set (Fin 4))).IsIndepSet I ∧
         (((cycleGraph 4).induce ({a, b, c} : Set (Fin 4))).induce Iᶜ).IsPaintable
-          (fun v ↦ paintNextTokens U (fun w ↦ f w.1) v.1) := by
+          (fun v ↦ paintNextTokens U (fun w ↦ f w.val) v.val) := by
     intro x y z vx hx hset hxy hxz hvx hy_pos hz_pos hyz_max
     refine ⟨{vx}, Set.singleton_subset_iff.mpr hvx, Set.pairwise_singleton _ _, ?_⟩
     let vy' : ({a, b, c} : Set (Fin 4)) := ⟨y, by
@@ -890,8 +898,8 @@ private lemma isPaintable_path3_fin4 (a b c : Fin 4) (hab : a ≠ b) (hbc : b �
     let vz' : ({a, b, c} : Set (Fin 4)) := ⟨z, by
       have h : z ∈ ({x, y, z} : Set (Fin 4)) := Or.inr (Or.inr rfl); rwa [← hset] at h⟩
     let f' : Fin 4 → ℕ := fun u ↦
-      if u = y then paintNextTokens U (fun w ↦ f w.1) vy'
-      else paintNextTokens U (fun w ↦ f w.1) vz'
+      if u = y then paintNextTokens U (fun w ↦ f w.val) vy'
+      else paintNextTokens U (fun w ↦ f w.val) vz'
     have hfy' : 1 ≤ f' y := by simp only [f', ↓reduceIte]; exact hy_pos
     have hfz' : 1 ≤ f' z := by
       simp only [f']
@@ -907,16 +915,16 @@ private lemma isPaintable_path3_fin4 (a b c : Fin 4) (hab : a ≠ b) (hbc : b �
         · exact h2z
     let e : (((cycleGraph 4).induce ({a, b, c} : Set (Fin 4))).induce ({vx}ᶜ)) ≃g
         ((cycleGraph 4).induce ({y, z} : Set (Fin 4))) :=
-      { toFun := fun w ↦ ⟨w.1.1, by
-          have hw : w.1.1 ∈ ({x, y, z} : Set (Fin 4)) := by rw [← hset]; exact w.1.2
+      { toFun := fun w ↦ ⟨w.val.val, by
+          have hw : w.val.val ∈ ({x, y, z} : Set (Fin 4)) := by rw [← hset]; exact w.val.property
           rcases hw with hwx | hwyz
-          · exact False.elim (w.2 (Subtype.ext (hwx.trans hx.symm)))
+          · exact False.elim (w.property (Subtype.ext (hwx.trans hx.symm)))
           · exact hwyz⟩
-        invFun := fun u ↦ ⟨⟨u.1, by
-          have hu : u.1 ∈ ({x, y, z} : Set (Fin 4)) := Or.inr u.2
+        invFun := fun u ↦ ⟨⟨u.val, by
+          have hu : u.val ∈ ({x, y, z} : Set (Fin 4)) := Or.inr u.property
           rwa [← hset] at hu⟩, fun h ↦ by
-          have hval : u.1 = x := (congrArg Subtype.val h).trans hx
-          rcases u.2 with huy | huz
+          have hval : u.val = x := (congrArg Subtype.val h).trans hx
+          rcases u.property with huy | huz
           · exact hxy (hval.symm.trans huy)
           · exact hxz (hval.symm.trans huz)⟩
         left_inv := fun _ ↦ rfl
@@ -924,22 +932,22 @@ private lemma isPaintable_path3_fin4 (a b c : Fin 4) (hab : a ≠ b) (hbc : b �
         map_rel_iff' := Iff.rfl }
     refine (e.isPaintable_comp_iff.mpr (isPaintable_pair_fin4 y z f' hfy' hfz' hmax')).mono
       fun w ↦ ?_
-    change f' w.1.1 ≤ paintNextTokens U (fun v ↦ f v.1) w.1
-    have hw : w.1.1 ∈ ({x, y, z} : Set (Fin 4)) := by rw [← hset]; exact w.1.2
+    change f' w.val.val ≤ paintNextTokens U (fun v ↦ f v.val) w.val
+    have hw : w.val.val ∈ ({x, y, z} : Set (Fin 4)) := by rw [← hset]; exact w.val.property
     rcases hw with hwx | hwy | hwz
-    · exact False.elim (w.2 (Subtype.ext (hwx.trans hx.symm)))
-    · have hweq : w.1 = vy' := Subtype.ext hwy
-      have heq_f : f' w.1.1 = paintNextTokens U (fun v ↦ f v.1) vy' := ite_eq_left hwy
+    · exact False.elim (w.property (Subtype.ext (hwx.trans hx.symm)))
+    · have hweq : w.val = vy' := Subtype.ext hwy
+      have heq_f : f' w.val.val = paintNextTokens U (fun v ↦ f v.val) vy' := ite_eq_left hwy
       rw [heq_f, hweq]
-    · have hweq : w.1 = vz' := Subtype.ext hwz
+    · have hweq : w.val = vz' := Subtype.ext hwz
       simp only [f']
       split_ifs with hwy
-      · have heq : vy' = w.1 := Subtype.ext hwy.symm; rw [heq]
+      · have heq : vy' = w.val := Subtype.ext hwy.symm; rw [heq]
       · rw [hweq]
   have step_ac : va ∈ U → vc ∈ U →
       ∃ I ⊆ U, ((cycleGraph 4).induce ({a, b, c} : Set (Fin 4))).IsIndepSet I ∧
         (((cycleGraph 4).induce ({a, b, c} : Set (Fin 4))).induce Iᶜ).IsPaintable
-          (fun v ↦ paintNextTokens U (fun w ↦ f w.1) v.1) := fun hUa hUc ↦ by
+          (fun v ↦ paintNextTokens U (fun w ↦ f w.val) v.val) := fun hUa hUc ↦ by
     refine ⟨{va, vc}, fun x hx ↦ hx.elim (fun h ↦ h ▸ hUa) (fun h ↦ h ▸ hUc), ?_, ?_⟩
     · intro x hx y hy hne hadj
       rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
@@ -950,57 +958,57 @@ private lemma isPaintable_path3_fin4 (a b c : Fin 4) (hab : a ≠ b) (hbc : b �
     · refine isPaintable_of_indep_finite
         (Fintype.card ({va, vc}ᶜ : Set ({a, b, c} : Set (Fin 4))))
         _ _ le_rfl (fun x _ y _ hne _ ↦ ?_) fun v ↦ ?_
-      · have hx : x.1 = vb := by
-          rcases htri x.1 with h | h | h
-          · exact False.elim (x.2 (by rw [h]; exact Or.inl rfl))
+      · have hx : x.val = vb := by
+          rcases htri x.val with h | h | h
+          · exact False.elim (x.property (by rw [h]; exact Or.inl rfl))
           · exact h
-          · exact False.elim (x.2 (by rw [h]; exact Or.inr rfl))
-        have hy : y.1 = vb := by
-          rcases htri y.1 with h | h | h
-          · exact False.elim (y.2 (by rw [h]; exact Or.inl rfl))
+          · exact False.elim (x.property (by rw [h]; exact Or.inr rfl))
+        have hy : y.val = vb := by
+          rcases htri y.val with h | h | h
+          · exact False.elim (y.property (by rw [h]; exact Or.inl rfl))
           · exact h
-          · exact False.elim (y.2 (by rw [h]; exact Or.inr rfl))
+          · exact False.elim (y.property (by rw [h]; exact Or.inr rfl))
         exact hne (Subtype.ext (hx.trans hy.symm))
-      · have hv : v.1 = vb := by
-          rcases htri v.1 with h | h | h
-          · exact False.elim (v.2 (by rw [h]; exact Or.inl rfl))
+      · have hv : v.val = vb := by
+          rcases htri v.val with h | h | h
+          · exact False.elim (v.property (by rw [h]; exact Or.inl rfl))
           · exact h
-          · exact False.elim (v.2 (by rw [h]; exact Or.inr rfl))
-        change 1 ≤ paintNextTokens U (fun w ↦ f w.1) v.1
+          · exact False.elim (v.property (by rw [h]; exact Or.inr rfl))
+        change 1 ≤ paintNextTokens U (fun w ↦ f w.val) v.val
         rw [hv]
         by_cases hUb : vb ∈ U
         · rw [paintNextTokens_of_mem hUb]; change 1 ≤ f b - 1; omega
         · rw [paintNextTokens_of_not_mem hUb]; change 1 ≤ f b; omega
-  have step_mid : vb ∈ U → 1 ≤ paintNextTokens U (fun v ↦ f v.1) va →
-      1 ≤ paintNextTokens U (fun v ↦ f v.1) vc →
+  have step_mid : vb ∈ U → 1 ≤ paintNextTokens U (fun v ↦ f v.val) va →
+      1 ≤ paintNextTokens U (fun v ↦ f v.val) vc →
       ∃ I ⊆ U, ((cycleGraph 4).induce ({a, b, c} : Set (Fin 4))).IsIndepSet I ∧
         (((cycleGraph 4).induce ({a, b, c} : Set (Fin 4))).induce Iᶜ).IsPaintable
-          (fun v ↦ paintNextTokens U (fun w ↦ f w.1) v.1) := fun hUb ha' hc' ↦ by
+          (fun v ↦ paintNextTokens U (fun w ↦ f w.val) v.val) := fun hUb ha' hc' ↦ by
     refine ⟨{vb}, Set.singleton_subset_iff.mpr hUb, Set.pairwise_singleton _ _, ?_⟩
     refine isPaintable_of_indep_finite
       (Fintype.card ({vb}ᶜ : Set ({a, b, c} : Set (Fin 4))))
       _ _ le_rfl (fun x _ y _ hne hadj ↦ ?_) fun v ↦ ?_
-    · rcases htri x.1 with hx | hx | hx <;> rcases htri y.1 with hy | hy | hy
+    · rcases htri x.val with hx | hx | hx <;> rcases htri y.val with hy | hy | hy
       · exact hne (Subtype.ext (hx.trans hy.symm))
-      · exact False.elim (y.2 hy)
+      · exact False.elim (y.property hy)
       · exact h_no_ac (by
-          have hx' : x.1.1 = a := congrArg Subtype.val hx
-          have hy' : y.1.1 = c := congrArg Subtype.val hy
-          change (cycleGraph 4).Adj x.1.1 y.1.1 at hadj
+          have hx' : x.val.val = a := congrArg Subtype.val hx
+          have hy' : y.val.val = c := congrArg Subtype.val hy
+          change (cycleGraph 4).Adj x.val.val y.val.val at hadj
           rwa [hx', hy'] at hadj)
-      · exact False.elim (x.2 hx)
-      · exact False.elim (x.2 hx)
-      · exact False.elim (x.2 hx)
+      · exact False.elim (x.property hx)
+      · exact False.elim (x.property hx)
+      · exact False.elim (x.property hx)
       · exact h_no_ac (by
-          have hx' : x.1.1 = c := congrArg Subtype.val hx
-          have hy' : y.1.1 = a := congrArg Subtype.val hy
-          change (cycleGraph 4).Adj x.1.1 y.1.1 at hadj
+          have hx' : x.val.val = c := congrArg Subtype.val hx
+          have hy' : y.val.val = a := congrArg Subtype.val hy
+          change (cycleGraph 4).Adj x.val.val y.val.val at hadj
           rw [hx', hy'] at hadj; exact hadj.symm)
-      · exact False.elim (y.2 hy)
+      · exact False.elim (y.property hy)
       · exact hne (Subtype.ext (hx.trans hy.symm))
-    · rcases htri v.1 with hv | hv | hv
+    · rcases htri v.val with hv | hv | hv
       · rw [hv]; exact ha'
-      · exact False.elim (v.2 hv)
+      · exact False.elim (v.property hv)
       · rw [hv]; exact hc'
   have hset_bc : ({a, b, c} : Set (Fin 4)) = {a, b, c} := rfl
   have hset_ab : ({a, b, c} : Set (Fin 4)) = {c, a, b} := by
@@ -1042,11 +1050,11 @@ private lemma isPaintable_cycleFour_after_delete {U : Set (Fin 4)}
     (hcompl : ∀ v : Fin 4, v ≠ u₀ ↔ v = a ∨ v = b ∨ v = c)
     (hb : b ∉ U) (hna : ¬ (a ∈ U ∧ c ∈ U)) :
     ((cycleGraph 4).induce ({u₀}ᶜ : Set (Fin 4))).IsPaintable
-      (fun v ↦ paintNextTokens U (fun _ ↦ 2) v.1) := by
+      (fun v ↦ paintNextTokens U (fun _ ↦ 2) v.val) := by
   let e : ((cycleGraph 4).induce ({u₀}ᶜ : Set (Fin 4))) ≃g
       ((cycleGraph 4).induce ({a, b, c} : Set (Fin 4))) :=
-    { toFun := fun x ↦ ⟨x.1, (hcompl x.1).mp x.2⟩
-      invFun := fun y ↦ ⟨y.1, (hcompl y.1).mpr y.2⟩
+    { toFun := fun x ↦ ⟨x.val, (hcompl x.val).mp x.property⟩
+      invFun := fun y ↦ ⟨y.val, (hcompl y.val).mpr y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }

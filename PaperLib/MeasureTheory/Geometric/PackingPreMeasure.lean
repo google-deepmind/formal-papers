@@ -230,11 +230,11 @@ private lemma sum_finset_le_packingPreMeasureAux {s δ : ℝ} {E A : Set X} {n :
     (∑ i ∈ S, ENNReal.ofReal (2 * r i) ^ s) ≤ packingPreMeasureAux s δ A := by
   let e : Fin S.card ≃ S := (Finset.equivFin S).symm
   have hp' : Metric.IsClosedBallPacking δ A (x ∘ Subtype.val ∘ e) (r ∘ Subtype.val ∘ e) :=
-    hp.comp_injective (Subtype.val_injective.comp e.injective) fun k ↦ hSA (e k).1 (e k).2
+    hp.comp_injective (Subtype.val_injective.comp e.injective) fun k ↦ hSA (e k).val (e k).property
   have hsum : (∑ i ∈ S, ENNReal.ofReal (2 * r i) ^ s) =
-      ∑ k : Fin S.card, ENNReal.ofReal (2 * r (e k).1) ^ s := by
+      ∑ k : Fin S.card, ENNReal.ofReal (2 * r (e k).val) ^ s := by
     rw [← Finset.sum_coe_sort S]
-    exact (e.sum_comp fun i : S ↦ ENNReal.ofReal (2 * r i.1) ^ s).symm
+    exact (e.sum_comp fun i : S ↦ ENNReal.ofReal (2 * r i.val) ^ s).symm
   exact hsum ▸ le_packingPreMeasureAux_of_isClosedBallPacking hp'
 
 /-- The $\delta$-approximating packing pre-measure of the empty set is $0$. -/

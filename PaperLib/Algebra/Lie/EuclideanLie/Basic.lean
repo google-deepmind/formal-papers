@@ -94,6 +94,8 @@ ring `R` and finite index type `ι`, built on Mathlib's `LieAlgebra.SemiDirectSu
   (1975), no. 8, 1597–1614. DOI: 10.1063/1.522729.
 * V. S. Varadarajan, *Lie Groups, Lie Algebras, and Their Representations*, Springer, 1984.
   ISBN 0-387-90969-9, DOI: 10.1007/978-1-4612-1126-6.
+* Lingen Ding, *Derivations and local derivations on Euclidean Lie algebras*, arXiv:2606.06931
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -272,9 +274,9 @@ theorem bracket_eq (x y : Euclidean ι R) :
 instance instIsLieAbelianTranslationIdeal : IsLieAbelian (translationIdeal ι R) where
   trivial x y := by
     apply Subtype.ext
-    have hx : x.1.right = 0 := mem_translationIdeal_iff.mp x.2
-    have hy : y.1.right = 0 := mem_translationIdeal_iff.mp y.2
-    change ⁅x.1, y.1⁆ = 0
+    have hx : x.val.right = 0 := mem_translationIdeal_iff.mp x.property
+    have hy : y.val.right = 0 := mem_translationIdeal_iff.mp y.property
+    change ⁅x.val, y.val⁆ = 0
     rw [bracket_eq, hx, hy]
     ext1 <;> simp
 
@@ -353,18 +355,18 @@ variable (ι R)
 `rotationSubalgebra ι R`. -/
 def rotationSubalgebraEquiv : Orthogonal.so ι R ≃ₗ⁅R⁆ rotationSubalgebra ι R where
   toFun A := ⟨inr ι R A, A, rfl⟩
-  invFun x := x.1.right
+  invFun x := x.val.right
   map_add' A B := Subtype.ext ((inr ι R).map_add A B)
   map_smul' r A := Subtype.ext ((inr ι R).map_smul r A)
   map_lie' {A B} := Subtype.ext ((inr ι R).map_lie A B)
   left_inv _ := rfl
-  right_inv x := Subtype.ext (SemiDirectSum.ext (mem_rotationSubalgebra_iff.mp x.2).symm rfl)
+  right_inv x := Subtype.ext (SemiDirectSum.ext (mem_rotationSubalgebra_iff.mp x.property).symm rfl)
 
 @[simp, grind =] theorem coe_rotationSubalgebraEquiv_apply (A : Orthogonal.so ι R) :
     (rotationSubalgebraEquiv ι R A : Euclidean ι R) = inr ι R A := by rfl
 
 @[simp, grind =] theorem rotationSubalgebraEquiv_symm_apply (x : rotationSubalgebra ι R) :
-    (rotationSubalgebraEquiv ι R).symm x = x.1.right := by rfl
+    (rotationSubalgebraEquiv ι R).symm x = x.val.right := by rfl
 
 /-- Canonical Lie algebra isomorphism
 `Euclidean ι R ⧸ translationIdeal ι R ≃ₗ⁅R⁆ Orthogonal.so ι R`. -/
@@ -537,7 +539,7 @@ noncomputable def basis [LinearOrder ι] (h2 : IsUnit (2 : R)) :
       (LinearEquiv.prodComm R (ι → R) (Orthogonal.so ι R))).symm
 
 @[simp, grind =] theorem basis_inl [LinearOrder ι] (h2 : IsUnit (2 : R))
-    (p : {p : ι × ι // p.1 < p.2}) : basis (R := R) h2 (Sum.inl p) = eGen p.1.1 p.1.2 := by
+    (p : {p : ι × ι // p.1 < p.2}) : basis (R := R) h2 (Sum.inl p) = eGen p.val.1 p.val.2 := by
   rw [basis, Module.Basis.map_apply, Module.Basis.prod_apply, Sum.elim_inl, Function.comp_apply,
     LinearMap.inl_apply, Orthogonal.soBasis_apply]; rfl
 
@@ -547,7 +549,8 @@ noncomputable def basis [LinearOrder ι] (h2 : IsUnit (2 : R)) :
     LinearMap.inr_apply, Pi.basisFun_apply]; rfl
 
 @[simp, grind =] theorem basis_repr_inl [LinearOrder ι] (h2 : IsUnit (2 : R)) (x : Euclidean ι R)
-    (p : {p : ι × ι // p.1 < p.2}) : (basis h2).repr x (Sum.inl p) = x.right.val p.1.1 p.1.2 := by
+    (p : {p : ι × ι // p.1 < p.2}) : (basis h2).repr x (Sum.inl p) =
+        x.right.val p.val.1 p.val.2 := by
   rw [basis, Module.Basis.map_repr, LinearEquiv.symm_symm, LinearEquiv.trans_apply,
     Module.Basis.prod_repr_inl]; exact Orthogonal.soBasis_repr h2 x.right p
 
@@ -664,7 +667,7 @@ theorem toBlockMatrixLieHom_hGen (k : ι) :
 theorem blockMatrixSubalgebra_eq_range :
     blockMatrixSubalgebra ι R = (toBlockMatrixLieHom ι R).range := by
   ext M; rw [mem_blockMatrixSubalgebra_iff, LieHom.mem_range]
-  refine ⟨?_, by rintro ⟨x, rfl⟩; exact ⟨x.right.2, rfl, rfl⟩⟩
+  refine ⟨?_, by rintro ⟨x, rfl⟩; exact ⟨x.right.property, rfl, rfl⟩⟩
   rintro ⟨h11, h21, h22⟩
   refine ⟨⟨fun i ↦ M.toBlocks₁₂ i (), ⟨M.toBlocks₁₁, h11⟩⟩, ?_⟩
   have hcol : Matrix.replicateCol Unit (fun i ↦ M.toBlocks₁₂ i ()) = M.toBlocks₁₂ := by
@@ -676,19 +679,19 @@ variable (ι R)
 /-- Canonical Lie algebra isomorphism between `Euclidean ι R` and its block-matrix realization
 `blockMatrixSubalgebra ι R`. -/
 def equivBlockMatrixSubalgebra : Euclidean ι R ≃ₗ⁅R⁆ blockMatrixSubalgebra ι R where
-  toFun x := ⟨toBlockMatrixLieHom ι R x, x.right.2, rfl, rfl⟩
-  invFun M := ⟨fun i ↦ M.1.toBlocks₁₂ i (), ⟨M.1.toBlocks₁₁, M.2.1⟩⟩
+  toFun x := ⟨toBlockMatrixLieHom ι R x, x.right.property, rfl, rfl⟩
+  invFun M := ⟨fun i ↦ M.val.toBlocks₁₂ i (), ⟨M.val.toBlocks₁₁, M.property.1⟩⟩
   map_add' x y := Subtype.ext ((toBlockMatrixLieHom ι R).map_add x y)
   map_smul' r x := Subtype.ext ((toBlockMatrixLieHom ι R).map_smul r x)
   map_lie' {x y} := Subtype.ext ((toBlockMatrixLieHom ι R).map_lie x y)
   left_inv x := by ext1 <;> rfl
   right_inv M := by
     apply Subtype.ext
-    change Matrix.fromBlocks M.1.toBlocks₁₁
-      (Matrix.replicateCol Unit (fun i ↦ M.1.toBlocks₁₂ i ())) 0 0 = M.1
-    have hcol : Matrix.replicateCol Unit (fun i ↦ M.1.toBlocks₁₂ i ()) = M.1.toBlocks₁₂ := by
+    change Matrix.fromBlocks M.val.toBlocks₁₁
+      (Matrix.replicateCol Unit (fun i ↦ M.val.toBlocks₁₂ i ())) 0 0 = M.val
+    have hcol : Matrix.replicateCol Unit (fun i ↦ M.val.toBlocks₁₂ i ()) = M.val.toBlocks₁₂ := by
       ext i ⟨⟩; rfl
-    obtain ⟨-, h21, h22⟩ := mem_blockMatrixSubalgebra_iff.mp M.2
+    obtain ⟨-, h21, h22⟩ := mem_blockMatrixSubalgebra_iff.mp M.property
     rw [hcol, ← h21, ← h22, Matrix.fromBlocks_toBlocks]
 
 variable {ι R}
@@ -698,11 +701,11 @@ variable {ι R}
       toBlockMatrixLieHom ι R x := by rfl
 
 @[simp, grind =] theorem equivBlockMatrixSubalgebra_symm_left (M : blockMatrixSubalgebra ι R) :
-    ((equivBlockMatrixSubalgebra ι R).symm M).left = fun i ↦ M.1.toBlocks₁₂ i () := by rfl
+    ((equivBlockMatrixSubalgebra ι R).symm M).left = fun i ↦ M.val.toBlocks₁₂ i () := by rfl
 
 @[simp, grind =] theorem equivBlockMatrixSubalgebra_symm_right (M : blockMatrixSubalgebra ι R) :
     ((equivBlockMatrixSubalgebra ι R).symm M).right =
-      ⟨M.1.toBlocks₁₁, (mem_blockMatrixSubalgebra_iff.mp M.2).1⟩ := by rfl
+      ⟨M.val.toBlocks₁₁, (mem_blockMatrixSubalgebra_iff.mp M.property).1⟩ := by rfl
 
 end BlockMatrix
 
@@ -759,7 +762,7 @@ theorem dilationDeriv_notMem_innerIdeal [Nonempty ι] [Nontrivial R] (h2 : IsUni
   rw [LieDerivation.ad_apply_apply, dilationDeriv_hGen, bracket_eq] at hk
   simp only [hGen_left, hGen_right, ZeroMemClass.coe_zero, Matrix.zero_mulVec, sub_zero,
     Matrix.mulVec_single_one, Matrix.col_apply, Pi.single_eq_same,
-    Orthogonal.diag_eq_zero_of_mem_so h2 z.right.2 k] at hk
+    Orthogonal.diag_eq_zero_of_mem_so h2 z.right.property k] at hk
   exact zero_ne_one hk
 
 private theorem evenLinear_apply (D : LieDerivation R (Euclidean ι R) (Euclidean ι R))
@@ -988,7 +991,7 @@ component `oddPart D` of every derivation `D` on `Euclidean ι R` vanishes on ev
   let A : ι → Orthogonal.so ι R := fun m ↦ (oddPart D (hGen m)).right
   have hskew : ∀ m p q : ι, (A m).val p q = -(A m).val q p := fun m p q ↦ by
     simpa [Matrix.transpose_apply] using
-      congrFun (congrFun ((Orthogonal.mem_so ι R (A m).val).mp (A m).2) q) p
+      congrFun (congrFun ((Orthogonal.mem_so ι R (A m).val).mp (A m).property) q) p
   have hsymm : ∀ m n p : ι, (A m).val p n = (A n).val p m := by
     intro m n p
     have h0 : oddPart D ⁅hGen (R := R) n, hGen (R := R) m⁆ = 0 := by rw [lie_hGen_hGen, map_zero]

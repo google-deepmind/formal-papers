@@ -18,10 +18,8 @@ $H^1(\mathbb{R}^N) = W_0^{1,2}(\mathbb{R}^N)$.
 ## Main declarations
 
 * `TauCeti.W1p.inner_gradient_eq_setIntegral`, `TauCeti.W1p0.ext_value`,
-  `TauCeti.W1p0.valueL_injective`, `TauCeti.W1p0.value_extendByZeroL_top_ae`,
-  `TauCeti.W1p0.gradient_extendByZeroL_top_ae`, `TauCeti.W1p0.norm_sq_eq`: weak-gradient $L^2$
-  set-integral pairing, injectivity of the $H_0^1(\Omega) \to L^2(\Omega)$ value map,
-  zero-extension indicator formulas, and the $H_0^1(\Omega)$ graph-norm identity.
+  `TauCeti.W1p0.norm_sq_eq`: weak-gradient $L^2$ set-integral pairing, value-map extensionality,
+  and the $H_0^1(\Omega)$ graph-norm identity.
 * `TauCeti.W1p0.translateUniv`: whole-space spatial translation linear isometry
   $T_y : H^1(\mathbb{R}^N) \simeq_{\ell i} H^1(\mathbb{R}^N)$ sending $u$ to $x \mapsto u(x - y)$,
   with a.e. value/gradient formulas, group action laws, and $L^2$/$L^p$ invariances.
@@ -74,29 +72,6 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
 theorem W1p0.ext_value {u v : W1p0 mu Omega p}
     (h : W1p.value (u : W1p mu Omega p) = W1p.value (v : W1p mu Omega p)) : u = v :=
   Subtype.ext (W1p.ext_value h)
-
-/-- The canonical value map `W^{1,p}_0(Ω) → L^p(Ω)` is injective. -/
-theorem W1p0.valueL_injective :
-    Function.Injective (W1p0.valueL (mu := mu) (Omega := Omega) (p := p)) :=
-  fun _ _ h ↦ W1p0.ext_value (by simpa only [W1p0.valueL_apply] using h)
-
-/-- Indicator formula for the value component of `W1p0.extendByZeroL le_top u`. -/
-theorem W1p0.value_extendByZeroL_top_ae (u : W1p0 mu Omega p) :
-    (W1p.value (W1p0.extendByZeroL (le_top : Omega ≤ (⊤ : Opens E)) u : W1p mu ⊤ p) : E → ℝ)
-      =ᵐ[mu] (Omega : Set E).indicator (W1p.value (u : W1p mu Omega p) : E → ℝ) := by
-  rw [W1p0.value_extendByZeroL (Omega' := ⊤) le_top u]
-  simpa only [Opens.coe_top, Measure.restrict_univ] using
-    coeFn_extendByZeroLpₗᵢ ℝ Omega.isOpen.measurableSet.nullMeasurableSet
-      (SetLike.coe_subset_coe.mpr (le_top : Omega ≤ ⊤)) (W1p.value (u : W1p mu Omega p))
-
-/-- Indicator formula for the weak gradient component of `W1p0.extendByZeroL le_top u`. -/
-theorem W1p0.gradient_extendByZeroL_top_ae (u : W1p0 mu Omega p) :
-    (W1p.gradient (W1p0.extendByZeroL (le_top : Omega ≤ (⊤ : Opens E)) u : W1p mu ⊤ p) : E → E)
-      =ᵐ[mu] (Omega : Set E).indicator (W1p.gradient (u : W1p mu Omega p) : E → E) := by
-  rw [W1p0.gradient_extendByZeroL (Omega' := ⊤) le_top u]
-  simpa only [Opens.coe_top, Measure.restrict_univ] using
-    coeFn_extendByZeroLpₗᵢ ℝ Omega.isOpen.measurableSet.nullMeasurableSet
-      (SetLike.coe_subset_coe.mpr (le_top : Omega ≤ ⊤)) (W1p.gradient (u : W1p mu Omega p))
 
 /-- Graph-norm identity
 $\|u\|_{W_0^{1,2}(\Omega)}^2 = \|u\|_{L^2(\Omega)}^2 + \|\nabla u\|_{L^2(\Omega)}^2$. -/
@@ -303,11 +278,12 @@ private lemma dilateUnivCLM_comp_inv {N : ℕ} (t : ℝ) (ht : 0 < t) (u : H₀�
 /-- **Whole-space spatial dilation continuous linear isomorphism**
 $D_t : H^1(\mathbb{R}^N) \simeq_L H^1(\mathbb{R}^N)$ sending $u$ to $x \mapsto u(t x)$ ($t > 0$). -/
 def W1p0.dilateUniv {N : ℕ} (t : ℝ) (ht : 0 < t) : H₀¹(⊤Ω[N]) ≃L[ℝ] H₀¹(⊤Ω[N]) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (dilateUnivCLM (N := N) t ht) (dilateUnivCLM (N := N) t⁻¹ (inv_pos.mpr ht))
-    (dilateUnivCLM_comp_inv t ht)
-    (fun u ↦ by
-      simpa only [inv_inv] using dilateUnivCLM_comp_inv t⁻¹ (inv_pos.mpr ht) u)
+    (ContinuousLinearMap.ext fun u ↦ by
+      simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, inv_inv] using
+        dilateUnivCLM_comp_inv t⁻¹ (inv_pos.mpr ht) u)
+    (ContinuousLinearMap.ext fun u ↦ dilateUnivCLM_comp_inv t ht u)
 
 /-- Definitional equality for `TauCeti.W1p0.dilateUniv` as composition with the homothety
 $x \mapsto t x$ ($t > 0$). -/
@@ -470,7 +446,7 @@ theorem W1p0.value_fiberDilateUniv_ae {N : ℕ} (t : ℝ) (ht : 0 < t) (u : H₀
 theorem W1p0.gradient_fiberDilateUniv_ae {N : ℕ} (t : ℝ) (ht : 0 < t) (u : H₀¹(⊤Ω[N])) :
     (W1p.gradient (W1p0.fiberDilateUniv t ht u : H¹(⊤Ω[N])) : ℝ^[N] → ℝ^[N]) =ᵐ[volume]
       fun x ↦ (t ^ ((N : ℝ) / 2) * t) • W1p.gradient (u : H¹(⊤Ω[N])) (t • x) := by
-  rw [W1p0.fiberDilateUniv_def, Submodule.coe_smul, W1p.gradient_smul]
+  rw [W1p0.fiberDilateUniv_def, Submodule.coe_smul, map_smul]
   have hsmul := Lp.coeFn_smul (t ^ ((N : ℝ) / 2))
     (W1p.gradient (W1p0.dilateUniv (N := N) t ht u : H¹(⊤Ω[N])))
   simp only [Opens.coe_top, Measure.restrict_univ] at hsmul
@@ -484,8 +460,7 @@ private lemma norm_smul_of_nonneg {F : Type*} [NormedAddCommGroup F] [NormedSpac
 /-- Preservation of the $L^2(\mathbb{R}^N)$ value norm under `W1p0.fiberDilateUniv`. -/
 theorem W1p0.norm_value_fiberDilateUniv {N : ℕ} (t : ℝ) (ht : 0 < t) (u : H₀¹(⊤Ω[N])) :
     ‖W1p.value (W1p0.fiberDilateUniv t ht u : H¹(⊤Ω[N]))‖ = ‖W1p.value (u : H¹(⊤Ω[N]))‖ := by
-  rw [W1p0.fiberDilateUniv_def, Submodule.coe_smul,
-    W1p.value_smul (mu := volume) (Omega := ⊤Ω[N]) (p := 2),
+  rw [W1p0.fiberDilateUniv_def, Submodule.coe_smul, map_smul,
     norm_smul_of_nonneg (Real.rpow_nonneg ht.le _),
     W1p0.norm_value_dilateUniv t ht u, ← mul_assoc, ← Real.rpow_add ht,
     show (N : ℝ) / 2 + -(N : ℝ) / 2 = 0 by ring, Real.rpow_zero, one_mul]
@@ -495,8 +470,7 @@ u\|_{L^2(\mathbb{R}^N)}$ for $t > 0$. -/
 theorem W1p0.norm_gradient_fiberDilateUniv {N : ℕ} (t : ℝ) (ht : 0 < t) (u : H₀¹(⊤Ω[N])) :
     ‖W1p.gradient (W1p0.fiberDilateUniv t ht u : H¹(⊤Ω[N]))‖ =
       t * ‖W1p.gradient (u : H¹(⊤Ω[N]))‖ := by
-  rw [W1p0.fiberDilateUniv_def, Submodule.coe_smul,
-    W1p.gradient_smul (mu := volume) (Omega := ⊤Ω[N]) (p := 2),
+  rw [W1p0.fiberDilateUniv_def, Submodule.coe_smul, map_smul,
     norm_smul_of_nonneg (Real.rpow_nonneg ht.le _),
     W1p0.norm_gradient_dilateUniv t ht u, ← mul_assoc, ← Real.rpow_add ht,
     show (N : ℝ) / 2 + (1 - (N : ℝ) / 2) = 1 by ring, Real.rpow_one]

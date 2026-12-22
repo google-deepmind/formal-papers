@@ -95,8 +95,9 @@ private theorem norm_le_add_eLpNorm_halfSpace {m : ℕ} {G : Type*} [NormedAddCo
     (hH_cont.mono fun z hz ↦ le_of_lt (show 0 < z 0 from hB_sub hz)).aestronglyMeasurable
       isOpen_ball.measurableSet
   have hH_mem : MemLp H 2 (volume.restrict B) :=
-    lt_of_le_of_lt (eLpNorm_mono_measure _ (Measure.restrict_mono hB_sub le_rfl))
-      (lt_top_iff_ne_top.2 hL2)
+    (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 <|
+      lt_of_le_of_lt (eLpNorm_mono_measure _ (Measure.restrict_mono hB_sub le_rfl))
+        (lt_top_iff_ne_top.2 hL2)
   have hH_int : IntegrableOn (fun z ↦ ‖H z‖) B volume :=
     (hH_mem.integrable one_le_two).norm
   have hpt : ∀ z ∈ B, ‖H x‖ ≤ (J : ℝ) * (2 * R) ^ (α : ℝ) + ‖H z‖ := fun z hz ↦ by
@@ -269,8 +270,8 @@ theorem exists_holderOnWith_halfSpace_compactSupport {m : ℕ} {α : ℝ≥0}
         · rw [indicator_of_notMem hz2]
     rw [heq]; exact hmem.eLpNorm_ne_top
   -- Optimal Hölder constant `J` of `u₂` on `Hcl`, via `eHolderNorm` on subtype `Hcl`.
-  let u2_sub : Hcl → Euc m →L[ℝ] Euc m →L[ℝ] ℝ := fun x ↦ u₂ x.1
-  have hu2_sub_hol : HolderWith V α u2_sub := fun x y ↦ hV x.1 x.2 y.1 y.2
+  let u2_sub : Hcl → Euc m →L[ℝ] Euc m →L[ℝ] ℝ := fun x ↦ u₂ x.val
+  have hu2_sub_hol : HolderWith V α u2_sub := fun x y ↦ hV x.val x.property y.val y.property
   have heh_ne_top : eHolderNorm α u2_sub ≠ (∞ : ℝ≥0∞) :=
     ne_top_of_le_ne_top ENNReal.coe_ne_top hu2_sub_hol.eHolderNorm_le
   let J : ℝ≥0 := (eHolderNorm α u2_sub).toNNReal
@@ -367,7 +368,7 @@ theorem exists_holderOnWith_halfSpace_compactSupport {m : ℕ} {α : ℝ≥0}
       (κ * (((K + ((m + 1 : ℝ≥0) ^ 2) * (((L * R ^ (α : ℝ)).toNNReal) * J +
           B.toNNReal * (L * (2 : ℝ≥0) ^ (α : ℝ))) : ℝ≥0) : ℝ) / lam +
         R ^ (-(((m : ℝ) + 1) / 2 + α)) * M_L2)).toNNReal α u2_sub :=
-    fun x y ↦ hconst_est x.1 x.2 y.1 y.2
+    fun x y ↦ hconst_est x.val x.property y.val y.property
   have hbound : (J : ℝ) ≤ κ * (((K + ((m + 1 : ℝ≥0) ^ 2) * (((L * R ^ (α : ℝ)).toNNReal) * J +
       B.toNNReal * (L * (2 : ℝ≥0) ^ (α : ℝ))) : ℝ≥0) : ℝ) / lam +
       R ^ (-(((m : ℝ) + 1) / 2 + α)) * M_L2) := by
@@ -552,7 +553,7 @@ private theorem cutoff_halfBall_regularity {m : ℕ} {x₀ : Euc m} {R : ℝ}
         simp [w₁, image_eq_zero_of_notMem_tsupport hy, fderiv_of_notMem_tsupport ℝ hy]
       exact (continuousAt_const.congr hev.symm).continuousWithinAt
   have hw2_c : ContinuousOn w₂ Hcl := by
-    let smulR := ContinuousLinearMap.smulRightL ℝ (Euc m) (Euc m →L[ℝ] ℝ)
+    let smulR := ContinuousLinearMap.smulRightL ℝ ℝ ℝ (Euc m) (Euc m →L[ℝ] ℝ)
     intro x hx
     by_cases hxm : x ∈ ball x₀ R
     · have h1 : ContinuousOn w₂ (ball x₀ R ∩ Hcl) :=
@@ -688,38 +689,40 @@ private theorem cutoff_halfBall_holder_and_L2 {m : ℕ} {α L M Z N K V : ℝ≥
     simpa [δ] using (holderOnWith_one.2 hu_lip).of_le hdiam hα1.le
   have hu1_hol : HolderOnWith (N * δ) α u₁ (ball x₀ R ∩ Hcl) := by
     simpa [δ] using (holderOnWith_one.2 hu1_lip).of_le hdiam hα1.le
-  let sH : Set Hcl := {x : Hcl | x.1 ∈ ball x₀ R}
+  let sH : Set Hcl := {x : Hcl | x.val ∈ ball x₀ R}
   have hsub_hol : ∀ {G : Type} [PseudoMetricSpace G] {K' : ℝ≥0} {F : Euc m → G},
-      HolderWith K' α (fun x : Hcl ↦ F x.1) → HolderOnWith K' α F Hcl :=
+      HolderWith K' α (fun x : Hcl ↦ F x.val) → HolderOnWith K' α F Hcl :=
     fun h x hx y hy ↦ h ⟨x, hx⟩ ⟨y, hy⟩
   have hsub_on : ∀ {G : Type} [PseudoMetricSpace G] {K' : ℝ≥0} {F : Euc m → G},
-      HolderOnWith K' α F (ball x₀ R ∩ Hcl) → HolderOnWith K' α (fun x : Hcl ↦ F x.1) sH :=
-    fun h x hx y hy ↦ h x.1 ⟨hx, x.2⟩ y.1 ⟨hy, y.2⟩
-  have hζ0_H : HolderWith Z α (fun x : Hcl ↦ ζ x.1) := fun x y ↦ hζ0_hol x.1 y.1
-  have hζ1_H : HolderWith Z α (fun x : Hcl ↦ fderiv ℝ ζ x.1) := fun x y ↦ hζ1_hol x.1 y.1
-  have hζ2_H : HolderWith Z α (fun x : Hcl ↦ fderiv ℝ (fderiv ℝ ζ) x.1) :=
-    fun x y ↦ hζ2_hol x.1 y.1
+      HolderOnWith K' α F (ball x₀ R ∩ Hcl) → HolderOnWith K' α (fun x : Hcl ↦ F x.val) sH :=
+    fun h x hx y hy ↦ h x.val ⟨hx, x.property⟩ y.val ⟨hy, y.property⟩
+  have hζ0_H : HolderWith Z α (fun x : Hcl ↦ ζ x.val) := fun x y ↦ hζ0_hol x.val y.val
+  have hζ1_H : HolderWith Z α (fun x : Hcl ↦ fderiv ℝ ζ x.val) := fun x y ↦ hζ1_hol x.val y.val
+  have hζ2_H : HolderWith Z α (fun x : Hcl ↦ fderiv ℝ (fderiv ℝ ζ) x.val) :=
+    fun x y ↦ hζ2_hol x.val y.val
   -- 1. Qualitative global Hölder regularity of `w₂` on `Hcl`.
   have hw2_hol : ∃ Vw : ℝ≥0, HolderOnWith Vw α w₂ Hcl := by
-    let smulR := ContinuousLinearMap.smulRightL ℝ (Euc m) (Euc m →L[ℝ] ℝ)
+    let smulR := ContinuousLinearMap.smulRightL ℝ ℝ ℝ (Euc m) (Euc m →L[ℝ] ℝ)
     have h1 : HolderOnWith (Z * V + N * Z) α (fun x ↦ ζ x • u₂ x) Hcl :=
-      hsub_hol (hζ0_H.smul_of_eq_zero (hsub_on hV) (fun x ↦ hζ0_b x.1)
-        (fun x hx ↦ hN2 x.1 ⟨hx, x.2⟩) (fun x hx ↦ hζ0_out x.1 hx))
+      hsub_hol (hζ0_H.smul_of_eq_zero (hsub_on hV) (fun x ↦ hζ0_b x.val)
+        (fun x hx ↦ hN2 x.val ⟨hx, x.property⟩) (fun x hx ↦ hζ0_out x.val hx))
     have h2 : HolderOnWith (‖smulR.flip‖₊ * (N * Z + Z * (N * δ))) α
         (fun x ↦ ContinuousLinearMap.smulRight (fderiv ℝ ζ x) (u₁ x)) Hcl :=
       hsub_hol (smulR.flip.holderWith_comp₂_of_eq_zero (hsub_on hu1_hol) hζ1_H
-        (fun x hx ↦ hN1 x.1 ⟨hx, x.2⟩) (fun x _ ↦ hζ1_b x.1) (fun x hx ↦ hζ1_out x.1 hx))
+        (fun x hx ↦ hN1 x.val ⟨hx, x.property⟩) (fun x _ ↦ hζ1_b x.val)
+        (fun x hx ↦ hζ1_out x.val hx))
     have h3 : HolderOnWith (‖smulR‖₊ * (N * Z + Z * (N * δ))) α
         (fun x ↦ ContinuousLinearMap.smulRight (u₁ x) (fderiv ℝ ζ x)) Hcl :=
       hsub_hol (smulR.holderWith_comp₂_of_eq_zero (hsub_on hu1_hol) hζ1_H
-        (fun x hx ↦ hN1 x.1 ⟨hx, x.2⟩) (fun x _ ↦ hζ1_b x.1) (fun x hx ↦ hζ1_out x.1 hx))
+        (fun x hx ↦ hN1 x.val ⟨hx, x.property⟩) (fun x _ ↦ hζ1_b x.val)
+        (fun x hx ↦ hζ1_out x.val hx))
     have h4 : HolderOnWith
         (‖(ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] (Euc m →L[ℝ] Euc m →L[ℝ] ℝ) →L[ℝ]
           (Euc m →L[ℝ] Euc m →L[ℝ] ℝ))‖₊ * (N * Z + Z * (N * δ))) α
         (fun x ↦ u x • fderiv ℝ (fderiv ℝ ζ) x) Hcl :=
       hsub_hol ((ContinuousLinearMap.lsmul ℝ ℝ).holderWith_comp₂_of_eq_zero (hsub_on hu_hol)
-        hζ2_H (fun x hx ↦ by simpa [Real.norm_eq_abs] using hN0 x.1 ⟨hx, x.2⟩)
-        (fun x _ ↦ hζ2_b x.1) (fun x hx ↦ hζ2_out x.1 hx))
+        hζ2_H (fun x hx ↦ by simpa [Real.norm_eq_abs] using hN0 x.val ⟨hx, x.property⟩)
+        (fun x _ ↦ hζ2_b x.val) (fun x hx ↦ hζ2_out x.val hx))
     exact ⟨_, ((h1.add h2).add h3).add h4⟩
   -- 2. `L²` bound on `w₂` over `Hpos`.
   have hw_L2 : (eLpNorm w₂ 2 (volume.restrict Hpos)).toReal ≤
@@ -816,133 +819,141 @@ private theorem cutoff_halfBall_holder_and_L2 {m : ℕ} {α L M Z N K V : ℝ≥
         ContinuousLinearMap.smulRight_apply, Finset.mul_sum, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
       ring
-    have hLu_b : ∀ x : Hcl, x ∈ sH → ‖Lu x.1‖ ≤ (((m + 1 : ℝ≥0) ^ 2 * (M * N) : ℝ≥0) : ℝ) :=
+    have hLu_b : ∀ x : Hcl, x ∈ sH → ‖Lu x.val‖ ≤ (((m + 1 : ℝ≥0) ^ 2 * (M * N) : ℝ≥0) : ℝ) :=
       fun x hx ↦ by
-        have hcb : x.1 ∈ closedBall x₀ R ∩ Hcl := ⟨ball_subset_closedBall hx, x.2⟩
+        have hcb : x.val ∈ closedBall x₀ R ∩ Hcl := ⟨ball_subset_closedBall hx, x.property⟩
         rw [Real.norm_eq_abs]
         calc |∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-                a x.1 i j • u₂ x.1 (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)|
+                a x.val i j • u₂ x.val (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)|
             ≤ ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-                |a x.1 i j * u₂ x.1 (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)| :=
+                |a x.val i j * u₂ x.val (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)| :=
               (Finset.abs_sum_le_sum_abs _ _).trans
                 (Finset.sum_le_sum fun i _ ↦ Finset.abs_sum_le_sum_abs _ _)
           _ ≤ ∑ _i : Fin (m + 1), ∑ _j : Fin (m + 1), (M : ℝ) * (N : ℝ) := by
               refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ ?_
               rw [abs_mul]
-              refine mul_le_mul (hM x.1 hcb i j) ?_ (abs_nonneg _) M.coe_nonneg
-              have h1 := (u₂ x.1).le_opNorm₂ (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)
+              refine mul_le_mul (hM x.val hcb i j) ?_ (abs_nonneg _) M.coe_nonneg
+              have h1 := (u₂ x.val).le_opNorm₂ (EuclideanSpace.single i 1)
+                  (EuclideanSpace.single j 1)
               simp only [Real.norm_eq_abs, PiLp.norm_single, abs_one, mul_one] at h1
-              exact h1.trans (hN2 x.1 ⟨hx, x.2⟩)
+              exact h1.trans (hN2 x.val ⟨hx, x.property⟩)
           _ = (((m + 1 : ℝ≥0) ^ 2 * (M * N) : ℝ≥0) : ℝ) := by
               simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
               push_cast
               ring
     have hmain : HolderWith (Z * K + ((m + 1 : ℝ≥0) ^ 2 * (M * N)) * Z) α
-        (fun x : Hcl ↦ ζ x.1 • Lu x.1) :=
-      hζ0_H.smul_of_eq_zero (hsub_on hK) (fun x ↦ hζ0_b x.1) hLu_b (fun x hx ↦ hζ0_out x.1 hx)
+        (fun x : Hcl ↦ ζ x.val • Lu x.val) :=
+      hζ0_H.smul_of_eq_zero (hsub_on hK) (fun x ↦ hζ0_b x.val) hLu_b (fun x hx ↦ hζ0_out x.val hx)
     have hterm : ∀ i j : Fin (m + 1),
         HolderWith (N * (3 * Z * L + M * (3 * (Z * δ + Z)))) α
-          (fun x : Hcl ↦ a x.1 i j * Rem i j x.1) := fun i j ↦ by
+          (fun x : Hcl ↦ a x.val i j * Rem i j x.val) := fun i j ↦ by
       have hev1 : ∀ k : Fin (m + 1),
-          HolderWith Z α (fun x : Hcl ↦ fderiv ℝ ζ x.1 (EuclideanSpace.single k 1)) := fun k ↦ by
+          HolderWith Z α (fun x : Hcl ↦ fderiv ℝ ζ x.val (EuclideanSpace.single k 1)) := fun k ↦ by
         refine holderOnWith_univ.1 (HolderOnWith.of_dist_le fun x _ y _ ↦ ?_)
         rw [dist_eq_norm, ← sub_apply]
-        have h1 := (fderiv ℝ ζ x.1 - fderiv ℝ ζ y.1).le_opNorm (EuclideanSpace.single k 1)
+        have h1 := (fderiv ℝ ζ x.val - fderiv ℝ ζ y.val).le_opNorm (EuclideanSpace.single k 1)
         simp only [PiLp.norm_single, Real.norm_eq_abs, abs_one, mul_one] at h1
         exact h1.trans (by simpa [dist_eq_norm] using hζ1_H.dist_le x y)
       have hev1_b : ∀ k : Fin (m + 1), ∀ x : Hcl,
-          ‖fderiv ℝ ζ x.1 (EuclideanSpace.single k 1)‖ ≤ Z := fun k x ↦ by
-        have h1 := (fderiv ℝ ζ x.1).le_opNorm (EuclideanSpace.single k 1)
+          ‖fderiv ℝ ζ x.val (EuclideanSpace.single k 1)‖ ≤ Z := fun k x ↦ by
+        have h1 := (fderiv ℝ ζ x.val).le_opNorm (EuclideanSpace.single k 1)
         simp only [PiLp.norm_single, Real.norm_eq_abs, abs_one, mul_one] at h1
-        exact h1.trans (hζ1_b x.1)
+        exact h1.trans (hζ1_b x.val)
       have hev2 : HolderWith Z α
-          (fun x : Hcl ↦ fderiv ℝ (fderiv ℝ ζ) x.1
+          (fun x : Hcl ↦ fderiv ℝ (fderiv ℝ ζ) x.val
             (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) := by
         refine holderOnWith_univ.1 (HolderOnWith.of_dist_le fun x _ y _ ↦ ?_)
         rw [dist_eq_norm, ← sub_apply, ← sub_apply]
-        have h1 := (fderiv ℝ (fderiv ℝ ζ) x.1 - fderiv ℝ (fderiv ℝ ζ) y.1).le_opNorm₂
+        have h1 := (fderiv ℝ (fderiv ℝ ζ) x.val - fderiv ℝ (fderiv ℝ ζ) y.val).le_opNorm₂
           (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)
         simp only [PiLp.norm_single, Real.norm_eq_abs, abs_one, mul_one] at h1
         exact h1.trans (by simpa [dist_eq_norm] using hζ2_H.dist_le x y)
       have hev2_b : ∀ x : Hcl,
-          ‖fderiv ℝ (fderiv ℝ ζ) x.1 (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)‖ ≤ Z :=
+          ‖fderiv ℝ (fderiv ℝ ζ) x.val (EuclideanSpace.single i 1)
+              (EuclideanSpace.single j 1)‖ ≤ Z :=
         fun x ↦ by
-          have h1 := (fderiv ℝ (fderiv ℝ ζ) x.1).le_opNorm₂
+          have h1 := (fderiv ℝ (fderiv ℝ ζ) x.val).le_opNorm₂
             (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)
           simp only [PiLp.norm_single, Real.norm_eq_abs, abs_one, mul_one] at h1
-          exact h1.trans (hζ2_b x.1)
+          exact h1.trans (hζ2_b x.val)
       have hu1_ev : ∀ k : Fin (m + 1),
-          HolderOnWith (N * δ) α (fun x : Hcl ↦ u₁ x.1 (EuclideanSpace.single k 1)) sH := fun k ↦ by
+          HolderOnWith (N * δ) α (fun x : Hcl ↦ u₁ x.val (EuclideanSpace.single k 1)) sH :=
+              fun k ↦ by
         refine HolderOnWith.of_dist_le fun x hx y hy ↦ ?_
         rw [dist_eq_norm, ← sub_apply]
-        have h1 := (u₁ x.1 - u₁ y.1).le_opNorm (EuclideanSpace.single k 1)
+        have h1 := (u₁ x.val - u₁ y.val).le_opNorm (EuclideanSpace.single k 1)
         simp only [PiLp.norm_single, Real.norm_eq_abs, abs_one, mul_one] at h1
         exact h1.trans (by
-          simpa [Subtype.dist_eq, dist_eq_norm] using hu1_hol.dist_le ⟨hx, x.2⟩ ⟨hy, y.2⟩)
+          simpa [Subtype.dist_eq, dist_eq_norm] using hu1_hol.dist_le ⟨hx, x.property⟩ ⟨hy,
+              y.property⟩)
       have hu1_ev_b : ∀ k : Fin (m + 1), ∀ x : Hcl, x ∈ sH →
-          ‖u₁ x.1 (EuclideanSpace.single k 1)‖ ≤ N := fun k x hx ↦ by
-        have h1 := (u₁ x.1).le_opNorm (EuclideanSpace.single k 1)
+          ‖u₁ x.val (EuclideanSpace.single k 1)‖ ≤ N := fun k x hx ↦ by
+        have h1 := (u₁ x.val).le_opNorm (EuclideanSpace.single k 1)
         simp only [PiLp.norm_single, Real.norm_eq_abs, abs_one, mul_one] at h1
-        exact h1.trans (hN1 x.1 ⟨hx, x.2⟩)
+        exact h1.trans (hN1 x.val ⟨hx, x.property⟩)
       have hr1 : HolderWith (Z * (N * δ) + N * Z) α
-          (fun x : Hcl ↦ fderiv ℝ ζ x.1 (EuclideanSpace.single i 1) *
-            u₁ x.1 (EuclideanSpace.single j 1)) := by
+          (fun x : Hcl ↦ fderiv ℝ ζ x.val (EuclideanSpace.single i 1) *
+            u₁ x.val (EuclideanSpace.single j 1)) := by
         simpa only [smul_eq_mul] using (hev1 i).smul_of_eq_zero (hu1_ev j) (hev1_b i)
-          (hu1_ev_b j) (fun x hx ↦ by simp [hζ1_out x.1 hx])
+          (hu1_ev_b j) (fun x hx ↦ by simp [hζ1_out x.val hx])
       have hr2 : HolderWith (Z * (N * δ) + N * Z) α
-          (fun x : Hcl ↦ u₁ x.1 (EuclideanSpace.single i 1) *
-            fderiv ℝ ζ x.1 (EuclideanSpace.single j 1)) := by
+          (fun x : Hcl ↦ u₁ x.val (EuclideanSpace.single i 1) *
+            fderiv ℝ ζ x.val (EuclideanSpace.single j 1)) := by
         have h := (hev1 j).smul_of_eq_zero (hu1_ev i) (hev1_b j) (hu1_ev_b i)
-          (fun x hx ↦ by simp [hζ1_out x.1 hx])
+          (fun x hx ↦ by simp [hζ1_out x.val hx])
         simpa only [smul_eq_mul, mul_comm] using h
       have hr3 : HolderWith (Z * (N * δ) + N * Z) α
-          (fun x : Hcl ↦ u x.1 * fderiv ℝ (fderiv ℝ ζ) x.1
+          (fun x : Hcl ↦ u x.val * fderiv ℝ (fderiv ℝ ζ) x.val
             (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) := by
         have h := hev2.smul_of_eq_zero (hsub_on hu_hol) hev2_b
-          (fun x hx ↦ by simpa [Real.norm_eq_abs] using hN0 x.1 ⟨hx, x.2⟩)
-          (fun x hx ↦ by simp [hζ2_out x.1 hx])
+          (fun x hx ↦ by simpa [Real.norm_eq_abs] using hN0 x.val ⟨hx, x.property⟩)
+          (fun x hx ↦ by simp [hζ2_out x.val hx])
         simpa only [smul_eq_mul, mul_comm] using h
-      have hRem_hol : HolderWith (N * (3 * (Z * δ + Z))) α (fun x : Hcl ↦ Rem i j x.1) := by
+      have hRem_hol : HolderWith (N * (3 * (Z * δ + Z))) α (fun x : Hcl ↦ Rem i j x.val) := by
         refine ((hr1.add hr2).add hr3).mono (le_of_eq (by ring))
-      have hRem_b : ∀ x : Hcl, x ∈ sH → ‖Rem i j x.1‖ ≤ ((3 * Z * N : ℝ≥0) : ℝ) := fun x hx ↦ by
+      have hRem_b : ∀ x : Hcl, x ∈ sH → ‖Rem i j x.val‖ ≤ ((3 * Z * N : ℝ≥0) : ℝ) := fun x hx ↦ by
         rw [Real.norm_eq_abs]
-        have hb1 : |fderiv ℝ ζ x.1 (EuclideanSpace.single i 1) *
-            u₁ x.1 (EuclideanSpace.single j 1)| ≤ (Z : ℝ) * (N : ℝ) := by
+        have hb1 : |fderiv ℝ ζ x.val (EuclideanSpace.single i 1) *
+            u₁ x.val (EuclideanSpace.single j 1)| ≤ (Z : ℝ) * (N : ℝ) := by
           rw [abs_mul]
           exact mul_le_mul (by simpa [Real.norm_eq_abs] using hev1_b i x)
             (by simpa [Real.norm_eq_abs] using hu1_ev_b j x hx) (abs_nonneg _) Z.coe_nonneg
-        have hb2 : |u₁ x.1 (EuclideanSpace.single i 1) *
-            fderiv ℝ ζ x.1 (EuclideanSpace.single j 1)| ≤ (Z : ℝ) * (N : ℝ) := by
+        have hb2 : |u₁ x.val (EuclideanSpace.single i 1) *
+            fderiv ℝ ζ x.val (EuclideanSpace.single j 1)| ≤ (Z : ℝ) * (N : ℝ) := by
           rw [abs_mul, mul_comm]
           exact mul_le_mul (by simpa [Real.norm_eq_abs] using hev1_b j x)
             (by simpa [Real.norm_eq_abs] using hu1_ev_b i x hx) (abs_nonneg _) Z.coe_nonneg
-        have hb3 : |u x.1 * fderiv ℝ (fderiv ℝ ζ) x.1
+        have hb3 : |u x.val * fderiv ℝ (fderiv ℝ ζ) x.val
             (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)| ≤ (Z : ℝ) * (N : ℝ) := by
           rw [abs_mul, mul_comm]
           exact mul_le_mul (by simpa [Real.norm_eq_abs] using hev2_b x)
-            (hN0 x.1 ⟨hx, x.2⟩) (abs_nonneg _) Z.coe_nonneg
+            (hN0 x.val ⟨hx, x.property⟩) (abs_nonneg _) Z.coe_nonneg
         dsimp only [Rem]
         push_cast
-        calc |fderiv ℝ ζ x.1 (EuclideanSpace.single i 1) * u₁ x.1 (EuclideanSpace.single j 1) +
-                u₁ x.1 (EuclideanSpace.single i 1) * fderiv ℝ ζ x.1 (EuclideanSpace.single j 1) +
-                u x.1 * fderiv ℝ (fderiv ℝ ζ) x.1 (EuclideanSpace.single i 1)
+        calc |fderiv ℝ ζ x.val (EuclideanSpace.single i 1) * u₁ x.val (EuclideanSpace.single j 1) +
+                u₁ x.val (EuclideanSpace.single i 1) * fderiv ℝ ζ x.val
+                    (EuclideanSpace.single j 1) +
+                u x.val * fderiv ℝ (fderiv ℝ ζ) x.val (EuclideanSpace.single i 1)
                   (EuclideanSpace.single j 1)|
-            ≤ |fderiv ℝ ζ x.1 (EuclideanSpace.single i 1) * u₁ x.1 (EuclideanSpace.single j 1) +
-                u₁ x.1 (EuclideanSpace.single i 1) * fderiv ℝ ζ x.1 (EuclideanSpace.single j 1)| +
-              |u x.1 * fderiv ℝ (fderiv ℝ ζ) x.1 (EuclideanSpace.single i 1)
+            ≤ |fderiv ℝ ζ x.val (EuclideanSpace.single i 1) * u₁ x.val (EuclideanSpace.single j 1) +
+                u₁ x.val (EuclideanSpace.single i 1) * fderiv ℝ ζ x.val
+                    (EuclideanSpace.single j 1)| +
+              |u x.val * fderiv ℝ (fderiv ℝ ζ) x.val (EuclideanSpace.single i 1)
                 (EuclideanSpace.single j 1)| := abs_add_le _ _
-          _ ≤ |fderiv ℝ ζ x.1 (EuclideanSpace.single i 1) * u₁ x.1 (EuclideanSpace.single j 1)| +
-              |u₁ x.1 (EuclideanSpace.single i 1) * fderiv ℝ ζ x.1 (EuclideanSpace.single j 1)| +
-              |u x.1 * fderiv ℝ (fderiv ℝ ζ) x.1 (EuclideanSpace.single i 1)
+          _ ≤ |fderiv ℝ ζ x.val (EuclideanSpace.single i 1) * u₁ x.val
+              (EuclideanSpace.single j 1)| +
+              |u₁ x.val (EuclideanSpace.single i 1) * fderiv ℝ ζ x.val
+                  (EuclideanSpace.single j 1)| +
+              |u x.val * fderiv ℝ (fderiv ℝ ζ) x.val (EuclideanSpace.single i 1)
                 (EuclideanSpace.single j 1)| := by gcongr; exact abs_add_le _ _
           _ ≤ 3 * (Z : ℝ) * (N : ℝ) := by linarith
-      have hRem_0 : ∀ x : Hcl, x ∉ sH → Rem i j x.1 = 0 := fun x hx ↦ by
-        simp [Rem, hζ1_out x.1 hx, hζ2_out x.1 hx]
-      have ha_on : HolderOnWith L α (fun x : Hcl ↦ a x.1 i j) sH :=
-        fun x hx y hy ↦ hL i j x.1 ⟨ball_subset_closedBall hx, x.2⟩ y.1
-          ⟨ball_subset_closedBall hy, y.2⟩
-      have ha_b : ∀ x : Hcl, x ∈ sH → ‖a x.1 i j‖ ≤ M := fun x hx ↦ by
-        simpa [Real.norm_eq_abs] using hM x.1 ⟨ball_subset_closedBall hx, x.2⟩ i j
+      have hRem_0 : ∀ x : Hcl, x ∉ sH → Rem i j x.val = 0 := fun x hx ↦ by
+        simp [Rem, hζ1_out x.val hx, hζ2_out x.val hx]
+      have ha_on : HolderOnWith L α (fun x : Hcl ↦ a x.val i j) sH :=
+        fun x hx y hy ↦ hL i j x.val ⟨ball_subset_closedBall hx, x.property⟩ y.val
+          ⟨ball_subset_closedBall hy, y.property⟩
+      have ha_b : ∀ x : Hcl, x ∈ sH → ‖a x.val i j‖ ≤ M := fun x hx ↦ by
+        simpa [Real.norm_eq_abs] using hM x.val ⟨ball_subset_closedBall hx, x.property⟩ i j
       have hprod := (ContinuousLinearMap.mul ℝ ℝ).holderWith_comp₂_of_eq_zero ha_on hRem_hol
         ha_b hRem_b hRem_0
       refine hprod.mono ?_
@@ -954,10 +965,10 @@ private theorem cutoff_halfBall_holder_and_L2 {m : ℕ} {α L M Z N K V : ℝ≥
         _ = N * (3 * Z * L + M * (3 * (Z * δ + Z))) := by ring
     have hsum : HolderWith
         (((m + 1 : ℝ≥0) ^ 2) * (N * (3 * Z * L + M * (3 * (Z * δ + Z))))) α
-        (fun x : Hcl ↦ ∑ i : Fin (m + 1), ∑ j : Fin (m + 1), a x.1 i j * Rem i j x.1) := by
+        (fun x : Hcl ↦ ∑ i : Fin (m + 1), ∑ j : Fin (m + 1), a x.val i j * Rem i j x.val) := by
       have hinner : ∀ i : Fin (m + 1),
           HolderWith ((m + 1 : ℝ≥0) * (N * (3 * Z * L + M * (3 * (Z * δ + Z))))) α
-            (fun x : Hcl ↦ ∑ j : Fin (m + 1), a x.1 i j * Rem i j x.1) := fun i ↦ by
+            (fun x : Hcl ↦ ∑ j : Fin (m + 1), a x.val i j * Rem i j x.val) := fun i ↦ by
         simpa [Finset.sum_const, Finset.card_univ, Fintype.card_fin] using
           HolderWith.sum (s := Finset.univ) fun j _ ↦ hterm i j
       simpa [Finset.sum_const, Finset.card_univ, Fintype.card_fin, sq, mul_assoc] using
@@ -965,12 +976,12 @@ private theorem cutoff_halfBall_holder_and_L2 {m : ℕ} {α L M Z N K V : ℝ≥
     have htot := hmain.add hsum
     have htot' : HolderWith (Z * K + N * B₂) α
         (fun x : Hcl ↦ ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-          a x.1 i j • w₂ x.1 (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) := by
+          a x.val i j • w₂ x.val (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) := by
       have hfun : (fun x : Hcl ↦ ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-          a x.1 i j • w₂ x.1 (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) =
-          (fun x : Hcl ↦ ζ x.1 • Lu x.1 +
-            ∑ i : Fin (m + 1), ∑ j : Fin (m + 1), a x.1 i j * Rem i j x.1) :=
-        funext fun x ↦ hsplit x.1
+          a x.val i j • w₂ x.val (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) =
+          (fun x : Hcl ↦ ζ x.val • Lu x.val +
+            ∑ i : Fin (m + 1), ∑ j : Fin (m + 1), a x.val i j * Rem i j x.val) :=
+        funext fun x ↦ hsplit x.val
       rw [hfun]
       refine htot.mono (le_of_eq ?_)
       dsimp only [B₂]

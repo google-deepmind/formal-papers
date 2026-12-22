@@ -159,17 +159,19 @@ theorem isPoissonRandomMeasure_renewalArrivalMeasure_nnreal {T : ℕ → Ω → 
     have heq1 : ((fun f : ℝ≥0 → ℕ ↦ f (t - s)) ∘
         fun ω s₁ ↦ renewalCountNat T (s + s₁) ω - renewalCountNat T s ω) = X t - X s := by
       funext ω; simp [X, add_tsub_cancel_of_le hst]
-    have hinc : IndepFun (X t - X s) (fun ω (u : Iic s) ↦ X u.1 ω) P := by
+    have hinc : IndepFun (X t - X s) (fun ω (u : Iic s) ↦ X u.val ω) P := by
       simpa only [heq1, Function.id_comp] using hc
     refine indep_of_indep_of_le_right ((IndepFun_iff_Indep _ _ _).mp hinc) ?_
     simp only [Filtration.natural]; refine iSup₂_le fun u hu ↦ ?_
-    rw [show X u = (fun f : Iic s → ℕ ↦ f ⟨u, hu⟩) ∘ (fun ω (v : Iic s) ↦ X v.1 ω) from rfl,
+    rw [show X u = (fun f : Iic s → ℕ ↦ f ⟨u, hu⟩) ∘ (fun ω (v : Iic s) ↦ X v.val ω) from rfl,
       ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono (measurable_pi_apply (⟨u, hu⟩ : Iic s)).comap_le
   let Y : ℝ≥0 → Measure ℝ≥0 → ℕ := fun t μ ↦ ⌊(μ (Ioc 0 t)).toNNReal⌋₊
   have hZ_id : IdentDistrib (fun ω t ↦ (X t ω : ℤ)) (fun μ t ↦ (Y t μ : ℤ)) P Λ.poissonLaw := by
-    refine (hX_indep.natCast (Eventually.of_forall fun ω ↦ monotone_renewalCountNat T ω)
-      ).identDistrib (hPi.hasIndepIncrements_nat_count.natCast hPi.ae_monotone_nat_count)
+    refine (hX_indep.natCast fun _ _ hst ↦
+        Eventually.of_forall fun ω ↦ monotone_renewalCountNat T ω hst).identDistrib
+      (hPi.hasIndepIncrements_nat_count.natCast fun _ _ hst ↦
+        hPi.ae_monotone_nat_count.mono fun _ hμ ↦ hμ hst)
       (fun t ↦ (measurable_of_countable (Nat.cast : ℕ → ℤ)).comp (hX_meas t))
       (fun t ↦ (measurable_of_countable (Nat.cast : ℕ → ℤ)).comp (hPi.measurable_nat_count t))
       ?_ (Eventually.of_forall fun μ ↦ by simp [Y]) fun s t hst ↦ ?_
@@ -383,22 +385,22 @@ theorem IsPoissonRandomMeasure.integral_div_sq_measureReal_Ioc
 /-- **Shifted uniform integrability** of $\{C_t / t\}_{t \ge t_0}$ in $L^1(P)$ ($t_0 > 0$). -/
 theorem IsPoissonRandomMeasure.uniformIntegrable_measureReal_Ioc_div
     (h : IsPoissonRandomMeasure P N ((r : ℝ≥0∞) • nnvolume)) {t₀ : ℝ≥0} (ht₀ : 0 < t₀) :
-    UniformIntegrable (fun (t : {t : ℝ≥0 // t₀ ≤ t}) ω ↦ (N ω).real (Ioc 0 t.1) / (t.1 : ℝ))
+    UniformIntegrable (fun (t : {t : ℝ≥0 // t₀ ≤ t}) ω ↦ (N ω).real (Ioc 0 t.val) / (t.val : ℝ))
       1 P := by
   let := h.isProbabilityMeasure
-  let f : {t : ℝ≥0 // t₀ ≤ t} → Ω → ℝ := fun t ω ↦ (N ω).real (Ioc 0 t.1) / (t.1 : ℝ)
-  have hf_meas (t : {t : ℝ≥0 // t₀ ≤ t}) := measurable_measureReal_Ioc_div h.measurable t.1
+  let f : {t : ℝ≥0 // t₀ ≤ t} → Ω → ℝ := fun t ω ↦ (N ω).real (Ioc 0 t.val) / (t.val : ℝ)
+  have hf_meas (t : {t : ℝ≥0 // t₀ ≤ t}) := measurable_measureReal_Ioc_div h.measurable t.val
   have hsq_le (t : {t : ℝ≥0 // t₀ ≤ t}) : ∫⁻ ω, ENNReal.ofReal (‖f t ω‖ ^ 2) ∂P ≤
       ENNReal.ofReal ((r : ℝ) ^ 2 + (r : ℝ) / (t₀ : ℝ)) := by
     have hsq_int : Integrable (fun ω ↦ (f t ω) ^ 2) P := by
       simpa only [f, div_pow] using (MeasureTheory.MemLp.integrable_sq
-        (memLp_measureReal_Ioc h t.1 2)).div_const ((t.1 : ℝ) ^ 2)
+        (memLp_measureReal_Ioc h t.val 2)).div_const ((t.val : ℝ) ^ 2)
     rw [lintegral_congr (fun _ ↦ by simp : ∀ ω, ENNReal.ofReal (‖f t ω‖ ^ 2) =
         ENNReal.ofReal (f t ω ^ 2)),
       ← ofReal_integral_eq_lintegral_ofReal hsq_int (Eventually.of_forall fun _ ↦ sq_nonneg _),
-      h.integral_div_sq_measureReal_Ioc (ht₀.trans_le t.2)]
+      h.integral_div_sq_measureReal_Ioc (ht₀.trans_le t.property)]
     exact ENNReal.ofReal_le_ofReal (add_le_add_right (div_le_div_of_nonneg_left r.coe_nonneg
-      (NNReal.coe_pos.mpr ht₀) (NNReal.coe_le_coe.mpr t.2)) _)
+      (NNReal.coe_pos.mpr ht₀) (NNReal.coe_le_coe.mpr t.property)) _)
   have hsuper : Tendsto (fun x : ℝ ↦ x ^ 2 / x) atTop atTop := tendsto_id.congr' <| by
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
     simp [sq, mul_div_cancel_right₀ x hx.ne']
@@ -421,26 +423,26 @@ theorem IsPoissonRandomMeasure.uniformIntegrable_measureReal_Ioc_div
 
 private lemma setIntegral_measureReal_Ioc_div_gt_le
     (h : IsPoissonRandomMeasure P N ((r : ℝ≥0∞) • nnvolume)) (M : ℝ) (t : {t : ℝ≥0 // 0 < t}) :
-    ∫ ω in {ω | M < (N ω).real (Ioc 0 t.1) / (t.1 : ℝ)},
-        (N ω).real (Ioc 0 t.1) / (t.1 : ℝ) ∂P ≤ (r : ℝ) := by
+    ∫ ω in {ω | M < (N ω).real (Ioc 0 t.val) / (t.val : ℝ)},
+        (N ω).real (Ioc 0 t.val) / (t.val : ℝ) ∂P ≤ (r : ℝ) := by
   let := h.isProbabilityMeasure; refine (setIntegral_le_integral
-    ((memLp_one_iff_integrable.mp (memLp_measureReal_Ioc h t.1 1)).div_const _)
-    (Eventually.of_forall fun _ ↦ div_nonneg measureReal_nonneg t.1.coe_nonneg)).trans_eq ?_
-  rw [integral_div, h.integral_measureReal_Ioc t.1,
-    mul_div_cancel_right₀ (r : ℝ) (NNReal.coe_ne_zero.mpr t.2.ne')]
+    ((memLp_one_iff_integrable.mp (memLp_measureReal_Ioc h t.val 1)).div_const _)
+    (Eventually.of_forall fun _ ↦ div_nonneg measureReal_nonneg t.val.coe_nonneg)).trans_eq ?_
+  rw [integral_div, h.integral_measureReal_Ioc t.val,
+    mul_div_cancel_right₀ (r : ℝ) (NNReal.coe_ne_zero.mpr t.property.ne')]
 
 /-- Upper bound $r$ on the tail set integrals over $\{t : \mathbb{R}_{\ge 0} \mid 0 < t\}$. -/
 theorem IsPoissonRandomMeasure.bddAbove_range_setIntegral_measureReal_Ioc_div_gt
     (h : IsPoissonRandomMeasure P N ((r : ℝ≥0∞) • nnvolume)) (M : ℝ) :
     BddAbove (range fun t : {t : ℝ≥0 // 0 < t} ↦
-      ∫ ω in {ω | M < (N ω).real (Ioc 0 t.1) / (t.1 : ℝ)},
-        (N ω).real (Ioc 0 t.1) / (t.1 : ℝ) ∂P) :=
+      ∫ ω in {ω | M < (N ω).real (Ioc 0 t.val) / (t.val : ℝ)},
+        (N ω).real (Ioc 0 t.val) / (t.val : ℝ) ∂P) :=
   ⟨(r : ℝ), by rintro _ ⟨t, rfl⟩; exact setIntegral_measureReal_Ioc_div_gt_le h M t⟩
 
 private lemma setIntegral_measureReal_Ioc_div_gt_short
     (h : IsPoissonRandomMeasure P N ((r : ℝ≥0∞) • nnvolume)) {M : ℝ} (hM : 0 ≤ M) :
-    ∃ t : {t : ℝ≥0 // 0 < t}, ∫ ω in {ω | M < (N ω).real (Ioc 0 t.1) / (t.1 : ℝ)},
-        (N ω).real (Ioc 0 t.1) / (t.1 : ℝ) ∂P = (r : ℝ) := by
+    ∃ t : {t : ℝ≥0 // 0 < t}, ∫ ω in {ω | M < (N ω).real (Ioc 0 t.val) / (t.val : ℝ)},
+        (N ω).real (Ioc 0 t.val) / (t.val : ℝ) ∂P = (r : ℝ) := by
   let := h.isProbabilityMeasure; have : IsLocallyFiniteMeasure ((r : ℝ≥0∞) • nnvolume) :=
     nnvolume.isLocallyFiniteMeasure_smul ENNReal.coe_ne_top
   let t₁ : ℝ≥0 := (M.toNNReal + 2)⁻¹; have ht₁_pos : 0 < t₁ := inv_pos.mpr (by positivity)
@@ -463,8 +465,8 @@ private lemma setIntegral_measureReal_Ioc_div_gt_short
 /-- **Exact short-horizon tail supremum** ($M \ge 0$). -/
 theorem IsPoissonRandomMeasure.iSup_setIntegral_measureReal_Ioc_div_gt
     (h : IsPoissonRandomMeasure P N ((r : ℝ≥0∞) • nnvolume)) {M : ℝ} (hM : 0 ≤ M) :
-    (⨆ t : {t : ℝ≥0 // 0 < t}, ∫ ω in {ω | M < (N ω).real (Ioc 0 t.1) / (t.1 : ℝ)},
-        (N ω).real (Ioc 0 t.1) / (t.1 : ℝ) ∂P) = (r : ℝ) := by
+    (⨆ t : {t : ℝ≥0 // 0 < t}, ∫ ω in {ω | M < (N ω).real (Ioc 0 t.val) / (t.val : ℝ)},
+        (N ω).real (Ioc 0 t.val) / (t.val : ℝ) ∂P) = (r : ℝ) := by
   have : Nonempty {t : ℝ≥0 // 0 < t} := ⟨⟨1, zero_lt_one⟩⟩
   refine le_antisymm (ciSup_le (setIntegral_measureReal_Ioc_div_gt_le h M)) ?_
   obtain ⟨t₁, ht₁⟩ := setIntegral_measureReal_Ioc_div_gt_short h hM
@@ -473,17 +475,17 @@ theorem IsPoissonRandomMeasure.iSup_setIntegral_measureReal_Ioc_div_gt
 /-- **Short-horizon failure of uniform integrability** when $r > 0$. -/
 theorem IsPoissonRandomMeasure.not_uniformIntegrable_measureReal_Ioc_div
     (h : IsPoissonRandomMeasure P N ((r : ℝ≥0∞) • nnvolume)) (hr : 0 < r) :
-    ¬ UniformIntegrable (fun (t : {t : ℝ≥0 // 0 < t}) ω ↦ (N ω).real (Ioc 0 t.1) / (t.1 : ℝ))
+    ¬ UniformIntegrable (fun (t : {t : ℝ≥0 // 0 < t}) ω ↦ (N ω).real (Ioc 0 t.val) / (t.val : ℝ))
       1 P := by
   let := h.isProbabilityMeasure; intro hui
   obtain ⟨C, hC⟩ := hui.spec one_ne_zero ENNReal.one_ne_top
     (ENNReal.ofReal_pos.mpr (half_pos (NNReal.coe_pos.mpr hr)))
   obtain ⟨t, ht⟩ := setIntegral_measureReal_Ioc_div_gt_short h (M := (C : ℝ)) C.coe_nonneg
-  let f : Ω → ℝ := fun ω ↦ (N ω).real (Ioc 0 t.1) / (t.1 : ℝ)
-  have hf_meas : Measurable f := measurable_measureReal_Ioc_div h.measurable t.1
-  have hf_nn (ω : Ω) : 0 ≤ f ω := div_nonneg measureReal_nonneg t.1.coe_nonneg
+  let f : Ω → ℝ := fun ω ↦ (N ω).real (Ioc 0 t.val) / (t.val : ℝ)
+  have hf_meas : Measurable f := measurable_measureReal_Ioc_div h.measurable t.val
+  have hf_nn (ω : Ω) : 0 ≤ f ω := div_nonneg measureReal_nonneg t.val.coe_nonneg
   have hf_int : Integrable f P :=
-    (memLp_one_iff_integrable.mp (memLp_measureReal_Ioc h t.1 1)).div_const _
+    (memLp_one_iff_integrable.mp (memLp_measureReal_Ioc h t.val 1)).div_const _
   have hsub : {ω | (C : ℝ) < f ω} ⊆ {ω | C ≤ ‖f ω‖₊} := fun ω hω ↦ by
     exact_mod_cast hω.le.trans_eq (Real.norm_of_nonneg (hf_nn ω)).symm
   have heLp := (eLpNorm_one_eq_lintegral_eNorm (hf_meas.indicator
@@ -1012,9 +1014,9 @@ theorem exists_unit_poisson_timeChange_dichotomy :
     ∃ (P : Measure (Measure ℝ≥0)) (N : Measure ℝ≥0 → Measure ℝ≥0),
       IsProbabilityMeasure P ∧ IsPoissonRandomMeasure P N ((1 : ℝ≥0∞) • nnvolume) ∧
       UniformIntegrable
-        (fun (t : {t : ℝ≥0 // (1 : ℝ≥0) ≤ t}) μ ↦ (N μ).real (Ioc 0 t.1) / (t.1 : ℝ)) 1 P ∧
+        (fun (t : {t : ℝ≥0 // (1 : ℝ≥0) ≤ t}) μ ↦ (N μ).real (Ioc 0 t.val) / (t.val : ℝ)) 1 P ∧
       ¬ UniformIntegrable
-        (fun (t : {t : ℝ≥0 // 0 < t}) μ ↦ (N μ).real (Ioc 0 t.1) / (t.1 : ℝ)) 1 P ∧
+        (fun (t : {t : ℝ≥0 // 0 < t}) μ ↦ (N μ).real (Ioc 0 t.val) / (t.val : ℝ)) 1 P ∧
       weibullIntensity 1 (Ioc 0 1) = 1 := by
   have hPois : IsPoissonRandomMeasure nnvolume.poissonLaw id ((1 : ℝ≥0∞) • nnvolume) := by
     simpa only [one_smul] using isPoissonRandomMeasure_poissonLaw nnvolume

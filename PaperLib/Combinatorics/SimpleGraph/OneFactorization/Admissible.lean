@@ -268,9 +268,9 @@ theorem IsAdmissibleMultiplier.odd_card {n : ℕ} {U : Subgroup (ZMod n)ˣ}
       rw [show u = 1 from Subtype.ext h1, orderOf_one] at hu_ord; exact absurd hu_ord (by decide)
     have hu2 : (u : (ZMod n)ˣ) ^ 2 = 1 :=
       congrArg Subtype.val (show u ^ 2 = 1 by rw [← hu_ord]; exact pow_orderOf_eq_one u)
-    have hneg : (u.1 : (ZMod n)ˣ) = -1 :=
-      neg_one_eq_of_sq_eq_one (hU.isUnit_sub_one u.2 hu1) hu2
-    exact hU.neg_one_notMem (hneg ▸ u.2)
+    have hneg : (u.val : (ZMod n)ˣ) = -1 :=
+      neg_one_eq_of_sq_eq_one (hU.isUnit_sub_one u.property hu1) hu2
+    exact hU.neg_one_notMem (hneg ▸ u.property)
 
 /-- For `3 ≤ n`, a subgroup `U ≤ (ZMod n)ˣ` is admissible if and only if `Nat.card U` is odd and
 no non-identity element of `U` reduces to `1` modulo any prime `p ∣ n`. -/
@@ -305,9 +305,10 @@ private lemma unitsMap_subtype_injective {n p : ℕ} (hn : 0 < n) {U : Subgroup 
   intro u hu
   by_contra hu1
   have hu1' : (u : (ZMod n)ˣ) ≠ 1 := fun h ↦ hu1 (Subtype.ext h)
-  have hcast : ZMod.castHom hdvd (ZMod p) (u.1 : ZMod n) = 1 := by
+  have hcast : ZMod.castHom hdvd (ZMod p) (u.val : ZMod n) = 1 := by
     simpa [ZMod.unitsMap_def] using congrArg Units.val hu
-  exact (isUnit_sub_one_iff_forall_prime_dvd hn u.1).mp (hU.isUnit_sub_one u.2 hu1') p hp hdvd hcast
+  exact (isUnit_sub_one_iff_forall_prime_dvd hn u.val).mp
+    (hU.isUnit_sub_one u.property hu1') p hp hdvd hcast
 
 /-- Every admissible multiplier subgroup of `(ZMod n)ˣ` is cyclic. -/
 theorem IsAdmissibleMultiplier.isCyclic {n : ℕ} {U : Subgroup (ZMod n)ˣ}
@@ -544,20 +545,20 @@ theorem disjoint_neg_coe {n : ℕ} {U : Subgroup (ZMod n)ˣ} (hU : IsAdmissibleM
 theorem card_negOneSubgroup {n : ℕ} {U : Subgroup (ZMod n)ˣ}
     (hU : IsAdmissibleMultiplier U) : Nat.card (negOneSubgroup U) = 2 * Nat.card U := by
   have e : Bool × U ≃ negOneSubgroup U :=
-    { toFun := fun p ↦ if p.1 then ⟨p.2.1, le_negOneSubgroup U p.2.2⟩
-        else ⟨-p.2.1, mem_negOneSubgroup_iff.mpr (Or.inr (by simp))⟩
+    { toFun := fun p ↦ if p.1 then ⟨p.2.val, le_negOneSubgroup U p.2.property⟩
+        else ⟨-p.2.val, mem_negOneSubgroup_iff.mpr (Or.inr (by simp))⟩
       invFun := fun g ↦
-        let _ : Decidable (g.1 ∈ U) := Classical.propDecidable _
-        if h : g.1 ∈ U then (true, ⟨g.1, h⟩)
-        else (false, ⟨-g.1, (mem_negOneSubgroup_iff.mp g.2).resolve_left h⟩)
+        let _ : Decidable (g.val ∈ U) := Classical.propDecidable _
+        if h : g.val ∈ U then (true, ⟨g.val, h⟩)
+        else (false, ⟨-g.val, (mem_negOneSubgroup_iff.mp g.property).resolve_left h⟩)
       left_inv := fun ⟨b, u⟩ ↦ by
         cases b with
-        | true => simp [u.2]
+        | true => simp [u.property]
         | false =>
-          have hnot : -u.1 ∉ U := fun h ↦
-            Set.disjoint_left.mp (disjoint_neg_coe hU) h ⟨u.1, u.2, rfl⟩
+          have hnot : -u.val ∉ U := fun h ↦
+            Set.disjoint_left.mp (disjoint_neg_coe hU) h ⟨u.val, u.property, rfl⟩
           simp [hnot]
-      right_inv := fun g ↦ by by_cases h : g.1 ∈ U <;> simp [h] }
+      right_inv := fun g ↦ by by_cases h : g.val ∈ U <;> simp [h] }
   rw [← Nat.card_congr e, Nat.card_prod, Nat.card_eq_fintype_card (α := Bool), Fintype.card_bool]
 
 /-- Every non-identity element of an admissible multiplier subgroup acts without fixed points on
@@ -615,18 +616,18 @@ private lemma card_elemOrbit_of_free {n : ℕ} [NeZero n] {H : Subgroup (ZMod n)
     (hx : x ≠ 0) (hfree : ∀ h ∈ H, h ≠ 1 → ∀ y : ZMod n, y ≠ 0 → (h : ZMod n) * y ≠ y) :
     (elemOrbit H x).card = Nat.card H := by
   have hset : elemOrbit H x =
-      (Set.toFinite (Set.range (fun h : H ↦ (h.1 : ZMod n) * x))).toFinset := by
+      (Set.toFinite (Set.range (fun h : H ↦ (h.val : ZMod n) * x))).toFinset := by
     ext y; simp [elemOrbit]
   rw [hset]
   apply card_image_of_free_action
   intro h₁ h₂ hh
   dsimp only at hh
   by_contra hne
-  have hne' : h₁.1 * h₂.1⁻¹ ≠ 1 := fun h ↦ hne (Subtype.ext (mul_inv_eq_one.mp h))
-  have hfix : ((h₁.1 * h₂.1⁻¹ : (ZMod n)ˣ) : ZMod n) * ((h₂.1 : ZMod n) * x) =
-      (h₂.1 : ZMod n) * x := by rw [Units.val_mul, mul_assoc, mul_left_cancel_of_units, hh]
-  exact hfree _ (H.mul_mem h₁.2 (H.inv_mem h₂.2)) hne' _
-    (fun h0 ↦ hx ((h₂.1.isUnit.mul_right_eq_zero).mp h0)) hfix
+  have hne' : h₁.val * h₂.val⁻¹ ≠ 1 := fun h ↦ hne (Subtype.ext (mul_inv_eq_one.mp h))
+  have hfix : ((h₁.val * h₂.val⁻¹ : (ZMod n)ˣ) : ZMod n) * ((h₂.val : ZMod n) * x) =
+      (h₂.val : ZMod n) * x := by rw [Units.val_mul, mul_assoc, mul_left_cancel_of_units, hh]
+  exact hfree _ (H.mul_mem h₁.property (H.inv_mem h₂.property)) hne' _
+    (fun h0 ↦ hx ((h₂.val.isUnit.mul_right_eq_zero).mp h0)) hfix
 
 /-- Every `U`-orbit of a nonzero element `x : ZMod n` has cardinality `Nat.card U`. -/
 theorem card_elemOrbit_eq {n : ℕ} [NeZero n] {U : Subgroup (ZMod n)ˣ}
@@ -649,17 +650,17 @@ theorem card_pairOrbit_eq {n : ℕ} [NeZero n] {U : Subgroup (ZMod n)ˣ}
     (hU : IsAdmissibleMultiplier U) {e : Sym2 (ZMod n)} (hzero : (0 : ZMod n) ∉ e) :
     (pairOrbit U e).card = Nat.card U := by
   have hset : pairOrbit U e =
-      (Set.toFinite (Set.range (fun u : U ↦ scalePair u.1 e))).toFinset := by
+      (Set.toFinite (Set.range (fun u : U ↦ scalePair u.val e))).toFinset := by
     ext p; simp [pairOrbit]
   rw [hset]
   apply card_image_of_free_action
   intro u v huv
   dsimp only at huv
   by_contra hne
-  have hne' : u.1 * v.1⁻¹ ≠ 1 := fun h ↦ hne (Subtype.ext (mul_inv_eq_one.mp h))
-  have hfix : scalePair (u.1 * v.1⁻¹) (scalePair v.1 e) = scalePair v.1 e := by
+  have hne' : u.val * v.val⁻¹ ≠ 1 := fun h ↦ hne (Subtype.ext (mul_inv_eq_one.mp h))
+  have hfix : scalePair (u.val * v.val⁻¹) (scalePair v.val e) = scalePair v.val e := by
     rw [scalePair_scalePair, inv_mul_cancel_right, huv]
-  exact scalePair_ne_self_of_mem_admissible hU (U.mul_mem u.2 (U.inv_mem v.2)) hne'
+  exact scalePair_ne_self_of_mem_admissible hU (U.mul_mem u.property (U.inv_mem v.property)) hne'
     (by simpa using hzero) hfix
 
 end FreeActions

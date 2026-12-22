@@ -62,6 +62,9 @@ curvature memory stored as `List (H × H)` (newest curvature pair `(s, y)` at th
 * L. Stella, A. Themelis, P. Sopasakis, and P. Patrinos, *A simple and efficient algorithm for
   nonlinear model predictive control*, 2017 IEEE 56th Annual Conference on Decision and Control
   (CDC), doi:10.1109/cdc.2017.8263933.
+* Ajay Sathya, Pantelis Sopasakis, Ruben Van Parys, Andreas Themelis, Goele Pipeleers, et al.,
+  *Embedded nonlinear model predictive control for obstacle avoidance using PANOC*,
+  arXiv:1904.10546 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

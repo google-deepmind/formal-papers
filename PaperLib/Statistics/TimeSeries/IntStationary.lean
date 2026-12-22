@@ -38,6 +38,12 @@ one-sided processes `ProbabilityTheory.IsStationaryProcess`, their second-order 
 - `ProbabilityTheory.exists_nontrivial_isIntStationary`,
   `ProbabilityTheory.exists_nontrivial_not_isIntStationary`: positive and negative witnesses on
   `[Nontrivial]` probability spaces.
+
+## References
+
+* Nadezhda Gribkova, Mengqi Wang, Ričardas Zitikis, *Fundamentals of non-parametric statistical
+  inference for integrated quantiles*, arXiv:2501.17722 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

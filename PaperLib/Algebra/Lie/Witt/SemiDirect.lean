@@ -39,6 +39,8 @@ and the weight-space shift isomorphisms and lattice-graded decomposition for wei
 
 * S. Eswara Rao, *J. Algebra* **182** (1996), 401--421.
 * Y. Billig and V. Futorny, *J. Reine Angew. Math.* **720** (2016), 199--216.
+* Priyanshu Chakraborty, S. Eswara Rao, *Partial classification of irreducible modules for
+  loop-Witt algebras*, arXiv:2105.03722 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -353,8 +355,8 @@ theorem mem_wittSemiDirectCartan_iff {K : Type*} {n : ℕ} [CommRing K] {x : wit
 theorem instIsLieAbelian_wittSemiDirectCartan (K : Type*) (n : ℕ) [CommRing K] :
     IsLieAbelian (wittSemiDirectCartan K n) :=
   ⟨fun x y ↦ Subtype.ext <| by
-    obtain ⟨c₁, u₁, h₁⟩ := mem_wittSemiDirectCartan_iff.mp x.2
-    obtain ⟨c₂, u₂, h₂⟩ := mem_wittSemiDirectCartan_iff.mp y.2
+    obtain ⟨c₁, u₁, h₁⟩ := mem_wittSemiDirectCartan_iff.mp x.property
+    obtain ⟨c₂, u₂, h₂⟩ := mem_wittSemiDirectCartan_iff.mp y.property
     have hz2 : ⁅wittSemiDirectDeriv (K := K) u₂ 0, wittMonomial (K := K) 0⁆ = 0 :=
       (LieModule.mem_maxTrivSubmodule K (wittSemiDirect K n) (wittSemiDirect K n) _).mp
         wittMonomial_zero_mem_center _
@@ -436,17 +438,17 @@ section Weights
 sending $c t^0 + D(u, 0)$ to $c + u \cdot \alpha$. -/
 noncomputable def wittCartanWeight (K : Type*) (n : ℕ) [CommRing K] (α : Fin n → K) :
     Module.Dual K (wittSemiDirectCartan K n) where
-  toFun x := AddMonoidAlgebra.evalOneAlgHom K n x.1.left +
-    ∑ i : Fin n, (wittDerivBasis K n).repr x.1.right (i, 0) * α i
+  toFun x := AddMonoidAlgebra.evalOneAlgHom K n x.val.left +
+    ∑ i : Fin n, (wittDerivBasis K n).repr x.val.right (i, 0) * α i
   map_add' x y := by
-    change AddMonoidAlgebra.evalOneAlgHom K n (x.1.left + y.1.left) +
-        ∑ i : Fin n, (wittDerivBasis K n).repr (x.1.right + y.1.right) (i, 0) * α i = _
-    simp only [_root_.map_add, Finsupp.coe_add, Pi.add_apply, add_mul, Finset.sum_add_distrib]
+    change AddMonoidAlgebra.evalOneAlgHom K n (x.val.left + y.val.left) +
+        ∑ i : Fin n, (wittDerivBasis K n).repr (x.val.right + y.val.right) (i, 0) * α i = _
+    simp only [_root_.map_add, FunLike.coe_add, Pi.add_apply, add_mul, Finset.sum_add_distrib]
     ring
   map_smul' c x := by
-    change AddMonoidAlgebra.evalOneAlgHom K n (c • x.1.left) +
-        ∑ i : Fin n, (wittDerivBasis K n).repr (c • x.1.right) (i, 0) * α i = _
-    simp only [_root_.map_smul, smul_eq_mul, Finsupp.coe_smul, Pi.smul_apply, RingHom.id_apply,
+    change AddMonoidAlgebra.evalOneAlgHom K n (c • x.val.left) +
+        ∑ i : Fin n, (wittDerivBasis K n).repr (c • x.val.right) (i, 0) * α i = _
+    simp only [_root_.map_smul, smul_eq_mul, FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply,
       mul_assoc]
     rw [← Finset.mul_sum, mul_add]
 
@@ -535,8 +537,9 @@ private theorem lie_wittMonomial_weight {K : Type*} {n : ℕ} [CommRing K]
     ⁅(x : wittSemiDirect K n), wittMonomial (K := K) r⁆ =
       (wittCartanWeight K n (fun i ↦ (r i : K)) x -
         wittCartanWeight K n 0 x) • wittMonomial (K := K) r := by
-  obtain ⟨c, u, hcu⟩ := mem_wittSemiDirectCartan_iff.mp x.2
-  have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv u 0, hcu ▸ x.2⟩ := Subtype.ext hcu.symm
+  obtain ⟨c, u, hcu⟩ := mem_wittSemiDirectCartan_iff.mp x.property
+  have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv u 0, hcu ▸ x.property⟩ :=
+      Subtype.ext hcu.symm
   have hz : ⁅wittMonomial (0 : Fin n → ℤ), wittMonomial (K := K) r⁆ = 0 := lie_wittInl _ _
   rw [hx, wittCartanWeight_apply_mk, wittCartanWeight_apply_mk, dotProduct_zero, add_zero,
     add_sub_cancel_left, add_lie, smul_lie, hz, smul_zero, zero_add,
@@ -558,8 +561,9 @@ theorem lie_wittMonomial_mem_weightSpace {α : Fin n → K} {v : V}
         ⇑(wittCartanWeight K n α)) =
       ⇑(wittCartanWeight K n (α + fun i ↦ (r i : K))) := by
     ext x
-    obtain ⟨c, u, hcu⟩ := mem_wittSemiDirectCartan_iff.mp x.2
-    have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv u 0, hcu ▸ x.2⟩ := Subtype.ext hcu.symm
+    obtain ⟨c, u, hcu⟩ := mem_wittSemiDirectCartan_iff.mp x.property
+    have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv u 0, hcu ▸ x.property⟩ :=
+        Subtype.ext hcu.symm
     simp only [hx, Pi.add_apply, LinearMap.sub_apply, wittCartanWeight_apply_mk, dotProduct_zero,
       add_zero, dotProduct_add]
     ring
@@ -576,14 +580,14 @@ variable [Module (AddMonoidAlgebra K (Fin n → ℤ)) V]
 noncomputable def wittWeightSpaceEquiv (α : Fin n → K) (r : Fin n → ℤ) :
     LieModule.weightSpace V (wittCartanWeight K n α) ≃ₗ[K]
       LieModule.weightSpace V (wittCartanWeight K n (α + fun i ↦ (r i : K))) where
-  toFun v := ⟨⁅wittMonomial (K := K) r, (v : V)⁆, lie_wittMonomial_mem_weightSpace v.2 r⟩
+  toFun v := ⟨⁅wittMonomial (K := K) r, (v : V)⁆, lie_wittMonomial_mem_weightSpace v.property r⟩
   map_add' _ _ := Subtype.ext (lie_add _ _ _)
   map_smul' _ _ := Subtype.ext (lie_smul _ _ _)
   invFun w := ⟨⁅wittMonomial (K := K) (-r), (w : V)⁆, by
     have hα : (α + fun i ↦ (r i : K)) + (fun i ↦ ((-r) i : K)) = α := by
       ext i; simp
     conv_lhs => rw [← hα]
-    exact lie_wittMonomial_mem_weightSpace w.2 (-r)⟩
+    exact lie_wittMonomial_mem_weightSpace w.property (-r)⟩
   left_inv v := Subtype.ext <| by
     dsimp only
     rw [wittMonomial_lie_wittMonomial_lie, neg_add_cancel, wittMonomial_zero_lie]
@@ -621,8 +625,9 @@ private theorem lie_wittSemiDirectBasisDeriv_mem_weightSpace {K : Type*} {n : �
       ⁅(x : wittSemiDirect K n), wittSemiDirectBasisDeriv (K := K) i r⁆ =
         (wittCartanWeight K n (fun j ↦ (r j : K)) x - wittCartanWeight K n 0 x) •
           wittSemiDirectBasisDeriv (K := K) i r := fun x ↦ by
-    obtain ⟨c, u, hcu⟩ := mem_wittSemiDirectCartan_iff.mp x.2
-    have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv u 0, hcu ▸ x.2⟩ := Subtype.ext hcu.symm
+    obtain ⟨c, u, hcu⟩ := mem_wittSemiDirectCartan_iff.mp x.property
+    have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv u 0, hcu ▸ x.property⟩ :=
+        Subtype.ext hcu.symm
     have hz : ⁅wittMonomial (K := K) (0 : Fin n → ℤ),
         wittSemiDirectBasisDeriv (K := K) i r⁆ = 0 := by
       rw [← lie_skew, lie_wittSemiDirectBasisDeriv_wittMonomial, Pi.zero_apply, Int.cast_zero,
@@ -640,8 +645,9 @@ private theorem lie_wittSemiDirectBasisDeriv_mem_weightSpace {K : Type*} {n : �
         ⇑(wittCartanWeight K n α)) =
       ⇑(wittCartanWeight K n (α + fun j ↦ (r j : K))) := by
     ext x
-    obtain ⟨c, u, hcu⟩ := mem_wittSemiDirectCartan_iff.mp x.2
-    have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv u 0, hcu ▸ x.2⟩ := Subtype.ext hcu.symm
+    obtain ⟨c, u, hcu⟩ := mem_wittSemiDirectCartan_iff.mp x.property
+    have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv u 0, hcu ▸ x.property⟩ :=
+        Subtype.ext hcu.symm
     simp only [hx, Pi.add_apply, LinearMap.sub_apply, wittCartanWeight_apply_mk, dotProduct_zero,
       add_zero, dotProduct_add]
     ring
@@ -679,7 +685,7 @@ theorem exists_wittCartanWeight_isInternal_weightSpace
     exact hx₀_ne (DFinsupp.ext h)
   set w₀ : V := (x₀ lam₀ : V)
   have hw₀_ne : w₀ ≠ 0 := Subtype.coe_ne_coe.mpr hlam₀
-  have hw₀_mem : w₀ ∈ LieModule.weightSpace V lam₀ := (x₀ lam₀).2
+  have hw₀_mem : w₀ ∈ LieModule.weightSpace V lam₀ := (x₀ lam₀).property
   have hlam₀_one :
       lam₀ ⟨wittMonomial 0, wittMonomial_zero_mem_wittSemiDirectCartan K n⟩ = 1 := by
     have h1 : lam₀ ⟨wittMonomial 0, wittMonomial_zero_mem_wittSemiDirectCartan K n⟩ • w₀ =
@@ -693,7 +699,7 @@ theorem exists_wittCartanWeight_isInternal_weightSpace
     lam₀ ⟨wittSemiDirectBasisDeriv i 0, wittSemiDirectBasisDeriv_zero_mem_wittSemiDirectCartan i⟩
   have hlam₀_eq : lam₀ = wittCartanWeight K n α := by
     ext y
-    obtain ⟨c, u, hcu⟩ := mem_wittSemiDirectCartan_iff.mp y.2
+    obtain ⟨c, u, hcu⟩ := mem_wittSemiDirectCartan_iff.mp y.property
     have hy : y = c • ⟨wittMonomial 0, wittMonomial_zero_mem_wittSemiDirectCartan K n⟩ +
         ∑ i : Fin n, u i •
           ⟨wittSemiDirectBasisDeriv i 0,
@@ -704,7 +710,8 @@ theorem exists_wittCartanWeight_isInternal_weightSpace
       exact hcu.symm
     conv_lhs => rw [hy]
     rw [_root_.map_add, _root_.map_smul, _root_.map_sum, hlam₀_one, smul_eq_mul, mul_one]
-    have hy2 : y = ⟨c • wittMonomial 0 + wittSemiDirectDeriv u 0, hcu ▸ y.2⟩ := Subtype.ext hcu.symm
+    have hy2 : y = ⟨c • wittMonomial 0 + wittSemiDirectDeriv u 0, hcu ▸ y.property⟩ :=
+        Subtype.ext hcu.symm
     rw [hy2, wittCartanWeight_apply_mk]
     simp only [LinearMap.map_smul, smul_eq_mul, dotProduct]
     rfl

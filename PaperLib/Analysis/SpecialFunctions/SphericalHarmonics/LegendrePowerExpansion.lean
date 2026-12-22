@@ -53,6 +53,11 @@ polynomial and Rayleigh–Bauer plane-wave Legendre expansions under standard Le
   `Polynomial.integral_exp_mul_legendre_eq_sphericalBesselJ`,
   `Polynomial.tendstoUniformlyOn_legendre_sphericalBesselJ_exp`,
   `Polynomial.hasSum_legendre_sphericalBesselJ_exp`.
+
+## References
+
+* Martin Pijnenburg, Giulia Cusin, Cyril Pitrou, Jean-Philippe Uzan, *Rutherford scattering of
+  quantum and classical fields*, arXiv:2211.14113 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

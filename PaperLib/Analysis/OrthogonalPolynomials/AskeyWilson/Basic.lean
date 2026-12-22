@@ -22,6 +22,11 @@ Orthogonal Polynomials and Their q-Analogues*, 2010, §14.1) and Askey and Wilso
    property in `Polynomial.degreeLE`.
 
 All declarations are proved under standard Lean axioms.
+
+## References
+
+* Iván Area, *Bernstein-type bases on $q$-quadratic lattices and Askey--Wilson / $q$-Racah
+  connection coefficients*, arXiv:2608.04802 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,7 +90,7 @@ private lemma qPochhammer_q_neg_pow_self {K : Type*} [Field K] {q : K} (hq : q �
       TauCeti.qPochhammer (q ^ (-((n + 1 : ℕ) : ℤ))) q (n + 1) * q ^ (n + 1)
         = (1 - q ^ (-((n + 1 : ℕ) : ℤ))) * q *
             (TauCeti.qPochhammer (q ^ (-(n : ℤ))) q n * q ^ n) := by
-          rw [TauCeti.qPochhammer_succ_left, hshift, pow_succ]; ring
+          rw [TauCeti.qPochhammer_succ', hshift, pow_succ]; ring
       _ = (-q ^ (-(n : ℤ)) * (1 - q ^ (n + 1))) *
             ((-1 : K) ^ n * q ^ (-(n.choose 2 : ℤ)) * TauCeti.qPochhammer q q n) := by
           rw [hfac, ih]
@@ -189,7 +194,7 @@ theorem eval_askeyWilsonMonomial_anchor {K : Type*} [Field K] [NeZero (2 : K)]
   | succ m =>
     rw [ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.succ_ne_zero m)]
     have ha1 : a * a⁻¹ = 1 := mul_inv_cancel₀ ha
-    rw [ha1, TauCeti.qPochhammer_one_left_succ, mul_zero]
+    rw [ha1, TauCeti.qPochhammer_one_left, mul_zero]
 
 /-- Upper degree bound `(askeyWilsonMonomial a q k).degree ≤ k`. -/
 theorem degree_askeyWilsonMonomial_le {R : Type*} [CommRing R] (a q : R) (k : ℕ) :
@@ -282,7 +287,7 @@ noncomputable def askeyWilsonMonomialBasis {K : Type*} [Field K] [NeZero (2 : K)
         Polynomial.degreeLE K n)) := by
     have hsp := S.span_degreeLE hunit
     intro p _
-    have hp : (p : K[X]) ∈ Submodule.span K (S '' Set.Iic n) := hsp.symm ▸ p.2
+    have hp : (p : K[X]) ∈ Submodule.span K (S '' Set.Iic n) := hsp.symm ▸ p.property
     have himg : S '' Set.Iic n = (Polynomial.degreeLE K n).subtype ''
         Set.range (fun i : Fin (n + 1) ↦
           (⟨askeyWilsonMonomial a q i,
@@ -618,7 +623,7 @@ noncomputable def askeyWilsonBasis {K : Type*} [Field K] [NeZero (2 : K)]
       (⟨askeyWilsonPoly a b c d q i, hmem i⟩ : Polynomial.degreeLE K n)) := by
     have hsp := S.span_degreeLE hunit
     intro p _
-    have hp : (p : K[X]) ∈ Submodule.span K (S '' Set.Iic n) := hsp.symm ▸ p.2
+    have hp : (p : K[X]) ∈ Submodule.span K (S '' Set.Iic n) := hsp.symm ▸ p.property
     have himg : S '' Set.Iic n = (Polynomial.degreeLE K n).subtype ''
         Set.range (fun i : Fin (n + 1) ↦
           (⟨askeyWilsonPoly a b c d q i, hmem i⟩ : Polynomial.degreeLE K n)) := by

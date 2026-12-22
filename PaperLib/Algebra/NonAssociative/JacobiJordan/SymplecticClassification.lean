@@ -34,6 +34,11 @@ over fields of characteristic different from `2` and `3`:
   `JacobiJordan.SymplecticDoubleExt.isSymplectic_symplecticDoubleExtForm`,
   `JacobiJordan.SymplecticDoubleExt.isJacobiJordan_iff`
 - `JacobiJordan.exists_symplecticEquiv_symplecticDoubleExt`
+
+## References
+
+* S. El bourkadi, M. W. Mansouri, *Cosymplectic Jacobi-Jordan Algebras*, arXiv:2405.15785 (2024)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -652,22 +657,12 @@ private lemma orthProj_coe {K : Type*} {A : Type u} [Field K]
     (orthProj hω hde u : A) = u - ω d u • e + ω e u • d :=
   rfl
 
-private lemma mem_orthogonal_span_pair_iff {K : Type*} {A : Type u} [Field K]
-    [NonUnitalNonAssocCommRing A] [Module K A] (ω : LinearMap.BilinForm K A) (e d x : A) :
-    x ∈ ω.orthogonal (Submodule.span K {e, d}) ↔ ω e x = 0 ∧ ω d x = 0 := by
-  constructor
-  · intro hx; simpa [LinearMap.BilinForm.orthogonal] using hx
-  · rintro ⟨he, hd⟩ z hz
-    obtain ⟨c₁, c₂, rfl⟩ := Submodule.mem_span_pair.mp hz
-    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-      he, hd, mul_zero, add_zero]
-
 private lemma orthProj_mem {K : Type*} {A : Type u} [Field K]
     [NonUnitalNonAssocCommRing A] [Module K A] {ω : LinearMap.BilinForm K A}
     (hω : IsSymplectic ω) {e d : A} (hde : ω d e = 1) {x : A}
     (hx : x ∈ ω.orthogonal (Submodule.span K {e, d})) :
     (orthProj hω hde x : A) = x := by
-  obtain ⟨he, hd⟩ := (mem_orthogonal_span_pair_iff ω e d x).mp hx
+  obtain ⟨he, hd⟩ := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp hx
   rw [orthProj_coe, he, hd, zero_smul, zero_smul, sub_zero, add_zero]
 
 private lemma orthProj_e {K : Type*} {A : Type u} [Field K]
@@ -715,24 +710,25 @@ private instance instNonUnitalNonAssocCommRingCore {K : Type*} {A : Type u} [Fie
   zsmul_neg' n x := OrthogonalCore.ext
     (congrArg Subtype.val ((inferInstance : AddCommGroup _).zsmul_neg' n x.val))
   sub_eq_add_neg x y := OrthogonalCore.ext (sub_eq_add_neg (x.val : A) y.val)
-  mul x y := ⟨orthProj hω hde (x.val.1 * y.val.1)⟩
+  mul x y := ⟨orthProj hω hde (x.val.val * y.val.val)⟩
   left_distrib x y z := OrthogonalCore.ext <| by
-    change (orthProj hω hde (x.val.1 * (y.val.1 + z.val.1)) : A) =
-      (orthProj hω hde (x.val.1 * y.val.1) : A) + (orthProj hω hde (x.val.1 * z.val.1) : A)
+    change (orthProj hω hde (x.val.val * (y.val.val + z.val.val)) : A) =
+      (orthProj hω hde (x.val.val * y.val.val) : A) + (orthProj hω hde (x.val.val * z.val.val) : A)
     rw [mul_add, map_add, Submodule.coe_add]
   right_distrib x y z := OrthogonalCore.ext <| by
-    change (orthProj hω hde ((x.val.1 + y.val.1) * z.val.1) : A) =
-      (orthProj hω hde (x.val.1 * z.val.1) : A) + (orthProj hω hde (y.val.1 * z.val.1) : A)
+    change (orthProj hω hde ((x.val.val + y.val.val) * z.val.val) : A) =
+      (orthProj hω hde (x.val.val * z.val.val) : A) + (orthProj hω hde (y.val.val * z.val.val) : A)
     rw [add_mul, map_add, Submodule.coe_add]
   zero_mul x := OrthogonalCore.ext <| by
-    change (orthProj hω hde (0 * x.val.1) : A) = 0
+    change (orthProj hω hde (0 * x.val.val) : A) = 0
     rw [zero_mul, map_zero, Submodule.coe_zero]
   mul_zero x := OrthogonalCore.ext <| by
-    change (orthProj hω hde (x.val.1 * 0) : A) = 0
+    change (orthProj hω hde (x.val.val * 0) : A) = 0
     rw [mul_zero, map_zero, Submodule.coe_zero]
   mul_comm x y := OrthogonalCore.ext <| by
-    change (orthProj hω hde (x.val.1 * y.val.1) : A) = (orthProj hω hde (y.val.1 * x.val.1) : A)
-    rw [mul_comm x.val.1 y.val.1]
+    change (orthProj hω hde (x.val.val * y.val.val) : A) =
+        (orthProj hω hde (y.val.val * x.val.val) : A)
+    rw [mul_comm x.val.val y.val.val]
 
 private instance instModuleCore {K : Type*} {A : Type u} [Field K]
     [NonUnitalNonAssocCommRing A] [Module K A] {ω : LinearMap.BilinForm K A}
@@ -757,7 +753,7 @@ private lemma core_smul_val {K : Type*} {A : Type u} [Field K] [NonUnitalNonAsso
 private lemma core_mul_val {K : Type*} {A : Type u} [Field K] [NonUnitalNonAssocCommRing A]
     [Module K A] {ω : LinearMap.BilinForm K A} (hω : IsSymplectic ω) {e d : A} (hde : ω d e = 1)
     (x y : OrthogonalCore hω hde) :
-    ((x * y).val : A) = (orthProj hω hde (x.val.1 * y.val.1) : A) := rfl
+    ((x * y).val : A) = (orthProj hω hde (x.val.val * y.val.val) : A) := rfl
 
 private instance instIsScalarTowerCore {K : Type*} {A : Type u} [Field K]
     [NonUnitalNonAssocCommRing A] [Module K A] [IsScalarTower K A A]
@@ -797,15 +793,15 @@ private lemma core_mul_val_mul {K : Type*} {A : Type u} [Field K]
     [NonUnitalNonAssocCommRing A] [Module K A] [IsScalarTower K A A]
     {ω : LinearMap.BilinForm K A} (hω : IsSymplectic ω) {e d : A}
     (he : ∀ x : A, e * x = 0) (hde : ω d e = 1) (x y z : OrthogonalCore hω hde) :
-    (x * y).val.1 * z.val.1 = (x.val.1 * y.val.1) * z.val.1 := by
-  have h0 := mul_eq_orthProj_add_smul hω he hde x.val.1 y.val.1
-  have hsub : (x * y).val.1 = x.val.1 * y.val.1 - ω d (x.val.1 * y.val.1) • e := by
+    (x * y).val.val * z.val.val = (x.val.val * y.val.val) * z.val.val := by
+  have h0 := mul_eq_orthProj_add_smul hω he hde x.val.val y.val.val
+  have hsub : (x * y).val.val = x.val.val * y.val.val - ω d (x.val.val * y.val.val) • e := by
     rw [core_mul_val]
-    calc (orthProj hω hde (x.val.1 * y.val.1) : A)
-        = ((orthProj hω hde (x.val.1 * y.val.1) : A) + ω d (x.val.1 * y.val.1) • e) -
-            ω d (x.val.1 * y.val.1) • e := by module
-      _ = x.val.1 * y.val.1 - ω d (x.val.1 * y.val.1) • e := by rw [← h0]
-  rw [hsub, sub_mul, smul_mul_assoc, he z.val.1, smul_zero, sub_zero]
+    calc (orthProj hω hde (x.val.val * y.val.val) : A)
+        = ((orthProj hω hde (x.val.val * y.val.val) : A) + ω d (x.val.val * y.val.val) • e) -
+            ω d (x.val.val * y.val.val) • e := by module
+      _ = x.val.val * y.val.val - ω d (x.val.val * y.val.val) • e := by rw [← h0]
+  rw [hsub, sub_mul, smul_mul_assoc, he z.val.val, smul_zero, sub_zero]
 
 private lemma isJacobiJordan_core {K : Type*} {A : Type u} [Field K]
     [NonUnitalNonAssocCommRing A] [Module K A] [IsScalarTower K A A] [IsJacobiJordan A]
@@ -814,18 +810,18 @@ private lemma isJacobiJordan_core {K : Type*} {A : Type u} [Field K]
     IsJacobiJordan (OrthogonalCore hω hde) where
   jacobi x y z := OrthogonalCore.ext <| by
     have hmul : ∀ p q r : OrthogonalCore hω hde, (((p * q) * r).val : A) =
-        (orthProj hω hde ((p.val.1 * q.val.1) * r.val.1) : A) := fun p q r ↦ by
+        (orthProj hω hde ((p.val.val * q.val.val) * r.val.val) : A) := fun p q r ↦ by
       rw [core_mul_val, core_mul_val_mul hω he hde]
     rw [core_add_val, core_add_val, hmul x y z, hmul y z x, hmul z x y,
       ← Submodule.coe_add, ← Submodule.coe_add, ← map_add, ← map_add,
-      IsJacobiJordan.jacobi x.val.1 y.val.1 z.val.1, map_zero, Submodule.coe_zero]
+      IsJacobiJordan.jacobi x.val.val y.val.val z.val.val, map_zero, Submodule.coe_zero]
     rfl
 
 private def coreForm {K : Type*} {A : Type u} [Field K]
     [NonUnitalNonAssocCommRing A] [Module K A] {ω : LinearMap.BilinForm K A}
     (hω : IsSymplectic ω) {e d : A} (hde : ω d e = 1) :
     LinearMap.BilinForm K (OrthogonalCore hω hde) :=
-  LinearMap.mk₂ K (fun x y ↦ ω x.val.1 y.val.1)
+  LinearMap.mk₂ K (fun x y ↦ ω x.val.val y.val.val)
     (fun x₁ x₂ y ↦ by rw [core_add_val, map_add, LinearMap.add_apply])
     (fun r x y ↦ by rw [core_smul_val, map_smul, LinearMap.smul_apply, smul_eq_mul])
     (fun x y₁ y₂ ↦ by rw [core_add_val, map_add])
@@ -834,26 +830,26 @@ private def coreForm {K : Type*} {A : Type u} [Field K]
 private lemma coreForm_apply {K : Type*} {A : Type u} [Field K]
     [NonUnitalNonAssocCommRing A] [Module K A] {ω : LinearMap.BilinForm K A}
     (hω : IsSymplectic ω) {e d : A} (hde : ω d e = 1) (x y : OrthogonalCore hω hde) :
-    coreForm hω hde x y = ω x.val.1 y.val.1 := rfl
+    coreForm hω hde x y = ω x.val.val y.val.val := rfl
 
 private lemma isSymplectic_coreForm {K : Type*} {A : Type u} [Field K]
     [NonUnitalNonAssocCommRing A] [Module K A] {ω : LinearMap.BilinForm K A}
     (hω : IsSymplectic ω) {e d : A} (hde : ω d e = 1) :
     IsSymplectic (coreForm hω hde) := by
   have hnd := hω.isAlt.restrict_nondegenerate_orthogonal_span_pair hde hω.nondegenerate
-  refine ⟨fun x ↦ hω.isAlt x.val.1,
+  refine ⟨fun x ↦ hω.isAlt x.val.val,
     ⟨fun x hx ↦ OrthogonalCore.ext (congrArg Subtype.val (hnd.1 x.val fun y ↦ hx ⟨y⟩)),
      fun x hx ↦ OrthogonalCore.ext (congrArg Subtype.val (hnd.2 x.val fun y ↦ hx ⟨y⟩))⟩,
     fun x y z ↦ ?_⟩
   have hpair : ∀ p q r : OrthogonalCore hω hde,
-      coreForm hω hde (p * q) r = ω (p.val.1 * q.val.1) r.val.1 := by
+      coreForm hω hde (p * q) r = ω (p.val.val * q.val.val) r.val.val := by
     intro p q r
-    obtain ⟨her, hdr⟩ := (mem_orthogonal_span_pair_iff ω e d r.val.1).mp r.val.2
+    obtain ⟨her, hdr⟩ := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp r.val.property
     rw [coreForm_apply, core_mul_val, orthProj_coe, map_add, map_sub, map_smul, map_smul,
       LinearMap.add_apply, LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.smul_apply,
       smul_eq_mul, smul_eq_mul, her, hdr, mul_zero, mul_zero, sub_zero, add_zero]
   rw [hpair x y z, hpair y z x, hpair z x y]
-  exact hω.cyclic_mul x.val.1 y.val.1 z.val.1
+  exact hω.cyclic_mul x.val.val y.val.val z.val.val
 
 /-- **Symplectic double extension decomposition (Baklouti–Benayadi Theorem 3.3)**: every
 nontrivial finite-dimensional symplectic Jacobi–Jordan algebra `(A, ω)` over a field `K` of
@@ -887,7 +883,8 @@ theorem exists_symplecticEquiv_symplecticDoubleExt {K : Type*} {A : Type u} [Fie
   have hFD_H : FiniteDimensional K H := eLin.symm.finiteDimensional
   have hdim : Module.finrank K H + 2 = Module.finrank K A := by
     rw [eLin.finrank_eq]
-    exact hω.isAlt.finrank_orthogonal_span_pair_add_two hde
+    exact hω.isAlt.finrank_orthogonal_span_pair_add_two
+      (by rw [hed]; exact neg_ne_zero.mpr one_ne_zero)
   let ω_H : LinearMap.BilinForm K H := coreForm hω hde
   have hω_H : IsSymplectic ω_H := isSymplectic_coreForm hω hde
   let a : H := ⟨orthProj hω hde (d * d)⟩
@@ -900,66 +897,67 @@ theorem exists_symplecticEquiv_symplecticDoubleExt {K : Type*} {A : Type u} [Fie
     rw [smul_smul, inv_mul_cancel₀ h3, one_smul, smul_zero] at this
     exact this
   have hdd_mem : d * d ∈ ω.orthogonal (Submodule.span K {e, d}) :=
-    (mem_orthogonal_span_pair_iff ω e d (d * d)).mpr
+    LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mpr
       ⟨by rw [← hω.isAlt.neg_eq, hdd_e, neg_zero], by rw [← hω.isAlt.neg_eq, hdd_d, neg_zero]⟩
   have ha_val : (a.val : A) = d * d := orthProj_mem hω hde hdd_mem
   let φ : H →ₗ[K] H :=
-    { toFun := fun x ↦ ⟨orthProj hω hde (d * x.val.1)⟩
+    { toFun := fun x ↦ ⟨orthProj hω hde (d * x.val.val)⟩
       map_add' := fun x y ↦ OrthogonalCore.ext <| by
-        change (orthProj hω hde (d * (x + y).val.1) : A) = _
+        change (orthProj hω hde (d * (x + y).val.val) : A) = _
         rw [core_add_val, mul_add, map_add, Submodule.coe_add]; rfl
       map_smul' := fun r x ↦ OrthogonalCore.ext <| by
-        change (orthProj hω hde (d * (r • x).val.1) : A) = _
+        change (orthProj hω hde (d * (r • x).val.val) : A) = _
         rw [core_smul_val, mul_smul_comm, map_smul, Submodule.coe_smul]; rfl }
-  have hd_mul_x : ∀ x : H, d * x.val.1 = (φ x).val.1 + ((2 : K)⁻¹ * ω_H a x) • e := fun x ↦ by
-    have h0 := mul_eq_orthProj_add_smul hω he_ann hde d x.val.1
-    have hcyc := hω.cyclic_mul d d x.val.1
-    have hdx_d : ω (d * x.val.1) d = -ω d (d * x.val.1) := (hω.isAlt.neg_eq d (d * x.val.1)).symm
-    rw [mul_comm x.val.1 d, hdx_d] at hcyc
-    have h2ω : (2 : K) * ω d (d * x.val.1) = ω_H a x := by
+  have hd_mul_x : ∀ x : H, d * x.val.val = (φ x).val.val + ((2 : K)⁻¹ * ω_H a x) • e := fun x ↦ by
+    have h0 := mul_eq_orthProj_add_smul hω he_ann hde d x.val.val
+    have hcyc := hω.cyclic_mul d d x.val.val
+    have hdx_d : ω (d * x.val.val) d = -ω d (d * x.val.val) :=
+        (hω.isAlt.neg_eq d (d * x.val.val)).symm
+    rw [mul_comm x.val.val d, hdx_d] at hcyc
+    have h2ω : (2 : K) * ω d (d * x.val.val) = ω_H a x := by
       rw [coreForm_apply, ha_val]
-      calc (2 : K) * ω d (d * x.val.1)
-          = ω (d * d) x.val.1 -
-              (ω (d * d) x.val.1 + -ω d (d * x.val.1) + -ω d (d * x.val.1)) := by ring
-        _ = ω (d * d) x.val.1 := by rw [hcyc, sub_zero]
-    have hω_eq : ω d (d * x.val.1) = (2 : K)⁻¹ * ω_H a x := by
+      calc (2 : K) * ω d (d * x.val.val)
+          = ω (d * d) x.val.val -
+              (ω (d * d) x.val.val + -ω d (d * x.val.val) + -ω d (d * x.val.val)) := by ring
+        _ = ω (d * d) x.val.val := by rw [hcyc, sub_zero]
+    have hω_eq : ω d (d * x.val.val) = (2 : K)⁻¹ * ω_H a x := by
       have := congrArg ((2 : K)⁻¹ * ·) h2ω
       simpa [← mul_assoc, inv_mul_cancel₀ h2] using this
     rw [hω_eq] at h0; exact h0
   have hx_mul_y : ∀ x y : H,
-      x.val.1 * y.val.1 = (x * y).val.1 + (ω_H (φ x) y + ω_H (φ y) x) • e := fun x y ↦ by
-    have h0 := mul_eq_orthProj_add_smul hω he_ann hde x.val.1 y.val.1
-    have hcyc := hω.cyclic_mul x.val.1 y.val.1 d
-    have hxy_d : ω (x.val.1 * y.val.1) d = -ω d (x.val.1 * y.val.1) :=
-      (hω.isAlt.neg_eq d (x.val.1 * y.val.1)).symm
-    obtain ⟨hey, _⟩ := (mem_orthogonal_span_pair_iff ω e d y.val.1).mp y.val.2
-    obtain ⟨hex, _⟩ := (mem_orthogonal_span_pair_iff ω e d x.val.1).mp x.val.2
-    have h1 : ω (d * x.val.1) y.val.1 = ω_H (φ x) y := by
+      x.val.val * y.val.val = (x * y).val.val + (ω_H (φ x) y + ω_H (φ y) x) • e := fun x y ↦ by
+    have h0 := mul_eq_orthProj_add_smul hω he_ann hde x.val.val y.val.val
+    have hcyc := hω.cyclic_mul x.val.val y.val.val d
+    have hxy_d : ω (x.val.val * y.val.val) d = -ω d (x.val.val * y.val.val) :=
+      (hω.isAlt.neg_eq d (x.val.val * y.val.val)).symm
+    obtain ⟨hey, _⟩ := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp y.val.property
+    obtain ⟨hex, _⟩ := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp x.val.property
+    have h1 : ω (d * x.val.val) y.val.val = ω_H (φ x) y := by
       rw [hd_mul_x x, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-        show ω e y.val.1 = 0 from hey, mul_zero, add_zero, coreForm_apply]
-    have h2' : ω (y.val.1 * d) x.val.1 = ω_H (φ y) x := by
+        show ω e y.val.val = 0 from hey, mul_zero, add_zero, coreForm_apply]
+    have h2' : ω (y.val.val * d) x.val.val = ω_H (φ y) x := by
       rw [mul_comm, hd_mul_x y, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
-        smul_eq_mul, show ω e x.val.1 = 0 from hex, mul_zero, add_zero, coreForm_apply]
+        smul_eq_mul, show ω e x.val.val = 0 from hex, mul_zero, add_zero, coreForm_apply]
     rw [hxy_d, h1, h2'] at hcyc
-    have hω_eq : ω d (x.val.1 * y.val.1) = ω_H (φ x) y + ω_H (φ y) x := by
-      calc ω d (x.val.1 * y.val.1)
+    have hω_eq : ω d (x.val.val * y.val.val) = ω_H (φ x) y + ω_H (φ y) x := by
+      calc ω d (x.val.val * y.val.val)
           = ω_H (φ y) x + ω_H (φ x) y -
-              (-ω d (x.val.1 * y.val.1) + ω_H (φ y) x + ω_H (φ x) y) := by ring
+              (-ω d (x.val.val * y.val.val) + ω_H (φ y) x + ω_H (φ x) y) := by ring
         _ = ω_H (φ x) y + ω_H (φ y) x := by rw [hcyc, sub_zero]; ring
     rw [hω_eq] at h0; exact h0
   let toExt : A → SymplecticDoubleExt K H ω_H φ a := fun u ↦
     SymplecticDoubleExt.ofProd K H ω_H φ a (ω u e, ⟨orthProj hω hde u⟩, ω d u)
   let ofExt : SymplecticDoubleExt K H ω_H φ a → A := fun p ↦
-    p.toProd.1 • d + p.toProd.2.1.val.1 + p.toProd.2.2 • e
+    p.toProd.1 • d + p.toProd.2.1.val.val + p.toProd.2.2 • e
   have hleft : ∀ u : A, ofExt (toExt u) = u := fun u ↦ by
     change ω u e • d + (orthProj hω hde u : A) + ω d u • e = u
     exact (eq_decomp_orthProj hω hde u).symm
   have hright : ∀ p : SymplecticDoubleExt K H ω_H φ a, toExt (ofExt p) = p := fun p ↦ by
     apply SymplecticDoubleExt.ext
-    obtain ⟨hex, hdx⟩ := (mem_orthogonal_span_pair_iff ω e d p.toProd.2.1.val.1).mp
-      p.toProd.2.1.val.2
-    have hxe : ω p.toProd.2.1.val.1 e = 0 := by rw [← hω.isAlt.neg_eq, hex, neg_zero]
-    have hdx' : ω d p.toProd.2.1.val.1 = 0 := hdx
+    obtain ⟨hex, hdx⟩ := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp
+      p.toProd.2.1.val.property
+    have hxe : ω p.toProd.2.1.val.val e = 0 := by rw [← hω.isAlt.neg_eq, hex, neg_zero]
+    have hdx' : ω d p.toProd.2.1.val.val = 0 := hdx
     have hp1 : ω (ofExt p) e = p.toProd.1 := by
       simp only [ofExt, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
         hde, hxe, hω.isAlt.self_eq_zero, mul_one, mul_zero, add_zero]
@@ -968,12 +966,12 @@ theorem exists_symplecticEquiv_symplecticDoubleExt {K : Type*} {A : Type u} [Fie
         mul_zero, mul_one, zero_add]
     have hp2 : (⟨orthProj hω hde (ofExt p)⟩ : H) = p.toProd.2.1 := by
       apply OrthogonalCore.ext
-      change (orthProj hω hde (p.toProd.1 • d + p.toProd.2.1.val.1 + p.toProd.2.2 • e) : A) =
-        p.toProd.2.1.val.1
+      change (orthProj hω hde (p.toProd.1 • d + p.toProd.2.1.val.val + p.toProd.2.2 • e) : A) =
+        p.toProd.2.1.val.val
       rw [map_add, map_add, map_smul (orthProj hω hde) p.toProd.1 d,
         map_smul (orthProj hω hde) p.toProd.2.2 e, Submodule.coe_add, Submodule.coe_add,
         Submodule.coe_smul, Submodule.coe_smul, orthProj_d, orthProj_e,
-        orthProj_mem hω hde p.toProd.2.1.val.2, smul_zero, smul_zero, zero_add, add_zero]
+        orthProj_mem hω hde p.toProd.2.1.val.property, smul_zero, smul_zero, zero_add, add_zero]
     exact Prod.ext hp1 (Prod.ext hp2 hp3)
   let eqv : SymplecticEquiv ω (SymplecticDoubleExt.symplecticDoubleExtForm ω_H φ a) :=
     { toFun := toExt
@@ -998,16 +996,16 @@ theorem exists_symplecticEquiv_symplecticDoubleExt {K : Type*} {A : Type u} [Fie
         set v₁ := (toExt v).toProd.1; set y : H := (toExt v).toProd.2.1
         have he_mul_r : ∀ z : A, z * e = 0 := fun z ↦ by rw [mul_comm, he_ann z]
         have huv_exp : u * v =
-            (u₁ * v₁) • (d * d) + u₁ • (d * y.val.1) + v₁ • (d * x.val.1) +
-              x.val.1 * y.val.1 := by
+            (u₁ * v₁) • (d * d) + u₁ • (d * y.val.val) + v₁ • (d * x.val.val) +
+              x.val.val * y.val.val := by
           conv_lhs => rw [← hu, ← hv]
           simp only [ofExt, add_mul, mul_add, smul_mul_assoc, mul_smul_comm, he_ann, he_mul_r,
             smul_zero, add_zero]
-          rw [mul_comm x.val.1 d]; module
+          rw [mul_comm x.val.val d]; module
         rw [huv_exp, ← ha_val, hd_mul_x y, hd_mul_x x, hx_mul_y x y]
         have hrhs :
             ofExt (toExt u * toExt v) =
-              (x * y).val.1 + u₁ • (φ y).val.1 + v₁ • (φ x).val.1 + (u₁ * v₁) • a.val.1 +
+              (x * y).val.val + u₁ • (φ y).val.val + v₁ • (φ x).val.val + (u₁ * v₁) • a.val.val +
               (ω_H (φ x) y + ω_H (φ y) x +
                 (2 : K)⁻¹ * (u₁ * ω_H a y + v₁ * ω_H a x)) • e := by
           dsimp only [ofExt, u₁, x, v₁, y]
@@ -1020,18 +1018,18 @@ theorem exists_symplecticEquiv_symplecticDoubleExt {K : Type*} {A : Type u} [Fie
       map_bilin' := fun u v ↦ by
         have hu := hleft u; have hv := hleft v
         set p := toExt u; set q := toExt v
-        obtain ⟨hex, hdx⟩ := (mem_orthogonal_span_pair_iff ω e d p.toProd.2.1.val.1).mp
-          p.toProd.2.1.val.2
-        obtain ⟨hey, hdy⟩ := (mem_orthogonal_span_pair_iff ω e d q.toProd.2.1.val.1).mp
-          q.toProd.2.1.val.2
-        have hxe : ω p.toProd.2.1.val.1 e = 0 := by rw [← hω.isAlt.neg_eq, hex, neg_zero]
-        have hxd : ω p.toProd.2.1.val.1 d = 0 := by rw [← hω.isAlt.neg_eq, hdx, neg_zero]
+        obtain ⟨hex, hdx⟩ := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp
+          p.toProd.2.1.val.property
+        obtain ⟨hey, hdy⟩ := LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp
+          q.toProd.2.1.val.property
+        have hxe : ω p.toProd.2.1.val.val e = 0 := by rw [← hω.isAlt.neg_eq, hex, neg_zero]
+        have hxd : ω p.toProd.2.1.val.val d = 0 := by rw [← hω.isAlt.neg_eq, hdx, neg_zero]
         have hbil : ω (ofExt p) (ofExt q) =
             ω_H p.toProd.2.1 q.toProd.2.1 + p.toProd.1 * q.toProd.2.2 -
               q.toProd.1 * p.toProd.2.2 := by
           simp only [ofExt, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
             smul_eq_mul, hω.isAlt.self_eq_zero, hde, hed, hxe, hxd,
-            show ω d q.toProd.2.1.val.1 = 0 from hdy, show ω e q.toProd.2.1.val.1 = 0 from hey,
+            show ω d q.toProd.2.1.val.val = 0 from hdy, show ω e q.toProd.2.1.val.val = 0 from hey,
             mul_zero, mul_one, add_zero, zero_add]
           dsimp only [ω_H]; rw [coreForm_apply]; ring
         rw [SymplecticDoubleExt.symplecticDoubleExtForm_apply, ← hbil, hu, hv] }

@@ -3,7 +3,8 @@ module
 public import PaperLib.RingTheory.Regular.Homology
 public import PaperLib.Topology.Separation.PSpace
 public import Mathlib.RingTheory.Flat.TorsionFree
-public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Coproduct
 
 import PaperLib.RingTheory.Semisimple.Homological
 import Mathlib.RingTheory.Flat.CategoryTheory
@@ -49,6 +50,11 @@ building on `TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor`,
 - `Ring.weakGlobalDimension_rat`, `Ring.weakGlobalDimension_int`,
   `Ring.weakGlobalDimension_zmod_four`: concrete nontrivial witnesses of weak global dimension
   `0`, `1`, and `⊤`.
+
+## References
+
+* Chencheng Zhang, *A note on inverse limits of injective modules*, arXiv:2609.36089 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -712,14 +718,14 @@ theorem Ring.IsVonNeumannRegular.flat_module [Ring.IsVonNeumannRegular R]
       map_smul' := fun r₁ r₂ ↦ Subtype.ext (mul_assoc r₁ r₂ e) }
   have hρ : ρ.comp J.subtype = LinearMap.id := by
     ext x
-    have hx : x.1 ∈ Ideal.span {e} := hJe ▸ x.2
+    have hx : x.val ∈ Ideal.span {e} := hJe ▸ x.property
     obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp hx
-    change x.1 * e = x.1
+    change x.val * e = x.val
     calc
-      x.1 * e = (e * r) * e := by rw [hr]
+      x.val * e = (e * r) * e := by rw [hr]
       _ = (e * e) * r := by rw [mul_comm (e * r) e, ← mul_assoc]
       _ = e * r := by rw [he.eq]
-      _ = x.1 := hr.symm
+      _ = x.val := hr.symm
   refine Function.LeftInverse.injective (g := ρ.rTensor M) fun x ↦ ?_
   rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hρ, LinearMap.rTensor_id,
     LinearMap.id_apply]
@@ -770,8 +776,8 @@ theorem Ring.weakGlobalDimension_le_zero_iff_isVonNeumannRegular :
       rw [Submodule.map_le_iff_le_comap, Submodule.smul_le]
       intro r hr x _
       obtain ⟨u, hu⟩ := Ideal.mem_span_singleton.mp hr
-      obtain ⟨v, hv⟩ := Ideal.mem_span_singleton.mp x.2
-      change r * x.1 ∈ Ideal.span {a ^ 2}
+      obtain ⟨v, hv⟩ := Ideal.mem_span_singleton.mp x.property
+      change r * x.val ∈ Ideal.span {a ^ 2}
       rw [hu, hv]
       exact Ideal.mem_span_singleton.mpr ⟨u * v, by ring⟩
     exact hle ⟨⟨a, Ideal.mem_span_singleton_self a⟩, hmem, rfl⟩
@@ -806,7 +812,7 @@ theorem IsBezout.hasFlatDimensionLE_one (X : ModuleCat.{u} D) :
   let S : ShortComplex (ModuleCat.{u} D) :=
     ModuleCat.shortComplexOfCompEqZero K.subtype π (by
       ext k
-      exact k.2)
+      exact k.property)
   have hS : S.ShortExact :=
     ModuleCat.shortComplex_shortExact S
       (fun x ↦ by

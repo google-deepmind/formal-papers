@@ -42,6 +42,11 @@ ring $R$ with respect to a multiplicative submonoid $S \subseteq R$.
   `Submodule.not_isUSDirectSummand_span_two_int_bot`,
   `Submodule.isUSDirectSummand_span_two_int_powers_two`: concrete positive and negative
   $\mathbb{Z}$-module witnesses.
+
+## References
+
+* Mohammad Adarbeh, Mohammad Saleh, *Uniformly S-pseudo-injective modules*, arXiv:2509.05843
+  (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -88,7 +93,7 @@ theorem IsUSTorsion.mono {S' S : Submonoid R} {M : Type*} [AddCommGroup M] [Modu
 instance instIsUSTorsionSubmodule {S : Submonoid R} {M : Type*} [AddCommGroup M] [Module R M]
     [hM : IsUSTorsion R S M] (K : Submodule R M) : IsUSTorsion R S K := by
   obtain ⟨s, hs, hm⟩ := hM.exists_smul_eq_zero
-  exact ⟨⟨s, hs, fun x ↦ Subtype.ext (hm x.1)⟩⟩
+  exact ⟨⟨s, hs, fun x ↦ Subtype.ext (hm x.val)⟩⟩
 
 /-- Every quotient of a uniformly `S`-torsion module is uniformly `S`-torsion. -/
 instance instIsUSTorsionQuotient {S : Submonoid R} {M : Type*} [AddCommGroup M] [Module R M]
@@ -856,15 +861,15 @@ theorem isUSDirectSummand_iff_exists_isUSTorsion {S : Submonoid R} {N : Submodul
   · rw [LinearMap.isUSMono_iff, Module.isUSTorsion_iff]
     refine ⟨fun ⟨s, hs, hker⟩ ↦ ⟨s, hs, fun z ↦ ?_⟩, fun ⟨s, hs, htor⟩ ↦ ⟨s, hs, fun p hp ↦ ?_⟩⟩
     · have hp : (N.subtype.coprod N'.subtype)
-          (⟨z.1, z.2.1⟩, ⟨-z.1, N'.neg_mem z.2.2⟩) = 0 := by
-        change z.1 + (-z.1) = 0
-        exact add_neg_cancel z.1
+          (⟨z.val, z.property.1⟩, ⟨-z.val, N'.neg_mem z.property.2⟩) = 0 := by
+        change z.val + (-z.val) = 0
+        exact add_neg_cancel z.val
       have hsp := congrArg (fun q : N × N' ↦ (q.1 : M)) (hker _ hp)
       exact Subtype.ext hsp
     · have hp' : (p.1 : M) + (p.2 : M) = 0 := hp
       have hneg : (p.1 : M) = -(p.2 : M) := eq_neg_of_add_eq_zero_left hp'
-      have hmem : (p.1 : M) ∈ N ⊓ N' := ⟨p.1.2, hneg ▸ N'.neg_mem p.2.2⟩
-      have hs1 : s • (p.1 : M) = 0 := congrArg Subtype.val (htor ⟨p.1.1, hmem⟩)
+      have hmem : (p.1 : M) ∈ N ⊓ N' := ⟨p.1.property, hneg ▸ N'.neg_mem p.2.property⟩
+      have hs1 : s • (p.1 : M) = 0 := congrArg Subtype.val (htor ⟨p.1.val, hmem⟩)
       have hs2 : s • (p.2 : M) = 0 := by
         rw [eq_neg_of_add_eq_zero_right hp', smul_neg, hs1, neg_zero]
       exact Prod.ext (Subtype.ext hs1) (Subtype.ext hs2)
@@ -881,7 +886,7 @@ theorem isUSDirectSummand_of_isUSSplit_subtype {S : Submonoid R} {N : Submodule 
     LinearMap.isUSEpi_iff.mpr ⟨s, hs, fun m ↦ ?_⟩⟩
   · have hp' : (p.1 : M) + (p.2 : M) = 0 := hp
     have hneg : (p.2 : M) = -(p.1 : M) := eq_neg_of_add_eq_zero_right hp'
-    have hker2 : f' (p.2 : M) = 0 := p.2.2
+    have hker2 : f' (p.2 : M) = 0 := p.2.property
     rw [hneg, map_neg, hf'_apply p.1, neg_eq_zero] at hker2
     have hs1 : s • (p.1 : M) = 0 := congrArg Subtype.val hker2
     have hs2 : s • (p.2 : M) = 0 := by rw [hneg, smul_neg, hs1, neg_zero]
@@ -935,7 +940,7 @@ theorem isUSDirectSummand_iff_exists_isCompl_of_isUnit {S : Submonoid R} {N : Su
       simp
     exact congrArg (fun p : N × N' ↦ (p.1 : M)) (hbij.1 h0)
   · obtain ⟨⟨x, y⟩, hxy⟩ := hbij.2 m
-    exact hxy ▸ Submodule.add_mem_sup x.2 y.2
+    exact hxy ▸ Submodule.add_mem_sup x.property y.property
 
 end DirectSummand
 
@@ -976,7 +981,7 @@ theorem _root_.Submodule.not_isUSDirectSummand_span_two_int_bot :
     have hlin : f' ((2 : ℤ) • (1 : ℤ)) = (2 : ℤ) • f' 1 := map_smul f' (2 : ℤ) (1 : ℤ)
     simpa [zsmul_eq_mul] using congrArg Subtype.val hlin
   have h1 : (f' 1 : ℤ) = 1 := by omega
-  obtain ⟨k, hk⟩ := Submodule.mem_span_singleton.mp (f' 1).2
+  obtain ⟨k, hk⟩ := Submodule.mem_span_singleton.mp (f' 1).property
   rw [smul_eq_mul, h1] at hk
   omega
 

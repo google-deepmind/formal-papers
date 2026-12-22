@@ -52,7 +52,7 @@ associated to skew-symmetric matrices of rank at most $2 r$ in $\mathbb{P}^{\bin
   `skewSymDegeneracyDegree_witness_charZero`
 -/
 
-@[expose] public section
+public section
 
 /-! ### Staircase Young diagrams and closed hook-length identities -/
 
@@ -84,7 +84,7 @@ theorem staircase_transpose (p : ℕ) : (staircase p).transpose = staircase p :=
   ext c; simp [add_comm]
 
 /-- The `j`-th column of `YoungDiagram.staircase p` has length `p - j`. -/
-@[simp, grind =]
+@[grind =]
 theorem colLen_staircase (p j : ℕ) : (staircase p).colLen j = p - j := by
   rw [← rowLen_transpose, staircase_transpose, rowLen_staircase]
 
@@ -402,7 +402,7 @@ open Finset
 
 /-- Closed-form formula `\binom{n}{2} - 1` for the projective dimension of
 `\mathbb{P}(\bigwedge^2 K^n)`. -/
-def skewSymProjectiveDim (n : ℕ) : ℕ := n.choose 2 - 1
+@[expose] def skewSymProjectiveDim (n : ℕ) : ℕ := n.choose 2 - 1
 
 /-- Unfolds `AlgebraicGeometry.skewSymProjectiveDim`. -/
 theorem skewSymProjectiveDim_def (n : ℕ) : skewSymProjectiveDim n = n.choose 2 - 1 := (rfl)
@@ -422,7 +422,7 @@ theorem skewSymProjectiveDim_add_one {n : ℕ} (hn : 2 ≤ n) :
 
 /-- Closed-form formula `\binom{n - 2 r}{2}` for the expected codimension of the degeneracy
 locus of `n × n` skew-symmetric matrices of rank at most `2 r`. -/
-def skewSymDegeneracyCodim (n r : ℕ) : ℕ := (n - 2 * r).choose 2
+@[expose] def skewSymDegeneracyCodim (n r : ℕ) : ℕ := (n - 2 * r).choose 2
 
 /-- Unfolds `AlgebraicGeometry.skewSymDegeneracyCodim`. -/
 theorem skewSymDegeneracyCodim_def (n r : ℕ) :
@@ -462,7 +462,7 @@ theorem skewSymDegeneracyCodim_pos_iff {n r : ℕ} :
 
 /-- Closed-form **Harris–Tu degree formula** in `ℕ` for the degeneracy locus of `n × n`
 skew-symmetric matrices of rank at most `2 r`, guarded to `0` when `n < 2 * r`. -/
-def skewSymDegeneracyDegree (n r : ℕ) : ℕ :=
+@[expose] def skewSymDegeneracyDegree (n r : ℕ) : ℕ :=
   if 2 * r ≤ n then
     let k := n - 2 * r
     (∏ i ∈ Finset.range (k - 1), (n + i).choose (k - 1 - i)) /

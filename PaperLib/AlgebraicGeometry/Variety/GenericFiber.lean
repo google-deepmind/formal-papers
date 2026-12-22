@@ -41,6 +41,11 @@ irreducible affine varieties over algebraically closed fields of characteristic 
   elimination parametrization of generic fibers above `D_all w ≠ 0`.
 * `AlgebraicGeometry.exists_zariskiClosed_card_fiber_eq_affineProjDegree`: generic `m`-to-`1` fiber
   cardinality outside a proper Zariski-closed locus `W` (`topologicalKrullDim W < d`).
+
+## References
+
+* Vahagn Aslanyan, *Complex solutions of polynomial equations on the unit circle*,
+  arXiv:2409.12867 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -243,7 +248,7 @@ theorem topologicalKrullDim_zeroLocus_singleton_lt {K : Type*} [Field K]
       exact Order.krullDim_eq_bot
     rw [hbot]
     exact WithBot.bot_lt_coe _
-  · obtain ⟨w₀, hw₀⟩ := Set.nonempty_iff_ne_empty.2 hW_empty
+  · obtain ⟨w₀, hw₀⟩ := Set.ne_empty_iff_nonempty.1 hW_empty
     let R := MvPolynomial (Fin d) K
     let J : Ideal R := MvPolynomial.vanishingIdeal K W
     have hJ_ne_top : J ≠ ⊤ := by
@@ -268,6 +273,422 @@ theorem topologicalKrullDim_zeroLocus_singleton_lt {K : Type*} [Field K]
     rw [hring_bot] at hring_le
     exact (topologicalKrullDim_subspace_le_ringKrullDim_quotient W).trans_lt
       (lt_of_add_one_le_nat hJ_ne_bot hring_le)
+
+private lemma exists_primitive_integral_minpoly_bezout
+    {R A K₀ L : Type*} [CommRing R] [IsDomain R] [CommRing A] [IsDomain A] [Algebra R A]
+    [Field K₀] [Algebra R K₀] [IsFractionRing R K₀]
+    [Field L] [Algebra A L] [IsFractionRing A L] [Algebra K₀ L]
+    (hmap_compat : ∀ r : R, algebraMap K₀ L (algebraMap R K₀ r) =
+      algebraMap A L (algebraMap R A r))
+    [FiniteDimensional K₀ L] [Algebra.IsSeparable K₀ L] :
+    ∃ (t₀ : A) (c : R) (M A_bez B_bez : Polynomial R) (D_bez : R),
+      K₀⟮algebraMap A L t₀⟯ = ⊤ ∧
+      c ≠ 0 ∧ D_bez ≠ 0 ∧
+      M.map (algebraMap R K₀) =
+        Polynomial.C (algebraMap R K₀ c) * minpoly K₀ (algebraMap A L t₀) ∧
+      M.natDegree = Module.finrank K₀ L ∧
+      M.coeff (Module.finrank K₀ L) = c ∧
+      A_bez * M + B_bez * Polynomial.derivative M = Polynomial.C D_bez ∧
+      M.eval₂ (algebraMap R A) t₀ = 0 := by
+  have _ : Algebra.IsAlgebraic K₀ L := Algebra.IsAlgebraic.of_finite K₀ L
+  obtain ⟨θ, hθ_top⟩ := Field.exists_primitive_element K₀ L
+  obtain ⟨a₀, b₀, hb₀, hθ_eq⟩ := IsFractionRing.div_surjective (A := A) θ
+  have hb₀_ne : b₀ ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.1 hb₀
+  obtain ⟨r₀, a', hr₀_ne, hr₀_eq⟩ := exists_integral_inv_mul (R := R) (A := A) (K₀ := K₀)
+    (L := L) hmap_compat hb₀_ne
+  let t₀ : A := a₀ * a'
+  let y₀ : L := algebraMap A L t₀
+  have hr₀K_ne : algebraMap R K₀ r₀ ≠ 0 := fun h0 ↦
+    hr₀_ne ((IsFractionRing.injective R K₀) (h0.trans (map_zero _).symm))
+  have hr₀L_ne : algebraMap K₀ L (algebraMap R K₀ r₀) ≠ 0 := fun h0 ↦
+    hr₀K_ne ((algebraMap K₀ L).injective (h0.trans (map_zero _).symm))
+  have hy₀_eq : y₀ = θ * algebraMap K₀ L (algebraMap R K₀ r₀) := by
+    have hb₀L : algebraMap A L b₀ ≠ 0 := fun h0 ↦
+      hb₀_ne ((IsFractionRing.injective A L) (h0.trans (map_zero _).symm))
+    calc y₀ = algebraMap A L a₀ * algebraMap A L a' := map_mul _ a₀ a'
+      _ = (θ * algebraMap A L b₀) * algebraMap A L a' := by
+            rw [← hθ_eq, div_mul_cancel₀ _ hb₀L]
+      _ = θ * algebraMap A L (b₀ * a') := by rw [mul_assoc, ← map_mul]
+      _ = θ * algebraMap K₀ L (algebraMap R K₀ r₀) := by rw [← hr₀_eq, hmap_compat]
+  have hy₀_top : K₀⟮y₀⟯ = ⊤ := by
+    rw [eq_top_iff, ← hθ_top, IntermediateField.adjoin_le_iff]
+    intro x hx
+    rw [Set.mem_singleton_iff.1 hx]
+    have hθ_mem : θ = y₀ * (algebraMap K₀ L (algebraMap R K₀ r₀))⁻¹ := by
+      rw [hy₀_eq, mul_assoc, mul_inv_cancel₀ hr₀L_ne, mul_one]
+    rw [hθ_mem]
+    exact IntermediateField.mul_mem _ (IntermediateField.mem_adjoin_simple_self K₀ y₀)
+      (IntermediateField.inv_mem _ (IntermediateField.algebraMap_mem _ _))
+  have hy₀_int : IsIntegral K₀ y₀ := (Algebra.IsAlgebraic.isAlgebraic (R := K₀) y₀).isIntegral
+  let μ : Polynomial K₀ := minpoly K₀ y₀
+  have hμ_deg : μ.natDegree = Module.finrank K₀ L := by
+    rw [← IntermediateField.adjoin.finrank hy₀_int, hy₀_top]
+    exact LinearEquiv.finrank_eq IntermediateField.topEquiv.toLinearEquiv
+  obtain ⟨c, M, hc_ne, hM⟩ := exists_clear_denom_poly (R := R) (K₀ := K₀) μ
+  have hcK : algebraMap R K₀ c ≠ 0 := fun h0 ↦
+    hc_ne ((IsFractionRing.injective R K₀) (h0.trans (map_zero _).symm))
+  have hM_deg : M.natDegree = Module.finrank K₀ L := by
+    rw [← Polynomial.natDegree_map_eq_of_injective (IsFractionRing.injective R K₀), hM,
+      Polynomial.natDegree_C_mul hcK, hμ_deg]
+  have hM_lead : M.coeff (Module.finrank K₀ L) = c := by
+    apply IsFractionRing.injective R K₀
+    rw [← Polynomial.coeff_map, hM, Polynomial.coeff_C_mul, ← hμ_deg]
+    have hmon : μ.leadingCoeff = 1 := minpoly.monic hy₀_int
+    rw [Polynomial.leadingCoeff] at hmon
+    rw [hmon, mul_one]
+  have hμ_sep : μ.Separable := Algebra.IsSeparable.isSeparable K₀ y₀
+  obtain ⟨A_k, B_k, hAB_k⟩ := (Polynomial.separable_def _).1 hμ_sep
+  obtain ⟨dA, A_bez0, hdA_ne, hA_bez⟩ := exists_clear_denom_poly (R := R) (K₀ := K₀) A_k
+  obtain ⟨dB, B_bez0, hdB_ne, hB_bez⟩ := exists_clear_denom_poly (R := R) (K₀ := K₀) B_k
+  let A_bez : Polynomial R := Polynomial.C dB * A_bez0
+  let B_bez : Polynomial R := Polynomial.C dA * B_bez0
+  let D_bez : R := c * dA * dB
+  have hD_bez_ne : D_bez ≠ 0 := mul_ne_zero (mul_ne_zero hc_ne hdA_ne) hdB_ne
+  have hAB_R : A_bez * M + B_bez * Polynomial.derivative M = Polynomial.C D_bez := by
+    apply Polynomial.map_injective (algebraMap R K₀) (IsFractionRing.injective R K₀)
+    have hM' : (Polynomial.derivative M).map (algebraMap R K₀) =
+        Polynomial.C (algebraMap R K₀ c) * Polynomial.derivative μ := by
+      rw [← Polynomial.derivative_map, hM, Polynomial.derivative_C_mul]
+    simp only [A_bez, B_bez, D_bez, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C,
+      hA_bez, hB_bez, hM, hM']
+    calc (Polynomial.C (algebraMap R K₀ dB) * (Polynomial.C (algebraMap R K₀ dA) * A_k)) *
+          (Polynomial.C (algebraMap R K₀ c) * μ) +
+          (Polynomial.C (algebraMap R K₀ dA) * (Polynomial.C (algebraMap R K₀ dB) * B_k)) *
+          (Polynomial.C (algebraMap R K₀ c) * Polynomial.derivative μ)
+        = Polynomial.C (algebraMap R K₀ (c * dA * dB)) *
+            (A_k * μ + B_k * Polynomial.derivative μ) := by
+          simp only [map_mul]; ring
+      _ = Polynomial.C (algebraMap R K₀ (c * dA * dB)) := by
+          rw [hAB_k, mul_one]
+  have hM_in_A : M.eval₂ (algebraMap R A) t₀ = 0 := by
+    apply IsFractionRing.injective A L
+    rw [map_zero]
+    have h1 : algebraMap A L (M.eval₂ (algebraMap R A) t₀) =
+        (M.map (algebraMap R K₀)).aeval y₀ := by
+      rw [Polynomial.aeval_def, Polynomial.eval₂_map, Polynomial.hom_eval₂]
+      congr 1
+      exact RingHom.ext fun r ↦ (hmap_compat r).symm
+    rw [h1, hM, map_mul, minpoly.aeval K₀ y₀, mul_zero]
+  exact ⟨t₀, c, M, A_bez, B_bez, D_bez, hy₀_top, hc_ne, hD_bez_ne, hM, hM_deg, hM_lead, hAB_R,
+    hM_in_A⟩
+
+private lemma exists_rational_reconstruction
+    {n : ℕ} {R A K₀ L : Type*} [CommRing R] [IsDomain R] [CommRing A] [IsDomain A] [Algebra R A]
+    [Field K₀] [Algebra R K₀] [IsFractionRing R K₀]
+    [Field L] [Algebra A L] [IsFractionRing A L] [Algebra K₀ L]
+    (hmap_compat : ∀ r : R, algebraMap K₀ L (algebraMap R K₀ r) =
+      algebraMap A L (algebraMap R A r))
+    [Algebra.IsAlgebraic K₀ L]
+    {t₀ : A} (hy₀_top : K₀⟮algebraMap A L t₀⟯ = ⊤) (x_A : Fin n → A) :
+    ∃ (D_den : R) (H : Fin n → Polynomial R),
+      D_den ≠ 0 ∧
+      (∀ j : Fin n,
+        ((H j).map (algebraMap R K₀)).aeval (algebraMap A L t₀) =
+          algebraMap K₀ L (algebraMap R K₀ D_den) * algebraMap A L (x_A j)) ∧
+      (∀ j : Fin n,
+        algebraMap R A D_den * x_A j = (H j).eval₂ (algebraMap R A) t₀) := by
+  classical
+  let y₀ : L := algebraMap A L t₀
+  have hy₀_int : IsIntegral K₀ y₀ := (Algebra.IsAlgebraic.isAlgebraic (R := K₀) y₀).isIntegral
+  have hpoly_x (j : Fin n) :
+      ∃ q : Polynomial K₀, Polynomial.aeval y₀ q = algebraMap A L (x_A j) := by
+    have hmem : algebraMap A L (x_A j) ∈ (K₀⟮y₀⟯).toSubalgebra := by rw [hy₀_top]; trivial
+    rw [IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic hy₀_int.isAlgebraic,
+      Algebra.adjoin_singleton_eq_range_aeval] at hmem
+    exact hmem
+  choose q_x hq_x using hpoly_x
+  have hcd_x (j : Fin n) : ∃ (c_j : R) (H_j : Polynomial R), c_j ≠ 0 ∧
+      H_j.map (algebraMap R K₀) = Polynomial.C (algebraMap R K₀ c_j) * q_x j :=
+    exists_clear_denom_poly (q_x j)
+  choose c_x H_x0 hc_x_ne hH_x0 using hcd_x
+  let D_den : R := ∏ j : Fin n, c_x j
+  have hD_den_ne : D_den ≠ 0 := Finset.prod_ne_zero_iff.2 fun j _ ↦ hc_x_ne j
+  let H : Fin n → Polynomial R := fun j ↦
+    Polynomial.C (∏ i ∈ Finset.univ.erase j, c_x i) * H_x0 j
+  have hH_eval (j : Fin n) :
+      ((H j).map (algebraMap R K₀)).aeval y₀ =
+        algebraMap K₀ L (algebraMap R K₀ D_den) * algebraMap A L (x_A j) := by
+    have hD_split : D_den = (∏ i ∈ Finset.univ.erase j, c_x i) * c_x j :=
+      (Finset.prod_erase_mul Finset.univ c_x (Finset.mem_univ j)).symm
+    have hHmap : (H j).map (algebraMap R K₀) =
+        Polynomial.C (algebraMap R K₀ D_den) * q_x j := by
+      simp only [H, Polynomial.map_mul, Polynomial.map_C, hH_x0 j, hD_split, map_mul, mul_assoc]
+    rw [hHmap, map_mul, Polynomial.aeval_C, hq_x j]
+  have hH_in_A (j : Fin n) :
+      algebraMap R A D_den * x_A j = (H j).eval₂ (algebraMap R A) t₀ := by
+    apply IsFractionRing.injective A L
+    rw [map_mul, ← hmap_compat D_den]
+    symm
+    have h1 : algebraMap A L ((H j).eval₂ (algebraMap R A) t₀) =
+        ((H j).map (algebraMap R K₀)).aeval y₀ := by
+      rw [Polynomial.aeval_def, Polynomial.eval₂_map, Polynomial.hom_eval₂]
+      congr 1
+      exact RingHom.ext fun r ↦ (hmap_compat r).symm
+    exact h1.trans (hH_eval j)
+  exact ⟨D_den, H, hD_den_ne, hH_eval, hH_in_A⟩
+
+private lemma exists_mul_eq_M_mul_of_aeval_eq_zero
+    {R K₀ L : Type*} [CommRing R] [IsDomain R]
+    [Field K₀] [Algebra R K₀] [IsFractionRing R K₀]
+    [Field L] [Algebra K₀ L]
+    {y₀ : L} {c : R} {M : Polynomial R}
+    (hM : M.map (algebraMap R K₀) = Polynomial.C (algebraMap R K₀ c) * minpoly K₀ y₀)
+    {T : Polynomial R} (hT : (T.map (algebraMap R K₀)).aeval y₀ = 0) :
+    ∃ (d_T : R) (Q_T : Polynomial R), d_T ≠ 0 ∧
+      Polynomial.C (d_T * c) * T = M * Q_T := by
+  obtain ⟨q, hq⟩ := minpoly.dvd K₀ y₀ hT
+  obtain ⟨d_T, Q_T, hd_T_ne, hQ_T⟩ := exists_clear_denom_poly (R := R) (K₀ := K₀) q
+  refine ⟨d_T, Q_T, hd_T_ne, ?_⟩
+  apply Polynomial.map_injective (algebraMap R K₀) (IsFractionRing.injective R K₀)
+  simp only [Polynomial.map_mul, Polynomial.map_C, map_mul, hQ_T, hM, hq]
+  ring
+
+private lemma aeval_homogenized_phi {K : Type*} [Field K] {n d : ℕ}
+    {A K₀ L : Type*} [CommRing A] [IsDomain A] [Algebra K A]
+    [Field K₀] [Algebra (MvPolynomial (Fin d) K) K₀]
+    [IsFractionRing (MvPolynomial (Fin d) K) K₀]
+    [Algebra K K₀] [IsScalarTower K (MvPolynomial (Fin d) K) K₀]
+    [Field L] [Algebra A L] [IsFractionRing A L] [Algebra K L]
+    [Algebra K₀ L] [IsScalarTower K K₀ L] [IsScalarTower K A L]
+    (π : MvPolynomial (Fin n) K →ₐ[K] A)
+    {D_den : MvPolynomial (Fin d) K} (hD_den_ne : D_den ≠ 0)
+    (H : Fin n → Polynomial (MvPolynomial (Fin d) K))
+    {y₀ : L}
+    (hH_eval : ∀ j : Fin n,
+      ((H j).map (algebraMap (MvPolynomial (Fin d) K) K₀)).aeval y₀ =
+        algebraMap K₀ L (algebraMap (MvPolynomial (Fin d) K) K₀ D_den) *
+          algebraMap A L (π (MvPolynomial.X j)))
+    (p : MvPolynomial (Fin n) K) :
+    (MvPolynomial.aeval (fun j ↦
+      Polynomial.C (algebraMap (MvPolynomial (Fin d) K) K₀ D_den)⁻¹ *
+        (H j).map (algebraMap (MvPolynomial (Fin d) K) K₀)) p).aeval y₀ =
+      algebraMap A L (π p) := by
+  let R := MvPolynomial (Fin d) K
+  induction p using MvPolynomial.induction_on with
+  | C c_k =>
+    rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes, AlgHom.commutes, Polynomial.algebraMap_apply,
+      Polynomial.aeval_C, ← IsScalarTower.algebraMap_apply K K₀ L,
+      IsScalarTower.algebraMap_apply K A L c_k]
+  | add p₁ p₂ hp₁ hp₂ =>
+    rw [map_add, map_add, map_add, map_add, hp₁, hp₂]
+  | mul_X p₁ j hp₁ =>
+    have hDK : algebraMap R K₀ D_den ≠ 0 := fun h0 ↦
+      hD_den_ne ((IsFractionRing.injective R K₀) (h0.trans (map_zero _).symm))
+    have hDL : algebraMap K₀ L (algebraMap R K₀ D_den) ≠ 0 := fun h0 ↦
+      hDK ((algebraMap K₀ L).injective (h0.trans (map_zero _).symm))
+    rw [map_mul, map_mul, map_mul, map_mul, hp₁, MvPolynomial.aeval_X,
+      map_mul, Polynomial.aeval_C, map_inv₀, hH_eval j, inv_mul_cancel_left₀ hDL]
+
+private lemma exists_coord_annihilating_poly
+    {K : Type*} [Field K] {n d : ℕ} {V : Set (Fin n → K)} {κ : Fin d → Fin n}
+    {A K₀ L : Type*} [CommRing A] [IsDomain A]
+    [Field K₀] [Algebra (MvPolynomial (Fin d) K) K₀]
+    [IsFractionRing (MvPolynomial (Fin d) K) K₀]
+    [Field L] [Algebra A L] [IsFractionRing A L] [Algebra K₀ L]
+    (π : MvPolynomial (Fin n) K →+* A)
+    (hπ_ker : ∀ p : MvPolynomial (Fin n) K, π p = 0 → ∀ x ∈ V, MvPolynomial.eval x p = 0)
+    (hmap_compat : ∀ r : MvPolynomial (Fin d) K,
+      algebraMap K₀ L (algebraMap (MvPolynomial (Fin d) K) K₀ r) =
+        algebraMap A L (π (MvPolynomial.rename κ r)))
+    [Algebra.IsAlgebraic K₀ L] (j : Fin n) :
+    ∃ Q_j : Polynomial (MvPolynomial (Fin d) K), Q_j ≠ 0 ∧
+      ∀ x ∈ V, (Q_j.map (MvPolynomial.eval (fun i ↦ x (κ i)))).eval (x j) = 0 := by
+  let R := MvPolynomial (Fin d) K
+  let x_L : L := algebraMap A L (π (MvPolynomial.X j))
+  let ν := minpoly K₀ x_L
+  have hν_ne : ν ≠ 0 :=
+    minpoly.ne_zero (Algebra.IsAlgebraic.isAlgebraic (R := K₀) x_L).isIntegral
+  obtain ⟨c_j, Q_j, hc_j_ne, hQ_j⟩ := exists_clear_denom_poly (R := R) (K₀ := K₀) ν
+  have hQ_j_ne : Q_j ≠ 0 := by
+    intro h0
+    have h0' : Q_j.map (algebraMap R K₀) = 0 := by simp [h0]
+    rw [hQ_j, mul_eq_zero, Polynomial.C_eq_zero] at h0'
+    rcases h0' with hc0 | hν0
+    · exact hc_j_ne ((IsFractionRing.injective R K₀) (hc0.trans (map_zero _).symm))
+    · exact hν_ne hν0
+  refine ⟨Q_j, hQ_j_ne, fun x hx ↦ ?_⟩
+  let liftQ : MvPolynomial (Fin n) K :=
+    Q_j.eval₂ (MvPolynomial.rename κ).toRingHom (MvPolynomial.X j)
+  have hπ_liftQ : π liftQ = 0 := by
+    apply IsFractionRing.injective A L
+    rw [map_zero]
+    have h1 : algebraMap A L (π liftQ) = (Q_j.map (algebraMap R K₀)).aeval x_L := by
+      dsimp only [liftQ, x_L]
+      rw [Polynomial.aeval_def, Polynomial.eval₂_map, Polynomial.hom_eval₂, Polynomial.hom_eval₂]
+      congr 1
+      exact RingHom.ext fun r ↦ (hmap_compat r).symm
+    rw [h1, hQ_j, map_mul, minpoly.aeval K₀ x_L, mul_zero]
+  have hev0 : MvPolynomial.eval x liftQ = 0 := hπ_ker liftQ hπ_liftQ x hx
+  dsimp only [liftQ] at hev0
+  rw [← hev0, Polynomial.eval_map, Polynomial.hom_eval₂, MvPolynomial.eval_X]
+  congr 1
+  exact RingHom.ext fun r ↦ by
+    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      MvPolynomial.eval_rename]
+    rfl
+
+private lemma fiber_spec_of_elim_data
+    {K : Type*} [Field K] {n d : ℕ} {V : Set (Fin n → K)} {κ : Fin d → Fin n}
+    (hV_closed : @IsClosed (Fin n → K) (affineZariskiTopology K (Fin n)) V)
+    {S_gen : Finset (MvPolynomial (Fin n) K)}
+    (hS_gen : Ideal.span (S_gen : Set (MvPolynomial (Fin n) K)) = MvPolynomial.vanishingIdeal K V)
+    {c D_den D_bez d_P : MvPolynomial (Fin d) K}
+    {M A_bez B_bez : Polynomial (MvPolynomial (Fin d) K)}
+    {H : Fin n → Polynomial (MvPolynomial (Fin d) K)}
+    {P₀ : MvPolynomial (Fin n) K}
+    {k_gen : S_gen → ℕ}
+    {S_gen_poly Q_gen : S_gen → Polynomial (MvPolynomial (Fin d) K)}
+    {d_gen : S_gen → MvPolynomial (Fin d) K}
+    {k_P : ℕ} {S_P Q_P : Polynomial (MvPolynomial (Fin d) K)}
+    {d'_arr : Fin d → MvPolynomial (Fin d) K}
+    {Q'_arr : Fin d → Polynomial (MvPolynomial (Fin d) K)}
+    (hM_deg : M.natDegree = affineProjDegree V κ)
+    (hM_lead : M.coeff (affineProjDegree V κ) = c)
+    (hAB_R : A_bez * M + B_bez * Polynomial.derivative M = Polynomial.C D_bez)
+    (hS_gen_eval : ∀ (gs : S_gen) (z : Fin d → K), MvPolynomial.eval z D_den ≠ 0 → ∀ t : K,
+      (MvPolynomial.eval z D_den) ^ k_gen gs *
+        MvPolynomial.eval
+          (fun j ↦ ((H j).map (MvPolynomial.eval z)).eval t / MvPolynomial.eval z D_den) gs.val =
+        ((S_gen_poly gs).map (MvPolynomial.eval z)).eval t)
+    (hMQ_gen : ∀ gs : S_gen, Polynomial.C (d_gen gs * c) * S_gen_poly gs = M * Q_gen gs)
+    (hSP_eval : ∀ (z : Fin d → K), MvPolynomial.eval z D_den ≠ 0 → ∀ t : K,
+      (MvPolynomial.eval z D_den) ^ k_P *
+        MvPolynomial.eval
+          (fun j ↦ ((H j).map (MvPolynomial.eval z)).eval t / MvPolynomial.eval z D_den) P₀ =
+        (S_P.map (MvPolynomial.eval z)).eval t)
+    (hMQ_P : Polynomial.C (d_P * c) * (S_P - Polynomial.C (D_den ^ k_P) * Polynomial.X) = M * Q_P)
+    (hMQ' : ∀ i : Fin d,
+      Polynomial.C (d'_arr i * c) * (H (κ i) - Polynomial.C (D_den * MvPolynomial.X i)) =
+        M * Q'_arr i)
+    (hM_in_I : M.eval₂ (MvPolynomial.rename κ).toRingHom P₀ ∈ MvPolynomial.vanishingIdeal K V)
+    (hH_in_I : ∀ j : Fin n,
+      MvPolynomial.rename κ D_den * MvPolynomial.X j -
+        (H j).eval₂ (MvPolynomial.rename κ).toRingHom P₀ ∈ MvPolynomial.vanishingIdeal K V)
+    {w : Fin d → K}
+    (hwc : MvPolynomial.eval w c ≠ 0) (hwD_den : MvPolynomial.eval w D_den ≠ 0)
+    (hwD_bez : MvPolynomial.eval w D_bez ≠ 0) (hwd_P : MvPolynomial.eval w d_P ≠ 0)
+    (hwd' : ∀ i : Fin d, MvPolynomial.eval w (d'_arr i) ≠ 0)
+    (hwd_gen : ∀ g : S_gen, MvPolynomial.eval w (d_gen g) ≠ 0) :
+    MvPolynomial.eval w D_den ≠ 0 ∧
+    MvPolynomial.eval w D_bez ≠ 0 ∧
+    (M.map (MvPolynomial.eval w)).natDegree = affineProjDegree V κ ∧
+    (A_bez.map (MvPolynomial.eval w)) * (M.map (MvPolynomial.eval w)) +
+      (B_bez.map (MvPolynomial.eval w)) * (M.map (MvPolynomial.eval w)).derivative =
+      Polynomial.C (MvPolynomial.eval w D_bez) ∧
+    (∀ t : K, (M.map (MvPolynomial.eval w)).IsRoot t →
+      ((M.map (MvPolynomial.eval w)).derivative.eval t ≠ 0)) ∧
+    (∀ t : K, (M.map (MvPolynomial.eval w)).IsRoot t →
+      let x : Fin n → K := fun j ↦
+        ((H j).map (MvPolynomial.eval w)).eval t / MvPolynomial.eval w D_den
+      x ∈ V ∧ (fun i ↦ x (κ i)) = w ∧ MvPolynomial.eval x P₀ = t) ∧
+    (∀ x ∈ V, (fun i ↦ x (κ i)) = w →
+      let t : K := MvPolynomial.eval x P₀
+      (M.map (MvPolynomial.eval w)).IsRoot t ∧
+      ∀ j : Fin n,
+        x j = ((H j).map (MvPolynomial.eval w)).eval t / MvPolynomial.eval w D_den) := by
+  let R := MvPolynomial (Fin d) K
+  have hMw_deg : (M.map (MvPolynomial.eval w)).natDegree = affineProjDegree V κ := by
+    refine le_antisymm (Polynomial.natDegree_map_le.trans hM_deg.le) ?_
+    refine Polynomial.le_natDegree_of_ne_zero ?_
+    rw [Polynomial.coeff_map, hM_lead]
+    exact hwc
+  have hBez_w : (A_bez.map (MvPolynomial.eval w)) * (M.map (MvPolynomial.eval w)) +
+      (B_bez.map (MvPolynomial.eval w)) * (M.map (MvPolynomial.eval w)).derivative =
+      Polynomial.C (MvPolynomial.eval w D_bez) := by
+    have h := congrArg (Polynomial.map (MvPolynomial.eval w)) hAB_R
+    simpa [Polynomial.derivative_map] using h
+  have hderiv_ne : ∀ t : K, (M.map (MvPolynomial.eval w)).IsRoot t →
+      (M.map (MvPolynomial.eval w)).derivative.eval t ≠ 0 := by
+    intro t ht hdt0
+    have h0 := congrArg (fun p : Polynomial K ↦ p.eval t) hBez_w
+    simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, ht.eq_zero,
+      hdt0, mul_zero, add_zero] at h0
+    exact hwD_bez h0.symm
+  refine ⟨hwD_den, hwD_bez, hMw_deg, hBez_w, hderiv_ne, ?_, ?_⟩
+  · intro t ht
+    let x : Fin n → K := fun j ↦
+      ((H j).map (MvPolynomial.eval w)).eval t / MvPolynomial.eval w D_den
+    have hxκ : (fun i ↦ x (κ i)) = w := by
+      ext i
+      have h := congrArg (fun p : Polynomial R ↦ (p.map (MvPolynomial.eval w)).eval t) (hMQ' i)
+      simp only [Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_C, Polynomial.eval_mul,
+        Polynomial.eval_sub, Polynomial.eval_C, ht.eq_zero, zero_mul, mul_eq_zero] at h
+      have hsub0 : ((H (κ i)).map (MvPolynomial.eval w)).eval t -
+          MvPolynomial.eval w D_den * w i = 0 := by
+        rcases h with hdc0 | hok
+        · exfalso; rw [map_mul] at hdc0; exact mul_ne_zero (hwd' i) hwc hdc0
+        · simpa [sub_eq_zero] using hok
+      have heq : ((H (κ i)).map (MvPolynomial.eval w)).eval t = MvPolynomial.eval w D_den * w i :=
+        sub_eq_zero.1 hsub0
+      change ((H (κ i)).map (MvPolynomial.eval w)).eval t / MvPolynomial.eval w D_den = w i
+      rw [heq, mul_div_cancel_left₀ _ hwD_den]
+    have hxV : x ∈ V := by
+      have hzero_I : MvPolynomial.zeroLocus K (MvPolynomial.vanishingIdeal K V) = V := by
+        rw [← MvPolynomial.zariskiClosure_apply]
+        exact isClosed_affineZariski_iff_zariskiClosure.1 hV_closed
+      rw [← hzero_I]
+      intro p hp
+      rw [← hS_gen] at hp
+      have hp_mem : p ∈ Ideal.span (S_gen : Set (MvPolynomial (Fin n) K)) := hp
+      refine Submodule.span_induction (p := fun q _ ↦ MvPolynomial.aeval x q = 0) ?_ ?_ ?_ ?_ hp_mem
+      · intro g hg
+        let gs : S_gen := ⟨g, hg⟩
+        have h := congrArg (fun q : Polynomial R ↦ (q.map (MvPolynomial.eval w)).eval t)
+          (hMQ_gen gs)
+        simp only [Polynomial.map_mul, Polynomial.map_C, Polynomial.eval_mul, Polynomial.eval_C,
+          ht.eq_zero, zero_mul, mul_eq_zero] at h
+        have hS0 : ((S_gen_poly gs).map (MvPolynomial.eval w)).eval t = 0 := by
+          rcases h with hdc0 | hok
+          · exfalso; rw [map_mul] at hdc0; exact mul_ne_zero (hwd_gen gs) hwc hdc0
+          · exact hok
+        have heval_g := hS_gen_eval gs w hwD_den t
+        rw [hS0, mul_eq_zero] at heval_g
+        rcases heval_g with hpow0 | hg0
+        · exact (pow_ne_zero _ hwD_den hpow0).elim
+        · simpa [MvPolynomial.aeval_def, x] using hg0
+      · exact map_zero _
+      · intro a b _ _ ha hb; rw [map_add, ha, hb, add_zero]
+      · intro a b _ hb; rw [smul_eq_mul, map_mul, hb, mul_zero]
+    have hxP₀ : MvPolynomial.eval x P₀ = t := by
+      have h := congrArg (fun q : Polynomial R ↦ (q.map (MvPolynomial.eval w)).eval t) hMQ_P
+      simp only [Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_C, Polynomial.map_X,
+        Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_C, Polynomial.eval_X,
+        ht.eq_zero, zero_mul, mul_eq_zero] at h
+      have hsub0 : (S_P.map (MvPolynomial.eval w)).eval t -
+          (MvPolynomial.eval w D_den) ^ k_P * t = 0 := by
+        rcases h with hdc0 | hok
+        · exfalso; rw [map_mul] at hdc0; exact mul_ne_zero hwd_P hwc hdc0
+        · simpa using hok
+      have heval_P := hSP_eval w hwD_den t
+      rw [← heval_P, sub_eq_zero] at hsub0
+      exact mul_left_cancel₀ (pow_ne_zero k_P hwD_den) hsub0
+    exact ⟨hxV, hxκ, hxP₀⟩
+  · intro x hxV hxκ
+    let t : K := MvPolynomial.eval x P₀
+    have ht_root : (M.map (MvPolynomial.eval w)).IsRoot t := by
+      have hev0 : MvPolynomial.eval x (M.eval₂ (MvPolynomial.rename κ).toRingHom P₀) = 0 := by
+        simpa [MvPolynomial.aeval_def] using hM_in_I x hxV
+      rw [Polynomial.IsRoot, Polynomial.eval_map, ← hev0, Polynomial.hom_eval₂]
+      congr 1
+      have hcomp : x ∘ κ = w := hxκ
+      exact RingHom.ext fun r ↦ by simp [MvPolynomial.eval_rename, hcomp]
+    refine ⟨ht_root, fun j ↦ ?_⟩
+    have hev0 : MvPolynomial.eval x (MvPolynomial.rename κ D_den * MvPolynomial.X j -
+        (H j).eval₂ (MvPolynomial.rename κ).toRingHom P₀) = 0 := by
+      simpa [MvPolynomial.aeval_def] using hH_in_I j x hxV
+    have heval_H : MvPolynomial.eval x ((H j).eval₂ (MvPolynomial.rename κ).toRingHom P₀) =
+        ((H j).map (MvPolynomial.eval w)).eval t := by
+      rw [Polynomial.eval_map, Polynomial.hom_eval₂]
+      congr 1
+      have hcomp : x ∘ κ = w := hxκ
+      exact RingHom.ext fun r ↦ by simp [MvPolynomial.eval_rename, hcomp]
+    have hmul_eq : MvPolynomial.eval w D_den * x j =
+        ((H j).map (MvPolynomial.eval w)).eval t := by
+      have hcomp : x ∘ κ = w := hxκ
+      simp only [map_sub, map_mul, MvPolynomial.eval_rename, hcomp, MvPolynomial.eval_X,
+        heval_H, sub_eq_zero] at hev0
+      exact hev0
+    exact (eq_div_iff hwD_den).2 (by rw [mul_comm]; exact hmul_eq)
 
 /-- **Separable primitive-element fiber parametrization** for a dominant `d`-coordinate projection
 `κ : Fin d → Fin n` on a `d`-dimensional Zariski-closed irreducible variety `V ⊆ Fin n → K` over
@@ -324,8 +745,10 @@ theorem exists_separable_fiber_parametrization
   let mapKL : K₀ →+* L := IsFractionRing.map (K := K₀) (L := L)
     (j := (affineProjPullback V κ).toRingHom) hinj
   let _ : Algebra K₀ L := mapKL.toAlgebra
-  have hmap_compat (r : R) : mapKL (algebraMap R K₀ r) = algebraMap A L (algebraMap R A r) :=
-    IsLocalization.map_eq _ r
+  have hmap_compat (r : R) :
+      algebraMap K₀ L (algebraMap R K₀ r) = algebraMap A L (algebraMap R A r) := by
+    change mapKL (algebraMap R K₀ r) = algebraMap A L (algebraMap R A r)
+    exact IsLocalization.map_eq _ r
   have htower_KL (c : K) : mapKL (algebraMap K K₀ c) = algebraMap K L c := by
     have hc1 : algebraMap K K₀ c = algebraMap R K₀ (MvPolynomial.C c) :=
       IsScalarTower.algebraMap_apply K R K₀ c
@@ -349,130 +772,23 @@ theorem exists_separable_fiber_parametrization
   have hm_eq : affineProjDegree V κ = Module.finrank K₀ L :=
     affineProjDegree_eq_finrank_fractionRing hV_irr hinj
   have _ : Algebra.IsSeparable K₀ L := inferInstance
-  obtain ⟨θ, hθ_top⟩ := Field.exists_primitive_element K₀ L
-  obtain ⟨a₀, b₀, hb₀, hθ_eq⟩ := IsFractionRing.div_surjective (A := A) θ
-  have hb₀_ne : b₀ ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.1 hb₀
   have _ : Algebra.IsAlgebraic K₀ L := Algebra.IsAlgebraic.of_finite K₀ L
-  obtain ⟨r₀, a', hr₀_ne, hr₀_eq⟩ := exists_integral_inv_mul (R := R) (A := A) (K₀ := K₀)
-    (L := L) hmap_compat hb₀_ne
-  let t₀ : A := a₀ * a'
-  let y₀ : L := algebraMap A L t₀
-  have hr₀K_ne : algebraMap R K₀ r₀ ≠ 0 := fun h0 ↦
-    hr₀_ne ((IsFractionRing.injective R K₀) (h0.trans (map_zero _).symm))
-  have hr₀L_ne : mapKL (algebraMap R K₀ r₀) ≠ 0 := fun h0 ↦
-    hr₀K_ne (mapKL.injective (h0.trans mapKL.map_zero.symm))
-  have hy₀_eq : y₀ = θ * mapKL (algebraMap R K₀ r₀) := by
-    have hb₀L : algebraMap A L b₀ ≠ 0 := fun h0 ↦
-      hb₀_ne ((IsFractionRing.injective A L) (h0.trans (map_zero _).symm))
-    calc y₀ = algebraMap A L a₀ * algebraMap A L a' := map_mul _ a₀ a'
-      _ = (θ * algebraMap A L b₀) * algebraMap A L a' := by
-            rw [← hθ_eq, div_mul_cancel₀ _ hb₀L]
-      _ = θ * algebraMap A L (b₀ * a') := by rw [mul_assoc, ← map_mul]
-      _ = θ * mapKL (algebraMap R K₀ r₀) := by rw [← hr₀_eq, hmap_compat]
-  have hy₀_top : K₀⟮y₀⟯ = ⊤ := by
-    rw [eq_top_iff, ← hθ_top, IntermediateField.adjoin_le_iff]
-    intro x hx
-    rw [Set.mem_singleton_iff.1 hx]
-    have hθ_mem : θ = y₀ * (algebraMap K₀ L (algebraMap R K₀ r₀))⁻¹ := by
-      change θ = y₀ * (mapKL (algebraMap R K₀ r₀))⁻¹
-      rw [hy₀_eq, mul_assoc, mul_inv_cancel₀ hr₀L_ne, mul_one]
-    rw [hθ_mem]
-    exact IntermediateField.mul_mem _ (IntermediateField.mem_adjoin_simple_self K₀ y₀)
-      (IntermediateField.inv_mem _ (IntermediateField.algebraMap_mem _ _))
-  have hy₀_int : IsIntegral K₀ y₀ := (Algebra.IsAlgebraic.isAlgebraic (R := K₀) y₀).isIntegral
-  let μ : Polynomial K₀ := minpoly K₀ y₀
-  have hμ_deg : μ.natDegree = affineProjDegree V κ := by
-    rw [hm_eq, ← IntermediateField.adjoin.finrank hy₀_int, hy₀_top]
-    exact LinearEquiv.finrank_eq IntermediateField.topEquiv.toLinearEquiv
-  obtain ⟨c, M, hc_ne, hM⟩ := exists_clear_denom_poly (R := R) (K₀ := K₀) μ
-  have hcK : algebraMap R K₀ c ≠ 0 := fun h0 ↦
-    hc_ne ((IsFractionRing.injective R K₀) (h0.trans (map_zero _).symm))
-  have hM_deg : M.natDegree = affineProjDegree V κ := by
-    have hinj_RK₀ : Function.Injective (algebraMap R K₀) := IsFractionRing.injective R K₀
-    rw [← Polynomial.natDegree_map_eq_of_injective hinj_RK₀, hM,
-      Polynomial.natDegree_C_mul hcK, hμ_deg]
-  have hM_lead : M.coeff (affineProjDegree V κ) = c := by
-    apply IsFractionRing.injective R K₀
-    rw [← Polynomial.coeff_map, hM, Polynomial.coeff_C_mul, ← hμ_deg]
-    have hmon : μ.leadingCoeff = 1 := minpoly.monic hy₀_int
-    rw [Polynomial.leadingCoeff] at hmon
-    rw [hmon, mul_one]
-  have hμ_sep : μ.Separable := Algebra.IsSeparable.isSeparable K₀ y₀
-  obtain ⟨A_k, B_k, hAB_k⟩ := (Polynomial.separable_def _).1 hμ_sep
-  obtain ⟨dA, A_bez0, hdA_ne, hA_bez⟩ := exists_clear_denom_poly (R := R) (K₀ := K₀) A_k
-  obtain ⟨dB, B_bez0, hdB_ne, hB_bez⟩ := exists_clear_denom_poly (R := R) (K₀ := K₀) B_k
-  let A_bez : Polynomial R := Polynomial.C dB * A_bez0
-  let B_bez : Polynomial R := Polynomial.C dA * B_bez0
-  let D_bez : R := c * dA * dB
-  have hD_bez_ne : D_bez ≠ 0 := mul_ne_zero (mul_ne_zero hc_ne hdA_ne) hdB_ne
-  have hAB_R : A_bez * M + B_bez * Polynomial.derivative M = Polynomial.C D_bez := by
-    apply Polynomial.map_injective (algebraMap R K₀) (IsFractionRing.injective R K₀)
-    have hM' : (Polynomial.derivative M).map (algebraMap R K₀) =
-        Polynomial.C (algebraMap R K₀ c) * Polynomial.derivative μ := by
-      rw [← Polynomial.derivative_map, hM, Polynomial.derivative_C_mul]
-    simp only [A_bez, B_bez, D_bez, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C,
-      hA_bez, hB_bez, hM, hM']
-    calc (Polynomial.C (algebraMap R K₀ dB) * (Polynomial.C (algebraMap R K₀ dA) * A_k)) *
-          (Polynomial.C (algebraMap R K₀ c) * μ) +
-          (Polynomial.C (algebraMap R K₀ dA) * (Polynomial.C (algebraMap R K₀ dB) * B_k)) *
-          (Polynomial.C (algebraMap R K₀ c) * Polynomial.derivative μ)
-        = Polynomial.C (algebraMap R K₀ (c * dA * dB)) *
-            (A_k * μ + B_k * Polynomial.derivative μ) := by
-          simp only [map_mul]; ring
-      _ = Polynomial.C (algebraMap R K₀ (c * dA * dB)) := by
-          rw [hAB_k, mul_one]
-  let x_L (j : Fin n) : L := algebraMap A L (Ideal.Quotient.mk I (MvPolynomial.X j))
-  have hx_mem (j : Fin n) : x_L j ∈ K₀⟮y₀⟯ := by rw [hy₀_top]; trivial
-  have hpoly_x (j : Fin n) : ∃ q : Polynomial K₀, Polynomial.aeval y₀ q = x_L j := by
-    have hmem : x_L j ∈ (K₀⟮y₀⟯).toSubalgebra := hx_mem j
-    rw [IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic hy₀_int.isAlgebraic,
-      Algebra.adjoin_singleton_eq_range_aeval] at hmem
-    exact hmem
-  choose q_x hq_x using hpoly_x
-  have hcd_x (j : Fin n) : ∃ (c_j : R) (H_j : Polynomial R), c_j ≠ 0 ∧
-      H_j.map (algebraMap R K₀) = Polynomial.C (algebraMap R K₀ c_j) * q_x j :=
-    exists_clear_denom_poly (q_x j)
-  choose c_x H_x0 hc_x_ne hH_x0 using hcd_x
-  let D_den : R := ∏ j : Fin n, c_x j
-  have hD_den_ne : D_den ≠ 0 := Finset.prod_ne_zero_iff.2 fun j _ ↦ hc_x_ne j
-  let H : Fin n → Polynomial R := fun j ↦
-    Polynomial.C (∏ i ∈ Finset.univ.erase j, c_x i) * H_x0 j
-  have hH_eval (j : Fin n) :
-      ((H j).map (algebraMap R K₀)).aeval y₀ =
-        mapKL (algebraMap R K₀ D_den) * x_L j := by
-    have hD_split : D_den = (∏ i ∈ Finset.univ.erase j, c_x i) * c_x j :=
-      (Finset.prod_erase_mul Finset.univ c_x (Finset.mem_univ j)).symm
-    have hHmap : (H j).map (algebraMap R K₀) =
-        Polynomial.C (algebraMap R K₀ D_den) * q_x j := by
-      simp only [H, Polynomial.map_mul, Polynomial.map_C, hH_x0 j, hD_split, map_mul, mul_assoc]
-    rw [hHmap, map_mul, Polynomial.aeval_C, hq_x j]
-    rfl
+  obtain ⟨t₀, c, M, A_bez, B_bez, D_bez, hy₀_top, hc_ne, hD_bez_ne, hM, hM_deg', hM_lead', hAB_R,
+    hM_in_A⟩ := exists_primitive_integral_minpoly_bezout (R := R) (A := A) (K₀ := K₀) (L := L)
+      hmap_compat
+  have hM_deg : M.natDegree = affineProjDegree V κ := hM_deg'.trans hm_eq.symm
+  have hM_lead : M.coeff (affineProjDegree V κ) = c := by rwa [hm_eq]
+  obtain ⟨D_den, H, hD_den_ne, hH_eval, hH_in_A⟩ :=
+    exists_rational_reconstruction (R := R) (A := A) (K₀ := K₀) (L := L) hmap_compat hy₀_top
+      (fun j ↦ Ideal.Quotient.mk I (MvPolynomial.X j))
   obtain ⟨P₀, hP₀⟩ := Ideal.Quotient.mk_surjective t₀
+  let y₀ : L := algebraMap A L t₀
   let Φ : MvPolynomial (Fin n) K →ₐ[K] Polynomial K₀ :=
     MvPolynomial.aeval fun j ↦ Polynomial.C (algebraMap R K₀ D_den)⁻¹ *
       (H j).map (algebraMap R K₀)
   have hΦ_aeval (p : MvPolynomial (Fin n) K) :
-      (Φ p).aeval y₀ = algebraMap A L (Ideal.Quotient.mk I p) := by
-    induction p using MvPolynomial.induction_on with
-    | C c_k =>
-      rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes, Polynomial.algebraMap_apply,
-        Polynomial.aeval_C, ← IsScalarTower.algebraMap_apply K K₀ L,
-        IsScalarTower.algebraMap_apply K A L c_k]
-      rfl
-    | add p₁ p₂ hp₁ hp₂ =>
-      rw [map_add, map_add, map_add, map_add, hp₁, hp₂]
-    | mul_X p₁ j hp₁ =>
-      have hDK : algebraMap R K₀ D_den ≠ 0 := fun h0 ↦
-        hD_den_ne ((IsFractionRing.injective R K₀) (h0.trans (map_zero _).symm))
-      have hDL : mapKL (algebraMap R K₀ D_den) ≠ 0 := fun h0 ↦
-        hDK (mapKL.injective (h0.trans mapKL.map_zero.symm))
-      rw [map_mul, map_mul, map_mul, map_mul, hp₁, MvPolynomial.aeval_X,
-        map_mul, Polynomial.aeval_C, map_inv₀, hH_eval j]
-      change _ * ((mapKL (algebraMap R K₀ D_den))⁻¹ * (mapKL (algebraMap R K₀ D_den) * x_L j)) =
-        _ * x_L j
-      rw [← mul_assoc (mapKL (algebraMap R K₀ D_den))⁻¹ (mapKL (algebraMap R K₀ D_den))
-        (x_L j), inv_mul_cancel₀ hDL, one_mul]
-  have hD_den_mem : D_den ≠ 0 := hD_den_ne
+      (Φ p).aeval y₀ = algebraMap A L (Ideal.Quotient.mk I p) :=
+    aeval_homogenized_phi (Ideal.Quotient.mkₐ K I) hD_den_ne H hH_eval p
   obtain ⟨S_gen, hS_gen⟩ := IsNoetherian.noetherian I
   have hgen_elim (g : MvPolynomial (Fin n) K) (hg : g ∈ S_gen) :
       ∃ (k_g : ℕ) (S_g Q_g : Polynomial R) (d_g : R), d_g ≠ 0 ∧
@@ -484,154 +800,69 @@ theorem exists_separable_fiber_parametrization
         Polynomial.C (d_g * c) * S_g = M * Q_g := by
     have hgI : g ∈ I := by rw [← hS_gen]; exact Ideal.subset_span hg
     obtain ⟨k_g, S_g, hSg_alg, hSg_eval⟩ := exists_homogenized_subst
-      hD_den_mem H Φ (fun j ↦ MvPolynomial.aeval_X _ j) g
-    have hΦg0 : (Φ g).aeval y₀ = 0 := by
-      rw [hΦ_aeval, (Ideal.Quotient.eq_zero_iff_mem).2 hgI, map_zero]
-    have hμ_dvd : μ ∣ Φ g := minpoly.dvd K₀ y₀ hΦg0
-    have hM_dvd : M.map (algebraMap R K₀) ∣
-        Polynomial.C (algebraMap R K₀ c) * S_g.map (algebraMap R K₀) := by
-      obtain ⟨q, hq⟩ := hμ_dvd
-      refine ⟨Polynomial.C (algebraMap R K₀ (D_den ^ k_g)) * q, ?_⟩
-      rw [hM, ← hSg_alg]
-      calc Polynomial.C (algebraMap R K₀ c) *
-            (Polynomial.C (algebraMap R K₀ (D_den ^ k_g)) * Φ g)
-          = Polynomial.C (algebraMap R K₀ c) *
-              (Polynomial.C (algebraMap R K₀ (D_den ^ k_g)) * (μ * q)) := by rw [hq]
-        _ = (Polynomial.C (algebraMap R K₀ c) * μ) *
-              (Polynomial.C (algebraMap R K₀ (D_den ^ k_g)) * q) := by ring
-    obtain ⟨q₀, hq₀⟩ := hM_dvd
-    obtain ⟨d_g, Q_g, hd_g_ne, hQ_g⟩ := exists_clear_denom_poly (R := R) (K₀ := K₀) q₀
-    refine ⟨k_g, S_g, Q_g, d_g, hd_g_ne, hSg_eval, ?_⟩
-    apply Polynomial.map_injective (algebraMap R K₀) (IsFractionRing.injective R K₀)
-    simp only [Polynomial.map_mul, Polynomial.map_C, map_mul, hQ_g]
-    calc Polynomial.C (algebraMap R K₀ d_g) * Polynomial.C (algebraMap R K₀ c) *
-          S_g.map (algebraMap R K₀)
-        = Polynomial.C (algebraMap R K₀ d_g) *
-            (Polynomial.C (algebraMap R K₀ c) * S_g.map (algebraMap R K₀)) := mul_assoc _ _ _
-      _ = Polynomial.C (algebraMap R K₀ d_g) *
-            (M.map (algebraMap R K₀) * q₀) := by rw [hq₀]
-      _ = M.map (algebraMap R K₀) * (Polynomial.C (algebraMap R K₀ d_g) * q₀) := by ring
+      hD_den_ne H Φ (fun j ↦ MvPolynomial.aeval_X _ j) g
+    have hSg_aeval : (S_g.map (algebraMap R K₀)).aeval y₀ = 0 := by
+      rw [← hSg_alg, map_mul, hΦ_aeval, (Ideal.Quotient.eq_zero_iff_mem).2 hgI, map_zero, mul_zero]
+    obtain ⟨d_g, Q_g, hd_g_ne, hMQ_g⟩ := exists_mul_eq_M_mul_of_aeval_eq_zero hM hSg_aeval
+    exact ⟨k_g, S_g, Q_g, d_g, hd_g_ne, hSg_eval, hMQ_g⟩
   choose k_gen S_gen_poly Q_gen d_gen hd_gen_ne hS_gen_eval hMQ_gen using
-    fun g : S_gen ↦ hgen_elim g.1 g.2
+    fun g : S_gen ↦ hgen_elim g.val g.property
   obtain ⟨k_P, S_P, hSP_alg, hSP_eval⟩ := exists_homogenized_subst
-    hD_den_mem H Φ (fun j ↦ MvPolynomial.aeval_X _ j) P₀
-  have hP₀_dvd : μ ∣ Φ P₀ - Polynomial.X := by
-    apply minpoly.dvd K₀ y₀
-    rw [map_sub, hΦ_aeval, hP₀, Polynomial.aeval_X, sub_self]
-  have hM_P_dvd : M.map (algebraMap R K₀) ∣
-      Polynomial.C (algebraMap R K₀ c) *
-        (S_P - Polynomial.C (D_den ^ k_P) * Polynomial.X).map (algebraMap R K₀) := by
-    obtain ⟨q, hq⟩ := hP₀_dvd
-    refine ⟨Polynomial.C (algebraMap R K₀ (D_den ^ k_P)) * q, ?_⟩
-    rw [hM, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_X,
-      ← hSP_alg, ← mul_sub, hq]
-    ring
-  obtain ⟨qP₀, hqP₀⟩ := hM_P_dvd
-  obtain ⟨d_P, Q_P, hd_P_ne, hQ_P⟩ := exists_clear_denom_poly (R := R) (K₀ := K₀) qP₀
-  have hMQ_P : Polynomial.C (d_P * c) * (S_P - Polynomial.C (D_den ^ k_P) * Polynomial.X) =
-      M * Q_P := by
-    apply Polynomial.map_injective (algebraMap R K₀) (IsFractionRing.injective R K₀)
-    simp only [Polynomial.map_mul, Polynomial.map_C, map_mul, hQ_P]
-    calc Polynomial.C (algebraMap R K₀ d_P) * Polynomial.C (algebraMap R K₀ c) *
-          (S_P - Polynomial.C (D_den ^ k_P) * Polynomial.X).map (algebraMap R K₀)
-        = Polynomial.C (algebraMap R K₀ d_P) *
-            (Polynomial.C (algebraMap R K₀ c) *
-              (S_P - Polynomial.C (D_den ^ k_P) * Polynomial.X).map (algebraMap R K₀)) :=
-          mul_assoc _ _ _
-      _ = Polynomial.C (algebraMap R K₀ d_P) * (M.map (algebraMap R K₀) * qP₀) := by rw [hqP₀]
-      _ = M.map (algebraMap R K₀) * (Polynomial.C (algebraMap R K₀ d_P) * qP₀) := by ring
+    hD_den_ne H Φ (fun j ↦ MvPolynomial.aeval_X _ j) P₀
+  have hSP_aeval : ((S_P - Polynomial.C (D_den ^ k_P) * Polynomial.X).map (algebraMap R K₀)).aeval
+      y₀ = 0 := by
+    rw [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_X, ← hSP_alg,
+      ← mul_sub, map_mul, map_sub, hΦ_aeval, hP₀, Polynomial.aeval_X, sub_self, mul_zero]
+  obtain ⟨d_P, Q_P, hd_P_ne, hMQ_P⟩ := exists_mul_eq_M_mul_of_aeval_eq_zero hM hSP_aeval
   have hκ_elim (i : Fin d) : ∃ (d'_i : R) (Q'_i : Polynomial R), d'_i ≠ 0 ∧
       Polynomial.C (d'_i * c) * (H (κ i) - Polynomial.C (D_den * MvPolynomial.X i)) =
         M * Q'_i := by
-    have hμ_dvd : μ ∣
-        (H (κ i) - Polynomial.C (D_den * MvPolynomial.X i)).map (algebraMap R K₀) := by
-      apply minpoly.dvd K₀ y₀
+    have hT_aeval : ((H (κ i) - Polynomial.C (D_den * MvPolynomial.X i)).map
+        (algebraMap R K₀)).aeval y₀ = 0 := by
       rw [Polynomial.map_sub, Polynomial.map_C, map_sub, Polynomial.aeval_C, hH_eval (κ i)]
-      have hxκ : x_L (κ i) = mapKL (algebraMap R K₀ (MvPolynomial.X i)) := by
+      have hxκ : algebraMap A L (Ideal.Quotient.mk I (MvPolynomial.X (κ i))) =
+          algebraMap K₀ L (algebraMap R K₀ (MvPolynomial.X i)) := by
         rw [hmap_compat]
         change algebraMap A L (Ideal.Quotient.mk I (MvPolynomial.X (κ i))) =
           algebraMap A L (affineProjPullback V κ (MvPolynomial.X i))
         rw [affineProjPullback_X]
-      rw [hxκ, map_mul]
-      change mapKL (algebraMap R K₀ D_den) * mapKL (algebraMap R K₀ (MvPolynomial.X i)) -
-        mapKL (algebraMap R K₀ D_den * algebraMap R K₀ (MvPolynomial.X i)) = 0
-      rw [map_mul, sub_self]
-    obtain ⟨q, hq⟩ := hμ_dvd
-    have hM_dvd : M.map (algebraMap R K₀) ∣
-        Polynomial.C (algebraMap R K₀ c) *
-          (H (κ i) - Polynomial.C (D_den * MvPolynomial.X i)).map (algebraMap R K₀) :=
-      ⟨q, by rw [hM, hq]; ring⟩
-    obtain ⟨d'_i, Q'_i, hd'_ne, hQ'⟩ := exists_clear_denom_poly (R := R) (K₀ := K₀) q
-    refine ⟨d'_i, Q'_i, hd'_ne, ?_⟩
-    apply Polynomial.map_injective (algebraMap R K₀) (IsFractionRing.injective R K₀)
-    simp only [Polynomial.map_mul, Polynomial.map_C, hQ']
-    rw [map_mul (algebraMap R K₀) d'_i c, Polynomial.C_mul, mul_assoc, hM, hq]
-    ring
+      rw [hxκ, map_mul, map_mul, sub_self]
+    exact exists_mul_eq_M_mul_of_aeval_eq_zero hM hT_aeval
   choose d'_arr Q'_arr hd'_ne hMQ' using hκ_elim
-  have hM_in_I : M.eval₂ (affineProjPullback V κ).toRingHom t₀ = 0 := by
-    apply IsFractionRing.injective A L
-    rw [map_zero]
-    have h1 : algebraMap A L (M.eval₂ (affineProjPullback V κ).toRingHom t₀) =
-        (M.map (algebraMap R K₀)).aeval y₀ := by
-      rw [Polynomial.aeval_def, Polynomial.eval₂_map, Polynomial.hom_eval₂]
-      congr 1
-      exact RingHom.ext fun r ↦ (hmap_compat r).symm
-    rw [h1, hM, map_mul, minpoly.aeval K₀ y₀, mul_zero]
-  have hH_in_I (j : Fin n) :
-      algebraMap R A D_den * Ideal.Quotient.mk I (MvPolynomial.X j) =
-        (H j).eval₂ (affineProjPullback V κ).toRingHom t₀ := by
-    apply IsFractionRing.injective A L
-    rw [map_mul, ← hmap_compat D_den]
-    symm
-    have h1 : algebraMap A L ((H j).eval₂ (affineProjPullback V κ).toRingHom t₀) =
-        ((H j).map (algebraMap R K₀)).aeval y₀ := by
-      rw [Polynomial.aeval_def, Polynomial.eval₂_map, Polynomial.hom_eval₂]
-      congr 1
-      exact RingHom.ext fun r ↦ (hmap_compat r).symm
-    exact h1.trans (hH_eval j)
-  have halg_coord (j : Fin n) : ∃ Q_j : Polynomial R, Q_j ≠ 0 ∧
-      ∀ x ∈ V, (Q_j.map (MvPolynomial.eval (fun i ↦ x (κ i)))).eval (x j) = 0 := by
-    let ν := minpoly K₀ (x_L j)
-    have hν_ne : ν ≠ 0 :=
-      minpoly.ne_zero (Algebra.IsAlgebraic.isAlgebraic (R := K₀) (x_L j)).isIntegral
-    obtain ⟨c_j, Q_j, hc_j_ne, hQ_j⟩ := exists_clear_denom_poly (R := R) (K₀ := K₀) ν
-    have hQ_j_ne : Q_j ≠ 0 := by
-      intro h0
-      have h0' : Q_j.map (algebraMap R K₀) = 0 := by simp [h0]
-      rw [hQ_j, mul_eq_zero, Polynomial.C_eq_zero] at h0'
-      rcases h0' with hc0 | hν0
-      · exact hc_j_ne ((IsFractionRing.injective R K₀) (hc0.trans (map_zero _).symm))
-      · exact hν_ne hν0
-    refine ⟨Q_j, hQ_j_ne, fun x hx ↦ ?_⟩
-    have hQ_in_A : Q_j.eval₂ (affineProjPullback V κ).toRingHom
-        (Ideal.Quotient.mk I (MvPolynomial.X j)) = 0 := by
-      apply IsFractionRing.injective A L
-      rw [map_zero]
-      have h1 : algebraMap A L (Q_j.eval₂ (affineProjPullback V κ).toRingHom
-            (Ideal.Quotient.mk I (MvPolynomial.X j))) =
-          (Q_j.map (algebraMap R K₀)).aeval (x_L j) := by
-        rw [Polynomial.aeval_def, Polynomial.eval₂_map, Polynomial.hom_eval₂]
-        congr 1
-        exact RingHom.ext fun r ↦ (hmap_compat r).symm
-      rw [h1, hQ_j, map_mul, minpoly.aeval K₀ (x_L j), mul_zero]
-    let liftQ : MvPolynomial (Fin n) K :=
-      Q_j.eval₂ (MvPolynomial.rename κ).toRingHom (MvPolynomial.X j)
-    have hmk_liftQ : Ideal.Quotient.mk I liftQ =
-        Q_j.eval₂ (affineProjPullback V κ).toRingHom
-          (Ideal.Quotient.mk I (MvPolynomial.X j)) := by
-      rw [Polynomial.hom_eval₂]
-      congr 1
-      exact RingHom.ext fun r ↦ by rw [affineProjPullback_def]; rfl
-    have hmem_I : liftQ ∈ I := by
-      rw [← Ideal.Quotient.eq_zero_iff_mem, hmk_liftQ, hQ_in_A]
-    have hev0 : MvPolynomial.eval x liftQ = 0 := by simpa [MvPolynomial.aeval_def] using hmem_I x hx
-    dsimp only [liftQ] at hev0
-    rw [← hev0, Polynomial.eval_map, Polynomial.hom_eval₂, MvPolynomial.eval_X]
-    congr 1
+  have hM_in_I : M.eval₂ (MvPolynomial.rename κ).toRingHom P₀ ∈ I := by
+    rw [← Ideal.Quotient.eq_zero_iff_mem, Polynomial.hom_eval₂, hP₀]
+    convert hM_in_A using 2
     exact RingHom.ext fun r ↦ by
-      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-        MvPolynomial.eval_rename]
-      rfl
+      change Ideal.Quotient.mk I (MvPolynomial.rename κ r) = (affineProjPullback V κ) r
+      rw [affineProjPullback_def]; rfl
+  have hH_in_I (j : Fin n) :
+      MvPolynomial.rename κ D_den * MvPolynomial.X j -
+        (H j).eval₂ (MvPolynomial.rename κ).toRingHom P₀ ∈ I := by
+    rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_mul, sub_eq_zero]
+    have h1 : Ideal.Quotient.mk I (MvPolynomial.rename κ D_den) = algebraMap R A D_den := by
+      change Ideal.Quotient.mk I (MvPolynomial.rename κ D_den) = (affineProjPullback V κ) D_den
+      rw [affineProjPullback_def]; rfl
+    have h2 : Ideal.Quotient.mk I ((H j).eval₂ (MvPolynomial.rename κ).toRingHom P₀) =
+        (H j).eval₂ (algebraMap R A) t₀ := by
+      rw [Polynomial.hom_eval₂, hP₀]
+      congr 1
+      exact RingHom.ext fun r ↦ by
+        change Ideal.Quotient.mk I (MvPolynomial.rename κ r) = (affineProjPullback V κ) r
+        rw [affineProjPullback_def]; rfl
+    rw [h1, h2]
+    exact hH_in_A j
+  have halg_coord (j : Fin n) : ∃ Q_j : Polynomial R, Q_j ≠ 0 ∧
+      ∀ x ∈ V, (Q_j.map (MvPolynomial.eval (fun i ↦ x (κ i)))).eval (x j) = 0 :=
+    exists_coord_annihilating_poly (A := A) (K₀ := K₀) (L := L) (Ideal.Quotient.mk I)
+      (fun p hp x hx ↦ by
+        have hpI : p ∈ I := Ideal.Quotient.eq_zero_iff_mem.1 hp
+        simpa [MvPolynomial.aeval_def] using hpI x hx)
+      (fun r ↦ by
+        rw [hmap_compat r]
+        congr 1
+        change (affineProjPullback V κ) r = Ideal.Quotient.mk I (MvPolynomial.rename κ r)
+        rw [affineProjPullback_def]; rfl)
+      j
   choose Q_alg hQ_alg_ne hQ_alg_van using halg_coord
   let D_all : R :=
     c * D_den * D_bez * d_P * (∏ i : Fin d, d'_arr i) * (∏ g : S_gen, d_gen g)
@@ -647,138 +878,10 @@ theorem exists_separable_fiber_parametrization
   dsimp only [D_all] at hw_eval
   simp only [map_mul, mul_ne_zero_iff, map_prod] at hw_eval
   obtain ⟨⟨⟨⟨⟨hwc, hwD_den⟩, hwD_bez⟩, hwd_P⟩, hwd'_prod⟩, hwd_gen_prod⟩ := hw_eval
-  have hwd' : ∀ i : Fin d, MvPolynomial.eval w (d'_arr i) ≠ 0 := fun i ↦
-    Finset.prod_ne_zero_iff.1 hwd'_prod i (Finset.mem_univ i)
-  have hwd_gen : ∀ g : S_gen, MvPolynomial.eval w (d_gen g) ≠ 0 := fun g ↦
-    Finset.prod_ne_zero_iff.1 hwd_gen_prod g (Finset.mem_univ g)
-  have hMw_deg : (M.map (MvPolynomial.eval w)).natDegree = affineProjDegree V κ := by
-    refine le_antisymm (Polynomial.natDegree_map_le.trans hM_deg.le) ?_
-    refine Polynomial.le_natDegree_of_ne_zero ?_
-    rw [Polynomial.coeff_map, hM_lead]
-    exact hwc
-  have hBez_w : (A_bez.map (MvPolynomial.eval w)) * (M.map (MvPolynomial.eval w)) +
-      (B_bez.map (MvPolynomial.eval w)) * (M.map (MvPolynomial.eval w)).derivative =
-      Polynomial.C (MvPolynomial.eval w D_bez) := by
-    have h := congrArg (Polynomial.map (MvPolynomial.eval w)) hAB_R
-    simpa [Polynomial.derivative_map] using h
-  have hderiv_ne : ∀ t : K, (M.map (MvPolynomial.eval w)).IsRoot t →
-      (M.map (MvPolynomial.eval w)).derivative.eval t ≠ 0 := by
-    intro t ht hdt0
-    have h0 := congrArg (fun p : Polynomial K ↦ p.eval t) hBez_w
-    simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, ht.eq_zero,
-      hdt0, mul_zero, add_zero] at h0
-    exact hwD_bez h0.symm
-  refine ⟨hwD_den, hwD_bez, hMw_deg, hBez_w, hderiv_ne, ?_, ?_⟩
-  · intro t ht
-    let x : Fin n → K := fun j ↦
-      ((H j).map (MvPolynomial.eval w)).eval t / MvPolynomial.eval w D_den
-    have hxκ : (fun i ↦ x (κ i)) = w := by
-      ext i
-      have h := congrArg (fun p : Polynomial R ↦ (p.map (MvPolynomial.eval w)).eval t) (hMQ' i)
-      simp only [Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_C, Polynomial.eval_mul,
-        Polynomial.eval_sub, Polynomial.eval_C, ht.eq_zero, zero_mul, mul_eq_zero] at h
-      have hsub0 : ((H (κ i)).map (MvPolynomial.eval w)).eval t -
-          MvPolynomial.eval w D_den * w i = 0 := by
-        rcases h with hdc0 | hok
-        · exfalso; rw [map_mul] at hdc0; exact mul_ne_zero (hwd' i) hwc hdc0
-        · simpa [sub_eq_zero] using hok
-      have heq : ((H (κ i)).map (MvPolynomial.eval w)).eval t = MvPolynomial.eval w D_den * w i :=
-        sub_eq_zero.1 hsub0
-      change ((H (κ i)).map (MvPolynomial.eval w)).eval t / MvPolynomial.eval w D_den = w i
-      rw [heq, mul_div_cancel_left₀ _ hwD_den]
-    have hxV : x ∈ V := by
-      have hzero_I : MvPolynomial.zeroLocus K I = V := by
-        rw [← MvPolynomial.zariskiClosure_apply]
-        exact isClosed_affineZariski_iff_zariskiClosure.1 hV_closed
-      rw [← hzero_I]
-      intro p hp
-      rw [← hS_gen] at hp
-      have hp_mem : p ∈ Ideal.span (S_gen : Set (MvPolynomial (Fin n) K)) := hp
-      refine Submodule.span_induction (p := fun q _ ↦ MvPolynomial.aeval x q = 0) ?_ ?_ ?_ ?_ hp_mem
-      · intro g hg
-        let gs : S_gen := ⟨g, hg⟩
-        have h := congrArg (fun q : Polynomial R ↦ (q.map (MvPolynomial.eval w)).eval t)
-          (hMQ_gen gs)
-        simp only [Polynomial.map_mul, Polynomial.map_C, Polynomial.eval_mul, Polynomial.eval_C,
-          ht.eq_zero, zero_mul, mul_eq_zero] at h
-        have hS0 : ((S_gen_poly gs).map (MvPolynomial.eval w)).eval t = 0 := by
-          rcases h with hdc0 | hok
-          · exfalso; rw [map_mul] at hdc0; exact mul_ne_zero (hwd_gen gs) hwc hdc0
-          · exact hok
-        have heval_g := hS_gen_eval gs w hwD_den t
-        rw [hS0, mul_eq_zero] at heval_g
-        rcases heval_g with hpow0 | hg0
-        · exact (pow_ne_zero _ hwD_den hpow0).elim
-        · simpa [MvPolynomial.aeval_def, x] using hg0
-      · exact map_zero _
-      · intro a b _ _ ha hb; rw [map_add, ha, hb, add_zero]
-      · intro a b _ hb; rw [smul_eq_mul, map_mul, hb, mul_zero]
-    have hxP₀ : MvPolynomial.eval x P₀ = t := by
-      have h := congrArg (fun q : Polynomial R ↦ (q.map (MvPolynomial.eval w)).eval t) hMQ_P
-      simp only [Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_C, Polynomial.map_X,
-        Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_C, Polynomial.eval_X,
-        ht.eq_zero, zero_mul, mul_eq_zero] at h
-      have hsub0 : (S_P.map (MvPolynomial.eval w)).eval t -
-          (MvPolynomial.eval w D_den) ^ k_P * t = 0 := by
-        rcases h with hdc0 | hok
-        · exfalso; rw [map_mul] at hdc0; exact mul_ne_zero hwd_P hwc hdc0
-        · simpa using hok
-      have heval_P := hSP_eval w hwD_den t
-      rw [← heval_P, sub_eq_zero] at hsub0
-      exact mul_left_cancel₀ (pow_ne_zero k_P hwD_den) hsub0
-    exact ⟨hxV, hxκ, hxP₀⟩
-  · intro x hxV hxκ
-    let t : K := MvPolynomial.eval x P₀
-    have ht_root : (M.map (MvPolynomial.eval w)).IsRoot t := by
-      let liftM : MvPolynomial (Fin n) K :=
-        M.eval₂ (MvPolynomial.rename κ).toRingHom P₀
-      have hmk_liftM : Ideal.Quotient.mk I liftM =
-          M.eval₂ (affineProjPullback V κ).toRingHom t₀ := by
-        rw [← hP₀, Polynomial.hom_eval₂]
-        congr 1
-        exact RingHom.ext fun r ↦ by rw [affineProjPullback_def]; rfl
-      have hmem_I : liftM ∈ I := by
-        rw [← Ideal.Quotient.eq_zero_iff_mem, hmk_liftM, hM_in_I]
-      have hev0 : MvPolynomial.eval x liftM = 0 := by
-        simpa [MvPolynomial.aeval_def] using hmem_I x hxV
-      rw [Polynomial.IsRoot, Polynomial.eval_map, ← hev0, Polynomial.hom_eval₂]
-      congr 1
-      have hcomp : x ∘ κ = w := hxκ
-      exact RingHom.ext fun r ↦ by simp [MvPolynomial.eval_rename, hcomp]
-    refine ⟨ht_root, fun j ↦ ?_⟩
-    let liftH : MvPolynomial (Fin n) K :=
-      MvPolynomial.rename κ D_den * MvPolynomial.X j -
-        (H j).eval₂ (MvPolynomial.rename κ).toRingHom P₀
-    have hmk_liftH : Ideal.Quotient.mk I liftH =
-        algebraMap R A D_den * Ideal.Quotient.mk I (MvPolynomial.X j) -
-          (H j).eval₂ (affineProjPullback V κ).toRingHom t₀ := by
-      simp only [liftH, map_sub, map_mul]
-      congr 1
-      · congr 1
-        change Ideal.Quotient.mk I (MvPolynomial.rename κ D_den) =
-          (affineProjPullback V κ) D_den
-        rw [affineProjPullback_def]; rfl
-      · rw [← hP₀, Polynomial.hom_eval₂]
-        congr 1
-        exact RingHom.ext fun r ↦ by rw [affineProjPullback_def]; rfl
-    have hmem_I : liftH ∈ I := by
-      rw [← Ideal.Quotient.eq_zero_iff_mem, hmk_liftH, hH_in_I j, sub_self]
-    have hev0 : MvPolynomial.eval x liftH = 0 := by
-      simpa [MvPolynomial.aeval_def] using hmem_I x hxV
-    have heval_H : MvPolynomial.eval x ((H j).eval₂ (MvPolynomial.rename κ).toRingHom P₀) =
-        ((H j).map (MvPolynomial.eval w)).eval t := by
-      rw [Polynomial.eval_map, Polynomial.hom_eval₂]
-      congr 1
-      have hcomp : x ∘ κ = w := hxκ
-      exact RingHom.ext fun r ↦ by simp [MvPolynomial.eval_rename, hcomp]
-    have hmul_eq : MvPolynomial.eval w D_den * x j =
-        ((H j).map (MvPolynomial.eval w)).eval t := by
-      have hcomp : x ∘ κ = w := hxκ
-      have hsub := hev0
-      simp only [liftH, map_sub, map_mul, MvPolynomial.eval_rename, hcomp, MvPolynomial.eval_X,
-        heval_H, sub_eq_zero] at hsub
-      exact hsub
-    exact (eq_div_iff hwD_den).2 (by rw [mul_comm]; exact hmul_eq)
+  exact fiber_spec_of_elim_data hV_closed hS_gen hM_deg hM_lead hAB_R hS_gen_eval hMQ_gen
+    hSP_eval hMQ_P hMQ' hM_in_I hH_in_I hwc hwD_den hwD_bez hwd_P
+    (fun i ↦ Finset.prod_ne_zero_iff.1 hwd'_prod i (Finset.mem_univ i))
+    (fun g ↦ Finset.prod_ne_zero_iff.1 hwd_gen_prod g (Finset.mem_univ g))
 
 /-- For a `d`-dimensional Zariski-closed irreducible variety `V ⊆ Fin n → K` over an algebraically
 closed field `K` of characteristic `0` and a dominant `d`-coordinate projection `κ : Fin d → Fin n`,
@@ -829,11 +932,12 @@ theorem exists_zariskiClosed_card_fiber_eq_affineProjDegree
       _ = 1 := by rw [← Polynomial.C_mul, inv_mul_cancel₀ hwD_bez, map_one]
   let φ : {t : K // Mz.IsRoot t} ≃ {x : Fin n → K // x ∈ V ∧ (fun i ↦ x (κ i)) = w} :=
     { toFun := fun t ↦
-        ⟨fun j ↦ ((H j).map (MvPolynomial.eval w)).eval t.1 / MvPolynomial.eval w D_den,
-          (hfwd t.1 t.2).1, (hfwd t.1 t.2).2.1⟩
-      invFun := fun x ↦ ⟨MvPolynomial.eval x.1 P₀, (hbwd x.1 x.2.1 x.2.2).1⟩
-      left_inv := fun t ↦ Subtype.ext (hfwd t.1 t.2).2.2
-      right_inv := fun x ↦ Subtype.ext (funext fun j ↦ ((hbwd x.1 x.2.1 x.2.2).2 j).symm) }
+        ⟨fun j ↦ ((H j).map (MvPolynomial.eval w)).eval t.val / MvPolynomial.eval w D_den,
+          (hfwd t.val t.property).1, (hfwd t.val t.property).2.1⟩
+      invFun := fun x ↦ ⟨MvPolynomial.eval x.val P₀, (hbwd x.val x.property.1 x.property.2).1⟩
+      left_inv := fun t ↦ Subtype.ext (hfwd t.val t.property).2.2
+      right_inv := fun x ↦ Subtype.ext (funext fun j ↦
+          ((hbwd x.val x.property.1 x.property.2).2 j).symm) }
   have hroot_fin : ({t : K | Mz.IsRoot t}).Finite :=
     Polynomial.finite_setOfPred_isRoot hMz_sep.ne_zero
   have _ : Finite {t : K // Mz.IsRoot t} := hroot_fin.to_subtype

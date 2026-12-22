@@ -1262,7 +1262,7 @@ public theorem re_tsum_digamma_tail_ge {x h : ℝ} (hh : 0 < h) (hx : Real.exp h
           rw [hexp, Complex.cpow_intCast, Complex.ofReal_zpow]
         have he2 : Complex.exp (((2 * (k + 1) : ℕ) : ℂ) * (u : ℂ)) =
             Complex.ofReal ((Real.exp (-u)) ^ (-((2 * (k + 1) : ℕ) : ℤ))) := by
-          rw [zpow_neg, zpow_natCast, ← Real.exp_nat_mul, ← Real.exp_neg, Complex.ofReal_exp]
+          rw [zpow_neg, zpow_natCast, ← Real.exp_natCast_mul, ← Real.exp_neg, Complex.ofReal_exp]
           congr 1; push_cast; ring
         rw [he1, he2, ← Complex.ofReal_mul, ← mul_zpow]
       rw [mul_left_comm, hcp, ← Complex.ofReal_mul]

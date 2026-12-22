@@ -47,24 +47,24 @@ theorem finite_eigenvalues_ge {T : E →L[ℝ] E} (hTc : IsCompactOperator T)
     Set.infinite_coe_iff.mpr hinf
   let f := Infinite.natEmbedding {μ : ℝ | lam ≤ μ ∧ HasEigenvalue T.toLinearMap μ}
   have hf_inj : Function.Injective f := f.injective
-  have hv_ex : ∀ n : ℕ, ∃ v : E, v ∈ eigenspace T.toLinearMap (f n).1 ∧ ‖v‖ = 1 := fun n ↦ by
-    obtain ⟨w, hw_mem, hw_ne⟩ := (f n).2.2.exists_hasEigenvector
+  have hv_ex : ∀ n : ℕ, ∃ v : E, v ∈ eigenspace T.toLinearMap (f n).val ∧ ‖v‖ = 1 := fun n ↦ by
+    obtain ⟨w, hw_mem, hw_ne⟩ := (f n).property.2.exists_hasEigenvector
     refine ⟨‖w‖⁻¹ • w, Submodule.smul_mem _ _ hw_mem, ?_⟩
     rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos (norm_pos_iff.mpr hw_ne),
       inv_mul_cancel₀ (norm_ne_zero_iff.mpr hw_ne)]
   choose v hv_mem hv_norm using hv_ex
-  have hv_apply : ∀ n, T (v n) = (f n).1 • v n := fun n ↦
+  have hv_apply : ∀ n, T (v n) = (f n).val • v n := fun n ↦
     mem_eigenspace_iff.mp (hv_mem n)
   have horth : ∀ m n, m ≠ n → ⟪v m, v n⟫ = 0 := fun m n hmn ↦ by
-    have hne : (f m).1 ≠ (f n).1 := fun h ↦ hmn (hf_inj (Subtype.ext h))
+    have hne : (f m).val ≠ (f n).val := fun h ↦ hmn (hf_inj (Subtype.ext h))
     exact hTs.orthogonalFamily_eigenspaces hne ⟨v m, hv_mem m⟩ ⟨v n, hv_mem n⟩
   have hdist : ∀ m n, m ≠ n → lam ≤ ‖T (v m) - T (v n)‖ := fun m n hmn ↦ by
-    have hsq : ‖T (v m) - T (v n)‖ ^ 2 = (f m).1 ^ 2 + (f n).1 ^ 2 := by
+    have hsq : ‖T (v m) - T (v n)‖ ^ 2 = (f m).val ^ 2 + (f n).val ^ 2 := by
       rw [hv_apply m, hv_apply n, norm_sub_sq_real, norm_smul, norm_smul, hv_norm m, hv_norm n,
         mul_one, mul_one, inner_smul_left, inner_smul_right, horth m n hmn]
       simp [Real.norm_eq_abs]
-    have h1 : lam ^ 2 ≤ (f m).1 ^ 2 := by nlinarith [(f m).2.1, hlam]
-    have h2 : 0 ≤ (f n).1 ^ 2 := sq_nonneg _
+    have h1 : lam ^ 2 ≤ (f m).val ^ 2 := by nlinarith [(f m).property.1, hlam]
+    have h2 : 0 ≤ (f n).val ^ 2 := sq_nonneg _
     have hle : lam ^ 2 ≤ ‖T (v m) - T (v n)‖ ^ 2 := by linarith
     nlinarith [norm_nonneg (T (v m) - T (v n)), hlam]
   have hK : IsCompact (closure (T '' Metric.closedBall (0 : E) 1)) :=
@@ -320,7 +320,7 @@ theorem topSpectralSubspace_orth_bounds {T : E →L[ℝ] E} (hTc : IsCompactOper
       push Not at hge
       have hmemV : (w : E) ∈ topSpectralSubspace T lam :=
         eigenspace_le_topSpectralSubspace hge (mem_eigenspace_iff.mpr hTw)
-      have hzero : ⟪(w : E), (w : E)⟫ = 0 := w.2 (w : E) hmemV
+      have hzero : ⟪(w : E), (w : E)⟫ = 0 := w.property (w : E) hmemV
       exact hw_ne (Subtype.ext (inner_self_eq_zero.mp hzero))
     exact ⟨hnn, hlt, hTev⟩
   have hmem_cl : (⟨x, hx⟩ : Vp) ∈
@@ -555,7 +555,7 @@ theorem finrank_topSpectralSubspace_eq {A B : E →L[ℝ] E}
     have hv_orth : (v : E) ∈ (topSpectralSubspace Y lam)ᗮ :=
       (topSpectralSubspace Y lam).orthogonalProjectionOnto_eq_zero_iff.mp hv_zero
     have hvX : (lam + γ) * ‖(v : E)‖ ^ 2 ≤ ⟪(v : E), X (v : E)⟫ := by
-      refine topSpectralSubspace_quad_ge hXc hXs hlam (fun μ hμ ↦ ?_) v.2
+      refine topSpectralSubspace_quad_ge hXc hXs hlam (fun μ hμ ↦ ?_) v.property
       have h1 := hgapX μ hμ.2
       rw [abs_of_nonneg (sub_nonneg.mpr hμ.1)] at h1
       linarith
@@ -617,7 +617,7 @@ theorem norm_one_sub_proj_comp_proj_le {A B : E →L[ℝ] E}
     have hev : HasEigenvalue B.toLinearMap (μ i) :=
       hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.mpr (he_apply i), he_ne⟩
     have hquad : lam * ‖(e i : E)‖ ^ 2 ≤ ⟪(e i : E), B (e i : E)⟫ :=
-      topSpectralSubspace_quad_ge hBc hBs hlam (fun ν hν ↦ hν.1) (e i).2
+      topSpectralSubspace_quad_ge hBc hBs hlam (fun ν hν ↦ hν.1) (e i).property
     rw [he_apply i, inner_smul_right, real_inner_self_eq_norm_sq, he_norm i] at hquad
     have hge_lam : lam ≤ μ i := by nlinarith
     have hgap := hgapB (μ i) hev
@@ -819,7 +819,7 @@ theorem topSpectralProj_conjByIsom (U : E ≃ₗᵢ[ℝ] E) (T : E →L[ℝ] E) 
   have heig_map : ∀ μ : ℝ, eigenspace (conjByIsom U T).toLinearMap μ =
       (eigenspace T.toLinearMap μ).map U.toLinearEquiv.toLinearMap := fun μ ↦ by
     ext y
-    simp only [mem_eigenspace_iff, Submodule.mem_map, LinearEquiv.coe_coe,
+    simp only [mem_eigenspace_iff, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
       LinearIsometryEquiv.coe_toLinearEquiv]
     constructor
     · intro hy
@@ -865,7 +865,7 @@ theorem topSpectralProj_conjByIsom (U : E ≃ₗᵢ[ℝ] E) (T : E →L[ℝ] E) 
       have h1 : x - U (V.starProjection (U.symm x)) =
           U (U.symm x - V.starProjection (U.symm x)) := by
         rw [map_sub, U.apply_symm_apply]
-      rw [h1, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv, U.inner_map_map]
+      rw [h1, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, U.inner_map_map]
       exact V.sub_starProjection_mem_orthogonal (U.symm x) w hw
     have hzero : V'.starProjection (x - U (V.starProjection (U.symm x))) = 0 :=
       V'.starProjection_apply_eq_zero_iff.mpr horth
@@ -980,9 +980,9 @@ theorem norm_proj_comp_isometry_comp_proj_sub_le_sq {G : Type*} [Group G] (H : S
       (A (h * h) x - A h (A h x))
     rw [map_sub, map_sub, hAP, hPA, hPP, two_smul]
     abel
-  let M : ℝ := sSup ((fun h : H ↦ ‖D h.1‖) '' Set.univ)
-  have hM_bdd : BddAbove ((fun h : H ↦ ‖D h.1‖) '' Set.univ) :=
-    ⟨1 / 4, by rintro _ ⟨h, -, rfl⟩; exact hsmall h.1 h.2⟩
+  let M : ℝ := sSup ((fun h : H ↦ ‖D h.val‖) '' Set.univ)
+  have hM_bdd : BddAbove ((fun h : H ↦ ‖D h.val‖) '' Set.univ) :=
+    ⟨1 / 4, by rintro _ ⟨h, -, rfl⟩; exact hsmall h.val h.property⟩
   have hM_ge : ∀ h ∈ H, ‖D h‖ ≤ M := fun h hh ↦ le_csSup hM_bdd ⟨⟨h, hh⟩, trivial, rfl⟩
   have hM_le : M ≤ (4 / 3) * δ ^ 2 := by
     have hstep : ∀ h ∈ H, (7 / 4 : ℝ) * ‖D h‖ ≤ M + δ ^ 2 := fun h hh ↦ by
@@ -998,12 +998,12 @@ theorem norm_proj_comp_isometry_comp_proj_sub_le_sq {G : Type*} [Group G] (H : S
       have hD2 : ‖D (h * h)‖ ≤ M := hM_ge (h * h) (H.mul_mem hh hh)
       have herr := hsq_err h hh
       linarith
-    have hne : ((fun h : H ↦ ‖D h.1‖) '' Set.univ).Nonempty := ⟨‖D 1‖, ⟨1, trivial, rfl⟩⟩
+    have hne : ((fun h : H ↦ ‖D h.val‖) '' Set.univ).Nonempty := ⟨‖D 1‖, ⟨1, trivial, rfl⟩⟩
     have hcs : M ≤ (M + δ ^ 2) / (7 / 4) := by
       refine csSup_le hne ?_
       rintro _ ⟨h, -, rfl⟩
       rw [le_div_iff₀ (by norm_num : (0 : ℝ) < 7 / 4)]
-      linarith [hstep h.1 h.2]
+      linarith [hstep h.val h.property]
     linarith
   intro h hh
   exact (hM_ge h hh).trans hM_le

@@ -55,6 +55,12 @@ pointwise maximum envelopes `Φ(x) = sup_y J(x, y)` under a one-sided PL conditi
   `Optimization.not_hasLipschitzGrad_plMaxEnvelope_half_kappa_witness`:
   concrete quadratic saddle witness on `ℝ` verifying all hypotheses and refuting the halved
   condition-number constant `L_f + (L_f / ν) * L_f / 2`.
+
+## References
+
+* Haoyuan Cai, Sulaiman A. Alghunaim, Ali H. Sayed, *DAMA: A Unified Accelerated Approach for
+  Decentralized Nonconvex Minimax Optimization-Part I: Algorithm Development and Results*,
+  arXiv:2512.13920 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

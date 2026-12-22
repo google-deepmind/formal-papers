@@ -66,6 +66,11 @@ continuous-time quantum walks on finite simple graphs:
   `SimpleGraph.hasUniformMixingAt_cycleGraph_three`,
   `SimpleGraph.hasUniformMixing_cycleGraph_three`, `SimpleGraph.quantumWalk_cycleGraph_four_apply`,
   `SimpleGraph.hasUniformMixingAt_cycleGraph_four`, `SimpleGraph.hasUniformMixing_cycleGraph_four`.
+
+## References
+
+* Alison Gray, Pransu Patel, Isaiah Young, *The cycle C9 does not admit uniform mixing*,
+  arXiv:2607.28345 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

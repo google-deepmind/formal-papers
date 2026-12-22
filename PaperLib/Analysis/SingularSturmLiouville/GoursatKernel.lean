@@ -60,6 +60,12 @@ real and imaginary parts of the transmutation kernel on every horizontal slice `
   `SingularSturmLiouville.transmutationKernel_scaled_sub_w1p_re`,
   `SingularSturmLiouville.transmutationKernel_scaled_sub_w1p_im`: `TauCeti.W1p` Sobolev
   representatives on `(0, 1)` for both direct and reflected horizontal slices.
+
+## References
+
+* Vladislav V. Kravchenko, L. Estefania Murcia-Lozano, Nikolaos Pallikarakis, *Neumann series of
+  Bessel functions in direct and inverse spherically symmetric transmission eigenvalue
+  problems*, arXiv:2507.16554 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set TopologicalSpace Topology

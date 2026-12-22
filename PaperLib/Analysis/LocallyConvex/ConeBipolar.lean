@@ -43,6 +43,11 @@ normed/Banach structure:
   `PointedCone.dual_dual_flip_eq_of_isClosed_of_isCompatibleTopology`.
 * `PointedCone.r2DotBilin`, `PointedCone.nonnegProd_bidual_eq`,
   `PointedCone.rightOpenHalfspaceCone`, `PointedCone.rightOpenHalfspaceCone_bidual_ne`.
+
+## References
+
+* Pham Duy Khanh, Vu Vinh Huy Khoa, Tran Hong Mo, *Algebraic Farkas Lemma and Strong Duality for
+  Perturbed Conic Linear Programming*, arXiv:2601.10390 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -68,14 +73,15 @@ theorem LinearMap.isCompatibleTopology_weakBilin (B : E →ₗ[𝕜] F →ₗ[�
     infer_instance
   refine ⟨hadd, hsmul, hlc, fun φ ↦ ⟨fun hφ ↦ ?_, fun ⟨y, hy⟩ ↦ ?_⟩⟩
   · let φc : StrongDual 𝕜 (WeakBilin B) :=
-      { toLinearMap := LinearMap.comp φ (toWeakBilin B).symm.toLinearMap, cont := hφ }
-    obtain ⟨y, hy⟩ := LinearMap.dualEmbedding_surjective B φc
+      { toLinearMap := LinearMap.comp φ (WeakBilin.linearEquiv B 𝕜).toLinearMap, cont := hφ }
+    obtain ⟨y, hy⟩ := LinearMap.IsCompatibleDual.toStrongDual_surjective (WeakBilin.pairing B) φc
     exact ⟨y, fun x ↦ by
-      have h := DFunLike.congr_fun hy (toWeakBilin B x)
+      have h := DFunLike.congr_fun hy ((WeakBilin.linearEquiv B 𝕜).symm x)
       exact h.symm⟩
-  · have hfun : (fun x : WeakBilin B ↦ φ ((toWeakBilin B).symm x)) = fun x ↦ B x y := funext hy
-    have hcont : Continuous (fun x : WeakBilin B ↦ φ ((toWeakBilin B).symm x)) :=
-      hfun ▸ WeakBilin.eval_continuous B y
+  · have hfun : (fun x : WeakBilin B ↦ φ (WeakBilin.linearEquiv B 𝕜 x)) = fun x ↦ B x y :=
+      funext hy
+    have hcont : Continuous (fun x : WeakBilin B ↦ φ (WeakBilin.linearEquiv B 𝕜 x)) :=
+      hfun ▸ LinearMap.IsWeak.continuous_eval (WeakBilin.pairing B) y
     exact hcont
 
 end CompatibleWeakBilin
@@ -92,13 +98,14 @@ theorem dual_flip_dual_eq_closure_weakBilin (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ
     (dual B.flip (dual B (C : Set E) : Set F) : Set E) =
       @closure E (WeakBilin.instTopologicalSpace B) (C : Set E) := by
   let τ : TopologicalSpace E := WeakBilin.instTopologicalSpace B
-  have hcl_conv : Convex ℝ (closure (toWeakBilin B '' (C : Set E))) :=
-    (C.convex.linear_image (toWeakBilin B).toLinearMap).closure
+  have hcl_conv : Convex ℝ (closure ((WeakBilin.linearEquiv B ℝ).symm '' (C : Set E))) :=
+    (C.convex.linear_image (WeakBilin.linearEquiv B ℝ).symm.toLinearMap).closure
   have hmem_iff : ∀ x : E, x ∈ @closure E τ (C : Set E) ↔
-      toWeakBilin B x ∈ closure (toWeakBilin B '' (C : Set E)) := by
+      (WeakBilin.linearEquiv B ℝ).symm x ∈
+        closure ((WeakBilin.linearEquiv B ℝ).symm '' (C : Set E)) := by
     intro x
-    have himg : toWeakBilin B '' (C : Set E) = (C : Set E) := by
-      rw [toWeakBilin_def]
+    have himg : (WeakBilin.linearEquiv B ℝ).symm '' (C : Set E) = (C : Set E) := by
+      change id '' (C : Set E) = (C : Set E)
       exact Set.image_id _
     rw [himg]
     rfl
@@ -107,9 +114,9 @@ theorem dual_flip_dual_eq_closure_weakBilin (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ
     rw [hmem_iff] at hx_not
     obtain ⟨f, u, hfu, hux⟩ :=
       geometric_hahn_banach_closed_point hcl_conv isClosed_closure hx_not
-    obtain ⟨y, hy⟩ := LinearMap.dualEmbedding_surjective B f
-    have hfy : ∀ v : E, f (toWeakBilin B v) = B v y := fun v ↦ by
-      have h := DFunLike.congr_fun hy (toWeakBilin B v)
+    obtain ⟨y, hy⟩ := LinearMap.IsCompatibleDual.toStrongDual_surjective (WeakBilin.pairing B) f
+    have hfy : ∀ v : E, f ((WeakBilin.linearEquiv B ℝ).symm v) = B v y := fun v ↦ by
+      have h := DFunLike.congr_fun hy ((WeakBilin.linearEquiv B ℝ).symm v)
       exact h.symm
     have h0u : 0 < u := by
       have h := hfu 0 (subset_closure ⟨0, C.zero_mem, map_zero _⟩)
@@ -121,7 +128,7 @@ theorem dual_flip_dual_eq_closure_weakBilin (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ
       let t : ℝ := (|u| + 1) / B v y
       have ht_pos : 0 < t := div_pos (by positivity) hv_pos
       have htv : t • v ∈ C := C.smul_mem ht_pos.le hv
-      have hlt := hfu (toWeakBilin B (t • v)) (subset_closure ⟨t • v, htv, rfl⟩)
+      have hlt := hfu ((WeakBilin.linearEquiv B ℝ).symm (t • v)) (subset_closure ⟨t • v, htv, rfl⟩)
       rw [hfy, map_smul, LinearMap.smul_apply, smul_eq_mul] at hlt
       have hmul : t * B v y = |u| + 1 := div_mul_cancel₀ _ hv_pos.ne'
       linarith [le_abs_self u]
@@ -129,10 +136,10 @@ theorem dual_flip_dual_eq_closure_weakBilin (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ
     rw [map_neg, neg_nonneg] at hx_nonneg
     rw [hfy] at hux
     linarith
-  · have hclosed : IsClosed {v : WeakBilin B | 0 ≤ B ((toWeakBilin B).symm v) y} :=
-      isClosed_Ici.preimage (WeakBilin.eval_continuous B y)
-    have hsub : closure (toWeakBilin B '' (C : Set E)) ⊆
-        {v : WeakBilin B | 0 ≤ B ((toWeakBilin B).symm v) y} :=
+  · have hclosed : IsClosed {v : WeakBilin B | 0 ≤ B (WeakBilin.linearEquiv B ℝ v) y} :=
+      isClosed_Ici.preimage (LinearMap.IsWeak.continuous_eval (WeakBilin.pairing B) y)
+    have hsub : closure ((WeakBilin.linearEquiv B ℝ).symm '' (C : Set E)) ⊆
+        {v : WeakBilin B | 0 ≤ B (WeakBilin.linearEquiv B ℝ v) y} :=
       closure_minimal (by rintro _ ⟨v, hv, rfl⟩; exact hy hv) hclosed
     exact hsub ((hmem_iff x).mp hx)
 
@@ -199,7 +206,7 @@ theorem nonnegProd_bidual_eq :
       { carrier := Ici (0 : ℝ) ×ˢ Ici (0 : ℝ)
         zero_mem' := ⟨le_rfl, le_rfl⟩
         add_mem' := fun hx hy ↦ ⟨add_nonneg hx.1 hy.1, add_nonneg hx.2 hy.2⟩
-        smul_mem' := fun c _ hx ↦ ⟨mul_nonneg c.2 hx.1, mul_nonneg c.2 hx.2⟩ }
+        smul_mem' := fun c _ hx ↦ ⟨mul_nonneg c.val_nonneg hx.1, mul_nonneg c.val_nonneg hx.2⟩ }
     @IsClosed (ℝ × ℝ) (WeakBilin.instTopologicalSpace r2DotBilin) (Q : Set (ℝ × ℝ)) ∧
       (dual r2DotBilin.flip (dual r2DotBilin (Q : Set (ℝ × ℝ)) : Set (ℝ × ℝ)) : Set (ℝ × ℝ)) =
         (Q : Set (ℝ × ℝ)) := by
@@ -215,8 +222,10 @@ theorem nonnegProd_bidual_eq :
       simp
     change IsClosed (X := WeakBilin r2DotBilin) (Q : Set (ℝ × ℝ))
     rw [heq]
-    exact (isClosed_Ici.preimage (WeakBilin.eval_continuous r2DotBilin (1, 0))).inter
-      (isClosed_Ici.preimage (WeakBilin.eval_continuous r2DotBilin (0, 1)))
+    exact (isClosed_Ici.preimage
+        (LinearMap.IsWeak.continuous_eval (WeakBilin.pairing r2DotBilin) (1, 0))).inter
+      (isClosed_Ici.preimage
+        (LinearMap.IsWeak.continuous_eval (WeakBilin.pairing r2DotBilin) (0, 1)))
   exact ⟨hQ_closed, dual_flip_dual_eq_of_isClosed_weakBilin r2DotBilin Q hQ_closed⟩
 
 /-- The non-closed pointed convex cone `{(0, 0)} ∪ {(x₁, x₂) | 0 < x₁}` in `ℝ × ℝ`. -/

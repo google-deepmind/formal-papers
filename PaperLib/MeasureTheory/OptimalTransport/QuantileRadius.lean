@@ -70,6 +70,8 @@ integral Lipschitz estimates on `EuclideanSpace ℝ (Fin d)`.
   doi:10.1007/978-3-642-62010-2.
 - V. I. Bogachev, *Measure Theory*, Springer-Verlag, Berlin, 2007,
   doi:10.1007/978-3-540-34514-5.
+* Piotr B. Mucha, Jan Peszek, *A fuzzy $q$-closest alignment model*, arXiv:2210.05319 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

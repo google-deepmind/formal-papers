@@ -51,6 +51,9 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * T. Jech, *Set Theory*, 3rd millennium ed., Springer-Verlag, Berlin, 2003, Chapters 2 and 8,
   ISBN `978-3-540-44085-7`, DOI `10.1007/3-540-44761-x`.
 * W. Sierpiński, *Cardinal and Ordinal Numbers*, Państwowe Wydawnictwo Naukowe, 1958.
+* Heinz Bachmann, *A Translation of "Die Normalfunktionen und das Problem der ausgezeichneten
+  Folgen von Ordnungszahlen" by Heinz Bachmann*, arXiv:1903.04609 (2019) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 
@@ -78,14 +81,14 @@ structure IsNormalOn (κ : Ordinal.{u}) (f : Ordinal.{u} → Ordinal.{u}) : Prop
   /-- Strict monotonicity on `[1, κ)`. -/
   strictMonoOn : ∀ ⦃x y⦄, 1 ≤ x → x < y → y < κ → f x < f y
   /-- Continuity at limit ordinals in `[1, κ)`. -/
-  limit_eq : ∀ ⦃x⦄, 1 ≤ x → x < κ → IsSuccLimit x → f x = ⨆ y : Set.Ico 1 x, f y.1
+  limit_eq : ∀ ⦃x⦄, 1 ≤ x → x < κ → IsSuccLimit x → f x = ⨆ y : Set.Ico 1 x, f y.val
 
 /-- Equivalence unfolding `Ordinal.IsNormalOn`. -/
 lemma isNormalOn_iff (κ : Ordinal.{u}) (f : Ordinal.{u} → Ordinal.{u}) :
     IsNormalOn κ f ↔
       (∀ ⦃x⦄, 1 ≤ x → x < κ → 1 ≤ f x ∧ f x < κ) ∧
       (∀ ⦃x y⦄, 1 ≤ x → x < y → y < κ → f x < f y) ∧
-      (∀ ⦃x⦄, 1 ≤ x → x < κ → IsSuccLimit x → f x = ⨆ y : Set.Ico 1 x, f y.1) :=
+      (∀ ⦃x⦄, 1 ≤ x → x < κ → IsSuccLimit x → f x = ⨆ y : Set.Ico 1 x, f y.val) :=
   ⟨fun h ↦ ⟨h.mapsTo, h.strictMonoOn, h.limit_eq⟩, fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, h₃⟩⟩
 
 namespace IsNormalOn
@@ -165,9 +168,9 @@ lemma sub_le_sub (hf : IsNormalOn κ f) (hx₁ : 1 ≤ x) (hxy : x < y) (hyκ : 
         exact h1.trans_lt h2
       · rw [(isNormal_add_right (f x)).apply_of_isSuccLimit hz_lim]
         refine Ordinal.iSup_le fun (w : Set.Iio z) ↦ ?_
-        have hle1 : x + w.1 ≤ x + z := by gcongr; exact w.2.le
+        have hle1 : x + w.val ≤ x + z := by gcongr; exact w.property.le
         have hle2 : x + z ≤ y := hxy_eq ▸ by gcongr
-        exact (ih w.1 w.2 (w.2.le.trans hz)).trans
+        exact (ih w.val w.property (w.property.le.trans hz)).trans
           (hf.monotoneOn (hx₁.trans le_self_add) hle1 (hle2.trans_lt hyκ))
   have hfin := hxd d le_rfl
   rw [hxy_eq] at hfin
@@ -193,8 +196,8 @@ lemma apply_iSup_of_isSuccLimit (hf : IsNormalOn κ f) {ι : Type*} [Small.{u} �
   refine ⟨le_antisymm ?_ ?_, hsm⟩
   · rw [hf.limit_eq hx1 hxκ hx_lim]
     refine Ordinal.iSup_le fun y ↦ ?_
-    obtain ⟨ν, hν⟩ := Ordinal.lt_iSup_iff.1 y.2.2
-    exact (hf.monotoneOn y.2.1 hν.le ((hg_lt ν).trans hxκ)).trans
+    obtain ⟨ν, hν⟩ := Ordinal.lt_iSup_iff.1 y.property.2
+    exact (hf.monotoneOn y.property.1 hν.le ((hg_lt ν).trans hxκ)).trans
       (Ordinal.le_iSup (fun ν ↦ f (g ν)) ν)
   · exact Ordinal.iSup_le fun ν ↦ hf.monotoneOn (hg1 ν) (Ordinal.le_iSup g ν) hxκ
 
@@ -206,15 +209,16 @@ lemma comp (hg : IsNormalOn κ g) (hf : IsNormalOn κ f) : IsNormalOn κ (g ∘ 
       (hf.lt (hx₁.trans hxy.le) hyκ)
   limit_eq x _ hxκ hlim := by
     have h1x : 1 < x := one_lt_omega0.trans_le (omega0_le_of_isSuccLimit hlim)
-    have hsm : StrictMono (fun y : Set.Ico 1 x ↦ f y.1) :=
-      fun a b hab ↦ hf.strictMonoOn a.2.1 hab (b.2.2.trans hxκ)
-    have h1 : ∀ y : Set.Ico 1 x, 1 ≤ f y.1 := fun y ↦ hf.one_le y.2.1 (y.2.2.trans hxκ)
-    have hsup : ⨆ y : Set.Ico 1 x, f y.1 = f x := (hf.limit_eq h1x.le hxκ hlim).symm
+    have hsm : StrictMono (fun y : Set.Ico 1 x ↦ f y.val) :=
+      fun a b hab ↦ hf.strictMonoOn a.property.1 hab (b.property.2.trans hxκ)
+    have h1 : ∀ y : Set.Ico 1 x, 1 ≤ f y.val :=
+      fun y ↦ hf.one_le y.property.1 (y.property.2.trans hxκ)
+    have hsup : ⨆ y : Set.Ico 1 x, f y.val = f x := (hf.limit_eq h1x.le hxκ hlim).symm
     have hnoMax : NoMaxOrder (Set.Ico 1 x) := ⟨fun y ↦ by
-      have hsucc : y.1 + 1 < x := hlim.add_one_lt y.2.2
-      exact ⟨⟨y.1 + 1, y.2.1.trans le_self_add, hsucc⟩, lt_add_one y.1⟩⟩
+      have hsucc : y.val + 1 < x := hlim.add_one_lt y.property.2
+      exact ⟨⟨y.val + 1, y.property.1.trans le_self_add, hsucc⟩, lt_add_one y.val⟩⟩
     have hne : Nonempty (Set.Ico 1 x) := ⟨⟨1, le_rfl, h1x⟩⟩
-    have hfxκ : ⨆ y : Set.Ico 1 x, f y.1 < κ := hsup ▸ hf.lt h1x.le hxκ
+    have hfxκ : ⨆ y : Set.Ico 1 x, f y.val < κ := hsup ▸ hf.lt h1x.le hxκ
     simpa [Function.comp_apply, hsup] using (hg.apply_iSup_of_isSuccLimit hsm h1 hfxκ).1
 
 /-- Any fixed point `y ∈ [1, κ)` of `f` exceeds `f 1` whenever `1 < f 1`. -/
@@ -240,11 +244,11 @@ lemma isNormalOn_of_isNormal {f : Ordinal.{u} → Ordinal.{u}} (hf : Order.IsNor
     rw [hf.apply_of_isSuccLimit hlim]
     refine le_antisymm ?_ ?_
     · refine Ordinal.iSup_le fun y ↦ ?_
-      rcases lt_or_ge y.1 1 with hy1 | hy1
-      · exact (hf.monotone hy1.le).trans (Ordinal.le_iSup (fun z : Set.Ico 1 x ↦ f z.1)
+      rcases lt_or_ge y.val 1 with hy1 | hy1
+      · exact (hf.monotone hy1.le).trans (Ordinal.le_iSup (fun z : Set.Ico 1 x ↦ f z.val)
           ⟨1, le_rfl, h1x⟩)
-      · exact Ordinal.le_iSup (fun z : Set.Ico 1 x ↦ f z.1) ⟨y.1, hy1, y.2⟩
-    · exact Ordinal.iSup_le fun y ↦ Ordinal.le_iSup (fun z : Iio x ↦ f z.1) ⟨y.1, y.2.2⟩
+      · exact Ordinal.le_iSup (fun z : Set.Ico 1 x ↦ f z.val) ⟨y.val, hy1, y.property⟩
+    · exact Ordinal.iSup_le fun y ↦ Ordinal.le_iSup (fun z : Iio x ↦ f z.val) ⟨y.val, y.property.2⟩
 
 /-- Left ordinal addition `(a + ·)` is normal on `[1, κ)` when it preserves `< κ`. -/
 lemma isNormalOn_add_left (hκ : ∀ x, 1 ≤ x → x < κ → a + x < κ) :
@@ -392,8 +396,8 @@ lemma IsNormalOn.isNormal_segExtend (hf : IsNormalOn κ f) (hκ : IsSuccLimit κ
   · have ha1 : 1 ≤ a := (one_lt_omega0.trans_le (omega0_le_of_isSuccLimit ha)).le
     rw [segExtend_of_Ico ha1 haκ, hf.limit_eq ha1 haκ ha]
     refine Ordinal.iSup_le fun y ↦ ?_
-    have hy := ih y.1 y.2.2
-    rwa [segExtend_of_Ico y.2.1 (y.2.2.trans haκ)] at hy
+    have hy := ih y.val y.property.2
+    rwa [segExtend_of_Ico y.property.1 (y.property.2.trans haκ)] at hy
   · subst haκ
     rw [segExtend_of_le le_rfl h1κ.le]
     refine le_of_forall_lt fun z hz ↦ ?_
@@ -682,7 +686,7 @@ lemma isNormalOn_segEnum {c : Cardinal.{u}} (hc : c.IsRegular) (S : Set Ordinal.
           have hle : enumOrd S' (succ 0) ≤ y := by
             apply enumOrd_le_of_forall_lt (Or.inr (Or.inl hy))
             intro b hb
-            rw [lt_succ_iff, le_zero_iff] at hb
+            rw [lt_succ_iff, nonpos_iff_eq_zero] at hb
             rw [hb, show enumOrd S' 0 = 0 from segEnum_zero c.ord S]
             exact zero_lt_one.trans_le (hsub hy).1
           have hpos : 0 < enumOrd S' (succ 0) := by
@@ -715,7 +719,7 @@ lemma isNormalOn_segEnum {c : Cardinal.{u}} (hc : c.IsRegular) (S : Set Ordinal.
           rintro _ ⟨i, ⟨hi1, hix⟩, rfl⟩
           exact ih i hix hi1 (hix.trans hxc)
         have hne : (segEnum c.ord S '' Set.Ico 1 x).Nonempty := ⟨_, ⟨1, ⟨le_rfl, h1x⟩, rfl⟩⟩
-        have hlt_ord : ⨆ i : Set.Ico 1 x, segEnum c.ord S i.1 < c.ord := by
+        have hlt_ord : ⨆ i : Set.Ico 1 x, segEnum c.ord S i.val < c.ord := by
           have hcard : Cardinal.lift.{u} #(Set.Ico 1 x) <
               (Ordinal.lift.{u + 1} c.ord).cof := by
             rw [← Ordinal.lift_cof, hc.cof_ord, Cardinal.lift_id'.{u, u + 1}]
@@ -723,23 +727,23 @@ lemma isNormalOn_segEnum {c : Cardinal.{u}} (hc : c.IsRegular) (S : Set Ordinal.
             rw [cardinalMk_Iio, Cardinal.lift_lt, ← lt_ord]
             exact hxc
           exact lift_iSup_lt_of_lt_cof hcard fun i : Set.Ico 1 x ↦
-            (hsub (ih i.1 i.2.2 i.2.1 (i.2.2.trans hxc))).2
-        have hsup_eq : ⨆ i : Set.Iio x, segEnum c.ord S i.1 =
+            (hsub (ih i.val i.property.2 i.property.1 (i.property.2.trans hxc))).2
+        have hsup_eq : ⨆ i : Set.Iio x, segEnum c.ord S i.val =
             sSup (segEnum c.ord S '' Set.Ico 1 x) := by
           refine le_antisymm (Ordinal.iSup_le fun i ↦ ?_) (csSup_le hne ?_)
-          · rcases lt_or_ge i.1 1 with hi1 | hi1
+          · rcases lt_or_ge i.val 1 with hi1 | hi1
             · rw [lt_one_iff.1 hi1, segEnum_zero]
               exact bot_le
-            · refine le_csSup ⟨c.ord, ?_⟩ ⟨i.1, ⟨hi1, i.2⟩, rfl⟩
+            · refine le_csSup ⟨c.ord, ?_⟩ ⟨i.val, ⟨hi1, i.property⟩, rfl⟩
               rintro _ ⟨j, hj, rfl⟩
               exact (hsub (ih j hj.2 hj.1 (hj.2.trans hxc))).2.le
           · rintro _ ⟨i, hi, rfl⟩
-            exact Ordinal.le_iSup (fun j : Set.Iio x ↦ segEnum c.ord S j.1) ⟨i, hi.2⟩
+            exact Ordinal.le_iSup (fun j : Set.Iio x ↦ segEnum c.ord S j.val) ⟨i, hi.2⟩
         rw [hsup_eq]
         have hbdd : ∃ b < c.ord, ∀ y ∈ segEnum c.ord S '' Set.Ico 1 x, y ≤ b := by
-          refine ⟨⨆ i : Set.Ico 1 x, segEnum c.ord S i.1, hlt_ord, ?_⟩
+          refine ⟨⨆ i : Set.Ico 1 x, segEnum c.ord S i.val, hlt_ord, ?_⟩
           rintro _ ⟨i, hi, rfl⟩
-          exact Ordinal.le_iSup (fun j : Set.Ico 1 x ↦ segEnum c.ord S j.1) ⟨i, hi⟩
+          exact Ordinal.le_iSup (fun j : Set.Ico 1 x ↦ segEnum c.ord S j.val) ⟨i, hi⟩
         exact hclosed _ hsub_S hne hbdd
   have hf1 : 1 ≤ segEnum c.ord S 1 := (hsub (hmem_S 1 le_rfl (one_lt_omega0.trans_le
     (omega0_le_of_isSuccLimit (isSuccLimit_ord hc.aleph0_le))))).1
@@ -842,13 +846,13 @@ lemma isNormalOn_segInter_Iio {c : Cardinal.{u}} (hc : c.IsRegular) (hc₀ : c �
     {lam : Ordinal.{u}} (hlam_lim : IsSuccLimit lam) (hlamc : lam < c.ord)
     {φ : Ordinal.{u} → Ordinal.{u} → Ordinal.{u}}
     (hφ : ∀ μ < lam, IsNormalOn c.ord (φ μ)) :
-    IsNormalOn c.ord (segInter c.ord fun μ : Set.Iio lam ↦ φ μ.1) ∧
-      segVal c.ord (segInter c.ord fun μ : Set.Iio lam ↦ φ μ.1) =
-        ⋂ μ : Set.Iio lam, segVal c.ord (φ μ.1) := by
+    IsNormalOn c.ord (segInter c.ord fun μ : Set.Iio lam ↦ φ μ.val) ∧
+      segVal c.ord (segInter c.ord fun μ : Set.Iio lam ↦ φ μ.val) =
+        ⋂ μ : Set.Iio lam, segVal c.ord (φ μ.val) := by
   have : Nonempty (Set.Iio lam) := ⟨⟨0, hlam_lim.bot_lt⟩⟩
   have hι : Cardinal.lift.{u} #(Set.Iio lam) < Cardinal.lift.{u + 1} c := by
     rwa [Cardinal.lift_id'.{u, u + 1}, cardinalMk_Iio, Cardinal.lift_lt, ← lt_ord]
-  exact isNormalOn_segInter hc hc₀ hι (fun μ ↦ hφ μ.1 μ.2)
+  exact isNormalOn_segInter hc hc₀ hι (fun μ ↦ hφ μ.val μ.property)
 
 private lemma segVal_subset_of_condI {κ : Ordinal.{u}} {lam : Ordinal.{u}}
     {φ : Ordinal.{u} → Ordinal.{u} → Ordinal.{u}}
@@ -866,14 +870,14 @@ private lemma segInter_Iio_fp {c : Cardinal.{u}} (hc : c.IsRegular) (hc₀ : c �
     (hφ : ∀ μ < lam, IsNormalOn c.ord (φ μ))
     (hcond : ∀ μ, 1 ≤ μ → μ < lam →
       segVal c.ord (φ μ) ⊆ ⋂ ν < μ, segVal c.ord (segDeriv c.ord (φ ν)))
-    (hψ_val : segVal c.ord (segInter c.ord fun μ : Set.Iio lam ↦ φ μ.1) =
-      ⋂ μ : Set.Iio lam, segVal c.ord (φ μ.1))
+    (hψ_val : segVal c.ord (segInter c.ord fun μ : Set.Iio lam ↦ φ μ.val) =
+      ⋂ μ : Set.Iio lam, segVal c.ord (φ μ.val))
     {z μ : Ordinal.{u}} (hz₁ : 1 ≤ z) (hzc : z < c.ord) (hμ : μ < lam) :
-    φ μ (segInter c.ord (fun ν : Set.Iio lam ↦ φ ν.1) z) =
-      segInter c.ord (fun ν : Set.Iio lam ↦ φ ν.1) z := by
+    φ μ (segInter c.ord (fun ν : Set.Iio lam ↦ φ ν.val) z) =
+      segInter c.ord (fun ν : Set.Iio lam ↦ φ ν.val) z := by
   have hμ1 : μ + 1 < lam := hlam_lim.add_one_lt hμ
-  have hmem : segInter c.ord (fun ν : Set.Iio lam ↦ φ ν.1) z ∈
-      segVal c.ord (segInter c.ord fun ν : Set.Iio lam ↦ φ ν.1) :=
+  have hmem : segInter c.ord (fun ν : Set.Iio lam ↦ φ ν.val) z ∈
+      segVal c.ord (segInter c.ord fun ν : Set.Iio lam ↦ φ ν.val) :=
     ⟨z, ⟨hz₁, hzc⟩, rfl⟩
   rw [hψ_val] at hmem
   have hmem1 := Set.mem_iInter.1 hmem ⟨μ + 1, hμ1⟩
@@ -890,84 +894,84 @@ private lemma segInter_Iio_strictMono_comp {c : Cardinal.{u}} (hc : c.IsRegular)
     (hcond : ∀ μ, 1 ≤ μ → μ < lam →
       segVal c.ord (φ μ) ⊆ ⋂ ν < μ, segVal c.ord (segDeriv c.ord (φ ν)))
     {a : Ordinal.{u}} (ha₁ : 1 ≤ a) (hac : a < c.ord) (ha_nlim : ¬ IsSuccLimit a) :
-    StrictMono (fun ν : Set.Iio π ↦ φ (σ ν.1) a) := by
-  have hmono : Monotone (fun ν : Set.Iio π ↦ φ (σ ν.1) a) := by
+    StrictMono (fun ν : Set.Iio π ↦ φ (σ ν.val) a) := by
+  have hmono : Monotone (fun ν : Set.Iio π ↦ φ (σ ν.val) a) := by
     intro x y hxy
     rcases hxy.eq_or_lt with rfl | hlt
     · exact le_rfl
-    · have hxμ := hσ_lt x.1 x.2
-      have hyμ := hσ_lt y.1 y.2
-      have hsub : segVal c.ord (φ (σ y.1)) ⊆ segVal c.ord (φ (σ x.1)) :=
-        (segVal_subset_of_condI hcond (hσ_mono hlt y.2) hyμ).trans
-          ((hφ (σ x.1) hxμ).segVal_segDeriv_subset hc hc₀)
-      exact (hφ (σ x.1) hxμ).le_of_segVal_subset (hφ (σ y.1) hyμ) hsub ha₁ hac
+    · have hxμ := hσ_lt x.val x.property
+      have hyμ := hσ_lt y.val y.property
+      have hsub : segVal c.ord (φ (σ y.val)) ⊆ segVal c.ord (φ (σ x.val)) :=
+        (segVal_subset_of_condI hcond (hσ_mono hlt y.property) hyμ).trans
+          ((hφ (σ x.val) hxμ).segVal_segDeriv_subset hc hc₀)
+      exact (hφ (σ x.val) hxμ).le_of_segVal_subset (hφ (σ y.val) hyμ) hsub ha₁ hac
   intro x y hxy
-  have hsucc : x.1 + 1 < π := hπ_lim.add_one_lt x.2
-  have hx1_le_y : x.1 + 1 ≤ y.1 := add_one_le_of_lt hxy
-  have hle1 : φ (σ (x.1 + 1)) a ≤ φ (σ y.1) a :=
-    hmono (show (⟨x.1 + 1, hsucc⟩ : Set.Iio π) ≤ y from hx1_le_y)
-  have hlt1 : φ (σ x.1) a < φ (σ (x.1 + 1)) a := by
-    have hxμ := hσ_lt x.1 x.2
-    have hx1μ := hσ_lt (x.1 + 1) hsucc
-    have hmem : φ (σ (x.1 + 1)) a ∈ segVal c.ord (φ (σ (x.1 + 1))) := ⟨a, ⟨ha₁, hac⟩, rfl⟩
-    have hlim_x1 := hlim_val (σ (x.1 + 1)) hx1μ _ hmem
-    have hfp : φ (σ x.1) (φ (σ (x.1 + 1)) a) = φ (σ (x.1 + 1)) a := by
-      have hmemd := segVal_subset_of_condI hcond (hσ_mono (lt_add_one x.1) hsucc) hx1μ hmem
-      exact ((hφ (σ x.1) hxμ).mem_segVal_segDeriv_iff hc hc₀).1 hmemd |>.2.2
-    have hle_x1 : φ (σ x.1) a ≤ φ (σ (x.1 + 1)) a :=
-      hmono (show x ≤ (⟨x.1 + 1, hsucc⟩ : Set.Iio π) from (lt_add_one x.1).le)
+  have hsucc : x.val + 1 < π := hπ_lim.add_one_lt x.property
+  have hx1_le_y : x.val + 1 ≤ y.val := add_one_le_of_lt hxy
+  have hle1 : φ (σ (x.val + 1)) a ≤ φ (σ y.val) a :=
+    hmono (show (⟨x.val + 1, hsucc⟩ : Set.Iio π) ≤ y from hx1_le_y)
+  have hlt1 : φ (σ x.val) a < φ (σ (x.val + 1)) a := by
+    have hxμ := hσ_lt x.val x.property
+    have hx1μ := hσ_lt (x.val + 1) hsucc
+    have hmem : φ (σ (x.val + 1)) a ∈ segVal c.ord (φ (σ (x.val + 1))) := ⟨a, ⟨ha₁, hac⟩, rfl⟩
+    have hlim_x1 := hlim_val (σ (x.val + 1)) hx1μ _ hmem
+    have hfp : φ (σ x.val) (φ (σ (x.val + 1)) a) = φ (σ (x.val + 1)) a := by
+      have hmemd := segVal_subset_of_condI hcond (hσ_mono (lt_add_one x.val) hsucc) hx1μ hmem
+      exact ((hφ (σ x.val) hxμ).mem_segVal_segDeriv_iff hc hc₀).1 hmemd |>.2.2
+    have hle_x1 : φ (σ x.val) a ≤ φ (σ (x.val + 1)) a :=
+      hmono (show x ≤ (⟨x.val + 1, hsucc⟩ : Set.Iio π) from (lt_add_one x.val).le)
     refine hle_x1.lt_of_ne fun heq ↦ ?_
-    have hinj : a = φ (σ (x.1 + 1)) a := by
-      have hico := (hφ (σ (x.1 + 1)) hx1μ).mapsTo ha₁ hac
-      exact ((hφ (σ x.1) hxμ).eq_iff ha₁ hac hico.1 hico.2).1 (heq.trans hfp.symm)
+    have hinj : a = φ (σ (x.val + 1)) a := by
+      have hico := (hφ (σ (x.val + 1)) hx1μ).mapsTo ha₁ hac
+      exact ((hφ (σ x.val) hxμ).eq_iff ha₁ hac hico.1 hico.2).1 (heq.trans hfp.symm)
     exact ha_nlim (hinj ▸ hlim_x1)
   exact hlt1.trans_le hle1
 
 private lemma iSup_segInter_Iio_mem_segVal {c : Cardinal.{u}} (hc : c.IsRegular) (hc₀ : c ≠ ℵ₀)
     {lam π : Ordinal.{u}}
     {σ : Ordinal.{u} → Ordinal.{u}} (hσ_mono : ∀ ⦃a b⦄, a < b → b < π → σ a < σ b)
-    (hσ_lt : ∀ ν < π, σ ν < lam) (hσ_sup : ⨆ ν : Set.Iio π, σ ν.1 = lam)
+    (hσ_lt : ∀ ν < π, σ ν < lam) (hσ_sup : ⨆ ν : Set.Iio π, σ ν.val = lam)
     {φ : Ordinal.{u} → Ordinal.{u} → Ordinal.{u}}
     (hφ : ∀ μ < lam, IsNormalOn c.ord (φ μ))
     (hcond : ∀ μ, 1 ≤ μ → μ < lam →
       segVal c.ord (φ μ) ⊆ ⋂ ν < μ, segVal c.ord (segDeriv c.ord (φ ν)))
-    (hψ_val : segVal c.ord (segInter c.ord fun μ : Set.Iio lam ↦ φ μ.1) =
-      ⋂ μ : Set.Iio lam, segVal c.ord (φ μ.1))
+    (hψ_val : segVal c.ord (segInter c.ord fun μ : Set.Iio lam ↦ φ μ.val) =
+      ⋂ μ : Set.Iio lam, segVal c.ord (φ μ.val))
     {a b : Ordinal.{u}} (ha₁ : 1 ≤ a) (hac : a < c.ord) (hbc : b < c.ord)
-    (hsm : StrictMono (fun ν : Set.Iio π ↦ φ (σ ν.1) a))
-    (hle_b : ∀ ν : Set.Iio π, φ (σ ν.1) a ≤ b) :
-    ⨆ ν : Set.Iio π, φ (σ ν.1) a ∈
-      segVal c.ord (segInter c.ord fun μ : Set.Iio lam ↦ φ μ.1) := by
+    (hsm : StrictMono (fun ν : Set.Iio π ↦ φ (σ ν.val) a))
+    (hle_b : ∀ ν : Set.Iio π, φ (σ ν.val) a ≤ b) :
+    ⨆ ν : Set.Iio π, φ (σ ν.val) a ∈
+      segVal c.ord (segInter c.ord fun μ : Set.Iio lam ↦ φ μ.val) := by
   have hlim_c : IsSuccLimit c.ord := isSuccLimit_ord hc.aleph0_le
-  set u := ⨆ ν : Set.Iio π, φ (σ ν.1) a
+  set u := ⨆ ν : Set.Iio π, φ (σ ν.val) a
   rw [hψ_val, Set.mem_iInter]
   intro ⟨μ, hμ⟩
-  have hlt_sup : μ < ⨆ ν : Set.Iio π, σ ν.1 := hσ_sup.symm ▸ hμ
+  have hlt_sup : μ < ⨆ ν : Set.Iio π, σ ν.val := hσ_sup.symm ▸ hμ
   obtain ⟨ν₀, hν₀⟩ := Ordinal.lt_iSup_iff.1 hlt_sup
-  have hu_tail : u = sSup (Set.range fun ν : {ν : Set.Iio π // ν₀.1 ≤ ν.1} ↦
-      φ (σ ν.1.1) a) := by
+  have hu_tail : u = sSup (Set.range fun ν : {ν : Set.Iio π // ν₀.val ≤ ν.val} ↦
+      φ (σ ν.val.val) a) := by
     rw [sSup_range]
     refine le_antisymm (Ordinal.iSup_le fun ν ↦ ?_) (Ordinal.iSup_le fun ν ↦ ?_)
-    · rcases le_total ν₀.1 ν.1 with hle | hle
-      · exact Ordinal.le_iSup (fun w : {ν : Set.Iio π // ν₀.1 ≤ ν.1} ↦
-          φ (σ w.1.1) a) ⟨ν, hle⟩
+    · rcases le_total ν₀.val ν.val with hle | hle
+      · exact Ordinal.le_iSup (fun w : {ν : Set.Iio π // ν₀.val ≤ ν.val} ↦
+          φ (σ w.val.val) a) ⟨ν, hle⟩
       · exact (hsm.monotone (Subtype.mk_le_mk.2 hle)).trans
-          (Ordinal.le_iSup (fun w : {ν : Set.Iio π // ν₀.1 ≤ ν.1} ↦
-            φ (σ w.1.1) a) ⟨ν₀, le_rfl⟩)
-    · exact Ordinal.le_iSup (fun w : Set.Iio π ↦ φ (σ w.1) a) ν.1
-  have : Nonempty {ν : Set.Iio π // ν₀.1 ≤ ν.1} := ⟨⟨ν₀, le_rfl⟩⟩
+          (Ordinal.le_iSup (fun w : {ν : Set.Iio π // ν₀.val ≤ ν.val} ↦
+            φ (σ w.val.val) a) ⟨ν₀, le_rfl⟩)
+    · exact Ordinal.le_iSup (fun w : Set.Iio π ↦ φ (σ w.val) a) ν.val
+  have : Nonempty {ν : Set.Iio π // ν₀.val ≤ ν.val} := ⟨⟨ν₀, le_rfl⟩⟩
   rw [hu_tail]
   refine segVal_dirSupClosed hlim_c (hφ μ hμ) ?_ (Set.range_nonempty _) hbc ?_
   · rintro _ ⟨ν, rfl⟩
-    have hμ_lt : μ < σ ν.1.1 := by
-      rcases eq_or_lt_of_le ν.2 with heq | hlt
+    have hμ_lt : μ < σ ν.val.val := by
+      rcases eq_or_lt_of_le ν.property with heq | hlt
       · exact heq ▸ hν₀
-      · exact hν₀.trans (hσ_mono hlt ν.1.2)
-    have hsub := (segVal_subset_of_condI hcond hμ_lt (hσ_lt ν.1.1 ν.1.2)).trans
+      · exact hν₀.trans (hσ_mono hlt ν.val.property)
+    have hsub := (segVal_subset_of_condI hcond hμ_lt (hσ_lt ν.val.val ν.val.property)).trans
       ((hφ μ hμ).segVal_segDeriv_subset hc hc₀)
     exact hsub ⟨a, ⟨ha₁, hac⟩, rfl⟩
   · rintro _ ⟨ν, rfl⟩
-    exact hle_b ν.1
+    exact hle_b ν.val
 
 /-- Veblen's successor limit formula for an intersection `ψ` of a derivative-descending family of
 normal functions of length `lam < c.ord`. -/
@@ -975,16 +979,16 @@ lemma segInter_add_one_eq_iSup {c : Cardinal.{u}} (hc : c.IsRegular) (hc₀ : c 
     {lam π : Ordinal.{u}} (hlam_lim : IsSuccLimit lam) (hlamc : lam < c.ord)
     (hπ_lim : IsSuccLimit π)
     {σ : Ordinal.{u} → Ordinal.{u}} (hσ_mono : ∀ ⦃a b⦄, a < b → b < π → σ a < σ b)
-    (hσ_lt : ∀ ν < π, σ ν < lam) (hσ_sup : ⨆ ν : Set.Iio π, σ ν.1 = lam)
+    (hσ_lt : ∀ ν < π, σ ν < lam) (hσ_sup : ⨆ ν : Set.Iio π, σ ν.val = lam)
     {φ : Ordinal.{u} → Ordinal.{u} → Ordinal.{u}}
     (hφ : ∀ μ < lam, IsNormalOn c.ord (φ μ))
     (hlim_val : ∀ μ < lam, ∀ z ∈ segVal c.ord (φ μ), IsSuccLimit z)
     (hcond : ∀ μ, 1 ≤ μ → μ < lam →
       segVal c.ord (φ μ) ⊆ ⋂ ν < μ, segVal c.ord (segDeriv c.ord (φ ν)))
     {x : Ordinal.{u}} (hx₁ : 1 ≤ x) (hxκ : x + 1 < c.ord) :
-    let ψ := segInter c.ord fun μ : Set.Iio lam ↦ φ μ.1
-    ψ (x + 1) = ⨆ ν : Set.Iio π, φ (σ ν.1) (ψ x + 1) ∧
-      StrictMono (fun ν : Set.Iio π ↦ φ (σ ν.1) (ψ x + 1)) := by
+    let ψ := segInter c.ord fun μ : Set.Iio lam ↦ φ μ.val
+    ψ (x + 1) = ⨆ ν : Set.Iio π, φ (σ ν.val) (ψ x + 1) ∧
+      StrictMono (fun ν : Set.Iio π ↦ φ (σ ν.val) (ψ x + 1)) := by
   intro ψ
   obtain ⟨hψ_norm, hψ_val⟩ := isNormalOn_segInter_Iio hc hc₀ hlam_lim hlamc hφ
   have hlim_c : IsSuccLimit c.ord := isSuccLimit_ord hc.aleph0_le
@@ -992,28 +996,28 @@ lemma segInter_add_one_eq_iSup {c : Cardinal.{u}} (hc : c.IsRegular) (hc₀ : c 
   have hψx1_ico : 1 ≤ ψ x + 1 ∧ ψ x + 1 < c.ord := ⟨le_add_self, hlim_c.add_one_lt hψx_ico.2⟩
   have hψx1_fp : ∀ μ < lam, φ μ (ψ (x + 1)) = ψ (x + 1) := fun μ hμ ↦
     segInter_Iio_fp hc hc₀ hlam_lim hφ hcond hψ_val le_add_self hxκ hμ
-  have hle_α : ∀ ν : Set.Iio π, ψ x + 1 ≤ φ (σ ν.1) (ψ x + 1) ∧
-      φ (σ ν.1) (ψ x + 1) ≤ ψ (x + 1) := by
+  have hle_α : ∀ ν : Set.Iio π, ψ x + 1 ≤ φ (σ ν.val) (ψ x + 1) ∧
+      φ (σ ν.val) (ψ x + 1) ≤ ψ (x + 1) := by
     intro ν
-    have hμ := hσ_lt ν.1 ν.2
-    have hνnorm := hφ (σ ν.1) hμ
+    have hμ := hσ_lt ν.val ν.property
+    have hνnorm := hφ (σ ν.val) hμ
     refine ⟨hνnorm.le_apply hψx1_ico.1 hψx1_ico.2, ?_⟩
     have hlt_x : ψ x + 1 ≤ ψ (x + 1) :=
       add_one_le_of_lt (hψ_norm.strictMonoOn hx₁ (lt_add_one x) hxκ)
-    rw [← hψx1_fp (σ ν.1) hμ]
+    rw [← hψx1_fp (σ ν.val) hμ]
     exact hνnorm.monotoneOn hψx1_ico.1 hlt_x (hψ_norm.lt le_add_self hxκ)
-  have hsm : StrictMono (fun ν : Set.Iio π ↦ φ (σ ν.1) (ψ x + 1)) :=
+  have hsm : StrictMono (fun ν : Set.Iio π ↦ φ (σ ν.val) (ψ x + 1)) :=
     segInter_Iio_strictMono_comp hc hc₀ hπ_lim hσ_mono hσ_lt hφ hlim_val hcond
       hψx1_ico.1 hψx1_ico.2 (not_isSuccLimit_succ _)
   refine ⟨le_antisymm ?_ (Ordinal.iSup_le fun ν ↦ (hle_α ν).2), hsm⟩
-  have hu_mem : ⨆ ν : Set.Iio π, φ (σ ν.1) (ψ x + 1) ∈ segVal c.ord ψ :=
+  have hu_mem : ⨆ ν : Set.Iio π, φ (σ ν.val) (ψ x + 1) ∈ segVal c.ord ψ :=
     iSup_segInter_Iio_mem_segVal hc hc₀ hσ_mono hσ_lt hσ_sup hφ hcond hψ_val
       hψx1_ico.1 hψx1_ico.2 (hψ_norm.lt le_add_self hxκ) hsm (fun ν ↦ (hle_α ν).2)
   obtain ⟨z, hz₁, hzc, hz_eq⟩ := mem_segVal_iff.1 hu_mem
   have hxz : x < z := by
     have h0π : (0 : Ordinal.{u}) < π := hπ_lim.bot_lt
-    have hle_u : ψ x + 1 ≤ ⨆ ν : Set.Iio π, φ (σ ν.1) (ψ x + 1) := (hle_α ⟨0, h0π⟩).1.trans
-      (Ordinal.le_iSup (fun ν : Set.Iio π ↦ φ (σ ν.1) (ψ x + 1)) ⟨0, h0π⟩)
+    have hle_u : ψ x + 1 ≤ ⨆ ν : Set.Iio π, φ (σ ν.val) (ψ x + 1) := (hle_α ⟨0, h0π⟩).1.trans
+      (Ordinal.le_iSup (fun ν : Set.Iio π ↦ φ (σ ν.val) (ψ x + 1)) ⟨0, h0π⟩)
     have hlt_z : ψ x < ψ z := (lt_add_one _).trans_le (hle_u.trans_eq hz_eq.symm)
     exact (hψ_norm.lt_iff hx₁ ((lt_add_one x).trans hxκ) hz₁ hzc).1 hlt_z
   rw [← hz_eq]
@@ -1025,31 +1029,31 @@ lemma segInter_one_eq_iSup {c : Cardinal.{u}} (hc : c.IsRegular) (hc₀ : c ≠ 
     {lam π : Ordinal.{u}} (hlam_lim : IsSuccLimit lam) (hlamc : lam < c.ord)
     (hπ_lim : IsSuccLimit π)
     {σ : Ordinal.{u} → Ordinal.{u}} (hσ_mono : ∀ ⦃a b⦄, a < b → b < π → σ a < σ b)
-    (hσ_lt : ∀ ν < π, σ ν < lam) (hσ_sup : ⨆ ν : Set.Iio π, σ ν.1 = lam)
+    (hσ_lt : ∀ ν < π, σ ν < lam) (hσ_sup : ⨆ ν : Set.Iio π, σ ν.val = lam)
     {φ : Ordinal.{u} → Ordinal.{u} → Ordinal.{u}}
     (hφ : ∀ μ < lam, IsNormalOn c.ord (φ μ))
     (hlim_val : ∀ μ < lam, ∀ z ∈ segVal c.ord (φ μ), IsSuccLimit z)
     (hcond : ∀ μ, 1 ≤ μ → μ < lam →
       segVal c.ord (φ μ) ⊆ ⋂ ν < μ, segVal c.ord (segDeriv c.ord (φ ν))) :
-    let ψ := segInter c.ord fun μ : Set.Iio lam ↦ φ μ.1
-    ψ 1 = ⨆ ν : Set.Iio π, φ (σ ν.1) 1 ∧
-      StrictMono (fun ν : Set.Iio π ↦ φ (σ ν.1) 1) := by
+    let ψ := segInter c.ord fun μ : Set.Iio lam ↦ φ μ.val
+    ψ 1 = ⨆ ν : Set.Iio π, φ (σ ν.val) 1 ∧
+      StrictMono (fun ν : Set.Iio π ↦ φ (σ ν.val) 1) := by
   intro ψ
   obtain ⟨hψ_norm, hψ_val⟩ := isNormalOn_segInter_Iio hc hc₀ hlam_lim hlamc hφ
   have hlim_c : IsSuccLimit c.ord := isSuccLimit_ord hc.aleph0_le
   have h1c : 1 < c.ord := one_lt_omega0.trans_le (omega0_le_of_isSuccLimit hlim_c)
   have hψ1_fp : ∀ μ < lam, φ μ (ψ 1) = ψ 1 := fun μ hμ ↦
     segInter_Iio_fp hc hc₀ hlam_lim hφ hcond hψ_val le_rfl h1c hμ
-  have hle_α : ∀ ν : Set.Iio π, φ (σ ν.1) 1 ≤ ψ 1 := by
+  have hle_α : ∀ ν : Set.Iio π, φ (σ ν.val) 1 ≤ ψ 1 := by
     intro ν
-    have hμ := hσ_lt ν.1 ν.2
-    rw [← hψ1_fp (σ ν.1) hμ]
-    exact (hφ (σ ν.1) hμ).monotoneOn le_rfl (hψ_norm.one_le le_rfl h1c) (hψ_norm.lt le_rfl h1c)
-  have hsm : StrictMono (fun ν : Set.Iio π ↦ φ (σ ν.1) 1) :=
+    have hμ := hσ_lt ν.val ν.property
+    rw [← hψ1_fp (σ ν.val) hμ]
+    exact (hφ (σ ν.val) hμ).monotoneOn le_rfl (hψ_norm.one_le le_rfl h1c) (hψ_norm.lt le_rfl h1c)
+  have hsm : StrictMono (fun ν : Set.Iio π ↦ φ (σ ν.val) 1) :=
     segInter_Iio_strictMono_comp hc hc₀ hπ_lim hσ_mono hσ_lt hφ hlim_val hcond le_rfl h1c
       (by rw [← zero_add (1 : Ordinal.{u})]; exact not_isSuccLimit_succ (0 : Ordinal.{u}))
   refine ⟨le_antisymm ?_ (Ordinal.iSup_le hle_α), hsm⟩
-  have hu_mem : ⨆ ν : Set.Iio π, φ (σ ν.1) 1 ∈ segVal c.ord ψ :=
+  have hu_mem : ⨆ ν : Set.Iio π, φ (σ ν.val) 1 ∈ segVal c.ord ψ :=
     iSup_segInter_Iio_mem_segVal hc hc₀ hσ_mono hσ_lt hσ_sup hφ hcond hψ_val
       le_rfl h1c (hψ_norm.lt le_rfl h1c) hsm hle_α
   obtain ⟨z, hz₁, hzc, hz_eq⟩ := mem_segVal_iff.1 hu_mem
@@ -1066,7 +1070,7 @@ lemma isNormalOn_diag_one {c : Cardinal.{u}} (hc : c.IsRegular) (hc₀ : c ≠ �
     (hsub : ∀ μ, 1 ≤ μ → μ < c.ord →
       segVal c.ord (φ μ) ⊆ ⋂ ν < μ, segVal c.ord (segDeriv c.ord (φ ν)))
     (hlim : ∀ μ < c.ord, IsSuccLimit μ →
-      segVal c.ord (φ μ) = ⋂ ν : Set.Iio μ, segVal c.ord (φ ν.1))
+      segVal c.ord (φ μ) = ⋂ ν : Set.Iio μ, segVal c.ord (φ ν.val))
     (hlim_val : ∀ μ < c.ord, ∀ z ∈ segVal c.ord (φ μ), IsSuccLimit z) :
     IsNormalOn c.ord (fun x ↦ φ x 1) := by
   have hlim_c : IsSuccLimit c.ord := isSuccLimit_ord hc.aleph0_le
@@ -1092,31 +1096,31 @@ lemma isNormalOn_diag_one {c : Cardinal.{u}} (hc : c.IsRegular) (hc₀ : c ≠ �
     exact not_isSuccLimit_succ (0 : Ordinal.{u}) hlim_y
   refine ⟨fun x _ hxc ↦ (hφ x hxc).mapsTo le_rfl h1c, hsm, fun x _ hxc hxlim ↦ ?_⟩
   have hext : ∀ y, 1 ≤ y → y < c.ord → φ x y =
-      segInter c.ord (fun ν : Set.Iio x ↦ φ ν.1) y := by
+      segInter c.ord (fun ν : Set.Iio x ↦ φ ν.val) y := by
     obtain ⟨hnorm_i, hval_i⟩ := isNormalOn_segInter_Iio hc hc₀ hxlim hxc
       fun ν hν ↦ hφ ν (hν.trans hxc)
     have heq_val : segVal c.ord (φ x) =
-        segVal c.ord (segInter c.ord fun ν : Set.Iio x ↦ φ ν.1) :=
+        segVal c.ord (segInter c.ord fun ν : Set.Iio x ↦ φ ν.val) :=
       (hlim x hxc hxlim).trans hval_i.symm
     exact fun y hy₁ hyc ↦ (hφ x hxc).ext_of_segVal_eq hnorm_i heq_val hy₁ hyc
   rw [hext 1 le_rfl h1c]
   have h1x : 1 < x := one_lt_omega0.trans_le (omega0_le_of_isSuccLimit hxlim)
-  have hsup : ⨆ ν : Set.Iio x, ν.1 = x := hxlim.iSup_Iio
+  have hsup : ⨆ ν : Set.Iio x, ν.val = x := hxlim.iSup_Iio
   have h3 := (segInter_one_eq_iSup hc hc₀ hxlim hxc hxlim (fun _ _ h _ ↦ h) (fun _ h ↦ h)
     hsup (fun μ hμ ↦ hφ μ (hμ.trans hxc)) (fun μ hμ ↦ hlim_val μ (hμ.trans hxc))
     (fun μ hμ1 hμx ↦ hsub μ hμ1 (hμx.trans hxc))).1
   rw [h3]
   refine le_antisymm (Ordinal.iSup_le fun ν ↦ ?_) (Ordinal.iSup_le fun y ↦ ?_)
-  · rcases lt_or_ge ν.1 1 with hν1 | hν1
+  · rcases lt_or_ge ν.val 1 with hν1 | hν1
     · rw [lt_one_iff.1 hν1]
       have hsub01 : segVal c.ord (φ 1) ⊆ segVal c.ord (φ 0) := fun z hz ↦
         (hφ 0 hc.ord_pos).segVal_segDeriv_subset hc hc₀
           (Set.mem_iInter.1 (Set.mem_iInter.1 (hsub 1 le_rfl h1c hz) 0) zero_lt_one)
       have h01 : φ 0 1 ≤ φ 1 1 :=
         (hφ 0 hc.ord_pos).le_of_segVal_subset (hφ 1 h1c) hsub01 le_rfl h1c
-      exact h01.trans (Ordinal.le_iSup (fun y : Set.Ico 1 x ↦ φ y.1 1) ⟨1, le_rfl, h1x⟩)
-    · exact Ordinal.le_iSup (fun y : Set.Ico 1 x ↦ φ y.1 1) ⟨ν.1, hν1, ν.2⟩
-  · exact Ordinal.le_iSup (fun ν : Set.Iio x ↦ φ ν.1 1) ⟨y.1, y.2.2⟩
+      exact h01.trans (Ordinal.le_iSup (fun y : Set.Ico 1 x ↦ φ y.val 1) ⟨1, le_rfl, h1x⟩)
+    · exact Ordinal.le_iSup (fun y : Set.Ico 1 x ↦ φ y.val 1) ⟨ν.val, hν1, ν.property⟩
+  · exact Ordinal.le_iSup (fun ν : Set.Iio x ↦ φ ν.val 1) ⟨y.val, y.property.2⟩
 
 /-- For any fixed `a` with `1 < a < c.ord`, the shifted slice `μ ↦ φ μ a` fails to be normal on
 `[1, c.ord)` whenever the diagonal `x ↦ φ x 1` is normal on `[1, c.ord)`. -/

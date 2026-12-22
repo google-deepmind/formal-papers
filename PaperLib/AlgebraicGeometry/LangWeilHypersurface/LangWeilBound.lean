@@ -337,7 +337,7 @@ private lemma natCast_card_add_one_ne_zero (K E : Type*) [Field K] [Finite K] [F
     [Algebra K E] : ((Nat.card K + 1 : ℕ) : E) ≠ 0 := by
   let _ : Fintype K := Fintype.ofFinite K
   have hcastK : ((Nat.card K : ℕ) : K) = 0 := by
-    rw [← Fintype.card_eq_nat_card]; exact FiniteField.cast_card_eq_zero K
+    rw [← Fintype.card_eq_nat_card]; exact Nat.cast_card_eq_zero K
   have hcastE : ((Nat.card K : ℕ) : E) = 0 := by
     rw [← map_natCast (algebraMap K E), hcastK, map_zero]
   rw [Nat.cast_add, hcastE, zero_add, Nat.cast_one]

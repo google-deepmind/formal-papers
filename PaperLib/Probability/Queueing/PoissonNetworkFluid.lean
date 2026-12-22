@@ -2,41 +2,44 @@ module
 
 public import PaperLib.Probability.Queueing.FluidVariance
 public import PaperLib.Probability.Queueing.PoissonNetworkPath
+public import TauCeti.Analysis.ODE.GlobalSolution
 
 import Mathlib.Analysis.ODE.ExistUnique
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Integral.IntegrableOn
-import Mathlib.Topology.Algebra.Order.Floor
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Autonomous Lipschitz Flows and Functional Strong Law for Poisson Service Networks
 
-This module establishes global existence, Volterra integral representation, and Grönwall
-uniqueness on $[0, \infty)$ for autonomous globally Lipschitz ordinary differential equations in a
-real Banach space $E$, and proves the functional strong law of large numbers (FSLLN) for
-time-changed Poisson-driven Markovian service networks following Ethier--Kurtz (1986),
-Mandelbaum--Massey--Reiman (1998), and Pang--Talreja--Whitt (2007).
+This module connects `ODE.globalSolution` to the one-sided solution predicate
+`ProbabilityTheory.IsGlobalODESolutionIci` on $[0, \infty)$ for autonomous globally Lipschitz
+ordinary differential equations in a real Banach space $E$, and proves the functional strong law of
+large numbers (FSLLN) for time-changed Poisson-driven Markovian service networks following
+Ethier--Kurtz (1986), Mandelbaum--Massey--Reiman (1998), and Pang--Talreja--Whitt (2007).
 
 ## Main declarations
 
 - **Global autonomous Lipschitz ODEs on $[0, \infty)$**:
-  `ProbabilityTheory.exists_unique_isGlobalODESolutionIci_of_lipschitzWith`,
-  `ProbabilityTheory.globalAutonomousFlow`, `ProbabilityTheory.globalAutonomousFlow_zero`,
-  `ProbabilityTheory.isGlobalODESolutionIci_globalAutonomousFlow`,
-  `ProbabilityTheory.eqOn_globalAutonomousFlow`,
-  `ProbabilityTheory.globalAutonomousFlow_eq_integral`.
+  `ProbabilityTheory.isGlobalODESolutionIci_globalSolution`,
+  `ProbabilityTheory.eqOn_globalSolution_Ici`,
+  `ProbabilityTheory.exists_unique_isGlobalODESolutionIci_of_lipschitzWith`.
 - **Functional strong law of large numbers for Poisson service networks**:
   `ProbabilityTheory.tendstoUniformlyOn_poissonNetwork_fluidLimit`.
 - **Positive and negative sharpness witnesses**:
   `ProbabilityTheory.exists_linearDeath_poissonNetwork_fluidLimit_witness`,
   `ProbabilityTheory.not_isGlobalODESolutionIci_const_one_linearDeath`.
+
+## References
+
+* Andrew Daw, Chloe Pache, Angela Zhou, *Due Process on Hold: A Queueing Framework for Improving
+  Access in SNAP*, arXiv:2605.15165 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 open Filter MeasureTheory Metric Set
-open scoped ENNReal NNReal Topology Nat
+open scoped NNReal Topology
 
 namespace ProbabilityTheory
 
@@ -44,86 +47,27 @@ section AutonomousODE
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-private lemma glue_hasDerivWithinAt_Icc_autonomous {F : E → E} {t₀ t₁ t₂ : ℝ}
-    (ht₀₁ : t₀ ≤ t₁) (ht₁₂ : t₁ ≤ t₂) {α₁ α₂ : ℝ → E} (hjoin : α₂ t₁ = α₁ t₁)
-    (hd₁ : ∀ t ∈ Icc t₀ t₁, HasDerivWithinAt α₁ (F (α₁ t)) (Icc t₀ t₁) t)
-    (hd₂ : ∀ t ∈ Icc t₁ t₂, HasDerivWithinAt α₂ (F (α₂ t)) (Icc t₁ t₂) t) :
-    let α : ℝ → E := fun t ↦ if t ≤ t₁ then α₁ t else α₂ t
-    α t₀ = α₁ t₀ ∧ ∀ t ∈ Icc t₀ t₂, HasDerivWithinAt α (F (α t)) (Icc t₀ t₂) t := by
-  intro α
-  have heq₁ : EqOn α α₁ (Icc t₀ t₁) := fun _ hs ↦ ite_eq_left_iff.mpr fun hc ↦ absurd hs.2 hc
-  have heq₂ : EqOn α α₂ (Icc t₁ t₂) := fun s hs ↦ by
-    rcases eq_or_lt_of_le hs.1 with rfl | hlt
-    · simp [α, hjoin]
-    · exact ite_eq_right_iff.mpr fun hc ↦ absurd hc hlt.not_ge
-  refine ⟨ite_eq_left_iff.mpr fun hc ↦ absurd ht₀₁ hc, fun t ht ↦ ?_⟩
-  rcases lt_trichotomy t t₁ with hlt | rfl | hgt
-  · exact ((heq₁ ⟨ht.1, hlt.le⟩).symm ▸ (hd₁ t ⟨ht.1, hlt.le⟩).congr_of_mem heq₁
-      ⟨ht.1, hlt.le⟩).mono_of_mem_nhdsWithin (mem_nhdsWithin_iff_exists_mem_nhds_inter.mpr
-      ⟨Iio t₁, Iio_mem_nhds hlt, fun _ hs ↦ ⟨hs.2.1, hs.1.le⟩⟩)
-  · have m₁ : t ∈ Icc t₀ t := ⟨ht₀₁, le_rfl⟩; have m₂ : t ∈ Icc t t₂ := ⟨le_rfl, ht₁₂⟩
-    have hdl := (heq₁ m₁).symm ▸ (hd₁ t m₁).congr_of_mem heq₁ m₁
-    have hdr := (heq₂ m₂).symm ▸ (hd₂ t m₂).congr_of_mem heq₂ m₂
-    simpa only [Icc_union_Icc_eq_Icc ht₀₁ ht₁₂] using hdl.union hdr
-  · exact ((heq₂ ⟨hgt.le, ht.2⟩).symm ▸ (hd₂ t ⟨hgt.le, ht.2⟩).congr_of_mem heq₂
-      ⟨hgt.le, ht.2⟩).mono_of_mem_nhdsWithin (mem_nhdsWithin_iff_exists_mem_nhds_inter.mpr
-      ⟨Ioi t₁, Ioi_mem_nhds hgt, fun _ hs ↦ ⟨hs.1.le, hs.2.2⟩⟩)
+/-- When `F` is globally Lipschitz, `ODE.globalSolution F hF x₀` is a global ODE solution of
+`x' = F(x)` on `[0, ∞)` starting at `x₀`. -/
+theorem isGlobalODESolutionIci_globalSolution [CompleteSpace E] {F : E → E} {K : ℝ≥0}
+    (hF : LipschitzWith K F) (x₀ : E) :
+    IsGlobalODESolutionIci (fun _ ↦ F) x₀ (ODE.globalSolution F hF x₀) :=
+  ⟨(ODE.continuous_globalSolution_apply F hF x₀).continuousOn,
+    ODE.globalSolution_zero F hF x₀,
+    fun t _ ↦ (ODE.hasDerivAt_globalSolution F hF x₀ t).hasDerivWithinAt⟩
 
-private lemma exists_hasDerivWithinAt_Icc_autonomous [CompleteSpace E] {F : E → E} {K : ℝ≥0}
-    (hF : LipschitzWith K F) {T : ℝ} (hT : 0 ≤ T) (x₀ : E) :
-    ∃ α : ℝ → E, ContinuousOn α (Icc 0 T) ∧ α 0 = x₀ ∧
-      ∀ t ∈ Icc 0 T, HasDerivWithinAt α (F (α t)) (Icc 0 T) t := by
-  set N : ℕ := Nat.ceil (2 * (K : ℝ) * T) + 1
-  have hN_pos : (0 : ℝ) < N := by positivity
-  set δ : ℝ := T / N; have hδ_nn : 0 ≤ δ := div_nonneg hT hN_pos.le
-  have hKδ : (K : ℝ) * δ ≤ 1 / 2 := by
-    have hceil : 2 * (K : ℝ) * T ≤ (N : ℝ) :=
-      (Nat.le_ceil _).trans (by exact_mod_cast Nat.le_succ _)
-    rw [show (K : ℝ) * δ = ((K : ℝ) * T) / N by dsimp [δ]; ring, div_le_iff₀ hN_pos]; linarith
-  have hind : ∀ k : ℕ, k ≤ N → ∃ α : ℝ → E, α 0 = x₀ ∧
-      ∀ t ∈ Icc 0 ((k : ℝ) * δ), HasDerivWithinAt α (F (α t)) (Icc 0 ((k : ℝ) * δ)) t := by
-    intro k hk; induction k with
-    | zero =>
-      refine ⟨fun _ ↦ x₀, rfl, fun t ht ↦ ?_⟩
-      simp only [Nat.cast_zero, zero_mul] at ht ⊢
-      rcases le_antisymm ht.2 ht.1 with rfl
-      rw [Icc_self, hasDerivWithinAt_iff_tendsto_slope]; simp
-    | succ m ih =>
-      obtain ⟨α₁, hα₁_0, hd₁⟩ := ih (Nat.le_of_succ_le hk)
-      set t₁ : ℝ := (m : ℝ) * δ; set t₂ : ℝ := ((m + 1 : ℕ) : ℝ) * δ
-      have ht₀₁ : 0 ≤ t₁ := mul_nonneg (Nat.cast_nonneg m) hδ_nn
-      have ht₂_eq : t₂ = t₁ + δ := by dsimp [t₁, t₂]; push_cast; ring
-      have ht₁₂ : t₁ ≤ t₂ := by linarith
-      set M₀ : ℝ≥0 := ⟨‖F (α₁ t₁)‖, norm_nonneg _⟩
-      set a : ℝ≥0 := 2 * M₀ * Real.toNNReal (t₂ - t₁); set L : ℝ≥0 := M₀ + K * a
-      have hpl : IsPicardLindelof (fun _ ↦ F) ⟨t₁, ⟨le_rfl, ht₁₂⟩⟩ (α₁ t₁) a 0 L K := by
-        refine ⟨fun _ _ ↦ hF.lipschitzOnWith, fun _ _ ↦ continuousOn_const, fun _ _ x hx ↦ ?_, ?_⟩
-        · exact ((norm_le_insert' (F x) (F (α₁ t₁))).trans_eq (by rw [dist_eq_norm])).trans
-            ((add_le_add le_rfl ((hF.dist_le_mul x (α₁ t₁)).trans
-              (mul_le_mul_of_nonneg_left (mem_closedBall.mp hx) K.coe_nonneg))).trans_eq
-              (by push_cast [L]; rfl))
-        · simp only [sub_self, NNReal.coe_zero, sub_zero, max_eq_left (sub_nonneg.mpr ht₁₂)]
-          have ha_eq : (a : ℝ) = 2 * (M₀ : ℝ) * δ := by
-            push_cast [a]; rw [Real.coe_toNNReal _ (sub_nonneg.mpr ht₁₂), ht₂_eq,
-              add_sub_cancel_left]
-          have hL_eq : (L : ℝ) = (M₀ : ℝ) + (K : ℝ) * (a : ℝ) := by push_cast [L]; rfl
-          rw [hL_eq, ht₂_eq, add_sub_cancel_left]; nlinarith [a.coe_nonneg, ha_eq]
-      obtain ⟨α₂, hα₂_t₁, hd₂⟩ := hpl.exists_eq_forall_mem_Icc_hasDerivWithinAt₀
-      obtain ⟨h0, hd⟩ := glue_hasDerivWithinAt_Icc_autonomous ht₀₁ ht₁₂ hα₂_t₁ hd₁ hd₂
-      exact ⟨fun t ↦ if t ≤ t₁ then α₁ t else α₂ t, h0.trans hα₁_0, hd⟩
-  obtain ⟨α, hα0, hd⟩ := hind N le_rfl
-  rw [show (N : ℝ) * δ = T from mul_div_cancel₀ T hN_pos.ne'] at hd
-  exact ⟨α, HasDerivWithinAt.continuousOn hd, hα0, hd⟩
-
-private lemma eq_add_integral_of_isGlobalODESolutionIci [CompleteSpace E] {F : E → E} {K : ℝ≥0}
-    (hF : LipschitzWith K F) {x₀ : E} {x : ℝ → E}
-    (hx : IsGlobalODESolutionIci (fun _ ↦ F) x₀ x) {t : ℝ} (ht : 0 ≤ t) :
-    x t = x₀ + ∫ s in (0 : ℝ)..t, F (x s) := by
-  have hpic := ODE.picard_eq_of_hasDerivAt (f := fun _ : ℝ ↦ F) (t₀ := (0 : ℝ)) (u := univ)
-    (hf := (hF.continuous.comp continuous_snd).continuousOn)
-    (hα := fun t' ht' ↦ by rw [uIcc_of_le ht] at ht' ⊢; exact hx.hasDerivWithinAt_Icc t ht')
-    (hmap := fun _ _ ↦ mem_univ _)
-  rw [ODE.picard_apply, hx.apply_zero] at hpic; exact hpic.symm
+/-- Uniqueness on `[0, ∞)`: every global ODE solution of a globally Lipschitz autonomous vector
+field `F` starting at `x₀` coincides with `ODE.globalSolution F hF x₀` on `[0, ∞)`. -/
+theorem eqOn_globalSolution_Ici [CompleteSpace E] {F : E → E} {K : ℝ≥0}
+    (hF : LipschitzWith K F) {x₀ : E} {y : ℝ → E}
+    (hy : IsGlobalODESolutionIci (fun _ ↦ F) x₀ y) :
+    EqOn y (ODE.globalSolution F hF x₀) (Ici 0) := by
+  have hx := isGlobalODESolutionIci_globalSolution hF x₀
+  intro t ht
+  exact ODE_solution_unique (fun _ ↦ hF) (hy.continuousOn_Icc t)
+    (fun s hs ↦ hy.hasDerivWithinAt_Ici hs.1) (hx.continuousOn_Icc t)
+    (fun s hs ↦ hx.hasDerivWithinAt_Ici hs.1) (hy.apply_zero.trans hx.apply_zero.symm)
+    ⟨ht, le_rfl⟩
 
 /-- Global existence, integral representation, and uniqueness on `[0, ∞)` for an autonomous
 globally Lipschitz ODE `x'(t) = F(x(t))` in a real Banach space `E`. -/
@@ -131,107 +75,14 @@ theorem exists_unique_isGlobalODESolutionIci_of_lipschitzWith [CompleteSpace E]
     {F : E → E} {K : ℝ≥0} (hF : LipschitzWith K F) (x₀ : E) :
     ∃ x : ℝ → E, IsGlobalODESolutionIci (fun _ ↦ F) x₀ x ∧
       (∀ t : ℝ, 0 ≤ t → x t = x₀ + ∫ s in (0 : ℝ)..t, F (x s)) ∧
-      ∀ y : ℝ → E, IsGlobalODESolutionIci (fun _ ↦ F) x₀ y → EqOn y x (Ici 0) := by
-  have hloc : ∀ T : ℝ, 0 ≤ T → ∃ α : ℝ → E, ContinuousOn α (Icc 0 T) ∧ α 0 = x₀ ∧
-      ∀ t ∈ Icc 0 T, HasDerivWithinAt α (F (α t)) (Icc 0 T) t :=
-    fun T hT ↦ exists_hasDerivWithinAt_Icc_autonomous hF hT x₀
-  choose α hα_cont hα_0 hα_deriv using hloc
-  have huniq_Icc : ∀ {T₁ T₂ : ℝ} (hT₁ : 0 ≤ T₁) (hT₂ : 0 ≤ T₂) (h12 : T₁ ≤ T₂),
-      EqOn (α T₁ hT₁) (α T₂ hT₂) (Icc 0 T₁) := by
-    intro T₁ T₂ hT₁ hT₂ h12
-    refine ODE_solution_unique (fun _ ↦ hF) (hα_cont T₁ hT₁) (fun t ht ↦ ?_)
-      ((hα_cont T₂ hT₂).mono (Icc_subset_Icc_right h12)) (fun t ht ↦ ?_)
-      ((hα_0 T₁ hT₁).trans (hα_0 T₂ hT₂).symm)
-    · exact (hα_deriv T₁ hT₁ t ⟨ht.1, ht.2.le⟩).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem ht)
-    · exact ((hα_deriv T₂ hT₂ t ⟨ht.1, ht.2.le.trans h12⟩).mono
-        (Icc_subset_Icc_right h12)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem ht)
-  let x : ℝ → E := fun t ↦ α (max t 0 + 1) (by positivity) t
-  have hx_eq : ∀ {T : ℝ} (hT : 0 ≤ T), EqOn x (α T hT) (Icc 0 T) := by
-    intro T hT t ht
-    have ht1_nn : 0 ≤ max t 0 + 1 := by positivity
-    rcases le_total (max t 0 + 1) T with hle | hle
-    · exact huniq_Icc ht1_nn hT hle ⟨ht.1, by simp [max_eq_left ht.1]⟩
-    · exact (huniq_Icc hT ht1_nn hle ht).symm
-  have hx_sol : IsGlobalODESolutionIci (fun _ ↦ F) x₀ x := by
-    refine ⟨?_, (hx_eq le_rfl ⟨le_rfl, le_rfl⟩).trans (hα_0 0 le_rfl), ?_⟩
-    · intro t ht
-      have ht1_nn : 0 ≤ t + 1 := by linarith [mem_Ici.mp ht]
-      have hnhds : Icc 0 (t + 1) ∈ 𝓝[Ici 0] t :=
-        mem_nhdsWithin_iff_exists_mem_nhds_inter.mpr
-          ⟨Iio (t + 1), Iio_mem_nhds (by linarith), fun s hs ↦ ⟨hs.2, hs.1.le⟩⟩
-      exact (((hα_cont (t + 1) ht1_nn) t ⟨ht, by linarith⟩).congr
-        (fun s hs ↦ hx_eq ht1_nn hs) (hx_eq ht1_nn ⟨ht, by linarith⟩)).mono_of_mem_nhdsWithin
-          hnhds
-    · intro t ht
-      have ht1_nn : 0 ≤ t + 1 := by linarith [mem_Ici.mp ht]
-      have hnhds : Icc 0 (t + 1) ∈ 𝓝[Ici 0] t :=
-        mem_nhdsWithin_iff_exists_mem_nhds_inter.mpr
-          ⟨Iio (t + 1), Iio_mem_nhds (by linarith), fun s hs ↦ ⟨hs.2, hs.1.le⟩⟩
-      have hd := (hα_deriv (t + 1) ht1_nn t ⟨ht, by linarith⟩).congr_of_mem (hx_eq ht1_nn)
-        ⟨ht, by linarith⟩
-      rw [← hx_eq ht1_nn ⟨ht, by linarith⟩] at hd
-      exact hd.mono_of_mem_nhdsWithin hnhds
-  refine ⟨x, hx_sol, fun t ht ↦ eq_add_integral_of_isGlobalODESolutionIci hF hx_sol ht, ?_⟩
-  intro y hy t ht
-  exact ODE_solution_unique (fun _ ↦ hF) (hy.continuousOn_Icc t)
-    (fun s hs ↦ hy.hasDerivWithinAt_Ici hs.1) (hx_sol.continuousOn_Icc t)
-    (fun s hs ↦ hx_sol.hasDerivWithinAt_Ici hs.1) (hy.apply_zero.trans hx_sol.apply_zero.symm)
-    ⟨ht, le_rfl⟩
-
-/-- Canonical global solution on `[0, ∞)` of an autonomous ODE `x' = F(x)` starting at `x₀` in a
-real Banach space `E` when `F` is globally Lipschitz (and constantly `x₀` otherwise). -/
-noncomputable def globalAutonomousFlow [CompleteSpace E] (F : E → E) (x₀ : E) : ℝ → E := by
-  classical
-  exact if h : ∃ K : ℝ≥0, LipschitzWith K F then
-    Classical.choose (exists_unique_isGlobalODESolutionIci_of_lipschitzWith h.choose_spec x₀)
-  else fun _ ↦ x₀
-
-/-- Initial condition `globalAutonomousFlow F x₀ 0 = x₀`. -/
-@[simp, grind =] theorem globalAutonomousFlow_zero [CompleteSpace E] (F : E → E) (x₀ : E) :
-    globalAutonomousFlow F x₀ 0 = x₀ := by
-  classical
-  unfold globalAutonomousFlow
-  split_ifs with h
-  · exact (Classical.choose_spec
-      (exists_unique_isGlobalODESolutionIci_of_lipschitzWith h.choose_spec x₀)).1.apply_zero
-  · rfl
-
-/-- When `F` is globally Lipschitz, `globalAutonomousFlow F x₀` is a global ODE solution of
-`x' = F(x)` on `[0, ∞)` starting at `x₀`. -/
-theorem isGlobalODESolutionIci_globalAutonomousFlow [CompleteSpace E] {F : E → E} {K : ℝ≥0}
-    (hF : LipschitzWith K F) (x₀ : E) :
-    IsGlobalODESolutionIci (fun _ ↦ F) x₀ (globalAutonomousFlow F x₀) := by
-  classical
-  have hex : ∃ K' : ℝ≥0, LipschitzWith K' F := ⟨K, hF⟩
-  unfold globalAutonomousFlow
-  split_ifs
-  exact (Classical.choose_spec
-    (exists_unique_isGlobalODESolutionIci_of_lipschitzWith hex.choose_spec x₀)).1
-
-/-- Uniqueness on `[0, ∞)`: every global ODE solution of a globally Lipschitz autonomous vector
-field `F` starting at `x₀` coincides with `globalAutonomousFlow F x₀` on `[0, ∞)`. -/
-theorem eqOn_globalAutonomousFlow [CompleteSpace E] {F : E → E} {K : ℝ≥0}
-    (hF : LipschitzWith K F) {x₀ : E} {y : ℝ → E}
-    (hy : IsGlobalODESolutionIci (fun _ ↦ F) x₀ y) :
-    EqOn y (globalAutonomousFlow F x₀) (Ici 0) := by
-  classical
-  have hex : ∃ K' : ℝ≥0, LipschitzWith K' F := ⟨K, hF⟩
-  unfold globalAutonomousFlow
-  split_ifs
-  exact (Classical.choose_spec
-    (exists_unique_isGlobalODESolutionIci_of_lipschitzWith hex.choose_spec x₀)).2.2 y hy
-
-/-- Integral equation satisfied by `globalAutonomousFlow F x₀` on `[0, ∞)` for globally Lipschitz
-`F`. -/
-theorem globalAutonomousFlow_eq_integral [CompleteSpace E] {F : E → E} {K : ℝ≥0}
-    (hF : LipschitzWith K F) (x₀ : E) {t : ℝ} (ht : 0 ≤ t) :
-    globalAutonomousFlow F x₀ t = x₀ + ∫ s in (0 : ℝ)..t, F (globalAutonomousFlow F x₀ s) :=
-  eq_add_integral_of_isGlobalODESolutionIci hF
-    (isGlobalODESolutionIci_globalAutonomousFlow hF x₀) ht
+      ∀ y : ℝ → E, IsGlobalODESolutionIci (fun _ ↦ F) x₀ y → EqOn y x (Ici 0) :=
+  ⟨ODE.globalSolution F hF x₀, isGlobalODESolutionIci_globalSolution hF x₀,
+    fun t _ ↦ ODE.globalSolution_eq_integral F hF x₀ t,
+    fun _ hy ↦ eqOn_globalSolution_Ici hF hy⟩
 
 end AutonomousODE
 
-section CadlagAndGronwall
+section CadlagIntegrability
 
 variable {E : Type*} [NormedAddCommGroup E]
 
@@ -260,10 +111,10 @@ private lemma stronglyMeasurable_cadlag_max {f : ℝ → E}
     simpa using tendsto_const_nhds.add
       (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity : (0 : ℝ) ≤ 1 / 2) (by norm_num))
   exact (hf.isRightContinuous ⟨s, hs⟩).tendsto.comp
-    (tendsto_nhdsWithin_iff.mpr ⟨tendsto_subtype_rng.mpr htend_real,
+    (tendsto_nhdsWithin_iff.mpr ⟨NNReal.tendsto_coe.mp htend_real,
       Filter.Eventually.of_forall fun k ↦
         show (⟨s, hs⟩ : ℝ≥0) < ⟨_, le_of_lt (hs.trans_lt (hgt k))⟩ from
-          Subtype.mk_lt_mk.mpr (hgt k)⟩)
+          NNReal.coe_lt_coe.mp (hgt k)⟩)
 
 private lemma exists_norm_le_on_Icc_of_isCadlag {f : ℝ → E}
     (hf : IsCadlag (fun t : ℝ≥0 ↦ f (t : ℝ))) {T : ℝ} (hT : 0 ≤ T) :
@@ -273,88 +124,27 @@ private lemma exists_norm_le_on_Icc_of_isCadlag {f : ℝ → E}
   obtain ⟨C, hC⟩ := hbdd.subset_closedBall (0 : E)
   refine ⟨max C 0, le_max_right _ _, fun t ht ↦ ?_⟩
   have hmem : f t ∈ closedBall (0 : E) C :=
-    hC ⟨⟨t, ht.1⟩, ⟨Subtype.mk_le_mk.mpr ht.1, Subtype.mk_le_mk.mpr ht.2⟩, rfl⟩
+    hC ⟨⟨t, ht.1⟩, ⟨zero_le, NNReal.coe_le_coe.mp ht.2⟩, rfl⟩
   exact (mem_closedBall_zero_iff.mp hmem).trans (le_max_left _ _)
+
+private lemma integrableOn_Icc_of_isCadlag {f : ℝ → E}
+    (hf : IsCadlag (fun t : ℝ≥0 ↦ f (t : ℝ))) {t : ℝ} (ht : 0 ≤ t) :
+    IntegrableOn f (Icc 0 t) volume := by
+  obtain ⟨M, _, hM⟩ := exists_norm_le_on_Icc_of_isCadlag hf ht
+  exact (Measure.integrableOn_of_bounded measure_Icc_lt_top.ne
+    (stronglyMeasurable_cadlag_max hf).aestronglyMeasurable
+    (ae_restrict_of_forall_mem measurableSet_Icc fun s hs ↦ by
+      rw [max_eq_left hs.1]; exact hM s hs)).congr_fun
+    (fun s hs ↦ by simp [max_eq_left hs.1]) measurableSet_Icc
 
 private lemma intervalIntegrable_of_isCadlag {f : ℝ → E}
     (hf : IsCadlag (fun t : ℝ≥0 ↦ f (t : ℝ))) {t : ℝ} (ht : 0 ≤ t) :
     IntervalIntegrable f volume 0 t := by
-  obtain ⟨M, _, hM⟩ := exists_norm_le_on_Icc_of_isCadlag hf ht
-  have hint : IntegrableOn f (Icc 0 t) volume :=
-    (Measure.integrableOn_of_bounded measure_Icc_lt_top.ne
-      (stronglyMeasurable_cadlag_max hf).aestronglyMeasurable
-      (ae_restrict_of_forall_mem measurableSet_Icc fun s hs ↦ by
-        rw [max_eq_left hs.1]; exact hM s hs)).congr_fun
-      (fun s hs ↦ by simp [max_eq_left hs.1]) measurableSet_Icc
-  rw [← uIcc_of_le ht] at hint; exact hint.intervalIntegrable
+  have hint := integrableOn_Icc_of_isCadlag hf ht
+  rw [← uIcc_of_le ht] at hint
+  exact hint.intervalIntegrable
 
-private lemma integral_gronwall_le_exp {g : ℝ → ℝ} {T α β M : ℝ}
-    (hα : 0 ≤ α) (hβ : 0 ≤ β)
-    (hg_int : ∀ t ∈ Icc 0 T, IntervalIntegrable g volume 0 t)
-    (hg_bdd : ∀ t ∈ Icc 0 T, g t ≤ M)
-    (hgron : ∀ t ∈ Icc 0 T, g t ≤ α + β * ∫ s in (0 : ℝ)..t, g s) :
-    ∀ t ∈ Icc 0 T, g t ≤ α * Real.exp (β * t) := by
-  have hiter : ∀ k : ℕ, ∀ t ∈ Icc 0 T,
-      g t ≤ α * (∑ j ∈ Finset.range k, (β * t) ^ j / (j ! : ℝ)) +
-        M * ((β * t) ^ k / (k ! : ℝ)) := by
-    intro k; induction k with
-    | zero => intro t ht; simpa using hg_bdd t ht
-    | succ k ih =>
-      intro t ht
-      have hmono_int : ∫ s in (0 : ℝ)..t, g s ≤
-          ∫ s in (0 : ℝ)..t, (α * (∑ j ∈ Finset.range k, (β * s) ^ j / (j ! : ℝ)) +
-            M * ((β * s) ^ k / (k ! : ℝ))) :=
-        intervalIntegral.integral_mono_on ht.1 (hg_int t ht)
-          (Continuous.intervalIntegrable (by fun_prop) 0 t)
-          fun s hs ↦ ih s ⟨hs.1, hs.2.trans ht.2⟩
-      have hint_pow : ∀ j : ℕ, ∫ s in (0 : ℝ)..t, (β * s) ^ j / (j ! : ℝ) =
-          β ^ j * (t ^ (j + 1) / ((j + 1 : ℕ) : ℝ)) / (j ! : ℝ) := fun j ↦ by
-        have hrew : (fun s : ℝ ↦ (β * s) ^ j / (j ! : ℝ)) =
-            fun s : ℝ ↦ (β ^ j / (j ! : ℝ)) * s ^ j := by funext s; rw [mul_pow]; ring
-        rw [hrew, intervalIntegral.integral_const_mul, integral_pow]
-        simp only [zero_pow (Nat.succ_ne_zero j), sub_zero, Nat.cast_add, Nat.cast_one]; ring
-      have hint_poly : ∫ s in (0 : ℝ)..t,
-            (α * (∑ j ∈ Finset.range k, (β * s) ^ j / (j ! : ℝ)) +
-              M * ((β * s) ^ k / (k ! : ℝ))) =
-          α * (∑ j ∈ Finset.range k, β ^ j * (t ^ (j + 1) / ((j + 1 : ℕ) : ℝ)) / (j ! : ℝ)) +
-            M * (β ^ k * (t ^ (k + 1) / ((k + 1 : ℕ) : ℝ)) / (k ! : ℝ)) := by
-        rw [intervalIntegral.integral_add
-            (Continuous.intervalIntegrable (by fun_prop) 0 t)
-            (Continuous.intervalIntegrable (by fun_prop) 0 t),
-          intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-          intervalIntegral.integral_finsetSum fun j _ ↦
-            Continuous.intervalIntegrable (by fun_prop) 0 t, hint_pow k]
-        congr 2; exact Finset.sum_congr rfl fun j _ ↦ hint_pow j
-      refine ((hgron t ht).trans (add_le_add_right
-        (mul_le_mul_of_nonneg_left (hmono_int.trans_eq hint_poly) hβ) α)).trans_eq ?_
-      rw [Finset.sum_range_succ']
-      simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, mul_add, mul_one,
-        Finset.mul_sum]
-      have hterm : ∀ j : ℕ,
-          β * (β ^ j * (t ^ (j + 1) / ((j + 1 : ℕ) : ℝ)) / (j ! : ℝ)) =
-          (β * t) ^ (j + 1) / (((j + 1)! : ℕ) : ℝ) := fun j ↦ by
-        rw [Nat.factorial_succ, Nat.cast_mul, mul_pow, pow_succ]
-        have h1 : ((j + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-        have h2 : (j ! : ℝ) ≠ 0 := by positivity
-        field_simp [h1, h2]; ring
-      have hsum_eq : ∑ j ∈ Finset.range k,
-          β * (α * (β ^ j * (t ^ (j + 1) / ((j + 1 : ℕ) : ℝ)) / (j ! : ℝ))) =
-          ∑ j ∈ Finset.range k, α * ((β * t) ^ (j + 1) / (((j + 1)! : ℕ) : ℝ)) :=
-        Finset.sum_congr rfl fun j _ ↦ by rw [← hterm j]; ring
-      have hrem_eq : β * (M * (β ^ k * (t ^ (k + 1) / ((k + 1 : ℕ) : ℝ)) / (k ! : ℝ))) =
-          M * ((β * t) ^ (k + 1) / (((k + 1)! : ℕ) : ℝ)) := by rw [← hterm k]; ring
-      rw [hsum_eq, hrem_eq]; ring
-  intro t ht
-  have hle_k : ∀ k : ℕ, g t ≤ α * Real.exp (β * t) + M * ((β * t) ^ k / (k ! : ℝ)) := fun k ↦
-    (hiter k t ht).trans (add_le_add_left
-      (mul_le_mul_of_nonneg_left (Real.sum_le_exp_of_nonneg (mul_nonneg hβ ht.1) k) hα) _)
-  have htend : Tendsto (fun k : ℕ ↦ α * Real.exp (β * t) + M * ((β * t) ^ k / (k ! : ℝ)))
-      atTop (𝓝 (α * Real.exp (β * t))) := by
-    simpa using tendsto_const_nhds.add
-      (tendsto_const_nhds.mul (FloorSemiring.tendsto_pow_div_factorial_atTop (β * t)))
-  exact ge_of_tendsto htend (Filter.Eventually.of_forall hle_k)
-
-end CadlagAndGronwall
+end CadlagIntegrability
 
 section PoissonNetworkFluid
 
@@ -387,50 +177,55 @@ private lemma norm_and_clock_le_of_scaled_path [Fintype ι]
   have hM_nn : 0 ≤ M_unif := mul_nonneg hα_nn (Real.exp_pos _).le
   have hr_cont : ∀ i, Continuous (r i) := fun i ↦ (hr_lip i).continuous
   have hXbar_norm_le : ∀ s ∈ Icc 0 T, ‖Xbar s‖ ≤ M_unif := by
-    obtain ⟨Mn, _, hMn⟩ := exists_norm_le_on_Icc_of_isCadlag hXbar_cadlag hT
     have hnorm_cadlag : IsCadlag (fun s : ℝ≥0 ↦ ‖Xbar (s : ℝ)‖) :=
       hXbar_cadlag.continuous_comp continuous_norm
-    refine (integral_gronwall_le_exp hα_nn hβ_nn
-      (fun s hs ↦ intervalIntegrable_of_isCadlag (f := fun τ ↦ ‖Xbar τ‖) hnorm_cadlag hs.1)
-      hMn (fun s hs ↦ ?_)) |> fun h s hs ↦ (h s hs).trans (mul_le_mul_of_nonneg_left
-        (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hs.2 hβ_nn)) hα_nn)
-    have hr_int_nn : ∀ i, 0 ≤ ∫ τ in (0 : ℝ)..s, r i (Xbar τ) := fun i ↦
-      intervalIntegral.integral_nonneg hs.1 fun τ _ ↦ hr_nn i _
-    have hr_int_le : ∀ i, ∫ τ in (0 : ℝ)..s, r i (Xbar τ) ≤
-        r i 0 * T + (K i : ℝ) * ∫ τ in (0 : ℝ)..s, ‖Xbar τ‖ := fun i ↦ by
-      have hri_cadlag : IsCadlag (fun τ : ℝ≥0 ↦ r i (Xbar (τ : ℝ))) :=
-        hXbar_cadlag.continuous_comp (hr_cont i)
-      have hint_n := (intervalIntegrable_of_isCadlag (f := fun τ ↦ ‖Xbar τ‖)
-        hnorm_cadlag hs.1).const_mul (K i : ℝ)
-      have hmono := intervalIntegral.integral_mono_on hs.1
-        (intervalIntegrable_of_isCadlag (f := fun τ ↦ r i (Xbar τ)) hri_cadlag hs.1)
-        ((intervalIntegrable_const (c := r i 0)).add hint_n) fun τ _ ↦ by
-        have h1 := (hr_lip i).dist_le_mul (Xbar τ) 0
-        rw [Real.dist_eq, dist_zero_right] at h1
-        linarith [(le_abs_self (r i (Xbar τ) - r i 0)).trans h1]
-      rw [intervalIntegral.integral_add (intervalIntegrable_const (c := r i 0)) hint_n,
-        intervalIntegral.integral_const, smul_eq_mul, sub_zero,
-        intervalIntegral.integral_const_mul] at hmono
-      have hT_le : s * r i 0 ≤ r i 0 * T := by
-        rw [mul_comm]; exact mul_le_mul_of_nonneg_left hs.2 (hr_nn i 0)
-      exact hmono.trans (add_le_add_left hT_le _)
-    rw [hXbar_eq s hs.1]
-    have htri : ‖Xbar 0 + ∑ i, N_sc i (∫ τ in (0 : ℝ)..s, r i (Xbar τ)) • v i‖ ≤
-        ‖Xbar 0‖ + ∑ i, N_sc i (∫ τ in (0 : ℝ)..s, r i (Xbar τ)) * ‖v i‖ := by
-      refine (norm_add_le _ _).trans (add_le_add_right ((norm_sum_le _ _).trans_eq ?_) _)
-      exact Finset.sum_congr rfl fun i _ ↦ by
-        rw [norm_smul, Real.norm_of_nonneg (hN_nn i _ (hr_int_nn i))]
-    have hsum1 : ∑ i, N_sc i (∫ τ in (0 : ℝ)..s, r i (Xbar τ)) * ‖v i‖ ≤
-        ∑ i, (2 * (r i 0 * T + (K i : ℝ) * ∫ τ in (0 : ℝ)..s, ‖Xbar τ‖) + 1) * ‖v i‖ :=
-      Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right
-        ((hN_lin i _ (hr_int_nn i)).trans (by linarith [hr_int_le i])) (norm_nonneg _)
-    have hrew_rhs : (‖x₀‖ + 1) +
-        ∑ i, (2 * (r i 0 * T + (K i : ℝ) * ∫ τ in (0 : ℝ)..s, ‖Xbar τ‖) + 1) * ‖v i‖ =
-        α_growth + β_growth * ∫ τ in (0 : ℝ)..s, ‖Xbar τ‖ := by
-      simp only [α_growth, β_growth, Finset.mul_sum, Finset.sum_mul]
-      rw [add_assoc (‖x₀‖ + 1), ← Finset.sum_add_distrib]
-      congr 1; exact Finset.sum_congr rfl fun i _ ↦ by ring
-    exact (htri.trans (add_le_add hinit_le hsum1)).trans_eq hrew_rhs
+    have hgron : ∀ s ∈ Icc 0 T,
+        ‖Xbar s‖ ≤ α_growth + β_growth * ∫ τ in (0 : ℝ)..s, ‖Xbar τ‖ := by
+      intro s hs
+      have hr_int_nn : ∀ i, 0 ≤ ∫ τ in (0 : ℝ)..s, r i (Xbar τ) := fun i ↦
+        intervalIntegral.integral_nonneg hs.1 fun τ _ ↦ hr_nn i _
+      have hr_int_le : ∀ i, ∫ τ in (0 : ℝ)..s, r i (Xbar τ) ≤
+          r i 0 * T + (K i : ℝ) * ∫ τ in (0 : ℝ)..s, ‖Xbar τ‖ := fun i ↦ by
+        have hri_cadlag : IsCadlag (fun τ : ℝ≥0 ↦ r i (Xbar (τ : ℝ))) :=
+          hXbar_cadlag.continuous_comp (hr_cont i)
+        have hint_n := (intervalIntegrable_of_isCadlag (f := fun τ ↦ ‖Xbar τ‖)
+          hnorm_cadlag hs.1).const_mul (K i : ℝ)
+        have hmono := intervalIntegral.integral_mono_on hs.1
+          (intervalIntegrable_of_isCadlag (f := fun τ ↦ r i (Xbar τ)) hri_cadlag hs.1)
+          ((intervalIntegrable_const (c := r i 0)).add hint_n) fun τ _ ↦ by
+          have h1 := (hr_lip i).dist_le_mul (Xbar τ) 0
+          rw [Real.dist_eq, dist_zero_right] at h1
+          linarith [(le_abs_self (r i (Xbar τ) - r i 0)).trans h1]
+        rw [intervalIntegral.integral_add (intervalIntegrable_const (c := r i 0)) hint_n,
+          intervalIntegral.integral_const, smul_eq_mul, sub_zero,
+          intervalIntegral.integral_const_mul] at hmono
+        have hT_le : s * r i 0 ≤ r i 0 * T := by
+          rw [mul_comm]; exact mul_le_mul_of_nonneg_left hs.2 (hr_nn i 0)
+        exact hmono.trans (add_le_add_left hT_le _)
+      rw [hXbar_eq s hs.1]
+      have htri : ‖Xbar 0 + ∑ i, N_sc i (∫ τ in (0 : ℝ)..s, r i (Xbar τ)) • v i‖ ≤
+          ‖Xbar 0‖ + ∑ i, N_sc i (∫ τ in (0 : ℝ)..s, r i (Xbar τ)) * ‖v i‖ := by
+        refine (norm_add_le _ _).trans (add_le_add_right ((norm_sum_le _ _).trans_eq ?_) _)
+        exact Finset.sum_congr rfl fun i _ ↦ by
+          rw [norm_smul, Real.norm_of_nonneg (hN_nn i _ (hr_int_nn i))]
+      have hsum1 : ∑ i, N_sc i (∫ τ in (0 : ℝ)..s, r i (Xbar τ)) * ‖v i‖ ≤
+          ∑ i, (2 * (r i 0 * T + (K i : ℝ) * ∫ τ in (0 : ℝ)..s, ‖Xbar τ‖) + 1) * ‖v i‖ :=
+        Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right
+          ((hN_lin i _ (hr_int_nn i)).trans (by linarith [hr_int_le i])) (norm_nonneg _)
+      have hrew_rhs : (‖x₀‖ + 1) +
+          ∑ i, (2 * (r i 0 * T + (K i : ℝ) * ∫ τ in (0 : ℝ)..s, ‖Xbar τ‖) + 1) * ‖v i‖ =
+          α_growth + β_growth * ∫ τ in (0 : ℝ)..s, ‖Xbar τ‖ := by
+        simp only [α_growth, β_growth, Finset.mul_sum, Finset.sum_mul]
+        rw [add_assoc (‖x₀‖ + 1), ← Finset.sum_add_distrib]
+        congr 1; exact Finset.sum_congr rfl fun i _ ↦ by ring
+      exact (htri.trans (add_le_add hinit_le hsum1)).trans_eq hrew_rhs
+    intro s hs
+    have hle : ‖Xbar s‖ ≤ α_growth * Real.exp (β_growth * s) := by
+      simpa only [sub_zero] using TauCeti.le_mul_exp_of_le_add_mul_integral
+        (integrableOn_Icc_of_isCadlag (f := fun τ ↦ ‖Xbar τ‖) hnorm_cadlag hT)
+        hβ_nn (ae_restrict_of_forall_mem measurableSet_Icc hgron) hs (hgron s hs)
+    exact hle.trans (mul_le_mul_of_nonneg_left
+      (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hs.2 hβ_nn)) hα_nn)
   refine ⟨hXbar_norm_le, fun s hs i ↦ ⟨intervalIntegral.integral_nonneg hs.1 fun τ _ ↦ hr_nn i _,
     ?_⟩⟩
   have hri_cadlag : IsCadlag (fun τ : ℝ≥0 ↦ r i (Xbar (τ : ℝ))) :=
@@ -462,7 +257,8 @@ If `N : ι → ℝ → Ω → ℝ` is a finite family of unit-rate Poisson proce
 nonnegative globally Lipschitz rate functions, `X n` almost surely satisfies the scaled
 time-changed Poisson integral equation for every `n ≥ 1`, and `n⁻¹ • X n 0 → x₀` almost surely,
 then almost surely for every horizon `T ≥ 0` the fluid-scaled paths `t ↦ n⁻¹ • X n t` converge
-uniformly on `[0, T]` to `globalAutonomousFlow (poissonNetworkDrift v r) x₀`. -/
+uniformly on `[0, T]` to
+`ODE.globalSolution (poissonNetworkDrift v r) (lipschitzWith_poissonNetworkDrift v hr_lip) x₀`. -/
 theorem tendstoUniformlyOn_poissonNetwork_fluidLimit {Ω : Type*} [MeasurableSpace Ω]
     [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     {P : Measure Ω} {N : ι → ℝ → Ω → ℝ} (hN : ∀ i, IsUnitPoissonProcess P (N i))
@@ -475,7 +271,8 @@ theorem tendstoUniformlyOn_poissonNetwork_fluidLimit {Ω : Type*} [MeasurableSpa
     (hinit : ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • X n 0 ω) atTop (𝓝 x₀)) :
     ∀ᵐ ω ∂P, ∀ T : ℝ, 0 ≤ T →
       TendstoUniformlyOn (fun (n : ℕ) (t : ℝ) ↦ (n : ℝ)⁻¹ • X n t ω)
-        (globalAutonomousFlow (poissonNetworkDrift v r) x₀) atTop (Icc 0 T) := by
+        (ODE.globalSolution (poissonNetworkDrift v r)
+          (lipschitzWith_poissonNetworkDrift v hr_lip) x₀) atTop (Icc 0 T) := by
   have hae_unif : ∀ᵐ ω ∂P, ∀ i : ι, ∀ U : ℝ, 0 ≤ U →
       TendstoUniformlyOn (fun (n : ℕ) (u : ℝ) ↦ N i ((n : ℝ) * u) ω / (n : ℝ))
         id atTop (Icc 0 U) :=
@@ -483,17 +280,15 @@ theorem tendstoUniformlyOn_poissonNetwork_fluidLimit {Ω : Type*} [MeasurableSpa
   have hae_div : ∀ᵐ ω ∂P, ∀ i : ι, Tendsto (fun u : ℝ ↦ N i u ω / u) atTop (𝓝 1) :=
     ae_all_iff.mpr fun i ↦ (hN i).ae_tendsto_div_atTop
   filter_upwards [hpath, hinit, hae_unif, hae_div] with ω hpathω hinitω hunifω hdivω T hT
-  let x : ℝ → E := globalAutonomousFlow (poissonNetworkDrift v r) x₀
   have hF_lip : LipschitzWith (∑ i, K i * ‖v i‖₊) (poissonNetworkDrift v r) :=
     lipschitzWith_poissonNetworkDrift v hr_lip
-  have hx_sol : IsGlobalODESolutionIci (fun _ ↦ poissonNetworkDrift v r) x₀ x :=
-    isGlobalODESolutionIci_globalAutonomousFlow hF_lip x₀
+  let x : ℝ → E := ODE.globalSolution (poissonNetworkDrift v r) hF_lip x₀
+  have hx_cont : Continuous x := ODE.continuous_globalSolution_apply _ hF_lip x₀
   have hx_int : ∀ t : ℝ, 0 ≤ t → x t = x₀ + ∫ s in (0 : ℝ)..t, poissonNetworkDrift v r (x s) :=
-    fun t ht ↦ globalAutonomousFlow_eq_integral hF_lip x₀ ht
+    fun t _ ↦ ODE.globalSolution_eq_integral _ hF_lip x₀ t
   have hr_cont : ∀ i, Continuous (r i) := fun i ↦ (hr_lip i).continuous
   have hrx_int : ∀ i, ∀ t ∈ Icc 0 T, IntervalIntegrable (fun s ↦ r i (x s)) volume 0 t :=
-    fun i t ht ↦ ContinuousOn.intervalIntegrable (by
-      rw [uIcc_of_le ht.1]; exact (hr_cont i).comp_continuousOn (hx_sol.continuousOn_Icc t))
+    fun i t _ ↦ ((hr_cont i).comp hx_cont).intervalIntegrable 0 t
   obtain ⟨N₀, hN₀⟩ := Metric.tendsto_atTop.mp hinitω 1 zero_lt_one
   have hlin_scaled : ∃ N₁ : ℕ, ∀ n ≥ N₁, ∀ i : ι, ∀ u ≥ 0,
       N i ((n : ℝ) * u) ω / (n : ℝ) ≤ 2 * u + 1 := by
@@ -583,14 +378,10 @@ theorem tendstoUniformlyOn_poissonNetwork_fluidLimit {Ω : Type*} [MeasurableSpa
       (fun i u hu ↦ hN₁ n hn1' i u hu) hXbar_cadlag hXbar_eq hinit_le1 hT).2
   let g : ℝ → ℝ := fun s ↦ ‖Xbar s - x s‖
   have hg_cadlag : IsCadlag (fun s : ℝ≥0 ↦ g (s : ℝ)) :=
-    (hXbar_cadlag.sub
-      (hx_sol.continuousOn.comp_continuous continuous_subtype_val
-        (fun s ↦ s.2)).isCadlag).continuous_comp continuous_norm
-  obtain ⟨Mg, _, hMg⟩ := exists_norm_le_on_Icc_of_isCadlag hg_cadlag hT
-  have hgron_g : ∀ s ∈ Icc 0 T, g s ≤ η * Real.exp (L_F * s) := by
-    refine integral_gronwall_le_exp hη_pos.le hL_F_nn
-      (fun s hs ↦ intervalIntegrable_of_isCadlag hg_cadlag hs.1)
-      (fun s hs ↦ by simpa [g] using hMg s hs) (fun s hs ↦ ?_)
+    (hXbar_cadlag.fun_sub (hx_cont.comp NNReal.continuous_coe).isCadlag).fun_continuous_comp
+      continuous_norm
+  have hgron : ∀ s ∈ Icc 0 T, g s ≤ η + L_F * ∫ τ in (0 : ℝ)..s, g τ := by
+    intro s hs
     have hinit_err : ‖Xbar 0 - x₀‖ ≤ η / 2 :=
       le_of_lt (by simpa [Xbar, dist_eq_norm] using hN₂ n hn2)
     have hx_sum : x s = x₀ + ∑ i, (∫ τ in (0 : ℝ)..s, r i (x τ)) • v i := by
@@ -598,10 +389,7 @@ theorem tendstoUniformlyOn_poissonNetwork_fluidLimit {Ω : Type*} [MeasurableSpa
       have hrew : (fun τ ↦ poissonNetworkDrift v r (x τ)) = fun τ ↦ ∑ i, r i (x τ) • v i :=
         funext fun τ ↦ poissonNetworkDrift_apply v r (x τ)
       have hsmul_int : ∀ i, IntervalIntegrable (fun τ ↦ r i (x τ) • v i) volume 0 s := fun i ↦
-        ContinuousOn.intervalIntegrable (by
-          rw [uIcc_of_le hs.1]
-          exact ((hr_cont i).comp_continuousOn (hx_sol.continuousOn_Icc s)).smul
-            continuousOn_const)
+        (((hr_cont i).comp hx_cont).smul continuous_const).intervalIntegrable 0 s
       rw [hrew, intervalIntegral.integral_finsetSum fun i _ ↦ hsmul_int i]
       exact Finset.sum_congr rfl fun i _ ↦ intervalIntegral.integral_smul_const _ (v i)
     have hdiff_eq : Xbar s - x s = (Xbar 0 - x₀) +
@@ -666,6 +454,10 @@ theorem tendstoUniformlyOn_poissonNetwork_fluidLimit {Ω : Type*} [MeasurableSpa
     rw [hdiff_eq]
     refine ((norm_add_le _ _).trans (add_le_add_left (norm_add_le _ _) _)).trans ?_
     linarith [hinit_err, hpois_err, hlip_err]
+  have hgron_g : ∀ s ∈ Icc 0 T, g s ≤ η * Real.exp (L_F * s) := fun s hs ↦ by
+    simpa only [sub_zero] using TauCeti.le_mul_exp_of_le_add_mul_integral
+      (integrableOn_Icc_of_isCadlag hg_cadlag hT)
+      hL_F_nn (ae_restrict_of_forall_mem measurableSet_Icc hgron) hs (hgron s hs)
   rw [dist_comm, dist_eq_norm]
   calc ‖Xbar t - x t‖ ≤ η * Real.exp (L_F * t) := hgron_g t ht
     _ ≤ η * Real.exp (L_F * T) :=
@@ -749,8 +541,8 @@ theorem exists_linearDeath_poissonNetwork_fluidLimit_witness :
       simp [poissonNetworkDrift_apply, v, r, max_eq_left (Real.exp_pos _).le]
     rw [hfield]; exact hd.hasDerivWithinAt
   have heq_flow : EqOn (fun t ↦ Real.exp (-t))
-      (globalAutonomousFlow (poissonNetworkDrift v r) 1) (Ici 0) :=
-    eqOn_globalAutonomousFlow hF_lip hexp_sol
+      (ODE.globalSolution (poissonNetworkDrift v r) hF_lip 1) (Ici 0) :=
+    eqOn_globalSolution_Ici hF_lip hexp_sol
   refine ⟨Ω, mΩ, P, N, X, hfam, ?_, ?_⟩
   · filter_upwards [hpath_raw] with ω hω n hn
     have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast lt_of_lt_of_le Nat.zero_lt_one hn

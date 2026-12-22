@@ -10,7 +10,14 @@ import TauCeti.AlgebraicGeometry.Morphisms.Modification.Finite
 import TauCeti.RingTheory.IntegralClosure.NormalizationFinite
 import TauCeti.RingTheory.KrullDimension.Integral
 import TauCeti.RingTheory.Spectrum.Prime.Topology
-import TauCeti.RingTheory.Valuation.ValuationRing
+import TauCeti.RingTheory.Valuation.ValuationRing.AdicComplete
+import TauCeti.RingTheory.Valuation.ValuationRing.Basic
+import TauCeti.RingTheory.Valuation.ValuationRing.CompleteOverPrime
+import TauCeti.RingTheory.Valuation.ValuationRing.Criterion
+import TauCeti.RingTheory.Valuation.ValuationRing.Free
+import TauCeti.RingTheory.Valuation.ValuationRing.Localization
+import TauCeti.RingTheory.Valuation.ValuationRing.NoetherianQuotient
+import TauCeti.RingTheory.Valuation.ValuationRing.Overring
 
 /-!
 # Desingularizations, Strong Resolutions, and One-Dimensional Curve Resolution
@@ -377,12 +384,12 @@ instance morphismRestrict_of_irreducibleSpace [IrreducibleSpace X] (f : Y ⟶ X)
     have himg : W.ι ''ᵁ V = U ⊓ W := by
       rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι, inf_comm]
     obtain ⟨w⟩ := ‹Nonempty W›
-    obtain ⟨x, hxW, hxU⟩ := hU.inter_open_nonempty (W : Set X) W.isOpen ⟨w.1, w.2⟩
+    obtain ⟨x, hxW, hxU⟩ := hU.inter_open_nonempty (W : Set X) W.isOpen ⟨w.val, w.property⟩
     have : IrreducibleSpace W := W.ι.isOpenEmbedding.irreducibleSpace
     have hdV : Dense (V : Set W) := V.isOpen.dense ⟨⟨x, hxW⟩, hxU⟩
     obtain ⟨y₀⟩ := (inferInstance : Nonempty (f ⁻¹ᵁ W))
     obtain ⟨y, hyW, hyU⟩ :=
-      hfU.inter_open_nonempty (f ⁻¹ᵁ W : Set Y) (f ⁻¹ᵁ W).isOpen ⟨y₀.1, y₀.2⟩
+      hfU.inter_open_nonempty (f ⁻¹ᵁ W : Set Y) (f ⁻¹ᵁ W).isOpen ⟨y₀.val, y₀.property⟩
     let y' : (f ⁻¹ᵁ W : Scheme.{u}) := ⟨y, hyW⟩
     have hy'V : y' ∈ (f ∣_ W) ⁻¹ᵁ V := by
       change ((f ∣_ W) ≫ W.ι) y' ∈ U
@@ -516,33 +523,33 @@ theorem Scheme.isLocallyNoetherian_normalization_of_topologicalKrullDim_le_one
     (X : Scheme.{u}) [IsIntegral X] [IsLocallyNoetherian X] (hX : topologicalKrullDim X ≤ 1) :
     IsLocallyNoetherian X.normalization := by
   let fS : X.affineOpens → X.normalization.affineOpens :=
-    fun U ↦ ⟨X.fromNormalization ⁻¹ᵁ U.1, U.2.preimage X.fromNormalization⟩
+    fun U ↦ ⟨X.fromNormalization ⁻¹ᵁ U.val, U.property.preimage X.fromNormalization⟩
   have hcov : (⨆ U : X.affineOpens, (fS U : X.normalization.Opens)) = ⊤ := by
     rw [eq_top_iff]; intro z _
     obtain ⟨_, ⟨U, hU, rfl⟩, hfzU, -⟩ := X.isBasis_affineOpens.exists_subset_of_mem_open
       (Set.mem_univ (X.fromNormalization z)) isOpen_univ
     exact Opens.mem_iSup.mpr ⟨⟨U, hU⟩, hfzU⟩
   refine isLocallyNoetherian_of_affine_cover hcov fun U ↦ ?_
-  by_cases hne : Nonempty U.1
-  · have hU' : IsAffineOpen U.1 := U.2
-    have : IsNoetherianRing Γ(X, U.1) := IsLocallyNoetherian.component_noetherian U
-    have : IsDomain Γ(X, U.1) :=
-      (affine_isIntegral_iff Γ(X, U.1)).mp (isIntegral_of_isOpenImmersion hU'.fromSpec)
-    have hdimU : ringKrullDim Γ(X, U.1) ≤ 1 := by
-      have h1 : ringKrullDim Γ(X, U.1) = topologicalKrullDim (U.1 : Scheme.{u}) :=
+  by_cases hne : Nonempty U.val
+  · have hU' : IsAffineOpen U.val := U.property
+    have : IsNoetherianRing Γ(X, U.val) := IsLocallyNoetherian.component_noetherian U
+    have : IsDomain Γ(X, U.val) :=
+      (affine_isIntegral_iff Γ(X, U.val)).mp (isIntegral_of_isOpenImmersion hU'.fromSpec)
+    have hdimU : ringKrullDim Γ(X, U.val) ≤ 1 := by
+      have h1 : ringKrullDim Γ(X, U.val) = topologicalKrullDim (U.val : Scheme.{u}) :=
         (PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim _).symm.trans
           hU'.isoSpec.hom.homeomorph.isHomeomorph.topologicalKrullDim_eq.symm
       exact h1.le.trans
-        ((Scheme.Opens.ι U.1).isOpenEmbedding.isInducing.topologicalKrullDim_le.trans hX)
-    have : Ring.KrullDimLE 1 Γ(X, U.1) := Ring.krullDimLE_iff.mpr hdimU
-    have : IsFractionRing Γ(X, U.1) X.functionField :=
-      functionField_isFractionRing_of_isAffineOpen X U.1 hU'
-    have : IsNoetherianRing (integralClosure Γ(X, U.1) X.functionField) :=
+        ((Scheme.Opens.ι U.val).isOpenEmbedding.isInducing.topologicalKrullDim_le.trans hX)
+    have : Ring.KrullDimLE 1 Γ(X, U.val) := Ring.krullDimLE_iff.mpr hdimU
+    have : IsFractionRing Γ(X, U.val) X.functionField :=
+      functionField_isFractionRing_of_isAffineOpen X U.val hU'
+    have : IsNoetherianRing (integralClosure Γ(X, U.val) X.functionField) :=
       TauCeti.integralClosure.isNoetherianRing X.functionField
     exact isNoetherianRing_of_ringEquiv _ (X.normalizationSectionRingEquiv hU').symm
-  · have hUbot : U.1 = ⊥ := eq_bot_iff.mpr fun x hx ↦ (hne ⟨⟨x, hx⟩⟩).elim
-    have hbot : (fS U).1 = ⊥ := by dsimp only [fS]; rw [hUbot, Scheme.Hom.preimage_bot]
-    have : Subsingleton Γ(X.normalization, (fS U).1) := hbot ▸ inferInstance
+  · have hUbot : U.val = ⊥ := eq_bot_iff.mpr fun x hx ↦ (hne ⟨⟨x, hx⟩⟩).elim
+    have hbot : (fS U).val = ⊥ := by dsimp only [fS]; rw [hUbot, Scheme.Hom.preimage_bot]
+    have : Subsingleton Γ(X.normalization, (fS U).val) := hbot ▸ inferInstance
     infer_instance
 
 /-- **Regularity of Curve Normalization without Finiteness**: if `X` is a locally Noetherian
@@ -687,7 +694,7 @@ theorem Scheme.liftNormalization_isIso_of_isDesingularization (X : Scheme.{u}) {
   have : Nonempty V := hdV.nonempty.to_subtype
   have : Nonempty W := inferInstance
   have hdW : Dense (W : Set X.normalization) :=
-    W.isOpen.dense ⟨(Classical.arbitrary W).1, (Classical.arbitrary W).2⟩
+    W.isOpen.dense ⟨(Classical.arbitrary W).val, (Classical.arbitrary W).property⟩
   have hhpre : h ⁻¹ᵁ W = f ⁻¹ᵁ V := by dsimp only [W]; rw [← Scheme.Hom.comp_preimage, hfac]
   have : IsBirational h := ⟨⟨W, hdW, hhpre ▸ hdfV, hhW⟩⟩
   have : IsModification h := IsBirational.isModification h
@@ -781,7 +788,9 @@ theorem Scheme.curve_desingularization_tfae (X : Scheme.{u}) [IsIntegral X] [IsL
     let _ : IsIntegral Y := IsDesingularization.isIntegral_source f
     let e := X.liftNormalizationIso hX f
     have hfac : e.inv ≫ f = X.fromNormalization := X.liftNormalizationIso_inv_comp hX f
-    have : LocallyOfFiniteType (e.inv ≫ f) := inferInstance
+    have : LocallyOfFiniteType e.inv := locallyOfFiniteType_of_isOpenImmersion e.inv
+    have : LocallyOfFiniteType f := hf.toIsProper.toLocallyOfFiniteType
+    have : LocallyOfFiniteType (e.inv ≫ f) := locallyOfFiniteType_comp e.inv f
     have : LocallyOfFiniteType X.fromNormalization := hfac ▸ ‹_›
     exact (IsFinite.iff_isIntegralHom_and_locallyOfFiniteType X.fromNormalization).mpr
       ⟨inferInstance, inferInstance⟩

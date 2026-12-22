@@ -24,6 +24,8 @@ positive (weighted $4$-star / tripod) and negative ($4$-cycle $C_4$) witnesses.
 
 - `Metric.FourPointCondition`, `Metric.fourPointCondition_def`, `Metric.fourPointCondition_iff`,
   `Isometry.fourPointCondition`, `Metric.fourPointCondition_of_pairwise_ne`,
+  `Metric.fourPointCondition_iff_distinct`, `Metric.fourPointCondition_iff_max_attained_twice`,
+  `Metric.IsRealTree.fourPointCondition`,
   `Metric.fourPointCondition_iff_isGromovHyperbolicWith_zero`: four-point condition API and
   equivalence with Gromov $0$-hyperbolicity.
 - `Metric.exists_isometry_weightedMetric_of_fourPointCondition`,
@@ -36,9 +38,15 @@ positive (weighted $4$-star / tripod) and negative ($4$-cycle $C_4$) witnesses.
   `Metric.not_exists_isometry_weightedMetric_cycleGraph_four`,
   `Metric.not_exists_isometry_isRealTree_cycleGraph_four`: concrete weighted-tripod positive
   witness and $4$-cycle negative witnesses.
+
+## References
+
+* Francisco Arrepol, Mauricio Soto-Gomez, Christopher Thraves Caro, *Robinson spaces and their
+  representation in low-dimensional metric spaces*, arXiv:2602.21023 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Metric
 
@@ -49,6 +57,7 @@ section FourPointCondition
 /-- A space `X` with a distance function satisfies Gromov's symmetric *four-point condition* if
 for all `x, y, u, v : X`,
 `dist x y + dist u v ≤ max (dist x u + dist y v) (dist x v + dist y u)`. -/
+@[expose]
 def FourPointCondition (X : Type*) [Dist X] : Prop :=
   ∀ x y u v : X, dist x y + dist u v ≤ max (dist x u + dist y v) (dist x v + dist y u)
 
@@ -101,12 +110,85 @@ theorem fourPointCondition_of_pairwise_ne {X : Type*} [PseudoMetricSpace X]
     simpa only [dist_self, add_zero, dist_comm u y] using dist_triangle x u y
   exact h hxy hxu hxv hyu hyv huv
 
+private lemma three_four_point_of_all {X : Type*} [PseudoMetricSpace X]
+    (hX : FourPointCondition X) (x y u v : X) :
+    dist x y + dist u v ≤ max (dist x u + dist y v) (dist x v + dist y u) ∧
+      dist x u + dist y v ≤ max (dist x y + dist u v) (dist x v + dist y u) ∧
+      dist x v + dist y u ≤ max (dist x y + dist u v) (dist x u + dist y v) := by
+  refine ⟨hX x y u v, by simpa only [dist_comm y u] using hX x u y v, ?_⟩
+  have h3 := hX x v u y
+  rwa [dist_comm u y, dist_comm v y, dist_comm v u, max_comm] at h3
+
+private lemma le_max_three_iff_max_attained_twice {a b c : ℝ} :
+    (a ≤ max b c ∧ b ≤ max a c ∧ c ≤ max a b) ↔
+      let m := max a (max b c)
+      (a = m ∧ b = m) ∨ (a = m ∧ c = m) ∨ (b = m ∧ c = m) := by
+  dsimp only
+  set m := max a (max b c) with hm_def
+  have ha : a ≤ m := le_max_left a (max b c)
+  have hb : b ≤ m := (le_max_left b c).trans (le_max_right a (max b c))
+  have hc : c ≤ m := (le_max_right b c).trans (le_max_right a (max b c))
+  refine ⟨fun ⟨h1, h2, h3⟩ ↦ ?_, ?_⟩
+  · rcases max_choice a (max b c) with hm | hm
+    · have hma : m = a := hm_def.trans hm
+      rcases le_max_iff.mp h1 with hab | hac
+      exacts [Or.inl ⟨hma.symm, le_antisymm hb (by linarith)⟩,
+        Or.inr (Or.inl ⟨hma.symm, le_antisymm hc (by linarith)⟩)]
+    · rcases max_choice b c with hbc | hbc
+      · have hmb : m = b := hm_def.trans (hm.trans hbc)
+        rcases le_max_iff.mp h2 with hba | hbc'
+        exacts [Or.inl ⟨le_antisymm ha (by linarith), hmb.symm⟩,
+          Or.inr (Or.inr ⟨hmb.symm, le_antisymm hc (by linarith)⟩)]
+      · have hmc : m = c := hm_def.trans (hm.trans hbc)
+        rcases le_max_iff.mp h3 with hca | hcb
+        exacts [Or.inr (Or.inl ⟨le_antisymm ha (by linarith), hmc.symm⟩),
+          Or.inr (Or.inr ⟨le_antisymm hb (by linarith), hmc.symm⟩)]
+  · rintro (⟨ham, hbm⟩ | ⟨ham, hcm⟩ | ⟨hbm, hcm⟩)
+    · exact ⟨le_max_of_le_left (by linarith), le_max_of_le_left (by linarith),
+        le_max_of_le_left (by linarith)⟩
+    · exact ⟨le_max_of_le_right (by linarith), le_max_of_le_right (by linarith),
+        le_max_of_le_left (by linarith)⟩
+    · exact ⟨le_max_of_le_left (by linarith), le_max_of_le_right (by linarith),
+        le_max_of_le_right (by linarith)⟩
+
+/-- A pseudometric space satisfies the four-point condition if and only if the symmetric triple of
+four-point inequalities holds on every quadruple of pairwise distinct points. -/
+theorem fourPointCondition_iff_distinct {X : Type*} [PseudoMetricSpace X] :
+    FourPointCondition X ↔
+      ∀ ⦃x y u v : X⦄, x ≠ y → x ≠ u → x ≠ v → y ≠ u → y ≠ v → u ≠ v →
+        (dist x y + dist u v ≤ max (dist x u + dist y v) (dist x v + dist y u) ∧
+         dist x u + dist y v ≤ max (dist x y + dist u v) (dist x v + dist y u) ∧
+         dist x v + dist y u ≤ max (dist x y + dist u v) (dist x u + dist y v)) := by
+  refine ⟨fun hX x y u v _ _ _ _ _ _ ↦ three_four_point_of_all hX x y u v, fun h ↦ ?_⟩
+  exact fourPointCondition_of_pairwise_ne fun x y u v hxy hxu hxv hyu hyv huv ↦
+    (h hxy hxu hxv hyu hyv huv).1
+
+/-- Among the three pairwise distance sums `dist x y + dist u v`, `dist x u + dist y v`, and
+`dist x v + dist y u` on any four points, the maximum is attained at least twice if and only if
+`X` satisfies the four-point condition. -/
+theorem fourPointCondition_iff_max_attained_twice {X : Type*} [PseudoMetricSpace X] :
+    FourPointCondition X ↔
+      ∀ x y u v : X,
+        let a := dist x y + dist u v
+        let b := dist x u + dist y v
+        let c := dist x v + dist y u
+        let m := max a (max b c)
+        (a = m ∧ b = m) ∨ (a = m ∧ c = m) ∨ (b = m ∧ c = m) := by
+  refine ⟨fun hX x y u v ↦ le_max_three_iff_max_attained_twice.mp
+    (three_four_point_of_all hX x y u v), fun h x y u v ↦ ?_⟩
+  exact (le_max_three_iff_max_attained_twice.mpr (h x y u v)).1
+
 /-- A pseudometric space satisfies the four-point condition if and only if it is Gromov
 $0$-hyperbolic. -/
 theorem fourPointCondition_iff_isGromovHyperbolicWith_zero (X : Type*) [PseudoMetricSpace X] :
     FourPointCondition X ↔ IsGromovHyperbolicWith 0 X := by
   rw [isGromovHyperbolicWith_iff_four_point, fourPointCondition_def]
   simp
+
+/-- Every metric tree (`Metric.IsRealTree`) satisfies the four-point condition. -/
+theorem IsRealTree.fourPointCondition (T : Type*) [MetricSpace T] [IsRealTree T] :
+    FourPointCondition T :=
+  (fourPointCondition_iff_isGromovHyperbolicWith_zero T).mpr IsRealTree.isGromovHyperbolicWith_zero
 
 end FourPointCondition
 
@@ -196,9 +278,9 @@ private lemma dist_eq_sub_of_fourPoint {M : Type*} [PseudoMetricSpace M] (hM : F
 private lemma extend_tree_with_point {X : Type u} [MetricSpace X] {z : X}
     {m₁ : ℕ} {T₁ : SimpleGraph (Fin m₁)} (hT₁ : T₁.IsTree) {w₁ : Fin m₁ → Fin m₁ → ℝ}
     (hw₁ : T₁.IsPosEdgeWeight w₁) (f₁ : {x : X // x ≠ z} → Fin m₁)
-    (hf₁ : ∀ x y : {x : X // x ≠ z}, T₁.weightedDist w₁ (f₁ x) (f₁ y) = dist x.1 y.1)
+    (hf₁ : ∀ x y : {x : X // x ≠ z}, T₁.weightedDist w₁ (f₁ x) (f₁ y) = dist x.val y.val)
     {v_c : Fin m₁} {ℓ : ℝ} (hℓ0 : 0 ≤ ℓ)
-    (hvc : ∀ x : {x : X // x ≠ z}, T₁.weightedDist w₁ v_c (f₁ x) = dist z x.1 - ℓ) :
+    (hvc : ∀ x : {x : X // x ≠ z}, T₁.weightedDist w₁ v_c (f₁ x) = dist z x.val - ℓ) :
     ∃ (m : ℕ) (T : SimpleGraph (Fin m)) (_ : T.IsTree) (w : Fin m → Fin m → ℝ)
       (_ : T.IsPosEdgeWeight w) (f : X → Fin m),
       ∀ u v : X, T.weightedDist w (f u) (f v) = dist u v := by
@@ -273,12 +355,12 @@ private lemma exists_weightedTree_embedding_card :
       exists_weightedTree_embedding_card (n + 1) X' hcard' hX'
     have hneX' : Nonempty X' := Fintype.card_pos_iff.mp (by omega)
     obtain ⟨⟨a₀, b₀⟩, -, hmin⟩ := Finset.exists_min_image (Finset.univ : Finset (X' × X'))
-      (fun p : X' × X' ↦ gromovProduct z p.1.1 p.2.1) Finset.univ_nonempty
+      (fun p : X' × X' ↦ gromovProduct z p.1.val p.2.val) Finset.univ_nonempty
     dsimp only at hmin
-    set ℓ : ℝ := gromovProduct z a₀.1 b₀.1
-    set α : ℝ := dist z a₀.1 - ℓ
-    set β : ℝ := dist z b₀.1 - ℓ
-    have hℓ0 : 0 ≤ ℓ := gromovProduct_nonneg z a₀.1 b₀.1
+    set ℓ : ℝ := gromovProduct z a₀.val b₀.val
+    set α : ℝ := dist z a₀.val - ℓ
+    set β : ℝ := dist z b₀.val - ℓ
+    have hℓ0 : 0 ≤ ℓ := gromovProduct_nonneg z a₀.val b₀.val
     have hα0 : 0 ≤ α := by
       have hle := hmin (a₀, a₀) (Finset.mem_univ _)
       dsimp only at hle
@@ -289,53 +371,53 @@ private lemma exists_weightedTree_embedding_card :
       dsimp only at hle
       rw [gromovProduct_self] at hle
       linarith
-    have hαβ : α + β = dist a₀.1 b₀.1 := by
+    have hαβ : α + β = dist a₀.val b₀.val := by
       dsimp only [α, β, ℓ]
       rw [gromovProduct_eq]
       ring
     have hhyp : IsGromovHyperbolicWith 0 X :=
       (fourPointCondition_iff_isGromovHyperbolicWith_zero X).mp hX
     have hbranch : ∀ x : X',
-        (dist z x.1 - ℓ = dist a₀.1 x.1 - α ∧ α ≤ gromovProduct a₀.1 b₀.1 x.1) ∨
-        (dist z x.1 - ℓ = dist b₀.1 x.1 - β ∧ β ≤ gromovProduct b₀.1 a₀.1 x.1) := by
+        (dist z x.val - ℓ = dist a₀.val x.val - α ∧ α ≤ gromovProduct a₀.val b₀.val x.val) ∨
+        (dist z x.val - ℓ = dist b₀.val x.val - β ∧ β ≤ gromovProduct b₀.val a₀.val x.val) := by
       intro x
-      have hle1 : ℓ ≤ gromovProduct z a₀.1 x.1 := hmin (a₀, x) (Finset.mem_univ _)
-      have hle2 : ℓ ≤ gromovProduct z x.1 b₀.1 := hmin (x, b₀) (Finset.mem_univ _)
-      have hgp := hhyp.le_gromovProduct z a₀.1 x.1 b₀.1
+      have hle1 : ℓ ≤ gromovProduct z a₀.val x.val := hmin (a₀, x) (Finset.mem_univ _)
+      have hle2 : ℓ ≤ gromovProduct z x.val b₀.val := hmin (x, b₀) (Finset.mem_univ _)
+      have hgp := hhyp.le_gromovProduct z a₀.val x.val b₀.val
       rw [sub_zero] at hgp
-      have hmin_eq : min (gromovProduct z a₀.1 x.1) (gromovProduct z x.1 b₀.1) = ℓ :=
+      have hmin_eq : min (gromovProduct z a₀.val x.val) (gromovProduct z x.val b₀.val) = ℓ :=
         le_antisymm hgp (le_min hle1 hle2)
-      rcases min_choice (gromovProduct z a₀.1 x.1) (gromovProduct z x.1 b₀.1) with hL | hR
+      rcases min_choice (gromovProduct z a₀.val x.val) (gromovProduct z x.val b₀.val) with hL | hR
       · left
-        have heq : gromovProduct z a₀.1 x.1 = ℓ := hL.symm.trans hmin_eq
+        have heq : gromovProduct z a₀.val x.val = ℓ := hL.symm.trans hmin_eq
         refine ⟨?_, ?_⟩
         · dsimp only [α]; rw [← heq, gromovProduct_eq]; ring
         · dsimp only [α]
-          have heq_id : gromovProduct z a₀.1 x.1 - gromovProduct z x.1 b₀.1 =
-              (dist z a₀.1 - ℓ) - gromovProduct a₀.1 b₀.1 x.1 := by
+          have heq_id : gromovProduct z a₀.val x.val - gromovProduct z x.val b₀.val =
+              (dist z a₀.val - ℓ) - gromovProduct a₀.val b₀.val x.val := by
             dsimp only [ℓ]
             rw [gromovProduct_eq, gromovProduct_eq, gromovProduct_eq, gromovProduct_eq,
-              dist_comm x.1 b₀.1]
+              dist_comm x.val b₀.val]
             ring
           linarith
       · right
-        have heq : gromovProduct z x.1 b₀.1 = ℓ := hR.symm.trans hmin_eq
+        have heq : gromovProduct z x.val b₀.val = ℓ := hR.symm.trans hmin_eq
         refine ⟨?_, ?_⟩
-        · dsimp only [β]; rw [← heq, gromovProduct_eq, dist_comm x.1 b₀.1]; ring
+        · dsimp only [β]; rw [← heq, gromovProduct_eq, dist_comm x.val b₀.val]; ring
         · dsimp only [β]
-          have heq_id : gromovProduct z x.1 b₀.1 - gromovProduct z a₀.1 x.1 =
-              (dist z b₀.1 - ℓ) - gromovProduct b₀.1 a₀.1 x.1 := by
+          have heq_id : gromovProduct z x.val b₀.val - gromovProduct z a₀.val x.val =
+              (dist z b₀.val - ℓ) - gromovProduct b₀.val a₀.val x.val := by
             dsimp only [ℓ]
             rw [gromovProduct_eq, gromovProduct_eq, gromovProduct_eq, gromovProduct_eq,
-              dist_comm b₀.1 a₀.1, dist_comm x.1 b₀.1]
+              dist_comm b₀.val a₀.val, dist_comm x.val b₀.val]
             ring
           linarith
     have hvc_of_endpoints : ∀ {m₁ : ℕ} {T₁ : SimpleGraph (Fin m₁)} (hT₁ : T₁.IsTree)
         {w₁ : Fin m₁ → Fin m₁ → ℝ} (hw₁ : T₁.IsPosEdgeWeight w₁) (f₁ : X' → Fin m₁)
-        (hf₁ : ∀ u v : X', T₁.weightedDist w₁ (f₁ u) (f₁ v) = dist u.1 v.1)
+        (hf₁ : ∀ u v : X', T₁.weightedDist w₁ (f₁ u) (f₁ v) = dist u.val v.val)
         {v_c : Fin m₁} (ha : T₁.weightedDist w₁ v_c (f₁ a₀) = α)
         (hb : T₁.weightedDist w₁ v_c (f₁ b₀) = β) (x : X'),
-        T₁.weightedDist w₁ v_c (f₁ x) = dist z x.1 - ℓ := by
+        T₁.weightedDist w₁ v_c (f₁ x) = dist z x.val - ℓ := by
       intro m₁ T₁ hT₁ w₁ hw₁ f₁ hf₁ v_c ha hb x
       let _ : T₁.LocallyFinite := fun _ ↦ Set.Finite.fintype (Set.toFinite _)
       let M₁ := T₁.WeightedMetric w₁ hT₁.connected hw₁
@@ -366,7 +448,7 @@ private lemma exists_weightedTree_embedding_card :
         rw [SimpleGraph.WeightedMetric.dist_eq, SimpleGraph.WeightedMetric.dist_eq,
           hf₁ b₀ x] at hdist_eq
         exact hdist_eq
-    have hf₀' : ∀ u v : X', T₀.weightedDist w₀ (f₀ u) (f₀ v) = dist u.1 v.1 := fun u v ↦
+    have hf₀' : ∀ u v : X', T₀.weightedDist w₀ (f₀ u) (f₀ v) = dist u.val v.val := fun u v ↦
       (hf₀ u v).trans (Subtype.dist_eq u v)
     have hw₀0 : ∀ ⦃u v : Fin m₀⦄, T₀.Adj u v → 0 ≤ w₀ u v := fun _ _ h ↦ hw₀.nonneg h
     let p₀ := hT₀.uniquePath (f₀ a₀) (f₀ b₀)
@@ -428,7 +510,7 @@ private lemma exists_weightedTree_embedding_card :
       let w₁ := SimpleGraph.subdivideOptionEdgeWeight w₀ u₁ u₂ δ₁ δ₂
       have hw₁ : T₁.IsPosEdgeWeight w₁ := hw₀.subdivideOptionEdge u₁ u₂ hδ₁ hδ₂
       have hd₁_some :
-          ∀ x y : X', T₁.weightedDist w₁ (some (f₀ x)) (some (f₀ y)) = dist x.1 y.1 := by
+          ∀ x y : X', T₁.weightedDist w₁ (some (f₀ x)) (some (f₀ y)) = dist x.val y.val := by
         intro x y
         rw [SimpleGraph.weightedDist_subdivideOptionEdge_some_some hT₀ hw₀ hadj hδ₁.le hδ₂.le hsum,
           hf₀' x y]
@@ -454,7 +536,7 @@ private lemma exists_weightedTree_embedding_card :
       let v_c : Fin (m₀ + 1) := optionFinEquiv m₀ none
       have hf₂ : ∀ x y : X', T₂.weightedDist w₂ (f₂ x) (f₂ y) = dist x y := fun x y ↦ by
         rw [hdist₂, hd₁_some x y, Subtype.dist_eq]
-      have hf₂' : ∀ x y : X', T₂.weightedDist w₂ (f₂ x) (f₂ y) = dist x.1 y.1 := fun x y ↦
+      have hf₂' : ∀ x y : X', T₂.weightedDist w₂ (f₂ x) (f₂ y) = dist x.val y.val := fun x y ↦
         (hf₂ x y).trans (Subtype.dist_eq x y)
       have hvc_a : T₂.weightedDist w₂ v_c (f₂ a₀) = α := by rw [hdist₂, hnone_a]
       have hvc_b : T₂.weightedDist w₂ v_c (f₂ b₀) = β := by rw [hdist₂, hnone_b]
@@ -513,8 +595,7 @@ theorem fourPointCondition_iff_exists_isometry_isRealTree (X : Type u) [Finite X
       ∃ (T : Type u) (_ : MetricSpace T) (_ : IsRealTree T) (f : X → T), Isometry f := by
   refine ⟨exists_isometry_isRealTree_of_fourPointCondition X, ?_⟩
   rintro ⟨T, instM, hT, f, hf⟩
-  exact hf.fourPointCondition ((fourPointCondition_iff_isGromovHyperbolicWith_zero T).mpr
-    IsRealTree.isGromovHyperbolicWith_zero)
+  exact hf.fourPointCondition (IsRealTree.fourPointCondition T)
 
 end Buneman
 
@@ -524,6 +605,7 @@ section Witnesses
 
 /-- Asymmetric-length symmetric edge weight on the $4$-star `SimpleGraph.starGraph (0 : Fin 4)`
 assigning length `1` to `{0, 1}`, `2` to `{0, 2}`, and `3` to `{0, 3}`. -/
+@[expose]
 def starFourWeight (i j : Fin 4) : ℝ :=
   if (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0) then 1
   else if (i = 0 ∧ j = 2) ∨ (i = 2 ∧ j = 0) then 2

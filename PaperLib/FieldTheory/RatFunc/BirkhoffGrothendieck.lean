@@ -235,7 +235,7 @@ private lemma mem_neg_of_smul_minimal_globalSection {V : Type*} [AddCommGroup V]
   rw [hbot, Submodule.mem_bot] at hu_sec
   have hp0 : algebraMap F[X] (RatFunc F) p = 0 := (smul_eq_zero.mp hu_sec).resolve_right he₀_ne
   rw [hf_eq, hp0, mul_zero, zero_add]
-  exact t.2
+  exact t.property
 
 private lemma span_map_surjective_eq_top {K R V W : Type*} [Field K] [Semiring R]
     [AddCommMonoid V] [Module R V] [Module K V] [AddCommMonoid W] [Module R W] [Module K W]
@@ -267,13 +267,14 @@ private lemma exists_surjective_finrank_eq_and_isFullLattice_map {V : Type*} [Ad
   let π : V →ₗ[RatFunc F] W :=
     { toFun := fun v ↦ ⟨v - (c.repr v 0) • c 0, by simp [W, LinearMap.mem_ker, c.coord_apply]⟩
       map_add' := fun x y ↦ Subtype.ext <| by
-        simp only [Submodule.coe_add, map_add, Finsupp.add_apply, add_smul]; abel
+        simp only [Submodule.coe_add, map_add, add_apply, add_smul]; abel
       map_smul' := fun s x ↦ Subtype.ext <| by simp [smul_sub, mul_smul] }
   have hπ_coe (v : V) : (π v : V) = v - (c.repr v 0) • e₀ := by simp [π, hc0]
   have hπ_e₀ : π e₀ = 0 := Subtype.ext <| by
     rw [hπ_coe, Submodule.coe_zero, ← hc0, c.repr_self, Finsupp.single_eq_same, one_smul, sub_self]
   have hπ_surj : Function.Surjective π := fun w ↦
-    ⟨w.1, Subtype.ext <| by rw [hπ_coe, show c.repr w.1 0 = 0 from w.2, zero_smul, sub_zero]⟩
+    ⟨w.val, Subtype.ext <| by rw [hπ_coe, show c.repr w.val 0 =
+        0 from w.property, zero_smul, sub_zero]⟩
   have hπ_ker {v : V} (hv : π v = 0) : ∃ a : RatFunc F, v = a • e₀ := by
     have hv' := congr_arg Subtype.val hv
     rw [hπ_coe, Submodule.coe_zero] at hv'
@@ -387,7 +388,7 @@ private lemma exists_lift_of_map_eq_ofBasis {V W : Type*} [AddCommGroup V]
     have hle2 : k' j - k₀ - 1 ≤ 0 := by have := hk₀_ge j; omega
     have hcoef : (RatFunc.X : RatFunc F) ^ (k' j - k₀ - 1) * (t j : RatFunc F) ∈
         (inftyValuation F).valuationSubring :=
-      mul_mem (X_zpow_mem_inftyValuationSubring_of_nonpos hle2) (t j).2
+      mul_mem (X_zpow_mem_inftyValuationSubring_of_nonpos hle2) (t j).property
     exact L.neg.add_mem (hwneg_mem j) (L.neg.smul_mem ⟨_, hcoef⟩ he₀_mem'.2)
   exact ⟨u, hu_pi, hu_pos, hu_neg, hk₀_ge⟩
 
@@ -954,14 +955,14 @@ theorem IsFullLattice.exists_ne_zero_mem_globalSection_and_eq_zero {Fq V : Type*
     have hdvd : (b.repr v₀ i).denom ∣ D :=
       Finset.dvd_prod_of_mem (fun j ↦ (b.repr v₀ j).denom) (Finset.mem_univ i)
     obtain ⟨p, hp⟩ := RatFunc.exists_algebraMap_mul_eq_of_denom_dvd hdvd
-    exact ⟨p, by simp only [v, map_smul, Finsupp.smul_apply, smul_eq_mul, hp]⟩
+    exact ⟨p, by simp only [v, map_smul, smul_apply, smul_eq_mul, hp]⟩
   choose p hp using hpoly
   let m : ℤ := ∑ i : Fin (Module.finrank (RatFunc Fq) V),
     (max (0 : ℤ) (-L.slopes i) + ((p i).natDegree : ℤ))
   refine ⟨m, v, hv_ne, ?_, hv_Q⟩
   rw [hb, mem_globalSection_iff, mem_ofBasis_pos_iff, mem_ofBasis_neg_iff]
   refine ⟨fun i ↦ ⟨p i, hp i⟩, fun i ↦ ?_⟩
-  rw [map_smul, Finsupp.smul_apply, hp i, smul_eq_mul, ← mul_assoc,
+  rw [map_smul, smul_apply, hp i, smul_eq_mul, ← mul_assoc,
     ← zpow_add₀ (RatFunc.X_ne_zero (K := Fq))]
   have hexp : -L.slopes i + -m = -(m + L.slopes i) := by omega
   rw [hexp, polynomial_mem_inftySubring_iff_mem_degreeLT, Polynomial.mem_degreeLT]

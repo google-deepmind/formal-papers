@@ -43,6 +43,11 @@ terms of $\mathrm{rad}(|\Delta_{\min}(E)|)$
   `WeierstrassCurve.not_isSemistable_curveX3SubX`: unconditional (under standard Lean axioms)
   semistability and non-semistability witnesses on LMFDB/Cremona curves $11\text{a}2$,
   $37\text{a}1$, and $y^2 = x^3 - x$.
+
+## References
+
+* R. Laniewski, K. Müller, *Weak Hall's conjecture, approximation gains, and continued
+  fractions*, arXiv:2609.35252 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

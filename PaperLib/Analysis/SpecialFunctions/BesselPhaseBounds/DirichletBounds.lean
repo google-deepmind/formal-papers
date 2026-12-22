@@ -48,6 +48,11 @@ estimates across all real orders `ν ≥ 0`:
 * `Real.ncard_besselJOrderZero_le_floor`,
   `Real.three_pi_div_four_lt_realBesselPhase_one_half_one`,
   `Real.not_exists_gt_neg_quarter_forall_le_realBesselPhase`.
+
+## References
+
+* Nikolay Filonov, Michael Levitin, Iosif Polterovich, David A. Sher, *P\'olya's conjecture for
+  Euclidean balls*, arXiv:2203.07696 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

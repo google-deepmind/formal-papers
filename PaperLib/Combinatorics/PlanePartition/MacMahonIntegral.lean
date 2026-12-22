@@ -262,7 +262,7 @@ private lemma summable_prod_pow_mul_pow (a b : ℕ) {r : ℝ} (hr0 : 0 ≤ r) (h
 
 private lemma norm_cexp_neg_nat_mul {z : ℂ} (n : ℕ) :
     ‖Complex.exp (-((n : ℂ)) * z)‖ = Real.exp (-z.re) ^ n := by
-  rw [Complex.norm_exp, ← Real.exp_nat_mul]; congr 1; simp [Complex.mul_re]
+  rw [Complex.norm_exp, ← Real.exp_natCast_mul]; congr 1; simp [Complex.mul_re]
 
 private lemma summable_macMahon_double {z : ℂ} (hz : 0 < z.re) :
     Summable (fun p : ℕ × ℕ ↦
@@ -293,7 +293,7 @@ private lemma macMahonLogC_term_eq_tsum {z : ℂ} (hz : 0 < z.re) (k : ℕ) :
       (k + 1 : ℂ) * (-Complex.log (1 - Complex.exp (-((k + 1 : ℂ)) * z))) by ring,
     ← (Complex.hasSum_taylorSeries_neg_log' hw).tsum_eq, ← tsum_mul_left]
   refine tsum_congr fun m ↦ ?_
-  rw [← Complex.exp_nat_mul,
+  rw [← Complex.exp_natCast_mul,
     show (m + 1 : ℕ) * (-((k + 1 : ℂ)) * z) = -(((k + 1) * (m + 1) : ℕ) : ℂ) * z by
       push_cast; ring]
   ring
@@ -363,7 +363,7 @@ theorem cexp_macMahonLogC_eq_tprod {z : ℂ} (hz : 0 < z.re) :
   rw [← hhas.tprod_eq]
   refine tprod_congr fun k ↦ ?_
   have hpow : (Complex.exp (-z)) ^ (k + 1) = Complex.exp (-((k + 1 : ℂ)) * z) := by
-    rw [← Complex.exp_nat_mul]; push_cast; ring_nf
+    rw [← Complex.exp_natCast_mul]; push_cast; ring_nf
   rw [hpow]
   have hne : 1 - Complex.exp (-((k + 1 : ℂ)) * z) ≠ 0 := by
     intro h0
@@ -378,7 +378,7 @@ theorem cexp_macMahonLogC_eq_tprod {z : ℂ} (hz : 0 < z.re) :
   rw [show -((k + 1 : ℂ)) * Complex.log (1 - Complex.exp (-((k + 1 : ℂ)) * z)) =
       -(((k + 1 : ℕ) : ℂ) * Complex.log (1 - Complex.exp (-((k + 1 : ℂ)) * z))) by
         push_cast; ring,
-    Complex.exp_neg, Complex.exp_nat_mul, Complex.exp_log hne]
+    Complex.exp_neg, Complex.exp_natCast_mul, Complex.exp_log hne]
 
 private lemma integral_cexp_int_mul_I (m : ℤ) :
     (∫ θ in (-Real.pi)..Real.pi, Complex.exp ((m : ℂ) * (θ : ℂ) * Complex.I)) =
@@ -437,7 +437,7 @@ theorem natCard_volume_eq_integral (n : ℕ) {t : ℝ} (ht : 0 < t) :
       ← Combinatorics.tsum_complex_natCard_planePartition_eq_tprod hq, ← tsum_mul_left]
     refine tsum_congr fun d ↦ ?_
     simp only [F, z, Complex.ofReal_natCast]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     calc
       Complex.exp ((n : ℂ) * ((t : ℂ) + (θ : ℂ) * Complex.I)) *
           ((Nat.card {π : PlanePartition // π.volume = d} : ℂ) *
@@ -463,7 +463,7 @@ theorem natCard_volume_eq_integral (n : ℕ) {t : ℝ} (ht : 0 < t) :
         (Nat.card {π : PlanePartition // π.volume = d} : ℝ) *
           Real.exp ((n : ℝ) * t) * (Real.exp (-t)) ^ d := fun θ ↦ by
       simp only [F, norm_mul, Complex.norm_of_nonneg (Nat.cast_nonneg _), Complex.norm_exp]
-      rw [← Real.exp_nat_mul, mul_assoc, ← Real.exp_add]; congr 2; simp [Complex.mul_re]; ring
+      rw [← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add]; congr 2; simp [Complex.mul_re]; ring
     simp_rw [hnorm_d]
     rw [MeasureTheory.setIntegral_const, smul_eq_mul, MeasureTheory.measureReal_def,
       Real.volume_Ioc, ENNReal.toReal_ofReal (by linarith [Real.pi_pos]),
@@ -584,7 +584,7 @@ private lemma summable_prod_exp_pow (a b : ℕ) {t : ℝ} (ht : 0 < t) :
         Real.exp (-(((p.1 + 1) * (p.2 + 1) : ℕ) : ℝ) * t)) := by
   have hr1 : Real.exp (-t) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
   refine (summable_prod_pow_mul_pow a b (Real.exp_pos _).le hr1).congr fun p ↦ ?_
-  rw [← Real.exp_nat_mul]; congr 2; push_cast; ring
+  rw [← Real.exp_natCast_mul]; congr 2; push_cast; ring
 
 private lemma macMahonD1_eq_neg_tsum_prod {t : ℝ} (ht : 0 < t) :
     macMahonD1 t =
@@ -597,7 +597,7 @@ private lemma macMahonD1_eq_neg_tsum_prod {t : ℝ} (ht : 0 < t) :
   have hrm1 : Real.exp (-((m + 1 : ℝ)) * t) < 1 := Real.exp_lt_one_iff.mpr (by nlinarith)
   rw [← tsum_succ_sq_mul_pow_eq (Real.exp_pos _).le hrm1]
   refine tsum_congr fun k ↦ ?_
-  rw [← Real.exp_nat_mul]; congr 2; push_cast; ring
+  rw [← Real.exp_natCast_mul]; congr 2; push_cast; ring
 
 private lemma macMahonD2_eq_tsum_prod {t : ℝ} (ht : 0 < t) :
     macMahonD2 t =
@@ -611,10 +611,10 @@ private lemma macMahonD2_eq_tsum_prod {t : ℝ} (ht : 0 < t) :
   refine tsum_congr fun m ↦ ?_
   have hrm1 : Real.exp (-((m + 1 : ℝ)) * t) < 1 := Real.exp_lt_one_iff.mpr (by nlinarith)
   have h2 : Real.exp (-2 * ((m + 1 : ℝ)) * t) = Real.exp (-((m + 1 : ℝ)) * t) ^ 2 := by
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
   rw [h2, ← tsum_succ_cube_mul_pow_eq (Real.exp_pos _).le hrm1, ← tsum_mul_left]
   refine tsum_congr fun k ↦ ?_
-  rw [← Real.exp_nat_mul,
+  rw [← Real.exp_natCast_mul,
     show (k + 1 : ℕ) * (-((m + 1 : ℝ)) * t) = -(((k + 1) * (m + 1) : ℕ) : ℝ) * t by
       push_cast; ring]
   ring
@@ -627,12 +627,12 @@ private lemma macMahonD3_eq_tsum_prod {t : ℝ} (ht : 0 < t) :
   refine tsum_congr fun m ↦ ?_
   have hrm1 : Real.exp (-((m + 1 : ℝ)) * t) < 1 := Real.exp_lt_one_iff.mpr (by nlinarith)
   have h2 : Real.exp (-2 * ((m + 1 : ℝ)) * t) = Real.exp (-((m + 1 : ℝ)) * t) ^ 2 := by
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
   have h3 : Real.exp (-3 * ((m + 1 : ℝ)) * t) = Real.exp (-((m + 1 : ℝ)) * t) ^ 3 := by
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
   rw [h2, h3, ← tsum_succ_pow_four_mul_pow_eq (Real.exp_pos _).le hrm1, ← tsum_mul_left]
   refine tsum_congr fun k ↦ ?_
-  rw [← Real.exp_nat_mul,
+  rw [← Real.exp_natCast_mul,
     show (k + 1 : ℕ) * (-((m + 1 : ℝ)) * t) = -(((k + 1) * (m + 1) : ℕ) : ℝ) * t by
       push_cast; ring]
   ring
@@ -822,9 +822,9 @@ theorem macMahonD3_le {t : ℝ} (ht : 0 < t) :
     have hrm0 : 0 < Real.exp (-u) := Real.exp_pos _
     have hden : 0 < (1 - Real.exp (-u)) ^ 5 := pow_pos (by linarith) 5
     rw [show Real.exp (-2 * ((m + 1 : ℝ)) * t) = Real.exp (-u) ^ 2 by
-        rw [← Real.exp_nat_mul]; congr 1; simp only [u]; push_cast; ring,
+        rw [← Real.exp_natCast_mul]; congr 1; simp only [u]; push_cast; ring,
       show Real.exp (-3 * ((m + 1 : ℝ)) * t) = Real.exp (-u) ^ 3 by
-        rw [← Real.exp_nat_mul]; congr 1; simp only [u]; push_cast; ring,
+        rw [← Real.exp_natCast_mul]; congr 1; simp only [u]; push_cast; ring,
       show -((m + 1 : ℝ)) * t = -u by simp only [u]; ring]
     have hpoly : 1 + 11 * Real.exp (-u) + 11 * Real.exp (-u) ^ 2 + Real.exp (-u) ^ 3 ≤ 24 := by
       have : Real.exp (-u) ^ 2 ≤ 1 := by nlinarith
@@ -912,7 +912,7 @@ private lemma abs_f1_sub_le_small {u : ℝ} (hu0 : 0 < u) (hu1 : u ≤ 1) :
   have hf1_eq : Real.exp (-u) * (1 + Real.exp (-u)) / (1 - Real.exp (-u)) ^ 3 =
       c / (4 * s ^ 3) := by
     have h1 : Real.exp (-u) = e ^ 2 := by
-      simp only [e]; rw [← Real.exp_nat_mul]; congr 1; push_cast; linarith only [hv_eq]
+      simp only [e]; rw [← Real.exp_natCast_mul]; congr 1; push_cast; linarith only [hv_eq]
     have h2 : Real.exp v = e⁻¹ := by simp only [e, Real.exp_neg, inv_inv]
     have hden1 : 1 - e ^ 2 ≠ 0 := by
       have := pow_lt_one₀ he_pos.le he_lt (by norm_num : 2 ≠ 0); linarith only [this]
@@ -1004,9 +1004,9 @@ private lemma abs_uf2_sub_le_small {u : ℝ} (hu0 : 0 < u) (hu1 : u ≤ 1) :
       Real.exp (-u) * (1 + 4 * Real.exp (-u) + Real.exp (-2 * u)) / (1 - Real.exp (-u)) ^ 4 =
         (3 + 2 * s ^ 2) / (8 * s ^ 4) := by
     have h1 : Real.exp (-u) = e ^ 2 := by
-      simp only [e]; rw [← Real.exp_nat_mul]; congr 1; push_cast; linarith only [hv_eq]
+      simp only [e]; rw [← Real.exp_natCast_mul]; congr 1; push_cast; linarith only [hv_eq]
     have h2 : Real.exp (-2 * u) = e ^ 4 := by
-      simp only [e]; rw [← Real.exp_nat_mul]; congr 1; push_cast; linarith only [hv_eq]
+      simp only [e]; rw [← Real.exp_natCast_mul]; congr 1; push_cast; linarith only [hv_eq]
     have h3 : Real.exp v = e⁻¹ := by simp only [e, Real.exp_neg, inv_inv]
     have hden1 : 1 - e ^ 2 ≠ 0 := by
       have := pow_lt_one₀ he_pos.le he_lt (by norm_num : 2 ≠ 0); linarith only [this]
@@ -1364,7 +1364,7 @@ theorem norm_cexp_macMahonLogC_sub_le {t : ℝ} (ht : 0 < t) (θ : ℝ) :
       rw [hg0_sum.tsum_prod' (fun k ↦ hg0_sum.comp_injective (Prod.mk_right_injective k))]
       refine tsum_congr fun k ↦ ?_
       simp only [g0, tsum_ite_eq, rterm, Nat.cast_zero, zero_add, div_one, mul_one, r,
-        ← Real.exp_nat_mul]
+        ← Real.exp_natCast_mul]
       push_cast; ring
     exact hg0_eq ▸ hg0_sum.tsum_le_tsum hg0_le hre_summable
   set w : ℂ := (r : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)
@@ -1385,7 +1385,7 @@ theorem norm_cexp_macMahonLogC_sub_le {t : ℝ} (ht : 0 < t) (θ : ℝ) :
     refine tsum_congr fun k ↦ ?_
     have hwk : ((k + 1 : ℂ) * w ^ (k + 1)).re =
         (k + 1 : ℝ) * r ^ (k + 1) * Real.cos ((k + 1 : ℝ) * θ) := by
-      simp only [w, mul_pow, ← Complex.exp_nat_mul]
+      simp only [w, mul_pow, ← Complex.exp_natCast_mul]
       rw [← mul_assoc,
         show (k + 1 : ℂ) * (r : ℂ) ^ (k + 1) = (((k + 1 : ℝ) * r ^ (k + 1) : ℝ) : ℂ) by
           push_cast; rfl,
@@ -1411,7 +1411,7 @@ theorem norm_cexp_macMahonLogC_sub_le {t : ℝ} (ht : 0 < t) (θ : ℝ) :
     have h1r : (1 - r) ^ 2 ≠ 0 := pow_ne_zero 2 (by linarith)
     have hden2 : (1 - r) ^ 2 + 4 * r * Real.sin (θ / 2) ^ 2 ≠ 0 := by positivity
     rw [show Real.exp (-2 * t) = r ^ 2 by
-      simp only [r, ← Real.exp_nat_mul]; congr 1; push_cast; ring]
+      simp only [r, ← Real.exp_natCast_mul]; congr 1; push_cast; ring]
     field_simp [h1r, hden2]; ring
   linarith
 
@@ -1475,7 +1475,7 @@ theorem norm_cexp_macMahonLogC_minor_arc_le {t θ : ℝ} (ht0 : 0 < t) (ht1 : t 
     nlinarith [pow_nonneg ht0.le 2]
   have hnum_ge : (9 / 4 : ℝ) * u0 ≤ 4 * Real.exp (-2 * t) * u0 := by
     rw [show Real.exp (-2 * t) = r ^ 2 by
-      simp only [r, ← Real.exp_nat_mul]; congr 1; push_cast; ring]
+      simp only [r, ← Real.exp_natCast_mul]; congr 1; push_cast; ring]
     have h916 : (9 / 16 : ℝ) ≤ r ^ 2 := by nlinarith
     nlinarith
   have hstep1 : (9 / 4 : ℝ) * u0 / (2 * t ^ 4) ≤

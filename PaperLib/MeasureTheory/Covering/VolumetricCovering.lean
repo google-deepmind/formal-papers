@@ -65,7 +65,11 @@ at every center have exact area `2 * π * (cosh ρ - 1) = 2 * π * spaceFormBall
 - `MeasureTheory.euclidean_plane_convex_covering_witness`,
   `MeasureTheory.hyperbolic_plane_volumetric_growth_witness`,
   `MeasureTheory.hyperbolicAreaMeasure_local_poly_covering_witness`
--/
+
+## References
+
+* Shih-Yu Chang, *Geometric Approach For Majorizing Measures on Hadamard Manifolds*,
+  arXiv:2208.03400 (2022) (CC BY 4.0). -/
 
 public section
 open PaperLib.Geometry.Hyperbolic
@@ -1464,7 +1468,7 @@ theorem hyperbolic_plane_volumetric_growth_witness :
     rw [Real.cosh_eq]
     have hpow : (2 : ℝ) ^ 12 < (Real.exp 1) ^ 12 :=
       pow_lt_pow_left₀ Real.exp_one_gt_two (by norm_num) (by norm_num)
-    rw [← Real.exp_nat_mul] at hpow; norm_num at hpow
+    rw [← Real.exp_natCast_mul] at hpow; norm_num at hpow
     linarith [Real.exp_pos (-12)]
   have hdiv : (2000 : ℝ) < (Real.cosh 12 - 1) / (Real.cosh 1 - 1) := by
     rw [lt_div_iff₀ hcosh1_pos]; nlinarith

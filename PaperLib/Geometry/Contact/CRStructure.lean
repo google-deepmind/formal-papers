@@ -12,7 +12,10 @@ import Mathlib.Tactic.Module
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.ContMDiff.LeftInverse
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 
@@ -51,6 +54,11 @@ derivative without a `1/2` factor (`X(η Y) - Y(η X) - η([X, Y])`), matching
   metric and contact metric structure.
 - `CRGeometry.not_bijective_flat_mextDeriv`, `CRGeometry.not_isSymplectic_mextDeriv`: `dη` is
   always degenerate and never symplectic for a contact form.
+
+## References
+
+* Janet Talvacchia, *CR structures, k-contact structures, and generalized Sasakian structures*,
+  arXiv:2408.13835 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -179,7 +187,7 @@ def realSubbundleEquivSubbundle (x : M) : CR.subbundle x ≃ₗ[ℝ] CR.realSubb
   LinearEquiv.ofBijective
     (((TauCeti.realPart (TangentSpace I x)).comp
       ((CR.subbundle x).restrictScalars ℝ).subtype).codRestrict
-      (CR.realSubbundle x) fun z ↦ CR.realPart_mem_realSubbundle z.2)
+      (CR.realSubbundle x) fun z ↦ CR.realPart_mem_realSubbundle z.property)
     ⟨fun ⟨_, hz₁⟩ ⟨_, hz₂⟩ h ↦ Subtype.ext <|
         CR.eq_of_mem_subbundle_of_realPart_eq hz₁ hz₂ (congrArg Subtype.val h),
       fun ⟨_, z, hz, hzx⟩ ↦ ⟨⟨z, hz⟩, Subtype.ext hzx⟩⟩
@@ -187,11 +195,11 @@ def realSubbundleEquivSubbundle (x : M) : CR.subbundle x ≃ₗ[ℝ] CR.realSubb
 @[simp, grind =]
 theorem coe_realSubbundleEquivSubbundle_apply (x : M) (z : CR.subbundle x) :
     ((CR.realSubbundleEquivSubbundle x z : CR.realSubbundle x) : TangentSpace I x) =
-      TauCeti.realPart (TangentSpace I x) z.1 := by rfl
+      TauCeti.realPart (TangentSpace I x) z.val := by rfl
 
 @[simp, grind =]
 theorem realPart_coe_realSubbundleEquivSubbundle_symm (x : M) (u : CR.realSubbundle x) :
-    TauCeti.realPart (TangentSpace I x) ((CR.realSubbundleEquivSubbundle x).symm u).1 = u.1 :=
+    TauCeti.realPart (TangentSpace I x) ((CR.realSubbundleEquivSubbundle x).symm u).val = u.val :=
   congrArg Subtype.val ((CR.realSubbundleEquivSubbundle x).apply_symm_apply u)
 
 private def jLinearMap (x : M) : CR.realSubbundle x →ₗ[ℝ] CR.realSubbundle x :=
@@ -201,13 +209,13 @@ private def jLinearMap (x : M) : CR.realSubbundle x →ₗ[ℝ] CR.realSubbundle
 
 private theorem jLinearMap_sq (x : M) (u : CR.realSubbundle x) :
     jLinearMap CR x (jLinearMap CR x u) = -u := by
-  simp only [jLinearMap, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [jLinearMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply]
   apply (CR.realSubbundleEquivSubbundle x).symm.injective
   rw [map_neg, LinearEquiv.symm_apply_apply]
   ext1
-  change Complex.I • (Complex.I • ((CR.realSubbundleEquivSubbundle x).symm u).1) =
-    -((CR.realSubbundleEquivSubbundle x).symm u).1
+  change Complex.I • (Complex.I • ((CR.realSubbundleEquivSubbundle x).symm u).val) =
+    -((CR.realSubbundleEquivSubbundle x).symm u).val
   rw [smul_smul, Complex.I_mul_I, neg_one_smul]
 
 /-- The canonical almost complex structure `J : D_x → D_x` induced by `H_x` via
@@ -220,14 +228,14 @@ def J (x : M) : AlmostComplexStructure (CR.realSubbundle x) where
 theorem coe_J_apply (x : M) (u : CR.realSubbundle x) :
     (CR.J x u : TangentSpace I x) =
       TauCeti.realPart (TangentSpace I x)
-        (Complex.I • ((CR.realSubbundleEquivSubbundle x).symm u).1) := by rfl
+        (Complex.I • ((CR.realSubbundleEquivSubbundle x).symm u).val) := by rfl
 
 @[grind =]
 theorem J_apply_J (x : M) (u : CR.realSubbundle x) : CR.J x (CR.J x u) = -u :=
   jLinearMap_sq CR x u
 
 theorem coe_J_apply_J (x : M) (u : CR.realSubbundle x) :
-    (CR.J x (CR.J x u) : TangentSpace I x) = -u.1 := by
+    (CR.J x (CR.J x u) : TangentSpace I x) = -u.val := by
   simp
 
 /-- Every `z ∈ H_x` satisfies `J (Re z) = -Im z`. -/
@@ -255,17 +263,17 @@ theorem J_neg_imaginaryPart_of_mem_subbundle {x : M} {z : ℂ ⊗[ℝ] TangentSp
 
 /-- For every `u ∈ D_x`, the `(1, 0)`-vector `1 ⊗ u - i ⊗ J u` belongs to `H_x`. -/
 theorem one_tmul_sub_I_tmul_J_mem_subbundle (x : M) (u : CR.realSubbundle x) :
-    (1 : ℂ) ⊗ₜ[ℝ] u.1 - Complex.I ⊗ₜ[ℝ] (CR.J x u).1 ∈ CR.subbundle x := by
-  set z := ((CR.realSubbundleEquivSubbundle x).symm u).1
-  have hz : z ∈ CR.subbundle x := ((CR.realSubbundleEquivSubbundle x).symm u).2
-  have hre : TauCeti.realPart (TangentSpace I x) z = u.1 :=
+    (1 : ℂ) ⊗ₜ[ℝ] u.val - Complex.I ⊗ₜ[ℝ] (CR.J x u).val ∈ CR.subbundle x := by
+  set z := ((CR.realSubbundleEquivSubbundle x).symm u).val
+  have hz : z ∈ CR.subbundle x := ((CR.realSubbundleEquivSubbundle x).symm u).property
+  have hre : TauCeti.realPart (TangentSpace I x) z = u.val :=
     CR.realPart_coe_realSubbundleEquivSubbundle_symm x u
-  have him : -TauCeti.imaginaryPart (TangentSpace I x) z = (CR.J x u).1 := by
+  have him : -TauCeti.imaginaryPart (TangentSpace I x) z = (CR.J x u).val := by
     have h := CR.J_realPart_of_mem_subbundle hz
     have hu : (⟨TauCeti.realPart (TangentSpace I x) z, CR.realPart_mem_realSubbundle hz⟩ :
         CR.realSubbundle x) = u := Subtype.ext hre
     exact (hu ▸ h).symm
-  have hdecomp : (1 : ℂ) ⊗ₜ[ℝ] u.1 - Complex.I ⊗ₜ[ℝ] (CR.J x u).1 = z := by
+  have hdecomp : (1 : ℂ) ⊗ₜ[ℝ] u.val - Complex.I ⊗ₜ[ℝ] (CR.J x u).val = z := by
     rw [← hre, ← him, TensorProduct.tmul_neg, sub_neg_eq_add,
       one_tmul_realPart_add_I_tmul_imaginaryPart]
   exact hdecomp ▸ hz
@@ -273,7 +281,7 @@ theorem one_tmul_sub_I_tmul_J_mem_subbundle (x : M) (u : CR.realSubbundle x) :
 /-- A complex vector `z` lies in `H_x` iff `z = 1 ⊗ u - i ⊗ J u` for some `u ∈ D_x`. -/
 theorem mem_subbundle_iff {x : M} {z : ℂ ⊗[ℝ] TangentSpace I x} :
     z ∈ CR.subbundle x ↔
-      ∃ u : CR.realSubbundle x, z = (1 : ℂ) ⊗ₜ[ℝ] u.1 - Complex.I ⊗ₜ[ℝ] (CR.J x u).1 := by
+      ∃ u : CR.realSubbundle x, z = (1 : ℂ) ⊗ₜ[ℝ] u.val - Complex.I ⊗ₜ[ℝ] (CR.J x u).val := by
   refine ⟨fun hz ↦ ⟨⟨TauCeti.realPart _ z, CR.realPart_mem_realSubbundle hz⟩, ?_⟩, ?_⟩
   · rw [CR.J_realPart_of_mem_subbundle hz, TensorProduct.tmul_neg, sub_neg_eq_add,
       one_tmul_realPart_add_I_tmul_imaginaryPart]
@@ -283,7 +291,7 @@ theorem mem_subbundle_iff {x : M} {z : ℂ ⊗[ℝ] TangentSpace I x} :
 theorem mem_realSubbundle_iff_exists {x : M} {X : TangentSpace I x} :
     X ∈ CR.realSubbundle x ↔
       ∃ Y : TangentSpace I x, (1 : ℂ) ⊗ₜ[ℝ] X - Complex.I ⊗ₜ[ℝ] Y ∈ CR.subbundle x :=
-  ⟨fun hX ↦ ⟨(CR.J x ⟨X, hX⟩).1, CR.one_tmul_sub_I_tmul_J_mem_subbundle x ⟨X, hX⟩⟩,
+  ⟨fun hX ↦ ⟨(CR.J x ⟨X, hX⟩).val, CR.one_tmul_sub_I_tmul_J_mem_subbundle x ⟨X, hX⟩⟩,
     fun ⟨_, hY⟩ ↦ ⟨_, hY, by simp⟩⟩
 
 /-- Characterization `D_x = T_x M ∩ (H_x ⊕ \overline{H_x})`. -/
@@ -292,7 +300,7 @@ theorem mem_realSubbundle_iff_exists_add_tmulConj {x : M} {X : TangentSpace I x}
       ∃ z₁ ∈ CR.subbundle x, ∃ z₂ ∈ CR.subbundle x,
         (1 : ℂ) ⊗ₜ[ℝ] X = z₁ + tmulConj (TangentSpace I x) z₂ := by
   refine ⟨fun hX ↦ ?_, ?_⟩
-  · set z := (1 : ℂ) ⊗ₜ[ℝ] X - Complex.I ⊗ₜ[ℝ] (CR.J x ⟨X, hX⟩).1
+  · set z := (1 : ℂ) ⊗ₜ[ℝ] X - Complex.I ⊗ₜ[ℝ] (CR.J x ⟨X, hX⟩).val
     have hz : z ∈ CR.subbundle x := CR.one_tmul_sub_I_tmul_J_mem_subbundle x ⟨X, hX⟩
     refine ⟨(2⁻¹ : ℂ) • z, (CR.subbundle x).smul_mem _ hz, (2⁻¹ : ℂ) • z,
       (CR.subbundle x).smul_mem _ hz, ?_⟩
@@ -313,7 +321,7 @@ theorem mem_realSubbundle_iff_exists_add_tmulConj {x : M} {X : TangentSpace I x}
 /-- If `1 ⊗ u - i ⊗ v ∈ H_x`, then `u ∈ D_x` and `v = J u`. -/
 theorem eq_J_of_mem_subbundle {x : M} {u v : TangentSpace I x}
     (h : (1 : ℂ) ⊗ₜ[ℝ] u - Complex.I ⊗ₜ[ℝ] v ∈ CR.subbundle x) :
-    ∃ hu : u ∈ CR.realSubbundle x, (CR.J x ⟨u, hu⟩).1 = v := by
+    ∃ hu : u ∈ CR.realSubbundle x, (CR.J x ⟨u, hu⟩).val = v := by
   have hu : u ∈ CR.realSubbundle x := CR.mem_realSubbundle_iff_exists.mpr ⟨v, h⟩
   refine ⟨hu, ?_⟩
   have h1 := CR.J_realPart_of_mem_subbundle h
@@ -467,7 +475,7 @@ vector field `C^n` at `x`. -/
 theorem contMDiffAt_J_apply {n : ℕ∞ω} [ENat.LEInfty n]
     {X : Π y : M, TangentSpace I y} {x : M}
     (hX : ContMDiffAt I I.tangent n (T% X) x) (hXmem : ∀ y, X y ∈ CR.realSubbundle y) :
-    ContMDiffAt I I.tangent n (T% fun y ↦ (CR.J y ⟨X y, hXmem y⟩).1) x := by
+    ContMDiffAt I I.tangent n (T% fun y ↦ (CR.J y ⟨X y, hXmem y⟩).val) x := by
   classical
   obtain ⟨U, hU, hxU, Z, hZre, hZim, hZind, hZspan⟩ := CR.exists_localFrame x
   have hF := isDistributionFrameOn_realSubbundle CR hZre hZim hZind hZspan
@@ -550,7 +558,7 @@ theorem contMDiffAt_J_apply {n : ℕ∞ω} [ENat.LEInfty n]
 theorem contMDiff_J_apply {n : ℕ∞ω} [ENat.LEInfty n]
     {X : Π y : M, TangentSpace I y}
     (hX : CMDiff n (T% X)) (hXmem : ∀ y, X y ∈ CR.realSubbundle y) :
-    CMDiff n (T% fun y ↦ (CR.J y ⟨X y, hXmem y⟩).1) :=
+    CMDiff n (T% fun y ↦ (CR.J y ⟨X y, hXmem y⟩).val) :=
   fun x ↦ CR.contMDiffAt_J_apply (hX x) hXmem
 
 end RealSubbundle
@@ -568,15 +576,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- A smooth `1`-form `η` is a **pseudohermitian `1`-form** for `CR` if `η` vanishes nowhere and
 its kernel distribution equals `CR.realSubbundle` pointwise. -/
 def IsPseudohermitianForm (η : SmoothForm I M ℝ 1) (CR : AlmostCRStructure I M) : Prop :=
-  (∀ x, η.1 x ≠ 0) ∧ ∀ x, CR.realSubbundle x = η.kerDistribution x
+  (∀ x, η.val x ≠ 0) ∧ ∀ x, CR.realSubbundle x = η.kerDistribution x
 
 @[simp, grind =]
 theorem isPseudohermitianForm_iff (η : SmoothForm I M ℝ 1) (CR : AlmostCRStructure I M) :
     IsPseudohermitianForm η CR ↔
-      (∀ x, η.1 x ≠ 0) ∧ ∀ x, CR.realSubbundle x = η.kerDistribution x := Iff.rfl
+      (∀ x, η.val x ≠ 0) ∧ ∀ x, CR.realSubbundle x = η.kerDistribution x := Iff.rfl
 
 theorem IsPseudohermitianForm.apply_ne_zero {η : SmoothForm I M ℝ 1}
-    {CR : AlmostCRStructure I M} (hη : IsPseudohermitianForm η CR) (x : M) : η.1 x ≠ 0 := hη.1 x
+    {CR : AlmostCRStructure I M} (hη : IsPseudohermitianForm η CR) (x : M) : η.val x ≠ 0 := hη.1 x
 
 theorem IsPseudohermitianForm.realSubbundle_eq {η : SmoothForm I M ℝ 1}
     {CR : AlmostCRStructure I M} (hη : IsPseudohermitianForm η CR) (x : M) :
@@ -584,8 +592,8 @@ theorem IsPseudohermitianForm.realSubbundle_eq {η : SmoothForm I M ℝ 1}
 
 theorem IsPseudohermitianForm.apply_coe_eq_zero {η : SmoothForm I M ℝ 1}
     {CR : AlmostCRStructure I M} (hη : IsPseudohermitianForm η CR) {x : M}
-    (u : CR.realSubbundle x) : η.1 x ![u.1] = 0 :=
-  SmoothForm.mem_kerDistribution.mp ((hη.2 x).le u.2)
+    (u : CR.realSubbundle x) : η.val x ![u.val] = 0 :=
+  SmoothForm.mem_kerDistribution.mp ((hη.2 x).le u.property)
 
 /-- A manifold admitting a pseudohermitian `1`-form for an almost CR structure of rank `l` has
 real dimension `2 * l + 1`. -/
@@ -613,17 +621,17 @@ theorem IsPseudohermitianForm.finrank_model_eq [FiniteDimensional ℝ E] [Nonemp
 of `AlmostContactMetricStructure.IsContactMetric`. -/
 def leviForm (η : SmoothForm I M ℝ 1) (CR : AlmostCRStructure I M) (x : M)
     (u v : CR.realSubbundle x) : ℝ :=
-  (1 / 2 : ℝ) * mextDeriv η.1 x ![(CR.J x u).1, v.1]
+  (1 / 2 : ℝ) * mextDeriv η.val x ![(CR.J x u).val, v.val]
 
 /-- Unfolding lemma for `CRGeometry.leviForm`. -/
 theorem leviForm_def (η : SmoothForm I M ℝ 1) (CR : AlmostCRStructure I M) (x : M)
     (u v : CR.realSubbundle x) :
-    leviForm η CR x u v = (1 / 2 : ℝ) * mextDeriv η.1 x ![(CR.J x u).1, v.1] := by rfl
+    leviForm η CR x u v = (1 / 2 : ℝ) * mextDeriv η.val x ![(CR.J x u).val, v.val] := by rfl
 
 @[simp, grind =]
 theorem leviForm_apply (η : SmoothForm I M ℝ 1) (CR : AlmostCRStructure I M) (x : M)
     (u v : CR.realSubbundle x) :
-    leviForm η CR x u v = (1 / 2 : ℝ) * mextDeriv η.1 x ![(CR.J x u).1, v.1] := by rfl
+    leviForm η CR x u v = (1 / 2 : ℝ) * mextDeriv η.val x ![(CR.J x u).val, v.val] := by rfl
 
 theorem leviForm_add_left (η : SmoothForm I M ℝ 1) (CR : AlmostCRStructure I M) (x : M)
     (u₁ u₂ v : CR.realSubbundle x) :
@@ -659,7 +667,7 @@ theorem leviForm_zero_right (η : SmoothForm I M ℝ 1) (CR : AlmostCRStructure 
   simpa using leviForm_smul_right η CR x 0 u 0
 
 private theorem mextDeriv_apply_neg_left (η : SmoothForm I M ℝ 1) (x : M)
-    (u v : TangentSpace I x) : mextDeriv η.1 x ![-u, v] = -mextDeriv η.1 x ![u, v] := by
+    (u v : TangentSpace I x) : mextDeriv η.val x ![-u, v] = -mextDeriv η.val x ![u, v] := by
   rw [SmoothForm.mextDeriv_eq_bilinFormAt, map_neg, LinearMap.neg_apply,
     ← SmoothForm.mextDeriv_eq_bilinFormAt]
 
@@ -692,8 +700,9 @@ private theorem contMDiffOn_imaginaryPart_sum {U : Set M} {l : ℕ}
 private theorem mextDeriv_cr_invariance_aux (CR : SmoothCRStructure I M)
     {η : SmoothForm I M ℝ 1} (hη : IsPseudohermitianForm η CR.toAlmostCRStructure) (x : M)
     (u v : CR.realSubbundle x) :
-    mextDeriv η.1 x ![(CR.J x u).1, (CR.J x v).1] = mextDeriv η.1 x ![u.1, v.1] ∧
-      mextDeriv η.1 x ![u.1, (CR.J x v).1] + mextDeriv η.1 x ![(CR.J x u).1, v.1] = 0 := by
+    mextDeriv η.val x ![(CR.J x u).val, (CR.J x v).val] = mextDeriv η.val x ![u.val, v.val] ∧
+      mextDeriv η.val x ![u.val, (CR.J x v).val] + mextDeriv η.val x ![(CR.J x u).val, v.val] =
+          0 := by
   obtain ⟨U, hU, hxU, Z, hZre, hZim, -, hZspan⟩ := CR.exists_localFrame x
   have hzu := CR.toAlmostCRStructure.one_tmul_sub_I_tmul_J_mem_subbundle x u
   have hzv := CR.toAlmostCRStructure.one_tmul_sub_I_tmul_J_mem_subbundle x v
@@ -718,18 +727,18 @@ private theorem mextDeriv_cr_invariance_aux (CR : SmoothCRStructure I M)
   have hbr := CR.involutive.complexMlieBracket_mem hU
     (hZU_re.mdifferentiableOn (by simp)) (hZU_im.mdifferentiableOn (by simp))
     (hZV_re.mdifferentiableOn (by simp)) (hZV_im.mdifferentiableOn (by simp)) hZUm hZVm hxU
-  have hU₁x : U₁ x = u.1 := by
-    change TauCeti.realPart (TangentSpace I x) (∑ i, cu i • Z i x) = u.1; rw [hcu]; simp
-  have hU₂x : U₂ x = (CR.J x u).1 := by
-    change -TauCeti.imaginaryPart (TangentSpace I x) (∑ i, cu i • Z i x) = (CR.J x u).1
+  have hU₁x : U₁ x = u.val := by
+    change TauCeti.realPart (TangentSpace I x) (∑ i, cu i • Z i x) = u.val; rw [hcu]; simp
+  have hU₂x : U₂ x = (CR.J x u).val := by
+    change -TauCeti.imaginaryPart (TangentSpace I x) (∑ i, cu i • Z i x) = (CR.J x u).val
     rw [hcu]; simp
-  have hV₁x : V₁ x = v.1 := by
-    change TauCeti.realPart (TangentSpace I x) (∑ i, cv i • Z i x) = v.1; rw [hcv]; simp
-  have hV₂x : V₂ x = (CR.J x v).1 := by
-    change -TauCeti.imaginaryPart (TangentSpace I x) (∑ i, cv i • Z i x) = (CR.J x v).1
+  have hV₁x : V₁ x = v.val := by
+    change TauCeti.realPart (TangentSpace I x) (∑ i, cv i • Z i x) = v.val; rw [hcv]; simp
+  have hV₂x : V₂ x = (CR.J x v).val := by
+    change -TauCeti.imaginaryPart (TangentSpace I x) (∑ i, cv i • Z i x) = (CR.J x v).val
     rw [hcv]; simp
   have hKer {W : Π y : M, TangentSpace I y} (hW : ∀ y ∈ U, W y ∈ CR.realSubbundle y) :
-      ∀ᶠ y in 𝓝 x, W y ∈ RoughForm.ker η.1 y :=
+      ∀ᶠ y in 𝓝 x, W y ∈ RoughForm.ker η.val y :=
     eventually_of_mem (hU.mem_nhds hxU) fun y hy ↦ RoughForm.mem_ker.2 <|
       SmoothForm.mem_kerDistribution.1 <| (hη.2 y).le (hW y hy)
   have hU₁k := hKer fun y hy ↦ CR.toAlmostCRStructure.realPart_mem_realSubbundle (hZUm y hy)
@@ -748,30 +757,30 @@ private theorem mextDeriv_cr_invariance_aux (CR : SmoothCRStructure I M)
     (hdiff hZU_re) (hdiff hZV_im.neg_section) hU₁k hV₂k
   have hc21 := RoughForm.apply_mlieBracket_eq_neg_mextDeriv (η.mdifferentiableAt x)
     (hdiff hZU_im.neg_section) (hdiff hZV_re) hU₂k hV₁k
-  change η.1 x ![mlieBracket I U₂ V₂ x] = -mextDeriv η.1 x ![U₂ x, V₂ x] at hc22
-  change η.1 x ![mlieBracket I U₁ V₂ x] = -mextDeriv η.1 x ![U₁ x, V₂ x] at hc12
-  change η.1 x ![mlieBracket I U₂ V₁ x] = -mextDeriv η.1 x ![U₂ x, V₁ x] at hc21
+  change η.val x ![mlieBracket I U₂ V₂ x] = -mextDeriv η.val x ![U₂ x, V₂ x] at hc22
+  change η.val x ![mlieBracket I U₁ V₂ x] = -mextDeriv η.val x ![U₁ x, V₂ x] at hc12
+  change η.val x ![mlieBracket I U₂ V₁ x] = -mextDeriv η.val x ![U₂ x, V₁ x] at hc21
   rw [hU₁x, hV₁x] at hc11; rw [hU₂x, hV₂x] at hc22
   rw [hU₁x, hV₂x] at hc12; rw [hU₂x, hV₁x] at hc21
   have himZ : (fun y ↦ TauCeti.imaginaryPart (TangentSpace I y) (ZU y)) = -U₂ :=
     funext fun y ↦ by simp [U₂, Uim]
   have himW : (fun y ↦ TauCeti.imaginaryPart (TangentSpace I y) (ZV y)) = -V₂ :=
     funext fun y ↦ by simp [V₂, Vim]
-  have hre_val : η.1 x ![mlieBracket I U₁ V₁ x] - η.1 x ![mlieBracket I U₂ V₂ x] = 0 := by
+  have hre_val : η.val x ![mlieBracket I U₁ V₁ x] - η.val x ![mlieBracket I U₂ V₂ x] = 0 := by
     have h0 := SmoothForm.mem_kerDistribution.1 <|
       (hη.2 x).le (CR.toAlmostCRStructure.realPart_mem_realSubbundle hbr)
     rw [realPart_complexMlieBracket] at h0
-    change η.1 x ![mlieBracket I U₁ V₁ x - mlieBracket I (fun y ↦ TauCeti.imaginaryPart _ (ZU y))
+    change η.val x ![mlieBracket I U₁ V₁ x - mlieBracket I (fun y ↦ TauCeti.imaginaryPart _ (ZU y))
       (fun y ↦ TauCeti.imaginaryPart _ (ZV y)) x] = 0 at h0
     rw [himZ, himW, mlieBracket_neg_left, mlieBracket_neg_right, neg_neg,
       ← SmoothForm.degreeOneEquiv_coe_apply, map_sub,
       SmoothForm.degreeOneEquiv_coe_apply, SmoothForm.degreeOneEquiv_coe_apply] at h0
     exact h0
-  have him_val : -(η.1 x ![mlieBracket I U₁ V₂ x] + η.1 x ![mlieBracket I U₂ V₁ x]) = 0 := by
+  have him_val : -(η.val x ![mlieBracket I U₁ V₂ x] + η.val x ![mlieBracket I U₂ V₁ x]) = 0 := by
     have h0 := SmoothForm.mem_kerDistribution.1 <|
       (hη.2 x).le (CR.toAlmostCRStructure.imaginaryPart_mem_realSubbundle hbr)
     rw [imaginaryPart_complexMlieBracket] at h0
-    change η.1 x ![mlieBracket I U₁ (fun y ↦ TauCeti.imaginaryPart _ (ZV y)) x +
+    change η.val x ![mlieBracket I U₁ (fun y ↦ TauCeti.imaginaryPart _ (ZV y)) x +
       mlieBracket I (fun y ↦ TauCeti.imaginaryPart _ (ZU y)) V₁ x] = 0 at h0
     rw [himZ, himW, mlieBracket_neg_right, mlieBracket_neg_left, ← neg_add,
       SmoothForm.apply_neg_vec, ← SmoothForm.degreeOneEquiv_coe_apply, map_add,
@@ -784,7 +793,7 @@ private theorem mextDeriv_cr_invariance_aux (CR : SmoothCRStructure I M)
 theorem SmoothCRStructure.mextDeriv_J_J_of_isPseudohermitianForm (CR : SmoothCRStructure I M)
     {η : SmoothForm I M ℝ 1} (hη : IsPseudohermitianForm η CR.toAlmostCRStructure)
     (x : M) (u v : CR.realSubbundle x) :
-    mextDeriv η.1 x ![(CR.J x u).1, (CR.J x v).1] = mextDeriv η.1 x ![u.1, v.1] :=
+    mextDeriv η.val x ![(CR.J x u).val, (CR.J x v).val] = mextDeriv η.val x ![u.val, v.val] :=
   (mextDeriv_cr_invariance_aux CR hη x u v).1
 
 /-- Skew-Hermitian identity `dη(u, J v) + dη(J u, v) = 0` for a smooth CR structure. -/
@@ -792,7 +801,7 @@ theorem SmoothCRStructure.mextDeriv_self_J_add_J_self_of_isPseudohermitianForm
     (CR : SmoothCRStructure I M) {η : SmoothForm I M ℝ 1}
     (hη : IsPseudohermitianForm η CR.toAlmostCRStructure)
     (x : M) (u v : CR.realSubbundle x) :
-    mextDeriv η.1 x ![u.1, (CR.J x v).1] + mextDeriv η.1 x ![(CR.J x u).1, v.1] = 0 :=
+    mextDeriv η.val x ![u.val, (CR.J x v).val] + mextDeriv η.val x ![(CR.J x u).val, v.val] = 0 :=
   (mextDeriv_cr_invariance_aux CR hη x u v).2
 
 /-- `J`-invariance of the Levi form for an integrable CR structure:
@@ -813,7 +822,7 @@ theorem SmoothCRStructure.leviForm_symm (CR : SmoothCRStructure I M)
     leviForm η CR.toAlmostCRStructure x u v = leviForm η CR.toAlmostCRStructure x v u := by
   simp only [leviForm_def]
   have h1 := CR.mextDeriv_self_J_add_J_self_of_isPseudohermitianForm hη x u v
-  have h2 := mextDeriv_apply_swap η.1 x u.1 (CR.J x v).1
+  have h2 := mextDeriv_apply_swap η.val x u.val (CR.J x v).val
   linarith
 
 /-- A pseudohermitian `1`-form `η` is **strictly pseudoconvex** for `CR` if its Levi form is
@@ -851,10 +860,10 @@ theorem IsStrictlyPseudoconvexForm.isContactForm {η : SmoothForm I M ℝ 1}
       simpa [SmoothForm.degreeOneEquiv_coe_apply] using h0 v))
   · let u : CR.realSubbundle x := ⟨v, (hη.1.2 x).ge (SmoothForm.mem_kerDistribution.mpr hv)⟩
     by_contra hne
-    have hswap : mextDeriv η.1 x ![(CR.J x u).1, v] = 0 := by
+    have hswap : mextDeriv η.val x ![(CR.J x u).val, v] = 0 := by
       rw [mextDeriv_apply_swap, hperp _ (hη.1.apply_coe_eq_zero (CR.J x u)), neg_zero]
     have hpos := hη.pos (u := u) (fun h ↦ hne (congrArg Subtype.val h))
-    rw [leviForm_def, show u.1 = v from rfl, hswap, mul_zero] at hpos
+    rw [leviForm_def, show u.val = v from rfl, hswap, mul_zero] at hpos
     exact lt_irrefl 0 hpos
 
 end Pseudohermitian
@@ -892,40 +901,40 @@ theorem toAlmostContact_ξ {η : SmoothForm I M ℝ 1} (hη : IsPseudohermitianF
 @[simp, grind =]
 theorem toAlmostContact_η_apply {η : SmoothForm I M ℝ 1} (hη : IsPseudohermitianForm η CR)
     (hηc : η.IsContactForm) (x : M) (v : TangentSpace I x) :
-    (CR.toAlmostContact hη hηc x).η v = η.1 x ![v] := by
+    (CR.toAlmostContact hη hηc x).η v = η.val x ![v] := by
   simp [toAlmostContact, SmoothForm.degreeOneEquiv_coe_apply]
 
 /-- Horizontal projection `v ↦ v - η(v) ξ` into `CR.realSubbundle x`. -/
 def kerProj {η : SmoothForm I M ℝ 1} (hη : IsPseudohermitianForm η CR)
     (hηc : η.IsContactForm) (x : M) : TangentSpace I x →ₗ[ℝ] CR.realSubbundle x where
-  toFun v := ⟨v - η.1 x ![v] • η.reebVectorField x,
+  toFun v := ⟨v - η.val x ![v] • η.reebVectorField x,
     (hη.realSubbundle_eq x).ge <| SmoothForm.mem_kerDistribution.mpr <| by
       rw [← SmoothForm.degreeOneEquiv_coe_apply, map_sub, map_smul, smul_eq_mul,
         SmoothForm.degreeOneEquiv_coe_apply, SmoothForm.degreeOneEquiv_coe_apply,
         hηc.apply_reebVectorField x, mul_one, sub_self]⟩
   map_add' u v := by
-    ext1; change u + v - η.1 x ![u + v] • η.reebVectorField x =
-      (u - η.1 x ![u] • η.reebVectorField x) + (v - η.1 x ![v] • η.reebVectorField x)
+    ext1; change u + v - η.val x ![u + v] • η.reebVectorField x =
+      (u - η.val x ![u] • η.reebVectorField x) + (v - η.val x ![v] • η.reebVectorField x)
     rw [← SmoothForm.degreeOneEquiv_coe_apply, map_add,
       SmoothForm.degreeOneEquiv_coe_apply, SmoothForm.degreeOneEquiv_coe_apply, add_smul]; abel
   map_smul' c v := by
-    ext1; change c • v - η.1 x ![c • v] • η.reebVectorField x =
-      c • (v - η.1 x ![v] • η.reebVectorField x)
+    ext1; change c • v - η.val x ![c • v] • η.reebVectorField x =
+      c • (v - η.val x ![v] • η.reebVectorField x)
     rw [← SmoothForm.degreeOneEquiv_coe_apply, map_smul,
       SmoothForm.degreeOneEquiv_coe_apply, smul_eq_mul, smul_sub, smul_smul]
 
 @[simp, grind =]
 theorem coe_kerProj_apply {η : SmoothForm I M ℝ 1} (hη : IsPseudohermitianForm η CR)
     (hηc : η.IsContactForm) (x : M) (v : TangentSpace I x) :
-    (CR.kerProj hη hηc x v : TangentSpace I x) = v - η.1 x ![v] • η.reebVectorField x := by rfl
+    (CR.kerProj hη hηc x v : TangentSpace I x) = v - η.val x ![v] • η.reebVectorField x := by rfl
 
 @[simp, grind =]
 theorem toAlmostContact_φ_apply {η : SmoothForm I M ℝ 1} (hη : IsPseudohermitianForm η CR)
     (hηc : η.IsContactForm) (x : M) (v : TangentSpace I x) :
-    (CR.toAlmostContact hη hηc x).φ v = (CR.J x (CR.kerProj hη hηc x v)).1 := by
+    (CR.toAlmostContact hη hηc x).φ v = (CR.J x (CR.kerProj hη hηc x v)).val := by
   rw [toAlmostContact, AlmostContactStructure.ofKerAlmostComplex_φ_apply,
     AlmostComplexStructure.transport_apply]
-  change ((CR.J x ((LinearEquiv.ofEq _ _ _).symm _)).1) = _
+  change ((CR.J x ((LinearEquiv.ofEq _ _ _).symm _)).val) = _
   congr 1; apply congrArg (CR.J x); ext1; simp [SmoothForm.degreeOneEquiv_coe_apply]
 
 /-- Smooth Hom-bundle section representing `φ = J ∘ π_D`. -/
@@ -940,27 +949,27 @@ def phiSection {η : SmoothForm I M ℝ 1} (hη : IsPseudohermitianForm η CR)
     have hx₀ : x₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x₀
     let W : Π y : M, TangentSpace I y := fun y ↦ e.symm y w
     have hW : ContMDiffAt I I.tangent ∞ (T% W) x₀ :=
-      (e.contMDiffOn_section_symm e.open_baseSet Subset.rfl contMDiffOn_const).contMDiffAt
+      (e.contMDiffOn_section_symm Subset.rfl contMDiffOn_const).contMDiffAt
         (e.open_baseSet.mem_nhds hx₀)
-    let V : Π y : M, TangentSpace I y := fun y ↦ W y - η.1 y ![W y] • η.reebVectorField y
-    have hηW : ContMDiffAt I 𝓘(ℝ) ∞ (fun y ↦ η.1 y ![W y]) x₀ := by
+    let V : Π y : M, TangentSpace I y := fun y ↦ W y - η.val y ![W y] • η.reebVectorField y
+    have hηW : ContMDiffAt I 𝓘(ℝ) ∞ (fun y ↦ η.val y ![W y]) x₀ := by
       have hdeg := (SmoothForm.degreeOneEquiv η).contMDiff.contMDiffAt.clm_bundle_apply hW
       exact (contMDiffAt_totalSpace_iff.1 hdeg).2.congr_of_eventuallyEq <|
         Eventually.of_forall fun y ↦ by simp
     have hV : ContMDiffAt I I.tangent ∞ (T% V) x₀ :=
       hW.sub_section (hηW.smul_section (hηc.contMDiff_reebVectorField x₀))
-    have hVmem : ∀ y, V y ∈ CR.realSubbundle y := fun y ↦ (CR.kerProj hη hηc y (W y)).2
+    have hVmem : ∀ y, V y ∈ CR.realSubbundle y := fun y ↦ (CR.kerProj hη hηc y (W y)).property
     have heJV := (contMDiffAt_section_iff (IB := I) (F := E) (E := TangentSpace I)
-      (s := fun y ↦ (CR.J y ⟨V y, hVmem y⟩).1) x₀).1 (CR.contMDiffAt_J_apply hV hVmem)
+      (s := fun y ↦ (CR.J y ⟨V y, hVmem y⟩).val) x₀).1 (CR.contMDiffAt_J_apply hV hVmem)
     refine heJV.congr_of_eventuallyEq ?_
     filter_upwards [e.open_baseSet.mem_nhds hx₀] with y hy
     rw [ContinuousLinearMap.inCoordinates_eq (F := E) (E := TangentSpace I) (F' := E)
         (E' := TangentSpace I) (x₀ := x₀) (x := y) (y₀ := x₀) (y := y) hy hy]
     change ((e.continuousLinearEquivAt ℝ y hy)
         ((CR.toAlmostContact hη hηc y).φ ((e.continuousLinearEquivAt ℝ y hy).symm w))) =
-      (e ⟨y, (CR.J y ⟨V y, hVmem y⟩).1⟩).2
+      (e ⟨y, (CR.J y ⟨V y, hVmem y⟩).val⟩).2
     rw [Trivialization.symm_continuousLinearEquivAt_eq, Trivialization.symmL_apply e hy]
-    have hφeq : (CR.toAlmostContact hη hηc y).φ (e.symm y w) = (CR.J y ⟨V y, hVmem y⟩).1 := by
+    have hφeq : (CR.toAlmostContact hη hηc y).φ (e.symm y w) = (CR.J y ⟨V y, hVmem y⟩).val := by
       rw [CR.toAlmostContact_φ_apply]; congr 1
     rw [hφeq, Trivialization.coe_continuousLinearEquivAt_eq,
       e.continuousLinearMapAt_apply_of_mem ℝ hy]
@@ -999,10 +1008,10 @@ def toBilinearSection {η : SmoothForm I M ℝ 1}
 theorem toBilinearSection_apply {η : SmoothForm I M ℝ 1}
     (hη : IsStrictlyPseudoconvexForm η CR.toAlmostCRStructure) (x : M) (u v : TangentSpace I x) :
     CR.toBilinearSection hη x u v =
-      (1 / 2 : ℝ) * mextDeriv η.1 x
+      (1 / 2 : ℝ) * mextDeriv η.val x
           ![(CR.toAlmostCRStructure.toAlmostContact hη.toIsPseudohermitianForm
             hη.isContactForm x).φ u, v] +
-        η.1 x ![u] * η.1 x ![v] := by
+        η.val x ![u] * η.val x ![v] := by
   have : ∀ x : M, ContinuousAdd (TangentSpace I x →L[ℝ] ℝ) := fun _ ↦ inferInstance
   have hdef : CR.toBilinearSection hη =
       (1 / 2 : ℝ) • (SmoothTwoForm.flatComp (mextDerivₗ I 1 η)
@@ -1014,26 +1023,27 @@ theorem toBilinearSection_apply {η : SmoothForm I M ℝ 1}
     SmoothTwoForm.flatComp_apply, ContinuousLinearMap.comp_apply,
     AlmostCRStructure.phiSection_apply, SmoothTwoForm.flat_apply, SmoothBundleForm.eval₂_apply,
     mextDerivₗ_apply, smul_eq_mul]
-  change (1 / 2 : ℝ) * mextDeriv η.1 x
+  change (1 / 2 : ℝ) * mextDeriv η.val x
       ![(CR.toAlmostCRStructure.toAlmostContact hη.toIsPseudohermitianForm
         hη.isContactForm x).φ u, v] +
       ((contactFlatSection η x) u v - (dEtaFlatSection η x) u v) = _
-  have h1 : (contactFlatSection η x) u v = mextDeriv η.1 x ![u, v] + η.1 x ![u] * η.1 x ![v] :=
+  have h1 : (contactFlatSection η x) u v =
+      mextDeriv η.val x ![u, v] + η.val x ![u] * η.val x ![v] :=
     η.contactFlat_apply x u v
-  have h2 : (dEtaFlatSection η x) u v = mextDeriv η.1 x ![u, v] := by
+  have h2 : (dEtaFlatSection η x) u v = mextDeriv η.val x ![u, v] := by
     simp [dEtaFlatSection, SmoothTwoForm.flat_apply]
   rw [h1, h2]; ring
 
 private theorem mextDeriv_phi_apply_eq {η : SmoothForm I M ℝ 1}
     (hη : IsStrictlyPseudoconvexForm η CR.toAlmostCRStructure) (x : M) (u v : TangentSpace I x) :
-    mextDeriv η.1 x
+    mextDeriv η.val x
         ![(CR.toAlmostCRStructure.toAlmostContact hη.toIsPseudohermitianForm
           hη.isContactForm x).φ u, v] =
       2 * leviForm η CR.toAlmostCRStructure x
         (CR.toAlmostCRStructure.kerProj hη.toIsPseudohermitianForm hη.isContactForm x u)
         (CR.toAlmostCRStructure.kerProj hη.toIsPseudohermitianForm hη.isContactForm x v) := by
   set vD := CR.toAlmostCRStructure.kerProj hη.toIsPseudohermitianForm hη.isContactForm x v
-  have hv : v = vD.1 + η.1 x ![v] • η.reebVectorField x := by
+  have hv : v = vD.val + η.val x ![v] • η.reebVectorField x := by
     simp [vD, AlmostCRStructure.coe_kerProj_apply]
   rw [AlmostCRStructure.toAlmostContact_φ_apply]
   conv_lhs => rw [hv]
@@ -1053,17 +1063,17 @@ theorem toBilinearSection_mem {η : SmoothForm I M ℝ 1}
       mextDeriv_phi_apply_eq CR hη, CR.leviForm_symm hη.toIsPseudohermitianForm]; ring
   · set vD := CR.toAlmostCRStructure.kerProj hη.toIsPseudohermitianForm hη.isContactForm x v
     have heq : CR.toBilinearSection hη x v v =
-        leviForm η CR.toAlmostCRStructure x vD vD + η.1 x ![v] * η.1 x ![v] := by
+        leviForm η CR.toAlmostCRStructure x vD vD + η.val x ![v] * η.val x ![v] := by
       rw [toBilinearSection_apply, mextDeriv_phi_apply_eq CR hη]; ring
-    have hsum : leviForm η CR.toAlmostCRStructure x vD vD + η.1 x ![v] * η.1 x ![v] = 0 →
+    have hsum : leviForm η CR.toAlmostCRStructure x vD vD + η.val x ![v] * η.val x ![v] = 0 →
         False := fun h0 ↦ by
       have hl0 : leviForm η CR.toAlmostCRStructure x vD vD = 0 := by
-        linarith [hη.nonneg x vD, mul_self_nonneg (η.1 x ![v])]
-      have he0 : η.1 x ![v] = 0 := mul_self_eq_zero.mp <| by
-        linarith [hη.nonneg x vD, mul_self_nonneg (η.1 x ![v])]
+        linarith [hη.nonneg x vD, mul_self_nonneg (η.val x ![v])]
+      have he0 : η.val x ![v] = 0 := mul_self_eq_zero.mp <| by
+        linarith [hη.nonneg x vD, mul_self_nonneg (η.val x ![v])]
       have hvD0 : vD = 0 := by by_contra hne; exact (hη.pos hne).ne' hl0
       apply hv
-      have hvv : v = vD.1 + η.1 x ![v] • η.reebVectorField x := by
+      have hvv : v = vD.val + η.val x ![v] • η.reebVectorField x := by
         simp [vD, AlmostCRStructure.coe_kerProj_apply]
       rw [hvv, hvD0, he0, Submodule.coe_zero, zero_smul, add_zero]
     rw [heq]
@@ -1080,10 +1090,10 @@ def toRiemannianMetric {η : SmoothForm I M ℝ 1}
 theorem toRiemannianMetric_inner {η : SmoothForm I M ℝ 1}
     (hη : IsStrictlyPseudoconvexForm η CR.toAlmostCRStructure) (x : M) (u v : TangentSpace I x) :
     (CR.toRiemannianMetric hη).inner x u v =
-      (1 / 2 : ℝ) * mextDeriv η.1 x
+      (1 / 2 : ℝ) * mextDeriv η.val x
           ![(CR.toAlmostCRStructure.toAlmostContact hη.toIsPseudohermitianForm
             hη.isContactForm x).φ u, v] +
-        η.1 x ![u] * η.1 x ![v] := by
+        η.val x ![u] * η.val x ![v] := by
   rw [toRiemannianMetric, ContMDiffRiemannianMetric.ofPositiveDefiniteSection_inner,
     CR.toBilinearSection_apply]
 
@@ -1134,7 +1144,7 @@ private theorem withMetricPointwiseAlmostContact_η_apply {η : SmoothForm I M �
     (hη : IsStrictlyPseudoconvexForm η CR.toAlmostCRStructure)
     (x : WithMetric (CR.toRiemannianMetric hη)) (v : TangentSpace I x) :
     (CR.withMetricPointwiseAlmostContact hη x).η v =
-      η.1 x.ofWithMetric ![mfderiv I I WithMetric.ofWithMetric x v] := by
+      η.val x.ofWithMetric ![mfderiv I I WithMetric.ofWithMetric x v] := by
   change (CR.toAlmostCRStructure.toAlmostContact hη.toIsPseudohermitianForm
     hη.isContactForm x.ofWithMetric).η (mfderiv I I WithMetric.ofWithMetric x v) = _
   exact AlmostCRStructure.toAlmostContact_η_apply ..
@@ -1222,22 +1232,22 @@ def toAlmostContactMetric {η : SmoothForm I M ℝ 1}
     set uM := mfderiv I I WithMetric.ofWithMetric x u
     set vM := mfderiv I I WithMetric.ofWithMetric x v
     rw [toRiemannianMetric_inner, toRiemannianMetric_inner]
-    have hηu : η.1 x.ofWithMetric ![S.φ uM] = 0 := by simpa [S] using S.η_φ uM
-    have hηv : η.1 x.ofWithMetric ![S.φ vM] = 0 := by simpa [S] using S.η_φ vM
+    have hηu : η.val x.ofWithMetric ![S.φ uM] = 0 := by simpa [S] using S.η_φ uM
+    have hηv : η.val x.ofWithMetric ![S.φ vM] = 0 := by simpa [S] using S.η_φ vM
     rw [hηu, hηv, mul_zero, add_zero]
     set uD := CR.toAlmostCRStructure.kerProj hη.toIsPseudohermitianForm hη.isContactForm
       x.ofWithMetric uM
     set vD := CR.toAlmostCRStructure.kerProj hη.toIsPseudohermitianForm hη.isContactForm
       x.ofWithMetric vM
-    have hφφu : S.φ (S.φ uM) = -uD.1 := by
+    have hφφu : S.φ (S.φ uM) = -uD.val := by
       rw [S.φ_apply_φ]; simp [S, uD, AlmostCRStructure.coe_kerProj_apply]; abel
     rw [hφφu, mextDeriv_apply_neg_left,
-      show S.φ vM = (CR.J x.ofWithMetric vD).1 from AlmostCRStructure.toAlmostContact_φ_apply ..,
+      show S.φ vM = (CR.J x.ofWithMetric vD).val from AlmostCRStructure.toAlmostContact_φ_apply ..,
       mextDeriv_apply_swap, neg_neg]
     have hsym := CR.leviForm_symm hη.toIsPseudohermitianForm x.ofWithMetric vD uD
     have hphi := mextDeriv_phi_apply_eq CR hη x.ofWithMetric uM vM
     rw [leviForm_def, leviForm_def] at hsym
-    rw [show (1 / 2 : ℝ) * mextDeriv η.1 x.ofWithMetric ![S.φ uM, vM] =
+    rw [show (1 / 2 : ℝ) * mextDeriv η.val x.ofWithMetric ![S.φ uM, vM] =
       leviForm η CR.toAlmostCRStructure x.ofWithMetric uD vD by rw [hphi]; ring, leviForm_def]
     linarith
 
@@ -1263,7 +1273,7 @@ theorem toAlmostContactMetric_η_apply {η : SmoothForm I M ℝ 1}
     (hη : IsStrictlyPseudoconvexForm η CR.toAlmostCRStructure)
     (x : WithMetric (CR.toRiemannianMetric hη)) (v : TangentSpace I x) :
     (CR.toAlmostContactMetric hη).η x v =
-      η.1 x.ofWithMetric ![mfderiv I I WithMetric.ofWithMetric x v] :=
+      η.val x.ofWithMetric ![mfderiv I I WithMetric.ofWithMetric x v] :=
   CR.withMetricPointwiseAlmostContact_η_apply hη x v
 
 /-- **The induced almost contact metric structure is contact metric** (`dη = Φ`). -/
@@ -1284,10 +1294,10 @@ theorem isContactMetric_toAlmostContactMetric {η : SmoothForm I M ℝ 1}
   have hpbX := fun z : WithMetric g ↦ mpullback_toWithMetric_apply g X z
   have hpbY := fun z : WithMetric g ↦ mpullback_toWithMetric_apply g Y z
   have hηY : (fun z : WithMetric g ↦ (CR.toAlmostContactMetric hη).η z (Y z)) =
-      (fun y : M ↦ η.1 y ![Y' y]) ∘ WithMetric.ofWithMetric := funext fun z ↦ by
+      (fun y : M ↦ η.val y ![Y' y]) ∘ WithMetric.ofWithMetric := funext fun z ↦ by
     rw [toAlmostContactMetric_η_apply, Function.comp_apply, ← hpbY z]
   have hηX : (fun z : WithMetric g ↦ (CR.toAlmostContactMetric hη).η z (X z)) =
-      (fun y : M ↦ η.1 y ![X' y]) ∘ WithMetric.ofWithMetric := funext fun z ↦ by
+      (fun y : M ↦ η.val y ![X' y]) ∘ WithMetric.ofWithMetric := funext fun z ↦ by
     rw [toAlmostContactMetric_η_apply, Function.comp_apply, ← hpbX z]
   have hbr : mfderiv I I WithMetric.ofWithMetric x (mlieBracket I X Y x) =
       mlieBracket I X' Y' x.ofWithMetric := by
@@ -1300,7 +1310,7 @@ theorem isContactMetric_toAlmostContactMetric {η : SmoothForm I M ℝ 1}
       (WithMetric.contMDiff_toWithMetric (g := g) x.ofWithMetric) (le_rfl : minSmoothness ℝ 2 ≤ _)
     exact (mpullback_toWithMetric_apply g (mlieBracket I X Y) x).symm.trans hpbBr
   have h2d : (CR.toAlmostContactMetric hη).twoDEta X Y x =
-      mextDeriv η.1 x.ofWithMetric ![X' x.ofWithMetric, Y' x.ofWithMetric] := by
+      mextDeriv η.val x.ofWithMetric ![X' x.ofWithMetric, Y' x.ofWithMetric] := by
     rw [AlmostContactMetricStructure.twoDEta_def, hηY, hηX,
       WithMetric.mvfderiv_comp_ofWithMetric_apply, WithMetric.mvfderiv_comp_ofWithMetric_apply,
       toAlmostContactMetric_η_apply, hbr, SmoothForm.mextDeriv_apply_one
@@ -1313,28 +1323,28 @@ theorem isContactMetric_toAlmostContactMetric {η : SmoothForm I M ℝ 1}
     hη.isContactForm x.ofWithMetric
   set Xx := mfderiv I I WithMetric.ofWithMetric x (X x)
   set Yx := mfderiv I I WithMetric.ofWithMetric x (Y x)
-  have hηφ : η.1 x.ofWithMetric ![S.φ Yx] = 0 := by simpa [S] using S.η_φ Yx
+  have hηφ : η.val x.ofWithMetric ![S.φ Yx] = 0 := by simpa [S] using S.η_φ Yx
   rw [hηφ, mul_zero, add_zero]
   set uD := CR.toAlmostCRStructure.kerProj hη.toIsPseudohermitianForm hη.isContactForm
     x.ofWithMetric Xx
   set vD := CR.toAlmostCRStructure.kerProj hη.toIsPseudohermitianForm hη.isContactForm
     x.ofWithMetric Yx
-  have hXeq : Xx = uD.1 + η.1 x.ofWithMetric ![Xx] • η.reebVectorField x.ofWithMetric := by
+  have hXeq : Xx = uD.val + η.val x.ofWithMetric ![Xx] • η.reebVectorField x.ofWithMetric := by
     simp [uD, AlmostCRStructure.coe_kerProj_apply]
-  have hYeq : Yx = vD.1 + η.1 x.ofWithMetric ![Yx] • η.reebVectorField x.ofWithMetric := by
+  have hYeq : Yx = vD.val + η.val x.ofWithMetric ![Yx] • η.reebVectorField x.ofWithMetric := by
     simp [vD, AlmostCRStructure.coe_kerProj_apply]
-  have hXY : mextDeriv η.1 x.ofWithMetric ![X' x.ofWithMetric, Y' x.ofWithMetric] =
-      mextDeriv η.1 x.ofWithMetric ![uD.1, vD.1] := by
+  have hXY : mextDeriv η.val x.ofWithMetric ![X' x.ofWithMetric, Y' x.ofWithMetric] =
+      mextDeriv η.val x.ofWithMetric ![uD.val, vD.val] := by
     let B := (mextDerivₗ I 1 η).bilinFormAt x.ofWithMetric
     rw [show X' x.ofWithMetric = Xx from hpbX x, show Y' x.ofWithMetric = Yx from hpbY x,
       SmoothForm.mextDeriv_eq_bilinFormAt, SmoothForm.mextDeriv_eq_bilinFormAt]
-    change B Xx Yx = B uD.1 vD.1
-    have hl : B (η.reebVectorField x.ofWithMetric) vD.1 = 0 := by
-      change ((mextDerivₗ I 1 η).bilinFormAt x.ofWithMetric) _ vD.1 = 0
+    change B Xx Yx = B uD.val vD.val
+    have hl : B (η.reebVectorField x.ofWithMetric) vD.val = 0 := by
+      change ((mextDerivₗ I 1 η).bilinFormAt x.ofWithMetric) _ vD.val = 0
       rw [← SmoothForm.mextDeriv_eq_bilinFormAt]
       exact hη.isContactForm.mextDeriv_reebVectorField_left _ _
-    have hr1 : B uD.1 (η.reebVectorField x.ofWithMetric) = 0 := by
-      change ((mextDerivₗ I 1 η).bilinFormAt x.ofWithMetric) uD.1 _ = 0
+    have hr1 : B uD.val (η.reebVectorField x.ofWithMetric) = 0 := by
+      change ((mextDerivₗ I 1 η).bilinFormAt x.ofWithMetric) uD.val _ = 0
       rw [← SmoothForm.mextDeriv_eq_bilinFormAt]
       exact hη.isContactForm.mextDeriv_reebVectorField_right _ _
     have hr2 : B (η.reebVectorField x.ofWithMetric) (η.reebVectorField x.ofWithMetric) = 0 := by
@@ -1346,8 +1356,8 @@ theorem isContactMetric_toAlmostContactMetric {η : SmoothForm I M ℝ 1}
       hl, hr1, hr2, mul_zero, add_zero]
   rw [hXY, ← CR.mextDeriv_J_J_of_isPseudohermitianForm hη.toIsPseudohermitianForm
       x.ofWithMetric uD vD,
-    show S.φ Xx = (CR.J x.ofWithMetric uD).1 from AlmostCRStructure.toAlmostContact_φ_apply ..,
-    show S.φ Yx = (CR.J x.ofWithMetric vD).1 from AlmostCRStructure.toAlmostContact_φ_apply ..]
+    show S.φ Xx = (CR.J x.ofWithMetric uD).val from AlmostCRStructure.toAlmostContact_φ_apply ..,
+    show S.φ Yx = (CR.J x.ofWithMetric vD).val from AlmostCRStructure.toAlmostContact_φ_apply ..]
 
 end SmoothCRStructure
 

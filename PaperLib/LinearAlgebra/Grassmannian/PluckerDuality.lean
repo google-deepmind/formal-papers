@@ -51,6 +51,11 @@ against both unsigned and naive intersection-cardinality sign rules.
   `Matrix.not_exists_plucker_vandermondeDual25_eq_mul_plucker_compl`,
   `Matrix.not_exists_plucker_vandermondeDual25_eq_inter_sign_mul_plucker_compl`: rational open-torus
   witness on $\mathrm{Gr}(2, 5) \leftrightarrow \mathrm{Gr}(3, 5)$ and sign-sharpness disproofs.
+
+## References
+
+* Zheyan Wan, *A matrix solution to any polygon equation*, arXiv:2407.07131 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -214,12 +219,13 @@ variable {K : Type*} [Field K]
 `Grassmannian K q (ι → K)` when `p + q = Fintype.card ι`. -/
 def dotOrthogonal {ι : Type*} [Fintype ι] {p q : ℕ} (hm : p + q = Fintype.card ι)
     (G : Grassmannian K p (ι → K)) : Grassmannian K q (ι → K) :=
-  ⟨PaperLib.Matrix.dotOrthogonal G.submodule, G.2.dotOrthogonal hm⟩
+  ⟨PaperLib.Matrix.dotOrthogonal G.submodule, G.property.dotOrthogonal hm⟩
 
 /-- Definitional unfolding of `Grassmannian.dotOrthogonal`. -/
 theorem dotOrthogonal_def {ι : Type*} [Fintype ι] {p q : ℕ} (hm : p + q = Fintype.card ι)
     (G : Grassmannian K p (ι → K)) :
-    G.dotOrthogonal hm = ⟨PaperLib.Matrix.dotOrthogonal G.submodule, G.2.dotOrthogonal hm⟩ := rfl
+    G.dotOrthogonal hm =
+        ⟨PaperLib.Matrix.dotOrthogonal G.submodule, G.property.dotOrthogonal hm⟩ := rfl
 
 @[simp, grind =]
 theorem submodule_dotOrthogonal {ι : Type*} [Fintype ι] {p q : ℕ} (hm : p + q = Fintype.card ι)

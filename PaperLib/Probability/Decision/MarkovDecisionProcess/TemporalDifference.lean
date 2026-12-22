@@ -25,6 +25,12 @@ X$, building on `MarkovKernelIteration`, `TemporalDifferenceIterates`,
   \varepsilon_{\mathrm{osc}}$ with probability at least $1 - \delta$.
 * `ProbabilityTheory.exists_nontrivial_tabular_td_witness`: non-degenerate two-state Markov-chain
   witness on `Fin 2` jointly inhabiting all hypotheses of `tabular_td_error_bound`.
+
+## References
+
+* Donghao Ying, Yunkai Zhang, Yuhao Ding, Alec Koppel, Javad Lavaei, *Scalable Primal-Dual
+  Actor-Critic Method for Safe Multi-Agent RL with General Utilities*, arXiv:2305.17568 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section

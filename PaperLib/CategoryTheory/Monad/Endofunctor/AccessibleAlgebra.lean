@@ -13,7 +13,7 @@ and local presentability (Adámek–Rosický, Remark 2.75) for `CategoryTheory.E
 and `CategoryTheory.Endofunctor.Coalgebra F` on top of `PaperLib.CategoryTheory.Monad.FreeMonad`:
 
 1. `Algebra.forget F` creates all limits unconditionally (complementing colimit creation for
-   colimit creation for `Coalgebra.forget F` in `PaperLib.CategoryTheory.Monad.FreeMonad`).
+   `Coalgebra.forget F` in `PaperLib.CategoryTheory.Monad.Coalgebra.Limits`).
 2. `Algebra.forget F` creates colimits preserved by `F` alone, unconditionally creates
    `(Algebra.forget F)`-split coequalizers (making any left adjoint monadic), and inherits
    `κ`-filtered colimits and `κ`-accessibility when `F` is `κ`-accessible.
@@ -42,6 +42,11 @@ and `CategoryTheory.Endofunctor.Coalgebra F` on top of `PaperLib.CategoryTheory.
   `PaperLib.CategoryTheory.Endofunctor.Algebra.isCardinalLocallyPresentable_of_le`,
   `PaperLib.CategoryTheory.Endofunctor.Algebra.isLocallyPresentable`,
   `PaperLib.CategoryTheory.Endofunctor.Algebra.isLocallyPresentable_idType`
+
+## References
+
+* Chase Ford, Stefan Milius, Lutz Schröder, *Monads on Categories of Relational Structures*,
+  arXiv:2107.03880 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

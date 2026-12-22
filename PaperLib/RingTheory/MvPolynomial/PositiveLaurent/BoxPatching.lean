@@ -36,6 +36,8 @@ continuous partitions of unity and Stone–Weierstrass approximation yield a sin
 * M. Einsiedler, R. Mouat, and S. Tuncel, *When Does a Submodule of
   $(\mathbb{R}[x_1, \dots, x_k])^n$ Contain a Positive Element?*, Monatshefte für Mathematik 140
   (2003), no. 4, 267–283, Lemma 4.2.
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -296,19 +298,19 @@ theorem exists_mem_evalLaurent_pos_on_box {n : ℕ}
     lt_of_lt_of_le hp (ha j (Set.mem_univ j)).1
   have hcov : Box ⊆ ⋃ f : { f // f ∈ M },
       { a : Fin k → ℝ | (∀ j : Fin k, 0 < a j) ∧
-        ∀ i : Fin n, 0 < AddMonoidAlgebra.evalLaurent a (f.1 i) } := by
+        ∀ i : Fin n, 0 < AddMonoidAlgebra.evalLaurent a (f.val i) } := by
     intro a ha
     obtain ⟨f, hfM, hfpos⟩ := hbox a fun j ↦ ha j (Set.mem_univ j)
     exact Set.mem_iUnion.mpr ⟨⟨f, hfM⟩, hBox_pos a ha, hfpos⟩
   obtain ⟨tFin, htCov⟩ := hBox_compact.elim_finite_subcover
     (fun f : { f // f ∈ M } ↦
       { a : Fin k → ℝ | (∀ j : Fin k, 0 < a j) ∧
-        ∀ i : Fin n, 0 < AddMonoidAlgebra.evalLaurent a (f.1 i) })
-    (fun f ↦ isOpen_evalLaurent_pos f.1) hcov
+        ∀ i : Fin n, 0 < AddMonoidAlgebra.evalLaurent a (f.val i) })
+    (fun f ↦ isOpen_evalLaurent_pos f.val) hcov
   let r : ℕ := tFin.card
   let eFin : Fin r ≃ tFin := tFin.equivFin.symm
-  let fList : Fin r → (Fin n → AddMonoidAlgebra ℝ (Fin k →₀ ℤ)) := fun s ↦ (eFin s).1.1
-  have hfList_mem : ∀ s : Fin r, fList s ∈ M := fun s ↦ (eFin s).1.2
+  let fList : Fin r → (Fin n → AddMonoidAlgebra ℝ (Fin k →₀ ℤ)) := fun s ↦ (eFin s).val.val
+  have hfList_mem : ∀ s : Fin r, fList s ∈ M := fun s ↦ (eFin s).val.property
   let U : Fin r → Set (Fin k → ℝ) := fun s ↦
     { a : Fin k → ℝ | (∀ j : Fin k, 0 < a j) ∧
       ∀ i : Fin n, 0 < AddMonoidAlgebra.evalLaurent a (fList s i) }
@@ -343,8 +345,8 @@ theorem exists_mem_evalLaurent_pos_on_box {n : ℕ}
       ContinuousOn (fun a : Fin k → ℝ ↦ AddMonoidAlgebra.evalLaurent a g) Box := fun g ↦
     (continuousOn_evalLaurent g).mono fun a ha j ↦ (hBox_pos a ha j).ne'
   have hcont_eval : ∀ g : AddMonoidAlgebra ℝ (Fin k →₀ ℤ),
-      Continuous (fun a : Box ↦ AddMonoidAlgebra.evalLaurent a.1 g) := fun g ↦
-    (hcontOn_eval g).comp_continuous continuous_subtype_val fun a ↦ a.2
+      Continuous (fun a : Box ↦ AddMonoidAlgebra.evalLaurent a.val g) := fun g ↦
+    (hcontOn_eval g).comp_continuous continuous_subtypeVal fun a ↦ a.property
   have hm_exists : ∃ m : ℝ, 0 < m ∧ ∀ (i : Fin n) (a : Fin k → ℝ), a ∈ Box →
       m ≤ ∑ s : Fin r, φ s a * AddMonoidAlgebra.evalLaurent a (fList s i) := by
     have hi_min : ∀ i : Fin n, ∃ m_i : ℝ, 0 < m_i ∧ ∀ a ∈ Box,
@@ -387,36 +389,36 @@ theorem exists_mem_evalLaurent_pos_on_box {n : ℕ}
   obtain ⟨C, hC_pos, hC_le⟩ := hC_exists
   -- Stone–Weierstrass: Laurent polynomials are dense in `C(Box, ℝ)`.
   let evalAlg : AddMonoidAlgebra ℝ (Fin k →₀ ℤ) →ₐ[ℝ] C(Box, ℝ) :=
-    { toFun := fun g ↦ ⟨fun a ↦ AddMonoidAlgebra.evalLaurent a.1 g, hcont_eval g⟩
+    { toFun := fun g ↦ ⟨fun a ↦ AddMonoidAlgebra.evalLaurent a.val g, hcont_eval g⟩
       map_one' := by
         ext a
-        change AddMonoidAlgebra.evalLaurent a.1 (AddMonoidAlgebra.single 0 (1 : ℝ)) = 1
+        change AddMonoidAlgebra.evalLaurent a.val (AddMonoidAlgebra.single 0 (1 : ℝ)) = 1
         simp [AddMonoidAlgebra.evalLaurent_single]
       map_mul' := fun g₁ g₂ ↦ by
         ext a
-        exact AddMonoidAlgebra.evalLaurent_mul (fun j ↦ (hBox_pos a.1 a.2 j).ne') g₁ g₂
+        exact AddMonoidAlgebra.evalLaurent_mul (fun j ↦ (hBox_pos a.val a.property j).ne') g₁ g₂
       map_zero' := by
         ext a
-        exact AddMonoidAlgebra.evalLaurent_zero a.1
+        exact AddMonoidAlgebra.evalLaurent_zero a.val
       map_add' := fun g₁ g₂ ↦ by
         ext a
-        exact AddMonoidAlgebra.evalLaurent_add a.1 g₁ g₂
+        exact AddMonoidAlgebra.evalLaurent_add a.val g₁ g₂
       commutes' := fun c ↦ by
         ext a
-        change AddMonoidAlgebra.evalLaurent a.1 (AddMonoidAlgebra.single 0 c) = c
+        change AddMonoidAlgebra.evalLaurent a.val (AddMonoidAlgebra.single 0 c) = c
         simp [AddMonoidAlgebra.evalLaurent_single] }
   have hsep : evalAlg.range.SeparatesPoints := by
     intro a b hab
-    have hne : a.1 ≠ b.1 := fun hEq ↦ hab (Subtype.ext hEq)
+    have hne : a.val ≠ b.val := fun hEq ↦ hab (Subtype.ext hEq)
     obtain ⟨j, hj⟩ := Function.ne_iff.mp hne
     simp only [Set.mem_image, SetLike.mem_coe, exists_exists_and_eq_and]
     refine ⟨evalAlg (AddMonoidAlgebra.single (Finsupp.single j (1 : ℤ)) (1 : ℝ)),
       ⟨AddMonoidAlgebra.single (Finsupp.single j (1 : ℤ)) (1 : ℝ), rfl⟩, ?_⟩
     have hev : ∀ x : Box,
-        evalAlg (AddMonoidAlgebra.single (Finsupp.single j (1 : ℤ)) (1 : ℝ)) x = x.1 j := by
+        evalAlg (AddMonoidAlgebra.single (Finsupp.single j (1 : ℤ)) (1 : ℝ)) x = x.val j := by
       intro x
-      change AddMonoidAlgebra.evalLaurent x.1
-        (AddMonoidAlgebra.single (Finsupp.single j (1 : ℤ)) (1 : ℝ)) = x.1 j
+      change AddMonoidAlgebra.evalLaurent x.val
+        (AddMonoidAlgebra.single (Finsupp.single j (1 : ℤ)) (1 : ℝ)) = x.val j
       rw [AddMonoidAlgebra.evalLaurent_single, one_mul, Finset.prod_eq_single j]
       · simp
       · intro j' _ hj'; simp [Finsupp.single_eq_of_ne hj']
@@ -426,15 +428,15 @@ theorem exists_mem_evalLaurent_pos_on_box {n : ℕ}
   let ε : ℝ := m / (2 * ((r : ℝ) + 1) * C)
   have hε_pos : 0 < ε := by positivity
   have happrox : ∀ s : Fin r, ∃ g : AddMonoidAlgebra ℝ (Fin k →₀ ℤ),
-      ∀ a : Box, |AddMonoidAlgebra.evalLaurent a.1 g - φ s a.1| < ε := by
+      ∀ a : Box, |AddMonoidAlgebra.evalLaurent a.val g - φ s a.val| < ε := by
     intro s
-    let φBox : C(Box, ℝ) := ⟨fun a ↦ φ s a.1, (φ s).continuous.comp continuous_subtype_val⟩
+    let φBox : C(Box, ℝ) := ⟨fun a ↦ φ s a.val, (φ s).continuous.comp continuous_subtypeVal⟩
     obtain ⟨h, ⟨g, rfl⟩, hlt⟩ := @exists_mem_subalgebra_abs_sub_lt Box _
       (isCompact_iff_compactSpace.mp hBox_compact) evalAlg.range hsep φBox ε hε_pos
     exact ⟨g, fun a ↦ hlt a⟩
   let gChoice : Fin r → AddMonoidAlgebra ℝ (Fin k →₀ ℤ) := fun s ↦ Classical.choose (happrox s)
   have hgChoice : ∀ (s : Fin r) (a : Box),
-      |AddMonoidAlgebra.evalLaurent a.1 (gChoice s) - φ s a.1| < ε :=
+      |AddMonoidAlgebra.evalLaurent a.val (gChoice s) - φ s a.val| < ε :=
     fun s ↦ Classical.choose_spec (happrox s)
   let F : Fin n → AddMonoidAlgebra ℝ (Fin k →₀ ℤ) := ∑ s : Fin r, gChoice s • fList s
   refine ⟨F, M.sum_mem fun s _ ↦ M.smul_mem (gChoice s) (hfList_mem s), fun a ha i ↦ ?_⟩

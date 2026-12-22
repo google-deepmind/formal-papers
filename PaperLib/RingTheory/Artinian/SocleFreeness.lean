@@ -6,9 +6,9 @@ public import PaperLib.RingTheory.KrullDimension.DimensionDrop
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Algebra.Module.SpanRank
 
-import PaperLib.RingTheory.RegularLocalRing.CohenStructureTheorem
 import PaperLib.RingTheory.RegularLocalRing.MinimalPresentation
 import PaperLib.RingTheory.RegularLocalRing.PowerSeries
+import Mathlib.Algebra.Module.SpanRankOperations
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.RingTheory.MvPowerSeries.Inverse
@@ -17,7 +17,7 @@ import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Flat.Basic
-import TauCeti.RingTheory.AdicCompletion.LocalRing
+import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Nilpotent
 import TauCeti.RingTheory.KoszulComplex.Presentation
 import TauCeti.RingTheory.KoszulComplex.Regular
@@ -77,6 +77,11 @@ generator bounds for complete intersection quotients:
   `IsLocalRing.not_free_quotient_maximalIdeal_zmod_four`,
   `IsLocalRing.spanFinrank_maximalIdeal_sq_mvPowerSeries_fin_two_rat`: concrete witnesses and
   sharpness counterexamples.
+
+## References
+
+* Sylvain Brochard, *Independent sequences and freeness criteria*, arXiv:2204.07006 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -234,7 +239,7 @@ theorem nonempty_adicCompletionQuotientRingEquiv {B : Type*} [CommRing B] [IsLoc
         rw [heq]
         exact Submodule.add_mem_sup hdiff hy
       have hff : Module.FaithfullyFlat B Bh :=
-        AdicCompletion.faithfullyFlat_of_le_jacobson (maximalIdeal_le_jacobson ⊥)
+        AdicCompletion.faithfullyFlat_of_isLocalRing B
       have hb_sup : b ∈ I ⊔ maximalIdeal B ^ n :=
         (Ideal.comap_map_eq_self_of_faithfullyFlat (I ⊔ maximalIdeal B ^ n)).le hmem_sup
       rw [Submodule.mem_sup] at hb_sup
@@ -314,7 +319,7 @@ theorem spanFinrank_map_adicCompletion_eq {B : Type*} [CommRing B] [IsLocalRing 
       exact Submodule.add_mem_sup
         (Ideal.mem_map_of_mem ι (Ideal.subset_span (Set.mem_range_self j))) (hgx j)
     have hff : Module.FaithfullyFlat B Bh :=
-      AdicCompletion.faithfullyFlat_of_le_jacobson (maximalIdeal_le_jacobson ⊥)
+      AdicCompletion.faithfullyFlat_of_isLocalRing B
     intro a ha
     have hιa : ι a ∈ (K ⊔ maximalIdeal B * I).map ι := hIh_le (Ideal.mem_map_of_mem ι ha)
     have ha_sup : a ∈ K ⊔ maximalIdeal B * I :=
@@ -366,15 +371,15 @@ theorem free_of_socle_smul_mem {R : Type*} [CommRing R] [IsLocalRing R]
   have hπ_inj : Function.Injective π := by
     rw [LinearMap.injective_iff_socleMap_maximalIdeal_injective, injective_iff_map_eq_zero]
     intro v hv
-    have hv_ker : π v.1 = 0 := congrArg Subtype.val hv
-    have hv_coord : ∀ i, ∃ c : R, v.1 i = δ * c := fun i ↦ by
-      have hi : v.1 i ∈ (maximalIdeal R).socle R := fun a ha ↦ by
-        have hav : (a • v.1) i = 0 := congrFun (v.2 a ha) i
+    have hv_ker : π v.val = 0 := congrArg Subtype.val hv
+    have hv_coord : ∀ i, ∃ c : R, v.val i = δ * c := fun i ↦ by
+      have hi : v.val i ∈ (maximalIdeal R).socle R := fun a ha ↦ by
+        have hav : (a • v.val) i = 0 := congrFun (v.property a ha) i
         simpa [Pi.smul_apply, smul_eq_mul] using hav
       rw [hδ, Ideal.mem_span_singleton] at hi
       exact hi
     choose w hw using hv_coord
-    have hvw : v.1 = δ • w := funext fun i ↦ (hw i).trans (Pi.smul_apply δ w i).symm
+    have hvw : v.val = δ • w := funext fun i ↦ (hw i).trans (Pi.smul_apply δ w i).symm
     have hδ_πw : δ • π w = 0 := by rw [← map_smul, ← hvw, hv_ker]
     have hπw_mem : π w ∈ Submodule.map π (maximalIdeal R • ⊤) := by
       rw [Submodule.map_smul'', Submodule.map_top, LinearMap.range_eq_top.mpr hπ_surj]
@@ -391,7 +396,7 @@ theorem free_of_socle_smul_mem {R : Type*} [CommRing R] [IsLocalRing R]
         LinearMap.range_eq_top.mpr (LinearMap.proj_surjective i), Ideal.smul_eq_mul,
         Ideal.mul_top] at hproj
     ext i
-    change v.1 i = 0
+    change v.val i = 0
     rw [hw i, mul_comm]
     exact hδ_soc (w i) (hw_coord i)
   exact Module.Free.of_equiv (LinearEquiv.ofBijective π ⟨hπ_inj, hπ_surj⟩)
@@ -504,6 +509,153 @@ private theorem spanFinrank_map_quotient_maximalIdeal_mul {S : Type*} [CommRing 
     rw [hab, Ideal.smul_eq_mul]
     exact Submodule.add_mem_sup hb hsub
 
+/-- For a commutative local ring `(S, 𝔪)` with maximal-ideal generating tuple `s : Fin d → S` and
+ideal `J ≤ 𝔪`, setting `Q := S ⧸ J` and `q := Ideal.Quotient.mk J ∘ s`, there is a surjective
+`S`-linear map from the first Koszul homology `ker (koszulPresentation.toRange φ_q)` onto
+`J ⧸ (𝔪 * J)`, which is also injective when `List.ofFn s` is weakly regular. -/
+private theorem exists_surjective_koszulKer_to_quot {S : Type*} [CommRing S] [IsLocalRing S]
+    {d : ℕ} (s : Fin d → S) (hs : Ideal.span (Set.range s) = maximalIdeal S) (J : Ideal S)
+    (hJ : J ≤ maximalIdeal S) :
+    let Q := S ⧸ J
+    let q : Fin d → Q := Ideal.Quotient.mk J ∘ s
+    let K_q := LinearMap.ker (TauCeti.koszulPresentation.toRange (Fintype.linearCombination Q q))
+    let V_J : Submodule S (S ⧸ (maximalIdeal S * J)) :=
+      (J.map (Ideal.Quotient.mk (maximalIdeal S * J))).restrictScalars S
+    ∃ Ψ : K_q →ₗ[S] V_J, Function.Surjective Ψ ∧
+      (RingTheory.Sequence.IsWeaklyRegular S (List.ofFn s) → Function.Injective Ψ) := by
+  dsimp only
+  let Q := S ⧸ J
+  let π : S →+* Q := Ideal.Quotient.mk J
+  let φ_s := Fintype.linearCombination S s
+  let φ_q := Fintype.linearCombination Q (π ∘ s)
+  let MJ := maximalIdeal S * J
+  let p_MJ : S →+* S ⧸ MJ := Ideal.Quotient.mk MJ
+  let p_lin : S →ₗ[S] S ⧸ MJ := IsScalarTower.toAlgHom S S (S ⧸ MJ)
+  have hs_mem : ∀ i, s i ∈ maximalIdeal S := fun i ↦ hs ▸ Ideal.subset_span (Set.mem_range_self i)
+  let coordMap (i : Fin d) : Q →ₗ[S] S ⧸ MJ :=
+    Submodule.liftQ J (p_lin ∘ₗ LinearMap.lsmul S S (s i)) fun x hx ↦ by
+      rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.lsmul_apply, smul_eq_mul]
+      exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mul_mem_mul (hs_mem i) hx)
+  let ψ_vec : (Fin d → Q) →ₗ[S] S ⧸ MJ := ∑ i : Fin d, coordMap i ∘ₗ LinearMap.proj i
+  have hψ_vec_apply (v : Fin d → S) : ψ_vec (π ∘ v) = p_MJ (φ_s v) := by
+    simp only [ψ_vec, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.proj_apply,
+      Function.comp_apply, coordMap]
+    change (∑ i : Fin d, p_MJ (s i * v i)) = p_MJ (∑ i : Fin d, v i • s i)
+    rw [map_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [smul_eq_mul, mul_comm]
+  let piMap : (Fin d → S) →ₗ[S] (Fin d → Q) :=
+    LinearMap.pi fun i ↦ Algebra.linearMap S Q ∘ₗ LinearMap.proj i
+  have hpiMap_surj : Function.Surjective piMap := fun vbar ↦ by
+    choose v hv using fun i ↦ Ideal.Quotient.mk_surjective (vbar i); exact ⟨v, funext hv⟩
+  have hcomm_φ (z : Fin d → S) : φ_q (piMap z) = π (φ_s z) := by
+    simp only [φ_q, φ_s, Fintype.linearCombination_apply, smul_eq_mul, map_sum, map_mul]; rfl
+  have hψ_rel : (TauCeti.koszulRelations φ_q).restrictScalars S ≤ LinearMap.ker ψ_vec := by
+    intro w hw; change w ∈ TauCeti.koszulRelations φ_q at hw
+    rw [TauCeti.koszulRelations_eq_span] at hw
+    refine Submodule.span_induction (p := fun w _ ↦ ψ_vec w = 0) ?_ (map_zero ψ_vec)
+      (fun _ _ _ _ hx hy ↦ by rw [map_add, hx, hy, add_zero]) (fun c _ _ hw0 ↦ by
+        obtain ⟨s_c, rfl⟩ := Ideal.Quotient.mk_surjective c
+        rw [← Ideal.Quotient.algebraMap_eq, algebraMap_smul, map_smul, hw0, smul_zero]) hw
+    rintro _ ⟨ubar, vbar, rfl⟩
+    obtain ⟨u, rfl⟩ := hpiMap_surj ubar; obtain ⟨v, rfl⟩ := hpiMap_surj vbar
+    have heq_vec : φ_q (piMap u) • piMap v - φ_q (piMap v) • piMap u =
+        piMap (φ_s u • v - φ_s v • u) := by
+      ext i; rw [Pi.sub_apply, Pi.smul_apply, Pi.smul_apply, hcomm_φ, hcomm_φ]
+      change π (φ_s u) * π (v i) - π (φ_s v) * π (u i) = π (φ_s u * v i - φ_s v * u i)
+      rw [map_sub, map_mul, map_mul]
+    have hker_uv : φ_s (φ_s u • v - φ_s v • u) = 0 := by
+      rw [map_sub, map_smul, map_smul, smul_eq_mul, smul_eq_mul, mul_comm, sub_self]
+    rw [heq_vec]
+    change ψ_vec (π ∘ (φ_s u • v - φ_s v • u)) = 0
+    rw [hψ_vec_apply, hker_uv, map_zero]
+  let ψ_pres : TauCeti.koszulPresentation φ_q →ₗ[S] S ⧸ MJ :=
+    Submodule.liftQ ((TauCeti.koszulRelations φ_q).restrictScalars S) ψ_vec hψ_rel
+  let K_q := LinearMap.ker (TauCeti.koszulPresentation.toRange φ_q)
+  let V_J : Submodule S (S ⧸ MJ) := (J.map p_MJ).restrictScalars S
+  let Ψ : K_q →ₗ[S] V_J := (ψ_pres.comp (K_q.restrictScalars S).subtype).codRestrict V_J
+    fun ⟨z, hz⟩ ↦ by
+      obtain ⟨vbar, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+      obtain ⟨v, rfl⟩ := hpiMap_surj vbar
+      have hz' := congrArg Subtype.val (LinearMap.mem_ker.mp hz)
+      rw [TauCeti.koszulPresentation.toRange_mk] at hz'
+      change φ_q (piMap v) = 0 at hz'; rw [hcomm_φ] at hz'
+      change ψ_vec (π ∘ v) ∈ J.map p_MJ
+      rw [hψ_vec_apply]; exact Ideal.mem_map_of_mem p_MJ (Ideal.Quotient.eq_zero_iff_mem.mp hz')
+  have hs_sub : Submodule.span S (Set.range s) = maximalIdeal S := hs
+  refine ⟨Ψ, fun ⟨y, hy⟩ ↦ ?_, fun hreg ↦ ?_⟩
+  · obtain ⟨x, hxJ, rfl⟩ :=
+      (Ideal.mem_map_iff_of_surjective p_MJ Ideal.Quotient.mk_surjective).mp hy
+    obtain ⟨v, rfl⟩ : x ∈ LinearMap.range φ_s := by
+      rw [Fintype.range_linearCombination, hs_sub]; exact hJ hxJ
+    have hker : Submodule.Quotient.mk (p := TauCeti.koszulRelations φ_q) (piMap v) ∈ K_q := by
+      rw [LinearMap.mem_ker, Subtype.ext_iff, TauCeti.koszulPresentation.toRange_mk]
+      change φ_q (piMap v) = 0; rw [hcomm_φ]; exact Ideal.Quotient.eq_zero_iff_mem.mpr hxJ
+    exact ⟨⟨Submodule.Quotient.mk (piMap v), hker⟩, Subtype.ext (hψ_vec_apply v)⟩
+  · have hrel_s := koszulRelations_eq_ker_of_isWeaklyRegular s hreg
+    rw [injective_iff_map_eq_zero]
+    rintro ⟨z, hz⟩ hΨz
+    obtain ⟨vbar, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+    obtain ⟨v, rfl⟩ := hpiMap_surj vbar
+    have hφv_MJ : φ_s v ∈ MJ := Ideal.Quotient.eq_zero_iff_mem.mp <| by
+      rw [← hψ_vec_apply]; exact congrArg Subtype.val hΨz
+    have hMJ_le : MJ ≤ Submodule.map φ_s (Submodule.pi Set.univ fun _ : Fin d ↦ J) := by
+      rw [Submodule.mul_le]; intro a ha b hb
+      obtain ⟨u, rfl⟩ : a ∈ LinearMap.range φ_s := by rwa [Fintype.range_linearCombination, hs_sub]
+      refine ⟨b • u, fun i _ ↦ ?_, by rw [map_smul, smul_eq_mul, mul_comm]⟩
+      simpa [Pi.smul_apply, smul_eq_mul] using Ideal.mul_mem_right (u i) J hb
+    obtain ⟨w, hwJ, hφw⟩ := hMJ_le hφv_MJ
+    have hvw_rel : v - w ∈ TauCeti.koszulRelations φ_s := by
+      rw [hrel_s, LinearMap.mem_ker, map_sub, hφw, sub_self]
+    have hpi_vw : piMap (v - w) ∈ TauCeti.koszulRelations φ_q := by
+      rw [TauCeti.koszulRelations_eq_span] at hvw_rel
+      refine Submodule.span_induction (p := fun y _ ↦ piMap y ∈ _) ?_
+        (by rw [map_zero]; exact zero_mem _) (fun _ _ _ _ ↦ by rw [map_add]; exact add_mem)
+        (fun c _ _ hy ↦ by
+          rw [map_smul, ← algebraMap_smul Q c]; exact Submodule.smul_mem _ _ hy) hvw_rel
+      rintro _ ⟨u₁, u₂, rfl⟩
+      have heq : piMap (φ_s u₁ • u₂ - φ_s u₂ • u₁) =
+          φ_q (piMap u₁) • piMap u₂ - φ_q (piMap u₂) • piMap u₁ := by
+        rw [map_sub, map_smul, map_smul, hcomm_φ, hcomm_φ]; rfl
+      rw [heq]; exact TauCeti.smul_sub_smul_mem_koszulRelations φ_q (piMap u₁) (piMap u₂)
+    have hpi_w : piMap w = 0 := funext fun i ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (hwJ i trivial)
+    rw [map_sub, hpi_w, sub_zero] at hpi_vw
+    exact Subtype.ext ((Submodule.Quotient.mk_eq_zero _).mpr hpi_vw)
+
+/-- For any Noetherian local ring `(A, 𝔪)` with maximal-ideal generating tuple `a : Fin e → A`
+and ideal `J ≤ 𝔪`, setting `Q := A ⧸ J` and `q := Ideal.Quotient.mk J ∘ a`, the `Q`-module
+`spanFinrank` of the first Koszul homology `ker (koszulPresentation.toRange φ_q)` is at least
+`J.spanFinrank`. -/
+private theorem spanFinrank_le_spanFinrank_ker_koszulPresentation {A : Type*} [CommRing A]
+    [IsLocalRing A] [IsNoetherianRing A] {e : ℕ} (a : Fin e → A)
+    (ha : Ideal.span (Set.range a) = maximalIdeal A) (J : Ideal A) (hJ : J ≤ maximalIdeal A) :
+    let Q := A ⧸ J
+    let q : Fin e → Q := Ideal.Quotient.mk J ∘ a
+    J.spanFinrank ≤
+      (⊤ : Submodule Q (LinearMap.ker
+        (TauCeti.koszulPresentation.toRange (Fintype.linearCombination Q q)))).spanFinrank := by
+  dsimp only
+  let Q := A ⧸ J
+  let q : Fin e → Q := Ideal.Quotient.mk J ∘ a
+  let K_q := LinearMap.ker (TauCeti.koszulPresentation.toRange (Fintype.linearCombination Q q))
+  let V_J : Submodule A (A ⧸ (maximalIdeal A * J)) :=
+    (J.map (Ideal.Quotient.mk (maximalIdeal A * J))).restrictScalars A
+  obtain ⟨Ψ, hΨ_surj, -⟩ := exists_surjective_koszulKer_to_quot a ha J hJ
+  obtain ⟨f, hf⟩ :=
+    ((Module.Finite.fg_top (R := Q) (M := K_q)).spanFinrank_le_iff_exists_fin_generating_family
+      _).mp le_rfl
+  have hfA : Submodule.span A (Set.range f) = ⊤ := eq_top_iff.mpr fun x _ ↦
+    Submodule.span_induction (fun _ hy ↦ Submodule.subset_span hy) (zero_mem _)
+      (fun _ _ _ _ ↦ add_mem) (fun c _ _ hy ↦ by
+        obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective c
+        rw [← Ideal.Quotient.algebraMap_eq, algebraMap_smul]; exact Submodule.smul_mem _ r hy)
+      (hf.symm ▸ Submodule.mem_top : x ∈ Submodule.span Q (Set.range f))
+  have hle : (⊤ : Submodule A V_J).spanFinrank ≤ (⊤ : Submodule Q K_q).spanFinrank :=
+    ((Module.Finite.fg_top (R := A) (M := V_J)).spanFinrank_le_iff_exists_fin_generating_family
+      _).mpr ⟨Ψ ∘ f, by
+      rw [Set.range_comp, ← Submodule.map_span, hfA, Submodule.map_top,
+        LinearMap.range_eq_top.mpr hΨ_surj]⟩
+  rwa [V_J.spanFinrank_top, spanFinrank_map_quotient_maximalIdeal_mul J] at hle
+
 /-- Over a regular local ring `(S, 𝔪_S)` with minimal maximal-ideal generating tuple `s : Fin d → S`
 and ideal `J ≤ 𝔪_S`, setting `Q := S ⧸ J` and `q := Ideal.Quotient.mk J ∘ s`, the first Koszul
 homology `ker (koszulPresentation.toRange φ_q)` has `Q`-module `spanFinrank` equal to
@@ -518,163 +670,30 @@ private theorem spanFinrank_ker_koszulPresentation_eq {S : Type*} [CommRing S]
       J.spanFinrank := by
   dsimp only
   let Q := S ⧸ J
-  let π : S →+* Q := Ideal.Quotient.mk J
-  let q : Fin d → Q := π ∘ s
-  let φ_s := Fintype.linearCombination S s
-  let φ_q := Fintype.linearCombination Q q
+  let q : Fin d → Q := Ideal.Quotient.mk J ∘ s
+  let K_q := LinearMap.ker (TauCeti.koszulPresentation.toRange (Fintype.linearCombination Q q))
+  let V_J : Submodule S (S ⧸ (maximalIdeal S * J)) :=
+    (J.map (Ideal.Quotient.mk (maximalIdeal S * J))).restrictScalars S
   have hreg : RingTheory.Sequence.IsRegular S (List.ofFn s) :=
     TauCeti.IsRegularLocalRing.isRegular_of_ofList_eq_maximalIdeal
       (by rw [Ideal.ofList, ← hs]; congr 1; ext; simp) (by simp [hd])
-  have hrel_s : TauCeti.koszulRelations φ_s = LinearMap.ker φ_s :=
-    koszulRelations_eq_ker_of_isWeaklyRegular s hreg.toIsWeaklyRegular
-  let MJ := maximalIdeal S * J
-  let p_MJ : S →+* S ⧸ MJ := Ideal.Quotient.mk MJ
-  let p_lin : S →ₗ[S] S ⧸ MJ := IsScalarTower.toAlgHom S S (S ⧸ MJ)
-  have hs_mem : ∀ i, s i ∈ maximalIdeal S := fun i ↦ hs ▸ Ideal.subset_span (Set.mem_range_self i)
-  let coordMap (i : Fin d) : Q →ₗ[S] S ⧸ MJ :=
-    Submodule.liftQ J (p_lin ∘ₗ LinearMap.lsmul S S (s i)) fun x hx ↦ by
-      rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.lsmul_apply, smul_eq_mul]
-      change p_MJ (s i * x) = 0
-      rw [Ideal.Quotient.eq_zero_iff_mem]
-      exact Ideal.mul_mem_mul (hs_mem i) hx
-  let ψ_vec : (Fin d → Q) →ₗ[S] S ⧸ MJ := ∑ i : Fin d, coordMap i ∘ₗ LinearMap.proj i
-  have hψ_vec_apply (v : Fin d → S) : ψ_vec (π ∘ v) = p_MJ (φ_s v) := by
-    simp only [ψ_vec, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.proj_apply,
-      Function.comp_apply, coordMap]
-    change (∑ i : Fin d, p_MJ (s i * v i)) = p_MJ (∑ i : Fin d, v i • s i)
-    rw [map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [smul_eq_mul, mul_comm]
-  let piMap : (Fin d → S) →ₗ[S] (Fin d → Q) :=
-    LinearMap.pi fun i ↦ Algebra.linearMap S Q ∘ₗ LinearMap.proj i
-  have hpiMap_eq (v : Fin d → S) : piMap v = π ∘ v := rfl
-  have hpiMap_surj : Function.Surjective piMap := fun vbar ↦ by
-    choose v hv using fun i ↦ Ideal.Quotient.mk_surjective (vbar i)
-    exact ⟨v, funext hv⟩
-  have hcomm_φ (z : Fin d → S) : φ_q (piMap z) = π (φ_s z) := by
-    simp only [φ_q, φ_s, Fintype.linearCombination_apply, hpiMap_eq, Function.comp_apply, q,
-      smul_eq_mul, map_sum, map_mul]
-  have hψ_rel : (TauCeti.koszulRelations φ_q).restrictScalars S ≤ LinearMap.ker ψ_vec := by
-    intro w hw
-    change w ∈ TauCeti.koszulRelations φ_q at hw
-    rw [TauCeti.koszulRelations_eq_span] at hw
-    refine Submodule.span_induction (p := fun w _ ↦ ψ_vec w = 0) ?_ (map_zero ψ_vec)
-      (fun _ _ _ _ hx hy ↦ by rw [map_add, hx, hy, add_zero]) (fun c w _ hw0 ↦ ?_) hw
-    · rintro _ ⟨ubar, vbar, rfl⟩
-      obtain ⟨u, rfl⟩ := hpiMap_surj ubar
-      obtain ⟨v, rfl⟩ := hpiMap_surj vbar
-      have heq_vec : φ_q (piMap u) • piMap v - φ_q (piMap v) • piMap u =
-          piMap (φ_s u • v - φ_s v • u) := by
-        ext i
-        rw [Pi.sub_apply, Pi.smul_apply, Pi.smul_apply, hcomm_φ, hcomm_φ, hpiMap_eq, hpiMap_eq,
-          hpiMap_eq]
-        simp [smul_eq_mul]
-      have hker_uv : φ_s (φ_s u • v - φ_s v • u) = 0 := by
-        rw [map_sub, map_smul, map_smul, smul_eq_mul, smul_eq_mul, mul_comm, sub_self]
-      rw [heq_vec, hpiMap_eq, hψ_vec_apply, hker_uv, map_zero]
-    · obtain ⟨s_c, rfl⟩ := Ideal.Quotient.mk_surjective c
-      rw [← Ideal.Quotient.algebraMap_eq, algebraMap_smul, map_smul, hw0, smul_zero]
-  let ψ_pres : TauCeti.koszulPresentation φ_q →ₗ[S] S ⧸ MJ :=
-    Submodule.liftQ ((TauCeti.koszulRelations φ_q).restrictScalars S) ψ_vec hψ_rel
-  let K_q := LinearMap.ker (TauCeti.koszulPresentation.toRange φ_q)
-  let V_J : Submodule S (S ⧸ MJ) := (J.map p_MJ).restrictScalars S
-  have hψ_mem : ∀ z : K_q, ψ_pres z.1 ∈ V_J := fun ⟨z, hz⟩ ↦ by
-    obtain ⟨vbar, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-    obtain ⟨v, rfl⟩ := hpiMap_surj vbar
-    have hφv : π (φ_s v) = 0 := by
-      have hz' : ((TauCeti.koszulPresentation.toRange φ_q
-          (Submodule.Quotient.mk (piMap v)) : LinearMap.range φ_q) : Q) = 0 :=
-        congrArg Subtype.val (LinearMap.mem_ker.mp hz)
-      rw [TauCeti.koszulPresentation.toRange_mk] at hz'
-      change φ_q (piMap v) = 0 at hz'
-      rwa [hcomm_φ] at hz'
-    have hmemJ : φ_s v ∈ J := Ideal.Quotient.eq_zero_iff_mem.mp hφv
-    change ψ_vec (piMap v) ∈ J.map p_MJ
-    rw [hpiMap_eq, hψ_vec_apply]
-    exact Ideal.mem_map_of_mem p_MJ hmemJ
-  let Ψ : K_q →ₗ[S] V_J := (ψ_pres.comp (K_q.restrictScalars S).subtype).codRestrict V_J hψ_mem
-  have hs_sub : Submodule.span S (Set.range s) = maximalIdeal S := hs
-  have hΨ_bij : Function.Bijective Ψ := by
-    refine ⟨?_, ?_⟩
-    · rw [injective_iff_map_eq_zero]
-      rintro ⟨z, hz⟩ hΨz
-      obtain ⟨vbar, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-      obtain ⟨v, rfl⟩ := hpiMap_surj vbar
-      have hφv_MJ : φ_s v ∈ MJ := by
-        have h0 : p_MJ (φ_s v) = 0 := by
-          rw [← hψ_vec_apply, ← hpiMap_eq]
-          exact congrArg Subtype.val hΨz
-        exact Ideal.Quotient.eq_zero_iff_mem.mp h0
-      have hMJ_le : MJ ≤ Submodule.map φ_s (Submodule.pi Set.univ fun _ : Fin d ↦ J) := by
-        rw [Submodule.mul_le]
-        intro a ha b hb
-        have ha_range : a ∈ LinearMap.range φ_s := by
-          rwa [Fintype.range_linearCombination, hs_sub]
-        obtain ⟨u, rfl⟩ := ha_range
-        refine ⟨b • u, fun i _ ↦ ?_, by rw [map_smul, smul_eq_mul, mul_comm]⟩
-        simpa [Pi.smul_apply, smul_eq_mul] using Ideal.mul_mem_right (u i) J hb
-      obtain ⟨w, hwJ, hφw⟩ := hMJ_le hφv_MJ
-      have hvw_rel : v - w ∈ TauCeti.koszulRelations φ_s := by
-        rw [hrel_s, LinearMap.mem_ker, map_sub, hφw, sub_self]
-      have hpi_vw : piMap (v - w) ∈ TauCeti.koszulRelations φ_q := by
-        rw [TauCeti.koszulRelations_eq_span] at hvw_rel
-        refine Submodule.span_induction (p := fun y _ ↦ piMap y ∈ _) ?_
-          (by rw [map_zero]; exact zero_mem _)
-          (fun _ _ _ _ hx hy ↦ by rw [map_add]; exact add_mem hx hy)
-          (fun c y _ hy ↦ by
-            rw [map_smul, ← algebraMap_smul Q c (piMap y)]
-            exact Submodule.smul_mem _ _ hy) hvw_rel
-        rintro _ ⟨u₁, u₂, rfl⟩
-        have heq : piMap (φ_s u₁ • u₂ - φ_s u₂ • u₁) =
-            φ_q (piMap u₁) • piMap u₂ - φ_q (piMap u₂) • piMap u₁ := by
-          rw [map_sub, map_smul, map_smul, hcomm_φ, hcomm_φ]
-          rfl
-        rw [heq]
-        exact TauCeti.smul_sub_smul_mem_koszulRelations φ_q (piMap u₁) (piMap u₂)
-      have hpi_w : piMap w = 0 := by
-        ext i
-        exact Ideal.Quotient.eq_zero_iff_mem.mpr (hwJ i (Set.mem_univ i))
-      rw [map_sub, hpi_w, sub_zero] at hpi_vw
-      exact Subtype.ext ((Submodule.Quotient.mk_eq_zero _).mpr hpi_vw)
-    · rintro ⟨y, hy⟩
-      have hy' : y ∈ J.map p_MJ := hy
-      rw [Ideal.mem_map_iff_of_surjective p_MJ Ideal.Quotient.mk_surjective] at hy'
-      obtain ⟨x, hxJ, rfl⟩ := hy'
-      have hx_range : x ∈ LinearMap.range φ_s := by
-        rw [Fintype.range_linearCombination, hs_sub]
-        exact hJ hxJ
-      obtain ⟨v, rfl⟩ := hx_range
-      have hker : Submodule.Quotient.mk (p := TauCeti.koszulRelations φ_q) (piMap v) ∈ K_q := by
-        rw [LinearMap.mem_ker, Subtype.ext_iff, TauCeti.koszulPresentation.toRange_mk]
-        change φ_q (piMap v) = 0
-        rw [hcomm_φ]
-        exact Ideal.Quotient.eq_zero_iff_mem.mpr hxJ
-      refine ⟨⟨Submodule.Quotient.mk (piMap v), hker⟩, Subtype.ext ?_⟩
-      exact hψ_vec_apply v
-  let eΨ : K_q ≃ₗ[S] V_J := LinearEquiv.ofBijective Ψ hΨ_bij
+  obtain ⟨Ψ, hΨ_surj, hΨ_inj⟩ := exists_surjective_koszulKer_to_quot s hs J hJ
+  let eΨ : K_q ≃ₗ[S] V_J := LinearEquiv.ofBijective Ψ ⟨hΨ_inj hreg.toIsWeaklyRegular, hΨ_surj⟩
   have : Module.Finite S K_q := Module.Finite.equiv eΨ.symm
   have h1 : (⊤ : Submodule Q K_q).spanFinrank = (⊤ : Submodule S K_q).spanFinrank := by
     rw [← Submodule.spanFinrank_restrictScalars_eq (R := S) (S := Q)
       Ideal.Quotient.mk_surjective (⊤ : Submodule Q K_q)]
     rfl
-  have h2 : (⊤ : Submodule S K_q).spanFinrank = (⊤ : Submodule S V_J).spanFinrank := by
+  have hle : (⊤ : Submodule S K_q).spanFinrank ≤ (⊤ : Submodule S V_J).spanFinrank := by
     have hfg1 : (⊤ : Submodule S K_q).FG := Module.Finite.fg_top
     have hfg2 : (⊤ : Submodule S V_J).FG := Module.Finite.fg_top
-    apply le_antisymm
-    · obtain ⟨g, hg⟩ :=
-        (hfg2.spanFinrank_le_iff_exists_fin_generating_family _).mp le_rfl
-      refine (hfg1.spanFinrank_le_iff_exists_fin_generating_family _).mpr
-        ⟨eΨ.symm.toLinearMap ∘ g, ?_⟩
-      rw [Set.range_comp, ← Submodule.map_span, hg, Submodule.map_top,
-        LinearMap.range_eq_top.mpr eΨ.symm.surjective]
-    · obtain ⟨f, hf⟩ :=
-        (hfg1.spanFinrank_le_iff_exists_fin_generating_family _).mp le_rfl
-      refine (hfg2.spanFinrank_le_iff_exists_fin_generating_family _).mpr
-        ⟨eΨ.toLinearMap ∘ f, ?_⟩
-      rw [Set.range_comp, ← Submodule.map_span, hf, Submodule.map_top,
-        LinearMap.range_eq_top.mpr eΨ.surjective]
-  rw [h1, h2, V_J.spanFinrank_top]
-  exact spanFinrank_map_quotient_maximalIdeal_mul J
+    obtain ⟨g, hg⟩ := (hfg2.spanFinrank_le_iff_exists_fin_generating_family _).mp le_rfl
+    refine (hfg1.spanFinrank_le_iff_exists_fin_generating_family _).mpr
+      ⟨eΨ.symm.toLinearMap ∘ g, ?_⟩
+    rw [Set.range_comp, ← Submodule.map_span, hg, Submodule.map_top,
+      LinearMap.range_eq_top.mpr eΨ.symm.surjective]
+  rw [V_J.spanFinrank_top, spanFinrank_map_quotient_maximalIdeal_mul J] at hle
+  exact le_antisymm (h1 ▸ hle) (spanFinrank_le_spanFinrank_ker_koszulPresentation s hs J hJ)
 
 /-- One-sided inequality for `spanFinrank` of `ker (koszulPresentation.toRange _)` along a ring
 isomorphism `σ : R₁ ≃+* R₂`. -/
@@ -722,7 +741,7 @@ private theorem spanFinrank_ker_koszulPresentation_le {R₁ R₂ : Type*} [CommR
         exact congrArg Submodule.Quotient.mk (vecMap.map_smulₛₗ c u) }
   have hpresMap_mk (v : Fin d → R₁) :
       presMap (Submodule.Quotient.mk v) = Submodule.Quotient.mk (vecMap v) := rfl
-  have hpres_ker : ∀ z : K₁, presMap z.1 ∈ K₂ := fun ⟨z, hz⟩ ↦ by
+  have hpres_ker : ∀ z : K₁, presMap z.val ∈ K₂ := fun ⟨z, hz⟩ ↦ by
     obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ z
     have hv0 : φ₁ v = 0 := by
       have hz' := congrArg Subtype.val (LinearMap.mem_ker.mp hz)
@@ -731,9 +750,9 @@ private theorem spanFinrank_ker_koszulPresentation_le {R₁ R₂ : Type*} [CommR
     change φ₂ (vecMap v) = 0
     rw [hφ_vec, hv0, map_zero]
   let kerMap : K₁ →ₛₗ[σ.toRingHom] K₂ :=
-    { toFun z := ⟨presMap z.1, hpres_ker z⟩
-      map_add' x y := Subtype.ext (map_add presMap x.1 y.1)
-      map_smul' c x := Subtype.ext (presMap.map_smulₛₗ c x.1) }
+    { toFun z := ⟨presMap z.val, hpres_ker z⟩
+      map_add' x y := Subtype.ext (map_add presMap x.val y.val)
+      map_smul' c x := Subtype.ext (presMap.map_smulₛₗ c x.val) }
   have hkerMap_surj : Function.Surjective kerMap := fun ⟨z₂, hz₂⟩ ↦ by
     obtain ⟨v₂, rfl⟩ := Submodule.Quotient.mk_surjective _ z₂
     let v₁ : Fin d → R₁ := σ.symm ∘ v₂
@@ -808,6 +827,208 @@ private theorem spanFinrank_maximalIdeal_congr {R₁ R₂ : Type*} [CommRing R�
     (maximalIdeal R₁).spanFinrank = (maximalIdeal R₂).spanFinrank :=
   le_antisymm (spanFinrank_maximalIdeal_le e.symm) (spanFinrank_maximalIdeal_le e)
 
+/-- Lifting a maximal-ideal generating tuple across a quotient `S ⧸ J` with `J ≤ 𝔪_S ^ 2` produces
+a generating tuple of `maximalIdeal S`. -/
+private theorem exists_lift_generating_tuple_of_le_sq {S : Type*} [CommRing S] [IsLocalRing S]
+    [IsNoetherianRing S] {J : Ideal S} [IsLocalRing (S ⧸ J)] (hJ : J ≤ maximalIdeal S ^ 2) {d : ℕ}
+    (q : Fin d → S ⧸ J) (hq : Ideal.span (Set.range q) = maximalIdeal (S ⧸ J)) :
+    ∃ s : Fin d → S, Ideal.Quotient.mk J ∘ s = q ∧ Ideal.span (Set.range s) = maximalIdeal S := by
+  have : IsLocalHom (Ideal.Quotient.mk J) :=
+    IsLocalHom.of_surjective _ Ideal.Quotient.mk_surjective
+  choose s hs_mk using fun i ↦ Ideal.Quotient.mk_surjective (q i)
+  have hs_eq : Ideal.Quotient.mk J ∘ s = q := funext hs_mk
+  refine ⟨s, hs_eq, le_antisymm ?_ ?_⟩
+  · refine Ideal.span_le.mpr ?_
+    rintro _ ⟨i, rfl⟩
+    rw [← maximalIdeal_comap (Ideal.Quotient.mk J)]
+    change Ideal.Quotient.mk J (s i) ∈ maximalIdeal (S ⧸ J)
+    rw [hs_mk, ← hq]; exact Ideal.subset_span (Set.mem_range_self i)
+  · refine Submodule.le_of_le_smul_of_le_jacobson (IsNoetherian.noetherian (maximalIdeal S))
+      (ringJacobson_eq_maximalIdeal S).ge ?_
+    have hcomap : (Ideal.span (Set.range q)).comap (Ideal.Quotient.mk J) =
+        Ideal.span (Set.range s) ⊔ J := by
+      rw [← hs_eq, Set.range_comp, ← Ideal.map_span,
+        Ideal.comap_map_of_surjective' _ Ideal.Quotient.mk_surjective, Ideal.mk_ker]
+    have hmax_le : maximalIdeal S ≤ Ideal.span (Set.range s) ⊔ J := by
+      rw [← hcomap, hq, maximalIdeal_comap (Ideal.Quotient.mk J)]
+    exact hmax_le.trans (sup_le_sup_left (by rw [Ideal.smul_eq_mul, ← pow_two]; exact hJ) _)
+
+/-- Given any generating tuple `q : Fin e → R` of the maximal ideal of a Noetherian local ring `R`,
+setting `d := (maximalIdeal R).spanFinrank`, we have `d ≤ e` and there exists a minimal generating
+tuple `u : Fin d → R` of `maximalIdeal R` such that the `spanFinrank` of the first Koszul homology
+of `q` is at most that of `u` plus `e - d`. -/
+private theorem exists_minimal_spanFinrank_ker_koszulPresentation_le {R : Type*} [CommRing R]
+    [IsLocalRing R] [IsNoetherianRing R] {e : ℕ} (q : Fin e → R)
+    (hq : Ideal.span (Set.range q) = maximalIdeal R) :
+    let d := (maximalIdeal R).spanFinrank
+    d ≤ e ∧ ∃ u : Fin d → R, Ideal.span (Set.range u) = maximalIdeal R ∧
+      (⊤ : Submodule R (LinearMap.ker (TauCeti.koszulPresentation.toRange
+        (Fintype.linearCombination R q)))).spanFinrank ≤
+      (⊤ : Submodule R (LinearMap.ker (TauCeti.koszulPresentation.toRange
+        (Fintype.linearCombination R u)))).spanFinrank + (e - d) := by
+  dsimp only
+  let d := (maximalIdeal R).spanFinrank
+  have hq_mem : ∀ i, q i ∈ maximalIdeal R := fun i ↦ hq ▸ Ideal.subset_span (Set.mem_range_self i)
+  let qm : Fin e → maximalIdeal R := fun i ↦ ⟨q i, hq_mem i⟩
+  have hqm_span : Submodule.span R (Set.range qm) = ⊤ := by
+    apply Submodule.map_injective_of_injective (maximalIdeal R).subtype_injective
+    rw [Submodule.map_span, ← Set.range_comp, Submodule.map_top, Submodule.range_subtype]
+    exact hq
+  let v : Fin e → CotangentSpace R := fun i ↦ (maximalIdeal R).toCotangent (qm i)
+  have hv_span : Submodule.span (ResidueField R) (Set.range v) = ⊤ := by
+    rw [show Set.range v = (maximalIdeal R).toCotangent '' Set.range qm from Set.range_comp _ qm]
+    exact CotangentSpace.span_image_eq_top_iff.mpr hqm_span
+  obtain ⟨κ, a, ha_inj, ha_span, ha_li⟩ := exists_linearIndependent' (ResidueField R) v
+  rw [hv_span] at ha_span
+  have : Finite κ := Finite.of_injective a ha_inj
+  let : Fintype κ := Fintype.ofFinite κ
+  have hcard : Fintype.card κ = d := by
+    rw [← Module.finrank_eq_card_basis (Module.Basis.mk ha_li ha_span.ge)]
+    exact (spanFinrank_maximalIdeal_eq_finrank_cotangentSpace R).symm
+  let eκ : Fin d ≃ κ := (Fintype.equivFinOfCardEq hcard).symm
+  let ι : Fin d → Fin e := a ∘ eκ
+  have hι_inj : Function.Injective ι := ha_inj.comp eκ.injective
+  have hd_le : d ≤ e := by simpa [Fintype.card_fin] using Fintype.card_le_of_injective ι hι_inj
+  let u : Fin d → R := q ∘ ι
+  have hu_span : Ideal.span (Set.range u) = maximalIdeal R := by
+    have h1 : Submodule.span (ResidueField R)
+        ((maximalIdeal R).toCotangent '' Set.range (qm ∘ ι)) = ⊤ := by
+      rwa [← Set.range_comp, show ((maximalIdeal R).toCotangent ∘ (qm ∘ ι)) = (v ∘ a) ∘ eκ from rfl,
+        eκ.surjective.range_comp]
+    have h2 := congrArg (Submodule.map (maximalIdeal R).subtype)
+      (CotangentSpace.span_image_eq_top_iff.mp h1)
+    rw [Submodule.map_span, ← Set.range_comp, Submodule.map_top, Submodule.range_subtype] at h2
+    exact h2
+  let S : Finset (Fin e) := Finset.univ.image ι
+  have hTcard : (Finset.univ \ S).card = e - d := by
+    rw [Finset.card_sdiff_of_subset (Finset.subset_univ S), Finset.card_univ,
+      Finset.card_image_of_injective _ hι_inj, Finset.card_univ, Fintype.card_fin, Fintype.card_fin]
+  let eT : Fin (e - d) ≃ (Finset.univ \ S : Finset (Fin e)) :=
+    (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hTcard])).symm
+  let compl : Fin (e - d) → Fin e := fun j ↦ (eT j).val
+  have hdisj : ∀ i j, ι i ≠ compl j := fun i j h ↦ (Finset.mem_sdiff.mp (eT j).property).2 <| by
+    rw [show (eT j).val = ι i from h.symm]; exact Finset.mem_image_of_mem ι (Finset.mem_univ i)
+  have hσ_bij : Function.Bijective (Sum.elim ι compl) := ⟨by
+    rintro (i₁ | j₁) (i₂ | j₂) h
+    · exact congrArg Sum.inl (hι_inj h)
+    · exact (hdisj i₁ j₂ h).elim
+    · exact (hdisj i₂ j₁ h.symm).elim
+    · exact congrArg Sum.inr ((Subtype.val_injective.comp eT.injective) h), fun k ↦ by
+    by_cases hk : k ∈ S
+    · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hk; exact ⟨Sum.inl i, rfl⟩
+    · have hkT : k ∈ Finset.univ \ S := Finset.mem_sdiff.mpr ⟨Finset.mem_univ k, hk⟩
+      exact ⟨Sum.inr (eT.symm ⟨k, hkT⟩), congrArg Subtype.val (eT.apply_symm_apply ⟨k, hkT⟩)⟩⟩
+  let σ : Fin d ⊕ Fin (e - d) ≃ Fin e := Equiv.ofBijective (Sum.elim ι compl) hσ_bij
+  have hσ_inl (i : Fin d) : σ (Sum.inl i) = ι i := rfl
+  have hσ_inr (j : Fin (e - d)) : σ (Sum.inr j) = compl j := rfl
+  have hσ_symm_inl (i : Fin d) : σ.symm (ι i) = Sum.inl i := σ.symm_apply_apply (Sum.inl i)
+  have hσ_symm_inr (j : Fin (e - d)) : σ.symm (compl j) = Sum.inr j :=
+    σ.symm_apply_apply (Sum.inr j)
+  let φ_q := Fintype.linearCombination R q
+  let φ_u := Fintype.linearCombination R u
+  have hq_compl : ∀ j : Fin (e - d), q (compl j) ∈ LinearMap.range φ_u := fun j ↦ by
+    rw [Fintype.range_linearCombination]
+    change q (compl j) ∈ Ideal.span (Set.range u)
+    rw [hu_span]; exact hq_mem (compl j)
+  choose c hc using hq_compl
+  let i₁ : (Fin d → R) →ₗ[R] (Fin e → R) :=
+    { toFun x k := Sum.elim x 0 (σ.symm k)
+      map_add' x y := funext fun k ↦ by simp only [Pi.add_apply]; cases σ.symm k <;> simp
+      map_smul' r x := funext fun k ↦ by simp only [Pi.smul_apply]; cases σ.symm k <;> simp }
+  let i₂ : (Fin (e - d) → R) →ₗ[R] (Fin e → R) :=
+    { toFun y k := Sum.elim (fun i ↦ -(∑ j, y j * c j i)) y (σ.symm k)
+      map_add' y₁ y₂ := funext fun k ↦ by
+        rw [Pi.add_apply]; cases σ.symm k <;> simp [add_mul, Finset.sum_add_distrib, add_comm]
+      map_smul' r y := funext fun k ↦ by
+        rw [Pi.smul_apply]; cases σ.symm k <;> simp [smul_eq_mul, mul_assoc, ← Finset.mul_sum] }
+  have hφ_i₁ (x : Fin d → R) : φ_q (i₁ x) = φ_u x := by
+    simp only [φ_q, φ_u, Fintype.linearCombination_apply, smul_eq_mul]
+    rw [← Equiv.sum_comp σ, Fintype.sum_sum_type]
+    simp [i₁, hσ_inl, hσ_inr, hσ_symm_inl, hσ_symm_inr, u]
+  have hφ_i₂ (y : Fin (e - d) → R) : φ_q (i₂ y) = 0 := by
+    simp only [φ_q, Fintype.linearCombination_apply, smul_eq_mul]
+    rw [← Equiv.sum_comp σ, Fintype.sum_sum_type]
+    simp only [i₂, LinearMap.coe_mk, AddHom.coe_mk, hσ_inl, hσ_inr, hσ_symm_inl, hσ_symm_inr,
+      Sum.elim_inl, Sum.elim_inr]
+    have h1 : (∑ i : Fin d, (-(∑ j : Fin (e - d), y j * c j i)) * q (ι i)) =
+        -(∑ j : Fin (e - d), y j * q (compl j)) := by
+      simp_rw [neg_mul, Finset.sum_neg_distrib, Finset.sum_mul, mul_assoc]
+      rw [Finset.sum_comm]
+      refine congrArg Neg.neg (Finset.sum_congr rfl fun j _ ↦ ?_)
+      rw [← Finset.mul_sum]
+      exact congrArg (y j * ·)
+        (by simpa [φ_u, Fintype.linearCombination_apply, smul_eq_mul, u] using hc j)
+    rw [h1, neg_add_cancel]
+  let E₁ (v : Fin e → R) : Fin d → R := fun i ↦ v (ι i) + ∑ j, v (compl j) * c j i
+  let E₂ (v : Fin e → R) : Fin (e - d) → R := fun j ↦ v (compl j)
+  have hdecomp (v : Fin e → R) : i₁ (E₁ v) + i₂ (E₂ v) = v := by
+    ext k
+    have hk : k = σ (σ.symm k) := (σ.apply_symm_apply k).symm
+    simp only [Pi.add_apply, i₁, i₂, LinearMap.coe_mk, AddHom.coe_mk]
+    cases hz : σ.symm k with
+    | inl i => rw [hk, hz, hσ_inl]; simp [E₁, E₂]
+    | inr j => rw [hk, hz, hσ_inr]; simp [E₂]
+  have hφ_E₁ (v : Fin e → R) : φ_u (E₁ v) = φ_q v := by
+    rw [← hφ_i₁, ← add_zero (φ_q (i₁ (E₁ v))), ← hφ_i₂ (E₂ v), ← map_add, hdecomp]
+  let K_q := LinearMap.ker (TauCeti.koszulPresentation.toRange φ_q)
+  let K_u := LinearMap.ker (TauCeti.koszulPresentation.toRange φ_u)
+  have hi₁_rel : TauCeti.koszulRelations φ_u ≤ (TauCeti.koszulRelations φ_q).comap i₁ := by
+    intro w hw; rw [TauCeti.koszulRelations_eq_span] at hw
+    refine Submodule.span_induction (p := fun y _ ↦ i₁ y ∈ TauCeti.koszulRelations φ_q) ?_
+      (by rw [map_zero]; exact zero_mem _) (fun _ _ _ _ ↦ by rw [map_add]; exact add_mem)
+      (fun r _ _ hy ↦ by rw [map_smul]; exact Submodule.smul_mem _ r hy) hw
+    rintro _ ⟨a, b, rfl⟩
+    rw [map_sub, map_smul, map_smul, ← hφ_i₁ a, ← hφ_i₁ b]
+    exact TauCeti.smul_sub_smul_mem_koszulRelations φ_q (i₁ a) (i₁ b)
+  let pres₁ := Submodule.mapQ (TauCeti.koszulRelations φ_u) (TauCeti.koszulRelations φ_q) i₁ hi₁_rel
+  let I₁ : K_u →ₗ[R] K_q := (pres₁.comp K_u.subtype).codRestrict K_q fun ⟨z, hz⟩ ↦ by
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+    have hx0 : φ_u x = 0 := by
+      have hz' := congrArg Subtype.val (LinearMap.mem_ker.mp hz)
+      rwa [TauCeti.koszulPresentation.toRange_mk] at hz'
+    rw [LinearMap.mem_ker, Subtype.ext_iff]
+    change (TauCeti.koszulPresentation.toRange φ_q (Submodule.Quotient.mk (i₁ x))).val = 0
+    rw [TauCeti.koszulPresentation.toRange_mk]; change φ_q (i₁ x) = 0; rw [hφ_i₁, hx0]
+  let J₂ : (Fin (e - d) → R) →ₗ[R] K_q :=
+    ((TauCeti.koszulRelations φ_q).mkQ.comp i₂).codRestrict K_q fun y ↦ by
+      rw [LinearMap.mem_ker, Subtype.ext_iff]
+      change (TauCeti.koszulPresentation.toRange φ_q (Submodule.Quotient.mk (i₂ y))).val = 0
+      rw [TauCeti.koszulPresentation.toRange_mk]; exact hφ_i₂ y
+  obtain ⟨f, hf⟩ :=
+    ((Module.Finite.fg_top (R := R) (M := K_u)).spanFinrank_le_iff_exists_fin_generating_family
+      _).mp le_rfl
+  let g : Fin ((⊤ : Submodule R K_u).spanFinrank + (e - d)) → K_q :=
+    Sum.elim (I₁ ∘ f) (fun j ↦ J₂ (Pi.single j 1)) ∘ finSumFinEquiv.symm
+  refine ⟨hd_le, u, hu_span,
+    ((Module.Finite.fg_top (R := R) (M := K_q)).spanFinrank_le_iff_exists_fin_generating_family
+      _).mpr ⟨g, eq_top_iff.mpr ?_⟩⟩
+  rintro ⟨z, hz⟩ -
+  obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+  have hv0 : φ_q v = 0 := by
+    have hz' := congrArg Subtype.val (LinearMap.mem_ker.mp hz)
+    rwa [TauCeti.koszulPresentation.toRange_mk] at hz'
+  have hE₁_ker : Submodule.Quotient.mk (p := TauCeti.koszulRelations φ_u) (E₁ v) ∈ K_u := by
+    rw [LinearMap.mem_ker, Subtype.ext_iff, TauCeti.koszulPresentation.toRange_mk]
+    change φ_u (E₁ v) = 0; rw [hφ_E₁, hv0]
+  let z₁ : K_u := ⟨Submodule.Quotient.mk (E₁ v), hE₁_ker⟩
+  have hsplit : (⟨Submodule.Quotient.mk v, hz⟩ : K_q) = I₁ z₁ + J₂ (E₂ v) := by
+    ext
+    change Submodule.Quotient.mk v =
+      Submodule.Quotient.mk (i₁ (E₁ v)) + Submodule.Quotient.mk (i₂ (E₂ v))
+    rw [← Submodule.Quotient.mk_add, hdecomp]
+  rw [hsplit]
+  refine add_mem (Submodule.span_mono (s := Set.range (I₁ ∘ f)) (by
+      rintro _ ⟨i, rfl⟩; exact ⟨finSumFinEquiv (Sum.inl i), by
+        simp only [g, Function.comp_apply, Equiv.symm_apply_apply, Sum.elim_inl]⟩)
+    (by rw [Set.range_comp, ← Submodule.map_span]
+        exact Submodule.mem_map_of_mem (hf.symm ▸ Submodule.mem_top))) ?_
+  rw [show E₂ v = ∑ j : Fin (e - d), E₂ v j • Pi.single j (1 : R) from
+      funext fun j ↦ by simp [Finset.sum_apply, Pi.single_apply], map_sum]
+  exact sum_mem fun j _ ↦ by
+    rw [map_smul]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨finSumFinEquiv (Sum.inr j), by
+      simp only [g, Function.comp_apply, Equiv.symm_apply_apply, Sum.elim_inr]⟩)
+
 /-- **Assmus–Tate invariance of minimal regular presentation generator counts**: if `(S₁, 𝔪₁)` and
 `(S₂, 𝔪₂)` are regular local rings and `J₁ ≤ 𝔪₁ ^ 2`, `J₂ ≤ 𝔪₂ ^ 2` have isomorphic quotients
 `(S₁ ⧸ J₁) ≃+* (S₂ ⧸ J₂)`, then `J₁.spanFinrank = J₂.spanFinrank` and
@@ -822,8 +1043,6 @@ theorem IsRegularLocalRing.spanFinrank_eq_of_minimal_regular_quotient_equiv {S�
   have hJ₂_le : J₂ ≤ maximalIdeal S₂ := hJ₂.trans (Ideal.pow_le_self (by decide))
   have := nontrivial_quotient_of_le_maximalIdeal hJ₁_le
   have := nontrivial_quotient_of_le_maximalIdeal hJ₂_le
-  have : IsLocalHom (Ideal.Quotient.mk J₂) :=
-    IsLocalHom.of_surjective _ Ideal.Quotient.mk_surjective
   have hed₁ : (maximalIdeal S₁).spanFinrank = (maximalIdeal (S₁ ⧸ J₁)).spanFinrank :=
     (IsLocalRing.spanFinrank_maximalIdeal_eq_of_surjective_ker_le_sq
       (maximalIdeal S₁).fg_of_isNoetherianRing (π := Ideal.Quotient.mk J₁)
@@ -849,30 +1068,7 @@ theorem IsRegularLocalRing.spanFinrank_eq_of_minimal_regular_quotient_equiv {S�
     rw [show Set.range q₂ = (e : (S₁ ⧸ J₁) →+* (S₂ ⧸ J₂)) '' Set.range q₁ from
       Set.range_comp e q₁, ← Ideal.map_span, hq₁_span]
     exact map_ringEquiv_maximalIdeal e
-  choose s₂ hs₂_mk using fun i ↦ Ideal.Quotient.mk_surjective (q₂ i)
-  have hs₂_eq : Ideal.Quotient.mk J₂ ∘ s₂ = q₂ := funext hs₂_mk
-  have hs₂ : Ideal.span (Set.range s₂) = maximalIdeal S₂ := by
-    have hs₂_le : Ideal.span (Set.range s₂) ≤ maximalIdeal S₂ := by
-      rw [Ideal.span_le]
-      rintro _ ⟨i, rfl⟩
-      have hmem_q₂ : Ideal.Quotient.mk J₂ (s₂ i) ∈ maximalIdeal (S₂ ⧸ J₂) := by
-        rw [hs₂_mk, ← hq₂_span]
-        exact Ideal.subset_span (Set.mem_range_self i)
-      have hcomap := maximalIdeal_comap (Ideal.Quotient.mk J₂)
-      rw [← hcomap]
-      exact hmem_q₂
-    refine le_antisymm hs₂_le ?_
-    refine Submodule.le_of_le_smul_of_le_jacobson (IsNoetherian.noetherian (maximalIdeal S₂))
-      (ringJacobson_eq_maximalIdeal S₂).ge ?_
-    have hcomap : (Ideal.span (Set.range q₂)).comap (Ideal.Quotient.mk J₂) =
-        Ideal.span (Set.range s₂) ⊔ J₂ := by
-      rw [← hs₂_eq, Set.range_comp, ← Ideal.map_span,
-        Ideal.comap_map_of_surjective' _ Ideal.Quotient.mk_surjective, Ideal.mk_ker]
-    have hmax_le : maximalIdeal S₂ ≤ Ideal.span (Set.range s₂) ⊔ J₂ := by
-      rw [← hcomap, hq₂_span, maximalIdeal_comap (Ideal.Quotient.mk J₂)]
-    refine hmax_le.trans (sup_le_sup_left ?_ _)
-    rw [Ideal.smul_eq_mul, ← pow_two]
-    exact hJ₂
+  obtain ⟨s₂, hs₂_eq, hs₂⟩ := exists_lift_generating_tuple_of_le_sq hJ₂ q₂ hq₂_span
   refine ⟨?_, hd₂.symm⟩
   rw [← spanFinrank_ker_koszulPresentation_eq (d := d) rfl s₁ hs₁ J₁ hJ₁_le,
     ← spanFinrank_ker_koszulPresentation_eq (d := d) hd₂ s₂ hs₂ J₂ hJ₂_le, hs₂_eq]
@@ -961,67 +1157,55 @@ theorem spanFinrank_le_maximalIdeal_of_isCompleteIntersection {B : Type*} [CommR
   let Bh := AdicCompletion (maximalIdeal B) B
   let Ih := I.map (algebraMap B Bh)
   rw [← spanFinrank_map_adicCompletion_eq I, ← AdicCompletion.spanFinrank_maximalIdeal_eq (R := B)]
-  obtain ⟨T, instCRT, instRegT, π, hπ_surj, hLocπ, _, hedT⟩ :=
-    exists_surjective_isRegularLocalRing_of_isAdicComplete Bh
-      (maximalIdeal Bh).fg_of_isNoetherianRing
-  let b : Ideal T := Ih.comap π
-  have hb_map : b.map π = Ih := Ideal.map_comap_of_surjective π hπ_surj Ih
-  have hIh_le_b : Ih.spanFinrank ≤ b.spanFinrank := by
-    have hbfg : Submodule.FG (b : Submodule T T) := IsNoetherian.noetherian b
-    have hIhfg : Submodule.FG (Ih : Submodule Bh Bh) := IsNoetherian.noetherian Ih
-    obtain ⟨f, hf⟩ :=
-      (hbfg.spanFinrank_le_iff_exists_fin_generating_family b.spanFinrank).mp le_rfl
-    refine (hIhfg.spanFinrank_le_iff_exists_fin_generating_family b.spanFinrank).mpr ⟨π ∘ f, ?_⟩
-    change Ideal.span (Set.range (π ∘ f)) = Ih
-    rw [← hb_map, Set.range_comp, ← Ideal.map_span]
-    exact congrArg (Ideal.map π) hf
   have hIh_max : Ih ≤ maximalIdeal Bh := by
     rw [AdicCompletion.maximalIdeal_eq_map]
     exact Ideal.map_mono hI
-  have hb_max : b ≤ maximalIdeal T := by
-    rw [← maximalIdeal_comap π]
-    exact Ideal.comap_mono hIh_max
-  have hb_ne_top : b ≠ ⊤ := ne_top_of_le_ne_top (maximalIdeal.isMaximal T).ne_top hb_max
-  obtain ⟨r, x, hx_max, _, hI₀_le_b, instRegT₂, hspanT₂, hJ₂_sq, ⟨eT₂⟩⟩ :=
-    IsRegularLocalRing.exists_quotient_le_maximalIdeal_sq hb_ne_top
-  let I₀ : Ideal T := Ideal.span (Set.range x)
-  let T₂ := T ⧸ I₀
-  let J₂ : Ideal T₂ := b.map (Ideal.Quotient.mk I₀)
-  have hI₀_fg : Submodule.FG (I₀ : Submodule T T) := IsNoetherian.noetherian I₀
-  have hI₀_span_le : I₀.spanFinrank ≤ r :=
-    (hI₀_fg.spanFinrank_le_iff_exists_fin_generating_family r).mpr ⟨x, rfl⟩
-  have hb_le_J₂_add : b.spanFinrank ≤ J₂.spanFinrank + r := by
-    have hstep := Submodule.spanFinrank_le_spanFinrank_map_mkQ_add_spanFinrank hI₀_le_b hI₀_fg
-    have hJ₂_restrict : (Submodule.map I₀.mkQ b).spanFinrank = J₂.spanFinrank := by
-      have hmap_eq : Submodule.map I₀.mkQ b = J₂.restrictScalars T := by
-        ext z
-        simp [J₂, Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective]
-      rw [hmap_eq, Submodule.spanFinrank_restrictScalars_eq Ideal.Quotient.mk_surjective]
-    exact hstep.trans (Nat.add_le_add (le_of_eq hJ₂_restrict) hI₀_span_le)
+  have := nontrivial_quotient_of_le_maximalIdeal hIh_max
+  let e := (maximalIdeal Bh).spanFinrank
+  have hmBh_fg : Submodule.FG (maximalIdeal Bh : Submodule Bh Bh) :=
+    IsNoetherian.noetherian (maximalIdeal Bh)
+  obtain ⟨b, hb⟩ := (hmBh_fg.spanFinrank_le_iff_exists_fin_generating_family e).mp le_rfl
+  change Ideal.span (Set.range b) = maximalIdeal Bh at hb
+  let Q' := Bh ⧸ Ih
+  let q' : Fin e → Q' := Ideal.Quotient.mk Ih ∘ b
+  have hq'_span : Ideal.span (Set.range q') = maximalIdeal Q' := by
+    rw [← map_maximalIdeal_of_surjective (Ideal.Quotient.mk Ih) Ideal.Quotient.mk_surjective,
+      ← hb, Ideal.map_span, Set.range_comp]
+  have hIh_le_K := spanFinrank_le_spanFinrank_ker_koszulPresentation b hb Ih hIh_max
+  obtain ⟨hd_le, u, hu_span, hK_le⟩ :=
+    exists_minimal_spanFinrank_ker_koszulPresentation_le q' hq'_span
   obtain ⟨_, S, instCRS, instRegS, rs, hrs_reg, ⟨eCI⟩⟩ := hCI
   obtain ⟨S₁, instCRS₁, instRegS₁, J₁, hJ₁_sq, hJ₁_le, ⟨eS₁⟩⟩ :=
     exists_minimal_regular_presentation_of_isRegular_aux rs.length rs rfl hrs_reg
   obtain ⟨eComp⟩ := nonempty_adicCompletionQuotientRingEquiv I
-  have := nontrivial_quotient_of_le_maximalIdeal hIh_max
-  let π_quot : T →+* (Bh ⧸ Ih) := (Ideal.Quotient.mk Ih).comp π
-  have hπ_quot_surj : Function.Surjective π_quot :=
-    Ideal.Quotient.mk_surjective.comp hπ_surj
-  have hπ_quot_ker : RingHom.ker π_quot = b := by
-    rw [RingHom.ker_eq_comap_bot, ← Ideal.comap_comap, ← RingHom.ker_eq_comap_bot, Ideal.mk_ker]
-  let eTb : (T ⧸ b) ≃+* (Bh ⧸ Ih) :=
-    (Ideal.quotEquivOfEq hπ_quot_ker.symm).trans (RingHom.quotientKerEquivOfSurjective hπ_quot_surj)
-  let eTot : (S₁ ⧸ J₁) ≃+* (T₂ ⧸ J₂) :=
-    eS₁.symm.trans (eCI.symm.trans (eComp.trans (eTb.symm.trans eT₂)))
-  obtain ⟨hJ_eq, hed_eq⟩ :=
-    IsRegularLocalRing.spanFinrank_eq_of_minimal_regular_quotient_equiv hJ₁_sq hJ₂_sq eTot
+  have hJ₁_le_max : J₁ ≤ maximalIdeal S₁ := hJ₁_sq.trans (Ideal.pow_le_self (by decide))
+  have := nontrivial_quotient_of_le_maximalIdeal hJ₁_le_max
+  let eEquiv : (S₁ ⧸ J₁) ≃+* Q' := eS₁.symm.trans (eCI.symm.trans eComp)
+  have hed₁ : (maximalIdeal S₁).spanFinrank = (maximalIdeal (S₁ ⧸ J₁)).spanFinrank :=
+    (IsLocalRing.spanFinrank_maximalIdeal_eq_of_surjective_ker_le_sq
+      (maximalIdeal S₁).fg_of_isNoetherianRing (π := Ideal.Quotient.mk J₁)
+      Ideal.Quotient.mk_surjective (by simpa using hJ₁_sq)).symm
+  have hd₁ : (maximalIdeal S₁).spanFinrank = (maximalIdeal Q').spanFinrank :=
+    hed₁.trans (spanFinrank_maximalIdeal_congr eEquiv)
+  let q₁ : Fin (maximalIdeal Q').spanFinrank → (S₁ ⧸ J₁) := eEquiv.symm ∘ u
+  have hq₁_span : Ideal.span (Set.range q₁) = maximalIdeal (S₁ ⧸ J₁) := by
+    rw [show Set.range q₁ = (eEquiv.symm : Q' →+* (S₁ ⧸ J₁)) '' Set.range u from
+      Set.range_comp eEquiv.symm u, ← Ideal.map_span, hu_span]
+    exact map_ringEquiv_maximalIdeal eEquiv.symm
+  obtain ⟨s₁, hs₁_eq, hs₁⟩ := exists_lift_generating_tuple_of_le_sq hJ₁_sq q₁ hq₁_span
+  have hKu_eq_J₁ : (⊤ : Submodule Q' (LinearMap.ker (TauCeti.koszulPresentation.toRange
+      (Fintype.linearCombination Q' u)))).spanFinrank = J₁.spanFinrank := by
+    have hu_eq : (eEquiv : (S₁ ⧸ J₁) → Q') ∘ q₁ = u := funext fun i ↦ eEquiv.apply_symm_apply (u i)
+    rw [← hu_eq, ← spanFinrank_ker_koszulPresentation_congr eEquiv q₁, ← hs₁_eq]
+    exact spanFinrank_ker_koszulPresentation_eq hd₁ s₁ hs₁ J₁ hJ₁_le_max
   calc Ih.spanFinrank
-    _ ≤ b.spanFinrank := hIh_le_b
-    _ ≤ J₂.spanFinrank + r := hb_le_J₂_add
-    _ = J₁.spanFinrank + r := by rw [← hJ_eq]
-    _ ≤ (maximalIdeal S₁).spanFinrank + r := Nat.add_le_add_right hJ₁_le r
-    _ = (maximalIdeal T₂).spanFinrank + r := by rw [hed_eq]
-    _ = (maximalIdeal T).spanFinrank := hspanT₂
-    _ = (maximalIdeal Bh).spanFinrank := hedT
+    _ ≤ _ := hIh_le_K
+    _ ≤ _ := hK_le
+    _ = J₁.spanFinrank + (e - (maximalIdeal Q').spanFinrank) := by rw [hKu_eq_J₁]
+    _ ≤ (maximalIdeal S₁).spanFinrank + (e - (maximalIdeal Q').spanFinrank) :=
+        Nat.add_le_add_right hJ₁_le _
+    _ = (maximalIdeal Q').spanFinrank + (e - (maximalIdeal Q').spanFinrank) := by rw [hd₁]
+    _ = e := Nat.add_sub_of_le hd_le
 
 /-- For an `A`-algebra `(B, 𝔪_B)` over a commutative local ring `(A, 𝔪_A)` with `B` Noetherian
 local, if the closed fiber `B ⧸ (maximalIdeal A).map (algebraMap A B)` is a complete intersection

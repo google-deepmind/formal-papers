@@ -15,7 +15,8 @@ public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
 
 import Mathlib.Analysis.Normed.Operator.Compact.FredholmAlternative
 import TauCeti.Analysis.Normed.Lp.Reindex
-import TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum
+import TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum.Basic
+import TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum.Parts
 import TauCeti.Analysis.Semigroups.CauchyProblem.Uniqueness
 import TauCeti.Analysis.Semigroups.Dissipative.Hilbert
 import TauCeti.LinearAlgebra.LinearPMap.Basic
@@ -86,6 +87,12 @@ and Banach spaces and strongly continuous semigroups (`C₀`-semigroups) on comp
 * `LinearPMap.negSuccDiagOp`, `LinearPMap.hasCompactResolvent_negSuccDiagOp`,
   `LinearPMap.spectrum_negSuccDiagOp`, `LinearPMap.negSuccDiagSemigroup`,
   `LinearPMap.isUniformlyExponentiallyStable_negSuccDiagSemigroup`.
+
+## References
+
+* Jun Zhou, Jiamin He, *Well-posedness and Stability of Thermoelastic Suspension Bridges with
+  Cattaneo Heat Conduction: The Role of Viscoelastic Memory*, arXiv:2606.12786 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,10 +284,10 @@ section ResolventBoundary
 variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   [CompleteSpace X]
 
-/-- **Resolvent norm blowup**: if a sequence `zₙ ∈ A.resolventSet` converges to a spectral value
-`z ∈ A.spectrum`, then `‖A.resolvent (zₙ)‖ → ∞`. -/
+/-- **Resolvent norm blowup**: if a sequence `zₙ ∈ A.continuousResolventSet` converges to a
+spectral value `z ∈ A.spectrum`, then `‖A.resolvent (zₙ)‖ → ∞`. -/
 theorem tendsto_norm_resolvent_atTop_of_tendsto_resolventSet {A : X →ₗ.[𝕜] X}
-    {z_n : ℕ → 𝕜} {z : 𝕜} (hres : ∀ n, z_n n ∈ A.resolventSet)
+    {z_n : ℕ → 𝕜} {z : 𝕜} (hres : ∀ n, z_n n ∈ A.continuousResolventSet)
     (htend : Tendsto z_n atTop (𝓝 z)) (hz : z ∈ A.spectrum) :
     Tendsto (fun n ↦ ‖A.resolvent (z_n n)‖) atTop atTop := by
   rw [tendsto_atTop]
@@ -298,15 +305,15 @@ theorem tendsto_norm_resolvent_atTop_of_tendsto_resolventSet {A : X →ₗ.[𝕜
         ≤ δ * max M 1 := mul_le_mul hn.le hM_lt (norm_nonneg _) hδ_pos.le
       _ < δ * (max M 1 + 1) := mul_lt_mul_of_pos_left (lt_add_one _) hδ_pos
       _ = 1 := one_div_mul_cancel (by positivity)
-  have hz_res : z ∈ A.resolventSet :=
-    TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one (hres n) hnorm_lt
+  have hz_res : z ∈ A.continuousResolventSet :=
+    TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one (hres n) hnorm_lt
   exact (mem_spectrum_iff A z).mp hz hz_res
 
-/-- **Boundary residual blowup over arbitrary nontrivially normed fields**: if `zₙ ∈ A.resolventSet`
-converges to `z ∈ A.spectrum`, then for every `ε > 0` there exists `x ∈ A.domain` with `x ≠ 0`
-and `‖z • x - A x‖ < ε * ‖x‖`. -/
+/-- **Boundary residual blowup over arbitrary nontrivially normed fields**: if
+`zₙ ∈ A.continuousResolventSet` converges to `z ∈ A.spectrum`, then for every `ε > 0` there exists
+`x ∈ A.domain` with `x ≠ 0` and `‖z • x - A x‖ < ε * ‖x‖`. -/
 theorem exists_ne_zero_norm_smul_sub_lt_of_tendsto_resolventSet {A : X →ₗ.[𝕜] X}
-    {z_n : ℕ → 𝕜} {z : 𝕜} (hres : ∀ n, z_n n ∈ A.resolventSet)
+    {z_n : ℕ → 𝕜} {z : 𝕜} (hres : ∀ n, z_n n ∈ A.continuousResolventSet)
     (htend : Tendsto z_n atTop (𝓝 z)) (hz : z ∈ A.spectrum) {ε : ℝ} (hε : 0 < ε) :
     ∃ x : A.domain, (x : X) ≠ 0 ∧ ‖z • (x : X) - A x‖ < ε * ‖(x : X)‖ := by
   have hblow := tendsto_norm_resolvent_atTop_of_tendsto_resolventSet hres htend hz
@@ -351,10 +358,10 @@ variable {𝕜 X : Type*} [NormedField 𝕜] [IsRCLikeNormedField 𝕜]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X]
 
 /-- **Boundary of the resolvent set lies in the approximate point spectrum**: over an
-`IsRCLikeNormedField` (such as `ℝ` or `ℂ`), if `zₙ ∈ A.resolventSet` converges to
+`IsRCLikeNormedField` (such as `ℝ` or `ℂ`), if `zₙ ∈ A.continuousResolventSet` converges to
 `z ∈ A.spectrum`, then `z ∈ A.approxPointSpectrum`. -/
 theorem mem_approxPointSpectrum_of_tendsto_resolventSet {A : X →ₗ.[𝕜] X}
-    {z_n : ℕ → 𝕜} {z : 𝕜} (hres : ∀ n, z_n n ∈ A.resolventSet)
+    {z_n : ℕ → 𝕜} {z : 𝕜} (hres : ∀ n, z_n n ∈ A.continuousResolventSet)
     (htend : Tendsto z_n atTop (𝓝 z)) (hz : z ∈ A.spectrum) :
     z ∈ A.approxPointSpectrum := by
   let _ : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
@@ -378,10 +385,10 @@ theorem frontier_spectrum_subset_approxPointSpectrum (A : X →ₗ.[𝕜] X) :
   let _ : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
   intro z hz
   have hz_spec : z ∈ A.spectrum := A.isClosed_spectrum.frontier_subset hz
-  have hcompl : A.spectrumᶜ = A.resolventSet := by
+  have hcompl : A.spectrumᶜ = A.continuousResolventSet := by
     ext w
     simp [mem_spectrum_iff]
-  have hz_cl : z ∈ _root_.closure A.resolventSet := by
+  have hz_cl : z ∈ _root_.closure A.continuousResolventSet := by
     rw [← hcompl, closure_compl]
     exact hz.2
   rw [mem_closure_iff_seq_limit] at hz_cl
@@ -395,11 +402,11 @@ end ResolventBoundaryRCLike
 section CompactResolvent
 
 /-- **Factorization criterion for compact resolvents**: if `A.resolvent z₀` at some resolvent point
-`z₀ ∈ A.resolventSet` factors as `J ∘L B` with `J` compact and `B` bounded, then `A` has compact
-resolvent. -/
+`z₀ ∈ A.continuousResolventSet` factors as `J ∘L B` with `J` compact and `B` bounded, then `A`
+has compact resolvent. -/
 theorem HasCompactResolvent.of_resolvent_eq_comp {𝕜 X Y : Type*} [Ring 𝕜] [AddCommGroup X]
     [TopologicalSpace X] [Module 𝕜 X] [AddCommGroup Y] [TopologicalSpace Y] [Module 𝕜 Y]
-    {A : X →ₗ.[𝕜] X} {z₀ : 𝕜} (hz₀ : z₀ ∈ A.resolventSet) {J : Y →L[𝕜] X}
+    {A : X →ₗ.[𝕜] X} {z₀ : 𝕜} (hz₀ : z₀ ∈ A.continuousResolventSet) {J : Y →L[𝕜] X}
     (hJ : IsCompactOperator J) (B : X →L[𝕜] Y) (heq : A.resolvent z₀ = J ∘L B) :
     A.HasCompactResolvent := by
   refine HasCompactResolvent.of_isCompactOperator_resolvent hz₀ ?_
@@ -489,8 +496,8 @@ theorem mem_spectrum_iff_mem_approxPointSpectrum_of_re_eq
   refine ⟨fun hspec ↦ ?_,
     fun happrox ↦ (S.complexGenerator hS).approxPointSpectrum_subset_spectrum happrox⟩
   let z_n : ℕ → ℂ := fun n ↦ z + ((1 / ((n : ℝ) + 1) : ℝ) : ℂ)
-  have hres : ∀ n : ℕ, z_n n ∈ (S.complexGenerator hS).resolventSet := fun n ↦ by
-    apply S.mem_resolventSet_complexGenerator hS hb
+  have hres : ∀ n : ℕ, z_n n ∈ (S.complexGenerator hS).continuousResolventSet := fun n ↦ by
+    apply S.mem_continuousResolventSet_complexGenerator hS hb
     simp only [z_n, Complex.add_re, Complex.ofReal_re, hz]
     linarith [show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity]
   have htend : Tendsto z_n atTop (𝓝 z) := by
@@ -720,22 +727,22 @@ theorem isDissipative_restrictScalars_of_re_inner_nonpos {A : H →ₗ.[ℂ] H}
   let _ : InnerProductSpace ℝ H := InnerProductSpace.rclikeToReal ℂ H
   refine (isDissipative_iff_real_inner_nonpos (A.restrictScalars ℝ)).mpr fun x ↦ ?_
   rw [real_inner_eq_re_inner, RCLike.re_to_complex, LinearPMap.restrictScalars_apply]
-  exact hdiss ⟨(x : H), (A.mem_restrictScalars_domain ℝ).mp x.2⟩
+  exact hdiss ⟨(x : H), (A.mem_restrictScalars_domain ℝ).mp x.property⟩
 
 variable [CompleteSpace H]
 
 /-- **Complex Hilbert `m`-dissipativity criterion**: if `A : H →ₗ.[ℂ] H` on a complex Hilbert space
-satisfies `Re ⟪A x, x⟫_ℂ ≤ 0` on `D(A)` and `(0 : ℂ) ∈ A.resolventSet`, then `A.restrictScalars ℝ`
-is `m`-dissipative. -/
+satisfies `Re ⟪A x, x⟫_ℂ ≤ 0` on `D(A)` and `(0 : ℂ) ∈ A.continuousResolventSet`, then
+`A.restrictScalars ℝ` is `m`-dissipative. -/
 theorem isMDissipative_restrictScalars_of_re_inner_nonpos {A : H →ₗ.[ℂ] H}
     (hdiss : ∀ x : A.domain, (⟪A x, (x : H)⟫_ℂ).re ≤ 0)
-    (h0 : (0 : ℂ) ∈ A.resolventSet) :
+    (h0 : (0 : ℂ) ∈ A.continuousResolventSet) :
     IsMDissipative (A.restrictScalars ℝ) := by
   have hd : IsDissipative (A.restrictScalars ℝ) :=
     isDissipative_restrictScalars_of_re_inner_nonpos hdiss
   set A_R := A.restrictScalars ℝ
-  have h0_mem : (0 : ℝ) ∈ LinearPMap.resolventSet A_R :=
-    LinearPMap.mem_resolventSet_restrictScalars_iff.mpr (by simpa using h0)
+  have h0_mem : (0 : ℝ) ∈ LinearPMap.continuousResolventSet A_R :=
+    LinearPMap.mem_continuousResolventSet_restrictScalars_iff.mpr (by simpa using h0)
   set lam : ℝ := 1 / (2 * (‖LinearPMap.resolvent A_R (0 : ℝ)‖ + 1))
   have hlam_pos : 0 < lam := by positivity
   have hsmall : ‖lam - (0 : ℝ)‖ * ‖LinearPMap.resolvent A_R (0 : ℝ)‖ < 1 := by
@@ -749,14 +756,14 @@ theorem isMDissipative_restrictScalars_of_re_inner_nonpos {A : H →ₗ.[ℂ] H}
       _ < 1 := by norm_num
   exact hd.isMDissipative hlam_pos
     (LinearPMap.smul_sub_bijective
-      (TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one h0_mem hsmall)).surjective
+      (TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one h0_mem hsmall)).surjective
 
 /-- The canonical complex-linear contraction semigroup generated by a densely defined complex-linear
 operator `A : H →ₗ.[ℂ] H` on a complex Hilbert space satisfying `Re ⟪A x, x⟫_ℂ ≤ 0` and
-`(0 : ℂ) ∈ A.resolventSet`. -/
+`(0 : ℂ) ∈ A.continuousResolventSet`. -/
 noncomputable def contractionSemigroupOfReInnerNonpos {A : H →ₗ.[ℂ] H}
     (hdiss : ∀ x : A.domain, (⟪A x, (x : H)⟫_ℂ).re ≤ 0)
-    (h0 : (0 : ℂ) ∈ A.resolventSet) (hdense : Dense (A.domain : Set H)) :
+    (h0 : (0 : ℂ) ∈ A.continuousResolventSet) (hdense : Dense (A.domain : Set H)) :
     ContractionSemigroup H :=
   (isMDissipative_restrictScalars_of_re_inner_nonpos hdiss h0).yosidaLimitSemigroup
     (by
@@ -771,7 +778,7 @@ noncomputable def contractionSemigroupOfReInnerNonpos {A : H →ₗ.[ℂ] H}
 @[simp]
 theorem contractionSemigroupOfReInnerNonpos_generator {A : H →ₗ.[ℂ] H}
     (hdiss : ∀ x : A.domain, (⟪A x, (x : H)⟫_ℂ).re ≤ 0)
-    (h0 : (0 : ℂ) ∈ A.resolventSet) (hdense : Dense (A.domain : Set H)) :
+    (h0 : (0 : ℂ) ∈ A.continuousResolventSet) (hdense : Dense (A.domain : Set H)) :
     (contractionSemigroupOfReInnerNonpos hdiss h0 hdense).toStronglyContinuousSemigroup.generator =
       A.restrictScalars ℝ :=
   (isMDissipative_restrictScalars_of_re_inner_nonpos hdiss h0).yosidaLimitSemigroup_generator _
@@ -779,7 +786,7 @@ theorem contractionSemigroupOfReInnerNonpos_generator {A : H →ₗ.[ℂ] H}
 /-- `contractionSemigroupOfReInnerNonpos` is complex linear. -/
 theorem contractionSemigroupOfReInnerNonpos_isComplexLinear {A : H →ₗ.[ℂ] H}
     (hdiss : ∀ x : A.domain, (⟪A x, (x : H)⟫_ℂ).re ≤ 0)
-    (h0 : (0 : ℂ) ∈ A.resolventSet) (hdense : Dense (A.domain : Set H)) :
+    (h0 : (0 : ℂ) ∈ A.continuousResolventSet) (hdense : Dense (A.domain : Set H)) :
     (contractionSemigroupOfReInnerNonpos hdiss h0
         hdense).toStronglyContinuousSemigroup.IsComplexLinear :=
   StronglyContinuousSemigroup.isComplexLinear_of_generator_eq_restrictScalars _
@@ -789,7 +796,7 @@ theorem contractionSemigroupOfReInnerNonpos_isComplexLinear {A : H →ₗ.[ℂ] 
 @[simp]
 theorem contractionSemigroupOfReInnerNonpos_complexGenerator {A : H →ₗ.[ℂ] H}
     (hdiss : ∀ x : A.domain, (⟪A x, (x : H)⟫_ℂ).re ≤ 0)
-    (h0 : (0 : ℂ) ∈ A.resolventSet) (hdense : Dense (A.domain : Set H)) :
+    (h0 : (0 : ℂ) ∈ A.continuousResolventSet) (hdense : Dense (A.domain : Set H)) :
     (contractionSemigroupOfReInnerNonpos hdiss h0
         hdense).toStronglyContinuousSemigroup.complexGenerator
         (contractionSemigroupOfReInnerNonpos_isComplexLinear hdiss h0 hdense) = A :=
@@ -798,11 +805,12 @@ theorem contractionSemigroupOfReInnerNonpos_complexGenerator {A : H →ₗ.[ℂ]
     (contractionSemigroupOfReInnerNonpos_generator hdiss h0 hdense)
 
 /-- **Complex Hilbert Lumer–Phillips generation theorem**: a densely defined complex-linear operator
-`A` on a complex Hilbert space `H` with `Re ⟪A x, x⟫_ℂ ≤ 0` and `(0 : ℂ) ∈ A.resolventSet`
-generates a unique contraction semigroup `S`, which is complex linear with complex generator `A`. -/
+`A` on a complex Hilbert space `H` with `Re ⟪A x, x⟫_ℂ ≤ 0` and
+`(0 : ℂ) ∈ A.continuousResolventSet` generates a unique contraction semigroup `S`, which is complex
+linear with complex generator `A`. -/
 theorem existsUnique_contractionSemigroup_of_re_inner_nonpos {A : H →ₗ.[ℂ] H}
     (hdiss : ∀ x : A.domain, (⟪A x, (x : H)⟫_ℂ).re ≤ 0)
-    (h0 : (0 : ℂ) ∈ A.resolventSet) (hdense : Dense (A.domain : Set H)) :
+    (h0 : (0 : ℂ) ∈ A.continuousResolventSet) (hdense : Dense (A.domain : Set H)) :
     ∃! S : ContractionSemigroup H,
       S.toStronglyContinuousSemigroup.generator = A.restrictScalars ℝ ∧
         ∃ hS : S.toStronglyContinuousSemigroup.IsComplexLinear,
@@ -818,7 +826,7 @@ theorem existsUnique_contractionSemigroup_of_re_inner_nonpos {A : H →ₗ.[ℂ]
 problem `u' = A u`, `u(0) = U₀`. -/
 theorem isMildSolution_contractionSemigroupOfReInnerNonpos {A : H →ₗ.[ℂ] H}
     (hdiss : ∀ x : A.domain, (⟪A x, (x : H)⟫_ℂ).re ≤ 0)
-    (h0 : (0 : ℂ) ∈ A.resolventSet) (hdense : Dense (A.domain : Set H)) (U₀ : H) :
+    (h0 : (0 : ℂ) ∈ A.continuousResolventSet) (hdense : Dense (A.domain : Set H)) (U₀ : H) :
     IsMildSolution (A.restrictScalars ℝ) U₀
       (fun t ↦ (contractionSemigroupOfReInnerNonpos hdiss h0
         hdense).toStronglyContinuousSemigroup.realOperator t U₀) := by
@@ -829,7 +837,7 @@ theorem isMildSolution_contractionSemigroupOfReInnerNonpos {A : H →ₗ.[ℂ] H
 /-- **Well-posedness (mild solutions)** on `[0, ∞)` for `u' = A u`, `u(0) = U₀` (`U₀ : H`). -/
 theorem exists_uniqueOn_isMildSolution_of_re_inner_nonpos {A : H →ₗ.[ℂ] H}
     (hdiss : ∀ x : A.domain, (⟪A x, (x : H)⟫_ℂ).re ≤ 0)
-    (h0 : (0 : ℂ) ∈ A.resolventSet) (hdense : Dense (A.domain : Set H)) (U₀ : H) :
+    (h0 : (0 : ℂ) ∈ A.continuousResolventSet) (hdense : Dense (A.domain : Set H)) (U₀ : H) :
     ∃ u : ℝ → H, IsMildSolution (A.restrictScalars ℝ) U₀ u ∧
       ∀ v : ℝ → H, IsMildSolution (A.restrictScalars ℝ) U₀ v → Set.EqOn v u (Set.Ici 0) := by
   set S := (contractionSemigroupOfReInnerNonpos hdiss h0 hdense).toStronglyContinuousSemigroup
@@ -843,7 +851,7 @@ theorem exists_uniqueOn_isMildSolution_of_re_inner_nonpos {A : H →ₗ.[ℂ] H}
 classical solution of `u' = A u`, `u(0) = U₀`. -/
 theorem isClassicalSolution_contractionSemigroupOfReInnerNonpos {A : H →ₗ.[ℂ] H}
     (hdiss : ∀ x : A.domain, (⟪A x, (x : H)⟫_ℂ).re ≤ 0)
-    (h0 : (0 : ℂ) ∈ A.resolventSet) (hdense : Dense (A.domain : Set H)) (U₀ : A.domain) :
+    (h0 : (0 : ℂ) ∈ A.continuousResolventSet) (hdense : Dense (A.domain : Set H)) (U₀ : A.domain) :
     IsClassicalSolution (A.restrictScalars ℝ) (U₀ : H)
       (fun t ↦ (contractionSemigroupOfReInnerNonpos hdiss h0
         hdense).toStronglyContinuousSemigroup.realOperator t (U₀ : H)) := by
@@ -858,7 +866,7 @@ theorem isClassicalSolution_contractionSemigroupOfReInnerNonpos {A : H →ₗ.[�
 (`U₀ ∈ A.domain`). -/
 theorem exists_uniqueOn_isClassicalSolution_of_re_inner_nonpos {A : H →ₗ.[ℂ] H}
     (hdiss : ∀ x : A.domain, (⟪A x, (x : H)⟫_ℂ).re ≤ 0)
-    (h0 : (0 : ℂ) ∈ A.resolventSet) (hdense : Dense (A.domain : Set H)) (U₀ : A.domain) :
+    (h0 : (0 : ℂ) ∈ A.continuousResolventSet) (hdense : Dense (A.domain : Set H)) (U₀ : A.domain) :
     ∃ u : ℝ → H, IsClassicalSolution (A.restrictScalars ℝ) (U₀ : H) u ∧
       ∀ v : ℝ → H, IsClassicalSolution (A.restrictScalars ℝ) (U₀ : H) v →
         Set.EqOn v u (Set.Ici 0) := by
@@ -881,7 +889,7 @@ for some `k ≥ 0`, `R₀ ≥ 0`, `C > 0` every `ω` with `R₀ ≤ |ω|` satisf
 `‖A.resolvent (iω)‖ ≤ K (1 + |ω|) ^ k` for all `ω : ℝ`. -/
 theorem forall_norm_resolvent_imag_le_mul_one_add_rpow_of_large
     {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
-    {A : X →ₗ.[ℂ] X} (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ A.resolventSet)
+    {A : X →ₗ.[ℂ] X} (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ A.continuousResolventSet)
     {k R₀ C : ℝ} (hk : 0 ≤ k) (hR₀ : 0 ≤ R₀) (hC : 0 < C)
     (hbound : ∀ ω : ℝ, R₀ ≤ |ω| → ∀ U : A.domain,
       ‖(U : X)‖ ≤ C * |ω| ^ k * ‖((ω : ℂ) * I) • (U : X) - A U‖) :
@@ -932,7 +940,7 @@ theorem forall_norm_resolvent_imag_le_mul_one_add_rpow_of_large
 `‖A.resolvent (iω)‖ ≤ K` uniformly for all `ω : ℝ`. -/
 theorem forall_norm_resolvent_imag_le_of_large
     {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
-    {A : X →ₗ.[ℂ] X} (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ A.resolventSet)
+    {A : X →ₗ.[ℂ] X} (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ A.continuousResolventSet)
     {R₀ C : ℝ} (hR₀ : 0 ≤ R₀) (hC : 0 < C)
     (hbound : ∀ ω : ℝ, R₀ ≤ |ω| → ∀ U : A.domain,
       ‖(U : X)‖ ≤ C * ‖((ω : ℂ) * I) • (U : X) - A U‖) :
@@ -957,7 +965,7 @@ theorem isUniformlyExponentiallyStable_of_large_imag_resolvent_bound
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
     (S : StronglyContinuousSemigroup H) (hS : S.IsComplexLinear) {M : ℝ}
     (hb : S.HasGrowthBound 0 M)
-    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet)
+    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet)
     {R₀ C : ℝ} (hR₀ : 0 ≤ R₀) (hC : 0 < C)
     (hbound : ∀ ω : ℝ, R₀ ≤ |ω| → ∀ U : (S.complexGenerator hS).domain,
       ‖(U : H)‖ ≤ C * ‖((ω : ℂ) * I) • (U : H) - S.complexGenerator hS U‖) :
@@ -972,7 +980,7 @@ theorem isPolynomiallyStableOfOrder_of_large_imag_resolvent_bound
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
     (S : StronglyContinuousSemigroup H) (hS : S.IsComplexLinear) {M α : ℝ}
     (hb : S.HasGrowthBound 0 M) (hα : 0 < α)
-    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet)
+    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet)
     {R₀ C : ℝ} (hR₀ : 0 ≤ R₀) (hC : 0 < C)
     (hbound : ∀ ω : ℝ, R₀ ≤ |ω| → ∀ U : (S.complexGenerator hS).domain,
       ‖(U : H)‖ ≤ C * |ω| ^ (1 / α) * ‖((ω : ℂ) * I) • (U : H) - S.complexGenerator hS U‖) :
@@ -995,7 +1003,7 @@ theorem isUniformlyExponentiallyStable_of_large_imag_resolvent_bound
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
     (S : ContractionSemigroup H) (hS : S.toStronglyContinuousSemigroup.IsComplexLinear)
     (h_imag : ∀ ω : ℝ,
-      (ω : ℂ) * I ∈ (S.toStronglyContinuousSemigroup.complexGenerator hS).resolventSet)
+      (ω : ℂ) * I ∈ (S.toStronglyContinuousSemigroup.complexGenerator hS).continuousResolventSet)
     {R₀ C : ℝ} (hR₀ : 0 ≤ R₀) (hC : 0 < C)
     (hbound : ∀ ω : ℝ, R₀ ≤ |ω| →
       ∀ U : (S.toStronglyContinuousSemigroup.complexGenerator hS).domain,
@@ -1012,7 +1020,7 @@ theorem isPolynomiallyStableOfOrder_of_large_imag_resolvent_bound
     (S : ContractionSemigroup H) (hS : S.toStronglyContinuousSemigroup.IsComplexLinear)
     {α : ℝ} (hα : 0 < α)
     (h_imag : ∀ ω : ℝ,
-      (ω : ℂ) * I ∈ (S.toStronglyContinuousSemigroup.complexGenerator hS).resolventSet)
+      (ω : ℂ) * I ∈ (S.toStronglyContinuousSemigroup.complexGenerator hS).continuousResolventSet)
     {R₀ C : ℝ} (hR₀ : 0 ≤ R₀) (hC : 0 < C)
     (hbound : ∀ ω : ℝ, R₀ ≤ |ω| →
       ∀ U : (S.toStronglyContinuousSemigroup.complexGenerator hS).domain,
@@ -1054,7 +1062,7 @@ section CompactResolventWitness
           funext fun n ↦ by simp [mul_left_comm]
         exact hfun ▸ hx.const_smul c }
   toFun :=
-    { toFun := fun x ↦ ⟨fun n : ℕ ↦ -((n + 1 : ℕ) : ℂ) * x.1 n, x.2⟩
+    { toFun := fun x ↦ ⟨fun n : ℕ ↦ -((n + 1 : ℕ) : ℂ) * x.val n, x.property⟩
       map_add' := fun x y ↦ by ext n; exact mul_add _ _ _
       map_smul' := fun c x ↦ by ext n; exact mul_left_comm _ _ _ }
 
@@ -1156,7 +1164,7 @@ theorem negSuccDiagOp_isResolventAt_imag (ω : ℝ) :
     exact lp.memℓp _
   refine ⟨hmem, fun y ↦ ?_, fun x ↦ ?_⟩
   · ext n
-    simp only [lp.coeFn_sub, Pi.sub_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+    simp only [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       negSuccDiagOp_apply, R, lp.diagonalCLM_apply, negSuccDiagImagInvSeq_apply]
     have heq : ((ω : ℂ) * I) * ((((ω : ℂ) * I) + ((n + 1 : ℕ) : ℂ))⁻¹ * y n) -
         -((n + 1 : ℕ) : ℂ) * ((((ω : ℂ) * I) + ((n + 1 : ℕ) : ℂ))⁻¹ * y n) =
@@ -1164,8 +1172,8 @@ theorem negSuccDiagOp_isResolventAt_imag (ω : ℝ) :
       ring
     rw [heq, mul_inv_cancel₀ (negSuccDiag_imag_sub_ne_zero ω n), one_mul]
   · ext n
-    simp only [R, lp.diagonalCLM_apply, lp.coeFn_sub, Pi.sub_apply, lp.coeFn_smul, Pi.smul_apply,
-      smul_eq_mul, negSuccDiagOp_apply, negSuccDiagImagInvSeq_apply]
+    simp only [R, lp.diagonalCLM_apply, FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul,
+      Pi.smul_apply, smul_eq_mul, negSuccDiagOp_apply, negSuccDiagImagInvSeq_apply]
     have heq : (((ω : ℂ) * I) + ((n + 1 : ℕ) : ℂ))⁻¹ *
         (((ω : ℂ) * I) * (x : lp (fun _ : ℕ ↦ ℂ) 2) n -
           -((n + 1 : ℕ) : ℂ) * (x : lp (fun _ : ℕ ↦ ℂ) 2) n) =
@@ -1176,13 +1184,13 @@ theorem negSuccDiagOp_isResolventAt_imag (ω : ℝ) :
 
 /-- Every imaginary-axis point `iω` lies in the resolvent set of `negSuccDiagOp`. -/
 theorem imag_mem_resolventSet_negSuccDiagOp (ω : ℝ) :
-    (ω : ℂ) * I ∈ negSuccDiagOp.resolventSet :=
-  (negSuccDiagOp_isResolventAt_imag ω).mem_resolventSet
+    (ω : ℂ) * I ∈ negSuccDiagOp.continuousResolventSet :=
+  (negSuccDiagOp_isResolventAt_imag ω).mem_continuousResolventSet
 
 /-- Positive witness for `LinearPMap.HasCompactResolvent`: `negSuccDiagOp` on `ℓ²(ℕ, ℂ)` has
 compact resolvent. -/
 theorem hasCompactResolvent_negSuccDiagOp : negSuccDiagOp.HasCompactResolvent := by
-  have h0 : (0 : ℂ) ∈ negSuccDiagOp.resolventSet := by
+  have h0 : (0 : ℂ) ∈ negSuccDiagOp.continuousResolventSet := by
     simpa only [Complex.ofReal_zero, zero_mul] using imag_mem_resolventSet_negSuccDiagOp 0
   have hR0 : negSuccDiagOp.resolvent 0 = lp.diagonalCLM (p := 2) (negSuccDiagImagInvSeq 0) := by
     simpa only [Complex.ofReal_zero, zero_mul] using
@@ -1193,7 +1201,7 @@ theorem hasCompactResolvent_negSuccDiagOp : negSuccDiagOp.HasCompactResolvent :=
   rw [Nat.cofinite_eq_atTop]
   have hnorm : (fun n : ℕ ↦ ‖negSuccDiagImagInvSeq 0 n‖) = fun n : ℕ ↦ 1 / ((n : ℝ) + 1) := by
     funext n
-    simp only [negSuccDiagImagInvSeq, Complex.ofReal_zero, zero_mul, zero_add, norm_inv,
+    simp only [negSuccDiagImagInvSeq_apply, Complex.ofReal_zero, zero_mul, zero_add, norm_inv,
       Nat.cast_add, Nat.cast_one, one_div]
     rw [show ‖(n : ℂ) + 1‖ = (n : ℝ) + 1 by
       rw [← Complex.ofReal_natCast, ← Complex.ofReal_one, ← Complex.ofReal_add, Complex.norm_real,
@@ -1214,17 +1222,17 @@ theorem spectrum_negSuccDiagOp :
       exact hw0 (lp.ext (funext hnot))
     obtain ⟨n, hn⟩ := hex
     have hcoord := congrArg (fun f : lp (fun _ : ℕ ↦ ℂ) 2 ↦ f n) hAw
-    rw [negSuccDiagOp_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul] at hcoord
+    rw [negSuccDiagOp_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at hcoord
     exact ⟨n, mul_right_cancel₀ hn hcoord⟩
   · rintro ⟨n, rfl⟩
     refine ⟨⟨lp.single (E := fun _ : ℕ ↦ ℂ) 2 n (1 : ℂ),
         single_mem_negSuccDiagOp_domain n 1⟩, ?_, ?_⟩
     · intro h0
       have hcoord := congrArg (fun f : lp (fun _ : ℕ ↦ ℂ) 2 ↦ f n) h0
-      simp only [lp.single_apply, Pi.single_eq_same, lp.coeFn_zero, Pi.zero_apply] at hcoord
+      simp only [lp.single_apply, Pi.single_eq_same, FunLike.coe_zero, Pi.zero_apply] at hcoord
       exact one_ne_zero hcoord
     · ext k
-      rw [negSuccDiagOp_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+      rw [negSuccDiagOp_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       change -((k + 1 : ℕ) : ℂ) * lp.single (E := fun _ : ℕ ↦ ℂ) 2 n (1 : ℂ) k =
         -((n + 1 : ℕ) : ℂ) * lp.single (E := fun _ : ℕ ↦ ℂ) 2 n (1 : ℂ) k
       simp only [lp.single_apply]
@@ -1257,7 +1265,7 @@ noncomputable def negSuccDiagSemigroup : ContractionSemigroup (lp (fun _ : ℕ �
 generation and Gearhart–Prüss large-frequency resolvent bridges. -/
 theorem isUniformlyExponentiallyStable_negSuccDiagSemigroup :
     negSuccDiagSemigroup.toStronglyContinuousSemigroup.IsUniformlyExponentiallyStable := by
-  have h0 : (0 : ℂ) ∈ negSuccDiagOp.resolventSet := by
+  have h0 : (0 : ℂ) ∈ negSuccDiagOp.continuousResolventSet := by
     simpa only [Complex.ofReal_zero, zero_mul] using imag_mem_resolventSet_negSuccDiagOp 0
   have hS : negSuccDiagSemigroup.toStronglyContinuousSemigroup.IsComplexLinear :=
     contractionSemigroupOfReInnerNonpos_isComplexLinear re_inner_negSuccDiagOp_le h0
@@ -1275,7 +1283,7 @@ theorem isUniformlyExponentiallyStable_negSuccDiagSemigroup :
     have hdom : (negSuccDiagSemigroup.toStronglyContinuousSemigroup.complexGenerator hS).domain =
         negSuccDiagOp.domain := by rw [hcgen]
     rw [← hdom]
-    exact U.2
+    exact U.property
   have hU_eq : (U : lp (fun _ : ℕ ↦ ℂ) 2) =
       lp.diagonalCLM (p := 2) (negSuccDiagImagInvSeq ω)
         (((ω : ℂ) * I) • (U : lp (fun _ : ℕ ↦ ℂ) 2) -
@@ -1291,7 +1299,7 @@ theorem isUniformlyExponentiallyStable_negSuccDiagSemigroup :
       exact hre.trans ((le_abs_self _).trans (Complex.abs_re_le_norm _)))
   have hcgen_val : (negSuccDiagSemigroup.toStronglyContinuousSemigroup.complexGenerator hS) U =
       negSuccDiagOp ⟨(U : lp (fun _ : ℕ ↦ ℂ) 2), hU_mem⟩ :=
-    LinearPMap.congr_fun hcgen U.2 hU_mem
+    LinearPMap.congr_fun hcgen U.property hU_mem
   rw [hcgen_val]
   calc ‖(U : lp (fun _ : ℕ ↦ ℂ) 2)‖
       = ‖lp.diagonalCLM (p := 2) (negSuccDiagImagInvSeq ω)

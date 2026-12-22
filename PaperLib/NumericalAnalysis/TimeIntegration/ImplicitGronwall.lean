@@ -29,6 +29,11 @@ and multi-step recurrence bounds for implicit time-stepping schemes.
 - `le_mul_gronwallUpperProd_of_step_le`, `le_mul_inv_pow_of_step_le`,
   `mul_gronwallLowerProd_le_of_le_step`, `mul_inv_pow_le_of_le_step`: variable-weight and
   constant-weight multi-step upper and lower implicit recurrence estimates.
+
+## References
+
+* Luciano Lopez, Sabrina Francesca Pellegrino, *A space-time discretization of a nonlinear
+  peridynamic model on a 2D lamina*, arXiv:2102.06485 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

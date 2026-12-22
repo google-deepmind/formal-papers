@@ -16,7 +16,12 @@ import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.CategoryTheory.Limits.Preserves.Finite
 import Mathlib.RingTheory.Artinian.Ring
 import Mathlib.RingTheory.HopkinsLevitzki
-import TauCeti.Algebra.Homology.Ext.LeftDerived
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
+import TauCeti.Algebra.Homology.Ext.Basic
+import TauCeti.Algebra.Homology.LocalCohomology.Basic
 
 /-!
 # Right-Derived Torsion Cohomology, Acyclic Resolutions, and Torsion Quotients
@@ -47,30 +52,21 @@ namespace localCohomology
 section Linearity
 variable {R : Type u} [CommRing R]
 private lemma ext_obj_additive (X : ModuleCat.{u} R) (i : ℕ) :
-    ((Ext R (ModuleCat.{u} R) i).obj (op X)).Additive where
+    ((Abelian.linearExtFunctor R (ModuleCat.{u} R) i).obj (op X)).Additive where
   map_add {M N} f g := by
-    let P := projectiveResolution X; rw [← cancel_mono (P.isoExt i N).hom, Preadditive.add_comp,
-      isoExt_hom_naturality_right P i (f + g), isoExt_hom_naturality_right P i f,
-      isoExt_hom_naturality_right P i g, (homComplexFunctor P.complex).map_add,
-      HomologicalComplex.homologyMap_add, Preadditive.comp_add]
+    ext x
+    change x.comp (Abelian.Ext.mk₀ (f + g)) (add_zero i) =
+      x.comp (Abelian.Ext.mk₀ f) (add_zero i) + x.comp (Abelian.Ext.mk₀ g) (add_zero i)
+    rw [Abelian.Ext.mk₀_add, Abelian.Ext.comp_add]
 
 private lemma ext_obj_linear (X : ModuleCat.{u} R) (i : ℕ) :
-    have := ext_obj_additive X i; ((Ext R (ModuleCat.{u} R) i).obj (op X)).Linear R := by
-  let : ((Ext R (ModuleCat.{u} R) i).obj (op X)).Additive := ext_obj_additive X i
+    have := ext_obj_additive X i
+    ((Abelian.linearExtFunctor R (ModuleCat.{u} R) i).obj (op X)).Linear R := by
+  let : ((Abelian.linearExtFunctor R (ModuleCat.{u} R) i).obj (op X)).Additive :=
+    ext_obj_additive X i
   refine (Functor.linear_iff _ _).mpr fun M r ↦ ?_
-  let P := projectiveResolution X; let L := P.complex.linearYonedaObj R M
-  have hr : (homComplexFunctor P.complex).map (r • 𝟙 M) = r • 𝟙 L := by
-    ext k (a : P.complex.X k ⟶ M)
-    exact (Linear.comp_smul _ _ _ a r (𝟙 M)).trans (congrArg (r • ·) (Category.comp_id a))
-  have hcyc : HomologicalComplex.cyclesMap (r • 𝟙 L) i = r • 𝟙 _ := by
-    rw [← cancel_mono (L.iCycles i), HomologicalComplex.cyclesMap_i,
-      HomologicalComplex.smul_f_apply, HomologicalComplex.id_f, Linear.comp_smul, Category.comp_id,
-      Linear.smul_comp, Category.id_comp]
-  have hhom : HomologicalComplex.homologyMap (r • 𝟙 L) i = r • 𝟙 _ := by
-    rw [← cancel_epi (L.homologyπ i), HomologicalComplex.homologyπ_naturality, Linear.comp_smul,
-      Category.comp_id, hcyc, Linear.smul_comp, Category.id_comp]
-  rw [← cancel_mono (P.isoExt i M).hom, isoExt_hom_naturality_right P i (r • 𝟙 M), hr, hhom,
-    Linear.comp_smul, Category.comp_id, Linear.smul_comp, Category.id_comp]
+  ext x
+  exact (Abelian.Ext.smul_eq_comp_mk₀ x r).symm
 
 /-- `localCohomology I i` is an additive endofunctor on `ModuleCat.{u} R`. -/
 instance instAdditive (I : Ideal R) (i : ℕ) : (localCohomology I i).Additive where
@@ -118,12 +114,12 @@ variable {R : Type u} [CommRing R] (I : Ideal R)
 /-- `Ideal.powerTorsionFunctor` is an additive endofunctor on `ModuleCat.{u} R`. -/
 instance instAdditivePowerTorsionFunctor : I.powerTorsionFunctor.Additive where
   map_add {M N} (f g : M ⟶ N) := ModuleCat.hom_ext <| LinearMap.ext fun (x : I.powerTorsion M) ↦
-    Subtype.ext (LinearMap.add_apply f.hom g.hom x.1)
+    Subtype.ext (LinearMap.add_apply f.hom g.hom x.val)
 
 /-- `Ideal.powerTorsionFunctor` is `R`-linear on `ModuleCat.{u} R`. -/
 instance instLinearPowerTorsionFunctor : I.powerTorsionFunctor.Linear R where
   map_smul {M N} (f : M ⟶ N) r := ModuleCat.hom_ext <| LinearMap.ext fun (x : I.powerTorsion M) ↦
-    Subtype.ext (LinearMap.smul_apply r f.hom x.1)
+    Subtype.ext (LinearMap.smul_apply r f.hom x.val)
 
 /-- `Ideal.powerTorsionFunctor` preserves all finite limits on `ModuleCat.{u} R`. -/
 noncomputable instance instPreservesFiniteLimitsPowerTorsionFunctor :
@@ -133,6 +129,39 @@ noncomputable instance instPreservesFiniteLimitsPowerTorsionFunctor :
       fun S hS ↦ ⟨localCohomology.exact_map_f_map_g I hS 0, localCohomology.mono_map_f_zero I hS⟩
   exact Limits.preservesFiniteLimits_of_natIso (localCohomology.zeroIsoPowerTorsionFunctor I)
 end PowerTorsionFunctor
+
+/-- Over a Noetherian ring, `Ideal.powerTorsion` depends only on the radical of the ideal. -/
+theorem powerTorsion_eq_of_radical_eq {R : Type*} [CommRing R] [IsNoetherianRing R]
+    {J K : Ideal R} (hJK : J.radical = K.radical)
+    (M : Type*) [AddCommMonoid M] [Module R M] : J.powerTorsion M = K.powerTorsion M := by
+  ext m
+  simp only [Ideal.mem_powerTorsion_iff]
+  constructor
+  · rintro ⟨n, hn⟩
+    obtain ⟨k, hk⟩ := Ideal.exists_pow_le_of_le_radical_of_fg
+      (Ideal.le_radical.trans hJK.symm.le) (IsNoetherian.noetherian K)
+    exact ⟨k * n, fun a ha ↦ hn a (Ideal.pow_right_mono hk n (pow_mul K k n ▸ ha))⟩
+  · rintro ⟨k, hk⟩
+    obtain ⟨n, hn⟩ := Ideal.exists_pow_le_of_le_radical_of_fg
+      (Ideal.le_radical.trans hJK.le) (IsNoetherian.noetherian J)
+    exact ⟨n * k, fun a ha ↦ hk a (Ideal.pow_right_mono hn k (pow_mul J n k ▸ ha))⟩
+
+/-- Canonical natural isomorphism `J.powerTorsionFunctor ≅ K.powerTorsionFunctor` when
+`J.radical = K.radical` over a Noetherian ring. -/
+@[expose]
+def powerTorsionFunctorIsoOfSameRadical {R : Type u} [CommRing R] [IsNoetherianRing R]
+    {J K : Ideal R} (hJK : J.radical = K.radical) :
+    J.powerTorsionFunctor ≅ K.powerTorsionFunctor :=
+  NatIso.ofComponents
+    (fun M ↦ (LinearEquiv.ofEq _ _ (powerTorsion_eq_of_radical_eq hJK M)).toModuleIso)
+    fun _ ↦ by ext ⟨x, hx⟩; rfl
+
+/-- Underlying value of `(powerTorsionFunctorIsoOfSameRadical hJK).hom.app M x` is `x.1`. -/
+@[simp]
+theorem coe_powerTorsionFunctorIsoOfSameRadical_hom_app {R : Type u} [CommRing R]
+    [IsNoetherianRing R] {J K : Ideal R} (hJK : J.radical = K.radical)
+    (M : ModuleCat.{u} R) (x : J.powerTorsion M) :
+    (((powerTorsionFunctorIsoOfSameRadical hJK).hom.app M) x).val = x.val := rfl
 end Ideal
 namespace localCohomology
 section BoundaryAndAway
@@ -141,25 +170,12 @@ open ZeroObject
 /-- `localCohomology (⊤ : Ideal R) i` vanishes on every `R`-module `M` in every degree `i ≥ 0`. -/
 theorem isZero_top (i : ℕ) (M : ModuleCat.{u} R) :
     IsZero ((localCohomology (⊤ : Ideal R) i).obj M) := by
-  let D := diagram (idealPowersDiagram (⊤ : Ideal R)) i
-  refine IsZero.of_iso ?_ (colimitObjIsoColimitCompEvaluation D M)
-  rw [IsZero.iff_id_eq_zero]; refine colimit.hom_ext fun t ↦ ?_
-  let X : ModuleCat.{u} R := (ringModIdeals (idealPowersDiagram (⊤ : Ideal R))).obj t.unop
-  have hX : IsZero X := by
-    rw [ModuleCat.isZero_iff_subsingleton]; change Subsingleton (R ⧸ (⊤ : Ideal R) ^ unop t.unop)
-    rw [show (⊤ : Ideal R) ^ unop t.unop = ⊤ by rw [← Ideal.one_eq_top, one_pow, Ideal.one_eq_top]]
-    infer_instance
-  let P := ProjectiveResolution.self (0 : ModuleCat.{u} R)
-  have hExt : IsZero ((D.obj t).obj M) := by
-    refine IsZero.of_iso ?_ ((((Ext R (ModuleCat.{u} R) i).mapIso hX.isoZero.op).app M).symm ≪≫
-      ProjectiveResolution.isoExt (R := R) P i M)
-    rw [← HomologicalComplex.exactAt_iff_isZero_homology, HomologicalComplex.exactAt_iff]
-    refine ShortComplex.exact_of_isZero_X₂ _ (IsZero.iff_id_eq_zero _ |>.mpr ?_)
-    ext (x : P.complex.X i ⟶ M); have hPi : IsZero (P.complex.X i) := match i with
-      | 0 => (isZero_zero _).of_iso (HomologicalComplex.singleObjXSelf _ 0 _)
-      | i + 1 => HomologicalComplex.isZero_single_obj_X _ 0 _ (i + 1) (by simp)
-    obtain rfl : x = 0 := hPi.eq_of_src _ _; rfl
-  exact hExt.eq_of_src _ _
+  refine isZero_obj_of_forall_subsingleton_ext (⊤ : Ideal R) M fun n ↦ ?_
+  refine TauCeti.subsingleton_ext_of_isZero_left ?_ M i
+  rw [ModuleCat.isZero_iff_subsingleton]
+  change Subsingleton (R ⧸ (⊤ : Ideal R) ^ n)
+  rw [show (⊤ : Ideal R) ^ n = ⊤ by rw [← Ideal.one_eq_top, one_pow, Ideal.one_eq_top]]
+  infer_instance
 
 /-- Natural isomorphism `H^0_{(0)} ≅ 𝟭 (ModuleCat.{u} R)` for the zero ideal `⊥`. -/
 @[expose] noncomputable def zeroIsoIdOfBot :
@@ -183,19 +199,20 @@ theorem zeroIsoIdOfBot_def : zeroIsoIdOfBot (R := R) = zeroIsoPowerTorsionFuncto
 /-- Higher local cohomology `H^{i+1}_{(0)}(M)` at the zero ideal `⊥` vanishes for every `i ≥ 0`. -/
 theorem isZero_bot_succ (i : ℕ) (M : ModuleCat.{u} R) :
     IsZero ((localCohomology (⊥ : Ideal R) (i + 1)).obj M) := by
-  let D := diagram (idealPowersDiagram (⊥ : Ideal R)) (i + 1)
-  refine IsZero.of_iso ?_ (colimitObjIsoColimitCompEvaluation D M)
-  rw [IsZero.iff_id_eq_zero]; refine colimit.hom_ext fun t ↦ ?_; let k : ℕ := max 1 (unop t.unop)
-  have hk_pos : 0 < k := Nat.lt_of_lt_of_le Nat.zero_lt_one (Nat.le_max_left 1 _)
-  let w : t ⟶ op (op k) := (homOfLE (Nat.le_max_right 1 (unop t.unop))).op.op
-  let Xk : ModuleCat.{u} R := (ringModIdeals (idealPowersDiagram (⊥ : Ideal R))).obj (op k)
-  let eR : (R ⧸ (⊥ : Ideal R) ^ k) ≃ₗ[R] R :=
-    (Submodule.quotEquivOfEq _ _ (zero_pow hk_pos.ne')).trans (Submodule.quotEquivOfEqBot ⊥ rfl)
-  have : Projective Xk := Projective.of_iso eR.toModuleIso.symm
-    ((ModuleCat.of R R).projective_of_categoryTheory_projective)
-  rw [Category.comp_id, Limits.comp_zero, ← colimit.w (D ⋙ (evaluation _ _).obj M) w]
-  exact (congrArg (· ≫ _) ((isZero_Ext_succ_of_projective Xk M i).eq_of_tgt _ _)).trans
-    Limits.zero_comp
+  refine isZero_obj_of_forall_subsingleton_ext (⊥ : Ideal R) M fun n ↦ ?_
+  rcases n with _ | k
+  · refine TauCeti.subsingleton_ext_of_isZero_left ?_ M (i + 1)
+    rw [ModuleCat.isZero_iff_subsingleton]
+    change Subsingleton (R ⧸ (⊥ : Ideal R) ^ 0)
+    rw [pow_zero, Ideal.one_eq_top]
+    infer_instance
+  · let Xk : ModuleCat.{u} R := ModuleCat.of R (R ⧸ (⊥ : Ideal R) ^ (k + 1))
+    let eR : (R ⧸ (⊥ : Ideal R) ^ (k + 1)) ≃ₗ[R] R :=
+      (Submodule.quotEquivOfEq _ _ (zero_pow (Nat.succ_ne_zero k))).trans
+        (Submodule.quotEquivOfEqBot ⊥ rfl)
+    have : Projective Xk := Projective.of_iso eR.toModuleIso.symm
+      ((ModuleCat.of R R).projective_of_categoryTheory_projective)
+    exact Abelian.Ext.subsingleton_of_projective Xk M i
 
 /-- **Vanishing under invertible radical scalar.** If `f ∈ I.radical` acts bijectively on `M`, then
 `H^i_I(M) = 0` in every degree `i ≥ 0`. -/
@@ -238,7 +255,7 @@ theorem isZero_localizedModule_away_of_mem {I : Ideal R} {f : R} (hf : f ∈ I)
 theorem isZero_localizedModule_atPrime_of_not_le {I : Ideal R} (p : Ideal R) [p.IsPrime]
     (hp : ¬ I ≤ p) (N : Type u) [AddCommGroup N] [Module R N] (i : ℕ) :
     IsZero ((localCohomology I i).obj (ModuleCat.of R (LocalizedModule p.primeCompl N))) := by
-  obtain ⟨f, hfI, hfp⟩ := IsConcreteLE.not_le_iff_exists.mp hp
+  obtain ⟨f, hfI, hfp⟩ := not_le_iff_exists_mem_notMem.mp hp
   exact isZero_of_bijective_smul (Ideal.le_radical hfI) _ ((Module.End.isUnit_iff _).mp
     (IsLocalizedModule.map_units (LocalizedModule.mkLinearMap p.primeCompl N)
       (⟨f, hfp⟩ : p.primeCompl))) i
@@ -247,7 +264,7 @@ theorem isZero_localizedModule_atPrime_of_not_le {I : Ideal R} (p : Ideal R) [p.
 theorem support_obj_subset_zeroLocus (I : Ideal R) (i : ℕ) (M : ModuleCat.{u} R) :
     Module.support R ((localCohomology I i).obj M) ⊆ PrimeSpectrum.zeroLocus (I : Set R) := by
   intro p hp; rw [PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe]; by_contra hnot
-  obtain ⟨f, hfI, hfp⟩ := IsConcreteLE.not_le_iff_exists.mp hnot
+  obtain ⟨f, hfI, hfp⟩ := not_le_iff_exists_mem_notMem.mp hnot
   obtain ⟨z, hz⟩ := Module.mem_support_iff'.mp hp; obtain ⟨n, hn⟩ := exists_pow_smul_eq_zero I i M z
   exact hz (f ^ n) (fun hpow ↦ hfp (p.isPrime.mem_of_pow_mem n hpow))
     (hn (f ^ n) (Ideal.pow_mem_pow hfI n))
@@ -659,6 +676,230 @@ noncomputable def isoHomologyOfAcyclicResolution (K : CochainComplex C ℕ) {M :
       ← Category.assoc ((T (m + 1)).map _), hshift, Category.assoc,
       ← Category.assoc ((T 1).map (HomologicalComplex.cyclesMap ψ (0 + m + 1))), hcomm_eq,
       Category.assoc, hdeg1, Category.assoc, Category.assoc, Category.assoc]
+
+private lemma isoCyclesMapObj_comm {F₁ F₂ : C ⥤ C} [F₁.Additive] [PreservesFiniteLimits F₁]
+    [F₂.Additive] [PreservesFiniteLimits F₂] (β : F₁ ⟶ F₂) (K : CochainComplex C ℕ) (j : ℕ)
+    {X : C} (u : X ⟶ K.X j) [Mono u] (hu : u ≫ K.d j (j + 1) = 0)
+    (hu_ex : (ShortComplex.mk u (K.d j (j + 1)) hu).Exact) :
+    β.app X ≫ (isoCyclesMapObj F₂ K j u hu hu_ex).hom =
+      (isoCyclesMapObj F₁ K j u hu hu_ex).hom ≫
+        HomologicalComplex.cyclesMap ((NatTrans.mapHomologicalComplex β (ComplexShape.up ℕ)).app K)
+          j := by
+  let FK₂ : CochainComplex C ℕ := (F₂.mapHomologicalComplex (ComplexShape.up ℕ)).obj K
+  rw [← cancel_mono (FK₂.iCycles j), Category.assoc, Category.assoc,
+    HomologicalComplex.cyclesMap_i, isoCyclesMapObj_hom_iCycles, isoCyclesMapObj_hom_iCycles_assoc]
+  exact (β.naturality u).symm
+
+private lemma degreeZeroIso_hom_comm (T₁ T₂ : ℕ → C ⥤ C) (F₁ F₂ : C ⥤ C)
+    [F₁.Additive] [PreservesFiniteLimits F₁] [F₂.Additive] [PreservesFiniteLimits F₂]
+    (e₁ : T₁ 0 ≅ F₁) (e₂ : T₂ 0 ≅ F₂) (α : ∀ i : ℕ, T₁ i ⟶ T₂ i) (β : F₁ ⟶ F₂)
+    (hα₀ : α 0 ≫ e₂.hom = e₁.hom ≫ β) (K : CochainComplex C ℕ) {M : C} (η : M ⟶ K.X 0)
+    [Mono η] (hη : η ≫ K.d 0 1 = 0) (hη_ex : (ShortComplex.mk η (K.d 0 1) hη).Exact) :
+    (α 0).app M ≫ (degreeZeroIso T₂ F₂ e₂ K η hη hη_ex).hom =
+      (degreeZeroIso T₁ F₁ e₁ K η hη hη_ex).hom ≫
+        HomologicalComplex.homologyMap
+          ((NatTrans.mapHomologicalComplex β (ComplexShape.up ℕ)).app K) 0 := by
+  let FK₁ : CochainComplex C ℕ := (F₁.mapHomologicalComplex (ComplexShape.up ℕ)).obj K
+  let FK₂ : CochainComplex C ℕ := (F₂.mapHomologicalComplex (ComplexShape.up ℕ)).obj K
+  let βK : FK₁ ⟶ FK₂ := (NatTrans.mapHomologicalComplex β (ComplexShape.up ℕ)).app K
+  have hcyc := isoCyclesMapObj_comm β K 0 η hη hη_ex
+  have hπ : (CochainComplex.isoHomologyπ₀ FK₁).hom ≫ HomologicalComplex.homologyMap βK 0 =
+      HomologicalComplex.cyclesMap βK 0 ≫ (CochainComplex.isoHomologyπ₀ FK₂).hom := by
+    rw [← cancel_mono (CochainComplex.isoHomologyπ₀ FK₂).inv, Category.assoc,
+      CochainComplex.isoHomologyπ₀_inv_naturality, Iso.hom_inv_id_assoc, Category.assoc,
+      Iso.hom_inv_id, Category.comp_id]
+  have h0 : (α 0).app M ≫ e₂.hom.app M = e₁.hom.app M ≫ β.app M := congrArg (·.app M) hα₀
+  change (α 0).app M ≫ e₂.hom.app M ≫ (isoCyclesMapObj F₂ K 0 η hη hη_ex).hom ≫
+      (CochainComplex.isoHomologyπ₀ FK₂).hom =
+    (e₁.hom.app M ≫ (isoCyclesMapObj F₁ K 0 η hη hη_ex).hom ≫
+      (CochainComplex.isoHomologyπ₀ FK₁).hom) ≫ HomologicalComplex.homologyMap βK 0
+  rw [← Category.assoc ((α 0).app M), h0, Category.assoc, ← Category.assoc (β.app M), hcyc,
+    Category.assoc, Category.assoc, Category.assoc, hπ]
+
+private lemma degreeOneStepIso_hom_comm (T₁ T₂ : ℕ → C ⥤ C) (F₁ F₂ : C ⥤ C)
+    [F₁.Additive] [PreservesFiniteLimits F₁] [F₂.Additive] [PreservesFiniteLimits F₂]
+    (e₁ : T₁ 0 ≅ F₁) (e₂ : T₂ 0 ≅ F₂)
+    (δ₁ : ∀ {S : ShortComplex C}, S.ShortExact → ∀ i : ℕ,
+      (T₁ i).obj S.X₃ ⟶ (T₁ (i + 1)).obj S.X₁)
+    (δ₂ : ∀ {S : ShortComplex C}, S.ShortExact → ∀ i : ℕ,
+      (T₂ i).obj S.X₃ ⟶ (T₂ (i + 1)).obj S.X₁)
+    {hgδ₁_zero : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      (T₁ i).map S.g ≫ δ₁ hS i = 0}
+    {hδf₁_zero : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      δ₁ hS i ≫ (T₁ (i + 1)).map S.f = 0}
+    (hex_gδ₁ : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      (ShortComplex.mk ((T₁ i).map S.g) (δ₁ hS i) (hgδ₁_zero hS i)).Exact)
+    (hex_δf₁ : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      (ShortComplex.mk (δ₁ hS i) ((T₁ (i + 1)).map S.f) (hδf₁_zero hS i)).Exact)
+    {hgδ₂_zero : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      (T₂ i).map S.g ≫ δ₂ hS i = 0}
+    {hδf₂_zero : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      δ₂ hS i ≫ (T₂ (i + 1)).map S.f = 0}
+    (hex_gδ₂ : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      (ShortComplex.mk ((T₂ i).map S.g) (δ₂ hS i) (hgδ₂_zero hS i)).Exact)
+    (hex_δf₂ : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      (ShortComplex.mk (δ₂ hS i) ((T₂ (i + 1)).map S.f) (hδf₂_zero hS i)).Exact)
+    (α : ∀ i : ℕ, T₁ i ⟶ T₂ i) (β : F₁ ⟶ F₂)
+    (hα₀ : α 0 ≫ e₂.hom = e₁.hom ≫ β)
+    (hαδ : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      δ₁ hS i ≫ (α (i + 1)).app S.X₁ = (α i).app S.X₃ ≫ δ₂ hS i)
+    (K : CochainComplex C ℕ) (j : ℕ) {A : C} (u : A ⟶ K.X j) [Mono u] (hu : u ≫ K.d j (j + 1) = 0)
+    (hu_ex : (ShortComplex.mk u (K.d j (j + 1)) hu).Exact) (hK_j : K.ExactAt (j + 1))
+    (hT₁_van : IsZero ((T₁ 1).obj (K.X j))) (hT₂_van : IsZero ((T₂ 1).obj (K.X j))) :
+    (α 1).app A ≫
+        (degreeOneStepIso T₂ F₂ e₂ δ₂ hex_gδ₂ hex_δf₂ K j u hu hu_ex hK_j hT₂_van).hom =
+      (degreeOneStepIso T₁ F₁ e₁ δ₁ hex_gδ₁ hex_δf₁ K j u hu hu_ex hK_j hT₁_van).hom ≫
+        HomologicalComplex.homologyMap
+          ((NatTrans.mapHomologicalComplex β (ComplexShape.up ℕ)).app K) (j + 1) := by
+  let hS := K.shortExact_toCycles u hu hu_ex (by simp) hK_j
+  have : Epi (δ₁ hS 0) := (hex_δf₁ hS 0).epi_f (hT₁_van.eq_of_tgt _ _)
+  have hL := δ_comp_degreeOneStepIso_hom T₁ F₁ e₁ δ₁ hex_gδ₁ hex_δf₁ K j u hu hu_ex hK_j hT₁_van
+  have hR := δ_comp_degreeOneStepIso_hom T₂ F₂ e₂ δ₂ hex_gδ₂ hex_δf₂ K j u hu hu_ex hK_j hT₂_van
+  have h0 : (α 0).app (K.cycles (j + 1)) ≫ e₂.hom.app (K.cycles (j + 1)) =
+      e₁.hom.app (K.cycles (j + 1)) ≫ β.app (K.cycles (j + 1)) :=
+    NatTrans.congr_app hα₀ (K.cycles (j + 1))
+  have hcyc := isoCyclesMapObj_comm β K (j + 1) (K.iCycles (j + 1))
+    (K.iCycles_d (j + 1) (j + 2)) (exact_iCycles_d K (j + 1))
+  rw [← cancel_epi (δ₁ hS 0), ← Category.assoc, hαδ hS 0, Category.assoc, hR,
+    ← Category.assoc (δ₁ hS 0), hL, ← Category.assoc ((α 0).app _), h0, Category.assoc,
+    ← Category.assoc (β.app _), hcyc, Category.assoc, Category.assoc, Category.assoc,
+    HomologicalComplex.homologyπ_naturality]
+
+private lemma dimShiftCyclesIso_hom_comm (T₁ T₂ : ℕ → C ⥤ C)
+    [∀ i, (T₁ i).Additive] [∀ i, (T₂ i).Additive]
+    (δ₁ : ∀ {S : ShortComplex C}, S.ShortExact → ∀ i : ℕ,
+      (T₁ i).obj S.X₃ ⟶ (T₁ (i + 1)).obj S.X₁)
+    (δ₂ : ∀ {S : ShortComplex C}, S.ShortExact → ∀ i : ℕ,
+      (T₂ i).obj S.X₃ ⟶ (T₂ (i + 1)).obj S.X₁)
+    {hgδ₁_zero : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      (T₁ i).map S.g ≫ δ₁ hS i = 0}
+    {hδf₁_zero : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      δ₁ hS i ≫ (T₁ (i + 1)).map S.f = 0}
+    (hex_gδ₁ : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      (ShortComplex.mk ((T₁ i).map S.g) (δ₁ hS i) (hgδ₁_zero hS i)).Exact)
+    (hex_δf₁ : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      (ShortComplex.mk (δ₁ hS i) ((T₁ (i + 1)).map S.f) (hδf₁_zero hS i)).Exact)
+    {hgδ₂_zero : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      (T₂ i).map S.g ≫ δ₂ hS i = 0}
+    {hδf₂_zero : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      δ₂ hS i ≫ (T₂ (i + 1)).map S.f = 0}
+    (hex_gδ₂ : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      (ShortComplex.mk ((T₂ i).map S.g) (δ₂ hS i) (hgδ₂_zero hS i)).Exact)
+    (hex_δf₂ : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      (ShortComplex.mk (δ₂ hS i) ((T₂ (i + 1)).map S.f) (hδf₂_zero hS i)).Exact)
+    (α : ∀ i : ℕ, T₁ i ⟶ T₂ i)
+    (hαδ : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      δ₁ hS i ≫ (α (i + 1)).app S.X₁ = (α i).app S.X₃ ≫ δ₂ hS i)
+    (K : CochainComplex C ℕ) (hK : ∀ j, K.ExactAt (j + 1))
+    (hT₁ : ∀ j k, IsZero ((T₁ (k + 1)).obj (K.X j)))
+    (hT₂ : ∀ j k, IsZero ((T₂ (k + 1)).obj (K.X j))) :
+    ∀ (m j : ℕ),
+      (α (m + 1)).app (K.cycles (j + 1)) ≫
+          (dimShiftCyclesIso T₂ δ₂ hex_gδ₂ hex_δf₂ K hK hT₂ m j).hom =
+        (dimShiftCyclesIso T₁ δ₁ hex_gδ₁ hex_δf₁ K hK hT₁ m j).hom ≫
+          (α 1).app (K.cycles (j + m + 1))
+  | 0, _ => by
+    dsimp only [dimShiftCyclesIso]
+    simp only [Nat.add_zero, Iso.refl_hom, Category.comp_id, Category.id_comp]
+  | m + 1, j => by
+    dsimp only [dimShiftCyclesIso, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom]
+    have := isIso_δ_succ T₁ δ₁ hex_gδ₁ hex_δf₁ (K.shortExact_resolution_succ hK j) m
+      (hT₁ (j + 1) m) (hT₁ (j + 1) (m + 1))
+    have := isIso_δ_succ T₂ δ₂ hex_gδ₂ hex_δf₂ (K.shortExact_resolution_succ hK j) m
+      (hT₂ (j + 1) m) (hT₂ (j + 1) (m + 1))
+    have hstep :
+        (α (m + 2)).app (K.cycles (j + 1)) ≫
+            (asIso (δ₂ (K.shortExact_resolution_succ hK j) (m + 1))).inv =
+          (asIso (δ₁ (K.shortExact_resolution_succ hK j) (m + 1))).inv ≫
+            (α (m + 1)).app (K.cycles (j + 2)) := by
+      rw [← cancel_epi (asIso (δ₁ (K.shortExact_resolution_succ hK j) (m + 1))).hom,
+        Iso.hom_inv_id_assoc,
+        ← cancel_mono (asIso (δ₂ (K.shortExact_resolution_succ hK j) (m + 1))).hom,
+        Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+      exact hαδ (K.shortExact_resolution_succ hK j) (m + 1)
+    have ih := dimShiftCyclesIso_hom_comm T₁ T₂ δ₁ δ₂ hex_gδ₁ hex_δf₁ hex_gδ₂ hex_δf₂
+      α hαδ K hK hT₁ hT₂ m (j + 1)
+    have heq : j + 1 + m + 1 = j + (m + 1) + 1 := by omega
+    have hceq : (α 1).app (K.cycles (j + 1 + m + 1)) ≫ (T₂ 1).map (cyclesEqIso K heq).hom =
+        (T₁ 1).map (cyclesEqIso K heq).hom ≫ (α 1).app (K.cycles (j + (m + 1) + 1)) :=
+      ((α 1).naturality (cyclesEqIso K heq).hom).symm
+    rw [← Category.assoc, hstep, Category.assoc, ← Category.assoc ((α (m + 1)).app _), ih,
+      Category.assoc, hceq, Category.assoc, Category.assoc]
+
+/-- **Compatibility of `CochainComplex.isoHomologyOfAcyclicResolution`** with any morphism of
+cohomological `δ`-functors `(α, β)`. -/
+@[reassoc] theorem isoHomologyOfAcyclicResolution_hom_comm
+    (T₁ T₂ : ℕ → C ⥤ C) [∀ i, (T₁ i).Additive] [∀ i, (T₂ i).Additive]
+    (F₁ F₂ : C ⥤ C) [F₁.Additive] [PreservesFiniteLimits F₁]
+    [F₂.Additive] [PreservesFiniteLimits F₂] (e₁ : T₁ 0 ≅ F₁) (e₂ : T₂ 0 ≅ F₂)
+    (δ₁ : ∀ {S : ShortComplex C}, S.ShortExact → ∀ i : ℕ,
+      (T₁ i).obj S.X₃ ⟶ (T₁ (i + 1)).obj S.X₁)
+    (δ₂ : ∀ {S : ShortComplex C}, S.ShortExact → ∀ i : ℕ,
+      (T₂ i).obj S.X₃ ⟶ (T₂ (i + 1)).obj S.X₁)
+    {hgδ₁_zero : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      (T₁ i).map S.g ≫ δ₁ hS i = 0}
+    {hδf₁_zero : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      δ₁ hS i ≫ (T₁ (i + 1)).map S.f = 0}
+    (hex_gδ₁ : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      (ShortComplex.mk ((T₁ i).map S.g) (δ₁ hS i) (hgδ₁_zero hS i)).Exact)
+    (hex_δf₁ : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      (ShortComplex.mk (δ₁ hS i) ((T₁ (i + 1)).map S.f) (hδf₁_zero hS i)).Exact)
+    {hgδ₂_zero : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      (T₂ i).map S.g ≫ δ₂ hS i = 0}
+    {hδf₂_zero : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      δ₂ hS i ≫ (T₂ (i + 1)).map S.f = 0}
+    (hex_gδ₂ : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      (ShortComplex.mk ((T₂ i).map S.g) (δ₂ hS i) (hgδ₂_zero hS i)).Exact)
+    (hex_δf₂ : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      (ShortComplex.mk (δ₂ hS i) ((T₂ (i + 1)).map S.f) (hδf₂_zero hS i)).Exact)
+    (α : ∀ i : ℕ, T₁ i ⟶ T₂ i) (β : F₁ ⟶ F₂)
+    (hα₀ : α 0 ≫ e₂.hom = e₁.hom ≫ β)
+    (hαδ : ∀ {S : ShortComplex C} (hS : S.ShortExact) (i : ℕ),
+      δ₁ hS i ≫ (α (i + 1)).app S.X₁ = (α i).app S.X₃ ≫ δ₂ hS i)
+    (K : CochainComplex C ℕ) {M : C} (η : M ⟶ K.X 0) [Mono η] (hη : η ≫ K.d 0 1 = 0)
+    (hη_ex : (ShortComplex.mk η (K.d 0 1) hη).Exact) (hK : ∀ j, K.ExactAt (j + 1))
+    (hT₁ : ∀ j k, IsZero ((T₁ (k + 1)).obj (K.X j)))
+    (hT₂ : ∀ j k, IsZero ((T₂ (k + 1)).obj (K.X j))) (i : ℕ) :
+    (α i).app M ≫ (isoHomologyOfAcyclicResolution T₂ F₂ e₂ δ₂ hex_gδ₂ hex_δf₂
+      K η hη hη_ex hK hT₂ i).hom =
+      (isoHomologyOfAcyclicResolution T₁ F₁ e₁ δ₁ hex_gδ₁ hex_δf₁
+        K η hη hη_ex hK hT₁ i).hom ≫
+        HomologicalComplex.homologyMap
+          ((NatTrans.mapHomologicalComplex β (ComplexShape.up ℕ)).app K) i := by
+  rcases i with _ | _ | m
+  · dsimp only [isoHomologyOfAcyclicResolution]
+    exact degreeZeroIso_hom_comm T₁ T₂ F₁ F₂ e₁ e₂ α β hα₀ K η hη hη_ex
+  · dsimp only [isoHomologyOfAcyclicResolution]
+    exact degreeOneStepIso_hom_comm T₁ T₂ F₁ F₂ e₁ e₂ δ₁ δ₂ hex_gδ₁ hex_δf₁ hex_gδ₂ hex_δf₂
+      α β hα₀ hαδ K 0 η hη hη_ex (hK 0) (hT₁ 0 0) (hT₂ 0 0)
+  · dsimp only [isoHomologyOfAcyclicResolution, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom]
+    have := isIso_δ_succ T₁ δ₁ hex_gδ₁ hex_δf₁ (K.shortExact_resolution_zero η hη hη_ex hK) m
+      (hT₁ 0 m) (hT₁ 0 (m + 1))
+    have := isIso_δ_succ T₂ δ₂ hex_gδ₂ hex_δf₂ (K.shortExact_resolution_zero η hη hη_ex hK) m
+      (hT₂ 0 m) (hT₂ 0 (m + 1))
+    have hstep₀ :
+        (α (m + 2)).app M ≫
+            (asIso (δ₂ (K.shortExact_resolution_zero η hη hη_ex hK) (m + 1))).inv =
+          (asIso (δ₁ (K.shortExact_resolution_zero η hη hη_ex hK) (m + 1))).inv ≫
+            (α (m + 1)).app (K.cycles 1) := by
+      rw [← cancel_epi (asIso (δ₁ (K.shortExact_resolution_zero η hη hη_ex hK) (m + 1))).hom,
+        Iso.hom_inv_id_assoc,
+        ← cancel_mono (asIso (δ₂ (K.shortExact_resolution_zero η hη hη_ex hK) (m + 1))).hom,
+        Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+      exact hαδ (K.shortExact_resolution_zero η hη hη_ex hK) (m + 1)
+    have hshift := dimShiftCyclesIso_hom_comm T₁ T₂ δ₁ δ₂ hex_gδ₁ hex_δf₁ hex_gδ₂ hex_δf₂
+      α hαδ K hK hT₁ hT₂ m 0
+    have hdeg1 := degreeOneStepIso_hom_comm T₁ T₂ F₁ F₂ e₁ e₂ δ₁ δ₂ hex_gδ₁ hex_δf₁
+      hex_gδ₂ hex_δf₂ α β hα₀ hαδ K (m + 1) (K.iCycles (m + 1))
+      (K.iCycles_d (m + 1) (m + 2)) (exact_iCycles_d K (m + 1)) (hK (m + 1))
+      (hT₁ (m + 1) 0) (hT₂ (m + 1) 0)
+    have heq : 0 + m + 1 = m + 1 := by omega
+    have hceq : (α 1).app (K.cycles (0 + m + 1)) ≫ (T₂ 1).map (cyclesEqIso K heq).hom =
+        (T₁ 1).map (cyclesEqIso K heq).hom ≫ (α 1).app (K.cycles (m + 1)) :=
+      ((α 1).naturality (cyclesEqIso K heq).hom).symm
+    rw [← Category.assoc, hstep₀, Category.assoc, ← Category.assoc ((α (m + 1)).app _), hshift,
+      Category.assoc, ← Category.assoc ((α 1).app (K.cycles (0 + m + 1))), hceq, Category.assoc,
+      hdeg1, Category.assoc, Category.assoc, Category.assoc]
 end AcyclicResolutionMain
 end CochainComplex
 namespace localCohomology
@@ -667,13 +908,8 @@ variable {R : Type u} [CommRing R]
 /-- **Injective acyclicity in local cohomology.** Over `[CommRing R]`, `H^{i+1}_I(E) = 0` for
 every `[Injective E]` in `ModuleCat.{u} R`. -/
 theorem isZero_succ_of_injective (I : Ideal R) (i : ℕ) (E : ModuleCat.{u} R) [Injective E] :
-    IsZero ((localCohomology I (i + 1)).obj E) := by
-  let D := diagram (idealPowersDiagram I) (i + 1)
-  refine IsZero.of_iso ?_ (colimitObjIsoColimitCompEvaluation D E)
-  rw [IsZero.iff_id_eq_zero]; refine colimit.hom_ext fun t ↦ ?_
-  let X := (ringModIdeals (idealPowersDiagram I)).obj t.unop
-  exact ((Abelian.Ext.subsingleton_iff_isZero_Ext R X E (i + 1)).mp
-    (Abelian.Ext.subsingleton_of_injective X E i)).eq_of_src _ _
+    IsZero ((localCohomology I (i + 1)).obj E) :=
+  isZero_obj_of_forall_subsingleton_ext I E fun _ ↦ Abelian.Ext.subsingleton_of_injective _ E i
 end InjectiveAndRightDerived
 end localCohomology
 namespace CochainComplex
@@ -733,6 +969,36 @@ noncomputable def isoLocalCohomologyObj {M : ModuleCat.{u} R} (J : InjectiveReso
     (fun j k ↦ localCohomology.isZero_succ_of_injective I k (J.cocomplex.X j))
     J'.ι₀ J'.ι₀_comp_d J'.exact_ι₀ J'.cocomplex_exactAt_succ
     (fun j k ↦ localCohomology.isZero_succ_of_injective I k (J'.cocomplex.X j)) comm i
+
+/-- **Compatibility of `InjectiveResolution.isoLocalCohomologyObj`** with
+`localCohomology.isoOfSameRadical` for ideals of the same radical over a Noetherian ring. -/
+@[reassoc] theorem isoLocalCohomologyObj_hom_comm_of_sameRadical [IsNoetherianRing R]
+    {I K : Ideal R} (hIK : I.radical = K.radical) {M : ModuleCat.{u} R}
+    (E : InjectiveResolution M) (i : ℕ) :
+    (localCohomology.isoOfSameRadical hIK i).hom.app M ≫ (E.isoLocalCohomologyObj K i).hom =
+      (E.isoLocalCohomologyObj I i).hom ≫
+        HomologicalComplex.homologyMap
+          ((NatTrans.mapHomologicalComplex
+            (Ideal.powerTorsionFunctorIsoOfSameRadical hIK).hom (ComplexShape.up ℕ)).app
+            E.cocomplex) i :=
+  CochainComplex.isoHomologyOfAcyclicResolution_hom_comm
+    (localCohomology I) (localCohomology K) I.powerTorsionFunctor K.powerTorsionFunctor
+    (localCohomology.zeroIsoPowerTorsionFunctor I) (localCohomology.zeroIsoPowerTorsionFunctor K)
+    (fun hS k ↦ localCohomology.δ I hS k) (fun hS k ↦ localCohomology.δ K hS k)
+    (fun hS k ↦ localCohomology.exact_map_g_δ I hS k)
+    (fun hS k ↦ localCohomology.exact_δ_map_f I hS k)
+    (fun hS k ↦ localCohomology.exact_map_g_δ K hS k)
+    (fun hS k ↦ localCohomology.exact_δ_map_f K hS k)
+    (fun k ↦ (localCohomology.isoOfSameRadical hIK k).hom)
+    (Ideal.powerTorsionFunctorIsoOfSameRadical hIK).hom
+    (by
+      ext X z
+      apply Subtype.ext
+      exact localCohomology.coe_zeroObjLinearEquiv_isoOfSameRadical hIK X z)
+    (fun hS k ↦ localCohomology.δ_comp_isoOfSameRadical hIK hS k)
+    E.cocomplex E.ι₀ E.ι₀_comp_d E.exact_ι₀ E.cocomplex_exactAt_succ
+    (fun j k ↦ localCohomology.isZero_succ_of_injective I k (E.cocomplex.X j))
+    (fun j k ↦ localCohomology.isZero_succ_of_injective K k (E.cocomplex.X j)) i
 end CategoryTheory.InjectiveResolution
 namespace localCohomology
 section RightDerivedIso
@@ -780,7 +1046,7 @@ variable {R : Type u} [CommRing R]
 private lemma shortExact_submodule_mkQ {A : Type u} [AddCommGroup A] [Module R A]
     (N : Submodule R A) : (ShortComplex.mk (ModuleCat.ofHom N.subtype) (ModuleCat.ofHom N.mkQ)
       (by ext x; exact Submodule.mkQ_apply N x ▸
-        (Submodule.Quotient.mk_eq_zero N).mpr x.2)).ShortExact :=
+        (Submodule.Quotient.mk_eq_zero N).mpr x.property)).ShortExact :=
   ModuleCat.shortComplex_shortExact _
     (LinearMap.exact_subtype_mkQ N) (Submodule.injective_subtype N) (Submodule.mkQ_surjective N)
 
@@ -804,7 +1070,7 @@ private lemma exists_shortExact_injective_of_powerTorsion_eq_top [IsNoetherianRi
   let eM : M ≃ₗ[R] N :=
     LinearEquiv.ofInjective f_lin fun _ _ hxy ↦ hι_inj (congrArg Subtype.val hxy)
   let S := ShortComplex.mk (ModuleCat.ofHom N.subtype) (ModuleCat.ofHom N.mkQ)
-    (by ext x; exact Submodule.mkQ_apply N x ▸ (Submodule.Quotient.mk_eq_zero N).mpr x.2)
+    (by ext x; exact Submodule.mkQ_apply N x ▸ (Submodule.Quotient.mk_eq_zero N).mpr x.property)
   have hE₀_pt : I.powerTorsion E₀_sub = ⊤ := (Ideal.powerTorsion_eq_primaryComponent I
     E₀_sub).trans (Ideal.primaryComponent_primaryComponent_eq_top I)
   have hQ_pt : I.powerTorsion S.X₃ = ⊤ := by
@@ -858,7 +1124,7 @@ theorem isIso_map_mkQ_powerTorsion_succ [IsNoetherianRing R] (I : Ideal R)
     IsIso ((localCohomology I (i + 1)).map (ModuleCat.ofHom (I.powerTorsion M).mkQ)) := by
   let P := I.powerTorsion M
   let S := ShortComplex.mk (ModuleCat.ofHom P.subtype) (ModuleCat.ofHom P.mkQ)
-    (by ext x; exact Submodule.mkQ_apply P x ▸ (Submodule.Quotient.mk_eq_zero P).mpr x.2)
+    (by ext x; exact Submodule.mkQ_apply P x ▸ (Submodule.Quotient.mk_eq_zero P).mpr x.property)
   have hS : S.ShortExact := shortExact_submodule_mkQ P
   have hpt : I.powerTorsion S.X₁ = ⊤ := by
     change I.powerTorsion (I.powerTorsion M) = ⊤

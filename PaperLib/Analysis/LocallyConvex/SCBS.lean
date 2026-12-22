@@ -597,7 +597,11 @@ private lemma neumann_series_inverse_exists {𝕜 F ι : Type*} [NontriviallyNor
     have hle : (p i).comp invLin ≤ p i + M • p i₀ := by
       intro y
       have h1 : p i (invLin y) ≤ ∑' n : ℕ, p i ((S ^ n) y) :=
-        Seminorm.map_tsum_le (hp.continuous_seminorm i) (hsem_sum i y)
+        le_of_tendsto_of_tendsto
+          ((hp.continuous_seminorm i).continuousAt.tendsto.comp (hsum y).hasSum.tendsto_sum_nat)
+          (hsem_sum i y).hasSum.tendsto_sum_nat
+          (Eventually.of_forall fun N ↦
+            Finset.le_sum_of_subadditive (p i) (map_zero (p i)).le (map_add_le_add (p i)) _ _)
       have h2 : ∑' n : ℕ, p i ((S ^ n) y) = p i y + ∑' n : ℕ, p i ((S ^ (n + 1)) y) :=
         (hsem_sum i y).tsum_eq_zero_add
       have h3 : ∑' n : ℕ, p i ((S ^ (n + 1)) y) ≤ ∑' n : ℕ, (C i * p i₀ y) * (1 / 2 : ℝ) ^ n :=
@@ -643,7 +647,8 @@ private lemma neumann_series_inverse_exists {𝕜 F ι : Type*} [NontriviallyNor
       hhas.tendsto_sum_nat
     rw [h_eq] at ht1
     exact tendsto_nhds_unique ht1 (htelescoping y)
-  exact ⟨ContinuousLinearEquiv.equivOfInverse A B hBA hAB, fun _ ↦ rfl⟩
+  exact ⟨ContinuousLinearEquiv.ofContinuousLinearMap A B
+    (by ext y; exact hAB y) (by ext y; exact hBA y), fun _ ↦ rfl⟩
 
 /-- **Djakov–Yurdakul–Zakharyuta Theorem**: Let `E` be a complete Hausdorff polynormable space
 with `HasSCBS 𝕜 E` over a nontrivially normed field `𝕜`, and let `T : E →ₗ[𝕜] E` be locally
@@ -673,7 +678,7 @@ theorem HasSCBS.exists_banach_complement_isUnit_sub {𝕜 E : Type*}
   let S : F →L[𝕜] F := πF.comp (T_L.comp F.subtypeL)
   have hF_closed : IsClosed (F : Set E) := hBF.isClosed'
   have hF_comp : CompleteSpace F := hF_closed.completeSpace_coe
-  let p_all : SeminormFamily 𝕜 E {q : Seminorm 𝕜 E // Continuous q} := fun q ↦ q.1
+  let p_all : SeminormFamily 𝕜 E {q : Seminorm 𝕜 E // Continuous q} := fun q ↦ q.val
   have hp_all : WithSeminorms p_all := PolynormableSpace.withSeminorms 𝕜 E
   let pF : SeminormFamily 𝕜 F {q : Seminorm 𝕜 E // Continuous q} := p_all.comp F.subtype
   have hpF : WithSeminorms pF := Topology.IsInducing.subtypeVal.withSeminorms hp_all
@@ -700,8 +705,8 @@ theorem HasSCBS.exists_banach_complement_isUnit_sub {𝕜 E : Type*}
   have hq_bound : ∀ i : {q : Seminorm 𝕜 E // Continuous q},
       ∃ C : ℝ, 0 ≤ C ∧ ∀ y : F, pF i (S y) ≤ C * pF i₀ y := by
     intro i
-    let q' : Seminorm 𝕜 E := (i.1.comp F.subtype).comp πF.toLinearMap
-    have hq'_cont : Continuous q' := i.2.comp (F.subtypeL.comp πF).continuous
+    let q' : Seminorm 𝕜 E := (i.val.comp F.subtype).comp πF.toLinearMap
+    have hq'_cont : Continuous q' := i.property.comp (F.subtypeL.comp πF).continuous
     obtain ⟨M, hM⟩ := (hp_all.isVonNBounded_iff_seminorm_bddAbove.mp hΩ) ⟨q', hq'_cont⟩
     let K : ℝ := max M 0
     have hK : 0 ≤ K := le_max_right M 0

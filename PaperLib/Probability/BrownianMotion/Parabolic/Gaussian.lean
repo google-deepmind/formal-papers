@@ -8,7 +8,8 @@ import Mathlib.Probability.Distributions.Gaussian.CharFun
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
 # Gaussian Structure and Covariance Calculus for Parabolic Brownian Coefficients
@@ -51,6 +52,11 @@ independence of the normalized parabolic Brownian coefficients `parabolicStdInc`
 * `ProbabilityTheory.IsBrownianReal.covariance_parabolicTilt_self`
 * `ProbabilityTheory.IsBrownianReal.covariance_parabolicTilt_of_le`
 * `ProbabilityTheory.IsBrownianReal.iIndepFun_parabolicStdCoeffs`
+
+## References
+
+* Josselin Garnier, Laurent Mertz, *A control variate method based on polynomial approximation
+  of Brownian path*, arXiv:2511.08021 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -338,9 +344,9 @@ theorem IsBrownianReal.isGaussianProcess_sum_elim_integratedBrownian (hB : IsBro
     let targetL2 : (ℝ≥0 ⊕ ℝ≥0) → Lp ℝ 2 P :=
       Sum.elim (fun s ↦ hB.toIsPreBrownianReal.toL2 s)
         (fun s ↦ ∫ u in (0 : ℝ)..(s : ℝ), hB.toIsPreBrownianReal.toL2 u.toNNReal)
-    let Z_seq : ℕ → Ω → ℝ := fun n ω ↦ ∑ p : I, c p * approx p.1 n ω
-    let Z_seq_L2 : ℕ → Lp ℝ 2 P := fun n ↦ ∑ p : I, c p • approxL2 p.1 n
-    let Z_L2 : Lp ℝ 2 P := ∑ p : I, c p • targetL2 p.1
+    let Z_seq : ℕ → Ω → ℝ := fun n ω ↦ ∑ p : I, c p * approx p.val n ω
+    let Z_seq_L2 : ℕ → Lp ℝ 2 P := fun n ↦ ∑ p : I, c p • approxL2 p.val n
+    let Z_L2 : Lp ℝ 2 P := ∑ p : I, c p • targetL2 p.val
     have hG_approx (n : ℕ) : IsGaussianProcess (fun q : ℝ≥0 ⊕ ℝ≥0 ↦ approx q n) P := by
       refine hB.isGaussianProcess.of_isGaussianProcess fun q ↦ ?_
       rcases q with s | s
@@ -354,7 +360,7 @@ theorem IsBrownianReal.isGaussianProcess_sum_elim_integratedBrownian (hB : IsBro
         let K : (J → ℝ) →L[ℝ] ℝ :=
           { toFun x := ∑ j ∈ (Finset.range (n + 1)).attach,
               ((s : ℝ) / ((n : ℝ) + 1)) *
-                x ⟨(j.1 : ℝ≥0) * s / ((n : ℝ≥0) + 1), Finset.mem_image_of_mem _ j.2⟩
+                x ⟨(j.val : ℝ≥0) * s / ((n : ℝ≥0) + 1), Finset.mem_image_of_mem _ j.property⟩
             map_add' x y := by simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
             map_smul' r x := by
               simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
@@ -364,11 +370,11 @@ theorem IsBrownianReal.isGaussianProcess_sum_elim_integratedBrownian (hB : IsBro
         exact (Finset.sum_attach (Finset.range (n + 1))
           (fun j ↦ ((s : ℝ) / ((n : ℝ) + 1)) * B ((j : ℝ≥0) * s / ((n : ℝ≥0) + 1)) ω)).symm
     have hG_seq (n : ℕ) : HasGaussianLaw (Z_seq n) P := by
-      have hscaled : IsGaussianProcess (fun (p : I) ω ↦ c p * approx p.1 n ω) P :=
-        ((hG_approx n).comp_right (fun p : I ↦ p.1)).smul c
+      have hscaled : IsGaussianProcess (fun (p : I) ω ↦ c p * approx p.val n ω) P :=
+        ((hG_approx n).comp_right (fun p : I ↦ p.val)).smul c
       simpa only [Z_seq] using hscaled.hasGaussianLaw_fun_sum (I := Finset.univ)
     have hmean_seq (n : ℕ) : P[Z_seq n] = 0 := by
-      have hint_p (p : I) : Integrable (fun ω ↦ c p * approx p.1 n ω) P := by
+      have hint_p (p : I) : Integrable (fun ω ↦ c p * approx p.val n ω) P := by
         rcases p with ⟨s | s, _⟩
         · exact (hB.toIsPreBrownianReal.integrable_eval s).const_mul _
         · refine Integrable.const_mul ?_ _
@@ -385,13 +391,13 @@ theorem IsBrownianReal.isGaussianProcess_sum_elim_integratedBrownian (hB : IsBro
           (hB.toIsPreBrownianReal.integrable_eval _).const_mul _]
         simp [integral_const_mul, hB.toIsPreBrownianReal.integral_eval]
     have hZ_coe_seq (n : ℕ) : ⇑(Z_seq_L2 n) =ᵐ[P] Z_seq n := by
-      have hsum := lp_coeFn_sum (Finset.univ : Finset I) (fun p ↦ c p • approxL2 p.1 n)
-      have hterm (p : I) : ⇑(c p • approxL2 p.1 n) =ᵐ[P] fun ω ↦ c p * approx p.1 n ω := by
-        have hcoe : ⇑(approxL2 p.1 n) =ᵐ[P] approx p.1 n := by
+      have hsum := lp_coeFn_sum (Finset.univ : Finset I) (fun p ↦ c p • approxL2 p.val n)
+      have hterm (p : I) : ⇑(c p • approxL2 p.val n) =ᵐ[P] fun ω ↦ c p * approx p.val n ω := by
+        have hcoe : ⇑(approxL2 p.val n) =ᵐ[P] approx p.val n := by
           rcases p with ⟨s | s, _⟩
           · exact hB.toIsPreBrownianReal.coeFn_toL2 s
           · exact riemannApproxL2_coeFn hB.toIsPreBrownianReal s n
-        filter_upwards [Lp.coeFn_smul (c p) (approxL2 p.1 n), hcoe] with ω h1 h2
+        filter_upwards [Lp.coeFn_smul (c p) (approxL2 p.val n), hcoe] with ω h1 h2
         simp [h1, h2]
       filter_upwards [hsum, ae_all_iff.mpr hterm] with ω hωs hωt
       dsimp only [Z_seq_L2, Z_seq]

@@ -118,7 +118,7 @@ private lemma real_exp_one_le_three : Real.exp 1 ≤ 3 := by
   have hpow : (5 / 6 : ℝ) ^ 6 ≤ (Real.exp (-1 / 6)) ^ 6 :=
     pow_le_pow_left₀ (by norm_num) h1 6
   have hexp6 : (Real.exp (-1 / 6)) ^ 6 = (Real.exp 1)⁻¹ := by
-    rw [← Real.exp_nat_mul, show (6 : ℕ) * (-1 / 6 : ℝ) = -1 by norm_num, Real.exp_neg]
+    rw [← Real.exp_natCast_mul, show (6 : ℕ) * (-1 / 6 : ℝ) = -1 by norm_num, Real.exp_neg]
   rw [hexp6] at hpow
   have hnum : (1 / 3 : ℝ) ≤ (5 / 6 : ℝ) ^ 6 := by norm_num
   have hinv : (1 / 3 : ℝ) ≤ (Real.exp 1)⁻¹ := hnum.trans hpow

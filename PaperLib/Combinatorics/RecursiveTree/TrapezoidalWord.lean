@@ -48,23 +48,23 @@ section Predicate
 `1 ≤ x i ≤ 2 * i + 1` (corresponding in 1-based indexing to `1 ≤ x_k ≤ 2 * k - 1` for
 `1 ≤ k ≤ n`). -/
 def IsTrapezoidalWord (n : ℕ) (x : Fin n → ℕ) : Prop :=
-  ∀ i : Fin n, 1 ≤ x i ∧ x i ≤ 2 * i.1 + 1
+  ∀ i : Fin n, 1 ≤ x i ∧ x i ≤ 2 * i.val + 1
 
 /-- Definitional expansion of `IsTrapezoidalWord`. -/
 theorem isTrapezoidalWord_def (n : ℕ) (x : Fin n → ℕ) :
-    IsTrapezoidalWord n x = ∀ i : Fin n, 1 ≤ x i ∧ x i ≤ 2 * i.1 + 1 :=
+    IsTrapezoidalWord n x = ∀ i : Fin n, 1 ≤ x i ∧ x i ≤ 2 * i.val + 1 :=
   rfl
 
 /-- Characterization of `IsTrapezoidalWord` as a coordinatewise range bound. -/
 @[simp, grind =]
 theorem isTrapezoidalWord_iff {n : ℕ} {x : Fin n → ℕ} :
-    IsTrapezoidalWord n x ↔ ∀ i : Fin n, 1 ≤ x i ∧ x i ≤ 2 * i.1 + 1 :=
+    IsTrapezoidalWord n x ↔ ∀ i : Fin n, 1 ≤ x i ∧ x i ≤ 2 * i.val + 1 :=
   Iff.rfl
 
 /-- Computable decidability of `IsTrapezoidalWord`. -/
 instance instDecidableIsTrapezoidalWord (n : ℕ) (x : Fin n → ℕ) :
     Decidable (IsTrapezoidalWord n x) :=
-  inferInstanceAs (Decidable (∀ i : Fin n, 1 ≤ x i ∧ x i ≤ 2 * i.1 + 1))
+  inferInstanceAs (Decidable (∀ i : Fin n, 1 ≤ x i ∧ x i ≤ 2 * i.val + 1))
 
 /-- Every empty word `Fin 0 → ℕ` is vacuously trapezoidal. -/
 theorem isTrapezoidalWord_zero (x : Fin 0 → ℕ) : IsTrapezoidalWord 0 x :=
@@ -99,12 +99,12 @@ theorem isTrapezoidalWord_snoc_iff {n : ℕ} {x : Fin n → ℕ} {a : ℕ} :
 
 /-- Positive non-vacuity witness on `Fin 2 → ℕ`: the word `(1, 3)` is trapezoidal. -/
 theorem exists_isTrapezoidalWord_two : ∃ x : Fin 2 → ℕ, IsTrapezoidalWord 2 x :=
-  ⟨fun i ↦ if i.1 = 0 then 1 else 3, by decide⟩
+  ⟨fun i ↦ if i.val = 0 then 1 else 3, by decide⟩
 
 /-- Negative separation witness on `Fin 2 → ℕ`: the word `(1, 4)` is not trapezoidal because
 `4 > 2 * 1 + 1 = 3`. -/
 theorem exists_not_isTrapezoidalWord_two : ∃ x : Fin 2 → ℕ, ¬ IsTrapezoidalWord 2 x :=
-  ⟨fun i ↦ if i.1 = 0 then 1 else 4, by decide⟩
+  ⟨fun i ↦ if i.val = 0 then 1 else 4, by decide⟩
 
 end Predicate
 
@@ -124,7 +124,7 @@ def mk {n : ℕ} (x : Fin n → ℕ) (hx : IsTrapezoidalWord n x) : TrapezoidalW
 
 /-- Coerce a trapezoidal word `w : TrapezoidalWord n` to its underlying function `Fin n → ℕ`. -/
 instance instCoeFun (n : ℕ) : CoeFun (TrapezoidalWord n) (fun _ ↦ Fin n → ℕ) where
-  coe w := w.1
+  coe w := w.val
 
 @[simp, grind =]
 theorem mk_apply {n : ℕ} (x : Fin n → ℕ) (hx : IsTrapezoidalWord n x) (i : Fin n) :
@@ -133,20 +133,20 @@ theorem mk_apply {n : ℕ} (x : Fin n → ℕ) (hx : IsTrapezoidalWord n x) (i :
 
 /-- The underlying function of a `TrapezoidalWord n` satisfies `IsTrapezoidalWord`. -/
 theorem isTrapezoidalWord {n : ℕ} (w : TrapezoidalWord n) : IsTrapezoidalWord n w :=
-  w.2
+  w.property
 
 /-- Lower bound `1 ≤ w i` for every entry of a trapezoidal word. -/
 theorem one_le {n : ℕ} (w : TrapezoidalWord n) (i : Fin n) : 1 ≤ w i :=
-  (w.2 i).1
+  (w.property i).1
 
 /-- Upper bound `w i ≤ 2 * i + 1` for every entry of a trapezoidal word. -/
-theorem le_two_mul_add_one {n : ℕ} (w : TrapezoidalWord n) (i : Fin n) : w i ≤ 2 * i.1 + 1 :=
-  (w.2 i).2
+theorem le_two_mul_add_one {n : ℕ} (w : TrapezoidalWord n) (i : Fin n) : w i ≤ 2 * i.val + 1 :=
+  (w.property i).2
 
 /-- Every entry `w i` of a trapezoidal word lies in `Finset.Icc 1 (2 * i + 1)`. -/
 theorem mem_Icc {n : ℕ} (w : TrapezoidalWord n) (i : Fin n) :
-    w i ∈ Finset.Icc 1 (2 * i.1 + 1) :=
-  Finset.mem_Icc.mpr (w.2 i)
+    w i ∈ Finset.Icc 1 (2 * i.val + 1) :=
+  Finset.mem_Icc.mpr (w.property i)
 
 /-- Every nonempty trapezoidal word begins with `w 0 = 1`. -/
 @[simp, grind =]
@@ -190,7 +190,7 @@ instance instUniqueOne : Unique (TrapezoidalWord 1) where
 `i ↦ 2 * i + 1`. -/
 instance instNontrivialSuccSucc (n : ℕ) : Nontrivial (TrapezoidalWord (n + 2)) := by
   let top : TrapezoidalWord (n + 2) :=
-    mk (fun i ↦ 2 * i.1 + 1) (isTrapezoidalWord_iff.mpr fun _ ↦ ⟨Nat.le_add_left 1 _, le_rfl⟩)
+    mk (fun i ↦ 2 * i.val + 1) (isTrapezoidalWord_iff.mpr fun _ ↦ ⟨Nat.le_add_left 1 _, le_rfl⟩)
   refine ⟨⟨default, top, fun h ↦ ?_⟩⟩
   have h1 : (default : TrapezoidalWord (n + 2)) ⟨1, by omega⟩ = top ⟨1, by omega⟩ :=
     congrArg (fun w : TrapezoidalWord (n + 2) ↦ w ⟨1, by omega⟩) h
@@ -203,9 +203,9 @@ instance instNontrivialSuccSucc (n : ℕ) : Nontrivial (TrapezoidalWord (n + 2))
 
 /-- Canonical equivalence between trapezoidal words of length `n` and dependent tuples selecting,
 for each `i : Fin n`, an element of `Finset.Icc 1 (2 * i + 1)`. -/
-def equivPiIcc (n : ℕ) : TrapezoidalWord n ≃ ∀ i : Fin n, Finset.Icc 1 (2 * i.1 + 1) where
+def equivPiIcc (n : ℕ) : TrapezoidalWord n ≃ ∀ i : Fin n, Finset.Icc 1 (2 * i.val + 1) where
   toFun w i := ⟨w i, w.mem_Icc i⟩
-  invFun f := mk (fun i ↦ (f i).1) fun i ↦ Finset.mem_Icc.mp (f i).2
+  invFun f := mk (fun i ↦ (f i).val) fun i ↦ Finset.mem_Icc.mp (f i).property
   left_inv _ := ext fun _ ↦ rfl
   right_inv _ := funext fun _ ↦ Subtype.ext rfl
 
@@ -215,14 +215,14 @@ theorem equivPiIcc_apply {n : ℕ} (w : TrapezoidalWord n) (i : Fin n) :
   rfl
 
 @[simp, grind =]
-theorem equivPiIcc_symm_apply {n : ℕ} (f : ∀ i : Fin n, Finset.Icc 1 (2 * i.1 + 1)) (i : Fin n) :
+theorem equivPiIcc_symm_apply {n : ℕ} (f : ∀ i : Fin n, Finset.Icc 1 (2 * i.val + 1)) (i : Fin n) :
     (equivPiIcc n).symm f i = (f i : ℕ) :=
   rfl
 
 /-- Computable `Fintype` instance on `TrapezoidalWord n` transported from
 `∀ i : Fin n, Finset.Icc 1 (2 * i + 1)` along `equivPiIcc`. -/
 instance instFintype (n : ℕ) : Fintype (TrapezoidalWord n) :=
-  Fintype.ofEquiv (∀ i : Fin n, Finset.Icc 1 (2 * i.1 + 1)) (equivPiIcc n).symm
+  Fintype.ofEquiv (∀ i : Fin n, Finset.Icc 1 (2 * i.val + 1)) (equivPiIcc n).symm
 
 /-! ### List conversion -/
 
@@ -248,26 +248,26 @@ theorem getElem_toList {n : ℕ} (w : TrapezoidalWord n) (i : ℕ) (hi : i < w.t
 theorem toList_injective (n : ℕ) : Function.Injective (@toList n) := by
   intro w₁ w₂ h
   ext i
-  have hi₁ : i.1 < w₁.toList.length := by rw [length_toList]; exact i.2
-  have hi₂ : i.1 < w₂.toList.length := by rw [length_toList]; exact i.2
-  have hget : w₁.toList[i.1]'hi₁ = w₂.toList[i.1]'hi₂ := by
+  have hi₁ : i.val < w₁.toList.length := by rw [length_toList]; exact i.isLt
+  have hi₂ : i.val < w₂.toList.length := by rw [length_toList]; exact i.isLt
+  have hget : w₁.toList[i.val]'hi₁ = w₂.toList[i.val]'hi₂ := by
     simp only [h]
   simpa only [getElem_toList, Fin.eta] using hget
 
 /-- Construct a `TrapezoidalWord l.length` from a list `l : List ℕ` whose entries satisfy the
 trapezoidal bounds. -/
-def ofList (l : List ℕ) (h : ∀ i : Fin l.length, 1 ≤ l[i] ∧ l[i] ≤ 2 * i.1 + 1) :
+def ofList (l : List ℕ) (h : ∀ i : Fin l.length, 1 ≤ l[i] ∧ l[i] ≤ 2 * i.val + 1) :
     TrapezoidalWord l.length :=
   mk (fun i ↦ l[i]) h
 
 @[simp, grind =]
-theorem ofList_apply (l : List ℕ) (h : ∀ i : Fin l.length, 1 ≤ l[i] ∧ l[i] ≤ 2 * i.1 + 1)
+theorem ofList_apply (l : List ℕ) (h : ∀ i : Fin l.length, 1 ≤ l[i] ∧ l[i] ≤ 2 * i.val + 1)
     (i : Fin l.length) :
     ofList l h i = l[i] :=
   rfl
 
 @[simp, grind =]
-theorem toList_ofList (l : List ℕ) (h : ∀ i : Fin l.length, 1 ≤ l[i] ∧ l[i] ≤ 2 * i.1 + 1) :
+theorem toList_ofList (l : List ℕ) (h : ∀ i : Fin l.length, 1 ≤ l[i] ∧ l[i] ≤ 2 * i.val + 1) :
     (ofList l h).toList = l :=
   List.ofFn_getElem
 
@@ -275,7 +275,7 @@ theorem toList_ofList (l : List ℕ) (h : ∀ i : Fin l.length, 1 ≤ l[i] ∧ l
 
 /-- The initial prefix of length `n` of a trapezoidal word of length `n + 1`. -/
 def init {n : ℕ} (w : TrapezoidalWord (n + 1)) : TrapezoidalWord n :=
-  mk (Fin.init w) (isTrapezoidalWord_init w.2)
+  mk (Fin.init w) (isTrapezoidalWord_init w.property)
 
 /-- The last entry of a trapezoidal word of length `n + 1`, valued in `Finset.Icc 1 (2 * n + 1)`.
 -/
@@ -286,7 +286,7 @@ def last {n : ℕ} (w : TrapezoidalWord (n + 1)) : Finset.Icc 1 (2 * n + 1) :=
 to form a trapezoidal word of length `n + 1`. -/
 def snoc {n : ℕ} (w : TrapezoidalWord n) (x : Finset.Icc 1 (2 * n + 1)) :
     TrapezoidalWord (n + 1) :=
-  mk (Fin.snoc w x.1) (isTrapezoidalWord_snoc_iff.mpr ⟨w.2, Finset.mem_Icc.mp x.2⟩)
+  mk (Fin.snoc w x.val) (isTrapezoidalWord_snoc_iff.mpr ⟨w.property, Finset.mem_Icc.mp x.property⟩)
 
 @[simp, grind =]
 theorem init_apply {n : ℕ} (w : TrapezoidalWord (n + 1)) (i : Fin n) :
@@ -300,12 +300,12 @@ theorem coe_last {n : ℕ} (w : TrapezoidalWord (n + 1)) : (w.last : ℕ) = w (F
 @[simp, grind =]
 theorem snoc_castSucc {n : ℕ} (w : TrapezoidalWord n) (x : Finset.Icc 1 (2 * n + 1)) (i : Fin n) :
     w.snoc x i.castSucc = w i :=
-  Fin.snoc_castSucc (α := fun _ ↦ ℕ) x.1 (w : Fin n → ℕ) i
+  Fin.snoc_castSucc (α := fun _ ↦ ℕ) x.val (w : Fin n → ℕ) i
 
 @[simp, grind =]
 theorem snoc_last {n : ℕ} (w : TrapezoidalWord n) (x : Finset.Icc 1 (2 * n + 1)) :
     w.snoc x (Fin.last n) = x :=
-  Fin.snoc_last (α := fun _ ↦ ℕ) x.1 (w : Fin n → ℕ)
+  Fin.snoc_last (α := fun _ ↦ ℕ) x.val (w : Fin n → ℕ)
 
 @[simp, grind =]
 theorem init_snoc {n : ℕ} (w : TrapezoidalWord n) (x : Finset.Icc 1 (2 * n + 1)) :
@@ -325,7 +325,7 @@ theorem snoc_init_last {n : ℕ} (w : TrapezoidalWord (n + 1)) :
 
 @[simp, grind =]
 theorem toList_snoc {n : ℕ} (w : TrapezoidalWord n) (x : Finset.Icc 1 (2 * n + 1)) :
-    (w.snoc x).toList = w.toList ++ [x.1] := by
+    (w.snoc x).toList = w.toList ++ [x.val] := by
   rw [toList_def, List.ofFn_succ', List.concat_eq_append, toList_def]
   congr 1
   · exact congrArg List.ofFn (funext fun i ↦ snoc_castSucc w x i)
@@ -356,7 +356,7 @@ end TrapezoidalWord
 /-- **Product formula for trapezoidal words.** The number of trapezoidal words of length `n` is the
 product $\prod_{i=0}^{n-1} (2 i + 1)$. -/
 theorem card_trapezoidalWord_eq_prod (n : ℕ) :
-    Fintype.card (TrapezoidalWord n) = ∏ i : Fin n, (2 * i.1 + 1) := by
+    Fintype.card (TrapezoidalWord n) = ∏ i : Fin n, (2 * i.val + 1) := by
   rw [Fintype.card_congr (TrapezoidalWord.equivPiIcc n), Fintype.card_pi]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   rw [Fintype.card_coe, Nat.card_Icc, Nat.add_sub_cancel]

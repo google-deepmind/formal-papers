@@ -50,6 +50,20 @@ deductive filters, and the two-element classical Boolean algebraizability benchm
   `FirstOrder.Language.not_isAlgebraizable_boolClassicalLogic_punit`: algebraizability of
   `boolClassicalMatrix.logic Var` with respect to `{Bundled.of Bool}` and its quasivariety closure,
   paired with non-algebraizability over `{Bundled.of PUnit}`.
+
+## References
+
+* Blok, W. J. & Pigozzi, D. (1989), Algebraizable Logics, Memoirs of the AMS 396 — missing
+  bibliographic citation for Blok-Pigozzi algebraizability and defining equation/equivalence
+  formula transformers.
+* Blok, W. J. & Jónsson, B. (2006), Equivalence of consequence operations, Studia Logica
+  83(1-3), 91-110 — missing bibliographic citation for cross-language deductive equivalence
+  (DeductivelyEquivWith)
+* Czelakowski, J. (2001), Protoalgebraic Logics, Trends in Logic 10, Kluwer — missing
+  bibliographic citation for Czelakowski's finite-matrix theorem and deduction-detachment
+  theory.
+* Massimiliano Carrara, Michele Pra Baldi, *The external version of a subclassical logic*,
+  arXiv:2502.08257 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

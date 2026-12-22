@@ -52,6 +52,11 @@ dimensional splitting theorems:
   `Diffeology.exists_isSmoothDirectSum_maximalIsotropicSubspace`,
   `Diffeology.exists_nontrivial_isSmoothDirectSum_of_pos_dim_codim`,
   `Diffeology.exists_nontrivial_not_isSmoothDirectSum_of_pos_dim_codim`.
+
+## References
+
+* Ekaterina Pervova, *Finite-dimensional diffeological vector spaces being and not being
+  coproducts*, arXiv:2212.02297 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -487,7 +492,7 @@ theorem isPlot_dvsGenerateFrom_iff {g : Set ((k : ℕ) × (EuclideanSpace ℝ (F
       rw [(hc' i).choose_spec.2 w hw, (hH' i).choose_spec.2 w hw]
   · obtain ⟨U, hU, hzU, r, k, q, c, H, α, hq, hc, hH, hα, hpU⟩ := hp z
     exact ⟨U, hU, hzU, r, k, q, c, H, α, hq, fun i ↦ (hc i).contDiffOn,
-      fun i ↦ (hH i).contDiffOn, @isPlotOn_of_isPlot V (fineDiffeology V) n α hα U, hpU⟩
+      fun i ↦ (hH i).contDiffOn, @Diffeology.IsPlot.isPlotOn V (fineDiffeology V) n α hα U, hpU⟩
 
 /-- Local finite-sum characterization of plots of `dvsGenerateFrom E g` when `E` is a
 finite-dimensional real normed space: the fine-diffeology remainder
@@ -615,7 +620,7 @@ def IsSmoothDirectSum.dSmoothLinearEquiv {V₁ V₂ : Submodule ℝ V}
 
 @[simp, grind =] theorem IsSmoothDirectSum.dSmoothLinearEquiv_apply {V₁ V₂ : Submodule ℝ V}
     (h : IsSmoothDirectSum V V₁ V₂) (x : V₁ × V₂) :
-    h.dSmoothLinearEquiv x = x.1.1 + x.2.1 := rfl
+    h.dSmoothLinearEquiv x = x.1.val + x.2.val := rfl
 
 @[simp, grind =] theorem IsSmoothDirectSum.dSmoothLinearEquiv_symm_apply {V₁ V₂ : Submodule ℝ V}
     (h : IsSmoothDirectSum V V₁ V₂) (v : V) :
@@ -635,7 +640,7 @@ theorem IsSmoothDirectSum.dDiffeomorph_def {V₁ V₂ : Submodule ℝ V}
 
 @[simp, grind =] theorem IsSmoothDirectSum.dDiffeomorph_apply {V₁ V₂ : Submodule ℝ V}
     (h : IsSmoothDirectSum V V₁ V₂) (x : V₁ × V₂) :
-    h.dDiffeomorph x = x.1.1 + x.2.1 := rfl
+    h.dDiffeomorph x = x.1.val + x.2.val := rfl
 
 @[simp, grind =] theorem IsSmoothDirectSum.dDiffeomorph_symm_apply {V₁ V₂ : Submodule ℝ V}
     (h : IsSmoothDirectSum V V₁ V₂) (v : V) :
@@ -647,7 +652,7 @@ theorem IsSmoothDirectSum.dDiffeomorph_def {V₁ V₂ : Submodule ℝ V}
 the addition map `(x₁, x₂) ↦ x₁ + x₂` is a smooth linear equivalence `V₁ × V₂ ≃ V`. -/
 theorem isSmoothDirectSum_iff_dSmoothLinearEquiv (V₁ V₂ : Submodule ℝ V) :
     IsSmoothDirectSum V V₁ V₂ ↔
-      ∃ e : DSmoothLinearEquiv (V₁ × V₂) V, ∀ x : V₁ × V₂, e x = x.1.1 + x.2.1 := by
+      ∃ e : DSmoothLinearEquiv (V₁ × V₂) V, ∀ x : V₁ × V₂, e x = x.1.val + x.2.val := by
   refine ⟨fun h ↦ ⟨h.dSmoothLinearEquiv, fun x ↦ rfl⟩, fun ⟨e, he⟩ ↦ ?_⟩
   have hcompl : IsCompl V₁ V₂ := by
     refine ⟨disjoint_iff.mpr (eq_bot_iff.mpr fun x ⟨hx₁, hx₂⟩ ↦ ?_),
@@ -655,20 +660,20 @@ theorem isSmoothDirectSum_iff_dSmoothLinearEquiv (V₁ V₂ : Submodule ℝ V) :
     · have h0 : e (⟨x, hx₁⟩, -⟨x, hx₂⟩) = e 0 := by simp [he]
       have hinj := Prod.ext_iff.mp (e.injective h0)
       simpa using congrArg Subtype.val hinj.1
-    · have hv : v = (e.symm v).1.1 + (e.symm v).2.1 := by
+    · have hv : v = (e.symm v).1.val + (e.symm v).2.val := by
         simpa only [he] using (e.apply_symm_apply v).symm
       rw [hv]
-      exact Submodule.add_mem_sup (e.symm v).1.2 (e.symm v).2.2
+      exact Submodule.add_mem_sup (e.symm v).1.property (e.symm v).2.property
   have hp₁ : (V₁.projectionOnto V₂ hcompl : V → V₁) = fun v ↦ (e.symm v).1 := by
     ext v
-    have hv : v = (e.symm v).1.1 + (e.symm v).2.1 := by
+    have hv : v = (e.symm v).1.val + (e.symm v).2.val := by
       simpa only [he] using (e.apply_symm_apply v).symm
     conv_lhs => rw [hv, map_add]
     rw [Submodule.projectionOnto_apply_left hcompl, Submodule.projectionOnto_apply_right hcompl,
       add_zero]
   have hp₂ : (V₂.projectionOnto V₁ hcompl.symm : V → V₂) = fun v ↦ (e.symm v).2 := by
     ext v
-    have hv : v = (e.symm v).1.1 + (e.symm v).2.1 := by
+    have hv : v = (e.symm v).1.val + (e.symm v).2.val := by
       simpa only [he] using (e.apply_symm_apply v).symm
     conv_lhs => rw [hv, map_add]
     rw [Submodule.projectionOnto_apply_right hcompl.symm,
@@ -831,7 +836,7 @@ variable (V) in
 @[expose]
 def diffeologicalDualEquiv : DSmoothLinearMap V ℝ ≃ₗ[ℝ] diffeologicalDualSubspace V where
   toFun f := ⟨f.toLinearMap, f.dSmooth⟩
-  invFun φ := ⟨φ.1, φ.2⟩
+  invFun φ := ⟨φ.val, φ.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -841,7 +846,7 @@ def diffeologicalDualEquiv : DSmoothLinearMap V ℝ ≃ₗ[ℝ] diffeologicalDua
     (diffeologicalDualEquiv V f : Module.Dual ℝ V) = f.toLinearMap := rfl
 
 @[simp, grind =] theorem diffeologicalDualEquiv_symm_apply (φ : diffeologicalDualSubspace V) :
-    ((diffeologicalDualEquiv V).symm φ : V → ℝ) = φ.1 := rfl
+    ((diffeologicalDualEquiv V).symm φ : V → ℝ) = φ.val := rfl
 
 variable (V) in
 /-- The *maximal isotropic subspace* of `V`: the intersection of the kernels of all smooth linear
@@ -982,7 +987,7 @@ private lemma le_maximalIsotropicSubspace_of_isCharacteristicSubspace {V : Type*
     exact heq ▸ (dSmooth_subtype_val.comp hp₀).add_comp (ht_smooth.smul_comp dSmooth_const)
   have hL_fine : IsFineDiffeologicalVectorSpace L := by
     let eL : (V₀ × ℝ) ≃ₗ[ℝ] L :=
-      { toFun := fun p ↦ ⟨(p.1 : V) + p.2 • x₁, Submodule.add_mem_sup p.1.2
+      { toFun := fun p ↦ ⟨(p.1 : V) + p.2 • x₁, Submodule.add_mem_sup p.1.property
           (Submodule.smul_mem _ _ (Submodule.subset_span (mem_singleton x₁)))⟩
         invFun := fun y ↦ (V₀.projectionOnto V₁ hcompl (y : V), t (y : V))
         left_inv := fun p ↦ Prod.ext
@@ -994,10 +999,10 @@ private lemma le_maximalIsotropicSubspace_of_isCharacteristicSubspace {V : Type*
           (by
             change t ((p.1 : V) + p.2 • x₁) = p.2
             have ht0 : t (p.1 : V) = 0 := by
-              simp [t, Submodule.projectionOnto_apply_of_mem_right hcompl.symm p.1.2]
+              simp [t, Submodule.projectionOnto_apply_of_mem_right hcompl.symm p.1.property]
             rw [map_add, ht0, zero_add, ht_apply_right p.2])
         right_inv := fun y ↦ Subtype.ext <| by
-          obtain ⟨w₀, hw₀, w₁, hw₁, hy⟩ := Submodule.mem_sup.mp y.2
+          obtain ⟨w₀, hw₀, w₁, hw₁, hy⟩ := Submodule.mem_sup.mp y.property
           obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hw₁
           have hy_val : (y : V) = w₀ + a • x₁ := hy.symm
           change (V₀.projectionOnto V₁ hcompl (y : V) : V) + t (y : V) • x₁ = (y : V)
@@ -1168,9 +1173,9 @@ theorem exists_nontrivial_not_isSmoothDirectSum_of_pos_dim_codim (V : Type*)
     · have hyI : (y : V) = z - (ψ y : V) := by
         have hadd : (y : V) + (ψ y : V) = z := hyz
         exact eq_sub_of_add_eq hadd
-      have hyV₀ : (y : V) ∈ V₀ := hyI ▸ V₀.sub_mem hzV₀ (ψ y).2
+      have hyV₀ : (y : V) ∈ V₀ := hyI ▸ V₀.sub_mem hzV₀ (ψ y).property
       have hy0 : (y : V) = 0 :=
-        (Submodule.mem_bot ℝ).mp (hcompl.inf_eq_bot ▸ Submodule.mem_inf.mpr ⟨hyV₀, y.2⟩)
+        (Submodule.mem_bot ℝ).mp (hcompl.inf_eq_bot ▸ Submodule.mem_inf.mpr ⟨hyV₀, y.property⟩)
       have hy_sub : y = 0 := Subtype.ext hy0
       rw [← hyz, hy_sub, map_zero]
       exact Submodule.zero_mem _
@@ -1180,7 +1185,7 @@ theorem exists_nontrivial_not_isSmoothDirectSum_of_pos_dim_codim (V : Type*)
       have hx' : ((V₀.projectionOnto I hcompl x : V) - (ψ y : V)) +
           ((y : V) + (ψ y : V)) = x := by
         simpa [y, sub_add_add_cancel] using hx
-      exact hx' ▸ Submodule.add_mem_sup (V₀.sub_mem (Submodule.coe_mem _) (ψ y).2)
+      exact hx' ▸ Submodule.add_mem_sup (V₀.sub_mem (Submodule.coe_mem _) (ψ y).property)
         (LinearMap.mem_range_self _ y)
   have huv_mem : u + v₀ ∈ V₁' := by
     refine ⟨⟨u, hu⟩, ?_⟩

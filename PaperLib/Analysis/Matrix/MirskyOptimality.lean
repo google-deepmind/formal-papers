@@ -4,11 +4,14 @@ public import PaperLib.Analysis.Matrix.CompactSVD
 public import PaperLib.NumericalAnalysis.LinearAlgebra.LeastSquares
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.FanDominance
-public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
 import PaperLib.Analysis.Matrix.SubmatrixSingularValues
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.SingularValues
@@ -68,6 +71,11 @@ Frobenius decomposition:
   Loewner-order monotonicity and complementary orthonormal block Frobenius decomposition.
 * `Matrix.exists_mirsky_attainment_fin_two`, `Matrix.exists_strict_mirsky_suboptimal_fin_two`:
   explicit `Fin 2` attainment and strict suboptimality witnesses.
+
+## References
+
+* Constantin Octavian Puiu, *Brand New K-FACs: Speeding up K-FAC with Online Decomposition
+  Updates*, arXiv:2210.08494 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,31 +149,31 @@ theorem singularValues_sub_le_of_rank_le (A X : Matrix m n 𝕜) {r : ℕ} (hX :
   rwa [hadd] at h
 
 private def modAddShiftEquiv (N r : ℕ) (hr : r < N) : Fin N ≃ Fin N where
-  toFun k := ⟨(k.1 + r) % N, Nat.mod_lt _ (Nat.zero_lt_of_lt hr)⟩
-  invFun k := ⟨(k.1 + (N - r)) % N, Nat.mod_lt _ (Nat.zero_lt_of_lt hr)⟩
+  toFun k := ⟨(k.val + r) % N, Nat.mod_lt _ (Nat.zero_lt_of_lt hr)⟩
+  invFun k := ⟨(k.val + (N - r)) % N, Nat.mod_lt _ (Nat.zero_lt_of_lt hr)⟩
   left_inv k := by
     ext
     dsimp only
-    rw [Nat.mod_add_mod, show k.1 + r + (N - r) = k.1 + N by omega, Nat.add_mod_right,
-      Nat.mod_eq_of_lt k.2]
+    rw [Nat.mod_add_mod, show k.val + r + (N - r) = k.val + N by omega, Nat.add_mod_right,
+      Nat.mod_eq_of_lt k.isLt]
   right_inv k := by
     ext
     dsimp only
-    rw [Nat.mod_add_mod, show k.1 + (N - r) + r = k.1 + N by omega, Nat.add_mod_right,
-      Nat.mod_eq_of_lt k.2]
+    rw [Nat.mod_add_mod, show k.val + (N - r) + r = k.val + N by omega, Nat.add_mod_right,
+      Nat.mod_eq_of_lt k.isLt]
 
 private lemma modAddShiftEquiv_apply_lt {N r : ℕ} (hr : r < N) (k : Fin N) (hk : (k : ℕ) < N - r) :
     ((modAddShiftEquiv N r hr k : Fin N) : ℕ) = (k : ℕ) + r := by
-  change (k.1 + r) % N = k.1 + r
+  change (k.val + r) % N = k.val + r
   exact Nat.mod_eq_of_lt (by omega)
 
 private lemma modAddShiftEquiv_apply_ge {N r : ℕ} (hr : r < N) (k : Fin N)
     (hk : N - r ≤ (k : ℕ)) :
     ((modAddShiftEquiv N r hr k : Fin N) : ℕ) < r := by
-  change (k.1 + r) % N < r
-  have hle : N ≤ k.1 + r := by omega
-  have hlt : k.1 + r - N < N := by omega
-  have hmod : (k.1 + r) % N = k.1 + r - N := by
+  change (k.val + r) % N < r
+  have hle : N ≤ k.val + r := by omega
+  have hlt : k.val + r - N < N := by omega
+  have hmod : (k.val + r) % N = k.val + r - N := by
     rw [Nat.mod_eq_sub_mod hle, Nat.mod_eq_of_lt hlt]
   omega
 
@@ -193,10 +201,10 @@ theorem singularValues_sub_truncatedSVD (A : Matrix m n 𝕜) (r j : ℕ) :
       rw [Submodule.eq_top_iff']
       intro x
       exact (v.mem_spanIndices_iff).mpr fun i hi ↦
-        absurd (lt_of_lt_of_le i.2 hNr) hi
+        absurd (lt_of_lt_of_le i.isLt hNr) hi
     have hR0 : R = 0 := LinearMap.ext fun x ↦ by
       simp [R, P, hV, Submodule.starProjection_eq_self_iff.mpr Submodule.mem_top]
-    rw [hR0, LinearMap.singularValues_zero, Finsupp.zero_apply]
+    rw [hR0, LinearMap.singularValues_zero, zero_apply]
     exact L.singularValues_nonneg _
   · let π := modAddShiftEquiv N r hrN
     let e : OrthonormalBasis (Fin N) 𝕜 (EuclideanSpace 𝕜 n) := v.reindex π.symm
@@ -221,7 +229,7 @@ theorem singularValues_sub_truncatedSVD (A : Matrix m n 𝕜) (r j : ℕ) :
       by_cases hk : (k : ℕ) < N - r
       · have hge : r ≤ ((π k : Fin N) : ℕ) := by
           rw [modAddShiftEquiv_apply_lt hrN k hk]
-          exact Nat.le_add_left r k.1
+          exact Nat.le_add_left r k.val
         have hv_orth : v (π k) ∈ Vᗮ := by
           rw [v.orthogonal_spanIndices]
           exact v.mem_spanIndices_of_mem (by simp [hge])
@@ -452,12 +460,12 @@ private lemma projCompress_submatrix_eq {d k r : ℕ} {M : Matrix (Fin d) (Fin d
     rw [hRsum, ← Finset.sum_filter]
     refine Finset.sum_bij (fun x _ ↦ Fin.castLE (min_le_right r k) x) ?_ ?_ ?_ ?_
     · intro x _
-      simp [lt_of_lt_of_le x.2 (min_le_left r k)]
+      simp [lt_of_lt_of_le x.isLt (min_le_left r k)]
     · intro x₁ x₂ _ _ h
       exact Fin.castLE_injective (min_le_right r k) h
     · intro b hb
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb
-      exact ⟨⟨b.1, lt_min hb b.2⟩, Finset.mem_univ _, rfl⟩
+      exact ⟨⟨b.val, lt_min hb b.isLt⟩, Finset.mem_univ _, rfl⟩
     · intro x _
       rfl
   rw [projCompress_def, show Ur * Urᵀ * M * Ur * Urᵀ = Ur * (Urᵀ * M * Ur) * Urᵀ from by
@@ -532,12 +540,12 @@ theorem singularValues_sub_projCompress_thin {d r : ℕ} {M : Matrix (Fin d) (Fi
       ext a b
       rw [diagonal_apply]
       split_ifs with hab hle
-      · have had : (a : ℕ) < d := lt_of_lt_of_le a.2 (min_le_left d d)
+      · have had : (a : ℕ) < d := lt_of_lt_of_le a.isLt (min_le_left d d)
         exact absurd (lt_of_lt_of_le had hdr) (not_lt.mpr hle)
       · rfl
       · rfl
     rw [hzero, Matrix.mul_zero, Matrix.zero_mul, map_zero, LinearMap.singularValues_zero,
-      Finsupp.zero_apply]
+      zero_apply]
     symm
     refine (toEuclideanLin M).singularValues_of_finrank_le ?_
     rw [finrank_euclideanSpace, Fintype.card_fin]
@@ -553,7 +561,7 @@ theorem singularValues_sub_projCompress_thin {d r : ℕ} {M : Matrix (Fin d) (Fi
       simpa only [Ufull, Matrix.mul_apply, Matrix.transpose_apply, Matrix.submatrix_apply, id_eq,
         Function.comp_apply, Matrix.one_apply, Equiv.apply_eq_iff_eq, Fin.ext_iff] using hent
     let μ : Fin d → ℝ := fun k ↦
-      if hk : (k : ℕ) < d - r then D.s (eCast ⟨k.1 + r, by omega⟩) else 0
+      if hk : (k : ℕ) < d - r then D.s (eCast ⟨k.val + r, by omega⟩) else 0
     have hμ_nonneg : ∀ k, 0 ≤ μ k := fun k ↦ by
       dsimp only [μ]
       split_ifs
@@ -584,7 +592,7 @@ theorem singularValues_sub_projCompress_thin {d r : ℕ} {M : Matrix (Fin d) (Fi
             D.U a (eCast (π x)) * D.s (eCast (π x)) * D.U b (eCast (π x)) else 0 := by
         refine Finset.sum_congr rfl fun x _ ↦ ?_
         by_cases hx : (x : ℕ) < d - r
-        · have hpi : π x = ⟨x.1 + r, by omega⟩ := by
+        · have hpi : π x = ⟨x.val + r, by omega⟩ := by
             ext
             exact modAddShiftEquiv_apply_lt hrd x hx
           simp only [Ufull, Matrix.submatrix_apply, id_eq, Function.comp_apply, μ, hx,
@@ -598,20 +606,20 @@ theorem singularValues_sub_projCompress_thin {d r : ℕ} {M : Matrix (Fin d) (Fi
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
         change r ≤ ((π k : Fin d) : ℕ)
         rw [modAddShiftEquiv_apply_lt hrd k hk]
-        exact Nat.le_add_left r k.1
+        exact Nat.le_add_left r k.val
       · intro k₁ k₂ _ _ h
         exact π.injective (eCast.injective h)
       · intro x hx
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-        have hxd : x.1 < d := lt_of_lt_of_le x.2 (min_le_left d d)
-        have hlt : ((⟨x.1 - r, by omega⟩ : Fin d) : ℕ) < d - r := by dsimp; omega
-        refine ⟨⟨x.1 - r, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩, ?_⟩
+        have hxd : x.val < d := lt_of_lt_of_le x.isLt (min_le_left d d)
+        have hlt : ((⟨x.val - r, by omega⟩ : Fin d) : ℕ) < d - r := by dsimp; omega
+        refine ⟨⟨x.val - r, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩, ?_⟩
         conv_rhs => rw [← eCast.apply_symm_apply x]
         congr 1
         ext
-        rw [modAddShiftEquiv_apply_lt hrd ⟨x.1 - r, by omega⟩ hlt]
-        change x.1 - r + r = ((eCast.symm x : Fin d) : ℕ)
-        have hxe : ((eCast.symm x : Fin d) : ℕ) = x.1 := rfl
+        rw [modAddShiftEquiv_apply_lt hrd ⟨x.val - r, by omega⟩ hlt]
+        change x.val - r + r = ((eCast.symm x : Fin d) : ℕ)
+        have hxe : ((eCast.symm x : Fin d) : ℕ) = x.val := rfl
         omega
       · intro k _
         rfl
@@ -725,7 +733,7 @@ theorem PosSemidef.singularValues_le_of_sub {d : ℕ} {A B : Matrix (Fin d) (Fin
       have hinner : inner ℝ (toEuclideanLin (B - A) x) x =
           star x.ofLp ⬝ᵥ ((B - A) *ᵥ x.ofLp) := by
         simp only [PiLp.inner_apply, RCLike.inner_apply, starRingEnd_apply, star_trivial,
-          Matrix.ofLp_toLpLin, Matrix.toLin'_apply, dotProduct]
+          Matrix.ofLp_toLpLin, dotProduct]
       simp only [RCLike.re_to_real, hinner]
       exact hBA.dotProduct_mulVec_nonneg x.ofLp
     simpa only [LinearMap.sub_apply, inner_sub_left, map_sub, sub_nonneg] using hsub
@@ -788,19 +796,14 @@ theorem PosSemidef.frobenius_norm_le_of_sub {d : ℕ} {A B : Matrix (Fin d) (Fin
   exact hA.unitarilyInvariantSeminorm_le_of_sub hBA NF
 
 open scoped Matrix.Norms.Frobenius in
-private lemma frobenius_norm_sq_eq_trace {m n : ℕ} (M : Matrix (Fin m) (Fin n) ℝ) :
-    ‖M‖ ^ 2 = (Mᵀ * M).trace := by
-  rw [← real_inner_self_eq_norm_sq, Matrix.frobenius_real_inner_eq_sum_mul, Matrix.trace]
-  simp only [Matrix.diag_apply, Matrix.mul_apply, Matrix.transpose_apply]
-  exact Finset.sum_comm
-
-open scoped Matrix.Norms.Frobenius in
 private lemma frobenius_norm_sq_split_left {d k m q : ℕ}
     (U : Matrix (Fin d) (Fin k) ℝ) (Uperp : Matrix (Fin d) (Fin m) ℝ)
     (hpart : U * Uᵀ + Uperp * Uperpᵀ = 1) (M : Matrix (Fin d) (Fin q) ℝ) :
     ‖M‖ ^ 2 = ‖Uᵀ * M‖ ^ 2 + ‖Uperpᵀ * M‖ ^ 2 := by
-  rw [frobenius_norm_sq_eq_trace M, frobenius_norm_sq_eq_trace (Uᵀ * M),
-    frobenius_norm_sq_eq_trace (Uperpᵀ * M)]
+  have htr {r c : ℕ} (A : Matrix (Fin r) (Fin c) ℝ) : ‖A‖ ^ 2 = (Aᵀ * A).trace := by
+    rw [Matrix.trace_mul_comm]
+    simpa using Matrix.frobenius_norm_sq_eq_trace A
+  rw [htr M, htr (Uᵀ * M), htr (Uperpᵀ * M)]
   have h1 : (Uᵀ * M)ᵀ * (Uᵀ * M) = Mᵀ * (U * Uᵀ) * M := by
     rw [Matrix.transpose_mul, Matrix.transpose_transpose]
     simp only [Matrix.mul_assoc]
@@ -808,13 +811,6 @@ private lemma frobenius_norm_sq_split_left {d k m q : ℕ}
     rw [Matrix.transpose_mul, Matrix.transpose_transpose]
     simp only [Matrix.mul_assoc]
   rw [h1, h2, ← Matrix.trace_add, ← Matrix.add_mul, ← Matrix.mul_add, hpart, Matrix.mul_one]
-
-open scoped Matrix.Norms.Frobenius in
-private lemma frobenius_norm_transpose_eq {m n : ℕ} (M : Matrix (Fin m) (Fin n) ℝ) :
-    ‖Mᵀ‖ = ‖M‖ := by
-  rw [Matrix.frobenius_norm_def, Matrix.frobenius_norm_def]
-  congr 1
-  exact Finset.sum_comm
 
 open scoped Matrix.Norms.Frobenius in
 /-- **Four-block orthogonal Frobenius Pythagorean identity**: whenever
@@ -839,9 +835,9 @@ theorem frobenius_norm_sq_orth_block {d k m : ℕ}
     have hT3 : (Uperpᵀ * (Eᵀ * U))ᵀ = Uᵀ * E * Uperp := by
       rw [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose,
         Matrix.transpose_transpose, Matrix.mul_assoc]
-    rw [← frobenius_norm_transpose_eq (Eᵀ * U), hT1,
-      ← frobenius_norm_transpose_eq (Uᵀ * (Eᵀ * U)), hT2,
-      ← frobenius_norm_transpose_eq (Uperpᵀ * (Eᵀ * U)), hT3] at hsplit
+    rw [← Matrix.frobenius_norm_transpose (Eᵀ * U), hT1,
+      ← Matrix.frobenius_norm_transpose (Uᵀ * (Eᵀ * U)), hT2,
+      ← Matrix.frobenius_norm_transpose (Uperpᵀ * (Eᵀ * U)), hT3] at hsplit
     exact hsplit
   have hUperpE : ‖Uperpᵀ * E‖ ^ 2 = ‖Uperpᵀ * E * U‖ ^ 2 + ‖Uperpᵀ * E * Uperp‖ ^ 2 := by
     have hsplit := frobenius_norm_sq_split_left U Uperp hpart (Eᵀ * Uperp)
@@ -853,9 +849,9 @@ theorem frobenius_norm_sq_orth_block {d k m : ℕ}
     have hT3 : (Uperpᵀ * (Eᵀ * Uperp))ᵀ = Uperpᵀ * E * Uperp := by
       rw [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose,
         Matrix.transpose_transpose, Matrix.mul_assoc]
-    rw [← frobenius_norm_transpose_eq (Eᵀ * Uperp), hT1,
-      ← frobenius_norm_transpose_eq (Uᵀ * (Eᵀ * Uperp)), hT2,
-      ← frobenius_norm_transpose_eq (Uperpᵀ * (Eᵀ * Uperp)), hT3] at hsplit
+    rw [← Matrix.frobenius_norm_transpose (Eᵀ * Uperp), hT1,
+      ← Matrix.frobenius_norm_transpose (Uᵀ * (Eᵀ * Uperp)), hT2,
+      ← Matrix.frobenius_norm_transpose (Uperpᵀ * (Eᵀ * Uperp)), hT3] at hsplit
     exact hsplit
   linarith
 
@@ -871,7 +867,7 @@ private def witnessDiagFinTwo : Matrix (Fin 2) (Fin 2) ℝ :=
 private lemma witnessDiagFinTwo_posSemidef : witnessDiagFinTwo.PosSemidef := by
   have h := posSemidef_mul_diagonal_mul_transpose (1 : Matrix (Fin 2) (Fin 2) ℝ) ![3, 1]
     fun k ↦ by fin_cases k <;> norm_num
-  simpa [witnessDiagFinTwo] using h
+  simp [witnessDiagFinTwo]
 
 private lemma witnessDiagFinTwo_singularValues (i : Fin 2) :
     (toEuclideanLin witnessDiagFinTwo).singularValues i = ![3, 1] i := by
@@ -985,7 +981,9 @@ theorem exists_strict_mirsky_suboptimal_fin_two :
   · open scoped Matrix.Norms.Frobenius in
     rw [witnessDiagFinTwo_frob_sub, sub_zero]
     have hsq : (1 : ℝ) ^ 2 < ‖witnessDiagFinTwo‖ ^ 2 := by
-      rw [frobenius_norm_sq_eq_trace]
+      have htr : ‖witnessDiagFinTwo‖ ^ 2 = (witnessDiagFinTwo * witnessDiagFinTwoᵀ).trace := by
+        simpa using Matrix.frobenius_norm_sq_eq_trace witnessDiagFinTwo
+      rw [htr]
       simp [witnessDiagFinTwo, Matrix.trace, Fin.sum_univ_two]
     exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (by simpa using hsq)
 

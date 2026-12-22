@@ -49,6 +49,12 @@ compact metric spaces.
   `TopologicalSpace.isSuslinian_iff_exists_lt_omega_one_katoSeq_eq_empty`: Kato's derived operator,
   transfinite sequence, group equivariance, countable-ordinal stabilization, Cantor binary-tree
   embedding, and characterization of Suslinian compact metric spaces.
+
+## References
+
+* Bingbing Liang, Enhui Shi, Zhiwen Xie, Hui Xu, *The nonexistence of expansive actions on
+  Suslinian continua by groups of subexponential growth*, arXiv:2104.06156 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -266,23 +272,23 @@ theorem map_singleton (f : C(X, Y)) (x : X) : map f (singleton x) = singleton (f
 
 /-- Homeomorphism of subcontinuum hyperspaces induced by a homeomorphism `e : X ≃ₜ Y`. -/
 def mapHomeomorph (e : X ≃ₜ Y) : Subcontinuum X ≃ₜ Subcontinuum Y where
-  toFun := map (e : C(X, Y))
-  invFun := map (e.symm : C(Y, X))
-  left_inv A := by ext x; simp [Set.mem_image, e.symm_apply_eq]
-  right_inv B := by ext y; simp [Set.mem_image, e.apply_symm_apply]
-  continuous_toFun := (map (e : C(X, Y))).continuous
-  continuous_invFun := (map (e.symm : C(Y, X))).continuous
+  toFun := map e.toContinuousMap
+  invFun := map e.symm.toContinuousMap
+  left_inv A := by ext x; simp [Set.mem_image]
+  right_inv B := by ext y; simp [Set.mem_image]
+  continuous_toFun := (map e.toContinuousMap).continuous
+  continuous_invFun := (map e.symm.toContinuousMap).continuous
 
 lemma mapHomeomorph_def (e : X ≃ₜ Y) :
-    (mapHomeomorph e : Subcontinuum X → Subcontinuum Y) = map (e : C(X, Y)) := rfl
+    (mapHomeomorph e : Subcontinuum X → Subcontinuum Y) = map e.toContinuousMap := rfl
 
 @[simp]
 theorem mapHomeomorph_apply (e : X ≃ₜ Y) (A : Subcontinuum X) :
-    mapHomeomorph e A = map (e : C(X, Y)) A := rfl
+    mapHomeomorph e A = map e.toContinuousMap A := rfl
 
 @[simp]
 theorem mapHomeomorph_symm_apply (e : X ≃ₜ Y) (B : Subcontinuum Y) :
-    (mapHomeomorph e).symm B = map (e.symm : C(Y, X)) B := rfl
+    (mapHomeomorph e).symm B = map e.symm.toContinuousMap B := rfl
 
 theorem mapHomeomorph_symm (e : X ≃ₜ Y) : (mapHomeomorph e).symm = mapHomeomorph e.symm := rfl
 
@@ -446,18 +452,19 @@ theorem exists_mem_sdiff_connectedComponentIn_of_isClosed [CompactSpace X] [T2Sp
   let B₀ : Set Y := Subtype.val ⁻¹' (F \ U)
   have hdisj_AB : Disjoint (connectedComponent y₀) B₀ :=
     Set.disjoint_left.mpr fun y hyA hyB ↦ h_empty
-      ⟨y.1, connectedComponentIn_eq_image hx₀_KF ▸ mem_image_of_mem Subtype.val hyA, hyB⟩
+      ⟨y.val, connectedComponentIn_eq_image hx₀_KF ▸ mem_image_of_mem Subtype.val hyA, hyB⟩
   obtain ⟨K_A, K_B, hK_A, hK_B, hdisj_KB, hcov_KB, hy₀_KA, hB₀_KB⟩ :=
     exists_isClopen_bipartition_of_saturated_isClosed isClosed_connectedComponent
-      ((hF.sdiff hU).preimage continuous_subtype_val) hdisj_AB
+      ((hF.sdiff hU).preimage continuous_subtypeVal) hdisj_AB
       fun y hy ↦ by rw [connectedComponent_eq hy]
   let S : Set X := Subtype.val '' K_A
-  have hS_cl : IsClosed S := (hK_A.isClosed.isCompact.image continuous_subtype_val).isClosed
+  have hS_cl : IsClosed S := (hK_A.isClosed.isCompact.image continuous_subtypeVal).isClosed
   have hKB_cl : IsClosed (Subtype.val '' K_B) :=
-    (hK_B.isClosed.isCompact.image continuous_subtype_val).isClosed
+    (hK_B.isClosed.isCompact.image continuous_subtypeVal).isClosed
   have hS_sub_U : S ⊆ K ∩ U := by
     rintro _ ⟨y, hy, rfl⟩
-    exact ⟨y.2.1, by_contra fun hyU ↦ Set.disjoint_left.mp hdisj_KB hy (hB₀_KB ⟨y.2.2, hyU⟩)⟩
+    exact ⟨y.property.1, by_contra fun hyU ↦ Set.disjoint_left.mp hdisj_KB hy
+        (hB₀_KB ⟨y.property.2, hyU⟩)⟩
   have hKS_eq : K \ S = (K \ U) ∪ Subtype.val '' K_B := by
     ext z; refine ⟨fun ⟨hzK, hzS⟩ ↦ ?_, ?_⟩
     · by_cases hzU : z ∈ U
@@ -466,7 +473,7 @@ theorem exists_mem_sdiff_connectedComponentIn_of_isClosed [CompactSpace X] [T2Sp
       · exact Or.inl ⟨hzK, hzU⟩
     · rintro (⟨hzK, hzU⟩ | ⟨y, hyB, rfl⟩)
       · exact ⟨hzK, fun hzS ↦ hzU (hS_sub_U hzS).2⟩
-      · exact ⟨y.2.1, fun ⟨y', hy'A, hy'eq⟩ ↦
+      · exact ⟨y.property.1, fun ⟨y', hy'A, hy'eq⟩ ↦
           Set.disjoint_left.mp hdisj_KB hy'A (Subtype.ext hy'eq ▸ hyB)⟩
   have hKS_cl : IsClosed (K \ S) := hKS_eq ▸ (hK_cl.sdiff hU).union hKB_cl
   obtain ⟨w, hwK, hwU⟩ : ∃ w ∈ K, w ∉ U := not_subset.mp hnot
@@ -508,10 +515,10 @@ theorem IsContinuum.exists_subcontinuum_inter_frontier [T2Space X]
   have hx₀U : x₀ ∈ U := hVU (subset_closure hx₀V)
   let U' : Set Y := Subtype.val ⁻¹' U
   let F' : Set Y := Subtype.val ⁻¹' closure U
-  have hF' : IsClosed F' := isClosed_closure.preimage continuous_subtype_val
+  have hF' : IsClosed F' := isClosed_closure.preimage continuous_subtypeVal
   let y₀ : Y := ⟨x₀, hx₀A⟩
   obtain ⟨w, hwC, hwdiff⟩ := exists_mem_sdiff_connectedComponentIn_of_isClosed
-    isClosed_univ isConnected_univ (hU.preimage continuous_subtype_val) hF'
+    isClosed_univ isConnected_univ (hU.preimage continuous_subtypeVal) hF'
     (preimage_mono subset_closure) ⟨mem_univ y₀, hx₀U⟩
     (fun hsub ↦ hz₀cl (subset_closure (hsub (mem_univ (⟨z₀, hz₀A⟩ : Y)))))
   rw [univ_inter] at hwC
@@ -522,12 +529,12 @@ theorem IsContinuum.exists_subcontinuum_inter_frontier [T2Space X]
       isConnected_connectedComponentIn_iff.mpr hy₀F'⟩
   let B : Set X := Subtype.val '' C'
   have hx₀B : x₀ ∈ B := ⟨y₀, mem_connectedComponentIn hy₀F', rfl⟩
-  have hwB : w.1 ∈ B := ⟨w, hwC, rfl⟩
-  have hw_fr : w.1 ∈ frontier U := by rw [frontier, hU.interior_eq]; exact hwdiff
-  exact ⟨B, hC'_cont.image continuous_subtype_val.continuousOn,
-    ⟨x₀, hx₀B, w.1, hwB, fun heq ↦ hwdiff.2 (show w.1 ∈ U from heq ▸ hx₀U)⟩,
-    by rintro _ ⟨u, hu, rfl⟩; exact ⟨u.2, connectedComponentIn_subset F' y₀ hu⟩,
-    ⟨x₀, hx₀B, hx₀V⟩, ⟨w.1, hwB, hw_fr⟩⟩
+  have hwB : w.val ∈ B := ⟨w, hwC, rfl⟩
+  have hw_fr : w.val ∈ frontier U := by rw [frontier, hU.interior_eq]; exact hwdiff
+  exact ⟨B, hC'_cont.image continuous_subtypeVal.continuousOn,
+    ⟨x₀, hx₀B, w.val, hwB, fun heq ↦ hwdiff.2 (show w.val ∈ U from heq ▸ hx₀U)⟩,
+    by rintro _ ⟨u, hu, rfl⟩; exact ⟨u.property, connectedComponentIn_subset F' y₀ hu⟩,
+    ⟨x₀, hx₀B, hx₀V⟩, ⟨w.val, hwB, hw_fr⟩⟩
 
 /-- Hyperspace form of `IsContinuum.exists_subcontinuum_inter_frontier` returning an element of
 `Subcontinuum X`. -/
@@ -651,17 +658,17 @@ theorem exists_pairwiseDisjoint_diam_ge_of_nontrivial {X : Type*} [MetricSpace X
     (A.isPreconnected.image (dist p)
       (continuous_const.dist continuous_id).continuousOn).ordConnected.out
       ⟨p, hpA, dist_self p⟩ ⟨q, hqA, rfl⟩
-  have hex_x : ∀ i : Fin N, ∃ x ∈ (A : Set X), dist p x = (i.1 : ℝ) * ε := fun i ↦ by
-    have hmul_le : (i.1 : ℝ) * ε ≤ Δ := (le_div_iff₀ hε).mp <|
-      (Nat.cast_le.mpr (Nat.lt_succ_iff.mp i.2)).trans (Nat.floor_le (by positivity))
+  have hex_x : ∀ i : Fin N, ∃ x ∈ (A : Set X), dist p x = (i.val : ℝ) * ε := fun i ↦ by
+    have hmul_le : (i.val : ℝ) * ε ≤ Δ := (le_div_iff₀ hε).mp <|
+      (Nat.cast_le.mpr (Nat.lt_succ_iff.mp i.isLt)).trans (Nat.floor_le (by positivity))
     exact hIcc_sub ⟨by positivity, hmul_le⟩
   choose x hxA hpx using hex_x
   have hsep : ∀ {i j : Fin N}, i ≠ j → ε ≤ dist (x i) (x j) := fun {i j} hij ↦ by
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
-    · have hij_le : ((i.1 : ℝ) + 1) * ε ≤ (j.1 : ℝ) * ε :=
+    · have hij_le : ((i.val : ℝ) + 1) * ε ≤ (j.val : ℝ) * ε :=
         mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.succ_le_of_lt hlt) hε.le
       have htri := dist_triangle p (x i) (x j); rw [hpx i, hpx j] at htri; linarith
-    · have hji_le : ((j.1 : ℝ) + 1) * ε ≤ (i.1 : ℝ) * ε :=
+    · have hji_le : ((j.val : ℝ) + 1) * ε ≤ (i.val : ℝ) * ε :=
         mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.succ_le_of_lt hgt) hε.le
       have htri := dist_triangle p (x j) (x i)
       rw [hpx i, hpx j, dist_comm (x j) (x i)] at htri; linarith
@@ -672,7 +679,7 @@ theorem exists_pairwiseDisjoint_diam_ge_of_nontrivial {X : Type*} [MetricSpace X
   let U : Fin N → Set Y := fun i ↦ Metric.ball (y i) (ε / 3)
   have hU_proper : ∀ i : Fin N, U i ≠ Set.univ := fun i h_univ ↦ by
     obtain ⟨j, hij⟩ : ∃ j : Fin N, i ≠ j := by
-      by_cases hi0 : i.1 = 0
+      by_cases hi0 : i.val = 0
       · exact ⟨⟨1, hN_ge_two⟩, fun h ↦ absurd ((congrArg Fin.val h).symm.trans hi0) one_ne_zero⟩
       · exact ⟨⟨0, lt_of_lt_of_le zero_lt_two hN_ge_two⟩, fun h ↦ hi0 (congrArg Fin.val h)⟩
     have hyj : y j ∈ U i := h_univ ▸ mem_univ (y j)
@@ -685,7 +692,7 @@ theorem exists_pairwiseDisjoint_diam_ge_of_nontrivial {X : Type*} [MetricSpace X
     ⟨⟨y i, mem_connectedComponentIn (hy_cl i)⟩, isClosed_closure.connectedComponentIn.isCompact,
       isConnected_connectedComponentIn_iff.mpr (hy_cl i)⟩
   let K : Fin N → Subcontinuum X := fun i ↦
-    Subcontinuum.ofIsContinuum ((hC_cont i).image continuous_subtype_val.continuousOn)
+    Subcontinuum.ofIsContinuum ((hC_cont i).image continuous_subtypeVal.continuousOn)
   have hK_sub_ball : ∀ (i : Fin N) {z : X}, z ∈ (K i : Set X) → dist z (x i) ≤ ε / 3 := by
     rintro i _ ⟨u, huC, rfl⟩
     have hu_cb := Metric.closure_ball_subset_closedBall (connectedComponentIn_subset _ _ huC)
@@ -704,7 +711,7 @@ theorem exists_pairwiseDisjoint_diam_ge_of_nontrivial {X : Type*} [MetricSpace X
   have hK_inj : Injective K := fun i j hij ↦ by_contra fun hne ↦ by
     obtain ⟨w, hw⟩ := (K i).nonempty; exact Set.disjoint_left.mp (hK_disj hne) hw (hij ▸ hw)
   refine ⟨Finset.univ.image K, ?_, ?_, ?_, ?_⟩
-  · intro L hL; obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hL; rintro _ ⟨u, -, rfl⟩; exact u.2
+  · intro L hL; obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hL; rintro _ ⟨u, -, rfl⟩; exact u.property
   · rwa [Finset.card_image_of_injective _ hK_inj, Finset.card_fin]
   · intro L₁ hL₁ L₂ hL₂ hne
     obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hL₁; obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp hL₂
@@ -784,8 +791,8 @@ theorem isSuslinian_iff_countable_index {X : Type u} [TopologicalSpace X] :
       ∀ (ι : Type u) (A : ι → Set X),
         (∀ i, IsContinuum (A i) ∧ (A i).Nontrivial) → Pairwise (Disjoint on A) → Countable ι := by
   refine ⟨fun _ ι _ hA hdisj ↦ IsSuslinian.countable_index hA hdisj, fun h ↦ ⟨fun 𝒞 hA hdisj ↦ ?_⟩⟩
-  exact countable_coe_iff.mp <| h 𝒞 Subtype.val (fun A ↦ hA A.1 A.2)
-    fun A B hne ↦ hdisj A.2 B.2 (Subtype.coe_ne_coe.mpr hne)
+  exact countable_coe_iff.mp <| h 𝒞 Subtype.val (fun A ↦ hA A.val A.property)
+    fun A B hne ↦ hdisj A.property B.property (Subtype.coe_ne_coe.mpr hne)
 
 section SuslinianPermanence
 
@@ -798,15 +805,15 @@ theorem isSuslinian_iff_countable_subcontinuum :
         (∀ A ∈ 𝒞, (A : Set X).Nontrivial) →
         𝒞.PairwiseDisjoint (fun A ↦ (A : Set X)) → 𝒞.Countable := by
   refine ⟨fun _ 𝒞 hnt hdisj ↦ ?_, fun h ↦ ⟨fun 𝒞 hA hdisj ↦ ?_⟩⟩
-  · exact countable_coe_iff.mp <| IsSuslinian.countable_index (A := fun A : 𝒞 ↦ (A.1 : Set X))
-      (fun A ↦ ⟨A.1.isContinuum, hnt A.1 A.2⟩)
-      (fun A B hne ↦ hdisj A.2 B.2 (Subtype.coe_ne_coe.mpr hne))
-  · let f : 𝒞 → Subcontinuum X := fun A ↦ Subcontinuum.ofIsContinuum (hA A.1 A.2).1
+  · exact countable_coe_iff.mp <| IsSuslinian.countable_index (A := fun A : 𝒞 ↦ (A.val : Set X))
+      (fun A ↦ ⟨A.val.isContinuum, hnt A.val A.property⟩)
+      (fun A B hne ↦ hdisj A.property B.property (Subtype.coe_ne_coe.mpr hne))
+  · let f : 𝒞 → Subcontinuum X := fun A ↦ Subcontinuum.ofIsContinuum (hA A.val A.property).1
     have hf_inj : Injective f := fun A B h_eq ↦ Subtype.ext <| by
       simpa [f] using congrArg (SetLike.coe : Subcontinuum X → Set X) h_eq
-    have hrng : (range f).Countable := h (by rintro _ ⟨A, rfl⟩; exact (hA A.1 A.2).2)
+    have hrng : (range f).Countable := h (by rintro _ ⟨A, rfl⟩; exact (hA A.val A.property).2)
       (by rintro _ ⟨A, rfl⟩ _ ⟨B, rfl⟩ hne
-          exact hdisj A.2 B.2 fun hab ↦ hne (congrArg f (Subtype.ext hab)))
+          exact hdisj A.property B.property fun hab ↦ hne (congrArg f (Subtype.ext hab)))
     have : Countable (range f) := hrng.to_subtype
     have : Countable 𝒞 := (rangeFactorization_injective.mpr hf_inj).countable
     exact countable_coe_iff.mp this
@@ -828,10 +835,11 @@ instance (priority := 100) instIsSuslinianOfTotallyDisconnectedSpace
 /-- Topological embeddings reflect `IsSuslinian`. -/
 theorem IsSuslinian.of_isEmbedding [IsSuslinian Y] {f : X → Y} (hf : Topology.IsEmbedding f) :
     IsSuslinian X := ⟨fun 𝒞 hA hdisj ↦ countable_coe_iff.mp <|
-  IsSuslinian.countable_index (A := fun A : 𝒞 ↦ f '' A.1)
-    (fun A ↦ ⟨(hA A.1 A.2).1.image hf.continuous.continuousOn, (hA A.1 A.2).2.image hf.injective⟩)
+  IsSuslinian.countable_index (A := fun A : 𝒞 ↦ f '' A.val)
+    (fun A ↦ ⟨(hA A.val A.property).1.image hf.continuous.continuousOn,
+        (hA A.val A.property).2.image hf.injective⟩)
     (fun A B hne ↦ Set.disjoint_image_of_injective hf.injective
-      (hdisj A.2 B.2 (Subtype.coe_ne_coe.mpr hne)))⟩
+      (hdisj A.property B.property (Subtype.coe_ne_coe.mpr hne)))⟩
 
 /-- Every subspace of a Suslinian space is Suslinian. -/
 instance IsSuslinian.subtype [IsSuslinian X] (S : Set X) : IsSuslinian S :=
@@ -852,15 +860,15 @@ theorem IsTopologicalGraph.isSuslinian {G : Type*} [TopologicalSpace G]
   have : MetrizableSpace G := hG.metrizableSpace
   let _ : MetricSpace G := metrizableSpaceMetric G
   refine ⟨fun 𝒞 hA hdisj ↦ ?_⟩
-  have hpair : Pairwise (Disjoint on fun A : 𝒞 ↦ A.1) :=
-    fun A B hne ↦ hdisj A.2 B.2 (Subtype.coe_ne_coe.mpr hne)
-  have hcov : (Set.univ : Set 𝒞) = ⋃ n : ℕ, {A : 𝒞 | 1 / ((n : ℝ) + 1) ≤ Metric.diam A.1} := by
+  have hpair : Pairwise (Disjoint on fun A : 𝒞 ↦ A.val) :=
+    fun A B hne ↦ hdisj A.property B.property (Subtype.coe_ne_coe.mpr hne)
+  have hcov : (Set.univ : Set 𝒞) = ⋃ n : ℕ, {A : 𝒞 | 1 / ((n : ℝ) + 1) ≤ Metric.diam A.val} := by
     ext A; simp only [mem_univ, mem_iUnion, mem_ofPred_eq, true_iff]
     obtain ⟨n, hn⟩ := exists_nat_one_div_lt ((Subcontinuum.nontrivial_coe_iff_diam_pos
-      (A := Subcontinuum.ofIsContinuum (hA A.1 A.2).1)).mp (hA A.1 A.2).2)
+      (A := Subcontinuum.ofIsContinuum (hA A.val A.property).1)).mp (hA A.val A.property).2)
     exact ⟨n, hn.le⟩
   have hcount_univ : (Set.univ : Set 𝒞).Countable := hcov ▸ countable_iUnion fun n ↦
-    (hG.finite_diam_ge_of_pairwise_disjoint (fun A : 𝒞 ↦ (hA A.1 A.2).1) hpair
+    (hG.finite_diam_ge_of_pairwise_disjoint (fun A : 𝒞 ↦ (hA A.val A.property).1) hpair
       (by positivity)).countable
   have : Countable 𝒞 := countable_univ_iff.mp hcount_univ
   exact countable_coe_iff.mp this
@@ -887,8 +895,8 @@ theorem isTopologicalGraph_addCircle {p : ℝ} [hp : Fact (0 < p)] :
   have hinj₁ : InjOn q I₁ := fun x hx y hy hxy ↦
     (AddCircle.coe_eq_coe_iff_of_mem_Ioc ⟨h₀_lt.trans_le hx.1, by linarith [hx.2]⟩
       ⟨h₀_lt.trans_le hy.1, by linarith [hy.2]⟩).mp hxy
-  have hcont₀ : Continuous (I₀.domRestrict q) := hq_cont.comp continuous_subtype_val
-  have hcont₁ : Continuous (I₁.domRestrict q) := hq_cont.comp continuous_subtype_val
+  have hcont₀ : Continuous (I₀.domRestrict q) := hq_cont.comp continuous_subtypeVal
+  have hcont₁ : Continuous (I₁.domRestrict q) := hq_cont.comp continuous_subtypeVal
   have hemb₀ : Topology.IsEmbedding (I₀.domRestrict q) :=
     (Topology.IsClosedEmbedding.of_continuous_injective_isClosedMap
       hcont₀ hinj₀.injective hcont₀.isClosedMap).isEmbedding
@@ -940,7 +948,7 @@ instance instIsSuslinianAddCircle {p : ℝ} [Fact (0 < p)] : IsSuslinian (AddCir
 
 private lemma not_countable_Icc_zero_one : ¬ Countable (Icc (0 : ℝ) 1) := by
   intro _
-  let φ : ℤ × Icc (0 : ℝ) 1 → ℝ := fun ⟨n, t⟩ ↦ (n : ℝ) + t.1
+  let φ : ℤ × Icc (0 : ℝ) 1 → ℝ := fun ⟨n, t⟩ ↦ (n : ℝ) + t.val
   have hsurj : Surjective φ := fun r ↦
     ⟨⟨⌊r⌋, ⟨Int.fract r, Int.fract_nonneg r, (Int.fract_lt_one r).le⟩⟩, Int.floor_add_fract r⟩
   have : Countable ℝ := hsurj.countable
@@ -1146,17 +1154,19 @@ theorem exists_lt_omega_one_katoDerived_katoSeq_eq [SecondCountableTopology X] :
   have hB_count : B.Countable := countable_countableBasis (Subcontinuum X)
   have hB_basis : IsTopologicalBasis B := isBasis_countableBasis (Subcontinuum X)
   let J : Set (Iio (Ordinal.omega 1 : Ordinal.{u})) :=
-    {a | katoSeq X (a.1 + 1) ≠ katoSeq X a.1}
+    {a | katoSeq X (a.val + 1) ≠ katoSeq X a.val}
   have hex_basis : ∀ a : J, ∃ U : B,
-      (U.1 ∩ katoSeq X a.1.1).Nonempty ∧ Disjoint U.1 (katoSeq X (a.1.1 + 1)) := fun a ↦ by
+      (U.val ∩ katoSeq X a.val.val).Nonempty ∧ Disjoint U.val (katoSeq X (a.val.val + 1)) :=
+          fun a ↦ by
     obtain ⟨A, hA_mem, hA_not⟩ := not_subset.mp fun h ↦
-      a.2 (Subset.antisymm (katoSeq_add_one_subset a.1.1) h)
+      a.property (Subset.antisymm (katoSeq_add_one_subset a.val.val) h)
     obtain ⟨U, hUB, hAU, hU_sub⟩ := hB_basis.exists_subset_of_mem_open hA_not
-      (isClosed_katoSeq (a.1.1 + 1)).isOpen_compl
+      (isClosed_katoSeq (a.val.val + 1)).isOpen_compl
     exact ⟨⟨U, hUB⟩, ⟨A, hAU, hA_mem⟩, subset_compl_iff_disjoint_right.mp hU_sub⟩
   choose ψ hψ_ne hψ_disj using hex_basis
   have hψ_inj : Injective ψ := fun a b hab ↦ by_contra fun hne ↦ by
-    rcases lt_or_gt_of_ne (fun h : a.1.1 = b.1.1 ↦ hne (Subtype.ext (Subtype.ext h))) with hlt | hgt
+    rcases lt_or_gt_of_ne (fun h : a.val.val =
+        b.val.val ↦ hne (Subtype.ext (Subtype.ext h))) with hlt | hgt
     · obtain ⟨A, hAU, hAb⟩ := hψ_ne b
       exact Set.disjoint_left.mp (hψ_disj a) (congrArg Subtype.val hab.symm ▸ hAU)
         (antitone_katoSeq (Order.add_one_le_of_lt hlt) hAb)
@@ -1165,10 +1175,10 @@ theorem exists_lt_omega_one_katoDerived_katoSeq_eq [SecondCountableTopology X] :
         (antitone_katoSeq (Order.add_one_le_of_lt hgt) hAa)
   have : Countable B := hB_count.to_subtype
   have : Countable J := hψ_inj.countable
-  let f : J → Ordinal.{u} := fun a ↦ a.1.1 + 1
+  let f : J → Ordinal.{u} := fun a ↦ a.val.val + 1
   let α₀ : Ordinal.{u} := ⨆ a : J, f a
   have hα₀_lt : α₀ < Ordinal.omega 1 :=
-    Ordinal.iSup_lt_omega_one fun a ↦ (Cardinal.isSuccLimit_omega 1).succ_lt a.1.2
+    Ordinal.iSup_lt_omega_one fun a ↦ (Cardinal.isSuccLimit_omega 1).succ_lt a.val.property
   refine ⟨α₀, hα₀_lt, ?_⟩
   rw [← katoSeq_add_one]
   exact by_contra fun hne ↦ (Order.lt_succ α₀).not_ge (Ordinal.le_iSup f ⟨⟨α₀, hα₀_lt⟩, hne⟩)
@@ -1213,21 +1223,21 @@ theorem not_isSuslinian_of_nonempty_subset_katoDerived [CompactSpace X]
   let State := {p : Subcontinuum X × ℝ // p.1 ∈ M ∧ 0 < p.2}
   have hex_split : ∀ s : State,
       ∃ (C₀ C₁ : Subcontinuum X) (η : ℝ), 0 < η ∧ C₀ ∈ M ∧ C₁ ∈ M ∧
-        dist s.1.1 C₀ < s.1.2 / 2 ∧ dist s.1.1 C₁ < s.1.2 / 2 ∧
+        dist s.val.1 C₀ < s.val.2 / 2 ∧ dist s.val.1 C₁ < s.val.2 / 2 ∧
         ∀ D₀ D₁ : Subcontinuum X,
           dist C₀ D₀ ≤ η → dist C₁ D₁ ≤ η → Disjoint (D₀ : Set X) (D₁ : Set X) := fun s ↦ by
-    obtain ⟨B, hdisj, hB⟩ := hM_sub s.2.1 (s.1.2 / 2) (half_pos s.2.2) 2
+    obtain ⟨B, hdisj, hB⟩ := hM_sub s.property.1 (s.val.2 / 2) (half_pos s.property.2) 2
     obtain ⟨η, hη, hsep⟩ := exists_pos_disjoint_of_dist_le (hdisj (by decide : (0 : Fin 2) ≠ 1))
     exact ⟨B 0, B 1, η, hη, (hB 0).2.1, (hB 1).2.1, (hB 0).2.2, (hB 1).2.2, hsep⟩
   choose ch₀ ch₁ chη hchη_pos hch₀_M hch₁_M hch₀_dist hch₁_dist hch_sep using hex_split
   let child : State → Bool → State := fun s c ↦
-    let R' : ℝ := min (chη s) (s.1.2 / 2)
-    have hR' : 0 < R' := lt_min (hchη_pos s) (half_pos s.2.2)
+    let R' : ℝ := min (chη s) (s.val.2 / 2)
+    have hR' : 0 < R' := lt_min (hchη_pos s) (half_pos s.property.2)
     if c then ⟨(ch₁ s, R'), hch₁_M s, hR'⟩ else ⟨(ch₀ s, R'), hch₀_M s, hR'⟩
   let rootState : Bool → State := fun b ↦ ⟨(A_init b, r_root), hA_mem b, hr_root_pos⟩
   let tree : Bool → List Bool → State := fun b w ↦ w.foldl child (rootState b)
-  let nodeA : Bool → List Bool → Subcontinuum X := fun b w ↦ (tree b w).1.1
-  let nodeR : Bool → List Bool → ℝ := fun b w ↦ (tree b w).1.2
+  let nodeA : Bool → List Bool → Subcontinuum X := fun b w ↦ (tree b w).val.1
+  let nodeR : Bool → List Bool → ℝ := fun b w ↦ (tree b w).val.2
   have hstep_dist : ∀ (b c : Bool) (w : List Bool),
       dist (nodeA b w) (nodeA b (w ++ [c])) ≤ nodeR b w / 2 := fun b c w ↦ by
     dsimp [nodeA, nodeR, tree]; rw [List.foldl_append]
@@ -1244,7 +1254,7 @@ theorem not_isSuslinian_of_nonempty_subset_katoDerived [CompactSpace X]
   let seq : (ℕ → Bool) → ℕ → Subcontinuum X := fun σ n ↦ nodeA (σ 0) (branchPref σ n)
   let rad : (ℕ → Bool) → ℕ → ℝ := fun σ n ↦ nodeR (σ 0) (branchPref σ n)
   have hrad_pos : ∀ (σ : ℕ → Bool) (n : ℕ), 0 < rad σ n :=
-    fun σ n ↦ (tree (σ 0) (branchPref σ n)).2.2
+    fun σ n ↦ (tree (σ 0) (branchPref σ n)).property.2
   have hrad_decay : ∀ (σ : ℕ → Bool) (n : ℕ), rad σ n ≤ r_root / (2 : ℝ) ^ n := by
     intro σ n; induction n with
     | zero => simp [rad, branchPref, nodeR, tree, rootState]
@@ -1345,7 +1355,7 @@ theorem isSuslinian_iff_exists_lt_omega_one_katoSeq_eq_empty
   · obtain ⟨α₀, hα₀_lt, hstab⟩ := Subcontinuum.exists_lt_omega_one_katoDerived_katoSeq_eq (X := X)
     exact ⟨α₀, hα₀_lt, by_contra fun hne ↦
       Subcontinuum.not_isSuslinian_of_nonempty_subset_katoDerived
-        (Set.nonempty_iff_ne_empty.mpr hne) hstab.symm.subset hSus⟩
+        (Set.ne_empty_iff_nonempty.mp hne) hstab.symm.subset hSus⟩
   · rw [isSuslinian_iff_countable_subcontinuum]
     intro 𝒞 hnt hdisj; by_contra hunc
     let 𝒞' : Set (Subcontinuum X) := {A ∈ 𝒞 | ∀ ε > 0, ¬ (Metric.ball A ε ∩ 𝒞).Countable}
@@ -1364,7 +1374,7 @@ theorem isSuslinian_iff_exists_lt_omega_one_katoSeq_eq_empty
     have hdiff_count : (𝒞 \ 𝒞').Countable := (hB₀_count.biUnion fun _ hU ↦ hU.2).mono hdiff_sub
     have h𝒞'_unc : ¬ 𝒞'.Countable := fun hc ↦ hunc ((hc.union hdiff_count).mono fun A hA ↦
       by_cases Or.inl fun hnot ↦ Or.inr ⟨hA, hnot⟩)
-    have h𝒞'_ne : 𝒞'.Nonempty := nonempty_iff_ne_empty.mpr fun he ↦ h𝒞'_unc (he ▸ countable_empty)
+    have h𝒞'_ne : 𝒞'.Nonempty := ne_empty_iff_nonempty.mp fun he ↦ h𝒞'_unc (he ▸ countable_empty)
     have h𝒞'_rec : 𝒞' ⊆ Subcontinuum.katoDerived 𝒞' := fun A ⟨_, hA_cond⟩ ε hε k ↦ by
       have hball_unc : ¬ (Metric.ball A ε ∩ 𝒞').Countable := fun hc ↦
         hA_cond ε hε ((hc.union hdiff_count).mono fun C ⟨hCB, hCC⟩ ↦
@@ -1372,10 +1382,10 @@ theorem isSuslinian_iff_exists_lt_omega_one_katoSeq_eq_empty
       have hball_inf : (Metric.ball A ε ∩ 𝒞').Infinite := fun hfin ↦ hball_unc hfin.countable
       obtain ⟨s, hs_sub, hs_card⟩ := hball_inf.exists_subset_card_eq k
       let e : Fin k ≃ s := (Fintype.equivFinOfCardEq (by simp [hs_card])).symm
-      refine ⟨fun i ↦ (e i).1, fun i j hij ↦ ?_, fun i ↦ ?_⟩
-      · exact hdisj (hs_sub (e i).2).2.1 (hs_sub (e j).2).2.1
+      refine ⟨fun i ↦ (e i).val, fun i j hij ↦ ?_, fun i ↦ ?_⟩
+      · exact hdisj (hs_sub (e i).property).2.1 (hs_sub (e j).property).2.1
           fun hval ↦ hij (e.injective (Subtype.ext hval))
-      · obtain ⟨h_ball, h_mem'⟩ := hs_sub (e i).2
+      · obtain ⟨h_ball, h_mem'⟩ := hs_sub (e i).property
         exact ⟨hnt _ h_mem'.1, h_mem', by simpa [Metric.mem_ball, dist_comm] using h_ball⟩
     have h𝒞'_sub_all : ∀ β : Ordinal.{u}, 𝒞' ⊆ Subcontinuum.katoSeq X β := fun β ↦ by
       induction β using Ordinal.limitRecOn with

@@ -6,7 +6,10 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.NumberTheory.ClassFieldHecke.EndomorphismOrder
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.RationalDescent
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Representation
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Trace
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Kernel
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
 import Mathlib.GroupTheory.Perm.Cycle.Type
@@ -159,12 +162,10 @@ public theorem exists_veluDescent [Finite F] [DecidableEq (AlgebraicClosure F)]
       refine Affine.FunctionField.ringHom_ext (fun a ↦ ?_) ?_ ?_
       · simp
       · simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-          RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
-          WeierstrassCurve.functionFieldGaloisAction_genericX, hφ_X]
+        RingEquiv.coe_toRingHom, WeierstrassCurve.functionFieldGaloisAction_genericX, hφ_X]
         exact W.functionFieldGaloisAction_veluX Φ (hΦ σ)
       · simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-          RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
-          WeierstrassCurve.functionFieldGaloisAction_genericY, hφ_Y]
+        RingEquiv.coe_toRingHom, WeierstrassCurve.functionFieldGaloisAction_genericY, hφ_Y]
         exact W.functionFieldGaloisAction_veluY Φ (hΦ σ)
     exact RingHom.congr_fun hring z
   obtain ⟨ψ, hψ, -⟩ := (Isogeny.existsUnique_map_eq_iff_galoisEquivariant W V φ).mpr hgal
@@ -371,7 +372,7 @@ public theorem exists_crt_generator (O : NumberFieldOrder K) {J : Ideal (𝓞 K)
     exact h1
   obtain ⟨aK, haK0, M, hM, hMcop⟩ :=
     FractionalIdeal.exists_coeIdeal_eq_spanSingleton_mul_and_sup_eq_top u⁻¹ hmax
-  let I' : Ideal O.toSubalgebra := I.1.map O.toRingOfIntegersEquiv.toRingHom
+  let I' : Ideal O.toSubalgebra := I.val.map O.toRingOfIntegersEquiv.toRingHom
   have hu_coe : (u : FractionalIdeal O.toSubalgebra⁰ K) =
       (I' : FractionalIdeal O.toSubalgebra⁰ K) :=
     O.coe_integralIdealsAwayConductorToInvertible_apply I
@@ -395,7 +396,7 @@ public theorem exists_crt_generator (O : NumberFieldOrder K) {J : Ideal (𝓞 K)
     rw [FractionalIdeal.coeIdeal_span_singleton, ha₀, ← hMI_frac]
   let a : 𝓞 K := f a₀
   let L : Ideal (𝓞 K) := M.map f
-  have ha_mem : a ∈ O.toRingOfIntegers := (O.toRingOfIntegersEquiv.symm a₀).2
+  have ha_mem : a ∈ O.toRingOfIntegers := (O.toRingOfIntegersEquiv.symm a₀).property
   have ha_ne : a ≠ 0 := fun h ↦ haK0 <| by
     have ha₀_val : (algebraMap O.toSubalgebra K) a₀ = (a₀ : K) := rfl
     have hfa : f a₀ = 0 := h
@@ -423,12 +424,12 @@ public theorem exists_crt_generator (O : NumberFieldOrder K) {J : Ideal (𝓞 K)
 /-- Ring equivalence on rings of integers induced by a `ℚ`-algebra equivalence of number fields. -/
 @[expose] public def ringOfIntegersEquiv {K₁ K₂ : Type*} [Field K₁] [Field K₂]
     [NumberField K₁] [NumberField K₂] (e : K₁ ≃ₐ[ℚ] K₂) : 𝓞 K₁ ≃+* 𝓞 K₂ where
-  toFun x := ⟨e x.1, x.2.map (e.toAlgHom.restrictScalars ℤ)⟩
-  invFun y := ⟨e.symm y.1, y.2.map (e.symm.toAlgHom.restrictScalars ℤ)⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
-  map_mul' x y := Subtype.ext (map_mul e x.1 y.1)
-  map_add' x y := Subtype.ext (map_add e x.1 y.1)
+  toFun x := ⟨e x.val, x.property.map (e.toAlgHom.restrictScalars ℤ)⟩
+  invFun y := ⟨e.symm y.val, y.property.map (e.symm.toAlgHom.restrictScalars ℤ)⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
+  map_mul' x y := Subtype.ext (map_mul e x.val y.val)
+  map_add' x y := Subtype.ext (map_add e x.val y.val)
 
 /-- Ring equivalences preserve `Ideal.absNorm`. -/
 public theorem absNorm_map_ringEquiv {K₁ K₂ : Type*} [Field K₁] [Field K₂]
@@ -450,13 +451,13 @@ public theorem index_eq_of_order_iff {K₁ K₂ : Type*} [Field K₁] [Field K�
     O₂.index = O₁.index ∧ O₂.discr = O₁.discr := by
   let eO : O₁.toSubalgebra ≃ₐ[ℤ] O₂.toSubalgebra :=
     AlgEquiv.ofLinearEquiv
-      { toFun := fun x ↦ ⟨e x, (hord x).mp x.2⟩
+      { toFun := fun x ↦ ⟨e x, (hord x).mp x.property⟩
         invFun := fun y ↦ ⟨e.symm y, (hord _).mpr (by simp)⟩
         map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
         map_smul' := fun _ _ ↦ Subtype.ext (map_zsmul _ _ _)
         left_inv := fun _ ↦ Subtype.ext (e.symm_apply_apply _)
         right_inv := fun _ ↦ Subtype.ext (e.apply_symm_apply _) }
-      (Subtype.ext (map_one _)) (fun _ _ ↦ Subtype.ext (map_mul _ _ _))
+      (fun _ _ ↦ Subtype.ext (map_mul _ _ _))
   have hdiscrO : O₁.discr = O₂.discr := by
     let b := Module.Free.chooseBasis ℤ O₁.toSubalgebra
     rw [← O₁.discr_eq_discr b, ← O₂.discr_eq_discr (b.map eO.toLinearEquiv)]
@@ -603,7 +604,7 @@ private theorem card_torsion_eq_of_card_mul_coprime {G : Type*} [AddCommGroup G]
             rw [← natCast_zsmul, smul_smul]
             have : (M : ℤ) * (v * (N : ℤ)) = v * ((N * M : ℕ) : ℤ) := by push_cast; ring
             rw [this, mul_smul, natCast_zsmul, hNM, smul_zero]⟩)
-      invFun := fun p ↦ p.1.1 + p.2.1
+      invFun := fun p ↦ p.1.val + p.2.val
       left_inv := fun x ↦ by dsimp only; rw [← add_zsmul, huv, one_zsmul]
       right_inv := fun p ↦ by
         rcases p with ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
@@ -641,13 +642,13 @@ private theorem card_torsion_eq_of_card_mul_coprime {G : Type*} [AddCommGroup G]
     have hcardASub : Fintype.card ASub = Nat.card A := by
       rw [← Nat.card_eq_fintype_card]
       exact Nat.card_congr
-        { toFun := fun x ↦ ⟨x.1, x.2⟩
-          invFun := fun x ↦ ⟨x.1, x.2⟩
+        { toFun := fun x ↦ ⟨x.val, x.property⟩
+          invFun := fun x ↦ ⟨x.val, x.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
     have : Fact q.Prime := ⟨hq⟩
     obtain ⟨x, hx⟩ := exists_prime_addOrderOf_dvd_card q (hcardASub.symm ▸ hqA)
-    have hqN : q ∣ N := hx ▸ addOrderOf_dvd_of_nsmul_eq_zero (Subtype.ext x.2)
+    have hqN : q ∣ N := hx ▸ addOrderOf_dvd_of_nsmul_eq_zero (Subtype.ext x.property)
     exact hq.not_dvd_one (hcop.gcd_eq_one ▸ Nat.dvd_gcd hqN hqM)
   have hcopB : Nat.Coprime N (Nat.card B) := by
     rw [Nat.coprime_iff_gcd_eq_one]
@@ -664,13 +665,13 @@ private theorem card_torsion_eq_of_card_mul_coprime {G : Type*} [AddCommGroup G]
     have hcardBSub : Fintype.card BSub = Nat.card B := by
       rw [← Nat.card_eq_fintype_card]
       exact Nat.card_congr
-        { toFun := fun x ↦ ⟨x.1, x.2⟩
-          invFun := fun x ↦ ⟨x.1, x.2⟩
+        { toFun := fun x ↦ ⟨x.val, x.property⟩
+          invFun := fun x ↦ ⟨x.val, x.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
     have : Fact q.Prime := ⟨hq⟩
     obtain ⟨x, hx⟩ := exists_prime_addOrderOf_dvd_card q (hcardBSub.symm ▸ hqB)
-    have hqM : q ∣ M := hx ▸ addOrderOf_dvd_of_nsmul_eq_zero (Subtype.ext x.2)
+    have hqM : q ∣ M := hx ▸ addOrderOf_dvd_of_nsmul_eq_zero (Subtype.ext x.property)
     exact hq.not_dvd_one (hcop.gcd_eq_one ▸ Nat.dvd_gcd hqN hqM)
   exact Nat.dvd_antisymm
     (hcopA.dvd_of_dvd_mul_right ⟨Nat.card B, hmul.symm⟩)
@@ -686,7 +687,8 @@ private theorem card_torsion_eq_of_card_mul_coprime {G : Type*} [AddCommGroup G]
     AddSubgroup (((W⁄(AlgebraicClosure F))⁄(AlgebraicClosure F)).toAffine.Point) :=
   ⨅ (α : { α : 𝓞 (QuadraticEnd.FractionField hπ) //
       α ∈ J ∧ α ∈ (QuadraticEnd.order hπ).toRingOfIntegers ∧ α ≠ 0 }),
-    ((isogenyOfOrderElem hπ α.1 α.2.2.1 α.2.2.2).map (algebraMap F (AlgebraicClosure F))).ker
+    ((isogenyOfOrderElem hπ α.val α.property.2.1 α.property.2.2).map (algebraMap F
+        (AlgebraicClosure F))).ker
 
 /-- If `c * a ∈ O` with `a ∈ O` coprime to `O.index` in a quadratic field, then `c ∈ O`. -/
 private theorem mem_toRingOfIntegers_of_mul_mem {O : NumberFieldOrder K}
@@ -840,14 +842,14 @@ public theorem idealKernel_eq_inf_crt {F : Type*} [Field F] [Finite F]
         (N : ℤ) (Hom.id W.toAffine)
   have hΦ_card : Nat.card Φ = N := by
     let e : Φ ≃ {x : (φa.map (algebraMap F Kbar)).ker // N • x = 0} :=
-      { toFun := fun P ↦ ⟨⟨P.1, P.2.1⟩, Subtype.ext <| by
-          have hP2 : P.1 ∈ (φN.map (algebraMap F Kbar)).ker := P.2.2
+      { toFun := fun P ↦ ⟨⟨P.val, P.property.1⟩, Subtype.ext <| by
+          have hP2 : P.val ∈ (φN.map (algebraMap F Kbar)).ker := P.property.2
           rw [hφN_map, mem_ker_mulByIntIsogenyOfNeZero_iff, natCast_zsmul] at hP2
           exact hP2⟩
-        invFun := fun x ↦ ⟨x.1.1, x.1.2, by
-          change x.1.1 ∈ (φN.map (algebraMap F Kbar)).ker
+        invFun := fun x ↦ ⟨x.val.val, x.val.property, by
+          change x.val.val ∈ (φN.map (algebraMap F Kbar)).ker
           rw [hφN_map, mem_ker_mulByIntIsogenyOfNeZero_iff, natCast_zsmul]
-          exact congrArg Subtype.val x.2⟩
+          exact congrArg Subtype.val x.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Nat.card_congr e]
@@ -857,18 +859,20 @@ public theorem idealKernel_eq_inf_crt {F : Type*} [Field F] [Finite F]
     · refine le_inf ?_ ?_
       · have haJ : a ∈ J := (hspan ▸ Ideal.mul_le_left) (Ideal.subset_span (Set.mem_singleton a))
         exact iInf_le (fun α : { α : 𝓞 K // α ∈ J ∧ α ∈ O.toRingOfIntegers ∧ α ≠ 0 } ↦
-            ((isogenyOfOrderElem hπ α.1 α.2.2.1 α.2.2.2).map (algebraMap F Kbar)).ker)
+            ((isogenyOfOrderElem hπ α.val α.property.2.1 α.property.2.2).map
+                (algebraMap F Kbar)).ker)
           ⟨a, haJ, ha_mem, ha0⟩
       · have hN_mem : (N : 𝓞 K) ∈ O.toRingOfIntegers := Subalgebra.natCast_mem _ N
         have hN_ne : (N : 𝓞 K) ≠ 0 := Nat.cast_ne_zero.mpr hN
         have h := iInf_le (fun α : { α : 𝓞 K // α ∈ J ∧ α ∈ O.toRingOfIntegers ∧ α ≠ 0 } ↦
-            ((isogenyOfOrderElem hπ α.1 α.2.2.1 α.2.2.2).map (algebraMap F Kbar)).ker)
+            ((isogenyOfOrderElem hπ α.val α.property.2.1 α.property.2.2).map
+                (algebraMap F Kbar)).ker)
           ⟨(N : 𝓞 K), Ideal.absNorm_mem J, hN_mem, hN_ne⟩
         dsimp only at h
         rw [isogenyOfOrderElem_natCast hπ hN] at h
         exact h
     · have hfinΦ : Finite ↥Φ := by
-        let emb : ↥Φ → ↥(φa.map (algebraMap F Kbar)).ker := fun x ↦ ⟨x.1, x.2.1⟩
+        let emb : ↥Φ → ↥(φa.map (algebraMap F Kbar)).ker := fun x ↦ ⟨x.val, x.property.1⟩
         have hemb : Function.Injective emb := fun ⟨_, _⟩ ⟨_, _⟩ h ↦
           Subtype.ext (by simpa [emb] using h)
         exact @Finite.of_injective _ _ (Isogeny.finite_ker (φa.map (algebraMap F Kbar))) emb hemb
@@ -1075,7 +1079,7 @@ public theorem exists_idealQuotient {F : Type*} [Field F] [Finite F]
     let emb : ↥((φa.map (algebraMap F (AlgebraicClosure F))).ker ⊓
         ((mulByIntIsogenyOfNeZero W.toAffine (Int.natCast_ne_zero.mpr hN)).map
           (algebraMap F (AlgebraicClosure F))).ker) →
-        ↥(φa.map (algebraMap F (AlgebraicClosure F))).ker := fun x ↦ ⟨x.1, x.2.1⟩
+        ↥(φa.map (algebraMap F (AlgebraicClosure F))).ker := fun x ↦ ⟨x.val, x.property.1⟩
     have hemb : Function.Injective emb := fun ⟨_, _⟩ ⟨_, _⟩ h ↦
       Subtype.ext (by simpa [emb] using h)
     exact @Finite.of_injective _ _ (Isogeny.finite_ker (φa.map (algebraMap F (AlgebraicClosure F))))

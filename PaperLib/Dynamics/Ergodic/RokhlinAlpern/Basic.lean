@@ -35,6 +35,11 @@ counterexample, bidirectional orbit saturation (`orbitSaturation`), exhaustive s
   `MeasureTheory.MeasurePreserving.exists_countable_disjoint_orbitSaturation_exhaustive`,
   `MeasureTheory.exists_rokhlin_tower`, `MeasureTheory.alpernTowerPiece`,
   `MeasureTheory.IsAlpernMultitower`, `MeasureTheory.IsAlpernMultitower.measure_eq`.
+
+## References
+
+* Nishant Chandgotia, Zemer Kosloff, Shrey Sanadhya, *Alpern Lemma Independent of a Partition
+  for Aperiodic Systems*, arXiv:2610.17516 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -124,7 +129,7 @@ theorem IsAperiodic.isAtomless [MeasurableSpace.CountablySeparated X] {T : X →
   have : MeasurableSingletonClass X :=
     MeasurableSpace.measurableSingletonClass_of_countablySeparated
   have : NullSingletonClass μ := IsAperiodic.nullSingletonClass hT
-  exact isAtomless_iff_forall_not_isAtom.mpr Measure.not_isAtom_of_nullSingletonClass
+  exact isAtomless_iff_forall_not_isAtom.mpr fun A ↦ Measure.not_isAtom_of_nullSingletonClass A
 
 end Aperiodic
 
@@ -192,8 +197,8 @@ theorem IsMeasurableModZeroPartition.inter_cond {μ : Measure X} {P : ι → Set
 theorem IsMeasurableModZeroPartition.subtype_of_measure_eq_zero [Countable ι]
     {μ : Measure X} {P : ι → Set X} (hP : IsMeasurableModZeroPartition μ P)
     {s : Set ι} (hs : ∀ i ∉ s, μ (P i) = 0) :
-    IsMeasurableModZeroPartition μ (fun i : s ↦ P i.1) := by
-  refine ⟨fun i ↦ hP.1 i.1, fun i j hij ↦ hP.2.1 (Subtype.coe_ne_coe.mpr hij), ?_⟩
+    IsMeasurableModZeroPartition μ (fun i : s ↦ P i.val) := by
+  refine ⟨fun i ↦ hP.1 i.val, fun i j hij ↦ hP.2.1 (Subtype.coe_ne_coe.mpr hij), ?_⟩
   refine measure_mono_null ?_
     (measure_union_null hP.2.2 (measure_iUnion_null fun i ↦ measure_iUnion_null (hs i)))
   rintro x ⟨_, hx⟩
@@ -308,14 +313,14 @@ theorem exists_measurable_subset_pos_disjoint_iterate_preimage
   obtain ⟨f, hf_meas, hf_inj⟩ :=
     MeasurableSpace.measurable_injection_nat_bool_of_countablySeparated X
   let piece : (Σ m : ℕ, Fin m → Bool) → Set X := fun ⟨m, w⟩ ↦
-    A ∩ (⋂ i : Fin m, {x : X | f x i.1 = w i}) ∩
-      ⋂ j : Fin K, ⋂ (_ : 1 ≤ j.1), ⋃ i : Fin m, {x : X | f (T^[j.1] x) i.1 ≠ w i}
+    A ∩ (⋂ i : Fin m, {x : X | f x i.val = w i}) ∩
+      ⋂ j : Fin K, ⋂ (_ : 1 ≤ j.val), ⋃ i : Fin m, {x : X | f (T^[j.val] x) i.val ≠ w i}
   have hpiece_meas : ∀ p : Σ m : ℕ, Fin m → Bool, MeasurableSet (piece p) := fun ⟨m, w⟩ ↦
     (hA.inter (MeasurableSet.iInter fun i : Fin m ↦
-      ((measurable_pi_apply i.1).comp hf_meas) (measurableSet_singleton (w i)))).inter
-      (MeasurableSet.iInter fun j : Fin K ↦ MeasurableSet.iInter fun _ : 1 ≤ j.1 ↦
+      ((measurable_pi_apply i.val).comp hf_meas) (measurableSet_singleton (w i)))).inter
+      (MeasurableSet.iInter fun j : Fin K ↦ MeasurableSet.iInter fun _ : 1 ≤ j.val ↦
         MeasurableSet.iUnion fun i : Fin m ↦
-          (((measurable_pi_apply i.1).comp (hf_meas.comp (hT.iterate j.1)))
+          (((measurable_pi_apply i.val).comp (hf_meas.comp (hT.iterate j.val)))
             (measurableSet_singleton (w i))).compl)
   have hcov : A \ Function.periodicPts T ⊆ ⋃ p : Σ m : ℕ, Fin m → Bool, piece p := by
     rintro x ⟨hxA, hx_nper⟩
@@ -325,7 +330,7 @@ theorem exists_measurable_subset_pos_disjoint_iterate_preimage
     classical
     let nOf : ℕ → ℕ := fun j ↦ if hj : j ∈ Finset.Ico 1 K then Classical.choose (hdiff j hj) else 0
     let m : ℕ := (Finset.Ico 1 K).sup (fun j ↦ nOf j + 1)
-    refine mem_iUnion.mpr ⟨⟨m, fun i ↦ f x i.1⟩, ⟨hxA, mem_iInter.mpr fun _ ↦ rfl⟩,
+    refine mem_iUnion.mpr ⟨⟨m, fun i ↦ f x i.val⟩, ⟨hxA, mem_iInter.mpr fun _ ↦ rfl⟩,
       mem_iInter.mpr fun ⟨j, hjK⟩ ↦ mem_iInter.mpr fun hj1 ↦ ?_⟩
     have hj : j ∈ Finset.Ico 1 K := Finset.mem_Ico.mpr ⟨hj1, hjK⟩
     refine mem_iUnion.mpr ⟨⟨nOf j, Nat.lt_of_succ_le (Finset.le_sup (f := fun j ↦ nOf j + 1) hj)⟩,
@@ -372,16 +377,17 @@ theorem exists_measurable_subset_pos_pairwise_disjoint_iterate_image
     {T : X ≃ᵐ X} {μ : Measure X} [IsAperiodic T μ]
     (K : ℕ) {A : Set X} (hA : MeasurableSet A) (hμA : 0 < μ A) :
     ∃ S : Set X, MeasurableSet S ∧ S ⊆ A ∧ 0 < μ S ∧
-      Pairwise (Disjoint on fun j : Fin K ↦ (T : X → X)^[j.1] '' S) := by
+      Pairwise (Disjoint on fun j : Fin K ↦ (T : X → X)^[j.val] '' S) := by
   obtain ⟨S, hSm, hSA, hSpos, hSdisj⟩ :=
     exists_measurable_subset_pos_disjoint_iterate_preimage T.measurable K hA hμA
   refine ⟨S, hSm, hSA, hSpos, ?_⟩
-  suffices ∀ {i j : Fin K}, i.1 < j.1 → Disjoint ((T : X → X)^[i.1] '' S) ((T : X → X)^[j.1] '' S)
+  suffices ∀ {i j : Fin K}, i.val < j.val → Disjoint ((T : X → X)^[i.val] '' S) ((T : X →
+      X)^[j.val] '' S)
     from fun i j hij ↦ (lt_or_gt_of_ne (Fin.val_ne_of_ne hij)).elim this fun hgt ↦ (this hgt).symm
   intro i j hlt; refine Set.disjoint_left.mpr ?_; rintro _ ⟨x₁, hx₁, rfl⟩ ⟨x₂, hx₂, hEq⟩
   rw [(Nat.add_sub_of_le hlt.le).symm, iterate_add_apply] at hEq
-  have hx : (T : X → X)^[j.1 - i.1] x₂ = x₁ := (T.injective.iterate i.1) hEq
-  exact Set.disjoint_left.mp (hSdisj (j.1 - i.1) (by omega) (by omega)) hx₂
+  have hx : (T : X → X)^[j.val - i.val] x₂ = x₁ := (T.injective.iterate i.val) hEq
+  exact Set.disjoint_left.mp (hSdisj (j.val - i.val) (by omega) (by omega)) hx₂
     (by simpa [Set.mem_preimage, hx] using hx₁)
 
 end HalmosAntiCollision
@@ -482,8 +488,8 @@ theorem not_aedisjoint_image_cocountable_add_one :
 of height `2` exists with error `< 1`. -/
 theorem not_exists_rokhlin_tower_two_cocountable_add_one :
     ¬ ∃ B : Set ℝ, MeasurableSet[MeasurableSpace.countableCocountable ℝ] B ∧
-      Pairwise (Disjoint on fun j : Fin 2 ↦ (fun x : ℝ ↦ x + 1)^[j.1] '' B) ∧
-      cocountableMeasure ℝ (Set.univ \ ⋃ j : Fin 2, (fun x : ℝ ↦ x + 1)^[j.1] '' B) < 1 := by
+      Pairwise (Disjoint on fun j : Fin 2 ↦ (fun x : ℝ ↦ x + 1)^[j.val] '' B) ∧
+      cocountableMeasure ℝ (Set.univ \ ⋃ j : Fin 2, (fun x : ℝ ↦ x + 1)^[j.val] '' B) < 1 := by
   let : MeasurableSpace ℝ := MeasurableSpace.countableCocountable ℝ
   rintro ⟨B, hBm, hdisj, herr⟩
   have hB0 : cocountableMeasure ℝ B = 0 := by_contra fun hne ↦ by
@@ -500,9 +506,10 @@ theorem not_exists_rokhlin_tower_two_cocountable_add_one :
     have hmp : MeasurePreserving cocountableAddOneEquiv (cocountableMeasure ℝ)
         (cocountableMeasure ℝ) := measurePreserving_cocountable_add_one
     rw [← hpre, (hmp.symm cocountableAddOneEquiv).measure_preimage hBm.nullMeasurableSet, hB0]
-  have hU0 : cocountableMeasure ℝ (⋃ j : Fin 2, (fun x : ℝ ↦ x + 1)^[j.1] '' B) = 0 :=
+  have hU0 : cocountableMeasure ℝ (⋃ j : Fin 2, (fun x : ℝ ↦ x + 1)^[j.val] '' B) = 0 :=
     measure_iUnion_null fun j ↦ by fin_cases j; exacts [by simpa using hB0, by simpa using hTB0]
-  have hfull : cocountableMeasure ℝ (Set.univ \ ⋃ j : Fin 2, (fun x : ℝ ↦ x + 1)^[j.1] '' B) = 1 :=
+  have hfull : cocountableMeasure ℝ (Set.univ \ ⋃ j : Fin 2, (fun x : ℝ ↦ x + 1)^[j.val] '' B) =
+      1 :=
     by rw [measure_sdiff_null hU0, measure_univ]
   exact lt_irrefl (1 : ℝ≥0∞) (hfull ▸ herr)
 
@@ -794,46 +801,47 @@ theorem _root_.Ergodic.isExhaustiveSet_of_pos {T : X → X} {μ : Measure X} [Is
 `T^[j] '' returnTimeSlice T S l` (`0 ≤ j < l`) are pairwise disjoint across `(l, j) : Σ l, Fin l`.
 -/
 theorem pairwise_disjoint_kakutaniTower {Y : Type*} {T : Y → Y} (hInj : Injective T) (S : Set Y) :
-    Pairwise (Disjoint on fun p : Σ l : ℕ, Fin l ↦ T^[p.2.1] '' returnTimeSlice T S p.1) := by
-  suffices ∀ {p₁ p₂ : Σ l : ℕ, Fin l}, p₁ ≠ p₂ → p₁.2.1 ≤ p₂.2.1 →
-      Disjoint (T^[p₁.2.1] '' returnTimeSlice T S p₁.1)
-        (T^[p₂.2.1] '' returnTimeSlice T S p₂.1) by
+    Pairwise (Disjoint on fun p : Σ l : ℕ, Fin l ↦ T^[p.2.val] '' returnTimeSlice T S p.1) := by
+  suffices ∀ {p₁ p₂ : Σ l : ℕ, Fin l}, p₁ ≠ p₂ → p₁.2.val ≤ p₂.2.val →
+      Disjoint (T^[p₁.2.val] '' returnTimeSlice T S p₁.1)
+        (T^[p₂.2.val] '' returnTimeSlice T S p₂.1) by
     intro p₁ p₂ hne
-    exact (le_total p₁.2.1 p₂.2.1).elim (this hne) fun hle ↦ (this hne.symm hle).symm
-  rintro ⟨l₁, j₁⟩ ⟨l₂, j₂⟩ hne (hle : j₁.1 ≤ j₂.1)
+    exact (le_total p₁.2.val p₂.2.val).elim (this hne) fun hle ↦ (this hne.symm hle).symm
+  rintro ⟨l₁, j₁⟩ ⟨l₂, j₂⟩ hne (hle : j₁.val ≤ j₂.val)
   refine Set.disjoint_left.mpr ?_; rintro _ ⟨x₁, hx₁, rfl⟩ ⟨x₂, hx₂, hEq⟩
-  change T^[j₂.1] x₂ = T^[j₁.1] x₁ at hEq
+  change T^[j₂.val] x₂ = T^[j₁.val] x₁ at hEq
   rcases eq_or_lt_of_le hle with hjeq | hjlt
-  · have hx_eq : x₁ = x₂ := (hInj.iterate j₁.1) (hjeq ▸ hEq.symm)
+  · have hx_eq : x₁ = x₂ := (hInj.iterate j₁.val) (hjeq ▸ hEq.symm)
     have hl_eq : l₁ = l₂ := Nat.cast_injective (hx₁.2.symm.trans (hx_eq ▸ hx₂.2))
     apply hne; subst hl_eq; congr; exact Fin.ext hjeq
-  · have hdiff_lt : j₂.1 - j₁.1 < l₂ := lt_of_le_of_lt (Nat.sub_le _ _) j₂.2
-    have hdiff_pos : 1 ≤ j₂.1 - j₁.1 := Nat.le_sub_of_add_le' (Nat.succ_le_of_lt hjlt)
+  · have hdiff_lt : j₂.val - j₁.val < l₂ := lt_of_le_of_lt (Nat.sub_le _ _) j₂.isLt
+    have hdiff_pos : 1 ≤ j₂.val - j₁.val := Nat.le_sub_of_add_le' (Nat.succ_le_of_lt hjlt)
     rw [(Nat.add_sub_of_le hjlt.le).symm, iterate_add_apply] at hEq
-    have hx_eq : x₁ = T^[j₂.1 - j₁.1] x₂ := (hInj.iterate j₁.1) hEq.symm
-    exact (firstReturnTime_eq_nat_iff.mp hx₂.2).2.2 (j₂.1 - j₁.1) hdiff_pos hdiff_lt (hx_eq ▸ hx₁.1)
+    have hx_eq : x₁ = T^[j₂.val - j₁.val] x₂ := (hInj.iterate j₁.val) hEq.symm
+    exact (firstReturnTime_eq_nat_iff.mp hx₂.2).2.2 (j₂.val -
+        j₁.val) hdiff_pos hdiff_lt (hx_eq ▸ hx₁.1)
 
 lemma measurableSet_kakutaniTower_cell (T : X ≃ᵐ X) {S : Set X} (hS : MeasurableSet S)
-    (p : Σ l : ℕ, Fin l) : MeasurableSet ((T : X → X)^[p.2.1] '' returnTimeSlice T S p.1) :=
-  (measurableEmbedding_iterate T.measurableEmbedding p.2.1).measurableSet_image.mpr
+    (p : Σ l : ℕ, Fin l) : MeasurableSet ((T : X → X)^[p.2.val] '' returnTimeSlice T S p.1) :=
+  (measurableEmbedding_iterate T.measurableEmbedding p.2.val).measurableSet_image.mpr
     (measurableSet_returnTimeSlice T.measurable hS p.1)
 
 private lemma measure_iUnion_kakutaniTower_eq_tsum {T : X ≃ᵐ X} {μ : Measure X}
     (hT : MeasurePreserving T μ μ) {S : Set X} (hS : MeasurableSet S) :
-    μ (⋃ p : Σ l : ℕ, Fin l, (T : X → X)^[p.2.1] '' returnTimeSlice T S p.1) =
+    μ (⋃ p : Σ l : ℕ, Fin l, (T : X → X)^[p.2.val] '' returnTimeSlice T S p.1) =
       ∑' l : ℕ, (l : ℝ≥0∞) * μ (returnTimeSlice T S l) := by
   rw [measure_iUnion (pairwise_disjoint_kakutaniTower T.injective S)
     (measurableSet_kakutaniTower_cell T hS), tsum_sigma']
   refine tsum_congr fun l ↦ ?_
   have hstep : ∀ j : Fin l,
-      μ ((T : X → X)^[j.1] '' returnTimeSlice T S l) = μ (returnTimeSlice T S l) := fun j ↦
-    measurePreserving_image_iterate hT (measurableSet_returnTimeSlice T.measurable hS l) j.1
+      μ ((T : X → X)^[j.val] '' returnTimeSlice T S l) = μ (returnTimeSlice T S l) := fun j ↦
+    measurePreserving_image_iterate hT (measurableSet_returnTimeSlice T.measurable hS l) j.val
   simp [hstep, tsum_fintype]
 
 /-- The total measure of the forward Kakutani tower over `S` equals `μ (orbitSweep T S)`. -/
 theorem MeasurePreserving.measure_iUnion_kakutaniTower_eq_orbitSweep {T : X ≃ᵐ X} {μ : Measure X}
     [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ) {S : Set X} (hS : MeasurableSet S) :
-    μ (⋃ p : Σ l : ℕ, Fin l, (T : X → X)^[p.2.1] '' returnTimeSlice T S p.1) =
+    μ (⋃ p : Σ l : ℕ, Fin l, (T : X → X)^[p.2.val] '' returnTimeSlice T S p.1) =
       μ (orbitSweep T S) := by
   have hS_ae : S =ᵐ[μ] ⋃ l : ℕ, returnTimeSlice T S l := by
     filter_upwards [hT.ae_firstReturnTime_ne_top hS.nullMeasurableSet] with x hx
@@ -856,7 +864,7 @@ theorem MeasurePreserving.measure_iUnion_kakutaniTower_eq_orbitSweep {T : X ≃�
 /-- For an exhaustive set `S`, the forward Kakutani tower covers `X` mod `μ`. -/
 theorem MeasurePreserving.measure_compl_iUnion_kakutaniTower_eq_zero {T : X ≃ᵐ X} {μ : Measure X}
     [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ) {S : Set X} (hS : IsExhaustiveSet T μ S) :
-    μ (Set.univ \ ⋃ p : Σ l : ℕ, Fin l, (T : X → X)^[p.2.1] '' returnTimeSlice T S p.1) = 0 := by
+    μ (Set.univ \ ⋃ p : Σ l : ℕ, Fin l, (T : X → X)^[p.2.val] '' returnTimeSlice T S p.1) = 0 := by
   have hsp := measure_sdiff (subset_univ (orbitSweep T S))
     (measurableSet_orbitSweep hT.measurable hS.1).nullMeasurableSet (measure_ne_top μ _)
   rw [((isExhaustiveSet_iff_measure_compl_orbitSweep_eq_zero hT).mp hS).2] at hsp
@@ -872,7 +880,7 @@ theorem MeasurePreserving.measure_compl_iUnion_kakutaniTower_eq_zero {T : X ≃�
 theorem MeasurePreserving.isMeasurableModZeroPartition_kakutaniTower {T : X ≃ᵐ X} {μ : Measure X}
     [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ) {S : Set X} (hS : IsExhaustiveSet T μ S) :
     IsMeasurableModZeroPartition μ
-      (fun p : Σ l : ℕ, Fin l ↦ (T : X → X)^[p.2.1] '' returnTimeSlice T S p.1) :=
+      (fun p : Σ l : ℕ, Fin l ↦ (T : X → X)^[p.2.val] '' returnTimeSlice T S p.1) :=
   ⟨measurableSet_kakutaniTower_cell T hS.1,
     fun _ _ hij ↦ (pairwise_disjoint_kakutaniTower T.injective S hij).aedisjoint,
     hT.measure_compl_iUnion_kakutaniTower_eq_zero hS⟩
@@ -898,13 +906,13 @@ theorem MeasurePreserving.exists_countable_disjoint_orbitSaturation_exhaustive
           (fun h21 ↦ (hc hℱ₁c).2 hC₁ (h21 hC₂) hne)⟩, fun _ hℱ ↦ subset_sUnion_of_mem hℱ⟩
   obtain ⟨hℱ_prop, hℱ_disj⟩ := hℱ_max.prop
   have hℱ_cnt : ℱ.Countable := by
-    have hcnt : ({C : ℱ | 0 < μ (orbitSaturation T C.1)} : Set ℱ).Countable :=
+    have hcnt : ({C : ℱ | 0 < μ (orbitSaturation T C.val)} : Set ℱ).Countable :=
       Measure.countable_meas_pos_of_disjoint_iUnion
-        (fun C ↦ measurableSet_orbitSaturation T (hℱ_prop C.1 C.2).1)
-        (fun C₁ C₂ hne ↦ hℱ_disj C₁.2 C₂.2 (Subtype.coe_ne_coe.mpr hne))
-    have huniv : ({C : ℱ | 0 < μ (orbitSaturation T C.1)} : Set ℱ) = Set.univ :=
-      eq_univ_of_forall fun C ↦ (hℱ_prop C.1 C.2).2.1.trans_le
-        (measure_mono (subset_orbitSaturation T C.1))
+        (fun C ↦ measurableSet_orbitSaturation T (hℱ_prop C.val C.property).1)
+        (fun C₁ C₂ hne ↦ hℱ_disj C₁.property C₂.property (Subtype.coe_ne_coe.mpr hne))
+    have huniv : ({C : ℱ | 0 < μ (orbitSaturation T C.val)} : Set ℱ) = Set.univ :=
+      eq_univ_of_forall fun C ↦ (hℱ_prop C.val C.property).2.1.trans_le
+        (measure_mono (subset_orbitSaturation T C.val))
     rw [huniv] at hcnt; exact Set.countable_coe_iff.mp (countable_univ_iff.mp hcnt)
   have hS_meas : MeasurableSet (⋃₀ ℱ) := MeasurableSet.sUnion hℱ_cnt fun C hC ↦ (hℱ_prop C hC).1
   refine ⟨ℱ, hℱ_cnt, hℱ_prop, hℱ_disj,
@@ -940,9 +948,9 @@ theorem MeasurePreserving.exists_isExhaustiveSet_le_firstReturnTime
       (Q := fun C ↦ ∀ x ∈ C, (K : ℕ∞) ≤ firstReturnTime T C x)
       fun A hAm _ hApos ↦ exists_measurable_subset_pos_le_firstReturnTime T.measurable K hAm hApos
   refine ⟨⋃₀ ℱ, hExh, fun x ⟨C, hCℱ, hxC⟩ ↦ ?_⟩
-  rw [show ⋃₀ ℱ = ⋃ D : ℱ, D.1 by ext; simp,
-    firstReturnTime_iUnion_eq (S := fun D : ℱ ↦ D.1)
-      (fun D₁ D₂ hne ↦ hℱ_disj D₁.2 D₂.2 (Subtype.coe_ne_coe.mpr hne))
+  rw [show ⋃₀ ℱ = ⋃ D : ℱ, D.val by ext; simp,
+    firstReturnTime_iUnion_eq (S := fun D : ℱ ↦ D.val)
+      (fun D₁ D₂ hne ↦ hℱ_disj D₁.property D₂.property (Subtype.coe_ne_coe.mpr hne))
       (i := (⟨C, hCℱ⟩ : ℱ)) hxC]
   exact (hℱ_prop C hCℱ).2.2 x hxC
 
@@ -953,8 +961,8 @@ theorem exists_rokhlin_tower [MeasurableSpace.CountablySeparated X] {T : X ≃�
     [IsProbabilityMeasure μ] (hT : MeasurePreserving T μ μ) [IsAperiodic T μ]
     {N : ℕ} (hN : 1 ≤ N) {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∃ B : Set X, MeasurableSet B ∧
-      Pairwise (Disjoint on fun j : Fin N ↦ (T : X → X)^[j.1] '' B) ∧
-      μ (Set.univ \ ⋃ j : Fin N, (T : X → X)^[j.1] '' B) < ε := by
+      Pairwise (Disjoint on fun j : Fin N ↦ (T : X → X)^[j.val] '' B) ∧
+      μ (Set.univ \ ⋃ j : Fin N, (T : X → X)^[j.val] '' B) < ε := by
   obtain ⟨K, _, hNKε⟩ : ∃ K : ℕ, 1 ≤ K ∧ (N : ℝ≥0∞) < (K : ℝ≥0∞) * ε :=
     (eq_or_lt_of_le (le_top : ε ≤ ∞)).elim
       (fun htop ↦ ⟨1, le_rfl, by simp [htop, ENNReal.natCast_lt_top]⟩) fun hε_lt ↦ by
@@ -964,50 +972,53 @@ theorem exists_rokhlin_tower [MeasurableSpace.CountablySeparated X] {T : X ≃�
           (Or.inl hε_lt.ne)).mp (hK.trans_le (Nat.cast_le.mpr (le_max_left K 1)))⟩
   obtain ⟨S, hS_exh, hS_ret⟩ := hT.exists_isExhaustiveSet_le_firstReturnTime K
   let cell : ℕ → ℕ → Set X := fun l m ↦ (T : X → X)^[m] '' returnTimeSlice T S l
-  let B : Set X := ⋃ l : ℕ, ⋃ q : Fin (l / N), cell l (q.1 * N)
+  let B : Set X := ⋃ l : ℕ, ⋃ q : Fin (l / N), cell l (q.val * N)
   have hBm : MeasurableSet B := MeasurableSet.iUnion fun l ↦ MeasurableSet.iUnion fun q ↦
-    (measurableEmbedding_iterate T.measurableEmbedding (q.1 * N)).measurableSet_image.mpr
+    (measurableEmbedding_iterate T.measurableEmbedding (q.val * N)).measurableSet_image.mpr
       (measurableSet_returnTimeSlice T.measurable hS_exh.1 l)
   have himg_B : ∀ j : Fin N,
-      (T : X → X)^[j.1] '' B = ⋃ l : ℕ, ⋃ q : Fin (l / N), cell l (q.1 * N + j.1) := fun j ↦ by
-    simp only [B, cell, Set.image_iUnion, ← Set.image_comp, ← Function.iterate_add, add_comm j.1]
-  have hdisj_B : Pairwise (Disjoint on fun j : Fin N ↦ (T : X → X)^[j.1] '' B) := fun j₁ j₂ hne ↦ by
-    change Disjoint ((T : X → X)^[j₁.1] '' B) ((T : X → X)^[j₂.1] '' B); rw [himg_B j₁, himg_B j₂]
+      (T : X → X)^[j.val] '' B = ⋃ l : ℕ, ⋃ q : Fin (l / N), cell l (q.val * N + j.val) :=
+          fun j ↦ by
+    simp only [B, cell, Set.image_iUnion, ← Set.image_comp, ← Function.iterate_add, add_comm j.val]
+  have hdisj_B : Pairwise (Disjoint on fun j : Fin N ↦ (T : X → X)^[j.val] '' B) :=
+      fun j₁ j₂ hne ↦ by
+    change Disjoint ((T : X → X)^[j₁.val] '' B) ((T : X →
+        X)^[j₂.val] '' B); rw [himg_B j₁, himg_B j₂]
     refine Set.disjoint_iUnion_left.mpr fun l₁ ↦ Set.disjoint_iUnion_left.mpr fun q₁ ↦
       Set.disjoint_iUnion_right.mpr fun l₂ ↦ Set.disjoint_iUnion_right.mpr fun q₂ ↦ ?_
-    have hlt : ∀ {l : ℕ} (q : Fin (l / N)) (j : Fin N), q.1 * N + j.1 < l := fun {l} q j ↦
-      lt_of_lt_of_le (Nat.add_lt_add_left j.2 _) (by simpa only [Nat.succ_mul] using
-        (Nat.mul_le_mul_right N (Nat.succ_le_of_lt q.2)).trans (Nat.div_mul_le_self l N))
-    have hp_ne : (⟨l₁, ⟨q₁.1 * N + j₁.1, hlt q₁ j₁⟩⟩ : Σ l : ℕ, Fin l) ≠
-        ⟨l₂, ⟨q₂.1 * N + j₂.1, hlt q₂ j₂⟩⟩ := fun heq ↦ hne <| Fin.ext <| by
-      have hval : ((⟨l₁, ⟨q₁.1 * N + j₁.1, hlt q₁ j₁⟩⟩ : Σ l : ℕ, Fin l).2 : ℕ) =
-          ((⟨l₂, ⟨q₂.1 * N + j₂.1, hlt q₂ j₂⟩⟩ : Σ l : ℕ, Fin l).2 : ℕ) := by rw [heq]
+    have hlt : ∀ {l : ℕ} (q : Fin (l / N)) (j : Fin N), q.val * N + j.val < l := fun {l} q j ↦
+      lt_of_lt_of_le (Nat.add_lt_add_left j.isLt _) (by simpa only [Nat.succ_mul] using
+        (Nat.mul_le_mul_right N (Nat.succ_le_of_lt q.isLt)).trans (Nat.div_mul_le_self l N))
+    have hp_ne : (⟨l₁, ⟨q₁.val * N + j₁.val, hlt q₁ j₁⟩⟩ : Σ l : ℕ, Fin l) ≠
+        ⟨l₂, ⟨q₂.val * N + j₂.val, hlt q₂ j₂⟩⟩ := fun heq ↦ hne <| Fin.ext <| by
+      have hval : ((⟨l₁, ⟨q₁.val * N + j₁.val, hlt q₁ j₁⟩⟩ : Σ l : ℕ, Fin l).2 : ℕ) =
+          ((⟨l₂, ⟨q₂.val * N + j₂.val, hlt q₂ j₂⟩⟩ : Σ l : ℕ, Fin l).2 : ℕ) := by rw [heq]
       dsimp only at hval
-      rw [← Nat.mul_add_mod_of_lt j₁.2 (a := q₁.1), hval, Nat.mul_add_mod_of_lt j₂.2]
+      rw [← Nat.mul_add_mod_of_lt j₁.isLt (a := q₁.val), hval, Nat.mul_add_mod_of_lt j₂.isLt]
     exact pairwise_disjoint_kakutaniTower T.injective S hp_ne
-  let R : Set X := ⋃ l : ℕ, ⋃ r : Fin (l % N), cell l ((l / N) * N + r.1)
-  have hcov_sub : (⋃ p : Σ l : ℕ, Fin l, (T : X → X)^[p.2.1] '' returnTimeSlice T S p.1) ⊆
-      (⋃ j : Fin N, (T : X → X)^[j.1] '' B) ∪ R := fun x hx ↦ by
-    rcases mem_iUnion.mp hx with ⟨⟨l, m⟩, hxm⟩; have hm_lt : m.1 < l := m.2
-    by_cases hlt : m.1 < (l / N) * N
+  let R : Set X := ⋃ l : ℕ, ⋃ r : Fin (l % N), cell l ((l / N) * N + r.val)
+  have hcov_sub : (⋃ p : Σ l : ℕ, Fin l, (T : X → X)^[p.2.val] '' returnTimeSlice T S p.1) ⊆
+      (⋃ j : Fin N, (T : X → X)^[j.val] '' B) ∪ R := fun x hx ↦ by
+    rcases mem_iUnion.mp hx with ⟨⟨l, m⟩, hxm⟩; have hm_lt : m.val < l := m.isLt
+    by_cases hlt : m.val < (l / N) * N
     · left
-      have hq : m.1 / N < l / N := (Nat.div_lt_iff_lt_mul (by omega : 0 < N)).mpr hlt
-      have hj : m.1 % N < N := Nat.mod_lt m.1 (by omega)
-      refine mem_iUnion.mpr ⟨⟨m.1 % N, hj⟩, ?_⟩; rw [himg_B ⟨m.1 % N, hj⟩]
-      refine mem_iUnion.mpr ⟨l, mem_iUnion.mpr ⟨⟨m.1 / N, hq⟩, ?_⟩⟩
-      have hdiv : (m.1 / N) * N + m.1 % N = m.1 := by rw [mul_comm, Nat.div_add_mod]
+      have hq : m.val / N < l / N := (Nat.div_lt_iff_lt_mul (by omega : 0 < N)).mpr hlt
+      have hj : m.val % N < N := Nat.mod_lt m.val (by omega)
+      refine mem_iUnion.mpr ⟨⟨m.val % N, hj⟩, ?_⟩; rw [himg_B ⟨m.val % N, hj⟩]
+      refine mem_iUnion.mpr ⟨l, mem_iUnion.mpr ⟨⟨m.val / N, hq⟩, ?_⟩⟩
+      have hdiv : (m.val / N) * N + m.val % N = m.val := by rw [mul_comm, Nat.div_add_mod]
       simpa only [cell, hdiv] using hxm
     · right
       have hdm : (l / N) * N + l % N = l := by rw [mul_comm, Nat.div_add_mod]
-      refine mem_iUnion.mpr ⟨l, mem_iUnion.mpr ⟨⟨m.1 - (l / N) * N, by omega⟩, ?_⟩⟩
-      have heq : (l / N) * N + (m.1 - (l / N) * N) = m.1 := by omega
+      refine mem_iUnion.mpr ⟨l, mem_iUnion.mpr ⟨⟨m.val - (l / N) * N, by omega⟩, ?_⟩⟩
+      have heq : (l / N) * N + (m.val - (l / N) * N) = m.val := by omega
       simpa only [cell, heq] using hxm
   have hμR_le : μ R ≤ (N : ℝ≥0∞) * ∑' l : ℕ, μ (returnTimeSlice T S l) := calc
-    μ R ≤ ∑' l : ℕ, ∑' r : Fin (l % N), μ (cell l ((l / N) * N + r.1)) :=
+    μ R ≤ ∑' l : ℕ, ∑' r : Fin (l % N), μ (cell l ((l / N) * N + r.val)) :=
       (measure_iUnion_le _).trans (tsum_le_tsum fun _ ↦ measure_iUnion_le _)
     _ = ∑' l : ℕ, ((l % N : ℕ) : ℝ≥0∞) * μ (returnTimeSlice T S l) := tsum_congr fun l ↦ by
       have hstep : ∀ r : Fin (l % N),
-          μ (cell l ((l / N) * N + r.1)) = μ (returnTimeSlice T S l) := fun _ ↦
+          μ (cell l ((l / N) * N + r.val)) = μ (returnTimeSlice T S l) := fun _ ↦
         measurePreserving_image_iterate hT (measurableSet_returnTimeSlice T.measurable hS_exh.1 l) _
       simp [hstep, tsum_fintype]
     _ ≤ ∑' l : ℕ, (N : ℝ≥0∞) * μ (returnTimeSlice T S l) := tsum_le_tsum fun l ↦
@@ -1026,7 +1037,7 @@ theorem exists_rokhlin_tower [MeasurableSpace.CountablySeparated X] {T : X ≃�
       (K : ℝ≥0∞) * ∑' l : ℕ, μ (returnTimeSlice T S l)
         = ∑' l : ℕ, (K : ℝ≥0∞) * μ (returnTimeSlice T S l) := ENNReal.tsum_mul_left.symm
       _ ≤ ∑' l : ℕ, (l : ℝ≥0∞) * μ (returnTimeSlice T S l) := tsum_le_tsum hKterm
-      _ = μ (⋃ p : Σ l : ℕ, Fin l, (T : X → X)^[p.2.1] '' returnTimeSlice T S p.1) :=
+      _ = μ (⋃ p : Σ l : ℕ, Fin l, (T : X → X)^[p.2.val] '' returnTimeSlice T S p.1) :=
         (measure_iUnion_kakutaniTower_eq_tsum hT hS_exh.1).symm
       _ ≤ μ Set.univ := measure_mono (subset_univ _)
       _ = 1 := measure_univ
@@ -1039,16 +1050,16 @@ theorem exists_rokhlin_tower [MeasurableSpace.CountablySeparated X] {T : X ≃�
       _ = (N : ℝ≥0∞) := mul_one _
       _ < (K : ℝ≥0∞) * ε := hNKε
     exact lt_of_not_ge fun hge ↦ hmul.not_ge (mul_le_mul_right hge _)
-  have hcompl_sub : Set.univ \ (⋃ j : Fin N, (T : X → X)^[j.1] '' B) ⊆
-      (Set.univ \ ⋃ p : Σ l : ℕ, Fin l, (T : X → X)^[p.2.1] '' returnTimeSlice T S p.1) ∪ R :=
+  have hcompl_sub : Set.univ \ (⋃ j : Fin N, (T : X → X)^[j.val] '' B) ⊆
+      (Set.univ \ ⋃ p : Σ l : ℕ, Fin l, (T : X → X)^[p.2.val] '' returnTimeSlice T S p.1) ∪ R :=
     fun x hx ↦ by_cases
-      (fun hT_mem : x ∈ ⋃ p : Σ l : ℕ, Fin l, (T : X → X)^[p.2.1] '' returnTimeSlice T S p.1 ↦
+      (fun hT_mem : x ∈ ⋃ p : Σ l : ℕ, Fin l, (T : X → X)^[p.2.val] '' returnTimeSlice T S p.1 ↦
         Or.inr ((hcov_sub hT_mem).resolve_left hx.2))
       (fun hT_mem ↦ Or.inl ⟨trivial, hT_mem⟩)
   refine ⟨B, hBm, hdisj_B, ?_⟩
   calc
-    μ (Set.univ \ ⋃ j : Fin N, (T : X → X)^[j.1] '' B)
-      ≤ μ (Set.univ \ ⋃ p : Σ l : ℕ, Fin l, (T : X → X)^[p.2.1] '' returnTimeSlice T S p.1) +
+    μ (Set.univ \ ⋃ j : Fin N, (T : X → X)^[j.val] '' B)
+      ≤ μ (Set.univ \ ⋃ p : Σ l : ℕ, Fin l, (T : X → X)^[p.2.val] '' returnTimeSlice T S p.1) +
           μ R := (measure_mono hcompl_sub).trans (measure_union_le _ _)
     _ = μ R := by rw [hT.measure_compl_iUnion_kakutaniTower_eq_zero hS_exh, zero_add]
     _ < ε := hμR_lt
@@ -1064,18 +1075,18 @@ variable {X : Type*}
 /-- The `2N + 1` levels of an Alpern `(N, N + 1)` multitower: `Sum.inl j ↦ T^[j] '' B_N` and
 `Sum.inr j ↦ T^[j] '' B_succ`. -/
 def alpernTowerPiece (T : X → X) (N : ℕ) (B_N B_succ : Set X) : Fin N ⊕ Fin (N + 1) → Set X :=
-  Sum.elim (fun j : Fin N ↦ T^[j.1] '' B_N) (fun j : Fin (N + 1) ↦ T^[j.1] '' B_succ)
+  Sum.elim (fun j : Fin N ↦ T^[j.val] '' B_N) (fun j : Fin (N + 1) ↦ T^[j.val] '' B_succ)
 
 lemma alpernTowerPiece_def (T : X → X) (N : ℕ) (B_N B_succ : Set X) :
     alpernTowerPiece T N B_N B_succ =
-      Sum.elim (fun j : Fin N ↦ T^[j.1] '' B_N) (fun j : Fin (N + 1) ↦ T^[j.1] '' B_succ) := rfl
+      Sum.elim (fun j : Fin N ↦ T^[j.val] '' B_N) (fun j : Fin (N + 1) ↦ T^[j.val] '' B_succ) := rfl
 
 @[simp, grind =] lemma alpernTowerPiece_inl (T : X → X) (N : ℕ) (B_N B_succ : Set X) (j : Fin N) :
-    alpernTowerPiece T N B_N B_succ (Sum.inl j) = T^[j.1] '' B_N := rfl
+    alpernTowerPiece T N B_N B_succ (Sum.inl j) = T^[j.val] '' B_N := rfl
 
 @[simp, grind =]
 lemma alpernTowerPiece_inr (T : X → X) (N : ℕ) (B_N B_succ : Set X) (j : Fin (N + 1)) :
-    alpernTowerPiece T N B_N B_succ (Sum.inr j) = T^[j.1] '' B_succ := rfl
+    alpernTowerPiece T N B_N B_succ (Sum.inr j) = T^[j.val] '' B_succ := rfl
 
 variable [MeasurableSpace X]
 
@@ -1105,10 +1116,10 @@ theorem IsAlpernMultitower.of_absolutelyContinuous {T : X → X} {μ ν : Measur
 theorem IsAlpernMultitower.measure_iUnion_left {T : X ≃ᵐ X} {μ : Measure X}
     (hT : MeasurePreserving T μ μ) {N : ℕ} {B_N B_succ : Set X}
     (h : IsAlpernMultitower T μ N B_N B_succ) :
-    μ (⋃ j : Fin N, (T : X → X)^[j.1] '' B_N) = (N : ℝ≥0∞) * μ B_N := by
-  have hd : Pairwise (AEDisjoint μ on fun j : Fin N ↦ (T : X → X)^[j.1] '' B_N) :=
+    μ (⋃ j : Fin N, (T : X → X)^[j.val] '' B_N) = (N : ℝ≥0∞) * μ B_N := by
+  have hd : Pairwise (AEDisjoint μ on fun j : Fin N ↦ (T : X → X)^[j.val] '' B_N) :=
     fun i j hij ↦ h.2.2.2.1 (i := Sum.inl i) (j := Sum.inl j) (Sum.inl_injective.ne hij)
-  have hm : ∀ j : Fin N, NullMeasurableSet ((T : X → X)^[j.1] '' B_N) μ :=
+  have hm : ∀ j : Fin N, NullMeasurableSet ((T : X → X)^[j.val] '' B_N) μ :=
     fun j ↦ (h.2.2.1 (Sum.inl j)).nullMeasurableSet
   rw [measure_iUnion₀ hd hm, tsum_fintype]
   simp [measurePreserving_image_iterate hT h.1]
@@ -1117,10 +1128,10 @@ theorem IsAlpernMultitower.measure_iUnion_left {T : X ≃ᵐ X} {μ : Measure X}
 theorem IsAlpernMultitower.measure_iUnion_right {T : X ≃ᵐ X} {μ : Measure X}
     (hT : MeasurePreserving T μ μ) {N : ℕ} {B_N B_succ : Set X}
     (h : IsAlpernMultitower T μ N B_N B_succ) :
-    μ (⋃ j : Fin (N + 1), (T : X → X)^[j.1] '' B_succ) = ((N + 1 : ℕ) : ℝ≥0∞) * μ B_succ := by
-  have hd : Pairwise (AEDisjoint μ on fun j : Fin (N + 1) ↦ (T : X → X)^[j.1] '' B_succ) :=
+    μ (⋃ j : Fin (N + 1), (T : X → X)^[j.val] '' B_succ) = ((N + 1 : ℕ) : ℝ≥0∞) * μ B_succ := by
+  have hd : Pairwise (AEDisjoint μ on fun j : Fin (N + 1) ↦ (T : X → X)^[j.val] '' B_succ) :=
     fun i j hij ↦ h.2.2.2.1 (i := Sum.inr i) (j := Sum.inr j) (Sum.inr_injective.ne hij)
-  have hm : ∀ j : Fin (N + 1), NullMeasurableSet ((T : X → X)^[j.1] '' B_succ) μ :=
+  have hm : ∀ j : Fin (N + 1), NullMeasurableSet ((T : X → X)^[j.val] '' B_succ) μ :=
     fun j ↦ (h.2.2.1 (Sum.inr j)).nullMeasurableSet
   rw [measure_iUnion₀ hd hm, tsum_fintype]
   simp [measurePreserving_image_iterate hT h.2.1]
@@ -1148,14 +1159,14 @@ theorem isAlpernMultitower_zero_empty_univ (T : X → X) (μ : Measure X) :
 
 /-- If the `N`-tower union `⋃ j : Fin N, T^[j] '' B_N` has positive measure, then `1 ≤ N`. -/
 theorem one_le_of_measure_left_pos {T : X → X} {μ : Measure X} {N : ℕ} {B_N : Set X}
-    (hpos : 0 < μ (⋃ j : Fin N, T^[j.1] '' B_N)) : 1 ≤ N := by
+    (hpos : 0 < μ (⋃ j : Fin N, T^[j.val] '' B_N)) : 1 ≤ N := by
   cases N with
   | zero => simp at hpos
   | succ k => exact Nat.succ_pos k
 
 /-- At `N = 0`, the `N`-tower union is empty and never has measure `1 / 2`. -/
 theorem not_measure_iUnion_left_eq_half_zero (T : X → X) (μ : Measure X) (B_0 : Set X) :
-    μ (⋃ j : Fin 0, T^[j.1] '' B_0) ≠ (2 : ℝ≥0∞)⁻¹ := by
+    μ (⋃ j : Fin 0, T^[j.val] '' B_0) ≠ (2 : ℝ≥0∞)⁻¹ := by
   rw [iUnion_of_empty, measure_empty]
   exact (ENNReal.inv_ne_zero.mpr (by simp : (2 : ℝ≥0∞) ≠ ∞)).symm
 
@@ -1269,7 +1280,7 @@ theorem isAlpernMultitower_add_one_fin5 :
     IsAlpernMultitower (fun x : Fin 5 ↦ x + 1)
       ((5 : ℝ≥0∞)⁻¹ • (Measure.count : Measure (Fin 5))) 2 {(0 : Fin 5)} {(2 : Fin 5)} := by
   let pt : Fin 2 ⊕ Fin 3 → Fin 5 :=
-    Sum.elim (fun j : Fin 2 ↦ ⟨j.1, by omega⟩) (fun j : Fin 3 ↦ ⟨j.1 + 2, by omega⟩)
+    Sum.elim (fun j : Fin 2 ↦ ⟨j.val, by omega⟩) (fun j : Fin 3 ↦ ⟨j.val + 2, by omega⟩)
   have heval : ∀ i : Fin 2 ⊕ Fin 3,
       alpernTowerPiece (fun x : Fin 5 ↦ x + 1) 2 {(0 : Fin 5)} {(2 : Fin 5)} i = {pt i} := by
     rintro (j | j) <;> fin_cases j <;>

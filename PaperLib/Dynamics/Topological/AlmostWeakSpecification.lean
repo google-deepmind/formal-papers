@@ -24,29 +24,38 @@ for both the product `max` metric and the `ℓ¹` sum metric, realization on the
 - `Dynamics.HasGapShadowing`: `ε`-shadowing of finitely many orbit segments separated by a given
   gap function `L : ℕ → ℕ`, together with `HasGapShadowing.of_pos_blocks`,
   `HasGapShadowing.shadow_starts`, and `HasGapShadowing.shadow_blocks`.
-- `Dynamics.HasSpecification`, `Dynamics.HasAlmostWeakSpecification`: metric specification and
-  almost weak specification properties, with `HasSpecification.hasAlmostWeakSpecification`,
-  `hasSpecification_iff_exists_gap`, `hasAlmostWeakSpecification_iff_pos_blocks`, and
-  `HasAlmostWeakSpecification.shadow_blocks`.
+- `Dynamics.HasSpecification`, `Dynamics.HasAlmostWeakSpecification`,
+  `Dynamics.HasPeriodicSpecification`: metric specification, almost weak specification, and
+  Bowen's periodic specification properties, with `HasSpecification.hasAlmostWeakSpecification`,
+  `hasSpecification_iff_exists_gap`, `hasAlmostWeakSpecification_iff_pos_blocks`,
+  `HasAlmostWeakSpecification.shadow_blocks`, `hasPeriodicSpecification_iff_halfOpen_le`,
+  `hasPeriodicSpecification_iff_Icc`, `HasPeriodicSpecification.toHasSpecification`, and
+  `HasPeriodicSpecification.dense_periodicPts`.
 - `Dynamics.hasSpecification_iff_of_uniformEquiv`,
   `Dynamics.hasAlmostWeakSpecification_iff_of_uniformEquiv`,
+  `Dynamics.hasPeriodicSpecification_iff_of_uniformEquiv`,
   `Dynamics.hasSpecification_iff_of_homeomorph_compactSpace`,
-  `Dynamics.hasAlmostWeakSpecification_iff_of_homeomorph_compactSpace`: conjugacy invariance under
+  `Dynamics.hasAlmostWeakSpecification_iff_of_homeomorph_compactSpace`,
+  `Dynamics.hasPeriodicSpecification_iff_of_homeomorph_compactSpace`: conjugacy invariance under
   uniform equivalences and compact-space homeomorphisms.
 - `Dynamics.HasSpecification.prod`, `Dynamics.HasAlmostWeakSpecification.prod`,
-  `Dynamics.hasSpecification_prod_sum`, `Dynamics.hasAlmostWeakSpecification_prod_sum`: closure
-  under products for both the `max` and `ℓ¹` sum (`Metric.sumProdPseudoMetricSpace`) metrics.
+  `Dynamics.HasPeriodicSpecification.prod`, `Dynamics.hasSpecification_prod_sum`,
+  `Dynamics.hasAlmostWeakSpecification_prod_sum`, `Dynamics.hasPeriodicSpecification_prod_sum`:
+  closure under products for both the `max` and `ℓ¹` sum (`Metric.sumProdPseudoMetricSpace`)
+  metrics.
 - `Dynamics.shiftWeightedDist`, `Dynamics.shiftWeightedPseudoMetricSpace`,
   `Dynamics.shiftWeightedMetricSpace`, `Dynamics.hasSpecification_twoSidedShift_weighted`,
-  `Dynamics.hasAlmostWeakSpecification_twoSidedShift_weighted`: dyadically weighted metric on
-  `ℤ → K` inducing the product topology and satisfying specification whenever `K` is bounded.
+  `Dynamics.hasAlmostWeakSpecification_twoSidedShift_weighted`,
+  `Dynamics.hasPeriodicSpecification_twoSidedShift_of_window`: dyadically weighted metric on
+  `ℤ → K` inducing the product topology and satisfying specification whenever `K` is bounded,
+  together with window-based periodic specification on `ℤ → A`.
 - `Dynamics.boolDiscreteMetricSpace`, `Dynamics.hasSpecification_twoSidedShift_bool_weighted`,
   `Dynamics.hasAlmostWeakSpecification_twoSidedShift_bool_weighted`,
   `Dynamics.not_hasAlmostWeakSpecification_id`, `Dynamics.not_hasSpecification_id`: nontrivial
   positive and negative witnesses.
 -/
 
-@[expose] public section
+public section
 
 namespace Dynamics
 
@@ -59,6 +68,7 @@ section TemperedGap
 
 /-- A gap function `L : ℕ → ℕ` is tempered if it is nondecreasing and satisfies
 `L n / n → 0` as `n → ∞`. -/
+@[expose]
 def IsTemperedGap (L : ℕ → ℕ) : Prop :=
   Monotone L ∧ Tendsto (fun n : ℕ ↦ (L n : ℝ) / (n : ℝ)) atTop (𝓝 0)
 
@@ -132,6 +142,7 @@ variable {X : Type*} [PseudoMetricSpace X]
 collection of orbit segments `(x j)` on disjoint integer intervals `[a j, b j]` whose consecutive
 gaps satisfy `b j < a (j + 1)` and `b j + L (b (j + 1) - a (j + 1)) ≤ a (j + 1)` is `ε`-shadowed
 by a single point `y : X`. -/
+@[expose]
 def HasGapShadowing (f : X → X) (ε : ℝ) (L : ℕ → ℕ) : Prop :=
   ∀ (k : ℕ), 0 < k → ∀ (x : Fin k → X) (a b : Fin k → ℕ), (∀ j : Fin k, a j ≤ b j) →
     (∀ (j : ℕ) (hj : j + 1 < k), b ⟨j, Nat.lt_of_succ_lt hj⟩ < a ⟨j + 1, hj⟩ ∧
@@ -221,11 +232,11 @@ orbit segment `x j` on `n j` steps starting at the cumulative offset `∑ i < j,
 theorem HasGapShadowing.shadow_blocks {f : X → X} {ε : ℝ} {L : ℕ → ℕ}
     (h : HasGapShadowing f ε L) (hL : Monotone L) {k : ℕ} (hk : 0 < k)
     (x : Fin k → X) (n : Fin k → ℕ) (g : Fin (k - 1) → ℕ) (hn : ∀ j : Fin k, 0 < n j)
-    (hg : ∀ j : Fin (k - 1), L (n ⟨j.1 + 1, by omega⟩) ≤ g j) :
+    (hg : ∀ j : Fin (k - 1), L (n ⟨j.val + 1, by omega⟩) ≤ g j) :
     ∃ y : X, ∀ (j : Fin k) (r : ℕ), r < n j →
-      dist (f^[r] (f^[∑ i : Fin j.1, (n ⟨i.1, by omega⟩ + g ⟨i.1, by omega⟩)] y))
+      dist (f^[r] (f^[∑ i : Fin j.val, (n ⟨i.val, by omega⟩ + g ⟨i.val, by omega⟩)] y))
         (f^[r] (x j)) < ε := by
-  let s : Fin k → ℕ := fun j ↦ ∑ i : Fin j.1, (n ⟨i.1, by omega⟩ + g ⟨i.1, by omega⟩)
+  let s : Fin k → ℕ := fun j ↦ ∑ i : Fin j.val, (n ⟨i.val, by omega⟩ + g ⟨i.val, by omega⟩)
   refine h.shadow_starts hL hk x s n hn fun j hj ↦ ?_
   have hs_succ : s ⟨j + 1, hj⟩ =
       s ⟨j, Nat.lt_of_succ_lt hj⟩ + (n ⟨j, Nat.lt_of_succ_lt hj⟩ + g ⟨j, by omega⟩) := by
@@ -235,6 +246,7 @@ theorem HasGapShadowing.shadow_blocks {f : X → X} {ε : ℝ} {L : ℕ → ℕ}
 
 /-- The specification property for `f : X → X` on a pseudometric space: for every `ε > 0`, there
 exists a constant gap length `M : ℕ` achieving `HasGapShadowing f ε (fun _ ↦ M)`. -/
+@[expose]
 def HasSpecification (f : X → X) : Prop :=
   ∀ ε > 0, ∃ M : ℕ, HasGapShadowing f ε (fun _ ↦ M)
 
@@ -274,6 +286,7 @@ theorem HasSpecification.of_pos_blocks {f : X → X}
 /-- The almost weak specification property (tempered specification) for `f : X → X` on a
 pseudometric space: for every `ε > 0`, there exists a tempered gap function `L : ℕ → ℕ` achieving
 `HasGapShadowing f ε L`. -/
+@[expose]
 def HasAlmostWeakSpecification (f : X → X) : Prop :=
   ∀ ε > 0, ∃ L : ℕ → ℕ, IsTemperedGap L ∧ HasGapShadowing f ε L
 
@@ -340,12 +353,225 @@ theorem HasAlmostWeakSpecification.shadow_blocks {f : X → X} (h : HasAlmostWea
     ∃ L : ℕ → ℕ, IsTemperedGap L ∧
       ∀ (k : ℕ) (hk : 0 < k) (x : Fin k → X) (n : Fin k → ℕ) (g : Fin (k - 1) → ℕ),
         (∀ j : Fin k, 0 < n j) →
-        (∀ j : Fin (k - 1), L (n ⟨j.1 + 1, by omega⟩) ≤ g j) →
+        (∀ j : Fin (k - 1), L (n ⟨j.val + 1, by omega⟩) ≤ g j) →
         ∃ y : X, ∀ (j : Fin k) (r : ℕ), r < n j →
-          dist (f^[r] (f^[∑ i : Fin j.1, (n ⟨i.1, by omega⟩ + g ⟨i.1, by omega⟩)] y))
+          dist (f^[r] (f^[∑ i : Fin j.val, (n ⟨i.val, by omega⟩ + g ⟨i.val, by omega⟩)] y))
             (f^[r] (x j)) < ε :=
   let ⟨L, hL, hshad⟩ := h ε hε
   ⟨L, hL, fun _ hk x n g hn hg ↦ hshad.shadow_blocks hL.1 hk x n g hn hg⟩
+
+/-- Bowen's periodic specification property for `f : X → X` on a pseudometric space: for every
+`ε > 0`, there exists a positive transition time `M > 0` such that any finite family of orbit
+segments `(x j)` on `[a j, b j]` separated by gaps `b j + M ≤ a (j + 1)`, together with any period
+`T` satisfying `b (k - 1) + M ≤ a 0 + T`, is `ε`-shadowed on each `[a j, b j]` by a `T`-periodic
+point `y : X`. -/
+@[expose]
+def HasPeriodicSpecification (f : X → X) : Prop :=
+  ∀ ε > 0, ∃ M : ℕ, 0 < M ∧
+    ∀ (k : ℕ) (hk : 0 < k) (x : Fin k → X) (a b : Fin k → ℕ) (T : ℕ),
+      (∀ j : Fin k, a j ≤ b j) →
+      (∀ (j : ℕ) (hj : j + 1 < k),
+        b ⟨j, Nat.lt_of_succ_lt hj⟩ + M ≤ a ⟨j + 1, hj⟩) →
+      b ⟨k - 1, Nat.sub_lt hk Nat.zero_lt_one⟩ + M ≤ a ⟨0, hk⟩ + T →
+      ∃ y : X, Function.IsPeriodicPt f T y ∧
+        ∀ (j : Fin k) (i : ℕ), a j ≤ i → i ≤ b j →
+          dist (f^[i] y) (f^[i - a j] (x j)) < ε
+
+private lemma start_le_of_gap_spec {k M : ℕ} (hk : 0 < k) {a b : Fin k → ℕ}
+    (hab : ∀ j : Fin k, a j ≤ b j)
+    (hgap : ∀ (j : ℕ) (hj : j + 1 < k),
+      b ⟨j, Nat.lt_of_succ_lt hj⟩ + M ≤ a ⟨j + 1, hj⟩) :
+    ∀ j : Fin k, a ⟨0, hk⟩ ≤ a j := fun j ↦ by
+  have hmono : ∀ m hm, a ⟨0, hk⟩ ≤ a ⟨m, hm⟩ := fun m ↦ by
+    induction m with
+    | zero => intro _; exact le_rfl
+    | succ m ih =>
+      intro hm; have := ih (Nat.lt_of_succ_lt hm); have := hab ⟨m, Nat.lt_of_succ_lt hm⟩
+      have := hgap m hm; omega
+  exact hmono j.val j.isLt
+
+/-- Equivalence between canonical `HasPeriodicSpecification` and the zero-start half-open
+non-strict formulation (`a 0 = 0`, `[a j, b j)`, fixed period `b (n - 1) + k`, `≤ ε`,
+`T^[i] (x j)`). -/
+theorem hasPeriodicSpecification_iff_halfOpen_le {T : X → X} :
+    HasPeriodicSpecification T ↔
+      ∀ ε > 0, ∃ k : ℕ, ∀ (n : ℕ) (hn : 0 < n) (x : Fin n → X) (a b : Fin n → ℕ),
+        a ⟨0, hn⟩ = 0 → (∀ j : Fin n, a j < b j) →
+        (∀ (j : ℕ) (hj : j + 1 < n),
+          b ⟨j, Nat.lt_of_succ_lt hj⟩ + k ≤ a ⟨j + 1, hj⟩) →
+        ∃ y : X, T^[b ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ + k] y = y ∧
+          ∀ (j : Fin n) (i : ℕ),
+            a j ≤ i → i < b j → dist (T^[i] y) (T^[i] (x j)) ≤ ε := by
+  refine ⟨fun h ε hε ↦ ?_, fun h ε hε ↦ ?_⟩
+  · obtain ⟨M, _, hM⟩ := h ε hε
+    refine ⟨M, fun n hn x a b ha0 hab hgap ↦ ?_⟩
+    let x' : Fin n → X := fun j ↦ T^[a j] (x j)
+    let b' : Fin n → ℕ := fun j ↦ b j - 1
+    have ha'b' : ∀ j : Fin n, a j ≤ b' j := fun j ↦ by have := hab j; dsimp [b']; omega
+    have hgap' : ∀ (j : ℕ) (hj : j + 1 < n),
+        b' ⟨j, Nat.lt_of_succ_lt hj⟩ + M ≤ a ⟨j + 1, hj⟩ := fun j hj ↦ by
+      have := hab ⟨j, Nat.lt_of_succ_lt hj⟩; have := hgap j hj; dsimp [b']; omega
+    let P : ℕ := b ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ + M
+    have hwrap : b' ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ + M ≤ a ⟨0, hn⟩ + P := by
+      have := hab ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩; dsimp [b', P]; omega
+    obtain ⟨y, hy_per, hy_shad⟩ := hM n hn x' a b' P ha'b' hgap' hwrap
+    refine ⟨y, hy_per.eq, fun j i hi1 hi2 ↦ ?_⟩
+    have hstep := hy_shad j i hi1 (by have := hab j; dsimp [b']; omega)
+    have hsub : T^[i - a j] (x' j) = T^[i] (x j) := by
+      dsimp [x']; rw [← Function.iterate_add_apply, Nat.sub_add_cancel hi1]
+    rw [hsub] at hstep; exact hstep.le
+  · obtain ⟨k₀, hk₀⟩ := h (ε / 3) (by positivity)
+    refine ⟨2 * k₀ + 2, by omega, fun k hk x a b P hab hgap hwrap ↦ ?_⟩
+    let a₀ : ℕ := a ⟨0, hk⟩
+    have ha₀_le : ∀ j : Fin k, a₀ ≤ a j := start_le_of_gap_spec hk hab hgap
+    let a' : Fin k → ℕ := fun j ↦ a j - a₀
+    let b' : Fin k → ℕ := fun j ↦ b j + 1 - a₀
+    have ha'b' : ∀ j : Fin k, a' j < b' j := fun j ↦ by
+      have := ha₀_le j; have := hab j; dsimp [a', b']; omega
+    have hlast_le : b' ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩ + (2 * k₀ + 1) ≤ P := by
+      have := ha₀_le ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩
+      have := hab ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩
+      dsimp [a₀, b'] at *; omega
+    have hP_pos : 0 < P := by
+      have := ha'b' ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩; omega
+    have hshift : ∀ j : Fin k, ∃ z : X, ∀ r : ℕ, r ≤ b j - a j →
+        dist (T^[a' j + r] z) (T^[r] (x j)) ≤ ε / 3 := fun j ↦ by
+      let len : ℕ := b j - a j + 1
+      obtain ⟨p, hp_per, hp_shad⟩ := hk₀ 1 zero_lt_one (fun _ ↦ x j) (fun _ ↦ 0) (fun _ ↦ len)
+        rfl (fun _ ↦ by dsimp [len]; omega) (fun _ hj ↦ absurd hj (by omega))
+      let Q : ℕ := len + k₀
+      have hQ_pos : 0 < Q := by dsimp [Q, len]; omega
+      have hmul_le : a' j ≤ (a' j + 1) * Q :=
+        (Nat.le_add_right (a' j) 1).trans (Nat.le_mul_of_pos_right _ hQ_pos)
+      refine ⟨T^[(a' j + 1) * Q - a' j] p, fun r hr ↦ ?_⟩
+      have hiter : T^[a' j + r] (T^[(a' j + 1) * Q - a' j] p) = T^[r] p := by
+        rw [add_comm (a' j) r, Function.iterate_add_apply,
+          ← Function.iterate_add_apply T (a' j) ((a' j + 1) * Q - a' j),
+          Nat.add_sub_of_le hmul_le, mul_comm (a' j + 1) Q,
+          (Function.IsPeriodicPt.mul_const hp_per (a' j + 1)).eq]
+      rw [hiter]
+      exact hp_shad 0 r (Nat.zero_le r) (by dsimp [len]; omega)
+    choose z hz using hshift
+    let x'' : Fin (k + 1) → X := fun j ↦ if hj : j.val < k then z ⟨j.val, hj⟩ else x ⟨0, hk⟩
+    let a'' : Fin (k + 1) → ℕ := fun j ↦ if hj : j.val < k then a' ⟨j.val, hj⟩ else P - k₀ - 1
+    let b'' : Fin (k + 1) → ℕ := fun j ↦ if hj : j.val < k then b' ⟨j.val, hj⟩ else P - k₀
+    have ha''0 : a'' ⟨0, Nat.succ_pos k⟩ = 0 := by
+      simp only [a'', dite_eq_left hk, a', a₀, Nat.sub_self]
+    have ha''b'' : ∀ j : Fin (k + 1), a'' j < b'' j := fun j ↦ by
+      dsimp only [a'', b'']; split_ifs with hj
+      · exact ha'b' ⟨j.val, hj⟩
+      · have := hlast_le; have := ha'b' ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩; omega
+    have hgap'' : ∀ (j : ℕ) (hj : j + 1 < k + 1),
+        b'' ⟨j, Nat.lt_of_succ_lt hj⟩ + k₀ ≤ a'' ⟨j + 1, hj⟩ := fun j hj ↦ by
+      have hj0 : j < k := by omega
+      dsimp only [a'', b'']; rw [dite_eq_left hj0]
+      by_cases hj1 : j + 1 < k
+      · rw [dite_eq_left hj1]
+        have := ha₀_le ⟨j, hj0⟩; have := hab ⟨j, hj0⟩; have := hgap j hj1
+        dsimp [a', b'] at *; omega
+      · rw [dite_eq_right hj1]
+        have hlast_fin : (⟨j, hj0⟩ : Fin k) = ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩ :=
+          Fin.ext (by dsimp; omega)
+        rw [hlast_fin]; have := hlast_le; omega
+    obtain ⟨y', hy'_per, hy'_shad⟩ := hk₀ (k + 1) (Nat.succ_pos k) x'' a'' b'' ha''0 ha''b'' hgap''
+    have hper_eq : b'' ⟨k + 1 - 1, Nat.sub_lt (Nat.succ_pos k) zero_lt_one⟩ + k₀ = P := by
+      dsimp only [b'']; rw [dite_eq_right (by omega)]
+      have := hlast_le; have := ha'b' ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩; omega
+    rw [hper_eq] at hy'_per
+    have hmul_a0 : a₀ ≤ (a₀ + 1) * P :=
+      (Nat.le_add_right a₀ 1).trans (Nat.le_mul_of_pos_right _ hP_pos)
+    refine ⟨T^[(a₀ + 1) * P - a₀] y', ?_, fun j i hi1 hi2 ↦ ?_⟩
+    · change T^[P] (T^[(a₀ + 1) * P - a₀] y') = T^[(a₀ + 1) * P - a₀] y'
+      rw [← Function.iterate_add_apply, add_comm P _, Function.iterate_add_apply, hy'_per]
+    · have ha₀j := ha₀_le j
+      have hiter : T^[i] (T^[(a₀ + 1) * P - a₀] y') = T^[i - a₀] y' := by
+        conv_lhs => rw [show i = (i - a₀) + a₀ by omega]
+        rw [Function.iterate_add_apply,
+          ← Function.iterate_add_apply T a₀ ((a₀ + 1) * P - a₀),
+          Nat.add_sub_of_le hmul_a0, mul_comm (a₀ + 1) P,
+          (Function.IsPeriodicPt.mul_const hy'_per (a₀ + 1)).eq]
+      have h1 : dist (T^[i - a₀] y') (T^[i - a₀] (z j)) ≤ ε / 3 := by
+        have hstep := hy'_shad ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ (i - a₀)
+          (by simp only [a'', dite_eq_left j.isLt, a', Fin.eta]; omega)
+          (by simp only [b'', dite_eq_left j.isLt, b', Fin.eta]; omega)
+        simp only [x'', dite_eq_left j.isLt, Fin.eta] at hstep; exact hstep
+      have h2 : dist (T^[i - a₀] (z j)) (T^[i - a j] (x j)) ≤ ε / 3 := by
+        have hr_eq : a' j + (i - a j) = i - a₀ := by dsimp [a']; omega
+        simpa only [hr_eq] using hz j (i - a j) (by omega)
+      rw [hiter]
+      linarith [dist_triangle (T^[i - a₀] y') (T^[i - a₀] (z j)) (T^[i - a j] (x j))]
+
+/-- Equivalence between canonical `HasPeriodicSpecification` and the closed-interval `Finset.Icc`
+unshifted formulation (`M : ℕ`, `i ∈ Finset.Icc (a j) (b j)`, `dist (f^[i] p) (f^[i] (x j)) < ε`).
+-/
+theorem hasPeriodicSpecification_iff_Icc {f : X → X} :
+    HasPeriodicSpecification f ↔
+      ∀ ε > 0, ∃ M : ℕ, ∀ (k : ℕ) (hk : 0 < k) (x : Fin k → X) (a b : Fin k → ℕ),
+        (∀ j : Fin k, a j ≤ b j) →
+        (∀ (j : ℕ) (hj : j + 1 < k), b ⟨j, Nat.lt_of_succ_lt hj⟩ + M ≤ a ⟨j + 1, hj⟩) →
+        ∀ q : ℕ, b ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩ + M ≤ a ⟨0, hk⟩ + q →
+        ∃ p : X, Function.IsPeriodicPt f q p ∧
+          ∀ j : Fin k, ∀ i ∈ Finset.Icc (a j) (b j), dist (f^[i] p) (f^[i] (x j)) < ε := by
+  refine ⟨fun h ε hε ↦ ?_, fun h ε hε ↦ ?_⟩
+  · obtain ⟨M, _, hM⟩ := h ε hε
+    refine ⟨M, fun k hk x a b hab hgap q hq ↦ ?_⟩
+    obtain ⟨p, hp_per, hp_shad⟩ := hM k hk (fun j ↦ f^[a j] (x j)) a b q hab hgap hq
+    refine ⟨p, hp_per, fun j i hi ↦ ?_⟩
+    rw [Finset.mem_Icc] at hi
+    have hstep := hp_shad j i hi.1 hi.2
+    rwa [← Function.iterate_add_apply, Nat.sub_add_cancel hi.1] at hstep
+  · obtain ⟨M₀, hM₀⟩ := h (ε / 2) (half_pos hε)
+    refine ⟨max M₀ 1, Nat.lt_of_lt_of_le zero_lt_one (le_max_right _ _),
+      fun k hk x a b T hab hgap hwrap ↦ ?_⟩
+    have hshift : ∀ j : Fin k, ∃ u : X, ∀ r : ℕ, r ≤ b j - a j →
+        dist (f^[a j + r] u) (f^[r] (x j)) < ε / 2 := fun j ↦ by
+      let len : ℕ := b j - a j
+      let q₀ : ℕ := len + M₀ + 1
+      obtain ⟨p, hp_per, hp_shad⟩ := hM₀ 1 zero_lt_one (fun _ ↦ x j) (fun _ ↦ 0)
+        (fun _ ↦ len) (fun _ ↦ Nat.zero_le len) (fun _ hj ↦ absurd hj (by omega))
+        q₀ (by dsimp [q₀]; omega)
+      have hmul_le : a j ≤ (a j + 1) * q₀ :=
+        (Nat.le_add_right (a j) 1).trans (Nat.le_mul_of_pos_right _ (by omega : 0 < q₀))
+      refine ⟨f^[(a j + 1) * q₀ - a j] p, fun r hr ↦ ?_⟩
+      have hiter : f^[a j + r] (f^[(a j + 1) * q₀ - a j] p) = f^[r] p := by
+        rw [add_comm (a j) r, Function.iterate_add_apply,
+          ← Function.iterate_add_apply f (a j) ((a j + 1) * q₀ - a j),
+          Nat.add_sub_of_le hmul_le, mul_comm (a j + 1) q₀,
+          (hp_per.mul_const (a j + 1)).eq]
+      rw [hiter]; exact hp_shad 0 r (Finset.mem_Icc.mpr ⟨Nat.zero_le r, hr⟩)
+    choose x' hx' using hshift
+    obtain ⟨p, hp_per, hp_shad⟩ := hM₀ k hk x' a b hab
+      (fun j hj ↦ le_trans (Nat.add_le_add_left (le_max_left _ _) _) (hgap j hj))
+      T (le_trans (Nat.add_le_add_left (le_max_left _ _) _) hwrap)
+    refine ⟨p, hp_per, fun j i hi1 hi2 ↦ ?_⟩
+    have h1 := hp_shad j i (Finset.mem_Icc.mpr ⟨hi1, hi2⟩)
+    have h2 : dist (f^[i] (x' j)) (f^[i - a j] (x j)) < ε / 2 := by
+      simpa only [Nat.add_sub_of_le hi1] using hx' j (i - a j) (by omega)
+    linarith [dist_triangle (f^[i] p) (f^[i] (x' j)) (f^[i - a j] (x j))]
+
+/-- Periodic specification implies the specification property on any pseudometric space (without
+requiring surjectivity or continuity). -/
+theorem HasPeriodicSpecification.toHasSpecification {f : X → X}
+    (h : HasPeriodicSpecification f) : HasSpecification f := by
+  rw [hasSpecification_iff_exists_gap]
+  intro ε hε
+  obtain ⟨M, _, hM⟩ := h ε hε
+  refine ⟨M, fun k hk x a b hab hgap ↦ ?_⟩
+  obtain ⟨y, _, hy⟩ := hM k hk x a b (b ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩ + M)
+    hab hgap (Nat.le_add_left _ _)
+  exact ⟨y, hy⟩
+
+/-- Every map with periodic specification has a dense set of periodic points. -/
+theorem HasPeriodicSpecification.dense_periodicPts {f : X → X}
+    (h : HasPeriodicSpecification f) : Dense (Function.periodicPts f) := by
+  rw [Metric.dense_iff]
+  intro x ε hε
+  obtain ⟨M, hM_pos, hM⟩ := h ε hε
+  obtain ⟨y, hy_per, hy_shad⟩ := hM 1 zero_lt_one (fun _ ↦ x) (fun _ ↦ 0) (fun _ ↦ 0) M
+    (fun _ ↦ le_rfl) (fun _ hj ↦ absurd hj (by omega)) (by simp)
+  have hy_dist : dist y x < ε := by
+    simpa only [Nat.sub_zero, Function.iterate_zero_apply] using hy_shad 0 0 le_rfl le_rfl
+  exact ⟨y, by simpa only [Metric.mem_ball] using hy_dist, ⟨M, hM_pos, hy_per⟩⟩
 
 end SpecificationDefs
 
@@ -425,6 +651,40 @@ theorem hasAlmostWeakSpecification_iff_of_homeomorph_compactSpace {X Y : Type*}
     HasAlmostWeakSpecification f ↔ HasAlmostWeakSpecification g :=
   hasAlmostWeakSpecification_iff_of_uniformEquiv (e := homeomorphUniformEquivOfCompact h) hconj
 
+private lemma hasPeriodicSpecification_of_uniformEquiv_left {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {e : X ≃ᵤ Y} {f : X → X} {g : Y → Y}
+    (hconj : Function.Semiconj e f g) (hf : HasPeriodicSpecification f) :
+    HasPeriodicSpecification g := by
+  intro ε hε
+  obtain ⟨δ, hδ, huc⟩ := Metric.uniformContinuous_iff.mp e.uniformContinuous ε hε
+  obtain ⟨M, hM_pos, hM⟩ := hf δ hδ
+  refine ⟨M, hM_pos, fun k hk yPts a b T hab hgap hwrap ↦ ?_⟩
+  obtain ⟨p, hp_per, hp_shad⟩ := hM k hk (fun j ↦ e.symm (yPts j)) a b T hab hgap hwrap
+  refine ⟨e p, by change g^[T] (e p) = e p; rw [← hconj.iterate_right T p, hp_per.eq],
+    fun j i hi1 hi2 ↦ ?_⟩
+  have h1 : e (f^[i] p) = g^[i] (e p) := hconj.iterate_right i p
+  have h2 : e (f^[i - a j] (e.symm (yPts j))) = g^[i - a j] (yPts j) := by
+    rw [hconj.iterate_right (i - a j) (e.symm (yPts j)), e.apply_symm_apply]
+  rw [← h1, ← h2]
+  exact huc (hp_shad j i hi1 hi2)
+
+/-- The periodic specification property is invariant under conjugacy by a uniform equivalence
+`e : X ≃ᵤ Y`. -/
+theorem hasPeriodicSpecification_iff_of_uniformEquiv {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {e : X ≃ᵤ Y} {f : X → X} {g : Y → Y} (hconj : Function.Semiconj e f g) :
+    HasPeriodicSpecification f ↔ HasPeriodicSpecification g :=
+  ⟨hasPeriodicSpecification_of_uniformEquiv_left hconj,
+    hasPeriodicSpecification_of_uniformEquiv_left (e := e.symm)
+      (semiconj_symm_of_uniformEquiv hconj)⟩
+
+/-- On compact pseudometric spaces, the periodic specification property is invariant under
+conjugacy by a homeomorphism `h : X ≃ₜ Y`. -/
+theorem hasPeriodicSpecification_iff_of_homeomorph_compactSpace {X Y : Type*} [PseudoMetricSpace X]
+    [CompactSpace X] [PseudoMetricSpace Y] [CompactSpace Y] {h : X ≃ₜ Y} {f : X → X} {g : Y → Y}
+    (hconj : Function.Semiconj h f g) :
+    HasPeriodicSpecification f ↔ HasPeriodicSpecification g :=
+  hasPeriodicSpecification_iff_of_uniformEquiv (e := homeomorphUniformEquivOfCompact h) hconj
+
 private lemma prod_map_iterate_apply {X Y : Type*} (f : X → X) (g : Y → Y) (n : ℕ) (p : X × Y) :
     (Prod.map f g)^[n] p = (f^[n] p.1, g^[n] p.2) := by
   induction n generalizing p with
@@ -483,6 +743,36 @@ theorem hasAlmostWeakSpecification_prod_sum {X Y : Type*} [PseudoMetricSpace X]
     (Metric.sumProdPseudoMetricSpace X Y) (UniformEquiv.refl (X × Y))
     (Prod.map f g) (Prod.map f g) (fun _ ↦ rfl)).mp (hf.prod hg)
 
+/-- Product closure of `HasPeriodicSpecification` on `X × Y` equipped with the product `max`
+metric. -/
+theorem HasPeriodicSpecification.prod {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+    {f : X → X} {g : Y → Y} (hf : HasPeriodicSpecification f) (hg : HasPeriodicSpecification g) :
+    HasPeriodicSpecification (Prod.map f g) := by
+  intro ε hε
+  obtain ⟨M₁, hM₁_pos, hM₁⟩ := hf ε hε
+  obtain ⟨M₂, _, hM₂⟩ := hg ε hε
+  refine ⟨max M₁ M₂, lt_of_lt_of_le hM₁_pos (le_max_left _ _), fun k hk z a b T hab hgap hwrap ↦ ?_⟩
+  obtain ⟨p₁, hp₁_per, hp₁_shad⟩ := hM₁ k hk (fun j ↦ (z j).1) a b T hab
+    (fun j hj ↦ le_trans (Nat.add_le_add_left (le_max_left _ _) _) (hgap j hj))
+    (le_trans (Nat.add_le_add_left (le_max_left _ _) _) hwrap)
+  obtain ⟨p₂, hp₂_per, hp₂_shad⟩ := hM₂ k hk (fun j ↦ (z j).2) a b T hab
+    (fun j hj ↦ le_trans (Nat.add_le_add_left (le_max_right _ _) _) (hgap j hj))
+    (le_trans (Nat.add_le_add_left (le_max_right _ _) _) hwrap)
+  refine ⟨(p₁, p₂), ?_, fun j i hi1 hi2 ↦ ?_⟩
+  · change (Prod.map f g)^[T] (p₁, p₂) = (p₁, p₂)
+    rw [prod_map_iterate_apply, hp₁_per.eq, hp₂_per.eq]
+  · rw [prod_map_iterate_apply, prod_map_iterate_apply, Prod.dist_eq]
+    exact max_lt (hp₁_shad j i hi1 hi2) (hp₂_shad j i hi1 hi2)
+
+/-- Product closure of `HasPeriodicSpecification` on `X × Y` equipped with the `ℓ¹` sum
+pseudometric `Metric.sumProdPseudoMetricSpace X Y`. -/
+theorem hasPeriodicSpecification_prod_sum {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+    {f : X → X} {g : Y → Y} (hf : HasPeriodicSpecification f) (hg : HasPeriodicSpecification g) :
+    @HasPeriodicSpecification (X × Y) (Metric.sumProdPseudoMetricSpace X Y) (Prod.map f g) :=
+  (@hasPeriodicSpecification_iff_of_uniformEquiv _ _ Prod.pseudoMetricSpaceMax
+    (Metric.sumProdPseudoMetricSpace X Y) (UniformEquiv.refl (X × Y))
+    (Prod.map f g) (Prod.map f g) (fun _ ↦ rfl)).mp (hf.prod hg)
+
 end ConjugacyAndProducts
 
 /-! ### Dyadically weighted metric on the two-sided full shift `ℤ → K` -/
@@ -491,6 +781,7 @@ section WeightedShift
 
 /-- Dyadically weighted distance on `ℤ → K`:
 `∑' n : ℤ, dist (x n) (y n) / 2 ^ n.natAbs`. -/
+@[expose]
 noncomputable def shiftWeightedDist {K : Type*} [PseudoMetricSpace K] (x y : ℤ → K) : ℝ :=
   ∑' n : ℤ, dist (x n) (y n) / (2 : ℝ) ^ n.natAbs
 
@@ -651,7 +942,7 @@ theorem shiftWeightedDist_le_sum_Icc_add_tail (x y : ℤ → K) (N : ℕ) :
       Summable (fun n : ℤ ↦ if N < n.natAbs then (1 : ℝ) / (2 : ℝ) ^ n.natAbs else 0) :=
     summable_ite_of_nonneg summable_inv_two_pow_int fun _ ↦ by positivity
   have hcompl_eq :
-      (∑' n : ↑((S : Set ℤ)ᶜ), dist (x n) (y n) / (2 : ℝ) ^ n.1.natAbs) =
+      (∑' n : ↑((S : Set ℤ)ᶜ), dist (x n) (y n) / (2 : ℝ) ^ n.val.natAbs) =
         ∑' n : ℤ, if N < n.natAbs then dist (x n) (y n) / (2 : ℝ) ^ n.natAbs else 0 := by
     rw [tsum_subtype ((S : Set ℤ)ᶜ) (fun n : ℤ ↦ dist (x n) (y n) / (2 : ℝ) ^ n.natAbs)]
     refine tsum_congr fun n ↦ ?_
@@ -723,7 +1014,7 @@ end WeightedShiftProps
 /-- Dyadically weighted pseudometric space structure on `ℤ → K` for a bounded pseudometric space
 `K`, with distance `Dynamics.shiftWeightedDist` and induced topology definitionally equal to
 `Pi.topologicalSpace`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def shiftWeightedPseudoMetricSpace (K : Type*) [PseudoMetricSpace K]
     [BoundedSpace K] : PseudoMetricSpace (ℤ → K) :=
   PseudoMetricSpace.ofDistTopology shiftWeightedDist
@@ -740,7 +1031,7 @@ theorem shiftWeightedPseudoMetricSpace_toTopologicalSpace (K : Type*) [PseudoMet
 /-- Dyadically weighted metric space structure on `ℤ → K` for a bounded metric space `K`, with
 distance `Dynamics.shiftWeightedDist` and induced topology definitionally equal to
 `Pi.topologicalSpace`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def shiftWeightedMetricSpace (K : Type*) [MetricSpace K] [BoundedSpace K] :
     MetricSpace (ℤ → K) :=
   { shiftWeightedPseudoMetricSpace K with
@@ -766,21 +1057,21 @@ private lemma int_intervals_disjoint_of_gap {k N : ℕ} {a b : Fin k → ℕ}
       b ⟨j, Nat.lt_of_succ_lt hj⟩ + (2 * N + 1) ≤ a ⟨j + 1, hj⟩)
     {j₁ j₂ : Fin k} (hlt : j₁ < j₂) :
     (b j₁ : ℤ) + (N : ℤ) < (a j₂ : ℤ) - (N : ℤ) := by
-  have hstep : ∀ d : ℕ, ∀ (h : j₁.1 + d + 1 < k), b j₁ + (2 * N + 1) ≤ a ⟨j₁.1 + d + 1, h⟩ := by
+  have hstep : ∀ d : ℕ, ∀ (h : j₁.val + d + 1 < k), b j₁ + (2 * N + 1) ≤ a ⟨j₁.val + d + 1, h⟩ := by
     intro d; induction d with
-    | zero => exact hgap j₁.1
+    | zero => exact hgap j₁.val
     | succ d ih =>
-      intro h; have hprev : j₁.1 + d + 1 < k := by omega
-      have h1 := ih hprev; have h2 := hab ⟨j₁.1 + d + 1, hprev⟩
-      have h3 := hgap (j₁.1 + d + 1) (by omega)
-      have hfin : (⟨j₁.1 + (d + 1) + 1, h⟩ : Fin k) = ⟨j₁.1 + d + 1 + 1, by omega⟩ :=
-        Fin.ext (show j₁.1 + (d + 1) + 1 = j₁.1 + d + 1 + 1 by omega)
+      intro h; have hprev : j₁.val + d + 1 < k := by omega
+      have h1 := ih hprev; have h2 := hab ⟨j₁.val + d + 1, hprev⟩
+      have h3 := hgap (j₁.val + d + 1) (by omega)
+      have hfin : (⟨j₁.val + (d + 1) + 1, h⟩ : Fin k) = ⟨j₁.val + d + 1 + 1, by omega⟩ :=
+        Fin.ext (show j₁.val + (d + 1) + 1 = j₁.val + d + 1 + 1 by omega)
       rw [hfin]; omega
   have hbound : b j₁ + (2 * N + 1) ≤ a j₂ := by
-    have hlt' : j₁.1 < j₂.1 := hlt
-    have h := hstep (j₂.1 - j₁.1 - 1) (by omega)
-    have hfin : (⟨j₁.1 + (j₂.1 - j₁.1 - 1) + 1, by omega⟩ : Fin k) = j₂ :=
-      Fin.ext (show j₁.1 + (j₂.1 - j₁.1 - 1) + 1 = j₂.1 by omega)
+    have hlt' : j₁.val < j₂.val := hlt
+    have h := hstep (j₂.val - j₁.val - 1) (by omega)
+    have hfin : (⟨j₁.val + (j₂.val - j₁.val - 1) + 1, by omega⟩ : Fin k) = j₂ :=
+      Fin.ext (show j₁.val + (j₂.val - j₁.val - 1) + 1 = j₂.val by omega)
     rwa [hfin] at h
   omega
 
@@ -823,6 +1114,66 @@ theorem hasAlmostWeakSpecification_twoSidedShift_weighted :
 
 end WeightedShiftSpecification
 
+/-- Over any topological space `A`, if `instM` is a pseudometric structure on `ℤ → A` whose
+balls are controlled by symmetric finite coordinate windows `r.natAbs ≤ N`, then
+`Dynamics.twoSidedShift A` satisfies `Dynamics.HasPeriodicSpecification`. -/
+theorem hasPeriodicSpecification_twoSidedShift_of_window (A : Type*) [TopologicalSpace A]
+    (instM : PseudoMetricSpace (ℤ → A))
+    (hwindow : ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ u v : ℤ → A,
+      (∀ r : ℤ, r.natAbs ≤ N → u r = v r) → @dist (ℤ → A) instM.toDist u v < ε) :
+    @HasPeriodicSpecification (ℤ → A) instM ⇑(twoSidedShift A) := by
+  let _ := instM
+  intro ε hε
+  obtain ⟨N, hN⟩ := hwindow ε hε
+  refine ⟨2 * N + 1, by omega, fun k hk x a b T hab hgap hwrap ↦ ?_⟩
+  classical
+  let a₀ : ℤ := (a ⟨0, hk⟩ : ℤ) - (N : ℤ)
+  let rem : ℤ → ℤ := fun m ↦ (m - a₀) % (T : ℤ) + a₀
+  have ha₀_le : ∀ j : Fin k, a ⟨0, hk⟩ ≤ a j := start_le_of_gap_spec hk hab hgap
+  have hT_pos : (0 : ℤ) < T := by
+    have := ha₀_le ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩
+    have := hab ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩
+    omega
+  let y₀ : ℤ → A := fun m ↦
+    if h : ∃ j : Fin k, (a j : ℤ) - (N : ℤ) ≤ m ∧ m ≤ (b j : ℤ) + (N : ℤ) then
+      x h.choose (m - (a h.choose : ℤ))
+    else x ⟨0, hk⟩ 0
+  let p : ℤ → A := fun m ↦ y₀ (rem m)
+  have hp_per : Function.IsPeriodicPt (⇑(twoSidedShift A)) T p := funext fun m ↦ by
+    rw [twoSidedShift_iterate_apply]
+    simp only [p, show rem (m + (T : ℤ)) = rem m by
+      dsimp [rem]; rw [show m + (T : ℤ) - a₀ = (m - a₀) + (T : ℤ) by ring, Int.add_emod_right]]
+  have hy₀_eq : ∀ (j : Fin k) (m : ℤ),
+      (a j : ℤ) - (N : ℤ) ≤ m → m ≤ (b j : ℤ) + (N : ℤ) → y₀ m = x j (m - (a j : ℤ)) :=
+      fun j m hm1 hm2 ↦ by
+    have hex : ∃ j' : Fin k, (a j' : ℤ) - (N : ℤ) ≤ m ∧ m ≤ (b j' : ℤ) + (N : ℤ) := ⟨j, hm1, hm2⟩
+    simp only [y₀, dite_eq_left hex]
+    have hchoose : hex.choose = j := by
+      rcases lt_trichotomy hex.choose j with hlt | heq | hgt
+      · linarith [int_intervals_disjoint_of_gap hab hgap hlt, hex.choose_spec.2]
+      · exact heq
+      · linarith [int_intervals_disjoint_of_gap hab hgap hgt, hex.choose_spec.1]
+    rw [hchoose]
+  have hle_last : ∀ j : Fin k, b j ≤ b ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩ := fun j ↦ by
+    have hhi : ∀ d (h : j.val + d < k), b j ≤ b ⟨j.val + d, h⟩ := fun d ↦ by
+      induction d with
+      | zero => exact fun _ ↦ le_rfl
+      | succ d ih =>
+        intro h
+        have h1 := ih (by omega); have h2 := hgap (j.val + d) h; have h3 := hab ⟨j.val + d + 1, h⟩
+        rw [show (⟨j.val + (d + 1), h⟩ : Fin k) = ⟨j.val + d + 1, h⟩ from rfl]; omega
+    exact (hhi (k - 1 - j.val) (by omega)).trans_eq (congrArg b (Fin.ext (by dsimp; omega)))
+  refine ⟨p, hp_per, fun j i hi1 hi2 ↦ hN _ _ fun r hr ↦ ?_⟩
+  rw [twoSidedShift_iterate_apply, twoSidedShift_iterate_apply]
+  have hlast := hle_last j
+  have ha₀j := ha₀_le j
+  have hmod : 0 ≤ r + (i : ℤ) - a₀ ∧ r + (i : ℤ) - a₀ < (T : ℤ) := by dsimp [a₀]; omega
+  have hrem_id : rem (r + (i : ℤ)) = r + (i : ℤ) := by
+    dsimp [rem]; rw [Int.emod_eq_of_lt hmod.1 hmod.2]; ring
+  rw [show p (r + (i : ℤ)) = y₀ (rem (r + (i : ℤ))) from rfl, hrem_id,
+    hy₀_eq j (r + (i : ℤ)) (by omega) (by omega)]
+  exact congrArg (x j) (by omega)
+
 end WeightedShift
 
 /-! ### Nontrivial positive and negative witnesses -/
@@ -831,7 +1182,7 @@ section Witnesses
 
 /-- Discrete `0-1` metric on `Bool`, whose induced topology is definitionally
 `instTopologicalSpaceBool`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def boolDiscreteMetricSpace : MetricSpace Bool :=
   MetricSpace.ofDistTopology (fun a b : Bool ↦ if a = b then 0 else 1)
     (fun _ ↦ ite_eq_left rfl)

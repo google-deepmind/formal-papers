@@ -37,6 +37,12 @@ inequality on `[0, L]` (`0 < L`) under standard Lean axioms.
   `v ∈ C²([0, L])`.
 * `PaperLib.PDE.interval_neumann_poincare_of_cos_ortho`: higher-mode Neumann Poincaré inequality
   for functions orthogonal to the first `N + 1` cosine modes.
+
+## References
+
+* Subrata Dey, S Ghorai, Malay Banerjee, *Analytical detection of stationary and dynamic
+  patterns in a prey-predator model with reproductive Allee effect in prey growth*,
+  arXiv:2302.02582 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -139,26 +145,27 @@ private lemma memLp_and_integral_sq_reflZero {L : ℝ} (hL : 0 < L) {h : ℝ →
   exact ⟨hMemLp, by rw [← integral_add_adjacent_intervals hintL hintR, hleft, hright, two_mul]⟩
 
 private lemma fourier_add_fourier_neg {L : ℝ} (hL : 0 < L) (n : ℤ) (y : ℝ) :
-    fourier (-n) (y : AddCircle (L - (-L))) + fourier (-n) ((-y : ℝ) : AddCircle (L - (-L))) =
+    AddCircle.fourier (-n) (y : AddCircle (L - (-L))) +
+      AddCircle.fourier (-n) ((-y : ℝ) : AddCircle (L - (-L))) =
       2 * (Real.cos ((n : ℝ) * π * y / L) : ℂ) := by
   have hL_ne : (L : ℂ) ≠ 0 := by exact_mod_cast hL.ne'
   set Y : ℂ := (((n : ℝ) * π * y / L : ℝ) : ℂ)
-  rw [fourier_coe_apply, fourier_coe_apply, ofReal_cos, Complex.cos,
+  rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply, ofReal_cos, Complex.cos,
     show 2 * ((Complex.exp (Y * I) + Complex.exp (-Y * I)) / 2) =
       Complex.exp (-Y * I) + Complex.exp (Y * I) by ring]
   congr 2 <;> (simp only [Y]; push_cast; rw [show (L : ℂ) - -(L : ℂ) = 2 * L by ring]; field_simp)
 
 private lemma fourierCoeffOn_evenReflZero {L : ℝ} (hL : 0 < L) {h : ℝ → ℝ}
     (hh : MemLp h 2 (volume.restrict (Ioc 0 L))) (n : ℤ) :
-    fourierCoeffOn (by linarith : -L < L) (evenReflZero h) n =
+    AddCircle.fourierCoeffOn (by linarith : -L < L) (evenReflZero h) n =
       ((L⁻¹ * ∫ x in (0 : ℝ)..L, h x * Real.cos ((n : ℝ) * π * x / L) : ℝ) : ℂ) := by
   have : IsFiniteMeasure (volume.restrict (Ioc 0 L)) := isFiniteMeasure_restrict.2 (by simp)
   have hhi : IntervalIntegrable (fun x ↦ (h x : ℂ)) volume 0 L :=
     (intervalIntegrable_iff_integrableOn_Ioc_of_le hL.le).2 (hh.ofReal.integrable one_le_two)
   have hhi' : IntervalIntegrable (fun x ↦ (h (-x) : ℂ)) volume (-L) 0 := by
     simpa [zero_sub] using (hhi.comp_sub_left 0).symm
-  let F : ℝ → ℂ := fun x ↦ fourier (-n) (x : AddCircle (L - (-L)))
-  have hFc : Continuous F := (fourier (-n)).continuous.comp (AddCircle.continuous_mk' _)
+  let F : ℝ → ℂ := fun x ↦ AddCircle.fourier (-n) (x : AddCircle (L - (-L)))
+  have hFc : Continuous F := (AddCircle.fourier (-n)).continuous.comp (AddCircle.continuous_mk' _)
   have hleft : ∫ x in (-L)..0, F x * evenReflZero h x = ∫ y in (0 : ℝ)..L, F (-y) * (h y : ℂ) := by
     have hsub := integral_comp_neg (fun x ↦ F x * (h (-x) : ℂ)) (a := (0 : ℝ)) (b := L)
     simp only [neg_neg, neg_zero] at hsub; rw [hsub]
@@ -181,7 +188,7 @@ private lemma fourierCoeffOn_evenReflZero {L : ℝ} (hL : 0 < L) {h : ℝ → �
       rw [uIoc_of_le hL.le]
       filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
       rw [evenReflZero_of_pos hx.1])
-  rw [fourierCoeffOn_eq_integral, Complex.real_smul]
+  rw [AddCircle.fourierCoeffOn_eq_integral, Complex.real_smul]
   change ((1 / (L - -L) : ℝ) : ℂ) * (∫ x in (-L)..L, F x * evenReflZero h x) = _
   rw [← integral_add_adjacent_intervals hintL hintR, hleft, hright, ← integral_add hint2 hint1]
   have hpt : ∀ y : ℝ, F (-y) * (h y : ℂ) + F y * (h y : ℂ) =
@@ -210,7 +217,7 @@ theorem hasSum_sq_intervalCosCoeff {L : ℝ} (hL : 0 < L) {h : ℝ → ℝ}
       (∫ x in (0 : ℝ)..L, h x ^ 2) := by
   obtain ⟨hg_L2, hg_sq⟩ := memLp_and_integral_sq_reflZero hL hh (s := (1 : ℂ)) (by simp)
     (fun x hx ↦ evenReflZero_of_pos hx) (fun x hx ↦ by simpa using evenReflZero_of_nonpos hx)
-  have hP := (hasSum_sq_fourierCoeffOn (by linarith : -L < L) hg_L2).mul_left L
+  have hP := (AddCircle.hasSum_sq_fourierCoeffOn (by linarith : -L < L) hg_L2).mul_left L
   have hL_ne : L ≠ 0 := hL.ne'
   rw [show L * ((L - -L)⁻¹ • ∫ x in (-L)..L, ‖evenReflZero h x‖ ^ 2) =
       ∫ x in (0 : ℝ)..L, h x ^ 2 by

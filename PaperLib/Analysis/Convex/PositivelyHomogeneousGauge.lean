@@ -46,6 +46,11 @@ strict gauges, and the convex positively homogeneous hull `Convex.gaugeHull`:
   `Convex.convexOn_gaugeHull`, `Convex.isGauge_gaugeHull`, `Convex.le_gaugeHull_of_isGauge`,
   `Convex.eqOn_gaugeHull_iff_exists_isGauge`, `Convex.posCone_sphere_eq_univ`,
   `Convex.gaugeHull_sphere_one_eq_norm`, `Convex.exists_gauge_witnesses_euclidean_fin_two`.
+
+## References
+
+* Chao Wang, Jean-Francois Aujol, Guy Gilboa, Yifei Lou, *Minimizing Quotient Regularization
+  Model*, arXiv:2308.04095 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

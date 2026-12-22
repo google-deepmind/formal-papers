@@ -64,6 +64,11 @@ majorization inequality on `SimpleGraph V`:
   `SimpleGraph.exists_antitone_spanningTree_top_sum_le`,
   `SimpleGraph.exists_antitone_spanningTree_top_sum_le_nat`,
   `SimpleGraph.exists_antitone_spanningTree_top_sum_le_real`.
+
+## References
+
+* Hong Liu, Guorui Ma, Yangrui Xiang, Zhifei Yan, *The sharp threshold for rainbow stackings of
+  random edge‐colourings*, arXiv:2606.31376 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -579,7 +584,7 @@ theorem map_kruskalIndexFinset (G : SimpleGraph V) [Fintype G.edgeSet]
     (G.kruskalIndexFinset σ).map (σ.toEmbedding.trans (Function.Embedding.subtype _)) =
       G.kruskalFinset σ := by
   have hsub : (G.kruskalFinset σ : Set (Sym2 V)) ⊆ G.edgeSet :=
-    (isSpanningForest_iff.mp (G.isSpanningForest_kruskalFinset σ)).1
+    G.kruskalFinset_subset_edgeSet σ
   ext e; simp only [Finset.mem_map, mem_kruskalIndexFinset_iff, Function.Embedding.trans_apply,
     Equiv.toEmbedding_apply, Function.Embedding.coe_subtype]
   refine ⟨fun ⟨i, hi, hval⟩ ↦ hval ▸ hi, fun he ↦ ?_⟩

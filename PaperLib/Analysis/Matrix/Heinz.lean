@@ -2,13 +2,16 @@ module
 
 public import PaperLib.Analysis.Matrix.WeightedGeometricMean
 public import Mathlib.LinearAlgebra.Lagrange
-public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 
 import PaperLib.Analysis.Matrix.Loewner.Basic
 import PaperLib.Analysis.Matrix.Loewner.PowerConvexity
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Convex.Function.Topology
-import TauCeti.Analysis.Convex.Midpoint
+import TauCeti.Analysis.Convex.Midpoint.Basic
+import TauCeti.Analysis.Convex.Midpoint.Continuity
 import TauCeti.Analysis.InnerProductSpace.FanDominance
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.FunctionalCalculus
@@ -43,6 +46,11 @@ weighted matrix harmonic mean `Matrix.weightedHarmonicMean`, primary real powers
 - `Matrix.exists_noncommuting_heinz_harmonic_primaryRpow_fin_two`,
   `Matrix.exists_not_posSemidef_hadamard_frobenius_gt_fin_two`,
   `Matrix.exists_posDef_diag_gt_one_hadamard_frobenius_gt_fin_two`.
+
+## References
+
+* Mohammad Sababheh, *Means refinements via convexity*, arXiv:1606.06845 (2016) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -342,7 +350,7 @@ private lemma posDef_rpow_half_spectral {P : Matrix n n 𝕜} (hP : P.PosDef) :
     let ev : n → ℝ := hP.isHermitian.eigenvalues
     U ∈ unitaryGroup n 𝕜 ∧ U * Uᴴ = 1 ∧ P = U * diagonal (fun i ↦ (ev i : 𝕜)) * Uᴴ ∧
       P ^ ((1 : ℝ) / 2) = U * diagonal (fun i ↦ (Real.sqrt (ev i) : 𝕜)) * Uᴴ := by
-  intro U ev; have hU : U ∈ unitaryGroup n 𝕜 := hP.isHermitian.eigenvectorUnitary.2
+  intro U ev; have hU : U ∈ unitaryGroup n 𝕜 := hP.isHermitian.eigenvectorUnitary.property
   have hUU : U * Uᴴ = 1 := by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp hU
   have hspec : P = U * diagonal (fun i ↦ (ev i : 𝕜)) * Uᴴ := by
     have h0 := hP.isHermitian.spectral_theorem; rw [Unitary.conjStarAlgAut_apply] at h0; exact h0

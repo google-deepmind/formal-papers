@@ -462,7 +462,7 @@ theorem not_isPartitionRegular_doubleValueMatrix :
   have hx_rat : (2 : ℚ) * (x 0 : ℕ) = (x 1 : ℕ) := by linarith
   have hx_nat : (x 1 : ℕ) = 2 * (x 0 : ℕ) := by exact_mod_cast hx_rat.symm
   have hfact : ((x 1 : ℕ).factorization 2) = ((x 0 : ℕ).factorization 2) + 1 := by
-    rw [hx_nat, Nat.factorization_mul (by omega) (x 0).ne_zero, Finsupp.add_apply,
+    rw [hx_nat, Nat.factorization_mul (by omega) (x 0).ne_zero, add_apply,
       Nat.Prime.factorization_self Nat.prime_two, add_comm]
   have hmod : ((x 1 : ℕ).factorization 2) % 2 = ((x 0 : ℕ).factorization 2) % 2 :=
     congrArg Fin.val ((hi 1).trans (hi 0).symm)
@@ -504,7 +504,8 @@ theorem exists_homogeneous_brauer_bound (r q k : ℕ) (hq : 1 ≤ q) (hk : 1 ≤
     refine ⟨N, Nat.mul_pos hq (Nat.mul_pos hq hM_pos), fun c ↦ ?_⟩
     have hqM_le_N : q * M ≤ N := Nat.le_mul_of_pos_left (q * M) hq
     let c_tilde : {y : ℕ // 1 ≤ y ∧ y ≤ M} → Fin (r + 1) :=
-      fun y ↦ c ⟨q * y.1, Nat.mul_pos hq y.2.1, (Nat.mul_le_mul_left q y.2.2).trans hqM_le_N⟩
+      fun y ↦ c ⟨q * y.val, Nat.mul_pos hq y.property.1,
+          (Nat.mul_le_mul_left q y.property.2).trans hqM_le_N⟩
     obtain ⟨i₀, a₀, d₀, ha₀_pos, hd₀_pos, hprog₀'⟩ :=
       Nat.isArithProgRamsey_iff_iccOne.mp hM_ramsey c_tilde
     have had₀ : a₀ + (L - 1) * d₀ ≤ M := (hprog₀' (L - 1) (by omega)).1.2
@@ -535,19 +536,20 @@ theorem exists_homogeneous_brauer_bound (r q k : ℕ) (hq : 1 ≤ q) (hk : 1 ≤
       exact (congrArg c (Subtype.ext hval.symm)).trans (hprog₀ (u * z) huz)
     · push Not at hex
       let shrinkColor : {j : Fin (r + 1) // j ≠ i₀} → Fin r := fun j ↦
-        if hj : j.1.1 < i₀.1 then ⟨j.1.1, by omega⟩
-        else ⟨j.1.1 - 1, by
-          have hne : j.1.1 ≠ i₀.1 := fun h ↦ j.2 (Fin.ext h)
-          have hlt := j.1.isLt; omega⟩
+        if hj : j.val.val < i₀.val then ⟨j.val.val, by omega⟩
+        else ⟨j.val.val - 1, by
+          have hne : j.val.val ≠ i₀.val := fun h ↦ j.property (Fin.ext h)
+          have hlt := j.val.isLt; omega⟩
       have hshrink_inj : ∀ x y : {j : Fin (r + 1) // j ≠ i₀},
-          shrinkColor x = shrinkColor y → x.1 = y.1 := fun x y hxy ↦ by
+          shrinkColor x = shrinkColor y → x.val = y.val := fun x y hxy ↦ by
         have hval := congrArg Fin.val hxy; dsimp only [shrinkColor] at hval
-        have hne_x : x.1.1 ≠ i₀.1 := fun h ↦ x.2 (Fin.ext h)
-        have hne_y : y.1.1 ≠ i₀.1 := fun h ↦ y.2 (Fin.ext h)
+        have hne_x : x.val.val ≠ i₀.val := fun h ↦ x.property (Fin.ext h)
+        have hne_y : y.val.val ≠ i₀.val := fun h ↦ y.property (Fin.ext h)
         split_ifs at hval <;> simp only at hval <;> exact Fin.ext (by omega)
       let c_sub : {z : ℕ // 1 ≤ z ∧ z ≤ Nr} → {j : Fin (r + 1) // j ≠ i₀} := fun z ↦
-        ⟨c ⟨q * (q * (d₀ * z.1)), Nat.mul_pos hq (Nat.mul_pos hq (Nat.mul_pos hd₀_pos z.2.1)),
-          hstep_bound z.1 z.2.2⟩, fun h ↦ hex z.1 z.2.1 z.2.2 h⟩
+        ⟨c ⟨q * (q * (d₀ * z.val)), Nat.mul_pos hq (Nat.mul_pos hq
+            (Nat.mul_pos hd₀_pos z.property.1)),
+          hstep_bound z.val z.property.2⟩, fun h ↦ hex z.val z.property.1 z.property.2 h⟩
       obtain ⟨a₁, d₁, i₁, ha₁_pos, hd₁_pos, hqd₁, hqakd₁, hcd₁, hprog₁⟩ :=
         hNr (fun z ↦ shrinkColor (c_sub z))
       let s : ℕ := q * (q * d₀)
@@ -562,16 +564,16 @@ theorem exists_homogeneous_brauer_bound (r q k : ℕ) (hq : 1 ≤ q) (hk : 1 ≤
           dsimp only [a, d, s]; ring
         exact h1 ▸ hstep_bound (q * a₁ + k * d₁) hqakd₁
       let z_step : {z : ℕ // 1 ≤ z ∧ z ≤ Nr} := ⟨q * d₁, Nat.mul_pos hq hd₁_pos, hqd₁⟩
-      refine ⟨a, d, (c_sub z_step).1, Nat.mul_pos hs_pos ha₁_pos, Nat.mul_pos hs_pos hd₁_pos,
+      refine ⟨a, d, (c_sub z_step).val, Nat.mul_pos hs_pos ha₁_pos, Nat.mul_pos hs_pos hd₁_pos,
         hqd, hqakd, ?_, fun u hu ↦ ?_⟩
-      · have hval : q * d = q * (q * (d₀ * z_step.1)) := by dsimp only [d, s, z_step]; ring
+      · have hval : q * d = q * (q * (d₀ * z_step.val)) := by dsimp only [d, s, z_step]; ring
         exact congrArg c (Subtype.ext hval)
       · let z_u : {z : ℕ // 1 ≤ z ∧ z ≤ Nr} :=
           ⟨q * a₁ + u * d₁, by have := Nat.mul_pos hq ha₁_pos; omega, by
             have := Nat.mul_le_mul_right d₁ hu; omega⟩
-        have hfull_eq : (c_sub z_u).1 = (c_sub z_step).1 :=
+        have hfull_eq : (c_sub z_u).val = (c_sub z_step).val :=
           hshrink_inj (c_sub z_u) (c_sub z_step) ((hprog₁ u hu).trans hcd₁.symm)
-        have hval : q * a + u * d = q * (q * (d₀ * z_u.1)) := by dsimp only [a, d, s, z_u]; ring
+        have hval : q * a + u * d = q * (q * (d₀ * z_u.val)) := by dsimp only [a, d, s, z_u]; ring
         exact (congrArg c (Subtype.ext hval)).trans hfull_eq
 
 end Nat
@@ -588,7 +590,7 @@ theorem exists_mono_homogeneous_prog {κ : Type*} [Finite κ] (q k : ℕ+) (c : 
   have hκ : Nonempty κ := ⟨c 1⟩
   obtain ⟨r, ⟨e⟩⟩ := Finite.exists_equiv_fin κ
   obtain ⟨N, _, hN⟩ := Nat.exists_homogeneous_brauer_bound r (q : ℕ) (k : ℕ) q.pos k.pos
-  obtain ⟨a, d, i, ha, hd, _, _, hcd, hprog⟩ := hN (fun x ↦ e (c ⟨x.1, x.2.1⟩))
+  obtain ⟨a, d, i, ha, hd, _, _, hcd, hprog⟩ := hN (fun x ↦ e (c ⟨x.val, x.property.1⟩))
   exact ⟨⟨a, ha⟩, ⟨d, hd⟩, e.symm i,
     e.injective (by rw [Equiv.apply_symm_apply]; exact hcd),
     fun u hu ↦ e.injective (by rw [Equiv.apply_symm_apply]; exact hprog u hu)⟩
@@ -649,7 +651,7 @@ theorem satisfiesColumnsCondition_singleEqMatrix_iff {n K : Type*} [Field K]
         fun s₁ s₂ hs ↦ absurd (Fin.ext (by omega)) hs,
         fun j ↦ ⟨0, Finset.mem_univ j⟩, hJ_zero_col, fun s ↦ Fin.elim0 s⟩
     · have hJc_ne : Jᶜ.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]; intro hempty; apply hJ_univ
+        rw [← Finset.ne_empty_iff_nonempty]; intro hempty; apply hJ_univ
         ext j; simp only [Finset.mem_univ, iff_true]; by_contra hj
         exact Finset.notMem_empty j (hempty ▸ Finset.mem_compl.mpr hj)
       let B : Fin 2 → Finset n := ![J, Jᶜ]
@@ -789,7 +791,7 @@ theorem exists_sum_eq_zero_of_isPartitionRegular_singleEqMatrix {n : Type*}
       refine (Finset.sum_congr rfl (fun j _ ↦ ?_)).trans hsol
       rw [hx_decomp j]; ring
     exact (mul_eq_zero.mp hsum').resolve_left (pow_ne_zero e (Int.natCast_ne_zero.mpr hp.ne_zero))
-  have hmod : (u.1 : ZMod p) * (∑ j ∈ J, (c j : ZMod p)) = 0 := by
+  have hmod : (u.val : ZMod p) * (∑ j ∈ J, (c j : ZMod p)) = 0 := by
     have hcast := congrArg (Int.cast : ℤ → ZMod p) hdiv
     rw [Int.cast_zero] at hcast
     push_cast at hcast
@@ -804,14 +806,14 @@ theorem exists_sum_eq_zero_of_isPartitionRegular_singleEqMatrix {n : Type*}
       rw [hp0, zero_mul, mul_zero]
     have hJsum : ∑ j ∈ J,
         (c j : ZMod p) * ((p : ZMod p) ^ ((x j : ℕ).factorization p - e) * (mPart (x j) : ZMod p)) =
-          (u.1 : ZMod p) * ∑ j ∈ J, (c j : ZMod p) := by
+          (u.val : ZMod p) * ∑ j ∈ J, (c j : ZMod p) := by
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j hj ↦ ?_
-      have hchi : (mPart (x j) : ZMod p) = u.1 := congrArg Subtype.val (hmono j)
+      have hchi : (mPart (x j) : ZMod p) = u.val := congrArg Subtype.val (hmono j)
       rw [(Finset.mem_filter.mp hj).2, Nat.sub_self, pow_zero, one_mul, hchi, mul_comm]
     rwa [hcompl, add_zero, hJsum] at hcast
   have hdvd : (p : ℤ) ∣ ∑ j ∈ J, c j := by
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    simpa using (mul_eq_zero.mp hmod).resolve_left u.2
+    simpa using (mul_eq_zero.mp hmod).resolve_left u.property
   have habs_lt : (∑ j ∈ J, c j).natAbs < p := by
     have h1 := natAbs_sum_le J c
     have h2 : ∑ j ∈ J, (c j).natAbs ≤ B :=

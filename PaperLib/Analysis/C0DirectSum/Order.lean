@@ -51,6 +51,12 @@ Krengel's Walsh–Hadamard block-isometry counterexample:
   `C0DirectSum.krengelBlockOp`, `C0DirectSum.krengelOperator`, `C0DirectSum.krengelWitness`,
   `C0DirectSum.not_bddAbove_krengelOperator_image_Icc`,
   `C0DirectSum.not_isOrderBounded_krengelOperator`
+
+## References
+
+* Eduard Emelyanov, Nazife Erkursun-Ozcan, Svetlana Gorokhova, *Relatively uniformly continuous
+  semigroups on ordered vector spaces*, arXiv:2412.21074 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -63,7 +69,7 @@ open scoped BigOperators ENNReal NNReal
 private lemma isDirectedOrder_of_directedOn {α : Type*} [PartialOrder α] {S : Set α}
     (hdir : DirectedOn (· ≤ ·) S) : IsDirectedOrder S where
   directed a b := by
-    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.1 a.2 b.1 b.2
+    obtain ⟨c, hcS, hac, hbc⟩ := hdir a.val a.property b.val b.property
     exact ⟨⟨c, hcS⟩, hac, hbc⟩
 
 private lemma finset_exists_le_of_directedOn {α : Type*} [PartialOrder α] {S : Set α}
@@ -76,7 +82,7 @@ private lemma finset_exists_le_of_directedOn {α : Type*} [PartialOrder α] {S :
     exact ⟨⟨x₀, hx₀⟩, by simp⟩
   | @insert i s _ ih =>
     obtain ⟨a₀, ha₀⟩ := ih
-    obtain ⟨c, hcS, hic, h0c⟩ := hdir (f i).1 (f i).2 a₀.1 a₀.2
+    obtain ⟨c, hcS, hic, h0c⟩ := hdir (f i).val (f i).property a₀.val a₀.property
     refine ⟨⟨c, hcS⟩, fun j hj ↦ ?_⟩
     rcases Finset.mem_insert.1 hj with rfl | hjs
     · exact hic
@@ -275,10 +281,10 @@ private lemma exists_coord_tendsto_of_directed [∀ i, HasOrderContinuousNorm (X
   have hSi_ne (i : ι) : Nonempty (S_i i) := (hne_i i).to_subtype
   have hSi_dir (i : ι) : IsDirectedOrder (S_i i) := isDirectedOrder_of_directedOn (hdir_i i)
   have hu_nonneg (i : ι) : 0 ≤ u i :=
-    ge_of_tendsto' (hu_lim i) fun v ↦ hnonneg_i i v.1 v.2
+    ge_of_tendsto' (hu_lim i) fun v ↦ hnonneg_i i v.val v.property
   have hu_le_b (i : ι) : u i ≤ b i :=
     le_of_tendsto' (hu_lim i) fun v ↦ by
-      obtain ⟨x, hxS, hxv⟩ := v.2
+      obtain ⟨x, hxS, hxv⟩ := v.property
       exact hxv ▸ hb hxS i
   have h_le_u (i : ι) ⦃x : C0DirectSum 𝕜 X⦄ (hxS : x ∈ S) : x i ≤ u i := by
     have hmem : x i ∈ S_i i := ⟨x, hxS, rfl⟩
@@ -307,7 +313,7 @@ private lemma tendsto_mk_of_coord_tendsto
     simpa using (NormedAddGroup.tendsto_nhds_zero.1 b.tendsto_norm_cofinite) (ε / 2) hε2
   have hfin : {i : ι | ¬ ‖b i‖ < ε / 2}.Finite := by
     simpa [eventually_cofinite] using hb_ev
-  have ha_ex (i : ι) : ∃ a : S, ∀ x : S, a ≤ x → dist (x.1 i) (u i) < ε / 2 := by
+  have ha_ex (i : ι) : ∃ a : S, ∀ x : S, a ≤ x → dist (x.val i) (u i) < ε / 2 := by
     have hSi_ne : Nonempty ((fun x : C0DirectSum 𝕜 X ↦ x i) '' S) := (hne.image _).to_subtype
     have hSi_dir : IsDirectedOrder ((fun x : C0DirectSum 𝕜 X ↦ x i) '' S) := by
       refine isDirectedOrder_of_directedOn ?_
@@ -317,7 +323,7 @@ private lemma tendsto_mk_of_coord_tendsto
     have hlim_i := Metric.tendsto_nhds.1 (hu_lim i) (ε / 2) hε2
     rw [eventually_atTop] at hlim_i
     obtain ⟨⟨y₀, a, haS, rfl⟩, hv₀⟩ := hlim_i
-    exact ⟨⟨a, haS⟩, fun x hax ↦ hv₀ ⟨x.1 i, ⟨x.1, x.2, rfl⟩⟩ (hax i)⟩
+    exact ⟨⟨a, haS⟩, fun x hax ↦ hv₀ ⟨x.val i, ⟨x.val, x.property, rfl⟩⟩ (hax i)⟩
   obtain ⟨a, ha⟩ := Classical.axiomOfChoice ha_ex
   obtain ⟨a₀, ha₀⟩ := finset_exists_le_of_directedOn hne hdir hfin.toFinset a
   rw [eventually_atTop]
@@ -326,17 +332,17 @@ private lemma tendsto_mk_of_coord_tendsto
   refine ((norm_le_iff hε2.le).2 fun i ↦ ?_).trans_lt (half_lt_self hε)
   rw [sub_apply, mk_apply]
   by_cases hi : i ∈ hfin.toFinset
-  · have hd : dist (x.1 i) (u i) < ε / 2 := ha i x ((ha₀ i hi).trans hx)
+  · have hd : dist (x.val i) (u i) < ε / 2 := ha i x ((ha₀ i hi).trans hx)
     rw [dist_eq_norm] at hd
     exact hd.le
   · have hbi : ‖b i‖ < ε / 2 := by
       simpa [hfin.mem_toFinset] using hi
-    have h0_sub : 0 ≤ u i - x.1 i := sub_nonneg.2 (h_le_u i x.2)
-    have hsub_le_b : u i - x.1 i ≤ b i := by
-      calc u i - x.1 i ≤ u i - 0 := sub_le_sub_left (hnonneg x.1 x.2 i) (u i)
+    have h0_sub : 0 ≤ u i - x.val i := sub_nonneg.2 (h_le_u i x.property)
+    have hsub_le_b : u i - x.val i ≤ b i := by
+      calc u i - x.val i ≤ u i - 0 := sub_le_sub_left (hnonneg x.val x.property i) (u i)
         _ = u i := sub_zero (u i)
         _ ≤ b i := hu_le_b i
-    calc ‖x.1 i - u i‖ = ‖u i - x.1 i‖ := norm_sub_rev (x.1 i) (u i)
+    calc ‖x.val i - u i‖ = ‖u i - x.val i‖ := norm_sub_rev (x.val i) (u i)
       _ ≤ ‖b i‖ := norm_le_norm_of_nonneg_of_le h0_sub hsub_le_b
       _ ≤ ε / 2 := hbi.le
 
@@ -410,8 +416,8 @@ instance instHasOrderContinuousNorm {E F : Type*}
     have hS₂_ne : Nonempty S₂ := hne₂.to_subtype
     have hS₁_dir : IsDirectedOrder S₁ := isDirectedOrder_of_directedOn hdir₁
     have hS₂_dir : IsDirectedOrder S₂ := isDirectedOrder_of_directedOn hdir₂
-    let φ₁ : S → S₁ := fun p ↦ ⟨p.1.1, p.1, p.2, rfl⟩
-    let φ₂ : S → S₂ := fun p ↦ ⟨p.1.2, p.1, p.2, rfl⟩
+    let φ₁ : S → S₁ := fun p ↦ ⟨p.val.1, p.val, p.property, rfl⟩
+    let φ₂ : S → S₂ := fun p ↦ ⟨p.val.2, p.val, p.property, rfl⟩
     have hφ₁ : Tendsto φ₁ atTop atTop := tendsto_atTop.2 fun ⟨_, p, hp, rfl⟩ ↦
       eventually_atTop.2 ⟨⟨p, hp⟩, fun _ hq ↦ hq.1⟩
     have hφ₂ : Tendsto φ₂ atTop atTop := tendsto_atTop.2 fun ⟨_, p, hp, rfl⟩ ↦
@@ -449,10 +455,10 @@ instance instHasOrderContinuousNorm {p : ℝ≥0∞} [Fact (1 ≤ p)] {ι : Type
     choose u hu_lim using hu_ex
     have hSi_ne (i : ι) : Nonempty (S_i i) := (hne_i i).to_subtype
     have hSi_dir (i : ι) : IsDirectedOrder (S_i i) := isDirectedOrder_of_directedOn (hdir_i i)
-    let φ (i : ι) : S → S_i i := fun x ↦ ⟨x.1 i, x.1, x.2, rfl⟩
+    let φ (i : ι) : S → S_i i := fun x ↦ ⟨x.val i, x.val, x.property, rfl⟩
     have hφ (i : ι) : Tendsto (φ i) atTop atTop := tendsto_atTop.2 fun ⟨_, y, hy, rfl⟩ ↦
-      eventually_atTop.2 ⟨⟨y, hy⟩, fun x hxy ↦ (WithLp.ofLp_le_ofLp.2 (show y ≤ x.1 from hxy)) i⟩
-    have hpi : Tendsto (fun x : S ↦ fun i : ι ↦ x.1 i) atTop (𝓝 u) :=
+      eventually_atTop.2 ⟨⟨y, hy⟩, fun x hxy ↦ (WithLp.ofLp_le_ofLp.2 (show y ≤ x.val from hxy)) i⟩
+    have hpi : Tendsto (fun x : S ↦ fun i : ι ↦ x.val i) atTop (𝓝 u) :=
       tendsto_pi_nhds.2 fun i ↦ (hu_lim i).comp (hφ i)
     exact ⟨WithLp.toLp p u, (PiLp.continuous_toLp p E).continuousAt.tendsto.comp hpi⟩
 

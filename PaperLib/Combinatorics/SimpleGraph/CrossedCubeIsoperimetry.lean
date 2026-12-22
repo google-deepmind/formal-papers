@@ -26,6 +26,11 @@ $2$, and $3$ under standard Lean axioms.
 * `SimpleGraph.card_cutEdgeFinset_crossedCubeGraph_ge_of_three`: for `4 ≤ n` and
   `3 ≤ U.card ≤ 2 ^ (n - 1)`, at least `3 * n - 4` edges cross the cut boundary of `U`.
 * Non-vacuity witness: `SimpleGraph.card_cutEdgeFinset_crossedCubeGraph_three_witness`.
+
+## References
+
+* Lina Ba, Heping Zhang, *The structure connectivity of Data Center Networks*, arXiv:2212.13003
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -45,16 +50,16 @@ private def crossFlip (k : ℕ) (x : Fin (k + 1) → Bool) : Fin (k + 1) → Boo
   (crossedCubeNbr (k + 2) (snocBool x false) (Fin.last (k + 1))) ∘ Fin.castSucc
 
 private theorem crossFlip_apply (k : ℕ) (x : Fin (k + 1) → Bool) (j : Fin (k + 1)) :
-    crossFlip k x j = if j.1 % 2 = 1 then x j != x ⟨j.1 - 1, by omega⟩ else x j := by
+    crossFlip k x j = if j.val % 2 = 1 then x j != x ⟨j.val - 1, by omega⟩ else x j := by
   dsimp [crossFlip]
   rw [crossedCubeNbr_apply]
   have hne : j.castSucc ≠ Fin.last (k + 1) := Fin.castSucc_ne_last j
-  have hlt : j.1 < (Fin.last (k + 1)).1 := by rw [Fin.val_last]; exact j.2
-  have hval : j.castSucc.1 = j.1 := rfl
+  have hlt : j.val < (Fin.last (k + 1)).val := by rw [Fin.val_last]; exact j.isLt
+  have hval : j.castSucc.val = j.val := rfl
   simp only [hne, hval, hlt, true_and, ↓reduceIte]
   split_ifs with hpar
-  · have hprev : (⟨j.1 - 1, by omega⟩ : Fin (k + 2)) =
-        (⟨j.1 - 1, by omega⟩ : Fin (k + 1)).castSucc := rfl
+  · have hprev : (⟨j.val - 1, by omega⟩ : Fin (k + 2)) =
+        (⟨j.val - 1, by omega⟩ : Fin (k + 1)).castSucc := rfl
     simp only [snocBool, hprev, Fin.snoc_castSucc]
   · simp [snocBool]
 
@@ -62,10 +67,10 @@ private theorem crossFlip_involutive (k : ℕ) (x : Fin (k + 1) → Bool) :
     crossFlip k (crossFlip k x) = x := by
   funext j
   rw [crossFlip_apply]
-  by_cases hpar : j.1 % 2 = 1
-  · have hprev : ((⟨j.1 - 1, by omega⟩ : Fin (k + 1)).1 % 2) ≠ 1 := by dsimp; omega
+  by_cases hpar : j.val % 2 = 1
+  · have hprev : ((⟨j.val - 1, by omega⟩ : Fin (k + 1)).val % 2) ≠ 1 := by dsimp; omega
     simp only [hpar, ↓reduceIte, crossFlip_apply, hprev]
-    cases x j <;> cases x ⟨j.1 - 1, by omega⟩ <;> decide
+    cases x j <;> cases x ⟨j.val - 1, by omega⟩ <;> decide
   · simp only [hpar, ↓reduceIte, crossFlip_apply]
 
 private theorem snocBool_adj_crossFlip (k : ℕ) (x : Fin (k + 1) → Bool) :

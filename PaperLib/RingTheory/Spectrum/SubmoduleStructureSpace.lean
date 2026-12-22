@@ -78,6 +78,11 @@ Noetherian module, together with separating witnesses on `ℤ`.
   `Submodule.spectralSpace_structureSpace_properSubmodules_int`,
   `Submodule.not_t1Space_structureSpace_properSubmodules_int`: non-vacuity and non-$T_1$
   separating witnesses on `ℤ`.
+
+## References
+
+* Amartya Goswami, *Topological properties of some classes of submodules*, arXiv:2304.07692
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 universe u v
@@ -130,7 +135,7 @@ theorem val_injective (D : Set (Submodule R M)) :
 @[expose]
 def equivSubtype (D : Set (Submodule R M)) : StructureSpace D ≃ D where
   toFun L := ⟨L.val, L.property⟩
-  invFun L := ⟨L.1, L.2⟩
+  invFun L := ⟨L.val, L.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -138,7 +143,7 @@ def equivSubtype (D : Set (Submodule R M)) : StructureSpace D ≃ D where
 theorem equivSubtype_def (D : Set (Submodule R M)) :
     equivSubtype D =
       { toFun := fun L ↦ ⟨L.val, L.property⟩
-        invFun := fun L ↦ ⟨L.1, L.2⟩
+        invFun := fun L ↦ ⟨L.val, L.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl } :=
   rfl
@@ -152,7 +157,7 @@ theorem equivSubtype_apply (D : Set (Submodule R M)) (L : StructureSpace D) :
 /-- Evaluation of the inverse of `StructureSpace.equivSubtype`. -/
 @[simp, grind =]
 theorem equivSubtype_symm_apply (D : Set (Submodule R M)) (L : D) :
-    (equivSubtype D).symm L = ⟨L.1, L.2⟩ :=
+    (equivSubtype D).symm L = ⟨L.val, L.property⟩ :=
   rfl
 
 /-- For a submodule `N : Submodule R M`, the subbasic closed locus
@@ -504,12 +509,12 @@ private theorem exists_finset_inter_Ici_eq_biUnion_of_isClosed [hNoeth : IsNoeth
         (isTopologicalBasis_of_subbasis hsub).mem_nhds_iff.mp (hopen.mem_nhds hmem)
       dsimp only at hNV hVC
       have : Fintype G := hGfin.fintype
-      choose f hf using fun W : G ↦ hGsub W.2
+      choose f hf using fun W : G ↦ hGsub W.property
       let F₀ : Finset (Submodule R M) := Finset.univ.image f
       have hnot_le : ∀ K ∈ F₀, ¬ (K ≤ N) := by
         intro K hKF₀ hKN
         obtain ⟨W, _, rfl⟩ := Finset.mem_image.mp hKF₀
-        have hNW : WithLower.toLower N ∈ W.1 := hNV W.1 W.2
+        have hNW : WithLower.toLower N ∈ W.val := hNV W.val W.property
         rw [← hf W] at hNW
         exact hNW hKN
       have hcov : C ∩ Ici (WithLower.toLower N) ⊆ ⋃ K ∈ F₀, Ici (WithLower.toLower (N ⊔ K)) := by
@@ -659,9 +664,9 @@ private theorem noetherianSpace_withLower_of_isNoetherian [IsNoetherian R M] :
       exact hx (Acc.intro x hall)
     choose step hstep_lt hstep_not using hex
     let seq : ℕ → {x : Closeds (WithLower (Submodule R M)) // ¬ Acc (· < ·) x} :=
-      Nat.rec ⟨a, hnot_acc⟩ fun _ cur ↦ ⟨step cur.1 cur.2, hstep_not cur.1 cur.2⟩
-    let f : ℕ → Closeds (WithLower (Submodule R M)) := fun n ↦ (seq n).1
-    have hf_step : ∀ n, f (n + 1) < f n := fun n ↦ hstep_lt (seq n).1 (seq n).2
+      Nat.rec ⟨a, hnot_acc⟩ fun _ cur ↦ ⟨step cur.val cur.property, hstep_not cur.val cur.property⟩
+    let f : ℕ → Closeds (WithLower (Submodule R M)) := fun n ↦ (seq n).val
+    have hf_step : ∀ n, f (n + 1) < f n := fun n ↦ hstep_lt (seq n).val (seq n).property
     have hf_anti : Antitone f := by
       intro i j hij
       obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hij
@@ -730,16 +735,17 @@ private theorem isCompactElement_top_of_moduleFinite {R : Type u} {M : Type v}
       (↑t : Set (Submodule R M)) ⊆ s ∧ x ∈ t.sup id := fun x _ ↦
     hsP (hs trivial)
   choose f hf_sub hf_mem using hall
-  refine ⟨S.attach.biUnion fun x ↦ f x.1 x.2, ?_, ?_⟩
+  refine ⟨S.attach.biUnion fun x ↦ f x.val x.property, ?_, ?_⟩
   · intro N hN
     rw [Finset.mem_coe, Finset.mem_biUnion] at hN
     obtain ⟨x, _, hNx⟩ := hN
-    exact hf_sub x.1 x.2 hNx
+    exact hf_sub x.val x.property hNx
   · rw [← hS, Submodule.span_le]
     intro x hxS
-    have hle : (f x hxS).sup id ≤ (S.attach.biUnion fun y : S ↦ f y.1 y.2).sup id :=
+    have hle : (f x hxS).sup id ≤ (S.attach.biUnion fun y : S ↦ f y.val y.property).sup id :=
       Finset.sup_mono
-        (Finset.subset_biUnion_of_mem (fun y : S ↦ f y.1 y.2) (Finset.mem_attach S ⟨x, hxS⟩))
+        (Finset.subset_biUnion_of_mem (fun y : S ↦ f y.val y.property)
+            (Finset.mem_attach S ⟨x, hxS⟩))
     exact hle (hf_mem x hxS)
 
 /-- For any finitely generated module `M` over a semiring `R`, the structure space of all proper

@@ -39,6 +39,12 @@ times, and the zero-dimensional base case.
   specialization to `EuclideanSpace ℝ (Fin m)`.
 - `Dynamics.musat_avoidance_set_eq_zero`: avoidance of any subset of NPH unstable fixed points.
 - `Dynamics.musat_avoidance_set_from_time_eq_zero`: avoidance from an arbitrary start time `k₀`.
+
+## References
+
+* Jiseok Chae, Donghwan Kim, *Understanding Schedule-Free Methods in Nonconvex Optimization:
+  Rate Guarantees and Escaping Saddles*, arXiv:2607.09167 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -77,11 +83,11 @@ private lemma measure_preimage_eq_zero_of_contDiff_ae_bijective
       (hφ.continuous_fderiv one_ne_zero)
   have hU_compl : vol Uᶜ = 0 := ae_iff.mp hbij
   let f' : U → E ≃L[ℝ] E := fun x ↦
-    (LinearEquiv.ofBijective (fderiv ℝ φ x.1).toLinearMap x.2).toContinuousLinearEquiv
-  have hf'_coe : ∀ x : U, (f' x : E →L[ℝ] E) = fderiv ℝ φ x.1 := fun x ↦ by
+    (LinearEquiv.ofBijective (fderiv ℝ φ x.val).toLinearMap x.property).toContinuousLinearEquiv
+  have hf'_coe : ∀ x : U, (f' x : E →L[ℝ] E) = fderiv ℝ φ x.val := fun x ↦ by
     ext v
     rfl
-  have hf_strict : ∀ x : U, HasStrictFDerivAt φ (f' x : E →L[ℝ] E) x.1 := fun x ↦ by
+  have hf_strict : ∀ x : U, HasStrictFDerivAt φ (f' x : E →L[ℝ] E) x.val := fun x ↦ by
     rw [hf'_coe x]
     exact hφ.hasStrictFDerivAt one_ne_zero
   let e : U → OpenPartialHomeomorph E E := fun x ↦ (hf_strict x).toOpenPartialHomeomorph φ
@@ -436,7 +442,7 @@ private lemma measure_eq_zero_of_complProj_fiber_injective
           abel
         have hcs : complProjCs hcomp (Φ (u, v₁) - Φ (u, v₂)) = 0 := by
           rw [hdiff]
-          exact complProjCs_of_mem_right hcomp (e₂ v₁ - e₂ v₂).2
+          exact complProjCs_of_mem_right hcomp (e₂ v₁ - e₂ v₂).property
         have heq := hA_inj _ h1 _ h2 hcs
         have he2_eq : e₂ v₁ = e₂ v₂ := Subtype.ext (by
           have : (e₁ u : E) + (e₂ v₁ : E) = (e₁ u : E) + (e₂ v₂ : E) := heq
@@ -540,13 +546,13 @@ theorem musat_nonautonomous_center_stable_avoidance
         measure_preimage_add_right vol w₀ (trapBall c q N)
       rwa [hshift] at hA_null
     exact measure_orbit_preimage_eq_zero vol hC1 hBij N htrap_null
-  let I : Type _ := {p : D × ℚ × ℕ // Admissible p.1.1 p.2.1 p.2.2}
+  let I : Type _ := {p : D × ℚ × ℕ // Admissible p.1.val p.2.1 p.2.2}
   have : Countable D := hD_count.to_subtype
   have : Countable I := inferInstance
   have hcov : {x₀ : E | ∃ wStar : E, IsNPHUnstableFixedPoint h wStar ∧
       Filter.Tendsto (nonautOrbit h x₀) Filter.atTop (nhds wStar)} ⊆
-      ⋃ p : I, (fun x₀ : E ↦ nonautOrbit h x₀ p.1.2.2) ⁻¹'
-        trapBall p.1.1.1 p.1.2.1 p.1.2.2 := by
+      ⋃ p : I, (fun x₀ : E ↦ nonautOrbit h x₀ p.val.2.2) ⁻¹'
+        trapBall p.val.1.val p.val.2.1 p.val.2.2 := by
     rintro x₀ ⟨wStar, hFP, htend⟩
     rcases hFP with ⟨hwStar_fp, _, Ecs, Eu, hcomp, normCs, normU, T, μ, lam, eps, r₀, K₀,
       hfin, hr₀, hpos, hPH, heps, hdiv⟩
@@ -575,7 +581,8 @@ theorem musat_nonautonomous_center_stable_avoidance
           ≤ dist (nonautOrbit (fun k ↦ h (k + N)) (nonautOrbit h x₀ N) j) wStar +
               dist wStar c := dist_triangle _ _ _
       _ < q := by linarith
-  exact measure_mono_null hcov (measure_iUnion_null fun p ↦ hpiece_null p.1.1.1 p.1.2.1 p.1.2.2 p.2)
+  exact measure_mono_null hcov
+      (measure_iUnion_null fun p ↦ hpiece_null p.val.1.val p.val.2.1 p.val.2.2 p.property)
 
 /-- Zero-dimensional base case: on `EuclideanSpace ℝ (Fin 0)`, no system admits an NPH unstable
 fixed point, so the nonautonomous avoidance conclusion holds unconditionally without regularity

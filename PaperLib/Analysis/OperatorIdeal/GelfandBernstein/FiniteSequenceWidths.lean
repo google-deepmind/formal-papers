@@ -109,20 +109,20 @@ theorem quasiSubmoduleENorm_def (T : E →ₗ[𝕜] F) (M : Submodule 𝕜 E) :
 /-- Extended-valued `m`-th Gelfand number of a `𝕜`-linear map `T : E →ₗ[𝕜] F` between
 quasi-normed spaces: `⨅ (M : Submodule 𝕜 E) (codim ≤ m), quasiSubmoduleENorm T M`. -/
 def quasiGelfandNumber (T : E →ₗ[𝕜] F) (m : ℕ) : ℝ≥0∞ :=
-  ⨅ M : {M : Submodule 𝕜 E // Module.rank 𝕜 (E ⧸ M) ≤ m}, quasiSubmoduleENorm T M.1
+  ⨅ M : {M : Submodule 𝕜 E // Module.rank 𝕜 (E ⧸ M) ≤ m}, quasiSubmoduleENorm T M.val
 
 /-- Definitional unfolding of `PaperLib.NormedSpace.quasiGelfandNumber`. -/
 theorem quasiGelfandNumber_def (T : E →ₗ[𝕜] F) (m : ℕ) :
     quasiGelfandNumber T m =
       ⨅ M : {M : Submodule 𝕜 E // Module.rank 𝕜 (E ⧸ M) ≤ m},
-        quasiSubmoduleENorm T M.1 := (rfl)
+        quasiSubmoduleENorm T M.val := (rfl)
 
 /-- Every submodule `M` of codimension at most `m` bounds `quasiGelfandNumber T m` from above. -/
 theorem quasiGelfandNumber_le (T : E →ₗ[𝕜] F) {m : ℕ} {M : Submodule 𝕜 E}
     (hM : Module.rank 𝕜 (E ⧸ M) ≤ m) :
     quasiGelfandNumber T m ≤ quasiSubmoduleENorm T M :=
   iInf_le (fun M : {M : Submodule 𝕜 E // Module.rank 𝕜 (E ⧸ M) ≤ m} ↦
-    quasiSubmoduleENorm T M.1) ⟨M, hM⟩
+    quasiSubmoduleENorm T M.val) ⟨M, hM⟩
 
 /-- Lower-bound characterization of `quasiGelfandNumber T m`. -/
 theorem le_quasiGelfandNumber_iff {T : E →ₗ[𝕜] F} {m : ℕ} {c : ℝ≥0∞} :
@@ -139,14 +139,14 @@ theorem antitone_quasiGelfandNumber (T : E →ₗ[𝕜] F) : Antitone (quasiGelf
 theorem quasiOpENorm_le_of_forall {T : E →ₗ[𝕜] F} {r : ℝ}
     (h : ∀ x : E, ‖x‖ ≤ 1 → ‖T x‖ ≤ r) :
     quasiOpENorm T ≤ ENNReal.ofReal r :=
-  iSup_le fun x ↦ ENNReal.ofReal_le_ofReal (h x.1 x.2)
+  iSup_le fun x ↦ ENNReal.ofReal_le_ofReal (h x.val x.property)
 
 /-- If every `x ∈ M` with `‖x‖ ≤ 1` has `‖T x‖ ≤ r`, then
 `quasiSubmoduleENorm T M ≤ ENNReal.ofReal r`. -/
 theorem quasiSubmoduleENorm_le_of_forall {T : E →ₗ[𝕜] F} {M : Submodule 𝕜 E} {r : ℝ}
     (h : ∀ x : E, x ∈ M → ‖x‖ ≤ 1 → ‖T x‖ ≤ r) :
     quasiSubmoduleENorm T M ≤ ENNReal.ofReal r :=
-  iSup_le fun x ↦ ENNReal.ofReal_le_ofReal (h x.1 x.2.1 x.2.2)
+  iSup_le fun x ↦ ENNReal.ofReal_le_ofReal (h x.val x.property.1 x.property.2)
 
 /-- Zero operator norm for `0 : E →ₗ[𝕜] F` whenever `‖(0 : F)‖ = 0`. -/
 theorem quasiOpENorm_zero (h0 : ‖(0 : F)‖ = 0) : quasiOpENorm (0 : E →ₗ[𝕜] F) = 0 :=
@@ -228,10 +228,10 @@ theorem quasiSubmoduleENorm_clm_eq (T : E →L[𝕜] F) (M : Submodule 𝕜 E) :
     refine le_antisymm ?_ ?_
     · exact iSup_le fun x ↦
         le_iSup (fun y : {y : M // ‖y‖ ≤ 1} ↦ ENNReal.ofReal ‖(T ∘L M.subtypeL) y‖)
-          ⟨⟨x.1, x.2.1⟩, x.2.2⟩
+          ⟨⟨x.val, x.property.1⟩, x.property.2⟩
     · exact iSup_le fun y ↦
-        le_iSup (fun x : {x : E // x ∈ M ∧ ‖x‖ ≤ 1} ↦ ENNReal.ofReal ‖T x.1‖)
-          ⟨y.1.1, y.1.2, y.2⟩
+        le_iSup (fun x : {x : E // x ∈ M ∧ ‖x‖ ≤ 1} ↦ ENNReal.ofReal ‖T x.val‖)
+          ⟨y.val.val, y.val.property, y.property⟩
   rw [heq, quasiOpENorm_clm_eq]
 
 /-- Over `RCLike 𝕜`, `quasiGelfandNumber` of a continuous linear map coincides with
@@ -248,12 +248,12 @@ theorem quasiGelfandNumber_clm_eq (T : E →L[𝕜] F) (m : ℕ) :
     have : Nonempty {M : Submodule 𝕜 E // IsClosed (M : Set E) ∧ Module.rank 𝕜 (E ⧸ M) ≤ m} :=
       ⟨⟨⊤, Submodule.top_coe (R := 𝕜) (M := E) ▸ isClosed_univ, by simp⟩⟩
     rw [ENNReal.coe_iInf]
-    refine le_iInf fun M ↦ iInf_le_of_le ⟨M.1, M.2.2⟩ ?_
-    exact (hterm M.1).le
+    refine le_iInf fun M ↦ iInf_le_of_le ⟨M.val, M.property.2⟩ ?_
+    exact (hterm M.val).le
   · rw [quasiGelfandNumber_def]
     refine le_iInf fun M ↦ ?_
-    rw [hterm M.1]
-    exact ENNReal.coe_le_coe.mpr (T.gelfandNumber_le M.2)
+    rw [hterm M.val]
+    exact ENNReal.coe_le_coe.mpr (T.gelfandNumber_le M.property)
 
 end RCLikeBridge
 
@@ -263,7 +263,7 @@ section FiniteLp
 `lp (fun _ : Fin N ↦ 𝕜) p` and `lp (fun _ : Fin N ↦ 𝕜) q`. -/
 def lpFiniteId (𝕜 : Type*) [NontriviallyNormedField 𝕜] (N : ℕ) (p q : ℝ≥0∞) :
     lp (fun _ : Fin N ↦ 𝕜) p →ₗ[𝕜] lp (fun _ : Fin N ↦ 𝕜) q where
-  toFun x := ⟨x.1, Memℓp.all x.1⟩
+  toFun x := ⟨⇑x, Memℓp.all ⇑x⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -292,7 +292,7 @@ private lemma quasiGelfandNumber_lpFiniteId_le {𝕜 : Type u} [RCLike 𝕜] {N 
     {R : ℝ} (hR : 0 ≤ R)
     (M : Submodule 𝕜 (lp (fun _ : Fin N ↦ 𝕜) p))
     (hM : Module.rank 𝕜 (lp (fun _ : Fin N ↦ 𝕜) p ⧸ M) ≤ m)
-    (hbound : ∀ x ∈ M, ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤ R * ‖x‖) :
+    (hbound : ∀ x ∈ M, ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤ R * ‖x‖) :
     quasiGelfandNumber (lpFiniteId 𝕜 N p q) m ≤ ENNReal.ofReal R := by
   refine (quasiGelfandNumber_le (lpFiniteId 𝕜 N p q) hM).trans ?_
   refine quasiSubmoduleENorm_le_of_forall fun x hx hx1 ↦ ?_
@@ -308,7 +308,7 @@ private lemma lpFin_norm_smul_real_pos {𝕜 : Type u} [RCLike 𝕜] {N : ℕ} {
   have hsum : ∑ i : Fin N, ‖(((a : ℝ) : 𝕜) • x) i‖ ^ r = a ^ r * ∑ i : Fin N, ‖x i‖ ^ r := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, norm_mul, RCLike.norm_ofReal,
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, norm_mul, RCLike.norm_ofReal,
       abs_of_nonneg ha]
     exact Real.mul_rpow ha (norm_nonneg _)
   rw [hsum, Real.mul_rpow (Real.rpow_nonneg ha _)
@@ -322,7 +322,7 @@ private lemma le_quasiGelfandNumber_lpFiniteId_pos {𝕜 : Type u} [RCLike 𝕜]
     (hlow : ∀ M : Submodule 𝕜 (lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p)),
       Module.rank 𝕜 (lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p) ⧸ M) ≤ m →
       ∀ (ε : ℝ), 0 ≤ ε →
-        (∀ x ∈ M, ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ ≤
+        (∀ x ∈ M, ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ ≤
           ε * ‖x‖) → B ≤ ε) :
     ENNReal.ofReal B ≤
       quasiGelfandNumber (lpFiniteId 𝕜 N (ENNReal.ofReal p) (ENNReal.ofReal q)) m := by
@@ -337,7 +337,7 @@ private lemma le_quasiGelfandNumber_lpFiniteId_pos {𝕜 : Type u} [RCLike 𝕜]
         quasiSubmoduleENorm (lpFiniteId 𝕜 N (ENNReal.ofReal p) (ENNReal.ofReal q)) M :=
       ENNReal.ofReal_toReal htop
     have hbound : ∀ x ∈ M,
-        ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ ≤ ε * ‖x‖ := by
+        ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ ≤ ε * ‖x‖ := by
       intro x hx
       by_cases hx0 : x = 0
       · subst hx0
@@ -366,7 +366,7 @@ private lemma le_quasiGelfandNumber_lpFiniteId_pos {𝕜 : Type u} [RCLike 𝕜]
           rw [hε_eq]
           exact le_iSup
             (fun y : {y : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p) // y ∈ M ∧ ‖y‖ ≤ 1} ↦
-              ENNReal.ofReal ‖lpFiniteId 𝕜 N (ENNReal.ofReal p) (ENNReal.ofReal q) y.1‖)
+              ENNReal.ofReal ‖lpFiniteId 𝕜 N (ENNReal.ofReal p) (ENNReal.ofReal q) y.val‖)
             ⟨u, huM, hu1⟩
         have hTu_le : ‖lpFiniteId 𝕜 N (ENNReal.ofReal p) (ENNReal.ofReal q) u‖ ≤ ε :=
           (ENNReal.ofReal_le_ofReal_iff hε0).mp hle_e
@@ -416,7 +416,7 @@ private lemma le_quasiGelfandNumber_lpFiniteId {𝕜 : Type u} [RCLike 𝕜] {N 
     (hlow : ∀ M : Submodule 𝕜 (lp (fun _ : Fin N ↦ 𝕜) p),
       Module.rank 𝕜 (lp (fun _ : Fin N ↦ 𝕜) p ⧸ M) ≤ m →
       ∀ (ε : ℝ), 0 ≤ ε →
-        (∀ x ∈ M, ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤ ε * ‖x‖) → B ≤ ε) :
+        (∀ x ∈ M, ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤ ε * ‖x‖) → B ≤ ε) :
     ENNReal.ofReal B ≤ quasiGelfandNumber (lpFiniteId 𝕜 N p q) m := by
   have : Fact (1 ≤ p) := ⟨hp1⟩
   have : Fact (1 ≤ q) := ⟨hq1⟩
@@ -429,7 +429,7 @@ private lemma le_quasiGelfandNumber_lpFiniteId {𝕜 : Type u} [RCLike 𝕜] {N 
     have hε_eq : ENNReal.ofReal ε = quasiSubmoduleENorm (lpFiniteId 𝕜 N p q) M :=
       ENNReal.ofReal_toReal htop
     have hbound : ∀ x ∈ M,
-        ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤ ε * ‖x‖ := by
+        ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤ ε * ‖x‖ := by
       intro x hx
       by_cases hx0 : x = 0
       · subst hx0
@@ -445,7 +445,7 @@ private lemma le_quasiGelfandNumber_lpFiniteId {𝕜 : Type u} [RCLike 𝕜] {N 
           rw [hε_eq]
           exact le_iSup
             (fun y : {y : lp (fun _ : Fin N ↦ 𝕜) p // y ∈ M ∧ ‖y‖ ≤ 1} ↦
-              ENNReal.ofReal ‖lpFiniteId 𝕜 N p q y.1‖) ⟨u, huM, hu1⟩
+              ENNReal.ofReal ‖lpFiniteId 𝕜 N p q y.val‖) ⟨u, huM, hu1⟩
         have hTu_le : ‖lpFiniteId 𝕜 N p q u‖ ≤ ε :=
           (ENNReal.ofReal_le_ofReal_iff hε0).mp hle_e
         have hTu_eq : ‖lpFiniteId 𝕜 N p q u‖ = ‖x‖⁻¹ * ‖lpFiniteId 𝕜 N p q x‖ := by
@@ -655,7 +655,7 @@ theorem not_fpru_lowerBound_at_eq (𝕜 : Type u) [RCLike 𝕜] (c₁ : ℝ) (hc
     ¬ ENNReal.ofReal
         (c₁ * (min 1 (Real.log (Real.exp 1 * 2 / 2) / 2)) ^ (1 / (1 : ℝ) - 1 / 2)) ≤
         quasiGelfandNumber (lpFiniteId 𝕜 2 (ENNReal.ofReal 1) (ENNReal.ofReal 2)) 2 := by
-  rw [quasiGelfandNumber_id_lpFin_eq_zero_of_le 𝕜 2 2 _ _ le_rfl, le_zero_iff]
+  rw [quasiGelfandNumber_id_lpFin_eq_zero_of_le 𝕜 2 2 _ _ le_rfl, nonpos_iff_eq_zero]
   have hval : c₁ * (min 1 (Real.log (Real.exp 1 * 2 / 2) / 2)) ^ (1 / (1 : ℝ) - 1 / 2) > 0 := by
     have hlog : Real.log (Real.exp 1 * 2 / 2) = 1 := by simp [Real.log_exp]
     rw [hlog]
@@ -692,7 +692,7 @@ example (𝕜 : Type u) [RCLike 𝕜] (c₁ : ℝ) (hc₁ : 0 < c₁) :
         (c₁ * (min (1 : ℝ) ((2 : ℝ) ^ (1 - 1 / (3 / 2 : ℝ)) * (2 : ℝ) ^ (-(1 / 2 : ℝ)))) ^
           ((1 / (3 / 2 : ℝ) - 1 / 2) / (1 / (3 / 2 : ℝ) - 1 / 2))) ≤
         quasiGelfandNumber (lpFiniteId 𝕜 2 (ENNReal.ofReal (3 / 2)) (ENNReal.ofReal 2)) 2 := by
-  rw [quasiGelfandNumber_id_lpFin_eq_zero_of_le 𝕜 2 2 _ _ le_rfl, le_zero_iff]
+  rw [quasiGelfandNumber_id_lpFin_eq_zero_of_le 𝕜 2 2 _ _ le_rfl, nonpos_iff_eq_zero]
   have hmin : (0 : ℝ) < min 1 ((2 : ℝ) ^ (1 - 1 / (3 / 2 : ℝ)) * (2 : ℝ) ^ (-(1 / 2 : ℝ))) :=
     lt_min zero_lt_one (by positivity)
   have hval :

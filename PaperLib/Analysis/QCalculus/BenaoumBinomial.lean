@@ -33,6 +33,11 @@ realization. All declarations in this module are proved under standard Lean axio
   binomial expansions for $(R + a T)^n$ and $(R + S)^n$ in associative $R$-algebras.
 - `QCalculus.exists_noncomm_qcomm_sq_matrix`: genuine $3 \times 3$ rational matrix pair $(R, S)$
   with $S^2 \neq 0$, $R S \neq S R$, and $R S = 2 S R + 3 S^2$, plus rational evaluations.
+
+## References
+
+* Lahcen Oussi, *$(p, q)$-analogues of the generalized Touchard polynomials and Stirling
+  numbers*, arXiv:2106.12935 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

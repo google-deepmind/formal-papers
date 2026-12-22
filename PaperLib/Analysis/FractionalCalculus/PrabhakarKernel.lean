@@ -3,11 +3,10 @@ module
 public import PaperLib.Analysis.LaplaceTransform.PaleyWiener.Basic
 public import PaperLib.Analysis.SpecialFunctions.MittagLeffler
 
-import PaperLib.Analysis.LaplaceTransform.WienerIkehara.Kernel
 import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import TauCeti.Analysis.Analytic.Binomial
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
-import TauCeti.MeasureTheory.Integral.RpowLaplace
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Causal Prabhakar Kernels, Iterated Differentiation, and Complex Laplace Transforms
@@ -484,27 +483,17 @@ namespace Complex
 $\mathrm{Re}(\mu) > 0$ and $\mathrm{Re}(s) > 0$. -/
 theorem integrableOn_cexp_neg_mul_cpow_Ioi {μ s : ℂ} (hμ : 0 < μ.re) (hs : 0 < s.re) :
     IntegrableOn (fun x : ℝ ↦ Complex.exp (-s * (x : ℂ)) * (x : ℂ) ^ (μ - 1))
-      (Ioi (0 : ℝ)) := by
-  have hmeas : AEStronglyMeasurable
-      (fun x : ℝ ↦ Complex.exp (-s * (x : ℂ)) * (x : ℂ) ^ (μ - 1))
-      (volume.restrict (Ioi 0)) := by
-    refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
-    exact (by fun_prop : Continuous fun x : ℝ ↦ Complex.exp (-s * (x : ℂ))).continuousOn.mul
-      (contDiffOn_ofReal_cpow_Ioi (μ - 1)).continuousOn
-  refine (TauCeti.integrableOn_rpow_mul_exp_neg_mul_Ioi hμ hs).mono' hmeas ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with x (hx : 0 < x)
-  rw [norm_mul, Complex.norm_exp, Complex.norm_cpow_eq_rpow_re_of_pos hx, Complex.sub_re,
-    Complex.one_re, mul_comm]
-  have hre : (-s * (x : ℂ)).re = -(s.re * x) := by simp
-  rw [hre]
+      (Ioi (0 : ℝ)) :=
+  (Complex.integrableOn_cpow_mul_exp_neg_mul_Ioi hμ hs).congr_fun
+    (fun x _ ↦ by rw [mul_comm, neg_mul]) measurableSet_Ioi
 
 /-- Complex unilateral Gamma Laplace integral: for $\mathrm{Re}(\mu) > 0$ and $\mathrm{Re}(s) > 0$,
 $\int_0^\infty \mathrm{e}^{-sx} x^{\mu - 1}\,\mathrm{d}x = \Gamma(\mu) s^{-\mu}$. -/
 theorem integral_cexp_neg_mul_cpow_Ioi {μ s : ℂ} (hμ : 0 < μ.re) (hs : 0 < s.re) :
     (∫ x in Ioi (0 : ℝ), Complex.exp (-s * (x : ℂ)) * (x : ℂ) ^ (μ - 1)) =
       Complex.Gamma μ * s ^ (-μ) := by
-  rw [setIntegral_congr_fun measurableSet_Ioi fun x _ ↦ mul_comm _ _,
-    LaplaceTransform.integral_cpow_mul_exp_neg_mul_Ioi_complex hμ hs, mul_comm]
+  rw [setIntegral_congr_fun measurableSet_Ioi fun x _ ↦ by rw [mul_comm, neg_mul],
+    Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hμ hs]
 
 private lemma norm_ascPochhammer_le_ofReal (γ : ℂ) (n : ℕ) :
     ‖(ascPochhammer ℂ n).eval γ‖ ≤ (ascPochhammer ℝ n).eval ‖γ‖ := by
@@ -527,16 +516,20 @@ private lemma realGamma_re_div_norm_Gamma_le {z : ℂ} (hz : 1 ≤ z.re) :
   have harg_re : |(z.re : ℂ).arg| ≤ π - π / 2 := by
     rw [Complex.arg_ofReal_of_nonneg hz_pos.le, abs_zero]
     linarith [Real.pi_pos]
-  have hst_z := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := π / 2)
-    (by positivity) (by linarith [Real.pi_pos]) harg_z hz_ne
-  have hst_re := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := π / 2)
-    (by positivity) (by linarith [Real.pi_pos]) harg_re hzre_ne
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst_z hst_re
+  have hst_z := (TauCeti.abs_log_norm_Gamma_sub_stirling_lt (δ := π / 2)
+    (by positivity) harg_z hz_ne).le
+  have hst_re := (TauCeti.abs_log_norm_Gamma_sub_stirling_lt (δ := π / 2)
+    (by positivity) harg_re hzre_ne).le
+  have hsin : Real.sin (π / 2 / 2) ^ 2 = 1 / 2 := by
+    rw [show π / 2 / 2 = π / 4 by ring, Real.sin_pi_div_four, div_pow,
+      Real.sq_sqrt (by norm_num)]
+    norm_num
+  rw [hsin] at hst_z hst_re
   have hz_norm_ge : z.re ≤ ‖z‖ := Complex.re_le_norm z
   have hz_norm_ge1 : 1 ≤ ‖z‖ := hz.trans hz_norm_ge
-  have herr_z : 2 / ‖z‖ ≤ 2 :=
+  have herr_z : 1 / (12 * (1 / 2) * ‖z‖) ≤ 2 :=
     div_le_of_le_mul₀ (by positivity) (by positivity) (by linarith)
-  have herr_re : 2 / z.re ≤ 2 :=
+  have herr_re : 1 / (12 * (1 / 2) * z.re) ≤ 2 :=
     div_le_of_le_mul₀ (by positivity) (by positivity) (by linarith)
   have hlog_re : Real.log ‖Complex.Gamma (z.re : ℂ)‖ = Real.log (Real.Gamma z.re) := by
     rw [Complex.Gamma_ofReal, Complex.norm_real,
@@ -576,7 +569,7 @@ private lemma complexPrabhakarLaplaceTerm_eq_on {ρ μ ω γ s : ℂ} {x : ℝ}
   have hx_ne : (x : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hx0.ne'
   dsimp only [complexPrabhakarLaplaceTerm]
   have hpow : ((x : ℂ) ^ ρ) ^ n = (x : ℂ) ^ (ρ * (n : ℂ)) := by
-    rw [Complex.cpow_def_of_ne_zero hx_ne, ← Complex.exp_nat_mul,
+    rw [Complex.cpow_def_of_ne_zero hx_ne, ← exp_natCast_mul,
       Complex.cpow_def_of_ne_zero hx_ne]
     congr 1
     ring
@@ -662,7 +655,7 @@ private lemma summable_integral_norm_complexPrabhakarLaplaceTerm {ρ μ ω γ s 
         _ = |ρ.im| * (n : ℝ) + |μ.im| := by rw [abs_mul, Nat.abs_cast]
     rw [hre] at hst
     refine hst.trans ?_
-    rw [← Real.exp_nat_mul, mul_assoc, ← Real.exp_add (π * |μ.im| / 2)]
+    rw [← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add (π * |μ.im| / 2)]
     refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (Real.exp_pos 4).le
     nlinarith [Real.pi_pos]
   have hspow : (1 / s.re) ^ (ρ.re * (n : ℝ) + μ.re) = s.re ^ (-μ.re) / (s.re ^ ρ.re) ^ n := by
@@ -805,7 +798,7 @@ theorem oneSidedLaplace_prabhakarKernel {ρ μ ω γ s : ℂ} (hρ : 0 < ρ.re) 
       rw [neg_add, add_comm, Complex.cpow_add _ _ hs_ne]
       congr 1
       rw [Complex.cpow_def_of_ne_zero hs_ne, Complex.cpow_def_of_ne_zero hs_ne,
-        ← Complex.exp_nat_mul]
+        ← Complex.exp_natCast_mul]
       congr 1
       ring
     dsimp only [F, ν]

@@ -35,6 +35,11 @@ symmetry theorem under standard Lean axioms:
    `PaperLib.Dynamics.NBodyGeometry.exists_not_isConcaveFourBodyConfig`,
    `PaperLib.Dynamics.NBodyGeometry.exists_isStrictlyConvex_not_isConcaveFourBodyConfig`,
    `PaperLib.Dynamics.NBodyGeometry.exists_equilateral_concave_centralConfig`).
+
+## References
+
+* Chunhua Deng, Shiqing Zhang, *Planar Symmetric Concave Central Configurations in Four-body
+  Problem*, arXiv:1207.2372 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -1139,7 +1144,7 @@ theorem exists_isConcaveFourBodyConfig {E : Type*} [AddCommGroup E] [Module ℝ 
   let B := Module.finBasis ℝ E; let e₀ : E := B ⟨0, by omega⟩; let e₁ : E := B ⟨1, by omega⟩
   let q : Fin 4 → E := ![0, (1 / 4 : ℝ) • e₀ + (1 / 4 : ℝ) • e₁, e₀, e₁]
   have hli : LinearIndependent ℝ ![e₀, e₁] := by
-    let idx : Fin 2 → Fin (Module.finrank ℝ E) := fun k ↦ ⟨k.1, by omega⟩
+    let idx : Fin 2 → Fin (Module.finrank ℝ E) := fun k ↦ ⟨k.val, by omega⟩
     have hcomp : B ∘ idx = ![e₀, e₁] := by ext k; fin_cases k <;> rfl
     rw [← hcomp]
     exact B.linearIndependent.comp idx fun a b h ↦ Fin.ext (by simpa [idx] using congrArg Fin.val h)
@@ -1148,7 +1153,7 @@ theorem exists_isConcaveFourBodyConfig {E : Type*} [AddCommGroup E] [Module ℝ 
     let e' : Fin 2 ≃ {x : Fin 3 // x ≠ 0} :=
       Equiv.ofBijective ![⟨1, by decide⟩, ⟨2, by decide⟩] (by decide)
     have hcomp : (fun x : {x : Fin 3 // x ≠ 0} ↦
-        (q ∘ (1 : Fin 4).succAbove) x.1 -ᵥ (q ∘ (1 : Fin 4).succAbove) 0) ∘ e' = ![e₀, e₁] := by
+        (q ∘ (1 : Fin 4).succAbove) x.val -ᵥ (q ∘ (1 : Fin 4).succAbove) 0) ∘ e' = ![e₀, e₁] := by
       ext k; fin_cases k
       · change q ((1 : Fin 4).succAbove 1) -ᵥ q ((1 : Fin 4).succAbove 0) = e₀
         rw [show (1 : Fin 4).succAbove 1 = 2 by decide]; simp [q, vsub_eq_sub]
@@ -1221,7 +1226,7 @@ theorem exists_isStrictlyConvex_not_isConcaveFourBodyConfig :
   have hb : barycenter m q = 0 := by
     rw [barycenter_def, Fin.sum_univ_four]; ext j; fin_cases j <;> simp [m, q]
   have hnorm : ∀ i j : Fin 4, i ≠ j →
-      ‖q i - q j‖ = if (i.1 + j.1) % 2 = 0 then 2 else Real.sqrt 2 := fun i j hij ↦ by
+      ‖q i - q j‖ = if (i.val + j.val) % 2 = 0 then 2 else Real.sqrt 2 := fun i j hij ↦ by
     rw [← sq_eq_sq₀ (norm_nonneg _) (by split_ifs <;> positivity), EuclideanSpace.norm_sq_eq,
       Fin.sum_univ_two]
     fin_cases i <;> fin_cases j <;> first | exact absurd rfl hij |
@@ -1230,7 +1235,7 @@ theorem exists_isStrictlyConvex_not_isConcaveFourBodyConfig :
   have hinv2 : (1 : ℝ) / Real.sqrt 2 ^ 3 = (Real.sqrt 2)⁻¹ / 2 := by
     rw [pow_succ, Real.sq_sqrt (by norm_num)]; field_simp [hs2n]
   have hinv3 : ∀ i j : Fin 4, m j / ‖q i - q j‖ ^ 3 =
-      if i = j then 0 else if (i.1 + j.1) % 2 = 0 then 1 / 8 else (Real.sqrt 2)⁻¹ / 2 := by
+      if i = j then 0 else if (i.val + j.val) % 2 = 0 then 1 / 8 else (Real.sqrt 2)⁻¹ / 2 := by
     intro i j; by_cases hij : i = j
     · subst hij; simp
     · dsimp [m]; rw [ite_eq_right_iff.mpr fun h ↦ absurd h hij, hnorm i j hij]

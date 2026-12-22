@@ -87,16 +87,16 @@ lemma SpreadingNorm.eq_of_orderIso_support (μ : SpreadingNorm 𝕜) {u₁ u₂ 
       omega
     · omega
     · omega
-  let v : ℕ →₀ 𝕜 := ∑ i : Fin S₁.card, u₁ (e₁ i) • Finsupp.single i.1 (1 : 𝕜)
+  let v : ℕ →₀ 𝕜 := ∑ i : Fin S₁.card, u₁ (e₁ i) • Finsupp.single i.val (1 : 𝕜)
   have hv_apply (n : ℕ) : v n = if h : n < S₁.card then u₁ (e₁ ⟨n, h⟩) else 0 := by
-    simp only [v, Finset.sum_apply', Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
+    simp only [v, sum_apply, smul_apply, Finsupp.single_apply, smul_eq_mul]
     split_ifs with hn
     · rw [Finset.sum_eq_single ⟨n, hn⟩]
       · simp
-      · intro i _ hne; simp [Fin.ext_iff.not.1 hne]
+      · intro i _ hne; simp [Fin.ext_iff.not.1 hne.symm]
       · intro h; exact absurd (mem_univ _) h
     · refine Finset.sum_eq_zero fun i _ ↦ ?_
-      simp [show (i : ℕ) ≠ n by omega]
+      simp [show n ≠ (i : ℕ) by omega]
   have hmap₁ : v.mapDomain φ₁ = u₁ := by
     ext k
     by_cases hk : k ∈ S₁
@@ -209,7 +209,7 @@ lemma SpreadingNorm.le_of_orderEmb_ofRealVec (μ : SpreadingNorm 𝕜) {u₁ u�
   let w : ℕ →₀ ℝ := ∑ k ∈ u₁.support, Finsupp.single (f k) (u₁ k)
   have hw_apply (j : ℕ) :
       w j = if h : ∃ k ∈ u₁.support, f k = j then u₁ (Classical.choose h) else 0 := by
-    simp only [w, Finset.sum_apply', Finsupp.single_apply]
+    simp only [w, sum_apply, Finsupp.single_apply]
     split_ifs with hex
     · set k₀ := Classical.choose hex
       have hk₀ : k₀ ∈ u₁.support := (Classical.choose_spec hex).1
@@ -217,12 +217,12 @@ lemma SpreadingNorm.le_of_orderEmb_ofRealVec (μ : SpreadingNorm 𝕜) {u₁ u�
       rw [Finset.sum_eq_single k₀]
       · simp [hfk₀]
       · intro k hk hne
-        have hne' : f k ≠ j := fun hfj ↦
-          hne (hf.injOn hk hk₀ (hfj.trans hfk₀.symm))
+        have hne' : j ≠ f k := fun hfj ↦
+          hne (hf.injOn hk hk₀ (hfj.symm.trans hfk₀.symm))
         simp [hne']
       · intro h; exact absurd hk₀ h
     · refine Finset.sum_eq_zero fun k hk ↦ ?_
-      have hne : f k ≠ j := fun hfj ↦ hex ⟨k, hk, hfj⟩
+      have hne : j ≠ f k := fun hfj ↦ hex ⟨k, hk, hfj.symm⟩
       simp [hne]
   have hw_at (k : ℕ) (hk : k ∈ u₁.support) : w (f k) = u₁ k := by
     have hex : ∃ k' ∈ u₁.support, f k' = f k := ⟨k, hk, rfl⟩
@@ -276,8 +276,8 @@ lemma SpreadingNorm.contigBlock_le_sum_mul (μ : SpreadingNorm 𝕜) {n : ℕ} {
   have hdecomp : contigBlock n a u =
       ∑ i ∈ a.support, a i • u.mapDomain (fun r : ℕ ↦ r * n + i) := by
     ext k
-    rw [contigBlock_apply ha hn, Finset.sum_apply']
-    simp only [Finsupp.smul_apply, smul_eq_mul]
+    rw [contigBlock_apply ha hn, sum_apply]
+    simp only [smul_apply, smul_eq_mul]
     have hmod_lt : k % n < n := Nat.mod_lt k hn
     by_cases hmem : k % n ∈ a.support
     · rw [Finset.sum_eq_single (k % n)]
@@ -395,44 +395,44 @@ lemma exists_two_three_approx {δ : ℝ} (hδ : 0 < δ) :
     exact Nat.pos_of_ne_zero fun h0 ↦ by subst h0; simp at this
   have hNr_pos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.2 hN_pos
   let box : Fin (N + 1) → Fin N := fun i ↦
-    ⟨⌊(N : ℝ) * Int.fract ((i.1 : ℝ) * θ)⌋₊, by
-      have hlt : (N : ℝ) * Int.fract ((i.1 : ℝ) * θ) < (N : ℝ) := by
-        have hfr := Int.fract_lt_one ((i.1 : ℝ) * θ)
+    ⟨⌊(N : ℝ) * Int.fract ((i.val : ℝ) * θ)⌋₊, by
+      have hlt : (N : ℝ) * Int.fract ((i.val : ℝ) * θ) < (N : ℝ) := by
+        have hfr := Int.fract_lt_one ((i.val : ℝ) * θ)
         nlinarith
       exact (Nat.floor_lt (mul_nonneg hNr_pos.le (Int.fract_nonneg _))).2 hlt⟩
   obtain ⟨i₁, i₂, hne, hbox_eq⟩ := Fintype.exists_ne_map_eq_of_card_lt box (by simp)
-  have hex_lt : ∃ a b : Fin (N + 1), a.1 < b.1 ∧ box a = box b := by
+  have hex_lt : ∃ a b : Fin (N + 1), a.val < b.val ∧ box a = box b := by
     rcases lt_or_gt_of_ne (Fin.ext_iff.not.1 hne) with hlt | hgt
     · exact ⟨i₁, i₂, hlt, hbox_eq⟩
     · exact ⟨i₂, i₁, hgt, hbox_eq.symm⟩
   obtain ⟨a, b, hab, hbox⟩ := hex_lt
-  set d : ℕ := b.1 - a.1
+  set d : ℕ := b.val - a.val
   have hd1 : 1 ≤ d := by omega
-  have hba_real : (b.1 : ℝ) * θ - (a.1 : ℝ) * θ = (d : ℝ) * θ := by
-    have : (d : ℝ) = (b.1 : ℝ) - (a.1 : ℝ) := Nat.cast_sub hab.le
+  have hba_real : (b.val : ℝ) * θ - (a.val : ℝ) * θ = (d : ℝ) * θ := by
+    have : (d : ℝ) = (b.val : ℝ) - (a.val : ℝ) := Nat.cast_sub hab.le
     rw [this]; ring
-  set k : ℤ := ⌊(b.1 : ℝ) * θ⌋ - ⌊(a.1 : ℝ) * θ⌋
-  have hdiff_fr : |Int.fract ((b.1 : ℝ) * θ) - Int.fract ((a.1 : ℝ) * θ)| < 1 / (N : ℝ) := by
-    have hfl_eq : ⌊(N : ℝ) * Int.fract ((a.1 : ℝ) * θ)⌋₊ =
-        ⌊(N : ℝ) * Int.fract ((b.1 : ℝ) * θ)⌋₊ := congrArg Fin.val hbox
-    have ha1 := Nat.floor_le (mul_nonneg hNr_pos.le (Int.fract_nonneg ((a.1 : ℝ) * θ)))
-    have ha2 := Nat.lt_floor_add_one ((N : ℝ) * Int.fract ((a.1 : ℝ) * θ))
-    have hb1 := Nat.floor_le (mul_nonneg hNr_pos.le (Int.fract_nonneg ((b.1 : ℝ) * θ)))
-    have hb2 := Nat.lt_floor_add_one ((N : ℝ) * Int.fract ((b.1 : ℝ) * θ))
-    have hcast : (⌊(N : ℝ) * Int.fract ((a.1 : ℝ) * θ)⌋₊ : ℝ) =
-        (⌊(N : ℝ) * Int.fract ((b.1 : ℝ) * θ)⌋₊ : ℝ) := by exact_mod_cast hfl_eq
-    have habs : |(N : ℝ) * (Int.fract ((b.1 : ℝ) * θ) - Int.fract ((a.1 : ℝ) * θ))| < 1 := by
+  set k : ℤ := ⌊(b.val : ℝ) * θ⌋ - ⌊(a.val : ℝ) * θ⌋
+  have hdiff_fr : |Int.fract ((b.val : ℝ) * θ) - Int.fract ((a.val : ℝ) * θ)| < 1 / (N : ℝ) := by
+    have hfl_eq : ⌊(N : ℝ) * Int.fract ((a.val : ℝ) * θ)⌋₊ =
+        ⌊(N : ℝ) * Int.fract ((b.val : ℝ) * θ)⌋₊ := congrArg Fin.val hbox
+    have ha1 := Nat.floor_le (mul_nonneg hNr_pos.le (Int.fract_nonneg ((a.val : ℝ) * θ)))
+    have ha2 := Nat.lt_floor_add_one ((N : ℝ) * Int.fract ((a.val : ℝ) * θ))
+    have hb1 := Nat.floor_le (mul_nonneg hNr_pos.le (Int.fract_nonneg ((b.val : ℝ) * θ)))
+    have hb2 := Nat.lt_floor_add_one ((N : ℝ) * Int.fract ((b.val : ℝ) * θ))
+    have hcast : (⌊(N : ℝ) * Int.fract ((a.val : ℝ) * θ)⌋₊ : ℝ) =
+        (⌊(N : ℝ) * Int.fract ((b.val : ℝ) * θ)⌋₊ : ℝ) := by exact_mod_cast hfl_eq
+    have habs : |(N : ℝ) * (Int.fract ((b.val : ℝ) * θ) - Int.fract ((a.val : ℝ) * θ))| < 1 := by
       rw [mul_sub, abs_lt]; constructor <;> linarith
     rw [abs_mul, abs_of_pos hNr_pos] at habs
     rw [lt_div_iff₀ hNr_pos, mul_comm]
     exact habs
   have hdθ_sub : (d : ℝ) * θ - (k : ℝ) =
-      Int.fract ((b.1 : ℝ) * θ) - Int.fract ((a.1 : ℝ) * θ) := by
-    have h1 : (b.1 : ℝ) * θ = (⌊(b.1 : ℝ) * θ⌋ : ℝ) + Int.fract ((b.1 : ℝ) * θ) := by
+      Int.fract ((b.val : ℝ) * θ) - Int.fract ((a.val : ℝ) * θ) := by
+    have h1 : (b.val : ℝ) * θ = (⌊(b.val : ℝ) * θ⌋ : ℝ) + Int.fract ((b.val : ℝ) * θ) := by
       rw [Int.fract]; ring
-    have h2 : (a.1 : ℝ) * θ = (⌊(a.1 : ℝ) * θ⌋ : ℝ) + Int.fract ((a.1 : ℝ) * θ) := by
+    have h2 : (a.val : ℝ) * θ = (⌊(a.val : ℝ) * θ⌋ : ℝ) + Int.fract ((a.val : ℝ) * θ) := by
       rw [Int.fract]; ring
-    have hk : (k : ℝ) = (⌊(b.1 : ℝ) * θ⌋ : ℝ) - (⌊(a.1 : ℝ) * θ⌋ : ℝ) := by
+    have hk : (k : ℝ) = (⌊(b.val : ℝ) * θ⌋ : ℝ) - (⌊(a.val : ℝ) * θ⌋ : ℝ) := by
       dsimp [k]; push_cast; rfl
     linarith [hba_real]
   have hk_pos : 1 ≤ k := by
@@ -456,7 +456,7 @@ lemma exists_two_three_approx {δ : ℝ} (hδ : 0 < δ) :
         ((d : ℝ) * θ - (k : ℝ)) * Real.log 2 := by
       rw [hck]; dsimp [θ]; field_simp [hlog2.ne']
     rw [heq, abs_mul, abs_of_pos hlog2, hdθ_sub]
-    calc |Int.fract ((b.1 : ℝ) * θ) - Int.fract ((a.1 : ℝ) * θ)| * Real.log 2
+    calc |Int.fract ((b.val : ℝ) * θ) - Int.fract ((a.val : ℝ) * θ)| * Real.log 2
         < (1 / (N : ℝ)) * Real.log 2 := mul_lt_mul_of_pos_right hdiff_fr hlog2
       _ = Real.log 2 / (N : ℝ) := by ring
       _ < δ := (div_lt_iff₀ hNr_pos).2 (by
@@ -688,7 +688,7 @@ lemma twoThreeVec_eq_ofRealVec (L : ℕ) (γ : ℝ) (S : Finset (ℕ × ℕ)) :
     twoThreeVec 𝕜 L γ S = ofRealVec 𝕜 (twoThreeRealVec L γ S) := by
   ext k
   rw [ofRealVec_apply]
-  simp only [twoThreeVec, twoThreeRealVec, Finset.sum_apply', Finsupp.smul_apply,
+  simp only [twoThreeVec, twoThreeRealVec, sum_apply, smul_apply,
     indicatorVec_apply, smul_eq_mul, RCLike.ofReal_sum, RCLike.ofReal_mul]
   refine sum_congr rfl fun z _ ↦ ?_
   split_ifs <;> simp
@@ -700,7 +700,7 @@ lemma stretchBlock_ofRealVec {m : ℕ} (hm : 0 < m) (u : ℕ →₀ ℝ) :
 
 lemma twoThreeRealVec_nonneg (L : ℕ) (γ : ℝ) (S : Finset (ℕ × ℕ)) (k : ℕ) :
     0 ≤ twoThreeRealVec L γ S k := by
-  simp only [twoThreeRealVec, Finset.sum_apply', Finsupp.smul_apply, indicatorVec_apply,
+  simp only [twoThreeRealVec, sum_apply, smul_apply, indicatorVec_apply,
     smul_eq_mul]
   refine sum_nonneg fun z _ ↦ mul_nonneg (by positivity) ?_
   split_ifs <;> norm_num
@@ -708,7 +708,7 @@ lemma twoThreeRealVec_nonneg (L : ℕ) (γ : ℝ) (S : Finset (ℕ × ℕ)) (k :
 lemma twoThreeRealVec_apply_of_mem {L : ℕ} {γ : ℝ} {S : Finset (ℕ × ℕ)}
     (hS : S ⊆ twoThreeLattice L) {z : ℕ × ℕ} (hz : z ∈ S) {k : ℕ} (hk : k ∈ twoThreeSlot L z) :
     twoThreeRealVec L γ S k = (twoThreeWeight z : ℝ) ^ (-γ) := by
-  simp only [twoThreeRealVec, Finset.sum_apply', Finsupp.smul_apply, indicatorVec_apply,
+  simp only [twoThreeRealVec, sum_apply, smul_apply, indicatorVec_apply,
     smul_eq_mul]
   rw [Finset.sum_eq_single z]
   · simp [hk]
@@ -732,7 +732,7 @@ lemma twoThreeRealVec_support {L : ℕ} {γ : ℝ} {S : Finset (ℕ × ℕ)} (hS
     by_contra hnot
     push Not at hnot
     apply hne
-    simp only [twoThreeRealVec, Finset.sum_apply', Finsupp.smul_apply, indicatorVec_apply,
+    simp only [twoThreeRealVec, sum_apply, smul_apply, indicatorVec_apply,
       smul_eq_mul]
     exact Finset.sum_eq_zero fun z hz ↦ by simp [hnot z hz]
   · rintro ⟨z, hz, hk⟩
@@ -1063,8 +1063,8 @@ lemma SpreadingNorm.twoThreeVec_edgeA_bound (μ : SpreadingNorm 𝕜)
       simp only [H, E, mem_filter] at hz
       simp only [Box, mem_product, mem_range]
       exact ⟨hz.1.2, hz.2⟩)
-  let d_of : Fin B → ℕ := fun t ↦ Nat.clog 3 (2 ^ (t.1 * T))
-  let shift : Fin B → ℕ × ℕ → ℕ × ℕ := fun t z ↦ (z.1 + t.1 * T, z.2 - d_of t)
+  let d_of : Fin B → ℕ := fun t ↦ Nat.clog 3 (2 ^ (t.val * T))
+  let shift : Fin B → ℕ × ℕ → ℕ × ℕ := fun t z ↦ (z.1 + t.val * T, z.2 - d_of t)
   have hd_le_b₀ : ∀ t : Fin B, d_of t ≤ b₀ := fun t ↦
     Nat.clog_mono_right 3 (Nat.pow_le_pow_right (by norm_num) (Nat.mul_le_mul_right T t.isLt.le))
   have hS_sub : S ⊆ twoThreeLattice L := (filter_subset _ _).trans (filter_subset _ _)
@@ -1072,21 +1072,21 @@ lemma SpreadingNorm.twoThreeVec_edgeA_bound (μ : SpreadingNorm 𝕜)
     hS_sub shift
     (fun t z hz ↦ by
       have hdz : d_of t ≤ z.2 := (hd_le_b₀ t).trans (mem_filter.1 hz).2
-      have hid : twoThreeWeight (shift t z) * 3 ^ d_of t = 2 ^ (t.1 * T) * twoThreeWeight z := by
+      have hid : twoThreeWeight (shift t z) * 3 ^ d_of t = 2 ^ (t.val * T) * twoThreeWeight z := by
         dsimp only [twoThreeWeight, shift]
-        calc 2 ^ (z.1 + t.1 * T) * 3 ^ (z.2 - d_of t) * 3 ^ d_of t
-            = 2 ^ (z.1 + t.1 * T) * (3 ^ (z.2 - d_of t) * 3 ^ d_of t) := by ring
-          _ = 2 ^ (z.1 + t.1 * T) * 3 ^ z.2 := by rw [← pow_add, Nat.sub_add_cancel hdz]
-          _ = 2 ^ (t.1 * T) * (2 ^ z.1 * 3 ^ z.2) := by rw [pow_add]; ring
+        calc 2 ^ (z.1 + t.val * T) * 3 ^ (z.2 - d_of t) * 3 ^ d_of t
+            = 2 ^ (z.1 + t.val * T) * (3 ^ (z.2 - d_of t) * 3 ^ d_of t) := by ring
+          _ = 2 ^ (z.1 + t.val * T) * 3 ^ z.2 := by rw [← pow_add, Nat.sub_add_cancel hdz]
+          _ = 2 ^ (t.val * T) * (2 ^ z.1 * 3 ^ z.2) := by rw [pow_add]; ring
       refine ⟨Nat.le_of_mul_le_mul_right ?_ (by positivity : 0 < 3 ^ d_of t),
-        Nat.le_of_mul_le_mul_left ?_ (by positivity : 0 < 2 ^ (t.1 * T))⟩
+        Nat.le_of_mul_le_mul_left ?_ (by positivity : 0 < 2 ^ (t.val * T))⟩
       · rw [hid, mul_comm (twoThreeWeight z)]
         exact Nat.mul_le_mul_right _ (Nat.le_pow_clog (by norm_num : 1 < 3) _)
       · rw [← hid]
         calc twoThreeWeight (shift t z) * 3 ^ d_of t
-            ≤ twoThreeWeight (shift t z) * (3 * 2 ^ (t.1 * T)) :=
+            ≤ twoThreeWeight (shift t z) * (3 * 2 ^ (t.val * T)) :=
               Nat.mul_le_mul_left _ (pow_clog_le_mul 3 _ (by norm_num) (by positivity))
-          _ = 2 ^ (t.1 * T) * (3 * twoThreeWeight (shift t z)) := by ring)
+          _ = 2 ^ (t.val * T) * (3 * twoThreeWeight (shift t z)) := by ring)
     (fun t z₁ z₂ hz₁ hz₂ hlex ↦ by
       have hdz₁ : d_of t ≤ z₁.2 := (hd_le_b₀ t).trans (mem_filter.1 hz₁).2
       have hdz₂ : d_of t ≤ z₂.2 := (hd_le_b₀ t).trans (mem_filter.1 hz₂).2
@@ -1102,10 +1102,10 @@ lemma SpreadingNorm.twoThreeVec_edgeA_bound (μ : SpreadingNorm 𝕜)
       obtain ⟨z₂, hz₂, heq⟩ := mem_image.1 hw₂
       have hz₁_lt : z₁.1 < T := (mem_filter.1 (mem_filter.1 hz₁).1).2
       have hz₂_lt : z₂.1 < T := (mem_filter.1 (mem_filter.1 hz₂).1).2
-      have hf1 : z₂.1 + t₂.1 * T = z₁.1 + t₁.1 * T := congrArg Prod.fst heq
-      have hd1 : (z₁.1 + t₁.1 * T) / T = t₁.1 := by
+      have hf1 : z₂.1 + t₂.val * T = z₁.1 + t₁.val * T := congrArg Prod.fst heq
+      have hd1 : (z₁.1 + t₁.val * T) / T = t₁.val := by
         rw [add_comm, mul_add_div_eq (by omega : 0 < T) hz₁_lt]
-      have hd2 : (z₂.1 + t₂.1 * T) / T = t₂.1 := by
+      have hd2 : (z₂.1 + t₂.val * T) / T = t₂.val := by
         rw [add_comm, mul_add_div_eq (by omega : 0 < T) hz₂_lt]
       exact hne (Fin.ext (by rw [← hd1, ← hf1, hd2])))
   rw [hsplit]
@@ -1140,8 +1140,8 @@ lemma SpreadingNorm.twoThreeVec_edgeB_bound (μ : SpreadingNorm 𝕜)
       simp only [H, E, mem_filter] at hz
       simp only [Box, mem_product, mem_range]
       exact ⟨hz.2, hz.1.2⟩)
-  let c_of : Fin B → ℕ := fun t ↦ Nat.clog 2 (3 ^ (t.1 * T))
-  let shift : Fin B → ℕ × ℕ → ℕ × ℕ := fun t z ↦ (z.1 - c_of t, z.2 + t.1 * T)
+  let c_of : Fin B → ℕ := fun t ↦ Nat.clog 2 (3 ^ (t.val * T))
+  let shift : Fin B → ℕ × ℕ → ℕ × ℕ := fun t z ↦ (z.1 - c_of t, z.2 + t.val * T)
   have hc_le_a₀ : ∀ t : Fin B, c_of t ≤ a₀ := fun t ↦
     Nat.clog_mono_right 2 (Nat.pow_le_pow_right (by norm_num) (Nat.mul_le_mul_right T t.isLt.le))
   have hS_sub : S ⊆ twoThreeLattice L := (filter_subset _ _).trans (filter_subset _ _)
@@ -1149,21 +1149,21 @@ lemma SpreadingNorm.twoThreeVec_edgeB_bound (μ : SpreadingNorm 𝕜)
     hS_sub shift
     (fun t z hz ↦ by
       have hcz : c_of t ≤ z.1 := (hc_le_a₀ t).trans (mem_filter.1 hz).2
-      have hid : twoThreeWeight (shift t z) * 2 ^ c_of t = 3 ^ (t.1 * T) * twoThreeWeight z := by
+      have hid : twoThreeWeight (shift t z) * 2 ^ c_of t = 3 ^ (t.val * T) * twoThreeWeight z := by
         dsimp only [twoThreeWeight, shift]
-        calc 2 ^ (z.1 - c_of t) * 3 ^ (z.2 + t.1 * T) * 2 ^ c_of t
-            = (2 ^ (z.1 - c_of t) * 2 ^ c_of t) * 3 ^ (z.2 + t.1 * T) := by ring
-          _ = 2 ^ z.1 * 3 ^ (z.2 + t.1 * T) := by rw [← pow_add, Nat.sub_add_cancel hcz]
-          _ = 3 ^ (t.1 * T) * (2 ^ z.1 * 3 ^ z.2) := by rw [pow_add]; ring
+        calc 2 ^ (z.1 - c_of t) * 3 ^ (z.2 + t.val * T) * 2 ^ c_of t
+            = (2 ^ (z.1 - c_of t) * 2 ^ c_of t) * 3 ^ (z.2 + t.val * T) := by ring
+          _ = 2 ^ z.1 * 3 ^ (z.2 + t.val * T) := by rw [← pow_add, Nat.sub_add_cancel hcz]
+          _ = 3 ^ (t.val * T) * (2 ^ z.1 * 3 ^ z.2) := by rw [pow_add]; ring
       refine ⟨Nat.le_of_mul_le_mul_right ?_ (by positivity : 0 < 2 ^ c_of t),
-        Nat.le_of_mul_le_mul_left ?_ (by positivity : 0 < 3 ^ (t.1 * T))⟩
+        Nat.le_of_mul_le_mul_left ?_ (by positivity : 0 < 3 ^ (t.val * T))⟩
       · rw [hid, mul_comm (twoThreeWeight z)]
         exact Nat.mul_le_mul_right _ (Nat.le_pow_clog (by norm_num : 1 < 2) _)
       · rw [← hid]
         calc twoThreeWeight (shift t z) * 2 ^ c_of t
-            ≤ twoThreeWeight (shift t z) * (2 * 3 ^ (t.1 * T)) :=
+            ≤ twoThreeWeight (shift t z) * (2 * 3 ^ (t.val * T)) :=
               Nat.mul_le_mul_left _ (pow_clog_le_mul 2 _ (by norm_num) (by positivity))
-          _ = 3 ^ (t.1 * T) * (2 * twoThreeWeight (shift t z)) := by ring)
+          _ = 3 ^ (t.val * T) * (2 * twoThreeWeight (shift t z)) := by ring)
     (fun t z₁ z₂ hz₁ hz₂ hlex ↦ by
       have hcz₁ : c_of t ≤ z₁.1 := (hc_le_a₀ t).trans (mem_filter.1 hz₁).2
       have hcz₂ : c_of t ≤ z₂.1 := (hc_le_a₀ t).trans (mem_filter.1 hz₂).2
@@ -1179,10 +1179,10 @@ lemma SpreadingNorm.twoThreeVec_edgeB_bound (μ : SpreadingNorm 𝕜)
       obtain ⟨z₂, hz₂, heq⟩ := mem_image.1 hw₂
       have hz₁_lt : z₁.2 < T := (mem_filter.1 (mem_filter.1 hz₁).1).2
       have hz₂_lt : z₂.2 < T := (mem_filter.1 (mem_filter.1 hz₂).1).2
-      have hf2 : z₂.2 + t₂.1 * T = z₁.2 + t₁.1 * T := congrArg Prod.snd heq
-      have hd1 : (z₁.2 + t₁.1 * T) / T = t₁.1 := by
+      have hf2 : z₂.2 + t₂.val * T = z₁.2 + t₁.val * T := congrArg Prod.snd heq
+      have hd1 : (z₁.2 + t₁.val * T) / T = t₁.val := by
         rw [add_comm, mul_add_div_eq (by omega : 0 < T) hz₁_lt]
-      have hd2 : (z₂.2 + t₂.1 * T) / T = t₂.1 := by
+      have hd2 : (z₂.2 + t₂.val * T) / T = t₂.val := by
         rw [add_comm, mul_add_div_eq (by omega : 0 < T) hz₂_lt]
       exact hne (Fin.ext (by rw [← hd1, ← hf2, hd2])))
   rw [hsplit]
@@ -1230,7 +1230,7 @@ lemma SpreadingNorm.twoThreeVec_shell_exists (μ : SpreadingNorm 𝕜)
   have hL_hi_eq : L_hi = (r_min + (s + 1) * M) * T := by
     dsimp only [L_hi, r₀]; ring
   let Sh : Fin M → Finset (ℕ × ℕ) := fun j ↦
-    twoThreeLattice ((r₀ + j.1 + 1) * T) \ twoThreeLattice ((r₀ + j.1) * T)
+    twoThreeLattice ((r₀ + j.val + 1) * T) \ twoThreeLattice ((r₀ + j.val) * T)
   have hSh_sub : ∀ j : Fin M, Sh j ⊆ twoThreeLattice L_hi := fun j ↦
     sdiff_subset.trans (twoThreeLattice_mono (Nat.mul_le_mul_right T (by omega)))
   have hSh_disj : Pairwise fun j₁ j₂ : Fin M ↦ Disjoint (Sh j₁) (Sh j₂) := by
@@ -1269,16 +1269,16 @@ lemma SpreadingNorm.twoThreeVec_shell_exists (μ : SpreadingNorm 𝕜)
     lt_of_lt_of_le zero_lt_one (μ.one_le_twoThreeVec_lattice (by nlinarith) γ)
   have hj_gt : ∀ j : Fin M, η * F (r₀ * T) < μ (twoThreeVec 𝕜 L_hi γ (Sh j)) := by
     intro j
-    have hlt_r : r₀ + j.1 < r_min + k * M := by
+    have hlt_r : r₀ + j.val < r_min + k * M := by
       have hmul : (s + 1) * M ≤ k * M := Nat.mul_le_mul_right M hs_lt
       have := j.isLt
       dsimp only [r₀]; nlinarith
-    have hgt := hnone (r₀ + j.1) (by dsimp [r₀]; omega) hlt_r
-    have hscale : μ (twoThreeVec 𝕜 ((r₀ + j.1 + 1) * T) γ (Sh j)) =
+    have hgt := hnone (r₀ + j.val) (by dsimp [r₀]; omega) hlt_r
+    have hscale : μ (twoThreeVec 𝕜 ((r₀ + j.val + 1) * T) γ (Sh j)) =
         μ (twoThreeVec 𝕜 L_hi γ (Sh j)) :=
       μ.twoThreeVec_scale_eq (Nat.mul_le_mul_right T (by omega)) γ sdiff_subset
     rw [hscale] at hgt
-    have hleF : F (r₀ * T) ≤ F ((r₀ + j.1 + 1) * T) :=
+    have hleF : F (r₀ * T) ≤ F ((r₀ + j.val + 1) * T) :=
       hF_mono (Nat.mul_le_mul_right T (by omega))
     exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left hleF hη.le) hgt
   have hstrict : (M : ℝ) ^ (1 / q) * (η * F (r₀ * T)) <
@@ -1331,7 +1331,7 @@ lemma SpreadingNorm.contigBlock_stretchBlock_twoThreeVec (μ : SpreadingNorm �
     ext k
     have hm_pos : (0 : ℝ) < (m : ℝ) ^ γ := Real.rpow_pos_of_pos (Nat.cast_pos.2 hm) γ
     dsimp only [u₂]
-    rw [Finsupp.mem_support_iff, Finsupp.smul_apply, smul_eq_mul, mul_ne_zero_iff]
+    rw [Finsupp.mem_support_iff, smul_apply, smul_eq_mul, mul_ne_zero_iff]
     have hne0 : (((m : ℝ) ^ γ : ℝ) : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 hm_pos.ne'
     rw [and_iff_right hne0, ← Finsupp.mem_support_iff, twoThreeVec_support hS']
   have hu₁_supp : ∀ k, k ∈ u₁.support ↔
@@ -1432,7 +1432,7 @@ lemma SpreadingNorm.contigBlock_stretchBlock_twoThreeVec (μ : SpreadingNorm �
       obtain ⟨z, hz, hkm⟩ := (hu₁_supp k).1 hk
       have hf' := hf_at z hz k hkm
       dsimp only [u₁, u₂]
-      rw [Finsupp.smul_apply, smul_eq_mul, stretchBlock_apply hm,
+      rw [smul_apply, smul_eq_mul, stretchBlock_apply hm,
         twoThreeVec_apply_of_mem hS hz hkm,
         twoThreeVec_apply_of_mem hS' (mem_image_of_mem _ hz) hf'.2.2,
         ← RCLike.ofReal_mul]

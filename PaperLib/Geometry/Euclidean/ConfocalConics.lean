@@ -62,6 +62,11 @@ mutual intersection bounds, and the critical-point set of the squared Euclidean 
   `EuclideanGeometry.exists_isElliptic_infinite_torusIntersections`,
   `EuclideanGeometry.infinite_torusCriticalPoints_concentric_circles`,
   `EuclideanGeometry.exists_isCircular_infinite_torusCriticalPoints`.
+
+## References
+
+* Giovanni F. Gronchi, Giulio Baù, Clara Grassi, *Revisiting the computation of the critical
+  points of the Keplerian distance*, arXiv:2305.13900 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -141,29 +141,30 @@ theorem im_minorResolvent_diag_le_two_mul {N : ℕ} {A : Matrix (Fin N) (Fin N) 
     (hGii : ‖(A - z • 1)⁻¹ i i‖ ≤ 2) (j : {a : Fin N // a ≠ i})
     (hoff : ‖∑ a : {a : Fin N // a ≠ i},
         (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j a *
-          A a.1 i‖ ≤
+          A a.val i‖ ≤
       Real.sqrt B * Real.sqrt
         (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j).im /
           z.im)) :
     ((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j).im ≤
-      2 * ((A - z • 1)⁻¹ j.1 j.1).im := by
+      2 * ((A - z • 1)⁻¹ j.val j.val).im := by
   let Bmat : Matrix {a // a ≠ i} {a // a ≠ i} ℂ := A.submatrix (↑) (↑)
   let R' : Matrix {a // a ≠ i} {a // a ≠ i} ℂ := (Bmat - z • 1)⁻¹
-  let aᵢ : {a // a ≠ i} → ℂ := fun a ↦ A a.1 i
+  let aᵢ : {a // a ≠ i} → ℂ := fun a ↦ A a.val i
   have hB_herm : Bmat.IsHermitian := hA.submatrix _
-  have hB_real : ∀ a b, (Bmat a b).im = 0 := fun a b ↦ hR a.1 b.1
+  have hB_real : ∀ a b, (Bmat a b).im = 0 := fun a b ↦ hR a.val b.val
   have hR'_t : R'ᵀ = R' := resolvent_transpose_of_realSym hB_herm hB_real z
   have hsym_vec : (star aᵢ ᵥ* R') j = (R' *ᵥ aᵢ) j := by
     simp only [Matrix.vecMul, Matrix.mulVec, dotProduct]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
-    have hstar : star (aᵢ a) = aᵢ a := Complex.conj_eq_iff_im.mpr (hR a.1 i)
+    have hstar : star (aᵢ a) = aᵢ a := Complex.conj_eq_iff_im.mpr (hR a.val i)
     have hRa : R' a j = R' j a := by
       have := congrFun (congrFun hR'_t j) a
       simpa [Matrix.transpose_apply] using this
     rw [Pi.star_apply, hstar, hRa, mul_comm]
-  have hdiff : (A - z • 1)⁻¹ j.1 j.1 - R' j j = (A - z • 1)⁻¹ i i * ((R' *ᵥ aᵢ) j) ^ 2 := by
+  have hdiff : (A - z • 1)⁻¹ j.val j.val - R' j j = (A - z • 1)⁻¹ i i * ((R' *ᵥ aᵢ) j) ^ 2 := by
     have h := hA.inv_sub_smul_one_apply_minor hz.ne' i j j
-    change (A - z • 1)⁻¹ j.1 j.1 = R' j j + (A - z • 1)⁻¹ i i * ((R' *ᵥ aᵢ) j * (star aᵢ ᵥ* R') j)
+    change (A - z • 1)⁻¹ j.val j.val =
+        R' j j + (A - z • 1)⁻¹ i i * ((R' *ᵥ aᵢ) j * (star aᵢ ᵥ* R') j)
       at h
     rw [hsym_vec] at h
     linear_combination h
@@ -174,7 +175,7 @@ theorem im_minorResolvent_diag_le_two_mul {N : ℕ} {A : Matrix (Fin N) (Fin N) 
         ≤ (Real.sqrt B * Real.sqrt ((R' j j).im / z.im)) ^ 2 :=
           pow_le_pow_left₀ (norm_nonneg _) hoff 2
       _ = B * ((R' j j).im / z.im) := by rw [mul_pow, Real.sq_sqrt hB, Real.sq_sqrt him_div_nn]
-  have hnorm_diff : ‖(A - z • 1)⁻¹ j.1 j.1 - R' j j‖ ≤ (1 / 2 : ℝ) * (R' j j).im := by
+  have hnorm_diff : ‖(A - z • 1)⁻¹ j.val j.val - R' j j‖ ≤ (1 / 2 : ℝ) * (R' j j).im := by
     rw [hdiff, norm_mul, norm_pow]
     have h1 : ‖(A - z • 1)⁻¹ i i‖ * ‖(R' *ᵥ aᵢ) j‖ ^ 2 ≤ 2 * (B * ((R' j j).im / z.im)) :=
       mul_le_mul hGii hsq (sq_nonneg _) (by positivity)
@@ -184,9 +185,10 @@ theorem im_minorResolvent_diag_le_two_mul {N : ℕ} {A : Matrix (Fin N) (Fin N) 
           have heq : 2 * (B * ((R' j j).im / z.im)) = (2 * B / z.im) * (R' j j).im := by ring
           linarith
       _ ≤ (1 / 2 : ℝ) * (R' j j).im := mul_le_mul_of_nonneg_right h2 him_pos.le
-  have him_sub : (R' j j).im - ((A - z • 1)⁻¹ j.1 j.1).im ≤ ‖(A - z • 1)⁻¹ j.1 j.1 - R' j j‖ := by
-    have h1 : (R' j j).im - ((A - z • 1)⁻¹ j.1 j.1).im =
-        -(((A - z • 1)⁻¹ j.1 j.1 - R' j j).im) := by simp
+  have him_sub : (R' j j).im - ((A - z • 1)⁻¹ j.val j.val).im ≤
+      ‖(A - z • 1)⁻¹ j.val j.val - R' j j‖ := by
+    have h1 : (R' j j).im - ((A - z • 1)⁻¹ j.val j.val).im =
+        -(((A - z • 1)⁻¹ j.val j.val - R' j j).im) := by simp
     rw [h1]
     exact (neg_le_abs _).trans (abs_im_le_norm _)
   linarith
@@ -200,7 +202,7 @@ theorem im_minorResolvent_trace_le_two_mul {N : ℕ} (hN : 1 ≤ N) {A : Matrix 
     (hoff : ∀ j : {a : Fin N // a ≠ i},
       ‖∑ a : {a : Fin N // a ≠ i},
           (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j a *
-            A a.1 i‖ ≤
+            A a.val i‖ ≤
         Real.sqrt B * Real.sqrt
           (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j).im /
             z.im)) :
@@ -220,18 +222,18 @@ theorem im_minorResolvent_trace_le_two_mul {N : ℕ} (hN : 1 ≤ N) {A : Matrix 
       rw [hcast, Complex.im_ofReal_mul, Complex.im_sum]
     rw [hinv, mul_inv_cancel_left₀ hN_pos.ne']
   have hsplit : ∑ j : Fin N, ((A - z • 1)⁻¹ j j).im =
-      ((A - z • 1)⁻¹ i i).im + ∑ j : {a // a ≠ i}, ((A - z • 1)⁻¹ j.1 j.1).im :=
+      ((A - z • 1)⁻¹ i i).im + ∑ j : {a // a ≠ i}, ((A - z • 1)⁻¹ j.val j.val).im :=
     Fintype.sum_eq_add_sum_subtype_ne (fun j ↦ ((A - z • 1)⁻¹ j j).im) i
   have him_i : 0 < ((A - z • 1)⁻¹ i i).im :=
     hA.im_inv_sub_smul_one_apply_self_pos (by simpa using hz) i
   rw [htr_minor, mul_assoc, hsum_full, hsplit]
   calc ∑ j : {a // a ≠ i},
           ((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j).im
-      ≤ ∑ j : {a // a ≠ i}, (2 * ((A - z • 1)⁻¹ j.1 j.1).im) :=
+      ≤ ∑ j : {a // a ≠ i}, (2 * ((A - z • 1)⁻¹ j.val j.val).im) :=
         Finset.sum_le_sum fun j _ ↦ im_minorResolvent_diag_le_two_mul hA hR hz hB hBη i hGii j
           (hoff j)
-    _ = 2 * ∑ j : {a // a ≠ i}, ((A - z • 1)⁻¹ j.1 j.1).im := (Finset.mul_sum _ _ _).symm
-    _ ≤ 2 * (((A - z • 1)⁻¹ i i).im + ∑ j : {a // a ≠ i}, ((A - z • 1)⁻¹ j.1 j.1).im) := by
+    _ = 2 * ∑ j : {a // a ≠ i}, ((A - z • 1)⁻¹ j.val j.val).im := (Finset.mul_sum _ _ _).symm
+    _ ≤ 2 * (((A - z • 1)⁻¹ i i).im + ∑ j : {a // a ≠ i}, ((A - z • 1)⁻¹ j.val j.val).im) := by
         linarith
 
 /-- **Off-diagonal resolvent entry bound**: for `j ≠ i`,
@@ -242,7 +244,7 @@ theorem norm_resolvent_offDiag_le_of_schur {N : ℕ} (hN : 1 ≤ N) {A : Matrix 
     (hGii : ‖(A - z • 1)⁻¹ i i‖ ≤ 2)
     (hoff : ‖∑ a : {a : Fin N // a ≠ i},
         (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹)
-          ⟨j, hji⟩ a * A a.1 i‖ ≤
+          ⟨j, hji⟩ a * A a.val i‖ ≤
       Real.sqrt B * Real.sqrt
         (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹)
           ⟨j, hji⟩ ⟨j, hji⟩).im / z.im)) :
@@ -271,7 +273,7 @@ theorem norm_resolvent_offDiag_le_of_schur {N : ℕ} (hN : 1 ≤ N) {A : Matrix 
       = ‖(A - z • 1)⁻¹ i i‖ *
           ‖∑ a : {a : Fin N // a ≠ i},
             (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹)
-              ⟨j, hji⟩ a * A a.1 i‖ := by
+              ⟨j, hji⟩ a * A a.val i‖ := by
         rw [hcol, norm_mul, norm_neg]
     _ ≤ 2 * (Real.sqrt B * Real.sqrt
           (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹)
@@ -300,14 +302,14 @@ theorem norm_wignerSchurError_le_sharp {N : ℕ} (hN : 1 ≤ N) {A : Matrix (Fin
     (hoff : ∀ j : {a : Fin N // a ≠ i},
       ‖∑ a : {a : Fin N // a ≠ i},
           (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j a *
-            A a.1 i‖ ≤
+            A a.val i‖ ≤
         Real.sqrt B * Real.sqrt
           (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j).im /
             z.im))
-    (hquad : ‖star (fun a : {a // a ≠ i} ↦ A a.1 i) ⬝ᵥ
+    (hquad : ‖star (fun a : {a // a ≠ i} ↦ A a.val i) ⬝ᵥ
           ((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) *ᵥ
-            fun a : {a // a ≠ i} ↦ A a.1 i) -
-        ∑ j : {a // a ≠ i}, (S i j.1 : ℂ) *
+            fun a : {a // a ≠ i} ↦ A a.val i) -
+        ∑ j : {a // a ≠ i}, (S i j.val : ℂ) *
           (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j‖ ≤
       B * Real.sqrt
         (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹).trace).im /
@@ -392,14 +394,14 @@ theorem norm_wignerSchurError_le_of_im_avg_le {N : ℕ} (hN : 1 ≤ N)
     (hoff : ∀ j : {a : Fin N // a ≠ i},
       ‖∑ a : {a : Fin N // a ≠ i},
           (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j a *
-            A a.1 i‖ ≤
+            A a.val i‖ ≤
         Real.sqrt B * Real.sqrt
           (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j).im /
             z.im))
-    (hquad : ‖star (fun a : {a // a ≠ i} ↦ A a.1 i) ⬝ᵥ
+    (hquad : ‖star (fun a : {a // a ≠ i} ↦ A a.val i) ⬝ᵥ
           ((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) *ᵥ
-            fun a : {a // a ≠ i} ↦ A a.1 i) -
-        ∑ j : {a // a ≠ i}, (S i j.1 : ℂ) *
+            fun a : {a // a ≠ i} ↦ A a.val i) -
+        ∑ j : {a // a ≠ i}, (S i j.val : ℂ) *
           (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j‖ ≤
       B * Real.sqrt
         (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹).trace).im /
@@ -496,14 +498,14 @@ theorem norm_wignerSchurError_le_weak {N : ℕ} (hN : 1 ≤ N) {A : Matrix (Fin 
     (hoff : ∀ j : {a : Fin N // a ≠ i},
       ‖∑ a : {a : Fin N // a ≠ i},
           (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j a *
-            A a.1 i‖ ≤
+            A a.val i‖ ≤
         Real.sqrt B * Real.sqrt
           (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j).im /
             z.im))
-    (hquad : ‖star (fun a : {a // a ≠ i} ↦ A a.1 i) ⬝ᵥ
+    (hquad : ‖star (fun a : {a // a ≠ i} ↦ A a.val i) ⬝ᵥ
           ((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) *ᵥ
-            fun a : {a // a ≠ i} ↦ A a.1 i) -
-        ∑ j : {a // a ≠ i}, (S i j.1 : ℂ) *
+            fun a : {a // a ≠ i} ↦ A a.val i) -
+        ∑ j : {a // a ≠ i}, (S i j.val : ℂ) *
           (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j‖ ≤
       B * Real.sqrt
         (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹).trace).im /
@@ -550,15 +552,15 @@ theorem norm_resolvent_diag_sub_m_sc_le_of_linear_stability {N : ℕ} (hN : 1 �
     (hoff : ∀ i : Fin N, ∀ j : {a : Fin N // a ≠ i},
       ‖∑ a : {a : Fin N // a ≠ i},
           (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j a *
-            A a.1 i‖ ≤
+            A a.val i‖ ≤
         Real.sqrt B * Real.sqrt
           (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j).im /
             z.im))
     (hquad : ∀ i : Fin N,
-      ‖star (fun a : {a // a ≠ i} ↦ A a.1 i) ⬝ᵥ
+      ‖star (fun a : {a // a ≠ i} ↦ A a.val i) ⬝ᵥ
             ((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) *ᵥ
-              fun a : {a // a ≠ i} ↦ A a.1 i) -
-          ∑ j : {a // a ≠ i}, (S i j.1 : ℂ) *
+              fun a : {a // a ≠ i} ↦ A a.val i) -
+          ∑ j : {a // a ≠ i}, (S i j.val : ℂ) *
             (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j‖ ≤
         B * Real.sqrt
           (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹).trace).im /
@@ -682,15 +684,15 @@ theorem norm_resolvent_diag_sub_m_sc_le_exterior_of_schur {N : ℕ} (hN : 1 ≤ 
     (hoff : ∀ i : Fin N, ∀ j : {a : Fin N // a ≠ i},
       ‖∑ a : {a : Fin N // a ≠ i},
           (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j a *
-            A a.1 i‖ ≤
+            A a.val i‖ ≤
         Real.sqrt B * Real.sqrt
           (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j).im /
             z.im))
     (hquad : ∀ i : Fin N,
-      ‖star (fun a : {a // a ≠ i} ↦ A a.1 i) ⬝ᵥ
+      ‖star (fun a : {a // a ≠ i} ↦ A a.val i) ⬝ᵥ
             ((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) *ᵥ
-              fun a : {a // a ≠ i} ↦ A a.1 i) -
-          ∑ j : {a // a ≠ i}, (S i j.1 : ℂ) *
+              fun a : {a // a ≠ i} ↦ A a.val i) -
+          ∑ j : {a // a ≠ i}, (S i j.val : ℂ) *
             (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j‖ ≤
         B * Real.sqrt
           (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹).trace).im /
@@ -863,15 +865,15 @@ private lemma vertical_single_point_schur {N : ℕ} (hN : 1 ≤ N) {A : Matrix (
     (hoff : ∀ i : Fin N, ∀ j : {a : Fin N // a ≠ i},
       ‖∑ a : {a : Fin N // a ≠ i},
           (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j a *
-            A a.1 i‖ ≤
+            A a.val i‖ ≤
         Real.sqrt B * Real.sqrt
           (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j).im /
             z.im))
     (hquad : ∀ i : Fin N,
-      ‖star (fun a : {a // a ≠ i} ↦ A a.1 i) ⬝ᵥ
+      ‖star (fun a : {a // a ≠ i} ↦ A a.val i) ⬝ᵥ
             ((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) *ᵥ
-              fun a : {a // a ≠ i} ↦ A a.1 i) -
-          ∑ j : {a // a ≠ i}, (S i j.1 : ℂ) *
+              fun a : {a // a ≠ i} ↦ A a.val i) -
+          ∑ j : {a // a ≠ i}, (S i j.val : ℂ) *
             (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j‖ ≤
         B * Real.sqrt
           (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹).trace).im /
@@ -997,17 +999,17 @@ theorem vertical_weak_local_law {N : ℕ} (hN : 1 ≤ N) {A : Matrix (Fin N) (Fi
       ∀ i : Fin N, ∀ j : {a : Fin N // a ≠ i},
         ‖∑ a : {a : Fin N // a ≠ i},
             (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j a *
-              A a.1 i‖ ≤
+              A a.val i‖ ≤
           Real.sqrt B * Real.sqrt
             (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j).im /
               z.im))
     (hquad : ∀ k ≤ M,
       let z := (E : ℂ) + ((max η_min (localLawEtaMax c₁ c₂ - (k : ℝ) * Δ) : ℝ) : ℂ) * I
       ∀ i : Fin N,
-        ‖star (fun a : {a // a ≠ i} ↦ A a.1 i) ⬝ᵥ
+        ‖star (fun a : {a // a ≠ i} ↦ A a.val i) ⬝ᵥ
               ((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) *ᵥ
-                fun a : {a // a ≠ i} ↦ A a.1 i) -
-            ∑ j : {a // a ≠ i}, (S i j.1 : ℂ) *
+                fun a : {a // a ≠ i} ↦ A a.val i) -
+            ∑ j : {a // a ≠ i}, (S i j.val : ℂ) *
               (((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹) j j‖ ≤
           B * Real.sqrt
             (((((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℂ) - z • 1)⁻¹).trace).im /

@@ -49,6 +49,12 @@ $L^1 + L^\infty$ derivative criterion for uniform continuity:
   convenient pointwise-bounded variant with `∀ t ≥ 0, ‖ν t‖ ≤ M`.
 * `ODE.barbalatSplit_exp_witness`, `ODE.barbalatSplit_not_tendsto_zero_without_uc`:
   active exponential witness and shrinking-spike sharpness counterexample.
+
+## References
+
+* Ahmadjan Muhammadhaji, Zhidong Teng, Mehbuba Rehim, *Global attractivity of almost periodic
+  solutions for competitive Lotka-Volterra diffusion system*, arXiv:1303.4807 (2013) (source
+  licensed under CC BY 3.0).
 -/
 
 @[expose] public section

@@ -81,6 +81,8 @@ predicate for the Zenkov–Mazurov theorem (all proofs under standard Lean axiom
 - J. S. Brodkey, *A note on finite groups with an abelian Sylow group*, Proc. Amer. Math. Soc.
   **14** (1963), 132–133, doi:10.1090/s0002-9939-1963-0142631-x.
 - D. Gorenstein, *Finite Simple Groups*, Springer, 1982, doi:10.1007/978-1-4684-8497-7.
+* Francesca Lisi, Luca Sabatini, *Sylow subgroups for distinct primes and intersection of
+  nilpotent subgroups*, arXiv:2505.21222 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,7 +146,7 @@ theorem Sylow.isMulCommutative_alternatingGroup_fin_five {p : ℕ} (hp : p.Prime
   · subst hp2
     have hfac2 : (60 : ℕ).factorization 2 = 2 := by
       rw [show (60 : ℕ) = 2 ^ 2 * 15 from by decide,
-        Nat.factorization_mul (by decide) (by decide), Finsupp.add_apply,
+        Nat.factorization_mul (by decide) (by decide), add_apply,
         Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same,
         Nat.factorization_eq_zero_of_not_dvd (by decide : ¬ 2 ∣ 15), add_zero]
     exact IsPGroup.isMulCommutative_of_card_eq_prime_sq (p := 2) (by rw [hcardP, hfac2])

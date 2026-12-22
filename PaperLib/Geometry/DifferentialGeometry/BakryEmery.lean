@@ -1,7 +1,10 @@
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Bochner.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
@@ -13,7 +16,7 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 /-!
 # Smooth Metric Measure Spaces, Drift Laplacians, and the Bakry–Émery Ricci Tensor
 
-On a smooth Riemannian manifold $(M, g)$ equipped with a potential function $f : M \to \mathbb{R}$
+On a smooth Riemannian manifold $(M, g)$ equipped with a potential function $f: M \to \mathbb{R}$
 and weighted volume density $e^{-f}\,dV_g$, this module develops the differential and integral
 calculus of the weighted divergence
 $\mathrm{div}_f X = \mathrm{div}\,X - \langle \nabla f, X\rangle$, the drift (Witten / Bakry–Émery)
@@ -54,13 +57,13 @@ developed in `PaperLib.Geometry.DifferentialGeometry.RicciSoliton`.
 
 ## Source correspondence
 
-- `\label{sec:bakry_emery_solitons}`:
+-
   `TauCeti.Manifold.weightedDivergence`,
   `TauCeti.Manifold.weightedLaplacian`,
   `TauCeti.Manifold.bakryEmeryRicci`,
   `TauCeti.Manifold.bakryEmeryRicciDim`,
   `TauCeti.Manifold.weightedLaplacian_norm_sq_mgradient`
-- `\label{def:weighted_laplacian_and_bakry_emery}`:
+-
   `TauCeti.Manifold.weightedDivergence`,
   `TauCeti.Manifold.weightedDivergence_def`,
   `TauCeti.Manifold.weightedDivergence_eq_sub_mvfderiv`,
@@ -86,7 +89,7 @@ developed in `PaperLib.Geometry.DifferentialGeometry.RicciSoliton`.
   `TauCeti.Manifold.bakryEmeryRicciDim_comm`,
   `TauCeti.Manifold.bakryEmeryRicciDim_const`,
   `TauCeti.Manifold.bakryEmeryRicciDim_le_bakryEmeryRicci`
-- `\label{prop:weighted_divergence_and_green}`:
+-
   `TauCeti.Manifold.weightedDivergence_add_right`,
   `TauCeti.Manifold.weightedDivergence_smul_right`,
   `TauCeti.Manifold.weightedDivergence_smul_function`,
@@ -108,10 +111,15 @@ developed in `PaperLib.Geometry.DifferentialGeometry.RicciSoliton`.
   `TauCeti.Manifold.integral_mul_weightedLaplacian`,
   `TauCeti.Manifold.integral_mul_weightedLaplacian_right_eq_left`,
   `TauCeti.Manifold.weightedLaplacian_eq_zero_iff`
-- `\label{thm:weighted_bochner}`:
+-
   `TauCeti.Manifold.weightedLaplacian_norm_sq_mgradient`,
   `TauCeti.Manifold.weightedLaplacian_sq_div_add_bakryEmeryRicciDim_le`,
   `TauCeti.Manifold.bakryEmeryRicciDim_le_weightedLaplacian_norm_sq_mgradient`
+
+## References
+
+* Valter Borges, *Rigidity of bach-flat gradient schouten solitons*, arXiv:2103.12796 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -731,7 +739,8 @@ theorem weightedLaplacian_norm_sq_mgradient {f u : M → ℝ}
       hessian I f x (mgradient I u x) (mgradient I u x) +
         hessian I u x (mgradient I u x) (mgradient I f x) := by
     have h := hcov.mvfderiv_inner_eq (mgradient I u) hFd hUd
-    simpa only [hessian_def, real_inner_comm (mgradient I f x)] using h
+    simpa only [I.hessian_eq_inner_leviCivitaConnection_mgradient,
+      real_inner_comm (mgradient I f x)] using h
   -- `d(‖∇u‖²)(∇f) = 2 Hess u(∇f, ∇u) = 2 Hess u(∇u, ∇f)` by symmetry of `Hess u`.
   have hdUU : mvfderiv I (fun y ↦ ‖mgradient I u y‖ ^ 2) x (mgradient I f x) =
       2 * hessian I u x (mgradient I u x) (mgradient I f x) := by
@@ -741,7 +750,8 @@ theorem weightedLaplacian_norm_sq_mgradient {f u : M → ℝ}
     have h := hcov.mvfderiv_inner_eq (mgradient I f) hUd hUd
     rw [hfun, h]
     dsimp only
-    rw [real_inner_comm _ (mgradient I u x), ← two_mul, ← hessian_def,
+    rw [real_inner_comm _ (mgradient I u x), ← two_mul,
+      ← I.hessian_eq_inner_leviCivitaConnection_mgradient,
       hessian_symm x (hu.of_le (by simp)).contMDiffAt]
   -- Differentiate `Δ_f u = Δ u - ⟪∇f, ∇u⟫` along `∇u`.
   have hLdiff : MDiffAt (laplaceBeltrami I u) x :=

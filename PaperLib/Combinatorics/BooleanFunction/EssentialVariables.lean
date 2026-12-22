@@ -42,6 +42,11 @@ functions, and canonical subcube factorization on finite Boolean hypercubes:
   `BooleanFunction.card_essentialVars_eq`,
   `BooleanFunction.card_numEssentialVars_eq_choose_mul`: unique factorization onto essential
   variables and exact binomial enumeration of functions with $m$ essential variables.
+
+## References
+
+* Claus Kadelka, *On the number of non-degenerate canalizing Boolean functions*,
+  arXiv:2510.26556 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -305,17 +310,17 @@ variable {ι : Type*}
 $s \subseteq \iota$ to $(\iota \to \mathrm{Bool}) \to \mathrm{Bool}$ by forgetting coordinates
 outside $s$. -/
 def embedSubcube (s : Finset ι) (g : (s → Bool) → Bool) (x : ι → Bool) : Bool :=
-  g (fun j ↦ x j.1)
+  g (fun j ↦ x j.val)
 
 /-- Definitional unfolding of `BooleanFunction.embedSubcube`. -/
 lemma embedSubcube_def (s : Finset ι) (g : (s → Bool) → Bool) :
-    embedSubcube s g = fun x ↦ g (fun j ↦ x j.1) :=
+    embedSubcube s g = fun x ↦ g (fun j ↦ x j.val) :=
   rfl
 
 /-- Evaluation of `BooleanFunction.embedSubcube`. -/
 @[simp, grind =]
 lemma embedSubcube_apply (s : Finset ι) (g : (s → Bool) → Bool) (x : ι → Bool) :
-    embedSubcube s g x = g (fun j ↦ x j.1) :=
+    embedSubcube s g x = g (fun j ↦ x j.val) :=
   rfl
 
 /-- Restrict a Boolean function $f : (\iota \to \mathrm{Bool}) \to \mathrm{Bool}$ to a subset
@@ -360,7 +365,7 @@ lemma isEssential_embedSubcube_iff [DecidableEq ι] (s : Finset ι) (g : (s → 
   constructor
   · rintro ⟨x, hx⟩
     by_cases hi : i ∈ s
-    · refine ⟨hi, fun j ↦ x j.1, ?_⟩
+    · refine ⟨hi, fun j ↦ x j.val, ?_⟩
       simp only [embedSubcube_apply] at hx
       convert hx using 2
       ext ⟨k, hk⟩

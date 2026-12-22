@@ -43,7 +43,7 @@ noncomputable section
 open Finset Filter Function NormedSpace Set Topology
 open scoped BigOperators ENNReal InnerProductSpace NNReal lp ZeroAtInfty
 
-/-! ### Section 1: Rademacher cotype `2` of `ℓ^1(γ, 𝕜)` (`\label{lem:ubr-lp-one-cotype-two}`) -/
+/-! ### Section 1: Rademacher cotype `2` of `ℓ^1(γ, 𝕜)` -/
 
 namespace TauCeti
 
@@ -164,9 +164,9 @@ private lemma grothendieck_biorthogonal_core {β γ 𝕜 : Type*} [RCLike 𝕜]
     have hsqrt2K : 0 < √2 * K := mul_pos hsqrt2 hK_pos
     have hc_pos : 0 < δ / (√2 * K) := div_pos hδ hsqrt2K
     let v : γ → EuclideanSpace 𝕜 A := fun η ↦
-      WithLp.toLp 2 (fun i : A ↦ (((δ / (√2 * K) : ℝ) : 𝕜) * φ i.1 (lp.single 1 η 1)))
+      WithLp.toLp 2 (fun i : A ↦ (((δ / (√2 * K) : ℝ) : 𝕜) * φ i.val (lp.single 1 η 1)))
     have hv_norm (η : γ) : ‖v η‖ ≤ 1 := by
-      let z : A → ℓ^1(γ, 𝕜) := fun i ↦ φ i.1 (lp.single 1 η 1) • g i.1
+      let z : A → ℓ^1(γ, 𝕜) := fun i ↦ φ i.val (lp.single 1 η 1) • g i.val
       have hcot := TauCeti.norm_toLp_two_le_sqrt_two_mul_rademacherMoment_one_lp_one z
       have hrad : TauCeti.rademacherMomentKhintchine 1 z ≤ K := by
         rw [TauCeti.rademacherMoment_def_khintchine, inv_one, Real.rpow_one]
@@ -179,19 +179,19 @@ private lemma grothendieck_biorthogonal_core {β γ 𝕜 : Type*} [RCLike 𝕜]
           rw [← Finset.sum_attach A (fun i ↦ t i • φ i (lp.single 1 η 1) • g i)]
           exact sum_congr rfl fun i _ ↦ by simp [z, t, Units.smul_def, Int.cast_smul_eq_zsmul]
         rw [hsum_eq]; simpa [lp.norm_single one_pos] using hmult A t ht (lp.single 1 η 1)
-      have hlp_le : δ * ‖WithLp.toLp 2 (fun i : A ↦ φ i.1 (lp.single 1 η 1))‖ ≤ √2 * K := by
-        calc δ * ‖WithLp.toLp 2 (fun i : A ↦ φ i.1 (lp.single 1 η 1))‖
-            = ‖δ • WithLp.toLp 2 (fun i : A ↦ ‖φ i.1 (lp.single 1 η 1)‖)‖ := by
+      have hlp_le : δ * ‖WithLp.toLp 2 (fun i : A ↦ φ i.val (lp.single 1 η 1))‖ ≤ √2 * K := by
+        calc δ * ‖WithLp.toLp 2 (fun i : A ↦ φ i.val (lp.single 1 η 1))‖
+            = ‖δ • WithLp.toLp 2 (fun i : A ↦ ‖φ i.val (lp.single 1 η 1)‖)‖ := by
               rw [norm_smul, Real.norm_of_nonneg hδ.le,
-                PiLp.norm_norm (WithLp.toLp 2 (fun i : A ↦ φ i.1 (lp.single 1 η 1)))]
+                PiLp.norm_norm (WithLp.toLp 2 (fun i : A ↦ φ i.val (lp.single 1 η 1)))]
           _ ≤ ‖WithLp.toLp 2 z‖ := PiLp.norm_mono fun i ↦ by
-              change ‖δ * ‖φ i.1 (lp.single 1 η 1)‖‖ ≤ ‖φ i.1 (lp.single 1 η 1) • g i.1‖
+              change ‖δ * ‖φ i.val (lp.single 1 η 1)‖‖ ≤ ‖φ i.val (lp.single 1 η 1) • g i.val‖
               rw [Real.norm_of_nonneg (mul_nonneg hδ.le (norm_nonneg _)), norm_smul, mul_comm δ]
-              exact mul_le_mul_of_nonneg_left (hlow i.1) (norm_nonneg _)
+              exact mul_le_mul_of_nonneg_left (hlow i.val) (norm_nonneg _)
           _ ≤ √2 * TauCeti.rademacherMomentKhintchine 1 z := hcot
           _ ≤ √2 * K := mul_le_mul_of_nonneg_left hrad hsqrt2.le
       have hv_eq : v η = ((δ / (√2 * K) : ℝ) : 𝕜) •
-          WithLp.toLp 2 (fun i : A ↦ φ i.1 (lp.single 1 η 1)) := by ext i; simp [v]
+          WithLp.toLp 2 (fun i : A ↦ φ i.val (lp.single 1 η 1)) := by ext i; simp [v]
       rw [hv_eq, norm_smul, RCLike.norm_ofReal, abs_of_pos hc_pos,
         div_mul_eq_mul_div, div_le_one hsqrt2K]
       exact hlp_le
@@ -204,7 +204,7 @@ private lemma grothendieck_biorthogonal_core {β γ 𝕜 : Type*} [RCLike 𝕜]
         · intro hi; exact (hi (mem_univ i)).elim
       exact (sq_le_one_iff₀ (norm_nonneg _)).1 hsq.le
     have hinner (i : A) (η : γ) :
-        ⟪u i, v η⟫_𝕜 = ((δ / (√2 * K) : ℝ) : 𝕜) * φ i.1 (lp.single 1 η 1) := by
+        ⟪u i, v η⟫_𝕜 = ((δ / (√2 * K) : ℝ) : 𝕜) * φ i.val (lp.single 1 η 1) := by
       rw [EuclideanSpace.inner_single_left, map_one, one_mul]
     have hθ_ex (i : β) : ∃ θ : 𝕜, ‖θ‖ = 1 ∧ θ * φ i w = ‖φ i w‖ := by
       obtain ⟨ω, hω, hmul⟩ := RCLike.exists_norm_eq_mul_self (φ i w)
@@ -213,7 +213,7 @@ private lemma grothendieck_biorthogonal_core {β γ 𝕜 : Type*} [RCLike 𝕜]
     have htrunc (F : Finset γ) :
         (δ / (√2 * K)) * ‖∑ i ∈ A, (θ i * φ i w) * ∑ η ∈ F, g i η * φ i (lp.single 1 η 1)‖ ≤
           κ * (K * ‖w‖) := by
-      let M : Matrix A F 𝕜 := Matrix.of fun i η ↦ θ i.1 * φ i.1 w * g i.1 η.1
+      let M : Matrix A F 𝕜 := Matrix.of fun i η ↦ θ i.val * φ i.val w * g i.val η.val
       have hM_bound : ∀ (s : A → 𝕜) (r : F → 𝕜), (∀ i, ‖s i‖ ≤ 1) → (∀ j, ‖r j‖ ≤ 1) →
           ‖∑ i : A, ∑ j : F, M i j * s i * r j‖ ≤ K * ‖w‖ := by
         intro s r hs hr
@@ -221,30 +221,32 @@ private lemma grothendieck_biorthogonal_core {β γ 𝕜 : Type*} [RCLike 𝕜]
         have ht : ∀ i ∈ A, ‖t i‖ ≤ 1 := fun i hi ↦ by
           simp only [t, hi, ↓reduceDIte, norm_mul, hθ_norm i, mul_one]; exact hs ⟨i, hi⟩
         let y : ℓ^1(γ, 𝕜) := ∑ i ∈ A, t i • φ i w • g i
-        have hy_apply (η : F) : ∑ i : A, M i η * s i * r η = r η * y η.1 := by
-          have hy_coord : y η.1 = ∑ i ∈ A, t i * φ i w * g i η.1 := by
-            rw [← lp.evalCLM_apply (𝕜 := 𝕜) η.1 y, map_sum]
+        have hy_apply (η : F) : ∑ i : A, M i η * s i * r η = r η * y η.val := by
+          have hy_coord : y η.val = ∑ i ∈ A, t i * φ i w * g i η.val := by
+            rw [← lp.evalCLM_apply (𝕜 := 𝕜) η.val y, map_sum]
             exact sum_congr rfl fun i _ ↦ by simp [smul_eq_mul, mul_assoc]
-          rw [hy_coord, mul_sum, ← Finset.sum_attach A (fun i ↦ r η * (t i * φ i w * g i η.1))]
-          exact sum_congr rfl fun i _ ↦ by simp only [M, Matrix.of_apply, t, i.2, ↓reduceDIte]; ring
+          rw [hy_coord, mul_sum, ← Finset.sum_attach A (fun i ↦ r η * (t i * φ i w * g i η.val))]
+          exact sum_congr rfl fun i _ ↦ by
+            simp only [M, Matrix.of_apply, t, i.property, ↓reduceDIte]
+            ring
         calc ‖∑ i : A, ∑ j : F, M i j * s i * r j‖
-            = ‖∑ j : F, r j * y j.1‖ := by rw [sum_comm]; simp_rw [hy_apply]
-          _ ≤ ∑ j : F, ‖r j * y j.1‖ := norm_sum_le _ _
-          _ ≤ ∑ j : F, ‖y j.1‖ := sum_le_sum fun j _ ↦ by
+            = ‖∑ j : F, r j * y j.val‖ := by rw [sum_comm]; simp_rw [hy_apply]
+          _ ≤ ∑ j : F, ‖r j * y j.val‖ := norm_sum_le _ _
+          _ ≤ ∑ j : F, ‖y j.val‖ := sum_le_sum fun j _ ↦ by
               rw [norm_mul]; exact mul_le_of_le_one_left (norm_nonneg _) (hr j)
           _ = ∑ η ∈ F, ‖y η‖ := Finset.sum_attach F (fun η ↦ ‖y η‖)
           _ ≤ ‖y‖ := by simpa using lp.sum_rpow_le_norm_rpow one_pos y F
           _ ≤ K * ‖w‖ := hmult A t ht w
-      have hG := hgroth A F M (K * ‖w‖) hM_bound u (fun j ↦ v j.1) hu_norm (fun j ↦ hv_norm j.1)
-      have hlhs : ‖∑ i : A, ∑ j : F, M i j * ⟪u i, v j.1⟫_𝕜‖ =
+      have hG := hgroth A F M (K * ‖w‖) hM_bound u (fun j ↦ v j.val) hu_norm (fun j ↦ hv_norm j.val)
+      have hlhs : ‖∑ i : A, ∑ j : F, M i j * ⟪u i, v j.val⟫_𝕜‖ =
           (δ / (√2 * K)) * ‖∑ i ∈ A, (θ i * φ i w) * ∑ η ∈ F, g i η * φ i (lp.single 1 η 1)‖ := by
-        have hsum1 : ∑ i : A, ∑ j : F, M i j * ⟪u i, v j.1⟫_𝕜 =
+        have hsum1 : ∑ i : A, ∑ j : F, M i j * ⟪u i, v j.val⟫_𝕜 =
             ((δ / (√2 * K) : ℝ) : 𝕜) *
               ∑ i ∈ A, (θ i * φ i w) * ∑ η ∈ F, g i η * φ i (lp.single 1 η 1) := by
           rw [mul_sum, ← Finset.sum_attach A]
           refine sum_congr rfl fun i _ ↦ ?_
           rw [mul_left_comm, mul_sum, ← Finset.sum_attach F, mul_sum]
-          exact sum_congr rfl fun j _ ↦ by rw [hinner i j.1]; simp only [M, Matrix.of_apply]; ring
+          exact sum_congr rfl fun j _ ↦ by rw [hinner i j.val]; simp only [M, Matrix.of_apply]; ring
         rw [hsum1, norm_mul, RCLike.norm_ofReal, abs_of_pos hc_pos]
       rwa [hlhs] at hG
     have htend : Tendsto
@@ -310,7 +312,7 @@ theorem sum_abs_apply_le_of_biorthogonal_lp_one_real {β γ : Type*}
             (fun i ↦ by simpa only [Real.norm_eq_abs] using hs i)
             (fun j ↦ by simpa only [Real.norm_eq_abs] using hr j)) hu hv) A w
 
-/-! ### Section 3: Complemented `ℓ^1` subspaces (`\label{cor:ubr-lp-one-complemented-sequence}`) -/
+/-! ### Section 3: Complemented `ℓ^1` subspaces -/
 
 section SynthesisOnly
 
@@ -337,10 +339,10 @@ def biorthogonalSynthesisLpOne (hM0 : 0 ≤ M) (hupp : ∀ i, ‖g i‖ ≤ M) :
   LinearMap.mkContinuous
     { toFun := fun a ↦ ∑' i, a i • g i
       map_add' := fun a b ↦ by
-        simp only [lp.coeFn_add, Pi.add_apply, add_smul]
+        simp only [FunLike.coe_add, Pi.add_apply, add_smul]
         exact (summable_smul_of_norm_le hupp a).tsum_add (summable_smul_of_norm_le hupp b)
       map_smul' := fun c a ↦ by
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply]
         exact (summable_smul_of_norm_le hupp a).tsum_const_smul c }
     (max M 0) fun a ↦ (norm_tsum_smul_le_of_norm_le hupp a).trans (by rw [max_eq_left hM0])
 
@@ -506,19 +508,18 @@ def biorthogonalRangeEquivLpOne :
   let P := biorthogonalProjectionLpOne hortho hδ hlow hM0 hupp hK hmult
   have hcomp :=
     biorthogonalAnalysisLpOne_comp_biorthogonalSynthesisLpOne hortho hδ hlow hM0 hupp hK hmult
-  refine ContinuousLinearEquiv.equivOfInverse
+  refine ContinuousLinearEquiv.ofContinuousLinearMap
     (S.codRestrict (LinearMap.range P.toLinearMap) fun a ↦ by
       rw [range_biorthogonalProjectionLpOne_eq_range_synthesis hortho hδ hlow hM0 hupp hK hmult]
       exact ⟨a, rfl⟩)
     (R.comp (LinearMap.range P.toLinearMap).subtypeL)
-    (fun a ↦ DFunLike.congr_fun hcomp a)
-    (fun z ↦ by
-      obtain ⟨w, hw⟩ := z.2
-      apply Subtype.ext
-      change P z.1 = z.1
+    (ContinuousLinearMap.ext fun z ↦ Subtype.ext <| by
+      obtain ⟨w, hw⟩ := z.property
+      change P z.val = z.val
       rw [← hw]
       exact DFunLike.congr_fun
         (biorthogonalProjectionLpOne_comp_self hortho hδ hlow hM0 hupp hK hmult) w)
+    (ContinuousLinearMap.ext fun a ↦ DFunLike.congr_fun hcomp a)
 
 /-- The underlying `ℓ^1(γ, 𝕜)` vector of `biorthogonalRangeEquivLpOne` at `a` equals
 `biorthogonalSynthesisLpOne hM0 hupp a`. -/
@@ -534,7 +535,7 @@ theorem biorthogonalRangeEquivLpOne_symm_apply
     (z : LinearMap.range
       (biorthogonalProjectionLpOne hortho hδ hlow hM0 hupp hK hmult).toLinearMap) :
     (biorthogonalRangeEquivLpOne hortho hδ hlow hM0 hupp hK hmult).symm z =
-      biorthogonalAnalysisLpOne hortho hδ hlow hK hmult z.1 := (rfl)
+      biorthogonalAnalysisLpOne hortho hδ hlow hK hmult z.val := (rfl)
 
 end ComplementedProjection
 
@@ -615,11 +616,11 @@ def coordEquivLpOne (b : UnconditionalSchauderBasis β 𝕜 ℓ^1(γ, 𝕜)) (hb
   let R := biorthogonalAnalysisLpOne b.ortho hb'.1.choose_spec.1 hlow (by positivity)
     (finite_multiplier_bound_of_basis b)
   let S := biorthogonalSynthesisLpOne (le_max_right hb'.2.choose 0) hupp
-  exact ContinuousLinearEquiv.equivOfInverse R S
-    (fun x ↦ (summable_smul_of_norm_le hupp (R x)).hasSum.unique (b.expansion x))
-    (fun a ↦ DFunLike.congr_fun
-      (biorthogonalAnalysisLpOne_comp_biorthogonalSynthesisLpOne b.ortho hb'.1.choose_spec.1 hlow
-        (le_max_right _ _) hupp (by positivity) (finite_multiplier_bound_of_basis b)) a)
+  exact ContinuousLinearEquiv.ofContinuousLinearMap R S
+    (biorthogonalAnalysisLpOne_comp_biorthogonalSynthesisLpOne b.ortho hb'.1.choose_spec.1 hlow
+      (le_max_right _ _) hupp (by positivity) (finite_multiplier_bound_of_basis b))
+    (ContinuousLinearMap.ext fun x ↦
+      (summable_smul_of_norm_le hupp (R x)).hasSum.unique (b.expansion x))
 
 /-- The `i`-th coordinate of `coordEquivLpOne b hb x` equals `b.coord i x`. -/
 @[simp, grind =]

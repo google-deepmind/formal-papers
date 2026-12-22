@@ -80,7 +80,7 @@ private lemma induce_reachable_of_subset {U Y : Set V} (hsub : U ⊆ Y)
   have hpY : ∀ z ∈ (p.map (Embedding.induce U).toHom).support, z ∈ Y := fun z hz ↦ by
     rw [Walk.support_map, List.mem_map] at hz
     obtain ⟨w, _, rfl⟩ := hz
-    exact hsub w.2
+    exact hsub w.property
   exact Walk.reachable ((p.map (Embedding.induce U).toHom).induce Y hpY)
 
 private lemma walk_isPath_getVert_inj {u v : V} (p : G.Walk u v) (hp : p.IsPath) {i j : ℕ}
@@ -291,19 +291,19 @@ theorem card_ge_of_le_walkJointTouch_card {u v : V} (R : G.Walk u v) (hconn : G.
     (mem_walkJointTouch_iff R c t D).mp ((walkJointTouch G R c t D X).max'_mem hne)
   obtain ⟨p⟩ := hXconn ⟨x₁, hx₁⟩ ⟨x₂, hx₂⟩
   let q := p.toPath
-  have hq_len : q.1.length + 1 ≤ X.card := by
-    have hnodup : (q.1.support.map Subtype.val).Nodup :=
-      q.2.support_nodup.map Subtype.val_injective
-    have hsub : (q.1.support.map Subtype.val).toFinset ⊆ X := by
+  have hq_len : q.val.length + 1 ≤ X.card := by
+    have hnodup : (q.val.support.map Subtype.val).Nodup :=
+      q.property.support_nodup.map Subtype.val_injective
+    have hsub : (q.val.support.map Subtype.val).toFinset ⊆ X := by
       intro z hz
       rw [List.mem_toFinset, List.mem_map] at hz
       obtain ⟨w, _, rfl⟩ := hz
-      exact w.2
+      exact w.property
     have hcard_le := Finset.card_le_card hsub
     rw [List.toFinset_card_of_nodup hnodup, List.length_map, Walk.length_support] at hcard_le
     exact hcard_le
-  have hdist12 : G.dist x₁ x₂ ≤ q.1.length := by
-    have hle := G.dist_le (q.1.map (Embedding.induce (X : Set V)).toHom)
+  have hdist12 : G.dist x₁ x₂ ≤ q.val.length := by
+    have hle := G.dist_le (q.val.map (Embedding.induce (X : Set V)).toHom)
     rwa [Walk.length_map] at hle
   have htri : G.dist y₁ y₂ ≤ G.dist y₁ x₁ + (G.dist x₁ x₂ + G.dist x₂ y₂) := calc
     G.dist y₁ y₂ ≤ G.dist y₁ x₁ + G.dist x₁ y₂ := hconn.dist_triangle

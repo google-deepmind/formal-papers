@@ -52,6 +52,11 @@ outer tail integrals $\int_{r(x) > X} f(x)\,d\mu$ via Tonelli's theorem.
   `PaperLib.MeasureTheory.continuous_duren_mult_euclidean_iff`: multidimensional multiplicative
   continuous Duren lemmas on $\mathbb{R}^d$ and `EuclideanSpace ℝ (Fin d)` together with the
   threshold sharpness counterexample.
+
+## References
+
+* George Tephnadze, *On The maximal operators of Vilenkin-Fejér means*, arXiv:1410.6416 (2014)
+  (source licensed under CC-PDDC).
 -/
 
 public section

@@ -66,6 +66,11 @@ transformations, and symmetric (permutation-invariant) monomial ideals in `MvPol
   `PaperLib.MvPolynomial.isSymmetricIdeal_symmetricWitnessIdeal`,
   `PaperLib.MvPolynomial.not_isDescStronglyStable_symmetricWitnessIdeal`,
   `PaperLib.MvPolynomial.not_isBorelFixed_symmetricWitnessIdeal`.
+
+## References
+
+* Seth Ireland, *A bijection between strongly stable and totally symmetric partitions*,
+  arXiv:2302.02505 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -238,7 +243,7 @@ private lemma mapDomain_rev_sub_add {d : ℕ} (α : Fin d →₀ ℕ) (a b : Fin
     (α - Finsupp.single a 1 + Finsupp.single b 1).mapDomain Fin.rev =
       α.mapDomain Fin.rev - Finsupp.single a.rev 1 + Finsupp.single b.rev 1 := by
   ext k
-  simp only [mapDomain_rev_apply, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply,
+  simp only [mapDomain_rev_apply, add_apply, Finsupp.tsub_apply, Finsupp.single_apply,
     Fin.rev_eq_iff]
 
 /-- Reversal correspondence: `I` is descending strongly stable (`X 0 > ⋯ > X (d - 1)`) if and
@@ -294,16 +299,16 @@ theorem isDescStronglyStable_of_minimalMonomialExponents {I : Ideal (MvPolynomia
   · have hle : γ - Finsupp.single j 1 + Finsupp.single i 1 ≤
         α - Finsupp.single j 1 + Finsupp.single i 1 := by
       intro k
-      simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+      simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
       have hγk := hγα k
       split_ifs <;> omega
     exact monomial_one_mem_of_le hle (hgen γ hγmin i j hij hγj)
   · have hγj0 : γ j = 0 := Nat.eq_zero_of_not_pos hγj
     have hle : γ ≤ α - Finsupp.single j 1 + Finsupp.single i 1 := by
       intro k
-      simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+      simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
       have hγk := hγα k
-      by_cases hkj : j = k
+      by_cases hkj : k = j
       · subst hkj
         rw [hγj0]
         exact Nat.zero_le _
@@ -382,8 +387,7 @@ private lemma monomial_mem_of_degree_eq {d n : ℕ} {R : Type*} [CommSemiring R]
       omega
     let β : Fin d →₀ ℕ := α - Finsupp.single i 1 + Finsupp.single last 1
     have hβlast : 0 < β last := by
-      simp only [β, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply, hilast,
-        ↓reduceIte]
+      simp only [β, add_apply, Finsupp.tsub_apply, Finsupp.single_apply, ↓reduceIte]
       omega
     have hstep_sub : (α - Finsupp.single i 1).degree + 1 = α.degree := by
       have hsingle : Finsupp.single i 1 ≤ α := Finsupp.single_le_iff.mpr hαi
@@ -401,14 +405,14 @@ private lemma monomial_mem_of_degree_eq {d n : ℕ} {R : Type*} [CommSemiring R]
     have hβmem : monomial β (1 : R) ∈ I := ih β hβdeg hβm
     have hαeq : β - Finsupp.single last 1 + Finsupp.single i 1 = α := by
       ext k
-      simp only [β, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-      by_cases hki : i = k <;> by_cases hkl : last = k
-      · exact False.elim (hilast (hki.trans hkl.symm))
+      simp only [β, add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+      by_cases hki : k = i <;> by_cases hkl : k = last
+      · exact False.elim (hilast (hki.symm.trans hkl))
       · subst hki
-        simp only [↓reduceIte, ite_eq_right hkl]
+        simp only [↓reduceIte, hkl]
         omega
       · subst hkl
-        simp only [↓reduceIte, ite_eq_right hki, add_tsub_cancel_right, add_zero, Nat.sub_zero]
+        simp only [↓reduceIte, hki, add_tsub_cancel_right, add_zero, Nat.sub_zero]
       · simp [hki, hkl]
     rw [← hαeq]
     exact hI.exchange hilt hβlast hβmem
@@ -608,13 +612,13 @@ private lemma borelReach_add_right {α β : Fin d →₀ ℕ} (c : Fin d →₀ 
   | refl => exact .refl _
   | @step δ i j _ hij hpos ih =>
     have hpos' : 0 < (δ + c) j := by
-      rw [Finsupp.add_apply]
+      rw [add_apply]
       omega
     have heq : (δ - Finsupp.single j 1 + Finsupp.single i 1) + c =
         (δ + c) - Finsupp.single j 1 + Finsupp.single i 1 := by
       ext k
-      simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-      by_cases hjk : j = k
+      simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+      by_cases hjk : k = j
       · subst hjk
         simp only [↓reduceIte]
         omega
@@ -630,16 +634,11 @@ private lemma borelReach_add_single_of_le {α β : Fin d →₀ ℕ} {i j : Fin 
   rcases eq_or_lt_of_le hij with rfl | hlt
   · exact h1
   · have hpos : 0 < (β + Finsupp.single j (1 : ℕ)) j := by
-      rw [Finsupp.add_apply, Finsupp.single_eq_same]
+      rw [add_apply, Finsupp.single_eq_same]
       omega
     have heq : (β + Finsupp.single j 1) - Finsupp.single j 1 + Finsupp.single i 1 =
         β + Finsupp.single i 1 := by
-      ext k
-      simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-      by_cases hjk : j = k
-      · subst hjk
-        simp [ne_of_lt hlt]
-      · simp [hjk]
+      rw [add_tsub_cancel_right]
     rw [← heq]
     exact .step h1 hlt hpos
 
@@ -659,7 +658,7 @@ private lemma borelReach_of_mem_support_linearSubst_transpose
     have hβ0 : β = 0 := by
       by_contra hne
       have hc := mem_support_iff.mp hβ
-      rw [coeff_one, ite_eq_right fun heq ↦ hne heq.symm] at hc
+      rw [coeff_one, ite_eq_right hne] at hc
       exact hc rfl
     rw [hα0, hβ0]
     exact .refl 0
@@ -681,12 +680,12 @@ private lemma borelReach_of_mem_support_linearSubst_transpose
     obtain ⟨β', hβ', γ, hγ, rfl⟩ := Finset.mem_add.mp (support_mul _ _ hβ)
     rw [linearSubst_X] at hγ
     obtain ⟨i, _, hγi⟩ := Finset.mem_biUnion.mp (support_sum hγ)
-    have hγi_eq : Finsupp.single i 1 = γ ∧ A i j ≠ 0 := by
+    have hγi_eq : γ = Finsupp.single i 1 ∧ A i j ≠ 0 := by
       simpa [X, C_mul_monomial, mul_one, Matrix.transpose_apply, mem_support_iff] using hγi
     have hij : i ≤ j := by
       by_contra hlt
       exact hγi_eq.2 (hA (lt_of_not_ge hlt))
-    rw [hα_eq, ← hγi_eq.1]
+    rw [hα_eq, hγi_eq.1]
     exact borelReach_add_single_of_le hij (ih α' hα'deg β' hβ')
 
 /-- Over any commutative ring `R`, every descending strongly stable ideal is Borel-fixed. -/
@@ -745,8 +744,8 @@ private lemma linearSubst_shear_transpose_monomial {i j : Fin d} (hij : i < j)
   let α' : Fin d →₀ ℕ := α - Finsupp.single j (α j)
   have hα : α = α' + Finsupp.single j (α j) := by
     ext k
-    simp only [α', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-    by_cases hk : j = k
+    simp only [α', add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+    by_cases hk : k = j
     · subst hk
       simp
     · simp [hk]
@@ -767,14 +766,14 @@ private lemma linearSubst_shear_transpose_monomial {i j : Fin d} (hij : i < j)
   have hexp : α' + Finsupp.single i r + Finsupp.single j (α j - r) =
       α - r • Finsupp.single j 1 + r • Finsupp.single i 1 := by
     ext k
-    simp only [α', Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.coe_smul, Pi.smul_apply,
+    simp only [α', add_apply, Finsupp.tsub_apply, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul, Finsupp.single_apply]
-    by_cases h1 : j = k <;> by_cases h2 : i = k
-    · exact False.elim (ne_of_lt hij (h2.trans h1.symm))
+    by_cases h1 : k = j <;> by_cases h2 : k = i
+    · exact False.elim (ne_of_lt hij (h2.symm.trans h1))
     · subst h1
-      simp [ne_of_lt hij]
+      simp [h2]
     · subst h2
-      simp [ne_of_gt hij]
+      simp [h1]
     · simp [h1, h2]
   rw [X_pow_eq_monomial, X_pow_eq_monomial, ← C_eq_natCast]
   calc monomial α' 1 * (monomial (Finsupp.single i r) 1 *
@@ -817,8 +816,8 @@ theorem IsBorelFixed.isDescStronglyStable {I : Ideal (MvPolynomial (Fin d) K)}
       rw [coeff_monomial, ite_eq_right]
       intro heq
       have hi := congrArg (fun f : Fin d →₀ ℕ ↦ f i) heq
-      simp only [δ, Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.coe_smul, Pi.smul_apply,
-        smul_eq_mul, Finsupp.single_apply, ne_of_gt hij, ↓reduceIte, Nat.sub_zero,
+      simp only [δ, add_apply, Finsupp.tsub_apply, FunLike.coe_smul, Pi.smul_apply,
+        smul_eq_mul, Finsupp.single_apply, ne_of_lt hij, ↓reduceIte, Nat.sub_zero,
         mul_one] at hi
       exact hne (by omega)
     · intro hnot
@@ -1210,7 +1209,7 @@ private lemma monomial_mem_descBorelWitnessIdeal_iff {α : Fin 2 →₀ ℕ} :
       omega
     · have h0' := h01 0
       have h1' := h01 1
-      simp only [Finsupp.add_apply, Finsupp.single_apply, Fin.isValue, Fin.reduceEq, ↓reduceIte,
+      simp only [add_apply, Finsupp.single_apply, Fin.isValue, Fin.reduceEq, ↓reduceIte,
         add_zero, zero_add] at h0' h1'
       omega
   · rintro ⟨h0, hsum⟩
@@ -1229,7 +1228,7 @@ theorem isDescStronglyStable_descBorelWitnessIdeal :
   subst hi hj
   obtain ⟨h0, _⟩ := monomial_mem_descBorelWitnessIdeal_iff.mp hmem
   refine monomial_mem_descBorelWitnessIdeal_iff.mpr ?_
-  simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply, Fin.isValue,
+  simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply, Fin.isValue,
     Fin.reduceEq, ↓reduceIte, Nat.sub_zero]
   omega
 

@@ -50,6 +50,12 @@ backward controlled state flows `Dynamics.controlFlow`, and backward and forward
   `Dynamics.isControlFlowFieldOn_affine_integrator`,
   `Dynamics.backwardReachableSet_affine_integrator_witness`,
   `Dynamics.not_isControlFlowFieldOn_quadratic_drift`.
+
+## References
+
+* Vincent Liu, Chris Manzie, Peter M. Dower, *A Hamilton-Jacobi-Bellman Approach to Ellipsoidal
+  Approximations of Reachable Sets for Linear Time-Varying Systems*, arXiv:2401.06352 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -269,7 +275,7 @@ theorem IsControlFlowFieldOn.isCaratheodoryLipschitzOn
       AEStronglyMeasurable (fun τ ↦ f τ x (u τ)) (volume.restrict (Icc a b)) := by
     intro x
     let S : Set ((ℝ × E) × U₀) := (Icc a b ×ˢ Set.univ) ×ˢ U
-    let fS : S → E := fun q ↦ f q.1.1.1 q.1.1.2 q.1.2
+    let fS : S → E := fun q ↦ f q.val.1.1 q.val.1.2 q.val.2
     have hfS_cont : Continuous fS := continuousOn_iff_continuous_domRestrict.mp hf.continuousOn
     classical
     let gMap : ℝ → S := fun τ ↦

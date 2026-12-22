@@ -54,6 +54,11 @@ formal bivariate polynomial Laplacian `MvPolynomial.laplacian` on `MvPolynomial 
   `MvPolynomial.card_support_antiLaplacianMonomY`,
   `MvPolynomial.card_support_antiLaplacianMonomBalanced`: exact monomial support cardinalities over
   nontrivial `ℚ`-algebras.
+
+## References
+
+* Zewen Shen, Kirill Serkh, *Rapid evaluation of Newtonian potentials on planar domains*,
+  arXiv:2208.10443 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,21 +69,7 @@ open scoped Nat
 
 namespace MvPolynomial
 
-/-! ### Section 1: Permutation Equivariance of the Formal Laplacian -/
-
-section Equivariance
-
-/-- Permuting variables by an equivalence commutes with the formal polynomial Laplacian. -/
-theorem laplacian_rename_equiv {σ R : Type*} [Fintype σ] [CommSemiring R] (e : σ ≃ σ)
-    (p : MvPolynomial σ R) :
-    laplacian (rename e p) = rename e (laplacian p) := by
-  rw [laplacian_apply, laplacian_apply, map_sum, ← Equiv.sum_comp e]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [pderiv_rename e.injective, pderiv_rename e.injective]
-
-end Equivariance
-
-/-! ### Section 2: Coordinate-Swept and Balanced Monomial Anti-Laplacians -/
+/-! ### Section 1: Coordinate-Swept and Balanced Monomial Anti-Laplacians -/
 
 section MonomialFinTwo
 
@@ -315,7 +306,7 @@ theorem rename_swap_antiLaplacianY (p : MvPolynomial (Fin 2) R) :
 
 end Definitions
 
-/-! ### Section 3: Unconditional Two-Term Recurrences -/
+/-! ### Section 2: Unconditional Two-Term Recurrences -/
 
 section Recurrence
 
@@ -378,7 +369,7 @@ theorem antiLaplacianMonomY_rec (m n : ℕ) :
 
 end Recurrence
 
-/-! ### Section 4: Algebraic and Differential Right-Inverse Theorems -/
+/-! ### Section 3: Algebraic and Differential Right-Inverse Theorems -/
 
 section RightInverse
 
@@ -458,7 +449,8 @@ theorem laplacian_antiLaplacianMonomX (m n : ℕ) :
 @[simp, grind =]
 theorem laplacian_antiLaplacianMonomY (m n : ℕ) :
     laplacian (antiLaplacianMonomY R m n) = X 0 ^ m * X 1 ^ n := by
-  rw [← rename_swap_antiLaplacianMonomX, laplacian_rename_equiv, laplacian_antiLaplacianMonomX]
+  rw [← rename_swap_antiLaplacianMonomX, laplacian_rename (Equiv.swap (0 : Fin 2) 1).injective,
+    laplacian_antiLaplacianMonomX]
   simp [Equiv.swap_apply_left, Equiv.swap_apply_right, mul_comm]
 
 /-- `antiLaplacianMonomBalanced` is a formal right-inverse of `laplacian` on every monomial
@@ -606,7 +598,7 @@ theorem laplacian_eval_antiLaplacianBalanced (p : MvPolynomial (Fin 2) ℝ) :
 
 end RightInverse
 
-/-! ### Section 5: Homogeneity and Exact Total-Degree Shift -/
+/-! ### Section 4: Homogeneity and Exact Total-Degree Shift -/
 
 section HomogeneityAndDegree
 
@@ -789,7 +781,7 @@ end CommRing
 
 end HomogeneityAndDegree
 
-/-! ### Section 6: Harmonic Kernel Difference and Explicit Non-Coincidence Witness -/
+/-! ### Section 5: Harmonic Kernel Difference and Explicit Non-Coincidence Witness -/
 
 section HarmonicDifference
 
@@ -914,7 +906,7 @@ theorem antiLaplacianMonomX_two_zero_notMem_harmonicSubmodule [Nontrivial R] :
 
 end HarmonicDifference
 
-/-! ### Section 7: Exact Monomial Support Sparsity Over Nontrivial `ℚ`-Algebras -/
+/-! ### Section 6: Exact Monomial Support Sparsity Over Nontrivial `ℚ`-Algebras -/
 
 section SupportSparsity
 
@@ -930,14 +922,14 @@ private lemma support_sum_monomial_eq_image {σ R : Type*} [DecidableEq σ] [Com
     obtain ⟨k, hk, hkne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
     rw [coeff_monomial] at hkne
     split_ifs at hkne with hku
-    · exact ⟨k, hk, hku⟩
+    · exact ⟨k, hk, hku.symm⟩
     · exact absurd rfl hkne
   · rintro ⟨k, hk, rfl⟩
     rw [Finset.sum_eq_single k]
     · simp [hc k hk]
     · intro j hj hjk
       rw [coeff_monomial, ite_eq_right_iff]
-      exact fun heq ↦ absurd (hidx hj hk heq) hjk
+      exact fun heq ↦ absurd (hidx hj hk heq.symm) hjk
     · exact fun hk' ↦ absurd hk hk'
 
 variable (R : Type*) [CommRing R] [Algebra ℚ R]
@@ -959,7 +951,7 @@ theorem card_support_antiLaplacianMonomX [Nontrivial R] (m n : ℕ) :
   have hidx : Function.Injective idx := by
     intro j k hjk
     have h0 := congrArg (fun s : Fin 2 →₀ ℕ ↦ s 0) hjk
-    simp only [idx, Finsupp.add_apply, Finsupp.single_eq_same,
+    simp only [idx, add_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne (show (0 : Fin 2) ≠ 1 by decide)] at h0
     omega
   have heq : antiLaplacianMonomX R m n =
@@ -986,7 +978,7 @@ theorem card_support_antiLaplacianMonomY [Nontrivial R] (m n : ℕ) :
   have hidx : Function.Injective idx := by
     intro j k hjk
     have h1 := congrArg (fun s : Fin 2 →₀ ℕ ↦ s 1) hjk
-    simp only [idx, Finsupp.add_apply, Finsupp.single_eq_same,
+    simp only [idx, add_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne (show (1 : Fin 2) ≠ 0 by decide)] at h1
     omega
   have heq : antiLaplacianMonomY R m n =

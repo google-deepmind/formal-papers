@@ -21,15 +21,19 @@ rigidity on finite types.
   `PaperLib.PartialTransformation.card_partialTransformation`: carrier, `MonoidWithZero` structure,
   `Option`-function equivalence, and finite cardinality $(|X| + 1)^{|X|}$.
 - `PaperLib.PartialTransformation.dom`, `PaperLib.PartialTransformation.ran`,
-  `PaperLib.PartialTransformation.ker`, `PaperLib.PartialTransformation.partialId`,
-  `PaperLib.PartialTransformation.single`, `PaperLib.PartialTransformation.ofEndOp`,
-  `PaperLib.PartialTransformation.isUnit_iff_exists_equiv`: domain, range, kernel relation, partial
-  identities, singleton maps, full transformation monoid embedding, and unit characterization.
+  `PaperLib.PartialTransformation.ker`, `PaperLib.PartialTransformation.fixedPoints`,
+  `PaperLib.PartialTransformation.partialId`, `PaperLib.PartialTransformation.single`,
+  `PaperLib.PartialTransformation.ofEndOp`, `PaperLib.PartialTransformation.isIdempotentElem_iff`,
+  `PaperLib.PartialTransformation.isUnit_iff_exists_equiv`: domain, range, kernel relation,
+  fixed-point set, partial identities, singleton maps, full transformation monoid embedding,
+  idempotent characterization, and unit characterization.
 - `PaperLib.PartialTransformation.isRegular`,
   `PaperLib.PartialTransformation.greenLLE_iff_ran_subset`,
   `PaperLib.PartialTransformation.greenL_iff_ran_eq`,
   `PaperLib.PartialTransformation.greenRLE_iff`,
+  `PaperLib.PartialTransformation.greenRLE_iff_dom_and_eq`,
   `PaperLib.PartialTransformation.greenR_iff_ker_eq`,
+  `PaperLib.PartialTransformation.greenR_iff_dom_and_ker`,
   `PaperLib.PartialTransformation.greenH_iff`,
   `PaperLib.PartialTransformation.greenD_iff_nonempty_ran_equiv`: von Neumann regularity and
   Green's quasi-orders and equivalences on $\mathcal{P}_X$.
@@ -39,7 +43,9 @@ rigidity on finite types.
   `PaperLib.PartialTransformation.ker_mul_eq_of_height_eq`,
   `PaperLib.PartialTransformation.ran_mul_eq_of_height_eq`,
   `PaperLib.PartialTransformation.greenD_iff_height_eq`,
+  `PaperLib.PartialTransformation.exists_greenL_and_not_greenR_fin2`,
   `PaperLib.PartialTransformation.exists_greenR_and_not_greenL_fin2`,
+  `PaperLib.PartialTransformation.exists_greenD_and_not_greenL_and_not_greenR_fin2`,
   `PaperLib.PartialTransformation.exists_dom_subset_and_ker_on_dom_not_greenRLE_fin2`: height via
   `Set.ncard`, equal-height rigidity on `[Finite X]`, and concrete `Fin 2` separation witnesses.
 
@@ -51,6 +57,9 @@ rigidity on finite types.
   Springer London, 2008. DOI: 10.1007/978-1-84800-281-4.
 - A. H. Clifford and G. B. Preston, *The Algebraic Theory of Semigroups, Volume I*,
   American Mathematical Society, 1961. DOI: 10.1090/surv/007.1.
+* B. Ali, M. A. Jada, M. M. Zubairu, *On the Ranks of Semigroup of Order-preserving or
+  Order-reversing Partial Contraction Mappings on a Finite Chain*, arXiv:2206.15299 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,6 +167,13 @@ equality. -/
 instance instDecidableEq [Fintype X] [DecidableEq X] : DecidableEq (PartialTransformation X) :=
   fun α β ↦ decidable_of_iff (equivOptionFun α = equivOptionFun β) equivOptionFun.injective.eq_iff
 
+/-- Canonical `Inhabited` instance on `PartialTransformation X` given by `0`. -/
+instance instInhabited : Inhabited (PartialTransformation X) := ⟨0⟩
+
+/-- `PartialTransformation X` is finite whenever `X` is finite. -/
+instance instFinite [Finite X] : Finite (PartialTransformation X) :=
+  Finite.of_equiv (X → Option X) equivOptionFun.symm
+
 /-- Finite type structure on `PartialTransformation X` when `X` is a `Fintype`. -/
 noncomputable instance instFintype [Fintype X] : Fintype (PartialTransformation X) := by
   classical exact Fintype.ofEquiv (X → Option X) equivOptionFun.symm
@@ -200,6 +216,11 @@ lemma dom_def (α : PartialTransformation X) : α.dom = {x | (α x).isSome} := r
 theorem mem_dom_iff {α : PartialTransformation X} {x : X} :
     x ∈ α.dom ↔ ∃ y : X, α x = some y := by
   rw [dom_def, Set.mem_ofPred_eq, Option.isSome_iff_exists]
+
+/-- Evaluating `α x` yields `none` iff `x ∉ α.dom`. -/
+theorem apply_eq_none_iff_notMem_dom {α : PartialTransformation X} {x : X} :
+    α x = none ↔ x ∉ α.dom := by
+  rw [mem_dom_iff, not_exists, Option.eq_none_iff_forall_ne_some]
 
 /-- The domain of the identity partial transformation is `Set.univ`. -/
 @[simp, grind =]
@@ -290,7 +311,7 @@ theorem dom_mul_eq_of_ran_subset_dom {α β : PartialTransformation X} (h : α.r
 /-- When `α.ran ⊆ β.dom`, `(α * β).ran` is the range of the totalized restriction of `β` to
 `α.ran`. -/
 theorem ran_mul_eq_of_ran_subset_dom {α β : PartialTransformation X} (h : α.ran ⊆ β.dom) :
-    (α * β).ran = Set.range fun y : α.ran ↦ (β y.1).get (h y.2) := by
+    (α * β).ran = Set.range fun y : α.ran ↦ (β y.val).get (h y.property) := by
   ext z
   simp only [ran_mul, Set.mem_ofPred_eq, Set.mem_range, Subtype.exists]
   refine ⟨fun ⟨y, hy, hyz⟩ ↦ ⟨y, hy, by simp [hyz]⟩, fun ⟨y, hy, hz⟩ ↦ ⟨y, hy, ?_⟩⟩
@@ -329,6 +350,15 @@ theorem mem_dom_iff_diag_mem_ker {α : PartialTransformation X} {x : X} :
 theorem dom_eq_of_ker_eq {α β : PartialTransformation X} (h : α.ker = β.ker) : α.dom = β.dom :=
   Set.ext fun x ↦ by rw [mem_dom_iff_diag_mem_ker, mem_dom_iff_diag_mem_ker, h]
 
+/-- When `x ∈ α.dom`, `(x, x') ∈ α.ker` is equivalent to `α x = α x'`. -/
+theorem mem_ker_iff_apply_eq_of_mem_dom {α : PartialTransformation X} {x x' : X}
+    (hx : x ∈ α.dom) : (x, x') ∈ α.ker ↔ α x = α x' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨y, hy, hy'⟩ := mem_ker_iff.mp h
+    exact hy.trans hy'.symm
+  · obtain ⟨y, hy⟩ := mem_dom_iff.mp hx
+    exact mem_ker_iff.mpr ⟨y, hy, h ▸ hy⟩
+
 /-- Symmetry of the kernel relation `α.ker`. -/
 theorem ker_symm {α : PartialTransformation X} {x x' : X} (h : (x, x') ∈ α.ker) :
     (x', x) ∈ α.ker :=
@@ -351,6 +381,56 @@ theorem ker_one : (1 : PartialTransformation X).ker = Set.diagonal X :=
 @[simp, grind =]
 theorem ker_zero : (0 : PartialTransformation X).ker = ∅ :=
   Set.ext fun ⟨_, _⟩ ↦ by simp [mem_ker_iff]
+
+/-- The fixed-point set $\mathrm{Fix}(\alpha) = \{x \in X \mid \alpha(x) = \mathrm{some}\,x\}$ of a
+partial transformation $\alpha \in \mathcal{P}_X$. -/
+@[expose]
+def fixedPoints (α : PartialTransformation X) : Set X :=
+  {x | α x = some x}
+
+/-- Definitional unfolding of `PartialTransformation.fixedPoints`. -/
+lemma fixedPoints_def (α : PartialTransformation X) :
+    α.fixedPoints = {x | α x = some x} := rfl
+
+/-- Membership in `α.fixedPoints` holds iff `α x = some x`. -/
+@[grind =]
+theorem mem_fixedPoints_iff {α : PartialTransformation X} {x : X} :
+    x ∈ α.fixedPoints ↔ α x = some x := Iff.rfl
+
+/-- A partial transformation $\alpha \in \mathcal{P}_X$ is idempotent ($\alpha^2 = \alpha$) iff
+every element in the image of $\alpha$ is fixed by $\alpha$. -/
+theorem isIdempotentElem_iff_apply {α : PartialTransformation X} :
+    IsIdempotentElem α ↔ ∀ x y : X, α x = some y → α y = some y := by
+  rw [IsIdempotentElem, DFunLike.ext_iff]
+  refine ⟨fun h x y hxy ↦ ?_, fun h x ↦ ?_⟩
+  · have h' := h x
+    rw [mul_apply, hxy, Option.bind_some] at h'
+    exact h'
+  · cases hα : α x with
+    | none => rw [mul_apply, hα, Option.bind_none]
+    | some y => rw [mul_apply, hα, Option.bind_some, h x y hα]
+
+/-- A partial transformation $\alpha \in \mathcal{P}_X$ is idempotent iff
+$\mathrm{ran}(\alpha) \subseteq \mathrm{Fix}(\alpha)$. -/
+theorem isIdempotentElem_iff_ran_subset_fixedPoints {α : PartialTransformation X} :
+    IsIdempotentElem α ↔ α.ran ⊆ α.fixedPoints := by
+  rw [isIdempotentElem_iff_apply]
+  exact ⟨fun h _ ⟨x, hxy⟩ ↦ h x _ hxy, fun h _ y hxy ↦ h ⟨_, hxy⟩⟩
+
+/-- A partial transformation $\alpha \in \mathcal{P}_X$ is idempotent iff
+$\mathrm{ran}(\alpha) \subseteq \mathrm{dom}(\alpha)$ and $\alpha(y) = \mathrm{some}\,y$ for all
+$y \in \mathrm{ran}(\alpha)$. -/
+theorem isIdempotentElem_iff {α : PartialTransformation X} :
+    IsIdempotentElem α ↔ α.ran ⊆ α.dom ∧ ∀ y ∈ α.ran, α y = some y := by
+  rw [isIdempotentElem_iff_ran_subset_fixedPoints]
+  refine ⟨fun h ↦ ⟨fun y hy ↦ mem_dom_iff.mpr ⟨y, h hy⟩, fun y hy ↦ h hy⟩,
+    fun ⟨_, hfix⟩ y hy ↦ hfix y hy⟩
+
+/-- For any idempotent partial transformation $\alpha \in \mathcal{P}_X$,
+$\mathrm{ran}(\alpha) \subseteq \mathrm{dom}(\alpha)$. -/
+theorem IsIdempotentElem.ran_subset_dom {α : PartialTransformation X}
+    (h : IsIdempotentElem α) : α.ran ⊆ α.dom :=
+  (isIdempotentElem_iff.mp h).1
 
 /-- Partial identity transformation $1_A \in \mathcal{P}_X$ supported on $A \subseteq X$. -/
 @[expose]
@@ -685,6 +765,26 @@ theorem greenRLE_iff {α β : PartialTransformation X} :
           | some z => exact False.elim (hx' (mem_dom_iff.mpr ⟨z, hα⟩))
         simp [u, hy, hβx', hαx']
 
+/-- Equivalent domain-and-equality characterization of `GreenRLE α β` in
+`PartialTransformation X`: `α.dom ⊆ β.dom` and `β x = β y → α x = α y` for all `x, y : X`. -/
+theorem greenRLE_iff_dom_and_eq {α β : PartialTransformation X} :
+    Semigroup.GreenRLE α β ↔ α.dom ⊆ β.dom ∧ ∀ x y : X, β x = β y → α x = α y := by
+  rw [greenRLE_iff]
+  refine and_congr_right fun hdom ↦ ⟨fun hker x y heq ↦ ?_, fun heq x y hx hxy ↦ ?_⟩
+  · by_cases hx : x ∈ α.dom
+    · obtain ⟨z, hβx⟩ := mem_dom_iff.mp (hdom hx)
+      have hker' := hker hx (mem_ker_iff.mpr ⟨z, hβx, heq ▸ hβx⟩)
+      exact (mem_ker_iff_apply_eq_of_mem_dom hx).mp hker'
+    · by_cases hy : y ∈ α.dom
+      · obtain ⟨z, hβy⟩ := mem_dom_iff.mp (hdom hy)
+        have hker' := hker hy (mem_ker_iff.mpr ⟨z, hβy, heq.symm ▸ hβy⟩)
+        exact ((mem_ker_iff_apply_eq_of_mem_dom hy).mp hker').symm
+      · exact (apply_eq_none_iff_notMem_dom.mpr hx).trans
+          (apply_eq_none_iff_notMem_dom.mpr hy).symm
+  · obtain ⟨z, hαx⟩ := mem_dom_iff.mp hx
+    obtain ⟨w, hβx, hβy⟩ := mem_ker_iff.mp hxy
+    exact mem_ker_iff.mpr ⟨z, hαx, (heq x y (hβx.trans hβy.symm)).symm.trans hαx⟩
+
 /-- In `PartialTransformation X`, `GreenR α β` holds iff `α.ker = β.ker`. -/
 theorem greenR_iff_ker_eq {α β : PartialTransformation X} :
     Semigroup.GreenR α β ↔ α.ker = β.ker := by
@@ -698,6 +798,27 @@ theorem greenR_iff_ker_eq {α β : PartialTransformation X} :
   · have hdom : α.dom = β.dom := dom_eq_of_ker_eq h
     exact ⟨⟨hdom.subset, fun _ _ _ hx ↦ h ▸ hx⟩, ⟨hdom.superset, fun _ _ _ hx ↦ h.symm ▸ hx⟩⟩
 
+/-- In `PartialTransformation X`, `GreenR α β` holds iff `α.dom = β.dom` and for all
+`x, y ∈ α.dom`, `α x = α y ↔ β x = β y`. -/
+theorem greenR_iff_dom_and_ker {α β : PartialTransformation X} :
+    Semigroup.GreenR α β ↔
+      α.dom = β.dom ∧ ∀ x y : X, x ∈ α.dom → y ∈ α.dom → (α x = α y ↔ β x = β y) := by
+  rw [greenR_iff_ker_eq]
+  refine ⟨fun h ↦ ⟨dom_eq_of_ker_eq h, fun x y hx _ ↦ ?_⟩, fun ⟨hdom, hker⟩ ↦ ?_⟩
+  · have hxβ : x ∈ β.dom := dom_eq_of_ker_eq h ▸ hx
+    rw [← mem_ker_iff_apply_eq_of_mem_dom hx, ← mem_ker_iff_apply_eq_of_mem_dom hxβ, h]
+  · ext ⟨x, y⟩
+    by_cases hxy : x ∈ α.dom ∧ y ∈ α.dom
+    · have hxβ : x ∈ β.dom := hdom ▸ hxy.1
+      change (x, y) ∈ α.ker ↔ (x, y) ∈ β.ker
+      rw [mem_ker_iff_apply_eq_of_mem_dom hxy.1, mem_ker_iff_apply_eq_of_mem_dom hxβ,
+        hker x y hxy.1 hxy.2]
+    · refine ⟨fun hα ↦ False.elim ?_, fun hβ ↦ False.elim ?_⟩
+      · obtain ⟨z, hzx, hzy⟩ := mem_ker_iff.mp hα
+        exact hxy ⟨mem_dom_iff.mpr ⟨z, hzx⟩, mem_dom_iff.mpr ⟨z, hzy⟩⟩
+      · obtain ⟨z, hzx, hzy⟩ := mem_ker_iff.mp hβ
+        exact hxy ⟨hdom ▸ mem_dom_iff.mpr ⟨z, hzx⟩, hdom ▸ mem_dom_iff.mpr ⟨z, hzy⟩⟩
+
 /-- In `PartialTransformation X`, `GreenH α β` holds iff `α.ker = β.ker` and `α.ran = β.ran`. -/
 theorem greenH_iff {α β : PartialTransformation X} :
     Semigroup.GreenH α β ↔ α.ker = β.ker ∧ α.ran = β.ran := by
@@ -709,44 +830,44 @@ private noncomputable def ranEquivOfKerEq {α β : PartialTransformation X} (hke
   have hdom : α.dom = β.dom := dom_eq_of_ker_eq hker
   refine
     { toFun := fun y ↦
-        let x := Classical.choose (mem_ran_iff.mp y.2)
-        have hxα : α x = some y.1 := Classical.choose_spec (mem_ran_iff.mp y.2)
-        have hxβ : x ∈ β.dom := hdom ▸ mem_dom_iff.mpr ⟨y.1, hxα⟩
+        let x := Classical.choose (mem_ran_iff.mp y.property)
+        have hxα : α x = some y.val := Classical.choose_spec (mem_ran_iff.mp y.property)
+        have hxβ : x ∈ β.dom := hdom ▸ mem_dom_iff.mpr ⟨y.val, hxα⟩
         ⟨(β x).get hxβ, x, (Option.some_get hxβ).symm⟩
       invFun := fun z ↦
-        let x' := Classical.choose (mem_ran_iff.mp z.2)
-        have hx'β : β x' = some z.1 := Classical.choose_spec (mem_ran_iff.mp z.2)
-        have hx'α : x' ∈ α.dom := hdom.symm ▸ mem_dom_iff.mpr ⟨z.1, hx'β⟩
+        let x' := Classical.choose (mem_ran_iff.mp z.property)
+        have hx'β : β x' = some z.val := Classical.choose_spec (mem_ran_iff.mp z.property)
+        have hx'α : x' ∈ α.dom := hdom.symm ▸ mem_dom_iff.mpr ⟨z.val, hx'β⟩
         ⟨(α x').get hx'α, x', (Option.some_get hx'α).symm⟩
       left_inv := fun y ↦ by
         apply Subtype.ext
         dsimp only
-        set x := Classical.choose (mem_ran_iff.mp y.2)
-        have hxα : α x = some y.1 := Classical.choose_spec (mem_ran_iff.mp y.2)
-        have hxβ : x ∈ β.dom := hdom ▸ mem_dom_iff.mpr ⟨y.1, hxα⟩
+        set x := Classical.choose (mem_ran_iff.mp y.property)
+        have hxα : α x = some y.val := Classical.choose_spec (mem_ran_iff.mp y.property)
+        have hxβ : x ∈ β.dom := hdom ▸ mem_dom_iff.mpr ⟨y.val, hxα⟩
         set z : β.ran := ⟨(β x).get hxβ, x, (Option.some_get hxβ).symm⟩
-        set x' := Classical.choose (mem_ran_iff.mp z.2)
-        have hx'β : β x' = some z.1 := Classical.choose_spec (mem_ran_iff.mp z.2)
-        have hx'α : x' ∈ α.dom := hdom.symm ▸ mem_dom_iff.mpr ⟨z.1, hx'β⟩
+        set x' := Classical.choose (mem_ran_iff.mp z.property)
+        have hx'β : β x' = some z.val := Classical.choose_spec (mem_ran_iff.mp z.property)
+        have hx'α : x' ∈ α.dom := hdom.symm ▸ mem_dom_iff.mpr ⟨z.val, hx'β⟩
         have hxx' : (x, x') ∈ α.ker := hker.symm ▸ mem_ker_iff.mpr
-          ⟨z.1, (Option.some_get hxβ).symm, hx'β⟩
+          ⟨z.val, (Option.some_get hxβ).symm, hx'β⟩
         obtain ⟨w, hwx, hwx'⟩ := mem_ker_iff.mp hxx'
-        have hwy : w = y.1 := Option.some.inj (hwx.symm.trans hxα)
+        have hwy : w = y.val := Option.some.inj (hwx.symm.trans hxα)
         exact Option.some.inj ((Option.some_get hx'α).trans (hwy ▸ hwx'))
       right_inv := fun z ↦ by
         apply Subtype.ext
         dsimp only
-        set x' := Classical.choose (mem_ran_iff.mp z.2)
-        have hx'β : β x' = some z.1 := Classical.choose_spec (mem_ran_iff.mp z.2)
-        have hx'α : x' ∈ α.dom := hdom.symm ▸ mem_dom_iff.mpr ⟨z.1, hx'β⟩
+        set x' := Classical.choose (mem_ran_iff.mp z.property)
+        have hx'β : β x' = some z.val := Classical.choose_spec (mem_ran_iff.mp z.property)
+        have hx'α : x' ∈ α.dom := hdom.symm ▸ mem_dom_iff.mpr ⟨z.val, hx'β⟩
         set y : α.ran := ⟨(α x').get hx'α, x', (Option.some_get hx'α).symm⟩
-        set x := Classical.choose (mem_ran_iff.mp y.2)
-        have hxα : α x = some y.1 := Classical.choose_spec (mem_ran_iff.mp y.2)
-        have hxβ : x ∈ β.dom := hdom ▸ mem_dom_iff.mpr ⟨y.1, hxα⟩
+        set x := Classical.choose (mem_ran_iff.mp y.property)
+        have hxα : α x = some y.val := Classical.choose_spec (mem_ran_iff.mp y.property)
+        have hxβ : x ∈ β.dom := hdom ▸ mem_dom_iff.mpr ⟨y.val, hxα⟩
         have hxx' : (x', x) ∈ β.ker := hker ▸ mem_ker_iff.mpr
-          ⟨y.1, (Option.some_get hx'α).symm, hxα⟩
+          ⟨y.val, (Option.some_get hx'α).symm, hxα⟩
         obtain ⟨w, hwx', hwx⟩ := mem_ker_iff.mp hxx'
-        have hwz : w = z.1 := Option.some.inj (hwx'.symm.trans hx'β)
+        have hwz : w = z.val := Option.some.inj (hwx'.symm.trans hx'β)
         exact Option.some.inj ((Option.some_get hxβ).trans (hwz ▸ hwx)) }
 
 /-- In `PartialTransformation X`, `GreenD α β` holds iff `Nonempty (α.ran ≃ β.ran)`. -/
@@ -760,14 +881,14 @@ theorem greenD_iff_nonempty_ran_equiv {α β : PartialTransformation X} :
     exact ⟨hran ▸ ranEquivOfKerEq hker⟩
   · let γ : PartialTransformation X :=
       ⟨fun x ↦ if hx : x ∈ β.dom
-        then some (e.symm ⟨(β x).get hx, x, (Option.some_get hx).symm⟩).1
+        then some (e.symm ⟨(β x).get hx, x, (Option.some_get hx).symm⟩).val
         else none⟩
     refine ⟨γ, greenL_iff_ran_eq.mpr ?_, greenR_iff_ker_eq.mpr ?_⟩
     · ext w
       simp only [mem_ran_iff, γ, coe_mk]
       refine ⟨fun hw ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
-      · obtain ⟨x, hβx⟩ := (e ⟨w, hw⟩).2
-        have hxdom : x ∈ β.dom := mem_dom_iff.mpr ⟨(e ⟨w, hw⟩).1, hβx⟩
+      · obtain ⟨x, hβx⟩ := (e ⟨w, hw⟩).property
+        have hxdom : x ∈ β.dom := mem_dom_iff.mpr ⟨(e ⟨w, hw⟩).val, hβx⟩
         refine ⟨x, ?_⟩
         simp only [hxdom, ↓reduceDIte, Option.some.injEq]
         have hsub : (⟨(β x).get hxdom, x, (Option.some_get hxdom).symm⟩ : β.ran) = e ⟨w, hw⟩ := by
@@ -775,7 +896,7 @@ theorem greenD_iff_nonempty_ran_equiv {α β : PartialTransformation X} :
         rw [hsub, Equiv.symm_apply_apply]
       · split_ifs at hx with hxdom
         · rw [Option.some.injEq] at hx
-          exact hx ▸ (e.symm ⟨(β x).get hxdom, x, (Option.some_get hxdom).symm⟩).2
+          exact hx ▸ (e.symm ⟨(β x).get hxdom, x, (Option.some_get hxdom).symm⟩).property
     · ext ⟨x, x'⟩
       simp only [mem_ker_iff, γ, coe_mk]
       refine ⟨fun ⟨w, hwx, hwx'⟩ ↦ ?_, fun ⟨z, hzx, hzx'⟩ ↦ ?_⟩
@@ -792,7 +913,7 @@ theorem greenD_iff_nonempty_ran_equiv {α β : PartialTransformation X} :
           hval ▸ (Option.some_get hx'dom).symm⟩
       · have hxdom : x ∈ β.dom := mem_dom_iff.mpr ⟨z, hzx⟩
         have hx'dom : x' ∈ β.dom := mem_dom_iff.mpr ⟨z, hzx'⟩
-        refine ⟨(e.symm ⟨z, x, hzx⟩).1, ?_, ?_⟩
+        refine ⟨(e.symm ⟨z, x, hzx⟩).val, ?_, ?_⟩
         · simp only [hxdom, ↓reduceDIte, Option.some.injEq]
           congr 2
           ext; simp [hzx]
@@ -960,6 +1081,46 @@ theorem greenD_iff_height_eq [Finite X] {α β : PartialTransformation X} :
   let _ : Fintype β.ran := Fintype.ofFinite β.ran
   refine Fintype.card_eq.mp ?_
   rw [Set.fintypeCard_eq_ncard, Set.fintypeCard_eq_ncard, h]
+
+/-- In `PartialTransformation (Fin 2)`, `partialId {0}` and the constant map `0` are
+`GreenL`-related while failing `GreenR`. -/
+theorem exists_greenL_and_not_greenR_fin2 :
+    ∃ α β : PartialTransformation (Fin 2), Semigroup.GreenL α β ∧ ¬ Semigroup.GreenR α β := by
+  let α : PartialTransformation (Fin 2) := partialId {0}
+  let β : PartialTransformation (Fin 2) := ⟨fun _ ↦ some 0⟩
+  refine ⟨α, β, ?_, ?_⟩
+  · rw [greenL_iff_ran_eq, ran_partialId]
+    ext y
+    simp only [Set.mem_singleton_iff, mem_ran_iff, β, coe_mk, Option.some.injEq,
+      exists_const]
+    exact eq_comm
+  · rw [greenR_iff_ker_eq]
+    intro h
+    have h1 : ((1 : Fin 2), (1 : Fin 2)) ∈ β.ker := mem_ker_iff.mpr ⟨0, rfl, rfl⟩
+    rw [← h, mem_ker_iff] at h1
+    obtain ⟨z, hz, -⟩ := h1
+    obtain ⟨hmem, -⟩ := partialId_eq_some_iff.mp hz
+    exact absurd (Set.mem_singleton_iff.mp hmem) (by decide)
+
+/-- In `PartialTransformation (Fin 2)`, `partialId {0}` and `partialId {1}` are
+`GreenD`-related while failing both `GreenL` and `GreenR`. -/
+theorem exists_greenD_and_not_greenL_and_not_greenR_fin2 :
+    ∃ α β : PartialTransformation (Fin 2),
+      Semigroup.GreenD α β ∧ ¬ Semigroup.GreenL α β ∧ ¬ Semigroup.GreenR α β := by
+  refine ⟨partialId {0}, partialId {1}, ?_, ?_, ?_⟩
+  · rw [greenD_iff_height_eq, height_partialId, height_partialId,
+      Set.ncard_singleton, Set.ncard_singleton]
+  · rw [greenL_iff_ran_eq, ran_partialId, ran_partialId]
+    intro h
+    exact absurd (Set.singleton_eq_singleton_iff.mp h) (by decide)
+  · rw [greenR_iff_ker_eq]
+    intro h
+    have h0 : ((0 : Fin 2), (0 : Fin 2)) ∈ (partialId {(0 : Fin 2)}).ker :=
+      mem_ker_iff.mpr ⟨0, partialId_apply_of_mem rfl, partialId_apply_of_mem rfl⟩
+    rw [h, mem_ker_iff] at h0
+    obtain ⟨z, hz, -⟩ := h0
+    obtain ⟨hmem, -⟩ := partialId_eq_some_iff.mp hz
+    exact absurd (Set.mem_singleton_iff.mp hmem) (by decide)
 
 /-- In `PartialTransformation (Fin 2)`, `single 0 0` and `single 0 1` are `GreenR`-related while
 failing `GreenL`. -/

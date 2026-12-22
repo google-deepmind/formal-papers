@@ -24,6 +24,8 @@ lower central ideal `γ_i(𝔤)` is a tail span of `X` and `N = malcevCoordInv X
 - M. S. Raghunathan, *Discrete Subgroups of Lie Groups*, Springer, 1972, Theorem 2.12.
 - L. J. Corwin and F. P. Greenleaf, *Representations of Nilpotent Lie Groups and Their
   Applications*, Cambridge University Press, 1990, Theorem 5.1.8.
+* Charlotte Deconinck, Karel Dekimpe, *Nielsen numbers of affine n-valued maps on nilmanifolds*,
+  arXiv:2304.04438 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,8 +132,8 @@ private lemma hom_list_prod_eq_sum {A B : Type*} [Monoid A] [AddCommMonoid B]
 
 private lemma list_ofFn_add {α : Type*} (a b : ℕ) (f : Fin (a + b) → α) :
     List.ofFn f =
-      List.ofFn (fun i : Fin a ↦ f ⟨i.1, by omega⟩) ++
-        List.ofFn (fun j : Fin b ↦ f ⟨a + j.1, by omega⟩) := by
+      List.ofFn (fun i : Fin a ↦ f ⟨i.val, by omega⟩) ++
+        List.ofFn (fun j : Fin b ↦ f ⟨a + j.val, by omega⟩) := by
   refine List.ext_get (by simp) fun j hj₁ hj₂ ↦ ?_
   simp only [List.get_eq_getElem, List.getElem_ofFn]
   by_cases hj : j < a
@@ -143,8 +145,8 @@ private lemma list_ofFn_add {α : Type*} (a b : ℕ) (f : Fin (a + b) → α) :
 
 private lemma list_ofFn_split {α : Type*} {n a b : ℕ} (h : n = a + b) (f : Fin n → α) :
     List.ofFn f =
-      List.ofFn (fun i : Fin a ↦ f ⟨i.1, by omega⟩) ++
-        List.ofFn (fun j : Fin b ↦ f ⟨a + j.1, by omega⟩) := by
+      List.ofFn (fun i : Fin a ↦ f ⟨i.val, by omega⟩) ++
+        List.ofFn (fun j : Fin b ↦ f ⟨a + j.val, by omega⟩) := by
   subst h
   exact list_ofFn_add a b f
 
@@ -169,7 +171,8 @@ private abbrev lcGroupMap {d : ℕ} {G : Type*} [Group G] [TopologicalSpace G]
     (hleft : Function.LeftInverse log (lieExp (I := 𝓡 d) (G := G)))
     (hright : Function.RightInverse log (lieExp (I := 𝓡 d) (G := G)))
     (i : ℕ) (x : Group.lowerCentralFiltration G i) : lcQuot d G i :=
-  lcMkQ d G i ⟨log x.1, (mem_lowerCentralFiltration_iff_log_mem hleft hright i x.1).mp x.2⟩
+  lcMkQ d G i ⟨log x.val,
+      (mem_lowerCentralFiltration_iff_log_mem hleft hright i x.val).mp x.property⟩
 
 private lemma lcGroupMap_mul {d : ℕ} {G : Type*} [Group G] [TopologicalSpace G]
     [T2Space G] [ChartedSpace (EuclideanSpace ℝ (Fin d)) G]
@@ -191,21 +194,21 @@ private lemma lcGroupMap_mul {d : ℕ} {G : Type*} [Group G] [TopologicalSpace G
   · have htop1 : (lcSub d G 1).comap (lcSub d G 0).subtype = ⊤ := by
       rw [eq_top_iff]
       intro z _
-      change z.1 ∈ (_root_.LieAlgebra.lowerCentralFiltration ℝ
+      change z.val ∈ (_root_.LieAlgebra.lowerCentralFiltration ℝ
         (LeftInvariantDerivation (𝓡 d) G) 1).toSubmodule
       rw [_root_.LieAlgebra.lowerCentralFiltration_one]
       trivial
     rw [htop1]
     trivial
-  · change (log (x.1 * y.1) - (log x.1 + log y.1)) ∈ lcSub d G (i + 1)
+  · change (log (x.val * y.val) - (log x.val + log y.val)) ∈ lcSub d G (i + 1)
     rw [log_mul_eq_bch hleft hright, LieAlgebra.bch_eq_sum_of_lowerCentral_eq_bot hbot]
-    have hsum : (∑ n ∈ Finset.range (s + 1), _root_.LieAlgebra.bchTerm n (log x.1) (log y.1)) -
-        (log x.1 + log y.1) =
-        ∑ n ∈ Finset.Ico 2 (s + 1), _root_.LieAlgebra.bchTerm n (log x.1) (log y.1) := by
+    have hsum : (∑ n ∈ Finset.range (s + 1), _root_.LieAlgebra.bchTerm n (log x.val) (log y.val)) -
+        (log x.val + log y.val) =
+        ∑ n ∈ Finset.Ico 2 (s + 1), _root_.LieAlgebra.bchTerm n (log x.val) (log y.val) := by
       rcases le_or_gt (s + 1) 2 with hs2 | hs2
       · have h02 : ∑ n ∈ Finset.range (s + 1),
-            _root_.LieAlgebra.bchTerm n (log x.1) (log y.1) =
-            ∑ n ∈ Finset.range 2, _root_.LieAlgebra.bchTerm n (log x.1) (log y.1) := by
+            _root_.LieAlgebra.bchTerm n (log x.val) (log y.val) =
+            ∑ n ∈ Finset.range 2, _root_.LieAlgebra.bchTerm n (log x.val) (log y.val) := by
           refine Finset.sum_subset (Finset.range_mono hs2) fun n _ hns ↦ ?_
           rw [Finset.mem_range, not_lt] at hns
           exact LieAlgebra.bchTerm_eq_zero_of_lowerCentral_eq_bot hbot _ _ hns
@@ -222,8 +225,8 @@ private lemma lcGroupMap_mul {d : ℕ} {G : Type*} [Group G] [TopologicalSpace G
     dsimp only [lcSub]
     rw [_root_.LieAlgebra.lowerCentralFiltration_succ_of_pos hi_pos]
     exact bchTerm_mem_comm_lieIdeal _
-      ((mem_lowerCentralFiltration_iff_log_mem hleft hright i x.1).mp x.2)
-      ((mem_lowerCentralFiltration_iff_log_mem hleft hright i y.1).mp y.2) n
+      ((mem_lowerCentralFiltration_iff_log_mem hleft hright i x.val).mp x.property)
+      ((mem_lowerCentralFiltration_iff_log_mem hleft hright i y.val).mp y.property) n
       (Finset.mem_Ico.mp hn).1
 
 private lemma lcGroupMap_one {d : ℕ} {G : Type*} [Group G] [TopologicalSpace G]
@@ -245,16 +248,16 @@ private lemma lcGroupMap_eq_zero_iff {d : ℕ} {G : Type*} [Group G] [Topologica
     (hleft : Function.LeftInverse log (lieExp (I := 𝓡 d) (G := G)))
     (hright : Function.RightInverse log (lieExp (I := 𝓡 d) (G := G)))
     (i : ℕ) (x : Group.lowerCentralFiltration G i) :
-    lcGroupMap hleft hright i x = 0 ↔ x.1 ∈ Group.lowerCentralFiltration G (i + 1) := by
+    lcGroupMap hleft hright i x = 0 ↔ x.val ∈ Group.lowerCentralFiltration G (i + 1) := by
   dsimp only [lcGroupMap, lcMkQ]
   rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-  exact (mem_lowerCentralFiltration_iff_log_mem hleft hright (i + 1) x.1).symm
+  exact (mem_lowerCentralFiltration_iff_log_mem hleft hright (i + 1) x.val).symm
 
 private lemma isCocompact_subgroupOf_lowerCentralFiltration (d : ℕ) (G : Type*) [Group G]
     [TopologicalSpace G] [T2Space G]
     [ChartedSpace (EuclideanSpace ℝ (Fin d)) G] [LieGroup (𝓡 d) ∞ G]
     [SimplyConnectedSpace G] [Group.IsNilpotent G]
-    (N : Subgroup G) [N.IsUniformLattice] (j : ℕ) :
+    (N : Subgroup G) [PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N] (j : ℕ) :
     (N.subgroupOf (Group.lowerCentralFiltration G j)).IsCocompact := by
   let _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup (𝓡 d) ∞
   have _ := isCocompact_lowerCentralFiltration_of_isCocompact (d := d) N j
@@ -267,8 +270,8 @@ private lemma isCocompact_subgroupOf_lowerCentralFiltration (d : ℕ) (G : Type*
       N.subgroupOf (Group.lowerCentralFiltration G j) := by
     rintro ⟨y, _⟩ ⟨z, _, hz⟩
     change y ∈ N
-    have hz_val : z.1 = y := hz
-    exact hz_val ▸ z.2
+    have hz_val : z.val = y := hz
+    exact hz_val ▸ z.property
   let f : ((Group.lowerCentralFiltration G j) ⧸
         (((Group.lowerCentralFiltration N j).map N.subtype).subgroupOf
           (Group.lowerCentralFiltration G j))) →
@@ -291,7 +294,7 @@ private lemma discreteTopology_step_lattice (d : ℕ) (G : Type*) [Group G]
     [TopologicalSpace G] [T2Space G]
     [ChartedSpace (EuclideanSpace ℝ (Fin d)) G] [LieGroup (𝓡 d) ∞ G]
     [SimplyConnectedSpace G] [Group.IsNilpotent G]
-    (N : Subgroup G) [hN : N.IsUniformLattice]
+    (N : Subgroup G) [hN : PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N]
     {log : G → LeftInvariantDerivation (𝓡 d) G}
     (hleft : Function.LeftInverse log (lieExp (I := 𝓡 d) (G := G)))
     (hright : Function.RightInverse log (lieExp (I := 𝓡 d) (G := G)))
@@ -332,9 +335,9 @@ private lemma discreteTopology_step_lattice (d : ℕ) (G : Type*) [Group G]
   have hBbar_comp : IsCompact Bbar :=
     eHomeo.isCompact_preimage.mpr (isCompact_closedBall 0 1)
   let liftG : lcQuot d G i → Group.lowerCentralFiltration G i := fun v ↦
-    ⟨lieExp (I := 𝓡 d) (σ v).1,
+    ⟨lieExp (I := 𝓡 d) (σ v).val,
       (mem_lowerCentralFiltration_iff_log_mem hleft hright i _).mpr
-        (by rw [hleft]; exact (σ v).2)⟩
+        (by rw [hleft]; exact (σ v).property)⟩
   have hliftG_cont : Continuous liftG := by
     have hσ_cont : Continuous σ := by
       have hc : Continuous (fun z : EuclideanSpace ℝ (Fin (Module.finrank ℝ (lcQuot d G i))) ↦
@@ -346,37 +349,37 @@ private lemma discreteTopology_step_lattice (d : ℕ) (G : Type*) [Group G]
       exact hc.comp eHomeo.continuous
     exact Continuous.subtype_mk
       ((contMDiff_lieExp (I := 𝓡 d) (G := G)).continuous.comp
-        (continuous_subtype_val.comp hσ_cont)) _
+        (continuous_subtypeVal.comp hσ_cont)) _
   have hπ_liftG : ∀ v : lcQuot d G i, lcGroupMap hleft hright i (liftG v) = v := fun v ↦ by
     dsimp only [lcGroupMap, lcMkQ, liftG]
-    have hlog_eq : (⟨log (lieExp (I := 𝓡 d) (σ v).1),
-        by rw [hleft]; exact (σ v).2⟩ : lcSub d G i) = σ v := Subtype.ext (hleft _)
+    have hlog_eq : (⟨log (lieExp (I := 𝓡 d) (σ v).val),
+        by rw [hleft]; exact (σ v).property⟩ : lcSub d G i) = σ v := Subtype.ext (hleft _)
     rw [hlog_eq]
     exact congrFun (congrArg DFunLike.coe hσ) v
   let incl : Group.lowerCentralFiltration G (i + 1) → Group.lowerCentralFiltration G i :=
-    fun y ↦ ⟨y.1, by
+    fun y ↦ ⟨y.val, by
       rcases i with _ | k
       · rw [Group.lowerCentralFiltration_zero]; trivial
-      · let z : G := y.1
-        have hz : z ∈ Group.lowerCentralFiltration G (k + 1 + 1) := y.2
+      · let z : G := y.val
+        have hz : z ∈ Group.lowerCentralFiltration G (k + 1 + 1) := y.property
         change z ∈ Group.lowerCentralFiltration G (k + 1)
         rw [Group.lowerCentralFiltration_succ] at hz ⊢
         exact Subgroup.lowerCentralSeries_antitone (⊤ : Subgroup G) (Nat.le_succ k) hz⟩
-  let M : Set G := ((fun v ↦ (liftG v).1) '' Bbar) * ((fun y ↦ y.1) '' K1)
+  let M : Set G := ((fun v ↦ (liftG v).val) '' Bbar) * ((fun y ↦ y.val) '' K1)
   have hM_comp : IsCompact M :=
-    (hBbar_comp.image (continuous_subtype_val.comp hliftG_cont)).mul
-      (hK1_comp.image continuous_subtype_val)
+    (hBbar_comp.image (continuous_subtypeVal.comp hliftG_cont)).mul
+      (hK1_comp.image continuous_subtypeVal)
   have hNM_disc : DiscreteTopology ↥((N : Set G) ∩ M) :=
     DiscreteTopology.of_continuous_injective
-      (f := fun x : ↥((N : Set G) ∩ M) ↦ (⟨x.1, x.2.1⟩ : N))
-      (Continuous.subtype_mk continuous_subtype_val _)
-      fun a b hab ↦ Subtype.ext (congrArg (fun x : N ↦ x.1) hab)
+      (f := fun x : ↥((N : Set G) ∩ M) ↦ (⟨x.val, x.property.1⟩ : N))
+      (Continuous.subtype_mk continuous_subtypeVal _)
+      fun a b hab ↦ Subtype.ext (congrArg (fun x : N ↦ x.val) hab)
   have hNM_fin : ((N : Set G) ∩ M).Finite :=
     (hM_comp.inter_left hN_closed).finite isDiscrete_of_discreteTopology
   have hsub_B : (Λ : Set (lcQuot d G i)) ∩ B ⊆
       (fun x : ↥((N : Set G) ∩ M) ↦
-        if hx : x.1 ∈ Group.lowerCentralFiltration G i then
-          lcGroupMap hleft hright i ⟨x.1, hx⟩
+        if hx : x.val ∈ Group.lowerCentralFiltration G i then
+          lcGroupMap hleft hright i ⟨x.val, hx⟩
         else 0) '' Set.univ := by
     intro v ⟨hvΛ, hvB⟩
     have hvΛ' : v ∈ Λ.carrier := hvΛ
@@ -390,32 +393,32 @@ private lemma discreteTopology_step_lattice (d : ℕ) (G : Type*) [Group G]
         hπ_liftG (lcGroupMap hleft hright i x)
       rw [hpg] at hadd
       exact add_left_cancel (hadd.symm.trans (add_zero _).symm)
-    have hgx_mem : (g⁻¹ * x).1 ∈ Group.lowerCentralFiltration G (i + 1) :=
+    have hgx_mem : (g⁻¹ * x).val ∈ Group.lowerCentralFiltration G (i + 1) :=
       (lcGroupMap_eq_zero_iff hleft hright i (g⁻¹ * x)).mp hπ_gx
-    have hgx_cov : (⟨(g⁻¹ * x).1, hgx_mem⟩ : Group.lowerCentralFiltration G (i + 1)) ∈
+    have hgx_cov : (⟨(g⁻¹ * x).val, hgx_mem⟩ : Group.lowerCentralFiltration G (i + 1)) ∈
         K1 * ((N.subgroupOf (Group.lowerCentralFiltration G (i + 1)) : Set _)) := by
       rw [hK1_cov]; trivial
     obtain ⟨k, hkK1, y, hyN, hky⟩ := Set.mem_mul.mp hgx_cov
-    have hval_eq : x.1 * y.1⁻¹ = g.1 * k.1 := by
-      have h1 : g.1⁻¹ * x.1 = k.1 * y.1 := (congrArg Subtype.val hky).symm
-      calc x.1 * y.1⁻¹ = g.1 * ((g.1⁻¹ * x.1) * y.1⁻¹) := by group
-        _ = g.1 * ((k.1 * y.1) * y.1⁻¹) := by rw [h1]
-        _ = g.1 * k.1 := by group
-    have hxy_N : x.1 * y.1⁻¹ ∈ N := N.mul_mem hxN (N.inv_mem hyN)
-    have hxy_M : x.1 * y.1⁻¹ ∈ M := by
+    have hval_eq : x.val * y.val⁻¹ = g.val * k.val := by
+      have h1 : g.val⁻¹ * x.val = k.val * y.val := (congrArg Subtype.val hky).symm
+      calc x.val * y.val⁻¹ = g.val * ((g.val⁻¹ * x.val) * y.val⁻¹) := by group
+        _ = g.val * ((k.val * y.val) * y.val⁻¹) := by rw [h1]
+        _ = g.val * k.val := by group
+    have hxy_N : x.val * y.val⁻¹ ∈ N := N.mul_mem hxN (N.inv_mem hyN)
+    have hxy_M : x.val * y.val⁻¹ ∈ M := by
       rw [hval_eq]
       have hv_bar : lcGroupMap hleft hright i x ∈ Bbar :=
         Metric.ball_subset_closedBall
           (α := EuclideanSpace ℝ (Fin (Module.finrank ℝ (lcQuot d G i)))) hvB
       exact Set.mul_mem_mul ⟨lcGroupMap hleft hright i x, hv_bar, rfl⟩ ⟨k, hkK1, rfl⟩
     have hy_zero : lcGroupMap hleft hright i (incl y) = 0 :=
-      (lcGroupMap_eq_zero_iff hleft hright i (incl y)).mpr y.2
+      (lcGroupMap_eq_zero_iff hleft hright i (incl y)).mpr y.property
     have hπ_xy : lcGroupMap hleft hright i (x * (incl y)⁻¹) = lcGroupMap hleft hright i x := by
       have hadd := lcGroupMap_mul hleft hright hbot i (x * (incl y)⁻¹) (incl y)
       rw [inv_mul_cancel_right, hy_zero, add_zero] at hadd
       exact hadd.symm
-    refine ⟨⟨x.1 * y.1⁻¹, hxy_N, hxy_M⟩, Set.mem_univ _, ?_⟩
-    have hxGi : x.1 * y.1⁻¹ ∈ Group.lowerCentralFiltration G i := (x * (incl y)⁻¹).2
+    refine ⟨⟨x.val * y.val⁻¹, hxy_N, hxy_M⟩, Set.mem_univ _, ?_⟩
+    have hxGi : x.val * y.val⁻¹ ∈ Group.lowerCentralFiltration G i := (x * (incl y)⁻¹).property
     dsimp only
     rw [dite_eq_left hxGi]
     exact hπ_xy
@@ -437,28 +440,29 @@ private lemma discreteTopology_step_lattice (d : ℕ) (G : Type*) [Group G]
     · simp [hv, hv0]
   have h0_open : IsOpen ({(0 : Λ)} : Set Λ) := by
     rw [← hU_zero]
-    exact hU_open.preimage continuous_subtype_val
+    exact hU_open.preimage continuous_subtypeVal
   refine discreteTopology_iff_isOpen_singleton.mpr fun a ↦ ?_
   have hsub_cont : Continuous (fun x : Λ ↦ x - a) := by
-    let f : lcQuot d G i → lcQuot d G i := fun v ↦ eHomeo.symm (eHomeo v - eHomeo a.1)
+    let f : lcQuot d G i → lcQuot d G i := fun v ↦ eHomeo.symm (eHomeo v - eHomeo a.val)
     have hf_cont : Continuous f := eHomeo.symm.continuous.comp
       (eHomeo.continuous.sub continuous_const)
     have hsub_eq : (fun y : Λ ↦ y - a) = fun y : Λ ↦
-        ⟨f y.1, by
-          have hval : f y.1 = y.1 - a.1 := by
-            change eHomeo.symm (eHomeo y.1 - eHomeo a.1) = y.1 - a.1
-            have hsub : eV (y.1 - a.1) = eV y.1 - eV a.1 := map_sub eV.toAddMonoidHom y.1 a.1
-            rw [heHomeo y.1, heHomeo a.1, ← hsub, ← heHomeo (y.1 - a.1),
+        ⟨f y.val, by
+          have hval : f y.val = y.val - a.val := by
+            change eHomeo.symm (eHomeo y.val - eHomeo a.val) = y.val - a.val
+            have hsub : eV (y.val - a.val) = eV y.val - eV a.val :=
+                map_sub eV.toAddMonoidHom y.val a.val
+            rw [heHomeo y.val, heHomeo a.val, ← hsub, ← heHomeo (y.val - a.val),
               eHomeo.symm_apply_apply]
           rw [hval]
-          exact Λ.sub_mem y.2 a.2⟩ := by
+          exact Λ.sub_mem y.property a.property⟩ := by
       ext y
-      change y.1 - a.1 = eHomeo.symm (eHomeo y.1 - eHomeo a.1)
-      have hsub : eV (y.1 - a.1) = eV y.1 - eV a.1 := map_sub eV.toAddMonoidHom y.1 a.1
-      rw [heHomeo y.1, heHomeo a.1, ← hsub, ← heHomeo (y.1 - a.1),
+      change y.val - a.val = eHomeo.symm (eHomeo y.val - eHomeo a.val)
+      have hsub : eV (y.val - a.val) = eV y.val - eV a.val := map_sub eV.toAddMonoidHom y.val a.val
+      rw [heHomeo y.val, heHomeo a.val, ← hsub, ← heHomeo (y.val - a.val),
         eHomeo.symm_apply_apply]
     rw [hsub_eq]
-    exact Continuous.subtype_mk (hf_cont.comp continuous_subtype_val) _
+    exact Continuous.subtype_mk (hf_cont.comp continuous_subtypeVal) _
   have hpre : (fun x : Λ ↦ x - a) ⁻¹' {0} = {a} := by
     ext x; simp [sub_eq_zero]
   rw [← hpre]
@@ -468,7 +472,7 @@ private lemma exists_step_basis_of_isUniformLattice (d : ℕ) (G : Type*) [Group
     [TopologicalSpace G] [T2Space G]
     [ChartedSpace (EuclideanSpace ℝ (Fin d)) G] [LieGroup (𝓡 d) ∞ G]
     [SimplyConnectedSpace G] [Group.IsNilpotent G]
-    (N : Subgroup G) [hN : N.IsUniformLattice]
+    (N : Subgroup G) [hN : PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N]
     {log : G → LeftInvariantDerivation (𝓡 d) G}
     (hlog_sm : ContMDiff (𝓡 d) 𝓘(ℝ, LeftInvariantDerivation (𝓡 d) G) ∞ log)
     (hleft : Function.LeftInverse log (lieExp (I := 𝓡 d) (G := G)))
@@ -482,7 +486,7 @@ private lemma exists_step_basis_of_isUniformLattice (d : ℕ) (G : Type*) [Group
         ∃ k : Fin d_i → ℤ,
           lcGroupMap hleft hright i x =
             ∑ r : Fin d_i, (k r : ℝ) • lcGroupMap hleft hright i (a r)) ∧
-      (∀ r : Fin d_i, (a r).1 ∈ N) := by
+      (∀ r : Fin d_i, (a r).val ∈ N) := by
   classical
   let _ : FiniteDimensional ℝ (LeftInvariantDerivation (𝓡 d) G) :=
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
@@ -494,16 +498,16 @@ private lemma exists_step_basis_of_isUniformLattice (d : ℕ) (G : Type*) [Group
   have hπ_one := lcGroupMap_one hleft hright hbot
   have hπ_surj : Function.Surjective (π_map i) := fun v ↦ by
     obtain ⟨u, rfl⟩ := Submodule.Quotient.mk_surjective _ v
-    refine ⟨⟨lieExp (I := 𝓡 d) u.1,
+    refine ⟨⟨lieExp (I := 𝓡 d) u.val,
       (mem_lowerCentralFiltration_iff_log_mem hleft hright i _).mpr
-        (by rw [hleft]; exact u.2)⟩, ?_⟩
+        (by rw [hleft]; exact u.property)⟩, ?_⟩
     dsimp only [π_map, lcGroupMap, q_L, lcMkQ]
     rw [Submodule.mkQ_apply]
     congr 1
-    exact Subtype.ext (hleft u.1)
+    exact Subtype.ext (hleft u.val)
   have hπ_cont : Continuous (π_map i) :=
     QuotientAddGroup.continuous_mk.comp
-      (Continuous.subtype_mk (hlog_sm.continuous.comp continuous_subtype_val) _)
+      (Continuous.subtype_mk (hlog_sm.continuous.comp continuous_subtypeVal) _)
   let Λ : _root_.AddSubgroup (V_space i) :=
     { carrier := {v | ∃ x ∈ N.subgroupOf (Group.lowerCentralFiltration G i), π_map i x = v}
       zero_mem' := ⟨1, N.one_mem, hπ_one i⟩
@@ -584,14 +588,14 @@ private lemma exists_step_basis_of_isUniformLattice (d : ℕ) (G : Type*) [Group
     exact isCompact_univ.image hqE_cont
   have hΛE_disc : DiscreteTopology Λ_E :=
     DiscreteTopology.of_continuous_injective
-      (f := fun z : Λ_E ↦ (⟨eHomeo.symm z.1, by
-        obtain ⟨v, hv, hvz⟩ := z.2
-        have : eV.symm z.1 = v := eV.symm_apply_eq.mpr hvz.symm
+      (f := fun z : Λ_E ↦ (⟨eHomeo.symm z.val, by
+        obtain ⟨v, hv, hvz⟩ := z.property
+        have : eV.symm z.val = v := eV.symm_apply_eq.mpr hvz.symm
         simpa [eHomeo, this] using hv⟩ : Λ))
-      (Continuous.subtype_mk (eHomeo.symm.continuous.comp continuous_subtype_val)
+      (Continuous.subtype_mk (eHomeo.symm.continuous.comp continuous_subtypeVal)
         (fun z ↦ by
-          obtain ⟨v, hv, hvz⟩ := z.2
-          have : eV.symm z.1 = v := eV.symm_apply_eq.mpr hvz.symm
+          obtain ⟨v, hv, hvz⟩ := z.property
+          have : eV.symm z.val = v := eV.symm_apply_eq.mpr hvz.symm
           simpa [eHomeo, this] using hv))
       fun a b hab ↦ Subtype.ext (eHomeo.symm.injective (congrArg Subtype.val hab))
   have _ : Λ_E.IsUniformLattice := ⟨hΛE_disc⟩
@@ -642,7 +646,7 @@ private lemma exists_step_basis_of_isUniformLattice (d : ℕ) (G : Type*) [Group
       rw [← hmap]
       exact Fintype.sum_equiv e _ _ fun j ↦ by simp
   have ha_exists : ∀ r : Fin d_i,
-      ∃ x : Group.lowerCentralFiltration G i, x.1 ∈ N ∧ π_map i x = b_i r := fun r ↦ by
+      ∃ x : Group.lowerCentralFiltration G i, x.val ∈ N ∧ π_map i x = b_i r := fun r ↦ by
     have hmem : b_i r ∈ (Λ : Set (V_space i)) := by
       rw [hΛ_range]
       refine ⟨Pi.single r 1, ?_⟩
@@ -670,11 +674,11 @@ theorem exists_adaptedBasis_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
     [TopologicalSpace G] [T2Space G]
     [ChartedSpace (EuclideanSpace ℝ (Fin d)) G] [LieGroup (𝓡 d) ∞ G]
     [SimplyConnectedSpace G] [Group.IsNilpotent G]
-    (N : Subgroup G) [hN : N.IsUniformLattice] :
+    (N : Subgroup G) [hN : PaperLib.GroupTheory.ArithmeticLattice.IsUniformLattice N] :
     ∃ X : Module.Basis (Fin d) ℝ (LeftInvariantDerivation (𝓡 d) G),
       Set.range (fun i : ℕ ↦
         (LieAlgebra.lowerCentralFiltration ℝ (LeftInvariantDerivation (𝓡 d) G) i).toSubmodule) ⊆
-        Set.range (fun j : Fin (d + 1) ↦ QuotientGroup.malcevTailSpan X j.1) ∧
+        Set.range (fun j : Fin (d + 1) ↦ QuotientGroup.malcevTailSpan X j.val) ∧
       (N : Set G) =
         QuotientGroup.malcevCoordInv X '' Set.range (fun k : Fin d → ℤ ↦ fun r ↦ (k r : ℝ)) := by
   classical
@@ -728,9 +732,9 @@ theorem exists_adaptedBasis_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
   have hπ_ker := lcGroupMap_eq_zero_iff hleft hright
   have hstep_basis := exists_step_basis_of_isUniformLattice d G N hlog_sm hleft hright hbot
   -- Step 2: Assemble blocks i = 1..s via cut indices
-  let d_block : Fin s → ℕ := fun m ↦ (hstep_basis (m.1 + 1)).choose
-  have hd_block_eq : ∀ m : Fin s, d_block m = Module.finrank ℝ (V_space (m.1 + 1)) :=
-    fun m ↦ (hstep_basis (m.1 + 1)).choose_spec.choose
+  let d_block : Fin s → ℕ := fun m ↦ (hstep_basis (m.val + 1)).choose
+  have hd_block_eq : ∀ m : Fin s, d_block m = Module.finrank ℝ (V_space (m.val + 1)) :=
+    fun m ↦ (hstep_basis (m.val + 1)).choose_spec.choose
   have hfinrank_step : ∀ i : ℕ,
       Module.finrank ℝ (L_sub i) =
         Module.finrank ℝ (V_space i) + Module.finrank ℝ (L_sub (i + 1)) :=
@@ -743,8 +747,8 @@ theorem exists_adaptedBasis_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
       have heq_sub : Module.finrank ℝ ((L_sub (i + 1)).comap (L_sub i).subtype) =
           Module.finrank ℝ (L_sub (i + 1)) := by
         let f : (L_sub (i + 1)).comap (L_sub i).subtype ≃ₗ[ℝ] L_sub (i + 1) :=
-          { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-            invFun := fun y ↦ ⟨⟨y.1, hle y.2⟩, y.2⟩
+          { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+            invFun := fun y ↦ ⟨⟨y.val, hle y.property⟩, y.property⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl
             map_add' := fun _ _ ↦ rfl
@@ -754,7 +758,7 @@ theorem exists_adaptedBasis_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
       exact (Submodule.finrank_quotient_add_finrank ((L_sub (i + 1)).comap (L_sub i).subtype)).symm
   have hsum_d : ∑ m : Fin s, d_block m = d := by
     have htele : ∀ k ≤ s,
-        (∑ m ∈ Finset.univ.filter (fun m : Fin s ↦ m.1 < k), d_block m) +
+        (∑ m ∈ Finset.univ.filter (fun m : Fin s ↦ m.val < k), d_block m) +
           Module.finrank ℝ (L_sub (k + 1)) = d := by
       intro k hk
       induction k with
@@ -766,120 +770,123 @@ theorem exists_adaptedBasis_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
           ((finrank_top ℝ 𝔤).trans hfinrank)
       | succ k ih =>
         have hk_lt : k < s := hk
-        have hsplit : Finset.univ.filter (fun m : Fin s ↦ m.1 < k + 1) =
-            insert ⟨k, hk_lt⟩ (Finset.univ.filter (fun m : Fin s ↦ m.1 < k)) := by
+        have hsplit : Finset.univ.filter (fun m : Fin s ↦ m.val < k + 1) =
+            insert ⟨k, hk_lt⟩ (Finset.univ.filter (fun m : Fin s ↦ m.val < k)) := by
           ext m; simp [Fin.ext_iff]; omega
         rw [hsplit, Finset.sum_insert (by simp), hd_block_eq ⟨k, hk_lt⟩]
         dsimp only
         rw [add_assoc, add_left_comm, ← hfinrank_step (k + 1)]
         exact ih (Nat.le_of_lt hk_lt)
     have hs_tele := htele s le_rfl
-    have hfilt : Finset.univ.filter (fun m : Fin s ↦ m.1 < s) = Finset.univ := by
+    have hfilt : Finset.univ.filter (fun m : Fin s ↦ m.val < s) = Finset.univ := by
       ext m; simp
     have hLs : L_sub (s + 1) = ⊥ := hbot
     have hbot_rank : Module.finrank ℝ (L_sub (s + 1)) = 0 :=
       (LinearEquiv.ofEq _ _ hLs).finrank_eq.trans (finrank_bot ℝ 𝔤)
     rwa [hfilt, hbot_rank, add_zero] at hs_tele
-  let cut : ℕ → ℕ := fun k ↦ ∑ m ∈ Finset.univ.filter (fun m : Fin s ↦ m.1 < k), d_block m
+  let cut : ℕ → ℕ := fun k ↦ ∑ m ∈ Finset.univ.filter (fun m : Fin s ↦ m.val < k), d_block m
   have hcut_zero : cut 0 = 0 := by simp [cut]
   have hcut_s : cut s = d := by
     dsimp only [cut]
-    rw [show Finset.univ.filter (fun m : Fin s ↦ m.1 < s) = Finset.univ from
-      Finset.filter_true_of_mem fun m _ ↦ m.2]
+    rw [show Finset.univ.filter (fun m : Fin s ↦ m.val < s) = Finset.univ from
+      Finset.filter_true_of_mem fun m _ ↦ m.isLt]
     exact hsum_d
   have hcut_succ : ∀ k (hk : k < s), cut (k + 1) = cut k + d_block ⟨k, hk⟩ := fun k hk ↦ by
     dsimp only [cut]
-    have hsplit : Finset.univ.filter (fun m : Fin s ↦ m.1 < k + 1) =
-        insert ⟨k, hk⟩ (Finset.univ.filter (fun m : Fin s ↦ m.1 < k)) := by
+    have hsplit : Finset.univ.filter (fun m : Fin s ↦ m.val < k + 1) =
+        insert ⟨k, hk⟩ (Finset.univ.filter (fun m : Fin s ↦ m.val < k)) := by
       ext m; simp [Fin.ext_iff]; omega
     rw [hsplit, Finset.sum_insert (by simp), add_comm]
-  have hcut_succ_m : ∀ m : Fin s, cut (m.1 + 1) = cut m.1 + d_block m :=
-    fun m ↦ by simpa using hcut_succ m.1 m.2
+  have hcut_succ_m : ∀ m : Fin s, cut (m.val + 1) = cut m.val + d_block m :=
+    fun m ↦ by simpa using hcut_succ m.val m.isLt
   have hcut_mono : Monotone cut := fun a b hab ↦
     Finset.sum_le_sum_of_subset fun m hm ↦
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.lt_of_lt_of_le (Finset.mem_filter.mp hm).2 hab⟩
   have hcut_le_d : ∀ k ≤ s, cut k ≤ d := fun k hk ↦ hcut_s ▸ hcut_mono hk
-  let a_block : ∀ m : Fin s, Fin (d_block m) → Group.lowerCentralFiltration G (m.1 + 1) :=
-    fun m ↦ (hstep_basis (m.1 + 1)).choose_spec.choose_spec.choose
-  have ha_li : ∀ m : Fin s, LinearIndependent ℝ (fun r ↦ π_map (m.1 + 1) (a_block m r)) :=
-    fun m ↦ (hstep_basis (m.1 + 1)).choose_spec.choose_spec.choose_spec.1
+  let a_block : ∀ m : Fin s, Fin (d_block m) → Group.lowerCentralFiltration G (m.val + 1) :=
+    fun m ↦ (hstep_basis (m.val + 1)).choose_spec.choose_spec.choose
+  have ha_li : ∀ m : Fin s, LinearIndependent ℝ (fun r ↦ π_map (m.val + 1) (a_block m r)) :=
+    fun m ↦ (hstep_basis (m.val + 1)).choose_spec.choose_spec.choose_spec.1
   have ha_span : ∀ m : Fin s,
-      Submodule.span ℝ (Set.range (fun r ↦ π_map (m.1 + 1) (a_block m r))) = ⊤ :=
-    fun m ↦ (hstep_basis (m.1 + 1)).choose_spec.choose_spec.choose_spec.2.1
-  have ha_int : ∀ (m : Fin s) (x : Group.lowerCentralFiltration G (m.1 + 1)),
-      x ∈ N.subgroupOf (Group.lowerCentralFiltration G (m.1 + 1)) →
+      Submodule.span ℝ (Set.range (fun r ↦ π_map (m.val + 1) (a_block m r))) = ⊤ :=
+    fun m ↦ (hstep_basis (m.val + 1)).choose_spec.choose_spec.choose_spec.2.1
+  have ha_int : ∀ (m : Fin s) (x : Group.lowerCentralFiltration G (m.val + 1)),
+      x ∈ N.subgroupOf (Group.lowerCentralFiltration G (m.val + 1)) →
         ∃ k : Fin (d_block m) → ℤ,
-          π_map (m.1 + 1) x = ∑ r : Fin (d_block m), (k r : ℝ) • π_map (m.1 + 1) (a_block m r) :=
-    fun m ↦ (hstep_basis (m.1 + 1)).choose_spec.choose_spec.choose_spec.2.2.1
-  have ha_memN : ∀ (m : Fin s) (r : Fin (d_block m)), (a_block m r).1 ∈ N :=
-    fun m ↦ (hstep_basis (m.1 + 1)).choose_spec.choose_spec.choose_spec.2.2.2
-  have hfind_block : ∀ j : Fin d, ∃ m : Fin s, cut m.1 ≤ j.1 ∧ j.1 < cut (m.1 + 1) := fun j ↦ by
-    have hset : (Finset.univ.filter (fun m : Fin s ↦ cut m.1 ≤ j.1)).Nonempty :=
+          π_map (m.val + 1) x =
+              ∑ r : Fin (d_block m), (k r : ℝ) • π_map (m.val + 1) (a_block m r) :=
+    fun m ↦ (hstep_basis (m.val + 1)).choose_spec.choose_spec.choose_spec.2.2.1
+  have ha_memN : ∀ (m : Fin s) (r : Fin (d_block m)), (a_block m r).val ∈ N :=
+    fun m ↦ (hstep_basis (m.val + 1)).choose_spec.choose_spec.choose_spec.2.2.2
+  have hfind_block : ∀ j : Fin d, ∃ m : Fin s, cut m.val ≤ j.val ∧ j.val < cut (m.val + 1) :=
+      fun j ↦ by
+    have hset : (Finset.univ.filter (fun m : Fin s ↦ cut m.val ≤ j.val)).Nonempty :=
       ⟨⟨0, hs_pos⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hcut_zero]⟩⟩
-    let m := (Finset.univ.filter (fun m : Fin s ↦ cut m.1 ≤ j.1)).max' hset
-    have hm_le : cut m.1 ≤ j.1 := (Finset.mem_filter.mp (Finset.max'_mem _ hset)).2
-    have hm_lt : j.1 < cut (m.1 + 1) := by
+    let m := (Finset.univ.filter (fun m : Fin s ↦ cut m.val ≤ j.val)).max' hset
+    have hm_le : cut m.val ≤ j.val := (Finset.mem_filter.mp (Finset.max'_mem _ hset)).2
+    have hm_lt : j.val < cut (m.val + 1) := by
       by_contra hnot
       rw [not_lt] at hnot
-      by_cases hm1 : m.1 + 1 < s
-      · have hle := Finset.le_max' (Finset.univ.filter (fun m : Fin s ↦ cut m.1 ≤ j.1))
-          (⟨m.1 + 1, hm1⟩ : Fin s) (by
-          change cut (⟨m.1 + 1, hm1⟩ : Fin s).1 ≤ j.1 at hnot
+      by_cases hm1 : m.val + 1 < s
+      · have hle := Finset.le_max' (Finset.univ.filter (fun m : Fin s ↦ cut m.val ≤ j.val))
+          (⟨m.val + 1, hm1⟩ : Fin s) (by
+          change cut (⟨m.val + 1, hm1⟩ : Fin s).val ≤ j.val at hnot
           exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hnot⟩)
-        change m.1 + 1 ≤ m.1 at hle
+        change m.val + 1 ≤ m.val at hle
         omega
-      · have hms : m.1 + 1 = s := by omega
+      · have hms : m.val + 1 = s := by omega
         rw [hms, hcut_s] at hnot
-        exact absurd j.2 (not_lt.mpr hnot)
+        exact absurd j.isLt (not_lt.mpr hnot)
     exact ⟨m, hm_le, hm_lt⟩
   let blockOf : Fin d → Fin s := fun j ↦ (hfind_block j).choose
-  have hblockOf_spec : ∀ j : Fin d, cut (blockOf j).1 ≤ j.1 ∧ j.1 < cut ((blockOf j).1 + 1) :=
+  have hblockOf_spec : ∀ j : Fin d, cut (blockOf j).val ≤ j.val ∧
+      j.val < cut ((blockOf j).val + 1) :=
     fun j ↦ (hfind_block j).choose_spec
   let a_all : Fin d → G := fun j ↦
     let m := blockOf j
-    let r : Fin (d_block m) := ⟨j.1 - cut m.1, by
+    let r : Fin (d_block m) := ⟨j.val - cut m.val, by
       have h1 := (hblockOf_spec j).1
       have h2 := (hblockOf_spec j).2
       rw [hcut_succ_m (blockOf j)] at h2
       dsimp only [m]
       omega⟩
-    (a_block m r).1
+    (a_block m r).val
   have ha_all_eval : ∀ (m : Fin s) (r : Fin (d_block m)),
-      a_all ⟨cut m.1 + r.1, by
+      a_all ⟨cut m.val + r.val, by
         have h1 := hcut_succ_m m
-        have h2 := hcut_le_d (m.1 + 1) m.2
-        omega⟩ = (a_block m r).1 := fun m r ↦ by
-    let j : Fin d := ⟨cut m.1 + r.1, by
-      have h1 := hcut_succ_m m; have h2 := hcut_le_d (m.1 + 1) m.2; omega⟩
+        have h2 := hcut_le_d (m.val + 1) m.isLt
+        omega⟩ = (a_block m r).val := fun m r ↦ by
+    let j : Fin d := ⟨cut m.val + r.val, by
+      have h1 := hcut_succ_m m; have h2 := hcut_le_d (m.val + 1) m.isLt; omega⟩
     have hm_eq : blockOf j = m := by
       have h1 := (hblockOf_spec j).1
       have h2 := (hblockOf_spec j).2
-      have hj1 : cut m.1 ≤ j.1 := Nat.le_add_right _ _
-      have hj2 : j.1 < cut (m.1 + 1) := by
+      have hj1 : cut m.val ≤ j.val := Nat.le_add_right _ _
+      have hj2 : j.val < cut (m.val + 1) := by
         dsimp [j]; rw [hcut_succ_m m]; omega
       ext
       by_contra hne
       rcases lt_or_gt_of_ne hne with hlt | hgt
-      · have : cut ((blockOf j).1 + 1) ≤ cut m.1 := hcut_mono hlt
+      · have : cut ((blockOf j).val + 1) ≤ cut m.val := hcut_mono hlt
         omega
-      · have : cut (m.1 + 1) ≤ cut (blockOf j).1 := hcut_mono hgt
+      · have : cut (m.val + 1) ≤ cut (blockOf j).val := hcut_mono hgt
         omega
     have ha_cast : ∀ (m₁ m₂ : Fin s) (_ : m₁ = m₂)
         (r₁ : Fin (d_block m₁)) (r₂ : Fin (d_block m₂)),
-        r₁.1 = r₂.1 → (a_block m₁ r₁).1 = (a_block m₂ r₂).1 := by
+        r₁.val = r₂.val → (a_block m₁ r₁).val = (a_block m₂ r₂).val := by
       rintro m₁ _ rfl r₁ r₂ h
-      exact congrArg (fun x ↦ (a_block m₁ x).1) (Fin.ext h)
+      exact congrArg (fun x ↦ (a_block m₁ x).val) (Fin.ext h)
     dsimp only [a_all]
     exact ha_cast (blockOf j) m hm_eq _ r (by simp [j, hm_eq])
   have ha_all_memN : ∀ j : Fin d, a_all j ∈ N := fun j ↦ ha_memN (blockOf j) _
   let X_fun : Fin d → 𝔤 := fun j ↦ log (a_all j)
   have htail_ind : ∀ k ≤ s,
-      L_sub (k + 1) = Submodule.span ℝ (X_fun '' {j : Fin d | cut k ≤ j.1}) ∧
-      LinearIndependent ℝ (fun p : {j : Fin d // cut k ≤ j.1} ↦ X_fun p.1) := by
+      L_sub (k + 1) = Submodule.span ℝ (X_fun '' {j : Fin d | cut k ≤ j.val}) ∧
+      LinearIndependent ℝ (fun p : {j : Fin d // cut k ≤ j.val} ↦ X_fun p.val) := by
     intro k hk
     have hrec : ∀ d' : ℕ, d' ≤ s → ∀ k : ℕ, k = s - d' →
-        L_sub (k + 1) = Submodule.span ℝ (X_fun '' {j : Fin d | cut k ≤ j.1}) ∧
-        LinearIndependent ℝ (fun p : {j : Fin d // cut k ≤ j.1} ↦ X_fun p.1) := by
+        L_sub (k + 1) = Submodule.span ℝ (X_fun '' {j : Fin d | cut k ≤ j.val}) ∧
+        LinearIndependent ℝ (fun p : {j : Fin d // cut k ≤ j.val} ↦ X_fun p.val) := by
       intro d'
       induction d' with
       | zero =>
@@ -888,14 +895,14 @@ theorem exists_adaptedBasis_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
         subst hks
         constructor
         · rw [show L_sub (s + 1) = ⊥ from hbot, hcut_s]
-          have hemp : ({j : Fin d | d ≤ j.1} : Set (Fin d)) = ∅ := by
-            ext j; simp [j.2]
+          have hemp : ({j : Fin d | d ≤ j.val} : Set (Fin d)) = ∅ := by
+            ext j; simp [j.isLt]
           rw [hemp, Set.image_empty, Submodule.span_empty]
-        · have hemp : IsEmpty {j : Fin d // cut s ≤ j.1} := ⟨fun p ↦ by
-            let j := p.1
-            have hp2 : cut s ≤ j.1 := p.2
+        · have hemp : IsEmpty {j : Fin d // cut s ≤ j.val} := ⟨fun p ↦ by
+            let j := p.val
+            have hp2 : cut s ≤ j.val := p.property
             rw [hcut_s] at hp2
-            exact absurd j.2 (not_lt.mpr hp2)⟩
+            exact absurd j.isLt (not_lt.mpr hp2)⟩
           exact linearIndependent_empty_type
       | succ d' ih =>
         intro hd' k hk_eq
@@ -904,42 +911,42 @@ theorem exists_adaptedBasis_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
         obtain ⟨ih_span, ih_li⟩ := ih (Nat.le_of_lt hd') (k + 1) hk1_eq
         let m : Fin s := ⟨k, hks⟩
         have hcut_m : cut (k + 1) = cut k + d_block m := hcut_succ_m m
-        let ePart : {j : Fin d // cut k ≤ j.1} ≃
-            Fin (d_block m) ⊕ {j : Fin d // cut (k + 1) ≤ j.1} :=
+        let ePart : {j : Fin d // cut k ≤ j.val} ≃
+            Fin (d_block m) ⊕ {j : Fin d // cut (k + 1) ≤ j.val} :=
           { toFun := fun ⟨j, hj⟩ ↦
-              if hj1 : j.1 < cut (k + 1) then
-                Sum.inl ⟨j.1 - cut k, by rw [hcut_m] at hj1; omega⟩
+              if hj1 : j.val < cut (k + 1) then
+                Sum.inl ⟨j.val - cut k, by rw [hcut_m] at hj1; omega⟩
               else
                 Sum.inr ⟨j, not_lt.mp hj1⟩
             invFun := Sum.elim
-              (fun r ↦ ⟨⟨cut k + r.1, by
+              (fun r ↦ ⟨⟨cut k + r.val, by
                 have h2 := hcut_le_d (k + 1) hks; omega⟩,
                 Nat.le_add_right _ _⟩)
-              (fun p ↦ ⟨p.1, le_trans (hcut_mono (Nat.le_succ k)) p.2⟩)
+              (fun p ↦ ⟨p.val, le_trans (hcut_mono (Nat.le_succ k)) p.property⟩)
             left_inv := fun ⟨j, hj⟩ ↦ by
-              by_cases hj1 : j.1 < cut (k + 1)
+              by_cases hj1 : j.val < cut (k + 1)
               · simp only [hj1, ↓reduceDIte, Sum.elim_inl]; ext; exact Nat.add_sub_cancel' hj
               · simp [hj1]
             right_inv := fun u ↦ by
               rcases u with r | ⟨j, hj⟩
-              · have hj1 : cut k + r.1 < cut (k + 1) := by rw [hcut_m]; omega
+              · have hj1 : cut k + r.val < cut (k + 1) := by rw [hcut_m]; omega
                 simp [hj1]
-              · have hj1 : ¬ j.1 < cut (k + 1) := not_lt.mpr hj
+              · have hj1 : ¬ j.val < cut (k + 1) := not_lt.mpr hj
                 simp [hj1] }
         have hX_inl : ∀ r : Fin (d_block m),
-            X_fun (ePart.symm (Sum.inl r)).1 = log (a_block m r).1 := fun r ↦ by
+            X_fun (ePart.symm (Sum.inl r)).val = log (a_block m r).val := fun r ↦ by
           dsimp only [ePart, X_fun]
           congr 1
           exact ha_all_eval m r
         have hX_inl_mem : ∀ r : Fin (d_block m),
-            X_fun (ePart.symm (Sum.inl r)).1 ∈ L_sub (k + 1) := fun r ↦ by
+            X_fun (ePart.symm (Sum.inl r)).val ∈ L_sub (k + 1) := fun r ↦ by
           rw [hX_inl]
           exact (mem_lowerCentralFiltration_iff_log_mem hleft hright (k + 1) _).mp
-            (a_block m r).2
-        have hX_inr_mem : ∀ p : {j : Fin d // cut (k + 1) ≤ j.1},
-            X_fun p.1 ∈ L_sub (k + 1 + 1) := fun p ↦ by
+            (a_block m r).property
+        have hX_inr_mem : ∀ p : {j : Fin d // cut (k + 1) ≤ j.val},
+            X_fun p.val ∈ L_sub (k + 1 + 1) := fun p ↦ by
           rw [ih_span]
-          exact Submodule.subset_span ⟨p.1, p.2, rfl⟩
+          exact Submodule.subset_span ⟨p.val, p.property, rfl⟩
         have hL_le : L_sub (k + 1 + 1) ≤ L_sub (k + 1) :=
           LieAlgebra.antitone_lowerCentralFiltration ℝ 𝔤 (Nat.le_succ (k + 1))
         constructor
@@ -955,116 +962,116 @@ theorem exists_adaptedBasis_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
               refine Finset.sum_congr rfl fun r _ ↦ ?_
               dsimp only [c, b_m]
               rw [congrFun (Module.Basis.coe_mk (ha_li m) _) r]
-            have hdiff_mem : v - ∑ r : Fin (d_block m), c r • X_fun (ePart.symm (Sum.inl r)).1 ∈
+            have hdiff_mem : v - ∑ r : Fin (d_block m), c r • X_fun (ePart.symm (Sum.inl r)).val ∈
                 L_sub (k + 1 + 1) := by
               have hv_sub : v - ∑ r : Fin (d_block m),
-                  c r • X_fun (ePart.symm (Sum.inl r)).1 ∈ L_sub (k + 1) :=
+                  c r • X_fun (ePart.symm (Sum.inl r)).val ∈ L_sub (k + 1) :=
                 (L_sub (k + 1)).sub_mem hv
                   (Submodule.sum_mem _ fun r _ ↦ Submodule.smul_mem _ _ (hX_inl_mem r))
               have hq_ker : ∀ z : L_sub (k + 1), q_L (k + 1) z = 0 →
-                  z.1 ∈ L_sub (k + 1 + 1) := fun z hz ↦
+                  z.val ∈ L_sub (k + 1 + 1) := fun z hz ↦
                 (Submodule.Quotient.mk_eq_zero
                   ((L_sub (k + 1 + 1)).comap (L_sub (k + 1)).subtype)).mp hz
-              refine hq_ker ⟨v - ∑ r, c r • X_fun (ePart.symm (Sum.inl r)).1, hv_sub⟩ ?_
-              have hmk_eq : (⟨v - ∑ r, c r • X_fun (ePart.symm (Sum.inl r)).1, hv_sub⟩ :
+              refine hq_ker ⟨v - ∑ r, c r • X_fun (ePart.symm (Sum.inl r)).val, hv_sub⟩ ?_
+              have hmk_eq : (⟨v - ∑ r, c r • X_fun (ePart.symm (Sum.inl r)).val, hv_sub⟩ :
                   L_sub (k + 1)) =
                   ⟨v, hv⟩ - ∑ r : Fin (d_block m),
-                    c r • ⟨X_fun (ePart.symm (Sum.inl r)).1, hX_inl_mem r⟩ :=
+                    c r • ⟨X_fun (ePart.symm (Sum.inl r)).val, hX_inl_mem r⟩ :=
                 Subtype.ext (by simp)
               rw [hmk_eq, map_sub, map_sum]
               have hq_eq : ∀ r : Fin (d_block m),
-                  q_L (k + 1) (c r • ⟨X_fun (ePart.symm (Sum.inl r)).1, hX_inl_mem r⟩) =
+                  q_L (k + 1) (c r • ⟨X_fun (ePart.symm (Sum.inl r)).val, hX_inl_mem r⟩) =
                     c r • π_map (k + 1) (a_block m r) := fun r ↦ by
                 rw [map_smul]
                 refine congrArg (c r • ·) ?_
                 have hsub_eq :
-                    (⟨X_fun (ePart.symm (Sum.inl r)).1, hX_inl_mem r⟩ : L_sub (k + 1)) =
-                      ⟨log (a_block m r).1,
+                    (⟨X_fun (ePart.symm (Sum.inl r)).val, hX_inl_mem r⟩ : L_sub (k + 1)) =
+                      ⟨log (a_block m r).val,
                         (mem_lowerCentralFiltration_iff_log_mem hleft hright (k + 1) _).mp
-                          (a_block m r).2⟩ :=
+                          (a_block m r).property⟩ :=
                   Subtype.ext (hX_inl r)
                 dsimp only [π_map]
                 rw [hsub_eq]
               have hsum_q :
                   (∑ r : Fin (d_block m),
-                    q_L (k + 1) (c r • ⟨X_fun (ePart.symm (Sum.inl r)).1, hX_inl_mem r⟩)) =
+                    q_L (k + 1) (c r • ⟨X_fun (ePart.symm (Sum.inl r)).val, hX_inl_mem r⟩)) =
                     q_L (k + 1) ⟨v, hv⟩ :=
                 (Finset.sum_congr rfl fun r _ ↦ hq_eq r).trans hc.symm
               rw [hsum_q, sub_self]
             rw [ih_span] at hdiff_mem
-            have hle_span : Submodule.span ℝ (X_fun '' {j : Fin d | cut (k + 1) ≤ j.1}) ≤
-                Submodule.span ℝ (X_fun '' {j : Fin d | cut k ≤ j.1}) :=
+            have hle_span : Submodule.span ℝ (X_fun '' {j : Fin d | cut (k + 1) ≤ j.val}) ≤
+                Submodule.span ℝ (X_fun '' {j : Fin d | cut k ≤ j.val}) :=
               Submodule.span_mono (Set.image_mono fun j hj ↦
                 le_trans (hcut_mono (Nat.le_succ k)) hj)
-            have hsum_mem : (∑ r : Fin (d_block m), c r • X_fun (ePart.symm (Sum.inl r)).1) ∈
-                Submodule.span ℝ (X_fun '' {j : Fin d | cut k ≤ j.1}) :=
+            have hsum_mem : (∑ r : Fin (d_block m), c r • X_fun (ePart.symm (Sum.inl r)).val) ∈
+                Submodule.span ℝ (X_fun '' {j : Fin d | cut k ≤ j.val}) :=
               Submodule.sum_mem _ fun r _ ↦ Submodule.smul_mem _ _
-                (Submodule.subset_span ⟨(ePart.symm (Sum.inl r)).1,
-                  (ePart.symm (Sum.inl r)).2, rfl⟩)
+                (Submodule.subset_span ⟨(ePart.symm (Sum.inl r)).val,
+                  (ePart.symm (Sum.inl r)).property, rfl⟩)
             have hv_add := Submodule.add_mem _ (hle_span hdiff_mem) hsum_mem
             simpa [sub_add_cancel] using hv_add
           · rw [Submodule.span_le]
             rintro _ ⟨j, hj, rfl⟩
             rcases hsum : ePart ⟨j, hj⟩ with r | p
-            · have hje : (⟨j, hj⟩ : {j : Fin d // cut k ≤ j.1}) = ePart.symm (Sum.inl r) := by
+            · have hje : (⟨j, hj⟩ : {j : Fin d // cut k ≤ j.val}) = ePart.symm (Sum.inl r) := by
                 rw [← hsum, ePart.symm_apply_apply]
-              rw [congrArg (fun t ↦ X_fun t.1) hje]
+              rw [congrArg (fun t ↦ X_fun t.val) hje]
               exact hX_inl_mem r
-            · have hje : (⟨j, hj⟩ : {j : Fin d // cut k ≤ j.1}) = ePart.symm (Sum.inr p) := by
+            · have hje : (⟨j, hj⟩ : {j : Fin d // cut k ≤ j.val}) = ePart.symm (Sum.inr p) := by
                 rw [← hsum, ePart.symm_apply_apply]
-              rw [congrArg (fun t ↦ X_fun t.1) hje]
+              rw [congrArg (fun t ↦ X_fun t.val) hje]
               exact hL_le (hX_inr_mem p)
         · rw [Fintype.linearIndependent_iff]
           intro c hc p
-          have hc' : ∑ u : Fin (d_block m) ⊕ {j : Fin d // cut (k + 1) ≤ j.1},
-              c (ePart.symm u) • X_fun (ePart.symm u).1 = 0 := by
+          have hc' : ∑ u : Fin (d_block m) ⊕ {j : Fin d // cut (k + 1) ≤ j.val},
+              c (ePart.symm u) • X_fun (ePart.symm u).val = 0 := by
             rw [← hc]
             exact Fintype.sum_equiv ePart.symm _ _ fun _ ↦ rfl
           rw [Fintype.sum_sum_type] at hc'
           have hmem1 : ∑ r : Fin (d_block m),
-              c (ePart.symm (Sum.inl r)) • X_fun (ePart.symm (Sum.inl r)).1 ∈ L_sub (k + 1) :=
+              c (ePart.symm (Sum.inl r)) • X_fun (ePart.symm (Sum.inl r)).val ∈ L_sub (k + 1) :=
             Submodule.sum_mem _ fun r _ ↦ Submodule.smul_mem _ _ (hX_inl_mem r)
-          have hmem2 : ∑ q : {j : Fin d // cut (k + 1) ≤ j.1},
-              c (ePart.symm (Sum.inr q)) • X_fun q.1 ∈ L_sub (k + 1 + 1) :=
+          have hmem2 : ∑ q : {j : Fin d // cut (k + 1) ≤ j.val},
+              c (ePart.symm (Sum.inr q)) • X_fun q.val ∈ L_sub (k + 1 + 1) :=
             Submodule.sum_mem _ fun q _ ↦ Submodule.smul_mem _ _ (hX_inr_mem q)
           have hq0 : q_L (k + 1) ⟨∑ r : Fin (d_block m),
-              c (ePart.symm (Sum.inl r)) • X_fun (ePart.symm (Sum.inl r)).1, hmem1⟩ = 0 := by
+              c (ePart.symm (Sum.inl r)) • X_fun (ePart.symm (Sum.inl r)).val, hmem1⟩ = 0 := by
             have heq : (⟨∑ r : Fin (d_block m),
-                c (ePart.symm (Sum.inl r)) • X_fun (ePart.symm (Sum.inl r)).1,
+                c (ePart.symm (Sum.inl r)) • X_fun (ePart.symm (Sum.inl r)).val,
                   hmem1⟩ : L_sub (k + 1)) =
-                -⟨∑ q : {j : Fin d // cut (k + 1) ≤ j.1},
-                  c (ePart.symm (Sum.inr q)) • X_fun q.1, hL_le hmem2⟩ :=
+                -⟨∑ q : {j : Fin d // cut (k + 1) ≤ j.val},
+                  c (ePart.symm (Sum.inr q)) • X_fun q.val, hL_le hmem2⟩ :=
               Subtype.ext (eq_neg_of_add_eq_zero_left hc')
             rw [heq, map_neg, neg_eq_zero]
             exact (Submodule.Quotient.mk_eq_zero _).mpr hmem2
           have hq0' : ∑ r : Fin (d_block m),
               c (ePart.symm (Sum.inl r)) • π_map (k + 1) (a_block m r) = 0 := by
             have hq_eq : ∀ r : Fin (d_block m),
-                q_L (k + 1) ⟨X_fun (ePart.symm (Sum.inl r)).1, hX_inl_mem r⟩ =
+                q_L (k + 1) ⟨X_fun (ePart.symm (Sum.inl r)).val, hX_inl_mem r⟩ =
                   π_map (k + 1) (a_block m r) := fun r ↦ by
               dsimp only [π_map]; congr 1; exact Subtype.ext (hX_inl r)
             have hsum_q : q_L (k + 1) ⟨∑ r : Fin (d_block m),
-                c (ePart.symm (Sum.inl r)) • X_fun (ePart.symm (Sum.inl r)).1, hmem1⟩ =
+                c (ePart.symm (Sum.inl r)) • X_fun (ePart.symm (Sum.inl r)).val, hmem1⟩ =
                 ∑ r : Fin (d_block m),
                   c (ePart.symm (Sum.inl r)) • π_map (k + 1) (a_block m r) := by
               rw [show (⟨∑ r : Fin (d_block m),
-                  c (ePart.symm (Sum.inl r)) • X_fun (ePart.symm (Sum.inl r)).1,
+                  c (ePart.symm (Sum.inl r)) • X_fun (ePart.symm (Sum.inl r)).val,
                     hmem1⟩ : L_sub (k + 1)) =
                   ∑ r : Fin (d_block m), c (ePart.symm (Sum.inl r)) •
-                    ⟨X_fun (ePart.symm (Sum.inl r)).1, hX_inl_mem r⟩ from
+                    ⟨X_fun (ePart.symm (Sum.inl r)).val, hX_inl_mem r⟩ from
                 Subtype.ext (by simp)]
               rw [map_sum]
               refine Finset.sum_congr rfl fun r _ ↦ by rw [map_smul, hq_eq r]
             rwa [← hsum_q]
           have hc_inl : ∀ r : Fin (d_block m), c (ePart.symm (Sum.inl r)) = 0 :=
             (Fintype.linearIndependent_iff.mp (ha_li m)) _ hq0'
-          have hsum2_0 : ∑ q : {j : Fin d // cut (k + 1) ≤ j.1},
-              c (ePart.symm (Sum.inr q)) • X_fun q.1 = 0 := by
+          have hsum2_0 : ∑ q : {j : Fin d // cut (k + 1) ≤ j.val},
+              c (ePart.symm (Sum.inr q)) • X_fun q.val = 0 := by
             have hsum1_0 : ∑ r : Fin (d_block m),
-                c (ePart.symm (Sum.inl r)) • X_fun (ePart.symm (Sum.inl r)).1 = 0 :=
+                c (ePart.symm (Sum.inl r)) • X_fun (ePart.symm (Sum.inl r)).val = 0 :=
               Finset.sum_eq_zero fun r _ ↦ by rw [hc_inl r, zero_smul]
             rwa [hsum1_0, zero_add] at hc'
-          have hc_inr : ∀ q : {j : Fin d // cut (k + 1) ≤ j.1},
+          have hc_inr : ∀ q : {j : Fin d // cut (k + 1) ≤ j.val},
               c (ePart.symm (Sum.inr q)) = 0 :=
             (Fintype.linearIndependent_iff.mp ih_li) _ hsum2_0
           rcases hpu : ePart p with r | q
@@ -1075,16 +1082,16 @@ theorem exists_adaptedBasis_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
   have hX_span : Submodule.span ℝ (Set.range X_fun) = ⊤ := by
     have h1 := hX_0.1
     rw [hcut_zero] at h1
-    have hset : ({j : Fin d | 0 ≤ j.1} : Set (Fin d)) = Set.univ := by ext j; simp
+    have hset : ({j : Fin d | 0 ≤ j.val} : Set (Fin d)) = Set.univ := by ext j; simp
     rw [hset, Set.image_univ] at h1
     rw [← h1]
     dsimp only [L_sub, lcSub]
     rw [_root_.LieAlgebra.lowerCentralFiltration_one]
     rfl
   have hX_li : LinearIndependent ℝ X_fun := by
-    let e0 : Fin d ≃ {j : Fin d // cut 0 ≤ j.1} :=
+    let e0 : Fin d ≃ {j : Fin d // cut 0 ≤ j.val} :=
       ⟨fun j ↦ ⟨j, by rw [hcut_zero]; exact Nat.zero_le _⟩, Subtype.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
-    have hcomp : (fun p : {j : Fin d // cut 0 ≤ j.1} ↦ X_fun p.1) ∘ e0 = X_fun :=
+    have hcomp : (fun p : {j : Fin d // cut 0 ≤ j.val} ↦ X_fun p.val) ∘ e0 = X_fun :=
       funext fun _ ↦ rfl
     rw [← hcomp]
     exact hX_0.2.comp e0 e0.injective
@@ -1119,9 +1126,9 @@ theorem exists_adaptedBasis_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
       · refine ⟨⟨d, Nat.lt_succ_self d⟩, ?_⟩
         have hi_bot : L_sub i = ⊥ :=
           eq_bot_iff.mpr (hbot ▸ LieAlgebra.antitone_lowerCentralFiltration ℝ 𝔤 hsi)
-        have hemp : {v : 𝔤 | ∃ r : Fin d, d ≤ r.1 ∧ v = X r} = ∅ := by
+        have hemp : {v : 𝔤 | ∃ r : Fin d, d ≤ r.val ∧ v = X r} = ∅ := by
           ext v; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_exists,
-            not_and]; intro r hr _; exact absurd r.2 (not_lt.mpr hr)
+            not_and]; intro r hr _; exact absurd r.isLt (not_lt.mpr hr)
         change QuotientGroup.malcevTailSpan X d = L_sub i
         rw [hi_bot, QuotientGroup.malcevTailSpan_def, hemp, Submodule.span_empty]
   · ext g
@@ -1141,19 +1148,19 @@ theorem exists_adaptedBasis_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
     constructor
     · intro hgN
       have hdown : ∀ d' : ℕ, d' ≤ s → ∀ k : ℕ, k = s - d' →
-          ∀ g : Group.lowerCentralFiltration G (k + 1), g.1 ∈ N →
+          ∀ g : Group.lowerCentralFiltration G (k + 1), g.val ∈ N →
             ∃ t : Fin (d - cut k) → ℤ,
-              g.1 = (List.ofFn fun p : Fin (d - cut k) ↦
-                a_all ⟨cut k + p.1, by omega⟩ ^ t p).prod := by
+              g.val = (List.ofFn fun p : Fin (d - cut k) ↦
+                a_all ⟨cut k + p.val, by omega⟩ ^ t p).prod := by
         intro d'
         induction d' with
         | zero =>
           intro _ k hk_eq g _
           have hks : k = s := by omega
           subst hks
-          have hg1 : g.1 = 1 := by
-            let x : G := g.1
-            have hg_mem : x ∈ Group.lowerCentralFiltration G (s + 1) := g.2
+          have hg1 : g.val = 1 := by
+            let x : G := g.val
+            have hg_mem : x ∈ Group.lowerCentralFiltration G (s + 1) := g.property
             rw [hGs_bot, Subgroup.mem_bot] at hg_mem
             exact hg_mem
           refine ⟨0, ?_⟩
@@ -1162,7 +1169,7 @@ theorem exists_adaptedBasis_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
           apply List.prod_eq_one
           intro x hx
           obtain ⟨p, -, _⟩ := List.mem_ofFn.mp hx
-          have hp_lt : p.1 < d - cut s := p.2
+          have hp_lt : p.val < d - cut s := p.isLt
           have hzero : d - cut s = 0 := by rw [hcut_s, Nat.sub_self]
           omega
         | succ d' ih =>
@@ -1181,92 +1188,92 @@ theorem exists_adaptedBasis_of_isUniformLattice (d : ℕ) (G : Type*) [Group G]
             exact Finset.sum_congr rfl fun r _ ↦
               hom_zpow_eq_zsmul (π_map (k + 1)) (hπ_add (k + 1)) (hπ_one (k + 1))
                 (a_block m r) (c r)
-          have hker_g : (g₀⁻¹ * g).1 ∈ Group.lowerCentralFiltration G (k + 2) := by
+          have hker_g : (g₀⁻¹ * g).val ∈ Group.lowerCentralFiltration G (k + 2) := by
             rw [← hπ_ker (k + 1) (g₀⁻¹ * g)]
             have h : π_map (k + 1) (g₀ * (g₀⁻¹ * g)) =
                 π_map (k + 1) g₀ + π_map (k + 1) (g₀⁻¹ * g) :=
               hπ_add (k + 1) g₀ (g₀⁻¹ * g)
             rw [mul_inv_cancel_left, ← hπ_g₀] at h
             exact (add_left_cancel ((add_zero (π_map (k + 1) g₀)).trans h)).symm
-          have hcoe : g₀.1 =
-              (List.ofFn fun r : Fin (d_block m) ↦ (a_block m r).1 ^ c r).prod := by
+          have hcoe : g₀.val =
+              (List.ofFn fun r : Fin (d_block m) ↦ (a_block m r).val ^ c r).prod := by
             dsimp only [g₀]
             change ((Group.lowerCentralFiltration G (k + 1)).subtype _) = _
             rw [map_list_prod, List.map_ofFn]
             rfl
-          have hg₀_N : g₀.1 ∈ N := by
+          have hg₀_N : g₀.val ∈ N := by
             rw [hcoe]
             exact Subgroup.list_prod_mem N fun u hu ↦ by
               obtain ⟨r, rfl⟩ := List.mem_ofFn.mp hu
               exact zpow_mem (ha_memN m r) (c r)
-          have hrest_N : (g₀⁻¹ * g).1 ∈ N := N.mul_mem (N.inv_mem hg₀_N) hgN'
+          have hrest_N : (g₀⁻¹ * g).val ∈ N := N.mul_mem (N.inv_mem hg₀_N) hgN'
           obtain ⟨t', ht'⟩ := ih (Nat.le_of_lt hd') (k + 1) hk1_eq
-            ⟨(g₀⁻¹ * g).1, hker_g⟩ hrest_N
+            ⟨(g₀⁻¹ * g).val, hker_g⟩ hrest_N
           have hsplit_len : d - cut k = d_block m + (d - cut (k + 1)) := by
             have h1 := hcut_succ k hks
             change cut (k + 1) = cut k + d_block m at h1
             have h2 := hcut_le_d (k + 1) hks
             omega
           let t : Fin (d - cut k) → ℤ := fun p ↦
-            if hp : p.1 < d_block m then c ⟨p.1, hp⟩
-            else t' ⟨p.1 - d_block m, by omega⟩
+            if hp : p.val < d_block m then c ⟨p.val, hp⟩
+            else t' ⟨p.val - d_block m, by omega⟩
           refine ⟨t, ?_⟩
-          have hg_mul : g.1 = g₀.1 * (g₀⁻¹ * g).1 := by
-            change g.1 = g₀.1 * (g₀.1⁻¹ * g.1)
+          have hg_mul : g.val = g₀.val * (g₀⁻¹ * g).val := by
+            change g.val = g₀.val * (g₀.val⁻¹ * g.val)
             group
           rw [hg_mul, ht']
-          have hfn2 : (fun r : Fin (d_block m) ↦ (a_block m r).1 ^ c r) =
+          have hfn2 : (fun r : Fin (d_block m) ↦ (a_block m r).val ^ c r) =
               fun r : Fin (d_block m) ↦
-                a_all ⟨cut k + r.1, by
+                a_all ⟨cut k + r.val, by
                   have h1 := hcut_succ k hks
                   change cut (k + 1) = cut k + d_block m at h1
                   have h2 := hcut_le_d (k + 1) hks; omega⟩ ^ c r :=
             funext fun r ↦ congrArg (· ^ c r)
               ((ha_all_eval m r).symm.trans (congrArg a_all (Fin.ext rfl)))
-          have hg₀_val : g₀.1 =
+          have hg₀_val : g₀.val =
               (List.ofFn fun r : Fin (d_block m) ↦
-                a_all ⟨cut k + r.1, by
+                a_all ⟨cut k + r.val, by
                   have h1 := hcut_succ k hks
                   change cut (k + 1) = cut k + d_block m at h1
                   have h2 := hcut_le_d (k + 1) hks; omega⟩ ^ c r).prod := by
             rw [hcoe, hfn2]
           rw [hg₀_val]
           have hlist_eq : (List.ofFn fun p : Fin (d - cut k) ↦
-                a_all ⟨cut k + p.1, by omega⟩ ^ t p) =
+                a_all ⟨cut k + p.val, by omega⟩ ^ t p) =
               (List.ofFn fun r : Fin (d_block m) ↦
-                a_all ⟨cut k + r.1, by
+                a_all ⟨cut k + r.val, by
                   have h1 := hcut_succ k hks
                   change cut (k + 1) = cut k + d_block m at h1
                   have h2 := hcut_le_d (k + 1) hks; omega⟩ ^ c r) ++
               (List.ofFn fun q : Fin (d - cut (k + 1)) ↦
-                a_all ⟨cut (k + 1) + q.1, by omega⟩ ^ t' q) := by
+                a_all ⟨cut (k + 1) + q.val, by omega⟩ ^ t' q) := by
             rw [list_ofFn_split hsplit_len]
             congr 1
             · refine congrArg List.ofFn (funext fun r ↦ ?_)
-              have hval_c : t ⟨r.1, by omega⟩ = c r := by
-                change (if hp : r.1 < d_block m then c ⟨r.1, hp⟩
-                  else t' ⟨r.1 - d_block m, by omega⟩) = c r
-                simp only [r.2, ↓reduceDIte]
+              have hval_c : t ⟨r.val, by omega⟩ = c r := by
+                change (if hp : r.val < d_block m then c ⟨r.val, hp⟩
+                  else t' ⟨r.val - d_block m, by omega⟩) = c r
+                simp only [r.isLt, ↓reduceDIte]
               rw [hval_c]
             · refine congrArg List.ofFn (funext fun q ↦ ?_)
-              have hnot : ¬ (d_block m + q.1 < d_block m) := by omega
-              have hval_t : t ⟨d_block m + q.1, by omega⟩ = t' q := by
-                change (if hp : d_block m + q.1 < d_block m then c ⟨d_block m + q.1, hp⟩
-                  else t' ⟨(d_block m + q.1) - d_block m, by omega⟩) = t' q
+              have hnot : ¬ (d_block m + q.val < d_block m) := by omega
+              have hval_t : t ⟨d_block m + q.val, by omega⟩ = t' q := by
+                change (if hp : d_block m + q.val < d_block m then c ⟨d_block m + q.val, hp⟩
+                  else t' ⟨(d_block m + q.val) - d_block m, by omega⟩) = t' q
                 simp only [hnot, ↓reduceDIte]
                 exact congrArg t' (Fin.ext (Nat.add_sub_cancel_left _ _))
               have h1 := hcut_succ k hks
               change cut (k + 1) = cut k + d_block m at h1
-              have hidx : (⟨cut k + (d_block m + q.1), by omega⟩ : Fin d) =
-                  ⟨cut (k + 1) + q.1, by omega⟩ :=
-                Fin.ext (show cut k + (d_block m + q.1) = cut (k + 1) + q.1 by omega)
+              have hidx : (⟨cut k + (d_block m + q.val), by omega⟩ : Fin d) =
+                  ⟨cut (k + 1) + q.val, by omega⟩ :=
+                Fin.ext (show cut k + (d_block m + q.val) = cut (k + 1) + q.val by omega)
               rw [hval_t, hidx]
           rw [hlist_eq, List.prod_append]
       have hgG1 : g ∈ Group.lowerCentralFiltration G 1 := by
         rw [Group.lowerCentralFiltration_one]; trivial
       obtain ⟨t, ht⟩ := hdown s le_rfl 0 (Nat.sub_self s).symm ⟨g, hgG1⟩ hgN
       change g = _ at ht
-      let t_fin : Fin d → ℤ := fun j ↦ t ⟨j.1, by rw [hcut_zero, Nat.sub_zero]; exact j.2⟩
+      let t_fin : Fin d → ℤ := fun j ↦ t ⟨j.val, by rw [hcut_zero, Nat.sub_zero]; exact j.isLt⟩
       refine ⟨fun j ↦ (t_fin j : ℝ), ⟨t_fin, rfl⟩, ?_⟩
       rw [QuotientGroup.malcevCoordInv_def, ht]
       congr 1

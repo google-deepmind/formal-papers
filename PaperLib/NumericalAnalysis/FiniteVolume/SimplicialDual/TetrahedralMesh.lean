@@ -45,6 +45,11 @@ discretizations on conforming oriented tetrahedral meshes in `EuclideanSpace ℝ
   `TetrahedralMesh3D.bdryLinearQuadFlux_eq_zero_of_interior`,
   `TetrahedralMesh3D.closedFluxBalance_affine_eq_trace_mul_dualVolume`,
   `TetrahedralMesh3D.midpointFluxBalance_affine_eq_trace_mul_dualVolume`.
+
+## References
+
+* Hiroaki Nishikawa, *An Efficient Implementation of Edge-Based Discretization without Forming
+  Dual Control Volumes*, arXiv:2502.00778 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

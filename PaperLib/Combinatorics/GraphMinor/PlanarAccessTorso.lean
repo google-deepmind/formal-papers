@@ -111,12 +111,12 @@ lemma IsVertexConnected.exists_neighbor_ne {G : SimpleGraph V} (hG : G.IsVertexC
       (Set.notMem_empty z)
     cases p with
     | nil => exact absurd rfl hzu.symm
-    | @cons _ w _ huw _ => exact ⟨w.1, fun h ↦ huw.ne (Subtype.ext h.symm), huw⟩
+    | @cons _ w _ huw _ => exact ⟨w.val, fun h ↦ huw.ne (Subtype.ext h.symm), huw⟩
   · have h1 : ({v} : Set V).encard < 2 := by simp
     obtain ⟨p⟩ := isVertexReachable_def.mp (hG.isVertexReachable u z) h1 huv hzv
     cases p with
     | nil => exact absurd rfl hzu.symm
-    | @cons _ w _ huw _ => exact ⟨w.1, w.2, huw⟩
+    | @cons _ w _ huw _ => exact ⟨w.val, w.property, huw⟩
 
 /-- Helper: given a vertex `x ∉ S`, the vertex set of the connected component of `G - S`
 containing `x`. -/
@@ -149,9 +149,9 @@ lemma sepComp_connected {G : SimpleGraph V} {S : Set V} {x : V} (hx : x ∉ S) :
       have hv' : v ∈ (p.map (Embedding.induce (G := G) Sᶜ).toHom).support := hv
       rw [Walk.support_map] at hv'
       obtain ⟨w, hw, hwv⟩ := List.mem_map.mp hv'
-      have hweq : w.1 = v := hwv
+      have hweq : w.val = v := hwv
       subst hweq
-      exact ⟨w.2, ⟨p.takeUntil w hw⟩⟩
+      exact ⟨w.property, ⟨p.takeUntil w hw⟩⟩
     exact ⟨((p.map (Embedding.induce (G := G) Sᶜ).toHom).induce (G.sepComp S x hx) hp).copy
       rfl rfl⟩
   exact (hto a).symm.trans (hto b)
@@ -184,7 +184,7 @@ lemma sepComp_exists_adj_of_isTwoSep {G : SimpleGraph V} (hG : G.IsVertexConnect
     ∃ w ∈ G.sepComp S x hx, G.Adj u w := by
   obtain ⟨w, hwc, hwa⟩ := hS.exists_adj_in_component hG hu
     ((G.induce Sᶜ).connectedComponentMk ⟨x, hx⟩)
-  exact ⟨w.1, ⟨w.2, (ConnectedComponent.exact hwc).symm⟩, hwa⟩
+  exact ⟨w.val, ⟨w.property, (ConnectedComponent.exact hwc).symm⟩, hwa⟩
 
 lemma sepComp_subset_of_connected {G : SimpleGraph V} {S A : Set V} {x : V} (hx : x ∉ S)
     (hA : (G.induce A).Connected) (hAS : Disjoint A S) (hxA : x ∈ A) :
@@ -193,7 +193,7 @@ lemma sepComp_subset_of_connected {G : SimpleGraph V} {S A : Set V} {x : V} (hx 
   have hvS : v ∉ S := Set.disjoint_left.mp hAS hv
   obtain ⟨p⟩ := hA.preconnected ⟨x, hxA⟩ ⟨v, hv⟩
   let φ : G.induce A →g G.induce Sᶜ :=
-    { toFun := fun z ↦ ⟨z.1, Set.disjoint_left.mp hAS z.2⟩
+    { toFun := fun z ↦ ⟨z.val, Set.disjoint_left.mp hAS z.property⟩
       map_rel' := id }
   exact ⟨hvS, ⟨(p.map φ).copy rfl rfl⟩⟩
 
@@ -644,35 +644,35 @@ variable {V : Type u}
 /-- The **torso graph** `G.torsoGraph B` on a vertex subset `B`: two distinct vertices of `B` are
 adjacent if they are adjacent in `G` or form a Tutte pair of `G`. -/
 def torsoGraph (G : SimpleGraph V) (B : Set V) : SimpleGraph B where
-  Adj u v := u ≠ v ∧ (G.Adj u.1 v.1 ∨ G.IsTuttePair ({u.1, v.1} : Set V))
+  Adj u v := u ≠ v ∧ (G.Adj u.val v.val ∨ G.IsTuttePair ({u.val, v.val} : Set V))
   symm := ⟨fun u v ⟨hne, h⟩ ↦ ⟨hne.symm, by
     rcases h with hadj | htut
     · exact Or.inl hadj.symm
-    · exact Or.inr (Set.pair_comm u.1 v.1 ▸ htut)⟩⟩
+    · exact Or.inr (Set.pair_comm u.val v.val ▸ htut)⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 @[simp]
 lemma torsoGraph_adj_iff {G : SimpleGraph V} {B : Set V} {u v : B} :
     (G.torsoGraph B).Adj u v ↔
-      u ≠ v ∧ (G.Adj u.1 v.1 ∨ G.IsTuttePair ({u.1, v.1} : Set V)) := Iff.rfl
+      u ≠ v ∧ (G.Adj u.val v.val ∨ G.IsTuttePair ({u.val, v.val} : Set V)) := Iff.rfl
 
 /-- Graph isomorphisms induce isomorphisms between torso graphs. -/
 def Iso.torsoGraph {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (B : Set V) : G.torsoGraph B ≃g H.torsoGraph (e '' B) where
-  toFun u := ⟨e u.1, Set.mem_image_of_mem e u.2⟩
-  invFun w := ⟨e.symm w.1, by
-    obtain ⟨x, hxB, hxw⟩ := w.2
+  toFun u := ⟨e u.val, Set.mem_image_of_mem e u.property⟩
+  invFun w := ⟨e.symm w.val, by
+    obtain ⟨x, hxB, hxw⟩ := w.property
     rw [← hxw, e.symm_apply_apply]
     exact hxB⟩
-  left_inv u := Subtype.ext (e.symm_apply_apply u.1)
-  right_inv w := Subtype.ext (e.apply_symm_apply w.1)
+  left_inv u := Subtype.ext (e.symm_apply_apply u.val)
+  right_inv w := Subtype.ext (e.apply_symm_apply w.val)
   map_rel_iff' := by
     intro u v
-    have hpair : ({e u.1, e v.1} : Set W) = e '' ({u.1, v.1} : Set V) := by
+    have hpair : ({e u.val, e v.val} : Set W) = e '' ({u.val, v.val} : Set V) := by
       ext z; simp
-    change (⟨e u.1, _⟩ : e '' B) ≠ ⟨e v.1, _⟩ ∧
-        (H.Adj (e u.1) (e v.1) ∨ H.IsTuttePair ({e u.1, e v.1} : Set W)) ↔
-      u ≠ v ∧ (G.Adj u.1 v.1 ∨ G.IsTuttePair ({u.1, v.1} : Set V))
+    change (⟨e u.val, _⟩ : e '' B) ≠ ⟨e v.val, _⟩ ∧
+        (H.Adj (e u.val) (e v.val) ∨ H.IsTuttePair ({e u.val, e v.val} : Set W)) ↔
+      u ≠ v ∧ (G.Adj u.val v.val ∨ G.IsTuttePair ({u.val, v.val} : Set V))
     rw [hpair, e.isTuttePair_iff, e.map_rel_iff]
     simp [Subtype.ext_iff, e.injective.eq_iff]
 
@@ -682,15 +682,15 @@ noncomputable def locallyFiniteTorsoGraph {G : SimpleGraph V} [G.LocallyFinite]
     (hG : G.IsVertexConnected 2) (B : Set V) : (G.torsoGraph B).LocallyFinite := by
   classical
   intro u
-  have h1 : {v : B | G.Adj u.1 v.1}.Finite :=
-    ((G.neighborFinset u.1).finite_toSet.preimage Subtype.val_injective.injOn).subset
-      fun v hv ↦ (G.mem_neighborFinset u.1 v.1).mpr hv
-  have h2 : {v : B | G.IsTuttePair ({u.1, v.1} : Set V)}.Finite := by
-    let F := {S : Set V | G.IsTuttePair S ∧ u.1 ∈ S}
-    have hF : F.Finite := finite_isTuttePair_mem hG u.1
+  have h1 : {v : B | G.Adj u.val v.val}.Finite :=
+    ((G.neighborFinset u.val).finite_toSet.preimage Subtype.val_injective.injOn).subset
+      fun v hv ↦ (G.mem_neighborFinset u.val v.val).mpr hv
+  have h2 : {v : B | G.IsTuttePair ({u.val, v.val} : Set V)}.Finite := by
+    let F := {S : Set V | G.IsTuttePair S ∧ u.val ∈ S}
+    have hF : F.Finite := finite_isTuttePair_mem hG u.val
     have hU : (⋃ S ∈ F, S).Finite := hF.biUnion fun S hS ↦ hS.1.1.finite
     exact (hU.preimage Subtype.val_injective.injOn).subset fun v hv ↦
-      Set.mem_biUnion ⟨hv, Set.mem_insert u.1 {v.1}⟩ (by simp)
+      Set.mem_biUnion ⟨hv, Set.mem_insert u.val {v.val}⟩ (by simp)
   have hsub : ((G.torsoGraph B).neighborSet u).Finite :=
     (h1.union h2).subset fun v hv ↦ ((torsoGraph_adj_iff.mp hv).2)
   exact hsub.fintype
@@ -701,49 +701,50 @@ theorem isMinor_torsoGraph {G : SimpleGraph V} (hG : G.IsVertexConnected 2)
   classical
   let P : Set (Set V) := {S : Set V | G.IsTuttePair S ∧ S ⊆ B}
   let K : ∀ S : P, Set V := fun S ↦
-    let h := hB.exists_sepComp_disjoint hG S.2.1
-    G.sepComp S.1 h.choose h.choose_spec.choose
+    let h := hB.exists_sepComp_disjoint hG S.property.1
+    G.sepComp S.val h.choose h.choose_spec.choose
   have hK_conn : ∀ S : P, (G.induce (K S)).Connected := fun S ↦ sepComp_connected _
   have hK_disjB : ∀ S : P, Disjoint (K S) B := fun S ↦
-    (hB.exists_sepComp_disjoint hG S.2.1).choose_spec.choose_spec
-  have hK_adj : ∀ (S : P) {w : V}, w ∈ S.1 → ∃ z ∈ K S, G.Adj w z := fun S w hw ↦
-    sepComp_exists_adj_of_isTwoSep hG S.2.1.1 _ hw
+    (hB.exists_sepComp_disjoint hG S.property.1).choose_spec.choose_spec
+  have hK_adj : ∀ (S : P) {w : V}, w ∈ S.val → ∃ z ∈ K S, G.Adj w z := fun S w hw ↦
+    sepComp_exists_adj_of_isTwoSep hG S.property.1.1 _ hw
   have hK_pw_disj : Pairwise fun S₁ S₂ : P ↦ Disjoint (K S₁) (K S₂) := by
     intro S₁ S₂ hne
     rw [Set.disjoint_left]
     intro z hz₁ hz₂
     apply hne
     apply Subtype.ext
-    have hEq1 : G.sepComp S₁.1 z hz₁.1 = K S₁ := sepComp_eq_of_mem hz₁
-    have hEq2 : G.sepComp S₂.1 z hz₂.1 = K S₂ := sepComp_eq_of_mem hz₂
+    have hEq1 : G.sepComp S₁.val z hz₁.1 = K S₁ := sepComp_eq_of_mem hz₁
+    have hEq2 : G.sepComp S₂.val z hz₂.1 = K S₂ := sepComp_eq_of_mem hz₂
     have hzB : z ∉ B := Set.disjoint_left.mp (hK_disjB S₁) hz₁
-    have hB1 : G.sepComp B z hzB = G.sepComp S₁.1 z hz₁.1 := by
+    have hB1 : G.sepComp B z hzB = G.sepComp S₁.val z hz₁.1 := by
       refine Set.Subset.antisymm ?_ ?_
       · exact sepComp_subset_of_connected hz₁.1 (sepComp_connected hzB)
-          ((disjoint_compl_left (a := B)).mono (sepComp_subset_compl hzB) S₁.2.2)
+          ((disjoint_compl_left (a := B)).mono (sepComp_subset_compl hzB) S₁.property.2)
           (sepComp_mem_self hzB)
       · exact sepComp_subset_of_connected hzB (sepComp_connected hz₁.1)
           (hEq1.symm ▸ hK_disjB S₁) (sepComp_mem_self hz₁.1)
-    have hB2 : G.sepComp B z hzB = G.sepComp S₂.1 z hz₂.1 := by
+    have hB2 : G.sepComp B z hzB = G.sepComp S₂.val z hz₂.1 := by
       refine Set.Subset.antisymm ?_ ?_
       · exact sepComp_subset_of_connected hz₂.1 (sepComp_connected hzB)
-          ((disjoint_compl_left (a := B)).mono (sepComp_subset_compl hzB) S₂.2.2)
+          ((disjoint_compl_left (a := B)).mono (sepComp_subset_compl hzB) S₂.property.2)
           (sepComp_mem_self hzB)
       · exact sepComp_subset_of_connected hzB (sepComp_connected hz₂.1)
           (hEq2.symm ▸ hK_disjB S₂) (sepComp_mem_self hz₂.1)
-    exact IsTwoSep.eq_of_sepComp_eq hG S₁.2.1.1 S₂.2.1.1 hz₁.1 hz₂.1 (hB1.symm.trans hB2)
-  have hP_ne : ∀ S : P, S.1.Nonempty := fun S ↦
-    Set.nonempty_of_ncard_ne_zero (by rw [S.2.1.1.1]; decide)
+    exact IsTwoSep.eq_of_sepComp_eq hG S₁.property.1.1 S₂.property.1.1 hz₁.1 hz₂.1
+        (hB1.symm.trans hB2)
+  have hP_ne : ∀ S : P, S.val.Nonempty := fun S ↦
+    Set.nonempty_of_ncard_ne_zero (by rw [S.property.1.1.1]; decide)
   let owner : P → V := fun S ↦ (hP_ne S).choose
-  have howner_mem : ∀ S : P, owner S ∈ S.1 := fun S ↦ (hP_ne S).choose_spec
+  have howner_mem : ∀ S : P, owner S ∈ S.val := fun S ↦ (hP_ne S).choose_spec
   let branch : B → Set V := fun u ↦
-    {u.1} ∪ ⋃ (S : {S : P // owner S = u.1}), K S.1
+    {u.val} ∪ ⋃ (S : {S : P // owner S = u.val}), K S.val
   refine ⟨branch, ?_, ?_, ?_, ?_⟩
-  · intro u; exact ⟨u.1, Or.inl rfl⟩
+  · intro u; exact ⟨u.val, Or.inl rfl⟩
   · intro u
-    refine @Connected.mk _ _ (fun a b ↦ ?_) ⟨⟨u.1, Or.inl rfl⟩⟩
+    refine @Connected.mk _ _ (fun a b ↦ ?_) ⟨⟨u.val, Or.inl rfl⟩⟩
     have hto : ∀ z : branch u,
-        (G.induce (branch u)).Reachable ⟨u.1, Or.inl rfl⟩ z := by
+        (G.induce (branch u)).Reachable ⟨u.val, Or.inl rfl⟩ z := by
       intro ⟨z, hz⟩
       rcases hz with rfl | hzU
       · exact Reachable.refl _
@@ -753,8 +754,8 @@ theorem isMinor_torsoGraph {G : SimpleGraph V} (hG : G.IsVertexConnected 2)
           Or.inr (Set.mem_iUnion.mpr ⟨⟨S, hSu⟩, ht⟩)
         obtain ⟨p⟩ := (hK_conn S).preconnected ⟨w, hwS⟩ ⟨z, hzS⟩
         let φ : G.induce (K S) →g G.induce (branch u) :=
-          { toFun := fun t ↦ ⟨t.1, hKsub t.2⟩, map_rel' := id }
-        have hw_reach : (G.induce (branch u)).Reachable ⟨u.1, Or.inl rfl⟩ ⟨w, hKsub hwS⟩ :=
+          { toFun := fun t ↦ ⟨t.val, hKsub t.property⟩, map_rel' := id }
+        have hw_reach : (G.induce (branch u)).Reachable ⟨u.val, Or.inl rfl⟩ ⟨w, hKsub hwS⟩ :=
           Adj.reachable (G := G.induce (branch u)) huw
         exact hw_reach.trans ⟨(p.map φ).copy rfl rfl⟩
     exact (hto a).symm.trans (hto b)
@@ -764,9 +765,9 @@ theorem isMinor_torsoGraph {G : SimpleGraph V} (hG : G.IsVertexConnected 2)
     rcases hzu with rfl | hzu <;> rcases hzv with hzv | hzv
     · exact huv (Subtype.ext hzv)
     · obtain ⟨⟨S, _⟩, hzS⟩ := Set.mem_iUnion.mp hzv
-      exact Set.disjoint_left.mp (hK_disjB S) hzS u.2
+      exact Set.disjoint_left.mp (hK_disjB S) hzS u.property
     · obtain ⟨⟨S, _⟩, hzS⟩ := Set.mem_iUnion.mp hzu
-      exact Set.disjoint_left.mp (hK_disjB S) hzS (hzv ▸ v.2)
+      exact Set.disjoint_left.mp (hK_disjB S) hzS (hzv ▸ v.property)
     · obtain ⟨⟨S₁, hS₁u⟩, hz₁⟩ := Set.mem_iUnion.mp hzu
       obtain ⟨⟨S₂, hS₂v⟩, hz₂⟩ := Set.mem_iUnion.mp hzv
       have hne : S₁ ≠ S₂ := fun hEq ↦ huv (Subtype.ext
@@ -774,14 +775,14 @@ theorem isMinor_torsoGraph {G : SimpleGraph V} (hG : G.IsVertexConnected 2)
       exact Set.disjoint_left.mp (hK_pw_disj hne) hz₁ hz₂
   · intro u v ⟨hne, h⟩
     rcases h with hadj | htut
-    · exact ⟨u.1, Or.inl rfl, v.1, Or.inl rfl, hadj⟩
-    · let S : P := ⟨{u.1, v.1}, htut, Set.pair_subset u.2 v.2⟩
-      have hown : owner S = u.1 ∨ owner S = v.1 := howner_mem S
+    · exact ⟨u.val, Or.inl rfl, v.val, Or.inl rfl, hadj⟩
+    · let S : P := ⟨{u.val, v.val}, htut, Set.pair_subset u.property v.property⟩
+      have hown : owner S = u.val ∨ owner S = v.val := howner_mem S
       rcases hown with hown | hown
-      · obtain ⟨z, hzS, hvz⟩ := hK_adj S (w := v.1) (by simp [S])
-        exact ⟨z, Or.inr (Set.mem_iUnion.mpr ⟨⟨S, hown⟩, hzS⟩), v.1, Or.inl rfl, hvz.symm⟩
-      · obtain ⟨z, hzS, huz⟩ := hK_adj S (w := u.1) (by simp [S])
-        exact ⟨u.1, Or.inl rfl, z, Or.inr (Set.mem_iUnion.mpr ⟨⟨S, hown⟩, hzS⟩), huz⟩
+      · obtain ⟨z, hzS, hvz⟩ := hK_adj S (w := v.val) (by simp [S])
+        exact ⟨z, Or.inr (Set.mem_iUnion.mpr ⟨⟨S, hown⟩, hzS⟩), v.val, Or.inl rfl, hvz.symm⟩
+      · obtain ⟨z, hzS, huz⟩ := hK_adj S (w := u.val) (by simp [S])
+        exact ⟨u.val, Or.inl rfl, z, Or.inr (Set.mem_iUnion.mpr ⟨⟨S, hown⟩, hzS⟩), huz⟩
 
 /-- Every torso graph of a Wagner-planar 2-vertex-connected graph is Wagner-planar. -/
 theorem IsWagnerPlanar.torsoGraph {G : SimpleGraph V} (hG : G.IsVertexConnected 2)
@@ -796,39 +797,39 @@ theorem torsoGraph_reachable_iff {G : SimpleGraph V} [G.LocallyFinite]
     {a b : B} (ha : a ∉ U) (hb : b ∉ U) :
     ((G.torsoGraph B).induce Uᶜ).Reachable ⟨a, ha⟩ ⟨b, hb⟩ ↔
       (G.induce (Subtype.val '' U)ᶜ).Reachable
-        ⟨a.1, fun ⟨_, hxU, hxa⟩ ↦ ha (Subtype.ext hxa ▸ hxU)⟩
-        ⟨b.1, fun ⟨_, hxU, hxb⟩ ↦ hb (Subtype.ext hxb ▸ hxU)⟩ := by
+        ⟨a.val, fun ⟨_, hxU, hxa⟩ ↦ ha (Subtype.ext hxa ▸ hxU)⟩
+        ⟨b.val, fun ⟨_, hxU, hxb⟩ ↦ hb (Subtype.ext hxb ▸ hxU)⟩ := by
   classical
-  have hmem : ∀ z : (Uᶜ : Set B), z.1.1 ∉ Subtype.val '' U :=
-    fun z ⟨_, hxU, hxz⟩ ↦ z.2 (Subtype.ext hxz ▸ hxU)
+  have hmem : ∀ z : (Uᶜ : Set B), z.val.val ∉ Subtype.val '' U :=
+    fun z ⟨_, hxU, hxz⟩ ↦ z.property (Subtype.ext hxz ▸ hxU)
   constructor
   · intro ⟨p⟩
     have hfwd : ∀ {x y : (Uᶜ : Set B)}, ((G.torsoGraph B).induce Uᶜ).Walk x y →
-        (G.induce (Subtype.val '' U)ᶜ).Reachable ⟨x.1.1, hmem x⟩ ⟨y.1.1, hmem y⟩ := by
+        (G.induce (Subtype.val '' U)ᶜ).Reachable ⟨x.val.val, hmem x⟩ ⟨y.val.val, hmem y⟩ := by
       intro x y q
       induction q with
       | nil => exact Reachable.refl _
       | @cons x y z hxy _ ih =>
         have hstep : (G.induce (Subtype.val '' U)ᶜ).Reachable
-            ⟨x.1.1, hmem x⟩ ⟨y.1.1, hmem y⟩ := by
+            ⟨x.val.val, hmem x⟩ ⟨y.val.val, hmem y⟩ := by
           rcases hxy.2 with hadj | htut
           · exact Adj.reachable (G := G.induce (Subtype.val '' U)ᶜ) hadj
           · obtain ⟨w, hwS, hdisj⟩ := hB.exists_sepComp_disjoint hG htut
             obtain ⟨z₁, hz₁K, hxz₁⟩ :=
-              sepComp_exists_adj_of_isTwoSep hG htut.1 hwS (u := x.1.1) (by simp)
+              sepComp_exists_adj_of_isTwoSep hG htut.1 hwS (u := x.val.val) (by simp)
             obtain ⟨z₂, hz₂K, hyz₂⟩ :=
-              sepComp_exists_adj_of_isTwoSep hG htut.1 hwS (u := y.1.1) (by simp)
+              sepComp_exists_adj_of_isTwoSep hG htut.1 hwS (u := y.val.val) (by simp)
             obtain ⟨q'⟩ := (sepComp_connected hwS).preconnected ⟨z₁, hz₁K⟩ ⟨z₂, hz₂K⟩
-            let φ : G.induce (G.sepComp {x.1.1, y.1.1} w hwS) →g
+            let φ : G.induce (G.sepComp {x.val.val, y.val.val} w hwS) →g
                 G.induce (Subtype.val '' U)ᶜ :=
-              { toFun := fun t ↦ ⟨t.1, fun ⟨s, _, hst⟩ ↦
-                  Set.disjoint_left.mp hdisj t.2 (hst ▸ s.2)⟩
+              { toFun := fun t ↦ ⟨t.val, fun ⟨s, _, hst⟩ ↦
+                  Set.disjoint_left.mp hdisj t.property (hst ▸ s.property)⟩
                 map_rel' := id }
-            have h1 : (G.induce (Subtype.val '' U)ᶜ).Reachable ⟨x.1.1, hmem x⟩ (φ ⟨z₁, hz₁K⟩) :=
+            have h1 : (G.induce (Subtype.val '' U)ᶜ).Reachable ⟨x.val.val, hmem x⟩ (φ ⟨z₁, hz₁K⟩) :=
               Adj.reachable (G := G.induce (Subtype.val '' U)ᶜ) hxz₁
             have h2 : (G.induce (Subtype.val '' U)ᶜ).Reachable (φ ⟨z₁, hz₁K⟩) (φ ⟨z₂, hz₂K⟩) :=
               ⟨q'.map φ⟩
-            have h3 : (G.induce (Subtype.val '' U)ᶜ).Reachable (φ ⟨z₂, hz₂K⟩) ⟨y.1.1, hmem y⟩ :=
+            have h3 : (G.induce (Subtype.val '' U)ᶜ).Reachable (φ ⟨z₂, hz₂K⟩) ⟨y.val.val, hmem y⟩ :=
               Adj.reachable (G := G.induce (Subtype.val '' U)ᶜ) hyz₂.symm
             exact (h1.trans h2).trans h3
         exact hstep.trans ih
@@ -836,10 +837,10 @@ theorem torsoGraph_reachable_iff {G : SimpleGraph V} [G.LocallyFinite]
   · intro ⟨p⟩
     have hmain : ∀ (n : ℕ) {a' b' : ((Subtype.val '' U)ᶜ : Set V)}
         (q : (G.induce (Subtype.val '' U)ᶜ).Walk a' b'), q.length = n →
-        (haB : a'.1 ∈ B) → (hbB : b'.1 ∈ B) →
+        (haB : a'.val ∈ B) → (hbB : b'.val ∈ B) →
         ((G.torsoGraph B).induce Uᶜ).Reachable
-          ⟨⟨a'.1, haB⟩, fun h ↦ a'.2 ⟨⟨a'.1, haB⟩, h, rfl⟩⟩
-          ⟨⟨b'.1, hbB⟩, fun h ↦ b'.2 ⟨⟨b'.1, hbB⟩, h, rfl⟩⟩ := by
+          ⟨⟨a'.val, haB⟩, fun h ↦ a'.property ⟨⟨a'.val, haB⟩, h, rfl⟩⟩
+          ⟨⟨b'.val, hbB⟩, fun h ↦ b'.property ⟨⟨b'.val, hbB⟩, h, rfl⟩⟩ := by
       intro n
       induction n using Nat.strong_induction_on with
       | ind n ih =>
@@ -847,20 +848,20 @@ theorem torsoGraph_reachable_iff {G : SimpleGraph V} [G.LocallyFinite]
         cases q with
         | nil => exact Reachable.refl _
         | @cons _ w _ hxw q' =>
-          by_cases hwB : w.1 ∈ B
+          by_cases hwB : w.val ∈ B
           · have hadj : ((G.torsoGraph B).induce Uᶜ).Adj
-                ⟨⟨a'.1, haB⟩, fun h ↦ a'.2 ⟨⟨a'.1, haB⟩, h, rfl⟩⟩
-                ⟨⟨w.1, hwB⟩, fun h ↦ w.2 ⟨⟨w.1, hwB⟩, h, rfl⟩⟩ :=
-              ⟨fun hEq ↦ hxw.ne (Subtype.ext (congrArg (fun x : B ↦ x.1) hEq)), Or.inl hxw⟩
+                ⟨⟨a'.val, haB⟩, fun h ↦ a'.property ⟨⟨a'.val, haB⟩, h, rfl⟩⟩
+                ⟨⟨w.val, hwB⟩, fun h ↦ w.property ⟨⟨w.val, hwB⟩, h, rfl⟩⟩ :=
+              ⟨fun hEq ↦ hxw.ne (Subtype.ext (congrArg (fun x : B ↦ x.val) hEq)), Or.inl hxw⟩
             exact (Adj.reachable hadj).trans
               (ih q'.length (by simp [← hlen]) q' rfl hwB hbB)
           · have hret : ∀ (m : ℕ) {s : ((Subtype.val '' U)ᶜ : Set V)}
                 (r : (G.induce (Subtype.val '' U)ᶜ).Walk s b'),
-                r.length = m → s.1 ∈ G.sepComp B w.1 hwB →
-                ∃ (z : ((Subtype.val '' U)ᶜ : Set V)) (hzB : z.1 ∈ B)
-                  (t : V) (htK : t ∈ G.sepComp B w.1 hwB)
+                r.length = m → s.val ∈ G.sepComp B w.val hwB →
+                ∃ (z : ((Subtype.val '' U)ᶜ : Set V)) (hzB : z.val ∈ B)
+                  (t : V) (htK : t ∈ G.sepComp B w.val hwB)
                   (r₂ : (G.induce (Subtype.val '' U)ᶜ).Walk z b'),
-                  G.Adj t z.1 ∧ r₂.length ≤ r.length := by
+                  G.Adj t z.val ∧ r₂.length ≤ r.length := by
               intro m
               induction m with
               | zero =>
@@ -873,44 +874,45 @@ theorem torsoGraph_reachable_iff {G : SimpleGraph V} [G.LocallyFinite]
                 cases r with
                 | nil => simp at hrlen
                 | @cons _ u _ hsu r' =>
-                  by_cases huB : u.1 ∈ B
-                  · exact ⟨u, huB, s.1, hsK, r', hsu, by simp⟩
-                  · have huK : u.1 ∈ G.sepComp B w.1 hwB :=
+                  by_cases huB : u.val ∈ B
+                  · exact ⟨u, huB, s.val, hsK, r', hsu, by simp⟩
+                  · have huK : u.val ∈ G.sepComp B w.val hwB :=
                       (sepComp_adj_mem_or_mem hsK hsu).resolve_right huB
                     obtain ⟨z, hzB, t, htK, r₂, htz, hle⟩ := ihk r' (by simpa using hrlen) huK
                     exact ⟨z, hzB, t, htK, r₂, htz, by simp; omega⟩
             obtain ⟨z, hzB, t, htK, r₂, htz, hle⟩ :=
               hret q'.length q' rfl (sepComp_mem_self hwB)
             obtain ⟨S, hS, hSB, hwS, hcompEq⟩ := hB.exists_tuttePair_of_notMem hG hwB
-            have hxS : a'.1 ∈ S := by
-              have hwK' : w.1 ∈ G.sepComp S w.1 hwS := sepComp_mem_self hwS
+            have hxS : a'.val ∈ S := by
+              have hwK' : w.val ∈ G.sepComp S w.val hwS := sepComp_mem_self hwS
               rcases sepComp_adj_mem_or_mem hwK' hxw.symm with hxK | hxS
-              · have hxB' : a'.1 ∈ G.sepComp B w.1 hwB := hcompEq.symm ▸ hxK
+              · have hxB' : a'.val ∈ G.sepComp B w.val hwB := hcompEq.symm ▸ hxK
                 exact absurd haB hxB'.1
               · exact hxS
-            have hzS : z.1 ∈ S := by
-              have htK' : t ∈ G.sepComp S w.1 hwS := hcompEq ▸ htK
+            have hzS : z.val ∈ S := by
+              have htK' : t ∈ G.sepComp S w.val hwS := hcompEq ▸ htK
               rcases sepComp_adj_mem_or_mem htK' htz with hzK | hzS
-              · have hzB' : z.1 ∈ G.sepComp B w.1 hwB := hcompEq.symm ▸ hzK
+              · have hzB' : z.val ∈ G.sepComp B w.val hwB := hcompEq.symm ▸ hzK
                 exact absurd hzB hzB'.1
               · exact hzS
             have hlt : r₂.length < n := by simp only [Walk.length_cons] at hlen; omega
             have htail := ih r₂.length hlt r₂ rfl hzB hbB
-            by_cases hxz : a'.1 = z.1
-            · have hEq : (⟨⟨a'.1, haB⟩, fun h ↦ a'.2 ⟨⟨a'.1, haB⟩, h, rfl⟩⟩ : (Uᶜ : Set B)) =
-                  ⟨⟨z.1, hzB⟩, fun h ↦ z.2 ⟨⟨z.1, hzB⟩, h, rfl⟩⟩ :=
+            by_cases hxz : a'.val = z.val
+            · have hEq : (⟨⟨a'.val, haB⟩, fun h ↦ a'.property ⟨⟨a'.val, haB⟩, h, rfl⟩⟩ :
+                (Uᶜ : Set B)) =
+                  ⟨⟨z.val, hzB⟩, fun h ↦ z.property ⟨⟨z.val, hzB⟩, h, rfl⟩⟩ :=
                 Subtype.ext (Subtype.ext hxz)
               exact hEq ▸ htail
-            · have hSeq : ({a'.1, z.1} : Set V) = S :=
+            · have hSeq : ({a'.val, z.val} : Set V) = S :=
                 Set.eq_of_subset_of_ncard_le (Set.pair_subset hxS hzS)
                   (by rw [Set.ncard_pair hxz, hS.1.1]) hS.1.finite
               have hadj : ((G.torsoGraph B).induce Uᶜ).Adj
-                  ⟨⟨a'.1, haB⟩, fun h ↦ a'.2 ⟨⟨a'.1, haB⟩, h, rfl⟩⟩
-                  ⟨⟨z.1, hzB⟩, fun h ↦ z.2 ⟨⟨z.1, hzB⟩, h, rfl⟩⟩ :=
-                ⟨fun hEq ↦ hxz (congrArg (fun x : B ↦ x.1) hEq),
+                  ⟨⟨a'.val, haB⟩, fun h ↦ a'.property ⟨⟨a'.val, haB⟩, h, rfl⟩⟩
+                  ⟨⟨z.val, hzB⟩, fun h ↦ z.property ⟨⟨z.val, hzB⟩, h, rfl⟩⟩ :=
+                ⟨fun hEq ↦ hxz (congrArg (fun x : B ↦ x.val) hEq),
                   Or.inr (hSeq.symm ▸ hS)⟩
               exact (Adj.reachable hadj).trans htail
-    exact hmain p.length p rfl a.2 b.2
+    exact hmain p.length p rfl a.property b.property
 
 end TorsoGraph
 

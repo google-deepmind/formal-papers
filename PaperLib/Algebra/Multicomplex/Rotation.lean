@@ -35,6 +35,11 @@ Introduction to Multicomplex Spaces and Functions*; Luna-Elizarraras, Shapiro, S
   norm, and fundamental-domain bijectivity.
 - `Multicomplex.bicomplex_rotProd_witness`, `Multicomplex.rotProd_sharpness_witness`: bicomplex
   and boundary-sharpness witnesses.
+
+## References
+
+* Daniel Livschitz, Weiqing Gu, *The LG Fibration*, arXiv:2212.02029 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -81,6 +86,7 @@ theorem coord_def {n : ℕ} (x : Multicomplex R n) (s : Finset (Fin n)) :
 @[simp] theorem coord_prodUnit {n : ℕ} (t s : Finset (Fin n)) :
     coord (prodUnit R n t) s = if t = s then 1 else 0 := by
   rw [coord_def, ← standardBasis_apply, Module.Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 @[simp] theorem coord_one {n : ℕ} (s : Finset (Fin n)) :
     coord (1 : Multicomplex R n) s = if s = ∅ then 1 else 0 := by
@@ -317,13 +323,13 @@ private theorem norm_smul_prodUnit (n : ℕ) (r : ℝ) (t : Finset (Fin n)) :
 noncomputable instance instCommRing (n : ℕ) : CommRing (WithL1Norm n) :=
   let _ : Zero (WithL1Norm n) := ⟨⟨0⟩⟩
   let _ : One (WithL1Norm n) := ⟨⟨1⟩⟩
-  let _ : Add (WithL1Norm n) := ⟨fun x y ↦ ⟨x.1 + y.1⟩⟩
-  let _ : Mul (WithL1Norm n) := ⟨fun x y ↦ ⟨x.1 * y.1⟩⟩
-  let _ : Neg (WithL1Norm n) := ⟨fun x ↦ ⟨-x.1⟩⟩
-  let _ : Sub (WithL1Norm n) := ⟨fun x y ↦ ⟨x.1 - y.1⟩⟩
-  let _ : SMul ℕ (WithL1Norm n) := ⟨fun k x ↦ ⟨k • x.1⟩⟩
-  let _ : SMul ℤ (WithL1Norm n) := ⟨fun k x ↦ ⟨k • x.1⟩⟩
-  let _ : Pow (WithL1Norm n) ℕ := ⟨fun x k ↦ ⟨x.1 ^ k⟩⟩
+  let _ : Add (WithL1Norm n) := ⟨fun x y ↦ ⟨x.toMulticomplex + y.toMulticomplex⟩⟩
+  let _ : Mul (WithL1Norm n) := ⟨fun x y ↦ ⟨x.toMulticomplex * y.toMulticomplex⟩⟩
+  let _ : Neg (WithL1Norm n) := ⟨fun x ↦ ⟨-x.toMulticomplex⟩⟩
+  let _ : Sub (WithL1Norm n) := ⟨fun x y ↦ ⟨x.toMulticomplex - y.toMulticomplex⟩⟩
+  let _ : SMul ℕ (WithL1Norm n) := ⟨fun k x ↦ ⟨k • x.toMulticomplex⟩⟩
+  let _ : SMul ℤ (WithL1Norm n) := ⟨fun k x ↦ ⟨k • x.toMulticomplex⟩⟩
+  let _ : Pow (WithL1Norm n) ℕ := ⟨fun x k ↦ ⟨x.toMulticomplex ^ k⟩⟩
   let _ : NatCast (WithL1Norm n) := ⟨fun k ↦ ⟨k⟩⟩
   let _ : IntCast (WithL1Norm n) := ⟨fun k ↦ ⟨k⟩⟩
   Function.Injective.commRing toMulticomplex (fun _ _ h ↦ by ext1; exact h)
@@ -331,7 +337,7 @@ noncomputable instance instCommRing (n : ℕ) : CommRing (WithL1Norm n) :=
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl)
 
 noncomputable instance instNormedCommRing (n : ℕ) : NormedCommRing (WithL1Norm n) :=
-  let _ : SMul ℝ (WithL1Norm n) := ⟨fun r x ↦ ⟨r • x.1⟩⟩
+  let _ : SMul ℝ (WithL1Norm n) := ⟨fun r x ↦ ⟨r • x.toMulticomplex⟩⟩
   let _ : Module ℝ (WithL1Norm n) := Function.Injective.module ℝ
     ⟨⟨toMulticomplex, rfl⟩, fun _ _ ↦ rfl⟩ (fun _ _ h ↦ by ext1; exact h) (fun _ _ ↦ rfl)
   let core : NormedSpace.Core ℝ (WithL1Norm n) :=
@@ -383,15 +389,15 @@ noncomputable instance instNormOneClass (n : ℕ) : NormOneClass (WithL1Norm n) 
     rw [← prodUnit_empty n, ← one_smul ℝ (prodUnit ℝ n ∅), norm_smul_prodUnit, abs_one]
 
 noncomputable instance instNormedAlgebraReal (n : ℕ) : NormedAlgebra ℝ (WithL1Norm n) where
-  smul r x := ⟨r • x.1⟩
+  smul r x := ⟨r • x.toMulticomplex⟩
   algebraMap :=
     { toFun := fun r ↦ ⟨algebraMap ℝ (Multicomplex ℝ n) r⟩
       map_one' := by ext1; exact map_one _
       map_mul' := fun _ _ ↦ by ext1; exact map_mul _ _ _
       map_zero' := by ext1; exact map_zero _
       map_add' := fun _ _ ↦ by ext1; exact map_add _ _ _ }
-  commutes' _ x := by ext1; exact Algebra.commutes _ x.1
-  smul_def' _ x := by ext1; exact Algebra.smul_def _ x.1
+  commutes' _ x := by ext1; exact Algebra.commutes _ x.toMulticomplex
+  smul_def' _ x := by ext1; exact Algebra.smul_def _ x.toMulticomplex
   norm_smul_le r x := by
     simp only [norm_def, Finset.mul_sum]
     exact (Finset.sum_congr rfl fun s _ ↦ by
@@ -425,7 +431,7 @@ noncomputable def equivMulticomplex (n : ℕ) : WithL1Norm n ≃ₐ[ℝ] Multico
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 @[simp] theorem toMulticomplex_prod {n : ℕ} {ι : Type*} (s : Finset ι) (f : ι → WithL1Norm n) :
     (∏ i ∈ s, f i).toMulticomplex = ∏ i ∈ s, (f i).toMulticomplex :=
@@ -532,7 +538,7 @@ theorem coord_expUnit (n : ℕ) (k : Fin n) (θ : ℝ) (s : Finset (Fin n)) :
       if s = ∅ then Real.cos θ else if s = {k} then Real.sin θ else 0 := by
   rw [expUnit_def, coord_add, coord_algebraMap, coord_smul, coord_unit]
   split_ifs with h1 h2
-  · subst h1; exact absurd h2.symm (Finset.singleton_ne_empty k)
+  · subst h1; exact absurd h2.symm (Finset.singleton_nonempty k).ne_empty
   all_goals simp
 
 /-- Product of `n` simple multicomplex rotations parameterized by `θ : Fin n → ℝ`. -/

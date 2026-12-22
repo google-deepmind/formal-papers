@@ -17,7 +17,8 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Integral.Measurable
 import TauCeti.MeasureTheory.OptimalTransport.ContinuityEquation.Endpoint
 
@@ -53,6 +54,12 @@ real normed spaces:
   `MeasureTheory.norm_stMollify_sub_le`, `MeasureTheory.integral_normed_convolution_indicator_eq`,
   `MeasureTheory.exists_dom_stMollify_sub_lt`
 * `MeasureTheory.smooth_flow_duhamel`
+
+## References
+
+* Nicholas Karris, Evangelos A. Nikitopoulos, Ioannis G. Kevrekidis, Seungjoon Lee, Alexander
+  Cloninger, *Using Linearized Optimal Transport to Predict the Evolution of Stochastic Particle
+  Systems*, arXiv:2408.01857 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -285,7 +292,8 @@ theorem norm_stMollify_le (m : Measure E) [m.IsAddHaarMeasure]
   refine norm_integral_le_of_norm_le hM_conv.integrable ?_
   filter_upwards [hsub_ae] with s hs
   simp only [lsmul_apply, smul_eq_mul, norm_smul, Real.norm_of_nonneg (η.nonneg_normed s)]
-  exact mul_le_mul_of_nonneg_left (ρ.norm_normed_convolution_le hs x) (η.nonneg_normed s)
+  exact mul_le_mul_of_nonneg_left (ρ.norm_normed_convolution_le (.of_forall hs) x)
+    (η.nonneg_normed s)
 
 /-- Spatial Lipschitz bound on `stMollify m η ρ a b v` in terms of the time mollification of
 the Lipschitz modulus `L`. -/
@@ -1185,7 +1193,7 @@ theorem smooth_flow_duhamel {ν : ℝ → FiniteMeasure E} {v w : ℝ → E → 
     rw [heq]
     have hsm : Continuous fun q : ℝ × E ↦
         (ContinuousLinearMap.fst ℝ ℝ E).smulRight (w q.1 q.2) :=
-      (ContinuousLinearMap.smulRightL ℝ (ℝ × E) E
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × E) E
         (ContinuousLinearMap.fst ℝ ℝ E)).continuous.comp hw_cd.continuous
     exact hJ_cont.clm_comp (continuous_const.sub hsm)
   set C_J : ℝ := Real.exp (∫ s in A..B_t, L s)

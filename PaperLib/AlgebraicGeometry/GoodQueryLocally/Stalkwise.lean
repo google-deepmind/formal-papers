@@ -263,7 +263,7 @@ theorem stalkwiseObjectProperty_iff_isAffineOpen (L : ObjectProperty CommRingCat
     [L.IsClosedUnderIsomorphisms] {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U) :
     (∀ x ∈ U, L (X.presheaf.stalk x)) ↔ L.stalkwise Γ(X, U) := by
   have hU_sub : (∀ x ∈ U, L (X.presheaf.stalk x)) ↔ stalkwiseObjectProperty L U :=
-    ⟨fun h x ↦ L.prop_of_iso (U.stalkIso x).symm (h x.1 x.2),
+    ⟨fun h x ↦ L.prop_of_iso (U.stalkIso x).symm (h x.val x.property),
      fun h x hx ↦ L.prop_of_iso (U.stalkIso ⟨x, hx⟩) (h ⟨x, hx⟩)⟩
   rw [hU_sub, (stalkwiseObjectProperty L).prop_iff_of_iso hU.isoSpec,
     stalkwiseObjectProperty_spec_iff]
@@ -273,7 +273,7 @@ satisfies `L.stalkwise` for every affine open subscheme `U : X.affineOpens`. -/
 theorem stalkwiseObjectProperty_iff_forall_affineOpens (L : ObjectProperty CommRingCat.{u})
     [L.IsClosedUnderIsomorphisms] (X : Scheme.{u}) :
     stalkwiseObjectProperty L X ↔ ∀ U : X.affineOpens, L.stalkwise Γ(X, U) := by
-  refine ⟨fun hX U ↦ (stalkwiseObjectProperty_iff_isAffineOpen L U.2).mp fun x _ ↦ hX x,
+  refine ⟨fun hX U ↦ (stalkwiseObjectProperty_iff_isAffineOpen L U.property).mp fun x _ ↦ hX x,
     fun hU x ↦ ?_⟩
   obtain ⟨U, hU_aff, hxU, -⟩ :=
     exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top x)

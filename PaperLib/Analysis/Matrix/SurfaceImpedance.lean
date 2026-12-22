@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.Matrix.RotationalSignIntegral
+public import PaperLib.Analysis.Matrix.StrohIntegral
 public import PaperLib.Analysis.Matrix.StrohPencil
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Normed.Algebra.Exponential
@@ -13,6 +14,7 @@ import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.Normed.Algebra.Exponential.Spectrum
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Topology.Instances.Matrix
 
@@ -23,10 +25,11 @@ Given real square matrices `T R Q : Matrix n n ℝ`, this module constructs the 
 factor `surfaceImpedanceSkew`, the complex surface-impedance matrix `surfaceImpedance`, and the
 half-space decay generator `surfaceDecayGenerator` from the Barnett–Lothe integral matrices
 `barnettLotheH` and `barnettLotheS`. Under rotational positive definiteness `IsRotationalPosDef`,
-we establish the Fu–Mielke existence, uniqueness, Hermiticity, and parametric continuity theorem
-for the algebraic Riccati and quadratic matrix equations, exponential norm decay and the boundary
-traction identity for the half-space second-order differential system, and an explicit coupled
-two-dimensional example.
+we bridge these constructions to `surfaceImpedanceMatrix` and `surfaceDecayMatrix` from
+`StrohIntegral`, establish the Fu–Mielke existence, uniqueness, Hermiticity, and parametric
+continuity theorem for the algebraic Riccati and quadratic matrix equations, exponential norm
+decay and the boundary traction identity for the half-space second-order differential system, and
+an explicit coupled two-dimensional example.
 
 ## Main declarations
 
@@ -44,6 +47,8 @@ two-dimensional example.
   `Matrix.IsRotationalPosDef.rotationalSignIntegral_strohBlock_inl_inl`,
   `Matrix.IsRotationalPosDef.rotationalSignIntegral_strohBlock_inl_inr`,
   `Matrix.IsRotationalPosDef.rotationalSignIntegral_strohBlock_inr_inr`,
+  `Matrix.IsRotationalPosDef.surfaceImpedance_eq_surfaceImpedanceMatrix`,
+  `Matrix.IsRotationalPosDef.surfaceDecayGenerator_eq_surfaceDecayMatrix`,
   `Matrix.IsRotationalPosDef.barnettLotheS_mul_barnettLotheH_add`,
   `Matrix.transpose_surfaceImpedanceSkew`,
   `Matrix.IsRotationalPosDef.transpose_surfaceImpedanceSkew`,
@@ -57,7 +62,7 @@ two-dimensional example.
   `Matrix.IsRotationalPosDef.existsUnique_riccati_eq`,
   `Matrix.continuousAt_surfaceImpedance`, `Matrix.continuousAt_surfaceDecayGenerator`.
 - **Half-space exponential ODE solution, norm decay, and Neumann traction identity**:
-  `Matrix.spectrum_exp_complex`, `Matrix.exists_norm_exp_neg_smul_le_of_re_pos`,
+  `Matrix.exists_norm_exp_neg_smul_le_of_re_pos`,
   `Matrix.tendsto_exp_neg_smul_atTop_zero`,
   `Matrix.tendsto_exp_neg_mul_smul_mulVec_atTop_zero`,
   `Matrix.hasDerivAt_exp_neg_mul_smul_mulVec`, `Matrix.deriv_exp_neg_mul_smul_mulVec`,
@@ -82,6 +87,9 @@ two-dimensional example.
   the determination of surface-wave speeds*, Proc. R. Soc. Lond. A 458 (2002), 2523–2543.
 - A. Mielke and Y. B. Fu, *Uniqueness of the surface-wave speed: a proof that is independent of
   the Stroh formalism*, Math. Mech. Solids 9 (2004), 5–15.
+* Marius Apetrii, Emilian Bulgariu, Ionel-Dumitrel Ghiba, Hassam Khan, Patrizio Neff,
+  *Propagation of Love waves in linear elastic isotropic Cosserat materials*, arXiv:2505.11103
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,21 +107,6 @@ private lemma real_smul_complex_matrix {m n : Type*} (r : ℝ) (A : Matrix m n �
     r • A = (r : ℂ) • A := by
   apply Matrix.ext; intro i j
   simp [Complex.real_smul]
-
-private lemma map_real_add {m n : Type*} (A B : Matrix m n ℝ) :
-    (A + B).map (algebraMap ℝ ℂ) = A.map (algebraMap ℝ ℂ) + B.map (algebraMap ℝ ℂ) := by
-  apply Matrix.ext; intro i j
-  simp [Matrix.add_apply]
-
-private lemma map_real_sub {m n : Type*} (A B : Matrix m n ℝ) :
-    (A - B).map (algebraMap ℝ ℂ) = A.map (algebraMap ℝ ℂ) - B.map (algebraMap ℝ ℂ) := by
-  apply Matrix.ext; intro i j
-  simp [Matrix.sub_apply]
-
-private lemma map_real_neg {m n : Type*} (A : Matrix m n ℝ) :
-    (-A).map (algebraMap ℝ ℂ) = -A.map (algebraMap ℝ ℂ) := by
-  apply Matrix.ext; intro i j
-  simp [Matrix.neg_apply]
 
 private lemma map_real_smul {m n : Type*} (r : ℝ) (A : Matrix m n ℝ) :
     (r • A).map (algebraMap ℝ ℂ) = r • A.map (algebraMap ℝ ℂ) := by
@@ -133,22 +126,11 @@ private lemma map_real_zero {m n : Type*} :
     (0 : Matrix m n ℝ).map (algebraMap ℝ ℂ) = (0 : Matrix m n ℂ) :=
   Matrix.map_zero (algebraMap ℝ ℂ) (map_zero _)
 
-private lemma conjTranspose_map_real {m n : Type*} (A : Matrix m n ℝ) :
-    (A.map (algebraMap ℝ ℂ))ᴴ = (Aᵀ).map (algebraMap ℝ ℂ) := by
-  apply Matrix.ext; intro i j
-  simp [Matrix.conjTranspose_apply, Matrix.transpose_apply]
-
 private lemma map_real_mul_inv_of_isUnit {n : Type*} [Fintype n] [DecidableEq n]
     {A : Matrix n n ℝ} (hA : IsUnit A) :
     A.map (algebraMap ℝ ℂ) * (A⁻¹).map (algebraMap ℝ ℂ) = 1 := by
   have hdet : IsUnit A.det := (Matrix.isUnit_iff_isUnit_det A).mp hA
   rw [← map_real_mul, Matrix.mul_nonsing_inv A hdet, map_real_one]
-
-private lemma map_real_inv_mul_of_isUnit {n : Type*} [Fintype n] [DecidableEq n]
-    {A : Matrix n n ℝ} (hA : IsUnit A) :
-    (A⁻¹).map (algebraMap ℝ ℂ) * A.map (algebraMap ℝ ℂ) = 1 := by
-  have hdet : IsUnit A.det := (Matrix.isUnit_iff_isUnit_det A).mp hA
-  rw [← map_real_mul, Matrix.nonsing_inv_mul A hdet, map_real_one]
 
 end HelperMaps
 
@@ -286,38 +268,6 @@ end Definitions
 
 section FuMielke
 
-private def blockCol {n k α : Type*} (A B : Matrix n k α) : Matrix (n ⊕ n) k α :=
-  Matrix.of fun r j ↦ Sum.casesOn r (fun i ↦ A i j) (fun i ↦ B i j)
-
-private lemma fromBlocks_mul_blockCol {n k : Type*} [Fintype n]
-    (M₁₁ M₁₂ M₂₁ M₂₂ : Matrix n n ℂ) (A B : Matrix n k ℂ) :
-    Matrix.fromBlocks M₁₁ M₁₂ M₂₁ M₂₂ * blockCol A B =
-      blockCol (M₁₁ * A + M₁₂ * B) (M₂₁ * A + M₂₂ * B) := by
-  apply Matrix.ext; intro r j
-  rcases r with i | i <;>
-    simp [blockCol, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.add_apply]
-
-private lemma blockCol_mul {n k l : Type*} [Fintype k]
-    (A B : Matrix n k ℂ) (C : Matrix k l ℂ) :
-    blockCol A B * C = blockCol (A * C) (B * C) := by
-  apply Matrix.ext; intro r j
-  rcases r with i | i <;> simp [blockCol, Matrix.mul_apply]
-
-private lemma blockCol_eq_iff {n k : Type*} {A₁ B₁ A₂ B₂ : Matrix n k ℂ} :
-    blockCol A₁ B₁ = blockCol A₂ B₂ ↔ A₁ = A₂ ∧ B₁ = B₂ := by
-  constructor
-  · intro h
-    refine ⟨Matrix.ext fun i j ↦ ?_, Matrix.ext fun i j ↦ ?_⟩
-    · exact congrArg (fun M ↦ M (Sum.inl i) j) h
-    · exact congrArg (fun M ↦ M (Sum.inr i) j) h
-  · rintro ⟨rfl, rfl⟩; rfl
-
-private lemma continuous_strohRotatedR_local {n : Type*} (T R Q : Matrix n n ℝ) :
-    Continuous (strohRotatedR T R Q) := by
-  apply continuous_matrix fun i j ↦ ?_
-  simp only [strohRotatedR_apply]
-  fun_prop
-
 section FixedTriple
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
@@ -379,7 +329,7 @@ theorem IsRotationalPosDef.rotationalSignIntegral_strohBlock_inl_inl {T R Q : Ma
         ((strohRotatedT T R Q θ)⁻¹ * (strohRotatedR T R Q θ)ᵀ) i j :=
       (continuous_apply_apply i j).comp
         (hrot.continuous_inv_strohRotatedT.mul
-          (continuous_strohRotatedR_local T R Q).matrix_transpose)
+          (continuous_strohFamilyR T Q R).matrix_transpose)
     exact hcont.intervalIntegrable 0 Real.pi
   have hint_ofReal :
       (∫ θ in (0 : ℝ)..Real.pi,
@@ -448,7 +398,7 @@ theorem IsRotationalPosDef.rotationalSignIntegral_strohBlock_inr_inr {T R Q : Ma
         ((strohRotatedT T R Q θ)⁻¹ * (strohRotatedR T R Q θ)ᵀ) j i :=
       (continuous_apply_apply j i).comp
         (hrot.continuous_inv_strohRotatedT.mul
-          (continuous_strohRotatedR_local T R Q).matrix_transpose)
+          (continuous_strohFamilyR T Q R).matrix_transpose)
     exact hcont.intervalIntegrable 0 Real.pi
   have hint_ofReal :
       (∫ θ in (0 : ℝ)..Real.pi,
@@ -459,51 +409,36 @@ theorem IsRotationalPosDef.rotationalSignIntegral_strohBlock_inr_inr {T R Q : Ma
   rw [hcongr, intervalIntegral.integral_const_mul, hint_ofReal, ← hrot.barnettLotheS_apply j i]
   simp [Matrix.transpose_apply, mul_assoc]
 
-private lemma toBlocks₁₁_rotationalSignIntegral_strohBlock {T R Q : Matrix n n ℝ}
+/-- Under `IsRotationalPosDef T R Q`, `surfaceImpedance T R Q = surfaceImpedanceMatrix T Q R`. -/
+theorem IsRotationalPosDef.surfaceImpedance_eq_surfaceImpedanceMatrix {T R Q : Matrix n n ℝ}
     (hrot : IsRotationalPosDef T R Q) :
-    (rotationalSignIntegral (strohBlock T R Q)).toBlocks₁₁ =
-      ((Real.pi : ℂ)⁻¹ * Complex.I) • (barnettLotheS T R Q).map (algebraMap ℝ ℂ) := by
-  apply Matrix.ext; intro i j
-  exact hrot.rotationalSignIntegral_strohBlock_inl_inl i j
-
-private lemma toBlocks₁₂_rotationalSignIntegral_strohBlock {T R Q : Matrix n n ℝ}
-    (hrot : IsRotationalPosDef T R Q) :
-    (rotationalSignIntegral (strohBlock T R Q)).toBlocks₁₂ =
-      (Real.pi : ℂ)⁻¹ • (barnettLotheH T R Q).map (algebraMap ℝ ℂ) := by
-  apply Matrix.ext; intro i j
-  exact hrot.rotationalSignIntegral_strohBlock_inl_inr i j
-
-private lemma toBlocks₂₂_rotationalSignIntegral_strohBlock {T R Q : Matrix n n ℝ}
-    (hrot : IsRotationalPosDef T R Q) :
-    (rotationalSignIntegral (strohBlock T R Q)).toBlocks₂₂ =
-      ((Real.pi : ℂ)⁻¹ * Complex.I) • ((barnettLotheS T R Q)ᵀ).map (algebraMap ℝ ℂ) := by
-  apply Matrix.ext; intro i j
-  exact hrot.rotationalSignIntegral_strohBlock_inr_inr i j
-
-private lemma mul_toBlocks₁₂_cancel_left {T R Q : Matrix n n ℝ} {k : Type*}
-    (hrot : IsRotationalPosDef T R Q) {X Y : Matrix n k ℂ}
-    (hXY : (rotationalSignIntegral (strohBlock T R Q)).toBlocks₁₂ * X =
-      (rotationalSignIntegral (strohBlock T R Q)).toBlocks₁₂ * Y) :
-    X = Y := by
-  rw [toBlocks₁₂_rotationalSignIntegral_strohBlock hrot] at hXY
+    surfaceImpedance T R Q = surfaceImpedanceMatrix T Q R := by
+  have hH : (fuMielkeH T Q R).PosDef := fuMielkeH_posDef hrot.posDef
+  have hH_unit : IsUnit (fuMielkeH T Q R).det := (Matrix.isUnit_iff_isUnit_det _).mp hH.isUnit
+  have hinv : (barnettLotheH T R Q)⁻¹ = Real.pi⁻¹ • (fuMielkeH T Q R)⁻¹ := by
+    rw [hrot.barnettLotheH_eq_pi_smul_fuMielkeH]
+    refine Matrix.inv_eq_right_inv ?_
+    rw [smul_mul_smul_comm, mul_inv_cancel₀ Real.pi_ne_zero, one_smul,
+      Matrix.mul_nonsing_inv _ hH_unit]
+  rw [surfaceImpedance_def, hinv, hrot.barnettLotheS_eq_neg_pi_smul_fuMielkeS,
+    map_real_smul, map_real_smul, surfaceImpedanceMatrix_def]
   have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-  set Hinv := ((barnettLotheH T R Q)⁻¹).map (algebraMap ℝ ℂ)
-  have hleft : ((Real.pi : ℂ) • Hinv) *
-      ((Real.pi : ℂ)⁻¹ • (barnettLotheH T R Q).map (algebraMap ℝ ℂ)) = 1 := by
-    rw [smul_mul_smul_comm, mul_inv_cancel₀ hpi, one_smul,
-      map_real_inv_mul_of_isUnit hrot.isUnit_barnettLotheH]
-  calc
-    X = 1 * X := (Matrix.one_mul X).symm
-    _ = (((Real.pi : ℂ) • Hinv) *
-          ((Real.pi : ℂ)⁻¹ • (barnettLotheH T R Q).map (algebraMap ℝ ℂ))) * X := by
-      rw [hleft]
-    _ = ((Real.pi : ℂ) • Hinv) *
-          (((Real.pi : ℂ)⁻¹ • (barnettLotheH T R Q).map (algebraMap ℝ ℂ)) * Y) := by
-      rw [Matrix.mul_assoc, hXY]
-    _ = (((Real.pi : ℂ) • Hinv) *
-          ((Real.pi : ℂ)⁻¹ • (barnettLotheH T R Q).map (algebraMap ℝ ℂ))) * Y :=
-      (Matrix.mul_assoc _ _ _).symm
-    _ = Y := by rw [hleft, Matrix.one_mul]
+  rw [real_smul_complex_matrix (Real.pi⁻¹), real_smul_complex_matrix (-Real.pi),
+    real_smul_complex_matrix Real.pi]
+  simp only [smul_mul_assoc, mul_sub, Matrix.mul_smul, smul_smul, Matrix.mul_one,
+    Complex.ofReal_inv, Complex.ofReal_neg]
+  have h1 : (Real.pi : ℂ)⁻¹ * (Real.pi : ℂ) = 1 := inv_mul_cancel₀ hpi
+  have h2 : -((Real.pi : ℂ)⁻¹ * (Complex.I * -(Real.pi : ℂ))) = Complex.I := by
+    field_simp [hpi]
+  rw [h1, one_smul, sub_eq_add_neg, ← neg_smul, h2, ← map_real_mul]
+  rfl
+
+/-- Under `IsRotationalPosDef T R Q`, `surfaceDecayGenerator T R Q = surfaceDecayMatrix T Q R`. -/
+theorem IsRotationalPosDef.surfaceDecayGenerator_eq_surfaceDecayMatrix {T R Q : Matrix n n ℝ}
+    (hrot : IsRotationalPosDef T R Q) :
+    surfaceDecayGenerator T R Q = surfaceDecayMatrix T Q R := by
+  rw [surfaceDecayGenerator_def, hrot.surfaceImpedance_eq_surfaceImpedanceMatrix]
+  rfl
 
 /-- **Barnett–Lothe orthogonality relation**: under `IsRotationalPosDef T R Q`,
 `barnettLotheS T R Q * barnettLotheH T R Q + barnettLotheH T R Q * (barnettLotheS T R Q)ᵀ = 0`. -/
@@ -511,52 +446,31 @@ theorem IsRotationalPosDef.barnettLotheS_mul_barnettLotheH_add {T R Q : Matrix n
     (hrot : IsRotationalPosDef T R Q) :
     barnettLotheS T R Q * barnettLotheH T R Q +
       barnettLotheH T R Q * (barnettLotheS T R Q)ᵀ = 0 := by
-  set S_N := rotationalSignIntegral (strohBlock T R Q)
-  have hN : ∀ μ ∈ spectrum ℂ (strohBlock T R Q), μ.re ≠ 0 :=
-    fun _ hμ ↦ hrot.re_ne_zero_of_mem_spectrum_strohBlock hμ
-  have hsq : S_N * S_N = 1 := rotationalSignIntegral_mul_self hN
-  rw [← Matrix.fromBlocks_toBlocks S_N, Matrix.fromBlocks_multiply,
-    ← Matrix.fromBlocks_one] at hsq
-  have h12 : S_N.toBlocks₁₁ * S_N.toBlocks₁₂ + S_N.toBlocks₁₂ * S_N.toBlocks₂₂ = 0 :=
-    (Matrix.fromBlocks_inj.mp hsq).2.1
-  rw [toBlocks₁₁_rotationalSignIntegral_strohBlock hrot,
-    toBlocks₁₂_rotationalSignIntegral_strohBlock hrot,
-    toBlocks₂₂_rotationalSignIntegral_strohBlock hrot,
-    smul_mul_smul_comm, smul_mul_smul_comm,
-    mul_comm (Real.pi : ℂ)⁻¹ ((Real.pi : ℂ)⁻¹ * Complex.I), ← smul_add,
-    ← map_real_mul, ← map_real_mul, ← map_real_add] at h12
-  have hpi : (Real.pi : ℂ)⁻¹ ≠ 0 := inv_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
-  have hcoef : ((Real.pi : ℂ)⁻¹ * Complex.I) * (Real.pi : ℂ)⁻¹ ≠ 0 :=
-    mul_ne_zero (mul_ne_zero hpi Complex.I_ne_zero) hpi
-  have hmap0 : (barnettLotheS T R Q * barnettLotheH T R Q +
-      barnettLotheH T R Q * (barnettLotheS T R Q)ᵀ).map (algebraMap ℝ ℂ) = 0 :=
-    (smul_eq_zero.mp h12).resolve_left hcoef
-  apply Matrix.ext; intro i j
-  exact Complex.ofReal_injective (by simpa using congrArg (fun M ↦ M i j) hmap0)
+  rw [hrot.barnettLotheH_eq_pi_smul_fuMielkeH, hrot.barnettLotheS_eq_neg_pi_smul_fuMielkeS]
+  have h12 : fuMielkeS T Q R * fuMielkeH T Q R + fuMielkeH T Q R * (fuMielkeS T Q R)ᵀ = 0 := by
+    have hsq := fuMielkeAvg_sq hrot.posDef
+    rw [fuMielkeAvg_def, ← fromBlocks_one, fromBlocks_neg, fromBlocks_multiply, neg_zero] at hsq
+    simpa only [toBlocks_fromBlocks₁₂] using congrArg Matrix.toBlocks₁₂ hsq
+  rw [Matrix.transpose_smul, smul_mul_assoc, mul_smul_comm,
+    smul_mul_assoc, mul_smul_comm, smul_smul, smul_smul,
+    mul_comm Real.pi (-Real.pi), ← smul_add, h12, smul_zero]
 
 /-- **Skew-symmetry of `surfaceImpedanceSkew`**: under `IsRotationalPosDef T R Q`,
 `(surfaceImpedanceSkew T R Q)ᵀ = -surfaceImpedanceSkew T R Q`. -/
 theorem transpose_surfaceImpedanceSkew {T R Q : Matrix n n ℝ}
     (hrot : IsRotationalPosDef T R Q) :
     (surfaceImpedanceSkew T R Q)ᵀ = -surfaceImpedanceSkew T R Q := by
-  set H := barnettLotheH T R Q
-  set S := barnettLotheS T R Q
-  have hHdet : IsUnit H.det := (Matrix.isUnit_iff_isUnit_det H).mp hrot.isUnit_barnettLotheH
-  have hHinv_symm : (H⁻¹)ᵀ = H⁻¹ := by
-    rw [Matrix.transpose_nonsing_inv, hrot.isSymm_barnettLotheH.eq]
-  have hsum : H⁻¹ * S + (H⁻¹ * S)ᵀ = 0 := by
-    rw [Matrix.transpose_mul, hHinv_symm]
-    calc
-      H⁻¹ * S + Sᵀ * H⁻¹
-        = H⁻¹ * S * (H * H⁻¹) + (H⁻¹ * H) * Sᵀ * H⁻¹ := by
-          rw [Matrix.mul_nonsing_inv H hHdet, Matrix.nonsing_inv_mul H hHdet,
-            Matrix.mul_one, Matrix.one_mul]
-      _ = H⁻¹ * (S * H + H * Sᵀ) * H⁻¹ := by
-          simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
-      _ = 0 := by
-          rw [hrot.barnettLotheS_mul_barnettLotheH_add, Matrix.mul_zero, Matrix.zero_mul]
-  rw [surfaceImpedanceSkew_def]
-  exact eq_neg_of_add_eq_zero_right hsum
+  have hH : (fuMielkeH T Q R).PosDef := fuMielkeH_posDef hrot.posDef
+  have hH_unit : IsUnit (fuMielkeH T Q R).det := (Matrix.isUnit_iff_isUnit_det _).mp hH.isUnit
+  have hinv : (barnettLotheH T R Q)⁻¹ = Real.pi⁻¹ • (fuMielkeH T Q R)⁻¹ := by
+    rw [hrot.barnettLotheH_eq_pi_smul_fuMielkeH]
+    refine Matrix.inv_eq_right_inv ?_
+    rw [smul_mul_smul_comm, mul_inv_cancel₀ Real.pi_ne_zero, one_smul,
+      Matrix.mul_nonsing_inv _ hH_unit]
+  have hskew_eq : surfaceImpedanceSkew T R Q = -((fuMielkeH T Q R)⁻¹ * fuMielkeS T Q R) := by
+    rw [surfaceImpedanceSkew_def, hinv, hrot.barnettLotheS_eq_neg_pi_smul_fuMielkeS,
+      smul_mul_smul_comm, mul_neg, inv_mul_cancel₀ Real.pi_ne_zero, neg_one_smul]
+  rw [hskew_eq, Matrix.transpose_neg, fuMielkeH_inv_mul_fuMielkeS_skew hrot.posDef, neg_neg]
 
 /-- Dot-notation alias for `Matrix.transpose_surfaceImpedanceSkew`. -/
 theorem IsRotationalPosDef.transpose_surfaceImpedanceSkew {T R Q : Matrix n n ℝ}
@@ -569,107 +483,8 @@ theorem IsRotationalPosDef.transpose_surfaceImpedanceSkew {T R Q : Matrix n n �
 theorem IsRotationalPosDef.isHermitian_surfaceImpedance {T R Q : Matrix n n ℝ}
     (hrot : IsRotationalPosDef T R Q) :
     (surfaceImpedance T R Q).IsHermitian := by
-  rw [Matrix.IsHermitian, surfaceImpedance_eq_real_sub_I_skew, Matrix.conjTranspose_sub,
-    Matrix.conjTranspose_smul, conjTranspose_map_real, conjTranspose_map_real,
-    Matrix.transpose_smul, Matrix.transpose_nonsing_inv, hrot.isSymm_barnettLotheH.eq,
-    hrot.transpose_surfaceImpedanceSkew, map_real_neg, Complex.star_def, Complex.conj_I,
-    neg_smul, smul_neg, neg_neg]
-
-private lemma toBlocks₁₂_mul_surfaceImpedance {T R Q : Matrix n n ℝ}
-    (hrot : IsRotationalPosDef T R Q) :
-    (rotationalSignIntegral (strohBlock T R Q)).toBlocks₁₂ * surfaceImpedance T R Q =
-      1 - (rotationalSignIntegral (strohBlock T R Q)).toBlocks₁₁ := by
-  have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-  rw [toBlocks₁₂_rotationalSignIntegral_strohBlock hrot,
-    toBlocks₁₁_rotationalSignIntegral_strohBlock hrot, surfaceImpedance_def,
-    smul_mul_assoc, ← Matrix.mul_assoc, map_real_mul_inv_of_isUnit hrot.isUnit_barnettLotheH,
-    Matrix.one_mul, real_smul_complex_matrix Real.pi, smul_sub, smul_smul, inv_mul_cancel₀ hpi,
-    one_smul, smul_smul]
-
-private lemma rotationalSignIntegral_strohBlock_mul_blockCol_surfaceImpedance
-    {T R Q : Matrix n n ℝ} (hrot : IsRotationalPosDef T R Q) :
-    rotationalSignIntegral (strohBlock T R Q) *
-      blockCol (1 : Matrix n n ℂ) (surfaceImpedance T R Q) =
-        blockCol (1 : Matrix n n ℂ) (surfaceImpedance T R Q) := by
-  set S_N := rotationalSignIntegral (strohBlock T R Q)
-  set M := surfaceImpedance T R Q
-  have hN : ∀ μ ∈ spectrum ℂ (strohBlock T R Q), μ.re ≠ 0 :=
-    fun _ hμ ↦ hrot.re_ne_zero_of_mem_spectrum_strohBlock hμ
-  have hsq : S_N * S_N = 1 := rotationalSignIntegral_mul_self hN
-  rw [← Matrix.fromBlocks_toBlocks S_N, Matrix.fromBlocks_multiply,
-    ← Matrix.fromBlocks_one] at hsq
-  have h11 : S_N.toBlocks₁₁ * S_N.toBlocks₁₁ + S_N.toBlocks₁₂ * S_N.toBlocks₂₁ = 1 :=
-    (Matrix.fromBlocks_inj.mp hsq).1
-  have h12 : S_N.toBlocks₁₁ * S_N.toBlocks₁₂ + S_N.toBlocks₁₂ * S_N.toBlocks₂₂ = 0 :=
-    (Matrix.fromBlocks_inj.mp hsq).2.1
-  have hS12M : S_N.toBlocks₁₂ * M = 1 - S_N.toBlocks₁₁ := toBlocks₁₂_mul_surfaceImpedance hrot
-  have hupper : S_N.toBlocks₁₁ * 1 + S_N.toBlocks₁₂ * M = 1 := by
-    rw [Matrix.mul_one, hS12M, add_sub_cancel]
-  have hlower : S_N.toBlocks₂₁ * 1 + S_N.toBlocks₂₂ * M = M := by
-    rw [Matrix.mul_one]
-    apply mul_toBlocks₁₂_cancel_left hrot
-    have h21 : S_N.toBlocks₁₂ * S_N.toBlocks₂₁ = 1 - S_N.toBlocks₁₁ * S_N.toBlocks₁₁ :=
-      eq_sub_of_add_eq' h11
-    have h22 : S_N.toBlocks₁₂ * S_N.toBlocks₂₂ = -(S_N.toBlocks₁₁ * S_N.toBlocks₁₂) :=
-      eq_neg_of_add_eq_zero_right h12
-    calc
-      S_N.toBlocks₁₂ * (S_N.toBlocks₂₁ + S_N.toBlocks₂₂ * M)
-        = S_N.toBlocks₁₂ * S_N.toBlocks₂₁ + (S_N.toBlocks₁₂ * S_N.toBlocks₂₂) * M := by
-          rw [Matrix.mul_add, Matrix.mul_assoc]
-      _ = (1 - S_N.toBlocks₁₁ * S_N.toBlocks₁₁) -
-            S_N.toBlocks₁₁ * (S_N.toBlocks₁₂ * M) := by
-          rw [h21, h22, Matrix.neg_mul, Matrix.mul_assoc]
-          abel
-      _ = (1 - S_N.toBlocks₁₁ * S_N.toBlocks₁₁) -
-            S_N.toBlocks₁₁ * (1 - S_N.toBlocks₁₁) := by rw [hS12M]
-      _ = 1 - S_N.toBlocks₁₁ := by
-          rw [Matrix.mul_sub, Matrix.mul_one, sub_sub_sub_cancel_right]
-      _ = S_N.toBlocks₁₂ * M := hS12M.symm
-  conv_lhs => rw [← Matrix.fromBlocks_toBlocks S_N]
-  rw [fromBlocks_mul_blockCol, hupper, hlower]
-
-private lemma eq_surfaceImpedance_mul_of_rotationalSignIntegral_mul_blockCol_eq
-    {T R Q : Matrix n n ℝ} {k : Type*} (hrot : IsRotationalPosDef T R Q)
-    {W₁ W₂ : Matrix n k ℂ}
-    (hW : rotationalSignIntegral (strohBlock T R Q) * blockCol W₁ W₂ = blockCol W₁ W₂) :
-    W₂ = surfaceImpedance T R Q * W₁ := by
-  set S_N := rotationalSignIntegral (strohBlock T R Q)
-  conv_lhs at hW => rw [← Matrix.fromBlocks_toBlocks S_N]
-  rw [fromBlocks_mul_blockCol, blockCol_eq_iff] at hW
-  have hupper : S_N.toBlocks₁₂ * W₂ = (1 - S_N.toBlocks₁₁) * W₁ := by
-    rw [Matrix.sub_mul, Matrix.one_mul]
-    exact eq_sub_of_add_eq' hW.1
-  rw [← toBlocks₁₂_mul_surfaceImpedance hrot, Matrix.mul_assoc] at hupper
-  exact mul_toBlocks₁₂_cancel_left hrot hupper
-
-private lemma strohBlock_mul_blockCol_surfaceImpedance {T R Q : Matrix n n ℝ}
-    (hrot : IsRotationalPosDef T R Q) :
-    strohBlock T R Q * blockCol (1 : Matrix n n ℂ) (surfaceImpedance T R Q) =
-      blockCol (1 : Matrix n n ℂ) (surfaceImpedance T R Q) * surfaceDecayGenerator T R Q ∧
-    surfaceImpedance T R Q * surfaceDecayGenerator T R Q =
-      (Q - R * T⁻¹ * Rᵀ).map (algebraMap ℝ ℂ) +
-        Complex.I • (R * T⁻¹).map (algebraMap ℝ ℂ) * surfaceImpedance T R Q := by
-  set N := strohBlock T R Q
-  set M := surfaceImpedance T R Q
-  set E := surfaceDecayGenerator T R Q
-  set V := blockCol (1 : Matrix n n ℂ) M
-  have hN : ∀ μ ∈ spectrum ℂ N, μ.re ≠ 0 :=
-    fun _ hμ ↦ hrot.re_ne_zero_of_mem_spectrum_strohBlock hμ
-  have hSV : rotationalSignIntegral N * V = V :=
-    rotationalSignIntegral_strohBlock_mul_blockCol_surfaceImpedance hrot
-  have hSNV : rotationalSignIntegral N * (N * V) = N * V := by
-    rw [← Matrix.mul_assoc, (commute_rotationalSignIntegral hN).eq, Matrix.mul_assoc, hSV]
-  have hNV_blocks : N * V =
-      blockCol E ((Q - R * T⁻¹ * Rᵀ).map (algebraMap ℝ ℂ) +
-        Complex.I • (R * T⁻¹).map (algebraMap ℝ ℂ) * M) := by
-    simp only [N, V, strohBlock_def, fromBlocks_mul_blockCol, Matrix.mul_one]
-    congr 1
-    simp only [E, M, surfaceDecayGenerator_def]
-    rw [Matrix.mul_add, Matrix.mul_smul, ← map_real_mul, add_comm]
-  rw [hNV_blocks] at hSNV
-  have hME := eq_surfaceImpedance_mul_of_rotationalSignIntegral_mul_blockCol_eq hrot hSNV
-  refine ⟨?_, hME.symm⟩
-  rw [hNV_blocks, hME, blockCol_mul, Matrix.one_mul]
+  rw [hrot.surfaceImpedance_eq_surfaceImpedanceMatrix]
+  exact surfaceImpedanceMatrix_isHermitian hrot.posDef
 
 /-- **Open right-half-plane spectrum of `surfaceDecayGenerator`**: under
 `IsRotationalPosDef T R Q`, every eigenvalue of `surfaceDecayGenerator T R Q` has strictly
@@ -677,18 +492,8 @@ positive real part. -/
 theorem IsRotationalPosDef.re_pos_of_mem_spectrum_surfaceDecayGenerator {T R Q : Matrix n n ℝ}
     (hrot : IsRotationalPosDef T R Q) :
     ∀ μ ∈ spectrum ℂ (surfaceDecayGenerator T R Q), 0 < μ.re := by
-  let L : Matrix n (n ⊕ n) ℂ :=
-    Matrix.of fun i c ↦ Sum.casesOn c (fun j ↦ (1 : Matrix n n ℂ) i j) (fun _ ↦ 0)
-  have hLV : L * blockCol (1 : Matrix n n ℂ) (surfaceImpedance T R Q) = 1 := by
-    apply Matrix.ext; intro i j
-    have hmul1 : ∑ x : n, (1 : Matrix n n ℂ) i x * (1 : Matrix n n ℂ) x j =
-        (1 : Matrix n n ℂ) i j := by
-      rw [← Matrix.mul_apply, Matrix.mul_one]
-    simpa [L, blockCol, Matrix.mul_apply, Fintype.sum_sum_type] using hmul1
-  exact re_pos_of_rotationalSignIntegral_mul_eq_of_mul_eq_one hLV
-    (strohBlock_mul_blockCol_surfaceImpedance hrot).1
-    (fun _ hμ ↦ hrot.re_ne_zero_of_mem_spectrum_strohBlock hμ)
-    (rotationalSignIntegral_strohBlock_mul_blockCol_surfaceImpedance hrot)
+  rw [hrot.surfaceDecayGenerator_eq_surfaceDecayMatrix]
+  exact fun _ hμ ↦ surfaceDecayMatrix_spectrum_re_pos hrot.posDef hμ
 
 /-- **Algebraic Riccati equation for `surfaceImpedance`**: under `IsRotationalPosDef T R Q`,
 `surfaceImpedance T R Q` satisfies
@@ -699,18 +504,8 @@ theorem IsRotationalPosDef.riccati_eq_surfaceImpedance {T R Q : Matrix n n ℝ}
         (T⁻¹).map (algebraMap ℝ ℂ) *
         (surfaceImpedance T R Q + Complex.I • (Rᵀ).map (algebraMap ℝ ℂ)) -
       Q.map (algebraMap ℝ ℂ) = 0 := by
-  set M := surfaceImpedance T R Q
-  have hME := (strohBlock_mul_blockCol_surfaceImpedance hrot).2
-  have hterm : (Complex.I • R.map (algebraMap ℝ ℂ)) * surfaceDecayGenerator T R Q =
-      Complex.I • (R * T⁻¹).map (algebraMap ℝ ℂ) * M -
-        (R * T⁻¹ * Rᵀ).map (algebraMap ℝ ℂ) := by
-    rw [surfaceDecayGenerator_def, smul_mul_assoc, Matrix.mul_add, Matrix.mul_add,
-      ← Matrix.mul_assoc, ← Matrix.mul_assoc, ← map_real_mul R T⁻¹, Matrix.mul_smul, smul_add,
-      smul_smul, Complex.I_mul_I, neg_one_smul, ← map_real_mul (R * T⁻¹) Rᵀ, smul_mul_assoc,
-      sub_eq_add_neg]
-  rw [Matrix.mul_assoc, ← surfaceDecayGenerator_def, Matrix.sub_mul, hME, hterm,
-    map_real_sub Q (R * T⁻¹ * Rᵀ)]
-  abel
+  rw [hrot.surfaceImpedance_eq_surfaceImpedanceMatrix]
+  exact surfaceImpedanceMatrix_riccati hrot.posDef
 
 /-- **Quadratic matrix equation for `surfaceDecayGenerator`**: under `IsRotationalPosDef T R Q`,
 `surfaceDecayGenerator T R Q` satisfies
@@ -720,16 +515,8 @@ theorem IsRotationalPosDef.quadratic_eq_surfaceDecayGenerator {T R Q : Matrix n 
     T.map (algebraMap ℝ ℂ) * surfaceDecayGenerator T R Q ^ 2 -
         Complex.I • (R + Rᵀ).map (algebraMap ℝ ℂ) * surfaceDecayGenerator T R Q -
       Q.map (algebraMap ℝ ℂ) = 0 := by
-  set E := surfaceDecayGenerator T R Q
-  have hric := hrot.riccati_eq_surfaceImpedance
-  rw [Matrix.mul_assoc, ← surfaceDecayGenerator_def,
-    surfaceImpedance_eq_mul_surfaceDecayGenerator hrot.posDef_left] at hric
-  have hsub : T.map (algebraMap ℝ ℂ) * E - Complex.I • (Rᵀ).map (algebraMap ℝ ℂ) -
-      Complex.I • R.map (algebraMap ℝ ℂ) =
-        T.map (algebraMap ℝ ℂ) * E - Complex.I • (R + Rᵀ).map (algebraMap ℝ ℂ) := by
-    rw [map_real_add, smul_add, sub_sub, add_comm (Complex.I • (Rᵀ).map _)]
-  rw [hsub, Matrix.sub_mul, Matrix.mul_assoc, ← sq] at hric
-  exact hric
+  rw [hrot.surfaceDecayGenerator_eq_surfaceDecayMatrix]
+  exact surfaceDecayMatrix_quad_eq hrot.posDef
 
 /-- **Uniqueness for the algebraic Riccati equation** (without assuming `M.IsHermitian` a priori):
 under `IsRotationalPosDef T R Q`, any complex matrix `M` whose associated generator
@@ -743,38 +530,8 @@ theorem IsRotationalPosDef.eq_surfaceImpedance_of_riccati_eq {T R Q : Matrix n n
     (hric : (M - Complex.I • R.map (algebraMap ℝ ℂ)) * (T⁻¹).map (algebraMap ℝ ℂ) *
         (M + Complex.I • (Rᵀ).map (algebraMap ℝ ℂ)) - Q.map (algebraMap ℝ ℂ) = 0) :
     M = surfaceImpedance T R Q := by
-  set E' := (T⁻¹).map (algebraMap ℝ ℂ) * (M + Complex.I • (Rᵀ).map (algebraMap ℝ ℂ))
-  have hME' : M * E' = (Q - R * T⁻¹ * Rᵀ).map (algebraMap ℝ ℂ) +
-      Complex.I • (R * T⁻¹).map (algebraMap ℝ ℂ) * M := by
-    have hprod : (M - Complex.I • R.map (algebraMap ℝ ℂ)) * E' = Q.map (algebraMap ℝ ℂ) := by
-      rw [Matrix.mul_assoc] at hric
-      exact sub_eq_zero.mp hric
-    have h1 : M * E' = Q.map (algebraMap ℝ ℂ) +
-        (Complex.I • R.map (algebraMap ℝ ℂ)) * E' := by
-      rw [Matrix.sub_mul] at hprod
-      exact sub_eq_iff_eq_add.mp hprod
-    have hterm : (Complex.I • R.map (algebraMap ℝ ℂ)) * E' =
-        Complex.I • (R * T⁻¹).map (algebraMap ℝ ℂ) * M -
-          (R * T⁻¹ * Rᵀ).map (algebraMap ℝ ℂ) := by
-      simp only [E']
-      rw [smul_mul_assoc, Matrix.mul_add, Matrix.mul_add, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-        ← map_real_mul R T⁻¹, Matrix.mul_smul, smul_add, smul_smul, Complex.I_mul_I,
-        neg_one_smul, ← map_real_mul (R * T⁻¹) Rᵀ, smul_mul_assoc, sub_eq_add_neg]
-    rw [h1, hterm, map_real_sub Q (R * T⁻¹ * Rᵀ)]
-    abel
-  have hinter : strohBlock T R Q * blockCol (1 : Matrix n n ℂ) M =
-      blockCol (1 : Matrix n n ℂ) M * E' := by
-    rw [strohBlock_def, fromBlocks_mul_blockCol, blockCol_mul, Matrix.mul_one, Matrix.mul_one,
-      Matrix.one_mul, hME']
-    congr 1
-    simp only [E']
-    rw [Matrix.mul_add, Matrix.mul_smul, ← map_real_mul T⁻¹ Rᵀ, add_comm]
-  have hSV : rotationalSignIntegral (strohBlock T R Q) * blockCol (1 : Matrix n n ℂ) M =
-      blockCol (1 : Matrix n n ℂ) M :=
-    rotationalSignIntegral_mul_eq_of_re_pos hinter
-      (fun _ hμ ↦ hrot.re_ne_zero_of_mem_spectrum_strohBlock hμ) hspec
-  have hM := eq_surfaceImpedance_mul_of_rotationalSignIntegral_mul_blockCol_eq hrot hSV
-  rwa [Matrix.mul_one] at hM
+  rw [hrot.surfaceImpedance_eq_surfaceImpedanceMatrix]
+  exact surfaceImpedanceMatrix_unique hrot.posDef hric hspec
 
 /-- **Existence and uniqueness for the algebraic Riccati equation**: under
 `IsRotationalPosDef T R Q`, `surfaceImpedance T R Q` is the unique matrix `M : Matrix n n ℂ` with
@@ -802,23 +559,8 @@ theorem IsRotationalPosDef.eq_surfaceDecayGenerator_of_quadratic_eq {T R Q : Mat
     (hquad : T.map (algebraMap ℝ ℂ) * E ^ 2 -
         Complex.I • (R + Rᵀ).map (algebraMap ℝ ℂ) * E - Q.map (algebraMap ℝ ℂ) = 0) :
     E = surfaceDecayGenerator T R Q := by
-  set M' := T.map (algebraMap ℝ ℂ) * E - Complex.I • (Rᵀ).map (algebraMap ℝ ℂ)
-  have hE'_eq :
-      (T⁻¹).map (algebraMap ℝ ℂ) * (M' + Complex.I • (Rᵀ).map (algebraMap ℝ ℂ)) = E := by
-    simp only [M', sub_add_cancel]
-    rw [← Matrix.mul_assoc, map_real_inv_mul_of_isUnit hrot.isUnit_left, Matrix.one_mul]
-  have hric : (M' - Complex.I • R.map (algebraMap ℝ ℂ)) * (T⁻¹).map (algebraMap ℝ ℂ) *
-      (M' + Complex.I • (Rᵀ).map (algebraMap ℝ ℂ)) - Q.map (algebraMap ℝ ℂ) = 0 := by
-    rw [Matrix.mul_assoc, hE'_eq]
-    have hsub : M' - Complex.I • R.map (algebraMap ℝ ℂ) =
-        T.map (algebraMap ℝ ℂ) * E - Complex.I • (R + Rᵀ).map (algebraMap ℝ ℂ) := by
-      simp only [M']
-      rw [map_real_add, smul_add, sub_sub, add_comm (Complex.I • (Rᵀ).map _)]
-    rw [hsub, Matrix.sub_mul, Matrix.mul_assoc, ← sq]
-    exact hquad
-  have hM'_eq : M' = surfaceImpedance T R Q :=
-    hrot.eq_surfaceImpedance_of_riccati_eq (by rwa [hE'_eq]) hric
-  rw [← hE'_eq, hM'_eq, ← surfaceDecayGenerator_def]
+  rw [hrot.surfaceDecayGenerator_eq_surfaceDecayMatrix]
+  exact surfaceDecayMatrix_unique hrot.posDef hquad hspec
 
 /-- **Existence and uniqueness for the quadratic matrix equation**: under
 `IsRotationalPosDef T R Q`, `surfaceDecayGenerator T R Q` is the unique matrix `E : Matrix n n ℂ`
@@ -922,23 +664,6 @@ private lemma exists_eigenvector_of_mem_spectrum_local {M : Matrix n n ℂ} {μ 
   rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, sub_eq_zero] at hsub
   exact ⟨v, hv, hsub.symm⟩
 
-/-- **Spectral mapping theorem for the complex matrix exponential**: for any `A : Matrix n n ℂ`,
-`spectrum ℂ (NormedSpace.exp A) = NormedSpace.exp '' spectrum ℂ A`. -/
-@[simp, grind =]
-theorem spectrum_exp_complex (A : Matrix n n ℂ) :
-    spectrum ℂ (NormedSpace.exp A) = NormedSpace.exp '' spectrum ℂ A := by
-  let : NormedAlgebra ℚ (Matrix n n ℂ) := NormedAlgebra.restrictScalars ℚ ℂ _
-  let ψ : Matrix n n ℂ ≃ₐ[ℂ] (EuclideanSpace ℂ n →L[ℂ] EuclideanSpace ℂ n) :=
-    (Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ)).toAlgEquiv
-  have hψ_cont : Continuous ψ := by
-    refine AddMonoidHomClass.continuous_of_bound ψ 1 fun M ↦ ?_
-    rw [one_mul, ← Matrix.l2_opNorm_toEuclideanCLM]
-    rfl
-  have hψ_exp : ψ (NormedSpace.exp A) = NormedSpace.exp (ψ A) :=
-    NormedSpace.map_exp ψ.toAlgHom hψ_cont A
-  rw [← AlgEquiv.spectrum_eq ψ (NormedSpace.exp A), hψ_exp,
-    ContinuousLinearMap.spectrum_exp, AlgEquiv.spectrum_eq ψ A]
-
 /-- **Exponential norm decay for open right-half-plane complex matrices**: if every eigenvalue of
 `E : Matrix n n ℂ` satisfies `0 < μ.re`, there exist `C > 0` and `α > 0` such that
 `‖NormedSpace.exp ((-x) • E)‖ ≤ C * Real.exp (-α * x)` for all `x ≥ 0` in the `ℓ²` operator
@@ -952,7 +677,7 @@ theorem exists_norm_exp_neg_smul_le_of_re_pos {E : Matrix n n ℂ}
     let : NormedAlgebra ℚ (Matrix n n ℂ) := NormedAlgebra.restrictScalars ℚ ℂ _
     let : NormedAlgebra ℝ (Matrix n n ℂ) := Matrix.l2OpNormedAlgebraReal
     obtain ⟨μ₀, hμ₀_mem, hμ₀_min⟩ :=
-      (spectrum.isCompact E).exists_isMinOn (spectrum.nonempty E)
+      (spectrum.isCompact ℂ E).exists_isMinOn (spectrum.nonempty E)
         Complex.continuous_re.continuousOn
     have hμ₀_pos : 0 < μ₀.re := hE μ₀ hμ₀_mem
     set α : ℝ := μ₀.re / 2
@@ -972,10 +697,10 @@ theorem exists_norm_exp_neg_smul_le_of_re_pos {E : Matrix n n ℂ}
     set Y : Matrix n n ℂ := NormedSpace.exp X
     have hY_rad : spectralRadius ℂ Y < (1 : ℝ≥0) := by
       refine spectrum.spectralRadius_lt_of_forall_lt Y fun z hz ↦ ?_
-      rw [spectrum_exp_complex X] at hz
+      rw [spectrum.map_exp X] at hz
       obtain ⟨ν, hν, rfl⟩ := hz
-      rw [← Complex.exp_eq_exp_ℂ, ← NNReal.coe_lt_coe, NNReal.coe_one, coe_nnNorm,
-        Complex.norm_exp]
+      rw [← Complex.exp_eq_exp_ℂ, eNorm_eq_nnNorm, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe,
+        NNReal.coe_one, coe_nnNorm, Complex.norm_exp]
       exact Real.exp_lt_one_iff.mpr (hX_spec ν hν)
     have htend := spectrum.pow_norm_pow_one_div_tendsto_nhds_spectralRadius Y
     have hev := htend.eventually (gt_mem_nhds hY_rad)

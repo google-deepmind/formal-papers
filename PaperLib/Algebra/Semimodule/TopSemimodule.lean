@@ -30,6 +30,11 @@ and positive and negative witnesses over $\mathbb{Z}$.
   ($\mathbb{Z}/4\mathbb{Z}$ and $(\mathbb{Z}/2\mathbb{Z}) \times (\mathbb{Z}/3\mathbb{Z})$) and
   negative witnesses ($\mathbb{Z} \times \mathbb{Z}$ and
   $(\mathbb{Z}/2\mathbb{Z}) \times (\mathbb{Z}/2\mathbb{Z})$).
+
+## References
+
+* Amartya Goswami, *Some classes of subsemimodule spaces*, arXiv:2303.00267 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

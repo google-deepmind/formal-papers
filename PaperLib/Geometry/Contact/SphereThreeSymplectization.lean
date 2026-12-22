@@ -39,6 +39,11 @@ Concrete non-degenerate witness on the closed three-sphere $S^3 \subset \mathbb{
   `ContactGeometry.neg_stdSphereThreeSFTAlmostComplex_map_liouville_ne`,
   `ContactGeometry.exists_neg_stdSphereThreeSFTAlmostComplex_ker_not_pos`,
   `ContactGeometry.not_isSFTLikeAlmostComplex_neg_stdSphereThreeSFTAlmostComplex`.
+
+## References
+
+* Urs Frauenfelder, *V-shaped action functional with delay*, arXiv:2206.06735 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,7 +144,7 @@ theorem stdSphereThreeContactForm_def :
 /-- Evaluation of `stdSphereThreeContactForm`: $\alpha_x(v) = \langle J_0 x, d\iota_x(v)\rangle$. -/
 @[simp]
 theorem stdSphereThreeContactForm_apply (x : S³) (v : TangentSpace (𝓡 3) x) :
-    stdSphereThreeContactForm.1 x ![v] =
+    stdSphereThreeContactForm.val x ![v] =
       inner ℝ (stdFourComplexStructure (x : ℝ⁴)) (dι₃ x v) := by
   rw [stdSphereThreeContactForm_def, SymplecticForm.sphereContactForm_apply,
     stdFourSymplecticForm_apply]; ring
@@ -147,7 +152,7 @@ theorem stdSphereThreeContactForm_apply (x : S³) (v : TangentSpace (𝓡 3) x) 
 /-- Exterior derivative: $d\alpha_x(v, w) = 2\langle J_0(d\iota_x v), d\iota_x w\rangle$. -/
 @[simp]
 theorem mextDeriv_stdSphereThreeContactForm_apply (x : S³) (v w : TangentSpace (𝓡 3) x) :
-    mextDeriv stdSphereThreeContactForm.1 x ![v, w] =
+    mextDeriv stdSphereThreeContactForm.val x ![v, w] =
       2 * inner ℝ (stdFourComplexStructure (dι₃ x v)) (dι₃ x w) := by
   rw [stdSphereThreeContactForm_def, SymplecticForm.mextDeriv_sphereContactForm_apply,
     stdFourSymplecticForm_apply]
@@ -173,17 +178,17 @@ private def stdSphereThreePhi :
 
 private theorem mvfderiv_coe_stdSphereThreePhi (x : S³) (u : TangentSpace (𝓡 3) x) :
     dι₃ x (stdSphereThreePhi x u) =
-      stdFourComplexStructure (dι₃ x u) + stdSphereThreeContactForm.1 x ![u] • (x : ℝ⁴) := by
+      stdFourComplexStructure (dι₃ x u) + stdSphereThreeContactForm.val x ![u] • (x : ℝ⁴) := by
   have hmem : stdFourComplexStructure (dι₃ x u) +
-      stdSphereThreeContactForm.1 x ![u] • (x : ℝ⁴) ∈ (ℝ ∙ (x : ℝ⁴))ᗮ := by
+      stdSphereThreeContactForm.val x ![u] • (x : ℝ⁴) ∈ (ℝ ∙ (x : ℝ⁴))ᗮ := by
     rw [Submodule.mem_orthogonal_singleton_iff_inner_right, inner_add_right, real_inner_smul_right,
       real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere x, one_pow, mul_one,
       stdSphereThreeContactForm_apply, inner_stdFourComplexStructure_left]; ring
   let w : TangentSpace (𝓡 3) x := (sphereTangentEquiv x).symm ⟨_, hmem⟩
   have hw : dι₃ x w = stdFourComplexStructure (dι₃ x u) +
-      stdSphereThreeContactForm.1 x ![u] • (x : ℝ⁴) := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, ← coe_sphereTangentEquiv_apply,
-      LinearIsometryEquiv.apply_symm_apply]
+      stdSphereThreeContactForm.val x ![u] • (x : ℝ⁴) := by
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      ← coe_sphereTangentEquiv_apply, LinearIsometryEquiv.apply_symm_apply]
   rw [← hw]; congr 1
   refine ext_inner_right ℝ fun z ↦ ?_
   rw [inner_tangentSpace_sphere x w z, hw, inner_add_left, real_inner_smul_left,
@@ -195,9 +200,9 @@ private theorem mvfderiv_coe_stdSphereThreePhi (x : S³) (u : TangentSpace (𝓡
 
 private theorem stdSphereThreePhi_sq (x : S³) (u : TangentSpace (𝓡 3) x) :
     stdSphereThreePhi x (stdSphereThreePhi x u) =
-      -u + stdSphereThreeContactForm.1 x ![u] • stdSphereThreeContactForm.reebVectorField x := by
+      -u + stdSphereThreeContactForm.val x ![u] • stdSphereThreeContactForm.reebVectorField x := by
   apply injective_mvfderiv_subtypeVal_sphere x
-  have hαφ : stdSphereThreeContactForm.1 x ![stdSphereThreePhi x u] = 0 := by
+  have hαφ : stdSphereThreeContactForm.val x ![stdSphereThreePhi x u] = 0 := by
     rw [stdSphereThreeContactForm_apply, mvfderiv_coe_stdSphereThreePhi, inner_add_right,
       real_inner_smul_right, inner_stdFourComplexStructure_self, mul_zero, add_zero,
       stdFourComplexStructure.inner_map_map, inner_coe_mvfderiv_subtypeVal_sphere]
@@ -218,7 +223,7 @@ theorem stdSphereThreeSFTAlmostComplex_fst (p : ℝ × S³)
     (v : TangentSpace (𝓘(ℝ).prod (𝓡 3)) p) :
     NormedSpace.fromTangentSpace (𝕜 := ℝ) p.1
         (Manifold.tangentSpaceProdEquiv p (stdSphereThreeSFTAlmostComplex p v)).1 =
-      -stdSphereThreeContactForm.1 p.2 ![(Manifold.tangentSpaceProdEquiv p v).2] :=
+      -stdSphereThreeContactForm.val p.2 ![(Manifold.tangentSpaceProdEquiv p v).2] :=
   cylindricalSmoothAlmostComplex_fst _ _ _ _ p v
 
 /-- Ambient $d\iota$-image of the $S^3$-component of `stdSphereThreeSFTAlmostComplex`. -/
@@ -226,7 +231,7 @@ theorem mvfderiv_coe_snd_stdSphereThreeSFTAlmostComplex (p : ℝ × S³)
     (v : TangentSpace (𝓘(ℝ).prod (𝓡 3)) p) :
     dι₃ p.2 (Manifold.tangentSpaceProdEquiv p (stdSphereThreeSFTAlmostComplex p v)).2 =
       stdFourComplexStructure (dι₃ p.2 (Manifold.tangentSpaceProdEquiv p v).2) +
-        stdSphereThreeContactForm.1 p.2 ![(Manifold.tangentSpaceProdEquiv p v).2] • (p.2 : ℝ⁴) +
+        stdSphereThreeContactForm.val p.2 ![(Manifold.tangentSpaceProdEquiv p v).2] • (p.2 : ℝ⁴) +
         NormedSpace.fromTangentSpace (𝕜 := ℝ) p.1 (Manifold.tangentSpaceProdEquiv p v).1 •
           stdFourComplexStructure (p.2 : ℝ⁴) := by
   have hsnd := cylindricalSmoothAlmostComplex_snd stdSphereThreeContactForm
@@ -272,7 +277,7 @@ theorem neg_stdSphereThreeSFTAlmostComplex_map_liouville_ne (p : ℝ × S³) :
   intro heq
   rw [SmoothAlmostComplexStructure.neg_apply,
     isSFTLikeAlmostComplex_stdSphereThreeSFTAlmostComplex.map_liouville p] at heq
-  have hsnd := congrArg (fun v ↦ stdSphereThreeContactForm.1 p.2
+  have hsnd := congrArg (fun v ↦ stdSphereThreeContactForm.val p.2
     ![(Manifold.tangentSpaceProdEquiv p v).2]) heq
   rw [map_neg, Prod.snd_neg, Manifold.tangentSpaceProdEquiv_apply, symplectizationReebField_snd,
     apply_neg_vec, isContactForm_stdSphereThreeContactForm.apply_reebVectorField] at hsnd
@@ -297,8 +302,8 @@ theorem exists_neg_stdSphereThreeSFTAlmostComplex_ker_not_pos :
       EuclideanSpace.inner_eq_star_dotProduct]
     simp [x₀, x₀amb, w₀, dotProduct, Fin.sum_univ_four]⟩
   have hu₀_dι : dι₃ x₀ u₀ = w₀ := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, ← coe_sphereTangentEquiv_apply,
-      LinearIsometryEquiv.apply_symm_apply]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      ← coe_sphereTangentEquiv_apply, LinearIsometryEquiv.apply_symm_apply]
   have hu₀_ker : u₀ ∈ stdSphereThreeContactForm.kerDistribution x₀ := by
     rw [mem_kerDistribution, stdSphereThreeContactForm_apply, hu₀_dι,
       EuclideanSpace.inner_eq_star_dotProduct]

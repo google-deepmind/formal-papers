@@ -34,18 +34,19 @@ square matrices of arbitrary finite size:
      `Matrix.IsHurwitzStable.charpoly_coeff_pos`: exact matrix formulations for any finite real
      square matrix `M : Matrix ι ι ℝ`.
 4. **Non-vacuity and sharpness witnesses**: concrete degree-`5` positive and sharpness witnesses
-   (`Polynomial.exists_hurwitzDet_deg_five_witnesses`), exhibiting a Hurwitz-stable polynomial
-   `(X + 1)^5` with all five Hurwitz determinants strictly positive and a non-Hurwitz-stable
-   polynomial `(X + 1)(X^2 + 1)^2` whose coefficients are all strictly positive while its second
-   Hurwitz determinant vanishes.
+   exhibiting a Hurwitz-stable polynomial `(X + 1)^5` with all five Hurwitz determinants strictly
+   positive and a non-Hurwitz-stable polynomial `(X + 1)(X^2 + 1)^2` whose coefficients are all
+   strictly positive while its second Hurwitz determinant vanishes.
 
 ## Main declarations
 
 * `Polynomial.hurwitzMatrixOfDeg`, `Polynomial.hurwitzMatrixOfDeg_def`,
-  `Polynomial.hurwitzMatrixOfDeg_apply`, `Polynomial.hurwitzMatrixOfDeg_map`,
-  `Polynomial.hurwitzDet`, `Polynomial.hurwitzDet_def`,
-  `Polynomial.hurwitzDet_map`, `Polynomial.hurwitzDet_zero`, `Polynomial.hurwitzDet_one`,
-  `Polynomial.hurwitzDet_two`, `Polynomial.hurwitzDet_three`, `Polynomial.hurwitzDet_self`.
+  `Polynomial.hurwitzMatrixOfDeg_apply`, `Polynomial.hurwitzMatrixOfDeg_apply_int`,
+  `Polynomial.hurwitzMatrixOfDeg_submatrix_castLE`, `Polynomial.hurwitzMatrixOfDeg_map`,
+  `Polynomial.hurwitzMatrixOfDeg_C_mul`, `Polynomial.hurwitzDet`, `Polynomial.hurwitzDet_def`,
+  `Polynomial.hurwitzDet_map`, `Polynomial.hurwitzDet_C_mul`, `Polynomial.hurwitzDet_zero`,
+  `Polynomial.hurwitzDet_of_lt`, `Polynomial.hurwitzDet_one`, `Polynomial.hurwitzDet_two`,
+  `Polynomial.hurwitzDet_three`, `Polynomial.hurwitzDet_self`.
 * `Polynomial.hurwitzDet_succ_eq_pow_mul_frankElim`.
 * `Polynomial.isHurwitzStable_iff_forall_hurwitzDet_pos`,
   `Polynomial.IsHurwitzStable.monic_coeff_pos`,
@@ -53,7 +54,12 @@ square matrices of arbitrary finite size:
 * `Matrix.isHurwitzStable_iff_forall_hurwitzDet_pos`,
   `Matrix.IsHurwitzStable.charpoly_coeff_pos`,
   `Matrix.IsHurwitzStable.hurwitzDet_pos`.
-* `Polynomial.exists_hurwitzDet_deg_five_witnesses`.
+
+## References
+
+* Türkü Özlüm Çelik, Pierre A. Haas, Georgy Scholten, Kexin Wang, Giulio Zucal, *Strata of
+  Ecological Coexistence via Grassmannians*, arXiv:2509.00165 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 open Matrix Polynomial
@@ -92,12 +98,48 @@ public theorem hurwitzMatrixOfDeg_apply [Semiring R] (p : R[X]) (n k : ℕ) (i j
         p.coeff (n - (2 * j.val + 1 - i.val))
       else 0 := rfl
 
+/-- Signed-integer index characterization of `Polynomial.hurwitzMatrixOfDeg` at degree
+`p.natDegree`. -/
+public theorem hurwitzMatrixOfDeg_apply_int [Semiring R] (p : R[X]) (k : ℕ) (i j : Fin k) :
+    p.hurwitzMatrixOfDeg p.natDegree k i j =
+      if 0 ≤ (p.natDegree : ℤ) + (i : ℤ) - 2 * (j : ℤ) - 1 then
+        p.coeff ((p.natDegree : ℤ) + (i : ℤ) - 2 * (j : ℤ) - 1).toNat
+      else 0 := by
+  rw [hurwitzMatrixOfDeg_apply]
+  by_cases h1 : i.val ≤ 2 * j.val + 1
+  · by_cases h2 : 2 * j.val + 1 - i.val ≤ p.natDegree
+    · have hnn : (0 : ℤ) ≤ (p.natDegree : ℤ) + (i : ℤ) - 2 * (j : ℤ) - 1 := by omega
+      have hidx : p.natDegree - (2 * j.val + 1 - i.val) =
+          ((p.natDegree : ℤ) + (i : ℤ) - 2 * (j : ℤ) - 1).toNat := by omega
+      rw [ite_eq_left ⟨h1, h2⟩, ite_eq_left hnn, hidx]
+    · have hneg : ¬ ((0 : ℤ) ≤ (p.natDegree : ℤ) + (i : ℤ) - 2 * (j : ℤ) - 1) := by omega
+      rw [ite_eq_right (fun h ↦ h2 h.2), ite_eq_right hneg]
+  · have hnn : (0 : ℤ) ≤ (p.natDegree : ℤ) + (i : ℤ) - 2 * (j : ℤ) - 1 := by omega
+    have hgt : p.natDegree < ((p.natDegree : ℤ) + (i : ℤ) - 2 * (j : ℤ) - 1).toNat := by omega
+    rw [ite_eq_right (fun h ↦ h1 h.1), ite_eq_left hnn, coeff_eq_zero_of_natDegree_lt hgt]
+
+/-- Taking the top-left `m × m` leading principal submatrix of `p.hurwitzMatrixOfDeg n k` (for
+`m ≤ k`) yields `p.hurwitzMatrixOfDeg n m`. -/
+public theorem hurwitzMatrixOfDeg_submatrix_castLE [Semiring R] (p : R[X]) (n : ℕ) {m k : ℕ}
+    (hm : m ≤ k) :
+    (p.hurwitzMatrixOfDeg n k).submatrix (Fin.castLE hm) (Fin.castLE hm) =
+      p.hurwitzMatrixOfDeg n m := by
+  ext i j
+  simp [Matrix.submatrix_apply, hurwitzMatrixOfDeg_apply]
+
 /-- `Polynomial.hurwitzMatrixOfDeg` commutes with ring homomorphisms `φ : R →+* S`. -/
 public theorem hurwitzMatrixOfDeg_map [Semiring R] [Semiring S] (φ : R →+* S) (p : R[X])
     (n k : ℕ) :
     (p.map φ).hurwitzMatrixOfDeg n k = (p.hurwitzMatrixOfDeg n k).map φ := by
   ext i j
   simp only [hurwitzMatrixOfDeg_apply, Matrix.map_apply, coeff_map]
+  split_ifs <;> simp
+
+/-- Scaling a polynomial by a constant `c : R` scales `p.hurwitzMatrixOfDeg n k` by `c`. -/
+public theorem hurwitzMatrixOfDeg_C_mul [Semiring R] (c : R) (p : R[X]) (n k : ℕ) :
+    (C c * p).hurwitzMatrixOfDeg n k = c • p.hurwitzMatrixOfDeg n k := by
+  ext i j
+  simp only [hurwitzMatrixOfDeg_apply, Matrix.smul_apply, smul_eq_mul, coeff_C_mul]
   split_ifs <;> simp
 
 /-- The `k`-th **Hurwitz determinant** of a degree-`n` polynomial `p : R[X]`. -/
@@ -115,10 +157,25 @@ public theorem hurwitzDet_map [CommRing R] [CommRing S] (φ : R →+* S) (p : R[
   rw [hurwitzDet_def, hurwitzDet_def, hurwitzMatrixOfDeg_map, RingHom.map_det]
   rfl
 
+/-- Scaling a polynomial by `c : R` scales its `k`-th Hurwitz determinant by `c ^ k`. -/
+public theorem hurwitzDet_C_mul [CommRing R] (c : R) (p : R[X]) (n k : ℕ) :
+    (C c * p).hurwitzDet n k = c ^ k * p.hurwitzDet n k := by
+  rw [hurwitzDet_def, hurwitzDet_def, hurwitzMatrixOfDeg_C_mul, Matrix.det_smul, Fintype.card_fin]
+
 /-- The `0`-th Hurwitz determinant equals `1`. -/
 @[simp, grind =]
 public theorem hurwitzDet_zero [CommRing R] (p : R[X]) (n : ℕ) : p.hurwitzDet n 0 = 1 := by
   rw [hurwitzDet_def, Matrix.det_fin_zero]
+
+/-- Any Hurwitz determinant of order `m > n` vanishes identically. -/
+public theorem hurwitzDet_of_lt [CommRing R] (p : R[X]) {n m : ℕ} (hm : n < m) :
+    p.hurwitzDet n m = 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : m ≠ 0)
+  rw [hurwitzDet_def]
+  refine Matrix.det_eq_zero_of_column_eq_zero (Fin.last k) fun i ↦ ?_
+  rw [hurwitzMatrixOfDeg_apply, Fin.val_last]
+  have hgt : ¬ (2 * k + 1 - i.val ≤ n) := by omega
+  simp [hgt]
 
 /-- For `1 ≤ n`, the first Hurwitz determinant equals `p.coeff (n - 1)`. -/
 @[simp, grind =]
@@ -856,13 +913,13 @@ end Matrix
 
 namespace Polynomial
 
-/-- Concrete degree-5 positive and sharpness witnesses for the general Routh–Hurwitz determinant
+/- Concrete degree-5 positive and sharpness witnesses for the general Routh–Hurwitz determinant
 criterion:
 1. `(X + 1) ^ 5` is Hurwitz-stable and has all five Hurwitz determinants strictly positive;
 2. `X ^ 5 + X ^ 4 + 2 * X ^ 3 + 2 * X ^ 2 + X + 1 = (X + 1) * (X ^ 2 + 1) ^ 2` has all
    coefficients strictly positive, yet is not Hurwitz-stable (its second Hurwitz determinant
    vanishes). -/
-public theorem exists_hurwitzDet_deg_five_witnesses :
+example :
     (∃ p : ℝ[X], p.Monic ∧ p.natDegree = 5 ∧ PaperLib.Polynomial.IsHurwitzStable p ∧
       ∀ k : ℕ, 1 ≤ k → k ≤ 5 → 0 < p.hurwitzDet 5 k) ∧
     (∃ p : ℝ[X], p.Monic ∧ p.natDegree = 5 ∧ (∀ i ≤ 5, 0 < p.coeff i) ∧

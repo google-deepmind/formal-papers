@@ -42,6 +42,11 @@ backward along the trajectory to deduce the two-sided sub-Gaussian concentration
 * `ProbabilityTheory.cycleKernel_two_transitionHittingTime`,
   `ProbabilityTheory.cycleKernel_two_edgeHoeffding_witness`,
   `ProbabilityTheory.twoStateStepKernel_edgeHoeffding_witness`: concrete `Fin 2` witnesses.
+
+## References
+
+* Mudit Aggarwal, Manuj Mukherjee, *Improved bounds on the interactive capacity via error
+  pattern analysis*, arXiv:2401.15355 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -99,7 +104,7 @@ theorem SupportedEdge.tail_mk {S : Type*} [MeasurableSpace S] {κ : Kernel S S}
 @[simp]
 theorem SupportedEdge.mk_head_tail {S : Type*} [MeasurableSpace S] {κ : Kernel S S}
     (e : SupportedEdge κ) :
-    SupportedEdge.mk e.head e.tail e.2 = e :=
+    SupportedEdge.mk e.head e.tail e.property = e :=
   Subtype.ext (Prod.ext rfl rfl)
 
 /-- Extensionality for `ProbabilityTheory.SupportedEdge`. -/
@@ -112,7 +117,7 @@ theorem SupportedEdge.ext {S : Type*} [MeasurableSpace S] {κ : Kernel S S}
 /-- Positivity of the one-step transition mass along a supported edge. -/
 theorem SupportedEdge.pos {S : Type*} [MeasurableSpace S] {κ : Kernel S S}
     (e : SupportedEdge κ) : 0 < κ e.tail {e.head} :=
-  e.2
+  e.property
 
 noncomputable instance instFintypeSupportedEdge {S : Type*} [Fintype S] [MeasurableSpace S]
     (κ : Kernel S S) : Fintype (SupportedEdge κ) := by
@@ -320,7 +325,7 @@ edge `e'` under `ProbabilityTheory.transitionChainKernel κ`, valued in `ℝ≥0
 noncomputable def transitionEdgeHittingTime {S : Type*} [Fintype S] [MeasurableSpace S]
     [MeasurableSingletonClass S] (κ : Kernel S S) [IsMarkovKernel κ]
     (e e' : SupportedEdge κ) : ℝ≥0∞ :=
-  1 + ∫⁻ ω, ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) {e} 1 ω)
+  1 + ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω {e} 1)
     ∂markovChainLaw (Measure.dirac e') (transitionChainKernel κ)
 
 /-- Definitional expansion of `ProbabilityTheory.transitionEdgeHittingTime`. -/
@@ -328,7 +333,7 @@ theorem transitionEdgeHittingTime_def {S : Type*} [Fintype S] [MeasurableSpace S
     [MeasurableSingletonClass S] (κ : Kernel S S) [IsMarkovKernel κ]
     (e e' : SupportedEdge κ) :
     transitionEdgeHittingTime κ e e' =
-      1 + ∫⁻ ω, ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) {e} 1 ω)
+      1 + ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω {e} 1)
         ∂markovChainLaw (Measure.dirac e') (transitionChainKernel κ) := rfl
 
 /-- The worst-case expected hitting time `\max_{e, e'} 𝔼[inf {i ≥ 2 : Y_i = e} | Y_1 = e']`
@@ -346,10 +351,10 @@ theorem transitionHittingTime_def {S : Type*} [Fintype S] [MeasurableSpace S]
 
 private lemma hittingAfter_zero_eq_one_of_ne {α : Type*} {x : α} {ω : ℕ → α}
     (hω : ω 0 ≠ x) :
-    hittingAfter (fun k ω ↦ ω k) {x} 0 ω = hittingAfter (fun k ω ↦ ω k) {x} 1 ω := by
+    Function.hittingAfter ω {x} 0 = Function.hittingAfter ω {x} 1 := by
   apply WithTop.eq_of_forall_le_coe_iff
   intro m
-  rw [hittingAfter_le_iff (i := m), hittingAfter_le_iff (i := m)]
+  rw [Function.hittingAfter_le_iff (t := m), Function.hittingAfter_le_iff (t := m)]
   constructor
   · rintro ⟨j, ⟨_, hjm⟩, hjx⟩
     rcases eq_or_ne j 0 with rfl | hj0
@@ -372,25 +377,25 @@ private lemma transitionEdgeHittingTime_eq_one_add_meanHittingTime_of_ne {S : Ty
 private lemma lintegral_hittingAfter_one_eq_transition {S : Type*} [Fintype S]
     [MeasurableSpace S] [MeasurableSingletonClass S] (κ : Kernel S S) [IsMarkovKernel κ]
     (e e' : SupportedEdge κ) :
-    ∫⁻ ω, ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) {e} 1 ω)
+    ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω {e} 1)
         ∂markovChainLaw (Measure.dirac e') (transitionChainKernel κ) =
       1 + ∑ e'' ∈ Finset.univ.erase e,
         transitionChainKernel κ e' {e''} *
           (transitionChainKernel κ).meanHittingTime e'' e := by
   let K := transitionChainKernel κ
   have hshift_eq : ∀ ω : ℕ → SupportedEdge κ,
-      ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) {e} 1 ω) =
-        1 + ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) {e} 0
-          ((shift (SupportedEdge κ))^[1] ω)) := fun ω ↦ by
-    rw [Function.iterate_one, Kernel.hittingAfter_one_eq_one_add_shift]
-    exact (ENat.toENNReal_add 1 _).trans (by rw [ENat.toENNReal_one])
+      ENat.toENNReal (Function.hittingAfter ω {e} 1) =
+        1 + ENat.toENNReal (Function.hittingAfter ((shift (SupportedEdge κ))^[1] ω) {e} 0) :=
+    fun ω ↦ by
+      rw [Function.iterate_one, Kernel.hittingAfter_one_eq_one_add_shift]
+      exact (ENat.toENNReal_add 1 _).trans (by rw [ENat.toENNReal_one])
   have hmeas : Measurable fun ω : ℕ → SupportedEdge κ ↦
-      ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) {e} 0 ω) :=
+      ENat.toENNReal (Function.hittingAfter ω {e} 0) :=
     (measurable_of_countable _).comp
       (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0)
         (measurableSet_singleton e)).measurable'
   have h1 :
-      ∫⁻ ω, ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) {e} 1 ω)
+      ∫⁻ ω, ENat.toENNReal (Function.hittingAfter ω {e} 1)
           ∂markovChainLaw (Measure.dirac e') K =
         1 + ∫⁻ e'', K.meanHittingTime e'' e ∂(K e') := by
     simp_rw [hshift_eq]
@@ -1098,7 +1103,8 @@ private lemma hasLaw_edgePath_markovChainLaw {S : Type*} [Fintype S] [Nonempty S
           | succ j => exact congrArg Prod.fst (hω j)
         · intro hω j
           exact Prod.ext ((hω j.succ).trans (hv_succ j)) ((hω j.castSucc).trans (hv_castSucc j))
-      rw [hset_eq, ← prefixLaw_singleton_eq_measure (fun m ↦ (measurable_pi_apply m).aemeasurable),
+      rw [hset_eq, ← prefixLaw_singleton_eq_measure (X := fun i (ω : ℕ → S) ↦ ω i)
+          (fun m ↦ (measurable_pi_apply m.val).aemeasurable),
         Measure.markovChainLaw_prefixLaw_singleton ν κ (k + 1) v,
         Fin.prod_univ_succ]
       have hv0 : v 0 = (w 0).tail := rfl
@@ -1268,7 +1274,7 @@ private lemma cycleTwo_tail_add_one {e : SupportedEdge (cycleKernel 2)} :
 
 private lemma hittingAfter_cycleTwo_of_ne {e e' : SupportedEdge (cycleKernel 2)} (hne : e' ≠ e) :
     ∀ᵐ ω ∂markovChainLaw (Measure.dirac e') (transitionChainKernel (cycleKernel 2)),
-      hittingAfter (fun k ω ↦ ω k) {e} 1 ω = (1 : ℕ∞) := by
+      Function.hittingAfter ω {e} 1 = (1 : ℕ∞) := by
   have hstep : transitionChainKernel (cycleKernel 2) e' {e} = 1 := by
     have hne1 : e'.head ≠ e.head := fun heq ↦
       hne (SupportedEdge.ext heq (add_right_cancel
@@ -1298,8 +1304,8 @@ private lemma hittingAfter_cycleTwo_of_ne {e e' : SupportedEdge (cycleKernel 2)}
     simp
   filter_upwards [hae1] with ω hω1
   apply le_antisymm
-  · exact hittingAfter_le_of_mem le_rfl (Set.mem_singleton_iff.mpr hω1)
-  · exact le_hittingAfter ω
+  · exact Function.hittingAfter_le_of_mem le_rfl (Set.mem_singleton_iff.mpr hω1)
+  · exact Function.start_le_hittingAfter ω {e} 1
 
 /-- Exact transition-chain hitting time `transitionHittingTime (cycleKernel 2) = 3`
 for the deterministic two-state cycle on `Fin 2`. -/
@@ -1324,7 +1330,7 @@ theorem cycleKernel_two_transitionHittingTime :
     intro u v huv
     rw [transitionEdgeHittingTime_def]
     have hae :
-        (fun ω ↦ ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) {u} 1 ω)) =ᵐ[
+        (fun ω ↦ ENat.toENNReal (Function.hittingAfter ω {u} 1)) =ᵐ[
           markovChainLaw (Measure.dirac v) K] fun _ ↦ (1 : ℝ≥0∞) := by
       filter_upwards [hittingAfter_cycleTwo_of_ne huv.symm] with ω hω
       rw [hω, ENat.toENNReal_one]

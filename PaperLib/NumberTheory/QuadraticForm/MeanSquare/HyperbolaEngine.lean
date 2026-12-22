@@ -41,6 +41,11 @@ mean-square asymptotics of complex arithmetic functions:
   `ModularForm.isBigO_sum_sqMob_mul_ramFin_div_sub`,
   `ModularForm.isBigO_sum_sqMob_mul_ramFin_one_div_sub`
 * `ModularForm.chebyshevRankinSum`, `ModularForm.chebyshevRankinSum_mul_eq`
+
+## References
+
+* Zhipeng Lu, Xianchang Meng, *Asymptotic estimate on the distance energy of lattices*,
+  arXiv:2211.12682 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -640,7 +645,7 @@ private theorem eq_sq_gcd_of_coprime_mul_eq_sq {a b c : ℕ} (ha : a ≠ 0) (hb 
     by_contra h'; push Not at h'
     exact disjoint_left.mp hab.disjoint_primeFactors
       (Finsupp.mem_support_iff.mpr h'.1) (Finsupp.mem_support_iff.mpr h'.2)
-  simp only [Nat.factorization_pow, Nat.factorization_gcd ha hc, Finsupp.smul_apply, smul_eq_mul,
+  simp only [Nat.factorization_pow, Nat.factorization_gcd ha hc, smul_apply, smul_eq_mul,
     Finsupp.inf_apply]
   omega
 
@@ -709,7 +714,7 @@ theorem sqMob_prime_pow {S : Finset ℕ} (hS : ∀ q ∈ S, q.Prime) {p e : ℕ}
     · rw [sqMob_apply]; split_ifs with hcond
       · have heven : Even e := by
           have hv := congrArg (fun n ↦ n.factorization p) hcond.2.1
-          simp only [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul,
+          simp only [Nat.factorization_pow, smul_apply, smul_eq_mul,
             hp.factorization_self, mul_one] at hv
           exact ⟨(Nat.sqrt (p ^ e)).factorization p, by omega⟩
         obtain ⟨k, hk⟩ := heven

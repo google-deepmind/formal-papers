@@ -47,6 +47,11 @@ normed, and Banach spaces over a nontrivially normed field `𝕜`.
 * `NormedSpace.exists_ne_zero_norm_le`: nonzero scalars of arbitrarily small norm.
 * Positive and negative `[Nontrivial]` witnesses on `lp (fun _ : ℕ ↦ 𝕜) 2`,
   `EuclideanSpace 𝕜 (Fin 2)`, zero pairs, shifted `ℓ²` frames, and sequence equivalence.
+
+## References
+
+* Samir Kabbaj, Rafik Karkri, Hicham Zoubeir, *Perturbation of Schauder frames and besselian
+  Schauder frames in Banach spaces*, arXiv:2311.10758 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -529,14 +534,14 @@ private lemma symm_mem_closedSpan_of_image (T : E ≃L[𝕜] F) (s : Set E)
 def closedSpanMapEqCLE (T : E ≃L[𝕜] F) {s : Set E} {V : Submodule 𝕜 F}
     (hV : (Submodule.span 𝕜 (T '' s)).topologicalClosure = V) :
     (Submodule.span 𝕜 s).topologicalClosure ≃L[𝕜] V where
-  toFun x := ⟨T x, hV ▸ map_mem_closedSpan_image T s x.2⟩
-  invFun y := ⟨T.symm y, symm_mem_closedSpan_of_image T s (hV.symm ▸ y.2)⟩
+  toFun x := ⟨T x, hV ▸ map_mem_closedSpan_image T s x.property⟩
+  invFun y := ⟨T.symm y, symm_mem_closedSpan_of_image T s (hV.symm ▸ y.property)⟩
   map_add' _ _ := Subtype.ext (T.map_add _ _)
   map_smul' _ _ := Subtype.ext (T.map_smul _ _)
-  left_inv x := Subtype.ext (T.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (T.apply_symm_apply y.1)
-  continuous_toFun := (T.continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (T.symm.continuous.comp continuous_subtype_val).subtype_mk _
+  left_inv x := Subtype.ext (T.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (T.apply_symm_apply y.val)
+  continuous_toFun := (T.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (T.symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 @[simp, grind =] lemma closedSpanMapEqCLE_apply (T : E ≃L[𝕜] F) {s : Set E} {V : Submodule 𝕜 F}
     (hV : (Submodule.span 𝕜 (T '' s)).topologicalClosure = V)
@@ -680,13 +685,13 @@ theorem exists_seq_topologicalClosure_span_eq (V : Submodule 𝕜 E) (hV : IsClo
     [SeparableSpace V] :
     ∃ c : ℕ → E, (∀ n, c n ∈ V) ∧ (Submodule.span 𝕜 (Set.range c)).topologicalClosure = V := by
   have : Nonempty V := ⟨⟨0, V.zero_mem⟩⟩
-  refine ⟨fun n ↦ (denseSeq V n : E), fun n ↦ (denseSeq V n).2, le_antisymm
+  refine ⟨fun n ↦ (denseSeq V n : E), fun n ↦ (denseSeq V n).property, le_antisymm
     (Submodule.topologicalClosure_minimal _
-      (Submodule.span_le.mpr (Set.range_subset_iff.mpr fun n ↦ (denseSeq V n).2)) hV) ?_⟩
+      (Submodule.span_le.mpr (Set.range_subset_iff.mpr fun n ↦ (denseSeq V n).property)) hV) ?_⟩
   intro x hx
   have hmem : (⟨x, hx⟩ : V) ∈ closure (Set.range (denseSeq V)) :=
     (denseRange_denseSeq V).closure_eq.symm ▸ Set.mem_univ _
-  have hxcl := image_closure_subset_closure_image continuous_subtype_val ⟨⟨x, hx⟩, hmem, rfl⟩
+  have hxcl := image_closure_subset_closure_image continuous_subtypeVal ⟨⟨x, hx⟩, hmem, rfl⟩
   rw [← Set.range_comp] at hxcl
   exact closure_mono Submodule.subset_span hxcl
 
@@ -866,7 +871,7 @@ theorem schauderFrameConst_lp_two (𝕜 : Type*) [NontriviallyNormedField 𝕜] 
     ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by
       rw [one_mul]; refine lp.norm_mono (by norm_num) fun i ↦ ?_
       have hcoord : (schauderFramePartialSum 𝕜 a bDual n x) i = if i < n then x i else 0 := by
-        rw [schauderFramePartialSum_apply, lp.coeFn_sum, Finset.sum_apply]
+        rw [schauderFramePartialSum_apply, FunLike.coe_sum, Finset.sum_apply]
         by_cases hi : i < n
         · rw [Finset.sum_eq_single i]
           · simp [a, bDual, lp.evalCLM_apply, hi]

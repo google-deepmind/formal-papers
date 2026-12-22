@@ -6,6 +6,7 @@ public import PaperLib.SetTheory.Descriptive.CantorEngelking
 
 import PaperLib.Dynamics.Complex.BlaschkeProduct
 import Mathlib.Analysis.Calculus.DSlope
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.Topology.Algebra.Polynomial
@@ -49,6 +50,11 @@ sharpness counterexample build on this module in
 - `Polynomial.filledJuliaSet_subset_ball`, `Polynomial.isConnected_escapingSet`,
   `Polynomial.isConnected_filledJuliaSet_iff_isConnected_juliaSet`
 - `Polynomial.isConnected_preimage_ball_iff`
+
+## References
+
+* Rui-Xi Wang, *$p$-adic alternated Julia sets*, arXiv:2507.02133 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -253,14 +259,14 @@ private lemma isConnected_preimage_ball_of_forall_criticalPoints {Q : ℂ[X]} (h
     (((1 - (tw.1 : ℝ)) + (tw.1 : ℝ) * (R' / max R' ‖tw.2‖) : ℝ) : ℂ) * tw.2
   have hρ_cont : Continuous ρ := by
     refine (Complex.continuous_ofReal.comp ?_).mul continuous_snd
-    exact (continuous_const.sub (continuous_subtype_val.comp continuous_fst)).add
-      ((continuous_subtype_val.comp continuous_fst).mul (continuous_const.div
+    exact (continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).add
+      ((continuous_subtypeVal.comp continuous_fst).mul (continuous_const.div
         (continuous_const.max continuous_snd.norm) fun tw ↦
           ne_of_gt (hR'_pos.trans_le (le_max_left R' ‖tw.2‖))))
   have hρ_memA : ∀ (t : I) {w : ℂ}, w ∈ A → ρ (t, w) ∈ A := fun t {w} hw ↦ by
     have hw_gt : r_crit < ‖w‖ := hw
-    have ht0 : 0 ≤ (t : ℝ) := t.2.1
-    have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.2.2
+    have ht0 : 0 ≤ (t : ℝ) := t.property.1
+    have ht1 : 0 ≤ 1 - (t : ℝ) := sub_nonneg.mpr t.property.2
     have hmax_pos : 0 < max R' ‖w‖ := hR'_pos.trans_le (le_max_left R' ‖w‖)
     have hsc_nonneg : 0 ≤ (1 - (t : ℝ)) + (t : ℝ) * (R' / max R' ‖w‖) := by positivity
     change r_crit < ‖ρ (t, w)‖
@@ -293,13 +299,13 @@ private lemma isConnected_preimage_ball_of_forall_criticalPoints {Q : ℂ[X]} (h
     simp
   let E : Set ℂ := Q.eval ⁻¹' A
   let H : C(I × E, A) :=
-    ⟨fun te ↦ ⟨ρ (te.1, Q.eval te.2.1), hρ_memA te.1 te.2.2⟩,
+    ⟨fun te ↦ ⟨ρ (te.1, Q.eval te.2.val), hρ_memA te.1 te.2.property⟩,
       (hρ_cont.comp (continuous_fst.prodMk
-        (Q.continuous.comp (continuous_subtype_val.comp continuous_snd)))).subtype_mk _⟩
+        (Q.continuous.comp (continuous_subtypeVal.comp continuous_snd)))).subtype_mk _⟩
   have hH0 : ∀ e : E, H (0, e) = A.restrictPreimage Q.eval (ContinuousMap.id E e) :=
-    fun e ↦ Subtype.ext (hρ_zero (Q.eval e.1))
+    fun e ↦ Subtype.ext (hρ_zero (Q.eval e.val))
   let L : C(I × E, E) := hp.liftHomotopy H (ContinuousMap.id E) hH0
-  have hL_fix : ∀ e : E, ‖Q.eval e.1‖ ≤ R' → L (1, e) = e := fun e he ↦ by
+  have hL_fix : ∀ e : E, ‖Q.eval e.val‖ ≤ R' → L (1, e) = e := fun e he ↦ by
     let γ : C(I, A) := H.comp ((ContinuousMap.id I).prodMk (.const I e))
     have hγ0 : γ 0 = A.restrictPreimage Q.eval e := hH0 e
     have hconst : γ = ContinuousMap.const I (A.restrictPreimage Q.eval e) := by
@@ -314,16 +320,16 @@ private lemma isConnected_preimage_ball_of_forall_criticalPoints {Q : ℂ[X]} (h
   let U₂ : Set ℂ := Q.eval ⁻¹' ball (0 : ℂ) R'
   have hU₁_open : IsOpen U₁ := hA_open.preimage Q.continuous
   have hU₂_open : IsOpen U₂ := isOpen_ball.preimage Q.continuous
-  let r_map : ℂ → ℂ := fun x ↦ if hx : x ∈ U₁ then (L (1, ⟨x, hx⟩)).1 else x
+  let r_map : ℂ → ℂ := fun x ↦ if hx : x ∈ U₁ then (L (1, ⟨x, hx⟩)).val else x
   have hr_U₂ : ∀ x ∈ U₂, r_map x = x := fun x hx₂ ↦ by
     dsimp [r_map]; split_ifs with hx₁
     · exact congrArg Subtype.val (hL_fix ⟨x, hx₁⟩ (mem_ball_zero_iff.mp hx₂).le)
     · rfl
   have hr_cont_U₁ : ContinuousOn r_map U₁ :=
     continuousOn_iff_continuous_domRestrict.mpr <|
-      (continuous_subtype_val.comp
+      (continuous_subtypeVal.comp
         (L.continuous.comp (continuous_const.prodMk continuous_id))).congr
-        fun y ↦ (dite_eq_left_iff.mpr fun h ↦ (h y.2).elim).symm
+        fun y ↦ (dite_eq_left_iff.mpr fun h ↦ (h y.property).elim).symm
   have hr_cont_U₂ : ContinuousOn r_map U₂ := continuousOn_id.congr hr_U₂
   have hr_cont : Continuous r_map := continuous_iff_continuousAt.mpr fun x ↦ by
     by_cases hx₁ : x ∈ U₁
@@ -335,10 +341,10 @@ private lemma isConnected_preimage_ball_of_forall_criticalPoints {Q : ℂ[X]} (h
     rintro _ ⟨x, rfl⟩
     dsimp [r_map]; split_ifs with hx₁
     · have hproj := congr_fun (hp.liftHomotopy_lifts H (ContinuousMap.id E) hH0) (1, ⟨x, hx₁⟩)
-      have heval : Q.eval (L (1, ⟨x, hx₁⟩)).1 = ρ (1, Q.eval x) :=
+      have heval : Q.eval (L (1, ⟨x, hx₁⟩)).val = ρ (1, Q.eval x) :=
         congrArg Subtype.val hproj
       exact mem_ball_zero_iff.mpr (by
-        change ‖Q.eval (L (1, ⟨x, hx₁⟩)).1‖ < R
+        change ‖Q.eval (L (1, ⟨x, hx₁⟩)).val‖ < R
         rw [heval]; exact (hρ_one_le _).trans_lt hR'_lt_R)
     · exact mem_ball_zero_iff.mpr <|
         (not_lt.mp (show ¬ r_crit < ‖Q.eval x‖ from hx₁)).trans_lt hrcrit_lt

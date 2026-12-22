@@ -157,7 +157,7 @@ private lemma exists_isOpen_hitCount_ne_of_ne [T0Space α] {w₁ w₂ : Sym α n
   let B : Finset α := S.filter fun b ↦ ¬ b ⤳ a
   have hB : ∀ b ∈ B, ∃ V : Set α, IsOpen V ∧ a ∈ V ∧ b ∉ V := fun b hb ↦
     not_specializes_iff_exists_open.mp (Finset.mem_filter.mp hb).2
-  choose V hV_open haV hbV using fun b : B ↦ hB b.1 b.2
+  choose V hV_open haV hbV using fun b : B ↦ hB b.val b.property
   let U : Set α := ⋂ b : B, V b
   have hU_open : IsOpen U := isOpen_iInter_of_finite hV_open
   have hUS : S.filter (· ∈ U) = S.filter (fun x ↦ x ⤳ a) := by
@@ -774,7 +774,7 @@ theorem bottleneckDist_two_int_zero_three_four_one :
         norm_num
       linarith [dist_le_pi_dist ![(0 : ℤ), 3] (![(4 : ℤ), 1] ∘ τ) 0]
     · have hτ0' : τ 0 = 1 := by
-        obtain ⟨k, hk⟩ : ∃ k : ℕ, ∃ hk : k < 2, τ 0 = ⟨k, hk⟩ := ⟨(τ 0).1, (τ 0).2, rfl⟩
+        obtain ⟨k, hk⟩ : ∃ k : ℕ, ∃ hk : k < 2, τ 0 = ⟨k, hk⟩ := ⟨(τ 0).val, (τ 0).isLt, rfl⟩
         rcases hk with ⟨hk, hτ_eq⟩
         have hk0 : k ≠ 0 := fun h ↦ hτ0 (hτ_eq.trans (Fin.ext h))
         exact hτ_eq.trans (Fin.ext (show k = 1 by omega))

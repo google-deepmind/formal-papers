@@ -47,6 +47,9 @@ disjoint balls isolating a finite set `S` of isolated zeros of `F`. This injects
 * A. J. Sommese and C. W. Wampler, *The Numerical Solution of Systems of Polynomials Arising in
   Engineering and Science*, World Scientific, Hackensack, NJ, 2005, Chapter 8, Theorem 8.4.1,
   ISBN `978-981-256-184-8`.
+* Karthik Sheshadri, *A short proof of a quadratic lower bound on the border determinantal
+  complexity of $x_1^n+\cdots+x_n^n$ over $\mathbb{C}$: A simple human exposition*,
+  arXiv:2606.11090 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -201,7 +204,7 @@ private lemma multihomogeneous_bezout_card_isolatedZeros_le_fin {K R : ℕ} (r :
       (∀ a ∈ S, ∀ x ∈ Metric.closedBall a ε, (∀ j, eval x (F j) = 0) → x = a) ∧
       (∀ a ∈ S, ∀ b ∈ S, a ≠ b → Disjoint (Metric.ball a ε) (Metric.ball b ε)) := by
     by_cases hSne : S.Nonempty
-    · choose ra hra_pos hra_uniq using fun a : S ↦ hiso_ball a.1 a.2
+    · choose ra hra_pos hra_uniq using fun a : S ↦ hiso_ball a.val a.property
       let ε₁ : ℝ := S.attach.inf' (Finset.attach_nonempty_iff.mpr hSne) ra
       have hε₁_pos : 0 < ε₁ := (Finset.lt_inf'_iff _).mpr fun a _ ↦ hra_pos a
       let P : Finset (((Σ l : Fin K, Fin (r l)) → ℂ) × ((Σ l : Fin K, Fin (r l)) → ℂ)) :=
@@ -305,7 +308,7 @@ private lemma multihomogeneous_bezout_card_isolatedZeros_le_fin {K R : ℕ} (r :
       (∀ x ∈ Metric.closedBall a ε, ‖g x - fun j ↦ eval x (F j)‖ < δ) →
       ∃ x ∈ Metric.ball a ε, g x = 0 := by
     by_cases hSne : S.Nonempty
-    · choose δa hδa_pos hδa_pers using fun a : S ↦ hpers_each a.1 a.2
+    · choose δa hδa_pos hδa_pers using fun a : S ↦ hpers_each a.val a.property
       let δ : ℝ := S.attach.inf' (Finset.attach_nonempty_iff.mpr hSne) δa
       have hδ_pos : 0 < δ := (Finset.lt_inf'_iff _).mpr fun a _ ↦ hδa_pos a
       refine ⟨δ, hδ_pos, fun a ha g hg hclose ↦ ?_⟩
@@ -411,9 +414,9 @@ private lemma multihomogeneous_bezout_card_isolatedZeros_le_fin {K R : ℕ} (r :
       _ < Ctot * (δ / Ctot) := mul_lt_mul_of_pos_right hcoeff_lt (div_pos hδ_pos hCtot_pos)
       _ = δ := mul_div_cancel₀ δ hCtot_pos.ne'
   -- Each `a ∈ S` gives a zero `xG a ∈ Metric.ball a ε` of `chartEval G 0`.
-  have hzero_each : ∀ a : S, ∃ x ∈ Metric.ball a.1 ε, chartEval G (fun _ ↦ 0) x = 0 := fun a ↦
-    hδ_pers a.1 a.2 (chartEval G (fun _ ↦ 0))
-      ((contDiff_chartEval G (fun _ ↦ 0)).restrict_scalars ℝ) (hG_close a.1 a.2)
+  have hzero_each : ∀ a : S, ∃ x ∈ Metric.ball a.val ε, chartEval G (fun _ ↦ 0) x = 0 := fun a ↦
+    hδ_pers a.val a.property (chartEval G (fun _ ↦ 0))
+      ((contDiff_chartEval G (fun _ ↦ 0)).restrict_scalars ℝ) (hG_close a.val a.property)
   choose xG hxG_ball hxG_zero using hzero_each
   let φ : S → MultiProj r := fun a ↦ chartPoint (fun _ ↦ 0) (xG a)
   have hφ_mem : ∀ a : S, φ a ∈ multiProjZeroSet G := fun a ↦
@@ -423,7 +426,7 @@ private lemma multihomogeneous_bezout_card_isolatedZeros_le_fin {K R : ℕ} (r :
     intro a₁ a₂ heq
     have hx_eq : xG a₁ = xG a₂ := chartPoint_injective (fun _ ↦ 0) heq
     by_contra hne
-    have hdisj := hε_disj a₁.1 a₁.2 a₂.1 a₂.2 (fun h ↦ hne (Subtype.ext h))
+    have hdisj := hε_disj a₁.val a₁.property a₂.val a₂.property (fun h ↦ hne (Subtype.ext h))
     exact Set.disjoint_left.mp hdisj (hxG_ball a₁) (hx_eq ▸ hxG_ball a₂)
   obtain ⟨hG_fin, hG_card⟩ :=
     ncard_multiProjZeroSet_eq_multihomogBezoutBound_of_mem_regular hcard hG_reg

@@ -60,6 +60,11 @@ equation, we establish `Fourier.diracWalkKernel_eq_fourier_integral`.
   `Fourier.diracWalkDiagKernel_diag`, `Fourier.DiracWalkNonvanishingConjecture`,
   `Fourier.diracWalkNonvanishingConjecture_iff`: companion diagonal propagator kernel and the
   unit-mass interior nonvanishing conjecture of Kuyanov and Slizkov.
+
+## References
+
+* Fedor Kuyanov, Alexey Slizkov, *Feynman checkers: number-theoretic properties*,
+  arXiv:2210.07306 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

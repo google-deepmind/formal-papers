@@ -39,6 +39,11 @@ lattice homomorphisms under standard Lean axioms.
   `StoneSpectrum.possCanonicalRel_comap_iff_of_surjective`,
   `StoneSpectrum.exists_comap_eq_of_possCanonicalRel_of_surjective`: bounded morphism and
   generated subframe duality for operator homomorphisms.
+
+## References
+
+* Ivo Düntsch, Rafał Gruszczyński, Paula Menchón, *Betweenness algebras*, arXiv:2309.00159
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,15 +105,15 @@ theorem IsPossibilityOp.mono_coord {f : (Fin n → A) → A} (hf : IsPossibility
 /-- Every possibility operator is jointly monotone with respect to the coordinatewise order. -/
 theorem IsPossibilityOp.mono {f : (Fin n → A) → A} (hf : IsPossibilityOp f)
     {x y : Fin n → A} (hxy : ∀ i, x i ≤ y i) : f x ≤ f y := by
-  let z : ℕ → Fin n → A := fun k j ↦ if j.1 < k then y j else x j
+  let z : ℕ → Fin n → A := fun k j ↦ if j.val < k then y j else x j
   suffices hstep : ∀ k : ℕ, k ≤ n → f x ≤ f (z k) by
-    have hzn : z n = y := funext fun j ↦ ite_eq_left_iff.mpr fun h ↦ absurd j.2 h
+    have hzn : z n = y := funext fun j ↦ ite_eq_left_iff.mpr fun h ↦ absurd j.isLt h
     exact hzn ▸ hstep n le_rfl
   intro k hk
   induction k with
   | zero =>
     have hz0 : z 0 = x :=
-      funext fun j ↦ ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.not_lt_zero j.1)
+      funext fun j ↦ ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.not_lt_zero j.val)
     exact hz0 ▸ le_rfl
   | succ k ih =>
     let ik : Fin n := ⟨k, Nat.lt_of_succ_le hk⟩
@@ -118,8 +123,8 @@ theorem IsPossibilityOp.mono {f : (Fin n → A) → A} (hf : IsPossibilityOp f)
       ext j
       by_cases hj : j = ik
       · subst hj; simp [z, ik]
-      · have hne : j.1 ≠ k := fun h ↦ hj (Fin.ext h)
-        have hlt_iff : j.1 < k + 1 ↔ j.1 < k := by omega
+      · have hne : j.val ≠ k := fun h ↦ hj (Fin.ext h)
+        have hlt_iff : j.val < k + 1 ↔ j.val < k := by omega
         simp [hj, z, hlt_iff]
     calc
       f x ≤ f (z k) := ih (Nat.le_of_succ_le hk)
@@ -390,27 +395,27 @@ private theorem exists_stoneSpectrum_possCanonicalRel_of_pfilter
     ∃ U : Fin m → StoneSpectrum B,
       (∀ i, F i ≤ (U i).toPFilter) ∧ possCanonicalRel f U W := by
   suffices hstep : ∀ k : ℕ, k ≤ m →
-      ∃ U : (i : Fin m) → i.1 < k → StoneSpectrum B,
-        (∀ (i : Fin m) (hi : i.1 < k), F i ≤ (U i hi).toPFilter) ∧
+      ∃ U : (i : Fin m) → i.val < k → StoneSpectrum B,
+        (∀ (i : Fin m) (hi : i.val < k), F i ≤ (U i hi).toPFilter) ∧
         (∀ y : Fin m → B,
-          (∀ (i : Fin m) (hi : i.1 < k), y i ∈ U i hi) →
-          (∀ (i : Fin m), k ≤ i.1 → y i ∈ F i) → f y ∈ W) by
+          (∀ (i : Fin m) (hi : i.val < k), y i ∈ U i hi) →
+          (∀ (i : Fin m), k ≤ i.val → y i ∈ F i) → f y ∈ W) by
     obtain ⟨U, hFU, hUW⟩ := hstep m le_rfl
-    exact ⟨fun i ↦ U i i.2, fun i ↦ hFU i i.2,
-      fun y hy ↦ hUW y (fun i _ ↦ hy i) (fun i hi ↦ absurd i.2 (not_lt.mpr hi))⟩
+    exact ⟨fun i ↦ U i i.isLt, fun i ↦ hFU i i.isLt,
+      fun y hy ↦ hUW y (fun i _ ↦ hy i) (fun i hi ↦ absurd i.isLt (not_lt.mpr hi))⟩
   intro k hk
   induction k with
   | zero =>
-    exact ⟨fun i hi ↦ absurd hi (Nat.not_lt_zero i.1),
-      fun i hi ↦ absurd hi (Nat.not_lt_zero i.1),
-      fun y _ hyF ↦ hFW y (fun i ↦ hyF i (Nat.zero_le i.1))⟩
+    exact ⟨fun i hi ↦ absurd hi (Nat.not_lt_zero i.val),
+      fun i hi ↦ absurd hi (Nat.not_lt_zero i.val),
+      fun y _ hyF ↦ hFW y (fun i ↦ hyF i (Nat.zero_le i.val))⟩
   | succ k ih =>
     have hk_lt : k < m := Nat.lt_of_succ_le hk
     obtain ⟨U, hFU, hUW⟩ := ih (Nat.le_of_succ_le hk)
     let ik : Fin m := ⟨k, hk_lt⟩
     let Valid : (Fin m → B) → Prop := fun z ↦
-      (∀ (i : Fin m) (hi : i.1 < k), z i ∈ U i hi) ∧
-      (∀ (i : Fin m), k + 1 ≤ i.1 → z i ∈ F i)
+      (∀ (i : Fin m) (hi : i.val < k), z i ∈ U i hi) ∧
+      (∀ (i : Fin m), k + 1 ≤ i.val → z i ∈ F i)
     let I : Order.Ideal B :=
       { carrier := {b : B | ∃ z : Fin m → B, Valid z ∧ f (Function.update z ik b) ∉ W}
         lower' := fun {b₁ b₂} hb ⟨z, hz, hfz⟩ ↦
@@ -439,19 +444,19 @@ private theorem exists_stoneSpectrum_possCanonicalRel_of_pfilter
       · intro i hi
         by_cases hik : i = ik
         · subst hik; simpa using hbF
-        · have hi' : k + 1 ≤ i.1 := by
-            have hne : i.1 ≠ k := fun h ↦ hik (Fin.ext h)
+        · have hi' : k + 1 ≤ i.val := by
+            have hne : i.val ≠ k := fun h ↦ hik (Fin.ext h)
             omega
           simpa [hik] using hz.2 i hi'
     obtain ⟨Pk, hPk, hFPk, hPkI⟩ := DistribLattice.prime_filter_of_disjoint_filter_ideal hdisj
     let Uk : StoneSpectrum B := ⟨Pk, hPk⟩
-    let U' : (i : Fin m) → i.1 < k + 1 → StoneSpectrum B := fun i _ ↦
-      if h : i.1 < k then U i h else Uk
+    let U' : (i : Fin m) → i.val < k + 1 → StoneSpectrum B := fun i _ ↦
+      if h : i.val < k then U i h else Uk
     refine ⟨U', fun i hi ↦ ?_, fun y hyU' hyF ↦ ?_⟩
     · dsimp only [U']
       split_ifs with h
       · exact hFU i h
-      · have hik : i = ik := Fin.ext (show i.1 = k by omega)
+      · have hik : i = ik := Fin.ext (show i.val = k by omega)
         subst hik; exact hFPk
     · have hyValid : Valid y :=
         ⟨fun i hi ↦ by simpa [U', hi] using hyU' i (Nat.lt_succ_of_lt hi), hyF⟩
@@ -558,8 +563,8 @@ theorem exists_eq_ofAtom_of_finite {B : Type*} [BooleanAlgebra B] [Finite B]
   have htop : (BooleanAlgebra.atomsBelow (⊤ : B)).sup Subtype.val ∈ U := by
     rw [BooleanAlgebra.sup_atomsBelow]; exact U.top_mem
   obtain ⟨a, _, haU⟩ := finsetSup_mem_iff.mp htop
-  refine ⟨a.1, a.2, StoneSpectrum.ext ?_⟩
-  exact (Order.PFilter.eq_of_le_of_isPrime (ofAtom a.1 a.2).isPrime U.isPrime.isProper
+  refine ⟨a.val, a.property, StoneSpectrum.ext ?_⟩
+  exact (Order.PFilter.eq_of_le_of_isPrime (ofAtom a.val a.property).isPrime U.isPrime.isProper
     fun x hx ↦ U.mem_of_le (mem_ofAtom_iff.mp hx) haU).symm
 
 /-- Every infinite Boolean algebra `B` admits a non-atomic ultrafilter `U : StoneSpectrum B`
@@ -577,20 +582,22 @@ theorem exists_not_isAtom_mem_of_infinite {B : Type*} [BooleanAlgebra B] [Infini
   have htop_notMem : (⊤ : B) ∉ I := by
     rintro ⟨s, htop⟩
     have hsup : s.sup Subtype.val = ⊤ := top_le_iff.mp htop
-    let g : B → (s → Bool) := fun x a ↦ decide (a.1.1 ≤ x)
+    let g : B → (s → Bool) := fun x a ↦ decide (a.val.val ≤ x)
     have hginj : Function.Injective g := fun x y hxy ↦ by
-      have hterm : ∀ a ∈ s, x ⊓ a.1 = y ⊓ a.1 := fun a has ↦ by
-        have hiff : a.1 ≤ x ↔ a.1 ≤ y := by simpa [g] using congrFun hxy ⟨a, has⟩
-        by_cases hax : a.1 ≤ x
+      have hterm : ∀ a ∈ s, x ⊓ a.val = y ⊓ a.val := fun a has ↦ by
+        have hiff : a.val ≤ x ↔ a.val ≤ y := by simpa [g] using congrFun hxy ⟨a, has⟩
+        by_cases hax : a.val ≤ x
         · rw [inf_eq_right.mpr hax, inf_eq_right.mpr (hiff.mp hax)]
-        · have hdx := ((BooleanAlgebra.isAtom_iff_le_or_disjoint.mp a.2).2 x).resolve_left hax
+        · have hdx := ((BooleanAlgebra.isAtom_iff_le_or_disjoint.mp a.property).2 x).resolve_left
+            hax
           have hdy :=
-            ((BooleanAlgebra.isAtom_iff_le_or_disjoint.mp a.2).2 y).resolve_left (mt hiff.mpr hax)
+            ((BooleanAlgebra.isAtom_iff_le_or_disjoint.mp a.property).2 y).resolve_left
+                (mt hiff.mpr hax)
           rw [hdx.symm.eq_bot, hdy.symm.eq_bot]
       calc
         x = x ⊓ s.sup Subtype.val := by rw [hsup, inf_top_eq]
-        _ = s.sup (fun a ↦ x ⊓ a.1) := Finset.sup_inf_distrib_left ..
-        _ = s.sup (fun a ↦ y ⊓ a.1) := Finset.sup_congr rfl hterm
+        _ = s.sup (fun a ↦ x ⊓ a.val) := Finset.sup_inf_distrib_left ..
+        _ = s.sup (fun a ↦ y ⊓ a.val) := Finset.sup_congr rfl hterm
         _ = y ⊓ s.sup Subtype.val := (Finset.sup_inf_distrib_left ..).symm
         _ = y := by rw [hsup, inf_top_eq]
     have _ : Finite B := Finite.of_injective g hginj
@@ -634,9 +641,10 @@ theorem principalPoint_injective (W : Type*) : Function.Injective (principalPoin
 theorem exists_eq_principalPoint_of_finite {W : Type*} [Finite W] (U : StoneSpectrum (Set W)) :
     ∃ w : W, U = principalPoint w := by
   obtain ⟨s, hs, rfl⟩ := exists_eq_ofAtom_of_finite U
-  obtain ⟨w, hw⟩ := Set.nonempty_iff_ne_empty.mpr hs.ne_bot
+  obtain ⟨w, hw⟩ := Set.ne_empty_iff_nonempty.mp hs.ne_bot
   have hsing : ({w} : Set W) = s :=
-    (hs.le_iff.mp (Set.singleton_subset_iff.mpr hw)).resolve_left (Set.singleton_ne_empty w)
+    (hs.le_iff.mp (Set.singleton_subset_iff.mpr hw)).resolve_left
+      (Set.singleton_nonempty w).ne_empty
   refine ⟨w, SetLike.ext fun t ↦ ?_⟩
   rw [mem_ofAtom_iff, ← hsing, Set.singleton_subset_iff, mem_principalPoint_iff]
 
@@ -916,10 +924,6 @@ theorem principalPoint_dichotomy_fin_two_vs_nat :
     Infinite.of_injective (fun n : ℕ ↦ ({n} : Set ℕ)) Set.singleton_injective
   obtain ⟨U, hU⟩ := exists_not_isAtom_mem_of_infinite (B := Set ℕ)
   refine ⟨U, fun n hn ↦ ?_⟩
-  have hatom : IsAtom ({n} : Set ℕ) := ⟨Set.singleton_ne_empty n, fun s hs ↦ by
-    rcases Set.eq_empty_or_nonempty s with rfl | ⟨m, hm⟩
-    · rfl
-    · exact absurd (Set.singleton_subset_iff.mpr ((hs.le hm : m = n) ▸ hm)) hs.not_ge⟩
-  exact hU {n} hatom (hn ▸ mem_principalPoint_iff.mpr rfl)
+  exact hU {n} (Set.isAtom_singleton n) (hn ▸ mem_principalPoint_iff.mpr rfl)
 
 end StoneSpectrum

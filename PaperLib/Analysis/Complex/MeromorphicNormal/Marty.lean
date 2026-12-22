@@ -65,6 +65,8 @@ sharpness on the unit disc.
 * F. Marty, *Recherches sur la répartition des valeurs d'une fonction méromorphe*, Ann. Fac. Sci.
   Univ. Toulouse (3) **23** (1931), 183–261.
 * J. L. Schiff, *Normal Families*, Universitext, Springer, 1993.
+* Shahar Nevo, Xuecheng Pang, *A Non explicit counterexample to a problem of quasi-normality*,
+  arXiv:1111.0841 (2011) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -552,7 +554,7 @@ theorem sphericalChordalDist_le_two_mul_intervalIntegral_meromorphicSphericalDer
     have hsph_cont :
         Continuous (fun x : OnePoint ℂ ↦
           (OnePoint.homeomorphSphere x : EuclideanSpace ℝ (Fin 3))) :=
-      continuous_subtype_val.comp OnePoint.homeomorphSphere.continuous
+      continuous_subtypeVal.comp OnePoint.homeomorphSphere.continuous
     have hg_cont : ContinuousOn g (Icc (0 : ℝ) 1) := fun t ht ↦
       ((innerSL ℝ v).continuous.continuousAt.comp (hsph_cont.continuousAt.comp
         ((hmd t ht).continuousAt.comp hγ_cont.continuousAt))).continuousWithinAt
@@ -801,17 +803,18 @@ private lemma isNormalMeromorphicOn_ball_of_bounded_sphericalDeriv {ℱ : Set (�
       ((equicontinuous_restrict_iff
         (fun n z ↦ (OnePoint.homeomorphSphere (f n z) : EuclideanSpace ℝ (Fin 3)))).mpr
         heq_on) fun x ↦
-      ⟨Metric.sphere 0 1, isCompact_sphere 0 1, fun n ↦ (OnePoint.homeomorphSphere (f n x)).2⟩
+      ⟨Metric.sphere 0 1, isCompact_sphere 0 1, fun n ↦ (OnePoint.homeomorphSphere
+          (f n x)).property⟩
   obtain ⟨H₀, -, φ, hφ, hlim⟩ := hcpt.tendsto_subseq (x := Fsph) fun n ↦ subset_closure ⟨n, rfl⟩
   let H : ℂ → EuclideanSpace ℝ (Fin 3) := fun z ↦ if hz : z ∈ U then H₀ ⟨z, hz⟩ else 0
-  have hH_res : (H ∘ (Subtype.val : U → ℂ)) = fun x : U ↦ H₀ x := by funext x; simp [H, x.2]
+  have hH_res : (H ∘ (Subtype.val : U → ℂ)) = fun x : U ↦ H₀ x := by funext x; simp [H, x.property]
   have hconv : TendstoLocallyUniformlyOn
       (fun k z ↦ (OnePoint.homeomorphSphere (f (φ k) z) : EuclideanSpace ℝ (Fin 3))) H atTop U := by
     rw [tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe, hH_res]
     exact ContinuousMap.tendsto_iff_tendstoLocallyUniformly.mp hlim
   have hsphere : ∀ z ∈ U, H z ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := fun z hz ↦
     isClosed_sphere.mem_of_tendsto (hconv.tendsto_at hz)
-      (Eventually.of_forall fun k ↦ (OnePoint.homeomorphSphere (f (φ k) z)).2)
+      (Eventually.of_forall fun k ↦ (OnePoint.homeomorphSphere (f (φ k) z)).property)
   let g : ℂ → OnePoint ℂ := fun z ↦
     if hz : z ∈ U then OnePoint.homeomorphSphere.symm ⟨H z, hsphere z hz⟩ else ∞
   refine ⟨φ, g, hφ, tendstoChordallyOn_iff.mpr (hconv.congr_right fun z hz ↦ ?_)⟩
@@ -898,31 +901,34 @@ theorem exists_subseq_tendstoChordallyOn_univ_of_eventually_bounded_sphericalDer
       P m (σ ∘ stepEta m σ hσ) (hstep m σ hσ).choose_spec.2.choose :=
     (hstep m σ hσ).choose_spec.2.choose_spec
   let S : ℕ → {s : ℕ → ℕ // StrictMono s} := Nat.rec ⟨id, strictMono_id⟩ fun m cur ↦
-    ⟨cur.1 ∘ stepEta m cur.1 cur.2, cur.2.comp (stepEta_mono m cur.1 cur.2)⟩
-  let g_fn : ℕ → ℂ → OnePoint ℂ := fun m ↦ (hstep m (S m).1 (S m).2).choose_spec.2.choose
-  have hS_sub : ∀ d m : ℕ, ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ (S (m + 1 + d)).1 = (S (m + 1)).1 ∘ ψ := by
+    ⟨cur.val ∘ stepEta m cur.val cur.property, cur.property.comp
+        (stepEta_mono m cur.val cur.property)⟩
+  let g_fn : ℕ → ℂ → OnePoint ℂ := fun m ↦ (hstep m (S m).val (S m).property).choose_spec.2.choose
+  have hS_sub : ∀ d m : ℕ, ∃ ψ : ℕ →
+      ℕ, StrictMono ψ ∧ (S (m + 1 + d)).val = (S (m + 1)).val ∘ ψ := by
     intro d m; induction d with
     | zero => exact ⟨id, strictMono_id, rfl⟩
     | succ d ih =>
       obtain ⟨ψ, hψ, heq⟩ := ih
-      exact ⟨ψ ∘ stepEta (m + 1 + d) (S (m + 1 + d)).1 (S (m + 1 + d)).2,
-        hψ.comp (stepEta_mono (m + 1 + d) (S (m + 1 + d)).1 (S (m + 1 + d)).2),
-        congrArg (· ∘ stepEta (m + 1 + d) (S (m + 1 + d)).1 (S (m + 1 + d)).2) heq⟩
-  let τ : ℕ → ℕ := fun k ↦ (S (k + 1)).1 k
+      exact ⟨ψ ∘ stepEta (m + 1 + d) (S (m + 1 + d)).val (S (m + 1 + d)).property,
+        hψ.comp (stepEta_mono (m + 1 + d) (S (m + 1 + d)).val (S (m + 1 + d)).property),
+        congrArg (· ∘ stepEta (m + 1 + d) (S (m + 1 + d)).val (S (m + 1 + d)).property) heq⟩
+  let τ : ℕ → ℕ := fun k ↦ (S (k + 1)).val k
   have hτ : StrictMono τ := strictMono_nat_of_lt_succ fun k ↦
-    (S (k + 1)).2 (Nat.lt_of_lt_of_le (Nat.lt_succ_self k)
-      ((stepEta_mono (k + 1) (S (k + 1)).1 (S (k + 1)).2).id_le (k + 1)))
-  have hdiag_mem : ∀ m k : ℕ, m ≤ k → ∃ p : ℕ, k ≤ p ∧ τ k = (S (m + 1)).1 p := fun m k hmk ↦ by
+    (S (k + 1)).property (Nat.lt_of_lt_of_le (Nat.lt_succ_self k)
+      ((stepEta_mono (k + 1) (S (k + 1)).val (S (k + 1)).property).id_le (k + 1)))
+  have hdiag_mem : ∀ m k : ℕ, m ≤ k → ∃ p : ℕ, k ≤ p ∧ τ k = (S (m + 1)).val p := fun m k hmk ↦ by
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hmk
     obtain ⟨ψ, hψ, heq⟩ := hS_sub d m
-    have heq' : (S (m + d + 1)).1 = (S (m + 1)).1 ∘ ψ := by
+    have heq' : (S (m + d + 1)).val = (S (m + 1)).val ∘ ψ := by
       simpa [Nat.add_assoc, Nat.add_comm 1 d] using heq
     exact ⟨ψ (m + d), hψ.id_le _, congrFun heq' (m + d)⟩
   have hdiag_conv : ∀ m : ℕ, TendstoChordallyOn (fun k ↦ G (τ k)) (g_fn m) atTop (U m) := fun m ↦ by
     rw [tendstoChordallyOn_iff_forall_isCompact isOpen_ball]
     intro K hKU hK ε hε
     obtain ⟨N, hN⟩ := eventually_atTop.mp
-      ((stepSpec m (S m).1 (S m).2).2.eventually_sphericalChordalDist_lt_of_isCompact hKU hK hε)
+      ((stepSpec m (S m).val
+          (S m).property).2.eventually_sphericalChordalDist_lt_of_isCompact hKU hK hε)
     refine eventually_atTop.mpr ⟨max m N, fun k hk z hz ↦ ?_⟩
     obtain ⟨p, hpk, hp⟩ := hdiag_mem m k ((le_max_left m N).trans hk)
     exact hp ▸ hN p (((le_max_right m N).trans hk).trans hpk) z hz
@@ -939,7 +945,7 @@ theorem exists_subseq_tendstoChordallyOn_univ_of_eventually_bounded_sphericalDer
     fun m ↦ (hdiag_conv m).congr_right (hg_agree m).symm⟩
   have hzm : z ∈ U (Nat.ceil ‖z‖) :=
     mem_ball_zero_iff.mpr (lt_of_le_of_lt (Nat.le_ceil ‖z‖) (by linarith))
-  exact (((stepSpec (Nat.ceil ‖z‖) (S _).1 (S _).2).1 z hzm).mdifferentiableAt
+  exact (((stepSpec (Nat.ceil ‖z‖) (S _).val (S _).property).1 z hzm).mdifferentiableAt
     (isOpen_ball.mem_nhds hzm)).congr_of_eventuallyEq
       (Eventually.mono (isOpen_ball.mem_nhds hzm) (hg_agree _))
 

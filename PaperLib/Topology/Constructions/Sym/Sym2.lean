@@ -154,7 +154,7 @@ theorem continuous_iff_comp_mk {g : Sym2 α → β} :
 /-- `Sym2.lift f : Sym2 α → β` is continuous if and only if the uncurried symmetric map
 `Function.uncurry f.1 : α × α → β` is continuous. -/
 theorem continuous_lift {f : {f : α → α → β // ∀ a b, f a b = f b a}} :
-    Continuous (Sym2.lift f) ↔ Continuous (Function.uncurry f.1) :=
+    Continuous (Sym2.lift f) ↔ Continuous (Function.uncurry f.val) :=
   continuous_iff_comp_mk
 
 /-- The unordered-pair projection `fun p : α × α ↦ s(p.1, p.2)` is an open map. -/
@@ -703,7 +703,7 @@ theorem connectedSpace_iff : ConnectedSpace (Sym2 α) ↔ ConnectedSpace α := b
     rw [or_iff_not_imp_left]
     intro hne_emp
     by_contra hne_univ
-    obtain ⟨a, ha⟩ := Set.nonempty_iff_ne_empty.mpr hne_emp
+    obtain ⟨a, ha⟩ := Set.ne_empty_iff_nonempty.mp hne_emp
     obtain ⟨b, hb⟩ : Sᶜ.Nonempty := Set.nonempty_compl.mpr hne_univ
     rcases isClopen_iff.mp (isClopen_setOf_crosses hS) with hC_emp | hC_univ
     · have hab : s(a, b) ∈ {p : Sym2 α | p.Crosses S} :=

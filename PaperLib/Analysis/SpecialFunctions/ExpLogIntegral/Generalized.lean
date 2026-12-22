@@ -750,13 +750,13 @@ private lemma expIntegralTail_eq_Gamma_sub_series_of_re_lt_one {z : ℂ} (hz : z
   have hinj : InjOn (fun u : ℝ ↦ a * u) (Ioi (0 : ℝ)) := (mul_right_injective₀ ha.ne').injOn
   have hpt : ∀ u ∈ Ioi (0 : ℝ),
       |a| • (((Real.exp (-(a * u)) : ℝ) : ℂ) * ((a * u : ℝ) : ℂ) ^ (1 - z - 1) *
-        (a : ℂ) ^ (z - 1)) = (u : ℂ) ^ (-z) * exp (-((a : ℂ) * (u : ℂ))) := fun u (hu : 0 < u) ↦ by
+        (a : ℂ) ^ (z - 1)) = (u : ℂ) ^ (-z) * exp (-((a : ℂ) * (u : ℂ))) := fun u _ ↦ by
     have haC : (a : ℂ) ≠ 0 := ofReal_ne_zero.mpr ha.ne'
     have ha_pow : (a : ℂ) * (a : ℂ) ^ (-z) * (a : ℂ) ^ (z - 1) = 1 := by
       rw [mul_assoc, ← cpow_add _ _ haC, show -z + (z - 1) = -1 by ring, cpow_neg_one,
         mul_inv_cancel₀ haC]
     rw [abs_of_pos ha, Complex.real_smul, show 1 - z - 1 = -z by ring, ofReal_mul,
-      mul_cpow_ofReal_nonneg ha.le hu.le, ofReal_exp, ofReal_neg, ofReal_mul]
+      ofReal_mul_cpow ha.le, ofReal_exp, ofReal_neg, ofReal_mul]
     linear_combination ((u : ℂ) ^ (-z) * exp (-((a : ℂ) * (u : ℂ)))) * ha_pow
   have hgamma : Gamma (1 - z) * (a : ℂ) ^ (z - 1) =
       ∫ u in Ioi (0 : ℝ), (u : ℂ) ^ (-z) * exp (-((a : ℂ) * (u : ℂ))) := by

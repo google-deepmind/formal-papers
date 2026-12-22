@@ -74,6 +74,11 @@ explicit Euler step-size criteria for continuous-time linearizations:
   `Dynamics.not_isBigO_half_pow_jordanHalfMap`,
   `Dynamics.quadSqMap`, `Dynamics.isDiscreteAttractingPt_quadSqMap`,
   `Dynamics.not_isBigO_zero_pow_quadSqMap`.
+
+## References
+
+* Sachin Kumar Danisetty, Santhosh Reddy Mylaram, Pawan Kumar, *Adaptive Consensus Optimization
+  Method for GANs*, arXiv:2304.10317 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -245,16 +250,16 @@ private lemma complexifiedSpectrum_toLin_toMatrix {E : Type*} [AddCommGroup E] [
   let b := Module.finBasis ℝ E
   let M : Matrix (Fin (Module.finrank ℝ E)) (Fin (Module.finrank ℝ E)) ℝ :=
     LinearMap.toMatrix b b L
-  have hconj : b.equivFun.conj L = Matrix.toLin' M := by
+  have hconj : b.equivFun.conj L = M.mulVecLin := by
     apply LinearMap.ext
     intro v
     ext i
-    change b.equivFun (L (b.equivFun.symm v)) i = (Matrix.toLin' M v) i
+    change b.equivFun (L (b.equivFun.symm v)) i = (M.mulVecLin v) i
     rw [equivFun_apply_of_basis b L (b.equivFun.symm v), b.equivFun.apply_symm_apply,
-      Matrix.toLin'_apply]
+      Matrix.mulVecLin_apply]
   ext z
   rw [mem_complexifiedSpectrum_iff_aeval_charpoly, mem_complexifiedSpectrum_iff_aeval_charpoly]
-  change Polynomial.aeval z (Matrix.toLin' M).charpoly = 0 ↔ Polynomial.aeval z L.charpoly = 0
+  change Polynomial.aeval z M.mulVecLin.charpoly = 0 ↔ Polynomial.aeval z L.charpoly = 0
   rw [← hconj, LinearEquiv.charpoly_conj]
 
 private lemma map_ofReal_mulVec {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (x : Fin n → ℝ) :
@@ -886,7 +891,7 @@ theorem isDiscreteAttractingPt_jordanHalfMap : IsDiscreteAttractingPt jordanHalf
     fin_cases i <;> simp
   have hlin : jordanHalfMap = (Matrix.toLin' jordanHalfMat).toContinuousLinearMap := by
     ext x i
-    simp [jordanHalfMap_def, Matrix.toLin'_apply]
+    simp [jordanHalfMap_def]
   have hF : HasFDerivAt jordanHalfMap (Matrix.toLin' jordanHalfMat).toContinuousLinearMap 0 := by
     rw [hlin]
     exact (Matrix.toLin' jordanHalfMat).toContinuousLinearMap.hasFDerivAt
@@ -905,7 +910,7 @@ theorem exists_isOpen_isBigO_iterate_jordanHalfMap {r : ℝ} (hr₀ : 1 / 2 < r)
   have hF : HasFDerivAt jordanHalfMap (Matrix.toLin' jordanHalfMat).toContinuousLinearMap 0 := by
     have hlin : jordanHalfMap = (Matrix.toLin' jordanHalfMat).toContinuousLinearMap := by
       ext x i
-      simp [jordanHalfMap_def, Matrix.toLin'_apply]
+      simp [jordanHalfMap_def]
     rw [hlin]
     exact (Matrix.toLin' jordanHalfMat).toContinuousLinearMap.hasFDerivAt
   obtain ⟨U, _, hU_open, h0U, hmaps, _, hO, htend⟩ :=

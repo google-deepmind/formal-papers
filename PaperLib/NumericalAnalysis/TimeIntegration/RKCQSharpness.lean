@@ -16,6 +16,12 @@ Proves unmarked standard-Lean-axioms sharpness counterexamples showing that key 
 * `NumericalAnalysis.not_rkcq_convergence_without_strict_infinity_stability`: dropping strict
   stability at infinity `|R(∞)| < 1` fails even for an `A`-stable, order-`1`, stage-order-`1`
   tableau with `|R(iy)| < 1` on `y ≠ 0` and `R(∞) = 1`.
+
+## References
+
+* Khaled Hariz, Sina Ober-Blöbaum, Fernando Jimenez, *On Runge-Kutta convolution quadrature
+  based fractional variational integrators*, arXiv:2510.11082 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 open Complex MeasureTheory Metric Set Filter Topology

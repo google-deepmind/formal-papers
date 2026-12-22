@@ -71,6 +71,12 @@ of weak $L^2(\mu)$ Marcinkiewicz–Zygmund (MZ) constants and Gram condition num
   `Quadrature.l2CondNumber_massMatrix_comp_intervalAffineMeasEquiv`,
   `Quadrature.weakMZ_intervalAffine_negOne_one_to_zero_one_witness`,
   `Quadrature.weakMZ_euclideanPoly_finOne_affine_witness`.
+
+## References
+
+* Congpei An, Alvise Sommariva, Marco Vianello, *On the role of weak Marcinkiewicz-Zygmund
+  constants in polynomial approximation by orthogonal bases*, arXiv:2601.04708 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -176,7 +182,7 @@ private lemma l2CondNumber_submatrix_equiv [Fintype ι] [DecidableEq ι]
   rw [Matrix.l2CondNumber_def, Matrix.l2CondNumber_def, Matrix.inv_submatrix_equiv,
     l2_opNorm_submatrix_equiv, l2_opNorm_submatrix_equiv]
 
-/-- **Basis invariance of `mzLowerConst`** (`\label{prop:approx-mz-affine-invariance}`(i)):
+/-- **Basis invariance of `mzLowerConst`** ( (i)):
 two finite $L^2(\mu)$-orthonormal families spanning the same subspace share the same optimal
 lower weak MZ constant. -/
 theorem mzLowerConst_eq_of_span_eq [Fintype ι] [DecidableEq ι] [Nonempty ι]
@@ -196,7 +202,7 @@ theorem mzLowerConst_eq_of_span_eq [Fintype ι] [DecidableEq ι] [Nonempty ι]
   exact le_antisymm ((hasWeakMZBounds_span_iff hΨ).mp hMZ_Φ).1
     ((hasWeakMZBounds_span_iff hΦ).mp hMZ_Ψ).1
 
-/-- **Basis invariance of `mzUpperConst`** (`\label{prop:approx-mz-affine-invariance}`(i)):
+/-- **Basis invariance of `mzUpperConst`** ( (i)):
 two finite $L^2(\mu)$-orthonormal families spanning the same subspace share the same optimal
 upper weak MZ constant. -/
 theorem mzUpperConst_eq_of_span_eq [Fintype ι] [DecidableEq ι] [Nonempty ι]
@@ -216,7 +222,7 @@ theorem mzUpperConst_eq_of_span_eq [Fintype ι] [DecidableEq ι] [Nonempty ι]
   exact le_antisymm ((hasWeakMZBounds_span_iff hΦ).mp hMZ_Ψ).2
     ((hasWeakMZBounds_span_iff hΨ).mp hMZ_Φ).2
 
-/-- **Basis invariance of `mzRelConst`** (`\label{prop:approx-mz-affine-invariance}`(i)):
+/-- **Basis invariance of `mzRelConst`** ( (i)):
 two finite $L^2(\mu)$-orthonormal families spanning the same subspace share the same optimal
 weak MZ relative quadrature error constant. -/
 theorem mzRelConst_eq_of_span_eq [Fintype ι] [DecidableEq ι] [Nonempty ι]
@@ -229,7 +235,7 @@ theorem mzRelConst_eq_of_span_eq [Fintype ι] [DecidableEq ι] [Nonempty ι]
     mzLowerConst_eq_of_span_eq w x hΦ hΨ hspan,
     mzUpperConst_eq_of_span_eq w x hΦ hΨ hspan]
 
-/-- **Basis invariance of positive definiteness** (`\label{prop:approx-mz-affine-invariance}`(i)):
+/-- **Basis invariance of positive definiteness** ( (i)):
 two finite $L^2(\mu)$-orthonormal families spanning the same subspace yield positive-definite
 cubature mass matrices simultaneously. -/
 theorem posDef_massMatrix_iff_of_span_eq [Finite ι] [Nonempty ι] [Finite ι'] [Nonempty ι']
@@ -243,7 +249,7 @@ theorem posDef_massMatrix_iff_of_span_eq [Finite ι] [Nonempty ι] [Finite ι'] 
   rw [posDef_massMatrix_iff_mzLowerConst_pos, posDef_massMatrix_iff_mzLowerConst_pos,
     mzLowerConst_eq_of_span_eq w x hΦ hΨ hspan]
 
-/-- **Basis invariance of `l2CondNumber`** (`\label{prop:approx-mz-affine-invariance}`(i)):
+/-- **Basis invariance of `l2CondNumber`** ( (i)):
 two finite $L^2(\mu)$-orthonormal families spanning the same subspace have identical Gram
 condition numbers `(massMatrix w x Φ).l2CondNumber = (massMatrix w x Ψ).l2CondNumber`. -/
 theorem l2CondNumber_massMatrix_eq_of_span_eq [Fintype ι] [DecidableEq ι]
@@ -324,7 +330,7 @@ section OrthonormalAndMatrix
 variable {α α' κ ι : Type*} [MeasurableSpace α] [MeasurableSpace α']
 
 /-- **Pushforward and positive-scaling invariance of `IsL2Orthonormal`**
-(`\label{prop:approx-mz-affine-invariance}`(ii)): if `Φ` is $L^2(\mu)$-orthonormal and `0 < c`,
+( (ii)): if `Φ` is $L^2(\mu)$-orthonormal and `0 < c`,
 then `a' ↦ √(c⁻¹) * Φ j (T.symm a')` is $L^2(c \cdot T_*\mu)$-orthonormal. -/
 theorem isL2Orthonormal_comp_measEquiv (T : α ≃ᵐ α') {c : ℝ} (hc : 0 < c)
     {μ : Measure α} {Φ : ι → α → ℝ} (hΦ : IsL2Orthonormal μ Φ) :
@@ -372,7 +378,7 @@ theorem quadInner_comp_measEquiv [Fintype κ] (T : α ≃ᵐ α') {c : ℝ} (hc 
       = (c * (Real.sqrt c⁻¹ * Real.sqrt c⁻¹)) * (w l * u (x l) * v (x l)) := by ring
     _ = w l * u (x l) * v (x l) := by rw [hsq, mul_inv_cancel₀ hc.ne', one_mul]
 
-/-- **Gram mass matrix invariance** (`\label{prop:approx-mz-affine-invariance}`(ii)):
+/-- **Gram mass matrix invariance** ( (ii)):
 `massMatrix (fun l ↦ c * w l) (T ∘ x) (fun j a' ↦ Real.sqrt c⁻¹ * Φ j (T.symm a')) =
 massMatrix w x Φ`. -/
 theorem massMatrix_comp_measEquiv [Fintype κ] (T : α ≃ᵐ α') {c : ℝ} (hc : 0 < c)
@@ -1186,8 +1192,8 @@ private lemma span_legendreOne_eucl_eq :
         (RadialBasis.euclideanPolySubspace 1 1).smul_mem (Real.sqrt (3 / 2)) hcoord
   · rintro _ ⟨α, rfl⟩
     dsimp only
-    have hle : α.1 0 ≤ 1 := by simpa using α.2
-    have hmono : RadialBasis.euclideanMonomial 1 α.1 = fun y ↦ (y 0) ^ (α.1 0) := by
+    have hle : α.val 0 ≤ 1 := by simpa using α.property
+    have hmono : RadialBasis.euclideanMonomial 1 α.val = fun y ↦ (y 0) ^ (α.val 0) := by
       ext y; simp [RadialBasis.euclideanMonomial_def]
     rw [hmono]
     rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hle with h0 | h1

@@ -3,6 +3,7 @@ module
 public import PaperLib.Optimization.Combinatorial.RobustNetworkEncoding
 public import PaperLib.Optimization.LinearProgramming.RationalEllipsoidRun
 
+import Mathlib.Data.Nat.Size
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -49,7 +50,6 @@ namespace RobustNetwork
 
 open Finset Matrix
 open PaperLib.Optimization.RationalEllipsoid
-open Turing.MultiTapeTM
 
 /-! ### 1. Weighted-simplex parameterization (eliminating a maximum-capacity edge) -/
 
@@ -177,9 +177,10 @@ to the minimum congestion `β*`. -/
 /-! ### 2. Structural lemmas on `maxCapIdx`, `minCapVal`, `liftSimplex`, and `simplexSepOracle` -/
 
 private theorem qSum_eq_sum (l : List ℚ) :
-    (qSum l : ℝ) = ∑ i : Fin l.length, (l.getD i.1 0 : ℝ) := by
+    (qSum l : ℝ) = ∑ i : Fin l.length, (l.getD i.val 0 : ℝ) := by
   have hfold : ∀ (xs : List ℚ) (acc : ℚ),
-      ((xs.foldl (· + ·) acc : ℚ) : ℝ) = (acc : ℝ) + ∑ i : Fin xs.length, (xs.getD i.1 0 : ℝ) := by
+      ((xs.foldl (· + ·) acc : ℚ) : ℝ) =
+        (acc : ℝ) + ∑ i : Fin xs.length, (xs.getD i.val 0 : ℝ) := by
     intro xs
     induction xs with
     | nil => intro acc; simp
@@ -193,11 +194,11 @@ private theorem qSum_eq_sum (l : List ℚ) :
   simpa [qSum] using hfold l 0
 
 private theorem qSum_map_range (n : ℕ) (f : ℕ → ℚ) :
-    (qSum ((List.range n).map f) : ℝ) = ∑ j : Fin n, (f j.1 : ℝ) := by
+    (qSum ((List.range n).map f) : ℝ) = ∑ j : Fin n, (f j.val : ℝ) := by
   rw [qSum_eq_sum]
   refine Fintype.sum_equiv (finCongr (by simp)) _ _ fun i => ?_
   simp only [finCongr_apply, Fin.val_cast, List.getD_eq_getElem?_getD, List.getElem?_map,
-    List.getElem?_range (by simpa using i.2), Option.map_some, Option.getD_some]
+    List.getElem?_range (by simpa using i.isLt), Option.map_some, Option.getD_some]
 
 private theorem maxCapIdx_spec {caps : List ℚ} (hm : 0 < caps.length) :
     maxCapIdx caps < caps.length ∧
@@ -283,36 +284,36 @@ private theorem unskipIdx_lt {m eMax i : ℕ} (he : eMax < m) (hi : i < m) (hne 
 
 private theorem sum_fin_split {m eMax : ℕ} (he : eMax < m) (f : Fin m → ℝ) :
     ∑ i : Fin m, f i = f ⟨eMax, he⟩ +
-      ∑ j : Fin (m - 1), f ⟨skipIdx eMax j.1, skipIdx_lt he j.2⟩ := by
+      ∑ j : Fin (m - 1), f ⟨skipIdx eMax j.val, skipIdx_lt he j.isLt⟩ := by
   have heq : (Finset.univ : Finset (Fin m)) =
       insert ⟨eMax, he⟩ (Finset.univ.erase ⟨eMax, he⟩) :=
     (Finset.insert_erase (Finset.mem_univ _)).symm
   rw [heq, Finset.sum_insert (Finset.notMem_erase _ _)]
   congr 1
   symm
-  refine Finset.sum_bij (fun j _ => ⟨skipIdx eMax j.1, skipIdx_lt he j.2⟩) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun j _ => ⟨skipIdx eMax j.val, skipIdx_lt he j.isLt⟩) ?_ ?_ ?_ ?_
   · intro j _
     simp only [Finset.mem_erase, Finset.mem_univ, and_true, ne_eq, Fin.ext_iff]
     exact skipIdx_ne
   · intro j₁ _ j₂ _ h
-    have hval : skipIdx eMax j₁.1 = skipIdx eMax j₂.1 := congrArg Fin.val h
+    have hval : skipIdx eMax j₁.val = skipIdx eMax j₂.val := congrArg Fin.val h
     have := congrArg (unskipIdx eMax) hval
     rw [unskipIdx_skipIdx, unskipIdx_skipIdx] at this
     exact Fin.ext this
   · intro i hi
     simp only [Finset.mem_erase, Finset.mem_univ, and_true, ne_eq, Fin.ext_iff] at hi
-    exact ⟨⟨unskipIdx eMax i.1, unskipIdx_lt he i.2 hi⟩, Finset.mem_univ _,
+    exact ⟨⟨unskipIdx eMax i.val, unskipIdx_lt he i.isLt hi⟩, Finset.mem_univ _,
       Fin.ext (skipIdx_unskipIdx hi)⟩
   · intro _ _; rfl
 
 private theorem liftSimplex_dot_cap {caps : List ℚ} {eMax : ℕ} (he : eMax < caps.length)
     (hcMax : (caps.getD eMax 0 : ℝ) ≠ 0) (y : List ℚ) :
     ∑ i : Fin caps.length,
-      (toVec caps.length (liftSimplex caps eMax y) i) * (caps.getD i.1 0 : ℝ) = 1 := by
+      (toVec caps.length (liftSimplex caps eMax y) i) * (caps.getD i.val 0 : ℝ) = 1 := by
   rw [sum_fin_split he]
   have hmax : toVec caps.length (liftSimplex caps eMax y) ⟨eMax, he⟩ =
       ((1 : ℝ) - ∑ j : Fin (caps.length - 1),
-        (caps.getD (skipIdx eMax j.1) 0 : ℝ) * (toVec (caps.length - 1) y j)) /
+        (caps.getD (skipIdx eMax j.val) 0 : ℝ) * (toVec (caps.length - 1) y j)) /
         (caps.getD eMax 0 : ℝ) := by
     simp only [toVec_apply, liftSimplex, List.getD_eq_getElem?_getD, List.getElem?_map,
       List.getElem?_range he, Option.map_some, Option.getD_some, ↓reduceIte, Rat.cast_div,
@@ -320,15 +321,15 @@ private theorem liftSimplex_dot_cap {caps : List ℚ} {eMax : ℕ} (he : eMax < 
   rw [hmax, div_mul_cancel₀ _ hcMax]
   have hrest :
       (∑ j : Fin (caps.length - 1),
-        toVec caps.length (liftSimplex caps eMax y) ⟨skipIdx eMax j.1, skipIdx_lt he j.2⟩ *
-          (caps.getD (skipIdx eMax j.1) 0 : ℝ)) =
+        toVec caps.length (liftSimplex caps eMax y) ⟨skipIdx eMax j.val, skipIdx_lt he j.isLt⟩ *
+          (caps.getD (skipIdx eMax j.val) 0 : ℝ)) =
       ∑ j : Fin (caps.length - 1),
-        (caps.getD (skipIdx eMax j.1) 0 : ℝ) * toVec (caps.length - 1) y j := by
+        (caps.getD (skipIdx eMax j.val) 0 : ℝ) * toVec (caps.length - 1) y j := by
     refine Finset.sum_congr rfl fun j _ => ?_
-    have hne : skipIdx eMax j.1 ≠ eMax := skipIdx_ne
+    have hne : skipIdx eMax j.val ≠ eMax := skipIdx_ne
     simp only [toVec_apply, liftSimplex, List.getD_eq_getElem?_getD, List.getElem?_map,
-      List.getElem?_range (skipIdx_lt he j.2), Option.map_some, Option.getD_some, hne, ↓reduceIte,
-      unskipIdx_skipIdx, mul_comm]
+      List.getElem?_range (skipIdx_lt he j.isLt), Option.map_some, Option.getD_some, hne,
+      ↓reduceIte, unskipIdx_skipIdx, mul_comm]
   rw [hrest]
   ring
 
@@ -338,41 +339,41 @@ private theorem liftSimplex_dot_vec {caps : List ℚ} {eMax : ℕ} (he : eMax < 
       (toVec caps.length (liftSimplex caps eMax y) i) * (toVec caps.length u i) =
     (toVec caps.length u ⟨eMax, he⟩) / (caps.getD eMax 0 : ℝ) -
       ∑ j : Fin (caps.length - 1),
-        ((caps.getD (skipIdx eMax j.1) 0 : ℝ) / (caps.getD eMax 0 : ℝ) *
+        ((caps.getD (skipIdx eMax j.val) 0 : ℝ) / (caps.getD eMax 0 : ℝ) *
           toVec caps.length u ⟨eMax, he⟩ -
-          toVec caps.length u ⟨skipIdx eMax j.1, skipIdx_lt he j.2⟩) *
+          toVec caps.length u ⟨skipIdx eMax j.val, skipIdx_lt he j.isLt⟩) *
         toVec (caps.length - 1) y j := by
   rw [sum_fin_split he]
   have hmax : toVec caps.length (liftSimplex caps eMax y) ⟨eMax, he⟩ =
       ((1 : ℝ) - ∑ j : Fin (caps.length - 1),
-        (caps.getD (skipIdx eMax j.1) 0 : ℝ) * (toVec (caps.length - 1) y j)) /
+        (caps.getD (skipIdx eMax j.val) 0 : ℝ) * (toVec (caps.length - 1) y j)) /
         (caps.getD eMax 0 : ℝ) := by
     simp only [toVec_apply, liftSimplex, List.getD_eq_getElem?_getD, List.getElem?_map,
       List.getElem?_range he, Option.map_some, Option.getD_some, ↓reduceIte, Rat.cast_div,
       Rat.cast_sub, Rat.cast_one, qSum_map_range, Rat.cast_mul]
   have hrest :
       (∑ j : Fin (caps.length - 1),
-        toVec caps.length (liftSimplex caps eMax y) ⟨skipIdx eMax j.1, skipIdx_lt he j.2⟩ *
-          toVec caps.length u ⟨skipIdx eMax j.1, skipIdx_lt he j.2⟩) =
+        toVec caps.length (liftSimplex caps eMax y) ⟨skipIdx eMax j.val, skipIdx_lt he j.isLt⟩ *
+          toVec caps.length u ⟨skipIdx eMax j.val, skipIdx_lt he j.isLt⟩) =
       ∑ j : Fin (caps.length - 1),
         toVec (caps.length - 1) y j *
-          toVec caps.length u ⟨skipIdx eMax j.1, skipIdx_lt he j.2⟩ := by
+          toVec caps.length u ⟨skipIdx eMax j.val, skipIdx_lt he j.isLt⟩ := by
     refine Finset.sum_congr rfl fun j _ => ?_
-    have hne : skipIdx eMax j.1 ≠ eMax := skipIdx_ne
-    simp [toVec_apply, liftSimplex, List.getD_eq_getElem?_getD, skipIdx_lt he j.2, hne,
+    have hne : skipIdx eMax j.val ≠ eMax := skipIdx_ne
+    simp [toVec_apply, liftSimplex, List.getD_eq_getElem?_getD, skipIdx_lt he j.isLt, hne,
       unskipIdx_skipIdx]
   rw [hmax, hrest, sub_div, sub_mul, Finset.sum_div, Finset.sum_mul, one_div_mul_eq_div]
   have hcomb :
       (∑ j : Fin (caps.length - 1),
-        (caps.getD (skipIdx eMax j.1) 0 : ℝ) * toVec (caps.length - 1) y j /
+        (caps.getD (skipIdx eMax j.val) 0 : ℝ) * toVec (caps.length - 1) y j /
           (caps.getD eMax 0 : ℝ) * toVec caps.length u ⟨eMax, he⟩) -
       (∑ j : Fin (caps.length - 1),
         toVec (caps.length - 1) y j *
-          toVec caps.length u ⟨skipIdx eMax j.1, skipIdx_lt he j.2⟩) =
+          toVec caps.length u ⟨skipIdx eMax j.val, skipIdx_lt he j.isLt⟩) =
       ∑ j : Fin (caps.length - 1),
-        ((caps.getD (skipIdx eMax j.1) 0 : ℝ) / (caps.getD eMax 0 : ℝ) *
+        ((caps.getD (skipIdx eMax j.val) 0 : ℝ) / (caps.getD eMax 0 : ℝ) *
           toVec caps.length u ⟨eMax, he⟩ -
-          toVec caps.length u ⟨skipIdx eMax j.1, skipIdx_lt he j.2⟩) *
+          toVec caps.length u ⟨skipIdx eMax j.val, skipIdx_lt he j.isLt⟩) *
         toVec (caps.length - 1) y j := by
     rw [← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun j _ => by ring
@@ -382,35 +383,35 @@ private theorem liftSimplex_dot_vec {caps : List ℚ} {eMax : ℕ} (he : eMax < 
 private def dualLevelSet (caps : List ℚ) {eMax : ℕ} (he : eMax < caps.length)
     (U : Set (Fin caps.length → ℝ)) (τ : ℝ) : Set (Fin (caps.length - 1) → ℝ) :=
   {x | (∀ j, 0 ≤ x j) ∧
-    (∑ j : Fin (caps.length - 1), (caps.getD (skipIdx eMax j.1) 0 : ℝ) * x j ≤ 1) ∧
+    (∑ j : Fin (caps.length - 1), (caps.getD (skipIdx eMax j.val) 0 : ℝ) * x j ≤ 1) ∧
     τ ≤ minLinearCost (fun i =>
-      if h : i.1 = eMax then
-        (1 - ∑ j : Fin (caps.length - 1), (caps.getD (skipIdx eMax j.1) 0 : ℝ) * x j) /
+      if h : i.val = eMax then
+        (1 - ∑ j : Fin (caps.length - 1), (caps.getD (skipIdx eMax j.val) 0 : ℝ) * x j) /
           (caps.getD eMax 0 : ℝ)
-      else x ⟨unskipIdx eMax i.1, unskipIdx_lt he i.2 h⟩) U}
+      else x ⟨unskipIdx eMax i.val, unskipIdx_lt he i.isLt h⟩) U}
 
 private theorem liftSimplex_toVec_eq {caps : List ℚ} {eMax : ℕ} (he : eMax < caps.length)
     (y : List ℚ) (i : Fin caps.length) :
     toVec caps.length (liftSimplex caps eMax y) i =
-    if h : i.1 = eMax then
+    if h : i.val = eMax then
       (1 - ∑ j : Fin (caps.length - 1),
-        (caps.getD (skipIdx eMax j.1) 0 : ℝ) * toVec (caps.length - 1) y j) /
+        (caps.getD (skipIdx eMax j.val) 0 : ℝ) * toVec (caps.length - 1) y j) /
         (caps.getD eMax 0 : ℝ)
-    else toVec (caps.length - 1) y ⟨unskipIdx eMax i.1, unskipIdx_lt he i.2 h⟩ := by
-  by_cases h : i.1 = eMax
+    else toVec (caps.length - 1) y ⟨unskipIdx eMax i.val, unskipIdx_lt he i.isLt h⟩ := by
+  by_cases h : i.val = eMax
   · have hi_eq : i = ⟨eMax, he⟩ := Fin.ext h
     subst hi_eq
     simp only [dite_true, toVec_apply, liftSimplex, List.getD_eq_getElem?_getD,
       List.getElem?_map, List.getElem?_range he, Option.map_some, Option.getD_some, ↓reduceIte,
       Rat.cast_div, Rat.cast_sub, Rat.cast_one, qSum_map_range, Rat.cast_mul]
-  · simp [h, toVec_apply, liftSimplex, List.getD_eq_getElem?_getD, i.2]
+  · simp [h, toVec_apply, liftSimplex, List.getD_eq_getElem?_getD, i.isLt]
 
 private theorem isGeneralizedSepOracle_simplexSepOracle {caps : List ℚ} {eMax : ℕ}
     (hm2 : 2 ≤ caps.length) (he : eMax < caps.length) (hc_pos : ∀ q ∈ caps, 0 < q)
     {U : Set (Fin caps.length → ℝ)} (hU_nn : ∀ u ∈ U, ∀ e, 0 ≤ u e)
     {uAp : List ℚ → List ℚ} {tau : ℚ}
     (huAp_mem : ∀ costs : List ℚ, costs.length = caps.length → (∀ q ∈ costs, 0 ≤ q) →
-      (fun i : Fin caps.length => ((uAp costs).getD i.1 0 : ℝ)) ∈ U) :
+      (fun i : Fin caps.length => ((uAp costs).getD i.val 0 : ℝ)) ∈ U) :
     IsGeneralizedSepOracle (caps.length - 1) (dualLevelSet caps he U (tau : ℝ))
       (simplexSepOracle caps eMax tau uAp) := by
   have hd_pos : 0 < caps.length - 1 := by omega
@@ -443,8 +444,8 @@ private theorem isGeneralizedSepOracle_simplexSepOracle {caps : List ℚ} {eMax 
         rw [dotProduct, Fintype.sum_eq_single ⟨j, hj_lt⟩]
         · simp [toVec_apply, List.getD_eq_getElem?_getD, hj_lt]
         · intro k hk
-          have hne : k.1 ≠ j := fun h => hk (Fin.ext h)
-          simp [toVec_apply, List.getD_eq_getElem?_getD, k.2, hne]
+          have hne : k.val ≠ j := fun h => hk (Fin.ext h)
+          simp [toVec_apply, List.getD_eq_getElem?_getD, k.isLt, hne]
       have hz_dot :
           toVec (caps.length - 1) ((List.range (caps.length - 1)).map
             fun k => if k = j then (-1 : ℚ) else 0) ⬝ᵥ toVec (caps.length - 1) z =
@@ -452,8 +453,8 @@ private theorem isGeneralizedSepOracle_simplexSepOracle {caps : List ℚ} {eMax 
         rw [dotProduct, Fintype.sum_eq_single ⟨j, hj_lt⟩]
         · simp [toVec_apply, List.getD_eq_getElem?_getD, hj_lt]
         · intro k hk
-          have hne : k.1 ≠ j := fun h => hk (Fin.ext h)
-          simp [toVec_apply, List.getD_eq_getElem?_getD, k.2, hne]
+          have hne : k.val ≠ j := fun h => hk (Fin.ext h)
+          simp [toVec_apply, List.getD_eq_getElem?_getD, k.isLt, hne]
       rw [hx_dot, hz_dot]
       have hzj : (z.getD j 0 : ℝ) < 0 := by exact_mod_cast hmem
       linarith [hx.1 ⟨j, hj_lt⟩]
@@ -481,9 +482,9 @@ private theorem isGeneralizedSepOracle_simplexSepOracle {caps : List ℚ} {eMax 
         have hx_dot :
             toVec (caps.length - 1)
               ((List.range (caps.length - 1)).map fun j => caps.getD (skipIdx eMax j) 0) ⬝ᵥ x =
-              ∑ j : Fin (caps.length - 1), (caps.getD (skipIdx eMax j.1) 0 : ℝ) * x j := by
+              ∑ j : Fin (caps.length - 1), (caps.getD (skipIdx eMax j.val) 0 : ℝ) * x j := by
           refine Finset.sum_congr rfl fun j _ => ?_
-          simp [toVec_apply, List.getD_eq_getElem?_getD, j.2]
+          simp [toVec_apply, List.getD_eq_getElem?_getD, j.isLt]
         have hz_dot :
             toVec (caps.length - 1)
               ((List.range (caps.length - 1)).map fun j => caps.getD (skipIdx eMax j) 0) ⬝ᵥ
@@ -493,7 +494,7 @@ private theorem isGeneralizedSepOracle_simplexSepOracle {caps : List ℚ} {eMax 
           rw [qSum_map_range]
           simp only [dotProduct]
           refine Finset.sum_congr rfl fun j _ => ?_
-          simp [toVec_apply, List.getD_eq_getElem?_getD, j.2]
+          simp [toVec_apply, List.getD_eq_getElem?_getD, j.isLt]
         rw [hx_dot, hz_dot]
         exact hx.2.1.trans_lt (by exact_mod_cast hs1)
       · simp only [Option.some.injEq] at hsep
@@ -511,7 +512,7 @@ private theorem isGeneralizedSepOracle_simplexSepOracle {caps : List ℚ} {eMax 
           split_ifs with hie
           · refine div_nonneg (sub_nonneg.mpr (not_lt.mp hs1)) (hc_pos_idx eMax he).le
           · exact hznn _ (unskipIdx_lt he hi hie)
-        have hu_mem : (fun i : Fin caps.length => (u.getD i.1 0 : ℝ)) ∈ U :=
+        have hu_mem : (fun i : Fin caps.length => (u.getD i.val 0 : ℝ)) ∈ U :=
           huAp_mem lam hlam_len hlam_nn
         have hdot_lt :
             ∑ i : Fin caps.length, (toVec caps.length lam i) * (toVec caps.length u i) <
@@ -526,28 +527,29 @@ private theorem isGeneralizedSepOracle_simplexSepOracle {caps : List ℚ} {eMax 
               toVec (caps.length - 1) cutVec ⬝ᵥ toVec (caps.length - 1) z < 0 := by
           intro x hx
           have hdot_x : (tau : ℝ) ≤
-              ∑ i : Fin caps.length, (if h : i.1 = eMax then
+              ∑ i : Fin caps.length, (if h : i.val = eMax then
                 (1 - ∑ j : Fin (caps.length - 1),
-                  (caps.getD (skipIdx eMax j.1) 0 : ℝ) * x j) / (caps.getD eMax 0 : ℝ)
-              else x ⟨unskipIdx eMax i.1, unskipIdx_lt he i.2 h⟩) * (toVec caps.length u i) := by
+                  (caps.getD (skipIdx eMax j.val) 0 : ℝ) * x j) / (caps.getD eMax 0 : ℝ)
+              else x ⟨unskipIdx eMax i.val, unskipIdx_lt he i.isLt h⟩) *
+                (toVec caps.length u i) := by
             have hu_mem' : toVec caps.length u ∈ U := by
               convert hu_mem using 1
               ext i
               exact toVec_apply caps.length u i
             have hle_inf :
                 minLinearCost (fun i : Fin caps.length =>
-                  if h : i.1 = eMax then
+                  if h : i.val = eMax then
                     (1 - ∑ j : Fin (caps.length - 1),
-                      (caps.getD (skipIdx eMax j.1) 0 : ℝ) * x j) / (caps.getD eMax 0 : ℝ)
-                  else x ⟨unskipIdx eMax i.1, unskipIdx_lt he i.2 h⟩) U ≤
+                      (caps.getD (skipIdx eMax j.val) 0 : ℝ) * x j) / (caps.getD eMax 0 : ℝ)
+                  else x ⟨unskipIdx eMax i.val, unskipIdx_lt he i.isLt h⟩) U ≤
                 ∑ i : Fin caps.length,
-                  (if h : i.1 = eMax then
+                  (if h : i.val = eMax then
                     (1 - ∑ j : Fin (caps.length - 1),
-                      (caps.getD (skipIdx eMax j.1) 0 : ℝ) * x j) / (caps.getD eMax 0 : ℝ)
-                  else x ⟨unskipIdx eMax i.1, unskipIdx_lt he i.2 h⟩) *
+                      (caps.getD (skipIdx eMax j.val) 0 : ℝ) * x j) / (caps.getD eMax 0 : ℝ)
+                  else x ⟨unskipIdx eMax i.val, unskipIdx_lt he i.isLt h⟩) *
                     (toVec caps.length u i) := by
               refine minLinearCost_le (fun i => ?_) hU_nn hu_mem'
-              by_cases hi : i.1 = eMax
+              by_cases hi : i.val = eMax
               · simp only [hi, dite_true]
                 exact div_nonneg (sub_nonneg.mpr hx.2.1) hcMax_pos.le
               · simp only [hi, dite_false]; exact hx.1 _
@@ -555,47 +557,47 @@ private theorem isGeneralizedSepOracle_simplexSepOracle {caps : List ℚ} {eMax 
           have ha_dot (w : Fin (caps.length - 1) → ℝ) :
               toVec (caps.length - 1) cutVec ⬝ᵥ w =
               ∑ j : Fin (caps.length - 1),
-                ((caps.getD (skipIdx eMax j.1) 0 : ℝ) / (caps.getD eMax 0 : ℝ) *
+                ((caps.getD (skipIdx eMax j.val) 0 : ℝ) / (caps.getD eMax 0 : ℝ) *
                   toVec caps.length u ⟨eMax, he⟩ -
-                  toVec caps.length u ⟨skipIdx eMax j.1, skipIdx_lt he j.2⟩) * w j := by
+                  toVec caps.length u ⟨skipIdx eMax j.val, skipIdx_lt he j.isLt⟩) * w j := by
             refine Finset.sum_congr rfl fun j _ => ?_
-            simp [cutVec, toVec_apply, List.getD_eq_getElem?_getD, j.2]
+            simp [cutVec, toVec_apply, List.getD_eq_getElem?_getD, j.isLt]
           have hsplit_x :
-              ∑ i : Fin caps.length, (if h : i.1 = eMax then
+              ∑ i : Fin caps.length, (if h : i.val = eMax then
                 (1 - ∑ j : Fin (caps.length - 1),
-                  (caps.getD (skipIdx eMax j.1) 0 : ℝ) * x j) / (caps.getD eMax 0 : ℝ)
-              else x ⟨unskipIdx eMax i.1, unskipIdx_lt he i.2 h⟩) * (toVec caps.length u i) =
+                  (caps.getD (skipIdx eMax j.val) 0 : ℝ) * x j) / (caps.getD eMax 0 : ℝ)
+              else x ⟨unskipIdx eMax i.val, unskipIdx_lt he i.isLt h⟩) * (toVec caps.length u i) =
               toVec caps.length u ⟨eMax, he⟩ / (caps.getD eMax 0 : ℝ) -
                 ∑ j : Fin (caps.length - 1),
-                  ((caps.getD (skipIdx eMax j.1) 0 : ℝ) / (caps.getD eMax 0 : ℝ) *
+                  ((caps.getD (skipIdx eMax j.val) 0 : ℝ) / (caps.getD eMax 0 : ℝ) *
                     toVec caps.length u ⟨eMax, he⟩ -
-                    toVec caps.length u ⟨skipIdx eMax j.1, skipIdx_lt he j.2⟩) * x j := by
+                    toVec caps.length u ⟨skipIdx eMax j.val, skipIdx_lt he j.isLt⟩) * x j := by
             rw [sum_fin_split he]
             simp only [dite_true]
             have hrest :
                 (∑ j : Fin (caps.length - 1),
-                  (if h : skipIdx eMax j.1 = eMax then
+                  (if h : skipIdx eMax j.val = eMax then
                     (1 - ∑ k : Fin (caps.length - 1),
-                      (caps.getD (skipIdx eMax k.1) 0 : ℝ) * x k) / (caps.getD eMax 0 : ℝ)
-                  else x ⟨unskipIdx eMax (skipIdx eMax j.1),
-                    unskipIdx_lt he (skipIdx_lt he j.2) h⟩) *
-                    toVec caps.length u ⟨skipIdx eMax j.1, skipIdx_lt he j.2⟩) =
+                      (caps.getD (skipIdx eMax k.val) 0 : ℝ) * x k) / (caps.getD eMax 0 : ℝ)
+                  else x ⟨unskipIdx eMax (skipIdx eMax j.val),
+                    unskipIdx_lt he (skipIdx_lt he j.isLt) h⟩) *
+                    toVec caps.length u ⟨skipIdx eMax j.val, skipIdx_lt he j.isLt⟩) =
                 ∑ j : Fin (caps.length - 1),
-                  x j * toVec caps.length u ⟨skipIdx eMax j.1, skipIdx_lt he j.2⟩ := by
+                  x j * toVec caps.length u ⟨skipIdx eMax j.val, skipIdx_lt he j.isLt⟩ := by
               refine Finset.sum_congr rfl fun j _ => ?_
-              have hne : skipIdx eMax j.1 ≠ eMax := skipIdx_ne
+              have hne : skipIdx eMax j.val ≠ eMax := skipIdx_ne
               simp [hne, unskipIdx_skipIdx]
             rw [hrest, sub_div, sub_mul, Finset.sum_div, Finset.sum_mul, one_div_mul_eq_div]
             have hcomb :
                 (∑ j : Fin (caps.length - 1),
-                  (caps.getD (skipIdx eMax j.1) 0 : ℝ) * x j / (caps.getD eMax 0 : ℝ) *
+                  (caps.getD (skipIdx eMax j.val) 0 : ℝ) * x j / (caps.getD eMax 0 : ℝ) *
                     toVec caps.length u ⟨eMax, he⟩) -
                 (∑ j : Fin (caps.length - 1),
-                  x j * toVec caps.length u ⟨skipIdx eMax j.1, skipIdx_lt he j.2⟩) =
+                  x j * toVec caps.length u ⟨skipIdx eMax j.val, skipIdx_lt he j.isLt⟩) =
                 ∑ j : Fin (caps.length - 1),
-                  ((caps.getD (skipIdx eMax j.1) 0 : ℝ) / (caps.getD eMax 0 : ℝ) *
+                  ((caps.getD (skipIdx eMax j.val) 0 : ℝ) / (caps.getD eMax 0 : ℝ) *
                     toVec caps.length u ⟨eMax, he⟩ -
-                    toVec caps.length u ⟨skipIdx eMax j.1, skipIdx_lt he j.2⟩) * x j := by
+                    toVec caps.length u ⟨skipIdx eMax j.val, skipIdx_lt he j.isLt⟩) * x j := by
               rw [← Finset.sum_sub_distrib]
               refine Finset.sum_congr rfl fun j _ => by ring
             linarith [hcomb]
@@ -619,17 +621,17 @@ theorem ellipsoidCongestionSearch_spec {caps : List ℚ} (hm : 0 < caps.length)
     {α : ℝ} (hα : 1 ≤ α) {uAp : List ℚ → List ℚ}
     (huAp : ∀ costs : List ℚ, costs.length = caps.length → (∀ q ∈ costs, 0 ≤ q) →
       (uAp costs).length = caps.length ∧
-      (fun e : Fin caps.length => ((uAp costs).getD e.1 0 : ℝ)) ∈ U ∧
-      ∑ e : Fin caps.length, (costs.getD e.1 0 : ℝ) * ((uAp costs).getD e.1 0 : ℝ) ≤
-        α * minLinearCost (fun e => (costs.getD e.1 0 : ℝ)) U) :
-    let c : Fin caps.length → ℝ := fun e => (caps.getD e.1 0 : ℝ)
+      (fun e : Fin caps.length => ((uAp costs).getD e.val 0 : ℝ)) ∈ U ∧
+      ∑ e : Fin caps.length, (costs.getD e.val 0 : ℝ) * ((uAp costs).getD e.val 0 : ℝ) ≤
+        α * minLinearCost (fun e => (costs.getD e.val 0 : ℝ)) U) :
+    let c : Fin caps.length → ℝ := fun e => (caps.getD e.val 0 : ℝ)
     minCongestion c U ≤ (ellipsoidCongestionSearch caps eps uAp : ℝ) ∧
     (ellipsoidCongestionSearch caps eps uAp : ℝ) ≤ (1 + (eps : ℝ)) * α * minCongestion c U := by
   intro c
   have hc_pos_r : ∀ e : Fin caps.length, 0 < c e := fun e => by
-    have hmem : caps.getD e.1 0 ∈ caps := by
-      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem e.2, Option.getD_some]
-      exact List.getElem_mem e.2
+    have hmem : caps.getD e.val 0 ∈ caps := by
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem e.isLt, Option.getD_some]
+      exact List.getElem_mem e.isLt
     dsimp only [c]
     exact_mod_cast hc_pos _ hmem
   have hβ_nn : 0 ≤ minCongestion c U := minCongestion_nonneg c U
@@ -653,9 +655,9 @@ theorem ellipsoidCongestionSearch_spec {caps : List ℚ} (hm : 0 < caps.length)
     let _ : Nonempty (Fin caps.length) := ⟨⟨0, hm⟩⟩
     obtain ⟨lamStar, hlamStar, hdual_eq⟩ :=
       exists_dual_eq_minCongestion hc_pos_r hU_ne hU_nn hU_poly
-    have hlam_eq : lamStar = fun e => (([1 / c0] : List ℚ).getD e.1 0 : ℝ) := by
+    have hlam_eq : lamStar = fun e => (([1 / c0] : List ℚ).getD e.val 0 : ℝ) := by
       ext e
-      have he0 : e.1 = 0 := by omega
+      have he0 : e.val = 0 := by omega
       have hsum := (mem_congestionSimplex_iff.mp hlamStar).2
       rw [Fintype.sum_eq_single e (fun e' he' => (he' (Fin.ext (by omega))).elim)] at hsum
       have hce : c e = (c0 : ℝ) := by dsimp only [c]; rw [hc0_eq, he0]
@@ -666,23 +668,23 @@ theorem ellipsoidCongestionSearch_spec {caps : List ℚ} (hm : 0 < caps.length)
     rw [hlam_eq] at hdual_eq
     have hval_eq :
         (∑ e : Fin caps.length,
-          (([1 / c0] : List ℚ).getD e.1 0 : ℝ) * ((uAp [1 / c0]).getD e.1 0 : ℝ)) =
+          (([1 / c0] : List ℚ).getD e.val 0 : ℝ) * ((uAp [1 / c0]).getD e.val 0 : ℝ)) =
         (((1 / c0) * (uAp [1 / c0]).getD 0 0 : ℚ) : ℝ) := by
       rw [Fintype.sum_eq_single ⟨0, by omega⟩ (fun e' he' => (he' (Fin.ext (by omega))).elim)]
       simp
     rw [← hval_eq]
     have hlb : minCongestion c U ≤
         ∑ e : Fin caps.length,
-          (([1 / c0] : List ℚ).getD e.1 0 : ℝ) * ((uAp [1 / c0]).getD e.1 0 : ℝ) := by
+          (([1 / c0] : List ℚ).getD e.val 0 : ℝ) * ((uAp [1 / c0]).getD e.val 0 : ℝ) := by
       rw [← hdual_eq]
       exact minLinearCost_le (fun e => by
-        have hlt1 : e.1 < ([1 / c0] : List ℚ).length := by simp; omega
-        have hmem1 : ([1 / c0] : List ℚ).getD e.1 0 ∈ ([1 / c0] : List ℚ) := by
+        have hlt1 : e.val < ([1 / c0] : List ℚ).length := by simp; omega
+        have hmem1 : ([1 / c0] : List ℚ).getD e.val 0 ∈ ([1 / c0] : List ℚ) := by
           rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt1, Option.getD_some]
           exact List.getElem_mem hlt1
         exact_mod_cast hlam_nn _ hmem1) hU_nn hu_mem
     have hub : ∑ e : Fin caps.length,
-          (([1 / c0] : List ℚ).getD e.1 0 : ℝ) * ((uAp [1 / c0]).getD e.1 0 : ℝ) ≤
+          (([1 / c0] : List ℚ).getD e.val 0 : ℝ) * ((uAp [1 / c0]).getD e.val 0 : ℝ) ≤
         (1 + (eps : ℝ)) * α * minCongestion c U := by
       rw [hdual_eq] at hu_le
       have h1 : α * minCongestion c U ≤ (1 + (eps : ℝ)) * α * minCongestion c U := by
@@ -704,7 +706,7 @@ theorem ellipsoidCongestionSearch_spec {caps : List ℚ} (hm : 0 < caps.length)
     have hcSum_eq : (cSum : ℝ) = ∑ e : Fin caps.length, c e := qSum_eq_sum caps
     have hcMin_le_c : ∀ e : Fin caps.length, (cMin : ℝ) ≤ c e := fun e => by
       dsimp only [c]
-      exact_mod_cast hcMin_le e.1 e.2
+      exact_mod_cast hcMin_le e.val e.isLt
     have hc_le_cSum : ∀ e : Fin caps.length, c e ≤ (cSum : ℝ) := fun e => by
       rw [hcSum_eq]
       exact Finset.single_le_sum (fun i _ => (hc_pos_r i).le) (Finset.mem_univ e)
@@ -721,18 +723,18 @@ theorem ellipsoidCongestionSearch_spec {caps : List ℚ} (hm : 0 < caps.length)
       intro q hq; rw [List.mem_replicate] at hq; rw [hq.2]; positivity
     obtain ⟨hu0_len, hu0_mem, hu0_le⟩ := huAp lamUnif hlamUnif_len hlamUnif_nn
     have hlamUnif_simplex :
-        (fun e : Fin caps.length => (lamUnif.getD e.1 0 : ℝ)) ∈ congestionSimplex c := by
+        (fun e : Fin caps.length => (lamUnif.getD e.val 0 : ℝ)) ∈ congestionSimplex c := by
       rw [mem_congestionSimplex_iff]
       refine ⟨fun e => by
-        simp only [lamUnif, List.getD_eq_getElem?_getD, List.getElem?_replicate, e.2, ↓reduceIte,
+        simp only [lamUnif, List.getD_eq_getElem?_getD, List.getElem?_replicate, e.isLt, ↓reduceIte,
           Option.getD_some]
         positivity, ?_⟩
       simp only [lamUnif, List.getD_eq_getElem?_getD, List.getElem?_replicate,
-        show ∀ e : Fin caps.length, e.1 < caps.length from fun e => e.2, ↓reduceIte,
+        show ∀ e : Fin caps.length, e.val < caps.length from fun e => e.isLt, ↓reduceIte,
         Option.getD_some, Rat.cast_div, Rat.cast_one]
       rw [← Finset.mul_sum, ← hcSum_eq, one_div_mul_cancel hcSum_pos_r.ne']
     have hv0_eq : (v0 : ℝ) =
-        ∑ e : Fin caps.length, (lamUnif.getD e.1 0 : ℝ) * ((u0.getD e.1 0 : ℝ)) := by
+        ∑ e : Fin caps.length, (lamUnif.getD e.val 0 : ℝ) * ((u0.getD e.val 0 : ℝ)) := by
       rw [toVec_qDot]; simp only [dotProduct, toVec_apply]
     have hv0_nn : (0 : ℝ) ≤ (v0 : ℝ) := by
       rw [hv0_eq]
@@ -746,16 +748,16 @@ theorem ellipsoidCongestionSearch_spec {caps : List ℚ} (hm : 0 < caps.length)
     by_cases hv0_zero : v0 ≤ 0
     · simp only [hv0_zero, ↓reduceIte, Rat.cast_zero]
       have hv0_r0 : (v0 : ℝ) = 0 := le_antisymm (by exact_mod_cast hv0_zero) hv0_nn
-      have hu0_zero : ∀ e : Fin caps.length, (u0.getD e.1 0 : ℝ) = 0 := by
+      have hu0_zero : ∀ e : Fin caps.length, (u0.getD e.val 0 : ℝ) = 0 := by
         intro e
-        have hterm_le : (lamUnif.getD e.1 0 : ℝ) * (u0.getD e.1 0 : ℝ) ≤ 0 := by
+        have hterm_le : (lamUnif.getD e.val 0 : ℝ) * (u0.getD e.val 0 : ℝ) ≤ 0 := by
           have := Finset.single_le_sum (fun i _ =>
             mul_nonneg ((mem_congestionSimplex_iff.mp hlamUnif_simplex).1 i) (hU_nn _ hu0_mem i))
             (Finset.mem_univ e)
           linarith [hv0_eq, hv0_r0]
-        have hlam_pos : (0 : ℝ) < (lamUnif.getD e.1 0 : ℝ) := by
-          simp only [lamUnif, List.getD_eq_getElem?_getD, List.getElem?_replicate, e.2, ↓reduceIte,
-            Option.getD_some]
+        have hlam_pos : (0 : ℝ) < (lamUnif.getD e.val 0 : ℝ) := by
+          simp only [lamUnif, List.getD_eq_getElem?_getD, List.getElem?_replicate, e.isLt,
+            ↓reduceIte, Option.getD_some]
           positivity
         have hnn := hU_nn _ hu0_mem e
         nlinarith
@@ -806,12 +808,12 @@ theorem ellipsoidCongestionSearch_spec {caps : List ℚ} (hm : 0 < caps.length)
       -- Prove `β* ≤ hi0 = M * v0`.
       have hβ_le_hi0 : minCongestion c U ≤ (hi0 : ℝ) := by
         refine minCongestion_le (by positivity) hu0_mem fun e => ?_
-        have hu_sum : ((uAp lamUnif).getD e.1 0 : ℝ) ≤ (cSum : ℝ) * (v0 : ℝ) := by
+        have hu_sum : ((uAp lamUnif).getD e.val 0 : ℝ) ≤ (cSum : ℝ) * (v0 : ℝ) := by
           have hle1 := Finset.single_le_sum (fun i _ =>
             mul_nonneg ((mem_congestionSimplex_iff.mp hlamUnif_simplex).1 i) (hU_nn _ hu0_mem i))
             (Finset.mem_univ e)
-          have hlam_e : (lamUnif.getD e.1 0 : ℝ) = 1 / (cSum : ℝ) := by
-            simp [lamUnif, List.getD_eq_getElem?_getD, e.2]
+          have hlam_e : (lamUnif.getD e.val 0 : ℝ) = 1 / (cSum : ℝ) := by
+            simp [lamUnif, List.getD_eq_getElem?_getD, e.isLt]
           rw [hlam_e, one_div_mul_eq_div] at hle1
           rw [← hv0_eq] at hle1
           have h1 := (div_le_iff₀ hcSum_pos_r).mp hle1
@@ -838,7 +840,7 @@ theorem ellipsoidCongestionSearch_spec {caps : List ℚ} (hm : 0 < caps.length)
           ← hcSum_eq]
         field_simp [hcSum_pos_r.ne']
         ring
-      set zStar : Fin d → ℝ := fun j => lamHat ⟨skipIdx eMax j.1, skipIdx_lt heMax j.2⟩
+      set zStar : Fin d → ℝ := fun j => lamHat ⟨skipIdx eMax j.val, skipIdx_lt heMax j.isLt⟩
       have hball_sub : ∀ τ : ℝ, τ ≤ (1 - (delta : ℝ)) * minCongestion c U →
           {x : Fin d → ℝ | (x - zStar) ⬝ᵥ (x - zStar) ≤ (r : ℝ) ^ 2} ⊆
             dualLevelSet caps heMax U τ := by
@@ -861,16 +863,16 @@ theorem ellipsoidCongestionSearch_spec {caps : List ℚ} (hm : 0 < caps.length)
           field_simp
           linarith
         have hlamX_close : ∀ e : Fin caps.length,
-            |(if h : e.1 = eMax then
-                (1 - ∑ j : Fin d, (caps.getD (skipIdx eMax j.1) 0 : ℝ) * x j) /
+            |(if h : e.val = eMax then
+                (1 - ∑ j : Fin d, (caps.getD (skipIdx eMax j.val) 0 : ℝ) * x j) /
                   (caps.getD eMax 0 : ℝ)
-              else x ⟨unskipIdx eMax e.1, unskipIdx_lt heMax e.2 h⟩) - lamHat e| ≤
+              else x ⟨unskipIdx eMax e.val, unskipIdx_lt heMax e.isLt h⟩) - lamHat e| ≤
             ((delta : ℝ) / 2) * lamHat e := by
           intro e
-          by_cases heq : e.1 = eMax
+          by_cases heq : e.val = eMax
           · simp only [heq, dite_true]
             have hhat_max : lamHat e =
-                (1 - ∑ j : Fin d, (caps.getD (skipIdx eMax j.1) 0 : ℝ) * zStar j) /
+                (1 - ∑ j : Fin d, (caps.getD (skipIdx eMax j.val) 0 : ℝ) * zStar j) /
                   (caps.getD eMax 0 : ℝ) := by
               have hs := hlamHat_sum
               rw [sum_fin_split heMax] at hs
@@ -880,36 +882,36 @@ theorem ellipsoidCongestionSearch_spec {caps : List ℚ} (hm : 0 < caps.length)
               rw [hce] at hs
               have hne0 : (caps.getD eMax 0 : ℝ) ≠ 0 := (hc_pos_r ⟨eMax, heMax⟩).ne'
               rw [eq_div_iff hne0]
-              have hrest : (∑ j : Fin d, lamHat ⟨skipIdx eMax j.1, skipIdx_lt heMax j.2⟩ *
-                  c ⟨skipIdx eMax j.1, skipIdx_lt heMax j.2⟩) =
-                ∑ j : Fin d, (caps.getD (skipIdx eMax j.1) 0 : ℝ) * zStar j := by
+              have hrest : (∑ j : Fin d, lamHat ⟨skipIdx eMax j.val, skipIdx_lt heMax j.isLt⟩ *
+                  c ⟨skipIdx eMax j.val, skipIdx_lt heMax j.isLt⟩) =
+                ∑ j : Fin d, (caps.getD (skipIdx eMax j.val) 0 : ℝ) * zStar j := by
                 refine Finset.sum_congr rfl fun j _ => by dsimp only [zStar, c]; rw [mul_comm]
               linarith
             nth_rw 1 [hhat_max]
             rw [← sub_div, abs_div]
             have hcMax_pos : (0 : ℝ) < (caps.getD eMax 0 : ℝ) := hc_pos_r ⟨eMax, heMax⟩
             rw [abs_of_pos hcMax_pos, show (1 -
-              ∑ j : Fin d, (caps.getD (skipIdx eMax j.1) 0 : ℝ) * x j) -
-                (1 - ∑ j : Fin d, (caps.getD (skipIdx eMax j.1) 0 : ℝ) * zStar j) =
-                -(∑ j : Fin d, (caps.getD (skipIdx eMax j.1) 0 : ℝ) * (x j - zStar j)) by
+              ∑ j : Fin d, (caps.getD (skipIdx eMax j.val) 0 : ℝ) * x j) -
+                (1 - ∑ j : Fin d, (caps.getD (skipIdx eMax j.val) 0 : ℝ) * zStar j) =
+                -(∑ j : Fin d, (caps.getD (skipIdx eMax j.val) 0 : ℝ) * (x j - zStar j)) by
               have hsub_sum :
-                  (∑ j : Fin d, (caps.getD (skipIdx eMax j.1) 0 : ℝ) * x j) -
-                  (∑ j : Fin d, (caps.getD (skipIdx eMax j.1) 0 : ℝ) * zStar j) =
-                  ∑ j : Fin d, (caps.getD (skipIdx eMax j.1) 0 : ℝ) * (x j - zStar j) := by
+                  (∑ j : Fin d, (caps.getD (skipIdx eMax j.val) 0 : ℝ) * x j) -
+                  (∑ j : Fin d, (caps.getD (skipIdx eMax j.val) 0 : ℝ) * zStar j) =
+                  ∑ j : Fin d, (caps.getD (skipIdx eMax j.val) 0 : ℝ) * (x j - zStar j) := by
                 rw [← Finset.sum_sub_distrib]
                 refine Finset.sum_congr rfl fun j _ => by ring
               linarith only [hsub_sum],
               abs_neg]
-            calc |∑ j : Fin d, (caps.getD (skipIdx eMax j.1) 0 : ℝ) * (x j - zStar j)| /
+            calc |∑ j : Fin d, (caps.getD (skipIdx eMax j.val) 0 : ℝ) * (x j - zStar j)| /
                   (caps.getD eMax 0 : ℝ)
-                ≤ (∑ j : Fin d, |(caps.getD (skipIdx eMax j.1) 0 : ℝ) * (x j - zStar j)|) /
+                ≤ (∑ j : Fin d, |(caps.getD (skipIdx eMax j.val) 0 : ℝ) * (x j - zStar j)|) /
                     (caps.getD eMax 0 : ℝ) :=
                   div_le_div_of_nonneg_right (Finset.abs_sum_le_sum_abs _ _) hcMax_pos.le
               _ ≤ (∑ _j : Fin d, (caps.getD eMax 0 : ℝ) * (r : ℝ)) / (caps.getD eMax 0 : ℝ) := by
                   refine div_le_div_of_nonneg_right (Finset.sum_le_sum fun j _ => ?_) hcMax_pos.le
-                  rw [abs_mul, abs_of_pos (hc_pos_r ⟨skipIdx eMax j.1, skipIdx_lt heMax j.2⟩)]
-                  have hle_j : (caps.getD (skipIdx eMax j.1) 0 : ℝ) ≤ (caps.getD eMax 0 : ℝ) :=
-                    Rat.cast_le.mpr (hleMax _ (skipIdx_lt heMax j.2))
+                  rw [abs_mul, abs_of_pos (hc_pos_r ⟨skipIdx eMax j.val, skipIdx_lt heMax j.isLt⟩)]
+                  have hle_j : (caps.getD (skipIdx eMax j.val) 0 : ℝ) ≤ (caps.getD eMax 0 : ℝ) :=
+                    Rat.cast_le.mpr (hleMax _ (skipIdx_lt heMax j.isLt))
                   exact mul_le_mul hle_j (hcomp j) (abs_nonneg _) hcMax_pos.le
               _ = (d : ℝ) * (r : ℝ) := by
                   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
@@ -921,7 +923,8 @@ theorem ellipsoidCongestionSearch_spec {caps : List ℚ} (hm : 0 < caps.length)
               _ ≤ ((delta : ℝ) / 2) * lamHat e :=
                   mul_le_mul_of_nonneg_left (hlamHat_lb e) (by positivity)
           · simp only [heq, dite_false]
-            have hz_eq : zStar ⟨unskipIdx eMax e.1, unskipIdx_lt heMax e.2 heq⟩ = lamHat e := by
+            have hz_eq : zStar ⟨unskipIdx eMax e.val, unskipIdx_lt heMax e.isLt heq⟩ =
+                lamHat e := by
               simp [zStar, skipIdx_unskipIdx heq]
             nth_rw 1 [← hz_eq]
             have h1 : (r : ℝ) ≤ (caps.length : ℝ) * (r : ℝ) :=
@@ -930,45 +933,45 @@ theorem ellipsoidCongestionSearch_spec {caps : List ℚ} (hm : 0 < caps.length)
               (mul_le_mul_of_nonneg_left (hlamHat_lb e) (by positivity))))
         have hlamX_ge : ∀ e : Fin caps.length,
             (1 - (delta : ℝ) / 2) * lamHat e ≤
-            (if h : e.1 = eMax then
-              (1 - ∑ j : Fin d, (caps.getD (skipIdx eMax j.1) 0 : ℝ) * x j) /
+            (if h : e.val = eMax then
+              (1 - ∑ j : Fin d, (caps.getD (skipIdx eMax j.val) 0 : ℝ) * x j) /
                 (caps.getD eMax 0 : ℝ)
-            else x ⟨unskipIdx eMax e.1, unskipIdx_lt heMax e.2 h⟩) := fun e => by
+            else x ⟨unskipIdx eMax e.val, unskipIdx_lt heMax e.isLt h⟩) := fun e => by
           have := (abs_le.mp (hlamX_close e)).1
           linarith
         have hx_nn : ∀ j : Fin d, 0 ≤ x j := fun j => by
-          have h := hlamX_ge ⟨skipIdx eMax j.1, skipIdx_lt heMax j.2⟩
-          have hne : skipIdx eMax j.1 ≠ eMax := skipIdx_ne
+          have h := hlamX_ge ⟨skipIdx eMax j.val, skipIdx_lt heMax j.isLt⟩
+          have hne : skipIdx eMax j.val ≠ eMax := skipIdx_ne
           simp only [hne, dite_false, unskipIdx_skipIdx] at h
-          have hhat_nn : 0 ≤ lamHat ⟨skipIdx eMax j.1, skipIdx_lt heMax j.2⟩ :=
+          have hhat_nn : 0 ≤ lamHat ⟨skipIdx eMax j.val, skipIdx_lt heMax j.isLt⟩ :=
             (by positivity : (0 : ℝ) ≤ ((delta : ℝ) / 2) / (cSum : ℝ)).trans (hlamHat_lb _)
           have h1md2 : 0 ≤ 1 - (delta : ℝ) / 2 := by linarith [hdelta_le_r]
           nlinarith
-        have hx_sum : ∑ j : Fin d, (caps.getD (skipIdx eMax j.1) 0 : ℝ) * x j ≤ 1 := by
+        have hx_sum : ∑ j : Fin d, (caps.getD (skipIdx eMax j.val) 0 : ℝ) * x j ≤ 1 := by
           have h := hlamX_ge ⟨eMax, heMax⟩
           simp only [dite_true] at h
           have hhat_nn : 0 ≤ lamHat ⟨eMax, heMax⟩ :=
             (by positivity : (0 : ℝ) ≤ ((delta : ℝ) / 2) / (cSum : ℝ)).trans (hlamHat_lb _)
           have h1md2 : 0 ≤ 1 - (delta : ℝ) / 2 := by linarith [hdelta_le_r]
-          have hdiv_nn : 0 ≤ (1 - ∑ j : Fin d, (caps.getD (skipIdx eMax j.1) 0 : ℝ) * x j) /
+          have hdiv_nn : 0 ≤ (1 - ∑ j : Fin d, (caps.getD (skipIdx eMax j.val) 0 : ℝ) * x j) /
               (caps.getD eMax 0 : ℝ) := by nlinarith
           have := (div_nonneg_iff.mp hdiv_nn).resolve_right
             (fun hc => not_lt.mpr hc.2 (hc_pos_r ⟨eMax, heMax⟩))
           linarith
         have hcost_ge :
             τ ≤ minLinearCost (fun e : Fin caps.length =>
-              if h : e.1 = eMax then
-                (1 - ∑ j : Fin d, (caps.getD (skipIdx eMax j.1) 0 : ℝ) * x j) /
+              if h : e.val = eMax then
+                (1 - ∑ j : Fin d, (caps.getD (skipIdx eMax j.val) 0 : ℝ) * x j) /
                   (caps.getD eMax 0 : ℝ)
-              else x ⟨unskipIdx eMax e.1, unskipIdx_lt heMax e.2 h⟩) U := by
+              else x ⟨unskipIdx eMax e.val, unskipIdx_lt heMax e.isLt h⟩) U := by
           rw [minLinearCost_eq_sInf]
           refine hτ.trans (le_csInf (Set.Nonempty.image _ hU_ne) ?_)
           rintro _ ⟨u, hu, rfl⟩
           have h1 : (1 - (delta : ℝ)) * (∑ e : Fin caps.length, lamStar e * u e) ≤
-              ∑ e : Fin caps.length, (if h : e.1 = eMax then
-                (1 - ∑ j : Fin d, (caps.getD (skipIdx eMax j.1) 0 : ℝ) * x j) /
+              ∑ e : Fin caps.length, (if h : e.val = eMax then
+                (1 - ∑ j : Fin d, (caps.getD (skipIdx eMax j.val) 0 : ℝ) * x j) /
                   (caps.getD eMax 0 : ℝ)
-              else x ⟨unskipIdx eMax e.1, unskipIdx_lt heMax e.2 h⟩) * u e := by
+              else x ⟨unskipIdx eMax e.val, unskipIdx_lt heMax e.isLt h⟩) * u e := by
             rw [Finset.mul_sum]
             refine Finset.sum_le_sum fun e _ => ?_
             have hlam_ge : (1 - (delta : ℝ)) * lamStar e ≤
@@ -999,10 +1002,10 @@ theorem ellipsoidCongestionSearch_spec {caps : List ℚ} (hm : 0 < caps.length)
         simp only [toVec_nil, sub_zero]
         have hsum_le : ∑ j : Fin d, x j ≤ (R : ℝ) := by
           have h1 : (cMin : ℝ) * (∑ j : Fin d, x j) ≤
-              ∑ j : Fin d, (caps.getD (skipIdx eMax j.1) 0 : ℝ) * x j := by
+              ∑ j : Fin d, (caps.getD (skipIdx eMax j.val) 0 : ℝ) * x j := by
             rw [Finset.mul_sum]
             refine Finset.sum_le_sum fun j _ =>
-              mul_le_mul_of_nonneg_right (hcMin_le_c ⟨skipIdx eMax j.1, skipIdx_lt heMax j.2⟩)
+              mul_le_mul_of_nonneg_right (hcMin_le_c ⟨skipIdx eMax j.val, skipIdx_lt heMax j.isLt⟩)
                 (hx.1 j)
           have h2 : (cMin : ℝ) * (∑ j : Fin d, x j) ≤ 1 := h1.trans hx.2.1
           have hcast_R : (R : ℝ) = 1 / (cMin : ℝ) := by dsimp [R]; push_cast; rfl
@@ -1093,12 +1096,12 @@ theorem ellipsoidCongestionSearch_spec {caps : List ℚ} (hm : 0 < caps.length)
                             Option.getD_some]
                           exact (hc_pos _ (List.getElem_mem heMax)).le
                         · exact hznn _ (unskipIdx_lt heMax hi hie)
-                      have hlam_simp : (fun e : Fin caps.length => (lam.getD e.1 0 : ℝ)) ∈
+                      have hlam_simp : (fun e : Fin caps.length => (lam.getD e.val 0 : ℝ)) ∈
                           congestionSimplex c := by
                         rw [mem_congestionSimplex_iff]
                         refine ⟨fun e => by
-                          have hlt : e.1 < lam.length := by rw [hlam_len]; exact e.2
-                          have hmem : lam.getD e.1 0 ∈ lam := by
+                          have hlt : e.val < lam.length := by rw [hlam_len]; exact e.isLt
+                          have hmem : lam.getD e.val 0 ∈ lam := by
                             rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt,
                               Option.getD_some]
                             exact List.getElem_mem hlt
@@ -1110,7 +1113,7 @@ theorem ellipsoidCongestionSearch_spec {caps : List ℚ} (hm : 0 < caps.length)
                         exact_mod_cast (not_lt.mp hval)
                       have hqdot_eq : (qDot caps.length lam (uAp lam) : ℝ) =
                           ∑ e : Fin caps.length,
-                            (lam.getD e.1 0 : ℝ) * ((uAp lam).getD e.1 0 : ℝ) := by
+                            (lam.getD e.val 0 : ℝ) * ((uAp lam).getD e.val 0 : ℝ) := by
                         rw [toVec_qDot]; simp only [dotProduct, toVec_apply]
                       rw [hqdot_eq] at hval_r
                       exact hval_r.trans (hu_le.trans (mul_le_mul_of_nonneg_left

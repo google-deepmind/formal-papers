@@ -56,6 +56,12 @@ bounds for chordal simple graphs on canonical `Mathlib` `SimpleGraph` carriers:
   `SimpleGraph.not_isChordal_cycleGraph_six`, `SimpleGraph.radius_cycleGraph_six`,
   `SimpleGraph.ediam_cycleGraph_six`, `SimpleGraph.diam_cycleGraph_six`,
   `SimpleGraph.not_two_mul_radius_le_ediam_add_two_cycleGraph_six`
+
+## References
+
+* Pierre Aboulker, Martin Milanič, Peter Muršič, Miguel A. Pizaña, *There are no nontrivial
+  chordal square-complementary graphs*, arXiv:2609.28702 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -76,7 +82,7 @@ theorem connected_induce_metricBall (G : SimpleGraph V) (x : V) (r : ℕ) :
   have hreach : ∀ y : G.metricBall x r,
       (G.induce (G.metricBall x r)).Reachable ⟨x, G.self_mem_metricBall x r⟩ y := by
     intro y
-    obtain ⟨p, hp⟩ := mem_metricBall_iff_exists_walk.mp y.2
+    obtain ⟨p, hp⟩ := mem_metricBall_iff_exists_walk.mp y.property
     refine reachable_induce_iff.mpr ⟨p, fun w hw ↦ mem_metricBall_iff_exists_walk.mpr ?_⟩
     exact ⟨p.takeUntil w hw, (p.length_takeUntil_le_length hw).trans hp⟩
   refine (connected_iff _).mpr ⟨fun y z ↦ (hreach y).symm.trans (hreach z), ?_⟩
@@ -102,12 +108,12 @@ theorem IsFullComponentOf.externalNeighborSet_eq {G : SimpleGraph V} {S C : Set 
 private def inducedCompSuppIso {G : SimpleGraph V} {S : Set V}
     (C : (G.induce Sᶜ).ConnectedComponent) :
     (G.induce Sᶜ).induce C.supp ≃g G.induce (Subtype.val '' C.supp) where
-  toFun z := ⟨z.1.1, z.1, z.2, rfl⟩
+  toFun z := ⟨z.val.val, z.val, z.property, rfl⟩
   invFun w :=
-    have hwS : w.1 ∈ Sᶜ := let ⟨z, _, hz⟩ := w.2; hz ▸ z.2
-    ⟨⟨w.1, hwS⟩, by
-      obtain ⟨z, hz, hzw⟩ := w.2
-      exact (Subtype.ext hzw : z = ⟨w.1, hwS⟩) ▸ hz⟩
+    have hwS : w.val ∈ Sᶜ := let ⟨z, _, hz⟩ := w.property; hz ▸ z.property
+    ⟨⟨w.val, hwS⟩, by
+      obtain ⟨z, hz, hzw⟩ := w.property
+      exact (Subtype.ext hzw : z = ⟨w.val, hwS⟩) ▸ hz⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -118,7 +124,7 @@ private lemma isFullComponentOf_image_supp_of_externalNeighborSet_eq {G : Simple
     G.IsFullComponentOf S (Subtype.val '' C.supp) := by
   refine isFullComponentOf_iff.mpr ⟨?_, ?_, ?_, ?_⟩
   · rintro _ ⟨z, _, rfl⟩
-    exact z.2
+    exact z.property
   · exact (inducedCompSuppIso C).connected_iff.mp C.connected_toSimpleGraph
   · refine isAntiCompleteBetween_iff.mpr ?_
     rintro u ⟨z, hzC, rfl⟩ v ⟨hvS, hvImg⟩ huv
@@ -135,7 +141,7 @@ private lemma exists_connectedComponent_supp_eq_of_isFullComponentOf {G : Simple
   refine ⟨C, Set.Subset.antisymm ?_ ?_⟩
   · have hconnC : (G.induce (Subtype.val '' C.supp)).Connected :=
       (inducedCompSuppIso C).connected_iff.mp C.connected_toSimpleGraph
-    have hsubC : Subtype.val '' C.supp ⊆ Sᶜ := by rintro _ ⟨z, _, rfl⟩; exact z.2
+    have hsubC : Subtype.val '' C.supp ⊆ Sᶜ := by rintro _ ⟨z, _, rfl⟩; exact z.property
     have hinter : (C₁ ∩ (Subtype.val '' C.supp)).Nonempty :=
       ⟨x, hx, ⟨x, hsub hx⟩, ConnectedComponent.connectedComponentMk_mem, rfl⟩
     exact hC₁.subset_of_connected_disjoint hconnC hsubC hinter
@@ -195,7 +201,7 @@ theorem IsChordal.exists_maximal_isClique_inter_metricBall_nonempty [Finite V] {
     ∃ K : Set V, Maximal G.IsClique K ∧ ∀ x : V, (K ∩ G.metricBall x (G.diam / 2)).Nonempty := by
   let _ : Fintype V := Fintype.ofFinite V
   obtain ⟨T, hJT⟩ := hG.exists_isJunctionTree_on_maximalCliques
-  let bag : {C : Finset V // C ∈ G.maximalCliquesFinset} → Set V := fun C ↦ (C.1 : Set V)
+  let bag : {C : Finset V // C ∈ G.maximalCliquesFinset} → Set V := fun C ↦ (C.val : Set V)
   let m : ℕ := G.diam / 2
   let F : V → Set {C : Finset V // C ∈ G.maximalCliquesFinset} :=
     fun x ↦ bagFiber bag (G.metricBall x m)

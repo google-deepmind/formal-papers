@@ -35,6 +35,11 @@ yielding $\lvert S \rvert \ge m + 1$.
 * `Polynomial.vanishing_low_coeffs_sharpness_zmod_three`,
   `Polynomial.ncard_rootSet_X_pow_three_sub_one_zmod_three`: sharpness counterexamples on
   `X ^ 3 - 1 : (ZMod 3)[X]` showing that `derivative f ≠ 0` cannot be dropped.
+
+## References
+
+* Mátyás Domokos, Botond Miklósi, *Symmetric polynomials over finite fields*, arXiv:2211.08124
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

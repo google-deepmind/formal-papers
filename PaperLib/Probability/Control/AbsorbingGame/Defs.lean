@@ -57,6 +57,8 @@ continuity on $(0, 1]$, and non-vacuity witnesses.
   doi:10.1017/cbo9780511810633.
 * L. Attia and M. Oliu-Barton, *A formula for the value of a stochastic game*, Proceedings of the
   National Academy of Sciences (2019), doi:10.1073/pnas.1908643116.
+* Miquel Oliu-Barton, *Absorbing games with irrational values*, arXiv:2307.03570 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

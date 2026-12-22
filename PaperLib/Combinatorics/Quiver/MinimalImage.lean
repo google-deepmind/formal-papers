@@ -39,6 +39,11 @@ synchronizing resolvers `Prefunctor.IsSynchronizing`:
   synchronizing right resolvers via minimal images of cardinality `1`.
 * `Quiver.isMinimalImage_twoResetPrefunctor_iff`, `Quiver.isMinimalImage_twoCyclePrefunctor_iff`:
   exact classification of minimal images on `twoResetPrefunctor` and `twoCyclePrefunctor`.
+
+## References
+
+* Theo Morrison, *A note on conjectures generalizing the road colouring theorem*,
+  arXiv:2209.06304 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -81,6 +81,9 @@ standardization equivalences carry explicit positivity or non-degeneracy guards.
   doi:10.4324/9780203771587.
 - A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998,
   doi:10.1017/cbo9780511802256, ISBN 978-0-521-78450-4.
+* Nan Chen, Quanling Deng, Samuel N. Stechmann, *Superfloe Parameterization with Physics
+  Constraints for Uncertainty Quantification of Sea Ice Floes*, arXiv:2105.13569 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

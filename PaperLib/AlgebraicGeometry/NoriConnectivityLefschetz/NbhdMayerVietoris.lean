@@ -145,7 +145,7 @@ lemma nbhdMVFromBiprod_naturality {Y : TopCat.{0}} {A₁' A₂' B₁' B₂' : Se
 /-- Openness of `U` pulled back to any subtype `W`. -/
 private lemma isOpen_preimage_union {U W : Set X} (hU : IsOpen U) :
     IsOpen ((↑) ⁻¹' U : Set ↥W) :=
-  hU.preimage continuous_subtype_val
+  hU.preimage continuous_subtypeVal
 
 /-- The union open neighborhood pair of `P₁` and `P₂`. -/
 private abbrev openNhdPairUnion (P₁ : OpenNhdPair X A₁ B₁) (P₂ : OpenNhdPair X A₂ B₂) :

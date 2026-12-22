@@ -53,6 +53,9 @@ Lean axioms:
   Optimization 11(2), 464–494.
 - Nguyen Thi Bach Kim and Tran Ngoc Thang (2013), *Optimization over the efficient set of a
   bicriteria convex programming problem*, Pacific Journal of Optimization 9(1), 103–115.
+* Tran Anh Tuan, Nguyen Viet Dung, Tran Ngoc Thang, *A Hyper-Transformer model for Controllable
+  Pareto Front Learning with Split Feasibility Constraints*, arXiv:2402.05955 (2024) (source
+  licensed under CC BY 4.0).
 
 ## Main declarations
 

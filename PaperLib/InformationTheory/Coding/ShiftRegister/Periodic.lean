@@ -84,6 +84,9 @@ Algebraic theory of strictly periodic sequences over fields and binary alphabets
   IEEE Trans. Inform. Theory **60** (2014), 2399–2406, doi:10.1109/TIT.2014.2304451.
 * H. Hu, *Comments on “A New Method to Compute the 2-Adic Complexity of Binary Sequences”*,
   IEEE Trans. Inform. Theory (2014), doi:10.1109/TIT.2014.2336843.
+* Yan Wang, Xilin Han, Weiqiong Wang, Ziling Heng, *Linear complexity over ${\mathbb{F}_{{q}}}$
+  and 2-adic complexity of a class of binary generalized cyclotomic sequences with low-value
+  autocorrelation*, arXiv:2109.02095 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -27,9 +27,10 @@ import Mathlib.NumberTheory.Real.Irrational
 /-!
 # O-Minimal Definable Kurdyka–Łojasiewicz Theorem
 
-This module proves the nonsmooth o-minimal Kurdyka–Łojasiewicz (`KL`) inequalities in Lean with
-standard axioms for functionals `φ : (Fin n → ℝ) → EReal` definable in an arbitrary geometric
-o-minimal structure `D : Real.OMinimalStructure` (`VariationalAnalysis.IsDefinableEReal`):
+This module proves the nonsmooth o-minimal Kurdyka–Łojasiewicz (`KL`) inequalities under standard
+Lean axioms for functionals `φ : (Fin n → ℝ) → EReal` definable in an arbitrary geometric
+o-minimal structure `D : Real.OMinimalStructure`
+(`VariationalAnalysis.OMinimalDefinable.IsDefinableEReal`):
 
 1. **General Nonsmooth O-Minimal Kurdyka–Łojasiewicz Theorem** (Bolte–Daniilidis–Lewis–Shiota
    2007) for **every** `D : Real.OMinimalStructure` — including non-polynomially-bounded
@@ -49,19 +50,24 @@ o-minimal structure `D : Real.OMinimalStructure` (`VariationalAnalysis.IsDefinab
 
 ## Main declarations
 
-- `VariationalAnalysis.exists_subdiffKL_of_isDefinableEReal`,
-  `VariationalAnalysis.hasLocalSubdiffKLAt_of_isDefinableEReal`,
-  `VariationalAnalysis.isSubdiffKLFun_of_isDefinableEReal`,
-  `VariationalAnalysis.isSubdiffKLFun_of_isDefinableEReal_comp`.
-- `VariationalAnalysis.exists_lojasiewiczProfile_subdiffKL_of_isDefinableEReal`,
-  `VariationalAnalysis.exists_lojasiewiczProfile_subdiffKL_of_isDefinableEReal_comp`.
-- `VariationalAnalysis.exists_nontrivial_isDefinableEReal_log_compactBox`,
-  `VariationalAnalysis.exists_nontrivial_isDefinableEReal_analyticPower_not_semialgebraic`,
-  `VariationalAnalysis.isDefinableEReal_exp_and_log_of_isExpansion_exp`,
-  `VariationalAnalysis.exists_nontrivial_not_isDefinableEReal`.
+Inside `VariationalAnalysis.OMinimalDefinable`:
+
+- `exists_subdiffKL_of_isDefinableEReal`, `hasLocalSubdiffKLAt_of_isDefinableEReal`,
+  `isSubdiffKLFun_of_isDefinableEReal`, `isSubdiffKLFun_of_isDefinableEReal_comp`.
+- `exists_lojasiewiczProfile_subdiffKL_of_isDefinableEReal`,
+  `exists_lojasiewiczProfile_subdiffKL_of_isDefinableEReal_comp`.
+- `exists_nontrivial_isDefinableEReal_log_compactBox`,
+  `exists_nontrivial_isDefinableEReal_analyticPower_not_semialgebraic`,
+  `isDefinableEReal_exp_and_log_of_isExpansion_exp`, `exists_nontrivial_not_isDefinableEReal`.
+
+## References
+
+* Fatih Selim Aktas, Christian Kroer, *Strongly Convex Maximization via the Frank-Wolfe
+  Algorithm with the Kurdyka-Łojasiewicz Inequality*, arXiv:2505.00221 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set MvPolynomial Real.OMinimalStructure FirstOrder.Language VariationalAnalysis
 open scoped Topology NNReal
@@ -990,8 +996,8 @@ end MainTheorems
 
 section Witnesses
 
-/-- `[Nontrivial]` compact-box logarithmic witness in $\mathbb{R}_{\mathrm{an}}$ (Lean with
-standard axioms): `x ↦ if 0 ≤ x 0 ∧ x 0 ≤ 1 then Real.log (1 + x 0) else ⊤` is definable in a
+/-- `[Nontrivial]` compact-box logarithmic witness in $\mathbb{R}_{\mathrm{an}}$ (under standard
+Lean axioms): `x ↦ if 0 ≤ x 0 ∧ x 0 ≤ 1 then Real.log (1 + x 0) else ⊤` is definable in a
 polynomially bounded o-minimal structure and is `IsSubdiffKLFun`. -/
 theorem exists_nontrivial_isDefinableEReal_log_compactBox :
     ∃ (D : Real.OMinimalStructure), D.IsPolynomiallyBounded ∧

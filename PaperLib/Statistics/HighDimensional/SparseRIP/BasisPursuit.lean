@@ -329,7 +329,7 @@ private lemma sum_abs_le_top_subset {J : Type*} [Fintype J] [DecidableEq J] {s :
       by_cases hemp : Ω \ T = ∅
       · rw [hemp, Finset.sum_empty]; exact Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
       obtain ⟨j₀, hj₀, hmax⟩ := Finset.exists_max_image (Ω \ T) (fun j ↦ |v j|)
-        (Finset.nonempty_iff_ne_empty.mpr hemp)
+        (Finset.ne_empty_iff_nonempty.mp hemp)
       have hj₀_not : j₀ ∈ Finset.univ \ T :=
         Finset.mem_sdiff.mpr ⟨Finset.mem_univ j₀, (Finset.mem_sdiff.mp hj₀).2⟩
       calc ∑ j ∈ Ω \ T, |v j|
@@ -412,7 +412,7 @@ private lemma exists_top_subset_of {J : Type*} [DecidableEq J] (s : ℕ) (v : J 
       by_cases hR : R = ∅
       · exact ⟨∅, by simp [hR], by simp [hR], fun _ h ↦ (Finset.notMem_empty _ h).elim⟩
       obtain ⟨i₀, hi₀, hmax⟩ :=
-        Finset.exists_max_image R (fun i ↦ |v i|) (Finset.nonempty_iff_ne_empty.mpr hR)
+        Finset.exists_max_image R (fun i ↦ |v i|) (Finset.ne_empty_iff_nonempty.mp hR)
       obtain ⟨B', hB'_sub, hB'_card, hB'_dom⟩ := ih (R.erase i₀)
       have hi₀_not : i₀ ∉ B' := fun hm ↦ (Finset.mem_erase.mp (hB'_sub hm)).1 rfl
       refine ⟨insert i₀ B', Finset.insert_subset hi₀ (hB'_sub.trans (Finset.erase_subset i₀ R)),
@@ -830,7 +830,7 @@ theorem exists_singleton_block_tail_decomposition [DecidableEq n] {k : ℕ} (hk 
         ext j; simp [hS₀_u]
       rw [hres]
       exact le_mul_of_one_le_left (vecL2Norm_nonneg h) (Real.one_le_sqrt.mpr (by norm_num))
-    · have hR_ne : R.Nonempty := Finset.nonempty_iff_ne_empty.mpr hR_emp
+    · have hR_ne : R.Nonempty := Finset.ne_empty_iff_nonempty.mp hR_emp
       have hS₀_eq_k : S₀.card = k := by
         by_contra hne
         have hS₀_u : S₀ = Finset.univ := Finset.eq_univ_of_card S₀ (by omega)

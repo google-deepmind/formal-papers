@@ -4,7 +4,9 @@ public import PaperLib.NumberTheory.LFunctions.RiemannSiegel
 public import Mathlib.NumberTheory.LSeries.HardyZ
 
 import Mathlib.Analysis.Calculus.Deriv.Star
+import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Smoothness and Derivatives of $\vartheta(t)$, Hardy's $Z$-Function, and $\chi(s)$
@@ -59,6 +61,8 @@ $\zeta(s) = \chi(s)\,\zeta(1 - s)$. All 13 declarations defined in this module l
   *Proc. London Math. Soc.* s2-21 (1923), 39–74, DOI `10.1112/plms/s2-21.1.39`.
 - E. C. Titchmarsh, *The Theory of the Riemann Zeta-Function*, Oxford University Press, 1987.
 - Harold M. Edwards, *Riemann's Zeta Function*, Academic Press, 1974.
+* Jan Moser, *On statistical arc length of the Riemann $Z(t)$-curve*, arXiv:1506.02395 (2015)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -170,23 +174,26 @@ theorem exists_abs_deriv_theta_sub_le :
   have ht_pos : 0 < t := by linarith
   have hz_re : z.re = 1 / 4 := by simp [z]
   have hz_im : z.im = t / 2 := by simp [z]
-  have harg_lt : |z.arg| < Real.pi / 2 :=
-    Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl (by linarith))
-  have harg_le : |z.arg| ≤ Real.pi - Real.pi / 2 := by linarith
-  have hdig := Complex.norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le
-    (s := z) (δ := Real.pi / 2) (by positivity) (by linarith [Real.pi_pos]) harg_le
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hdig
+  have hdig := Complex.abs_re_digamma_sub_le_of_re_nonneg (z := z) (by linarith)
   have hnorm_sq : ‖z‖ ^ 2 = t ^ 2 / 4 + 1 / 16 := by
     rw [Complex.sq_norm, Complex.normSq_apply, hz_re, hz_im]
     ring
   have hnorm_sq_ge : t ^ 2 / 4 ≤ ‖z‖ ^ 2 := by linarith
   have hnorm_ge : t / 2 ≤ ‖z‖ := by nlinarith [norm_nonneg z]
   have hdig_re : |(Complex.digamma z - Complex.log z + (2 * z)⁻¹).re| ≤ 8 / t ^ 2 := by
-    refine (Complex.abs_re_le_norm _).trans (hdig.trans ?_)
+    have hre_eq : (Complex.digamma z - Complex.log z + (2 * z)⁻¹).re =
+        (Complex.digamma z).re - (Real.log ‖z‖ - ((2 * z)⁻¹).re) := by
+      simp only [add_re, sub_re, Complex.log_re]
+      ring
+    rw [hre_eq]
+    have hsqrt : (1 : ℝ) ≤ Real.sqrt 2 := by
+      rw [Real.le_sqrt (by norm_num) (by norm_num)]
+      norm_num
+    refine hdig.trans ?_
     calc
-      2 / ‖z‖ ^ 2 ≤ 2 / (t ^ 2 / 4) :=
-        div_le_div_of_nonneg_left (by positivity) (by positivity) hnorm_sq_ge
-      _ = 8 / t ^ 2 := by ring
+      1 / (2 * Real.sqrt 2 * ‖z‖ ^ 2) ≤ 1 / (2 * 1 * (t ^ 2 / 4)) := by gcongr
+      _ = 2 / t ^ 2 := by ring
+      _ ≤ 8 / t ^ 2 := by gcongr; norm_num
   have hlog_diff : |Real.log ‖z‖ - Real.log (t / 2)| ≤ 1 / (8 * t ^ 2) := by
     have hnn : 0 ≤ Real.log ‖z‖ - Real.log (t / 2) :=
       sub_nonneg.mpr (Real.log_le_log (by positivity) hnorm_ge)
@@ -351,7 +358,7 @@ private lemma zetaChi_eq_Gammaℝ_div {s : ℂ} (hs1 : s.re < 1) :
       (2 : ℂ) ^ s * (Real.pi : ℂ) ^ (s - 1) := by
     rw [show -(1 - s) = s - 1 by ring,
       show (2 : ℂ) * (Real.pi : ℂ) = ((2 : ℝ) : ℂ) * Real.pi by push_cast; ring,
-      Complex.mul_cpow_ofReal_nonneg (by positivity) Real.pi_pos.le,
+      Complex.ofReal_mul_cpow (by positivity),
       show ((2 : ℝ) : ℂ) = (2 : ℂ) by norm_num, ← mul_assoc]
     rw [show (2 : ℂ) * (2 : ℂ) ^ (s - 1) = (2 : ℂ) ^ (1 : ℂ) * (2 : ℂ) ^ (s - 1) by simp,
       ← Complex.cpow_add _ _ two_ne_zero]
@@ -545,7 +552,6 @@ theorem exists_norm_zetaChi_le_on_strip :
     nlinarith [norm_nonneg w]
   have harg_lt : |w.arg| < Real.pi / 2 :=
     Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hw_re_pos)
-  have harg_le : |w.arg| ≤ Real.pi - Real.pi / 2 := by linarith
   have harg_neg : w.arg < 0 := Complex.arg_neg_iff.mpr hw_im_neg
   have harg_gt : -(Real.pi / 2) < w.arg := (abs_lt.mp harg_lt).1
   let α : ℝ := Real.pi / 2 + w.arg
@@ -583,17 +589,18 @@ theorem exists_norm_zetaChi_le_on_strip :
       _ ≤ |(1 / 2 - s.re) * (Real.log ‖w‖ - Real.log s.im)| := le_abs_self _
       _ = |1 / 2 - s.re| * |Real.log ‖w‖ - Real.log s.im| := abs_mul _ _
       _ ≤ (1 / 4 : ℝ) * Real.log 2 := mul_le_mul h1 hlog_w_diff (abs_nonneg _) (by positivity)
-  have hstir := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := w) (δ := Real.pi / 2)
-    (by positivity) (by linarith [Real.pi_pos]) harg_le hw0
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hstir
   have hstir_up : Real.log ‖Complex.Gamma w‖ ≤
       (w.re - 1 / 2) * Real.log ‖w‖ - w.im * w.arg - w.re + Real.log (2 * Real.pi) / 2 +
-        2 / ‖w‖ := by
-    linarith [(abs_le.mp hstir).2]
-  have h2_div_w : 2 / ‖w‖ ≤ 1 / 2 := by
+        1 / (6 * ‖w‖) := by
+    have hw_slit : w ∈ slitPlane := Complex.mem_slitPlane_iff.mpr (Or.inl hw_re_pos)
+    have hstir := (Complex.re_le_norm (TauCeti.stirlingRemainder w)).trans
+      (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hw_re_pos.le hw0).le
+    rw [TauCeti.stirlingRemainder_re hw_slit] at hstir
+    linarith
+  have h_div_w : 1 / (6 * ‖w‖) ≤ 1 / 2 := by
     calc
-      2 / ‖w‖ ≤ 2 / 4 := div_le_div_of_nonneg_left (by norm_num) (by norm_num) hw_norm_ge4
-      _ = 1 / 2 := by norm_num
+      1 / (6 * ‖w‖) ≤ 1 / (6 * 4) := by gcongr
+      _ ≤ 1 / 2 := by norm_num
   have hlog_gam_exp : Real.log ‖Complex.Gamma w‖ + (Real.pi / 2) * s.im ≤
       (1 / 2 - s.re) * Real.log s.im + K := by
     have hre_sub : w.re - 1 / 2 = 1 / 2 - s.re := by linarith
@@ -603,7 +610,7 @@ theorem exists_norm_zetaChi_le_on_strip :
       ring
     rw [hre_sub] at hstir_up
     dsimp [K]
-    linarith [hstir_up, hlog_term, him_arg_eq, hα_bd, hw_re_lo, h2_div_w]
+    linarith [hstir_up, hlog_term, him_arg_eq, hα_bd, hw_re_lo, h_div_w]
   have hgam_ne : Complex.Gamma w ≠ 0 := Complex.Gamma_ne_zero_of_re_pos hw_re_pos
   have hgam_bd : ‖Complex.Gamma (1 - s)‖ * Real.exp ((Real.pi / 2) * s.im) ≤
       Real.exp K * s.im ^ (1 / 2 - s.re) := by

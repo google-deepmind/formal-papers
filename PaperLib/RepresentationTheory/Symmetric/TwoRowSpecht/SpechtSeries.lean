@@ -42,6 +42,12 @@ filtration `S^{(m - k, j)(m - k, k)}`, and the resulting Specht series isomorphi
   `SymmetricGroup.ker_twoRowInclusionHom_inf_spechtFiltration`,
   `SymmetricGroup.spechtFiltrationQuotientEquivSpecht`:
   transported Specht filtration in `M^{(m - k, k)}`, dimension formulas, and exact Specht series.
+
+## References
+
+* Joshua E. Ducey, Colby J. Sherwood, *A representation-theoretic computation of the rank of
+  $1$-intersection incidence matrices: $2$-subsets vs. $n$-subsets*, arXiv:2205.04660 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,8 +92,8 @@ noncomputable def twoRowInclusionHom (R : Type*) [CommRing R] {m k j : ℕ}
   let f' : (permutationModule (R := R) (Nat.Partition.twoRow m k hk)).V →ₗ[R]
       (permutationModule (R := R) (Nat.Partition.twoRow m j hj)).V :=
     (MonoidAlgebra.basis _ R).constr R fun q ↦
-      ∑ T ∈ (Finset.powersetCard j (e_k q).1).attach,
-        MonoidAlgebra.single (e_j.symm ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩) (1 : R)
+      ∑ T ∈ (Finset.powersetCard j (e_k q).val).attach,
+        MonoidAlgebra.single (e_j.symm ⟨T.val, (Finset.mem_powersetCard.mp T.property).2⟩) (1 : R)
   refine f'.intertwiningMap_of_isIntertwiningMap _ _ fun σ v ↦ ?_
   induction v using MonoidAlgebra.induction_linear with
   | zero => simp
@@ -105,42 +111,46 @@ noncomputable def twoRowInclusionHom (R : Type*) [CommRing R] {m k j : ℕ}
       Representation.ofMulAction_single σ q 1
     rw [hact]
     have hcon1 : f' (MonoidAlgebra.single (σ • q) (1 : R)) =
-        ∑ T ∈ (Finset.powersetCard j (e_k (σ • q)).1).attach,
-          MonoidAlgebra.single (e_j.symm ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩) (1 : R) := by
+        ∑ T ∈ (Finset.powersetCard j (e_k (σ • q)).val).attach,
+          MonoidAlgebra.single (e_j.symm ⟨T.val, (Finset.mem_powersetCard.mp T.property).2⟩)
+              (1 : R) := by
       change ((MonoidAlgebra.basis _ R).constr R _) (MonoidAlgebra.single (σ • q) (1 : R)) = _
       rw [← MonoidAlgebra.basis_apply, Module.Basis.constr_basis]
     have hcon2 : f' (MonoidAlgebra.single q (1 : R)) =
-        ∑ T ∈ (Finset.powersetCard j (e_k q).1).attach,
-          MonoidAlgebra.single (e_j.symm ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩) (1 : R) := by
+        ∑ T ∈ (Finset.powersetCard j (e_k q).val).attach,
+          MonoidAlgebra.single (e_j.symm ⟨T.val, (Finset.mem_powersetCard.mp T.property).2⟩)
+              (1 : R) := by
       change ((MonoidAlgebra.basis _ R).constr R _) (MonoidAlgebra.single q (1 : R)) = _
       rw [← MonoidAlgebra.basis_apply, Module.Basis.constr_basis]
     rw [hcon1, hcon2, map_sum]
     have hattach1 :
-        (∑ T ∈ (Finset.powersetCard j (e_k (σ • q)).1).attach,
-          MonoidAlgebra.single (e_j.symm ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩) (1 : R)) =
-        ∑ T ∈ Finset.powersetCard j (e_k (σ • q)).1,
+        (∑ T ∈ (Finset.powersetCard j (e_k (σ • q)).val).attach,
+          MonoidAlgebra.single (e_j.symm ⟨T.val, (Finset.mem_powersetCard.mp T.property).2⟩)
+              (1 : R)) =
+        ∑ T ∈ Finset.powersetCard j (e_k (σ • q)).val,
           if hT : T.card = j then MonoidAlgebra.single (e_j.symm ⟨T, hT⟩) (1 : R) else 0 := by
-      rw [← Finset.sum_attach (Finset.powersetCard j (e_k (σ • q)).1)
+      rw [← Finset.sum_attach (Finset.powersetCard j (e_k (σ • q)).val)
         (fun T ↦ if hT : T.card = j then MonoidAlgebra.single (e_j.symm ⟨T, hT⟩) (1 : R) else 0)]
       refine Finset.sum_congr rfl fun T _ ↦ ?_
-      rw [dite_eq_left (Finset.mem_powersetCard.mp T.2).2]
+      rw [dite_eq_left (Finset.mem_powersetCard.mp T.property).2]
     have hattach2 :
-        (∑ x ∈ (Finset.powersetCard j (e_k q).1).attach,
+        (∑ x ∈ (Finset.powersetCard j (e_k q).val).attach,
           (permutationModule (R := R) (Nat.Partition.twoRow m j hj)).ρ σ
-            (MonoidAlgebra.single (e_j.symm ⟨x.1, (Finset.mem_powersetCard.mp x.2).2⟩) (1 : R))) =
-        ∑ T ∈ Finset.powersetCard j (e_k q).1,
+            (MonoidAlgebra.single (e_j.symm ⟨x.val, (Finset.mem_powersetCard.mp x.property).2⟩)
+                (1 : R))) =
+        ∑ T ∈ Finset.powersetCard j (e_k q).val,
           if hT : T.card = j then
             (permutationModule (R := R) (Nat.Partition.twoRow m j hj)).ρ σ
               (MonoidAlgebra.single (e_j.symm ⟨T, hT⟩) (1 : R)) else 0 := by
-      rw [← Finset.sum_attach (Finset.powersetCard j (e_k q).1)
+      rw [← Finset.sum_attach (Finset.powersetCard j (e_k q).val)
         (fun T ↦ if hT : T.card = j then
           (permutationModule (R := R) (Nat.Partition.twoRow m j hj)).ρ σ
             (MonoidAlgebra.single (e_j.symm ⟨T, hT⟩) (1 : R)) else 0)]
       refine Finset.sum_congr rfl fun T _ ↦ ?_
-      rw [dite_eq_left (Finset.mem_powersetCard.mp T.2).2]
+      rw [dite_eq_left (Finset.mem_powersetCard.mp T.property).2]
     rw [hattach1, hattach2]
-    have hpow : Finset.powersetCard j (e_k (σ • q)).1 =
-        (Finset.powersetCard j (e_k q).1).map (mapCardFinsetEmbedding σ) := by
+    have hpow : Finset.powersetCard j (e_k (σ • q)).val =
+        (Finset.powersetCard j (e_k q).val).map (mapCardFinsetEmbedding σ) := by
       ext U
       rw [Finset.mem_powersetCard, Finset.mem_map]
       simp only [e_k, twoRowTabloidEquivFinset_smul, smul_cardFinset_val,
@@ -188,26 +198,27 @@ theorem twoRowInclusionHom_single (R : Type*) [CommRing R] {m k j : ℕ}
     twoRowPermutationModuleEquiv R m j hj
         (twoRowInclusionHom R hk hj (MonoidAlgebra.single q 1)) =
       ∑ T : {S : Finset (Fin m) // S.card = j},
-        if T.1 ⊆ (twoRowTabloidEquivFinset m k hk q).1 then
+        if T.val ⊆ (twoRowTabloidEquivFinset m k hk q).val then
           MonoidAlgebra.single T (1 : R)
         else 0 := by
   classical
   have hdef : twoRowInclusionHom R hk hj (MonoidAlgebra.single q 1) =
-      ∑ T ∈ (Finset.powersetCard j (twoRowTabloidEquivFinset m k hk q).1).attach,
+      ∑ T ∈ (Finset.powersetCard j (twoRowTabloidEquivFinset m k hk q).val).attach,
         MonoidAlgebra.single
-          ((twoRowTabloidEquivFinset m j hj).symm ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩)
+          ((twoRowTabloidEquivFinset m j hj).symm ⟨T.val,
+              (Finset.mem_powersetCard.mp T.property).2⟩)
           (1 : R) := by
     change ((MonoidAlgebra.basis _ R).constr R _) (MonoidAlgebra.single q 1) = _
     rw [← MonoidAlgebra.basis_apply, Module.Basis.constr_basis]
   rw [hdef, map_sum, ← Finset.sum_filter]
-  refine Finset.sum_bij (fun T _ ↦ ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun T _ ↦ ⟨T.val, (Finset.mem_powersetCard.mp T.property).2⟩) ?_ ?_ ?_ ?_
   · intro T _
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_powersetCard.mp T.2).1⟩
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_powersetCard.mp T.property).1⟩
   · intro T₁ _ T₂ _ h
     exact Subtype.ext (congrArg (Subtype.val : {S : Finset (Fin m) // S.card = j} → _) h)
   · intro S hS
-    have hsub : S.1 ⊆ (twoRowTabloidEquivFinset m k hk q).1 := (Finset.mem_filter.mp hS).2
-    exact ⟨⟨S.1, Finset.mem_powersetCard.mpr ⟨hsub, S.2⟩⟩, Finset.mem_attach _ _, rfl⟩
+    have hsub : S.val ⊆ (twoRowTabloidEquivFinset m k hk q).val := (Finset.mem_filter.mp hS).2
+    exact ⟨⟨S.val, Finset.mem_powersetCard.mpr ⟨hsub, S.property⟩⟩, Finset.mem_attach _ _, rfl⟩
   · intro T _
     exact (twoRowPermutationModuleEquiv_single R m j hj _ (1 : R)).trans
       (by rw [Equiv.apply_symm_apply])
@@ -226,7 +237,7 @@ noncomputable def twoRowUpInclusionHom (R : Type*) [CommRing R] {m j k : ℕ}
       (permutationModule (R := R) (Nat.Partition.twoRow m k hk)).V :=
     (MonoidAlgebra.basis _ R).constr R fun q ↦
       ∑ S : {S : Finset (Fin m) // S.card = k},
-        if (e_j q).1 ⊆ S.1 then MonoidAlgebra.single (e_k.symm S) (1 : R) else 0
+        if (e_j q).val ⊆ S.val then MonoidAlgebra.single (e_k.symm S) (1 : R) else 0
   refine f.intertwiningMap_of_isIntertwiningMap _ _ fun σ v ↦ ?_
   induction v using MonoidAlgebra.induction_linear with
   | zero => simp
@@ -245,12 +256,12 @@ noncomputable def twoRowUpInclusionHom (R : Type*) [CommRing R] {m j k : ℕ}
     rw [hact]
     have hcon1 : f (MonoidAlgebra.single (σ • q) (1 : R)) =
         ∑ S : {S : Finset (Fin m) // S.card = k},
-          if (e_j (σ • q)).1 ⊆ S.1 then MonoidAlgebra.single (e_k.symm S) (1 : R) else 0 := by
+          if (e_j (σ • q)).val ⊆ S.val then MonoidAlgebra.single (e_k.symm S) (1 : R) else 0 := by
       change ((MonoidAlgebra.basis _ R).constr R _) (MonoidAlgebra.single (σ • q) (1 : R)) = _
       rw [← MonoidAlgebra.basis_apply, Module.Basis.constr_basis]
     have hcon2 : f (MonoidAlgebra.single q (1 : R)) =
         ∑ S : {S : Finset (Fin m) // S.card = k},
-          if (e_j q).1 ⊆ S.1 then MonoidAlgebra.single (e_k.symm S) (1 : R) else 0 := by
+          if (e_j q).val ⊆ S.val then MonoidAlgebra.single (e_k.symm S) (1 : R) else 0 := by
       change ((MonoidAlgebra.basis _ R).constr R _) (MonoidAlgebra.single q (1 : R)) = _
       rw [← MonoidAlgebra.basis_apply, Module.Basis.constr_basis]
     rw [hcon1, hcon2, map_sum]
@@ -258,11 +269,11 @@ noncomputable def twoRowUpInclusionHom (R : Type*) [CommRing R] {m j k : ℕ}
       (MulAction.toPerm σ : Equiv.Perm {S : Finset (Fin m) // S.card = k}).symm _ _ fun S ↦ ?_
     simp only [MulAction.toPerm_symm_apply, twoRowTabloidEquivFinset_smul,
       smul_cardFinset_val, e_j]
-    have hsub_iff : (twoRowTabloidEquivFinset m j hj q).1.map σ.toEmbedding ⊆ S.1 ↔
-        (twoRowTabloidEquivFinset m j hj q).1 ⊆ S.1.map σ⁻¹.toEmbedding := by
+    have hsub_iff : (twoRowTabloidEquivFinset m j hj q).val.map σ.toEmbedding ⊆ S.val ↔
+        (twoRowTabloidEquivFinset m j hj q).val ⊆ S.val.map σ⁻¹.toEmbedding := by
       constructor
       · intro h x hx
-        have hx' : σ x ∈ S.1 := h (Finset.mem_map.mpr ⟨x, hx, rfl⟩)
+        have hx' : σ x ∈ S.val := h (Finset.mem_map.mpr ⟨x, hx, rfl⟩)
         exact Finset.mem_map.mpr ⟨σ x, hx', Equiv.symm_apply_apply σ x⟩
       · intro h y hy
         obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hy
@@ -289,13 +300,13 @@ theorem twoRowUpInclusionHom_single (R : Type*) [CommRing R] {m j k : ℕ}
     twoRowPermutationModuleEquiv R m k hk
         (twoRowUpInclusionHom R hj hk (MonoidAlgebra.single q 1)) =
       ∑ S : {S : Finset (Fin m) // S.card = k},
-        if (twoRowTabloidEquivFinset m j hj q).1 ⊆ S.1 then
+        if (twoRowTabloidEquivFinset m j hj q).val ⊆ S.val then
           MonoidAlgebra.single S (1 : R)
         else 0 := by
   classical
   have hdef : twoRowUpInclusionHom R hj hk (MonoidAlgebra.single q 1) =
       ∑ S : {S : Finset (Fin m) // S.card = k},
-        if (twoRowTabloidEquivFinset m j hj q).1 ⊆ S.1 then
+        if (twoRowTabloidEquivFinset m j hj q).val ⊆ S.val then
           MonoidAlgebra.single ((twoRowTabloidEquivFinset m k hk).symm S) (1 : R)
         else 0 := by
     change ((MonoidAlgebra.basis _ R).constr R _) (MonoidAlgebra.single q 1) = _
@@ -323,51 +334,51 @@ private noncomputable def twoRowTruncateCellMap {m k j : ℕ} (hk : 2 * k ≤ m)
     ↥(YoungDiagram.ofPartition (Nat.Partition.twoRow m j (by omega : 2 * j ≤ m))).cells ≃
       ↥(YoungDiagram.ofPartition (Nat.Partition.twoRow m k hk)).cells where
   toFun c :=
-    ⟨twoRowTruncatePair m k j c.1, by
+    ⟨twoRowTruncatePair m k j c.val, by
       dsimp only [twoRowTruncatePair]
-      by_cases h0 : c.1.1 = 0 ∧ m - k ≤ c.1.2
+      by_cases h0 : c.val.1 = 0 ∧ m - k ≤ c.val.2
       · rw [ite_eq_left h0, YoungDiagram.mem_cells, YoungDiagram.mem_iff_lt_rowLen,
           YoungDiagram.rowLen_ofPartition_twoRow_one]
-        have hc := YoungDiagram.mem_iff_lt_rowLen.mp ((YoungDiagram.mem_cells _).mp c.2)
+        have hc := YoungDiagram.mem_iff_lt_rowLen.mp ((YoungDiagram.mem_cells _).mp c.property)
         rw [h0.1, YoungDiagram.rowLen_ofPartition_twoRow_zero] at hc
-        change c.1.2 < m - j at hc
+        change c.val.2 < m - j at hc
         omega
       · rw [ite_eq_right h0, YoungDiagram.mem_cells, YoungDiagram.mem_iff_lt_rowLen]
-        have hc := YoungDiagram.mem_iff_lt_rowLen.mp ((YoungDiagram.mem_cells _).mp c.2)
-        have hr : c.1.1 < 2 := by
+        have hc := YoungDiagram.mem_iff_lt_rowLen.mp ((YoungDiagram.mem_cells _).mp c.property)
+        have hr : c.val.1 < 2 := by
           by_contra hge
           have hlen := YoungDiagram.rowLen_ofPartition_twoRow_of_two_le (m := m) (i := j)
             (by omega) (Nat.le_of_not_lt hge)
-          change c.1.2 < (YoungDiagram.ofPartition (Nat.Partition.twoRow m j (by omega))).rowLen
-            c.1.1 at hc
+          change c.val.2 < (YoungDiagram.ofPartition (Nat.Partition.twoRow m j (by omega))).rowLen
+            c.val.1 at hc
           omega
         rcases Nat.lt_succ_iff_lt_or_eq.mp hr with hr0 | hr1
-        · have hcz : c.1.1 = 0 := by omega
+        · have hcz : c.val.1 = 0 := by omega
           rw [hcz, YoungDiagram.rowLen_ofPartition_twoRow_zero]
           by_contra hge
           exact h0 ⟨hcz, Nat.le_of_not_lt hge⟩
         · rw [hr1, YoungDiagram.rowLen_ofPartition_twoRow_one] at hc ⊢
           omega⟩
   invFun c :=
-    ⟨twoRowTruncateInvPair m k j c.1, by
+    ⟨twoRowTruncateInvPair m k j c.val, by
       dsimp only [twoRowTruncateInvPair]
-      by_cases h1 : c.1.1 = 1 ∧ j ≤ c.1.2
+      by_cases h1 : c.val.1 = 1 ∧ j ≤ c.val.2
       · rw [ite_eq_left h1, YoungDiagram.mem_cells, YoungDiagram.mem_iff_lt_rowLen,
           YoungDiagram.rowLen_ofPartition_twoRow_zero]
-        have hc := YoungDiagram.mem_iff_lt_rowLen.mp ((YoungDiagram.mem_cells _).mp c.2)
+        have hc := YoungDiagram.mem_iff_lt_rowLen.mp ((YoungDiagram.mem_cells _).mp c.property)
         rw [h1.1, YoungDiagram.rowLen_ofPartition_twoRow_one] at hc
-        change c.1.2 < k at hc
+        change c.val.2 < k at hc
         omega
       · rw [ite_eq_right h1, YoungDiagram.mem_cells, YoungDiagram.mem_iff_lt_rowLen]
-        have hc := YoungDiagram.mem_iff_lt_rowLen.mp ((YoungDiagram.mem_cells _).mp c.2)
-        have hr : c.1.1 < 2 := by
+        have hc := YoungDiagram.mem_iff_lt_rowLen.mp ((YoungDiagram.mem_cells _).mp c.property)
+        have hr : c.val.1 < 2 := by
           by_contra hge
           have hlen := YoungDiagram.rowLen_ofPartition_twoRow_of_two_le hk (Nat.le_of_not_lt hge)
-          change c.1.2 < (YoungDiagram.ofPartition (Nat.Partition.twoRow m k hk)).rowLen
-            c.1.1 at hc
+          change c.val.2 < (YoungDiagram.ofPartition (Nat.Partition.twoRow m k hk)).rowLen
+            c.val.1 at hc
           omega
         rcases Nat.lt_succ_iff_lt_or_eq.mp hr with hr0 | hr1
-        · have hcz : c.1.1 = 0 := by omega
+        · have hcz : c.val.1 = 0 := by omega
           rw [hcz, YoungDiagram.rowLen_ofPartition_twoRow_zero] at hc ⊢
           omega
         · rw [hr1, YoungDiagram.rowLen_ofPartition_twoRow_one]
@@ -376,41 +387,47 @@ private noncomputable def twoRowTruncateCellMap {m k j : ℕ} (hk : 2 * k ≤ m)
   left_inv c := by
     apply Subtype.ext
     dsimp only [twoRowTruncatePair, twoRowTruncateInvPair]
-    by_cases h0 : c.1.1 = 0 ∧ m - k ≤ c.1.2
-    · have h1 : ((if c.1.1 = 0 ∧ m - k ≤ c.1.2 then (1, j + (c.1.2 - (m - k))) else c.1).1 = 1) ∧
-          j ≤ (if c.1.1 = 0 ∧ m - k ≤ c.1.2 then (1, j + (c.1.2 - (m - k))) else c.1).2 := by
+    by_cases h0 : c.val.1 = 0 ∧ m - k ≤ c.val.2
+    · have h1 : ((if c.val.1 = 0 ∧
+        m - k ≤ c.val.2 then (1, j + (c.val.2 - (m - k))) else c.val).1 = 1) ∧
+          j ≤ (if c.val.1 = 0 ∧
+              m - k ≤ c.val.2 then (1, j + (c.val.2 - (m - k))) else c.val).2 := by
         rw [ite_eq_left h0]
         exact ⟨rfl, Nat.le_add_right _ _⟩
       rw [ite_eq_left h1, ite_eq_left h0]
       ext <;> dsimp only <;> omega
-    · have hc := YoungDiagram.mem_iff_lt_rowLen.mp ((YoungDiagram.mem_cells _).mp c.2)
-      have hnot1 : ¬ (((if c.1.1 = 0 ∧ m - k ≤ c.1.2 then
-            (1, j + (c.1.2 - (m - k))) else c.1).1 = 1) ∧
-          j ≤ (if c.1.1 = 0 ∧ m - k ≤ c.1.2 then (1, j + (c.1.2 - (m - k))) else c.1).2) := by
+    · have hc := YoungDiagram.mem_iff_lt_rowLen.mp ((YoungDiagram.mem_cells _).mp c.property)
+      have hnot1 : ¬ (((if c.val.1 = 0 ∧ m - k ≤ c.val.2 then
+            (1, j + (c.val.2 - (m - k))) else c.val).1 = 1) ∧
+          j ≤ (if c.val.1 = 0 ∧
+              m - k ≤ c.val.2 then (1, j + (c.val.2 - (m - k))) else c.val).2) := by
         rw [ite_eq_right h0]
         rintro ⟨hr1, hjc⟩
         rw [hr1, YoungDiagram.rowLen_ofPartition_twoRow_one] at hc
-        change c.1.2 < j at hc
+        change c.val.2 < j at hc
         omega
       rw [ite_eq_right hnot1, ite_eq_right h0]
   right_inv c := by
     apply Subtype.ext
     dsimp only [twoRowTruncatePair, twoRowTruncateInvPair]
-    by_cases h1 : c.1.1 = 1 ∧ j ≤ c.1.2
-    · have h0 : ((if c.1.1 = 1 ∧ j ≤ c.1.2 then (0, (m - k) + (c.1.2 - j)) else c.1).1 = 0) ∧
-          m - k ≤ (if c.1.1 = 1 ∧ j ≤ c.1.2 then (0, (m - k) + (c.1.2 - j)) else c.1).2 := by
+    by_cases h1 : c.val.1 = 1 ∧ j ≤ c.val.2
+    · have h0 : ((if c.val.1 = 1 ∧
+        j ≤ c.val.2 then (0, (m - k) + (c.val.2 - j)) else c.val).1 = 0) ∧
+          m - k ≤ (if c.val.1 = 1 ∧
+              j ≤ c.val.2 then (0, (m - k) + (c.val.2 - j)) else c.val).2 := by
         rw [ite_eq_left h1]
         exact ⟨rfl, Nat.le_add_right _ _⟩
       rw [ite_eq_left h0, ite_eq_left h1]
       ext <;> dsimp only <;> omega
-    · have hc := YoungDiagram.mem_iff_lt_rowLen.mp ((YoungDiagram.mem_cells _).mp c.2)
-      have hnot0 : ¬ (((if c.1.1 = 1 ∧ j ≤ c.1.2 then
-            (0, (m - k) + (c.1.2 - j)) else c.1).1 = 0) ∧
-          m - k ≤ (if c.1.1 = 1 ∧ j ≤ c.1.2 then (0, (m - k) + (c.1.2 - j)) else c.1).2) := by
+    · have hc := YoungDiagram.mem_iff_lt_rowLen.mp ((YoungDiagram.mem_cells _).mp c.property)
+      have hnot0 : ¬ (((if c.val.1 = 1 ∧ j ≤ c.val.2 then
+            (0, (m - k) + (c.val.2 - j)) else c.val).1 = 0) ∧
+          m - k ≤ (if c.val.1 = 1 ∧
+              j ≤ c.val.2 then (0, (m - k) + (c.val.2 - j)) else c.val).2) := by
         rw [ite_eq_right h1]
         rintro ⟨hr0, hkc⟩
         rw [hr0, YoungDiagram.rowLen_ofPartition_twoRow_zero] at hc
-        change c.1.2 < m - k at hc
+        change c.val.2 < m - k at hc
         omega
       rw [ite_eq_right hnot0, ite_eq_right h1]
 
@@ -642,30 +659,30 @@ private theorem single_sub_swap_apply_sum_subsets (R : Type*) [CommRing R] {m j 
         rw [Finset.card_image_of_injective _ hb_inj, Finset.card_univ, Fintype.card_fin]⟩
     ρ.asAlgebraHom B
       (∑ T : {T : Finset (Fin m) // T.card = j},
-        if T.1 ⊆ S then MonoidAlgebra.single T (1 : R) else 0) =
+        if T.val ⊆ S then MonoidAlgebra.single T (1 : R) else 0) =
       ρ.asAlgebraHom B (MonoidAlgebra.single T₀ (1 : R)) := by
   classical
   intro ρ B T₀
-  have hT₀_sub : T₀.1 ⊆ S := by
+  have hT₀_sub : T₀.val ⊆ S := by
     intro x hx
     obtain ⟨r, _, rfl⟩ := Finset.mem_image.mp hx
     exact hb_mem r
   rw [map_sum, Finset.sum_eq_single T₀]
   · rw [ite_eq_left hT₀_sub]
   · intro T _ hTne
-    by_cases hsub : T.1 ⊆ S
+    by_cases hsub : T.val ⊆ S
     · rw [ite_eq_left hsub]
-      have hex : ∃ r : Fin j, b r ∉ T.1 := by
+      have hex : ∃ r : Fin j, b r ∉ T.val := by
         by_contra hall
         push Not at hall
         apply hTne
         apply Subtype.ext
-        refine (Finset.eq_of_subset_of_card_le ?_ (by rw [T.2, T₀.2])).symm
+        refine (Finset.eq_of_subset_of_card_le ?_ (by rw [T.property, T₀.property])).symm
         intro x hx
         obtain ⟨r, _, rfl⟩ := Finset.mem_image.mp hx
         exact hall r
       obtain ⟨r, hbr⟩ := hex
-      have har : a r ∉ T.1 := fun h ↦ ha_not r (hsub h)
+      have har : a r ∉ T.val := fun h ↦ ha_not r (hsub h)
       let g : Fin j → MonoidAlgebra R (Equiv.Perm (Fin m)) :=
         fun s ↦ 1 - MonoidAlgebra.single (Equiv.swap (a s) (b s)) (1 : R)
       have hcomm : ∀ s : Fin j, Commute (g s) (g r) := by
@@ -689,28 +706,29 @@ private theorem single_sub_swap_apply_sum_subsets (R : Type*) [CommRing R] {m j 
             MonoidAlgebra.single _ (1 : R) * MonoidAlgebra.single _ (1 : R)
           rw [MonoidAlgebra.single_mul_single, MonoidAlgebra.single_mul_single, hdisj.commute.eq]
       have hsplit : ((List.finRange j).map g).prod =
-          ((((List.finRange j).take r.1).map g).prod *
-            (((List.finRange j).drop (r.1 + 1)).map g).prod) * g r := by
-        have hdrop : (List.finRange j).drop r.1 = r :: (List.finRange j).drop (r.1 + 1) := by
-          simpa using (List.getElem_cons_drop (as := List.finRange j) (i := r.1)
-            (by rw [List.length_finRange]; exact r.2)).symm
-        have htake : List.finRange j = (List.finRange j).take r.1 ++ (List.finRange j).drop r.1 :=
-          (List.take_append_drop r.1 (List.finRange j)).symm
+          ((((List.finRange j).take r.val).map g).prod *
+            (((List.finRange j).drop (r.val + 1)).map g).prod) * g r := by
+        have hdrop : (List.finRange j).drop r.val = r :: (List.finRange j).drop (r.val + 1) := by
+          simpa using (List.getElem_cons_drop (as := List.finRange j) (i := r.val)
+            (by rw [List.length_finRange]; exact r.isLt)).symm
+        have htake : List.finRange j =
+            (List.finRange j).take r.val ++ (List.finRange j).drop r.val :=
+          (List.take_append_drop r.val (List.finRange j)).symm
         calc ((List.finRange j).map g).prod
-            = (((List.finRange j).take r.1).map g).prod *
-                (((List.finRange j).drop r.1).map g).prod := by
+            = (((List.finRange j).take r.val).map g).prod *
+                (((List.finRange j).drop r.val).map g).prod := by
                   conv_lhs => rw [htake, List.map_append, List.prod_append]
-          _ = (((List.finRange j).take r.1).map g).prod *
-                (g r * (((List.finRange j).drop (r.1 + 1)).map g).prod) := by
+          _ = (((List.finRange j).take r.val).map g).prod *
+                (g r * (((List.finRange j).drop (r.val + 1)).map g).prod) := by
                   rw [hdrop, List.map_cons, List.prod_cons]
-          _ = (((List.finRange j).take r.1).map g).prod *
-                ((((List.finRange j).drop (r.1 + 1)).map g).prod * g r) := by
+          _ = (((List.finRange j).take r.val).map g).prod *
+                ((((List.finRange j).drop (r.val + 1)).map g).prod * g r) := by
                   congr 1
                   exact (Commute.list_prod_right _ _ fun y hy ↦ by
                     obtain ⟨s, _, rfl⟩ := List.mem_map.mp hy
                     exact (hcomm s).symm).eq
-          _ = ((((List.finRange j).take r.1).map g).prod *
-                (((List.finRange j).drop (r.1 + 1)).map g).prod) * g r := (mul_assoc _ _ _).symm
+          _ = ((((List.finRange j).take r.val).map g).prod *
+                (((List.finRange j).drop (r.val + 1)).map g).prod) * g r := (mul_assoc _ _ _).symm
       change ρ.asAlgebraHom ((List.finRange j).map g).prod (MonoidAlgebra.single T (1 : R)) = 0
       rw [hsplit, map_mul, mul_apply_eq_comp]
       have hfix : Equiv.swap (a r) (b r) • T = T := by
@@ -750,10 +768,10 @@ theorem twoRowInclusionHom_prefixPolytabloid (R : Type*) [CommRing R] {m k j : �
   let ek := finCongr (YoungDiagram.card_ofPartition (Nat.Partition.twoRow m k hk))
   let ej := finCongr (YoungDiagram.card_ofPartition (Nat.Partition.twoRow m j hj))
   apply (twoRowPermutationModuleEquiv R m j hj).injective
-  let a : Fin j → Fin m := fun r ↦ ek (t ⟨(0, r.1), (YoungDiagram.mem_cells _).mpr
+  let a : Fin j → Fin m := fun r ↦ ek (t ⟨(0, r.val), (YoungDiagram.mem_cells _).mpr
     (YoungDiagram.mem_iff_lt_rowLen.mpr
       (by rw [YoungDiagram.rowLen_ofPartition_twoRow_zero]; omega))⟩)
-  let b : Fin j → Fin m := fun r ↦ ek (t ⟨(1, r.1), (YoungDiagram.mem_cells _).mpr
+  let b : Fin j → Fin m := fun r ↦ ek (t ⟨(1, r.val), (YoungDiagram.mem_cells _).mpr
     (YoungDiagram.mem_iff_lt_rowLen.mpr
       (by rw [YoungDiagram.rowLen_ofPartition_twoRow_one]; omega))⟩)
   let B : MonoidAlgebra R (Equiv.Perm (Fin m)) :=
@@ -772,15 +790,16 @@ theorem twoRowInclusionHom_prefixPolytabloid (R : Type*) [CommRing R] {m k j : �
         ((List.finRange j).map fun r ↦
           1 - MonoidAlgebra.single
             (Equiv.swap
-              (t ⟨(0, r.1), (YoungDiagram.mem_cells _).mpr
+              (t ⟨(0, r.val), (YoungDiagram.mem_cells _).mpr
                 (YoungDiagram.mem_iff_lt_rowLen.mpr
-                  ((r.2.trans_le
+                  ((r.isLt.trans_le
                       (by rw [YoungDiagram.rowLen_ofPartition_twoRow_one]; exact hjk)).trans_le
                     ((YoungDiagram.ofPartition (Nat.Partition.twoRow m k hk)).rowLen_anti 0 1
                       (Nat.zero_le 1))))⟩)
-              (t ⟨(1, r.1), (YoungDiagram.mem_cells _).mpr
+              (t ⟨(1, r.val), (YoungDiagram.mem_cells _).mpr
                 (YoungDiagram.mem_iff_lt_rowLen.mpr
-                  (r.2.trans_le (by rw [YoungDiagram.rowLen_ofPartition_twoRow_one]; exact hjk)))⟩))
+                  (r.isLt.trans_le (by rw [YoungDiagram.rowLen_ofPartition_twoRow_one]; exact
+                      hjk)))⟩))
             (1 : R)).prod := by
       rw [show B = ((List.finRange j).map fun r ↦
           1 - MonoidAlgebra.single (Equiv.swap (a r) (b r)) (1 : R)).prod from rfl,
@@ -804,33 +823,33 @@ theorem twoRowInclusionHom_prefixPolytabloid (R : Type*) [CommRing R] {m k j : �
         ((List.finRange j).map fun r ↦
           1 - MonoidAlgebra.single
             (Equiv.swap
-              (YoungTableau.twoRowTruncate hjk t ⟨(0, r.1), (YoungDiagram.mem_cells _).mpr
+              (YoungTableau.twoRowTruncate hjk t ⟨(0, r.val), (YoungDiagram.mem_cells _).mpr
                 (YoungDiagram.mem_iff_lt_rowLen.mpr
-                  ((r.2.trans_le (by rw [YoungDiagram.rowLen_ofPartition_twoRow_one])).trans_le
+                  ((r.isLt.trans_le (by rw [YoungDiagram.rowLen_ofPartition_twoRow_one])).trans_le
                     ((YoungDiagram.ofPartition (Nat.Partition.twoRow m j hj)).rowLen_anti 0 1
                       (Nat.zero_le 1))))⟩)
-              (YoungTableau.twoRowTruncate hjk t ⟨(1, r.1), (YoungDiagram.mem_cells _).mpr
+              (YoungTableau.twoRowTruncate hjk t ⟨(1, r.val), (YoungDiagram.mem_cells _).mpr
                 (YoungDiagram.mem_iff_lt_rowLen.mpr
-                  (r.2.trans_le (by rw [YoungDiagram.rowLen_ofPartition_twoRow_one])))⟩))
+                  (r.isLt.trans_le (by rw [YoungDiagram.rowLen_ofPartition_twoRow_one])))⟩))
             (1 : R)).prod := by
       rw [show B = ((List.finRange j).map fun r ↦
           1 - MonoidAlgebra.single (Equiv.swap (a r) (b r)) (1 : R)).prod from rfl,
         mapDomain_permCongr_prod_swap R ej a b]
       congr 1
       refine List.map_congr_left fun r _ ↦ ?_
-      have ha_eq : ej.symm (a r) = YoungTableau.twoRowTruncate hjk t ⟨(0, r.1),
+      have ha_eq : ej.symm (a r) = YoungTableau.twoRowTruncate hjk t ⟨(0, r.val),
           (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_rowLen.mpr
-            ((r.2.trans_le (by rw [YoungDiagram.rowLen_ofPartition_twoRow_one])).trans_le
+            ((r.isLt.trans_le (by rw [YoungDiagram.rowLen_ofPartition_twoRow_one])).trans_le
               ((YoungDiagram.ofPartition (Nat.Partition.twoRow m j hj)).rowLen_anti 0 1
                 (Nat.zero_le 1))))⟩ := by
         apply Fin.ext
-        rw [YoungTableau.twoRowTruncate_apply_row_zero_lt hjk t r.2]
+        rw [YoungTableau.twoRowTruncate_apply_row_zero_lt hjk t r.isLt]
         simp [a, ek, ej]
-      have hb_eq : ej.symm (b r) = YoungTableau.twoRowTruncate hjk t ⟨(1, r.1),
+      have hb_eq : ej.symm (b r) = YoungTableau.twoRowTruncate hjk t ⟨(1, r.val),
           (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_rowLen.mpr
-            (r.2.trans_le (by rw [YoungDiagram.rowLen_ofPartition_twoRow_one])))⟩ := by
+            (r.isLt.trans_le (by rw [YoungDiagram.rowLen_ofPartition_twoRow_one])))⟩ := by
         apply Fin.ext
-        rw [YoungTableau.twoRowTruncate_apply_row_one hjk t r.2]
+        rw [YoungTableau.twoRowTruncate_apply_row_one hjk t r.isLt]
         simp [b, ek, ej]
       rw [ha_eq, hb_eq]
     rw [← hmap]
@@ -882,7 +901,7 @@ theorem twoRowInclusionHom_prefixPolytabloid (R : Type*) [CommRing R] {m k j : �
     twoRowEquiv_shapePartitionEquiv_tabloid]
   let S : Finset (Fin m) :=
     (twoRowTabloidEquivFinset m k hk
-      (QuotientGroup.mk (ek.permCongr (YoungTableau.rowYoungConjugator t)))).1
+      (QuotientGroup.mk (ek.permCongr (YoungTableau.rowYoungConjugator t)))).val
   have hS_eq : S = Finset.univ.filter fun x : Fin m ↦ YoungTableau.rowIndex t (ek.symm x) = 1 :=
     twoRowTabloidEquivFinset_tabloid hk t
   have ha_not : ∀ r, a r ∉ S := by
@@ -896,13 +915,13 @@ theorem twoRowInclusionHom_prefixPolytabloid (R : Type*) [CommRing R] {m k j : �
     exact ⟨Finset.mem_univ _, by simp [b]⟩
   have ha_inj : Function.Injective a := fun r₁ r₂ h ↦ by
     have := congrArg (YoungTableau.colIndex t) (ek.injective h)
-    have h1 : YoungTableau.colIndex t (ek.symm (a r₁)) = r₁.1 := by simp [a]
-    have h2 : YoungTableau.colIndex t (ek.symm (a r₂)) = r₂.1 := by simp [a]
+    have h1 : YoungTableau.colIndex t (ek.symm (a r₁)) = r₁.val := by simp [a]
+    have h2 : YoungTableau.colIndex t (ek.symm (a r₂)) = r₂.val := by simp [a]
     exact Fin.ext (h1.symm.trans (this.trans h2))
   have hb_inj : Function.Injective b := fun r₁ r₂ h ↦ by
     have := congrArg (YoungTableau.colIndex t) (ek.injective h)
-    have h1 : YoungTableau.colIndex t (ek.symm (b r₁)) = r₁.1 := by simp [b]
-    have h2 : YoungTableau.colIndex t (ek.symm (b r₂)) = r₂.1 := by simp [b]
+    have h1 : YoungTableau.colIndex t (ek.symm (b r₁)) = r₁.val := by simp [b]
+    have h2 : YoungTableau.colIndex t (ek.symm (b r₂)) = r₂.val := by simp [b]
     exact Fin.ext (h1.symm.trans (this.trans h2))
   have hab_disj : ∀ r s, a r ≠ b s := fun r s h ↦ by
     have this := congrArg (fun z ↦ YoungTableau.rowIndex t (ek.symm z)) h
@@ -921,9 +940,9 @@ theorem twoRowInclusionHom_prefixPolytabloid (R : Type*) [CommRing R] {m k j : �
     refine ⟨?_, ?_⟩
     · have hrow : YoungTableau.rowIndex t (ek.symm (b r)) = 1 := by simp [b]
       exact hrow
-    · have hcol : YoungTableau.colIndex t (ek.symm (b r)) = r.1 := by simp [b]
+    · have hcol : YoungTableau.colIndex t (ek.symm (b r)) = r.val := by simp [b]
       rw [hcol]
-      exact r.2
+      exact r.isLt
   · rintro ⟨h1, hc⟩
     refine ⟨⟨YoungTableau.colIndex t (ek.symm x), hc⟩, ?_⟩
     apply ek.symm.injective
@@ -941,9 +960,9 @@ theorem twoRowInclusionHom_prefixPolytabloid (R : Type*) [CommRing R] {m k j : �
     apply Subtype.ext
     have h1' : YoungTableau.rowIndex t (ek.symm x) = 1 := by simpa [ek] using h1
     apply Prod.ext
-    · change 1 = (t.symm (ek.symm x)).1.1
+    · change 1 = (t.symm (ek.symm x)).val.1
       rw [← YoungTableau.rowIndex_def, h1']
-    · change YoungTableau.colIndex t (ek.symm x) = (t.symm (ek.symm x)).1.2
+    · change YoungTableau.colIndex t (ek.symm x) = (t.symm (ek.symm x)).val.2
       rw [← YoungTableau.colIndex_def]
 
 /-- **Vanishing of `ψ_{k, j}` on `(j + 1)`-polytabloids**: for `j + 1 ≤ k` with `2 * k ≤ m`,
@@ -1101,7 +1120,7 @@ theorem twoRowInclusionHom_prefixPolytabloid_succ_eq_zero (R : Type*) [CommRing 
         Equiv.swap_apply_of_ne_of_ne hqza hqzb]
     rw [YoungTableau.polytabloid_eq_sum, map_sum]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
-    rw [map_smul, Representation.ofMulAction_single, smul_smul, hcomm q q.2, mul_smul,
+    rw [map_smul, Representation.ofMulAction_single, smul_smul, hcomm q q.property, mul_smul,
       YoungTableau.smul_tabloid_eq_self_iff.mpr hswap_row]
   have hint := LinearMap.congr_fun
     ((permutationModuleShapePartitionEquiv R (Nat.Partition.twoRow m j hj2)).isIntertwining'
@@ -1423,7 +1442,7 @@ noncomputable def spechtFiltrationQuotientEquivSpecht (F : Type*) [Field F] {m k
         have h := map_spechtFiltration_twoRowInclusionHom F hk (Nat.le_of_lt hjk)
         change _ ∈ (twoRowSpechtSubrep F hj2).toSubmodule
         rw [← h]
-        exact Submodule.mem_map_of_mem v.2
+        exact Submodule.mem_map_of_mem v.property
   have hker : LinearMap.ker ψ = sub.toSubmodule := by
     ext ⟨x, hx⟩
     rw [LinearMap.mem_ker, Subtype.ext_iff]

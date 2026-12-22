@@ -45,6 +45,12 @@ Khintchine's monotone one-sided secant density representation:
   `ProbabilityTheory.IsUnimodalAbout.map_neg`,
   `ProbabilityTheory.IsUnimodalAbout.exists_density`.
 - `ProbabilityTheory.isKhintchineUnimodal_uniformIcc`.
+
+## References
+
+* Lotte Weedage, Nelly Litvak, Clara Stegehuis, *Locating highly connected clusters in large
+  networks with HyperLogLog counters*, arXiv:2101.04610 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

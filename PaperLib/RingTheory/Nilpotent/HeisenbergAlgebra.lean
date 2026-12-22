@@ -57,6 +57,8 @@ are proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
 * N. Bourbaki, *Algebra I. Chapters 1–3*, Springer-Verlag, Berlin, 1998, ISBN `3-540-64243-9`.
 * S. Lang, *Algebra*, 3rd ed., Graduate Texts in Mathematics, Vol. 211, Springer-Verlag,
   New York, 2002, `doi:10.1007/978-1-4613-0041-0`, ISBN `978-0-387-95385-4`.
+* Jordan Bounds, Ellis Edinkrah, *Commuting maps on the Heisenberg algebra*, arXiv:2511.16638
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -74,7 +76,7 @@ ring `R`. -/
 def strictlyUpperSubring (n : ℕ) (R : Type*) [NonUnitalRing R] :
     NonUnitalSubring (Matrix (Fin n) (Fin n) R) where
   carrier := {X | X.IsStrictlyUpperTriangular}
-  zero_mem' := isStrictlyUpperTriangular_zero
+  zero_mem' := StrictBlockTriangular.zero
   add_mem' hX hY := hX.add hY
   neg_mem' hX := hX.neg
   mul_mem' hX hY := hX.mul hY
@@ -91,10 +93,10 @@ theorem mem_strictlyUpperSubring_iff {n : ℕ} {R : Type*} [NonUnitalRing R]
 def strictlyUpperSubalgebra (n : ℕ) (R A : Type*) [CommSemiring R] [NonUnitalSemiring A]
     [Module R A] : NonUnitalSubalgebra R (Matrix (Fin n) (Fin n) A) where
   carrier := {X | X.IsStrictlyUpperTriangular}
-  zero_mem' := isStrictlyUpperTriangular_zero
+  zero_mem' := StrictBlockTriangular.zero
   add_mem' hX hY := hX.add hY
   mul_mem' hX hY := hX.mul hY
-  smul_mem' := fun c {_} hX ↦ IsStrictlyUpperTriangular.smul c hX
+  smul_mem' := fun c {_} hX ↦ hX.smul c
 
 /-- Membership in `Matrix.strictlyUpperSubalgebra n R A` is equivalent to
 `IsStrictlyUpperTriangular`. -/
@@ -114,7 +116,7 @@ def strictlyUpperMatrixAlgebra (n : ℕ) (R : Type*) [CommRing R] :
 /-- The strictly upper-triangular elementary matrix `E_{i, j}(a)` for `i < j`. -/
 def strictlyUpperUnit {n : ℕ} {R : Type*} [NonUnitalRing R] {i j : Fin n} (hij : i < j)
     (a : R) : strictlyUpperSubring n R :=
-  ⟨single i j a, isStrictlyBlockTriangular_single hij a⟩
+  ⟨single i j a, strictBlockTriangular_single hij a⟩
 
 /-- The underlying matrix of `Matrix.strictlyUpperUnit hij a` is `Matrix.single i j a`. -/
 @[simp, grind =]
@@ -171,8 +173,8 @@ matrix units. -/
 theorem eq_sum_strictlyUpperUnit {n : ℕ} {R : Type*} [NonUnitalRing R]
     (X : strictlyUpperSubring n R) :
     X = ∑ p ∈ (strictlyUpperPairs n).attach,
-      strictlyUpperUnit (mem_strictlyUpperPairs_iff.mp p.2)
-        ((X : Matrix (Fin n) (Fin n) R) p.1.1 p.1.2) := by
+      strictlyUpperUnit (mem_strictlyUpperPairs_iff.mp p.property)
+        ((X : Matrix (Fin n) (Fin n) R) p.val.1 p.val.2) := by
   classical
   apply Subtype.ext
   rw [AddSubmonoidClass.coe_finsetSum]
@@ -183,17 +185,17 @@ theorem eq_sum_strictlyUpperUnit {n : ℕ} {R : Type*} [NonUnitalRing R]
     rw [Finset.sum_eq_single ⟨(i, j), hmem⟩]
     · simp
     · intro p _ hp
-      have hpne : p.1 ≠ (i, j) := fun h ↦ hp (Subtype.ext h)
+      have hpne : p.val ≠ (i, j) := fun h ↦ hp (Subtype.ext h)
       simp only [coe_strictlyUpperUnit, single_apply]
       split_ifs with h
       · exact absurd (Prod.ext h.1 h.2) hpne
       · rfl
     · exact fun hnot ↦ absurd (Finset.mem_attach _ _) hnot
-  · rw [isStrictlyUpperTriangular_iff.mp X.2 hij, Finset.sum_eq_zero]
+  · rw [X.property (le_of_not_gt hij), Finset.sum_eq_zero]
     intro p _
     simp only [coe_strictlyUpperUnit, single_apply]
     split_ifs with h
-    · exact absurd (h.1 ▸ h.2 ▸ (mem_strictlyUpperPairs_iff.mp p.2)) hij
+    · exact absurd (h.1 ▸ h.2 ▸ (mem_strictlyUpperPairs_iff.mp p.property)) hij
     · rfl
 
 /-- Any multiple of the top-right corner matrix unit `E_{0, n-1}` annihilates `strictlyUpperSubring`
@@ -206,19 +208,18 @@ theorem strictlyUpper_corner_mul_eq_zero {n : ℕ} {R : Type*} [NonUnitalRing R]
   have hlt : (⟨0, by omega⟩ : Fin n) < ⟨n - 1, by omega⟩ := by simp; omega
   constructor
   · ext i j
-    change ((strictlyUpperUnit hlt c : Matrix (Fin n) (Fin n) R) * Y.1) i j = 0
+    change ((strictlyUpperUnit hlt c : Matrix (Fin n) (Fin n) R) * Y.val) i j = 0
     by_cases hi : i = ⟨0, by omega⟩
     · subst hi
       rw [coe_strictlyUpperUnit, single_mul_apply_same,
-        isStrictlyUpperTriangular_iff_le.mp Y.2 (Fin.le_def.mpr (Nat.le_sub_one_of_lt j.isLt)),
-        mul_zero]
+        Y.property (show j ≤ ⟨n - 1, by omega⟩ from Nat.le_sub_one_of_lt j.isLt), mul_zero]
     · rw [coe_strictlyUpperUnit, single_mul_apply_of_ne c _ _ _ _ hi]
   · ext i j
-    change (Y.1 * (strictlyUpperUnit hlt c : Matrix (Fin n) (Fin n) R)) i j = 0
+    change (Y.val * (strictlyUpperUnit hlt c : Matrix (Fin n) (Fin n) R)) i j = 0
     by_cases hj : j = ⟨n - 1, by omega⟩
     · subst hj
       rw [coe_strictlyUpperUnit, mul_single_apply_same,
-        isStrictlyUpperTriangular_iff_le.mp Y.2 (Fin.le_def.mpr (Nat.zero_le i.val)), zero_mul]
+        Y.property (show (⟨0, by omega⟩ : Fin n) ≤ i from Nat.zero_le i.val), zero_mul]
     · rw [coe_strictlyUpperUnit, mul_single_apply_of_ne c _ _ _ _ hj]
 
 /-- Over a unital ring `R`, the center of `strictlyUpperSubring n R` consists precisely of the
@@ -241,7 +242,7 @@ theorem mem_center_strictlyUpperSubring_iff {n : ℕ} {R : Type*} [Ring R]
         let u := strictlyUpperUnit (show j < last by simp [Fin.lt_def, last]; omega) (1 : R)
         have hcomm := congrArg (fun M : strictlyUpperSubring n R ↦
           (M : Matrix (Fin n) (Fin n) R) i last) (hcent u)
-        change (u.1 * X.1) i last = (X.1 * u.1) i last at hcomm
+        change (u.val * X.val) i last = (X.val * u.val) i last at hcomm
         rw [coe_strictlyUpperUnit, single_mul_apply_of_ne (1 : R) _ _ _ _ (ne_of_lt hlt),
           mul_single_apply_same, mul_one] at hcomm
         exact hcomm.symm
@@ -249,11 +250,11 @@ theorem mem_center_strictlyUpperSubring_iff {n : ℕ} {R : Type*} [Ring R]
         let u := strictlyUpperUnit (show zeroIdx < i by simp [Fin.lt_def, zeroIdx]; omega) (1 : R)
         have hcomm := congrArg (fun M : strictlyUpperSubring n R ↦
           (M : Matrix (Fin n) (Fin n) R) zeroIdx j) (hcent u)
-        change (u.1 * X.1) zeroIdx j = (X.1 * u.1) zeroIdx j at hcomm
+        change (u.val * X.val) zeroIdx j = (X.val * u.val) zeroIdx j at hcomm
         rw [coe_strictlyUpperUnit, single_mul_apply_same, one_mul,
           mul_single_apply_of_ne (1 : R) _ _ _ _ (ne_of_gt hlt)] at hcomm
         exact hcomm
-    · exact isStrictlyUpperTriangular_iff.mp X.2 hlt
+    · exact X.property (le_of_not_gt hlt)
   · intro hsupp Y
     by_cases hn : 2 ≤ n
     · have hXeq : X = strictlyUpperUnit (show (⟨0, by omega⟩ : Fin n) < ⟨n - 1, by omega⟩ by
@@ -276,7 +277,7 @@ theorem mem_center_strictlyUpperSubring_iff {n : ℕ} {R : Type*} [Ring R]
         · have hle : j ≤ i := by
             have := congrArg Prod.fst h0; have := congrArg Prod.snd h0
             simp only [Fin.le_def]; omega
-          simp [isStrictlyUpperTriangular_iff_le.mp X.2 hle]
+          simp [X.property hle]
         · simp [hsupp i j h0]
       rw [hX0, zero_mul, mul_zero]
 
@@ -327,12 +328,12 @@ theorem IsHeisenbergMatrix.isStrictlyUpperTriangular {n : ℕ} {R : Type*} [Zero
 theorem IsHeisenbergMatrix.apply_of_le {n : ℕ} {R : Type*} [Zero R]
     {X : Matrix (Fin n) (Fin n) R} (hX : X.IsHeisenbergMatrix) {i j : Fin n} (hij : j ≤ i) :
     X i j = 0 :=
-  isStrictlyUpperTriangular_iff_le.mp hX.1 hij
+  hX.1 hij
 
 /-- Every diagonal entry of an associative Heisenberg matrix vanishes. -/
 theorem IsHeisenbergMatrix.apply_diag_eq_zero {n : ℕ} {R : Type*} [Zero R]
     {X : Matrix (Fin n) (Fin n) R} (hX : X.IsHeisenbergMatrix) (i : Fin n) : X i i = 0 :=
-  hX.1.diag_eq_zero i
+  hX.1 le_rfl
 
 /-- Every entry in the first column (`j = 0`) of an associative Heisenberg matrix vanishes. -/
 theorem IsHeisenbergMatrix.apply_first_col {n : ℕ} (hn : n ≠ 0) {R : Type*} [Zero R]
@@ -359,7 +360,7 @@ theorem IsHeisenbergMatrix.apply_interior_eq_zero {n : ℕ} {R : Type*} [Zero R]
 /-- The zero matrix is an associative Heisenberg matrix. -/
 theorem isHeisenbergMatrix_zero {n : ℕ} {R : Type*} [Zero R] :
     (0 : Matrix (Fin n) (Fin n) R).IsHeisenbergMatrix :=
-  ⟨isStrictlyUpperTriangular_zero, fun _ _ _ _ ↦ rfl⟩
+  ⟨StrictBlockTriangular.zero, fun _ _ _ _ ↦ rfl⟩
 
 /-- The sum of two associative Heisenberg matrices is an associative Heisenberg matrix. -/
 theorem IsHeisenbergMatrix.add {n : ℕ} {R : Type*} [AddZeroClass R]
@@ -399,8 +400,8 @@ theorem IsHeisenbergMatrix.mul_apply_eq_zero_of_not_corner {n : ℕ} {R : Type*}
       rcases hij with hi | hj
       · rw [hX.2 i k hi hkn, zero_mul]
       · rw [hY.2 k j hk0 hj, mul_zero]
-    · rw [isStrictlyUpperTriangular_iff.mp hY.1 hkj, mul_zero]
-  · rw [isStrictlyUpperTriangular_iff.mp hX.1 hik, zero_mul]
+    · rw [hY.1 (le_of_not_gt hkj), mul_zero]
+  · rw [hX.1 (le_of_not_gt hik), zero_mul]
 
 /-- The product of two associative Heisenberg matrices is an associative Heisenberg matrix. -/
 theorem IsHeisenbergMatrix.mul {n : ℕ} {R : Type*} [NonUnitalNonAssocSemiring R]
@@ -425,7 +426,7 @@ theorem IsHeisenbergMatrix.mul_mul_eq_zero {n : ℕ} {R : Type*} [NonUnitalNonAs
 associative Heisenberg matrix. -/
 theorem isHeisenbergMatrix_single {n : ℕ} {R : Type*} [Zero R] {i j : Fin n} (hij : i < j)
     (hrowcol : i.val = 0 ∨ j.val + 1 = n) (a : R) : (single i j a).IsHeisenbergMatrix := by
-  refine ⟨isStrictlyBlockTriangular_single hij a, fun r c hr hc ↦ ?_⟩
+  refine ⟨strictBlockTriangular_single hij a, fun r c hr hc ↦ ?_⟩
   rw [single_apply]
   split_ifs with h
   · rcases hrowcol with hi0 | hjn
@@ -438,11 +439,10 @@ theorem IsHeisenbergMatrix.antitranspose {n : ℕ} {R : Type*} [Zero R]
     {X : Matrix (Fin n) (Fin n) R} (hX : X.IsHeisenbergMatrix) :
     X.antitranspose.IsHeisenbergMatrix := by
   refine ⟨?_, fun i j hi hj ↦ ?_⟩
-  · rw [isStrictlyUpperTriangular_iff]
-    intro i j hij
+  · intro i j hij
     rw [antitranspose_apply]
-    apply isStrictlyUpperTriangular_iff.mp hX.1
-    simp only [Fin.lt_def, Fin.val_rev] at hij ⊢
+    apply hX.1
+    simp only [id_eq, Fin.le_def, Fin.val_rev] at hij ⊢
     have := i.isLt; have := j.isLt; omega
   · rw [antitranspose_apply]
     apply hX.2
@@ -488,7 +488,7 @@ theorem mem_heisenbergSubalgebra_iff {n : ℕ} {R : Type*} [CommSemiring R]
 upper-triangular matrix algebra. -/
 def heisenbergToStrictlyUpper (n : ℕ) (R : Type*) [CommRing R] :
     heisenbergSubalgebra n R →ₙₐ[R] strictlyUpperMatrixAlgebra n R where
-  toFun X := ⟨X.1, X.2.isStrictlyUpperTriangular⟩
+  toFun X := ⟨X.val, X.property.isStrictlyUpperTriangular⟩
   map_zero' := rfl
   map_add' _ _ := rfl
   map_mul' _ _ := rfl
@@ -515,7 +515,7 @@ theorem heisenbergToStrictlyUpper_injective (n : ℕ) (R : Type*) [CommRing R] :
 /-- Every diagonal entry of an element of `Matrix.heisenbergSubalgebra n R` vanishes. -/
 theorem heisenbergSubalgebra_apply_diag {n : ℕ} {R : Type*} [CommSemiring R]
     (X : heisenbergSubalgebra n R) (i : Fin n) : (X : Matrix (Fin n) (Fin n) R) i i = 0 :=
-  X.2.apply_diag_eq_zero i
+  X.property.apply_diag_eq_zero i
 
 /-- The `(0, 0)`-entry of an element of `Matrix.heisenbergSubalgebra n R` vanishes when `n ≠ 0`. -/
 theorem heisenbergSubalgebra_apply_zero_zero {n : ℕ} [NeZero n] {R : Type*} [CommSemiring R]
@@ -526,13 +526,13 @@ theorem heisenbergSubalgebra_apply_zero_zero {n : ℕ} [NeZero n] {R : Type*} [C
 `n ≠ 0`. -/
 theorem heisenbergSubalgebra_apply_col_zero {n : ℕ} [NeZero n] {R : Type*} [CommSemiring R]
     (X : heisenbergSubalgebra n R) (i : Fin n) : (X : Matrix (Fin n) (Fin n) R) i 0 = 0 :=
-  X.2.apply_of_le (Fin.zero_le i)
+  X.property.apply_of_le (Fin.zero_le i)
 
 /-- Every left-associated triple product `X * Y * Z` in `Matrix.heisenbergSubalgebra n R` is
 `0`. -/
 theorem heisenbergSubalgebra_mul_mul_eq_zero {n : ℕ} {R : Type*} [CommSemiring R]
     (X Y Z : heisenbergSubalgebra n R) : X * Y * Z = 0 :=
-  Subtype.ext (X.2.mul_mul_eq_zero Y.2 Z.2)
+  Subtype.ext (X.property.mul_mul_eq_zero Y.property Z.property)
 
 /-- Every right-associated triple product `X * (Y * Z)` in `Matrix.heisenbergSubalgebra n R` is
 `0`. -/
@@ -624,9 +624,8 @@ def heisenbergElem {n : ℕ} {R : Type*} [CommSemiring R] (hn : 2 ≤ n)
     else 0
   property := by
     refine ⟨?_, fun i j hi hj ↦ ?_⟩
-    · rw [isStrictlyUpperTriangular_iff]
-      intro i j hij
-      simp only [of_apply, Fin.lt_def] at hij ⊢
+    · intro i j hij
+      simp only [id_eq, of_apply, Fin.le_def] at hij ⊢
       split_ifs with h1 h2 h3
       · obtain ⟨_, _⟩ := h1; omega
       · obtain ⟨_, _⟩ := h2; omega
@@ -740,7 +739,7 @@ theorem heisenbergSubalgebra_mul_eq_smul_corner {n : ℕ} {R : Type*} [CommSemir
         (⟨n - 1, Nat.sub_lt (NeZero.pos n) Nat.one_pos⟩ : Fin n) = ⟨n - 1, by omega⟩ := rfl
     rw [hidx0, hidxn, smul_heisenbergCornerUnit_apply_corner]
   · have hij' : i.val ≠ 0 ∨ j.val + 1 ≠ n := by omega
-    rw [NonUnitalSubalgebra.coe_mul, X.2.mul_apply_eq_zero_of_not_corner Y.2 hij',
+    rw [NonUnitalSubalgebra.coe_mul, X.property.mul_apply_eq_zero_of_not_corner Y.property hij',
       SetLike.val_smul, Matrix.smul_apply, coe_heisenbergCornerUnit, single_apply, smul_eq_mul]
     split_ifs with h
     · have := congrArg Fin.val h.1; have := congrArg Fin.val h.2; simp only at *; omega
@@ -935,8 +934,8 @@ theorem coe_center_heisenbergSubalgebra_eq_range {n : ℕ} {R : Type*} [CommRing
                 ⟨Nat.pos_of_ne_zero hi0, by simp only [Fin.lt_def] at hlt; omega⟩
             have hj' : j = ⟨n - 1, by omega⟩ := by ext; simp only; omega
             rw [hj', (hzero i himem).2, mul_zero]
-          · rw [X.2.apply_interior_eq_zero hi0 hjn, mul_zero]
-      · rw [isStrictlyUpperTriangular_iff.mp X.2.isStrictlyUpperTriangular hlt, mul_zero]
+          · rw [X.property.apply_interior_eq_zero hi0 hjn, mul_zero]
+      · rw [X.property.isStrictlyUpperTriangular (le_of_not_gt hlt), mul_zero]
   · rintro ⟨c, rfl⟩ k hk
     simp [coe_heisenbergCornerUnit, (heisenbergInteriorFinset_ne_zero hk (by omega)).symm,
       (heisenbergInteriorFinset_ne_last hk (by omega)).symm]
@@ -955,7 +954,7 @@ def centerHeisenbergLinearEquiv {n : ℕ} {R : Type*} [CommRing R] (hn : 2 ≤ n
   left_inv c := smul_heisenbergCornerUnit_apply_corner hn c
   right_inv Z := by
     have hmem : (Z : heisenbergSubalgebra n R) ∈ Set.range (heisenbergCornerHom hn) := by
-      rw [← coe_center_heisenbergSubalgebra_eq_range hn]; exact Z.2
+      rw [← coe_center_heisenbergSubalgebra_eq_range hn]; exact Z.property
     rcases hmem with ⟨c, hc⟩
     apply Subtype.ext; simp only; rw [← hc]; simp
 
@@ -982,12 +981,12 @@ theorem mul_mem_center_heisenbergSubalgebra {n : ℕ} {R : Type*} [CommRing R] (
 anti-automorphism. -/
 def heisenbergAntiTranspose (n : ℕ) (R : Type*) [CommRing R] :
     heisenbergSubalgebra n R ≃ₗ[R] heisenbergSubalgebra n R where
-  toFun X := ⟨X.1.antitranspose, X.2.antitranspose⟩
-  map_add' X Y := Subtype.ext (antitranspose_add X.1 Y.1)
-  map_smul' c X := Subtype.ext (antitranspose_smul c X.1)
-  invFun X := ⟨X.1.antitranspose, X.2.antitranspose⟩
-  left_inv X := Subtype.ext (antitranspose_antitranspose X.1)
-  right_inv X := Subtype.ext (antitranspose_antitranspose X.1)
+  toFun X := ⟨X.val.antitranspose, X.property.antitranspose⟩
+  map_add' X Y := Subtype.ext (antitranspose_add X.val Y.val)
+  map_smul' c X := Subtype.ext (antitranspose_smul c X.val)
+  invFun X := ⟨X.val.antitranspose, X.property.antitranspose⟩
+  left_inv X := Subtype.ext (antitranspose_antitranspose X.val)
+  right_inv X := Subtype.ext (antitranspose_antitranspose X.val)
 
 /-- The underlying matrix of `Matrix.heisenbergAntiTranspose n R X` is `X.antitranspose`. -/
 @[simp, grind =]
@@ -1013,7 +1012,7 @@ private def heisenbergThreeCoordEquiv (F : Type*) [CommRing F] :
     ext i j
     fin_cases i <;> fin_cases j <;>
       simp [heisenbergSubalgebra_apply_diag, heisenbergSubalgebra_apply_col_zero,
-        X.2.apply_of_le (by decide : (1 : Fin 3) ≤ (2 : Fin 3))]
+        X.property.apply_of_le (by decide : (1 : Fin 3) ≤ (2 : Fin 3))]
   right_inv v := by ext k; fin_cases k <;> simp
 
 /-- For `n = 3`, the associative Heisenberg algebra `heisenbergSubalgebra 3 F` is canonically
@@ -1033,7 +1032,7 @@ theorem coe_heisenbergSubalgebraThreeEquivTauCeti (F : Type*) [CommRing F]
     simp [heisenbergSubalgebraThreeEquivTauCeti, heisenbergThreeCoordEquiv,
       TauCeti.heisenbergEquivFun_symm_apply, heisenbergSubalgebra_apply_diag,
       heisenbergSubalgebra_apply_col_zero,
-      X.2.apply_of_le (by decide : (1 : Fin 3) ≤ (2 : Fin 3))]
+      X.property.apply_of_le (by decide : (1 : Fin 3) ≤ (2 : Fin 3))]
 
 /-- The inverse of `Matrix.heisenbergSubalgebraThreeEquivTauCeti F` preserves the underlying
 `3 × 3` matrix. -/
@@ -1067,7 +1066,7 @@ example :
 example :
     (single (1 : Fin 4) 2 (1 : ℤ)).IsStrictlyUpperTriangular ∧
       ¬ (single (1 : Fin 4) 2 (1 : ℤ)).IsHeisenbergMatrix := by
-  refine ⟨isStrictlyBlockTriangular_single (by decide : (1 : Fin 4) < 2) 1, fun h ↦ ?_⟩
+  refine ⟨strictBlockTriangular_single (by decide : (1 : Fin 4) < 2) 1, fun h ↦ ?_⟩
   have h12 := h.apply_interior_eq_zero (i := 1) (j := 2) (by decide) (by decide)
   simp at h12
 

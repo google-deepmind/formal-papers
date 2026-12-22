@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Optimization.Control.Riccati.ContinuousExistence
+public import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Sqrt
@@ -19,8 +20,8 @@ to standard CARE, and the Ait Rami–Zhou linear matrix inequality (LMI) and sem
      `Matrix.PosDef.of_fromBlocks₂₂`).
    - Semidefinite and strict positive-definite Schur-complement equivalences around either
      diagonal block (`Matrix.posSemidef_fromBlocks₂₂_iff_of_posDef`,
-     `Matrix.posSemidef_fromBlocks₁₁_iff_of_posDef`, `Matrix.posDef_fromBlocks₂₂_iff`,
-     `Matrix.posDef_fromBlocks₁₁_iff`).
+     `Matrix.posSemidef_fromBlocks₁₁_iff_of_posDef`, `Matrix.posDef_fromBlocks₁₁_iff`, together
+     with upstream `Matrix.posDef_fromBlocks₂₂_iff`).
 2. **Cross-term CARE, shifted-system reduction, uniqueness, and existence**:
    - `Matrix.crossCAREResidual`, `Matrix.crossCAREGain`, `Matrix.crossCAREClosedLoop`,
      `Matrix.IsCrossCARE`, and `Matrix.IsStabilizingCrossCARE` with complete `_def` and
@@ -47,7 +48,7 @@ to standard CARE, and the Ait Rami–Zhou linear matrix inequality (LMI) and sem
 - `Matrix.PosSemidef.fromBlocks₁₁`, `Matrix.PosSemidef.fromBlocks₂₂`,
   `Matrix.PosDef.of_fromBlocks₁₁`, `Matrix.PosDef.of_fromBlocks₂₂`,
   `Matrix.posSemidef_fromBlocks₂₂_iff_of_posDef`, `Matrix.posSemidef_fromBlocks₁₁_iff_of_posDef`,
-  `Matrix.posDef_fromBlocks₂₂_iff`, `Matrix.posDef_fromBlocks₁₁_iff`.
+  `Matrix.posDef_fromBlocks₁₁_iff`.
 - `Matrix.crossCAREResidual`, `Matrix.isSymm_crossCAREResidual`,
   `Matrix.crossCAREResidual_zero_cross`, `Matrix.crossCAREGain`, `Matrix.crossCAREGain_zero_cross`,
   `Matrix.crossCAREClosedLoop`, `Matrix.IsCrossCARE`, `Matrix.IsStabilizingCrossCARE`,
@@ -64,6 +65,11 @@ to standard CARE, and the Ait Rami–Zhou linear matrix inequality (LMI) and sem
   `Matrix.exists_isStabilizingCrossCARE_iff_exists_posDef_crossCARELMI`.
 - `Matrix.crossCARE_fin_two_witness`,
   `Matrix.crossCARELMI_stabilizable_sharpness_fin_two_witness`.
+
+## References
+
+* Lucky Qiaofeng Li, Xizhi Su, *Numerical Method for a Class of Algebraic Riccati Equations*,
+  arXiv:2011.00047 (2020) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -108,62 +114,9 @@ section SchurComplementReal
 
 variable {n m : Type*}
 
-private lemma posDef_fromBlocks_zero_iff [Finite n] [Finite m] {A : Matrix n n ℝ}
-    {D : Matrix m m ℝ} :
-    (fromBlocks A 0 0 D).PosDef ↔ A.PosDef ∧ D.PosDef := by
-  let _ := Fintype.ofFinite n
-  let _ := Fintype.ofFinite m
-  refine ⟨fun h ↦ ⟨h.of_fromBlocks₁₁, h.of_fromBlocks₂₂⟩, fun ⟨hA, hD⟩ ↦ ?_⟩
-  have hHerm : (fromBlocks A 0 0 D).IsHermitian := by
-    rw [isHermitian_fromBlocks_iff]
-    exact ⟨hA.isHermitian, by simp, by simp, hD.isHermitian⟩
-  refine PosDef.of_dotProduct_mulVec_pos hHerm fun z hz ↦ ?_
-  let x : n → ℝ := z ∘ Sum.inl
-  let y : m → ℝ := z ∘ Sum.inr
-  have hxy : x ≠ 0 ∨ y ≠ 0 := by
-    by_contra h0
-    push Not at h0
-    apply hz
-    ext (i | j)
-    · exact congrFun h0.1 i
-    · exact congrFun h0.2 j
-  have hsplit : star z ⬝ᵥ ((fromBlocks A 0 0 D) *ᵥ z) =
-      star x ⬝ᵥ (A *ᵥ x) + star y ⬝ᵥ (D *ᵥ y) := by
-    conv_lhs => rw [← Sum.elim_comp_inl_inr z]
-    rw [fromBlocks_mulVec, Function.star_sumElim, dotProduct_block]
-    simp [x, y]
-  rw [hsplit]
-  rcases hxy with hx | hy
-  · exact add_pos_of_pos_of_nonneg (hA.dotProduct_mulVec_pos hx)
-      (hD.posSemidef.dotProduct_mulVec_nonneg y)
-  · exact add_pos_of_nonneg_of_pos (hA.posSemidef.dotProduct_mulVec_nonneg x)
-      (hD.dotProduct_mulVec_pos hy)
-
-private lemma aitken_fromBlocks₂₂ [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
-    (A : Matrix n n ℝ) (B : Matrix n m ℝ) {D : Matrix m m ℝ} (hD : D.PosDef) :
-    let U : Matrix (n ⊕ m) (n ⊕ m) ℝ := fromBlocks 1 (B * D⁻¹) 0 1
-    fromBlocks A B Bᵀ D = U * fromBlocks (A - B * D⁻¹ * Bᵀ) 0 0 D * star U := by
-  intro U
-  have hDunit : IsUnit D.det := (isUnit_iff_isUnit_det D).mp hD.isUnit
-  have hDinvD : D⁻¹ * D = 1 := Matrix.nonsing_inv_mul D hDunit
-  have hDDinv : D * D⁻¹ = 1 := Matrix.mul_nonsing_inv D hDunit
-  have hDinv_symm : D⁻¹.IsSymm := hD.isHermitian.isSymm.inv
-  have hDDB : D * (D⁻¹ * Bᵀ) = Bᵀ := by
-    rw [← Matrix.mul_assoc, hDDinv, Matrix.one_mul]
-  have hUstar : star U = fromBlocks 1 0 (D⁻¹ * Bᵀ) 1 := by
-    rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
-    dsimp only [U]
-    rw [fromBlocks_transpose, transpose_one, transpose_zero, transpose_one, transpose_mul,
-      hDinv_symm.eq]
-  dsimp only [U]
-  rw [hUstar, fromBlocks_multiply, fromBlocks_multiply]
-  simp only [Matrix.one_mul, Matrix.mul_one, Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add,
-    Matrix.mul_assoc, hDinvD, hDDB]
-  rw [sub_add_cancel]
-
 /-- **Two-way semidefinite Schur-complement criterion around the `(2, 2)` block**: when `D.PosDef`,
 `(fromBlocks A B Bᵀ D).PosSemidef` holds if and only if `(A - B * D⁻¹ * Bᵀ).PosSemidef`. -/
-theorem posSemidef_fromBlocks₂₂_iff_of_posDef [Finite n] [Fintype m] [DecidableEq m]
+theorem posSemidef_fromBlocks₂₂_iff_of_posDef [Fintype m] [DecidableEq m]
     {A : Matrix n n ℝ} (B : Matrix n m ℝ) {D : Matrix m m ℝ} (hD : D.PosDef) :
     (fromBlocks A B Bᵀ D).PosSemidef ↔ (A - B * D⁻¹ * Bᵀ).PosSemidef := by
   let _ : Invertible D := hD.isUnit.invertible
@@ -171,28 +124,11 @@ theorem posSemidef_fromBlocks₂₂_iff_of_posDef [Finite n] [Fintype m] [Decida
 
 /-- **Two-way semidefinite Schur-complement criterion around the `(1, 1)` block**: when `A.PosDef`,
 `(fromBlocks A B Bᵀ D).PosSemidef` holds if and only if `(D - Bᵀ * A⁻¹ * B).PosSemidef`. -/
-theorem posSemidef_fromBlocks₁₁_iff_of_posDef [Fintype n] [DecidableEq n] [Finite m]
+theorem posSemidef_fromBlocks₁₁_iff_of_posDef [Fintype n] [DecidableEq n]
     {A : Matrix n n ℝ} (B : Matrix n m ℝ) {D : Matrix m m ℝ} (hA : A.PosDef) :
     (fromBlocks A B Bᵀ D).PosSemidef ↔ (D - Bᵀ * A⁻¹ * B).PosSemidef := by
   let _ : Invertible A := hA.isUnit.invertible
   simpa only [conjTranspose_eq_transpose_of_trivial] using PosDef.fromBlocks₁₁ B D hA
-
-/-- **Two-way positive-definite Schur-complement criterion around the `(2, 2)` block**:
-`(fromBlocks A B Bᵀ D).PosDef` holds if and only if `D.PosDef` and `(A - B * D⁻¹ * Bᵀ).PosDef`. -/
-theorem posDef_fromBlocks₂₂_iff [Finite n] [Fintype m] [DecidableEq m] (A : Matrix n n ℝ)
-    (B : Matrix n m ℝ) (D : Matrix m m ℝ) :
-    (fromBlocks A B Bᵀ D).PosDef ↔ D.PosDef ∧ (A - B * D⁻¹ * Bᵀ).PosDef := by
-  classical
-  let _ := Fintype.ofFinite n
-  let U : Matrix (n ⊕ m) (n ⊕ m) ℝ := fromBlocks 1 (B * D⁻¹) 0 1
-  have hU : IsUnit U := isUnit_fromBlocks_zero₂₁.mpr ⟨isUnit_one, isUnit_one⟩
-  refine ⟨fun h ↦ ?_, fun ⟨hD, hS⟩ ↦ ?_⟩
-  · have hD : D.PosDef := h.of_fromBlocks₂₂
-    have hdiag : (fromBlocks (A - B * D⁻¹ * Bᵀ) 0 0 D).PosDef := by
-      rwa [aitken_fromBlocks₂₂ A B hD, Matrix.IsUnit.posDef_star_right_conjugate_iff hU] at h
-    exact ⟨hD, (posDef_fromBlocks_zero_iff.mp hdiag).1⟩
-  · rw [aitken_fromBlocks₂₂ A B hD, Matrix.IsUnit.posDef_star_right_conjugate_iff hU]
-    exact posDef_fromBlocks_zero_iff.mpr ⟨hS, hD⟩
 
 /-- **Two-way positive-definite Schur-complement criterion around the `(1, 1)` block**:
 `(fromBlocks A B Bᵀ D).PosDef` holds if and only if `A.PosDef` and `(D - Bᵀ * A⁻¹ * B).PosDef`. -/
@@ -200,13 +136,19 @@ theorem posDef_fromBlocks₁₁_iff [Fintype n] [DecidableEq n] [Finite m] (A : 
     (B : Matrix n m ℝ) (D : Matrix m m ℝ) :
     (fromBlocks A B Bᵀ D).PosDef ↔ A.PosDef ∧ (D - Bᵀ * A⁻¹ * B).PosDef := by
   have hswap : fromBlocks A B Bᵀ D =
-      (fromBlocks D Bᵀ (Bᵀ)ᵀ A).submatrix (Equiv.sumComm n m) (Equiv.sumComm n m) := by
+      (fromBlocks D Bᵀ (Bᵀ)ᴴ A).submatrix (Equiv.sumComm n m) (Equiv.sumComm n m) := by
     ext (i | i) (j | j) <;> rfl
-  have hpos_swap : (fromBlocks A B Bᵀ D).PosDef ↔ (fromBlocks D Bᵀ (Bᵀ)ᵀ A).PosDef := by
-    rw [hswap]
-    exact ⟨fun h ↦ by simpa using h.submatrix (Equiv.sumComm n m).symm.injective,
-      fun h ↦ h.submatrix (Equiv.sumComm n m).injective⟩
-  rw [hpos_swap, posDef_fromBlocks₂₂_iff D Bᵀ A, transpose_transpose]
+  refine ⟨fun h ↦ ?_, fun ⟨hA, hS⟩ ↦ ?_⟩
+  · have hA : A.PosDef := h.of_fromBlocks₁₁
+    let _ : Invertible A := hA.isUnit.invertible
+    have h' : (fromBlocks D Bᵀ (Bᵀ)ᴴ A).PosDef := by
+      rwa [hswap, posDef_submatrix_equiv] at h
+    exact ⟨hA, by
+      simpa only [conjTranspose_eq_transpose_of_trivial, transpose_transpose] using
+        (posDef_fromBlocks₂₂_iff D Bᵀ hA).mp h'⟩
+  · let _ : Invertible A := hA.isUnit.invertible
+    rw [hswap, posDef_submatrix_equiv, posDef_fromBlocks₂₂_iff D Bᵀ hA]
+    simpa only [conjTranspose_eq_transpose_of_trivial, transpose_transpose] using hS
 
 end SchurComplementReal
 
@@ -479,10 +421,12 @@ theorem posSemidef_crossCARELMI_iff {A : Matrix n n ℝ} {B : Matrix n m ℝ} {R
 theorem posDef_crossCARELMI_iff {A : Matrix n n ℝ} {B : Matrix n m ℝ} {R : Matrix m m ℝ}
     {S : Matrix m n ℝ} {Q P : Matrix n n ℝ} (hP : P.IsSymm) (hR : R.PosDef) :
     (crossCARELMI A B R S Q P).PosDef ↔ (crossCAREResidual A B R⁻¹ S Q P).PosDef := by
-  have hoff : Bᵀ * P + S = (P * B + Sᵀ)ᵀ := by
-    rw [transpose_add, transpose_mul, transpose_transpose, hP.eq]
-  rw [crossCARELMI_def, hoff, posDef_fromBlocks₂₂_iff _ (P * B + Sᵀ) R, ← hoff,
-    ← crossCAREResidual_def, and_iff_right hR]
+  let _ : Invertible R := hR.isUnit.invertible
+  have hoff : Bᵀ * P + S = (P * B + Sᵀ)ᴴ := by
+    rw [conjTranspose_eq_transpose_of_trivial, transpose_add, transpose_mul,
+      transpose_transpose, hP.eq]
+  rw [crossCARELMI_def, hoff, posDef_fromBlocks₂₂_iff _ (P * B + Sᵀ) hR, ← hoff,
+    ← crossCAREResidual_def]
 
 /-- Every cross-term CARE solution `P` is feasible for the semidefinite LMI
 `(crossCARELMI A B R S Q P).PosSemidef` when `R.PosDef`. -/
@@ -509,7 +453,7 @@ section WithDecidableEqN
 
 variable [DecidableEq n]
 
-private lemma posSemidef_transpose_mul_mul_real {k l : Type*} [Finite l] [Fintype k]
+private lemma posSemidef_transpose_mul_mul_real {k l : Type*} [Fintype k]
     (M : Matrix k l ℝ) {U : Matrix k k ℝ} (hU : U.PosSemidef) : (Mᵀ * U * M).PosSemidef := by
   rw [← conjTranspose_eq_transpose_of_trivial]
   exact hU.conjTranspose_mul_mul_same M

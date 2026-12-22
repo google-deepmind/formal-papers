@@ -35,6 +35,11 @@ $(\mathbb{Z}, \mu_{\mathrm{cnt}})$ and `(Bool, uniformBoolMeasure)`.
   `MeasureTheory.conservative_not_uniformBoolMeasure`,
   `MeasureTheory.not_isDissipative_not_uniformBoolMeasure`: translation on $\mathbb{Z}$ versus
   finite-measure flip on `Bool`.
+
+## References
+
+* Valery V. Ryzhikov, *Around Krygin-Atkinson, Shneiberg theorems, the recurrence with zero
+  integrals*, arXiv:2411.13486 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

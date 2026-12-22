@@ -39,6 +39,12 @@ Equations*, Chapters 3 and 6).
 * Exponential growth and compactness: `ODE.norm_delayEvolOp_le_exp`,
   `ODE.exists_exp_bound_delayEvolOp`, `ODE.isCompactOperator_delayEvolOp`.
 * Concrete infinite-dimensional witness: `ODE.scalarUnitDelayDecay_witness`.
+
+## References
+
+* Lucas Backes, Davor Dragičević, Mihály Pituk, *Shadowing, Hyers--Ulam stability and
+  hyperbolicity for nonautonomous linear delay differential equations*, arXiv:2401.10764 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set Topology
@@ -465,7 +471,8 @@ theorem nonhomDelaySol_spec {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ
   have hslice_s : historySlice r x s = φ := by
     ext θ
     rw [historySlice_apply (hx_cont.mono Set.Icc_subset_Ici_self)]
-    have hmem : s + θ ∈ Set.Icc (s - r) s := ⟨by linarith [θ.2.1], by linarith [θ.2.2]⟩
+    have hmem : s + θ ∈ Set.Icc (s - r) s :=
+      ⟨by linarith [θ.property.1], by linarith [θ.property.2]⟩
     simpa using hinit_eq hmem
   have hint_eq : ∀ {t : ℝ}, s ≤ t →
       x t = φ ⟨0, neg_nonpos.mpr hr, le_rfl⟩ +
@@ -762,7 +769,7 @@ theorem isCompactOperator_delayEvolOp {E : Type u} [NormedAddCommGroup E] [Norme
   have hR_pos : 0 < R := Real.exp_pos _
   have hK_nonneg : 0 ≤ K_lip := mul_nonneg hM hR_pos.le
   let f : Metric.ball (0 : C(Set.Icc (-r) (0 : ℝ), E)) 1 → C(Set.Icc (-r) (0 : ℝ), E) :=
-    fun φ ↦ delayEvolOp r L t s φ.1
+    fun φ ↦ delayEvolOp r L t s φ.val
   have hrange : range f =
       (delayEvolOp r L t s : C(Set.Icc (-r) (0 : ℝ), E) →ₗ[ℝ] C(Set.Icc (-r) (0 : ℝ), E)) ''
         Metric.ball 0 1 := by
@@ -771,10 +778,10 @@ theorem isCompactOperator_delayEvolOp {E : Type u} [NormedAddCommGroup E] [Norme
   rw [← hrange]
   have hbound_x : ∀ (φ : Metric.ball (0 : C(Set.Icc (-r) (0 : ℝ), E)) 1) {τ : ℝ},
       τ ∈ Set.Icc s t →
-      ‖homDelaySol r L s φ.1 τ‖ ≤ R ∧ ‖historySlice r (homDelaySol r L s φ.1) τ‖ ≤ R := by
+      ‖homDelaySol r L s φ.val τ‖ ≤ R ∧ ‖historySlice r (homDelaySol r L s φ.val) τ‖ ≤ R := by
     intro φ τ hτ
-    have hφ : ‖φ.1‖ < 1 := mem_ball_zero_iff.mp φ.2
-    have hspec := homDelaySol_spec hr hL φ.1
+    have hφ : ‖φ.val‖ < 1 := mem_ball_zero_iff.mp φ.property
+    have hspec := homDelaySol_spec hr hL φ.val
     have hgron := norm_historySlice_le_of_isNonhomDelaySolOn hr hst hL continuous_zero.continuousOn
       hspec.1 hM (fun u hu ↦ norm_le_normBoundL hL hu) τ hτ
     simp only [hspec.2, Pi.zero_apply, norm_zero, intervalIntegral.integral_zero, add_zero] at hgron
@@ -782,9 +789,9 @@ theorem isCompactOperator_delayEvolOp {E : Type u} [NormedAddCommGroup E] [Norme
       dsimp [R]
       gcongr
       exact hτ.2
-    have hsl : ‖historySlice r (homDelaySol r L s φ.1) τ‖ ≤ R :=
+    have hsl : ‖historySlice r (homDelaySol r L s φ.val) τ‖ ≤ R :=
       le_trans hgron (le_trans (mul_le_of_le_one_left (Real.exp_pos _).le hφ.le) hexp)
-    have hxτ : ‖homDelaySol r L s φ.1 τ‖ ≤ R :=
+    have hxτ : ‖homDelaySol r L s φ.val τ‖ ≤ R :=
       le_trans (norm_eval_le_norm_historySlice hr
         (hspec.1.1.mono (Set.Icc_subset_Ici_self.trans
           (Set.Ici_subset_Ici.mpr (by linarith [hτ.1]))))) hsl
@@ -794,10 +801,10 @@ theorem isCompactOperator_delayEvolOp {E : Type u} [NormedAddCommGroup E] [Norme
     refine ⟨Metric.closedBall (0 : E) R, isCompact_closedBall 0 R, fun φ ↦ ?_⟩
     dsimp [f]
     rw [delayEvolOp_apply hr hst hL]
-    have hspec := homDelaySol_spec hr hL φ.1
+    have hspec := homDelaySol_spec hr hL φ.val
     rw [historySlice_apply (hspec.1.1.mono (Set.Icc_subset_Ici_self.trans
       (Set.Ici_subset_Ici.mpr (by linarith))))]
-    have htθ : t + θ ∈ Set.Icc s t := ⟨by linarith [θ.2.1], by linarith [θ.2.2]⟩
+    have htθ : t + θ ∈ Set.Icc s t := ⟨by linarith [θ.property.1], by linarith [θ.property.2]⟩
     rw [mem_closedBall_zero_iff]
     exact (hbound_x φ htθ).1
   have hequi : Equicontinuous fun φ ↦ ⇑(f φ) := by
@@ -806,35 +813,35 @@ theorem isCompactOperator_delayEvolOp {E : Type u} [NormedAddCommGroup E] [Norme
     refine ⟨ε / (K_lip + 1), div_pos hε (by positivity), fun θ θ₀ hθ φ ↦ ?_⟩
     dsimp [f]
     rw [delayEvolOp_apply hr hst hL]
-    have hspec := homDelaySol_spec hr hL φ.1
-    have hxt : ContinuousOn (homDelaySol r L s φ.1) (Set.Icc (t - r) t) :=
+    have hspec := homDelaySol_spec hr hL φ.val
+    have hxt : ContinuousOn (homDelaySol r L s φ.val) (Set.Icc (t - r) t) :=
       hspec.1.1.mono (Set.Icc_subset_Ici_self.trans (Set.Ici_subset_Ici.mpr (by linarith)))
     rw [historySlice_apply hxt, historySlice_apply hxt]
-    let u := t + θ.1
-    let v := t + θ₀.1
-    have hu : u ∈ Set.Icc s t := ⟨by linarith [θ.2.1], by linarith [θ.2.2]⟩
-    have hv : v ∈ Set.Icc s t := ⟨by linarith [θ₀.2.1], by linarith [θ₀.2.2]⟩
+    let u := t + θ.val
+    let v := t + θ₀.val
+    have hu : u ∈ Set.Icc s t := ⟨by linarith [θ.property.1], by linarith [θ.property.2]⟩
+    have hv : v ∈ Set.Icc s t := ⟨by linarith [θ₀.property.1], by linarith [θ₀.property.2]⟩
     have hiu := integral_eq_sub_of_isNonhomDelaySolOn hr hu.1 hL continuous_zero.continuousOn
       hspec.1
     have hiv := integral_eq_sub_of_isNonhomDelaySolOn hr hv.1 hL continuous_zero.continuousOn
       hspec.1
     simp only [Pi.zero_apply, add_zero] at hiu hiv
     have hf_cont : ContinuousOn
-        (fun τ ↦ L τ (historySlice r (homDelaySol r L s φ.1) τ)) (Set.Ici s) :=
+        (fun τ ↦ L τ (historySlice r (homDelaySol r L s φ.val) τ)) (Set.Ici s) :=
       hL.clm_apply (historySlice_continuousOn hspec.1.1 le_rfl)
     have hint_su : IntervalIntegrable
-        (fun τ ↦ L τ (historySlice r (homDelaySol r L s φ.1) τ)) volume s u :=
+        (fun τ ↦ L τ (historySlice r (homDelaySol r L s φ.val) τ)) volume s u :=
       (Set.uIcc_of_le hu.1 ▸ hf_cont.mono Set.Icc_subset_Ici_self).intervalIntegrable
     have hint_sv : IntervalIntegrable
-        (fun τ ↦ L τ (historySlice r (homDelaySol r L s φ.1) τ)) volume s v :=
+        (fun τ ↦ L τ (historySlice r (homDelaySol r L s φ.val) τ)) volume s v :=
       (Set.uIcc_of_le hv.1 ▸ hf_cont.mono Set.Icc_subset_Ici_self).intervalIntegrable
-    have hdiff_eq : homDelaySol r L s φ.1 u - homDelaySol r L s φ.1 v =
-        ∫ τ in v..u, L τ (historySlice r (homDelaySol r L s φ.1) τ) := by
+    have hdiff_eq : homDelaySol r L s φ.val u - homDelaySol r L s φ.val v =
+        ∫ τ in v..u, L τ (historySlice r (homDelaySol r L s φ.val) τ) := by
       have := intervalIntegral.integral_interval_sub_left hint_su hint_sv
       rw [hiu, hiv] at this
       simpa using this
     have hnorm_bound : ∀ τ ∈ Set.uIoc v u,
-        ‖L τ (historySlice r (homDelaySol r L s φ.1) τ)‖ ≤ K_lip := by
+        ‖L τ (historySlice r (homDelaySol r L s φ.val) τ)‖ ≤ K_lip := by
       intro τ hτ
       have hτ_Icc : τ ∈ Set.Icc s t := by
         rcases Set.mem_uIoc.mp hτ with ⟨h1, h2⟩ | ⟨h1, h2⟩
@@ -907,7 +914,7 @@ theorem scalarUnitDelayDecay_witness :
   have hinit : historySlice r x₀ 0 = ContinuousMap.const _ 1 := by
     ext θ
     rw [historySlice_apply hx₀_cont.continuousOn, ContinuousMap.const_apply]
-    simp [x₀, max_eq_right θ.2.2]
+    simp [x₀, max_eq_right θ.property.2]
   have hT : ∀ t ≥ 0, delayEvolOp r L t 0 (ContinuousMap.const _ 1) = historySlice r x₀ t := by
     intro t ht
     rw [← hinit]
@@ -916,8 +923,7 @@ theorem scalarUnitDelayDecay_witness :
     intro h0
     have hval := congrArg (fun T ↦ T (ContinuousMap.const _ 1) ⟨0, by norm_num, le_rfl⟩) h0
     rw [hT 1 zero_le_one, historySlice_apply hx₀_cont.continuousOn] at hval
-    simp only [zero_apply, ContinuousMap.coe_zero, Pi.zero_apply,
-      add_zero, x₀, max_eq_left zero_le_one] at hval
+    simp only [zero_apply, add_zero, x₀, max_eq_left zero_le_one] at hval
     exact (Real.exp_pos (-1)).ne' hval
   refine ⟨hfam, hcomp, hne, fun t ht ↦ ?_⟩
   rw [hT t (le_trans zero_le_one ht)]

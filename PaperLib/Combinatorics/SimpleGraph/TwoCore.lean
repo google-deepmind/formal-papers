@@ -63,9 +63,14 @@ cycle.
 * `SimpleGraph.twoCore_verts_attachPendants`, `SimpleGraph.twoCore_cycleGraph_add_three`,
   `SimpleGraph.twoCore_verts_cycleGraph_add_three`, `SimpleGraph.twoCore_pathGraph_three`,
   `SimpleGraph.twoCore_verts_tadpole`.
+
+## References
+
+* Qing Xia, *Curvature-Distortion Numbers of Graphs: Nonnegative Lin--Lu--Yau Curvature*,
+  arXiv:2609.12125 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -98,7 +103,7 @@ private theorem exists_adj_ne_of_two_le_degree {U : Type*} {F : SimpleGraph U} {
 
 /-- Predicate asserting that every vertex of a subgraph `H : G.Subgraph` has at least two distinct
 neighbors in `H`. -/
-def HasMinDegreeTwo (G : SimpleGraph V) (H : G.Subgraph) : Prop :=
+@[expose] def HasMinDegreeTwo (G : SimpleGraph V) (H : G.Subgraph) : Prop :=
   ∀ v ∈ H.verts, ∃ u₁ ∈ H.verts, ∃ u₂ ∈ H.verts, u₁ ≠ u₂ ∧ H.Adj v u₁ ∧ H.Adj v u₂
 
 /-- Definitional unfolding of `SimpleGraph.HasMinDegreeTwo`. -/
@@ -107,7 +112,7 @@ theorem hasMinDegreeTwo_def (G : SimpleGraph V) (H : G.Subgraph) :
       ∀ v ∈ H.verts, ∃ u₁ ∈ H.verts, ∃ u₂ ∈ H.verts, u₁ ≠ u₂ ∧ H.Adj v u₁ ∧ H.Adj v u₂ :=
   Iff.rfl
 
-@[simp, grind =]
+@[grind =]
 theorem hasMinDegreeTwo_iff {G : SimpleGraph V} {H : G.Subgraph} :
     G.HasMinDegreeTwo H ↔
       ∀ v ∈ H.verts, ∃ u₁ ∈ H.verts, ∃ u₂ ∈ H.verts, u₁ ≠ u₂ ∧ H.Adj v u₁ ∧ H.Adj v u₂ :=
@@ -120,12 +125,12 @@ theorem hasMinDegreeTwo_iff_two_le_degree {G : SimpleGraph V} {H : G.Subgraph}
     G.HasMinDegreeTwo H ↔ ∀ v : H.verts, 2 ≤ H.coe.degree v := by
   constructor
   · intro h v
-    obtain ⟨u₁, hu₁, u₂, hu₂, hne, ha₁, ha₂⟩ := h v.1 v.2
+    obtain ⟨u₁, hu₁, u₂, hu₂, hne, ha₁, ha₂⟩ := h v.val v.property
     exact two_le_degree_of_adj_ne (F := H.coe) (u₁ := ⟨u₁, hu₁⟩) (u₂ := ⟨u₂, hu₂⟩)
       (fun heq ↦ hne (congrArg Subtype.val heq)) ha₁ ha₂
   · intro h v hv
     obtain ⟨u₁, u₂, hne, ha₁, ha₂⟩ := exists_adj_ne_of_two_le_degree (h ⟨v, hv⟩)
-    exact ⟨u₁.1, u₁.2, u₂.1, u₂.2, fun heq ↦ hne (Subtype.ext heq), ha₁, ha₂⟩
+    exact ⟨u₁.val, u₁.property, u₂.val, u₂.property, fun heq ↦ hne (Subtype.ext heq), ha₁, ha₂⟩
 
 /-- The empty subgraph `⊥` vacuously satisfies `HasMinDegreeTwo`. -/
 theorem hasMinDegreeTwo_bot (G : SimpleGraph V) : G.HasMinDegreeTwo ⊥ :=
@@ -161,7 +166,7 @@ theorem HasMinDegreeTwo.of_le_of_verts_subset {G : SimpleGraph V} {H₁ H₂ : G
 
 /-- The *Stallings `2`-core* of a simple graph `G`, defined as the supremum of all subgraphs of `G`
 in which every vertex has at least two distinct neighbors. -/
-def twoCore (G : SimpleGraph V) : G.Subgraph :=
+@[expose] def twoCore (G : SimpleGraph V) : G.Subgraph :=
   sSup { H : G.Subgraph | G.HasMinDegreeTwo H }
 
 /-- Definitional unfolding of `SimpleGraph.twoCore`. -/
@@ -201,7 +206,7 @@ theorem eq_twoCore_iff_isGreatest {G : SimpleGraph V} {K : G.Subgraph} :
 /-- Every vertex of `G.twoCore.coe` with finitely many neighbors has degree at least `2`. -/
 theorem two_le_degree_twoCore_coe {G : SimpleGraph V} (v : G.twoCore.verts)
     [Fintype (G.twoCore.coe.neighborSet v)] : 2 ≤ G.twoCore.coe.degree v := by
-  obtain ⟨u₁, hu₁, u₂, hu₂, hne, ha₁, ha₂⟩ := G.hasMinDegreeTwo_twoCore v.1 v.2
+  obtain ⟨u₁, hu₁, u₂, hu₂, hne, ha₁, ha₂⟩ := G.hasMinDegreeTwo_twoCore v.val v.property
   exact two_le_degree_of_adj_ne (F := G.twoCore.coe) (u₁ := ⟨u₁, hu₁⟩) (u₂ := ⟨u₂, hu₂⟩)
     (fun heq ↦ hne (congrArg Subtype.val heq)) ha₁ ha₂
 
@@ -243,7 +248,7 @@ theorem twoCore_coe_eq_induce (G : SimpleGraph V) :
   exact G.twoCore_adj_iff hu hv
 
 /-- Canonical graph isomorphism between `G.twoCore.coe` and `G.induce G.twoCore.verts`. -/
-def twoCoreCoeIsoInduce (G : SimpleGraph V) :
+@[expose] def twoCoreCoeIsoInduce (G : SimpleGraph V) :
     G.twoCore.coe ≃g G.induce G.twoCore.verts where
   toFun := id
   invFun := id
@@ -300,17 +305,19 @@ theorem Iso.image_twoCore_verts {G : SimpleGraph V} {G' : SimpleGraph W} (e : G 
   rfl
 
 /-- Graph isomorphisms restrict to isomorphisms between `twoCore.coe` graphs. -/
-def Iso.twoCoreCoeIso {G : SimpleGraph V} {G' : SimpleGraph W} (e : G ≃g G') :
+@[expose] def Iso.twoCoreCoeIso {G : SimpleGraph V} {G' : SimpleGraph W} (e : G ≃g G') :
     G.twoCore.coe ≃g G'.twoCore.coe where
-  toFun v := ⟨e v.1, by rw [← e.image_twoCore_verts]; exact ⟨v.1, v.2, rfl⟩⟩
-  invFun w := ⟨e.symm w.1, by rw [← e.symm.image_twoCore_verts]; exact ⟨w.1, w.2, rfl⟩⟩
-  left_inv v := Subtype.ext (e.symm_apply_apply v.1)
-  right_inv w := Subtype.ext (e.apply_symm_apply w.1)
+  toFun v := ⟨e v.val, by rw [← e.image_twoCore_verts]; exact ⟨v.val, v.property, rfl⟩⟩
+  invFun w := ⟨e.symm w.val, by rw [← e.symm.image_twoCore_verts]; exact ⟨w.val, w.property, rfl⟩⟩
+  left_inv v := Subtype.ext (e.symm_apply_apply v.val)
+  right_inv w := Subtype.ext (e.apply_symm_apply w.val)
   map_rel_iff' {u v} := by
-    change G'.twoCore.Adj (e u.1) (e v.1) ↔ G.twoCore.Adj u.1 v.1
-    have hu' : e u.1 ∈ G'.twoCore.verts := by rw [← e.image_twoCore_verts]; exact ⟨u.1, u.2, rfl⟩
-    have hv' : e v.1 ∈ G'.twoCore.verts := by rw [← e.image_twoCore_verts]; exact ⟨v.1, v.2, rfl⟩
-    rw [G'.twoCore_adj_iff hu' hv', G.twoCore_adj_iff u.2 v.2, e.map_adj_iff]
+    change G'.twoCore.Adj (e u.val) (e v.val) ↔ G.twoCore.Adj u.val v.val
+    have hu' : e u.val ∈ G'.twoCore.verts := by
+        rw [← e.image_twoCore_verts]; exact ⟨u.val, u.property, rfl⟩
+    have hv' : e v.val ∈ G'.twoCore.verts := by
+        rw [← e.image_twoCore_verts]; exact ⟨v.val, v.property, rfl⟩
+    rw [G'.twoCore_adj_iff hu' hv', G.twoCore_adj_iff u.property v.property, e.map_adj_iff]
 
 end BasicTwoCore
 
@@ -322,7 +329,7 @@ variable {V : Type*}
 
 /-- One step of low-degree pruning: retain only those vertices of `S` that have at least two
 distinct neighbors inside `S`. -/
-def pruneLowDegreeStep (G : SimpleGraph V) (S : Set V) : Set V :=
+@[expose] def pruneLowDegreeStep (G : SimpleGraph V) (S : Set V) : Set V :=
   { v ∈ S | ∃ u₁ ∈ S, ∃ u₂ ∈ S, u₁ ≠ u₂ ∧ G.Adj v u₁ ∧ G.Adj v u₂ }
 
 /-- Definitional unfolding of `SimpleGraph.pruneLowDegreeStep`. -/
@@ -330,7 +337,7 @@ theorem pruneLowDegreeStep_def (G : SimpleGraph V) (S : Set V) :
     G.pruneLowDegreeStep S =
       { v ∈ S | ∃ u₁ ∈ S, ∃ u₂ ∈ S, u₁ ≠ u₂ ∧ G.Adj v u₁ ∧ G.Adj v u₂ } := rfl
 
-@[simp, grind =]
+@[grind =]
 theorem mem_pruneLowDegreeStep_iff {G : SimpleGraph V} {S : Set V} {v : V} :
     v ∈ G.pruneLowDegreeStep S ↔
       v ∈ S ∧ ∃ u₁ ∈ S, ∃ u₂ ∈ S, u₁ ≠ u₂ ∧ G.Adj v u₁ ∧ G.Adj v u₂ := Iff.rfl
@@ -348,7 +355,7 @@ theorem pruneLowDegreeStep_eq_setOf_two_le_degree {G : SimpleGraph V} [Fintype V
       (fun heq ↦ hne (congrArg Subtype.val heq)) ha₁ ha₂⟩
   · rintro ⟨hv, hdeg⟩
     obtain ⟨u₁, u₂, hne, ha₁, ha₂⟩ := exists_adj_ne_of_two_le_degree hdeg
-    exact ⟨hv, u₁.1, u₁.2, u₂.1, u₂.2, fun heq ↦ hne (Subtype.ext heq), ha₁, ha₂⟩
+    exact ⟨hv, u₁.val, u₁.property, u₂.val, u₂.property, fun heq ↦ hne (Subtype.ext heq), ha₁, ha₂⟩
 
 /-- `G.pruneLowDegreeStep S` is a subset of `S`. -/
 theorem pruneLowDegreeStep_subset (G : SimpleGraph V) (S : Set V) :
@@ -424,7 +431,7 @@ theorem iterate_pruneLowDegreeStep_univ_eq_twoCore_verts_of_le (G : SimpleGraph 
     have hempty : seq k = ∅ := by
       by_contra hne_seq
       have hpos : 0 < (seq k).ncard :=
-        (Set.ncard_pos (Set.toFinite _)).mpr (Set.nonempty_iff_ne_empty.mpr hne_seq)
+        (Set.ncard_pos (Set.toFinite _)).mpr (Set.ne_empty_iff_nonempty.mp hne_seq)
       omega
     exact hnostab k le_rfl (hempty ▸ Set.subset_empty_iff.mp (G.pruneLowDegreeStep_subset ∅))
   obtain ⟨i, hik, hfix⟩ := hstab
@@ -619,13 +626,13 @@ theorem isAcyclic_induce_compl_twoCore_verts (G : SimpleGraph V) :
     (G.induce G.twoCore.vertsᶜ).IsAcyclic := by
   intro v c hc
   let emb : G.induce G.twoCore.vertsᶜ ↪g G := Embedding.induce (G := G) G.twoCore.vertsᶜ
-  exact v.2 ((hc.map emb.injective).mem_twoCore_verts
+  exact v.property ((hc.map emb.injective).mem_twoCore_verts
     (Walk.start_mem_support (c.map emb.toHom)))
 
 private def componentComplToSimpleGraphIso {G : SimpleGraph V} {K : Set V}
     (C : G.ComponentCompl K) : C.toSimpleGraph ≃g G.induce (C : Set V) where
-  toFun x := ⟨x.1.1, x.1.2, x.2⟩
-  invFun y := ⟨⟨y.1, C.notMem_of_mem y.2⟩, y.2.choose_spec⟩
+  toFun x := ⟨x.val.val, x.val.property, x.property⟩
+  invFun y := ⟨⟨y.val, C.notMem_of_mem y.property⟩, y.property.choose_spec⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -665,11 +672,11 @@ theorem existsUnique_adj_twoCore_of_componentCompl {G : SimpleGraph V}
     | @nil a =>
       intro z hz
       rw [Walk.map_nil, Walk.support_nil, List.mem_singleton] at hz
-      exact hz ▸ a.2
+      exact hz ▸ a.property
     | @cons a b d hab r ih =>
       intro z hz
       rw [Walk.map_cons, Walk.support_cons, List.mem_cons] at hz
-      exact hz.elim (fun hza ↦ hza ▸ a.2) (ih z)
+      exact hz.elim (fun hza ↦ hza ▸ a.property) (ih z)
   let H : G.Subgraph :=
     G.twoCore ⊔ (G.subgraphOfAdj hadj₁ ⊔ (p.toSubgraph ⊔ G.subgraphOfAdj hadj₂))
   have hle_e₁ : G.subgraphOfAdj hadj₁ ≤ H := le_sup_left.trans le_sup_right
@@ -726,7 +733,7 @@ noncomputable def ComponentCompl.twoCoreBoundaryPair {G : SimpleGraph V}
 
 /-- The unique attachment root in `G.twoCore.verts` of a complement component
 `C : G.ComponentCompl G.twoCore.verts`. -/
-noncomputable def ComponentCompl.twoCoreRoot {G : SimpleGraph V}
+@[expose] noncomputable def ComponentCompl.twoCoreRoot {G : SimpleGraph V}
     (hG : G.Connected) (hne : G.twoCore.verts.Nonempty)
     (C : G.ComponentCompl G.twoCore.verts) : V :=
   (C.twoCoreBoundaryPair hG hne).1
@@ -738,7 +745,7 @@ theorem ComponentCompl.twoCoreRoot_def {G : SimpleGraph V}
     C.twoCoreRoot hG hne = (C.twoCoreBoundaryPair hG hne).1 := rfl
 
 /-- The unique entry vertex inside `(C : Set V)` adjacent to `G.twoCore.verts`. -/
-noncomputable def ComponentCompl.twoCoreEntry {G : SimpleGraph V}
+@[expose] noncomputable def ComponentCompl.twoCoreEntry {G : SimpleGraph V}
     (hG : G.Connected) (hne : G.twoCore.verts.Nonempty)
     (C : G.ComponentCompl G.twoCore.verts) : V :=
   (C.twoCoreBoundaryPair hG hne).2
@@ -828,9 +835,9 @@ theorem isTree_induce_insert_componentCompl_twoCore {G : SimpleGraph V}
     Embedding.induce (G := G) (insert x (C : Set V))
   have hcG : (c.map embG.toHom).IsCycle := hc.map embG.injective
   have heq_x : ∀ w : (insert x (C : Set V) : Set V), w ∈ c.support → w = x' := fun w hw ↦ by
-    have hwK : w.1 ∈ G.twoCore.verts :=
+    have hwK : w.val ∈ G.twoCore.verts :=
       hcG.mem_twoCore_verts (by rw [Walk.support_map]; exact List.mem_map_of_mem hw)
-    rcases w.2 with hwx | hwC
+    rcases w.property with hwx | hwC
     · exact Subtype.ext hwx
     · exact (C.notMem_of_mem hwC hwK).elim
   exact (c.adj_snd hc.not_nil).ne
@@ -898,18 +905,13 @@ variable {V : Type*}
 
 /-- The traced subgraph `c.toSubgraph.coe` of any simple cycle `c : G.Walk u u` is isomorphic to
 `cycleGraph c.length`. -/
-noncomputable def Walk.IsCycle.toSubgraphCoeIsoCycleGraph {G : SimpleGraph V} {u : V}
+@[expose] noncomputable def Walk.IsCycle.toSubgraphCoeIsoCycleGraph {G : SimpleGraph V} {u : V}
     {c : G.Walk u u} (hc : c.IsCycle) : c.toSubgraph.coe ≃g cycleGraph c.length := by
   have h3 : 3 ≤ c.length := hc.three_le_length
   let f : Fin c.length → c.toSubgraph.verts := fun i ↦
-    ⟨c.getVert i.1, c.mem_verts_toSubgraph.mpr (c.getVert_mem_support i.1)⟩
-  have hf_inj : Function.Injective f := by
-    intro i j hij
-    have hi : i.1 ∈ {m | m ≤ c.length - 1} := by
-      rw [Set.mem_ofPred_eq]; have := i.isLt; omega
-    have hj : j.1 ∈ {m | m ≤ c.length - 1} := by
-      rw [Set.mem_ofPred_eq]; have := j.isLt; omega
-    exact Fin.ext (hc.getVert_injOn' hi hj (congrArg Subtype.val hij))
+    ⟨c.getVert i.val, c.mem_verts_toSubgraph.mpr (c.getVert_mem_support i.val)⟩
+  have hf_inj : Function.Injective f := fun i j hij ↦
+    Fin.ext (hc.getVert_injOn' i.isLt j.isLt (congrArg Subtype.val hij))
   have hf_surj : Function.Surjective f := by
     rintro ⟨w, hw⟩
     obtain ⟨k, rfl, hk⟩ := Walk.mem_support_iff_exists_getVert.mp (c.mem_verts_toSubgraph.mp hw)
@@ -924,22 +926,22 @@ noncomputable def Walk.IsCycle.toSubgraphCoeIsoCycleGraph {G : SimpleGraph V} {u
   obtain ⟨i, rfl⟩ := eqv.surjective a
   obtain ⟨j, rfl⟩ := eqv.surjective b
   simp only [Equiv.symm_apply_apply]
-  change (cycleGraph c.length).Adj i j ↔ c.toSubgraph.Adj (c.getVert i.1) (c.getVert j.1)
+  change (cycleGraph c.length).Adj i j ↔ c.toSubgraph.Adj (c.getVert i.val) (c.getVert j.val)
   have key : ∀ {p q : Fin c.length}, (q - p).val = 1 →
-      c.toSubgraph.Adj (c.getVert p.1) (c.getVert q.1) := by
+      c.toSubgraph.Adj (c.getVert p.val) (c.getVert q.val) := by
     intro p q hpq
-    rcases Nat.lt_or_ge q.1 p.1 with hqp | hpq_le
+    rcases Nat.lt_or_ge q.val p.val with hqp | hpq_le
     · rw [Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr hqp)] at hpq
-      rw [show p.1 = c.length - 1 by omega, show q.1 = 0 by omega, Walk.getVert_zero]
+      rw [show p.val = c.length - 1 by omega, show q.val = 0 by omega, Walk.getVert_zero]
       exact c.toSubgraph_adj_penultimate hc.not_nil
     · rw [Fin.sub_val_of_le (Fin.le_def.mpr hpq_le)] at hpq
-      rw [show q.1 = p.1 + 1 by omega]
+      rw [show q.val = p.val + 1 by omega]
       exact c.toSubgraph_adj_getVert p.isLt
   refine ⟨fun hadj ↦ (cycleGraph_adj'.mp hadj).elim (fun h ↦ (key h).symm) key, fun hadj ↦ ?_⟩
   obtain ⟨k, hsym, hk⟩ := (c.toSubgraph_adj_iff).mp hadj
   let k' : Fin c.length := ⟨k, hk⟩
   let k_next : Fin c.length := ⟨(k + 1) % c.length, Nat.mod_lt _ (by omega)⟩
-  have hget_next : c.getVert (k + 1) = c.getVert k_next.1 := by
+  have hget_next : c.getVert (k + 1) = c.getVert k_next.val := by
     rcases eq_or_lt_of_le (Nat.succ_le_of_lt hk) with hkeq | hklt
     · have hkeq' : k + 1 = c.length := hkeq
       dsimp [k_next]; rw [hkeq', Nat.mod_self, Walk.getVert_zero, c.getVert_length]
@@ -948,11 +950,11 @@ noncomputable def Walk.IsCycle.toSubgraphCoeIsoCycleGraph {G : SimpleGraph V} {u
   have hstep : (k_next - k').val = 1 := by
     rcases eq_or_lt_of_le (Nat.succ_le_of_lt hk) with hkeq | hklt
     · have hkeq' : k + 1 = c.length := hkeq
-      have hk_val : k'.1 = c.length - 1 := by dsimp [k']; omega
-      have hkn_val : k_next.1 = 0 := by dsimp [k_next]; rw [hkeq', Nat.mod_self]
-      rw [Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr (by omega : k_next.1 < k'.1)), hk_val, hkn_val]
+      have hk_val : k'.val = c.length - 1 := by dsimp [k']; omega
+      have hkn_val : k_next.val = 0 := by dsimp [k_next]; rw [hkeq', Nat.mod_self]
+      rw [Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr (by omega : k_next.val < k'.val)), hk_val, hkn_val]
       omega
-    · have hkn_val : k_next.1 = k + 1 := Nat.mod_eq_of_lt hklt
+    · have hkn_val : k_next.val = k + 1 := Nat.mod_eq_of_lt hklt
       rw [Fin.sub_val_of_le (Fin.le_def.mpr (by dsimp [k']; omega)), hkn_val]
       dsimp [k']; omega
   rw [cycleGraph_adj']
@@ -1079,11 +1081,11 @@ theorem IsUnicyclic.twoCore_eq_toSubgraph_of_isCycle {G : SimpleGraph V} [Decida
     intro z hzK
     obtain ⟨q⟩ := hconnK ⟨u, hc.toSubgraph_le_twoCore.1 hu_mem_c⟩ ⟨z, hzK⟩
     suffices ∀ {x y : G.twoCore.verts}, K.Walk x y →
-        x.1 ∈ c.toSubgraph.verts → y.1 ∈ c.toSubgraph.verts from this q hu_mem_c
+        x.val ∈ c.toSubgraph.verts → y.val ∈ c.toSubgraph.verts from this q hu_mem_c
     intro x y r
     induction r with
     | nil => exact id
-    | @cons x m _ hxm _ ih => exact fun hx_c ↦ ih (hclosed_adj x.1 hx_c m.1 hxm).snd_mem
+    | @cons x m _ hxm _ ih => exact fun hx_c ↦ ih (hclosed_adj x.val hx_c m.val hxm).snd_mem
   exact ⟨hverts_sub, fun x y hxy ↦ hclosed_adj x (hverts_sub hxy.fst_mem) y hxy⟩
 
 /-- For any simple cycle `γ : SimpleCycle G` of a finite unicyclic graph `G`, `G.twoCore.coe` is

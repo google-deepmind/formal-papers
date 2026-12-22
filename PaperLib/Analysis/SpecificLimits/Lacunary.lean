@@ -53,6 +53,12 @@ sequences and the sharpness of the limit `1` versus the geometric limit `2` for 
   `Real.isHyperLacunarySeq_two_pow_two_pow`, `Real.isLacunarySeq_two_pow_two_pow`,
   `Real.half_mul_sq_sum_Icc_sq_le_two_pow_two_pow`, `Real.not_isLacunarySeq_const_one`:
   concrete examples, strict separation, and sharpness.
+
+## References
+
+* Christoph Aistleitner, Lorenz Frühwirth, Joscha Prochno, *Diophantine conditions in the law of
+  the iterated logarithm for lacunary systems*, arXiv:2310.20257 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

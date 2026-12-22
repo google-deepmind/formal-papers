@@ -40,6 +40,12 @@ integrability, positive integral time-change homeomorphisms, and closed-interval
   `Dynamics.hasDerivAt_sundmanInv`, `Dynamics.natCard_isLocalMax_comp_timeChange`,
   `Dynamics.exists_hasDerivWithinAt_Icc_of_bounded_second_deriv`: Sundman integrability, time-change
   homeomorphism, local-maxima cardinality invariance, and $C^2$ endpoint extension on `Set.Icc a b`.
+
+## References
+
+* Tere M-Seara, Mercè Ollé, Óscar Rodríguez, Jaume Soler, *Generalised analytical results on
+  $n$-ejection-collision orbits in the RTBP. Analysis of bifurcations*, arXiv:2203.02950 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -725,7 +731,7 @@ private lemma hasDerivWithinAt_sundmanTime_Icc {g : ℝ → ℝ} {S_max : ℝ} (
     HasDerivWithinAt (sundmanTime g) (g s) (Icc 0 S_max) s := by
   let g_ext : ℝ → ℝ := fun u ↦ g (projIcc 0 S_max hS u)
   have hg_ext : Continuous g_ext := hg_cont.comp_continuous
-    (continuous_subtype_val.comp continuous_projIcc) fun u ↦ (projIcc 0 S_max hS u).2
+    (continuous_subtypeVal.comp continuous_projIcc) fun u ↦ (projIcc 0 S_max hS u).property
   have hF := intervalIntegral.integral_hasDerivAt_right (hg_ext.intervalIntegrable 0 s)
     (hg_ext.stronglyMeasurableAtFilter volume (𝓝 s)) hg_ext.continuousAt
   have heq : EqOn (sundmanTime g) (fun x ↦ ∫ u in (0 : ℝ)..x, g_ext u) (Icc 0 S_max) :=
@@ -816,17 +822,19 @@ theorem continuousOn_sundmanInv {g : ℝ → ℝ} {S_max : ℝ} (hS : 0 < S_max)
     ContinuousOn (sundmanInv g S_max) (Icc 0 (sundmanTime g S_max)) := by
   have hmono_τ := strictMonoOn_sundmanTime hS hg_cont hg_pos
   let e : Icc 0 S_max ≃ Icc 0 (sundmanTime g S_max) :=
-    { toFun := fun s ↦ ⟨sundmanTime g s.1,
-        ⟨by simpa [sundmanTime_zero] using hmono_τ.monotoneOn (left_mem_Icc.2 hS.le) s.2 s.2.1,
-          hmono_τ.monotoneOn s.2 (right_mem_Icc.2 hS.le) s.2.2⟩⟩
-      invFun := fun t ↦ ⟨sundmanInv g S_max t.1, (sundmanTime_sundmanInv hS hg_cont hg_pos t.2).1⟩
-      left_inv := fun s ↦ Subtype.ext (sundmanInv_sundmanTime hS hg_cont hg_pos s.2)
-      right_inv := fun t ↦ Subtype.ext (sundmanTime_sundmanInv hS hg_cont hg_pos t.2).2 }
+    { toFun := fun s ↦ ⟨sundmanTime g s.val,
+        ⟨by simpa [sundmanTime_zero] using
+          hmono_τ.monotoneOn (left_mem_Icc.2 hS.le) s.property s.property.1,
+          hmono_τ.monotoneOn s.property (right_mem_Icc.2 hS.le) s.property.2⟩⟩
+      invFun := fun t ↦ ⟨sundmanInv g S_max t.val,
+        (sundmanTime_sundmanInv hS hg_cont hg_pos t.property).1⟩
+      left_inv := fun s ↦ Subtype.ext (sundmanInv_sundmanTime hS hg_cont hg_pos s.property)
+      right_inv := fun t ↦ Subtype.ext (sundmanTime_sundmanInv hS hg_cont hg_pos t.property).2 }
   have : CompactSpace (Icc 0 S_max) := isCompact_iff_compactSpace.1 isCompact_Icc
   have hcont_e : Continuous e := Continuous.subtype_mk
     (continuousOn_iff_continuous_domRestrict.1 (continuousOn_sundmanTime hS.le hg_cont)) _
   rw [continuousOn_iff_continuous_domRestrict]
-  exact continuous_subtype_val.comp hcont_e.homeoOfEquivCompactToT2.symm.continuous
+  exact continuous_subtypeVal.comp hcont_e.homeoOfEquivCompactToT2.symm.continuous
 
 /-- Interior inverse-function derivative of `sundmanInv g S_max`. -/
 theorem hasDerivAt_sundmanInv {g : ℝ → ℝ} {S_max : ℝ} (hS : 0 < S_max)
@@ -869,12 +877,12 @@ theorem natCard_isLocalMax_comp_timeChange {β : Type*} [Preorder β] {g : ℝ �
     fun _ hs ↦ sundmanInv_sundmanTime hS hg_cont hg_pos (Ioo_subset_Icc_self hs)
   have hr : ∀ t ∈ Ioo 0 (sundmanTime g S_max), sundmanTime g (sundmanInv g S_max t) = t :=
     fun _ ht ↦ (sundmanTime_sundmanInv hS hg_cont hg_pos (Ioo_subset_Icc_self ht)).2
-  refine Nat.card_congr ⟨fun x ↦ ⟨sundmanTime g x.1, hmaps x.2.1,
-      (isLocalMax_comp_iff_of_invOn_Ioo hmaps hc_τ hc_σ hl hr f x.2.1).1 x.2.2⟩,
-    fun y ↦ ⟨sundmanInv g S_max y.1, sundmanInv_mem_Ioo hS hg_cont hg_pos y.2.1, ?_⟩,
-    fun x ↦ Subtype.ext (hl x.1 x.2.1), fun y ↦ Subtype.ext (hr y.1 y.2.1)⟩
+  refine Nat.card_congr ⟨fun x ↦ ⟨sundmanTime g x.val, hmaps x.property.1,
+      (isLocalMax_comp_iff_of_invOn_Ioo hmaps hc_τ hc_σ hl hr f x.property.1).1 x.property.2⟩,
+    fun y ↦ ⟨sundmanInv g S_max y.val, sundmanInv_mem_Ioo hS hg_cont hg_pos y.property.1, ?_⟩,
+    fun x ↦ Subtype.ext (hl x.val x.property.1), fun y ↦ Subtype.ext (hr y.val y.property.1)⟩
   rw [isLocalMax_comp_iff_of_invOn_Ioo hmaps hc_τ hc_σ hl hr f
-    (sundmanInv_mem_Ioo hS hg_cont hg_pos y.2.1), hr y.1 y.2.1]; exact y.2.2
+    (sundmanInv_mem_Ioo hS hg_cont hg_pos y.property.1), hr y.val y.property.1]; exact y.property.2
 
 /-- Closed-interval $C^2$ endpoint extension on `Set.Icc a b`. -/
 theorem exists_hasDerivWithinAt_Icc_of_bounded_second_deriv

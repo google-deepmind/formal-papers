@@ -472,7 +472,7 @@ private theorem posDef_of_frobenius_norm_sub_lt {n : Type*} [Fintype n] [Decidab
 private theorem eventually_posDef_of_posDef {n : Type*} [Finite n]
     {H₀ : Matrix n n ℝ} (hH₀ : H₀.PosDef) :
     ∀ᶠ S : selfAdjoint.submodule ℝ (Matrix n n ℝ) in
-      𝓝 ⟨H₀, isHermitian_iff_isSymm.mp hH₀.isHermitian⟩, S.1.PosDef := by
+      𝓝 ⟨H₀, isHermitian_iff_isSymm.mp hH₀.isHermitian⟩, S.val.PosDef := by
   have := Fintype.ofFinite n
   classical
   let s₀ : selfAdjoint.submodule ℝ (Matrix n n ℝ) :=
@@ -484,27 +484,27 @@ private theorem eventually_posDef_of_posDef {n : Type*} [Finite n]
     have hδ_le : ∀ i, δ ≤ σ i := fun i ↦ Finset.inf'_le σ (Finset.mem_univ i)
     filter_upwards [Metric.ball_mem_nhds s₀ hδ_pos] with S hS
     rw [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm] at hS
-    exact posDef_of_frobenius_norm_sub_lt Q.2 hEVD hδ_le S.2 hS
+    exact posDef_of_frobenius_norm_sub_lt Q.property hEVD hδ_le S.property hS
   · rw [not_nonempty_iff] at hne
     exact Eventually.of_forall fun S ↦ posDef_iff_dotProduct_mulVec.mpr
-      ⟨isHermitian_iff_isSymm.mpr S.2, fun x hx ↦ False.elim (hx (Subsingleton.elim x 0))⟩
+      ⟨isHermitian_iff_isSymm.mpr S.property, fun x hx ↦ False.elim (hx (Subsingleton.elim x 0))⟩
 
 private noncomputable def symmLyapunovLinearEquiv {n : Type*} [Fintype n]
     {H : Matrix n n ℝ} (hH : H.PosDef) :
     selfAdjoint.submodule ℝ (Matrix n n ℝ) ≃ₗ[ℝ] selfAdjoint.submodule ℝ (Matrix n n ℝ) where
-  toFun Y := ⟨H * Y.1 + Y.1 * H, by
+  toFun Y := ⟨H * Y.val + Y.val * H, by
     have hHs : H.IsSymm := isHermitian_iff_isSymm.mp hH.isHermitian
-    have hYs : Y.1.IsSymm := Y.2
-    change (H * Y.1 + Y.1 * H).IsSymm
+    have hYs : Y.val.IsSymm := Y.property
+    change (H * Y.val + Y.val * H).IsSymm
     rw [IsSymm, transpose_add, transpose_mul, transpose_mul, hHs.eq, hYs.eq, add_comm]⟩
   map_add' _ _ := Subtype.ext <| by
     simp only [Submodule.coe_add, Matrix.mul_add, Matrix.add_mul]; abel
   map_smul' _ _ := Subtype.ext <| by
     simp only [Submodule.coe_smul_of_tower, RingHom.id_apply, Matrix.mul_smul, Matrix.smul_mul,
       smul_add]
-  invFun Z := ⟨H.lyapunovSolve Z.1, hH.isSymm_lyapunovSolve_of_isSymm Z.2⟩
+  invFun Z := ⟨H.lyapunovSolve Z.val, hH.isSymm_lyapunovSolve_of_isSymm Z.property⟩
   left_inv Y := Subtype.ext (hH.lyapunovSolve_eq_of_eq rfl)
-  right_inv Z := Subtype.ext (hH.mul_lyapunovSolve_add Z.1)
+  right_inv Z := Subtype.ext (hH.mul_lyapunovSolve_add Z.val)
 
 private theorem contDiffAt_matrix_inv {n : Type*} [Fintype n] [DecidableEq n]
     {A₀ : Matrix n n ℝ} (hu : IsUnit A₀) :
@@ -529,9 +529,10 @@ private theorem contDiffAt_and_fderiv_polarSymmFactor_aux
   have hH₀_symm : H₀.IsSymm := isSymm_polarSymmFactor M₀
   have hH₀_pd : H₀.PosDef := (posDef_polarSymmFactor_iff_rank_eq_card M₀).mpr hrank
   let s₀ : Symm := ⟨H₀, hH₀_symm⟩
-  let sqMap : Symm → Symm := fun S ↦ polarSymmPartCLM n (S.1 * S.1)
-  have hsq_coe (S : Symm) : (sqMap S).1 = S.1 * S.1 :=
-    symmPart_eq_self_of_isSymm (by have hSs : S.1.IsSymm := S.2; rw [IsSymm, transpose_mul, hSs.eq])
+  let sqMap : Symm → Symm := fun S ↦ polarSymmPartCLM n (S.val * S.val)
+  have hsq_coe (S : Symm) : (sqMap S).val = S.val * S.val :=
+    symmPart_eq_self_of_isSymm (by
+        have hSs : S.val.IsSymm := S.property; rw [IsSymm, transpose_mul, hSs.eq])
   have hsq_smooth : ContDiff ℝ ⊤ sqMap :=
     (polarSymmPartCLM n).contDiff.comp (contDiff_rect_mul Symm.subtypeL.contDiff
       Symm.subtypeL.contDiff)
@@ -540,8 +541,8 @@ private theorem contDiffAt_and_fderiv_polarSymmFactor_aux
     have hm := hasFDerivAt_rect_mul (x₀ := s₀) Symm.subtypeL.hasFDerivAt Symm.subtypeL.hasFDerivAt
     refine ((polarSymmPartCLM n).hasFDerivAt.comp s₀ hm).congr_fderiv
       (ContinuousLinearMap.ext fun Y ↦ Subtype.ext ?_)
-    have hYs : Y.1.IsSymm := Y.2
-    change symmPart (H₀ * Y.1 + Y.1 * H₀) = H₀ * Y.1 + Y.1 * H₀
+    have hYs : Y.val.IsSymm := Y.property
+    change symmPart (H₀ * Y.val + Y.val * H₀) = H₀ * Y.val + Y.val * H₀
     exact symmPart_eq_self_of_isSymm (by
       rw [IsSymm, transpose_add, transpose_mul, transpose_mul, hH₀_symm.eq, hYs.eq, add_comm])
   let Ψ : Symm → Symm := hsq_smooth.contDiffAt.localInverse hsq_deriv htop
@@ -553,7 +554,7 @@ private theorem contDiffAt_and_fderiv_polarSymmFactor_aux
   have hΨ_right : ∀ᶠ G in 𝓝 (sqMap s₀), sqMap (Ψ G) = G :=
     (hsq_smooth.contDiffAt.hasStrictFDerivAt hsq_deriv htop).eventually_right_inverse
   let gramSymm : Matrix m n ℝ → Symm := fun M ↦ polarSymmPartCLM n (Mᵀ * M)
-  have hgram_coe (M : Matrix m n ℝ) : (gramSymm M).1 = Mᵀ * M :=
+  have hgram_coe (M : Matrix m n ℝ) : (gramSymm M).val = Mᵀ * M :=
     symmPart_eq_self_of_isSymm (by rw [IsSymm, transpose_mul, transpose_transpose])
   have hgram_at : gramSymm M₀ = sqMap s₀ :=
     Subtype.ext (by rw [hgram_coe, hsq_coe]; exact (polarSymmFactor_mul_self M₀).symm)
@@ -567,19 +568,19 @@ private theorem contDiffAt_and_fderiv_polarSymmFactor_aux
   have hgram_deriv : HasFDerivAt gramSymm gramDeriv M₀ :=
     (polarSymmPartCLM n).hasFDerivAt.comp M₀
       (hasFDerivAt_rect_mul (rectTransposeCLM m n).hasFDerivAt (hasFDerivAt_id M₀))
-  have hΨ_posDef : ∀ᶠ G in 𝓝 (sqMap s₀), (Ψ G).1.PosDef := by
-    have hmem : ∀ᶠ S : Symm in 𝓝 (Ψ (sqMap s₀)), S.1.PosDef := by
+  have hΨ_posDef : ∀ᶠ G in 𝓝 (sqMap s₀), (Ψ G).val.PosDef := by
+    have hmem : ∀ᶠ S : Symm in 𝓝 (Ψ (sqMap s₀)), S.val.PosDef := by
       rw [hΨ_at]; exact eventually_posDef_of_posDef hH₀_pd
     exact hΨ_smooth.continuousAt.eventually hmem
-  have hev_eq : (fun M ↦ (Ψ (gramSymm M)).1) =ᶠ[𝓝 M₀] polarSymmFactor := by
+  have hev_eq : (fun M ↦ (Ψ (gramSymm M)).val) =ᶠ[𝓝 M₀] polarSymmFactor := by
     have hc : ContinuousAt gramSymm M₀ := hgram_smooth.continuous.continuousAt
     rw [← hgram_at] at hΨ_right hΨ_posDef
     filter_upwards [(hc.eventually hΨ_right).and (hc.eventually hΨ_posDef)] with M ⟨hsqM, hpdM⟩
-    have hmulM : (Ψ (gramSymm M)).1 * (Ψ (gramSymm M)).1 = Mᵀ * M := by
+    have hmulM : (Ψ (gramSymm M)).val * (Ψ (gramSymm M)).val = Mᵀ * M := by
       have hv := congrArg Subtype.val hsqM; rwa [hsq_coe, hgram_coe] at hv
     rw [polarSymmFactor_def]
     exact (CFC.sqrt_unique hmulM hpdM.posSemidef.nonneg).symm
-  have hcomp_smooth : ContDiffAt ℝ ⊤ (fun M ↦ (Ψ (gramSymm M)).1) M₀ :=
+  have hcomp_smooth : ContDiffAt ℝ ⊤ (fun M ↦ (Ψ (gramSymm M)).val) M₀ :=
     Symm.subtypeL.contDiff.contDiffAt.comp M₀
       ((hgram_at ▸ hΨ_smooth).comp M₀ hgram_smooth.contDiffAt)
   have hΨg_deriv : HasFDerivAt (fun M ↦ Ψ (gramSymm M))
@@ -653,10 +654,10 @@ private theorem eventually_rank_eq_card_of_rank_eq_card {m n : Type*} [Finite m]
       ⟨polarSymmFactor M₀, isHermitian_iff_isSymm.mp hH₀_pd.isHermitian⟩ :=
     Subtype.ext (symmPart_eq_self_of_isSymm (isSymm_polarSymmFactor M₀))
   have hmem : ∀ᶠ S : selfAdjoint.submodule ℝ (Matrix n n ℝ) in
-      𝓝 (polarSymmPartCLM n (polarSymmFactor M₀)), S.1.PosDef := by
+      𝓝 (polarSymmPartCLM n (polarSymmFactor M₀)), S.val.PosDef := by
     rw [hat]; exact eventually_posDef_of_posDef hH₀_pd
   filter_upwards [hcont.eventually hmem] with M hM
-  have hcoe : (polarSymmPartCLM n (polarSymmFactor M)).1 = polarSymmFactor M :=
+  have hcoe : (polarSymmPartCLM n (polarSymmFactor M)).val = polarSymmFactor M :=
     symmPart_eq_self_of_isSymm (isSymm_polarSymmFactor M)
   rw [hcoe] at hM
   exact (posDef_polarSymmFactor_iff_rank_eq_card M).mp hM

@@ -46,6 +46,9 @@ Lean axioms.
   of Mechanical Systems*, Revised ed., AMS Chelsea Publishing, 2002.
 * S. M. Fallat and C. R. Johnson, *Totally Nonnegative Matrices*, Princeton University Press,
   2011.
+* Amílcar Branquinho, Ana Foulquié-Moreno, Manuel Mañas, *Spectral theory for Markov chains with
+  transition matrix admitting a stochastic bidiagonal factorization*, arXiv:2601.10890 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,7 +93,7 @@ private lemma charpoly_compoundMatrix_map_ofReal_eq_prod {n k : ℕ}
     (σ : Equiv.Perm (Fin n)) :
     ((compoundMatrix k A).map Complex.ofReal).charpoly =
       ∏ I : PluckerIdx n k,
-        (X - C (∏ x ∈ I.1, (star U * A.map Complex.ofReal * U) (σ x) (σ x))) := by
+        (X - C (∏ x ∈ I.val, (star U * A.map Complex.ofReal * U) (σ x) (σ x))) := by
   set Aℂ : Matrix (Fin n) (Fin n) ℂ := A.map Complex.ofReal
   set T : Matrix (Fin n) (Fin n) ℂ := star U * Aℂ * U
   have hUk : compoundMatrix k U ∈ unitaryGroup (PluckerIdx n k) ℂ :=
@@ -108,30 +111,30 @@ private lemma charpoly_compoundMatrix_map_ofReal_eq_prod {n k : ℕ}
     exact compoundMatrix_map k Complex.ofRealHom A
   rw [hmap, hcp_eq, charpoly_compoundMatrix_of_isUpperTriangular hT]
   let e : PluckerIdx n k ≃ PluckerIdx n k :=
-    { toFun := fun I ↦ ⟨I.1.map σ.toEmbedding, by simp [I.2]⟩
-      invFun := fun I ↦ ⟨I.1.map σ.symm.toEmbedding, by simp [I.2]⟩
+    { toFun := fun I ↦ ⟨I.val.map σ.toEmbedding, by simp [I.property]⟩
+      invFun := fun I ↦ ⟨I.val.map σ.symm.toEmbedding, by simp [I.property]⟩
       left_inv := fun I ↦ Subtype.ext (by ext x; simp)
       right_inv := fun I ↦ Subtype.ext (by ext x; simp) }
   refine (Fintype.prod_equiv e _ _ fun I ↦ ?_).symm
   simp [e, Finset.prod_map]
 
-private lemma fin_le_emb {n k : ℕ} (I : PluckerIdx n k) (r : Fin k) : r.1 ≤ (I.emb r).1 := by
+private lemma fin_le_emb {n k : ℕ} (I : PluckerIdx n k) (r : Fin k) : r.val ≤ (I.emb r).val := by
   obtain ⟨m, hm⟩ := r
   induction m with
   | zero => exact Nat.zero_le _
   | succ m ih =>
-    have hprev : m ≤ (I.emb ⟨m, by omega⟩).1 := ih (by omega)
-    have hlt : (I.emb ⟨m, by omega⟩).1 < (I.emb ⟨m + 1, hm⟩).1 :=
+    have hprev : m ≤ (I.emb ⟨m, by omega⟩).val := ih (by omega)
+    have hlt : (I.emb ⟨m, by omega⟩).val < (I.emb ⟨m + 1, hm⟩).val :=
       I.emb.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self m))
     dsimp only; omega
 
 private lemma prod_norm_le_prefix {n k : ℕ} (hkn : k ≤ n) {ν : Fin n → ℂ}
     (hanti : Antitone fun i : Fin n ↦ ‖ν i‖) (I : PluckerIdx n k) :
-    ∏ x ∈ I.1, ‖ν x‖ ≤ ∏ j : Fin k, ‖ν (Fin.castLE hkn j)‖ := by
-  have himg : Finset.univ.image I.emb = I.1 := by
+    ∏ x ∈ I.val, ‖ν x‖ ≤ ∏ j : Fin k, ‖ν (Fin.castLE hkn j)‖ := by
+  have himg : Finset.univ.image I.emb = I.val := by
     ext x
     simp only [Finset.mem_image, Finset.mem_univ, true_and]
-    change x ∈ Set.range I.emb ↔ x ∈ (I.1 : Set (Fin n))
+    change x ∈ Set.range I.emb ↔ x ∈ (I.val : Set (Fin n))
     rw [PluckerIdx.range_emb]
   rw [← himg, Finset.prod_image (fun _ _ _ _ h ↦ I.emb.injective h)]
   refine Finset.prod_le_prod₀ (fun r _ ↦ norm_nonneg _) fun r _ ↦ ?_
@@ -144,38 +147,38 @@ private def prefixPlucker {n k : ℕ} (hkn : k ≤ n) : PluckerIdx n k :=
 
 private lemma prefixPlucker_emb {n k : ℕ} (hkn : k ≤ n) (r : Fin k) :
     (prefixPlucker hkn).emb r = Fin.castLE hkn r := by
-  have hlt : ∀ j : Fin k, ((prefixPlucker hkn).emb j).1 < k := fun j ↦ by
+  have hlt : ∀ j : Fin k, ((prefixPlucker hkn).emb j).val < k := fun j ↦ by
     have hmem := (prefixPlucker hkn).emb_mem j
     simp only [prefixPlucker, Finset.mem_image, Finset.mem_univ, true_and] at hmem
     obtain ⟨a, ha⟩ := hmem
-    have : a.1 = ((prefixPlucker hkn).emb j).1 := congrArg Fin.val ha
+    have : a.val = ((prefixPlucker hkn).emb j).val := congrArg Fin.val ha
     omega
-  have hle : r.1 ≤ ((prefixPlucker hkn).emb r).1 := fin_le_emb (prefixPlucker hkn) r
-  have hge : ((prefixPlucker hkn).emb r).1 ≤ r.1 := by
+  have hle : r.val ≤ ((prefixPlucker hkn).emb r).val := fin_le_emb (prefixPlucker hkn) r
+  have hge : ((prefixPlucker hkn).emb r).val ≤ r.val := by
     by_contra hgt; push Not at hgt
-    have hstep : ∀ d : ℕ, (hd : r.1 + d < k) →
-        r.1 + d + 1 ≤ ((prefixPlucker hkn).emb ⟨r.1 + d, hd⟩).1 := by
+    have hstep : ∀ d : ℕ, (hd : r.val + d < k) →
+        r.val + d + 1 ≤ ((prefixPlucker hkn).emb ⟨r.val + d, hd⟩).val := by
       intro d; induction d with
       | zero =>
         intro hd
-        rw [show (⟨r.1 + 0, hd⟩ : Fin k) = r from Fin.ext (Nat.add_zero r.1)]; omega
+        rw [show (⟨r.val + 0, hd⟩ : Fin k) = r from Fin.ext (Nat.add_zero r.val)]; omega
       | succ d ih =>
         intro hd; have hprev := ih (by omega)
-        have hlt_emb : ((prefixPlucker hkn).emb ⟨r.1 + d, by omega⟩).1 <
-            ((prefixPlucker hkn).emb ⟨r.1 + (d + 1), hd⟩).1 :=
+        have hlt_emb : ((prefixPlucker hkn).emb ⟨r.val + d, by omega⟩).val <
+            ((prefixPlucker hkn).emb ⟨r.val + (d + 1), hd⟩).val :=
           (prefixPlucker hkn).emb.strictMono (Fin.mk_lt_mk.mpr (by omega))
         omega
-    have hlast := hstep (k - 1 - r.1) (by omega)
-    have hlt_last := hlt ⟨r.1 + (k - 1 - r.1), by omega⟩
+    have hlast := hstep (k - 1 - r.val) (by omega)
+    have hlt_last := hlt ⟨r.val + (k - 1 - r.val), by omega⟩
     omega
   exact Fin.ext (le_antisymm hge hle)
 
 private lemma prod_prefixPlucker {n k : ℕ} (hkn : k ≤ n) (f : Fin n → ℂ) :
-    ∏ x ∈ (prefixPlucker hkn).1, f x = ∏ j : Fin k, f (Fin.castLE hkn j) :=
+    ∏ x ∈ (prefixPlucker hkn).val, f x = ∏ j : Fin k, f (Fin.castLE hkn j) :=
   Finset.prod_image fun _ _ _ _ h ↦ Fin.castLE_injective hkn h
 
 private def swapLastFun {n k : ℕ} (hkn : k < n) (j : Fin k) : Fin n :=
-  if j.1 + 1 = k then ⟨k, hkn⟩ else ⟨j.1, by omega⟩
+  if j.val + 1 = k then ⟨k, hkn⟩ else ⟨j.val, by omega⟩
 
 private lemma swapLastFun_injective {n k : ℕ} (hkn : k < n) :
     Function.Injective (swapLastFun hkn) := by
@@ -183,8 +186,8 @@ private lemma swapLastFun_injective {n k : ℕ} (hkn : k < n) :
   simp only [swapLastFun] at hab
   split_ifs at hab with ha hb hb
   · exact Fin.ext (by omega)
-  · have : k = b.1 := congrArg Fin.val hab; omega
-  · have : a.1 = k := congrArg Fin.val hab; omega
+  · have : k = b.val := congrArg Fin.val hab; omega
+  · have : a.val = k := congrArg Fin.val hab; omega
   · exact Fin.ext (by simpa using congrArg Fin.val hab)
 
 private def swapLastPrefixPlucker {n k : ℕ} (hkn : k < n) : PluckerIdx n k :=
@@ -195,19 +198,19 @@ private def swapLastPrefixPlucker {n k : ℕ} (hkn : k < n) : PluckerIdx n k :=
 private lemma swapLastPrefixPlucker_ne_prefixPlucker {n k : ℕ} (hk1 : 1 ≤ k) (hkn : k < n) :
     swapLastPrefixPlucker hkn ≠ prefixPlucker hkn.le := by
   intro heq
-  have hmem : (⟨k, hkn⟩ : Fin n) ∈ (swapLastPrefixPlucker hkn).1 := by
+  have hmem : (⟨k, hkn⟩ : Fin n) ∈ (swapLastPrefixPlucker hkn).val := by
     simp only [swapLastPrefixPlucker, Finset.mem_image, Finset.mem_univ, true_and]
     refine ⟨⟨k - 1, by omega⟩, ?_⟩
     simp [swapLastFun, show k - 1 + 1 = k by omega]
   rw [heq] at hmem
   simp only [prefixPlucker, Finset.mem_image, Finset.mem_univ, true_and] at hmem
   obtain ⟨j, hj⟩ := hmem
-  have : j.1 = k := congrArg Fin.val hj
+  have : j.val = k := congrArg Fin.val hj
   omega
 
 private lemma prod_swapLastPrefixPlucker {n k : ℕ} (hk1 : 1 ≤ k) (hkn : k < n) (f : Fin n → ℂ) :
-    ∏ x ∈ (swapLastPrefixPlucker hkn).1, f x =
-      (∏ j : Fin (k - 1), f ⟨j.1, by omega⟩) * f ⟨k, hkn⟩ := by
+    ∏ x ∈ (swapLastPrefixPlucker hkn).val, f x =
+      (∏ j : Fin (k - 1), f ⟨j.val, by omega⟩) * f ⟨k, hkn⟩ := by
   change ∏ x ∈ Finset.univ.image (swapLastFun hkn), f x = _
   rw [Finset.prod_image (fun _ _ _ _ h ↦ swapLastFun_injective hkn h)]
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
@@ -219,7 +222,7 @@ private lemma prod_swapLastPrefixPlucker {n k : ℕ} (hk1 : 1 ≤ k) (hkn : k < 
 
 private lemma prod_prefixPlucker_split {n k : ℕ} (hk1 : 1 ≤ k) (hkn : k ≤ n) (f : Fin n → ℂ) :
     ∏ j : Fin k, f (Fin.castLE hkn j) =
-      (∏ j : Fin (k - 1), f ⟨j.1, by omega⟩) * f ⟨k - 1, by omega⟩ := by
+      (∏ j : Fin (k - 1), f ⟨j.val, by omega⟩) * f ⟨k - 1, by omega⟩ := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
   rw [Fin.prod_univ_castSucc]
   rfl
@@ -263,10 +266,10 @@ theorem exists_strictAnti_pos_charpoly_of_compoundMatrix_isPrimitive {n : ℕ} (
     rw [hcp, IsRoot, eval_prod] at hrootρ
     obtain ⟨I₀, _, hI₀⟩ := Finset.prod_eq_zero_iff.mp hrootρ
     rw [eval_sub, eval_X, eval_C] at hI₀
-    have hI₀_eq : ∏ x ∈ I₀.1, ν x = (ρ : ℂ) := (sub_eq_zero.mp hI₀).symm
+    have hI₀_eq : ∏ x ∈ I₀.val, ν x = (ρ : ℂ) := (sub_eq_zero.mp hI₀).symm
     set Pk : ℂ := ∏ j : Fin k, ν (Fin.castLE hkn j)
     have hρ_le_Pk : ρ ≤ ‖Pk‖ := by
-      have hnorm_I₀ : ρ = ∏ x ∈ I₀.1, ‖ν x‖ := by
+      have hnorm_I₀ : ρ = ∏ x ∈ I₀.val, ‖ν x‖ := by
         rw [← Real.norm_of_nonneg hρ_pos.le, ← Complex.norm_real, ← hI₀_eq, norm_prod]
       rw [hnorm_I₀, norm_prod]
       exact prod_norm_le_prefix hkn hanti I₀
@@ -281,7 +284,7 @@ theorem exists_strictAnti_pos_charpoly_of_compoundMatrix_isPrimitive {n : ℕ} (
       have hlt := hpk.norm_lt_of_mem_spectrum hv_pos hv_eq hPk_spec hne
       exact not_lt_of_ge hρ_le_Pk hlt
     refine ⟨ρ, hρ_pos, hPk_eq, fun hkn' ↦ ?_⟩
-    set Qk : ℂ := ∏ x ∈ (swapLastPrefixPlucker hkn').1, ν x
+    set Qk : ℂ := ∏ x ∈ (swapLastPrefixPlucker hkn').val, ν x
     have hQk_spec : Qk ∈ spectrum ℂ ((compoundMatrix k A).map Complex.ofReal) := by
       refine mem_spectrum_of_isRoot_charpoly ?_
       rw [hcp, IsRoot, eval_prod]
@@ -298,8 +301,8 @@ theorem exists_strictAnti_pos_charpoly_of_compoundMatrix_isPrimitive {n : ℕ} (
           ((compoundMatrix k A).map Complex.ofReal).charpoly := by
         rw [hcp]
         have hsub : ∏ I ∈ ({prefixPlucker hkn, swapLastPrefixPlucker hkn'} :
-            Finset (PluckerIdx n k)), (X - C (∏ x ∈ I.1, ν x)) ∣
-            ∏ I : PluckerIdx n k, (X - C (∏ x ∈ I.1, ν x)) :=
+            Finset (PluckerIdx n k)), (X - C (∏ x ∈ I.val, ν x)) ∣
+            ∏ I : PluckerIdx n k, (X - C (∏ x ∈ I.val, ν x)) :=
           Finset.prod_dvd_prod_of_subset _ _ _ hpair
         rw [Finset.prod_pair hne_idx.symm, prod_prefixPlucker hkn ν] at hsub
         change (X - C Pk) * (X - C Qk) ∣ _ at hsub
@@ -315,11 +318,11 @@ theorem exists_strictAnti_pos_charpoly_of_compoundMatrix_isPrimitive {n : ℕ} (
     dsimp only [Qk] at hQk_norm
     rw [prod_swapLastPrefixPlucker hk1 hkn' ν, norm_mul] at hQk_norm
     have hPk_split :
-        ‖Pk‖ = ‖∏ j : Fin (k - 1), ν ⟨j.1, by omega⟩‖ * ‖ν ⟨k - 1, by omega⟩‖ := by
+        ‖Pk‖ = ‖∏ j : Fin (k - 1), ν ⟨j.val, by omega⟩‖ * ‖ν ⟨k - 1, by omega⟩‖ := by
       change ‖∏ j : Fin k, ν (Fin.castLE hkn j)‖ = _
       rw [prod_prefixPlucker_split hk1 hkn ν, norm_mul]
     rw [hPk_split] at hQk_norm
-    have hpre_pos : 0 < ‖∏ j : Fin (k - 1), ν ⟨j.1, by omega⟩‖ := by
+    have hpre_pos : 0 < ‖∏ j : Fin (k - 1), ν ⟨j.val, by omega⟩‖ := by
       have : 0 < ‖Pk‖ := hPk_norm.symm ▸ hρ_pos
       rw [hPk_split] at this
       exact pos_of_mul_pos_left this (norm_nonneg _)
@@ -327,8 +330,8 @@ theorem exists_strictAnti_pos_charpoly_of_compoundMatrix_isPrimitive {n : ℕ} (
   -- Extract real positive eigenvalues `lam k = (ν k).re`.
   have hreal_pos : ∀ k : Fin n, 0 < (ν k).re ∧ ((ν k).re : ℂ) = ν k := by
     intro k
-    obtain ⟨ρ₁, hρ₁, hP₁, _⟩ := hprefix (k.1 + 1) (by omega) k.2
-    rcases Nat.eq_zero_or_pos k.1 with hk0 | hkpos
+    obtain ⟨ρ₁, hρ₁, hP₁, _⟩ := hprefix (k.val + 1) (by omega) k.isLt
+    rcases Nat.eq_zero_or_pos k.val with hk0 | hkpos
     · have hk_eq : k = ⟨0, hn⟩ := Fin.ext hk0
       subst hk_eq
       have hν0 : ν ⟨0, hn⟩ = (ρ₁ : ℂ) := by
@@ -336,9 +339,9 @@ theorem exists_strictAnti_pos_charpoly_of_compoundMatrix_isPrimitive {n : ℕ} (
         exact hP₁
       rw [hν0]
       exact ⟨by simpa using hρ₁, by simp⟩
-    · obtain ⟨ρ₀, hρ₀, hP₀, _⟩ := hprefix k.1 hkpos k.2.le
-      have hsplit : (∏ j : Fin (k.1 + 1), ν (Fin.castLE k.2 j)) =
-          (∏ j : Fin k.1, ν (Fin.castLE k.2.le j)) * ν k := by
+    · obtain ⟨ρ₀, hρ₀, hP₀, _⟩ := hprefix k.val hkpos k.isLt.le
+      have hsplit : (∏ j : Fin (k.val + 1), ν (Fin.castLE k.isLt j)) =
+          (∏ j : Fin k.val, ν (Fin.castLE k.isLt.le j)) * ν k := by
         rw [Fin.prod_univ_castSucc]
         rfl
       rw [hP₁, hP₀] at hsplit
@@ -360,16 +363,16 @@ theorem exists_strictAnti_pos_charpoly_of_compoundMatrix_isPrimitive {n : ℕ} (
     simpa [hnorm] using hlt
   have hlam_anti : StrictAnti lam := by
     intro a b hab
-    have hdiff : ∀ d : ℕ, (hd : a.1 + d + 1 < n) → lam ⟨a.1 + d + 1, hd⟩ < lam a := by
+    have hdiff : ∀ d : ℕ, (hd : a.val + d + 1 < n) → lam ⟨a.val + d + 1, hd⟩ < lam a := by
       intro d
       induction d with
-      | zero => intro hd; exact hstep_lam a.1 hd
+      | zero => intro hd; exact hstep_lam a.val hd
       | succ d ih =>
         intro hd
-        exact (hstep_lam (a.1 + d + 1) hd).trans (ih (by omega))
-    have hb_eq : b = ⟨a.1 + (b.1 - a.1 - 1) + 1, by omega⟩ := Fin.ext (by dsimp only; omega)
+        exact (hstep_lam (a.val + d + 1) hd).trans (ih (by omega))
+    have hb_eq : b = ⟨a.val + (b.val - a.val - 1) + 1, by omega⟩ := Fin.ext (by dsimp only; omega)
     rw [hb_eq]
-    exact hdiff (b.1 - a.1 - 1) (by omega)
+    exact hdiff (b.val - a.val - 1) (by omega)
   have hcp_real : A.charpoly = ∏ k : Fin n, (X - C (lam k)) := by
     have hmap_eq : A.charpoly.map Complex.ofRealHom =
         (∏ k : Fin n, (X - C (lam k))).map Complex.ofRealHom := by
@@ -517,10 +520,10 @@ private lemma isPrimitive_of_compoundMatrix_one {n : ℕ} {A : Matrix (Fin n) (F
         exact Finset.mem_singleton.mp hmem
       right_inv := fun I ↦ by
         apply Subtype.ext
-        have himg : Finset.univ.image I.emb = I.1 := by
+        have himg : Finset.univ.image I.emb = I.val := by
           ext x
           simp only [Finset.mem_image, Finset.mem_univ, true_and]
-          change x ∈ Set.range I.emb ↔ x ∈ (I.1 : Set (Fin n))
+          change x ∈ Set.range I.emb ↔ x ∈ (I.val : Set (Fin n))
           rw [PluckerIdx.range_emb]
         rw [← himg]
         ext x
@@ -592,7 +595,7 @@ theorem IsOscillatory.exists_spectral_decomposition {n : ℕ} (hn : 0 < n)
     have hlt := hA_prim.norm_lt_of_mem_spectrum hu₀_pos hAu₀ hlam0_spec
       (Complex.ofReal_injective.ne (Ne.symm hne))
     rw [Complex.norm_real, Real.norm_of_nonneg (hlam_pos ⟨0, hn⟩).le] at hlt
-    have hle : lam k₀ ≤ lam ⟨0, hn⟩ := hanti.antitone (Fin.mk_le_mk.mpr (Nat.zero_le k₀.1))
+    have hle : lam k₀ ≤ lam ⟨0, hn⟩ := hanti.antitone (Fin.mk_le_mk.mpr (Nat.zero_le k₀.val))
     linarith
   rw [hr_eq] at hAu₀ hw₀A
   -- Choose right eigenvectors `u k`, taking `u ⟨0, hn⟩ = u₀`.
@@ -681,8 +684,8 @@ theorem IsOscillatory.exists_spectral_decomposition {n : ℕ} (hn : 0 < n)
 `p, q ≥ 1`. -/
 theorem exists_spectral_decomposition_finPosBidiagProd {n p q : ℕ} (hn : 0 < n)
     (hp : 0 < p) (hq : 0 < q) {a : Fin p → Fin n → ℝ} {d : Fin n → ℝ} {b : Fin q → Fin n → ℝ}
-    (ha : ∀ r j, j.1 + 1 < n → 0 < a r j) (hd : ∀ i, 0 < d i)
-    (hb : ∀ s i, i.1 + 1 < n → 0 < b s i) :
+    (ha : ∀ r j, j.val + 1 < n → 0 < a r j) (hd : ∀ i, 0 < d i)
+    (hb : ∀ s i, i.val + 1 < n → 0 < b s i) :
     let A := finPosBidiagProd a d b
     ∃ (lam : Fin n → ℝ) (u w : Fin n → Fin n → ℝ),
       StrictAnti lam ∧
@@ -716,9 +719,9 @@ private lemma compoundMatrix_diagonal {n k : ℕ} {R : Type*} [CommRing R] (d : 
     rw [hsub, det_diagonal]
   · change ((diagonal d).submatrix I.emb J.emb).det = _
     rw [diagonal_apply_ne _ hIJ]
-    have hne : I.1 ≠ J.1 := fun h ↦ hIJ (Subtype.ext h)
-    have hnot : ¬ I.1 ⊆ J.1 := fun hsub ↦
-      hne (Finset.eq_of_subset_of_card_le hsub (by rw [I.2, J.2]))
+    have hne : I.val ≠ J.val := fun h ↦ hIJ (Subtype.ext h)
+    have hnot : ¬ I.val ⊆ J.val := fun hsub ↦
+      hne (Finset.eq_of_subset_of_card_le hsub (by rw [I.property, J.property]))
     obtain ⟨x, hxI, hxJ⟩ := Finset.not_subset.mp hnot
     have hxrange : x ∈ Set.range I.emb := by rw [PluckerIdx.range_emb]; exact hxI
     obtain ⟨r₀, hr₀⟩ := hxrange
@@ -785,7 +788,7 @@ theorem IsOscillatory.exists_pluckerVec_pos_or_neg {n : ℕ}
     (hcp : A.charpoly = ∏ j : Fin n, (X - C (lam j)))
     {k : ℕ} (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {B : Matrix (Fin n) (Fin k) ℝ} (hB_ne : pluckerVec B ≠ 0)
-    (hAB : A * B = B * diagonal (fun r : Fin k ↦ lam ⟨r.1, by omega⟩)) :
+    (hAB : A * B = B * diagonal (fun r : Fin k ↦ lam ⟨r.val, by omega⟩)) :
     (∀ I : PluckerIdx n k, 0 < pluckerVec B I) ∨
       (∀ I : PluckerIdx n k, pluckerVec B I < 0) := by
   classical
@@ -794,12 +797,12 @@ theorem IsOscillatory.exists_pluckerVec_pos_or_neg {n : ℕ}
   have hC_irr : C.IsIrreducible := hC_prim.isIrreducible
   have : Nonempty (PluckerIdx n k) := ⟨prefixPlucker hkn⟩
   obtain ⟨ρ, hρ_pos, p, hp_pos, hCp⟩ := hC_irr.exists_mulVec_eq_smul
-  set P : ℝ := ∏ r : Fin k, lam ⟨r.1, by omega⟩
-  have hP_pos : 0 < P := Finset.prod_pos fun r _ ↦ hlam_pos ⟨r.1, by omega⟩
+  set P : ℝ := ∏ r : Fin k, lam ⟨r.val, by omega⟩
+  have hP_pos : 0 < P := Finset.prod_pos fun r _ ↦ hlam_pos ⟨r.val, by omega⟩
   have hCB : C *ᵥ pluckerVec B = P • pluckerVec B := by
     calc C *ᵥ pluckerVec B = pluckerVec (A * B) := compoundMatrix_mulVec_pluckerVec A B
-      _ = pluckerVec (B * diagonal (fun r : Fin k ↦ lam ⟨r.1, by omega⟩)) := by rw [hAB]
-      _ = (diagonal (fun r : Fin k ↦ lam ⟨r.1, by omega⟩)).det • pluckerVec B :=
+      _ = pluckerVec (B * diagonal (fun r : Fin k ↦ lam ⟨r.val, by omega⟩)) := by rw [hAB]
+      _ = (diagonal (fun r : Fin k ↦ lam ⟨r.val, by omega⟩)).det • pluckerVec B :=
           pluckerVec_mul B _
       _ = P • pluckerVec B := by rw [det_diagonal]
   -- Show `P = ρ`.
@@ -827,7 +830,7 @@ theorem IsOscillatory.exists_pluckerVec_pos_or_neg {n : ℕ}
     have hρ_eq : ρ = ∏ r : Fin k, lam (I₀.emb r) := sub_eq_zero.mp hI₀
     rw [hρ_eq]
     refine Finset.prod_le_prod₀ (fun r _ ↦ (hlam_pos _).le) fun r _ ↦ ?_
-    have hle : (⟨r.1, by omega⟩ : Fin n) ≤ I₀.emb r := Fin.mk_le_mk.mpr (fin_le_emb I₀ r)
+    have hle : (⟨r.val, by omega⟩ : Fin n) ≤ I₀.emb r := Fin.mk_le_mk.mpr (fin_le_emb I₀ r)
     exact hanti.antitone hle
   have hPρ : P = ρ := le_antisymm hP_le hρ_le
   rw [hPρ] at hCB
@@ -844,22 +847,22 @@ theorem IsOscillatory.exists_pluckerVec_pos_or_neg {n : ℕ}
 private lemma pluckerVec_dot_eq_one_of_mul_eq_one {n : ℕ} (k : Fin n)
     {u₁ w₁ : Fin n → Fin n → ℝ}
     (hWU₁ : (of fun a b ↦ w₁ a b) * (of fun a b ↦ u₁ b a) = 1) :
-    ∑ I : PluckerIdx n (k.1 + 1),
-      pluckerVec (of fun i (r : Fin (k.1 + 1)) ↦ w₁ ⟨r.1, by omega⟩ i) I *
-        pluckerVec (of fun i (r : Fin (k.1 + 1)) ↦ u₁ ⟨r.1, by omega⟩ i) I = 1 := by
+    ∑ I : PluckerIdx n (k.val + 1),
+      pluckerVec (of fun i (r : Fin (k.val + 1)) ↦ w₁ ⟨r.val, by omega⟩ i) I *
+        pluckerVec (of fun i (r : Fin (k.val + 1)) ↦ u₁ ⟨r.val, by omega⟩ i) I = 1 := by
   let U₁ : Matrix (Fin n) (Fin n) ℝ := of fun a b ↦ u₁ b a
   let W₁ : Matrix (Fin n) (Fin n) ℝ := of fun a b ↦ w₁ a b
-  let I₀ : PluckerIdx n (k.1 + 1) := prefixPlucker (by omega)
-  have hcomp_one : compoundMatrix (k.1 + 1) W₁ * compoundMatrix (k.1 + 1) U₁ = 1 := by
+  let I₀ : PluckerIdx n (k.val + 1) := prefixPlucker (by omega)
+  have hcomp_one : compoundMatrix (k.val + 1) W₁ * compoundMatrix (k.val + 1) U₁ = 1 := by
     rw [← compoundMatrix_mul, hWU₁, compoundMatrix_one]
   have h1 := congrArg (fun M ↦ M I₀ I₀) hcomp_one
   simp only [Matrix.mul_apply, Matrix.one_apply_eq] at h1
   rw [← h1]
   refine Finset.sum_congr rfl fun I _ ↦ ?_
   have hW_entry :
-      pluckerVec (of fun i (r : Fin (k.1 + 1)) ↦ w₁ ⟨r.1, by omega⟩ i) I =
-        compoundMatrix (k.1 + 1) W₁ I₀ I := by
-    change ((of fun i (r : Fin (k.1 + 1)) ↦ w₁ ⟨r.1, by omega⟩ i).submatrix I.emb id).det =
+      pluckerVec (of fun i (r : Fin (k.val + 1)) ↦ w₁ ⟨r.val, by omega⟩ i) I =
+        compoundMatrix (k.val + 1) W₁ I₀ I := by
+    change ((of fun i (r : Fin (k.val + 1)) ↦ w₁ ⟨r.val, by omega⟩ i).submatrix I.emb id).det =
       (W₁.submatrix I₀.emb I.emb).det
     rw [← det_transpose (W₁.submatrix I₀.emb I.emb)]
     congr 1
@@ -868,9 +871,9 @@ private lemma pluckerVec_dot_eq_one_of_mul_eq_one {n : ℕ} (k : Fin n)
     rw [prefixPlucker_emb (by omega) b]
     rfl
   have hU_entry :
-      pluckerVec (of fun i (r : Fin (k.1 + 1)) ↦ u₁ ⟨r.1, by omega⟩ i) I =
-        compoundMatrix (k.1 + 1) U₁ I I₀ := by
-    change ((of fun i (r : Fin (k.1 + 1)) ↦ u₁ ⟨r.1, by omega⟩ i).submatrix I.emb id).det =
+      pluckerVec (of fun i (r : Fin (k.val + 1)) ↦ u₁ ⟨r.val, by omega⟩ i) I =
+        compoundMatrix (k.val + 1) U₁ I I₀ := by
+    change ((of fun i (r : Fin (k.val + 1)) ↦ u₁ ⟨r.val, by omega⟩ i).submatrix I.emb id).det =
       (U₁.submatrix I.emb I₀.emb).det
     congr 1
     ext a b
@@ -895,10 +898,10 @@ theorem IsOscillatory.exists_oriented_spectral_decomposition {n : ℕ} (hn : 0 <
       (∀ k l, w k ⬝ᵥ u l = if k = l then 1 else 0) ∧
       (∀ i, 0 < u ⟨0, hn⟩ i) ∧
       (∀ i, 0 < w ⟨0, hn⟩ i) ∧
-      (∀ (k : Fin n) (I : PluckerIdx n (k.1 + 1)),
-        0 < pluckerVec (of fun i (r : Fin (k.1 + 1)) ↦ u ⟨r.1, by omega⟩ i) I) ∧
-      (∀ (k : Fin n) (I : PluckerIdx n (k.1 + 1)),
-        0 < pluckerVec (of fun i (r : Fin (k.1 + 1)) ↦ w ⟨r.1, by omega⟩ i) I) ∧
+      (∀ (k : Fin n) (I : PluckerIdx n (k.val + 1)),
+        0 < pluckerVec (of fun i (r : Fin (k.val + 1)) ↦ u ⟨r.val, by omega⟩ i) I) ∧
+      (∀ (k : Fin n) (I : PluckerIdx n (k.val + 1)),
+        0 < pluckerVec (of fun i (r : Fin (k.val + 1)) ↦ w ⟨r.val, by omega⟩ i) I) ∧
       let U : Matrix (Fin n) (Fin n) ℝ := of fun i k ↦ u k i
       let W : Matrix (Fin n) (Fin n) ℝ := of fun k j ↦ w k j
       U * W = 1 ∧ W * U = 1 ∧
@@ -908,28 +911,29 @@ theorem IsOscillatory.exists_oriented_spectral_decomposition {n : ℕ} (hn : 0 <
     hA.exists_spectral_decomposition hn
   let U : Matrix (Fin n) (Fin n) ℝ := of fun i k ↦ u k i
   let W : Matrix (Fin n) (Fin n) ℝ := of fun k j ↦ w k j
-  let Bmat : (k : Fin n) → Matrix (Fin n) (Fin (k.1 + 1)) ℝ :=
-    fun k ↦ of fun i (r : Fin (k.1 + 1)) ↦ u ⟨r.1, by omega⟩ i
+  let Bmat : (k : Fin n) → Matrix (Fin n) (Fin (k.val + 1)) ℝ :=
+    fun k ↦ of fun i (r : Fin (k.val + 1)) ↦ u ⟨r.val, by omega⟩ i
   -- Every unoriented leading Plücker vector `pluckerVec (Bmat k)` has constant strict sign.
   have hB_sign : ∀ k : Fin n,
-      (∀ I : PluckerIdx n (k.1 + 1), 0 < pluckerVec (Bmat k) I) ∨
-        (∀ I : PluckerIdx n (k.1 + 1), pluckerVec (Bmat k) I < 0) := by
+      (∀ I : PluckerIdx n (k.val + 1), 0 < pluckerVec (Bmat k) I) ∨
+        (∀ I : PluckerIdx n (k.val + 1), pluckerVec (Bmat k) I < 0) := by
     intro k
     have hB_ne : pluckerVec (Bmat k) ≠ 0 := fun h0 ↦ by
       have hdot := pluckerVec_dot_eq_one_of_mul_eq_one k hWU
       simp [Bmat] at h0; simp [h0] at hdot
-    have hAB : A * Bmat k = Bmat k * diagonal (fun r : Fin (k.1 + 1) ↦ lam ⟨r.1, by omega⟩) := by
+    have hAB : A * Bmat k =
+        Bmat k * diagonal (fun r : Fin (k.val + 1) ↦ lam ⟨r.val, by omega⟩) := by
       ext i r
-      have h1 : (A * Bmat k) i r = (A *ᵥ u ⟨r.1, by omega⟩) i := by
+      have h1 : (A * Bmat k) i r = (A *ᵥ u ⟨r.val, by omega⟩) i := by
         simp [Bmat, Matrix.mul_apply, mulVec, dotProduct]
-      rw [h1, hAu ⟨r.1, by omega⟩, Pi.smul_apply, smul_eq_mul]
+      rw [h1, hAu ⟨r.val, by omega⟩, Pi.smul_apply, smul_eq_mul]
       simp [Bmat, Matrix.mul_diagonal, mul_comm]
     exact hA.exists_pluckerVec_pos_or_neg hanti hlam_pos hcp (by omega) (by omega) hB_ne hAB
   -- Define target prefix signs `ε k ∈ {1, -1}` and telescoping column signs `σ k ∈ {1, -1}`.
   let ε : Fin n → ℝ := fun k ↦
     if 0 < pluckerVec (Bmat k) (prefixPlucker (by omega)) then 1 else -1
   have hε_sq : ∀ k, ε k * ε k = 1 := fun k ↦ by dsimp only [ε]; split_ifs <;> norm_num
-  have hε_pos : ∀ (k : Fin n) (I : PluckerIdx n (k.1 + 1)), 0 < ε k * pluckerVec (Bmat k) I := by
+  have hε_pos : ∀ (k : Fin n) (I : PluckerIdx n (k.val + 1)), 0 < ε k * pluckerVec (Bmat k) I := by
     intro k I
     rcases hB_sign k with hpos | hneg
     · have hε1 : ε k = 1 := ite_eq_left_iff.mpr fun h ↦ absurd (hpos _) h
@@ -941,21 +945,21 @@ theorem IsOscillatory.exists_oriented_spectral_decomposition {n : ℕ} (hn : 0 <
     change 0 < ((Bmat ⟨0, hn⟩).submatrix (prefixPlucker (by omega)).emb id).det
     rw [det_fin_one, submatrix_apply, id_eq, prefixPlucker_emb (by omega) 0]
     exact hu0_pos ⟨0, hn⟩
-  let σ : Fin n → ℝ := fun k ↦ if k.1 = 0 then ε k else ε k * ε ⟨k.1 - 1, by omega⟩
+  let σ : Fin n → ℝ := fun k ↦ if k.val = 0 then ε k else ε k * ε ⟨k.val - 1, by omega⟩
   have hσ_sq : ∀ k, σ k * σ k = 1 := fun k ↦ by
     dsimp only [σ]; split_ifs
     · exact hε_sq k
-    · calc (ε k * ε ⟨k.1 - 1, by omega⟩) * (ε k * ε ⟨k.1 - 1, by omega⟩)
-          = (ε k * ε k) * (ε ⟨k.1 - 1, by omega⟩ * ε ⟨k.1 - 1, by omega⟩) := by ring
+    · calc (ε k * ε ⟨k.val - 1, by omega⟩) * (ε k * ε ⟨k.val - 1, by omega⟩)
+          = (ε k * ε k) * (ε ⟨k.val - 1, by omega⟩ * ε ⟨k.val - 1, by omega⟩) := by ring
         _ = 1 := by rw [hε_sq, hε_sq, mul_one]
   have hσ0 : σ ⟨0, hn⟩ = 1 := by simp [σ, hε0]
   have hprod_σ : ∀ (m : ℕ) (hm : m < n),
-      ∏ r : Fin (m + 1), σ ⟨r.1, by omega⟩ = ε ⟨m, hm⟩ := by
+      ∏ r : Fin (m + 1), σ ⟨r.val, by omega⟩ = ε ⟨m, hm⟩ := by
     intro m; induction m with
     | zero => intro hm; rw [Fin.prod_univ_one]; simp [σ]
     | succ m ih =>
       intro hm; rw [Fin.prod_univ_castSucc]
-      change (∏ r : Fin (m + 1), σ ⟨r.1, by omega⟩) * σ ⟨m + 1, hm⟩ = ε ⟨m + 1, hm⟩
+      change (∏ r : Fin (m + 1), σ ⟨r.val, by omega⟩) * σ ⟨m + 1, hm⟩ = ε ⟨m + 1, hm⟩
       rw [ih (by omega)]
       simp only [σ, Nat.succ_ne_zero m, ↓reduceIte, Nat.add_sub_cancel]
       calc ε ⟨m, by omega⟩ * (ε ⟨m + 1, hm⟩ * ε ⟨m, by omega⟩)
@@ -1001,35 +1005,35 @@ theorem IsOscillatory.exists_oriented_spectral_decomposition {n : ℕ} (hn : 0 <
       congrArg (fun M : Matrix (Fin n) (Fin n) ℝ ↦ M k l) hW'U'
   have hu'0 : ∀ i, 0 < u' ⟨0, hn⟩ i := fun i ↦ by simp [u', hσ0, hu0_pos i]
   have hw'0 : ∀ i, 0 < w' ⟨0, hn⟩ i := fun i ↦ by simp [w', hσ0, hw0_pos i]
-  have hplucker_u' : ∀ (k : Fin n) (I : PluckerIdx n (k.1 + 1)),
-      0 < pluckerVec (of fun i (r : Fin (k.1 + 1)) ↦ u' ⟨r.1, by omega⟩ i) I := by
+  have hplucker_u' : ∀ (k : Fin n) (I : PluckerIdx n (k.val + 1)),
+      0 < pluckerVec (of fun i (r : Fin (k.val + 1)) ↦ u' ⟨r.val, by omega⟩ i) I := by
     intro k I
-    have hmat : (of fun i (r : Fin (k.1 + 1)) ↦ u' ⟨r.1, by omega⟩ i) =
-        Bmat k * diagonal (fun r : Fin (k.1 + 1) ↦ σ ⟨r.1, by omega⟩) := by
+    have hmat : (of fun i (r : Fin (k.val + 1)) ↦ u' ⟨r.val, by omega⟩ i) =
+        Bmat k * diagonal (fun r : Fin (k.val + 1) ↦ σ ⟨r.val, by omega⟩) := by
       ext i r; simp [Bmat, u', Matrix.mul_diagonal, mul_comm]
-    rw [hmat, pluckerVec_mul, det_diagonal, hprod_σ k.1 k.2, Pi.smul_apply, smul_eq_mul]
+    rw [hmat, pluckerVec_mul, det_diagonal, hprod_σ k.val k.isLt, Pi.smul_apply, smul_eq_mul]
     exact hε_pos k I
-  have hplucker_w' : ∀ (k : Fin n) (I : PluckerIdx n (k.1 + 1)),
-      0 < pluckerVec (of fun i (r : Fin (k.1 + 1)) ↦ w' ⟨r.1, by omega⟩ i) I := by
+  have hplucker_w' : ∀ (k : Fin n) (I : PluckerIdx n (k.val + 1)),
+      0 < pluckerVec (of fun i (r : Fin (k.val + 1)) ↦ w' ⟨r.val, by omega⟩ i) I := by
     intro k
-    let Ck : Matrix (Fin n) (Fin (k.1 + 1)) ℝ :=
-      of fun i (r : Fin (k.1 + 1)) ↦ w' ⟨r.1, by omega⟩ i
+    let Ck : Matrix (Fin n) (Fin (k.val + 1)) ℝ :=
+      of fun i (r : Fin (k.val + 1)) ↦ w' ⟨r.val, by omega⟩ i
     have hdot := pluckerVec_dot_eq_one_of_mul_eq_one k hW'U'
     have hCk_ne : pluckerVec Ck ≠ 0 := fun h0 ↦ by simp [Ck] at h0; simp [h0] at hdot
-    have hAtC : Aᵀ * Ck = Ck * diagonal (fun r : Fin (k.1 + 1) ↦ lam ⟨r.1, by omega⟩) := by
+    have hAtC : Aᵀ * Ck = Ck * diagonal (fun r : Fin (k.val + 1) ↦ lam ⟨r.val, by omega⟩) := by
       ext i r
-      have h1 : (Aᵀ * Ck) i r = (Aᵀ *ᵥ w' ⟨r.1, by omega⟩) i := by
+      have h1 : (Aᵀ * Ck) i r = (Aᵀ *ᵥ w' ⟨r.val, by omega⟩) i := by
         simp [Ck, Matrix.mul_apply, mulVec, dotProduct]
-      rw [h1, mulVec_transpose, hw'A ⟨r.1, by omega⟩, Pi.smul_apply, smul_eq_mul]
+      rw [h1, mulVec_transpose, hw'A ⟨r.val, by omega⟩, Pi.smul_apply, smul_eq_mul]
       simp [Ck, Matrix.mul_diagonal, mul_comm]
     have hcp_t : Aᵀ.charpoly = ∏ j : Fin n, (X - C (lam j)) := by rw [charpoly_transpose, hcp]
     rcases hA.transpose.exists_pluckerVec_pos_or_neg hanti hlam_pos hcp_t
         (by omega) (by omega) hCk_ne hAtC with hpos | hneg
     · exact hpos
     · exfalso
-      have hsum_le : ∑ I : PluckerIdx n (k.1 + 1),
+      have hsum_le : ∑ I : PluckerIdx n (k.val + 1),
           pluckerVec Ck I *
-            pluckerVec (of fun i (r : Fin (k.1 + 1)) ↦ u' ⟨r.1, by omega⟩ i) I ≤ 0 :=
+            pluckerVec (of fun i (r : Fin (k.val + 1)) ↦ u' ⟨r.val, by omega⟩ i) I ≤ 0 :=
         Finset.sum_nonpos fun I _ ↦
           mul_nonpos_of_nonpos_of_nonneg (hneg I).le (hplucker_u' k I).le
       linarith

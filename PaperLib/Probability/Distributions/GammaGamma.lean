@@ -45,6 +45,12 @@ Bessel function of the second kind `Real.besselK`, we establish:
 * `ProbabilityTheory.gammaGammaMeasure`, `ProbabilityTheory.gammaGammaMeasure_def`,
   `ProbabilityTheory.isProbabilityMeasure_gammaGammaMeasure`: Gamma–Gamma Borel measure on `ℝ` and
   probability measure instance.
+
+## References
+
+* Shenjie Huang, Yichen Li, Cheng Chen, Mohammad Dehghani Soltani, Robert Henderson, et al.,
+  *Performance Analysis of SPAD-Based Optical Wireless Communication with OFDM*,
+  arXiv:2206.02062 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

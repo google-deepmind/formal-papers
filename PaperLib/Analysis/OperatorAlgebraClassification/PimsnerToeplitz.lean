@@ -399,30 +399,30 @@ lemma twistDiagRep_mul_mem_compactSubalgebra {A : Type*} [CStarAlgebra A] [Compl
   obtain ⟨n, M, rfl⟩ := mem_iSup_compactEmbed' (toNonUnitalRep π) hy
   let M' : NonUnitalMatrix (n + 1) A :=
     ⟨CStarMatrix.ofMatrix (Matrix.of fun i j ↦
-        Unitization.inr (autZp α (-(i.1 : ℤ)) a * (nonUnitalMatrixVal (n + 1) A M i j).snd)),
+        Unitization.inr (autZp α (-(i.val : ℤ)) a * (nonUnitalMatrixVal (n + 1) A M i j).snd)),
       fun i j ↦ by change unitizationFstHom A (Unitization.inr _) = 0; simp⟩
   have heq : twistDiagRep π α a * compactEmbed (toNonUnitalRep π) (n + 1) M =
       compactEmbed (toNonUnitalRep π) (n + 1) M' := by
     change twistDiagRep π α a * (∑ i : Fin (n + 1), ∑ j : Fin (n + 1),
-        (coordIncl H i.1).comp
-          ((π (nonUnitalMatrixVal (n + 1) A M i j).snd).comp (coordEval H j.1))) =
+        (coordIncl H i.val).comp
+          ((π (nonUnitalMatrixVal (n + 1) A M i j).snd).comp (coordEval H j.val))) =
       ∑ i : Fin (n + 1), ∑ j : Fin (n + 1),
-        (coordIncl H i.1).comp
-          ((π (nonUnitalMatrixVal (n + 1) A M' i j).snd).comp (coordEval H j.1))
+        (coordIncl H i.val).comp
+          ((π (nonUnitalMatrixVal (n + 1) A M' i j).snd).comp (coordEval H j.val))
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    change (twistDiagRep π α a).comp ((coordIncl H i.1).comp
-        ((π (nonUnitalMatrixVal (n + 1) A M i j).snd).comp (coordEval H j.1))) = _
+    change (twistDiagRep π α a).comp ((coordIncl H i.val).comp
+        ((π (nonUnitalMatrixVal (n + 1) A M i j).snd).comp (coordEval H j.val))) = _
     rw [← ContinuousLinearMap.comp_assoc, twistDiagRep_comp_coordIncl,
       ContinuousLinearMap.comp_assoc,
-      ← ContinuousLinearMap.comp_assoc (π (autZp α (-(i.1 : ℤ)) a))]
-    have hmul : (π (autZp α (-(i.1 : ℤ)) a)).comp
+      ← ContinuousLinearMap.comp_assoc (π (autZp α (-(i.val : ℤ)) a))]
+    have hmul : (π (autZp α (-(i.val : ℤ)) a)).comp
         (π (nonUnitalMatrixVal (n + 1) A M i j).snd) =
         π (nonUnitalMatrixVal (n + 1) A M' i j).snd := by
-      change π (autZp α (-(i.1 : ℤ)) a) * π (nonUnitalMatrixVal (n + 1) A M i j).snd =
-        π (autZp α (-(i.1 : ℤ)) a * (nonUnitalMatrixVal (n + 1) A M i j).snd)
+      change π (autZp α (-(i.val : ℤ)) a) * π (nonUnitalMatrixVal (n + 1) A M i j).snd =
+        π (autZp α (-(i.val : ℤ)) a * (nonUnitalMatrixVal (n + 1) A M i j).snd)
       exact (map_mul π _ _).symm
     rw [hmul]
   change twistDiagRep π α a * compactEmbed (toNonUnitalRep π) (n + 1) M ∈
@@ -785,10 +785,10 @@ def mk (op : HilbertSeq H →L[ℂ] HilbertSeq H) (sym : CrossedProductZ π α)
   ⟨(op, sym), h⟩
 
 /-- Operator component of an element of `PVToeplitz π α`. -/
-def op (x : PVToeplitz π α) : HilbertSeq H →L[ℂ] HilbertSeq H := x.1.1
+def op (x : PVToeplitz π α) : HilbertSeq H →L[ℂ] HilbertSeq H := x.val.1
 
 /-- Symbol component of an element of `PVToeplitz π α`. -/
-def sym (x : PVToeplitz π α) : CrossedProductZ π α := x.1.2
+def sym (x : PVToeplitz π α) : CrossedProductZ π α := x.val.2
 
 /-- The operator component of `mk π α T b h` is `T`. -/
 @[simp] lemma op_mk (T : HilbertSeq H →L[ℂ] HilbertSeq H) (b : CrossedProductZ π α)
@@ -892,7 +892,7 @@ noncomputable def sectionLift (b : CrossedProductZ π α) : PVToeplitz π α :=
 /-- Ideal inclusion $\mathcal{K}_\pi(A) \hookrightarrow \mathcal{T}(A, \alpha)$. -/
 noncomputable def incl : CompactStabAlg (toNonUnitalRep π) →⋆ₙₐ[ℂ] PVToeplitz π α where
   toFun k := mk π α (compactVal (toNonUnitalRep π) k) 0 (by
-    rw [pvToeplitzSection_zero, sub_zero]; exact k.2)
+    rw [pvToeplitzSection_zero, sub_zero]; exact k.property)
   map_zero' := ext π α rfl rfl
   map_add' _ _ := ext π α rfl (zero_add _).symm
   map_smul' _ _ := ext π α rfl (smul_zero _).symm
@@ -924,7 +924,7 @@ theorem exact (x : PVToeplitz π α) :
   constructor
   · intro hx
     have hmem : op π α x ∈ compactSubalgebra (toNonUnitalRep π) := by
-      have hx' := x.2
+      have hx' := x.property
       change op π α x - pvToeplitzSection π α (sym π α x) ∈
         compactSubalgebra (toNonUnitalRep π) at hx'
       have hsym0 : sym π α x = 0 := hx
@@ -973,7 +973,7 @@ noncomputable def iso : PVToeplitz π α :=
 lemma star_iso_mul_iso : star (iso π α) * iso π α = 1 := by
   apply ext π α
   · exact star_hilbertShift_mul_self H
-  · exact Unitary.star_mul_self_of_mem (CrossedProductZ.shift π α).2
+  · exact Unitary.star_mul_self_of_mem (CrossedProductZ.shift π α).property
 
 /-- Covariance relation $V \iota(a) = \iota(\alpha(a)) V$ in `PVToeplitz π α`. -/
 lemma iso_mul_baseIncl (a : A) :
@@ -999,7 +999,7 @@ lemma baseIncl_mul_proj_eq_compactTopLeft (a : A) :
   · change CrossedProductZ.incl π α a *
       (1 - (CrossedProductZ.shift π α : CrossedProductZ π α) *
         star (CrossedProductZ.shift π α : CrossedProductZ π α)) = 0
-    rw [Unitary.mul_star_self_of_mem (CrossedProductZ.shift π α).2, sub_self, mul_zero]
+    rw [Unitary.mul_star_self_of_mem (CrossedProductZ.shift π α).property, sub_self, mul_zero]
 
 end PVToeplitz
 

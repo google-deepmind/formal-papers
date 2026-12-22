@@ -42,6 +42,11 @@ asymptotic expansion of `Real.besselJ`:
   `Real.hankelRemainder_zero_one`, `Real.abs_besselJ_zero_sub_sqrt_mul_cos_le`,
   `Complex.lt_norm_one_add_I_cpow_one_sub_sum_zero`,
   `Complex.lt_norm_hankelAmplitude_three_halves_sub_zero`.
+
+## References
+
+* Paul G. Beckman, Michael O’Neil, *A Nonuniform Fast Hankel Transform*, arXiv:2411.09583 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

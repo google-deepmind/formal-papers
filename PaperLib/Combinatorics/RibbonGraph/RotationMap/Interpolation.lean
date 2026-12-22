@@ -27,6 +27,11 @@ for finite simple graphs:
 * `SimpleGraph.graphGenus_sup_edge_le`,
   `SimpleGraph.exists_isGraphRotation_rotationGenus_eq_of_le_of_le`,
   `SimpleGraph.exists_surfaceEmbedding_genus_eq_of_le_of_le`.
+
+## References
+
+* Christian Millichap, Fabian Salinas, *Embedding Grid Graphs on Surfaces*, arXiv:2104.12270
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,8 +79,8 @@ private lemma card_orbitRelQuotient_permCongr' {X Y : Type*} (e : X ≃ Y) (ρ �
         Quotient.sound (h ▸ h1 g hg _)
       invFun := Quotient.lift (fun y ↦ Quotient.mk'' (e.symm y)) fun _ _ ⟨⟨g, hg⟩, h⟩ ↦
         Quotient.sound (h ▸ h2 g hg _)
-      left_inv := fun q ↦ Quotient.inductionOn' q fun _ ↦ by simp
-      right_inv := fun q ↦ Quotient.inductionOn' q fun _ ↦ by simp }
+      left_inv := fun q ↦ Quotient.inductionOn q fun _ ↦ by simp
+      right_inv := fun q ↦ Quotient.inductionOn q fun _ ↦ by simp }
   exact Nat.card_congr φ.symm
 
 private lemma sameCycle_mul_swap_self_of_fixed {α : Type*} [DecidableEq α]
@@ -595,7 +600,7 @@ private lemma exists_fst_conj_of_isGraphRotation {V : Type u} [Finite V] {G : Si
         _ = (π_v v ⟨d, hd⟩).val := rfl
   have hfst : ∀ d : G.Dart, (π d).fst = d.fst := fun d ↦ by
     rw [hπ_at rfl]
-    exact (π_v d.fst ⟨d, rfl⟩).2
+    exact (π_v d.fst ⟨d, rfl⟩).property
   have hconj_apply : ∀ d : G.Dart, π (ρ₁ d) = ρ₂ (π d) := fun d ↦ by
     have hv : ∃ d' : G.Dart, d'.fst = d.fst := ⟨d, rfl⟩
     let d₀ := hv.choose

@@ -340,20 +340,20 @@ for every `p : S`: `φ p ∈ B₀`, `φ p ∉ Prod.fst '' ((S : Set (α × ι)) 
 Proved via Hall's marriage theorem (`Finset.all_card_le_biUnion_card_iff_existsInjective'`). -/
 theorem IsRainbowIndep.exists_exchange_inj [M.RankFinite] {S : Finset (α × ι)}
     (hS : M.IsRainbowIndep B (S : Set (α × ι))) {B₀ : Set α} (hBb : M.IsBase B₀) :
-    ∃ φ : S ↪ α, ∀ p : S, φ p ∈ B₀ ∧ φ p ∉ Prod.fst '' ((S : Set (α × ι)) \ {p.1}) ∧
-      M.Indep (insert (φ p) (Prod.fst '' ((S : Set (α × ι)) \ {p.1}))) := by
+    ∃ φ : S ↪ α, ∀ p : S, φ p ∈ B₀ ∧ φ p ∉ Prod.fst '' ((S : Set (α × ι)) \ {p.val}) ∧
+      M.Indep (insert (φ p) (Prod.fst '' ((S : Set (α × ι)) \ {p.val}))) := by
   classical
   let Bfin : Finset α := hBb.finite.toFinset
   let t : S → Finset α := fun p ↦ Bfin.filter fun y ↦
-    y ∉ Prod.fst '' ((S : Set (α × ι)) \ {p.1}) ∧
-    M.Indep (insert y (Prod.fst '' ((S : Set (α × ι)) \ {p.1})))
+    y ∉ Prod.fst '' ((S : Set (α × ι)) \ {p.val}) ∧
+    M.Indep (insert y (Prod.fst '' ((S : Set (α × ι)) \ {p.val})))
   have hHall : ∀ W : Finset S, W.card ≤ (W.biUnion t).card := by
     intro W; by_cases hW : W = ∅
     · simp [hW]
-    obtain ⟨p₀, hp₀W⟩ := Finset.nonempty_iff_ne_empty.mpr hW
+    obtain ⟨p₀, hp₀W⟩ := Finset.ne_empty_iff_nonempty.mp hW
     let Wset : Finset (α × ι) := W.map (Function.Embedding.subtype _)
     have hWsub : Wset ⊆ S := fun _ hx ↦ by
-      rcases Finset.mem_map.mp hx with ⟨p, _, rfl⟩; exact p.2
+      rcases Finset.mem_map.mp hx with ⟨p, _, rfl⟩; exact p.property
     let I : Set α := Prod.fst '' (S : Set (α × ι))
     let J : Set α := Prod.fst '' ((S \ Wset : Finset (α × ι)) : Set (α × ι))
     have hSW_card : (S \ Wset).card + W.card = S.card := by
@@ -363,7 +363,7 @@ theorem IsRainbowIndep.exists_exchange_inj [M.RankFinite] {S : Finset (α × ι)
     have hJ_indep : M.Indep J := hS.indep_fst.subset hJ_sub_I
     have hJ_ncard : J.ncard = (S \ Wset).card := by
       rw [(hS.injOn_fst.mono (by exact_mod_cast Finset.sdiff_subset)).ncard_image, ncard_coe_finset]
-    have mem_W : ∀ {q : α × ι}, q ∈ S → q.1 ∉ J → ∃ p ∈ W, p.1 = q := fun {q} hqS hqJ ↦ by
+    have mem_W : ∀ {q : α × ι}, q ∈ S → q.1 ∉ J → ∃ p ∈ W, p.val = q := fun {q} hqS hqJ ↦ by
       have hqW : q ∈ Wset := by
         by_contra hnot; exact hqJ ⟨q, Finset.mem_sdiff.mpr ⟨hqS, hnot⟩, rfl⟩
       rcases Finset.mem_map.mp hqW with ⟨p, hpW, hpq⟩; exact ⟨p, hpW, hpq⟩
@@ -388,15 +388,16 @@ theorem IsRainbowIndep.exists_exchange_inj [M.RankFinite] {S : Finset (α × ι)
       have hyE : y ∈ M.E := hBb.subset_ground hyB
       have hyJ : y ∉ J := fun h ↦ hycl (M.subset_closure J hJ_indep.subset_ground h)
       have hyJ_ind : M.Indep (insert y J) := hJ_indep.insert_indep_iff.mpr (Or.inl ⟨hyE, hycl⟩)
-      have hdiff_eq : ∀ p : S, Prod.fst '' ((S : Set (α × ι)) \ {p.1}) = I \ {p.1.1} := fun p ↦ by
+      have hdiff_eq : ∀ p : S, Prod.fst '' ((S : Set (α × ι)) \ {p.val}) = I \ {p.val.1} :=
+          fun p ↦ by
         ext z; simp only [mem_image, mem_sdiff, mem_singleton_iff, I]
         exact ⟨fun ⟨r, ⟨hrS, hrne⟩, hrz⟩ ↦
-            ⟨⟨r, hrS, hrz⟩, fun h ↦ hrne (hS.injOn_fst hrS p.2 (hrz.trans h))⟩,
+            ⟨⟨r, hrS, hrz⟩, fun h ↦ hrne (hS.injOn_fst hrS p.property (hrz.trans h))⟩,
           fun ⟨⟨r, hrS, hrz⟩, hzne⟩ ↦ ⟨r, ⟨hrS, fun h ↦ hzne (hrz ▸ congrArg Prod.fst h)⟩, hrz⟩⟩
       rw [Finset.mem_biUnion]
       by_cases hyI : y ∈ I
       · rcases hyI with ⟨q, hqS, rfl⟩; obtain ⟨p, hpW, rfl⟩ := mem_W hqS hyJ
-        have hpI : p.1.1 ∈ I := ⟨p.1, p.2, rfl⟩
+        have hpI : p.val.1 ∈ I := ⟨p.val, p.property, rfl⟩
         exact ⟨p, hpW, Finset.mem_filter.mpr ⟨hBb.finite.mem_toFinset.mpr hyB,
           by rw [hdiff_eq]; exact fun h ↦ h.2 rfl,
           by rw [hdiff_eq, insert_sdiff_self_of_mem hpI]; exact hS.indep_fst⟩⟩
@@ -447,13 +448,13 @@ lemma IsRainbowIndep.exchangeEmbedding_mem [M.RankFinite] {S : Finset (α × ι)
 /-- `hS.exchangeEmbedding hBb p` lies outside `Prod.fst '' ((S : Set (α × ι)) \ {p.1})`. -/
 lemma IsRainbowIndep.exchangeEmbedding_notMem [M.RankFinite] {S : Finset (α × ι)}
     (hS : M.IsRainbowIndep B (S : Set (α × ι))) {B₀ : Set α} (hBb : M.IsBase B₀) (p : S) :
-    hS.exchangeEmbedding hBb p ∉ Prod.fst '' ((S : Set (α × ι)) \ {p.1}) :=
+    hS.exchangeEmbedding hBb p ∉ Prod.fst '' ((S : Set (α × ι)) \ {p.val}) :=
   ((hS.exists_exchange_inj hBb).choose_spec p).2.1
 
 /-- Replacing `p.1` in `Prod.fst '' S` by `hS.exchangeEmbedding hBb p` yields an independent set. -/
 lemma IsRainbowIndep.exchangeEmbedding_indep [M.RankFinite] {S : Finset (α × ι)}
     (hS : M.IsRainbowIndep B (S : Set (α × ι))) {B₀ : Set α} (hBb : M.IsBase B₀) (p : S) :
-    M.Indep (insert (hS.exchangeEmbedding hBb p) (Prod.fst '' ((S : Set (α × ι)) \ {p.1}))) :=
+    M.Indep (insert (hS.exchangeEmbedding hBb p) (Prod.fst '' ((S : Set (α × ι)) \ {p.val}))) :=
   ((hS.exists_exchange_inj hBb).choose_spec p).2.2
 
 end BrualdiExchange
@@ -539,8 +540,8 @@ theorem HasKahnRowSelection.hasDisjointTransversalBases {B₀ : ι → Set α} {
   let _ : Fintype L := hfin.fintype
   have hcard : k ≤ Fintype.card L := by rwa [ncard_eq_toFinset_card' L, toFinset_card] at hk
   let e : Fin (Fintype.card L) ≃ L := (Fintype.equivFin L).symm
-  let f : Fin k → ρ := fun r ↦ (e (Fin.castLE hcard r)).1
-  have hf_mem : ∀ r, f r ∈ L := fun r ↦ (e (Fin.castLE hcard r)).2
+  let f : Fin k → ρ := fun r ↦ (e (Fin.castLE hcard r)).val
+  have hf_mem : ∀ r, f r ∈ L := fun r ↦ (e (Fin.castLE hcard r)).property
   have hf_inj : Injective f := fun _ _ heq ↦
     Fin.castLE_injective hcard (e.injective (Subtype.ext heq))
   refine ⟨fun r ↦ Set.range (fun j : ι ↦ (b (f r) j, j)), fun r₁ r₂ hne ↦ Set.disjoint_left.mpr ?_,

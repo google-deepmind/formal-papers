@@ -8,6 +8,7 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.Gradient
 
 /-!
 # Helpers for Time-Derivative Bootstrap of Parabolic `C^{2,1/2}` Solutions
@@ -239,13 +240,13 @@ theorem parabolicC2_of_linear_time_cutoff
     (hu₁ : ∀ x ∈ V_init, ContDiffAt ℝ ∞ u₁ x)
     (hu₂ : ∀ x ∈ V_init, ContDiffAt ℝ ∞ u₂ x) :
     ∃ P : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ,
-      (∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ, P (slabMk x t) = u₁ x + t.1 * u₂ x) ∧
+      (∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ, P (slabMk x t) = u₁ x + t.val * u₂ x) ∧
       (∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ, timeDerivL P (slabMk x t) = u₂ x) ∧
       (∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ,
-        gradient (fun y ↦ P (slabMk y t)) x = gradient u₁ x + t.1 • gradient u₂ x) ∧
+        gradient (fun y ↦ P (slabMk y t)) x = gradient u₁ x + t.val • gradient u₂ x) ∧
       (∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ,
         hessianMatrix (fun y ↦ P (slabMk y t)) x =
-          hessianMatrix u₁ x + t.1 • hessianMatrix u₂ x) := by
+          hessianMatrix u₁ x + t.val • hessianMatrix u₂ x) := by
   obtain ⟨η, hη_cd, _, hη_one, hη_cpt, _⟩ :=
     (isCompact_Icc (a := (0 : ℝ)) (b := τ)).exists_contDiff_cutoff isOpen_univ (subset_univ _)
   let P_fn : EuclideanSpace ℝ (Fin n) × ℝ → ℝ := fun z ↦
@@ -282,61 +283,62 @@ theorem parabolicC2_of_linear_time_cutoff
         (p : ParabolicSpaceTime (EuclideanSpace ℝ (Fin n))).time) :=
     fun p ↦ by simpa only [sub_zero] using hP_eq p
   have hP_nhds : ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ,
-      P_fn =ᶠ[𝓝 (x, t.1)] fun w : EuclideanSpace ℝ (Fin n) × ℝ ↦ u₁ w.1 + w.2 * u₂ w.1 :=
+      P_fn =ᶠ[𝓝 (x, t.val)] fun w : EuclideanSpace ℝ (Fin n) × ℝ ↦ u₁ w.1 + w.2 * u₂ w.1 :=
     fun x hx t ↦ by
-      have hmem : (V_init ∩ interior (θ_Q ⁻¹' {1})) ×ˢ interior (η ⁻¹' {1}) ∈ 𝓝 (x, t.1) :=
+      have hmem : (V_init ∩ interior (θ_Q ⁻¹' {1})) ×ˢ interior (η ⁻¹' {1}) ∈ 𝓝 (x, t.val) :=
         ((hV_open.inter isOpen_interior).prod isOpen_interior).mem_nhds
-          ⟨⟨hcl_V hx, hθ_one hx⟩, hη_one t.2⟩
+          ⟨⟨hcl_V hx, hθ_one hx⟩, hη_one t.property⟩
       refine Filter.eventually_of_mem hmem fun w hw ↦ ?_
       have hθ1 : θ_Q w.1 = 1 := interior_subset hw.1.2
       have hη1 : η w.2 = 1 := interior_subset hw.2
       simp [P_fn, hθ1, hη1]
-  have hval_cl : ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ, P (slabMk x t) = u₁ x + t.1 * u₂ x :=
+  have hval_cl : ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ, P (slabMk x t) = u₁ x + t.val * u₂ x :=
     fun x hx t ↦ by
       rw [hP_val]; simpa [space_slabMk, time_slabMk] using (hP_nhds x hx t).self_of_nhds
   have hslice_ev : ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ,
-      (fun y ↦ P (slabMk y t)) =ᶠ[𝓝 x] fun y ↦ u₁ y + t.1 * u₂ y := fun x hx t ↦ by
+      (fun y ↦ P (slabMk y t)) =ᶠ[𝓝 x] fun y ↦ u₁ y + t.val * u₂ y := fun x hx t ↦ by
     have hopen_x : V_init ∩ interior (θ_Q ⁻¹' {1}) ∈ 𝓝 x :=
       (hV_open.inter isOpen_interior).mem_nhds ⟨hcl_V hx, hθ_one hx⟩
     filter_upwards [hopen_x] with y hy
     have hθ1 : θ_Q y = 1 := interior_subset hy.2
-    have hη1 : η t.1 = 1 := interior_subset (hη_one t.2)
+    have hη1 : η t.val = 1 := interior_subset (hη_one t.property)
     rw [hP_val]
     simp [P_fn, hθ1, hη1]
   refine ⟨P, hval_cl, fun x hx t ↦ ?_, fun x hx t ↦ ?_, fun x hx t ↦ ?_⟩
-  · have hev_t : timeExtension hτ.le P x =ᶠ[𝓝[Icc 0 τ] t.1] fun s ↦ u₁ x + s * u₂ x := by
-      have hopen_t : interior (η ⁻¹' {1}) ∈ 𝓝[Icc 0 τ] t.1 :=
-        nhdsWithin_le_nhds (isOpen_interior.mem_nhds (hη_one t.2))
+  · have hev_t : timeExtension hτ.le P x =ᶠ[𝓝[Icc 0 τ] t.val] fun s ↦ u₁ x + s * u₂ x := by
+      have hopen_t : interior (η ⁻¹' {1}) ∈ 𝓝[Icc 0 τ] t.val :=
+        nhdsWithin_le_nhds (isOpen_interior.mem_nhds (hη_one t.property))
       filter_upwards [hopen_t, self_mem_nhdsWithin] with s hs_int hs_Icc
       have hθ1 : θ_Q x = 1 := interior_subset (hθ_one hx)
       have hη1 : η s = 1 := interior_subset hs_int
       rw [timeExtension_of_mem hτ.le P x ⟨s, hs_Icc⟩, hP_val]
       simp [P_fn, hθ1, hη1]
-    have hd : HasDerivWithinAt (fun s : ℝ ↦ u₁ x + s * u₂ x) (u₂ x) (Icc 0 τ) t.1 := by
-      simpa using ((hasDerivWithinAt_id t.1 (Icc 0 τ)).mul_const (u₂ x)).const_add (u₁ x)
+    have hd : HasDerivWithinAt (fun s : ℝ ↦ u₁ x + s * u₂ x) (u₂ x) (Icc 0 τ) t.val := by
+      simpa using ((hasDerivWithinAt_id t.val (Icc 0 τ)).mul_const (u₂ x)).const_add (u₁ x)
     have hd' := hd.congr_of_eventuallyEq hev_t (by
       rw [timeExtension_of_mem hτ.le P x t, hval_cl x hx t])
-    rw [← P.derivWithin_eq x t]; exact hd'.derivWithin (uniqueDiffOn_Icc hτ t.1 t.2)
+    rw [← P.derivWithin_eq x t]; exact hd'.derivWithin (uniqueDiffOn_Icc hτ t.val t.property)
   · have hd1 := (hu₁ x (hcl_V hx)).differentiableAt (by simp)
     have hd2 := (hu₂ x (hcl_V hx)).differentiableAt (by simp)
-    have hfun : (fun y ↦ u₁ y + t.1 * u₂ y) = u₁ + t.1 • u₂ := rfl
+    have hfun : (fun y ↦ u₁ y + t.val * u₂ y) = u₁ + t.val • u₂ := rfl
     rw [← gradOfCLM_fderiv, (hslice_ev x hx t).fderiv_eq, gradOfCLM_fderiv, hfun,
-      TauCeti.gradient_add hd1 (hd2.const_smul t.1)]
-    have hsm : gradient (t.1 • u₂) x = t.1 • gradient u₂ x := by
+      TauCeti.gradient_add hd1 (hd2.const_smul t.val)]
+    have hsm : gradient (t.val • u₂) x = t.val • gradient u₂ x := by
       rw [← gradOfCLM_fderiv]
-      have hfd : fderiv ℝ (t.1 • u₂) x = t.1 • fderiv ℝ u₂ x := fderiv_const_smul hd2 t.1
+      have hfd : fderiv ℝ (t.val • u₂) x = t.val • fderiv ℝ u₂ x :=
+        fderiv_const_smul hd2 t.val
       rw [hfd, map_smul, gradOfCLM_fderiv]
     rw [hsm]
   · have hev_fd : fderiv ℝ (fun y ↦ P (slabMk y t)) =ᶠ[𝓝 x]
-        fderiv ℝ (fun y ↦ u₁ y + t.1 * u₂ y) := (hslice_ev x hx t).fderiv
+        fderiv ℝ (fun y ↦ u₁ y + t.val * u₂ y) := (hslice_ev x hx t).fderiv
     have hcd1 := (hu₁ x (hcl_V hx)).of_le (by simp : (2 : WithTop ℕ∞) ≤ ∞)
     have hcd2 := (hu₂ x (hcl_V hx)).of_le (by simp : (2 : WithTop ℕ∞) ≤ ∞)
-    have hfun : (fun y ↦ u₁ y + t.1 * u₂ y) = u₁ + t.1 • u₂ := rfl
+    have hfun : (fun y ↦ u₁ y + t.val * u₂ y) = u₁ + t.val • u₂ := rfl
     have hev_fd_eq : fderiv ℝ (fderiv ℝ (fun y ↦ P (slabMk y t))) x =
-        fderiv ℝ (fderiv ℝ (u₁ + t.1 • u₂)) x := by
+        fderiv ℝ (fderiv ℝ (u₁ + t.val • u₂)) x := by
       rw [← hfun, hev_fd.fderiv_eq]
-    have hsm_cd : ContDiffAt ℝ 2 (t.1 • u₂) x := hcd2.const_smul t.1
-    have hh : hessianMatrix (fun y ↦ P (slabMk y t)) x = hessianMatrix (u₁ + t.1 • u₂) x := by
+    have hsm_cd : ContDiffAt ℝ 2 (t.val • u₂) x := hcd2.const_smul t.val
+    have hh : hessianMatrix (fun y ↦ P (slabMk y t)) x = hessianMatrix (u₁ + t.val • u₂) x := by
       ext i j
       rw [hessianMatrix_apply, hev_fd_eq, ← hessianMatrix_apply]
     rw [hh, hessianMatrix_add hcd1 hsm_cd, hessianMatrix_smul]
@@ -731,11 +733,11 @@ private lemma timeExtension_slice_sub_eq_integral
         (continuous_const.prodMk continuous_id)).continuousOn
   have hcR : ContinuousOn (fun x ↦ ∫ r in (0 : ℝ)..s, timeExtension hτ.le F₁' x r) (closure Q) := by
     refine continuousOn_iff_continuous_domRestrict.mpr ?_
-    change Continuous (fun x : closure Q ↦ ∫ r in (0 : ℝ)..s, timeExtension hτ.le F₁' x.1 r)
+    change Continuous (fun x : closure Q ↦ ∫ r in (0 : ℝ)..s, timeExtension hτ.le F₁' x.val r)
     refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-      (f := fun (x : closure Q) r ↦ timeExtension hτ.le F₁' x.1 r) ?_ 0 s
+      (f := fun (x : closure Q) r ↦ timeExtension hτ.le F₁' x.val r) ?_ 0 s
     exact (continuous_timeExtension hτ.le hF₁'_c).comp
-      (continuous_snd.prodMk (continuous_subtype_val.comp continuous_fst))
+      (continuous_snd.prodMk (continuous_subtypeVal.comp continuous_fst))
   exact EqOn.of_subset_closure hQ_int hcL hcR subset_closure subset_rfl
 
 private lemma timeExtension_spatialFDerivL_sub_eq_integral
@@ -778,19 +780,20 @@ private lemma hasDerivWithinAt_of_timeExtension_integral
     (hsub : ∀ s ∈ Icc (0 : ℝ) τ,
       timeExtension hτ.le F x s - timeExtension hτ.le F x 0 =
         ∫ r in (0 : ℝ)..s, timeExtension hτ.le F₁ x r) :
-    HasDerivWithinAt (timeExtension hτ.le F x) (F₁ (slabMk x t)) (Icc 0 τ) t.1 := by
+    HasDerivWithinAt (timeExtension hτ.le F x) (F₁ (slabMk x t)) (Icc 0 τ) t.val := by
   have hcont := (continuous_timeExtension hτ.le hF₁_c).comp
     (continuous_id.prodMk (continuous_const : Continuous fun _ : ℝ ↦ x))
-  have ht_fact : Fact (t.1 ∈ Icc 0 τ) := ⟨t.2⟩
-  have hd_int := intervalIntegral.integral_hasDerivWithinAt_right (a := 0) (b := t.1)
-    (s := Icc 0 τ) (t := Icc 0 τ) (hcont.intervalIntegrable 0 t.1)
+  have ht_fact : Fact (t.val ∈ Icc 0 τ) := ⟨t.property⟩
+  have hd_int := intervalIntegral.integral_hasDerivWithinAt_right (a := 0) (b := t.val)
+    (s := Icc 0 τ) (t := Icc 0 τ) (hcont.intervalIntegrable 0 t.val)
     hcont.aestronglyMeasurable.stronglyMeasurableAtFilter hcont.continuousWithinAt
   have hd_add := hd_int.const_add (timeExtension hτ.le F x 0)
   have hcongr : EqOn (fun s ↦ timeExtension hτ.le F x 0 +
         ∫ r in (0 : ℝ)..s, timeExtension hτ.le F₁ x r)
       (timeExtension hτ.le F x) (Icc 0 τ) := by
     intro s hs; dsimp only; rw [← hsub s hs]; abel
-  have hd' := hd_add.congr_of_eventuallyEq hcongr.symm.eventuallyEq_nhdsWithin (hcongr t.2).symm
+  have hd' := hd_add.congr_of_eventuallyEq hcongr.symm.eventuallyEq_nhdsWithin
+      (hcongr t.property).symm
   simpa only [Function.comp_apply, id_eq, timeExtension_of_mem hτ.le F₁ x t] using hd'
 
 /-- Commutation of time and spatial derivatives on `closure Q × [0, τ]` for
@@ -800,11 +803,11 @@ theorem hasDerivWithinAt_jet_of_timeDerivL_eq
     {w w₁ : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin n)) ℝ hτ}
     (hw₁ : ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ, w₁ (slabMk x t) = timeDerivL w (slabMk x t)) :
     ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ,
-      HasDerivWithinAt (timeExtension hτ.le w x) (w₁ (slabMk x t)) (Icc 0 τ) t.1 ∧
+      HasDerivWithinAt (timeExtension hτ.le w x) (w₁ (slabMk x t)) (Icc 0 τ) t.val ∧
       HasDerivWithinAt (timeExtension hτ.le (spatialFDerivL w) x)
-        (spatialFDerivL w₁ (slabMk x t)) (Icc 0 τ) t.1 ∧
+        (spatialFDerivL w₁ (slabMk x t)) (Icc 0 τ) t.val ∧
       HasDerivWithinAt (timeExtension hτ.le (spatialSecondFDerivL w) x)
-        (spatialSecondFDerivL w₁ (slabMk x t)) (Icc 0 τ) t.1 := fun x hx t ↦
+        (spatialSecondFDerivL w₁ (slabMk x t)) (Icc 0 τ) t.val := fun x hx t ↦
   ⟨by have hd := w.hasTimeDerivWithinAt x t; rwa [← hw₁ x hx t] at hd,
    hasDerivWithinAt_of_timeExtension_integral hτ (spatialFDerivL w) (spatialFDerivL w₁)
      (spatialFDerivL w₁).continuous x t
@@ -970,8 +973,8 @@ linearized PDE. -/
   | 1, _ => 0
   | k + 2, q =>
       fderiv ℝ (fderiv ℝ F_ext) (q 0) (q ⟨1, by omega⟩) (q ⟨k + 1, by omega⟩) +
-      fderiv ℝ (ΦStep F_ext (k + 1)) (fun i : Fin (k + 1) ↦ q ⟨i.1, by omega⟩)
-        (fun i : Fin (k + 1) ↦ q ⟨i.1 + 1, by omega⟩)
+      fderiv ℝ (ΦStep F_ext (k + 1)) (fun i : Fin (k + 1) ↦ q ⟨i.val, by omega⟩)
+        (fun i : Fin (k + 1) ↦ q ⟨i.val + 1, by omega⟩)
 
 /-- `ΦStep F_ext 1` vanishes identically. -/
 @[simp] theorem ΦStep_one {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
@@ -983,8 +986,8 @@ linearized PDE. -/
     (F_ext : E' → ℝ) (k : ℕ) (q : Fin (k + 2) → E') :
     ΦStep F_ext (k + 2) q =
       fderiv ℝ (fderiv ℝ F_ext) (q 0) (q ⟨1, by omega⟩) (q ⟨k + 1, by omega⟩) +
-      fderiv ℝ (ΦStep F_ext (k + 1)) (fun i : Fin (k + 1) ↦ q ⟨i.1, by omega⟩)
-        (fun i : Fin (k + 1) ↦ q ⟨i.1 + 1, by omega⟩) := rfl
+      fderiv ℝ (ΦStep F_ext (k + 1)) (fun i : Fin (k + 1) ↦ q ⟨i.val, by omega⟩)
+        (fun i : Fin (k + 1) ↦ q ⟨i.val + 1, by omega⟩) := rfl
 
 /-- When `F_ext` is globally `C^∞`, `ΦStep F_ext k` is globally `C^∞` for every `k : ℕ`. -/
 theorem contDiff_ΦStep {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
@@ -1005,29 +1008,29 @@ theorem contDiff_ΦStep {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'
           (contDiff_apply ℝ (fun _ : Fin (k + 2) ↦ E') (⟨k + 1, by omega⟩ : Fin (k + 2)))
       let hL₀ : (Fin (k + 2) → E') →L[ℝ] (Fin (k + 1) → E') :=
         ContinuousLinearMap.pi fun i ↦
-          (ContinuousLinearMap.proj ⟨i.1, by omega⟩ : (Fin (k + 2) → E') →L[ℝ] E')
+          (ContinuousLinearMap.proj ⟨i.val, by omega⟩ : (Fin (k + 2) → E') →L[ℝ] E')
       let hL₁ : (Fin (k + 2) → E') →L[ℝ] (Fin (k + 1) → E') :=
         ContinuousLinearMap.pi fun i ↦
-          (ContinuousLinearMap.proj ⟨i.1 + 1, by omega⟩ : (Fin (k + 2) → E') →L[ℝ] E')
+          (ContinuousLinearMap.proj ⟨i.val + 1, by omega⟩ : (Fin (k + 2) → E') →L[ℝ] E')
       have h2 : ContDiff ℝ ∞ (fun q : Fin (k + 2) → E' ↦
           fderiv ℝ (ΦStep F_ext (k + 1)) (hL₀ q) (hL₁ q)) :=
         ((ih.fderiv_right (m := ∞) (by simp)).comp hL₀.contDiff).clm_apply hL₁.contDiff
       have h_eq' : (fun q : Fin (k + 2) → E' ↦
           fderiv ℝ (fderiv ℝ F_ext) (q 0) (q ⟨1, by omega⟩) (q ⟨k + 1, by omega⟩) +
-          fderiv ℝ (ΦStep F_ext (k + 1)) (fun i : Fin (k + 1) ↦ q ⟨i.1, by omega⟩)
-            (fun i : Fin (k + 1) ↦ q ⟨i.1 + 1, by omega⟩)) =
+          fderiv ℝ (ΦStep F_ext (k + 1)) (fun i : Fin (k + 1) ↦ q ⟨i.val, by omega⟩)
+            (fun i : Fin (k + 1) ↦ q ⟨i.val + 1, by omega⟩)) =
           fun q ↦ fderiv ℝ (fderiv ℝ F_ext) (q 0) (q ⟨1, by omega⟩) (q ⟨k + 1, by omega⟩) +
             fderiv ℝ (ΦStep F_ext (k + 1)) (hL₀ q) (hL₁ q) := by
         ext q
-        have ha : (fun i : Fin (k + 1) ↦ q ⟨i.1, by omega⟩) = hL₀ q := by
+        have ha : (fun i : Fin (k + 1) ↦ q ⟨i.val, by omega⟩) = hL₀ q := by
           ext i; simp [hL₀]
-        have hb : (fun i : Fin (k + 1) ↦ q ⟨i.1 + 1, by omega⟩) = hL₁ q := by
+        have hb : (fun i : Fin (k + 1) ↦ q ⟨i.val + 1, by omega⟩) = hL₁ q := by
           ext i; simp [hL₁]
         rw [ha, hb]
       change ContDiff ℝ ∞ fun q : Fin (k + 2) → E' ↦
         fderiv ℝ (fderiv ℝ F_ext) (q 0) (q ⟨1, by omega⟩) (q ⟨k + 1, by omega⟩) +
-        fderiv ℝ (ΦStep F_ext (k + 1)) (fun i : Fin (k + 1) ↦ q ⟨i.1, by omega⟩)
-          (fun i : Fin (k + 1) ↦ q ⟨i.1 + 1, by omega⟩)
+        fderiv ℝ (ΦStep F_ext (k + 1)) (fun i : Fin (k + 1) ↦ q ⟨i.val, by omega⟩)
+          (fun i : Fin (k + 1) ↦ q ⟨i.val + 1, by omega⟩)
       rw [h_eq']
       exact h1.add h2
 
@@ -1355,7 +1358,7 @@ theorem uCoeff_succ_eq_ΦStep
       if j = 0 then (x, u₀ x, gradient u₀ x, hessianMatrix u₀ x)
       else (0, uCoeff F u₀ j x, gradient (uCoeff F u₀ j) x, hessianMatrix (uCoeff F u₀ j) x)
     uCoeff F u₀ (m + 1) x =
-      fderiv ℝ F_ext (q_w 0) (q_w m) + ΦStep F_ext m (fun i : Fin m ↦ q_w i.1) := by
+      fderiv ℝ F_ext (q_w 0) (q_w m) + ΦStep F_ext m (fun i : Fin m ↦ q_w i.val) := by
   intro q_w
   let K := m + 1
   let P_K := nlCompatPoly F u₀ K
@@ -1393,7 +1396,7 @@ theorem uCoeff_succ_eq_ΦStep
     exact jetCurve_hasDerivAt_of_smooth (hs.of_le (by exact_mod_cast (by omega : j + 5 ≤ K + 5)))
   have hrec : ∀ r : ℕ, 1 ≤ r → r ≤ K → ∀ᶠ s in 𝓝 (0 : ℝ),
       iteratedDeriv r (fun t ↦ F_ext (jetJ 0 t)) s =
-        fderiv ℝ F_ext (jetJ 0 s) (jetJ r s) + ΦStep F_ext r (fun i : Fin r ↦ jetJ i.1 s) := by
+        fderiv ℝ F_ext (jetJ 0 s) (jetJ r s) + ΦStep F_ext r (fun i : Fin r ↦ jetJ i.val s) := by
     intro r hr hrK
     induction r with
     | zero => omega
@@ -1416,20 +1419,20 @@ theorem uCoeff_succ_eq_ΦStep
               (by simp) _).hasFDerivAt.comp_hasDerivAt s (hs_d 0 (Nat.zero_le K))
           exact hfd_t.clm_apply (hs_d (r'' + 1) (by omega))
         have hderiv2 : HasDerivAt
-            (fun t ↦ ΦStep F_ext (r'' + 1) (fun i : Fin (r'' + 1) ↦ jetJ i.1 t))
-            (fderiv ℝ (ΦStep F_ext (r'' + 1)) (fun i : Fin (r'' + 1) ↦ jetJ i.1 s)
-              (fun i : Fin (r'' + 1) ↦ jetJ (i.1 + 1) s)) s :=
+            (fun t ↦ ΦStep F_ext (r'' + 1) (fun i : Fin (r'' + 1) ↦ jetJ i.val t))
+            (fderiv ℝ (ΦStep F_ext (r'' + 1)) (fun i : Fin (r'' + 1) ↦ jetJ i.val s)
+              (fun i : Fin (r'' + 1) ↦ jetJ (i.val + 1) s)) s :=
           ((contDiff_ΦStep hF_ext (r'' + 1)).differentiable (by simp) _).hasFDerivAt.comp_hasDerivAt
-            s (hasDerivAt_pi.2 fun i ↦ hs_d i.1 (by omega))
+            s (hasDerivAt_pi.2 fun i ↦ hs_d i.val (by omega))
         have hsum_d := (hderiv1.add hderiv2).deriv
         change deriv (fun t ↦ fderiv ℝ F_ext (jetJ 0 t) (jetJ (r'' + 1) t) +
-            ΦStep F_ext (r'' + 1) (fun i : Fin (r'' + 1) ↦ jetJ i.1 t)) s = _ at hsum_d
+            ΦStep F_ext (r'' + 1) (fun i : Fin (r'' + 1) ↦ jetJ i.val t)) s = _ at hsum_d
         rw [iteratedDeriv_succ, Filter.EventuallyEq.deriv_eq hs_nhds, hsum_d,
           ΦStep_add_two F_ext r'']
         change _ = fderiv ℝ F_ext (jetJ 0 s) (jetJ (r'' + 2) s) +
           (fderiv ℝ (fderiv ℝ F_ext) (jetJ 0 s) (jetJ 1 s) (jetJ (r'' + 1) s) +
-            fderiv ℝ (ΦStep F_ext (r'' + 1)) (fun i : Fin (r'' + 1) ↦ jetJ i.1 s)
-              (fun i : Fin (r'' + 1) ↦ jetJ (i.1 + 1) s))
+            fderiv ℝ (ΦStep F_ext (r'' + 1)) (fun i : Fin (r'' + 1) ↦ jetJ i.val s)
+              (fun i : Fin (r'' + 1) ↦ jetJ (i.val + 1) s))
         ring
   have hres := (nlCompatPoly_residual_deriv_zero hΩ hF (fun y hy ↦ hu₀ y hy)
     (K := K) (by omega) hx (hmem x hx)).2.2 m (by omega)
@@ -1456,8 +1459,8 @@ theorem uCoeff_succ_eq_ΦStep
   rw [← iteratedDeriv_nlCompatPoly_eq_uCoeff F u₀ (le_refl K) x, hm_deriv, ← hev_eq_d,
     (hrec m hm (by omega)).self_of_nhds,
     hjet_eq_qw 0 (by omega), hjet_eq_qw m (by omega),
-    (funext fun i ↦ hjet_eq_qw i.1 (by omega) :
-      (fun i : Fin m ↦ jetJ i.1 0) = fun i : Fin m ↦ q_w i.1)]
+    (funext fun i ↦ hjet_eq_qw i.val (by omega) :
+      (fun i : Fin m ↦ jetJ i.val 0) = fun i : Fin m ↦ q_w i.val)]
 
 end CompatRecursion
 

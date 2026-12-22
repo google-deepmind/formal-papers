@@ -61,6 +61,11 @@ and TauCeti's `Graph.Orientation`, bridged cleanly to `TauCeti.SerreGraph` and
   `Graph.GainGraph.isBalanced_union_of_connected_inf`,
   `Graph.GainGraph.isBalanced_union_of_disjoint`.
 * `Graph.GainGraph.Iso`, `Graph.GainGraph.segmentExample`, `Graph.GainGraph.orderTwoLoopExample`.
+
+## References
+
+* Jack Esson, Eleftherios Kastis, Bernd Schulze, *Orientation-Reversing Crystallographic
+  Rigidity*, arXiv:2502.14392 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,9 +176,9 @@ theorem posArrow_def (e : E(M.graph)) : M.posArrow e = ⟨(e, true), rfl, rfl⟩
 
 theorem negArrow_def (e : E(M.graph)) : M.negArrow e = ⟨(e, false), rfl, rfl⟩ := rfl
 
-@[simp, grind =] theorem posArrow_val (e : E(M.graph)) : (M.posArrow e).1 = (e, true) := rfl
+@[simp, grind =] theorem posArrow_val (e : E(M.graph)) : (M.posArrow e).val = (e, true) := rfl
 
-@[simp, grind =] theorem negArrow_val (e : E(M.graph)) : (M.negArrow e).1 = (e, false) := rfl
+@[simp, grind =] theorem negArrow_val (e : E(M.graph)) : (M.negArrow e).val = (e, false) := rfl
 
 /-- The dart-level gain assignment on `M.toSerreGraph`, sending `(e, true)` to `M.gain e` and
 `(e, false)` to `(M.gain e)⁻¹`. -/
@@ -207,7 +212,7 @@ theorem walkGain_def {u v : V(M.graph)} (p : M.toSerreGraph.Path u v) :
 
 @[simp, grind =] theorem walkGain_cons {u v w : V(M.graph)} (p : M.toSerreGraph.Path u v)
     (e : @Quiver.Hom M.toSerreGraph.V M.toSerreGraph.toQuiver v w) :
-    M.walkGain (p.cons e) = M.walkGain p * M.dartGain e.1 :=
+    M.walkGain (p.cons e) = M.walkGain p * M.dartGain e.val :=
   M.toSerreGraph.pathGain_cons M.dartGain p e
 
 @[simp, grind =] theorem walkGain_comp {u v w : V(M.graph)}
@@ -239,18 +244,18 @@ theorem map_walkGain {Δ : Type*} [Group Δ] (f : Γ →* Δ) {u v : V(M.graph)}
 
 /-- Every dart of `M.toSerreGraph` links its source and target in `M.graph`. -/
 theorem toSerreGraph_isLink (d : M.toSerreGraph.E) :
-    M.graph.IsLink d.1.1 (M.toSerreGraph.src d).1 (M.toSerreGraph.tgt d).1 := by
+    M.graph.IsLink d.1.val (M.toSerreGraph.src d).val (M.toSerreGraph.tgt d).val := by
   rcases d with ⟨e, b⟩; cases b
   · exact (M.orient.isLink e).symm
   · exact M.orient.isLink e
 
 /-- Forget dart orientations in a Serre path of `M.toSerreGraph` to obtain a walk in `M.graph`. -/
 @[expose] def serrePathToWalk {u : V(M.graph)} :
-    ∀ {v : V(M.graph)}, M.toSerreGraph.Path u v → M.graph.Walk u.1 v.1
+    ∀ {v : V(M.graph)}, M.toSerreGraph.Path u v → M.graph.Walk u.val v.val
   | _, .nil => .nil
   | _, .cons p f =>
-    let hlink : M.graph.IsLink f.1.1.1 _ _ := by
-      have h := M.toSerreGraph_isLink f.1; rwa [f.2.1, f.2.2] at h
+    let hlink : M.graph.IsLink f.val.1.val _ _ := by
+      have h := M.toSerreGraph_isLink f.val; rwa [f.property.1, f.property.2] at h
     (serrePathToWalk p).append hlink.toWalk
 
 @[simp, grind =] theorem serrePathToWalk_nil (u : V(M.graph)) :
@@ -273,16 +278,17 @@ private theorem exists_serrePath_of_walk {x y : α} (p : M.graph.Walk x y)
 
 /-- Serre-path reachability in `M.toSerreGraph` coincides with reachability in `M.graph`. -/
 theorem nonempty_serrePath_iff_reachable (u v : V(M.graph)) :
-    Nonempty (M.toSerreGraph.Path u v) ↔ M.graph.Reachable u.1 v.1 :=
-  ⟨fun ⟨p⟩ ↦ (M.serrePathToWalk p).reachable u.2, fun h ↦ by
-    obtain ⟨_, ⟨p⟩⟩ := Graph.reachable_def.mp h; exact M.exists_serrePath_of_walk p u.2 v.2⟩
+    Nonempty (M.toSerreGraph.Path u v) ↔ M.graph.Reachable u.val v.val :=
+  ⟨fun ⟨p⟩ ↦ (M.serrePathToWalk p).reachable u.property, fun h ↦ by
+    obtain ⟨_, ⟨p⟩⟩ :=
+        Graph.reachable_def.mp h; exact M.exists_serrePath_of_walk p u.property v.property⟩
 
 /-- Connectedness of `M.graph` is equivalent to pairwise Serre-path reachability in
 `M.toSerreGraph` when `V(M.graph)` is nonempty. -/
 theorem connected_iff_forall_nonempty_serrePath (hne : V(M.graph).Nonempty) :
     M.graph.Connected ↔ ∀ u v : V(M.graph), Nonempty (M.toSerreGraph.Path u v) := by
   rw [Graph.connected_iff_forall_reachable, and_iff_right hne]
-  exact ⟨fun h u v ↦ (M.nonempty_serrePath_iff_reachable u v).mpr (h u.2 v.2),
+  exact ⟨fun h u v ↦ (M.nonempty_serrePath_iff_reachable u v).mpr (h u.property v.property),
     fun h x y hx hy ↦ (M.nonempty_serrePath_iff_reachable ⟨x, hx⟩ ⟨y, hy⟩).mp (h _ _)⟩
 
 end SerreBridge
@@ -454,13 +460,13 @@ variable (M : GainGraph α β Γ)
 theorem coe_restrictSubgraph_tail {H : Graph α β} (hHG : H ≤ M.graph)
     (e : E((M.restrictSubgraph hHG).graph)) :
     ((M.restrictSubgraph hHG).orient.tail e : α) =
-      (M.orient.tail ⟨e.1, hHG.edgeSet_mono e.2⟩).1 :=
+      (M.orient.tail ⟨e.val, hHG.edgeSet_mono e.property⟩).val :=
   M.orient.coe_restrict_tail hHG e
 
 theorem coe_restrictSubgraph_head {H : Graph α β} (hHG : H ≤ M.graph)
     (e : E((M.restrictSubgraph hHG).graph)) :
     ((M.restrictSubgraph hHG).orient.head e : α) =
-      (M.orient.head ⟨e.1, hHG.edgeSet_mono e.2⟩).1 :=
+      (M.orient.head ⟨e.val, hHG.edgeSet_mono e.property⟩).val :=
   M.orient.coe_restrict_head hHG e
 
 @[simp, grind =] theorem restrictSubgraph_rfl : M.restrictSubgraph le_rfl = M :=
@@ -756,7 +762,7 @@ variable {M} in
 /-- Switching equivalence preserves a normal gain space verbatim. -/
 theorem IsSwitchingEquiv.gainSpace_eq_of_normal {M₁ M₂ : GainGraph α β Γ}
     (h : M₁.IsSwitchingEquiv M₂) (v : V(M₁.graph)) (hN : (M₁.gainSpace v).Normal) :
-    ∀ hG : M₁.graph = M₂.graph, M₂.gainSpace ⟨v.1, hG ▸ v.2⟩ = M₁.gainSpace v := by
+    ∀ hG : M₁.graph = M₂.graph, M₂.gainSpace ⟨v.val, hG ▸ v.property⟩ = M₁.gainSpace v := by
   rcases h with ⟨η, rfl⟩; intro _
   change (M₁.switchPotential η).gainSpace v = M₁.gainSpace v
   rw [M₁.gainSpace_switchPotential η v]; ext g
@@ -871,51 +877,52 @@ private theorem isHomBalanced_union_of_compatible_potentials {Δ : Type*} [Group
   let hU : (Graph.Compatible.of_le_le hA hB).union ≤ M.graph := Graph.IsSubgraph.union_le hA hB
   rw [(M.restrictSubgraph hU).isHomBalanced_iff_exists_potential f]
   let η : V((Graph.Compatible.of_le_le hA hB).union) → Δ := fun v ↦
-    if hv : v.1 ∈ V(H₁) then η₁ ⟨v.1, hv⟩
-    else η₂ ⟨v.1, ((Set.mem_union _ _ _).mp
-      ((Graph.Compatible.vertexSet_union (Graph.Compatible.of_le_le hA hB)) ▸ v.2)).resolve_left hv⟩
-  have hη_left : ∀ (v : V((Graph.Compatible.of_le_le hA hB).union)) (hv : v.1 ∈ V(H₁)),
-      η v = η₁ ⟨v.1, hv⟩ := fun v hv ↦ by simp [η, hv]
-  have hη_right : ∀ (v : V((Graph.Compatible.of_le_le hA hB).union)) (hv : v.1 ∈ V(H₂)),
-      η v = η₂ ⟨v.1, hv⟩ := fun v hv ↦ by
-    by_cases hv₁ : v.1 ∈ V(H₁)
-    · rw [hη_left v hv₁, hagree v.1 hv₁ hv]
+    if hv : v.val ∈ V(H₁) then η₁ ⟨v.val, hv⟩
+    else η₂ ⟨v.val, ((Set.mem_union _ _ _).mp
+      ((Graph.Compatible.vertexSet_union
+          (Graph.Compatible.of_le_le hA hB)) ▸ v.property)).resolve_left hv⟩
+  have hη_left : ∀ (v : V((Graph.Compatible.of_le_le hA hB).union)) (hv : v.val ∈ V(H₁)),
+      η v = η₁ ⟨v.val, hv⟩ := fun v hv ↦ by simp [η, hv]
+  have hη_right : ∀ (v : V((Graph.Compatible.of_le_le hA hB).union)) (hv : v.val ∈ V(H₂)),
+      η v = η₂ ⟨v.val, hv⟩ := fun v hv ↦ by
+    by_cases hv₁ : v.val ∈ V(H₁)
+    · rw [hη_left v hv₁, hagree v.val hv₁ hv]
     · simp [η, hv₁]
   refine ⟨η, fun e ↦ ?_⟩
   let eU : E((Graph.Compatible.of_le_le hA hB).union) := e
-  have heU : eU.1 ∈ E(H₁) ∪ E(H₂) :=
-    (Graph.Compatible.edgeSet_union (Graph.Compatible.of_le_le hA hB)) ▸ eU.2
+  have heU : eU.val ∈ E(H₁) ∪ E(H₂) :=
+    (Graph.Compatible.edgeSet_union (Graph.Compatible.of_le_le hA hB)) ▸ eU.property
   rcases heU with he₁ | he₂
-  · let e₁ : E(H₁) := ⟨eU.1, he₁⟩
-    have ht : ((M.restrictSubgraph hU).orient.tail e).1 =
-        ((M.restrictSubgraph hA).orient.tail e₁).1 :=
+  · let e₁ : E(H₁) := ⟨eU.val, he₁⟩
+    have ht : ((M.restrictSubgraph hU).orient.tail e).val =
+        ((M.restrictSubgraph hA).orient.tail e₁).val :=
       (M.orient.coe_restrict_tail hU eU).trans (M.orient.coe_restrict_tail hA e₁).symm
-    have hh : ((M.restrictSubgraph hU).orient.head e).1 =
-        ((M.restrictSubgraph hA).orient.head e₁).1 :=
+    have hh : ((M.restrictSubgraph hU).orient.head e).val =
+        ((M.restrictSubgraph hA).orient.head e₁).val :=
       (M.orient.coe_restrict_head hU eU).trans (M.orient.coe_restrict_head hA e₁).symm
     have hηt : η ((M.restrictSubgraph hU).orient.tail e) =
         η₁ ((M.restrictSubgraph hA).orient.tail e₁) :=
-      (hη_left _ (ht ▸ ((M.restrictSubgraph hA).orient.tail e₁).2)).trans
+      (hη_left _ (ht ▸ ((M.restrictSubgraph hA).orient.tail e₁).property)).trans
         (congrArg η₁ (Subtype.ext ht))
     have hηh : η ((M.restrictSubgraph hU).orient.head e) =
         η₁ ((M.restrictSubgraph hA).orient.head e₁) :=
-      (hη_left _ (hh ▸ ((M.restrictSubgraph hA).orient.head e₁).2)).trans
+      (hη_left _ (hh ▸ ((M.restrictSubgraph hA).orient.head e₁).property)).trans
         (congrArg η₁ (Subtype.ext hh))
     rw [hηt, hηh]; exact hη₁ e₁
-  · let e₂ : E(H₂) := ⟨eU.1, he₂⟩
-    have ht : ((M.restrictSubgraph hU).orient.tail e).1 =
-        ((M.restrictSubgraph hB).orient.tail e₂).1 :=
+  · let e₂ : E(H₂) := ⟨eU.val, he₂⟩
+    have ht : ((M.restrictSubgraph hU).orient.tail e).val =
+        ((M.restrictSubgraph hB).orient.tail e₂).val :=
       (M.orient.coe_restrict_tail hU eU).trans (M.orient.coe_restrict_tail hB e₂).symm
-    have hh : ((M.restrictSubgraph hU).orient.head e).1 =
-        ((M.restrictSubgraph hB).orient.head e₂).1 :=
+    have hh : ((M.restrictSubgraph hU).orient.head e).val =
+        ((M.restrictSubgraph hB).orient.head e₂).val :=
       (M.orient.coe_restrict_head hU eU).trans (M.orient.coe_restrict_head hB e₂).symm
     have hηt : η ((M.restrictSubgraph hU).orient.tail e) =
         η₂ ((M.restrictSubgraph hB).orient.tail e₂) :=
-      (hη_right _ (ht ▸ ((M.restrictSubgraph hB).orient.tail e₂).2)).trans
+      (hη_right _ (ht ▸ ((M.restrictSubgraph hB).orient.tail e₂).property)).trans
         (congrArg η₂ (Subtype.ext ht))
     have hηh : η ((M.restrictSubgraph hU).orient.head e) =
         η₂ ((M.restrictSubgraph hB).orient.head e₂) :=
-      (hη_right _ (hh ▸ ((M.restrictSubgraph hB).orient.head e₂).2)).trans
+      (hη_right _ (hh ▸ ((M.restrictSubgraph hB).orient.head e₂).property)).trans
         (congrArg η₂ (Subtype.ext hh))
     rw [hηt, hηh]; exact hη₂ e₂
 
@@ -943,7 +950,7 @@ private theorem liftSerrePath_eq_of_restrict_eq {H K₁ K₂ : Graph α β}
     rw [M.restrictSubgraph_restrictSubgraph hK₁ hH₁, M.restrictSubgraph_restrictSubgraph hK₂ hH₂]
   have haux : ∀ {N₁ N₂ : GainGraph α β Γ} (hN : N₁ = N₂) {a b : V(N₁.graph)}
       (pa : N₁.toSerreGraph.Path a b),
-      ∃ pb : N₂.toSerreGraph.Path ⟨a.1, hN ▸ a.2⟩ ⟨b.1, hN ▸ b.2⟩,
+      ∃ pb : N₂.toSerreGraph.Path ⟨a.val, hN ▸ a.property⟩ ⟨b.val, hN ▸ b.property⟩,
         N₂.walkGain pb = N₁.walkGain pa := by rintro N₁ N₂ rfl a b pa; exact ⟨pa, rfl⟩
   obtain ⟨q, hq⟩ := haux hEq p
   exact ⟨q, (((M.restrictSubgraph hK₂).walkGain_liftSerrePath hH₂ q).trans hq).trans
@@ -1187,7 +1194,7 @@ section Examples
 /-- Every two-vertex single-edge segment gain multigraph is balanced. -/
 theorem isBalanced_segmentExample (g : Γ) : (segmentExample g).IsBalanced := by
   rw [isBalanced_iff_exists_potential]
-  exact ⟨fun v ↦ if v.1 then 1 else g, fun _ ↦ by simp [segmentExample]⟩
+  exact ⟨fun v ↦ if v.val then 1 else g, fun _ ↦ by simp [segmentExample]⟩
 
 /-- A single-vertex bouquet with one loop carrying the order-2 gain `(-1 : ℤˣ)`: witnesses that
 the loop and parallel-edge axioms of `Graph.GainGraph` allow an order-2 loop. -/

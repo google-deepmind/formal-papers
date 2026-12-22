@@ -3,35 +3,30 @@ module
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import TauCeti.RingTheory.Henselian.Basic
+public import TauCeti.RingTheory.Henselian.Integral
 
 import TauCeti.RingTheory.Henselian.Ideal
-import TauCeti.RingTheory.Henselian.Integral
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # Non-Monic Hensel Lifting and Integral Local Permanence over Henselian Local Rings
 
 This module develops univariate non-monic Hensel root lifting with subideal congruence
-sharpening, arbitrary integral local permanence, idempotent locality characterizations for
-integral algebras, and integral closure permanence over Henselian local rings.
+sharpening, idempotent locality characterizations for integral algebras, and integral closure
+permanence over Henselian local rings, building on `TauCeti.RingTheory.Henselian.Basic` and
+`TauCeti.RingTheory.Henselian.Integral`.
 
 ## Main declarations
 
 * `Polynomial.isUnit_eval_derivative_of_isUnit_quotientMk`,
   `Polynomial.isUnit_quotientMk_eval_derivative`, `Polynomial.eq_of_isRoot_of_sub_mem`,
-  `Polynomial.sub_mem_of_isRoot_of_sub_mem`, `Polynomial.existsUnique_isRoot_sub_mem`,
-  `Polynomial.existsUnique_isRoot_sub_mem_of_le`,
+  `Polynomial.sub_mem_of_isRoot_of_sub_mem`, `Polynomial.existsUnique_isRoot_sub_mem_of_le`,
   `TauCeti.HenselianLocalRing.existsUnique_isRoot_residue_eq`.
-* `TauCeti.HenselianLocalRing.radical_map_maximalIdeal_of_isIntegral`,
-  `TauCeti.HenselianLocalRing.of_isIntegral`,
-  `TauCeti.HenselianLocalRing.isLocalRing_tfae_of_isIntegral`,
+* `TauCeti.HenselianLocalRing.isLocalRing_tfae_of_isIntegral`,
   `TauCeti.HenselianLocalRing.isLocalRing_iff_connectedSpace_of_isIntegral`,
   `TauCeti.HenselianLocalRing.isLocalRing_iff_forall_isIdempotentElem_of_isIntegral`,
   `TauCeti.HenselianLocalRing.isLocalRing_iff_forall_quotient_isIdempotentElem_of_isIntegral`,
-  `TauCeti.HenselianLocalRing.isLocalRing_of_isIntegral_of_isDomain`,
-  `TauCeti.HenselianLocalRing.of_isIntegral_of_isDomain`,
-  `TauCeti.HenselianLocalRing.isLocalRing_integralClosure`,
-  `TauCeti.HenselianLocalRing.henselianLocalRing_integralClosure`,
   `TauCeti.HenselianLocalRing.isFractionRing_integralClosure_of_isAlgebraic`,
   `TauCeti.HenselianLocalRing.henselianLocalRing_integralClosure_of_isAlgebraic`.
 -/
@@ -94,15 +89,6 @@ theorem sub_mem_of_isRoot_of_sub_mem {f : R[X]} {a₀ a : R} (hfJ : f.eval a₀ 
     simpa [Ideal.Quotient.eq_zero_iff_mem.mpr haI] using hu
   exact (J.unit_mul_mem_iff_mem hunit).mp (heq ▸ J.neg_mem hfJ)
 
-/-- **Unique non-monic Hensel lifting.** Over a Henselian pair `(R, I)`, any polynomial `f : R[X]`
-with `f(a₀) ∈ I` and unit derivative coset in `R ⧸ I` has a unique root congruent to `a₀`
-modulo `I`. -/
-theorem existsUnique_isRoot_sub_mem (f : R[X]) {a₀ : R} (hfI : f.eval a₀ ∈ I)
-    (hu : IsUnit (Ideal.Quotient.mk I (f.derivative.eval a₀))) :
-    ∃! a : R, f.IsRoot a ∧ a - a₀ ∈ I := by
-  obtain ⟨a, ha, haI⟩ := f.exists_isRoot_sub_mem hfI hu
-  exact ⟨a, ⟨ha, haI⟩, fun b ⟨hb, hbI⟩ ↦ (eq_of_isRoot_of_sub_mem hu ha hb haI hbI).symm⟩
-
 /-- **Unique non-monic Hensel lifting with subideal congruence.** If `J ≤ I`, `f(a₀) ∈ J`, and
 `f'(a₀)` is a unit in `R ⧸ I`, then `f` has a unique root congruent to `a₀` modulo `J`. -/
 theorem existsUnique_isRoot_sub_mem_of_le (hJI : J ≤ I) (f : R[X]) {a₀ : R}
@@ -127,103 +113,9 @@ theorem existsUnique_isRoot_residue_eq {R : Type*} [CommRing R] [HenselianLocalR
   exact ⟨a, ⟨ha, Ideal.Quotient.eq.mpr ha_mem⟩, fun b ⟨hb, hbres⟩ ↦
     huniq b ⟨hb, Ideal.Quotient.eq.mp hbres⟩⟩
 
-/-! ### Integral Local Permanence and Idempotent Locality over Henselian Local Rings -/
+/-! ### Idempotent Locality Characterizations over Henselian Local Rings -/
 
 section IntegralLocality
-
-/-- For any integral local algebra `S` over a local ring `R`, `√(𝔪_R S) = 𝔪_S`. -/
-theorem radical_map_maximalIdeal_of_isIntegral {R S : Type*} [CommRing R] [IsLocalRing R]
-    [CommRing S] [IsLocalRing S] [Algebra R S] [Algebra.IsIntegral R S] :
-    ((maximalIdeal R).map (algebraMap R S)).radical = maximalIdeal S := by
-  apply le_antisymm
-  · rw [(Ideal.IsPrime.radical_le_iff inferInstance), Ideal.map_le_iff_le_comap]
-    exact (Ideal.comap_eq_maximalIdeal_of_isIntegral (maximalIdeal S)).ge
-  · rw [Ideal.radical_eq_sInf]
-    refine le_sInf fun P ⟨hmap_le, hP⟩ ↦ ?_
-    have hcomap_prime : (P.comap (algebraMap R S)).IsPrime := hP.comap (algebraMap R S)
-    have hcomap_eq : P.comap (algebraMap R S) = maximalIdeal R :=
-      ((maximalIdeal.isMaximal R).eq_of_le hcomap_prime.ne_top
-        (Ideal.map_le_iff_le_comap.mp hmap_le)).symm
-    have hP_max : P.IsMaximal :=
-      Ideal.isMaximal_of_isIntegral_of_isMaximal_under (R := R) P
-        (by change (P.comap (algebraMap R S)).IsMaximal; exact hcomap_eq ▸ maximalIdeal.isMaximal R)
-    exact (IsLocalRing.eq_maximalIdeal hP_max).ge
-
-/-- **Integral local permanence.** Every integral local commutative algebra `S` over a Henselian
-local ring `R` is itself a Henselian local ring, without any module-finiteness assumption. -/
-theorem of_isIntegral (R S : Type*) [CommRing R] [HenselianLocalRing R] [CommRing S]
-    [IsLocalRing S] [Algebra R S] [Algebra.IsIntegral R S] : HenselianLocalRing S := by
-  let J := (maximalIdeal R).map (algebraMap R S)
-  have hrad : HenselianRing S J.radical := inferInstance
-  rw [radical_map_maximalIdeal_of_isIntegral (R := R) (S := S)] at hrad
-  exact TauCeti.HenselianRing.henselianLocalRing S
-
-private theorem isLocalRing_of_forall_quotient_isIdempotentElem {R S : Type*} [CommRing R]
-    [IsLocalRing R] [CommRing S] [Nontrivial S] [Algebra R S] [Algebra.IsIntegral R S]
-    (h : ∀ e : S ⧸ (maximalIdeal R).map (algebraMap R S),
-      IsIdempotentElem e → e = 0 ∨ e = 1) :
-    IsLocalRing S := by
-  classical
-  let J : Ideal S := (maximalIdeal R).map (algebraMap R S)
-  let Sbar := S ⧸ J
-  let κ := R ⧸ maximalIdeal R
-  let _ : Field κ := Ideal.Quotient.field (maximalIdeal R)
-  let κToSbar : κ →+* Sbar :=
-    Ideal.Quotient.lift (maximalIdeal R) ((Ideal.Quotient.mk J).comp (algebraMap R S))
-      fun r hr ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_map_of_mem (algebraMap R S) hr)
-  let _ : Algebra κ Sbar := κToSbar.toAlgebra
-  have hκ_int : Algebra.IsIntegral κ Sbar := ⟨fun x ↦ by
-    obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective x
-    obtain ⟨p, hp_mon, hp_eval⟩ := Algebra.IsIntegral.isIntegral (R := R) s
-    refine ⟨p.map (Ideal.Quotient.mk (maximalIdeal R)), hp_mon.map _, ?_⟩
-    rw [eval₂_map]
-    change eval₂ ((Ideal.Quotient.mk J).comp (algebraMap R S)) (Ideal.Quotient.mk J s) p = 0
-    rw [← hom_eval₂, hp_eval, map_zero]⟩
-  obtain ⟨m₁, hm₁⟩ := Ideal.exists_maximal S
-  by_contra hnot_loc
-  have hex_m₂ : ∃ m₂ : Ideal S, m₂.IsMaximal ∧ m₂ ≠ m₁ := by
-    by_contra! hall
-    have hm₁_jac : m₁ ≤ Ring.jacobson S := by
-      rw [← Ideal.jacobson_bot]
-      exact le_sInf fun M ⟨_, hM⟩ ↦ (hall M hM).ge
-    let _ := Ideal.Quotient.field m₁
-    have := isLocalHom_of_le_jacobson hm₁_jac
-    exact hnot_loc (RingHom.domain_isLocalRing (Ideal.Quotient.mk m₁))
-  obtain ⟨m₂, hm₂, hm₂_ne⟩ := hex_m₂
-  have hJ_le_m₁ : J ≤ m₁ := Ideal.map_le_iff_le_comap.mpr
-    (Ideal.comap_eq_maximalIdeal_of_isIntegral (R := R) m₁).ge
-  have hJ_le_m₂ : J ≤ m₂ := Ideal.map_le_iff_le_comap.mpr
-    (Ideal.comap_eq_maximalIdeal_of_isIntegral (R := R) m₂).ge
-  obtain ⟨z, hz₁, hz₂⟩ := Set.not_subset.mp
-    (fun hle ↦ hm₂_ne (hm₁.eq_of_le hm₂.ne_top hle).symm : ¬ m₁ ≤ m₂)
-  set zbar : Sbar := Ideal.Quotient.mk J z
-  let C : Subalgebra κ Sbar := Algebra.adjoin κ {zbar}
-  have : Module.Finite κ C := .of_fg (Algebra.IsIntegral.isIntegral zbar).fg_adjoin_singleton
-  have : IsArtinianRing C := IsArtinianRing.of_finite κ C
-  let _ : Field (S ⧸ m₁) := Ideal.Quotient.field m₁
-  let _ : Field (S ⧸ m₂) := Ideal.Quotient.field m₂
-  let q₁ : Ideal C := RingHom.ker ((Ideal.Quotient.factor hJ_le_m₁).comp C.val.toRingHom)
-  let q₂ : Ideal C := RingHom.ker ((Ideal.Quotient.factor hJ_le_m₂).comp C.val.toRingHom)
-  have hq₁_prime : q₁.IsPrime := RingHom.ker_isPrime _
-  have hq₂_prime : q₂.IsPrime := RingHom.ker_isPrime _
-  have hq₁_max : q₁.IsMaximal := IsArtinianRing.isMaximal_of_isPrime q₁
-  have hq₂_max : q₂.IsMaximal := IsArtinianRing.isMaximal_of_isPrime q₂
-  have : Nontrivial C := (subsingleton_or_nontrivial C).resolve_left fun _ ↦
-    hq₁_prime.ne_top (Subsingleton.elim _ _)
-  let zC : C := ⟨zbar, Algebra.subset_adjoin (Set.mem_singleton zbar)⟩
-  have hzC₁ : zC ∈ q₁ := Ideal.Quotient.eq_zero_iff_mem.mpr hz₁
-  have hzC₂ : zC ∉ q₂ := fun h0 ↦ hz₂ (Ideal.Quotient.eq_zero_iff_mem.mp h0)
-  have hC_not_loc : ¬ IsLocalRing C := fun _ ↦
-    hzC₂ (((IsLocalRing.eq_maximalIdeal hq₁_max).trans
-      (IsLocalRing.eq_maximalIdeal hq₂_max).symm) ▸ hzC₁)
-  have hex_idem : ∃ e₀ : C, IsIdempotentElem e₀ ∧ e₀ ≠ 0 ∧ e₀ ≠ 1 := by
-    by_contra! hall_C
-    exact hC_not_loc (TauCeti.IsArtinianRing.isLocalRing_of_forall_isIdempotentElem fun e he ↦
-      or_iff_not_imp_left.mpr (hall_C e he))
-  obtain ⟨e₀, he₀, he₀0, he₀1⟩ := hex_idem
-  rcases h e₀.1 (he₀.map C.val.toRingHom) with h0 | h1
-  · exact he₀0 (Subtype.ext h0)
-  · exact he₀1 (Subtype.ext h1)
 
 /-- **Four-way locality characterization for nontrivial integral algebras over Henselian local
 rings.** Over a Henselian local ring `R`, for any nontrivial integral commutative `R`-algebra `S`,
@@ -237,17 +129,21 @@ theorem isLocalRing_tfae_of_isIntegral (R S : Type*) [CommRing R] [HenselianLoca
        ∀ e : S, IsIdempotentElem e → e = 0 ∨ e = 1,
        ∀ e : S ⧸ (maximalIdeal R).map (algebraMap R S),
          IsIdempotentElem e → e = 0 ∨ e = 1] := by
+  have hbij := TauCeti.HenselianRing.bijOn_quotient_mk_isIdempotentElem
+    ((maximalIdeal R).map (algebraMap R S))
   tfae_have 1 → 2 := fun h ↦ by
     let _ := h; exact TauCeti.connectedSpace_primeSpectrum_of_isLocalRing
   tfae_have 2 ↔ 3 := TauCeti.connectedSpace_primeSpectrum_iff_idempotent_eq_zero_or_one
   tfae_have 3 → 4 := fun h ebar hebar ↦ by
-    obtain ⟨e, he, rfl⟩ :=
-      (TauCeti.HenselianRing.bijOn_quotient_mk_isIdempotentElem
-        ((maximalIdeal R).map (algebraMap R S))).surjOn hebar
+    obtain ⟨e, he, rfl⟩ := hbij.surjOn hebar
     rcases h e he with rfl | rfl
     · exact .inl (map_zero _)
     · exact .inr (map_one _)
-  tfae_have 4 → 1 := isLocalRing_of_forall_quotient_isIdempotentElem (R := R)
+  tfae_have 4 → 3 := fun h e he ↦ by
+    rcases h _ (he.map (Ideal.Quotient.mk _)) with h0 | h1
+    · exact .inl (hbij.injOn he .zero (h0.trans (map_zero _).symm))
+    · exact .inr (hbij.injOn he .one (h1.trans (map_one _).symm))
+  tfae_have 3 → 1 := TauCeti.isLocalRing_of_isIntegral_of_forall_isIdempotentElem R S
   tfae_finish
 
 /-- Over a Henselian local ring `R`, a nontrivial integral commutative `R`-algebra `S` is local iff
@@ -272,21 +168,6 @@ theorem isLocalRing_iff_forall_quotient_isIdempotentElem_of_isIntegral (R S : Ty
       IsIdempotentElem e → e = 0 ∨ e = 1 :=
   (isLocalRing_tfae_of_isIntegral R S).out 1 4 (by simp) (by simp)
 
-/-- Every integral commutative `R`-algebra `S` over a Henselian local ring `R` that is an integral
-domain is a local ring. -/
-theorem isLocalRing_of_isIntegral_of_isDomain (R S : Type*) [CommRing R] [HenselianLocalRing R]
-    [CommRing S] [IsDomain S] [Algebra R S] [Algebra.IsIntegral R S] : IsLocalRing S :=
-  (isLocalRing_iff_forall_isIdempotentElem_of_isIntegral R S).mpr fun e he ↦ by
-    have hmul : e * (e - 1) = 0 := by rw [mul_sub, mul_one, he.eq, sub_self]
-    exact (mul_eq_zero.mp hmul).imp id sub_eq_zero.mp
-
-/-- Every integral commutative `R`-algebra `S` over a Henselian local ring `R` that is an integral
-domain is a Henselian local ring. -/
-theorem of_isIntegral_of_isDomain (R S : Type*) [CommRing R] [HenselianLocalRing R]
-    [CommRing S] [IsDomain S] [Algebra R S] [Algebra.IsIntegral R S] : HenselianLocalRing S := by
-  have : IsLocalRing S := isLocalRing_of_isIntegral_of_isDomain R S
-  exact of_isIntegral R S
-
 end IntegralLocality
 
 section IntegralClosure
@@ -297,22 +178,6 @@ private theorem faithfulSMul_of_isFractionRing (R K L : Type*) [CommRing R] [Fie
   (faithfulSMul_iff_algebraMap_injective R L).mpr <| by
     rw [IsScalarTower.algebraMap_eq R K L]
     exact (algebraMap K L).injective.comp (IsFractionRing.injective R K)
-
-/-- Over a Henselian local ring `R`, the integral closure of `R` in any commutative integral domain
-`L` is a local ring. -/
-theorem isLocalRing_integralClosure (R L : Type*) [CommRing R] [HenselianLocalRing R]
-    [CommRing L] [IsDomain L] [Algebra R L] :
-    IsLocalRing (integralClosure R L) := by
-  have : IsDomain (integralClosure R L) := (integralClosure R L).toSubring.instIsDomainSubtypeMem
-  exact isLocalRing_of_isIntegral_of_isDomain R (integralClosure R L)
-
-/-- Over a Henselian local ring `R`, the integral closure of `R` in any commutative integral domain
-`L` is a Henselian local ring. -/
-theorem henselianLocalRing_integralClosure (R L : Type*) [CommRing R] [HenselianLocalRing R]
-    [CommRing L] [IsDomain L] [Algebra R L] :
-    HenselianLocalRing (integralClosure R L) := by
-  have : IsLocalRing (integralClosure R L) := isLocalRing_integralClosure R L
-  exact of_isIntegral R (integralClosure R L)
 
 /-- If `R` is an integral domain with fraction field `K` and `L / K` is algebraic, then `L` is a
 fraction field of `integralClosure R L` (`IsFractionRing R K` with `Field K` implies
@@ -338,7 +203,7 @@ theorem henselianLocalRing_integralClosure_of_isAlgebraic (R K L : Type*) [CommR
       IsFractionRing (integralClosure R L) L ∧
       IsIntegrallyClosed (integralClosure R L) := by
   have := faithfulSMul_of_isFractionRing R K L
-  exact ⟨henselianLocalRing_integralClosure R L,
+  exact ⟨TauCeti.integralClosure.henselianLocalRing R L,
     (integralClosure R L).toSubring.instIsDomainSubtypeMem,
     isFractionRing_integralClosure_of_isAlgebraic R K L,
     IsIntegrallyClosed.of_isIntegrallyClosedIn (integralClosure R L) L⟩

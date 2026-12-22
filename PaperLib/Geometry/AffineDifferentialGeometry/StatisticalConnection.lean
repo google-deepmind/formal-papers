@@ -33,6 +33,11 @@ on `EuclideanSpace ℝ (Fin 2)`.
 - `TauCeti.Manifold.expHessianRiemannianMetric`, `TauCeti.Manifold.expHessianMetric`,
   `TauCeti.Manifold.symPerturbation`, `TauCeti.Manifold.symPerturbationConnection`: separable
   exponential Hessian model on `EuclideanSpace ℝ (Fin 2)` and non-Codazzi torsion-free perturbation.
+
+## References
+
+* Esra Erkan, Kazuhiko Takano, Mehmet Gülbahar, *Locally Product-like Statistical Manifolds and
+  Their Hypersurfaces*, arXiv:2212.02862v1 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -622,7 +627,7 @@ theorem cubicForm_expHessianMetric_flat_apply (x : EuclideanSpace ℝ (Fin 2))
   rw [ContMDiffNondegenerateMetric.cubicForm_apply, ← hv, ← hw,
     (CovariantDerivative.leviCivitaConnection (𝓡 2)
       (EuclideanSpace ℝ (Fin 2))).derivBilinearTensor_apply
-      (fun _ _ ↦ expHessianMetric.mdifferentiableAt_apply) (hC_diff v') (hC_diff w') u]
+      (fun _ _ ↦ expHessianMetric.mdifferentiableAt_apply (by simp)) (hC_diff v') (hC_diff w') u]
   have hpar (a : EuclideanSpace ℝ (Fin 2)) :
       CovariantDerivative.leviCivitaConnection (𝓡 2) (EuclideanSpace ℝ (Fin 2)) (C a) x u = 0 := by
     have h0u := congr($(leviCivitaConnection_const_model_space a x) u)
@@ -847,7 +852,7 @@ theorem not_isCodazziPair_symPerturbationConnection :
         -inner ℝ (symPerturbation 0 v u) w - inner ℝ v (symPerturbation 0 w u) := by
     have hb : ∀ ⦃σ τ : Π y : EuclideanSpace ℝ (Fin 2), TangentSpace (𝓡 2) y⦄,
         MDiffAt (T% σ) 0 → MDiffAt (T% τ) 0 → MDiffAt (fun z ↦ gE z (σ z) (τ z)) 0 :=
-      fun _ _ ↦ gE.mdifferentiableAt_apply
+      fun _ _ ↦ gE.mdifferentiableAt_apply (by simp)
     rw [ContMDiffNondegenerateMetric.cubicForm_apply, symPerturbationConnection_def,
       (flat.addOneForm symPerturbation).derivBilinearTensor_apply_eq_extend hb]
     have h0 := congr($hflat0 v w u)

@@ -33,6 +33,11 @@ exact `min'`/`max'` formulas and concrete non-vacuity and sharpness witnesses on
   Nathanson's direct and inverse theorems for restricted sumsets.
 * `Finset.exists_card_nsmul_eq_tight_int`, `Finset.exists_card_val_subsumSet_eq_tight_int`,
   `Finset.exists_card_val_subsumSet_eq_not_isArithProgression_four`: concrete witnesses on `ℤ`.
+
+## References
+
+* Jagannath Bhanja, *A Note on Sumsets and Restricted Sumsets*, arXiv:2106.04091 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -46,48 +51,49 @@ section NathansonSubsum
 variable {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
 
 private lemma strictMono_fin_le_val {h k : ℕ} {e : Fin h → Fin k} (he : StrictMono e)
-    (n : ℕ) (hn : n < h) : n ≤ (e ⟨n, hn⟩).1 := by
+    (n : ℕ) (hn : n < h) : n ≤ (e ⟨n, hn⟩).val := by
   induction n with
   | zero => exact Nat.zero_le _
   | succ m ih =>
     have hm : m < h := Nat.lt_of_succ_lt hn
-    have hlt : (e ⟨m, hm⟩).1 < (e ⟨m + 1, hn⟩).1 := he (Fin.mk_lt_mk.mpr (Nat.lt_succ_self m))
+    have hlt : (e ⟨m, hm⟩).val < (e ⟨m + 1, hn⟩).val := he (Fin.mk_lt_mk.mpr (Nat.lt_succ_self m))
     have ihm := ih hm
     omega
 
 private lemma strictMono_fin_upper_val {h k : ℕ} (hhk : h ≤ k) {e : Fin h → Fin k}
-    (he : StrictMono e) (i : Fin h) : (e i).1 ≤ k - h + i.1 := by
-  have hstep : ∀ d : ℕ, (hd : i.1 + d < h) → (e ⟨i.1 + d, hd⟩).1 + (h - 1 - (i.1 + d)) < k := by
+    (he : StrictMono e) (i : Fin h) : (e i).val ≤ k - h + i.val := by
+  have hstep : ∀ d : ℕ, (hd : i.val + d < h) →
+      (e ⟨i.val + d, hd⟩).val + (h - 1 - (i.val + d)) < k := by
     intro d hd
-    let r := h - 1 - (i.1 + d)
-    have hr : ∀ t : ℕ, (ht : i.1 + d + t < h) →
-        (e ⟨i.1 + d, hd⟩).1 + t ≤ (e ⟨i.1 + d + t, ht⟩).1 := by
+    let r := h - 1 - (i.val + d)
+    have hr : ∀ t : ℕ, (ht : i.val + d + t < h) →
+        (e ⟨i.val + d, hd⟩).val + t ≤ (e ⟨i.val + d + t, ht⟩).val := by
       intro t ht
       induction t with
       | zero => simp
       | succ s ih =>
-        have hs : i.1 + d + s < h := Nat.lt_of_succ_lt ht
-        have hlt : (e ⟨i.1 + d + s, hs⟩).1 < (e ⟨i.1 + d + (s + 1), ht⟩).1 :=
+        have hs : i.val + d + s < h := Nat.lt_of_succ_lt ht
+        have hlt : (e ⟨i.val + d + s, hs⟩).val < (e ⟨i.val + d + (s + 1), ht⟩).val :=
           he (Fin.mk_lt_mk.mpr (by omega))
         have ihs := ih hs
         omega
-    have ht : i.1 + d + r < h := by omega
+    have ht : i.val + d + r < h := by omega
     have hle := hr r ht
-    have hlt : (e ⟨i.1 + d + r, ht⟩).1 < k := (e ⟨i.1 + d + r, ht⟩).2
+    have hlt : (e ⟨i.val + d + r, ht⟩).val < k := (e ⟨i.val + d + r, ht⟩).isLt
     omega
   have h0 := hstep 0 (by simp)
-  have hi_lt : i.1 < h := i.2
-  have h0' : (e i).1 + (h - 1 - i.1) < k := by simpa using h0
+  have hi_lt : i.val < h := i.isLt
+  have h0' : (e i).val + (h - 1 - i.val) < k := by simpa using h0
   omega
 
 /-- Minimum of `A.val.subsumSet h` equals the sum of the `h` smallest elements of `A`. -/
 lemma min'_val_subsumSet {A : Finset G} {h : ℕ} (hhA : h ≤ A.card) :
     (A.val.subsumSet h).min' (Multiset.subsumSet_nonempty_iff.mpr hhA) =
-      ∑ i : Fin h, A.orderEmbOfFin rfl ⟨i.1, Nat.lt_of_lt_of_le i.2 hhA⟩ := by
+      ∑ i : Fin h, A.orderEmbOfFin rfl ⟨i.val, Nat.lt_of_lt_of_le i.isLt hhA⟩ := by
   let a := A.orderEmbOfFin rfl
   let B₀ : Finset G := (Finset.univ : Finset (Fin h)).image
-    fun i : Fin h ↦ a ⟨i.1, Nat.lt_of_lt_of_le i.2 hhA⟩
-  have hinj : Function.Injective (fun i : Fin h ↦ a ⟨i.1, Nat.lt_of_lt_of_le i.2 hhA⟩) :=
+    fun i : Fin h ↦ a ⟨i.val, Nat.lt_of_lt_of_le i.isLt hhA⟩
+  have hinj : Function.Injective (fun i : Fin h ↦ a ⟨i.val, Nat.lt_of_lt_of_le i.isLt hhA⟩) :=
     fun i j hij ↦ Fin.ext (Fin.mk.inj (a.injective hij))
   have hB₀_mem : ∑ b ∈ B₀, b ∈ A.val.subsumSet h := by
     rw [mem_val_subsumSet_iff]
@@ -96,7 +102,7 @@ lemma min'_val_subsumSet {A : Finset G} {h : ℕ} (hhA : h ≤ A.card) :
       obtain ⟨i, _, rfl⟩ := mem_image.mp hx
       exact orderEmbOfFin_mem A rfl _
     · rw [card_image_of_injective _ hinj, card_fin]
-  have hsum_B₀ : ∑ b ∈ B₀, b = ∑ i : Fin h, a ⟨i.1, Nat.lt_of_lt_of_le i.2 hhA⟩ :=
+  have hsum_B₀ : ∑ b ∈ B₀, b = ∑ i : Fin h, a ⟨i.val, Nat.lt_of_lt_of_le i.isLt hhA⟩ :=
     sum_image fun _ _ _ _ hxy ↦ hinj hxy
   apply le_antisymm
   · rw [← hsum_B₀]
@@ -116,10 +122,10 @@ lemma min'_val_subsumSet {A : Finset G} {h : ℕ} (hhA : h ≤ A.card) :
     have hScard : S.card = h := by
       rw [← hBc, ← hSB, card_image_of_injective _ a.injective]
     let e := S.orderEmbOfFin hScard
-    calc ∑ i : Fin h, a ⟨i.1, Nat.lt_of_lt_of_le i.2 hhA⟩
+    calc ∑ i : Fin h, a ⟨i.val, Nat.lt_of_lt_of_le i.isLt hhA⟩
         ≤ ∑ i : Fin h, a (e i) := by
           refine Finset.sum_le_sum fun i _ ↦ ?_
-          exact a.monotone (Fin.mk_le_mk.mpr (strictMono_fin_le_val e.strictMono i.1 i.2))
+          exact a.monotone (Fin.mk_le_mk.mpr (strictMono_fin_le_val e.strictMono i.val i.isLt))
       _ = ∑ j ∈ S, a j := by
           rw [← sum_image (fun x _ y _ hxy ↦ e.injective hxy), image_orderEmbOfFin_univ]
       _ = ∑ b ∈ B, b := by
@@ -128,11 +134,11 @@ lemma min'_val_subsumSet {A : Finset G} {h : ℕ} (hhA : h ≤ A.card) :
 /-- Maximum of `A.val.subsumSet h` equals the sum of the `h` largest elements of `A`. -/
 lemma max'_val_subsumSet {A : Finset G} {h : ℕ} (hhA : h ≤ A.card) :
     (A.val.subsumSet h).max' (Multiset.subsumSet_nonempty_iff.mpr hhA) =
-      ∑ i : Fin h, A.orderEmbOfFin rfl ⟨A.card - h + i.1, by omega⟩ := by
+      ∑ i : Fin h, A.orderEmbOfFin rfl ⟨A.card - h + i.val, by omega⟩ := by
   let a := A.orderEmbOfFin rfl
   let B₀ : Finset G := (Finset.univ : Finset (Fin h)).image
-    fun i : Fin h ↦ a ⟨A.card - h + i.1, by omega⟩
-  have hinj : Function.Injective (fun i : Fin h ↦ a ⟨A.card - h + i.1, by omega⟩) :=
+    fun i : Fin h ↦ a ⟨A.card - h + i.val, by omega⟩
+  have hinj : Function.Injective (fun i : Fin h ↦ a ⟨A.card - h + i.val, by omega⟩) :=
     fun i j hij ↦ Fin.ext (by have := Fin.mk.inj (a.injective hij); omega)
   have hB₀_mem : ∑ b ∈ B₀, b ∈ A.val.subsumSet h := by
     rw [mem_val_subsumSet_iff]
@@ -141,7 +147,7 @@ lemma max'_val_subsumSet {A : Finset G} {h : ℕ} (hhA : h ≤ A.card) :
       obtain ⟨i, _, rfl⟩ := mem_image.mp hx
       exact orderEmbOfFin_mem A rfl _
     · rw [card_image_of_injective _ hinj, card_fin]
-  have hsum_B₀ : ∑ b ∈ B₀, b = ∑ i : Fin h, a ⟨A.card - h + i.1, by omega⟩ :=
+  have hsum_B₀ : ∑ b ∈ B₀, b = ∑ i : Fin h, a ⟨A.card - h + i.val, by omega⟩ :=
     sum_image fun _ _ _ _ hxy ↦ hinj hxy
   apply le_antisymm
   · refine max'_le _ _ _ fun x hx ↦ ?_
@@ -163,7 +169,7 @@ lemma max'_val_subsumSet {A : Finset G} {h : ℕ} (hhA : h ≤ A.card) :
           rw [← hSB, sum_image (fun x _ y _ hxy ↦ a.injective hxy)]
       _ = ∑ i : Fin h, a (e i) := by
           rw [← sum_image (fun x _ y _ hxy ↦ e.injective hxy), image_orderEmbOfFin_univ]
-      _ ≤ ∑ i : Fin h, a ⟨A.card - h + i.1, by omega⟩ := by
+      _ ≤ ∑ i : Fin h, a ⟨A.card - h + i.val, by omega⟩ := by
           refine Finset.sum_le_sum fun i _ ↦ ?_
           exact a.monotone (Fin.mk_le_mk.mpr (strictMono_fin_upper_val hhA e.strictMono i))
   · rw [← hsum_B₀]
@@ -174,22 +180,22 @@ private def subsumChainFinset (k h idx : ℕ) : Finset (Fin k) :=
   let j := idx % (k - h)
   if m < h then
     (Finset.univ : Finset (Fin k)).filter fun x : Fin k ↦
-      x.1 + 1 ≤ h - m - 1 ∨ x.1 = h - m - 1 + j ∨ k - m ≤ x.1
+      x.val + 1 ≤ h - m - 1 ∨ x.val = h - m - 1 + j ∨ k - m ≤ x.val
   else
-    (Finset.univ : Finset (Fin k)).filter fun x : Fin k ↦ k - h ≤ x.1
+    (Finset.univ : Finset (Fin k)).filter fun x : Fin k ↦ k - h ≤ x.val
 
 private lemma subsumChainFinset_of_lt {k h idx : ℕ} (hm : idx / (k - h) < h) :
     subsumChainFinset k h idx =
       (Finset.univ : Finset (Fin k)).filter fun x : Fin k ↦
-        x.1 + 1 ≤ h - idx / (k - h) - 1 ∨
-          x.1 = h - idx / (k - h) - 1 + idx % (k - h) ∨ k - idx / (k - h) ≤ x.1 := by
+        x.val + 1 ≤ h - idx / (k - h) - 1 ∨
+          x.val = h - idx / (k - h) - 1 + idx % (k - h) ∨ k - idx / (k - h) ≤ x.val := by
   dsimp [subsumChainFinset]
   split_ifs
   rfl
 
 private lemma subsumChainFinset_of_ge {k h idx : ℕ} (hm : ¬ idx / (k - h) < h) :
     subsumChainFinset k h idx =
-      (Finset.univ : Finset (Fin k)).filter fun x : Fin k ↦ k - h ≤ x.1 := by
+      (Finset.univ : Finset (Fin k)).filter fun x : Fin k ↦ k - h ≤ x.val := by
   dsimp [subsumChainFinset]
   split_ifs
   rfl
@@ -205,12 +211,12 @@ private lemma subsumChainFinset_step {k h idx : ℕ} (hhk : h < k)
         insert ⟨h - idx / (k - h) - 1 + idx % (k - h),
           Nat.lt_of_succ_lt (subsumChain_active_lt hhk hm hj)⟩
         ((Finset.univ : Finset (Fin k)).filter fun x : Fin k ↦
-          x.1 + 1 ≤ h - idx / (k - h) - 1 ∨ k - idx / (k - h) ≤ x.1) ∧
+          x.val + 1 ≤ h - idx / (k - h) - 1 ∨ k - idx / (k - h) ≤ x.val) ∧
       subsumChainFinset k h (idx + 1) =
         insert ⟨h - idx / (k - h) - 1 + idx % (k - h) + 1,
           subsumChain_active_lt hhk hm hj⟩
         ((Finset.univ : Finset (Fin k)).filter fun x : Fin k ↦
-          x.1 + 1 ≤ h - idx / (k - h) - 1 ∨ k - idx / (k - h) ≤ x.1) := by
+          x.val + 1 ≤ h - idx / (k - h) - 1 ∨ k - idx / (k - h) ≤ x.val) := by
   have hk_sub_pos : 0 < k - h := by omega
   have hm_lt : idx / (k - h) < h := Nat.div_lt_of_lt_mul (by nlinarith)
   have hj_lt : idx % (k - h) < k - h := Nat.mod_lt idx hk_sub_pos
@@ -258,7 +264,7 @@ private lemma subsumChainFinset_card {k h idx : ℕ} (hhk : h < k)
       rw [Nat.mul_div_cancel _ hk_sub_pos]
       exact Nat.lt_irrefl h
     let f_end : {y // y ∈ Finset.Ico (k - h) k} → Fin k :=
-      fun y ↦ ⟨y.1, (mem_Ico.mp y.2).2⟩
+      fun y ↦ ⟨y.val, (mem_Ico.mp y.property).2⟩
     have heq : subsumChainFinset k h (h * (k - h)) =
         (Finset.Ico (k - h) k).attach.image f_end := by
       rw [subsumChainFinset_of_ge hm_not]
@@ -277,14 +283,14 @@ private lemma subsumChainFinset_card {k h idx : ℕ} (hhk : h < k)
     generalize idx / (k - h) = m at hm_lt hcur
     generalize idx % (k - h) = j at hj_lt hcur
     let p : Finset (Fin k) := (Finset.univ : Finset (Fin k)).filter fun x : Fin k ↦
-      x.1 + 1 ≤ h - m - 1 ∨ k - m ≤ x.1
+      x.val + 1 ≤ h - m - 1 ∨ k - m ≤ x.val
     have hnot : (⟨h - m - 1 + j, by omega⟩ : Fin k) ∉ p := by
       simp only [p, mem_filter, mem_univ, true_and, not_or, not_le]
       omega
     let f₁ : {y // y ∈ Finset.range (h - m - 1)} → Fin k :=
-      fun y ↦ ⟨y.1, by have := mem_range.mp y.2; omega⟩
+      fun y ↦ ⟨y.val, by have := mem_range.mp y.property; omega⟩
     let f₂ : {y // y ∈ Finset.Ico (k - m) k} → Fin k :=
-      fun y ↦ ⟨y.1, (mem_Ico.mp y.2).2⟩
+      fun y ↦ ⟨y.val, (mem_Ico.mp y.property).2⟩
     have hpeq : p = (Finset.range (h - m - 1)).attach.image f₁ ∪
         (Finset.Ico (k - m) k).attach.image f₂ := by
       ext ⟨x, hx⟩
@@ -334,7 +340,7 @@ private lemma subsumChain_mem {A : Finset G} {h idx : ℕ} (hhk : h < A.card)
     rfl
 
 private lemma subsumChain_strictMono {A : Finset G} {h : ℕ} (hhk : h < A.card) :
-    StrictMono (fun idx : Fin (h * (A.card - h) + 1) ↦ subsumChain A h idx.1) := by
+    StrictMono (fun idx : Fin (h * (A.card - h) + 1) ↦ subsumChain A h idx.val) := by
   have hstep : ∀ idx : ℕ, idx + 1 ≤ h * (A.card - h) →
       subsumChain A h idx < subsumChain A h (idx + 1) := by
     intro idx hidx
@@ -344,7 +350,7 @@ private lemma subsumChain_strictMono {A : Finset G} {h : ℕ} (hhk : h < A.card)
     generalize idx / (A.card - h) = m at hm_lt
     generalize idx % (A.card - h) = j at hj_lt
     let p : Finset (Fin A.card) := (Finset.univ : Finset (Fin A.card)).filter fun x : Fin A.card ↦
-      x.1 + 1 ≤ h - m - 1 ∨ A.card - m ≤ x.1
+      x.val + 1 ≤ h - m - 1 ∨ A.card - m ≤ x.val
     have hnot1 : (⟨h - m - 1 + j, by omega⟩ : Fin A.card) ∉ p := by
       simp only [p, mem_filter, mem_univ, true_and, not_or, not_le]; omega
     have hnot2 : (⟨h - m - 1 + j + 1, by omega⟩ : Fin A.card) ∉ p := by
@@ -354,17 +360,17 @@ private lemma subsumChain_strictMono {A : Finset G} {h : ℕ} (hhk : h < A.card)
     rw [sum_insert hnot1, sum_insert hnot2]
     exact add_lt_add_left ((A.orderEmbOfFin rfl).strictMono (Fin.mk_lt_mk.mpr (by omega))) _
   intro i j hij
-  have hchain : ∀ d : ℕ, i.1 + d ≤ h * (A.card - h) → 0 < d →
-      subsumChain A h i.1 < subsumChain A h (i.1 + d) := by
+  have hchain : ∀ d : ℕ, i.val + d ≤ h * (A.card - h) → 0 < d →
+      subsumChain A h i.val < subsumChain A h (i.val + d) := by
     intro d hd hpos
     induction d with
     | zero => omega
     | succ d ih =>
       rcases eq_or_lt_of_le (Nat.zero_le d) with rfl | hdpos
-      · exact hstep i.1 hd
-      · exact lt_trans (ih (by omega) hdpos) (hstep (i.1 + d) hd)
+      · exact hstep i.val hd
+      · exact lt_trans (ih (by omega) hdpos) (hstep (i.val + d) hd)
   obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt hij
-  have hsub : j.1 = i.1 + (d + 1) := by omega
+  have hsub : j.val = i.val + (d + 1) := by omega
   dsimp
   rw [hsub]
   exact hchain (d + 1) (by omega) (by omega)
@@ -379,12 +385,12 @@ theorem card_val_subsumSet_ge {A : Finset G} {h : ℕ} (hhA : h ≤ A.card) :
     rw [← hc, Multiset.subsumSet_card]
     simp
   have hsub : (Finset.univ : Finset (Fin (h * (A.card - h) + 1))).image
-      (fun idx : Fin (h * (A.card - h) + 1) ↦ subsumChain A h idx.1) ⊆ A.val.subsumSet h := by
+      (fun idx : Fin (h * (A.card - h) + 1) ↦ subsumChain A h idx.val) ⊆ A.val.subsumSet h := by
     intro x hx
     obtain ⟨idx, _, rfl⟩ := mem_image.mp hx
-    exact subsumChain_mem hhk (Nat.lt_succ_iff.mp idx.2)
+    exact subsumChain_mem hhk (Nat.lt_succ_iff.mp idx.isLt)
   have hcard : ((Finset.univ : Finset (Fin (h * (A.card - h) + 1))).image
-      (fun idx : Fin (h * (A.card - h) + 1) ↦ subsumChain A h idx.1)).card =
+      (fun idx : Fin (h * (A.card - h) + 1) ↦ subsumChain A h idx.val)).card =
       h * (A.card - h) + 1 := by
     rw [card_image_of_injective _ (subsumChain_strictMono hhk).injective, card_fin]
   exact hcard ▸ card_le_card hsub
@@ -393,7 +399,7 @@ private lemma subsumChainFinset_m0 {k h j : ℕ} (hh2 : 2 ≤ h) (hhk : h + 3 �
     (hj : j ≤ k - h) :
     subsumChainFinset k h j =
       insert ⟨h - 2, by omega⟩ (insert ⟨h - 1 + j, by omega⟩
-        ((Finset.univ : Finset (Fin k)).filter fun x : Fin k ↦ x.1 < h - 2)) := by
+        ((Finset.univ : Finset (Fin k)).filter fun x : Fin k ↦ x.val < h - 2)) := by
   by_cases hj_lt : j < k - h
   · have hm : j / (k - h) = 0 := Nat.div_eq_of_lt hj_lt
     have hmod : j % (k - h) = j := Nat.mod_eq_of_lt hj_lt
@@ -413,7 +419,7 @@ private lemma subsumChainFinset_m0 {k h j : ℕ} (hh2 : 2 ≤ h) (hhk : h + 3 �
 private lemma subsumChainFinset_m1_j1 {k h : ℕ} (hh2 : 2 ≤ h) (hhk : h + 3 ≤ k) :
     subsumChainFinset k h (k - h + 1) =
       insert ⟨h - 1, by omega⟩ (insert ⟨k - 1, by omega⟩
-        ((Finset.univ : Finset (Fin k)).filter fun x : Fin k ↦ x.1 < h - 2)) := by
+        ((Finset.univ : Finset (Fin k)).filter fun x : Fin k ↦ x.val < h - 2)) := by
   have hdiv : (k - h + 1) / (k - h) = 1 := by
     have h1 : k - h + 1 = 1 + (k - h) * 1 := by ring
     rw [h1, Nat.add_mul_div_left _ _ (by omega : 0 < k - h),
@@ -429,7 +435,7 @@ private lemma subsumChainFinset_m1_j1 {k h : ℕ} (hh2 : 2 ≤ h) (hhk : h + 3 �
 private lemma subsumChainFinset_m1_j2 {k h : ℕ} (hh2 : 2 ≤ h) (hhk : h + 3 ≤ k) :
     subsumChainFinset k h (k - h + 2) =
       insert ⟨h, by omega⟩ (insert ⟨k - 1, by omega⟩
-        ((Finset.univ : Finset (Fin k)).filter fun x : Fin k ↦ x.1 < h - 2)) := by
+        ((Finset.univ : Finset (Fin k)).filter fun x : Fin k ↦ x.val < h - 2)) := by
   have hdiv : (k - h + 2) / (k - h) = 1 := by
     have h1 : k - h + 2 = 2 + (k - h) * 1 := by ring
     rw [h1, Nat.add_mul_div_left _ _ (by omega : 0 < k - h),
@@ -445,19 +451,19 @@ private lemma subsumChainFinset_m1_j2 {k h : ℕ} (hh2 : 2 ≤ h) (hhk : h + 3 �
 omit [IsOrderedAddMonoid G] in
 private lemma sum_prefix_add_pair_mem_subsumSet {A : Finset G} {h u v : ℕ} (hh2 : 2 ≤ h)
     (hu : h - 2 ≤ u) (huv : u < v) (hv : v < A.card) :
-    (∑ x ∈ ((Finset.univ : Finset (Fin A.card)).filter fun x : Fin A.card ↦ x.1 < h - 2),
+    (∑ x ∈ ((Finset.univ : Finset (Fin A.card)).filter fun x : Fin A.card ↦ x.val < h - 2),
       A.orderEmbOfFin rfl x) + A.orderEmbOfFin rfl ⟨u, by omega⟩ +
       A.orderEmbOfFin rfl ⟨v, hv⟩ ∈ A.val.subsumSet h := by
   let a := A.orderEmbOfFin rfl
   let P : Finset (Fin A.card) :=
-    (Finset.univ : Finset (Fin A.card)).filter fun x : Fin A.card ↦ x.1 < h - 2
+    (Finset.univ : Finset (Fin A.card)).filter fun x : Fin A.card ↦ x.val < h - 2
   have hu_not : (⟨u, by omega⟩ : Fin A.card) ∉ P := by
     simp only [P, mem_filter, mem_univ, true_and]; omega
   have hv_not : (⟨v, hv⟩ : Fin A.card) ∉ insert (⟨u, by omega⟩ : Fin A.card) P := by
     simp only [P, mem_insert, mem_filter, mem_univ, true_and, Fin.mk.injEq]; omega
   let S : Finset (Fin A.card) := insert ⟨v, hv⟩ (insert ⟨u, by omega⟩ P)
   let fP : {y // y ∈ Finset.range (h - 2)} → Fin A.card :=
-    fun y ↦ ⟨y.1, by have := mem_range.mp y.2; omega⟩
+    fun y ↦ ⟨y.val, by have := mem_range.mp y.property; omega⟩
   have hP_card : P.card = h - 2 := by
     have hPeq : P = (Finset.range (h - 2)).attach.image fP := by
       ext ⟨x, hx⟩
@@ -492,16 +498,16 @@ private lemma gap_eq_tail_of_card_val_subsumSet_eq {A : Finset G} {h : ℕ} (hh2
         A.orderEmbOfFin rfl ⟨h - 1, by omega⟩ - A.orderEmbOfFin rfl ⟨h - 2, by omega⟩ := by
   let a := A.orderEmbOfFin rfl
   let P : Finset (Fin A.card) :=
-    (Finset.univ : Finset (Fin A.card)).filter fun x : Fin A.card ↦ x.1 < h - 2
+    (Finset.univ : Finset (Fin A.card)).filter fun x : Fin A.card ↦ x.val < h - 2
   let Psum : G := ∑ x ∈ P, a x
   have hsub3 : 3 ≤ A.card - h := by omega
   have hprod_ge : 6 ≤ h * (A.card - h) := by nlinarith
   have hprod_gt_sub : A.card - h + 2 < h * (A.card - h) + 1 := by nlinarith
-  have hC_emb : (fun idx : Fin (h * (A.card - h) + 1) ↦ subsumChain A h idx.1) =
+  have hC_emb : (fun idx : Fin (h * (A.card - h) + 1) ↦ subsumChain A h idx.val) =
       (A.val.subsumSet h).orderEmbOfFin heq :=
     orderEmbOfFin_unique heq (fun idx ↦ subsumChain_mem (by omega)
-      (Nat.lt_succ_iff.mp idx.2)) (subsumChain_strictMono (by omega))
-  have hC_mono : StrictMono (fun idx : Fin (h * (A.card - h) + 1) ↦ subsumChain A h idx.1) :=
+      (Nat.lt_succ_iff.mp idx.isLt)) (subsumChain_strictMono (by omega))
+  have hC_mono : StrictMono (fun idx : Fin (h * (A.card - h) + 1) ↦ subsumChain A h idx.val) :=
     subsumChain_strictMono (by omega)
   have hC_m0 : ∀ (j : ℕ) (hj : j ≤ A.card - h),
       subsumChain A h j = Psum + a ⟨h - 2, by omega⟩ + a ⟨h - 1 + j, by omega⟩ := by
@@ -547,11 +553,11 @@ private lemma gap_eq_tail_of_card_val_subsumSet_eq {A : Finset G} {h : ℕ} (hh2
       (hN : t = s + N) (f : Fin N → G),
       StrictMono f → (∀ j : Fin N, f j ∈ A.val.subsumSet h) →
       (∀ j : Fin N, subsumChain A h s < f j ∧ f j ≤ subsumChain A h t) →
-      ∀ j : Fin N, f j = subsumChain A h (s + 1 + j.1) := by
+      ∀ j : Fin N, f j = subsumChain A h (s + 1 + j.val) := by
     intro N s t hs ht hN f hf_mono hf_mem hf_bnd
     let S₁ : Finset G := (Finset.univ : Finset (Fin N)).image f
     let S₂ : Finset G := (Finset.univ : Finset (Fin N)).image
-      fun j : Fin N ↦ subsumChain A h (s + 1 + j.1)
+      fun j : Fin N ↦ subsumChain A h (s + 1 + j.val)
     have hS₁_sub : S₁ ⊆ S₂ := by
       intro x hx
       obtain ⟨j, _, rfl⟩ := mem_image.mp hx
@@ -560,26 +566,27 @@ private lemma gap_eq_tail_of_card_val_subsumSet_eq {A : Finset G} {h : ℕ} (hh2
       obtain ⟨idx, hidx⟩ := hxr
       rw [← hC_emb] at hidx
       dsimp at hidx
-      have h1 : subsumChain A h s < subsumChain A h idx.1 := by
+      have h1 : subsumChain A h s < subsumChain A h idx.val := by
         rw [hidx]; exact (hf_bnd j).1
-      have h2 : subsumChain A h idx.1 ≤ subsumChain A h t := by
+      have h2 : subsumChain A h idx.val ≤ subsumChain A h t := by
         rw [hidx]; exact (hf_bnd j).2
       have hs_lt : (⟨s, hs⟩ : Fin (h * (A.card - h) + 1)) < idx := hC_mono.lt_iff_lt.mp h1
       have ht_le : idx ≤ (⟨t, ht⟩ : Fin (h * (A.card - h) + 1)) := hC_mono.le_iff_le.mp h2
-      have hidx_gt : s < idx.1 := hs_lt
-      have hidx_le : idx.1 ≤ t := ht_le
-      refine mem_image.mpr ⟨⟨idx.1 - (s + 1), by omega⟩, mem_univ _, ?_⟩
+      have hidx_gt : s < idx.val := hs_lt
+      have hidx_le : idx.val ≤ t := ht_le
+      refine mem_image.mpr ⟨⟨idx.val - (s + 1), by omega⟩, mem_univ _, ?_⟩
       dsimp
       rw [← hidx]
       congr 1
       omega
     have hS₁_card : S₁.card = N := by
       rw [card_image_of_injective _ hf_mono.injective, card_fin]
-    have hS₂_mono : StrictMono (fun j : Fin N ↦ subsumChain A h (s + 1 + j.1)) := by
+    have hS₂_mono : StrictMono (fun j : Fin N ↦ subsumChain A h (s + 1 + j.val)) := by
       intro u v huv
-      have hu_lt : s + 1 + u.1 < h * (A.card - h) + 1 := by omega
-      have hv_lt : s + 1 + v.1 < h * (A.card - h) + 1 := by omega
-      have hfin_lt : (⟨s + 1 + u.1, hu_lt⟩ : Fin (h * (A.card - h) + 1)) < ⟨s + 1 + v.1, hv_lt⟩ :=
+      have hu_lt : s + 1 + u.val < h * (A.card - h) + 1 := by omega
+      have hv_lt : s + 1 + v.val < h * (A.card - h) + 1 := by omega
+      have hfin_lt : (⟨s + 1 + u.val, hu_lt⟩ : Fin (h * (A.card - h) + 1)) < ⟨s + 1 +
+          v.val, hv_lt⟩ :=
         Fin.mk_lt_mk.mpr (by omega)
       exact hC_mono hfin_lt
     have hS₂_card : S₂.card = N := by
@@ -587,14 +594,14 @@ private lemma gap_eq_tail_of_card_val_subsumSet_eq {A : Finset G} {h : ℕ} (hh2
     have hS_eq : S₁ = S₂ := eq_of_subset_of_card_le hS₁_sub (by rw [hS₁_card, hS₂_card])
     have he₁ : f = S₁.orderEmbOfFin hS₁_card :=
       orderEmbOfFin_unique hS₁_card (fun j ↦ mem_image.mpr ⟨j, mem_univ j, rfl⟩) hf_mono
-    have he₂ : (fun j : Fin N ↦ subsumChain A h (s + 1 + j.1)) = S₁.orderEmbOfFin hS₁_card := by
+    have he₂ : (fun j : Fin N ↦ subsumChain A h (s + 1 + j.val)) = S₁.orderEmbOfFin hS₁_card := by
       refine orderEmbOfFin_unique hS₁_card (fun j ↦ ?_) hS₂_mono
       rw [hS_eq]
       exact mem_image.mpr ⟨j, mem_univ j, rfl⟩
     intro j
     exact congr_fun (he₁.trans he₂.symm) j
   let D₁ : Fin (A.card - h) → G := fun j ↦
-    Psum + a ⟨h - 1, by omega⟩ + a ⟨h + j.1, by omega⟩
+    Psum + a ⟨h - 1, by omega⟩ + a ⟨h + j.val, by omega⟩
   have hD₁_mono : StrictMono D₁ := fun i j hij ↦
     add_lt_add_right (a.strictMono (Fin.mk_lt_mk.mpr (by omega))) _
   have hD₁_mem : ∀ j : Fin (A.card - h), D₁ j ∈ A.val.subsumSet h := fun j ↦
@@ -606,7 +613,7 @@ private lemma gap_eq_tail_of_card_val_subsumSet_eq {A : Finset G} {h : ℕ} (hh2
     · rw [hC_m0 1 (by omega)]
       have h1 : a ⟨h - 2, by omega⟩ < a ⟨h - 1, by omega⟩ :=
         a.strictMono (Fin.mk_lt_mk.mpr (by omega))
-      have h2 : a ⟨h - 1 + 1, by omega⟩ ≤ a ⟨h + j.1, by omega⟩ :=
+      have h2 : a ⟨h - 1 + 1, by omega⟩ ≤ a ⟨h + j.val, by omega⟩ :=
         a.monotone (Fin.mk_le_mk.mpr (by omega))
       exact add_lt_add_of_lt_of_le (add_lt_add_right h1 Psum) h2
     · rw [hC_m1_j1]
@@ -636,7 +643,7 @@ private lemma gap_eq_tail_of_card_val_subsumSet_eq {A : Finset G} {h : ℕ} (hh2
     exact sub_eq_sub_iff_add_eq_add.mpr (by rw [add_comm (a ⟨h + j + 1, by omega⟩), hpt',
       add_comm])
   let D₂ : Fin (A.card - h - 1) → G := fun j ↦
-    Psum + a ⟨h, by omega⟩ + a ⟨h + 1 + j.1, by omega⟩
+    Psum + a ⟨h, by omega⟩ + a ⟨h + 1 + j.val, by omega⟩
   have hD₂_mono : StrictMono D₂ := fun i j hij ↦
     add_lt_add_right (a.strictMono (Fin.mk_lt_mk.mpr (by omega))) _
   have hD₂_mem : ∀ j : Fin (A.card - h - 1), D₂ j ∈ A.val.subsumSet h := fun j ↦
@@ -650,7 +657,7 @@ private lemma gap_eq_tail_of_card_val_subsumSet_eq {A : Finset G} {h : ℕ} (hh2
       dsimp [D₁, D₂]
       have h1 : a ⟨h - 1, by omega⟩ < a ⟨h, by omega⟩ :=
         a.strictMono (Fin.mk_lt_mk.mpr (by omega))
-      have h2 : a ⟨h + 1, by omega⟩ ≤ a ⟨h + 1 + j.1, by omega⟩ :=
+      have h2 : a ⟨h + 1, by omega⟩ ≤ a ⟨h + 1 + j.val, by omega⟩ :=
         a.monotone (Fin.mk_le_mk.mpr (by omega))
       exact add_lt_add_of_lt_of_le (add_lt_add_right h1 Psum) h2
     · rw [hC_m1_j2]
@@ -709,18 +716,18 @@ private lemma gap_eq_tail_of_le_half {A : Finset G} {h : ℕ} (hh2 : 2 ≤ h)
   have hBtail := gap_eq_tail_of_card_val_subsumSet_eq hh2 (by rw [hBcard]; exact hhk) hBeq
   let a := A.orderEmbOfFin rfl
   let b := B.orderEmbOfFin rfl
-  let f : Fin A.card → G := fun i ↦ -a ⟨A.card - 1 - i.1, by omega⟩
+  let f : Fin A.card → G := fun i ↦ -a ⟨A.card - 1 - i.val, by omega⟩
   have hf_mem : ∀ i : Fin A.card, f i ∈ B := fun i ↦
-    mem_image.mpr ⟨a ⟨A.card - 1 - i.1, by omega⟩, orderEmbOfFin_mem A rfl _, rfl⟩
+    mem_image.mpr ⟨a ⟨A.card - 1 - i.val, by omega⟩, orderEmbOfFin_mem A rfl _, rfl⟩
   have hf_mono : StrictMono f := fun i j hij ↦
     neg_lt_neg (a.strictMono (Fin.mk_lt_mk.mpr (by omega)))
   have hf_emb : f = B.orderEmbOfFin hBcard :=
     orderEmbOfFin_unique hBcard hf_mem hf_mono
   have hb_eq : ∀ i : Fin B.card,
-      b i = -a ⟨A.card - 1 - i.1, by omega⟩ := by
+      b i = -a ⟨A.card - 1 - i.val, by omega⟩ := by
     intro i
-    have hpt := congr_fun hf_emb ⟨i.1, by omega⟩
-    have hcomp : B.orderEmbOfFin hBcard ⟨i.1, by omega⟩ = b i := by
+    have hpt := congr_fun hf_emb ⟨i.val, by omega⟩
+    have hcomp : B.orderEmbOfFin hBcard ⟨i.val, by omega⟩ = b i := by
       simp [b, orderEmbOfFin_apply]
     rw [hcomp] at hpt
     exact hpt.symm
@@ -868,9 +875,9 @@ theorem exists_card_val_subsumSet_eq_not_isArithProgression_four :
     have h0 := hd 0 (by decide)
     have h1 := hd 1 (by decide)
     have hv : ∀ i : Fin ({0, 1, 3, 4} : Finset ℤ).card,
-        ({0, 1, 3, 4} : Finset ℤ).orderEmbOfFin rfl i = f ⟨i.1, i.2⟩ := by
+        ({0, 1, 3, 4} : Finset ℤ).orderEmbOfFin rfl i = f ⟨i.val, i.isLt⟩ := by
       intro i
-      have hpt := congr_fun hf_emb ⟨i.1, i.2⟩
+      have hpt := congr_fun hf_emb ⟨i.val, i.isLt⟩
       simpa [orderEmbOfFin_apply] using hpt.symm
     rw [hv, hv] at h0
     rw [hv, hv] at h1

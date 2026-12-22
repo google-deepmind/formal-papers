@@ -36,6 +36,11 @@ counterparts and two-level qubit witnesses.
   transition probability `1 / 2` (reusing `Matrix.pauliFour` from
   `PaperLib.InformationTheory.UnitaryDesign.SingleQubitClifford`) versus failure on the trivial
   singleton `{1}`.
+
+## References
+
+* Alain Joye, Marco Merkli, *The contact temperature of arbitrary quantum states*,
+  arXiv:2606.31969 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,7 +176,7 @@ expectation of `‖U i j‖ ^ 2` over `Matrix.unitaryGroup d ℂ` equals `(Finty
 theorem integral_haarProb_unitaryGroup_normSq (i j : d) :
     (∫ U : Matrix.unitaryGroup d ℂ, ‖(U : Matrix d d ℂ) i j‖ ^ 2
       ∂TauCeti.haarProb (Matrix.unitaryGroup d ℂ)) = (Fintype.card d : ℝ)⁻¹ := by
-  refine integral_haarProb_normSq_of_mul_conj (continuous_subtype_val.matrix_elem i j) ?_
+  refine integral_haarProb_normSq_of_mul_conj (continuous_subtypeVal.matrix_elem i j) ?_
   simpa using integral_haarProb_unitaryGroup_entry_mul_conj i j i j
 
 /-- **Coordinate-free Haar trace second moment:** for all `A B : Matrix d d ℂ`,
@@ -212,7 +217,7 @@ theorem integral_haarProb_unitaryGroup_normSq_inner {x y : EuclideanSpace ℂ d}
       Matrix.mulVec, Pi.star_apply]
     exact continuous_finsetSum _ fun i _ ↦
       (continuous_finsetSum _ fun j _ ↦
-        (continuous_subtype_val.matrix_elem i j).mul continuous_const).mul continuous_const
+        (continuous_subtypeVal.matrix_elem i j).mul continuous_const).mul continuous_const
   refine integral_haarProb_normSq_of_mul_conj hcont ?_
   have h := integral_haarProb_unitaryGroup_inner_mul_inner x y y x
   have hstar : ∀ U : Matrix.unitaryGroup d ℂ,

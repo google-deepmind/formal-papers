@@ -94,6 +94,8 @@ companion-matrix row evaluation. All results are proved unconditionally under st
   Operator Theory: Advances and Applications 13, Birkhäuser, Basel, Part I, Ch. 1.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis* (2013), 2nd ed., Cambridge University Press,
   §3.3.
+* Hoon Hong, Jing Yang, *Subresultant of several univariate polynomials*, arXiv:2112.15370
+  (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -119,26 +121,26 @@ $\sum_{s = 0}^{\min(i, j)} (a_{n - j + s} b_{i - s} - a_{i - s} b_{n - j + s})$.
 @[expose]
 def descBezoutMatrix (n : ℕ) (A B : R[X]) : Matrix (Fin n) (Fin n) R :=
   Matrix.of fun i j ↦
-    ∑ s ∈ Finset.range (min i.1 j.1 + 1),
-      (A.coeff (n - j.1 + s) * B.coeff (i.1 - s) -
-        A.coeff (i.1 - s) * B.coeff (n - j.1 + s))
+    ∑ s ∈ Finset.range (min i.val j.val + 1),
+      (A.coeff (n - j.val + s) * B.coeff (i.val - s) -
+        A.coeff (i.val - s) * B.coeff (n - j.val + s))
 
 /-- Definitional unfolding of `PaperLib.Polynomial.descBezoutMatrix`. -/
 lemma descBezoutMatrix_def (n : ℕ) (A B : R[X]) :
     descBezoutMatrix n A B =
       Matrix.of fun i j ↦
-        ∑ s ∈ Finset.range (min i.1 j.1 + 1),
-          (A.coeff (n - j.1 + s) * B.coeff (i.1 - s) -
-            A.coeff (i.1 - s) * B.coeff (n - j.1 + s)) :=
+        ∑ s ∈ Finset.range (min i.val j.val + 1),
+          (A.coeff (n - j.val + s) * B.coeff (i.val - s) -
+            A.coeff (i.val - s) * B.coeff (n - j.val + s)) :=
   rfl
 
 /-- Entrywise evaluation of `PaperLib.Polynomial.descBezoutMatrix`. -/
 @[grind =]
 lemma descBezoutMatrix_apply (n : ℕ) (A B : R[X]) (i j : Fin n) :
     descBezoutMatrix n A B i j =
-      ∑ s ∈ Finset.range (min i.1 j.1 + 1),
-        (A.coeff (n - j.1 + s) * B.coeff (i.1 - s) -
-          A.coeff (i.1 - s) * B.coeff (n - j.1 + s)) :=
+      ∑ s ∈ Finset.range (min i.val j.val + 1),
+        (A.coeff (n - j.val + s) * B.coeff (i.val - s) -
+          A.coeff (i.val - s) * B.coeff (n - j.val + s)) :=
   rfl
 
 /-- Additivity of `PaperLib.Polynomial.descBezoutMatrix` in its first polynomial argument. -/
@@ -273,11 +275,11 @@ private lemma sum_Icc_anti {M : Type*} [AddCommGroup M] (a b : ℕ) (g : ℕ →
 
 private lemma descBezoutMatrix_eq_sum_Icc (n : ℕ) (A B : R[X]) (i j : Fin n) :
     descBezoutMatrix n A B i j =
-      ∑ v ∈ Finset.Icc (i.1 - j.1) i.1,
-        (A.coeff (n + i.1 - j.1 - v) * B.coeff v -
-          A.coeff v * B.coeff (n + i.1 - j.1 - v)) := by
+      ∑ v ∈ Finset.Icc (i.val - j.val) i.val,
+        (A.coeff (n + i.val - j.val - v) * B.coeff v -
+          A.coeff v * B.coeff (n + i.val - j.val - v)) := by
   rw [descBezoutMatrix_apply]
-  refine Finset.sum_bij (fun s _ ↦ i.1 - s) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun s _ ↦ i.val - s) ?_ ?_ ?_ ?_
   · intro s hs
     rw [Finset.mem_range] at hs
     rw [Finset.mem_Icc]
@@ -287,55 +289,55 @@ private lemma descBezoutMatrix_eq_sum_Icc (n : ℕ) (A B : R[X]) (i j : Fin n) :
     omega
   · intro v hv
     rw [Finset.mem_Icc] at hv
-    refine ⟨i.1 - v, Finset.mem_range.mpr ?_, ?_⟩ <;> omega
+    refine ⟨i.val - v, Finset.mem_range.mpr ?_, ?_⟩ <;> omega
   · intro s hs
     rw [Finset.mem_range] at hs
-    have hj : j.1 < n := j.2
-    have heq : n - j.1 + s = n + i.1 - j.1 - (i.1 - s) := by omega
+    have hj : j.val < n := j.isLt
+    have heq : n - j.val + s = n + i.val - j.val - (i.val - s) := by omega
     rw [heq]
 
 private lemma descBezoutMatrix_persymm_of_le (n : ℕ) (A B : R[X]) {i j : Fin n}
-    (hij : i.1 ≤ n - 1 - j.1) :
+    (hij : i.val ≤ n - 1 - j.val) :
     descBezoutMatrix n A B (Fin.rev j) (Fin.rev i) = descBezoutMatrix n A B i j := by
   -- Step 1: Reindex both entries as interval sums over `v`.
   rw [descBezoutMatrix_eq_sum_Icc, descBezoutMatrix_eq_sum_Icc]
-  have hj : j.1 < n := j.2
-  have hrev_i : (Fin.rev i).1 = n - (i.1 + 1) := Fin.val_rev i
-  have hrev_j : (Fin.rev j).1 = n - (j.1 + 1) := Fin.val_rev j
-  have hlow : (Fin.rev j).1 - (Fin.rev i).1 = i.1 - j.1 := by omega
-  have hsum : n + (Fin.rev j).1 - (Fin.rev i).1 = n + i.1 - j.1 := by omega
+  have hj : j.val < n := j.isLt
+  have hrev_i : (Fin.rev i).val = n - (i.val + 1) := Fin.val_rev i
+  have hrev_j : (Fin.rev j).val = n - (j.val + 1) := Fin.val_rev j
+  have hlow : (Fin.rev j).val - (Fin.rev i).val = i.val - j.val := by omega
+  have hsum : n + (Fin.rev j).val - (Fin.rev i).val = n + i.val - j.val := by omega
   simp_rw [hsum]
   rw [hlow, hrev_j]
   -- Step 2: Split `[i - j, n - 1 - j]` at `i` and cancel the antisymmetric tail.
-  have hunion : Finset.Icc (i.1 - j.1) (n - (j.1 + 1)) =
-      Finset.Icc (i.1 - j.1) i.1 ∪ Finset.Icc (i.1 + 1) (n - (j.1 + 1)) := by
+  have hunion : Finset.Icc (i.val - j.val) (n - (j.val + 1)) =
+      Finset.Icc (i.val - j.val) i.val ∪ Finset.Icc (i.val + 1) (n - (j.val + 1)) := by
     ext v
     simp only [Finset.mem_Icc, Finset.mem_union]
     omega
-  have hdisj : Disjoint (Finset.Icc (i.1 - j.1) i.1)
-      (Finset.Icc (i.1 + 1) (n - (j.1 + 1))) := by
+  have hdisj : Disjoint (Finset.Icc (i.val - j.val) i.val)
+      (Finset.Icc (i.val + 1) (n - (j.val + 1))) := by
     rw [Finset.disjoint_left]
     intro v hv₁ hv₂
     rw [Finset.mem_Icc] at hv₁ hv₂
     omega
   rw [hunion, Finset.sum_union hdisj, add_eq_left]
-  refine sum_Icc_anti (i.1 + 1) (n - (j.1 + 1)) _ (fun v hv ↦ ?_) (fun v hv h2 ↦ ?_)
+  refine sum_Icc_anti (i.val + 1) (n - (j.val + 1)) _ (fun v hv ↦ ?_) (fun v hv h2 ↦ ?_)
   · rw [Finset.mem_Icc] at hv
-    have hab : i.1 + 1 + (n - (j.1 + 1)) - v = n + i.1 - j.1 - v := by omega
-    have hrefl : n + i.1 - j.1 - (n + i.1 - j.1 - v) = v := by omega
+    have hab : i.val + 1 + (n - (j.val + 1)) - v = n + i.val - j.val - v := by omega
+    have hrefl : n + i.val - j.val - (n + i.val - j.val - v) = v := by omega
     rw [hab, hrefl]
     ring
   · rw [Finset.mem_Icc] at hv
-    have hmid : n + i.1 - j.1 - v = v := by omega
+    have hmid : n + i.val - j.val - v = v := by omega
     rw [hmid, sub_self]
 
 /-- Persymmetry of `PaperLib.Polynomial.descBezoutMatrix` across the anti-diagonal: swapping and
 reversing indices via `Fin.rev` leaves the $(i, j)$-entry unchanged. -/
 theorem descBezoutMatrix_persymm (n : ℕ) (A B : R[X]) (i j : Fin n) :
     descBezoutMatrix n A B (Fin.rev j) (Fin.rev i) = descBezoutMatrix n A B i j := by
-  by_cases hij : i.1 ≤ n - 1 - j.1
+  by_cases hij : i.val ≤ n - 1 - j.val
   · exact descBezoutMatrix_persymm_of_le n A B hij
-  · have hij' : (Fin.rev j).1 ≤ n - 1 - (Fin.rev i).1 := by
+  · have hij' : (Fin.rev j).val ≤ n - 1 - (Fin.rev i).val := by
       rw [Fin.val_rev, Fin.val_rev]
       omega
     have h := descBezoutMatrix_persymm_of_le n A B hij'
@@ -394,14 +396,14 @@ private def shiftPred {M : Type*} [Zero M] (f : ℕ → M) : ℕ → M
 
 private lemma coeff_coeff_bezoutSum (n : ℕ) (A B : R[X]) (i k : ℕ) :
     ((∑ i₀ : Fin n, ∑ j : Fin n,
-        C (C (descBezoutMatrix n A B i₀ j)) * (X : R[X][Y]) ^ i₀.1 *
-          C ((X : R[X]) ^ (n - 1 - j.1))).coeff i).coeff k =
+        C (C (descBezoutMatrix n A B i₀ j)) * (X : R[X][Y]) ^ i₀.val *
+          C ((X : R[X]) ^ (n - 1 - j.val))).coeff i).coeff k =
       bezoutCoeffAux n A B i k := by
   have hsum : (∑ i₀ : Fin n, ∑ j : Fin n,
-      C (C (descBezoutMatrix n A B i₀ j)) * (X : R[X][Y]) ^ i₀.1 *
-        C ((X : R[X]) ^ (n - 1 - j.1))) =
-      ∑ i₀ : Fin n, C (∑ j : Fin n, C (descBezoutMatrix n A B i₀ j) * X ^ (n - 1 - j.1)) *
-        (X : R[X][Y]) ^ i₀.1 := by
+      C (C (descBezoutMatrix n A B i₀ j)) * (X : R[X][Y]) ^ i₀.val *
+        C ((X : R[X]) ^ (n - 1 - j.val))) =
+      ∑ i₀ : Fin n, C (∑ j : Fin n, C (descBezoutMatrix n A B i₀ j) * X ^ (n - 1 - j.val)) *
+        (X : R[X][Y]) ^ i₀.val := by
     refine Finset.sum_congr rfl fun i₀ _ ↦ ?_
     rw [map_sum, Finset.sum_mul]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -421,7 +423,7 @@ private lemma coeff_coeff_bezoutSum (n : ℕ) (A B : R[X]) (i k : ℕ) :
           rw [hidx]
           rfl
         · intro j _ hjne
-          have hj : j.1 < n := j.2
+          have hj : j.val < n := j.isLt
           rw [ite_eq_right]
           intro hkj
           apply hjne
@@ -432,7 +434,7 @@ private lemma coeff_coeff_bezoutSum (n : ℕ) (A B : R[X]) (i k : ℕ) :
           exact absurd (Finset.mem_univ _) hmem
       · rw [Finset.sum_eq_zero, bezoutCoeffAux, ite_eq_right (by omega)]
         intro j _
-        have hj : j.1 < n := j.2
+        have hj : j.val < n := j.isLt
         rw [ite_eq_right]
         omega
     · intro i₀ _ hine
@@ -443,7 +445,7 @@ private lemma coeff_coeff_bezoutSum (n : ℕ) (A B : R[X]) (i k : ℕ) :
       exact absurd (Finset.mem_univ _) hmem
   · rw [Finset.sum_eq_zero, coeff_zero, bezoutCoeffAux, ite_eq_right (by omega)]
     intro i₀ _
-    have hi₀ : i₀.1 < n := i₀.2
+    have hi₀ : i₀.val < n := i₀.isLt
     rw [ite_eq_right]
     omega
 
@@ -522,12 +524,12 @@ theorem descBezoutMatrix_bivariate_generating {n : ℕ} {A B : R[X]}
     (hA : A.degree ≤ (n : ℕ)) (hB : B.degree ≤ (n : ℕ)) :
     (C (X : R[X]) - (X : R[X][Y])) *
         ∑ i : Fin n, ∑ j : Fin n,
-          C (C (descBezoutMatrix n A B i j)) * (X : R[X][Y]) ^ i.1 *
-            C ((X : R[X]) ^ (n - 1 - j.1)) =
+          C (C (descBezoutMatrix n A B i j)) * (X : R[X][Y]) ^ i.val *
+            C ((X : R[X]) ^ (n - 1 - j.val)) =
       C A * B.map C - A.map C * C B := by
   -- Step 1: Identify the `(i, k)`-coefficient of both sides in `R[X][Y]`.
   set P : R[X][Y] := ∑ i : Fin n, ∑ j : Fin n,
-    C (C (descBezoutMatrix n A B i j)) * (X : R[X][Y]) ^ i.1 * C ((X : R[X]) ^ (n - 1 - j.1))
+    C (C (descBezoutMatrix n A B i j)) * (X : R[X][Y]) ^ i.val * C ((X : R[X]) ^ (n - 1 - j.val))
   ext i k
   have hlhs_i : ((C (X : R[X]) - (X : R[X][Y])) * P).coeff i =
       X * P.coeff i - shiftPred P.coeff i := by
@@ -599,17 +601,18 @@ obtained by specializing the second variable at $y \in R$. -/
 theorem descBezoutMatrix_eval_generating {n : ℕ} {A B : R[X]}
     (hA : A.degree ≤ (n : ℕ)) (hB : B.degree ≤ (n : ℕ)) (y : R) :
     (X - C y) *
-        ∑ j : Fin n, C (∑ i : Fin n, y ^ i.1 * descBezoutMatrix n A B i j) * X ^ (n - 1 - j.1) =
+        ∑ j : Fin n, C (∑ i : Fin n, y ^ i.val * descBezoutMatrix n A B i j) * X ^ (n - 1 - j.val) =
       C (B.eval y) * A - C (A.eval y) * B := by
   have h := congrArg (_root_.Polynomial.eval (C y))
     (descBezoutMatrix_bivariate_generating hA hB)
   have hlhs : _root_.Polynomial.eval (C y)
       ((C (X : R[X]) - (X : R[X][Y])) *
         ∑ i : Fin n, ∑ j : Fin n,
-          C (C (descBezoutMatrix n A B i j)) * (X : R[X][Y]) ^ i.1 *
-            C ((X : R[X]) ^ (n - 1 - j.1))) =
+          C (C (descBezoutMatrix n A B i j)) * (X : R[X][Y]) ^ i.val *
+            C ((X : R[X]) ^ (n - 1 - j.val))) =
       (X - C y) *
-        ∑ j : Fin n, C (∑ i : Fin n, y ^ i.1 * descBezoutMatrix n A B i j) * X ^ (n - 1 - j.1) := by
+        ∑ j : Fin n, C (∑ i : Fin n, y ^ i.val * descBezoutMatrix n A B i j) * X ^ (n - 1 -
+            j.val) := by
     rw [eval_mul, eval_sub, eval_C, eval_X]
     simp_rw [eval_finsetSum]
     rw [Finset.sum_comm]
@@ -618,7 +621,7 @@ theorem descBezoutMatrix_eval_generating {n : ℕ} {A B : R[X]}
     rw [map_sum, Finset.sum_mul]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [eval_mul, eval_mul, eval_C, eval_C, eval_pow, eval_X, ← C_pow, ← C_mul,
-      mul_comm (descBezoutMatrix n A B i j) (y ^ i.1)]
+      mul_comm (descBezoutMatrix n A B i j) (y ^ i.val)]
   have hrhs : _root_.Polynomial.eval (C y) (C A * B.map C - A.map C * C B) =
       C (B.eval y) * A - C (A.eval y) * B := by
     have heval_map : ∀ P : R[X], _root_.Polynomial.eval (C y) (P.map C) = C (P.eval y) := by
@@ -635,7 +638,7 @@ private lemma degree_C_mul_le' {S : Type*} [Semiring S] (a : S) (p : S[X]) :
     (le_trans (add_le_add (degree_C_le : (C a).degree ≤ 0) le_rfl) (zero_add p.degree).le)
 
 private lemma coeff_sum_C_mul_X_pow_rev {n : ℕ} (v : Fin n → R) (j : Fin n) :
-    (∑ l : Fin n, C (v l) * X ^ (n - 1 - l.1)).coeff (n - 1 - j.1) = v j := by
+    (∑ l : Fin n, C (v l) * X ^ (n - 1 - l.val)).coeff (n - 1 - j.val) = v j := by
   rw [finsetSum_coeff]
   simp_rw [coeff_C_mul_X_pow]
   rw [Finset.sum_eq_single j]
@@ -643,8 +646,8 @@ private lemma coeff_sum_C_mul_X_pow_rev {n : ℕ} (v : Fin n → R) (j : Fin n) 
   · intro l _ hlj
     rw [ite_eq_right]
     intro heq
-    have hl : l.1 < n := l.2
-    have hj : j.1 < n := j.2
+    have hl : l.val < n := l.isLt
+    have hj : j.val < n := j.isLt
     exact absurd (Fin.ext (by omega)) hlj
   · intro hmem
     exact absurd (Finset.mem_univ j) hmem
@@ -656,8 +659,8 @@ $\prod_{k \ne m} (X - \alpha_k)$. -/
 theorem vecMul_descBezoutMatrix_eq_coeff {n : ℕ} {A B : R[X]} {a₀ : R} {α : Fin n → R}
     (hA : A = C a₀ * ∏ k : Fin n, (X - C (α k))) (hB : B.degree ≤ (n : ℕ))
     (m : Fin n) (j : Fin n) :
-    ((fun i : Fin n ↦ α m ^ i.1) ᵥ* descBezoutMatrix n A B) j =
-      a₀ * B.eval (α m) * (∏ k ∈ Finset.univ.erase m, (X - C (α k))).coeff (n - 1 - j.1) := by
+    ((fun i : Fin n ↦ α m ^ i.val) ᵥ* descBezoutMatrix n A B) j =
+      a₀ * B.eval (α m) * (∏ k ∈ Finset.univ.erase m, (X - C (α k))).coeff (n - 1 - j.val) := by
   -- Step 1: Establish `A.degree ≤ n` and `A.eval (α m) = 0`, then specialize the generating law.
   have hA_deg : A.degree ≤ (n : ℕ) := by
     rw [hA]
@@ -685,10 +688,10 @@ theorem vecMul_descBezoutMatrix_eq_coeff {n : ℕ} {A B : R[X]} {a₀ : R} {α :
     ring
   rw [hrhs] at hgen
   have hpoly : ∑ l : Fin n,
-      C (∑ i : Fin n, α m ^ i.1 * descBezoutMatrix n A B i l) * X ^ (n - 1 - l.1) =
+      C (∑ i : Fin n, α m ^ i.val * descBezoutMatrix n A B i l) * X ^ (n - 1 - l.val) =
       C (a₀ * B.eval (α m)) * ∏ k ∈ Finset.univ.erase m, (X - C (α k)) :=
     (monic_X_sub_C (α m)).isRegular.left hgen
-  have hcoeff := congrArg (fun P : R[X] ↦ P.coeff (n - 1 - j.1)) hpoly
+  have hcoeff := congrArg (fun P : R[X] ↦ P.coeff (n - 1 - j.val)) hpoly
   rw [coeff_sum_C_mul_X_pow_rev, coeff_C_mul] at hcoeff
   rw [Matrix.vecMul, dotProduct]
   exact hcoeff
@@ -699,8 +702,8 @@ expressed via the $j$-th elementary symmetric polynomial of $(\alpha_k)_{k \ne m
 theorem vecMul_descBezoutMatrix_eq_esymm {n : ℕ} {A B : R[X]} {a₀ : R} {α : Fin n → R}
     (hA : A = C a₀ * ∏ k : Fin n, (X - C (α k))) (hB : B.degree ≤ (n : ℕ))
     (m : Fin n) (j : Fin n) :
-    ((fun i : Fin n ↦ α m ^ i.1) ᵥ* descBezoutMatrix n A B) j =
-      (-1) ^ j.1 * a₀ * B.eval (α m) * ((Finset.univ.erase m).val.map α).esymm j.1 := by
+    ((fun i : Fin n ↦ α m ^ i.val) ᵥ* descBezoutMatrix n A B) j =
+      (-1) ^ j.val * a₀ * B.eval (α m) * ((Finset.univ.erase m).val.map α).esymm j.val := by
   rw [vecMul_descBezoutMatrix_eq_coeff hA hB m j]
   have hprod : ∏ k ∈ Finset.univ.erase m, (X - C (α k)) =
       (((Finset.univ.erase m).val.map α).map fun t ↦ X - C t).prod := by
@@ -708,10 +711,10 @@ theorem vecMul_descBezoutMatrix_eq_esymm {n : ℕ} {A B : R[X]} {a₀ : R} {α :
   have hcard : Multiset.card ((Finset.univ.erase m).val.map α) = n - 1 := by
     rw [Multiset.card_map, Finset.card_val, Finset.card_erase_of_mem (Finset.mem_univ m),
       Finset.card_univ, Fintype.card_fin]
-  have hj : j.1 < n := j.2
-  have hk_le : n - 1 - j.1 ≤ Multiset.card ((Finset.univ.erase m).val.map α) := by omega
+  have hj : j.val < n := j.isLt
+  have hk_le : n - 1 - j.val ≤ Multiset.card ((Finset.univ.erase m).val.map α) := by omega
   rw [hprod, Multiset.prod_X_sub_C_coeff _ hk_le, hcard]
-  have hsub : n - 1 - (n - 1 - j.1) = j.1 := by omega
+  have hsub : n - 1 - (n - 1 - j.val) = j.val := by omega
   rw [hsub]
   ring
 
@@ -770,14 +773,14 @@ theorem det_descBezoutMatrix_eq_zero_of_isRoot {n : ℕ} (hn : 1 ≤ n) {A B : R
   have hgen := descBezoutMatrix_eval_generating hA hB r
   rw [hrA, hrB, map_zero, zero_mul, zero_mul, sub_zero] at hgen
   have hzero_poly : ∑ j : Fin n,
-      C (∑ i : Fin n, r ^ i.1 * descBezoutMatrix n A B i j) * X ^ (n - 1 - j.1) = 0 := by
+      C (∑ i : Fin n, r ^ i.val * descBezoutMatrix n A B i j) * X ^ (n - 1 - j.val) = 0 := by
     apply (monic_X_sub_C r).isRegular.left
     dsimp only
     rw [mul_zero]
     exact hgen
-  have hvec : (fun i : Fin n ↦ r ^ i.1) ᵥ* descBezoutMatrix n A B = 0 := by
+  have hvec : (fun i : Fin n ↦ r ^ i.val) ᵥ* descBezoutMatrix n A B = 0 := by
     ext j
-    have hcoeff := congrArg (fun P : R[X] ↦ P.coeff (n - 1 - j.1)) hzero_poly
+    have hcoeff := congrArg (fun P : R[X] ↦ P.coeff (n - 1 - j.val)) hzero_poly
     rw [coeff_zero, coeff_sum_C_mul_X_pow_rev] at hcoeff
     simpa only [Matrix.vecMul, dotProduct, Pi.zero_apply] using hcoeff
   have hadj := congrArg (fun v : Fin n → R ↦ v ᵥ* (descBezoutMatrix n A B).adjugate) hvec
@@ -842,17 +845,17 @@ variable {R : Type*} [Semiring R]
 /-- The length-$n$ Vandermonde row vector $(1, x, x^2, \dots, x^{n - 1}) \in R^n$. -/
 @[expose]
 def vandermondeRow (n : ℕ) (x : R) : Fin n → R :=
-  fun i ↦ x ^ i.1
+  fun i ↦ x ^ i.val
 
 /-- Definitional unfolding of `PaperLib.Matrix.vandermondeRow`. -/
 lemma vandermondeRow_def (n : ℕ) (x : R) :
-    vandermondeRow n x = fun i ↦ x ^ i.1 :=
+    vandermondeRow n x = fun i ↦ x ^ i.val :=
   rfl
 
 /-- Entrywise evaluation of `PaperLib.Matrix.vandermondeRow`. -/
 @[grind =]
 lemma vandermondeRow_apply (n : ℕ) (x : R) (i : Fin n) :
-    vandermondeRow n x i = x ^ i.1 :=
+    vandermondeRow n x i = x ^ i.val :=
   rfl
 
 end Semiring
@@ -869,12 +872,12 @@ theorem dvd_vandermondeRow_mul_companion_sub {n : ℕ} (hn : 1 ≤ n) {A : R[X]}
       X * vandermondeRow n (X : R[X]) j) := by
   set P : R[X] := C (↑u⁻¹ : R) * A
   rw [_root_.Matrix.vecMul, dotProduct]
-  by_cases hj : j.1 + 1 < n
+  by_cases hj : j.val + 1 < n
   · -- Subdiagonal columns (`j + 1 < n`): exact cancellation to zero.
     have hsum : ∑ i : Fin n,
         vandermondeRow n (X : R[X]) i * ((companion n P).map C) i j =
-        (X : R[X]) ^ (j.1 + 1) := by
-      rw [Finset.sum_eq_single ⟨j.1 + 1, hj⟩]
+        (X : R[X]) ^ (j.val + 1) := by
+      rw [Finset.sum_eq_single ⟨j.val + 1, hj⟩]
       · rw [_root_.Matrix.map_apply, companion_apply, ite_eq_left hj, ite_eq_left rfl, map_one,
           mul_one, vandermondeRow_apply]
       · intro i _ hine
@@ -893,7 +896,7 @@ theorem dvd_vandermondeRow_mul_companion_sub {n : ℕ} (hn : 1 ≤ n) {A : R[X]}
       exact le_trans hmul hdeg
     have hP_coeff : P.coeff n = 1 := by
       rw [coeff_C_mul, hu, Units.inv_mul]
-    have hP_sum : P = (∑ i : Fin n, C (P.coeff i.1) * X ^ i.1) + X ^ n := by
+    have hP_sum : P = (∑ i : Fin n, C (P.coeff i.val) * X ^ i.val) + X ^ n := by
       ext k
       rw [coeff_add, coeff_sum_fin_C_mul_X_pow, coeff_X_pow]
       rcases lt_trichotomy k n with hk | rfl | hk
@@ -903,17 +906,17 @@ theorem dvd_vandermondeRow_mul_companion_sub {n : ℕ} (hn : 1 ≤ n) {A : R[X]}
         exact coeff_eq_zero_of_degree_lt (lt_of_le_of_lt hP_deg (WithBot.coe_lt_coe.mpr hk))
     have hsum : ∑ i : Fin n,
         vandermondeRow n (X : R[X]) i * ((companion n P).map C) i j =
-        - ∑ i : Fin n, C (P.coeff i.1) * X ^ i.1 := by
+        - ∑ i : Fin n, C (P.coeff i.val) * X ^ i.val := by
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [_root_.Matrix.map_apply, companion_apply, ite_eq_right hj, map_neg, vandermondeRow_apply]
       ring
-    have hj_sub : j.1 = n - 1 := by omega
+    have hj_sub : j.val = n - 1 := by omega
     have hn_eq : n - 1 + 1 = n := Nat.sub_add_cancel hn
     rw [hsum, vandermondeRow_apply, ← pow_succ', hj_sub]
-    have hdiff : (- ∑ i : Fin n, C (P.coeff i.1) * X ^ i.1) - X ^ (n - 1 + 1) =
+    have hdiff : (- ∑ i : Fin n, C (P.coeff i.val) * X ^ i.val) - X ^ (n - 1 + 1) =
         A * (- C (↑u⁻¹ : R)) := by
-      have hP' : (∑ i : Fin n, C (P.coeff i.1) * X ^ i.1) + X ^ (n - 1 + 1) =
+      have hP' : (∑ i : Fin n, C (P.coeff i.val) * X ^ i.val) + X ^ (n - 1 + 1) =
           C (↑u⁻¹ : R) * A := by
         simpa only [hn_eq] using hP_sum.symm
       linear_combination -hP'

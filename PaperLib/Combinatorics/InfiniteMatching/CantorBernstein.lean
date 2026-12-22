@@ -28,6 +28,11 @@ $M_2$.
   `BipartiteGraph.exists_isPerfectMatching_of_covers`,
   `BipartiteGraph.exists_bijective_adj_of_injective`: bipartite Cantor–Bernstein theorem and
   bijective corollary, with infinite shift witness `BipartiteGraph.natShiftBipartiteGraph`.
+
+## References
+
+* J. Pascal Gollin, Attila Joó, *Matching variables to equations in infinite linear equation
+  systems*, arXiv:2211.12917 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,7 +122,7 @@ theorem IsMatching.induce_image {G : BipartiteGraph S T} {S' : Set S} {T' : Set 
   refine ⟨?_, ?_, ?_⟩
   · rintro ⟨s, t⟩ ⟨⟨s', t'⟩, hst, hEq⟩
     cases hEq
-    exact (mem_edgeSet_iff G s'.1 t'.1).mpr ((induce_adj G S' T' s' t').mp (hM'.adj hst))
+    exact (mem_edgeSet_iff G s'.val t'.val).mpr ((induce_adj G S' T' s' t').mp (hM'.adj hst))
   · rintro s t₁ t₂ ⟨⟨a₁, b₁⟩, h₁, hEq₁⟩ ⟨⟨a₂, b₂⟩, h₂, hEq₂⟩
     simp only [Prod.map_apply, Prod.mk.injEq] at hEq₁ hEq₂
     have ha : a₁ = a₂ := Subtype.ext (hEq₁.1.trans hEq₂.1.symm)

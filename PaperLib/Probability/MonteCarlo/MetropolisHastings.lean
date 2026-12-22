@@ -57,6 +57,11 @@ measures and bridges to `TauCeti.Probability.uniformMeasure` and
   `ProbabilityTheory.isReversible_mhKernel_normalizedDensityMeasure`,
   `ProbabilityTheory.invariant_mhKernel_normalizedDensityMeasure`,
   `ProbabilityTheory.normalizedDensityMeasure_exp_neg_abs_eq_laplaceMeasure`.
+
+## References
+
+* Austin Brown, Galin L. Jones, *Exact Convergence Analysis for Metropolis-Hastings Independence
+  Samplers in Wasserstein Distances*, arXiv:2111.10406 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

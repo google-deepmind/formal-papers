@@ -41,6 +41,12 @@ mollification / Stone–Weierstrass synthesis supporting
 - `NeuralNetwork.continuous_mvPoly_eval`
 - `NeuralNetwork.exists_mvPoly_approx_continuousOn`
 - `NeuralNetwork.exists_mem_hypothesisSpace_approx_mvPoly_of_not_polynomial`
+
+## References
+
+* Yalchin Efendiev, Wing Tat Leung, Wenyuan Li, Zecheng Zhang, *Hybrid explicit-implicit
+  learning for multiscale problems with time dependent source*, arXiv:2208.06790 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -333,7 +339,7 @@ private lemma exists_mollifier_iteratedDeriv_ne_zero {σ : ℝ → ℝ} (hσ : C
   have huc : UniformContinuousOn σ (thickening 1 (Icc (-R) R)) :=
     (isCompact_Icc.uniformContinuousOn_of_continuous hσ.continuousOn).mono hsub
   have htend := ContDiffBump.tendstoUniformlyOn_normed_convolution (μ := volume)
-    (ContDiffBump.tendsto_rOut_shrinking (c := (0 : ℝ)) one_pos) one_pos huc hσ.aestronglyMeasurable
+    (ContDiffBump.tendsto_rOut_shrinking (c := (0 : ℝ)) one_pos) one_pos huc
   obtain ⟨n, hn⟩ := (Metric.tendstoUniformlyOn_iff.mp htend η hηpos).exists
   let b : ContDiffBump (0 : ℝ) := ContDiffBump.shrinking one_pos n
   let ρ : ℝ → ℝ := b.normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] σ
@@ -409,14 +415,14 @@ private lemma exists_riemann_sum_continuous_sub_lt {r : ℝ} (hr : 0 < r)
   have hpt_sub (i : ℕ) : pt (i + 1) - pt i = h := by simp [pt, Nat.cast_add]; ring
   have hptN : pt N = r := by
     simp only [pt, h]; field_simp [Nat.cast_ne_zero.mpr hNpos.ne']; ring
-  refine ⟨N, fun i ↦ h * φ (pt i.1), fun i ↦ pt i.1, fun t ht ↦ ?_⟩
+  refine ⟨N, fun i ↦ h * φ (pt i.val), fun i ↦ pt i.val, fun t ht ↦ ?_⟩
   have ht' : t ∈ Icc (-max R 0) (max R 0) :=
     ⟨by linarith [ht.1, le_max_left R 0], ht.2.trans (le_max_left R 0)⟩
   have hint_g (a b : ℝ) : IntervalIntegrable (fun y ↦ G y t) volume a b :=
     (hGcont.comp (continuous_id.prodMk continuous_const)).intervalIntegrable a b
-  have hsub : (∑ i : Fin N, h * φ (pt i.1) * σ (t - pt i.1)) - ∫ y in (-r)..r, G y t =
-      ∑ i : Fin N, ∫ y in pt i.1..pt (i.1 + 1), (G (pt i.1) t - G y t) := by
-    have hsp : ∫ y in (-r)..r, G y t = ∑ i : Fin N, ∫ y in pt i.1..pt (i.1 + 1), G y t := by
+  have hsub : (∑ i : Fin N, h * φ (pt i.val) * σ (t - pt i.val)) - ∫ y in (-r)..r, G y t =
+      ∑ i : Fin N, ∫ y in pt i.val..pt (i.val + 1), (G (pt i.val) t - G y t) := by
+    have hsp : ∫ y in (-r)..r, G y t = ∑ i : Fin N, ∫ y in pt i.val..pt (i.val + 1), G y t := by
       rw [Fin.sum_univ_eq_sum_range (fun i ↦ ∫ y in pt i..pt (i + 1), G y t),
         intervalIntegral.sum_integral_adjacent_intervals fun i _ ↦ hint_g _ _]
       simp [pt, hptN]
@@ -427,25 +433,26 @@ private lemma exists_riemann_sum_continuous_sub_lt {r : ℝ} (hr : 0 < r)
     dsimp only [G]; ring
   rw [hsub]
   refine (Finset.abs_sum_le_sum_abs _ _).trans_lt ?_
-  calc ∑ i : Fin N, |∫ y in pt i.1..pt (i.1 + 1), (G (pt i.1) t - G y t)|
+  calc ∑ i : Fin N, |∫ y in pt i.val..pt (i.val + 1), (G (pt i.val) t - G y t)|
       < ∑ _i : Fin N, (ε / (2 * r)) * h := Finset.sum_lt_sum_of_nonempty
         (Finset.univ_nonempty_iff.mpr ⟨⟨0, hNpos⟩⟩) fun i _ ↦ by
-        have hlt_pt : pt i.1 < pt (i.1 + 1) := by linarith [hpt_sub i.1]
-        have hmem {u : ℝ} (h1 : pt i.1 ≤ u) (h2 : u ≤ pt (i.1 + 1)) : (u, t) ∈ K := by
-          have hiN : (i.1 + 1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast i.2
-          have : -r ≤ pt i.1 := by simp only [pt]; nlinarith [Nat.cast_nonneg (α := ℝ) i.1]
+        have hlt_pt : pt i.val < pt (i.val + 1) := by linarith [hpt_sub i.val]
+        have hmem {u : ℝ} (h1 : pt i.val ≤ u) (h2 : u ≤ pt (i.val + 1)) : (u, t) ∈ K := by
+          have hiN : (i.val + 1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast i.isLt
+          have : -r ≤ pt i.val := by simp only [pt]; nlinarith [Nat.cast_nonneg (α := ℝ) i.val]
           have : -r + (N : ℝ) * h = r := by simpa [pt] using hptN
-          have : pt (i.1 + 1) = -r + (i.1 + 1 : ℝ) * h := by simp [pt]
+          have : pt (i.val + 1) = -r + (i.val + 1 : ℝ) * h := by simp [pt]
           exact ⟨⟨by linarith, by nlinarith⟩, ht'⟩
         have hlt_i := abs_intervalIntegral_lt_mul' hlt_pt
           (continuous_const.sub (hGcont.comp (continuous_id.prodMk continuous_const))).continuousOn
           fun y hy ↦ by
-            have hd : dist (pt i.1, t) (y, t) < δ := by
+            have hd : dist (pt i.val, t) (y, t) < δ := by
               rw [Prod.dist_eq, dist_self, max_eq_left dist_nonneg, Real.dist_eq]
-              exact (abs_le.mpr ⟨by linarith [hy.2, hpt_sub i.1], by linarith [hy.1]⟩).trans_lt hhlt
+              exact (abs_le.mpr ⟨by linarith [hy.2, hpt_sub i.val], by linarith [hy.1]⟩).trans_lt
+                  hhlt
             simpa [Real.dist_eq] using
-              hδ (pt i.1, t) (hmem le_rfl hlt_pt.le) (y, t) (hmem hy.1 hy.2) hd
-        rwa [hpt_sub i.1] at hlt_i
+              hδ (pt i.val, t) (hmem le_rfl hlt_pt.le) (y, t) (hmem hy.1 hy.2) hd
+        rwa [hpt_sub i.val] at hlt_i
     _ = ε := by
         simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, h]
         field_simp [Nat.cast_ne_zero.mpr hNpos.ne', (show (2 * r : ℝ) ≠ 0 by linarith)]
@@ -708,8 +715,8 @@ theorem exists_mvPoly_approx_continuousOn {k : ℕ} {W : Set (Fin k → ℝ)} (h
     ∃ p : MvPolynomial (Fin k) ℝ, ∀ x ∈ W, |MvPolynomial.eval x p - h x| < ε := by
   have : CompactSpace W := isCompact_iff_compactSpace.mp hW
   let ev : MvPolynomial (Fin k) ℝ →ₐ[ℝ] C(W, ℝ) :=
-    { toFun := fun p ↦ ⟨fun x ↦ MvPolynomial.eval x.1 p,
-        (continuous_mvPoly_eval k p).comp continuous_subtype_val⟩
+    { toFun := fun p ↦ ⟨fun x ↦ MvPolynomial.eval x.val p,
+        (continuous_mvPoly_eval k p).comp continuous_subtypeVal⟩
       map_one' := by ext x; simp
       map_mul' := fun p q ↦ by ext x; simp
       map_zero' := by ext x; simp
@@ -721,7 +728,7 @@ theorem exists_mvPoly_approx_continuousOn {k : ℕ} {W : Set (Fin k → ℝ)} (h
     obtain ⟨j, hj⟩ := Function.ne_iff.mp hne
     exact ⟨ev (MvPolynomial.X j), ⟨ev (MvPolynomial.X j), ⟨MvPolynomial.X j, rfl⟩, rfl⟩, by
       simpa [ev] using hj⟩
-  let fW : C(W, ℝ) := ⟨fun x ↦ h x.1, hh.domRestrict⟩
+  let fW : C(W, ℝ) := ⟨fun x ↦ h x.val, hh.domRestrict⟩
   obtain ⟨⟨_, p, rfl⟩, happrox⟩ :=
     ContinuousMap.exists_mem_subalgebra_near_continuousMap_of_separatesPoints A hsep fW ε hε
   refine ⟨p, fun x hx ↦ ?_⟩

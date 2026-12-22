@@ -35,6 +35,12 @@ Pontryagin control Hamiltonian `Dynamics.pontryaginHamiltonian`:
 
 * `ODE.pontryagin_freeEndpoint_convex`, `ODE.pontryagin_freeEndpoint_convex_of_contDiff`,
   `ODE.pontryagin_controlAffine_freeEndpoint`.
+
+## References
+
+* Alissen Peterson, Jhoana P. Romero-Leiton, Pablo Aguirre, Kamal R. Acharya, Bouchra Nasri,
+  *Assessing the Impact of Mutations and Horizontal Gene Transfer on the AMR Control: A
+  Mathematical Model*, arXiv:2302.02280 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

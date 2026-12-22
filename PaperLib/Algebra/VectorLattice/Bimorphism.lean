@@ -41,6 +41,11 @@ bilinear maps (`LinearMap.IsBiInjective`) on lattice-ordered real vector spaces:
   `LinearMap.IsRieszBimorphism.exists_mem_span_principalOrderIdeal`,
   `LinearMap.IsRieszBimorphism.exists_abs_le_of_mem_span`
 - Witnesses: `isRieszBimorphism_mul_real`, `not_isRieszBimorphism_neg_mul_real`
+
+## References
+
+* Anthony W. Wickstead, *Tensor Products of Archimedean Riesz Spaces: a Representational
+  Approach*, arXiv:2402.04934 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -280,7 +285,7 @@ theorem IsRieszBimorphism.exists_mem_span_principalOrderIdeal
       w ∈ VectorLattice.RieszSubspace.span
         (Set.range fun p :
           VectorLattice.principalOrderIdeal u × VectorLattice.principalOrderIdeal v ↦
-          φ p.1.1 p.2.1) := by
+          φ p.1.val p.2.val) := by
   induction hw using VectorLattice.RieszSubspace.span_induction with
   | mem y hy =>
     obtain ⟨⟨x₁, x₂⟩, rfl⟩ := hy
@@ -302,10 +307,10 @@ theorem IsRieszBimorphism.exists_mem_span_principalOrderIdeal
     have hmono₁ :
         VectorLattice.RieszSubspace.span
             (Set.range fun p : VectorLattice.principalOrderIdeal u₁ ×
-              VectorLattice.principalOrderIdeal v₁ ↦ φ p.1.1 p.2.1) ≤
+              VectorLattice.principalOrderIdeal v₁ ↦ φ p.1.val p.2.val) ≤
           VectorLattice.RieszSubspace.span
             (Set.range fun p : VectorLattice.principalOrderIdeal (u₁ ⊔ u₂) ×
-              VectorLattice.principalOrderIdeal (v₁ ⊔ v₂) ↦ φ p.1.1 p.2.1) := by
+              VectorLattice.principalOrderIdeal (v₁ ⊔ v₂) ↦ φ p.1.val p.2.val) := by
       refine VectorLattice.RieszSubspace.span_mono ?_
       rintro _ ⟨⟨⟨a, ha⟩, ⟨b, hb⟩⟩, rfl⟩
       exact ⟨(⟨a, VectorLattice.principalOrderIdeal_le_sup_left hu₁ hu₂ ha⟩,
@@ -313,10 +318,10 @@ theorem IsRieszBimorphism.exists_mem_span_principalOrderIdeal
     have hmono₂ :
         VectorLattice.RieszSubspace.span
             (Set.range fun p : VectorLattice.principalOrderIdeal u₂ ×
-              VectorLattice.principalOrderIdeal v₂ ↦ φ p.1.1 p.2.1) ≤
+              VectorLattice.principalOrderIdeal v₂ ↦ φ p.1.val p.2.val) ≤
           VectorLattice.RieszSubspace.span
             (Set.range fun p : VectorLattice.principalOrderIdeal (u₁ ⊔ u₂) ×
-              VectorLattice.principalOrderIdeal (v₁ ⊔ v₂) ↦ φ p.1.1 p.2.1) := by
+              VectorLattice.principalOrderIdeal (v₁ ⊔ v₂) ↦ φ p.1.val p.2.val) := by
       refine VectorLattice.RieszSubspace.span_mono ?_
       rintro _ ⟨⟨⟨a, ha⟩, ⟨b, hb⟩⟩, rfl⟩
       exact ⟨(⟨a, VectorLattice.principalOrderIdeal_le_sup_right hu₁ hu₂ ha⟩,
@@ -332,10 +337,10 @@ theorem IsRieszBimorphism.exists_mem_span_principalOrderIdeal
     have hmono₁ :
         VectorLattice.RieszSubspace.span
             (Set.range fun p : VectorLattice.principalOrderIdeal u₁ ×
-              VectorLattice.principalOrderIdeal v₁ ↦ φ p.1.1 p.2.1) ≤
+              VectorLattice.principalOrderIdeal v₁ ↦ φ p.1.val p.2.val) ≤
           VectorLattice.RieszSubspace.span
             (Set.range fun p : VectorLattice.principalOrderIdeal (u₁ ⊔ u₂) ×
-              VectorLattice.principalOrderIdeal (v₁ ⊔ v₂) ↦ φ p.1.1 p.2.1) := by
+              VectorLattice.principalOrderIdeal (v₁ ⊔ v₂) ↦ φ p.1.val p.2.val) := by
       refine VectorLattice.RieszSubspace.span_mono ?_
       rintro _ ⟨⟨⟨a, ha⟩, ⟨b, hb⟩⟩, rfl⟩
       exact ⟨(⟨a, VectorLattice.principalOrderIdeal_le_sup_left hu₁ hu₂ ha⟩,
@@ -343,10 +348,10 @@ theorem IsRieszBimorphism.exists_mem_span_principalOrderIdeal
     have hmono₂ :
         VectorLattice.RieszSubspace.span
             (Set.range fun p : VectorLattice.principalOrderIdeal u₂ ×
-              VectorLattice.principalOrderIdeal v₂ ↦ φ p.1.1 p.2.1) ≤
+              VectorLattice.principalOrderIdeal v₂ ↦ φ p.1.val p.2.val) ≤
           VectorLattice.RieszSubspace.span
             (Set.range fun p : VectorLattice.principalOrderIdeal (u₁ ⊔ u₂) ×
-              VectorLattice.principalOrderIdeal (v₁ ⊔ v₂) ↦ φ p.1.1 p.2.1) := by
+              VectorLattice.principalOrderIdeal (v₁ ⊔ v₂) ↦ φ p.1.val p.2.val) := by
       refine VectorLattice.RieszSubspace.span_mono ?_
       rintro _ ⟨⟨⟨a, ha⟩, ⟨b, hb⟩⟩, rfl⟩
       exact ⟨(⟨a, VectorLattice.principalOrderIdeal_le_sup_right hu₁ hu₂ ha⟩,

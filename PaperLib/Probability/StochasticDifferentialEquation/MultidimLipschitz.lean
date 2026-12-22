@@ -4,7 +4,8 @@ public import PaperLib.Probability.LinearQuadraticGaussian.LinearItoMoment
 
 import PaperLib.Probability.HypoellipticDiffusion.TimeIntegralBounds
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
-import TauCeti.Analysis.ODE.Gronwall
+import Mathlib.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Multivariate Globally Lipschitz Itô SDEs: Synchronous Coupling and Picard Well-Posedness
@@ -42,6 +43,11 @@ $\sigma_1, \dots, \sigma_m : \mathbb{R}^d \to \mathbb{R}^d$.
   `tendsto_integral_sq_sSup_norm_multidimLipschitzSDEIter_sub`, `exists_isMultidimItoSDESolution`,
   `exists_multidimItoSDESolution_contraction_fin_two`,
   `exists_not_integral_norm_sq_sub_eq_without_crossOrthogonal`.
+
+## References
+
+* Ruilin Li, Molei Tao, Santosh S. Vempala, Andre Wibisono, *The Mirror Langevin Algorithm
+  Converges with Vanishing Bias*, arXiv:2109.12077 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -250,16 +256,16 @@ theorem IsVectorMultiItoProcess.continuous_integral_norm_sq :
   rw [continuousOn_iff_continuous_domRestrict]
   exact continuous_of_dominated (bound := fun ω ↦ (sSup ((fun s ↦ ‖X s ω‖) '' Set.Icc 0 K)) ^ 2)
     (fun u ↦ ((memLp_two_iff_integrable_sq_norm
-      (hX.memLp u.1.toNNReal).aestronglyMeasurable).mp
-        (hX.memLp u.1.toNNReal)).aestronglyMeasurable)
+      (hX.memLp u.val.toNNReal).aestronglyMeasurable).mp
+        (hX.memLp u.val.toNNReal)).aestronglyMeasurable)
     (fun u ↦ hX.ae_continuous.mono fun ω hω ↦ by
       rw [Real.norm_of_nonneg (sq_nonneg _)]
       exact pow_le_pow_left₀ (norm_nonneg _) (le_csSup ((isCompact_Icc (a := (0 : ℝ≥0))
-        (b := K)).image hω.norm).bddAbove ⟨u.1.toNNReal, ⟨zero_le, by
-          rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ u.2.1]; exact u.2.2⟩, rfl⟩) 2)
+        (b := K)).image hω.norm).bddAbove ⟨u.val.toNNReal, ⟨zero_le, by
+          rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ u.property.1]; exact u.property.2⟩, rfl⟩) 2)
     (hX.memLp_sSup_norm_Icc hW_cont (K : ℝ≥0)).integrable_sq
     (hX.ae_continuous.mono fun _ hω ↦
-      ((hω.comp (continuous_real_toNNReal.comp continuous_subtype_val)).norm).pow 2)
+      ((hω.comp (continuous_real_toNNReal.comp continuous_subtypeVal)).norm).pow 2)
 
 section HasDeriv
 
@@ -707,32 +713,35 @@ theorem IsMultidimItoSDESolution.indist_of_ae_eq_init
       (fun s ω ↦ b (X s ω) - b (Y s ω)) (fun j s ω ↦ σ j (X s ω) - σ j (Y s ω)) :=
     hX.isVectorMultiItoProcess.sub hW_cont hY.isVectorMultiItoProcess
   let φ (r : ℝ) : ℝ := ∫ ω, ‖Z r.toNNReal ω‖ ^ 2 ∂P
+  have hφ_le : ∀ r ∈ Set.Icc (0 : ℝ) (T : ℝ),
+      φ r ≤ 0 + (3 * (T : ℝ) * (max 0 L_b) ^ 2 + 3 * (m : ℝ) * L_σ ^ 2) *
+        ∫ u in (0 : ℝ)..r, φ u := by
+    intro r hr
+    let s : ℝ≥0 := r.toNNReal; have hs_coe : (s : ℝ) = r := Real.coe_toNNReal r hr.1
+    have hZ_tm := (memLp_two_iff_integrable_sq_norm
+      (hZ.memLp_timeMeasure hW_cont s).aestronglyMeasurable).mp (hZ.memLp_timeMeasure hW_cont s)
+    have hbd := (vector_ito_l2_bound_of_lipschitz hW_cont hZ
+      (hZ.brownianIntegrable_coord hW_cont) (le_max_left 0 L_b)
+      (fun u ω ↦ (hb_lip _ _).trans (mul_le_mul_of_nonneg_right (le_max_right 0 L_b)
+        (norm_nonneg _))) (fun u ω ↦ hσ_lip (X u ω) (Y u ω)) s).1
+    have hZ_fub : ∫ p, ‖Z p.1 p.2‖ ^ 2 ∂((timeMeasure s).prod P) = ∫ u in (0 : ℝ)..r, φ u := by
+      rw [integral_prod (fun p : ℝ≥0 × Ω ↦ ‖Z p.1 p.2‖ ^ 2) hZ_tm,
+        timeMeasure_eq_nnvolume_restrict, setIntegral_Ioc_nnvolume_eq_intervalIntegral
+          (f := fun x : ℝ≥0 ↦ ∫ y, ‖Z x y‖ ^ 2 ∂P) s, hs_coe]
+    have hs_le : (s : ℝ) ≤ (T : ℝ) := hs_coe.symm ▸ hr.2
+    have hZ_nn : 0 ≤ ∫ u in (0 : ℝ)..r, φ u := hZ_fub ▸ integral_nonneg fun _ ↦ sq_nonneg _
+    rw [integral_congr_ae (hX₀.mono fun _ hω ↦ by simp [Pi.sub_apply, hω] :
+        (fun ω ↦ ‖(X₀ - Y₀) ω‖ ^ 2) =ᵐ[P] fun _ ↦ (0 : ℝ)), integral_zero, hZ_fub] at hbd
+    calc ∫ ω, ‖Z s ω‖ ^ 2 ∂P
+        ≤ 3 * 0 + (3 * (s : ℝ) * (max 0 L_b) ^ 2 + 3 * (m : ℝ) * L_σ ^ 2) *
+            ∫ u in (0 : ℝ)..r, φ u := hbd
+      _ ≤ 0 + (3 * (T : ℝ) * (max 0 L_b) ^ 2 + 3 * (m : ℝ) * L_σ ^ 2) *
+            ∫ u in (0 : ℝ)..r, φ u := by gcongr; norm_num
   have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral (c := 0)
-    (hZ.continuous_integral_norm_sq hW_cont).continuousOn
-    (by positivity : 0 ≤ 3 * (T : ℝ) * (max 0 L_b) ^ 2 + 3 * (m : ℝ) * L_σ ^ 2) (fun r hr ↦ by
-      let s : ℝ≥0 := r.toNNReal; have hs_coe : (s : ℝ) = r := Real.coe_toNNReal r hr.1
-      have hZ_tm := (memLp_two_iff_integrable_sq_norm
-        (hZ.memLp_timeMeasure hW_cont s).aestronglyMeasurable).mp (hZ.memLp_timeMeasure hW_cont s)
-      have hbd := (vector_ito_l2_bound_of_lipschitz hW_cont hZ
-        (hZ.brownianIntegrable_coord hW_cont) (le_max_left 0 L_b)
-        (fun u ω ↦ (hb_lip _ _).trans (mul_le_mul_of_nonneg_right (le_max_right 0 L_b)
-          (norm_nonneg _))) (fun u ω ↦ hσ_lip (X u ω) (Y u ω)) s).1
-      have hZ_fub : ∫ p, ‖Z p.1 p.2‖ ^ 2 ∂((timeMeasure s).prod P) = ∫ u in (0 : ℝ)..r, φ u := by
-        rw [integral_prod (fun p : ℝ≥0 × Ω ↦ ‖Z p.1 p.2‖ ^ 2) hZ_tm,
-          timeMeasure_eq_nnvolume_restrict, setIntegral_Ioc_nnvolume_eq_intervalIntegral
-            (f := fun x : ℝ≥0 ↦ ∫ y, ‖Z x y‖ ^ 2 ∂P) s, hs_coe]
-      have hs_le : (s : ℝ) ≤ (T : ℝ) := hs_coe.symm ▸ hr.2
-      have hZ_nn : 0 ≤ ∫ u in (0 : ℝ)..r, φ u := hZ_fub ▸ integral_nonneg fun _ ↦ sq_nonneg _
-      rw [integral_congr_ae (hX₀.mono fun _ hω ↦ by simp [Pi.sub_apply, hω] :
-          (fun ω ↦ ‖(X₀ - Y₀) ω‖ ^ 2) =ᵐ[P] fun _ ↦ (0 : ℝ)), integral_zero, hZ_fub] at hbd
-      calc ∫ ω, ‖Z s ω‖ ^ 2 ∂P
-          ≤ 3 * 0 + (3 * (s : ℝ) * (max 0 L_b) ^ 2 + 3 * (m : ℝ) * L_σ ^ 2) *
-              ∫ u in (0 : ℝ)..r, φ u := hbd
-        _ ≤ 0 + (3 * (T : ℝ) * (max 0 L_b) ^ 2 + 3 * (m : ℝ) * L_σ ^ 2) *
-              ∫ u in (0 : ℝ)..r, φ u := by gcongr; norm_num
-        _ = 0 + (3 * (T : ℝ) * (max 0 L_b) ^ 2 + 3 * (m : ℝ) * L_σ ^ 2) *
-              ∫ u in (0 : ℝ)..r, ∫ ω, ‖Z u.toNNReal ω‖ ^ 2 ∂P := rfl)
-    (T : ℝ) ⟨T.coe_nonneg, le_rfl⟩
+    (hZ.continuous_integral_norm_sq hW_cont).continuousOn.integrableOn_Icc
+    (by positivity : 0 ≤ 3 * (T : ℝ) * (max 0 L_b) ^ 2 + 3 * (m : ℝ) * L_σ ^ 2)
+    ((ae_restrict_mem measurableSet_Icc).mono hφ_le) ⟨T.coe_nonneg, le_rfl⟩
+    (hφ_le (T : ℝ) ⟨T.coe_nonneg, le_rfl⟩)
   change ∫ ω, ‖Z (T : ℝ).toNNReal ω‖ ^ 2 ∂P ≤ 0 * _ at hgr
   rw [Real.toNNReal_coe, zero_mul] at hgr
   filter_upwards [(integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)

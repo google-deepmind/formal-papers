@@ -7,11 +7,12 @@ public import TauCeti.NumberTheory.NumberField.Quadratic.Model
 
 import PaperLib.NumberTheory.LegendreSymbol.KroneckerReciprocity
 import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import TauCeti.Algebra.QuadraticAlgebra.AlgEquiv
-import TauCeti.Data.ZMod.Count
+import TauCeti.Data.Rat.SquarefreePart
+import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.DirichletCharacter.GeneralizedBernoulli
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Cotangent
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.Bounds
 import TauCeti.NumberTheory.DirichletCharacter.LValues
 import TauCeti.NumberTheory.FundamentalDiscriminant
 import TauCeti.NumberTheory.NumberField.ClassNumber.RingEquiv
@@ -23,11 +24,12 @@ import TauCeti.NumberTheory.NumberField.Quadratic.Units
 # Dirichlet's Finite Class Number Formula for Imaginary Quadratic Fields
 
 This module proves Dirichlet's finite class number formula for imaginary quadratic fields, deduces
-the logarithmic class number bound `h_K = O(√|D_K| log |D_K|)` (and `O(√d log d)` on `ℚ(√-d)`),
+the logarithmic class number bound `h_K / w_K = O(√|D_K| log |D_K|)` (and `O(√d log d)` on
+`ℚ(√-d)`) from `TauCeti.NumberField.classNumber_le_card_units_mul_sqrt_mul_one_add_log`,
 specializes the finite formula to `QuadraticAlgebra ℚ (-(d : ℤ) : ℚ) 0` for `d ≡ 3 (mod 4)` and
 prime `p ≡ 1, 3 (mod 4)`, establishes the Johnson–Mitchell quarter-interval Legendre symbol sum
-formula for primes `p ≡ 3 (mod 4)`, and verifies concrete class number benchmarks at
-`d = 3, 5, 7, 23` and Johnson–Mitchell checks at `p = 11, 23`.
+formula for primes `p ≡ 3 (mod 4)`, and verifies concrete class number benchmarks at `d = 23` and
+Johnson–Mitchell checks at `p = 11, 23`.
 
 ## Main declarations
 
@@ -38,11 +40,10 @@ formula for primes `p ≡ 3 (mod 4)`, and verifies concrete class number benchma
   `NumberField.classNumber_eq_neg_div_natAbs_discr_mul_sum_kroneckerSym`,
   `NumberField.two_mul_classNumber_div_card_units_eq_neg_sum`: Dirichlet's finite class number
   formula for arbitrary imaginary quadratic fields.
-* `NumberField.classNumber_le_card_units_mul_sqrt_discr_mul_log`,
-  `NumberField.classNumber_div_card_units_le_sqrt_discr_mul_log`,
+* `NumberField.classNumber_div_card_units_le_sqrt_discr_mul_log`,
   `QuadraticAlgebra.classNumber_div_card_units_neg_le`,
   `QuadraticAlgebra.classNumber_neg_le`: logarithmic class number bounds via
-  `DirichletCharacter.norm_LFunction_one_le_one_add_log`.
+  `TauCeti.NumberField.classNumber_le_card_units_mul_sqrt_mul_one_add_log`.
 * `Rat.not_isSquare_neg_natCast`,
   `QuadraticAlgebra.classNumber_neg_of_mod_four_eq_three`,
   `QuadraticAlgebra.classNumber_neg_prime_of_mod_four_eq_three`,
@@ -53,10 +54,14 @@ formula for primes `p ≡ 3 (mod 4)`, and verifies concrete class number benchma
 * `legendreSym.sum_Icc_eq_zero_of_mod_eight_eq_three`,
   `legendreSym.sum_Icc_eq_classNumber_of_mod_eight_eq_seven`: Johnson–Mitchell quarter-interval
   Legendre sum formulas.
-* `QuadraticAlgebra.classNumber_neg_three`, `QuadraticAlgebra.classNumber_neg_five`,
-  `QuadraticAlgebra.classNumber_neg_seven`, `QuadraticAlgebra.classNumber_neg_twenty_three`,
+* `QuadraticAlgebra.classNumber_neg_twenty_three`,
   `legendreSym.sum_Icc_eleven`, `legendreSym.sum_Icc_twenty_three`: concrete benchmark
   evaluations.
+
+## References
+
+* Marc Chamberland, Karl Dilcher, *Sums of the floor function related to class numbers of
+  imaginary quadratic fields*, arXiv:2510.04387 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -206,8 +211,9 @@ theorem two_mul_natAbs_discr_mul_classNumber_eq_neg_card_units_mul_sum
       -(Nat.card (𝓞 K)ˣ : ℤ) *
         ∑ j ∈ Finset.Ico 1 (discr K).natAbs, (j : ℤ) * TauCeti.kroneckerSym (discr K) j := by
   have hDneg := discr_lt_zero_of_isTotallyComplex hK
+  have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
   have hL := DirichletCharacter.LFunction_fundamentalDiscriminantChar_one_of_neg
-    (isFundamentalDiscr_discr hK) hDneg
+    (NumberField.QuadraticField.isFundamentalDiscr_discr K) hDneg
   have hcl := TauCeti.NumberField.classNumber_eq_card_units_mul_LFunction_one hK
   rw [hL, abs_discr_eq_natAbs] at hcl
   have hN0 : ((discr K).natAbs : ℂ) ≠ 0 :=
@@ -285,65 +291,6 @@ theorem two_mul_classNumber_div_card_units_eq_neg_sum
   rw [classNumber_eq_neg_card_units_mul_sum_kroneckerSym hK]
   field_simp [hw_pos.ne']
 
-/-- **Logarithmic upper bound for the class number of an imaginary quadratic field.**
-`h_K ≤ w_K * √|D_K| * (2 + log |D_K|) / (2π)`. -/
-theorem classNumber_le_card_units_mul_sqrt_discr_mul_log
-    {K : Type*} [Field K] [NumberField K] (hK : Module.finrank ℚ K = 2) [IsTotallyComplex K] :
-    (classNumber K : ℝ) ≤
-      (Nat.card (𝓞 K)ˣ : ℝ) * Real.sqrt ((discr K).natAbs : ℝ) *
-        (2 + Real.log ((discr K).natAbs : ℝ)) / (2 * Real.pi) := by
-  have hcl := TauCeti.NumberField.classNumber_eq_card_units_mul_LFunction_one hK
-  have hnorm_lhs : ‖(classNumber K : ℂ)‖ = (classNumber K : ℝ) := by simp
-  have hnorm_rhs :
-      ‖(Nat.card (𝓞 K)ˣ : ℂ) * (Real.sqrt |(discr K : ℝ)| : ℂ) *
-          DirichletCharacter.LFunction
-            ((fundamentalDiscriminantChar (discr K)
-              (isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) 1 /
-          (2 * (Real.pi : ℂ))‖ =
-        (Nat.card (𝓞 K)ˣ : ℝ) * Real.sqrt ((discr K).natAbs : ℝ) *
-          ‖DirichletCharacter.LFunction
-            ((fundamentalDiscriminantChar (discr K)
-              (isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) 1‖ /
-          (2 * Real.pi) := by
-    rw [norm_div, norm_mul, norm_mul, Complex.norm_natCast, abs_discr_eq_natAbs,
-      Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-    have h2pi : ‖(2 * (Real.pi : ℂ))‖ = 2 * Real.pi := by
-      rw [show (2 * (Real.pi : ℂ)) = ((2 * Real.pi : ℝ) : ℂ) by push_cast; rfl,
-        Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-    rw [h2pi]
-  have hDneg := discr_lt_zero_of_isTotallyComplex hK
-  let χ : DirichletCharacter ℂ (discr K).natAbs :=
-    (fundamentalDiscriminantChar (discr K)
-      (isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)
-  have hχ1 : χ ≠ 1 := by
-    intro h1
-    have hodd : χ.Odd := by
-      rw [DirichletCharacter.Odd, MulChar.ringHomComp_apply, Int.coe_castRingHom,
-        fundamentalDiscriminantChar_neg_one, Int.sign_eq_neg_one_of_neg hDneg]
-      norm_num
-    rw [h1] at hodd
-    exact DirichletCharacter.Odd.not_even 1 hodd DirichletCharacter.even_one
-  have : NeZero (discr K).natAbs := ⟨Int.natAbs_ne_zero.mpr hDneg.ne⟩
-  have hL_bd : ‖χ.LFunction 1‖ ≤ 2 + Real.log ((discr K).natAbs : ℝ) :=
-    (DirichletCharacter.norm_LFunction_one_le_one_add_log χ hχ1).trans (by linarith)
-  have hfac_nn : 0 ≤ (Nat.card (𝓞 K)ˣ : ℝ) * Real.sqrt ((discr K).natAbs : ℝ) /
-      (2 * Real.pi) := by positivity
-  rw [← hnorm_lhs, hcl, hnorm_rhs]
-  calc
-    (Nat.card (𝓞 K)ˣ : ℝ) * Real.sqrt ((discr K).natAbs : ℝ) *
-        ‖DirichletCharacter.LFunction
-          ((fundamentalDiscriminantChar (discr K)
-            (isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) 1‖ /
-        (2 * Real.pi)
-      = ((Nat.card (𝓞 K)ˣ : ℝ) * Real.sqrt ((discr K).natAbs : ℝ) / (2 * Real.pi)) *
-          ‖DirichletCharacter.LFunction
-            ((fundamentalDiscriminantChar (discr K)
-              (isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) 1‖ := by ring
-    _ ≤ ((Nat.card (𝓞 K)ˣ : ℝ) * Real.sqrt ((discr K).natAbs : ℝ) / (2 * Real.pi)) *
-          (2 + Real.log ((discr K).natAbs : ℝ)) :=
-        mul_le_mul_of_nonneg_left hL_bd hfac_nn
-    _ = _ := by ring
-
 /-- **Unit-weighted logarithmic upper bound for the class number of an imaginary quadratic field.**
 `h_K / w_K ≤ √|D_K| * (2 + log |D_K|) / (2π)`. -/
 theorem classNumber_div_card_units_le_sqrt_discr_mul_log
@@ -354,12 +301,15 @@ theorem classNumber_div_card_units_le_sqrt_discr_mul_log
   have hw_pos : (0 : ℝ) < Nat.card (𝓞 K)ˣ := by
     rw [TauCeti.NumberField.Units.card_units_of_isTotallyComplex_of_discr hK]
     split_ifs <;> norm_num
+  have hbd := TauCeti.NumberField.classNumber_le_card_units_mul_sqrt_mul_one_add_log hK
+  rw [abs_discr_eq_natAbs] at hbd
   rw [div_le_iff₀ hw_pos]
   calc
     (classNumber K : ℝ)
       ≤ (Nat.card (𝓞 K)ˣ : ℝ) * Real.sqrt ((discr K).natAbs : ℝ) *
-          (2 + Real.log ((discr K).natAbs : ℝ)) / (2 * Real.pi) :=
-        classNumber_le_card_units_mul_sqrt_discr_mul_log hK
+          (1 + Real.log ((discr K).natAbs : ℝ)) / (2 * Real.pi) := hbd
+    _ ≤ (Nat.card (𝓞 K)ˣ : ℝ) * Real.sqrt ((discr K).natAbs : ℝ) *
+          (2 + Real.log ((discr K).natAbs : ℝ)) / (2 * Real.pi) := by gcongr; linarith
     _ = _ := by ring
 
 end NumberField
@@ -411,8 +361,9 @@ theorem classNumber_div_card_units_neg_le {d : ℕ} [NeZero d] :
     (classNumber (QuadraticAlgebra ℚ ((-(d : ℤ) : ℤ) : ℚ) 0) : ℝ) /
         (Nat.card (𝓞 (QuadraticAlgebra ℚ ((-(d : ℤ) : ℤ) : ℚ) 0))ˣ : ℝ) ≤
       Real.sqrt (d : ℝ) * (2 + Real.log (4 * (d : ℝ))) / Real.pi := by
-  obtain ⟨s, b, hs, hb0, hds⟩ :=
-    Int.exists_squarefree_mul_sq (Int.natCast_ne_zero.mpr (NeZero.ne d))
+  let s : ℤ := ((d : ℤ) : ℚ).squarefreePart
+  have hs : Squarefree s := Rat.squarefree_squarefreePart (by exact_mod_cast NeZero.ne d)
+  obtain ⟨b, hb0, hds⟩ := Rat.exists_intCast_eq_squarefreePart_mul_sq (d : ℤ)
   have hs_pos : 0 < s := by
     have hd_pos : (0 : ℤ) < d := Int.natCast_pos.mpr (NeZero.pos d)
     have hb_sq : 0 < b ^ 2 := sq_pos_of_ne_zero hb0
@@ -1123,16 +1074,6 @@ private lemma legendreSym_eq_neg_one_of_forall_sq_ne {p : ℕ} [Fact p.Prime] {a
     (h : ∀ r : ZMod p, r * r ≠ a) : legendreSym p a = -1 :=
   (legendreSym.eq_neg_one_iff p).mpr fun ⟨r, hr⟩ ↦ h r hr.symm
 
-private lemma zmod_five_sq_ne_three : ∀ r : ZMod 5, r * r ≠ (3 : ℤ) := by decide
-
-private lemma zmod_five_cast_five : ((5 : ℤ) : ZMod 5) = 0 := by decide
-
-private lemma zmod_five_sq_ne_seven : ∀ r : ZMod 5, r * r ≠ (7 : ℤ) := by decide
-
-private lemma zmod_five_cast_nine_ne : ((9 : ℤ) : ZMod 5) ≠ 0 := by decide
-
-private lemma zmod_five_three_sq : (3 : ZMod 5) * 3 = ((9 : ℤ) : ZMod 5) := by decide
-
 private lemma zmod_23_cast_three_ne : ((3 : ℤ) : ZMod 23) ≠ 0 := by decide
 
 private lemma zmod_23_seven_sq : (7 : ZMod 23) * 7 = ((3 : ℤ) : ZMod 23) := by decide
@@ -1146,65 +1087,6 @@ private lemma zmod_23_sq_ne_five : ∀ r : ZMod 23, r * r ≠ (5 : ℤ) := by de
 namespace QuadraticAlgebra
 
 open NumberField
-
-/-- Benchmark at `d = 3`: `classNumber (ℚ(√(-3))) = 1`. -/
-theorem classNumber_neg_three :
-    classNumber (QuadraticAlgebra ℚ ((-((3 : ℕ) : ℤ) : ℤ) : ℚ) 0) = 1 := by
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  have : IsTotallyComplex (QuadraticAlgebra ℚ ((-((3 : ℕ) : ℤ) : ℤ) : ℚ) 0) :=
-    isTotallyComplex_iff.mpr (by norm_num)
-  have hform := two_mul_classNumber_div_card_units_neg_prime_three (p := 3) rfl
-  have hK := finrank_eq_two ((-((3 : ℕ) : ℤ) : ℤ) : ℚ) 0
-  have hw : Nat.card (𝓞 (QuadraticAlgebra ℚ ((-((3 : ℕ) : ℤ) : ℤ) : ℚ) 0))ˣ = 6 := by
-    rw [TauCeti.NumberField.Units.card_units_of_isTotallyComplex_of_discr hK,
-      discr_neg_natCast_of_mod_four_eq_three Nat.prime_three.squarefree rfl]
-    simp
-  have h1 : legendreSym 3 1 = 1 := legendreSym.at_one 3
-  have h2 : legendreSym 3 2 = -1 := by
-    rw [legendreSym.at_two (by decide), ZMod.χ₈_nat_eq_if_mod_eight]; norm_num
-  have hsum : ∑ j ∈ (Finset.Ico 1 3 : Finset ℕ), (j : ℚ) * (legendreSym 3 (j : ℤ) : ℚ) = -1 := by
-    rw [show (Finset.Ico 1 3 : Finset ℕ) = {1, 2} by decide, Finset.sum_pair (by decide)]
-    norm_num [h1, h2]
-  rw [hw, hsum] at hform
-  have hq : (classNumber (QuadraticAlgebra ℚ ((-((3 : ℕ) : ℤ) : ℤ) : ℚ) 0) : ℚ) = 1 := by
-    linarith
-  exact_mod_cast hq
-
-/-- Benchmark at `d = 5`: `classNumber (ℚ(√(-5))) = 2`. -/
-theorem classNumber_neg_five :
-    classNumber (QuadraticAlgebra ℚ ((-((5 : ℕ) : ℤ) : ℤ) : ℚ) 0) = 2 := by
-  have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
-  have hform := classNumber_neg_prime_of_mod_four_eq_one_eq_half_sum (p := 5) rfl
-  have h1 : legendreSym 5 1 = 1 := legendreSym.at_one 5
-  have h3 : legendreSym 5 3 = -1 :=
-    legendreSym_eq_neg_one_of_forall_sq_ne (p := 5) zmod_five_sq_ne_three
-  have h5 : legendreSym 5 5 = 0 := (legendreSym.eq_zero_iff 5 5).mpr zmod_five_cast_five
-  have h7 : legendreSym 5 7 = -1 :=
-    legendreSym_eq_neg_one_of_forall_sq_ne (p := 5) zmod_five_sq_ne_seven
-  have h9 : legendreSym 5 9 = 1 :=
-    legendreSym_eq_one_of_sq (p := 5) zmod_five_cast_nine_ne 3 zmod_five_three_sq
-  have hset : ((Finset.Ico (1 : ℕ) (2 * 5)).filter Odd) = ({1, 3, 5, 7, 9} : Finset ℕ) := by
-    decide
-  have hsum : ∑ j ∈ (Finset.Ico (1 : ℕ) (2 * 5)).filter Odd,
-      (-1 : ℚ) ^ ((j - 1) / 2) * (legendreSym 5 (j : ℤ) : ℚ) = 4 := by
-    rw [hset]
-    norm_num [Finset.sum_insert, h1, h3, h5, h7, h9]
-  rw [hsum] at hform
-  have hq : (classNumber (QuadraticAlgebra ℚ ((-((5 : ℕ) : ℤ) : ℤ) : ℚ) 0) : ℚ) = 2 := by
-    linarith
-  exact_mod_cast hq
-
-/-- Benchmark at `d = 7`: `classNumber (ℚ(√(-7))) = 1`. -/
-theorem classNumber_neg_seven :
-    classNumber (QuadraticAlgebra ℚ ((-((7 : ℕ) : ℤ) : ℤ) : ℚ) 0) = 1 := by
-  have : Fact (Nat.Prime 7) := ⟨by decide⟩
-  have hjm := legendreSym.sum_Icc_eq_classNumber_of_mod_eight_eq_seven (p := 7) rfl
-  have hsum : ∑ j ∈ Finset.Icc (1 : ℕ) ((7 - 3) / 4), legendreSym 7 (j : ℤ) = 1 := by
-    rw [show Finset.Icc (1 : ℕ) ((7 - 3) / 4) = {1} by decide, Finset.sum_singleton,
-      Nat.cast_one, legendreSym.at_one]
-  change ∑ j ∈ Finset.Icc (1 : ℕ) ((7 - 3) / 4), legendreSym 7 (j : ℤ) = _ at hjm
-  rw [hsum] at hjm
-  exact_mod_cast hjm.symm
 
 /-- Benchmark at `d = 23`: `classNumber (ℚ(√(-23))) = 3`. -/
 theorem classNumber_neg_twenty_three :

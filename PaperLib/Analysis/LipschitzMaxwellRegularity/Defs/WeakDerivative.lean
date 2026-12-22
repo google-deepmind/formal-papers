@@ -123,7 +123,7 @@ lemma hasMultiIndexWeakDeriv_zero_index {u : Euclid3 → ℝ} (hu : LocallyInteg
 private lemma integrable_mul_of_isSmoothCompactSupportedOn {u φ : Euclid3 → ℝ}
     (hu : LocallyIntegrableOn u Ω volume) (hφ : IsSmoothCompactSupportedOn Ω φ) :
     Integrable (fun x ↦ u x * φ x) volume :=
-  hu.integrable_smul_right_of_hasCompactSupport hφ.2.1.continuous hφ.1 hφ.2.2
+  hu.integrable_smul_right_of_hasCompactSupport hφ.2.1.continuous.continuousOn hφ.1 hφ.2.2
 
 /-- Almost-everywhere uniqueness of real $\alpha$-th weak derivatives on an open set $\Omega$. -/
 theorem HasMultiIndexWeakDeriv.ae_eq (hΩ : IsOpen Ω) {α : Fin 3 → ℕ} {u w₁ w₂ : Euclid3 → ℝ}

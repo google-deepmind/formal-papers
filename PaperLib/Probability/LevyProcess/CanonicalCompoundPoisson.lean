@@ -36,6 +36,11 @@ Realizes canonical compound Poisson processes on `(ℕ → ℝ≥0) × (ℕ → 
 and selected-jump formulas, establishes process-level jump-thinning independence and Markov
 coupling for real càdlàg Lévy processes, and defines a measurable dyadic interval exponential
 functional.
+
+## References
+
+* Martin Minchev, *On a moment determinacy conjecture of Bertoin and Yor*, arXiv:2607.00132
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,7 +185,7 @@ private lemma hasIndepIncrements_poissonCountingProcess (r : ℝ≥0) :
       (indepFun_poissonCountingProcess_sub_history r (ht (Fin.castSucc_le_succ a)))) _ _
       ⟨s a, hs a (Finset.mem_insert_self a S), rfl⟩ (Finset.measurableSet_biInter S fun i hi ↦ ?_)
     let f_hist : (ℕ → ℝ≥0) → Set.Iic (t a.castSucc) → ℕ :=
-      fun ω u ↦ poissonCountingProcess r u.1 ω
+      fun ω u ↦ poissonCountingProcess r u.val ω
     have hm1 : Measurable[MeasurableSpace.comap f_hist inferInstance]
         (fun ω ↦ poissonCountingProcess r (t i.succ) ω -
           poissonCountingProcess r (t i.castSucc) ω) :=
@@ -693,11 +698,11 @@ private lemma largeJumpSkeleton_eq_of_eqOn {a t : ℝ} (ha : 0 < a) (ht : 0 ≤ 
 theorem measurable_levyFiltration_largeJumpPart {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {ξ : ℝ → Ω → ℝ} (hξ : IsLevyProcess P ξ) {a : ℝ} (ha : 0 < a) {t T : ℝ} (ht0 : 0 ≤ t)
     (htT : t ≤ T) : Measurable[levyFiltration ξ T] (fun ω ↦ largeJumpPart (ξ · ω) a t) := by
-  let extPath (ω : Ω) (s : ℝ≥0) : ℝ := if (s : ℝ) ≤ T then ξ s.1 ω else 0
+  let extPath (ω : Ω) (s : ℝ≥0) : ℝ := if (s : ℝ) ≤ T then ξ s.val ω else 0
   have hext : Measurable[levyFiltration ξ T] extPath := measurable_pi_of _ fun s ↦ by
     by_cases hs : (s : ℝ) ≤ T
-    · rw [show (fun ω ↦ extPath ω s) = ξ s.1 from funext fun ω ↦ by simp [extPath, hs]]
-      exact measurable_eval_levyFiltration ξ ⟨s.2, hs⟩
+    · rw [show (fun ω ↦ extPath ω s) = ξ s.val from funext fun ω ↦ by simp [extPath, hs]]
+      exact measurable_eval_levyFiltration ξ ⟨s.val_nonneg, hs⟩
     · rw [show (fun ω ↦ extPath ω s) = fun _ ↦ 0 from funext fun ω ↦ by simp [extPath, hs]]
       exact measurable_const_of _ 0
   have heq : (fun ω ↦ largeJumpPart (ξ · ω) a t) = largeJumpSkeleton a t ∘ extPath := by
@@ -721,7 +726,7 @@ private lemma hasIndepIncrements_of_indepFun_past {Ω E : Type*} [MeasurableSpac
       Measurable[levyFiltration ξ (t : ℝ)] (fun ω ↦ Y t ω - Y s ω))
     (hY_fut : ∀ s t : ℝ≥0, s ≤ t →
       IndepFun (fun ω ↦ Y t ω - Y s ω)
-        (fun ω (u : Set.Icc (0 : ℝ) (s : ℝ)) ↦ ξ u.1 ω) P) :
+        (fun ω (u : Set.Icc (0 : ℝ) (s : ℝ)) ↦ ξ u.val ω) P) :
     HasIndepIncrements Y P := by
   intro n t ht; rw [iIndepFun_iff_measure_inter_preimage_eq_mul]; intro S s hs
   induction S using Finset.induction_on_max with
@@ -997,9 +1002,9 @@ theorem indepFun_smallJumpPart_largeJumpPart_countable {Ω : Type*} [MeasurableS
 restricted to `J` are independent under `P`. -/
 theorem indepFun_smallJumpPart_largeJumpPart_fin {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {ξ : ℝ → Ω → ℝ} (hξ : IsLevyProcess P ξ) {a : ℝ} (ha : 0 < a) (J : Finset ℝ≥0) :
-    IndepFun (fun ω (j : J) ↦ smallJumpPart ξ a (j.1 : ℝ) ω)
-      (fun ω (j : J) ↦ largeJumpPart (ξ · ω) a (j.1 : ℝ)) P :=
-  indepFun_smallJumpPart_largeJumpPart_countable hξ ha fun j : J ↦ j.1
+    IndepFun (fun ω (j : J) ↦ smallJumpPart ξ a (j.val : ℝ) ω)
+      (fun ω (j : J) ↦ largeJumpPart (ξ · ω) a (j.val : ℝ)) P :=
+  indepFun_smallJumpPart_largeJumpPart_countable hξ ha fun j : J ↦ j.val
 
 private lemma identDistrib_largeJumpPart_canonicalCompoundPoisson_path {Ω : Type*}
     [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℝ → Ω → ℝ} (hξ : IsLevyProcess P ξ)
@@ -1047,13 +1052,13 @@ Poisson process. -/
 theorem identDistrib_largeJumpPart_canonicalCompoundPoisson_fin {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {ξ : ℝ → Ω → ℝ} (hξ : IsLevyProcess P ξ) {a : ℝ} (ha : 0 < a)
     (hpos : 0 < hξ.realLevyTriplet.levyMeasure (Set.Ici a)) (J : Finset ℝ≥0) :
-    IdentDistrib (fun ω (j : J) ↦ largeJumpPart (ξ · ω) a (j.1 : ℝ))
+    IdentDistrib (fun ω (j : J) ↦ largeJumpPart (ξ · ω) a (j.val : ℝ))
       (fun z (j : J) ↦ canonicalCompoundPoisson
-        (hξ.realLevyTriplet.levyMeasure (Set.Ici a)).toNNReal (j.1 : ℝ) z)
+        (hξ.realLevyTriplet.levyMeasure (Set.Ici a)).toNNReal (j.val : ℝ) z)
       P (canonicalCompoundPoissonLaw
         (ProbabilityTheory.cond (hξ.realLevyTriplet.levyMeasure.restrict (Set.Ici a)) Set.univ)) :=
   (identDistrib_largeJumpPart_canonicalCompoundPoisson_path hξ ha hpos).comp
-    (Measurable.of_eval fun (j : J) ↦ measurable_pi_apply j.1)
+    (Measurable.of_eval fun (j : J) ↦ measurable_pi_apply j.val)
 
 /-- Arbitrary-index equality in law between `largeJumpPart (ξ ·) a` and the canonical compound
 Poisson process. -/
@@ -1076,12 +1081,12 @@ theorem identDistrib_smallJump_largeJump_expFunctional_future {Ω : Type*} [Meas
     (hpos : 0 < hξ.realLevyTriplet.levyMeasure (Set.Ici a)) {T : ℝ} (hT : 0 ≤ T)
     {ι : Type*} (τ : ι → Set.Icc (0 : ℝ) T) :
     IdentDistrib
-      (fun ω ↦ ((fun i ↦ smallJumpPart ξ a (τ i).1 ω, fun i ↦ largeJumpPart (ξ · ω) a (τ i).1),
+      (fun ω ↦ ((fun i ↦ smallJumpPart ξ a (τ i).val ω, fun i ↦ largeJumpPart (ξ · ω) a (τ i).val),
         expFunctional (fun u ω ↦ ξ (T + u) ω - ξ T ω) ω))
       (fun p : Ω × ((ℕ → ℝ≥0) × (ℕ → ℝ)) × Ω ↦
-        ((fun i ↦ smallJumpPart ξ a (τ i).1 p.1,
+        ((fun i ↦ smallJumpPart ξ a (τ i).val p.1,
           fun i ↦ canonicalCompoundPoisson
-            (hξ.realLevyTriplet.levyMeasure (Set.Ici a)).toNNReal (τ i).1 p.2.1),
+            (hξ.realLevyTriplet.levyMeasure (Set.Ici a)).toNNReal (τ i).val p.2.1),
           expFunctional ξ p.2.2))
       P (P.prod ((canonicalCompoundPoissonLaw
         (ProbabilityTheory.cond (hξ.realLevyTriplet.levyMeasure.restrict (Set.Ici a))
@@ -1093,25 +1098,25 @@ theorem identDistrib_smallJump_largeJump_expFunctional_future {Ω : Type*} [Meas
   have _ := isFiniteMeasure_levy_restrict_Ici hξ.realLevyTriplet.isLevyMeasure ha
   have hνa_pos : νa Set.univ ≠ 0 := by simpa [νa, Measure.restrict_apply_univ] using hpos.ne'
   have _ : IsProbabilityMeasure Q := cond_isProbabilityMeasure hνa_pos
-  let τ' : ι → ℝ≥0 := fun i ↦ ⟨(τ i).1, (τ i).2.1⟩
+  let τ' : ι → ℝ≥0 := fun i ↦ ⟨(τ i).val, (τ i).property.1⟩
   let S_past (ω : Ω) (i : ι) : ℝ := smallJumpPart ξ a (τ' i : ℝ) ω
   let L_past (ω : Ω) (i : ι) : ℝ := largeJumpPart (ξ · ω) a (τ' i : ℝ)
   let L_canon (z : (ℕ → ℝ≥0) × (ℕ → ℝ)) (i : ι) : ℝ := canonicalCompoundPoisson lam (τ' i : ℝ) z
   let E_fut (ω : Ω) : ℝ := expFunctional (fun u ω ↦ ξ (T + u) ω - ξ T ω) ω
   have hmS : Measurable S_past :=
-    Measurable.of_eval fun i ↦ measurable_smallJumpPart hξ ha (τ i).2.1
+    Measurable.of_eval fun i ↦ measurable_smallJumpPart hξ ha (τ i).property.1
   have hmL : Measurable L_past :=
-    Measurable.of_eval fun i ↦ measurable_largeJumpPart hξ ha (τ i).1
+    Measurable.of_eval fun i ↦ measurable_largeJumpPart hξ ha (τ i).val
   have hmLc : Measurable L_canon :=
-    Measurable.of_eval fun i ↦ measurable_canonicalCompoundPoisson lam (τ i).1
+    Measurable.of_eval fun i ↦ measurable_canonicalCompoundPoisson lam (τ i).val
   have hmEf : Measurable E_fut := measurable_expFunctional (hξ.shift hT)
   have hmE : Measurable (expFunctional ξ) := measurable_expFunctional hξ
   have hm_filt : Measurable[levyFiltration ξ T] (fun ω ↦ (S_past ω, L_past ω)) :=
     measurable_prodMk_of (levyFiltration ξ T)
       (measurable_pi_of (levyFiltration ξ T) fun i ↦
-        measurable_levyFiltration_smallJumpPart hξ ha (τ i).2.1 (τ i).2.2)
+        measurable_levyFiltration_smallJumpPart hξ ha (τ i).property.1 (τ i).property.2)
       (measurable_pi_of (levyFiltration ξ T) fun i ↦
-        measurable_levyFiltration_largeJumpPart hξ ha (τ i).2.1 (τ i).2.2)
+        measurable_levyFiltration_largeJumpPart hξ ha (τ i).property.1 (τ i).property.2)
   have hind_pf : IndepFun (fun ω ↦ (S_past ω, L_past ω)) E_fut P := by
     change Indep (MeasurableSpace.comap (fun ω ↦ (S_past ω, L_past ω)) inferInstance)
       (MeasurableSpace.comap E_fut inferInstance) P
@@ -1176,7 +1181,7 @@ theorem measurable_cadlagIntervalExpIntegral (T : ℝ) :
 integral `∫ t in (0 : ℝ)..T, Real.exp (-f t)`. -/
 theorem cadlagIntervalExpIntegral_eq_intervalIntegral {T : ℝ} (hT : 0 < T) {f : ℝ → ℝ}
     (hf : IsCadlag (fun s : ℝ≥0 ↦ f (s : ℝ))) :
-    cadlagIntervalExpIntegral T (fun q : {q : ℚ≥0 // q ≤ 1} ↦ f ((q.1 : ℝ) * T)) =
+    cadlagIntervalExpIntegral T (fun q : {q : ℚ≥0 // q ≤ 1} ↦ f ((q.val : ℝ) * T)) =
       ∫ t in (0 : ℝ)..T, Real.exp (-f t) := by
   have hcad_exp : IsCadlag (fun s : ℝ≥0 ↦ Real.exp (-f (s : ℝ))) :=
     hf.continuous_comp (Real.continuous_exp.comp continuous_neg)

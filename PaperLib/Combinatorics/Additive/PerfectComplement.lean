@@ -70,6 +70,11 @@ classification of perfect additive complements on `ℕ`:
   complements and the De Bruijn–Fang–Sándor classification.
 - `Set.isPerfectAdditiveComplement_mixedRadix_binary`,
   `Set.not_isPerfectAdditiveComplement_even_odd_zero`: concrete positive and negative witnesses.
+
+## References
+
+* Jin-Hui Fang, Csaba Sándor, *On function $SX$ of additive complements*, arXiv:2210.09680
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -198,7 +203,7 @@ private lemma mixedRadixEval_lt_of_top_lt {m : ℕ → ℕ} (hm : ∀ i, 0 < m i
     mixedRadixEval m d₁ < mixedRadixEval m d₂ := by
   have hsplit : ∀ d : ℕ →₀ ℕ,
       d = d.filter (· < k) + Finsupp.single k (d k) + d.filter (k < ·) := fun d ↦ by
-    ext i; simp only [Finsupp.add_apply, Finsupp.filter_apply, Finsupp.single_apply]
+    ext i; simp only [add_apply, Finsupp.filter_apply, Finsupp.single_apply]
     split_ifs <;> simp_all <;> omega
   have hhi : d₁.filter (k < ·) = d₂.filter (k < ·) := by
     ext i; simp only [Finsupp.filter_apply]; split_ifs with h
@@ -262,11 +267,11 @@ theorem existsUnique_mixedRadixEval {m : ℕ → ℕ} (hm : ∀ i, 2 ≤ m i) (n
       have hq : r / mixedRadixProd m k < m k :=
         (Nat.div_lt_iff_lt_mul hPk).mpr (by rw [mul_comm]; exact hr)
       refine ⟨d₀ + Finsupp.single k (r / mixedRadixProd m k), fun i ↦ ?_, fun i hi ↦ ?_, ?_⟩
-      · rw [Finsupp.add_apply, Finsupp.single_apply]; split_ifs with hik
-        · subst hik; rw [hd₀_supp k le_rfl, zero_add]; exact hq
+      · rw [add_apply, Finsupp.single_apply]; split_ifs with hik
+        · rw [hik, hd₀_supp k le_rfl, zero_add]; exact hq
         · rw [add_zero]; exact hd₀_lt i
-      · rw [Finsupp.add_apply, Finsupp.single_apply]
-        have hik : k ≠ i := by omega
+      · rw [add_apply, Finsupp.single_apply]
+        have hik : i ≠ k := by omega
         simp [hik, hd₀_supp i (by omega)]
       · rw [mixedRadixEval_add, mixedRadixEval_single, hd₀_eval]
         exact Nat.mod_add_div' r (mixedRadixProd m k)
@@ -465,7 +470,7 @@ private lemma parityVec_apply (s b : ℕ) (f : Fin s → ℕ) (j : ℕ) :
     classical
     induction t using Finset.induction with
     | empty => simp
-    | @insert a t ha ih => rw [Finset.sum_insert ha, Finsupp.add_apply, ih, Finset.sum_insert ha]
+    | @insert a t ha ih => rw [Finset.sum_insert ha, add_apply, ih, Finset.sum_insert ha]
   dsimp only [parityVec]
   rw [hsum Finset.univ]
   split_ifs with h
@@ -479,7 +484,7 @@ private lemma parityVec_apply (s b : ℕ) (f : Fin s → ℕ) (j : ℕ) :
       · exfalso; apply heq; dsimp only; omega
   · refine Finset.sum_eq_zero fun i _ ↦ ?_
     rw [Finsupp.single_apply]; split_ifs with heq
-    · exfalso; apply h; refine ⟨by omega, ?_, by omega⟩; rw [← heq]; have := i.isLt; omega
+    · exfalso; apply h; refine ⟨by omega, ?_, by omega⟩; rw [heq]; have := i.isLt; omega
     · rfl
 
 private lemma parityVec_apply_step (s b : ℕ) (f : Fin s → ℕ) (k : ℕ) :
@@ -737,7 +742,7 @@ private lemma parityIoc_digits_eq {m : ℕ → ℕ} (hm : ∀ i, 2 ≤ m i) (b t
   let d₁ : ℕ →₀ ℕ := d + Finsupp.single K 1
   have hm0 : ∀ i, 0 < m i := fun i ↦ Nat.zero_lt_of_lt (hm i)
   have hd₁_lt : ∀ j, d₁ j < m j := fun j ↦ by
-    dsimp only [d₁]; rw [Finsupp.add_apply, Finsupp.single_apply]
+    dsimp only [d₁]; rw [add_apply, Finsupp.single_apply]
     split_ifs with h
     · subst h; omega
     · rw [add_zero]; exact hd_lt j
@@ -748,10 +753,10 @@ private lemma parityIoc_digits_eq {m : ℕ → ℕ} (hm : ∀ i, 2 ≤ m i) (b t
     have hkK : K < k := by
       by_contra hle; obtain ⟨i, hi_gt, hi_ne⟩ := hdiff; exact hi_ne (hkt i (by omega))
     have hd₁k : d₁ k = d k := by
-      dsimp only [d₁]; rw [Finsupp.add_apply, Finsupp.single_apply]; simp [show K ≠ k by omega]
+      dsimp only [d₁]; rw [add_apply, Finsupp.single_apply]; simp [show k ≠ K by omega]
     have hkt₁ : ∀ i > k, e i = d₁ i := fun i hi ↦ by
       rw [hkt i hi]; dsimp only [d₁]
-      rw [Finsupp.add_apply, Finsupp.single_apply]; simp [show K ≠ i by omega]
+      rw [add_apply, Finsupp.single_apply]; simp [show i ≠ K by omega]
     rcases Nat.lt_or_gt_of_ne hkne with hlt | hgt
     · exact (Nat.mixedRadixEval_lt_of_top_lt hm0 he_lt hlt hkt).not_ge hx_gt.le
     · exact (Nat.mixedRadixEval_lt_of_top_lt hm0 hd₁_lt (by rw [hd₁k]; exact hgt)
@@ -760,10 +765,10 @@ private lemma parityIoc_digits_eq {m : ℕ → ℕ} (hm : ∀ i, 2 ≤ m i) (b t
   have hle_K : e K ≤ d K + 1 := by
     by_contra hgt
     have hd₁_gt : d₁ K < e K := by
-      dsimp only [d₁]; rw [Finsupp.add_apply, Finsupp.single_apply]; simp; omega
+      dsimp only [d₁]; rw [add_apply, Finsupp.single_apply]; simp; omega
     exact (Nat.mixedRadixEval_lt_of_top_lt hm0 hd₁_lt hd₁_gt fun i hi ↦ by
       rw [htop_e i hi]; dsimp only [d₁]
-      rw [Finsupp.add_apply, Finsupp.single_apply]; simp [show K ≠ i by omega]).not_ge hx_le
+      rw [add_apply, Finsupp.single_apply]; simp [show i ≠ K by omega]).not_ge hx_le
   have hge_K : d K + 1 ≤ e K := by
     by_contra hlt
     rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp (Nat.not_le.mp hlt)) with hlt' | heqK
@@ -806,12 +811,12 @@ private lemma natCount_mixedRadixParitySet_add_step {m : ℕ → ℕ} (hm : ∀ 
       mkF g j = if K < j then d j else if j = K then d K + 1
         else if h : j % 2 = b ∧ (j - b) / 2 < t ∧ b ≤ j then g ⟨(j - b) / 2, h.2.1⟩ else 0 := by
     intro g j; dsimp only [mkF]
-    rw [Finsupp.add_apply, Finsupp.add_apply, Finsupp.filter_apply, Finsupp.single_apply,
+    rw [add_apply, add_apply, Finsupp.filter_apply, Finsupp.single_apply,
       parityVec_apply, Nat.mod_eq_of_lt hb]
     rcases lt_trichotomy j K with hjK | rfl | hjK
-    · simp [hjK.not_gt, hjK.ne', hjK.ne]
+    · simp [hjK.not_gt, hjK.ne]
     · simp [show ¬ (K % 2 = b ∧ (K - b) / 2 < t ∧ b ≤ K) by omega]
-    · simp [hjK, hjK.ne, show ¬ (j % 2 = b ∧ (j - b) / 2 < t ∧ b ≤ j) by omega]
+    · simp [hjK, hjK.ne', show ¬ (j % 2 = b ∧ (j - b) / 2 < t ∧ b ≤ j) by omega]
   have hmkF_par : ∀ g j, j % 2 ≠ b → mkF g j = 0 := fun g j hj ↦ by
     rw [hmkF_apply]; split_ifs with h1 h2 h3
     · exact hd_par j hj
@@ -835,9 +840,9 @@ private lemma natCount_mixedRadixParitySet_add_step {m : ℕ → ℕ} (hm : ∀ 
         ⟨Nat.mixedRadixEval_lt_of_top_lt hm0 hd_lt (k := K)
           (by rw [hmkF_apply]; simp) (fun i hi ↦ by rw [hmkF_apply]; simp [hi]),
         Nat.mixedRadixEval_mono_of_le fun j ↦ ?_⟩⟩
-      dsimp only [d₁]; rw [hmkF_apply, Finsupp.add_apply, Finsupp.single_apply]
+      dsimp only [d₁]; rw [hmkF_apply, add_apply, Finsupp.single_apply]
       rcases lt_trichotomy j K with hjK | rfl | hjK
-      · simp only [hjK.not_gt, hjK.ne, hjK.ne', ↓reduceIte, add_zero]
+      · simp only [hjK.not_gt, hjK.ne, ↓reduceIte, add_zero]
         split_ifs with hmod
         · have hj : 2 * ((j - b) / 2) + b = j := by omega
           have hmem := Finset.mem_range.mp
@@ -846,7 +851,7 @@ private lemma natCount_mixedRadixParitySet_add_step {m : ℕ → ℕ} (hm : ∀ 
           rw [hd_eq]; simpa [hj] using Nat.le_pred_of_lt hmem
         · exact Nat.zero_le _
       · simp
-      · simp [hjK, hjK.ne]
+      · simp [hjK]
     · intro g₁ g₂ hg₁ hg₂ heval
       have hmk_eq := Nat.injOn_mixedRadixEval hm (hmkF_lt g₁ hg₁) (hmkF_lt g₂ hg₂) heval
       funext i; have hi := DFunLike.congr_fun hmk_eq (2 * (i : ℕ) + b)
@@ -1076,7 +1081,7 @@ theorem isPerfectAdditiveComplement_mixedRadixEvenSet_oddSet {m : ℕ → ℕ} (
       by rw [← Nat.mixedRadixEval_add, hsum, hd_eval]⟩, ?_⟩
   rintro ⟨a, b⟩ ⟨⟨e₁, he₁_lt, he₁_odd, rfl⟩, ⟨e₂, he₂_lt, he₂_even, rfl⟩, he_sum⟩
   have he_lt : ∀ i, (e₁ + e₂) i < m i := fun i ↦ by
-    rw [Finsupp.add_apply]
+    rw [add_apply]
     rcases Nat.even_or_odd i with ⟨j, rfl⟩ | ⟨j, rfl⟩
     · rw [show j + j = 2 * j by omega, he₂_even j, add_zero]; exact he₁_lt (2 * j)
     · rw [he₁_odd j, zero_add]; exact he₂_lt (2 * j + 1)
@@ -1084,7 +1089,7 @@ theorem isPerfectAdditiveComplement_mixedRadixEvenSet_oddSet {m : ℕ → ℕ} (
     hd_uniq (e₁ + e₂) ⟨he_lt, by rw [Nat.mixedRadixEval_add]; exact he_sum⟩
   have he₁_eq : e₁ = dEven := by
     ext i; dsimp only [dEven]; rw [Finsupp.filter_apply]
-    have hsum_i := DFunLike.congr_fun he_eq i; rw [Finsupp.add_apply] at hsum_i
+    have hsum_i := DFunLike.congr_fun he_eq i; rw [add_apply] at hsum_i
     rcases Nat.even_or_odd i with ⟨j, rfl⟩ | ⟨j, rfl⟩
     · simp only [show Even (j + j) from ⟨j, rfl⟩, ↓reduceIte]
       rw [← hsum_i, show j + j = 2 * j by omega, he₂_even j, add_zero]

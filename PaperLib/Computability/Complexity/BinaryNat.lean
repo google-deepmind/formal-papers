@@ -43,6 +43,11 @@ Reusable binary `ℕ` and `List ℕ` primitives and deterministic polynomial-tim
   `Computability.computableInPolyTime_sum_binaryNatList`,
   `Computability.computableInPolyTime_maskedSum_binary`,
   `Computability.ComputableInPolyTime.build_binaryNatList`.
+
+## References
+
+* Max Kapur, Sung-Pil Hong, *The College Application Problem*, arXiv:2205.01869 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -32,6 +32,12 @@ bounded-degree polynomials over topological fields via Lagrange interpolation.
   polynomials of bounded degree over a topological field.
 * `Polynomial.tendsto_coeff_of_tendsto_eval_linear`: two-node specialization on `{0, 1}` for
   polynomials of `natDegree ≤ 1`.
+
+## References
+
+* S. M. Nagiyev, A. M. Jafarova, E. I. Jafarov, *The Wigner function of a semiconfined harmonic
+  oscillator model with a position-dependent effective mass*, arXiv:2302.12673 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

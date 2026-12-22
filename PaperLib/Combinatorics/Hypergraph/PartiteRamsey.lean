@@ -52,6 +52,11 @@ Erdős–Simonovits hypergraph supersaturation, and a superset counting bound:
 - `PaperLib.UniformHypergraph.exists_isCompletePartiteSpan_of_dense`
 - `PaperLib.UniformHypergraph.exists_supersaturation_complete_partite`
 - `PaperLib.UniformHypergraph.card_completePartiteSpanFinset_superset_le`
+
+## References
+
+* Nóra Frankl, Attila Jung, István Tomon, *The Quantitative Fractional Helly theorem*,
+  arXiv:2402.12268 (2024) (source licensed under CC BY 4.0).
 -/
 
 open Finset
@@ -238,12 +243,12 @@ private lemma exists_perm_image_eq_of_card_eq {V : Type*} [Finite V] [DecidableE
     change (Equiv.sumCompl (· ∈ e₂))
       ((Equiv.sumCongr φ₁ φ₂) ((Equiv.sumCompl (· ∈ e₁)).symm v)) ∈ e₂
     rw [Equiv.sumCompl_symm_apply_of_pos hv]
-    exact (φ₁ ⟨v, hv⟩).2
+    exact (φ₁ ⟨v, hv⟩).property
   · intro hw
-    refine ⟨(φ₁.symm ⟨w, hw⟩).1, (φ₁.symm ⟨w, hw⟩).2, ?_⟩
+    refine ⟨(φ₁.symm ⟨w, hw⟩).val, (φ₁.symm ⟨w, hw⟩).property, ?_⟩
     change (Equiv.sumCompl (· ∈ e₂))
-      ((Equiv.sumCongr φ₁ φ₂) ((Equiv.sumCompl (· ∈ e₁)).symm (φ₁.symm ⟨w, hw⟩).1)) = w
-    rw [Equiv.sumCompl_symm_apply_of_pos (φ₁.symm ⟨w, hw⟩).2]
+      ((Equiv.sumCongr φ₁ φ₂) ((Equiv.sumCompl (· ∈ e₁)).symm (φ₁.symm ⟨w, hw⟩).val)) = w
+    rw [Equiv.sumCompl_symm_apply_of_pos (φ₁.symm ⟨w, hw⟩).property]
     simp
 
 private lemma pairwise_disjoint_part {h t : ℕ} {V : Type*} [DecidableEq V]
@@ -370,7 +375,8 @@ private def restrictToFinset {h : ℕ} {V : Type*} [DecidableEq V]
     (H : UniformHypergraph h V) (U : Finset V) :
     UniformHypergraph h {v : V // v ∈ U} where
   edges := ((H.induce U).edges.attach).image fun e ↦
-    e.1.attach.image fun x ↦ (⟨x.1, (mem_induce_edges_iff.mp e.2).2 x.2⟩ : {v : V // v ∈ U})
+    e.val.attach.image fun x ↦ (⟨x.val,
+        (mem_induce_edges_iff.mp e.property).2 x.property⟩ : {v : V // v ∈ U})
   edge_card e' he' := by
     rcases mem_image.mp he' with ⟨⟨e, he⟩, _, rfl⟩
     rw [card_image_of_injective _ fun ⟨a, _⟩ ⟨b, _⟩ hEq ↦ by
@@ -390,7 +396,7 @@ private lemma card_edges_restrictToFinset {h : ℕ} {V : Type*} [DecidableEq V]
   constructor
   · intro hv
     have hmem : (⟨v, (mem_induce_edges_iff.mp he₁).2 hv⟩ : {y : V // y ∈ U}) ∈
-        e₂.attach.image fun x ↦ ⟨x.1, (mem_induce_edges_iff.mp he₂).2 x.2⟩ := by
+        e₂.attach.image fun x ↦ ⟨x.val, (mem_induce_edges_iff.mp he₂).2 x.property⟩ := by
       rw [← hEq]
       exact mem_image.mpr ⟨⟨v, hv⟩, mem_attach _ _, rfl⟩
     rcases mem_image.mp hmem with ⟨⟨w, hw⟩, _, hvw⟩
@@ -398,7 +404,7 @@ private lemma card_edges_restrictToFinset {h : ℕ} {V : Type*} [DecidableEq V]
     exact hwv ▸ hw
   · intro hv
     have hmem : (⟨v, (mem_induce_edges_iff.mp he₂).2 hv⟩ : {y : V // y ∈ U}) ∈
-        e₁.attach.image fun x ↦ ⟨x.1, (mem_induce_edges_iff.mp he₁).2 x.2⟩ := by
+        e₁.attach.image fun x ↦ ⟨x.val, (mem_induce_edges_iff.mp he₁).2 x.property⟩ := by
       rw [hEq]
       exact mem_image.mpr ⟨⟨v, hv⟩, mem_attach _ _, rfl⟩
     rcases mem_image.mp hmem with ⟨⟨w, hw⟩, _, hvw⟩
@@ -422,12 +428,12 @@ private lemma isCompletePartiteSpan_of_restrictToFinset {h m : ℕ} {V : Type*} 
   · intro i
     rw [card_image_of_injective _ Subtype.val_injective, hB'card i]
   · intro f hf
-    have hf' : ∀ i : Fin h, ∃ x ∈ B' i, x.1 = f i := fun i ↦ by
+    have hf' : ∀ i : Fin h, ∃ x ∈ B' i, x.val = f i := fun i ↦ by
       rcases mem_image.mp (hf i) with ⟨x, hx, hxf⟩
       exact ⟨x, hx, hxf⟩
     let f' : Fin h → {v : V // v ∈ U} := fun i ↦ (hf' i).choose
     have hf'_mem : ∀ i, f' i ∈ B' i := fun i ↦ (hf' i).choose_spec.1
-    have hf'_val : ∀ i, (f' i).1 = f i := fun i ↦ (hf' i).choose_spec.2
+    have hf'_val : ∀ i, (f' i).val = f i := fun i ↦ (hf' i).choose_spec.2
     have hedge' := hB'edges f' hf'_mem
     rcases mem_image.mp hedge' with ⟨⟨e, he⟩, _, heEq⟩
     have himg_eq : univ.image f = e := by
@@ -436,7 +442,7 @@ private lemma isCompletePartiteSpan_of_restrictToFinset {h m : ℕ} {V : Type*} 
       constructor
       · rintro ⟨i, rfl⟩
         have hmem : f' i ∈ e.attach.image fun x ↦
-            (⟨x.1, (mem_induce_edges_iff.mp he).2 x.2⟩ : {y : V // y ∈ U}) := by
+            (⟨x.val, (mem_induce_edges_iff.mp he).2 x.property⟩ : {y : V // y ∈ U}) := by
           rw [heEq]
           exact mem_image_of_mem f' (mem_univ i)
         rcases mem_image.mp hmem with ⟨⟨w, hw⟩, _, hEq⟩
@@ -453,7 +459,7 @@ private lemma isCompletePartiteSpan_of_restrictToFinset {h m : ℕ} {V : Type*} 
   · intro v hv
     rcases mem_biUnion.mp hv with ⟨i, _, hvi⟩
     rcases mem_image.mp hvi with ⟨x, _, rfl⟩
-    exact x.2
+    exact x.property
 
 private lemma exists_isCompletePartiteSpan_of_dense_exact.{u} {h m : ℕ} (hh : 1 ≤ h) (hm : 1 ≤ m)
     {α : ℝ} (hα : 0 < α) :

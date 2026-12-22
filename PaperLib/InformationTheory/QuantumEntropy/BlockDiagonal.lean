@@ -27,6 +27,11 @@ two-by-two Hermitian matrices.
   `Matrix.IsHermitian.vonNeumannEntropy_fromBlocks_zero`.
 - `Matrix.twoByTwoHermitian`, `Matrix.isHermitian_twoByTwoHermitian`,
   `Matrix.vonNeumannEntropy_twoByTwoHermitian_eq_diag`.
+
+## References
+
+* Yingcheng Li, *Characterizing the ambiguity in topological entanglement entropy*,
+  arXiv:2311.17569 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -429,7 +434,7 @@ theorem vonNeumannEntropy_twoByTwoHermitian_eq_diag (a : ℝ) (c : 𝕜) :
       dsimp [s]
       rw [← RCLike.ofReal_inv, ← RCLike.ofReal_mul, ← mul_inv,
         Real.mul_self_sqrt (by norm_num), RCLike.ofReal_inv, RCLike.ofReal_ofNat]
-    have hs_star : star s = s := by simp [s, RCLike.star_def]
+    have hs_star : star s = s := by simp [s]
     let U : Matrix (Fin 2) (Fin 2) 𝕜 := Matrix.of fun i j ↦ match i, j with
       | 0, 0 => s
       | 0, 1 => s

@@ -31,6 +31,12 @@ energy `O(n⁻¹)` estimate in
   `Polynomial.eval_zero_jacobiPoly_even`,
   `Polynomial.exists_const_mul_rpow_le_abs_eval_zero_jacobiPoly_even`,
   `Polynomial.not_exists_abs_eval_zero_jacobiPoly_le_rpow_of_lt_neg_half`.
+
+## References
+
+* Leonardo Cunha, Gauthier Gidel, Fabian Pedregosa, Damien Scieur, Courtney Paquette, *Only
+  Tails Matter: Average-Case Universality and Robustness in the Convex Regime*, arXiv:2206.09901
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

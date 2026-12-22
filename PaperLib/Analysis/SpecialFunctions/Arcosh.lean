@@ -34,6 +34,11 @@ chain-rule, and reciprocal $(0, 1)$ API for `Real.arcosh`.
   $t \mapsto \mathrm{arcosh}(t^{-1})$ on $(0, 1)$.
 * `Real.arcosh_two_eq`, `Real.arcosh_two_pos`, `Real.arcosh_eval_zero`: concrete evaluation at
   $x = 2$ and totalized off-domain evaluation at $x = 0$.
+
+## References
+
+* Barkat A. Bhayo, Vladimir Božin, David Kalaj, Matti Vuorinen, *Norm inequalities for vector
+  functions*, arXiv:1008.4254 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -115,10 +120,10 @@ theorem arcosh_lt_arcosh_iff {x y : ℝ} (hx : 1 ≤ x) (hy : 1 ≤ y) :
 `Real.arcosh`. -/
 noncomputable def coshOrderIso : Set.Ici (0 : ℝ) ≃o Set.Ici (1 : ℝ) where
   toFun x := ⟨Real.cosh x, mem_Ici.mpr (one_le_cosh x)⟩
-  invFun y := ⟨arcosh y, mem_Ici.mpr (arcosh_nonneg (mem_Ici.mp y.2))⟩
-  left_inv x := Subtype.ext (arcosh_cosh (mem_Ici.mp x.2))
-  right_inv y := Subtype.ext (cosh_arcosh (mem_Ici.mp y.2))
-  map_rel_iff' {x y} := strictMonoOn_cosh_Ici.le_iff_le x.2 y.2
+  invFun y := ⟨arcosh y, mem_Ici.mpr (arcosh_nonneg (mem_Ici.mp y.property))⟩
+  left_inv x := Subtype.ext (arcosh_cosh (mem_Ici.mp x.property))
+  right_inv y := Subtype.ext (cosh_arcosh (mem_Ici.mp y.property))
+  map_rel_iff' {x y} := strictMonoOn_cosh_Ici.le_iff_le x.property y.property
 
 /-- Forward coercion evaluation of `Real.coshOrderIso`. -/
 @[simp, grind =]

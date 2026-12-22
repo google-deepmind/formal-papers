@@ -60,6 +60,8 @@ x)`
 * P. Edelman and C. Greene, *Balanced tableaux*, Adv. Math. 63 (1987), 42--99.
 * R. P. Stanley, *On the number of reduced decompositions of elements of Coxeter groups*,
   European J. Combin. 5 (1984), 359--372.
+* Alex Bouquet, Andrés R. Vindas-Meléndez, *Combinatorial Results on Barcode Lattices*,
+  arXiv:2312.08705 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,7 +157,7 @@ private theorem length_lt_of_strictMono_lt {m : ℕ} {l : List ℕ} (hpw : l.Pai
     (hb : ∀ a ∈ l, a < m) : l.length ≤ m := by
   have hlt := sortedLT_iff_pairwise.mpr hpw
   have hinj :
-      Function.Injective (fun i : Fin l.length ↦ (⟨l[i.1], hb _ (getElem_mem _)⟩ : Fin m)) :=
+      Function.Injective (fun i : Fin l.length ↦ (⟨l[i.val], hb _ (getElem_mem _)⟩ : Fin m)) :=
     fun i j hij ↦ hlt.strictMono_get.injective (congrArg Fin.val hij)
   simpa using Fintype.card_le_of_injective _ hinj
 
@@ -180,7 +182,7 @@ theorem length_rows_le {n : ℕ} (P : EGTableau n) : P.rows.length ≤ n - 1 := 
 /-- `EGTableau n` is finite for every `n`. -/
 theorem finite (n : ℕ) : Finite (EGTableau n) := by
   let enc : EGTableau n → Fin (n - 1) → Fin (n - 1) → Option (Fin (n - 1)) :=
-    fun P i j ↦ (P.rows[i.1]?.getD [])[j.1]?.bind fun a ↦
+    fun P i j ↦ (P.rows[i.val]?.getD [])[j.val]?.bind fun a ↦
       if h : a < n - 1 then some ⟨a, h⟩ else none
   have hinj : Function.Injective enc := by
     intro P Q hPQ
@@ -263,26 +265,27 @@ noncomputable def egRowInsertEquiv (n : ℕ) :
       {p : EGTableau n × ℕ //
         (p.1.rows.getD (p.2 + 1) []).length < (p.1.rows.getD p.2 []).length} where
   toFun p :=
-    let P := p.1.1
-    let x := p.1.2
-    let rows' := egRowInsert x.1 P.rows
-    let k := egRowInsertIndex x.1 P.rows
+    let P := p.val.1
+    let x := p.val.2
+    let rows' := egRowInsert x.val P.rows
+    let k := egRowInsertIndex x.val P.rows
     have htab' : rows'.IsEGTableauRows :=
-      isEGTableauRows_egRowInsert x.isLt P.isEGTableauRows P.lt_sub_one p.2
+      isEGTableauRows_egRowInsert x.isLt P.isEGTableauRows P.lt_sub_one p.property
     have hb' : ∀ a ∈ rows'.flatten, a < n - 1 := fun a ha ↦ by
       rcases mem_flatten_egRowInsert_subset ha with rfl | ha
       · exact x.isLt
       · exact P.lt_sub_one a ha
     have hred' : (permCoxeterSystem n).IsReduced (egFinRowWord n rows') :=
       isReduced_egFinRowWord_egRowInsert x.isLt
-        (fun r hr ↦ P.isEGTableauRows.pairwise_lt r hr) P.lt_sub_one p.2
+        (fun r hr ↦ P.isEGTableauRows.pairwise_lt r hr) P.lt_sub_one p.property
     ⟨(⟨rows', htab', hb', hred'⟩, k),
-      length_getD_succ_egRowInsertIndex_lt P.isEGTableauRows.isTableauRows.sortedGE_map_length x.1⟩
+      length_getD_succ_egRowInsertIndex_lt P.isEGTableauRows.isTableauRows.sortedGE_map_length
+        x.val⟩
   invFun p :=
-    let P := p.1.1
-    let k := p.1.2
+    let P := p.val.1
+    let k := p.val.2
     have hspec := exists_egReverseRowInsert_of_isEGTableauRows P.isEGTableauRows P.lt_sub_one
-      P.isReduced p.2
+      P.isReduced p.property
     let res := egReverseRowInsert k P.rows
     ⟨(⟨res.1, hspec.choose_spec.1, hspec.choose_spec.2.1,
         hspec.choose_spec.2.2.2.2.2.2⟩, ⟨res.2, hspec.choose⟩), by
@@ -293,7 +296,7 @@ noncomputable def egRowInsertEquiv (n : ℕ) :
         length_egFinRowWord P.lt_sub_one]⟩
   left_inv p := by
     rcases p with ⟨⟨P, x⟩, hred⟩
-    have hrev := egReverseRowInsert_egRowInsert x.1 P.isEGTableauRows.nil_notMem
+    have hrev := egReverseRowInsert_egRowInsert x.val P.isEGTableauRows.nil_notMem
       P.isEGTableauRows.pairwise_lt
     apply Subtype.ext
     apply Prod.ext
@@ -312,13 +315,13 @@ noncomputable def egRowInsertEquiv (n : ℕ) :
 theorem egRowInsertEquiv_apply_rows {n : ℕ}
     (p : {p : EGTableau n × Fin (n - 1) //
       (permCoxeterSystem n).IsReduced (p.1.finRowWord ++ [p.2])}) :
-    (egRowInsertEquiv n p).1.1.rows = egRowInsert p.1.2.1 p.1.1.rows := (rfl)
+    (egRowInsertEquiv n p).val.1.rows = egRowInsert p.val.2.val p.val.1.rows := (rfl)
 
 @[simp, grind =]
 theorem egRowInsertEquiv_apply_snd {n : ℕ}
     (p : {p : EGTableau n × Fin (n - 1) //
       (permCoxeterSystem n).IsReduced (p.1.finRowWord ++ [p.2])}) :
-    (egRowInsertEquiv n p).1.2 = egRowInsertIndex p.1.2.1 p.1.1.rows := (rfl)
+    (egRowInsertEquiv n p).val.2 = egRowInsertIndex p.val.2.val p.val.1.rows := (rfl)
 
 end EGTableau
 
@@ -363,8 +366,8 @@ theorem egInsert_nil (n : ℕ) : egInsert ([] : List (Fin (n - 1))) = ([], []) :
 @[simp, grind =]
 theorem egInsert_append_singleton {n : ℕ} (ω : List (Fin (n - 1))) (x : Fin (n - 1)) :
     egInsert (ω ++ [x]) =
-      (egRowInsert x.1 (egInsert ω).1,
-        (egInsert ω).2 ++ [egRowInsertIndex x.1 (egInsert ω).1]) := by
+      (egRowInsert x.val (egInsert ω).1,
+        (egInsert ω).2 ++ [egRowInsertIndex x.val (egInsert ω).1]) := by
   simp [egInsert]
 
 /-- The recording word of `egInsert ω` has the same length as `ω`. -/
@@ -414,9 +417,9 @@ private theorem egInsert_spec {n : ℕ} {ω : List (Fin (n - 1))}
       · rw [(permCoxeterSystem n).wordProd_append, hwp_T, ← (permCoxeterSystem n).wordProd_append]
       · rw [length_append, length_singleton, length_append, length_singleton,
           ← hred_pre.eq, ← hwp_T, hred_T.eq]
-    have hx_eq : (⟨x.1, x.isLt⟩ : Fin (n - 1)) = x := Fin.ext rfl
+    have hx_eq : (⟨x.val, x.isLt⟩ : Fin (n - 1)) = x := Fin.ext rfl
     have hred_step' :
-        (permCoxeterSystem n).IsReduced (egFinRowWord n (egInsert ω).1 ++ [⟨x.1, x.isLt⟩]) :=
+        (permCoxeterSystem n).IsReduced (egFinRowWord n (egInsert ω).1 ++ [⟨x.val, x.isLt⟩]) :=
       hx_eq.symm ▸ hred_step
     rw [egInsert_append_singleton]
     refine ⟨isEGTableauRows_egRowInsert x.isLt htab (lt_sub_one_egInsert_fst ω) hred_step',
@@ -455,7 +458,7 @@ theorem isLatticeWord_egInsert_snd {n : ℕ} {ω : List (Fin (n - 1))}
     rw [egInsert_append_singleton, isLatticeWord_append_singleton]
     refine ⟨ih hred_pre, fun i hi ↦ ?_⟩
     rw [← length_getD_egInsert_fst, ← length_getD_egInsert_fst]
-    have htab : (egRowInsert x.1 (egInsert ω).1).IsEGTableauRows := by
+    have htab : (egRowInsert x.val (egInsert ω).1).IsEGTableauRows := by
       simpa only [egInsert_append_singleton] using isEGTableauRows_egInsert_fst hred
     exact length_getD_succ_lt_of_egRowInsertIndex_eq_succ htab hi
 
@@ -477,9 +480,9 @@ theorem egInsert_injOn_isReduced (n : ℕ) :
     have hv' : (permCoxeterSystem n).IsReduced v := by simpa using hv.take v.length
     simp only [egInsert_append_singleton, Prod.mk.injEq, append_singleton_inj] at h
     obtain ⟨hins, hrec, hidx⟩ := h
-    have h1 := egReverseRowInsert_egRowInsert x.1 (isEGTableauRows_egInsert_fst hω').nil_notMem
+    have h1 := egReverseRowInsert_egRowInsert x.val (isEGTableauRows_egInsert_fst hω').nil_notMem
       (isEGTableauRows_egInsert_fst hω').pairwise_lt
-    have h2 := egReverseRowInsert_egRowInsert y.1 (isEGTableauRows_egInsert_fst hv').nil_notMem
+    have h2 := egReverseRowInsert_egRowInsert y.val (isEGTableauRows_egInsert_fst hv').nil_notMem
       (isEGTableauRows_egInsert_fst hv').pairwise_lt
     rw [hins, hidx, h2, Prod.mk.injEq] at h1
     obtain ⟨hP, hxy⟩ := h1
@@ -576,16 +579,16 @@ theorem finite_reducedWord (n : ℕ) (σ : Equiv.Perm (Fin n)) :
       {ω : List (Fin (n - 1)) //
         (permCoxeterSystem n).IsReduced ω ∧ (permCoxeterSystem n).wordProd ω = σ} →
         Fin ((permCoxeterSystem n).length σ) → Fin (n - 1) :=
-    fun ω i ↦ ω.1[i.1]'(by
-      have hlen : (permCoxeterSystem n).length σ = ω.1.length :=
-        (congrArg (permCoxeterSystem n).length ω.2.2).symm.trans ω.2.1.eq
+    fun ω i ↦ ω.val[i.val]'(by
+      have hlen : (permCoxeterSystem n).length σ = ω.val.length :=
+        (congrArg (permCoxeterSystem n).length ω.property.2).symm.trans ω.property.1.eq
       exact hlen ▸ i.isLt)
   have hinj : Function.Injective enc := by
     intro ω₁ ω₂ h
-    have hl₁ : ω₁.1.length = (permCoxeterSystem n).length σ :=
-      (ω₁.2.1.eq).symm.trans (congrArg (permCoxeterSystem n).length ω₁.2.2)
-    have hl₂ : ω₂.1.length = (permCoxeterSystem n).length σ :=
-      (ω₂.2.1.eq).symm.trans (congrArg (permCoxeterSystem n).length ω₂.2.2)
+    have hl₁ : ω₁.val.length = (permCoxeterSystem n).length σ :=
+      (ω₁.property.1.eq).symm.trans (congrArg (permCoxeterSystem n).length ω₁.property.2)
+    have hl₂ : ω₂.val.length = (permCoxeterSystem n).length σ :=
+      (ω₂.property.1.eq).symm.trans (congrArg (permCoxeterSystem n).length ω₂.property.2)
     apply Subtype.ext
     refine ext_getElem (hl₁.trans hl₂.symm) fun i hi₁ _ ↦ ?_
     exact congrFun h ⟨i, hl₁ ▸ hi₁⟩
@@ -608,19 +611,19 @@ noncomputable instance instFintypeReducedWordSucc (m : ℕ) (σ : Equiv.Perm (Fi
 private noncomputable def egReducedWordMap (n : ℕ) (σ : Equiv.Perm (Fin n))
     (ω : {ω : List (Fin (n - 1)) //
       (permCoxeterSystem n).IsReduced ω ∧ (permCoxeterSystem n).wordProd ω = σ}) :
-    Σ P : {P : EGTableau n // P.wordProd = σ}, StandardYoungTableau P.1.shape :=
-  let P := egInsertTableau ω.1 ω.2.1
-  let hP : P.wordProd = σ := (wordProd_egInsertTableau ω.1 ω.2.1).trans ω.2.2
+    Σ P : {P : EGTableau n // P.wordProd = σ}, StandardYoungTableau P.val.shape :=
+  let P := egInsertTableau ω.val ω.property.1
+  let hP : P.wordProd = σ := (wordProd_egInsertTableau ω.val ω.property.1).trans ω.property.2
   let Q : StandardYoungTableau P.shape :=
     (StandardYoungTableau.latticeWordEquiv P.shape).symm
-      ⟨(egInsert ω.1).2, isLatticeWord_egInsert_snd ω.2.1, fun i ↦ by
+      ⟨(egInsert ω.val).2, isLatticeWord_egInsert_snd ω.property.1, fun i ↦ by
         rw [P.rowLen_shape, rows_egInsertTableau, length_getD_egInsert_fst]⟩
   ⟨⟨P, hP⟩, Q⟩
 
 private theorem sigma_syt_rowWord_eq {n : ℕ} {σ : Equiv.Perm (Fin n)}
     {P₁ P₂ : {P : EGTableau n // P.wordProd = σ}}
-    {Q₁ : StandardYoungTableau P₁.1.shape} {Q₂ : StandardYoungTableau P₂.1.shape}
-    (h : (⟨P₁, Q₁⟩ : Σ P : {P : EGTableau n // P.wordProd = σ}, StandardYoungTableau P.1.shape) =
+    {Q₁ : StandardYoungTableau P₁.val.shape} {Q₂ : StandardYoungTableau P₂.val.shape}
+    (h : (⟨P₁, Q₁⟩ : Σ P : {P : EGTableau n // P.wordProd = σ}, StandardYoungTableau P.val.shape) =
       ⟨P₂, Q₂⟩) : Q₁.rowWord = Q₂.rowWord := by
   have hP : P₁ = P₂ := congrArg Sigma.fst h
   subst hP
@@ -628,9 +631,9 @@ private theorem sigma_syt_rowWord_eq {n : ℕ} {σ : Equiv.Perm (Fin n)}
 
 private theorem sigma_syt_eq_of_eq {n : ℕ} {σ : Equiv.Perm (Fin n)}
     {P₁ P₂ : {P : EGTableau n // P.wordProd = σ}}
-    {Q₁ : StandardYoungTableau P₁.1.shape} {Q₂ : StandardYoungTableau P₂.1.shape}
-    (hP : P₁.1.rows = P₂.1.rows) (hQ : Q₁.rowWord = Q₂.rowWord) :
-    (⟨P₁, Q₁⟩ : Σ P : {P : EGTableau n // P.wordProd = σ}, StandardYoungTableau P.1.shape) =
+    {Q₁ : StandardYoungTableau P₁.val.shape} {Q₂ : StandardYoungTableau P₂.val.shape}
+    (hP : P₁.val.rows = P₂.val.rows) (hQ : Q₁.rowWord = Q₂.rowWord) :
+    (⟨P₁, Q₁⟩ : Σ P : {P : EGTableau n // P.wordProd = σ}, StandardYoungTableau P.val.shape) =
       ⟨P₂, Q₂⟩ := by
   have hP' : P₁ = P₂ := Subtype.ext (EGTableau.ext hP)
   subst hP'
@@ -642,17 +645,18 @@ words for `σ` are in bijection with pairs `(P, Q)` where `P` is an Edelman--Gre
 noncomputable def egReducedWordEquiv (n : ℕ) (σ : Equiv.Perm (Fin n)) :
     {ω : List (Fin (n - 1)) //
         (permCoxeterSystem n).IsReduced ω ∧ (permCoxeterSystem n).wordProd ω = σ} ≃
-      Σ P : {P : EGTableau n // P.wordProd = σ}, StandardYoungTableau P.1.shape :=
+      Σ P : {P : EGTableau n // P.wordProd = σ}, StandardYoungTableau P.val.shape :=
   Equiv.ofBijective (egReducedWordMap n σ) <| by
     constructor
     · intro ω₁ ω₂ h
-      have hP_rows : (egInsert ω₁.1).1 = (egInsert ω₂.1).1 :=
-        congrArg (fun x ↦ x.1.1.rows) h
+      have hP_rows : (egInsert ω₁.val).1 = (egInsert ω₂.val).1 :=
+        congrArg (fun x ↦ x.1.val.rows) h
       have hQ_rw := sigma_syt_rowWord_eq h
       dsimp only [egReducedWordMap] at hQ_rw
       rw [StandardYoungTableau.rowWord_latticeWordEquiv_symm,
         StandardYoungTableau.rowWord_latticeWordEquiv_symm] at hQ_rw
-      exact Subtype.ext (egInsert_injOn_isReduced n ω₁.2.1 ω₂.2.1 (Prod.ext hP_rows hQ_rw))
+      exact Subtype.ext (egInsert_injOn_isReduced n ω₁.property.1 ω₂.property.1
+        (Prod.ext hP_rows hQ_rw))
     · rintro ⟨⟨P, hP⟩, Q⟩
       obtain ⟨ω, hωred, hωwp, hωins⟩ := exists_egInsert_eq_of_egTableau P Q.rowWord
         Q.isLatticeWord_rowWord Q.count_rowWord
@@ -666,13 +670,13 @@ noncomputable def egReducedWordEquiv (n : ℕ) (σ : Equiv.Perm (Fin n)) :
 theorem egReducedWordEquiv_apply_fst_rows (n : ℕ) (σ : Equiv.Perm (Fin n))
     (ω : {ω : List (Fin (n - 1)) //
       (permCoxeterSystem n).IsReduced ω ∧ (permCoxeterSystem n).wordProd ω = σ}) :
-    (egReducedWordEquiv n σ ω).1.1.rows = (egInsert ω.1).1 := (rfl)
+    (egReducedWordEquiv n σ ω).1.val.rows = (egInsert ω.val).1 := (rfl)
 
 @[simp, grind =]
 theorem egReducedWordEquiv_apply_snd_rowWord (n : ℕ) (σ : Equiv.Perm (Fin n))
     (ω : {ω : List (Fin (n - 1)) //
       (permCoxeterSystem n).IsReduced ω ∧ (permCoxeterSystem n).wordProd ω = σ}) :
-    (egReducedWordEquiv n σ ω).2.rowWord = (egInsert ω.1).2 := by
+    (egReducedWordEquiv n σ ω).2.rowWord = (egInsert ω.val).2 := by
   dsimp only [egReducedWordEquiv, Equiv.ofBijective_apply, egReducedWordMap]
   exact StandardYoungTableau.rowWord_latticeWordEquiv_symm _
 
@@ -682,18 +686,18 @@ Edelman--Greene tableaux `P` with `P.wordProd = σ`. -/
 theorem card_reducedWords_eq_sum_standardCount (n : ℕ) (σ : Equiv.Perm (Fin n)) :
     Fintype.card {ω : List (Fin (n - 1)) //
         (permCoxeterSystem n).IsReduced ω ∧ (permCoxeterSystem n).wordProd ω = σ} =
-      ∑ P : {P : EGTableau n // P.wordProd = σ}, standardCount P.1.shape := by
+      ∑ P : {P : EGTableau n // P.wordProd = σ}, standardCount P.val.shape := by
   rw [Fintype.card_congr (egReducedWordEquiv n σ), Fintype.card_sigma]
   simp only [standardCount_def]
 
 @[simp, grind =]
 theorem egInsert_egReducedWordEquiv_symm (n : ℕ) (σ : Equiv.Perm (Fin n))
-    (x : Σ P : {P : EGTableau n // P.wordProd = σ}, StandardYoungTableau P.1.shape) :
-    egInsert ((egReducedWordEquiv n σ).symm x).1 = (x.1.1.rows, x.2.rowWord) := by
+    (x : Σ P : {P : EGTableau n // P.wordProd = σ}, StandardYoungTableau P.val.shape) :
+    egInsert ((egReducedWordEquiv n σ).symm x).val = (x.1.val.rows, x.2.rowWord) := by
   have happ := (egReducedWordEquiv n σ).apply_symm_apply x
-  have h1 : (egInsert ((egReducedWordEquiv n σ).symm x).1).1 = x.1.1.rows := by
+  have h1 : (egInsert ((egReducedWordEquiv n σ).symm x).val).1 = x.1.val.rows := by
     rw [← egReducedWordEquiv_apply_fst_rows n σ, happ]
-  have h2 : (egInsert ((egReducedWordEquiv n σ).symm x).1).2 = x.2.rowWord := by
+  have h2 : (egInsert ((egReducedWordEquiv n σ).symm x).val).2 = x.2.rowWord := by
     rw [← egReducedWordEquiv_apply_snd_rowWord n σ]
     exact sigma_syt_rowWord_eq happ
   exact Prod.ext h1 h2
@@ -960,24 +964,25 @@ theorem card_reducedWords_revPerm_three :
           ((List.ofFn f).map fun i : Fin 2 ↦ Equiv.swap i.castSucc i.succ).prod =
             (Fin.revPerm : Equiv.Perm (Fin 3))} :=
     { toFun := fun ω ↦
-        ⟨fun i ↦ ω.1[i.1]'(by
-          have h : (permCoxeterSystem 3).length (Fin.revPerm : Equiv.Perm (Fin 3)) = ω.1.length :=
-            (congrArg (permCoxeterSystem 3).length ω.2.2).symm.trans ω.2.1.eq
+        ⟨fun i ↦ ω.val[i.val]'(by
+          have h : (permCoxeterSystem 3).length (Fin.revPerm : Equiv.Perm (Fin 3)) = ω.val.length :=
+            (congrArg (permCoxeterSystem 3).length ω.property.2).symm.trans ω.property.1.eq
           rw [hlen] at h; exact h ▸ i.isLt), by
-          have hlen_eq : ω.1.length = 3 :=
-            (ω.2.1.eq).symm.trans ((congrArg (permCoxeterSystem 3).length ω.2.2).trans hlen)
-          have hofFn : List.ofFn (fun i : Fin 3 ↦ ω.1[i.1]'(hlen_eq.symm ▸ i.isLt)) = ω.1 :=
+          have hlen_eq : ω.val.length = 3 :=
+            (ω.property.1.eq).symm.trans ((congrArg
+              (permCoxeterSystem 3).length ω.property.2).trans hlen)
+          have hofFn : List.ofFn (fun i : Fin 3 ↦ ω.val[i.val]'(hlen_eq.symm ▸ i.isLt)) = ω.val :=
             ext_getElem (by simp [hlen_eq]) fun i hi _ ↦ by rw [List.getElem_ofFn]
-          rw [hofFn, ← hmap, ← permCoxeterSystem_wordProd, ω.2.2]⟩
+          rw [hofFn, ← hmap, ← permCoxeterSystem_wordProd, ω.property.2]⟩
       invFun := fun f ↦
-        ⟨List.ofFn f.1,
+        ⟨List.ofFn f.val,
           by
-            change (permCoxeterSystem 3).length ((permCoxeterSystem 3).wordProd (List.ofFn f.1)) =
-              (List.ofFn f.1).length
-            rw [permCoxeterSystem_wordProd, hmap, f.2, hlen, length_ofFn],
-          by rw [permCoxeterSystem_wordProd, hmap, f.2]⟩
+            change (permCoxeterSystem 3).length ((permCoxeterSystem 3).wordProd (List.ofFn f.val)) =
+              (List.ofFn f.val).length
+            rw [permCoxeterSystem_wordProd, hmap, f.property, hlen, length_ofFn],
+          by rw [permCoxeterSystem_wordProd, hmap, f.property]⟩
       left_inv := fun ω ↦ Subtype.ext <| by
-        have hlen_eq : ω.1.length = 3 := by rw [← ω.2.1.eq, ω.2.2, hlen]
+        have hlen_eq : ω.val.length = 3 := by rw [← ω.property.1.eq, ω.property.2, hlen]
         exact ext_getElem (by simp [hlen_eq]) fun i hi _ ↦ by dsimp only; rw [List.getElem_ofFn]
       right_inv := fun f ↦ Subtype.ext <| by ext i; dsimp only; rw [List.getElem_ofFn] }
   rw [Fintype.card_congr e]; decide

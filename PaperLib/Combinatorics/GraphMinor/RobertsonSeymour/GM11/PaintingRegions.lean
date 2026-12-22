@@ -6,8 +6,9 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Combinatorics.GraphMinor.RobertsonSeymour.GM11.PaintingCells
-import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Analysis.Normed.Module.Ball.Exterior
+import TauCeti.Topology.Continuum
 
 /-!
 # The regions of the boundary drawing of a painting
@@ -32,90 +33,21 @@ universe u
 
 variable {S : Type u} [TopologicalSpace S]
 
-/-- A decreasing sequence of compact connected sets has a connected intersection. -/
-theorem isPreconnected_iInter_of_antitone [CompactSpace S] [T2Space S] {K : ℕ → Set S}
-    (hanti : ∀ n, K (n + 1) ⊆ K n) (hc : ∀ n, IsClosed (K n)) (hp : ∀ n, IsPreconnected (K n)) :
-    IsPreconnected (⋂ n, K n) := by
-  rw [isPreconnected_closed_iff]
-  intro t t' ht ht' hsub hne hne'
-  by_contra hemp
-  let s := ⋂ n, K n
-  have hs : IsClosed s := isClosed_iInter hc
-  have hdis : Disjoint (s ∩ t) (s ∩ t') := by
-    refine disjoint_left.mpr fun x hx hx' => hemp ⟨x, hx.1, hx.2, hx'.2⟩
-  obtain ⟨O₁, O₂, h₁, h₂, hs₁, hs₂, hO⟩ := SeparatedNhds.of_isCompact_isCompact
-    (hs.inter ht).isCompact (hs.inter ht').isCompact hdis
-  -- Some `K n` lies in `O₁ ∪ O₂`.
-  have hex : ∃ n, K n ⊆ O₁ ∪ O₂ := by
-    by_contra hno
-    push Not at hno
-    let L : ℕ → Set S := fun n => K n \ (O₁ ∪ O₂)
-    have hLc : ∀ n, IsClosed (L n) := fun n => (hc n).sdiff (h₁.union h₂)
-    obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed L
-      (fun n x hx => ⟨hanti n hx.1, hx.2⟩)
-      (fun n => by
-        obtain ⟨x, hx, hn⟩ := not_subset.mp (hno n)
-        exact ⟨x, hx, hn⟩) (hLc 0).isCompact hLc
-    have hxs : x ∈ s := mem_iInter.mpr fun n => (mem_iInter.mp hx n).1
-    have hn := (mem_iInter.mp hx 0).2
-    rcases hsub hxs with h | h
-    · exact hn (Or.inl (hs₁ ⟨hxs, h⟩))
-    · exact hn (Or.inr (hs₂ ⟨hxs, h⟩))
-  obtain ⟨n, hn⟩ := hex
-  obtain ⟨x, hxs, hxt⟩ := hne
-  obtain ⟨y, hys, hyt⟩ := hne'
-  obtain ⟨z, -, hz₁, hz₂⟩ := hp n O₁ O₂ h₁ h₂ hn ⟨x, mem_iInter.mp hxs n, hs₁ ⟨hxs, hxt⟩⟩
-    ⟨y, mem_iInter.mp hys n, hs₂ ⟨hys, hyt⟩⟩
-  exact disjoint_left.mp hO hz₁ hz₂
-
-/-- An open annulus around the origin of the plane is connected. -/
-theorem isPreconnected_annulus {a : ℝ} (ha : 0 ≤ a) :
-    IsPreconnected {x : EuclideanPlane | a < ‖x‖ ∧ ‖x‖ < 1} := by
-  have hrank : 1 < Module.rank ℝ EuclideanPlane := by
-    apply Module.lt_rank_of_lt_finrank
-    simp
-  have hsph : IsPreconnected (Metric.sphere (0 : EuclideanPlane) 1) :=
-    isPreconnected_sphere hrank 0 1
-  have hI : IsPreconnected (Ioo a 1) := isPreconnected_Ioo
-  have himg : {x : EuclideanPlane | a < ‖x‖ ∧ ‖x‖ < 1} =
-      (fun p : ℝ × EuclideanPlane => p.1 • p.2) '' (Ioo a 1 ×ˢ Metric.sphere 0 1) := by
-    ext x
-    constructor
-    · rintro ⟨h₁, h₂⟩
-      have hx : ‖x‖ ≠ 0 := by linarith
-      refine ⟨(‖x‖, ‖x‖⁻¹ • x), ⟨⟨h₁, h₂⟩, ?_⟩, ?_⟩
-      · simp [norm_smul, hx]
-      · simp [smul_smul, hx]
-    · rintro ⟨⟨t, u⟩, ⟨ht, hu⟩, rfl⟩
-      have hu' : ‖u‖ = 1 := by simpa using hu
-      have ht0 : 0 ≤ t := by linarith [ht.1]
-      simp only [mem_ofPred_eq, norm_smul, hu', mul_one, Real.norm_of_nonneg ht0]
-      exact ht
-  rw [himg]
-  exact (hI.prod hsph).image _ (by fun_prop)
-
 /-- **The frontier of an open disc in a compact surface is connected.** -/
 theorem isPreconnected_frontier [CompactSpace S] [T2Space S] {r : Set S} (hr : IsOpenDisc r) :
     IsPreconnected (frontier r) := by
   obtain ⟨hopen, ⟨φ⟩⟩ := hr
-  let f : OpenUnitDisc → S := fun z => (φ z).1
+  let f : OpenUnitDisc → S := fun z => (φ z).val
   have hf : IsOpenEmbedding f := hopen.isOpenEmbedding_subtypeVal.comp φ.isOpenEmbedding
   have hfr : range f = r := by
     ext y
     constructor
     · rintro ⟨z, rfl⟩
-      exact (φ z).2
+      exact (φ z).property
     · intro hy
       obtain ⟨z, hz⟩ := φ.surjective ⟨y, hy⟩
       exact ⟨z, by simp [f, hz]⟩
   let a : ℕ → ℝ := fun n => 1 - 1 / ((n : ℝ) + 2)
-  have ha0 : ∀ n, 0 ≤ a n := fun n => by
-    have : 1 / ((n : ℝ) + 2) ≤ 1 := by
-      rw [div_le_one (by positivity)]
-      have : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-      linarith
-    simp only [a]
-    linarith
   have ha1 : ∀ n, a n < 1 := fun n => by
     have : 0 < 1 / ((n : ℝ) + 2) := by positivity
     simp only [a]
@@ -127,30 +59,36 @@ theorem isPreconnected_frontier [CompactSpace S] [T2Space S] {r : Set S} (hr : I
       linarith
     simp only [a]
     linarith
-  let A : ℕ → Set OpenUnitDisc := fun n => {z | a n < ‖z.1‖}
+  let A : ℕ → Set OpenUnitDisc := fun n => {z | a n < ‖z.val‖}
   let K : ℕ → Set S := fun n => closure (f '' A n)
+  have hrank : 1 < Module.rank ℝ EuclideanPlane := by
+    apply Module.lt_rank_of_lt_finrank
+    simp
   have hAconn : ∀ n, IsPreconnected (A n) := fun n => by
     rw [← IsEmbedding.subtypeVal.isInducing.isPreconnected_image]
-    have : Subtype.val '' A n = {x : EuclideanPlane | a n < ‖x‖ ∧ ‖x‖ < 1} := by
+    have : Subtype.val '' A n =
+        Metric.ball (0 : EuclideanPlane) 1 \ Metric.closedBall 0 (a n) := by
       ext x
       constructor
       · rintro ⟨z, hz, rfl⟩
-        exact ⟨hz, by simpa [OpenUnitDisc] using z.2⟩
+        exact ⟨by simpa [OpenUnitDisc] using z.property, by simpa using not_le.mpr hz⟩
       · rintro ⟨h₁, h₂⟩
-        exact ⟨⟨x, by simpa [OpenUnitDisc] using h₂⟩, h₁, rfl⟩
+        have h₂' : a n < ‖x‖ := by simpa using h₂
+        exact ⟨⟨x, by simpa [OpenUnitDisc] using h₁⟩, h₂', rfl⟩
     rw [this]
-    exact isPreconnected_annulus (ha0 n)
+    exact (TauCeti.isPathConnected_ball_sdiff_closedBall hrank 0 zero_lt_one
+      (ha1 n)).isConnected.isPreconnected
   have hK : frontier r = ⋂ n, K n := by
-    have hsplit : ∀ n, r = f '' {z | ‖z.1‖ ≤ a n} ∪ f '' A n := fun n => by
+    have hsplit : ∀ n, r = f '' {z | ‖z.val‖ ≤ a n} ∪ f '' A n := fun n => by
       rw [← image_union, ← hfr, ← image_univ]
       congr 1
       ext z
       simp only [mem_univ, mem_union, mem_ofPred_eq, A, true_iff]
       exact le_or_gt _ _
-    have hCc : ∀ n, IsClosed (f '' {z | ‖z.1‖ ≤ a n}) := fun n => by
-      have hcomp : IsCompact {z : OpenUnitDisc | ‖z.1‖ ≤ a n} := by
+    have hCc : ∀ n, IsClosed (f '' {z | ‖z.val‖ ≤ a n}) := fun n => by
+      have hcomp : IsCompact {z : OpenUnitDisc | ‖z.val‖ ≤ a n} := by
         rw [IsEmbedding.subtypeVal.isCompact_iff]
-        have : Subtype.val '' {z : OpenUnitDisc | ‖z.1‖ ≤ a n} = Metric.closedBall 0 (a n) := by
+        have : Subtype.val '' {z : OpenUnitDisc | ‖z.val‖ ≤ a n} = Metric.closedBall 0 (a n) := by
           ext x
           constructor
           · rintro ⟨z, hz, rfl⟩
@@ -178,27 +116,29 @@ theorem isPreconnected_frontier [CompactSpace S] [T2Space S] {r : Set S} (hr : I
       rw [hopen.interior_eq]
       intro hyr
       obtain ⟨z, rfl⟩ : y ∈ range f := hfr ▸ hyr
-      have hz : ‖z.1‖ < 1 := by simpa [OpenUnitDisc] using z.2
-      obtain ⟨n, hn⟩ := exists_nat_gt (1 / (1 - ‖z.1‖))
-      have hd : 0 < 1 - ‖z.1‖ := by linarith
-      have hlt : ‖z.1‖ < a n := by
+      have hz : ‖z.val‖ < 1 := by simpa [OpenUnitDisc] using z.property
+      obtain ⟨n, hn⟩ := exists_nat_gt (1 / (1 - ‖z.val‖))
+      have hd : 0 < 1 - ‖z.val‖ := by linarith
+      have hlt : ‖z.val‖ < a n := by
         have hn0 : (0 : ℝ) < (n : ℝ) + 2 := by positivity
-        have h₁ : 1 / ((n : ℝ) + 2) < 1 - ‖z.1‖ := by
+        have h₁ : 1 / ((n : ℝ) + 2) < 1 - ‖z.val‖ := by
           rw [div_lt_iff₀ hn0]
           rw [div_lt_iff₀ hd] at hn
-          nlinarith [mul_comm (n : ℝ) (1 - ‖z.1‖)]
+          nlinarith [mul_comm (n : ℝ) (1 - ‖z.val‖)]
         simp only [a]
         linarith
-      have hO : IsOpen (f '' {w | ‖w.1‖ < a n}) :=
+      have hO : IsOpen (f '' {w | ‖w.val‖ < a n}) :=
         hf.isOpenMap _ (isOpen_lt (by fun_prop) continuous_const)
       obtain ⟨_, ⟨w, hw, rfl⟩, ⟨w', hw', he⟩⟩ := mem_closure_iff.mp (mem_iInter.mp hy n) _ hO
         ⟨z, hlt, rfl⟩
       obtain rfl := hf.injective he
-      exact lt_asymm (show ‖w'.1‖ < a n from hw) hw'
+      exact lt_asymm (show ‖w'.val‖ < a n from hw) hw'
   rw [hK]
-  refine isPreconnected_iInter_of_antitone (fun n => closure_mono ?_) (fun n => isClosed_closure)
-    fun n => ((hAconn n).image f hf.continuous.continuousOn).closure
-  exact image_mono fun z hz => lt_of_le_of_lt (hamono n) hz
+  have hanti : Antitone K := antitone_nat_of_succ_le fun n =>
+    closure_mono (image_mono fun z hz => lt_of_le_of_lt (hamono n) hz)
+  exact TauCeti.isPreconnected_iInter_of_directed hanti.directed_ge
+    (fun _ => isClosed_closure.isCompact)
+    (fun n => ((hAconn n).image f hf.continuous.continuousOn).closure)
 
 variable [T2Space S]
 
@@ -296,14 +236,14 @@ omit [T2Space S] in
 /-- An `O`-arc is compact. -/
 theorem isCompact_of_isOArc {F : Set S} (hF : IsOArc F) : IsCompact F := by
   obtain ⟨f⟩ := hF
-  have : F = range fun x : Circle => (f x).1 := by
+  have : F = range fun x : Circle => (f x).val := by
     ext y
     constructor
     · intro hy
       obtain ⟨x, hx⟩ := f.surjective ⟨y, hy⟩
       exact ⟨x, by simp [hx]⟩
     · rintro ⟨x, rfl⟩
-      exact (f x).2
+      exact (f x).property
   rw [this]
   exact isCompact_range (by fun_prop)
 
@@ -320,7 +260,7 @@ theorem boundary_R (hS : IsClosedSurface S) {Γ : Painting S} (hP : ∀ r ∈ Γ
     closure_minimal (he.2.1.trans sdiff_subset) hU
   have hintne : ∀ e ∈ Γ.E, (closure e \ discBd (closure e)).Nonempty := fun e he => by
     obtain ⟨-, ⟨φ⟩⟩ := isOpenDisc_interior hS (Cell.isClosedDisc_closure he)
-    exact ⟨(φ ⟨0, by simp [OpenUnitDisc]⟩).1, (φ _).2⟩
+    exact ⟨(φ ⟨0, by simp [OpenUnitDisc]⟩).val, (φ _).property⟩
   have hintV : ∀ e ∈ Γ.E, Disjoint (closure e \ discBd (closure e)) V₀ := fun e he => by
     refine disjoint_left.mpr fun x hx hxV => hx.2 (hbd e he ⟨hxV, hx.1⟩)
   have hintint : ∀ e ∈ Γ.E, ∀ f ∈ Γ.E, e ≠ f →
@@ -388,7 +328,7 @@ theorem free_cell (hS : IsClosedSurface S) [ConnectedSpace S] {Γ : Painting S}
     closure_minimal (he.2.1.trans sdiff_subset) hU
   have hbdne : ∀ f ∈ Γ.E, (discBd (closure f)).Nonempty := fun f hf => by
     obtain ⟨g⟩ := (Cell.isClosedDisc_closure hf).isOArc_discBd
-    exact ⟨_, (g 1).2⟩
+    exact ⟨_, (g 1).property⟩
   -- Choose one boundary point for each cell, and add these points to the vertices.
   choose! w hw using hbdne
   let V₀ : Set S := Γ.V ∪ w '' {f ∈ Γ.E | closure f ∩ Γ.V = ∅}
@@ -414,7 +354,7 @@ theorem free_cell (hS : IsClosedSurface S) [ConnectedSpace S] {Γ : Painting S}
     intro f hf
     by_cases hc : closure f ∩ Γ.V = ∅
     · exact ⟨w f, Or.inr ⟨f, ⟨hf, hc⟩, rfl⟩, hw f hf⟩
-    · obtain ⟨x, hx, hxV⟩ := nonempty_iff_ne_empty.mpr hc
+    · obtain ⟨x, hx, hxV⟩ := ne_empty_iff_nonempty.mp hc
       exact ⟨x, Or.inl hxV, Cell.closure_inter_V_subset hS hf ⟨hx, hxV⟩⟩
   obtain ⟨D, hDU, hDV⟩ := exists_boundary_drawing hS hU hfin subset_union_left hne
   have hR := boundary_R hS hP subset_union_left hV₀U hbd hDU

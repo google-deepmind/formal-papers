@@ -58,6 +58,12 @@ identities.
   `Affine.Simplex.sum_inv_one_add_segmentFractionalRatio_eq_one`: bridges to directed segment
   ratios and universal `n`-simplex reciprocal cevian identities.
 * `Affine.Simplex.simplexBarycentric_witness_exterior`: concrete 3D exterior-point witness.
+
+## References
+
+* Mathew Miltonhardy, *The One-Seventh Area Triangle in the Complex Plane: Proving the
+  Proportionality Using Features of the Complex Number System*, arXiv:2510.15918 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

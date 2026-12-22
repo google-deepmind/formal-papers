@@ -43,6 +43,11 @@ inheritance, and domain-authentic witnesses.
 * Witnesses: `PDE.satisfiesPolyaDirichlet_bot`,
   `PDE.isCongruentOpenTiling_intervalDomain_zero_two`,
   `PDE.not_isCongruentOpenTiling_intervalDomain_zero_three`
+
+## References
+
+* Nikolay Filonov, Michael Levitin, Iosif Polterovich, David A. Sher, *P\'olya's conjecture for
+  Euclidean balls*, arXiv:2203.07696 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,7 +112,7 @@ private theorem fintype_ortho_norms_and_li {ι : Type*} [Fintype ι] [DecidableE
   refine ⟨hL2, hEn, Fintype.linearIndependent_iff.mpr fun c hc p ↦ ?_⟩
   have h0 := hL2 c
   rw [hc, ← dirichletL2Inner_self, dirichletL2Inner_def, Submodule.coe_zero,
-    ← W1p.valueL_apply, map_zero, inner_zero_left] at h0
+    map_zero, inner_zero_left] at h0
   exact sq_eq_zero_iff.mp ((Finset.sum_eq_zero_iff_of_nonneg
     fun _ _ ↦ sq_nonneg _).mp h0.symm p (Finset.mem_univ p))
 
@@ -138,15 +143,15 @@ theorem neumannEigenvalue_le_dirichletVariationalEigenvalue (hd : 1 ≤ d)
   obtain ⟨basis, κ, eigvec, _, hmono, _, hval, heig, hid, _⟩ :=
     exists_dirichlet_hilbertBasis_of_isBounded hb hne
   rw [hid k]
-  let ψ : Fin (k + 1) → W1p volume Ω 2 := fun i ↦ (eigvec i.1 : W1p volume Ω 2)
+  let ψ : Fin (k + 1) → W1p volume Ω 2 := fun i ↦ (eigvec i.val : W1p volume Ω 2)
   obtain ⟨hL2₀, hEn₀, hli₀⟩ := fintype_ortho_norms_and_li
-    (Φ := fun i : Fin (k + 1) ↦ eigvec i.1) (μ := fun i ↦ κ i.1)
+    (Φ := fun i : Fin (k + 1) ↦ eigvec i.val) (μ := fun i ↦ κ i.val)
     (fun i j ↦ by
-      rw [dirichletL2FormBilin_apply, dirichletL2Inner_def, hval i.1, hval j.1,
-        orthonormal_inner_eq_ite basis.orthonormal i.1 j.1]; simp [Fin.ext_iff])
+      rw [dirichletL2FormBilin_apply, dirichletL2Inner_def, hval i.val, hval j.val,
+        orthonormal_inner_eq_ite basis.orthonormal i.val j.val]; simp [Fin.ext_iff])
     (fun i j ↦ by
-      rw [dirichletFormBilin_apply, heig i.1, dirichletL2Inner_def, hval i.1, hval j.1,
-        orthonormal_inner_eq_ite basis.orthonormal i.1 j.1]
+      rw [dirichletFormBilin_apply, heig i.val, dirichletL2Inner_def, hval i.val, hval j.val,
+        orthonormal_inner_eq_ite basis.orthonormal i.val j.val]
       by_cases hij : i = j
       · subst hij; simp
       · simp [hij, Fin.val_ne_of_ne hij])
@@ -157,17 +162,17 @@ theorem neumannEigenvalue_le_dirichletVariationalEigenvalue (hd : 1 ≤ d)
   refine neumannEigenvalue_le_of_finrank (W := W) hdim fun u hu _ ↦ ?_
   obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp hu
   have hcoe : ∑ i : Fin (k + 1), c i • ψ i =
-      ((∑ i, c i • eigvec i.1 : W1p0 volume Ω 2) : W1p volume Ω 2) := by simp [ψ]
+      ((∑ i, c i • eigvec i.val : W1p0 volume Ω 2) : W1p volume Ω 2) := by simp [ψ]
   rw [hcoe, ← dirichletEnergy_def, ← dirichletL2NormSq_def, hEn₀ c, hL2₀ c, Finset.mul_sum]
   exact Finset.sum_le_sum fun i _ ↦
-    mul_le_mul_of_nonneg_right (hmono (Nat.lt_succ_iff.mp i.2)) (sq_nonneg _)
+    mul_le_mul_of_nonneg_right (hmono (Nat.lt_succ_iff.mp i.isLt)) (sq_nonneg _)
 
 /-- **Dirichlet–Neumann non-strict counting comparison**: `N^{D,≤}_Ω(λ) ≤ N^{N,≤}_Ω(λ)`. -/
 theorem dirichletCountingLe_le_neumannCountingLe (hd : 1 ≤ d)
     {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin d))).Nonempty)
     (hb : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d))))
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))) (lam : ℝ) :
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2))) (lam : ℝ) :
     dirichletCountingLe Ω lam ≤ neumannCountingLe Ω lam := by
   rw [dirichletCountingLe_eq_setOf_succ, neumannCountingLe_def]
   exact Set.ncard_le_ncard
@@ -252,20 +257,20 @@ theorem sum_dirichletCountingLe_le_of_pairwiseDisjoint (hd : 1 ≤ d)
   choose basis κ eigvec _ _ _ hval heig hid _ using
     fun i : Fin m ↦ exists_dirichlet_hilbertBasis_of_isBounded (hb_sub i) (hne_sub i)
   let Idx := Σ i : Fin m, Fin (N i)
-  let Ψ : Idx → W1p0 volume Ω 2 := fun p ↦ W1p0.extendByZeroL (hsub p.1) (eigvec p.1 p.2.1)
-  have hκ_le (p : Idx) : κ p.1 p.2.1 ≤ lam := by
+  let Ψ : Idx → W1p0 volume Ω 2 := fun p ↦ W1p0.extendByZeroL (hsub p.1) (eigvec p.1 p.2.val)
+  have hκ_le (p : Idx) : κ p.1 p.2.val ≤ lam := by
     have hfin := finite_setOf_dirichletVariationalEigenvalue_le_of_isBounded
       (hb_sub p.1) (hne_sub p.1) lam
-    rw [← hid p.1 p.2.1,
+    rw [← hid p.1 p.2.val,
       dirichletVariationalEigenvalue_le_iff_le_dirichletCountingLe (hne_sub p.1) hfin (by omega)]
-    exact p.2.2
+    exact p.2.isLt
   have hortho_L2 (p q : Idx) : dirichletL2FormBilin Ω (Ψ p) (Ψ q) = if p = q then 1 else 0 := by
     rcases p with ⟨i₁, j₁⟩; rcases q with ⟨i₂, j₂⟩
     rw [dirichletL2FormBilin_apply]
     by_cases hij : i₁ = i₂
     · subst hij
-      rw [(extendByZeroL_preserve_forms (hsub i₁) _ _).1, dirichletL2Inner_def, hval i₁ j₁.1,
-        hval i₁ j₂.1, orthonormal_inner_eq_ite (basis i₁).orthonormal j₁.1 j₂.1]
+      rw [(extendByZeroL_preserve_forms (hsub i₁) _ _).1, dirichletL2Inner_def, hval i₁ j₁.val,
+        hval i₁ j₂.val, orthonormal_inner_eq_ite (basis i₁).orthonormal j₁.val j₂.val]
       by_cases hj : j₁ = j₂
       · subst hj; simp
       · have hne_sig : (⟨i₁, j₁⟩ : Idx) ≠ ⟨i₁, j₂⟩ :=
@@ -275,14 +280,14 @@ theorem sum_dirichletCountingLe_le_of_pairwiseDisjoint (hd : 1 ≤ d)
       rw [ite_eq_right hne_sig]
       exact (extendByZeroL_ortho_of_disjoint (hsub i₁) (hsub i₂) (hdisj hij) _ _).1
   have hortho_En (p q : Idx) :
-      dirichletFormBilin Ω (Ψ p) (Ψ q) = if p = q then κ p.1 p.2.1 else 0 := by
+      dirichletFormBilin Ω (Ψ p) (Ψ q) = if p = q then κ p.1 p.2.val else 0 := by
     rcases p with ⟨i₁, j₁⟩; rcases q with ⟨i₂, j₂⟩
     rw [dirichletFormBilin_apply]
     by_cases hij : i₁ = i₂
     · subst hij
-      rw [(extendByZeroL_preserve_forms (hsub i₁) _ _).2, heig i₁ j₁.1 (eigvec i₁ j₂.1),
-        dirichletL2Inner_def, hval i₁ j₁.1, hval i₁ j₂.1,
-        orthonormal_inner_eq_ite (basis i₁).orthonormal j₁.1 j₂.1]
+      rw [(extendByZeroL_preserve_forms (hsub i₁) _ _).2, heig i₁ j₁.val (eigvec i₁ j₂.val),
+        dirichletL2Inner_def, hval i₁ j₁.val, hval i₁ j₂.val,
+        orthonormal_inner_eq_ite (basis i₁).orthonormal j₁.val j₂.val]
       by_cases hj : j₁ = j₂
       · subst hj; simp
       · have hne_sig : (⟨i₁, j₁⟩ : Idx) ≠ ⟨i₁, j₂⟩ :=
@@ -311,10 +316,10 @@ for pairwise-disjoint nonempty open `Ω_i ⊆ Ω` covering `Ω` up to measure ze
 theorem neumannCountingLe_le_sum_of_pairwiseDisjoint (hd : 1 ≤ d)
     {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin d))).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
     {m : ℕ} (sub : Fin m → Opens (EuclideanSpace ℝ (Fin d))) (hsub : ∀ i, sub i ≤ Ω)
     (hne_sub : ∀ i, (sub i : Set (EuclideanSpace ℝ (Fin d))).Nonempty)
-    (hK_sub : ∀ i, IsCompactOperator (W1p.valueL (mu := volume) (Omega := sub i) (p := 2)))
+    (hK_sub : ∀ i, IsCompactOperator (W1p.value (mu := volume) (Omega := sub i) (p := 2)))
     (hdisj : Pairwise fun i j ↦
       Disjoint (sub i : Set (EuclideanSpace ℝ (Fin d))) (sub j : Set (EuclideanSpace ℝ (Fin d))))
     (hnull : volume ((Ω : Set (EuclideanSpace ℝ (Fin d))) \
@@ -509,7 +514,7 @@ theorem satisfiesPolyaNeumann_iff_eigenvalue {d : ℕ} (hd : 1 ≤ d)
     {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin d))).Nonempty)
     (hb : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d))))
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))) :
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2))) :
     SatisfiesPolyaNeumann Ω ↔
       ∀ n : ℕ, 1 ≤ n →
         neumannEigenvalue Ω n ≤
@@ -646,8 +651,8 @@ private theorem IsCongruentOpenTiling.mul_dirichletCountingLe_le {d : ℕ} (hd :
 
 private theorem IsCongruentOpenTiling.neumannCountingLe_le_mul {d : ℕ} (hd : 1 ≤ d)
     {Ω' Ω : Opens (Eucl d)} {ℓ : ℕ} (hne' : (Ω' : Set (Eucl d)).Nonempty)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
-    (hK' : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω') (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
+    (hK' : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω') (p := 2)))
     (htil : IsCongruentOpenTiling Ω' Ω ℓ) (lam : ℝ) :
     (neumannCountingLe Ω lam : ℝ) ≤ (ℓ : ℝ) * (neumannCountingLe Ω' lam : ℝ) := by
   obtain ⟨hℓ, g, hsub, hdisj, hnull⟩ := htil
@@ -679,7 +684,7 @@ theorem SatisfiesPolyaDirichlet.of_isCongruentOpenTiling {d : ℕ} (hd : 1 ≤ d
     obtain ⟨_, g, _, _, hnull⟩ := htil
     have hvol0 : volume (Ω : Set (Eucl d)) = 0 := by simpa [coe_mapOpen] using hnull
     have hemptyΩ : (Ω : Set (Eucl d)) = ∅ := by_contra fun hneΩ ↦
-      (Ω.isOpen.measure_pos volume (Set.nonempty_iff_ne_empty.mpr hneΩ)).ne' hvol0
+      (Ω.isOpen.measure_pos volume (Set.ne_empty_iff_nonempty.mp hneΩ)).ne' hvol0
     rwa [← (Opens.ext hemptyΩ : Ω = ⊥)]
 
 /-- **Strict Dirichlet Pólya tiling inheritance** across congruent open tilings (`1 ≤ d`). -/
@@ -706,8 +711,8 @@ theorem SatisfiesPolyaNeumann.of_isCongruentOpenTiling {d : ℕ} (hd : 1 ≤ d)
     {Ω' Ω : Opens (EuclideanSpace ℝ (Fin d))} {ℓ : ℕ}
     (hne' : (Ω' : Set (EuclideanSpace ℝ (Fin d))).Nonempty)
     (hb : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d))))
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
-    (hK' : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω') (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
+    (hK' : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω') (p := 2)))
     (hP : SatisfiesPolyaNeumann Ω) (htil : IsCongruentOpenTiling Ω' Ω ℓ) :
     SatisfiesPolyaNeumann Ω' := fun lam hlam ↦ by
   have hP_lam := hP lam hlam; rw [htil.volume_real_eq hb.measure_lt_top.ne] at hP_lam
@@ -719,8 +724,8 @@ theorem strict_polyaNeumann_of_isCongruentOpenTiling {d : ℕ} (hd : 1 ≤ d)
     {Ω' Ω : Opens (EuclideanSpace ℝ (Fin d))} {ℓ : ℕ}
     (hne' : (Ω' : Set (EuclideanSpace ℝ (Fin d))).Nonempty)
     (hb : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d))))
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
-    (hK' : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω') (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
+    (hK' : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω') (p := 2)))
     (hstrict : ∀ lam > 0,
       semiclassicalConst 0 d * volume.real (Ω : Set (EuclideanSpace ℝ (Fin d))) *
         lam ^ ((d : ℝ) / 2) < (neumannCountingLe Ω lam : ℝ))

@@ -187,9 +187,9 @@ theorem countable_Iic_of_lt_omega_one {o : Ordinal.{u}} (ho : o < Ordinal.omega.
 /-- Every closed initial segment `[0, β] = Set.Iic β` in `[0, ω₁]` with `β < ⊤` is countable. -/
 theorem countable_Iic_of_lt_top {β : Set.Iic (Ordinal.omega.{u} 1)} (hβ : β < ⊤) :
     (Set.Iic β).Countable := by
-  have hβ_lt : β.1 < Ordinal.omega.{u} 1 := Subtype.mk_lt_mk.mp hβ
+  have hβ_lt : β.val < Ordinal.omega.{u} 1 := Subtype.mk_lt_mk.mp hβ
   refine ((countable_Iic_of_lt_omega_one hβ_lt).preimage Subtype.val_injective).mono fun x hx ↦ ?_
-  change x.1 ∈ Set.Iic β.1
+  change x.val ∈ Set.Iic β.val
   exact mem_Iic.mpr (Subtype.coe_le_coe.mpr (mem_Iic.mp hx))
 
 section SeqUpperBound
@@ -199,20 +199,20 @@ variable {ι : Sort*} [Countable ι] {α : ι → Set.Iic (Ordinal.omega.{u} 1)}
 /-- Explicit strict upper bound `(⨆ i, (α i).1) + 1 < ω₁` in `[0, ω₁]` for a countable family
 `(α i)_{i : ι}` strictly below `⊤`. -/
 noncomputable def seqStrictUpperBound (hα : ∀ i, α i < ⊤) : Set.Iic (Ordinal.omega.{u} 1) :=
-  ⟨(⨆ i, (α i).1) + 1, mem_Iic.mpr <| by
-    have hsup : (⨆ i, (α i).1) < Ordinal.omega.{u} 1 := by
+  ⟨(⨆ i, (α i).val) + 1, mem_Iic.mpr <| by
+    have hsup : (⨆ i, (α i).val) < Ordinal.omega.{u} 1 := by
       rw [← iSup_plift_down]
       exact Ordinal.iSup_lt_omega_one fun i : PLift ι ↦ Subtype.mk_lt_mk.mp (hα i.down)
     exact ((Cardinal.isSuccLimit_omega 1).add_one_lt hsup).le⟩
 
 /-- Explicit underlying ordinal formula for `Ordinal.seqStrictUpperBound`. -/
 theorem seqStrictUpperBound_def (hα : ∀ i, α i < ⊤) :
-    (seqStrictUpperBound hα : Ordinal.{u}) = (⨆ i, (α i).1) + 1 := rfl
+    (seqStrictUpperBound hα : Ordinal.{u}) = (⨆ i, (α i).val) + 1 := rfl
 
 /-- The upper bound `Ordinal.seqStrictUpperBound` lies strictly below `ω₁`. -/
 @[simp]
 theorem seqStrictUpperBound_lt_top (hα : ∀ i, α i < ⊤) : seqStrictUpperBound hα < ⊤ := by
-  have hsup : (⨆ i, (α i).1) < Ordinal.omega.{u} 1 := by
+  have hsup : (⨆ i, (α i).val) < Ordinal.omega.{u} 1 := by
     rw [← iSup_plift_down]
     exact Ordinal.iSup_lt_omega_one fun i : PLift ι ↦ Subtype.mk_lt_mk.mp (hα i.down)
   exact Subtype.mk_lt_mk.mpr ((Cardinal.isSuccLimit_omega 1).add_one_lt hsup)
@@ -220,9 +220,9 @@ theorem seqStrictUpperBound_lt_top (hα : ∀ i, α i < ⊤) : seqStrictUpperBou
 /-- Every term `α i` lies strictly below `Ordinal.seqStrictUpperBound hα`. -/
 theorem lt_seqStrictUpperBound (hα : ∀ i, α i < ⊤) (i : ι) : α i < seqStrictUpperBound hα := by
   refine Subtype.mk_lt_mk.mpr ?_
-  have hle : (α i).1 ≤ ⨆ j, (α j).1 := by
+  have hle : (α i).val ≤ ⨆ j, (α j).val := by
     rw [← iSup_plift_down]
-    exact le_ciSup (f := fun j : PLift ι ↦ (α j.down).1) bddAbove_of_small ⟨i⟩
+    exact le_ciSup (f := fun j : PLift ι ↦ (α j.down).val) bddAbove_of_small ⟨i⟩
   exact hle.trans_lt (lt_add_one _)
 
 /-- Combined specification of `Ordinal.seqStrictUpperBound`. -/
@@ -279,9 +279,9 @@ noncomputable def omegaOneTailIndicator (α : Set.Iic (Ordinal.omega.{u} 1)) :
       by_cases hβ : α < β
       · exact (continuousAt_const (y := (1 : ℝ))).congr
           (Filter.eventuallyEq_of_mem (isOpen_Ioi.mem_nhds hβ) fun γ hγ ↦ by simp [mem_Ioi.mp hγ])
-      · have hα_ord : α.1 < Ordinal.omega.{u} 1 := Subtype.mk_lt_mk.mp hα
+      · have hα_ord : α.val < Ordinal.omega.{u} 1 := Subtype.mk_lt_mk.mp hα
         let α_succ : Set.Iic (Ordinal.omega.{u} 1) :=
-          ⟨Order.succ α.1, mem_Iic.mpr (Order.succ_le_of_lt hα_ord)⟩
+          ⟨Order.succ α.val, mem_Iic.mpr (Order.succ_le_of_lt hα_ord)⟩
         have hβ_lt : β < α_succ :=
           Subtype.mk_lt_mk.mpr (Order.lt_succ_iff.mpr (Subtype.mk_le_mk.mp (not_lt.mp hβ)))
         refine (continuousAt_const (y := (0 : ℝ))).congr
@@ -348,11 +348,11 @@ noncomputable def omegaOneL1Dual (ξ : lp (fun _ : Set.Iic (Ordinal.omega.{u} 1)
   LinearMap.mkContinuous
     { toFun := fun f ↦ ∑' β : Set.Iic (Ordinal.omega.{u} 1), ξ β * f β
       map_add' := fun f g ↦ by
-        simp only [ContinuousMap.add_apply, mul_add]
+        simp only [add_apply, mul_add]
         exact (summable_mul_continuousMap_of_lp_one ξ f).tsum_add
           (summable_mul_continuousMap_of_lp_one ξ g)
       map_smul' := fun c f ↦ by
-        simp only [ContinuousMap.smul_apply, _root_.smul_eq_mul, RingHom.id_apply,
+        simp only [smul_apply, _root_.smul_eq_mul, RingHom.id_apply,
           mul_left_comm (ξ _)]
         exact tsum_mul_left }
     ‖ξ‖ fun f ↦ by
@@ -387,7 +387,7 @@ theorem omegaOneL1Dual_zero :
 @[simp]
 theorem omegaOneL1Dual_add (ξ₁ ξ₂ : lp (fun _ : Set.Iic (Ordinal.omega.{u} 1) ↦ ℝ) 1) :
     omegaOneL1Dual (ξ₁ + ξ₂) = omegaOneL1Dual ξ₁ + omegaOneL1Dual ξ₂ := by
-  ext f; simp only [omegaOneL1Dual_apply, add_apply, lp.coeFn_add, Pi.add_apply, add_mul]
+  ext f; simp only [omegaOneL1Dual_apply, add_apply, add_mul]
   exact (summable_mul_continuousMap_of_lp_one ξ₁ f).tsum_add
     (summable_mul_continuousMap_of_lp_one ξ₂ f)
 
@@ -396,7 +396,7 @@ theorem omegaOneL1Dual_add (ξ₁ ξ₂ : lp (fun _ : Set.Iic (Ordinal.omega.{u}
 theorem omegaOneL1Dual_smul (c : ℝ) (ξ : lp (fun _ : Set.Iic (Ordinal.omega.{u} 1) ↦ ℝ) 1) :
     omegaOneL1Dual (c • ξ) = c • omegaOneL1Dual ξ := by
   ext f
-  simp only [omegaOneL1Dual_apply, smul_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_assoc]
+  simp only [omegaOneL1Dual_apply, smul_apply, smul_eq_mul, mul_assoc]
   exact tsum_mul_left
 
 /-- Operator norm bound `‖omegaOneL1Dual ξ‖ ≤ ‖ξ‖` on $C([0, \omega_1], \mathbb{R})$. -/

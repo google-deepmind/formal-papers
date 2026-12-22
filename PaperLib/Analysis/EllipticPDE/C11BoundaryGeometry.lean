@@ -40,6 +40,11 @@ hyperplane uniqueness, and strict-negativity equivalence), and geometric uniform
   `TauCeti.PDE.isUniformlyConvexC11Domain_ball`,
   `TauCeti.PDE.not_isUniformlyConvexC1Domain_empty`,
   `TauCeti.PDE.not_isUniformlyConvexC1Domain_cube`
+
+## References
+
+* Gunther Uhlmann, Philipp Zimmermann, *Recovery of Rough Sources in the Inverse Monge-Ampère
+  Problem*, arXiv:2610.17519 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

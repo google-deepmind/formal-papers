@@ -34,6 +34,11 @@ space foundations in `PeriodicGratingSpace` and the exterior DtN theory in `Quas
 
 Foundational results proved under standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Jue Wang, Yujie Wang, Lei Zhang, Enxi Zheng, *Near-field reconstruction of periodic structures
+  with superimposed illumination*, arXiv:2404.07763 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -42,7 +47,7 @@ noncomputable section
 
 namespace PeriodicGrating
 
-open AddCircle Bornology Complex Filter Function MeasureTheory Metric Set TopologicalSpace
+open Bornology Complex Filter Function MeasureTheory Metric Set TopologicalSpace
 open scoped ContDiff ENNReal Gradient InnerProductSpace Interval Topology
 
 private def planarCoordCLM (j : Fin 2) : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ :=
@@ -90,14 +95,14 @@ private lemma norm_exp_neg_I_real_mul (a x : ℝ) :
 private lemma smoothTopCoeff_eq_fourierCoeffOn {Λ : ℝ} (hΛ : 0 < Λ) (α y : ℝ)
     (φ : EuclideanSpace ℝ (Fin 2) → ℂ) (n : ℤ) :
     smoothTopCoeff Λ α y φ n =
-      fourierCoeffOn hΛ
+      AddCircle.fourierCoeffOn hΛ
         (fun x ↦ φ (Elasticity.planarRealVecMk x y) *
           Complex.exp (-Complex.I * (α : ℂ) * (x : ℂ))) n := by
-  rw [fourierCoeffOn_eq_integral, sub_zero, Complex.real_smul, Complex.ofReal_div,
+  rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero, Complex.real_smul, Complex.ofReal_div,
     Complex.ofReal_one, one_div, smoothTopCoeff_apply]
   congr 1
   refine intervalIntegral.integral_congr fun x _ ↦ ?_
-  rw [smul_eq_mul, fourier_coe_apply]
+  rw [smul_eq_mul, AddCircle.fourier_coe_apply]
   have hexp : Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (-n : ℤ) * (x : ℂ) / (Λ : ℂ)) *
       (φ (Elasticity.planarRealVecMk x y) * Complex.exp (-Complex.I * (α : ℂ) * (x : ℂ))) =
       φ (Elasticity.planarRealVecMk x y) *
@@ -151,7 +156,7 @@ private lemma hasSum_sq_smoothTopCoeff {Λ : ℝ} (hΛ : 0 < Λ) (α y : ℝ)
     (hφ : Continuous (fun x : ℝ ↦ φ (Elasticity.planarRealVecMk x y))) :
     HasSum (fun n : ℤ ↦ ‖smoothTopCoeff Λ α y φ n‖ ^ 2)
       (Λ⁻¹ * ∫ x in (0 : ℝ)..Λ, ‖φ (Elasticity.planarRealVecMk x y)‖ ^ 2) := by
-  have h := hasSum_sq_fourierCoeffOn hΛ (memLp_modulated_slice hΛ α y hφ)
+  have h := AddCircle.hasSum_sq_fourierCoeffOn hΛ (memLp_modulated_slice hΛ α y hφ)
   simp_rw [← smoothTopCoeff_eq_fourierCoeffOn hΛ α y φ, sub_zero, smul_eq_mul] at h
   simpa only [norm_mul, norm_exp_neg_I_real_mul, mul_one] using h
 
@@ -870,7 +875,7 @@ private lemma im_inner_sub_inner_toLp {Ω : Opens (EuclideanSpace ℝ (Fin 2))}
           MagneticSchrodinger.ComplexW12.toLp u⟫_ℂ).re := by
     rw [map_smul, inner_smul_left, inner_smul_left, ← mul_sub]; simp [Complex.mul_re]
   have hIv_re : MagneticSchrodinger.ComplexW12.reGrad (Complex.I • v) =
-      -MagneticSchrodinger.ComplexW12.imGrad v := by simp [TauCeti.W1p.gradient_neg]
+      -MagneticSchrodinger.ComplexW12.imGrad v := by simp
   have hIv_im : MagneticSchrodinger.ComplexW12.imGrad (Complex.I • v) =
       MagneticSchrodinger.ComplexW12.reGrad v := by simp
   rw [him_eq, re_inner_sub_inner_toLp, hIv_re, hIv_im, inner_neg_left]; ring
@@ -987,9 +992,9 @@ theorem gratingCellFullForm_apply {f : ℝ → ℝ} (hf : Continuous f) {Λ : �
     (γ : TauCeti.CircleSobolev (1 / 2) ℂ) (v : QuasiPeriodicGratingH1 hf Λ h α) :
     gratingCellFullForm hf hΛ h α κ w γ v =
       (∫ p in gratingCell f Λ h,
-        (⟪weakPlanarGrad v.1 p, weakPlanarGrad w p⟫_ℂ -
+        (⟪weakPlanarGrad v.val p, weakPlanarGrad w p⟫_ℂ -
           (κ : ℂ) ^ 2 * MagneticSchrodinger.ComplexW12.toLp w p *
-            star (MagneticSchrodinger.ComplexW12.toLp v.1 p))) +
+            star (MagneticSchrodinger.ComplexW12.toLp v.val p))) +
         gratingDtNForm (α := α) (κ := κ) hΛ γ (gratingTopTrace hf hΛ h α v) := by
   simp only [gratingCellFullForm, add_apply, ContinuousLinearMap.comp_apply,
     Submodule.subtypeL_apply, gratingCellHelmholtzForm_apply]
@@ -1007,7 +1012,7 @@ def gratingSesqForm {f : ℝ → ℝ} (hf : Continuous f) {Λ : ℝ} (hΛ : 0 < 
 private lemma gratingSesqForm_eval {f : ℝ → ℝ} (hf : Continuous f) {Λ : ℝ} (hΛ : 0 < Λ)
     (h α κ : ℝ) (u v : QuasiPeriodicGratingH1 hf Λ h α) :
     gratingSesqForm hf hΛ h α κ u v =
-      gratingCellHelmholtzForm hf Λ h κ u.1 v.1 + gratingDtNForm (α := α) (κ := κ) hΛ
+      gratingCellHelmholtzForm hf Λ h κ u.val v.val + gratingDtNForm (α := α) (κ := κ) hΛ
         (gratingTopTrace hf hΛ h α u) (gratingTopTrace hf hΛ h α v) := by rfl
 
 @[simp, grind =]
@@ -1015,7 +1020,7 @@ theorem gratingSesqForm_apply {f : ℝ → ℝ} (hf : Continuous f) {Λ : ℝ} (
     (u v : QuasiPeriodicGratingH1 hf Λ h α) :
     gratingSesqForm hf hΛ h α κ u v =
       (∫ p in gratingCell f Λ h,
-        (⟪weakPlanarGrad v.1 p, weakPlanarGrad u.1 p⟫_ℂ -
+        (⟪weakPlanarGrad v.val p, weakPlanarGrad u.val p⟫_ℂ -
           (κ : ℂ) ^ 2 * gratingValL hf Λ h α u p * star (gratingValL hf Λ h α v p))) +
         gratingDtNForm (α := α) (κ := κ) hΛ (gratingTopTrace hf hΛ h α u)
           (gratingTopTrace hf hΛ h α v) := by
@@ -1025,7 +1030,7 @@ theorem gratingSesqForm_apply {f : ℝ → ℝ} (hf : Continuous f) {Λ : ℝ} (
 theorem gratingSesqForm_eq_gratingCellFullForm {f : ℝ → ℝ} (hf : Continuous f) {Λ : ℝ}
     (hΛ : 0 < Λ) (h α κ : ℝ) (u v : QuasiPeriodicGratingH1 hf Λ h α) :
     gratingSesqForm hf hΛ h α κ u v =
-      gratingCellFullForm hf hΛ h α κ u.1 (gratingTopTrace hf hΛ h α u) v := by rfl
+      gratingCellFullForm hf hΛ h α κ u.val (gratingTopTrace hf hΛ h α u) v := by rfl
 
 /-- Continuous conjugate-linear top-boundary functional `ℓ_ρ : H^1_{qp}(Ω_h) →L⋆[ℂ] ℂ`
 associated with boundary data `ρ ∈ H^{-1/2}`, given by `ℓ_ρ(v) = Λ ∑_n ρ_n conj((γ_h v)_n)`. -/
@@ -1108,7 +1113,7 @@ def smoothBoundaryMismatch {Λ : ℝ} (hΛ : 0 < Λ) (α κ h : ℝ)
     have hm2 : Memℓp (fun n : ℤ ↦ TauCeti.CircleSobolev.weight (-1 / 2) n •
         (Complex.I * rayleighBeta Λ α κ n * smoothTopCoeff Λ α h u n)) 2 := by
       have hdtn := (gratingDtN (Λ := Λ) (α := α) (κ := κ) (s := 1 / 2) hΛ
-        (smoothTopTrace hΛ α h hU hyU hu hu_qp)).2
+        (smoothTopTrace hΛ α h hU hyU hu hu_qp)).memℓp_weight_smul_coeff
       simpa only [show (1 / 2 - 1 : ℝ) = -1 / 2 by ring, coeff_gratingDtN, coeff_smoothTopTrace]
         using hdtn
     have hsub : Memℓp (fun n : ℤ ↦ TauCeti.CircleSobolev.weight (-1 / 2) n •
@@ -1178,7 +1183,7 @@ theorem gratingCellFullForm_ofContDiffQuasiPeriodicCell {f : ℝ → ℝ} (hf : 
         (by norm_num)).continuousAt).continuousWithinAt
   have hcell_int : gratingCellHelmholtzForm hf Λ h κ
       (ofContDiffQuasiPeriodicCell hf Λ h α hU hhU hu1)
-      (ofSmoothCoreGrating hf Λ h α hφ_core).1 =
+      (ofSmoothCoreGrating hf Λ h α hφ_core).val =
       ∫ p in gratingCell f Λ h,
         (Elasticity.planarPartial 0 F₀ p + Elasticity.planarPartial 1 F₁ p) := by
     rw [coe_ofSmoothCoreGrating, gratingCellHelmholtzForm_apply, ← coe_gratingCellOpens hf Λ h]
@@ -1370,9 +1375,9 @@ theorem exists_gratingSesqForm_garding {f : ℝ → ℝ} {Λ h : ℝ} (hΛ : 0 <
   obtain ⟨c_P, hc_P, hpoinc⟩ := exists_quasiPeriodicGratingH1_poincare hΛ hf hfh α
   refine ⟨c_P, hc_P, κ ^ 2, fun w ↦ ?_⟩
   have hre : (gratingSesqForm hf.continuous hΛ h α κ w w).re =
-      (‖MagneticSchrodinger.ComplexW12.reGrad w.1‖ ^ 2 +
-        ‖MagneticSchrodinger.ComplexW12.imGrad w.1‖ ^ 2 -
-        κ ^ 2 * ‖MagneticSchrodinger.ComplexW12.toLp w.1‖ ^ 2) +
+      (‖MagneticSchrodinger.ComplexW12.reGrad w.val‖ ^ 2 +
+        ‖MagneticSchrodinger.ComplexW12.imGrad w.val‖ ^ 2 -
+        κ ^ 2 * ‖MagneticSchrodinger.ComplexW12.toLp w.val‖ ^ 2) +
       (gratingDtNForm (α := α) (κ := κ) hΛ (gratingTopTrace hf.continuous hΛ h α w)
         (gratingTopTrace hf.continuous hΛ h α w)).re := by
     rw [gratingSesqForm_eval, Complex.add_re, gratingCellHelmholtzForm_self, Complex.ofReal_re]

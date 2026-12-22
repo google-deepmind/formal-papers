@@ -31,6 +31,8 @@ $Z - k$ dilated and widely separated $L^2$-normalized real bump orbitals at spat
   457–459.
 * E. H. Lieb and R. Seiringer, *The Stability of Matter in Quantum Mechanics*, Cambridge University
   Press (2010), Chapter 3.
+* Heinz Siedentop, *On Csanyi's and Arias' Functional for Ground States Energy of Multi-Particle
+  Fermion Systems: Asymptotics*, arXiv:2603.15301 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -128,12 +130,10 @@ private lemma dirichletEnergy_of_real_smooth_compact {f : R3 → ℝ}
   have hgradIm : (TauCeti.W12Complex.gradIm w : R3 → R3) =ᵐ[volume] 0 := by
     have him0 : w.im = 0 := by
       refine TauCeti.W1p.ext_value ?_
-      have h0 : TauCeti.W1p.value (0 : TauCeti.W1p (volume : Measure R3) ⊤ 2) = 0 := by
-        rw [← TauCeti.W1p.valueL_apply, map_zero]
-      rw [h0]
+      rw [map_zero]
       exact Lp.ext (Filter.EventuallyEq.trans (ae_restrict_top_of him_ae)
         (Lp.coeFn_zero ℝ 2 (volume.restrict ((⊤ : Opens R3) : Set R3))).symm)
-    rw [TauCeti.W12Complex.gradIm_def, him0, ← TauCeti.W1p.gradientL_apply, map_zero]
+    rw [TauCeti.W12Complex.gradIm_def, him0, map_zero]
     exact ae_of_restrict_top (Lp.coeFn_zero R3 2 _)
   refine ⟨hw_ae, ?_⟩
   rw [dirichletEnergy_eq_integral w]
@@ -288,48 +288,48 @@ private lemma sep_of_disjoint_balls {k q Z : ℕ} {R₀ L : ℝ} (hL : 0 < L)
     (hcenter_norm : ∀ m : ℕ, ‖center m‖ = R₀ + 6 * L * ((m : ℝ) + 1))
     (hcenter_diff : ∀ m₁ m₂ : ℕ, m₁ ≠ m₂ → 6 * L ≤ ‖center m₁ - center m₂‖)
     {v : Fin Z → SpinSpace R3 q → ℂ}
-    (hball_old : ∀ (i : Fin Z), i.1 < k → ∀ z, v i z ≠ 0 → ‖z.1‖ < R₀)
-    (hball_new : ∀ (i : Fin Z), ¬ i.1 < k → ∀ z, v i z ≠ 0 → ‖z.1 - center (i.1 - k)‖ < 2 * L) :
-    (∀ (i j : Fin Z), i ≠ j → (k ≤ i.1 ∨ k ≤ j.1) →
+    (hball_old : ∀ (i : Fin Z), i.val < k → ∀ z, v i z ≠ 0 → ‖z.1‖ < R₀)
+    (hball_new : ∀ (i : Fin Z), ¬ i.val < k → ∀ z, v i z ≠ 0 → ‖z.1 - center (i.val - k)‖ < 2 * L) :
+    (∀ (i j : Fin Z), i ≠ j → (k ≤ i.val ∨ k ≤ j.val) →
       ∀ (z₁ z₂ : SpinSpace R3 q), v i z₁ ≠ 0 → v j z₂ ≠ 0 → 2 * L ≤ ‖z₁.1 - z₂.1‖) ∧
-    (∀ (i j : Fin Z), i ≠ j → (k ≤ i.1 ∨ k ≤ j.1) →
+    (∀ (i j : Fin Z), i ≠ j → (k ≤ i.val ∨ k ≤ j.val) →
       ∀ z : SpinSpace R3 q, starRingEnd ℂ (v i z) * v j z = 0) := by
-  have hsep_old_new (i j : Fin Z) (hi : i.1 < k) (hj : ¬ j.1 < k)
+  have hsep_old_new (i j : Fin Z) (hi : i.val < k) (hj : ¬ j.val < k)
       (z₁ z₂ : SpinSpace R3 q) (h1 : v i z₁ ≠ 0) (h2 : v j z₂ ≠ 0) :
       2 * L ≤ ‖z₁.1 - z₂.1‖ := by
     have hx1 := hball_old i hi z₁ h1
     have hx2 := hball_new j hj z₂ h2
-    have hcn := hcenter_norm (j.1 - k)
-    have htri : ‖center (j.1 - k)‖ ≤ ‖z₂.1‖ + ‖z₂.1 - center (j.1 - k)‖ := by
-      simpa using norm_sub_le z₂.1 (z₂.1 - center (j.1 - k))
+    have hcn := hcenter_norm (j.val - k)
+    have htri : ‖center (j.val - k)‖ ≤ ‖z₂.1‖ + ‖z₂.1 - center (j.val - k)‖ := by
+      simpa using norm_sub_le z₂.1 (z₂.1 - center (j.val - k))
     have hz2 : R₀ + 4 * L ≤ ‖z₂.1‖ := by
-      have hge1 : (1 : ℝ) ≤ ((j.1 - k : ℕ) : ℝ) + 1 := by
-        linarith [Nat.cast_nonneg (α := ℝ) (j.1 - k)]
+      have hge1 : (1 : ℝ) ≤ ((j.val - k : ℕ) : ℝ) + 1 := by
+        linarith [Nat.cast_nonneg (α := ℝ) (j.val - k)]
       nlinarith
     have htri2 : ‖z₂.1‖ ≤ ‖z₁.1‖ + ‖z₁.1 - z₂.1‖ := by
       calc ‖z₂.1‖ = ‖z₁.1 + (z₂.1 - z₁.1)‖ := by abel_nf
         _ ≤ ‖z₁.1‖ + ‖z₂.1 - z₁.1‖ := norm_add_le _ _
         _ = ‖z₁.1‖ + ‖z₁.1 - z₂.1‖ := by rw [norm_sub_rev]
     linarith
-  have hsep : ∀ (i j : Fin Z), i ≠ j → (k ≤ i.1 ∨ k ≤ j.1) →
+  have hsep : ∀ (i j : Fin Z), i ≠ j → (k ≤ i.val ∨ k ≤ j.val) →
       ∀ (z₁ z₂ : SpinSpace R3 q), v i z₁ ≠ 0 → v j z₂ ≠ 0 → 2 * L ≤ ‖z₁.1 - z₂.1‖ := by
     intro i j hij hbig z₁ z₂ h1 h2
-    by_cases hi : i.1 < k
+    by_cases hi : i.val < k
     · exact hsep_old_new i j hi (not_lt.mpr (hbig.resolve_left (not_le.mpr hi))) z₁ z₂ h1 h2
-    · by_cases hj : j.1 < k
+    · by_cases hj : j.val < k
       · rw [norm_sub_rev]; exact hsep_old_new j i hj hi z₂ z₁ h2 h1
       · have hx1 := hball_new i hi z₁ h1
         have hx2 := hball_new j hj z₂ h2
-        have hcdiff := hcenter_diff (i.1 - k) (j.1 - k) (fun heq ↦ hij (Fin.ext (by omega)))
-        have htri : ‖center (i.1 - k) - center (j.1 - k)‖ ≤
-            ‖z₁.1 - center (i.1 - k)‖ + ‖z₁.1 - z₂.1‖ + ‖z₂.1 - center (j.1 - k)‖ := by
-          have heq : center (i.1 - k) - center (j.1 - k) =
-              -(z₁.1 - center (i.1 - k)) + (z₁.1 - z₂.1) + (z₂.1 - center (j.1 - k)) := by abel
+        have hcdiff := hcenter_diff (i.val - k) (j.val - k) (fun heq ↦ hij (Fin.ext (by omega)))
+        have htri : ‖center (i.val - k) - center (j.val - k)‖ ≤
+            ‖z₁.1 - center (i.val - k)‖ + ‖z₁.1 - z₂.1‖ + ‖z₂.1 - center (j.val - k)‖ := by
+          have heq : center (i.val - k) - center (j.val - k) =
+              -(z₁.1 - center (i.val - k)) + (z₁.1 - z₂.1) + (z₂.1 - center (j.val - k)) := by abel
           rw [heq]
-          calc ‖-(z₁.1 - center (i.1 - k)) + (z₁.1 - z₂.1) + (z₂.1 - center (j.1 - k))‖
-              ≤ ‖-(z₁.1 - center (i.1 - k)) + (z₁.1 - z₂.1)‖ + ‖z₂.1 - center (j.1 - k)‖ :=
+          calc ‖-(z₁.1 - center (i.val - k)) + (z₁.1 - z₂.1) + (z₂.1 - center (j.val - k))‖
+              ≤ ‖-(z₁.1 - center (i.val - k)) + (z₁.1 - z₂.1)‖ + ‖z₂.1 - center (j.val - k)‖ :=
                 norm_add_le _ _
-            _ ≤ (‖-(z₁.1 - center (i.1 - k))‖ + ‖z₁.1 - z₂.1‖) + ‖z₂.1 - center (j.1 - k)‖ :=
+            _ ≤ (‖-(z₁.1 - center (i.val - k))‖ + ‖z₁.1 - z₂.1‖) + ‖z₂.1 - center (j.val - k)‖ :=
                 add_le_add (norm_add_le _ _) le_rfl
             _ = _ := by rw [norm_neg]
         linarith
@@ -344,15 +344,15 @@ private lemma sep_of_disjoint_balls {k q Z : ℕ} {R₀ L : ℝ} (hL : 0 < L)
       linarith
 
 private lemma fin_sum_split {k Z : ℕ} (hkZ : k ≤ Z) (f : Fin Z → ℝ) :
-    (∑ i : Fin Z, f i) = (∑ i : Fin k, f ⟨i.1, lt_of_lt_of_le i.2 hkZ⟩) +
-      ∑ i : Fin Z, if i.1 < k then 0 else f i := by
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin Z ↦ i.1 < k)]
+    (∑ i : Fin Z, f i) = (∑ i : Fin k, f ⟨i.val, lt_of_lt_of_le i.isLt hkZ⟩) +
+      ∑ i : Fin Z, if i.val < k then 0 else f i := by
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin Z ↦ i.val < k)]
   congr 1
-  · refine Finset.sum_bij (fun i hi ↦ (⟨i.1, (Finset.mem_filter.mp hi).2⟩ : Fin k))
+  · refine Finset.sum_bij (fun i hi ↦ (⟨i.val, (Finset.mem_filter.mp hi).2⟩ : Fin k))
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ Fin.ext (congrArg (Fin.val : Fin k → ℕ) h))
-      (fun j _ ↦ ⟨⟨j.1, lt_of_lt_of_le j.2 hkZ⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩, rfl⟩)
+      (fun j _ ↦ ⟨⟨j.val, lt_of_lt_of_le j.isLt hkZ⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩, rfl⟩)
       (fun _ _ ↦ rfl)
   · rw [Finset.sum_ite, Finset.sum_const_zero, zero_add]
 
@@ -362,14 +362,14 @@ private lemma padding_two_body_diff_le {k q Z : ℕ} (hkZ : k ≤ Z) {L : ℝ} (
     {ψ : Fin Z → Lp ℂ 2 (spinMeasure R3 q)}
     (hψ_ae : ∀ i, (ψ i : SpinSpace R3 q → ℂ) =ᵐ[spinMeasure R3 q] v i)
     (hψ_orth : Orthonormal ℂ ψ)
-    (hψ_lt : ∀ (i : Fin Z) (hi : i.1 < k), ψ i = φ ⟨i.1, hi⟩)
+    (hψ_lt : ∀ (i : Fin Z) (hi : i.val < k), ψ i = φ ⟨i.val, hi⟩)
     (hJ_int : ∀ i j : Fin Z,
       Integrable (fun p : SpinSpace R3 q × SpinSpace R3 q ↦
         (‖ψ i p.1‖ ^ 2 * ‖ψ j p.2‖ ^ 2) / ‖p.1.1 - p.2.1‖)
         ((spinMeasure R3 q).prod (spinMeasure R3 q)))
-    (hsep : ∀ (i j : Fin Z), i ≠ j → (k ≤ i.1 ∨ k ≤ j.1) →
+    (hsep : ∀ (i j : Fin Z), i ≠ j → (k ≤ i.val ∨ k ≤ j.val) →
       ∀ (z₁ z₂ : SpinSpace R3 q), v i z₁ ≠ 0 → v j z₂ ≠ 0 → 2 * L ≤ ‖z₁.1 - z₂.1‖)
-    (hdisj : ∀ (i j : Fin Z), i ≠ j → (k ≤ i.1 ∨ k ≤ j.1) →
+    (hdisj : ∀ (i j : Fin Z), i ≠ j → (k ≤ i.val ∨ k ≤ j.val) →
       ∀ z : SpinSpace R3 q, starRingEnd ℂ (v i z) * v j z = 0) :
     let μq := spinMeasure R3 q
     ((1 / 2 : ℝ) * (∑ i : Fin Z, ∑ j : Fin Z,
@@ -407,7 +407,7 @@ private lemma padding_two_body_diff_le {k q Z : ℕ} (hkZ : k ≤ Z) {L : ℝ} (
         rw [Complex.conj_mul', mul_assoc, Complex.conj_mul']; push_cast; rfl
       rw [hre, Complex.ofReal_re]
     rw [hKii, sub_self]
-  have hJK_new (i j : Fin Z) (hbig : k ≤ i.1 ∨ k ≤ j.1) : J i j - K i j ≤ (2 * L)⁻¹ := by
+  have hJK_new (i j : Fin Z) (hbig : k ≤ i.val ∨ k ≤ j.val) : J i j - K i j ≤ (2 * L)⁻¹ := by
     by_cases hij : i = j
     · subst hij; rw [hJK_diag]; positivity
     · have hK0 : K i j = 0 := by
@@ -465,20 +465,22 @@ private lemma padding_two_body_diff_le {k q Z : ℕ} (hkZ : k ≤ Z) {L : ℝ} (
           (starRingEnd ℂ (φ i p.1) * φ j p.1 * starRingEnd ℂ (φ j p.2) * φ i p.2) /
             (‖p.1.1 - p.2.1‖ : ℂ) ∂(μq.prod μq)).re) =
       (1 / 2 : ℝ) * ∑ i : Fin k, ∑ j : Fin k,
-        F ⟨i.1, lt_of_lt_of_le i.2 hkZ⟩ ⟨j.1, lt_of_lt_of_le j.2 hkZ⟩ := by
+        F ⟨i.val, lt_of_lt_of_le i.isLt hkZ⟩ ⟨j.val, lt_of_lt_of_le j.isLt hkZ⟩ := by
     have hJk (i j : Fin k) :
-        J ⟨i.1, lt_of_lt_of_le i.2 hkZ⟩ ⟨j.1, lt_of_lt_of_le j.2 hkZ⟩ =
+        J ⟨i.val, lt_of_lt_of_le i.isLt hkZ⟩ ⟨j.val, lt_of_lt_of_le j.isLt hkZ⟩ =
           ∫ p : SpinSpace R3 q × SpinSpace R3 q,
             (‖φ i p.1‖ ^ 2 * ‖φ j p.2‖ ^ 2) / ‖p.1.1 - p.2.1‖ ∂(μq.prod μq) := by
       dsimp only [J]
-      rw [hψ_lt ⟨i.1, lt_of_lt_of_le i.2 hkZ⟩ i.2, hψ_lt ⟨j.1, lt_of_lt_of_le j.2 hkZ⟩ j.2]
+      rw [hψ_lt ⟨i.val, lt_of_lt_of_le i.isLt hkZ⟩ i.isLt, hψ_lt ⟨j.val, lt_of_lt_of_le j.isLt
+          hkZ⟩ j.isLt]
     have hKk (i j : Fin k) :
-        K ⟨i.1, lt_of_lt_of_le i.2 hkZ⟩ ⟨j.1, lt_of_lt_of_le j.2 hkZ⟩ =
+        K ⟨i.val, lt_of_lt_of_le i.isLt hkZ⟩ ⟨j.val, lt_of_lt_of_le j.isLt hkZ⟩ =
           (∫ p : SpinSpace R3 q × SpinSpace R3 q,
             (starRingEnd ℂ (φ i p.1) * φ j p.1 * starRingEnd ℂ (φ j p.2) * φ i p.2) /
               (‖p.1.1 - p.2.1‖ : ℂ) ∂(μq.prod μq)).re := by
       dsimp only [K]
-      rw [hψ_lt ⟨i.1, lt_of_lt_of_le i.2 hkZ⟩ i.2, hψ_lt ⟨j.1, lt_of_lt_of_le j.2 hkZ⟩ j.2]
+      rw [hψ_lt ⟨i.val, lt_of_lt_of_le i.isLt hkZ⟩ i.isLt, hψ_lt ⟨j.val, lt_of_lt_of_le j.isLt
+          hkZ⟩ j.isLt]
     simp_rw [F, hJk, hKk, Finset.sum_sub_distrib, mul_sub]
   rw [show ((1 / 2 : ℝ) * (∑ i : Fin Z, ∑ j : Fin Z, J i j) -
       (1 / 2 : ℝ) * (∑ i : Fin Z, ∑ j : Fin Z, K i j)) =
@@ -486,28 +488,29 @@ private lemma padding_two_body_diff_le {k q Z : ℕ} (hkZ : k ≤ Z) {L : ℝ} (
   refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
   have hsum_split : (∑ i : Fin Z, ∑ j : Fin Z, F i j) -
       (∑ i : Fin k, ∑ j : Fin k,
-        F ⟨i.1, lt_of_lt_of_le i.2 hkZ⟩ ⟨j.1, lt_of_lt_of_le j.2 hkZ⟩) =
-      ∑ p : Fin Z × Fin Z, if p.1.1 < k ∧ p.2.1 < k then 0 else F p.1 p.2 := by
+        F ⟨i.val, lt_of_lt_of_le i.isLt hkZ⟩ ⟨j.val, lt_of_lt_of_le j.isLt hkZ⟩) =
+      ∑ p : Fin Z × Fin Z, if p.1.val < k ∧ p.2.val < k then 0 else F p.1 p.2 := by
     rw [← Fintype.sum_prod_type' F,
       ← Finset.sum_filter_add_sum_filter_not Finset.univ
-        (fun p : Fin Z × Fin Z ↦ p.1.1 < k ∧ p.2.1 < k)]
-    have hsmall : (∑ p ∈ Finset.univ.filter (fun p : Fin Z × Fin Z ↦ p.1.1 < k ∧ p.2.1 < k),
+        (fun p : Fin Z × Fin Z ↦ p.1.val < k ∧ p.2.val < k)]
+    have hsmall : (∑ p ∈ Finset.univ.filter (fun p : Fin Z × Fin Z ↦ p.1.val < k ∧ p.2.val < k),
         F p.1 p.2) =
         ∑ i : Fin k, ∑ j : Fin k,
-          F ⟨i.1, lt_of_lt_of_le i.2 hkZ⟩ ⟨j.1, lt_of_lt_of_le j.2 hkZ⟩ := by
+          F ⟨i.val, lt_of_lt_of_le i.isLt hkZ⟩ ⟨j.val, lt_of_lt_of_le j.isLt hkZ⟩ := by
       rw [← Fintype.sum_prod_type']
       refine Finset.sum_bij
-        (fun p hp ↦ (⟨p.1.1, (Finset.mem_filter.mp hp).2.1⟩,
-          ⟨p.2.1, (Finset.mem_filter.mp hp).2.2⟩))
+        (fun p hp ↦ (⟨p.1.val, (Finset.mem_filter.mp hp).2.1⟩,
+          ⟨p.2.val, (Finset.mem_filter.mp hp).2.2⟩))
         (fun _ _ ↦ Finset.mem_univ _)
-        (fun _ _ _ _ h ↦ Prod.ext (Fin.ext (congrArg (fun r : Fin k × Fin k ↦ r.1.1) h))
-          (Fin.ext (congrArg (fun r : Fin k × Fin k ↦ r.2.1) h)))
-        (fun r _ ↦ ⟨(⟨r.1.1, lt_of_lt_of_le r.1.2 hkZ⟩, ⟨r.2.1, lt_of_lt_of_le r.2.2 hkZ⟩),
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, r.1.2, r.2.2⟩, rfl⟩)
+        (fun _ _ _ _ h ↦ Prod.ext (Fin.ext (congrArg (fun r : Fin k × Fin k ↦ r.1.val) h))
+          (Fin.ext (congrArg (fun r : Fin k × Fin k ↦ r.2.val) h)))
+        (fun r _ ↦ ⟨(⟨r.1.val, lt_of_lt_of_le r.1.isLt hkZ⟩, ⟨r.2.val, lt_of_lt_of_le r.2.isLt
+            hkZ⟩),
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, r.1.isLt, r.2.isLt⟩, rfl⟩)
         (fun _ _ ↦ rfl)
     rw [hsmall, add_sub_cancel_left, Finset.sum_ite, Finset.sum_const_zero, zero_add]
   rw [hsum_split]
-  calc (∑ p : Fin Z × Fin Z, if p.1.1 < k ∧ p.2.1 < k then 0 else F p.1 p.2)
+  calc (∑ p : Fin Z × Fin Z, if p.1.val < k ∧ p.2.val < k then 0 else F p.1 p.2)
       ≤ ∑ _p : Fin Z × Fin Z, (2 * L)⁻¹ := Finset.sum_le_sum fun p _ ↦ by
         split_ifs with hp
         · positivity
@@ -525,23 +528,23 @@ private lemma padding_hartreeFockEnergy_le {k q Z : ℕ} (hkZ : k ≤ Z)
     {v : Fin Z → SpinSpace R3 q → ℂ} {ψ : Fin Z → Lp ℂ 2 (spinMeasure R3 q)}
     (hψ_ae : ∀ i, (ψ i : SpinSpace R3 q → ℂ) =ᵐ[spinMeasure R3 q] v i)
     (hψ_orth : Orthonormal ℂ ψ)
-    (hψ_lt : ∀ i : Fin Z, (hi : i.1 < k) → ψ i = φ ⟨i.1, hi⟩)
+    (hψ_lt : ∀ i : Fin Z, (hi : i.val < k) → ψ i = φ ⟨i.val, hi⟩)
     {wV : Fin Z → Fin q → W12}
     (hψ_slice : ∀ i σ, w12ToL2 (wV i σ) = spinSliceCLM σ (ψ i))
     {L K_g ε : ℝ} (hL_pos : 0 < L) (hKg_nn : 0 ≤ K_g)
-    (hkin_bump : ∀ i : Fin Z, ¬ i.1 < k →
+    (hkin_bump : ∀ i : Fin Z, ¬ i.val < k →
       (∑ σ : Fin q, dirichletEnergy (wV i σ)) = (L ^ 2)⁻¹ * K_g)
-    (hsep : ∀ i j : Fin Z, i ≠ j → (k ≤ i.1 ∨ k ≤ j.1) →
+    (hsep : ∀ i j : Fin Z, i ≠ j → (k ≤ i.val ∨ k ≤ j.val) →
       ∀ z₁ z₂ : SpinSpace R3 q, v i z₁ ≠ 0 → v j z₂ ≠ 0 → 2 * L ≤ ‖z₁.1 - z₂.1‖)
-    (hdisj : ∀ i j : Fin Z, i ≠ j → (k ≤ i.1 ∨ k ≤ j.1) →
+    (hdisj : ∀ i j : Fin Z, i ≠ j → (k ≤ i.val ∨ k ≤ j.val) →
       ∀ z : SpinSpace R3 q, starRingEnd ℂ (v i z) * v j z = 0)
     (hL_kin : (1 / 2 : ℝ) * ((Z : ℝ) * ((L ^ 2)⁻¹ * K_g)) ≤ ε / 2)
     (hL_coul : (1 / 2 : ℝ) * ((Z : ℝ) ^ 2 * (2 * L)⁻¹) ≤ ε / 2) :
     hartreeFockEnergy (Z : ℝ) (∑ i : Fin Z, rankOne ℂ (ψ i) (ψ i)) ≤
       hartreeFockEnergy (Z : ℝ) (∑ i : Fin k, rankOne ℂ (φ i) (φ i)) + ε := by
-  let wΦ : Fin k → Fin q → W12 := fun i σ ↦ wV ⟨i.1, lt_of_lt_of_le i.2 hkZ⟩ σ
+  let wΦ : Fin k → Fin q → W12 := fun i σ ↦ wV ⟨i.val, lt_of_lt_of_le i.isLt hkZ⟩ σ
   have hwΦ (i : Fin k) (σ : Fin q) : w12ToL2 (wΦ i σ) = spinSliceCLM σ (φ i) := by
-    rw [← hψ_lt ⟨i.1, lt_of_lt_of_le i.2 hkZ⟩ i.2]; exact hψ_slice _ σ
+    rw [← hψ_lt ⟨i.val, lt_of_lt_of_le i.isLt hkZ⟩ i.isLt]; exact hψ_slice _ σ
   have hhfZ : hartreeFockEnergy (Z : ℝ) (∑ i : Fin Z, rankOne ℂ (ψ i) (ψ i)) =
       (1 / 2 : ℝ) * (∑ i : Fin Z, ∑ σ : Fin q, dirichletEnergy (wV i σ)) -
         (Z : ℝ) * (∑ i : Fin Z, ∑ σ : Fin q, nucL2 (w12ToL2 (wV i σ))) +
@@ -579,7 +582,7 @@ private lemma padding_hartreeFockEnergy_le {k q Z : ℕ} (hkZ : k ≤ Z)
     rw [fin_sum_split hkZ (fun i ↦ ∑ σ : Fin q, dirichletEnergy (wV i σ)),
       mul_add, add_sub_cancel_left]
     refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
-    calc (∑ i : Fin Z, if i.1 < k then 0 else ∑ σ : Fin q, dirichletEnergy (wV i σ))
+    calc (∑ i : Fin Z, if i.val < k then 0 else ∑ σ : Fin q, dirichletEnergy (wV i σ))
         ≤ ∑ _i : Fin Z, (L ^ 2)⁻¹ * K_g := Finset.sum_le_sum fun i _ ↦ by
           split_ifs with hi
           · positivity
@@ -643,19 +646,19 @@ theorem exists_padded_smooth_orthonormal_hartreeFockEnergy {k q Z : ℕ} (hq : 1
   let bumpOrb (m : ℕ) (z : SpinSpace R3 q) : ℂ :=
     if z.2 = σ₀ then (scaledBump g L (center m) z.1 : ℂ) else 0
   let v : Fin Z → SpinSpace R3 q → ℂ := fun i z ↦
-    if h : i.1 < k then u ⟨i.1, h⟩ z else bumpOrb (i.1 - k) z
+    if h : i.val < k then u ⟨i.val, h⟩ z else bumpOrb (i.val - k) z
   have hbp (m : ℕ) := scaledBump_props hg_cd hg_supp hg_l2 hL_pos (center m)
   have hv_cd (i : Fin Z) (σ : Fin q) : ContDiff ℝ ∞ (fun x : R3 ↦ v i (x, σ)) := by
     dsimp only [v]
     split_ifs with h
-    · exact hu_cd ⟨i.1, h⟩ σ
+    · exact hu_cd ⟨i.val, h⟩ σ
     · dsimp only [bumpOrb]; split_ifs
       · exact Complex.ofRealCLM.contDiff.comp (hbp _).1
       · exact contDiff_const
   have hv_cpt (i : Fin Z) (σ : Fin q) : HasCompactSupport (fun x : R3 ↦ v i (x, σ)) := by
     dsimp only [v]
     split_ifs with h
-    · exact hu_cpt ⟨i.1, h⟩ σ
+    · exact hu_cpt ⟨i.val, h⟩ σ
     · dsimp only [bumpOrb]; split_ifs
       · exact (hbp _).2.2.1.comp_left Complex.ofReal_zero
       · exact HasCompactSupport.zero
@@ -672,9 +675,9 @@ theorem exists_padded_smooth_orthonormal_hartreeFockEnergy {k q Z : ℕ} (hq : 1
     w12TupleToSpin_ae_of_slices (hwV_ae i)
   have hψ_slice (i : Fin Z) (σ : Fin q) : w12ToL2 (wV i σ) = spinSliceCLM σ (ψ i) :=
     (spinSliceCLM_w12TupleToSpin (wV i) σ).symm
-  have hψ_lt (i : Fin Z) (hi : i.1 < k) : ψ i = φ ⟨i.1, hi⟩ := by
+  have hψ_lt (i : Fin Z) (hi : i.val < k) : ψ i = φ ⟨i.val, hi⟩ := by
     apply Lp.ext
-    filter_upwards [hψ_ae i, hφ_ae ⟨i.1, hi⟩] with z h1 h2
+    filter_upwards [hψ_ae i, hφ_ae ⟨i.val, hi⟩] with z h1 h2
     rw [h1, h2]; simp [v, hi]
   have hcenter_norm (m : ℕ) : ‖center m‖ = R₀ + 6 * L * ((m : ℝ) + 1) := by
     rw [norm_smul, Real.norm_of_nonneg (by positivity), he0_norm, mul_one]
@@ -697,10 +700,10 @@ theorem exists_padded_smooth_orthonormal_hartreeFockEnergy {k q Z : ℕ} (hq : 1
     hL_pos hcenter_norm hcenter_diff (v := v)
     (fun i hi z hz ↦ by
       by_contra hge; push Not at hge
-      exact hz (by simp [v, hi, hR₀_zero ⟨i.1, hi⟩ z.2 z.1 hge]))
+      exact hz (by simp [v, hi, hR₀_zero ⟨i.val, hi⟩ z.2 z.1 hge]))
     (fun i hi z hz ↦ by
       by_contra hge; push Not at hge
-      have : bumpOrb (i.1 - k) z = 0 := by
+      have : bumpOrb (i.val - k) z = 0 := by
         dsimp only [bumpOrb]; split_ifs
         · simp only [Complex.ofReal_eq_zero]; exact (hbp _).2.1 _ hge
         · rfl
@@ -709,12 +712,12 @@ theorem exists_padded_smooth_orthonormal_hartreeFockEnergy {k q Z : ℕ} (hq : 1
   have hdisj := hsd.2
   have hψ_orth : Orthonormal ℂ ψ := by
     refine ⟨fun i ↦ ?_, fun {i j} hij ↦ ?_⟩
-    · by_cases hi : i.1 < k
-      · rw [hψ_lt i hi]; exact hφ_orth.1 ⟨i.1, hi⟩
+    · by_cases hi : i.val < k
+      · rw [hψ_lt i hi]; exact hφ_orth.1 ⟨i.val, hi⟩
       · have hsq : ‖ψ i‖ ^ 2 = 1 := by
           rw [← lp_integral_norm_sq (ψ i)]
           have hae : (fun z : SpinSpace R3 q ↦ ‖ψ i z‖ ^ 2) =ᵐ[spinMeasure R3 q]
-              fun z ↦ if z.2 = σ₀ then (scaledBump g L (center (i.1 - k)) z.1) ^ 2 else 0 := by
+              fun z ↦ if z.2 = σ₀ then (scaledBump g L (center (i.val - k)) z.1) ^ 2 else 0 := by
             filter_upwards [hψ_ae i] with z hz
             rw [hz]; simp only [v, hi, ↓reduceDIte, bumpOrb]
             split_ifs
@@ -734,8 +737,8 @@ theorem exists_padded_smooth_orthonormal_hartreeFockEnergy {k q Z : ℕ} (hq : 1
           · intro h; exact absurd (Finset.mem_univ σ₀) h
         nlinarith [norm_nonneg (ψ i)]
     · dsimp only
-      by_cases hi : i.1 < k
-      · by_cases hj : j.1 < k
+      by_cases hi : i.val < k
+      · by_cases hj : j.val < k
         · rw [hψ_lt i hi, hψ_lt j hj]
           exact hφ_orth.2 (fun heq ↦ hij (Fin.ext (congrArg (Fin.val : Fin k → ℕ) heq)))
         · rw [L2.inner_def]
@@ -748,20 +751,20 @@ theorem exists_padded_smooth_orthonormal_hartreeFockEnergy {k q Z : ℕ} (hq : 1
           (integral_zero (SpinSpace R3 q) ℂ)
         filter_upwards [hψ_ae i, hψ_ae j] with z h1 h2
         rw [h1, h2, RCLike.inner_apply', hdisj i j hij (Or.inl (not_lt.mp hi)) z]
-  have hkin_bump (i : Fin Z) (hi : ¬ i.1 < k) :
+  have hkin_bump (i : Fin Z) (hi : ¬ i.val < k) :
       (∑ σ : Fin q, dirichletEnergy (wV i σ)) = (L ^ 2)⁻¹ * K_g := by
     rw [Finset.sum_eq_single σ₀]
-    · have h := dirichletEnergy_of_real_smooth_compact (hbp (i.1 - k)).1 (hbp (i.1 - k)).2.2.1
-      have hg_cd : ContDiff ℝ ∞ (fun x ↦ (scaledBump g L (center (i.1 - k)) x : ℂ)) :=
-        Complex.ofRealCLM.contDiff.comp (hbp (i.1 - k)).1
-      have hg_cpt : HasCompactSupport (fun x ↦ (scaledBump g L (center (i.1 - k)) x : ℂ)) :=
-        (hbp (i.1 - k)).2.2.1.comp_left Complex.ofReal_zero
+    · have h := dirichletEnergy_of_real_smooth_compact (hbp (i.val - k)).1 (hbp (i.val - k)).2.2.1
+      have hg_cd : ContDiff ℝ ∞ (fun x ↦ (scaledBump g L (center (i.val - k)) x : ℂ)) :=
+        Complex.ofRealCLM.contDiff.comp (hbp (i.val - k)).1
+      have hg_cpt : HasCompactSupport (fun x ↦ (scaledBump g L (center (i.val - k)) x : ℂ)) :=
+        (hbp (i.val - k)).2.2.1.comp_left Complex.ofReal_zero
       have hw_eq : wV i σ₀ = TauCeti.W12Complex.ofSmoothCompactSupport
           (mu := (volume : Measure R3)) (Omega := ⊤) hg_cd hg_cpt := by
         apply w12ToL2_injective; apply Lp.ext
         filter_upwards [hwV_ae i σ₀, h.1] with x h1 h2
         rw [h1, h2]; simp [v, hi, bumpOrb]; rfl
-      rw [hw_eq, h.2, (hbp (i.1 - k)).2.2.2.2]
+      rw [hw_eq, h.2, (hbp (i.val - k)).2.2.2.2]
     · intro σ _ hσ
       have h0 := dirichletEnergy_of_real_smooth_compact (f := fun _ : R3 ↦ (0 : ℝ))
         contDiff_const HasCompactSupport.zero

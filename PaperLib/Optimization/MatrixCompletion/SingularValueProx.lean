@@ -48,6 +48,12 @@ specialization of Cai, Candès, and Shen (2010).
 * `Matrix.gsvt_diagonal_witness_fin_two`,
   `Matrix.not_isOrderedThinSVD_spectralThreshold_of_not_antitone`: explicit `Fin 2` non-vacuity,
   strict objective improvement, and `Antitone`-sharpness witnesses.
+
+## References
+
+* Zhi-Yong Wang, Hing Cheung So, *A framework to generate sparsity-inducing regularizers for
+  enhanced low-rank matrix completion*, arXiv:2310.04954 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -87,11 +93,11 @@ theorem spectralSum_id_eq_nuclearNorm {m n : ℕ} (M : Matrix (Fin m) (Fin n) �
   · rw [Finset.sum_image fun _ _ _ _ h ↦ Fin.castLE_injective (min_le_left n m) h]
     rfl
   · intro k _ hk
-    have hle : min n m ≤ k.1 := by
+    have hle : min n m ≤ k.val := by
       by_contra hlt
       exact hk (Finset.mem_image.mpr
-        ⟨⟨k.1, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
-    have hrank : Module.finrank ℝ (LinearMap.range (Matrix.toEuclideanLin M)) ≤ k.1 := by
+        ⟨⟨k.val, Nat.lt_of_not_le hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+    have hrank : Module.finrank ℝ (LinearMap.range (Matrix.toEuclideanLin M)) ≤ k.val := by
       rw [← Matrix.rank_eq_finrank_range_toEuclideanLin]
       have hm : M.rank ≤ m := by simpa only [Fintype.card_fin] using M.rank_le_card_height
       omega
@@ -356,7 +362,7 @@ private lemma mul_diagonal_fin_two (s : Fin (min 2 2) → ℝ) :
 private lemma isOrderedThinSVD_diagonal_fin_two {s₀ s₁ : ℝ} (hs₀ : 0 ≤ s₀) (hs₁ : 0 ≤ s₁)
     (hanti : s₁ ≤ s₀) :
     let I₂ : Matrix (Fin 2) (Fin (min 2 2)) ℝ := (1 : Matrix (Fin 2) (Fin 2) ℝ)
-    let s : Fin (min 2 2) → ℝ := fun i ↦ if i.1 = 0 then s₀ else s₁
+    let s : Fin (min 2 2) → ℝ := fun i ↦ if i.val = 0 then s₀ else s₁
     (⟨I₂, s, I₂⟩ : CompactSVD 2 2 (min 2 2)).IsOrderedThinSVD (Matrix.diagonal ![s₀, s₁]) := by
   intro I₂ s
   rw [CompactSVD.isOrderedThinSVD_iff, CompactSVD.isCompactSVD_def]
@@ -379,7 +385,7 @@ than both `0` and `A`. -/
 theorem gsvt_diagonal_witness_fin_two :
     let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal ![3, 1 / 2]
     let I₂ : Matrix (Fin 2) (Fin (min 2 2)) ℝ := (1 : Matrix (Fin 2) (Fin 2) ℝ)
-    let s : Fin (min 2 2) → ℝ := fun i ↦ if i.1 = 0 then 3 else 1 / 2
+    let s : Fin (min 2 2) → ℝ := fun i ↦ if i.val = 0 then 3 else 1 / 2
     let D : CompactSVD 2 2 (min 2 2) := ⟨I₂, s, I₂⟩
     let p : Fin (min 2 2) → ℝ := fun i ↦ max 0 (D.s i - 1)
     let obj : Matrix (Fin 2) (Fin 2) ℝ → ℝ :=
@@ -457,9 +463,9 @@ violates `Antitone p`) yields `(CompactSVD.mk 1 p 1).IsCompactSVD (spectralThres
 theorem not_isOrderedThinSVD_spectralThreshold_of_not_antitone :
     let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal ![3, 1]
     let I₂ : Matrix (Fin 2) (Fin (min 2 2)) ℝ := (1 : Matrix (Fin 2) (Fin 2) ℝ)
-    let s : Fin (min 2 2) → ℝ := fun i ↦ if i.1 = 0 then 3 else 1
+    let s : Fin (min 2 2) → ℝ := fun i ↦ if i.val = 0 then 3 else 1
     let D : CompactSVD 2 2 (min 2 2) := ⟨I₂, s, I₂⟩
-    let p : Fin (min 2 2) → ℝ := fun i ↦ if i.1 = 0 then 1 else 2
+    let p : Fin (min 2 2) → ℝ := fun i ↦ if i.val = 0 then 1 else 2
     D.IsOrderedThinSVD A ∧
       (∀ i, 0 ≤ p i) ∧
       ¬ Antitone p ∧

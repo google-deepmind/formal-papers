@@ -8,7 +8,9 @@ public import PaperLib.Analysis.ODE.PoincareBendixson.LimitSet
 
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # Autonomous ODE Trajectories, Invariant Sets, and LaSalle's Invariance Principle
@@ -49,6 +51,11 @@ $\dot{x} = f(x)$ on real normed spaces, built on `ODE.DomainStability`
   `ODE.IsLyapunovFunctionOn.of_contDiff`, `ODE.IsStrictLyapunovFunctionOn`
 * `ODE.mem_omegaLimitSet_iff_exists_strictMono_seq`, `ODE.lasalle_invariance_principle`,
   `ODE.not_nonconst_periodic_of_strictLyapunov`, `ODE.lasalleInvariance_witnesses`
+
+## References
+
+* Pranav Agarwal, Gheorghe Craciun, Abhishek Deshpande, Jiaxin Jin, *Extinction in Reaction
+  Network Models*, arXiv:2601.08801 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

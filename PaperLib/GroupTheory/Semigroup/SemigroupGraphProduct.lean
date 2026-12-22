@@ -66,6 +66,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * E. A. Golubov, *Finite separability in semigroups*, Siberian Math. J. 11 (1971), 920–931.
 * Y. Dandan and V. Gould, *On graph products of monoids*, J. Algebra 620 (2023), 113–156,
   `doi:10.1016/j.jalgebra.2022.12.012`.
+* Jung Won Cho, Victoria Gould, Nik Ruškuc, Dandan Yang, *Graph products of residually finite
+  monoids are residually finite*, arXiv:2403.13614 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -377,23 +379,23 @@ theorem hom_ext' {f₁ f₂ : SemigroupGraphProduct Γ S →ₙ* T}
     {φ : ∀ v, S v →ₙ* T //
       ∀ ⦃u v : V⦄, Γ.Adj u v → ∀ (x : S u) (y : S v), Commute (φ u x) (φ v y)} ≃
       (SemigroupGraphProduct Γ S →ₙ* T) where
-  toFun φ := lift φ.1 φ.2
+  toFun φ := lift φ.val φ.property
   invFun Φ := ⟨fun v ↦ Φ.comp (of Γ S v),
     fun _ _ hadj x y ↦ by
       change Φ (of Γ S _ x) * Φ (of Γ S _ y) = Φ (of Γ S _ y) * Φ (of Γ S _ x)
       rw [← map_mul, ← map_mul, of_mul_of_comm hadj]⟩
-  left_inv φ := Subtype.ext (funext fun v ↦ lift_comp_of φ.1 φ.2 v)
+  left_inv φ := Subtype.ext (funext fun v ↦ lift_comp_of φ.val φ.property v)
   right_inv _ := hom_ext fun v ↦ lift_comp_of _ _ v
 
 /-- Applying `SemigroupGraphProduct.liftEquiv` coincides with `SemigroupGraphProduct.lift`. -/
 @[simp] theorem liftEquiv_apply
     (φ : {φ : ∀ v, S v →ₙ* T //
       ∀ ⦃u v : V⦄, Γ.Adj u v → ∀ (x : S u) (y : S v), Commute (φ u x) (φ v y)}) :
-    liftEquiv φ = lift φ.1 φ.2 := rfl
+    liftEquiv φ = lift φ.val φ.property := rfl
 
 /-- The inverse of `SemigroupGraphProduct.liftEquiv` restricts a homomorphism along `of Γ S v`. -/
 @[simp] theorem liftEquiv_symm_apply_coe (Φ : SemigroupGraphProduct Γ S →ₙ* T) (v : V) :
-    ((liftEquiv (Γ := Γ) (S := S)).symm Φ).1 v = Φ.comp (of Γ S v) := rfl
+    ((liftEquiv (Γ := Γ) (S := S)).symm Φ).val v = Φ.comp (of Γ S v) := rfl
 
 /-- Existence and uniqueness of the homomorphism induced by edge-commuting vertex maps. -/
 theorem existsUnique_lift (φ : ∀ v, S v →ₙ* T)
@@ -471,11 +473,11 @@ indexed free product `Semigroup.CoprodI S`. -/
 @[expose] def induceHom (U : Set V) :
     SemigroupGraphProduct (SimpleGraph.induce U Γ) (fun u : U ↦ S u) →ₙ*
       SemigroupGraphProduct Γ S :=
-  lift (fun u : U ↦ of Γ S u.1) fun _ _ hadj x y ↦ commute_of_adj (Γ := Γ) (S := S) hadj x y
+  lift (fun u : U ↦ of Γ S u.val) fun _ _ hadj x y ↦ commute_of_adj (Γ := Γ) (S := S) hadj x y
 
 /-- Action of `induceHom Γ S U` on an induced-subgraph vertex generator. -/
 @[simp, grind =] theorem induceHom_of (U : Set V) (u : U) (x : S u) :
-    induceHom Γ S U (of (SimpleGraph.induce U Γ) (fun w : U ↦ S w) u x) = of Γ S u.1 x := rfl
+    induceHom Γ S U (of (SimpleGraph.induce U Γ) (fun w : U ↦ S w) u x) = of Γ S u.val x := rfl
 
 /-- Canonical split retraction onto `WithOne` of the induced-subgraph product over `U : Set V`,
 sending `v ∈ U` to the induced vertex generator and `w ∉ U` to `1`. -/

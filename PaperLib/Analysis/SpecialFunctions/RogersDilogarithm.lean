@@ -1,7 +1,9 @@
 module
 
 public import PaperLib.Analysis.SpecialFunctions.ComplexDilogarithm
+public import PaperLib.Analysis.SpecialFunctions.RogersDilogarithm.Basic
 
+import PaperLib.Analysis.SpecialFunctions.RogersDilogarithm.Series
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 
@@ -10,12 +12,14 @@ import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 
 This module establishes the holomorphic five-term functional equation for the principal complex
 dilogarithm `TauCeti.Polylog.polylog 2` on the open unit polydisk and develops the real analytic
-and functional-equation theory of the unnormalized real Rogers dilogarithm `Real.rogersDilog`:
+and functional-equation theory of `Real.rogersDilog`, the analytic extension of the canonical real
+Rogers dilogarithm `Real.rogersDilogarithm` to $(-\infty, 1]$:
 * the holomorphic five-term functional equation for $\mathrm{Li}_2(x) + \mathrm{Li}_2(y)$ on
   $\{(x, y) \in \mathbb{C}^2 : \|x\| < 1,\ \|y\| < 1\}$;
-* the real Rogers dilogarithm
-  $\mathrm{L}(x) = \mathrm{Re}\,\mathrm{Li}_2(x) + \frac{1}{2}\log|x|\,\log|1 - x|$, its real
-  closed-interval power-series connection on $[-1, 1]$, and exact values at $0$, $1$, and $-1$;
+* `Real.rogersDilog x = (TauCeti.Polylog.polylog 2 (x : ℂ)).re + (1/2) * log x * log (1 - x)`,
+  its real closed-interval power-series connection on $[-1, 1]$, its agreement
+  `Real.rogersDilog_eq_rogersDilogarithm` with `Real.rogersDilogarithm` on $[-1, 1]$, and exact
+  values at $0$, $1$, and $-1$;
 * differentiability on $(-\infty, 1) \setminus \{0\}$ with strictly positive derivative
   $\mathrm{L}'(x) = -\frac{\log(1 - x)}{2x} - \frac{\log|x|}{2(1 - x)} > 0$, continuity and strict
   monotonicity on $(-\infty, 1]$, and strict sign consequences on $(-\infty, 0)$ and $(0, 1]$;
@@ -23,13 +27,14 @@ and functional-equation theory of the unnormalized real Rogers dilogarithm `Real
   duplication identity on $(-1, 1]$;
 * Rogers' five-term functional equation on $\{(x, y) \in [0, 1]^2 : x y < 1\}$, its
   cleared-denominator form, boundary sharpness at $(1, 1)$, and classical evaluations at $1/2$,
-  $(\sqrt{5} - 1)/2$, and $(3 - \sqrt{5})/2$.
+  $(\sqrt{5} - 1)/2$, and $(3 - \sqrt{5})/2$ factored onto `Real.rogersDilogarithm`.
 
 ## Main declarations
 
 * `TauCeti.Polylog.polylog_two_five_term`
-* `Real.rogersDilog`, `Real.rogersDilog_def`, `Real.rogersDilog_zero`, `Real.rogersDilog_one`,
-  `Real.rogersDilog_neg_one`, `Real.hasSum_polylog_two_ofReal_re`
+* `Real.rogersDilog`, `Real.rogersDilog_def`, `Real.hasSum_polylog_two_ofReal_re`,
+  `Real.rogersDilog_eq_rogersDilogarithm`, `Real.rogersDilog_zero`, `Real.rogersDilog_one`,
+  `Real.rogersDilog_neg_one`
 * `Real.hasDerivAt_rogersDilog`, `Real.deriv_rogersDilog_pos`,
   `Real.continuousOn_rogersDilog_Iic`, `Real.strictMonoOn_rogersDilog_Iic`,
   `Real.rogersDilog_pos`, `Real.rogersDilog_nonneg`, `Real.rogersDilog_neg`
@@ -40,6 +45,11 @@ and functional-equation theory of the unnormalized real Rogers dilogarithm `Real
   `Real.rogersDilog_five_term_ne_at_one_one`
 * `Real.rogersDilog_one_half`, `Real.rogersDilog_inv_goldenRatio`,
   `Real.rogersDilog_sq_inv_goldenRatio`
+
+## References
+
+* Cetin Hakimoglu-Brown, *On a conjecture due to Kanade related to Nahm sums*, arXiv:2603.00836
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -242,26 +252,6 @@ theorem rogersDilog_def (x : ℝ) :
       (TauCeti.Polylog.polylog 2 (x : ℂ)).re + (1 / 2 : ℝ) * Real.log x * Real.log (1 - x) := by
   rfl
 
-/-- The Rogers dilogarithm vanishes at $0$: $\mathrm{L}(0) = 0$. -/
-@[simp, grind =]
-theorem rogersDilog_zero : rogersDilog 0 = 0 := by
-  simp [rogersDilog]
-
-/-- Basel evaluation of the Rogers dilogarithm: $\mathrm{L}(1) = \pi^2 / 6$. -/
-@[simp, grind =]
-theorem rogersDilog_one : rogersDilog 1 = π ^ 2 / 6 := by
-  rw [rogersDilog, Complex.ofReal_one, polylog_two_one, Real.log_one, mul_zero, zero_mul, add_zero]
-  have hcast : (π ^ 2 / 6 : ℂ) = ((π ^ 2 / 6 : ℝ) : ℂ) := by push_cast; rfl
-  rw [hcast, Complex.ofReal_re]
-
-/-- Alternating Basel evaluation of the Rogers dilogarithm: $\mathrm{L}(-1) = -\pi^2 / 12$. -/
-@[simp, grind =]
-theorem rogersDilog_neg_one : rogersDilog (-1) = -(π ^ 2 / 12) := by
-  rw [rogersDilog, Complex.ofReal_neg, Complex.ofReal_one, polylog_two_neg_one, Real.log_neg_eq_log,
-    Real.log_one, mul_zero, zero_mul, add_zero]
-  have hcast : -(π ^ 2 / 12 : ℂ) = ((-(π ^ 2 / 12) : ℝ) : ℂ) := by push_cast; rfl
-  rw [hcast, Complex.ofReal_re]
-
 /-- Real power-series expansion of $\mathrm{Re}\,\mathrm{Li}_2(x)$ on $[-1, 1]$:
 $\sum_{n=0}^{\infty} \frac{x^{n+1}}{(n + 1)^2} = \mathrm{Re}\,\mathrm{Li}_2(x)$. -/
 theorem hasSum_polylog_two_ofReal_re {x : ℝ} (hx : |x| ≤ 1) :
@@ -273,6 +263,32 @@ theorem hasSum_polylog_two_ofReal_re {x : ℝ} (hx : |x| ≤ 1) :
   have hcast : ((x : ℂ) ^ (n + 1) / ((n + 1 : ℂ) ^ 2)) =
       ((x ^ (n + 1) / ((n + 1 : ℝ) ^ 2) : ℝ) : ℂ) := by push_cast; rfl
   rw [hcast, Complex.reCLM_apply, Complex.ofReal_re]
+
+/-- On $[-1, 1]$, `Real.rogersDilog` agrees with the canonical power-series Rogers
+dilogarithm `Real.rogersDilogarithm`. -/
+theorem rogersDilog_eq_rogersDilogarithm {x : ℝ} (hx : |x| ≤ 1) :
+    rogersDilog x = rogersDilogarithm x := by
+  have hsum_re := hasSum_polylog_two_ofReal_re hx
+  have hsum_mz := MultipleZeta.hasSum_polylog_of_abs_le_one le_rfl hx
+  rw [rogersDilog_def, rogersDilogarithm_def, hsum_re.unique hsum_mz]
+
+/-- The Rogers dilogarithm vanishes at $0$: $\mathrm{L}(0) = 0$. -/
+@[simp, grind =]
+theorem rogersDilog_zero : rogersDilog 0 = 0 := by
+  rw [rogersDilog_eq_rogersDilogarithm (by norm_num), rogersDilogarithm_zero]
+
+/-- Basel evaluation of the Rogers dilogarithm: $\mathrm{L}(1) = \pi^2 / 6$. -/
+@[simp, grind =]
+theorem rogersDilog_one : rogersDilog 1 = π ^ 2 / 6 := by
+  rw [rogersDilog_eq_rogersDilogarithm (by norm_num), rogersDilogarithm_one]
+
+/-- Alternating Basel evaluation of the Rogers dilogarithm: $\mathrm{L}(-1) = -\pi^2 / 12$. -/
+@[simp, grind =]
+theorem rogersDilog_neg_one : rogersDilog (-1) = -(π ^ 2 / 12) := by
+  rw [rogersDilog, Complex.ofReal_neg, Complex.ofReal_one, polylog_two_neg_one, Real.log_neg_eq_log,
+    Real.log_one, mul_zero, zero_mul, add_zero]
+  have hcast : -(π ^ 2 / 12 : ℂ) = ((-(π ^ 2 / 12) : ℝ) : ℂ) := by push_cast; rfl
+  rw [hcast, Complex.ofReal_re]
 
 /-! #### Derivative, Continuity, Strict Monotonicity, and Sign on $(-\infty, 1]$ -/
 
@@ -345,32 +361,14 @@ private lemma continuousAt_rogersDilog_zero : ContinuousAt rogersDilog 0 := by
 theorem continuousOn_rogersDilog_Iic : ContinuousOn rogersDilog (Set.Iic 1) := by
   intro x hx
   rcases eq_or_lt_of_le hx with rfl | hx1
-  · have hpoly_Icc : ContinuousOn (fun t : ℝ ↦ (polylog 2 (t : ℂ)).re) (Set.Icc 0 1) := by
-      refine Complex.continuous_re.comp_continuousOn
-        (continuousOn_polylog_two_closedBall.comp Complex.continuous_ofReal.continuousOn ?_)
-      intro t ht
-      rw [Metric.mem_closedBall, dist_zero_right, Complex.norm_of_nonneg ht.1]
-      exact ht.2
-    have hmem : Set.Icc (0 : ℝ) 1 ∈ 𝓝[≤] (1 : ℝ) := by
+  · have hmem : Set.Icc (0 : ℝ) 1 ∈ 𝓝[≤] (1 : ℝ) := by
       rw [mem_nhdsWithin_iff_exists_mem_nhds_inter]
       exact ⟨Set.Ioi 0, Ioi_mem_nhds zero_lt_one, fun t ht ↦ ⟨ht.1.le, ht.2⟩⟩
-    have h1 : ContinuousWithinAt (fun t : ℝ ↦ (polylog 2 (t : ℂ)).re) (Set.Iic 1) 1 :=
-      (hpoly_Icc 1 ⟨zero_le_one, le_rfl⟩).mono_of_mem_nhdsWithin hmem
-    have hlog1 : ContinuousAt (fun t : ℝ ↦ Real.log t * Real.log (1 - t)) 1 := by
-      have hcomp : ContinuousAt (fun t : ℝ ↦ Real.log (1 - t) * Real.log (1 - (1 - t))) 1 :=
-        (show ContinuousAt (fun u : ℝ ↦ Real.log u * Real.log (1 - u)) (1 - 1) by
-          simpa using continuousAt_log_mul_log_one_sub_zero).comp
-          (continuous_const.sub continuous_id).continuousAt
-      refine hcomp.congr (Eventually.of_forall fun t ↦ ?_)
-      dsimp only [Function.comp_def]
-      rw [sub_sub_cancel, mul_comm]
-    have h2 : ContinuousWithinAt
-        (fun t : ℝ ↦ (1 / 2 : ℝ) * Real.log t * Real.log (1 - t)) (Set.Iic 1) 1 := by
-      have hc : ContinuousAt (fun t : ℝ ↦ (1 / 2 : ℝ) * Real.log t * Real.log (1 - t)) 1 :=
-        ((continuousAt_const (y := (1 / 2 : ℝ))).mul hlog1).congr
-          (Eventually.of_forall fun _ ↦ (mul_assoc _ _ _).symm)
-      exact hc.continuousWithinAt
-    exact h1.add h2
+    have hcont : ContinuousWithinAt rogersDilogarithm (Set.Iic 1) 1 :=
+      (continuousOn_rogersDilogarithm 1 ⟨zero_le_one, le_rfl⟩).mono_of_mem_nhdsWithin hmem
+    refine hcont.congr_of_eventuallyEq ?_ (rogersDilog_eq_rogersDilogarithm (by norm_num))
+    filter_upwards [hmem] with t ht
+    exact rogersDilog_eq_rogersDilogarithm (abs_le.mpr ⟨by linarith [ht.1], ht.2⟩)
   · by_cases hx0 : x = 0
     · subst hx0; exact continuousAt_rogersDilog_zero.continuousWithinAt
     · exact (hasDerivAt_rogersDilog hx1 hx0).continuousAt.continuousWithinAt
@@ -410,11 +408,10 @@ theorem strictMonoOn_rogersDilog_Iic : StrictMonoOn rogersDilog (Set.Iic 1) := b
     rw [(hasDerivAt_rogersDilog (hx.trans zero_lt_one) hx.ne).deriv]
     exact deriv_rogersDilog_pos (hx.trans zero_lt_one) hx.ne
   have hpos : StrictMonoOn rogersDilog (Set.Icc 0 1) := by
-    refine strictMonoOn_of_deriv_pos (convex_Icc 0 1)
-      (continuousOn_rogersDilog_Iic.mono Set.Icc_subset_Iic_self) fun x hx ↦ ?_
-    rw [interior_Icc] at hx
-    rw [(hasDerivAt_rogersDilog hx.2 hx.1.ne').deriv]
-    exact deriv_rogersDilog_pos hx.2 hx.1.ne'
+    intro a ha b hb hab
+    rw [rogersDilog_eq_rogersDilogarithm (abs_le.mpr ⟨by linarith [ha.1], ha.2⟩),
+      rogersDilog_eq_rogersDilogarithm (abs_le.mpr ⟨by linarith [hb.1], hb.2⟩)]
+    exact strictMonoOn_rogersDilogarithm ha hb hab
   intro a ha b hb hab
   rcases le_or_gt b 0 with hb0 | hb0
   · exact hneg (hab.le.trans hb0) hb0 hab
@@ -424,11 +421,13 @@ theorem strictMonoOn_rogersDilog_Iic : StrictMonoOn rogersDilog (Set.Iic 1) := b
 
 /-- Strict positivity of the Rogers dilogarithm on $(0, 1]$. -/
 theorem rogersDilog_pos {x : ℝ} (hx0 : 0 < x) (hx1 : x ≤ 1) : 0 < rogersDilog x := by
-  simpa using strictMonoOn_rogersDilog_Iic zero_le_one hx1 hx0
+  rw [rogersDilog_eq_rogersDilogarithm (abs_le.mpr ⟨by linarith, hx1⟩)]
+  exact rogersDilogarithm_pos hx0 hx1
 
 /-- Nonnegativity of the Rogers dilogarithm on $[0, 1]$. -/
 theorem rogersDilog_nonneg {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) : 0 ≤ rogersDilog x := by
-  simpa using strictMonoOn_rogersDilog_Iic.monotoneOn zero_le_one hx1 hx0
+  rw [rogersDilog_eq_rogersDilogarithm (abs_le.mpr ⟨by linarith, hx1⟩)]
+  exact rogersDilogarithm_nonneg hx0 hx1
 
 /-- Strict negativity of the Rogers dilogarithm on $(-\infty, 0)$. -/
 theorem rogersDilog_neg {x : ℝ} (hx : x < 0) : rogersDilog x < 0 := by
@@ -440,25 +439,9 @@ theorem rogersDilog_neg {x : ℝ} (hx : x < 0) : rogersDilog x < 0 := by
 $\mathrm{L}(x) + \mathrm{L}(1 - x) = \frac{\pi^2}{6}$. -/
 theorem rogersDilog_add_rogersDilog_one_sub {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
     rogersDilog x + rogersDilog (1 - x) = π ^ 2 / 6 := by
-  rcases eq_or_lt_of_le hx0 with rfl | hx_pos
-  · simp
-  rcases eq_or_lt_of_le hx1 with rfl | hx_lt
-  · simp
-  have h1x_pos : 0 < 1 - x := sub_pos.mpr hx_lt
-  have hrefl := congrArg Complex.re (polylog_two_add_polylog_two_one_sub
-    (z := (x : ℂ)) (Or.inl (by simpa using hx_pos))
-    (Or.inl (by simp only [Complex.sub_re, Complex.one_re, Complex.ofReal_re]; exact h1x_pos)))
-  have h1xC : 1 - (x : ℂ) = ((1 - x : ℝ) : ℂ) := by push_cast; rfl
-  have hpi : ((π ^ 2 / 6 : ℂ)).re = π ^ 2 / 6 := by
-    have hcast : (π ^ 2 / 6 : ℂ) = ((π ^ 2 / 6 : ℝ) : ℂ) := by push_cast; rfl
-    rw [hcast, Complex.ofReal_re]
-  have hlog : (Complex.log (x : ℂ) * Complex.log (1 - (x : ℂ))).re =
-      Real.log x * Real.log (1 - x) := by
-    rw [h1xC, ← Complex.ofReal_log hx_pos.le, ← Complex.ofReal_log h1x_pos.le,
-      ← Complex.ofReal_mul, Complex.ofReal_re]
-  rw [Complex.add_re, Complex.sub_re, hpi, hlog, h1xC] at hrefl
-  rw [rogersDilog, rogersDilog, sub_sub_cancel]
-  linarith
+  rw [rogersDilog_eq_rogersDilogarithm (abs_le.mpr ⟨by linarith, hx1⟩),
+    rogersDilog_eq_rogersDilogarithm (abs_le.mpr ⟨by linarith, by linarith⟩)]
+  exact rogersDilogarithm_add_one_sub hx0 hx1
 
 /-- Solved form of Euler's reflection identity on $[0, 1]$:
 $\mathrm{L}(1 - x) = \frac{\pi^2}{6} - \mathrm{L}(x)$. -/
@@ -639,62 +622,24 @@ theorem rogersDilog_five_term {x y : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
   · have hx_lt' : x < 1 := by simpa using hxy
     have h1x : 1 - x ≠ 0 := sub_ne_zero.mpr hx_lt'.ne'
     simp [div_self h1x]
-  have hx_norm : ‖(x : ℂ)‖ < 1 := by
-    rwa [Complex.norm_of_nonneg hx_pos.le]
-  have hy_norm : ‖(y : ℂ)‖ < 1 := by
-    rwa [Complex.norm_of_nonneg hy_pos.le]
-  have h1x_pos : 0 < 1 - x := sub_pos.mpr hx_lt
-  have h1y_pos : 0 < 1 - y := sub_pos.mpr hy_lt
-  have h1xy_pos : 0 < 1 - x * y := sub_pos.mpr hxy
-  set u : ℝ := x * (1 - y) / (1 - x * y)
-  set v : ℝ := y * (1 - x) / (1 - x * y)
-  have hu_pos : 0 < u := div_pos (mul_pos hx_pos h1y_pos) h1xy_pos
-  have hv_pos : 0 < v := div_pos (mul_pos hy_pos h1x_pos) h1xy_pos
-  have h1xy_ne : 1 - x * y ≠ 0 := h1xy_pos.ne'
-  have h1yx_ne : 1 - y * x ≠ 0 := by rwa [mul_comm]
-  have h1u_eq : 1 - u = (1 - x) / (1 - x * y) := by
-    dsimp only [u]; field_simp; ring
-  have h1v_eq : 1 - v = (1 - y) / (1 - x * y) := by
-    dsimp only [v]; field_simp; ring
-  have hfiveC := congrArg Complex.re (polylog_two_five_term hx_norm hy_norm)
-  have hlog_re :
-      ((Complex.log (1 - (x : ℂ)) - Complex.log (1 - (x : ℂ) * (y : ℂ))) *
-        (Complex.log (1 - (y : ℂ)) - Complex.log (1 - (x : ℂ) * (y : ℂ)))).re =
-        (Real.log (1 - x) - Real.log (1 - x * y)) *
-          (Real.log (1 - y) - Real.log (1 - x * y)) := by
-    have h1xC : 1 - (x : ℂ) = ((1 - x : ℝ) : ℂ) := by push_cast; rfl
-    have h1yC : 1 - (y : ℂ) = ((1 - y : ℝ) : ℂ) := by push_cast; rfl
-    have h1xyC : 1 - (x : ℂ) * (y : ℂ) = ((1 - x * y : ℝ) : ℂ) := by push_cast; rfl
-    rw [h1xC, h1yC, h1xyC, ← Complex.ofReal_log h1x_pos.le, ← Complex.ofReal_log h1y_pos.le,
-      ← Complex.ofReal_log h1xy_pos.le]
-    have hcast : ((Real.log (1 - x) : ℂ) - (Real.log (1 - x * y) : ℂ)) *
-        ((Real.log (1 - y) : ℂ) - (Real.log (1 - x * y) : ℂ)) =
-        (((Real.log (1 - x) - Real.log (1 - x * y)) *
-          (Real.log (1 - y) - Real.log (1 - x * y)) : ℝ) : ℂ) := by push_cast; rfl
-    rw [hcast, Complex.ofReal_re]
-  have huC : (x : ℂ) * (1 - (y : ℂ)) / (1 - (x : ℂ) * (y : ℂ)) = (u : ℂ) := by
-    dsimp only [u]; push_cast; rfl
-  have hvC : (y : ℂ) * (1 - (x : ℂ)) / (1 - (x : ℂ) * (y : ℂ)) = (v : ℂ) := by
-    dsimp only [v]; push_cast; rfl
-  rw [Complex.add_re, Complex.add_re, Complex.add_re, Complex.add_re,
-    huC, hvC, hlog_re, ← Complex.ofReal_mul] at hfiveC
-  have hlog_xy : Real.log (x * y) = Real.log x + Real.log y :=
-    Real.log_mul hx_pos.ne' hy_pos.ne'
-  have hlog_u : Real.log u = Real.log x + Real.log (1 - y) - Real.log (1 - x * y) := by
-    dsimp only [u]
-    rw [Real.log_div (mul_pos hx_pos h1y_pos).ne' h1xy_pos.ne',
-      Real.log_mul hx_pos.ne' h1y_pos.ne']
-  have hlog_1u : Real.log (1 - u) = Real.log (1 - x) - Real.log (1 - x * y) := by
-    rw [h1u_eq, Real.log_div h1x_pos.ne' h1xy_pos.ne']
-  have hlog_v : Real.log v = Real.log y + Real.log (1 - x) - Real.log (1 - x * y) := by
-    dsimp only [v]
-    rw [Real.log_div (mul_pos hy_pos h1x_pos).ne' h1xy_pos.ne',
-      Real.log_mul hy_pos.ne' h1x_pos.ne']
-  have hlog_1v : Real.log (1 - v) = Real.log (1 - y) - Real.log (1 - x * y) := by
-    rw [h1v_eq, Real.log_div h1y_pos.ne' h1xy_pos.ne']
-  change rogersDilog x + rogersDilog y = rogersDilog (x * y) + rogersDilog u + rogersDilog v
-  simp only [rogersDilog, hlog_xy, hlog_u, hlog_1u, hlog_v, hlog_1v]
-  linear_combination hfiveC
+  have h1xy : 0 < 1 - x * y := sub_pos.mpr hxy
+  have hxy_abs : |x * y| ≤ 1 := abs_le.mpr ⟨by nlinarith, hxy.le⟩
+  have hu_abs : |x * (1 - y) / (1 - x * y)| ≤ 1 := by
+    refine abs_le.mpr ⟨?_, (div_le_one h1xy).mpr (by nlinarith)⟩
+    have hnonneg : 0 ≤ x * (1 - y) / (1 - x * y) :=
+      div_nonneg (mul_nonneg hx_pos.le (by linarith)) h1xy.le
+    linarith
+  have hv_abs : |y * (1 - x) / (1 - x * y)| ≤ 1 := by
+    refine abs_le.mpr ⟨?_, (div_le_one h1xy).mpr (by nlinarith)⟩
+    have hnonneg : 0 ≤ y * (1 - x) / (1 - x * y) :=
+      div_nonneg (mul_nonneg hy_pos.le (by linarith)) h1xy.le
+    linarith
+  rw [rogersDilog_eq_rogersDilogarithm (abs_le.mpr ⟨by linarith, hx_lt.le⟩),
+    rogersDilog_eq_rogersDilogarithm (abs_le.mpr ⟨by linarith, hy_lt.le⟩),
+    rogersDilog_eq_rogersDilogarithm hxy_abs,
+    rogersDilog_eq_rogersDilogarithm hu_abs,
+    rogersDilog_eq_rogersDilogarithm hv_abs]
+  exact rogersDilogarithm_abel hx_pos hx_lt hy_pos hy_lt
 
 /-- Cleared-denominator form of Rogers' five-term functional equation on
 $\{(x, y) \in [0, 1]^2 : x y < 1\}$. -/
@@ -715,42 +660,37 @@ theorem rogersDilog_five_term_of_eq {x y t₁ t₂ t₃ : ℝ} (hx0 : 0 ≤ x) (
 
 /-- Euler's midpoint evaluation of the Rogers dilogarithm: $\mathrm{L}(1 / 2) = \pi^2 / 12$. -/
 theorem rogersDilog_one_half : rogersDilog (1 / 2) = π ^ 2 / 12 := by
-  have h := rogersDilog_add_rogersDilog_one_sub (x := 1 / 2) (by norm_num) (by norm_num)
-  rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num] at h
-  linarith
-
-private lemma rogersDilog_goldenRatio_pair :
-    rogersDilog ((Real.sqrt 5 - 1) / 2) = π ^ 2 / 10 ∧
-      rogersDilog ((3 - Real.sqrt 5) / 2) = π ^ 2 / 15 := by
-  set α : ℝ := (Real.sqrt 5 - 1) / 2
-  set β : ℝ := (3 - Real.sqrt 5) / 2
-  have hsq5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  have hgt2 : 2 < Real.sqrt 5 := by
-    nlinarith [Real.sqrt_nonneg 5]
-  have hlt3 : Real.sqrt 5 < 3 := by
-    nlinarith [Real.sqrt_nonneg 5]
-  have hα0 : 0 ≤ α := by dsimp only [α]; linarith
-  have hα1 : α ≤ 1 := by dsimp only [α]; linarith
-  have h1_sub_α : 1 - α = β := by dsimp only [α, β]; ring
-  have hα_sq : α ^ 2 = β := by dsimp only [α, β]; linear_combination (1 / 4 : ℝ) * hsq5
-  have hβ_mul : α = β * (1 + α) := by dsimp only [α, β]; linear_combination (1 / 4 : ℝ) * hsq5
-  have hrefl : rogersDilog α + rogersDilog β = π ^ 2 / 6 := by
-    simpa only [h1_sub_α] using rogersDilog_add_rogersDilog_one_sub hα0 hα1
-  have hdup : rogersDilog β = 2 * rogersDilog α - 2 * rogersDilog β :=
-    rogersDilog_sq_of_eq (by linarith) hα1 hα_sq hβ_mul
-  exact ⟨by linarith, by linarith⟩
+  rw [rogersDilog_eq_rogersDilogarithm (by norm_num), rogersDilogarithm_one_half]
 
 /-- Landen–Rogers evaluation at the inverse golden ratio:
 $\mathrm{L}\!\left(\frac{\sqrt{5} - 1}{2}\right) = \frac{\pi^2}{10}$. -/
 theorem rogersDilog_inv_goldenRatio :
-    rogersDilog ((Real.sqrt 5 - 1) / 2) = π ^ 2 / 10 :=
-  rogersDilog_goldenRatio_pair.1
+    rogersDilog ((Real.sqrt 5 - 1) / 2) = π ^ 2 / 10 := by
+  have hsq5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+  have hinv : (Real.sqrt 5 - 1) / 2 = Real.goldenRatio⁻¹ := by
+    refine eq_inv_of_mul_eq_one_left ?_
+    rw [Real.goldenRatio]
+    linear_combination (1 / 4 : ℝ) * hsq5
+  have hgt2 : 2 < Real.sqrt 5 := by nlinarith [Real.sqrt_nonneg 5]
+  have hlt3 : Real.sqrt 5 < 3 := by nlinarith [Real.sqrt_nonneg 5]
+  rw [hinv,
+    rogersDilog_eq_rogersDilogarithm (abs_le.mpr ⟨by linarith [hinv], by linarith [hinv]⟩),
+    rogersDilogarithm_inv_goldenRatio]
 
 /-- Landen–Rogers evaluation at the squared inverse golden ratio:
 $\mathrm{L}\!\left(\frac{3 - \sqrt{5}}{2}\right) = \frac{\pi^2}{15}$. -/
 theorem rogersDilog_sq_inv_goldenRatio :
-    rogersDilog ((3 - Real.sqrt 5) / 2) = π ^ 2 / 15 :=
-  rogersDilog_goldenRatio_pair.2
+    rogersDilog ((3 - Real.sqrt 5) / 2) = π ^ 2 / 15 := by
+  have hsq5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+  have hinv2 : (3 - Real.sqrt 5) / 2 = (Real.goldenRatio ^ 2)⁻¹ := by
+    refine eq_inv_of_mul_eq_one_left ?_
+    rw [Real.goldenRatio]
+    linear_combination ((1 - Real.sqrt 5) / 8) * hsq5
+  have hgt2 : 2 < Real.sqrt 5 := by nlinarith [Real.sqrt_nonneg 5]
+  have hlt3 : Real.sqrt 5 < 3 := by nlinarith [Real.sqrt_nonneg 5]
+  rw [hinv2,
+    rogersDilog_eq_rogersDilogarithm (abs_le.mpr ⟨by linarith [hinv2], by linarith [hinv2]⟩),
+    rogersDilogarithm_inv_goldenRatio_sq]
 
 /-- Sharpness witness for the strict inequality $x y < 1$ in `Real.rogersDilog_five_term`:
 at $(x, y) = (1, 1) \in [0, 1]^2$, the left-hand side equals $\pi^2 / 3$ whereas the right-hand

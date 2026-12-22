@@ -43,6 +43,11 @@ requiring vertex finiteness (`[Finite Q]`).
   `Quiver.CompletedPathAlgebra.isUnit_one_sub_ofArrow_oneLoop`, and
   `Quiver.CompletedPathAlgebra.geomSeriesOneLoop_not_mem_range_pathAlgebraToCompleted`:
   concrete `[Nontrivial]` non-vacuity witness on `TauCeti.Quiver.OneLoop`.
+
+## References
+
+* Wen Chang, QuanYu Tang, *Obstructions to Jacobi-Finiteness of Quivers with Potentials*,
+  arXiv:2609.11200 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -252,7 +257,7 @@ instance instMulCompletedPathAlgebra [AddCommMonoid k] [Mul k] :
     Mul (CompletedPathAlgebra k Q) :=
   ⟨fun f g ↦ mk fun x ↦
     ∑ j : Fin (x.2.2.length + 1),
-      let s := x.2.2.splitRight j.1 (Nat.lt_succ_iff.mp j.2)
+      let s := x.2.2.splitRight j.val (Nat.lt_succ_iff.mp j.isLt)
       coeff ⟨s.1, x.2.1, s.2.2⟩ f * coeff ⟨x.1, s.1, s.2.1⟩ g⟩
 
 /-- Coefficient formula for the convolution product in `CompletedPathAlgebra k Q`. -/
@@ -260,7 +265,7 @@ theorem coeff_mul [AddCommMonoid k] [Mul k] (x : TauCeti.Quiver.TotalPath Q)
     (f g : CompletedPathAlgebra k Q) :
     coeff x (f * g) =
       ∑ j : Fin (x.2.2.length + 1),
-        let s := x.2.2.splitRight j.1 (Nat.lt_succ_iff.mp j.2)
+        let s := x.2.2.splitRight j.val (Nat.lt_succ_iff.mp j.isLt)
         coeff ⟨s.1, x.2.1, s.2.2⟩ f * coeff ⟨x.1, s.1, s.2.1⟩ g := rfl
 
 section SemiringAxioms
@@ -342,12 +347,12 @@ private theorem coeff_mul_eq_sum_range (x : TauCeti.Quiver.TotalPath Q)
   let G : ℕ → k := fun j ↦ coeff (deconcatRightOr x (x.2.2.length - j) j) f *
     coeff (deconcatLeftOr x (x.2.2.length - j) j) g
   have h1 : (∑ j : Fin (x.2.2.length + 1),
-      let s := x.2.2.splitRight j.1 (Nat.lt_succ_iff.mp j.2)
+      let s := x.2.2.splitRight j.val (Nat.lt_succ_iff.mp j.isLt)
       coeff ⟨s.1, x.2.1, s.2.2⟩ f * coeff ⟨x.1, s.1, s.2.1⟩ g) =
-      ∑ j : Fin (x.2.2.length + 1), G j.1 := by
+      ∑ j : Fin (x.2.2.length + 1), G j.val := by
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hsum : x.2.2.length - j.1 + j.1 = x.2.2.length := by
-      have := Nat.lt_succ_iff.mp j.2; omega
+    have hsum : x.2.2.length - j.val + j.val = x.2.2.length := by
+      have := Nat.lt_succ_iff.mp j.isLt; omega
     simp only [G, deconcatRightOr_eq hsum, deconcatLeftOr_eq hsum,
       TauCeti.Quiver.TotalPath.deconcatRight_def, TauCeti.Quiver.TotalPath.deconcatLeft_def]
   rw [h1, Fin.sum_univ_eq_sum_range G]
@@ -840,7 +845,7 @@ theorem pathAlgebraToCompleted_ofArrow {a b : Q} (e : a ⟶ b) :
     coeff x (pathAlgebraToCompleted k Q f) = (pathAlgebraBasis k Q).repr f x := by
   classical
   induction f using PathAlgebra.induction_linear with
-  | zero => rw [map_zero, coeff_zero, map_zero, Finsupp.zero_apply]
+  | zero => rw [map_zero, coeff_zero, map_zero, zero_apply]
   | add f₁ f₂ ih₁ ih₂ => simp [ih₁, ih₂]
   | single y c =>
     rw [pathAlgebraToCompleted_single, pathAlgebraBasis_repr_single]

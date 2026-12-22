@@ -52,70 +52,17 @@ private lemma flatConj_aestronglyMeasurable_pi {α ι : Type*} [MeasurableSpace 
       · subst h; simpa using continuous_id'
       · simpa [Pi.single_eq_of_ne h] using continuous_const).comp_aestronglyMeasurable (hg i)
 
-/-- Sum of part sizes in an `OrderedFinpartition j` equals `j`. -/
-lemma orderedFinpartition_sum_partSize {j : ℕ} (p : OrderedFinpartition j) :
-    ∑ i : Fin p.length, p.partSize i = j := by
-  have hcard := Fintype.card_congr p.equivSigma
-  simpa [Fintype.card_sigma, Fintype.card_fin] using hcard
-
 /-- If `p : OrderedFinpartition j` has `p.length = 1`, then `p.partSize 0 = j` and the only factor
 in `∏ i, f (p.partSize i)` is `f j`. -/
 lemma orderedFinpartition_prod_of_length_eq_one {j : ℕ} {p : OrderedFinpartition j}
     (hlen : p.length = 1) (f : ℕ → ℝ) :
     ∏ i : Fin p.length, f (p.partSize i) = f j := by
-  have hsum := orderedFinpartition_sum_partSize p
+  have hsum := p.sum_partSize
   rcases p with ⟨len, psize, hpos, emb, hmono, hp_mono, hdisj, hcov⟩
   dsimp only at hlen hsum ⊢
   subst hlen
   rw [Fin.sum_univ_one] at hsum
   rw [Fin.prod_univ_one, hsum]
-
-/-- At most one `OrderedFinpartition j` has `length = 1`. -/
-lemma orderedFinpartition_subsingleton_length_eq_one {j : ℕ}
-    {p₁ p₂ : OrderedFinpartition j} (h₁ : p₁.length = 1) (h₂ : p₂.length = 1) : p₁ = p₂ := by
-  have hsum₁ := orderedFinpartition_sum_partSize p₁
-  have hsum₂ := orderedFinpartition_sum_partSize p₂
-  rcases p₁ with ⟨len₁, psize₁, hpos₁, emb₁, hmono₁, hp_mono₁, hdisj₁, hcov₁⟩
-  rcases p₂ with ⟨len₂, psize₂, hpos₂, emb₂, hmono₂, hp_mono₂, hdisj₂, hcov₂⟩
-  dsimp only at h₁ h₂ hsum₁ hsum₂
-  subst h₁; subst h₂
-  rw [Fin.sum_univ_one] at hsum₁ hsum₂
-  have hps : psize₁ = psize₂ := funext fun i ↦ by
-    fin_cases i
-    exact hsum₁.trans hsum₂.symm
-  subst hps
-  have hemb : emb₁ = emb₂ := funext fun i ↦ by
-    fin_cases i
-    refine (StrictMono.range_inj_of_wellFoundedLT (hmono₁ 0) (hmono₂ 0)).mp ?_
-    have hr₁ : range (emb₁ 0) = univ := eq_univ_of_forall fun x ↦ by
-      obtain ⟨m, hm⟩ := hcov₁ x
-      fin_cases m; exact hm
-    have hr₂ : range (emb₂ 0) = univ := eq_univ_of_forall fun x ↦ by
-      obtain ⟨m, hm⟩ := hcov₂ x
-      fin_cases m; exact hm
-    rw [hr₁, hr₂]
-  subst hemb
-  rfl
-
-/-- If `p : OrderedFinpartition j` has `2 ≤ p.length`, then every part has size `< j`. -/
-lemma orderedFinpartition_partSize_lt_of_two_le_length {j : ℕ} {p : OrderedFinpartition j}
-    (hlen : 2 ≤ p.length) (i : Fin p.length) : p.partSize i < j := by
-  have hsum := orderedFinpartition_sum_partSize p
-  let i' : Fin p.length :=
-    if i.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
-  have hne : i ≠ i' := by
-    intro heq
-    have hv := congrArg Fin.val heq
-    rcases eq_or_ne i.1 0 with h0 | h0
-    · simp [i', h0] at hv
-    · simp [i', h0] at hv
-  have hpair : p.partSize i + p.partSize i' ≤ ∑ l : Fin p.length, p.partSize l := by
-    have hsub : ({i, i'} : Finset (Fin p.length)) ⊆ Finset.univ := Finset.subset_univ _
-    have hsum2 : ∑ l ∈ ({i, i'} : Finset (Fin p.length)), p.partSize l =
-        p.partSize i + p.partSize i' := Finset.sum_pair hne
-    exact hsum2 ▸ Finset.sum_le_sum_of_subset hsub
-  have hi'_pos : 0 < p.partSize i' := p.partSize_pos i'
-  omega
 
 /-- Exponential integral bound `|∫ q in t..r, exp (-μ * |r - q|)| ≤ 1 / μ` for `0 < μ`. -/
 lemma flatConj_abs_integral_exp_neg_mul_abs_le {μ : ℝ} (hμ : 0 < μ) (t r : ℝ) :
@@ -384,13 +331,13 @@ lemma anchoredParamPicard_iterate_smooth {T : ℝ → ℝ → E →L[ℝ] E}
             ∫ q in t..r, iteratedFDeriv ℝ j (fun y ↦ F q (u q y)) z) := by
     intro u hu_diff hu_cont hu_bd
     choose B hB_nn hB using fun j : Fin m ↦
-      hu_bd (j.1 + 1) (Nat.succ_pos _) j.is_lt
+      hu_bd (j.val + 1) (Nat.succ_pos _) j.is_lt
     set Bmax : ℝ := ∑ j : Fin m, B j
     have hBmax_nn : 0 ≤ Bmax := Finset.sum_nonneg fun j _ ↦ hB_nn j
     have hu_bd_all : ∀ k, 1 ≤ k → k ≤ m → ∀ r ∈ Icc c d, ∀ z : E,
         ‖iteratedFDeriv ℝ k (u r) z‖ ≤ Bmax := fun k hk1 hkm r hr z ↦ by
       let idx : Fin m := ⟨k - 1, by omega⟩
-      have hidx : idx.1 + 1 = k := by dsimp [idx]; omega
+      have hidx : idx.val + 1 = k := by dsimp [idx]; omega
       have hle : B idx ≤ Bmax :=
         Finset.single_le_sum (fun j _ ↦ hB_nn j) (Finset.mem_univ idx)
       exact (hidx ▸ hB idx r hr z).trans hle
@@ -479,8 +426,8 @@ lemma anchoredParamPicard_iterate_smooth {T : ℝ → ℝ → E →L[ℝ] E}
           ‖iteratedFDeriv ℝ i (fun y ↦ F q (u q y)) z‖ ≤ B_ball i := by
         rw [ae_restrict_iff' measurableSet_uIoc]
         have hpos_all : ∀ᵐ q ∂volume, ∀ k : Fin m, q ∈ Icc c d → ∀ z : E,
-            ‖iteratedFDeriv ℝ (k.1 + 1) (fun y ↦ F q (u q y)) z‖ ≤ C_comp (k.1 + 1) :=
-          eventually_all.mpr fun k ↦ hcomp_bd_pos (k.1 + 1) (Nat.succ_pos _) k.is_lt
+            ‖iteratedFDeriv ℝ (k.val + 1) (fun y ↦ F q (u q y)) z‖ ≤ C_comp (k.val + 1) :=
+          eventually_all.mpr fun k ↦ hcomp_bd_pos (k.val + 1) (Nat.succ_pos _) k.is_lt
         filter_upwards [hF_bd0, hpos_all] with q hq0 hqpos hq_mem z hz i hi
         have hq_cd : q ∈ Icc c d := hsub_tr hq_mem
         rcases eq_or_ne i 0 with rfl | hi0
@@ -493,7 +440,7 @@ lemma anchoredParamPicard_iterate_smooth {T : ℝ → ℝ → E →L[ℝ] E}
           gcongr
         · simp only [B_ball, hi0, ↓reduceIte]
           let idx : Fin m := ⟨i - 1, by omega⟩
-          have hidx : idx.1 + 1 = i := by dsimp [idx]; omega
+          have hidx : idx.val + 1 = i := by dsimp [idx]; omega
           have hqp := hqpos idx hq_cd z
           rwa [hidx] at hqp
       exact flatConj_hasFTaylorSeriesUpToOn_intervalIntegral Metric.isOpen_ball
@@ -1043,7 +990,7 @@ lemma anchoredParamPicard_flow_iteratedFDeriv_bound {T : ℝ → ℝ → E →L[
                           Cprev (p.partSize i) *
                             Real.exp ((p.partSize i : ℝ) * (a + K + 1) * |q - t|) := fun i ↦ by
                       have hlt : p.partSize i < m' :=
-                        orderedFinpartition_partSize_lt_of_two_le_length hlen2 i
+                        p.partSize_lt_of_ne_single (by omega) (fun h ↦ by simp [h] at hlen2) i
                       exact hCprev hcd ht n q hq_cd (p.partSize i) (p.partSize_pos i)
                         (Nat.lt_succ_iff.mp hlt) z
                     calc ∏ i : Fin p.length, ‖iteratedFDeriv ℝ (p.partSize i) (U q) z‖
@@ -1061,7 +1008,7 @@ lemma anchoredParamPicard_flow_iteratedFDeriv_bound {T : ℝ → ℝ → E →L[
                             rw [← Real.exp_sum]
                             congr 1
                             have hsum : ∑ i : Fin p.length, (p.partSize i : ℝ) = (m' : ℝ) := by
-                              exact_mod_cast orderedFinpartition_sum_partSize p
+                              exact_mod_cast p.sum_partSize
                             simp_rw [← Finset.sum_mul, hsum]
                   calc ‖iteratedFDeriv ℝ p.length (g q) (U q z)‖ *
                         ∏ i : Fin p.length, ‖iteratedFDeriv ℝ (p.partSize i) (U q) z‖
@@ -1094,8 +1041,10 @@ lemma anchoredParamPicard_flow_iteratedFDeriv_bound {T : ℝ → ℝ → E →L[
                   have hcard : (Finset.univ.filter fun p : OrderedFinpartition m' ↦
                       p.length = 1).card ≤ 1 :=
                     Finset.card_le_one.mpr fun p₁ hp₁ p₂ hp₂ ↦
-                      orderedFinpartition_subsingleton_length_eq_one
-                        (Finset.mem_filter.mp hp₁).2 (Finset.mem_filter.mp hp₂).2
+                      ((OrderedFinpartition.eq_single_iff_length (by omega)).mpr
+                          (Finset.mem_filter.mp hp₁).2).trans
+                        ((OrderedFinpartition.eq_single_iff_length (by omega)).mpr
+                          (Finset.mem_filter.mp hp₂).2).symm
                   calc ∑ p : OrderedFinpartition m', (if p.length = 1 then Cm else 0)
                       = (Finset.univ.filter fun p : OrderedFinpartition m' ↦
                           p.length = 1).card • Cm := by

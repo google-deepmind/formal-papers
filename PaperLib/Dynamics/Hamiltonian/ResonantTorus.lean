@@ -816,7 +816,7 @@ theorem secular_orthogonality_first_order {F₁ : (Fin n → ℝ) → (Fin n →
   have hq_bigO : (fun ε : ℝ ↦ q ε - q₀) =O[𝓝 0] (fun ε : ℝ ↦ ε) := by
     simpa [hq0, sub_zero] using hq_diff.isBigO_sub
   have hF₀_o : (fun y ↦ F₀ y - A.mulVec (y - q₀)) =o[𝓝 q₀] (fun y ↦ y - q₀) := by
-    simpa [hF₀_zero, Matrix.toLin'_apply] using hF₀_diff.isLittleO
+    simpa [hF₀_zero, Matrix.mulVecLin_apply] using hF₀_diff.isLittleO
   have hF₀_lin : (fun ε ↦ F₀ (q ε) - A.mulVec (q ε - q₀)) =o[𝓝 0] (fun ε : ℝ ↦ ε ^ 1) :=
     ((hF₀_o.comp_tendsto hq_tend).trans_isBigO hq_bigO).congr'
       EventuallyEq.rfl (Eventually.of_forall fun ε ↦ (pow_one ε).symm)
@@ -830,7 +830,7 @@ theorem mulVec_deriv_eq_zero_of_family {P : ℝ → Fin n → ℝ} {ϑ : ℝ}
     A.mulVec P' = 0 := by
   have hcomp := hF₀_diff.comp_hasDerivAt ϑ hP_deriv
   have hzero := (hasDerivAt_const ϑ (0 : Fin n → ℝ)).congr_of_eventuallyEq hP_zero
-  simpa [Matrix.toLin'_apply] using hcomp.unique hzero
+  simpa [Matrix.mulVecLin_apply] using hcomp.unique hzero
 
 /-- **Degenerate-family persistence obstruction**: along a zero family $F_0(P(t)) = 0$ near
 $\vartheta$ with derivative $P'$ and symmetric $A = D F_0(P(\vartheta))$, any branch $q$
@@ -875,7 +875,7 @@ theorem not_exists_branch_of_secular_obstruction (ϑ : ℝ) :
   intro F₀ F₁ P; rintro ⟨q, hq0, hq_diff, h_eq⟩
   let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal (fun i ↦ if i = 0 then 1 else 0)
   have hF₀_eq : F₀ = (Matrix.toLin' A).toContinuousLinearMap := by
-    ext x i; fin_cases i <;> simp [F₀, A, Matrix.toLin'_apply, Matrix.mulVec_diagonal]
+    ext x i; fin_cases i <;> simp [F₀, A, Matrix.mulVec_diagonal]
   have hF₀_diff : HasFDerivAt F₀ (Matrix.toLin' A).toContinuousLinearMap (P ϑ) := by
     rw [hF₀_eq]; exact (Matrix.toLin' A).toContinuousLinearMap.hasFDerivAt
   have hP_zero : ∀ᶠ t in 𝓝 ϑ, F₀ (P t) = 0 :=

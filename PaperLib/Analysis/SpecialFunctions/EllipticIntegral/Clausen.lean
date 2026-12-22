@@ -58,6 +58,11 @@ and its evaluations in terms of Legendre's complete elliptic integrals $K(k)$ an
 * `PaperLib.EllipticIntegral.centralBinomCubeSeries_four_sq_one_sub_sq_lt_legendreK` and
   `centralBinomCubeSeries_four_sq_one_sub_sq_ne_legendreK_sqrt_three_div_two` (in
   `PaperLib.EllipticIntegral`): sharpness of the threshold $k^2 < \frac{1}{2}$.
+
+## References
+
+* Wadim Zudilin, *A supercongruence fantasy on Fibonacci and Lucas (after Guillera)*,
+  arXiv:2602.06679 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

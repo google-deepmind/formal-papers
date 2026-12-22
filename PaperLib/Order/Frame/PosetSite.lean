@@ -802,12 +802,12 @@ theorem isCompactElement_principal (hj : j.IsFiniteCover) (a : H) :
   classical
   have hchoice : ∀ c ∈ C, ∃ U ∈ 𝒮, c ∈ U := fun c hc ↦ by
     rcases Set.mem_iUnion₂.mp (hCsub hc) with ⟨U, hU, hcU⟩; exact ⟨U, hU, hcU⟩
-  let pick : C → JIdeal j := fun c ↦ (hchoice c.1 c.2).choose
+  let pick : C → JIdeal j := fun c ↦ (hchoice c.val c.property).choose
   let t : Finset (JIdeal j) := hCfin.toFinset.attach.image fun c ↦
-    pick ⟨c.1, hCfin.mem_toFinset.mp c.2⟩
+    pick ⟨c.val, hCfin.mem_toFinset.mp c.property⟩
   refine ⟨t, fun U hU ↦ ?_, ?_⟩
   · rcases Finset.mem_image.mp hU with ⟨c, _, rfl⟩
-    exact (hchoice c.1 (hCfin.mem_toFinset.mp c.2)).choose_spec.1
+    exact (hchoice c.val (hCfin.mem_toFinset.mp c.property)).choose_spec.1
   · rw [principal_le_iff]
     refine (t.sup id).mem_of_cover hC fun c hc ↦ ?_
     have hmem_t : pick ⟨c, hc⟩ ∈ t :=
@@ -831,14 +831,14 @@ theorem isCoherentFrame_of_isFiniteCover (hj : j.IsFiniteCover) :
       obtain ⟨F, hFsub, hWF⟩ := (isCompactElement_iff_exists_le_sSup_of_le_sSup W).mp hW _ hsup
       classical
       have hch : ∀ K ∈ F, ∃ a ∈ W, principal j a = K := fun K hK ↦ hFsub hK
-      let s : Finset H := F.attach.image fun K ↦ (hch K.1 K.2).choose
+      let s : Finset H := F.attach.image fun K ↦ (hch K.val K.property).choose
       refine ⟨s, le_antisymm (hWF.trans (Finset.sup_le fun K hK ↦ ?_))
         (Finset.sup_le fun a ha ↦ ?_)⟩
       · have ha_mem : (hch K hK).choose ∈ s :=
           Finset.mem_image.mpr ⟨⟨K, hK⟩, Finset.mem_attach _ _, rfl⟩
         rw [id_eq, ← (hch K hK).choose_spec.2]; exact Finset.le_sup (f := principal j) ha_mem
       · rcases Finset.mem_image.mp ha with ⟨K, _, rfl⟩
-        exact principal_le_iff.mpr (hch K.1 K.2).choose_spec.1
+        exact principal_le_iff.mpr (hch K.val K.property).choose_spec.1
     obtain ⟨s, rfl⟩ := hfin U hU; obtain ⟨t, rfl⟩ := hfin V hV; classical
     have hdist : s.sup (principal j) ⊓ t.sup (principal j) =
         s.sup fun a ↦ t.sup fun b ↦ principal j (a ⊓ b) := by
@@ -975,7 +975,7 @@ theorem isCompact_basicOpen (hj : j.IsFiniteCover) (a : H) : IsCompact (basicOpe
     (JIdeal.principal j a)).mp (JIdeal.isCompactElement_principal hj a) (Set.range V)
     (by rwa [sSup_range])
   have hFpick : ∀ W ∈ F, ∃ i : ι, V i = W := fun W hW ↦ hFsub hW
-  let t : Finset ι := F.attach.image fun W ↦ (hFpick W.1 W.2).choose
+  let t : Finset ι := F.attach.image fun W ↦ (hFpick W.val W.property).choose
   refine ⟨t, fun P haP ↦ ?_⟩
   have hP_sup : toPT P (F.sup id) := OrderHomClass.mono (toPT P) hFle
     ((toPT_apply_iff P _).mpr ⟨a, JIdeal.mem_principal_self a, haP⟩)
@@ -1215,17 +1215,17 @@ def JPrimeFilter.equivPrimePFilterFiniteSup :
       (fun hxy hx ↦ P.mem_of_le hx hxy)),
       ⟨isJIdeal_finiteSupTopology_iff.mp ⟨P.isJPrimeFilter.2.1.compl, fun _ _ hC hsub ha ↦
         let ⟨_, hcC, hcP⟩ := P.exists_mem_of_cover hC ha; hsub hcC hcP⟩⟩⟩
-  invFun F := ⟨F.1, isJPrimeFilter_finiteSupTopology_iff.mpr ⟨F.1, rfl, F.2⟩⟩
+  invFun F := ⟨F.val, isJPrimeFilter_finiteSupTopology_iff.mpr ⟨F.val, rfl, F.property⟩⟩
   left_inv _ := JPrimeFilter.ext fun _ ↦ Iff.rfl
   right_inv _ := Subtype.ext (SetLike.coe_injective rfl)
 
 @[simp, grind =] lemma JPrimeFilter.mem_equivPrimePFilterFiniteSup_iff
     (P : JPrimeFilter (finiteSupTopology D)) (a : D) :
-    a ∈ (JPrimeFilter.equivPrimePFilterFiniteSup D P).1 ↔ a ∈ P := Iff.rfl
+    a ∈ (JPrimeFilter.equivPrimePFilterFiniteSup D P).val ↔ a ∈ P := Iff.rfl
 
 @[simp, grind =] lemma JPrimeFilter.mem_equivPrimePFilterFiniteSup_symm_iff
     (F : {F : Order.PFilter D // F.IsPrime}) (a : D) :
-    a ∈ (JPrimeFilter.equivPrimePFilterFiniteSup D).symm F ↔ a ∈ F.1 := Iff.rfl
+    a ∈ (JPrimeFilter.equivPrimePFilterFiniteSup D).symm F ↔ a ∈ F.val := Iff.rfl
 
 /-- `JPrimeFilter (finiteSupTopology D)` is a `SpectralSpace`. -/
 instance JPrimeFilter.instSpectralSpaceFiniteSup :
@@ -1331,7 +1331,7 @@ theorem isFiniteCover_erratumTopologyBoolProd : erratumTopologyBoolProd.IsFinite
   · simp only [erratumTopologyBoolProd, ha, ↓reduceIte, Set.mem_singleton_iff] at hC
     rw [hC]; exact Set.finite_singleton _
 
-/-- **Source erratum counterexample (`\label{asheaf}`)**: on `Bool × Bool` with
+/-- **Source erratum counterexample**: on `Bool × Bool` with
 the finite-cover topology `erratumTopologyBoolProd`, `S = {(true, false)}` has `oneStepCover`
 failing the sheaf axiom. -/
 theorem not_isJIdeal_oneStepCover_erratum :

@@ -59,6 +59,12 @@ Volterra operator $(\mathcal{V}_{K, b}^+ f)(x) := \int_x^b K(x, s)(f(s))\,ds$:
   `MeasureTheory.volterraUpper_unitInterval_id_nontrivial_witness`,
   `MeasureTheory.fullIntervalNegAvgL2L`,
   `MeasureTheory.not_isUnit_one_add_fullIntervalNegAvgL2L`.
+
+## References
+
+* Sergey A. Simonov, *Smoothness of solutions to the initial-boundary value problem for the
+  telegraph equation on the half-line with a locally summable potential*, arXiv:2503.09397
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -451,14 +457,14 @@ noncomputable def volterraLowerToContinuousMapL (K : ℝ → ℝ → E →L[𝕜
   LinearMap.mkContinuousOfExistsBound
     { toFun := fun f ↦ ⟨fun x ↦ volterraLowerFun K a f x,
         continuousOn_iff_continuous_domRestrict.1 (continuousOn_volterraLowerFun hab hK f)⟩
-      map_add' := fun f g ↦ ContinuousMap.ext fun x ↦ volterraLowerFun_add hab hK f g x.2
-      map_smul' := fun c f ↦ ContinuousMap.ext fun x ↦ volterraLowerFun_smul hab c f x.2 }
+      map_add' := fun f g ↦ ContinuousMap.ext fun x ↦ volterraLowerFun_add hab hK f g x.property
+      map_smul' := fun c f ↦ ContinuousMap.ext fun x ↦ volterraLowerFun_smul hab c f x.property }
     (by
       obtain ⟨M, hM0, hKM⟩ := exists_kernel_bound_Icc hab hK
       refine ⟨M * Real.sqrt (b - a), fun f ↦ (ContinuousMap.norm_le _ (by positivity)).2 fun x ↦ ?_⟩
-      refine (norm_volterraLowerFun_le hab hK hKM f x.2).trans ?_
+      refine (norm_volterraLowerFun_le hab hK hKM f x.property).trans ?_
       exact mul_le_mul_of_nonneg_right
-        (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (sub_le_sub_right x.2.2 a)) hM0)
+        (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (sub_le_sub_right x.property.2 a)) hM0)
         (norm_nonneg _))
 
 /-- Evaluation equation for `MeasureTheory.volterraLowerToContinuousMapL` as a `ContinuousMap`. -/
@@ -485,9 +491,10 @@ theorem norm_volterraLowerToContinuousMapL_apply_le {K : ℝ → ℝ → E →L[
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hKM a ⟨le_rfl, hab⟩ a ⟨le_rfl, hab⟩)
   refine (ContinuousMap.norm_le _ (by positivity)).2 fun x ↦ ?_
   rw [volterraLowerToContinuousMapL_apply]
-  refine (norm_volterraLowerFun_le hab hK hKM f x.2).trans ?_
+  refine (norm_volterraLowerFun_le hab hK hKM f x.property).trans ?_
   exact mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (sub_le_sub_right x.2.2 a)) hM0) (norm_nonneg _)
+    (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (sub_le_sub_right x.property.2 a)) hM0)
+        (norm_nonneg _)
 
 /-- Operator-norm bound `‖volterraLowerToContinuousMapL K hab hK‖ ≤ M * Real.sqrt (b - a)`. -/
 theorem norm_volterraLowerToContinuousMapL_le {K : ℝ → ℝ → E →L[𝕜] E} {a b M : ℝ}
@@ -506,14 +513,14 @@ noncomputable def volterraUpperToContinuousMapL (K : ℝ → ℝ → E →L[𝕜
   LinearMap.mkContinuousOfExistsBound
     { toFun := fun f ↦ ⟨fun x ↦ volterraUpperFun K b f x,
         continuousOn_iff_continuous_domRestrict.1 (continuousOn_volterraUpperFun hab hK f)⟩
-      map_add' := fun f g ↦ ContinuousMap.ext fun x ↦ volterraUpperFun_add hab hK f g x.2
-      map_smul' := fun c f ↦ ContinuousMap.ext fun x ↦ volterraUpperFun_smul hab c f x.2 }
+      map_add' := fun f g ↦ ContinuousMap.ext fun x ↦ volterraUpperFun_add hab hK f g x.property
+      map_smul' := fun c f ↦ ContinuousMap.ext fun x ↦ volterraUpperFun_smul hab c f x.property }
     (by
       obtain ⟨M, hM0, hKM⟩ := exists_kernel_bound_Icc hab hK
       refine ⟨M * Real.sqrt (b - a), fun f ↦ (ContinuousMap.norm_le _ (by positivity)).2 fun x ↦ ?_⟩
-      refine (norm_volterraUpperFun_le hab hK hKM f x.2).trans ?_
+      refine (norm_volterraUpperFun_le hab hK hKM f x.property).trans ?_
       exact mul_le_mul_of_nonneg_right
-        (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (sub_le_sub_left x.2.1 b)) hM0)
+        (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (sub_le_sub_left x.property.1 b)) hM0)
         (norm_nonneg _))
 
 /-- Evaluation equation for `MeasureTheory.volterraUpperToContinuousMapL` as a `ContinuousMap`. -/
@@ -540,9 +547,10 @@ theorem norm_volterraUpperToContinuousMapL_apply_le {K : ℝ → ℝ → E →L[
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hKM a ⟨le_rfl, hab⟩ a ⟨le_rfl, hab⟩)
   refine (ContinuousMap.norm_le _ (by positivity)).2 fun x ↦ ?_
   rw [volterraUpperToContinuousMapL_apply]
-  refine (norm_volterraUpperFun_le hab hK hKM f x.2).trans ?_
+  refine (norm_volterraUpperFun_le hab hK hKM f x.property).trans ?_
   exact mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (sub_le_sub_left x.2.1 b)) hM0) (norm_nonneg _)
+    (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (sub_le_sub_left x.property.1 b)) hM0)
+        (norm_nonneg _)
 
 /-- Operator-norm bound `‖volterraUpperToContinuousMapL K hab hK‖ ≤ M * Real.sqrt (b - a)`. -/
 theorem norm_volterraUpperToContinuousMapL_le {K : ℝ → ℝ → E →L[𝕜] E} {a b M : ℝ}
@@ -806,7 +814,7 @@ theorem norm_volterraLowerToContinuousMapL_pow_le {K : ℝ → ℝ → E →L[�
     (f : Lp E 2 (volume.restrict (Ioo a b))) (m : ℕ) (x : Icc a b) :
     ‖volterraLowerToContinuousMapL K hab hK ((volterraLowerL2L K hab hK ^ m) f) x‖ ≤
       M * (M * ((x : ℝ) - a)) ^ m / (m ! : ℝ) * Real.sqrt (b - a) * ‖f‖ :=
-  norm_volterraLowerFun_pow_le hab hK hKM f m x.2
+  norm_volterraLowerFun_pow_le hab hK hKM f m x.property
 
 /-- Almost-everywhere pointwise factorial bound on `(volterraLowerL2L K hab hK ^ (m + 1)) f`. -/
 theorem ae_norm_volterraLowerL2L_pow_succ_le {K : ℝ → ℝ → E →L[𝕜] E} {a b M : ℝ} (hab : a ≤ b)
@@ -841,8 +849,8 @@ theorem norm_volterraLowerL2L_pow_succ_apply_le {K : ℝ → ℝ → E →L[𝕜
     (g := volterraLowerToContinuousMapL K hab hK ((volterraLowerL2L K hab hK ^ m) f)) (m := m)
     fun x ↦ by
       refine (norm_volterraLowerToContinuousMapL_pow_le hab hK hKM f m x).trans ?_
-      have hx_nonneg : 0 ≤ (x : ℝ) - a := sub_nonneg.2 x.2.1
-      have hx_le : (x : ℝ) - a ≤ b - a := sub_le_sub_right x.2.2 a
+      have hx_nonneg : 0 ≤ (x : ℝ) - a := sub_nonneg.2 x.property.1
+      have hx_le : (x : ℝ) - a ≤ b - a := sub_le_sub_right x.property.2 a
       calc M * (M * ((x : ℝ) - a)) ^ m / (m ! : ℝ) * Real.sqrt (b - a) * ‖f‖
           ≤ M * (M * (b - a)) ^ m / (m ! : ℝ) * Real.sqrt (b - a) * ‖f‖ := by gcongr
         _ = (M * ‖f‖) * (M * (b - a)) ^ m / (m ! : ℝ) * Real.sqrt (b - a) := by ring
@@ -909,7 +917,7 @@ theorem norm_volterraUpperToContinuousMapL_pow_le {K : ℝ → ℝ → E →L[�
     (f : Lp E 2 (volume.restrict (Ioo a b))) (m : ℕ) (x : Icc a b) :
     ‖volterraUpperToContinuousMapL K hab hK ((volterraUpperL2L K hab hK ^ m) f) x‖ ≤
       M * (M * (b - (x : ℝ))) ^ m / (m ! : ℝ) * Real.sqrt (b - a) * ‖f‖ :=
-  norm_volterraUpperFun_pow_le hab hK hKM f m x.2
+  norm_volterraUpperFun_pow_le hab hK hKM f m x.property
 
 /-- Almost-everywhere pointwise factorial bound on `(volterraUpperL2L K hab hK ^ (m + 1)) f`. -/
 theorem ae_norm_volterraUpperL2L_pow_succ_le {K : ℝ → ℝ → E →L[𝕜] E} {a b M : ℝ} (hab : a ≤ b)
@@ -944,8 +952,8 @@ theorem norm_volterraUpperL2L_pow_succ_apply_le {K : ℝ → ℝ → E →L[𝕜
     (g := volterraUpperToContinuousMapL K hab hK ((volterraUpperL2L K hab hK ^ m) f)) (m := m)
     fun x ↦ by
       refine (norm_volterraUpperToContinuousMapL_pow_le hab hK hKM f m x).trans ?_
-      have hx_nonneg : 0 ≤ b - (x : ℝ) := sub_nonneg.2 x.2.2
-      have hx_le : b - (x : ℝ) ≤ b - a := sub_le_sub_left x.2.1 b
+      have hx_nonneg : 0 ≤ b - (x : ℝ) := sub_nonneg.2 x.property.2
+      have hx_le : b - (x : ℝ) ≤ b - a := sub_le_sub_left x.property.1 b
       calc M * (M * (b - (x : ℝ))) ^ m / (m ! : ℝ) * Real.sqrt (b - a) * ‖f‖
           ≤ M * (M * (b - a)) ^ m / (m ! : ℝ) * Real.sqrt (b - a) * ‖f‖ := by gcongr
         _ = (M * ‖f‖) * (M * (b - a)) ^ m / (m ! : ℝ) * Real.sqrt (b - a) := by ring

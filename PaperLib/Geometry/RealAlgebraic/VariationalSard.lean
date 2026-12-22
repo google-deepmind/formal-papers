@@ -40,6 +40,12 @@ $f(S)$ is finite.
   normed space $E$.
 - `RealAlgebraic.finite_image_of_isSemialgebraic_preimage_of_inner_gradient_sub_nonpos`: inner
   product space gradient formulation $\langle g(x), y - x \rangle \le 0$.
+
+## References
+
+* Alix Jeannerot, Malcolm Egan, Jean-Marie Gorce, *Exploiting Device Heterogeneity in Grant-Free
+  Random Access: A Data-Driven Approach*, arXiv:2407.18806 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

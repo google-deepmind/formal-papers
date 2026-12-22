@@ -54,6 +54,8 @@ This module develops reusable extremal graph theory infrastructure under standar
   **121** (2016), 146–172.
 * T. Kővári, V. T. Sós, and P. Turán, *On a problem of K. Zarankiewicz*, Colloq. Math. **3**
   (1954), 50–57.
+* Vladislav Taranchuk, *$K_{2, t+1}$-free graphs containing an optimal number of $K_{t, t}$'s*,
+  arXiv:2606.02855 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,7 +87,7 @@ private lemma copyCount_le_of_copy {V₁ V₂ W : Type*} [Fintype V₁] [Fintype
   classical
   let emb : {G' : G₁.Subgraph // Nonempty (H ≃g G'.coe)} ↪
       {G' : G₂.Subgraph // Nonempty (H ≃g G'.coe)} :=
-    { toFun := fun x ↦ ⟨x.1.map ι.toHom, x.2.map fun φ ↦ (ι.isoSubgraphMap x.1).comp φ⟩
+    { toFun := fun x ↦ ⟨x.val.map ι.toHom, x.property.map fun φ ↦ (ι.isoSubgraphMap x.val).comp φ⟩
       inj' := by
         rintro ⟨S₁, h₁⟩ ⟨S₂, h₂⟩ h
         have hmap : S₁.map ι.toHom = S₂.map ι.toHom := congrArg Subtype.val h
@@ -111,7 +113,7 @@ private lemma copyCount_le_of_copy {V₁ V₂ W : Type*} [Fintype V₁] [Fintype
             rw [← hmap, Subgraph.map_adj] at hadj
             rcases hadj with ⟨a, b, hab, hau, hbv⟩
             exact (ι.injective hau) ▸ (ι.injective hbv) ▸ hab }
-  rw [copyCount, copyCount, ← Fintype.card_subtype, ← Fintype.card_subtype]
+  rw [copyCount, copyCount]
   exact Fintype.card_le_of_embedding emb
 
 private lemma free_padIsolated {m : ℕ} (n : ℕ) {U : Type*} {F : SimpleGraph U}
@@ -375,9 +377,9 @@ theorem labelledCopyCount_completeBipartiteGraph_self_eq {V : Type*} [Fintype V]
         (Fin t ≃ M) × (Fin t ≃ N) :=
       { toFun := fun ⟨f, hf⟩ ↦
           let hM : univ.image (fun i : Fin t ↦ f (.inl i)) = M :=
-            congrArg (fun q ↦ q.1.1) hf
+            congrArg (fun q ↦ q.val.1) hf
           let hN : univ.image (fun j : Fin t ↦ f (.inr j)) = N :=
-            congrArg (fun q ↦ q.1.2) hf
+            congrArg (fun q ↦ q.val.2) hf
           (Equiv.ofBijective
             (fun i ↦ ⟨f (.inl i), hM ▸ mem_image_of_mem _ (mem_univ i)⟩)
             ⟨fun _ _ h ↦ Sum.inl_injective (f.injective (congrArg Subtype.val h)),
@@ -394,33 +396,33 @@ theorem labelledCopyCount_completeBipartiteGraph_self_eq {V : Type*} [Fintype V]
                 exact ⟨j, rfl⟩⟩)
         invFun := fun ⟨eM, eN⟩ ↦
           ⟨{ toHom :=
-               { toFun := Sum.elim (fun i ↦ (eM i).1) (fun j ↦ (eN j).1)
+               { toFun := Sum.elim (fun i ↦ (eM i).val) (fun j ↦ (eN j).val)
                  map_rel' := by
                    rintro (i | j) (i' | j') hadj
                    · simp at hadj
-                   · exact hMN.2.2.2 (eM i).2 (eN j').2
-                   · exact (hMN.2.2.2 (eM i').2 (eN j).2).symm
+                   · exact hMN.2.2.2 (eM i).property (eN j').property
+                   · exact (hMN.2.2.2 (eM i').property (eN j).property).symm
                    · simp at hadj }
              injective' := by
                rintro (i₁ | j₁) (i₂ | j₂) h
                · exact congrArg Sum.inl (eM.injective (Subtype.ext h))
                · exfalso
-                 have hval : (eM i₁).1 = (eN j₂).1 := h
-                 exact Finset.disjoint_left.mp hMN.2.2.1 (eM i₁).2 (hval ▸ (eN j₂).2)
+                 have hval : (eM i₁).val = (eN j₂).val := h
+                 exact Finset.disjoint_left.mp hMN.2.2.1 (eM i₁).property (hval ▸ (eN j₂).property)
                · exfalso
-                 have hval : (eN j₁).1 = (eM i₂).1 := h
-                 exact Finset.disjoint_left.mp hMN.2.2.1 (hval ▸ (eM i₂).2) (eN j₁).2
+                 have hval : (eN j₁).val = (eM i₂).val := h
+                 exact Finset.disjoint_left.mp hMN.2.2.1 (hval ▸ (eM i₂).property) (eN j₁).property
                · exact congrArg Sum.inr (eN.injective (Subtype.ext h)) },
            Subtype.ext <| Prod.ext
              (Finset.ext fun x ↦ by
-               change x ∈ univ.image (fun i : Fin t ↦ (eM i).1) ↔ x ∈ M
+               change x ∈ univ.image (fun i : Fin t ↦ (eM i).val) ↔ x ∈ M
                simp only [mem_image, mem_univ, true_and]
-               exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (eM i).2,
+               exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (eM i).property,
                  fun hx ↦ ⟨eM.symm ⟨x, hx⟩, congrArg Subtype.val (eM.apply_symm_apply ⟨x, hx⟩)⟩⟩)
              (Finset.ext fun y ↦ by
-               change y ∈ univ.image (fun j : Fin t ↦ (eN j).1) ↔ y ∈ N
+               change y ∈ univ.image (fun j : Fin t ↦ (eN j).val) ↔ y ∈ N
                simp only [mem_image, mem_univ, true_and]
-               exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (eN j).2,
+               exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (eN j).property,
                  fun hy ↦ ⟨eN.symm ⟨y, hy⟩, congrArg Subtype.val (eN.apply_symm_apply ⟨y, hy⟩)⟩⟩)⟩
         left_inv := fun ⟨f, _⟩ ↦ Subtype.ext (by ext (i | j) <;> rfl)
         right_inv := fun ⟨eM, eN⟩ ↦ Prod.ext
@@ -432,7 +434,7 @@ theorem labelledCopyCount_completeBipartiteGraph_self_eq {V : Type*} [Fintype V]
       Equiv.equivCongr (Equiv.refl (Fin t)) (N.equivFinOfCardEq hMN.2.1)
     rw [Nat.card_congr efib, Nat.card_congr (Equiv.prodCongr ePermM ePermN),
       Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_perm, Fintype.card_fin]
-  let π₂ : OrdPair → SymPair := fun q ↦ ⟨s(q.1.1, q.1.2), q.2⟩
+  let π₂ : OrdPair → SymPair := fun q ↦ ⟨s(q.val.1, q.val.2), q.property⟩
   have hfib₂ (p : SymPair) : Nat.card {q : OrdPair // π₂ q = p} = 2 := by
     rcases p with ⟨p, hp⟩
     induction p using Sym2.ind with
@@ -452,8 +454,8 @@ theorem labelledCopyCount_completeBipartiteGraph_self_eq {V : Type*} [Fintype V]
         intro b₁ b₂ h
         cases b₁ <;> cases b₂
         · rfl
-        · exfalso; exact hne (congrArg (fun x ↦ x.1.1.1) h)
-        · exfalso; exact hne (congrArg (fun x ↦ x.1.1.1) h).symm
+        · exfalso; exact hne (congrArg (fun x ↦ x.val.val.1) h)
+        · exfalso; exact hne (congrArg (fun x ↦ x.val.val.1) h).symm
         · rfl
       have hsurj₂ : Function.Surjective toFib := by
         rintro ⟨⟨⟨M', N'⟩, h'⟩, heq⟩

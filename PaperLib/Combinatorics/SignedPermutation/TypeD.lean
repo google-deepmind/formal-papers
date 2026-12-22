@@ -40,6 +40,12 @@ parity laws, and boundary/nontrivial witnesses.
   into `typeDSubgroup n`.
 - `SignedPerm.exists_mem_typeDSubgroup_finTwo`, `SignedPerm.exists_notMem_typeDSubgroup_finTwo`:
   nontrivial `SignedPerm 2` membership and non-membership witnesses.
+
+## References
+
+* Nicolle González, Pamela E. Harris, Gordon Rojas Kirby, Mariana Smit Vega Garcia, Bridget
+  Eileen Tenner, *Pinnacle sets of signed permutations*, arXiv:2301.02628 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

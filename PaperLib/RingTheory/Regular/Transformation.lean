@@ -93,6 +93,11 @@ without Noetherian, local, or finiteness hypotheses:
 * `Int.isRegular_one_mul_two`, `Int.isWeaklyRegular_singleton_one`,
   `Int.not_isRegular_singleton_one`, `Int.not_isWeaklyRegular_two_four`,
   `MvPolynomial.isRegular_X_zero_sq_X_one_cube_add_sq`.
+
+## References
+
+* Gerhard Pfister, Dorin Popescu, *Construction of Neron Desingularization for Two Dimensional
+  Rings*, arXiv:1612.01827 (2016) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -279,9 +284,11 @@ private lemma exact_comp_mulComm (M : Type v) [AddCommGroup M] [Module R M] (a b
   · intro hq
     obtain ⟨q', hq'⟩ := (QuotSMulTop.exact_mulInl_mulProj M b a (e.symm q)).mp hq
     refine ⟨q', ?_⟩
-    rw [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe, hq', e.apply_symm_apply]
+    rw [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap, hq',
+      e.apply_symm_apply]
   · rintro ⟨q', rfl⟩
-    rw [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+    rw [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.coe_toLinearMap,
       e.symm_apply_apply]
     exact (QuotSMulTop.exact_mulInl_mulProj M b a _).mpr ⟨q', rfl⟩
 

@@ -67,6 +67,11 @@ and fields under standard Lean axioms:
   `LieModule.isLocallyFinite_pi_of_finite_types`,
   `LieModule.isLocallyFinite_dfinsupp_of_finite_types`.
 * `LieModule.isLocallyFinite_iSup_of_directed`, `LieModule.isLocallyFinite_iSup_of_monotone`.
+
+## References
+
+* Oksana Bezushchak, Iryna Kashuba, *Derivations of Lie Algebras of Vector Fields in Infinitely
+  Many Variables*, arXiv:2507.04541 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -163,7 +168,7 @@ theorem IsLocallyFinite.of_surjective (hM : IsLocallyFinite R L M) {f : M →ₗ
   let f₁ : M →ₗ⁅R,L₁⁆ N := f.restrictLie L₁
   have hlift : ∀ y ∈ S, ∃ x : M, f x = y := fun y _ ↦ hf y
   choose g hg using hlift
-  let S' : Finset M := S.attach.image fun y ↦ g y.1 y.2
+  let S' : Finset M := S.attach.image fun y ↦ g y.val y.property
   have himg : (f₁ '' (S' : Set M) : Set N) = (S : Set N) := by
     ext y
     simp only [S', f₁, LieModuleHom.coe_restrictLie, Finset.coe_image, Finset.coe_attach,
@@ -179,7 +184,7 @@ theorem IsLocallyFinite.of_surjective (hM : IsLocallyFinite R L M) {f : M →ₗ
     rw [map_lieSpan_eq, himg]
   have hfin : Module.Finite R (LieSubmodule.lieSpan R L₁ (S' : Set M)) := hM T S'
   let q : LieSubmodule.lieSpan R L₁ (S' : Set M) →ₗ[R] LieSubmodule.lieSpan R L₁ (S : Set N) :=
-    { toFun := fun x ↦ ⟨f₁ x.1, hmap ▸ LieSubmodule.mem_map_of_mem x.2⟩
+    { toFun := fun x ↦ ⟨f₁ x.val, hmap ▸ LieSubmodule.mem_map_of_mem x.property⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add f₁ _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul f₁ _ _) }
   have hq : Function.Surjective q := by
@@ -429,7 +434,7 @@ theorem finite_lieSpan_of_finiteDimensional_of_forall_exists_aeval_eq_zero
     exact (Submodule.span_le.mpr hS_sub) hmU
   have : Module.Finite K W := Module.Finite.span_of_finite K (Set.finite_range _)
   let emb : LieSubmodule.lieSpan K L₁ (S : Set M) →ₗ[K] W :=
-    { toFun := fun x ↦ ⟨x.1, hsub x.2⟩
+    { toFun := fun x ↦ ⟨x.val, hsub x.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hemb : Function.Injective emb := fun x y h ↦
@@ -670,8 +675,8 @@ theorem isLocallyFinite_iSup_of_directed {ι : Type*} [Nonempty ι]
     dsimp [H', H]
     rw [LieSubalgebra.map_lieSpan, LieSubalgebra.coe_incl, himg]
   let φ : H' →ₗ⁅R⁆ H :=
-    { toFun := fun x ↦ ⟨(x.1 : L), hmap ▸ ((LieSubalgebra.mem_map (L_sub i).incl _ _).mpr
-        ⟨x.1, x.2, rfl⟩)⟩
+    { toFun := fun x ↦ ⟨(x.val : L), hmap ▸ ((LieSubalgebra.mem_map (L_sub i).incl _ _).mpr
+        ⟨x.val, x.property, rfl⟩)⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       map_lie' := rfl }

@@ -78,6 +78,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   ISBN 978-0-521-36764-6, doi:10.1017/cbo9781139171762.
 - D. D. Anderson and M. Winders, *Idealization of a module*, J. Commutative Algebra 1 (2009),
   no. 1, 3–56, doi:10.1216/jca-2009-1-1-3.
+* Reza Nikandish, *Ideal Structures in Idealizations and Cardinalities of Annihilating Ideals*,
+  arXiv:2609.25157 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -221,24 +223,24 @@ valuation ring `R` (ordered by inclusion) and `ℕᵒᵈ`, sending `IsLocalRing.
 `OrderDual.toDual n`. -/
 @[expose] noncomputable def nonzeroIdealOrderIsoNatDual (R : Type u) [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] : {I : Ideal R // I ≠ ⊥} ≃o ℕᵒᵈ where
-  toFun I := OrderDual.toDual (ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R I.1)))
+  toFun I := OrderDual.toDual (ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R I.val)))
   invFun n := ⟨IsLocalRing.maximalIdeal R ^ OrderDual.ofDual n,
     maximalIdeal_pow_ne_bot R (OrderDual.ofDual n)⟩
   left_inv I := by
     apply Subtype.ext
-    have hcoe : ((ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R I.1)) : ℕ) : ℕ∞) =
-        OrderDual.ofDual (idealOrderIsoENat R I.1) :=
-      ENat.natCast_toNat (ofDual_idealOrderIsoENat_ne_top I.2)
+    have hcoe : ((ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R I.val)) : ℕ) : ℕ∞) =
+        OrderDual.ofDual (idealOrderIsoENat R I.val) :=
+      ENat.natCast_toNat (ofDual_idealOrderIsoENat_ne_top I.property)
     have hdual : OrderDual.toDual
-        ((ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R I.1)) : ℕ) : ℕ∞) =
-        idealOrderIsoENat R I.1 :=
+        ((ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R I.val)) : ℕ) : ℕ∞) =
+        idealOrderIsoENat R I.val :=
       OrderDual.ofDual.injective (by simpa using hcoe)
-    calc IsLocalRing.maximalIdeal R ^ ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R I.1))
+    calc IsLocalRing.maximalIdeal R ^ ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R I.val))
         = (idealOrderIsoENat R).symm (OrderDual.toDual
-            ((ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R I.1)) : ℕ) : ℕ∞)) :=
+            ((ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R I.val)) : ℕ) : ℕ∞)) :=
           (idealOrderIsoENat_symm_apply_coe R _).symm
-      _ = (idealOrderIsoENat R).symm (idealOrderIsoENat R I.1) := by rw [hdual]
-      _ = I.1 := (idealOrderIsoENat R).symm_apply_apply I.1
+      _ = (idealOrderIsoENat R).symm (idealOrderIsoENat R I.val) := by rw [hdual]
+      _ = I.val := (idealOrderIsoENat R).symm_apply_apply I.val
   right_inv n := by
     let k : ℕ := OrderDual.ofDual n
     have hpow : IsLocalRing.maximalIdeal R ^ k =
@@ -249,14 +251,14 @@ valuation ring `R` (ordered by inclusion) and `ℕᵒᵈ`, sending `IsLocalRing.
       (idealOrderIsoENat R).apply_symm_apply (OrderDual.toDual (k : ℕ∞))]
     simp [k]
   map_rel_iff' {I J} := by
-    have hI : ((ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R I.1)) : ℕ) : ℕ∞) =
-        OrderDual.ofDual (idealOrderIsoENat R I.1) :=
-      ENat.natCast_toNat (ofDual_idealOrderIsoENat_ne_top I.2)
-    have hJ : ((ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R J.1)) : ℕ) : ℕ∞) =
-        OrderDual.ofDual (idealOrderIsoENat R J.1) :=
-      ENat.natCast_toNat (ofDual_idealOrderIsoENat_ne_top J.2)
-    change ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R J.1)) ≤
-        ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R I.1)) ↔
+    have hI : ((ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R I.val)) : ℕ) : ℕ∞) =
+        OrderDual.ofDual (idealOrderIsoENat R I.val) :=
+      ENat.natCast_toNat (ofDual_idealOrderIsoENat_ne_top I.property)
+    have hJ : ((ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R J.val)) : ℕ) : ℕ∞) =
+        OrderDual.ofDual (idealOrderIsoENat R J.val) :=
+      ENat.natCast_toNat (ofDual_idealOrderIsoENat_ne_top J.property)
+    change ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R J.val)) ≤
+        ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R I.val)) ↔
       I ≤ J
     rw [← Nat.cast_le (α := ℕ∞), hI, hJ]
     exact (idealOrderIsoENat R).map_rel_iff
@@ -265,7 +267,7 @@ valuation ring `R` (ordered by inclusion) and `ℕᵒᵈ`, sending `IsLocalRing.
 theorem nonzeroIdealOrderIsoNatDual_def (R : Type u) [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] (I : {I : Ideal R // I ≠ ⊥}) :
     nonzeroIdealOrderIsoNatDual R I =
-      OrderDual.toDual (ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R I.1))) :=
+      OrderDual.toDual (ENat.toNat (OrderDual.ofDual (idealOrderIsoENat R I.val))) :=
   rfl
 
 /-- Applying `(PaperLib.IsDiscreteValuationRing.nonzeroIdealOrderIsoNatDual R).symm` to `n : ℕᵒᵈ`

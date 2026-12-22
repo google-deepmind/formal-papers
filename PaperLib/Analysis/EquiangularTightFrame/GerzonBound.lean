@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.EquiangularTightFrame.Basic
+public import PaperLib.Analysis.EquiangularTightFrame.CoherenceBounds
 
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Dimension.LinearMap
@@ -26,7 +27,8 @@ system is automatically a tight frame attaining the maximal Welch coherence
 ## Main declarations
 
 - Gerzon bound and maximal Welch coherence (`Matrix`): `Matrix.gerzonBound`,
-  `Matrix.gerzonBound_def`, `Matrix.gerzonBound_of_I_eq_zero`, `Matrix.gerzonBound_of_I_ne_zero`,
+  `Matrix.gerzonBound_eq_innerProductSpace`, `Matrix.gerzonBound_def`,
+  `Matrix.gerzonBound_of_I_eq_zero`, `Matrix.gerzonBound_of_I_ne_zero`,
   `Matrix.gerzonBound_real`, `Matrix.gerzonBound_complex`, `Matrix.self_le_gerzonBound`,
   `Matrix.lt_gerzonBound`, `Matrix.one_lt_gerzonBound`, `Matrix.welchMaxCoherence`,
   `Matrix.welchMaxCoherence_def`, `Matrix.welchMaxCoherence_of_I_eq_zero`,
@@ -44,6 +46,11 @@ system is automatically a tight frame attaining the maximal Welch coherence
   `Matrix.planarEquilateralETF_def`, `Matrix.isETF_planarEquilateralETF`,
   `Matrix.complexTetrahedralETF`, `Matrix.complexTetrahedralETF_def`,
   `Matrix.isETF_complexTetrahedralETF`, `Matrix.not_isEquiangular_real_two_four`.
+
+## References
+
+* Tomasz Kobos, *Spaces with the maximal projection constant revisited*, arXiv:2505.24526 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,49 +66,45 @@ section Parameters
 /-- The Gerzon upper bound on the cardinality of a non-degenerate equiangular family in dimension
 `d` over an `RCLike` scalar field `𝕜`: equal to `d * (d + 1) / 2` when `(RCLike.I : 𝕜) = 0` and
 `d ^ 2` when `(RCLike.I : 𝕜) ≠ 0`. -/
-def gerzonBound (𝕜 : Type*) [RCLike 𝕜] (d : ℕ) : ℕ :=
-  if (RCLike.I : 𝕜) = 0 then d * (d + 1) / 2 else d ^ 2
+@[expose] noncomputable def gerzonBound (𝕜 : Type*) [RCLike 𝕜] (d : ℕ) : ℕ :=
+  InnerProductSpace.gerzonBound 𝕜 d
+
+theorem gerzonBound_eq_innerProductSpace (𝕜 : Type*) [RCLike 𝕜] (d : ℕ) :
+    gerzonBound 𝕜 d = InnerProductSpace.gerzonBound 𝕜 d := rfl
 
 theorem gerzonBound_def (𝕜 : Type*) [RCLike 𝕜] (d : ℕ) :
-    gerzonBound 𝕜 d = if (RCLike.I : 𝕜) = 0 then d * (d + 1) / 2 else d ^ 2 := by rfl
+    gerzonBound 𝕜 d = if (RCLike.I : 𝕜) = 0 then d * (d + 1) / 2 else d ^ 2 := by
+  by_cases hI : (RCLike.I : 𝕜) = 0
+  · simp [gerzonBound, InnerProductSpace.gerzonBound_of_I_eq_zero hI, hI]
+  · simp [gerzonBound, InnerProductSpace.gerzonBound_of_I_ne_zero hI, hI]
 
 @[simp low, grind =] theorem gerzonBound_of_I_eq_zero {𝕜 : Type*} [RCLike 𝕜]
-    (hI : (RCLike.I : 𝕜) = 0) (d : ℕ) : gerzonBound 𝕜 d = d * (d + 1) / 2 := by
-  simp [gerzonBound_def, hI]
+    (hI : (RCLike.I : 𝕜) = 0) (d : ℕ) : gerzonBound 𝕜 d = d * (d + 1) / 2 :=
+  InnerProductSpace.gerzonBound_of_I_eq_zero hI d
 
 @[simp low, grind =] theorem gerzonBound_of_I_ne_zero {𝕜 : Type*} [RCLike 𝕜]
-    (hI : (RCLike.I : 𝕜) ≠ 0) (d : ℕ) : gerzonBound 𝕜 d = d ^ 2 := by
-  simp [gerzonBound_def, hI]
+    (hI : (RCLike.I : 𝕜) ≠ 0) (d : ℕ) : gerzonBound 𝕜 d = d ^ 2 :=
+  InnerProductSpace.gerzonBound_of_I_ne_zero hI d
 
 @[simp, grind =] theorem gerzonBound_real (d : ℕ) : gerzonBound ℝ d = d * (d + 1) / 2 :=
-  gerzonBound_of_I_eq_zero RCLike.I_to_real d
+  InnerProductSpace.gerzonBound_real d
 
 @[simp, grind =] theorem gerzonBound_complex (d : ℕ) : gerzonBound ℂ d = d ^ 2 :=
-  gerzonBound_of_I_ne_zero (by simp) d
+  InnerProductSpace.gerzonBound_complex d
 
 /-- For every ambient dimension `d`, `d ≤ gerzonBound 𝕜 d`. -/
-theorem self_le_gerzonBound (𝕜 : Type*) [RCLike 𝕜] (d : ℕ) : d ≤ gerzonBound 𝕜 d := by
-  rw [gerzonBound_def]
-  split_ifs
-  · rcases d with _ | d
-    · simp
-    · exact (Nat.le_div_iff_mul_le zero_lt_two).mpr (Nat.mul_le_mul_left (d + 1) (by omega))
-  · nlinarith
+theorem self_le_gerzonBound (𝕜 : Type*) [RCLike 𝕜] (d : ℕ) : d ≤ gerzonBound 𝕜 d :=
+  InnerProductSpace.self_le_gerzonBound 𝕜 d
 
 /-- When `1 < d`, the Gerzon bound strictly exceeds the ambient dimension `d`. -/
 theorem lt_gerzonBound (𝕜 : Type*) [RCLike 𝕜] {d : ℕ} (hd : 1 < d) :
-    d < gerzonBound 𝕜 d := by
-  rw [gerzonBound_def]
-  split_ifs
-  · have hle : d + 1 ≤ d * (d + 1) / 2 :=
-      (Nat.le_div_iff_mul_le zero_lt_two).mpr (by nlinarith)
-    omega
-  · nlinarith
+    d < gerzonBound 𝕜 d :=
+  InnerProductSpace.lt_gerzonBound 𝕜 hd
 
 /-- When `1 < d`, `1 < gerzonBound 𝕜 d`. -/
 theorem one_lt_gerzonBound (𝕜 : Type*) [RCLike 𝕜] {d : ℕ} (hd : 1 < d) :
     1 < gerzonBound 𝕜 d :=
-  hd.trans (lt_gerzonBound 𝕜 hd)
+  InnerProductSpace.one_lt_gerzonBound 𝕜 hd
 
 /-- The Welch coherence of a unit-norm equiangular tight frame in dimension `d` attaining
 `gerzonBound 𝕜 d`: equal to `1 / √(d + 2)` when `(RCLike.I : 𝕜) = 0` and `1 / √(d + 1)` when
@@ -212,7 +215,7 @@ private noncomputable def symmSubmoduleEquiv (𝕜 I : Type*) [Semiring 𝕜] [F
     symmSubmodule 𝕜 I ≃ₗ[𝕜]
       ({p : Fin (Fintype.card I) × Fin (Fintype.card I) // p.1 ≤ p.2} → 𝕜) :=
   let e := Fintype.equivFin I
-  { toFun := fun M p ↦ M.1 (e.symm p.1.1) (e.symm p.1.2)
+  { toFun := fun M p ↦ M.val (e.symm p.val.1) (e.symm p.val.2)
     map_add' := fun _ _ ↦ rfl
     map_smul' := fun _ _ ↦ rfl
     invFun := fun f ↦
@@ -231,7 +234,7 @@ private noncomputable def symmSubmoduleEquiv (𝕜 I : Type*) [Semiring 𝕜] [F
       split_ifs with hp
       · simp
       · simp only [Equiv.symm_apply_apply]
-        exact congrFun (congrFun M.2 i₁) i₂
+        exact congrFun (congrFun M.property i₁) i₂
     right_inv := fun f ↦ by
       ext ⟨⟨a, b⟩, hab⟩
       simp [hab] }

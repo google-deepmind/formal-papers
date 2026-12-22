@@ -38,6 +38,11 @@ and separating witnesses on real inner product spaces:
 - `VariationalAnalysis.innerDirInfLimitingSubdiff_infDist_of_isBounded`,
   `VariationalAnalysis.innerDirInfLimitingSubdiff_infDist_eq`.
 - `VariationalAnalysis.exists_nontrivial_isDirLipschitzAtInf`.
+
+## References
+
+* Le Ngoc Kien, Nguyen Van Tuyen, Tran Van Nghi, *Directional Subdifferentials at Infinity and
+  Its Applications*, arXiv:2510.09179 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -559,11 +564,11 @@ theorem isLipschitzAtInfinity_iff_horizonSubdiffAtInfinity_eq_singleton_zero [No
   · intro hlip
     exact horizonSubdiffAtInfinity_coe_eq_singleton_zero_of_isLipschitzAtInfinity hlip
   · intro hhor
-    have hdir_lip : ∀ u : Metric.sphere (0 : H) 1, IsDirLipschitzAtInf f u.1 := fun u ↦ by
-      have hu : ‖u.1‖ = 1 := by simp
+    have hdir_lip : ∀ u : Metric.sphere (0 : H) 1, IsDirLipschitzAtInf f u.val := fun u ↦ by
+      have hu : ‖u.val‖ = 1 := by simp
       rw [isDirLipschitzAtInf_iff_innerDirInfHorizonSubdiff_eq_singleton_zero hf hu]
       refine Subset.antisymm
-        (hhor ▸ innerDirInfHorizonSubdiff_subset_horizonSubdiffAtInfinity _ u.1) ?_
+        (hhor ▸ innerDirInfHorizonSubdiff_subset_horizonSubdiffAtInfinity _ u.val) ?_
       rcases nonempty_innerDirInfLimitingSubdiff_union_innerDirInfHorizonSubdiff
         hf (fun _ ↦ EReal.coe_ne_bot _) hu (unit_mem_asymptoticCone_coe hu) with ⟨ξ, hξ | hξ⟩
       · rw [innerDirInfLimitingSubdiff_eq_limsup_limiting] at hξ
@@ -579,13 +584,13 @@ theorem isLipschitzAtInfinity_iff_horizonSubdiffAtInfinity_eq_singleton_zero [No
       isCompact_iff_compactSpace.1 (isCompact_sphere 0 1)
     obtain ⟨s, hs_cov⟩ := CompactSpace.elim_nhds_subcover
       (fun u : Metric.sphere (0 : H) 1 ↦
-        {v : Metric.sphere (0 : H) 1 | dist v.1 u.1 < δu u / 2})
-      (fun u ↦ (isOpen_lt (continuous_subtype_val.dist
+        {v : Metric.sphere (0 : H) 1 | dist v.val u.val < δu u / 2})
+      (fun u ↦ (isOpen_lt (continuous_subtypeVal.dist
         continuous_const) continuous_const).mem_nhds (by simp [half_pos (hδu u)]))
     obtain ⟨u₀, hu₀⟩ := exists_norm_eq H (zero_le_one (α := ℝ))
     have hs_ne : s.Nonempty := by
       have hmem : (⟨u₀, by simp [hu₀]⟩ : Metric.sphere (0 : H) 1) ∈
-          ⋃ u ∈ s, {v : Metric.sphere (0 : H) 1 | dist v.1 u.1 < δu u / 2} := by
+          ⋃ u ∈ s, {v : Metric.sphere (0 : H) 1 | dist v.val u.val < δu u / 2} := by
         rw [hs_cov]; exact mem_univ _
       rw [mem_iUnion₂] at hmem
       obtain ⟨u, hu, _⟩ := hmem
@@ -598,20 +603,20 @@ theorem isLipschitzAtInfinity_iff_horizonSubdiffAtInfinity_eq_singleton_zero [No
     have hδ₀ : 0 < δ₀ :=
       lt_min zero_lt_one ((Finset.lt_inf'_iff hs_ne).2 fun u _ ↦ half_pos (hδu u))
     have hcover : ∀ w : H, R₀ < ‖w‖ →
-        ∃ u ∈ s, w ∈ dirInfNhds (Ru u) (δu u) u.1 ∧
-          ‖‖w‖⁻¹ • w - u.1‖ < δu u / 2 ∧
+        ∃ u ∈ s, w ∈ dirInfNhds (Ru u) (δu u) u.val ∧
+          ‖‖w‖⁻¹ • w - u.val‖ < δu u / 2 ∧
           ∀ z : H, ‖z - (‖w‖⁻¹ • w)‖ < δ₀ → z ∈ Metric.sphere (0 : H) 1 →
-            ∀ r : ℝ, R₀ < r → r • z ∈ dirInfNhds (Ru u) (δu u) u.1 := fun w hw ↦ by
+            ∀ r : ℝ, R₀ < r → r • z ∈ dirInfNhds (Ru u) (δu u) u.val := fun w hw ↦ by
       have hw_pos : 0 < ‖w‖ := lt_trans hR₀ hw
       let uw : Metric.sphere (0 : H) 1 := ⟨‖w‖⁻¹ • w, unit_mem_sphere hw_pos⟩
-      have hmem : uw ∈ ⋃ u ∈ s, {v : Metric.sphere (0 : H) 1 | dist v.1 u.1 < δu u / 2} := by
+      have hmem : uw ∈ ⋃ u ∈ s, {v : Metric.sphere (0 : H) 1 | dist v.val u.val < δu u / 2} := by
         rw [hs_cov]; exact mem_univ _
       rw [mem_iUnion₂] at hmem
       obtain ⟨u, hu_s, huw_ball⟩ := hmem
-      have hu_sph : ‖u.1‖ = 1 := by simp
+      have hu_sph : ‖u.val‖ = 1 := by simp
       have hRu_le : Ru u < ‖w‖ :=
         lt_of_le_of_lt ((Finset.le_sup' (fun v ↦ Ru v) hu_s).trans (le_max_right _ _)) hw
-      have h2 : ‖uw.1 - u.1‖ < δu u / 2 := by simpa [dist_eq_norm] using huw_ball
+      have h2 : ‖uw.val - u.val‖ < δu u / 2 := by simpa [dist_eq_norm] using huw_ball
       refine ⟨u, hu_s, (mem_dirInfNhds_of_norm_eq_one_iff hu_sph (hRu u).le).2
         ⟨hRu_le, h2.le.trans (half_le_self (hδu u).le)⟩, h2, ?_⟩
       intro z hz hz_sph r hr
@@ -625,9 +630,9 @@ theorem isLipschitzAtInfinity_iff_horizonSubdiffAtInfinity_eq_singleton_zero [No
       have hunit : ‖r • z‖⁻¹ • (r • z) = z := by
         rw [hnorm_rz, smul_smul, inv_mul_cancel₀ hr_pos.ne', one_smul]
       rw [hunit]
-      have h1 : ‖z - u.1‖ ≤ ‖z - uw.1‖ + ‖uw.1 - u.1‖ := by
-        simpa using norm_add_le (z - uw.1) (uw.1 - u.1)
-      have h3 : ‖z - uw.1‖ < δu u / 2 :=
+      have h1 : ‖z - u.val‖ ≤ ‖z - uw.val‖ + ‖uw.val - u.val‖ := by
+        simpa using norm_add_le (z - uw.val) (uw.val - u.val)
+      have h3 : ‖z - uw.val‖ < δu u / 2 :=
         lt_of_lt_of_le hz (le_trans (min_le_right _ _) (Finset.inf'_le (fun v ↦ δu v / 2) hu_s))
       linarith
     let R : ℝ := R₀ + 1
@@ -635,10 +640,10 @@ theorem isLipschitzAtInfinity_iff_horizonSubdiffAtInfinity_eq_singleton_zero [No
     have hf_cont : ContinuousOn f (Metric.sphere (0 : H) R) := by
       rw [continuousOn_iff_continuous_domRestrict]
       refine continuous_iff_continuousAt.2 fun w ↦ ?_
-      have hw_norm : ‖w.1‖ = R := by simp
-      obtain ⟨u, hu_s, hw_nhds, hw_ang, _⟩ := hcover w.1 (by linarith)
-      have hu_sph : ‖u.1‖ = 1 := by simp
-      have hlip_local : ContinuousAt f w.1 := by
+      have hw_norm : ‖w.val‖ = R := by simp
+      obtain ⟨u, hu_s, hw_nhds, hw_ang, _⟩ := hcover w.val (by linarith)
+      have hu_sph : ‖u.val‖ = 1 := by simp
+      have hlip_local : ContinuousAt f w.val := by
         rw [Metric.continuousAt_iff]
         intro ε hε
         let δc : ℝ := min (1 / 2) (min (R * (δu u / 4)) (ε / (2 * Lu u)))
@@ -647,59 +652,59 @@ theorem isLipschitzAtInfinity_iff_horizonSubdiffAtInfinity_eq_singleton_zero [No
             (div_pos hε (mul_pos (by norm_num) (hLu u))))
         refine ⟨δc, hδc, fun z hz ↦ ?_⟩
         rw [dist_eq_norm] at hz
-        have hz_lt_half : ‖z - w.1‖ < 1 / 2 := lt_of_lt_of_le hz (min_le_left _ _)
+        have hz_lt_half : ‖z - w.val‖ < 1 / 2 := lt_of_lt_of_le hz (min_le_left _ _)
         have hz_gt : R₀ + 1 / 2 < ‖z‖ := by
-          have htri : ‖w.1‖ ≤ ‖z‖ + ‖w.1 - z‖ := by simpa using norm_add_le z (w.1 - z)
+          have htri : ‖w.val‖ ≤ ‖z‖ + ‖w.val - z‖ := by simpa using norm_add_le z (w.val - z)
           rw [norm_sub_rev] at htri; linarith
         have hz_pos : 0 < ‖z‖ := by linarith
-        have hz_nhds : z ∈ dirInfNhds (Ru u) (δu u) u.1 := by
+        have hz_nhds : z ∈ dirInfNhds (Ru u) (δu u) u.val := by
           rw [mem_dirInfNhds_of_norm_eq_one_iff hu_sph (hRu u).le]
           have hRu_le : Ru u ≤ R₀ :=
             (Finset.le_sup' (fun v ↦ Ru v) hu_s).trans (le_max_right _ _)
           refine ⟨by linarith, ?_⟩
-          have hdiff : ‖z‖⁻¹ • z - ‖w.1‖⁻¹ • w.1 =
-              (‖z‖⁻¹ - ‖w.1‖⁻¹) • z + ‖w.1‖⁻¹ • (z - w.1) := by
+          have hdiff : ‖z‖⁻¹ • z - ‖w.val‖⁻¹ • w.val =
+              (‖z‖⁻¹ - ‖w.val‖⁻¹) • z + ‖w.val‖⁻¹ • (z - w.val) := by
             rw [sub_smul, smul_sub]; abel
-          have h1 : ‖‖z‖⁻¹ • z - ‖w.1‖⁻¹ • w.1‖ ≤ 2 * ‖z - w.1‖ / R := by
-            have hw_pos : 0 < ‖w.1‖ := by linarith
-            calc ‖‖z‖⁻¹ • z - ‖w.1‖⁻¹ • w.1‖
-                ≤ ‖(‖z‖⁻¹ - ‖w.1‖⁻¹) • z‖ + ‖‖w.1‖⁻¹ • (z - w.1)‖ := by
+          have h1 : ‖‖z‖⁻¹ • z - ‖w.val‖⁻¹ • w.val‖ ≤ 2 * ‖z - w.val‖ / R := by
+            have hw_pos : 0 < ‖w.val‖ := by linarith
+            calc ‖‖z‖⁻¹ • z - ‖w.val‖⁻¹ • w.val‖
+                ≤ ‖(‖z‖⁻¹ - ‖w.val‖⁻¹) • z‖ + ‖‖w.val‖⁻¹ • (z - w.val)‖ := by
                     rw [hdiff]; exact norm_add_le _ _
-              _ = |‖z‖⁻¹ - ‖w.1‖⁻¹| * ‖z‖ + ‖w.1‖⁻¹ * ‖z - w.1‖ := by
+              _ = |‖z‖⁻¹ - ‖w.val‖⁻¹| * ‖z‖ + ‖w.val‖⁻¹ * ‖z - w.val‖ := by
                     rw [norm_smul, Real.norm_eq_abs, norm_smul,
                       Real.norm_of_nonneg (inv_nonneg.2 (norm_nonneg _))]
-              _ = |‖w.1‖ - ‖z‖| / R + ‖z - w.1‖ / R := by
-                    have hinv : ‖z‖⁻¹ - ‖w.1‖⁻¹ = (‖w.1‖ - ‖z‖) / (‖z‖ * ‖w.1‖) := by
+              _ = |‖w.val‖ - ‖z‖| / R + ‖z - w.val‖ / R := by
+                    have hinv : ‖z‖⁻¹ - ‖w.val‖⁻¹ = (‖w.val‖ - ‖z‖) / (‖z‖ * ‖w.val‖) := by
                       field_simp [hz_pos.ne', hw_pos.ne']
                     rw [hinv, abs_div, abs_of_pos (mul_pos hz_pos hw_pos), hw_norm,
                       div_mul_eq_mul_div, mul_comm |R - ‖z‖| ‖z‖,
                       mul_div_mul_left _ _ hz_pos.ne', div_eq_inv_mul]
                     ring
-              _ ≤ 2 * ‖z - w.1‖ / R := by
-                    have habs := abs_norm_sub_norm_le w.1 z
+              _ ≤ 2 * ‖z - w.val‖ / R := by
+                    have habs := abs_norm_sub_norm_le w.val z
                     rw [norm_sub_rev] at habs
-                    have hdiv : |‖w.1‖ - ‖z‖| / R ≤ ‖z - w.1‖ / R :=
+                    have hdiv : |‖w.val‖ - ‖z‖| / R ≤ ‖z - w.val‖ / R :=
                       div_le_div_of_nonneg_right habs hR.le
-                    have htwo : ‖z - w.1‖ / R + ‖z - w.1‖ / R = 2 * ‖z - w.1‖ / R := by ring
+                    have htwo : ‖z - w.val‖ / R + ‖z - w.val‖ / R = 2 * ‖z - w.val‖ / R := by ring
                     linarith
-          have hz_lt_ang : ‖z - w.1‖ < R * (δu u / 4) :=
+          have hz_lt_ang : ‖z - w.val‖ < R * (δu u / 4) :=
             lt_of_lt_of_le hz ((min_le_right _ _).trans (min_le_left _ _))
-          have h2 : 2 * ‖z - w.1‖ / R < δu u / 2 := by
+          have h2 : 2 * ‖z - w.val‖ / R < δu u / 2 := by
             rw [div_lt_iff₀ hR]; linarith
-          have htri2 : ‖‖z‖⁻¹ • z - u.1‖ ≤
-              ‖‖z‖⁻¹ • z - ‖w.1‖⁻¹ • w.1‖ + ‖‖w.1‖⁻¹ • w.1 - u.1‖ := by
-            simpa using norm_add_le (‖z‖⁻¹ • z - ‖w.1‖⁻¹ • w.1) (‖w.1‖⁻¹ • w.1 - u.1)
+          have htri2 : ‖‖z‖⁻¹ • z - u.val‖ ≤
+              ‖‖z‖⁻¹ • z - ‖w.val‖⁻¹ • w.val‖ + ‖‖w.val‖⁻¹ • w.val - u.val‖ := by
+            simpa using norm_add_le (‖z‖⁻¹ • z - ‖w.val‖⁻¹ • w.val) (‖w.val‖⁻¹ • w.val - u.val)
           linarith
-        have hlip_zw := hlipu u z hz_nhds w.1 hw_nhds
-        have hz_lt_eps : ‖z - w.1‖ < ε / (2 * Lu u) :=
+        have hlip_zw := hlipu u z hz_nhds w.val hw_nhds
+        have hz_lt_eps : ‖z - w.val‖ < ε / (2 * Lu u) :=
           lt_of_lt_of_le hz ((min_le_right _ _).trans (min_le_right _ _))
         have hLu_pos := hLu u
-        have hmul : Lu u * ‖z - w.1‖ < ε := by
+        have hmul : Lu u * ‖z - w.val‖ < ε := by
           have := (lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * Lu u)).1 hz_lt_eps
           linarith
         rw [Real.dist_eq]
         exact lt_of_le_of_lt hlip_zw hmul
-      exact hlip_local.comp continuous_subtype_val.continuousAt
+      exact hlip_local.comp continuous_subtypeVal.continuousAt
     have hsph_ne : (Metric.sphere (0 : H) R).Nonempty := ⟨R • u₀, by
       rw [Metric.mem_sphere, dist_zero_right, norm_smul, Real.norm_of_nonneg hR.le, hu₀, mul_one]⟩
     obtain ⟨zMax, _, hzMax⟩ := (isCompact_sphere (0 : H) R).exists_isMaxOn hsph_ne
@@ -725,7 +730,7 @@ theorem isLipschitzAtInfinity_iff_horizonSubdiffAtInfinity_eq_singleton_zero [No
     have huy_norm : ‖uy‖ = 1 := by simpa [Metric.mem_sphere, dist_zero_right] using huy_sph
     by_cases hang : ‖uy - ux‖ < δ₀
     · obtain ⟨u, hu_s, hx_nhds, _, hcov_y⟩ := hcover x (by linarith)
-      have hy_nhds : y ∈ dirInfNhds (Ru u) (δu u) u.1 := by
+      have hy_nhds : y ∈ dirInfNhds (Ru u) (δu u) u.val := by
         have hy_eq : ‖y‖ • uy = y := smul_inv_smul₀ hy_pos.ne' y
         rw [← hy_eq]
         exact hcov_y uy hang huy_sph ‖y‖ (by linarith)
@@ -744,7 +749,7 @@ theorem isLipschitzAtInfinity_iff_horizonSubdiffAtInfinity_eq_singleton_zero [No
           huy_norm, mul_one]
       have hrad_x : |f x - f x₀| ≤ L₀ * (‖x‖ - R) := by
         obtain ⟨u₁, hu₁_s, hx_nhds, _, hcov_x₀⟩ := hcover x (by linarith)
-        have hx₀_nhds : x₀ ∈ dirInfNhds (Ru u₁) (δu u₁) u₁.1 :=
+        have hx₀_nhds : x₀ ∈ dirInfNhds (Ru u₁) (δu u₁) u₁.val :=
           hcov_x₀ ux (by simpa [ux] using hδ₀) hux_sph R (by linarith)
         have hLu₁_le : Lu u₁ ≤ L₀ :=
           (Finset.le_sup' (fun v ↦ Lu v) hu₁_s).trans (le_max_right _ _)
@@ -756,7 +761,7 @@ theorem isLipschitzAtInfinity_iff_horizonSubdiffAtInfinity_eq_singleton_zero [No
           (by rw [hxx₀]; exact mul_le_mul_of_nonneg_right hLu₁_le (by linarith))
       have hrad_y : |f y - f y₀| ≤ L₀ * (‖y‖ - R) := by
         obtain ⟨u₂, hu₂_s, hy_nhds, _, hcov_y₀⟩ := hcover y (by linarith)
-        have hy₀_nhds : y₀ ∈ dirInfNhds (Ru u₂) (δu u₂) u₂.1 :=
+        have hy₀_nhds : y₀ ∈ dirInfNhds (Ru u₂) (δu u₂) u₂.val :=
           hcov_y₀ uy (by simpa [uy] using hδ₀) huy_sph R (by linarith)
         have hLu₂_le : Lu u₂ ≤ L₀ :=
           (Finset.le_sup' (fun v ↦ Lu v) hu₂_s).trans (le_max_right _ _)

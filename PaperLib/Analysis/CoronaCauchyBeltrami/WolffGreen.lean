@@ -255,7 +255,7 @@ theorem integral_laplacian_mul_log_inv_eq {F : Type*} [NormedAddCommGroup F]
             have hb : Continuous (fun θ : ℝ ↦
                 (ContinuousLinearMap.id ℝ ℝ).smulRight (Complex.exp (θ * I))) := by
               let S : ℂ →L[ℝ] (ℝ →L[ℝ] ℂ) :=
-                ContinuousLinearMap.smulRightL ℝ ℝ ℂ (ContinuousLinearMap.id ℝ ℝ)
+                ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℂ (ContinuousLinearMap.id ℝ ℝ)
               exact S.continuous.comp (by fun_prop)
             exact (ContinuousLinearMap.compL ℝ ℝ ℂ F).continuous₂.comp_continuousOn
               (ha.prodMk hb.continuousOn)
@@ -289,7 +289,8 @@ theorem integral_laplacian_mul_log_inv_eq {F : Type*} [NormedAddCommGroup F]
     have hset : {z : ℂ | 0 ≤ ‖z - 0‖ ∧ ‖z - 0‖ ≤ r} = closedBall (0 : ℂ) r := by
       ext z; simp
     have hpolar := TauCeti.integral_annulus_eq_integral_circleMap (f := Δ u) (z₀ := 0)
-      le_rfl hr.1 (hset.symm ▸ (hΔ_cl.mono (closedBall_subset_closedBall hr.2)))
+      le_rfl hr.1 (hset.symm ▸ (hΔ_cl.mono (closedBall_subset_closedBall hr.2)).integrableOn_compact
+        (isCompact_closedBall (0 : ℂ) r))
     rw [hset] at hpolar
     dsimp only [H, Φ]
     rw [← hpolar]

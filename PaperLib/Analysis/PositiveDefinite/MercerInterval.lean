@@ -14,8 +14,8 @@ Specializes `PaperLib.Analysis.PositiveDefinite.MercerEigenbasis` and
 
 1. **Countable compact-interval Mercer expansion (`MeasureTheory.exists_mercerExpansion_Icc`)**:
    strictly positive summable eigenvalues, continuous `L²([a, b])`-orthonormal eigenfunctions in
-   `C(ℝ, ℝ)`, trace and Hilbert–Schmidt interval-integral identities, and pointwise, absolute, and
-   uniform convergence on `[a, b] × [a, b]`.
+   `C(ℝ, ℝ)`, trace and Hilbert–Schmidt interval-integral identities, and pointwise, absolute,
+   and uniform convergence on `[a, b] × [a, b]`.
 2. **Trace-saturated eigenfamily completeness on `[a, b]`
    (`MeasureTheory.mercer_completeness_Icc_of_tsum_eq`)**: any continuous `L²([a, b])`-orthonormal
    positive eigenfamily saturating `∑' j, lam' j = ∫ x in a..b, K' x x` satisfies the
@@ -29,8 +29,12 @@ Specializes `PaperLib.Analysis.PositiveDefinite.MercerEigenbasis` and
 - `MeasureTheory.exists_mercerExpansion_Icc`
 - `MeasureTheory.mercer_completeness_Icc_of_tsum_eq`
 - `MeasureTheory.exists_nat_mercerExpansion_Icc_of_isStrictlyPosDef`
-- `MeasureTheory.mercerExpansion_const_one_witness_Icc_zero_one`
 - `MeasureTheory.not_exists_mercerExpansion_const_neg_one_Icc_zero_one`
+
+## References
+
+* Jieao Zhu, Zijian Zhang, Zhongzhichao Wan, Linglong Dai, *Finite-Time Capacity: Making
+  Exceed-Shannon Possible?*, arXiv:2111.00444 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -44,12 +48,13 @@ namespace MeasureTheory
 
 section MercerExpansionIcc
 
-private def extendIccContinuous {a b : ℝ} (hab : a < b) (ψ : C(Set.Icc a b, ℝ)) : C(ℝ, ℝ) :=
+private def extendIccContinuous {a b : ℝ} (hab : a < b)
+    (ψ : C(Set.Icc a b, ℝ)) : C(ℝ, ℝ) :=
   ⟨fun t ↦ ψ (Set.projIcc a b hab.le t), ψ.continuous.comp continuous_projIcc⟩
 
 private lemma extendIccContinuous_apply {a b : ℝ} (hab : a < b) (ψ : C(Set.Icc a b, ℝ))
     (t : Set.Icc a b) : extendIccContinuous hab ψ t = ψ t := by
-  simp only [extendIccContinuous, ContinuousMap.coe_mk, Set.projIcc_of_mem hab.le t.2]
+  simp only [extendIccContinuous, ContinuousMap.coe_mk, Set.projIcc_of_mem hab.le t.property]
 
 private lemma extendIccContinuous_apply_of_mem {a b : ℝ} (hab : a < b) (ψ : C(Set.Icc a b, ℝ))
     {x : ℝ} (hx : x ∈ Set.Icc a b) : extendIccContinuous hab ψ x = ψ ⟨x, hx⟩ :=
@@ -59,15 +64,16 @@ private lemma extendIccContinuous_apply_of_mem {a b : ℝ} (hab : a < b) (ψ : C
 continuous positive-semidefinite kernel `K : C(Set.Icc a b × Set.Icc a b, ℝ)` extending a real
 kernel `K' : ℝ → ℝ → ℝ`, there exist a countable index type `ι` with decidable equality,
 strictly positive summable eigenvalues `lam : ι → ℝ`, and continuous eigenfunctions
-`φ : ι → C(ℝ, ℝ)` orthonormal in `L²([a, b])` satisfying the interval-integral eigenfunction
-equation, trace and Hilbert–Schmidt identities, and pointwise, absolute, and uniform convergence on
-`[a, b] × [a, b]`. -/
+`φ : ι → C(ℝ, ℝ)` orthonormal in `L²([a, b])` satisfying the interval-integral
+eigenfunction equation, trace and Hilbert–Schmidt identities, and pointwise, absolute, and
+uniform convergence on `[a, b] × [a, b]`. -/
 theorem exists_mercerExpansion_Icc {a b : ℝ} (hab : a < b)
     {K : C(Set.Icc a b × Set.Icc a b, ℝ)} {K' : ℝ → ℝ → ℝ}
     (hK_psd : ∀ (n : ℕ) (x : Fin n → Set.Icc a b),
       (Matrix.of fun i j ↦ K (x i, x j)).PosSemidef)
     (hK : ∀ x y : Set.Icc a b, K (x, y) = K' x y) :
-    ∃ (ι : Type) (_ : Countable ι) (_ : DecidableEq ι) (lam : ι → ℝ) (φ : ι → C(ℝ, ℝ)),
+    ∃ (ι : Type) (_ : Countable ι) (_ : DecidableEq ι)
+      (lam : ι → ℝ) (φ : ι → C(ℝ, ℝ)),
       (∀ i, 0 < lam i) ∧
       Summable lam ∧
       (∑' i, lam i = ∫ x in a..b, K' x x) ∧
@@ -84,7 +90,8 @@ theorem exists_mercerExpansion_Icc {a b : ℝ} (hab : a < b)
   let μ := Measure.comap (Subtype.val : Set.Icc a b → ℝ) volume
   have hopen := isOpenPosMeasure_comap_subtype_Icc hab
   obtain ⟨ι, hι_count, hι_dec, lam, ψ, hlam_pos, hlam_sum, hlam_tsum, hhs, hψ_orth, hψ_eig,
-    hhasSum, habs_summ, hunif⟩ := @exists_mercerExpansion (Set.Icc a b) _ _ _ _ μ _ hopen K hK_psd
+    hhasSum, habs_summ, hunif⟩ :=
+    @exists_mercerExpansion (Set.Icc a b) _ _ _ _ μ _ hopen K hK_psd
   let φ : ι → C(ℝ, ℝ) := fun i ↦ extendIccContinuous hab (ψ i)
   refine ⟨ι, hι_count, hι_dec, lam, φ, hlam_pos, hlam_sum, ?_, ?_, fun i j ↦ ?_,
     fun i x hx ↦ ?_, fun x hx y hy ↦ ?_, fun x hx y hy ↦ ?_, ?_⟩
@@ -119,8 +126,8 @@ theorem exists_mercerExpansion_Icc {a b : ℝ} (hab : a < b)
 
 /-- **Trace-saturated eigenfamily completeness on `Set.Icc a b` (`a < b`)**: any continuous
 `L²([a, b])`-orthonormal family `(lam', φ')` of positive eigenfunctions of `K'` with
-`∑' j, lam' j = ∫ x in a..b, K' x x` satisfies the Hilbert–Schmidt norm identity, pointwise and
-uniform Mercer convergence on `[a, b]`, and absolute summability. -/
+`∑' j, lam' j = ∫ x in a..b, K' x x` satisfies the Hilbert–Schmidt norm identity, pointwise
+and uniform Mercer convergence on `[a, b]`, and absolute summability. -/
 theorem mercer_completeness_Icc_of_tsum_eq {a b : ℝ} (hab : a < b)
     {K : C(Set.Icc a b × Set.Icc a b, ℝ)} {K' : ℝ → ℝ → ℝ}
     (hK_psd : ∀ (n : ℕ) (x : Fin n → Set.Icc a b),
@@ -128,7 +135,8 @@ theorem mercer_completeness_Icc_of_tsum_eq {a b : ℝ} (hab : a < b)
     (hK : ∀ x y : Set.Icc a b, K (x, y) = K' x y)
     {ι' : Type*} [DecidableEq ι'] (lam' : ι' → ℝ) (φ' : ι' → C(ℝ, ℝ))
     (hlam'_pos : ∀ j, 0 < lam' j)
-    (hφ'_orth : ∀ j₁ j₂, ∫ x in a..b, φ' j₁ x * φ' j₂ x = if j₁ = j₂ then 1 else 0)
+    (hφ'_orth :
+      ∀ j₁ j₂, ∫ x in a..b, φ' j₁ x * φ' j₂ x = if j₁ = j₂ then 1 else 0)
     (hφ'_eig : ∀ j, ∀ x ∈ Set.Icc a b, ∫ y in a..b, K' x y * φ' j y = lam' j * φ' j x)
     (hlam'_tsum : ∑' j, lam' j = ∫ x in a..b, K' x x) :
     Summable lam' ∧
@@ -143,15 +151,15 @@ theorem mercer_completeness_Icc_of_tsum_eq {a b : ℝ} (hab : a < b)
   let μ := Measure.comap (Subtype.val : Set.Icc a b → ℝ) volume
   have hopen := isOpenPosMeasure_comap_subtype_Icc hab
   let ψ' : ι' → C(Set.Icc a b, ℝ) := fun j ↦
-    ⟨fun x : Set.Icc a b ↦ φ' j x.1, (φ' j).continuous.comp continuous_subtype_val⟩
+    ⟨fun x : Set.Icc a b ↦ φ' j x.val, (φ' j).continuous.comp continuous_subtypeVal⟩
   have hψ'_orth (j₁ j₂ : ι') : ∫ x : Set.Icc a b, ψ' j₁ x * ψ' j₂ x ∂μ =
       if j₁ = j₂ then 1 else 0 := by
     rw [← hφ'_orth j₁ j₂]
     exact integral_comap_subtype_Icc_eq_intervalIntegral hab.le fun _ ↦ rfl
   have hψ'_eig (j : ι') (x : Set.Icc a b) :
       ∫ y : Set.Icc a b, K (x, y) * ψ' j y ∂μ = lam' j * ψ' j x := by
-    have h2 := hφ'_eig j x.1 x.2
-    change ∫ y in a..b, K' x.1 y * φ' j y = lam' j * ψ' j x at h2
+    have h2 := hφ'_eig j x.val x.property
+    change ∫ y in a..b, K' x.val y * φ' j y = lam' j * ψ' j x at h2
     rw [← h2]
     exact integral_comap_subtype_Icc_eq_intervalIntegral hab.le fun y ↦ by
       simp only [ψ', ContinuousMap.coe_mk, hK x y]
@@ -159,8 +167,8 @@ theorem mercer_completeness_Icc_of_tsum_eq {a b : ℝ} (hab : a < b)
     rw [hlam'_tsum]
     exact (integral_comap_subtype_Icc_eq_intervalIntegral hab.le fun x ↦ hK x x).symm
   obtain ⟨hsum, hhs, hhasSum, habs, hunif, _⟩ :=
-    @mercer_completeness_of_tsum_eq.{0, _, 0} (Set.Icc a b) _ _ _ _ μ _ hopen K hK_psd ι' _ lam' ψ'
-      hlam'_pos hψ'_orth hψ'_eig hψ'_tsum
+    @mercer_completeness_of_tsum_eq.{0, _, 0} (Set.Icc a b) _ _ _ _ μ _ hopen K hK_psd
+      ι' _ lam' ψ' hlam'_pos hψ'_orth hψ'_eig hψ'_tsum
   refine ⟨hsum, ?_, fun x hx y hy ↦ ?_, fun x hx y hy ↦ ?_, ?_⟩
   · rw [hhs]
     have h1 : ∀ x : Set.Icc a b, (∫ y : Set.Icc a b, K (x, y) ^ 2 ∂μ) =
@@ -178,11 +186,12 @@ theorem mercer_completeness_Icc_of_tsum_eq {a b : ℝ} (hab : a < b)
     have h1 := hf (⟨p.1, hp.1⟩, ⟨p.2, hp.2⟩)
     simpa only [ψ', ContinuousMap.coe_mk, hK ⟨p.1, hp.1⟩ ⟨p.2, hp.2⟩] using h1
 
-/-- **Strictly positive-definite `ℕ`-indexed Mercer expansion on `Set.Icc a b` (`a < b`)**: for any
-strictly positive-definite continuous kernel `K : C(Set.Icc a b × Set.Icc a b, ℝ)` extending
-`K' : ℝ → ℝ → ℝ`, there exist a nonincreasing positive sequence `lam : ℕ → ℝ` and continuous
-`L²([a, b])`-orthonormal eigenfunctions `φ : ℕ → C(ℝ, ℝ)` with full trace, Hilbert–Schmidt norm
-identity, and uniform convergence of `Finset.range N` partial sums on `[a, b] × [a, b]`. -/
+/-- **Strictly positive-definite `ℕ`-indexed Mercer expansion on `Set.Icc a b` (`a < b`)**:
+for any strictly positive-definite continuous kernel `K : C(Set.Icc a b × Set.Icc a b, ℝ)`
+extending `K' : ℝ → ℝ → ℝ`, there exist a nonincreasing positive sequence
+`lam : ℕ → ℝ` and continuous `L²([a, b])`-orthonormal eigenfunctions `φ : ℕ → C(ℝ, ℝ)` with
+full trace, Hilbert–Schmidt norm identity, and uniform convergence of `Finset.range N` partial
+sums on `[a, b] × [a, b]`. -/
 theorem exists_nat_mercerExpansion_Icc_of_isStrictlyPosDef {a b : ℝ} (hab : a < b)
     {K : C(Set.Icc a b × Set.Icc a b, ℝ)} {K' : ℝ → ℝ → ℝ}
     (hK_spd : Matrix.IsStrictlyPosDef fun x y : Set.Icc a b ↦ K (x, y))
@@ -200,14 +209,16 @@ theorem exists_nat_mercerExpansion_Icc_of_isStrictlyPosDef {a b : ℝ} (hab : a 
       (∀ x ∈ Set.Icc a b, ∀ y ∈ Set.Icc a b,
         Summable (fun k ↦ |lam k * φ k x * φ k y|)) ∧
       TendstoUniformlyOn
-        (fun N : ℕ ↦ fun p : ℝ × ℝ ↦ ∑ k ∈ Finset.range N, lam k * φ k p.1 * φ k p.2)
+        (fun N : ℕ ↦ fun p : ℝ × ℝ ↦
+          ∑ k ∈ Finset.range N, lam k * φ k p.1 * φ k p.2)
         (fun p : ℝ × ℝ ↦ K' p.1 p.2) atTop (Set.Icc a b ×ˢ Set.Icc a b) := by
   let μ := Measure.comap (Subtype.val : Set.Icc a b → ℝ) volume
   have hopen := isOpenPosMeasure_comap_subtype_Icc hab
   have hinf : Infinite (Set.Icc a b) := Set.infinite_coe_iff.2 (Set.Icc_infinite hab)
   obtain ⟨lam, ψ, hlam_pos, hlam_anti, hlam_sum, hlam_tsum, hhs, hψ_orth, hψ_eig, hhasSum,
     habs_summ, hunif⟩ :=
-    @exists_nat_mercerExpansion_of_isStrictlyPosDef (Set.Icc a b) _ _ _ _ μ _ hinf hopen K hK_spd
+    @exists_nat_mercerExpansion_of_isStrictlyPosDef (Set.Icc a b) _ _ _ _
+      μ _ hinf hopen K hK_spd
   let φ : ℕ → C(ℝ, ℝ) := fun k ↦ extendIccContinuous hab (ψ k)
   refine ⟨lam, φ, hlam_pos, hlam_anti, hlam_sum, ?_, ?_, fun j k ↦ ?_,
     fun k x hx ↦ ?_, fun x hx y hy ↦ ?_, fun x hx y hy ↦ ?_, ?_⟩
@@ -247,8 +258,9 @@ section UnitIntervalExpansionWitnesses
 /-- **Positive witness on `Set.Icc (0 : ℝ) 1`**: the constant kernel `K ≡ 1` admits a countable
 positive Mercer eigenfunction expansion with `∑' i, lam i = 1`, `∑' i, lam i ^ 2 = 1`, and
 pointwise convergence on `[0, 1] × [0, 1]`. -/
-theorem mercerExpansion_const_one_witness_Icc_zero_one :
-    ∃ (ι : Type) (_ : Countable ι) (_ : DecidableEq ι) (lam : ι → ℝ) (φ : ι → C(ℝ, ℝ)),
+private theorem mercerExpansion_const_one_witness_Icc_zero_one :
+    ∃ (ι : Type) (_ : Countable ι) (_ : DecidableEq ι) (lam : ι → ℝ)
+      (φ : ι → C(ℝ, ℝ)),
       (∀ i, 0 < lam i) ∧
       (∑' i, lam i = 1) ∧
       (∑' i, lam i ^ 2 = 1) ∧

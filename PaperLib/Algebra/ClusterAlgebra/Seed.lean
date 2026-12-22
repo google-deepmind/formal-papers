@@ -1,6 +1,7 @@
 module
 
-public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Basic
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Class
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
@@ -83,6 +84,11 @@ mutation involutivity on top of `TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation
   `TauCeti.ClusterSeed.mutate_mutate`, `TauCeti.ClusterSeed.mutate_mutate_of_pos`,
   `TauCeti.mutate_mutate_finTwoPositiveRatSeed`,
   `TauCeti.mutate_mutate_finTwoDiagOneRatSeed_ne_self`.
+
+## References
+
+* Grace Zhang, *Stable Cluster Variables*, arXiv:1810.03699 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

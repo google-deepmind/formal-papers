@@ -42,6 +42,8 @@ locality, joint product measurability, and the Cesàro move-visit origin kernel 
 
 * L. T. Rolla and L. Tournier, *Non-fixation for biased activated random walks*, Ann. Inst. Henri
   Poincaré Probab. Stat. 54 (2018), 938–951, Proposition 2.
+* Lionel Levine, Vittoria Silvestri, *Universality Conjectures for Activated Random Walk*,
+  arXiv:2306.01698 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

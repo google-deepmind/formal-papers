@@ -678,33 +678,33 @@ variable {B : Type*} [SufficiencyAlgebra B]
 /-- Canonical sufficiency relation on `ModalAlgebra.PrimeFilter B`: `ultrafilterSuffRel F G` holds
 iff there exists `a ∈ G.1` such that `suff a ∈ F.1`. -/
 @[expose] def ultrafilterSuffRel (F G : ModalAlgebra.PrimeFilter B) : Prop :=
-  ∃ a ∈ G.1, suff a ∈ F.1
+  ∃ a ∈ G.val, suff a ∈ F.val
 
 /-- Definitional unfolding of `SufficiencyAlgebra.ultrafilterSuffRel`. -/
 lemma ultrafilterSuffRel_def (F G : ModalAlgebra.PrimeFilter B) :
-    ultrafilterSuffRel F G = ∃ a ∈ G.1, suff a ∈ F.1 := rfl
+    ultrafilterSuffRel F G = ∃ a ∈ G.val, suff a ∈ F.val := rfl
 
 /-- Characterization of the canonical sufficiency relation `ultrafilterSuffRel F G`. -/
 @[simp, grind =] lemma ultrafilterSuffRel_iff {F G : ModalAlgebra.PrimeFilter B} :
-    ultrafilterSuffRel F G ↔ ∃ a ∈ G.1, suff a ∈ F.1 := Iff.rfl
+    ultrafilterSuffRel F G ↔ ∃ a ∈ G.val, suff a ∈ F.val := Iff.rfl
 
 /-- Fundamental ultrafilter characterization of `suff b ∈ F.1`: `suff b ∈ F.1` holds iff every
 prime filter `G` containing `b` satisfies `ultrafilterSuffRel F G`. -/
 theorem suff_mem_iff_forall_ultrafilterSuffRel {F : ModalAlgebra.PrimeFilter B} {b : B} :
-    suff b ∈ F.1 ↔ ∀ G : ModalAlgebra.PrimeFilter B, b ∈ G.1 → ultrafilterSuffRel F G := by
+    suff b ∈ F.val ↔ ∀ G : ModalAlgebra.PrimeFilter B, b ∈ G.val → ultrafilterSuffRel F G := by
   refine ⟨fun hb F' hbF' ↦ ⟨b, hbF', hb⟩, fun h ↦ ?_⟩
   by_contra hbF
-  have hbox : @ModalAlgebra.box B (toModalAlgebra B) bᶜ ∉ F.1 := by
-    change suff bᶜᶜ ∉ F.1
+  have hbox : @ModalAlgebra.box B (toModalAlgebra B) bᶜ ∉ F.val := by
+    change suff bᶜᶜ ∉ F.val
     rwa [compl_compl]
   obtain ⟨G, hFG, hbcG⟩ :=
     @ModalAlgebra.exists_ultrafilterRel_notMem_of_box_notMem B (toModalAlgebra B) F bᶜ hbox
-  have hbG : b ∈ G.1 :=
+  have hbG : b ∈ G.val :=
     Classical.byContradiction fun hb ↦ hbcG (Order.PFilter.compl_mem_iff_notMem.mpr hb)
   obtain ⟨a, haG, hsaF⟩ := h G hbG
-  have hacG : aᶜ ∈ G.1 := by
+  have hacG : aᶜ ∈ G.val := by
     refine hFG aᶜ ?_
-    change suff aᶜᶜ ∈ F.1
+    change suff aᶜᶜ ∈ F.val
     rwa [compl_compl]
   exact Order.PFilter.compl_mem_iff_notMem.mp hacG haG
 
@@ -714,7 +714,7 @@ $b \mapsto \{F \in \mathrm{Ult}(B) \mid b \in F\}$ into the full complex suffici
 `(ModalAlgebra.PrimeFilter B, ultrafilterSuffRel)`. -/
 @[expose] def stoneSufficiencyHom :
     SufficiencyHom B (KripkeFrame.SuffComplexAlgebra (ultrafilterSuffRel (B := B))) where
-  toFun b := KripkeFrame.SuffComplexAlgebra.ofSet {F : ModalAlgebra.PrimeFilter B | b ∈ F.1}
+  toFun b := KripkeFrame.SuffComplexAlgebra.ofSet {F : ModalAlgebra.PrimeFilter B | b ∈ F.val}
   map_sup' a b := by ext F; simp
   map_inf' a b := by ext F; simp
   map_top' := by ext F; simp
@@ -726,21 +726,21 @@ $b \mapsto \{F \in \mathrm{Ult}(B) \mid b \in F\}$ into the full complex suffici
 /-- Explicit evaluation of `SufficiencyAlgebra.stoneSufficiencyHom`. -/
 lemma stoneSufficiencyHom_apply (b : B) :
     stoneSufficiencyHom B b =
-      KripkeFrame.SuffComplexAlgebra.ofSet {F : ModalAlgebra.PrimeFilter B | b ∈ F.1} := rfl
+      KripkeFrame.SuffComplexAlgebra.ofSet {F : ModalAlgebra.PrimeFilter B | b ∈ F.val} := rfl
 
 /-- Underlying set of prime filters for `stoneSufficiencyHom B b`. -/
 @[simp, grind =] lemma ofSet_symm_stoneSufficiencyHom (b : B) :
     KripkeFrame.SuffComplexAlgebra.ofSet.symm (stoneSufficiencyHom B b) =
-      {F : ModalAlgebra.PrimeFilter B | b ∈ F.1} := rfl
+      {F : ModalAlgebra.PrimeFilter B | b ∈ F.val} := rfl
 
 /-- Membership characterization for `SufficiencyAlgebra.stoneSufficiencyHom B b`. -/
 @[simp, grind =] lemma mem_stoneSufficiencyHom_iff {b : B} {F : ModalAlgebra.PrimeFilter B} :
-    F ∈ stoneSufficiencyHom B b ↔ b ∈ F.1 := Iff.rfl
+    F ∈ stoneSufficiencyHom B b ↔ b ∈ F.val := Iff.rfl
 
 /-- `SufficiencyAlgebra.stoneSufficiencyHom B` reflects and preserves the partial order. -/
 @[simp, grind =] theorem stoneSufficiencyHom_le_iff {a b : B} :
     stoneSufficiencyHom B a ≤ stoneSufficiencyHom B b ↔ a ≤ b := by
-  refine ⟨fun hab ↦ ?_, fun hab F haF ↦ F.1.mem_of_le hab haF⟩
+  refine ⟨fun hab ↦ ?_, fun hab F haF ↦ F.val.mem_of_le hab haF⟩
   by_contra hnot
   obtain ⟨F₀, hF₀, haF, hbF⟩ := Order.PFilter.exists_isPrime_mem_notMem_of_not_le hnot
   exact hbF (@hab ⟨F₀, hF₀⟩ haF)
@@ -755,7 +755,7 @@ theorem stoneSufficiencyHom_injective : Function.Injective (stoneSufficiencyHom 
 theorem stoneSufficiencyHom_suff (b : B) :
     stoneSufficiencyHom B (suff b) =
       KripkeFrame.SuffComplexAlgebra.ofSet
-        (KripkeFrame.suffRel ultrafilterSuffRel {F : ModalAlgebra.PrimeFilter B | b ∈ F.1}) := by
+        (KripkeFrame.suffRel ultrafilterSuffRel {F : ModalAlgebra.PrimeFilter B | b ∈ F.val}) := by
   rw [map_suff, stoneSufficiencyHom_apply, KripkeFrame.SuffComplexAlgebra.suff_ofSet]
 
 end Representation
@@ -788,14 +788,14 @@ namespace KripkeFrame
 /-- Membership characterization for `SuffComplexAlgebra.principalPrimeFilter x`. -/
 @[simp, grind =] lemma SuffComplexAlgebra.mem_principalPrimeFilter_iff {W : Type*}
     {R : W → W → Prop} {x : W} {Y : SuffComplexAlgebra R} :
-    Y ∈ (principalPrimeFilter (R := R) x).1 ↔ x ∈ Y :=
+    Y ∈ (principalPrimeFilter (R := R) x).val ↔ x ∈ Y :=
   Order.PFilter.mem_principal.trans Set.singleton_subset_iff
 
 /-- The assignment `x ↦ SuffComplexAlgebra.principalPrimeFilter x` is injective. -/
 theorem SuffComplexAlgebra.principalPrimeFilter_injective {W : Type*} (R : W → W → Prop) :
     Function.Injective (principalPrimeFilter (R := R)) := by
   intro x y hxy
-  have hy : ofSet (R := R) {y} ∈ (principalPrimeFilter (R := R) x).1 := by
+  have hy : ofSet (R := R) {y} ∈ (principalPrimeFilter (R := R) x).val := by
     rw [hxy, mem_principalPrimeFilter_iff]
     rfl
   exact mem_principalPrimeFilter_iff.mp hy
@@ -943,17 +943,17 @@ theorem isDiversityRel_ultrafilterSuffRel (B : Type*) [DiversityAlgebra B] :
     IsDiversityRel (SufficiencyAlgebra.ultrafilterSuffRel (B := B)) where
   irrefl F hFF := by
     obtain ⟨a, haF, hsaF⟩ := hFF
-    have hacF : aᶜ ∈ F.1 := F.1.mem_of_le (suff_le_compl a) hsaF
+    have hacF : aᶜ ∈ F.val := F.val.mem_of_le (suff_le_compl a) hsaF
     exact Order.PFilter.compl_mem_iff_notMem.mp hacF haF
   symm {F G} hFG := by
     obtain ⟨a, haG, hsaF⟩ := hFG
-    exact ⟨SufficiencyAlgebra.suff a, hsaF, G.1.mem_of_le (le_suff_suff a) haG⟩
+    exact ⟨SufficiencyAlgebra.suff a, hsaF, G.val.mem_of_le (le_suff_suff a) haG⟩
   cotrans F G H hFG := by
     obtain ⟨a, haG, hsaF⟩ := hFG
-    rcases Order.PFilter.mem_or_compl_mem H.1 (SufficiencyAlgebra.suff a) with hsaH | hsacH
+    rcases Order.PFilter.mem_or_compl_mem H.val (SufficiencyAlgebra.suff a) with hsaH | hsacH
     · exact Or.inr ⟨a, haG, hsaH⟩
     · exact Or.inl ⟨(SufficiencyAlgebra.suff a)ᶜ, hsacH,
-        F.1.mem_of_le (suff_le_suff_compl a) hsaF⟩
+        F.val.mem_of_le (suff_le_suff_compl a) hsaF⟩
 
 /-- Discrete Stone representation for diversity algebras: `SufficiencyAlgebra.stoneSufficiencyHom B`
 is an injective sufficiency homomorphism into the full complex diversity algebra of the canonical

@@ -33,6 +33,11 @@ Hopf $*$-algebras:
 * `TauCeti.StarPositiveFunctional.haarRepresentation`,
   `TauCeti.StarPositiveFunctional.haarRepresentation_injective_of_ne_zero`,
   `TauCeti.StarPositiveFunctional.IsHaarState.haarRepresentation_injective`.
+
+## References
+
+* J. P. McCarthy, *The Ergodic Theorem for Random Walks on Finite Quantum Groups*,
+  arXiv:2004.01234 (2020) (source licensed under CC BY 4.0).
 -/
 
 open scoped ComplexOrder InnerProductSpace TensorProduct
@@ -89,17 +94,18 @@ public theorem continuous_leftMul_of_isRightInvariantIntegral (φ : StarPositive
     let e := stdOrthonormalBasis ℂ U
     let x := fun k ↦ eGNS.symm (e k : φ.GNS)
     have hx_class (k) : φ.classMap (x k) = (e k : φ.GNS) := eGNS.apply_symm_apply (e k : φ.GNS)
-    let pU (i : ra.index) : U := ⟨φ.classMap (ra.left i.1), Submodule.subset_span ⟨i.1, i.2, rfl⟩⟩
-    have hp_eq (i : ra.index) : ra.left i.1 = ∑ k, e.repr (pU i) k • x k := by
+    let pU (i : ra.index) : U :=
+        ⟨φ.classMap (ra.left i.val), Submodule.subset_span ⟨i.val, i.property, rfl⟩⟩
+    have hp_eq (i : ra.index) : ra.left i.val = ∑ k, e.repr (pU i) k • x k := by
       apply hinj; rw [map_sum]; simp_rw [map_smul, hx_class]
       simpa only [map_sum, map_smul, Submodule.subtype_apply] using
         congrArg U.subtype (e.sum_repr (pU i)).symm
-    let u := fun k ↦ ∑ i ∈ ra.index.attach, e.repr (pU i) k • ra.right i.1
+    let u := fun k ↦ ∑ i ∈ ra.index.attach, e.repr (pU i) k • ra.right i.val
     have hcomul_a : Coalgebra.comul (R := ℂ) a = ∑ k, x k ⊗ₜ[ℂ] u k := by
       calc Coalgebra.comul (R := ℂ) a
-          = ∑ i ∈ ra.index.attach, ra.left i.1 ⊗ₜ[ℂ] ra.right i.1 := by
+          = ∑ i ∈ ra.index.attach, ra.left i.val ⊗ₜ[ℂ] ra.right i.val := by
               rw [← ra.eq, ← Finset.sum_attach]
-        _ = ∑ i ∈ ra.index.attach, (∑ k, e.repr (pU i) k • x k) ⊗ₜ[ℂ] ra.right i.1 :=
+        _ = ∑ i ∈ ra.index.attach, (∑ k, e.repr (pU i) k • x k) ⊗ₜ[ℂ] ra.right i.val :=
               Finset.sum_congr rfl fun i _ ↦ by rw [hp_eq i]
         _ = ∑ k, x k ⊗ₜ[ℂ] u k := by
               simp only [u, TensorProduct.sum_tmul, TensorProduct.tmul_sum,

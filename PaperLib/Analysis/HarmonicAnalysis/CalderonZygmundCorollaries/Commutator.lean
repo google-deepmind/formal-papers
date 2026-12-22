@@ -4,6 +4,7 @@ public import PaperLib.Analysis.HarmonicAnalysis.CalderonZygmund
 
 import PaperLib.Analysis.HarmonicAnalysis.CalderonZygmundCorollaries.Weighted
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Truncation
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
@@ -22,6 +23,11 @@ Coifman–Fefferman weighted $L^p$ estimates from
   controlled by `C * TauCeti.bmoSeminorm b volume`.
 * `MeasureTheory.hilbertTransform_commutator_eLpNorm_le`: specialization of the forward
   Coifman–Rochberg–Weiss commutator bound to `hilbertTransform` on `ℝ`.
+
+## References
+
+* Andrei Vasin, *A T(L) theorem for the Calder\'{o}n--Zygmund operators in BMO($\mathbb{R}^d$)*,
+  arXiv:2308.10887 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -53,7 +59,8 @@ private noncomputable def realMulOp {b : V → ℝ} (hb_m : AEStronglyMeasurable
       rw [show (fun x ↦ R • f x) = R • (f : V → ℂ) from rfl, eLpNorm_const_smul,
         Real.eNorm_eq_ofReal hR]
   have hmem : ∀ f : Lp ℂ 2 (volume : Measure V), MemLp (fun x ↦ (b x : ℂ) * f x) 2 volume :=
-    fun f ↦ (hle f).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (Lp.memLp f))
+    fun f ↦ (memLp_iff_eLpNorm_of_pos (by norm_num)).mpr <|
+      (hle f).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (Lp.memLp f).eLpNorm_lt_top)
   refine LinearMap.mkContinuous
     { toFun := fun f ↦ (hmem f).toLp (fun x ↦ (b x : ℂ) * f x)
       map_add' := fun f g ↦ Lp.ext <| by
@@ -68,7 +75,8 @@ private noncomputable def realMulOp {b : V → ℝ} (hb_m : AEStronglyMeasurable
         rw [h1, h3, mul_left_comm, ← h2, ← h4] } R fun f ↦ by
     change ‖(hmem f).toLp (fun x ↦ (b x : ℂ) * f x)‖ ≤ R * ‖f‖; rw [Lp.norm_toLp, Lp.norm_def]
     simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofReal hR] using
-      ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.memLp f).ne) (hle f)
+      ENNReal.toReal_mono
+        (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.memLp f).eLpNorm_ne_top) (hle f)
 
 private lemma coeFn_realMulOp {b : V → ℝ} (hb_m : AEStronglyMeasurable b volume)
     {R : ℝ} (hR : 0 ≤ R) (hb_bd : ∀ x, |b x| ≤ R) (f : Lp ℂ 2 (volume : Measure V)) :
@@ -147,8 +155,8 @@ private lemma eLpNorm_le_of_forall_inner_le {p : ℝ} (hp : 1 < p)
     have hvolE : (volume : Measure V) (E n) < ∞ :=
       (measure_mono inter_subset_left).trans_lt measure_ball_lt_top
     have hg_mem2 : MemLp g_fn 2 (volume : Measure V) := by
-      change eLpNorm g_fn 2 volume < ∞
-      rw [eLpNorm_indicator_eq_eLpNorm_restrict (hEm n).nullMeasurableSet]
+      rw [memLp_iff_eLpNorm_of_pos (by norm_num),
+        eLpNorm_indicator_eq_eLpNorm_restrict (hEm n).nullMeasurableSet]
       exact (eLpNorm_le_of_ae_bound hg_base_m.aestronglyMeasurable.restrict
         ((ae_restrict_mem (hEm n)).mono fun x hx ↦ by
           rw [hg_base_norm]; exact Real.rpow_le_rpow (norm_nonneg _) hx.2 hp1.le)).trans_lt <|
@@ -411,36 +419,6 @@ private theorem commutator_eLpNorm_le_of_bounded_real [Nontrivial V]
     ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_coe_nnreal, hM_eq]
   simp only [C, ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal]; ring
 
-private lemma bmoSeminorm_trunc_le {b : V → ℝ} (hb : AEStronglyMeasurable b volume) (n : ℕ) :
-    TauCeti.bmoSeminorm (fun x ↦ max (-(n : ℝ)) (min (n : ℝ) (b x))) volume ≤
-      2 * TauCeti.bmoSeminorm b volume := by
-  let t : ℝ → ℝ := fun s ↦ max (-(n : ℝ)) (min (n : ℝ) s)
-  have ht_lip : ∀ u v : ℝ, ‖t u - t v‖ ≤ ‖u - v‖ := fun u v ↦ by
-    simp only [Real.norm_eq_abs, t]
-    rw [max_comm (-(n : ℝ)), max_comm (-(n : ℝ))]
-    refine (abs_max_sub_max_le_abs _ _ _).trans ?_
-    rw [min_def, min_def]
-    split_ifs <;> rw [abs_le] <;> constructor <;>
-      linarith [le_abs_self (u - v), neg_abs_le (u - v), abs_nonneg (u - v)]
-  refine TauCeti.bmoSeminorm_le fun c r ↦ ?_
-  set B := ball c r
-  have hint_tb : IntegrableOn (fun x ↦ t (b x)) B volume := by
-    have : IsFiniteMeasure ((volume : Measure V).restrict B) :=
-      isFiniteMeasure_restrict.mpr measure_ball_lt_top.ne
-    exact (memLp_top_of_bound
-      (aestronglyMeasurable_const.sup (aestronglyMeasurable_const.inf hb)).restrict (n : ℝ)
-      (.of_forall fun x ↦ by
-        rw [Real.norm_eq_abs, abs_le]
-        exact ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩)).integrable le_top
-  calc ⨍⁻ y in B, ‖t (b y) - ⨍ z in B, t (b z) ∂volume‖ₑ
-      ≤ 2 * ⨍⁻ y in B, ‖t (b y) - t (⨍ z in B, b z ∂volume)‖ₑ :=
-        TauCeti.setLAverage_enorm_sub_setAverage_le hint_tb (t (⨍ z in B, b z ∂volume))
-    _ ≤ 2 * ⨍⁻ y in B, ‖b y - ⨍ z in B, b z ∂volume‖ₑ := by
-        gcongr; exact .of_forall fun y ↦ by
-          dsimp only; rw [← ofReal_norm, ← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (ht_lip _ _)
-    _ ≤ 2 * TauCeti.bmoSeminorm b volume := by
-        gcongr; exact TauCeti.setLAverage_enorm_sub_setAverage_le_bmoSeminorm b volume c r
-
 private lemma memBMO_comp_clm {b : V → ℂ} (hb : TauCeti.MemBMO b volume)
     (L : ℂ →L[ℝ] ℝ) (hL : ‖L‖ ≤ 1) :
     TauCeti.MemBMO (fun x ↦ L (b x)) volume ∧
@@ -535,8 +513,8 @@ private theorem commutator_eLpNorm_le_of_real [Nontrivial V]
           eLpNorm f (ENNReal.ofReal p) volume :=
       (hC₀ (hbn_m (ns k)) (Nat.cast_nonneg (ns k)) (hbn_bd (ns k)) f).trans <|
         (mul_le_mul_left (mul_le_mul_right
-          (bmoSeminorm_trunc_le hb.locallyIntegrable.aestronglyMeasurable (ns k)) _) _).trans_eq
-          (by push_cast; ring)
+          (TauCeti.bmoSeminorm_max_min_le hb.locallyIntegrable.aestronglyMeasurable (ns k)) _) _)
+          |>.trans_eq (by push_cast; ring)
     have hpow := ENNReal.rpow_le_rpow hk hp_pos.le
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp_pos).ne'
         ENNReal.ofReal_ne_top (hmeas_k k), ENNReal.toReal_ofReal hp_pos.le, ← ENNReal.rpow_mul,
@@ -576,7 +554,8 @@ theorem IsCalderonZygmundOperator.exists_commutator_eLpNorm_le [Nontrivial V]
     have hL_m : AEStronglyMeasurable (fun x ↦ (L (b x) : ℂ) * f x) volume :=
       (Complex.continuous_ofReal.comp_aestronglyMeasurable
         hm.locallyIntegrable.aestronglyMeasurable).mul (Lp.aestronglyMeasurable f)
-    refine ⟨hm, hle, (eLpNorm_mono hL_m fun x ↦ ?_).trans_lt hbf⟩
+    refine ⟨hm, hle, (memLp_iff_eLpNorm_of_pos (by norm_num)).mpr <|
+      (eLpNorm_mono hL_m fun x ↦ ?_).trans_lt hbf.eLpNorm_lt_top⟩
     rw [norm_mul, norm_mul, Complex.norm_real]
     exact mul_le_mul_of_nonneg_right
       ((L.le_opNorm _).trans (mul_le_of_le_one_left (norm_nonneg _) hL)) (norm_nonneg _)

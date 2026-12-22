@@ -5,18 +5,20 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Analysis.Meromorphic.WeierstrassFactorization
 public import PaperLib.Analysis.Nevanlinna.Counting
 public import PaperLib.Analysis.Nevanlinna.RationalFunction
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
+public import TauCeti.Analysis.Complex.CanonicalProduct.ElementaryFactor
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
-import TauCeti.Analysis.Complex.BorelCaratheodory
-import TauCeti.Analysis.Complex.Liouville
-import TauCeti.Analysis.Convex.SimplyConnected
+import TauCeti.Analysis.Complex.GrowthOrder.Exponential
+import TauCeti.Analysis.Meromorphic.Divisor
+import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.Analysis.PSeries
 
 /-!
@@ -26,7 +28,7 @@ This module develops the general-order Hadamard factorization theory for entire 
 functions on `ℂ` of arbitrary finite growth order `ρ ≥ 0`:
 
 1. Global exponential upper and small-disk lower estimates for the genus-`p` Weierstrass primary
-   factor `Complex.weierstrassPrimaryFactor p`.
+   factor `Complex.weierstrassFactor p`.
 2. The genus-`p` Weierstrass canonical product `Complex.divisorProduct p D` over a locally
    finitely supported effective divisor `D : Function.locallyFinsupp ℂ ℤ`, including locally
    uniform convergence, entirety, exact vanishing-order matching away from the origin, growth-order
@@ -35,17 +37,16 @@ functions on `ℂ` of arbitrary finite growth order `ρ ≥ 0`:
 3. The Nevanlinna Stieltjes counting-to-summability bridge (`summable_divisor_negPart` and
    `summable_divisor_posPart`) deducing convergence of divisor-weighted reciprocal `r`-powers for
    `r > ρ` from `ValueDistribution.HasOrderLE f ρ`.
-4. Polynomial exponential rigidity at arbitrary nonnegative order `ρ ≥ 0`, general Hadamard
-   factorization for entire functions (`Complex.exists_hadamard_factorization_entire`) and
-   meromorphic functions (`Complex.exists_hadamard_factorization_meromorphic`), the rational-times-
-   exponential specialization for meromorphic functions of finite order with finitely many zeros
-   and poles (`Complex.exists_eq_evalRatFunc_mul_cexp_poly_of_finite_zeros_poles`), and non-vacuity
-   and sharpness witnesses.
+4. General Hadamard factorization for entire (`Complex.exists_hadamard_factorization_entire`)
+   and meromorphic functions (`Complex.exists_hadamard_factorization_meromorphic`), the
+   rational-times-exponential specialization for meromorphic functions of finite order with finitely
+   many zeros and poles (`Complex.exists_eq_evalRatFunc_mul_cexp_poly_of_finite_zeros_poles`), and
+   non-vacuity and sharpness witnesses.
 
 ## Main declarations
 
-* `Complex.exists_norm_weierstrassPrimaryFactor_le_exp_rpow`,
-  `Complex.exp_neg_eight_mul_rpow_le_norm_weierstrassPrimaryFactor`: primary factor bounds.
+* `Complex.exists_norm_weierstrassFactor_le_exp_rpow`,
+  `Complex.exp_neg_eight_mul_rpow_le_norm_weierstrassFactor`: primary factor bounds.
 * `Complex.divisorProduct`, `Complex.divisorProduct_def`, `Complex.divisorProduct_zero`,
   `Complex.divisorProduct_const_zero`, `Complex.hasProdLocallyUniformlyOn_divisorProduct`,
   `Complex.multipliable_divisorProduct`, `Complex.differentiable_divisorProduct`,
@@ -54,14 +55,19 @@ functions on `ℂ` of arbitrary finite growth order `ρ ≥ 0`:
   genus-`p` canonical product and minimum-modulus bound.
 * `ValueDistribution.HasOrderLE.summable_divisor_negPart`,
   `ValueDistribution.HasOrderLE.summable_divisor_posPart`: divisor reciprocal-power summability.
-* `Complex.exists_eq_polynomial_of_cexp_orderLE`,
-  `Complex.exists_eq_cexp_poly_of_orderLE_ne_zero`: polynomial rigidity of entire logarithms.
+* `Complex.exists_eq_polynomial_of_cexp_orderLE`: polynomial rigidity of entire logarithms.
 * `Complex.exists_hadamard_factorization_meromorphic`,
   `Complex.exists_hadamard_factorization_entire`,
   `Complex.exists_eq_evalRatFunc_mul_cexp_poly_of_finite_zeros_poles`: general Hadamard
   factorization theorems and finite-divisor rational-exponential specialization.
 * `Complex.hasOrderLE_rat_mul_cexp_cube`, `Complex.orderLE_sin_one_witness`,
   `Complex.not_exists_eq_pow_mul_cexp_poly_cexp_cexp`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Tania Biswas, Sayantan Maity, Abhijit Banerjee, *On transcendental meromorphic solutions of
+  certain types of differential equations*, arXiv:2103.14893 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -84,19 +90,20 @@ private lemma norm_div_rpow (z w : ℂ) (r : ℝ) : ‖z / w‖ ^ r = ‖z‖ ^ 
 
 /-- Global exponential upper bound for the genus-`p` Weierstrass primary factor: for every
 `p : ℕ` and `r : ℝ` with `0 < r` and `(p : ℝ) ≤ r ≤ p + 1`, there exists `C > 0` such that
-`‖weierstrassPrimaryFactor p w‖ ≤ Real.exp (C * ‖w‖ ^ r)` for all `w : ℂ`. -/
-theorem exists_norm_weierstrassPrimaryFactor_le_exp_rpow (p : ℕ) {r : ℝ} (hr0 : 0 < r)
+`‖weierstrassFactor p w‖ ≤ Real.exp (C * ‖w‖ ^ r)` for all `w : ℂ`. -/
+theorem exists_norm_weierstrassFactor_le_exp_rpow (p : ℕ) {r : ℝ} (hr0 : 0 < r)
     (hpr : (p : ℝ) ≤ r) (hrp : r ≤ (p : ℝ) + 1) :
-    ∃ C > 0, ∀ w : ℂ, ‖weierstrassPrimaryFactor p w‖ ≤ Real.exp (C * ‖w‖ ^ r) := by
+    ∃ C > 0, ∀ w : ℂ, ‖weierstrassFactor p w‖ ≤ Real.exp (C * ‖w‖ ^ r) := by
   set C : ℝ := 4 + 3 ^ r / r + (p : ℝ) * 2 ^ r
   refine ⟨C, by positivity, fun w ↦ ?_⟩
   rcases le_or_gt ‖w‖ (1 / 2) with hw | hw
   · rcases eq_or_ne w 0 with rfl | hw0
-    · simp [Real.zero_rpow hr0.ne']
-    · have hsub := norm_weierstrassPrimaryFactor_sub_one_le p hw
-      have htri : ‖weierstrassPrimaryFactor p w‖ ≤ 1 + 4 * ‖w‖ ^ (p + 1) := by
-        have h1 := norm_add_le (1 : ℂ) (weierstrassPrimaryFactor p w - 1)
-        rw [add_sub_cancel, norm_one] at h1; linarith
+    · simp [weierstrassFactor_zero, Real.zero_rpow hr0.ne']
+    · have hsub := norm_weierstrassFactor_sub_one_le p (hw.trans (by norm_num))
+      have htri : ‖weierstrassFactor p w‖ ≤ 1 + 4 * ‖w‖ ^ (p + 1) := by
+        have h1 := norm_add_le (1 : ℂ) (weierstrassFactor p w - 1)
+        rw [add_sub_cancel, norm_one] at h1
+        linarith [pow_nonneg (norm_nonneg w) (p + 1)]
       have hpow : ‖w‖ ^ (p + 1) ≤ ‖w‖ ^ r := by
         rw [← Real.rpow_natCast]
         exact Real.rpow_le_rpow_of_exponent_ge (norm_pos_iff.mpr hw0) (hw.trans (by norm_num))
@@ -115,23 +122,27 @@ theorem exists_norm_weierstrassPrimaryFactor_le_exp_rpow (p : ℕ) {r : ℝ} (hr
       _ ≤ (3 * t) ^ r / r := div_le_div_of_nonneg_right
           (Real.rpow_le_rpow (by positivity) (by linarith) hr0.le) hr0.le
       _ = (3 ^ r / r) * t ^ r := by rw [Real.mul_rpow (by norm_num) ht_pos.le, mul_div_right_comm]
-    have hsum_re : (∑ j ∈ Finset.Icc 1 p, w ^ j / (j : ℂ)).re ≤ ((p : ℝ) * 2 ^ r) * t ^ r := by
+    have hsum_re :
+        (∑ k ∈ Finset.range p, w ^ (k + 1) / ((k : ℂ) + 1)).re ≤ ((p : ℝ) * 2 ^ r) * t ^ r := by
       refine (Complex.re_le_norm _).trans ((norm_sum_le _ _).trans ?_)
-      have hterm : ∀ j ∈ Finset.Icc 1 p, ‖w ^ j / (j : ℂ)‖ ≤ 2 ^ r * t ^ r := fun j hj ↦ by
-        obtain ⟨hj1, hjp⟩ := Finset.mem_Icc.mp hj
-        have hj_ge1 : (1 : ℝ) ≤ (j : ℝ) := by exact_mod_cast hj1
-        have hj_le_r : (j : ℝ) ≤ r := (show (j : ℝ) ≤ (p : ℝ) by exact_mod_cast hjp).trans hpr
-        rw [norm_div, norm_pow, Complex.norm_natCast]
-        calc t ^ j / (j : ℝ) ≤ (2 * t) ^ (j : ℝ) :=
-              (div_le_self (pow_nonneg ht_pos.le j) hj_ge1).trans
-                ((pow_le_pow_left₀ ht_pos.le (by linarith) j).trans_eq (Real.rpow_natCast _ j).symm)
+      have hterm : ∀ k ∈ Finset.range p,
+          ‖w ^ (k + 1) / ((k : ℂ) + 1)‖ ≤ 2 ^ r * t ^ r := fun k hk ↦ by
+        have hkp : k + 1 ≤ p := Nat.succ_le_of_lt (Finset.mem_range.mp hk)
+        have hj_ge1 : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos k
+        have hj_le_r : ((k + 1 : ℕ) : ℝ) ≤ r := (show ((k + 1 : ℕ) : ℝ) ≤ (p : ℝ) by
+          exact_mod_cast hkp).trans hpr
+        rw [norm_div, norm_pow, show ((k : ℂ) + 1) = ((k + 1 : ℕ) : ℂ) by push_cast; ring,
+          Complex.norm_natCast]
+        calc t ^ (k + 1) / ((k + 1 : ℕ) : ℝ) ≤ (2 * t) ^ ((k + 1 : ℕ) : ℝ) :=
+              (div_le_self (pow_nonneg ht_pos.le _) hj_ge1).trans
+                ((pow_le_pow_left₀ ht_pos.le (by linarith) _).trans_eq (Real.rpow_natCast _ _).symm)
           _ ≤ 2 ^ r * t ^ r := (Real.rpow_le_rpow_of_exponent_le (by linarith) hj_le_r).trans_eq
               (Real.mul_rpow (by norm_num) ht_pos.le)
       exact (Finset.sum_le_sum hterm).trans_eq <| by
-        rw [Finset.sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul, mul_assoc]
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_assoc]
     have h1w : ‖1 - w‖ ≤ Real.exp (Real.log (1 + t)) := by
       rw [Real.exp_log (by positivity)]; simpa [t] using norm_sub_le (1 : ℂ) w
-    rw [weierstrassPrimaryFactor_def, norm_mul, Complex.norm_exp]
+    rw [weierstrassFactor_eq_mul_exp_sum, norm_mul, Complex.norm_exp]
     refine (mul_le_mul h1w (le_refl _) (Real.exp_pos _).le (Real.exp_pos _).le).trans ?_
     rw [← Real.exp_add]; refine Real.exp_le_exp.mpr ?_
     have htr_nn : 0 ≤ t ^ r := Real.rpow_nonneg ht_pos.le r
@@ -139,12 +150,14 @@ theorem exists_norm_weierstrassPrimaryFactor_le_exp_rpow (p : ℕ) {r : ℝ} (hr
 
 /-- Small-disk exponential lower bound for the genus-`p` Weierstrass primary factor: when
 `0 < r`, `r ≤ p + 1`, and `‖w‖ ≤ 1 / 8`, one has
-`Real.exp (-8 * ‖w‖ ^ r) ≤ ‖weierstrassPrimaryFactor p w‖`. -/
-theorem exp_neg_eight_mul_rpow_le_norm_weierstrassPrimaryFactor (p : ℕ) {r : ℝ} (hr0 : 0 < r)
+`Real.exp (-8 * ‖w‖ ^ r) ≤ ‖weierstrassFactor p w‖`. -/
+theorem exp_neg_eight_mul_rpow_le_norm_weierstrassFactor (p : ℕ) {r : ℝ} (hr0 : 0 < r)
     (hrp : r ≤ (p : ℝ) + 1) {w : ℂ} (hw : ‖w‖ ≤ 1 / 8) :
-    Real.exp (-8 * ‖w‖ ^ r) ≤ ‖weierstrassPrimaryFactor p w‖ := by
-  have hsub := norm_weierstrassPrimaryFactor_sub_one_le p (hw.trans (by norm_num))
-  have htri := norm_sub_norm_le (1 : ℂ) (weierstrassPrimaryFactor p w)
+    Real.exp (-8 * ‖w‖ ^ r) ≤ ‖weierstrassFactor p w‖ := by
+  have hsub : ‖weierstrassFactor p w - 1‖ ≤ 4 * ‖w‖ ^ (p + 1) :=
+    (norm_weierstrassFactor_sub_one_le p (hw.trans (by norm_num))).trans
+      (by linarith [pow_nonneg (norm_nonneg w) (p + 1)])
+  have htri := norm_sub_norm_le (1 : ℂ) (weierstrassFactor p w)
   rw [norm_one, norm_sub_rev] at htri
   set x : ℝ := 4 * ‖w‖ ^ (p + 1)
   have hx_le : x ≤ 1 / 2 := by
@@ -174,20 +187,20 @@ divisor `D : Function.locallyFinsupp ℂ ℤ`, taken over all nonzero points of 
 multiplicity `(D ρ).toNat`. -/
 noncomputable def divisorProduct (p : ℕ) (D : Function.locallyFinsupp ℂ ℤ) (z : ℂ) : ℂ :=
   ∏' ρ : {z : ℂ // z ∈ D.support ∧ z ≠ 0},
-    weierstrassPrimaryFactor p (z / (ρ : ℂ)) ^ (D ρ).toNat
+    weierstrassFactor p (z / (ρ : ℂ)) ^ (D ρ).toNat
 
 /-- Definitional formula for `Complex.divisorProduct`. -/
 theorem divisorProduct_def (p : ℕ) (D : Function.locallyFinsupp ℂ ℤ) (z : ℂ) :
     divisorProduct p D z =
       ∏' ρ : {z : ℂ // z ∈ D.support ∧ z ≠ 0},
-        weierstrassPrimaryFactor p (z / (ρ : ℂ)) ^ (D ρ).toNat := by
+        weierstrassFactor p (z / (ρ : ℂ)) ^ (D ρ).toNat := by
   rfl
 
 /-- Every genus-`p` canonical product is normalized to `1` at the origin. -/
 @[simp]
 theorem divisorProduct_zero (p : ℕ) (D : Function.locallyFinsupp ℂ ℤ) :
     divisorProduct p D 0 = 1 := by
-  simp [divisorProduct_def]
+  simp [divisorProduct_def, weierstrassFactor_zero]
 
 /-- The genus-`p` canonical product of the zero divisor is identically `1`. -/
 @[simp]
@@ -200,12 +213,13 @@ private abbrev NonzeroSupport (D : Function.locallyFinsupp ℂ ℤ) : Type :=
 
 private noncomputable def genusTerm (p : ℕ) (D : Function.locallyFinsupp ℂ ℤ)
     (ρ : NonzeroSupport D) (z : ℂ) : ℂ :=
-  weierstrassPrimaryFactor p (z / (ρ : ℂ)) ^ (D ρ).toNat
+  weierstrassFactor p (z / (ρ : ℂ)) ^ (D ρ).toNat
 
 private lemma differentiable_genusTerm (p : ℕ) (D : Function.locallyFinsupp ℂ ℤ)
     (ρ : NonzeroSupport D) :
     Differentiable ℂ (genusTerm p D ρ) :=
-  differentiable_weierstrassPrimaryFactor_div_pow p (D ρ).toNat (ρ : ℂ)
+  ((differentiable_weierstrassFactor p).comp (differentiable_id.div_const (ρ : ℂ))).pow
+    (D ρ).toNat
 
 private lemma nonzeroSupport_norm_sublevel_finite (D : Function.locallyFinsupp ℂ ℤ) (R : ℝ) :
     {ρ : NonzeroSupport D | ‖(ρ : ℂ)‖ ≤ R}.Finite := by
@@ -214,11 +228,11 @@ private lemma nonzeroSupport_norm_sublevel_finite (D : Function.locallyFinsupp �
   refine (Set.finite_image_iff (f := fun ρ : NonzeroSupport D ↦ (ρ : ℂ))
     Subtype.coe_injective.injOn).mp (hd.subset ?_)
   rintro z ⟨ρ, hρ, rfl⟩
-  exact ⟨by simpa only [mem_closedBall, dist_zero_right, Set.mem_ofPred_eq] using hρ, ρ.2.1⟩
+  exact ⟨by simpa only [mem_closedBall, dist_zero_right, Set.mem_ofPred_eq] using hρ, ρ.property.1⟩
 
 private lemma divisor_pos_of_nonneg {D : Function.locallyFinsupp ℂ ℤ} (hD : 0 ≤ D)
     (ρ : NonzeroSupport D) : 0 < (D ρ : ℝ) := by
-  have h1 : 0 < D (ρ : ℂ) := lt_of_le_of_ne (hD (ρ : ℂ)) ρ.2.1.symm
+  have h1 : 0 < D (ρ : ℂ) := lt_of_le_of_ne (hD (ρ : ℂ)) ρ.property.1.symm
   exact_mod_cast h1
 
 private lemma divisor_toNat_eq_coe {D : Function.locallyFinsupp ℂ ℤ} (hD : 0 ≤ D)
@@ -276,28 +290,30 @@ private lemma eventually_norm_genusTerm_sub_one_le {p : ℕ} {D : Function.local
   filter_upwards [hsmall,
     (nonzeroSupport_norm_sublevel_finite D (2 * R')).eventually_cofinite_notMem]
     with ρ hρ_small hρ_far z hz
-  have hρpos : 0 < ‖(ρ : ℂ)‖ := norm_pos_iff.mpr ρ.2.2
+  have hρpos : 0 < ‖(ρ : ℂ)‖ := norm_pos_iff.mpr ρ.property.2
   have hρR : 2 * R' < ‖(ρ : ℂ)‖ := lt_of_not_ge hρ_far
   have hzR' : ‖z‖ ≤ R' := (mem_closedBall_zero_iff.mp hz).trans (le_max_left R 0)
   have hw_half : ‖z / (ρ : ℂ)‖ ≤ 1 / 2 := by
     rw [norm_div, div_le_iff₀ hρpos]; linarith
-  have hu : ‖weierstrassPrimaryFactor p (z / (ρ : ℂ)) - 1‖ ≤
+  have hu : ‖weierstrassFactor p (z / (ρ : ℂ)) - 1‖ ≤
       4 * R' ^ (p + 1) * ‖(ρ : ℂ)‖ ^ (-((p : ℝ) + 1)) := by
-    calc ‖weierstrassPrimaryFactor p (z / (ρ : ℂ)) - 1‖
-        ≤ 4 * ‖z / (ρ : ℂ)‖ ^ (p + 1) := norm_weierstrassPrimaryFactor_sub_one_le p hw_half
+    calc ‖weierstrassFactor p (z / (ρ : ℂ)) - 1‖
+        ≤ 4 * ‖z / (ρ : ℂ)‖ ^ (p + 1) :=
+          (norm_weierstrassFactor_sub_one_le p (hw_half.trans (by norm_num))).trans
+            (by linarith [pow_nonneg (norm_nonneg (z / (ρ : ℂ))) (p + 1)])
       _ = 4 * ‖z‖ ^ (p + 1) * ‖(ρ : ℂ)‖ ^ (-((p : ℝ) + 1)) := by
           rw [norm_div, div_pow, show -((p : ℝ) + 1) = -((p + 1 : ℕ) : ℝ) by push_cast; ring,
             Real.rpow_neg hρpos.le, Real.rpow_natCast, div_eq_mul_inv, mul_assoc]
       _ ≤ 4 * R' ^ (p + 1) * ‖(ρ : ℂ)‖ ^ (-((p : ℝ) + 1)) := by gcongr
   set m : ℕ := (D ρ).toNat
-  have hum : (m : ℝ) * ‖weierstrassPrimaryFactor p (z / (ρ : ℂ)) - 1‖ ≤
+  have hum : (m : ℝ) * ‖weierstrassFactor p (z / (ρ : ℂ)) - 1‖ ≤
       4 * R' ^ (p + 1) * ((D ρ : ℝ) * ‖(ρ : ℂ)‖ ^ (-((p : ℝ) + 1))) := by
     rw [divisor_toNat_eq_coe hD ρ]
     have hmul := mul_le_mul_of_nonneg_left hu (divisor_pos_of_nonneg hD ρ).le
     linarith
   have hstep := norm_pow_sub_one_le_two_mul (hum.trans hρ_small)
   rw [add_sub_cancel] at hstep
-  change ‖weierstrassPrimaryFactor p (z / (ρ : ℂ)) ^ m - 1‖ ≤ _
+  change ‖weierstrassFactor p (z / (ρ : ℂ)) ^ m - 1‖ ≤ _
   linarith
 
 private lemma hasProdLocallyUniformlyOn_sub {ι : Type*} {g : ι → ℂ → ℂ} {u : ι → ℝ} (R : ℝ)
@@ -329,7 +345,7 @@ theorem hasProdLocallyUniformlyOn_divisorProduct {p : ℕ} {D : Function.locally
       (D ρ : ℝ) * ‖(ρ : ℂ)‖ ^ (-((p : ℝ) + 1)))) (R : ℝ) :
     HasProdLocallyUniformlyOn
       (fun (ρ : {z : ℂ // z ∈ D.support ∧ z ≠ 0}) (z : ℂ) ↦
-        weierstrassPrimaryFactor p (z / (ρ : ℂ)) ^ (D ρ).toNat)
+        weierstrassFactor p (z / (ρ : ℂ)) ^ (D ρ).toNat)
       (divisorProduct p D) (ball (0 : ℂ) R) :=
   hasProdLocallyUniformlyOn_sub R (summable_scale_divisor_pow hsum R)
     (differentiable_genusTerm p D) (eventually_norm_genusTerm_sub_one_le hD hsum R)
@@ -351,7 +367,7 @@ theorem multipliable_divisorProduct {p : ℕ} {D : Function.locallyFinsupp ℂ �
     (hsum : Summable (fun ρ : {z : ℂ // z ∈ D.support ∧ z ≠ 0} ↦
       (D ρ : ℝ) * ‖(ρ : ℂ)‖ ^ (-((p : ℝ) + 1)))) (z : ℂ) :
     Multipliable (fun ρ : {z : ℂ // z ∈ D.support ∧ z ≠ 0} ↦
-      weierstrassPrimaryFactor p (z / (ρ : ℂ)) ^ (D ρ).toNat) := by
+      weierstrassFactor p (z / (ρ : ℂ)) ^ (D ρ).toNat) := by
   simpa only [add_sub_cancel, genusTerm] using
     multipliable_one_add_of_summable (summable_norm_genusTerm_sub_one hD hsum z)
 
@@ -402,8 +418,8 @@ private lemma divisorProduct_eq_mul_compl {p : ℕ} {D : Function.locallyFinsupp
       by_cases hρw : ρ = w
       · simp [g, hρw]
       · simp only [g, ite_eq_right hρw, genusTerm]
-        refine pow_ne_zero _ (weierstrassPrimaryFactor_eq_zero_iff.not.mpr fun hdiv ↦ ?_)
-        exact hρw (Subtype.ext ((div_eq_one_iff_eq ρ.2.2).mp hdiv).symm)
+        refine pow_ne_zero _ ((weierstrassFactor_eq_zero_iff p).not.mpr fun hdiv ↦ ?_)
+        exact hρw (Subtype.ext ((div_eq_one_iff_eq ρ.property.2).mp hdiv).symm)
     simpa only [add_sub_cancel] using
       tprod_one_add_ne_zero_of_summable hne_all (hg_norm_sum (w : ℂ))
   refine ⟨fun z ↦ ∏' ρ : NonzeroSupport D, g ρ z, hPw_diff, hPw_ne, fun z ↦ ?_⟩
@@ -427,9 +443,9 @@ theorem divisorProduct_ne_zero_of_notMem {p : ℕ} {D : Function.locallyFinsupp 
   · simp
   · have hne_all (ρ : NonzeroSupport D) : 1 + (genusTerm p D ρ z - 1) ≠ 0 := by
       rw [add_sub_cancel, genusTerm]
-      refine pow_ne_zero _ (weierstrassPrimaryFactor_eq_zero_iff.not.mpr fun hdiv ↦ ?_)
-      have hzρ : z = (ρ : ℂ) := (div_eq_one_iff_eq ρ.2.2).mp hdiv
-      exact hz_not (hzρ ▸ ρ.2.1)
+      refine pow_ne_zero _ ((weierstrassFactor_eq_zero_iff p).not.mpr fun hdiv ↦ ?_)
+      have hzρ : z = (ρ : ℂ) := (div_eq_one_iff_eq ρ.property.2).mp hdiv
+      exact hz_not (hzρ ▸ ρ.property.1)
     simpa only [divisorProduct_def, genusTerm, add_sub_cancel] using
       tprod_one_add_ne_zero_of_summable hne_all (summable_norm_genusTerm_sub_one hD hsum z)
 
@@ -450,8 +466,13 @@ theorem analyticOrderNatAt_divisorProduct {p : ℕ} {D : Function.locallyFinsupp
     · set w : NonzeroSupport D := ⟨z, hz_mem, hz0⟩
       obtain ⟨P_w, hPw_diff, hPw_ne, hfac⟩ := divisorProduct_eq_mul_compl hD hsum w
       set m : ℕ := (D w).toNat
-      have hcf_ord : analyticOrderAt (genusTerm p D w) (w : ℂ) = (m : ENat) :=
-        analyticOrderAt_weierstrassPrimaryFactor_div_pow_self p m hz0
+      have hcf_ord : analyticOrderAt (genusTerm p D w) (w : ℂ) = (m : ENat) := by
+        have han : AnalyticAt ℂ (fun z ↦ weierstrassFactor p (z / (w : ℂ))) (w : ℂ) :=
+          ((differentiable_weierstrassFactor p).comp
+            (differentiable_id.div_const (w : ℂ))).analyticAt _
+        have hpow : genusTerm p D w = (fun z ↦ weierstrassFactor p (z / (w : ℂ))) ^ m := rfl
+        rw [hpow, analyticOrderAt_pow han m, analyticOrderAt_weierstrassFactor_div p w.property.2]
+        simp
       have htot : analyticOrderAt (divisorProduct p D) (w : ℂ) = (m : ENat) := by
         rw [show divisorProduct p D = genusTerm p D w * P_w from funext hfac,
           analyticOrderAt_mul ((differentiable_genusTerm p D w).analyticAt (w : ℂ))
@@ -473,7 +494,7 @@ theorem orderLE_divisorProduct {p : ℕ} {D : Function.locallyFinsupp ℂ ℤ} (
       (D ρ : ℝ) * ‖(ρ : ℂ)‖ ^ (-r))) :
     TauCeti.OrderLE (divisorProduct p D) r := by
   have hsump := summable_nonzeroSupport_of_le hD hrp hsum
-  obtain ⟨C, hC_pos, hC_bd⟩ := exists_norm_weierstrassPrimaryFactor_le_exp_rpow p hr0 hpr hrp
+  obtain ⟨C, hC_pos, hC_bd⟩ := exists_norm_weierstrassFactor_le_exp_rpow p hr0 hpr hrp
   set M : ℝ := ∑' ρ : NonzeroSupport D, (D ρ : ℝ) * ‖(ρ : ℂ)‖ ^ (-r)
   have hbound (z : ℂ) : ‖divisorProduct p D z‖ ≤ Real.exp ((C * M) * ‖z‖ ^ r) := by
     have hprod_norm :
@@ -487,11 +508,11 @@ theorem orderLE_divisorProduct {p : ℕ} {D : Function.locallyFinsupp ℂ ℤ} (
     have hterm (ρ : NonzeroSupport D) :
         ‖genusTerm p D ρ z‖ ≤ Real.exp (C * ‖z‖ ^ r * ((D ρ : ℝ) * ‖(ρ : ℂ)‖ ^ (-r))) := by
       simp only [genusTerm, norm_pow]
-      calc ‖weierstrassPrimaryFactor p (z / (ρ : ℂ))‖ ^ (D ρ).toNat
+      calc ‖weierstrassFactor p (z / (ρ : ℂ))‖ ^ (D ρ).toNat
           ≤ (Real.exp (C * ‖z / (ρ : ℂ)‖ ^ r)) ^ (D ρ).toNat :=
             pow_le_pow_left₀ (norm_nonneg _) (hC_bd (z / (ρ : ℂ))) _
         _ = Real.exp (C * ‖z‖ ^ r * ((D ρ : ℝ) * ‖(ρ : ℂ)‖ ^ (-r))) := by
-            rw [← Real.exp_nat_mul, norm_div_rpow, divisor_toNat_eq_coe hD ρ]; congr 1; ring
+            rw [← Real.exp_natCast_mul, norm_div_rpow, divisor_toNat_eq_coe hD ρ]; congr 1; ring
     calc ∏ ρ ∈ s, ‖genusTerm p D ρ z‖
         ≤ ∏ ρ ∈ s, Real.exp (C * ‖z‖ ^ r * ((D ρ : ℝ) * ‖(ρ : ℂ)‖ ^ (-r))) :=
           Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun ρ _ ↦ hterm ρ
@@ -512,47 +533,48 @@ private lemma norm_divisorProduct_compl_ge {p : ℕ} {D : Function.locallyFinsup
     (hD : 0 ≤ D) {r : ℝ} (hr0 : 0 < r) (hrp : r ≤ (p : ℝ) + 1)
     (hsum : Summable (fun ρ : NonzeroSupport D ↦ (D ρ : ℝ) * ‖(ρ : ℂ)‖ ^ (-r)))
     {z : ℂ} (S_in : Finset (NonzeroSupport D))
-    (hSin_gt : ∀ ρ : ↥(S_in : Set (NonzeroSupport D))ᶜ, 8 * ‖z‖ < ‖(ρ.1 : ℂ)‖)
+    (hSin_gt : ∀ ρ : ↥(S_in : Set (NonzeroSupport D))ᶜ, 8 * ‖z‖ < ‖(ρ.val : ℂ)‖)
     (hmult_out : Multipliable
       ((fun ρ : NonzeroSupport D ↦ genusTerm p D ρ z) ∘ (↑) :
         ↥(S_in : Set (NonzeroSupport D))ᶜ → ℂ)) :
     Real.exp (-(8 * ∑' ρ : NonzeroSupport D, (D ρ : ℝ) * ‖(ρ : ℂ)‖ ^ (-r)) * ‖z‖ ^ r) ≤
-      ‖∏' ρ : ↥(S_in : Set (NonzeroSupport D))ᶜ, genusTerm p D ρ.1 z‖ := by
+      ‖∏' ρ : ↥(S_in : Set (NonzeroSupport D))ᶜ, genusTerm p D ρ.val z‖ := by
   have hsum_nn (ρ : NonzeroSupport D) : 0 ≤ (D ρ : ℝ) * ‖(ρ : ℂ)‖ ^ (-r) :=
     mul_nonneg (divisor_pos_of_nonneg hD ρ).le (Real.rpow_nonneg (norm_nonneg _) _)
   have hprod_norm :
-      Tendsto (fun t : Finset ↥(S_in : Set (NonzeroSupport D))ᶜ ↦ ∏ ρ ∈ t, ‖genusTerm p D ρ.1 z‖)
+      Tendsto (fun t : Finset ↥(S_in : Set (NonzeroSupport D))ᶜ ↦ ∏ ρ ∈ t, ‖genusTerm p D ρ.val z‖)
         (SummationFilter.unconditional ↥(S_in : Set (NonzeroSupport D))ᶜ).filter
-        (𝓝 ‖∏' ρ : ↥(S_in : Set (NonzeroSupport D))ᶜ, genusTerm p D ρ.1 z‖) :=
+        (𝓝 ‖∏' ρ : ↥(S_in : Set (NonzeroSupport D))ᶜ, genusTerm p D ρ.val z‖) :=
     (hmult_out.hasProd.norm).congr fun _ ↦ by simp
   refine ge_of_tendsto hprod_norm (Eventually.of_forall fun t ↦ ?_)
   have hterm (ρ : ↥(S_in : Set (NonzeroSupport D))ᶜ) :
-      Real.exp (-8 * ‖z‖ ^ r * ((D ρ.1 : ℝ) * ‖(ρ.1 : ℂ)‖ ^ (-r))) ≤ ‖genusTerm p D ρ.1 z‖ := by
+      Real.exp (-8 * ‖z‖ ^ r * ((D ρ.val : ℝ) * ‖(ρ.val : ℂ)‖ ^ (-r))) ≤
+          ‖genusTerm p D ρ.val z‖ := by
     have hρ_gt := hSin_gt ρ
-    have hρpos : 0 < ‖(ρ.1 : ℂ)‖ := lt_of_le_of_lt (by positivity) hρ_gt
-    have hw18 : ‖z / (ρ.1 : ℂ)‖ ≤ 1 / 8 := by
+    have hρpos : 0 < ‖(ρ.val : ℂ)‖ := lt_of_le_of_lt (by positivity) hρ_gt
+    have hw18 : ‖z / (ρ.val : ℂ)‖ ≤ 1 / 8 := by
       rw [norm_div, div_le_div_iff₀ hρpos (by norm_num : (0 : ℝ) < 8)]; linarith
-    have hwf : Real.exp (-8 * (‖z‖ ^ r * ‖(ρ.1 : ℂ)‖ ^ (-r))) ≤
-        ‖weierstrassPrimaryFactor p (z / (ρ.1 : ℂ))‖ := by
+    have hwf : Real.exp (-8 * (‖z‖ ^ r * ‖(ρ.val : ℂ)‖ ^ (-r))) ≤
+        ‖weierstrassFactor p (z / (ρ.val : ℂ))‖ := by
       rw [← norm_div_rpow]
-      exact exp_neg_eight_mul_rpow_le_norm_weierstrassPrimaryFactor p hr0 hrp hw18
+      exact exp_neg_eight_mul_rpow_le_norm_weierstrassFactor p hr0 hrp hw18
     simp only [genusTerm, norm_pow]
-    calc Real.exp (-8 * ‖z‖ ^ r * ((D ρ.1 : ℝ) * ‖(ρ.1 : ℂ)‖ ^ (-r)))
-        = (Real.exp (-8 * (‖z‖ ^ r * ‖(ρ.1 : ℂ)‖ ^ (-r)))) ^ (D ρ.1).toNat := by
-          rw [← Real.exp_nat_mul, divisor_toNat_eq_coe hD ρ.1]; congr 1; ring
-      _ ≤ ‖weierstrassPrimaryFactor p (z / (ρ.1 : ℂ))‖ ^ (D ρ.1).toNat :=
+    calc Real.exp (-8 * ‖z‖ ^ r * ((D ρ.val : ℝ) * ‖(ρ.val : ℂ)‖ ^ (-r)))
+        = (Real.exp (-8 * (‖z‖ ^ r * ‖(ρ.val : ℂ)‖ ^ (-r)))) ^ (D ρ.val).toNat := by
+          rw [← Real.exp_natCast_mul, divisor_toNat_eq_coe hD ρ.val]; congr 1; ring
+      _ ≤ ‖weierstrassFactor p (z / (ρ.val : ℂ))‖ ^ (D ρ.val).toNat :=
           pow_le_pow_left₀ (Real.exp_nonneg _) hwf _
-  have hsum_le : ∑ ρ ∈ t, (D ρ.1 : ℝ) * ‖(ρ.1 : ℂ)‖ ^ (-r) ≤
+  have hsum_le : ∑ ρ ∈ t, (D ρ.val : ℝ) * ‖(ρ.val : ℂ)‖ ^ (-r) ≤
       ∑' ρ : NonzeroSupport D, (D ρ : ℝ) * ‖(ρ : ℂ)‖ ^ (-r) := by
     simpa [Finset.sum_map] using
       hsum.sum_le_tsum (t.map (Function.Embedding.subtype _)) fun ρ _ ↦ hsum_nn ρ
   calc Real.exp (-(8 * ∑' ρ : NonzeroSupport D, (D ρ : ℝ) * ‖(ρ : ℂ)‖ ^ (-r)) * ‖z‖ ^ r)
-      ≤ Real.exp (-8 * ‖z‖ ^ r * ∑ ρ ∈ t, (D ρ.1 : ℝ) * ‖(ρ.1 : ℂ)‖ ^ (-r)) := by
+      ≤ Real.exp (-8 * ‖z‖ ^ r * ∑ ρ ∈ t, (D ρ.val : ℝ) * ‖(ρ.val : ℂ)‖ ^ (-r)) := by
         refine Real.exp_le_exp.mpr ?_
         linarith [mul_le_mul_of_nonneg_left hsum_le (by positivity : 0 ≤ 8 * ‖z‖ ^ r)]
-    _ = ∏ ρ ∈ t, Real.exp (-8 * ‖z‖ ^ r * ((D ρ.1 : ℝ) * ‖(ρ.1 : ℂ)‖ ^ (-r))) := by
+    _ = ∏ ρ ∈ t, Real.exp (-8 * ‖z‖ ^ r * ((D ρ.val : ℝ) * ‖(ρ.val : ℂ)‖ ^ (-r))) := by
         rw [Finset.mul_sum, Real.exp_sum]
-    _ ≤ ∏ ρ ∈ t, ‖genusTerm p D ρ.1 z‖ :=
+    _ ≤ ∏ ρ ∈ t, ‖genusTerm p D ρ.val z‖ :=
         Finset.prod_le_prod₀ (fun _ _ ↦ Real.exp_nonneg _) fun ρ _ ↦ hterm ρ
 
 private lemma norm_genusTerm_ge_of_mem_inner {p : ℕ} {D : Function.locallyFinsupp ℂ ℤ}
@@ -561,7 +583,7 @@ private lemma norm_genusTerm_ge_of_mem_inner {p : ℕ} {D : Function.locallyFins
     (havoid : z ∉ Metric.ball (ρ : ℂ) (‖(ρ : ℂ)‖ ^ (-r))) :
     Real.exp (-((D ρ : ℝ) * ((p : ℝ) * 8 ^ r * ‖z‖ ^ r * ‖(ρ : ℂ)‖ ^ (-r) +
       Real.log (8 ^ (r + 1) * ‖z‖ ^ (r + 1))))) ≤ ‖genusTerm p D ρ z‖ := by
-  have hρ0 : (ρ : ℂ) ≠ 0 := ρ.2.2
+  have hρ0 : (ρ : ℂ) ≠ 0 := ρ.property.2
   have hρpos : 0 < ‖(ρ : ℂ)‖ := norm_pos_iff.mpr hρ0
   have hdist : ‖(ρ : ℂ)‖ ^ (-r) ≤ ‖z - (ρ : ℂ)‖ := by
     rwa [Metric.mem_ball, dist_eq_norm, not_lt] at havoid
@@ -574,41 +596,45 @@ private lemma norm_genusTerm_ge_of_mem_inner {p : ℕ} {D : Function.locallyFins
           rw [div_eq_mul_inv, ← Real.rpow_neg_one, ← Real.rpow_add hρpos]; congr 1; ring
       _ ≤ ‖z - (ρ : ℂ)‖ / ‖(ρ : ℂ)‖ := div_le_div_of_nonneg_right hdist hρpos.le
   have hexp_ge : Real.exp (-((p : ℝ) * 8 ^ r * ‖z‖ ^ r * ‖(ρ : ℂ)‖ ^ (-r))) ≤
-      Real.exp (∑ j ∈ Finset.Icc 1 p, (z / (ρ : ℂ)) ^ j / (j : ℂ)).re := by
+      Real.exp (∑ k ∈ Finset.range p, (z / (ρ : ℂ)) ^ (k + 1) / ((k : ℂ) + 1)).re := by
     refine Real.exp_le_exp.mpr ?_
     have hre := neg_le_of_abs_le
-      (Complex.abs_re_le_norm (∑ j ∈ Finset.Icc 1 p, (z / (ρ : ℂ)) ^ j / (j : ℂ)))
+      (Complex.abs_re_le_norm (∑ k ∈ Finset.range p, (z / (ρ : ℂ)) ^ (k + 1) / ((k : ℂ) + 1)))
     set u : ℝ := ‖z‖ / ‖(ρ : ℂ)‖
     have hu_pos : 0 < u := div_pos hz_pos hρpos
     have h8u : 1 ≤ 8 * u := by dsimp [u]; rw [mul_div_assoc', one_le_div hρpos]; exact hρ_le
-    have hj_bd : ∀ j ∈ Finset.Icc 1 p,
-        ‖(z / (ρ : ℂ)) ^ j / (j : ℂ)‖ ≤ (8 : ℝ) ^ r * (‖z‖ ^ r * ‖(ρ : ℂ)‖ ^ (-r)) := by
-      intro j hj
-      obtain ⟨hj1, hjp⟩ := Finset.mem_Icc.mp hj
-      have hj_ge1 : (1 : ℝ) ≤ (j : ℝ) := by exact_mod_cast hj1
-      have hj_le_r : (j : ℝ) ≤ r := (show (j : ℝ) ≤ (p : ℝ) by exact_mod_cast hjp).trans hpr
-      have h1pow : 1 ≤ (8 * u) ^ (r - (j : ℝ)) := Real.one_le_rpow h8u (by linarith)
-      have h8pow : (8 : ℝ) ^ (r - (j : ℝ)) ≤ (8 : ℝ) ^ r :=
+    have hk_bd : ∀ k ∈ Finset.range p,
+        ‖(z / (ρ : ℂ)) ^ (k + 1) / ((k : ℂ) + 1)‖ ≤
+          (8 : ℝ) ^ r * (‖z‖ ^ r * ‖(ρ : ℂ)‖ ^ (-r)) := by
+      intro k hk
+      have hkp : k + 1 ≤ p := Nat.succ_le_of_lt (Finset.mem_range.mp hk)
+      have hj_ge1 : (1 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos k
+      have hj_le_r : ((k + 1 : ℕ) : ℝ) ≤ r :=
+        (show ((k + 1 : ℕ) : ℝ) ≤ (p : ℝ) by exact_mod_cast hkp).trans hpr
+      have h1pow : 1 ≤ (8 * u) ^ (r - ((k + 1 : ℕ) : ℝ)) := Real.one_le_rpow h8u (by linarith)
+      have h8pow : (8 : ℝ) ^ (r - ((k + 1 : ℕ) : ℝ)) ≤ (8 : ℝ) ^ r :=
         Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith)
-      rw [norm_div, norm_pow, norm_div, Complex.norm_natCast]
-      calc u ^ j / (j : ℝ) ≤ u ^ (j : ℝ) :=
-            (div_le_self (pow_nonneg hu_pos.le j) hj_ge1).trans_eq (Real.rpow_natCast u j).symm
-        _ ≤ u ^ (j : ℝ) * (8 * u) ^ (r - (j : ℝ)) := le_mul_of_one_le_right (by positivity) h1pow
-        _ = (8 : ℝ) ^ (r - (j : ℝ)) * u ^ r := by
+      rw [norm_div, norm_pow, norm_div, show ((k : ℂ) + 1) = ((k + 1 : ℕ) : ℂ) by push_cast; ring,
+        Complex.norm_natCast]
+      calc u ^ (k + 1) / ((k + 1 : ℕ) : ℝ) ≤ u ^ ((k + 1 : ℕ) : ℝ) :=
+            (div_le_self (pow_nonneg hu_pos.le _) hj_ge1).trans_eq (Real.rpow_natCast u _).symm
+        _ ≤ u ^ ((k + 1 : ℕ) : ℝ) * (8 * u) ^ (r - ((k + 1 : ℕ) : ℝ)) :=
+            le_mul_of_one_le_right (by positivity) h1pow
+        _ = (8 : ℝ) ^ (r - ((k + 1 : ℕ) : ℝ)) * u ^ r := by
             rw [Real.mul_rpow (by norm_num) hu_pos.le, mul_left_comm, ← Real.rpow_add hu_pos,
               add_sub_cancel]
         _ ≤ (8 : ℝ) ^ r * (‖z‖ ^ r * ‖(ρ : ℂ)‖ ^ (-r)) := by
             simpa only [u, ← norm_div, norm_div_rpow] using
               mul_le_mul_of_nonneg_right h8pow (Real.rpow_nonneg hu_pos.le r)
-    have hsum_norm : ‖∑ j ∈ Finset.Icc 1 p, (z / (ρ : ℂ)) ^ j / (j : ℂ)‖ ≤
+    have hsum_norm : ‖∑ k ∈ Finset.range p, (z / (ρ : ℂ)) ^ (k + 1) / ((k : ℂ) + 1)‖ ≤
         (p : ℝ) * 8 ^ r * ‖z‖ ^ r * ‖(ρ : ℂ)‖ ^ (-r) :=
-      (norm_sum_le _ _).trans <| (Finset.sum_le_sum hj_bd).trans_eq <| by
-        rw [Finset.sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul]; ring
+      (norm_sum_le _ _).trans <| (Finset.sum_le_sum hk_bd).trans_eq <| by
+        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; ring
     linarith
   have hwf : Real.exp (-((p : ℝ) * 8 ^ r * ‖z‖ ^ r * ‖(ρ : ℂ)‖ ^ (-r) +
         Real.log (8 ^ (r + 1) * ‖z‖ ^ (r + 1)))) ≤
-      ‖weierstrassPrimaryFactor p (z / (ρ : ℂ))‖ := by
-    rw [weierstrassPrimaryFactor_def, norm_mul, Complex.norm_exp,
+      ‖weierstrassFactor p (z / (ρ : ℂ))‖ := by
+    rw [weierstrassFactor_eq_mul_exp_sum, norm_mul, Complex.norm_exp,
       show -((p : ℝ) * 8 ^ r * ‖z‖ ^ r * ‖(ρ : ℂ)‖ ^ (-r) +
           Real.log (8 ^ (r + 1) * ‖z‖ ^ (r + 1))) =
         -Real.log (8 ^ (r + 1) * ‖z‖ ^ (r + 1)) +
@@ -620,8 +646,8 @@ private lemma norm_genusTerm_ge_of_mem_inner {p : ℕ} {D : Function.locallyFins
           Real.log (8 ^ (r + 1) * ‖z‖ ^ (r + 1)))))
       = (Real.exp (-((p : ℝ) * 8 ^ r * ‖z‖ ^ r * ‖(ρ : ℂ)‖ ^ (-r) +
           Real.log (8 ^ (r + 1) * ‖z‖ ^ (r + 1))))) ^ (D ρ).toNat := by
-        rw [← Real.exp_nat_mul, divisor_toNat_eq_coe hD ρ]; congr 1; ring
-    _ ≤ ‖weierstrassPrimaryFactor p (z / (ρ : ℂ))‖ ^ (D ρ).toNat :=
+        rw [← Real.exp_natCast_mul, divisor_toNat_eq_coe hD ρ]; congr 1; ring
+    _ ≤ ‖weierstrassFactor p (z / (ρ : ℂ))‖ ^ (D ρ).toNat :=
         pow_le_pow_left₀ (Real.exp_nonneg _) hwf _
 
 /-- **Dupuy--Levin--Borel minimum-modulus estimate for genus-`p` canonical products.**
@@ -692,19 +718,19 @@ theorem exists_norm_divisorProduct_ge_exp_neg_rpow {p : ℕ} {D : Function.local
       simpa only [Function.comp_def, add_sub_cancel] using multipliable_one_add_of_summable hsub
     have hsplit : divisorProduct p D z =
         (∏ ρ ∈ S_in, genusTerm p D ρ z) *
-          (∏' ρ : ↥(S_in : Set (NonzeroSupport D))ᶜ, genusTerm p D ρ.1 z) := by
+          (∏' ρ : ↥(S_in : Set (NonzeroSupport D))ᶜ, genusTerm p D ρ.val z) := by
       have h := Multipliable.tprod_mul_tprod_compl (s := (S_in : Set (NonzeroSupport D)))
         Multipliable.of_finite hmult_out
       rw [S_in.tprod_subtype' (fun ρ ↦ genusTerm p D ρ z)] at h
       simpa only [divisorProduct_def, genusTerm] using h.symm
     have hout : Real.exp (-C₁ * ‖z‖ ^ r) ≤
-        ‖∏' ρ : ↥(S_in : Set (NonzeroSupport D))ᶜ, genusTerm p D ρ.1 z‖ := by
+        ‖∏' ρ : ↥(S_in : Set (NonzeroSupport D))ᶜ, genusTerm p D ρ.val z‖ := by
       simpa only [C₁, neg_mul] using norm_divisorProduct_compl_ge hD hr0 hrp hsum S_in
-        (fun ρ ↦ lt_of_not_ge fun hle ↦ ρ.2 (hSin_mem.mpr hle)) hmult_out
+        (fun ρ ↦ lt_of_not_ge fun hle ↦ ρ.property (hSin_mem.mpr hle)) hmult_out
     have hSin_m_le : ∑ ρ ∈ S_in, (D ρ : ℝ) ≤ 8 ^ r * M_r * ‖z‖ ^ r := by
       have hterm (ρ : NonzeroSupport D) (hρ : ρ ∈ S_in) : (D ρ : ℝ) ≤
           (8 * ‖z‖) ^ r * ((D ρ : ℝ) * ‖(ρ : ℂ)‖ ^ (-r)) := by
-        have hρpos : 0 < ‖(ρ : ℂ)‖ := norm_pos_iff.mpr ρ.2.2
+        have hρpos : 0 < ‖(ρ : ℂ)‖ := norm_pos_iff.mpr ρ.property.2
         have h1 : 1 ≤ (8 * ‖z‖) ^ r * ‖(ρ : ℂ)‖ ^ (-r) := by
           rw [Real.rpow_neg hρpos.le, ← div_eq_mul_inv, one_le_div (Real.rpow_pos_of_pos hρpos r)]
           exact Real.rpow_le_rpow hρpos.le (hSin_mem.mp hρ) hr0.le
@@ -766,7 +792,7 @@ theorem exists_norm_divisorProduct_ge_exp_neg_rpow {p : ℕ} {D : Function.local
           have h3 := Real.rpow_nonneg (norm_nonneg z) r'
           dsimp [C]; linarith
       _ ≤ (∏ ρ ∈ S_in, ‖genusTerm p D ρ z‖) *
-            ‖∏' ρ : ↥(S_in : Set (NonzeroSupport D))ᶜ, genusTerm p D ρ.1 z‖ :=
+            ‖∏' ρ : ↥(S_in : Set (NonzeroSupport D))ᶜ, genusTerm p D ρ.val z‖ :=
           mul_le_mul hin hout (Real.exp_pos _).le (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)
 
 end Complex
@@ -782,7 +808,7 @@ private lemma support_norm_sublevel_finite (D : Function.locallyFinsupp ℂ ℤ)
   refine (Set.finite_image_iff (f := fun ρ : D.support ↦ (ρ : ℂ))
     Subtype.coe_injective.injOn).mp (hd.subset ?_)
   rintro z ⟨ρ, hρ, rfl⟩
-  exact ⟨by simpa only [mem_closedBall, dist_zero_right, Set.mem_ofPred_eq] using hρ, ρ.2⟩
+  exact ⟨by simpa only [mem_closedBall, dist_zero_right, Set.mem_ofPred_eq] using hρ, ρ.property⟩
 
 private lemma real_cast_poleMultiplicity_eq_negPart (f : ℂ → ℂ) (z : ℂ) :
     (poleMultiplicity f z : ℝ) = ((MeromorphicOn.divisor f Set.univ)⁻ z : ℝ) := by
@@ -809,7 +835,7 @@ theorem HasOrderLE.summable_divisor_negPart {f : ℂ → ℂ} {ρ r : ℝ}
       simp only [Set.mem_ofPred_eq, rad] at hρ₀ ⊢
       exact (le_max_right 1 _).trans hρ₀
   have htsum_le_n (R : ℝ) :
-      (∑' i : {ρ₀ : D.support | rad ρ₀ ≤ R}, wt i.1) ≤ unintegratedCounting f R := by
+      (∑' i : {ρ₀ : D.support | rad ρ₀ ≤ R}, wt i.val) ≤ unintegratedCounting f R := by
     let : Fintype {ρ₀ : D.support | rad ρ₀ ≤ R} := (hfin R).fintype
     have hball_fin := LocallyFiniteSupport.finite_inter_support_of_isCompact
       (Function.locallyFinsupp.locallyFiniteSupport D) (isCompact_closedBall (0 : ℂ) R)
@@ -826,11 +852,11 @@ theorem HasOrderLE.summable_divisor_negPart {f : ℂ → ℂ} {ρ r : ℝ}
         exact_mod_cast hDz
       · exact fun z hz ↦ (hball_fin.mem_toFinset.mp hz).1
     let emb : {ρ₀ : D.support | rad ρ₀ ≤ R} ↪ ℂ :=
-      ⟨fun i ↦ (i.1 : ℂ), fun i j hij ↦ Subtype.ext (Subtype.ext hij)⟩
+      ⟨fun i ↦ (i.val : ℂ), fun i j hij ↦ Subtype.ext (Subtype.ext hij)⟩
     have hmap_sub : Finset.univ.map emb ⊆ s := fun z hz ↦ by
       obtain ⟨i, -, rfl⟩ := Finset.mem_map.mp hz
-      have hiR : ‖(i.1 : ℂ)‖ ≤ R := (le_max_right 1 _).trans i.2
-      exact hball_fin.mem_toFinset.mpr ⟨mem_closedBall_zero_iff.mpr hiR, i.1.2⟩
+      have hiR : ‖(i.val : ℂ)‖ ≤ R := (le_max_right 1 _).trans i.property
+      exact hball_fin.mem_toFinset.mpr ⟨mem_closedBall_zero_iff.mpr hiR, i.val.property⟩
     rw [tsum_fintype, hunint]
     change ∑ i : {ρ₀ : D.support | rad ρ₀ ≤ R}, (D (emb i) : ℝ) ≤ ∑ z ∈ s, (D z : ℝ)
     rw [← Finset.sum_map Finset.univ emb (fun z : ℂ ↦ (D z : ℝ))]
@@ -843,7 +869,7 @@ theorem HasOrderLE.summable_divisor_negPart {f : ℂ → ℂ} {ρ r : ℝ}
   have htend2 : Tendsto (fun R : ℝ ↦ 2 * R) atTop atTop :=
     Filter.tendsto_id.const_mul_atTop two_pos
   have hcount : ∀ᶠ R : ℝ in atTop,
-      (∑' i : {ρ₀ : D.support | rad ρ₀ ≤ R}, wt i.1) ≤ (2 * C₀ * (2 : ℝ) ^ B) * R ^ B := by
+      (∑' i : {ρ₀ : D.support | rad ρ₀ ≤ R}, wt i.val) ≤ (2 * C₀ * (2 : ℝ) ^ B) * R ^ B := by
     filter_upwards [eventually_ge_atTop (1 : ℝ), htend2.eventually hC₀.bound] with R hR1 hchar
     have hR_pos : 0 < R := zero_lt_one.trans_le hR1
     have h2R1 : 1 ≤ 2 * R := by linarith
@@ -858,7 +884,7 @@ theorem HasOrderLE.summable_divisor_negPart {f : ℂ → ℂ} {ρ r : ℝ}
       have hNT : logCounting f ⊤ (2 * R) ≤ characteristic f ⊤ (2 * R) := by
         simp only [characteristic, Pi.add_apply]; linarith
       linarith
-    calc (∑' i : {ρ₀ : D.support | rad ρ₀ ≤ R}, wt i.1)
+    calc (∑' i : {ρ₀ : D.support | rad ρ₀ ≤ R}, wt i.val)
         ≤ unintegratedCounting f R := htsum_le_n R
       _ ≤ 2 * (C₀ * (2 * R) ^ B) := hn_le.trans (by gcongr)
       _ = (2 * C₀ * (2 : ℝ) ^ B) * R ^ B := by rw [Real.mul_rpow zero_le_two hR_pos.le]; ring
@@ -899,43 +925,8 @@ If `H : ℂ → ℂ` is entire, `0 ≤ ρ`, and `z ↦ Complex.exp (H z)` has gr
 theorem exists_eq_polynomial_of_cexp_orderLE {H : ℂ → ℂ} (hH : Differentiable ℂ H) {ρ : ℝ}
     (hρ : 0 ≤ ρ) (ho : TauCeti.OrderLE (fun z ↦ Complex.exp (H z)) ρ) :
     ∃ Q : ℂ[X], (Q.natDegree : ℝ) ≤ ρ ∧ ∀ z : ℂ, H z = Q.eval z := by
-  set p : ℕ := Nat.floor ρ
-  have hp_le : (p : ℝ) ≤ ρ := Nat.floor_le hρ
-  have hρ_lt : ρ < (p : ℝ) + 1 := Nat.lt_floor_add_one ρ
-  set σ : ℝ := (ρ + ((p : ℝ) + 1)) / 2
-  have hρσ : ρ < σ := by dsimp [σ]; linarith
-  have hσ_lt : σ < ((p + 1 : ℕ) : ℝ) := by push_cast; dsimp [σ]; linarith
-  have hg : H =O[cobounded ℂ] fun z : ℂ ↦ ‖z‖ ^ σ :=
-    hH.isBigO_of_cexp_isBigO (by linarith) (ho.isBigO hρσ)
-  have hr_real : (fun r : ℝ ↦ r ^ σ) =o[atTop] fun r : ℝ ↦ r ^ (p + 1) := by
-    refine (isLittleO_iff_tendsto' ?_).mpr
-      ((tendsto_rpow_neg_atTop (by linarith : 0 < ((p + 1 : ℕ) : ℝ) - σ)).congr' ?_)
-    · filter_upwards [eventually_gt_atTop (0 : ℝ)] with r hr hz
-      exact False.elim ((pow_ne_zero (p + 1) hr.ne') hz)
-    · filter_upwards [eventually_gt_atTop (0 : ℝ)] with r hr
-      rw [← Real.rpow_natCast, ← Real.rpow_sub hr]; ring_nf
-  have hr : (fun z : ℂ ↦ ‖z‖ ^ σ) =o[cobounded ℂ] fun z : ℂ ↦ ‖z‖ ^ (p + 1) :=
-    (hr_real.comp_tendsto
-      (tendsto_norm_cobounded_atTop : Tendsto (fun z : ℂ ↦ ‖z‖) (cobounded ℂ) atTop)).congr
-      (fun _ ↦ rfl) (fun _ ↦ rfl)
-  have hHo : H =o[cobounded ℂ] (· ^ (p + 1)) :=
-    hg.trans_isLittleO (hr.trans_isBigO (isBigO_of_le _ fun z ↦ by simp [norm_pow]))
-  obtain ⟨Q, hQdeg, hQeq⟩ := hH.exists_eq_polynomial_eval_of_isLittleO_pow (n := p) hHo
-  exact ⟨Q, (show (Q.natDegree : ℝ) ≤ (p : ℝ) by exact_mod_cast hQdeg).trans hp_le,
-    fun z ↦ congrFun hQeq z⟩
-
-/-- Every nowhere-zero entire function of growth order at most `ρ ≥ 0` is the exponential of a
-complex polynomial of degree at most `ρ`. -/
-theorem exists_eq_cexp_poly_of_orderLE_ne_zero {g : ℂ → ℂ} (hg : Differentiable ℂ g)
-    {ρ : ℝ} (hρ : 0 ≤ ρ) (ho : TauCeti.OrderLE g ρ) (hg0 : ∀ z : ℂ, g z ≠ 0) :
-    ∃ Q : ℂ[X], (Q.natDegree : ℝ) ≤ ρ ∧ ∀ z : ℂ, g z = Complex.exp (Q.eval z) := by
-  obtain ⟨H, hH, heq⟩ := TauCeti.exists_differentiableOn_eqOn_exp_comp
-    (convex_univ.isSimplyConnected Set.univ_nonempty) isOpen_univ hg.differentiableOn
-    (by simpa only [Set.mem_image, Set.mem_univ, true_and, not_exists] using hg0)
-  have he : (fun z ↦ Complex.exp (H z)) = g := funext fun z ↦ heq (mem_univ z)
-  obtain ⟨Q, hQdeg, hQ⟩ := exists_eq_polynomial_of_cexp_orderLE (differentiableOn_univ.mp hH)
-    hρ (he.symm ▸ ho)
-  exact ⟨Q, hQdeg, fun z ↦ (heq (mem_univ z)).symm.trans (congrArg Complex.exp (hQ z))⟩
+  obtain ⟨Q, hQdeg, hQeq⟩ := ho.exists_eq_polynomial_eval_of_cexp hH
+  exact ⟨Q, (Nat.cast_le.mpr hQdeg).trans (Nat.floor_le hρ), fun z ↦ congrFun hQeq z⟩
 
 private lemma meromorphic_zpow (k : ℤ) : Meromorphic (fun w : ℂ ↦ w ^ k) := by
   cases k with
@@ -1003,7 +994,7 @@ private lemma orderLE_divisorProduct_of_forall_gt {D : Function.locallyFinsupp �
   set p : ℕ := Nat.floor ρ
   have hp_le : (p : ℝ) ≤ ρ := Nat.floor_le hρ
   have hρ_lt : ρ < (p : ℝ) + 1 := Nat.lt_floor_add_one ρ
-  let incl : NonzeroSupport D → D.support := fun x ↦ ⟨x.1, x.2.1⟩
+  let incl : NonzeroSupport D → D.support := fun x ↦ ⟨x.val, x.property.1⟩
   have hincl : Function.Injective incl := fun _ _ h ↦
     Subtype.ext (congrArg (Subtype.val : D.support → ℂ) h)
   have hsum_nz : ∀ r > ρ, Summable (fun ρ₀ : NonzeroSupport D ↦
@@ -1123,8 +1114,9 @@ theorem exists_hadamard_factorization_meromorphic {f : ℂ → ℂ} (hf : Meromo
     exact ValueDistribution.characteristic_congr_codiscrete hq_cod (by linarith)
   have hu_ordLE : TauCeti.OrderLE u ρ :=
     (ValueDistribution.hasOrderLE_iff_orderLE hu_diff hρ).mp hu_hasOrd
-  obtain ⟨Q, hQdeg, hQ⟩ := exists_eq_cexp_poly_of_orderLE_ne_zero hu_diff hρ hu_ordLE hu_ne
-  refine ⟨Q, hQdeg, ?_⟩
+  obtain ⟨Q, hQdeg, hQ⟩ :=
+    hu_ordLE.exists_eq_cexp_polynomial_eval_of_forall_ne_zero hu_diff hu_ne
+  refine ⟨Q, (Nat.cast_le.mpr hQdeg).trans (Nat.floor_le hρ), ?_⟩
   filter_upwards [hq_cod,
     eventually_codiscrete_ne_zero_of_differentiable differentiable_id ⟨1, one_ne_zero⟩,
     eventually_codiscrete_ne_zero_of_differentiable hP₁_diff
@@ -1197,7 +1189,8 @@ private lemma exists_eq_poly_mul_cexp_poly_divisorProduct_of_finite (p : ℕ)
     (1 - Polynomial.C (ρ : ℂ)⁻¹ * Polynomial.X) ^ (D ρ).toNat
   let expPoly (ρ : NonzeroSupport D) : ℂ[X] :=
     Polynomial.C ((D ρ).toNat : ℂ) *
-      ∑ j ∈ Finset.Icc 1 p, Polynomial.C (((ρ : ℂ) ^ j * (j : ℂ))⁻¹) * Polynomial.X ^ j
+      ∑ k ∈ Finset.range p,
+        Polynomial.C (((ρ : ℂ) ^ (k + 1) * ((k : ℂ) + 1))⁻¹) * Polynomial.X ^ (k + 1)
   set A : ℂ[X] := ∏ ρ : NonzeroSupport D, linPoly ρ
   set R : ℂ[X] := ∑ ρ : NonzeroSupport D, expPoly ρ
   have hA0 : A ≠ 0 := fun h0 ↦ by
@@ -1209,16 +1202,16 @@ private lemma exists_eq_poly_mul_cexp_poly_divisorProduct_of_finite (p : ℕ)
   refine ⟨A, R, hA0, fun z ↦ ?_⟩
   rw [divisorProduct_def, tprod_fintype]
   have hfac (ρ : NonzeroSupport D) :
-      weierstrassPrimaryFactor p (z / (ρ : ℂ)) ^ (D ρ).toNat =
+      weierstrassFactor p (z / (ρ : ℂ)) ^ (D ρ).toNat =
         (linPoly ρ).eval z * Complex.exp ((expPoly ρ).eval z) := by
-    rw [weierstrassPrimaryFactor_def, mul_pow, ← Complex.exp_nat_mul]
+    rw [weierstrassFactor_eq_mul_exp_sum, mul_pow, ← exp_natCast_mul]
     congr 1
     · simp [linPoly, div_eq_inv_mul]
     · congr 1
       dsimp only [expPoly]
       rw [Polynomial.eval_mul, Polynomial.eval_C, ← coe_evalRingHom, map_sum]
       congr 1
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      refine Finset.sum_congr rfl fun k _ ↦ ?_
       simp only [coe_evalRingHom, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow,
         Polynomial.eval_X]
       rw [div_pow, div_eq_mul_inv, div_eq_mul_inv, mul_inv]; ring
@@ -1333,18 +1326,6 @@ theorem exists_eq_evalRatFunc_mul_cexp_poly_of_finite_zeros_poles {f : ℂ → �
     (hlow.and (hlim.eventually (Iio_mem_nhds (inv_pos.mpr hC_pos)))).exists
   linarith
 
-private lemma orderLE_cexp_polynomial_eval (Q : ℂ[X]) :
-    TauCeti.OrderLE (fun z : ℂ ↦ Complex.exp (Q.eval z)) Q.natDegree := by
-  obtain ⟨C, _, hC⟩ := Q.isBigO_cobounded_pow_natDegree.exists_pos
-  obtain ⟨L, _, hL⟩ := Filter.hasBasis_cobounded_norm.mem_iff.mp hC.bound
-  rw [TauCeti.orderLE_def]
-  intro A' hA'
-  refine (IsBigO.of_bound 1 ?_).trans (TauCeti.isBigO_exp_mul_norm_rpow C hA')
-  filter_upwards [eventually_cobounded_le_norm L] with z hz
-  have hQz : ‖Q.eval z‖ ≤ C * ‖z‖ ^ Q.natDegree := by simpa [norm_pow] using hL hz
-  rw [one_mul, Complex.norm_exp, Real.norm_of_nonneg (Real.exp_pos _).le, Real.rpow_natCast]
-  exact Real.exp_le_exp.mpr ((Complex.re_le_norm _).trans hQz)
-
 /-- Non-vacuity witness at order `3`: the meromorphic function
 `z ↦ (z - 1) * Complex.exp (z ^ 3) / (z + 1)` is meromorphic, not codiscretely zero, and satisfies
 `ValueDistribution.HasOrderLE · 3`, jointly inhabiting the hypotheses of
@@ -1434,7 +1415,7 @@ theorem not_exists_eq_pow_mul_cexp_poly_cexp_cexp :
     have hp : (fun z : ℂ ↦ z ^ k) = (Polynomial.X ^ k : ℂ[X]).eval := by ext z; simp
     rw [hp]; exact (Polynomial.X ^ k : ℂ[X]).orderLE_eval.mono (Nat.cast_nonneg _)
   have hprod : TauCeti.OrderLE (fun z : ℂ ↦ z ^ k * Complex.exp (Q.eval z)) Q.natDegree :=
-    hzk.mul (orderLE_cexp_polynomial_eval Q)
+    hzk.mul Q.orderLE_cexp_eval
   have hfun : (fun z : ℂ ↦ Complex.exp (Complex.exp z)) =
       fun z : ℂ ↦ z ^ k * Complex.exp (Q.eval z) := funext heq
   exact TauCeti.not_isFiniteOrder_cexp_cexp (hfun ▸ hprod.isFiniteOrder)

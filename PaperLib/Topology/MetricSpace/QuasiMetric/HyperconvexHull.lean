@@ -33,6 +33,11 @@ minimal-pair $q$-hyperconvex hull $Q(X)$ of a nonempty $T_0$-quasi-metric space 
   `Metric.QuasiMetricEquiv.ofIsQHyperconvexTightExtension`: $q$-hyperconvexity and tightness of
   $(Q(X), D, e)$ together with universal characterization and distance-profile uniqueness among
   $q$-hyperconvex tight extensions.
+
+## References
+
+* Collins Amburo Agyingi, *Nonexpansive Bijections in $T_0$-Quasi-Metric Spaces and Their
+  $q$-Hyperconvex Hulls*, arXiv:2610.10077 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,24 +163,25 @@ theorem IsQHyperconvex.iInter_nonempty {M : Type u} {I : Sort v} {d : M → M �
     (⋂ i, closedForwardBall d (x i) (r i) ∩ closedBackwardBall d (x i) (s i)).Nonempty := by
   by_cases hI : Nonempty I
   · let S : Set M := Set.range x
-    let R : S → ℝ := fun p ↦ ⨅ i : {i : I // x i = p.1}, r i.1
-    let T : S → ℝ := fun p ↦ ⨅ i : {i : I // x i = p.1}, s i.1
-    have hne : ∀ p : S, Nonempty {i : I // x i = p.1} := fun p ↦ let ⟨i, hi⟩ := p.2; ⟨⟨i, hi⟩⟩
-    have hBddR : ∀ p : S, BddBelow (Set.range fun i : {i : I // x i = p.1} ↦ r i.1) := fun _ ↦
-      ⟨0, Set.forall_mem_range.mpr fun i ↦ hr i.1⟩
-    have hBddT : ∀ p : S, BddBelow (Set.range fun i : {i : I // x i = p.1} ↦ s i.1) := fun _ ↦
-      ⟨0, Set.forall_mem_range.mpr fun i ↦ hs i.1⟩
-    have hR : ∀ p : S, 0 ≤ R p := fun p ↦ @le_ciInf _ _ _ (hne p) _ _ fun i ↦ hr i.1
-    have hT : ∀ p : S, 0 ≤ T p := fun p ↦ @le_ciInf _ _ _ (hne p) _ _ fun i ↦ hs i.1
-    have hcompatS : ∀ p q : S, d p.1 q.1 ≤ R p + T q := fun p q ↦ by
-      have hstep : d p.1 q.1 - T q ≤ R p := by
+    let R : S → ℝ := fun p ↦ ⨅ i : {i : I // x i = p.val}, r i.val
+    let T : S → ℝ := fun p ↦ ⨅ i : {i : I // x i = p.val}, s i.val
+    have hne : ∀ p : S, Nonempty {i : I // x i = p.val} := fun p ↦ let ⟨i, hi⟩ :=
+        p.property; ⟨⟨i, hi⟩⟩
+    have hBddR : ∀ p : S, BddBelow (Set.range fun i : {i : I // x i = p.val} ↦ r i.val) := fun _ ↦
+      ⟨0, Set.forall_mem_range.mpr fun i ↦ hr i.val⟩
+    have hBddT : ∀ p : S, BddBelow (Set.range fun i : {i : I // x i = p.val} ↦ s i.val) := fun _ ↦
+      ⟨0, Set.forall_mem_range.mpr fun i ↦ hs i.val⟩
+    have hR : ∀ p : S, 0 ≤ R p := fun p ↦ @le_ciInf _ _ _ (hne p) _ _ fun i ↦ hr i.val
+    have hT : ∀ p : S, 0 ≤ T p := fun p ↦ @le_ciInf _ _ _ (hne p) _ _ fun i ↦ hs i.val
+    have hcompatS : ∀ p q : S, d p.val q.val ≤ R p + T q := fun p q ↦ by
+      have hstep : d p.val q.val - T q ≤ R p := by
         refine @le_ciInf _ _ _ (hne p) _ _ fun i ↦ ?_
-        have hstep' : d p.1 q.1 - r i.1 ≤ T q := by
+        have hstep' : d p.val q.val - r i.val ≤ T q := by
           refine @le_ciInf _ _ _ (hne q) _ _ fun j ↦ ?_
-          have hle := hcompat i.1 j.1; rw [i.2, j.2] at hle; linarith
+          have hle := hcompat i.val j.val; rw [i.property, j.property] at hle; linarith
         linarith
       linarith
-    obtain ⟨w, hw⟩ := hhyp (fun p : S ↦ p.1) R T hR hT hcompatS
+    obtain ⟨w, hw⟩ := hhyp (fun p : S ↦ p.val) R T hR hT hcompatS
     refine ⟨w, Set.mem_iInter.mpr fun i ↦ ?_⟩
     have hwp := Set.mem_iInter.mp hw ⟨x i, ⟨i, rfl⟩⟩
     rw [Set.mem_inter_iff, mem_closedForwardBall, mem_closedBackwardBall] at hwp ⊢
@@ -226,11 +232,11 @@ theorem IsQHyperconvex.exists_one_point_extension {Z : Type*} {M : Type u}
     {dZ : Z → Z → ℝ} {dM : M → M → ℝ} (hhyp : IsQHyperconvex dM)
     (hdZ : QuasiUniformity.IsQuasiPseudometric dZ) (A : Set Z) (z : Z) (g : A → M)
     (hg : IsQuasiNonexpansive (restrictQuasiMetric dZ A) dM g) :
-    ∃ w : M, ∀ a : A, dM (g a) w ≤ dZ a.1 z ∧ dM w (g a) ≤ dZ z a.1 := by
-  have hcompat : ∀ a b : A, dM (g a) (g b) ≤ dZ a.1 z + dZ z b.1 := fun a b ↦
-    (hg a b).trans (by simpa [restrictQuasiMetric_apply] using hdZ.triangle a.1 z b.1)
-  obtain ⟨w, hw⟩ := hhyp.iInter_nonempty g (fun a : A ↦ dZ a.1 z) (fun a : A ↦ dZ z a.1)
-    (fun a ↦ hdZ.isPremetric.nonneg a.1 z) (fun a ↦ hdZ.isPremetric.nonneg z a.1) hcompat
+    ∃ w : M, ∀ a : A, dM (g a) w ≤ dZ a.val z ∧ dM w (g a) ≤ dZ z a.val := by
+  have hcompat : ∀ a b : A, dM (g a) (g b) ≤ dZ a.val z + dZ z b.val := fun a b ↦
+    (hg a b).trans (by simpa [restrictQuasiMetric_apply] using hdZ.triangle a.val z b.val)
+  obtain ⟨w, hw⟩ := hhyp.iInter_nonempty g (fun a : A ↦ dZ a.val z) (fun a : A ↦ dZ z a.val)
+    (fun a ↦ hdZ.isPremetric.nonneg a.val z) (fun a ↦ hdZ.isPremetric.nonneg z a.val) hcompat
   exact ⟨w, fun a ↦ by
     simpa [Set.mem_inter_iff, mem_closedForwardBall, mem_closedBackwardBall] using
       Set.mem_iInter.mp hw a⟩
@@ -283,11 +289,12 @@ theorem IsQHyperconvex.exists_nonexpansive_extension {A : Type*} {B : Type*} {M 
   have hMmax : Mmax ∈ Pset := hmax.prop
   have hdom : ∀ b : B, ∃ m : M, (b, m) ∈ Mmax := by
     intro b; by_contra hb
-    have hcompat : ∀ p q : Mmax, dM p.1.2 q.1.2 ≤ dB p.1.1 b + dB b q.1.1 := fun p q ↦
-      (hMmax.2.1 p.1.1 p.1.2 q.1.1 q.1.2 p.2 q.2).trans (hdB.triangle p.1.1 b q.1.1)
-    obtain ⟨w, hw⟩ := hhyp.iInter_nonempty (fun p : Mmax ↦ p.1.2) (fun p : Mmax ↦ dB p.1.1 b)
-      (fun p : Mmax ↦ dB b p.1.1) (fun p ↦ hdB.isPremetric.nonneg p.1.1 b)
-      (fun p ↦ hdB.isPremetric.nonneg b p.1.1) hcompat
+    have hcompat : ∀ p q : Mmax, dM p.val.2 q.val.2 ≤ dB p.val.1 b + dB b q.val.1 := fun p q ↦
+      (hMmax.2.1 p.val.1 p.val.2 q.val.1 q.val.2 p.property q.property).trans
+          (hdB.triangle p.val.1 b q.val.1)
+    obtain ⟨w, hw⟩ := hhyp.iInter_nonempty (fun p : Mmax ↦ p.val.2) (fun p : Mmax ↦ dB p.val.1 b)
+      (fun p : Mmax ↦ dB b p.val.1) (fun p ↦ hdB.isPremetric.nonneg p.val.1 b)
+      (fun p ↦ hdB.isPremetric.nonneg b p.val.1) hcompat
     let M' : Set (B × M) := insert (b, w) Mmax
     have hM' : M' ∈ Pset := by
       refine ⟨?_, ?_, fun a ↦ Set.mem_insert_of_mem _ (hMmax.2.2 a)⟩
@@ -586,22 +593,22 @@ theorem IsAmplePair.exists_le_isMinimalAmplePair {d : X → X → ℝ} {f : (X �
       ∃ lb ∈ {g : (X → ℝ) × (X → ℝ) | IsAmplePair d g}, ∀ z ∈ c, lb ≤ z := by
     intro c hc hc_chain y hy
     have hne : Nonempty c := ⟨⟨y, hy⟩⟩
-    let p : (X → ℝ) × (X → ℝ) := (fun x ↦ ⨅ g : c, g.1.1 x, fun x ↦ ⨅ g : c, g.1.2 x)
-    have hbdd₁ : ∀ x : X, BddBelow (Set.range fun g : c ↦ g.1.1 x) := fun x ↦
-      ⟨0, Set.forall_mem_range.mpr fun g ↦ (hc g.2).fst_nonneg x⟩
-    have hbdd₂ : ∀ x : X, BddBelow (Set.range fun g : c ↦ g.1.2 x) := fun x ↦
-      ⟨0, Set.forall_mem_range.mpr fun g ↦ (hc g.2).snd_nonneg x⟩
-    refine ⟨p, ⟨fun x ↦ le_ciInf fun g ↦ (hc g.2).fst_nonneg x,
-      fun x ↦ le_ciInf fun g ↦ (hc g.2).snd_nonneg x, fun x x' ↦
+    let p : (X → ℝ) × (X → ℝ) := (fun x ↦ ⨅ g : c, g.val.1 x, fun x ↦ ⨅ g : c, g.val.2 x)
+    have hbdd₁ : ∀ x : X, BddBelow (Set.range fun g : c ↦ g.val.1 x) := fun x ↦
+      ⟨0, Set.forall_mem_range.mpr fun g ↦ (hc g.property).fst_nonneg x⟩
+    have hbdd₂ : ∀ x : X, BddBelow (Set.range fun g : c ↦ g.val.2 x) := fun x ↦
+      ⟨0, Set.forall_mem_range.mpr fun g ↦ (hc g.property).snd_nonneg x⟩
+    refine ⟨p, ⟨fun x ↦ le_ciInf fun g ↦ (hc g.property).fst_nonneg x,
+      fun x ↦ le_ciInf fun g ↦ (hc g.property).snd_nonneg x, fun x x' ↦
         le_of_forall_pos_le_add fun ε hε ↦ ?_⟩,
       fun z hz ↦ ⟨fun x ↦ ciInf_le (hbdd₁ x) ⟨z, hz⟩, fun x ↦ ciInf_le (hbdd₂ x) ⟨z, hz⟩⟩⟩
     obtain ⟨g₁, hg₁⟩ := exists_lt_of_ciInf_lt
       (lt_add_of_pos_right (p.2 x) (half_pos hε) : p.2 x < p.2 x + ε / 2)
     obtain ⟨g₂, hg₂⟩ := exists_lt_of_ciInf_lt
       (lt_add_of_pos_right (p.1 x') (half_pos hε) : p.1 x' < p.1 x' + ε / 2)
-    rcases hc_chain.total g₁.2 g₂.2 with h₂₁ | h₁₂
-    · have := (hc g₂.2).le_add x x'; have := h₂₁.2 x; linarith
-    · have := (hc g₁.2).le_add x x'; have := h₁₂.1 x'; linarith
+    rcases hc_chain.total g₁.property g₂.property with h₂₁ | h₁₂
+    · have := (hc g₂.property).le_add x x'; have := h₂₁.2 x; linarith
+    · have := (hc g₁.property).le_add x x'; have := h₁₂.1 x'; linarith
   obtain ⟨g, hgf, hmin⟩ := zorn_ge_nonempty₀ {g : (X → ℝ) × (X → ℝ) | IsAmplePair d g} hz f hf
   exact ⟨g, hmin, hgf⟩
 

@@ -1,7 +1,11 @@
 module
 
 public import PaperLib.Geometry.Riemannian.IsometricEmbedding
-public import TauCeti.Geometry.Manifold.Riemannian.Circle
+public import TauCeti.Geometry.Manifold.Riemannian.Circle.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Circle.Length
+public import TauCeti.Geometry.Manifold.Riemannian.Circle.Quotient
+public import TauCeti.Geometry.Manifold.Riemannian.Circle.Spectrum
+public import TauCeti.Geometry.Manifold.Riemannian.Circle.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
@@ -59,12 +63,7 @@ local instance circleChartedSpaceAux :
 local instance instIsContMDiffRiemannianBundleCircleIso (n : ℕ∞ω) :
     IsContMDiffRiemannianBundle (𝓡 1) n (EuclideanSpace ℝ (Fin 1))
       (fun x : Circle ↦ TangentSpace (𝓡 1) x) :=
-  (⟨(sphereRoundMetric (E := ℂ) (n := 1)).inner, (sphereRoundMetric (E := ℂ) (n := 1)).contMDiff,
-    fun x v w ↦ by
-      rw [Circle.roundMetricCircle_inner x v w, inner_mfderiv_eq_inner_mvfderiv]
-      exact (sphereRoundMetric_inner (E := ℂ) (n := 1) x v w).symm⟩ :
-    IsContMDiffRiemannianBundle (𝓡 1) ω (EuclideanSpace ℝ (Fin 1))
-      (fun x : Circle ↦ TangentSpace (𝓡 1) x)).of_le le_top
+  RoundCircle.instIsContMDiffRiemannianBundleCircle.of_le le_top
 
 private lemma isIsometricEmbedding_coe_circle :
     IsIsometricEmbedding (𝓡 1) 𝓘(ℝ, ℂ) ∞ (fun z : Circle ↦ (z : ℂ)) := by
@@ -162,20 +161,22 @@ private lemma mvfderiv_circleProdCoe (p : Circle × Circle)
   · change ContinuousLinearMap.fst ℝ ℂ ℂ _ = _
     rw [← mvfderiv_comp_hasFDerivAt (ContinuousLinearMap.fst ℝ ℂ ℂ).hasFDerivAt hmd v,
       show (⇑(ContinuousLinearMap.fst ℝ ℂ ℂ) ∘ fun q : Circle × Circle ↦ ((q.1 : ℂ), (q.2 : ℂ))) =
-        (fun z : Circle ↦ (z : ℂ)) ∘ Prod.fst from rfl, mvfderiv_apply_eq_mfderiv_apply,
+        (fun z : Circle ↦ (z : ℂ)) ∘ Prod.fst from rfl,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
       mfderiv_comp_apply p (hc p.1) ((contMDiff_fst (n := ∞)).mdifferentiableAt (by simp)) v,
       mfderiv_fst]
     dsimp only
-    rw [mvfderiv_apply_eq_mfderiv_apply, Manifold.tangentSpaceProdEquiv_apply]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, Manifold.tangentSpaceProdEquiv_apply]
     rfl
   · change ContinuousLinearMap.snd ℝ ℂ ℂ _ = _
     rw [← mvfderiv_comp_hasFDerivAt (ContinuousLinearMap.snd ℝ ℂ ℂ).hasFDerivAt hmd v,
       show (⇑(ContinuousLinearMap.snd ℝ ℂ ℂ) ∘ fun q : Circle × Circle ↦ ((q.1 : ℂ), (q.2 : ℂ))) =
-        (fun z : Circle ↦ (z : ℂ)) ∘ Prod.snd from rfl, mvfderiv_apply_eq_mfderiv_apply,
+        (fun z : Circle ↦ (z : ℂ)) ∘ Prod.snd from rfl,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
       mfderiv_comp_apply p (hc p.2) ((contMDiff_snd (n := ∞)).mdifferentiableAt (by simp)) v,
       mfderiv_snd]
     dsimp only
-    rw [mvfderiv_apply_eq_mfderiv_apply, Manifold.tangentSpaceProdEquiv_apply]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, Manifold.tangentSpaceProdEquiv_apply]
     rfl
 
 /-- **Base-case witness 3.** The Clifford embedding `S¹ × S¹ ↪ ℝ⁴`. -/
@@ -410,15 +411,15 @@ instance instNonemptyHoroballGtOne : Nonempty horoballGtOne :=
 
 /-- The classical tractricoid / pseudosphere isometric immersion `{y > 1} ⊂ ℍ² → ℝ³`. -/
 def pseudosphereMap (p : horoballGtOne) : EuclideanSpace ℝ (Fin 3) :=
-  let x : ℝ := (p.1 : WithLp 2 (EuclideanSpace ℝ (Fin 1) × ℝ)).fst 0
-  let y : ℝ := height p.1
+  let x : ℝ := (p.val : WithLp 2 (EuclideanSpace ℝ (Fin 1) × ℝ)).fst 0
+  let y : ℝ := height p.val
   WithLp.toLp 2 ![Real.cos x / y, Real.sin x / y,
     Real.log (y + Real.sqrt (y ^ 2 - 1)) - Real.sqrt (y ^ 2 - 1) / y]
 
 /-- Definitional formula for the pseudosphere immersion `{y > 1} ⊂ ℍ² → ℝ³`. -/
 theorem pseudosphereMap_def (p : horoballGtOne) : pseudosphereMap p =
-    let x : ℝ := (p.1 : WithLp 2 (EuclideanSpace ℝ (Fin 1) × ℝ)).fst 0
-    let y : ℝ := height p.1
+    let x : ℝ := (p.val : WithLp 2 (EuclideanSpace ℝ (Fin 1) × ℝ)).fst 0
+    let y : ℝ := height p.val
     WithLp.toLp 2 ![Real.cos x / y, Real.sin x / y,
       Real.log (y + Real.sqrt (y ^ 2 - 1)) - Real.sqrt (y ^ 2 - 1) / y] := by rfl
 
@@ -426,8 +427,8 @@ theorem pseudosphereMap_def (p : horoballGtOne) : pseudosphereMap p =
 @[simp, grind =]
 theorem pseudosphereMap_apply (p : horoballGtOne) (i : Fin 3) :
     pseudosphereMap p i =
-      let x : ℝ := (p.1 : WithLp 2 (EuclideanSpace ℝ (Fin 1) × ℝ)).fst 0
-      let y : ℝ := height p.1
+      let x : ℝ := (p.val : WithLp 2 (EuclideanSpace ℝ (Fin 1) × ℝ)).fst 0
+      let y : ℝ := height p.val
       ![Real.cos x / y, Real.sin x / y,
         Real.log (y + Real.sqrt (y ^ 2 - 1)) - Real.sqrt (y ^ 2 - 1) / y] i := by rfl
 
@@ -468,26 +469,26 @@ theorem isIsometricImmersion_pseudosphereMap :
   let Ψ : HP → EuclideanSpace ℝ (Fin 3) := fun q ↦
     WithLp.toLp 2 ![Real.cos (dxL q) / dyL q, Real.sin (dxL q) / dyL q,
       Real.log (dyL q + Real.sqrt (dyL q ^ 2 - 1)) - Real.sqrt (dyL q ^ 2 - 1) / dyL q]
-  let incl : horoballGtOne → HP := fun p ↦ (p.1 : _)
+  let incl : horoballGtOne → HP := fun p ↦ (p.val : _)
   let f3 := (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin 3 ↦ ℝ)).symm
   have hcomp : pseudosphereMap = Ψ ∘ incl := funext fun p ↦ by
     dsimp only [pseudosphereMap, Function.comp_apply, Ψ]
-    rw [show dxL (incl p) = (p.1 : HP).fst 0 from rfl, show dyL (incl p) = height p.1 from
-      snd_coe p.1]
+    rw [show dxL (incl p) = (p.val : HP).fst 0 from rfl, show dyL (incl p) = height p.val from
+      snd_coe p.val]
   have hincl_cmd : ContMDiff 𝓘(ℝ, HP) 𝓘(ℝ, HP) ∞ incl :=
-    (UpperHalfSpace.contMDiff_coe.of_le le_top).comp contMDiff_subtype_val
+    (UpperHalfSpace.contMDiff_coe.of_le le_top).comp contMDiff_subtypeVal
   have hΨ_fd : ∀ p : horoballGtOne,
       let x := dxL (incl p)
-      let y := UpperHalfSpace.height p.1
+      let y := UpperHalfSpace.height p.val
       let s := Real.sqrt (y ^ 2 - 1)
       HasFDerivAt Ψ (f3.toContinuousLinearMap.comp <| ContinuousLinearMap.pi fun i ↦ match i with
         | ⟨0, _⟩ => (-(Real.sin x / y)) • dxL + (-(Real.cos x / y ^ 2)) • dyL
         | ⟨1, _⟩ => (Real.cos x / y) • dxL + (-(Real.sin x / y ^ 2)) • dyL
         | ⟨2, _⟩ => (s / y ^ 2) • dyL) (incl p) := fun p ↦ by
     set x := dxL (incl p)
-    set y := UpperHalfSpace.height p.1
-    have hdy : dyL (incl p) = y := UpperHalfSpace.snd_coe p.1
-    have hy1 : 1 < y := p.2
+    set y := UpperHalfSpace.height p.val
+    have hdy : dyL (incl p) = y := UpperHalfSpace.snd_coe p.val
+    have hy1 : 1 < y := p.property
     have hy_pos : 0 < y := by linarith
     have hcos := HasDerivAt.comp_hasFDerivAt (incl p) (Real.hasDerivAt_cos x) dxL.hasFDerivAt
     have hsin := HasDerivAt.comp_hasFDerivAt (incl p) (Real.hasDerivAt_sin x) dxL.hasFDerivAt
@@ -518,9 +519,9 @@ theorem isIsometricImmersion_pseudosphereMap :
     rw [hcomp]
     intro p
     refine ContDiffAt.contMDiffAt ?_ |>.comp p (hincl_cmd p)
-    set y := UpperHalfSpace.height p.1
-    have hdy : dyL (incl p) = y := UpperHalfSpace.snd_coe p.1
-    have hy1 : 1 < y := p.2
+    set y := UpperHalfSpace.height p.val
+    have hdy : dyL (incl p) = y := UpperHalfSpace.snd_coe p.val
+    have hy1 : 1 < y := p.property
     have hy_pos : 0 < y := by linarith
     have hy_sq : 0 < y ^ 2 - 1 := by nlinarith
     have hlog_pos : 0 < y + Real.sqrt (y ^ 2 - 1) := by positivity
@@ -536,31 +537,32 @@ theorem isIsometricImmersion_pseudosphereMap :
         (hsqrt.div hsnd (by rw [hdy]; exact hy_pos.ne')),
     fun p v w ↦ ?_⟩
   set x := dxL (incl p)
-  set y := UpperHalfSpace.height p.1
+  set y := UpperHalfSpace.height p.val
   set s := Real.sqrt (y ^ 2 - 1)
-  have hy1 : 1 < y := p.2
+  have hy1 : 1 < y := p.property
   have hy_pos : 0 < y := by linarith
   have hs_sq : s ^ 2 = y ^ 2 - 1 := Real.sq_sqrt (by nlinarith)
   have hmv (u) : mvfderiv 𝓘(ℝ, HP) pseudosphereMap p u =
-      fderiv ℝ Ψ (incl p) (tangentSpaceCastModel 𝓘(ℝ, HP) p.1
+      fderiv ℝ Ψ (incl p) (tangentSpaceCastModel 𝓘(ℝ, HP) p.val
         (TauCeti.Manifold.tangentSpaceOpenEquiv p u)) := by
     rw [hcomp, mvfderiv_comp_hasFDerivAt (hΨ_fd p).differentiableAt.hasFDerivAt
-      (hincl_cmd.mdifferentiableAt (by simp)) u, mvfderiv_apply_eq_mfderiv_apply,
+      (hincl_cmd.mdifferentiableAt (by simp)) u,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
       show incl = UpperHalfSpace.coe ∘ (Subtype.val : horoballGtOne → UpperHalfSpace _) from rfl,
       mfderiv_comp_apply p (UpperHalfSpace.contMDiff_coe.mdifferentiableAt (by simp))
-        ((contMDiff_subtype_val (n := ∞)).mdifferentiableAt (by simp)),
+        ((contMDiff_subtypeVal (n := ∞)).mdifferentiableAt (by simp)),
       TauCeti.Manifold.mfderiv_subtype_val,
-      show (UpperHalfSpace.coe (E := EuclideanSpace ℝ (Fin 1))) = extChartAt 𝓘(ℝ, HP) p.1 from
-        funext fun q ↦ (UpperHalfSpace.chartAt_apply p.1 q).symm,
-      TauCeti.mfderiv_extChartAt_eq_id p.1]
+      show (UpperHalfSpace.coe (E := EuclideanSpace ℝ (Fin 1))) = extChartAt 𝓘(ℝ, HP) p.val from
+        funext fun q ↦ (UpperHalfSpace.chartAt_apply p.val q).symm,
+      TauCeti.mfderiv_extChartAt_eq_id p.val]
     rfl
   rw [inner_mfderiv_eq_inner_mvfderiv, hmv v, hmv w, (hΨ_fd p).fderiv,
     TauCeti.Manifold.inner_tangentSpace_open]
   change _ = inner ℝ (TauCeti.Manifold.tangentSpaceOpenEquiv p v)
     (TauCeti.Manifold.tangentSpaceOpenEquiv p w)
   rw [UpperHalfSpace.inner_def]
-  set v' := tangentSpaceCastModel 𝓘(ℝ, HP) p.1 (TauCeti.Manifold.tangentSpaceOpenEquiv p v)
-  set w' := tangentSpaceCastModel 𝓘(ℝ, HP) p.1 (TauCeti.Manifold.tangentSpaceOpenEquiv p w)
+  set v' := tangentSpaceCastModel 𝓘(ℝ, HP) p.val (TauCeti.Manifold.tangentSpaceOpenEquiv p v)
+  set w' := tangentSpaceCastModel 𝓘(ℝ, HP) p.val (TauCeti.Manifold.tangentSpaceOpenEquiv p w)
   have hinnerP : inner ℝ v' w' = dxL v' * dxL w' + dyL v' * dyL w' := by
     rw [WithLp.prod_inner_apply, PiLp.inner_apply, Fin.sum_univ_one]
     change w'.fst 0 * v'.fst 0 + w'.snd * v'.snd = v'.fst 0 * w'.fst 0 + v'.snd * w'.snd

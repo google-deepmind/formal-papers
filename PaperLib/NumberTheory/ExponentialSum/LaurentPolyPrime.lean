@@ -764,9 +764,10 @@ private lemma coeff_fiberLaurent {R : Type*} [CommRing R] {m : ℕ}
       ∑ e ∈ f.coeff.support with e i = d,
         (a : R) * (f.coeff e : R) * ∏ j ∈ Finset.univ.erase i, ((y j ^ e j : Rˣ) : R) := by
   classical
-  rw [fiberLaurent, AddMonoidAlgebra.coeff_sum, Finset.sum_apply', Finset.sum_filter]
+  rw [fiberLaurent, AddMonoidAlgebra.coeff_sum, sum_apply, Finset.sum_filter]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
   rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- For a prime `p > max (f.laurentWidth i) |f.coeff e₀|` with `p ∤ a`, every fiber along `i`
 satisfies the univariate Bombieri--Weil bound `≤ f.laurentWidth i * √p`. -/
@@ -872,13 +873,13 @@ theorem exists_pos_norm_laurentTwistedExpSum_prime_le {m : ℕ}
   rw [hrpow_eq]
   by_cases hbig : B < p
   · let eFin : (Fin m → (ZMod p)ˣ) ≃ (ZMod p)ˣ × ({j : Fin m // j ≠ i} → (ZMod p)ˣ) :=
-      { toFun := fun x ↦ (x i, fun j ↦ x j.1)
+      { toFun := fun x ↦ (x i, fun j ↦ x j.val)
         invFun := fun p' j ↦ if h : j = i then p'.1 else p'.2 ⟨j, h⟩
         left_inv := fun x ↦ by ext j; by_cases h : j = i <;> simp [h]
         right_inv := fun ⟨u, y⟩ ↦ by
           refine Prod.ext (by simp) ?_
           funext j
-          simp [j.2] }
+          simp [j.property] }
     have hsum_eq : laurentTwistedExpSum f a p =
         ∑ y : {j : Fin m // j ≠ i} → (ZMod p)ˣ,
           ∑ u : (ZMod p)ˣ,

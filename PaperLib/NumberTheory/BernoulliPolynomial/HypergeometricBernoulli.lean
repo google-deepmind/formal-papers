@@ -47,6 +47,11 @@ $\mathcal{F}_N(X) = \sum_{m=0}^\infty \frac{N!}{(N + m)!} X^m = {}_1F_1(1; N + 1
   `Bernoulli.iteratedDeriv_hypergeomBernoulliGenKernel_zero`,
   `Bernoulli.hasSum_aeval_bernoulliHypergeom_mul_pow_div_factorial`,
   `Bernoulli.summable_norm_aeval_bernoulliHypergeom_mul_pow_div_factorial`
+
+## References
+
+* Kalyan Chakraborty, Takao Komatsu, *Generalized hypergeometric Bernoulli numbers*,
+  arXiv:2103.16124 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -697,7 +702,7 @@ private lemma four_sub_step_exp_bound {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1 / 2)
     nlinarith [sq_nonneg (t * Real.exp B)]
   calc t ^ 3 * Real.exp (Real.pi / y * x)
       < t ^ 3 * Real.exp (3 * B) := mul_lt_mul_of_pos_left (Real.exp_lt_exp.mpr hdx) (pow_pos ht0 3)
-    _ = (t * Real.exp B) ^ 3 := by rw [mul_pow, ← Real.exp_nat_mul]; push_cast; ring_nf
+    _ = (t * Real.exp B) ^ 3 := by rw [mul_pow, ← Real.exp_natCast_mul]; push_cast; ring_nf
     _ < 1 := hcube
 
 private lemma kummerM_one_add_one_ne_zero_of_im_pos {N : ℕ} (hN : 1 ≤ N) {z : ℂ}

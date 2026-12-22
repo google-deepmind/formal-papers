@@ -135,36 +135,36 @@ private lemma hull_singleton_smul_pos {x : E} {r : ℝ} (hr : 0 < r) :
 simplicial polyhedral fan. -/
 theorem HasRayGenerators.linearIndependent_subtype {Δ : PolyhedralFan E} {v : ι → E}
     (hSimp : Δ.IsSimplicial) (hv : Δ.HasRayGenerators v) {σ : PointedCone ℝ E}
-    (hσ : σ ∈ Δ.cones) : LinearIndependent ℝ (fun i : {i : ι // v i ∈ σ} ↦ v i.1) := by
+    (hσ : σ ∈ Δ.cones) : LinearIndependent ℝ (fun i : {i : ι // v i ∈ σ} ↦ v i.val) := by
   classical
   obtain ⟨s, hs_fin, hs_li, hs_hull⟩ := hSimp hσ
   let _ : Fintype s := hs_fin.fintype
-  have hw_li : LinearIndependent ℝ (fun a : s ↦ a.1) := linearIndependent_subtype_iff.mpr hs_li
-  have hσ_eq : σ = PointedCone.hull ℝ (Set.range fun a : s ↦ a.1) := by
+  have hw_li : LinearIndependent ℝ (fun a : s ↦ a.val) := linearIndependent_subtype_iff.mpr hs_li
+  have hσ_eq : σ = PointedCone.hull ℝ (Set.range fun a : s ↦ a.val) := by
     rw [Subtype.range_coe]; exact hs_hull.symm
-  have hex (i : {i : ι // v i ∈ σ}) : ∃ a : s, ∃ r : ℝ, 0 < r ∧ v i.1 = r • a.1 := by
-    let ρ : PointedCone ℝ E := PointedCone.hull ℝ ({v i.1} : Set E)
-    let F : σ.Face := ⟨ρ, Δ.isFaceOf_of_le hσ (hv.ray_mem_cones i.1)
-      (Submodule.span_le.mpr (singleton_subset_iff.mpr i.2))⟩
+  have hex (i : {i : ι // v i ∈ σ}) : ∃ a : s, ∃ r : ℝ, 0 < r ∧ v i.val = r • a.val := by
+    let ρ : PointedCone ℝ E := PointedCone.hull ℝ ({v i.val} : Set E)
+    let F : σ.Face := ⟨ρ, Δ.isFaceOf_of_le hσ (hv.ray_mem_cones i.val)
+      (Submodule.span_le.mpr (singleton_subset_iff.mpr i.property))⟩
     obtain ⟨a, ha_eq⟩ := Set.ncard_eq_one.mp (by
       rw [← Nat.card_coe_set_eq]
       exact (TauCeti.finrank_span_face_eq_card_faceOrderIsoSet
-        (fun a : s ↦ a.1) hw_li hσ_eq F).symm.trans
-        (PointedCone.finrank_span_coe_hull_singleton (hv.ne_zero i.1)))
-    have hρ_hull : ρ = PointedCone.hull ℝ ({a.1} : Set E) := by
+        (fun a : s ↦ a.val) hw_li hσ_eq F).symm.trans
+        (PointedCone.finrank_span_coe_hull_singleton (hv.ne_zero i.val)))
+    have hρ_hull : ρ = PointedCone.hull ℝ ({a.val} : Set E) := by
       have h1 := F.eq_hull_image hσ_eq
       rwa [← PointedCone.faceOrderIsoSet_apply hw_li hσ_eq F, ha_eq, Set.image_singleton] at h1
-    have hvi_mem : v i.1 ∈ PointedCone.hull ℝ ({a.1} : Set E) :=
+    have hvi_mem : v i.val ∈ PointedCone.hull ℝ ({a.val} : Set E) :=
       hρ_hull ▸ PointedCone.subset_hull (mem_singleton _)
     obtain ⟨r, hr0, hra⟩ := PointedCone.mem_hull_singleton.mp hvi_mem
     exact ⟨a, r, lt_of_le_of_ne hr0 fun h ↦
-      hv.ne_zero i.1 (by rw [← h, zero_smul] at hra; exact hra.symm), hra.symm⟩
+      hv.ne_zero i.val (by rw [← h, zero_smul] at hra; exact hra.symm), hra.symm⟩
   choose g r hr_pos hvr using hex
   have hg_inj : Function.Injective g := fun i j hij ↦ Subtype.ext <| hv.injective_hull <| by
     dsimp only
     rw [hvr i, hvr j, hull_singleton_smul_pos (hr_pos i), hull_singleton_smul_pos (hr_pos j), hij]
-  rw [show (fun i : {i : ι // v i ∈ σ} ↦ v i.1) =
-      fun i ↦ (Units.mk0 (r i) (hr_pos i).ne' : ℝˣ) • (g i).1 from
+  rw [show (fun i : {i : ι // v i ∈ σ} ↦ v i.val) =
+      fun i ↦ (Units.mk0 (r i) (hr_pos i).ne' : ℝˣ) • (g i).val from
     funext fun i ↦ by simp [hvr i, Units.smul_def]]
   exact (hw_li.comp g hg_inj).units_smul fun i ↦ Units.mk0 (r i) (hr_pos i).ne'
 
@@ -172,9 +172,9 @@ theorem HasRayGenerators.linearIndependent_subtype {Δ : PolyhedralFan E} {v : �
 `activeRays v σ`. -/
 theorem HasRayGenerators.linearIndependent_activeRays [Fintype ι] {Δ : PolyhedralFan E}
     {v : ι → E} (hSimp : Δ.IsSimplicial) (hv : Δ.HasRayGenerators v) {σ : PointedCone ℝ E}
-    (hσ : σ ∈ Δ.cones) : LinearIndependent ℝ (fun i : activeRays v σ ↦ v i.1) :=
+    (hσ : σ ∈ Δ.cones) : LinearIndependent ℝ (fun i : activeRays v σ ↦ v i.val) :=
   (hv.linearIndependent_subtype hSimp hσ).comp
-    (fun i : activeRays v σ ↦ ⟨i.1, mem_activeRays_iff.mp i.2⟩)
+    (fun i : activeRays v σ ↦ ⟨i.val, mem_activeRays_iff.mp i.property⟩)
     fun _ _ h ↦ Subtype.ext (congrArg Subtype.val h : _)
 
 /-- Active-ray cardinality bound: `(activeRays v σ).card ≤ finrank ℝ E` for every cone `σ` of a
@@ -191,12 +191,12 @@ theorem HasRayGenerators.eq_of_sum_smul_eq [Fintype ι] {Δ : PolyhedralFan E} {
     (hc₁ : ∀ i, v i ∉ σ → c₁ i = 0) (hc₂ : ∀ i, v i ∉ σ → c₂ i = 0)
     (hsum : ∑ i, c₁ i • v i = ∑ i, c₂ i • v i) : c₁ = c₂ := by
   have hsub (c : ι → ℝ) (hc : ∀ i, v i ∉ σ → c i = 0) :
-      ∑ i : activeRays v σ, c i.1 • v i.1 = ∑ i, c i • v i := by
+      ∑ i : activeRays v σ, c i.val • v i.val = ∑ i, c i • v i := by
     rw [Finset.sum_coe_sort (activeRays v σ) (fun i ↦ c i • v i)]
     exact Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ by
       rw [hc i (by simpa [mem_activeRays_iff] using hi), zero_smul]
   have hzero := Fintype.linearIndependent_iff.mp (hv.linearIndependent_activeRays hSimp hσ)
-    (fun i ↦ c₁ i.1 - c₂ i.1) (by
+    (fun i ↦ c₁ i.val - c₂ i.val) (by
       simp only [sub_smul, Finset.sum_sub_distrib, hsub c₁ hc₁, hsub c₂ hc₂, hsum, sub_self])
   ext i; by_cases hi : v i ∈ σ
   · exact sub_eq_zero.mp (hzero ⟨i, mem_activeRays_iff.mpr hi⟩)
@@ -231,11 +231,11 @@ theorem HasRayGenerators.mem_intrinsicInterior_iff {Δ : PolyhedralFan E} {v : �
       ∃ c : ι → ℝ, (∀ i, 0 ≤ c i) ∧ (∀ i, 0 < c i ↔ v i ∈ σ) ∧ ∑ i, c i • v i = x := by
   classical
   let J := activeRays v σ
-  have hli : LinearIndependent ℝ (fun j : J ↦ v j.1) := hv.linearIndependent_activeRays hSimp hσ
-  let W : Submodule ℝ E := Submodule.span ℝ (Set.range fun j : J ↦ v j.1)
+  have hli : LinearIndependent ℝ (fun j : J ↦ v j.val) := hv.linearIndependent_activeRays hSimp hσ
+  let W : Submodule ℝ E := Submodule.span ℝ (Set.range fun j : J ↦ v j.val)
   have hσW : (σ : Set E) ⊆ W := by
     rw [hv.cone_eq_hull hσ]
-    have hrange : v '' {i | v i ∈ σ} = Set.range fun j : J ↦ v j.1 := by
+    have hrange : v '' {i | v i ∈ σ} = Set.range fun j : J ↦ v j.val := by
       ext y; simp [J]
     rw [hrange]
     exact PointedCone.hull_le_span ℝ _
@@ -246,10 +246,10 @@ theorem HasRayGenerators.mem_intrinsicInterior_iff {Δ : PolyhedralFan E} {v : �
       rw [direction_affineSpan]
       refine Submodule.span_le.mpr ?_
       rintro _ ⟨j, rfl⟩
-      simpa using vsub_mem_vectorSpan ℝ (mem_activeRays_iff.mp j.2) σ.zero_mem
+      simpa using vsub_mem_vectorSpan ℝ (mem_activeRays_iff.mp j.property) σ.zero_mem
     simpa using AffineSubspace.vadd_mem_of_mem_direction (hdir hy) h0
   let b : Module.Basis J ℝ W := Module.Basis.span hli
-  have hb_coe (j : J) : (b j : E) = v j.1 := Module.Basis.coe_span_apply hli j
+  have hb_coe (j : J) : (b j : E) = v j.val := Module.Basis.coe_span_apply hli j
   constructor
   · intro hx_int
     obtain ⟨c, hc_nn, hc_out, hsum⟩ := hv.exists_nonneg_sum_eq hσ (intrinsicInterior_subset hx_int)
@@ -290,8 +290,8 @@ theorem HasRayGenerators.mem_intrinsicInterior_iff {Δ : PolyhedralFan E} {v : �
     rw [TauCeti.mem_intrinsicInterior_iff_eventually]
     refine ⟨by rw [haff]; exact hx_W, ?_⟩
     let φ : W →L[ℝ] (J → ℝ) := b.equivFun.toContinuousLinearEquiv.toContinuousLinearMap
-    have hφ_x (j : J) : φ ⟨x, hx_W⟩ j = c j.1 := by
-      have hx_sub : (⟨x, hx_W⟩ : W) = ∑ j : J, c j.1 • b j := by
+    have hφ_x (j : J) : φ ⟨x, hx_W⟩ j = c j.val := by
+      have hx_sub : (⟨x, hx_W⟩ : W) = ∑ j : J, c j.val • b j := by
         apply Subtype.ext
         rw [Submodule.coe_sum]
         simp only [Submodule.coe_smul, hb_coe]
@@ -303,16 +303,16 @@ theorem HasRayGenerators.mem_intrinsicInterior_iff {Δ : PolyhedralFan E} {v : �
     have hU_open : IsOpen U_W := isOpen_iInter_of_finite fun j ↦
       isOpen_lt continuous_const ((ContinuousLinearMap.proj j).comp φ).continuous
     have hx_U : (⟨x, hx_W⟩ : W) ∈ U_W := mem_iInter.mpr fun j ↦ by
-      rw [mem_ofPred_eq, hφ_x j]; exact (hc_pos j.1).mpr (mem_activeRays_iff.mp j.2)
+      rw [mem_ofPred_eq, hφ_x j]; exact (hc_pos j.val).mpr (mem_activeRays_iff.mp j.property)
     obtain ⟨V, hV_nhds, hVW⟩ := (mem_nhds_subtype _ _ _).mp (hU_open.mem_nhds hx_U)
     refine Filter.mem_of_superset hV_nhds fun y hyV hyA ↦ ?_
     have hyW : y ∈ W := by rwa [haff] at hyA
-    have hy_coe : y = ∑ j : J, (φ ⟨y, hyW⟩ j) • v j.1 := by
+    have hy_coe : y = ∑ j : J, (φ ⟨y, hyW⟩ j) • v j.val := by
       have := congrArg Subtype.val (b.sum_equivFun ⟨y, hyW⟩).symm
       simpa [Submodule.coe_sum, hb_coe, φ] using this
     rw [hy_coe]
     exact σ.sum_mem fun j _ ↦ PointedCone.smul_mem σ
-      (mem_iInter.mp (hVW hyV) j).le (mem_activeRays_iff.mp j.2)
+      (mem_iInter.mp (hVW hyV) j).le (mem_activeRays_iff.mp j.property)
 
 /-! ### 2. Conical barycentric coordinates `[u]^Δ` -/
 
@@ -464,8 +464,8 @@ theorem exists_linearMap_eqOn_coneCoords {Δ : PolyhedralFan E} {v : ι → E}
     ∃ L : E →ₗ[ℝ] (ι → ℝ), Set.EqOn (Δ.coneCoords v) L (σ : Set E) := by
   classical
   let J := activeRays v σ
-  have hli : LinearIndependent ℝ (fun j : J ↦ v j.1) := hv.linearIndependent_activeRays hSimp hσ
-  let W : Submodule ℝ E := Submodule.span ℝ (Set.range fun j : J ↦ v j.1)
+  have hli : LinearIndependent ℝ (fun j : J ↦ v j.val) := hv.linearIndependent_activeRays hSimp hσ
+  let W : Submodule ℝ E := Submodule.span ℝ (Set.range fun j : J ↦ v j.val)
   obtain ⟨π, hπ⟩ := W.subtype.exists_leftInverse_of_injective W.ker_subtype
   let b : Module.Basis J ℝ W := Module.Basis.span hli
   let extMap : (J → ℝ) →ₗ[ℝ] (ι → ℝ) :=
@@ -473,20 +473,20 @@ theorem exists_linearMap_eqOn_coneCoords {Δ : PolyhedralFan E} {v : ι → E}
       map_add' := fun f g ↦ by ext i; by_cases hi : i ∈ J <;> simp [hi]
       map_smul' := fun r f ↦ by ext i; by_cases hi : i ∈ J <;> simp [hi] }
   let L : E →ₗ[ℝ] (ι → ℝ) := extMap.comp (b.equivFun.toLinearMap.comp π)
-  have hLv (j : J) : L (v j.1) = Pi.single j.1 1 := by
-    have hπv : π (v j.1) = b j := by
-      have hvW : (⟨v j.1, Submodule.subset_span ⟨j, rfl⟩⟩ : W) = b j :=
+  have hLv (j : J) : L (v j.val) = Pi.single j.val 1 := by
+    have hπv : π (v j.val) = b j := by
+      have hvW : (⟨v j.val, Submodule.subset_span ⟨j, rfl⟩⟩ : W) = b j :=
         Subtype.ext (Module.Basis.coe_span_apply hli j).symm
-      rw [← hvW]; exact LinearMap.congr_fun hπ ⟨v j.1, Submodule.subset_span ⟨j, rfl⟩⟩
+      rw [← hvW]; exact LinearMap.congr_fun hπ ⟨v j.val, Submodule.subset_span ⟨j, rfl⟩⟩
     ext i
     simp only [L, extMap, LinearMap.coe_comp, LinearMap.coe_mk, AddHom.coe_mk, Function.comp_apply,
-      LinearEquiv.coe_coe, hπv, Module.Basis.equivFun_self]
+      LinearEquiv.coe_toLinearMap, hπv, Module.Basis.equivFun_self]
     by_cases hi : i ∈ J
     · rw [dite_eq_left_of_eq_true (eq_true hi)]
-      exact (eq_or_ne i j.1).elim (fun h ↦ by subst h; simp) fun h ↦ by
+      exact (eq_or_ne i j.val).elim (fun h ↦ by subst h; simp) fun h ↦ by
         have hne' : (⟨i, hi⟩ : J) ≠ j := fun hEq ↦ h (congrArg Subtype.val hEq)
         simp [h, hne'.symm]
-    · simp [hi, (show i ≠ j.1 from fun h ↦ hi (h ▸ j.2)).symm]
+    · simp [hi, (show i ≠ j.val from fun h ↦ hi (h ▸ j.property)).symm]
   refine ⟨L, fun u hu ↦ ?_⟩
   obtain ⟨c, hc_nn, hc_out, hsum⟩ := hv.exists_nonneg_sum_eq hσ hu
   rw [coneCoords_eq_of_mem_cone hComp hSimp hv hσ hc_nn hc_out hsum, ← hsum, map_sum]
@@ -506,15 +506,16 @@ theorem continuous_coneCoords {Δ : PolyhedralFan E} {v : ι → E}
     (hComp : Δ.IsComplete) (hSimp : Δ.IsSimplicial) (hv : Δ.HasRayGenerators v) :
     Continuous (Δ.coneCoords v) := by
   rw [continuous_iff_isClosed]; intro U hU
-  choose L hL using fun σ : Δ.cones ↦ exists_linearMap_eqOn_coneCoords hComp hSimp hv σ.2
-  have hpre : Δ.coneCoords v ⁻¹' U = ⋃ σ : Δ.cones, (σ.1 : Set E) ∩ L σ ⁻¹' U := by
+  choose L hL using fun σ : Δ.cones ↦ exists_linearMap_eqOn_coneCoords hComp hSimp hv σ.property
+  have hpre : Δ.coneCoords v ⁻¹' U = ⋃ σ : Δ.cones, (σ.val : Set E) ∩ L σ ⁻¹' U := by
     ext x; simp only [mem_preimage, mem_iUnion, mem_inter_iff]
     refine ⟨fun hx ↦ ?_, fun ⟨σ, hxσ, hxL⟩ ↦ by rwa [hL σ hxσ]⟩
     obtain ⟨σ, hσ, hxσ⟩ := Δ.isComplete_iff.mp hComp x
     exact ⟨⟨σ, hσ⟩, hxσ, by rwa [← hL ⟨σ, hσ⟩ hxσ]⟩
   rw [hpre]
   exact isClosed_iUnion_of_finite fun σ ↦
-    (PointedCone.FG.isClosed (Δ.isFG σ.2)).inter (hU.preimage (L σ).continuous_of_finiteDimensional)
+    (PointedCone.FG.isClosed (Δ.isFG σ.property)).inter (hU.preimage
+        (L σ).continuous_of_finiteDimensional)
 
 end ConeCoords
 
@@ -525,22 +526,22 @@ section ConeCoordsBound
 /-- **Maximal coordinate constant** `c^Δ` (`Δ.coneCoordsBound v`): the supremum of
 `Δ.coneCoords v u i` over all unit vectors `u ∈ Metric.sphere 0 1` and ray indices `i : ι`. -/
 noncomputable def coneCoordsBound (Δ : PolyhedralFan E) (v : ι → E) : ℝ :=
-  sSup ((fun p : Metric.sphere (0 : E) 1 × ι ↦ Δ.coneCoords v p.1.1 p.2) '' Set.univ)
+  sSup ((fun p : Metric.sphere (0 : E) 1 × ι ↦ Δ.coneCoords v p.1.val p.2) '' Set.univ)
 
 /-- Definitional unfolding of `PolyhedralFan.coneCoordsBound`. -/
 theorem coneCoordsBound_def (Δ : PolyhedralFan E) (v : ι → E) :
     Δ.coneCoordsBound v =
-      sSup ((fun p : Metric.sphere (0 : E) 1 × ι ↦ Δ.coneCoords v p.1.1 p.2) '' Set.univ) := rfl
+      sSup ((fun p : Metric.sphere (0 : E) 1 × ι ↦ Δ.coneCoords v p.1.val p.2) '' Set.univ) := rfl
 
 private lemma isCompact_sphere_prod_image {Δ : PolyhedralFan E} {v : ι → E}
     (hComp : Δ.IsComplete) (hSimp : Δ.IsSimplicial) (hv : Δ.HasRayGenerators v) :
-    IsCompact ((fun p : Metric.sphere (0 : E) 1 × ι ↦ Δ.coneCoords v p.1.1 p.2) '' Set.univ) := by
+    IsCompact ((fun p : Metric.sphere (0 : E) 1 × ι ↦ Δ.coneCoords v p.1.val p.2) '' Set.univ) := by
   let _ : TopologicalSpace ι := ⊥; let _ : DiscreteTopology ι := ⟨rfl⟩
   let _ : CompactSpace (Metric.sphere (0 : E) 1) :=
     isCompact_iff_compactSpace.mp (isCompact_sphere (0 : E) 1)
-  have hcont : Continuous fun p : Metric.sphere (0 : E) 1 × ι ↦ Δ.coneCoords v p.1.1 p.2 :=
+  have hcont : Continuous fun p : Metric.sphere (0 : E) 1 × ι ↦ Δ.coneCoords v p.1.val p.2 :=
     continuous_prod_of_discrete_right.mpr fun i ↦
-      (continuous_apply i).comp ((continuous_coneCoords hComp hSimp hv).comp continuous_subtype_val)
+      (continuous_apply i).comp ((continuous_coneCoords hComp hSimp hv).comp continuous_subtypeVal)
   exact isCompact_univ.image hcont
 
 /-- For every unit vector `u` (`‖u‖ = 1`) and index `i`, `Δ.coneCoords v u i ≤ Δ.coneCoordsBound v`.
@@ -580,7 +581,7 @@ theorem exists_mem_sphere_coneCoords_eq_coneCoordsBound [Nontrivial E] [Nonempty
   obtain ⟨u₀, hu₀⟩ := (NormedSpace.sphere_nonempty (E := E) (x := 0) (r := 1)).mpr zero_le_one
   obtain ⟨i₀⟩ := ‹Nonempty ι›
   have himg_ne : ((fun p : Metric.sphere (0 : E) 1 × ι ↦
-      Δ.coneCoords v p.1.1 p.2) '' Set.univ).Nonempty := ⟨_, ⟨(⟨u₀, hu₀⟩, i₀), mem_univ _, rfl⟩⟩
+      Δ.coneCoords v p.1.val p.2) '' Set.univ).Nonempty := ⟨_, ⟨(⟨u₀, hu₀⟩, i₀), mem_univ _, rfl⟩⟩
   obtain ⟨y, ⟨⟨⟨u, hu⟩, i⟩, -, rfl⟩, hmax⟩ := himg_cpt.exists_isMaxOn himg_ne continuousOn_id
   exact ⟨u, by simpa using hu, i, le_antisymm
     (le_csSup himg_cpt.bddAbove ⟨(⟨u, hu⟩, i), mem_univ _, rfl⟩)
@@ -1020,7 +1021,7 @@ theorem salient_squarePyramidConeFinThree :
   have hcoord2 : ∀ y ∈ squarePyramidConeFinThree, 0 ≤ y 2 := fun y hy ↦
     Submodule.span_induction (p := fun z _ ↦ 0 ≤ z 2)
       (by rintro _ ⟨i, rfl⟩; fin_cases i <;> simp [squarePyramidGenFinThree]) (by simp)
-      (fun _ _ _ _ ha hb ↦ add_nonneg ha hb) (fun c _ _ ha ↦ mul_nonneg c.2 ha) hy
+      (fun _ _ _ _ ha hb ↦ add_nonneg ha hb) (fun c _ _ ha ↦ mul_nonneg c.val_nonneg ha) hy
   have hx2 : x 2 = 0 := le_antisymm (by simpa using hcoord2 (-x) hnx) (hcoord2 x hx)
   rw [squarePyramidConeFinThree, ← Set.image_univ] at hx
   obtain ⟨c, -, hc_nn, hsum⟩ := PointedCone.mem_hull_image_iff_linearCombination.mp hx
@@ -1051,7 +1052,9 @@ private lemma isFaceOf_ray_squarePyramidConeFinThree (i : Fin 4) :
     Submodule.span_induction (p := fun z _ ↦ 0 ≤ l i z)
       (by rintro _ ⟨j, rfl⟩; fin_cases i <;> fin_cases j <;> norm_num [l, squarePyramidGenFinThree])
       (by simp) (fun _ _ _ _ ha hb ↦ by rw [map_add]; exact add_nonneg ha hb)
-      (fun c _ _ ha ↦ by rw [← Nonneg.coe_smul, map_smul, smul_eq_mul]; exact mul_nonneg c.2 ha) hy
+      (fun c _ _ ha ↦ by
+        rw [← Nonneg.coe_smul, map_smul, smul_eq_mul]
+        exact mul_nonneg c.val_nonneg ha) hy
   have hface_ker := PointedCone.isFaceOf_inf_ker hl_C
   suffices hEq : squarePyramidConeFinThree ⊓ PointedCone.ofSubmodule (LinearMap.ker (l i)) =
       PointedCone.hull ℝ ({squarePyramidGenFinThree i} : Set _) by rwa [hEq] at hface_ker
@@ -1079,10 +1082,10 @@ theorem not_isSimplicial_squarePyramidConeFinThree :
     ¬ squarePyramidConeFinThree.IsSimplicial := by
   classical
   rintro ⟨s, hs_fin, hs_li, hs_hull⟩; let _ : Fintype s := hs_fin.fintype
-  have hw_li : LinearIndependent ℝ (fun a : s ↦ a.1) := linearIndependent_subtype_iff.mpr hs_li
+  have hw_li : LinearIndependent ℝ (fun a : s ↦ a.val) := linearIndependent_subtype_iff.mpr hs_li
   have hcard_s : Fintype.card s ≤ 3 := by
     simpa [finrank_euclideanSpace_fin] using hw_li.fintype_card_le_finrank
-  have hσ_eq : squarePyramidConeFinThree = PointedCone.hull ℝ (Set.range fun a : s ↦ a.1) := by
+  have hσ_eq : squarePyramidConeFinThree = PointedCone.hull ℝ (Set.range fun a : s ↦ a.val) := by
     rw [Subtype.range_coe]; exact hs_hull.symm
   let F : Fin 4 → squarePyramidConeFinThree.Face := fun i ↦
     ⟨PointedCone.hull ℝ ({squarePyramidGenFinThree i} : Set _),
@@ -1093,7 +1096,7 @@ theorem not_isSimplicial_squarePyramidConeFinThree :
   have hex (i : Fin 4) : ∃ a : s, PointedCone.faceOrderIsoSet hw_li hσ_eq (F i) = {a} := by
     apply Set.ncard_eq_one.mp; rw [← Nat.card_coe_set_eq]
     exact (TauCeti.finrank_span_face_eq_card_faceOrderIsoSet
-      (fun a : s ↦ a.1) hw_li hσ_eq (F i)).symm.trans
+      (fun a : s ↦ a.val) hw_li hσ_eq (F i)).symm.trans
       (PointedCone.finrank_span_coe_hull_singleton (hgen_ne i))
   choose g hg using hex
   have hg_inj : Function.Injective g := fun i j hij ↦ by

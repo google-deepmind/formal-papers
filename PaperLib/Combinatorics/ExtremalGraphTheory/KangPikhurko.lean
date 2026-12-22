@@ -50,6 +50,8 @@ Equivalently, it is a complete blow-up of the 5-cycle `C₅` with part sizes
   **13** (1962), 443–455.
 - M. Kang and O. Pikhurko, *Maximum $K_{r+1}$-free graphs which are not $r$-partite*,
   Mat. Stud. **24** (2005), 12–20.
+* Zhen He, Nika Salia, Casey Tompkins, Xiutao Zhu, *Turán-Type Extremal Results for Distance-$k$
+  Graphs*, arXiv:2604.28060 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -233,11 +235,11 @@ theorem IsKangPikhurkoGraph.not_isBipartite {V : Type*} [Fintype V] {G : SimpleG
   have h34 : G.Adj a₁ b'' := (hadj _ _).mpr (Or.inr (Or.inr (Or.inl ⟨rfl, hb''⟩)))
   have h40 : G.Adj b'' a₀ := (hadj _ _).mpr (Or.inr (Or.inl ⟨Or.inr hb'', ha₀⟩))
   rintro ⟨f⟩
-  have c01 : (f a₀).1 ≠ (f b').1 := fun h ↦ f.valid h01 (Fin.ext h)
-  have c12 : (f b').1 ≠ (f a₂).1 := fun h ↦ f.valid h12 (Fin.ext h)
-  have c23 : (f a₂).1 ≠ (f a₁).1 := fun h ↦ f.valid h23 (Fin.ext h)
-  have c34 : (f a₁).1 ≠ (f b'').1 := fun h ↦ f.valid h34 (Fin.ext h)
-  have c40 : (f b'').1 ≠ (f a₀).1 := fun h ↦ f.valid h40 (Fin.ext h)
+  have c01 : (f a₀).val ≠ (f b').val := fun h ↦ f.valid h01 (Fin.ext h)
+  have c12 : (f b').val ≠ (f a₂).val := fun h ↦ f.valid h12 (Fin.ext h)
+  have c23 : (f a₂).val ≠ (f a₁).val := fun h ↦ f.valid h23 (Fin.ext h)
+  have c34 : (f a₁).val ≠ (f b'').val := fun h ↦ f.valid h34 (Fin.ext h)
+  have c40 : (f b'').val ≠ (f a₀).val := fun h ↦ f.valid h40 (Fin.ext h)
   omega
 
 /-- Every Kang–Pikhurko graph on `n` vertices has exactly `(n - 1) ^ 2 / 4 + 1` edges. -/
@@ -342,19 +344,20 @@ private lemma completeBipartite_turan_iff {V : Type*} [Fintype V] {a₂ : V} {A 
     (hdAB : Disjoint A B) (ha₂A : a₂ ∉ A) (ha₂B : a₂ ∉ B)
     (hcov : ∀ v : V, v ∈ A ∨ v ∈ B ∨ v = a₂)
     (H : SimpleGraph {v : V // v ≠ a₂})
-    (hH : ∀ x y : {v : V // v ≠ a₂}, H.Adj x y ↔ (x.1 ∈ A ∧ y.1 ∈ B) ∨ (x.1 ∈ B ∧ y.1 ∈ A)) :
+    (hH : ∀ x y : {v : V // v ≠ a₂}, H.Adj x y ↔
+        (x.val ∈ A ∧ y.val ∈ B) ∨ (x.val ∈ B ∧ y.val ∈ A)) :
     Nonempty (H ≃g turanGraph (Fintype.card V - 1) 2) ↔
       A.card ≤ B.card + 1 ∧ B.card ≤ A.card + 1 := by
   classical
   let emb : {v : V // v ≠ a₂} ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
-  let A' : Finset {v : V // v ≠ a₂} := Finset.univ.filter fun x ↦ x.1 ∈ A
-  let B' : Finset {v : V // v ≠ a₂} := Finset.univ.filter fun x ↦ x.1 ∈ B
+  let A' : Finset {v : V // v ≠ a₂} := Finset.univ.filter fun x ↦ x.val ∈ A
+  let B' : Finset {v : V // v ≠ a₂} := Finset.univ.filter fun x ↦ x.val ∈ B
   have hA'_card : A'.card = A.card := by
-    refine Finset.card_bij (fun x _ ↦ x.1) (fun x hx ↦ (Finset.mem_filter.mp hx).2)
+    refine Finset.card_bij (fun x _ ↦ x.val) (fun x hx ↦ (Finset.mem_filter.mp hx).2)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun v hv ↦ ?_)
     exact ⟨⟨v, fun h ↦ ha₂A (h ▸ hv)⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩, rfl⟩
   have hB'_card : B'.card = B.card := by
-    refine Finset.card_bij (fun x _ ↦ x.1) (fun x hx ↦ (Finset.mem_filter.mp hx).2)
+    refine Finset.card_bij (fun x _ ↦ x.val) (fun x hx ↦ (Finset.mem_filter.mp hx).2)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun v hv ↦ ?_)
     exact ⟨⟨v, fun h ↦ ha₂B (h ▸ hv)⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩, rfl⟩
   have hdA'B' : Disjoint A' B' := by
@@ -364,7 +367,7 @@ private lemma completeBipartite_turan_iff {V : Type*} [Fintype V] {a₂ : V} {A 
   have huniv' : A' ∪ B' = Finset.univ := by
     ext x
     simp only [A', B', Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-    exact (hcov x.1).imp_right fun h ↦ h.resolve_right x.2
+    exact (hcov x.val).imp_right fun h ↦ h.resolve_right x.property
   have hcardW : Fintype.card {v : V // v ≠ a₂} = Fintype.card V - 1 := by
     have h1 : Fintype.card {x : V // x = a₂} = 1 := Fintype.card_unique
     rw [Fintype.card_subtype_compl, h1]
@@ -373,15 +376,15 @@ private lemma completeBipartite_turan_iff {V : Type*} [Fintype V] {a₂ : V} {A 
       hcardW]
   have hH_edges : H.edgeFinset.card = A.card * B.card := by
     have hdegA : ∀ x ∈ A', H.degree x = B'.card := fun x hx ↦ by
-      have hxA : x.1 ∈ A := (Finset.mem_filter.mp hx).2
-      have hxB : x.1 ∉ B := Finset.disjoint_left.mp hdAB hxA
+      have hxA : x.val ∈ A := (Finset.mem_filter.mp hx).2
+      have hxB : x.val ∉ B := Finset.disjoint_left.mp hdAB hxA
       rw [← SimpleGraph.card_neighborFinset_eq_degree]
       congr 1; ext y
       simp only [SimpleGraph.mem_neighborFinset, hH, hxA, hxB, true_and, false_and, or_false,
         B', Finset.mem_filter, Finset.mem_univ]
     have hdegB : ∀ x ∈ B', H.degree x = A'.card := fun x hx ↦ by
-      have hxB : x.1 ∈ B := (Finset.mem_filter.mp hx).2
-      have hxA : x.1 ∉ A := Finset.disjoint_right.mp hdAB hxB
+      have hxB : x.val ∈ B := (Finset.mem_filter.mp hx).2
+      have hxA : x.val ∉ A := Finset.disjoint_right.mp hdAB hxB
       rw [← SimpleGraph.card_neighborFinset_eq_degree]
       congr 1; ext y
       simp only [SimpleGraph.mem_neighborFinset, hH, hxA, hxB, true_and, false_and, false_or,
@@ -481,7 +484,7 @@ theorem isKangPikhurkoGraph_iff_from_turan {V : Type*} [Fintype V] (G : SimpleGr
         (∃ H : SimpleGraph {v : V // v ≠ a₂},
           Nonempty (H ≃g turanGraph (Fintype.card V - 1) 2) ∧
           (∀ x y : {v : V // v ≠ a₂},
-            H.Adj x y ↔ (x.1 ∈ A ∧ y.1 ∈ B) ∨ (x.1 ∈ B ∧ y.1 ∈ A))) ∧
+            H.Adj x y ↔ (x.val ∈ A ∧ y.val ∈ B) ∨ (x.val ∈ B ∧ y.val ∈ A))) ∧
         ∀ u w : V, G.Adj u w ↔
           (((u ∈ A ∧ w ∈ B) ∨ (u ∈ B ∧ w ∈ A)) ∧
             ¬(u = a₁ ∧ w ∈ B') ∧ ¬(u ∈ B' ∧ w = a₁)) ∨
@@ -510,7 +513,7 @@ theorem isKangPikhurkoGraph_iff_from_turan {V : Type*} [Fintype V] (G : SimpleGr
       · exact Or.inl (Finset.mem_insert_self _ _)
       · exact Or.inr (Or.inr rfl)
     let H : SimpleGraph {v : V // v ≠ a₂} :=
-      { Adj := fun x y ↦ (x.1 ∈ A ∧ y.1 ∈ B) ∨ (x.1 ∈ B ∧ y.1 ∈ A)
+      { Adj := fun x y ↦ (x.val ∈ A ∧ y.val ∈ B) ∨ (x.val ∈ B ∧ y.val ∈ A)
         symm := ⟨fun _ _ h ↦ h.elim (fun ⟨h1, h2⟩ ↦ Or.inr ⟨h2, h1⟩)
           (fun ⟨h1, h2⟩ ↦ Or.inl ⟨h2, h1⟩)⟩
         loopless := ⟨fun x h ↦ h.elim (fun ⟨h1, h2⟩ ↦ Finset.disjoint_left.mp hdAB h1 h2)
@@ -675,8 +678,8 @@ private lemma min_odd_cycle_props {V : Type*} {G : SimpleGraph V} [DecidableRel 
     (hc_adj : ∀ n, G.Adj (c n) (c (n + 1)))
     (hk_min : ∀ L : ℕ, L % 2 = 1 →
       (∃ c' : ℕ → V, (∀ n, c' (n + L) = c' n) ∧ (∀ n, G.Adj (c' n) (c' (n + 1)))) → k ≤ L) :
-    5 ≤ k ∧ Function.Injective (fun i : Fin k ↦ c i.1) ∧
-      ∀ u : V, (Finset.univ.filter fun i : Fin k ↦ G.Adj u (c i.1)).card ≤ 2 := by
+    5 ≤ k ∧ Function.Injective (fun i : Fin k ↦ c i.val) ∧
+      ∀ u : V, (Finset.univ.filter fun i : Fin k ↦ G.Adj u (c i.val)).card ≤ 2 := by
   have hk_ge_5 : 5 ≤ k := by
     by_contra hk_lt
     rcases (show k = 1 ∨ k = 3 by omega) with rfl | rfl
@@ -697,18 +700,18 @@ private lemma min_odd_cycle_props {V : Type*} {G : SimpleGraph V} [DecidableRel 
       rw [show (n + 1) % L = 0 by rw [← Nat.mod_add_mod, heqL, Nat.mod_self], add_zero, ← heq,
         ← show a + n % L + 1 = a + L by omega]
       exact hc_adj (a + n % L)
-  have hinj : Function.Injective (fun i : Fin k ↦ c i.1) := by
+  have hinj : Function.Injective (fun i : Fin k ↦ c i.val) := by
     intro i j hij
     by_contra hne
-    wlog hlt : i.1 < j.1 generalizing i j
+    wlog hlt : i.val < j.val generalizing i j
     · exact this hij.symm (Ne.symm hne) (by omega)
-    let d := j.1 - i.1
-    have h1 : c (i.1 + d) = c i.1 := by rw [show i.1 + d = j.1 by omega]; exact hij.symm
-    have h2 : c (j.1 + (k - d)) = c j.1 := by
-      rw [show j.1 + (k - d) = i.1 + k by omega, hk_per i.1]; exact hij
+    let d := j.val - i.val
+    have h1 : c (i.val + d) = c i.val := by rw [show i.val + d = j.val by omega]; exact hij.symm
+    have h2 : c (j.val + (k - d)) = c j.val := by
+      rw [show j.val + (k - d) = i.val + k by omega, hk_per i.val]; exact hij
     by_cases hpar : d % 2 = 1
-    · have := hk_min d hpar (hshortcut i.1 d (by omega) h1); omega
-    · have := hk_min (k - d) (by omega) (hshortcut j.1 (k - d) (by omega) h2); omega
+    · have := hk_min d hpar (hshortcut i.val d (by omega) h1); omega
+    · have := hk_min (k - d) (by omega) (hshortcut j.val (k - d) (by omega) h2); omega
   have hchord : ∀ (u : V) (a L : ℕ), 1 ≤ L → G.Adj u (c a) → G.Adj u (c (a + L)) →
       ∃ c' : ℕ → V, (∀ n, c' (n + (L + 2)) = c' n) ∧ (∀ n, G.Adj (c' n) (c' (n + 1))) := by
     intro u a L hL hu1 hu2
@@ -750,20 +753,20 @@ private lemma min_odd_cycle_props {V : Type*} {G : SimpleGraph V} [DecidableRel 
   push Not at hgt
   obtain ⟨a, ha, b, hb, d, hd, hab, had, hbd⟩ := Finset.two_lt_card.mp hgt
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha hb hd
-  have hne_ab : a.1 ≠ b.1 := fun h ↦ hab (Fin.ext h)
-  have hne_ad : a.1 ≠ d.1 := fun h ↦ had (Fin.ext h)
-  have hne_bd : b.1 ≠ d.1 := fun h ↦ hbd (Fin.ext h)
+  have hne_ab : a.val ≠ b.val := fun h ↦ hab (Fin.ext h)
+  have hne_ad : a.val ≠ d.val := fun h ↦ had (Fin.ext h)
+  have hne_bd : b.val ≠ d.val := fun h ↦ hbd (Fin.ext h)
   rcases Nat.lt_or_gt_of_ne hne_ab with h1 | h1
   · rcases Nat.lt_or_gt_of_ne hne_bd with h2 | h2
-    · exact htriple u a.1 b.1 d.1 h1 h2 d.2 ha hb hd
+    · exact htriple u a.val b.val d.val h1 h2 d.isLt ha hb hd
     · rcases Nat.lt_or_gt_of_ne hne_ad with h3 | h3
-      · exact htriple u a.1 d.1 b.1 h3 h2 b.2 ha hd hb
-      · exact htriple u d.1 a.1 b.1 h3 h1 b.2 hd ha hb
+      · exact htriple u a.val d.val b.val h3 h2 b.isLt ha hd hb
+      · exact htriple u d.val a.val b.val h3 h1 b.isLt hd ha hb
   · rcases Nat.lt_or_gt_of_ne hne_bd with h2 | h2
     · rcases Nat.lt_or_gt_of_ne hne_ad with h3 | h3
-      · exact htriple u b.1 a.1 d.1 h1 h3 d.2 hb ha hd
-      · exact htriple u b.1 d.1 a.1 h2 h3 a.2 hb hd ha
-    · exact htriple u d.1 b.1 a.1 h2 h1 a.2 hd hb ha
+      · exact htriple u b.val a.val d.val h1 h3 d.isLt hb ha hd
+      · exact htriple u b.val d.val a.val h2 h3 a.isLt hb hd ha
+    · exact htriple u d.val b.val a.val h2 h1 a.isLt hd hb ha
 
 /-- Every finite non-bipartite triangle-free simple graph has at least `5` vertices. -/
 theorem five_le_card_of_not_isBipartite_of_cliqueFree_three
@@ -809,8 +812,8 @@ private lemma turan_bipartition_of_card_edgeFinset {W : Type*} [Fintype W] [Deci
     rw [turanNumber_two, ← h_eq] at hle
     exact hle
   obtain ⟨φ⟩ := (isTuranMaximal_iff_nonempty_iso_turanGraph (G := H) (by omega : 0 < 2)).mp hmax
-  let P : Finset W := Finset.univ.filter fun x ↦ (φ x).1 % 2 = 0
-  let Q : Finset W := Finset.univ.filter fun x ↦ (φ x).1 % 2 = 1
+  let P : Finset W := Finset.univ.filter fun x ↦ (φ x).val % 2 = 0
+  let Q : Finset W := Finset.univ.filter fun x ↦ (φ x).val % 2 = 1
   have hdPQ : Disjoint P Q := by
     rw [Finset.disjoint_left]; intro x hxP hxQ
     simp only [P, Q, Finset.mem_filter, Finset.mem_univ, true_and] at hxP hxQ; omega
@@ -867,7 +870,7 @@ private lemma exists_rotated_bipartition_fin5 {V : Type*} [DecidableEq V]
       obtain ⟨w₁, rfl⟩ := Finset.card_eq_one.mp hQ1
       exact ⟨cls w₁, {w₁}, ∅, hdPQ.symm, by simpa [Finset.union_comm] using hPQ_union,
         hbal2, hbal1, Or.inr ⟨rfl, rfl⟩, by simp, by simp⟩
-  · obtain ⟨u₀, hu₀⟩ := Finset.nonempty_iff_ne_empty.mpr hP
+  · obtain ⟨u₀, hu₀⟩ := Finset.ne_empty_iff_nonempty.mp hP
     by_cases hQ : Q = ∅
     · subst hQ
       have hP1 : P.card = 1 := by
@@ -876,7 +879,7 @@ private lemma exists_rotated_bipartition_fin5 {V : Type*} [DecidableEq V]
         omega
       obtain ⟨u₁, rfl⟩ := Finset.card_eq_one.mp hP1
       exact ⟨cls u₁, {u₁}, ∅, hdPQ, hPQ_union, hbal1, hbal2, Or.inl ⟨rfl, rfl⟩, by simp, by simp⟩
-    · obtain ⟨w₀, hw₀⟩ := Finset.nonempty_iff_ne_empty.mpr hQ
+    · obtain ⟨w₀, hw₀⟩ := Finset.ne_empty_iff_nonempty.mp hQ
       by_cases hallP : ∀ u ∈ P, cls u = cls u₀
       · exact ⟨cls u₀, P, Q, hdPQ, hPQ_union, hbal1, hbal2, Or.inl ⟨rfl, rfl⟩, hallP,
           fun w hw ↦ hcls_adj u₀ hu₀ w hw⟩
@@ -900,7 +903,7 @@ theorem card_edgeFinset_eq_iff_isKangPikhurkoGraph
   classical
   obtain ⟨k, c, hk_odd, hk_per, hc_adj, hk_min⟩ := exists_min_odd_cycle G h_nonbip
   obtain ⟨hk_ge_5, hc_inj, hle2⟩ := min_odd_cycle_props h_tri hk_odd hk_per hc_adj hk_min
-  let S : Finset V := Finset.univ.image fun i : Fin k ↦ c i.1
+  let S : Finset V := Finset.univ.image fun i : Fin k ↦ c i.val
   let R : Finset V := Finset.univ \ S
   have hS_card : S.card = k := by
     rw [Finset.card_image_of_injective _ hc_inj, Finset.card_univ, Fintype.card_fin]
@@ -910,8 +913,8 @@ theorem card_edgeFinset_eq_iff_isKangPikhurkoGraph
     rw [Finset.card_univ] at h
     omega
   have h_adj_S : ∀ u : V, (S.filter (G.Adj u)).card =
-      (Finset.univ.filter fun i : Fin k ↦ G.Adj u (c i.1)).card := fun u ↦ by
-    refine (Finset.card_bij (fun i _ ↦ c i.1) ?_ (fun _ _ _ _ h ↦ hc_inj h) ?_).symm
+      (Finset.univ.filter fun i : Fin k ↦ G.Adj u (c i.val)).card := fun u ↦ by
+    refine (Finset.card_bij (fun i _ ↦ c i.val) ?_ (fun _ _ _ _ h ↦ hc_inj h) ?_).symm
     · intro i hi
       exact Finset.mem_filter.mpr
         ⟨Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩, (Finset.mem_filter.mp hi).2⟩
@@ -950,23 +953,24 @@ theorem card_edgeFinset_eq_iff_isKangPikhurkoGraph
       _ = 2 * R.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
   let GR := G.induce (R : Set V)
   have hGR_tri : GR.CliqueFree 3 := fun s hs ↦ by
-    refine h_tri (s.map ⟨Subtype.val, Subtype.val_injective⟩) ⟨?_, by simp [hs.2]⟩
+    refine h_tri (s.map ⟨Subtype.val, Subtype.val_injective⟩) ⟨?_, by simp [hs.card_eq]⟩
     intro x hx y hy hxy
     simp only [Finset.coe_map, Function.Embedding.coeFn_mk, Set.mem_image] at hx hy
     obtain ⟨a, ha, rfl⟩ := hx; obtain ⟨b, hb, rfl⟩ := hy
-    exact hs.1 ha hb (fun hab ↦ hxy (congrArg Subtype.val hab))
+    exact hs.isClique ha hb (fun hab ↦ hxy (congrArg Subtype.val hab))
   have hcardR : Fintype.card (R : Set V) = R.card := Fintype.card_coe R
   have hGR_le : GR.edgeFinset.card ≤ R.card ^ 2 / 4 := by
     have := hGR_tri.card_edgeFinset_le (r := 2)
     rwa [hcardR, turanNumber_two] at this
   have hRR : ∑ u ∈ R, ∑ v ∈ R, A u v = 2 * GR.edgeFinset.card := by
     rw [← GR.sum_degrees_eq_twice_card_edges, ← Finset.sum_attach R]
-    have h1 : ∀ u : {x // x ∈ R}, (∑ v ∈ R, A u.1 v) = GR.degree u := fun u ↦ by
+    have h1 : ∀ u : {x // x ∈ R}, (∑ v ∈ R, A u.val v) = GR.degree u := fun u ↦ by
       rw [← SimpleGraph.card_neighborFinset_eq_degree, ← Finset.card_filter]
       refine Finset.card_bij (fun v hv ↦ ⟨v, (Finset.mem_filter.mp hv).1⟩)
         (fun v hv ↦ (GR.mem_neighborFinset u _).mpr (Finset.mem_filter.mp hv).2)
         (fun _ _ _ _ heq ↦ congrArg Subtype.val heq)
-        (fun v hv ↦ ⟨v.1, Finset.mem_filter.mpr ⟨v.2, (GR.mem_neighborFinset u v).mp hv⟩, rfl⟩)
+        (fun v hv ↦ ⟨v.val, Finset.mem_filter.mpr ⟨v.property,
+            (GR.mem_neighborFinset u v).mp hv⟩, rfl⟩)
     simp_rw [h1]; rw [← Finset.univ_eq_attach]; rfl
   let d := (k - 5) / 2
   have hk_d : k = 5 + 2 * d := by omega
@@ -983,7 +987,7 @@ theorem card_edgeFinset_eq_iff_isKangPikhurkoGraph
     rw [hd0] at hdiv; omega
   have hGR_eq : GR.edgeFinset.card = Fintype.card (R : Set V) ^ 2 / 4 := by
     rw [hcardR]; rw [hd0] at hdiv; omega
-  have hdegS_eq : ∀ u ∈ R, (Finset.univ.filter fun i : Fin 5 ↦ G.Adj u (c i.1)).card = 2 := by
+  have hdegS_eq : ∀ u ∈ R, (Finset.univ.filter fun i : Fin 5 ↦ G.Adj u (c i.val)).card = 2 := by
     have hall : ∀ u ∈ R, (S.filter (G.Adj u)).card = 2 := by
       have hsum_eq : ∑ u ∈ R, (S.filter (G.Adj u)).card = ∑ _u ∈ R, 2 := by
         simpa [Finset.sum_const, smul_eq_mul, mul_comm] using hRS_tight
@@ -993,14 +997,14 @@ theorem card_edgeFinset_eq_iff_isKangPikhurkoGraph
     rw [h_adj_S u] at h2
     subst hk5; exact h2
   subst hk5
-  let c₅ : Fin 5 → V := fun i ↦ c i.1
+  let c₅ : Fin 5 → V := fun i ↦ c i.val
   have hc₅_inj : Function.Injective c₅ := hc_inj
   have hc₅_adj : ∀ i : Fin 5, G.Adj (c₅ i) (c₅ (i + 1)) := fun i ↦ by
-    change G.Adj (c i.1) (c (i + 1).1)
-    by_cases h4 : i.1 < 4
-    · rw [show (i + 1).1 = i.1 + 1 by simp [Fin.val_add]; omega]; exact hc_adj i.1
-    · have hi4 : i.1 = 4 := by omega
-      rw [hi4, show (i + 1).1 = 0 by simp [Fin.val_add, hi4], ← hk_per 0]
+    change G.Adj (c i.val) (c (i + 1).val)
+    by_cases h4 : i.val < 4
+    · rw [show (i + 1).val = i.val + 1 by simp [Fin.val_add]; omega]; exact hc_adj i.val
+    · have hi4 : i.val = 4 := by omega
+      rw [hi4, show (i + 1).val = 0 by simp [Fin.val_add, hi4], ← hk_per 0]
       exact hc_adj 4
   have hc₅_adj_iff : ∀ i j : Fin 5, G.Adj (c₅ i) (c₅ j) ↔ j = i + 1 ∨ j = i - 1 := fun i j ↦ by
     constructor
@@ -1035,10 +1039,10 @@ theorem card_edgeFinset_eq_iff_isKangPikhurkoGraph
     · have huR : u ∈ R := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, huS⟩
       obtain ⟨j₁, j₂, hjne, hset⟩ := Finset.card_eq_two.mp (hdegS_eq u huR)
       have hj1 : G.Adj u (c₅ j₁) := by
-        have h : j₁ ∈ Finset.univ.filter (fun i : Fin 5 ↦ G.Adj u (c i.1)) := by rw [hset]; simp
+        have h : j₁ ∈ Finset.univ.filter (fun i : Fin 5 ↦ G.Adj u (c i.val)) := by rw [hset]; simp
         exact (Finset.mem_filter.mp h).2
       have hj2 : G.Adj u (c₅ j₂) := by
-        have h : j₂ ∈ Finset.univ.filter (fun i : Fin 5 ↦ G.Adj u (c i.1)) := by rw [hset]; simp
+        have h : j₂ ∈ Finset.univ.filter (fun i : Fin 5 ↦ G.Adj u (c i.val)) := by rw [hset]; simp
         exact (Finset.mem_filter.mp h).2
       have hna : ¬ G.Adj (c₅ j₁) (c₅ j₂) := not_adj_of_cliqueFree_three h_tri hj1 hj2
       rw [hc₅_adj_iff] at hna
@@ -1073,7 +1077,7 @@ theorem card_edgeFinset_eq_iff_isKangPikhurkoGraph
     ext v
     simp only [P, Q, Finset.mem_union, Finset.mem_map, embR, Function.Embedding.coeFn_mk]
     constructor
-    · rintro (⟨x, -, rfl⟩ | ⟨x, -, rfl⟩); exacts [x.2, x.2]
+    · rintro (⟨x, -, rfl⟩ | ⟨x, -, rfl⟩); exacts [x.property, x.property]
     · intro hv
       have hmem : (⟨v, hv⟩ : {x : V // x ∈ R}) ∈ P' ∪ Q' := by
         rw [hunivR]; exact Finset.mem_univ _
@@ -1186,12 +1190,12 @@ theorem card_edgeFinset_eq_iff_isKangPikhurkoGraph
     refine ⟨hcls_adj u w, fun hcw ↦ ?_⟩
     by_cases hwS : w ∈ S
     · obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp hwS
-      have hcj : cls (c j.1) = j := hcls_c₅ j
+      have hcj : cls (c j.val) = j := hcls_c₅ j
       rw [hcj] at hcw
       exact (hcls u j).mpr hcw.symm
     · by_cases huS : u ∈ S
       · obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp huS
-        have hci : cls (c i.1) = i := hcls_c₅ i
+        have hci : cls (c i.val) = i := hcls_c₅ i
         rw [hci] at hcw
         have hsym : ∀ a b : Fin 5, (b = a + 1 ∨ b = a - 1) → (a = b - 1 ∨ a = b + 1) := by decide
         exact ((hcls w i).mpr (hsym i (cls w) hcw)).symm

@@ -57,6 +57,11 @@ field `F`:
   `InformationTheory.Coding.isInternal_parityExtension_minimalCyclicCode`,
   `InformationTheory.Coding.mattsonSolomonPoly_eq_sum_minimalCyclicPoly`.
 * `InformationTheory.Coding.minimalCyclicCode_witness_zmod_two_three`.
+
+## References
+
+* Bin Zhang, Qin Huang, *Derivative Descendants and Ascendants of Binary Cyclic Codes, and
+  Derivative Decoding*, arXiv:2209.09051 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -451,7 +456,7 @@ theorem coeff_minimalCyclicPoly_of_notMem {K : Type*} [Semiring K] {q n : ℕ} [
     apply hk
     have hz : s * (q : ZMod n) ^ j = k := by
       have h := congrArg (fun t : ℕ ↦ (t : ZMod n)) heq
-      simpa [ZMod.natCast_zmod_val] using h
+      simpa [ZMod.natCast_zmod_val] using h.symm
     rw [← hz]
     exact ZMod.mem_cyclotomicCoset.mpr ⟨j, rfl⟩
   · rfl
@@ -905,7 +910,7 @@ theorem cyclicCodeOfExponentSet_eq_iSup_minimalCyclicCode {n : ℕ} [NeZero n] {
 /-- The minimal cyclic codes indexed by `cosetReps n (Fintype.card F) S` are independent. -/
 theorem iSupIndep_minimalCyclicCode {n : ℕ} [NeZero n] {α : K} (hα : IsPrimitiveRoot α n)
     (S : Finset (ZMod n)) :
-    iSupIndep (fun s : cosetReps n (Fintype.card F) S ↦ minimalCyclicCode F α s.1) := by
+    iSupIndep (fun s : cosetReps n (Fintype.card F) S ↦ minimalCyclicCode F α s.val) := by
   set q : ℕ := Fintype.card F
   have hcop : q.Coprime n := coprime_card_of_isPrimitiveRoot (F := F) hα
   have hdisj := pairwiseDisjoint_cosetReps hcop S
@@ -914,29 +919,29 @@ theorem iSupIndep_minimalCyclicCode {n : ℕ} [NeZero n] {α : K} (hα : IsPrimi
   rw [Finset.supIndep_iff_disjoint_erase]
   intro s _
   rw [disjoint_iff]
-  have hsup_le : Finset.sup (t.erase s) (fun r : cosetReps n q S ↦ minimalCyclicCode F α r.1) ≤
-      cyclicCodeOfExponentSet F α (cosetClosure n q ((cosetReps n q S).erase s.1)) := by
+  have hsup_le : Finset.sup (t.erase s) (fun r : cosetReps n q S ↦ minimalCyclicCode F α r.val) ≤
+      cyclicCodeOfExponentSet F α (cosetClosure n q ((cosetReps n q S).erase s.val)) := by
     refine Finset.sup_le fun r hr ↦ ?_
     have hr_ne : r ≠ s := Finset.ne_of_mem_erase hr
-    have hr_mem : r.1 ∈ (cosetReps n q S).erase s.1 :=
-      Finset.mem_erase.mpr ⟨fun heq ↦ hr_ne (Subtype.ext heq), r.2⟩
-    have hcl : ∀ x ∈ cosetClosure n q ((cosetReps n q S).erase s.1),
-        (q : ZMod n) * x ∈ cosetClosure n q ((cosetReps n q S).erase s.1) :=
+    have hr_mem : r.val ∈ (cosetReps n q S).erase s.val :=
+      Finset.mem_erase.mpr ⟨fun heq ↦ hr_ne (Subtype.ext heq), r.property⟩
+    have hcl : ∀ x ∈ cosetClosure n q ((cosetReps n q S).erase s.val),
+        (q : ZMod n) * x ∈ cosetClosure n q ((cosetReps n q S).erase s.val) :=
       fun _ hx ↦ natCast_mul_mem_cosetClosure q hx
-    rw [minimalCyclicCode_le_cyclicCodeOfExponentSet_iff hα hcl r.1]
+    rw [minimalCyclicCode_le_cyclicCodeOfExponentSet_iff hα hcl r.val]
     exact subset_cosetClosure n q _ hr_mem
-  have hinter_empty : ZMod.cyclotomicCoset n q s.1 ∩
-      cosetClosure n q ((cosetReps n q S).erase s.1) = ∅ := by
+  have hinter_empty : ZMod.cyclotomicCoset n q s.val ∩
+      cosetClosure n q ((cosetReps n q S).erase s.val) = ∅ := by
     rw [Finset.eq_empty_iff_forall_notMem]
     intro x hx
     rw [Finset.mem_inter, mem_cosetClosure_iff] at hx
     rcases hx with ⟨hxs, r, hr_er, hxr⟩
     rw [Finset.mem_erase] at hr_er
     rcases hr_er with ⟨hne, hr_reps⟩
-    have hdisj_sr := hdisj s.2 hr_reps hne.symm
+    have hdisj_sr := hdisj s.property hr_reps hne.symm
     exact Finset.disjoint_left.mp hdisj_sr hxs hxr
-  have hinf_le : minimalCyclicCode F α s.1 ⊓
-      Finset.sup (t.erase s) (fun r : cosetReps n q S ↦ minimalCyclicCode F α r.1) ≤ ⊥ := by
+  have hinf_le : minimalCyclicCode F α s.val ⊓
+      Finset.sup (t.erase s) (fun r : cosetReps n q S ↦ minimalCyclicCode F α r.val) ≤ ⊥ := by
     refine le_trans (inf_le_inf_left _ hsup_le) ?_
     rw [minimalCyclicCode_def, cyclicCodeOfExponentSet_inf, hinter_empty,
       cyclicCodeOfExponentSet_empty hα]
@@ -961,7 +966,7 @@ private lemma isInternal_comap_of_iSupIndep {M ι : Type*} [AddCommGroup M] [Mod
   have hsup' : (⨆ i, (A i).comap P.subtype) = ⊤ := by
     rw [eq_top_iff]
     intro x _
-    have hxM : (x : M) ∈ ⨆ i, A i := hsup ▸ x.2
+    have hxM : (x : M) ∈ ⨆ i, A i := hsup ▸ x.property
     have hmem_map : (x : M) ∈ (⨆ i, (A i).comap P.subtype).map P.subtype := by
       rw [Submodule.map_iSup]
       have hmap : ∀ i, ((A i).comap P.subtype).map P.subtype = A i := fun i ↦ by
@@ -976,12 +981,12 @@ private lemma isInternal_comap_of_iSupIndep {M ι : Type*} [AddCommGroup M] [Mod
 theorem isInternal_minimalCyclicCode {n : ℕ} [NeZero n] {α : K} (hα : IsPrimitiveRoot α n)
     {S : Finset (ZMod n)} (hS : ∀ s ∈ S, (Fintype.card F : ZMod n) * s ∈ S) :
     DirectSum.IsInternal (fun s : cosetReps n (Fintype.card F) S ↦
-      (minimalCyclicCode F α s.1).comap (cyclicCodeOfExponentSet F α S).subtype) := by
+      (minimalCyclicCode F α s.val).comap (cyclicCodeOfExponentSet F α S).subtype) := by
   refine isInternal_comap_of_iSupIndep (cyclicCodeOfExponentSet F α S)
-    (fun s : cosetReps n (Fintype.card F) S ↦ minimalCyclicCode F α s.1)
+    (fun s : cosetReps n (Fintype.card F) S ↦ minimalCyclicCode F α s.val)
     (iSupIndep_minimalCyclicCode hα S) (fun s ↦ ?_) ?_
-  · exact (minimalCyclicCode_le_cyclicCodeOfExponentSet_iff hα hS s.1).mpr
-      (cosetReps_subset_of_closed hS s.2)
+  · exact (minimalCyclicCode_le_cyclicCodeOfExponentSet_iff hα hS s.val).mpr
+      (cosetReps_subset_of_closed hS s.property)
   · rw [cyclicCodeOfExponentSet_eq_iSup_minimalCyclicCode hα hS, iSup_subtype']
 
 /-- The parity extension of a cyclic code equals the supremum of the parity extensions of its
@@ -999,7 +1004,7 @@ theorem parityExtension_cyclicCodeOfExponentSet_eq_iSup {n : ℕ} [NeZero n] {α
 theorem iSupIndep_parityExtension_minimalCyclicCode {n : ℕ} [NeZero n] {α : K}
     (hα : IsPrimitiveRoot α n) (S : Finset (ZMod n)) :
     iSupIndep (fun s : cosetReps n (Fintype.card F) S ↦
-      TauCeti.parityExtension (minimalCyclicCode F α s.1)) := by
+      TauCeti.parityExtension (minimalCyclicCode F α s.val)) := by
   simpa only [TauCeti.parityExtension_def] using
     LinearMap.iSupIndep_map (TauCeti.parityExtend (F := F) (ι := Fin n))
       TauCeti.parityExtend_injective (iSupIndep_minimalCyclicCode hα S)
@@ -1010,15 +1015,15 @@ theorem isInternal_parityExtension_minimalCyclicCode {n : ℕ} [NeZero n] {α : 
     (hα : IsPrimitiveRoot α n) {S : Finset (ZMod n)}
     (hS : ∀ s ∈ S, (Fintype.card F : ZMod n) * s ∈ S) :
     DirectSum.IsInternal (fun s : cosetReps n (Fintype.card F) S ↦
-      (TauCeti.parityExtension (minimalCyclicCode F α s.1)).comap
+      (TauCeti.parityExtension (minimalCyclicCode F α s.val)).comap
         (TauCeti.parityExtension (cyclicCodeOfExponentSet F α S)).subtype) := by
   refine isInternal_comap_of_iSupIndep (TauCeti.parityExtension (cyclicCodeOfExponentSet F α S))
     (fun s : cosetReps n (Fintype.card F) S ↦
-      TauCeti.parityExtension (minimalCyclicCode F α s.1))
+      TauCeti.parityExtension (minimalCyclicCode F α s.val))
     (iSupIndep_parityExtension_minimalCyclicCode hα S) (fun s ↦ ?_) ?_
   · rw [TauCeti.parityExtension_le_parityExtension_iff,
-      minimalCyclicCode_le_cyclicCodeOfExponentSet_iff hα hS s.1]
-    exact cosetReps_subset_of_closed hS s.2
+      minimalCyclicCode_le_cyclicCodeOfExponentSet_iff hα hS s.val]
+    exact cosetReps_subset_of_closed hS s.property
   · rw [parityExtension_cyclicCodeOfExponentSet_eq_iSup hα hS, iSup_subtype']
 
 end MinimalCyclicCodes
@@ -1038,7 +1043,7 @@ theorem minimalCyclicCode_witness_zmod_two_three :
         Module.finrank (ZMod 2) (minimalCyclicCode (ZMod 2) α (1 : ZMod 3)) = 2 ∧
         DirectSum.IsInternal (fun s : cosetReps 3 (Fintype.card (ZMod 2))
             (Finset.univ : Finset (ZMod 3)) ↦
-          (TauCeti.parityExtension (minimalCyclicCode (ZMod 2) α s.1)).comap
+          (TauCeti.parityExtension (minimalCyclicCode (ZMod 2) α s.val)).comap
             (TauCeti.parityExtension
               (cyclicCodeOfExponentSet (ZMod 2) α Finset.univ)).subtype) := by
   have hreps : cosetReps 3 (Fintype.card (ZMod 2)) (Finset.univ : Finset (ZMod 3)) = {0, 1} := by

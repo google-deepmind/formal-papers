@@ -80,6 +80,11 @@ spaces (following Filippov 1988, Clarke 1983, Shevitz–Paden 1994, and Bolte–
   `ODE.exists_isDiffInclusionSol_pl_decay_witness`,
   `ODE.exists_isDiffInclusionSol_plateau_not_tendsto_zero`: Filippov signum conservative fields,
   non-vacuity witnesses, and uniqueness-sharpness counterexample.
+
+## References
+
+* Vicente Bosca, Robert Ghrist, *Neural Networks as Local-to-Global Computations*,
+  arXiv:2603.14831 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

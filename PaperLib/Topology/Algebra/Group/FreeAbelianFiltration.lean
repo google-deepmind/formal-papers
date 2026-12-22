@@ -44,6 +44,11 @@ discrete `ℕ`), and invariance of pseudocompactness under $A$- and $M$-equivale
   `FreeAbelianTopologicalGroup.not_isPseudocompact_range_nsmul_unitInterval`,
   `FreeAbelianTopologicalGroup.not_isPseudocompact_unitInterval`: unbounded word-length and
   non-pseudocompactness witnesses.
+
+## References
+
+* ZhouXiang Huang, *Countable compactness is $A$-invariant*, arXiv:2610.12131 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,35 +86,35 @@ variable {X : Type u} [TopologicalSpace X]
 
 private lemma eq_sum_support_coeff_smul_of (g : FreeAbelianTopologicalGroup X) :
     g = ∑ x ∈ (toFreeAbelianGroup g).support,
-      FreeAbelianGroup.coeff x (toFreeAbelianGroup g) • of x := by
+      FreeAddCommGroup.coeff x (toFreeAbelianGroup g) • of x := by
   simpa [map_sum, map_zsmul] using
     congrArg toFreeAbelianGroup.symm
-      (FreeAbelianGroup.eq_sum_support_coeff_smul_of (toFreeAbelianGroup g))
+      (FreeAddCommGroup.eq_sum_support_coeff_smul_of (toFreeAbelianGroup g))
 
 private lemma lift_eq_sum_support {A : Type v} [AddCommGroup A] [TopologicalSpace A]
     [IsTopologicalAddGroup A] (f : C(X, A)) (g : FreeAbelianTopologicalGroup X) :
     lift f g = ∑ x ∈ (toFreeAbelianGroup g).support,
-      FreeAbelianGroup.coeff x (toFreeAbelianGroup g) • f x := by
+      FreeAddCommGroup.coeff x (toFreeAbelianGroup g) • f x := by
   conv_lhs => rw [eq_sum_support_coeff_smul_of g]
   simp only [map_sum, map_zsmul, lift_of]
 
 private lemma wordLength_eq_sum_of_subset {g : FreeAbelianTopologicalGroup X} {S : Finset X}
     (hS : (toFreeAbelianGroup g).support ⊆ S) :
     (∑ x ∈ (toFreeAbelianGroup g).support,
-        (FreeAbelianGroup.coeff x (toFreeAbelianGroup g)).natAbs) =
-      ∑ x ∈ S, (FreeAbelianGroup.coeff x (toFreeAbelianGroup g)).natAbs :=
+        (FreeAddCommGroup.coeff x (toFreeAbelianGroup g)).natAbs) =
+      ∑ x ∈ S, (FreeAddCommGroup.coeff x (toFreeAbelianGroup g)).natAbs :=
   Finset.sum_subset hS fun x _ hx ↦ by
-    rw [(FreeAbelianGroup.notMem_support_iff x (toFreeAbelianGroup g)).mp hx, Int.natAbs_zero]
+    rw [(FreeAddCommGroup.notMem_support_iff x (toFreeAbelianGroup g)).mp hx, Int.natAbs_zero]
 
 /-- The reduced $\ell^1$ **word length** of `g : FreeAbelianTopologicalGroup X`, defined as the sum
 of the absolute values of its nonzero integer coefficients. -/
 def wordLength (g : FreeAbelianTopologicalGroup X) : ℕ :=
-  ∑ x ∈ (toFreeAbelianGroup g).support, (FreeAbelianGroup.coeff x (toFreeAbelianGroup g)).natAbs
+  ∑ x ∈ (toFreeAbelianGroup g).support, (FreeAddCommGroup.coeff x (toFreeAbelianGroup g)).natAbs
 
 /-- Definitional unfolding of `FreeAbelianTopologicalGroup.wordLength`. -/
 lemma wordLength_def (g : FreeAbelianTopologicalGroup X) :
     wordLength g = ∑ x ∈ (toFreeAbelianGroup g).support,
-      (FreeAbelianGroup.coeff x (toFreeAbelianGroup g)).natAbs := rfl
+      (FreeAddCommGroup.coeff x (toFreeAbelianGroup g)).natAbs := rfl
 
 /-- The neutral element `0` of `FreeAbelianTopologicalGroup X` has word length `0`. -/
 @[simp, grind =]
@@ -122,8 +127,8 @@ theorem wordLength_eq_zero_iff {g : FreeAbelianTopologicalGroup X} :
     wordLength g = 0 ↔ g = 0 := by
   rw [wordLength_def, Finset.sum_eq_zero_iff]
   refine ⟨fun h ↦ toFreeAbelianGroup.injective ?_, fun h ↦ by simp [h]⟩
-  rw [map_zero, ← FreeAbelianGroup.support_eq_empty, Finset.eq_empty_iff_forall_notMem]
-  exact fun x hx ↦ (FreeAbelianGroup.mem_support_iff x (toFreeAbelianGroup g)).mp hx
+  rw [map_zero, ← FreeAddCommGroup.support_eq_empty, Finset.eq_empty_iff_forall_notMem]
+  exact fun x hx ↦ (FreeAddCommGroup.mem_support_iff x (toFreeAbelianGroup g)).mp hx
     (Int.natAbs_eq_zero.mp (h x hx))
 
 /-- Negation preserves `wordLength`. -/
@@ -141,7 +146,7 @@ theorem wordLength_add_le (g h : FreeAbelianTopologicalGroup X) :
   classical
   let S : Finset X := (toFreeAbelianGroup g).support ∪ (toFreeAbelianGroup h).support
   have hgh : (toFreeAbelianGroup (g + h)).support ⊆ S := by
-    rw [map_add]; exact FreeAbelianGroup.support_add _ _
+    rw [map_add]; exact FreeAddCommGroup.support_add _ _
   rw [wordLength_def, wordLength_eq_sum_of_subset hgh, wordLength_def,
     wordLength_eq_sum_of_subset Finset.subset_union_left, wordLength_def,
     wordLength_eq_sum_of_subset Finset.subset_union_right, ← Finset.sum_add_distrib]
@@ -158,7 +163,7 @@ theorem wordLength_zsmul (k : ℤ) (g : FreeAbelianTopologicalGroup X) :
   by_cases hk : k = 0
   · simp [hk]
   · rw [wordLength_def, wordLength_def, Finset.mul_sum, map_zsmul,
-      FreeAbelianGroup.support_zsmul k hk]
+      FreeAddCommGroup.support_zsmul k hk]
     exact Finset.sum_congr rfl fun x _ ↦ by rw [map_zsmul, smul_eq_mul, Int.natAbs_mul]
 
 /-- Homogeneity of `wordLength` under natural scalar multiplication. -/
@@ -181,18 +186,18 @@ theorem card_support_le_wordLength (g : FreeAbelianTopologicalGroup X) :
     (toFreeAbelianGroup g).support.card ≤ wordLength g := by
   rw [wordLength_def, Finset.card_eq_sum_ones]
   exact Finset.sum_le_sum fun x hx ↦ Nat.one_le_iff_ne_zero.mpr <|
-    Int.natAbs_ne_zero.mpr <| (FreeAbelianGroup.mem_support_iff x (toFreeAbelianGroup g)).mp hx
+    Int.natAbs_ne_zero.mpr <| (FreeAddCommGroup.mem_support_iff x (toFreeAbelianGroup g)).mp hx
 
 /-- Every coefficient multiplicity of `g` is bounded in absolute value by `wordLength g`. -/
 theorem natAbs_coeff_le_wordLength (x : X) (g : FreeAbelianTopologicalGroup X) :
-    (FreeAbelianGroup.coeff x (toFreeAbelianGroup g)).natAbs ≤ wordLength g := by
+    (FreeAddCommGroup.coeff x (toFreeAbelianGroup g)).natAbs ≤ wordLength g := by
   classical
   by_cases hx : x ∈ (toFreeAbelianGroup g).support
   · rw [wordLength_def]
     exact Finset.single_le_sum
-      (f := fun y ↦ (FreeAbelianGroup.coeff y (toFreeAbelianGroup g)).natAbs)
+      (f := fun y ↦ (FreeAddCommGroup.coeff y (toFreeAbelianGroup g)).natAbs)
       (fun _ _ ↦ Nat.zero_le _) hx
-  · rw [(FreeAbelianGroup.notMem_support_iff x (toFreeAbelianGroup g)).mp hx, Int.natAbs_zero]
+  · rw [(FreeAddCommGroup.notMem_support_iff x (toFreeAbelianGroup g)).mp hx, Int.natAbs_zero]
     exact Nat.zero_le _
 
 end WordLength
@@ -205,7 +210,7 @@ variable {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y]
 theorem wordLength_map_le (f : C(X, Y)) (g : FreeAbelianTopologicalGroup X) :
     wordLength (map f g) ≤ wordLength g := by
   have hmap : map f g = ∑ x ∈ (toFreeAbelianGroup g).support,
-      FreeAbelianGroup.coeff x (toFreeAbelianGroup g) • of (f x) := by
+      FreeAddCommGroup.coeff x (toFreeAbelianGroup g) • of (f x) := by
     conv_lhs => rw [eq_sum_support_coeff_smul_of g]
     simp only [map_sum, map_zsmul, map_of]
   rw [hmap]
@@ -214,11 +219,11 @@ theorem wordLength_map_le (f : C(X, Y)) (g : FreeAbelianTopologicalGroup X) :
 
 private lemma coeff_map_apply_of_injective {f : C(X, Y)} (hf : Injective f)
     (g : FreeAbelianTopologicalGroup X) (x : X) :
-    FreeAbelianGroup.coeff (f x) (toFreeAbelianGroup (map f g)) =
-      FreeAbelianGroup.coeff x (toFreeAbelianGroup g) := by
+    FreeAddCommGroup.coeff (f x) (toFreeAbelianGroup (map f g)) =
+      FreeAddCommGroup.coeff x (toFreeAbelianGroup g) := by
   classical
   have hmap : toFreeAbelianGroup (map f g) = ∑ z ∈ (toFreeAbelianGroup g).support,
-      FreeAbelianGroup.coeff z (toFreeAbelianGroup g) • FreeAbelianGroup.of (f z) := by
+      FreeAddCommGroup.coeff z (toFreeAbelianGroup g) • FreeAddCommGroup.of (f z) := by
     conv_lhs => rw [eq_sum_support_coeff_smul_of g]
     simp only [map_sum, map_zsmul, map_of, toFreeAbelianGroup_of]
   rw [hmap, map_sum]
@@ -226,12 +231,12 @@ private lemma coeff_map_apply_of_injective {f : C(X, Y)} (hf : Injective f)
   · rw [Finset.sum_eq_single x]
     · simp
     · intro z _ hzx
-      rw [map_zsmul, FreeAbelianGroup.coeff_of_of_ne (fun h ↦ hzx (hf h).symm), smul_zero]
+      rw [map_zsmul, FreeAddCommGroup.coeff_of_of_ne (fun h ↦ hzx (hf h).symm), smul_zero]
     · exact fun hnot ↦ absurd hx hnot
-  · rw [(FreeAbelianGroup.notMem_support_iff x (toFreeAbelianGroup g)).mp hx]
+  · rw [(FreeAddCommGroup.notMem_support_iff x (toFreeAbelianGroup g)).mp hx]
     refine Finset.sum_eq_zero fun z hz ↦ ?_
     have hzx : f x ≠ f z := fun h ↦ hx (hf h ▸ hz)
-    rw [map_zsmul, FreeAbelianGroup.coeff_of_of_ne hzx, smul_zero]
+    rw [map_zsmul, FreeAddCommGroup.coeff_of_of_ne hzx, smul_zero]
 
 /-- When `f : C(X, Y)` is injective, `FreeAbelianTopologicalGroup.map f` preserves `wordLength`
 exactly. -/
@@ -243,15 +248,15 @@ theorem wordLength_map_of_injective {f : C(X, Y)} (hf : Injective f)
   have hsub : (toFreeAbelianGroup g).support.map emb ⊆ (toFreeAbelianGroup (map f g)).support := by
     intro y hy
     rcases Finset.mem_map.mp hy with ⟨x, hx, rfl⟩
-    rw [FreeAbelianGroup.mem_support_iff]
-    change FreeAbelianGroup.coeff (f x) (toFreeAbelianGroup (map f g)) ≠ 0
+    rw [FreeAddCommGroup.mem_support_iff]
+    change FreeAddCommGroup.coeff (f x) (toFreeAbelianGroup (map f g)) ≠ 0
     rw [coeff_map_apply_of_injective hf g x]
-    exact (FreeAbelianGroup.mem_support_iff x (toFreeAbelianGroup g)).mp hx
-  let hcoeff : Y → ℕ := fun y ↦ (FreeAbelianGroup.coeff y (toFreeAbelianGroup (map f g))).natAbs
+    exact (FreeAddCommGroup.mem_support_iff x (toFreeAbelianGroup g)).mp hx
+  let hcoeff : Y → ℕ := fun y ↦ (FreeAddCommGroup.coeff y (toFreeAbelianGroup (map f g))).natAbs
   calc wordLength g
       = ∑ x ∈ (toFreeAbelianGroup g).support, hcoeff (emb x) :=
         Finset.sum_congr rfl fun x _ ↦ by
-          change _ = (FreeAbelianGroup.coeff (f x) (toFreeAbelianGroup (map f g))).natAbs
+          change _ = (FreeAddCommGroup.coeff (f x) (toFreeAbelianGroup (map f g))).natAbs
           rw [coeff_map_apply_of_injective hf g x]
     _ = ∑ y ∈ (toFreeAbelianGroup g).support.map emb, hcoeff y :=
         (Finset.sum_map (toFreeAbelianGroup g).support emb hcoeff).symm
@@ -261,7 +266,7 @@ theorem wordLength_map_of_injective {f : C(X, Y)} (hf : Injective f)
 @[simp, grind =]
 theorem wordLength_congr_apply (e : X ≃ₜ Y) (g : FreeAbelianTopologicalGroup X) :
     wordLength (congr e g) = wordLength g := by
-  have heq : (congr e : FreeAbelianTopologicalGroup X →ₜ+ FreeAbelianTopologicalGroup Y) =
+  have heq : ContinuousAddMonoidHom.ofClass (congr e) =
       map ⟨e, e.continuous⟩ := hom_ext fun x ↦ by simp
   rw [show congr e g = map ⟨e, e.continuous⟩ g from DFunLike.congr_fun heq g]
   exact wordLength_map_of_injective e.injective g
@@ -349,33 +354,33 @@ private lemma continuous_signedWordSum (n : ℕ) :
 
 private lemma wordLength_sub_of_pos {g : FreeAbelianTopologicalGroup X} {x₀ : X}
     (hx₀ : x₀ ∈ (toFreeAbelianGroup g).support)
-    (hpos : 0 < FreeAbelianGroup.coeff x₀ (toFreeAbelianGroup g)) :
+    (hpos : 0 < FreeAddCommGroup.coeff x₀ (toFreeAbelianGroup g)) :
     wordLength (g - of x₀) + 1 = wordLength g := by
   classical
   have hsub_supp : (toFreeAbelianGroup (g - of x₀)).support ⊆ (toFreeAbelianGroup g).support := by
     intro x hx; by_contra hxnot
     have hne : x ≠ x₀ := fun h ↦ hxnot (h ▸ hx₀)
-    refine (FreeAbelianGroup.mem_support_iff x _).mp hx ?_
-    rw [map_sub, map_sub, toFreeAbelianGroup_of, FreeAbelianGroup.coeff_of_of_ne hne,
-      (FreeAbelianGroup.notMem_support_iff x (toFreeAbelianGroup g)).mp hxnot, sub_zero]
+    refine (FreeAddCommGroup.mem_support_iff x _).mp hx ?_
+    rw [map_sub, map_sub, toFreeAbelianGroup_of, FreeAddCommGroup.coeff_of_of_ne hne,
+      (FreeAddCommGroup.notMem_support_iff x (toFreeAbelianGroup g)).mp hxnot, sub_zero]
   rw [wordLength_def, wordLength_eq_sum_of_subset hsub_supp, wordLength_def,
     ← Finset.add_sum_erase _ _ hx₀, ← Finset.add_sum_erase _ _ hx₀]
   have herase :
       ∑ x ∈ (toFreeAbelianGroup g).support.erase x₀,
-          (FreeAbelianGroup.coeff x (toFreeAbelianGroup (g - of x₀))).natAbs =
+          (FreeAddCommGroup.coeff x (toFreeAbelianGroup (g - of x₀))).natAbs =
         ∑ x ∈ (toFreeAbelianGroup g).support.erase x₀,
-          (FreeAbelianGroup.coeff x (toFreeAbelianGroup g)).natAbs :=
+          (FreeAddCommGroup.coeff x (toFreeAbelianGroup g)).natAbs :=
     Finset.sum_congr rfl fun x hx ↦ by
       rw [map_sub, map_sub, toFreeAbelianGroup_of,
-        FreeAbelianGroup.coeff_of_of_ne (Finset.ne_of_mem_erase hx), sub_zero]
-  rw [herase, map_sub, map_sub, toFreeAbelianGroup_of, FreeAbelianGroup.coeff_of_self]; omega
+        FreeAddCommGroup.coeff_of_of_ne (Finset.ne_of_mem_erase hx), sub_zero]
+  rw [herase, map_sub, map_sub, toFreeAbelianGroup_of, FreeAddCommGroup.coeff_of_self]; omega
 
 private lemma wordLength_add_of_neg {g : FreeAbelianTopologicalGroup X} {x₀ : X}
     (hx₀ : x₀ ∈ (toFreeAbelianGroup g).support)
-    (hneg : FreeAbelianGroup.coeff x₀ (toFreeAbelianGroup g) < 0) :
+    (hneg : FreeAddCommGroup.coeff x₀ (toFreeAbelianGroup g) < 0) :
     wordLength (g + of x₀) + 1 = wordLength g := by
   have hx₀' : x₀ ∈ (toFreeAbelianGroup (-g)).support := by simpa using hx₀
-  have hpos : 0 < FreeAbelianGroup.coeff x₀ (toFreeAbelianGroup (-g)) := by
+  have hpos : 0 < FreeAddCommGroup.coeff x₀ (toFreeAbelianGroup (-g)) := by
     rw [map_neg, map_neg]; omega
   have heq := wordLength_sub_of_pos hx₀' hpos
   rwa [show -g - of x₀ = -(g + of x₀) by abel, wordLength_neg, wordLength_neg] at heq
@@ -397,9 +402,9 @@ private lemma range_signedWordSum_eq (n : ℕ) :
     · exact ⟨fun _ ↦ Sum.inr (Sum.inr PUnit.unit),
         by simp [signedWordSum, evalSignedGenerator, hg0]⟩
     · obtain ⟨x₀, hx₀⟩ : (toFreeAbelianGroup g).support.Nonempty :=
-        FreeAbelianGroup.nonempty_support_iff.mpr fun h0 ↦
+        FreeAddCommGroup.nonempty_support_iff.mpr fun h0 ↦
           hg0 (toFreeAbelianGroup.injective (h0.trans (map_zero _).symm))
-      rcases lt_or_gt_of_ne ((FreeAbelianGroup.mem_support_iff x₀ _).mp hx₀) with hneg | hpos
+      rcases lt_or_gt_of_ne ((FreeAddCommGroup.mem_support_iff x₀ _).mp hx₀) with hneg | hpos
       · have hg' : g + of x₀ ∈ wordLengthBall X n := by
           rw [mem_wordLengthBall_iff] at hg ⊢; have := wordLength_add_of_neg hx₀ hneg; omega
         obtain ⟨u', hu'⟩ := ih hg'
@@ -490,22 +495,22 @@ compatible with `toFreeAbelian`. -/
 def abelianizeCongr {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y]
     (e : MarkovFreeTopologicalGroup X ≃ₜ* MarkovFreeTopologicalGroup Y) :
     FreeAbelianTopologicalGroup X ≃ₜ+ FreeAbelianTopologicalGroup Y where
-  toFun := abelianizeHom (ContinuousMonoidHom.toContinuousMonoidHom e)
-  invFun := abelianizeHom (ContinuousMonoidHom.toContinuousMonoidHom e.symm)
+  toFun := abelianizeHom (ContinuousMonoidHom.ofClass e)
+  invFun := abelianizeHom (ContinuousMonoidHom.ofClass e.symm)
   left_inv g := DFunLike.congr_fun
     (FreeAbelianTopologicalGroup.hom_ext
-      (φ := (abelianizeHom (ContinuousMonoidHom.toContinuousMonoidHom e.symm)).comp
-        (abelianizeHom (ContinuousMonoidHom.toContinuousMonoidHom e)))
+      (φ := (abelianizeHom (ContinuousMonoidHom.ofClass e.symm)).comp
+        (abelianizeHom (ContinuousMonoidHom.ofClass e)))
       (ψ := ContinuousAddMonoidHom.id _) fun x ↦ by simp [abelianizeHom_toFreeAbelian]) g
   right_inv g := DFunLike.congr_fun
     (FreeAbelianTopologicalGroup.hom_ext
-      (φ := (abelianizeHom (ContinuousMonoidHom.toContinuousMonoidHom e)).comp
-        (abelianizeHom (ContinuousMonoidHom.toContinuousMonoidHom e.symm)))
+      (φ := (abelianizeHom (ContinuousMonoidHom.ofClass e)).comp
+        (abelianizeHom (ContinuousMonoidHom.ofClass e.symm)))
       (ψ := ContinuousAddMonoidHom.id _) fun y ↦ by simp [abelianizeHom_toFreeAbelian]) g
-  map_add' := (abelianizeHom (ContinuousMonoidHom.toContinuousMonoidHom e)).map_add
-  continuous_toFun := (abelianizeHom (ContinuousMonoidHom.toContinuousMonoidHom e)).continuous
+  map_add' := (abelianizeHom (ContinuousMonoidHom.ofClass e)).map_add
+  continuous_toFun := (abelianizeHom (ContinuousMonoidHom.ofClass e)).continuous
   continuous_invFun :=
-    (abelianizeHom (ContinuousMonoidHom.toContinuousMonoidHom e.symm)).continuous
+    (abelianizeHom (ContinuousMonoidHom.ofClass e.symm)).continuous
 
 @[simp]
 theorem abelianizeCongr_toFreeAbelian {X : Type u} {Y : Type v}
@@ -514,14 +519,14 @@ theorem abelianizeCongr_toFreeAbelian {X : Type u} {Y : Type v}
     (w : MarkovFreeTopologicalGroup X) :
     abelianizeCongr e (Multiplicative.toAdd (toFreeAbelian X w)) =
       Multiplicative.toAdd (toFreeAbelian Y (e w)) :=
-  abelianizeHom_toFreeAbelian (ContinuousMonoidHom.toContinuousMonoidHom e) w
+  abelianizeHom_toFreeAbelian (ContinuousMonoidHom.ofClass e) w
 
 @[simp]
 theorem abelianizeCongr_of {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y]
     (e : MarkovFreeTopologicalGroup X ≃ₜ* MarkovFreeTopologicalGroup Y) (x : X) :
     abelianizeCongr e (FreeAbelianTopologicalGroup.of x) =
       Multiplicative.toAdd (toFreeAbelian Y (e (of x))) :=
-  abelianizeHom_of (ContinuousMonoidHom.toContinuousMonoidHom e) x
+  abelianizeHom_of (ContinuousMonoidHom.ofClass e) x
 
 /-- Uniqueness of `abelianizeCongr e`: any topological group isomorphism
 `e' : FreeAbelianTopologicalGroup X ≃ₜ+ FreeAbelianTopologicalGroup Y` intertwining
@@ -533,9 +538,9 @@ theorem abelianizeCongr_unique {X : Type u} {Y : Type v} [TopologicalSpace X] [T
       e' (Multiplicative.toAdd (toFreeAbelian X w)) =
         Multiplicative.toAdd (toFreeAbelian Y (e w))) :
     e' = abelianizeCongr e := by
-  have hhom : ContinuousAddMonoidHom.toContinuousAddMonoidHom e' =
-      abelianizeHom (ContinuousMonoidHom.toContinuousMonoidHom e) :=
-    abelianizeHom_unique (ContinuousMonoidHom.toContinuousMonoidHom e) he'
+  have hhom : ContinuousAddMonoidHom.ofClass e' =
+      abelianizeHom (ContinuousMonoidHom.ofClass e) :=
+    abelianizeHom_unique (ContinuousMonoidHom.ofClass e) he'
   exact ContinuousAddEquiv.ext fun g ↦ DFunLike.congr_fun hhom g
 
 /-- Every topological group isomorphism `e : F(X) ≃ₜ* F(Y)` induces a **unique** topological group
@@ -561,7 +566,7 @@ theorem abelianizeCongr_refl {X : Type u} [TopologicalSpace X] :
       ContinuousAddEquiv.refl (FreeAbelianTopologicalGroup X) :=
   ContinuousAddEquiv.ext fun g ↦ DFunLike.congr_fun
     (FreeAbelianTopologicalGroup.hom_ext
-      (φ := ContinuousAddMonoidHom.toContinuousAddMonoidHom
+      (φ := ContinuousAddMonoidHom.ofClass
         (abelianizeCongr (ContinuousMulEquiv.refl (MarkovFreeTopologicalGroup X))))
       (ψ := ContinuousAddMonoidHom.id _) fun x ↦ by simp) g
 
@@ -573,8 +578,8 @@ theorem abelianizeCongr_trans {X : Type u} {Y : Type v} {Z : Type w}
     abelianizeCongr (e₁.trans e₂) = (abelianizeCongr e₁).trans (abelianizeCongr e₂) :=
   ContinuousAddEquiv.ext fun g ↦ DFunLike.congr_fun
     (FreeAbelianTopologicalGroup.hom_ext
-      (φ := ContinuousAddMonoidHom.toContinuousAddMonoidHom (abelianizeCongr (e₁.trans e₂)))
-      (ψ := ContinuousAddMonoidHom.toContinuousAddMonoidHom
+      (φ := ContinuousAddMonoidHom.ofClass (abelianizeCongr (e₁.trans e₂)))
+      (ψ := ContinuousAddMonoidHom.ofClass
         ((abelianizeCongr e₁).trans (abelianizeCongr e₂)))
       fun x ↦ by simp) g
 
@@ -675,7 +680,7 @@ private lemma exists_bump_finset_of_t35 [T35Space X] (S : Finset X) (x₀ : X) :
   classical
   have hK : IsClosed (↑(S.erase x₀) : Set X) := (Finset.finite_toSet _).isClosed
   obtain ⟨g, hg_cont, hg₀, hgK⟩ := CompletelyRegularSpace.completely_regular x₀ _ hK (by simp)
-  refine ⟨⟨fun x ↦ 1 - (g x : ℝ), continuous_const.sub (continuous_subtype_val.comp hg_cont)⟩,
+  refine ⟨⟨fun x ↦ 1 - (g x : ℝ), continuous_const.sub (continuous_subtypeVal.comp hg_cont)⟩,
     by simp [hg₀], fun y hy hne ↦ ?_⟩
   have hgy : g y = 1 := hgK (by simp [hne, hy]); simp [hgy]
 
@@ -707,9 +712,9 @@ private lemma norm_evalBoundedLinear [T35Space X] (g : FreeAbelianTopologicalGro
   classical
   refine le_antisymm (LinearMap.mkContinuous_norm_le _ (Nat.cast_nonneg _) _) ?_
   let S : Finset X := (toFreeAbelianGroup g).support
-  choose ψ hψ_one hψ_zero using fun s : ↥S ↦ exists_bump_finset_of_t35 S s.1
+  choose ψ hψ_one hψ_zero using fun s : ↥S ↦ exists_bump_finset_of_t35 S s.val
   let sgn : ↥S → ℝ := fun s ↦
-    if 0 < FreeAbelianGroup.coeff s.1 (toFreeAbelianGroup g) then 1 else -1
+    if 0 < FreeAddCommGroup.coeff s.val (toFreeAbelianGroup g) then 1 else -1
   let raw : X → ℝ := fun x ↦ ∑ s ∈ S.attach, sgn s * ψ s x
   have hraw_cont : Continuous raw :=
     continuous_sum_finset _ _ fun s _ ↦ continuous_const.mul (ψ s).continuous
@@ -733,10 +738,10 @@ private lemma norm_evalBoundedLinear [T35Space X] (g : FreeAbelianTopologicalGro
     have hf₀_y : f₀ y = sgn ⟨y, hy⟩ := by
       change max (-1) (min 1 (raw y)) = sgn ⟨y, hy⟩; rw [hraw_y]; dsimp only [sgn]
       split_ifs <;> norm_num
-    change (FreeAbelianGroup.coeff y (toFreeAbelianGroup g)) • f₀ y =
-      ((FreeAbelianGroup.coeff y (toFreeAbelianGroup g)).natAbs : ℝ)
+    change (FreeAddCommGroup.coeff y (toFreeAbelianGroup g)) • f₀ y =
+      ((FreeAddCommGroup.coeff y (toFreeAbelianGroup g)).natAbs : ℝ)
     rw [hf₀_y, zsmul_eq_mul, Nat.cast_natAbs, Int.cast_abs]
-    have hc_ne := (FreeAbelianGroup.mem_support_iff y _).mp hy
+    have hc_ne := (FreeAddCommGroup.mem_support_iff y _).mp hy
     dsimp only [sgn]; split_ifs with hpos
     · rw [mul_one, abs_of_pos (Int.cast_pos.mpr hpos)]
     · rw [mul_neg_one, abs_of_neg (Int.cast_lt_zero.mpr (by omega))]
@@ -752,15 +757,15 @@ for some `n : ℕ`. -/
 theorem exists_subset_wordLengthBall_of_isPseudocompact [T35Space X]
     {P : Set (FreeAbelianTopologicalGroup X)} [TopologicalSpace.IsPseudocompact P] :
     ∃ n : ℕ, P ⊆ wordLengthBall X n := by
-  have hpwise : ∀ f : X →ᵇ ℝ, ∃ C : ℝ, ∀ p : P, ‖evalBoundedLinear p.1 f‖ ≤ C := fun f ↦ by
-    let φ : C(P, ℝ) := ⟨fun p ↦ lift f.toContinuousMap p.1,
-      (lift f.toContinuousMap).continuous.comp continuous_subtype_val⟩
+  have hpwise : ∀ f : X →ᵇ ℝ, ∃ C : ℝ, ∀ p : P, ‖evalBoundedLinear p.val f‖ ≤ C := fun f ↦ by
+    let φ : C(P, ℝ) := ⟨fun p ↦ lift f.toContinuousMap p.val,
+      (lift f.toContinuousMap).continuous.comp continuous_subtypeVal⟩
     obtain ⟨C, hC⟩ := Metric.isBounded_iff_subset_closedBall (c := (0 : ℝ)).mp
       (TopologicalSpace.IsPseudocompact.isBounded_range φ)
     refine ⟨C, fun p ↦ ?_⟩
     have hp : dist (φ p) 0 ≤ C := Metric.mem_closedBall.mp (hC (mem_range_self p))
     rwa [dist_zero_right] at hp
-  obtain ⟨C', hC'⟩ := banach_steinhaus (g := fun p : P ↦ evalBoundedLinear p.1) hpwise
+  obtain ⟨C', hC'⟩ := banach_steinhaus (g := fun p : P ↦ evalBoundedLinear p.val) hpwise
   refine ⟨⌈max C' 0⌉₊, fun g hg ↦ ?_⟩
   rw [mem_wordLengthBall_iff, ← Nat.cast_le (α := ℝ), ← norm_evalBoundedLinear g]
   exact (hC' ⟨g, hg⟩).trans ((le_max_left C' 0).trans (Nat.le_ceil _))
@@ -830,21 +835,22 @@ private lemma exists_continuous_addGroupSeminorm_of_nhds_zero {G : Type*} [AddCo
     ⟨hO₀o.inter hO₀o.neg, ⟨h0O₀, by simpa using h0O₀⟩, by ext x; simp [V₀, and_comm]⟩
   let step : {S : Set G // IsOpen S ∧ (0 : G) ∈ S ∧ -S = S} →
       {S : Set G // IsOpen S ∧ (0 : G) ∈ S ∧ -S = S} := fun S ↦
-    let h := exists_symm_open_nhds_zero_three S.2.1 S.2.2.1
+    let h := exists_symm_open_nhds_zero_three S.property.1 S.property.2.1
     ⟨Classical.choose h, (Classical.choose_spec h).1, (Classical.choose_spec h).2.1,
       (Classical.choose_spec h).2.2.1⟩
   let seq : ℕ → {S : Set G // IsOpen S ∧ (0 : G) ∈ S ∧ -S = S} :=
     Nat.rec ⟨V₀, hV₀⟩ fun _ prev ↦ step prev
-  let V : ℕ → Set G := fun n ↦ (seq n).1
-  have h0V : ∀ n, (0 : G) ∈ V n := fun n ↦ (seq n).2.2.1
+  let V : ℕ → Set G := fun n ↦ (seq n).val
+  have h0V : ∀ n, (0 : G) ∈ V n := fun n ↦ (seq n).property.2.1
   have hthreeV : ∀ n, V (n + 1) + V (n + 1) + V (n + 1) ⊆ V n := fun n ↦
-    (Classical.choose_spec (exists_symm_open_nhds_zero_three (seq n).2.1 (seq n).2.2.1)).2.2.2
+    (Classical.choose_spec (exists_symm_open_nhds_zero_three (seq n).property.1
+        (seq n).property.2.1)).2.2.2
   have hantiV : Antitone V := antitone_nat_of_succ_le fun n x hx ↦ by
     simpa using hthreeV n (Set.add_mem_add (Set.add_mem_add hx (h0V (n + 1))) (h0V (n + 1)))
   let Vm : ℕ → Set (Multiplicative G) := fun n ↦ Multiplicative.toAdd ⁻¹' V n
   have hsymmm : ∀ n, (Vm n)⁻¹ = Vm n := fun n ↦ by
     ext x; change (-Multiplicative.toAdd x) ∈ V n ↔ Multiplicative.toAdd x ∈ V n
-    rw [← Set.mem_neg, (seq n).2.2.2]
+    rw [← Set.mem_neg, (seq n).property.2.2]
   have hcubem : ∀ n, Vm (n + 1) * Vm (n + 1) * Vm (n + 1) ⊆ Vm n := by
     rintro n _ ⟨_, ⟨a, ha, b, hb, rfl⟩, c, hc, rfl⟩
     exact hthreeV n (Set.add_mem_add (Set.add_mem_add ha hb) hc)
@@ -896,7 +902,7 @@ private lemma exists_continuous_addGroupSeminorm_of_nhds_zero {G : Type*} [AddCo
     obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hε (by norm_num : (1 / 2 : ℝ) < 1)
     have hnhds : (fun w : G ↦ w - w₀) ⁻¹' V n ∈ 𝓝 w₀ :=
       (continuous_id.sub continuous_const).continuousAt.preimage_mem_nhds
-        (by simpa using (seq n).2.1.mem_nhds (h0V n))
+        (by simpa using (seq n).property.1.mem_nhds (h0V n))
     filter_upwards [hnhds] with w hw
     have h1 := map_add_le_add p (w - w₀) w₀; have h2 := map_add_le_add p (w₀ - w) w
     rw [sub_add_cancel] at h1 h2; rw [← neg_sub, map_neg_eq_map] at h2
@@ -921,11 +927,11 @@ private lemma exists_continuous_addGroupSeminorm_of_nhds_zero {G : Type*} [AddCo
 private structure SeminormedFreeAbelian {X : Type u} [TopologicalSpace X]
     (_p : AddGroupSeminorm (FreeAbelianTopologicalGroup X)) where
   ofFreeAbelian ::
-  val : FreeAbelianGroup X
+  val : FreeAddCommGroup X
 
 private def seminormedFreeAbelianEquiv {X : Type u} [TopologicalSpace X]
     (p : AddGroupSeminorm (FreeAbelianTopologicalGroup X)) :
-    SeminormedFreeAbelian p ≃ FreeAbelianGroup X :=
+    SeminormedFreeAbelian p ≃ FreeAddCommGroup X :=
   ⟨SeminormedFreeAbelian.val, SeminormedFreeAbelian.ofFreeAbelian,
     fun a ↦ by cases a; rfl, fun _ ↦ rfl⟩
 
@@ -984,10 +990,10 @@ theorem isInducing_map_stoneCechUnit {X : Type u} [TopologicalSpace X]
     TopologicalSpace.IsPseudocompact.compactSpace_of_metrizableSpace
   let πExt : FreeAbelianTopologicalGroup (StoneCech X) →ₜ+ E :=
     lift ⟨Subtype.val ∘ stoneCechExtend hf.rangeFactorization,
-      continuous_subtype_val.comp (continuous_stoneCechExtend hf.rangeFactorization)⟩
+      continuous_subtypeVal.comp (continuous_stoneCechExtend hf.rangeFactorization)⟩
   have hcomp : πExt.comp Φ = π := hom_ext fun x ↦ by
     change πExt (Φ (of x)) = π (of x); rw [map_of, lift_of]
-    change (stoneCechExtend hf.rangeFactorization (stoneCechUnit x)).1 = f x
+    change (stoneCechExtend hf.rangeFactorization (stoneCechUnit x)).val = f x
     rw [stoneCechExtend_stoneCechUnit]; rfl
   refine ⟨πExt ⁻¹' Metric.ball (0 : E) (1 / 2),
     (Metric.isOpen_ball.preimage πExt.continuous).mem_nhds (by simp [Metric.mem_ball]),
@@ -1030,7 +1036,7 @@ private lemma isPseudocompact_of_equiv {X : Type u} {Y : Type v}
       Continuous ψ ∧ ψ (t n) = 1 ∧ ∀ y : Y, y ∉ U n → ψ y = 0 := fun n ↦ by
     obtain ⟨g, hg_cont, hgt, hg_compl⟩ :=
       CompletelyRegularSpace.completely_regular_isOpen (t n) (U n) (hUo n) (ht n)
-    refine ⟨fun y ↦ 1 - (g y : ℝ), continuous_const.sub (continuous_subtype_val.comp hg_cont),
+    refine ⟨fun y ↦ 1 - (g y : ℝ), continuous_const.sub (continuous_subtypeVal.comp hg_cont),
       by simp [hgt], fun y hy ↦ ?_⟩
     have hgy : g y = 1 := hg_compl hy; simp [hgy]
   choose ψ hψ_cont hψ_tn hψ_out using hbump
@@ -1057,7 +1063,7 @@ private lemma isPseudocompact_of_equiv {X : Type u} {Y : Type v}
       simp [f, show ¬ ∃ k : ℕ, y ∈ U k from fun ⟨k, hyk⟩ ↦ hexV ⟨k, y, hyV, hyk⟩]
   let φY : FreeAbelianTopologicalGroup Y →ₜ+ ℝ := lift ⟨f, hf_cont⟩
   let φX : FreeAbelianTopologicalGroup X →ₜ+ ℝ :=
-    φY.comp (ContinuousAddMonoidHom.toContinuousAddMonoidHom e)
+    φY.comp (ContinuousAddMonoidHom.ofClass e)
   obtain ⟨R, hR⟩ := Metric.isBounded_iff_subset_closedBall (c := (0 : ℝ)).mp
     (TopologicalSpace.IsPseudocompact.isBounded_range
       ⟨fun x : X ↦ φX (of x), φX.continuous.comp continuous_of⟩)
@@ -1069,13 +1075,13 @@ private lemma isPseudocompact_of_equiv {X : Type u} {Y : Type v}
   have hφX_bound : ∀ g : FreeAbelianTopologicalGroup X,
       |φX g| ≤ ((wordLength g : ℝ) + 1) * M := fun g ↦ by
     have hg_sum : φX g = ∑ x ∈ (toFreeAbelianGroup g).support,
-        FreeAbelianGroup.coeff x (toFreeAbelianGroup g) • φX (of x) := by
+        FreeAddCommGroup.coeff x (toFreeAbelianGroup g) • φX (of x) := by
       conv_lhs => rw [eq_sum_support_coeff_smul_of g]
       simp only [map_sum, map_zsmul]
     rw [hg_sum]
     refine (Finset.abs_sum_le_sum_abs _ _).trans <|
       (Finset.sum_le_sum (g := fun x ↦
-        ((FreeAbelianGroup.coeff x (toFreeAbelianGroup g)).natAbs : ℝ) * M) fun x _ ↦ ?_).trans ?_
+        ((FreeAddCommGroup.coeff x (toFreeAbelianGroup g)).natAbs : ℝ) * M) fun x _ ↦ ?_).trans ?_
     · rw [zsmul_eq_mul, abs_mul, Nat.cast_natAbs, Int.cast_abs]
       exact mul_le_mul_of_nonneg_left (hφX_of x) (abs_nonneg _)
     · rw [← Finset.sum_mul, ← Nat.cast_sum, wordLength_def]; nlinarith

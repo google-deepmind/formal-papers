@@ -9,7 +9,6 @@ import TauCeti.MeasureTheory.Integral.Bind
 
 /-!
 # Continuous-Time Markov Branching Semigroups and Backward Kolmogorov Equations
-
 This module constructs the minimal Feller–Duhamel transition semigroup of a continuous-time
 monotype Markov branching process directly on canonical measures `MeasureTheory.Measure ℕ`,
 additive convolution powers `MeasureTheory.Measure.convolutionPower`, and probability generating
@@ -21,7 +20,6 @@ Lipschitz Grönwall uniqueness, honesty under finite branching mean, extinction-
 functional semigroup composition, branching power laws, and Chapman–Kolmogorov equations.
 
 ## Main declarations
-
 - `ProbabilityTheory.mbpConvPowSeq`, `ProbabilityTheory.mbpDuhamelSeq`,
   `ProbabilityTheory.mbpSingleProb`, `ProbabilityTheory.mbpSingleMeasure`,
   `ProbabilityTheory.mbpTransitionMeasure`, `ProbabilityTheory.mbpTransitionProb`,
@@ -46,7 +44,10 @@ functional semigroup composition, branching power laws, and Chapman–Kolmogorov
   `ProbabilityTheory.mbpTransitionProb_eq_tsum_mul`,
   `ProbabilityTheory.mbpTransitionProb_zero_ancestors`,
   `ProbabilityTheory.mbpTransitionProb_zero_left`.
--/
+
+## References
+* Azam Imomov, *On conditioned limit structure of the Markov branching process without finite
+  second moment*, arXiv:2201.01941 (2022) (source licensed under CC BY 4.0). -/
 
 public section
 
@@ -108,11 +109,17 @@ private lemma continuous_mbpConvPowSeq {X : Type*} [TopologicalSpace X] {p : X �
   | k + 1, _ => by
     simp only [mbpConvPowSeq_succ]; have ih := continuous_mbpConvPowSeq hp k; fun_prop
 
+private lemma tendsto_mbpConvPowSeq_filter {α : Type*} {l : Filter α} {p : α → ℕ → ℝ} {q : ℕ → ℝ}
+    (hp : ∀ j, Tendsto (fun x ↦ p x j) l (𝓝 (q j))) :
+    ∀ k j, Tendsto (fun x ↦ mbpConvPowSeq (p x) k j) l (𝓝 (mbpConvPowSeq q k j))
+  | 0, _ => tendsto_const_nhds
+  | k + 1, j =>
+    tendsto_finsetSum _ fun m _ ↦ (tendsto_mbpConvPowSeq_filter hp k m).mul (hp (j - m))
+
 private lemma tendsto_mbpConvPowSeq {p : ℕ → ℕ → ℝ} {q : ℕ → ℝ}
     (hp : ∀ j, Tendsto (fun n ↦ p n j) atTop (𝓝 (q j))) :
-    ∀ k j, Tendsto (fun n ↦ mbpConvPowSeq (p n) k j) atTop (𝓝 (mbpConvPowSeq q k j))
-  | 0, _ => tendsto_const_nhds
-  | k + 1, j => tendsto_finsetSum _ fun m _ ↦ (tendsto_mbpConvPowSeq hp k m).mul (hp (j - m))
+    ∀ k j, Tendsto (fun n ↦ mbpConvPowSeq (p n) k j) atTop (𝓝 (mbpConvPowSeq q k j)) :=
+  tendsto_mbpConvPowSeq_filter hp
 
 private lemma hasSum_mbpConvPowSeq_mul_pow {p : ℕ → ℝ} (hp0 : ∀ j, 0 ≤ p j) (hp_sum : Summable p)
     {s : ℝ} (hs : |s| ≤ 1) :
@@ -193,7 +200,8 @@ private lemma summable_rates_ge_two {a : ℕ → ℝ} (ha : IsMarkovBranchingRat
 private lemma a_zero_add_tsum_ge_two {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a) :
     a 0 + (∑' k : ℕ, if k < 2 then 0 else a k) = -a 1 := by
   have h0 : HasSum (fun k : ℕ ↦ if k = 0 then a 0 else 0) (a 0) := by
-    simpa using hasSum_single (f := fun k : ℕ ↦ if k = 0 then a 0 else 0) 0 fun k hk ↦ by simp [hk]
+    convert hasSum_single (0 : ℕ) (f := fun k ↦ if k = 0 then a 0 else 0) fun k hk ↦
+      ite_eq_right_iff.mpr (absurd · hk); simp
   have hsum := h0.add (summable_rates_ge_two ha).hasSum
   have heq : (fun k : ℕ ↦ (if k = 0 then a 0 else 0) + (if k < 2 then 0 else a k)) =
       fun k : ℕ ↦ if k = 1 then 0 else a k := by ext k; rcases k with _ | _ | k <;> simp
@@ -214,9 +222,8 @@ private lemma summable_mbpBranchingKernel_tail {a p : ℕ → ℝ} (ha : IsMarko
 private lemma mbpBranchingKernel_nonneg {a p : ℕ → ℝ} (ha : IsMarkovBranchingRates a)
     (hp0 : ∀ j, 0 ≤ p j) (j : ℕ) : 0 ≤ mbpBranchingKernel a p j :=
   add_nonneg (by split_ifs; exacts [ha.a_zero_pos.le, le_rfl]) <| tsum_nonneg fun k ↦ by
-    split_ifs with hk
-    · exact le_rfl
-    · exact mul_nonneg (ha.nonneg_of_ne_one (by omega)) (mbpConvPowSeq_nonneg hp0 k j)
+    split_ifs with hk; exacts [le_rfl,
+      mul_nonneg (ha.nonneg_of_ne_one (by omega)) (mbpConvPowSeq_nonneg hp0 k j)]
 
 private lemma sum_mbpBranchingKernel_le {a p : ℕ → ℝ} (ha : IsMarkovBranchingRates a)
     (hp0 : ∀ j, 0 ≤ p j) (hp_sum : Summable p) (hp_le : ∑' j : ℕ, p j ≤ 1) (S : Finset ℕ) :
@@ -259,7 +266,7 @@ private lemma continuous_mbpBranchingKernel {a : ℕ → ℝ} (ha : IsMarkovBran
 
 /-- Minimal Duhamel singleton-weight iterates `mbpDuhamelSeq a n t j` of a continuous-time Markov
 branching intensity sequence `a` at step `n`, clamped at `max t 0`. -/
-noncomputable def mbpDuhamelSeq (a : ℕ → ℝ) : ℕ → ℝ → ℕ → ℝ
+@[expose] noncomputable def mbpDuhamelSeq (a : ℕ → ℝ) : ℕ → ℝ → ℕ → ℝ
   | 0, t, j => if j = 1 then Real.exp (a 1 * max t 0) else 0
   | n + 1, t, j =>
     (if j = 1 then Real.exp (a 1 * max t 0) else 0) +
@@ -275,13 +282,9 @@ theorem mbpDuhamelSeq_zero (a : ℕ → ℝ) (t : ℝ) (j : ℕ) :
 /-- Inductive Duhamel recurrence step for `mbpDuhamelSeq a (n + 1) t j`. -/
 @[grind =]
 theorem mbpDuhamelSeq_succ (a : ℕ → ℝ) (n : ℕ) (t : ℝ) (j : ℕ) :
-    mbpDuhamelSeq a (n + 1) t j =
-      (if j = 1 then Real.exp (a 1 * max t 0) else 0) +
-        ∫ u in (0 : ℝ)..(max t 0), Real.exp (a 1 * (max t 0 - u)) *
-          ((if j = 0 then a 0 else 0) +
-            ∑' k : ℕ,
-              if k < 2 then 0 else a k * mbpConvPowSeq (mbpDuhamelSeq a n u) k j) := by
-  rfl
+    mbpDuhamelSeq a (n + 1) t j = (if j = 1 then Real.exp (a 1 * max t 0) else 0) +
+      ∫ u in (0 : ℝ)..(max t 0), Real.exp (a 1 * (max t 0 - u)) * ((if j = 0 then a 0 else 0) +
+        ∑' k : ℕ, if k < 2 then 0 else a k * mbpConvPowSeq (mbpDuhamelSeq a n u) k j) := rfl
 
 private lemma mbpDuhamelSeq_succ_eq_kernel (a : ℕ → ℝ) (n : ℕ) (t : ℝ) (j : ℕ) :
     mbpDuhamelSeq a (n + 1) t j = (if j = 1 then Real.exp (a 1 * max t 0) else 0) +
@@ -302,8 +305,8 @@ private lemma mbpDuhamelSeq_props {a : ℕ → ℝ} (ha : IsMarkovBranchingRates
     refine ⟨fun t j ↦ ?_, fun j ↦ ?_, fun t ↦ ?_⟩
     · rw [mbpDuhamelSeq_zero]; split_ifs; exacts [(Real.exp_pos _).le, le_rfl]
     · by_cases hj : j = 1
-      · subst hj; simpa only [mbpDuhamelSeq_zero, ↓reduceIte] using (by fun_prop :
-          Continuous fun t : ℝ ↦ Real.exp (a 1 * max t 0))
+      · subst hj; simpa only [mbpDuhamelSeq_zero, ↓reduceIte] using
+          (by fun_prop : Continuous fun t : ℝ ↦ Real.exp (a 1 * max t 0))
       · simpa only [mbpDuhamelSeq_zero, hj, ↓reduceIte] using continuous_const
     · have h1 : HasSum (mbpDuhamelSeq a 0 t) (Real.exp (a 1 * max t 0)) := by
         simpa using hasSum_single (f := mbpDuhamelSeq a 0 t) 1 fun j hj ↦ by simp [hj]
@@ -346,17 +349,15 @@ private lemma mbpDuhamelSeq_props {a : ℕ → ℝ} (ha : IsMarkovBranchingRates
         Continuous.intervalIntegrable ((by fun_prop : Continuous fun u : ℝ ↦
           Real.exp (a 1 * (max t 0 - u))).mul (hg_cont j)) 0 (max t 0)
       rw [← intervalIntegral.integral_finsetSum hint_j]
-      have hint_le : (∫ u in (0 : ℝ)..(max t 0), ∑ j ∈ S,
-            Real.exp (a 1 * (max t 0 - u)) * mbpBranchingKernel a (mbpDuhamelSeq a n u) j) ≤
-          1 - Real.exp (a 1 * max t 0) := by
+      have hint_le : (∫ u in (0 : ℝ)..(max t 0), ∑ j ∈ S, Real.exp (a 1 * (max t 0 - u)) *
+          mbpBranchingKernel a (mbpDuhamelSeq a n u) j) ≤ 1 - Real.exp (a 1 * max t 0) := by
         rw [← integral_neg_a_one_mul_exp a (max t 0)]
-        refine intervalIntegral.integral_mono_on (le_max_right t 0)
-          (Continuous.intervalIntegrable (by fun_prop) 0 (max t 0))
-          (Continuous.intervalIntegrable (by fun_prop) 0 (max t 0)) fun u _ ↦ ?_
+        refine intervalIntegral.integral_mono_on (le_max_right t 0) (Continuous.intervalIntegrable
+          (by fun_prop) 0 (max t 0)) (Continuous.intervalIntegrable (by fun_prop) 0 (max t 0))
+          fun u _ ↦ ?_
         rw [← Finset.mul_sum, mul_comm (-a 1)]
-        exact mul_le_mul_of_nonneg_left
-          (sum_mbpBranchingKernel_le ha (h_nonneg u) (h_sum_le u).1 (h_sum_le u).2 S)
-          (Real.exp_pos _).le
+        exact mul_le_mul_of_nonneg_left (sum_mbpBranchingKernel_le ha (h_nonneg u)
+          (h_sum_le u).1 (h_sum_le u).2 S) (Real.exp_pos _).le
       linarith
     have hsum_succ := summable_of_sum_le (hsucc_nonneg t) hfin
     exact ⟨hsum_succ, hsum_succ.tsum_le_of_sum_le hfin⟩
@@ -408,11 +409,9 @@ theorem monotone_mbpDuhamelSeq {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a)
         (summable_mbpDuhamelSeq ha n v) (tsum_mbpDuhamelSeq_le_one ha n v) m).tsum_le_tsum
         (fun k ↦ ?_) (summable_mbpBranchingKernel_tail ha (mbpDuhamelSeq_nonneg ha (n + 1) v)
           (summable_mbpDuhamelSeq ha (n + 1) v) (tsum_mbpDuhamelSeq_le_one ha (n + 1) v) m)
-      split_ifs with hk
-      · exact le_rfl
-      · exact mul_le_mul_of_nonneg_left
-          (mbpConvPowSeq_mono (mbpDuhamelSeq_nonneg ha n v) (ih v) k m)
-          (ha.nonneg_of_ne_one (by omega))
+      split_ifs with hk; exacts [le_rfl, mul_le_mul_of_nonneg_left
+        (mbpConvPowSeq_mono (mbpDuhamelSeq_nonneg ha n v) (ih v) k m)
+        (ha.nonneg_of_ne_one (by omega))]
   exact monotone_nat_of_le_succ fun n ↦ hstep n t j
 
 end DuhamelConstruction
@@ -575,9 +574,8 @@ theorem mbpPGF_zero_right (a : ℕ → ℝ) (t : ℝ) : mbpPGF a t 0 = mbpTransi
 
 private lemma bddAbove_mbpDuhamelSeq {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a) (t : ℝ) (j : ℕ) :
     BddAbove (Set.range fun n ↦ mbpDuhamelSeq a n t j) :=
-  ⟨1, forall_mem_range.mpr fun n ↦
-    ((summable_mbpDuhamelSeq ha n t).le_tsum j fun m _ ↦ mbpDuhamelSeq_nonneg ha n t m).trans
-      (tsum_mbpDuhamelSeq_le_one ha n t)⟩
+  ⟨1, forall_mem_range.mpr fun n ↦ ((summable_mbpDuhamelSeq ha n t).le_tsum j fun m _ ↦
+    mbpDuhamelSeq_nonneg ha n t m).trans (tsum_mbpDuhamelSeq_le_one ha n t)⟩
 
 private lemma tendsto_mbpDuhamelSeq_atTop {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a) (t : ℝ)
     (j : ℕ) : Tendsto (fun n ↦ mbpDuhamelSeq a n t j) atTop (𝓝 (mbpSingleProb a t j)) :=
@@ -733,10 +731,11 @@ private lemma a_zero_add_tsum_ge_two_mul_pow {a : ℕ → ℝ} (ha : IsMarkovBra
     {z : ℝ} (hz : |z| ≤ 1) :
     a 0 + (∑' k : ℕ, if k < 2 then 0 else a k * z ^ k) = mbpInfinitesimalPGF a z - a 1 * z := by
   have h0 : HasSum (fun k : ℕ ↦ if k = 0 then a 0 else 0) (a 0) := by
-    simpa using hasSum_single (f := fun k : ℕ ↦ if k = 0 then a 0 else 0) 0 fun k hk ↦ by simp [hk]
+    convert hasSum_single (0 : ℕ) (f := fun k ↦ if k = 0 then a 0 else 0) fun k hk ↦
+      ite_eq_right_iff.mpr (absurd · hk); simp
   have h1 : HasSum (fun k : ℕ ↦ if k = 1 then a 1 * z else 0) (a 1 * z) := by
-    simpa using hasSum_single (f := fun k : ℕ ↦ if k = 1 then a 1 * z else 0) 1 fun k hk ↦ by
-      simp [hk]
+    convert hasSum_single (1 : ℕ) (f := fun k ↦ if k = 1 then a 1 * z else 0) fun k hk ↦
+      ite_eq_right_iff.mpr (absurd · hk); simp
   have h2 : Summable (fun k : ℕ ↦ if k < 2 then 0 else a k * z ^ k) :=
     Summable.of_norm_bounded ha.summable_abs fun k ↦ by
       split_ifs
@@ -747,7 +746,7 @@ private lemma a_zero_add_tsum_ge_two_mul_pow {a : ℕ → ℝ} (ha : IsMarkovBra
   have heq : (fun k : ℕ ↦ ((if k = 0 then a 0 else 0) + (if k = 1 then a 1 * z else 0)) +
       (if k < 2 then 0 else a k * z ^ k)) = fun k : ℕ ↦ a k * z ^ k := by
     ext k; rcases k with _ | _ | k <;> simp
-  rw [heq] at hsum; have htsum := hsum.tsum_eq; rw [← mbpInfinitesimalPGF_apply] at htsum; linarith
+  rw [heq] at hsum; rw [mbpInfinitesimalPGF_apply, hsum.tsum_eq]; ring
 
 private lemma hasSum_mbpBranchingKernel_mul_pow {a p : ℕ → ℝ} (ha : IsMarkovBranchingRates a)
     (hp0 : ∀ j, 0 ≤ p j) (hp_sum : Summable p) (hp_le : ∑' j : ℕ, p j ≤ 1) {s : ℝ}
@@ -763,9 +762,8 @@ private lemma hasSum_mbpBranchingKernel_mul_pow {a p : ℕ → ℝ} (ha : IsMark
     dsimp [tail]
     have hnonneg : 0 ≤ ∑' k : ℕ, if k < 2 then 0 else a k * mbpConvPowSeq p k j :=
       tsum_nonneg fun k ↦ by
-        split_ifs with hk
-        · exact le_rfl
-        · exact mul_nonneg (ha.nonneg_of_ne_one (by omega)) (mbpConvPowSeq_nonneg hp0 k j)
+        split_ifs with hk; exacts [le_rfl,
+          mul_nonneg (ha.nonneg_of_ne_one (by omega)) (mbpConvPowSeq_nonneg hp0 k j)]
     rw [abs_mul, abs_of_nonneg hnonneg, abs_pow]
     exact (mul_le_of_le_one_right hnonneg (pow_le_one₀ (abs_nonneg s) hs)).trans
       (le_add_of_nonneg_left (by split_ifs; exacts [ha.a_zero_pos.le, le_rfl]))
@@ -797,8 +795,9 @@ private lemma hasSum_mbpBranchingKernel_mul_pow {a p : ℕ → ℝ} (ha : IsMark
                 (hhs1.tsum_eq.trans_le (pow_le_one₀ (tsum_nonneg hp0) hp_le)))
     rw [funext hswapN] at htend_lhs; exact tendsto_nhds_unique htend_lhs htend_rhs
   have h0 : HasSum (fun j : ℕ ↦ (if j = 0 then a 0 else 0) * s ^ j) (a 0) := by
-    simpa using hasSum_single (f := fun j : ℕ ↦ (if j = 0 then a 0 else 0) * s ^ j) 0
+    convert hasSum_single (0 : ℕ) (f := fun j : ℕ ↦ (if j = 0 then a 0 else 0) * s ^ j)
       fun j hj ↦ by simp [hj]
+    simp
   have hcomb := h0.add htail_sum.hasSum
   rw [htail_eq, a_zero_add_tsum_ge_two_mul_pow ha hz_abs] at hcomb
   exact hcomb.congr_fun fun j ↦ by dsimp [mbpBranchingKernel, tail]; ring
@@ -884,12 +883,11 @@ private lemma measurable_mbpBranchingKernel_singleProb {a : ℕ → ℝ} (ha : I
     | succ k ih =>
       intro m; simp only [mbpConvPowSeq_succ]; have := measurable_mbpSingleProb ha; fun_prop
   refine measurable_const.add (measurable_of_tendsto_metrizable
-    (f := fun N u ↦ ∑ k ∈ Finset.range N,
-      if k < 2 then 0 else a k * mbpConvPowSeq (mbpSingleProb a u) k j)
+    (f := fun N u ↦ ∑ k ∈ Finset.range N, if k < 2 then 0 else a k * mbpConvPowSeq
+      (mbpSingleProb a u) k j)
     (fun N ↦ Finset.measurable_sum _ fun k _ ↦ ?_) (tendsto_pi_nhds.mpr fun u ↦ ?_))
-  · by_cases hk : k < 2
-    · simp only [hk, ↓reduceIte]; exact measurable_const
-    · simp only [hk, ↓reduceIte]; exact measurable_const.mul (hm_conv k j)
+  · by_cases hk : k < 2; exacts [by simp only [hk, ↓reduceIte]; exact measurable_const,
+      by simp only [hk, ↓reduceIte]; exact measurable_const.mul (hm_conv k j)]
   · exact (summable_mbpBranchingKernel_tail ha (mbpSingleProb_nonneg ha u)
       (summable_mbpSingleProb ha u) (tsum_mbpSingleProb_le_one ha u) j).hasSum.tendsto_sum_nat
 
@@ -931,8 +929,10 @@ theorem mbpPGF_eq_duhamel {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a) {t s
     exact (summable_mbpSingleProb_mul_pow ha t habs).hasSum
   have hfirst : HasSum (fun j : ℕ ↦ (if j = 1 then Real.exp (a 1 * t) else 0) * s ^ j)
       (s * Real.exp (a 1 * t)) := by
-    simpa [mul_comm] using hasSum_single
-      (f := fun j : ℕ ↦ (if j = 1 then Real.exp (a 1 * t) else 0) * s ^ j) 1 fun j hj ↦ by simp [hj]
+    convert hasSum_single (1 : ℕ)
+      (f := fun j : ℕ ↦ (if j = 1 then Real.exp (a 1 * t) else 0) * s ^ j)
+      (fun j hj ↦ by simp [hj]) using 1
+    simp; ring
   let intTerm : ℕ → ℝ := fun j ↦ (∫ u in (0 : ℝ)..t,
     Real.exp (a 1 * (t - u)) * mbpBranchingKernel a (mbpSingleProb a u) j) * s ^ j
   have heq : (fun j : ℕ ↦ (if j = 1 then Real.exp (a 1 * t) else 0) * s ^ j + intTerm j) =
@@ -941,14 +941,13 @@ theorem mbpPGF_eq_duhamel {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a) {t s
   have hint_sum : Summable intTerm := by
     have hsub : intTerm = fun j ↦ mbpSingleProb a t j * s ^ j -
         (if j = 1 then Real.exp (a 1 * t) else 0) * s ^ j := by
-      ext j; dsimp [intTerm]; rw [mbpSingleProb_eq_duhamel ha ht j]; dsimp [mbpBranchingKernel]
-      ring
+      ext j; dsimp [intTerm]; rw [mbpSingleProb_eq_duhamel ha ht j]
+      dsimp [mbpBranchingKernel]; ring
     rw [hsub]; exact hfull.summable.sub hfirst.summable
   have hint_j : ∀ j : ℕ, IntervalIntegrable
       (fun u : ℝ ↦ (Real.exp (a 1 * (t - u)) * mbpBranchingKernel a (mbpSingleProb a u) j) * s ^ j)
       volume 0 t := fun j ↦ intervalIntegrable_iff.mpr <|
-    (integrableOn_const (C := -a 1) (hs := measure_Ioc_lt_top.ne)
-      (hC := ENNReal.coe_ne_top)).mono'
+    (integrableOn_const (C := -a 1) (hs := measure_Ioc_lt_top.ne) (hC := ENNReal.coe_ne_top)).mono'
       (((by fun_prop : Measurable fun u : ℝ ↦ Real.exp (a 1 * (t - u))).mul
         (measurable_mbpBranchingKernel_singleProb ha j)).mul measurable_const).aestronglyMeasurable
       (by
@@ -975,8 +974,7 @@ theorem mbpPGF_eq_duhamel {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a) {t s
       (Eventually.of_forall fun _ ↦ Measurable.aestronglyMeasurable (by fun_prop))
       (Eventually.of_forall fun N ↦ Eventually.of_forall fun u hu ↦ ?_)
       intervalIntegrable_const (Eventually.of_forall fun u _ ↦ Tendsto.const_mul _ ?_)
-    · rw [uIoc_of_le ht] at hu
-      rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le]
+    · rw [uIoc_of_le ht] at hu; rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le]
       exact (mul_le_of_le_one_left (norm_nonneg _) (exp_a_one_sub_le_one ha hu.2)).trans <|
         (norm_sum_le _ _).trans <| (Finset.sum_le_sum fun j _ ↦ norm_mul_pow_le
           (mbpBranchingKernel_nonneg ha (mbpSingleProb_nonneg ha u) j) habs j).trans
@@ -993,8 +991,7 @@ private noncomputable def mbpDuhamelAux (a : ℕ → ℝ) (s u : ℝ) : ℝ :=
 
 private lemma measurable_mbpDuhamelAux {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a) {s : ℝ}
     (hs : s ∈ Icc (-1 : ℝ) 1) : Measurable (mbpDuhamelAux a s) := by
-  have habs : |s| ≤ 1 := abs_le.mpr hs
-  have hm := measurable_mbpPGF_left ha habs
+  have habs : |s| ≤ 1 := abs_le.mpr hs; have hm := measurable_mbpPGF_left ha habs
   have hfm : Measurable (fun u ↦ mbpInfinitesimalPGF a (mbpPGF a u s)) := by
     simp_rw [mbpInfinitesimalPGF_apply]
     exact measurable_of_tendsto_metrizable
@@ -1092,6 +1089,144 @@ theorem hasDerivWithinAt_mbpPGF_Ici {a : ℕ → ℝ} (ha : IsMarkovBranchingRat
       (mbpPGF_eq_exp_mul_duhamelAux ha le_rfl hs)
   · exact (hasDerivAt_mbpPGF ha hpos hs).hasDerivWithinAt
 
+private lemma mbpConvPowSeq_dirac_one :
+    ∀ k j : ℕ, mbpConvPowSeq (fun m ↦ if m = 1 then (1 : ℝ) else 0) k j = if j = k then 1 else 0
+  | 0, j => by simp [mbpConvPowSeq_zero]
+  | k + 1, j => by
+    rw [mbpConvPowSeq_succ]; simp_rw [mbpConvPowSeq_dirac_one k]
+    by_cases hk : k ≤ j
+    · rw [Finset.sum_eq_single k (fun m _ hmk ↦ by simp [hmk])
+        (fun h ↦ absurd (Finset.mem_range.mpr (Nat.lt_succ_of_le hk)) h)]
+      have : (j - k = 1) ↔ (j = k + 1) := by omega
+      split_ifs <;> simp_all
+    · rw [Finset.sum_eq_zero (fun m hm ↦ by
+          have := Finset.mem_range.mp hm; simp [show m ≠ k by omega]),
+        ite_eq_right_iff.mpr (by omega)]
+
+private lemma mbpBranchingKernel_singleProb_zero (a : ℕ → ℝ) (j : ℕ) :
+    mbpBranchingKernel a (mbpSingleProb a 0) j = if j = 1 then 0 else a j := by
+  have hconv : ∀ k : ℕ, mbpConvPowSeq (mbpSingleProb a 0) k j = if j = k then 1 else 0 := fun k ↦ by
+    rw [show mbpSingleProb a 0 = fun m ↦ if m = 1 then 1 else 0 from funext (mbpSingleProb_zero a),
+      mbpConvPowSeq_dirac_one]
+  simp only [mbpBranchingKernel, hconv]
+  rcases lt_or_ge j 2 with hj | hj
+  · have hterm (k : ℕ) : (if k < 2 then 0 else a k * if j = k then 1 else 0) = 0 := by
+      split_ifs <;> first | rfl | omega | simp
+    rw [tsum_congr hterm, tsum_zero, add_zero]
+    rcases j with _ | _ <;> simp_all
+  · simp only [show j ≠ 0 by omega, show j ≠ 1 by omega, ↓reduceIte, zero_add]
+    exact (tsum_eq_single j fun k hkj ↦ by split_ifs <;> simp_all [eq_comm]).trans
+      (by simp [not_lt.mpr hj])
+
+private lemma intervalIntegrable_exp_neg_mul_mbpBranchingKernel {a : ℕ → ℝ}
+    (ha : IsMarkovBranchingRates a) (j : ℕ) (b₁ b₂ : ℝ) :
+    IntervalIntegrable (fun u : ℝ ↦ Real.exp (-a 1 * u) *
+      mbpBranchingKernel a (mbpSingleProb a u) j) volume b₁ b₂ := by
+  rw [intervalIntegrable_iff]
+  refine (integrableOn_const (C := Real.exp (-a 1 * max b₁ b₂) * (-a 1))
+    (hs := measure_Ioc_lt_top.ne) (hC := ENNReal.coe_ne_top)).mono'
+    (((by fun_prop : Measurable fun u : ℝ ↦ Real.exp (-a 1 * u)).mul
+      (measurable_mbpBranchingKernel_singleProb ha j)).aestronglyMeasurable) ?_
+  filter_upwards [ae_restrict_mem measurableSet_uIoc] with u hu
+  have hg_le : mbpBranchingKernel a (mbpSingleProb a u) j ≤ -a 1 := by
+    simpa using sum_mbpBranchingKernel_le ha (mbpSingleProb_nonneg ha u)
+      (summable_mbpSingleProb ha u) (tsum_mbpSingleProb_le_one ha u) {j}
+  rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le,
+    Real.norm_of_nonneg (mbpBranchingKernel_nonneg ha (mbpSingleProb_nonneg ha u) j)]
+  exact mul_le_mul (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (uIoc_subset_uIcc hu).2
+    ha.neg_a_one_pos.le)) hg_le (mbpBranchingKernel_nonneg ha (mbpSingleProb_nonneg ha u) j)
+    (Real.exp_pos _).le
+
+private lemma continuousWithinAt_mbpSingleProb_zero {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a)
+    (m : ℕ) : ContinuousWithinAt (fun t ↦ mbpSingleProb a t m) (Ici (0 : ℝ)) 0 := by
+  rw [ContinuousWithinAt, mbpSingleProb_zero]
+  let I : ℝ → ℝ := fun t ↦ ∫ u in (0 : ℝ)..t,
+    Real.exp (a 1 * (t - u)) * mbpBranchingKernel a (mbpSingleProb a u) m
+  have hI_nn : ∀ t ∈ Ici (0 : ℝ), 0 ≤ I t := fun t ht ↦ intervalIntegral.integral_nonneg ht
+    fun u _ ↦ mul_nonneg (Real.exp_pos _).le
+      (mbpBranchingKernel_nonneg ha (mbpSingleProb_nonneg ha u) m)
+  have hI_le : ∀ t ∈ Ici (0 : ℝ), I t ≤ (-a 1) * t := fun t ht ↦ by
+    have hint : IntervalIntegrable (fun u : ℝ ↦ Real.exp (a 1 * (t - u)) *
+        mbpBranchingKernel a (mbpSingleProb a u) m) volume 0 t := by
+      have h := (intervalIntegrable_exp_neg_mul_mbpBranchingKernel ha m 0 t).const_mul
+        (Real.exp (a 1 * t))
+      rwa [show (fun u ↦ Real.exp (a 1 * t) * (Real.exp (-a 1 * u) *
+          mbpBranchingKernel a (mbpSingleProb a u) m)) = fun u ↦ Real.exp (a 1 * (t - u)) *
+          mbpBranchingKernel a (mbpSingleProb a u) m from funext fun u ↦ by
+        rw [mul_sub, sub_eq_add_neg, Real.exp_add, ← neg_mul]; ring] at h
+    have hmon := intervalIntegral.integral_mono_on ht hint intervalIntegrable_const fun u hu ↦ by
+      have hg : mbpBranchingKernel a (mbpSingleProb a u) m ≤ -a 1 :=
+        (Finset.sum_singleton (mbpBranchingKernel a (mbpSingleProb a u)) m).symm.trans_le
+          (sum_mbpBranchingKernel_le ha (mbpSingleProb_nonneg ha u)
+            (summable_mbpSingleProb ha u) (tsum_mbpSingleProb_le_one ha u) {m})
+      exact (mul_le_of_le_one_left (mbpBranchingKernel_nonneg ha (mbpSingleProb_nonneg ha u) m)
+        (exp_a_one_sub_le_one ha hu.2)).trans hg
+    simpa [I, intervalIntegral.integral_const, sub_zero, smul_eq_mul, mul_comm] using hmon
+  have hI_tend : Tendsto I (𝓝[Ici (0 : ℝ)] 0) (𝓝 0) := squeeze_zero'
+    (eventually_mem_nhdsWithin.mono hI_nn) (eventually_mem_nhdsWithin.mono hI_le)
+    (by simpa only [id_eq, mul_zero] using
+      ((continuous_id.const_mul (-a 1)).tendsto 0).mono_left nhdsWithin_le_nhds)
+  have hfirst_tend : Tendsto (fun t : ℝ ↦ if m = 1 then Real.exp (a 1 * t) else 0)
+      (𝓝[Ici (0 : ℝ)] 0) (𝓝 (if m = 1 then 1 else 0)) := by
+    by_cases hm : m = 1
+    · subst hm; simpa using ((by fun_prop : Continuous fun t : ℝ ↦
+        Real.exp (a 1 * t)).tendsto 0).mono_left nhdsWithin_le_nhds
+    · simp only [hm, ↓reduceIte]; exact tendsto_const_nhds
+  have hsum := hfirst_tend.add hI_tend; rw [add_zero] at hsum
+  exact hsum.congr' (eventually_mem_nhdsWithin.mono fun t (ht : 0 ≤ t) ↦
+    (mbpSingleProb_eq_duhamel ha ht m).symm)
+
+private lemma continuousWithinAt_mbpBranchingKernel_zero {a : ℕ → ℝ}
+    (ha : IsMarkovBranchingRates a) (j : ℕ) :
+    ContinuousWithinAt (fun u ↦ mbpBranchingKernel a (mbpSingleProb a u) j) (Ici (0 : ℝ)) 0 := by
+  rw [ContinuousWithinAt]; simp only [mbpBranchingKernel]
+  refine tendsto_const_nhds.add (tendsto_tsum_of_dominated_convergence ha.summable_abs
+    (fun k ↦ ?_) (Eventually.of_forall fun u k ↦ ?_))
+  · by_cases hk : k < 2
+    · simp only [hk, ↓reduceIte]; exact tendsto_const_nhds
+    · simp only [hk, ↓reduceIte]; exact (tendsto_mbpConvPowSeq_filter
+        (continuousWithinAt_mbpSingleProb_zero ha) k j).const_mul (a k)
+  · split_ifs
+    · simp
+    · rw [Real.norm_eq_abs, abs_mul,
+        abs_of_nonneg (mbpConvPowSeq_nonneg (mbpSingleProb_nonneg ha u) k j)]
+      exact mul_le_of_le_one_right (abs_nonneg _) (mbpConvPowSeq_le_one (mbpSingleProb_nonneg ha u)
+        (summable_mbpSingleProb ha u) (tsum_mbpSingleProb_le_one ha u) k j)
+
+/-- Infinitesimal transition derivative `HasDerivWithinAt (fun t ↦ mbpTransitionProb a 1 j t) (a j)
+(Ici 0) 0` for any `IsMarkovBranchingRates a`. -/
+theorem hasDerivWithinAt_mbpTransitionProb_one_zero {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a)
+    (j : ℕ) : HasDerivWithinAt (fun t : ℝ ↦ mbpTransitionProb a 1 j t) (a j) (Ici (0 : ℝ)) 0 := by
+  have hcont : ContinuousWithinAt (fun u : ℝ ↦ Real.exp (-a 1 * u) *
+      mbpBranchingKernel a (mbpSingleProb a u) j) (Ici (0 : ℝ)) 0 :=
+    ((by fun_prop : Continuous fun u : ℝ ↦ Real.exp (-a 1 * u)).continuousWithinAt).mul
+      (continuousWithinAt_mbpBranchingKernel_zero ha j)
+  have hd_int : HasDerivWithinAt (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, Real.exp (-a 1 * u) *
+        mbpBranchingKernel a (mbpSingleProb a u) j)
+      (Real.exp (-a 1 * 0) * mbpBranchingKernel a (mbpSingleProb a 0) j) (Ici (0 : ℝ)) 0 :=
+    intervalIntegral.integral_hasDerivWithinAt_right
+      (intervalIntegrable_exp_neg_mul_mbpBranchingKernel ha j 0 0) (((by fun_prop : Measurable fun
+        u : ℝ ↦ Real.exp (-a 1 * u)).mul (measurable_mbpBranchingKernel_singleProb ha j)
+        ).stronglyMeasurable.stronglyMeasurableAtFilter) (hcont.mono Ioi_subset_Ici_self)
+  have hd_exp : HasDerivWithinAt (fun t : ℝ ↦ Real.exp (a 1 * t)) (a 1) (Ici (0 : ℝ)) 0 := by
+    simpa using ((((hasDerivAt_id' (0 : ℝ)).const_mul (a 1)).exp).congr_deriv
+      (by simp)).hasDerivWithinAt
+  have hd_first : HasDerivWithinAt (fun t : ℝ ↦ if j = 1 then Real.exp (a 1 * t) else 0)
+      (if j = 1 then a 1 else 0) (Ici (0 : ℝ)) 0 := by
+    split_ifs with hj
+    · simpa only [hj] using hd_exp
+    · exact hasDerivWithinAt_const (0 : ℝ) (Ici (0 : ℝ)) 0
+  refine ((hd_first.add (hd_exp.mul hd_int)).congr_deriv (by
+      simp [mbpBranchingKernel_singleProb_zero a j]; by_cases hj : j = 1 <;> simp [hj])).congr
+    (fun t (ht : 0 ≤ t) ↦ ?_) ?_
+  · rw [mbpTransitionProb_one_ancestor ha j t, mbpSingleProb_eq_duhamel ha ht j]
+    change _ = (if j = 1 then Real.exp (a 1 * t) else 0) + Real.exp (a 1 * t) *
+      ∫ u in (0 : ℝ)..t, Real.exp (-a 1 * u) * mbpBranchingKernel a (mbpSingleProb a u) j
+    rw [← intervalIntegral.integral_const_mul]; congr 1
+    refine intervalIntegral.integral_congr fun u _ ↦ ?_
+    rw [mul_sub, sub_eq_add_neg, Real.exp_add, ← neg_mul]; dsimp [mbpBranchingKernel]; ring
+  · simp [mbpTransitionProb_one_ancestor ha j 0, mbpSingleProb_zero]
+
 end BackwardKolmogorov
 
 /-! ### 4. Grönwall uniqueness, honesty, semigroup, branching, and Chapman–Kolmogorov -/
@@ -1106,28 +1241,25 @@ private lemma eq_of_hasDerivWithinAt_mbpInfinitesimalPGF_Ici {a : ℕ → ℝ}
     (h0 : y₁ 0 = y₂ 0) : ∀ t ≥ 0, y₁ t = y₂ t := by
   let L : ℝ := ∑' j : ℕ, |(j : ℝ) * a j|
   let φ : ℝ → ℝ := fun t ↦ (y₁ t - y₂ t) * (y₁ t - y₂ t) * Real.exp (-2 * L * t)
-  let φ' : ℝ → ℝ := fun t ↦ 2 * Real.exp (-2 * L * t) *
-    ((y₁ t - y₂ t) * (mbpInfinitesimalPGF a (y₁ t) - mbpInfinitesimalPGF a (y₂ t)) -
-      L * ((y₁ t - y₂ t) * (y₁ t - y₂ t)))
+  let φ' : ℝ → ℝ := fun t ↦ 2 * Real.exp (-2 * L * t) * ((y₁ t - y₂ t) *
+    (mbpInfinitesimalPGF a (y₁ t) - mbpInfinitesimalPGF a (y₂ t)) -
+    L * ((y₁ t - y₂ t) * (y₁ t - y₂ t)))
   have hφ_deriv : ∀ t ∈ Ici (0 : ℝ), HasDerivWithinAt φ (φ' t) (Ici (0 : ℝ)) t := fun t ht ↦ by
-    have hd_diff := (hy₁_deriv t ht).sub (hy₂_deriv t ht)
     have hd_exp : HasDerivWithinAt (fun τ : ℝ ↦ Real.exp (-2 * L * τ))
         (-2 * L * Real.exp (-2 * L * t)) (Ici (0 : ℝ)) t :=
       ((((hasDerivAt_id' t).const_mul (-2 * L)).exp).congr_deriv (by ring)).hasDerivWithinAt
-    exact ((hd_diff.mul hd_diff).mul hd_exp).congr_deriv (by dsimp [φ']; ring)
+    exact ((((hy₁_deriv t ht).sub (hy₂_deriv t ht)).mul ((hy₁_deriv t ht).sub
+      (hy₂_deriv t ht))).mul hd_exp).congr_deriv (by dsimp [φ']; ring)
   have hφ_nonpos : ∀ t ∈ Ici (0 : ℝ), φ' t ≤ 0 := fun t ht ↦ by
     have hlip := abs_mbpInfinitesimalPGF_sub_le ha (hy₁_mem t ht) (hy₂_mem t ht)
-    have hprod_le : (y₁ t - y₂ t) *
-        (mbpInfinitesimalPGF a (y₁ t) - mbpInfinitesimalPGF a (y₂ t)) ≤
+    have hprod_le : (y₁ t - y₂ t) * (mbpInfinitesimalPGF a (y₁ t) - mbpInfinitesimalPGF a (y₂ t)) ≤
         L * ((y₁ t - y₂ t) * (y₁ t - y₂ t)) :=
-      (le_abs_self _).trans <| (abs_mul _ _).trans_le <|
-        (mul_le_mul_of_nonneg_left hlip (abs_nonneg _)).trans_eq <| by
-          rw [← mul_assoc, mul_comm |y₁ t - y₂ t| L, mul_assoc, abs_mul_abs_self]
+      (le_abs_self _).trans <| (abs_mul _ _).trans_le <| (mul_le_mul_of_nonneg_left hlip
+        (abs_nonneg _)).trans_eq (by rw [← mul_assoc, mul_comm _ L, mul_assoc, abs_mul_abs_self])
     exact mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.mpr hprod_le)
   have hanti := antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici 0)
-    (fun t ht ↦ (hφ_deriv t ht).continuousWithinAt)
-    (fun t ht ↦ (hφ_deriv t (interior_subset ht)).mono interior_subset)
-    (fun t ht ↦ hφ_nonpos t (interior_subset ht))
+    (fun t ht ↦ (hφ_deriv t ht).continuousWithinAt) (fun t ht ↦ (hφ_deriv t
+      (interior_subset ht)).mono interior_subset) fun t ht ↦ hφ_nonpos t (interior_subset ht)
   intro t ht
   have hle0 : φ t ≤ 0 := by simpa [φ, h0] using hanti (le_rfl : (0 : ℝ) ∈ Ici 0) ht ht
   have hzero : (y₁ t - y₂ t) * (y₁ t - y₂ t) * Real.exp (-2 * L * t) = 0 :=
@@ -1150,18 +1282,15 @@ theorem eq_mbpPGF_of_hasDerivWithinAt {a : ℕ → ℝ} (ha : HasFiniteBranching
 `HasFiniteBranchingMean a`. -/
 theorem mbpPGF_one {a : ℕ → ℝ} (ha : HasFiniteBranchingMean a) {t : ℝ} (ht : 0 ≤ t) :
     mbpPGF a t 1 = 1 := by
-  symm
-  refine eq_mbpPGF_of_hasDerivWithinAt ha (s := 1) (y := fun _ ↦ 1) (by norm_num)
+  symm; refine eq_mbpPGF_of_hasDerivWithinAt ha (s := 1) (y := fun _ ↦ 1) (by norm_num)
     (fun _ _ ↦ by norm_num) (fun τ _ ↦ ?_) rfl t ht
-  rw [mbpInfinitesimalPGF_one ha.isMarkovBranchingRates]
-  exact hasDerivWithinAt_const τ (Ici (0 : ℝ)) 1
+  rw [mbpInfinitesimalPGF_one ha.isMarkovBranchingRates]; exact hasDerivWithinAt_const τ (Ici 0) 1
 
 /-- Under `HasFiniteBranchingMean a`, `mbpSingleMeasure a t` is a probability measure on `ℕ` for
 all `t ≥ 0`. -/
 theorem isProbabilityMeasure_mbpSingleMeasure {a : ℕ → ℝ} (ha : HasFiniteBranchingMean a)
     {t : ℝ} (ht : 0 ≤ t) : IsProbabilityMeasure (mbpSingleMeasure a t) := ⟨by
-  have : IsFiniteMeasure (mbpSingleMeasure a t) :=
-    isFiniteMeasure_mbpSingleMeasure ha.isMarkovBranchingRates t
+  have := isFiniteMeasure_mbpSingleMeasure ha.isMarkovBranchingRates t
   have h1 := mbpPGF_one ha ht
   rw [mbpPGF_def, TauCeti.Probability.pgf_one, measureReal_def] at h1
   exact (ENNReal.toReal_eq_one_iff _).mp h1⟩
@@ -1170,18 +1299,15 @@ theorem isProbabilityMeasure_mbpSingleMeasure {a : ℕ → ℝ} (ha : HasFiniteB
 for all `i : ℕ` and `t ≥ 0`. -/
 theorem isProbabilityMeasure_mbpTransitionMeasure {a : ℕ → ℝ} (ha : HasFiniteBranchingMean a)
     (i : ℕ) {t : ℝ} (ht : 0 ≤ t) : IsProbabilityMeasure (mbpTransitionMeasure a i t) := by
-  have : IsProbabilityMeasure (mbpSingleMeasure a t) := isProbabilityMeasure_mbpSingleMeasure ha ht
-  rw [mbpTransitionMeasure_def]; infer_instance
+  have := isProbabilityMeasure_mbpSingleMeasure ha ht; rw [mbpTransitionMeasure_def]; infer_instance
 
 /-- Conservation of total transition probability `∑' j, mbpTransitionProb a i j t = 1` for `t ≥ 0`
 under `HasFiniteBranchingMean a`. -/
 theorem tsum_mbpTransitionProb {a : ℕ → ℝ} (ha : HasFiniteBranchingMean a) (i : ℕ) {t : ℝ}
     (ht : 0 ≤ t) : ∑' j : ℕ, mbpTransitionProb a i j t = 1 := by
-  have : IsProbabilityMeasure (mbpTransitionMeasure a i t) :=
-    isProbabilityMeasure_mbpTransitionMeasure ha i ht
+  have := isProbabilityMeasure_mbpTransitionMeasure ha i ht
   have h := TauCeti.Probability.pgf_eq_tsum (mbpTransitionMeasure a i t) (t := 1) (by norm_num)
-  rw [TauCeti.Probability.pgf_one, probReal_univ] at h
-  simpa [mbpTransitionProb_def] using h.symm
+  rw [TauCeti.Probability.pgf_one, probReal_univ] at h; simpa [mbpTransitionProb_def] using h.symm
 
 /-- Fixed-point invariance `mbpPGF a t (mbpExtinctionProb a) = mbpExtinctionProb a` for `t ≥ 0`
 under `HasFiniteBranchingMean a`. -/
@@ -1190,17 +1316,14 @@ theorem mbpPGF_mbpExtinctionProb {a : ℕ → ℝ} (ha : HasFiniteBranchingMean 
   have hq0 := mbpExtinctionProb_pos ha.isMarkovBranchingRates
   have hq_mem : mbpExtinctionProb a ∈ Icc (-1 : ℝ) 1 :=
     ⟨by linarith, mbpExtinctionProb_le_one ha.isMarkovBranchingRates⟩
-  symm
-  refine eq_mbpPGF_of_hasDerivWithinAt ha (y := fun _ ↦ mbpExtinctionProb a) hq_mem
+  symm; refine eq_mbpPGF_of_hasDerivWithinAt ha (y := fun _ ↦ mbpExtinctionProb a) hq_mem
     (fun _ _ ↦ hq_mem) (fun τ _ ↦ ?_) rfl t ht
   rw [mbpInfinitesimalPGF_mbpExtinctionProb ha.isMarkovBranchingRates]
   exact hasDerivWithinAt_const τ (Ici (0 : ℝ)) (mbpExtinctionProb a)
 
 private lemma mbpExtinctionProb_mul_mem_Icc {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a)
     {s : ℝ} (hs : s ∈ Icc (-1 : ℝ) 1) : mbpExtinctionProb a * s ∈ Icc (-1 : ℝ) 1 := by
-  have hq_pos := mbpExtinctionProb_pos ha
-  refine abs_le.mp ?_
-  rw [abs_mul, abs_of_pos hq_pos]
+  have hq_pos := mbpExtinctionProb_pos ha; refine abs_le.mp ?_; rw [abs_mul, abs_of_pos hq_pos]
   exact (mul_le_of_le_one_right hq_pos.le (abs_le.mpr hs)).trans (mbpExtinctionProb_le_one ha)
 
 /-- Honesty of the scaled generating function `mbpScaledPGF a t 1 = 1` for `t ≥ 0` under
@@ -1214,27 +1337,23 @@ theorem mbpScaledPGF_one {a : ℕ → ℝ} (ha : HasFiniteBranchingMean a) {t : 
 `HasFiniteBranchingMean a`. -/
 theorem abs_mbpScaledPGF_le_one {a : ℕ → ℝ} (ha : HasFiniteBranchingMean a) {t s : ℝ}
     (ht : 0 ≤ t) (hs : |s| ≤ 1) : |mbpScaledPGF a t s| ≤ 1 := by
-  have hq_pos := mbpExtinctionProb_pos ha.isMarkovBranchingRates
-  have hqs_abs := abs_le.mpr
-    (mbpExtinctionProb_mul_mem_Icc ha.isMarkovBranchingRates (abs_le.mp hs))
-  have hq_abs : |mbpExtinctionProb a| ≤ 1 :=
-    abs_le.mpr ⟨by linarith, mbpExtinctionProb_le_one ha.isMarkovBranchingRates⟩
-  have : IsFiniteMeasure (mbpSingleMeasure a t) :=
-    isFiniteMeasure_mbpSingleMeasure ha.isMarkovBranchingRates t
+  have ha' := ha.isMarkovBranchingRates
+  have hq_pos := mbpExtinctionProb_pos ha'
+  have hqs_abs := abs_le.mpr (mbpExtinctionProb_mul_mem_Icc ha' (abs_le.mp hs))
+  have hq_abs : |mbpExtinctionProb a| ≤ 1 := abs_le.mpr ⟨by linarith, mbpExtinctionProb_le_one ha'⟩
+  have := isFiniteMeasure_mbpSingleMeasure ha' t
   have hsum_qs := (TauCeti.Probability.hasSum_pgf (mbpSingleMeasure a t) hqs_abs).summable.norm
   have hsum_q := (TauCeti.Probability.hasSum_pgf (mbpSingleMeasure a t) hq_abs).summable
   have hle_q : |mbpPGF a t (mbpExtinctionProb a * s)| ≤ mbpExtinctionProb a := by
-    rw [mbpPGF_eq_tsum ha.isMarkovBranchingRates t hqs_abs, ← Real.norm_eq_abs]
-    conv_rhs => rw [← mbpPGF_mbpExtinctionProb ha ht,
-      mbpPGF_eq_tsum ha.isMarkovBranchingRates t hq_abs]
+    rw [mbpPGF_eq_tsum ha' t hqs_abs, ← Real.norm_eq_abs]
+    conv_rhs => rw [← mbpPGF_mbpExtinctionProb ha ht, mbpPGF_eq_tsum ha' t hq_abs]
     simp_rw [mbpTransitionProb_def, mbpTransitionMeasure_one_ancestor] at hsum_qs hsum_q ⊢
     refine (norm_tsum_le_tsum_norm hsum_qs).trans (hsum_qs.tsum_le_tsum (fun j ↦ ?_) hsum_q)
     rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg measureReal_nonneg, abs_pow, abs_mul,
       abs_of_pos hq_pos]
-    exact mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ (by positivity) (mul_le_of_le_one_right hq_pos.le hs) j) measureReal_nonneg
-  rw [mbpScaledPGF_apply, abs_div, abs_of_pos hq_pos]
-  exact (div_le_one hq_pos).mpr hle_q
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity)
+      (mul_le_of_le_one_right hq_pos.le hs) j) measureReal_nonneg
+  rw [mbpScaledPGF_apply, abs_div, abs_of_pos hq_pos]; exact (div_le_one hq_pos).mpr hle_q
 
 /-- Nonnegativity `0 ≤ mbpScaledPGF a t s` for `s ∈ [0, 1]` under `IsMarkovBranchingRates a`. -/
 theorem mbpScaledPGF_nonneg {a : ℕ → ℝ} (ha : IsMarkovBranchingRates a) (t : ℝ) {s : ℝ}
@@ -1301,7 +1420,7 @@ theorem mbpScaledPGF_add {a : ℕ → ℝ} (ha : HasFiniteBranchingMean a) {t τ
 theorem pgf_mbpTransitionMeasure {a : ℕ → ℝ} (ha : HasFiniteBranchingMean a) (i : ℕ)
     {t s : ℝ} (ht : 0 ≤ t) (hs : |s| ≤ 1) :
     TauCeti.Probability.pgf id (mbpTransitionMeasure a i t) s = (mbpPGF a t s) ^ i := by
-  have : IsProbabilityMeasure (mbpSingleMeasure a t) := isProbabilityMeasure_mbpSingleMeasure ha ht
+  have := isProbabilityMeasure_mbpSingleMeasure ha ht
   rw [mbpTransitionMeasure_def, pgf_convolutionPower_finite (mbpSingleMeasure a t) i hs, mbpPGF_def]
 
 /-- Power-series branching identity `∑' j, P_{ij}(t) s^j = (F(t; s))^i` for `t ≥ 0` and `|s| ≤ 1`
@@ -1309,10 +1428,8 @@ under `HasFiniteBranchingMean a`. -/
 theorem tsum_mbpTransitionProb_mul_pow {a : ℕ → ℝ} (ha : HasFiniteBranchingMean a) (i : ℕ)
     {t s : ℝ} (ht : 0 ≤ t) (hs : |s| ≤ 1) :
     ∑' j : ℕ, mbpTransitionProb a i j t * s ^ j = (mbpPGF a t s) ^ i := by
-  have : IsProbabilityMeasure (mbpTransitionMeasure a i t) :=
-    isProbabilityMeasure_mbpTransitionMeasure ha i ht
-  rw [← pgf_mbpTransitionMeasure ha i ht hs,
-    TauCeti.Probability.pgf_eq_tsum (mbpTransitionMeasure a i t) hs]; rfl
+  have := isProbabilityMeasure_mbpTransitionMeasure ha i ht
+  rw [← pgf_mbpTransitionMeasure ha i ht hs, TauCeti.Probability.pgf_eq_tsum _ hs]; rfl
 
 /-- Measure-level Chapman–Kolmogorov semigroup equation on `[0, ∞)`:
 `(P_i(u)).bind (fun k ↦ P_k(t - u)) = P_i(t)` for `0 ≤ u ≤ t` under `HasFiniteBranchingMean a`. -/
@@ -1320,8 +1437,7 @@ theorem mbpTransitionMeasure_bind_sub {a : ℕ → ℝ} (ha : HasFiniteBranching
     {u t : ℝ} (hu : 0 ≤ u) (hut : u ≤ t) :
     (mbpTransitionMeasure a i u).bind (fun k ↦ mbpTransitionMeasure a k (t - u)) =
       mbpTransitionMeasure a i t := by
-  have ht : 0 ≤ t := hu.trans hut
-  have htu : 0 ≤ t - u := sub_nonneg.mpr hut
+  have ht : 0 ≤ t := hu.trans hut; have htu : 0 ≤ t - u := sub_nonneg.mpr hut
   have : IsProbabilityMeasure (mbpTransitionMeasure a i u) :=
     isProbabilityMeasure_mbpTransitionMeasure ha i hu
   have : IsProbabilityMeasure (mbpTransitionMeasure a i t) :=
@@ -1334,8 +1450,8 @@ theorem mbpTransitionMeasure_bind_sub {a : ℕ → ℝ} (ha : HasFiniteBranching
   have habs : |s| ≤ 1 := (abs_lt.mpr hs).le
   rw [TauCeti.Probability.pgf_def, Measure.integral_bind (measurable_of_countable _).aemeasurable
     (TauCeti.Probability.integrable_pow_of_abs_le_one aemeasurable_id habs)]
-  have hinner : ∀ k : ℕ, (∫ m : ℕ, s ^ (id m) ∂mbpTransitionMeasure a k (t - u)) =
-      (mbpPGF a (t - u) s) ^ (id k) := fun k ↦ by
+  have hinner (k : ℕ) : (∫ m : ℕ, s ^ (id m) ∂mbpTransitionMeasure a k (t - u)) =
+      (mbpPGF a (t - u) s) ^ (id k) := by
     rw [← TauCeti.Probability.pgf_def, pgf_mbpTransitionMeasure ha k htu habs, id_eq]
   simp_rw [hinner, ← TauCeti.Probability.pgf_def]
   rw [pgf_mbpTransitionMeasure ha i hu (abs_mbpPGF_le_one ha.isMarkovBranchingRates (t - u) habs),
@@ -1365,17 +1481,15 @@ theorem mbpTransitionProb_eq_tsum_mul {a : ℕ → ℝ} (ha : HasFiniteBranching
     congrArg (fun μ : Measure ℕ ↦ μ.real {j}) (mbpTransitionMeasure_bind_sub ha i hu hut)
   rw [Measure.bind_apply_real (measurable_of_countable _).aemeasurable (measurableSet_singleton j)
       (Eventually.of_forall fun k ↦ by
-        have : IsProbabilityMeasure (mbpTransitionMeasure a k (t - u)) :=
-          isProbabilityMeasure_mbpTransitionMeasure ha k htu
-        exact measure_ne_top _ _)] at hbind
+        have := isProbabilityMeasure_mbpTransitionMeasure ha k htu; exact measure_ne_top _ _)]
+    at hbind
   have hint_prod : Integrable (fun k : ℕ ↦ (mbpTransitionMeasure a k (t - u)).real {j})
       (mbpTransitionMeasure a i u) :=
-    (integrable_const (1 : ℝ)).mono' (measurable_of_countable _).aestronglyMeasurable <|
-      Eventually.of_forall fun k ↦ by
-        have : IsProbabilityMeasure (mbpTransitionMeasure a k (t - u)) :=
-          isProbabilityMeasure_mbpTransitionMeasure ha k htu
+    (integrable_const (1 : ℝ)).mono' (measurable_of_countable _).aestronglyMeasurable
+      (Eventually.of_forall fun k ↦ by
+        have := isProbabilityMeasure_mbpTransitionMeasure ha k htu
         rw [Real.norm_of_nonneg measureReal_nonneg]
-        exact (measureReal_mono (subset_univ _)).trans_eq probReal_univ
+        exact (measureReal_mono (subset_univ _)).trans_eq probReal_univ)
   rw [integral_countable hint_prod] at hbind
   simpa only [smul_eq_mul, mbpTransitionProb_def] using hbind.symm
 

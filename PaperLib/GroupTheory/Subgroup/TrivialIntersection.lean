@@ -76,6 +76,11 @@ notions coincide.
     `Subgroup.isTrivialIntersection_zpowers_swap_fin_three`,
     `Subgroup.isFrobeniusComplement_zpowers_swap_fin_three`,
     `Subgroup.not_isTrivialIntersection_stabilizer_perm_fin_four`.
+
+## References
+
+* Jiangtao Shi, Fanghua Li, *On a finite group in which every non-supersolvable maximal subgroup
+  is a TI-subgroup*, arXiv:2610.17537 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -377,8 +382,8 @@ private lemma frobenius_sylow_no_elemAbelian_sq [Finite G] {M : Subgroup G}
   have hP_ne : (P : Subgroup M) ≠ ⊥ := fun hbot ↦ by
     let x₁ : H := e.symm (Multiplicative.ofAdd (1 : ZMod p), 1)
     let x₂ : H := e.symm (1, 1)
-    have hval1 : (x₁.1 : M) = 1 := Subgroup.mem_bot.mp (hbot ▸ x₁.1.2)
-    have hval2 : (x₂.1 : M) = 1 := Subgroup.mem_bot.mp (hbot ▸ x₂.1.2)
+    have hval1 : (x₁.val : M) = 1 := Subgroup.mem_bot.mp (hbot ▸ x₁.val.property)
+    have hval2 : (x₂.val : M) = 1 := Subgroup.mem_bot.mp (hbot ▸ x₂.val.property)
     have heq : x₁ = x₂ := Subtype.ext (Subtype.ext (hval1.trans hval2.symm))
     exact one_ne_zero (congrArg (fun q ↦ Multiplicative.toAdd q.1) (e.symm.injective heq))
   let N := TauCeti.frobeniusKernelSubgroup hM.isTISubgroup
@@ -427,11 +432,11 @@ private lemma frobenius_sylow_no_elemAbelian_sq [Finite G] {M : Subgroup G}
     exact hcancel ▸ hgx
   let φ : P →* MulAut Q :=
     { toFun := fun g ↦
-        { toFun := fun x ↦ ⟨conjN g x.1, (hQ_inv g x.1).mp x.2⟩
-          invFun := fun x ↦ ⟨(conjN g).symm x.1, (hQ_inv g _).mpr (by simp)⟩
-          left_inv := fun x ↦ Subtype.ext ((conjN g).symm_apply_apply x.1)
-          right_inv := fun x ↦ Subtype.ext ((conjN g).apply_symm_apply x.1)
-          map_mul' := fun x y ↦ Subtype.ext (map_mul (conjN g) x.1 y.1) }
+        { toFun := fun x ↦ ⟨conjN g x.val, (hQ_inv g x.val).mp x.property⟩
+          invFun := fun x ↦ ⟨(conjN g).symm x.val, (hQ_inv g _).mpr (by simp)⟩
+          left_inv := fun x ↦ Subtype.ext ((conjN g).symm_apply_apply x.val)
+          right_inv := fun x ↦ Subtype.ext ((conjN g).apply_symm_apply x.val)
+          map_mul' := fun x y ↦ Subtype.ext (map_mul (conjN g) x.val y.val) }
       map_one' := MulEquiv.ext fun x ↦ Subtype.ext (by simp)
       map_mul' := fun g₁ g₂ ↦ MulEquiv.ext fun x ↦ Subtype.ext (by simp [map_mul]) }
   have hfpf : ∀ g : P, g ≠ 1 → ∀ x : Q, φ g x = x → x = 1 := fun g hg1 x hfix ↦ by
@@ -439,15 +444,15 @@ private lemma frobenius_sylow_no_elemAbelian_sq [Finite G] {M : Subgroup G}
     have hgG : ((g : M) : G) ≠ 1 := fun h1 ↦ hg1 (Subtype.ext (Subtype.ext h1))
     have hxG : ((x : N) : G) ≠ 1 := fun h1 ↦ hx1 (Subtype.ext (Subtype.ext h1))
     have hxK : ((x : N) : G) ∈ TauCeti.frobeniusKernel M :=
-      TauCeti.coe_frobeniusKernelSubgroup hM.isTISubgroup ▸ x.1.2
+      TauCeti.coe_frobeniusKernelSubgroup hM.isTISubgroup ▸ x.val.property
     have hconj_eq : ((g : M) : G) * ((x : N) : G) * ((g : M) : G)⁻¹ = ((x : N) : G) := by
       simpa [φ, conjN, MulAut.conjNormal_apply] using congrArg (fun y : Q ↦ ((y : N) : G)) hfix
-    exact hM.isTISubgroup.conj_ne_self_of_mem_frobeniusKernel g.1.2 hgG hxK hxG hconj_eq
+    exact hM.isTISubgroup.conj_ne_self_of_mem_frobeniusKernel g.val.property hgG hxK hxG hconj_eq
   let ψ : Multiplicative (ZMod p) × Multiplicative (ZMod p) →* MulAut Q :=
     φ.comp (H.subtype.comp e.symm.toMonoidHom)
   have hψ_fpf : ∀ g : Multiplicative (ZMod p) × Multiplicative (ZMod p),
       g ≠ 1 → ∀ x : Q, ψ g x = x → x = 1 := fun g hg x hx ↦
-    hfpf (e.symm g).1 (fun h1 ↦ hg (e.symm.injective (Subtype.ext (by simpa using h1)))) x hx
+    hfpf (e.symm g).val (fun h1 ↦ hg (e.symm.injective (Subtype.ext (by simpa using h1)))) x hx
   by_cases hp2 : p = 2
   · subst hp2; exact no_kleinFour_fixedPointFree_act Q.isPGroup ψ hψ_fpf
   · have : NeZero p := ⟨hp.out.ne_zero⟩
@@ -551,8 +556,8 @@ private lemma exists_fixedPointFree_involution_frobeniusKernel [Finite G] {M : S
   · by_contra hx1
     have hxG : (x : G) ≠ 1 := fun h1 ↦ hx1 (Subtype.ext h1)
     have hxK : (x : G) ∈ TauCeti.frobeniusKernel M :=
-      TauCeti.coe_frobeniusKernelSubgroup hM.isTISubgroup ▸ x.2
-    exact hM.isTISubgroup.conj_ne_self_of_mem_frobeniusKernel t.2 ht_ne hxK hxG
+      TauCeti.coe_frobeniusKernelSubgroup hM.isTISubgroup ▸ x.property
+    exact hM.isTISubgroup.conj_ne_self_of_mem_frobeniusKernel t.property ht_ne hxK hxG
       (congrArg Subtype.val hx)
   · apply Subtype.ext
     change (t : G) * ((t : G) * (x : G) * (t : G)⁻¹) * (t : G)⁻¹ = (x : G)
@@ -764,7 +769,7 @@ theorem normal_sup_iff {N M K : Subgroup G} [hN : N.Normal] (hNM : N.IsComplemen
     have heq : (N ⊔ K).subgroupOf M = K.subgroupOf M := by
       ext x
       simp only [Subgroup.mem_subgroupOf]
-      exact ⟨fun hx ↦ hNM.sup_inf_right_eq hKM ▸ ⟨hx, x.2⟩,
+      exact ⟨fun hx ↦ hNM.sup_inf_right_eq hKM ▸ ⟨hx, x.property⟩,
         fun hx ↦ (le_sup_right : K ≤ N ⊔ K) hx⟩
     rwa [heq] at hinf_norm
   · intro hK_norm
@@ -815,7 +820,7 @@ theorem TauCeti.IsTISubgroup.conjNormalHom_injective_of_subset_frobeniusKernel
   have hfix : (k : G) * y * (k : G)⁻¹ = y := by
     have heval := congrArg (fun φ : MulAut N₀ ↦ (φ ⟨y, hy⟩ : G)) hk
     exact heval
-  exact hM.conj_ne_self_of_mem_frobeniusKernel (hKM k.2) hkG (hN₀ hy) hyG hfix
+  exact hM.conj_ne_self_of_mem_frobeniusKernel (hKM k.property) hkG (hN₀ hy) hyG hfix
 
 /-- **Frobenius prime-order $N/C$ bound**: if $M$ is a malnormal subgroup (`TauCeti.IsTISubgroup M`)
 of a group $G$, $N_0 \le G$ has prime cardinality $p$ with

@@ -423,15 +423,12 @@ private lemma exists_w1p0_lincomb_top {N : ℕ} (s t : ℝ) (u v : H₀¹(⊤Ω[
       W1p.gradient (w : H¹(⊤Ω[N])) =
         s • (W1p.gradient (u : H¹(⊤Ω[N])) + t • W1p.gradient (v : H¹(⊤Ω[N]))) := by
   refine ⟨⟨s • ((u : H¹(⊤Ω[N])) + t • (v : H¹(⊤Ω[N]))),
-    Submodule.smul_mem _ s (Submodule.add_mem _ u.2 (Submodule.smul_mem _ t v.2))⟩, ?_, ?_⟩
+    Submodule.smul_mem _ s (Submodule.add_mem _ u.property
+        (Submodule.smul_mem _ t v.property))⟩, ?_, ?_⟩
   · change W1p.value (s • ((u : H¹(⊤Ω[N])) + t • (v : H¹(⊤Ω[N])))) = _
-    rw [W1p.value_smul (mu := volume) (Omega := ⊤Ω[N]) (p := 2),
-      W1p.value_add (mu := volume) (Omega := ⊤Ω[N]) (p := 2),
-      W1p.value_smul (mu := volume) (Omega := ⊤Ω[N]) (p := 2)]
+    rw [map_smul, map_add, map_smul]
   · change W1p.gradient (s • ((u : H¹(⊤Ω[N])) + t • (v : H¹(⊤Ω[N])))) = _
-    rw [W1p.gradient_smul (mu := volume) (Omega := ⊤Ω[N]) (p := 2),
-      W1p.gradient_add (mu := volume) (Omega := ⊤Ω[N]) (p := 2),
-      W1p.gradient_smul (mu := volume) (Omega := ⊤Ω[N]) (p := 2)]
+    rw [map_smul, map_add, map_smul]
 
 private lemma rpow_neg_half_sq {x : ℝ} (hx : 0 < x) :
     (x ^ (-(1 / 2 : ℝ))) ^ 2 = x⁻¹ := by
@@ -787,7 +784,7 @@ private lemma value_smul_dilateUniv_ae {N : ℕ} (c : ℝ) {t : ℝ} (ht : 0 < t
   let v : H₀¹(⊤Ω[N]) := W1p0.dilateUniv (N := N) t ht u
   have hval : W1p.value ((c • v : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) =
       c • W1p.value (v : H¹(⊤Ω[N])) :=
-    W1p.value_smul (mu := volume) (Omega := ⊤Ω[N]) (p := 2) c (v : H¹(⊤Ω[N]))
+    map_smul W1p.value c (v : H¹(⊤Ω[N]))
   change (W1p.value ((c • v : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) : ℝ^[N] → ℝ) =ᵐ[volume] _
   rw [hval]
   have hsm := ae_eq_volume_of_restrict_top (Lp.coeFn_smul c (W1p.value (v : H¹(⊤Ω[N]))))
@@ -801,7 +798,7 @@ private lemma gradient_smul_dilateUniv_ae {N : ℕ} (c : ℝ) {t : ℝ} (ht : 0 
   let v : H₀¹(⊤Ω[N]) := W1p0.dilateUniv (N := N) t ht u
   have hgrad : W1p.gradient ((c • v : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) =
       c • W1p.gradient (v : H¹(⊤Ω[N])) :=
-    W1p.gradient_smul (mu := volume) (Omega := ⊤Ω[N]) (p := 2) c (v : H¹(⊤Ω[N]))
+    map_smul W1p.gradient c (v : H¹(⊤Ω[N]))
   change (W1p.gradient ((c • v : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) : ℝ^[N] → ℝ^[N]) =ᵐ[volume] _
   rw [hgrad]
   have hsm := ae_eq_volume_of_restrict_top (Lp.coeFn_smul c (W1p.gradient (v : H¹(⊤Ω[N]))))
@@ -912,7 +909,7 @@ theorem autonomousEnergy_smul_dilateUniv {N : ℕ} {p lam : ℝ} (hp : 2 < p) (h
   constructor
   · have hval : W1p.value ((c • v : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) =
         c • W1p.value (v : H¹(⊤Ω[N])) :=
-      W1p.value_smul (mu := volume) (Omega := ⊤Ω[N]) (p := 2) c (v : H¹(⊤Ω[N]))
+      map_smul W1p.value c (v : H¹(⊤Ω[N]))
     change ‖W1p.value ((c • v : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N]))‖ = _
     rw [hval, norm_smul, Real.norm_of_nonneg hc.le, W1p0.norm_value_dilateUniv (N := N) t ht u,
       ← mul_assoc]
@@ -925,7 +922,7 @@ theorem autonomousEnergy_smul_dilateUniv {N : ℕ} {p lam : ℝ} (hp : 2 < p) (h
         (c ^ p * t ^ (-(N : ℝ))) * ‖W1p.gradient (u : H¹(⊤Ω[N]))‖ ^ 2 := by
       have hg : W1p.gradient ((c • v : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) =
           c • W1p.gradient (v : H¹(⊤Ω[N])) :=
-        W1p.gradient_smul (mu := volume) (Omega := ⊤Ω[N]) (p := 2) c (v : H¹(⊤Ω[N]))
+        map_smul W1p.gradient c (v : H¹(⊤Ω[N]))
       rw [hg, norm_smul, Real.norm_of_nonneg hc.le, W1p0.norm_gradient_dilateUniv (N := N) t ht u,
         ← mul_assoc, mul_pow]
       congr 1

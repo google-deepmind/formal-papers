@@ -48,6 +48,11 @@ degeneracy inequalities, and concrete `[Nontrivial]` witnesses on `Fin 4`.
   `SimpleGraph.inducedDegenerateNum_witness_pathGraph_four`,
   `SimpleGraph.inducedDegenerateNum_witness_cycleGraph_four`,
   `SimpleGraph.inducedDegenerateNum_sum_witness_fin_four`.
+
+## References
+
+* Alexander Clow, Sean Kim, Ladislav Stacho, *A Note on Large Degenerate Induced Subgraphs in
+  Sparse Graphs*, arXiv:2511.13693 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -111,9 +116,10 @@ private noncomputable def isoInduceMap {G : SimpleGraph V} {H : SimpleGraph W} (
     (S : Finset V) :
     G.induce (S : Set V) ≃g H.induce ((S.map f.toEmbedding : Finset W) : Set W) where
   toEquiv :=
-    { toFun := fun v ↦ ⟨f v.1, Finset.mem_coe.mpr (Finset.mem_map_of_mem f.toEmbedding v.2)⟩
+    { toFun := fun v ↦ ⟨f v.val, Finset.mem_coe.mpr
+        (Finset.mem_map_of_mem f.toEmbedding v.property)⟩
       invFun := fun w ↦
-        let hw := Finset.mem_map.mp (Finset.mem_coe.mp w.2)
+        let hw := Finset.mem_map.mp (Finset.mem_coe.mp w.property)
         ⟨Classical.choose hw, (Classical.choose_spec hw).1⟩
       left_inv := fun ⟨v, hv⟩ ↦ by
         let hw := Finset.mem_map.mp (Finset.mem_coe.mpr
@@ -233,7 +239,7 @@ theorem inducedDegenerateNum_mono_left (G : SimpleGraph V) {d₁ d₂ : ℕ} (h 
         obtain ⟨u', hu', rfl⟩ := hu
         obtain ⟨v', hv', rfl⟩ := hv
         refine ⟨fun hadj ↦ ?_, False.elim⟩
-        have hne : u' ≠ v' := fun heq ↦ G.loopless.irrefl u'.1 (heq ▸ hadj)
+        have hne : u' ≠ v' := fun heq ↦ G.loopless.irrefl u'.val (heq ▸ hadj)
         exact hI'ind hu' hv' hne hadj
       have hIdeg : (G.induce (I : Set V)).IsSubgraphDegenerate d₁ := by
         rw [hbot]; exact isSubgraphDegenerate_bot d₁
@@ -389,11 +395,11 @@ theorem inducedDegenerateNum_sum [Finite V] [Finite W] (G₁ : SimpleGraph V) (G
   refine le_antisymm ?_ ?_
   · obtain ⟨S, hScard, hS⟩ := (G₁ ⊕g G₂).exists_finset_isSubgraphDegenerate_induce_card_eq d
     let eL : G₁.induce (S.toLeft : Set V) ↪g (G₁ ⊕g G₂).induce (S : Set (V ⊕ W)) :=
-      { toFun := fun v ↦ ⟨.inl v.1, Finset.mem_toLeft.mp v.2⟩
+      { toFun := fun v ↦ ⟨.inl v.val, Finset.mem_toLeft.mp v.property⟩
         inj' := fun _ _ h ↦ Subtype.ext (Sum.inl.inj (congrArg Subtype.val h))
         map_rel_iff' := by intro _ _; simp }
     let eR : G₂.induce (S.toRight : Set W) ↪g (G₁ ⊕g G₂).induce (S : Set (V ⊕ W)) :=
-      { toFun := fun w ↦ ⟨.inr w.1, Finset.mem_toRight.mp w.2⟩
+      { toFun := fun w ↦ ⟨.inr w.val, Finset.mem_toRight.mp w.property⟩
         inj' := fun _ _ h ↦ Subtype.ext (Sum.inr.inj (congrArg Subtype.val h))
         map_rel_iff' := by intro _ _; simp }
     have hLdeg := (hS.of_embedding eL).card_le_inducedDegenerateNum
@@ -478,9 +484,9 @@ private lemma isSubgraphDegenerate_induce_insert {G : SimpleGraph V} {d : ℕ} {
       _ ≤ {w ∈ A | G.Adj v w}.ncard := Set.ncard_le_ncard hsub hfin
       _ ≤ d := hcard
   · push Not at hv
-    let ι : ↥A → ↥(insert v A) := fun x ↦ ⟨x.1, Set.mem_insert_of_mem v x.2⟩
+    let ι : ↥A → ↥(insert v A) := fun x ↦ ⟨x.val, Set.mem_insert_of_mem v x.property⟩
     have hinj : Function.Injective ι :=
-      fun _ _ h ↦ Subtype.ext (congrArg (fun z : ↥(insert v A) ↦ z.1) h)
+      fun _ _ h ↦ Subtype.ext (congrArg (fun z : ↥(insert v A) ↦ z.val) h)
     let U' : Set ↥A := {x : ↥A | ι x ∈ U}
     have hU'fin : U'.Finite := hUfin.preimage hinj.injOn
     have hU'ne : U'.Nonempty := by
@@ -734,7 +740,7 @@ private lemma isSubgraphDegenerate_induce_image_of_filter_card_le {n d : ℕ}
   let T : Finset (Fin n) := (hSfin.toFinset.image Subtype.val).image ord.symm
   have hTne : T.Nonempty := by
     obtain ⟨v, hv⟩ := hSne
-    exact ⟨ord.symm v.1, Finset.mem_image.mpr ⟨v.1, Finset.mem_image.mpr
+    exact ⟨ord.symm v.val, Finset.mem_image.mpr ⟨v.val, Finset.mem_image.mpr
       ⟨v, hSfin.mem_toFinset.mpr hv, rfl⟩, rfl⟩⟩
   have hTsub : T ⊆ A := by
     intro j hj
@@ -747,27 +753,27 @@ private lemma isSubgraphDegenerate_induce_image_of_filter_card_le {n d : ℕ}
   have himax_A : imax ∈ A := hTsub himax_T
   obtain ⟨v, hvS', hv_eq⟩ := Finset.mem_image.mp himax_T
   obtain ⟨u, huS, hu_eq⟩ := Finset.mem_image.mp hvS'
-  have hord_imax : ord imax = u.1 := by
+  have hord_imax : ord imax = u.val := by
     rw [← hv_eq, hu_eq, ord.apply_symm_apply]
   refine ⟨u, hSfin.mem_toFinset.mp huS, ?_⟩
-  have hsub : (fun w : ((A.image ord : Finset V) : Set V) ↦ ord.symm w.1) ''
+  have hsub : (fun w : ((A.image ord : Finset V) : Set V) ↦ ord.symm w.val) ''
       {w ∈ S | (G.induce ((A.image ord : Finset V) : Set V)).Adj u w} ⊆
       ((A.filter fun j ↦ j < imax ∧ G.Adj (ord j) (ord imax) : Finset (Fin n)) :
         Set (Fin n)) := by
     rintro _ ⟨w, ⟨hwS, hadj⟩, rfl⟩
-    have hwT : ord.symm w.1 ∈ T := Finset.mem_image.mpr
-      ⟨w.1, Finset.mem_image.mpr ⟨w, hSfin.mem_toFinset.mpr hwS, rfl⟩, rfl⟩
-    have hle : ord.symm w.1 ≤ imax := Finset.le_max' T _ hwT
-    have hadj' : G.Adj u.1 w.1 := hadj
-    have hne : ord.symm w.1 ≠ imax := fun heq ↦
+    have hwT : ord.symm w.val ∈ T := Finset.mem_image.mpr
+      ⟨w.val, Finset.mem_image.mpr ⟨w, hSfin.mem_toFinset.mpr hwS, rfl⟩, rfl⟩
+    have hle : ord.symm w.val ≤ imax := Finset.le_max' T _ hwT
+    have hadj' : G.Adj u.val w.val := hadj
+    have hne : ord.symm w.val ≠ imax := fun heq ↦
       hadj'.ne' (by simpa [hord_imax] using congrArg ord heq)
     refine Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨hTsub hwT, lt_of_le_of_ne hle hne, ?_⟩)
     simpa [hord_imax] using hadj'.symm
   have hinj :
-      Function.Injective (fun w : ((A.image ord : Finset V) : Set V) ↦ ord.symm w.1) :=
+      Function.Injective (fun w : ((A.image ord : Finset V) : Set V) ↦ ord.symm w.val) :=
     ord.symm.injective.comp Subtype.val_injective
   calc {w ∈ S | (G.induce ((A.image ord : Finset V) : Set V)).Adj u w}.ncard
-      = ((fun w : ((A.image ord : Finset V) : Set V) ↦ ord.symm w.1) ''
+      = ((fun w : ((A.image ord : Finset V) : Set V) ↦ ord.symm w.val) ''
           {w ∈ S | (G.induce ((A.image ord : Finset V) : Set V)).Adj u w}).ncard :=
         (Set.ncard_image_of_injective _ hinj).symm
     _ ≤ ((A.filter fun j ↦ j < imax ∧ G.Adj (ord j) (ord imax) : Finset (Fin n)) :
@@ -794,7 +800,7 @@ theorem exists_partition_bipartite_crossing_of_equiv [Fintype V] [DecidableEq V]
           Set (Fin (Fintype.card V))).ncard) ∧
       Nat.card H.edgeSet ≤
         ∑ i : {i : Fin (Fintype.card V) // ord i ∈ B},
-          ({j : Fin (Fintype.card V) | i.1 < j ∧ G.Adj (ord i.1) (ord j)} :
+          ({j : Fin (Fintype.card V) | i.val < j ∧ G.Adj (ord i.val) (ord j)} :
             Set (Fin (Fintype.card V))).ncard := by
   classical
   let Bidx : Finset (Fin (Fintype.card V)) := greedyBlueIdxAux G d ord (Fintype.card V)
@@ -859,21 +865,21 @@ theorem exists_partition_bipartite_crossing_of_equiv [Fintype V] [DecidableEq V]
             Set (Fin (Fintype.card V))).ncard := Set.ncard_le_ncard hsub (Set.toFinite _)
   have hsum_blue : Nat.card H.edgeSet ≤
       ∑ i : {i : Fin (Fintype.card V) // ord i ∈ B},
-        ({j : Fin (Fintype.card V) | i.1 < j ∧ G.Adj (ord i.1) (ord j)} :
+        ({j : Fin (Fintype.card V) | i.val < j ∧ G.Adj (ord i.val) (ord j)} :
           Set (Fin (Fintype.card V))).ncard := by
     have heq_deg : ∀ b : V, {w : V | H.Adj b w}.ncard = H.degree b := fun b ↦ by
       rw [← H.ncard_neighborSet]; rfl
     have heq_sum : ∑ b ∈ B, ({i : Fin (Fintype.card V) | ord.symm b < i ∧ G.Adj b (ord i)} :
           Set (Fin (Fintype.card V))).ncard =
         ∑ i : {i : Fin (Fintype.card V) // ord i ∈ B},
-          ({j : Fin (Fintype.card V) | i.1 < j ∧ G.Adj (ord i.1) (ord j)} :
+          ({j : Fin (Fintype.card V) | i.val < j ∧ G.Adj (ord i.val) (ord j)} :
             Set (Fin (Fintype.card V))).ncard := by
       rw [← Finset.sum_coe_sort B]
       let eB : {b : V // b ∈ B} ≃ {i : Fin (Fintype.card V) // ord i ∈ B} :=
-        { toFun := fun b ↦ ⟨ord.symm b.1, by simp [b.2]⟩
-          invFun := fun i ↦ ⟨ord i.1, i.2⟩
-          left_inv := fun b ↦ Subtype.ext (ord.apply_symm_apply b.1)
-          right_inv := fun i ↦ Subtype.ext (ord.symm_apply_apply i.1) }
+        { toFun := fun b ↦ ⟨ord.symm b.val, by simp [b.property]⟩
+          invFun := fun i ↦ ⟨ord i.val, i.property⟩
+          left_inv := fun b ↦ Subtype.ext (ord.apply_symm_apply b.val)
+          right_inv := fun i ↦ Subtype.ext (ord.symm_apply_apply i.val) }
       refine Fintype.sum_equiv eB _ _ fun b ↦ ?_
       simp [eB]
     calc Nat.card H.edgeSet
@@ -884,7 +890,7 @@ theorem exists_partition_bipartite_crossing_of_equiv [Fintype V] [DecidableEq V]
       _ ≤ ∑ b ∈ B, ({i : Fin (Fintype.card V) | ord.symm b < i ∧ G.Adj b (ord i)} :
             Set (Fin (Fintype.card V))).ncard := Finset.sum_le_sum hblue_deg
       _ = ∑ i : {i : Fin (Fintype.card V) // ord i ∈ B},
-            ({j : Fin (Fintype.card V) | i.1 < j ∧ G.Adj (ord i.1) (ord j)} :
+            ({j : Fin (Fintype.card V) | i.val < j ∧ G.Adj (ord i.val) (ord j)} :
               Set (Fin (Fintype.card V))).ncard := heq_sum
   refine ⟨B, H, fun _ _ h ↦ h.1, hBipWith.isBipartite, hBdeg, hnat_eq ▸ hred_edge, ?_, hblue_deg,
     hsum_blue⟩
@@ -909,7 +915,7 @@ theorem exists_partition_isSubgraphDegenerate_mul_le [Fintype V] [DecidableEq V]
   refine ⟨B, Finset.univ \ B, disjoint_sdiff_self_right,
     Finset.union_sdiff_of_subset (Finset.subset_univ B), hBdeg, ?_⟩
   have hterm : ∀ i : {i : Fin (Fintype.card V) // ord i ∈ B},
-      ({j : Fin (Fintype.card V) | i.1 < j ∧ G.Adj (ord i.1) (ord j)} :
+      ({j : Fin (Fintype.card V) | i.val < j ∧ G.Adj (ord i.val) (ord j)} :
         Set (Fin (Fintype.card V))).ncard ≤ k := by
     intro ⟨i, _⟩
     let i₀ : Fin (Nat.card V) := eCard (Fin.rev i)
@@ -930,15 +936,15 @@ theorem exists_partition_isSubgraphDegenerate_mul_le [Fintype V] [DecidableEq V]
       _ ≤ k := hord₀ i₀
   have hcardB : Fintype.card {i : Fin (Fintype.card V) // ord i ∈ B} = B.card := by
     let eB : {i : Fin (Fintype.card V) // ord i ∈ B} ≃ {v : V // v ∈ B} :=
-      { toFun := fun i ↦ ⟨ord i.1, i.2⟩
-        invFun := fun v ↦ ⟨ord.symm v.1, by simp⟩
-        left_inv := fun i ↦ Subtype.ext (ord.symm_apply_apply i.1)
-        right_inv := fun v ↦ Subtype.ext (ord.apply_symm_apply v.1) }
+      { toFun := fun i ↦ ⟨ord i.val, i.property⟩
+        invFun := fun v ↦ ⟨ord.symm v.val, by simp⟩
+        left_inv := fun i ↦ Subtype.ext (ord.symm_apply_apply i.val)
+        right_inv := fun v ↦ Subtype.ext (ord.apply_symm_apply v.val) }
     rw [Fintype.card_congr eB, Fintype.card_coe]
   calc (d + 1) * (Finset.univ \ B).card
       ≤ Nat.card H.edgeSet := hHlow
     _ ≤ ∑ i : {i : Fin (Fintype.card V) // ord i ∈ B},
-          ({j : Fin (Fintype.card V) | i.1 < j ∧ G.Adj (ord i.1) (ord j)} :
+          ({j : Fin (Fintype.card V) | i.val < j ∧ G.Adj (ord i.val) (ord j)} :
             Set (Fin (Fintype.card V))).ncard := hHup
     _ ≤ ∑ _i : {i : Fin (Fintype.card V) // ord i ∈ B}, k :=
         Finset.sum_le_sum fun i _ ↦ hterm i

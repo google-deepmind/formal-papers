@@ -43,6 +43,12 @@ sectional curvature bounds on the $K$-frame Hilbert–Stiefel manifold $S_K(E)$:
   `HilbertStiefel.hilbertStiefelExpCurve_add`, `HilbertStiefel.hilbertStiefelExpCurve_neg_vel`.
 * `HilbertStiefel.mapQuasimatrix`, `HilbertStiefel.exists_subspace_isometry_to_euclidean`,
   `HilbertStiefel.secCurvature`, `HilbertStiefel.secCurvature_le_one`.
+
+## References
+
+* Harshwardhan Praveen, Jacob Brown, Christopher Earls, *chebgreen: Learning and Interpolating
+  Continuous Empirical Green's Functions from Data*, arXiv:2501.18715 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1064,16 +1070,16 @@ def euclideanCastLE {d m : ℕ} (h : d ≤ m) :
     EuclideanSpace ℝ (Fin d) →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin m) where
   toLinearMap :=
     { toFun := fun x ↦ WithLp.toLp 2 fun j : Fin m ↦
-        if hj : j.1 < d then x ⟨j.1, hj⟩ else 0
+        if hj : j.val < d then x ⟨j.val, hj⟩ else 0
       map_add' := fun x y ↦ by
         ext j
-        by_cases hj : j.1 < d <;> simp [hj]
+        by_cases hj : j.val < d <;> simp [hj]
       map_smul' := fun c x ↦ by
         ext j
-        by_cases hj : j.1 < d <;> simp [hj] }
+        by_cases hj : j.val < d <;> simp [hj] }
   norm_map' := fun x ↦ by
     have hsq : ‖WithLp.toLp 2 (fun j : Fin m ↦
-        if hj : j.1 < d then x ⟨j.1, hj⟩ else 0)‖ ^ 2 = ‖x‖ ^ 2 := by
+        if hj : j.val < d then x ⟨j.val, hj⟩ else 0)‖ ^ 2 = ‖x‖ ^ 2 := by
       rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2]
       simp only
       rw [Finset.sum_fin_eq_sum_range, Finset.sum_fin_eq_sum_range,

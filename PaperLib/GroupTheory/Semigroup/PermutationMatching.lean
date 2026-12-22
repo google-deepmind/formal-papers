@@ -47,6 +47,11 @@ principal factors `Semigroup.PrincipalFactor` and their $\mathcal{H}$-quotients
 - `Semigroup.hasPermutationMatching_zeroRectangularBand_exPassRel`,
   `Semigroup.not_hasPermutationMatchingOn_zeroRectangularBand_exFailRel`,
   `Semigroup.not_hasPermutationMatching_zeroRectangularBand_exFailRel`.
+
+## References
+
+* Peter M. Higgins, *Balanced weightings and permutation matchings applied to the monoid of
+  order-preserving mappings*, arXiv:2610.01912 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -119,14 +124,14 @@ theorem HasPermutationMatching.isRegular {S : Type*} [Semigroup S]
 /-- A subset $J \subseteq S$ *has a permutation matching* if there is a bijection
 $\sigma \in \mathrm{Sym}(J)$ sending every $x \in J$ to a semigroup inverse of $x$. -/
 def HasPermutationMatchingOn {S : Type*} [Semigroup S] (J : Set S) : Prop :=
-  ∃ σ : Equiv.Perm J, ∀ x : J, IsSemigroupInverse x.1 (σ x).1
+  ∃ σ : Equiv.Perm J, ∀ x : J, IsSemigroupInverse x.val (σ x).val
 
 lemma hasPermutationMatchingOn_def {S : Type*} [Semigroup S] (J : Set S) :
     HasPermutationMatchingOn J =
-      ∃ σ : Equiv.Perm J, ∀ x : J, IsSemigroupInverse x.1 (σ x).1 := rfl
+      ∃ σ : Equiv.Perm J, ∀ x : J, IsSemigroupInverse x.val (σ x).val := rfl
 
 theorem hasPermutationMatchingOn_iff {S : Type*} [Semigroup S] {J : Set S} :
-    HasPermutationMatchingOn J ↔ ∃ σ : Equiv.Perm J, ∀ x : J, IsSemigroupInverse x.1 (σ x).1 :=
+    HasPermutationMatchingOn J ↔ ∃ σ : Equiv.Perm J, ∀ x : J, IsSemigroupInverse x.val (σ x).val :=
   Iff.rfl
 
 /-- A permutation matching on `Set.univ` is equivalent to a permutation matching of `S`. -/
@@ -134,7 +139,7 @@ theorem hasPermutationMatchingOn_univ_iff (S : Type*) [Semigroup S] :
     HasPermutationMatchingOn (Set.univ : Set S) ↔ HasPermutationMatching S :=
   let e := Equiv.Set.univ S
   ⟨fun ⟨σ, hσ⟩ ↦ ⟨e.permCongr σ, fun x ↦ hσ ⟨x, trivial⟩⟩,
-   fun ⟨σ, hσ⟩ ↦ ⟨e.symm.permCongr σ, fun x ↦ hσ x.1⟩⟩
+   fun ⟨σ, hσ⟩ ↦ ⟨e.symm.permCongr σ, fun x ↦ hσ x.val⟩⟩
 
 /-- Passing to `MulOpposite` preserves and reflects `Semigroup.IsPermutationMatching`. -/
 theorem isPermutationMatching_mulOpposite_iff {S : Type*} [Semigroup S] (σ : Equiv.Perm S) :
@@ -163,9 +168,9 @@ theorem hasPermutationMatchingOn_op_iff {S : Type*} [Semigroup S] (J : Set S) :
   refine ⟨fun ⟨τ, hτ⟩ ↦ ⟨e.symm.permCongr τ, fun x ↦ ?_⟩,
     fun ⟨σ, hσ⟩ ↦ ⟨e.permCongr σ, fun y ↦ ?_⟩⟩
   · have h := hτ (e x)
-    have h2 : (τ (e x)).1 = MulOpposite.op (e.symm (τ (e x))).1 :=
-      (MulOpposite.op_unop (τ (e x)).1).symm
-    change IsSemigroupInverse (MulOpposite.op x.1) _ at h
+    have h2 : (τ (e x)).val = MulOpposite.op (e.symm (τ (e x))).val :=
+      (MulOpposite.op_unop (τ (e x)).val).symm
+    change IsSemigroupInverse (MulOpposite.op x.val) _ at h
     rw [h2, isSemigroupInverse_op_iff] at h
     simpa only [Equiv.permCongr_apply, Equiv.symm_symm, Equiv.apply_symm_apply] using h
   · rw [← e.apply_symm_apply y, Equiv.permCongr_apply, Equiv.symm_apply_apply]
@@ -202,9 +207,9 @@ theorem hasPermutationMatchingOn_image_iff (e : S ≃* T) (J : Set S) :
   refine ⟨fun ⟨τ, hτ⟩ ↦ ⟨f.symm.permCongr τ, fun x ↦ ?_⟩,
     fun ⟨σ, hσ⟩ ↦ ⟨f.permCongr σ, fun y ↦ ?_⟩⟩
   · have h := hτ (f x)
-    have h2 : (τ (f x)).1 = e (f.symm (τ (f x))).1 :=
+    have h2 : (τ (f x)).val = e (f.symm (τ (f x))).val :=
       congrArg Subtype.val (f.apply_symm_apply (τ (f x))).symm
-    change IsSemigroupInverse (e x.1) _ at h
+    change IsSemigroupInverse (e x.val) _ at h
     rw [h2, e.isSemigroupInverse_iff] at h
     simpa only [Equiv.permCongr_apply, Equiv.symm_symm, Equiv.apply_symm_apply] using h
   · rw [← f.apply_symm_apply y, Equiv.permCongr_apply, Equiv.symm_apply_apply]
@@ -221,10 +226,10 @@ theorem hasPermutationMatching_iff_forall_greenDSetoid :
     HasPermutationMatching S ↔
       ∀ c : Quotient (greenDSetoid S),
         HasPermutationMatchingOn {x : S | Quotient.mk (greenDSetoid S) x = c} := by
-  refine ⟨fun ⟨σ, hσ⟩ c ↦ ⟨⟨fun y ↦ ⟨σ y.1, (Quotient.sound (hσ _).greenD.symm).trans y.2⟩,
-      fun y ↦ ⟨σ.symm y.1, (Quotient.sound (hσ.symm _).greenD.symm).trans y.2⟩,
-      fun y ↦ Subtype.ext (σ.left_inv y.1), fun y ↦ Subtype.ext (σ.right_inv y.1)⟩,
-    fun y ↦ hσ y.1⟩, fun h ↦ ?_⟩
+  refine ⟨fun ⟨σ, hσ⟩ c ↦ ⟨⟨fun y ↦ ⟨σ y.val, (Quotient.sound (hσ _).greenD.symm).trans y.property⟩,
+      fun y ↦ ⟨σ.symm y.val, (Quotient.sound (hσ.symm _).greenD.symm).trans y.property⟩,
+      fun y ↦ Subtype.ext (σ.left_inv y.val), fun y ↦ Subtype.ext (σ.right_inv y.val)⟩,
+    fun y ↦ hσ y.val⟩, fun h ↦ ?_⟩
   classical
   choose σ hσ using h
   exact ⟨(Equiv.sigmaFiberEquiv (Quotient.mk (greenDSetoid S))).permCongr
@@ -278,17 +283,17 @@ theorem existsUnique_isSemigroupInverse_in_greenHClass {a b : S}
   obtain ⟨u, hu⟩ := hRea.1
   let φ := greenLClassEquiv (a := a) (b := e) hu (by rw [← WithOne.coe_mul, hea])
   let ySub := φ ⟨f, hLfa⟩
-  have hy_mem : ySub.1 ∈ greenHClass b :=
-    ⟨ySub.2.trans hLeb, (greenR_greenLClassEquiv _ _ ⟨f, hLfa⟩).symm.trans hRfb⟩
-  have hay : a * ySub.1 = e := WithOne.coe_inj.mp (by
-    rw [WithOne.coe_mul, show (ySub.1 : WithOne S) = (f : WithOne S) * u from
+  have hy_mem : ySub.val ∈ greenHClass b :=
+    ⟨ySub.property.trans hLeb, (greenR_greenLClassEquiv _ _ ⟨f, hLfa⟩).symm.trans hRfb⟩
+  have hay : a * ySub.val = e := WithOne.coe_inj.mp (by
+    rw [WithOne.coe_mul, show (ySub.val : WithOne S) = (f : WithOne S) * u from
         (coe_greenLClassEquiv _ _ ⟨f, hLfa⟩).symm ▸ coe_mulWithOneRight f u,
       ← mul_assoc, ← WithOne.coe_mul, haf, hu])
-  have hya : ySub.1 * a = f := congrArg (Subtype.val : greenLClass a → S) (φ.left_inv ⟨f, hLfa⟩)
-  have hfy : f * ySub.1 = ySub.1 :=
+  have hya : ySub.val * a = f := congrArg (Subtype.val : greenLClass a → S) (φ.left_inv ⟨f, hLfa⟩)
+  have hfy : f * ySub.val = ySub.val :=
     hf_idem.mul_eq_right_of_greenRLE ((greenR_greenLClassEquiv _ _ ⟨f, hLfa⟩).symm).1
-  have hy_inv : IsSemigroupInverse a ySub.1 := ⟨by rw [hay, hea], by rw [hya, hfy]⟩
-  exact ⟨ySub.1, ⟨hy_mem, hy_inv⟩, fun z ⟨hz_mem, hz_inv⟩ ↦
+  have hy_inv : IsSemigroupInverse a ySub.val := ⟨by rw [hay, hea], by rw [hya, hfy]⟩
+  exact ⟨ySub.val, ⟨hy_mem, hy_inv⟩, fun z ⟨hz_mem, hz_inv⟩ ↦
     eq_of_isSemigroupInverse_of_greenH hz_inv hy_inv (hz_mem.trans hy_mem.symm)⟩
 
 /-- Strengthened form of `Semigroup.existsUnique_isSemigroupInverse_in_greenHClass` recording
@@ -355,18 +360,19 @@ theorem greenR_and_greenL_mul_iff_exists_isIdempotentElem {x y : S} :
   obtain ⟨u, hu⟩ := hR.2
   let φ := greenLClassEquiv (a := x * y) (b := x) hu (WithOne.coe_mul x y).symm
   let eSub := φ ⟨y, hL.symm⟩
-  have hxe : (x : WithOne S) * (eSub.1 : WithOne S) = (x : WithOne S) := by
-    rw [show (eSub.1 : WithOne S) = (y : WithOne S) * u from
+  have hxe : (x : WithOne S) * (eSub.val : WithOne S) = (x : WithOne S) := by
+    rw [show (eSub.val : WithOne S) = (y : WithOne S) * u from
         (coe_greenLClassEquiv _ _ ⟨y, hL.symm⟩).symm ▸ coe_mulWithOneRight y u,
       ← mul_assoc, ← WithOne.coe_mul, hu]
-  obtain ⟨w, hw⟩ := eSub.2.1
-  have he_idem : IsIdempotentElem eSub.1 := WithOne.coe_inj.mp (by
-    calc ((eSub.1 * eSub.1 : S) : WithOne S) = (eSub.1 : WithOne S) * (eSub.1 : WithOne S) :=
+  obtain ⟨w, hw⟩ := eSub.property.1
+  have he_idem : IsIdempotentElem eSub.val := WithOne.coe_inj.mp (by
+    calc ((eSub.val * eSub.val : S) : WithOne S) =
+        (eSub.val : WithOne S) * (eSub.val : WithOne S) :=
           WithOne.coe_mul _ _
-      _ = (w * (x : WithOne S)) * (eSub.1 : WithOne S) := by rw [← hw]
-      _ = w * ((x : WithOne S) * (eSub.1 : WithOne S)) := mul_assoc _ _ _
-      _ = (eSub.1 : WithOne S) := by rw [hxe, hw])
-  exact ⟨eSub.1, he_idem, eSub.2.symm, (greenR_greenLClassEquiv _ _ ⟨y, hL.symm⟩).symm⟩
+      _ = (w * (x : WithOne S)) * (eSub.val : WithOne S) := by rw [← hw]
+      _ = w * ((x : WithOne S) * (eSub.val : WithOne S)) := mul_assoc _ _ _
+      _ = (eSub.val : WithOne S) := by rw [hxe, hw])
+  exact ⟨eSub.val, he_idem, eSub.property.symm, (greenR_greenLClassEquiv _ _ ⟨y, hL.symm⟩).symm⟩
 
 end HowieTheorem234
 
@@ -400,27 +406,27 @@ variable {S : Type*} [Semigroup S]
 $(D_a / \mathcal{R}) \times (D_a / \mathcal{L})$ such that $R_x \cap L_y$ contains an idempotent. -/
 def dClassIdemRel (a : S) :
     Quotient (greenRDSetoid a) → Quotient (greenLDSetoid a) → Prop :=
-  Quotient.lift₂ (fun x y ↦ ∃ e : S, IsIdempotentElem e ∧ GreenR e x.1 ∧ GreenL e y.1)
+  Quotient.lift₂ (fun x y ↦ ∃ e : S, IsIdempotentElem e ∧ GreenR e x.val ∧ GreenL e y.val)
     fun _ _ _ _ hx hy ↦ propext
       ⟨fun ⟨e, he, hR, hL⟩ ↦ ⟨e, he, hR.trans hx, hL.trans hy⟩,
        fun ⟨e, he, hR, hL⟩ ↦ ⟨e, he, hR.trans hx.symm, hL.trans hy.symm⟩⟩
 
 theorem dClassIdemRel_mk (a : S) (x y : greenDClass a) :
     dClassIdemRel a (Quotient.mk (greenRDSetoid a) x) (Quotient.mk (greenLDSetoid a) y) ↔
-      ∃ e : S, IsIdempotentElem e ∧ GreenR e x.1 ∧ GreenL e y.1 := Iff.rfl
+      ∃ e : S, IsIdempotentElem e ∧ GreenR e x.val ∧ GreenL e y.val := Iff.rfl
 
 theorem dClassIdemRel_eq_ghAdjRL (e₀ : IdempotentPoset S) :
     dClassIdemRel e₀.val = ghAdjRL (e₀ := e₀) := rfl
 
 theorem dClassIdemRel_rows_nonempty {a : S} (hReg : IsRegularDClass a)
     (i : Quotient (greenRDSetoid a)) : ∃ j : Quotient (greenLDSetoid a), dClassIdemRel a i j :=
-  Quotient.inductionOn i fun x ↦ let ⟨e, he, hRe⟩ := hReg.exists_isIdempotentElem_greenR x.2
-  ⟨Quotient.mk (greenLDSetoid a) ⟨e, hRe.greenD.trans x.2⟩, e, he, hRe, GreenL.refl e⟩
+  Quotient.inductionOn i fun x ↦ let ⟨e, he, hRe⟩ := hReg.exists_isIdempotentElem_greenR x.property
+  ⟨Quotient.mk (greenLDSetoid a) ⟨e, hRe.greenD.trans x.property⟩, e, he, hRe, GreenL.refl e⟩
 
 theorem dClassIdemRel_cols_nonempty {a : S} (hReg : IsRegularDClass a)
     (j : Quotient (greenLDSetoid a)) : ∃ i : Quotient (greenRDSetoid a), dClassIdemRel a i j :=
-  Quotient.inductionOn j fun y ↦ let ⟨e, he, hLe⟩ := hReg.exists_isIdempotentElem_greenL y.2
-  ⟨Quotient.mk (greenRDSetoid a) ⟨e, hLe.greenD.trans y.2⟩, e, he, GreenR.refl e, hLe⟩
+  Quotient.inductionOn j fun y ↦ let ⟨e, he, hLe⟩ := hReg.exists_isIdempotentElem_greenL y.property
+  ⟨Quotient.mk (greenRDSetoid a) ⟨e, hLe.greenD.trans y.property⟩, e, he, GreenR.refl e, hLe⟩
 
 /-- Every pair $(R_x, L_y)$ in $(D_a / \mathcal{R}) \times (D_a / \mathcal{L})$ has a common
 representative $z \in D_a$. -/
@@ -429,8 +435,8 @@ theorem exists_greenDClass_mk_eq (a : S) (i : Quotient (greenRDSetoid a))
     ∃ z : greenDClass a,
       Quotient.mk (greenRDSetoid a) z = i ∧ Quotient.mk (greenLDSetoid a) z = j :=
   Quotient.inductionOn₂ i j fun x y ↦
-    let ⟨z, hxz, hzy⟩ := exists_greenL_and_greenR_iff.mp (x.2.trans y.2.symm)
-    ⟨⟨z, hxz.symm.greenD.trans x.2⟩, Quotient.sound hxz.symm, Quotient.sound hzy⟩
+    let ⟨z, hxz, hzy⟩ := exists_greenL_and_greenR_iff.mp (x.property.trans y.property.symm)
+    ⟨⟨z, hxz.symm.greenD.trans x.property⟩, Quotient.sound hxz.symm, Quotient.sound hzy⟩
 
 /-- Canonical egg-box bijection $D_a \simeq (D_a / \mathcal{R}) \times (D_a / \mathcal{L})$ for a
 combinatorial $\mathcal{D}$-class $D_a$. -/
@@ -442,7 +448,7 @@ noncomputable def dClassEquivProd {a : S} (hComb : IsCombinatorialOn (greenDClas
     have hs := Classical.choose_spec (exists_greenDClass_mk_eq a
       (Quotient.mk (greenRDSetoid a) x) (Quotient.mk (greenLDSetoid a) x))
     exact Subtype.ext (hComb (Classical.choose (exists_greenDClass_mk_eq a
-      (Quotient.mk (greenRDSetoid a) x) (Quotient.mk (greenLDSetoid a) x))).2 x.2
+      (Quotient.mk (greenRDSetoid a) x) (Quotient.mk (greenLDSetoid a) x))).property x.property
       ⟨Quotient.exact hs.2, Quotient.exact hs.1⟩)
   right_inv p :=
     let hs := Classical.choose_spec (exists_greenDClass_mk_eq a p.1 p.2); Prod.ext hs.1 hs.2
@@ -473,27 +479,27 @@ theorem dClassEquivProd_apply_snd {a : S} (hComb : IsCombinatorialOn (greenDClas
 theorem dClassIdemRel_iff_isIdempotentElem_symm_dClassEquivProd {a : S}
     (hComb : IsCombinatorialOn (greenDClass a))
     (i : Quotient (greenRDSetoid a)) (j : Quotient (greenLDSetoid a)) :
-    dClassIdemRel a i j ↔ IsIdempotentElem ((dClassEquivProd hComb).symm (i, j)).1 := by
+    dClassIdemRel a i j ↔ IsIdempotentElem ((dClassEquivProd hComb).symm (i, j)).val := by
   let z := (dClassEquivProd hComb).symm (i, j)
   have hi : Quotient.mk (greenRDSetoid a) z = i := mk_rd_dClassEquivProd_symm hComb (i, j)
   have hj : Quotient.mk (greenLDSetoid a) z = j := mk_ld_dClassEquivProd_symm hComb (i, j)
   refine ⟨fun h ↦ ?_, fun hz ↦ ?_⟩
   · rw [← hi, ← hj, dClassIdemRel_mk] at h; obtain ⟨e, he_idem, hR, hL⟩ := h
-    rwa [hComb (hR.greenD.trans z.2) z.2 ⟨hL, hR⟩] at he_idem
-  · rw [← hi, ← hj, dClassIdemRel_mk]; exact ⟨z.1, hz, GreenR.refl z.1, GreenL.refl z.1⟩
+    rwa [hComb (hR.greenD.trans z.property) z.property ⟨hL, hR⟩] at he_idem
+  · rw [← hi, ← hj, dClassIdemRel_mk]; exact ⟨z.val, hz, GreenR.refl z.val, GreenL.refl z.val⟩
 
 theorem isSemigroupInverse_iff_crossedSquare_dClassEquivProd {a : S}
     (hComb : IsCombinatorialOn (greenDClass a)) (x y : greenDClass a) :
-    IsSemigroupInverse x.1 y.1 ↔
+    IsSemigroupInverse x.val y.val ↔
       Relation.crossedSquare (dClassIdemRel a)
         (dClassEquivProd hComb x) (dClassEquivProd hComb y) := by
   rw [Relation.crossedSquare_iff, dClassEquivProd_apply, dClassEquivProd_apply]
   dsimp only; rw [dClassIdemRel_mk, dClassIdemRel_mk]
   refine ⟨fun h ↦ ?_, fun ⟨he, hf⟩ ↦ ?_⟩
   · obtain ⟨⟨h1, hR1, hL1⟩, ⟨h2, hR2, hL2⟩⟩ := h.isIdempotentElem_mul_greenR_greenL
-    exact ⟨⟨x.1 * y.1, h1, hR1, hL1⟩, ⟨y.1 * x.1, h2, hR2, hL2⟩⟩
+    exact ⟨⟨x.val * y.val, h1, hR1, hL1⟩, ⟨y.val * x.val, h2, hR2, hL2⟩⟩
   · obtain ⟨z, ⟨hz_mem, hz_inv⟩, -⟩ := existsUnique_isSemigroupInverse_in_greenHClass he hf
-    exact (hComb (hz_mem.greenD.trans y.2) y.2 hz_mem) ▸ hz_inv
+    exact (hComb (hz_mem.greenD.trans y.property) y.property hz_mem) ▸ hz_inv
 
 /-- **Higgins's theorem for combinatorial $\mathcal{D}$-classes**. -/
 theorem hasPermutationMatchingOn_greenDClass_iff_hasBalancedWeighting_of_isCombinatorialOn
@@ -526,7 +532,7 @@ private lemma existsUnique_dClass_inverse (a : S)
     (hzp : (Quotient.mk (greenRDSetoid a) z, Quotient.mk (greenLDSetoid a) z) = p) :
     ∃! w : greenDClass a,
       (Quotient.mk (greenRDSetoid a) w, Quotient.mk (greenLDSetoid a) w) = q ∧
-        IsSemigroupInverse z.1 w.1 := by
+        IsSemigroupInverse z.val w.val := by
   obtain ⟨y₀, hy₀R, hy₀L⟩ := exists_greenDClass_mk_eq a q.1 q.2
   have h1 : dClassIdemRel a (Quotient.mk (greenRDSetoid a) z)
       (Quotient.mk (greenLDSetoid a) y₀) := by
@@ -536,9 +542,10 @@ private lemma existsUnique_dClass_inverse (a : S)
     rw [hy₀R, show Quotient.mk (greenLDSetoid a) z = p.2 from congrArg Prod.snd hzp]; exact hpq.2
   obtain ⟨w, ⟨hw_mem, hw_inv⟩, hw_uniq⟩ := existsUnique_isSemigroupInverse_in_greenHClass
     ((dClassIdemRel_mk a z y₀).mp h1) ((dClassIdemRel_mk a y₀ z).mp h2)
-  refine ⟨⟨w, hw_mem.greenD.trans y₀.2⟩, ⟨Prod.ext ((Quotient.sound hw_mem.greenR).trans hy₀R)
+  refine ⟨⟨w, hw_mem.greenD.trans y₀.property⟩, ⟨Prod.ext
+      ((Quotient.sound hw_mem.greenR).trans hy₀R)
       ((Quotient.sound hw_mem.greenL).trans hy₀L), hw_inv⟩, fun w' ⟨hw'_eq, hw'_inv⟩ ↦ ?_⟩
-  exact Subtype.ext (hw_uniq w'.1 ⟨⟨Quotient.exact ((congrArg Prod.snd hw'_eq).trans hy₀L.symm),
+  exact Subtype.ext (hw_uniq w'.val ⟨⟨Quotient.exact ((congrArg Prod.snd hw'_eq).trans hy₀L.symm),
     Quotient.exact ((congrArg Prod.fst hw'_eq).trans hy₀R.symm)⟩, hw'_inv⟩)
 
 private noncomputable def dClassPermOfCrossedSquarePerm (a : S)
@@ -566,7 +573,7 @@ private noncomputable def dClassPermOfCrossedSquarePerm (a : S)
 private lemma dClassPermOfCrossedSquarePerm_spec (a : S)
     (τ : Equiv.Perm (Quotient (greenRDSetoid a) × Quotient (greenLDSetoid a)))
     (hτ : ∀ p, Relation.crossedSquare (dClassIdemRel a) p (τ p)) (z : greenDClass a) :
-    IsSemigroupInverse z.1 (dClassPermOfCrossedSquarePerm a τ hτ z).1 :=
+    IsSemigroupInverse z.val (dClassPermOfCrossedSquarePerm a τ hτ z).val :=
   (Classical.choose_spec (existsUnique_dClass_inverse a (hτ _) z rfl)).1.2
 
 private lemma card_dClassHCell_eq (a : S) [Fintype (greenDClass a)]
@@ -579,13 +586,13 @@ private lemma card_dClassHCell_eq (a : S) [Fintype (greenDClass a)]
   obtain ⟨c, hcR, hcL⟩ := exists_greenDClass_mk_eq a A B
   have heq : {u : greenDClass a //
       Quotient.mk (greenRDSetoid a) u = A ∧ Quotient.mk (greenLDSetoid a) u = B} ≃
-      greenHClass c.1 :=
+      greenHClass c.val :=
     ⟨fun ⟨u, huR, huL⟩ ↦
-        ⟨u.1, Quotient.exact (huL.trans hcL.symm), Quotient.exact (huR.trans hcR.symm)⟩,
-      fun ⟨u, huH⟩ ↦ ⟨⟨u, huH.greenD.trans c.2⟩, (Quotient.sound huH.greenR).trans hcR,
+        ⟨u.val, Quotient.exact (huL.trans hcL.symm), Quotient.exact (huR.trans hcR.symm)⟩,
+      fun ⟨u, huH⟩ ↦ ⟨⟨u, huH.greenD.trans c.property⟩, (Quotient.sound huH.greenR).trans hcR,
         (Quotient.sound huH.greenL).trans hcL⟩,
       fun ⟨_, _, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
-  obtain ⟨hc_eq⟩ := nonempty_equiv_greenHClass_of_greenD c.2
+  obtain ⟨hc_eq⟩ := nonempty_equiv_greenHClass_of_greenD c.property
   rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, Nat.card_congr (heq.trans hc_eq)]
 
 private lemma sum_card_filter_eq {α β : Type*} [Fintype α] [Fintype β]
@@ -611,7 +618,8 @@ theorem hasPermutationMatchingOn_greenDClass_iff_hasBalancedWeighting (a : S)
   refine ⟨fun ⟨σ, hσ⟩ ↦ ?_, fun hBW ↦ ?_⟩
   · have : Fintype (greenDClass a) := Fintype.ofFinite (greenDClass a)
     have : Finite (greenHClass a) :=
-      Finite.of_injective (f := fun x : greenHClass a ↦ (⟨x.1, x.2.greenD⟩ : greenDClass a))
+      Finite.of_injective (f :=
+          fun x : greenHClass a ↦ (⟨x.val, x.property.greenD⟩ : greenDClass a))
         fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : greenDClass a → S) h)
     have hH_pos : 0 < Nat.card (greenHClass a) :=
       Nat.card_pos_iff.mpr ⟨⟨a, mem_greenHClass_self a⟩, inferInstance⟩
@@ -628,7 +636,7 @@ theorem hasPermutationMatchingOn_greenDClass_iff_hasBalancedWeighting (a : S)
           mkR u = A ∧ mkL (σ u) = D) = ∅ := Finset.filter_eq_empty_iff.mpr <| by
         rintro u _ ⟨rfl, rfl⟩
         obtain ⟨⟨he, hRu, hLσu⟩, -⟩ := (hσ u).isIdempotentElem_mul_greenR_greenL
-        exact hnot ⟨u.1 * (σ u).1, he, hRu, hLσu⟩
+        exact hnot ⟨u.val * (σ u).val, he, hRu, hLσu⟩
       dsimp only [w]; rw [hempty]; simp
     · have hsum_nat : ∑ D : Quotient (greenLDSetoid a),
           (Finset.univ.filter fun u : greenDClass a ↦ mkR u = A ∧ mkL (σ u) = D).card =
@@ -970,17 +978,11 @@ end Semigroup
 namespace MulEquiv
 open Semigroup
 
-private lemma map_zero_of_mulZeroClass {B₁ B₂ : Type*} [MulZeroClass B₁] [MulZeroClass B₂]
-    (e : B₁ ≃* B₂) : e 0 = 0 := by
-  calc e 0 = e (0 * e.symm 0) := by rw [zero_mul]
-    _ = e 0 * e (e.symm 0) := map_mul e 0 (e.symm 0)
-    _ = 0 := by rw [e.apply_symm_apply, mul_zero]
-
 /-- Multiplicative equivalences preserve and reflect `Semigroup.IsZeroRectangularBand`. -/
 theorem isZeroRectangularBand_iff {B₁ B₂ : Type*} [SemigroupWithZero B₁] [SemigroupWithZero B₂]
     (e : B₁ ≃* B₂) : IsZeroRectangularBand B₁ ↔ IsZeroRectangularBand B₂ := by
-  have he0 : e 0 = 0 := map_zero_of_mulZeroClass e
-  have he0' : e.symm 0 = 0 := map_zero_of_mulZeroClass e.symm
+  have he0 : e 0 = 0 := map_zero e
+  have he0' : e.symm 0 = 0 := map_zero e.symm
   have hnt : Nontrivial B₁ ↔ Nontrivial B₂ :=
     ⟨fun ⟨⟨a, b, hab⟩⟩ ↦ ⟨⟨e a, e b, e.injective.ne hab⟩⟩,
      fun ⟨⟨a, b, hab⟩⟩ ↦ ⟨⟨e.symm a, e.symm b, e.symm.injective.ne hab⟩⟩⟩
@@ -1104,8 +1106,8 @@ noncomputable instance instMulZeroClass (a : S) : MulZeroClass (PrincipalFactor 
     | none, _ => none
     | _, none => none
     | some u, some v =>
-      have := Classical.propDecidable (u.1 * v.1 ∈ greenDClass a)
-      if h : u.1 * v.1 ∈ greenDClass a then some ⟨u.1 * v.1, h⟩ else none
+      have := Classical.propDecidable (u.val * v.val ∈ greenDClass a)
+      if h : u.val * v.val ∈ greenDClass a then some ⟨u.val * v.val, h⟩ else none
   zero_mul _ := rfl
   mul_zero x := by cases (x : Option (greenDClass a)) <;> rfl
 
@@ -1125,16 +1127,18 @@ theorem eq_zero_or_exists_mk {a : S} (x : PrincipalFactor a) :
     x = 0 ∨ ∃ u : greenDClass a, x = mk u := by
   rcases (x : Option (greenDClass a)) with _ | u; exacts [Or.inl rfl, Or.inr ⟨u, rfl⟩]
 
-theorem mk_mul_mk_of_mem {a : S} {x y : greenDClass a} (h : x.1 * y.1 ∈ greenDClass a) :
-    (mk x : PrincipalFactor a) * mk y = mk ⟨x.1 * y.1, h⟩ := by
+theorem mk_mul_mk_of_mem {a : S} {x y : greenDClass a} (h : x.val * y.val ∈ greenDClass a) :
+    (mk x : PrincipalFactor a) * mk y = mk ⟨x.val * y.val, h⟩ := by
   classical
-  change (if h' : x.1 * y.1 ∈ greenDClass a then mk ⟨x.1 * y.1, h'⟩ else (0 : PrincipalFactor a)) =
-    mk ⟨x.1 * y.1, h⟩; simp [h]
+  change (if h' : x.val * y.val ∈ greenDClass a then mk ⟨x.val * y.val, h'⟩ else
+      (0 : PrincipalFactor a)) =
+    mk ⟨x.val * y.val, h⟩; simp [h]
 
-theorem mk_mul_mk_of_notMem {a : S} {x y : greenDClass a} (h : x.1 * y.1 ∉ greenDClass a) :
+theorem mk_mul_mk_of_notMem {a : S} {x y : greenDClass a} (h : x.val * y.val ∉ greenDClass a) :
     (mk x : PrincipalFactor a) * mk y = 0 := by
   classical
-  change (if h' : x.1 * y.1 ∈ greenDClass a then mk ⟨x.1 * y.1, h'⟩ else (0 : PrincipalFactor a)) =
+  change (if h' : x.val * y.val ∈ greenDClass a then mk ⟨x.val * y.val, h'⟩ else
+      (0 : PrincipalFactor a)) =
     (0 : PrincipalFactor a); simp [h]
 
 theorem mul_assoc {a : S} (hSt : IsStable S) (x y z : PrincipalFactor a) :
@@ -1149,19 +1153,21 @@ theorem mul_assoc {a : S} (hSt : IsStable S) (x y z : PrincipalFactor a) :
           hpqr.greenJ.2.trans (greenJLE_mul_right (p * q) r)⟩,
        hSt.greenD_iff_greenJ.mpr ⟨(greenJLE_mul_left q r).trans hr.greenJ.1,
           hpqr.greenJ.2.trans ((_root_.mul_assoc p q r).symm ▸ greenJLE_mul_left p (q * r))⟩⟩
-  by_cases huv : u.1 * v.1 ∈ greenDClass a <;> by_cases hvw : v.1 * w.1 ∈ greenDClass a
+  by_cases huv : u.val * v.val ∈ greenDClass a <;> by_cases hvw : v.val * w.val ∈ greenDClass a
   · rw [mk_mul_mk_of_mem huv, mk_mul_mk_of_mem hvw]
-    by_cases huvw : (u.1 * v.1) * w.1 ∈ greenDClass a
-    · have huvw' : u.1 * (v.1 * w.1) ∈ greenDClass a := _root_.mul_assoc u.1 v.1 w.1 ▸ huvw
+    by_cases huvw : (u.val * v.val) * w.val ∈ greenDClass a
+    · have huvw' : u.val * (v.val * w.val) ∈ greenDClass a :=
+        _root_.mul_assoc u.val v.val w.val ▸ huvw
       rw [mk_mul_mk_of_mem huvw, mk_mul_mk_of_mem huvw']
-      exact congrArg mk (Subtype.ext (_root_.mul_assoc u.1 v.1 w.1))
-    · have huvw' : u.1 * (v.1 * w.1) ∉ greenDClass a := _root_.mul_assoc u.1 v.1 w.1 ▸ huvw
+      exact congrArg mk (Subtype.ext (_root_.mul_assoc u.val v.val w.val))
+    · have huvw' : u.val * (v.val * w.val) ∉ greenDClass a :=
+        _root_.mul_assoc u.val v.val w.val ▸ huvw
       rw [mk_mul_mk_of_notMem huvw, mk_mul_mk_of_notMem huvw']
   · rw [mk_mul_mk_of_mem huv, mk_mul_mk_of_notMem hvw, mul_zero]
-    exact mk_mul_mk_of_notMem fun h ↦ hvw (h1 u.2 v.2 w.2 h).2
+    exact mk_mul_mk_of_notMem fun h ↦ hvw (h1 u.property v.property w.property h).2
   · rw [mk_mul_mk_of_notMem huv, zero_mul, mk_mul_mk_of_mem hvw]
     exact (mk_mul_mk_of_notMem fun h ↦
-      huv (h1 u.2 v.2 w.2 (_root_.mul_assoc u.1 v.1 w.1 ▸ h)).1).symm
+      huv (h1 u.property v.property w.property (_root_.mul_assoc u.val v.val w.val ▸ h)).1).symm
   · rw [mk_mul_mk_of_notMem huv, mk_mul_mk_of_notMem hvw, zero_mul, mul_zero]
 
 /-- `SemigroupWithZero` structure on `Semigroup.PrincipalFactor a` in a stable semigroup. -/
@@ -1178,7 +1184,7 @@ def principalFactorHCon {S : Type*} [Semigroup S] (hSt : IsStable S) (a : S) :
     Con (PrincipalFactor a) where
   r x y := match (x : Option (greenDClass a)), (y : Option (greenDClass a)) with
     | none, none => True
-    | some u, some v => GreenH u.1 v.1
+    | some u, some v => GreenH u.val v.val
     | _, _ => False
   iseqv :=
     { refl := fun x ↦ by cases (x : Option (greenDClass a)) <;> [exact trivial; exact GreenH.refl _]
@@ -1203,21 +1209,21 @@ def principalFactorHCon {S : Type*} [Semigroup S] (hSt : IsStable S) (a : S) :
           · exact False.elim hy
         · rcases PrincipalFactor.eq_zero_or_exists_mk y₂ with rfl | ⟨v₂, rfl⟩
           · exact False.elim hy
-          · have hxH : GreenH u₁.1 u₂.1 := hx; have hyH : GreenH v₁.1 v₂.1 := hy
-            have hmem : u₁.1 * v₁.1 ∈ greenDClass a ↔ u₂.1 * v₂.1 ∈ greenDClass a := by
-              rw [hSt.mul_mem_greenDClass_iff_exists_isIdempotentElem u₁.2 v₁.2,
-                hSt.mul_mem_greenDClass_iff_exists_isIdempotentElem u₂.2 v₂.2]
+          · have hxH : GreenH u₁.val u₂.val := hx; have hyH : GreenH v₁.val v₂.val := hy
+            have hmem : u₁.val * v₁.val ∈ greenDClass a ↔ u₂.val * v₂.val ∈ greenDClass a := by
+              rw [hSt.mul_mem_greenDClass_iff_exists_isIdempotentElem u₁.property v₁.property,
+                hSt.mul_mem_greenDClass_iff_exists_isIdempotentElem u₂.property v₂.property]
               exact exists_congr fun e ↦ and_congr_right fun _ ↦
                 and_congr ⟨fun h ↦ hxH.greenL.symm.trans h, fun h ↦ hxH.greenL.trans h⟩
                   ⟨fun h ↦ h.trans hyH.greenR, fun h ↦ h.trans hyH.greenR.symm⟩
-            by_cases hm1 : u₁.1 * v₁.1 ∈ greenDClass a
-            · have hm2 : u₂.1 * v₂.1 ∈ greenDClass a := hmem.mp hm1
+            by_cases hm1 : u₁.val * v₁.val ∈ greenDClass a
+            · have hm2 : u₂.val * v₂.val ∈ greenDClass a := hmem.mp hm1
               rw [PrincipalFactor.mk_mul_mk_of_mem hm1, PrincipalFactor.mk_mul_mk_of_mem hm2]
-              have hr1 := (hSt.mul_mem_greenDClass_iff u₁.2 v₁.2).mp hm1
-              have hr2 := (hSt.mul_mem_greenDClass_iff u₂.2 v₂.2).mp hm2
+              have hr1 := (hSt.mul_mem_greenDClass_iff u₁.property v₁.property).mp hm1
+              have hr2 := (hSt.mul_mem_greenDClass_iff u₂.property v₂.property).mp hm2
               exact ⟨(hr1.2.trans hyH.greenL).trans hr2.2.symm,
                 (hr1.1.trans hxH.greenR).trans hr2.1.symm⟩
-            · have hm2 : u₂.1 * v₂.1 ∉ greenDClass a := mt hmem.mpr hm1
+            · have hm2 : u₂.val * v₂.val ∉ greenDClass a := mt hmem.mpr hm1
               rw [PrincipalFactor.mk_mul_mk_of_notMem hm1, PrincipalFactor.mk_mul_mk_of_notMem hm2]
               exact trivial
 
@@ -1273,8 +1279,8 @@ noncomputable def principalFactorHQuotMulEquivZeroRectangularBand {S : Type*} [S
       · rfl
       · exact False.elim hxy
       · exact False.elim hxy
-      · exact congrArg₂ ZeroRectangularBand.mk (Quotient.sound (hxy : GreenH u.1 v.1).greenR)
-          (Quotient.sound (hxy : GreenH u.1 v.1).greenL)
+      · exact congrArg₂ ZeroRectangularBand.mk (Quotient.sound (hxy : GreenH u.val v.val).greenR)
+          (Quotient.sound (hxy : GreenH u.val v.val).greenL)
   invFun z := match z with
     | .zero => 0
     | .mk i j => PrincipalFactorHQuot.mk hSt a
@@ -1301,15 +1307,15 @@ noncomputable def principalFactorHQuotMulEquivZeroRectangularBand {S : Type*} [S
     change Quotient.liftOn (PrincipalFactorHQuot.mk hSt a (PrincipalFactor.mk u) *
         PrincipalFactorHQuot.mk hSt a (PrincipalFactor.mk v)) _ _ = _
     rw [PrincipalFactorHQuot.mk_mul]
-    by_cases huv : u.1 * v.1 ∈ greenDClass a
-    · have hRL := (hSt.mul_mem_greenDClass_iff u.2 v.2).mp huv
+    by_cases huv : u.val * v.val ∈ greenDClass a
+    · have hRL := (hSt.mul_mem_greenDClass_iff u.property v.property).mp huv
       have hRel : dClassIdemRel a
           (Quotient.mk (greenRDSetoid a) v) (Quotient.mk (greenLDSetoid a) u) := by
         obtain ⟨e, he, hLu, hRv⟩ := greenR_and_greenL_mul_iff_exists_isIdempotentElem.mp hRL
         exact ⟨e, he, hRv, hLu.symm⟩
       rw [PrincipalFactor.mk_mul_mk_of_mem huv]
-      change ZeroRectangularBand.mk (Quotient.mk (greenRDSetoid a) ⟨u.1 * v.1, huv⟩)
-          (Quotient.mk (greenLDSetoid a) ⟨u.1 * v.1, huv⟩) =
+      change ZeroRectangularBand.mk (Quotient.mk (greenRDSetoid a) ⟨u.val * v.val, huv⟩)
+          (Quotient.mk (greenLDSetoid a) ⟨u.val * v.val, huv⟩) =
         ZeroRectangularBand.mk (Quotient.mk (greenRDSetoid a) u)
           (Quotient.mk (greenLDSetoid a) u) *
         ZeroRectangularBand.mk (Quotient.mk (greenRDSetoid a) v)
@@ -1319,7 +1325,7 @@ noncomputable def principalFactorHQuotMulEquivZeroRectangularBand {S : Type*} [S
     · have hNotRel : ¬ dClassIdemRel a
           (Quotient.mk (greenRDSetoid a) v) (Quotient.mk (greenLDSetoid a) u) := fun h ↦ by
         obtain ⟨e, he, hRv, hLu⟩ := (dClassIdemRel_mk a v u).mp h
-        exact huv ((hSt.mul_mem_greenDClass_iff_exists_isIdempotentElem u.2 v.2).mpr
+        exact huv ((hSt.mul_mem_greenDClass_iff_exists_isIdempotentElem u.property v.property).mpr
           ⟨e, he, hLu.symm, hRv⟩)
       rw [PrincipalFactor.mk_mul_mk_of_notMem huv]
       change (0 : ZeroRectangularBand (dClassIdemRel a)) =
@@ -1479,7 +1485,7 @@ theorem not_hasPermutationMatchingOn_zeroRectangularBand_exFailRel
         fun hz ↦ hz ▸ GreenD.refl 0⟩
     rw [hD0]
     refine ⟨Equiv.refl _, fun z ↦ ?_⟩
-    exact (Set.mem_singleton_iff.mp z.2).symm ▸ isSemigroupInverse_zero_iff.mpr rfl
+    exact (Set.mem_singleton_iff.mp z.property).symm ▸ isSemigroupInverse_zero_iff.mpr rfl
   · have hB := isZeroRectangularBand_zeroRectangularBand_exFailRel.2.2
     rw [hB.greenDClass_eq_ne_zero hy, ← hB.greenDClass_eq_ne_zero hx]
     exact h
@@ -1487,5 +1493,3 @@ theorem not_hasPermutationMatchingOn_zeroRectangularBand_exFailRel
 end NontrivialWitnesses
 
 end Semigroup
-
-

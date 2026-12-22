@@ -141,12 +141,12 @@ private lemma dyadicGrid_antitone {d : ℕ} {α t : ℝ}
       stablePathEval d α t ω ∈ B}) := by
   refine antitone_nat_of_succ_le fun n ω hω ↦ ⟨fun k ↦ ?_, hω.2⟩
   have h1 : 1 ≤ 2 ^ n := Nat.one_le_pow n 2 (by norm_num)
-  have hk_lt : k.1 + 1 < 2 ^ n := by omega
-  have hk'_lt : 2 * k.1 + 1 < 2 ^ (n + 1) - 1 := by
+  have hk_lt : k.val + 1 < 2 ^ n := by omega
+  have hk'_lt : 2 * k.val + 1 < 2 ^ (n + 1) - 1 := by
     have : 2 ^ (n + 1) = 2 * 2 ^ n := by ring
     omega
-  have hmem := hω.1 ⟨2 * k.1 + 1, hk'_lt⟩
-  have htime : ((((2 * k.1 + 1 : ℕ) : ℝ) + 1) * (t / (2 : ℝ) ^ (n + 1))) =
+  have hmem := hω.1 ⟨2 * k.val + 1, hk'_lt⟩
+  have htime : ((((2 * k.val + 1 : ℕ) : ℝ) + 1) * (t / (2 : ℝ) ^ (n + 1))) =
       ((k : ℝ) + 1) * (t / (2 : ℝ) ^ n) := by
     rw [pow_succ]; push_cast; field_simp; ring
   rwa [htime] at hmem
@@ -167,7 +167,7 @@ private lemma dyadicGrid_sandwich {d : ℕ} {α t : ℝ} (ht : 0 < t)
     refine ⟨fun k ↦ ?_, hB⟩
     have h1 : 1 ≤ 2 ^ n := Nat.one_le_pow n 2 (by norm_num)
     have hk_lt : ((k : ℝ) + 1) < (2 : ℝ) ^ n := by
-      have : k.1 + 1 < 2 ^ n := by omega
+      have : k.val + 1 < 2 ^ n := by omega
       exact_mod_cast this
     have htime_lt : ((k : ℝ) + 1) * (t / (2 : ℝ) ^ n) < t := by
       rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
@@ -867,7 +867,7 @@ theorem tendsto_survivalProb_exhaustion_and_skeleton {d : ℕ} {α : ℝ} (hα0 
         stablePathEval d α (((k : ℝ) + 1) * (t / (2 : ℝ) ^ n)) ω ∈ U i) ↔ _
     constructor
     · intro hall
-      refine ⟨fun k ↦ hall ⟨k.1, by omega⟩, ?_⟩
+      refine ⟨fun k ↦ hall ⟨k.val, by omega⟩, ?_⟩
       have hlast := hall ⟨2 ^ n - 1, by omega⟩
       have htn : ((((2 ^ n - 1 : ℕ) : ℝ) + 1) * (t / (2 : ℝ) ^ n)) = t := by
         have hnat : ((2 ^ n - 1 : ℕ) : ℝ) + 1 = (2 : ℝ) ^ n := by
@@ -876,12 +876,12 @@ theorem tendsto_survivalProb_exhaustion_and_skeleton {d : ℕ} {α : ℝ} (hα0 
         rw [hnat, mul_div_cancel₀ _ (by positivity)]
       rwa [htn] at hlast
     · rintro ⟨hinit, hlast⟩ k
-      by_cases hk : k.1 < 2 ^ n - 1
-      · exact hinit ⟨k.1, hk⟩
-      · have hkeq : k.1 = 2 ^ n - 1 := by omega
+      by_cases hk : k.val < 2 ^ n - 1
+      · exact hinit ⟨k.val, hk⟩
+      · have hkeq : k.val = 2 ^ n - 1 := by omega
         have htn : (((k : ℝ) + 1) * (t / (2 : ℝ) ^ n)) = t := by
           have hnat : ((k : ℕ) : ℝ) + 1 = (2 : ℝ) ^ n := by
-            have : k.1 + 1 = 2 ^ n := by omega
+            have : k.val + 1 = 2 ^ n := by omega
             exact_mod_cast this
           rw [hnat, mul_div_cancel₀ _ (by positivity)]
         rwa [htn]

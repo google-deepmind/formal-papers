@@ -59,6 +59,11 @@ first-order integrable Sobolev space `W^{1,1}(ℝ)` (`p = 1`):
   `TauCeti.W1p.integral_realLineExpAbs_eq`, `TauCeti.W1p.realLineExpNegPoly`,
   `TauCeti.W1p.realLineGaussianW11`, `TauCeti.W1p.not_exists_w11_one_add_sq_neg_half`,
   `TauCeti.W1p.exists_smooth_vanishing_integrable_deriv_not_w11`
+
+## References
+
+* Evgeny Spodarev, *A Fubini-type limit theorem for the integrated hyperuniform infinitely
+  divisible moving averages*, arXiv:2407.06806 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -198,23 +203,23 @@ theorem wholeLineEval_injective : Function.Injective (wholeLineEval (p := p)) :=
 
 @[simp, grind =] theorem wholeLineEval_zero (x : ℝ) :
     wholeLineEval (0 : W1p (volume : Measure ℝ) ⊤ p) x = 0 := by
-  simp only [wholeLineEval_def, map_zero, ContinuousMap.coe_zero, Pi.zero_apply]
+  simp only [wholeLineEval_def, map_zero, FunLike.coe_zero, Pi.zero_apply]
 
 @[simp, grind =] theorem wholeLineEval_add (u v : W1p (volume : Measure ℝ) ⊤ p) (x : ℝ) :
     wholeLineEval (u + v) x = wholeLineEval u x + wholeLineEval v x := by
-  simp only [wholeLineEval_def, map_add, ContinuousMap.add_apply]
+  simp only [wholeLineEval_def, map_add, add_apply]
 
 @[simp, grind =] theorem wholeLineEval_neg (u : W1p (volume : Measure ℝ) ⊤ p) (x : ℝ) :
     wholeLineEval (-u) x = -wholeLineEval u x := by
-  simp only [wholeLineEval_def, map_neg, ContinuousMap.neg_apply]
+  simp only [wholeLineEval_def, map_neg, neg_apply]
 
 @[simp, grind =] theorem wholeLineEval_sub (u v : W1p (volume : Measure ℝ) ⊤ p) (x : ℝ) :
     wholeLineEval (u - v) x = wholeLineEval u x - wholeLineEval v x := by
-  simp only [wholeLineEval_def, map_sub, ContinuousMap.sub_apply]
+  simp only [wholeLineEval_def, map_sub, sub_apply]
 
 @[simp, grind =] theorem wholeLineEval_smul (c : ℝ) (u : W1p (volume : Measure ℝ) ⊤ p) (x : ℝ) :
     wholeLineEval (c • u) x = c * wholeLineEval u x := by
-  simp only [wholeLineEval_def, map_smul, ContinuousMap.smul_apply, smul_eq_mul]
+  simp only [wholeLineEval_def, map_smul, smul_apply, smul_eq_mul]
 
 /-- **Exact whole-line fundamental theorem of calculus for `W^{1,p}(ℝ)`** (`1 ≤ p ≤ ∞`):
 for all `a, b : ℝ`,

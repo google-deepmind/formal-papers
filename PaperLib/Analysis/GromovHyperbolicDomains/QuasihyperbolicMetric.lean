@@ -331,9 +331,9 @@ $x, y, z \in s$. -/
 theorem distRatio_triangle {s : Set X} (hs : IsOpen s) (hne : sᶜ.Nonempty) {x y z : X}
     (hx : x ∈ s) (hy : y ∈ s) (hz : z ∈ s) :
     distRatio s x z ≤ distRatio s x y + distRatio s y z :=
-  weightDistRatio_triangle (X := s) (w := fun p : s ↦ boundaryDist s p.1)
-    (fun p ↦ boundaryDist_pos_of_isOpen hs hne p.2)
-    (fun p q ↦ abs_boundaryDist_sub_le s p.1 q.1)
+  weightDistRatio_triangle (X := s) (w := fun p : s ↦ boundaryDist s p.val)
+    (fun p ↦ boundaryDist_pos_of_isOpen hs hne p.property)
+    (fun p q ↦ abs_boundaryDist_sub_le s p.val q.val)
     ⟨x, hx⟩ ⟨y, hy⟩ ⟨z, hz⟩
 
 end DistRatio
@@ -352,60 +352,62 @@ lemma distRatio_eq_zero_iff {s : Set X} (hs : IsOpen s) (hne : sᶜ.Nonempty) {x
 /-- Equivalence between subspace metric openness and distance-ratio $\varepsilon$-ball openness on
 an open proper subset $s \subsetneq X$. -/
 theorem isOpen_iff_distRatio {s : Set X} (hs : IsOpen s) (hne : sᶜ.Nonempty) (u : Set s) :
-    IsOpen u ↔ ∀ x ∈ u, ∃ ε > 0, ∀ y : s, distRatio s x.1 y.1 < ε → y ∈ u := by
+    IsOpen u ↔ ∀ x ∈ u, ∃ ε > 0, ∀ y : s, distRatio s x.val y.val < ε → y ∈ u := by
   rw [Metric.isOpen_iff]
   refine forall₂_congr fun x _ ↦ ?_
-  have hδ : 0 < boundaryDist s x.1 := boundaryDist_pos_of_isOpen hs hne x.2
+  have hδ : 0 < boundaryDist s x.val := boundaryDist_pos_of_isOpen hs hne x.property
   constructor
   · rintro ⟨r, hr, hball⟩
-    refine ⟨Real.log (1 + r / boundaryDist s x.1),
+    refine ⟨Real.log (1 + r / boundaryDist s x.val),
       Real.log_pos (lt_add_of_pos_right 1 (div_pos hr hδ)), fun y hy ↦ hball ?_⟩
-    have hy_pos : 0 < boundaryDist s y.1 := boundaryDist_pos_of_isOpen hs hne y.2
-    have hmin_pos : 0 < min (boundaryDist s x.1) (boundaryDist s y.1) := lt_min hδ hy_pos
-    have harg_pos : 0 < 1 + dist x.1 y.1 / min (boundaryDist s x.1) (boundaryDist s y.1) :=
+    have hy_pos : 0 < boundaryDist s y.val := boundaryDist_pos_of_isOpen hs hne y.property
+    have hmin_pos : 0 < min (boundaryDist s x.val) (boundaryDist s y.val) := lt_min hδ hy_pos
+    have harg_pos : 0 < 1 + dist x.val y.val / min (boundaryDist s x.val) (boundaryDist s y.val) :=
       add_pos_of_pos_of_nonneg one_pos (div_nonneg dist_nonneg hmin_pos.le)
     have hlt_one_add :
-        1 + dist x.1 y.1 / min (boundaryDist s x.1) (boundaryDist s y.1) <
-          1 + r / boundaryDist s x.1 :=
+        1 + dist x.val y.val / min (boundaryDist s x.val) (boundaryDist s y.val) <
+          1 + r / boundaryDist s x.val :=
       (Real.log_lt_log_iff harg_pos
         (add_pos_of_pos_of_nonneg one_pos (div_nonneg hr.le hδ.le))).mp hy
-    have hdiv_lt : dist x.1 y.1 / min (boundaryDist s x.1) (boundaryDist s y.1) <
-        r / boundaryDist s x.1 := by linarith
+    have hdiv_lt : dist x.val y.val / min (boundaryDist s x.val) (boundaryDist s y.val) <
+        r / boundaryDist s x.val := by linarith
     have hdist_lt :
-        dist x.1 y.1 < r / boundaryDist s x.1 * min (boundaryDist s x.1) (boundaryDist s y.1) :=
+        dist x.val y.val < r / boundaryDist s x.val * min (boundaryDist s x.val)
+          (boundaryDist s y.val) :=
       (div_lt_iff₀ hmin_pos).mp hdiv_lt
-    have hmul_le : r / boundaryDist s x.1 * min (boundaryDist s x.1) (boundaryDist s y.1) ≤ r := by
-      calc r / boundaryDist s x.1 * min (boundaryDist s x.1) (boundaryDist s y.1)
-          ≤ r / boundaryDist s x.1 * boundaryDist s x.1 :=
+    have hmul_le : r / boundaryDist s x.val * min (boundaryDist s x.val) (boundaryDist s y.val) ≤
+      r := by
+      calc r / boundaryDist s x.val * min (boundaryDist s x.val) (boundaryDist s y.val)
+          ≤ r / boundaryDist s x.val * boundaryDist s x.val :=
             mul_le_mul_of_nonneg_left (min_le_left _ _) (div_pos hr hδ).le
         _ = r := div_mul_cancel₀ r hδ.ne'
     rw [mem_ball, Subtype.dist_eq, dist_comm]
     exact hdist_lt.trans_le hmul_le
   · rintro ⟨ε, hε, hball⟩
     have hexp : 0 < Real.exp ε - 1 := sub_pos.mpr (Real.one_lt_exp_iff.mpr hε)
-    let η := min (boundaryDist s x.1 / 2) (boundaryDist s x.1 / 2 * (Real.exp ε - 1))
+    let η := min (boundaryDist s x.val / 2) (boundaryDist s x.val / 2 * (Real.exp ε - 1))
     have hη : 0 < η := lt_min (half_pos hδ) (mul_pos (half_pos hδ) hexp)
     refine ⟨η, hη, fun y hy ↦ hball y ?_⟩
     rw [mem_ball, Subtype.dist_eq, dist_comm] at hy
-    have hy_lt1 : dist x.1 y.1 < boundaryDist s x.1 / 2 := hy.trans_le (min_le_left _ _)
-    have hy_lt2 : dist x.1 y.1 < boundaryDist s x.1 / 2 * (Real.exp ε - 1) :=
+    have hy_lt1 : dist x.val y.val < boundaryDist s x.val / 2 := hy.trans_le (min_le_left _ _)
+    have hy_lt2 : dist x.val y.val < boundaryDist s x.val / 2 * (Real.exp ε - 1) :=
       hy.trans_le (min_le_right _ _)
-    have hδy_half : boundaryDist s x.1 / 2 < boundaryDist s y.1 := by
-      have hsub : boundaryDist s x.1 - boundaryDist s y.1 ≤ dist x.1 y.1 :=
-        (le_abs_self _).trans (abs_boundaryDist_sub_le s x.1 y.1)
+    have hδy_half : boundaryDist s x.val / 2 < boundaryDist s y.val := by
+      have hsub : boundaryDist s x.val - boundaryDist s y.val ≤ dist x.val y.val :=
+        (le_abs_self _).trans (abs_boundaryDist_sub_le s x.val y.val)
       linarith
-    have hmin_gt : boundaryDist s x.1 / 2 ≤ min (boundaryDist s x.1) (boundaryDist s y.1) :=
+    have hmin_gt : boundaryDist s x.val / 2 ≤ min (boundaryDist s x.val) (boundaryDist s y.val) :=
       le_min (half_le_self hδ.le) hδy_half.le
-    have hmin_pos : 0 < min (boundaryDist s x.1) (boundaryDist s y.1) :=
+    have hmin_pos : 0 < min (boundaryDist s x.val) (boundaryDist s y.val) :=
       (half_pos hδ).trans_le hmin_gt
     have hdiv_lt :
-        dist x.1 y.1 / min (boundaryDist s x.1) (boundaryDist s y.1) < Real.exp ε - 1 := by
+        dist x.val y.val / min (boundaryDist s x.val) (boundaryDist s y.val) < Real.exp ε - 1 := by
       have h1 :
-          dist x.1 y.1 / min (boundaryDist s x.1) (boundaryDist s y.1) ≤
-            dist x.1 y.1 / (boundaryDist s x.1 / 2) :=
+          dist x.val y.val / min (boundaryDist s x.val) (boundaryDist s y.val) ≤
+            dist x.val y.val / (boundaryDist s x.val / 2) :=
         div_le_div_of_nonneg_left dist_nonneg (half_pos hδ) hmin_gt
-      have h2 : dist x.1 y.1 / (boundaryDist s x.1 / 2) < Real.exp ε - 1 :=
-        (div_lt_iff₀ (half_pos hδ)).mpr (mul_comm (boundaryDist s x.1 / 2) _ ▸ hy_lt2)
+      have h2 : dist x.val y.val / (boundaryDist s x.val / 2) < Real.exp ε - 1 :=
+        (div_lt_iff₀ (half_pos hδ)).mpr (mul_comm (boundaryDist s x.val / 2) _ ▸ hy_lt2)
       exact h1.trans_lt h2
     rw [distRatio_eq_log, ← Real.log_exp ε]
     refine Real.log_lt_log
@@ -419,17 +421,17 @@ coincides definitionally with the subspace topology on $s$. -/
 noncomputable def distRatioMetricSpace {s : Set X} (hs : IsOpen s) (hne : sᶜ.Nonempty) :
     MetricSpace s :=
   MetricSpace.ofDistTopology
-    (fun x y ↦ distRatio s x.1 y.1)
-    (fun x ↦ distRatio_self s x.1)
-    (fun x y ↦ distRatio_comm s x.1 y.1)
-    (fun x y z ↦ distRatio_triangle hs hne x.2 y.2 z.2)
+    (fun x y ↦ distRatio s x.val y.val)
+    (fun x ↦ distRatio_self s x.val)
+    (fun x y ↦ distRatio_comm s x.val y.val)
+    (fun x y z ↦ distRatio_triangle hs hne x.property y.property z.property)
     (isOpen_iff_distRatio hs hne)
-    (fun x y h ↦ Subtype.ext ((distRatio_eq_zero_iff hs hne x.2 y.2).mp h))
+    (fun x y h ↦ Subtype.ext ((distRatio_eq_zero_iff hs hne x.property y.property).mp h))
 
 /-- Evaluation of the distance in `Metric.distRatioMetricSpace` as `Metric.distRatio`. -/
 @[simp, grind =]
 theorem distRatioMetricSpace_dist {s : Set X} (hs : IsOpen s) (hne : sᶜ.Nonempty) (x y : s) :
-    @Dist.dist s (distRatioMetricSpace hs hne).toDist x y = distRatio s x.1 y.1 :=
+    @Dist.dist s (distRatioMetricSpace hs hne).toDist x y = distRatio s x.val y.val :=
   rfl
 
 end DistRatioMetricSpace
@@ -594,7 +596,7 @@ private lemma log_one_add_dist_div_boundaryDist_left_le {s : Set E} (hs : IsOpen
   let f : ℝ → ℝ := fun τ ↦ ‖γ' (projIcc a b hab τ)‖
   have hf_cont : Continuous f :=
     (continuous_norm.comp_continuousOn hγ').comp_continuous
-      (continuous_subtype_val.comp continuous_projIcc) fun τ ↦ (projIcc a b hab τ).2
+      (continuous_subtypeVal.comp continuous_projIcc) fun τ ↦ (projIcc a b hab τ).property
   have hf_nonneg : ∀ τ, 0 ≤ f τ := fun _ ↦ norm_nonneg _
   have hf_eq : ∀ τ ∈ Icc a b, f τ = ‖γ' τ‖ := fun τ hτ ↦ by
     simp [f, projIcc_of_mem hab hτ]

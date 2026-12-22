@@ -364,11 +364,11 @@ private lemma exists_tube_subcover_of_isCompact {E : Type*} [SeminormedAddCommGr
     ∃ (s : Finset Ω) (hs : s.Nonempty),
       0 < s.inf' hs (fun x ↦ r x / 2) ∧
       ∀ y, Metric.infDist y Ω < s.inf' hs (fun x ↦ r x / 2) →
-        ∃ x ∈ s, y ∈ Metric.ball x.1 (r x) := by
-  have hcover : Ω ⊆ ⋃ x : Ω, Metric.ball x.1 (r x / 2) := fun x hx ↦
+        ∃ x ∈ s, y ∈ Metric.ball x.val (r x) := by
+  have hcover : Ω ⊆ ⋃ x : Ω, Metric.ball x.val (r x / 2) := fun x hx ↦
     Set.mem_iUnion.2 ⟨⟨x, hx⟩, Metric.mem_ball_self (half_pos (hr ⟨x, hx⟩))⟩
   obtain ⟨s, hs_cover⟩ := hΩ_comp.elim_finite_subcover
-    (fun x : Ω ↦ Metric.ball x.1 (r x / 2)) (fun _ ↦ Metric.isOpen_ball) hcover
+    (fun x : Ω ↦ Metric.ball x.val (r x / 2)) (fun _ ↦ Metric.isOpen_ball) hcover
   have hs_ne : s.Nonempty := by
     obtain ⟨w, hw⟩ := hΩ_ne
     obtain ⟨x, hx, _⟩ := Set.mem_iUnion₂.1 (hs_cover hw)
@@ -380,7 +380,7 @@ private lemma exists_tube_subcover_of_isCompact {E : Type*} [SeminormedAddCommGr
   rw [Metric.mem_ball] at hwx ⊢
   have hε_le : s.inf' hs_ne (fun z ↦ r z / 2) ≤ r x / 2 :=
     Finset.inf'_le (f := fun z ↦ r z / 2) hxs
-  have htri : dist y x.1 ≤ dist y w + dist w x.1 := dist_triangle y w x.1
+  have htri : dist y x.val ≤ dist y w + dist w x.val := dist_triangle y w x.val
   linarith
 
 /-! ### Two-Sided Subdifferential KL Property and Łojasiewicz Exponent -/
@@ -699,8 +699,8 @@ theorem hasLocalTwoSidedKLAt_of_zero_notMem_limitingSubdiff {φ : E → EReal} {
 private lemma satisfiesTwoSidedKLOn_finset_sum_of_tube {φ : E → EReal} {Ω : Set E}
     {c_star ε : ℝ} {s : Finset Ω} (hs : s.Nonempty)
     {r η : Ω → ℝ} {ψ : Ω → ℝ → ℝ}
-    (htube : ∀ y, Metric.infDist y Ω < ε → ∃ x ∈ s, y ∈ Metric.ball x.1 (r x))
-    (hsat : ∀ x : Ω, SatisfiesTwoSidedKLOn φ (Metric.ball x.1 (r x)) c_star (η x) (ψ x)) :
+    (htube : ∀ y, Metric.infDist y Ω < ε → ∃ x ∈ s, y ∈ Metric.ball x.val (r x))
+    (hsat : ∀ x : Ω, SatisfiesTwoSidedKLOn φ (Metric.ball x.val (r x)) c_star (η x) (ψ x)) :
     SatisfiesTwoSidedKLOn φ {x : E | Metric.infDist x Ω < ε} c_star
       (s.inf' hs fun x ↦ η x) (fun t ↦ ∑ x ∈ s, ψ x t) := by
   let η₀ : ℝ := s.inf' hs fun x ↦ η x
@@ -735,11 +735,11 @@ theorem exists_uniform_twoSidedKL_of_isCompact {φ : E → EReal} {Ω : Set E} {
     ∃ ε > (0 : ℝ), ∃ η ψ,
       SatisfiesTwoSidedKLOn φ {x : E | Metric.infDist x Ω < ε} c_star η ψ := by
   have hex : ∀ x : Ω, ∃ (r η : ℝ) (ψ : ℝ → ℝ),
-      0 < r ∧ SatisfiesTwoSidedKLOn φ (Metric.ball x.1 r) c_star η ψ := by
+      0 < r ∧ SatisfiesTwoSidedKLOn φ (Metric.ball x.val r) c_star η ψ := by
     intro x
-    obtain ⟨_, _, U, hU, η, ψ, hsat⟩ := hkl x.1 x.2
+    obtain ⟨_, _, U, hU, η, ψ, hsat⟩ := hkl x.val x.property
     obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hU
-    have htr : (φ x.1).toReal = c_star := by rw [hconst x.1 x.2, EReal.toReal_coe]
+    have htr : (φ x.val).toReal = c_star := by rw [hconst x.val x.property, EReal.toReal_coe]
     rw [htr] at hsat
     exact ⟨r, η, ψ, hr, hsat.mono_set hball⟩
   choose r η ψ hr_pos hsat using hex
@@ -762,11 +762,11 @@ theorem exists_uniform_quasiAdditiveTwoSidedKL_of_isCompact {φ : E → EReal} {
         SatisfiesTwoSidedKLOn φ {x : E | Metric.infDist x Ω < ε} c_star η ψ := by
   have hex : ∀ x : Ω, ∃ (r η c : ℝ) (ψ : ℝ → ℝ),
       0 < r ∧ IsQuasiAdditiveDesingularizingOn η c ψ ∧
-        SatisfiesTwoSidedKLOn φ (Metric.ball x.1 r) c_star η ψ := by
+        SatisfiesTwoSidedKLOn φ (Metric.ball x.val r) c_star η ψ := by
     intro x
-    obtain ⟨_, _, U, hU, η, c, ψ, hqa, hsat⟩ := hkl x.1 x.2
+    obtain ⟨_, _, U, hU, η, c, ψ, hqa, hsat⟩ := hkl x.val x.property
     obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hU
-    have htr : (φ x.1).toReal = c_star := by rw [hconst x.1 x.2, EReal.toReal_coe]
+    have htr : (φ x.val).toReal = c_star := by rw [hconst x.val x.property, EReal.toReal_coe]
     rw [htr] at hsat
     exact ⟨r, η, c, ψ, hr, hqa, hsat.mono_set hball⟩
   choose r η c ψ hr_pos hqa hsat using hex
@@ -794,12 +794,12 @@ theorem exists_uniform_twoSidedLojasiewicz_of_isCompact {φ : E → EReal} {Ω :
   have hθ : θ ∈ Set.Ico 0 1 := (hkl w₀ hw₀).1
   have hex : ∀ x : Ω, ∃ (r η c : ℝ),
       0 < r ∧ 0 < c ∧
-        SatisfiesTwoSidedKLOn φ (Metric.ball x.1 r) c_star η
+        SatisfiesTwoSidedKLOn φ (Metric.ball x.val r) c_star η
           (TauCeti.lojasiewiczProfile c θ) := by
     intro x
-    obtain ⟨_, _, _, U, hU, η, c, hc, hsat⟩ := hkl x.1 x.2
+    obtain ⟨_, _, _, U, hU, η, c, hc, hsat⟩ := hkl x.val x.property
     obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hU
-    have htr : (φ x.1).toReal = c_star := by rw [hconst x.1 x.2, EReal.toReal_coe]
+    have htr : (φ x.val).toReal = c_star := by rw [hconst x.val x.property, EReal.toReal_coe]
     rw [htr] at hsat
     exact ⟨r, η, c, hr, hc, hsat.mono_set hball⟩
   choose r η c hr_pos hc_pos hsat using hex

@@ -31,6 +31,12 @@ symmetric positive-definite matrices (`namespace Matrix`):
   `Matrix.schurComplement_snocCol_pos_of_posDef`, `Matrix.mul_inv_transpose_mul_snocCol`.
 * `Matrix.vecMulVec_mulVec_both`, `Matrix.dotProduct_mul_transpose_mulVec_orth_eq`,
   `Matrix.orthComplement_rankOne_sub_eq`.
+
+## References
+
+* Noah Amsel, Pratyush Avi, Tyler Chen, Feyza Duman Keles, Chinmay Hegde, et al., *Query
+  Efficient Structured Matrix Learning*, arXiv:2507.19290 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -366,30 +372,30 @@ theorem dotProduct_mul_transpose_mulVec_orth_eq {r : ℕ} (hr1 : 1 ≤ r)
 private lemma extractTrailingCols_one_mul_transpose {r : ℕ} (hr1 : 1 ≤ r)
     (M : Matrix (Fin (r - 1)) (Fin (r - 1)) ℝ) (i j : Fin r) :
     let E := extractTrailingCols hr1 (1 : Matrix (Fin r) (Fin r) ℝ)
-    (E * M * Eᵀ) i j = if hi : i.1 < 1 then 0 else if hj : j.1 < 1 then 0 else
-      M ⟨i.1 - 1, by omega⟩ ⟨j.1 - 1, by omega⟩ := by
+    (E * M * Eᵀ) i j = if hi : i.val < 1 then 0 else if hj : j.val < 1 then 0 else
+      M ⟨i.val - 1, by omega⟩ ⟨j.val - 1, by omega⟩ := by
   intro E
   simp only [Matrix.mul_apply, E, extractTrailingCols_apply, Matrix.one_apply, transpose_apply]
   split_ifs with hi hj
   · exact Finset.sum_eq_zero fun _ _ ↦ mul_eq_zero_of_left
       (Finset.sum_eq_zero fun k _ ↦ mul_eq_zero_of_left (by
-        have hne : i ≠ ⟨1 + k.1, by omega⟩ := fun h ↦ by
+        have hne : i ≠ ⟨1 + k.val, by omega⟩ := fun h ↦ by
           have := congrArg Fin.val h; dsimp at this; omega
         simp [hne]) _) _
   · exact Finset.sum_eq_zero fun l _ ↦ mul_eq_zero_of_right _ (by
-      have hne : j ≠ ⟨1 + l.1, by omega⟩ := fun h ↦ by
+      have hne : j ≠ ⟨1 + l.val, by omega⟩ := fun h ↦ by
         have := congrArg Fin.val h; dsimp at this; omega
       simp [hne])
-  · have hj1 : (⟨1 + (j.1 - 1), by omega⟩ : Fin r) = j := Fin.ext (by dsimp; omega)
-    have hi1 : (⟨1 + (i.1 - 1), by omega⟩ : Fin r) = i := Fin.ext (by dsimp; omega)
-    rw [Finset.sum_eq_single ⟨j.1 - 1, by omega⟩]
+  · have hj1 : (⟨1 + (j.val - 1), by omega⟩ : Fin r) = j := Fin.ext (by dsimp; omega)
+    have hi1 : (⟨1 + (i.val - 1), by omega⟩ : Fin r) = i := Fin.ext (by dsimp; omega)
+    rw [Finset.sum_eq_single ⟨j.val - 1, by omega⟩]
     · simp only [hj1, ↓reduceIte, mul_one]
-      rw [Finset.sum_eq_single ⟨i.1 - 1, by omega⟩]
+      rw [Finset.sum_eq_single ⟨i.val - 1, by omega⟩]
       · simp only [hi1, ↓reduceIte, one_mul]
-      · intro k _ hk; simp [show i ≠ ⟨1 + k.1, by omega⟩ from fun h ↦
+      · intro k _ hk; simp [show i ≠ ⟨1 + k.val, by omega⟩ from fun h ↦
           hk (Fin.ext (by have := congrArg Fin.val h; dsimp at this ⊢; omega))]
       · intro h; exact absurd (Finset.mem_univ _) h
-    · intro l _ hl; simp [show j ≠ ⟨1 + l.1, by omega⟩ from fun h ↦
+    · intro l _ hl; simp [show j ≠ ⟨1 + l.val, by omega⟩ from fun h ↦
         hl (Fin.ext (by have := congrArg Fin.val h; dsimp at this ⊢; omega))]
     · intro h; exact absurd (Finset.mem_univ _) h
 
@@ -408,7 +414,7 @@ theorem orthComplement_rankOne_sub_eq {r : ℕ} (hr1 : 1 ≤ r)
     let U' := concatOrthonormalCols hr1 (replicateCol (Fin 1) u) V'u
     let H := U'ᵀ * G
     let h1 : Fin r → ℝ := H ⟨0, hr1⟩
-    let H2 : Matrix (Fin (r - 1)) (Fin r) ℝ := of fun i j ↦ H ⟨1 + i.1, by omega⟩ j
+    let H2 : Matrix (Fin (r - 1)) (Fin r) ℝ := of fun i j ↦ H ⟨1 + i.val, by omega⟩ j
     let wh : Fin r → ℝ := (Real.sqrt (h1 ⬝ᵥ h1))⁻¹ • h1
     let V'h := householderComplement hr1 (replicateCol (Fin 1) wh)
     let G' := H2 * V'h
@@ -446,7 +452,7 @@ theorem orthComplement_rankOne_sub_eq {r : ℕ} (hr1 : 1 ≤ r)
   let E : Matrix (Fin r) (Fin (r - 1)) ℝ := extractTrailingCols hr1 (1 : Matrix (Fin r) (Fin r) ℝ)
   have hUE : U' * E = V'u := by
     ext i j; simp only [Matrix.mul_apply, E, extractTrailingCols_apply, Matrix.one_apply]
-    rw [Finset.sum_eq_single ⟨1 + j.1, by omega⟩]
+    rw [Finset.sum_eq_single ⟨1 + j.val, by omega⟩]
     · simp [U', concatOrthonormalCols_apply]
     · intro k _ hk; simp [hk]
     · intro h; exact absurd (Finset.mem_univ _) h
@@ -456,7 +462,7 @@ theorem orthComplement_rankOne_sub_eq {r : ℕ} (hr1 : 1 ≤ r)
     rw [extractTrailingCols_one_mul_transpose hr1 (G' * G'ᵀ) i j]
     simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, vecMulVec_apply]
     have hne : h1 ⬝ᵥ h1 ≠ 0 := h11.ne'
-    by_cases hi : i.1 < 1 <;> by_cases hj : j.1 < 1
+    by_cases hi : i.val < 1 <;> by_cases hj : j.val < 1
     · have hi0 : i = ⟨0, hr1⟩ := Fin.ext (by dsimp; omega)
       have hj0 : j = ⟨0, hr1⟩ := Fin.ext (by dsimp; omega)
       subst hi0; subst hj0
@@ -503,8 +509,8 @@ theorem orthComplement_rankOne_sub_eq {r : ℕ} (hr1 : 1 ≤ r)
       rw [hG'G']
       simp only [Matrix.sub_apply, Matrix.mul_apply, transpose_apply, Matrix.smul_apply,
         smul_eq_mul, vecMulVec_apply, Matrix.mulVec, dotProduct]
-      have hi' : (⟨1 + (i.1 - 1), by omega⟩ : Fin r) = i := Fin.ext (by dsimp; omega)
-      have hj' : (⟨1 + (j.1 - 1), by omega⟩ : Fin r) = j := Fin.ext (by dsimp; omega)
+      have hi' : (⟨1 + (i.val - 1), by omega⟩ : Fin r) = i := Fin.ext (by dsimp; omega)
+      have hj' : (⟨1 + (j.val - 1), by omega⟩ : Fin r) = j := Fin.ext (by dsimp; omega)
       simp [H2, hi', hj']
   calc S - (u ⬝ᵥ (S *ᵥ u))⁻¹ • vecMulVec (S *ᵥ u) (S *ᵥ u)
       = U' * (H * Hᵀ) * U'ᵀ -

@@ -16,7 +16,7 @@ This module develops cumulative partial-sum processes, general prefix filtration
 observations, discrete stopping-time truncation expectations, and Abraham Wald's first
 (linear-compensation) stopping-time identity on probability spaces.
 
-First, for bounded and general discrete stopping times `τ : Ω → WithTop ℕ`, we relate the real
+First, for bounded and general discrete stopping times `τ: Ω → WithTop ℕ`, we relate the real
 Bochner expectation of `(τ ·).untopA` to `(∫⁻ ω, ENat.toENNReal (τ ω) ∂P).toReal` and prove
 monotone convergence of truncated stopping-time expectations `min (τ ·) N` as `N → ∞`.
 
@@ -26,7 +26,7 @@ on normed additive groups) and prefix σ-algebras of arbitrary sequential observ
 establishing adaptation, step-independence under `iIndepFun`, and coincidence with
 `MeasureTheory.Filtration.natural` for real partial sums.
 
-Third, we prove Wald's first identity (`\label{thm:wald_first_identity}`): linear drift
+Third, we prove Wald's first identity: linear drift
 compensations `S_n - n * μ` (martingale, submartingale, and supermartingale laws), bounded optional
 stopping, unbounded integrability, `L¹` absolute expectation bounds, and exact stopped expectation
 `∫ S_τ ∂P = μ * E[τ]` under uniform conditional `L¹` bounds and `E[τ] < ∞`, together with
@@ -58,6 +58,12 @@ independent-filtration and i.i.d. `prefixFiltration` specializations.
   `ProbabilityTheory.integral_abs_stoppedValue_partialSumProcess_le_of_indep`,
   `ProbabilityTheory.integral_abs_stoppedValue_partialSumProcess_le_of_iIndepFun`,
   `ProbabilityTheory.integral_stoppedValue_partialSumProcess_of_iIndepFun`: Wald's first identity.
+
+## References
+
+* Liwei Zhang, Yule Zhang, Jia Wu, Xiantao Xiao, *Solving Stochastic Optimization with
+  Expectation Constraints Efficiently by a Stochastic Augmented Lagrangian-Type Algorithm*,
+  arXiv:2106.11577 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

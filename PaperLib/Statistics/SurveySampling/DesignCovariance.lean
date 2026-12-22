@@ -72,6 +72,11 @@ sampling designs:
   `ProbabilityTheory.secondOrderInclusionProb_uniformSubsetMeasure_pos`,
   `ProbabilityTheory.hajekMeanEst_uniformSubsetMeasure_eq`,
   `ProbabilityTheory.exists_uniformSubsetMeasure_fin3_cov_witness`.
+
+## References
+
+* William Acero, Isabel Molina, J. Miguel Marín, *Small Area Estimation of General Indicators in
+  Off-Census Years*, arXiv:2510.10812 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

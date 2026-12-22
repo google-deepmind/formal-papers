@@ -35,6 +35,11 @@ fine simple graph $K = (V, E)$, and establishes:
   `SimpleGraph.BowditchCompactification.t2Space`
 - `SimpleGraph.exists_bowditchBasicSet_subset_gromovNbhd`
 - `SimpleGraph.Iso.bowditchCompactificationHomeomorph`
+
+## References
+
+* Chris Karpinski, *Hyperfiniteness of boundary actions of relatively hyperbolic groups*,
+  arXiv:2212.00236 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -151,20 +156,21 @@ private lemma finite_isPath_length_le_aux (hconn : K.Connected) (hfine : K.IsFin
       have hpre_fin : ∀ u ∈ S, {p : K.Walk a u | p.IsPath ∧ p.length ≤ L}.Finite := fun u hu ↦
         finite_isPath_length_le_aux hconn hfine d a u (hS_dist u hu) L
       have hmb_fin : {r : K.Walk m b | r.IsPath ∧ r.length ≤ d + L}.Finite := hfine hadj_mb (d + L)
-      let build (u : S) : (K.Walk a u.1 × K.Walk m b) → Option (K.Walk a b) := fun pr ↦
-        let σ := (γ_pre.dropUntil u.1 (List.mem_toFinset.mp u.2)).reverse
-        if h : pr.2.getVert σ.length = u.1 then some (pr.1.append ((pr.2.drop σ.length).copy h rfl))
+      let build (u : S) : (K.Walk a u.val × K.Walk m b) → Option (K.Walk a b) := fun pr ↦
+        let σ := (γ_pre.dropUntil u.val (List.mem_toFinset.mp u.property)).reverse
+        if h : pr.2.getVert σ.length =
+            u.val then some (pr.1.append ((pr.2.drop σ.length).copy h rfl))
         else none
       have hall_fin : (⋃ u : S, build u ''
-          ({p : K.Walk a u.1 | p.IsPath ∧ p.length ≤ L} ×ˢ
+          ({p : K.Walk a u.val | p.IsPath ∧ p.length ≤ L} ×ˢ
             {r : K.Walk m b | r.IsPath ∧ r.length ≤ d + L})).Finite :=
-        Set.finite_iUnion fun u ↦ ((hpre_fin u.1 u.2).prod hmb_fin).image _
+        Set.finite_iUnion fun u ↦ ((hpre_fin u.val u.property).prod hmb_fin).image _
       refine (hall_fin.preimage (Option.some_injective _).injOn).subset fun q ⟨hq_path, hq_len⟩ ↦ ?_
       have haS : a ∈ S := List.mem_toFinset.mpr γ_pre.start_mem_support
       obtain ⟨k, hk_le, hqkS, hklast⟩ := exists_last_mem_support q S haS
       let u : S := ⟨q.getVert k, hqkS⟩
-      have hu_mem : u.1 ∈ γ_pre.support := List.mem_toFinset.mp u.2
-      let σ : K.Walk m u.1 := (γ_pre.dropUntil u.1 hu_mem).reverse
+      have hu_mem : u.val ∈ γ_pre.support := List.mem_toFinset.mp u.property
+      let σ : K.Walk m u.val := (γ_pre.dropUntil u.val hu_mem).reverse
       have hσ_path : σ.IsPath :=
         (Walk.isPath_of_isSubwalk (γ_pre.isSubwalk_dropUntil hu_mem) hγ_pre_path).reverse
       have hσ_supp : ∀ w ∈ σ.support, w ∈ S := fun w hw ↦ by
@@ -173,7 +179,7 @@ private lemma finite_isPath_length_le_aux (hconn : K.Connected) (hfine : K.IsFin
       have hσ_len : σ.length ≤ d := by
         rw [Walk.length_reverse]
         exact (Walk.length_le_of_isSubwalk (γ_pre.isSubwalk_dropUntil hu_mem)).trans_eq hγ_pre_len
-      let p₁ : K.Walk a u.1 := q.take k; let p₂ : K.Walk u.1 b := q.drop k
+      let p₁ : K.Walk a u.val := q.take k; let p₂ : K.Walk u.val b := q.drop k
       have hp₁_path : p₁.IsPath := Walk.isPath_of_isSubwalk (q.isSubwalk_take k) hq_path
       have hp₁_len : p₁.length ≤ L := by
         rw [Walk.take_length]; exact (min_le_right k q.length).trans hq_len
@@ -186,7 +192,7 @@ private lemma finite_isPath_length_le_aux (hconn : K.Connected) (hfine : K.IsFin
       have hr_path : r.IsPath := isPath_append_of_disjoint_tail hσ_path hp₂_path hdisj
       have hr_len : r.length ≤ d + L := by rw [Walk.length_append]; omega
       refine Set.mem_iUnion.mpr ⟨u, ⟨(p₁, r), ⟨⟨hp₁_path, hp₁_len⟩, ⟨hr_path, hr_len⟩⟩, ?_⟩⟩
-      have hget : r.getVert σ.length = u.1 := by simp [r, Walk.getVert_append]
+      have hget : r.getVert σ.length = u.val := by simp [r, Walk.getVert_append]
       have hdrop : (r.drop σ.length).copy hget rfl = p₂ := by
         apply Walk.ext_support; rw [Walk.support_copy]
         have hlen_r : r.length = σ.length + p₂.length := Walk.length_append σ p₂
@@ -200,7 +206,7 @@ private lemma finite_isPath_length_le_aux (hconn : K.Connected) (hfine : K.IsFin
         · omega
         · have hsub : σ.length + i - σ.length = i := Nat.add_sub_cancel_left _ _
           rw [hsub]
-      change (if h : r.getVert σ.length = u.1 then
+      change (if h : r.getVert σ.length = u.val then
           some (p₁.append ((r.drop σ.length).copy h rfl)) else none) = some q
       rw [dite_eq_left_of_eq_true (eq_true hget)]
       exact congrArg some (by rw [hdrop, walk_take_append_drop q k])
@@ -626,10 +632,10 @@ private lemma exists_mem_toPath_and_mid {a b w₁ w₂ : V} {r : ℕ} [Decidable
     (hα₁ : ∀ x ∈ α₁.support, K.dist a x ≤ r)
     (hα₂ : ∀ x ∈ α₂.support, K.dist b x ≤ r)
     (hfar : 2 * r + 2 ≤ K.dist a b) :
-    ∃ y ∈ (α₁.append (σ.append α₂)).toPath.1.support, y ∈ σ.support := by
+    ∃ y ∈ (α₁.append (σ.append α₂)).toPath.val.support, y ∈ σ.support := by
   classical
   let W : K.Walk a b := α₁.append (σ.append α₂)
-  let q : K.Walk a b := W.toPath.1
+  let q : K.Walk a b := W.toPath.val
   by_contra hdisj; push Not at hdisj
   have hfar_b : r < K.dist a b := by omega
   have hex : ∃ j ≤ q.length, r < K.dist a (q.getVert j) :=
@@ -703,9 +709,10 @@ private lemma hit_pathCutFinset_of_two_close {hconn : K.Connected} {hfine : K.Is
       SimpleGraph.dist_comm (u := y) (v := b)] at hsum
     omega
   obtain ⟨y, hy_tp, hy_τ⟩ := exists_mem_toPath_and_mid hconn α₁ τ α₂ hα₁_sub hα₂_sub hfar
-  refine ⟨y, support_subset_pathCutFinset hconn hfine (α₁.append (τ.append α₂)).toPath.2 ?_ y hy_tp,
+  refine ⟨y, support_subset_pathCutFinset hconn hfine (α₁.append
+      (τ.append α₂)).toPath.property ?_ y hy_tp,
     hτ_sub y hy_τ⟩
-  have hle_tp : (α₁.append (τ.append α₂)).toPath.1.length ≤ (α₁.append (τ.append α₂)).length :=
+  have hle_tp : (α₁.append (τ.append α₂)).toPath.val.length ≤ (α₁.append (τ.append α₂)).length :=
     Walk.length_bypass_le_length _
   have htri₁ := hconn.dist_triangle (u := σ.getVert i₁) (v := a) (w := σ.getVert i₂)
   have htri₂ := hconn.dist_triangle (u := a) (v := b) (w := σ.getVert i₂)
@@ -839,9 +846,10 @@ theorem exists_bowditchBasicSet_subset_gromovNbhd {hrips : K.IsRipsHyperbolicWit
     exact lt_of_lt_of_le ((ENNReal.ofReal_lt_ofReal_iff (by positivity)).mpr (by linarith)) hle
 
 private lemma first_dart_of_toPath_ne {a b : V} [DecidableEq V] (hne : a ≠ b) (W : K.Walk a b) :
-    ∃ hpos : 0 < W.toPath.1.length, W.toPath.1.getVert 1 ≠ a ∧
-      ⟨(a, W.toPath.1.getVert 1), by simpa using W.toPath.1.adj_getVert_succ hpos⟩ ∈ W.darts := by
-  let q := W.toPath.1
+    ∃ hpos : 0 < W.toPath.val.length, W.toPath.val.getVert 1 ≠ a ∧
+      ⟨(a, W.toPath.val.getVert 1),
+        by simpa using W.toPath.val.adj_getVert_succ hpos⟩ ∈ W.darts := by
+  let q := W.toPath.val
   have hq_pos : 0 < q.length := by
     cases hq : q with | nil => exact (hne rfl).elim | cons _ _ => simp
   have hne1 : q.getVert 1 ≠ a := fun heq ↦ by
@@ -851,7 +859,7 @@ private lemma first_dart_of_toPath_ne {a b : V} [DecidableEq V] (hne : a ≠ b) 
       rw [← q.getVert_eq_support_getElem hq_pos]
     have h0_lt : 0 < q.support.length := by rw [Walk.length_support]; omega
     have h1_lt : 1 < q.support.length := by rw [Walk.length_support]; omega
-    have := (List.nodup_iff_injective_getElem.mp W.toPath.2.support_nodup)
+    have := (List.nodup_iff_injective_getElem.mp W.toPath.property.support_nodup)
       (a₁ := ⟨0, h0_lt⟩) (a₂ := ⟨1, h1_lt⟩) (by simpa [h0, h1] using heq.symm)
     simp at this
   have hdart := Walk.darts_toPath_subset_darts W (dart_getVert_mem_darts q hq_pos)
@@ -881,16 +889,16 @@ private lemma exists_disjoint_bowditchBasicSet_inl_inl {hrips : K.IsRipsHyperbol
         have := hrips.connected.dist_triangle (u := v₂) (v := v₁) (w := x)
         rw [SimpleGraph.dist_comm (u := v₂) (v := v₁)] at this; omega
       let W : K.Walk v₁ v₂ := γ₁.append γ₂.reverse
-      have hq_len : W.toPath.1.length ≤ L := by
-        have h1 : W.toPath.1.length ≤ W.length := Walk.length_bypass_le_length W
+      have hq_len : W.toPath.val.length ≤ L := by
+        have h1 : W.toPath.val.length ≤ W.length := Walk.length_bypass_le_length W
         rw [Walk.length_append, Walk.length_reverse, hγ₁, hγ₂] at h1; omega
       obtain ⟨_, hw_ne, hdart_W⟩ := first_dart_of_toPath_ne hne W
-      have hw_P : W.toPath.1.getVert 1 ∈ P :=
-        support_subset_pathCutFinset hrips.connected hfine W.toPath.2 hq_len _
-          (W.toPath.1.getVert_mem_support 1)
+      have hw_P : W.toPath.val.getVert 1 ∈ P :=
+        support_subset_pathCutFinset hrips.connected hfine W.toPath.property hq_len _
+          (W.toPath.val.getVert_mem_support 1)
       have hv₁_P : v₁ ∈ P :=
-        support_subset_pathCutFinset hrips.connected hfine W.toPath.2 hq_len v₁
-          W.toPath.1.start_mem_support
+        support_subset_pathCutFinset hrips.connected hfine W.toPath.property hq_len v₁
+          W.toPath.val.start_mem_support
       simp only [W, Walk.darts_append, List.mem_append] at hdart_W
       rcases hdart_W with hd₁ | hd₂
       · exact hav₁ _ (Finset.mem_erase.mpr ⟨hw_ne, hw_P⟩)
@@ -917,8 +925,8 @@ private lemma exists_disjoint_bowditchBasicSet_inl_inl {hrips : K.IsRipsHyperbol
         dsimp only [d] at h1 ⊢; omega
       let W₁ : K.Walk v₁ u := γ₁.take k; let W₃ : K.Walk u' v₂ := (γ₂.takeUntil u' hu').reverse
       let W : K.Walk v₁ v₂ := W₁.append (β.append W₃)
-      have hq_len : W.toPath.1.length ≤ L := by
-        have h1 : W.toPath.1.length ≤ W.length := Walk.length_bypass_le_length W
+      have hq_len : W.toPath.val.length ≤ L := by
+        have h1 : W.toPath.val.length ≤ W.length := Walk.length_bypass_le_length W
         have hW₁ : W₁.length ≤ d + 4 * δ + 2 := by
           rw [Walk.take_length]; exact min_le_left _ _
         have hW₃ : W₃.length ≤ 2 * d + 5 * δ + 2 := by
@@ -927,12 +935,12 @@ private lemma exists_disjoint_bowditchBasicSet_inl_inl {hrips : K.IsRipsHyperbol
           simp only [W, Walk.length_append]
         omega
       obtain ⟨_, hw_ne, hdart_W⟩ := first_dart_of_toPath_ne hne W
-      have hw_P : W.toPath.1.getVert 1 ∈ P :=
-        support_subset_pathCutFinset hrips.connected hfine W.toPath.2 hq_len _
-          (W.toPath.1.getVert_mem_support 1)
+      have hw_P : W.toPath.val.getVert 1 ∈ P :=
+        support_subset_pathCutFinset hrips.connected hfine W.toPath.property hq_len _
+          (W.toPath.val.getVert_mem_support 1)
       have hv₁_P : v₁ ∈ P :=
-        support_subset_pathCutFinset hrips.connected hfine W.toPath.2 hq_len v₁
-          W.toPath.1.start_mem_support
+        support_subset_pathCutFinset hrips.connected hfine W.toPath.property hq_len v₁
+          W.toPath.val.start_mem_support
       simp only [W, Walk.darts_append, List.mem_append] at hdart_W
       rcases hdart_W with hd₁ | hd₂ | hd₃
       · exact hav₁ _ (Finset.mem_erase.mpr ⟨hw_ne, hw_P⟩)
@@ -1009,8 +1017,8 @@ private lemma exists_disjoint_bowditchBasicSet_inl_inl {hrips : K.IsRipsHyperbol
     let W₁ : K.Walk v₁ (γ₁ k) := (hγ₁_ray.walk 0 k).copy hγ₁0 (by rw [Nat.zero_add])
     let W₃ : K.Walk u' v₂ := (p₂.takeUntil u' hu').reverse
     let W : K.Walk v₁ v₂ := W₁.append (β.append W₃)
-    have hq_len : W.toPath.1.length ≤ L := by
-      have h1 : W.toPath.1.length ≤ W.length := Walk.length_bypass_le_length W
+    have hq_len : W.toPath.val.length ≤ L := by
+      have h1 : W.toPath.val.length ≤ W.length := Walk.length_bypass_le_length W
       have hW₁ : W₁.length = d + 4 * δ + 2 := by simp [W₁, k]
       have hW₃ : W₃.length ≤ 2 * d + 6 * δ + 2 := by
         rw [Walk.length_reverse, hp₂.subwalk (p₂.isSubwalk_takeUntil hu')]; exact hdu'_v₂
@@ -1018,12 +1026,12 @@ private lemma exists_disjoint_bowditchBasicSet_inl_inl {hrips : K.IsRipsHyperbol
         simp only [W, Walk.length_append]
       omega
     obtain ⟨_, hw_ne, hdart_W⟩ := first_dart_of_toPath_ne hne W
-    have hw_P : W.toPath.1.getVert 1 ∈ P :=
-      support_subset_pathCutFinset hrips.connected hfine W.toPath.2 hq_len _
-        (W.toPath.1.getVert_mem_support 1)
+    have hw_P : W.toPath.val.getVert 1 ∈ P :=
+      support_subset_pathCutFinset hrips.connected hfine W.toPath.property hq_len _
+        (W.toPath.val.getVert_mem_support 1)
     have hv₁_P : v₁ ∈ P :=
-      support_subset_pathCutFinset hrips.connected hfine W.toPath.2 hq_len v₁
-        W.toPath.1.start_mem_support
+      support_subset_pathCutFinset hrips.connected hfine W.toPath.property hq_len v₁
+        W.toPath.val.start_mem_support
     simp only [W, Walk.darts_append, List.mem_append] at hdart_W
     rcases hdart_W with hd₁ | hd₂ | hd₃
     · have hw_W₁ := Walk.dart_snd_mem_support_of_mem_darts W₁ hd₁

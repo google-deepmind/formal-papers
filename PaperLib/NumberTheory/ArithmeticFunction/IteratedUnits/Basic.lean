@@ -64,6 +64,9 @@ cardinality `n.totient.totient`, and the cyclicity equivalence
 
 * C. F. Gauss, *Disquisitiones Arithmeticae*, Arts. 52–89.
 * K. Ireland and M. Rosen, *A Classical Introduction to Modern Number Theory*, Chapter 4.
+* Jana Hamza, Mohammad EL Hindi, Seifeddine Kadri, Therrar Kadri, Yahya Awad, *Extending the
+  ElGamal Cryptosystem to the Third Group of Units of $\Z_{n}$*, arXiv:2504.15202 (2025) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -525,7 +528,7 @@ instance {n : ℕ} [NeZero n] {g₁ : (ZMod n)ˣ} (hg₁ : IsPrimitiveRootUnit n
 noncomputable instance {n : ℕ} [NeZero n] {g₁ : (ZMod n)ˣ} (hg₁ : IsPrimitiveRootUnit n g₁) :
     Fintype (SecondUnits hg₁) :=
   Fintype.ofEquiv { a : (ZMod n)ˣ // orderOf a = n.totient }
-    { toFun := fun x => ⟨x.1, (isPrimitiveRootUnit_iff_orderOf_eq x.1).mpr x.2⟩
+    { toFun := fun x => ⟨x.val, (isPrimitiveRootUnit_iff_orderOf_eq x.val).mpr x.property⟩
       invFun := fun x => ⟨x.val, (isPrimitiveRootUnit_iff_orderOf_eq x.val).mp x.isPrimitiveRoot⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
@@ -659,7 +662,7 @@ section Benchmarks
 
 private lemma isPrimitiveRootUnit_of_pow_eq_one {m : ℕ} [NeZero m] (g : (ZMod m)ˣ)
     (hpow : g ^ m.totient = 1)
-    (hne : ∀ d : Fin m.totient, d.1 ∣ m.totient → g ^ d.1 ≠ 1) :
+    (hne : ∀ d : Fin m.totient, d.val ∣ m.totient → g ^ d.val ≠ 1) :
     IsPrimitiveRootUnit m g := by
   rw [isPrimitiveRootUnit_iff_orderOf_eq]
   have hdvd : orderOf g ∣ m.totient := orderOf_dvd_of_pow_eq_one hpow

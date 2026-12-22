@@ -34,6 +34,11 @@ Yau (2011), *Tohoku Math. J.* 63(4), 605–627, and Bourne, Cushing, Liu, Münch
   `SimpleGraph.Iso.weightedLinLuYau_eq`, `SimpleGraph.Iso.edgeWeightedLinLuYau_eq`,
   `SimpleGraph.locallyLipschitzOn_edgeWeightedLinLuYau`,
   `SimpleGraph.continuousOn_edgeWeightedLinLuYau`: scale/isomorphism invariance and regularity.
+
+## References
+
+* Qing Xia, *Curvature-Distortion Numbers of Graphs: Nonnegative Lin--Lu--Yau Curvature*,
+  arXiv:2609.12125 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -311,7 +316,8 @@ structure IsFiniteGraphCoupling (μ ν : V → ℝ) (π : V → V → ℝ) : Pro
     IsFiniteGraphCoupling μ ν π ↔
       (∀ u v, 0 ≤ π u v) ∧ (∀ u, HasSum (fun v ↦ π u v) (μ u)) ∧
       (∀ v, HasSum (fun u ↦ π u v) (ν v)) ∧ (Function.support (Function.uncurry π)).Finite :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+  ⟨fun h ↦ ⟨h.nonneg, h.row_sum, h.col_sum, h.finite_support⟩,
+    fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
 
 private lemma IsFiniteGraphCoupling.symm {μ ν : V → ℝ} {π : V → V → ℝ}
     (h : IsFiniteGraphCoupling μ ν π) : IsFiniteGraphCoupling ν μ (fun v u ↦ π u v) :=
@@ -383,12 +389,12 @@ theorem weightedLinLuYau_comm (G : SimpleGraph V) [G.LocallyFinite] (w : G.edgeS
 /-- Weighted Lin–Lu–Yau curvature evaluated on an undirected edge `e : G.edgeSet`. -/
 noncomputable def edgeWeightedLinLuYau (G : SimpleGraph V) [G.LocallyFinite]
     (w : G.edgeSet → ℝ) (e : G.edgeSet) : ℝ :=
-  Sym2.lift ⟨G.weightedLinLuYau w, fun x y ↦ G.weightedLinLuYau_comm w x y⟩ e.1
+  Sym2.lift ⟨G.weightedLinLuYau w, fun x y ↦ G.weightedLinLuYau_comm w x y⟩ e.val
 
 lemma edgeWeightedLinLuYau_def (G : SimpleGraph V) [G.LocallyFinite]
     (w : G.edgeSet → ℝ) (e : G.edgeSet) :
     G.edgeWeightedLinLuYau w e =
-      Sym2.lift ⟨G.weightedLinLuYau w, fun x y ↦ G.weightedLinLuYau_comm w x y⟩ e.1 := by rfl
+      Sym2.lift ⟨G.weightedLinLuYau w, fun x y ↦ G.weightedLinLuYau_comm w x y⟩ e.val := by rfl
 
 @[simp, grind =] lemma edgeWeightedLinLuYau_mk (G : SimpleGraph V) [G.LocallyFinite]
     (w : G.edgeSet → ℝ) {x y : V} (h : G.Adj x y) :
@@ -447,12 +453,12 @@ private lemma exists_optimal_coupling_lazyWalk {G : SimpleGraph V} [G.LocallyFin
     let S₂ := insert y (G.neighborFinset y)
     ∃ (π : V → V → ℝ) (φ : S₁ → ℝ) (ψ : S₂ → ℝ),
       IsFiniteGraphCoupling (G.weightedLazyWalk w α x) (G.weightedLazyWalk w α y) π ∧
-      (∀ u : S₁, ∀ v : S₂, φ u + ψ v ≤ (G.dist u.1 v.1 : ℝ)) ∧
+      (∀ u : S₁, ∀ v : S₂, φ u + ψ v ≤ (G.dist u.val v.val : ℝ)) ∧
       (∑' p : V × V, (G.dist p.1 p.2 : ℝ) * π p.1 p.2) =
         G.graphKantorovichDist (G.weightedLazyWalk w α x) (G.weightedLazyWalk w α y) ∧
       G.graphKantorovichDist (G.weightedLazyWalk w α x) (G.weightedLazyWalk w α y) =
-        ∑ u : S₁, G.weightedLazyWalk w α x u.1 * φ u +
-          ∑ v : S₂, G.weightedLazyWalk w α y v.1 * ψ v := by
+        ∑ u : S₁, G.weightedLazyWalk w α x u.val * φ u +
+          ∑ v : S₂, G.weightedLazyWalk w α y v.val * ψ v := by
   intro S₁ S₂
   set μ := G.weightedLazyWalk w α x; set ν := G.weightedLazyWalk w α y
   have h₁_nn := G.weightedLazyWalk_nonneg hw hα x; have h₂_nn := G.weightedLazyWalk_nonneg hw hα y
@@ -461,13 +467,13 @@ private lemma exists_optimal_coupling_lazyWalk {G : SimpleGraph V} [G.LocallyFin
   have h₁_s := G.sum_weightedLazyWalk_insert_neighborFinset hw α (G.degree_pos_of_adj hxy)
   have h₂_s := G.sum_weightedLazyWalk_insert_neighborFinset hw α (G.degree_pos_of_adj hxy.symm)
   let mkP (S : Finset V) (ρ : V → ℝ) (hnn : ∀ u, 0 ≤ ρ u) (hs : ∑ u ∈ S, ρ u = 1) : PMF S :=
-    PMF.ofFintype (fun u : S ↦ ENNReal.ofReal (ρ u.1)) <| by
-      rw [← ENNReal.ofReal_sum_of_nonneg fun u _ ↦ hnn u.1, Finset.sum_coe_sort S, hs,
+    PMF.ofFintype (fun u : S ↦ ENNReal.ofReal (ρ u.val)) <| by
+      rw [← ENNReal.ofReal_sum_of_nonneg fun u _ ↦ hnn u.val, Finset.sum_coe_sort S, hs,
         ENNReal.ofReal_one]
   let p₁ := mkP S₁ μ h₁_nn h₁_s; let p₂ := mkP S₂ ν h₂_nn h₂_s
-  have hp₁ (u : S₁) : (p₁ u).toReal = μ u.1 := ENNReal.toReal_ofReal (h₁_nn u.1)
-  have hp₂ (v : S₂) : (p₂ v).toReal = ν v.1 := ENNReal.toReal_ofReal (h₂_nn v.1)
-  let c : S₁ × S₂ → ℝ := fun q ↦ (G.dist q.1.1 q.2.1 : ℝ)
+  have hp₁ (u : S₁) : (p₁ u).toReal = μ u.val := ENNReal.toReal_ofReal (h₁_nn u.val)
+  have hp₂ (v : S₂) : (p₂ v).toReal = ν v.val := ENNReal.toReal_ofReal (h₂_nn v.val)
+  let c : S₁ × S₂ → ℝ := fun q ↦ (G.dist q.1.val q.2.val : ℝ)
   obtain ⟨A, φ, ψ, hAmin, hfeas, hduality⟩ := TauCeti.exists_cost_eq_finiteDualValue c p₁ p₂
   let πopt : V → V → ℝ := fun u v ↦
     if hu : u ∈ S₁ then if hv : v ∈ S₂ then A.toRealFun (⟨u, hu⟩, ⟨v, hv⟩) else 0 else 0
@@ -477,13 +483,13 @@ private lemma exists_optimal_coupling_lazyWalk {G : SimpleGraph V} [G.LocallyFin
     · by_cases hu : u ∈ S₁
       · rw [← show ∑ v ∈ S₂, πopt u v = μ u by
           rw [← Finset.sum_coe_sort S₂, ← hp₁ ⟨u, hu⟩, ← A.sum_toRealFun_row ⟨u, hu⟩]
-          exact Finset.sum_congr rfl fun v _ ↦ by simp [πopt, hu, v.2]]
+          exact Finset.sum_congr rfl fun v _ ↦ by simp [πopt, hu, v.property]]
         exact hasSum_sum_of_ne_finset_zero fun v hv ↦ by simp [πopt, hu, hv]
       · rw [show μ u = 0 from h₁_z u hu]; convert hasSum_zero with v; simp [πopt, hu]
     · by_cases hv : v ∈ S₂
       · rw [← show ∑ u ∈ S₁, πopt u v = ν v by
           rw [← Finset.sum_coe_sort S₁, ← hp₂ ⟨v, hv⟩, ← A.sum_toRealFun_col ⟨v, hv⟩]
-          exact Finset.sum_congr rfl fun u _ ↦ by simp [πopt, u.2, hv]]
+          exact Finset.sum_congr rfl fun u _ ↦ by simp [πopt, u.property, hv]]
         exact hasSum_sum_of_ne_finset_zero fun u hu ↦ by simp [πopt, hu]
       · rw [show ν v = 0 from h₂_z v hv]; convert hasSum_zero with u
         by_cases hu : u ∈ S₁ <;> simp [πopt, hu, hv]
@@ -497,15 +503,15 @@ private lemma exists_optimal_coupling_lazyWalk {G : SimpleGraph V} [G.LocallyFin
       A.cost_def, Fintype.sum_prod_type, ← Finset.sum_coe_sort S₁]
     exact Finset.sum_congr rfl fun u _ ↦ by
       rw [← Finset.sum_coe_sort S₂]
-      exact Finset.sum_congr rfl fun v _ ↦ by simp [πopt, c, u.2, v.2]
+      exact Finset.sum_congr rfl fun v _ ↦ by simp [πopt, c, u.property, v.property]
   have hW : G.graphKantorovichDist μ ν = A.cost c := IsLeast.csInf_eq
     ⟨⟨πopt, hπopt, hcost.symm⟩, fun _ ⟨π, hπ, hr⟩ ↦ by
       subst hr
-      have hmem : (fun q : S₁ × S₂ ↦ π q.1.1 q.2.1) ∈ TauCeti.RealPlans p₁ p₂ :=
-        ⟨fun q ↦ hπ.nonneg q.1.1 q.2.1,
-          fun u ↦ by rw [hp₁ u, Finset.sum_coe_sort S₂ (π u.1)]; exact coupling_row_sum hπ h₂_z _,
+      have hmem : (fun q : S₁ × S₂ ↦ π q.1.val q.2.val) ∈ TauCeti.RealPlans p₁ p₂ :=
+        ⟨fun q ↦ hπ.nonneg q.1.val q.2.val,
+          fun u ↦ by rw [hp₁ u, Finset.sum_coe_sort S₂ (π u.val)]; exact coupling_row_sum hπ h₂_z _,
           fun v ↦ by
-            rw [hp₂ v, Finset.sum_coe_sort S₁ (π · v.1)]; exact coupling_row_sum hπ.symm h₁_z _⟩
+            rw [hp₂ v, Finset.sum_coe_sort S₁ (π · v.val)]; exact coupling_row_sum hπ.symm h₁_z _⟩
       have hB := hAmin (TauCeti.TransportMatrix.ofRealFun hmem)
       rw [TauCeti.TransportMatrix.cost_ofRealFun, Fintype.sum_prod_type] at hB
       rw [tsum_coupling_eq_finset_sum hπ h₁_z h₂_z (fun u v ↦ (G.dist u v : ℝ))]
@@ -590,12 +596,12 @@ private lemma exists_kr_maximizer {G : SimpleGraph V} [G.LocallyFinite] [Decidab
   obtain ⟨_, φ, ψ, _, hfeas, _, hdual⟩ := exists_optimal_coupling_lazyWalk hw hα hxy
   have hS₂_ne : (Finset.univ : Finset S₂).Nonempty := ⟨⟨y, Finset.mem_insert_self y _⟩, by simp⟩
   let g : V → ℝ := fun z ↦ @dite ℝ (G.Reachable x z) (Classical.propDecidable _)
-    (fun _ ↦ (Finset.univ : Finset S₂).inf' hS₂_ne fun v ↦ (G.dist z v.1 : ℝ) - ψ v) (fun _ ↦ 0)
+    (fun _ ↦ (Finset.univ : Finset S₂).inf' hS₂_ne fun v ↦ (G.dist z v.val : ℝ) - ψ v) (fun _ ↦ 0)
   have hg_pos {z : V} (hz : G.Reachable x z) :
-      g z = (Finset.univ : Finset S₂).inf' hS₂_ne fun v ↦ (G.dist z v.1 : ℝ) - ψ v :=
+      g z = (Finset.univ : Finset S₂).inf' hS₂_ne fun v ↦ (G.dist z v.val : ℝ) - ψ v :=
     dite_eq_left hz
-  have hreach_S₂ (v : S₂) : G.Reachable x v.1 := by
-    have hv := v.2; simp only [S₂, Finset.mem_insert, G.mem_neighborFinset] at hv
+  have hreach_S₂ (v : S₂) : G.Reachable x v.val := by
+    have hv := v.property; simp only [S₂, Finset.mem_insert, G.mem_neighborFinset] at hv
     rcases hv with h | h; exacts [h ▸ hxy.reachable, hxy.reachable.trans h.reachable]
   have hg_lip : ∀ a b, G.Adj a b → |g a - g b| ≤ 1 := fun a b hab ↦ by
     by_cases ha : G.Reachable x a
@@ -603,11 +609,12 @@ private lemma exists_kr_maximizer {G : SimpleGraph V} [G.LocallyFinite] [Decidab
       have hle (u₁ u₂ : V) (hu₁ : G.Reachable x u₁) (hu₂ : G.Reachable x u₂) (h12 : G.Adj u₁ u₂) :
           g u₁ - g u₂ ≤ 1 := by
         obtain ⟨v₀, _, hv₀⟩ :=
-          Finset.exists_mem_eq_inf' hS₂_ne (fun v : S₂ ↦ (G.dist u₂ v.1 : ℝ) - ψ v)
-        have hinf : g u₁ ≤ (G.dist u₁ v₀.1 : ℝ) - ψ v₀ := by
+          Finset.exists_mem_eq_inf' hS₂_ne (fun v : S₂ ↦ (G.dist u₂ v.val : ℝ) - ψ v)
+        have hinf : g u₁ ≤ (G.dist u₁ v₀.val : ℝ) - ψ v₀ := by
           rw [hg_pos hu₁]; exact Finset.inf'_le _ (Finset.mem_univ v₀)
-        have htri := h12.reachable.dist_triangle_left v₀.1; have h1 := G.dist_eq_one_iff_adj.2 h12
-        have htriR : (G.dist u₁ v₀.1 : ℝ) ≤ 1 + (G.dist u₂ v₀.1 : ℝ) := by exact_mod_cast (by omega)
+        have htri := h12.reachable.dist_triangle_left v₀.val; have h1 := G.dist_eq_one_iff_adj.2 h12
+        have htriR : (G.dist u₁ v₀.val : ℝ) ≤ 1 + (G.dist u₂ v₀.val : ℝ) := by
+          exact_mod_cast (by omega)
         linarith [hg_pos hu₂ ▸ hv₀]
       exact abs_le.2 ⟨by linarith [hle b a hb ha hab.symm], hle a b ha hb hab⟩
     · have hb : ¬ G.Reachable x b := fun hb ↦ ha (hb.trans hab.symm.reachable)
@@ -619,24 +626,24 @@ private lemma exists_kr_maximizer {G : SimpleGraph V} [G.LocallyFinite] [Decidab
     rw [hdiff, abs_neg]; exact hg_lip a b hab
   refine ⟨-g, hneg_lip, le_antisymm (weak_duality_weightedLazyWalk hw hα hxy hneg_lip) ?_⟩
   rw [hdual]
-  have hφ : ∑ u : S₁, G.weightedLazyWalk w α x u.1 * φ u ≤
+  have hφ : ∑ u : S₁, G.weightedLazyWalk w α x u.val * φ u ≤
       -(∑ u ∈ S₁, G.weightedLazyWalk w α x u * (-g) u) := by
     rw [← Finset.sum_coe_sort S₁, ← Finset.sum_neg_distrib]
     refine Finset.sum_le_sum fun u _ ↦ ?_
-    have hru : G.Reachable x u.1 := by
-      have hu := u.2; simp only [S₁, Finset.mem_insert, G.mem_neighborFinset] at hu
+    have hru : G.Reachable x u.val := by
+      have hu := u.property; simp only [S₁, Finset.mem_insert, G.mem_neighborFinset] at hu
       rcases hu with h | h; · rw [h]
       · exact h.reachable
-    have hle : φ u ≤ g u.1 := by
+    have hle : φ u ≤ g u.val := by
       rw [hg_pos hru]; exact Finset.le_inf' hS₂_ne _ fun v _ ↦ by linarith [hfeas u v]
-    simp only [Pi.neg_apply]; nlinarith [G.weightedLazyWalk_nonneg hw hα x u.1]
-  have hψ : ∑ v : S₂, G.weightedLazyWalk w α y v.1 * ψ v ≤
+    simp only [Pi.neg_apply]; nlinarith [G.weightedLazyWalk_nonneg hw hα x u.val]
+  have hψ : ∑ v : S₂, G.weightedLazyWalk w α y v.val * ψ v ≤
       ∑ v ∈ S₂, G.weightedLazyWalk w α y v * (-g) v := by
     rw [← Finset.sum_coe_sort S₂]; refine Finset.sum_le_sum fun v _ ↦ ?_
-    have hle : g v.1 ≤ (G.dist v.1 v.1 : ℝ) - ψ v := by
+    have hle : g v.val ≤ (G.dist v.val v.val : ℝ) - ψ v := by
       rw [hg_pos (hreach_S₂ v)]; exact Finset.inf'_le _ (Finset.mem_univ v)
     rw [G.dist_self, Nat.cast_zero, zero_sub] at hle
-    simp only [Pi.neg_apply]; nlinarith [G.weightedLazyWalk_nonneg hw hα y v.1]
+    simp only [Pi.neg_apply]; nlinarith [G.weightedLazyWalk_nonneg hw hα y v.val]
   linarith
 
 private lemma isLeast_dualSet {G : SimpleGraph V} [G.LocallyFinite]

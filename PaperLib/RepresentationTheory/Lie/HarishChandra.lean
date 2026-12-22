@@ -39,6 +39,11 @@ algebra `L` over any field `K` separate *all* of `UniversalEnvelopingAlgebra K L
   `LieAlgebra.PolynomialAffine.apply_constOne_eq_zero_of_finiteDimensional`,
   `LieAlgebra.PolynomialAffine.not_isResiduallyFiniteDim_universalEnvelopingAlgebra`,
   `LieAlgebra.PolynomialAffine.not_exists_injective_finiteDimensional_representation`.
+
+## References
+
+* Benjamin Bachner, *Linear sofic representations of amenable algebras*, arXiv:2602.05039 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,6 +95,35 @@ theorem isResiduallyFiniteDim_of_finiteDimensional [FiniteDimensional K A] :
   cofiniteResidualIdeal_eq_bot := le_bot_iff.mp fun _ ha ↦
     ha ⊥ inferInstance (Module.Finite.equiv (AlgEquiv.quotientBot K A).toLinearEquiv.symm)
 
+private lemma finiteDimensional_quotient_of_twoSided {K : Type u} {A : Type v} [Field K] [Ring A]
+    [Algebra K A] (I : Ideal A) (hI : I.IsTwoSided) (h : FiniteDimensional K (A ⧸ I)) :
+    let _ := hI; FiniteDimensional K (A ⧸ I) := by
+  let m0 : Module K (A ⧸ I) := inferInstance
+  let _ := hI
+  let m1 : Module K (A ⧸ I) := inferInstance
+  let e : @LinearMap K K _ _ (RingHom.id K) (A ⧸ I) (A ⧸ I) _ _ m0 m1 :=
+    { toFun := fun x ↦ x
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun c x ↦ Quotient.inductionOn x fun a ↦ by
+        rw [RingHom.id_apply] }
+  exact @Module.Finite.of_surjective K (A ⧸ I) _ _ m0 K (A ⧸ I) _ _ m1 (RingHom.id K) h e
+    (fun x ↦ ⟨x, rfl⟩)
+
+private lemma finiteDimensional_submodule_of_twoSided {K : Type u} {A : Type v} [Field K] [Ring A]
+    [Algebra K A] (I : Ideal A) (hI : I.IsTwoSided)
+    (h : let _ := hI; FiniteDimensional K (A ⧸ I)) :
+    FiniteDimensional K (A ⧸ I) := by
+  let m0 : Module K (A ⧸ I) := inferInstance
+  let _ := hI
+  let m1 : Module K (A ⧸ I) := inferInstance
+  let e : @LinearMap K K _ _ (RingHom.id K) (A ⧸ I) (A ⧸ I) _ _ m1 m0 :=
+    { toFun := fun x ↦ x
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun c x ↦ Quotient.inductionOn x fun a ↦ by
+        rw [RingHom.id_apply] }
+  exact @Module.Finite.of_surjective K (A ⧸ I) _ _ m1 K (A ⧸ I) _ _ m0 (RingHom.id K) h e
+    (fun x ↦ ⟨x, rfl⟩)
+
 variable {K A} in
 /-- Along an injective `K`-algebra map `φ : A₁ →ₐ[K] A`, residual finite-dimensionality descends. -/
 theorem isResiduallyFiniteDim_of_injective {A₁ : Type w} [Ring A₁] [Algebra K A₁]
@@ -99,11 +133,17 @@ theorem isResiduallyFiniteDim_of_injective {A₁ : Type w} [Ring A₁] [Algebra 
     rw [map_zero, ← Submodule.mem_bot A,
       ← IsResiduallyFiniteDim.cofiniteResidualIdeal_eq_bot (K := K) (A := A),
       mem_cofiniteResidualIdeal]
-    intro J hJ hfin; have := hJ
+    intro J hJ hfin
+    have hfinJ : let _ := hJ; FiniteDimensional K (A ⧸ J) :=
+      finiteDimensional_quotient_of_twoSided J hJ hfin
+    have := hJ; have := hfinJ
     let f : A₁ →ₐ[K] A ⧸ J := (Ideal.Quotient.mkₐ K J).comp φ
-    exact Ideal.Quotient.eq_zero_iff_mem.mp <| RingHom.mem_ker.mp <| ha (RingHom.ker f)
-      inferInstance (FiniteDimensional.of_injective (Ideal.kerLiftAlg f).toLinearMap
-        (Ideal.kerLiftAlg_injective f))
+    have hfin_ker : FiniteDimensional K (A₁ ⧸ RingHom.ker f.toRingHom) :=
+      finiteDimensional_submodule_of_twoSided (RingHom.ker f.toRingHom) inferInstance
+        (FiniteDimensional.of_injective (Ideal.kerLiftAlg f).toLinearMap
+          (Ideal.kerLiftAlg_injective f))
+    exact Ideal.Quotient.eq_zero_iff_mem.mp <| RingHom.mem_ker.mp <| ha (RingHom.ker f.toRingHom)
+      inferInstance hfin_ker
 
 variable {K A} in
 /-- In a residually finite-dimensional `K`-algebra `A`, every finite-dimensional `K`-subspace
@@ -116,13 +156,21 @@ theorem exists_cofinite_ideal_disjoint [IsResiduallyFiniteDim K A] (W : Submodul
   have : Nonempty S := ⟨⟨⊤, inferInstance, by
     have : Subsingleton (A ⧸ (⊤ : Ideal A)) := Ideal.Quotient.subsingleton_iff.mpr rfl
     infer_instance⟩⟩
-  let F : S → Submodule K A := fun I ↦ I.1.restrictScalars K
+  let F : S → Submodule K A := fun I ↦ I.val.restrictScalars K
   have hdir : Directed (· ≥ ·) F := by
-    rintro ⟨I₁, h₁, hf₁⟩ ⟨I₂, h₂, hf₂⟩; have := h₁; have := h₂
+    rintro ⟨I₁, h₁, hf₁⟩ ⟨I₂, h₂, hf₂⟩
+    have hf₁' : let _ := h₁; FiniteDimensional K (A ⧸ I₁) :=
+      finiteDimensional_quotient_of_twoSided I₁ h₁ hf₁
+    have hf₂' : let _ := h₂; FiniteDimensional K (A ⧸ I₂) :=
+      finiteDimensional_quotient_of_twoSided I₂ h₂ hf₂
+    have := h₁; have := h₂; have := hf₁'; have := hf₂'
     let f : A →ₐ[K] (A ⧸ I₁) × (A ⧸ I₂) :=
       (Ideal.Quotient.mkₐ K I₁).prod (Ideal.Quotient.mkₐ K I₂)
-    refine ⟨⟨RingHom.ker f, inferInstance, FiniteDimensional.of_injective
-        (Ideal.kerLiftAlg f).toLinearMap (Ideal.kerLiftAlg_injective f)⟩,
+    have hfin_ker : FiniteDimensional K (A ⧸ RingHom.ker f.toRingHom) :=
+      finiteDimensional_submodule_of_twoSided (RingHom.ker f.toRingHom) inferInstance
+        (FiniteDimensional.of_injective (Ideal.kerLiftAlg f).toLinearMap
+          (Ideal.kerLiftAlg_injective f))
+    refine ⟨⟨RingHom.ker f.toRingHom, inferInstance, hfin_ker⟩,
       Submodule.restrictScalars_mono K fun x hx ↦ Ideal.Quotient.eq_zero_iff_mem.mp
         (congrArg Prod.fst (RingHom.mem_ker.mp hx)),
       Submodule.restrictScalars_mono K fun x hx ↦ Ideal.Quotient.eq_zero_iff_mem.mp
@@ -191,8 +239,11 @@ theorem notMem_cofiniteResidualIdeal_tfae (u : UniversalEnvelopingAlgebra K L) :
          UniversalEnvelopingAlgebra.lift K τ u ≠ 0] := by
   tfae_have 1 → 2 := fun hu ↦ by
     rw [Algebra.mem_cofiniteResidualIdeal] at hu; push Not at hu
-    obtain ⟨I, hI, hfin, huI⟩ := hu; have := hI
-    refine ⟨UniversalEnvelopingAlgebra K L ⧸ I, inferInstance, inferInstance, hfin,
+    obtain ⟨I, hI, hfin, huI⟩ := hu
+    have hfin' : let _ := hI; FiniteDimensional K (UniversalEnvelopingAlgebra K L ⧸ I) :=
+      Algebra.finiteDimensional_quotient_of_twoSided I hI hfin
+    have := hI
+    refine ⟨UniversalEnvelopingAlgebra K L ⧸ I, inferInstance, inferInstance, hfin',
       Ideal.Quotient.mkₐ K I, ?_⟩
     rwa [Ideal.Quotient.mkₐ_eq_mk, Ne, Ideal.Quotient.eq_zero_iff_mem]
   tfae_have 2 → 3 := by
@@ -210,8 +261,9 @@ theorem notMem_cofiniteResidualIdeal_tfae (u : UniversalEnvelopingAlgebra K L) :
     exact ⟨Module.finrank K V, τ, fun h0 ↦ hσ <| e.injective <| by
       rw [hlift, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] at h0; exact h0.trans (map_zero e).symm⟩
   tfae_have 4 → 1 := fun ⟨n, τ, hτ⟩ hu ↦ hτ <| RingHom.mem_ker.mp <|
-    Algebra.mem_cofiniteResidualIdeal.mp hu (RingHom.ker (lift K τ)) inferInstance
-      (TauCeti.UniversalEnvelopingAlgebra.finite_quotient_ker_lift K τ)
+    Algebra.mem_cofiniteResidualIdeal.mp hu (RingHom.ker (lift K τ).toRingHom) inferInstance
+      (Algebra.finiteDimensional_submodule_of_twoSided (RingHom.ker (lift K τ).toRingHom)
+        inferInstance (TauCeti.UniversalEnvelopingAlgebra.finite_quotient_ker_lift K τ))
   tfae_finish
 
 /-- Pairwise equivalence `(1) ↔ (2)` from `notMem_cofiniteResidualIdeal_tfae`. -/
@@ -262,7 +314,7 @@ private lemma exists_finsupp_pow_of_mem_homSym (d : ℕ) (p : HomSym K n d) :
             (l := List.replicate d x) (by simp)⟩ := by
   have hp : (p : SymmetricAlgebra K (Mat K n)) ∈
       Submodule.span K (Set.range fun x : Mat K n ↦ SymmetricAlgebra.ι K (Mat K n) x ^ d) := by
-    rw [span_pow_eq_homogeneousSubmodule]; exact p.2
+    rw [span_pow_eq_homogeneousSubmodule]; exact p.property
   obtain ⟨f, hf⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hp
   refine ⟨f, hf.symm, ?_⟩
   have hp' : p = f.sum (fun x a ↦ a • ⟨SymmetricAlgebra.ι K (Mat K n) x ^ d,
@@ -386,8 +438,8 @@ private lemma coe_lift_matTruncRep_ι_pow (M : ℕ) (A : Mat K n) (d : ℕ)
   | zero => simp
   | succ d ih =>
       rw [pow_succ', mul_apply_eq_comp, pow_succ', mul_apply_eq_comp]
-      change matDeriv K n A ((matTruncRep K n M A ^ d) q).1 =
-        matDeriv K n A (((matDeriv K n A).toLinearMap ^ d) q.1)
+      change matDeriv K n A ((matTruncRep K n M A ^ d) q).val =
+        matDeriv K n A (((matDeriv K n A).toLinearMap ^ d) q.val)
       congr 1; simpa [map_pow, lift_ι_apply] using ih q
 
 omit [CharZero K] in
@@ -542,7 +594,7 @@ private noncomputable def testPoly (N : ℕ) (ℓ : Module.Dual K (Mat K n)) :
 
 private lemma coeff_jetSubst_testPoly (N : ℕ) (ℓ : Module.Dual K (Mat K n))
     (A : Matrix (Fin n) (Fin n) K) {d : ℕ} (hd : d ≤ N) :
-    (jetSubst K n N A (testPoly K n N ℓ).1).coeff d = (d.factorial : K)⁻¹ * (ℓ A) ^ d := by
+    (jetSubst K n N A (testPoly K n N ℓ).val).coeff d = (d.factorial : K)⁻¹ * (ℓ A) ^ d := by
   have hr {R : Type u} [Ring R] [Algebra ℚ R] [Algebra K R] [IsScalarTower ℚ K R] (q : ℚ) (x : R) :
       q • x = ((q : K)) • x := by
     rw [← IsScalarTower.algebraMap_smul K q x, eq_ratCast (algebraMap ℚ K) q]
@@ -623,8 +675,8 @@ private lemma coeff_jetSubst_testPoly (N : ℕ) (ℓ : Module.Dual K (Mat K n))
     rw [map_sum, Finset.mul_sum]; exact Finset.sum_congr rfl fun j _ ↦ by rw [map_mul]; ring
   let target : Polynomial K :=
     ∑ s ∈ Finset.range (N + 1), Polynomial.C ((s.factorial : K)⁻¹ * (ℓ A) ^ s) * Polynomial.X ^ s
-  have hraw : jetQuotMk K N (jetSubst K n N A (testPoly K n N ℓ).1) = jetQuotMk K N target := by
-    change ψ (testPoly K n N ℓ).1 = jetQuotMk K N target
+  have hraw : jetQuotMk K N (jetSubst K n N A (testPoly K n N ℓ).val) = jetQuotMk K N target := by
+    change ψ (testPoly K n N ℓ).val = jetQuotMk K N target
     simp only [testPoly, target, map_sum, map_smul, map_pow, map_mul, hL]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     rw [hC, hC, mul_pow, ← Algebra.smul_def, smul_mul_assoc]
@@ -633,7 +685,7 @@ private lemma coeff_jetSubst_testPoly (N : ℕ) (ℓ : Module.Dual K (Mat K n))
     rw [mul_comm (t ^ s)]
   rw [← sub_eq_zero, ← map_sub, jetQuotMk, Ideal.Quotient.mkₐ_eq_mk,
     Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton, Polynomial.X_pow_dvd_iff] at hraw
-  have hce : (jetSubst K n N A (testPoly K n N ℓ).1).coeff d = target.coeff d :=
+  have hce : (jetSubst K n N A (testPoly K n N ℓ).val).coeff d = target.coeff d :=
     sub_eq_zero.mp (by simpa [Polynomial.coeff_sub] using hraw d (by omega))
   rw [hce, coeff_sum_C_mul_X_pow K N _ hd]
 

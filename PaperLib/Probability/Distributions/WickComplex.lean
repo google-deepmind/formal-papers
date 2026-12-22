@@ -6,7 +6,9 @@ public import Mathlib.LinearAlgebra.Matrix.Permanent
 public import Mathlib.Probability.Distributions.Gaussian.Real
 
 import Mathlib.Analysis.Matrix.PosDef
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import Mathlib.Algebra.Group.Pointwise.Set.Basic
 
 /-!
@@ -183,7 +185,7 @@ private lemma integrable_prod_finset_linForm_stdRealGaussianPi {α : Type*} {r :
       (stdRealGaussianPi r) := by
   classical
   let e : Fin #s ≃ s := (Finset.equivFin s).symm
-  refine (integrable_prod_linForm_stdRealGaussianPi (fun k : Fin #s ↦ c (e k).1)).congr
+  refine (integrable_prod_linForm_stdRealGaussianPi (fun k : Fin #s ↦ c (e k).val)).congr
     (ae_of_all _ fun g ↦ ?_)
   simp only [linForm_apply]
   rw [← Finset.prod_attach s (fun j ↦ ∑ a : Fin r, c j a * (g a : ℂ))]
@@ -569,14 +571,14 @@ private lemma prod_blockPairCov_eq_zero_of_not_cross {ι κ : Type*} [DecidableE
 private lemma cross_pairing_existsUnique_partner {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
     {I : Finset ι} {J : Finset κ} {P : Finpartition (I.disjSum J)}
     (hcross : ∀ C ∈ P.parts, ∃ i ∈ I, ∃ j ∈ J, C = {Sum.inl i, Sum.inr j}) (i : I) :
-    ∃! j : J, ({Sum.inl i.1, Sum.inr j.1} : Finset (ι ⊕ κ)) ∈ P.parts := by
-  obtain ⟨C, hC, hiC⟩ := P.exists_mem (Finset.inl_mem_disjSum.mpr i.2)
+    ∃! j : J, ({Sum.inl i.val, Sum.inr j.val} : Finset (ι ⊕ κ)) ∈ P.parts := by
+  obtain ⟨C, hC, hiC⟩ := P.exists_mem (Finset.inl_mem_disjSum.mpr i.property)
   obtain ⟨i', _, j, hj, rfl⟩ := hcross C hC
-  have hii' : i.1 = i' := by simpa using hiC
+  have hii' : i.val = i' := by simpa using hiC
   refine ⟨⟨j, hj⟩, by simpa [hii'] using hC, fun k hk ↦ Subtype.ext ?_⟩
   have heq := P.eq_of_mem_parts hk (by simpa [hii'] using hC)
     (Finset.mem_insert_self _ _) (Finset.mem_insert_self _ _)
-  have hk' : (Sum.inr k.1 : ι ⊕ κ) ∈ ({Sum.inl i.1, Sum.inr j} : Finset (ι ⊕ κ)) :=
+  have hk' : (Sum.inr k.val : ι ⊕ κ) ∈ ({Sum.inl i.val, Sum.inr j} : Finset (ι ⊕ κ)) :=
     heq ▸ by simp
   simpa using hk'
 
@@ -586,22 +588,22 @@ private lemma cross_pairing_bijection {ι κ : Type*} [DecidableEq ι] [Decidabl
     Function.Bijective (fun i : I ↦ (cross_pairing_existsUnique_partner hcross i).choose) := by
   refine ⟨fun i₁ i₂ hEq ↦ Subtype.ext ?_, fun j ↦ ?_⟩
   · dsimp only at hEq
-    have h1 : ({Sum.inl i₁.1, Sum.inr (cross_pairing_existsUnique_partner hcross i₁).choose.1} :
+    have h1 : ({Sum.inl i₁.val, Sum.inr (cross_pairing_existsUnique_partner hcross i₁).choose.val} :
         Finset (ι ⊕ κ)) ∈ P.parts :=
       (cross_pairing_existsUnique_partner hcross i₁).choose_spec.1
-    have h2 : ({Sum.inl i₂.1, Sum.inr (cross_pairing_existsUnique_partner hcross i₂).choose.1} :
+    have h2 : ({Sum.inl i₂.val, Sum.inr (cross_pairing_existsUnique_partner hcross i₂).choose.val} :
         Finset (ι ⊕ κ)) ∈ P.parts :=
       (cross_pairing_existsUnique_partner hcross i₂).choose_spec.1
     rw [← hEq] at h2
     have heq := P.eq_of_mem_parts h1 h2
-      (a := Sum.inr (cross_pairing_existsUnique_partner hcross i₁).choose.1) (by simp) (by simp)
-    have hi1 : (Sum.inl i₁.1 : ι ⊕ κ) ∈
-        ({Sum.inl i₂.1, Sum.inr (cross_pairing_existsUnique_partner hcross i₁).choose.1} :
+      (a := Sum.inr (cross_pairing_existsUnique_partner hcross i₁).choose.val) (by simp) (by simp)
+    have hi1 : (Sum.inl i₁.val : ι ⊕ κ) ∈
+        ({Sum.inl i₂.val, Sum.inr (cross_pairing_existsUnique_partner hcross i₁).choose.val} :
           Finset (ι ⊕ κ)) := heq ▸ by simp
     simpa using hi1
-  · obtain ⟨C, hC, hjC⟩ := P.exists_mem (Finset.inr_mem_disjSum.mpr j.2)
+  · obtain ⟨C, hC, hjC⟩ := P.exists_mem (Finset.inr_mem_disjSum.mpr j.property)
     obtain ⟨i, hi, j', _, rfl⟩ := hcross C hC
-    have hjj' : j.1 = j' := by simpa using hjC
+    have hjj' : j.val = j' := by simpa using hjC
     exact ⟨⟨i, hi⟩, ((cross_pairing_existsUnique_partner hcross ⟨i, hi⟩).choose_spec.2
       j (by simpa [hjj'] using hC)).symm⟩
 
@@ -628,15 +630,15 @@ theorem integral_mul_prod_linForm_eq_zero_of_card_ne {ι κ : Type*} {r : ℕ}
 private def pairingOfEquiv {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
     (I : Finset ι) (J : Finset κ) (e : I ≃ J) (σ : Equiv.Perm I) :
     Finpartition (I.disjSum J) where
-  parts := Finset.univ.image fun i : I ↦ ({Sum.inl i.1, Sum.inr (e (σ i)).1} : Finset (ι ⊕ κ))
+  parts := Finset.univ.image fun i : I ↦ ({Sum.inl i.val, Sum.inr (e (σ i)).val} : Finset (ι ⊕ κ))
   supIndep := by
     rw [Finset.supIndep_iff_pairwiseDisjoint]
     intro B₁ hB₁ B₂ hB₂ hne
     obtain ⟨i₁, _, rfl⟩ := Finset.mem_image.mp hB₁
     obtain ⟨i₂, _, rfl⟩ := Finset.mem_image.mp hB₂
     have hi : i₁ ≠ i₂ := fun h ↦ hne (by subst h; rfl)
-    change Disjoint ({Sum.inl i₁.1, Sum.inr (e (σ i₁)).1} : Finset (ι ⊕ κ))
-      ({Sum.inl i₂.1, Sum.inr (e (σ i₂)).1} : Finset (ι ⊕ κ))
+    change Disjoint ({Sum.inl i₁.val, Sum.inr (e (σ i₁)).val} : Finset (ι ⊕ κ))
+      ({Sum.inl i₂.val, Sum.inr (e (σ i₂)).val} : Finset (ι ⊕ κ))
     rw [Finset.disjoint_left]; intro z hz₁ hz₂
     simp only [Finset.mem_insert, Finset.mem_singleton] at hz₁ hz₂
     rcases hz₁ with rfl | rfl <;> rcases hz₂ with h | h
@@ -649,8 +651,8 @@ private def pairingOfEquiv {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
     refine ⟨?_, fun hz ↦ ?_⟩
     · rintro ⟨_, ⟨i, rfl⟩, hz⟩; simp only [Finset.mem_insert, Finset.mem_singleton] at hz
       rcases hz with rfl | rfl
-      · exact Finset.inl_mem_disjSum.mpr i.2
-      · exact Finset.inr_mem_disjSum.mpr (e (σ i)).2
+      · exact Finset.inl_mem_disjSum.mpr i.property
+      · exact Finset.inr_mem_disjSum.mpr (e (σ i)).property
     · cases z with
       | inl i => exact ⟨_, ⟨⟨i, Finset.inl_mem_disjSum.mp hz⟩, rfl⟩, by simp⟩
       | inr j => exact ⟨_, ⟨σ.symm (e.symm ⟨j, Finset.inr_mem_disjSum.mp hz⟩), rfl⟩, by simp⟩
@@ -670,7 +672,7 @@ theorem integral_mul_prod_linForm_eq_permanent {ι κ : Type*} [DecidableEq ι] 
     ∫ g : Fin r → ℝ,
         (∏ i ∈ I, ∑ a : Fin r, cX i a * (g a : ℂ)) *
         (∏ j ∈ J, ∑ a : Fin r, cY j a * (g a : ℂ)) ∂(stdRealGaussianPi r) =
-      (Matrix.of fun i : I ↦ fun j : I ↦ B i.1 (e j).1).permanent := by
+      (Matrix.of fun i : I ↦ fun j : I ↦ B i.val (e j).val).permanent := by
   classical
   rw [integral_mul_prod_linForm_eq_sum_isPairing]
   let S : Finset (Finpartition (I.disjSum J)) := Finset.univ.filter fun P ↦ P.IsPairing ∧
@@ -691,23 +693,23 @@ theorem integral_mul_prod_linForm_eq_permanent {ι κ : Type*} [DecidableEq ι] 
       fun C hC ↦ ?_⟩
     · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hC; exact Finset.card_pair Sum.inl_ne_inr
     · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hC
-      exact ⟨i.1, i.2, (e (σ i)).1, (e (σ i)).2, rfl⟩
+      exact ⟨i.val, i.property, (e (σ i)).val, (e (σ i)).property, rfl⟩
   · intro σ₁ _ σ₂ _ hEq; ext i
-    have hmem : ({Sum.inl i.1, Sum.inr (e (σ₁ i)).1} : Finset (ι ⊕ κ)) ∈
+    have hmem : ({Sum.inl i.val, Sum.inr (e (σ₁ i)).val} : Finset (ι ⊕ κ)) ∈
         (pairingOfEquiv I J e σ₂).parts := hEq ▸ Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩
     obtain ⟨i', _, hpair⟩ := Finset.mem_image.mp hmem
     have hii' : i' = i := Subtype.ext <| by
       simpa using (hpair ▸ Finset.mem_insert_self _ _ :
-        (Sum.inl i'.1 : ι ⊕ κ) ∈ ({Sum.inl i.1, Sum.inr (e (σ₁ i)).1} : Finset (ι ⊕ κ)))
+        (Sum.inl i'.val : ι ⊕ κ) ∈ ({Sum.inl i.val, Sum.inr (e (σ₁ i)).val} : Finset (ι ⊕ κ)))
     rw [hii'] at hpair
-    have hj : (Sum.inr (e (σ₂ i)).1 : ι ⊕ κ) ∈
-        ({Sum.inl i.1, Sum.inr (e (σ₁ i)).1} : Finset (ι ⊕ κ)) := hpair ▸ by simp
-    have hj' : (e (σ₂ i)).1 = (e (σ₁ i)).1 := by simpa using hj
+    have hj : (Sum.inr (e (σ₂ i)).val : ι ⊕ κ) ∈
+        ({Sum.inl i.val, Sum.inr (e (σ₁ i)).val} : Finset (ι ⊕ κ)) := hpair ▸ by simp
+    have hj' : (e (σ₂ i)).val = (e (σ₁ i)).val := by simpa using hj
     exact congrArg Subtype.val (e.injective (Subtype.ext hj'.symm))
   · intro P hP
     obtain ⟨_, _, hcross⟩ := Finset.mem_filter.mp hP
     let f : I → I := fun i ↦ e.symm (cross_pairing_existsUnique_partner hcross i).choose
-    have hf_spec : ∀ i : I, ({Sum.inl i.1, Sum.inr (e (f i)).1} : Finset (ι ⊕ κ)) ∈ P.parts :=
+    have hf_spec : ∀ i : I, ({Sum.inl i.val, Sum.inr (e (f i)).val} : Finset (ι ⊕ κ)) ∈ P.parts :=
       fun i ↦ by simpa [f] using (cross_pairing_existsUnique_partner hcross i).choose_spec.1
     let σ : Equiv.Perm I := Equiv.ofBijective f
       (e.symm.bijective.comp (cross_pairing_bijection hcross))
@@ -718,16 +720,17 @@ theorem integral_mul_prod_linForm_eq_permanent {ι κ : Type*} [DecidableEq ι] 
     have hfeq : f ⟨i, hi⟩ = e.symm ⟨j, hj⟩ := congrArg e.symm
       (((cross_pairing_existsUnique_partner hcross ⟨i, hi⟩).choose_spec.2 ⟨j, hj⟩ hC).symm)
     refine ⟨⟨i, hi⟩, ?_⟩
-    change ({Sum.inl i, Sum.inr (e (f ⟨i, hi⟩)).1} : Finset (ι ⊕ κ)) = {Sum.inl i, Sum.inr j}
+    change ({Sum.inl i, Sum.inr (e (f ⟨i, hi⟩)).val} : Finset (ι ⊕ κ)) = {Sum.inl i, Sum.inr j}
     rw [hfeq, Equiv.apply_symm_apply]
   · intro σ _
-    have hinj : Set.InjOn (fun i : I ↦ ({Sum.inl i.1, Sum.inr (e (σ i)).1} : Finset (ι ⊕ κ)))
+    have hinj : Set.InjOn (fun i : I ↦ ({Sum.inl i.val, Sum.inr (e (σ i)).val} : Finset (ι ⊕ κ)))
         (Finset.univ : Finset I) := fun i₁ _ i₂ _ hpair ↦ Subtype.ext <| by
       dsimp only at hpair
       simpa using (hpair ▸ Finset.mem_insert_self _ _ :
-        (Sum.inl i₁.1 : ι ⊕ κ) ∈ ({Sum.inl i₂.1, Sum.inr (e (σ i₂)).1} : Finset (ι ⊕ κ)))
-    change ∏ i : I, B i.1 (e (σ i)).1 =
-      ∏ C ∈ Finset.univ.image (fun i : I ↦ ({Sum.inl i.1, Sum.inr (e (σ i)).1} : Finset (ι ⊕ κ))),
+        (Sum.inl i₁.val : ι ⊕ κ) ∈ ({Sum.inl i₂.val, Sum.inr (e (σ i₂)).val} : Finset (ι ⊕ κ)))
+    change ∏ i : I, B i.val (e (σ i)).val =
+      ∏ C ∈ Finset.univ.image (fun i : I ↦ ({Sum.inl i.val, Sum.inr (e (σ i)).val} : Finset
+          (ι ⊕ κ))),
         blockPairCov (Sum.elim cX cY) C
     rw [Finset.prod_image hinj]
     exact Finset.prod_congr rfl fun i _ ↦ by
@@ -917,21 +920,21 @@ theorem gaussianDetInvSqrt_def {d : ℕ} (S : Matrix (Fin d) (Fin d) ℂ) :
         ∫ x : Fin d → ℝ,
           Complex.exp (-(1 / 2 : ℂ) * ∑ i, ∑ j, (x i : ℂ) * S i j * (x j : ℂ)) := rfl
 
-private lemma map_toLin'_volume {d : ℕ} (W : Matrix (Fin d) (Fin d) ℝ) (hW : W.det ≠ 0) :
-    Measure.map (Matrix.toLin' W) (volume : Measure (Fin d → ℝ)) =
+private lemma map_mulVecLin_volume {d : ℕ} (W : Matrix (Fin d) (Fin d) ℝ) (hW : W.det ≠ 0) :
+    Measure.map W.mulVecLin (volume : Measure (Fin d → ℝ)) =
       ENNReal.ofReal |W.det⁻¹| • (volume : Measure (Fin d → ℝ)) := by
-  have hdet : LinearMap.det (Matrix.toLin' W) ≠ 0 := by rwa [LinearMap.det_toLin']
-  simpa [LinearMap.det_toLin'] using
+  have hdet : LinearMap.det W.mulVecLin ≠ 0 := by rwa [Matrix.det_mulVecLin]
+  simpa [Matrix.det_mulVecLin] using
     Measure.map_linearMap_addHaar_pi_eq_smul_addHaar hdet (volume : Measure (Fin d → ℝ))
 
 private lemma integrable_comp_mulVec_iff {d : ℕ} (W : Matrix (Fin d) (Fin d) ℝ) (hW : W.det ≠ 0)
     (f : (Fin d → ℝ) → ℂ) :
     Integrable (fun y : Fin d → ℝ ↦ f (W *ᵥ y)) volume ↔ Integrable f volume := by
-  have hdet : LinearMap.det (Matrix.toLin' W) ≠ 0 := by rwa [LinearMap.det_toLin']
-  let e := ((Matrix.toLin' W).equivOfDetNeZero hdet).toContinuousLinearEquiv
+  have hdet : LinearMap.det W.mulVecLin ≠ 0 := by rwa [Matrix.det_mulVecLin]
+  let e := (W.mulVecLin.equivOfDetNeZero hdet).toContinuousLinearEquiv
     |>.toHomeomorph.toMeasurableEquiv
   have hmap : Measure.map e (volume : Measure (Fin d → ℝ)) =
-      ENNReal.ofReal |W.det⁻¹| • (volume : Measure (Fin d → ℝ)) := map_toLin'_volume W hW
+      ENNReal.ofReal |W.det⁻¹| • (volume : Measure (Fin d → ℝ)) := map_mulVecLin_volume W hW
   have hne0 : ENNReal.ofReal |W.det⁻¹| ≠ 0 := by simp [hW]
   change Integrable (f ∘ e) volume ↔ Integrable f volume
   rw [← integrable_map_equiv e, hmap, integrable_smul_measure hne0 ENNReal.ofReal_ne_top]
@@ -939,11 +942,11 @@ private lemma integrable_comp_mulVec_iff {d : ℕ} (W : Matrix (Fin d) (Fin d) �
 private lemma integral_eq_abs_det_mul_integral_mulVec {d : ℕ} (W : Matrix (Fin d) (Fin d) ℝ)
     (hW : W.det ≠ 0) (f : (Fin d → ℝ) → ℂ) :
     ∫ x : Fin d → ℝ, f x = |W.det| • ∫ y : Fin d → ℝ, f (W *ᵥ y) := by
-  have hdet : LinearMap.det (Matrix.toLin' W) ≠ 0 := by rwa [LinearMap.det_toLin']
-  let e := ((Matrix.toLin' W).equivOfDetNeZero hdet).toContinuousLinearEquiv
+  have hdet : LinearMap.det W.mulVecLin ≠ 0 := by rwa [Matrix.det_mulVecLin]
+  let e := (W.mulVecLin.equivOfDetNeZero hdet).toContinuousLinearEquiv
     |>.toHomeomorph.toMeasurableEquiv
   have hmap : Measure.map e (volume : Measure (Fin d → ℝ)) =
-      ENNReal.ofReal |W.det⁻¹| • (volume : Measure (Fin d → ℝ)) := map_toLin'_volume W hW
+      ENNReal.ofReal |W.det⁻¹| • (volume : Measure (Fin d → ℝ)) := map_mulVecLin_volume W hW
   have h := integral_map_equiv (μ := (volume : Measure (Fin d → ℝ))) e f
   rw [hmap, integral_smul_measure, ENNReal.toReal_ofReal (abs_nonneg _), abs_inv] at h
   have hpos : |W.det| ≠ 0 := (abs_pos.mpr hW).ne'

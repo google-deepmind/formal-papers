@@ -49,6 +49,12 @@ functions on `(0, 1)`, and uniform order-statistic concentration:
 ## Formalization notes
 
 None.
+
+## References
+
+* Qingchao Li, Mohammed El-Hajjar, Ibrahim Hemadeh, Arman Shojaeifard, Alain A. M. Mourad, et
+  al., *Reconfigurable Intelligent Surfaces Relying on Non-Diagonal Phase Shift Matrices*,
+  arXiv:2203.08184 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -37,6 +37,11 @@ Mahler-measure resultant bounds, and universal separation of distinct algebraic 
   algebraic number separation, with sharpness witnesses
   `Polynomial.norm_discr_X_sq_sub_one_eq_mahler_bound` and
   `Polynomial.norm_resultant_X_sub_one_X_add_one_eq_mahler_bound`.
+
+## References
+
+* Mrityunjoy Charan, Jaban Meher, Siddhi Pathak, *Variant of Ramanujan polynomials and a
+  conjecture of Maji & Sarkar*, arXiv:2507.12080 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -464,7 +469,7 @@ theorem mahler_root_separation_of_int {f : ℤ[X]} (hd : 2 ≤ f.natDegree) (hdi
   have hα_root : fc.IsRoot α := by rw [IsRoot.def, ← eval₂_eq_eval_map]; simpa [aeval_def] using hα
   have hβ_root : fc.IsRoot β := by rw [IsRoot.def, ← eval₂_eq_eval_map]; simpa [aeval_def] using hβ
   have hdvd : (X - C α) * (X - C β) ∣ fc :=
-    (isCoprime_X_sub_C_of_isUnit_eval (by simpa [sub_ne_zero] using hne)).mul_dvd
+    (isCoprime_X_sub_C_of_isUnit_sub (by simpa [sub_ne_zero] using hne)).mul_dvd
       (dvd_iff_isRoot.mpr hα_root) (dvd_iff_isRoot.mpr hβ_root)
   have hmain := three_mul_norm_discr_mul_max_sq_le (hdeg_fc.symm ▸ hd) hdvd
   rw [hdeg_fc] at hmain

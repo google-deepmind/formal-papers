@@ -43,6 +43,12 @@ prefix-free complexity `Computability.chaitinComplexityCond`, the universal a pr
   `Computability.univPriorApprox`, `Computability.abs_prefixComplexity_add_logb_univPriorProb_le`,
   `Computability.univPriorPairApprox`, `Computability.exists_tsum_univPriorProb_pairStrings_le`:
   Levin's coding theorem and applications.
+
+## References
+
+* Leon Lang, Pierre Baudot, Rick Quax, Patrick Forré, *Information Decomposition Diagrams
+  Applied beyond Shannon Entropy: A Generalization of Hu's Theorem*, arXiv:2202.09393 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -317,7 +323,7 @@ lemma univPriorProb_def (x : List Bool) :
 /-- Subtype-sum characterization of `Computability.univPriorProb x`. -/
 lemma univPriorProb_eq_tsum_subtype (x : List Bool) :
     univPriorProb x =
-      ∑' p : {p : List Bool | x ∈ univPrefixMachine p []}, (2 : ℝ≥0∞)⁻¹ ^ p.1.length := by
+      ∑' p : {p : List Bool | x ∈ univPrefixMachine p []}, (2 : ℝ≥0∞)⁻¹ ^ p.val.length := by
   classical
   have hcongr : (∑' p : List Bool,
       @ite ℝ≥0∞ (x ∈ univPrefixMachine p []) (Classical.propDecidable _)
@@ -435,18 +441,18 @@ theorem exists_prefixComplexity_le_of_computable_approx
       (h1.and h2)).of_eq fun p ↦ by
       simp only [S, Set.mem_ofPred_eq]
       exact ⟨fun ⟨t, ht1, ht2⟩ ↦ ⟨ht1, t, ht2⟩, fun ⟨ht1, t, ht2⟩ ↦ ⟨t, ht1, ht2⟩⟩
-  have hkraft : (∑' p : S, (2 : ℝ≥0∞)⁻¹ ^ p.1.1) ≤ 1 := by
+  have hkraft : (∑' p : S, (2 : ℝ≥0∞)⁻¹ ^ p.val.1) ≤ 1 := by
     let D (x : List Bool) : Set ℕ := {d : ℕ | ∃ t : ℕ, (2 : ℚ)⁻¹ ^ d ≤ mApprox t x}
     let e : S ≃ Σ x : List Bool, D x :=
-      { toFun := fun p ↦ ⟨p.1.2, ⟨p.1.1 - 1, p.2.2⟩⟩
-        invFun := fun xd ↦ ⟨(xd.2.1 + 1, xd.1), ⟨Nat.succ_pos xd.2.1, xd.2.2⟩⟩
-        left_inv := fun p ↦ Subtype.ext (Prod.ext (Nat.sub_add_cancel p.2.1) rfl)
+      { toFun := fun p ↦ ⟨p.val.2, ⟨p.val.1 - 1, p.property.2⟩⟩
+        invFun := fun xd ↦ ⟨(xd.2.val + 1, xd.1), ⟨Nat.succ_pos xd.2.val, xd.2.property⟩⟩
+        left_inv := fun p ↦ Subtype.ext (Prod.ext (Nat.sub_add_cancel p.property.1) rfl)
         right_inv := fun ⟨_, ⟨_, _⟩⟩ ↦ rfl }
-    have hsum_eq : (∑' p : S, (2 : ℝ≥0∞)⁻¹ ^ p.1.1) =
-        ∑' x : List Bool, ∑' d : D x, (2 : ℝ≥0∞)⁻¹ ^ (d.1 + 1) := by
-      rw [← e.symm.tsum_eq (fun p : S ↦ (2 : ℝ≥0∞)⁻¹ ^ p.1.1)]
-      exact tsum_sigma' (f := fun xd : Σ x : List Bool, D x ↦ (2 : ℝ≥0∞)⁻¹ ^ (e.symm xd).1.1)
-    have hfib_le : ∀ x : List Bool, (∑' d : D x, (2 : ℝ≥0∞)⁻¹ ^ (d.1 + 1)) ≤ m x := fun x ↦ by
+    have hsum_eq : (∑' p : S, (2 : ℝ≥0∞)⁻¹ ^ p.val.1) =
+        ∑' x : List Bool, ∑' d : D x, (2 : ℝ≥0∞)⁻¹ ^ (d.val + 1) := by
+      rw [← e.symm.tsum_eq (fun p : S ↦ (2 : ℝ≥0∞)⁻¹ ^ p.val.1)]
+      exact tsum_sigma' (f := fun xd : Σ x : List Bool, D x ↦ (2 : ℝ≥0∞)⁻¹ ^ (e.symm xd).val.1)
+    have hfib_le : ∀ x : List Bool, (∑' d : D x, (2 : ℝ≥0∞)⁻¹ ^ (d.val + 1)) ≤ m x := fun x ↦ by
       by_cases hne : (D x).Nonempty
       · let d₀ := @Nat.find (fun d ↦ d ∈ D x) (Classical.decPred _) hne
         obtain ⟨t₀, ht₀⟩ := @Nat.find_spec (fun d ↦ d ∈ D x) (Classical.decPred _) hne
@@ -455,20 +461,20 @@ theorem exists_prefixComplexity_le_of_computable_approx
             ENNReal.ofReal_le_ofReal
               (show (((2 : ℚ)⁻¹ ^ d₀ : ℚ) : ℝ) ≤ (mApprox t₀ x : ℝ) from
                 Rat.cast_le.mpr ht₀)).trans (hle t₀ x)
-        let g : D x → ℕ := fun d ↦ d.1 - d₀
+        let g : D x → ℕ := fun d ↦ d.val - d₀
         have hg_inj : Function.Injective g := fun d₁ d₂ h ↦ by
-          have h₁ : d₀ ≤ d₁.1 := @Nat.find_min' _ (Classical.decPred _) hne d₁.1 d₁.2
-          have h₂ : d₀ ≤ d₂.1 := @Nat.find_min' _ (Classical.decPred _) hne d₂.1 d₂.2
+          have h₁ : d₀ ≤ d₁.val := @Nat.find_min' _ (Classical.decPred _) hne d₁.val d₁.property
+          have h₂ : d₀ ≤ d₂.val := @Nat.find_min' _ (Classical.decPred _) hne d₂.val d₂.property
           apply Subtype.ext; dsimp only [g] at h; omega
-        have hcomp : (fun d : D x ↦ (2 : ℝ≥0∞)⁻¹ ^ (d.1 + 1)) =
+        have hcomp : (fun d : D x ↦ (2 : ℝ≥0∞)⁻¹ ^ (d.val + 1)) =
             (fun k : ℕ ↦ (2 : ℝ≥0∞)⁻¹ ^ (d₀ + 1 + k)) ∘ g := funext fun d ↦ by
-          have hd_ge : d₀ ≤ d.1 := @Nat.find_min' _ (Classical.decPred _) hne d.1 d.2
+          have hd_ge : d₀ ≤ d.val := @Nat.find_min' _ (Classical.decPred _) hne d.val d.property
           dsimp only [Function.comp_apply, g]
-          rw [show d₀ + 1 + (d.1 - d₀) = d.1 + 1 by omega]
+          rw [show d₀ + 1 + (d.val - d₀) = d.val + 1 by omega]
         rw [hcomp]
         exact (tsum_comp_le_tsum_of_injective hg_inj _).trans
           ((tsum_two_inv_pow_add_succ d₀).le.trans hm_ge)
-      · have hEmpty : IsEmpty (D x) := ⟨fun d ↦ hne ⟨d.1, d.2⟩⟩
+      · have hEmpty : IsEmpty (D x) := ⟨fun d ↦ hne ⟨d.val, d.property⟩⟩
         rw [tsum_empty]; exact zero_le
     exact hsum_eq ▸ (tsum_le_tsum hfib_le).trans hm_sum
   obtain ⟨c, hc⟩ := exists_prefixComplexity_le_of_rePred_kraft hS hkraft

@@ -1,9 +1,9 @@
 module
 
-public import Cslib.Probability.PMF
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Probability.ProbabilityMassFunction.Basic
+public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 public import Mathlib.Probability.ProbabilityMassFunction.Monad
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Analysis.Calculus.MeanValue
@@ -331,6 +331,20 @@ theorem pmfKL_map_le {α β : Type*} [Fintype α] [Fintype β] {μ ν : PMF α}
     simp only [h0, ENNReal.toReal_zero, zero_mul]
     exact sum_nonneg fun a ha ↦ by simp [hall a ha]
 
+private lemma bind_pair_apply {α β : Type*} (μ : PMF α) (f : α → PMF β) (a : α) (b : β) :
+    (μ.bind fun a' ↦ (f a').bind fun b' ↦ PMF.pure (a', b')) (a, b) = μ a * f a b := by
+  rw [PMF.bind_apply, tsum_eq_single a]
+  · rw [PMF.bind_apply, tsum_eq_single b]
+    · simp
+    · intro b' hb'
+      simp [hb'.symm]
+  · intro a' ha'
+    have h0 : ((f a').bind fun b' ↦ PMF.pure (a', b')) (a, b) = 0 := by
+      rw [PMF.bind_apply, tsum_eq_zero_iff]
+      intro b'
+      simp [ha'.symm]
+    rw [h0, mul_zero]
+
 /-- **Chain rule inequality for `pmfKL`** along monadic `PMF.bind`. -/
 theorem pmfKL_bind_le {α β : Type*} [Fintype α] [Fintype β] {μ ν : PMF α}
     (hsupp : μ.support ⊆ ν.support) {f g : α → PMF β}
@@ -341,10 +355,10 @@ theorem pmfKL_bind_le {α β : Type*} [Fintype α] [Fintype β] {μ ν : PMF α}
   let Q : PMF (α × β) := ν.bind fun a ↦ (g a).bind fun b ↦ PMF.pure (a, b)
   have hP_apply : ∀ a b, (P (a, b)).toReal = (μ a).toReal * (f a b).toReal := fun a b ↦ by
     dsimp only [P]
-    rw [Cslib.Probability.PMF.bind_pair_apply, ENNReal.toReal_mul]
+    rw [bind_pair_apply, ENNReal.toReal_mul]
   have hQ_apply : ∀ a b, (Q (a, b)).toReal = (ν a).toReal * (g a b).toReal := fun a b ↦ by
     dsimp only [Q]
-    rw [Cslib.Probability.PMF.bind_pair_apply, ENNReal.toReal_mul]
+    rw [bind_pair_apply, ENNReal.toReal_mul]
   have hPQ_supp : P.support ⊆ Q.support := by
     rintro ⟨a, b⟩ hab
     simp only [P, Q, PMF.mem_support_bind_iff, PMF.mem_support_pure_iff, Prod.mk.injEq] at hab ⊢
@@ -836,7 +850,35 @@ theorem sliceFinset_nonempty {m k : ℕ} (hk : k ≤ m) : (sliceFinset m k).None
 
 /-- Uniform `PMF` over all Boolean strings `x : Fin m → Bool` of Hamming weight `k ≤ m`. -/
 @[expose] noncomputable def uniformSlicePMF (m k : ℕ) (hk : k ≤ m) : PMF (Fin m → Bool) :=
-  Cslib.Probability.PMF.uniformOfFinset (sliceFinset m k) (sliceFinset_nonempty hk)
+  PMF.ofFinset
+    (fun a ↦ if a ∈ sliceFinset m k then ((sliceFinset m k).card : ℝ≥0∞)⁻¹ else 0)
+    (sliceFinset m k)
+    (by
+      have hsum : ∑ a ∈ sliceFinset m k,
+            (if a ∈ sliceFinset m k then ((sliceFinset m k).card : ℝ≥0∞)⁻¹ else 0) =
+          ∑ _a ∈ sliceFinset m k, ((sliceFinset m k).card : ℝ≥0∞)⁻¹ :=
+        Finset.sum_congr rfl fun a ha ↦ by simp [ha]
+      rw [hsum, Finset.sum_const, nsmul_eq_mul]
+      exact ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr (sliceFinset_nonempty hk).card_pos.ne')
+        (ENNReal.natCast_ne_top _))
+    (fun _ ha ↦ by simp [ha])
+
+private noncomputable def unifFinset {α : Type*} [DecidableEq α] (s : Finset α) (hs : s.Nonempty) :
+    PMF α :=
+  PMF.ofFinset (fun a ↦ if a ∈ s then (s.card : ℝ≥0∞)⁻¹ else 0) s
+    (by
+      have hsum : ∑ a ∈ s, (if a ∈ s then (s.card : ℝ≥0∞)⁻¹ else 0) =
+          ∑ _a ∈ s, (s.card : ℝ≥0∞)⁻¹ :=
+        Finset.sum_congr rfl fun a ha ↦ by simp [ha]
+      rw [hsum, Finset.sum_const, nsmul_eq_mul]
+      exact ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr hs.card_pos.ne')
+        (ENNReal.natCast_ne_top _))
+    (fun _ ha ↦ by simp [ha])
+
+private lemma unifFinset_apply {α : Type*} [DecidableEq α] (s : Finset α) (hs : s.Nonempty)
+    (a : α) :
+    unifFinset s hs a = if a ∈ s then (s.card : ℝ≥0∞)⁻¹ else 0 :=
+  rfl
 
 private def condSlice (m k : ℕ) (ones zeros : Finset (Fin m)) : Finset (Fin m → Bool) :=
   (sliceFinset m k).filter fun x ↦ (∀ i ∈ ones, x i = true) ∧ (∀ i ∈ zeros, x i = false)
@@ -916,9 +958,10 @@ private lemma condSlice_nonempty {m k : ℕ} (hkm : k ≤ m) {ones zeros : Finse
   rw [← card_pos, card_condSlice hdisj h1]
   exact Nat.choose_pos (by omega)
 
-private lemma mem_support_unifFinset {α : Type*} (s : Finset α) (hs : s.Nonempty) (a : α) :
-    a ∈ (Cslib.Probability.PMF.uniformOfFinset s hs).support ↔ a ∈ s := by
-  rw [PMF.mem_support_iff, Cslib.Probability.PMF.uniformOfFinset_apply]
+private lemma mem_support_unifFinset {α : Type*} [DecidableEq α] (s : Finset α) (hs : s.Nonempty)
+    (a : α) :
+    a ∈ (unifFinset s hs).support ↔ a ∈ s := by
+  rw [PMF.mem_support_iff, unifFinset_apply]
   by_cases ha : a ∈ s <;> simp [ha]
 
 private lemma condSlice_split_coord {m k : ℕ} (hkm : k ≤ m) {ones zeros : Finset (Fin m)}
@@ -926,7 +969,7 @@ private lemma condSlice_split_coord {m k : ℕ} (hkm : k ≤ m) {ones zeros : Fi
     {idx : Fin m} (hidx1 : idx ∉ ones) (hidx0 : idx ∉ zeros)
     (hpos : 0 < k - #ones) (hlt : k - #ones < m - (#ones + #zeros)) :
     let hne := condSlice_nonempty hkm hdisj h1 h0
-    let μ := Cslib.Probability.PMF.uniformOfFinset (condSlice m k ones zeros) hne
+    let μ := unifFinset (condSlice m k ones zeros) hne
     let bern := μ.map (fun x ↦ x idx)
     let hne_t := condSlice_nonempty hkm (disjoint_insert_left.mpr ⟨hidx0, hdisj⟩)
       (by rw [card_insert_of_notMem hidx1]; omega) h0
@@ -935,9 +978,9 @@ private lemma condSlice_split_coord {m k : ℕ} (hkm : k ≤ m) {ones zeros : Fi
     (bern true).toReal = ((k - #ones : ℕ) : ℝ) / ((m - (#ones + #zeros) : ℕ) : ℝ) ∧
       μ = bern.bind fun b ↦
         if b then
-          Cslib.Probability.PMF.uniformOfFinset (condSlice m k (insert idx ones) zeros) hne_t
+          unifFinset (condSlice m k (insert idx ones) zeros) hne_t
         else
-          Cslib.Probability.PMF.uniformOfFinset (condSlice m k ones (insert idx zeros)) hne_f := by
+          unifFinset (condSlice m k ones (insert idx zeros)) hne_f := by
   intro hne μ bern hne_t hne_f
   set N := m - (#ones + #zeros)
   set K := k - #ones
@@ -968,7 +1011,7 @@ private lemma condSlice_split_coord {m k : ℕ} (hkm : k ≤ m) {ones zeros : Fi
     classical
     dsimp only [bern, μ]
     rw [PMF.map_apply, tsum_fintype (L := .unconditional _)]
-    simp only [Cslib.Probability.PMF.uniformOfFinset_apply]
+    simp only [unifFinset_apply]
     trans ∑ x : Fin m → Bool,
         if x ∈ (condSlice m k ones zeros).filter (fun x ↦ x idx = b) then
           ((#(condSlice m k ones zeros) : ℝ≥0∞))⁻¹ else 0
@@ -992,7 +1035,7 @@ private lemma condSlice_split_coord {m k : ℕ} (hkm : k ≤ m) {ones zeros : Fi
   · ext x
     rw [PMF.bind_apply, tsum_fintype (L := .unconditional _), Fintype.sum_bool]
     simp only [↓reduceIte, Bool.false_eq_true, hbern_val true, hbern_val false, hfilt_t, hfilt_f,
-      μ, Cslib.Probability.PMF.uniformOfFinset_apply]
+      μ, unifFinset_apply]
     have hct_ne0 : (#(condSlice m k (insert idx ones) zeros) : ℝ≥0∞) ≠ 0 :=
       Nat.cast_ne_zero.mpr hne_t.card_pos.ne'
     have hcf_ne0 : (#(condSlice m k ones (insert idx zeros)) : ℝ≥0∞) ≠ 0 :=
@@ -1026,9 +1069,9 @@ private lemma queryTree_condSlice_kl_le {γ : Type*} [Fintype γ] {m k₁ k₂ q
         #ones + #zeros + r ≤ q →
         (h1a : #ones ≤ k₁) → (h0a : #zeros ≤ m - k₁) →
         (h1b : #ones ≤ k₂) → (h0b : #zeros ≤ m - k₂) →
-        let μ₁ := Cslib.Probability.PMF.uniformOfFinset (condSlice m k₁ ones zeros)
+        let μ₁ := unifFinset (condSlice m k₁ ones zeros)
           (condSlice_nonempty hk₁ hdisj h1a h0a)
-        let μ₂ := Cslib.Probability.PMF.uniformOfFinset (condSlice m k₂ ones zeros)
+        let μ₂ := unifFinset (condSlice m k₂ ones zeros)
           (condSlice_nonempty hk₂ hdisj h1b h0b)
         (μ₁.map T.eval).support ⊆ (μ₂.map T.eval).support ∧
           pmfKL (μ₁.map T.eval) (μ₂.map T.eval) ≤ (r : ℝ) * B
@@ -1090,17 +1133,17 @@ private lemma queryTree_condSlice_kl_le {γ : Type*} [Fintype γ] {m k₁ k₂ q
         have h0a_f : #(insert idx zeros) ≤ m - k₁ := by rw [card_insert_of_notMem hidx0]; omega
         have h0b_f : #(insert idx zeros) ≤ m - k₂ := by rw [card_insert_of_notMem hidx0]; omega
         let f₁ : Bool → PMF γ := fun b ↦
-          if b then (Cslib.Probability.PMF.uniformOfFinset (condSlice m k₁ (insert idx ones) zeros)
+          if b then (unifFinset (condSlice m k₁ (insert idx ones) zeros)
               (condSlice_nonempty hk₁ hd_t h1a_t h0a)).map (next true).eval
-          else (Cslib.Probability.PMF.uniformOfFinset (condSlice m k₁ ones (insert idx zeros))
+          else (unifFinset (condSlice m k₁ ones (insert idx zeros))
               (condSlice_nonempty hk₁ hd_f h1a h0a_f)).map (next false).eval
         let f₂ : Bool → PMF γ := fun b ↦
-          if b then (Cslib.Probability.PMF.uniformOfFinset (condSlice m k₂ (insert idx ones) zeros)
+          if b then (unifFinset (condSlice m k₂ (insert idx ones) zeros)
               (condSlice_nonempty hk₂ hd_t h1b_t h0b)).map (next true).eval
-          else (Cslib.Probability.PMF.uniformOfFinset (condSlice m k₂ ones (insert idx zeros))
+          else (unifFinset (condSlice m k₂ ones (insert idx zeros))
               (condSlice_nonempty hk₂ hd_f h1b h0b_f)).map (next false).eval
         have hbind1 : μ₁.map (QueryTree.query idx next).eval = bern₁.bind f₁ := by
-          change (Cslib.Probability.PMF.uniformOfFinset (condSlice m k₁ ones zeros)
+          change (unifFinset (condSlice m k₁ ones zeros)
             (condSlice_nonempty hk₁ hdisj h1a h0a)).map (QueryTree.query idx next).eval = _
           rw [hsp1, PMF.map_bind]
           congr 1; funext b
@@ -1116,7 +1159,7 @@ private lemma queryTree_condSlice_kl_le {γ : Type*} [Fintype γ] {m k₁ k₂ q
               (mem_insert_self idx ones)
             simp [this]
         have hbind2 : μ₂.map (QueryTree.query idx next).eval = bern₂.bind f₂ := by
-          change (Cslib.Probability.PMF.uniformOfFinset (condSlice m k₂ ones zeros)
+          change (unifFinset (condSlice m k₂ ones zeros)
             (condSlice_nonempty hk₂ hdisj h1b h0b)).map (QueryTree.query idx next).eval = _
           rw [hsp2, PMF.map_bind]
           congr 1; funext b
@@ -1184,16 +1227,16 @@ theorem queryTree_uniformSlice_kl_le {γ : Type*} [Fintype γ] {m k₁ k₂ q : 
         ((uniformSlicePMF m k₂ hk₂).map T.eval).support ∧
       pmfKL ((uniformSlicePMF m k₁ hk₁).map T.eval) ((uniformSlicePMF m k₂ hk₂).map T.eval) ≤
         (q : ℝ) * B := by
-  have h1 : Cslib.Probability.PMF.uniformOfFinset (condSlice m k₁ ∅ ∅)
+  have h1 : unifFinset (condSlice m k₁ ∅ ∅)
       (condSlice_nonempty hk₁ (disjoint_empty_left ∅) (by simp) (by simp)) =
       uniformSlicePMF m k₁ hk₁ := by
     ext x
-    simp [uniformSlicePMF, Cslib.Probability.PMF.uniformOfFinset_apply, condSlice]
-  have h2 : Cslib.Probability.PMF.uniformOfFinset (condSlice m k₂ ∅ ∅)
+    simp [uniformSlicePMF, unifFinset_apply, condSlice]
+  have h2 : unifFinset (condSlice m k₂ ∅ ∅)
       (condSlice_nonempty hk₂ (disjoint_empty_left ∅) (by simp) (by simp)) =
       uniformSlicePMF m k₂ hk₂ := by
     ext x
-    simp [uniformSlicePMF, Cslib.Probability.PMF.uniformOfFinset_apply, condSlice]
+    simp [uniformSlicePMF, unifFinset_apply, condSlice]
   have h := queryTree_condSlice_kl_le hk₁ hk₂ hB0 hbound q T hT ∅ ∅ (disjoint_empty_left ∅)
     (by simp) (by simp) (by simp) (by simp) (by simp)
   dsimp only at h

@@ -30,7 +30,7 @@ Dirichlet problem (`eq_hitBeforeProb_of_bounded`) and the signed inhomogeneous P
 ## Main declarations
 
 * `ProbabilityTheory.hitBeforeEvent`: strict exit-before-set trajectory event
-  `{ω : ℕ → S | hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) C 0 ω}`.
+  `{ω : ℕ → S | Function.hittingAfter ω B 0 < Function.hittingAfter ω C 0}`.
 * `ProbabilityTheory.Kernel.ennrealHitBeforeProb`, `ProbabilityTheory.Kernel.hitBeforeProb`:
   `ℝ≥0∞`-valued and real-valued probabilities of hitting `B` strictly before `C` from `x : S`.
 * `ProbabilityTheory.Kernel.ennrealHitBeforeProb_add_symm`,
@@ -66,19 +66,19 @@ trajectories `ω` whose first entrance time into `B` from time `0` is strictly s
 `WithTop ℕ` than their first entrance time into `C` from time `0` (which in particular forces
 finite entrance into `B`). -/
 def hitBeforeEvent (B C : Set S) : Set (ℕ → S) :=
-  {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) C 0 ω}
+  {ω | Function.hittingAfter ω B 0 < Function.hittingAfter ω C 0}
 
 /-- Unfolding equation for `ProbabilityTheory.hitBeforeEvent`. -/
 theorem hitBeforeEvent_def (B C : Set S) :
     hitBeforeEvent B C =
-      {ω | hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) C 0 ω} := (rfl)
+      {ω | Function.hittingAfter ω B 0 < Function.hittingAfter ω C 0} := (rfl)
 
 /-- A trajectory `ω` belongs to `hitBeforeEvent B C` iff its entrance time into `B` from time `0`
 is strictly less than its entrance time into `C` from time `0`. -/
 @[simp, grind =]
 theorem mem_hitBeforeEvent_iff {B C : Set S} {ω : ℕ → S} :
     ω ∈ hitBeforeEvent B C ↔
-      hittingAfter (fun k ω ↦ ω k) B 0 ω < hittingAfter (fun k ω ↦ ω k) C 0 ω := by
+      Function.hittingAfter ω B 0 < Function.hittingAfter ω C 0 := by
   rw [hitBeforeEvent_def, Set.mem_ofPred_eq]
 
 /-- Hitting the empty set strictly before `C` is the empty event. -/
@@ -92,10 +92,10 @@ theorem hitBeforeEvent_self (B : Set S) : hitBeforeEvent B B = ∅ := by
   ext ω; simp
 
 private lemma hittingAfter_pos_of_notMem_zero {A : Set S} {ω : ℕ → S} (h0 : ω 0 ∉ A) :
-    (0 : WithTop ℕ) < hittingAfter (fun k w ↦ w k) A 0 ω := by
+    (0 : WithTop ℕ) < Function.hittingAfter ω A 0 := by
   by_contra! hle
-  have h0' : hittingAfter (fun k w ↦ w k) A 0 ω ≤ WithTop.some 0 := hle
-  rw [hittingAfter_le_iff (i := 0)] at h0'
+  have h0' : Function.hittingAfter ω A 0 ≤ WithTop.some 0 := hle
+  rw [Function.hittingAfter_le_iff] at h0'
   obtain ⟨j, ⟨_, hj0⟩, hjA⟩ := h0'
   exact h0 ((by omega : j = 0) ▸ hjA)
 
@@ -103,22 +103,8 @@ private lemma hittingAfter_pos_of_notMem_zero {A : Set S} {ω : ℕ → S} (h0 :
 product `σ`-algebra on `ℕ → S`. -/
 theorem measurableSet_hitBeforeEvent [MeasurableSpace S] {B C : Set S}
     (hB : MeasurableSet B) (hC : MeasurableSet C) :
-    MeasurableSet (hitBeforeEvent B C) := by
-  have hτB := (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0) hB).measurable'
-  have hτC := (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0) hC).measurable'
-  have heq : hitBeforeEvent B C =
-      ⋃ k : ℕ, {ω | hittingAfter (fun j ω ↦ ω j) B 0 ω = (k : WithTop ℕ)} ∩
-        {ω | (k : WithTop ℕ) < hittingAfter (fun j ω ↦ ω j) C 0 ω} := by
-    ext ω
-    simp only [mem_hitBeforeEvent_iff, Set.mem_iUnion, Set.mem_inter_iff, Set.mem_ofPred_eq]
-    refine ⟨fun hlt ↦ ?_, fun ⟨k, hk, hlt⟩ ↦ hk ▸ hlt⟩
-    cases hBω : hittingAfter (fun j ω ↦ ω j) B 0 ω with
-    | top => simp [hBω] at hlt
-    | coe k => rw [hBω] at hlt; exact ⟨k, rfl, hlt⟩
-  rw [heq]
-  exact MeasurableSet.iUnion fun k ↦
-    ((measurableSet_singleton (k : WithTop ℕ)).preimage hτB).inter
-      ((measurableSet_Ioi : MeasurableSet (Set.Ioi (k : WithTop ℕ))).preimage hτC)
+    MeasurableSet (hitBeforeEvent B C) :=
+  measurableSet_hittingAfter_coord_lt hB hC 0 0
 
 end HitBeforeEvent
 
@@ -202,8 +188,8 @@ theorem ennrealHitBeforeProb_of_mem_right {B C : Set S} (hC : MeasurableSet C) {
   rw [ennrealHitBeforeProb_def]
   refine measure_mono_null (t := {ω : ℕ → S | ω 0 ∉ C}) (fun ω hω hx0 ↦ ?_)
     (ae_iff.mp (κ.ae_eval_zero_mem_of_mem hC hxC))
-  have h0 : hittingAfter (fun k w ↦ w k) C 0 ω = 0 :=
-    le_bot_iff.mp (hittingAfter_le_of_mem le_rfl (by simpa using hx0))
+  have h0 : Function.hittingAfter ω C 0 = 0 :=
+    le_bot_iff.mp (Function.hittingAfter_le_of_mem le_rfl (by simpa using hx0))
   exact not_lt_bot (h0 ▸ mem_hitBeforeEvent_iff.mp hω)
 
 /-- Starting inside a measurable barrier `C` forces `κ.hitBeforeProb B C x = 0`. -/
@@ -222,8 +208,8 @@ theorem ennrealHitBeforeProb_of_mem_left {B C : Set S} (hB : MeasurableSet B)
   refine ae_iff.mp ?_
   filter_upwards [κ.ae_eval_zero_mem_of_mem hB hxB,
     κ.ae_eval_zero_mem_of_mem hC.compl hxC] with ω hωB hωC
-  have hB0 : hittingAfter (fun k w ↦ w k) B 0 ω = 0 :=
-    le_bot_iff.mp (hittingAfter_le_of_mem le_rfl hωB)
+  have hB0 : Function.hittingAfter ω B 0 = 0 :=
+    le_bot_iff.mp (Function.hittingAfter_le_of_mem le_rfl hωB)
   rw [mem_hitBeforeEvent_iff, hB0]
   exact hittingAfter_pos_of_notMem_zero hωC
 
@@ -242,7 +228,7 @@ end HitBeforeDefs
 section PathOrderHelpers
 
 private def hitBeforeTruncEvent {S : Type*} (B C : Set S) (n : ℕ) : Set (ℕ → S) :=
-  {ω | ω ∈ hitBeforeEvent B C ∧ hittingAfter (fun k w ↦ w k) B 0 ω ≤ (n : WithTop ℕ)}
+  {ω | ω ∈ hitBeforeEvent B C ∧ Function.hittingAfter ω B 0 ≤ (n : WithTop ℕ)}
 
 private lemma withTop_one_add_lt_one_add_iff (t₁ t₂ : WithTop ℕ) :
     1 + t₁ < 1 + t₂ ↔ t₁ < t₂ := by
@@ -273,23 +259,9 @@ private lemma withTop_succ_lt_one_add_iff (n : ℕ) (t : WithTop ℕ) :
 
 private lemma hittingAfter_zero_eq_one_add_shift {S : Type*} {A : Set S} {ω : ℕ → S}
     (h0 : ω 0 ∉ A) :
-    hittingAfter (fun k w ↦ w k) A 0 ω =
-      1 + hittingAfter (fun k w ↦ w k) A 0 (shift S ω) := by
-  apply WithTop.eq_of_forall_le_coe_iff; rintro (_ | k)
-  · refine iff_of_false (not_le_of_gt (hittingAfter_pos_of_notMem_zero h0)) ?_
-    induction hittingAfter (fun k w ↦ w k) A 0 (shift S ω) using WithTop.recTopCoe with
-    | top => simp
-    | coe j => intro hj; have hj' : 1 + j ≤ 0 := WithTop.coe_le_coe.mp hj; omega
-  · refine Iff.trans ?_ (withTop_one_add_le_succ_iff _ k).symm
-    change hittingAfter (fun j w ↦ w j) A 0 ω ≤ WithTop.some (k + 1) ↔
-      hittingAfter (fun j w ↦ w j) A 0 (shift S ω) ≤ WithTop.some k
-    rw [hittingAfter_le_iff (i := k + 1), hittingAfter_le_iff (i := k)]
-    refine ⟨fun ⟨j, ⟨_, hjk⟩, hjA⟩ ↦ ?_, fun ⟨j, ⟨_, hjk⟩, hjA⟩ ↦
-      ⟨j + 1, ⟨Nat.zero_le _, by omega⟩, by simpa [shift_apply] using hjA⟩⟩
-    rcases eq_or_ne j 0 with rfl | hj0
-    · exact absurd hjA h0
-    · exact ⟨j - 1, ⟨Nat.zero_le _, by omega⟩,
-        by simpa [shift_apply, Nat.sub_add_cancel (Nat.pos_of_ne_zero hj0)] using hjA⟩
+    Function.hittingAfter ω A 0 = 1 + Function.hittingAfter (shift S ω) A 0 := by
+  rw [← hittingAfter_succ_of_notMem (u := fun k (w : ℕ → S) ↦ w k) h0,
+    hittingAfter_coord_succ, add_comm]
 
 private lemma monotone_hitBeforeTruncEvent {S : Type*} (B C : Set S) :
     Monotone (hitBeforeTruncEvent B C) :=
@@ -300,7 +272,7 @@ private lemma iUnion_hitBeforeTruncEvent {S : Type*} (B C : Set S) :
   ext ω
   simp only [Set.mem_iUnion, hitBeforeTruncEvent, Set.mem_ofPred_eq]
   refine ⟨fun ⟨_, hω, _⟩ ↦ hω, fun hω ↦ ?_⟩
-  cases hBω : hittingAfter (fun k w ↦ w k) B 0 ω with
+  cases hBω : Function.hittingAfter ω B 0 with
   | top =>
     have hlt := mem_hitBeforeEvent_iff.mp hω
     rw [hBω] at hlt
@@ -311,9 +283,9 @@ private lemma mem_hitBeforeTruncEvent_succ_iff_shift {S : Type*} {B C : Set S} {
     (h0B : ω 0 ∉ B) (h0C : ω 0 ∉ C) (n : ℕ) :
     ω ∈ hitBeforeTruncEvent B C (n + 1) ↔ shift S ω ∈ hitBeforeTruncEvent B C n := by
   change (ω ∈ hitBeforeEvent B C ∧
-      hittingAfter (fun k w ↦ w k) B 0 ω ≤ ((n + 1 : ℕ) : WithTop ℕ)) ↔
+      Function.hittingAfter ω B 0 ≤ ((n + 1 : ℕ) : WithTop ℕ)) ↔
     (shift S ω ∈ hitBeforeEvent B C ∧
-      hittingAfter (fun k w ↦ w k) B 0 (shift S ω) ≤ (n : WithTop ℕ))
+      Function.hittingAfter (shift S ω) B 0 ≤ (n : WithTop ℕ))
   rw [mem_hitBeforeEvent_iff, mem_hitBeforeEvent_iff,
     hittingAfter_zero_eq_one_add_shift h0B, hittingAfter_zero_eq_one_add_shift h0C,
     withTop_one_add_lt_one_add_iff, withTop_one_add_le_succ_iff]
@@ -367,16 +339,20 @@ theorem ennrealHitBeforeProb_add_symm {B C : Set S} (hB : MeasurableSet B)
     (hC : MeasurableSet C) (hBC : Disjoint B C) (x : S) :
     κ.ennrealHitBeforeProb B C x + κ.ennrealHitBeforeProb C B x =
       markovChainLaw (Measure.dirac x) κ
-        {ω | hittingAfter (fun k ω ↦ ω k) (B ∪ C) 0 ω ≠ ⊤} := by
+        {ω | Function.hittingAfter ω (B ∪ C) 0 ≠ ⊤} := by
   have hdisj : Disjoint (hitBeforeEvent B C) (hitBeforeEvent C B) :=
     Set.disjoint_left.mpr fun ω h1 h2 ↦
       lt_asymm (mem_hitBeforeEvent_iff.mp h1) (mem_hitBeforeEvent_iff.mp h2)
   have hunion : hitBeforeEvent B C ∪ hitBeforeEvent C B =
-      {ω | hittingAfter (fun k ω ↦ ω k) (B ∪ C) 0 ω ≠ ⊤} := by
+      {ω | Function.hittingAfter ω (B ∪ C) 0 ≠ ⊤} := by
     ext ω
-    simp only [Set.mem_union, mem_hitBeforeEvent_iff, Set.mem_ofPred_eq, hittingAfter_union]
-    set tB := hittingAfter (fun k w ↦ w k) B 0 ω
-    set tC := hittingAfter (fun k w ↦ w k) C 0 ω
+    simp only [Set.mem_union, mem_hitBeforeEvent_iff, Set.mem_ofPred_eq]
+    have hun : Function.hittingAfter ω (B ∪ C) 0 =
+        min (Function.hittingAfter ω B 0) (Function.hittingAfter ω C 0) :=
+      hittingAfter_union_apply (fun k (w : ℕ → S) ↦ w k) B C 0 ω
+    rw [hun]
+    set tB := Function.hittingAfter ω B 0
+    set tC := Function.hittingAfter ω C 0
     refine ⟨?_, fun hne ↦ ?_⟩
     · rintro (hlt | hlt)
       · exact ((min_le_left tB tC).trans_lt (lt_of_lt_of_le hlt le_top)).ne
@@ -389,12 +365,11 @@ theorem ennrealHitBeforeProb_add_symm {B C : Set S} (hB : MeasurableSet B)
           rw [hB_eq] at heq; rw [hB_eq, ← heq, min_self] at hne; exact hne rfl
         | coe k =>
           have hmem : ∀ {D : Set S},
-              hittingAfter (fun j (w : ℕ → S) ↦ w j) D 0 ω = (k : WithTop ℕ) → ω k ∈ D :=
+              Function.hittingAfter ω D 0 = (k : WithTop ℕ) → ω k ∈ D :=
             fun {D} hD ↦ by
-              have hm := hittingAfter_mem_set_of_ne_top (u := fun j (w : ℕ → S) ↦ w j)
-                (s := D) (n := 0) (ω := ω) (by simp [hD])
-              rwa [show (hittingAfter (fun j (w : ℕ → S) ↦ w j) D 0 ω).untopA = k by
-                rw [hD]; rfl] at hm
+              have hm := Function.hittingAfter_mem_of_ne_top (f := ω) (A := D) (t₀ := 0)
+                (by simp [hD])
+              rwa [show (Function.hittingAfter ω D 0).untopA = k by rw [hD]; rfl] at hm
           have hkC : tC = (k : WithTop ℕ) := heq ▸ hB_eq
           exact Set.disjoint_left.mp hBC (hmem hB_eq) (hmem hkC)
       · exact Or.inr hgt
@@ -408,7 +383,7 @@ theorem hitBeforeProb_add_symm {B C : Set S} (hB : MeasurableSet B) (hC : Measur
     (hBC : Disjoint B C) (x : S) :
     κ.hitBeforeProb B C x + κ.hitBeforeProb C B x =
       (markovChainLaw (Measure.dirac x) κ).real
-        {ω | hittingAfter (fun k ω ↦ ω k) (B ∪ C) 0 ω ≠ ⊤} := by
+        {ω | Function.hittingAfter ω (B ∪ C) 0 ≠ ⊤} := by
   rw [hitBeforeProb_eq_toReal_ennrealHitBeforeProb, hitBeforeProb_eq_toReal_ennrealHitBeforeProb,
     measureReal_def, ← ENNReal.toReal_add (κ.ennrealHitBeforeProb_ne_top B C x)
       (κ.ennrealHitBeforeProb_ne_top C B x),
@@ -419,7 +394,7 @@ theorem hitBeforeProb_add_symm {B C : Set S} (hB : MeasurableSet B) (hC : Measur
 theorem hitBeforeProb_add_symm_eq_one {B C : Set S} (hB : MeasurableSet B)
     (hC : MeasurableSet C) (hBC : Disjoint B C) {x : S}
     (hhit : markovChainLaw (Measure.dirac x) κ
-      {ω | hittingAfter (fun k ω ↦ ω k) (B ∪ C) 0 ω ≠ ⊤} = 1) :
+      {ω | Function.hittingAfter ω (B ∪ C) 0 ≠ ⊤} = 1) :
     κ.hitBeforeProb B C x + κ.hitBeforeProb C B x = 1 := by
   rw [κ.hitBeforeProb_add_symm hB hC hBC x, measureReal_def, hhit, ENNReal.toReal_one]
 
@@ -464,7 +439,7 @@ theorem ennrealHitBeforeProb_le_of_superharmonic {B C : Set S} (hB : MeasurableS
     (hstep : ∀ x ∉ B ∪ C, ∫⁻ y, g y ∂(κ x) ≤ g x) (x : S) :
     κ.ennrealHitBeforeProb B C x ≤ g x := by
   let U : ℕ → Set (ℕ → S) :=
-    fun n ↦ {ω | (n : WithTop ℕ) < hittingAfter (fun k w ↦ w k) (B ∪ C) 0 ω}
+    fun n ↦ {ω | (n : WithTop ℕ) < Function.hittingAfter ω (B ∪ C) 0}
   let F : ℕ → (ℕ → S) → ℝ≥0∞ := fun n ω ↦
     (hitBeforeTruncEvent B C n).indicator (fun _ ↦ (1 : ℝ≥0∞)) ω +
       (U n).indicator (fun ω' ↦ g (ω' n)) ω
@@ -479,10 +454,10 @@ theorem ennrealHitBeforeProb_le_of_superharmonic {B C : Set S} (hB : MeasurableS
     by_cases hzC : z ∈ C
     · have hae : ∀ᵐ ω ∂markovChainLaw (Measure.dirac z) κ, F n ω = 0 := by
         filter_upwards [κ.ae_eval_zero_mem_of_mem hC hzC] with ω h0C
-        have hC0 : hittingAfter (fun k w ↦ w k) C 0 ω = 0 :=
-          le_bot_iff.mp (hittingAfter_le_of_mem le_rfl h0C)
-        have hU0 : hittingAfter (fun k w ↦ w k) (B ∪ C) 0 ω = 0 :=
-          le_bot_iff.mp (hittingAfter_le_of_mem le_rfl (Or.inr h0C))
+        have hC0 : Function.hittingAfter ω C 0 = 0 :=
+          le_bot_iff.mp (Function.hittingAfter_le_of_mem le_rfl h0C)
+        have hU0 : Function.hittingAfter ω (B ∪ C) 0 = 0 :=
+          le_bot_iff.mp (Function.hittingAfter_le_of_mem le_rfl (Or.inr h0C))
         have hn1 : ω ∉ hitBeforeTruncEvent B C n :=
           fun h ↦ not_lt_bot (hC0 ▸ mem_hitBeforeEvent_iff.mp h.1)
         have hn2 : ω ∉ U n := by simp only [U, Set.mem_ofPred_eq, hU0]; exact not_lt_bot
@@ -491,8 +466,8 @@ theorem ennrealHitBeforeProb_le_of_superharmonic {B C : Set S} (hB : MeasurableS
     · have hzB : z ∈ B := hz.resolve_right hzC
       have hae : ∀ᵐ ω ∂markovChainLaw (Measure.dirac z) κ, F n ω ≤ 1 := by
         filter_upwards [κ.ae_eval_zero_mem_of_mem hB hzB] with ω h0B
-        have hU0 : hittingAfter (fun k w ↦ w k) (B ∪ C) 0 ω = 0 :=
-          le_bot_iff.mp (hittingAfter_le_of_mem le_rfl (Or.inl h0B))
+        have hU0 : Function.hittingAfter ω (B ∪ C) 0 = 0 :=
+          le_bot_iff.mp (Function.hittingAfter_le_of_mem le_rfl (Or.inl h0B))
         have hn2 : ω ∉ U n := by simp only [U, Set.mem_ofPred_eq, hU0]; exact not_lt_bot
         dsimp only [F]; rw [Set.indicator_of_notMem hn2, add_zero]
         by_cases h1 : ω ∈ hitBeforeTruncEvent B C n <;> simp [h1]
@@ -566,7 +541,7 @@ function `u : S → ℝ` satisfying `u = 1` on `B`, `u = 0` on `C`, and `u x = �
 theorem eq_hitBeforeProb_of_bounded {B C : Set S} (hB : MeasurableSet B) (hC : MeasurableSet C)
     (hBC : Disjoint B C)
     (hhit : ∀ x : S, markovChainLaw (Measure.dirac x) κ
-      {ω | hittingAfter (fun k ω ↦ ω k) (B ∪ C) 0 ω ≠ ⊤} = 1)
+      {ω | Function.hittingAfter ω (B ∪ C) 0 ≠ ⊤} = 1)
     {u : S → ℝ} (hu : Measurable u) (hbdd : ∃ M : ℝ, ∀ x : S, |u x| ≤ M)
     (huB : ∀ x ∈ B, u x = 1) (huC : ∀ x ∈ C, u x = 0)
     (hharm : ∀ x ∉ B ∪ C, u x = ∫ y, u y ∂(κ x)) (x : S) :
@@ -640,11 +615,11 @@ theorem eq_hitBeforeProb_of_bounded {B C : Set S} (hB : MeasurableSet B) (hC : M
 theorem hittingAfter_ne_top_of_meanSetHittingTime_ne_top {A : Set S}
     (hA : MeasurableSet A) {x : S} (hmean : κ.meanSetHittingTime A x ≠ ⊤) :
     markovChainLaw (Measure.dirac x) κ
-      {ω | hittingAfter (fun k ω ↦ ω k) A 0 ω ≠ ⊤} = 1 := by
+      {ω | Function.hittingAfter ω A 0 ≠ ⊤} = 1 := by
   rw [← prob_compl_eq_zero_iff (measurableSet_hittingAfter_coord_ne_top hA 0)]
   refine ae_iff.mp ?_
   have hτ_enn : Measurable fun ω : ℕ → S ↦
-      ENat.toENNReal (hittingAfter (fun k ω ↦ ω k) A 0 ω) :=
+      ENat.toENNReal (Function.hittingAfter ω A 0) :=
     (measurable_of_countable (fun t : WithTop ℕ ↦ ENat.toENNReal t)).comp
       (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0) hA).measurable'
   filter_upwards [ae_lt_top hτ_enn (κ.meanSetHittingTime_def A x ▸ hmean)] with ω hlt htop
@@ -695,7 +670,7 @@ theorem eq_toReal_meanSetHittingTime_of_bounded {A : Set S} (hA : MeasurableSet 
       integral_toReal (κ.measurable_meanSetHittingTime hA).aemeasurable
         (Filter.Eventually.of_forall fun y ↦ (hmean y).lt_top)]
   have hhit : ∀ z : S, markovChainLaw (Measure.dirac z) κ
-      {ω | hittingAfter (fun k ω ↦ ω k) (∅ ∪ A) 0 ω ≠ ⊤} = 1 := fun z ↦ by
+      {ω | Function.hittingAfter ω (∅ ∪ A) 0 ≠ ⊤} = 1 := fun z ↦ by
     rw [Set.empty_union]
     exact κ.hittingAfter_ne_top_of_meanSetHittingTime_ne_top hA (hmean z)
   have hw := κ.eq_hitBeforeProb_of_bounded MeasurableSet.empty hA (Set.empty_disjoint A) hhit

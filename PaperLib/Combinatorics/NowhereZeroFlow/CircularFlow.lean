@@ -56,6 +56,11 @@ when $\phi(G) \le 4$.
 * `Graph.circularFlowNumber_banana_bool_fin_two`, `Graph.not_hasCircularFlow_banana_bool_fin_one`,
   `Graph.hasCircularFlow_k4_four_and_not_three`: non-vacuity and sharpness witnesses on $B_2$,
   $B_1$, and $K_4$.
+
+## References
+
+* Robert Lukoťka, *Circular flow number of Goldberg snarks*, arXiv:2109.02921 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -205,16 +210,16 @@ private theorem arrowSum_one_eq_card_filter {G : Graph α β} [Fintype V(G)] [De
   refine congrArg Nat.cast ?_
   have eEquiv : {a : o.TotalHom // a.1 ∈ Sᶜ ∧ a.2.1 ∈ S} ≃
       {e : E(G) // o.tail e ∉ S ∧ o.head e ∈ S} :=
-    { toFun := fun a ↦ ⟨o.totalHomEquiv a.1, by
+    { toFun := fun a ↦ ⟨o.totalHomEquiv a.val, by
         rw [o.totalHomEquiv_apply]
-        have ht := a.2.1
-        have hh := a.2.2
-        rw [← a.1.2.2.tail_eq, Finset.mem_compl] at ht
-        rw [← a.1.2.2.head_eq] at hh
+        have ht := a.property.1
+        have hh := a.property.2
+        rw [← a.val.2.2.tail_eq, Finset.mem_compl] at ht
+        rw [← a.val.2.2.head_eq] at hh
         exact ⟨ht, hh⟩⟩
-      invFun := fun e ↦ ⟨o.totalHomEquiv.symm e.1, by
+      invFun := fun e ↦ ⟨o.totalHomEquiv.symm e.val, by
         rw [o.totalHomEquiv_symm_apply]
-        simpa [Finset.mem_compl] using e.2⟩
+        simpa [Finset.mem_compl] using e.property⟩
       left_inv := fun ⟨a, _⟩ ↦ Subtype.ext (o.totalHomEquiv.symm_apply_apply a)
       right_inv := fun ⟨e, _⟩ ↦ Subtype.ext (o.totalHomEquiv.apply_symm_apply e) }
   have h1 : (Finset.univ.filter fun a : o.TotalHom ↦ a.1 ∈ Sᶜ ∧ a.2.1 ∈ S).card =
@@ -362,26 +367,27 @@ theorem HasCircularFlow.contractEdges {G : Graph α β} [Finite V(G)] [Finite E(
   let := Fintype.ofFinite E(G.contractEdges C); classical
   obtain ⟨hr, o, f, hf_flow, hf_bnd⟩ := h
   let o' := o.contractEdges C
-  let f' : E(G.contractEdges C) → ℝ := fun e ↦ f ⟨e.1, ((G.edgeSet_contractEdges C).subset e.2).1⟩
+  let f' : E(G.contractEdges C) → ℝ :=
+      fun e ↦ f ⟨e.val, ((G.edgeSet_contractEdges C).subset e.property).1⟩
   refine ⟨hr, o', f', (o'.isFlow_def f').mpr fun w ↦ ?_, fun e ↦ hf_bnd _⟩
-  have hsum_zero : ∑ v : V(G) with G.contractProj C v.1 = w.1, o.boundary f v = 0 :=
+  have hsum_zero : ∑ v : V(G) with G.contractProj C v.val = w.val, o.boundary f v = 0 :=
     Finset.sum_eq_zero fun v _ ↦ (o.isFlow_def f).mp hf_flow v
-  have hsplit : (∑ v : V(G) with G.contractProj C v.1 = w.1, o.boundary f v) =
+  have hsplit : (∑ v : V(G) with G.contractProj C v.val = w.val, o.boundary f v) =
       o'.boundary f' w := by
     have hq (q : E(G) → V(G)) :
-        (∑ v : V(G) with G.contractProj C v.1 = w.1, ∑ e : E(G) with q e = v, f e) =
-          ∑ e : E(G) with G.contractProj C (q e).1 = w.1, f e := by
+        (∑ v : V(G) with G.contractProj C v.val = w.val, ∑ e : E(G) with q e = v, f e) =
+          ∑ e : E(G) with G.contractProj C (q e).val = w.val, f e := by
       simp_rw [Finset.sum_filter]
       have hinner (v : V(G)) :
-          (if G.contractProj C v.1 = w.1 then ∑ e : E(G), (if q e = v then f e else 0) else 0) =
-            ∑ e : E(G), if G.contractProj C v.1 = w.1 ∧ q e = v then f e else 0 := by
-        by_cases hv : G.contractProj C v.1 = w.1 <;> simp [hv]
+          (if G.contractProj C v.val = w.val then ∑ e : E(G), (if q e = v then f e else 0) else 0) =
+            ∑ e : E(G), if G.contractProj C v.val = w.val ∧ q e = v then f e else 0 := by
+        by_cases hv : G.contractProj C v.val = w.val <;> simp [hv]
       simp_rw [hinner]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun e _ ↦ ?_
       have hterm (v : V(G)) :
-          (if G.contractProj C v.1 = w.1 ∧ q e = v then f e else 0) =
-            if v = q e then (if G.contractProj C (q e).1 = w.1 then f e else 0) else 0 := by
+          (if G.contractProj C v.val = w.val ∧ q e = v then f e else 0) =
+            if v = q e then (if G.contractProj C (q e).val = w.val then f e else 0) else 0 := by
         by_cases hv : v = q e
         · subst hv; simp [eq_comm]
         · simp [hv, Ne.symm hv]
@@ -389,47 +395,50 @@ theorem HasCircularFlow.contractEdges {G : Graph α β} [Finite V(G)] [Finite E(
     simp_rw [o.boundary_eq_sum, Finset.sum_sub_distrib, hq]
     rw [Finset.sum_filter, Finset.sum_filter, ← Finset.sum_sub_distrib]
     have hsplit_e :
-        (∑ e : E(G), ((if G.contractProj C (o.head e).1 = w.1 then f e else 0) -
-          (if G.contractProj C (o.tail e).1 = w.1 then f e else 0))) =
-        (∑ e : E(G) with e.1 ∉ C, ((if G.contractProj C (o.head e).1 = w.1 then f e else 0) -
-          (if G.contractProj C (o.tail e).1 = w.1 then f e else 0))) := by
+        (∑ e : E(G), ((if G.contractProj C (o.head e).val = w.val then f e else 0) -
+          (if G.contractProj C (o.tail e).val = w.val then f e else 0))) =
+        (∑ e : E(G) with e.val ∉ C, ((if G.contractProj C (o.head e).val = w.val then f e else 0) -
+          (if G.contractProj C (o.tail e).val = w.val then f e else 0))) := by
       rw [Finset.sum_filter]
       refine Finset.sum_congr rfl fun e _ ↦ ?_
-      by_cases heC : e.1 ∈ C
-      · have hreach : (G.restrict C).Reachable (o.tail e).1 (o.head e).1 :=
-          IsLink.reachable (e := e.1) (by rw [G.restrict_isLink]; exact ⟨heC, o.isLink e⟩)
-        have hproj : G.contractProj C (o.tail e).1 = G.contractProj C (o.head e).1 :=
-          (G.contractProj_eq_iff_reachable_restrict (o.tail e).2).mpr hreach
+      by_cases heC : e.val ∈ C
+      · have hreach : (G.restrict C).Reachable (o.tail e).val (o.head e).val :=
+          IsLink.reachable (e := e.val) (by rw [G.restrict_isLink]; exact ⟨heC, o.isLink e⟩)
+        have hproj : G.contractProj C (o.tail e).val = G.contractProj C (o.head e).val :=
+          (G.contractProj_eq_iff_reachable_restrict (o.tail e).property).mpr hreach
         simp [heC, hproj]
       · simp [heC]
     rw [hsplit_e, o'.boundary_eq_sum]
     have hc (qc : E(G.contractEdges C) → V(G.contractEdges C)) (q : E(G) → V(G))
         (hqc : ∀ e' : E(G.contractEdges C),
-          (qc e').1 = G.contractProj C (q ⟨e'.1, ((G.edgeSet_contractEdges C).subset e'.2).1⟩).1) :
+          (qc e').val = G.contractProj C (q ⟨e'.val,
+              ((G.edgeSet_contractEdges C).subset e'.property).1⟩).val) :
         (∑ e' : E(G.contractEdges C) with qc e' = w, f' e') =
-          ∑ e : E(G) with e.1 ∉ C ∧ G.contractProj C (q e).1 = w.1, f e := by
+          ∑ e : E(G) with e.val ∉ C ∧ G.contractProj C (q e).val = w.val, f e := by
       refine (Finset.sum_bij
-        (fun (e' : E(G.contractEdges C)) _ ↦ ⟨e'.1, ((G.edgeSet_contractEdges C).subset e'.2).1⟩)
+        (fun (e' : E(G.contractEdges C)) _ ↦ ⟨e'.val,
+            ((G.edgeSet_contractEdges C).subset e'.property).1⟩)
         (fun e' he' ↦ by
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he' ⊢
-          have heC : e'.1 ∉ C := ((G.edgeSet_contractEdges C).subset e'.2).2
+          have heC : e'.val ∉ C := ((G.edgeSet_contractEdges C).subset e'.property).2
           exact ⟨heC, (hqc e').symm.trans (congrArg Subtype.val he')⟩)
         (fun e₁ _ e₂ _ h ↦ Subtype.ext (congrArg (Subtype.val : E(G) → β) h))
         (fun e he ↦ by
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he
-          have he' : e.1 ∈ E(G.contractEdges C) := by
-            rw [G.edgeSet_contractEdges]; exact ⟨e.2, he.1⟩
-          refine ⟨⟨e.1, he'⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Subtype.ext ?_⟩,
+          have he' : e.val ∈ E(G.contractEdges C) := by
+            rw [G.edgeSet_contractEdges]; exact ⟨e.property, he.1⟩
+          refine ⟨⟨e.val, he'⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Subtype.ext ?_⟩,
             Subtype.ext rfl⟩
-          exact (hqc ⟨e.1, he'⟩).trans he.2)
+          exact (hqc ⟨e.val, he'⟩).trans he.2)
         fun _ _ ↦ rfl)
     rw [Finset.sum_sub_distrib]
     have hs (q : E(G) → V(G)) :
-        (∑ e : E(G) with e.1 ∉ C, if G.contractProj C (q e).1 = w.1 then f e else 0) =
-          ∑ e : E(G) with e.1 ∉ C ∧ G.contractProj C (q e).1 = w.1, f e := by
+        (∑ e : E(G) with e.val ∉ C, if G.contractProj C (q e).val = w.val then f e else 0) =
+          ∑ e : E(G) with e.val ∉ C ∧ G.contractProj C (q e).val = w.val, f e := by
       rw [Finset.sum_filter, Finset.sum_filter]
       refine Finset.sum_congr rfl fun e _ ↦ ?_
-      by_cases he : e.1 ∉ C <;> by_cases hqw : G.contractProj C (q e).1 = w.1 <;> simp [he, hqw]
+      by_cases he : e.val ∉ C <;> by_cases hqw : G.contractProj C (q e).val =
+          w.val <;> simp [he, hqw]
     rw [hs, hs, hc o'.head o.head fun e' ↦ o.contractEdges_head C e',
       hc o'.tail o.tail fun e' ↦ o.contractEdges_tail C e']
   exact hsplit.symm.trans hsum_zero
@@ -494,19 +503,19 @@ variable {α : Type u} {β : Type v}
 private theorem ncard_edgeCut_eq_filter_card {G : Graph α β} [Fintype E(G)] (o : G.Orientation)
     (S : Set α) [DecidablePred (· ∈ S)] :
     (G.edgeCut S).ncard =
-      (Finset.univ.filter fun e : E(G) ↦ (o.head e).1 ∈ S ∧ (o.tail e).1 ∉ S).card +
-        (Finset.univ.filter fun e : E(G) ↦ (o.tail e).1 ∈ S ∧ (o.head e).1 ∉ S).card := by
+      (Finset.univ.filter fun e : E(G) ↦ (o.head e).val ∈ S ∧ (o.tail e).val ∉ S).card +
+        (Finset.univ.filter fun e : E(G) ↦ (o.tail e).val ∈ S ∧ (o.head e).val ∉ S).card := by
   classical
   let F₁ : Finset E(G) :=
-    Finset.univ.filter fun e : E(G) ↦ (o.head e).1 ∈ S ∧ (o.tail e).1 ∉ S
+    Finset.univ.filter fun e : E(G) ↦ (o.head e).val ∈ S ∧ (o.tail e).val ∉ S
   let F₂ : Finset E(G) :=
-    Finset.univ.filter fun e : E(G) ↦ (o.tail e).1 ∈ S ∧ (o.head e).1 ∉ S
+    Finset.univ.filter fun e : E(G) ↦ (o.tail e).val ∈ S ∧ (o.head e).val ∉ S
   have hd : Disjoint F₁ F₂ := by
     rw [Finset.disjoint_filter]
     intro e _ h1 h2
     exact h1.2 h2.1
   rw [← Finset.card_union_of_disjoint hd, ← Set.ncard_coe_finset]
-  have hnc : (G.edgeCut S).ncard = {e : E(G) | e.1 ∈ G.edgeCut S}.ncard :=
+  have hnc : (G.edgeCut S).ncard = {e : E(G) | e.val ∈ G.edgeCut S}.ncard :=
     ((Set.ncard_subtype (· ∈ E(G)) (G.edgeCut S)).trans
       (congrArg Set.ncard (Set.inter_eq_left.mpr G.edgeCut_subset_edgeSet))).symm
   rw [hnc]
@@ -530,11 +539,11 @@ private theorem finite_csInf_mem {S : Set ℝ} (hfin : S.Finite) (hne : S.Nonemp
 /-- Sum of an integer vertex valuation `b : α → ℤ` over the actual vertices `V(G) ∩ S`. -/
 noncomputable def vertexSum (G : Graph α β) [Finite V(G)] (b : α → ℤ) (S : Set α) : ℤ := by
   let _ := Fintype.ofFinite V(G); classical
-  exact ∑ v : V(G) with v.1 ∈ S, b v.1
+  exact ∑ v : V(G) with v.val ∈ S, b v.val
 
 theorem vertexSum_def (G : Graph α β) [Fintype V(G)] (b : α → ℤ) (S : Set α)
     [DecidablePred (· ∈ S)] :
-    G.vertexSum b S = ∑ v : V(G) with v.1 ∈ S, b v.1 := by
+    G.vertexSum b S = ∑ v : V(G) with v.val ∈ S, b v.val := by
   unfold vertexSum
   congr!
 
@@ -569,14 +578,14 @@ theorem vertexSum_inter_vertexSet {G : Graph α β} [Finite V(G)] (b : α → �
     G.vertexSum b (S ∩ V(G)) = G.vertexSum b S := by
   let := Fintype.ofFinite V(G); classical
   rw [vertexSum_def, vertexSum_def]
-  refine Finset.sum_congr (Finset.filter_congr fun v _ ↦ by simp [v.2]) fun _ _ ↦ rfl
+  refine Finset.sum_congr (Finset.filter_congr fun v _ ↦ by simp [v.property]) fun _ _ ↦ rfl
 
 @[simp]
 theorem vertexSum_singleton {G : Graph α β} [Finite V(G)] (b : α → ℤ) {v : α} (hv : v ∈ V(G)) :
     G.vertexSum b {v} = b v := by
   let := Fintype.ofFinite V(G); classical
   rw [vertexSum_def]
-  have hf : (Finset.univ.filter fun w : V(G) ↦ w.1 ∈ ({v} : Set α)) = {⟨v, hv⟩} := by
+  have hf : (Finset.univ.filter fun w : V(G) ↦ w.val ∈ ({v} : Set α)) = {⟨v, hv⟩} := by
     ext w; simp [Subtype.ext_iff]
   rw [hf, Finset.sum_singleton]
 
@@ -585,15 +594,15 @@ theorem vertexSum_union_disjoint {G : Graph α β} [Finite V(G)] (b : α → ℤ
     G.vertexSum b (S ∪ T) = G.vertexSum b S + G.vertexSum b T := by
   let := Fintype.ofFinite V(G); classical
   rw [vertexSum_def, vertexSum_def, vertexSum_def]
-  have hunion : (Finset.univ.filter fun v : V(G) ↦ v.1 ∈ S ∪ T) =
-      (Finset.univ.filter fun v : V(G) ↦ v.1 ∈ S) ∪
-        (Finset.univ.filter fun v : V(G) ↦ v.1 ∈ T) := by
+  have hunion : (Finset.univ.filter fun v : V(G) ↦ v.val ∈ S ∪ T) =
+      (Finset.univ.filter fun v : V(G) ↦ v.val ∈ S) ∪
+        (Finset.univ.filter fun v : V(G) ↦ v.val ∈ T) := by
     ext v; simp [Finset.mem_union, Set.mem_union]
-  have hd : Disjoint (Finset.univ.filter fun v : V(G) ↦ v.1 ∈ S)
-      (Finset.univ.filter fun v : V(G) ↦ v.1 ∈ T) := by
+  have hd : Disjoint (Finset.univ.filter fun v : V(G) ↦ v.val ∈ S)
+      (Finset.univ.filter fun v : V(G) ↦ v.val ∈ T) := by
     rw [Finset.disjoint_filter]
     intro v _ hvS hvT
-    exact Set.disjoint_left.mp hdisj ⟨hvS, v.2⟩ ⟨hvT, v.2⟩
+    exact Set.disjoint_left.mp hdisj ⟨hvS, v.property⟩ ⟨hvT, v.property⟩
   rw [hunion, Finset.sum_union hd]
 
 theorem vertexSum_sdiff {G : Graph α β} [Finite V(G)] (b : α → ℤ) {S T : Set α} (hT : T ⊆ S) :
@@ -632,7 +641,8 @@ theorem isBalancedValuation_def {G : Graph α β} [Finite V(G)] [Finite E(G)] (b
       G.vertexSum b V(G) = 0 ∧
         (∀ S : Set α, G.vertexSum b S ≤ ((G.edgeCut S).ncard : ℤ)) ∧
         (∀ v ∈ V(G), Int.ModEq 2 (b v) ((G.edgeCut {v}).ncard : ℤ)) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.vertexSum_vertexSet, h.vertexSum_le_ncard_edgeCut, h.modEq_ncard_edgeCut_singleton⟩,
+      fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 namespace IsBalancedValuation
 
@@ -678,7 +688,7 @@ theorem modEq_degree {G : Graph α β} [Finite V(G)] [Finite E(G)] {b : α → �
 
 private theorem modEq_ncard_edgeCut_of_orientation {G : Graph α β} [Fintype V(G)] [Finite E(G)]
     (o : G.Orientation) (S : Set α) [DecidablePred (· ∈ S)] :
-    Int.ModEq 2 (∑ v : V(G) with v.1 ∈ S, o.boundary (fun _ ↦ (1 : ℤ)) v)
+    Int.ModEq 2 (∑ v : V(G) with v.val ∈ S, o.boundary (fun _ ↦ (1 : ℤ)) v)
       ((G.edgeCut S).ncard : ℤ) := by
   let := Fintype.ofFinite E(G)
   have hsum := o.sum_boundary_filter_mem (S := S) (fun _ ↦ (1 : ℤ))
@@ -693,24 +703,24 @@ theorem modEq_ncard_edgeCut {G : Graph α β} [Finite V(G)] [Finite E(G)] {b : �
   let := Fintype.ofFinite V(G); let := Fintype.ofFinite E(G); classical
   let o := Orientation.ofEdgeEnds G
   have hcut := modEq_ncard_edgeCut_of_orientation o S
-  have hsingle (v : V(G)) : Int.ModEq 2 (b v.1) (o.boundary (fun _ ↦ (1 : ℤ)) v) := by
-    have h1 := hb.modEq_ncard_edgeCut_singleton v.1 v.2
-    have h2 := modEq_ncard_edgeCut_of_orientation o {v.1}
-    have hf : (Finset.univ.filter fun w : V(G) ↦ w.1 ∈ ({v.1} : Set α)) = {v} := by
+  have hsingle (v : V(G)) : Int.ModEq 2 (b v.val) (o.boundary (fun _ ↦ (1 : ℤ)) v) := by
+    have h1 := hb.modEq_ncard_edgeCut_singleton v.val v.property
+    have h2 := modEq_ncard_edgeCut_of_orientation o {v.val}
+    have hf : (Finset.univ.filter fun w : V(G) ↦ w.val ∈ ({v.val} : Set α)) = {v} := by
       ext w; simp [Subtype.ext_iff]
     rw [hf, Finset.sum_singleton] at h2
     exact h1.trans h2.symm
   have hsum : Int.ModEq 2 (G.vertexSum b S)
-      (∑ v : V(G) with v.1 ∈ S, o.boundary (fun _ ↦ (1 : ℤ)) v) := by
+      (∑ v : V(G) with v.val ∈ S, o.boundary (fun _ ↦ (1 : ℤ)) v) := by
     rw [vertexSum_def]
     have hsub :
-        (∑ v : V(G) with v.1 ∈ S, b v.1) -
-          (∑ v : V(G) with v.1 ∈ S, o.boundary (fun _ ↦ (1 : ℤ)) v) =
-          ∑ v : V(G) with v.1 ∈ S, (b v.1 - o.boundary (fun _ ↦ (1 : ℤ)) v) := by
+        (∑ v : V(G) with v.val ∈ S, b v.val) -
+          (∑ v : V(G) with v.val ∈ S, o.boundary (fun _ ↦ (1 : ℤ)) v) =
+          ∑ v : V(G) with v.val ∈ S, (b v.val - o.boundary (fun _ ↦ (1 : ℤ)) v) := by
       rw [Finset.sum_sub_distrib]
     have hdvd : (2 : ℤ) ∣
-        (∑ v : V(G) with v.1 ∈ S, b v.1) -
-          (∑ v : V(G) with v.1 ∈ S, o.boundary (fun _ ↦ (1 : ℤ)) v) := by
+        (∑ v : V(G) with v.val ∈ S, b v.val) -
+          (∑ v : V(G) with v.val ∈ S, o.boundary (fun _ ↦ (1 : ℤ)) v) := by
       rw [hsub]
       refine Finset.dvd_sum fun v _ ↦ Int.dvd_iff_emod_eq_zero.mpr ?_
       have hsv := hsingle v
@@ -857,7 +867,7 @@ private theorem finite_valuationFlowSet (G : Graph α β) [Finite V(G)] (b : α 
   refine img.finite_toSet.subset ?_
   rintro r ⟨S, -, rfl⟩
   rw [Finset.mem_coe, Finset.mem_image]
-  let T : Finset V(G) := Finset.univ.filter fun v : V(G) ↦ v.1 ∈ S
+  let T : Finset V(G) := Finset.univ.filter fun v : V(G) ↦ v.val ∈ S
   refine ⟨T, Finset.mem_univ _, ?_⟩
   have hset : Subtype.val '' (T : Set V(G)) = S ∩ V(G) := by
     ext x; simp [T, and_comm]
@@ -949,13 +959,13 @@ private theorem hasCircularFlow_to_orientableBalancedValuation {G : Graph α β}
   obtain ⟨-, o, f, hf_flow, hf_bnd⟩ := h
   let b : α → ℤ := fun x ↦ if hx : x ∈ V(G) then o.boundary (fun _ ↦ (1 : ℤ)) ⟨x, hx⟩ else 0
   have hb_sum (S : Set α) :
-      G.vertexSum b S = ∑ v : V(G) with v.1 ∈ S, o.boundary (fun _ ↦ (1 : ℤ)) v := by
+      G.vertexSum b S = ∑ v : V(G) with v.val ∈ S, o.boundary (fun _ ↦ (1 : ℤ)) v := by
     rw [vertexSum_def]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
-    simp [b, v.2]
+    simp [b, v.property]
   have hin_out (S : Set α) :
-      let F_in := Finset.univ.filter fun e : E(G) ↦ (o.head e).1 ∈ S ∧ (o.tail e).1 ∉ S
-      let F_out := Finset.univ.filter fun e : E(G) ↦ (o.tail e).1 ∈ S ∧ (o.head e).1 ∉ S
+      let F_in := Finset.univ.filter fun e : E(G) ↦ (o.head e).val ∈ S ∧ (o.tail e).val ∉ S
+      let F_out := Finset.univ.filter fun e : E(G) ↦ (o.tail e).val ∈ S ∧ (o.head e).val ∉ S
       (G.edgeCut S).ncard = F_in.card + F_out.card ∧
         G.vertexSum b S = (F_in.card : ℤ) - (F_out.card : ℤ) ∧
         (∑ e ∈ F_in, f e) = ∑ e ∈ F_out, f e := by
@@ -965,7 +975,7 @@ private theorem hasCircularFlow_to_orientableBalancedValuation {G : Graph α β}
       rw [hb_sum, o.sum_boundary_filter_mem (S := S) (fun _ ↦ (1 : ℤ))]
       simp [F_in, F_out]
     have hf_eq : (∑ e ∈ F_in, f e) = ∑ e ∈ F_out, f e := by
-      have h0 : (∑ v : V(G) with v.1 ∈ S, o.boundary f v) = 0 :=
+      have h0 : (∑ v : V(G) with v.val ∈ S, o.boundary f v) = 0 :=
         Finset.sum_eq_zero fun v _ ↦ (o.isFlow_def f).mp hf_flow v
       rw [o.sum_boundary_filter_mem (S := S) f] at h0
       exact sub_eq_zero.mp h0
@@ -973,7 +983,7 @@ private theorem hasCircularFlow_to_orientableBalancedValuation {G : Graph α β}
   have hb_bal : G.IsBalancedValuation b :=
     { vertexSum_vertexSet := by
         rw [hb_sum]
-        have hf : (Finset.univ.filter fun v : V(G) ↦ v.1 ∈ V(G)) = Finset.univ := by
+        have hf : (Finset.univ.filter fun v : V(G) ↦ v.val ∈ V(G)) = Finset.univ := by
           ext v; simp
         rw [hf]
         exact o.sum_boundary_eq_zero _
@@ -989,8 +999,8 @@ private theorem hasCircularFlow_to_orientableBalancedValuation {G : Graph α β}
     { toIsBalancedValuation := hb_bal
       vertexSum_lt_ncard_edgeCut := fun S hne ↦ by
         obtain ⟨hnc, hb_eq, hf_eq⟩ := hin_out S
-        set F_in := Finset.univ.filter fun e : E(G) ↦ (o.head e).1 ∈ S ∧ (o.tail e).1 ∉ S
-        set F_out := Finset.univ.filter fun e : E(G) ↦ (o.tail e).1 ∈ S ∧ (o.head e).1 ∉ S
+        set F_in := Finset.univ.filter fun e : E(G) ↦ (o.head e).val ∈ S ∧ (o.tail e).val ∉ S
+        set F_out := Finset.univ.filter fun e : E(G) ↦ (o.tail e).val ∈ S ∧ (o.head e).val ∉ S
         have hpos_sum : 0 < F_in.card + F_out.card := by
           rw [← hnc]
           exact (Set.ncard_pos ((Set.toFinite E(G)).subset G.edgeCut_subset_edgeSet)).mpr hne
@@ -1007,8 +1017,8 @@ private theorem hasCircularFlow_to_orientableBalancedValuation {G : Graph α β}
         omega }
   refine ⟨b, hb_ori, fun S hne ↦ ?_⟩
   obtain ⟨hnc, hb_eq, hf_eq⟩ := hin_out S
-  set F_in := Finset.univ.filter fun e : E(G) ↦ (o.head e).1 ∈ S ∧ (o.tail e).1 ∉ S
-  set F_out := Finset.univ.filter fun e : E(G) ↦ (o.tail e).1 ∈ S ∧ (o.head e).1 ∉ S
+  set F_in := Finset.univ.filter fun e : E(G) ↦ (o.head e).val ∈ S ∧ (o.tail e).val ∉ S
+  set F_out := Finset.univ.filter fun e : E(G) ↦ (o.tail e).val ∈ S ∧ (o.head e).val ∉ S
   have hlo : (F_in.card : ℝ) ≤ ∑ e ∈ F_in, f e := by
     calc (F_in.card : ℝ) = ∑ _e ∈ F_in, (1 : ℝ) := by simp
       _ ≤ ∑ e ∈ F_in, f e := Finset.sum_le_sum fun e _ ↦ (hf_bnd e).1
@@ -1034,15 +1044,15 @@ private theorem orientableBalancedValuation_to_hasCircularFlow {G : Graph α β}
   let o₀ := Orientation.ofEdgeEnds G
   let : ∀ x y : V(G), Fintype (o₀.Hom x y) := fun x y ↦ Fintype.ofFinite (o₀.Hom x y)
   let b₀ : V(G) → ℤ := o₀.boundary (fun _ ↦ (1 : ℤ))
-  have hb_even (v : V(G)) : Int.ModEq 2 (b v.1) (b₀ v) := by
-    have h1 := hb.modEq_ncard_edgeCut_singleton v.1 v.2
-    have h2 := IsBalancedValuation.modEq_ncard_edgeCut_of_orientation o₀ {v.1}
-    have hf : (Finset.univ.filter fun w : V(G) ↦ w.1 ∈ ({v.1} : Set α)) = {v} := by
+  have hb_even (v : V(G)) : Int.ModEq 2 (b v.val) (b₀ v) := by
+    have h1 := hb.modEq_ncard_edgeCut_singleton v.val v.property
+    have h2 := IsBalancedValuation.modEq_ncard_edgeCut_of_orientation o₀ {v.val}
+    have hf : (Finset.univ.filter fun w : V(G) ↦ w.val ∈ ({v.val} : Set α)) = {v} := by
       ext w; simp [Subtype.ext_iff]
     rw [hf, Finset.sum_singleton] at h2
     exact h1.trans h2.symm
-  let d : V(G) → ℤ := fun v ↦ (b v.1 + b₀ v) / 2
-  have hd2 (v : V(G)) : 2 * d v = b v.1 + b₀ v := by
+  let d : V(G) → ℤ := fun v ↦ (b v.val + b₀ v) / 2
+  have hd2 (v : V(G)) : 2 * d v = b v.val + b₀ v := by
     have hm := hb_even v
     rw [Int.ModEq] at hm
     dsimp only [d]
@@ -1050,7 +1060,7 @@ private theorem orientableBalancedValuation_to_hasCircularFlow {G : Graph α β}
   have hd_sum : ∑ v : V(G), d v = 0 := by
     have h2sum : 2 * ∑ v : V(G), d v = 0 := by
       rw [Finset.mul_sum, Finset.sum_congr rfl fun v _ ↦ hd2 v, Finset.sum_add_distrib]
-      have hbv : ∑ v : V(G), b v.1 = G.vertexSum b V(G) := by
+      have hbv : ∑ v : V(G), b v.val = G.vertexSum b V(G) := by
         rw [vertexSum_def]
         refine (Finset.sum_congr ?_ fun _ _ ↦ rfl).symm
         ext v; simp
@@ -1058,16 +1068,16 @@ private theorem orientableBalancedValuation_to_hasCircularFlow {G : Graph α β}
     omega
   have in_out_o (o' : G.Orientation) (S : Finset V(G)) :
       let Sα : Set α := Subtype.val '' (S : Set V(G))
-      let F_in := Finset.univ.filter fun e : E(G) ↦ (o'.head e).1 ∈ Sα ∧ (o'.tail e).1 ∉ Sα
-      let F_out := Finset.univ.filter fun e : E(G) ↦ (o'.tail e).1 ∈ Sα ∧ (o'.head e).1 ∉ Sα
+      let F_in := Finset.univ.filter fun e : E(G) ↦ (o'.head e).val ∈ Sα ∧ (o'.tail e).val ∉ Sα
+      let F_out := Finset.univ.filter fun e : E(G) ↦ (o'.tail e).val ∈ Sα ∧ (o'.head e).val ∉ Sα
       (G.edgeCut Sα).ncard = F_in.card + F_out.card ∧
         (∑ v ∈ S, o'.boundary (fun _ ↦ (1 : ℤ)) v) = (F_in.card : ℤ) - (F_out.card : ℤ) ∧
         F_in.card = (Finset.univ.filter fun e : E(G) ↦ o'.tail e ∉ S ∧ o'.head e ∈ S).card ∧
         F_out.card = (Finset.univ.filter fun e : E(G) ↦ o'.tail e ∈ S ∧ o'.head e ∉ S).card := by
     intro Sα F_in F_out
-    have hmem_iff : ∀ v : V(G), v.1 ∈ Sα ↔ v ∈ S := fun v ↦ by
+    have hmem_iff : ∀ v : V(G), v.val ∈ Sα ↔ v ∈ S := fun v ↦ by
       simp [Sα, Subtype.val_injective.mem_set_image]
-    have hF : (Finset.univ.filter fun v : V(G) ↦ v.1 ∈ Sα) = S := by
+    have hF : (Finset.univ.filter fun v : V(G) ↦ v.val ∈ Sα) = S := by
       ext v; simp [hmem_iff]
     have hnc := ncard_edgeCut_eq_filter_card o' Sα
     have hsum : (∑ v ∈ S, o'.boundary (fun _ ↦ (1 : ℤ)) v) =
@@ -1088,12 +1098,12 @@ private theorem orientableBalancedValuation_to_hasCircularFlow {G : Graph α β}
     intro S
     let Sα : Set α := Subtype.val '' (S : Set V(G))
     obtain ⟨hnc, hsum₀, hfin, _⟩ := in_out_o o₀ S
-    have hbv : G.vertexSum b Sα = ∑ v ∈ S, b v.1 := by
+    have hbv : G.vertexSum b Sα = ∑ v ∈ S, b v.val := by
       rw [vertexSum_def]
       refine Finset.sum_congr (by ext v; simp [Sα]) fun _ _ ↦ rfl
     have hcut_b := hb.vertexSum_le_ncard_edgeCut Sα
     rw [hbv, hnc] at hcut_b
-    have h2d : 2 * ∑ v ∈ S, d v = (∑ v ∈ S, b v.1) + ∑ v ∈ S, b₀ v := by
+    have h2d : 2 * ∑ v ∈ S, d v = (∑ v ∈ S, b v.val) + ∑ v ∈ S, b₀ v := by
       rw [Finset.mul_sum, Finset.sum_congr rfl fun v _ ↦ hd2 v, Finset.sum_add_distrib]
     change (∑ v ∈ S, d v) + arrowSum (0 : Assignment o₀.Hom ℤ) S Sᶜ ≤
       arrowSum (1 : Assignment o₀.Hom ℤ) Sᶜ S
@@ -1108,7 +1118,7 @@ private theorem orientableBalancedValuation_to_hasCircularFlow {G : Graph α β}
     { tail := fun e ↦ if x.val (o₀.arrow e) = 1 then o₀.tail e else o₀.head e
       head := fun e ↦ if x.val (o₀.arrow e) = 1 then o₀.head e else o₀.tail e
       isLink := fun e ↦ by split_ifs <;> [exact o₀.isLink e; exact (o₀.isLink e).symm] }
-  have ho_b (v : V(G)) : o.boundary (fun _ ↦ (1 : ℤ)) v = b v.1 := by
+  have ho_b (v : V(G)) : o.boundary (fun _ ↦ (1 : ℤ)) v = b v.val := by
     have hx_01 (e : E(G)) : x.val (o₀.arrow e) = 0 ∨ x.val (o₀.arrow e) = 1 := by
       have hlo := x.mem_Icc.1 _ _ (o₀.arrow e)
       have hhi := x.mem_Icc.2 _ _ (o₀.arrow e)
@@ -1128,7 +1138,7 @@ private theorem orientableBalancedValuation_to_hasCircularFlow {G : Graph α β}
       ext e; simp [zsmul_eq_mul]
     rw [hsplit, hfn, o₀.boundary_sub, o₀.boundary_zsmul, excessAt_of_assignment, x.excessAt_eq,
       zsmul_eq_mul]
-    change 2 * d v - o₀.boundary (fun _ ↦ 1) v = b v.1
+    change 2 * d v - o₀.boundary (fun _ ↦ 1) v = b v.val
     rw [hd2 v]
     dsimp only [b₀]
     ring
@@ -1141,28 +1151,28 @@ private theorem orientableBalancedValuation_to_hasCircularFlow {G : Graph α β}
     let Sα : Set α := Subtype.val '' (S : Set V(G))
     obtain ⟨hnc, hsum, hfin, hfout⟩ := in_out_o o S
     change (G.edgeCut Sα).ncard =
-      (Finset.univ.filter fun e : E(G) ↦ (o.head e).1 ∈ Sα ∧ (o.tail e).1 ∉ Sα).card +
-        (Finset.univ.filter fun e : E(G) ↦ (o.tail e).1 ∈ Sα ∧ (o.head e).1 ∉ Sα).card at hnc
+      (Finset.univ.filter fun e : E(G) ↦ (o.head e).val ∈ Sα ∧ (o.tail e).val ∉ Sα).card +
+        (Finset.univ.filter fun e : E(G) ↦ (o.tail e).val ∈ Sα ∧ (o.head e).val ∉ Sα).card at hnc
     change (∑ v ∈ S, o.boundary (fun _ ↦ (1 : ℤ)) v) =
-      ((Finset.univ.filter fun e : E(G) ↦ (o.head e).1 ∈ Sα ∧ (o.tail e).1 ∉ Sα).card : ℤ) -
-        ((Finset.univ.filter fun e : E(G) ↦ (o.tail e).1 ∈ Sα ∧ (o.head e).1 ∉ Sα).card : ℤ)
+      ((Finset.univ.filter fun e : E(G) ↦ (o.head e).val ∈ Sα ∧ (o.tail e).val ∉ Sα).card : ℤ) -
+        ((Finset.univ.filter fun e : E(G) ↦ (o.tail e).val ∈ Sα ∧ (o.head e).val ∉ Sα).card : ℤ)
       at hsum
-    change (Finset.univ.filter fun e : E(G) ↦ (o.head e).1 ∈ Sα ∧ (o.tail e).1 ∉ Sα).card =
+    change (Finset.univ.filter fun e : E(G) ↦ (o.head e).val ∈ Sα ∧ (o.tail e).val ∉ Sα).card =
       (Finset.univ.filter fun e : E(G) ↦ o.tail e ∉ S ∧ o.head e ∈ S).card at hfin
-    change (Finset.univ.filter fun e : E(G) ↦ (o.tail e).1 ∈ Sα ∧ (o.head e).1 ∉ Sα).card =
+    change (Finset.univ.filter fun e : E(G) ↦ (o.tail e).val ∈ Sα ∧ (o.head e).val ∉ Sα).card =
       (Finset.univ.filter fun e : E(G) ↦ o.tail e ∈ S ∧ o.head e ∉ S).card at hfout
-    have hbv : G.vertexSum b Sα = ∑ v ∈ S, b v.1 := by
+    have hbv : G.vertexSum b Sα = ∑ v ∈ S, b v.val := by
       rw [vertexSum_def]
       refine Finset.sum_congr (by ext v; simp [Sα]) fun _ _ ↦ rfl
-    have hbo : (∑ v ∈ S, o.boundary (fun _ ↦ (1 : ℤ)) v) = ∑ v ∈ S, b v.1 :=
+    have hbo : (∑ v ∈ S, o.boundary (fun _ ↦ (1 : ℤ)) v) = ∑ v ∈ S, b v.val :=
       Finset.sum_congr rfl fun v _ ↦ ho_b v
     rw [hbo, ← hbv] at hsum
     rw [show loR = 1 from rfl, arrowSum_one_eq_card_filter,
       arrowSum_const_swap_eq_card_filter_mul, ← hfin, ← hfout]
     by_cases hne : (G.edgeCut Sα).Nonempty
     · have hphiS := (phiCut_le_iff hb hne).mp (hphi Sα hne)
-      set F_in := Finset.univ.filter fun e : E(G) ↦ (o.head e).1 ∈ Sα ∧ (o.tail e).1 ∉ Sα
-      set F_out := Finset.univ.filter fun e : E(G) ↦ (o.tail e).1 ∈ Sα ∧ (o.head e).1 ∉ Sα
+      set F_in := Finset.univ.filter fun e : E(G) ↦ (o.head e).val ∈ Sα ∧ (o.tail e).val ∉ Sα
+      set F_out := Finset.univ.filter fun e : E(G) ↦ (o.tail e).val ∈ Sα ∧ (o.head e).val ∉ Sα
       have h1 : ((G.edgeCut Sα).ncard : ℝ) + (G.vertexSum b Sα : ℝ) =
           2 * (F_in.card : ℝ) := by
         have : ((G.edgeCut Sα).ncard : ℤ) + G.vertexSum b Sα = 2 * (F_in.card : ℤ) := by omega
@@ -1176,10 +1186,12 @@ private theorem orientableBalancedValuation_to_hasCircularFlow {G : Graph α β}
     · rw [Set.not_nonempty_iff_eq_empty] at hne
       rw [hne, ncard_empty] at hnc
       have hin0 :
-          (Finset.univ.filter fun e : E(G) ↦ (o.head e).1 ∈ Sα ∧ (o.tail e).1 ∉ Sα).card = 0 := by
+          (Finset.univ.filter fun e : E(G) ↦ (o.head e).val ∈ Sα ∧
+              (o.tail e).val ∉ Sα).card = 0 := by
         omega
       have hout0 :
-          (Finset.univ.filter fun e : E(G) ↦ (o.tail e).1 ∈ Sα ∧ (o.head e).1 ∉ Sα).card = 0 := by
+          (Finset.univ.filter fun e : E(G) ↦ (o.tail e).val ∈ Sα ∧
+              (o.head e).val ∉ Sα).card = 0 := by
         omega
       simp [hin0, hout0]
   obtain ⟨gR, hgR_Icc, hgR_circ⟩ := (exists_isCirculation_iff hloR).mpr hcutR
@@ -1224,8 +1236,8 @@ theorem exists_hasCircularFlow_iff_exists_orientableBalancedValuation_of_looples
         fun S hne ↦ absurd hne (by simp [hcut0 S])⟩,
         (valuationFlowNumber_le_iff 0 hr).mpr fun S hne ↦ absurd hne (by simp [hcut0 S])⟩
     · intro _
-      refine ⟨hr, Orientation.ofEdgeEnds G, fun e ↦ absurd e.2 (by simp [hE]),
-        (Orientation.isFlow_def _ _).mpr fun v ↦ ?_, fun e ↦ absurd e.2 (by simp [hE])⟩
+      refine ⟨hr, Orientation.ofEdgeEnds G, fun e ↦ absurd e.property (by simp [hE]),
+        (Orientation.isFlow_def _ _).mpr fun v ↦ ?_, fun e ↦ absurd e.property (by simp [hE])⟩
       let := Fintype.ofFinite E(G)
       have : IsEmpty E(G) := Set.isEmpty_coe_sort.mpr hE
       classical rw [Orientation.boundary_eq_sum]; simp
@@ -1279,23 +1291,23 @@ private theorem finite_valuationFlowNumber_image (G : Graph α β) [Finite V(G)]
       G.valuationFlowNumber b = r}.Finite := by
   let := Fintype.ofFinite V(G); classical
   let box : Finset (V(G) → ℤ) :=
-    Fintype.piFinset fun v : V(G) ↦ Finset.Icc (-(G.degree v.1 : ℤ)) (G.degree v.1 : ℤ)
+    Fintype.piFinset fun v : V(G) ↦ Finset.Icc (-(G.degree v.val : ℤ)) (G.degree v.val : ℤ)
   let ext (f : V(G) → ℤ) (x : α) : ℤ := if hx : x ∈ V(G) then f ⟨x, hx⟩ else 0
-  have hext (b : α → ℤ) (x : α) (hx : x ∈ V(G)) : ext (fun v : V(G) ↦ b v.1) x = b x := by
+  have hext (b : α → ℤ) (x : α) (hx : x ∈ V(G)) : ext (fun v : V(G) ↦ b v.val) x = b x := by
     simp [ext, hx]
   have hphi_ext (b : α → ℤ) :
-      G.valuationFlowNumber b = G.valuationFlowNumber (ext fun v : V(G) ↦ b v.1) := by
-    have hvsum (S : Set α) : G.vertexSum b S = G.vertexSum (ext fun v : V(G) ↦ b v.1) S := by
+      G.valuationFlowNumber b = G.valuationFlowNumber (ext fun v : V(G) ↦ b v.val) := by
+    have hvsum (S : Set α) : G.vertexSum b S = G.vertexSum (ext fun v : V(G) ↦ b v.val) S := by
       rw [vertexSum_def, vertexSum_def]
-      exact Finset.sum_congr rfl fun v _ ↦ (hext b v.1 v.2).symm
+      exact Finset.sum_congr rfl fun v _ ↦ (hext b v.val v.property).symm
     simp only [valuationFlowNumber_def, phiCut_def, hvsum]
   refine (box.finite_toSet.image (fun f ↦ G.valuationFlowNumber (ext f))).subset ?_
   rintro r ⟨b, hb, rfl⟩
-  refine ⟨fun v : V(G) ↦ b v.1, ?_, (hphi_ext b).symm⟩
+  refine ⟨fun v : V(G) ↦ b v.val, ?_, (hphi_ext b).symm⟩
   rw [Finset.mem_coe, Fintype.mem_piFinset]
   intro v
   rw [Finset.mem_Icc]
-  exact abs_le.mp (hb.toIsBalancedValuation.abs_le_degree v.2)
+  exact abs_le.mp (hb.toIsBalancedValuation.abs_le_degree v.property)
 
 /-- For any finite loopless bridgeless multigraph `G`, there exists an orientable balanced
 valuation `b` attaining `G.valuationFlowNumber b = G.circularFlowNumber`. -/
@@ -1350,8 +1362,8 @@ theorem hasCircularFlow_circularFlowNumber {G : Graph α β} [Finite V(G)] [Fini
       ⟨b, hb, fun S₀ hS₀ ↦ (phiCut_le_valuationFlowNumber b hS₀).trans (le_max_right 2 _)⟩
   · rw [Set.not_nonempty_iff_eq_empty] at hE
     have h1 : G.HasCircularFlow 1 := by
-      refine ⟨le_rfl, Orientation.ofEdgeEnds G, fun e ↦ absurd e.2 (by simp [hE]),
-        (Orientation.isFlow_def _ _).mpr fun v ↦ ?_, fun e ↦ absurd e.2 (by simp [hE])⟩
+      refine ⟨le_rfl, Orientation.ofEdgeEnds G, fun e ↦ absurd e.property (by simp [hE]),
+        (Orientation.isFlow_def _ _).mpr fun v ↦ ?_, fun e ↦ absurd e.property (by simp [hE])⟩
       let := Fintype.ofFinite E(G)
       have : IsEmpty E(G) := Set.isEmpty_coe_sort.mpr hE
       classical rw [Orientation.boundary_eq_sum]; simp
@@ -1385,8 +1397,8 @@ theorem circularFlowNumber_banana_bool_fin_two :
       B₂.IsOrientableBalancedValuation (0 : Bool → ℤ) := by
   let B₂ := Graph.banana false true (Set.univ : Set (Fin 2))
   let o : B₂.Orientation :=
-    { tail := fun e ↦ if e.1 = 0 then ⟨false, by simp [B₂]⟩ else ⟨true, by simp [B₂]⟩
-      head := fun e ↦ if e.1 = 0 then ⟨true, by simp [B₂]⟩ else ⟨false, by simp [B₂]⟩
+    { tail := fun e ↦ if e.val = 0 then ⟨false, by simp [B₂]⟩ else ⟨true, by simp [B₂]⟩
+      head := fun e ↦ if e.val = 0 then ⟨true, by simp [B₂]⟩ else ⟨false, by simp [B₂]⟩
       isLink := fun ⟨i, _⟩ ↦ by fin_cases i <;> simp [B₂] }
   let f : E(B₂) → ℝ := fun _ ↦ 1
   have hflow : o.IsFlow f := (o.isFlow_def f).mpr fun v ↦ by
@@ -1396,7 +1408,7 @@ theorem circularFlowNumber_banana_bool_fin_two :
         (∑ e : E(B₂) with q e = v, f e) =
           ((Finset.univ.filter fun i : Fin 2 ↦ q ⟨i, Set.mem_univ _⟩ = v).card : ℝ) := by
       simp only [f, Finset.sum_const, nsmul_eq_mul, mul_one, Nat.cast_inj]
-      refine Finset.card_bij (fun e _ ↦ e.1) (fun e he ↦ by simpa using he)
+      refine Finset.card_bij (fun e _ ↦ e.val) (fun e he ↦ by simpa using he)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun i hi ↦ ⟨⟨i, Set.mem_univ _⟩, by simpa using hi, rfl⟩)
     rw [hcard, hcard]

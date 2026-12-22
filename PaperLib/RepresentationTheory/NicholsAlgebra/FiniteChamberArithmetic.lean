@@ -53,6 +53,8 @@ To keep `by decide` fast in the Lean kernel, `SignedLabel` uses `Bool` and `ℕ`
   Invent. Math. **164** (2006), 175–188.
 * I. Heckenberger, *Classification of arithmetic root systems*,
   Adv. Math. **220** (2009), 59–124.
+* Zhengtang Tan, Shouchuan Zhang, *Classification of quasi-affine Generalized Dynkin Diagrams
+  with Rank 3 and Rank 2*, arXiv:2406.12867 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -592,49 +594,50 @@ def check (n C M : ℕ) (spec : SignedChamberSpec) : Bool :=
 @[expose]
 def toGDD (n C : ℕ) {K : Type*} [CommRing K] (spec : SignedChamberSpec)
     (ζ : Kˣ) (t : Fin C) : GeneralizedDynkinDiagram (Fin n) Kˣ where
-  vertexLabel i := (spec.getDiag t.1 i.1).eval ζ
+  vertexLabel i := (spec.getDiag t.val i.val).eval ζ
   edgeLabel i j :=
     if i == j then 1
-    else if i.1 < j.1 then (spec.getEdge t.1 i.1 j.1).eval ζ
-    else (spec.getEdge t.1 j.1 i.1).eval ζ
+    else if i.val < j.val then (spec.getEdge t.val i.val j.val).eval ζ
+    else (spec.getEdge t.val j.val i.val).eval ζ
   edgeLabel_self i := by simp
   edgeLabel_symm i j := by
     by_cases hij : i = j
     · subst hij; simp
     · have hji : j ≠ i := Ne.symm hij
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
-      · have hnot : ¬ j.1 < i.1 := Nat.not_lt.mpr (Nat.le_of_lt hlt)
+      · have hnot : ¬ j.val < i.val := Nat.not_lt.mpr (Nat.le_of_lt hlt)
         simp [hij, hji, hlt, hnot]
-      · have hnot : ¬ i.1 < j.1 := Nat.not_lt.mpr (Nat.le_of_lt hgt)
+      · have hnot : ¬ i.val < j.val := Nat.not_lt.mpr (Nat.le_of_lt hgt)
         simp [hij, hji, hgt, hnot]
 
 @[simp]
 theorem toGDD_vertexLabel (n C : ℕ) {K : Type*} [CommRing K] (spec : SignedChamberSpec)
     (ζ : Kˣ) (t : Fin C) (i : Fin n) :
-    (spec.toGDD n C ζ t).vertexLabel i = (spec.getDiag t.1 i.1).eval ζ := rfl
+    (spec.toGDD n C ζ t).vertexLabel i = (spec.getDiag t.val i.val).eval ζ := rfl
 
 theorem toGDD_edgeLabel_of_lt (n C : ℕ) {K : Type*} [CommRing K] (spec : SignedChamberSpec)
-    (ζ : Kˣ) (t : Fin C) {i j : Fin n} (hij : i.1 < j.1) :
-    (spec.toGDD n C ζ t).edgeLabel i j = (spec.getEdge t.1 i.1 j.1).eval ζ := by
+    (ζ : Kˣ) (t : Fin C) {i j : Fin n} (hij : i.val < j.val) :
+    (spec.toGDD n C ζ t).edgeLabel i j = (spec.getEdge t.val i.val j.val).eval ζ := by
   have hne : (i == j) = false := beq_false_of_ne (Fin.ne_of_val_ne hij.ne)
   simp only [toGDD, hne, Bool.false_eq_true, ↓reduceIte, hij]
 
 theorem toGDD_edgeLabel_of_ne_of_eqb (n C M : ℕ) {K : Type*} [Field K] [CharZero K]
     (spec : SignedChamberSpec) {ζ : Kˣ} (hM : 1 ≤ M) (hζ : IsPrimitiveRoot (ζ : K) M)
     (t : Fin C) {i j : Fin n} (hij : i ≠ j)
-    (heqb : SignedLabel.eqb M (spec.getEdge t.1 i.1 j.1) (spec.getEdge t.1 j.1 i.1) = true) :
-    (spec.toGDD n C ζ t).edgeLabel i j = (spec.getEdge t.1 i.1 j.1).eval ζ := by
+    (heqb : SignedLabel.eqb M (spec.getEdge t.val i.val j.val)
+        (spec.getEdge t.val j.val i.val) = true) :
+    (spec.toGDD n C ζ t).edgeLabel i j = (spec.getEdge t.val i.val j.val).eval ζ := by
   rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hgt
   · exact toGDD_edgeLabel_of_lt n C spec ζ t hlt
   · have hne : (i == j) = false := beq_false_of_ne hij
-    have hnot : ¬ i.1 < j.1 := Nat.not_lt.mpr (Nat.le_of_lt hgt)
+    have hnot : ¬ i.val < j.val := Nat.not_lt.mpr (Nat.le_of_lt hgt)
     have heq := (SignedLabel.eval_eq_iff_eqb hM hζ _ _).mpr heqb
     simp only [toGDD, hne, Bool.false_eq_true, ↓reduceIte, hnot, heq]
 
 end SignedChamberSpec
 
 private lemma list_sum_map_range (f : ℕ → ℤ) (n : ℕ) :
-    ((List.range n).map f).sum = ∑ a : Fin n, f a.1 := by
+    ((List.range n).map f).sum = ∑ a : Fin n, f a.val := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -647,7 +650,7 @@ private lemma list_getD_map_range {α : Type*} (f : ℕ → α) (d : α) {n k : 
   simp [List.getD_eq_getElem?_getD, hk]
 
 private def listToFinVec (n : ℕ) (v : List ℤ) : Fin n → ℤ :=
-  fun k ↦ v.getD k.1 0
+  fun k ↦ v.getD k.val 0
 
 private def specRootFinset (n : ℕ) (spec : SignedChamberSpec) (t : ℕ) :
     Finset (Fin n → ℤ) :=
@@ -666,44 +669,49 @@ theorem isArithmetic_of_signedChamberSpec (n C M : ℕ) (spec : SignedChamberSpe
   have hM : 1 ≤ M := Nat.one_le_iff_ne_zero.mpr hM_ne
   have hpow : ζ ^ M = 1 := Units.ext (by simpa using hζ.pow_eq_one)
   have ht_spec : ∀ (s : Fin C) (i : Fin n),
-      ((spec.getDiag s.1 i.1).isOne M = false) ∧
-      ((spec.getRoots s.1).contains (singleRoot n i.1) = true) ∧
-      (spec.getTrans s.1 i.1 < C) ∧
+      ((spec.getDiag s.val i.val).isOne M = false) ∧
+      ((spec.getRoots s.val).contains (singleRoot n i.val) = true) ∧
+      (spec.getTrans s.val i.val < C) ∧
       (∀ j : Fin n,
-        (SignedLabel.eqb M (spec.getEdge s.1 i.1 j.1) (spec.getEdge s.1 j.1 i.1) = true) ∧
-        (if i = j then spec.getCartan s.1 i.1 j.1 = 2
-         else match spec.getCartan s.1 i.1 j.1 with
+        (SignedLabel.eqb M (spec.getEdge s.val i.val j.val) (spec.getEdge s.val j.val i.val) =
+            true) ∧
+        (if i = j then spec.getCartan s.val i.val j.val = 2
+         else match spec.getCartan s.val i.val j.val with
            | Int.ofNat 0 =>
-             SignedLabel.serreZeroB M (spec.getDiag s.1 i.1) (spec.getEdge s.1 i.1 j.1) 0 = true
+             SignedLabel.serreZeroB M (spec.getDiag s.val i.val)
+                 (spec.getEdge s.val i.val j.val) 0 = true
            | Int.ofNat (_ + 1) => False
            | Int.negSucc k =>
              let m := k + 1
-             SignedLabel.serreZeroB M (spec.getDiag s.1 i.1) (spec.getEdge s.1 i.1 j.1) m = true ∧
+             SignedLabel.serreZeroB M (spec.getDiag s.val i.val)
+                 (spec.getEdge s.val i.val j.val) m = true ∧
              ∀ r < m,
-               SignedLabel.serreZeroB M (spec.getDiag s.1 i.1) (spec.getEdge s.1 i.1 j.1) r =
+               SignedLabel.serreZeroB M (spec.getDiag s.val i.val)
+                   (spec.getEdge s.val i.val j.val) r =
                  false) ∧
-        (SignedLabel.eqb M (spec.reflDiagStep M s.1 i.1 j.1)
-          (spec.getDiag (spec.getTrans s.1 i.1) j.1) = true) ∧
+        (SignedLabel.eqb M (spec.reflDiagStep M s.val i.val j.val)
+          (spec.getDiag (spec.getTrans s.val i.val) j.val) = true) ∧
         (∀ k : Fin n, j ≠ k →
-          SignedLabel.eqb M (spec.reflEdgeStep M s.1 i.1 j.1 k.1)
-            (spec.getEdge (spec.getTrans s.1 i.1) j.1 k.1) = true)) ∧
-      (∀ v ∈ spec.getRoots (spec.getTrans s.1 i.1),
-        v.length = n ∧ (spec.getRoots s.1).contains (spec.reflListVec n s.1 i.1 v) = true) := by
+          SignedLabel.eqb M (spec.reflEdgeStep M s.val i.val j.val k.val)
+            (spec.getEdge (spec.getTrans s.val i.val) j.val k.val) = true)) ∧
+      (∀ v ∈ spec.getRoots (spec.getTrans s.val i.val),
+        v.length = n ∧
+            (spec.getRoots s.val).contains (spec.reflListVec n s.val i.val v) = true) := by
     intro s i
-    have hs := hchambers s.1 (List.mem_range.mpr s.2)
+    have hs := hchambers s.val (List.mem_range.mpr s.isLt)
     simp only [List.all_eq_true, List.mem_range, Bool.and_eq_true] at hs
-    obtain ⟨⟨hdiag, hsingle⟩, ⟨htrans, hrows⟩, hroots⟩ := hs i.1 i.2
+    obtain ⟨⟨hdiag, hsingle⟩, ⟨htrans, hrows⟩, hroots⟩ := hs i.val i.isLt
     refine ⟨by simpa using hdiag, hsingle, Nat.blt_eq.mp htrans, fun j ↦ ?_,
       fun v hv ↦ ?_⟩
-    · obtain ⟨⟨⟨heqb, hcart⟩, hreflD⟩, hreflE⟩ := hrows j.1 j.2
+    · obtain ⟨⟨⟨heqb, hcart⟩, hreflD⟩, hreflE⟩ := hrows j.val j.isLt
       refine ⟨heqb, ?_, hreflD, fun k hjk ↦ ?_⟩
       · by_cases hij : i = j
         · subst hij
           simp only [↓reduceIte, beq_self_eq_true, beq_iff_eq] at hcart ⊢
           exact hcart
-        · have hijv : (i.1 == j.1) = false := beq_false_of_ne (Fin.val_ne_of_ne hij)
+        · have hijv : (i.val == j.val) = false := beq_false_of_ne (Fin.val_ne_of_ne hij)
           simp only [hij, ↓reduceIte, hijv, Bool.false_eq_true] at hcart ⊢
-          cases hc : spec.getCartan s.1 i.1 j.1 with
+          cases hc : spec.getCartan s.val i.val j.val with
           | ofNat u =>
             cases u with
             | zero => rw [hc] at hcart; exact hcart
@@ -713,18 +721,18 @@ theorem isArithmetic_of_signedChamberSpec (n C M : ℕ) (spec : SignedChamberSpe
             simp only [Bool.and_eq_true, List.all_eq_true, List.mem_range,
               Bool.not_eq_true'] at hcart
             exact ⟨hcart.1, fun r hr ↦ hcart.2 r hr⟩
-      · have hjk' := hreflE k.1 k.2
-        have hjkv : (j.1 == k.1) = false := beq_false_of_ne (Fin.val_ne_of_ne hjk)
+      · have hjk' := hreflE k.val k.isLt
+        have hjkv : (j.val == k.val) = false := beq_false_of_ne (Fin.val_ne_of_ne hjk)
         simpa [hjkv] using hjk'
     · have hv' := hroots v hv
       exact ⟨beq_iff_eq.mp hv'.1, hv'.2⟩
   let chamber : Fin C → GeneralizedDynkinDiagram (Fin n) Kˣ := spec.toGDD n C ζ
-  let cartan : Fin C → Fin n → Fin n → ℤ := fun s i j ↦ spec.getCartan s.1 i.1 j.1
-  let trans : Fin C → Fin n → Fin C := fun s i ↦ ⟨spec.getTrans s.1 i.1, (ht_spec s i).2.2.1⟩
-  let roots : Fin C → Finset (Fin n → ℤ) := fun s ↦ specRootFinset n spec s.1
+  let cartan : Fin C → Fin n → Fin n → ℤ := fun s i j ↦ spec.getCartan s.val i.val j.val
+  let trans : Fin C → Fin n → Fin C := fun s i ↦ ⟨spec.getTrans s.val i.val, (ht_spec s i).2.2.1⟩
+  let roots : Fin C → Finset (Fin n → ℤ) := fun s ↦ specRootFinset n spec s.val
   have hdiag : ∀ s i, (chamber s).vertexLabel i ≠ 1 := by
     intro s i h1
-    have hnot : (spec.getDiag s.1 i.1).isOne M = false := (ht_spec s i).1
+    have hnot : (spec.getDiag s.val i.val).isOne M = false := (ht_spec s i).1
     rw [SignedChamberSpec.toGDD_vertexLabel, SignedLabel.eval_eq_one_iff_isOne hM hζ] at h1
     rw [h1] at hnot
     exact Bool.noConfusion hnot
@@ -741,14 +749,15 @@ theorem isArithmetic_of_signedChamberSpec (n C M : ℕ) (spec : SignedChamberSpe
       apply hdiag s i
       apply Units.ext
       simpa [Q, valMatrix_apply, toUpperBraiding_apply_self] using h1
-    have hq_diag : Q i i = (spec.getDiag s.1 i.1).eval ζ := by
+    have hq_diag : Q i i = (spec.getDiag s.val i.val).eval ζ := by
       simp [Q, chamber, toUpperBraiding_apply_self]
-    have hq_mut : mutualBraiding Q i j = (spec.getEdge s.1 i.1 j.1).eval ζ := by
+    have hq_mut : mutualBraiding Q i j = (spec.getEdge s.val i.val j.val).eval ζ := by
       rw [mutualBraiding_toUpperBraiding_of_ne _ hij]
       exact SignedChamberSpec.toGDD_edgeLabel_of_ne_of_eqb n C M spec hM hζ s hij
         ((ht_spec s i).2.2.2.1 j).1
     have hserre_iff : ∀ r : ℕ, serreFactor (valMatrix Q) i j r = 0 ↔
-        SignedLabel.serreZeroB M (spec.getDiag s.1 i.1) (spec.getEdge s.1 i.1 j.1) r = true := by
+        SignedLabel.serreZeroB M (spec.getDiag s.val i.val) (spec.getEdge s.val i.val j.val) r =
+            true := by
       intro r
       rw [serreFactor_eq_zero_iff_pow_or_mul hqii r, valMatrix_apply, mutualBraiding_valMatrix,
         hq_diag, hq_mut, SignedLabel.serreZeroB_iff hM hζ]
@@ -759,15 +768,15 @@ theorem isArithmetic_of_signedChamberSpec (n C M : ℕ) (spec : SignedChamberSpe
     | ofNat u =>
       cases u with
       | zero =>
-        have hc0 : spec.getCartan s.1 i.1 j.1 = Int.ofNat 0 := hc_val
+        have hc0 : spec.getCartan s.val i.val j.val = Int.ofNat 0 := hc_val
         simp only [hc0] at hc
         have hz := (hserre_iff 0).mpr hc
         exact isAdmissibleAt_and_braidedCartanInt_of_serreFactor hij hz (fun _ hs ↦ by omega)
       | succ u =>
-        have hcu : spec.getCartan s.1 i.1 j.1 = Int.ofNat (u + 1) := hc_val
+        have hcu : spec.getCartan s.val i.val j.val = Int.ofNat (u + 1) := hc_val
         simp only [hcu] at hc
     | negSucc k =>
-      have hck : spec.getCartan s.1 i.1 j.1 = Int.negSucc k := hc_val
+      have hck : spec.getCartan s.val i.val j.val = Int.negSucc k := hc_val
       simp only [hck] at hc
       have hz := (hserre_iff (k + 1)).mpr hc.1
       have hmin : ∀ r < k + 1, serreFactor (valMatrix Q) i j r ≠ 0 := by
@@ -788,7 +797,7 @@ theorem isArithmetic_of_signedChamberSpec (n C M : ℕ) (spec : SignedChamberSpe
     refine GeneralizedDynkinDiagram.ext (funext fun j ↦ ?_) (funext fun j ↦ funext fun k ↦ ?_)
     · rw [ofBraiding_reflectBraiding_vertexLabel _ hci j, ofBraiding_toUpperBraiding]
       have hdiag_step :
-          (spec.reflDiagStep M s.1 i.1 j.1).eval ζ =
+          (spec.reflDiagStep M s.val i.val j.val).eval ζ =
             if j = i then (chamber s).vertexLabel i
             else (chamber s).vertexLabel j * (chamber s).vertexLabel i ^ (cartan s i j ^ 2) *
               ((chamber s).edgeLabel i j) ^ (-cartan s i j) := by
@@ -796,7 +805,7 @@ theorem isArithmetic_of_signedChamberSpec (n C M : ℕ) (spec : SignedChamberSpe
         by_cases hji : j = i
         · subst hji
           simp [chamber]
-        · have hjiv : (j.1 == i.1) = false := beq_false_of_ne (Fin.val_ne_of_ne hji)
+        · have hjiv : (j.val == i.val) = false := beq_false_of_ne (Fin.val_ne_of_ne hji)
           have hij : i ≠ j := Ne.symm hji
           have hedge := SignedChamberSpec.toGDD_edgeLabel_of_ne_of_eqb n C M spec hM hζ s hij
             ((ht_spec s i).2.2.2.1 j).1
@@ -812,7 +821,7 @@ theorem isArithmetic_of_signedChamberSpec (n C M : ℕ) (spec : SignedChamberSpe
         rw [edgeLabel_self, edgeLabel_self]
       · rw [ofBraiding_reflectBraiding_edgeLabel_of_ne _ hci hjk, ofBraiding_toUpperBraiding]
         have hedge_step :
-            (spec.reflEdgeStep M s.1 i.1 j.1 k.1).eval ζ =
+            (spec.reflEdgeStep M s.val i.val j.val k.val).eval ζ =
               if j = i then
                 (chamber s).vertexLabel i ^ (2 * cartan s i k) * ((chamber s).edgeLabel i k)⁻¹
               else if k = i then
@@ -832,7 +841,7 @@ theorem isArithmetic_of_signedChamberSpec (n C M : ℕ) (spec : SignedChamberSpe
               SignedLabel.eval_zpow_of_pow_eq_one hM hpow,
               SignedLabel.eval_inv_of_pow_eq_one hM hpow, chamber,
               SignedChamberSpec.toGDD_vertexLabel, hedge, cartan]
-          · have hjiv : (j.1 == i.1) = false := beq_false_of_ne (Fin.val_ne_of_ne hji)
+          · have hjiv : (j.val == i.val) = false := beq_false_of_ne (Fin.val_ne_of_ne hji)
             by_cases hki : k = i
             · subst hki
               have hedge_ji := SignedChamberSpec.toGDD_edgeLabel_of_ne_of_eqb n C M spec hM hζ s
@@ -842,7 +851,7 @@ theorem isArithmetic_of_signedChamberSpec (n C M : ℕ) (spec : SignedChamberSpe
                 SignedLabel.eval_zpow_of_pow_eq_one hM hpow,
                 SignedLabel.eval_inv_of_pow_eq_one hM hpow, chamber,
                 SignedChamberSpec.toGDD_vertexLabel, hedge_ji, cartan]
-            · have hkiv : (k.1 == i.1) = false := beq_false_of_ne (Fin.val_ne_of_ne hki)
+            · have hkiv : (k.val == i.val) = false := beq_false_of_ne (Fin.val_ne_of_ne hki)
               have hij : i ≠ j := Ne.symm hji
               have hik : i ≠ k := Ne.symm hki
               have he_jk := SignedChamberSpec.toGDD_edgeLabel_of_ne_of_eqb n C M spec hM hζ s hjk
@@ -864,39 +873,39 @@ theorem isArithmetic_of_signedChamberSpec (n C M : ℕ) (spec : SignedChamberSpe
         exact hstep_eq.trans hedge_tr.symm
   have hsingle : ∀ s j, (fun k : Fin n ↦ if k = j then (1 : ℤ) else 0) ∈ roots s := by
     intro s j
-    have hcont : singleRoot n j.1 ∈ spec.getRoots s.1 :=
+    have hcont : singleRoot n j.val ∈ spec.getRoots s.val :=
       List.contains_iff_mem.mp (ht_spec s j).2.1
-    change _ ∈ specRootFinset n spec s.1
+    change _ ∈ specRootFinset n spec s.val
     rw [specRootFinset, Finset.mem_image]
-    refine ⟨singleRoot n j.1, List.mem_toFinset.mpr hcont, ?_⟩
+    refine ⟨singleRoot n j.val, List.mem_toFinset.mpr hcont, ?_⟩
     ext k
-    rw [listToFinVec, singleRoot, list_getD_map_range _ 0 k.2]
+    rw [listToFinVec, singleRoot, list_getD_map_range _ 0 k.isLt]
     by_cases hkj : k = j
     · subst hkj; simp
-    · have hkv : k.1 ≠ j.1 := Fin.val_ne_of_ne hkj
+    · have hkv : k.val ≠ j.val := Fin.val_ne_of_ne hkj
       simp [hkj, hkv]
   have hclosed : ∀ s i v, v ∈ roots (trans s i) →
       (fun k : Fin n ↦ v k - if k = i then ∑ a : Fin n, v a * cartan s i a else 0) ∈
         roots s := by
     intro s i v hv
-    change v ∈ specRootFinset n spec (spec.getTrans s.1 i.1) at hv
+    change v ∈ specRootFinset n spec (spec.getTrans s.val i.val) at hv
     rw [specRootFinset, Finset.mem_image] at hv
     rcases hv with ⟨l, hl_mem, rfl⟩
-    have hl_list : l ∈ spec.getRoots (spec.getTrans s.1 i.1) := List.mem_toFinset.mp hl_mem
+    have hl_list : l ∈ spec.getRoots (spec.getTrans s.val i.val) := List.mem_toFinset.mp hl_mem
     have hcont := List.contains_iff_mem.mp ((ht_spec s i).2.2.2.2 l hl_list).2
-    change _ ∈ specRootFinset n spec s.1
+    change _ ∈ specRootFinset n spec s.val
     rw [specRootFinset, Finset.mem_image]
-    refine ⟨spec.reflListVec n s.1 i.1 l, List.mem_toFinset.mpr hcont, ?_⟩
+    refine ⟨spec.reflListVec n s.val i.val l, List.mem_toFinset.mpr hcont, ?_⟩
     ext k
-    rw [listToFinVec, SignedChamberSpec.reflListVec, list_getD_map_range _ 0 k.2,
+    rw [listToFinVec, SignedChamberSpec.reflListVec, list_getD_map_range _ 0 k.isLt,
       list_sum_map_range]
     have hcart_a : ∀ a : Fin n,
-        ((spec.cartanTbl.getD s.1 []).getD i.1 []).getD a.1 0 = cartan s i a :=
+        ((spec.cartanTbl.getD s.val []).getD i.val []).getD a.val 0 = cartan s i a :=
       fun _ ↦ rfl
     simp only [hcart_a]
     by_cases hki : k = i
     · subst hki; simp [listToFinVec, List.getD_eq_getElem?_getD]
-    · have hkiv : k.1 ≠ i.1 := Fin.val_ne_of_ne hki
+    · have hkiv : k.val ≠ i.val := Fin.val_ne_of_ne hki
       simp [listToFinVec, hki, hkiv]
   exact isArithmetic_of_finite_chamber chamber cartan trans roots
     hdiag hcart_self hadm hrefl hsingle hclosed t

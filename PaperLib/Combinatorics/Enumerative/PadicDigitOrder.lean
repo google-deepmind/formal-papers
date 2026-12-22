@@ -44,6 +44,12 @@ axioms.
   `Nat.multinomial_fin_eq_prod_choose`, `Nat.not_prime_dvd_multinomial_fin_iff_Ici`,
   `Nat.not_prime_dvd_multinomial_fin_iff_prefix`: Pardue's carry-free digit sum and prefix-sum
   non-divisibility characterizations for multinomial coefficients.
+
+## References
+
+* Eduardo Camps-Moreno, Hiram H. López, Eliseo Sarmiento, Ivan Soprunov, *On the affine
+  permutation group of certain decreasing Cartesian codes*, arXiv:2405.08112 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

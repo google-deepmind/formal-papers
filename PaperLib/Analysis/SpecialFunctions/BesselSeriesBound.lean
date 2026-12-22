@@ -31,8 +31,8 @@ shifted Bessel–Fourier series
   `Complex.norm_besselJ_le_exp`, `Complex.norm_besselI_le_exp`: hyperbolic-cosine and exponential
   upper bounds for `Real.besselI 0`, and pointwise norm bounds for `Complex.besselJ` and
   `Complex.besselI` of arbitrary nonnegative real order.
-* `Complex.besselI_div_I_eq_cpow_mul_besselJ`, `Complex.besselI_eq_cpow_mul_besselJ_mul_I`:
-  complex-order connection identities between `Complex.besselI` and `Complex.besselJ` respecting the
+* `Complex.besselI_div_I_eq_cpow_mul_besselJ`:
+  complex-order connection identity between `Complex.besselI` and `Complex.besselJ` respecting the
   principal complex power branch cut.
 * `Real.summable_rpow_abs_sub_div_Gamma`, `Real.tsum_rpow_abs_sub_div_Gamma_le`,
   `Real.tsum_rpow_abs_sub_div_Gamma_le_linear_exp`: summability and explicit exponential bounds for
@@ -47,6 +47,11 @@ shifted Bessel–Fourier series
   bound, modified-Bessel rewriting, continuity on `slitPlane ∪ {0}` and jointly on
   `ℝ × {z | 0 ≤ z.re}`, holomorphy on `Complex.slitPlane`, and Jacobi–Anger specialization at
   `ξ = 0`.
+
+## References
+
+* Fabrizio Colombo, Elodie Pozzi, Irene Sabadini, Brett D. Wick, *Aharonov-Bohm effect and
+  superoscillations*, arXiv:2404.17828 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -286,21 +291,9 @@ private lemma log_div_I_eq {w : ℂ} (hw : w ≠ 0) (harg : -(Real.pi / 2) < w.a
     linarith [arg_le_pi w, Real.pi_pos]
   rw [← log_exp h1 h2, exp_sub, exp_log hw, exp_log I_ne_zero]
 
-private lemma log_I_mul_eq {w : ℂ} (hw : w ≠ 0) (harg : w.arg ≤ Real.pi / 2) :
-    log (I * w) = log I + log w := by
-  have h1 : -(Real.pi : ℝ) < (log I + log w).im := by
-    simp only [add_im, log_im, log_I, mul_im, div_ofNat_re, ofReal_re, I_im, mul_one,
-      div_ofNat_im, ofReal_im, zero_div, I_re, mul_zero, add_zero]
-    linarith [neg_pi_lt_arg w, Real.pi_pos]
-  have h2 : (log I + log w).im ≤ Real.pi := by
-    simp only [add_im, log_im, log_I, mul_im, div_ofNat_re, ofReal_re, I_im, mul_one,
-      div_ofNat_im, ofReal_im, zero_div, I_re, mul_zero, add_zero]
-    linarith
-  rw [← log_exp h1 h2, exp_add, exp_log I_ne_zero, exp_log hw]
-
 private lemma arg_div_two (z : ℂ) : (z / 2).arg = z.arg := by
   rw [div_eq_mul_inv, show (2 : ℂ)⁻¹ = ((2⁻¹ : ℝ) : ℂ) by norm_num]
-  exact arg_mul_real (by norm_num : (0 : ℝ) < 2⁻¹) z
+  exact arg_mul_ofReal z (by norm_num : (0 : ℝ) < 2⁻¹)
 
 /-- Connection identity `I_α(z / i) = i^(-α) * J_α(z)` valid whenever `-π / 2 < arg z` (in
 particular whenever `0 < z.re` or `z = 0`). -/
@@ -326,30 +319,6 @@ theorem besselI_div_I_eq_cpow_mul_besselJ (α : ℂ) {z : ℂ}
   rw [besselI_def, besselJ_def]
   dsimp only
   rw [hsq, hpow, mul_assoc]
-
-/-- Connection identity `I_α(z) = i^(-α) * J_α(i * z)` valid whenever `arg z ≤ π / 2` (in
-particular whenever `0 ≤ z.re`). -/
-theorem besselI_eq_cpow_mul_besselJ_mul_I (α : ℂ) {z : ℂ}
-    (hz : z.arg ≤ Real.pi / 2) :
-    besselI α z = I ^ (-α) * besselJ α (I * z) := by
-  rcases eq_or_ne z 0 with rfl | hz0
-  · rw [mul_zero, besselI_zero, besselJ_zero]
-    split_ifs with hα
-    · simp [hα]
-    · simp
-  have hz2 : z / 2 ≠ 0 := div_ne_zero hz0 two_ne_zero
-  have hsq : -(I * z / 2) ^ 2 = (z / 2) ^ 2 := by
-    rw [mul_div_assoc, mul_pow, I_sq]
-    ring
-  have hpow : I ^ (-α) * (I * z / 2) ^ α = (z / 2) ^ α := by
-    rw [mul_div_assoc, cpow_def_of_ne_zero I_ne_zero,
-      cpow_def_of_ne_zero (mul_ne_zero I_ne_zero hz2),
-      cpow_def_of_ne_zero hz2, log_I_mul_eq hz2 (by rwa [arg_div_two]), ← exp_add]
-    congr 1
-    ring
-  rw [besselI_def, besselJ_def]
-  dsimp only
-  rw [hsq, ← mul_assoc, hpow]
 
 end Complex
 
@@ -771,7 +740,7 @@ theorem besselShiftSeries_zero (α : ℝ) (z : ℂ) :
       have harg : I * (n : ℂ) * ((α - Real.pi / 2 : ℝ) : ℂ) =
           I * (n : ℂ) * (α : ℂ) + (-n : ℤ) * (Real.pi / 2 * I) := by
         push_cast; ring
-      rw [harg, exp_add, exp_int_mul, exp_pi_div_two_mul_I]
+      rw [harg, exp_add, exp_intCast_mul, exp_pi_div_two_mul_I]
     rw [mul_assoc, hIJ, hexp_shift]
     ring
   rw [besselShiftSeries_def]

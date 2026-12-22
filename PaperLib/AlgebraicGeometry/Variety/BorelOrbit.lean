@@ -12,14 +12,15 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.Topology.Algebra.Ring.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
-import Mathlib.Algebra.MvPolynomial.Monad
 import Mathlib.Algebra.MvPolynomial.Variables
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.RingTheory.PrincipalIdealDomain
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
 
 /-!
 # Affine Orbit Closures, Parametrized Curves, and Borel Non-Degeneration Criteria
@@ -55,7 +56,7 @@ subspace openness criteria on affine point spaces `σ → K`:
   `isIrreducible_affineZariski_open_nonempty`, `isIrreducible_affineZariski_closure`,
   `isIrreducible_affineZariski_image_poly`, `isIrreducible_affineZariski_image_rat`.
 * `ℙ¹` elimination and `GL₂` Borel non-degeneration: `isClosed_affineZariski_exists_homog_zero`,
-  `upperBorelGL2`, `lowerBorelGL2`, `bruhatSwapGL2`, `bruhatShearGL2`, `gl2_bruhat_decomp`,
+  `lowerBorelGL2`, `bruhatShearGL2`, `gl2_bruhat_decomp`,
   `isClosed_affineZariski_gl2Action_of_borelStable`,
   `isClosed_affineZariski_gl2Action_of_lowerBorelStable`,
   `mem_gl2_orbit_of_mem_zariskiClosure_of_borelStable`.
@@ -65,6 +66,11 @@ subspace openness criteria on affine point spaces `σ → K`:
   `zariskiClosure_mem_affineZariskiIrreducibleComponents_of_isOpen`.
 * Witnesses: `isClosed_affineZariski_singular_finTwo_complex`,
   `not_isClosed_affineZariski_exists_homog_zero_real`, `mem_zariskiClosure_ratCurve_witness`.
+
+## References
+
+* Kenta Suzuki, *Geometric characterization of the group law in the Weyl group*,
+  arXiv:2503.19645 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -238,7 +244,7 @@ theorem mem_zariskiClosure_of_tendsto_nhdsWithin [TopologicalSpace K] [T2Space K
     x ∈ MvPolynomial.zariskiClosure k S := by
   have hne : (nhdsWithin t₀ ({t₀}ᶜ : Set K)).NeBot := by
     have hacc : AccPt t₀ (Filter.principal Set.univ) :=
-      (PerfectSpace.univ_perfect (α := K)).acc t₀ (Set.mem_univ t₀)
+      (PerfectSpace.univ_perfect (α := K)).preperfect t₀ (Set.mem_univ t₀)
     have h := accPt_principal_iff_nhdsWithin.1 hacc
     rwa [show (Set.univ \ ({t₀} : Set K)) = {t₀}ᶜ by ext; simp] at h
   exact mem_zariskiClosure_of_tendsto hf hlim
@@ -263,17 +269,17 @@ theorem continuous_affineZariski_poly (P : σ → MvPolynomial τ K) :
   rw [continuous_iff_isClosed]; intro S hS
   obtain ⟨I, rfl⟩ := isClosed_affineZariski_iff.1 hS
   refine isClosed_affineZariski_iff.2
-    ⟨Ideal.span (MvPolynomial.bind₁ P '' (I : Set (MvPolynomial σ K))), ?_⟩
+    ⟨Ideal.span (MvPolynomial.aeval P '' (I : Set (MvPolynomial σ K))), ?_⟩
   ext u
   rw [MvPolynomial.zeroLocus_span, Set.mem_ofPred_eq, Set.mem_preimage,
     MvPolynomial.mem_zeroLocus_iff]
   refine ⟨fun hu p hp ↦ ?_, fun hu q hq ↦ ?_⟩
-  · have h1 := hu (MvPolynomial.bind₁ P p) ⟨p, hp, rfl⟩
-    change MvPolynomial.aeval u (MvPolynomial.bind₁ P p) = 0 at h1
-    rw [MvPolynomial.aeval_bind₁] at h1; exact h1
+  · have h1 := hu (MvPolynomial.aeval P p) ⟨p, hp, rfl⟩
+    change MvPolynomial.aeval u (MvPolynomial.aeval P p) = 0 at h1
+    rw [MvPolynomial.comp_aeval_apply] at h1; exact h1
   · obtain ⟨p, hp, rfl⟩ := hq
-    change MvPolynomial.aeval u (MvPolynomial.bind₁ P p) = 0
-    rw [MvPolynomial.aeval_bind₁]; exact hu p hp
+    change MvPolynomial.aeval u (MvPolynomial.aeval P p) = 0
+    rw [MvPolynomial.comp_aeval_apply]; exact hu p hp
 
 /-- Over an infinite field `K`, the whole affine space `Set.univ : Set (τ → K)` is Zariski
 irreducible. -/
@@ -500,9 +506,9 @@ private lemma exists_full_degree_span_of_no_root [IsAlgClosed K] {ι : Type*}
     (hno : ∀ u : Fin 2 → K, u ≠ 0 → ∃ i, MvPolynomial.aeval u (f i) ≠ 0) :
     ∃ N : ℕ, ∀ k : Fin (N + 1),
       MvPolynomial.X (0 : Fin 2) ^ (k : ℕ) * MvPolynomial.X 1 ^ (N - (k : ℕ)) ∈
-        Submodule.span K (Set.range fun α : Σ i : {i : ι // d i ≤ N}, Fin (N - d i.1 + 1) ↦
+        Submodule.span K (Set.range fun α : Σ i : {i : ι // d i ≤ N}, Fin (N - d i.val + 1) ↦
           MvPolynomial.X (0 : Fin 2) ^ (α.2 : ℕ) *
-            MvPolynomial.X 1 ^ (N - d α.1.1 - (α.2 : ℕ)) * f α.1.1) := by
+            MvPolynomial.X 1 ^ (N - d α.1.val - (α.2 : ℕ)) * f α.1.val) := by
   classical
   obtain ⟨M₁, hM₁⟩ := exists_pow_one_mem_span_of_no_root f d hf fun t ↦ hno ![t, 1] (by
     intro h0; have h1 := congrFun h0 1; simp at h1)
@@ -530,9 +536,9 @@ private lemma exists_full_degree_span_of_no_root [IsAlgClosed K] {ι : Type*}
   let N := M₀ + M₁
   refine ⟨N, fun k ↦ ?_⟩
   let V : Submodule K (MvPolynomial (Fin 2) K) :=
-    Submodule.span K (Set.range fun α : Σ i : {i : ι // d i ≤ N}, Fin (N - d i.1 + 1) ↦
+    Submodule.span K (Set.range fun α : Σ i : {i : ι // d i ≤ N}, Fin (N - d i.val + 1) ↦
       MvPolynomial.X (0 : Fin 2) ^ (α.2 : ℕ) *
-        MvPolynomial.X 1 ^ (N - d α.1.1 - (α.2 : ℕ)) * f α.1.1)
+        MvPolynomial.X 1 ^ (N - d α.1.val - (α.2 : ℕ)) * f α.1.val)
   have hcomp_mem {g : MvPolynomial (Fin 2) K}
       (hg : g ∈ Submodule.span (MvPolynomial (Fin 2) K) (Set.range f))
       (hg_hom : g.IsHomogeneous N) : g ∈ V := by
@@ -567,11 +573,11 @@ private lemma exists_full_degree_span_of_no_root [IsAlgClosed K] {ι : Type*}
       rw [hmon]
       let idx : {i : ι // d i ≤ N} := ⟨i, hdN⟩
       exact V.smul_mem _ (Submodule.subset_span
-        ⟨⟨idx, ⟨e 0, show e 0 < N - d idx.1 + 1 by dsimp [idx]; omega⟩⟩, rfl⟩)
+        ⟨⟨idx, ⟨e 0, show e 0 < N - d idx.val + 1 by dsimp [idx]; omega⟩⟩, rfl⟩)
     · exact V.zero_mem
   have hk_hom : (MvPolynomial.X (0 : Fin 2) ^ (k : ℕ) * MvPolynomial.X 1 ^ (N - (k : ℕ)) :
       MvPolynomial (Fin 2) K).IsHomogeneous N := by
-    simpa [Nat.add_sub_of_le (Nat.lt_succ_iff.1 k.2)] using
+    simpa [Nat.add_sub_of_le (Nat.lt_succ_iff.1 k.isLt)] using
       (MvPolynomial.isHomogeneous_X_pow 0 (k : ℕ)).mul
         (MvPolynomial.isHomogeneous_X_pow 1 (N - (k : ℕ)))
   refine hcomp_mem ?_ hk_hom
@@ -603,11 +609,11 @@ private lemma coeffVec_X_pow (N : ℕ) (k : Fin (N + 1)) :
     coeffVec N (MvPolynomial.X (0 : Fin 2) ^ (k : ℕ) * MvPolynomial.X 1 ^ (N - (k : ℕ)) :
       MvPolynomial (Fin 2) K) = Pi.single k 1 := by
   ext j
-  rw [coeffVec, X_pow_eq_monomial_degN N k (Nat.lt_succ_iff.1 k.2), MvPolynomial.coeff_monomial]
+  rw [coeffVec, X_pow_eq_monomial_degN N k (Nat.lt_succ_iff.1 k.isLt), MvPolynomial.coeff_monomial]
   by_cases hjk : j = k
   · subst hjk; simp
-  · have hneq : degNBasisIdx N k ≠ degNBasisIdx N j := fun heq ↦ hjk <| Fin.ext <| by
-      simpa [degNBasisIdx] using (congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq).symm
+  · have hneq : degNBasisIdx N j ≠ degNBasisIdx N k := fun heq ↦ hjk <| Fin.ext <| by
+      simpa [degNBasisIdx] using congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq
     simp [hneq, hjk]
 
 private lemma eval_homog_eq_sum_coeffVec {N : ℕ}
@@ -621,8 +627,9 @@ private lemma eval_homog_eq_sum_coeffVec {N : ℕ}
         (coeffVec N g k •
           (MvPolynomial.X (0 : Fin 2) ^ (k : ℕ) * MvPolynomial.X 1 ^ (N - (k : ℕ))) :
             MvPolynomial (Fin 2) K).coeff m =
-          if degNBasisIdx N k = m then coeffVec N g k else 0 := by
-      rw [coeff_smul, X_pow_eq_monomial_degN N k (Nat.lt_succ_iff.1 k.2),
+          if m = degNBasisIdx N k then coeffVec N g k else 0 := by
+      rw [AddMonoidAlgebra.coeff_smul, smul_apply,
+        X_pow_eq_monomial_degN N k (Nat.lt_succ_iff.1 k.isLt),
         MvPolynomial.coeff_monomial, smul_eq_mul, mul_boole]
     simp_rw [MvPolynomial.coeff_sum, hcoeff]
     by_cases hm : m ∈ g.support
@@ -635,15 +642,15 @@ private lemma eval_homog_eq_sum_coeffVec {N : ℕ}
       rw [Finset.sum_eq_single ⟨m 0, by omega⟩]
       · simp [hm_eq, coeffVec]
       · intro k _ hk
-        have hneq : degNBasisIdx N (k : ℕ) ≠ m := fun heq ↦ hk <| Fin.ext <| by
-          simpa [degNBasisIdx] using congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq
+        have hneq : m ≠ degNBasisIdx N (k : ℕ) := fun heq ↦ hk <| Fin.ext <| by
+          simpa [degNBasisIdx] using (congrArg (fun f : Fin 2 →₀ ℕ ↦ f 0) heq).symm
         simp [hneq]
       · intro hk; exact (hk (Finset.mem_univ _)).elim
     · have hm0 : g.coeff m = 0 := by simpa [Finsupp.mem_support_iff] using hm
       rw [hm0]; symm
       refine Finset.sum_eq_zero fun k _ ↦ ?_
       split_ifs with heq
-      · simp [coeffVec, heq, hm0]
+      · simp [coeffVec, ← heq, hm0]
       · rfl
   conv_lhs => rw [hg_sum, map_sum]
   exact Finset.sum_congr rfl fun k _ ↦ by simp [Algebra.smul_def, map_mul, map_pow]
@@ -658,10 +665,10 @@ theorem isClosed_affineZariski_exists_homog_zero [IsAlgClosed K]
     @IsClosed (σ → K) (affineZariskiTopology K σ)
       {x : σ → K | ∃ u : Fin 2 → K, u ≠ 0 ∧ ∀ i, MvPolynomial.aeval (Sum.elim u x) (F i) = 0} := by
   classical
-  let J (N : ℕ) := Σ i : {i : ι // d i ≤ N}, Fin (N - d i.1 + 1)
+  let J (N : ℕ) := Σ i : {i : ι // d i ≤ N}, Fin (N - d i.val + 1)
   let genPoly (N : ℕ) (α : J N) : MvPolynomial (Fin 2) (MvPolynomial σ K) :=
-    MvPolynomial.X 0 ^ (α.2 : ℕ) * MvPolynomial.X 1 ^ (N - d α.1.1 - (α.2 : ℕ)) *
-      MvPolynomial.sumAlgEquiv K (Fin 2) σ (F α.1.1)
+    MvPolynomial.X 0 ^ (α.2 : ℕ) * MvPolynomial.X 1 ^ (N - d α.1.val - (α.2 : ℕ)) *
+      MvPolynomial.sumAlgEquiv K (Fin 2) σ (F α.1.val)
   let minorPoly (N : ℕ) (β : Fin (N + 1) → J N) : MvPolynomial σ K :=
     (Matrix.of fun j k ↦ coeffVec N (genPoly N (β j)) k).det
   let I : Ideal (MvPolynomial σ K) :=
@@ -685,15 +692,16 @@ theorem isClosed_affineZariski_exists_homog_zero [IsAlgClosed K]
     exact RingHom.congr_fun hcomp (F i)
   have hgen_eval (N : ℕ) (α : J N) :
       MvPolynomial.map (MvPolynomial.aeval x).toRingHom (genPoly N α) =
-        MvPolynomial.X 0 ^ (α.2 : ℕ) * MvPolynomial.X 1 ^ (N - d α.1.1 - (α.2 : ℕ)) * f α.1.1 := by
+        MvPolynomial.X 0 ^ (α.2 : ℕ) * MvPolynomial.X 1 ^ (N - d α.1.val -
+            (α.2 : ℕ)) * f α.1.val := by
     simp [genPoly, f, map_mul, map_pow]
   have hgen_hom (N : ℕ) (α : J N) :
       (MvPolynomial.map (MvPolynomial.aeval x).toRingHom (genPoly N α)).IsHomogeneous N := by
     rw [hgen_eval]
-    have hadd : (α.2 : ℕ) + (N - d α.1.1 - (α.2 : ℕ)) + d α.1.1 = N := by
-      have := α.1.2; have := α.2.2; omega
+    have hadd : (α.2 : ℕ) + (N - d α.1.val - (α.2 : ℕ)) + d α.1.val = N := by
+      have := α.1.property; have := α.2.isLt; omega
     simpa [hadd] using ((MvPolynomial.isHomogeneous_X_pow 0 (α.2 : ℕ)).mul
-      (MvPolynomial.isHomogeneous_X_pow 1 (N - d α.1.1 - (α.2 : ℕ)))).mul (hf α.1.1)
+      (MvPolynomial.isHomogeneous_X_pow 1 (N - d α.1.val - (α.2 : ℕ)))).mul (hf α.1.val)
   have hminor_eval (N : ℕ) (β : Fin (N + 1) → J N) :
       MvPolynomial.aeval x (minorPoly N β) =
         (Matrix.of fun j k ↦ coeffVec N
@@ -726,7 +734,7 @@ theorem isClosed_affineZariski_exists_homog_zero [IsAlgClosed K]
       rw [← hck]
       refine Submodule.sum_mem _ fun α _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨α, ?_⟩)
       have hα : coeffLin (MvPolynomial.X 0 ^ (α.2 : ℕ) *
-          MvPolynomial.X 1 ^ (N - d α.1.1 - (α.2 : ℕ)) * f α.1.1) = g α := by
+          MvPolynomial.X 1 ^ (N - d α.1.val - (α.2 : ℕ)) * f α.1.val) = g α := by
         dsimp only [g, coeffLin, LinearMap.coe_mk, AddHom.coe_mk]; rw [hgen_eval]
       exact hα.symm
     obtain ⟨s, hs_sub, hs_span, hs_ind⟩ := exists_linearIndependent K (Set.range g)
@@ -738,7 +746,7 @@ theorem isClosed_affineZariski_exists_homog_zero [IsAlgClosed K]
     let _ : Fintype s := hs_fin.fintype
     let e : Fin (N + 1) ≃ s :=
       (Fintype.equivFinOfCardEq (by simp [← Nat.card_eq_fintype_card, hcard])).symm
-    choose β hβ using fun j : Fin (N + 1) ↦ hs_sub (e j).2
+    choose β hβ using fun j : Fin (N + 1) ↦ hs_sub (e j).property
     have hlin : LinearIndependent K (fun j : Fin (N + 1) ↦ g (β j)) := by
       rw [show (fun j : Fin (N + 1) ↦ g (β j)) = (fun j ↦ ((e j : s) : Fin (N + 1) → K)) from
         funext hβ]
@@ -765,7 +773,7 @@ theorem isClosed_affineZariski_exists_homog_zero [IsAlgClosed K]
               0 := by
           change ∑ k : Fin (N + 1), coeffVec N _ k * _ = 0
           rw [← eval_homog_eq_sum_coeffVec (hgen_hom N (β j)) u, hgen_eval, map_mul,
-            heval_f u (β j).1.1, hFu (β j).1.1, mul_zero]
+            heval_f u (β j).1.val, hFu (β j).1.val, mul_zero]
         refine Matrix.det_eq_zero_of_not_linearIndependent_rows fun hlin ↦ ?_
         have hlin' : LinearIndependent K (fun j : Fin (N + 1) ↦
             coeffVec N (MvPolynomial.map (MvPolynomial.aeval x).toRingHom (genPoly N (β j)))) :=
@@ -818,43 +826,24 @@ end Proj1Elimination
 
 section GL2Borel
 
-/-- The upper-triangular Borel subgroup of `GL (Fin 2) K`, consisting of invertible `2 × 2`
-matrices with `(1, 0)` entry equal to `0`. -/
-def upperBorelGL2 (K : Type*) [Field K] : Subgroup (GL (Fin 2) K) where
-  carrier := { g : GL (Fin 2) K | g.1 1 0 = 0 }
-  one_mem' := by simp
-  mul_mem' {a b} ha hb := by
-    simp only [Set.mem_ofPred_eq, Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two]
-    rw [ha, hb]; ring
-  inv_mem' {a} ha := by
-    have hmul : a⁻¹.1 * a.1 = (1 : Matrix (Fin 2) (Fin 2) K) := by
-      rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-    have h10 := congrFun (congrFun hmul 1) 0
-    have h00 : a.1 0 0 ≠ 0 := fun h0 ↦
-      ((Matrix.isUnit_iff_isUnit_det a.1).1 a.isUnit).ne_zero (by
-        rw [Matrix.det_fin_two, ha, h0]; ring)
-    rw [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply_ne (by decide : (1 : Fin 2) ≠ 0),
-      ha, mul_zero, add_zero, mul_eq_zero] at h10
-    exact h10.resolve_right h00
-
-@[simp]
-theorem mem_upperBorelGL2_iff {K : Type*} [Field K] {g : GL (Fin 2) K} :
-    g ∈ upperBorelGL2 K ↔ g.1 1 0 = 0 := Iff.rfl
+private lemma mem_upperTriangularGroup_finTwo_iff {K : Type*} [Field K] {g : GL (Fin 2) K} :
+    g ∈ TauCeti.upperTriangularGroup (Fin 2) K ↔ g.val 1 0 = 0 :=
+  TauCeti.GL2Borel.mem_iff
 
 /-- The lower-triangular Borel subgroup of `GL (Fin 2) K`, consisting of invertible `2 × 2`
 matrices with `(0, 1)` entry equal to `0`. -/
 def lowerBorelGL2 (K : Type*) [Field K] : Subgroup (GL (Fin 2) K) where
-  carrier := { g : GL (Fin 2) K | g.1 0 1 = 0 }
+  carrier := { g : GL (Fin 2) K | g.val 0 1 = 0 }
   one_mem' := by simp
   mul_mem' {a b} ha hb := by
     simp only [Set.mem_ofPred_eq, Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two]
     rw [ha, hb]; ring
   inv_mem' {a} ha := by
-    have hmul : a⁻¹.1 * a.1 = (1 : Matrix (Fin 2) (Fin 2) K) := by
+    have hmul : a⁻¹.val * a.val = (1 : Matrix (Fin 2) (Fin 2) K) := by
       rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
     have h01 := congrFun (congrFun hmul 0) 1
-    have h11 : a.1 1 1 ≠ 0 := fun h0 ↦
-      ((Matrix.isUnit_iff_isUnit_det a.1).1 a.isUnit).ne_zero (by
+    have h11 : a.val 1 1 ≠ 0 := fun h0 ↦
+      ((Matrix.isUnit_iff_isUnit_det a.val).1 a.isUnit).ne_zero (by
         rw [Matrix.det_fin_two, ha, h0]; ring)
     rw [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply_ne (by decide : (0 : Fin 2) ≠ 1),
       ha, mul_zero, zero_add, mul_eq_zero] at h01
@@ -862,22 +851,7 @@ def lowerBorelGL2 (K : Type*) [Field K] : Subgroup (GL (Fin 2) K) where
 
 @[simp]
 theorem mem_lowerBorelGL2_iff {K : Type*} [Field K] {g : GL (Fin 2) K} :
-    g ∈ lowerBorelGL2 K ↔ g.1 0 1 = 0 := Iff.rfl
-
-/-- The Weyl swap matrix `[[0, 1], [1, 0]]` in `GL (Fin 2) K`. -/
-def bruhatSwapGL2 (K : Type*) [Field K] : GL (Fin 2) K :=
-  Matrix.GeneralLinearGroup.mkOfDetNeZero
-    (Matrix.of fun i j : Fin 2 ↦ if i = j then 0 else 1) (by rw [Matrix.det_fin_two]; norm_num)
-
-@[simp]
-theorem bruhatSwapGL2_apply {K : Type*} [Field K] (i j : Fin 2) :
-    (bruhatSwapGL2 K).1 i j = if i = j then 0 else 1 := rfl
-
-@[simp]
-theorem bruhatSwapGL2_sq {K : Type*} [Field K] :
-    bruhatSwapGL2 K * bruhatSwapGL2 K = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+    g ∈ lowerBorelGL2 K ↔ g.val 0 1 = 0 := Iff.rfl
 
 /-- The Bruhat big-cell representative `[[0, 1], [1, s]]` in `GL (Fin 2) K`. -/
 def bruhatShearGL2 (K : Type*) [Field K] (s : K) : GL (Fin 2) K :=
@@ -888,35 +862,35 @@ def bruhatShearGL2 (K : Type*) [Field K] (s : K) : GL (Fin 2) K :=
 
 @[simp]
 theorem bruhatShearGL2_apply {K : Type*} [Field K] (s : K) (i j : Fin 2) :
-    (bruhatShearGL2 K s).1 i j =
+    (bruhatShearGL2 K s).val i j =
       if i = 0 then (if j = 0 then 0 else 1) else (if j = 0 then 1 else s) := rfl
 
-/-- Bruhat decomposition of `GL (Fin 2) K` relative to `upperBorelGL2 K`: every invertible `2 × 2`
-matrix is either upper triangular or factors as `b * bruhatShearGL2 K s` with
-`b ∈ upperBorelGL2 K` and `s : K`. -/
+/-- Bruhat decomposition of `GL (Fin 2) K` relative to `TauCeti.upperTriangularGroup (Fin 2) K`:
+every invertible `2 × 2` matrix is either upper triangular or factors as `b * bruhatShearGL2 K s`
+with `b ∈ TauCeti.upperTriangularGroup (Fin 2) K` and `s : K`. -/
 theorem gl2_bruhat_decomp {K : Type*} [Field K] (g : GL (Fin 2) K) :
-    g ∈ upperBorelGL2 K ∨
-      ∃ b ∈ upperBorelGL2 K, ∃ s : K, g = b * bruhatShearGL2 K s := by
-  by_cases hc : g.1 1 0 = 0
-  · exact Or.inl hc
+    g ∈ TauCeti.upperTriangularGroup (Fin 2) K ∨
+      ∃ b ∈ TauCeti.upperTriangularGroup (Fin 2) K, ∃ s : K, g = b * bruhatShearGL2 K s := by
+  by_cases hc : g.val 1 0 = 0
+  · exact Or.inl (mem_upperTriangularGroup_finTwo_iff.2 hc)
   · right
-    let s : K := g.1 1 1 / g.1 1 0
+    let s : K := g.val 1 1 / g.val 1 0
     let B : Matrix (Fin 2) (Fin 2) K :=
       Matrix.of fun i j : Fin 2 ↦
-        if i = 0 then (if j = 0 then -(g.1.det) / g.1 1 0 else g.1 0 0)
-        else (if j = 0 then 0 else g.1 1 0)
+        if i = 0 then (if j = 0 then -(g.val.det) / g.val 1 0 else g.val 0 0)
+        else (if j = 0 then 0 else g.val 1 0)
     have hdetB : B.det ≠ 0 := by
       rw [Matrix.det_fin_two]
-      have hdetg : g.1.det ≠ 0 := ((Matrix.isUnit_iff_isUnit_det g.1).1 g.isUnit).ne_zero
-      have hB00 : B 0 0 = -(g.1.det) / g.1 1 0 := rfl
-      have hB01 : B 0 1 = g.1 0 0 := rfl
+      have hdetg : g.val.det ≠ 0 := ((Matrix.isUnit_iff_isUnit_det g.val).1 g.isUnit).ne_zero
+      have hB00 : B 0 0 = -(g.val.det) / g.val 1 0 := rfl
+      have hB01 : B 0 1 = g.val 0 0 := rfl
       have hB10 : B 1 0 = 0 := rfl
-      have hB11 : B 1 1 = g.1 1 0 := rfl
+      have hB11 : B 1 1 = g.val 1 0 := rfl
       rw [hB00, hB01, hB10, hB11, mul_zero, sub_zero, neg_div, neg_mul,
         div_mul_cancel₀ _ hc, neg_ne_zero]
       exact hdetg
     refine ⟨Matrix.GeneralLinearGroup.mkOfDetNeZero B hdetB, ?_, s, ?_⟩
-    · simp [B]
+    · exact mem_upperTriangularGroup_finTwo_iff.2 (by simp [B])
     · ext i j
       fin_cases i <;> fin_cases j <;> dsimp
       · simp [B, s, Matrix.mul_apply, Fin.sum_univ_two]
@@ -977,17 +951,17 @@ private lemma aeval_smul_finTwo_homog {q : MvPolynomial (Fin 2) (MvPolynomial σ
 /-- **Borel non-degeneration / `GL₂`-saturation closedness**: over an algebraically closed field
 `K`, if `GL (Fin 2) K` acts rationally on `σ → K` (coordinates given by polynomials in the matrix
 entries divided by powers of `det g`) and `Z ⊆ σ → K` is Zariski closed and stable under
-`upperBorelGL2 K`, then the `GL (Fin 2) K`-saturation `{x | ∃ g : GL (Fin 2) K, g • x ∈ Z}` is
-Zariski closed in `σ → K`. -/
+`TauCeti.upperTriangularGroup (Fin 2) K`, then the `GL (Fin 2) K`-saturation
+`{x | ∃ g : GL (Fin 2) K, g • x ∈ Z}` is Zariski closed in `σ → K`. -/
 theorem isClosed_affineZariski_gl2Action_of_borelStable [IsAlgClosed K]
     [MulAction (GL (Fin 2) K) (σ → K)]
     (P : σ → MvPolynomial ((Fin 2 × Fin 2) ⊕ σ) K) (N : σ → ℕ)
     (hact : ∀ (g : GL (Fin 2) K) (x : σ → K) (i : σ),
       (g • x) i =
-        MvPolynomial.aeval (Sum.elim (fun p : Fin 2 × Fin 2 ↦ g.1 p.1 p.2) x) (P i) /
-          (g.1.det) ^ (N i))
+        MvPolynomial.aeval (Sum.elim (fun p : Fin 2 × Fin 2 ↦ g.val p.1 p.2) x) (P i) /
+          (g.val.det) ^ (N i))
     {Z : Set (σ → K)} (hZ : @IsClosed (σ → K) (affineZariskiTopology K σ) Z)
-    (hB : ∀ b ∈ upperBorelGL2 K, ∀ x ∈ Z, b • x ∈ Z) :
+    (hB : ∀ b ∈ TauCeti.upperTriangularGroup (Fin 2) K, ∀ x ∈ Z, b • x ∈ Z) :
     @IsClosed (σ → K) (affineZariskiTopology K σ)
       {x : σ → K | ∃ g : GL (Fin 2) K, g • x ∈ Z} := by
   classical
@@ -998,7 +972,7 @@ theorem isClosed_affineZariski_gl2Action_of_borelStable [IsAlgClosed K]
     MvPolynomial.X (Sum.inl 0) * MvPolynomial.X (Sum.inr (Sum.inl 1)) -
       MvPolynomial.X (Sum.inl 1) * MvPolynomial.X (Sum.inr (Sum.inl 0))
   let P' : σ → MvPolynomial (Fin 2 ⊕ (Fin 2 ⊕ σ)) K := fun i ↦
-    MvPolynomial.bind₁ (Sum.elim matVar (fun s ↦ MvPolynomial.X (Sum.inr (Sum.inr s)))) (P i)
+    MvPolynomial.aeval (Sum.elim matVar (fun s ↦ MvPolynomial.X (Sum.inr (Sum.inr s)))) (P i)
   let Q' : σ → MvPolynomial (Fin 2 ⊕ (Fin 2 ⊕ σ)) K := fun i ↦ detPoly ^ (N i)
   let matOf (v u : Fin 2 → K) : Matrix (Fin 2) (Fin 2) K :=
     Matrix.of fun i j ↦ if i = 0 then v j else u j
@@ -1008,7 +982,7 @@ theorem isClosed_affineZariski_gl2Action_of_borelStable [IsAlgClosed K]
   have hP'_eval (v u : Fin 2 → K) (x : σ → K) (i : σ) :
       MvPolynomial.aeval (Sum.elim v (Sum.elim u x)) (P' i) =
         MvPolynomial.aeval (Sum.elim (fun p : Fin 2 × Fin 2 ↦ matOf v u p.1 p.2) x) (P i) := by
-    simp only [P', MvPolynomial.aeval_bind₁]
+    simp only [P', MvPolynomial.comp_aeval_apply]
     refine congrArg (fun φ ↦ MvPolynomial.aeval φ (P i)) (funext fun w ↦ ?_)
     rcases w with p | s
     · simp only [Sum.elim_inl, matVar, matOf, Matrix.of_apply]; split_ifs <;> simp
@@ -1016,7 +990,7 @@ theorem isClosed_affineZariski_gl2Action_of_borelStable [IsAlgClosed K]
   let eV := MvPolynomial.sumAlgEquiv K (Fin 2) (Fin 2 ⊕ σ)
   let eU := MvPolynomial.sumAlgEquiv K (Fin 2) σ
   let F : (I × (Fin 2 →₀ ℕ) × ℕ) → MvPolynomial (Fin 2 ⊕ σ) K := fun ⟨p, μ, d⟩ ↦
-    eU.symm (MvPolynomial.homogeneousComponent d (eU ((eV (clearDenom P' Q' p.1)).coeff μ)))
+    eU.symm (MvPolynomial.homogeneousComponent d (eU ((eV (clearDenom P' Q' p.val)).coeff μ)))
   have hF_hom (idx : I × (Fin 2 →₀ ℕ) × ℕ) : (eU (F idx)).IsHomogeneous idx.2.2 := by
     simp only [F, AlgEquiv.apply_symm_apply]
     exact MvPolynomial.homogeneousComponent_isHomogeneous idx.2.2 _
@@ -1069,10 +1043,10 @@ theorem isClosed_affineZariski_gl2Action_of_borelStable [IsAlgClosed K]
     exact (RingHom.congr_fun hcomp (clearDenom P' Q' p)).symm
   constructor
   · rintro ⟨g, hg⟩
-    let u : Fin 2 → K := fun j ↦ g.1 1 j
+    let u : Fin 2 → K := fun j ↦ g.val 1 j
     have hu : u ≠ 0 := fun h0 ↦
-      ((Matrix.isUnit_iff_isUnit_det g.1).1 g.isUnit).ne_zero (by
-        rw [Matrix.det_fin_two, show g.1 1 0 = u 0 from rfl, show g.1 1 1 = u 1 from rfl, h0]
+      ((Matrix.isUnit_iff_isUnit_det g.val).1 g.isUnit).ne_zero (by
+        rw [Matrix.det_fin_two, show g.val 1 0 = u 0 from rfl, show g.val 1 1 = u 1 from rfl, h0]
         simp)
     refine ⟨u, hu, fun ⟨⟨p, hpI⟩, μ, d⟩ ↦ ?_⟩
     have hvan_c (c : K) (hc : c ≠ 0) :
@@ -1112,12 +1086,12 @@ theorem isClosed_affineZariski_gl2Action_of_borelStable [IsAlgClosed K]
           exact mul_ne_zero hc hdet_u
         rw [hclear v (c • u) hdet_cu p]
         let g' : GL (Fin 2) K := Matrix.GeneralLinearGroup.mkOfDetNeZero (matOf v (c • u)) hdet_cu
-        have hb : g' * g⁻¹ ∈ upperBorelGL2 K := by
-          rw [mem_upperBorelGL2_iff]
-          have hrow (j : Fin 2) : g'.1 1 j = c * g.1 1 j := by simp [g', matOf, u]
-          have heq10 : (g'.1 * g⁻¹.1) 1 0 = c * (g.1 * g⁻¹.1) 1 0 := by
+        have hb : g' * g⁻¹ ∈ TauCeti.upperTriangularGroup (Fin 2) K := by
+          rw [mem_upperTriangularGroup_finTwo_iff]
+          have hrow (j : Fin 2) : g'.val 1 j = c * g.val 1 j := by simp [g', matOf, u]
+          have heq10 : (g'.val * g⁻¹.val) 1 0 = c * (g.val * g⁻¹.val) 1 0 := by
             simp [Matrix.mul_apply, Fin.sum_univ_two, hrow]; ring
-          rw [show g.1 * g⁻¹.1 = 1 from by rw [← Units.val_mul, mul_inv_cancel, Units.val_one]]
+          rw [show g.val * g⁻¹.val = 1 from by rw [← Units.val_mul, mul_inv_cancel, Units.val_one]]
             at heq10
           simpa [Matrix.one_apply_ne (by decide : (1 : Fin 2) ≠ 0)] using heq10
         have hmemZ : g' • x ∈ MvPolynomial.zeroLocus K I := by
@@ -1181,62 +1155,65 @@ theorem isClosed_affineZariski_gl2Action_of_lowerBorelStable [IsAlgClosed K]
     (P : σ → MvPolynomial ((Fin 2 × Fin 2) ⊕ σ) K) (N : σ → ℕ)
     (hact : ∀ (g : GL (Fin 2) K) (x : σ → K) (i : σ),
       (g • x) i =
-        MvPolynomial.aeval (Sum.elim (fun p : Fin 2 × Fin 2 ↦ g.1 p.1 p.2) x) (P i) /
-          (g.1.det) ^ (N i))
+        MvPolynomial.aeval (Sum.elim (fun p : Fin 2 × Fin 2 ↦ g.val p.1 p.2) x) (P i) /
+          (g.val.det) ^ (N i))
     {Z : Set (σ → K)} (hZ : @IsClosed (σ → K) (affineZariskiTopology K σ) Z)
     (hB : ∀ b ∈ lowerBorelGL2 K, ∀ x ∈ Z, b • x ∈ Z) :
     @IsClosed (σ → K) (affineZariskiTopology K σ)
       {x : σ → K | ∃ g : GL (Fin 2) K, g • x ∈ Z} := by
-  let w : GL (Fin 2) K := bruhatSwapGL2 K
+  let w : GL (Fin 2) K := TauCeti.GL2WeylElement K
   let Z' : Set (σ → K) := (fun y ↦ w • y) ⁻¹' Z
   have hZ'_closed : @IsClosed (σ → K) (affineZariskiTopology K σ) Z' := by
     obtain ⟨I, rfl⟩ := isClosed_affineZariski_iff.1 hZ
-    let Q : σ → MvPolynomial σ K := fun i ↦ MvPolynomial.bind₁
-      (Sum.elim (fun p : Fin 2 × Fin 2 ↦ MvPolynomial.C (w.1 p.1 p.2)) MvPolynomial.X) (P i) *
-        MvPolynomial.C ((w.1.det ^ (N i))⁻¹)
+    let Q : σ → MvPolynomial σ K := fun i ↦ MvPolynomial.aeval
+      (Sum.elim (fun p : Fin 2 × Fin 2 ↦ MvPolynomial.C (w.val p.1 p.2)) MvPolynomial.X) (P i) *
+        MvPolynomial.C ((w.val.det ^ (N i))⁻¹)
     have hcont : @Continuous (σ → K) (σ → K) (affineZariskiTopology K σ)
         (affineZariskiTopology K σ) (fun y ↦ w • y) := by
       have hfun : (fun y : σ → K ↦ w • y) = (fun y i ↦ MvPolynomial.aeval y (Q i)) := by
         funext y i
-        rw [hact w y i, map_mul, MvPolynomial.aeval_C, MvPolynomial.aeval_bind₁, div_eq_mul_inv]
+        rw [hact w y i, map_mul, MvPolynomial.aeval_C, MvPolynomial.comp_aeval_apply,
+          div_eq_mul_inv]
         congr 1
         exact congrArg (fun φ ↦ MvPolynomial.aeval φ (P i)) (funext fun u ↦ by
           rcases u with p | s <;> simp)
       rw [hfun]; exact continuous_affineZariski_poly Q
     exact @IsClosed.preimage _ _ (affineZariskiTopology K σ) (affineZariskiTopology K σ) _
       hcont _ (isClosed_affineZariski_zeroLocus I)
-  have hB' : ∀ b ∈ upperBorelGL2 K, ∀ x ∈ Z', b • x ∈ Z' := by
+  have hB' : ∀ b ∈ TauCeti.upperTriangularGroup (Fin 2) K, ∀ x ∈ Z', b • x ∈ Z' := by
     intro b hb x hx; change w • (b • x) ∈ Z
     have hwb : w * b * w ∈ lowerBorelGL2 K := by
       rw [mem_lowerBorelGL2_iff]
-      simp only [Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two, bruhatSwapGL2_apply, w]
-      have hb10 : b.1 1 0 = 0 := hb; simp [hb10]
+      have hb10 : b.val 1 0 = 0 := mem_upperTriangularGroup_finTwo_iff.1 hb
+      simp [Units.val_mul, Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two, w,
+        TauCeti.coe_gl2WeylElement, hb10]
     have hsmul : w • (b • x) = (w * b * w) • (w • x) := by
       calc w • (b • x) = (w * b) • x := (mul_smul _ _ _).symm
-        _ = (w * b * (w * w)) • x := by rw [bruhatSwapGL2_sq, mul_one]
+        _ = (w * b * (w * w)) • x := by rw [TauCeti.gl2WeylElement_mul_self, mul_one]
         _ = (w * b * w) • (w • x) := by simp [mul_smul, mul_assoc]
     rw [hsmul]; exact hB _ hwb _ hx
   rw [show {x : σ → K | ∃ g : GL (Fin 2) K, g • x ∈ Z} =
       {x : σ → K | ∃ g : GL (Fin 2) K, g • x ∈ Z'} by
     ext x; constructor
     · rintro ⟨g, hg⟩; refine ⟨w * g, ?_⟩
-      change w • ((w * g) • x) ∈ Z; rwa [← mul_smul, ← mul_assoc, bruhatSwapGL2_sq, one_mul]
+      change w • ((w * g) • x) ∈ Z
+      rwa [← mul_smul, ← mul_assoc, TauCeti.gl2WeylElement_mul_self, one_mul]
     · rintro ⟨g, hg⟩; exact ⟨w * g, by rwa [mul_smul]⟩]
   exact isClosed_affineZariski_gl2Action_of_borelStable P N hact hZ'_closed hB'
 
 /-- **Borel non-degeneration criterion**: if `Z ⊆ σ → K` is Zariski closed and stable under
-`upperBorelGL2 K`, and every point of `S` lies in `GL (Fin 2) K • Z`, then every point `x` in
-`MvPolynomial.zariskiClosure K S` also lies in `GL (Fin 2) K • Z` (and in particular satisfies
-`x ∈ Z` or `bruhatShearGL2 K s • x ∈ Z` for some `s : K`). -/
+`TauCeti.upperTriangularGroup (Fin 2) K`, and every point of `S` lies in `GL (Fin 2) K • Z`, then
+every point `x` in `MvPolynomial.zariskiClosure K S` also lies in `GL (Fin 2) K • Z` (and in
+particular satisfies `x ∈ Z` or `bruhatShearGL2 K s • x ∈ Z` for some `s : K`). -/
 theorem mem_gl2_orbit_of_mem_zariskiClosure_of_borelStable [IsAlgClosed K]
     [MulAction (GL (Fin 2) K) (σ → K)]
     (P : σ → MvPolynomial ((Fin 2 × Fin 2) ⊕ σ) K) (N : σ → ℕ)
     (hact : ∀ (g : GL (Fin 2) K) (x : σ → K) (i : σ),
       (g • x) i =
-        MvPolynomial.aeval (Sum.elim (fun p : Fin 2 × Fin 2 ↦ g.1 p.1 p.2) x) (P i) /
-          (g.1.det) ^ (N i))
+        MvPolynomial.aeval (Sum.elim (fun p : Fin 2 × Fin 2 ↦ g.val p.1 p.2) x) (P i) /
+          (g.val.det) ^ (N i))
     {Z S : Set (σ → K)} (hZ : @IsClosed (σ → K) (affineZariskiTopology K σ) Z)
-    (hB : ∀ b ∈ upperBorelGL2 K, ∀ y ∈ Z, b • y ∈ Z)
+    (hB : ∀ b ∈ TauCeti.upperTriangularGroup (Fin 2) K, ∀ y ∈ Z, b • y ∈ Z)
     (hS : S ⊆ {y : σ → K | ∃ g : GL (Fin 2) K, g • y ∈ Z})
     {x : σ → K} (hx : x ∈ MvPolynomial.zariskiClosure K S) :
     (∃ g : GL (Fin 2) K, g • x ∈ Z) ∧ (x ∈ Z ∨ ∃ s : K, bruhatShearGL2 K s • x ∈ Z) := by
@@ -1246,9 +1223,13 @@ theorem mem_gl2_orbit_of_mem_zariskiClosure_of_borelStable [IsAlgClosed K]
     rw [← closure_affineZariski_eq_zariskiClosure]; exact closure_minimal hS hclosed
   obtain ⟨g, hg⟩ := hsub hx; refine ⟨⟨g, hg⟩, ?_⟩
   rcases gl2_bruhat_decomp g with hgb | ⟨b, hb, s, rfl⟩
-  · left; simpa [← mul_smul] using hB g⁻¹ ((upperBorelGL2 K).inv_mem hgb) (g • x) hg
+  · left
+    simpa [← mul_smul] using
+      hB g⁻¹ ((TauCeti.upperTriangularGroup (Fin 2) K).inv_mem hgb) (g • x) hg
   · right; refine ⟨s, ?_⟩
-    simpa [mul_smul] using hB b⁻¹ ((upperBorelGL2 K).inv_mem hb) ((b * bruhatShearGL2 K s) • x) hg
+    simpa [mul_smul] using
+      hB b⁻¹ ((TauCeti.upperTriangularGroup (Fin 2) K).inv_mem hb)
+        ((b * bruhatShearGL2 K s) • x) hg
 
 end GL2Saturation
 
@@ -1294,8 +1275,8 @@ theorem isOpen_affineZariski_subspace_of_disjoint {ι : Type*} [Finite ι]
     ext x; refine ⟨fun hx ↦ ⟨hOC hx, show (⟨x, hOC hx⟩ : C i₀) ∈ ((↑) : C i₀ → σ → K) ⁻¹' U from
       hUO ▸ hx⟩, fun ⟨hxC, hxU⟩ ↦ show (⟨x, hxC⟩ : C i₀) ∈ ((↑) : C i₀ → σ → K) ⁻¹' O from
       hUO.symm ▸ hxU⟩
-  let B : Set (σ → K) := ⋃ i : {i : ι // i ≠ i₀}, C i.1
-  have hB_closed : IsClosed B := isClosed_iUnion_of_finite fun i ↦ hclosed i.1
+  let B : Set (σ → K) := ⋃ i : {i : ι // i ≠ i₀}, C i.val
+  have hB_closed : IsClosed B := isClosed_iUnion_of_finite fun i ↦ hclosed i.val
   let U' : Set (σ → K) := U \ B
   have hVO : V ∩ U' = O := by
     ext x; refine ⟨fun ⟨hxV, hxU, hxB⟩ ↦ ?_, fun hxO ↦ ?_⟩

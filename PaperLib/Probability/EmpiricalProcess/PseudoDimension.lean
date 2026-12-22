@@ -31,12 +31,20 @@ high-probability uniform deviation bounds, and canonical `[Nontrivial]` witnesse
   `ProbabilityTheory.HasPseudoDimLe.measureReal_empiricalSupDiscrepancy_lossClass_ge_le`,
   `ProbabilityTheory.HasPseudoDimLe.measureReal_empiricalSupDiscrepancy_lossClass_gt_le`,
   `ProbabilityTheory.measureReal_empiricalSupDiscrepancy_ge_delta_of_uniform_cover`.
+- `Real.clipReal`, `ProbabilityTheory.clipClass`, `ProbabilityTheory.HasPseudoDimLe.clipClass`,
+  `ProbabilityTheory.hasPseudoDimLe_clipClass`, `ProbabilityTheory.pseudoDim_clipClass_le`.
 - `ProbabilityTheory.constRealClass`, `ProbabilityTheory.affineRealClass`,
   `ProbabilityTheory.pseudoDim_constRealClass`, `ProbabilityTheory.pseudoDim_affineRealClass`,
   `ProbabilityTheory.exists_nontrivial_pseudoDim_separation`.
+
+## References
+
+* Maria-Florina Balcan, Siddharth Prasad, Tuomas Sandholm, Ellen Vitercik, *Improved Sample
+  Complexity Bounds for Branch-and-Cut*, arXiv:2111.11207 (2021) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 open Filter MeasureTheory Real Set
@@ -50,7 +58,7 @@ section PseudoShattering
 variable {α : Type*}
 
 /-- Pollard pseudo-shattering of $x$ with witnesses $y$ by $\mathcal{F}$. -/
-def PseudoShatters {m : ℕ} (ℱ : Set (α → ℝ)) (x : Fin m → α) (y : Fin m → ℝ) : Prop :=
+@[expose] def PseudoShatters {m : ℕ} (ℱ : Set (α → ℝ)) (x : Fin m → α) (y : Fin m → ℝ) : Prop :=
   ∀ γ : Fin m → Bool, ∃ f ∈ ℱ, ∀ i : Fin m, (y i < f (x i)) ↔ γ i = true
 
 lemma pseudoShatters_def {m : ℕ} (ℱ : Set (α → ℝ)) (x : Fin m → α) (y : Fin m → ℝ) :
@@ -75,7 +83,7 @@ theorem PseudoShatters.injective_pair {m : ℕ} {ℱ : Set (α → ℝ)} {x : Fi
   obtain ⟨hx, hy⟩ := Prod.mk.inj hij; rw [hx, hy] at hi; exact hj hi
 
 /-- Strict subgraph set $\{(a, t) \in \alpha \times \mathbb{R} \mid t < f(a)\}$ of $f$. -/
-def subgraphSet (f : α → ℝ) : Set (α × ℝ) := { p | p.2 < f p.1 }
+@[expose] def subgraphSet (f : α → ℝ) : Set (α × ℝ) := { p | p.2 < f p.1 }
 
 lemma subgraphSet_def (f : α → ℝ) : subgraphSet f = { p : α × ℝ | p.2 < f p.1 } := rfl
 
@@ -83,7 +91,7 @@ lemma subgraphSet_def (f : α → ℝ) : subgraphSet f = { p : α × ℝ | p.2 <
     p ∈ subgraphSet f ↔ p.2 < f p.1 := Iff.rfl
 
 /-- Strict subgraph set family $\{\mathrm{subgraphSet}(f) : f \in \mathcal{F}\}$. -/
-def subgraphClass (ℱ : Set (α → ℝ)) : Set (Set (α × ℝ)) := subgraphSet '' ℱ
+@[expose] def subgraphClass (ℱ : Set (α → ℝ)) : Set (Set (α × ℝ)) := subgraphSet '' ℱ
 
 lemma subgraphClass_def (ℱ : Set (α → ℝ)) : subgraphClass ℱ = subgraphSet '' ℱ := rfl
 
@@ -127,7 +135,7 @@ theorem pseudoShatters_iff_shattersSet_subgraphClass {m : ℕ} {ℱ : Set (α �
     · exact (show p i ∈ Set.range p ∩ subgraphSet f from hEq.symm ▸ ⟨i, htrue, rfl⟩).2
 
 /-- Bounded pseudo-dimension: `subgraphClass ℱ` has VC dimension at most $d \in \mathbb{N}$. -/
-def HasPseudoDimLe (ℱ : Set (α → ℝ)) (d : ℕ) : Prop := HasVCDimLe (subgraphClass ℱ) d
+@[expose] def HasPseudoDimLe (ℱ : Set (α → ℝ)) (d : ℕ) : Prop := HasVCDimLe (subgraphClass ℱ) d
 
 lemma hasPseudoDimLe_def (ℱ : Set (α → ℝ)) (d : ℕ) :
     HasPseudoDimLe ℱ d = HasVCDimLe (subgraphClass ℱ) d := rfl
@@ -141,11 +149,11 @@ theorem hasPseudoDimLe_iff {ℱ : Set (α → ℝ)} {d : ℕ} :
     have hcoe : (S : Set (α × ℝ)) = Set.range fun i ↦ (x i, y i) := by ext q; simp [S]
     exact h S (by simp [S]) (hcoe.symm ▸ hvc)
   · let e : Fin (d + 1) ≃ S := (Fintype.equivFinOfCardEq (by simpa using hcard)).symm
-    let x : Fin (d + 1) → α := fun i ↦ (e i).1.1; let y : Fin (d + 1) → ℝ := fun i ↦ (e i).1.2
+    let x : Fin (d + 1) → α := fun i ↦ (e i).val.1; let y : Fin (d + 1) → ℝ := fun i ↦ (e i).val.2
     have hinj : Function.Injective (fun i ↦ (x i, y i)) :=
       fun _ _ hij ↦ e.injective (Subtype.ext hij)
     have hrng : Set.range (fun i ↦ (x i, y i)) = (S : Set (α × ℝ)) := by
-      ext q; exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hq ↦ ⟨e.symm ⟨q, hq⟩, by simp [x, y]⟩⟩
+      ext q; exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hq ↦ ⟨e.symm ⟨q, hq⟩, by simp [x, y]⟩⟩
     exact h x y (pseudoShatters_iff_shattersSet_subgraphClass.mpr ⟨hinj, hrng.symm ▸ hshat⟩)
 
 /-- Restricting to a subclass $\mathcal{F} \subseteq \mathcal{G}$ preserves `HasPseudoDimLe`. -/
@@ -166,7 +174,7 @@ theorem hasPseudoDimLe_singleton (f : α → ℝ) (d : ℕ) : HasPseudoDimLe ({f
   rw [hasPseudoDimLe_def, subgraphClass_singleton]; exact hasVCDimLe_singleton (subgraphSet f) d
 
 /-- Pollard pseudo-dimension $\mathrm{Pdim}(\mathcal{F}) \in \mathbb{N}_\infty$. -/
-def pseudoDim (ℱ : Set (α → ℝ)) : ℕ∞ :=
+@[expose] def pseudoDim (ℱ : Set (α → ℝ)) : ℕ∞ :=
   sSup ((Nat.cast : ℕ → ℕ∞) '' { m : ℕ | ∃ (x : Fin m → α) (y : Fin m → ℝ), PseudoShatters ℱ x y })
 
 lemma pseudoDim_def (ℱ : Set (α → ℝ)) : pseudoDim ℱ = sSup ((Nat.cast : ℕ → ℕ∞) ''
@@ -195,13 +203,233 @@ theorem pseudoDim_mono {ℱ 𝒢 : Set (α → ℝ)} (hsub : ℱ ⊆ 𝒢) : pse
   sSup_le_sSup fun _ ⟨m, ⟨x, y, h⟩, hEq⟩ ↦ ⟨m, ⟨x, y, h.mono_left hsub⟩, hEq⟩
 end PseudoShattering
 
-/-! ### 2. Sample Restrictions and Anthony–Bartlett Uniform $L^\infty$ Covering Bounds -/
+end ProbabilityTheory
+
+/-! ### 2. Symmetric Real Clipping and Clipped Function Classes -/
+
+namespace Real
+
+/-- Symmetric clipping $\mathrm{clip}_M(t) := \max(-M, \min(M, t))$ onto $[-M, M]$. -/
+@[expose] def clipReal (M t : ℝ) : ℝ := max (-M) (min M t)
+
+/-- Definitional expansion of `Real.clipReal`. -/
+lemma clipReal_def (M t : ℝ) : clipReal M t = max (-M) (min M t) := rfl
+
+/-- Symmetric clipping at height `0` collapses every real number to `0`. -/
+@[simp, grind =] theorem clipReal_zero (t : ℝ) : clipReal 0 t = 0 := by
+  rw [clipReal_def, neg_zero]; exact max_eq_left (min_le_left 0 t)
+
+/-- Symmetric clipping at nonnegative height `M` fixes `0`. -/
+@[simp] theorem clipReal_zero_right {M : ℝ} (hM : 0 ≤ M) : clipReal M 0 = 0 := by
+  rw [clipReal_def, min_eq_right hM, max_eq_right (neg_nonpos.mpr hM)]
+
+/-- When $M \le 0$, $\mathrm{clip}_M(t) = -M$ is constant on $\mathbb{R}$. -/
+theorem clipReal_of_nonpos {M : ℝ} (hM : M ≤ 0) (t : ℝ) : clipReal M t = -M :=
+  max_eq_left ((min_le_left M t).trans (by linarith))
+
+/-- Lower bound $-M \le \mathrm{clip}_M(t)$ valid for every $M, t \in \mathbb{R}$. -/
+theorem neg_le_clipReal (M t : ℝ) : -M ≤ clipReal M t := le_max_left (-M) (min M t)
+
+/-- Upper bound $\mathrm{clip}_M(t) \le M$ valid whenever $0 \le M$. -/
+theorem clipReal_le {M : ℝ} (hM : 0 ≤ M) (t : ℝ) : clipReal M t ≤ M :=
+  max_le (by linarith) (min_le_left M t)
+
+/-- Clipped values lie in $[-M, M]$ whenever $0 \le M$. -/
+theorem clipReal_mem_Icc {M : ℝ} (hM : 0 ≤ M) (t : ℝ) : clipReal M t ∈ Set.Icc (-M) M :=
+  ⟨neg_le_clipReal M t, clipReal_le hM t⟩
+
+/-- Clipped values satisfy $|\mathrm{clip}_M(t)| \le M$ whenever $0 \le M$. -/
+theorem abs_clipReal_le {M : ℝ} (hM : 0 ≤ M) (t : ℝ) : |clipReal M t| ≤ M :=
+  abs_le.mpr (clipReal_mem_Icc hM t)
+
+/-- Symmetric clipping acts as the identity on $[-M, M]$. -/
+theorem clipReal_eq_self {M t : ℝ} (ht : t ∈ Set.Icc (-M) M) : clipReal M t = t := by
+  rw [clipReal_def, min_eq_right ht.2, max_eq_right ht.1]
+
+/-- Symmetric clipping acts as the identity when $|t| \le M$. -/
+theorem clipReal_eq_self_of_abs_le {M t : ℝ} (ht : |t| ≤ M) : clipReal M t = t :=
+  clipReal_eq_self (abs_le.mp ht)
+
+/-- Symmetric clipping is $1$-Lipschitz for every $M \in \mathbb{R}$. -/
+theorem abs_clipReal_sub_clipReal_le (M t₁ t₂ : ℝ) :
+    |clipReal M t₁ - clipReal M t₂| ≤ |t₁ - t₂| := by
+  have hmin : ∀ a b : ℝ, |min M a - min M b| ≤ |a - b| := fun a b ↦ by
+    have h1 := le_abs_self (a - b); have h2 := neg_le_abs (a - b)
+    rcases le_total M a with ha | ha <;> rcases le_total M b with hb | hb
+    · simp [ha, hb]
+    · rw [min_eq_left ha, min_eq_right hb, abs_le]; constructor <;> linarith
+    · rw [min_eq_right ha, min_eq_left hb, abs_le]; constructor <;> linarith
+    · rw [min_eq_right ha, min_eq_right hb]
+  have hmax : ∀ a b : ℝ, |max (-M) a - max (-M) b| ≤ |a - b| := fun a b ↦ by
+    have h1 := le_abs_self (a - b); have h2 := neg_le_abs (a - b)
+    rcases le_total (-M) a with ha | ha <;> rcases le_total (-M) b with hb | hb
+    · rw [max_eq_right ha, max_eq_right hb]
+    · rw [max_eq_right ha, max_eq_left hb, abs_le]; constructor <;> linarith
+    · rw [max_eq_left ha, max_eq_right hb, abs_le]; constructor <;> linarith
+    · simp [ha, hb]
+  rw [clipReal_def, clipReal_def]; exact (hmax _ _).trans (hmin t₁ t₂)
+
+/-- Clipping to $[-M, M]$ never increases distance to any target $y \in [-M, M]$. -/
+theorem abs_clipReal_sub_le_abs_sub {M t y : ℝ} (hy : |y| ≤ M) :
+    |clipReal M t - y| ≤ |t - y| := by
+  calc |clipReal M t - y| = |clipReal M t - clipReal M y| := by
+        rw [clipReal_eq_self_of_abs_le hy]
+    _ ≤ |t - y| := abs_clipReal_sub_clipReal_le M t y
+
+/-- Monotonicity of `Real.clipReal M`. -/
+theorem clipReal_mono (M : ℝ) {t₁ t₂ : ℝ} (h : t₁ ≤ t₂) : clipReal M t₁ ≤ clipReal M t₂ :=
+  max_le_max_left (-M) (min_le_min_left M h)
+
+/-- Bundled monotonicity of `Real.clipReal M`. -/
+theorem monotone_clipReal (M : ℝ) : Monotone (clipReal M) := fun _ _ h ↦ clipReal_mono M h
+
+/-- Continuity of `Real.clipReal M`. -/
+@[continuity, fun_prop] theorem continuous_clipReal (M : ℝ) : Continuous (clipReal M) :=
+  continuous_const.max (continuous_const.min continuous_id)
+
+/-- Borel measurability of `Real.clipReal M`. -/
+@[fun_prop] theorem measurable_clipReal (M : ℝ) : Measurable (clipReal M) :=
+  (continuous_clipReal M).measurable
+
+/-- Branch formula for `Real.clipReal` when $0 \le M$. -/
+theorem clipReal_of_nonneg_eq_ite {M : ℝ} (hM : 0 ≤ M) (t : ℝ) :
+    clipReal M t = if t = 0 then 0 else if 0 < t then min M t else -min M (-t) := by
+  rcases lt_trichotomy t 0 with hlt | rfl | hgt
+  · rw [ite_eq_right hlt.ne, ite_eq_right hlt.not_gt, clipReal_def,
+      min_eq_right (hlt.le.trans hM)]
+    rcases le_total (-M) t with h | h
+    · rw [max_eq_right h, min_eq_right (by linarith), neg_neg]
+    · rw [max_eq_left h, min_eq_left (by linarith)]
+  · simp [clipReal_zero_right hM]
+  · rw [ite_eq_right hgt.ne', ite_eq_left hgt, clipReal_def]
+    exact max_eq_right (le_min (by linarith) (by linarith))
+
+/-- Odd symmetry of symmetric clipping for $0 \le M$. -/
+theorem clipReal_neg {M : ℝ} (hM : 0 ≤ M) (t : ℝ) : clipReal M (-t) = -clipReal M t := by
+  rw [clipReal_of_nonneg_eq_ite hM, clipReal_of_nonneg_eq_ite hM]
+  rcases lt_trichotomy t 0 with h | rfl | h
+  · rw [ite_eq_right h.ne, ite_eq_right h.not_gt, ite_eq_right (neg_ne_zero.mpr h.ne),
+      ite_eq_left (neg_pos.mpr h), neg_neg]
+  · simp
+  · rw [ite_eq_right h.ne', ite_eq_left h, ite_eq_right (neg_ne_zero.mpr h.ne'),
+      ite_eq_right (not_lt.mpr (neg_nonpos.mpr h.le)), neg_neg]
+
+/-- Sign-magnitude identity $\mathrm{clip}_M(t) = \min(M, |t|) \cdot \mathrm{sign}(t)$ for
+$0 \le M$. -/
+theorem clipReal_of_nonneg_eq_min_abs_sign {M : ℝ} (hM : 0 ≤ M) (t : ℝ) :
+    clipReal M t = min M |t| * (SignType.sign t : ℝ) := by
+  rw [clipReal_of_nonneg_eq_ite hM]
+  rcases lt_trichotomy t 0 with hlt | rfl | hgt
+  · rw [ite_eq_right hlt.ne, ite_eq_right hlt.not_gt, _root_.sign_neg hlt,
+      SignType.coe_neg_one, abs_of_neg hlt, mul_neg_one]
+  · simp
+  · rw [ite_eq_right hgt.ne', ite_eq_left hgt, _root_.sign_pos hgt, SignType.coe_one,
+      abs_of_pos hgt, mul_one]
+
+end Real
+
+namespace ProbabilityTheory
+
+section ClipClass
+variable {α : Type*}
+
+/-- Function class obtained by symmetrically clipping each $f \in \mathcal{F}$ to $[-M, M]$. -/
+@[expose] def clipClass (M : ℝ) (ℱ : Set (α → ℝ)) : Set (α → ℝ) :=
+  (fun f a ↦ Real.clipReal M (f a)) '' ℱ
+
+/-- Definitional expansion of `clipClass`. -/
+lemma clipClass_def (M : ℝ) (ℱ : Set (α → ℝ)) :
+    clipClass M ℱ = (fun f a ↦ Real.clipReal M (f a)) '' ℱ := rfl
+
+/-- Membership characterization for `clipClass`. -/
+@[simp, grind =] theorem mem_clipClass_iff {M : ℝ} {ℱ : Set (α → ℝ)} {g : α → ℝ} :
+    g ∈ clipClass M ℱ ↔ ∃ f ∈ ℱ, (fun a ↦ Real.clipReal M (f a)) = g := Iff.rfl
+
+@[simp, grind =] theorem clipClass_empty (M : ℝ) : clipClass M (∅ : Set (α → ℝ)) = ∅ := by
+  simp [clipClass_def]
+
+@[simp, grind =] theorem clipClass_singleton (M : ℝ) (f : α → ℝ) :
+    clipClass M ({f} : Set (α → ℝ)) = {fun a ↦ Real.clipReal M (f a)} := by
+  simp [clipClass_def]
+
+@[simp] theorem clipClass_nonempty_iff {M : ℝ} {ℱ : Set (α → ℝ)} :
+    (clipClass M ℱ).Nonempty ↔ ℱ.Nonempty := image_nonempty
+
+/-- Monotonicity of `clipClass M` under $\mathcal{F} \subseteq \mathcal{G}$. -/
+theorem clipClass_mono (M : ℝ) {ℱ 𝒢 : Set (α → ℝ)} (hsub : ℱ ⊆ 𝒢) :
+    clipClass M ℱ ⊆ clipClass M 𝒢 := image_mono hsub
+
+/-- Countability transfers from $\mathcal{F}$ to `clipClass M ℱ`. -/
+theorem countable_clipClass {M : ℝ} {ℱ : Set (α → ℝ)} (hcount : ℱ.Countable) :
+    (clipClass M ℱ).Countable := hcount.image _
+
+/-- Measurability transfers from $\mathcal{F}$ to `clipClass M ℱ`. -/
+theorem measurable_of_mem_clipClass [MeasurableSpace α] {M : ℝ} {ℱ : Set (α → ℝ)}
+    (hmeas : ∀ f ∈ ℱ, Measurable f) {g : α → ℝ} (hg : g ∈ clipClass M ℱ) : Measurable g := by
+  obtain ⟨f, hf, rfl⟩ := mem_clipClass_iff.mp hg
+  exact (Real.measurable_clipReal M).comp (hmeas f hf)
+
+/-- Every function in `clipClass M ℱ` is uniformly bounded by $M$ whenever $0 \le M$. -/
+theorem abs_le_of_mem_clipClass {M : ℝ} (hM : 0 ≤ M) {ℱ : Set (α → ℝ)} {g : α → ℝ}
+    (hg : g ∈ clipClass M ℱ) (a : α) : |g a| ≤ M := by
+  obtain ⟨f, _, rfl⟩ := mem_clipClass_iff.mp hg; exact Real.abs_clipReal_le hM (f a)
+
+/-- Any sample–threshold tuple pseudo-shattered by `clipClass M ℱ` ($0 \le M$) is already
+pseudo-shattered by $\mathcal{F}$. -/
+theorem PseudoShatters.of_clipClass {m : ℕ} {M : ℝ} (hM : 0 ≤ M) {ℱ : Set (α → ℝ)}
+    {x : Fin m → α} {y : Fin m → ℝ} (h : PseudoShatters (clipClass M ℱ) x y) :
+    PseudoShatters ℱ x y := by
+  rw [pseudoShatters_iff] at h ⊢
+  intro γ
+  obtain ⟨g, hg, hiff⟩ := h γ
+  obtain ⟨f, hf, rfl⟩ := mem_clipClass_iff.mp hg
+  refine ⟨f, hf, fun i ↦ ?_⟩
+  obtain ⟨g₁, hg₁, hiff₁⟩ := h (fun _ ↦ true)
+  obtain ⟨g₀, hg₀, hiff₀⟩ := h (fun _ ↦ false)
+  have hy_lt : y i < M :=
+    ((hiff₁ i).mpr rfl).trans_le (abs_le.mp (abs_le_of_mem_clipClass hM hg₁ (x i))).2
+  have hnegM_le : -M ≤ y i :=
+    (abs_le.mp (abs_le_of_mem_clipClass hM hg₀ (x i))).1.trans
+      (not_lt.mp (by simpa using (hiff₀ i).not))
+  rw [← hiff i]
+  refine ⟨fun hlt ↦ ?_, fun hclip ↦ ?_⟩
+  · dsimp only; rw [Real.clipReal_def]; exact lt_max_of_lt_right (lt_min hy_lt hlt)
+  · by_contra! hle
+    have hc : Real.clipReal M (f (x i)) ≤ y i := by
+      rw [Real.clipReal_def]; exact max_le hnegM_le ((min_le_right _ _).trans hle)
+    exact hclip.not_ge hc
+
+/-- Symmetric clipping does not increase bounded pseudo-dimension (`HasPseudoDimLe`). -/
+theorem HasPseudoDimLe.clipClass {M : ℝ} (hM : 0 ≤ M) {ℱ : Set (α → ℝ)} {d : ℕ}
+    (hpdim : HasPseudoDimLe ℱ d) : HasPseudoDimLe (clipClass M ℱ) d :=
+  hasPseudoDimLe_iff.mpr fun x y hshat ↦ hasPseudoDimLe_iff.mp hpdim x y (hshat.of_clipClass hM)
+
+/-- Symmetric clipping preserves bounded pseudo-dimension (`HasPseudoDimLe`) for arbitrary
+$M \in \mathbb{R}$. -/
+theorem hasPseudoDimLe_clipClass (M : ℝ) {ℱ : Set (α → ℝ)} {d : ℕ}
+    (hpdim : HasPseudoDimLe ℱ d) : HasPseudoDimLe (clipClass M ℱ) d := by
+  rcases le_or_gt M 0 with hM | hM
+  · refine (hasPseudoDimLe_singleton (fun _ : α ↦ -M) d).mono_left ?_
+    rintro _ ⟨f, _, rfl⟩
+    exact funext fun a ↦ Real.clipReal_of_nonpos hM (f a)
+  · exact hpdim.clipClass hM.le
+
+/-- Symmetric clipping does not increase `pseudoDim` whenever $0 \le M$. -/
+theorem pseudoDim_clipClass_le {M : ℝ} (hM : 0 ≤ M) (ℱ : Set (α → ℝ)) :
+    pseudoDim (clipClass M ℱ) ≤ pseudoDim ℱ := by
+  rw [pseudoDim_def, pseudoDim_def]
+  exact sSup_le_sSup fun _ ⟨m, ⟨x, y, h⟩, hEq⟩ ↦ ⟨m, ⟨x, y, h.of_clipClass hM⟩, hEq⟩
+
+end ClipClass
+
+/-! ### 3. Sample Restrictions and Anthony–Bartlett Uniform $L^\infty$ Covering Bounds -/
 
 section UniformCoveringBound
 variable {α : Type*}
 
 /-- Sample evaluation restriction $\mathcal{F}|_x := \{(f(x_i))_i : f \in \mathcal{F}\}$. -/
-def evalSet {κ : Type*} (ℱ : Set (α → ℝ)) (x : κ → α) : Set (κ → ℝ) := (fun f i ↦ f (x i)) '' ℱ
+@[expose] def evalSet {κ : Type*} (ℱ : Set (α → ℝ)) (x : κ → α) : Set (κ → ℝ) :=
+  (fun f i ↦ f (x i)) '' ℱ
 
 lemma evalSet_def {κ : Type*} (ℱ : Set (α → ℝ)) (x : κ → α) :
     evalSet ℱ x = (fun f i ↦ f (x i)) '' ℱ := rfl
@@ -223,7 +451,7 @@ theorem evalSet_mono {κ : Type*} {ℱ 𝒢 : Set (α → ℝ)} (hsub : ℱ ⊆ 
     evalSet ℱ x ⊆ evalSet 𝒢 x := image_mono hsub
 
 /-- Uniform $L^\infty$ covering number $\mathcal{N}_\infty(\varepsilon, \mathcal{F}, n)$. -/
-def uniformLinfCoveringNumber (ε : ℝ≥0) (ℱ : Set (α → ℝ)) (n : ℕ) : ℕ∞ :=
+@[expose] def uniformLinfCoveringNumber (ε : ℝ≥0) (ℱ : Set (α → ℝ)) (n : ℕ) : ℕ∞ :=
   ⨆ x : Fin n → α, Metric.coveringNumber ε (evalSet ℱ x)
 
 lemma uniformLinfCoveringNumber_def (ε : ℝ≥0) (ℱ : Set (α → ℝ)) (n : ℕ) :
@@ -384,7 +612,7 @@ theorem HasPseudoDimLe.uniformLinfCoveringNumber_le_exp_mul_div_pow {ℱ : Set (
     (sum_choose_grid_le_exp_mul_div_pow hd hdn hε hεB)
 end UniformCoveringBound
 
-/-! ### 3. Rademacher Complexity and Uniform Deviation Bounds -/
+/-! ### 4. Rademacher Complexity and Uniform Deviation Bounds -/
 
 section CoveringRademacherAndDeviation
 section CoveringRademacher
@@ -559,7 +787,8 @@ end CoveringRademacher
 section LossClassAndUniformDeviation
 
 /-- Loss-composed function class $\{(a, b) \mapsto \ell(f(a), b) : f \in \mathcal{F}\}$. -/
-def lossClass {α β : Type*} (loss : ℝ → β → ℝ) (ℱ : Set (α → ℝ)) : Set (α × β → ℝ) :=
+@[expose] def lossClass {α β : Type*} (loss : ℝ → β → ℝ) (ℱ : Set (α → ℝ)) :
+    Set (α × β → ℝ) :=
   (fun f p ↦ loss (f p.1) p.2) '' ℱ
 
 lemma lossClass_def {α β : Type*} (loss : ℝ → β → ℝ) (ℱ : Set (α → ℝ)) :
@@ -846,11 +1075,11 @@ end GlobalCoverHoeffding
 end LossClassAndUniformDeviation
 end CoveringRademacherAndDeviation
 
-/-! ### 4. Canonical `[Nontrivial]` Witnesses on `ℝ` -/
+/-! ### 5. Canonical `[Nontrivial]` Witnesses on `ℝ` -/
 
 section CanonicalWitnesses
 /-- Constant real-valued function class $\{x \mapsto c : c \in \mathbb{R}\}$ on $\mathbb{R}$. -/
-def constRealClass : Set (ℝ → ℝ) := Set.range (fun c : ℝ ↦ Function.const ℝ c)
+@[expose] def constRealClass : Set (ℝ → ℝ) := Set.range (fun c : ℝ ↦ Function.const ℝ c)
 
 lemma constRealClass_def : constRealClass = Set.range (fun c : ℝ ↦ Function.const ℝ c) := rfl
 
@@ -888,7 +1117,7 @@ theorem not_hasPseudoDimLe_constRealClass_zero : ¬ HasPseudoDimLe constRealClas
     (le_pseudoDim_of_pseudoShatters pseudoShatters_constRealClass_one)
 
 /-- Affine real-valued function class $\{x \mapsto ax + b : a, b \in \mathbb{R}\}$. -/
-def affineRealClass : Set (ℝ → ℝ) := { f : ℝ → ℝ | ∃ a b : ℝ, f = fun x ↦ a * x + b }
+@[expose] def affineRealClass : Set (ℝ → ℝ) := { f : ℝ → ℝ | ∃ a b : ℝ, f = fun x ↦ a * x + b }
 
 lemma affineRealClass_def :
     affineRealClass = { f : ℝ → ℝ | ∃ a b : ℝ, f = fun x ↦ a * x + b } := rfl

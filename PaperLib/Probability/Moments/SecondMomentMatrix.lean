@@ -1,7 +1,8 @@
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
@@ -52,6 +53,11 @@ Reusable second- and fourth-order matrix moment theory on `EuclideanSpace ℝ ι
   `law_of_total_crossCovariance`, `law_of_total_covariance`, `posSemidef_covMatrix_sub_condExp`
 - `exists_strict_loewner_gap_covMatrix_condExp`, `integral_sum_mul_pow_four_stdGaussian_one`,
   `integral_sum_mul_pow_four_stdGaussian_two`, `l2_opNorm_crossSecondMoment_stdGaussian_eq_one`
+
+## References
+
+* Amirhossein Taghvaei, Bamdad Hosseini, *An Optimal Transport Formulation of Bayes' Law for
+  Nonlinear Filtering Algorithms*, arXiv:2203.11869 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -50,6 +51,11 @@ telescoping induction across branch-point radii.
 - `Hyperelliptic.abs_spiralAngle_sub_le`, `Hyperelliptic.continuousAt_spiralPolarAngle`,
   `Hyperelliptic.isBigO_spiralPolarAngle_sub`: Lipschitz continuity of `spiralAngle` and local
   regularity of `spiralPolarAngle` off `spiralSlit r`.
+
+## References
+
+* Robert Xin Dong, *Boundary asymptotics of the relative Bergman kernel metric for curves*,
+  arXiv:2005.11826 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

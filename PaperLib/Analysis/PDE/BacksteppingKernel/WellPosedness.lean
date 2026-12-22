@@ -37,6 +37,12 @@ $$
   `BacksteppingKernel.existsUnique_classical_backstepping_sol`:
   global $C^1([0, 1] \times [0, \infty))$ regularity, classical closed-loop solution property,
   unit-time stabilization for $t \ge 1$, and existence and uniqueness.
+
+## References
+
+* Mohamed Camil Belhadjoudja, *Backstepping Control of First-Order Hyperbolic Equations in
+  Arbitrary Dimensions with Non-Trapping Characteristics*, arXiv:2605.25217 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -750,8 +756,8 @@ theorem isNormalizedHyperbolicSol_backsteppingClassicalSol {G : ℝ → ℝ} {F 
       have hwe : Continuous we :=
         (hwbar_cont.comp (continuous_id.prodMk continuous_const).continuousOn
           fun y (hy : y ∈ Icc 0 1) ↦ ⟨hy, ht0.le⟩).comp_continuous
-          (continuous_subtype_val.comp (continuous_projIcc (h := zero_le_one)))
-          fun y ↦ (projIcc 0 1 zero_le_one y).2
+          (continuous_subtypeVal.comp (continuous_projIcc (h := zero_le_one)))
+          fun y ↦ (projIcc 0 1 zero_le_one y).property
       have hL : (∫ y in (0 : ℝ)..σ, (∫ τ in y..σ, F σ τ * r (τ, y)) * wbar y t) =
           ∫ y in (0 : ℝ)..σ, ∫ τ in y..σ, Fe (σ, τ) * re (τ, y) * we y :=
         intervalIntegral.integral_congr fun y hy ↦ by
@@ -813,8 +819,8 @@ theorem isNormalizedHyperbolicSol_backsteppingClassicalSol {G : ℝ → ℝ} {F 
         have hwe : Continuous we :=
           (hwbar_cont.comp (continuous_id.prodMk continuous_const).continuousOn
             fun y (hy : y ∈ Icc 0 1) ↦ ⟨hy, ht0.le⟩).comp_continuous
-            (continuous_subtype_val.comp (continuous_projIcc (h := zero_le_one)))
-            fun y ↦ (projIcc 0 1 zero_le_one y).2
+            (continuous_subtypeVal.comp (continuous_projIcc (h := zero_le_one)))
+            fun y ↦ (projIcc 0 1 zero_le_one y).property
         have hint : Continuous fun τ : ℝ ↦ ∫ y in (0 : ℝ)..τ, re (τ, y) * we y :=
           intervalIntegral.continuous_parametric_intervalIntegral_of_continuous (a₀ := (0 : ℝ))
             ((hre.comp (continuous_fst.prodMk continuous_snd)).mul (hwe.comp continuous_snd))

@@ -51,6 +51,11 @@ non-commutative quotient witnesses.
 - `MeasureTheory.witness_multiplicative_prod_real`,
   `MeasureTheory.witness_noncommutative_normal_quotient`: concrete quotient witnesses on
   `Multiplicative (ℝ × ℝ)` and `Multiplicative ℝ × GL (Fin 2) (ZMod 2)`.
+
+## References
+
+* Arash Ghaani Farashahi, *Banach Convolution Modules of Group Algebras on Covariant Functions
+  of Characters of Normal Subgroups*, arXiv:2103.04929 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Set Filter Function TopologicalSpace CompactlySupportedContinuousMap
@@ -157,7 +162,7 @@ theorem normalQuotientLIntegral_indicator_one [TopologicalSpace G] [IsTopologica
     normalQuotientLIntegral μN (s.indicator 1) x = μN {h : N | Quotient.out x * (h : G) ∈ s} := by
   rw [normalQuotientLIntegral_def]
   have hcont : Continuous fun h : N ↦ Quotient.out x * (h : G) :=
-    continuous_const.mul continuous_subtype_val
+    continuous_const.mul continuous_subtypeVal
   have hmeas : MeasurableSet {h : N | Quotient.out x * (h : G) ∈ s} := hs.preimage hcont.measurable
   have hind : (fun h : N ↦ s.indicator (1 : G → ℝ≥0∞) (Quotient.out x * (h : G))) =
       {h : N | Quotient.out x * (h : G) ∈ s}.indicator 1 := funext fun h ↦ by
@@ -404,13 +409,13 @@ private lemma normalQuotientLIntegral_indicator_isOpen_eq_iSup (hN : IsClosed (N
     (μN : Measure N) [μN.IsHaarMeasure] {U : Set G} (hU : IsOpen U) (x : G ⧸ N) :
     normalQuotientLIntegral μN (U.indicator 1) x =
       ⨆ φ : {φ : C_c(G, ℝ) // ∀ g : G, 0 ≤ φ g ∧ φ g ≤ U.indicator 1 g},
-        ENNReal.ofReal (normalQuotientIntegral μN (⇑φ.1) x) := by
+        ENNReal.ofReal (normalQuotientIntegral μN (⇑φ.val) x) := by
   have : LocallyCompactSpace N := hN.locallyCompactSpace
   induction x using QuotientGroup.induction_on with
   | H g =>
     rw [normalQuotientLIntegral_mk]
     let W : Set N := {s : N | g * (s : G) ∈ U}
-    have hW_open : IsOpen W := hU.preimage (continuous_const.mul continuous_subtype_val)
+    have hW_open : IsOpen W := hU.preimage (continuous_const.mul continuous_subtypeVal)
     have hW_eq : ∫⁻ s : N, U.indicator (1 : G → ℝ≥0∞) (g * (s : G)) ∂μN = μN W := by
       have hind : (fun s : N ↦ U.indicator (1 : G → ℝ≥0∞) (g * (s : G))) = W.indicator 1 :=
         funext fun s ↦ by by_cases hs : g * (s : G) ∈ U <;> simp [W, hs]
@@ -422,7 +427,7 @@ private lemma normalQuotientLIntegral_indicator_isOpen_eq_iSup (hN : IsClosed (N
       have hKG_sub : ((fun s : N ↦ g * (s : G)) '' K) ⊆ U := by
         rintro _ ⟨s, hs, rfl⟩; exact hKW hs
       obtain ⟨f, hf_one, hf_zero, hf_supp, hf_Icc⟩ := exists_continuous_one_zero_of_isCompact
-        (hKc.image (continuous_const.mul continuous_subtype_val)) hU.isClosed_compl
+        (hKc.image (continuous_const.mul continuous_subtypeVal)) hU.isClosed_compl
         (Set.disjoint_compl_right_iff_subset.mpr hKG_sub)
       let φ : {φ : C_c(G, ℝ) // ∀ a : G, 0 ≤ φ a ∧ φ a ≤ U.indicator 1 a} :=
         ⟨⟨f, hf_supp⟩, fun a ↦ ⟨(hf_Icc a).1,
@@ -441,14 +446,16 @@ private lemma normalQuotientLIntegral_indicator_isOpen_eq_iSup (hN : IsClosed (N
       · simp [hs]
     · refine iSup_le fun φ ↦ ?_
       rw [normalQuotientIntegral_mk]
-      change ENNReal.ofReal (∫ s : N, (φ.1 : G → ℝ) (g * (s : G)) ∂μN) ≤ μN W
-      rw [ofReal_integral_eq_lintegral_ofReal (f := fun s : N ↦ (φ.1 : G → ℝ) (g * (s : G)))
-          (integrable_cosetRestrict hN μN φ.1.continuous φ.1.hasCompactSupport g)
-          (ae_of_all _ fun s ↦ (φ.2 _).1), ← lintegral_indicator_one hW_open.measurableSet]
+      change ENNReal.ofReal (∫ s : N, (φ.val : G → ℝ) (g * (s : G)) ∂μN) ≤ μN W
+      rw [ofReal_integral_eq_lintegral_ofReal (f := fun s : N ↦ (φ.val : G → ℝ) (g * (s : G)))
+          (integrable_cosetRestrict hN μN φ.val.continuous φ.val.hasCompactSupport g)
+          (ae_of_all _ fun s ↦ (φ.property _).1), ← lintegral_indicator_one hW_open.measurableSet]
       refine lintegral_mono fun s ↦ ?_
       by_cases hs : g * (s : G) ∈ U
-      · simpa [W, hs] using ENNReal.ofReal_le_one.mpr (by simpa [hs] using (φ.2 (g * (s : G))).2)
-      · have hle : (φ.1 : G → ℝ) (g * (s : G)) ≤ 0 := by simpa [hs] using (φ.2 (g * (s : G))).2
+      · simpa [W, hs] using ENNReal.ofReal_le_one.mpr (by simpa [hs] using (φ.property (g *
+          (s : G))).2)
+      · have hle : (φ.val : G → ℝ) (g * (s : G)) ≤ 0 := by
+          simpa [hs] using (φ.property (g * (s : G))).2
         simpa [W, hs] using (ENNReal.ofReal_le_ofReal hle).trans_eq ENNReal.ofReal_zero
 
 /-- The orbit-averaged indicator of any open set `U ⊆ G` is lower semicontinuous on `G ⧸ N`. -/
@@ -458,8 +465,8 @@ theorem lowerSemicontinuous_normalQuotientLIntegral_indicator_isOpen (hN : IsClo
   rw [funext (normalQuotientLIntegral_indicator_isOpen_eq_iSup hN μN hU)]
   exact lowerSemicontinuous_iSup fun φ ↦
     (ENNReal.continuous_ofReal.comp
-      (continuous_normalQuotientIntegral_of_hasCompactSupport hN μN φ.1.continuous
-        φ.1.hasCompactSupport)).lowerSemicontinuous
+      (continuous_normalQuotientIntegral_of_hasCompactSupport hN μN φ.val.continuous
+        φ.val.hasCompactSupport)).lowerSemicontinuous
 
 variable [N.Normal] [MeasurableSpace (G ⧸ N)] [BorelSpace (G ⧸ N)]
 
@@ -474,23 +481,23 @@ theorem lintegral_normalQuotientLIntegral_indicator_isOpen (hN : IsClosed (N : S
   have : (normalQuotientHaar hN μG μN).Regular := normalQuotientHaar_regular hN μG μN
   let I := {φ : C_c(G, ℝ) // ∀ g : G, 0 ≤ φ g ∧ φ g ≤ U.indicator 1 g}
   have : Nonempty I := ⟨⟨0, fun g ↦ ⟨le_rfl, Set.indicator_nonneg (fun _ _ ↦ zero_le_one) g⟩⟩⟩
-  let q : I → G ⧸ N → ℝ≥0∞ := fun φ x ↦ ENNReal.ofReal (normalQuotientIntegral μN (⇑φ.1) x)
+  let q : I → G ⧸ N → ℝ≥0∞ := fun φ x ↦ ENNReal.ofReal (normalQuotientIntegral μN (⇑φ.val) x)
   have hq_dir : Directed (· ≤ ·) q := by
     intro φ₁ φ₂
-    let fFun : G → ℝ := fun g ↦ max (φ₁.1 g) (φ₂.1 g)
-    have hf_cont : Continuous fFun := φ₁.1.continuous.max φ₂.1.continuous
+    let fFun : G → ℝ := fun g ↦ max (φ₁.val g) (φ₂.val g)
+    have hf_cont : Continuous fFun := φ₁.val.continuous.max φ₂.val.continuous
     have hf_supp : HasCompactSupport fFun :=
-      HasCompactSupport.intro' (φ₁.1.hasCompactSupport.union φ₂.1.hasCompactSupport)
+      HasCompactSupport.intro' (φ₁.val.hasCompactSupport.union φ₂.val.hasCompactSupport)
         ((isClosed_tsupport _).union (isClosed_tsupport _)) fun g hg ↦ by
           simp [fFun, image_eq_zero_of_notMem_tsupport fun h ↦ hg (Or.inl h),
             image_eq_zero_of_notMem_tsupport fun h ↦ hg (Or.inr h)]
     let ψ : I := ⟨⟨⟨fFun, hf_cont⟩, hf_supp⟩, fun g ↦
-      ⟨le_max_of_le_left (φ₁.2 g).1, max_le (φ₁.2 g).2 (φ₂.2 g).2⟩⟩
+      ⟨le_max_of_le_left (φ₁.property g).1, max_le (φ₁.property g).2 (φ₂.property g).2⟩⟩
     refine ⟨ψ, fun x ↦ ENNReal.ofReal_le_ofReal (integral_mono
-        (integrable_cosetRestrict hN μN φ₁.1.continuous φ₁.1.hasCompactSupport _)
+        (integrable_cosetRestrict hN μN φ₁.val.continuous φ₁.val.hasCompactSupport _)
         (integrable_cosetRestrict hN μN hf_cont hf_supp _) fun s ↦ le_max_left _ _),
       fun x ↦ ENNReal.ofReal_le_ofReal (integral_mono
-        (integrable_cosetRestrict hN μN φ₂.1.continuous φ₂.1.hasCompactSupport _)
+        (integrable_cosetRestrict hN μN φ₂.val.continuous φ₂.val.hasCompactSupport _)
         (integrable_cosetRestrict hN μN hf_cont hf_supp _) fun s ↦ le_max_right _ _)⟩
   calc
     ∫⁻ x : G ⧸ N, normalQuotientLIntegral μN (U.indicator 1) x ∂(normalQuotientHaar hN μG μN)
@@ -498,29 +505,29 @@ theorem lintegral_normalQuotientLIntegral_indicator_isOpen (hN : IsClosed (N : S
           lintegral_congr (normalQuotientLIntegral_indicator_isOpen_eq_iSup hN μN hU)
     _ = ⨆ φ : I, ∫⁻ x : G ⧸ N, q φ x ∂(normalQuotientHaar hN μG μN) :=
           lintegral_iSup_of_directed_continuous (fun φ ↦ ENNReal.continuous_ofReal.comp
-            (continuous_normalQuotientIntegral_of_hasCompactSupport hN μN φ.1.continuous
-              φ.1.hasCompactSupport)) hq_dir
-    _ = ⨆ φ : I, ∫⁻ g : G, ENNReal.ofReal (φ.1 g) ∂μG := by
+            (continuous_normalQuotientIntegral_of_hasCompactSupport hN μN φ.val.continuous
+              φ.val.hasCompactSupport)) hq_dir
+    _ = ⨆ φ : I, ∫⁻ g : G, ENNReal.ofReal (φ.val g) ∂μG := by
           refine iSup_congr fun φ ↦ ?_
-          have hq_int : Integrable (normalQuotientIntegral μN (⇑φ.1))
+          have hq_int : Integrable (normalQuotientIntegral μN (⇑φ.val))
               (normalQuotientHaar hN μG μN) :=
-            (continuous_normalQuotientIntegral_of_hasCompactSupport hN μN φ.1.continuous
-              φ.1.hasCompactSupport).integrable_of_hasCompactSupport
-              (hasCompactSupport_normalQuotientIntegral hN μN φ.1.hasCompactSupport)
+            (continuous_normalQuotientIntegral_of_hasCompactSupport hN μN φ.val.continuous
+              φ.val.hasCompactSupport).integrable_of_hasCompactSupport
+              (hasCompactSupport_normalQuotientIntegral hN μN φ.val.hasCompactSupport)
           rw [← ofReal_integral_eq_lintegral_ofReal hq_int
-              (ae_of_all _ (normalQuotientIntegral_nonneg μN fun g ↦ (φ.2 g).1)),
-            integral_normalQuotientIntegral_eq_of_hasCompactSupport hN μG μN (f := ⇑φ.1)
-              φ.1.continuous φ.1.hasCompactSupport]
-          exact ofReal_integral_eq_lintegral_ofReal (f := ⇑φ.1)
-            (φ.1.continuous.integrable_of_hasCompactSupport φ.1.hasCompactSupport)
-            (ae_of_all _ fun g ↦ (φ.2 g).1)
+              (ae_of_all _ (normalQuotientIntegral_nonneg μN fun g ↦ (φ.property g).1)),
+            integral_normalQuotientIntegral_eq_of_hasCompactSupport hN μG μN (f := ⇑φ.val)
+              φ.val.continuous φ.val.hasCompactSupport]
+          exact ofReal_integral_eq_lintegral_ofReal (f := ⇑φ.val)
+            (φ.val.continuous.integrable_of_hasCompactSupport φ.val.hasCompactSupport)
+            (ae_of_all _ fun g ↦ (φ.property g).1)
     _ = μG U := by
           refine le_antisymm (iSup_le fun φ ↦ ?_) ?_
           · rw [← lintegral_indicator_one hU.measurableSet]
             refine lintegral_mono fun g ↦ ?_
             by_cases hg : g ∈ U
-            · simpa [hg] using ENNReal.ofReal_le_one.mpr (by simpa [hg] using (φ.2 g).2)
-            · have hle : φ.1 g ≤ 0 := by simpa [hg] using (φ.2 g).2
+            · simpa [hg] using ENNReal.ofReal_le_one.mpr (by simpa [hg] using (φ.property g).2)
+            · have hle : φ.val g ≤ 0 := by simpa [hg] using (φ.property g).2
               simpa [hg] using (ENNReal.ofReal_le_ofReal hle).trans_eq ENNReal.ofReal_zero
           · rw [hU.measure_eq_iSup_isCompact μG]
             refine iSup_le fun K ↦ iSup_le fun hKU ↦ iSup_le fun hKc ↦ ?_
@@ -650,7 +657,7 @@ theorem Measure.isLocallyNull_preimage_mk_of_measure_eq_zero (hN : IsClosed (N :
             fun s ↦ Set.indicator_of_notMem (fun hmem ↦ hx (by
               have hmk : ((Quotient.out x * (s : G) : G) : G ⧸ N) = x := by
                 rw [QuotientGroup.mk_mul, QuotientGroup.out_eq',
-                  (QuotientGroup.eq_one_iff (s : G)).mpr s.2, mul_one]
+                  (QuotientGroup.eq_one_iff (s : G)).mpr s.property, mul_one]
               simpa [U, hmk] using hmem.1)) _
           simp [hs0]
         rw [hzero]; exact zero_le
@@ -797,7 +804,7 @@ private lemma exists_normalQuotientLIntegral_majorant {μG : Measure G} {f : G �
     intro x
     rw [normalQuotientLIntegral_tsum μN fun k ↦
       ((hψ_cont k).comp
-        (continuous_const.mul continuous_subtype_val)).eNorm.measurable.aemeasurable]
+        (continuous_const.mul continuous_subtypeVal)).eNorm.measurable.aemeasurable]
     refine tsum_congr fun k ↦ ?_
     have hint :=
       integrable_cosetRestrict hN μN (hψ_cont k).norm (hψ_supp k).norm (Quotient.out x)
@@ -883,7 +890,7 @@ private theorem integrable_normal_weil_aux {μG : Measure G} {f : G → E} (hf :
     exact integrable_and_tendsto_integral_of_enorm_le
       (fun n ↦ (integrable_cosetRestrict hN μN (hφ_cont n) (hφ_supp n)
         (Quotient.out x)).aestronglyMeasurable)
-      (hM_meas.comp (continuous_const.mul continuous_subtype_val).measurable) hx_fin
+      (hM_meas.comp (continuous_const.mul continuous_subtypeVal).measurable) hx_fin
       (fun n _ ↦ hφ_le_M n _) hx_conv
   have hqφ_meas : ∀ n, AEStronglyMeasurable (normalQuotientIntegral μN (φ n)) ν := fun n ↦
     ((continuous_normalQuotientIntegral_of_hasCompactSupport hN μN (hφ_cont n)
@@ -1037,10 +1044,10 @@ private def secondFactorEquiv : Multiplicative ℝ ≃ₜ* fstMultiplicativeHom.
   toFun y := ⟨Multiplicative.ofAdd (0, Multiplicative.toAdd y), rfl⟩
   invFun s := Multiplicative.ofAdd (Multiplicative.toAdd (s : Multiplicative (ℝ × ℝ))).2
   left_inv _ := rfl
-  right_inv s := Subtype.ext (Multiplicative.toAdd.injective (Prod.ext s.2.symm rfl))
+  right_inv s := Subtype.ext (Multiplicative.toAdd.injective (Prod.ext s.property.symm rfl))
   map_mul' _ _ := Subtype.ext (Multiplicative.toAdd.injective (Prod.ext (add_zero 0).symm rfl))
   continuous_toFun := (continuous_const.prodMk continuous_id).subtype_mk _
-  continuous_invFun := continuous_snd.comp continuous_subtype_val
+  continuous_invFun := continuous_snd.comp continuous_subtypeVal
 
 private def quotientFirstFactorEquiv :
     Multiplicative ℝ ≃ₜ* (Multiplicative (ℝ × ℝ) ⧸ fstMultiplicativeHom.ker) where
@@ -1198,10 +1205,10 @@ theorem witness_noncommutative_normal_quotient :
     { toFun := fun u ↦ ⟨(1, u), rfl⟩
       invFun := fun s ↦ (s : G).2
       left_inv := fun _ ↦ rfl
-      right_inv := fun s ↦ Subtype.ext (Prod.ext s.2.symm rfl)
+      right_inv := fun s ↦ Subtype.ext (Prod.ext s.property.symm rfl)
       map_mul' := fun _ _ ↦ Subtype.ext (Prod.ext (mul_one 1).symm rfl)
       continuous_toFun := (continuous_const.prodMk continuous_id).subtype_mk _
-      continuous_invFun := continuous_snd.comp continuous_subtype_val }
+      continuous_invFun := continuous_snd.comp continuous_subtypeVal }
   let nonCommQuotientEquiv : Multiplicative ℝ ≃ₜ* (G ⧸ N) :=
     { toFun := fun x ↦ (((x, (1 : GL (Fin 2) (ZMod 2))) : G) : G ⧸ N)
       invFun := Quotient.lift (fun g : G ↦ g.1)
@@ -1274,7 +1281,7 @@ theorem witness_noncommutative_normal_quotient :
   have huniq : normalQuotientHaar hN μG μN = ν :=
     (normalQuotientHaar_unique hN μG μN ν hweil_ν).symm
   have hf_inv : ∀ (g : G) (s : N), f (g * (s : G)) = f g := fun g s ↦ by
-    have hs1 : (s : G).1 = 1 := s.2
+    have hs1 : (s : G).1 = 1 := s.property
     change tentFun (Multiplicative.toAdd (g.1 * (s : G).1)) = tentFun (Multiplicative.toAdd g.1)
     rw [hs1, mul_one]
   have : IsFiniteMeasure (Measure.count : Measure (GL (Fin 2) (ZMod 2))) :=

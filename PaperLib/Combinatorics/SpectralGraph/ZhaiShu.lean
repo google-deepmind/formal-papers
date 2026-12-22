@@ -39,6 +39,11 @@ and proves under standard Lean axioms:
 - `SimpleGraph.adjSpectralRadius_cycleGraph_five`,
   `SimpleGraph.adjSpectralRadius_subdividedCompleteBipartite_two_three_lt_sqrt`,
   `SimpleGraph.zhaiShuBeta_lt_adjSpectralRadius_completeBipartiteGraph_two_three`.
+
+## References
+
+* Yongtao Li, Lihua Feng, Yuejian Peng, *A Spectral Extremal Problem on Non-Bipartite
+  Triangle-Free Graphs*, arXiv:2304.00716 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -260,11 +265,11 @@ private lemma iso_subdividedCompleteBipartite_two_of_le_edges {V : Type*} [Finty
   have hb1 : 1 ≤ R.card := Finset.card_pos.mpr ⟨v₀, hv₀⟩; let z₀ : Fin R.card := ⟨0, hb1⟩
   let eR : Fin R.card ≃ R := (Equiv.swap z₀ (R.equivFin ⟨v₀, hv₀⟩)).trans R.equivFin.symm
   have heR_zero : (eR z₀ : V) = v₀ := by simp [eR, z₀]
-  have heR_eq_v₀ : ∀ j : Fin R.card, (eR j : V) = v₀ ↔ j.1 = 0 := fun j ↦
+  have heR_eq_v₀ : ∀ j : Fin R.card, (eR j : V) = v₀ ↔ j.val = 0 := fun j ↦
     ⟨fun hj ↦ congrArg Fin.val (eR.injective (Subtype.ext (hj.trans heR_zero.symm))),
       fun hj ↦ by have hj' : j = z₀ := Fin.ext hj; rw [hj', heR_zero]⟩
   let f : SubdividedBipartiteVert 2 R.card → V
-    | .inl i => if i.1 = 0 then u₀ else u₁
+    | .inl i => if i.val = 0 then u₀ else u₁
     | .inr (.inl j) => (eR j : V)
     | .inr (.inr _) => s
   have hf_surj : Function.Surjective f := fun x ↦ by
@@ -279,15 +284,15 @@ private lemma iso_subdividedCompleteBipartite_two_of_le_edges {V : Type*} [Finty
     change G.Adj (f x) (f y); rcases x with i | (j | u) <;> rcases y with i' | (j' | u')
     · simp only [H, subdividedCompleteBipartite_adj_inl_inl] at hadj
     · simp only [H, subdividedCompleteBipartite_adj_inl_inr_inl] at hadj
-      by_cases hi : i.1 = 0 <;> simp only [f, hi, ↓reduceIte]
-      exacts [hadj_u₀R _ (eR j').2 fun hv ↦ hadj ⟨hi, (heR_eq_v₀ j').mp hv⟩,
-        hadj_u₁R _ (eR j').2]
+      by_cases hi : i.val = 0 <;> simp only [f, hi, ↓reduceIte]
+      exacts [hadj_u₀R _ (eR j').property fun hv ↦ hadj ⟨hi, (heR_eq_v₀ j').mp hv⟩,
+        hadj_u₁R _ (eR j').property]
     · simp only [H, subdividedCompleteBipartite_adj_inl_inr_inr] at hadj
       simp only [f, hadj, ↓reduceIte]; exact hadj_su₀.symm
     · simp only [H, subdividedCompleteBipartite_adj_inr_inl_inl] at hadj
-      by_cases hi' : i'.1 = 0 <;> simp only [f, hi', ↓reduceIte]
-      exacts [(hadj_u₀R _ (eR j).2 fun hv ↦ hadj ⟨hi', (heR_eq_v₀ j).mp hv⟩).symm,
-        (hadj_u₁R _ (eR j).2).symm]
+      by_cases hi' : i'.val = 0 <;> simp only [f, hi', ↓reduceIte]
+      exacts [(hadj_u₀R _ (eR j).property fun hv ↦ hadj ⟨hi', (heR_eq_v₀ j).mp hv⟩).symm,
+        (hadj_u₁R _ (eR j).property).symm]
     · simp only [H, subdividedCompleteBipartite_adj_inr_inl_inr_inl] at hadj
     · simp only [H, subdividedCompleteBipartite_adj_inr_inl_inr_inr] at hadj
       simp only [f, (heR_eq_v₀ j).mpr hadj]; exact hadj_sv₀.symm
@@ -752,7 +757,7 @@ private lemma mem_supp_of_mem_image_edgeFinset {V : Type*} [DecidableEq V] {G : 
     (hz : z ∈ e) : z ∈ K.supp := by
   obtain ⟨e₀, _, rfl⟩ := Finset.mem_image.mp he
   induction e₀ using Sym2.ind with | _ p q =>
-    exact (Sym2.mem_iff.mp hz).elim (fun h ↦ h ▸ p.2) (fun h ↦ h ▸ q.2)
+    exact (Sym2.mem_iff.mp hz).elim (fun h ↦ h ▸ p.property) (fun h ↦ h ▸ q.property)
 
 private lemma adjSpectralRadius_le_zhaiShuBeta_and_connected_of_eq {V : Type*} [Fintype V]
     {G : SimpleGraph V} [DecidableRel G.Adj] (hcf : G.CliqueFree 3) (hnb : ¬ G.IsBipartite) :
@@ -780,19 +785,19 @@ private lemma adjSpectralRadius_le_zhaiShuBeta_and_connected_of_eq {V : Type*} [
     refine ⟨⟨u₁, rfl⟩, w_odd.induce C₁.supp hw_supp, ?_⟩
     rw [walk_induce_length]; exact hw_odd
   have hH₁_5 := hH₁_cf.five_le_card_edgeFinset_of_not_isBipartite hH₁_nb
-  let xH : C.supp → ℝ := fun u ↦ x u.1
+  let xH : C.supp → ℝ := fun u ↦ x u.val
   have hxH_eig : H.adjMatrix ℝ *ᵥ xH = G.adjSpectralRadius • xH := by
     ext ⟨u, hu⟩
     have hgu : ∑ w ∈ G.neighborFinset u, x w = G.adjSpectralRadius * x u := by
       simpa [adjMatrix_mulVec_apply] using congrFun heig u
     simp only [adjMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul, xH, ← hgu]
-    refine Finset.sum_bij (fun (w : C.supp) _ ↦ w.1)
+    refine Finset.sum_bij (fun (w : C.supp) _ ↦ w.val)
       (fun w hw ↦ (G.mem_neighborFinset _ _).mpr ((H.mem_neighborFinset _ _).mp hw))
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun w hw ↦ ?_) (fun _ _ ↦ rfl)
     have hadj := (G.mem_neighborFinset _ _).mp hw
     refine ⟨⟨w, ?_⟩, (H.mem_neighborFinset _ _).mpr hadj, rfl⟩
     rw [ConnectedComponent.mem_supp_iff, ← hu]; exact (ConnectedComponent.sound hadj.reachable).symm
-  have hρ_eq := hH_conn.eq_adjSpectralRadius_of_nonneg_mulVec_eq_smul (fun u ↦ hx_nn u.1)
+  have hρ_eq := hH_conn.eq_adjSpectralRadius_of_nonneg_mulVec_eq_smul (fun u ↦ hx_nn u.val)
     (fun h0 ↦ hv₀_ne (congrFun h0 ⟨v₀, rfl⟩)) hxH_eig
   have hf_sub : ∀ K : G.ConnectedComponent,
       (G.induce K.supp).edgeFinset.image (Sym2.map Subtype.val) ⊆ G.edgeFinset := by

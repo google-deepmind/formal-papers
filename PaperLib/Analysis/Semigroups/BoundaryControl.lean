@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Topology.Algebra.Module.LinearPMap
+public import PaperLib.Analysis.Semigroups.Duhamel
 public import TauCeti.Analysis.Semigroups.Generator.Basic
 public import TauCeti.Analysis.Semigroups.GrowthBound
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
@@ -9,16 +10,13 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Semigroups.CauchyProblem.Basic
-import TauCeti.Analysis.Semigroups.Generator.Closed
 import TauCeti.Analysis.Semigroups.Generator.OrbitDerivative
-import TauCeti.Analysis.Semigroups.Generator.Uniqueness
 import TauCeti.Analysis.Semigroups.Multiplication.Lp.BoundedBelow
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Abstract Linear Boundary Control Systems and Fattorini Homogenization
-
 Formalizes abstract real linear boundary-initial value problems (BIVPs) and the Fattorini
 homogenization method (Fattorini 1968; Curtain–Zwart, Ch. 10) on real Banach spaces `Z` (state)
 and `U` (boundary control):
@@ -26,30 +24,37 @@ and `U` (boundary control):
 1. `IsW1pInterval`: interval Sobolev class `W^{1,p}(0, T; U)` with `L¹` integrability, FTC on
    `[0, T]`, linearity, CLM postcomposition, and `C¹` / `HasDerivAt` constructors.
 2. `BoundaryControlOperator`: bundles `Amax`, `Bop`, `dom_le`, `S`, `generator_eq`, lifting `D₀`,
-   and bounded `opD₀ = Amax ∘ D₀`, with closed-graph constructor `ofIsClosed` and kernel/domain API.
-3. Bochner–Duhamel `L¹` regularity: integrability of `s ↦ S.realOperator (t - s) (g s)`,
-   continuity on `[0, T]` via DCT, and closed-graph integrated Cauchy identity.
-4. `IsBIVPClassicalSolution`, `bivpMildSolution`, `IsBIVPMildSolution`, Fattorini trick,
+   and bounded `opD₀ = Amax ∘ D₀`, with closed-graph constructor `ofIsClosed`, kernel/domain API,
+   unboundedness of nontrivial boundary maps, and general rank-one Dirichlet extension
+   `rankOneDirichlet`.
+3. `IsBIVPClassicalSolution`, `bivpMildSolution`, `IsBIVPMildSolution`, Fattorini homogenization
+   on `[0, ∞)` and `[0, T]`, classical well-posedness for `C²` boundary data and `C¹` forcing,
    mild well-posedness (`prop:semigroups-bcp-well-posed`), and sharp/separated Fattorini error
    estimators (`cor:semigroups-bcp-error-estimator`).
-5. `diagBoundaryControlOperator`: infinite-dimensional witness on `ℓ²(ℕ; ℝ)` with `opD₀ = 0`,
-   `S.HasGrowthBound (-1) 1`, `D₀ 1 ≠ 0`, and nontrivial `IsBIVPMildSolution` bound.
+4. `diagBoundaryControlOperator`: infinite-dimensional witness on `ℓ²(ℕ; ℝ)` factored via
+   `BoundaryControlOperator.rankOneDirichlet` with `opD₀ = 0`, `S.HasGrowthBound (-1) 1`, and
+   `D₀ 1 ≠ 0`.
 
 ## Main declarations
-
 * `SemigroupTheory.IsW1pInterval`, `SemigroupTheory.BoundaryControlOperator`,
   `SemigroupTheory.BoundaryControlOperator.ofIsClosed`,
   `SemigroupTheory.BoundaryControlOperator.opD₀`,
-  `SemigroupTheory.BoundaryControlOperator.kerSubmodule`.
-* `TauCeti.Semigroups.StronglyContinuousSemigroup.integrableOn_realOperator_sub`,
-  `TauCeti.Semigroups.StronglyContinuousSemigroup.continuousOn_duhamel_of_integrableOn`.
+  `SemigroupTheory.BoundaryControlOperator.kerSubmodule`,
+  `SemigroupTheory.BoundaryControlOperator.not_exists_continuousLinearMap_ext`,
+  `SemigroupTheory.BoundaryControlOperator.rankOneDirichlet`.
 * `SemigroupTheory.IsBIVPClassicalSolution`,
   `SemigroupTheory.BoundaryControlOperator.bivpMildSolution`,
-  `SemigroupTheory.IsBIVPMildSolution`, `SemigroupTheory.BoundaryControlOperator.wellPosed`.
+  `SemigroupTheory.IsBIVPMildSolution`,
+  `SemigroupTheory.BoundaryControlOperator.isBIVPClassicalSolution_bivpMildSolution`,
+  `SemigroupTheory.BoundaryControlOperator.wellPosed`.
 * `SemigroupTheory.IsBIVPMildSolution.norm_sub_le`,
   `SemigroupTheory.BoundaryControlOperator.norm_bivpMildSolution_sub_le_opNorm`.
 * `SemigroupTheory.diagBoundaryControlOperator`.
--/
+
+## References
+* Birgit Hillebrecht, Benjamin Unger, *Prediction error certification for PINNs: Theory,
+  computation, and application to Stokes flow*, arXiv:2508.07994 (2025) (source licensed under
+  CC BY 4.0). -/
 
 public section
 noncomputable section
@@ -309,9 +314,10 @@ theorem Bop_eq_zero_of_mem_generator_domain {z : Z} (hz : z ∈ sys.S.generator.
 
 /-- On `S.generator.domain`, `S.generator` agrees with `Amax`. -/
 theorem A₀_eq_Amax (z : sys.S.generator.domain) :
-    sys.S.generator z = sys.Amax ⟨(z : Z), sys.mem_Amax_domain_of_mem_generator_domain z.2⟩ := by
+    sys.S.generator z =
+        sys.Amax ⟨(z : Z), sys.mem_Amax_domain_of_mem_generator_domain z.property⟩ := by
   have hle : sys.S.generator ≤ sys.Amax := by rw [sys.generator_eq]; exact LinearPMap.domRestrict_le
-  exact hle.2 (x := z) (y := ⟨(z : Z), sys.mem_Amax_domain_of_mem_generator_domain z.2⟩) rfl
+  exact hle.2 (x := z) (y := ⟨(z : Z), sys.mem_Amax_domain_of_mem_generator_domain z.property⟩) rfl
 
 /-- Injectivity of the Dirichlet lifting `D₀ : U →L[ℝ] Z`. -/
 theorem D₀_injective : Function.Injective sys.D₀ := fun u₁ u₂ h ↦ by
@@ -321,20 +327,22 @@ theorem D₀_injective : Function.Injective sys.D₀ := fun u₁ u₂ h ↦ by
 
 /-- Subtracting `D₀ (Bop z)` projects any `z ∈ D(Amax)` into `D(A₀)`. -/
 theorem sub_D₀_Bop_mem_generator_domain (z : sys.Amax.domain) :
-    (z : Z) - sys.D₀ (sys.Bop ⟨(z : Z), sys.dom_le z.2⟩) ∈ sys.S.generator.domain := by
+    (z : Z) - sys.D₀ (sys.Bop ⟨(z : Z), sys.dom_le z.property⟩) ∈ sys.S.generator.domain := by
   refine (sys.mem_generator_domain_iff _).mpr
-    ⟨sys.Amax.domain.sub_mem z.2 (sys.D₀_mem_domain _), ?_⟩
-  have hmk : (⟨(z : Z) - sys.D₀ (sys.Bop ⟨(z : Z), sys.dom_le z.2⟩),
-      sys.dom_le (sys.Amax.domain.sub_mem z.2 (sys.D₀_mem_domain _))⟩ : sys.Bop.domain) =
-      ⟨(z : Z), sys.dom_le z.2⟩ - ⟨sys.D₀ _, sys.dom_le (sys.D₀_mem_domain _)⟩ := Subtype.ext rfl
+    ⟨sys.Amax.domain.sub_mem z.property (sys.D₀_mem_domain _), ?_⟩
+  have hmk : (⟨(z : Z) - sys.D₀ (sys.Bop ⟨(z : Z), sys.dom_le z.property⟩),
+      sys.dom_le (sys.Amax.domain.sub_mem z.property (sys.D₀_mem_domain _))⟩ : sys.Bop.domain) =
+      ⟨(z : Z), sys.dom_le z.property⟩ - ⟨sys.D₀ _, sys.dom_le (sys.D₀_mem_domain _)⟩ :=
+          Subtype.ext rfl
   rw [hmk, sys.Bop.map_sub, sys.Bop_D₀, sub_self]
 
 /-- Splitting of `Amax`: `Amax z = S.generator (z - D₀ (Bop z)) + opD₀ (Bop z)`. -/
 theorem Amax_eq_generator_sub_D₀_Bop_add_opD₀ (z : sys.Amax.domain) :
-    sys.Amax z = sys.S.generator ⟨(z : Z) - sys.D₀ (sys.Bop ⟨(z : Z), sys.dom_le z.2⟩),
-        sys.sub_D₀_Bop_mem_generator_domain z⟩ + sys.opD₀ (sys.Bop ⟨(z : Z), sys.dom_le z.2⟩) := by
+    sys.Amax z = sys.S.generator ⟨(z : Z) - sys.D₀ (sys.Bop ⟨(z : Z), sys.dom_le z.property⟩),
+        sys.sub_D₀_Bop_mem_generator_domain z⟩ +
+            sys.opD₀ (sys.Bop ⟨(z : Z), sys.dom_le z.property⟩) := by
   rw [sys.A₀_eq_Amax ⟨_, sys.sub_D₀_Bop_mem_generator_domain z⟩, opD₀_apply]
-  have hmk : (⟨(z : Z) - sys.D₀ (sys.Bop ⟨(z : Z), sys.dom_le z.2⟩),
+  have hmk : (⟨(z : Z) - sys.D₀ (sys.Bop ⟨(z : Z), sys.dom_le z.property⟩),
       sys.mem_Amax_domain_of_mem_generator_domain (sys.sub_D₀_Bop_mem_generator_domain z)⟩ :
       sys.Amax.domain) = z - ⟨sys.D₀ _, sys.D₀_mem_domain _⟩ := Subtype.ext rfl
   rw [hmk, sys.Amax.map_sub, sub_add_cancel]
@@ -343,199 +351,257 @@ end OperatorAPI
 
 end BoundaryControlOperator
 
-end SemigroupTheory
+/-- Any linear boundary map `ℬ : Amax.domain →ₗ[ℝ] U` whose kernel is dense in `Z` and which takes
+a nonzero value admits no continuous linear extension `L : Z →L[ℝ] U` to all of `Z`. -/
+theorem not_exists_continuousLinearMap_ext_of_dense_ker {Z U : Type*}
+    [NormedAddCommGroup Z] [NormedSpace ℝ Z] [NormedAddCommGroup U] [NormedSpace ℝ U]
+    {Amax : Z →ₗ.[ℝ] Z} {ℬ : Amax.domain →ₗ[ℝ] U}
+    (hdense : Dense ((Submodule.map Amax.domain.subtype (LinearMap.ker ℬ) : Submodule ℝ Z) : Set Z))
+    {x : Amax.domain} (hx : ℬ x ≠ 0) :
+    ¬ ∃ L : Z →L[ℝ] U, ∀ y : Amax.domain, L (y : Z) = ℬ y := by
+  rintro ⟨L, hL⟩
+  have hzero_on : EqOn L 0
+      ((Submodule.map Amax.domain.subtype (LinearMap.ker ℬ) : Submodule ℝ Z) : Set Z) := by
+    rintro z ⟨y, hyker, rfl⟩
+    exact (hL y).trans (LinearMap.mem_ker.mp hyker)
+  have hL0 : L (x : Z) = 0 :=
+    congrFun (Continuous.ext_on hdense L.continuous continuous_const hzero_on) (x : Z)
+  exact hx ((hL x).symm.trans hL0)
 
-/-! ### 3. Bochner–Duhamel `L¹` integrability, continuity, and closed-graph identity on `[0, T]` -/
+/-- Unboundedness of nontrivial boundary trace operators: if `U` is nontrivial, then `sys.Bop`
+admits no continuous linear extension `L : Z →L[ℝ] U` to all of `Z`. -/
+theorem BoundaryControlOperator.not_exists_continuousLinearMap_ext {Z U : Type*}
+    [NormedAddCommGroup Z] [NormedSpace ℝ Z] [CompleteSpace Z]
+    [NormedAddCommGroup U] [NormedSpace ℝ U] [CompleteSpace U] [Nontrivial U]
+    (sys : BoundaryControlOperator Z U) :
+    ¬ ∃ L : Z →L[ℝ] U, ∀ z : sys.Amax.domain, L (z : Z) =
+        sys.Bop ⟨(z : Z), sys.dom_le z.property⟩ := by
+  obtain ⟨u, hu⟩ := exists_ne (0 : U)
+  have hdense : Dense ((Submodule.map sys.Amax.domain.subtype
+      (LinearMap.ker (sys.Bop.toFun.comp (Submodule.inclusion sys.dom_le))) : Submodule ℝ Z) :
+      Set Z) := by
+    change Dense (sys.kerSubmodule : Set Z)
+    rw [← sys.generator_domain_eq_kerSubmodule, sys.S.generator_domain]
+    exact sys.S.dense_domain
+  exact not_exists_continuousLinearMap_ext_of_dense_ker hdense
+    (x := ⟨sys.D₀ u, sys.D₀_mem_domain u⟩)
+    (by change sys.Bop ⟨sys.D₀ u, sys.dom_le (sys.D₀_mem_domain u)⟩ ≠ 0; rwa [sys.Bop_D₀ u])
 
-namespace TauCeti.Semigroups
+section RankOneDirichlet
 
-section L1Duhamel
+variable {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
+  (S₀ : StronglyContinuousSemigroup Z) {d₀ : Z} (hd₀ : d₀ ∉ S₀.domain)
 
-variable {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z] [CompleteSpace Z]
+/-- Maximal operator of the rank-one Dirichlet boundary extension of a strongly continuous semigroup
+`S₀` along a non-domain vector `d₀ ∉ S₀.domain`: extends `S₀.generator` by `0` on `ℝ ∙ d₀`. -/
+def rankOneDirichletAmax : Z →ₗ.[ℝ] Z :=
+  S₀.generator.supSpanSingleton d₀ 0 (S₀.generator_domain.symm ▸ hd₀)
 
-private lemma aestronglyMeasurable_realOperator_apply {α : Type*} [MeasurableSpace α]
-    {ν : Measure α} (S : StronglyContinuousSemigroup Z) {τ : α → ℝ} {ψ : α → Z}
-    (hτ : AEMeasurable τ ν) (hψ : AEStronglyMeasurable ψ ν) :
-    AEStronglyMeasurable (fun a ↦ S.realOperator (τ a) (ψ a)) ν := by
-  have hjoint := stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable
-    (fun a ↦ S.continuous_realOperator_apply (hψ.mk ψ a))
-    (fun r ↦ (S.realOperator r).continuous.comp_stronglyMeasurable hψ.stronglyMeasurable_mk)
-  refine (hjoint.comp_measurable (hτ.measurable_mk.prodMk measurable_id)).aestronglyMeasurable.congr
-    ?_
-  filter_upwards [hτ.ae_eq_mk, hψ.ae_eq_mk] with a haτ haψ
-  dsimp only [Function.comp_apply, Function.uncurry_apply_pair, id_eq]; rw [haτ, haψ]
+/-- Scalar boundary operator of the rank-one Dirichlet boundary extension of `S₀` along
+`d₀ ∉ S₀.domain`: sends `x₀ + c • d₀` (`x₀ ∈ S₀.domain`, `c ∈ ℝ`) to `c`. -/
+def rankOneDirichletBop : Z →ₗ.[ℝ] ℝ :=
+  (LinearPMap.mk S₀.generator.domain 0).supSpanSingleton d₀ (1 : ℝ) (S₀.generator_domain.symm ▸ hd₀)
 
-/-- For `g ∈ L¹(0, T; Z)` and `t ∈ [0, T]`, `s ↦ S(t - s) g(s)` is integrable on `(0, t]`. -/
-theorem StronglyContinuousSemigroup.integrableOn_realOperator_sub
-    (S : StronglyContinuousSemigroup Z) {T : ℝ} {g : ℝ → Z}
-    (hg : IntegrableOn g (Ioc 0 T) volume) {t : ℝ} (ht : t ∈ Icc 0 T) :
-    IntegrableOn (fun s ↦ S.realOperator (t - s) (g s)) (Ioc 0 t) volume := by
-  obtain ⟨ω, M, hb⟩ := S.existsGrowthBound
-  have hM : 0 ≤ M := zero_le_one.trans hb.one_le
-  have hg_t := hg.mono_set (Ioc_subset_Ioc_right ht.2)
-  have hτ : AEMeasurable (fun s : ℝ ↦ t - s) (volume.restrict (Ioc 0 t)) :=
-    (measurable_const.sub measurable_id).aemeasurable
-  refine (hg_t.norm.const_mul (M * Real.exp (max ω 0 * T))).mono'
-    (aestronglyMeasurable_realOperator_apply S hτ hg_t.aestronglyMeasurable) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
-  have hbd := hb.norm_le_mul_exp_max_zero_mul_of_le (t := t - s) (t₀ := T)
-    (sub_nonneg.mpr hs.2) (by linarith [hs.1, ht.2])
-  exact ((S.realOperator (t - s)).le_opNorm (g s)).trans
-    (mul_le_mul_of_nonneg_right hbd (norm_nonneg (g s)))
+theorem rankOneDirichletAmax_domain_eq_Bop_domain :
+    (rankOneDirichletAmax S₀ hd₀).domain = (rankOneDirichletBop S₀ hd₀).domain := by
+  rw [rankOneDirichletAmax, rankOneDirichletBop]; rfl
 
-/-- For `g ∈ L¹(0, T; Z)` and `x : Z`, `t ↦ S(t) x + ∫₀ᵗ S(t - s) g(s) ds` is continuous on
-`[0, T]`. -/
-theorem StronglyContinuousSemigroup.continuousOn_duhamel_of_integrableOn
-    (S : StronglyContinuousSemigroup Z) {T : ℝ} {g : ℝ → Z}
-    (hg : IntegrableOn g (Ioc 0 T) volume) (x : Z) :
-    ContinuousOn (fun t ↦ S.realOperator t x + ∫ s in Ioc 0 t, S.realOperator (t - s) (g s))
-      (Icc 0 T) := by
-  refine ((S.realOperator_continuousOn_Ici x).mono Icc_subset_Ici_self).add fun t₀ ht₀ ↦ ?_
-  obtain ⟨ω, M, hb⟩ := S.existsGrowthBound
-  have hM : 0 ≤ M := zero_le_one.trans hb.one_le
-  let C : ℝ := M * Real.exp (max ω 0 * T)
-  let H : ℝ → ℝ → Z := fun t s ↦ (Ioc 0 t).indicator (fun s ↦ S.realOperator (t - s) (g s)) s
-  have h_eq : ∀ t ∈ Icc 0 T,
-      (∫ s in Ioc 0 t, S.realOperator (t - s) (g s)) = ∫ s in Ioc 0 T, H t s := fun t ht ↦ by
-    dsimp only [H]
-    rw [setIntegral_indicator measurableSet_Ioc, Set.inter_eq_right.mpr (Ioc_subset_Ioc_right ht.2)]
-  have hmeas : ∀ᶠ t in 𝓝[Icc 0 T] t₀, AEStronglyMeasurable (H t) (volume.restrict (Ioc 0 T)) := by
-    filter_upwards [self_mem_nhdsWithin] with t ht
-    rw [aestronglyMeasurable_indicator_iff measurableSet_Ioc, Measure.restrict_restrict
-      measurableSet_Ioc, Set.inter_eq_left.mpr (Ioc_subset_Ioc_right ht.2)]
-    exact (S.integrableOn_realOperator_sub hg ht).aestronglyMeasurable
-  have hbound : ∀ᶠ t in 𝓝[Icc 0 T] t₀, ∀ᵐ s ∂(volume.restrict (Ioc 0 T)),
-      ‖H t s‖ ≤ C * ‖g s‖ := by
-    filter_upwards [self_mem_nhdsWithin] with t ht
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with s _
-    by_cases hs : s ∈ Ioc 0 t
-    · dsimp only [H]; rw [Set.indicator_of_mem hs]
-      have hbd := hb.norm_le_mul_exp_max_zero_mul_of_le (t := t - s) (t₀ := T)
-        (sub_nonneg.mpr hs.2) (by linarith [hs.1, ht.2])
-      exact ((S.realOperator (t - s)).le_opNorm (g s)).trans
-        (mul_le_mul_of_nonneg_right hbd (norm_nonneg (g s)))
-    · dsimp only [H]; rw [Set.indicator_of_notMem hs, norm_zero]
-      exact mul_nonneg (by positivity) (norm_nonneg (g s))
-  have hlim : ∀ᵐ s ∂(volume.restrict (Ioc 0 T)),
-      Tendsto (fun t ↦ H t s) (𝓝[Icc 0 T] t₀) (𝓝 (H t₀ s)) := by
-    filter_upwards [ae_restrict_of_ae (volume.ae_ne t₀), ae_restrict_mem measurableSet_Ioc]
-      with s hsne hs
-    rcases lt_or_gt_of_ne hsne with hst | hts
-    · have hev : ∀ᶠ t in 𝓝[Icc 0 T] t₀, H t s = S.realOperator (t - s) (g s) := by
-        filter_upwards [nhdsWithin_le_nhds (Ioi_mem_nhds hst)] with t ht
-        dsimp only [H]; rw [Set.indicator_of_mem (⟨hs.1, le_of_lt ht⟩ : s ∈ Ioc 0 t)]
-      rw [show H t₀ s = S.realOperator (t₀ - s) (g s) by
-        dsimp only [H]; rw [Set.indicator_of_mem (⟨hs.1, hst.le⟩ : s ∈ Ioc 0 t₀)]]
-      exact (S.tendsto_realOperator_apply (((continuous_id.sub continuous_const).tendsto
-        t₀).mono_left nhdsWithin_le_nhds) tendsto_const_nhds).congr' (hev.mono fun _ h ↦ h.symm)
-    · have hev : ∀ᶠ t in 𝓝[Icc 0 T] t₀, H t s = 0 := by
-        filter_upwards [nhdsWithin_le_nhds (Iio_mem_nhds hts)] with t ht
-        dsimp only [H]
-        rw [Set.indicator_of_notMem (fun h : s ∈ Ioc 0 t ↦ (not_le_of_gt (mem_Iio.mp ht)) h.2)]
-      rw [show H t₀ s = 0 by
-        dsimp only [H]
-        rw [Set.indicator_of_notMem (fun h : s ∈ Ioc 0 t₀ ↦ (not_le_of_gt hts) h.2)]]
-      exact tendsto_const_nhds.congr' (hev.mono fun _ h ↦ h.symm)
-  have htend := tendsto_integral_filter_of_dominated_convergence (fun s ↦ C * ‖g s‖)
-    hmeas hbound (hg.norm.const_mul C) hlim
-  rw [← h_eq t₀ ht₀] at htend
-  exact htend.congr' (Eventually.mono self_mem_nhdsWithin fun t ht ↦ (h_eq t ht).symm)
+theorem smul_mem_rankOneDirichletAmax_domain (c : ℝ) :
+    c • d₀ ∈ (rankOneDirichletAmax S₀ hd₀).domain :=
+  Submodule.mem_sup_right (Submodule.mem_span_singleton.mpr ⟨c, rfl⟩)
 
-private lemma closed_integral_mem_domain {ι : Type*} [MeasurableSpace ι] {μ : Measure ι}
-    {A : Z →ₗ.[ℝ] Z} (hA : A.IsClosed) {φ ψ : ι → Z}
-    (hφ : Integrable φ μ) (hψ : Integrable ψ μ) (hmem : ∀ s, (φ s, ψ s) ∈ A.graph) :
-    ∃ hdom : (∫ s, φ s ∂μ) ∈ A.domain, A ⟨∫ s, φ s ∂μ, hdom⟩ = ∫ s, ψ s ∂μ := by
-  have : CompleteSpace A.graph := hA.isComplete.completeSpace_coe
-  let g : ι → A.graph := fun s ↦ ⟨(φ s, ψ s), hmem s⟩
-  have hiso : Isometry (Subtype.val : A.graph → Z × Z) := isometry_subtype_coe
-  have hg : Integrable g μ := by
-    rw [← hiso.lipschitzWith.integrable_comp_iff_of_antilipschitz hiso.antilipschitzWith rfl]
-    exact hφ.prodMk hψ
-  have hp : (∫ s, (φ s, ψ s) ∂μ) ∈ A.graph :=
-    (A.graph.subtypeL.integral_comp_comm hg) ▸ (∫ s, g s ∂μ).property
-  rw [integral_pair hφ hψ] at hp
-  obtain ⟨z, hz1, hz2⟩ := (LinearPMap.mem_graph_iff A).mp hp
-  dsimp only at hz1 hz2
-  exact ⟨hz1 ▸ z.property, hz2 ▸ congrArg A (Subtype.ext hz1.symm)⟩
+theorem rankOneDirichletAmax_apply_smul_self (c : ℝ)
+    (hc : c • d₀ ∈ (rankOneDirichletAmax S₀ hd₀).domain) :
+    rankOneDirichletAmax S₀ hd₀ ⟨c • d₀, hc⟩ = 0 := by
+  unfold rankOneDirichletAmax at *
+  exact (LinearPMap.supSpanSingleton_apply_smul_self S₀.generator 0 _ c).trans (smul_zero c)
 
-private lemma integral_duhamel_of_integrableOn_mem_domain
-    (S : StronglyContinuousSemigroup Z) {T : ℝ} {g : ℝ → Z}
-    (hg : IntegrableOn g (Ioc 0 T) volume) {t : ℝ} (ht : t ∈ Icc 0 T) :
-    ∃ hut : (∫ r in Ioc 0 t, ∫ s in Ioc 0 r, S.realOperator (r - s) (g s)) ∈ S.generator.domain,
-      S.generator ⟨_, hut⟩ =
-        (∫ s in Ioc 0 t, S.realOperator (t - s) (g s)) - ∫ s in Ioc 0 t, g s := by
-  rcases ht.1.eq_or_lt with rfl | ht_pos
-  · simp only [Ioc_self, setIntegral_empty, sub_zero]
-    exact ⟨S.generator.domain.zero_mem, S.generator.map_zero⟩
-  · obtain ⟨ω, M, hb⟩ := S.existsGrowthBound
-    have hM : 0 ≤ M := zero_le_one.trans hb.one_le
-    let C : ℝ := M * Real.exp (max ω 0 * T)
-    let K : ℝ → ℝ → Z := fun r s ↦ if s < r then S.realOperator (r - s) (g s) else 0
-    have hg_t := hg.mono_set (Ioc_subset_Ioc_right ht.2)
-    let μt : Measure ℝ := volume.restrict (Ioc 0 t)
-    have hjoint_meas := aestronglyMeasurable_realOperator_apply S
-      (measurable_fst.sub measurable_snd).aemeasurable
-      (hg_t.aestronglyMeasurable.comp_snd (μ := μt))
-    have hK_eq : Function.uncurry K =
-        {p : ℝ × ℝ | p.2 < p.1}.indicator (fun p ↦ S.realOperator (p.1 - p.2) (g p.2)) := by
-      ext ⟨r, s⟩; simp [K, Set.indicator_apply]
-    have hK_int : Integrable (Function.uncurry K) (μt.prod μt) := by
-      have hbd : Integrable (fun p : ℝ × ℝ ↦ C * ‖g p.2‖) (μt.prod μt) := by
-        simpa only [one_mul] using (integrable_const (1 : ℝ)).mul_prod (hg_t.norm.const_mul C)
-      refine hbd.mono' (by
-        rw [hK_eq]
-        exact hjoint_meas.indicator (isOpen_lt continuous_snd continuous_fst).measurableSet) ?_
-      have hae : ∀ᵐ p : ℝ × ℝ ∂(μt.prod μt), p ∈ Ioc 0 t ×ˢ Ioc 0 t := by
-        change ∀ᵐ p : ℝ × ℝ ∂((volume.restrict (Ioc 0 t)).prod (volume.restrict (Ioc 0 t))), _
-        rw [Measure.prod_restrict]; exact ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioc)
-      filter_upwards [hae] with ⟨r, s⟩ hrs
-      dsimp only [Function.uncurry, K]
-      split_ifs with hsr
-      · have hbd' := hb.norm_le_mul_exp_max_zero_mul_of_le (t := r - s) (t₀ := T)
-          (sub_nonneg.mpr hsr.le) (by linarith [hrs.2.1, hrs.1.2, ht.2])
-        exact ((S.realOperator (r - s)).le_opNorm (g s)).trans
-          (mul_le_mul_of_nonneg_right hbd' (norm_nonneg (g s)))
-      · simpa only [norm_zero] using mul_nonneg (by positivity) (norm_nonneg (g s))
-    have houter_eq : (∫ r in Ioc 0 t, ∫ s in Ioc 0 r, S.realOperator (r - s) (g s)) =
-        ∫ r in Ioc 0 t, ∫ s in Ioc 0 t, K r s :=
-      setIntegral_congr_fun measurableSet_Ioc fun r hr ↦ by
-        rw [integral_Ioc_eq_integral_Ioo]
-        have hsub : Ioo 0 r = Iio r ∩ Ioc 0 t := Set.ext fun s ↦
-          ⟨fun h ↦ ⟨h.2, h.1, h.2.le.trans hr.2⟩, fun h ↦ ⟨h.2.1, h.1⟩⟩
-        rw [show (fun s ↦ K r s) = (Iio r).indicator (fun s ↦ S.realOperator (r - s) (g s)) from
-          funext fun s ↦ by simp [K, Set.indicator_apply],
-          integral_indicator measurableSet_Iio, Measure.restrict_restrict measurableSet_Iio, hsub]
-    have hinner_eq : ∀ s ∈ Ioc 0 t,
-        (∫ r in Ioc 0 t, K r s) = ∫ u in Ioc 0 (t - s), S.realOperator u (g s) := fun s hs ↦ by
-      have hinter : Ioi s ∩ Ioc 0 t = Ioc s t := Set.ext fun r ↦
-        ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1, hs.1.trans h.1, h.2⟩⟩
-      rw [show (fun r ↦ K r s) = (Ioi s).indicator (fun r ↦ S.realOperator (r - s) (g s)) from
-        funext fun r ↦ by simp [K, Set.indicator_apply],
-        integral_indicator measurableSet_Ioi, Measure.restrict_restrict measurableSet_Ioi,
-        hinter, ← intervalIntegral.integral_of_le hs.2,
-        intervalIntegral.integral_comp_sub_right (fun u ↦ S.realOperator u (g s)) s, sub_self,
-        intervalIntegral.integral_of_le (sub_nonneg.mpr hs.2)]
-    let φ : ℝ → Z := fun s ↦ ∫ u in Ioc 0 (t - s), S.realOperator u (g s)
-    let ψ : ℝ → Z := fun s ↦ S.realOperator (t - s) (g s) - g s
-    have hint_eq : (∫ r in Ioc 0 t, ∫ s in Ioc 0 r, S.realOperator (r - s) (g s)) =
-        ∫ s in Ioc 0 t, φ s := houter_eq.trans
-      ((integral_integral_swap hK_int).trans (setIntegral_congr_fun measurableSet_Ioc hinner_eq))
-    have hφ_int : IntegrableOn φ (Ioc 0 t) volume := hK_int.integral_prod_right.congr
-      (ae_restrict_of_forall_mem measurableSet_Ioc fun s hs ↦ hinner_eq s hs)
-    have hStg_int := S.integrableOn_realOperator_sub hg ht
-    have hgraph : ∀ s, (φ s, ψ s) ∈ S.generator.graph := fun s ↦
-      (LinearPMap.mem_graph_iff S.generator).mpr
-        ⟨⟨φ s, S.generator_domain.symm ▸ S.integral_orbit_mem_domain (g s) (t - s)⟩, rfl,
-          S.generator_integral_orbit (g s) (t - s)⟩
-    obtain ⟨hdom_int, hmap_int⟩ :=
-      closed_integral_mem_domain S.isClosed_generator hφ_int (hStg_int.sub hg_t) hgraph
-    exact ⟨hint_eq.symm ▸ hdom_int, (congrArg S.generator (Subtype.ext hint_eq)).trans
-      (hmap_int.trans (integral_sub hStg_int hg_t))⟩
+theorem rankOneDirichletBop_apply_smul_self (c : ℝ)
+    (hc : c • d₀ ∈ (rankOneDirichletBop S₀ hd₀).domain) :
+    rankOneDirichletBop S₀ hd₀ ⟨c • d₀, hc⟩ = c := by
+  unfold rankOneDirichletBop at *
+  exact (LinearPMap.supSpanSingleton_apply_smul_self
+    (LinearPMap.mk S₀.generator.domain (0 : _ →ₗ[ℝ] ℝ)) (1 : ℝ) _ c).trans (by simp)
 
-end L1Duhamel
-end TauCeti.Semigroups
-namespace SemigroupTheory
-open TauCeti TauCeti.Semigroups
+theorem rankOneDirichlet_generator_eq :
+    S₀.generator = (rankOneDirichletAmax S₀ hd₀).domRestrict
+      (Submodule.map (rankOneDirichletAmax S₀ hd₀).domain.subtype
+        (LinearMap.ker ((rankOneDirichletBop S₀ hd₀).toFun.comp
+          (Submodule.inclusion (rankOneDirichletAmax_domain_eq_Bop_domain S₀ hd₀).le)))) := by
+  have hd₀' : d₀ ∉ S₀.generator.domain := S₀.generator_domain.symm ▸ hd₀
+  refine LinearPMap.ext ?_ fun x hx₁ hx₂ ↦ ?_
+  · ext x
+    rw [LinearPMap.domRestrict_domain, inf_eq_left.mpr (Submodule.map_subtype_le _ _),
+      Submodule.mem_map]
+    refine ⟨fun hx ↦ ⟨⟨x, Submodule.mem_sup_left hx⟩, LinearMap.mem_ker.mpr ?_, rfl⟩,
+      fun ⟨y, hyker, hyx⟩ ↦ ?_⟩
+    · have hmk : (⟨x, Submodule.mem_sup_left hx⟩ : (rankOneDirichletBop S₀ hd₀).domain) =
+          ⟨x + (0 : ℝ) • d₀, Submodule.mem_sup.2
+            ⟨x, hx, _, Submodule.mem_span_singleton.2 ⟨0, rfl⟩, rfl⟩⟩ := Subtype.ext (by simp)
+      change rankOneDirichletBop S₀ hd₀ ⟨x, Submodule.mem_sup_left hx⟩ = 0
+      rw [hmk]; unfold rankOneDirichletBop
+      simpa using LinearPMap.supSpanSingleton_apply_mk
+        (LinearPMap.mk S₀.generator.domain (0 : _ →ₗ[ℝ] ℝ)) d₀ (1 : ℝ) hd₀' x hx (0 : ℝ)
+    · obtain ⟨s, c, hsy, hBy⟩ := LinearPMap.exists_eq_add_smul_supSpanSingleton
+        (LinearPMap.mk S₀.generator.domain (0 : _ →ₗ[ℝ] ℝ)) (1 : ℝ) hd₀'
+        ⟨(y : Z), (rankOneDirichletAmax_domain_eq_Bop_domain S₀ hd₀).le y.property⟩
+      have hy0 : rankOneDirichletBop S₀ hd₀
+          ⟨(y : Z), (rankOneDirichletAmax_domain_eq_Bop_domain S₀ hd₀).le y.property⟩ = 0 :=
+        LinearMap.mem_ker.mp hyker
+      unfold rankOneDirichletBop at hy0
+      have hc0 : c = 0 := by rw [hy0] at hBy; simpa using hBy.symm
+      rw [← show (y : Z) = x from hyx, hsy, hc0, zero_smul, add_zero]; exact s.property
+  · have hdom : x ∈ (rankOneDirichletAmax S₀ hd₀).domain := Submodule.mem_sup_left hx₁
+    have hmk : (⟨x, hdom⟩ : (rankOneDirichletAmax S₀ hd₀).domain) =
+        ⟨x + (0 : ℝ) • d₀, Submodule.mem_sup.2
+          ⟨x, hx₁, _, Submodule.mem_span_singleton.2 ⟨0, rfl⟩, rfl⟩⟩ := Subtype.ext (by simp)
+    refine Eq.trans ?_ ((LinearPMap.domRestrict_le : _ ≤ rankOneDirichletAmax S₀ hd₀).2
+      (x := ⟨x, hx₂⟩) (y := ⟨x, hdom⟩) rfl).symm
+    rw [hmk]; unfold rankOneDirichletAmax
+    rw [LinearPMap.supSpanSingleton_apply_mk S₀.generator d₀ 0 hd₀' x hx₁ (0 : ℝ)]; simp
+
+/-- General rank-one Dirichlet boundary control operator extending a `C₀`-semigroup `S₀` on a real
+Banach space `Z` by `0` along `d₀ ∉ S₀.domain`, with `D₀ c = c • d₀` and `opD₀ = 0`. -/
+def BoundaryControlOperator.rankOneDirichlet [CompleteSpace Z] : BoundaryControlOperator Z ℝ where
+  Amax := rankOneDirichletAmax S₀ hd₀
+  Bop := rankOneDirichletBop S₀ hd₀
+  dom_le := (rankOneDirichletAmax_domain_eq_Bop_domain S₀ hd₀).le
+  S := S₀
+  generator_eq := rankOneDirichlet_generator_eq S₀ hd₀
+  D₀ := (ContinuousLinearMap.id ℝ ℝ).smulRight d₀
+  D₀_mem_domain u := smul_mem_rankOneDirichletAmax_domain S₀ hd₀ u
+  Bop_D₀ u := rankOneDirichletBop_apply_smul_self S₀ hd₀ u _
+  continuous_Amax_D₀ := continuous_const.congr fun u ↦
+    (rankOneDirichletAmax_apply_smul_self S₀ hd₀ u _).symm
+
+@[simp] theorem BoundaryControlOperator.rankOneDirichlet_Amax [CompleteSpace Z] :
+    (rankOneDirichlet S₀ hd₀).Amax = rankOneDirichletAmax S₀ hd₀ := by rw [rankOneDirichlet]
+@[simp] theorem BoundaryControlOperator.rankOneDirichlet_Bop [CompleteSpace Z] :
+    (rankOneDirichlet S₀ hd₀).Bop = rankOneDirichletBop S₀ hd₀ := by rw [rankOneDirichlet]
+@[simp] theorem BoundaryControlOperator.rankOneDirichlet_S [CompleteSpace Z] :
+    (rankOneDirichlet S₀ hd₀).S = S₀ := by rw [rankOneDirichlet]
+@[simp] theorem BoundaryControlOperator.rankOneDirichlet_D₀ [CompleteSpace Z] :
+    (rankOneDirichlet S₀ hd₀).D₀ = (ContinuousLinearMap.id ℝ ℝ).smulRight d₀ := by
+  rw [rankOneDirichlet]
+@[simp] theorem BoundaryControlOperator.rankOneDirichlet_opD₀ [CompleteSpace Z] :
+    (rankOneDirichlet S₀ hd₀).opD₀ = 0 := by
+  refine ContinuousLinearMap.ext fun u ↦ ?_
+  rw [opD₀_apply, zero_apply]
+  have hval : (rankOneDirichlet S₀ hd₀).D₀ u = u • d₀ := by simp
+  have hmem' : (rankOneDirichlet S₀ hd₀).D₀ u ∈ (rankOneDirichletAmax S₀ hd₀).domain :=
+    hval ▸ smul_mem_rankOneDirichletAmax_domain S₀ hd₀ u
+  rw [LinearPMap.congr_fun (rankOneDirichlet_Amax S₀ hd₀) _ hmem']
+  exact (congrArg (rankOneDirichletAmax S₀ hd₀) (Subtype.ext hval :
+    (⟨_, hmem'⟩ : (rankOneDirichletAmax S₀ hd₀).domain) =
+      ⟨u • d₀, smul_mem_rankOneDirichletAmax_domain S₀ hd₀ u⟩)).trans
+    (rankOneDirichletAmax_apply_smul_self S₀ hd₀ u _)
+
+end RankOneDirichlet
+
+/-! ### 3. Unbundled Fattorini classical reduction and lifting on `[0, ∞)` -/
+
+section FattoriniHalfLine
+
+variable {Z U : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
+  [NormedAddCommGroup U] [NormedSpace ℝ U]
+
+/-- Unbundled Fattorini classical reduction on `[0, ∞)`: subtracting a bounded lifting `D₀ ∘ zb`
+from a classical boundary trajectory of `z' = Amax z + f`, `ℬ z = zb` yields an inhomogeneous
+classical solution for `A₀ = Amax|_{\ker ℬ}` with forcing `f + AD₀ ∘ zb - D₀ ∘ zb'`. -/
+theorem fattoriniSub_isInhomogeneousClassicalSolution
+    {Amax A₀ : Z →ₗ.[ℝ] Z} {ℬ : Amax.domain →ₗ[ℝ] U}
+    (hgen : A₀ = Amax.domRestrict (Submodule.map Amax.domain.subtype (LinearMap.ker ℬ)))
+    {D₀ AD₀ : U →L[ℝ] Z}
+    (hD₀ : ∀ u : U, ∃ hDu : D₀ u ∈ Amax.domain, Amax ⟨D₀ u, hDu⟩ = AD₀ u ∧ ℬ ⟨D₀ u, hDu⟩ = u)
+    {f : ℝ → Z} {zb zb' : ℝ → U} {z₀ : Z} {z : ℝ → Z}
+    (hz0 : z 0 = z₀) {z' : ℝ → Z} (hz'_cont : ContinuousOn z' (Ici 0))
+    (hz_d : ∀ t : ℝ, 0 ≤ t → ∃ hzt : z t ∈ Amax.domain,
+      ℬ ⟨z t, hzt⟩ = zb t ∧ HasDerivWithinAt z (z' t) (Ici 0) t ∧
+        z' t = Amax ⟨z t, hzt⟩ + f t)
+    (hzb'_cont : ContinuousOn zb' (Ici 0))
+    (hzb_deriv : ∀ t : ℝ, 0 ≤ t → HasDerivWithinAt zb (zb' t) (Ici 0) t) :
+    IsInhomogeneousClassicalSolution A₀
+      (fun s ↦ f s + AD₀ (zb s) - D₀ (zb' s)) (z₀ - D₀ (zb 0)) (fun s ↦ z s - D₀ (zb s)) := by
+  rw [isInhomogeneousClassicalSolution_iff]
+  refine ⟨by simp [hz0], fun s ↦ z' s - D₀ (zb' s),
+    hz'_cont.sub (D₀.continuous.comp_continuousOn hzb'_cont), fun t ht ↦ ?_⟩
+  obtain ⟨hzt, hbt, hzd, hzeq⟩ := hz_d t ht
+  obtain ⟨hDut, hADut, hBDut⟩ := hD₀ (zb t)
+  have hsub_dom : z t - D₀ (zb t) ∈ Amax.domain := Amax.domain.sub_mem hzt hDut
+  have hmk : (⟨z t - D₀ (zb t), hsub_dom⟩ : Amax.domain) = ⟨z t, hzt⟩ - ⟨D₀ (zb t), hDut⟩ := rfl
+  have hsub_hom : z t - D₀ (zb t) ∈ A₀.domain := by
+    rw [hgen, LinearPMap.domRestrict_domain, inf_eq_left.mpr (Submodule.map_subtype_le _ _),
+      Submodule.mem_map]
+    exact ⟨⟨_, hsub_dom⟩, LinearMap.mem_ker.mpr (by rw [hmk, map_sub, hbt, hBDut, sub_self]), rfl⟩
+  refine ⟨hsub_hom, hzd.sub (D₀.hasFDerivAt.comp_hasDerivWithinAt t (hzb_deriv t ht)), ?_⟩
+  have hgen_eq : A₀ ⟨_, hsub_hom⟩ = Amax ⟨_, hsub_dom⟩ :=
+    (hgen ▸ LinearPMap.domRestrict_le : A₀ ≤ Amax).2 rfl
+  dsimp only; rw [hgen_eq, hmk, Amax.map_sub, hADut, hzeq]; abel
+
+/-- Unbundled Fattorini classical lifting on `[0, ∞)`: on a real Banach space `Z`, for compatible
+initial data `z₀ ∈ Amax.domain`, `ℬ z₀ = zb 0`, continuously right-differentiable forcing `(f, f')`,
+and twice continuously right-differentiable boundary input `(zb, zb', zb'')`, the Fattorini lifted
+trajectory is a classical solution of `z' = Amax z + f`, `ℬ z = zb`, `z(0) = z₀` on `[0, ∞)`. -/
+theorem fattoriniLift_classical [CompleteSpace Z]
+    {Amax : Z →ₗ.[ℝ] Z} {ℬ : Amax.domain →ₗ[ℝ] U} {S : StronglyContinuousSemigroup Z}
+    (hgen : S.generator = Amax.domRestrict (Submodule.map Amax.domain.subtype (LinearMap.ker ℬ)))
+    {D₀ AD₀ : U →L[ℝ] Z}
+    (hD₀ : ∀ u : U, ∃ hDu : D₀ u ∈ Amax.domain, Amax ⟨D₀ u, hDu⟩ = AD₀ u ∧ ℬ ⟨D₀ u, hDu⟩ = u)
+    {z₀ : Z} (hz₀ : z₀ ∈ Amax.domain) {f f' : ℝ → Z} {zb zb' zb'' : ℝ → U}
+    (hcompat : ℬ ⟨z₀, hz₀⟩ = zb 0)
+    (hf_deriv : ∀ t : ℝ, 0 ≤ t → HasDerivWithinAt f (f' t) (Ici 0) t)
+    (hf'_cont : ContinuousOn f' (Ici 0))
+    (hzb_deriv : ∀ t : ℝ, 0 ≤ t → HasDerivWithinAt zb (zb' t) (Ici 0) t)
+    (hzb'_deriv : ∀ t : ℝ, 0 ≤ t → HasDerivWithinAt zb' (zb'' t) (Ici 0) t)
+    (hzb''_cont : ContinuousOn zb'' (Ici 0)) :
+    let z : ℝ → Z := fun t ↦
+      S.duhamelFlow (fun s ↦ f s + AD₀ (zb s) - D₀ (zb' s)) (z₀ - D₀ (zb 0)) t + D₀ (zb t)
+    z 0 = z₀ ∧ ∃ z' : ℝ → Z, ContinuousOn z' (Ici 0) ∧
+      ∀ t : ℝ, 0 ≤ t → ∃ hzt : z t ∈ Amax.domain,
+        ℬ ⟨z t, hzt⟩ = zb t ∧ HasDerivWithinAt z (z' t) (Ici 0) t ∧
+          z' t = Amax ⟨z t, hzt⟩ + f t := by
+  intro z
+  let g : ℝ → Z := fun s ↦ f s + AD₀ (zb s) - D₀ (zb' s)
+  let g' : ℝ → Z := fun s ↦ f' s + AD₀ (zb' s) - D₀ (zb'' s)
+  have hzb'_cont : ContinuousOn zb' (Ici 0) := fun t ht ↦ (hzb'_deriv t ht).continuousWithinAt
+  have hg'_cont : ContinuousOn g' (Ici 0) :=
+    (hf'_cont.add (AD₀.continuous.comp_continuousOn hzb'_cont)).sub
+      (D₀.continuous.comp_continuousOn hzb''_cont)
+  have hg_deriv : ∀ t : ℝ, 0 ≤ t → HasDerivWithinAt g (g' t) (Ici 0) t := fun t ht ↦
+    ((hf_deriv t ht).add (AD₀.hasFDerivAt.comp_hasDerivWithinAt t (hzb_deriv t ht))).sub
+      (D₀.hasFDerivAt.comp_hasDerivWithinAt t (hzb'_deriv t ht))
+  have hv₀_dom : z₀ - D₀ (zb 0) ∈ S.domain := by
+    obtain ⟨hDu0, _, hBDu0⟩ := hD₀ (zb 0)
+    have hmk : (⟨z₀ - D₀ (zb 0), Amax.domain.sub_mem hz₀ hDu0⟩ : Amax.domain) =
+        ⟨z₀, hz₀⟩ - ⟨D₀ (zb 0), hDu0⟩ := rfl
+    rw [← S.generator_domain, hgen, LinearPMap.domRestrict_domain,
+      inf_eq_left.mpr (Submodule.map_subtype_le _ _), Submodule.mem_map]
+    exact ⟨⟨_, Amax.domain.sub_mem hz₀ hDu0⟩,
+      LinearMap.mem_ker.mpr (by rw [hmk, map_sub, hcompat, hBDu0, sub_self]), rfl⟩
+  obtain ⟨_, v', hv'_cont, hv_d⟩ := isInhomogeneousClassicalSolution_iff.mp
+    (S.isInhomogeneousClassicalSolution_duhamel_of_deriv hv₀_dom hg'_cont hg_deriv)
+  refine ⟨by simp [z], fun s ↦ v' s + D₀ (zb' s),
+    hv'_cont.add (D₀.continuous.comp_continuousOn hzb'_cont), fun t ht ↦ ?_⟩
+  obtain ⟨hvt, hvd, hveq⟩ := hv_d t ht
+  obtain ⟨hDut, hADut, hBDut⟩ := hD₀ (zb t)
+  have hvt_mem : S.duhamelFlow g (z₀ - D₀ (zb 0)) t ∈
+      Submodule.map Amax.domain.subtype (LinearMap.ker ℬ) := by
+    rwa [hgen, LinearPMap.domRestrict_domain,
+      inf_eq_left.mpr (Submodule.map_subtype_le _ _)] at hvt
+  obtain ⟨⟨_, hvt_dom⟩, hvt_ker, hv_eq⟩ := Submodule.mem_map.mp hvt_mem
+  have hvt_dom' : S.duhamelFlow g (z₀ - D₀ (zb 0)) t ∈ Amax.domain := hv_eq ▸ hvt_dom
+  have hzt_dom : z t ∈ Amax.domain := Amax.domain.add_mem hvt_dom' hDut
+  have hmk : (⟨z t, hzt_dom⟩ : Amax.domain) = ⟨_, hvt_dom'⟩ + ⟨D₀ (zb t), hDut⟩ := rfl
+  refine ⟨hzt_dom, ?_, hvd.add (D₀.hasFDerivAt.comp_hasDerivWithinAt t (hzb_deriv t ht)), ?_⟩
+  · have hvt_B0 : ℬ ⟨_, hvt_dom'⟩ = 0 :=
+      (congrArg ℬ (Subtype.ext hv_eq.symm)).trans (LinearMap.mem_ker.mp hvt_ker)
+    rw [hmk, map_add, hvt_B0, hBDut, zero_add]
+  · have hgen_eq : S.generator ⟨_, hvt⟩ = Amax ⟨_, hvt_dom'⟩ :=
+      (hgen ▸ LinearPMap.domRestrict_le : S.generator ≤ Amax).2 rfl
+    dsimp only; rw [hveq, hgen_eq, hmk, Amax.map_add, hADut]; dsimp only [g]; abel
+
+end FattoriniHalfLine
+
 /-! ### 4. BIVP classical/mild solutions, Fattorini trick, and well-posedness -/
 section BIVPSolutions
 
@@ -992,7 +1058,7 @@ theorem BoundaryControlOperator.isBIVPMildSolution_bivpMildSolution
   let g : ℝ → Z := fun s ↦ f s - sys.D₀ (zb' s) + sys.opD₀ (zb s)
   let x : Z := z₀ - sys.D₀ (zb 0)
   have hm_hom := sys.S.isMildSolution_realOperator x
-  obtain ⟨hdom_f, hmap_f⟩ := integral_duhamel_of_integrableOn_mem_domain sys.S hg ht
+  obtain ⟨hdom_f, hmap_f⟩ := sys.S.integral_duhamel_of_integrableOn_mem_domain hg ht
   have hint_hom : IntegrableOn (fun r ↦ sys.S.realOperator r x) (Ioc 0 t) volume :=
     ((sys.S.continuous_realOperator_apply x).continuousOn.integrableOn_compact
       isCompact_Icc).mono_set Ioc_subset_Icc_self
@@ -1107,6 +1173,53 @@ theorem BoundaryControlOperator.wellPosed (sys : BoundaryControlOperator Z U) {p
   exact ⟨sys.continuousOn_bivpMildSolution hzb.continuousOn hg_int z₀,
     sys.isBIVPMildSolution_bivpMildSolution hzb.continuousOn hg_int z₀,
     fun _ hz ↦ hz.eq_bivpMildSolution hT⟩
+
+/-- **Curtain–Zwart classical well-posedness on `[0, T]`**: if `0 ≤ T`, `z₀ ∈ sys.Amax.domain`,
+`sys.Bop z₀ = zb 0`, interior forcing `(f, f')` is `C¹` on `[0, T]`, and boundary control
+`(zb, zb', zb'')` is `C²` on `[0, T]`, then `sys.bivpMildSolution f zb zb' z₀` is a classical BIVP
+solution on `[0, T]`. -/
+theorem BoundaryControlOperator.isBIVPClassicalSolution_bivpMildSolution
+    (sys : BoundaryControlOperator Z U) (hT : 0 ≤ T) {f' : ℝ → Z} {zb'' : ℝ → U}
+    (hz₀ : z₀ ∈ sys.Amax.domain) (hcompat : sys.Bop ⟨z₀, sys.dom_le hz₀⟩ = zb 0)
+    (hf_deriv : ∀ t ∈ Icc 0 T, HasDerivWithinAt f (f' t) (Icc 0 T) t)
+    (hf'_cont : ContinuousOn f' (Icc 0 T))
+    (hzb_deriv : ∀ t ∈ Icc 0 T, HasDerivWithinAt zb (zb' t) (Icc 0 T) t)
+    (hzb'_deriv : ∀ t ∈ Icc 0 T, HasDerivWithinAt zb' (zb'' t) (Icc 0 T) t)
+    (hzb''_cont : ContinuousOn zb'' (Icc 0 T)) :
+    IsBIVPClassicalSolution sys T f zb z₀ (sys.bivpMildSolution f zb zb' z₀) := by
+  let g : ℝ → Z := fun s ↦ f s - sys.D₀ (zb' s) + sys.opD₀ (zb s)
+  let g' : ℝ → Z := fun s ↦ f' s - sys.D₀ (zb'' s) + sys.opD₀ (zb' s)
+  have hzb'_cont : ContinuousOn zb' (Icc 0 T) := fun t ht ↦ (hzb'_deriv t ht).continuousWithinAt
+  have hg'_cont : ContinuousOn g' (Icc 0 T) :=
+    (hf'_cont.sub (sys.D₀.continuous.comp_continuousOn hzb''_cont)).add
+      (sys.opD₀.continuous.comp_continuousOn hzb'_cont)
+  have hg_deriv : ∀ t ∈ Icc 0 T, HasDerivWithinAt g (g' t) (Icc 0 T) t := fun t ht ↦
+    ((hf_deriv t ht).sub (sys.D₀.hasFDerivAt.comp_hasDerivWithinAt t (hzb'_deriv t ht))).add
+      (sys.opD₀.hasFDerivAt.comp_hasDerivWithinAt t (hzb_deriv t ht))
+  have hv₀_dom : z₀ - sys.D₀ (zb 0) ∈ sys.S.domain := by
+    rw [← sys.S.generator_domain, ← hcompat]; exact sys.sub_D₀_Bop_mem_generator_domain ⟨z₀, hz₀⟩
+  obtain ⟨_, v', hv'_cont, hv_d⟩ :=
+    sys.S.exists_classical_duhamel_Icc_of_deriv hT hv₀_dom hg'_cont hg_deriv
+  let v : ℝ → Z := fun t ↦ sys.S.realOperator t (z₀ - sys.D₀ (zb 0)) +
+    ∫ s in Ioc 0 t, sys.S.realOperator (t - s) (g s)
+  have hEq : EqOn (fun t ↦ v t + sys.D₀ (zb t)) (sys.bivpMildSolution f zb zb' z₀) (Icc 0 T) :=
+    fun t _ ↦ by dsimp only [v, g]; rw [sys.bivpMildSolution_apply]; abel
+  refine ⟨sys.bivpMildSolution_zero_right f zb zb' z₀, fun t ↦ v' t + sys.D₀ (zb' t),
+    hv'_cont.add (sys.D₀.continuous.comp_continuousOn hzb'_cont), fun t ht ↦ ?_⟩
+  obtain ⟨hvt, hvd, hveq⟩ := hv_d t ht
+  have hvt_dom := sys.mem_Amax_domain_of_mem_generator_domain hvt
+  have hzt_dom : sys.bivpMildSolution f zb zb' z₀ t ∈ sys.Amax.domain :=
+    hEq ht ▸ sys.Amax.domain.add_mem hvt_dom (sys.D₀_mem_domain (zb t))
+  refine ⟨hzt_dom, (hvd.add (sys.D₀.hasFDerivAt.comp_hasDerivWithinAt t (hzb_deriv t ht))).congr
+      (fun s hs ↦ (hEq hs).symm) (hEq ht).symm, ?_, ?_⟩
+  · have hmk : (⟨sys.bivpMildSolution f zb zb' z₀ t, hzt_dom⟩ : sys.Amax.domain) =
+        ⟨_, hvt_dom⟩ + ⟨sys.D₀ (zb t), sys.D₀_mem_domain (zb t)⟩ := Subtype.ext (hEq ht).symm
+    dsimp only; rw [hveq, sys.A₀_eq_Amax ⟨_, hvt⟩, hmk, sys.Amax.map_add, ← sys.opD₀_apply]
+    dsimp only [g]; abel
+  · have hmk : (⟨sys.bivpMildSolution f zb zb' z₀ t, sys.dom_le hzt_dom⟩ : sys.Bop.domain) =
+        ⟨_, sys.dom_le hvt_dom⟩ + ⟨sys.D₀ (zb t), sys.dom_le (sys.D₀_mem_domain (zb t))⟩ :=
+      Subtype.ext (hEq ht).symm
+    rw [hmk, sys.Bop.map_add, sys.Bop_eq_zero_of_mem_generator_domain hvt, sys.Bop_D₀, zero_add]
 
 end BIVPMild
 
@@ -1261,17 +1374,12 @@ private lemma diagSemigroup_hasGrowthBound : diagSemigroup.HasGrowthBound (-1) 1
 private def diagDirichletVec : L2SeqReal :=
   ⟨fun n : ℕ ↦ 1 / ((n : ℝ) + 1), by
     change Memℓp (fun n : ℕ ↦ 1 / ((n : ℝ) + 1)) 2
-    rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal)]
-    simp only [ENNReal.toReal_ofNat]
-    refine ((Real.summable_one_div_nat_pow.mpr one_lt_two).comp_injective
-      Nat.succ_injective).congr fun n ↦ ?_
-    simp only [Function.comp_def, Real.rpow_two, one_div, Real.norm_eq_abs, sq_abs, inv_pow,
-      Nat.cast_succ]⟩
+    rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal), ENNReal.toReal_ofNat]
+    refine ((Real.summable_one_div_nat_pow.mpr one_lt_two).comp_injective Nat.succ_injective).congr
+      fun n ↦ by simp [one_div, sq_abs, inv_pow, Nat.cast_succ]⟩
 
-private lemma diagDirichletVec_not_mem_domain :
-    diagDirichletVec ∉ diagSemigroup.generator.domain := by
-  rw [diagSemigroup.generator_domain, diagSemigroup,
-    StronglyContinuousSemigroup.ofLpMultiplication_mem_domain_iff]
+private lemma diagDirichletVec_not_mem_domain : diagDirichletVec ∉ diagSemigroup.domain := by
+  rw [diagSemigroup, StronglyContinuousSemigroup.ofLpMultiplication_mem_domain_iff]
   intro hmem
   have hsum : Summable (fun n : ℕ ↦ ‖((n : ℝ) + 1) * diagDirichletVec n‖ ^ (2 : ℝ)) := by
     simpa using (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal)).mp hmem
@@ -1279,106 +1387,36 @@ private lemma diagDirichletVec_not_mem_domain :
     ext n; have hne : (n : ℝ) + 1 ≠ 0 := by positivity
     change ‖((n : ℝ) + 1) * (1 / ((n : ℝ) + 1))‖ ^ (2 : ℝ) = 1
     rw [mul_one_div_cancel hne, norm_one, Real.one_rpow]
-  rw [hconst] at hsum
-  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds hsum.tendsto_atTop_zero)
+  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds (hconst ▸ hsum).tendsto_atTop_zero)
 
-private abbrev diagAmax : L2SeqReal →ₗ.[ℝ] L2SeqReal :=
-  diagSemigroup.generator.supSpanSingleton diagDirichletVec 0 diagDirichletVec_not_mem_domain
-
-private abbrev diagBop : L2SeqReal →ₗ.[ℝ] ℝ :=
-  (LinearPMap.mk diagSemigroup.generator.domain 0).supSpanSingleton diagDirichletVec (1 : ℝ)
-    diagDirichletVec_not_mem_domain
-
-private lemma diagAmax_D₀_eq_zero (u : ℝ) : diagAmax ⟨u • diagDirichletVec,
-    Submodule.mem_sup_right (Submodule.mem_span_singleton.mpr ⟨u, rfl⟩)⟩ = 0 := by
-  rw [LinearPMap.supSpanSingleton_apply_smul_self, smul_zero]
-private lemma diagBop_D₀_eq (u : ℝ) : diagBop ⟨u • diagDirichletVec,
-    Submodule.mem_sup_right (Submodule.mem_span_singleton.mpr ⟨u, rfl⟩)⟩ = u := by
-  rw [LinearPMap.supSpanSingleton_apply_smul_self, RingHom.id_apply, smul_eq_mul, mul_one]
 private lemma integral_exp_neg_zero (t : ℝ) :
     ∫ u in (0 : ℝ)..t, Real.exp (-u) = 1 - Real.exp (-t) := by
   have hd : ∀ u ∈ Set.uIcc 0 t, HasDerivAt (fun s ↦ -Real.exp (-s)) (Real.exp (-u)) u :=
     fun u _ ↦ by simpa [Function.comp_def] using ((hasDerivAt_id u).neg.exp).fun_neg
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
-    (Continuous.intervalIntegrable (by fun_prop) 0 t)]
-  simp only [neg_zero, Real.exp_zero]; ring
+    (Continuous.intervalIntegrable (by fun_prop) 0 t)]; simp only [neg_zero, Real.exp_zero]; ring
 
 /-- Infinite-dimensional witness of a `BoundaryControlOperator` on `ℓ²(ℕ; ℝ)` with `U = ℝ`,
 diagonal contraction semigroup `S(t) x = (n ↦ exp (-(n + 1) t) * x n)`, non-domain Dirichlet
 vector `d₀ n = 1 / (n + 1)`, `D₀ c = c • d₀`, and `opD₀ = 0`. -/
-def diagBoundaryControlOperator : BoundaryControlOperator (lp (fun _ : ℕ ↦ ℝ) 2) ℝ where
-  Amax := diagAmax
-  Bop := diagBop
-  dom_le := le_rfl
-  S := diagSemigroup
-  generator_eq := by
-    refine LinearPMap.ext ?_ fun x hx₁ hx₂ ↦ ?_
-    · ext x
-      rw [LinearPMap.domRestrict_domain, inf_eq_left.mpr (Submodule.map_subtype_le _ _),
-        Submodule.mem_map]
-      refine ⟨fun hx ↦ ⟨⟨x, Submodule.mem_sup_left hx⟩, LinearMap.mem_ker.mpr ?_, rfl⟩,
-        fun ⟨y, hyker, hyx⟩ ↦ ?_⟩
-      · have h1 := LinearPMap.supSpanSingleton_apply_mk
-          (LinearPMap.mk diagSemigroup.generator.domain (0 : _ →ₗ[ℝ] ℝ)) diagDirichletVec (1 : ℝ)
-          diagDirichletVec_not_mem_domain x hx (0 : ℝ)
-        have hmk : (⟨x, Submodule.mem_sup_left hx⟩ : diagBop.domain) =
-            ⟨x + (0 : ℝ) • diagDirichletVec, Submodule.mem_sup.2
-              ⟨x, hx, _, Submodule.mem_span_singleton.2 ⟨0, rfl⟩, rfl⟩⟩ := Subtype.ext (by simp)
-        exact (congrArg diagBop hmk).trans (by simpa using h1)
-      · obtain ⟨s, c, hsy, hBy⟩ := LinearPMap.exists_eq_add_smul_supSpanSingleton
-          (LinearPMap.mk diagSemigroup.generator.domain (0 : _ →ₗ[ℝ] ℝ)) (1 : ℝ)
-          diagDirichletVec_not_mem_domain y
-        have hc0 : c = 0 := by
-          have hy0 : diagBop y = 0 := LinearMap.mem_ker.mp hyker
-          rw [hy0] at hBy; simpa using hBy.symm
-        change (y : L2SeqReal) = x at hyx
-        rw [← hyx, hsy, hc0, zero_smul, add_zero]; exact s.2
-    · have hdom : x ∈ diagAmax.domain := Submodule.mem_sup_left hx₁
-      have h1 := LinearPMap.supSpanSingleton_apply_mk diagSemigroup.generator diagDirichletVec 0
-        diagDirichletVec_not_mem_domain x hx₁ (0 : ℝ)
-      have hmk : (⟨x, hdom⟩ : diagAmax.domain) =
-          ⟨x + (0 : ℝ) • diagDirichletVec, Submodule.mem_sup.2
-            ⟨x, hx₁, _, Submodule.mem_span_singleton.2 ⟨0, rfl⟩, rfl⟩⟩ := Subtype.ext (by simp)
-      have hle : diagAmax.domRestrict (Submodule.map diagAmax.domain.subtype
-          (LinearMap.ker (diagBop.toFun.comp (Submodule.inclusion le_rfl)))) ≤ diagAmax :=
-        LinearPMap.domRestrict_le
-      refine Eq.trans ?_ (hle.2 (x := ⟨x, hx₂⟩) (y := ⟨x, hdom⟩) rfl).symm
-      rw [hmk, h1]; simp
-  D₀ := (ContinuousLinearMap.id ℝ ℝ).smulRight diagDirichletVec
-  D₀_mem_domain u := Submodule.mem_sup_right (Submodule.mem_span_singleton.mpr ⟨u, rfl⟩)
-  Bop_D₀ u := diagBop_D₀_eq u
-  continuous_Amax_D₀ := continuous_const.congr fun u ↦ (diagAmax_D₀_eq_zero u).symm
+def diagBoundaryControlOperator : BoundaryControlOperator (lp (fun _ : ℕ ↦ ℝ) 2) ℝ :=
+  BoundaryControlOperator.rankOneDirichlet diagSemigroup diagDirichletVec_not_mem_domain
 
-private lemma diagBoundaryControlOperator_S_eq :
-    diagBoundaryControlOperator.S = diagSemigroup := by rw [diagBoundaryControlOperator]
+private lemma diagBoundaryControlOperator_S_eq : diagBoundaryControlOperator.S = diagSemigroup :=
+  BoundaryControlOperator.rankOneDirichlet_S diagSemigroup diagDirichletVec_not_mem_domain
 private lemma diagBoundaryControlOperator_D₀_eq :
-    diagBoundaryControlOperator.D₀ = (ContinuousLinearMap.id ℝ ℝ).smulRight diagDirichletVec := by
-  rw [diagBoundaryControlOperator]
-private lemma diagBoundaryControlOperator_Amax_eq :
-    diagBoundaryControlOperator.Amax = diagAmax := by rw [diagBoundaryControlOperator]
+    diagBoundaryControlOperator.D₀ = (ContinuousLinearMap.id ℝ ℝ).smulRight diagDirichletVec :=
+  BoundaryControlOperator.rankOneDirichlet_D₀ diagSemigroup diagDirichletVec_not_mem_domain
 
 /-- Non-vanishing of `diagBoundaryControlOperator.D₀ 1`. -/
 theorem diagBoundaryControlOperator_D₀_one_ne_zero : diagBoundaryControlOperator.D₀ 1 ≠ 0 :=
   fun h ↦ by
-    have h0 : (diagBoundaryControlOperator.D₀ 1) 0 = 0 :=
-      congrArg (fun x : lp (fun _ : ℕ ↦ ℝ) 2 ↦ x 0) h
-    have h1 : (diagBoundaryControlOperator.D₀ 1) 0 = 1 := by
-      rw [diagBoundaryControlOperator_D₀_eq]; simp [diagDirichletVec]
-    linarith
+    have h0 : (diagBoundaryControlOperator.D₀ 1) 0 = 0 := congrArg (fun x : L2SeqReal ↦ x 0) h
+    rw [diagBoundaryControlOperator_D₀_eq] at h0; simp [diagDirichletVec] at h0
 
 /-- On `diagBoundaryControlOperator`, `opD₀ = 0`. -/
-theorem diagBoundaryControlOperator_opD₀_eq_zero : diagBoundaryControlOperator.opD₀ = 0 := by
-  refine ContinuousLinearMap.ext fun u ↦ ?_
-  rw [diagBoundaryControlOperator.opD₀_apply]
-  have hmem := diagBoundaryControlOperator.D₀_mem_domain u
-  have hmem' : u • diagDirichletVec ∈ diagAmax.domain :=
-    Submodule.mem_sup_right (Submodule.mem_span_singleton.mpr ⟨u, rfl⟩)
-  have hval : diagBoundaryControlOperator.D₀ u = u • diagDirichletVec := by
-    rw [diagBoundaryControlOperator_D₀_eq]; simp
-  rw [LinearPMap.congr_fun diagBoundaryControlOperator_Amax_eq hmem (hval ▸ hmem')]
-  exact (congrArg diagAmax (Subtype.ext hval :
-    (⟨diagBoundaryControlOperator.D₀ u, hval ▸ hmem'⟩ : diagAmax.domain) =
-      ⟨u • diagDirichletVec, hmem'⟩)).trans (diagAmax_D₀_eq_zero u)
+theorem diagBoundaryControlOperator_opD₀_eq_zero : diagBoundaryControlOperator.opD₀ = 0 :=
+  BoundaryControlOperator.rankOneDirichlet_opD₀ diagSemigroup diagDirichletVec_not_mem_domain
 
 /-- `diagBoundaryControlOperator.S` satisfies `HasGrowthBound (-1) 1`. -/
 theorem diagBoundaryControlOperator_hasGrowthBound :
@@ -1395,8 +1433,7 @@ theorem diagBoundaryControlOperator_isBIVPMildSolution {T : ℝ} (hT : 0 ≤ T) 
     (IsW1pInterval.of_hasDerivWithinAt continuousOn_const
       (fun t _ ↦ (hasDerivAt_id t).hasDerivWithinAt)) 0).2.1
 
-/-- The mild solution witness at `t = 1` is nonzero: its `0`-th coordinate equals `exp (-1)`. -/
-theorem diagBoundaryControlOperator_mild_witness_ne_zero :
+private theorem diagBoundaryControlOperator_mild_witness_ne_zero :
     diagBoundaryControlOperator.bivpMildSolution 0 (fun t ↦ t) (fun _ ↦ 1) 0 1 ≠ 0 ∧
       Real.exp (-1) ≤
         ‖diagBoundaryControlOperator.bivpMildSolution 0 (fun t ↦ t) (fun _ ↦ 1) 0 1‖ := by
@@ -1410,19 +1447,17 @@ theorem diagBoundaryControlOperator_mild_witness_ne_zero :
     rw [diagBoundaryControlOperator.bivpMildSolution_apply,
       diagBoundaryControlOperator_opD₀_eq_zero, diagBoundaryControlOperator_S_eq,
       diagBoundaryControlOperator_D₀_eq]
-    simp only [Pi.zero_apply, zero_apply, add_zero, zero_sub,
-      ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply, one_smul, sub_zero,
-      map_zero, map_add]
+    simp only [Pi.zero_apply, zero_apply, add_zero, zero_sub, ContinuousLinearMap.smulRight_apply,
+      ContinuousLinearMap.id_apply, one_smul, sub_zero, map_zero, map_add]
     rw [← (lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) 2 0).integral_comp_comm hint.integrable]
-    have hcoord : ∫ s in Ioc 0 1,
-        (lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) 2 0)
-          (diagSemigroup.realOperator (1 - s) (-diagDirichletVec)) =
+    have hcoord : ∫ s in Ioc 0 1, (lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) 2 0)
+        (diagSemigroup.realOperator (1 - s) (-diagDirichletVec)) =
         ∫ s in (0 : ℝ)..1, -(Real.exp (-(1 - s))) := by
       rw [← intervalIntegral.integral_of_le zero_le_one]
       refine intervalIntegral.integral_congr fun s hs ↦ ?_
       rw [Set.uIcc_of_le zero_le_one] at hs
       change (diagSemigroup.realOperator (1 - s) (-diagDirichletVec)) 0 = _
-      rw [map_neg, lp.coeFn_neg, Pi.neg_apply, StronglyContinuousSemigroup.realOperator_def,
+      rw [map_neg, FunLike.coe_neg, Pi.neg_apply, StronglyContinuousSemigroup.realOperator_def,
         diagSemigroup, StronglyContinuousSemigroup.ofLpMultiplication_apply_apply_apply,
         Real.coe_toNNReal (1 - s) (sub_nonneg.mpr hs.2)]
       simp [diagDirichletVec]
@@ -1430,31 +1465,22 @@ theorem diagBoundaryControlOperator_mild_witness_ne_zero :
       intervalIntegral.integral_comp_sub_left (fun u ↦ Real.exp (-u)) 1, sub_zero, sub_self,
       integral_exp_neg_zero]
     change diagDirichletVec 0 + -(1 - Real.exp (-1)) = Real.exp (-1)
-    have hd0 : diagDirichletVec 0 = 1 := by simp [diagDirichletVec]
-    rw [hd0]; ring
-  have hpos : 0 ≤ (lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) 2 0) (z 1) := by
-    rw [hev]; exact (Real.exp_pos (-1)).le
+    rw [show diagDirichletVec 0 = 1 by simp [diagDirichletVec]]; ring
   have hle : Real.exp (-1) ≤ ‖z 1‖ := by
-    rw [← hev, ← Real.norm_of_nonneg hpos]
+    rw [← Real.norm_of_nonneg (Real.exp_pos (-1)).le, ← hev]
     exact lp.norm_apply_le_norm (by norm_num) (z 1) 0
-  exact ⟨fun h0 ↦ by change z 1 = 0 at h0; rw [h0, norm_zero] at hle; linarith [Real.exp_pos (-1)],
-    hle⟩
+  exact ⟨fun h0 ↦ by rw [show z 1 = 0 from h0, norm_zero] at hle; linarith [Real.exp_pos (-1)], hle⟩
 
-/-- Explicit a posteriori Fattorini bound on `diagBoundaryControlOperator` for `zb(t) = t`:
-`‖z t‖ ≤ (t + 1 - Real.exp (-t)) * ‖D₀ 1‖` for all `t ∈ [0, T]`. -/
-theorem diagBoundaryControlOperator_mild_witness_bound {T : ℝ} {t : ℝ} (ht : t ∈ Icc 0 T) :
+private theorem diagBoundaryControlOperator_mild_witness_bound {T : ℝ} {t : ℝ} (ht : t ∈ Icc 0 T) :
     ‖diagBoundaryControlOperator.bivpMildSolution 0 (fun s ↦ s) (fun _ ↦ 1) 0 t‖ ≤
       (t + 1 - Real.exp (-t)) * ‖diagBoundaryControlOperator.D₀ 1‖ := by
   have hbound := diagBoundaryControlOperator.norm_bivpMildSolution_sub_le_opNorm (p := 2)
     (by norm_num) diagBoundaryControlOperator_hasGrowthBound (MemLp.zero) (MemLp.zero)
     (isW1pInterval_zero 2 T) (IsW1pInterval.of_hasDerivWithinAt continuousOn_const
       (fun s _ ↦ (hasDerivAt_id s).hasDerivWithinAt)) 0 0 ht
-  have h0data : diagBoundaryControlOperator.bivpMildSolution 0 0 0 0 t = 0 :=
-    diagBoundaryControlOperator.bivpMildSolution_zero_data t
   have hD₀_norm : ‖diagBoundaryControlOperator.D₀‖ = ‖diagBoundaryControlOperator.D₀ 1‖ := by
     rw [diagBoundaryControlOperator_D₀_eq, ContinuousLinearMap.norm_smulRight_apply,
-      ContinuousLinearMap.norm_id, one_mul]
-    simp
+      ContinuousLinearMap.norm_id, one_mul]; simp
   have heq_int : ∫ s in Ioc 0 t, (1 : ℝ) * Real.exp ((-1 : ℝ) * (t - s)) *
       ((0 : ℝ) * ‖s‖ + ‖diagBoundaryControlOperator.D₀ 1‖ * ‖(1 : ℝ)‖) =
       (1 - Real.exp (-t)) * ‖diagBoundaryControlOperator.D₀ 1‖ := by
@@ -1462,12 +1488,10 @@ theorem diagBoundaryControlOperator_mild_witness_bound {T : ℝ} {t : ℝ} (ht :
       ← intervalIntegral.integral_of_le ht.1, intervalIntegral.integral_mul_const,
       intervalIntegral.integral_comp_sub_left (fun u ↦ Real.exp (-u)) t, sub_zero, sub_self,
       integral_exp_neg_zero]
-  rw [h0data, sub_zero] at hbound
-  simp only [Pi.sub_apply, Pi.zero_apply, id_eq, sub_zero, map_zero, norm_zero, mul_zero,
-    add_zero, hD₀_norm, Real.norm_of_nonneg ht.1, diagBoundaryControlOperator_opD₀_eq_zero]
-    at hbound
-  rw [heq_int] at hbound
-  exact hbound.trans_eq (by ring)
+  rw [diagBoundaryControlOperator.bivpMildSolution_zero_data t, sub_zero] at hbound
+  simp only [Pi.sub_apply, Pi.zero_apply, id_eq, sub_zero, map_zero, norm_zero, mul_zero, add_zero,
+    hD₀_norm, Real.norm_of_nonneg ht.1, diagBoundaryControlOperator_opD₀_eq_zero] at hbound
+  rw [heq_int] at hbound; exact hbound.trans_eq (by ring)
 
 end Witness
 

@@ -39,6 +39,11 @@ smooth defining function `ψ`.
   ball.
 * `TauCeti.PDE.not_isSmoothBoundedDomain_univ`: negative witness showing `Set.univ` is not a
   smooth bounded domain.
+
+## References
+
+* Albert Chau, Ben Weinkove, *Instantaneous convexity breaking for the quasi-static droplet
+  model*, arXiv:2210.12281 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

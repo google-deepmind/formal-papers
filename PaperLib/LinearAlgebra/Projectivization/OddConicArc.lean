@@ -44,6 +44,8 @@ to find a sixth point `p₅` completing `A := insert p₅ B` to a non-conic `6`-
 * J. W. P. Hirschfeld, *Projective Geometries Over Finite Fields*, 2nd ed., Oxford University
   Press, 1998, Ch. 7–8.
 * B. Segre, *Ovals in a finite projective plane*, Canad. J. Math. **7** (1955), 414–416.
+* Sam Adriaensen, Simeon Ball, *On additive MDS codes with linear projections*, arXiv:2209.09767
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

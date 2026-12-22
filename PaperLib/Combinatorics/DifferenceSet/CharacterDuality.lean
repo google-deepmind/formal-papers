@@ -49,6 +49,11 @@ finite abelian groups over `ℂ`, following Ma (1994) and Delsarte (1973):
   `Finset.IsTypeIIPDS.exists_isTypeIIPDS_dualPDSNeg`,
   `Finset.IsRegularPDS.dualPDSPos_dualPDSPos_map_doubleDualEquiv_symm`,
   `Finset.IsRegularPDS.dualPDSNeg_dualPDSNeg_map_doubleDualEquiv_symm`
+
+## References
+
+* James A. Davis, Sophie Huczynska, Laura Johnson, John Polhill, *Denniston partial difference
+  sets exist in the odd prime case*, arXiv:2311.00512 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

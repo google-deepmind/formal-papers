@@ -48,6 +48,11 @@ continuous examples.
 * `InformationTheory.collisionDiv_bernoulli_quarter_half`,
   `InformationTheory.collisionDiv_uniform_Icc_zero_two_one_three`: discrete Bernoulli and
   continuous Lebesgue-density examples in $(0, 1)$, plus orthogonal Dirac separation.
+
+## References
+
+* Jesse Friedbaum, Sudarshan Adiga, Ravi Tandon, *Fine-Grained Uncertainty Quantification via
+  Collisions*, arXiv:2411.12127 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

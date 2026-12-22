@@ -91,6 +91,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   Probability*, Cambridge University Press, 1986, ISBN 0521330599.
 - R. L. Graham, D. E. Knuth, and O. Patashnik, *Concrete Mathematics: A Foundation for Computer
   Science*, 2nd ed., Addison-Wesley, 1994, ISBN 978-0-201-55802-9.
+* Jiawen Shan, Dancheng Lu, *Regularity of powers of path ideals of line graphs*,
+  arXiv:2305.00670 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,21 +149,21 @@ private lemma min'_lt_max'_of_card_two [LinearOrder α] {t : Finset α} (ht : #t
 def strictPairsEquivPowersetCardTwo [LinearOrder α] (s : Finset α) :
     strictPairs s ≃ s.powersetCard 2 where
   toFun p :=
-    ⟨{p.1.1, p.1.2}, by
-      have hp := mem_strictPairs.mp p.2
+    ⟨{p.val.1, p.val.2}, by
+      have hp := mem_strictPairs.mp p.property
       rw [Finset.mem_powersetCard]
       refine ⟨fun x hx ↦ ?_, Finset.card_pair hp.2.2.ne⟩
       rcases Finset.mem_insert.mp hx with rfl | hx'
       · exact hp.1
       · exact Finset.mem_singleton.mp hx' ▸ hp.2.1⟩
   invFun t :=
-    let ht := Finset.mem_powersetCard.mp t.2
-    let hne : t.1.Nonempty := Finset.card_pos.mp (by rw [ht.2]; decide)
-    ⟨(t.1.min' hne, t.1.max' hne), mem_strictPairs.mpr
-      ⟨ht.1 (Finset.min'_mem t.1 hne), ht.1 (Finset.max'_mem t.1 hne),
+    let ht := Finset.mem_powersetCard.mp t.property
+    let hne : t.val.Nonempty := Finset.card_pos.mp (by rw [ht.2]; decide)
+    ⟨(t.val.min' hne, t.val.max' hne), mem_strictPairs.mpr
+      ⟨ht.1 (Finset.min'_mem t.val hne), ht.1 (Finset.max'_mem t.val hne),
         min'_lt_max'_of_card_two ht.2 hne⟩⟩
   left_inv p := by
-    have hp := mem_strictPairs.mp p.2
+    have hp := mem_strictPairs.mp p.property
     ext
     · refine le_antisymm (Finset.min'_le _ _ (Finset.mem_insert_self _ _))
         (Finset.le_min' _ (Finset.insert_nonempty _ _) _ fun y hy ↦ ?_)
@@ -175,26 +177,26 @@ def strictPairsEquivPowersetCardTwo [LinearOrder α] (s : Finset α) :
       · exact Finset.mem_singleton.mp hy' ▸ le_rfl
   right_inv t := by
     apply Subtype.ext
-    have ht := Finset.mem_powersetCard.mp t.2
-    have hne : t.1.Nonempty := Finset.card_pos.mp (by rw [ht.2]; decide)
+    have ht := Finset.mem_powersetCard.mp t.property
+    have hne : t.val.Nonempty := Finset.card_pos.mp (by rw [ht.2]; decide)
     have hlt := min'_lt_max'_of_card_two ht.2 hne
-    have hsub : ({t.1.min' hne, t.1.max' hne} : Finset α) ⊆ t.1 := fun y hy ↦ by
+    have hsub : ({t.val.min' hne, t.val.max' hne} : Finset α) ⊆ t.val := fun y hy ↦ by
       rcases Finset.mem_insert.mp hy with rfl | hy'
-      · exact Finset.min'_mem t.1 hne
-      · exact Finset.mem_singleton.mp hy' ▸ Finset.max'_mem t.1 hne
+      · exact Finset.min'_mem t.val hne
+      · exact Finset.mem_singleton.mp hy' ▸ Finset.max'_mem t.val hne
     exact Finset.eq_of_subset_of_card_le hsub (by rw [ht.2, Finset.card_pair hlt.ne])
 
 /-- Evaluation of `strictPairsEquivPowersetCardTwo`. -/
 @[simp]
 theorem strictPairsEquivPowersetCardTwo_apply [LinearOrder α] (s : Finset α)
     (p : strictPairs s) :
-    (strictPairsEquivPowersetCardTwo s p : Finset α) = {p.1.1, p.1.2} := by
+    (strictPairsEquivPowersetCardTwo s p : Finset α) = {p.val.1, p.val.2} := by
   rfl
 
 /-- Evaluation of the inverse of `strictPairsEquivPowersetCardTwo`. -/
 theorem strictPairsEquivPowersetCardTwo_symm_apply [LinearOrder α] (s : Finset α)
-    (t : s.powersetCard 2) (ht : t.1.Nonempty) :
-    ((strictPairsEquivPowersetCardTwo s).symm t : α × α) = (t.1.min' ht, t.1.max' ht) := by
+    (t : s.powersetCard 2) (ht : t.val.Nonempty) :
+    ((strictPairsEquivPowersetCardTwo s).symm t : α × α) = (t.val.min' ht, t.val.max' ht) := by
   rfl
 
 /-- The number of strictly increasing pairs in a finite linearly ordered set `s` is
@@ -303,26 +305,26 @@ end OrderedPairs
 section MonotoneMaps
 
 private lemma orderEmb_val_add_sub_le {k m : ℕ} (g : Fin k ↪o Fin m) {i j : Fin k} (hij : i ≤ j) :
-    (g i).1 + (j.1 - i.1) ≤ (g j).1 := by
-  have hij' : i.1 ≤ j.1 := hij
-  obtain ⟨d, hd⟩ : ∃ d : ℕ, j.1 = i.1 + d := Nat.exists_eq_add_of_le hij'
+    (g i).val + (j.val - i.val) ≤ (g j).val := by
+  have hij' : i.val ≤ j.val := hij
+  obtain ⟨d, hd⟩ : ∃ d : ℕ, j.val = i.val + d := Nat.exists_eq_add_of_le hij'
   induction d generalizing j with
   | zero =>
     have hjeq : j = i := Fin.ext (by omega)
     subst hjeq; simp
   | succ d ih =>
-    let j' : Fin k := ⟨i.1 + d, by omega⟩
-    have hj'val : j'.1 = i.1 + d := rfl
+    let j' : Fin k := ⟨i.val + d, by omega⟩
+    have hj'val : j'.val = i.val + d := rfl
     have hstep := ih (Fin.le_def.mpr (by omega)) (by omega) hj'val
-    have hlt : (g j').1 < (g j).1 := g.strictMono (Fin.lt_def.mpr (by omega))
+    have hlt : (g j').val < (g j).val := g.strictMono (Fin.lt_def.mpr (by omega))
     omega
 
 private lemma val_le_orderEmb_val {k m : ℕ} (g : Fin k ↪o Fin m) (i : Fin k) :
-    i.1 ≤ (g i).1 := by
-  have hk : 0 < k := Nat.lt_of_le_of_lt (Nat.zero_le _) i.2
+    i.val ≤ (g i).val := by
+  have hk : 0 < k := Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt
   let z : Fin k := ⟨0, hk⟩
-  have hz : z.1 = 0 := rfl
-  have h := orderEmb_val_add_sub_le g (Fin.le_iff_val_le_val.mpr (Nat.zero_le i.1) : z ≤ i)
+  have hz : z.val = 0 := rfl
+  have h := orderEmb_val_add_sub_le g (Fin.le_iff_val_le_val.mpr (Nat.zero_le i.val) : z ≤ i)
   omega
 
 /-- Canonical equivalence between strictly increasing maps `Fin k ↪o Fin n` and $k$-element
@@ -332,20 +334,20 @@ def strictMonoFinEquivPowersetCard (k n : ℕ) :
   toFun f :=
     ⟨Finset.univ.image f, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, by
       rw [Finset.card_image_of_injective _ f.injective, Finset.card_fin]⟩⟩
-  invFun t := t.1.orderEmbOfFin (Finset.mem_powersetCard.mp t.2).2
+  invFun t := t.val.orderEmbOfFin (Finset.mem_powersetCard.mp t.property).2
   left_inv f :=
     (Finset.orderEmbOfFin_unique' _ fun i ↦ Finset.mem_image_of_mem f (Finset.mem_univ i)).symm
   right_inv t := by
     ext x
-    have hcard : #t.1 = k := (Finset.mem_powersetCard.mp t.2).2
-    have hsub : Finset.univ.image (t.1.orderEmbOfFin hcard) ⊆ t.1 := fun y hy ↦ by
+    have hcard : #t.val = k := (Finset.mem_powersetCard.mp t.property).2
+    have hsub : Finset.univ.image (t.val.orderEmbOfFin hcard) ⊆ t.val := fun y hy ↦ by
       rcases Finset.mem_image.mp hy with ⟨i, _, rfl⟩
-      exact Finset.orderEmbOfFin_mem t.1 hcard i
-    have heq : Finset.univ.image (t.1.orderEmbOfFin hcard) = t.1 :=
+      exact Finset.orderEmbOfFin_mem t.val hcard i
+    have heq : Finset.univ.image (t.val.orderEmbOfFin hcard) = t.val :=
       Finset.eq_of_subset_of_card_le hsub <| by
-        rw [Finset.card_image_of_injective _ (t.1.orderEmbOfFin hcard).injective,
+        rw [Finset.card_image_of_injective _ (t.val.orderEmbOfFin hcard).injective,
           Finset.card_fin, hcard]
-    change x ∈ Finset.univ.image (t.1.orderEmbOfFin hcard) ↔ x ∈ t.1
+    change x ∈ Finset.univ.image (t.val.orderEmbOfFin hcard) ↔ x ∈ t.val
     rw [heq]
 
 /-- Evaluation of `strictMonoFinEquivPowersetCard`. -/
@@ -359,7 +361,7 @@ theorem strictMonoFinEquivPowersetCard_apply (k n : ℕ) (f : Fin k ↪o Fin n) 
 theorem strictMonoFinEquivPowersetCard_symm_apply (k n : ℕ)
     (t : (Finset.univ : Finset (Fin n)).powersetCard k) :
     (strictMonoFinEquivPowersetCard k n).symm t =
-      t.1.orderEmbOfFin (Finset.mem_powersetCard.mp t.2).2 := by
+      t.val.orderEmbOfFin (Finset.mem_powersetCard.mp t.property).2 := by
   rfl
 
 /-- The number of order embeddings `Fin k ↪o Fin n` is `n.choose k`. -/
@@ -373,7 +375,7 @@ theorem card_filter_strictMono_fin (k n : ℕ) :
     #{f : Fin k → Fin n | StrictMono f} = n.choose k := by
   rw [← card_strictMono_fin_to_fin, ← Fintype.card_coe, ← Nat.card_eq_fintype_card]
   exact Nat.card_congr
-    { toFun := fun f ↦ OrderEmbedding.ofStrictMono f.1 (Finset.mem_filter.mp f.2).2
+    { toFun := fun f ↦ OrderEmbedding.ofStrictMono f.val (Finset.mem_filter.mp f.property).2
       invFun := fun g ↦ ⟨g, Finset.mem_filter.mpr ⟨Finset.mem_univ _, g.strictMono⟩⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ DFunLike.ext _ _ fun _ ↦ rfl }
@@ -384,49 +386,49 @@ def monotoneFinEquivStrictMono (k n : ℕ) :
     (Fin k →o Fin n) ≃ (Fin k ↪o Fin (n + k - 1)) where
   toFun f :=
     OrderEmbedding.ofStrictMono
-      (fun i ↦ ⟨(f i).1 + i.1, by have := (f i).2; have := i.2; omega⟩)
+      (fun i ↦ ⟨(f i).val + i.val, by have := (f i).isLt; have := i.isLt; omega⟩)
       (fun i j hij ↦ by
-        have hle : (f i).1 ≤ (f j).1 := f.monotone hij.le
-        change (f i).1 + i.1 < (f j).1 + j.1
+        have hle : (f i).val ≤ (f j).val := f.monotone hij.le
+        change (f i).val + i.val < (f j).val + j.val
         omega)
   invFun g :=
     { toFun := fun i ↦
-        ⟨(g i).1 - i.1, by
-          have hk : 0 < k := Nat.lt_of_le_of_lt (Nat.zero_le _) i.2
+        ⟨(g i).val - i.val, by
+          have hk : 0 < k := Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt
           let last : Fin k := ⟨k - 1, Nat.sub_lt hk Nat.zero_lt_one⟩
           have hle := orderEmb_val_add_sub_le g
-            (Fin.le_iff_val_le_val.mpr (Nat.le_sub_one_of_lt i.2) : i ≤ last)
-          have hlt : (g i).1 + (k - 1 - i.1) < n + k - 1 :=
-            Nat.lt_of_le_of_lt (by simpa [last] using hle) (g last).2
+            (Fin.le_iff_val_le_val.mpr (Nat.le_sub_one_of_lt i.isLt) : i ≤ last)
+          have hlt : (g i).val + (k - 1 - i.val) < n + k - 1 :=
+            Nat.lt_of_le_of_lt (by simpa [last] using hle) (g last).isLt
           have hvi := val_le_orderEmb_val g i
           omega⟩
       monotone' := fun i j hij ↦ by
         have hstep := orderEmb_val_add_sub_le g hij
         have hvi := val_le_orderEmb_val g i
         have hvj := val_le_orderEmb_val g j
-        change (g i).1 - i.1 ≤ (g j).1 - j.1
+        change (g i).val - i.val ≤ (g j).val - j.val
         omega }
   left_inv f := by
     ext i
-    change ((f i).1 + i.1) - i.1 = (f i).1
+    change ((f i).val + i.val) - i.val = (f i).val
     omega
   right_inv g := by
     ext i
     have hvi := val_le_orderEmb_val g i
-    change ((g i).1 - i.1) + i.1 = (g i).1
+    change ((g i).val - i.val) + i.val = (g i).val
     omega
 
 /-- Evaluation of `monotoneFinEquivStrictMono`. -/
 @[simp]
 theorem monotoneFinEquivStrictMono_apply (k n : ℕ) (f : Fin k →o Fin n) (i : Fin k) :
-    (monotoneFinEquivStrictMono k n f i).1 = (f i).1 + i.1 := by
+    (monotoneFinEquivStrictMono k n f i).val = (f i).val + i.val := by
   rfl
 
 /-- Evaluation of the inverse of `monotoneFinEquivStrictMono`. -/
 @[simp]
 theorem monotoneFinEquivStrictMono_symm_apply (k n : ℕ)
     (g : Fin k ↪o Fin (n + k - 1)) (i : Fin k) :
-    ((monotoneFinEquivStrictMono k n).symm g i).1 = (g i).1 - i.1 := by
+    ((monotoneFinEquivStrictMono k n).symm g i).val = (g i).val - i.val := by
   rfl
 
 /-- The number of order homomorphisms `Fin k →o Fin n` is `(n + k - 1).choose k`. -/
@@ -439,7 +441,7 @@ theorem card_filter_monotone_fin (k n : ℕ) :
     #{f : Fin k → Fin n | Monotone f} = (n + k - 1).choose k := by
   rw [← card_monotone_fin_to_fin, ← Fintype.card_coe, ← Nat.card_eq_fintype_card]
   exact Nat.card_congr
-    { toFun := fun f ↦ ⟨f.1, (Finset.mem_filter.mp f.2).2⟩
+    { toFun := fun f ↦ ⟨f.val, (Finset.mem_filter.mp f.property).2⟩
       invFun := fun g ↦ ⟨g, Finset.mem_filter.mpr ⟨Finset.mem_univ _, g.monotone⟩⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ DFunLike.ext _ _ fun _ ↦ rfl }
@@ -474,15 +476,15 @@ theorem mem_weakCompositions {k n : ℕ} {x : Fin k → ℕ} :
 
 private lemma prefixSum_diff_eq {k n : ℕ} (g : Fin k →o Fin (n + 1)) :
     ∀ m (_hm : m ≤ k),
-      ∑ j ∈ Finset.univ.filter (fun j : Fin (k + 1) ↦ j.1 ≤ m),
-        ((if h : j.1 < k then (g ⟨j.1, h⟩).1 else n) -
-          (if h : 0 < j.1 then (g ⟨j.1 - 1, by omega⟩).1 else 0)) =
-        if h : m < k then (g ⟨m, h⟩).1 else n := by
+      ∑ j ∈ Finset.univ.filter (fun j : Fin (k + 1) ↦ j.val ≤ m),
+        ((if h : j.val < k then (g ⟨j.val, h⟩).val else n) -
+          (if h : 0 < j.val then (g ⟨j.val - 1, by omega⟩).val else 0)) =
+        if h : m < k then (g ⟨m, h⟩).val else n := by
   intro m
   induction m with
   | zero =>
     intro _
-    have hfilt : (Finset.univ.filter fun j : Fin (k + 1) ↦ j.1 ≤ 0) =
+    have hfilt : (Finset.univ.filter fun j : Fin (k + 1) ↦ j.val ≤ 0) =
         {⟨0, Nat.zero_lt_succ k⟩} := by
       ext j
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, Fin.ext_iff,
@@ -492,20 +494,20 @@ private lemma prefixSum_diff_eq {k n : ℕ} (g : Fin k →o Fin (n + 1)) :
   | succ m ih =>
     intro hm
     let p : Fin (k + 1) := ⟨m + 1, by omega⟩
-    have hsplit : (Finset.univ.filter fun j : Fin (k + 1) ↦ j.1 ≤ m + 1) =
-        insert p (Finset.univ.filter fun j : Fin (k + 1) ↦ j.1 ≤ m) := by
+    have hsplit : (Finset.univ.filter fun j : Fin (k + 1) ↦ j.val ≤ m + 1) =
+        insert p (Finset.univ.filter fun j : Fin (k + 1) ↦ j.val ≤ m) := by
       ext j
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff, p]
       omega
-    have hpnot : p ∉ Finset.univ.filter (fun j : Fin (k + 1) ↦ j.1 ≤ m) := by simp [p]
+    have hpnot : p ∉ Finset.univ.filter (fun j : Fin (k + 1) ↦ j.val ≤ m) := by simp [p]
     rw [hsplit, Finset.sum_insert hpnot, ih (by omega)]
     have hmk : m < k := by omega
     simp only [p, hmk, ↓reduceDIte, Nat.zero_lt_succ, Nat.add_sub_cancel]
     split_ifs with hlt
-    · have hle : (g ⟨m, hmk⟩).1 ≤ (g ⟨m + 1, hlt⟩).1 :=
+    · have hle : (g ⟨m, hmk⟩).val ≤ (g ⟨m + 1, hlt⟩).val :=
         g.monotone (Fin.le_iff_val_le_val.mpr (Nat.le_succ m))
       omega
-    · have hle : (g ⟨m, hmk⟩).1 ≤ n := Nat.lt_succ_iff.mp (g ⟨m, hmk⟩).2
+    · have hle : (g ⟨m, hmk⟩).val ≤ n := Nat.lt_succ_iff.mp (g ⟨m, hmk⟩).isLt
       omega
 
 /-- Prefix-sum equivalence between weak compositions of `n` into `k + 1` parts and weakly
@@ -514,21 +516,21 @@ def weakCompositionsEquivMonotone (k n : ℕ) :
     weakCompositions (k + 1) n ≃ (Fin k →o Fin (n + 1)) where
   toFun x :=
     { toFun := fun i ↦
-        ⟨∑ j ∈ Finset.univ.filter (fun j : Fin (k + 1) ↦ j.1 ≤ i.1), x.1 j, by
-          have hle : ∑ j ∈ Finset.univ.filter (fun j : Fin (k + 1) ↦ j.1 ≤ i.1), x.1 j ≤
-              ∑ j : Fin (k + 1), x.1 j :=
-            Finset.sum_le_sum_of_subset (f := x.1) (Finset.filter_subset _ _)
-          have hsum := mem_weakCompositions.mp x.2
+        ⟨∑ j ∈ Finset.univ.filter (fun j : Fin (k + 1) ↦ j.val ≤ i.val), x.val j, by
+          have hle : ∑ j ∈ Finset.univ.filter (fun j : Fin (k + 1) ↦ j.val ≤ i.val), x.val j ≤
+              ∑ j : Fin (k + 1), x.val j :=
+            Finset.sum_le_sum_of_subset (f := x.val) (Finset.filter_subset _ _)
+          have hsum := mem_weakCompositions.mp x.property
           omega⟩
       monotone' := fun i₁ i₂ hle ↦
-        Finset.sum_le_sum_of_subset (f := x.1) fun j hj ↦ by
+        Finset.sum_le_sum_of_subset (f := x.val) fun j hj ↦ by
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
           exact hj.trans hle }
   invFun g :=
-    ⟨fun j ↦ (if h : j.1 < k then (g ⟨j.1, h⟩).1 else n) -
-        (if h : 0 < j.1 then (g ⟨j.1 - 1, by omega⟩).1 else 0), by
+    ⟨fun j ↦ (if h : j.val < k then (g ⟨j.val, h⟩).val else n) -
+        (if h : 0 < j.val then (g ⟨j.val - 1, by omega⟩).val else 0), by
       rw [mem_weakCompositions]
-      have hfilt : (Finset.univ.filter fun j : Fin (k + 1) ↦ j.1 ≤ k) = Finset.univ := by
+      have hfilt : (Finset.univ.filter fun j : Fin (k + 1) ↦ j.val ≤ k) = Finset.univ := by
         ext j
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
         omega
@@ -537,55 +539,56 @@ def weakCompositionsEquivMonotone (k n : ℕ) :
       simpa using h⟩
   left_inv x := by
     ext j
-    have hsum := mem_weakCompositions.mp x.2
-    have hhi : (if h : j.1 < k then
-        ∑ l ∈ Finset.univ.filter (fun l : Fin (k + 1) ↦ l.1 ≤ j.1), x.1 l else n) =
-        ∑ l ∈ Finset.univ.filter (fun l : Fin (k + 1) ↦ l.1 ≤ j.1), x.1 l := by
+    have hsum := mem_weakCompositions.mp x.property
+    have hhi : (if h : j.val < k then
+        ∑ l ∈ Finset.univ.filter (fun l : Fin (k + 1) ↦ l.val ≤ j.val), x.val l else n) =
+        ∑ l ∈ Finset.univ.filter (fun l : Fin (k + 1) ↦ l.val ≤ j.val), x.val l := by
       split_ifs with h
       · rfl
-      · have hfilt : (Finset.univ.filter fun l : Fin (k + 1) ↦ l.1 ≤ j.1) = Finset.univ := by
+      · have hfilt : (Finset.univ.filter fun l : Fin (k + 1) ↦ l.val ≤ j.val) = Finset.univ := by
           ext l; simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true]; omega
         rw [hfilt, hsum]
-    have hlo : (if h : 0 < j.1 then
-        ∑ l ∈ Finset.univ.filter (fun l : Fin (k + 1) ↦ l.1 ≤ j.1 - 1), x.1 l else 0) =
-        ∑ l ∈ Finset.univ.filter (fun l : Fin (k + 1) ↦ l.1 < j.1), x.1 l := by
+    have hlo : (if h : 0 < j.val then
+        ∑ l ∈ Finset.univ.filter (fun l : Fin (k + 1) ↦ l.val ≤ j.val - 1), x.val l else 0) =
+        ∑ l ∈ Finset.univ.filter (fun l : Fin (k + 1) ↦ l.val < j.val), x.val l := by
       split_ifs with h
       · congr 1; ext l; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
-      · have hfilt : (Finset.univ.filter fun l : Fin (k + 1) ↦ l.1 < j.1) = ∅ := by
+      · have hfilt : (Finset.univ.filter fun l : Fin (k + 1) ↦ l.val < j.val) = ∅ := by
           ext l
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
           omega
         rw [hfilt, Finset.sum_empty]
-    have hsplit : (Finset.univ.filter fun l : Fin (k + 1) ↦ l.1 ≤ j.1) =
-        insert j (Finset.univ.filter fun l : Fin (k + 1) ↦ l.1 < j.1) := by
+    have hsplit : (Finset.univ.filter fun l : Fin (k + 1) ↦ l.val ≤ j.val) =
+        insert j (Finset.univ.filter fun l : Fin (k + 1) ↦ l.val < j.val) := by
       ext l
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
       omega
-    have hjnot : j ∉ Finset.univ.filter (fun l : Fin (k + 1) ↦ l.1 < j.1) := by simp
-    change (if h : j.1 < k then
-        ∑ l ∈ Finset.univ.filter (fun l : Fin (k + 1) ↦ l.1 ≤ j.1), x.1 l else n) -
-        (if h : 0 < j.1 then
-          ∑ l ∈ Finset.univ.filter (fun l : Fin (k + 1) ↦ l.1 ≤ j.1 - 1), x.1 l else 0) = x.1 j
+    have hjnot : j ∉ Finset.univ.filter (fun l : Fin (k + 1) ↦ l.val < j.val) := by simp
+    change (if h : j.val < k then
+        ∑ l ∈ Finset.univ.filter (fun l : Fin (k + 1) ↦ l.val ≤ j.val), x.val l else n) -
+        (if h : 0 < j.val then
+          ∑ l ∈ Finset.univ.filter (fun l : Fin (k + 1) ↦ l.val ≤ j.val - 1), x.val l else 0) =
+              x.val j
     rw [hhi, hlo, hsplit, Finset.sum_insert hjnot, Nat.add_sub_cancel]
   right_inv g := by
     ext i
-    simpa [i.2] using prefixSum_diff_eq g i.1 (Nat.le_of_lt i.2)
+    simpa [i.isLt] using prefixSum_diff_eq g i.val (Nat.le_of_lt i.isLt)
 
 /-- Evaluation of `weakCompositionsEquivMonotone`. -/
 @[simp]
 theorem weakCompositionsEquivMonotone_apply (k n : ℕ) (x : weakCompositions (k + 1) n)
     (i : Fin k) :
-    (weakCompositionsEquivMonotone k n x i).1 =
-      ∑ j ∈ Finset.univ.filter (fun j : Fin (k + 1) ↦ j.1 ≤ i.1), x.1 j := by
+    (weakCompositionsEquivMonotone k n x i).val =
+      ∑ j ∈ Finset.univ.filter (fun j : Fin (k + 1) ↦ j.val ≤ i.val), x.val j := by
   rfl
 
 /-- Evaluation of the inverse of `weakCompositionsEquivMonotone`. -/
 @[simp]
 theorem weakCompositionsEquivMonotone_symm_apply (k n : ℕ) (g : Fin k →o Fin (n + 1))
     (j : Fin (k + 1)) :
-    ((weakCompositionsEquivMonotone k n).symm g).1 j =
-      (if h : j.1 < k then (g ⟨j.1, h⟩).1 else n) -
-        (if h : 0 < j.1 then (g ⟨j.1 - 1, by omega⟩).1 else 0) := by
+    ((weakCompositionsEquivMonotone k n).symm g).val j =
+      (if h : j.val < k then (g ⟨j.val, h⟩).val else n) -
+        (if h : 0 < j.val then (g ⟨j.val - 1, by omega⟩).val else 0) := by
   rfl
 
 /-- Stars-and-bars formula for weak compositions of `n` into `k + 1` parts. -/
@@ -1081,7 +1084,7 @@ theorem witness_pigeonhole_fin_seven_three :
       (∃ y : Fin 3, 3 ≤ #{x : Fin 7 | f x = y}) ∧
       (∀ z : Fin 3, 2 ≤ #{x : Fin 7 | f x = z}) ∧
       (∃ z : Fin 3, #{x : Fin 7 | f x = z} ≤ 2) := by
-  refine ⟨fun x ↦ ⟨x.1 % 3, Nat.mod_lt _ (by decide)⟩, ?_, ?_, ?_, ?_⟩ <;> decide
+  refine ⟨fun x ↦ ⟨x.val % 3, Nat.mod_lt _ (by decide)⟩, ?_, ?_, ?_, ?_⟩ <;> decide
 
 /-- Regular bipartite equality witness for `cauchy_schwarz_double_count` and
 `kovari_sos_turan_double_count` on the complete bipartite relation `K_{4, 3}` with `r = 2`,

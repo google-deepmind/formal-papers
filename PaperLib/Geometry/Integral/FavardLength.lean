@@ -196,10 +196,10 @@ theorem upperSemicontinuous_volume_image_lineProjCoord_of_isCompact {K : Set ℂ
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   intro θ₀ r hr
   obtain ⟨U, hKU, hU_open, hU_lt⟩ := (lineProjCoord θ₀ '' K).exists_isOpen_lt_of_lt r hr
-  let B : Set (ℝ × K) := {p | lineProjCoord p.1 p.2.1 ∈ Uᶜ}
+  let B : Set (ℝ × K) := {p | lineProjCoord p.1 p.2.val ∈ Uᶜ}
   have hB_closed : IsClosed B :=
     hU_open.isClosed_compl.preimage (continuous_lineProjCoord_uncurry.comp
-        (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd)))
+        (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)))
   have hproj_closed : IsClosed (Prod.fst '' B) := isClosedMap_fst_of_compactSpace B hB_closed
   have hgood_eq : {θ : ℝ | lineProjCoord θ '' K ⊆ U} = (Prod.fst '' B)ᶜ := by
     ext θ; simp only [Set.mem_ofPred_eq, Set.image_subset_iff, Set.mem_compl_iff, Set.mem_image,

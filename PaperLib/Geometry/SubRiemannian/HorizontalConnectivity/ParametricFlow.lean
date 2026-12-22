@@ -22,9 +22,15 @@ at `(c₀, 0)`.
 ## Main declarations
 
 - `ODE.exists_contDiffOn_paramFlow_of_vectorFields`.
+
+## References
+
+* Der-Chen Chang, Ophir Frieder, Chi-Feng Hung, Hao-Ren Yao, *The Analysis from Nonlinear
+  Distance Metric to Kernel-based Drug Prescription Prediction System*, arXiv:2102.02446 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set TopologicalSpace Topology
 open scoped ContDiff
@@ -222,6 +228,7 @@ theorem exists_contDiffOn_paramFlow_of_vectorFields
     have hderivJ : deriv J = v := funext fun t ↦ (hJ_deriv t).deriv
     have hJ_c1 : ContDiff ℝ 1 J := contDiff_one_iff_deriv.mpr
       ⟨fun t ↦ (hJ_deriv t).differentiableAt, hderivJ ▸ hv_cont⟩
+    rw [Manifold.horizontalCurveStepIn_iff]
     refine ⟨J ∘ τ, hJ_c1.comp hτ, ?_, ?_, fun t _ ↦ ?_, fun t _ ↦ ?_⟩
     · have hτ0 : τ 0 = 0 := Real.smoothTransition.zero_of_nonpos (by norm_num)
       simp [J, hτ0]

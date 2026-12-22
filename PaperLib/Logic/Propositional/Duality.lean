@@ -357,7 +357,7 @@ private lemma finset_sum_single_apply' [DecidableEq σ] (S : Finset σ) (i : σ)
   induction S using Finset.induction_on with
   | empty => simp
   | insert a S ha ih =>
-    rw [Finset.sum_insert ha, Finsupp.add_apply, ih]
+    rw [Finset.sum_insert ha, add_apply, ih]
     by_cases hia : i = a
     · subst hia; simp [ha]
     · simp [hia]

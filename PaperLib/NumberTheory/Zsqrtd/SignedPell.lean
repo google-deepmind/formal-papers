@@ -30,6 +30,11 @@ comparison bounds.
   `Pell.one_add_sqrt_two_le_fundUnit`, `Pell.goldenRatio_rpow_three_halves_lt_fundUnit`,
   `Pell.fundUnit_pow_div_goldenRatio_sq_le_pellX`, `Pell.pellX_lt_fundUnit_pow_div_goldenRatio`:
   archimedean deviation identities, exponential bounds, and golden-ratio comparison bounds.
+
+## References
+
+* Daniel Gandolfo, Michel Rouleux, *Generalized Pell-Fermat equations and Pascal triangle*,
+  arXiv:2202.03387 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

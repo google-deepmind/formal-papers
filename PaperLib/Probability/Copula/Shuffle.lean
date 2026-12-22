@@ -37,6 +37,12 @@ opposite diagonal (`ω i = -1`, with orientation signs `ω : Fin n → ℤˣ`) o
   `ProbabilityTheory.Copula.shuffleM_unit_one`,
   `ProbabilityTheory.Copula.shuffleM_unit_neg_one`: recovery of `Copula.frechetUpper` and
   `Copula.frechetLower` as shuffles of `M`.
+
+## References
+
+* Damjana Kokol Bukovšek, Tomaž Košir, Blaž Mojškerc, Matjaž Omladič, *The relation between
+  non-exchangeability and radial asymmetry of copulas*, arXiv:2610.16631 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -103,7 +109,7 @@ theorem coe_pts_castSucc_le_coe_pts_succ (P : UnitPartition n) (i : Fin n) :
 theorem exists_mem_Icc_pts (P : UnitPartition n) (u : unitInterval) :
     ∃ p : Fin n, P.pts p.castSucc ≤ u ∧ u ≤ P.pts p.succ := by
   have haux : ∀ k : ℕ, (hk : k ≤ n) → 0 < k → u ≤ P.pts ⟨k, Nat.lt_succ_of_le hk⟩ →
-      ∃ p : Fin n, p.1 < k ∧ P.pts p.castSucc ≤ u ∧ u ≤ P.pts p.succ := by
+      ∃ p : Fin n, p.val < k ∧ P.pts p.castSucc ≤ u ∧ u ≤ P.pts p.succ := by
     intro k; induction k with
     | zero => intro _ hk0; exact absurd hk0 (lt_irrefl 0)
     | succ m ih =>
@@ -142,12 +148,12 @@ theorem pieceLen_le_one (P : UnitPartition n) (i : Fin n) : P.pieceLen i ≤ 1 :
 
 /-- Prefix telescoping identity: the sum of the first `k` piece lengths equals `P.pts k`. -/
 theorem sum_pieceLen_lt (P : UnitPartition n) (k : Fin (n + 1)) :
-    (∑ i : Fin n with i.1 < k.1, P.pieceLen i) = (P.pts k : ℝ) := by
+    (∑ i : Fin n with i.val < k.val, P.pieceLen i) = (P.pts k : ℝ) := by
   induction k using Fin.induction with
   | zero => simp
   | succ j ih =>
-    have hfilt : Finset.univ.filter (fun i : Fin n ↦ i.1 < j.succ.1) =
-        insert j (Finset.univ.filter (fun i : Fin n ↦ i.1 < j.castSucc.1)) := by
+    have hfilt : Finset.univ.filter (fun i : Fin n ↦ i.val < j.succ.val) =
+        insert j (Finset.univ.filter (fun i : Fin n ↦ i.val < j.castSucc.val)) := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.val_succ,
         Fin.val_castSucc, Fin.ext_iff]; omega
@@ -156,7 +162,7 @@ theorem sum_pieceLen_lt (P : UnitPartition n) (k : Fin (n + 1)) :
 /-- The piece lengths of a `UnitPartition` sum to `1`. -/
 theorem sum_pieceLen (P : UnitPartition n) : ∑ i : Fin n, P.pieceLen i = 1 := by
   have h := P.sum_pieceLen_lt (Fin.last n)
-  have hfilt : Finset.univ.filter (fun i : Fin n ↦ i.1 < (Fin.last n).1) = Finset.univ := by
+  have hfilt : Finset.univ.filter (fun i : Fin n ↦ i.val < (Fin.last n).val) = Finset.univ := by
     ext i; simp
   rwa [hfilt, P.pts_last_eq, Icc.coe_one] at h
 
@@ -170,8 +176,8 @@ variable {n : ℕ}
 
 private lemma sum_filter_perm_lt (P : UnitPartition n) (π : Equiv.Perm (Fin n))
     (k : Fin (n + 1)) :
-    (∑ i : Fin n with (π i).1 < k.1, P.pieceLen i) =
-      ∑ j : Fin n with j.1 < k.1, P.pieceLen (π.symm j) := by
+    (∑ i : Fin n with (π i).val < k.val, P.pieceLen i) =
+      ∑ j : Fin n with j.val < k.val, P.pieceLen (π.symm j) := by
   rw [Finset.sum_filter, Finset.sum_filter, ← Equiv.sum_comp π.symm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   simp
@@ -179,39 +185,40 @@ private lemma sum_filter_perm_lt (P : UnitPartition n) (π : Equiv.Perm (Fin n))
 /-- The vertical `UnitPartition n` induced by permuting the piece lengths of `P` along
 `π : Equiv.Perm (Fin n)`, so that its `(π i)`-th subinterval has length `P.pieceLen i`. -/
 def reindex (P : UnitPartition n) (π : Equiv.Perm (Fin n)) : UnitPartition n where
-  pts k := ⟨∑ i : Fin n with (π i).1 < k.1, P.pieceLen i,
+  pts k := ⟨∑ i : Fin n with (π i).val < k.val, P.pieceLen i,
     Finset.sum_nonneg fun i _ ↦ P.pieceLen_nonneg i,
     (Finset.sum_le_univ_sum_of_nonneg fun i ↦ P.pieceLen_nonneg i).trans_eq P.sum_pieceLen⟩
   pts_zero := by ext; simp
   pts_last := by
     ext
-    change (∑ i : Fin n with (π i).1 < (Fin.last n).1, P.pieceLen i) = 1
-    have hfilt : Finset.univ.filter (fun i : Fin n ↦ (π i).1 < (Fin.last n).1) = Finset.univ := by
+    change (∑ i : Fin n with (π i).val < (Fin.last n).val, P.pieceLen i) = 1
+    have hfilt : Finset.univ.filter (fun i : Fin n ↦ (π i).val < (Fin.last n).val) =
+      Finset.univ := by
       ext i; simp
     rw [hfilt]
     exact P.sum_pieceLen
   mono k₁ k₂ hk := by
-    change (∑ i : Fin n with (π i).1 < k₁.1, P.pieceLen i) ≤
-      ∑ i : Fin n with (π i).1 < k₂.1, P.pieceLen i
+    change (∑ i : Fin n with (π i).val < k₁.val, P.pieceLen i) ≤
+      ∑ i : Fin n with (π i).val < k₂.val, P.pieceLen i
     refine Finset.sum_le_sum_of_subset_of_nonneg (fun i hi ↦ ?_) fun i _ _ ↦ P.pieceLen_nonneg i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
     exact lt_of_lt_of_le hi hk
 
 /-- Real value of the `k`-th grid point of `P.reindex π` as a sum over `i` with `(π i).1 < k.1`. -/
 theorem coe_pts_reindex (P : UnitPartition n) (π : Equiv.Perm (Fin n)) (k : Fin (n + 1)) :
-    ((P.reindex π).pts k : ℝ) = ∑ i : Fin n with (π i).1 < k.1, P.pieceLen i := (rfl)
+    ((P.reindex π).pts k : ℝ) = ∑ i : Fin n with (π i).val < k.val, P.pieceLen i := (rfl)
 
 /-- Equivalent prefix-sum formula for `(P.reindex π).pts k` indexed by `j < k` via `π.symm`. -/
 theorem coe_pts_reindex_symm (P : UnitPartition n) (π : Equiv.Perm (Fin n)) (k : Fin (n + 1)) :
-    ((P.reindex π).pts k : ℝ) = ∑ j : Fin n with j.1 < k.1, P.pieceLen (π.symm j) :=
+    ((P.reindex π).pts k : ℝ) = ∑ j : Fin n with j.val < k.val, P.pieceLen (π.symm j) :=
   sum_filter_perm_lt P π k
 
 /-- The `k`-th piece of `P.reindex π` has length `P.pieceLen (π.symm k)`. -/
 theorem pieceLen_reindex (P : UnitPartition n) (π : Equiv.Perm (Fin n)) (k : Fin n) :
     (P.reindex π).pieceLen k = P.pieceLen (π.symm k) := by
   rw [pieceLen_apply, coe_pts_reindex_symm, coe_pts_reindex_symm]
-  have hfilt : Finset.univ.filter (fun j : Fin n ↦ j.1 < k.succ.1) =
-      insert k (Finset.univ.filter (fun j : Fin n ↦ j.1 < k.castSucc.1)) := by
+  have hfilt : Finset.univ.filter (fun j : Fin n ↦ j.val < k.succ.val) =
+      insert k (Finset.univ.filter (fun j : Fin n ↦ j.val < k.castSucc.val)) := by
     ext j
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.val_succ,
       Fin.val_castSucc, Fin.ext_iff]; omega
@@ -265,21 +272,21 @@ theorem pieceLen_rev (P : UnitPartition n) (i : Fin n) :
 
 private lemma one_sub_sum_filter_lt_rev (P : UnitPartition n) (f : Fin n → Fin n)
     (k : Fin (n + 1)) :
-    1 - (∑ j : Fin n with (f j).1 < (k.rev).1, P.pieceLen j) =
-      ∑ j : Fin n with ((f j).rev).1 < k.1, P.pieceLen j := by
-  have hcompl (j : Fin n) : ((f j).rev).1 < k.1 ↔ ¬ (f j).1 < (k.rev).1 := by
+    1 - (∑ j : Fin n with (f j).val < (k.rev).val, P.pieceLen j) =
+      ∑ j : Fin n with ((f j).rev).val < k.val, P.pieceLen j := by
+  have hcompl (j : Fin n) : ((f j).rev).val < k.val ↔ ¬ (f j).val < (k.rev).val := by
     have hj := (f j).isLt
     have hk := k.isLt
     rw [Fin.val_rev, Fin.val_rev]
     omega
   rw [← P.sum_pieceLen, Finset.sum_filter, Finset.sum_filter]
   have hsplit (j : Fin n) :
-      P.pieceLen j = (if (f j).1 < (k.rev).1 then P.pieceLen j else 0) +
-        (if ((f j).rev).1 < k.1 then P.pieceLen j else 0) := by
-    by_cases h1 : (f j).1 < (k.rev).1
-    · have h2 : ¬ ((f j).rev).1 < k.1 := (hcompl j).not.mpr (not_not.mpr h1)
+      P.pieceLen j = (if (f j).val < (k.rev).val then P.pieceLen j else 0) +
+        (if ((f j).rev).val < k.val then P.pieceLen j else 0) := by
+    by_cases h1 : (f j).val < (k.rev).val
+    · have h2 : ¬ ((f j).rev).val < k.val := (hcompl j).not.mpr (not_not.mpr h1)
       simp only [h1, h2, ↓reduceIte, add_zero]
-    · have h2 : ((f j).rev).1 < k.1 := (hcompl j).mpr h1
+    · have h2 : ((f j).rev).val < k.val := (hcompl j).mpr h1
       simp only [h1, h2, ↓reduceIte, zero_add]
   conv_lhs => rw [Finset.sum_congr rfl fun j _ ↦ hsplit j]
   rw [Finset.sum_add_distrib]
@@ -291,8 +298,8 @@ theorem rev_reindex (P : UnitPartition n) (π : Equiv.Perm (Fin n)) :
     (P.reindex π).rev = P.rev.reindex (Fin.revPerm.trans (π.trans Fin.revPerm)) := by
   ext k
   rw [pts_rev, unitInterval.coe_symm_eq, coe_pts_reindex, coe_pts_reindex]
-  change 1 - (∑ j : Fin n with (π j).1 < (k.rev).1, P.pieceLen j) =
-    ∑ i : Fin n with ((π i.rev).rev).1 < k.1, P.rev.pieceLen i
+  change 1 - (∑ j : Fin n with (π j).val < (k.rev).val, P.pieceLen j) =
+    ∑ i : Fin n with ((π i.rev).rev).val < k.val, P.rev.pieceLen i
   rw [one_sub_sum_filter_lt_rev P π k, Finset.sum_filter, Finset.sum_filter,
     ← Equiv.sum_comp Fin.revPerm]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -346,9 +353,9 @@ theorem pts_ofSplits {m : ℕ} (s : Fin m → unitInterval) (hs : Monotone s) :
 
 /-- Evaluation of `(ofSplits s hs).pts k` at any interior index `0 < k.1 ≤ m`. -/
 theorem pts_ofSplits_of_pos_of_le {m : ℕ} (s : Fin m → unitInterval) (hs : Monotone s)
-    {k : Fin (m + 2)} (hk₀ : 0 < k.1) (hkm : k.1 ≤ m) :
-    (ofSplits s hs).pts k = s ⟨k.1 - 1, by omega⟩ := by
-  have hk_eq : k = (⟨k.1 - 1, by omega⟩ : Fin m).castSucc.succ := by ext; simp; omega
+    {k : Fin (m + 2)} (hk₀ : 0 < k.val) (hkm : k.val ≤ m) :
+    (ofSplits s hs).pts k = s ⟨k.val - 1, by omega⟩ := by
+  have hk_eq : k = (⟨k.val - 1, by omega⟩ : Fin m).castSucc.succ := by ext; simp; omega
   conv_lhs => rw [hk_eq]
   exact pts_ofSplits_succ_castSucc s hs _
 
@@ -536,7 +543,7 @@ private lemma sum_pieceCoord {n : ℕ} (P : UnitPartition n) (u : unitInterval) 
     min_eq_right (unitInterval.nonneg u), sub_zero]
 
 private lemma pieceCoord_pts {n : ℕ} (P : UnitPartition n) (i : Fin n) (p : Fin (n + 1)) :
-    pieceCoord P i (P.pts p) = if i.1 < p.1 then P.pieceLen i else 0 := by
+    pieceCoord P i (P.pts p) = if i.val < p.val then P.pieceLen i else 0 := by
   split_ifs with hip
   · have hle : (P.pts i.succ : ℝ) ≤ P.pts p := P.mono (Nat.succ_le_of_lt hip)
     rw [pieceCoord_eq_min_sub_min, min_eq_right hle,
@@ -548,8 +555,8 @@ private lemma pieceCoord_pts {n : ℕ} (P : UnitPartition n) (i : Fin n) (p : Fi
 private lemma pieceCoord_of_mem_Icc {n : ℕ} (P : UnitPartition n) (i p : Fin n)
     {u : unitInterval} (hu₁ : P.pts p.castSucc ≤ u) (hu₂ : u ≤ P.pts p.succ) :
     pieceCoord P i u =
-      if i.1 < p.1 then P.pieceLen i else if i = p then (u : ℝ) - P.pts p.castSucc else 0 := by
-  rcases lt_trichotomy i.1 p.1 with hip | hip | hpi
+      if i.val < p.val then P.pieceLen i else if i = p then (u : ℝ) - P.pts p.castSucc else 0 := by
+  rcases lt_trichotomy i.val p.val with hip | hip | hpi
   · simp only [hip, ↓reduceIte]
     have hle : (P.pts i.succ : ℝ) ≤ u :=
       Subtype.coe_le_coe.mpr ((P.mono (Nat.succ_le_of_lt hip)).trans hu₁)
@@ -723,11 +730,11 @@ copula sums the lengths of pieces `i < p` mapped below `q` (`π i < q`), indepen
 theorem shuffleM_pts_reindex_pts {n : ℕ} (P : UnitPartition n) (π : Equiv.Perm (Fin n))
     (ω : Fin n → ℤˣ) (p q : Fin (n + 1)) :
     shuffleM P π ω (P.pts p) ((P.reindex π).pts q) =
-      ∑ i : Fin n with i.1 < p.1 ∧ (π i).1 < q.1, P.pieceLen i := by
+      ∑ i : Fin n with i.val < p.val ∧ (π i).val < q.val, P.pieceLen i := by
   rw [shuffleM_apply, Finset.sum_filter]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [shuffleBlock_eq_blockKernel, pieceCoord_pts, pieceCoord_pts, P.pieceLen_reindex_apply]
-  by_cases hip : i.1 < p.1 <;> by_cases hpiq : (π i).1 < q.1 <;>
+  by_cases hip : i.val < p.val <;> by_cases hpiq : (π i).val < q.val <;>
     simp only [hip, hpiq, and_self, and_false, false_and, ↓reduceIte]
   · exact blockKernel_len_left (P.pieceLen_nonneg i) le_rfl
   · exact blockKernel_zero_right (P.pieceLen_nonneg i) le_rfl
@@ -742,9 +749,9 @@ theorem shuffleM_of_mem_cell {n : ℕ} (P : UnitPartition n) (π : Equiv.Perm (F
     (hu₁ : P.pts p.castSucc ≤ u) (hu₂ : u ≤ P.pts p.succ)
     (hv₁ : (P.reindex π).pts q.castSucc ≤ v) (hv₂ : v ≤ (P.reindex π).pts q.succ) :
     shuffleM P π ω u v =
-      (∑ i : Fin n with i.1 < p.1 ∧ (π i).1 < q.1, P.pieceLen i) +
-      (if (π p).1 < q.1 then (u : ℝ) - P.pts p.castSucc else 0) +
-      (if (π.symm q).1 < p.1 then (v : ℝ) - (P.reindex π).pts q.castSucc else 0) +
+      (∑ i : Fin n with i.val < p.val ∧ (π i).val < q.val, P.pieceLen i) +
+      (if (π p).val < q.val then (u : ℝ) - P.pts p.castSucc else 0) +
+      (if (π.symm q).val < p.val then (v : ℝ) - (P.reindex π).pts q.castSucc else 0) +
       (if π p = q then
         (if ω p = 1 then
           min ((u : ℝ) - P.pts p.castSucc) ((v : ℝ) - (P.reindex π).pts q.castSucc)
@@ -758,18 +765,18 @@ theorem shuffleM_of_mem_cell {n : ℕ} (P : UnitPartition n) (π : Equiv.Perm (F
   set diagTerm := if ω p = 1 then min du dv else max (du + dv - P.pieceLen p) 0
   have hpt (i : Fin n) :
       shuffleBlock P π ω i u v =
-        (if i.1 < p.1 ∧ (π i).1 < q.1 then P.pieceLen i else 0) +
-        (if i = p then (if (π p).1 < q.1 then du else 0) else 0) +
-        (if i = π.symm q then (if (π.symm q).1 < p.1 then dv else 0) else 0) +
+        (if i.val < p.val ∧ (π i).val < q.val then P.pieceLen i else 0) +
+        (if i = p then (if (π p).val < q.val then du else 0) else 0) +
+        (if i = π.symm q then (if (π.symm q).val < p.val then dv else 0) else 0) +
         (if i = p then (if π p = q then diagTerm else 0) else 0) := by
     rw [shuffleBlock_eq_blockKernel, pieceCoord_of_mem_Icc P i p hu₁ hu₂]
-    rcases lt_trichotomy i.1 p.1 with hip | hip | hpi
+    rcases lt_trichotomy i.val p.val with hip | hip | hpi
     · have hip_ne : i ≠ p := fun h ↦ hip.ne (congrArg Fin.val h)
       simp only [hip, hip_ne, true_and, ↓reduceIte, add_zero]
       rw [blockKernel_len_left (pieceCoord_nonneg _ _ v)
           ((pieceCoord_le_pieceLen _ _ v).trans_eq (P.pieceLen_reindex_apply π i)),
         pieceCoord_of_mem_Icc (P.reindex π) (π i) q hv₁ hv₂, P.pieceLen_reindex_apply]
-      by_cases hpiq : (π i).1 < q.1
+      by_cases hpiq : (π i).val < q.val
       · have hne_symm : i ≠ π.symm q := fun h ↦
           hpiq.ne (congrArg Fin.val ((Equiv.eq_symm_apply π).mp h))
         simp only [hpiq, hne_symm, ↓reduceIte, add_zero]
@@ -781,14 +788,14 @@ theorem shuffleM_of_mem_cell {n : ℕ} (P : UnitPartition n) (π : Equiv.Perm (F
           simp only [heq, hne_symm, ↓reduceIte]
     · have hip_eq : i = p := Fin.ext hip; subst hip_eq
       rw [pieceCoord_of_mem_Icc (P.reindex π) (π i) q hv₁ hv₂, P.pieceLen_reindex_apply]
-      rcases lt_trichotomy (π i).1 q.1 with hpiq | hpiq | hqpi
+      rcases lt_trichotomy (π i).val q.val with hpiq | hpiq | hqpi
       · have hpiq_ne : π i ≠ q := fun h ↦ hpiq.ne (congrArg Fin.val h)
         have hsymm_ne : i ≠ π.symm q := fun h ↦ hpiq_ne ((Equiv.eq_symm_apply π).mp h)
         simp only [lt_irrefl, hpiq, hpiq_ne, hsymm_ne, false_and, ↓reduceIte, zero_add, add_zero]
         exact blockKernel_len_right hdu₀ hdu₁
       · have hpiq_eq : π i = q := Fin.ext hpiq
         have hisymm : i = π.symm q := (Equiv.eq_symm_apply π).mpr hpiq_eq
-        have hnot_symm : ¬ (π.symm q).1 < i.1 := by rw [← hisymm]; exact lt_irrefl _
+        have hnot_symm : ¬ (π.symm q).val < i.val := by rw [← hisymm]; exact lt_irrefl _
         simp only [lt_irrefl, hpiq_eq, iff_true_intro hisymm, hnot_symm, false_and, ↓reduceIte,
           zero_add, diagTerm]; rfl
       · have hpiq_ne : π i ≠ q := fun h ↦ hqpi.ne' (congrArg Fin.val h)
@@ -797,7 +804,7 @@ theorem shuffleM_of_mem_cell {n : ℕ} (P : UnitPartition n) (π : Equiv.Perm (F
           add_zero]
         exact blockKernel_zero_right hdu₀ hdu₁
     · have hip_ne : i ≠ p := fun h ↦ hpi.ne' (congrArg Fin.val h)
-      have hn_ip : ¬ i.1 < p.1 := Nat.not_lt.mpr hpi.le
+      have hn_ip : ¬ i.val < p.val := Nat.not_lt.mpr hpi.le
       simp only [hn_ip, hip_ne, false_and, ↓reduceIte, zero_add, add_zero]
       rw [blockKernel_zero_left (pieceCoord_nonneg _ _ v)
         ((pieceCoord_le_pieceLen _ _ v).trans_eq (P.pieceLen_reindex_apply π i))]
@@ -823,22 +830,22 @@ theorem rectVol_shuffleM_cell {n : ℕ} (P : UnitPartition n) (π : Equiv.Perm (
       (if A ∧ B then x else 0) = x * (if A then 1 else 0) * (if B then 1 else 0) := by
     by_cases hA : A <;> by_cases hB : B <;> simp [hA, hB]
   have hstep (a b : Fin n) :
-      (if a.1 < b.1 + 1 then (1 : ℝ) else 0) - (if a.1 < b.1 then 1 else 0) =
+      (if a.val < b.val + 1 then (1 : ℝ) else 0) - (if a.val < b.val then 1 else 0) =
         if a = b then 1 else 0 := by
     by_cases hab : a = b
     · subst hab; simp
-    · have hne : a.1 ≠ b.1 := fun h ↦ hab (Fin.ext h)
-      have hiff : (a.1 < b.1 + 1) ↔ (a.1 < b.1) := by omega
+    · have hne : a.val ≠ b.val := fun h ↦ hab (Fin.ext h)
+      have hiff : (a.val < b.val + 1) ↔ (a.val < b.val) := by omega
       simp [hab, hiff]
   have hterm (i : Fin n) :
-      (if i.1 < p.succ.1 ∧ (π i).1 < q.succ.1 then P.pieceLen i else 0) -
-        (if i.1 < p.succ.1 ∧ (π i).1 < q.castSucc.1 then P.pieceLen i else 0) -
-        (if i.1 < p.castSucc.1 ∧ (π i).1 < q.succ.1 then P.pieceLen i else 0) +
-        (if i.1 < p.castSucc.1 ∧ (π i).1 < q.castSucc.1 then P.pieceLen i else 0) =
+      (if i.val < p.succ.val ∧ (π i).val < q.succ.val then P.pieceLen i else 0) -
+        (if i.val < p.succ.val ∧ (π i).val < q.castSucc.val then P.pieceLen i else 0) -
+        (if i.val < p.castSucc.val ∧ (π i).val < q.succ.val then P.pieceLen i else 0) +
+        (if i.val < p.castSucc.val ∧ (π i).val < q.castSucc.val then P.pieceLen i else 0) =
       if i = p then (if π p = q then P.pieceLen p else 0) else 0 := by
     refine Eq.trans (b := P.pieceLen i *
-      ((if i.1 < p.1 + 1 then 1 else 0) - (if i.1 < p.1 then 1 else 0)) *
-      ((if (π i).1 < q.1 + 1 then 1 else 0) - (if (π i).1 < q.1 then 1 else 0)))
+      ((if i.val < p.val + 1 then 1 else 0) - (if i.val < p.val then 1 else 0)) *
+      ((if (π i).val < q.val + 1 then 1 else 0) - (if (π i).val < q.val then 1 else 0)))
       (by simp only [hand, Fin.val_succ, Fin.val_castSucc]; ring) ?_
     rw [hstep i p, hstep (π i) q]
     by_cases hip : i = p

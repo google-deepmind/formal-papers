@@ -756,11 +756,11 @@ theorem IsMinimalPosDivisorTuple.prod_pow_dvd_natAbs_pow_one_add_sup {e : Fin n 
   have hprod_ne : (∏ i, U i ^ e i) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun i _ ↦ hpow_ne i
   have hfac_prod (r : ℕ) :
       (∏ k, U k ^ e k).factorization r = ∑ k, e k * (U k).factorization r := by
-    rw [Nat.factorization_prod (fun k _ ↦ hpow_ne k), Finsupp.coe_finsetSum, Finset.sum_apply]
-    simp only [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
+    rw [Nat.factorization_prod (fun k _ ↦ hpow_ne k), FunLike.coe_sum, Finset.sum_apply]
+    simp only [Nat.factorization_pow, smul_apply, smul_eq_mul]
   rw [← Nat.factorization_le_iff_dvd hprod_ne (pow_ne_zero _ hq_ne), Finsupp.le_def]
   intro p
-  rw [hfac_prod p, Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
+  rw [hfac_prod p, Nat.factorization_pow, smul_apply, smul_eq_mul]
   by_contra hlt; push Not at hlt
   obtain ⟨i, hi⟩ : ∃ i, 0 < e i * (U i).factorization p := by
     by_contra h0; push Not at h0
@@ -803,7 +803,7 @@ theorem IsMinimalPosDivisorTuple.prod_pow_dvd_natAbs_pow_one_add_sup {e : Fin n 
     intro r
     have hfac := congrArg (fun m : ℕ ↦ m.factorization r) hprod_V
     rw [Nat.factorization_mul hV_ne (pow_ne_zero _ hp_prime.ne_zero), Nat.factorization_pow,
-      Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, hfac_prod r] at hfac
+      add_apply, smul_apply, smul_eq_mul, hfac_prod r] at hfac
     by_cases hrp : r = p
     · subst hrp; rw [hp_prime.factorization_self, mul_one] at hfac; omega
     · rw [hp_prime.factorization, Finsupp.single_eq_of_ne hrp, mul_zero, add_zero] at hfac

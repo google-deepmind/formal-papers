@@ -1,22 +1,23 @@
 module
 
-public import PaperLib.Topology.Separation.LocallyHausdorff
+public import PaperLib.Topology.Separation.HausdorffQuotient
 public import Mathlib.CategoryTheory.Adjunction.Reflective
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.Topology.Connected.PathConnected
 
 import Mathlib.Data.List.Chain
+import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # Separation Reflections and the Hausdorff Quotient
 
 This module develops general topological separation reflections following Morita and Nagata
-(*Topics in General Topology*, North-Holland, 1989) and constructs the Hausdorff reflection
-$X_H = X / R_3$ of an arbitrary topological space $X$ via the three-stage relation hierarchy
-$R_1 \subseteq R_2 \subseteq R_3$ of Sharpe, Beattie, and Marsden (*Canad. Math. Bull.* **9**
-(1966), 201–207), culminating in the categorical reflector and adjunction exhibiting Hausdorff
-spaces as a reflective full subcategory of `TopCat`.
+(*Topics in General Topology*, North-Holland, 1989), develops the Sharpe–Beattie–Marsden three-stage
+relation hierarchy $R_1 \subseteq R_2 \subseteq R_3$ (*Canad. Math. Bull.* **9** (1966), 201–207),
+consolidates $R_3$ and the Hausdorff reflection $X_H$ onto Mathlib's `t2Setoid` and `T2Quotient`,
+and establishes the categorical reflector and adjunction exhibiting Hausdorff spaces as a reflective
+full subcategory of `TopCat`, all under standard Lean axioms.
 
 ## Main declarations
 
@@ -43,9 +44,9 @@ spaces as a reflective full subcategory of `TopCat`.
   `TopologicalSpace.HausdorffReflection.isSurjectiveTopologicalReflection`,
   `TopologicalSpace.HausdorffReflection.homeomorphOfQuotientMap`,
   `TopologicalSpace.HausdorffReflection.homeomorphOfUniversal`:
-  the Hausdorff reflection $X_H = X / R_3$, universal continuous descent into arbitrary Hausdorff
-  spaces, $T_2$ separation, topological permanence, and quotient/universal recognition
-  homeomorphisms.
+  the Hausdorff reflection $X_H$ (consolidated onto Mathlib's `T2Quotient X`), universal
+  continuous descent into arbitrary Hausdorff spaces, $T_2$ separation, topological permanence,
+  and quotient/universal recognition homeomorphisms.
 - `TopologicalSpace.HausdorffReflection.map`, `Homeomorph.hausdorffReflectionCongr`,
   `TopologicalSpace.HausdorffReflection.homeomorphSelf`,
   `TopologicalSpace.HausdorffReflection.instDiscreteTopologyOfFinite`,
@@ -54,7 +55,13 @@ spaces as a reflective full subcategory of `TopCat`.
   spaces, and explicit identification $L_H \simeq_t \mathbb{R}$ for the line with two origins.
 - `TopCat.HausCat`, `TopCat.hausdorffInclusion`, `TopCat.hausdorffReflector`,
   `TopCat.hausdorffAdjunction`, `TopCat.instReflectiveHausdorffInclusion`:
-  the full subcategory of Hausdorff spaces and its left-adjoint reflector from `TopCat`.
+  the full subcategory of Hausdorff spaces and its left-adjoint reflector onto `T2Quotient` from
+  `TopCat`.
+
+## References
+
+* Diego Mondéjar, *Hausdorff reflection preserves shape*, arXiv:2412.06942 (2024) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -201,13 +208,13 @@ noncomputable def homeomorph (h₁ : IsTopologicalReflection P μ₁)
 
 lemma toContinuousMap_homeomorph (h₁ : IsTopologicalReflection P μ₁)
     (h₂ : IsTopologicalReflection P μ₂) :
-    (h₁.homeomorph h₂ : C(Y₁, Y₂)) = h₁.lift h₂.prop μ₂ := by
+    (h₁.homeomorph h₂).toContinuousMap = h₁.lift h₂.prop μ₂ := by
   rfl
 
 @[simp, grind =]
 theorem homeomorph_comp (h₁ : IsTopologicalReflection P μ₁)
     (h₂ : IsTopologicalReflection P μ₂) :
-    (h₁.homeomorph h₂ : C(Y₁, Y₂)).comp μ₁ = μ₂ :=
+    (h₁.homeomorph h₂).toContinuousMap.comp μ₁ = μ₂ :=
   h₁.lift_comp h₂.prop μ₂
 
 @[simp, grind =]
@@ -226,22 +233,22 @@ theorem homeomorph_symm (h₁ : IsTopologicalReflection P μ₁)
 coincides with `IsTopologicalReflection.homeomorph h₁ h₂`. -/
 theorem homeomorphUnique (h₁ : IsTopologicalReflection P μ₁)
     (h₂ : IsTopologicalReflection P μ₂) {e : Y₁ ≃ₜ Y₂}
-    (he : (e : C(Y₁, Y₂)).comp μ₁ = μ₂) :
+    (he : e.toContinuousMap.comp μ₁ = μ₂) :
     e = h₁.homeomorph h₂ := by
-  have heq : (e : C(Y₁, Y₂)) = h₁.lift h₂.prop μ₂ := h₁.eq_lift_of_comp_eq h₂.prop he
+  have heq : e.toContinuousMap = h₁.lift h₂.prop μ₂ := h₁.eq_lift_of_comp_eq h₂.prop he
   ext y
   exact DFunLike.congr_fun heq y
 
 @[simp, grind =]
 theorem homeomorph_refl (h : IsTopologicalReflection P μ) :
     h.homeomorph h = Homeomorph.refl Y :=
-  (h.homeomorphUnique h (ContinuousMap.id_comp μ)).symm
+  (h.homeomorphUnique h (by simp)).symm
 
 /-- Existence and uniqueness of a homeomorphism $e : Y_1 \simeq_t Y_2$ satisfying
 $e \circ \mu_1 = \mu_2$ between two topological $P$-reflections of $X$. -/
 theorem existsUnique_homeomorph_comp_eq (h₁ : IsTopologicalReflection P μ₁)
     (h₂ : IsTopologicalReflection P μ₂) :
-    ∃! e : Y₁ ≃ₜ Y₂, (e : C(Y₁, Y₂)).comp μ₁ = μ₂ :=
+    ∃! e : Y₁ ≃ₜ Y₂, e.toContinuousMap.comp μ₁ = μ₂ :=
   ⟨h₁.homeomorph h₂, h₁.homeomorph_comp h₂, fun _ he ↦ h₁.homeomorphUnique h₂ he⟩
 
 end API
@@ -361,7 +368,7 @@ theorem nhdsChainSetoid_r_iff_exists_isChain {X : Type u} [TopologicalSpace X] {
       ∃ l : List X, (x :: l).IsChain (nhdsInseparable X) ∧
         (x :: l).getLast (List.cons_ne_nil x l) = y := by
   change Relation.EqvGen (nhdsInseparable X) x y ↔ _
-  rw [Relation.EqvGen.eqvGen_eq_reflTransGen]
+  rw [Relation.eqvGen_eq_reflTransGen]
   exact ⟨List.exists_isChain_cons_of_relationReflTransGen,
     fun ⟨l, hl₁, hl₂⟩ ↦ List.relationReflTransGen_of_exists_isChain_cons l hl₁ hl₂⟩
 
@@ -412,54 +419,41 @@ theorem exists_nhdsChain_not_nhdsInseparable :
   let _ : TopologicalSpace X := t
   exact ⟨X, t, x, z, (nhdsChainSetoid X).trans hxy.nhdsChain hyz.nhdsChain, hxz⟩
 
-/-- The Sharpe–Beattie–Marsden Hausdorff setoid $R_3(X)$, identifying $x, y \in X$ whenever
-$f(x) = f(y)$ for every Hausdorff (`T2Space`) space $Z$ in `Type u` and every continuous map
-$f : C(X, Z)$. -/
-@[instance_reducible]
-def hausdorffSetoid (X : Type u) [TopologicalSpace X] : Setoid X where
-  r x y := ∀ (Z : Type u) [TopologicalSpace Z] [T2Space Z] (f : C(X, Z)), f x = f y
-  iseqv := {
-    refl _ _ _ _ _ := rfl
-    symm h Z _ _ f := (h Z f).symm
-    trans h₁ h₂ Z _ _ f := (h₁ Z f).trans (h₂ Z f)
-  }
+/-- The Sharpe–Beattie–Marsden Hausdorff setoid $R_3(X)$, consolidated onto Mathlib's
+`t2Setoid X` (identifying $x, y \in X$ iff $f(x) = f(y)$ for every Hausdorff space $Z$ in `Type u`
+and every continuous map $f : C(X, Z)$). -/
+abbrev hausdorffSetoid (X : Type u) [TopologicalSpace X] : Setoid X :=
+  t2Setoid X
+
+/-- Characterization of `hausdorffSetoid X` via continuous maps into Hausdorff spaces in
+`Type u`. -/
+theorem hausdorffSetoid_r_iff {X : Type u} [TopologicalSpace X] {x y : X} :
+    (hausdorffSetoid X).r x y ↔
+      ∀ (Z : Type u) [TopologicalSpace Z] [T2Space Z] (f : C(X, Z)), f x = f y :=
+  ⟨fun h _ _ _ f ↦ T2Quotient.compatible f.continuous x y h,
+    fun h ↦ Quotient.eq.mp (h (T2Quotient X) ⟨T2Quotient.mk, T2Quotient.continuous_mk X⟩)⟩
 
 /-- Explicit equational unfolding of the relation of `TopologicalSpace.hausdorffSetoid`. -/
 lemma hausdorffSetoid_def (X : Type u) [TopologicalSpace X] (x y : X) :
     (hausdorffSetoid X).r x y =
-      (∀ (Z : Type u) [TopologicalSpace Z] [T2Space Z] (f : C(X, Z)), f x = f y) := by
-  rfl
+      (∀ (Z : Type u) [TopologicalSpace Z] [T2Space Z] (f : C(X, Z)), f x = f y) :=
+  propext hausdorffSetoid_r_iff
 
-@[simp, grind =]
-theorem hausdorffSetoid_r_iff {X : Type u} [TopologicalSpace X] {x y : X} :
-    (hausdorffSetoid X).r x y ↔
-      ∀ (Z : Type u) [TopologicalSpace Z] [T2Space Z] (f : C(X, Z)), f x = f y :=
-  Iff.rfl
-
-/-- Universe-independent evaluation for $R_3(X)$: if `(hausdorffSetoid X).r x y` holds (tested on
-Hausdorff targets in `Type u`), then `f x = f y` holds for every Hausdorff (`T2Space`) space
-`Z : Type v` in *any* universe `v` and every continuous map `f : C(X, Z)`. -/
+/-- Universe-independent evaluation for $R_3(X)$: if `(hausdorffSetoid X).r x y` holds, then
+`f x = f y` holds for every Hausdorff (`T2Space`) space `Z : Type v` in *any* universe `v` and
+every continuous map `f : C(X, Z)`. -/
 theorem hausdorffSetoid_apply_eq {X : Type u} {Z : Type v} [TopologicalSpace X]
     [TopologicalSpace Z] [T2Space Z] {x y : X} (h : (hausdorffSetoid X).r x y) (f : C(X, Z)) :
-    f x = f y := by
-  let Q : Type u := Quotient (Setoid.ker f)
-  let ι : Q → Z := Setoid.kerLift f
-  let tQ : TopologicalSpace Q := TopologicalSpace.induced ι ‹TopologicalSpace Z›
-  have hT2Q : @T2Space Q tQ :=
-    @T2Space.of_injective_continuous Q Z tQ _ _ ι (Setoid.kerLift_injective f)
-      continuous_induced_dom
-  let π : @ContinuousMap X Q _ tQ :=
-    @ContinuousMap.mk X Q _ tQ (Quotient.mk (Setoid.ker f))
-      (continuous_induced_rng.mpr f.continuous)
-  have hπ : π x = π y := @h Q tQ hT2Q π
-  exact congrArg ι hπ
+    f x = f y :=
+  T2Quotient.compatible f.continuous x y h
 
 /-- Universe-polymorphic characterization of `hausdorffSetoid`: `(hausdorffSetoid X).r x y` holds
 iff `f x = f y` for all Hausdorff spaces `Z : Type (max u v)` and all `f : C(X, Z)`. -/
 theorem hausdorffSetoid_iff_forall_univ {X : Type u} [TopologicalSpace X] {x y : X} :
     (hausdorffSetoid X).r x y ↔
       ∀ (Z : Type (max u v)) [TopologicalSpace Z] [T2Space Z] (f : C(X, Z)), f x = f y := by
-  refine ⟨fun h Z _ _ f ↦ hausdorffSetoid_apply_eq h f, fun h Z _ _ f ↦ ?_⟩
+  refine ⟨fun h Z _ _ f ↦ hausdorffSetoid_apply_eq h f, fun h ↦ hausdorffSetoid_r_iff.mpr ?_⟩
+  intro Z _ _ f
   let f' : C(X, ULift.{v, u} Z) := ⟨ULift.up ∘ f, continuous_uliftUp.comp f.continuous⟩
   exact ULift.up.inj (h (ULift.{v, u} Z) f')
 
@@ -467,6 +461,7 @@ theorem hausdorffSetoid_iff_forall_univ {X : Type u} [TopologicalSpace X] {x y :
 continuous map into a Hausdorff space. -/
 theorem nhdsInseparable.hausdorffSetoid {X : Type u} [TopologicalSpace X] {x y : X}
     (h : nhdsInseparable X x y) : (hausdorffSetoid X).r x y := by
+  rw [hausdorffSetoid_r_iff]
   intro Z _ _ f
   by_contra hne
   obtain ⟨U, V, hUo, hVo, hfxU, hfyV, hdisj⟩ := t2_separation hne
@@ -477,15 +472,13 @@ theorem nhdsInseparable.hausdorffSetoid {X : Type u} [TopologicalSpace X] {x y :
 in the Hausdorff setoid. -/
 theorem nhdsChain_le_hausdorffSetoid (X : Type u) [TopologicalSpace X] :
     nhdsChainSetoid X ≤ hausdorffSetoid X :=
-  Relation.EqvGen.eqvGen_le (r' := (hausdorffSetoid X).r) fun _ _ h ↦ h.hausdorffSetoid
+  Relation.eqvGen_le (r' := (hausdorffSetoid X).r) fun _ _ h ↦ h.hausdorffSetoid
 
 /-- The Sharpe–Beattie–Marsden relation `hausdorffSetoid X` coincides with the minimal Hausdorff
 quotient equivalence relation `t2Setoid X`. -/
 theorem hausdorffSetoid_eq_t2Setoid (X : Type u) [TopologicalSpace X] :
-    hausdorffSetoid X = t2Setoid X := by
-  ext x y
-  refine ⟨fun h ↦ ?_, fun h Z _ _ f ↦ T2Quotient.compatible f.continuous x y h⟩
-  exact Quotient.eq.mp (h (T2Quotient X) ⟨T2Quotient.mk, T2Quotient.continuous_mk X⟩)
+    hausdorffSetoid X = t2Setoid X :=
+  rfl
 
 end SharpeBeattieMarsdenRelations
 
@@ -502,7 +495,7 @@ theorem Specializes.nhdsInseparable {X : Type u} [TopologicalSpace X] {x y : X} 
 setoid `TopologicalSpace.hausdorffSetoid X`. -/
 theorem Specializes.hausdorffSetoid {X : Type u} [TopologicalSpace X] {x y : X} (h : x ⤳ y) :
     (TopologicalSpace.hausdorffSetoid X).r x y :=
-  fun _ _ _ f ↦ (h.map f.continuous).eq
+  TopologicalSpace.hausdorffSetoid_r_iff.mpr fun _ _ _ f ↦ (h.map f.continuous).eq
 
 namespace TopologicalSpace
 
@@ -510,22 +503,23 @@ open Filter Set Topology
 
 section HausdorffReflection
 
-/-- The *Hausdorff reflection* $X_H := X / R_3(X)$ of a topological space $X$, defined as the
-quotient of $X$ by `TopologicalSpace.hausdorffSetoid X` equipped with the quotient topology. -/
-@[expose]
-def HausdorffReflection (X : Type u) [TopologicalSpace X] : Type u :=
-  Quotient (hausdorffSetoid X)
+/-- The *Hausdorff reflection* $X_H$ of a topological space $X$, consolidated onto Mathlib's
+`T2Quotient X`. -/
+abbrev HausdorffReflection (X : Type u) [TopologicalSpace X] : Type u :=
+  T2Quotient X
 
 namespace HausdorffReflection
 
-/-- Quotient topology on `TopologicalSpace.HausdorffReflection X`. -/
-instance instTopologicalSpace (X : Type u) [TopologicalSpace X] :
+/-- Quotient topology on `TopologicalSpace.HausdorffReflection X`
+(`T2Quotient.instTopologicalSpace`). -/
+@[expose, instance_reducible]
+def instTopologicalSpace (X : Type u) [TopologicalSpace X] :
     TopologicalSpace (HausdorffReflection X) :=
-  inferInstanceAs (TopologicalSpace (Quotient (hausdorffSetoid X)))
+  T2Quotient.instTopologicalSpace
 
 /-- Canonical bundled quotient map $\mu_X : C(X, X_H)$ onto the Hausdorff reflection. -/
-def mk (X : Type u) [TopologicalSpace X] : C(X, HausdorffReflection X) :=
-  ⟨Quotient.mk (hausdorffSetoid X), continuous_quotient_mk'⟩
+@[expose] def mk (X : Type u) [TopologicalSpace X] : C(X, HausdorffReflection X) :=
+  ⟨T2Quotient.mk, T2Quotient.continuous_mk X⟩
 
 /-- Explicit equational unfolding of `HausdorffReflection.mk` on points. -/
 lemma mk_def (X : Type u) [TopologicalSpace X] (x : X) :
@@ -540,7 +534,7 @@ theorem mk_eq_mk_iff {X : Type u} [TopologicalSpace X] {x y : X} :
 /-- The canonical projection `HausdorffReflection.mk X` is surjective. -/
 theorem surjective_mk (X : Type u) [TopologicalSpace X] :
     Function.Surjective (mk X) :=
-  Quotient.mk_surjective
+  T2Quotient.surjective_mk X
 
 /-- The canonical projection `HausdorffReflection.mk X` is a topological quotient map. -/
 theorem isQuotientMap_mk (X : Type u) [TopologicalSpace X] :
@@ -562,54 +556,60 @@ protected theorem ind₂ {X : Type u} {Y : Type v} [TopologicalSpace X] [Topolog
     (p : HausdorffReflection X) (q : HausdorffReflection Y) : motive p q :=
   Quotient.ind₂ h p q
 
-/-- `HausdorffReflection X` is empty when `X` is empty. -/
+/-- `T2Quotient X` is empty when `X` is empty. -/
 instance instIsEmpty (X : Type u) [TopologicalSpace X] [IsEmpty X] :
     IsEmpty (HausdorffReflection X) :=
-  ⟨HausdorffReflection.ind isEmptyElim⟩
+  ⟨fun q ↦ T2Quotient.inductionOn q isEmptyElim⟩
 
-/-- `HausdorffReflection X` is nonempty when `X` is nonempty. -/
-instance instNonempty (X : Type u) [TopologicalSpace X] [Nonempty X] :
+/-- `T2Quotient X` is nonempty when `X` is nonempty (provided by
+`PaperLib.TopologicalSpace.instNonemptyHausdorffQuotient`). -/
+theorem instNonempty (X : Type u) [TopologicalSpace X] [Nonempty X] :
     Nonempty (HausdorffReflection X) :=
-  Nonempty.map (mk X) ‹_›
+  inferInstance
 
-/-- `HausdorffReflection X` is inhabited when `X` is inhabited. -/
-instance instInhabited (X : Type u) [TopologicalSpace X] [Inhabited X] :
+/-- `T2Quotient X` is inhabited when `X` is inhabited (provided by
+`PaperLib.TopologicalSpace.instInhabitedHausdorffQuotient`). -/
+@[expose, instance_reducible]
+def instInhabited (X : Type u) [TopologicalSpace X] [Inhabited X] :
     Inhabited (HausdorffReflection X) :=
-  ⟨mk X default⟩
+  inferInstance
 
-/-- `HausdorffReflection X` is a subsingleton when `X` is a subsingleton. -/
-instance instSubsingleton (X : Type u) [TopologicalSpace X] [Subsingleton X] :
+/-- `T2Quotient X` is a subsingleton when `X` is a subsingleton (provided by
+`PaperLib.TopologicalSpace.instSubsingletonHausdorffQuotient`). -/
+theorem instSubsingleton (X : Type u) [TopologicalSpace X] [Subsingleton X] :
     Subsingleton (HausdorffReflection X) :=
-  (surjective_mk X).subsingleton
+  inferInstance
 
-/-- `HausdorffReflection X` is compact when `X` is compact. -/
-instance instCompactSpace (X : Type u) [TopologicalSpace X] [CompactSpace X] :
+/-- `T2Quotient X` is compact when `X` is compact (provided by
+`PaperLib.TopologicalSpace.instCompactSpaceHausdorffQuotient`). -/
+theorem instCompactSpace (X : Type u) [TopologicalSpace X] [CompactSpace X] :
     CompactSpace (HausdorffReflection X) :=
-  inferInstanceAs (CompactSpace (Quotient (hausdorffSetoid X)))
+  inferInstance
 
-/-- `HausdorffReflection X` is preconnected when `X` is preconnected. -/
-instance instPreconnectedSpace (X : Type u) [TopologicalSpace X] [PreconnectedSpace X] :
+/-- `T2Quotient X` is preconnected when `X` is preconnected (provided by
+`PaperLib.TopologicalSpace.instPreconnectedSpaceHausdorffQuotient`). -/
+theorem instPreconnectedSpace (X : Type u) [TopologicalSpace X] [PreconnectedSpace X] :
     PreconnectedSpace (HausdorffReflection X) :=
-  (surjective_mk X).denseRange.preconnectedSpace (mk X).continuous
+  inferInstance
 
-/-- `HausdorffReflection X` is connected when `X` is connected. -/
-instance instConnectedSpace (X : Type u) [TopologicalSpace X] [ConnectedSpace X] :
+/-- `T2Quotient X` is connected when `X` is connected (provided by
+`PaperLib.TopologicalSpace.instConnectedSpaceHausdorffQuotient`). -/
+theorem instConnectedSpace (X : Type u) [TopologicalSpace X] [ConnectedSpace X] :
     ConnectedSpace (HausdorffReflection X) :=
-  inferInstanceAs (ConnectedSpace (Quotient (hausdorffSetoid X)))
+  inferInstance
 
-/-- `HausdorffReflection X` is path-connected when `X` is path-connected. -/
+/-- `T2Quotient X` is path-connected when `X` is path-connected. -/
 instance instPathConnectedSpace (X : Type u) [TopologicalSpace X] [PathConnectedSpace X] :
     PathConnectedSpace (HausdorffReflection X) :=
-  inferInstanceAs (PathConnectedSpace (Quotient (hausdorffSetoid X)))
+  inferInstanceAs (PathConnectedSpace (Quotient (t2Setoid X)))
 
 /-- Universal continuous descent: every continuous map `f : C(X, Z)` into a Hausdorff (`T2Space`)
 space `Z : Type v` (in any universe `v`) descends to a continuous map
 `desc f : C(HausdorffReflection X, Z)`. -/
-def desc {X : Type u} {Z : Type v} [TopologicalSpace X] [TopologicalSpace Z] [T2Space Z]
+@[expose] def desc {X : Type u} {Z : Type v} [TopologicalSpace X] [TopologicalSpace Z] [T2Space Z]
     (f : C(X, Z)) : C(HausdorffReflection X, Z) where
-  toFun := Quotient.lift (s := hausdorffSetoid X) f fun _ _ h ↦ hausdorffSetoid_apply_eq h f
-  continuous_toFun :=
-    f.continuous.quotient_lift (s := hausdorffSetoid X) fun _ _ h ↦ hausdorffSetoid_apply_eq h f
+  toFun := T2Quotient.lift f.continuous
+  continuous_toFun := T2Quotient.continuous_lift f.continuous
 
 /-- Explicit equational unfolding of `HausdorffReflection.desc`. -/
 lemma desc_def {X : Type u} {Z : Type v} [TopologicalSpace X] [TopologicalSpace Z] [T2Space Z]
@@ -621,24 +621,30 @@ lemma desc_def {X : Type u} {Z : Type v} [TopologicalSpace X] [TopologicalSpace 
 @[simp, grind =]
 theorem desc_mk {X : Type u} {Z : Type v} [TopologicalSpace X] [TopologicalSpace Z] [T2Space Z]
     (f : C(X, Z)) (x : X) :
-    desc f (mk X x) = f x := by
-  rfl
+    desc f (mk X x) = f x :=
+  T2Quotient.lift_mk f.continuous x
 
 @[simp, grind =]
 theorem desc_comp_mk {X : Type u} {Z : Type v} [TopologicalSpace X] [TopologicalSpace Z]
     [T2Space Z] (f : C(X, Z)) :
-    (desc f).comp (mk X) = f := by
-  rfl
+    (desc f).comp (mk X) = f :=
+  ContinuousMap.ext fun x ↦ desc_mk f x
 
 /-- Two continuous maps out of `HausdorffReflection X` are equal if their precompositions with
 `HausdorffReflection.mk X` are equal. -/
-@[ext]
 theorem hom_ext {X : Type u} {Z : Type v} [TopologicalSpace X] [TopologicalSpace Z]
     {g₁ g₂ : C(HausdorffReflection X, Z)} (h : g₁.comp (mk X) = g₂.comp (mk X)) :
     g₁ = g₂ := by
   ext p
   induction p with
   | _ x => exact DFunLike.congr_fun h x
+
+/-- Two continuous maps out of `HausdorffReflection X` are equal if and only if their
+precompositions with `HausdorffReflection.mk X` are equal. -/
+theorem hom_ext_iff {X : Type u} {Z : Type v} [TopologicalSpace X] [TopologicalSpace Z]
+    {g₁ g₂ : C(HausdorffReflection X, Z)} :
+    g₁ = g₂ ↔ g₁.comp (mk X) = g₂.comp (mk X) :=
+  ⟨fun h ↦ h ▸ rfl, hom_ext⟩
 
 /-- Uniqueness of continuous factorizations through `HausdorffReflection.mk X`. -/
 theorem eq_desc_of_comp_mk_eq {X : Type u} {Z : Type v} [TopologicalSpace X] [TopologicalSpace Z]
@@ -674,23 +680,9 @@ theorem descEquiv_symm_apply {X : Type u} {Z : Type v} [TopologicalSpace X] [Top
     (descEquiv X Z).symm f = desc f := by
   rfl
 
-/-- The Hausdorff reflection `HausdorffReflection X` is a Hausdorff (`T2Space`) topological space
-for every topological space `X`. -/
-instance instT2Space (X : Type u) [TopologicalSpace X] : T2Space (HausdorffReflection X) := by
-  rw [t2Space_iff]
-  intro p q hpq
-  induction p, q using HausdorffReflection.ind₂ with
-  | _ x y =>
-    have hnot : ¬ (hausdorffSetoid X).r x y := fun hr ↦ hpq (mk_eq_mk_iff.mpr hr)
-    rw [hausdorffSetoid_r_iff] at hnot
-    push Not at hnot
-    obtain ⟨Z, tZ, hT2Z, f, hfxy⟩ := hnot
-    let _ : TopologicalSpace Z := tZ
-    let g : C(HausdorffReflection X, Z) := @desc X Z _ tZ hT2Z f
-    have hgpq : g (mk X x) ≠ g (mk X y) := hfxy
-    obtain ⟨U, V, hUo, hVo, hgxU, hgyV, hdisj⟩ := @t2_separation Z tZ hT2Z _ _ hgpq
-    exact ⟨g ⁻¹' U, g ⁻¹' V, hUo.preimage g.continuous, hVo.preimage g.continuous,
-      hgxU, hgyV, hdisj.preimage g⟩
+/-- `T2Quotient X` is a Hausdorff (`T2Space`) topological space (`T2Quotient.instT2Space`). -/
+theorem instT2Space (X : Type u) [TopologicalSpace X] : T2Space (HausdorffReflection X) :=
+  T2Quotient.instT2Space
 
 @[simp, grind =]
 theorem desc_mk_self (X : Type u) [TopologicalSpace X] :
@@ -761,7 +753,7 @@ theorem homeomorphOfUniversal_comp_mk {X Y : Type u}
     [TopologicalSpace X] [TopologicalSpace Y] [T2Space Y] {q : C(X, Y)}
     (huniv : ∀ {Z : Type u} [TopologicalSpace Z] [T2Space Z] (f : C(X, Z)),
       ∃! g : C(Y, Z), g.comp q = f) :
-    (homeomorphOfUniversal huniv : C(HausdorffReflection X, Y)).comp (mk X) = q :=
+    (homeomorphOfUniversal huniv).toContinuousMap.comp (mk X) = q :=
   (isTopologicalReflection X).homeomorph_comp _
 
 @[simp, grind =]
@@ -781,11 +773,9 @@ theorem homeomorphOfUniversal_symm_apply_apply_mk {X Y : Type u}
   (homeomorphOfUniversal huniv).injective (by simp)
 
 /-- Canonical homeomorphism identifying `HausdorffReflection X` with `T2Quotient X`. -/
-noncomputable def homeomorphT2Quotient (X : Type u) [TopologicalSpace X] :
+@[expose] def homeomorphT2Quotient (X : Type u) [TopologicalSpace X] :
     HausdorffReflection X ≃ₜ T2Quotient X :=
-  homeomorphOfQuotientMap (q := ⟨T2Quotient.mk, T2Quotient.continuous_mk X⟩)
-    isQuotientMap_quotient_mk'
-    fun _ _ h ↦ (hausdorffSetoid_eq_t2Setoid X).symm ▸ Quotient.eq.mp h
+  Homeomorph.refl (T2Quotient X)
 
 @[simp, grind =]
 theorem homeomorphT2Quotient_mk (X : Type u) [TopologicalSpace X] (x : X) :
@@ -794,8 +784,8 @@ theorem homeomorphT2Quotient_mk (X : Type u) [TopologicalSpace X] (x : X) :
 
 /-- Functorial action of `HausdorffReflection` on continuous maps: `f : C(X, Y)` induces
 `map f : C(HausdorffReflection X, HausdorffReflection Y)`. -/
-def map {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y] (f : C(X, Y)) :
-    C(HausdorffReflection X, HausdorffReflection Y) :=
+@[expose] def map {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y]
+    (f : C(X, Y)) : C(HausdorffReflection X, HausdorffReflection Y) :=
   desc ((mk Y).comp f)
 
 /-- Explicit equational unfolding of `HausdorffReflection.map`. -/
@@ -850,10 +840,10 @@ theorem homeomorphSelf_symm_apply (X : Type u) [TopologicalSpace X] [T2Space X] 
     (homeomorphSelf X).symm x = mk X x := by
   rfl
 
-/-- `HausdorffReflection X` is finite whenever `X` is finite. -/
+/-- `T2Quotient X` is finite whenever `X` is finite. -/
 instance instFinite (X : Type u) [TopologicalSpace X] [Finite X] :
     Finite (HausdorffReflection X) :=
-  Finite.of_surjective (mk X) (surjective_mk X)
+  Finite.of_surjective T2Quotient.mk (T2Quotient.surjective_mk X)
 
 /-- For every finite topological space `X`, `HausdorffReflection X` carries the discrete topology
 (since every finite Hausdorff, hence $T_1$, space is discrete). -/
@@ -893,16 +883,16 @@ end TopologicalSpace
 def Homeomorph.hausdorffReflectionCongr {X : Type u} {Y : Type v}
     [TopologicalSpace X] [TopologicalSpace Y] (e : X ≃ₜ Y) :
     TopologicalSpace.HausdorffReflection X ≃ₜ TopologicalSpace.HausdorffReflection Y where
-  toFun := TopologicalSpace.HausdorffReflection.map (e : C(X, Y))
-  invFun := TopologicalSpace.HausdorffReflection.map (e.symm : C(Y, X))
+  toFun := TopologicalSpace.HausdorffReflection.map e.toContinuousMap
+  invFun := TopologicalSpace.HausdorffReflection.map e.symm.toContinuousMap
   left_inv p := by
     induction p with
     | _ x => simp
   right_inv q := by
     induction q with
     | _ y => simp
-  continuous_toFun := (TopologicalSpace.HausdorffReflection.map (e : C(X, Y))).continuous
-  continuous_invFun := (TopologicalSpace.HausdorffReflection.map (e.symm : C(Y, X))).continuous
+  continuous_toFun := (TopologicalSpace.HausdorffReflection.map e.toContinuousMap).continuous
+  continuous_invFun := (TopologicalSpace.HausdorffReflection.map e.symm.toContinuousMap).continuous
 
 @[simp, grind =]
 theorem Homeomorph.hausdorffReflectionCongr_mk {X : Type u} {Y : Type v}
@@ -967,38 +957,17 @@ quotient map. -/
 theorem isQuotientMap_proj : Topology.IsQuotientMap proj :=
   Topology.IsQuotientMap.of_inverse (continuous_chart false) continuous_proj (proj_chart false)
 
-private lemma hausdorffSetoid_of_proj_eq {q₁ q₂ : LineWithTwoOrigins}
-    (hp : proj q₁ = proj q₂) :
-    (hausdorffSetoid LineWithTwoOrigins).r q₁ q₂ := by
-  have hmem₁ : q₁ ∈ ⋃ b : Bool, Set.range (chart b) :=
-    iUnion_range_chart.symm ▸ Set.mem_univ q₁
-  have hmem₂ : q₂ ∈ ⋃ b : Bool, Set.range (chart b) :=
-    iUnion_range_chart.symm ▸ Set.mem_univ q₂
-  obtain ⟨b₁, x₁, rfl⟩ := Set.mem_iUnion.mp hmem₁
-  obtain ⟨b₂, x₂, rfl⟩ := Set.mem_iUnion.mp hmem₂
-  rw [proj_chart, proj_chart] at hp
-  subst hp
-  by_cases hx0 : x₁ = 0
-  · subst hx0
-    rw [chart_zero, chart_zero]
-    cases b₁ <;> cases b₂
-    · exact (hausdorffSetoid LineWithTwoOrigins).refl _
-    · exact nhdsInseparable_origin_false_origin_true.hausdorffSetoid
-    · exact (nhdsInseparable_symm nhdsInseparable_origin_false_origin_true).hausdorffSetoid
-    · exact (hausdorffSetoid LineWithTwoOrigins).refl _
-  · rw [chart_eq_of_ne_zero hx0 b₁ b₂]
-
-/-- Canonical homeomorphism `HausdorffReflection LineWithTwoOrigins ≃ₜ ℝ` collapsing the two
-origins of the line with two origins to `0 : ℝ`. -/
-noncomputable def hausdorffReflectionHomeomorphReal :
+/-- Canonical homeomorphism `T2Quotient LineWithTwoOrigins ≃ₜ ℝ` collapsing the two origins of the
+line with two origins to `0 : ℝ`, delegated to
+`PaperLib.TopologicalSpace.lineWithTwoOriginsHausdorffQuotientHomeomorph`. -/
+@[expose] def hausdorffReflectionHomeomorphReal :
     HausdorffReflection LineWithTwoOrigins ≃ₜ ℝ :=
-  HausdorffReflection.homeomorphOfQuotientMap (q := ⟨proj, continuous_proj⟩)
-    isQuotientMap_proj fun _ _ ↦ hausdorffSetoid_of_proj_eq
+  PaperLib.TopologicalSpace.lineWithTwoOriginsHausdorffQuotientHomeomorph
 
 @[simp, grind =]
 theorem hausdorffReflectionHomeomorphReal_mk (q : LineWithTwoOrigins) :
-    hausdorffReflectionHomeomorphReal (HausdorffReflection.mk LineWithTwoOrigins q) = proj q := by
-  rfl
+    hausdorffReflectionHomeomorphReal (HausdorffReflection.mk LineWithTwoOrigins q) = proj q :=
+  PaperLib.TopologicalSpace.lineWithTwoOriginsHausdorffQuotientHomeomorph_mk q
 
 @[grind =]
 theorem hausdorffReflectionHomeomorphReal_mk_chart (b : Bool) (x : ℝ) :
@@ -1072,6 +1041,7 @@ lemma hausdorffInclusion_map {Y₁ Y₂ : HausCat.{u}} (f : Y₁ ⟶ Y₂) :
   rfl
 
 /-- Witness that `TopCat.hausdorffInclusion` is fully faithful. -/
+@[expose]
 def fullyFaithfulHausdorffInclusion : hausdorffInclusion.{u}.FullyFaithful :=
   ObjectProperty.fullyFaithfulι (fun X : TopCat.{u} ↦ T2Space X)
 
@@ -1084,19 +1054,32 @@ instance instFaithfulHausdorffInclusion : hausdorffInclusion.{u}.Faithful :=
   fullyFaithfulHausdorffInclusion.faithful
 
 /-- The Hausdorff reflector functor `TopCat.{u} ⥤ HausCat.{u}` sending a topological space `X` to
-`HausdorffReflection X` and a morphism `f` to `HausdorffReflection.map f`. -/
+`T2Quotient X` and a morphism `f` to `T2Quotient.lift ((T2Quotient.continuous_mk _).comp
+f.hom.continuous)`. -/
 @[expose]
 def hausdorffReflector : TopCat.{u} ⥤ HausCat.{u} where
-  obj X := ⟨TopCat.of (HausdorffReflection X), inferInstanceAs (T2Space (HausdorffReflection X))⟩
-  map f := ObjectProperty.homMk (TopCat.ofHom (HausdorffReflection.map f.hom))
+  obj X := ⟨TopCat.of (T2Quotient X), inferInstanceAs (T2Space (T2Quotient X))⟩
+  map f := ObjectProperty.homMk (TopCat.ofHom
+    ⟨T2Quotient.lift ((T2Quotient.continuous_mk _).comp f.hom.continuous),
+      T2Quotient.continuous_lift _⟩)
   map_id X := by
     apply ObjectProperty.hom_ext
     ext p
-    exact DFunLike.congr_fun (HausdorffReflection.map_id X) p
-  map_comp f g := by
+    refine T2Quotient.inductionOn p fun x ↦ ?_
+    exact T2Quotient.lift_mk ((T2Quotient.continuous_mk X).comp continuous_id) x
+  map_comp {X Y Z} f g := by
     apply ObjectProperty.hom_ext
     ext p
-    exact DFunLike.congr_fun (HausdorffReflection.map_comp g.hom f.hom) p
+    refine T2Quotient.inductionOn p fun x ↦ ?_
+    change T2Quotient.lift ((T2Quotient.continuous_mk Z).comp (f ≫ g).hom.continuous)
+        (T2Quotient.mk x) =
+      T2Quotient.lift ((T2Quotient.continuous_mk Z).comp g.hom.continuous)
+        (T2Quotient.lift ((T2Quotient.continuous_mk Y).comp f.hom.continuous) (T2Quotient.mk x))
+    rw [T2Quotient.lift_mk ((T2Quotient.continuous_mk Z).comp (f ≫ g).hom.continuous) x,
+      T2Quotient.lift_mk ((T2Quotient.continuous_mk Y).comp f.hom.continuous) x]
+    dsimp only [Function.comp_apply]
+    rw [T2Quotient.lift_mk ((T2Quotient.continuous_mk Z).comp g.hom.continuous)]
+    rfl
 
 @[simp, grind =]
 lemma hausdorffReflector_obj (X : TopCat.{u}) :
@@ -1110,41 +1093,47 @@ lemma hausdorffReflector_map_hom {X Y : TopCat.{u}} (f : X ⟶ Y) :
   rfl
 
 /-- The reflection adjunction `hausdorffReflector.{u} ⊣ hausdorffInclusion.{u}` exhibiting
-`HausdorffReflection` as left adjoint to the inclusion of Hausdorff spaces into `TopCat`. -/
-def hausdorffAdjunction : hausdorffReflector.{u} ⊣ hausdorffInclusion.{u} where
+`T2Quotient` as left adjoint to the inclusion of Hausdorff spaces into `TopCat`. -/
+@[expose] def hausdorffAdjunction : hausdorffReflector.{u} ⊣ hausdorffInclusion.{u} where
   unit := {
-    app X := TopCat.ofHom (HausdorffReflection.mk X)
+    app X := TopCat.ofHom ⟨T2Quotient.mk, T2Quotient.continuous_mk X⟩
     naturality _ _ f := by
       ext x
-      exact (HausdorffReflection.map_mk f.hom x).symm
+      exact (T2Quotient.lift_mk ((T2Quotient.continuous_mk _).comp f.hom.continuous) x).symm
   }
   counit := {
     app Y := ObjectProperty.homMk
-      (TopCat.ofHom (@HausdorffReflection.desc Y.obj Y.obj _ _ Y.property (ContinuousMap.id Y.obj)))
+      (TopCat.ofHom ⟨@T2Quotient.lift Y.obj Y.obj _ _ Y.property id continuous_id,
+        @T2Quotient.continuous_lift Y.obj Y.obj _ _ Y.property id continuous_id⟩)
     naturality Y₁ Y₂ g := by
       apply ObjectProperty.hom_ext
       ext p
-      refine HausdorffReflection.ind (X := Y₁.obj) (fun x ↦ ?_) p
-      change @HausdorffReflection.desc Y₂.obj Y₂.obj _ _ Y₂.property (ContinuousMap.id Y₂.obj)
-          (HausdorffReflection.map g.hom.hom (HausdorffReflection.mk Y₁.obj x)) =
-        g.hom.hom (@HausdorffReflection.desc Y₁.obj Y₁.obj _ _ Y₁.property
-          (ContinuousMap.id Y₁.obj) (HausdorffReflection.mk Y₁.obj x))
-      rw [HausdorffReflection.map_mk, @HausdorffReflection.desc_mk Y₂.obj Y₂.obj _ _ Y₂.property,
-        @HausdorffReflection.desc_mk Y₁.obj Y₁.obj _ _ Y₁.property]
+      refine T2Quotient.inductionOn (X := Y₁.obj) p fun x ↦ ?_
+      change @T2Quotient.lift Y₂.obj Y₂.obj _ _ Y₂.property id continuous_id
+          (T2Quotient.lift ((T2Quotient.continuous_mk Y₂.obj).comp g.hom.hom.continuous)
+            (T2Quotient.mk x)) =
+        g.hom.hom (@T2Quotient.lift Y₁.obj Y₁.obj _ _ Y₁.property id continuous_id
+          (T2Quotient.mk x))
+      rw [T2Quotient.lift_mk ((T2Quotient.continuous_mk Y₂.obj).comp g.hom.hom.continuous) x]
+      dsimp only [Function.comp_apply]
+      rw [@T2Quotient.lift_mk Y₂.obj Y₂.obj _ _ Y₂.property id continuous_id,
+        @T2Quotient.lift_mk Y₁.obj Y₁.obj _ _ Y₁.property id continuous_id]
       rfl
   }
   left_triangle_components X := by
     apply ObjectProperty.hom_ext
     ext p
-    refine HausdorffReflection.ind (X := X) (fun x ↦ ?_) p
-    change HausdorffReflection.desc (ContinuousMap.id (HausdorffReflection X))
-        (HausdorffReflection.map (HausdorffReflection.mk X) (HausdorffReflection.mk X x)) =
-      HausdorffReflection.mk X x
-    rw [HausdorffReflection.map_mk, HausdorffReflection.desc_mk]
-    rfl
+    refine T2Quotient.inductionOn (X := X) p fun x ↦ ?_
+    change T2Quotient.lift (X := T2Quotient X) continuous_id
+        (T2Quotient.lift ((T2Quotient.continuous_mk (T2Quotient X)).comp
+          (T2Quotient.continuous_mk X)) (T2Quotient.mk x)) = T2Quotient.mk x
+    rw [T2Quotient.lift_mk ((T2Quotient.continuous_mk (T2Quotient X)).comp
+      (T2Quotient.continuous_mk X)) x]
+    dsimp only [Function.comp_apply]
+    exact T2Quotient.lift_mk (X := T2Quotient X) continuous_id (T2Quotient.mk x)
   right_triangle_components Y := by
     ext y
-    exact @HausdorffReflection.desc_mk Y.obj Y.obj _ _ Y.property (ContinuousMap.id Y.obj) y
+    exact @T2Quotient.lift_mk Y.obj Y.obj _ _ Y.property id continuous_id y
 
 @[simp, grind =]
 theorem hausdorffAdjunction_unit_app_hom (X : TopCat.{u}) :

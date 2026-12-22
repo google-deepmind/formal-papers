@@ -980,15 +980,15 @@ theorem isMetricQuasiconvex_of_convex {E : Type*} [NormedAddCommGroup E] [Normed
     {U : Set E} (hU : Convex ℝ U) : IsMetricQuasiconvex 1 U := by
   refine ⟨le_rfl, fun x hx y hy ↦ ?_⟩
   let γ : ℝ → E := fun t ↦ (1 - t) • x + t • y
-  have hlip : LipschitzWith (nndist x y) γ := LipschitzWith.of_dist_le_mul fun s t ↦ by
+  have hlip : LipschitzWith (nnDist x y) γ := LipschitzWith.of_dist_le_mul fun s t ↦ by
     rw [dist_eq_norm, show γ s - γ t = (s - t) • (y - x) by simp only [γ]; module,
-      norm_smul, Real.norm_eq_abs, ← Real.dist_eq, coe_nndist, dist_comm x y, dist_eq_norm y x,
+      norm_smul, Real.norm_eq_abs, ← Real.dist_eq, coe_nnDist, dist_comm x y, dist_eq_norm y x,
       mul_comm]
   have hvar : eVariationOn γ (Icc 0 1) ≤ ENNReal.ofReal (1 * dist x y) := by
     have hcomp := hlip.lipschitzOnWith.comp_eVariationOn_le
       (mapsTo_univ (id : ℝ → ℝ) (Icc (0 : ℝ) 1))
     rw [Function.comp_id, eVariationOn_id_Icc, sub_zero, ENNReal.ofReal_one, mul_one] at hcomp
-    rwa [one_mul, ← coe_nndist, ENNReal.ofReal_coe_nnreal]
+    rwa [one_mul, ← coe_nnDist, ENNReal.ofReal_coe_nnreal]
   exact ⟨γ, hlip.continuous.continuousOn, by simp [γ], by simp [γ],
     fun t ⟨ht0, ht1⟩ ↦ hU hx hy (sub_nonneg.mpr ht1) ht0 (sub_add_cancel 1 t), hvar⟩
 

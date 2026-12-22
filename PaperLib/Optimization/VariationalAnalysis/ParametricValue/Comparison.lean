@@ -55,6 +55,8 @@ with values in $\bar{\mathbb{R}} = \mathrm{EReal}$, covering:
   Springer, 2006, doi:10.1007/978-3-662-03961-8.
 - G. Teschl, *Ordinary Differential Equations and Dynamical Systems*, Graduate Studies in
   Mathematics **140**, American Mathematical Society, 2012, doi:10.1090/gsm/140.
+* Assalé Adjé, *A Parametric Optimization Point-Of-View of Comparison Functions*,
+  arXiv:2408.14440 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -342,7 +344,7 @@ theorem isPosDefNonneg_supFg_iff {α : Type*} (f g : α → ℝ) :
       obtain ⟨_, ⟨x, hx, rfl⟩, hfx⟩ := lt_sSup_iff.mp hlt
       exact ⟨x, EReal.coe_lt_coe_iff.mp hfx, hx⟩
     have hne0 : {x : α | g x ≤ 0}.Nonempty := by
-      rw [nonempty_iff_ne_empty]
+      rw [← ne_empty_iff_nonempty]
       intro hemp
       have hbot := supFg_empty (f := f) hemp
       rw [h0] at hbot
@@ -429,7 +431,7 @@ theorem isPosDefNonneg_infFg_iff {α : Type*} (f g : α → ℝ) :
         rw [hval, ← EReal.coe_zero, EReal.coe_lt_coe_iff] at hlt
         refine ⟨b, hlt, fun x hx ↦ EReal.coe_le_coe_iff.mp (hval ▸ infFg_le hx)⟩
     have hne0 : {x : α | 0 ≤ g x}.Nonempty := by
-      rw [nonempty_iff_ne_empty]
+      rw [← ne_empty_iff_nonempty]
       intro hemp
       have htop := infFg_empty (f := f) hemp
       rw [h0] at htop

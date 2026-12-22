@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.LinearAlgebra.TensorProduct.OuterProduct
+import Mathlib.Order.Hom.Lex
 
 /-!
 # Row-Major Multi-Index Calculus, Matricizations, and Covariant Kronecker Permutations
@@ -26,38 +27,20 @@ contrasting with `Matrix.colMajorEquiv` and reusing `Matrix.outerProd`, `Matrix.
   `Matrix.existsUnique_kroneckerPermMatrix`: iterated row-major Kronecker products and covariant
   mode-permutation matrices.
 
-tex`, Subsection
-`\label{subsec:la-stp-lex-unfolding}` (Daizhan Cheng, *A Numerical Solution to KPD*,
-`arXiv:2603.14612`, Subsections 2.2 and 4.1):
-* `\label{def:la-stp-lex-multi-index}`: `lexStride`, `lexMultiIndexEquiv`, `lexDecodeQuot`.
-* `\label{prop:la-stp-lex-decode}`: `lexMultiIndexEquiv_val`, `val_lexMultiIndexEquiv_symm_rev`,
-  `val_lexMultiIndexEquiv_symm_rev_eq_sub`, `val_lexMultiIndexEquiv_symm_zero`,
-  `lexDecodeQuot_lexMultiIndexEquiv_sub`, `lexDecodeQuot_lexMultiIndexEquiv_zero`,
-  `one_based_double_index_encode`, `one_based_double_index_decode`.
-* `\label{prop:la-stp-order-monoid}`: `doubleIndexOrderIso`, `prodLexOrderIso`,
-  `indexAssocOrderIso`, `dummyIndexLeftOrderIso`, `dummyIndexRightOrderIso`,
-  `nonempty_orderIso_fin_iff`, `finOrderIsoSetoid`, `FinOrderType`, `finOrderTypeMulEquiv`.
-* `\label{def:la-stp-lex-matricize}`: `lexVecEquiv`, `lexRowMatrixEquiv`, `lexColMatrixEquiv`,
-  `lexMatricizeEquiv`, `lexRowSingleEquiv`, `lexColSingleEquiv`, `lexRowStackEquiv`,
-  `dummyModeInsertEquiv`.
-* `\label{prop:la-stp-matricize-props}`: `dotProduct_lexVecEquiv`,
-  `lexColMatrixEquiv_eq_lexRowMatrixEquiv_transpose`, `prod_insertNth_one`,
-  `lexMultiIndexEquiv_insertNth_one_val`, `lexVecEquiv_dummyModeInsertEquiv`.
-* `\label{def:la-stp-iterated-kronecker}`: `iteratedSemiTensorVec`, `iteratedLexKronecker`.
-* `\label{prop:la-stp-iterated-kronecker-algebra}`: `iteratedSemiTensorVec_update_zero`,
-  `iteratedSemiTensorVec_update_add`, `iteratedSemiTensorVec_update_smul`,
-  `dotProduct_iteratedSemiTensorVec`, `iteratedSemiTensorVec_fin_two`,
-  `transpose_iteratedLexKronecker`, `iteratedLexKronecker_mul`,
-  `iteratedLexKronecker_mulVec_iteratedSemiTensorVec`, `iteratedLexKronecker_fin_two`,
-  `frobeniusInner_lexVecEquiv_symm`, `frobeniusNorm_lexVecEquiv_symm`.
-* `\label{def:la-stp-kronecker-perm}`: `lexPermEquiv`, `kroneckerPermMatrix`,
-  `kroneckerPermMatrixSq`.
-* `\label{prop:la-stp-kronecker-perm}`: `existsUnique_kroneckerPermMatrix`,
-  `transpose_kroneckerPermMatrix`, `kroneckerPermMatrix_mul_kroneckerPermMatrix`,
-  `isUnit_kroneckerPermMatrixSq`, `kroneckerPermMatrixSq_inv`.
-* `\label{rem:la-stp-lex-witnesses}`: `exists_lex_ne_colMajor_fin_three`,
-  `exists_iteratedSemiTensorVec_fin_two`, `exists_iteratedLexKronecker_fin_two`,
-  `exists_kroneckerPermMatrix_fin_three`.
+## References
+
+* L. De Lathauwer, B. De Moor, and J. Vandewalle, *A Multilinear Singular Value Decomposition*,
+  SIAM J. Matrix Anal. Appl. 21(4):1253–1278, 2000 (DOI `10.1137/S0895479896305696`).
+* T. G. Kolda and B. W. Bader, *Tensor Decompositions and Applications*, SIAM Review
+  51(3):455–500, 2009 (DOI `10.1137/07070111X`).
+* D. Cheng, H. Qi, and Z. Li, *Analysis and Control of Boolean Networks: A Semi-tensor Product
+  Approach*, Springer, 2011, Chapter 2 (DOI `10.1007/978-0-85729-097-7_2`).
+* D. Cheng, H. Qi, and Y. Zhao, *An Introduction to Semi-Tensor Product of Matrices and Its
+  Applications*, World Scientific, 2011 (DOI `10.1142/8323`).
+* W. Hackbusch, *Tensor Spaces and Numerical Tensor Calculus*, Springer, 2012
+  (DOI `10.1007/978-3-642-28027-6`).
+* Yingzhe Jia, Daizhan Cheng, Jun-e Feng, *State Feedback Stabilization of Generic Logic Systems
+  via Ledley Antecedence Solution*, arXiv:2011.13103 (2020) (source licensed under CC BY 4.0).
 -/
 public section
 namespace Matrix
@@ -81,13 +64,14 @@ private lemma prod_castLE_rev_eq_lexStride (s : Fin d) :
     { toFun j := ⟨(Fin.castLE s.rev.is_lt.le j).rev, by
         have := j.isLt; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def,
           Fin.val_rev, Fin.val_castLE]; omega⟩
-      invFun t := ⟨t.1.rev.val, by
-        have := (Finset.mem_filter.mp t.2).2; have := Fin.val_rev t.1; rw [Fin.lt_def] at *; omega⟩
+      invFun t := ⟨t.val.rev.val, by
+        have := (Finset.mem_filter.mp t.property).2; have :=
+            Fin.val_rev t.val; rw [Fin.lt_def] at *; omega⟩
       left_inv j := by have := j.isLt; ext; simp only [Fin.val_rev, Fin.val_castLE]; omega
       right_inv t := by
-        have := (Finset.mem_filter.mp t.2).2; rw [Fin.lt_def] at *; ext
+        have := (Finset.mem_filter.mp t.property).2; rw [Fin.lt_def] at *; ext
         simp only [Fin.val_rev, Fin.val_castLE]; omega }
-  exact Fintype.prod_equiv e _ (fun t ↦ n t.1) fun _ ↦ rfl
+  exact Fintype.prod_equiv e _ (fun t ↦ n t.val) fun _ ↦ rfl
 
 /-- Row-major (lexicographic) bijection `((s : Fin d) → Fin (n s)) ≃ Fin (∏ s, n s)`, mode `0`
 slowest and mode `d - 1` fastest, defined by reversing `Matrix.colMajorEquiv`. -/
@@ -281,71 +265,6 @@ def doubleIndexOrderIso (m n : ℕ) : Fin m ×ₗ Fin n ≃o Fin (m * n) where
 
 @[simp, grind =] theorem doubleIndexOrderIso_symm_apply (m n : ℕ) (k : Fin (m * n)) :
     (doubleIndexOrderIso m n).symm k = toLex (finProdFinEquiv.symm k) := by rfl
-section ProdLex
-variable {α₁ α₂ β₁ β₂ : Type*} [LinearOrder α₁] [LinearOrder α₂] [LinearOrder β₁] [LinearOrder β₂]
-/-- Componentwise order isomorphism on lexicographic products `α₁ ×ₗ β₁ ≃o α₂ ×ₗ β₂`. -/
-def prodLexOrderIso (e₁ : α₁ ≃o α₂) (e₂ : β₁ ≃o β₂) : α₁ ×ₗ β₁ ≃o α₂ ×ₗ β₂ where
-  toEquiv := ofLex.trans ((Equiv.prodCongr e₁.toEquiv e₂.toEquiv).trans toLex)
-  map_rel_iff' {x y} := by
-    change toLex (e₁ (ofLex x).1, e₂ (ofLex x).2) ≤ toLex (e₁ (ofLex y).1, e₂ (ofLex y).2) ↔ x ≤ y
-    simp only [Prod.Lex.le_iff, ofLex_toLex, OrderIso.lt_iff_lt, EmbeddingLike.apply_eq_iff_eq,
-      OrderIso.le_iff_le]
-
-@[simp, grind =] theorem prodLexOrderIso_apply (e₁ : α₁ ≃o α₂) (e₂ : β₁ ≃o β₂) (x : α₁ ×ₗ β₁) :
-    prodLexOrderIso e₁ e₂ x = toLex (e₁ (ofLex x).1, e₂ (ofLex x).2) := by rfl
-
-@[simp, grind =] theorem prodLexOrderIso_symm_apply (e₁ : α₁ ≃o α₂) (e₂ : β₁ ≃o β₂)
-    (y : α₂ ×ₗ β₂) : (prodLexOrderIso e₁ e₂).symm y =
-      toLex (e₁.symm (ofLex y).1, e₂.symm (ofLex y).2) := by rfl
-end ProdLex
-/-- Associativity order isomorphism `(Fin m ×ₗ Fin n) ×ₗ Fin p ≃o Fin m ×ₗ (Fin n ×ₗ Fin p)`. -/
-def indexAssocOrderIso (m n p : ℕ) : (Fin m ×ₗ Fin n) ×ₗ Fin p ≃o Fin m ×ₗ (Fin n ×ₗ Fin p) where
-  toFun x := toLex ((ofLex (ofLex x).1).1, toLex ((ofLex (ofLex x).1).2, (ofLex x).2))
-  invFun y := toLex (toLex ((ofLex y).1, (ofLex (ofLex y).2).1), (ofLex (ofLex y).2).2)
-  left_inv _ := rfl; right_inv _ := rfl
-  map_rel_iff' {x y} := by
-    change toLex ((ofLex (ofLex x).1).1, toLex ((ofLex (ofLex x).1).2, (ofLex x).2)) ≤
-      toLex ((ofLex (ofLex y).1).1, toLex ((ofLex (ofLex y).1).2, (ofLex y).2)) ↔ x ≤ y
-    simp only [Prod.Lex.le_iff, Prod.Lex.lt_iff, ofLex_toLex]
-    rw [show ((ofLex x).1 = (ofLex y).1) ↔ (ofLex (ofLex x).1).1 = (ofLex (ofLex y).1).1 ∧
-      (ofLex (ofLex x).1).2 = (ofLex (ofLex y).1).2 by
-        rw [← ofLex.apply_eq_iff_eq, Prod.ext_iff]]; tauto
-
-@[simp, grind =] theorem indexAssocOrderIso_apply (m n p : ℕ) (x : (Fin m ×ₗ Fin n) ×ₗ Fin p) :
-    indexAssocOrderIso m n p x =
-      toLex ((ofLex (ofLex x).1).1, toLex ((ofLex (ofLex x).1).2, (ofLex x).2)) := by rfl
-
-@[simp, grind =] theorem indexAssocOrderIso_symm_apply (m n p : ℕ) (y : Fin m ×ₗ (Fin n ×ₗ Fin p)) :
-    (indexAssocOrderIso m n p).symm y =
-      toLex (toLex ((ofLex y).1, (ofLex (ofLex y).2).1), (ofLex (ofLex y).2).2) := by rfl
-
-/-- Left dummy-index order isomorphism `Fin 1 ×ₗ Fin n ≃o Fin n`. -/
-def dummyIndexLeftOrderIso (n : ℕ) : Fin 1 ×ₗ Fin n ≃o Fin n where
-  toFun x := (ofLex x).2; invFun i := toLex (0, i); right_inv _ := rfl
-  left_inv x := ofLex.injective (Prod.ext (Subsingleton.elim 0 (ofLex x).1) rfl)
-  map_rel_iff' {x y} := by change (ofLex x).2 ≤ (ofLex y).2 ↔ x ≤ y
-                           rw [Prod.Lex.le_iff, Subsingleton.elim (ofLex x).1 (ofLex y).1]; simp
-
-@[simp, grind =] theorem dummyIndexLeftOrderIso_apply (n : ℕ) (x : Fin 1 ×ₗ Fin n) :
-    dummyIndexLeftOrderIso n x = (ofLex x).2 := by rfl
-
-@[simp, grind =] theorem dummyIndexLeftOrderIso_symm_apply (n : ℕ) (i : Fin n) :
-    (dummyIndexLeftOrderIso n).symm i = toLex (0, i) := by rfl
-
-/-- Right dummy-index order isomorphism `Fin n ×ₗ Fin 1 ≃o Fin n`. -/
-def dummyIndexRightOrderIso (n : ℕ) : Fin n ×ₗ Fin 1 ≃o Fin n where
-  toFun x := (ofLex x).1; invFun i := toLex (i, 0); right_inv _ := rfl
-  left_inv x := ofLex.injective (Prod.ext rfl (Subsingleton.elim 0 (ofLex x).2))
-  map_rel_iff' {x y} := by
-    change (ofLex x).1 ≤ (ofLex y).1 ↔ x ≤ y
-    rw [Prod.Lex.le_iff, Subsingleton.elim (ofLex x).2 (ofLex y).2]; simp [le_iff_lt_or_eq]
-
-@[simp, grind =] theorem dummyIndexRightOrderIso_apply (n : ℕ) (x : Fin n ×ₗ Fin 1) :
-    dummyIndexRightOrderIso n x = (ofLex x).1 := by rfl
-
-@[simp, grind =] theorem dummyIndexRightOrderIso_symm_apply (n : ℕ) (i : Fin n) :
-    (dummyIndexRightOrderIso n).symm i = toLex (i, 0) := by rfl
-
 /-- Two finite linear orders `Fin m` and `Fin n` are order-isomorphic iff `m = n`. -/
 theorem nonempty_orderIso_fin_iff (m n : ℕ) : Nonempty (Fin m ≃o Fin n) ↔ m = n :=
   ⟨fun ⟨e⟩ ↦ by simpa only [Fintype.card_fin] using Fintype.card_congr e.toEquiv,
@@ -364,16 +283,18 @@ instance instMonoidFinOrderType : Monoid FinOrderType where
   one := Quotient.mk finOrderIsoSetoid 1
   mul := Quotient.lift₂ (fun m n ↦ Quotient.mk finOrderIsoSetoid (m * n)) fun a₁ b₁ a₂ b₂ ha hb ↦
     Quotient.sound <| let ⟨ea⟩ := ha; let ⟨eb⟩ := hb
-      ⟨((doubleIndexOrderIso a₁ b₁).symm.trans (prodLexOrderIso ea eb)).trans
+      ⟨((doubleIndexOrderIso a₁ b₁).symm.trans (Prod.Lex.prodLexCongr ea eb)).trans
         (doubleIndexOrderIso a₂ b₂)⟩
   mul_assoc a b c := Quotient.inductionOn₃ a b c fun m n p ↦ Quotient.sound
-    ⟨((doubleIndexOrderIso (m * n) p).symm.trans (prodLexOrderIso (doubleIndexOrderIso m n).symm
-      (OrderIso.refl (Fin p)))).trans ((indexAssocOrderIso m n p).trans ((prodLexOrderIso
-        (OrderIso.refl (Fin m)) (doubleIndexOrderIso n p)).trans (doubleIndexOrderIso m (n * p))))⟩
+    ⟨((doubleIndexOrderIso (m * n) p).symm.trans
+      (Prod.Lex.prodLexCongr (doubleIndexOrderIso m n).symm (OrderIso.refl (Fin p)))).trans
+      ((Prod.Lex.prodLexAssoc (Fin m) (Fin n) (Fin p)).trans
+        ((Prod.Lex.prodLexCongr (OrderIso.refl (Fin m)) (doubleIndexOrderIso n p)).trans
+          (doubleIndexOrderIso m (n * p))))⟩
   one_mul a := Quotient.inductionOn a fun n ↦ Quotient.sound
-    ⟨(doubleIndexOrderIso 1 n).symm.trans (dummyIndexLeftOrderIso n)⟩
+    ⟨(doubleIndexOrderIso 1 n).symm.trans (Prod.Lex.uniqueProd (Fin 1) (Fin n))⟩
   mul_one a := Quotient.inductionOn a fun n ↦ Quotient.sound
-    ⟨(doubleIndexOrderIso n 1).symm.trans (dummyIndexRightOrderIso n)⟩
+    ⟨(doubleIndexOrderIso n 1).symm.trans (Prod.Lex.prodUnique (Fin n) (Fin 1))⟩
 
 /-- Nontriviality witness for `Matrix.FinOrderType`. -/
 instance instNontrivialFinOrderType : Nontrivial FinOrderType :=
@@ -461,11 +382,10 @@ def lexRowMatrixEquiv (m n : ℕ) (R : Type*) [Semiring R] :
 /-- Column-stacking `R`-linear equivalence `V_c(A)` via `Matrix.vecLinearEquiv`. -/
 def lexColMatrixEquiv (m n : ℕ) (R : Type*) [Semiring R] :
     Matrix (Fin m) (Fin n) R ≃ₗ[R] (Fin (n * m) → R) :=
-  (vecLinearEquiv R (Fin m) (Fin n)).trans (LinearEquiv.funCongrLeft R R finProdFinEquiv.symm)
+  (vecLinearEquiv R).trans (LinearEquiv.funCongrLeft R R finProdFinEquiv.symm)
 
 theorem lexColMatrixEquiv_def (m n : ℕ) (R : Type*) [Semiring R] : lexColMatrixEquiv m n R =
-    (vecLinearEquiv R (Fin m) (Fin n)).trans
-      (LinearEquiv.funCongrLeft R R finProdFinEquiv.symm) := by rfl
+    (vecLinearEquiv R).trans (LinearEquiv.funCongrLeft R R finProdFinEquiv.symm) := by rfl
 
 /-- Mode-0 single-index unfolding `M_r(\mathcal{A})` (`n 0 × ∏ s, n s.succ`). -/
 def lexRowSingleEquiv (n : Fin (d + 1) → ℕ) (R : Type*) [Semiring R] :
@@ -553,7 +473,7 @@ variable (m n : ℕ)
 /-- Evaluation of `Matrix.lexColMatrixEquiv` matches `Matrix.vecLinearEquiv` on `(j, i)`. -/
 theorem lexColMatrixEquiv_finProdFinEquiv (A : Matrix (Fin m) (Fin n) R) (j : Fin n) (i : Fin m) :
     lexColMatrixEquiv m n R A (finProdFinEquiv (j, i)) =
-      vecLinearEquiv R (Fin m) (Fin n) A (j, i) := by simp
+      vecLinearEquiv R A (j, i) := by simp
 
 /-- Column-major vectorization equals row-major vectorization of the transpose `Aᵀ`. -/
 theorem lexColMatrixEquiv_eq_lexRowMatrixEquiv_transpose (A : Matrix (Fin m) (Fin n) R) :

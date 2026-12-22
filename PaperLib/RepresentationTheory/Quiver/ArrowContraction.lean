@@ -30,6 +30,11 @@ representations (`TauCeti.RepSpace.IsPosBurnsideSurjective`):
 
 * L. Le Bruyn and C. Procesi, *Semisimple representations of quivers*, Trans. Amer. Math. Soc.
   **317** (1990), no. 2, 585--598, Theorem 1 (arrow-contraction reduction step).
+
+## References
+
+* Lydia Gösmann, *A nilpotent version of the first Kac conjecture*, arXiv:2610.37207 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -161,7 +166,7 @@ theorem isPosBurnsideSurjective_transport
   intro T _
   have hpre : conj.symm T ∈ (Submodule.span k
       (Set.range fun p : Σ (a b : Q), {q : _root_.Quiver.Path a b // 0 < q.length} ↦
-        TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.1⟩) :
+        TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.val⟩) :
       Submodule k (Module.End k (DirectSum Q V))) := by
     rw [isPosBurnsideSurjective_iff] at hx
     rw [hx]; trivial
@@ -169,7 +174,7 @@ theorem isPosBurnsideSurjective_transport
   rw [hT]
   let J_W : Submodule k (Module.End k (DirectSum Q W)) := Submodule.span k
     (Set.range fun p : Σ (a b : Q), {q : _root_.Quiver.Path a b // 0 < q.length} ↦
-      (TauCeti.QuiverRep.pathEnd k Q (transport e x).toQuiverRep ⟨p.1, p.2.1, p.2.2.1⟩ :
+      (TauCeti.QuiverRep.pathEnd k Q (transport e x).toQuiverRep ⟨p.1, p.2.1, p.2.2.val⟩ :
         Module.End k (DirectSum Q W)))
   change conj (conj.symm T) ∈ J_W
   refine Submodule.span_induction (p := fun U _ ↦ conj U ∈ J_W) ?_ ?_ ?_ ?_ hpre
@@ -533,7 +538,7 @@ theorem exists_posBurnside_arrowContraction (k : Type u) [Field k]
       right_inv := fun T ↦ LinearMap.ext fun p ↦ by simp }
   let J : Submodule k (Module.End k (W_C × V v)) := Submodule.span k
     (Set.range fun p : Σ (a b : Q), {q : Path a b // 0 < q.length} ↦
-      conj (TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.1⟩))
+      conj (TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.val⟩))
   have hpath_mem : ∀ {a b : Q} (p : Path a b), 0 < p.length →
       conj (TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨a, b, p⟩) ∈ J := fun {a b} p hp ↦
     Submodule.subset_span ⟨⟨a, b, p, hp⟩, rfl⟩
@@ -744,7 +749,7 @@ theorem exists_posBurnside_arrowContraction (k : Type u) [Field k]
     rw [TauCeti.RepSpace.isPosBurnsideSurjective_iff] at hx'
     have hA : A ∈ (Submodule.span k
         (Set.range fun p : Σ (a b : C), {q : Path a b // 0 < q.length} ↦
-          TauCeti.QuiverRep.pathEnd k C x'.toQuiverRep ⟨p.1, p.2.1, p.2.2.1⟩) :
+          TauCeti.QuiverRep.pathEnd k C x'.toQuiverRep ⟨p.1, p.2.1, p.2.2.val⟩) :
         Submodule k (Module.End k W_C)) := by
       rw [hx']; trivial
     refine Submodule.span_induction (p := fun U _ ↦ B U ∈ J) ?_ ?_ ?_ ?_ hA
@@ -793,7 +798,7 @@ theorem exists_posBurnside_arrowContraction (k : Type u) [Field k]
   rw [hT_eq]
   let J_Q : Submodule k (Module.End k (DirectSum Q V)) := Submodule.span k
     (Set.range fun p : Σ (a b : Q), {q : Path a b // 0 < q.length} ↦
-      (TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.1⟩ :
+      (TauCeti.QuiverRep.pathEnd k Q x.toQuiverRep ⟨p.1, p.2.1, p.2.2.val⟩ :
         Module.End k (DirectSum Q V)))
   change conj.symm T' ∈ J_Q
   refine Submodule.span_induction (p := fun U _ ↦ conj.symm U ∈ J_Q) ?_ ?_ ?_ ?_ hT'_J

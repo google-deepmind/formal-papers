@@ -99,6 +99,8 @@ identities:
   7, Springer, 2001, doi:10.1007/978-1-4613-0003-8.
 - Yu. A. Kuznetsov, *Elements of Applied Bifurcation Theory*, 3rd ed., Applied Mathematical
   Sciences 112, Springer, 2004, doi:10.1007/978-1-4757-3978-7.
+* Souma Mazumdar, Premashis Kumar, Gautam Gangopadhyay, *Limit Cycle Analysis of 3-D Nonlinear
+  systems*, arXiv:2106.06456 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

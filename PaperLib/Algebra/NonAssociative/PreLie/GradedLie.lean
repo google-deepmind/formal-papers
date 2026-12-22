@@ -35,6 +35,11 @@ over an arbitrary commutative ring `R`:
 - `PreLie.mnCochainSubmodule`, `PreLie.mnTotalBracket`, `PreLie.mnAdjointDiff`,
   `PreLie.isGradedLieAlgebra_mnTotalBracket`, `PreLie.isDGLieAlgebra_mnAdjointDiff`,
   `PreLie.isDGLieAlgebra_mnAdjointDiff_of_invertibleTwo`.
+
+## References
+
+* Shanshan Liu, Liangyun Chen, *Deformations and abelian extensions of compatible pre-Lie
+  algebras*, arXiv:2302.07178 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

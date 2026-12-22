@@ -25,6 +25,12 @@ general parameter spaces `Θ` and priors `π`: `InformationTheory.hellingerMetri
 `iidProductKernel`, Le Cam tests (`leCamFactor`, `leCamProductTest`, `IsHellingerCover`,
 `leCamUnionTest`), contraction and tail bounds, sequential asymptotic contraction, and two
 Bernoulli witnesses on `Bool`.
+
+## References
+
+* Sunrit Chakraborty, Rayleigh Lei, XuanLong Nguyen, *Learning topic hierarchies by
+  tree-directed latent variable models*, arXiv:2408.14327 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -408,7 +414,7 @@ theorem integral_leCamProductTest_le_exp [Finite 𝒳] [DiscreteMeasurableSpace 
     fun x ↦ min_le_right 1 (∏ j, leCamFactor P₀ Q₁ (x j))).trans_eq
     (integral_iidProductMeasure_prod m P₀ _)).trans ((pow_le_pow_left₀ (integral_nonneg fun y ↦
       (leCamFactor_pos P₀ Q₁ y).le) (integral_leCamFactor_le_exp P₀ Q₁) m).trans_eq ?_)
-  rw [← Real.exp_nat_mul, hellingerMetric_sq]; congr 1; ring
+  rw [← Real.exp_natCast_mul, hellingerMetric_sq]; congr 1; ring
 
 /-- Uniform Type-II error bound for `leCamProductTest` over the `1 / 32`-Hellinger ball. -/
 theorem integral_one_sub_leCamProductTest_le_exp [Finite 𝒳] [DiscreteMeasurableSpace 𝒳]
@@ -433,7 +439,7 @@ theorem integral_one_sub_leCamProductTest_le_exp [Finite 𝒳] [DiscreteMeasurab
     hpt).trans_eq (integral_iidProductMeasure_prod m Q (fun y ↦ (leCamFactor P₀ Q₁ y)⁻¹))).trans
     ((pow_le_pow_left₀ (integral_nonneg fun y ↦ (inv_pos.mpr (leCamFactor_pos P₀ Q₁ y)).le)
       (integral_inv_leCamFactor_le_exp P₀ Q₁ Q hQ_sq) m).trans_eq ?_)
-  rw [← Real.exp_nat_mul, hellingerMetric_sq]; congr 1; ring
+  rw [← Real.exp_natCast_mul, hellingerMetric_sq]; congr 1; ring
 end LeCamTests
 
 section HellingerCoverAndUnionTest

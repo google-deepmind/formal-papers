@@ -38,6 +38,12 @@ Betsakos–Karamanlis 2025, `sec:prereq`):
   `Complex.IsNonEllipticSemigroup.tendsto_denjoyWolffPt`
 - `Complex.IsNonEllipticSemigroup.hasAngularDerivAt_denjoyWolffPt`
 - `Complex.IsNonEllipticSemigroup.tendsto_hyperbolicDist_div`
+
+## References
+
+* Maria Kourou, Eleftherios K. Theodosiadis, Konstantinos Zarvalis, *Eigenvalues for
+  Infinitesimal Generators of Semigroups of Composition Operators*, arXiv:2508.00666 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -360,7 +366,7 @@ theorem IsNonEllipticSemigroup.tendstoLocallyUniformlyOn_denjoyWolffPt {φ : ℝ
   intro K hK_sub hK_cpt
   by_cases hK_emp : K = ∅
   · subst hK_emp; exact tendstoUniformlyOn_empty
-  have hK_ne : K.Nonempty := nonempty_iff_ne_empty.mpr hK_emp
+  have hK_ne : K.Nonempty := ne_empty_iff_nonempty.mp hK_emp
   obtain ⟨z₀, hz₀K, hmaxK⟩ := hK_cpt.exists_isMaxOn hK_ne continuous_norm.continuousOn
   set r : ℝ := (‖z₀‖ + 1) / 2
   have hr1 : r < 1 := by dsimp [r]; linarith [mem_ball_zero_iff.mp (hK_sub hz₀K)]

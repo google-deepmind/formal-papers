@@ -67,6 +67,11 @@ Lipschitz embeddings of chart-based $C^{s,\alpha}$ Banach spaces:
 * `TauCeti.Manifold.exists_nontrivial_greeneWu_and_c1Space_witness`,
   `TauCeti.Manifold.exists_nontrivial_greeneWu_sharpness_witness`: non-vacuity and gradient-bound
   sharpness witnesses on the compact round unit circle.
+
+## References
+
+* Wen Huang, Zeng Lian, Xiao Ma, Leiye Xu, Yiwei Zhang, *Ergodic optimization theory for a class
+  of typical maps*, arXiv:1904.01915 (2019) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -92,13 +97,11 @@ theorem norm_mfderiv_eq_norm_mvfderiv (f : M → ℝ) (x : M) :
     ‖mfderiv I 𝓘(ℝ, ℝ) f x‖ = ‖mvfderiv I f x‖ := by
   refine le_antisymm ?_ ?_
   · refine opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
-    rw [norm_tangentSpace_vectorSpace, NormedSpace.fromTangentSpace_apply,
-      ← mvfderiv_apply_eq_mfderiv_apply]
+    rw [norm_tangentSpace_vectorSpace, ← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
     exact le_opNorm (mvfderiv I f x) v
   · refine opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
     have hv : ‖mvfderiv I f x v‖ = ‖mfderiv I 𝓘(ℝ, ℝ) f x v‖ := by
-      rw [norm_tangentSpace_vectorSpace, NormedSpace.fromTangentSpace_apply,
-        mvfderiv_apply_eq_mfderiv_apply]
+      rw [norm_tangentSpace_vectorSpace, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
     rw [hv]
     exact le_opNorm (mfderiv I 𝓘(ℝ, ℝ) f x) v
 
@@ -251,14 +254,14 @@ private lemma lipschitzWith_of_norm_mfderiv_le
     by_cases hε_top : ε = ⊤
     · simp [hε_top]
     lift ε to ℝ≥0 using hε_top
-    let δ : ℝ≥0 := ε / (nndist x y + 1)
+    let δ : ℝ≥0 := ε / (nnDist x y + 1)
     have hδ0 : δ ≠ 0 := (div_pos (ENNReal.coe_pos.mp hε) (by positivity)).ne'
     have hle := edist_le_mul_riemannianEDist (I := I) hu hδ0 (fun z v ↦
       (hmv z v).trans (by gcongr; exact bot_le)) x y
-    rw [← IsRiemannianManifold.out (I := I) x y, edist_nndist (x := x) (y := y)] at hle
+    rw [← IsRiemannianManifold.out (I := I) x y, eDist_nnDist (x := x) (y := y)] at hle
     refine hle.trans ?_
     rw [← ENNReal.coe_mul, ENNReal.coe_le_coe]
-    calc δ * nndist x y ≤ δ * (nndist x y + 1) := by gcongr; exact le_self_add
+    calc δ * nnDist x y ≤ δ * (nnDist x y + 1) := by gcongr; exact le_self_add
       _ = ε := div_mul_cancel₀ ε (by positivity)
   · rw [IsRiemannianManifold.out (I := I) x y]
     exact edist_le_mul_riemannianEDist (I := I) hu hK0 hmv x y
@@ -334,7 +337,7 @@ private lemma norm_mvfderiv_local_mollified_comp_le
     congr 1
     change mvfderiv I (e.symmL ℝ p ∘ extChartAt I p) y w = _
     rw [ContinuousLinearMap.mvfderiv_comp_apply _ (mdifferentiableAt_extChartAt hy_src),
-      mvfderiv_apply_eq_mfderiv_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
       ← TangentBundle.continuousLinearMapAt_trivializationAt hy_src]
     rfl
   rw [hchain]
@@ -480,7 +483,7 @@ private lemma exists_finite_nearly_isometric_pou {r : ℝ} (hr : 1 < r) :
   obtain ⟨t, htcov⟩ := isCompact_univ.elim_finite_subcover U hU_open fun p _ ↦
     mem_iUnion.mpr ⟨p, mem_chart_source H p, mem_ball_self (hρ_pos p)⟩
   let idx : Fin t.card ≃ {p // p ∈ t} := t.equivFin.symm
-  let c : Fin t.card → M := fun i ↦ (idx i).1
+  let c : Fin t.card → M := fun i ↦ (idx i).val
   have hcov_fin : (univ : Set M) ⊆ ⋃ i : Fin t.card, U (c i) := fun x hx ↦ by
     obtain ⟨p, hpt, hxp⟩ := mem_iUnion₂.mp (htcov hx)
     exact mem_iUnion.mpr ⟨idx.symm ⟨p, hpt⟩, by simpa [c] using hxp⟩
@@ -1031,7 +1034,7 @@ theorem exists_contMDiff_nonneg_zero_iff_eq (p : M) :
     ∃ w : C^∞⟮I, M; 𝓘(ℝ, ℝ), ℝ⟯,
       (∀ x : M, 0 ≤ w x) ∧ (∀ x : M, w x = 0 ↔ x = p) := by
   classical
-  let e := finBasisToEuclidean E
+  let e := (Module.finBasis ℝ E).euclideanEquivL
   let φ : M → EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := fun x ↦ e (extChartAt I p x)
   let y₀ := φ p
   have hopen : IsOpen (e.symm ⁻¹' (extChartAt I p).target) :=
@@ -1284,13 +1287,14 @@ def toRiemannianC1CLM {s : ℕ} (hs : 1 ≤ s) (A : ManifoldAtlas I M) (α : ℝ
                 ((le_opNorm _ _).trans (mul_le_mul_of_nonneg_right (hB_le j x hx)
                   (norm_nonneg v))) (norm_nonneg _) (norm_nonneg u)
             _ = B j * ‖u‖ * ‖v‖ := by ring
-        · have hS_comp : IsCompact (chartInv (I := I) (A.center j) '' A.chartSupport j) :=
+        · have hS_comp : IsCompact (chartInvMap (I := I) (A.center j) '' A.chartSupport j) :=
             (A.isCompact_chartSupport j).image_of_continuousOn
-              (continuousOn_chartInv ((A.mapsTo_chartBall3 j).mono_left
+              (continuousOn_chartInvMap (A.center j) ((A.mapsTo_chartBall3 j).mono_left
                 ((A.chartSupport_subset_chartBall j).trans
                   ((A.chartBall_subset_chartBall2 j).trans (A.chartBall2_subset_chartBall3 j)))))
-          have hnot : x ∉ chartInv (I := I) (A.center j) '' A.chartSupport j := fun hmem ↦ hx <| by
-            have hsub : chartInv (I := I) (A.center j) '' A.chartSupport j ⊆ A.chartOpen j := by
+          have hnot : x ∉ chartInvMap (I := I) (A.center j) '' A.chartSupport j := fun hmem ↦
+            hx <| by
+            have hsub : chartInvMap (I := I) (A.center j) '' A.chartSupport j ⊆ A.chartOpen j := by
               rw [A.chartInv_image_eq_inter j ((A.chartSupport_subset_chartBall j).trans
                 ((A.chartBall_subset_chartBall2 j).trans
                   ((A.chartBall2_subset_chartBall3 j).trans
@@ -1408,7 +1412,7 @@ theorem exists_nontrivial_greeneWu_and_c1Space_witness :
   have hpq : p₀ ≠ q₀ := fun h ↦ by
     have hS : pS = qS := TauCeti.WithMetric.toWithMetric_injective g h
     have h0 : (pS : EuclideanSpace ℝ (Fin 2)).ofLp 0 = (qS : EuclideanSpace ℝ (Fin 2)).ofLp 0 :=
-      congrArg (fun z : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ z.1.ofLp 0) hS
+      congrArg (fun z : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ z.val.ofLp 0) hS
     simp [pS, qS, e₀] at h0
     linarith
   have hnt : Nontrivial (RiemannianC1Space (𝓡 1) M₀) := by

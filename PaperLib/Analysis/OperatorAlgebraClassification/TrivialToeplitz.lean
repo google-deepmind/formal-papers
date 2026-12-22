@@ -176,10 +176,10 @@ def mk (op : HilbertSeq H →L[ℂ] HilbertSeq H) (sym : UnitalLoop R)
   ⟨(op, sym), h⟩
 
 /-- Operator component of an element of `TrivialToeplitz π`. -/
-def op (x : TrivialToeplitz π) : HilbertSeq H →L[ℂ] HilbertSeq H := x.1.1
+def op (x : TrivialToeplitz π) : HilbertSeq H →L[ℂ] HilbertSeq H := x.val.1
 
 /-- Symbol component of an element of `TrivialToeplitz π`. -/
-def sym (x : TrivialToeplitz π) : UnitalLoop R := x.1.2
+def sym (x : TrivialToeplitz π) : UnitalLoop R := x.val.2
 
 /-- Operator component of `TrivialToeplitz.mk`. -/
 @[simp] lemma op_mk (A : HilbertSeq H →L[ℂ] HilbertSeq H) (f : UnitalLoop R)
@@ -262,7 +262,7 @@ noncomputable def lift (f : UnitalLoop R) : TrivialToeplitz π :=
 noncomputable def incl :
     CompactStabAlg (toNonUnitalRep π) →⋆ₙₐ[ℂ] TrivialToeplitz π where
   toFun k := mk π (compactVal (toNonUnitalRep π) k) 0 (by
-    rw [map_zero, toeplitzOp_zero, sub_zero]; exact k.2)
+    rw [map_zero, toeplitzOp_zero, sub_zero]; exact k.property)
   map_zero' := ext π rfl rfl
   map_add' _ _ := ext π rfl (zero_add _).symm
   map_smul' _ _ := ext π rfl (smul_zero _).symm
@@ -308,7 +308,7 @@ theorem exact (x : TrivialToeplitz π) :
   constructor
   · intro hx
     have hmem : op π x ∈ compactSubalgebra (toNonUnitalRep π) := by
-      have hx' := x.2
+      have hx' := x.property
       change op π x - toeplitzOp (toNonUnitalRep π) (UnitalLoop.toLoopCStar R (sym π x)) ∈
         compactSubalgebra (toNonUnitalRep π) at hx'
       have hsym0 : sym π x = 0 := hx
@@ -420,10 +420,10 @@ def mk (op : HilbertSeq H →L[ℂ] HilbertSeq H) (sym : Suspension A)
   ⟨(op, sym), h⟩
 
 /-- Operator component of an element of `TrivialToeplitzZero π`. -/
-def op (x : TrivialToeplitzZero π) : HilbertSeq H →L[ℂ] HilbertSeq H := x.1.1
+def op (x : TrivialToeplitzZero π) : HilbertSeq H →L[ℂ] HilbertSeq H := x.val.1
 
 /-- Symbol component of an element of `TrivialToeplitzZero π`. -/
-def sym (x : TrivialToeplitzZero π) : Suspension A := x.1.2
+def sym (x : TrivialToeplitzZero π) : Suspension A := x.val.2
 
 /-- Operator component of `TrivialToeplitzZero.mk`. -/
 @[simp] lemma op_mk (T : HilbertSeq H →L[ℂ] HilbertSeq H) (f : Suspension A)
@@ -484,7 +484,7 @@ noncomputable def lift (f : Suspension A) : TrivialToeplitzZero π :=
 /-- Ideal inclusion $\mathcal{K}_\pi(A) \hookrightarrow \mathcal{T}_0(\pi)$. -/
 noncomputable def incl : CompactStabAlg π →⋆ₙₐ[ℂ] TrivialToeplitzZero π where
   toFun k := mk π (compactVal π k) 0 (by
-    rw [map_zero, toeplitzOp_zero, sub_zero]; exact k.2)
+    rw [map_zero, toeplitzOp_zero, sub_zero]; exact k.property)
   map_zero' := ext π rfl rfl
   map_add' _ _ := ext π rfl (zero_add _).symm
   map_smul' _ _ := ext π rfl (smul_zero _).symm
@@ -526,7 +526,7 @@ theorem exact (x : TrivialToeplitzZero π) :
   constructor
   · intro hx
     have hmem : op π x ∈ compactSubalgebra π := by
-      have hx' := x.2
+      have hx' := x.property
       change op π x - toeplitzOp π (LoopCStar.ofSuspension A (sym π x)) ∈
         compactSubalgebra π at hx'
       have hsym0 : sym π x = 0 := hx
@@ -542,7 +542,7 @@ theorem nontrivial [Nontrivial A] : Nontrivial (TrivialToeplitzZero π) := by
   let f : C(unitInterval, A) :=
     ⟨fun t ↦ (((t : ℝ) * (1 - (t : ℝ)) : ℝ) : ℂ) • a,
       (Complex.continuous_ofReal.comp
-        (continuous_subtype_val.mul (continuous_const.sub continuous_subtype_val))).smul
+        (continuous_subtypeVal.mul (continuous_const.sub continuous_subtypeVal))).smul
         continuous_const⟩
   let g : Suspension A := Suspension.mk f
     (by change (((0 : ℝ) * (1 - (0 : ℝ)) : ℝ) : ℂ) • a = 0; simp)
@@ -571,24 +571,24 @@ noncomputable def unitalUnitizationLiftUnitary {R : Type*}
     [CStarAlgebra R]
     {n : ℕ} (u : unitary (CStarMatrix (Fin n) (Fin n) R)) :=
   mapMatrixUnitary n (unitizationUnitalEquiv R).symm.toStarAlgHom
-    (⟨CStarMatrix.ofMatrix (Matrix.of fun i j ↦ (u.1 i j, if i = j then (1 : ℂ) else 0)),
+    (⟨CStarMatrix.ofMatrix (Matrix.of fun i j ↦ (u.val i j, if i = j then (1 : ℂ) else 0)),
       by
         refine ⟨?_, ?_⟩
         · refine CStarMatrix.ext fun i j ↦ Prod.ext ?_ ?_
-          · have h0 : (star u.1 * u.1) i j = (1 : CStarMatrix (Fin n) (Fin n) R) i j :=
+          · have h0 : (star u.val * u.val) i j = (1 : CStarMatrix (Fin n) (Fin n) R) i j :=
               congrFun (congrFun (congrArg CStarMatrix.ofMatrix.symm
                 (Unitary.coe_star_mul_self u)) i) j
             rw [CStarMatrix.mul_apply, CStarMatrix.one_apply] at h0
             simp_rw [CStarMatrix.star_apply] at h0
-            change (∑ k : Fin n, star (u.1 k i, if k = i then (1 : ℂ) else 0) *
-                (u.1 k j, if k = j then (1 : ℂ) else 0)).1 =
+            change (∑ k : Fin n, star (u.val k i, if k = i then (1 : ℂ) else 0) *
+                (u.val k j, if k = j then (1 : ℂ) else 0)).1 =
               (if i = j then ((1 : R), (1 : ℂ)) else (0, 0)).1
             rw [Prod.fst_sum]
             simp only [Prod.fst_mul, Prod.fst_star]
             rw [h0]
             by_cases hij : i = j <;> simp [hij]
-          · change (∑ k : Fin n, star (u.1 k i, if k = i then (1 : ℂ) else 0) *
-                (u.1 k j, if k = j then (1 : ℂ) else 0)).2 =
+          · change (∑ k : Fin n, star (u.val k i, if k = i then (1 : ℂ) else 0) *
+                (u.val k j, if k = j then (1 : ℂ) else 0)).2 =
               (if i = j then ((1 : R), (1 : ℂ)) else (0, 0)).2
             rw [Prod.snd_sum]
             simp only [Prod.snd_mul, Prod.snd_star]
@@ -597,20 +597,20 @@ noncomputable def unitalUnitizationLiftUnitary {R : Type*}
             · intro k _ hki; simp [hki]
             · intro hi; exact absurd (Finset.mem_univ i) hi
         · refine CStarMatrix.ext fun i j ↦ Prod.ext ?_ ?_
-          · have h0 : (u.1 * star u.1) i j = (1 : CStarMatrix (Fin n) (Fin n) R) i j :=
+          · have h0 : (u.val * star u.val) i j = (1 : CStarMatrix (Fin n) (Fin n) R) i j :=
               congrFun (congrFun (congrArg CStarMatrix.ofMatrix.symm
                 (Unitary.coe_mul_star_self u)) i) j
             rw [CStarMatrix.mul_apply, CStarMatrix.one_apply] at h0
             simp_rw [CStarMatrix.star_apply] at h0
-            change (∑ k : Fin n, (u.1 i k, if i = k then (1 : ℂ) else 0) *
-                star (u.1 j k, if j = k then (1 : ℂ) else 0)).1 =
+            change (∑ k : Fin n, (u.val i k, if i = k then (1 : ℂ) else 0) *
+                star (u.val j k, if j = k then (1 : ℂ) else 0)).1 =
               (if i = j then ((1 : R), (1 : ℂ)) else (0, 0)).1
             rw [Prod.fst_sum]
             simp only [Prod.fst_mul, Prod.fst_star]
             rw [h0]
             by_cases hij : i = j <;> simp [hij]
-          · change (∑ k : Fin n, (u.1 i k, if i = k then (1 : ℂ) else 0) *
-                star (u.1 j k, if j = k then (1 : ℂ) else 0)).2 =
+          · change (∑ k : Fin n, (u.val i k, if i = k then (1 : ℂ) else 0) *
+                star (u.val j k, if j = k then (1 : ℂ) else 0)).2 =
               (if i = j then ((1 : R), (1 : ℂ)) else (0, 0)).2
             rw [Prod.snd_sum]
             simp only [Prod.snd_mul, Prod.snd_star]
@@ -623,10 +623,10 @@ noncomputable def unitalUnitizationLiftUnitary {R : Type*}
 /-- Entrywise formula for `unitalUnitizationLiftUnitary u` in `Unitization ℂ R`. -/
 lemma unitalUnitizationLiftUnitary_apply {R : Type*} [CStarAlgebra R]
     {n : ℕ} (u : unitary (CStarMatrix (Fin n) (Fin n) R)) (i j : Fin n) :
-    (unitalUnitizationLiftUnitary u).1 i j =
+    (unitalUnitizationLiftUnitary u).val i j =
       Unitization.inl (if i = j then (1 : ℂ) else 0) +
-        Unitization.inr (u.1 i j - (if i = j then (1 : R) else 0)) := by
-  change (unitizationUnitalEquiv R).symm (u.1 i j, if i = j then (1 : ℂ) else 0) = _
+        Unitization.inr (u.val i j - (if i = j then (1 : R) else 0)) := by
+  change (unitizationUnitalEquiv R).symm (u.val i j, if i = j then (1 : ℂ) else 0) = _
   rw [unitizationUnitalEquiv_symm_apply]
   by_cases hij : i = j <;> simp [hij]
 
@@ -645,7 +645,7 @@ lemma k1OfUnitary_unitalUnitizationLiftUnitary {R : Type*}
   rw [K1Group.map_k1OfUnitary, K1Group.map_k1OfUnitary]
   congr 1
   refine Subtype.ext (CStarMatrix.ext fun i j ↦ ?_)
-  change (unitizationUnitalEquiv R ((unitalUnitizationLiftUnitary u).1 i j)).1 = u.1 i j
+  change (unitizationUnitalEquiv R ((unitalUnitizationLiftUnitary u).val i j)).1 = u.val i j
   rw [unitalUnitizationLiftUnitary_apply, unitizationUnitalEquiv_apply]
   simp only [Unitization.snd_add, Unitization.snd_inl, zero_add, Unitization.snd_inr,
     Unitization.fst_add, Unitization.fst_inl, Unitization.fst_inr, add_zero]
@@ -659,13 +659,13 @@ lemma mapMatrixUnitary_unitalUnitizationLift {R S : Type*} [CStarAlgebra R] [CSt
         (unitalUnitizationLiftUnitary u) =
       unitalUnitizationLiftUnitary (mapMatrixUnitary n φ u) := by
   refine Subtype.ext (CStarMatrix.ext fun i j ↦ ?_)
-  change Unitization.starMap φ.toNonUnitalStarAlgHom ((unitalUnitizationLiftUnitary u).1 i j) =
-    (unitalUnitizationLiftUnitary (mapMatrixUnitary n φ u)).1 i j
+  change Unitization.starMap φ.toNonUnitalStarAlgHom ((unitalUnitizationLiftUnitary u).val i j) =
+    (unitalUnitizationLiftUnitary (mapMatrixUnitary n φ u)).val i j
   rw [unitalUnitizationLiftUnitary_apply, unitalUnitizationLiftUnitary_apply,
     map_add, Unitization.starMap_inl, Unitization.starMap_inr]
   congr 1
-  change Unitization.inr (φ (u.1 i j - if i = j then (1 : R) else 0)) =
-    Unitization.inr (φ (u.1 i j) - if i = j then (1 : S) else 0)
+  change Unitization.inr (φ (u.val i j - if i = j then (1 : R) else 0)) =
+    Unitization.inr (φ (u.val i j) - if i = j then (1 : S) else 0)
   by_cases hij : i = j <;> simp [hij, map_sub]
 
 /-- Compatibility of `unitalUnitizationLiftUnitary` with forming the block-diagonal unitary
@@ -696,9 +696,9 @@ lemma blockDiagUnitary_unitalUnitizationLift {R : Type*} [CStarAlgebra R]
     simp only [hne, ↓reduceIte, sub_zero, Unitization.inl_zero, Unitization.inr_zero, add_zero]
   · rw [blockDiagUnitary_natAdd_natAdd, unitalUnitizationLiftUnitary_apply,
       blockDiagUnitary_natAdd_natAdd]
-    change (star (unitalUnitizationLiftUnitary u).1) i j =
+    change (star (unitalUnitizationLiftUnitary u).val) i j =
       Unitization.inl (if Fin.natAdd n i = Fin.natAdd n j then (1 : ℂ) else 0) +
-        Unitization.inr ((star u.1) i j -
+        Unitization.inr ((star u.val) i j -
           if Fin.natAdd n i = Fin.natAdd n j then (1 : R) else 0)
     rw [CStarMatrix.star_apply, CStarMatrix.star_apply, unitalUnitizationLiftUnitary_apply,
       star_add, ← Unitization.inl_star, ← Unitization.inr_star, star_sub]
@@ -714,13 +714,13 @@ private lemma toeplitzOp_bottUnitary_entry {R : Type*}
     (π : R →⋆ₐ[ℂ] (H →L[ℂ] H)) {n : ℕ} (p : Matrix (Fin n) (Fin n) R)
     (hp : IsStarProjection p) (i j : Fin n) :
     toeplitzOp (toNonUnitalRep π)
-        (UnitalLoop.toLoopCStar R ((bottUnitary p hp).1 i j)) =
+        (UnitalLoop.toLoopCStar R ((bottUnitary p hp).val i j)) =
       diagRp (toNonUnitalRep π) ((if i = j then (1 : R) else 0) - p i j) +
         hilbertShift H * diagRp (toNonUnitalRep π) (p i j) := by
-  have hloop : UnitalLoop.toLoopCStar R ((bottUnitary p hp).1 i j) =
+  have hloop : UnitalLoop.toLoopCStar R ((bottUnitary p hp).val i j) =
       LoopCStar.const R ((if i = j then (1 : R) else 0) - p i j) + phaseMulConst (p i j) := by
     refine LoopCStar.ext fun t ↦ ?_
-    change ((bottUnitary p hp).1 i j).toContinuousMap t =
+    change ((bottUnitary p hp).val i j).toContinuousMap t =
       ((if i = j then (1 : R) else 0) - p i j) + circlePhase (t : ℝ) • p i j
     rw [bottUnitary_apply]
   rw [hloop, toeplitzOp_add, toeplitzOp_const, toeplitzOp_phaseMulConst]
@@ -741,7 +741,7 @@ private noncomputable def bottToeplitzMat {R : Type*}
     [CStarAlgebra R] [PartialOrder R] [StarOrderedRing R]
     (π : R →⋆ₐ[ℂ] (H →L[ℂ] H)) {n : ℕ} (p : Matrix (Fin n) (Fin n) R)
     (hp : IsStarProjection p) : Matrix (Fin n) (Fin n) (TrivialToeplitz π) :=
-  Matrix.of fun i j ↦ TrivialToeplitz.lift π ((bottUnitary p hp).1 i j)
+  Matrix.of fun i j ↦ TrivialToeplitz.lift π ((bottUnitary p hp).val i j)
 
 private lemma proj_one_sub_mul_one_sub_entry {R : Type*} [Ring R] {n : ℕ}
     {p : Matrix (Fin n) (Fin n) R} (hp : p * p = p) (i j : Fin n) :
@@ -788,8 +788,8 @@ private lemma bottToeplitzMat_star_mul_self {R : Type*}
     simp only [map_mul, Matrix.conjTranspose_apply, map_star, TrivialToeplitz.opHom_apply,
       bottToeplitzMat, Matrix.of_apply, TrivialToeplitz.lift, TrivialToeplitz.op_mk]
     have hterm : ∀ k : Fin n,
-        star (toeplitzOp π' (UnitalLoop.toLoopCStar R ((bottUnitary p hp).1 k i))) *
-          toeplitzOp π' (UnitalLoop.toLoopCStar R ((bottUnitary p hp).1 k j)) =
+        star (toeplitzOp π' (UnitalLoop.toLoopCStar R ((bottUnitary p hp).val k i))) *
+          toeplitzOp π' (UnitalLoop.toLoopCStar R ((bottUnitary p hp).val k j)) =
         diagRp π' (((if i = k then (1 : R) else 0) - p i k) *
             ((if k = j then (1 : R) else 0) - p k j) + p i k * p k j) +
           hilbertShift H * diagRp π' (((if i = k then (1 : R) else 0) - p i k) * p k j) +
@@ -838,7 +838,7 @@ private lemma bottToeplitzMat_star_mul_self {R : Type*}
       map_one, map_zero]
     simp only [map_mul, Matrix.conjTranspose_apply, map_star, TrivialToeplitz.symHom_apply,
       bottToeplitzMat, Matrix.of_apply, TrivialToeplitz.lift, TrivialToeplitz.sym_mk]
-    have h0 : (star u.1 * u.1) i j =
+    have h0 : (star u.val * u.val) i j =
         (1 : CStarMatrix (Fin n) (Fin n) (UnitalLoop R)) i j :=
       congrFun (congrFun (congrArg CStarMatrix.ofMatrix.symm (Unitary.coe_star_mul_self u)) i) j
     rw [CStarMatrix.mul_apply, CStarMatrix.one_apply] at h0
@@ -868,8 +868,8 @@ private lemma one_sub_bottToeplitzMat_mul_star {R : Type*}
     simp only [map_mul, Matrix.conjTranspose_apply, map_star, TrivialToeplitz.opHom_apply, V,
       bottToeplitzMat, Matrix.of_apply, TrivialToeplitz.lift, TrivialToeplitz.op_mk]
     have hterm : ∀ k : Fin n,
-        toeplitzOp π' (UnitalLoop.toLoopCStar R ((bottUnitary p hp).1 i k)) *
-          star (toeplitzOp π' (UnitalLoop.toLoopCStar R ((bottUnitary p hp).1 j k))) =
+        toeplitzOp π' (UnitalLoop.toLoopCStar R ((bottUnitary p hp).val i k)) *
+          star (toeplitzOp π' (UnitalLoop.toLoopCStar R ((bottUnitary p hp).val j k))) =
         diagRp π' (((if i = k then (1 : R) else 0) - p i k) *
             ((if k = j then (1 : R) else 0) - p k j)) +
           hilbertShift H * star (hilbertShift H) * diagRp π' (p i k * p k j) +
@@ -927,12 +927,12 @@ private lemma one_sub_bottToeplitzMat_mul_star {R : Type*}
       apply_ite (TrivialToeplitz.symHom π), map_one, map_zero]
     simp only [map_mul, Matrix.conjTranspose_apply, map_star, TrivialToeplitz.symHom_apply, V,
       bottToeplitzMat, Matrix.of_apply, TrivialToeplitz.lift, TrivialToeplitz.sym_mk]
-    have h0 : (u.1 * star u.1) i j =
+    have h0 : (u.val * star u.val) i j =
         (1 : CStarMatrix (Fin n) (Fin n) (UnitalLoop R)) i j :=
       congrFun (congrFun (congrArg CStarMatrix.ofMatrix.symm (Unitary.coe_mul_star_self u)) i) j
     rw [CStarMatrix.mul_apply, CStarMatrix.one_apply] at h0
     simp_rw [CStarMatrix.star_apply] at h0
-    rw [show (∑ k : Fin n, (bottUnitary p hp).1 i k * star ((bottUnitary p hp).1 j k)) =
+    rw [show (∑ k : Fin n, (bottUnitary p hp).val i k * star ((bottUnitary p hp).val j k)) =
         if i = j then (1 : UnitalLoop R) else 0 from h0, sub_self]
 
 /-- Halmos unitary matrix $W_0 = \begin{pmatrix} V & 1 - VV^* \\ 0 & V^* \end{pmatrix}$ in
@@ -1025,28 +1025,28 @@ private lemma mapMatrixUnitary_symHom_halmosBottUnitary {R : Type*}
   refine Fin.addCases (fun i ↦ Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) b)
     (fun i ↦ Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) b) a
   · change TrivialToeplitz.sym π (halmosBottMat π p hp (Fin.castAdd n i) (Fin.castAdd n j)) =
-      (blockDiagUnitary u u⁻¹).1 (Fin.castAdd n i) (Fin.castAdd n j)
+      (blockDiagUnitary u u⁻¹).val (Fin.castAdd n i) (Fin.castAdd n j)
     rw [blockDiagUnitary_castAdd_castAdd, halmosBottMat, Matrix.submatrix_apply,
       finSumFinEquiv_symm_apply_castAdd, finSumFinEquiv_symm_apply_castAdd,
       Matrix.fromBlocks_apply₁₁]
     rfl
   · change TrivialToeplitz.sym π (halmosBottMat π p hp (Fin.castAdd n i) (Fin.natAdd n j)) =
-      (blockDiagUnitary u u⁻¹).1 (Fin.castAdd n i) (Fin.natAdd n j)
+      (blockDiagUnitary u u⁻¹).val (Fin.castAdd n i) (Fin.natAdd n j)
     rw [blockDiagUnitary_castAdd_natAdd, halmosBottMat, Matrix.submatrix_apply,
       finSumFinEquiv_symm_apply_castAdd, finSumFinEquiv_symm_apply_natAdd,
       Matrix.fromBlocks_apply₁₂]
     exact hP_sym i j
   · change TrivialToeplitz.sym π (halmosBottMat π p hp (Fin.natAdd n i) (Fin.castAdd n j)) =
-      (blockDiagUnitary u u⁻¹).1 (Fin.natAdd n i) (Fin.castAdd n j)
+      (blockDiagUnitary u u⁻¹).val (Fin.natAdd n i) (Fin.castAdd n j)
     rw [blockDiagUnitary_natAdd_castAdd, halmosBottMat, Matrix.submatrix_apply,
       finSumFinEquiv_symm_apply_natAdd, finSumFinEquiv_symm_apply_castAdd,
       Matrix.fromBlocks_apply₂₁, Matrix.zero_apply, TrivialToeplitz.sym_zero]
   · change TrivialToeplitz.sym π (halmosBottMat π p hp (Fin.natAdd n i) (Fin.natAdd n j)) =
-      (blockDiagUnitary u u⁻¹).1 (Fin.natAdd n i) (Fin.natAdd n j)
+      (blockDiagUnitary u u⁻¹).val (Fin.natAdd n i) (Fin.natAdd n j)
     rw [blockDiagUnitary_natAdd_natAdd, halmosBottMat, Matrix.submatrix_apply,
       finSumFinEquiv_symm_apply_natAdd, finSumFinEquiv_symm_apply_natAdd,
       Matrix.fromBlocks_apply₂₂, Matrix.conjTranspose_apply, TrivialToeplitz.sym_star]
-    change star (u.1 j i) = (star u.1) i j
+    change star (u.val j i) = (star u.val) i j
     exact CStarMatrix.star_apply.symm
 
 private lemma halmosBottMat_conj_stdScalarProj {R : Type*}
@@ -1134,8 +1134,8 @@ private lemma halmosBottMat_conj_stdScalarProj {R : Type*}
   · simp only [Matrix.fromBlocks_apply₂₂, Matrix.sub_apply, Matrix.zero_apply, sub_zero]
 
 private lemma stdScalarProj_apply' (S : Type*) [Semiring S] (N k : ℕ) (a b : Fin N) :
-    stdScalarProj S N k a b = if a = b then (if a.1 < k then (1 : S) else 0) else 0 :=
-  Matrix.diagonal_apply (fun i : Fin N ↦ if i.1 < k then (1 : S) else 0) a b
+    stdScalarProj S N k a b = if a = b then (if a.val < k then (1 : S) else 0) else 0 :=
+  Matrix.diagonal_apply (fun i : Fin N ↦ if i.val < k then (1 : S) else 0) a b
 
 /-- **Halmos lift index formula on `TrivialToeplitz π`**: for any unital $*$-representation
 $\pi : R \to_{\star a} \mathcal{B}(H)$ and any $x \in K_0(R)$, the connecting index map of
@@ -1190,15 +1190,15 @@ theorem indexHom_trivialToeplitz_unitalBottLoop {R : Type*}
     refine Matrix.ext fun a b ↦ ?_
     rw [Matrix.mul_apply]
     have hdiag : ∀ c : Fin (n + n),
-        P₀I a c = if a = c then (if a.1 < n then 1 else 0) else 0 := fun c ↦
+        P₀I a c = if a = c then (if a.val < n then 1 else 0) else 0 := fun c ↦
       stdScalarProj_apply' (Unitization ℂ (CompactStabAlg π')) (n + n) n a c
     simp_rw [hdiag]
     rw [Finset.sum_eq_single a]
     · simp only [↓reduceIte]
-      by_cases ha : a.1 < n
+      by_cases ha : a.val < n
       · simp [ha]
       · simp only [ha, ↓reduceIte, zero_mul]
-        refine Fin.addCases (fun i hi ↦ absurd i.2 hi) (fun i _ ↦ ?_) a ha
+        refine Fin.addCases (fun i hi ↦ absurd i.isLt hi) (fun i _ ↦ ?_) a ha
         refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) b
         · dsimp only [Q_I]
           rw [Matrix.map_apply, Matrix.finBlockDiag_natAdd_castAdd, map_zero]
@@ -1226,9 +1226,9 @@ theorem indexHom_trivialToeplitz_unitalBottLoop {R : Type*}
     change (P₀I - Q_I) * Q_I = 0
     rw [Matrix.sub_mul, hP0Q, hQ_proj.isIdempotentElem.eq, sub_self]
   have hP₁_map : P₁.map (Unitization.starMap (TrivialToeplitz.incl π)) =
-      CStarMatrix.ofMatrix.symm Wtilde.1 *
+      CStarMatrix.ofMatrix.symm Wtilde.val *
         stdScalarProj (Unitization ℂ (TrivialToeplitz π)) (n + n) n *
-        (CStarMatrix.ofMatrix.symm Wtilde.1)ᴴ := by
+        (CStarMatrix.ofMatrix.symm Wtilde.val)ᴴ := by
     let e := unitizationUnitalEquiv (TrivialToeplitz π)
     let φ₁ : Unitization ℂ (TrivialToeplitz π) →⋆ₐ[ℂ] TrivialToeplitz π :=
       (StarAlgHom.fst ℂ (TrivialToeplitz π) ℂ).comp e.toStarAlgHom
@@ -1246,14 +1246,14 @@ theorem indexHom_trivialToeplitz_unitalBottLoop {R : Type*}
       rw [← map_stdScalarProj (Unitization.starMap (TrivialToeplitz.incl π)) (n + n) n]
       exact Matrix.ext fun a b ↦ map_sub (Unitization.starMap (TrivialToeplitz.incl π)) _ _
     refine hpair_ext _ _ ?_ ?_
-    · have hφ₁W : (CStarMatrix.ofMatrix.symm Wtilde.1).map φ₁ = W0_mat := by
+    · have hφ₁W : (CStarMatrix.ofMatrix.symm Wtilde.val).map φ₁ = W0_mat := by
         refine Matrix.ext fun a b ↦ ?_
-        change (e ((unitalUnitizationLiftUnitary W0).1 a b)).1 = W0_mat a b
+        change (e ((unitalUnitizationLiftUnitary W0).val a b)).1 = W0_mat a b
         rw [unitalUnitizationLiftUnitary_apply]
         simp only [e, unitizationUnitalEquiv_apply, Unitization.snd_add, Unitization.snd_inl,
           zero_add, Unitization.snd_inr, Unitization.fst_add, Unitization.fst_inl,
           Unitization.fst_inr, add_zero]
-        have hW0_ent : W0.1 a b = W0_mat a b := rfl
+        have hW0_ent : W0.val a b = W0_mat a b := rfl
         rw [hW0_ent]
         by_cases hab : a = b
         · subst hab; simp
@@ -1279,9 +1279,9 @@ theorem indexHom_trivialToeplitz_unitalBottLoop {R : Type*}
         simp [e, unitizationUnitalEquiv_apply]
       rw [Matrix.map_mul, Matrix.map_mul, Matrix.conjTranspose_map φ₁ (map_star _), hφ₁W,
         map_stdScalarProj φ₁ (n + n) n, hφ₁P₁, hW0_conj]
-    · have hφ₂W : (CStarMatrix.ofMatrix.symm Wtilde.1).map φ₂ = 1 := by
+    · have hφ₂W : (CStarMatrix.ofMatrix.symm Wtilde.val).map φ₂ = 1 := by
         refine Matrix.ext fun a b ↦ ?_
-        change (e ((unitalUnitizationLiftUnitary W0).1 a b)).2 =
+        change (e ((unitalUnitizationLiftUnitary W0).val a b)).2 =
           (1 : Matrix (Fin (n + n)) (Fin (n + n)) ℂ) a b
         rw [unitalUnitizationLiftUnitary_apply, Matrix.one_apply]
         simp only [e, unitizationUnitalEquiv_apply, Unitization.fst_add, Unitization.fst_inl,
@@ -1326,7 +1326,7 @@ theorem indexHom_trivialToeplitz_unitalBottLoop {R : Type*}
   rw [hdiff]
   change -StarProjection.k0OfProj Q_I hQ_proj =
     -(StarProjection.OrderedK0.map (Unitization.starMap (compactTopLeft π'))
-      ((NK0.unitalEquiv R).symm (StarProjection.k0OfProj p hp)).1)
+      ((NK0.unitalEquiv R).symm (StarProjection.k0OfProj p hp)).val)
   congr 1
   rw [NK0.coe_unitalEquiv_symm, StarProjection.OrderedK0.map_k0OfProj,
     StarProjection.OrderedK0.map_k0OfProj]

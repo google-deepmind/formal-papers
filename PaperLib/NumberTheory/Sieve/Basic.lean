@@ -31,6 +31,11 @@ identities, Turán--Kubilius concentration, and bilinear large-sieve duality.
 - `Nat.empiricalVariance_eq_sum_sq_sub_mul_empiricalMean_sq`,
   `Nat.sum_sub_sq_eq_empiricalVariance_add_mul_sq`, `Nat.mul_card_exceptionalSet_le_sum_sub_sq`,
   `Finset.forall_largeSievePrimalForm_le_iff_forall_largeSieveDualForm_le`
+
+## References
+
+* John B. Friedlander, *A weaker but simpler sieve inequality*, arXiv:2607.05707 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -200,7 +205,7 @@ variable {ι : Type*}
 
 private lemma nonempty_of_sum_eq_one {D : Finset ι} {y : ι → ℝ} (hy : ∑ d ∈ D, y d = 1) :
     D.Nonempty :=
-  Finset.nonempty_iff_ne_empty.mpr fun hD ↦ zero_ne_one ((hD ▸ Finset.sum_empty).symm.trans hy)
+  Finset.ne_empty_iff_nonempty.mp fun hD ↦ zero_ne_one ((hD ▸ Finset.sum_empty).symm.trans hy)
 
 /-- Strict positivity of `Finset.selbergRecipSum` on a nonempty support with $g > 0$. -/
 lemma selbergRecipSum_pos_of_nonempty {D : Finset ι} (hD : D.Nonempty) {g : ι → ℝ}

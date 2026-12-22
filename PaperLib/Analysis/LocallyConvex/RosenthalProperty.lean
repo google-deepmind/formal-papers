@@ -5,6 +5,7 @@ public import PaperLib.Analysis.LocallyConvex.LocalCompleteness
 
 import PaperLib.Analysis.LocallyConvex.Completion
 import Mathlib.Analysis.LocallyConvex.WeakSpace
+import TauCeti.Analysis.LocallyConvex.Separation
 
 /-!
 # The Rosenthal Property, Ruess's Theorem, and Nicolescu's Complemented `ℓ¹` Theorem
@@ -44,6 +45,11 @@ Nicolescu's theorem (1981) on complemented `ℓ¹`-subsequences in `ℓ¹(ℕ, �
   `LocallyConvex.not_hasRosenthalProperty_weakSpace_lp_one`,
   `LocallyConvex.finitelySupportedLpOne_isEllOneSeq_ne_top`,
   `lp.not_isCompact_unitSphere`, `lp.nicolescu_witness_lp_one_sphere`
+
+## References
+
+* Saak Gabriyelyan, *Limited type subsets of locally convex spaces*, arXiv:2403.02016 (2024)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -76,7 +82,7 @@ theorem hasRosenthalProperty_def :
       (∀ x : ℕ → E, IsVonNBounded 𝕜 (range x) →
         ∃ φ : ℕ → ℕ, StrictMono φ ∧
           (WeakSpace.IsWeaklyCauchySeq 𝕜 (x ∘ φ) ∨ lp.IsEllOneSeq 𝕜 (x ∘ φ))) :=
-  propext ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  propext ⟨fun h ↦ h.exists_subseq_isWeaklyCauchySeq_or_isEllOneSeq, fun h ↦ ⟨h⟩⟩
 
 /-- Logical characterization of `LocallyConvex.HasRosenthalProperty`. -/
 @[simp, grind =]
@@ -85,7 +91,7 @@ theorem hasRosenthalProperty_iff :
       ∀ x : ℕ → E, IsVonNBounded 𝕜 (range x) →
         ∃ φ : ℕ → ℕ, StrictMono φ ∧
           (WeakSpace.IsWeaklyCauchySeq 𝕜 (x ∘ φ) ∨ lp.IsEllOneSeq 𝕜 (x ∘ φ)) :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_subseq_isWeaklyCauchySeq_or_isEllOneSeq, fun h ↦ ⟨h⟩⟩
 
 end RosenthalPropertyDef
 
@@ -133,7 +139,7 @@ theorem IsEllOneSeq.isVonNBounded {x : ℕ → E} (hx : IsEllOneSeq 𝕜 x) :
     have hw_eq : w = c⁻¹ • (u n : lp (fun _ : ℕ ↦ 𝕜) 1) := by
       rw [← hwc, inv_smul_smul₀ hc0]
     rw [hw_eq]
-    exact S.smul_mem c⁻¹ (u n).2
+    exact S.smul_mem c⁻¹ (u n).property
   let inc : S →L[𝕜] E := Z.subtypeL.comp e.symm.toContinuousLinearMap
   have himg : inc '' range u = range x := by
     ext y; simp only [mem_image, mem_range, exists_exists_eq_and]; refine exists_congr fun n ↦ ?_
@@ -152,7 +158,7 @@ private lemma lp_eq_finset_sum_single (w : lp (fun _ : ℕ ↦ 𝕜) 1)
     (hw : (Function.support (w : ℕ → 𝕜)).Finite) :
     w = ∑ n ∈ hw.toFinset, w n • lp.single (E := fun _ : ℕ ↦ 𝕜) 1 n 1 := by
   apply lp.ext; funext m
-  simp only [lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply,
+  simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
     lp.coeFn_single, Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
   by_cases hm : m ∈ hw.toFinset
   · simp [hm]
@@ -200,7 +206,7 @@ theorem IsEllOneSeq.submodule_eq_top_of_convenientSpace {x : ℕ → E}
       Subtype.ext (by change T (lp.single 1 n 1) = x n; rw [lpOneFamilyCLM_single, one_smul])
     rw [hTZ]; exact he n
   rw [eq_top_iff]; intro y _
-  have hy : L y = y := DFunLike.congr_fun hL_id y; rw [← hy]; exact (e (TZ y)).2
+  have hy : L y = y := DFunLike.congr_fun hL_id y; rw [← hy]; exact (e (TZ y)).property
 
 /-- When `E` is a Hausdorff locally convex convenient space and `x : ℕ → E` is an `ℓ¹`-sequence,
 `(span (range x)).topologicalClosure` is topologically linearly isomorphic to `lp (fun _ : ℕ ↦ 𝕜) 1`
@@ -215,21 +221,22 @@ theorem IsEllOneSeq.onto_of_convenientSpace {x : ℕ → E} (hx : IsEllOneSeq �
   obtain ⟨S, e, he⟩ := hx
   have hS : S = ⊤ := IsEllOneSeq.submodule_eq_top_of_convenientSpace S e he; subst hS
   let topEquivL : (⊤ : Submodule 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1)) ≃L[𝕜] lp (fun _ : ℕ ↦ 𝕜) 1 :=
-    { toLinearEquiv := Submodule.topEquiv, continuous_toFun := continuous_subtype_val,
+    { toLinearEquiv := Submodule.topEquiv, continuous_toFun := continuous_subtypeVal,
       continuous_invFun := continuous_id.subtype_mk _ }
   let e' := e.trans topEquivL; refine ⟨e', fun n ↦ he n, fun y ↦ ?_⟩
   let Z : Submodule 𝕜 E := (Submodule.span 𝕜 (range x)).topologicalClosure
   let g : lp (fun _ : ℕ ↦ 𝕜) 1 →L[𝕜] E := Z.subtypeL.comp e'.symm.toContinuousLinearMap
   have huniq : g = lpOneFamilyCLM x hx_bdd := by
     refine lpOneFamilyCLM_unique x hx_bdd fun w ↦ ?_
-    have hfin : (Function.support (w.1 : ℕ → 𝕜)).Finite := w.2
+    have hfin : (Function.support (w.val : ℕ → 𝕜)).Finite := w.property
     have hg_single (n : ℕ) : g (lp.single 1 n (1 : 𝕜)) = x n := by
       change (e'.symm (lp.single 1 n 1) : E) = x n
       rw [← he n]; exact congrArg Subtype.val (e'.symm_apply_apply _)
-    rw [lp_eq_finset_sum_single (𝕜 := 𝕜) w.1 hfin, map_sum, lpOneFamilySubCLM_apply,
+    rw [lp_eq_finset_sum_single (𝕜 := 𝕜) w.val hfin, map_sum, lpOneFamilySubCLM_apply,
       tsum_eq_sum (s := hfin.toFinset) fun n hn ↦ by
-        have hn0 : w.1 n = 0 := Function.notMem_support.mp (by simpa only [Set.Finite.mem_toFinset]
-          using hn); simp [hn0]]
+        have hn0 : w.val n = 0 := Function.notMem_support.mp
+          (by simpa only [Set.Finite.mem_toFinset] using hn)
+        simp [hn0]]
     exact Finset.sum_congr rfl fun n _ ↦ by rw [map_smul, hg_single]
   exact congrArg (fun f : lp (fun _ : ℕ ↦ 𝕜) 1 →L[𝕜] E ↦ f y) huniq
 
@@ -286,7 +293,9 @@ private lemma exists_qDense_near {𝕜 : Type*} [RCLike 𝕜] (w : 𝕜) {ε : �
 private noncomputable def diagRec (hstep : ∀ _ : ℕ, ∀ φ : ℕ → ℕ, StrictMono φ →
     { ψ : ℕ → ℕ // StrictMono ψ }) : ℕ → { φ : ℕ → ℕ // StrictMono φ }
   | 0 => ⟨id, strictMono_id⟩
-  | k + 1 => let p := diagRec hstep k; ⟨p.1 ∘ (hstep k p.1 p.2).1, p.2.comp (hstep k p.1 p.2).2⟩
+  | k + 1 =>
+    let p := diagRec hstep k
+    ⟨p.val ∘ (hstep k p.val p.property).val, p.property.comp (hstep k p.val p.property).property⟩
 
 private lemma exists_diagonal_subseq {P : ℕ → (ℕ → ℕ) → Prop}
     (hP_sub : ∀ k {φ ψ : ℕ → ℕ}, P k φ → StrictMono ψ → P k (φ ∘ ψ))
@@ -296,28 +305,30 @@ private lemma exists_diagonal_subseq {P : ℕ → (ℕ → ℕ) → Prop}
   let stepFn (k : ℕ) (φ : ℕ → ℕ) (hφ : StrictMono φ) : { ψ : ℕ → ℕ // StrictMono ψ } :=
     ⟨(hstep k φ hφ).choose, (hstep k φ hφ).choose_spec.1⟩
   let recPair := diagRec stepFn
-  have hcomp (k d : ℕ) : ∃ g : ℕ → ℕ, StrictMono g ∧ (recPair (k + d)).1 = (recPair k).1 ∘ g := by
+  have hcomp (k d : ℕ) :
+      ∃ g : ℕ → ℕ, StrictMono g ∧ (recPair (k + d)).val = (recPair k).val ∘ g := by
     induction d with
     | zero => exact ⟨id, strictMono_id, rfl⟩
     | succ d ih =>
       obtain ⟨g, hg, hgd⟩ := ih
-      exact ⟨g ∘ (stepFn (k + d) (recPair (k + d)).1 (recPair (k + d)).2).1,
-        hg.comp (stepFn (k + d) (recPair (k + d)).1 (recPair (k + d)).2).2,
+      exact ⟨g ∘ (stepFn (k + d) (recPair (k + d)).val (recPair (k + d)).property).val,
+        hg.comp (stepFn (k + d) (recPair (k + d)).val (recPair (k + d)).property).property,
         congrArg (· ∘ _) hgd⟩
-  let σ : ℕ → ℕ := fun k ↦ (recPair (k + 1)).1 k
+  let σ : ℕ → ℕ := fun k ↦ (recPair (k + 1)).val k
   have hσ_mono : StrictMono σ := strictMono_nat_of_lt_succ fun k ↦
-    (recPair (k + 1)).2 (lt_of_lt_of_le (Nat.lt_succ_self k)
-      ((stepFn (k + 1) (recPair (k + 1)).1 (recPair (k + 1)).2).2.id_le (k + 1)))
+    (recPair (k + 1)).property (lt_of_lt_of_le (Nat.lt_succ_self k)
+      ((stepFn (k + 1) (recPair (k + 1)).val (recPair (k + 1)).property).property.id_le (k + 1)))
   refine ⟨σ, hσ_mono, fun k ↦ ?_⟩
-  have hmem (n : ℕ) : ∃ m : ℕ, σ (n + k) = (recPair (k + 1)).1 m := by
+  have hmem (n : ℕ) : ∃ m : ℕ, σ (n + k) = (recPair (k + 1)).val m := by
     obtain ⟨g, -, hgd⟩ := hcomp (k + 1) n; refine ⟨g (n + k), ?_⟩
-    change (recPair (n + k + 1)).1 (n + k) = _; rw [show n + k + 1 = k + 1 + n by omega, hgd]; rfl
+    change (recPair (n + k + 1)).val (n + k) = _
+    rw [show n + k + 1 = k + 1 + n by omega, hgd]; rfl
   choose g hg using hmem
   have hg_mono : StrictMono g := strictMono_nat_of_lt_succ fun n ↦ by
     have hlt : σ (n + k) < σ (n + 1 + k) := hσ_mono (by omega)
-    rw [hg n, hg (n + 1)] at hlt; exact (recPair (k + 1)).2.lt_iff_lt.1 hlt
-  exact hP_shift k σ ((funext hg : (fun n ↦ σ (n + k)) = (recPair (k + 1)).1 ∘ g) ▸
-    hP_sub k ((hstep k (recPair k).1 (recPair k).2).choose_spec.2) hg_mono)
+    rw [hg n, hg (n + 1)] at hlt; exact (recPair (k + 1)).property.lt_iff_lt.1 hlt
+  exact hP_shift k σ ((funext hg : (fun n ↦ σ (n + k)) = (recPair (k + 1)).val ∘ g) ▸
+    hP_sub k ((hstep k (recPair k).val (recPair k).property).choose_spec.2) hg_mono)
 
 end SharedHelpers
 
@@ -334,20 +345,20 @@ private lemma finset_sum_smul_mem_absConvex {𝕜 E ι : Type*} [RCLike 𝕜] [A
       ((Finset.single_le_sum (fun j _ ↦ norm_nonneg (a j)) hi).trans hW0.symm.le) (norm_nonneg _)
     rw [Finset.sum_eq_zero fun i hi ↦ by rw [ha0 i hi, zero_smul]]; exact hV0
   · have hconv : W⁻¹ • ∑ i ∈ s, a i • v i ∈ V := by
-      have heq : W⁻¹ • ∑ i ∈ s, a i • v i = ∑ i ∈ s.attach, (‖a i.1‖ / W) •
-          (if ha : a i.1 = 0 then (0 : E) else ((‖a i.1‖⁻¹ : ℝ) • a i.1) • v i.1) := by
+      have heq : W⁻¹ • ∑ i ∈ s, a i • v i = ∑ i ∈ s.attach, (‖a i.val‖ / W) •
+          (if ha : a i.val = 0 then (0 : E) else ((‖a i.val‖⁻¹ : ℝ) • a i.val) • v i.val) := by
         rw [Finset.smul_sum, ← Finset.sum_attach]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-        by_cases ha : a i.1 = 0
+        by_cases ha : a i.val = 0
         · simp [ha]
         · simp only [ha, ↓reduceDIte]; rw [← smul_assoc, ← smul_assoc, smul_smul,
-            show (‖a i.1‖ / W) * ‖a i.1‖⁻¹ = W⁻¹ by
+            show (‖a i.val‖ / W) * ‖a i.val‖⁻¹ = W⁻¹ by
               field_simp [norm_ne_zero_iff.mpr ha, hW_pos.ne']]
       rw [heq]; refine (hV_abs.2.lift ℝ).sum_mem (fun _ _ ↦ div_nonneg (norm_nonneg _) hW_pos.le)
         (by rw [← Finset.sum_div, Finset.sum_attach s (fun j ↦ ‖a j‖)]; exact div_self hW_pos.ne')
         fun i _ ↦ ?_
-      by_cases ha : a i.1 = 0
+      by_cases ha : a i.val = 0
       · simp [ha, hV0]
-      · simp only [ha, ↓reduceDIte]; refine hV_abs.1.smul_mem ?_ (hv i.1 i.2)
+      · simp only [ha, ↓reduceDIte]; refine hV_abs.1.smul_mem ?_ (hv i.val i.property)
         rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (norm_nonneg _)),
           inv_mul_cancel₀ (norm_ne_zero_iff.mpr ha)]
     have hbal : (W : 𝕜) • (W⁻¹ • ∑ i ∈ s, a i • v i) ∈ V :=
@@ -413,29 +424,30 @@ private lemma separableSpace_closedAbsConvexHull_range {𝕜 E : Type*} [RCLike 
   classical
   let B : Set E := closedAbsConvexHull 𝕜 (range x)
   let QCoeff := { p : (s : Finset ℕ) × (s → ℚ × ℚ) // ∑ i : p.1, ‖qDense 𝕜 (p.2 i)‖ ≤ 1 }
-  let f : QCoeff → E := fun p ↦ ∑ i : p.1.1, qDense 𝕜 (p.1.2 i) • x i.1
+  let f : QCoeff → E := fun p ↦ ∑ i : p.val.1, qDense 𝕜 (p.val.2 i) • x i.val
   let C₀ : Set E := range f
   have hC₀_sub : C₀ ⊆ B := by
     rintro _ ⟨p, rfl⟩
     exact finset_sum_smul_mem_absConvex (zero_mem_closedAbsConvexHull_range x)
-      absConvex_convexClosedHull Finset.univ (fun i ↦ qDense 𝕜 (p.1.2 i)) (fun i : p.1.1 ↦ x i.1)
-      (fun i _ ↦ subset_closedAbsConvexHull (mem_range_self i.1)) p.2
+      absConvex_convexClosedHull Finset.univ (fun i ↦ qDense 𝕜 (p.val.2 i))
+      (fun i : p.val.1 ↦ x i.val)
+      (fun i _ ↦ subset_closedAbsConvexHull (mem_range_self i.val)) p.property
   have hS₀_closure : absConvexHull 𝕜 (range x) ⊆ closure C₀ := by
     intro z hz; obtain ⟨s, a, hsum, rfl⟩ := absConvexHull_range_subset_finset_sum x hz
     rw [mem_closure_iff_nhds]; intro U hU
     let ΦL : (s → 𝕜) →ₗ[𝕜] E :=
-      { toFun := fun b ↦ ∑ i : s, b i • x i.1
+      { toFun := fun b ↦ ∑ i : s, b i • x i.val
         map_add' := fun _ _ ↦ by simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]
         map_smul' := fun _ _ ↦ by
           simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.smul_sum, smul_smul] }
-    have hΦ_mem : ΦL (fun i ↦ a i.1) = ∑ i ∈ s, a i • x i := by
+    have hΦ_mem : ΦL (fun i ↦ a i.val) = ∑ i ∈ s, a i • x i := by
       simp [ΦL, Finset.sum_attach s (fun i ↦ a i • x i)]
     obtain ⟨δ, hδ_pos, hδU⟩ := Metric.mem_nhds_iff.mp
       (ΦL.continuous_of_finiteDimensional.continuousAt.preimage_mem_nhds (by rwa [hΦ_mem]))
     let η : ℝ := min (1 / 2) (δ / 2)
     have hη_pos : 0 < η := lt_min (by norm_num) (by positivity)
     have hη_lt1 : η < 1 := (min_le_left _ _).trans_lt (by norm_num)
-    let a' : s → 𝕜 := fun i ↦ ((1 - η : ℝ) : 𝕜) * a i.1
+    let a' : s → 𝕜 := fun i ↦ ((1 - η : ℝ) : 𝕜) * a i.val
     choose q hq using fun i : s ↦ exists_qDense_near (a' i)
       (lt_min (by positivity) (by positivity) : 0 < min (δ / 2) (η / (s.card + 1)))
     have hq_sum : ∑ i : s, ‖qDense 𝕜 (q i)‖ ≤ 1 := by
@@ -444,31 +456,32 @@ private lemma separableSpace_closedAbsConvexHull_range {𝕜 E : Type*} [RCLike 
             calc ‖qDense 𝕜 (q i)‖ = ‖a' i + (qDense 𝕜 (q i) - a' i)‖ := by ring_nf
               _ ≤ ‖a' i‖ + ‖qDense 𝕜 (q i) - a' i‖ := norm_add_le _ _
               _ ≤ ‖a' i‖ + η / (s.card + 1) := by gcongr; exact (hq i).le.trans (min_le_right _ _)
-        _ = (1 - η) * ∑ i : s, ‖a i.1‖ + s.card * (η / (s.card + 1)) := by
+        _ = (1 - η) * ∑ i : s, ‖a i.val‖ + s.card * (η / (s.card + 1)) := by
             rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_coe,
               nsmul_eq_mul, Finset.mul_sum]
             congr 1; refine Finset.sum_congr rfl fun i _ ↦ ?_
             simp only [a', norm_mul, RCLike.norm_ofReal, abs_of_pos (sub_pos.mpr hη_lt1)]
         _ ≤ (1 - η) * 1 + s.card * (η / (s.card + 1)) := by
             have hsub_nn : 0 ≤ 1 - η := sub_nonneg.mpr hη_lt1.le
-            have hs_le : ∑ i : s, ‖a i.1‖ ≤ 1 := by
+            have hs_le : ∑ i : s, ‖a i.val‖ ≤ 1 := by
               simpa [Finset.sum_attach s (fun i ↦ ‖a i‖)] using hsum
             gcongr
         _ ≤ 1 := by
             have h1 : (s.card : ℝ) * (η / (s.card + 1)) ≤ η := by
               rw [mul_div_assoc', div_le_iff₀ (by positivity)]; nlinarith [hη_pos]
             linarith
-    have hq_dist : dist (fun i ↦ qDense 𝕜 (q i)) (fun i : s ↦ a i.1) < δ := by
+    have hq_dist : dist (fun i ↦ qDense 𝕜 (q i)) (fun i : s ↦ a i.val) < δ := by
       rw [dist_pi_lt_iff hδ_pos]; intro i; rw [dist_eq_norm]
-      calc ‖qDense 𝕜 (q i) - a i.1‖ = ‖(qDense 𝕜 (q i) - a' i) + (a' i - a i.1)‖ := by ring_nf
-        _ ≤ ‖qDense 𝕜 (q i) - a' i‖ + ‖a' i - a i.1‖ := norm_add_le _ _
+      calc ‖qDense 𝕜 (q i) - a i.val‖
+          = ‖(qDense 𝕜 (q i) - a' i) + (a' i - a i.val)‖ := by ring_nf
+        _ ≤ ‖qDense 𝕜 (q i) - a' i‖ + ‖a' i - a i.val‖ := norm_add_le _ _
         _ < δ / 2 + δ / 2 := by
             refine add_lt_add_of_lt_of_le ((hq i).trans_le (min_le_left _ _)) ?_
-            have hdiff : a' i - a i.1 = -((η : 𝕜) * a i.1) := by
+            have hdiff : a' i - a i.val = -((η : 𝕜) * a i.val) := by
               simp only [a', RCLike.ofReal_sub, RCLike.ofReal_one]; ring
             rw [hdiff, norm_neg, norm_mul, RCLike.norm_ofReal, abs_of_pos hη_pos]
-            have hai_le : ‖a i.1‖ ≤ 1 :=
-              (Finset.single_le_sum (fun j _ ↦ norm_nonneg (a j)) i.2).trans hsum
+            have hai_le : ‖a i.val‖ ≤ 1 :=
+              (Finset.single_le_sum (fun j _ ↦ norm_nonneg (a j)) i.property).trans hsum
             exact ((mul_le_mul_of_nonneg_left hai_le hη_pos.le).trans_eq (mul_one η)).trans
               (min_le_right _ _)
         _ = δ := add_halves δ
@@ -491,7 +504,7 @@ private lemma exists_countable_absConvex_nhds_basis_on_disk {𝕜 E : Type*} [RC
     ∃ U : ℕ → Set E, (∀ k, U k ∈ 𝓝 (0 : E) ∧ IsClosed (U k) ∧ AbsConvex 𝕜 (U k)) ∧
       ∀ φ : StrongDual 𝕜 E, ∀ ε > 0, ∃ k : ℕ, ∀ z ∈ U k ∩ B, ‖φ z‖ ≤ ε := by
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+  have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   obtain ⟨W, hW_basis⟩ := Filter.exists_antitone_basis (𝓝 (⟨0, hB0⟩ : B))
   have hchoose (k : ℕ) : ∃ Uk : Set E, (Uk ∈ 𝓝 (0 : E) ∧ IsClosed Uk ∧ AbsConvex 𝕜 Uk) ∧
       (Subtype.val ⁻¹' Uk : Set B) ⊆ W k := by
@@ -565,11 +578,11 @@ private lemma hahnBanach_split_on_disk {𝕜 E : Type*} [RCLike 𝕜] [AddCommGr
         change ((c • x.1 : DiskSpan B) : E) = c • x.2
         rw [DiskSpan.coe_smulOfNormedSpace B hB_abs.1, hx] }
   let f : Module.Dual 𝕜 Δ :=
-    { toFun := fun x ↦ φ x.1.2, map_add' := fun x y ↦ map_add φ x.1.2 y.1.2,
-      map_smul' := fun c x ↦ map_smul φ c x.1.2 }
+    { toFun := fun x ↦ φ x.val.2, map_add' := fun x y ↦ map_add φ x.val.2 y.val.2,
+      map_smul' := fun c x ↦ map_smul φ c x.val.2 }
   obtain ⟨g, hg_ext, hg_le⟩ := Module.Dual.exists_extension_of_le_seminorm Δ f (p := N) fun x ↦ by
-    have hxeq : (x.1.1 : E) = x.1.2 := x.2
-    change ‖φ x.1.2‖ ≤ ε * ‖x.1.1‖ + ε * p x.1.2; rw [← hxeq]; exact hle_diag x.1.1
+    have hxeq : (x.val.1 : E) = x.val.2 := x.property
+    change ‖φ x.val.2‖ ≤ ε * ‖x.val.1‖ + ε * p x.val.2; rw [← hxeq]; exact hle_diag x.val.1
   let ψ₂L : E →ₗ[𝕜] 𝕜 := g.comp (LinearMap.inr 𝕜 (DiskSpan B) E)
   have hψ₂_le : ∀ v : E, ‖ψ₂L v‖ ≤ ε * p v := fun v ↦ by
     have hgv := hg_le (0, v)
@@ -603,7 +616,8 @@ private lemma ruess_ellOne_of_quotient {𝕜 E : Type*} [RCLike 𝕜] [AddCommGr
     exact ((Submodule.span 𝕜 (range (π ∘ y))).isClosed_topologicalClosure.preimage
       π.continuous).closure_subset_iff.2 hspan hz
   let Ψ : Z →L[𝕜] lp (fun _ : ℕ ↦ 𝕜) 1 :=
-    e_hat.toContinuousLinearMap.comp ((π.comp Z.subtypeL).codRestrict Z_hat fun z ↦ hZ_map z.1 z.2)
+    e_hat.toContinuousLinearMap.comp
+      ((π.comp Z.subtypeL).codRestrict Z_hat fun z ↦ hZ_map z.val z.property)
   have hΨ_single (n : ℕ) :
       Ψ ⟨y n, Submodule.le_topologicalClosure _ (Submodule.subset_span (mem_range_self n))⟩ =
         lp.single (E := fun _ : ℕ ↦ 𝕜) 1 n 1 := by change e_hat ⟨π (y n), _⟩ = _; exact he_hat n
@@ -633,7 +647,7 @@ private lemma ruess_ellOne_of_quotient {𝕜 E : Type*} [RCLike 𝕜] [AddCommGr
         have hsm : (⟨c • u, Submodule.le_topologicalClosure _ (Submodule.smul_mem _ c hu)⟩ : Z) =
             c • ⟨u, Submodule.le_topologicalClosure _ hu⟩ := rfl
         rw [hsm, map_smul, map_smul, ih]
-    exact hmem z.1 hz
+    exact hmem z.val hz
   have hright (w : lp (fun _ : ℕ ↦ 𝕜) 1) : Ψ (TZ w) = w := by
     have hsub : finitelySupportedLpOne 𝕜 ℕ ≤
         LinearMap.ker ((Ψ.comp TZ).toLinearMap - LinearMap.id) := fun v hv ↦ by
@@ -643,10 +657,10 @@ private lemma ruess_ellOne_of_quotient {𝕜 E : Type*} [RCLike 𝕜] [AddCommGr
     exact (isClosed_eq (Ψ.continuous.comp TZ.continuous) continuous_id).closure_subset_iff.2
       (fun _ hw ↦ sub_eq_zero.mp (hsub hw)) (dense_finitelySupportedLpOne 𝕜 ℕ w)
   let topEquivL : (⊤ : Submodule 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1)) ≃L[𝕜] lp (fun _ : ℕ ↦ 𝕜) 1 :=
-    { toLinearEquiv := Submodule.topEquiv, continuous_toFun := continuous_subtype_val,
+    { toLinearEquiv := Submodule.topEquiv, continuous_toFun := continuous_subtypeVal,
       continuous_invFun := continuous_id.subtype_mk _ }
-  exact ⟨⊤, (ContinuousLinearEquiv.equivOfInverse Ψ TZ hleft hright).trans topEquivL.symm,
-    fun n ↦ hΨ_single n⟩
+  exact ⟨⊤, (ContinuousLinearEquiv.ofContinuousLinearMap Ψ TZ (ContinuousLinearMap.ext hright)
+    (ContinuousLinearMap.ext hleft)).trans topEquivL.symm, fun n ↦ hΨ_single n⟩
 
 end RuessHelpers
 
@@ -781,24 +795,25 @@ private noncomputable def sepStep {K : Set (lp (fun _ : ℕ ↦ 𝕜) 1)} {ε : 
     { f : Fin (k + 1) → lp (fun _ : ℕ ↦ 𝕜) 1 //
       (∀ i, f i ∈ K) ∧ ∀ i j, i ≠ j → ε ≤ ‖f i - f j‖ } := by
   classical
-  have hex : ∃ w ∈ K, ∀ i : Fin k, ε ≤ ‖s.1 i - w‖ := by
-    have hnot := hcov (Finset.univ.image s.1 : Set (lp (fun _ : ℕ ↦ 𝕜) 1)) (Finset.finite_toSet _)
+  have hex : ∃ w ∈ K, ∀ i : Fin k, ε ≤ ‖s.val i - w‖ := by
+    have hnot := hcov (Finset.univ.image s.val : Set (lp (fun _ : ℕ ↦ 𝕜) 1))
+      (Finset.finite_toSet _)
     rw [not_subset] at hnot; obtain ⟨w, hwK, hw_not⟩ := hnot
     simp only [mem_iUnion, exists_prop, Finset.mem_coe, Finset.mem_image, Finset.mem_univ,
       true_and, not_exists, not_and, Metric.mem_ball, not_lt, dist_eq_norm] at hw_not
-    exact ⟨w, hwK, fun i ↦ by simpa only [norm_sub_rev] using hw_not (s.1 i) ⟨i, rfl⟩⟩
+    exact ⟨w, hwK, fun i ↦ by simpa only [norm_sub_rev] using hw_not (s.val i) ⟨i, rfl⟩⟩
   let w := hex.choose; have hw := hex.choose_spec
-  exact ⟨fun i ↦ if hi : i.1 < k then s.1 ⟨i.1, hi⟩ else w,
+  exact ⟨fun i ↦ if hi : i.val < k then s.val ⟨i.val, hi⟩ else w,
     fun i ↦ by
       dsimp only; split_ifs with hi
-      · exact s.2.1 _
+      · exact s.property.1 _
       · exact hw.1,
     fun i j hij ↦ by
       dsimp only
-      by_cases hi : i.1 < k <;> by_cases hj : j.1 < k <;> simp only [hi, hj, ↓reduceDIte]
-      · exact s.2.2 _ _ fun h ↦ hij (Fin.ext (by simpa using congrArg Fin.val h))
-      · exact hw.2 ⟨i.1, hi⟩
-      · rw [norm_sub_rev]; exact hw.2 ⟨j.1, hj⟩
+      by_cases hi : i.val < k <;> by_cases hj : j.val < k <;> simp only [hi, hj, ↓reduceDIte]
+      · exact s.property.2 _ _ fun h ↦ hij (Fin.ext (by simpa using congrArg Fin.val h))
+      · exact hw.2 ⟨i.val, hi⟩
+      · rw [norm_sub_rev]; exact hw.2 ⟨j.val, hj⟩
       · exact False.elim (hij (Fin.ext (by omega)))⟩
 
 private noncomputable def sepRec {K : Set (lp (fun _ : ℕ ↦ 𝕜) 1)} {ε : ℝ}
@@ -816,19 +831,20 @@ private lemma exists_separated_seq_of_not_isCompact_closure
   have hntb : ¬ TotallyBounded K := fun htb ↦
     hK_ncpt (htb.closure.isCompact_of_isComplete isClosed_closure.isComplete)
   rw [Metric.totallyBounded_iff] at hntb; push Not at hntb; obtain ⟨ε, hε, hcov⟩ := hntb
-  let z : ℕ → lp (fun _ : ℕ ↦ 𝕜) 1 := fun n ↦ (sepRec hcov (n + 1)).1 ⟨n, Nat.lt_succ_self n⟩
-  have hrec_eq (k j : ℕ) (hjk : j < k) : (sepRec hcov k).1 ⟨j, hjk⟩ = z j := by
+  let z : ℕ → lp (fun _ : ℕ ↦ 𝕜) 1 := fun n ↦ (sepRec hcov (n + 1)).val ⟨n, Nat.lt_succ_self n⟩
+  have hrec_eq (k j : ℕ) (hjk : j < k) : (sepRec hcov k).val ⟨j, hjk⟩ = z j := by
     induction k with
     | zero => omega
     | succ k ih =>
       by_cases hj : j = k
       · subst hj; rfl
-      · have hcast : (sepRec hcov (k + 1)).1 ⟨j, hjk⟩ = (sepRec hcov k).1 ⟨j, by omega⟩ := by
+      · have hcast : (sepRec hcov (k + 1)).val ⟨j, hjk⟩ = (sepRec hcov k).val ⟨j, by omega⟩ := by
           dsimp only [sepRec, sepStep]; simp [show j < k by omega]
         exact hcast.trans (ih (by omega))
-  refine ⟨ε, hε, z, fun n ↦ (sepRec hcov (n + 1)).2.1 ⟨n, Nat.lt_succ_self n⟩, fun i j hij ↦ ?_⟩
+  refine ⟨ε, hε, z, fun n ↦ (sepRec hcov (n + 1)).property.1 ⟨n, Nat.lt_succ_self n⟩,
+    fun i j hij ↦ ?_⟩
   let m := max i j + 1; rw [← hrec_eq m i (by omega), ← hrec_eq m j (by omega)]
-  exact (sepRec hcov m).2.2 ⟨i, by omega⟩ ⟨j, by omega⟩
+  exact (sepRec hcov m).property.2 ⟨i, by omega⟩ ⟨j, by omega⟩
     fun h ↦ hij (by simpa using congrArg Fin.val h)
 
 private lemma exists_pointwise_limit_subseq {z : ℕ → lp (fun _ : ℕ ↦ 𝕜) 1} {M : ℝ} (hM : 0 ≤ M)
@@ -853,7 +869,7 @@ private lemma exists_pointwise_limit_subseq {z : ℕ → lp (fun _ : ℕ ↦ �
     simpa only [ENNReal.toReal_one, Real.rpow_one] using
       le_of_tendsto hlim (Eventually.of_forall hle_n)
   exact ⟨σ, ⟨cFun, memℓp_gen' hsum_le⟩, hσ, lp.norm_le_of_forall_sum_le (p := 1) (by norm_num) hM
-    fun s ↦ by simpa only [ENNReal.toReal_one, Real.rpow_one] using hsum_le s, hcFun⟩
+    fun s ↦ by simpa only [ENNReal.toReal_one, Real.rpow_one, lp.coe_mk] using hsum_le s, hcFun⟩
 
 private lemma exists_disjoint_block_subseq {v : ℕ → lp (fun _ : ℕ ↦ 𝕜) 1} {ε η : ℝ} {N₀ : ℕ}
     (hη_pos : 0 < η) (hη_le : η ≤ ε / 12) (hN₀ : ∀ n ≥ N₀, ε / 2 ≤ ‖v n‖)
@@ -970,8 +986,9 @@ private lemma block_ellOne_lower_bound {c : lp (fun _ : ℕ ↦ 𝕜) 1}
       ‖α k‖ * ‖v k i‖ - (∑ j ∈ s, ‖α j‖) * ‖c i‖ - ∑ j ∈ s.erase k, ‖α j‖ * ‖v j i‖ ≤ ‖w i‖ := by
     have heq : α k * v k i = w i - (∑ j ∈ s, α j) * c i - ∑ j ∈ s.erase k, α j * v j i := by
       have hw_eval : w i = (∑ j ∈ s, α j) * c i + ∑ j ∈ s, α j * v j i := by
-        simp only [w, lp.coeFn_sum, Finset.sum_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-          hy_eq, lp.coeFn_add, Pi.add_apply, mul_add, Finset.sum_add_distrib, Finset.sum_mul]
+        simp only [w, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
+          smul_eq_mul, hy_eq, FunLike.coe_add, Pi.add_apply, mul_add, Finset.sum_add_distrib,
+          Finset.sum_mul]
       rw [hw_eval, ← Finset.add_sum_erase s (fun j ↦ α j * v j i) hk]; ring
     have htri : ‖α k * v k i‖ ≤ ‖w i‖ + ‖(∑ j ∈ s, α j) * c i‖ + ‖∑ j ∈ s.erase k, α j * v j i‖ :=
       heq ▸ (norm_sub_le _ _).trans (by gcongr; exact norm_sub_le _ _)
@@ -1070,9 +1087,10 @@ private lemma block_complemented_projection {c : lp (fun _ : ℕ ↦ 𝕜) 1}
     LinearMap.mkContinuous
       { toFun := fun x ↦ ⟨fun k ↦ fk k x, memℓp_gen' fun S ↦ by simpa using hfk_all S x⟩
         map_add' := fun x₁ x₂ ↦ lp.ext (funext fun k ↦ by
-          simp only [lp.coeFn_add, Pi.add_apply, fk, mul_add, Finset.sum_add_distrib])
+          simp only [lp.coe_mk, FunLike.coe_add, Pi.add_apply, fk, mul_add,
+            Finset.sum_add_distrib])
         map_smul' := fun a x ↦ lp.ext (funext fun k ↦ by
-          simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, fk,
+          simp only [lp.coe_mk, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, fk,
             Finset.mul_sum, mul_left_comm]) }
       (3 / ε) fun x ↦ lp.norm_le_of_forall_sum_le (p := 1) (by norm_num) (by positivity) fun S ↦ by
         simpa using hfk_all S x
@@ -1098,7 +1116,7 @@ private lemma block_complemented_projection {c : lp (fun _ : ℕ ↦ 𝕜) 1}
   let H : Submodule 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1) := (Submodule.span 𝕜 (range y)).topologicalClosure
   have hQ_mem (x : lp (fun _ : ℕ ↦ 𝕜) 1) : Q x ∈ H :=
     lp.lpOneFamilyCLM_mem_topologicalClosure y hy_vnbdd (F x)
-  let QH : H →L[𝕜] H := (Q.comp H.subtypeL).codRestrict H fun h ↦ hQ_mem h.1
+  let QH : H →L[𝕜] H := (Q.comp H.subtypeL).codRestrict H fun h ↦ hQ_mem h.val
   have hQ_yk (k : ℕ) : ‖Q (y k) - y k‖ ≤ M * ((6 / ε) * η) := by
     have hTy : y k = T (lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k 1) := by
       dsimp [T]; rw [lpOneFamilyCLM_single, one_smul]
@@ -1108,8 +1126,8 @@ private lemma block_complemented_projection {c : lp (fun _ : ℕ ↦ 𝕜) 1}
       have hcoord (j : ℕ) : ‖(F (y k) - lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k 1) j‖ ≤
           ‖fk j c‖ + (if j ≠ k then ‖fk j (v k)‖ else 0) := by
         have hadd : fk j (y k) = fk j c + fk j (v k) := by
-          simp only [fk, hy_eq, lp.coeFn_add, Pi.add_apply, mul_add, Finset.sum_add_distrib]
-        rw [lp.coeFn_sub, Pi.sub_apply]
+          simp only [fk, hy_eq, FunLike.coe_add, Pi.add_apply, mul_add, Finset.sum_add_distrib]
+        rw [FunLike.coe_sub, Pi.sub_apply]
         change ‖fk j (y k) - lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k (1 : 𝕜) j‖ ≤ _; rw [hadd]
         by_cases hjk : j = k
         · subst hjk; simp [hfk_vk j]
@@ -1179,8 +1197,8 @@ private lemma block_complemented_projection {c : lp (fun _ : ℕ ↦ 𝕜) 1}
     have hinv : ((u⁻¹ : (H →L[𝕜] H)ˣ).val ((u : H →L[𝕜] H) h')) = h' := by
       change (u⁻¹ * u).val h' = h'; simp
     exact congrArg Subtype.val hinv
-  refine ⟨P, ContinuousLinearMap.ext fun x ↦ hP_fix (P x) ((u⁻¹ : (H →L[𝕜] H)ˣ).val _).2,
-    le_antisymm (by rintro _ ⟨x, rfl⟩; exact ((u⁻¹ : (H →L[𝕜] H)ˣ).val _).2)
+  refine ⟨P, ContinuousLinearMap.ext fun x ↦ hP_fix (P x) ((u⁻¹ : (H →L[𝕜] H)ˣ).val _).property,
+    le_antisymm (by rintro _ ⟨x, rfl⟩; exact ((u⁻¹ : (H →L[𝕜] H)ˣ).val _).property)
       (fun h hh ↦ ⟨h, hP_fix h hh⟩), hP_fix⟩
 
 end NicolescuHelpers
@@ -1289,25 +1307,24 @@ private lemma weakSpace_lp_one_not_ellOne {φ : ℕ → ℕ}
   change V ∈ 𝓝 (0 : WeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 1)) at hV
   let q : StrongDual ℝ (lp (fun _ : ℕ ↦ ℝ) 1) →
       Seminorm ℝ (WeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 1)) :=
-    LinearMap.toSeminormFamily (E := WeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 1))
-      (topDualPairing ℝ (lp (fun _ : ℕ ↦ ℝ) 1)).flip
+    (WeakSpace.pairing ℝ (lp (fun _ : ℕ ↦ ℝ) 1)).toSeminormFamily
   have hw : WithSeminorms q :=
-    LinearMap.weakBilin_withSeminorms (topDualPairing ℝ (lp (fun _ : ℕ ↦ ℝ) 1)).flip
+    LinearMap.IsWeak.withSeminorms (WeakSpace.pairing ℝ (lp (fun _ : ℕ ↦ ℝ) 1))
   rw [hw.mem_nhds_iff] at hV; obtain ⟨F, δ, hδ, hFV⟩ := hV
   let L : (Fin (F.card + 1) → ℝ) →ₗ[ℝ] (F → ℝ) :=
-    { toFun := fun c ψ ↦ ∑ j : Fin (F.card + 1), c j * ψ.1 (lp.single 1 (φ j.1) 1)
+    { toFun := fun c ψ ↦ ∑ j : Fin (F.card + 1), c j * ψ.val (lp.single 1 (φ j.val) 1)
       map_add' := fun _ _ ↦ funext fun _ ↦ by simp [add_mul, Finset.sum_add_distrib]
       map_smul' := fun _ _ ↦ funext fun _ ↦ by simp [Finset.mul_sum, mul_assoc] }
   have hfin : Module.finrank ℝ (F → ℝ) < Module.finrank ℝ (Fin (F.card + 1) → ℝ) := by simp
   obtain ⟨c, hc_mem, hc0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     (LinearMap.ker_ne_bot_of_finrank_lt (f := L) hfin)
   let v₀ : Z := ∑ j : Fin (F.card + 1), c j •
-    ⟨toWeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 1) (lp.single 1 (φ j.1) 1),
-      Submodule.le_topologicalClosure _ (Submodule.subset_span (mem_range_self j.1))⟩
+    ⟨toWeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 1) (lp.single 1 (φ j.val) 1),
+      Submodule.le_topologicalClosure _ (Submodule.subset_span (mem_range_self j.val))⟩
   have hker_eval (ψ : StrongDual ℝ (lp (fun _ : ℕ ↦ ℝ) 1)) (hψ : ψ ∈ F) :
-      ψ ((toWeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 1)).symm v₀.1) = 0 := by
-    have hv_coe : (toWeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 1)).symm v₀.1 =
-        ∑ j : Fin (F.card + 1), c j • lp.single (E := fun _ : ℕ ↦ ℝ) 1 (φ j.1) 1 := by
+      ψ ((toWeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 1)).symm v₀.val) = 0 := by
+    have hv_coe : (toWeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 1)).symm v₀.val =
+        ∑ j : Fin (F.card + 1), c j • lp.single (E := fun _ : ℕ ↦ ℝ) 1 (φ j.val) 1 := by
       simp only [v₀, Submodule.coe_sum, SetLike.val_smul, map_sum, map_smul]; rfl
     rw [hv_coe, map_sum]
     simpa only [L, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply, map_smul, smul_eq_mul] using
@@ -1315,8 +1332,8 @@ private lemma weakSpace_lp_one_not_ellOne {φ : ℕ → ℕ}
   have hv_mem : ∀ t : ℝ, t • (v₀ : WeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 1)) ∈ V := fun t ↦ by
     refine hFV ?_; rw [Seminorm.mem_ball_zero]
     refine Seminorm.finset_sup_apply_lt hδ fun ψ hψ ↦ ?_
-    have hq_val : q ψ (t • v₀.1) = ‖ψ ((toWeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 1)).symm (t • v₀.1))‖ :=
-      rfl
+    have hq_val : q ψ (t • v₀.val) =
+        ‖ψ ((toWeakSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 1)).symm (t • v₀.val))‖ := rfl
     rw [hq_val, map_smul, map_smul, hker_eval ψ hψ, smul_zero, norm_zero]; exact hδ
   have hball_all (t : ℝ) : ‖fZ (t • v₀)‖ < 1 := by
     have hmem := hVU (a := t • v₀) (hv_mem t); simpa [Metric.mem_ball, dist_zero_right] using hmem
@@ -1326,14 +1343,15 @@ private lemma weakSpace_lp_one_not_ellOne {φ : ℕ → ℕ}
     rw [map_smul, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hpos.le),
       inv_mul_cancel₀ hpos.ne'] at hlt
     exact lt_irrefl 1 hlt
-  have hev_eq : fZ v₀ = ∑ j : Fin (F.card + 1), c j • lp.single (E := fun _ : ℕ ↦ ℝ) 1 j.1 1 := by
+  have hev_eq : fZ v₀ =
+      ∑ j : Fin (F.card + 1), c j • lp.single (E := fun _ : ℕ ↦ ℝ) 1 j.val 1 := by
     dsimp only [v₀]; rw [map_sum]; refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [map_smul]; congr 1; exact he j.1
+    rw [map_smul]; congr 1; exact he j.val
   obtain ⟨j₀, hj₀⟩ : ∃ j₀ : Fin (F.card + 1), c j₀ ≠ 0 := by
     by_contra hnot; push Not at hnot; exact hc0 (funext hnot)
-  have hcoord := congrArg (fun f : lp (fun _ : ℕ ↦ ℝ) 1 ↦ f j₀.1) hfz0
-  rw [hev_eq, lp.coeFn_zero, Pi.zero_apply, lp.coeFn_sum, Finset.sum_apply] at hcoord
-  simp only [lp.coeFn_smul, Pi.smul_apply, lp.coeFn_single, Pi.single_apply, smul_eq_mul,
+  have hcoord := congrArg (fun f : lp (fun _ : ℕ ↦ ℝ) 1 ↦ f j₀.val) hfz0
+  rw [hev_eq, FunLike.coe_zero, Pi.zero_apply, FunLike.coe_sum, Finset.sum_apply] at hcoord
+  simp only [FunLike.coe_smul, Pi.smul_apply, lp.coeFn_single, Pi.single_apply, smul_eq_mul,
     Fin.val_inj, mul_ite, mul_one, mul_zero] at hcoord
   rw [Finset.sum_ite_eq] at hcoord
   exact hj₀ (by simpa using hcoord)
@@ -1360,7 +1378,7 @@ theorem not_hasRosenthalProperty_weakSpace_lp_one :
     have himg : range x = toWeakSpace ℝ _ '' range (fun n ↦ lp.single 1 n 1) := by
       ext z; simp [x]
     exact himg ▸ isVonNBounded_iff_isVonNBounded_toWeakSpace.mp h1
-  obtain ⟨φ, hφ, hor⟩ := hros.1 x hx_bdd
+  obtain ⟨φ, hφ, hor⟩ := hros.exists_subseq_isWeaklyCauchySeq_or_isEllOneSeq x hx_bdd
   rcases hor with hwc | ⟨S, e, he⟩
   · refine (lp.isEllOneSeq_single_one ℝ).not_isWeaklyCauchySeq_comp_strictMono hφ fun ψ ↦ ?_
     exact hwc
@@ -1368,7 +1386,7 @@ theorem not_hasRosenthalProperty_weakSpace_lp_one :
           { toFun := fun z ↦ ψ ((toWeakSpace ℝ _).symm z)
             map_add' := fun _ _ ↦ map_add ψ _ _
             map_smul' := fun c _ ↦ map_smul ψ c _ }
-        cont := WeakBilin.eval_continuous (topDualPairing ℝ _).flip ψ }
+        cont := LinearMap.IsWeak.continuous_eval (WeakBilin.pairing (topDualPairing ℝ _).flip) ψ }
   · exact weakSpace_lp_one_not_ellOne e he
 
 /-- **Sharpness of local completeness for `S = ⊤`**: `finitelySupportedLpOne ℝ ℕ` is a nontrivial
@@ -1404,7 +1422,7 @@ theorem finitelySupportedLpOne_isEllOneSeq_ne_top :
   let topEquivZ : (Submodule.span ℝ (range x)).topologicalClosure ≃L[ℝ]
       finitelySupportedLpOne ℝ ℕ :=
     { toLinearEquiv := LinearEquiv.ofEq _ _ hx_span ≪≫ₗ Submodule.topEquiv
-      continuous_toFun := continuous_subtype_val, continuous_invFun := continuous_id.subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal, continuous_invFun := continuous_id.subtype_mk _ }
   exact ⟨hnontriv, hasRosenthalProperty_of_normed,
     convenientSpace_iff_completeSpace.not.mpr hnot_comp, x, finitelySupportedLpOne ℝ ℕ,
     topEquivZ, fun _ ↦ rfl, hne_top⟩

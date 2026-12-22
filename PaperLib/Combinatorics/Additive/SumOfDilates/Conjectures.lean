@@ -45,6 +45,11 @@ sum-of-dilates conjectures, and unconditional base cases proved under standard L
 - Unconditional base cases under standard Lean axioms:
   `LinearMap.sumDilateOperatorConjecture_of_det_eq_zero`,
   `Complex.sumDilateAlgebraicConjecture_zero`, and `Complex.sumDilateAlgebraicConjecture_one`.
+
+## References
+
+* D. Krachun, F. Petrov, *Tight lower bound on $|A+\lambda A|$ for algebraic integer $\lambda$*,
+  arXiv:2311.09399 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

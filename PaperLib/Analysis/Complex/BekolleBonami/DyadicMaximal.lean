@@ -3,7 +3,7 @@ module
 public import PaperLib.Analysis.Complex.BekolleBonami.Basic
 
 import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Basic
+import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
 
 /-!
 # Dyadic Békollé–Bonami Maximal Bounds and Weak/Strong-Type Characterizations
@@ -143,7 +143,7 @@ theorem measurable_dyadicBekolleBonamiMaximal (α : ℝ) {Ω : Set ℂ} (hΩ : M
 
 /-! ### 1. Weak-type $(p, p)$ characterization of $B_{p, \mathcal{D}(\alpha), \Omega}$ -/
 
-/-- Forward weak-type $(p, p)$ inequality (`\label{prop:dyadic-bp-characterization}`): if
+/-- Forward weak-type $(p, p)$ inequality: if
 `IsDyadicBekolleBonamiBp α Ω p w`, then `dyadicBekolleBonamiMaximal α Ω` is of weak-type
 $(p, p)$ with respect to `w dA` on `Ω` with constant `dyadicBekolleBonamiChar α Ω p w`. -/
 theorem IsDyadicBekolleBonamiBp.lintegral_dyadicBekolleBonamiMaximal_superlevel_le
@@ -232,10 +232,10 @@ theorem IsDyadicBekolleBonamiBp.lintegral_dyadicBekolleBonamiMaximal_superlevel_
           refine hmul.trans_eq ?_; rw [ENNReal.mul_rpow_of_nonneg _ _ hp1.le]; ring
       _ ≤ _ := by gcongr
   rw [hsup_eq, lintegral_biUnion (Set.to_countable _) hmeas_sq hdisj]
-  calc ∑' q : maxDyadicIndices P, ∫⁻ z in dyadicSquare α q.1.1 q.1.2 ∩ Ω, w z ∂diskArea
+  calc ∑' q : maxDyadicIndices P, ∫⁻ z in dyadicSquare α q.val.1 q.val.2 ∩ Ω, w z ∂diskArea
       ≤ ∑' q : maxDyadicIndices P, dyadicBekolleBonamiChar α Ω p w * a ^ (-p) *
-          ∫⁻ z in dyadicSquare α q.1.1 q.1.2 ∩ Ω, f z ^ p * w z ∂diskArea :=
-        tsum_le_tsum fun q ↦ hcell q.1 q.2
+          ∫⁻ z in dyadicSquare α q.val.1 q.val.2 ∩ Ω, f z ^ p * w z ∂diskArea :=
+        tsum_le_tsum fun q ↦ hcell q.val q.property
     _ ≤ _ := by
         rw [ENNReal.tsum_mul_left, ← lintegral_biUnion (Set.to_countable _) hmeas_sq hdisj]
         gcongr; exact iUnion₂_subset fun _ _ ↦ inter_subset_right
@@ -295,7 +295,7 @@ private lemma lintegral_dyadicSquare_le_of_weakType_avg {α : ℝ} {Ω : Set ℂ
   exact ge_of_tendsto (ENNReal.Tendsto.mul_const
     (ENNReal.Tendsto.const_mul htend_pow (.inr hCtop)) (.inr hItop)) (.of_forall hstep)
 
-/-- Auxiliary measure-comparison inequality (`\label{prop:dyadic-bp-characterization}`):
+/-- Auxiliary measure-comparison inequality:
 if `dyadicBekolleBonamiMaximal α Ω` satisfies weak-type $(p, p)$ boundedness with constant `C`,
 then for every `n, k` (`k < 2 ^ n`) and measurable `K ⊆ dyadicSquare α n k ∩ Ω` with
 `0 < diskArea K`, `∫⁻ z in dyadicSquare α n k ∩ Ω, w z ∂diskArea` is bounded by
@@ -332,7 +332,7 @@ theorem lintegral_dyadicSquare_le_of_weakType {α : ℝ} {Ω : Set ℂ} {p : ℝ
       ← ENNReal.rpow_neg_one (_ / _), ← ENNReal.rpow_mul, neg_one_mul, neg_neg]
   rwa [hf_eq, hf_int, hpow_eq] at hbd
 
-/-- Converse of the weak-type $(p, p)$ characterization (`\label{prop:dyadic-bp-characterization}`):
+/-- Converse of the weak-type $(p, p)$ characterization:
 if `dyadicBekolleBonamiMaximal α Ω` is of weak-type $(p, p)$ on `(Ω, w dA)` with constant
 `C < ∞`, then `IsDyadicBekolleBonamiBp α Ω p w` holds with
 `dyadicBekolleBonamiChar α Ω p w ≤ C`. -/
@@ -443,7 +443,7 @@ theorem isDyadicBekolleBonamiBp_and_char_le_of_weakType {α : ℝ} {Ω : Set ℂ
   exact ⟨isDyadicBekolleBonamiBp_iff.mpr ⟨hp, hw_ae, hw_int, hchar_le.trans_lt hC⟩, hchar_le⟩
 
 /-- Full weak-type $(p, p)$ equivalence for restricted dyadic Békollé–Bonami weights
-(`\label{prop:dyadic-bp-characterization}`): for `1 < p`, measurable `Ω ⊆ ball 0 1`, and
+: for `1 < p`, measurable `Ω ⊆ ball 0 1`, and
 measurable `w` with `0 < ∫⁻ z in Ω, w z ∂diskArea < ∞`, `IsDyadicBekolleBonamiBp α Ω p w`
 holds if and only if `dyadicBekolleBonamiMaximal α Ω` satisfies weak-type $(p, p)$ boundedness
 on `(Ω, w dA)` with some finite constant `C`. -/
@@ -550,7 +550,7 @@ private lemma mul_withDensity_weightedDyadicMaximal_lt_le_setLIntegral {α : ℝ
   rw [hsup_eq, hμw_eq, measure_biUnion (Set.to_countable _) hdisj hmeas_sq,
     ← ENNReal.tsum_mul_left, lintegral_biUnion (Set.to_countable _) hmeas_sq hdisj]
   refine tsum_le_tsum fun q ↦ ?_
-  obtain ⟨_, ⟨hW_pos, hs_lt⟩, _⟩ := q.2; set S := dyadicSquare α q.1.1 q.1.2
+  obtain ⟨_, ⟨hW_pos, hs_lt⟩, _⟩ := q.property; set S := dyadicSquare α q.val.1 q.val.2
   have hW_top : ∫⁻ u in S, w u ∂diskArea ≠ ∞ :=
     ((lintegral_mono_set dyadicSquare_subset_ball).trans_lt hw_int).ne
   rw [withDensity_apply _ measurableSet_dyadicSquare,
@@ -563,7 +563,7 @@ private lemma mul_withDensity_weightedDyadicMaximal_lt_le_setLIntegral {α : ℝ
         rw [mul_right_comm, ENNReal.inv_mul_cancel hW_pos.ne' hW_top, one_mul]
 
 /-- Weak-type $(1, 1)$ inequality for `weightedDyadicMaximal α w` with respect to
-`μ_w = (diskArea.restrict (ball 0 1)).withDensity w` (`\label{lem:weighted-dyadic-maximal}`). -/
+`μ_w = (diskArea.restrict (ball 0 1)).withDensity w`. -/
 theorem mul_withDensity_weightedDyadicMaximal_lt_le {α : ℝ} {w f : ℂ → ℝ≥0∞}
     (hw_meas : Measurable w) (hw_int : ∫⁻ z in ball (0 : ℂ) 1, w z ∂diskArea < ∞)
     (hf_meas : Measurable f) (s : ℝ≥0∞) :
@@ -708,7 +708,7 @@ private lemma lintegral_weightedDyadicMaximal_rpow_le_doob {α : ℝ} {w f : ℂ
           (lintegral_mono fun _ ↦ ENNReal.rpow_le_rpow (min_le_left _ _) hq0.le) _
 
 /-- Quantitative strong-type $L^q(w\,dA)$ bound for `weightedDyadicMaximal α w` (`1 < q`,
-`\label{lem:weighted-dyadic-maximal}`). -/
+ ). -/
 theorem lintegral_weightedDyadicMaximal_rpow_le {α : ℝ} {w f : ℂ → ℝ≥0∞}
     (hw_meas : Measurable w) (hw_int : ∫⁻ z in ball (0 : ℂ) 1, w z ∂diskArea < ∞)
     (hf_meas : Measurable f) {q : ℝ} (hq : 1 < q) :
@@ -808,7 +808,7 @@ private lemma lintegral_dyadicSquare_pos_and_lt_top_and_dual {α : ℝ} {p : ℝ
   exact ⟨⟨hW_pos, (lintegral_mono_set hS_sub).trans_lt hw_int⟩, ⟨hσ_pos, hσ_lt⟩⟩
 
 /-- Lerner's pointwise domination of `dyadicBekolleBonamiMaximal α (ball 0 1)` by a composition of
-two weighted dyadic maximal operators (`\label{prop:dyadic-bp-characterization}`). -/
+two weighted dyadic maximal operators. -/
 theorem dyadicBekolleBonamiMaximal_le_weightedDyadicMaximal {α : ℝ} {p : ℝ}
     {w : ℂ → ℝ≥0∞} (hw : IsDyadicBekolleBonamiBp α (ball (0 : ℂ) 1) p w)
     (hw_meas : Measurable w) (f : ℂ → ℝ≥0∞) (z : ℂ) :
@@ -880,7 +880,7 @@ theorem dyadicBekolleBonamiMaximal_le_weightedDyadicMaximal {α : ℝ} {p : ℝ}
     ENNReal.mul_rpow_of_nonneg _ _ hinv_pos.le] at hr
 
 /-- Quantitative strong-type $(p, p)$ bound for `dyadicBekolleBonamiMaximal α (ball 0 1)` on
-`L^p(ball 0 1, w dA)` (`\label{prop:dyadic-bp-characterization}`). -/
+`L^p(ball 0 1, w dA)`. -/
 theorem IsDyadicBekolleBonamiBp.lintegral_dyadicBekolleBonamiMaximal_rpow_le
     {α : ℝ} {p : ℝ} {w : ℂ → ℝ≥0∞}
     (hw : IsDyadicBekolleBonamiBp α (ball (0 : ℂ) 1) p w) (hw_meas : Measurable w)
@@ -946,7 +946,7 @@ theorem IsDyadicBekolleBonamiBp.lintegral_dyadicBekolleBonamiMaximal_rpow_le
     _ ≤ _ := by gcongr
 
 /-- Lerner's strong-type $(p, p)$ equivalence on the unit disc
-(`\label{prop:dyadic-bp-characterization}`): for `1 < p` and measurable `w` with
+: for `1 < p` and measurable `w` with
 `0 < ∫⁻ z in ball 0 1, w z ∂diskArea < ∞`, `IsDyadicBekolleBonamiBp α (ball 0 1) p w`
 holds if and only if `dyadicBekolleBonamiMaximal α (ball 0 1)` is bounded on
 `L^p(ball 0 1, w dA)`. -/

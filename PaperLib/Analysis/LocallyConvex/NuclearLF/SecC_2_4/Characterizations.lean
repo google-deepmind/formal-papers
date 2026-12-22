@@ -457,15 +457,16 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
 `∑ k : Fin n, x k ⊗ₜ e_k` with canonical basis vectors `e_k = lp.single 1 k.1 1` in `ℓ¹(ℕ, 𝕜)`. -/
 theorem Seminorm.projectiveTensor_lpOne_sum_single (p : Seminorm 𝕜 E) (n : ℕ) (x : Fin n → E) :
     (p.projectiveTensor (normSeminorm 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1)))
-        (∑ k : Fin n, x k ⊗ₜ[𝕜] lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.1 (1 : 𝕜)) =
+        (∑ k : Fin n, x k ⊗ₜ[𝕜] lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.val (1 : 𝕜)) =
       ∑ k : Fin n, p (x k) := by
   refine le_antisymm ?_ ?_
   · calc (p.projectiveTensor (normSeminorm 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1)))
-            (∑ k : Fin n, x k ⊗ₜ[𝕜] lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.1 (1 : 𝕜))
+            (∑ k : Fin n, x k ⊗ₜ[𝕜] lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.val (1 : 𝕜))
         ≤ ∑ k : Fin n, p (x k) *
-            normSeminorm 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1) (lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.1 (1 : 𝕜)) :=
+            normSeminorm 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1) (lp.single (E :=
+                fun _ : ℕ ↦ 𝕜) 1 k.val (1 : 𝕜)) :=
           p.projectiveTensor_le_sum (normSeminorm 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1)) Finset.univ x
-            (fun k : Fin n ↦ lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.1 (1 : 𝕜)) rfl
+            (fun k : Fin n ↦ lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.val (1 : 𝕜)) rfl
       _ = ∑ k : Fin n, p (x k) := by
           refine Finset.sum_congr rfl fun k _ ↦ ?_
           rw [coe_normSeminorm, lp.norm_single (by norm_num : (0 : ℝ≥0∞) < 1), norm_one, mul_one]
@@ -476,11 +477,11 @@ theorem Seminorm.projectiveTensor_lpOne_sum_single (p : Seminorm 𝕜 E) (n : �
     choose φ hφ_norm hφ_val using hex
     let B : E →ₗ[𝕜] lp (fun _ : ℕ ↦ 𝕜) 1 →ₗ[𝕜] 𝕜 :=
       { toFun := fun u ↦
-          { toFun := fun y ↦ ∑ k : Fin n, φ k (p.toPre u) * y k.1
+          { toFun := fun y ↦ ∑ k : Fin n, φ k (p.toPre u) * y k.val
             map_add' := fun y₁ y₂ ↦ by
-              simp only [lp.coeFn_add, Pi.add_apply, mul_add, Finset.sum_add_distrib]
+              simp only [FunLike.coe_add, Pi.add_apply, mul_add, Finset.sum_add_distrib]
             map_smul' := fun c y ↦ by
-              simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
+              simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
                 Finset.mul_sum]
               refine Finset.sum_congr rfl fun k _ ↦ by ring }
         map_add' := fun u₁ u₂ ↦ by
@@ -496,10 +497,10 @@ theorem Seminorm.projectiveTensor_lpOne_sum_single (p : Seminorm 𝕜 E) (n : �
         normSeminorm 𝕜 𝕜 (B u y) ≤ 1 * p u * normSeminorm 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1) y := by
       intro u y
       rw [one_mul, coe_normSeminorm, coe_normSeminorm]
-      change ‖∑ k : Fin n, φ k (p.toPre u) * y k.1‖ ≤ p u * ‖y‖
-      calc ‖∑ k : Fin n, φ k (p.toPre u) * y k.1‖
-          ≤ ∑ k : Fin n, ‖φ k (p.toPre u) * y k.1‖ := norm_sum_le _ _
-        _ ≤ ∑ k : Fin n, p u * ‖y k.1‖ := by
+      change ‖∑ k : Fin n, φ k (p.toPre u) * y k.val‖ ≤ p u * ‖y‖
+      calc ‖∑ k : Fin n, φ k (p.toPre u) * y k.val‖
+          ≤ ∑ k : Fin n, ‖φ k (p.toPre u) * y k.val‖ := norm_sum_le _ _
+        _ ≤ ∑ k : Fin n, p u * ‖y k.val‖ := by
             refine Finset.sum_le_sum fun k _ ↦ ?_
             rw [norm_mul]
             refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
@@ -508,7 +509,7 @@ theorem Seminorm.projectiveTensor_lpOne_sum_single (p : Seminorm 𝕜 E) (n : �
                   rw [Seminorm.norm_toPre]
                   exact mul_le_mul_of_nonneg_right (hφ_norm k) (apply_nonneg p u)
               _ = p u := one_mul _
-        _ = p u * ∑ k : Fin n, ‖y k.1‖ := (Finset.mul_sum _ _ _).symm
+        _ = p u * ∑ k : Fin n, ‖y k.val‖ := (Finset.mul_sum _ _ _).symm
         _ = p u * ∑ m ∈ Finset.range n, ‖y m‖ := by
             rw [Fin.sum_univ_eq_sum_range (fun m ↦ ‖y m‖) n]
         _ ≤ p u * ‖y‖ := by
@@ -517,24 +518,24 @@ theorem Seminorm.projectiveTensor_lpOne_sum_single (p : Seminorm 𝕜 E) (n : �
               fun _ _ ↦ norm_nonneg _).trans_eq (lp.hasSum_norm_one y).tsum_eq
     have hlift_val :
         TensorProduct.lift B
-            (∑ k : Fin n, x k ⊗ₜ[𝕜] lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.1 (1 : 𝕜)) =
+            (∑ k : Fin n, x k ⊗ₜ[𝕜] lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.val (1 : 𝕜)) =
           ((∑ k : Fin n, p (x k) : ℝ) : 𝕜) := by
       rw [map_sum]
       push_cast
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [TensorProduct.lift.tmul]
       change ∑ j : Fin n, φ j (p.toPre (x k)) *
-        (lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.1 (1 : 𝕜)) j.1 = (p (x k) : 𝕜)
+        (lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.val (1 : 𝕜)) j.val = (p (x k) : 𝕜)
       rw [Finset.sum_eq_single k]
       · rw [lp.single_apply_self, mul_one, hφ_val k]
       · intro j _ hjk
-        have hne : j.1 ≠ k.1 := fun h ↦ hjk (Fin.ext h)
-        rw [lp.single_apply_ne (E := fun _ : ℕ ↦ 𝕜) 1 k.1 (1 : 𝕜) hne, mul_zero]
+        have hne : j.val ≠ k.val := fun h ↦ hjk (Fin.ext h)
+        rw [lp.single_apply_ne (E := fun _ : ℕ ↦ 𝕜) 1 k.val (1 : 𝕜) hne, mul_zero]
       · intro hk
         exact absurd (Finset.mem_univ k) hk
     have hbound := p.apply_lift_le_mul_projectiveTensor (normSeminorm 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1))
       (normSeminorm 𝕜 𝕜) B hB_bound
-      (∑ k : Fin n, x k ⊗ₜ[𝕜] lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.1 (1 : 𝕜))
+      (∑ k : Fin n, x k ⊗ₜ[𝕜] lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.val (1 : 𝕜))
     rw [one_mul, hlift_val, coe_normSeminorm, RCLike.norm_ofReal,
       abs_of_nonneg (Finset.sum_nonneg fun _ _ ↦ apply_nonneg p _)] at hbound
     exact hbound
@@ -543,20 +544,20 @@ theorem Seminorm.projectiveTensor_lpOne_sum_single (p : Seminorm 𝕜 E) (n : �
 `∑ k : Fin n, x k ⊗ₜ e_k` by the weak `ℓ¹` norm of `(π_q (x k))_k` in `q.LocalCompletion`. -/
 theorem Seminorm.injectiveTensor_lpOne_sum_single_le (q : Seminorm 𝕜 E) (n : ℕ) (x : Fin n → E) :
     (q.injectiveTensor (normSeminorm 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 1)))
-        (∑ k : Fin n, x k ⊗ₜ[𝕜] lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.1 (1 : 𝕜)) ≤
+        (∑ k : Fin n, x k ⊗ₜ[𝕜] lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.val (1 : 𝕜)) ≤
       TauCeti.weakLpNorm (𝕜 := 𝕜) 1 (fun k : Fin n ↦ q.toLocalCompletion (x k)) := by
   let L := lp (fun _ : ℕ ↦ 𝕜) 1
   let r : Seminorm 𝕜 L := normSeminorm 𝕜 L
   let u : q.Pre ⊗[𝕜] r.Pre :=
     TensorProduct.congr q.toPre r.toPre
-      (∑ k : Fin n, x k ⊗ₜ[𝕜] lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.1 (1 : 𝕜))
+      (∑ k : Fin n, x k ⊗ₜ[𝕜] lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.val (1 : 𝕜))
   rw [Seminorm.injectiveTensor_def]
   change TensorProduct.injectiveSeminorm 𝕜 q.Pre r.Pre u ≤ _
   rw [TensorProduct.injectiveSeminorm_le_iff_forall_norm_contractStrongDual_le (apply_nonneg _ _)]
   intro f hf
   let F : StrongDual 𝕜 q.LocalCompletion :=
     q.localCompletionLift (f.toLinearMap.comp q.toPre.toLinearMap) ‖f‖ fun a ↦ by
-      simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, ContinuousLinearMap.coe_coe,
+      simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ContinuousLinearMap.coe_coe,
         Seminorm.norm_toPre] using f.le_opNorm (q.toPre a)
   have hF_norm : ‖F‖ ≤ 1 :=
     (q.norm_localCompletionLift_le _ ‖f‖ (norm_nonneg f) _).trans hf
@@ -564,14 +565,14 @@ theorem Seminorm.injectiveTensor_lpOne_sum_single_le (q : Seminorm 𝕜 E) (n : 
     q.localCompletionLift_apply_toLocalCompletion _ ‖f‖ _ a
   have hcontract : TensorProduct.contractStrongDual 𝕜 q.Pre r.Pre u f =
       r.toPre (∑ k : Fin n, F (q.toLocalCompletion (x k)) •
-        lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.1 (1 : 𝕜)) := by
+        lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.val (1 : 𝕜)) := by
     simp only [u, map_sum, TensorProduct.congr_tmul, FunLike.coe_sum, Finset.sum_apply,
       TensorProduct.contractStrongDual_tmul, LinearEquiv.map_smul, hF_apply]
   rw [hcontract, Seminorm.norm_toPre, coe_normSeminorm]
   calc ‖∑ k : Fin n, F (q.toLocalCompletion (x k)) •
-          lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.1 (1 : 𝕜)‖
+          lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.val (1 : 𝕜)‖
       ≤ ∑ k : Fin n, ‖F (q.toLocalCompletion (x k)) •
-          lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.1 (1 : 𝕜)‖ := norm_sum_le _ _
+          lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.val (1 : 𝕜)‖ := norm_sum_le _ _
     _ = ∑ k : Fin n, ‖F (q.toLocalCompletion (x k))‖ := by
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         rw [norm_smul, lp.norm_single (by norm_num : (0 : ℝ≥0∞) < 1), norm_one, mul_one]
@@ -601,14 +602,14 @@ theorem IsNuclearSpace.forall_exists_absolutelySumming_one_of_isHomeomorph_toInj
   intro p hp
   obtain ⟨s, C, hs⟩ := hsem p hp (normSeminorm 𝕜 L) continuous_norm
   have hK_ex : ∀ pq : {p' : Seminorm 𝕜 E // Continuous p'} × {q' : Seminorm 𝕜 L // Continuous q'},
-      ∃ K : ℝ≥0, pq.2.1 ≤ K • normSeminorm 𝕜 L := fun pq ↦ by
-    obtain ⟨K, hKpos, hK⟩ := Seminorm.bound_of_continuous_normedSpace pq.2.1 pq.2.2
+      ∃ K : ℝ≥0, pq.2.val ≤ K • normSeminorm 𝕜 L := fun pq ↦ by
+    obtain ⟨K, hKpos, hK⟩ := Seminorm.bound_of_continuous_normedSpace pq.2.val pq.2.property
     exact ⟨⟨K, hKpos.le⟩, fun y ↦ hK y⟩
   choose K hK_le using hK_ex
-  let q : Seminorm 𝕜 E := p ⊔ s.sup (fun pq ↦ K pq • pq.1.1)
+  let q : Seminorm 𝕜 E := p ⊔ s.sup (fun pq ↦ K pq • pq.1.val)
   have hq_cont : Continuous q := by
     have hsup_cont : ∀ t : Finset _,
-        Continuous (⇑(t.sup (fun pq ↦ K pq • pq.1.1) : Seminorm 𝕜 E)) := by
+        Continuous (⇑(t.sup (fun pq ↦ K pq • pq.1.val) : Seminorm 𝕜 E)) := by
       intro t
       classical
       induction t using Finset.induction_on with
@@ -617,31 +618,31 @@ theorem IsNuclearSpace.forall_exists_absolutelySumming_one_of_isHomeomorph_toInj
         exact continuous_const
       | insert a t' ha ih =>
         rw [Finset.sup_insert]
-        exact ((a.1.2).const_smul (K a : ℝ)).sup ih
+        exact ((a.1.property).const_smul (K a : ℝ)).sup ih
     exact hp.sup (hsup_cont s)
   have hpq : p ≤ q := le_sup_left
   refine ⟨q, hq_cont, hpq, ?_⟩
   have hsup_le : ∀ z : E ⊗[𝕜] L,
-      (s.sup (fun pq ↦ pq.1.1.injectiveTensor pq.2.1)) z ≤
+      (s.sup (fun pq ↦ pq.1.val.injectiveTensor pq.2.val)) z ≤
         (q.injectiveTensor (normSeminorm 𝕜 L)) z := fun z ↦ by
     refine Seminorm.finset_sup_apply_le (apply_nonneg _ z) fun pq hpq_mem ↦ ?_
-    have h1 : pq.1.1.injectiveTensor pq.2.1 ≤
-        pq.1.1.injectiveTensor (K pq • normSeminorm 𝕜 L) :=
+    have h1 : pq.1.val.injectiveTensor pq.2.val ≤
+        pq.1.val.injectiveTensor (K pq • normSeminorm 𝕜 L) :=
       Seminorm.injectiveTensor_mono le_rfl (hK_le pq)
-    have h2 : (K pq • pq.1.1) ≤ q :=
-      (Finset.le_sup (f := fun pq ↦ K pq • pq.1.1) hpq_mem).trans le_sup_right
-    have h3 : pq.1.1.injectiveTensor (K pq • normSeminorm 𝕜 L) ≤
-        (1 * K pq) • (pq.1.1.injectiveTensor (normSeminorm 𝕜 L)) :=
+    have h2 : (K pq • pq.1.val) ≤ q :=
+      (Finset.le_sup (f := fun pq ↦ K pq • pq.1.val) hpq_mem).trans le_sup_right
+    have h3 : pq.1.val.injectiveTensor (K pq • normSeminorm 𝕜 L) ≤
+        (1 * K pq) • (pq.1.val.injectiveTensor (normSeminorm 𝕜 L)) :=
       Seminorm.injectiveTensor_le_mul_smul (by simp) le_rfl
-    have h4 : (K pq) • (pq.1.1.injectiveTensor (normSeminorm 𝕜 L)) ≤
+    have h4 : (K pq) • (pq.1.val.injectiveTensor (normSeminorm 𝕜 L)) ≤
         q.injectiveTensor (normSeminorm 𝕜 L) := by
       intro w
-      have hscale : (K pq : ℝ) * (pq.1.1.injectiveTensor (normSeminorm 𝕜 L)) w ≤
-          ((K pq • pq.1.1).injectiveTensor (normSeminorm 𝕜 L)) w := by
+      have hscale : (K pq : ℝ) * (pq.1.val.injectiveTensor (normSeminorm 𝕜 L)) w ≤
+          ((K pq • pq.1.val).injectiveTensor (normSeminorm 𝕜 L)) w := by
         by_cases hKz : K pq = 0
         · simp [hKz, apply_nonneg]
-        · have hinv : pq.1.1 ≤ (K pq)⁻¹ • (K pq • pq.1.1) := fun a ↦ by
-            change pq.1.1 a ≤ ((K pq)⁻¹ : ℝ) * ((K pq : ℝ) * pq.1.1 a)
+        · have hinv : pq.1.val ≤ (K pq)⁻¹ • (K pq • pq.1.val) := fun a ↦ by
+            change pq.1.val a ≤ ((K pq)⁻¹ : ℝ) * ((K pq : ℝ) * pq.1.val a)
             rw [← mul_assoc, inv_mul_cancel₀ (NNReal.coe_ne_zero.2 hKz), one_mul]
           have hle' := Seminorm.injectiveTensor_le_mul_smul hinv
             (by rw [one_smul] : normSeminorm 𝕜 L ≤ (1 : ℝ≥0) • normSeminorm 𝕜 L) w
@@ -677,11 +678,11 @@ theorem IsNuclearSpace.forall_exists_absolutelySumming_one_of_isHomeomorph_toInj
       rw [Seminorm.localLinkingOfLe_apply_toLocalCompletion, Seminorm.norm_toLocalCompletion]
     rw [hnorm, ← p.projectiveTensor_lpOne_sum_single n x]
     calc (p.projectiveTensor (normSeminorm 𝕜 L))
-            (∑ k : Fin n, x k ⊗ₜ[𝕜] lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.1 (1 : 𝕜))
-        ≤ (C : ℝ) * (s.sup (fun pq ↦ pq.1.1.injectiveTensor pq.2.1))
-            (∑ k : Fin n, x k ⊗ₜ[𝕜] lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.1 (1 : 𝕜)) := hs _
+            (∑ k : Fin n, x k ⊗ₜ[𝕜] lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.val (1 : 𝕜))
+        ≤ (C : ℝ) * (s.sup (fun pq ↦ pq.1.val.injectiveTensor pq.2.val))
+            (∑ k : Fin n, x k ⊗ₜ[𝕜] lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.val (1 : 𝕜)) := hs _
       _ ≤ (C : ℝ) * (q.injectiveTensor (normSeminorm 𝕜 L))
-            (∑ k : Fin n, x k ⊗ₜ[𝕜] lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.1 (1 : 𝕜)) :=
+            (∑ k : Fin n, x k ⊗ₜ[𝕜] lp.single (E := fun _ : ℕ ↦ 𝕜) 1 k.val (1 : 𝕜)) :=
           mul_le_mul_of_nonneg_left (hsup_le _) C.coe_nonneg
       _ ≤ (C : ℝ) * TauCeti.weakLpNorm (𝕜 := 𝕜) 1 (fun k : Fin n ↦ q.toLocalCompletion (x k)) :=
           mul_le_mul_of_nonneg_left (q.injectiveTensor_lpOne_sum_single_le n x) C.coe_nonneg

@@ -38,6 +38,11 @@ standard Lean axioms.
   `IsHurwitzAdmissible r n n ↔ r ≤ TauCeti.radonHurwitz n` for `0 < r` and `0 < n`.
 - `HurwitzRadon.isHurwitzAdmissible_triple_eq_iff`: Hurwitz's `1, 2, 4, 8` theorem
   `IsHurwitzAdmissible n n n ↔ n = 1 ∨ n = 2 ∨ n = 4 ∨ n = 8` for `0 < n`.
+
+## References
+
+* Hideto Nakashima, *An example of homogeneous cones whose basic relative invariant has maximal
+  degree*, arXiv:2405.09089 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -745,10 +750,11 @@ private lemma finrank_eq_two_mul_inf_ker {E : Type*} [AddCommGroup E] [Module �
     exact Submodule.add_mem_sup hxp hxm
   have heq_rank : Module.finrank ℝ Vp = Module.finrank ℝ Vm := by
     let e : Vp ≃ₗ[ℝ] Vm :=
-      { toFun := fun x ↦ ⟨Q x, (hmem_Vm _).mpr ⟨hQU x ((hmem_Vp x).mp x.2).1, by
-          rw [hPQ, ((hmem_Vp x).mp x.2).2]⟩⟩
-        invFun := fun y ↦ ⟨-Q y, (hmem_Vp _).mpr ⟨U.neg_mem (hQU y ((hmem_Vm y).mp y.2).1), by
-          rw [map_neg, hPQ, ((hmem_Vm y).mp y.2).2, map_neg, neg_neg]⟩⟩
+      { toFun := fun x ↦ ⟨Q x, (hmem_Vm _).mpr ⟨hQU x ((hmem_Vp x).mp x.property).1, by
+          rw [hPQ, ((hmem_Vp x).mp x.property).2]⟩⟩
+        invFun := fun y ↦ ⟨-Q y, (hmem_Vp _).mpr ⟨U.neg_mem (hQU y
+            ((hmem_Vm y).mp y.property).1), by
+          rw [map_neg, hPQ, ((hmem_Vm y).mp y.property).2, map_neg, neg_neg]⟩⟩
         map_add' := fun x y ↦ Subtype.ext (map_add Q (x : E) (y : E))
         map_smul' := fun c x ↦ Subtype.ext (map_smul Q c (x : E))
         left_inv := fun x ↦ Subtype.ext (by simp [hQ])

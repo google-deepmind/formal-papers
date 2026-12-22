@@ -42,6 +42,11 @@ truncation property.
   `ProbabilityTheory.map_virtualIsometryProd_sphereProdMeasure`,
   `Matrix.virtualIsometryProd_col_eq_tail`: product sphere measure pushes forward to
   `haarProb U(n)`, with the last `n - k` columns determined by `R̃_n * ... * R̃_{k+1}`.
+
+## References
+
+* Benoît Collins, Sho Matsumoto, *Weingarten Calculus with Virtual Isometries*, arXiv:2510.21186
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -59,14 +64,14 @@ section BlockEmbed
 `k × k` block and `1` along the remaining diagonal entries. -/
 def blockEmbedMat {k n : ℕ} (A : Matrix (Fin k) (Fin k) ℂ) : Matrix (Fin n) (Fin n) ℂ :=
   Matrix.of fun i j ↦
-    if hi : i.1 < k then
-      if hj : j.1 < k then A ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0
+    if hi : i.val < k then
+      if hj : j.val < k then A ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0
     else if i = j then 1 else 0
 
 @[simp]
 theorem blockEmbedMat_apply_lt_lt {k n : ℕ} (A : Matrix (Fin k) (Fin k) ℂ)
-    {i j : Fin n} (hi : i.1 < k) (hj : j.1 < k) :
-    blockEmbedMat A i j = A ⟨i.1, hi⟩ ⟨j.1, hj⟩ := by
+    {i j : Fin n} (hi : i.val < k) (hj : j.val < k) :
+    blockEmbedMat A i j = A ⟨i.val, hi⟩ ⟨j.val, hj⟩ := by
   simp [blockEmbedMat, hi, hj]
 
 theorem blockEmbedMat_apply_castLE {k n : ℕ} (hk : k ≤ n) (A : Matrix (Fin k) (Fin k) ℂ)
@@ -76,24 +81,24 @@ theorem blockEmbedMat_apply_castLE {k n : ℕ} (hk : k ≤ n) (A : Matrix (Fin k
 
 @[simp]
 theorem blockEmbedMat_apply_ge {k n : ℕ} (A : Matrix (Fin k) (Fin k) ℂ)
-    {i j : Fin n} (hi : k ≤ i.1) :
+    {i j : Fin n} (hi : k ≤ i.val) :
     blockEmbedMat A i j = if i = j then 1 else 0 := by
-  have hnot : ¬i.1 < k := Nat.not_lt.mpr hi
+  have hnot : ¬i.val < k := Nat.not_lt.mpr hi
   simp [blockEmbedMat, hnot]
 
 @[simp]
 theorem blockEmbedMat_apply_lt_ge {k n : ℕ} (A : Matrix (Fin k) (Fin k) ℂ)
-    {i j : Fin n} (hi : i.1 < k) (hj : k ≤ j.1) :
+    {i j : Fin n} (hi : i.val < k) (hj : k ≤ j.val) :
     blockEmbedMat A i j = 0 := by
-  have hnot : ¬j.1 < k := Nat.not_lt.mpr hj
+  have hnot : ¬j.val < k := Nat.not_lt.mpr hj
   simp [blockEmbedMat, hi, hnot]
 
 @[simp]
 theorem blockEmbedMat_one {k n : ℕ} :
     blockEmbedMat (n := n) (1 : Matrix (Fin k) (Fin k) ℂ) = 1 := by
   ext i j
-  by_cases hi : i.1 < k
-  · by_cases hj : j.1 < k
+  by_cases hi : i.val < k
+  · by_cases hj : j.val < k
     · simp [blockEmbedMat, hi, hj, Matrix.one_apply, Fin.ext_iff]
     · have hne : i ≠ j := fun h ↦ hj (h ▸ hi)
       simp [blockEmbedMat, hi, hj, Matrix.one_apply, hne]
@@ -103,30 +108,31 @@ theorem blockEmbedMat_mul {k n : ℕ} (hk : k ≤ n) (A B : Matrix (Fin k) (Fin 
     blockEmbedMat (n := n) (A * B) = blockEmbedMat (n := n) A * blockEmbedMat (n := n) B := by
   ext i j
   rw [Matrix.mul_apply]
-  by_cases hi : i.1 < k
-  · by_cases hj : j.1 < k
+  by_cases hi : i.val < k
+  · by_cases hj : j.val < k
     · rw [blockEmbedMat_apply_lt_lt (A * B) hi hj, Matrix.mul_apply]
       have hcongr :
           ∑ l : Fin n, blockEmbedMat (n := n) A i l * blockEmbedMat (n := n) B l j =
-            ∑ l ∈ Finset.univ.filter (fun l : Fin n ↦ l.1 < k),
+            ∑ l ∈ Finset.univ.filter (fun l : Fin n ↦ l.val < k),
               blockEmbedMat (n := n) A i l * blockEmbedMat (n := n) B l j := by
         refine (Finset.sum_subset (Finset.filter_subset _ _) fun l _ hl ↦ ?_).symm
-        have hlge : k ≤ l.1 := Nat.not_lt.mp (by simpa using hl)
+        have hlge : k ≤ l.val := Nat.not_lt.mp (by simpa using hl)
         rw [blockEmbedMat_apply_lt_ge A hi hlge, zero_mul]
       rw [hcongr]
       refine Finset.sum_bij (fun (l : Fin k) _ ↦ Fin.castLE hk l)
         (fun (l : Fin k) _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, l.isLt⟩)
         (fun a _ b _ hab ↦ Fin.castLE_injective hk hab)
-        (fun l hl ↦ ⟨(⟨l.1, (Finset.mem_filter.mp hl).2⟩ : Fin k), Finset.mem_univ _, Fin.ext rfl⟩)
+        (fun l hl ↦
+          ⟨(⟨l.val, (Finset.mem_filter.mp hl).2⟩ : Fin k), Finset.mem_univ _, Fin.ext rfl⟩)
         fun l _ ↦ ?_
       simp [blockEmbedMat, hi, hj, l.isLt]
-    · have hjge : k ≤ j.1 := Nat.not_lt.mp hj
+    · have hjge : k ≤ j.val := Nat.not_lt.mp hj
       rw [blockEmbedMat_apply_lt_ge (A * B) hi hjge]
       refine (Finset.sum_eq_zero fun l _ ↦ ?_).symm
-      by_cases hl : l.1 < k
+      by_cases hl : l.val < k
       · rw [blockEmbedMat_apply_lt_ge B hl hjge, mul_zero]
       · rw [blockEmbedMat_apply_lt_ge A hi (Nat.not_lt.mp hl), zero_mul]
-  · have hige : k ≤ i.1 := Nat.not_lt.mp hi
+  · have hige : k ≤ i.val := Nat.not_lt.mp hi
     rw [blockEmbedMat_apply_ge (A * B) hige]
     have hterm : ∀ l : Fin n,
         blockEmbedMat (n := n) A i l * blockEmbedMat (n := n) B l j =
@@ -138,12 +144,12 @@ theorem blockEmbedMat_mul {k n : ℕ} (hk : k ≤ n) (A B : Matrix (Fin k) (Fin 
 theorem blockEmbedMat_conjTranspose {k n : ℕ} (A : Matrix (Fin k) (Fin k) ℂ) :
     (blockEmbedMat (n := n) A)ᴴ = blockEmbedMat (n := n) Aᴴ := by
   ext i j
-  by_cases hi : i.1 < k <;> by_cases hj : j.1 < k
+  by_cases hi : i.val < k <;> by_cases hj : j.val < k
   · simp [blockEmbedMat, hi, hj]
-  · have hjge : k ≤ j.1 := Nat.not_lt.mp hj
+  · have hjge : k ≤ j.val := Nat.not_lt.mp hj
     have hne : j ≠ i := by rintro rfl; omega
     simp [blockEmbedMat, hi, hj, hne]
-  · have hige : k ≤ i.1 := Nat.not_lt.mp hi
+  · have hige : k ≤ i.val := Nat.not_lt.mp hi
     have hne : j ≠ i := by rintro rfl; omega
     simp [blockEmbedMat, hi, hj, hne.symm]
   · simp only [Matrix.conjTranspose_apply, blockEmbedMat, Matrix.of_apply, hi, ↓reduceDIte, hj]
@@ -159,13 +165,13 @@ theorem blockEmbedMat_mem_unitaryGroup {k n : ℕ} (hk : k ≤ n) {U : Matrix (F
 
 /-- Top-left block monoid embedding `U(k) →* U(n)` for `k ≤ n`. -/
 def blockEmbed {k n : ℕ} (hk : k ≤ n) : unitaryGroup (Fin k) ℂ →* unitaryGroup (Fin n) ℂ where
-  toFun U := ⟨blockEmbedMat (n := n) U.1, blockEmbedMat_mem_unitaryGroup hk U.2⟩
+  toFun U := ⟨blockEmbedMat (n := n) U.val, blockEmbedMat_mem_unitaryGroup hk U.property⟩
   map_one' := Subtype.ext blockEmbedMat_one
-  map_mul' U V := Subtype.ext (blockEmbedMat_mul hk U.1 V.1)
+  map_mul' U V := Subtype.ext (blockEmbedMat_mul hk U.val V.val)
 
 @[simp]
 theorem coe_blockEmbed {k n : ℕ} (hk : k ≤ n) (U : unitaryGroup (Fin k) ℂ) :
-    (blockEmbed hk U : Matrix (Fin n) (Fin n) ℂ) = blockEmbedMat (n := n) U.1 :=
+    (blockEmbed hk U : Matrix (Fin n) (Fin n) ℂ) = blockEmbedMat (n := n) U.val :=
   rfl
 
 @[simp]
@@ -191,16 +197,16 @@ theorem blockEmbed_trans {k m n : ℕ} (hkm : k ≤ m) (hmn : m ≤ n)
     (U : unitaryGroup (Fin k) ℂ) :
     blockEmbed hmn (blockEmbed hkm U) = blockEmbed (hkm.trans hmn) U := by
   ext i j
-  by_cases hi : i.1 < k
-  · have him : i.1 < m := lt_of_lt_of_le hi hkm
-    by_cases hj : j.1 < k
-    · have hjm : j.1 < m := lt_of_lt_of_le hj hkm
+  by_cases hi : i.val < k
+  · have him : i.val < m := lt_of_lt_of_le hi hkm
+    by_cases hj : j.val < k
+    · have hjm : j.val < m := lt_of_lt_of_le hj hkm
       simp [blockEmbedMat, hi, hj, him, hjm]
-    · by_cases hjm : j.1 < m
+    · by_cases hjm : j.val < m
       · simp [blockEmbedMat, hi, hj, him, hjm]
       · simp [blockEmbedMat, hi, hj, him, hjm]
-  · by_cases him : i.1 < m
-    · by_cases hjm : j.1 < m
+  · by_cases him : i.val < m
+    · by_cases hjm : j.val < m
       · simp [blockEmbedMat, hi, him, hjm, Fin.ext_iff]
       · have hne_ij : i ≠ j := fun h ↦ hjm (h ▸ him)
         simp [blockEmbedMat, hi, him, hjm, hne_ij]
@@ -211,19 +217,21 @@ theorem continuous_blockEmbed {k n : ℕ} (hk : k ≤ n) :
     Continuous (blockEmbed hk) := by
   refine Continuous.subtype_mk ?_ _
   refine continuous_matrix fun i j ↦ ?_
-  by_cases hi : i.1 < k
-  · by_cases hj : j.1 < k
-    · have hfn : (fun U : unitaryGroup (Fin k) ℂ ↦ blockEmbedMat (n := n) U.1 i j) =
-          fun U ↦ U.1 ⟨i.1, hi⟩ ⟨j.1, hj⟩ := funext fun U ↦ blockEmbedMat_apply_lt_lt U.1 hi hj
+  by_cases hi : i.val < k
+  · by_cases hj : j.val < k
+    · have hfn : (fun U : unitaryGroup (Fin k) ℂ ↦ blockEmbedMat (n := n) U.val i j) =
+          fun U ↦ U.val ⟨i.val, hi⟩ ⟨j.val, hj⟩ :=
+        funext fun U ↦ blockEmbedMat_apply_lt_lt U.val hi hj
       rw [hfn]
-      exact Continuous.matrix_elem continuous_subtype_val (⟨i.1, hi⟩ : Fin k) (⟨j.1, hj⟩ : Fin k)
-    · have hfn : (fun U : unitaryGroup (Fin k) ℂ ↦ blockEmbedMat (n := n) U.1 i j) = 0 :=
-        funext fun U ↦ blockEmbedMat_apply_lt_ge U.1 hi (Nat.not_lt.mp hj)
+      exact Continuous.matrix_elem continuous_subtypeVal
+        (⟨i.val, hi⟩ : Fin k) (⟨j.val, hj⟩ : Fin k)
+    · have hfn : (fun U : unitaryGroup (Fin k) ℂ ↦ blockEmbedMat (n := n) U.val i j) = 0 :=
+        funext fun U ↦ blockEmbedMat_apply_lt_ge U.val hi (Nat.not_lt.mp hj)
       rw [hfn]
       exact continuous_const
-  · have hfn : (fun U : unitaryGroup (Fin k) ℂ ↦ blockEmbedMat (n := n) U.1 i j) =
+  · have hfn : (fun U : unitaryGroup (Fin k) ℂ ↦ blockEmbedMat (n := n) U.val i j) =
         fun _ ↦ if i = j then 1 else 0 :=
-      funext fun U ↦ blockEmbedMat_apply_ge U.1 (Nat.not_lt.mp hi)
+      funext fun U ↦ blockEmbedMat_apply_ge U.val (Nat.not_lt.mp hi)
     rw [hfn]
     exact continuous_const
 
@@ -297,8 +305,8 @@ theorem measurable_virtualIsometryProd :
     have hmul : Measurable fun q : unitaryGroup (Fin (n + 1)) ℂ × unitaryGroup (Fin (n + 1)) ℂ ↦
         q.1 * q.2 :=
       Measurable.subtype_mk
-        ((measurable_subtype_coe.comp measurable_fst).mul
-          (measurable_subtype_coe.comp measurable_snd))
+        ((measurable_subtypeVal.comp measurable_fst).mul
+          (measurable_subtypeVal.comp measurable_snd))
     have hfun : virtualIsometryProd (n + 1) = fun x ↦
         reflectionUnitary (sphereCast (congrArg (· + 1) (Fin.val_last n)) (x (Fin.last n))) *
           unitaryBlockDiagOne (virtualIsometryProd n fun k ↦ x k.castSucc) :=
@@ -342,7 +350,7 @@ theorem virtualIsometryProd_eq_list_prod :
     have hlast : virtualIsometryFactor x (Fin.last n) =
         reflectionUnitary (sphereCast (congrArg (· + 1) (Fin.val_last n)) (x (Fin.last n))) := by
       dsimp only [virtualIsometryFactor, sphereCast]
-      have hval : (Fin.last n).1 = n := Fin.val_last n
+      have hval : (Fin.last n).val = n := Fin.val_last n
       have hstep : ∀ (m : ℕ) (hm : m = n) (hm' : m + 1 ≤ n + 1)
           (v : Metric.sphere (0 : EuclideanSpace ℂ (Fin (m + 1))) 1),
           blockEmbed hm' (reflectionUnitary v) =
@@ -350,7 +358,7 @@ theorem virtualIsometryProd_eq_list_prod :
         intro m hm hm' v
         subst hm
         exact blockEmbed_refl (reflectionUnitary v)
-      exact hstep (Fin.last n).1 hval (Fin.last n).isLt (x (Fin.last n))
+      exact hstep (Fin.last n).val hval (Fin.last n).isLt (x (Fin.last n))
     have hmap : unitaryBlockDiagOne
         (((List.finRange n).reverse.map (virtualIsometryFactor fun k ↦ x k.castSucc)).prod) =
         (((List.finRange n).map Fin.castSucc).reverse.map (virtualIsometryFactor x)).prod := by
@@ -396,18 +404,18 @@ theorem virtualIsometryProd_eq_tail_mul_head {n k : ℕ} (hk : k ≤ n)
 
 /-- Multiplying on the right by `blockEmbed hk V` preserves all columns `j` with `k ≤ j.1`. -/
 theorem mul_blockEmbed_apply_ge {k n : ℕ} (hk : k ≤ n) (A : unitaryGroup (Fin n) ℂ)
-    (V : unitaryGroup (Fin k) ℂ) (i : Fin n) {j : Fin n} (hj : k ≤ j.1) :
+    (V : unitaryGroup (Fin k) ℂ) (i : Fin n) {j : Fin n} (hj : k ≤ j.val) :
     ((A * blockEmbed hk V : unitaryGroup (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ) i j =
       (A : Matrix (Fin n) (Fin n) ℂ) i j := by
   rw [Submonoid.coe_mul, Matrix.mul_apply, coe_blockEmbed]
   have hterm : ∀ l : Fin n,
-      (A : Matrix (Fin n) (Fin n) ℂ) i l * blockEmbedMat (n := n) V.1 l j =
+      (A : Matrix (Fin n) (Fin n) ℂ) i l * blockEmbedMat (n := n) V.val l j =
         if l = j then (A : Matrix (Fin n) (Fin n) ℂ) i j else 0 := fun l ↦ by
-    by_cases hl : l.1 < k
+    by_cases hl : l.val < k
     · have hne : l ≠ j := fun h ↦ by omega
-      simp [blockEmbedMat_apply_lt_ge V.1 hl hj, hne]
-    · have hlge : k ≤ l.1 := Nat.not_lt.mp hl
-      rw [blockEmbedMat_apply_ge V.1 hlge]
+      simp [blockEmbedMat_apply_lt_ge V.val hl hj, hne]
+    · have hlge : k ≤ l.val := Nat.not_lt.mp hl
+      rw [blockEmbedMat_apply_ge V.val hlge]
       by_cases hlj : l = j <;> simp [hlj]
   rw [Finset.sum_congr rfl fun l _ ↦ hterm l]
   simp
@@ -416,7 +424,7 @@ theorem mul_blockEmbed_apply_ge {k n : ℕ} (hk : k ≤ n) (A : unitaryGroup (Fi
 `virtualIsometryTail k x` (`R̃_n * ... * R̃_{k+1}`). -/
 theorem virtualIsometryProd_col_eq_tail {n k : ℕ} (hk : k ≤ n)
     (x : ∀ j : Fin n, Metric.sphere (0 : EuclideanSpace ℂ (Fin (j + 1))) 1)
-    (i : Fin n) {j : Fin n} (hj : k ≤ j.1) :
+    (i : Fin n) {j : Fin n} (hj : k ≤ j.val) :
     (virtualIsometryProd n x : Matrix (Fin n) (Fin n) ℂ) i j =
       (virtualIsometryTail k x : Matrix (Fin n) (Fin n) ℂ) i j := by
   rw [virtualIsometryProd_eq_tail_mul_head hk x]
@@ -443,7 +451,7 @@ private lemma measurable_unitary_smul_sphere {n : ℕ} (W : Matrix.unitaryGroup 
     ext x i
     rw [Function.comp_apply, LinearIsometryEquiv.coe_smul_unitSphere]
   rw [hfn]
-  exact (Matrix.UnitaryGroup.toLinearIsometryEquiv W).continuous.comp continuous_subtype_val
+  exact (Matrix.UnitaryGroup.toLinearIsometryEquiv W).continuous.comp continuous_subtypeVal
 
 /-- Left multiplication by `W ∈ U(n + 1)` acts on the product `S^{2n+1} × U(n)` as the skew map
 `(x, V) ↦ (W • x, neretinProj (W * reflectionUnitary x) * V)`. -/
@@ -463,15 +471,15 @@ private lemma measurable_skewLeftAction {n : ℕ} (W : Matrix.unitaryGroup (Fin 
   have hmul : Measurable fun x : Metric.sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 ↦
       W * Matrix.reflectionUnitary x := by
     refine Measurable.subtype_mk ?_
-    exact measurable_const.mul (measurable_subtype_coe.comp Matrix.measurable_reflectionUnitary)
+    exact measurable_const.mul (measurable_subtypeVal.comp Matrix.measurable_reflectionUnitary)
   have h2 : Measurable fun p : Metric.sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 ×
       Matrix.unitaryGroup (Fin n) ℂ ↦
       Matrix.neretinProj (W * Matrix.reflectionUnitary p.1) * p.2 := by
     have hm : Measurable fun q : Matrix.unitaryGroup (Fin n) ℂ × Matrix.unitaryGroup (Fin n) ℂ ↦
         q.1 * q.2 :=
       Measurable.subtype_mk
-        ((measurable_subtype_coe.comp measurable_fst).mul
-          (measurable_subtype_coe.comp measurable_snd))
+        ((measurable_subtypeVal.comp measurable_fst).mul
+          (measurable_subtypeVal.comp measurable_snd))
     exact hm.comp
       ((Matrix.measurable_neretinProj.comp (hmul.comp measurable_fst)).prodMk measurable_snd)
   exact h1.prodMk h2
@@ -542,7 +550,7 @@ theorem map_reflectionBlockEquiv_uniformSphereMeasure_prod_haarProb (n : ℕ) :
     have hcomp : ((W * ·) ∘ Matrix.reflectionBlockEquiv) =
         Matrix.reflectionBlockEquiv ∘ skewLeftAction W := by
       ext ⟨x, V⟩ i j
-      exact congrArg (fun M : Matrix.unitaryGroup (Fin (n + 1)) ℂ ↦ M.1 i j)
+      exact congrArg (fun M : Matrix.unitaryGroup (Fin (n + 1)) ℂ ↦ M.val i j)
         (Matrix.mul_reflectionBlockEquiv W x V)
     rw [hcomp,
       ← Measure.map_map Matrix.reflectionBlockEquiv.measurable (measurable_skewLeftAction W),
@@ -614,21 +622,21 @@ private lemma measurePreserving_sphereCastEquiv {m n : ℕ} (h : m = n) :
   exact MeasurePreserving.id _
 
 private def piCastEquiv {n : ℕ} (g : Fin n → Fin (n + 1)) (hg : g = Fin.castSucc) :
-    (∀ k : Fin n, Metric.sphere (0 : EuclideanSpace ℂ (Fin ((g k).1 + 1))) 1) ≃ᵐ
-      (∀ k : Fin n, Metric.sphere (0 : EuclideanSpace ℂ (Fin (k.1 + 1))) 1) := by
+    (∀ k : Fin n, Metric.sphere (0 : EuclideanSpace ℂ (Fin ((g k).val + 1))) 1) ≃ᵐ
+      (∀ k : Fin n, Metric.sphere (0 : EuclideanSpace ℂ (Fin (k.val + 1))) 1) := by
   subst hg
   exact MeasurableEquiv.refl _
 
 private lemma measurePreserving_piCastEquiv {n : ℕ} (g : Fin n → Fin (n + 1))
     (hg : g = Fin.castSucc) :
     MeasurePreserving (piCastEquiv g hg)
-      (Measure.pi fun k : Fin n ↦ uniformSphereMeasure (EuclideanSpace ℂ (Fin ((g k).1 + 1))))
+      (Measure.pi fun k : Fin n ↦ uniformSphereMeasure (EuclideanSpace ℂ (Fin ((g k).val + 1))))
       (sphereProdMeasure n) := by
   subst hg
   exact MeasurePreserving.id _
 
 private lemma piCastEquiv_comp_apply {n : ℕ}
-    (x : ∀ k : Fin (n + 1), Metric.sphere (0 : EuclideanSpace ℂ (Fin (k.1 + 1))) 1)
+    (x : ∀ k : Fin (n + 1), Metric.sphere (0 : EuclideanSpace ℂ (Fin (k.val + 1))) 1)
     (g : Fin n → Fin (n + 1)) (hg : g = Fin.castSucc) :
     piCastEquiv g hg (fun k : Fin n ↦ x (g k)) = fun k : Fin n ↦ x k.castSucc := by
   subst hg
@@ -655,9 +663,9 @@ theorem map_virtualIsometryProd_sphereProdMeasure :
       simp [huniv]
   | n + 1 => by
     let α : Fin (n + 1) → Type _ :=
-      fun k ↦ Metric.sphere (0 : EuclideanSpace ℂ (Fin (k.1 + 1))) 1
+      fun k ↦ Metric.sphere (0 : EuclideanSpace ℂ (Fin (k.val + 1))) 1
     let μk : ∀ k : Fin (n + 1), Measure (α k) :=
-      fun k ↦ uniformSphereMeasure (EuclideanSpace ℂ (Fin (k.1 + 1)))
+      fun k ↦ uniformSphereMeasure (EuclideanSpace ℂ (Fin (k.val + 1)))
     have : ∀ k : Fin (n + 1), IsProbabilityMeasure (μk k) := fun k ↦ inferInstance
     let e0 : (∀ k : Fin (n + 1), α k) ≃ᵐ
         α (Fin.last n) × (∀ k : Fin n, α ((Fin.last n).succAbove k)) :=

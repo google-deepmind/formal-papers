@@ -2,7 +2,9 @@ module
 
 public import PaperLib.GroupTheory.Commutator.RestrictedLowerCentral
 public import Mathlib.Algebra.MonoidAlgebra.Basic
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Nilpotent
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Quotient
 
 import PaperLib.GroupTheory.PGroup.NormalAbelian
 import Mathlib.Algebra.CharP.Algebra
@@ -38,6 +40,11 @@ $F[G]$ filtering $\Delta_F(G)^m$, establishing $D_n(F[G]) = \Gamma_n(G)$ for all
   `MonoidAlgebra.restrictedLowerPCentralSeries_le_dimensionSubgroup`,
   `MonoidAlgebra.exists_restrictedLowerPCentralSeries_eq_bot`, `MonoidAlgebra.exists_jenningsBasis`,
   `MonoidAlgebra.dimensionSubgroup_eq_restrictedLowerPCentralSeries`.
+
+## References
+
+* Czesław Bagiński, Kamil Zabielski, *The Modular Isomorphism Problem – the alternative
+  perspective on counterexamples*, arXiv:2406.01810 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -332,7 +339,7 @@ private lemma exists_zassenhaus_refinement {p : ℕ} [Fact p.Prime] (G : Type*) 
     have := (hw_spec r₁).2.2.1; have := (hw_spec r₂).2.2.2; omega
   have hx_exists : ∀ r : Fin t, ∃ g : G, g ∈ G_ r.val ∧ g ∉ G_ (r.val + 1) := fun r ↦ by
     have hstep := hGstep r.val r.isLt
-    refine IsConcreteLE.exists_of_lt (lt_of_le_of_ne hstep.1 fun heq ↦ ?_)
+    refine exists_mem_notMem_of_lt (lt_of_le_of_ne hstep.1 fun heq ↦ ?_)
     have hcard := hstep.2; rw [heq] at hcard; have hp2 : 2 ≤ p := (Fact.out : p.Prime).two_le
     have hpos : 0 < Nat.card ↥(G_ (r.val + 1)) := Nat.card_pos; nlinarith
   choose x hx using hx_exists
@@ -476,20 +483,20 @@ private lemma jenningsElem_eq_list_prod (F : Type*) [Ring F] {G : Type*} [Group 
     {p t : ℕ} [NeZero p] (x : Fin t → G) (w : Fin t → ℕ) {s : ℕ} {e : Fin t → Fin p}
     (he : ∀ r : Fin t, r.val < s → e r = 0) :
     ∃ l : List { r : Fin t // s ≤ r.val },
-      jenningsElem F x e = (l.map fun r ↦ single (x r.1) (1 : F) - 1).prod ∧
-      jenningsWeight w e = (l.map fun r ↦ w r.1).sum := by
+      jenningsElem F x e = (l.map fun r ↦ single (x r.val) (1 : F) - 1).prod ∧
+      jenningsWeight w e = (l.map fun r ↦ w r.val).sum := by
   have hfold : ∀ (L : List (Fin t)), (∀ r ∈ L, s ≤ r.val) →
       ∃ l : List { r : Fin t // s ≤ r.val },
         (L.map fun r ↦ (single (x r) (1 : F) - 1) ^ (e r).val).prod =
-          (l.map fun r ↦ single (x r.1) (1 : F) - 1).prod ∧
-        (L.map fun r ↦ (e r).val * w r).sum = (l.map fun r ↦ w r.1).sum := fun L hL ↦ by
+          (l.map fun r ↦ single (x r.val) (1 : F) - 1).prod ∧
+        (L.map fun r ↦ (e r).val * w r).sum = (l.map fun r ↦ w r.val).sum := fun L hL ↦ by
     induction L with
     | nil => exact ⟨[], rfl, rfl⟩
     | cons r rs ih =>
       obtain ⟨l', hl1, hl2⟩ := ih fun y hy ↦ hL y (List.mem_cons_of_mem r hy)
       exact ⟨List.replicate (e r).val ⟨r, hL r List.mem_cons_self⟩ ++ l',
         by simp [hl1, List.map_replicate, List.prod_replicate],
-        by simp [hl2, List.map_replicate, List.sum_replicate, smul_eq_mul]⟩
+        by simp [hl2, List.map_replicate, List.sum_replicate]⟩
   obtain ⟨l, hl1, hl2⟩ := hfold ((List.finRange t).drop s) fun _ ↦ mem_drop_finRange_ge
   refine ⟨l, (jenningsElem_eq_drop F x he).trans hl1, ?_⟩
   rw [← hl2, jenningsWeight, show ∑ r : Fin t, (e r).val * w r =
@@ -710,23 +717,23 @@ private lemma jenningsSubmodule_mul_le (F : Type*) [Field F] {p : ℕ} [CharP F 
           simp only [mul_add, mul_sub, sub_mul, one_mul, mul_one, single_mul_single, ← mul_assoc]
           abel
         have hlist_mul : ∀ l : List { r : Fin t // s + 1 ≤ r.val },
-            ∃ u' ∈ V (s + 1) (l.map fun r ↦ w r.1).sum,
-            ∃ v' ∈ V (s + 1) ((l.map fun r ↦ w r.1).sum + ws),
-              (l.map fun r ↦ single (x r.1) (1 : F) - 1).prod * Xs = Xs * u' + v' := fun l ↦ by
+            ∃ u' ∈ V (s + 1) (l.map fun r ↦ w r.val).sum,
+            ∃ v' ∈ V (s + 1) ((l.map fun r ↦ w r.val).sum + ws),
+              (l.map fun r ↦ single (x r.val) (1 : F) - 1).prod * Xs = Xs * u' + v' := fun l ↦ by
           induction l with
           | nil =>
             exact ⟨1, one_mem_jenningsSubmodule F w x (s + 1), 0, Submodule.zero_mem _, by simp⟩
           | cons r rs ih_l =>
             obtain ⟨u', hu', v', hv', heq_l⟩ := ih_l
-            obtain ⟨Y, hYV, hcomm⟩ := hXk_comm r.1 r.2
-            let Xr : MonoidAlgebra F G := single (x r.1) (1 : F) - 1
-            have hXrV := single_sub_one_mem_jenningsSubmodule F hp.one_lt w x r.1 r.2
+            obtain ⟨Y, hYV, hcomm⟩ := hXk_comm r.val r.property
+            let Xr : MonoidAlgebra F G := single (x r.val) (1 : F) - 1
+            have hXrV := single_sub_one_mem_jenningsSubmodule F hp.one_lt w x r.val r.property
             refine ⟨(Xr + Y) * u', ?_, Y * u' + Xr * v', ?_, ?_⟩
             · simpa [List.map_cons, List.sum_cons] using hih _ _ _ (add_mem hXrV
                 (jenningsSubmodule_antitone F w x (s + 1) (Nat.le_add_right _ _) hYV)) _ hu'
             · have h1 := hih _ _ _ hYV _ hu'
-              rw [show w r.1 + ws + (rs.map fun r ↦ w r.1).sum =
-                w r.1 + (rs.map fun r ↦ w r.1).sum + ws by ring] at h1
+              rw [show w r.val + ws + (rs.map fun r ↦ w r.val).sum =
+                w r.val + (rs.map fun r ↦ w r.val).sum + ws by ring] at h1
               simpa [List.map_cons, List.sum_cons] using add_mem h1
                 (by simpa [add_assoc] using hih _ _ _ hXrV _ hv')
             · rw [List.map_cons, List.prod_cons, mul_assoc, heq_l, mul_add, ← mul_assoc, hcomm,

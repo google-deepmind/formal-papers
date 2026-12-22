@@ -64,6 +64,11 @@ $\Pi_n(q) = T(q(1)) \cdots T(q(n))$. When $q$ is $n$-periodic, this yields:
   `eq_zero_of_isComplexUnitDiffSolution_of_bdd_of_abs_trace_gt_two`,
   `isBlochMode_const_neg_two_zero`: vanishing of bounded solutions in hyperbolic stop bands and
   band-edge sharpness witness.
+
+## References
+
+* Lucas Dunckley, Bryn Davies, *Hierarchical Band Gaps in Complex Periodic Systems*,
+  arXiv:2401.06689 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

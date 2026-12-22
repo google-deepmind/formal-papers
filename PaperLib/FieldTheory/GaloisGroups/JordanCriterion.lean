@@ -8,7 +8,8 @@ public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import TauCeti.NumberTheory.NewtonPolygon.Basic
 public import TauCeti.NumberTheory.NewtonPolygon.Slopes
 public import TauCeti.NumberTheory.Padics.LogGauge
-public import TauCeti.NumberTheory.Padics.PadicValRat
+public import TauCeti.NumberTheory.Padics.PadicVal.Basic
+public import TauCeti.NumberTheory.Padics.PadicVal.Rat
 
 import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.Tactic.ComputeDegree
@@ -53,6 +54,11 @@ Newton index.
   Jordan's `p`-adic Newton polygon criterion for `Aₙ ≤ Gal(f/ℚ)` and `Gal(f/ℚ) ≅ Sₙ`, together
   with the degree-8 realization
   `Polynomial.Gal.surjective_galActionHom_X_pow_eight_add_six_mul_X_pow_three_add_twelve`.
+
+## References
+
+* John Cullinan, *On the Irreducibility of the Krawtchouck Polynomials*, arXiv:2212.07539 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,35 +73,36 @@ namespace MulAction
 `Nat.card α < 2 * p` acts primitively on `α`. -/
 theorem isPreprimitive_of_isCycle_mem_of_card_lt {α : Type*} [Fintype α] [DecidableEq α]
     {G : Subgroup (Equiv.Perm α)} (hG : MulAction.IsPretransitive G α)
-    {g : Equiv.Perm α} (hg : g ∈ G) (hgc : g.IsCycle) (hgp : g.support.card.Prime)
-    (hlt : Nat.card α < 2 * g.support.card) : MulAction.IsPreprimitive G α := by
+    {g : Equiv.Perm α} (hg : g ∈ G) (hgc : g.IsCycle) (hgp : g.supportFinset.card.Prime)
+    (hlt : Nat.card α < 2 * g.supportFinset.card) : MulAction.IsPreprimitive G α := by
   let H := Subgroup.zpowers g
-  have hmem : ∀ (h : H) (x : α), x ∈ (g.support : Set α) → (h • x) ∈ (g.support : Set α) := by
+  have hmem : ∀ (h : H) (x : α), x ∈ (g.supportFinset : Set α) →
+      (h • x) ∈ (g.supportFinset : Set α) := by
     rintro ⟨h, hh⟩ x hx
     obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp hh
-    change (g ^ k) x ∈ g.support
-    rw [Equiv.Perm.mem_support]
-    rw [Finset.mem_coe, Equiv.Perm.mem_support] at hx
+    change (g ^ k) x ∈ g.supportFinset
+    rw [mem_supportFinset_iff]
+    rw [Finset.mem_coe, mem_supportFinset_iff] at hx
     intro hfix
     have hcomm : g ((g ^ k) x) = (g ^ k) (g x) :=
       Equiv.Perm.congr_fun (Commute.self_zpow g k) x
     rw [hcomm] at hfix
     exact hx ((g ^ k).injective hfix)
-  let S : SubMulAction H α := { carrier := (g.support : Set α), smul_mem' := hmem }
+  let S : SubMulAction H α := { carrier := (g.supportFinset : Set α), smul_mem' := hmem }
   have hStrans : IsPretransitive H S := ⟨fun ⟨x, hx⟩ ⟨y, hy⟩ ↦ by
-    obtain ⟨k, hk⟩ := hgc.sameCycle (Equiv.Perm.mem_support.mp (Finset.mem_coe.mp hx))
-      (Equiv.Perm.mem_support.mp (Finset.mem_coe.mp hy))
+    obtain ⟨k, hk⟩ := hgc.sameCycle (mem_supportFinset_iff.mp (Finset.mem_coe.mp hx))
+      (mem_supportFinset_iff.mp (Finset.mem_coe.mp hy))
     exact ⟨⟨g ^ k, Subgroup.mem_zpowers_iff.mpr ⟨k, rfl⟩⟩, Subtype.ext hk⟩⟩
   have hScard : Nat.Prime (Nat.card S) := by
-    have hcard : Nat.card S = g.support.card := by
-      change Nat.card (g.support : Set α) = g.support.card
+    have hcard : Nat.card S = g.supportFinset.card := by
+      change Nat.card (g.supportFinset : Set α) = g.supportFinset.card
       rw [Nat.card_coe_set_eq, Set.ncard_coe_finset]
     exact hcard ▸ hgp
   have hSprim : IsPreprimitive H S := IsPreprimitive.of_prime_card hScard
   let φ : H →* G := Subgroup.inclusion (Subgroup.zpowers_le.mpr hg)
   let f : S →ₑ[φ] α := { toFun := Subtype.val, map_smul' := fun _ _ ↦ rfl }
-  have hrange : (Set.range f).ncard = g.support.card := by
-    have hr : Set.range f = (g.support : Set α) := Subtype.range_coe
+  have hrange : (Set.range f).ncard = g.supportFinset.card := by
+    have hr : Set.range f = (g.supportFinset : Set α) := Subtype.range_coe
     rw [hr, Set.ncard_coe_finset]
   exact IsPreprimitive.of_card_lt (φ := φ) (f := f) (hrange ▸ hlt)
 
@@ -110,16 +117,16 @@ is a single cycle of length `p`. -/
 theorem exists_isCycle_pow_of_prime_dvd_orderOf_of_card_lt {α : Type*} [Fintype α]
     [DecidableEq α] {p : ℕ} (hp : p.Prime) (hlt : Nat.card α < 2 * p)
     {σ : Equiv.Perm α} (hdvd : p ∣ orderOf σ) :
-    (σ ^ (orderOf σ / p)).IsCycle ∧ (σ ^ (orderOf σ / p)).support.card = p := by
+    (σ ^ (orderOf σ / p)).IsCycle ∧ (σ ^ (orderOf σ / p)).supportFinset.card = p := by
   let g := σ ^ (orderOf σ / p)
   have hord : orderOf g = p := by
     have hdiv_pos : 0 < orderOf σ / p := Nat.div_pos (Nat.le_of_dvd (orderOf_pos σ) hdvd) hp.pos
     rw [orderOf_pow' σ hdiv_pos.ne', Nat.gcd_comm, Nat.gcd_eq_left (Nat.div_dvd_of_dvd hdvd)]
     have hdiv : (orderOf σ / p * p) / (orderOf σ / p) = p := Nat.mul_div_cancel_left p hdiv_pos
     rwa [Nat.div_mul_cancel hdvd] at hdiv
-  have hsupp_lt : g.support.card < 2 * orderOf g := by
+  have hsupp_lt : g.supportFinset.card < 2 * orderOf g := by
     rw [hord]
-    exact (Finset.card_le_univ g.support).trans_lt (Nat.card_eq_fintype_card (α := α) ▸ hlt)
+    exact (Finset.card_le_univ g.supportFinset).trans_lt (Nat.card_eq_fintype_card (α := α) ▸ hlt)
   have hcyc : g.IsCycle := isCycle_of_prime_order (hord ▸ hp) hsupp_lt
   exact ⟨hcyc, hcyc.orderOf.symm.trans hord⟩
 
@@ -128,8 +135,8 @@ group on `n` points containing a cycle of prime length `p` with `p + 3 ≤ n < 2
 the alternating group. -/
 theorem alternatingGroup_le_of_isPretransitive_of_isCycle_mem {α : Type*} [Fintype α]
     [DecidableEq α] {G : Subgroup (Equiv.Perm α)} (hG : MulAction.IsPretransitive G α)
-    {g : Equiv.Perm α} (hg : g ∈ G) (hgc : g.IsCycle) (hgp : g.support.card.Prime)
-    (hlt : Nat.card α < 2 * g.support.card) (hle : g.support.card + 3 ≤ Nat.card α) :
+    {g : Equiv.Perm α} (hg : g ∈ G) (hgc : g.IsCycle) (hgp : g.supportFinset.card.Prime)
+    (hlt : Nat.card α < 2 * g.supportFinset.card) (hle : g.supportFinset.card + 3 ≤ Nat.card α) :
     alternatingGroup α ≤ G :=
   TauCeti.alternatingGroup_le_of_isPreprimitive_of_isCycle_mem
     (MulAction.isPreprimitive_of_isCycle_mem_of_card_lt hG hg hgc hgp hlt)
@@ -147,7 +154,7 @@ theorem alternatingGroup_le_of_isPretransitive_of_prime_dvd_orderOf {α : Type*}
   let k := orderOf σ / p
   obtain ⟨hk_cyc, hk_card⟩ := exists_isCycle_pow_of_prime_dvd_orderOf_of_card_lt hp hlt hdvd
   change (σ ^ k).IsCycle at hk_cyc
-  change (σ ^ k).support.card = p at hk_card
+  change (σ ^ k).supportFinset.card = p at hk_card
   rw [← hk_card] at hp hlt hle
   exact alternatingGroup_le_of_isPretransitive_of_isCycle_mem hG (pow_mem hσ k) hk_cyc hp hlt hle
 
@@ -160,7 +167,7 @@ theorem eq_top_of_alternatingGroup_le_of_not_le {α : Type*} [Fintype α] [Decid
   intro τ _
   by_cases hτ : τ ∈ alternatingGroup α
   · exact hA hτ
-  · obtain ⟨σ, hσG, hσA⟩ := IsConcreteLE.not_le_iff_exists.mp hnot
+  · obtain ⟨σ, hσG, hσA⟩ := not_le_iff_exists_mem_notMem.mp hnot
     have hsign_σ : Equiv.Perm.sign σ = -1 :=
       (Int.units_eq_one_or (Equiv.Perm.sign σ)).resolve_left
         (fun h ↦ hσA (Equiv.Perm.mem_alternatingGroup.mpr h))
@@ -177,8 +184,8 @@ not contain `A₆`. -/
 theorem not_forall_alternatingGroup_le_of_isPretransitive_of_isCycle_mem_of_card_eq_two_mul :
     ¬ ∀ (α : Type) [Fintype α] [DecidableEq α] (G : Subgroup (Equiv.Perm α)),
       MulAction.IsPretransitive G α →
-      ∀ g ∈ G, g.IsCycle → g.support.card.Prime →
-        Nat.card α = 2 * g.support.card → g.support.card + 3 ≤ Nat.card α →
+      ∀ g ∈ G, g.IsCycle → g.supportFinset.card.Prime →
+        Nat.card α = 2 * g.supportFinset.card → g.supportFinset.card + 3 ≤ Nat.card α →
         alternatingGroup α ≤ G := by
   intro hall
   let α := Fin 2 × Fin 3
@@ -200,7 +207,7 @@ theorem not_forall_alternatingGroup_le_of_isPretransitive_of_isCycle_mem_of_card
       (by decide) (by decide) (by decide)
     rwa [Equiv.swap_comm b a] at h0
   have hgG : g ∈ G := ⟨1, by decide⟩
-  have hgcard : g.support.card = 3 := hg3.card_support
+  have hgcard : g.supportFinset.card = 3 := hg3.card_supportFinset
   have hleG : alternatingGroup α ≤ G :=
     hall α G hGtrans g hgG hg3.isCycle (by rw [hgcard]; exact Nat.prime_three)
       (by simp [α, hgcard]) (by simp [α, hgcard])
@@ -559,7 +566,7 @@ theorem alternatingGroup_le_range_galActionHom_of_prime_dvd_newtonIndex
     rw [Nat.card_eq_fintype_card, Polynomial.card_rootSet_eq_natDegree hirr.separable Fact.out]
   exact Equiv.Perm.alternatingGroup_le_of_isPretransitive_of_prime_dvd_orderOf
     (isPretransitive_range_galActionHom ℂ hirr) hℓ (hcard_roots ▸ hlt) (hcard_roots ▸ hle)
-    σ.2 (by simpa using hσord.symm.dvd)
+    σ.property (by simpa using hσord.symm.dvd)
 
 /-- **Jordan's `p`-adic Newton polygon criterion for `Sₙ`.** If `f : ℚ[X]` is irreducible of
 degree `n`, `ℓ` is a prime dividing `f.newtonIndex` with `ℓ + 3 ≤ n < 2 * ℓ`, and `f.discr` is

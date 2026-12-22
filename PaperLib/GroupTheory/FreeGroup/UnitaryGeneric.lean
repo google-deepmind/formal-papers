@@ -48,6 +48,11 @@ Harmonic Analysis*), under standard Lean axioms.
 - `Matrix.SpecialUnitaryGroup.not_ae_injective_freeGroup_fin_one`,
   `Matrix.UnitaryGroup.not_ae_forall_lift_ne_smul_one_fin_one`,
   `Matrix.UnitaryGroup.not_ae_injective_freeGroup_fin_two_fin_one`: dimension-one obstructions.
+
+## References
+
+* Alessandro Foligno, Bruno Bertini, *Entanglement of Disjoint Intervals in Dual-Unitary
+  Circuits: Exact Results*, arXiv:2408.16750 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -406,7 +411,7 @@ private def givensEquiv {d : ℕ} (i j : Fin d) (hij : i ≠ j) :
   toFun
     | Sum.inl 0 => i
     | Sum.inl 1 => j
-    | Sum.inr k => k.1
+    | Sum.inr k => k.val
   invFun p :=
     if hpi : p = i then Sum.inl 0
     else if hpj : p = j then Sum.inl 1
@@ -679,12 +684,12 @@ private theorem exists_mem_givensClearSet_last_eq_one (m : ℕ)
     (him : ∀ j : Fin m, (B j.castSucc (Fin.last m)).im = 0)
     (hlast_im : (B (Fin.last m) (Fin.last m)).im = 0)
     (hlast_re : 0 ≤ (B (Fin.last m) (Fin.last m)).re) :
-    ∃ G ∈ givensClearSet m m le_rfl, (G.1 * B) (Fin.last m) (Fin.last m) = 1 := by
+    ∃ G ∈ givensClearSet m m le_rfl, (G.val * B) (Fin.last m) (Fin.last m) = 1 := by
   have hstep : ∀ (k : ℕ) (hk : k ≤ m), ∃ G ∈ givensClearSet m k hk,
-      (∀ j : Fin m, ((G.1 * B) j.castSucc (Fin.last m)).im = 0) ∧
-      (∀ j : Fin m, j.1 < k → (G.1 * B) j.castSucc (Fin.last m) = 0) ∧
-      ((G.1 * B) (Fin.last m) (Fin.last m)).im = 0 ∧
-      0 ≤ ((G.1 * B) (Fin.last m) (Fin.last m)).re := by
+      (∀ j : Fin m, ((G.val * B) j.castSucc (Fin.last m)).im = 0) ∧
+      (∀ j : Fin m, j.val < k → (G.val * B) j.castSucc (Fin.last m) = 0) ∧
+      ((G.val * B) (Fin.last m) (Fin.last m)).im = 0 ∧
+      0 ≤ ((G.val * B) (Fin.last m) (Fin.last m)).re := by
     intro k hk; induction k with
     | zero => exact ⟨1, rfl, by simpa using him, fun _ hj ↦ absurd hj (Nat.not_lt_zero _),
         by simpa using hlast_im, by simpa using hlast_re⟩
@@ -693,7 +698,7 @@ private theorem exists_mem_givensClearSet_last_eq_one (m : ℕ)
       let j₀ : Fin m := ⟨k, hk⟩
       let idx : Fin (m + 1) := j₀.castSucc
       have hne : idx ≠ Fin.last m := Fin.castSucc_ne_last j₀
-      let M₀ : Matrix (Fin (m + 1)) (Fin (m + 1)) ℂ := G₀.1 * B
+      let M₀ : Matrix (Fin (m + 1)) (Fin (m + 1)) ℂ := G₀.val * B
       let a : ℝ := (M₀ idx (Fin.last m)).re
       let b : ℝ := (M₀ (Fin.last m) (Fin.last m)).re
       have ha_eq : M₀ idx (Fin.last m) = (a : ℂ) := Complex.ext rfl (him₀ j₀)
@@ -704,17 +709,17 @@ private theorem exists_mem_givensClearSet_last_eq_one (m : ℕ)
       have hnorm_c : (Real.sin φ : ℂ) * a + (Real.cos φ : ℂ) * b =
           (Real.sqrt (a ^ 2 + b ^ 2) : ℂ) := by exact_mod_cast hφ_norm
       have hzero_c : (Real.cos φ : ℂ) * a - (Real.sin φ : ℂ) * b = 0 := by exact_mod_cast hφ_zero
-      have hmul : (givensRot idx (Fin.last m) hne φ * G₀).1 * B =
-          (givensRot idx (Fin.last m) hne φ).1 * M₀ := Matrix.mul_assoc _ _ _
+      have hmul : (givensRot idx (Fin.last m) hne φ * G₀).val * B =
+          (givensRot idx (Fin.last m) hne φ).val * M₀ := Matrix.mul_assoc _ _ _
       refine ⟨givensRot idx (Fin.last m) hne φ * G₀,
         ⟨givensRot idx (Fin.last m) hne φ, ⟨φ, rfl⟩, G₀, hG₀, rfl⟩, ?_, ?_, ?_, ?_⟩
-      · intro j; rw [hmul]; by_cases hjk : j.1 = k
+      · intro j; rw [hmul]; by_cases hjk : j.val = k
         · rw [show j.castSucc = idx from Fin.ext hjk, hrow_i, ha_eq, hb_eq, hzero_c,
             Complex.zero_im]
         · rw [hrow_other j.castSucc (by simp [idx, j₀, Fin.ext_iff, hjk])
             (Fin.castSucc_ne_last j)]
           exact him₀ j
-      · intro j hj; rw [hmul]; by_cases hjk : j.1 = k
+      · intro j hj; rw [hmul]; by_cases hjk : j.val = k
         · rw [show j.castSucc = idx from Fin.ext hjk, hrow_i, ha_eq, hb_eq, hzero_c]
         · rw [hrow_other j.castSucc (by simp [idx, j₀, Fin.ext_iff, hjk])
             (Fin.castSucc_ne_last j)]
@@ -723,13 +728,13 @@ private theorem exists_mem_givensClearSet_last_eq_one (m : ℕ)
       · rw [hmul, hrow_l, ha_eq, hb_eq, hnorm_c, Complex.ofReal_re]; exact Real.sqrt_nonneg _
   rcases hstep m le_rfl with ⟨G, hG, _, hzero, hlim, hlre⟩
   refine ⟨G, hG, ?_⟩
-  let M : Matrix (Fin (m + 1)) (Fin (m + 1)) ℂ := G.1 * B
+  let M : Matrix (Fin (m + 1)) (Fin (m + 1)) ℂ := G.val * B
   have hMu : M ∈ Matrix.unitaryGroup (Fin (m + 1)) ℂ :=
-    Submonoid.mul_mem _ (Matrix.specialUnitaryGroup_le_unitaryGroup G.2) hBu
+    Submonoid.mul_mem _ (Matrix.specialUnitaryGroup_le_unitaryGroup G.property) hBu
   have hdiag := congr_fun₂ (Matrix.mem_unitaryGroup_iff'.mp hMu) (Fin.last m) (Fin.last m)
   simp only [Matrix.mul_apply, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_apply,
     Fin.sum_univ_castSucc, Matrix.one_apply_eq] at hdiag
-  rw [Finset.sum_eq_zero fun j _ ↦ by simp [M, hzero j j.2], zero_add] at hdiag
+  rw [Finset.sum_eq_zero fun j _ ↦ by simp [M, hzero j j.isLt], zero_add] at hdiag
   let r : ℝ := (M (Fin.last m) (Fin.last m)).re
   have hr_eq : M (Fin.last m) (Fin.last m) = (r : ℂ) := Complex.ext rfl hlim
   change M (Fin.last m) (Fin.last m) = 1; rw [hr_eq] at hdiag ⊢
@@ -750,27 +755,27 @@ private theorem isGoodParamSU_suPhaseSet (m : ℕ) :
       (isGoodParamSU_suPhaseSet m k (by omega))
 
 private theorem exists_mem_suPhaseSet_im_zero (m : ℕ) (W : Matrix (Fin (m + 1)) (Fin (m + 1)) ℂ) :
-    ∃ P ∈ suPhaseSet m m le_rfl, ∀ j : Fin m, ((P.1 * W) j.castSucc (Fin.last m)).im = 0 := by
+    ∃ P ∈ suPhaseSet m m le_rfl, ∀ j : Fin m, ((P.val * W) j.castSucc (Fin.last m)).im = 0 := by
   have hstep : ∀ (k : ℕ) (hk : k ≤ m), ∃ P ∈ suPhaseSet m k hk,
-      ∀ j : Fin m, j.1 < k → ((P.1 * W) j.castSucc (Fin.last m)).im = 0 := by
+      ∀ j : Fin m, j.val < k → ((P.val * W) j.castSucc (Fin.last m)).im = 0 := by
     intro k hk; induction k with
     | zero => exact ⟨1, rfl, fun _ hj ↦ absurd hj (Nat.not_lt_zero _)⟩
     | succ k ih =>
       rcases ih (by omega) with ⟨P₀, hP₀, him₀⟩
       let idx : Fin (m + 1) := ⟨k, by omega⟩
       have hne : idx ≠ Fin.last m := by simp [idx, Fin.ext_iff]; omega
-      let M₀ := P₀.1 * W
+      let M₀ := P₀.val * W
       rcases exists_exp_mul_eq_norm (M₀ idx (Fin.last m)) with ⟨θ, hθ⟩
       refine ⟨suDiagPhase idx (Fin.last m) hne θ * P₀,
         ⟨suDiagPhase idx (Fin.last m) hne θ, ⟨θ, rfl⟩, P₀, hP₀, rfl⟩, fun j hj ↦ ?_⟩
       rw [Submonoid.coe_mul, Matrix.mul_assoc, coe_suDiagPhase, Matrix.diagonal_mul]
-      by_cases hjk : j.1 = k
+      by_cases hjk : j.val = k
       · rw [show j.castSucc = idx from Fin.ext hjk, Function.update_self]
         change (Complex.exp (θ * Complex.I) * M₀ idx (Fin.last m)).im = 0; rw [hθ]; simp
       · rw [Function.update_of_ne (by simp [idx, Fin.ext_iff, hjk]),
           Function.update_of_ne (Fin.castSucc_ne_last j)]
         simpa [M₀] using him₀ j (by omega)
-  rcases hstep m le_rfl with ⟨P, hP, him⟩; exact ⟨P, hP, fun j ↦ him j j.2⟩
+  rcases hstep m le_rfl with ⟨P, hP, him⟩; exact ⟨P, hP, fun j ↦ him j j.isLt⟩
 
 /-- For every $d \ge 1$, $\mathrm{SU}(d)$ admits a continuous surjective parameterization from
 $\mathbb{R}^N$ whose matrix entries have real-analytic real and imaginary parts in each coordinate
@@ -797,19 +802,19 @@ theorem exists_surjective_coordAnalytic {d : ℕ} (hd : 1 ≤ d) :
     rcases ih (by omega) with ⟨N₀, Φ₀, hΦ₀_univ, hΦ₀_cont, hΦ₀_ana⟩
     let liftSU : Matrix.specialUnitaryGroup (Fin (k + 1)) ℂ →
         Matrix.specialUnitaryGroup (Fin (k + 1 + 1)) ℂ :=
-      fun U ↦ ⟨blockSuccMat U.1, blockSuccMat_mem_specialUnitary U.2⟩
+      fun U ↦ ⟨blockSuccMat U.val, blockSuccMat_mem_specialUnitary U.property⟩
     have hlift_good : IsGoodParamSU (k + 1 + 1) (Set.range liftSU) := by
       refine ⟨N₀, fun x ↦ liftSU (Φ₀ x), ?_, ?_, ?_⟩
       · rintro _ ⟨U, rfl⟩; rcases hΦ₀_univ (Set.mem_univ U) with ⟨x, rfl⟩; exact ⟨x, rfl⟩
       · have hΦ₀_mat : Continuous fun x ↦ (Φ₀ x : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ) :=
-          continuous_subtype_val.comp hΦ₀_cont
+          continuous_subtypeVal.comp hΦ₀_cont
         refine (continuous_matrix fun p q ↦ ?_).subtype_mk
-          (fun x ↦ blockSuccMat_mem_specialUnitary (Φ₀ x).2)
+          (fun x ↦ blockSuccMat_mem_specialUnitary (Φ₀ x).property)
         refine Fin.lastCases ?_ (fun i ↦ ?_) p <;> refine Fin.lastCases ?_ (fun j ↦ ?_) q
         · simp [blockSuccMat, blockSuccEquiv, continuous_const]
         · simp [blockSuccMat, blockSuccEquiv, continuous_const]
         · simp [blockSuccMat, blockSuccEquiv, continuous_const]
-        · rw [show (fun x ↦ blockSuccMat (Φ₀ x).1 i.castSucc j.castSucc) =
+        · rw [show (fun x ↦ blockSuccMat (Φ₀ x).val i.castSucc j.castSucc) =
               fun x ↦ (Φ₀ x : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ) i j by
             ext x; simp [blockSuccMat, blockSuccEquiv]]
           exact (continuous_apply j).comp ((continuous_apply i).comp hΦ₀_mat)
@@ -834,8 +839,8 @@ theorem exists_surjective_coordAnalytic {d : ℕ} (hd : 1 ≤ d) :
         (isGoodParamSU_mul halign_good (isGoodParamSU_suPhaseSet (k + 1) (k + 1) le_rfl))))
         hlift_good with ⟨N, Φ, hsub, hcont, hana⟩
     refine ⟨N, Φ, fun W _ ↦ hsub ?_, hcont, hana⟩
-    rcases exists_mem_suPhaseSet_im_zero (k + 1) W.1 with ⟨P, hP, hP_im⟩
-    let B₁ : Matrix (Fin (k + 1 + 1)) (Fin (k + 1 + 1)) ℂ := P.1 * W.1
+    rcases exists_mem_suPhaseSet_im_zero (k + 1) W.val with ⟨P, hP, hP_im⟩
+    let B₁ : Matrix (Fin (k + 1 + 1)) (Fin (k + 1 + 1)) ℂ := P.val * W.val
     rcases exists_exp_mul_eq_norm (B₁ z0 lst) with ⟨α₀, hα₀⟩
     rcases exists_exp_mul_eq_norm (B₁ lst lst) with ⟨α₁, hα₁⟩
     let δ : ℝ := (α₀ - α₁) / 2
@@ -852,15 +857,15 @@ theorem exists_surjective_coordAnalytic {d : ℕ} (hd : 1 ≤ d) :
     let Q : Matrix.specialUnitaryGroup (Fin (k + 1 + 1)) ℂ :=
       suDiagPhase z0 lst h0l (-γ) * (givensRot z0 lst h0l φ * suDiagPhase z0 lst h0l δ)
     have hQ_mem : Q ∈ alignSet := ⟨_, ⟨-γ, rfl⟩, _, ⟨_, ⟨φ, rfl⟩, _, ⟨δ, rfl⟩, rfl⟩, rfl⟩
-    let B₂ : Matrix (Fin (k + 1 + 1)) (Fin (k + 1 + 1)) ℂ := Q.1 * B₁
-    have hDδ_z0 : ((suDiagPhase z0 lst h0l δ).1 * B₁) z0 lst =
+    let B₂ : Matrix (Fin (k + 1 + 1)) (Fin (k + 1 + 1)) ℂ := Q.val * B₁
+    have hDδ_z0 : ((suDiagPhase z0 lst h0l δ).val * B₁) z0 lst =
         (‖B₁ z0 lst‖ : ℂ) * Complex.exp ((-γ : ℝ) * Complex.I) := by
       rw [coe_suDiagPhase, Matrix.diagonal_mul, Function.update_self]; exact hexp₀
-    have hDδ_lst : ((suDiagPhase z0 lst h0l δ).1 * B₁) lst lst =
+    have hDδ_lst : ((suDiagPhase z0 lst h0l δ).val * B₁) lst lst =
         (‖B₁ lst lst‖ : ℂ) * Complex.exp ((-γ : ℝ) * Complex.I) := by
       rw [coe_suDiagPhase, Matrix.diagonal_mul, Function.update_of_ne h0l.symm,
         Function.update_self]; exact hexp₁
-    rcases givensRot_mul_apply_left z0 lst h0l φ ((suDiagPhase z0 lst h0l δ).1 * B₁) lst with
+    rcases givensRot_mul_apply_left z0 lst h0l φ ((suDiagPhase z0 lst h0l δ).val * B₁) lst with
       ⟨hG_z0, hG_lst, hG_other⟩
     have hB₂_z0 : B₂ z0 lst = 0 := by
       simp only [B₂, Q, Submonoid.coe_mul, Matrix.mul_assoc]
@@ -890,22 +895,22 @@ theorem exists_surjective_coordAnalytic {d : ℕ} (hd : 1 ≤ d) :
           Function.update_of_ne hj_lst, Pi.one_apply, one_mul]
         exact hP_im j
     have hB₂_u : B₂ ∈ Matrix.unitaryGroup (Fin (k + 1 + 1)) ℂ :=
-      Submonoid.mul_mem _ (Matrix.specialUnitaryGroup_le_unitaryGroup Q.2)
-        (Submonoid.mul_mem _ (Matrix.specialUnitaryGroup_le_unitaryGroup P.2)
-          (Matrix.specialUnitaryGroup_le_unitaryGroup W.2))
+      Submonoid.mul_mem _ (Matrix.specialUnitaryGroup_le_unitaryGroup Q.property)
+        (Submonoid.mul_mem _ (Matrix.specialUnitaryGroup_le_unitaryGroup P.property)
+          (Matrix.specialUnitaryGroup_le_unitaryGroup W.property))
     rcases exists_mem_givensClearSet_last_eq_one (k + 1) hB₂_u hB₂_im
       (by change (B₂ lst lst).im = 0; rw [hB₂_lst]; simp)
       (by change 0 ≤ (B₂ lst lst).re; rw [hB₂_lst, Complex.ofReal_re]; exact Real.sqrt_nonneg _)
       with ⟨G, hG_mem, hG_last⟩
     let M : Matrix.specialUnitaryGroup (Fin (k + 1 + 1)) ℂ := G * (Q * P)
-    have hMW_last : (M * W).1 lst lst = 1 := by
+    have hMW_last : (M * W).val lst lst = 1 := by
       simpa [M, B₂, B₁, Submonoid.coe_mul, Matrix.mul_assoc, lst] using hG_last
     rcases exists_blockSuccMat_of_last_eq_one
-      (Matrix.specialUnitaryGroup_le_unitaryGroup (M * W).2) hMW_last with
+      (Matrix.specialUnitaryGroup_le_unitaryGroup (M * W).property) hMW_last with
       ⟨U_mat, hUu, hUdet, hMW_eq⟩
     let U : Matrix.specialUnitaryGroup (Fin (k + 1)) ℂ :=
       ⟨U_mat, Matrix.mem_specialUnitaryGroup_iff.mpr
-        ⟨hUu, hUdet.trans (Matrix.mem_specialUnitaryGroup_iff.mp (M * W).2).2⟩⟩
+        ⟨hUu, hUdet.trans (Matrix.mem_specialUnitaryGroup_iff.mp (M * W).property).2⟩⟩
     rw [show W = M⁻¹ * liftSU U by
       rw [← (Subtype.ext hMW_eq : M * W = liftSU U), inv_mul_cancel_left]]
     refine ⟨M⁻¹, Set.mem_inv.mpr ?_, liftSU U, ⟨U, rfl⟩, rfl⟩
@@ -960,7 +965,7 @@ private theorem continuous_circleDiag {d : ℕ} (i : Fin d) :
   · rw [← hpq]
     by_cases hpi : p = i
     · rw [hpi]; simp only [Matrix.diagonal_apply_eq, Function.update_self]
-      exact continuous_subtype_val
+      exact continuous_subtypeVal
     · simp [hpi, continuous_const]
   · simp [Matrix.diagonal_apply_ne _ hpq, continuous_const]
 
@@ -1004,32 +1009,33 @@ theorem exists_surjective_coordAnalytic (d : ℕ) :
       fun x ↦ diagPhase i₀ (x (Fin.castAdd N 0)) * incl (Φ₀ (x ∘ Fin.natAdd 1))
     refine ⟨1 + N, Φ, ?_, ?_, ?_⟩
     · intro W
-      have hdet_sphere : W.1.det ∈ Metric.sphere (0 : ℂ) 1 := by
-        have hdet := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff.mp W.2)
+      have hdet_sphere : W.val.det ∈ Metric.sphere (0 : ℂ) 1 := by
+        have hdet := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff.mp W.property)
         rw [Matrix.det_mul, Matrix.star_eq_conjTranspose, Matrix.det_conjTranspose,
           Matrix.det_one, Complex.star_def, Complex.mul_conj', ← Complex.ofReal_pow,
           Complex.ofReal_eq_one] at hdet
-        have hnn := norm_nonneg W.1.det
+        have hnn := norm_nonneg W.val.det
         rw [mem_sphere_zero_iff_norm]
         exact (sq_eq_one_iff.mp hdet).resolve_right fun hneg ↦ by linarith
-      rcases Circle.exp_surjective ⟨W.1.det, hdet_sphere⟩ with ⟨θ, hθ⟩
-      have hexp : Complex.exp (θ * Complex.I) = W.1.det := by
+      rcases Circle.exp_surjective ⟨W.val.det, hdet_sphere⟩ with ⟨θ, hθ⟩
+      have hexp : Complex.exp (θ * Complex.I) = W.val.det := by
         simpa [Circle.coe_exp] using congrArg Subtype.val hθ
       let S_u : Matrix.unitaryGroup (Fin d) ℂ := (diagPhase i₀ θ)⁻¹ * W
-      have hS_det : S_u.1.det = 1 := by
-        have hd_det : (diagPhase i₀ θ).1.det = Complex.exp (θ * Complex.I) := by
+      have hS_det : S_u.val.det = 1 := by
+        have hd_det : (diagPhase i₀ θ).val.det = Complex.exp (θ * Complex.I) := by
           rw [coe_diagPhase, Matrix.det_diagonal,
             ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i₀),
             Finset.prod_eq_one fun k hk ↦ by simp [(Finset.mem_erase.mp hk).1],
             mul_one, Function.update_self]
-        have hd_inv_det : ((diagPhase i₀ θ)⁻¹ : Matrix.unitaryGroup (Fin d) ℂ).1.det =
+        have hd_inv_det : ((diagPhase i₀ θ)⁻¹ : Matrix.unitaryGroup (Fin d) ℂ).val.det =
             Complex.exp (-(θ * Complex.I)) := by
-          change (star (diagPhase i₀ θ).1).det = Complex.exp (-(θ * Complex.I))
+          change (star (diagPhase i₀ θ).val).det = Complex.exp (-(θ * Complex.I))
           rw [Matrix.star_eq_conjTranspose, Matrix.det_conjTranspose, hd_det,
             Complex.star_def, ← Complex.exp_conj]; simp
-        change (((diagPhase i₀ θ)⁻¹ : Matrix.unitaryGroup (Fin d) ℂ).1 * W.1).det = 1
+        change (((diagPhase i₀ θ)⁻¹ : Matrix.unitaryGroup (Fin d) ℂ).val * W.val).det = 1
         rw [Matrix.det_mul, hd_inv_det, ← hexp, ← Complex.exp_add]; simp
-      rcases hΦ₀_surj ⟨S_u.1, Matrix.mem_specialUnitaryGroup_iff.mpr ⟨S_u.2, hS_det⟩⟩ with ⟨y, hy⟩
+      rcases hΦ₀_surj
+        ⟨S_u.val, Matrix.mem_specialUnitaryGroup_iff.mpr ⟨S_u.property, hS_det⟩⟩ with ⟨y, hy⟩
       have hr : Fin.append (fun _ : Fin 1 ↦ θ) y ∘ Fin.natAdd 1 = y :=
         funext (Fin.append_right (fun _ : Fin 1 ↦ θ) y)
       have hinc : incl (Φ₀ y) = S_u := by rw [hy]; rfl
@@ -1039,9 +1045,9 @@ theorem exists_surjective_coordAnalytic (d : ℕ) :
       rw [Fin.append_left (fun _ : Fin 1 ↦ θ) y 0, hr, hinc, mul_inv_cancel_left]
     · exact (((continuous_circleDiag i₀).comp Circle.exp.continuous).comp
         (continuous_apply _)).mul
-        ((continuous_subtype_val.comp
+        ((continuous_subtypeVal.comp
           (hΦ₀_cont.comp (continuous_pi fun _ ↦ continuous_apply _))).subtype_mk
-            fun x ↦ Matrix.specialUnitaryGroup_le_unitaryGroup (Φ₀ (x ∘ Fin.natAdd 1)).2)
+            fun x ↦ Matrix.specialUnitaryGroup_le_unitaryGroup (Φ₀ (x ∘ Fin.natAdd 1)).property)
     · exact Matrix.SpecialUnitaryGroup.isCoordAnalyticMat_mul
         (Matrix.SpecialUnitaryGroup.isCoordAnalyticMat_comp_injective
           (Matrix.SpecialUnitaryGroup.isCoordAnalyticMat_oneParam _ (analytic_diagPhase i₀))
@@ -1178,7 +1184,7 @@ private theorem ae_lift_ne_smul_one_of_surjective_coordAnalytic
       scalarDefect hd1 (FreeGroup.lift (gen g) w : Matrix (Fin d) (Fin d) ℂ)
     have hnull : μ {g : G | F g = 0} = 0 :=
       MeasureTheory.measure_eq_zero_of_surjective_coordAnalytic hright hΨ_cont hΨ_surj
-        ((continuous_scalarDefect hd1).comp (continuous_subtype_val.comp
+        ((continuous_scalarDefect hd1).comp (continuous_subtypeVal.comp
           (continuous_freeGroup_lift hgen_cont w)))
         (fun g x r ↦ analyticOnNhd_scalarDefect hd1
           (fun y ↦ (FreeGroup.lift (gen (g * Ψ y)) w : Matrix (Fin d) (Fin d) ℂ))
@@ -1246,7 +1252,7 @@ theorem ae_forall_lift_ne_smul_one {d : ℕ} (hd : 2 ≤ d) (ι : Type*) [Fintyp
   rcases exists_surjective_coordAnalytic (by omega : 1 ≤ d) with ⟨N, Φ, hsurj, hcont, hana⟩
   exact ae_pi_haarProb_lift_ne_smul_one (by omega)
     (Submonoid.inclusion Matrix.specialUnitaryGroup_le_unitaryGroup)
-    (continuous_subtype_val.subtype_mk _) hsurj hcont hana (exists_lift_ne_smul_one hd ι)
+    (continuous_subtypeVal.subtype_mk _) hsurj hcont hana (exists_lift_ne_smul_one hd ι)
 
 /-- **Epstein's theorem for $\mathrm{SU}(d)$ (injective free lift)**: for $d \ge 2$ and any finite
 index type $\iota$, `FreeGroup.lift u` is injective for product-Haar-almost every tuple
@@ -1338,19 +1344,19 @@ theorem ae_forall_entry_ne_zero (d : ℕ) :
       have hne : p ≠ Equiv.swap i j s := fun hp ↦ hs ((Equiv.swap i j).symm_apply_eq.mpr hp).symm
       simp [hne]
     · intro h; exact False.elim (h (Finset.mem_univ _))
-  let F : Matrix.unitaryGroup (Fin d) ℂ → ℝ := fun v ↦ Complex.normSq (v.1 i j)
+  let F : Matrix.unitaryGroup (Fin d) ℂ → ℝ := fun v ↦ Complex.normSq (v.val i j)
   let μ := TauCeti.haarProb (Matrix.unitaryGroup (Fin d) ℂ)
   have hnull : μ {v : Matrix.unitaryGroup (Fin d) ℂ | F v = 0} = 0 := by
     refine MeasureTheory.measure_eq_zero_of_surjective_coordAnalytic
       Matrix.SpecialUnitaryGroup.measurePreserving_mul_right_haarProb hΦ_cont hΦ_surj
       (Complex.continuous_normSq.comp
-        ((continuous_apply j).comp ((continuous_apply i).comp continuous_subtype_val)))
+        ((continuous_apply j).comp ((continuous_apply i).comp continuous_subtypeVal)))
       (fun g x r ↦ ?_)
       ⟨⟨P_mat, hP_mem⟩, by simp [F, P_mat]⟩
     have hprod := Matrix.SpecialUnitaryGroup.isCoordAnalyticMat_mul
-      (Matrix.SpecialUnitaryGroup.isCoordAnalyticMat_const g.1) hΦ_mat x r i j
+      (Matrix.SpecialUnitaryGroup.isCoordAnalyticMat_const g.val) hΦ_mat x r i j
     exact Matrix.SpecialUnitaryGroup.analyticOnNhd_normSq
-      (f := fun y ↦ (g.1 * (Φ y).1) i j) x r hprod.1 hprod.2
+      (f := fun y ↦ (g.val * (Φ y).val) i j) x r hprod.1 hprod.2
   have hae : ∀ᵐ v ∂μ, F v ≠ 0 := by
     rw [MeasureTheory.ae_iff,
       show {v : Matrix.unitaryGroup (Fin d) ℂ | ¬F v ≠ 0} =

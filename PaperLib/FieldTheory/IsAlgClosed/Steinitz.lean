@@ -4,6 +4,7 @@ public import Mathlib.Algebra.Algebra.ZMod
 public import Mathlib.FieldTheory.IsAlgClosed.Classification
 public import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 public import Mathlib.FieldTheory.RatFunc.Basic
+public import TauCeti.FieldTheory.IsAlgClosed.Embedding
 
 import Mathlib.RingTheory.Algebraic.Cardinality
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
@@ -55,8 +56,9 @@ and `TauCeti.FieldTheory.IsAlgClosed.Automorphism`:
      `AlgebraicClosure (RatFunc (ZMod p))` for prime `p`, both have cardinality `ℵ₀` yet have
      absolute transcendence degrees `0` and `1` and admit no ring isomorphism.
 3. **Automorphism transitivity, orbit finiteness, and general fixed fields**:
-   - `Aut_k(Ω)` acts transitively on the set of elements of `Ω` transcendental over `k`
-     (`Transcendental.exists_algEquiv_apply_eq`, `Transcendental.exists_algEquiv_apply_eq_iff`).
+   - Using `Transcendental.exists_algEquiv_apply_eq` from
+     `TauCeti.FieldTheory.IsAlgClosed.Embedding`, `Aut_k(Ω)` acts transitively on the set of
+     elements of `Ω` transcendental over `k` (`Transcendental.exists_algEquiv_apply_eq_iff`).
    - Orbit dichotomy: for `x : Ω` algebraic over `k`, the `Aut_k(Ω)`-orbit of `x` equals
      `(minpoly k x).rootSet Ω` of finite size `(minpoly k x).natSepDegree`; for `x` transcendental
      over `k`, the orbit equals `{y : Ω | Transcendental k y}` and is infinite. Consequently, the
@@ -103,16 +105,21 @@ and `TauCeti.FieldTheory.IsAlgClosed.Automorphism`:
 - `AlgebraicClosure.isEmpty_ringEquiv_rat_ratFunc`,
   `AlgebraicClosure.isEmpty_ringEquiv_zmod_ratFunc`: explicit countable non-isomorphic pairs of
   algebraically closed fields in characteristic `0` and prime characteristic `p`.
-- `Transcendental.exists_algEquiv_apply_eq`, `Transcendental.range_algEquiv_apply`,
+- `Transcendental.exists_algEquiv_apply_eq_iff`, `Transcendental.range_algEquiv_apply`,
   `Transcendental.infinite_range_algEquiv_apply`,
   `IsAlgebraic.range_algEquiv_apply_eq_rootSet_minpoly`,
   `IsAlgebraic.natCard_range_algEquiv_apply_eq_natSepDegree`,
-  `IsAlgClosed.finite_range_algEquiv_apply_iff_isAlgebraic`: transitivity on transcendentals and
+  `IsAlgClosed.finite_range_algEquiv_apply_iff_isAlgebraic`: transcendental orbits and
   the orbit-finiteness criterion for algebraicity.
 - `IsAlgClosed.forall_algEquiv_apply_eq_iff_mem_perfectClosure`,
   `IsAlgClosed.fixedField_top_eq_perfectClosure`,
   `RatFunc.perfectClosure_algebraicClosure_ne_bot`: fixed-field characterization over arbitrary
   (possibly imperfect) base fields and positive-characteristic nontriviality witness.
+
+## References
+
+* Alexey Petukhov, *Countable separation property for associative algebras*, arXiv:2510.25455
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -206,7 +213,7 @@ theorem RingEquiv.lift_absTrdeg_eq {K : Type u} {L : Type v} [Field K] [Field L]
     (e.toRingHom.charP_iff_charP (ringChar K)).mp hK
   let _ : Algebra (ZMod (ringChar K)) K := ZMod.algebra K (ringChar K)
   let _ : Algebra (ZMod (ringChar K)) L := ZMod.algebra L (ringChar K)
-  let e' : K ≃ₐ[ZMod (ringChar K)] L := AlgEquiv.ofRingEquiv (f := e) fun r ↦
+  let e' : K ≃ₐ[ZMod (ringChar K)] L := AlgEquiv.ofCommutes (e := e) fun r ↦
     RingHom.congr_fun (Subsingleton.elim
       (e.toRingHom.comp (algebraMap (ZMod (ringChar K)) K))
       (algebraMap (ZMod (ringChar K)) L)) r
@@ -413,14 +420,14 @@ theorem equivOfTranscendenceBasis_apply (e : ι ≃ κ)
 by a bijection `e : ι ≃ κ` between transcendence bases `v : ι → K` and `w : κ → L` over `R`. -/
 noncomputable def algEquivOfTranscendenceBasis (e : ι ≃ κ)
     (hv : IsTranscendenceBasis R v) (hw : IsTranscendenceBasis R w) : K ≃ₐ[R] L :=
-  AlgEquiv.ofRingEquiv (f := equivOfTranscendenceBasis v w e hv hw)
+  AlgEquiv.ofCommutes (e := equivOfTranscendenceBasis v w e hv hw)
     (equivOfTranscendenceBasis_algebraMap v w e hv hw)
 
 /-- Definitional equality for `IsAlgClosed.algEquivOfTranscendenceBasis`. -/
 lemma algEquivOfTranscendenceBasis_def (e : ι ≃ κ)
     (hv : IsTranscendenceBasis R v) (hw : IsTranscendenceBasis R w) :
     algEquivOfTranscendenceBasis v w e hv hw =
-      AlgEquiv.ofRingEquiv (f := equivOfTranscendenceBasis v w e hv hw)
+      AlgEquiv.ofCommutes (e := equivOfTranscendenceBasis v w e hv hw)
         (equivOfTranscendenceBasis_algebraMap v w e hv hw) :=
   rfl
 
@@ -616,32 +623,11 @@ section AutomorphismOrbits
 
 variable {k : Type u} {Ω : Type v} [Field k] [Field Ω] [Algebra k Ω] [IsAlgClosed Ω]
 
-/-- **Automorphism Transitivity on Transcendentals**: for any two elements `x, y : Ω` of an
-algebraically closed extension `Ω / k` that are both transcendental over `k`, some `k`-algebra
-automorphism `σ : Ω ≃ₐ[k] Ω` sends `x` to `y`. -/
-theorem Transcendental.exists_algEquiv_apply_eq {x y : Ω}
-    (hx : Transcendental k x) (hy : Transcendental k y) :
-    ∃ σ : Ω ≃ₐ[k] Ω, σ x = y := by
-  classical
-  obtain ⟨s, hxs, hs⟩ := exists_isTranscendenceBasis_superset (s := {x})
-    ((algebraicIndependent_singleton_iff ⟨x, Set.mem_singleton x⟩).2 hx)
-  obtain ⟨t, hyt, ht⟩ := exists_isTranscendenceBasis_superset (s := {y})
-    ((algebraicIndependent_singleton_iff ⟨y, Set.mem_singleton y⟩).2 hy)
-  let ix : s := ⟨x, hxs (Set.mem_singleton x)⟩
-  let iy : t := ⟨y, hyt (Set.mem_singleton y)⟩
-  have hst : #s = #t := hs.cardinalMk_eq ht
-  obtain ⟨e₀⟩ := Cardinal.eq.mp hst
-  let e : s ≃ t := e₀.trans (Equiv.swap (e₀ ix) iy)
-  have he : e ix = iy := by simp [e]
-  refine ⟨IsAlgClosed.algEquivOfTranscendenceBasis ((↑) : s → Ω) ((↑) : t → Ω) e hs ht, ?_⟩
-  simpa [ix, iy, he] using
-    IsAlgClosed.algEquivOfTranscendenceBasis_apply ((↑) : s → Ω) ((↑) : t → Ω) e hs ht ix
-
 /-- Given `x : Ω` transcendental over `k`, an element `y : Ω` lies in the `Aut_k(Ω)`-orbit of `x`
 if and only if `y` is transcendental over `k`. -/
 theorem Transcendental.exists_algEquiv_apply_eq_iff {x y : Ω} (hx : Transcendental k x) :
     (∃ σ : Ω ≃ₐ[k] Ω, σ x = y) ↔ Transcendental k y := by
-  refine ⟨fun ⟨σ, hσ⟩ hy ↦ hx ?_, hx.exists_algEquiv_apply_eq⟩
+  refine ⟨fun ⟨σ, hσ⟩ hy ↦ hx ?_, fun hy ↦ hx.exists_algEquiv_apply_eq hy rfl⟩
   have hx' : IsAlgebraic k (σ.symm y) := hy.algHom σ.symm.toAlgHom
   rwa [← hσ, σ.symm_apply_apply] at hx'
 

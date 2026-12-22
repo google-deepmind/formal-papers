@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Normed.Module.Dual.Adjoint
 
 import PaperLib.Optimization.FirstOrder.DescentRecurrence
 import Mathlib.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.LocallyConvex.Transpose
 import TauCeti.Analysis.Normed.Module.Quotient
 
 /-!
@@ -64,6 +65,12 @@ optimization (Schiela–Stöcklein–Weiser):
 - `Optimization.exists_kantorovich_sharp_fin_two`,
   `Optimization.exists_quotientSurrogateForm_lp_two_witness`,
   `Optimization.exists_quotientSlice_empty_without_span_witness`.
+
+## References
+
+* Anton Schiela, Matthias Stöcklein, Martin Weiser, *A primal dual projection algorithm for
+  efficient constraint preconditioning*, arXiv:2012.01848 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -243,7 +250,7 @@ theorem existsUnique_isMinOn_bilinQuadratic_affine (q₀ : ℝ) (ℓ : StrongDua
     have hy_stat := (isMinOn_bilinQuadratic_affine_iff q₀ ℓ hb hpsd hy_mem).mp hy_min
     let dy : V := ⟨y - x₀, hy_mem⟩
     have hdy : ∀ v : V, bV dy v = rhs v := fun v ↦ by
-      have hst := hy_stat v v.2
+      have hst := hy_stat v v.property
       simp only [bV, rhs, ContinuousLinearMap.bilinearComp_apply, Submodule.coe_subtypeL,
         Submodule.coe_subtype, neg_apply, ContinuousLinearMap.comp_apply, add_apply, dy]
       rw [show y = x₀ + (y - x₀) by abel, map_add, add_apply] at hst; linarith
@@ -380,10 +387,10 @@ noncomputable def quotientRep (W Vt : Submodule ℝ X) (bt : X →L[ℝ] X →L[
   let I : Submodule ℝ X := W ⊓ Vt
   have hI : IsClosed (I : Set X) := hW.inter hVt
   have hIComp : CompleteSpace I := hI.completeSpace_coe
-  let incl : I →L[ℝ] Vt := I.subtypeL.codRestrict Vt (fun u ↦ u.2.2)
+  let incl : I →L[ℝ] Vt := I.subtypeL.codRestrict Vt (fun u ↦ u.property.2)
   let btI : I →L[ℝ] I →L[ℝ] ℝ := bt.bilinearComp I.subtypeL I.subtypeL
   have hbtI : IsCoercive btI :=
-    ⟨hbt.choose, hbt.choose_spec.1, fun u ↦ hbt.choose_spec.2 ⟨u, u.2.2⟩⟩
+    ⟨hbt.choose, hbt.choose_spec.1, fun u ↦ hbt.choose_spec.2 ⟨u, u.property.2⟩⟩
   let projK : Vt →L[ℝ] Vt :=
     incl.comp (hbtI.solutionOfFunctional.comp ((I.subtypeL.precomp ℝ).comp (bt.comp Vt.subtypeL)))
   let liftV : Vt →L[ℝ] Vt := ContinuousLinearMap.id ℝ Vt - projK
@@ -408,7 +415,7 @@ noncomputable def quotientRep (W Vt : Submodule ℝ X) (bt : X →L[ℝ] X →L[
       simpa [φ, Submodule.liftQL_apply] using (by rw [map_sub]; exact sub_eq_zero.mpr hab :
         φ (K.mkQ (u - v)) = 0)
     have hmkK : K.mkQ (u - v) = 0 := (Submodule.Quotient.mk_eq_zero K).mpr
-      (Submodule.mem_comap.mpr ⟨(Submodule.Quotient.mk_eq_zero W).mp hmk, (u - v).2⟩)
+      (Submodule.mem_comap.mpr ⟨(Submodule.Quotient.mk_eq_zero W).mp hmk, (u - v).property⟩)
     rwa [map_sub, sub_eq_zero] at hmkK
   have hrange_φ : φ.range = ⊤ := by
     rw [eq_top_iff]; intro q _; obtain ⟨v, rfl⟩ := W.mkQ_surjective q
@@ -427,10 +434,10 @@ private lemma quotientRep_spec (W Vt : Submodule ℝ X) (bt : X →L[ℝ] X →L
   let I : Submodule ℝ X := W ⊓ Vt
   have hI : IsClosed (I : Set X) := hW.inter hVt
   have hIComp : CompleteSpace I := hI.completeSpace_coe
-  let incl : I →L[ℝ] Vt := I.subtypeL.codRestrict Vt (fun u ↦ u.2.2)
+  let incl : I →L[ℝ] Vt := I.subtypeL.codRestrict Vt (fun u ↦ u.property.2)
   let btI : I →L[ℝ] I →L[ℝ] ℝ := bt.bilinearComp I.subtypeL I.subtypeL
   have hbtI : IsCoercive btI :=
-    ⟨hbt.choose, hbt.choose_spec.1, fun u ↦ hbt.choose_spec.2 ⟨u, u.2.2⟩⟩
+    ⟨hbt.choose, hbt.choose_spec.1, fun u ↦ hbt.choose_spec.2 ⟨u, u.property.2⟩⟩
   let projK : Vt →L[ℝ] Vt :=
     incl.comp (hbtI.solutionOfFunctional.comp ((I.subtypeL.precomp ℝ).comp (bt.comp Vt.subtypeL)))
   let liftV : Vt →L[ℝ] Vt := ContinuousLinearMap.id ℝ Vt - projK
@@ -455,7 +462,7 @@ private lemma quotientRep_spec (W Vt : Submodule ℝ X) (bt : X →L[ℝ] X →L
       simpa [φ, Submodule.liftQL_apply] using (by rw [map_sub]; exact sub_eq_zero.mpr hab :
         φ (K.mkQ (u - v)) = 0)
     have hmkK : K.mkQ (u - v) = 0 := (Submodule.Quotient.mk_eq_zero K).mpr
-      (Submodule.mem_comap.mpr ⟨(Submodule.Quotient.mk_eq_zero W).mp hmk, (u - v).2⟩)
+      (Submodule.mem_comap.mpr ⟨(Submodule.Quotient.mk_eq_zero W).mp hmk, (u - v).property⟩)
     rwa [map_sub, sub_eq_zero] at hmkK
   have hrange_φ : φ.range = ⊤ := by
     rw [eq_top_iff]; intro q' _; obtain ⟨v, rfl⟩ := W.mkQ_surjective q'

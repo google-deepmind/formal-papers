@@ -3,6 +3,7 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.PlanarSplice
 
 import Mathlib.Combinatorics.SimpleGraph.Finite
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Preservation
 import TauCeti.GroupTheory.Perm.SumCongr
 import TauCeti.GroupTheory.Perm.SwapFactors
 
@@ -58,7 +59,7 @@ private lemma kCycle_apply_zero {α : Type*} [DecidableEq α] {k : ℕ} (a : Fin
   | zero => intro _; rfl
   | succ r ih =>
     intro hr
-    have hne : ∀ j : Fin k, j.1 ≤ r → a ⟨r + 1, hr⟩ ≠ a j := fun j hj h ↦ by
+    have hne : ∀ j : Fin k, j.val ≤ r → a ⟨r + 1, hr⟩ ≠ a j := fun j hj h ↦ by
       have := congrArg Fin.val (ha h); dsimp at this; omega
     have hfix : ∀ (m : ℕ) (hm : m < k), m ≤ r →
         kCycle a m hm (a ⟨r + 1, hr⟩) = a ⟨r + 1, hr⟩ := by
@@ -75,15 +76,15 @@ private lemma kCycle_apply_zero {α : Type*} [DecidableEq α] {k : ℕ} (a : Fin
 
 private lemma kCycle_apply_pos {α : Type*} [DecidableEq α] {k : ℕ} (a : Fin k → α)
     (ha : Function.Injective a) :
-    ∀ (r : ℕ) (hr : r < k) (j : Fin k), 0 < j.1 → j.1 ≤ r →
-      kCycle a r hr (a j) = a ⟨j.1 - 1, by omega⟩ := by
+    ∀ (r : ℕ) (hr : r < k) (j : Fin k), 0 < j.val → j.val ≤ r →
+      kCycle a r hr (a j) = a ⟨j.val - 1, by omega⟩ := by
   intro r
   induction r with
   | zero => intro _ j hj0 hjle; omega
   | succ r ih =>
     intro hr j hj0 hjle
     simp only [kCycle, Perm.mul_apply]
-    by_cases hjeq : j.1 = r + 1
+    by_cases hjeq : j.val = r + 1
     · have hj : j = ⟨r + 1, hr⟩ := Fin.ext hjeq
       rw [hj, Equiv.swap_apply_right, kCycle_apply_zero a ha r (by omega)]
       rfl
@@ -95,7 +96,7 @@ private lemma kCycle_apply_pos {α : Type*} [DecidableEq α] {k : ℕ} (a : Fin 
       exact ih (by omega) j hj0 (by omega)
 
 private lemma kCycle_apply_other {α : Type*} [DecidableEq α] {k : ℕ} (a : Fin k → α) :
-    ∀ (r : ℕ) (hr : r < k) (x : α), (∀ j : Fin k, j.1 ≤ r → x ≠ a j) →
+    ∀ (r : ℕ) (hr : r < k) (x : α), (∀ j : Fin k, j.val ≤ r → x ≠ a j) →
       kCycle a r hr x = x := by
   intro r
   induction r with
@@ -114,16 +115,18 @@ theorem PlanarRotation.deleteVertexCycle {V' : Type*} [Finite V'] {G' : SimpleGr
     (P' : PlanarRotation G') (h3 : G'.IsVertexConnected 3) {v₀ : V'} {k : ℕ} (hk : 2 ≤ k)
     (d : Fin k → G'.Dart) (hd_fst : ∀ i, (d i).fst = v₀)
     (hd_inj : Function.Injective d) (hd_surj : ∀ e : G'.Dart, e.fst = v₀ → ∃ i, d i = e)
-    (hd_step : ∀ i : Fin k, P'.rot (d i) = d ⟨(i.1 + 1) % k, Nat.mod_lt _ (by omega)⟩) :
+    (hd_step : ∀ i : Fin k, P'.rot (d i) = d ⟨(i.val + 1) % k, Nat.mod_lt _ (by omega)⟩) :
     ∃ (m : ℕ) (hm : 0 < m) (cyc : Fin m → V') (idx : Fin k → Fin m),
       Function.Injective cyc ∧ (∀ t : Fin m, cyc t ≠ v₀) ∧
-      (∀ t : Fin m, G'.Adj (cyc t) (cyc ⟨(t.1 + 1) % m, Nat.mod_lt _ hm⟩)) ∧
+      (∀ t : Fin m, G'.Adj (cyc t) (cyc ⟨(t.val + 1) % m, Nat.mod_lt _ hm⟩)) ∧
       StrictMono idx ∧ (∀ i : Fin k, cyc (idx i) = (d i).snd) := by
   classical
   cases nonempty_fintype V'
   have h2 : G'.IsVertexConnected 2 := h3.anti (by norm_num)
   set H : SimpleGraph ({v : V' // v ≠ v₀}) := G'.induce ({v₀}ᶜ : Set V')
-  have hH2 : H.IsVertexConnected 2 := h3.induce_compl_singleton v₀
+  have hH2 : H.IsVertexConnected 2 :=
+    IsVertexConnected.induce_compl (Set.finite_singleton v₀)
+      (by rwa [Set.encard_singleton, show (1 : ENat) + 2 = 3 by norm_num])
   set Dout : Set G'.Dart := {e | e.fst = v₀}
   set Din : Set G'.Dart := {e | e.snd = v₀}
   set S : Set G'.Dart := Dout ∪ Din
@@ -133,7 +136,7 @@ theorem PlanarRotation.deleteVertexCycle {V' : Type*} [Finite V'] {G' : SimpleGr
     not_congr (hDout_inv e)
   let ρ_in : Perm (Dout : Set G'.Dart) := P'.rot.subtypePerm hDout_inv
   let ρ_c : Perm (Doutᶜ : Set G'.Dart) := P'.rot.subtypePerm hDoutc_inv
-  have hρc_pow : ∀ (n : ℕ) (z : (Doutᶜ : Set G'.Dart)), ((ρ_c ^ n) z).1 = (P'.rot ^ n) z.1 := by
+  have hρc_pow : ∀ (n : ℕ) (z : (Doutᶜ : Set G'.Dart)), ((ρ_c ^ n) z).val = (P'.rot ^ n) z.val := by
     intro n; induction n with
     | zero => intro z; rfl
     | succ n ih =>
@@ -144,8 +147,8 @@ theorem PlanarRotation.deleteVertexCycle {V' : Type*} [Finite V'] {G' : SimpleGr
     let _ : Nonempty (Dout : Set G'.Dart) := ⟨⟨d ⟨0, by omega⟩, hd_fst _⟩⟩
     refine orbitCount_eq_one_of_forall_sameCycle fun x y ↦ ?_
     obtain ⟨n, hn⟩ := Perm.SameCycle.exists_nat_pow_eq
-      (P'.sameCycle_of_fst_eq x.1 y.1 (x.2.trans y.2.symm))
-    have hpow : ∀ (m : ℕ) (z : (Dout : Set G'.Dart)), ((ρ_in ^ m) z).1 = (P'.rot ^ m) z.1 := by
+      (P'.sameCycle_of_fst_eq x.val y.val (x.property.trans y.property.symm))
+    have hpow : ∀ (m : ℕ) (z : (Dout : Set G'.Dart)), ((ρ_in ^ m) z).val = (P'.rot ^ m) z.val := by
       intro m; induction m with
       | zero => intro z; rfl
       | succ m ih =>
@@ -164,39 +167,40 @@ theorem PlanarRotation.deleteVertexCycle {V' : Type*} [Finite V'] {G' : SimpleGr
     have h := congrArg orbitCount hconj
     rw [Equiv.orbitCount_permCongr, Perm.orbitCount_sumCongr, horb_in] at h
     omega
-  set DinSub : Set (Doutᶜ : Set G'.Dart) := {z | z.1 ∈ Din}
+  set DinSub : Set (Doutᶜ : Set G'.Dart) := {z | z.val ∈ Din}
   have hDin_ret : ∀ z : (Doutᶜ : Set G'.Dart), ∃ n : ℕ, (ρ_c ^ n) z ∉ DinSub := fun z ↦ by
     by_cases hz : z ∉ DinSub
     · exact ⟨0, by simpa using hz⟩
     · rw [not_not] at hz
       refine ⟨1, ?_⟩; rw [pow_one]
       intro hmem
-      have h1 : (P'.rot z.1).fst = z.1.fst := P'.fst_rot z.1
-      have hsnd : (P'.rot z.1).snd = z.1.snd := hmem.trans hz.symm
-      exact (P'.not_sameCycle_symm_of_isVertexConnected_two h2 z.1).2
+      have h1 : (P'.rot z.val).fst = z.val.fst := P'.fst_rot z.val
+      have hsnd : (P'.rot z.val).snd = z.val.snd := hmem.trans hz.symm
+      exact (P'.not_sameCycle_symm_of_isVertexConnected_two h2 z.val).2
         (Dart.ext _ _ (Prod.ext h1 hsnd))
   let eDart : H.Dart ≃ {e : G'.Dart // e ∉ S} :=
-    { toFun := fun e ↦ ⟨⟨(e.fst.1, e.snd.1), e.adj⟩, fun h ↦ h.elim e.fst.2 e.snd.2⟩
-      invFun := fun e ↦ ⟨(⟨e.1.fst, fun h ↦ e.2 (Or.inl h)⟩,
-        ⟨e.1.snd, fun h ↦ e.2 (Or.inr h)⟩), e.1.adj⟩
+    { toFun := fun e ↦ ⟨⟨(e.fst.val, e.snd.val), e.adj⟩, fun h ↦ h.elim e.fst.property
+        e.snd.property⟩
+      invFun := fun e ↦ ⟨(⟨e.val.fst, fun h ↦ e.property (Or.inl h)⟩,
+        ⟨e.val.snd, fun h ↦ e.property (Or.inr h)⟩), e.val.adj⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ Subtype.ext rfl }
   let eSub : {z : (Doutᶜ : Set G'.Dart) // z ∉ DinSub} ≃ {e : G'.Dart // e ∉ S} :=
-    { toFun := fun z ↦ ⟨z.1.1, fun h ↦ h.elim z.1.2 z.2⟩
-      invFun := fun e ↦ ⟨⟨e.1, fun h ↦ e.2 (Or.inl h)⟩, fun h ↦ e.2 (Or.inr h)⟩
+    { toFun := fun z ↦ ⟨z.val.val, fun h ↦ h.elim z.val.property z.property⟩
+      invFun := fun e ↦ ⟨⟨e.val, fun h ↦ e.property (Or.inl h)⟩, fun h ↦ e.property (Or.inr h)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let ρ_sub : Perm {e : G'.Dart // e ∉ S} := eSub.permCongr (firstReturn ρ_c DinSub hDin_ret)
   let ρH : Perm H.Dart := eDart.symm.permCongr ρ_sub
   have hfst : ∀ e : H.Dart, (ρH e).fst = e.fst := fun e ↦ by
     apply Subtype.ext
-    have hsc : ρ_c.SameCycle (eSub.symm (eDart e)).1 (eSub.symm (eDart (ρH e))).1 := by
+    have hsc : ρ_c.SameCycle (eSub.symm (eDart e)).val (eSub.symm (eDart (ρH e))).val := by
       have h1 : eSub.symm (eDart (ρH e)) = firstReturn ρ_c DinSub hDin_ret (eSub.symm (eDart e)) :=
         by simp [ρH, ρ_sub, Equiv.permCongr_apply]
       rw [h1]
       exact (sameCycle_firstReturn_iff ρ_c DinSub hDin_ret _ _).mp ⟨1, by simp⟩
     obtain ⟨n, hn⟩ := Perm.SameCycle.exists_nat_pow_eq hsc
-    have hv := congrArg (fun z : (Doutᶜ : Set G'.Dart) ↦ z.1.fst) hn
+    have hv := congrArg (fun z : (Doutᶜ : Set G'.Dart) ↦ z.val.fst) hn
     rw [hρc_pow, ← zpow_natCast, P'.fst_rot_zpow] at hv
     exact hv.symm
   have hsame : ∀ e₁ e₂ : H.Dart, e₁.fst = e₂.fst → ρH.SameCycle e₁ e₂ := fun e₁ e₂ h ↦ by
@@ -207,7 +211,7 @@ theorem PlanarRotation.deleteVertexCycle {V' : Type*} [Finite V'] {G' : SimpleGr
     have h4 : eDart e₂ = eSub (eSub.symm (eDart e₂)) := (eSub.apply_symm_apply _).symm
     rw [h3, h4, sameCycle_permCongr_iff, sameCycle_firstReturn_iff]
     obtain ⟨n, hn⟩ := Perm.SameCycle.exists_nat_pow_eq
-      (P'.sameCycle_of_fst_eq (eDart e₁).1 (eDart e₂).1 (congrArg Subtype.val h))
+      (P'.sameCycle_of_fst_eq (eDart e₁).val (eDart e₂).val (congrArg Subtype.val h))
     exact ⟨(n : ℤ), Subtype.ext (by rw [zpow_natCast, hρc_pow]; exact hn)⟩
   -- Define `a i = P'.rot⁻¹ (d i).symm` as elements of `{e // e ∉ S}`.
   have ha_notS : ∀ i : Fin k, P'.rot⁻¹ (d i).symm ∉ S := fun i ↦ by
@@ -241,7 +245,7 @@ theorem PlanarRotation.deleteVertexCycle {V' : Type*} [Finite V'] {G' : SimpleGr
       · obtain ⟨i, rfl⟩ := hd_surj e h1
         refine ⟨2, ?_⟩
         rw [pow_two, Perm.mul_apply]
-        have hstep : P'.facePerm (d i) = (d ⟨(i.1 + 1) % k, Nat.mod_lt _ (by omega)⟩).symm := by
+        have hstep : P'.facePerm (d i) = (d ⟨(i.val + 1) % k, Nat.mod_lt _ (by omega)⟩).symm := by
           change (P'.rot (d i)).symm = _; rw [hd_step i]
         rw [hstep]; exact hface_di_symm_notS _
       · obtain ⟨i, hi⟩ := hd_surj e.symm h2
@@ -251,12 +255,12 @@ theorem PlanarRotation.deleteVertexCycle {V' : Type*} [Finite V'] {G' : SimpleGr
   let ψ : Perm {e : G'.Dart // e ∉ S} := firstReturn P'.facePerm S hS_face
   let c : Perm {e : G'.Dart // e ∉ S} := kCycle a (k - 1) (by omega)
   have hψ_a : ∀ i : Fin k,
-      (ψ (a i)).1 = P'.facePerm (d ⟨(i.1 + 1) % k, Nat.mod_lt _ (by omega)⟩).symm := fun i ↦ by
-    have h1 : P'.facePerm (a i).1 = d i := by
+      (ψ (a i)).val = P'.facePerm (d ⟨(i.val + 1) % k, Nat.mod_lt _ (by omega)⟩).symm := fun i ↦ by
+    have h1 : P'.facePerm (a i).val = d i := by
       change (P'.rot (P'.rot⁻¹ (d i).symm)).symm = d i
       rw [Perm.inv_def, P'.rot.apply_symm_apply]; rfl
-    have h2 : P'.facePerm (P'.facePerm (a i).1) =
-        (d ⟨(i.1 + 1) % k, Nat.mod_lt _ (by omega)⟩).symm := by
+    have h2 : P'.facePerm (P'.facePerm (a i).val) =
+        (d ⟨(i.val + 1) % k, Nat.mod_lt _ (by omega)⟩).symm := by
       rw [h1]; change (P'.rot (d i)).symm = _; rw [hd_step i]
     rw [firstReturn_apply_of_mem_mem_notMem P'.facePerm S hS_face (a i)
       (h1 ▸ Or.inl (hd_fst i)) (h2 ▸ Or.inr (hd_fst _)) (h2 ▸ hface_di_symm_notS _), h2]
@@ -266,63 +270,63 @@ theorem PlanarRotation.deleteVertexCycle {V' : Type*} [Finite V'] {G' : SimpleGr
     apply eDart.injective
     apply Subtype.ext
     set x := eDart e
-    have hLHS : (eDart ((dartRev H * ρH) e)).1 = (ρ_sub x).1.symm := rfl
-    have hRHS : (eDart ((eDart.symm.permCongr (ψ * c)) e)).1 = ((ψ * c) x).1 := by
+    have hLHS : (eDart ((dartRev H * ρH) e)).val = (ρ_sub x).val.symm := rfl
+    have hRHS : (eDart ((eDart.symm.permCongr (ψ * c)) e)).val = ((ψ * c) x).val := by
       simp only [Equiv.permCongr_apply, Equiv.symm_symm, Equiv.apply_symm_apply]; rfl
     rw [hLHS, hRHS]
     by_cases hx : ∃ i : Fin k, x = a i
     · rcases hx with ⟨i, hxi⟩
       rw [hxi]
-      have hrot1 : ρ_c (eSub.symm (a i)).1 = ⟨(d i).symm, fun h ↦
+      have hrot1 : ρ_c (eSub.symm (a i)).val = ⟨(d i).symm, fun h ↦
           (d i).adj.ne ((hd_fst i).trans h.symm)⟩ := by
         apply Subtype.ext; change P'.rot (P'.rot⁻¹ (d i).symm) = (d i).symm
         rw [Perm.inv_def, P'.rot.apply_symm_apply]
-      have hrot2 : (ρ_c (ρ_c (eSub.symm (a i)).1)) ∉ DinSub := by
+      have hrot2 : (ρ_c (ρ_c (eSub.symm (a i)).val)) ∉ DinSub := by
         rw [hrot1]; change (P'.rot (d i).symm).snd ≠ v₀
         intro h
         exact (P'.not_sameCycle_symm_of_isVertexConnected_two h2 (d i).symm).2
           (Dart.ext _ _ (Prod.ext (P'.fst_rot (d i).symm) (h.trans (hd_fst i).symm)))
-      have hρa : (ρ_sub (a i)).1 = P'.rot (d i).symm := by
-        change (firstReturn ρ_c DinSub hDin_ret (eSub.symm (a i))).1.1 = P'.rot (d i).symm
+      have hρa : (ρ_sub (a i)).val = P'.rot (d i).symm := by
+        change (firstReturn ρ_c DinSub hDin_ret (eSub.symm (a i))).val.val = P'.rot (d i).symm
         rw [firstReturn_apply_of_mem_notMem ρ_c DinSub hDin_ret (eSub.symm (a i))
           (hrot1 ▸ hd_fst i) hrot2, hrot1]; rfl
       rw [hρa]
-      change P'.facePerm (d i).symm = (ψ (c (a i))).1
-      by_cases hi0 : i.1 = 0
+      change P'.facePerm (d i).symm = (ψ (c (a i))).val
+      by_cases hi0 : i.val = 0
       · have hi : i = ⟨0, by omega⟩ := Fin.ext hi0
         rw [hi, kCycle_apply_zero a ha_inj, hψ_a]
         have hmod : (k - 1 + 1) % k = 0 := by rw [Nat.sub_add_cancel (by omega), Nat.mod_self]
         simp [hmod]
       · rw [kCycle_apply_pos a ha_inj (k - 1) (by omega) i (by omega) (by omega), hψ_a]
-        have hmod : (i.1 - 1 + 1) % k = i.1 := by
-          rw [Nat.sub_add_cancel (by omega), Nat.mod_eq_of_lt i.2]
+        have hmod : (i.val - 1 + 1) % k = i.val := by
+          rw [Nat.sub_add_cancel (by omega), Nat.mod_eq_of_lt i.isLt]
         simp [hmod]
     · push Not at hx
-      have hrot_notIn : ρ_c (eSub.symm x).1 ∉ DinSub := by
+      have hrot_notIn : ρ_c (eSub.symm x).val ∉ DinSub := by
         intro hmem
-        obtain ⟨i, hi⟩ := hd_surj (P'.rot x.1).symm hmem
+        obtain ⟨i, hi⟩ := hd_surj (P'.rot x.val).symm hmem
         have hxi : x = a i := Subtype.ext (by
           apply P'.rot.injective
-          change P'.rot x.1 = P'.rot (P'.rot⁻¹ (d i).symm)
+          change P'.rot x.val = P'.rot (P'.rot⁻¹ (d i).symm)
           rw [Perm.inv_def, P'.rot.apply_symm_apply]
           simpa using congrArg Dart.symm hi.symm)
         exact hx i hxi
-      have hρx : (ρ_sub x).1 = P'.rot x.1 := by
-        change (firstReturn ρ_c DinSub hDin_ret (eSub.symm x)).1.1 = P'.rot x.1
+      have hρx : (ρ_sub x).val = P'.rot x.val := by
+        change (firstReturn ρ_c DinSub hDin_ret (eSub.symm x)).val.val = P'.rot x.val
         rw [firstReturn_apply_of_notMem ρ_c DinSub hDin_ret (eSub.symm x) hrot_notIn]; rfl
       have hcx : c x = x := kCycle_apply_other a (k - 1) (by omega) x fun j _ ↦ hx j
-      have hfnotS : P'.facePerm x.1 ∉ S := by
+      have hfnotS : P'.facePerm x.val ∉ S := by
         rintro (h1 | h2)
         · exact hrot_notIn h1
-        · change (P'.facePerm x.1).snd = v₀ at h2
+        · change (P'.facePerm x.val).snd = v₀ at h2
           rw [P'.facePerm_snd] at h2
-          exact x.2 (Or.inl h2)
+          exact x.property (Or.inl h2)
       rw [hρx, Perm.mul_apply, hcx, firstReturn_apply_of_notMem P'.facePerm S hS_face x hfnotS]
       rfl
   have hψ_pair : Pairwise fun i j : Fin k ↦ ¬ ψ.SameCycle (a i) (a j) := by
     intro i j hij hsc
     rw [sameCycle_firstReturn_iff] at hsc
-    have ha_sc : ∀ t : Fin k, P'.facePerm.SameCycle (a t).1 (d t) := fun t ↦
+    have ha_sc : ∀ t : Fin k, P'.facePerm.SameCycle (a t).val (d t) := fun t ↦
       ⟨1, by
         rw [zpow_one]
         change (P'.rot (P'.rot⁻¹ (d t).symm)).symm = d t
@@ -380,8 +384,8 @@ theorem PlanarRotation.deleteVertexCycle {V' : Type*} [Finite V'] {G' : SimpleGr
               | Sum.inl i => ⟨d i, Or.inl (hd_fst i)⟩
               | Sum.inr i => ⟨(d i).symm, Or.inr (hd_fst i)⟩
             invFun := fun z ↦
-              if h1 : z.1.fst = v₀ then Sum.inl (hd_surj z.1 h1).choose
-              else Sum.inr (hd_surj z.1.symm (z.2.resolve_left h1)).choose
+              if h1 : z.val.fst = v₀ then Sum.inl (hd_surj z.val h1).choose
+              else Sum.inr (hd_surj z.val.symm (z.property.resolve_left h1)).choose
             left_inv := fun z ↦ by
               rcases z with i | i
               · dsimp only; rw [dite_eq_left_of_eq_true (eq_true (hd_fst i))]
@@ -390,11 +394,11 @@ theorem PlanarRotation.deleteVertexCycle {V' : Type*} [Finite V'] {G' : SimpleGr
                 dsimp only; rw [dite_eq_right_of_eq_false (eq_false hne)]
                 exact congrArg Sum.inr (hd_inj (hd_surj (d i).symm.symm (hd_fst i)).choose_spec)
             right_inv := fun z ↦ by
-              by_cases h1 : z.1.fst = v₀
+              by_cases h1 : z.val.fst = v₀
               · apply Subtype.ext; dsimp only; rw [dite_eq_left_of_eq_true (eq_true h1)]
-                exact (hd_surj z.1 h1).choose_spec
+                exact (hd_surj z.val h1).choose_spec
               · apply Subtype.ext; dsimp only; rw [dite_eq_right_of_eq_false (eq_false h1)]
-                have hspec := (hd_surj z.1.symm (z.2.resolve_left h1)).choose_spec
+                have hspec := (hd_surj z.val.symm (z.property.resolve_left h1)).choose_spec
                 simpa using congrArg Dart.symm hspec }
         rw [← Fintype.card_congr he, Fintype.card_sum, Fintype.card_fin]; omega
       omega
@@ -411,7 +415,7 @@ theorem PlanarRotation.deleteVertexCycle {V' : Type*} [Finite V'] {G' : SimpleGr
   have hL_pos : ∀ j : Fin k, 0 < L j := fun j ↦
     Function.minimalPeriod_pos_of_mem_periodicPts (ψ.injective.mem_periodicPts (a j))
   have hφ_seg : ∀ (j : Fin k) (t : ℕ), 1 ≤ t → t ≤ L j →
-      (φ_sub ^ t) (a ⟨(j.1 + 1) % k, Nat.mod_lt _ (by omega)⟩) = (ψ ^ t) (a j) := by
+      (φ_sub ^ t) (a ⟨(j.val + 1) % k, Nat.mod_lt _ (by omega)⟩) = (ψ ^ t) (a j) := by
     intro j t ht1 htle
     induction t with
     | zero => omega
@@ -419,12 +423,12 @@ theorem PlanarRotation.deleteVertexCycle {V' : Type*} [Finite V'] {G' : SimpleGr
       rcases eq_or_ne t 0 with rfl | ht0
       · rw [pow_one, pow_one, Perm.mul_apply]
         congr 1
-        by_cases hj : j.1 + 1 = k
-        · have hmod : (j.1 + 1) % k = 0 := by rw [hj, Nat.mod_self]
+        by_cases hj : j.val + 1 = k
+        · have hmod : (j.val + 1) % k = 0 := by rw [hj, Nat.mod_self]
           have hj_eq : j = ⟨k - 1, by omega⟩ := Fin.ext (by dsimp; omega)
-          rw [show (⟨(j.1 + 1) % k, _⟩ : Fin k) = ⟨0, by omega⟩ from Fin.ext hmod,
+          rw [show (⟨(j.val + 1) % k, _⟩ : Fin k) = ⟨0, by omega⟩ from Fin.ext hmod,
             kCycle_apply_zero a ha_inj, hj_eq]
-        · have hmod : (j.1 + 1) % k = j.1 + 1 := Nat.mod_eq_of_lt (by omega)
+        · have hmod : (j.val + 1) % k = j.val + 1 := Nat.mod_eq_of_lt (by omega)
           rw [kCycle_apply_pos a ha_inj (k - 1) (by omega) _ (by dsimp; omega) (by dsimp; omega)]
           exact congrArg a (Fin.ext (by dsimp; omega))
       · rw [pow_succ', pow_succ', Perm.mul_apply, Perm.mul_apply, ih (by omega) (by omega),
@@ -441,7 +445,7 @@ theorem PlanarRotation.deleteVertexCycle {V' : Type*} [Finite V'] {G' : SimpleGr
           omega
         · exact hψ_pair hrj (Perm.SameCycle.symm ⟨(t : ℤ), by rw [zpow_natCast]; exact heq⟩)
   have hφ_jump : ∀ j : Fin k,
-      (φ_sub ^ L j) (a ⟨(j.1 + 1) % k, Nat.mod_lt _ (by omega)⟩) = a j := fun j ↦ by
+      (φ_sub ^ L j) (a ⟨(j.val + 1) % k, Nat.mod_lt _ (by omega)⟩) = a j := fun j ↦ by
     rw [hφ_seg j (L j) (hL_pos j) (le_refl _)]
     simpa only [L, Perm.coe_pow] using Function.iterate_minimalPeriod (f := ψ) (x := a j)
   let Srev : ℕ → ℕ := fun r ↦
@@ -561,57 +565,57 @@ theorem PlanarRotation.deleteVertexCycle {V' : Type*} [Finite V'] {G' : SimpleGr
       apply eDart.symm.injective
       rw [← hpow_PH]
       simpa only [Perm.coe_pow] using Function.iterate_minimalPeriod (f := P_H.facePerm) (x := a0H)
-  let cyc : Fin m → V' := fun t ↦ (((φ_sub ^ ((m - t.1) % m)) (a ⟨0, by omega⟩)).1).fst
+  let cyc : Fin m → V' := fun t ↦ (((φ_sub ^ ((m - t.val) % m)) (a ⟨0, by omega⟩)).val).fst
   let idx : Fin k → Fin m := fun i ↦
-    if hi : i.1 = 0 then ⟨0, hm⟩
-    else ⟨m - Srev (k - i.1), by
-      have hpos : 0 < Srev (k - i.1) := by
-        simpa [Srev] using hSrev_mono 0 (k - i.1) (by omega) (by omega)
+    if hi : i.val = 0 then ⟨0, hm⟩
+    else ⟨m - Srev (k - i.val), by
+      have hpos : 0 < Srev (k - i.val) := by
+        simpa [Srev] using hSrev_mono 0 (k - i.val) (by omega) (by omega)
       omega⟩
   refine ⟨m, hm, cyc, idx, ?_, ?_, ?_, ?_, ?_⟩
   · intro t₁ t₂ ht
     have hinj := P_H.facePerm_pow_fst_injective hH2 a0H
-    have hlt1 : (m - t₁.1) % m < Function.minimalPeriod P_H.facePerm a0H := by
+    have hlt1 : (m - t₁.val) % m < Function.minimalPeriod P_H.facePerm a0H := by
       rw [hmin_PH]; exact Nat.mod_lt _ hm
-    have hlt2 : (m - t₂.1) % m < Function.minimalPeriod P_H.facePerm a0H := by
+    have hlt2 : (m - t₂.val) % m < Function.minimalPeriod P_H.facePerm a0H := by
       rw [hmin_PH]; exact Nat.mod_lt _ hm
-    have hfst_eq : ((P_H.facePerm ^ ((m - t₁.1) % m)) a0H).fst =
-        ((P_H.facePerm ^ ((m - t₂.1) % m)) a0H).fst := by
+    have hfst_eq : ((P_H.facePerm ^ ((m - t₁.val) % m)) a0H).fst =
+        ((P_H.facePerm ^ ((m - t₂.val) % m)) a0H).fst := by
       apply Subtype.ext
       rw [hpow_PH, hpow_PH]; exact ht
-    have hmod_eq : (m - t₁.1) % m = (m - t₂.1) % m := by
-      have := hinj (a₁ := ⟨(m - t₁.1) % m, hlt1⟩) (a₂ := ⟨(m - t₂.1) % m, hlt2⟩) hfst_eq
+    have hmod_eq : (m - t₁.val) % m = (m - t₂.val) % m := by
+      have := hinj (a₁ := ⟨(m - t₁.val) % m, hlt1⟩) (a₂ := ⟨(m - t₂.val) % m, hlt2⟩) hfst_eq
       exact congrArg Fin.val this
-    rcases eq_or_ne t₁.1 0 with h1 | h1 <;> rcases eq_or_ne t₂.1 0 with h2 | h2
+    rcases eq_or_ne t₁.val 0 with h1 | h1 <;> rcases eq_or_ne t₂.val 0 with h2 | h2
     · exact Fin.ext (h1.trans h2.symm)
     · rw [h1, Nat.sub_zero, Nat.mod_self, Nat.mod_eq_of_lt (by omega)] at hmod_eq; omega
     · rw [h2, Nat.sub_zero, Nat.mod_self, Nat.mod_eq_of_lt (by omega)] at hmod_eq; omega
     · rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hmod_eq
       exact Fin.ext (by omega)
   · intro t h
-    exact (((φ_sub ^ ((m - t.1) % m)) (a ⟨0, by omega⟩)).2) (Or.inl h)
+    exact (((φ_sub ^ ((m - t.val) % m)) (a ⟨0, by omega⟩)).property) (Or.inl h)
   · intro t
-    set u := (m - (t.1 + 1) % m) % m
-    set w := (m - t.1) % m
+    set u := (m - (t.val + 1) % m) % m
+    set w := (m - t.val) % m
     have huw : (u + 1) % m = w := by
-      rcases eq_or_ne t.1 0 with h0 | h0
+      rcases eq_or_ne t.val 0 with h0 | h0
       · by_cases hm1 : m = 1
         · simp [u, w, hm1, h0]
         · have h1 : (0 + 1) % m = 1 := Nat.mod_eq_of_lt (by omega)
           have h2 : (m - 1) % m = m - 1 := Nat.mod_eq_of_lt (by omega)
           simp only [u, w, h0, h1, h2]
           rw [Nat.sub_add_cancel (by omega), Nat.mod_self, Nat.sub_zero, Nat.mod_self]
-      · by_cases ht1 : t.1 + 1 = m
-        · have h1 : (t.1 + 1) % m = 0 := by rw [ht1, Nat.mod_self]
-          have h3 : (m - t.1) % m = 1 := by
-            rw [show m - t.1 = 1 by omega, Nat.mod_eq_of_lt (by omega)]
+      · by_cases ht1 : t.val + 1 = m
+        · have h1 : (t.val + 1) % m = 0 := by rw [ht1, Nat.mod_self]
+          have h3 : (m - t.val) % m = 1 := by
+            rw [show m - t.val = 1 by omega, Nat.mod_eq_of_lt (by omega)]
           have h4 : (0 + 1) % m = 1 := Nat.mod_eq_of_lt (by omega)
           simp [u, w, h1, h3, h4]
-        · have h1 : (t.1 + 1) % m = t.1 + 1 := Nat.mod_eq_of_lt (by omega)
-          have h2 : (m - (t.1 + 1)) % m = m - (t.1 + 1) := Nat.mod_eq_of_lt (by omega)
-          have h3 : (m - t.1) % m = m - t.1 := Nat.mod_eq_of_lt (by omega)
-          have h4 : (m - (t.1 + 1) + 1) % m = m - t.1 := by
-            rw [show m - (t.1 + 1) + 1 = m - t.1 by omega, Nat.mod_eq_of_lt (by omega)]
+        · have h1 : (t.val + 1) % m = t.val + 1 := Nat.mod_eq_of_lt (by omega)
+          have h2 : (m - (t.val + 1)) % m = m - (t.val + 1) := Nat.mod_eq_of_lt (by omega)
+          have h3 : (m - t.val) % m = m - t.val := Nat.mod_eq_of_lt (by omega)
+          have h4 : (m - (t.val + 1) + 1) % m = m - t.val := by
+            rw [show m - (t.val + 1) + 1 = m - t.val by omega, Nat.mod_eq_of_lt (by omega)]
           simp [u, w, h1, h2, h3, h4]
     have hstep : P_H.facePerm ((P_H.facePerm ^ u) a0H) = (P_H.facePerm ^ w) a0H := by
       rw [← Perm.mul_apply, ← pow_succ', ← huw, ← hmin_PH]
@@ -621,37 +625,37 @@ theorem PlanarRotation.deleteVertexCycle {V' : Type*} [Finite V'] {G' : SimpleGr
       rw [← hstep, P_H.facePerm_snd]
     have hadj : H.Adj ((P_H.facePerm ^ w) a0H).fst ((P_H.facePerm ^ u) a0H).fst := by
       rw [← hsnd]; exact ((P_H.facePerm ^ w) a0H).adj
-    change G'.Adj ((P_H.facePerm ^ w) a0H).fst.1 ((P_H.facePerm ^ u) a0H).fst.1 at hadj
+    change G'.Adj ((P_H.facePerm ^ w) a0H).fst.val ((P_H.facePerm ^ u) a0H).fst.val at hadj
     rw [hpow_PH, hpow_PH] at hadj
     exact hadj
   · intro i j hij
-    change (idx i).1 < (idx j).1
-    have hj0 : j.1 ≠ 0 := by intro h; have : i.1 < j.1 := hij; omega
-    by_cases hi0 : i.1 = 0
+    change (idx i).val < (idx j).val
+    have hj0 : j.val ≠ 0 := by intro h; have : i.val < j.val := hij; omega
+    by_cases hi0 : i.val = 0
     · simp only [idx, hi0, hj0, ↓reduceDIte]
-      have hlt : Srev (k - j.1) < m := hSrev_mono (k - j.1) k (by omega) (le_refl k)
+      have hlt : Srev (k - j.val) < m := hSrev_mono (k - j.val) k (by omega) (le_refl k)
       omega
     · simp only [idx, hi0, hj0, ↓reduceDIte]
-      have hlt : Srev (k - j.1) < Srev (k - i.1) :=
-        hSrev_mono (k - j.1) (k - i.1) (by omega) (by omega)
-      have hle : Srev (k - i.1) < m := hSrev_mono (k - i.1) k (by omega) (le_refl k)
+      have hlt : Srev (k - j.val) < Srev (k - i.val) :=
+        hSrev_mono (k - j.val) (k - i.val) (by omega) (by omega)
+      have hle : Srev (k - i.val) < m := hSrev_mono (k - i.val) k (by omega) (le_refl k)
       omega
   · intro i
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · have hi : i = ⟨0, by omega⟩ := Fin.ext hi0
       rw [hi]
       simp only [cyc, idx, ↓reduceDIte, Nat.sub_zero, Nat.mod_self, pow_zero, Perm.one_apply]
       exact P'.fst_rot_inv (d ⟨0, by omega⟩).symm
     · simp only [cyc, idx, hi0, ↓reduceDIte]
-      have hlt : Srev (k - i.1) < m := hSrev_mono (k - i.1) k (by omega) (le_refl k)
-      have hpos : 0 < Srev (k - i.1) := by
-        simpa [Srev] using hSrev_mono 0 (k - i.1) (by omega) (by omega)
-      have hmod : (m - (m - Srev (k - i.1))) % m = Srev (k - i.1) := by
+      have hlt : Srev (k - i.val) < m := hSrev_mono (k - i.val) k (by omega) (le_refl k)
+      have hpos : 0 < Srev (k - i.val) := by
+        simpa [Srev] using hSrev_mono 0 (k - i.val) (by omega) (by omega)
+      have hmod : (m - (m - Srev (k - i.val))) % m = Srev (k - i.val) := by
         rw [Nat.sub_sub_self hlt.le, Nat.mod_eq_of_lt hlt]
-      rw [hmod, hφ_Srev (k - i.1) (by omega)]
-      have hkmod : (k - (k - i.1)) % k = i.1 := by
-        rw [Nat.sub_sub_self i.2.le, Nat.mod_eq_of_lt i.2]
-      have harg : (⟨(k - (k - i.1)) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) = i := Fin.ext hkmod
+      rw [hmod, hφ_Srev (k - i.val) (by omega)]
+      have hkmod : (k - (k - i.val)) % k = i.val := by
+        rw [Nat.sub_sub_self i.isLt.le, Nat.mod_eq_of_lt i.isLt]
+      have harg : (⟨(k - (k - i.val)) % k, Nat.mod_lt _ (by omega)⟩ : Fin k) = i := Fin.ext hkmod
       rw [harg]
       exact P'.fst_rot_inv (d i).symm
 

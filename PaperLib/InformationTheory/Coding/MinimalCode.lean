@@ -71,6 +71,12 @@ $s$-blocking property of its columns:
   `Matrix.not_isStrongBlockingSet_projectivization_one_fin_two`,
   `Matrix.not_isMinimalCode_generatedBy_one_fin_two`,
   `Matrix.exists_rank_deficient_isMinimalCode_not_isStrongBlockingSet`.
+
+## References
+
+* Pramod Kumar Kewat, Nilay Kumar Mondal, *A class of few-Lee weight $\mathbb{Z}_2[u]$-linear
+  codes using simplicial complexes and minimal codes via Gray map*, arXiv:2205.06470 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -341,7 +347,7 @@ theorem isStrongBlockingSet_zero_iff [FiniteDimensional F V] {B : Set V} :
 private lemma exists_codim_one_between [FiniteDimensional F V] {T S : Submodule F V}
     (hTS : T < S) :
     ∃ H : Submodule F V, T ≤ H ∧ H ≤ S ∧ Module.finrank F H + 1 = Module.finrank F S := by
-  obtain ⟨u, huS, huT⟩ := IsConcreteLE.not_le_iff_exists.mp (not_le_of_gt hTS)
+  obtain ⟨u, huS, huT⟩ := not_le_iff_exists_mem_notMem.mp (not_le_of_gt hTS)
   let T' : Submodule F S := T.comap S.subtype
   let u' : S := ⟨u, huS⟩
   have hu'T' : u' ∉ T' := huT
@@ -603,9 +609,9 @@ section MinimalBlockingDuality
 
 variable {F κ ι : Type*} [Field F] [Fintype κ]
 
-private lemma linearIndependent_row_of_rank_eq [Fintype ι] {G : Matrix κ ι F}
+private lemma linearIndependent_row_of_rank_eq [Finite ι] {G : Matrix κ ι F}
     (hrank : G.rank = Fintype.card κ) : LinearIndependent F G.row := by
-  rw [G.rank_eq_finrank_span_row, eq_comm] at hrank
+  rw [← G.finrank_span_range_row, eq_comm] at hrank
   exact linearIndependent_iff_card_eq_finrank_span.mpr hrank
 
 private lemma vecMulLinear_injective_of_linearIndependent_row {G : Matrix κ ι F}
@@ -724,7 +730,7 @@ theorem generatedBy_isMinimalCode_iff_isStrongBlockingSet_cols {G : Matrix κ ι
       rw [← hXeq, ← hYeq, hSS']
 
 /-- Rank-equality corollary of `Matrix.generatedBy_isMinimalCode_iff_isStrongBlockingSet_cols`. -/
-theorem generatedBy_isMinimalCode_iff_isStrongBlockingSet_cols_of_rank_eq [Fintype ι]
+theorem generatedBy_isMinimalCode_iff_isStrongBlockingSet_cols_of_rank_eq [Finite ι]
     {G : Matrix κ ι F} (hrank : G.rank = Fintype.card κ) (s : ℕ) :
     G.generatedBy.IsMinimalCode s ↔ Submodule.IsStrongBlockingSet (F := F) (Set.range G.col) s :=
   generatedBy_isMinimalCode_iff_isStrongBlockingSet_cols (linearIndependent_row_of_rank_eq hrank) s
@@ -743,7 +749,7 @@ theorem generatedBy_isMinimalCode_iff_projective_isStrongBlockingSet_cols {G : M
 
 /-- Rank-equality corollary of
 `Matrix.generatedBy_isMinimalCode_iff_projective_isStrongBlockingSet_cols`. -/
-theorem generatedBy_isMinimalCode_iff_projective_isStrongBlockingSet_cols_of_rank_eq [Fintype ι]
+theorem generatedBy_isMinimalCode_iff_projective_isStrongBlockingSet_cols_of_rank_eq [Finite ι]
     {G : Matrix κ ι F} (hrank : G.rank = Fintype.card κ) (hcol : ∀ i, G.col i ≠ 0) (s : ℕ) :
     G.generatedBy.IsMinimalCode s ↔
       Projectivization.IsStrongBlockingSet
@@ -798,7 +804,7 @@ section Witnesses
 private lemma linearIndependent_row_binarySimplex :
     LinearIndependent (ZMod 2)
       (Matrix.of fun (i : Fin 2) (j : Fin 3) ↦
-        if i.1 = j.1 ∨ j.1 = 2 then (1 : ZMod 2) else 0).row := by
+        if i.val = j.val ∨ j.val = 2 then (1 : ZMod 2) else 0).row := by
   rw [Fintype.linearIndependent_iff]
   intro c hc i
   have h0 := congrFun hc 0
@@ -819,9 +825,9 @@ of the $[3, 2]_2$ binary simplex code form a strong $1$-blocking set in `Fin 2 �
 theorem isStrongBlockingSet_cols_binarySimplex :
     Submodule.IsStrongBlockingSet (F := ZMod 2)
       (Set.range (Matrix.of fun (i : Fin 2) (j : Fin 3) ↦
-        if i.1 = j.1 ∨ j.1 = 2 then (1 : ZMod 2) else 0).col) 1 := by
+        if i.val = j.val ∨ j.val = 2 then (1 : ZMod 2) else 0).col) 1 := by
   set G : Matrix (Fin 2) (Fin 3) (ZMod 2) :=
-    Matrix.of fun (i : Fin 2) (j : Fin 3) ↦ if i.1 = j.1 ∨ j.1 = 2 then (1 : ZMod 2) else 0
+    Matrix.of fun (i : Fin 2) (j : Fin 3) ↦ if i.val = j.val ∨ j.val = 2 then (1 : ZMod 2) else 0
   intro S hS
   have hdimS : Module.finrank (ZMod 2) S = 1 := by
     have hq := Submodule.finrank_quotient_add_finrank S
@@ -839,19 +845,19 @@ theorem isStrongBlockingSet_cols_binarySimplex :
   obtain ⟨a, ha⟩ := hvspan ⟨x, hx⟩
   have hxeq : x = a • (v : Fin 2 → ZMod 2) := (congrArg Subtype.val ha).symm
   rw [hxeq]
-  exact Submodule.smul_mem _ a (Submodule.subset_span ⟨hv_mem_range, v.2⟩)
+  exact Submodule.smul_mem _ a (Submodule.subset_span ⟨hv_mem_range, v.property⟩)
 
 /-- Positive projective non-vacuity witness: the projective classes of the columns of the
 $[3, 2]_2$ binary simplex generator matrix form a projective strong $1$-blocking set. -/
 theorem isStrongBlockingSet_projectivization_binarySimplex :
     ∃ hcol : ∀ j : Fin 3,
         (Matrix.of fun (i : Fin 2) (j : Fin 3) ↦
-          if i.1 = j.1 ∨ j.1 = 2 then (1 : ZMod 2) else 0).col j ≠ 0,
+          if i.val = j.val ∨ j.val = 2 then (1 : ZMod 2) else 0).col j ≠ 0,
       Projectivization.IsStrongBlockingSet
         (Set.range fun j ↦ Projectivization.mk (ZMod 2) _ (hcol j)) 1 := by
   have hcol : ∀ j : Fin 3,
       (Matrix.of fun (i : Fin 2) (j : Fin 3) ↦
-        if i.1 = j.1 ∨ j.1 = 2 then (1 : ZMod 2) else 0).col j ≠ 0 := by
+        if i.val = j.val ∨ j.val = 2 then (1 : ZMod 2) else 0).col j ≠ 0 := by
     intro j h0
     fin_cases j
     · have := congrFun h0 0; simp at this
@@ -863,7 +869,7 @@ theorem isStrongBlockingSet_projectivization_binarySimplex :
 /-- Positive non-vacuity witness: the $[3, 2]_2$ binary simplex code is $1$-minimal. -/
 theorem isMinimalCode_generatedBy_binarySimplex :
     (Matrix.of fun (i : Fin 2) (j : Fin 3) ↦
-      if i.1 = j.1 ∨ j.1 = 2 then (1 : ZMod 2) else 0).generatedBy.IsMinimalCode 1 :=
+      if i.val = j.val ∨ j.val = 2 then (1 : ZMod 2) else 0).generatedBy.IsMinimalCode 1 :=
   (generatedBy_isMinimalCode_iff_isStrongBlockingSet_cols
     linearIndependent_row_binarySimplex 1).mpr isStrongBlockingSet_cols_binarySimplex
 
@@ -935,10 +941,10 @@ theorem exists_rank_deficient_isMinimalCode_not_isStrongBlockingSet :
       ¬ Submodule.IsStrongBlockingSet (F := ZMod 2) (Set.range G.col) 1 := by
   let G : Matrix (Fin 3) (Fin 3) (ZMod 2) :=
     Matrix.of fun (i : Fin 3) (j : Fin 3) ↦
-      if i.1 < 2 ∧ (i.1 = j.1 ∨ j.1 = 2) then (1 : ZMod 2) else 0
+      if i.val < 2 ∧ (i.val = j.val ∨ j.val = 2) then (1 : ZMod 2) else 0
   let G0 : Matrix (Fin 2) (Fin 3) (ZMod 2) :=
     Matrix.of fun (i : Fin 2) (j : Fin 3) ↦
-      if i.1 = j.1 ∨ j.1 = 2 then (1 : ZMod 2) else 0
+      if i.val = j.val ∨ j.val = 2 then (1 : ZMod 2) else 0
   refine ⟨G, ?_, ?_, ?_, ?_⟩
   · intro j h0
     fin_cases j
@@ -965,10 +971,10 @@ theorem exists_rank_deficient_isMinimalCode_not_isStrongBlockingSet :
       simp only [Matrix.mem_generatedBy_iff]
       constructor
       · rintro ⟨a, rfl⟩
-        refine ⟨fun i : Fin 2 ↦ a ⟨i.1, by omega⟩, ?_⟩
+        refine ⟨fun i : Fin 2 ↦ a ⟨i.val, by omega⟩, ?_⟩
         ext j; simp [G, G0, Matrix.vecMul, dotProduct, Fin.sum_univ_three, Fin.sum_univ_two]
       · rintro ⟨a, rfl⟩
-        refine ⟨fun i : Fin 3 ↦ if h : i.1 < 2 then a ⟨i.1, h⟩ else 0, ?_⟩
+        refine ⟨fun i : Fin 3 ↦ if h : i.val < 2 then a ⟨i.val, h⟩ else 0, ?_⟩
         ext j; simp [G, G0, Matrix.vecMul, dotProduct, Fin.sum_univ_three, Fin.sum_univ_two]
     rw [hgen]
     exact isMinimalCode_generatedBy_binarySimplex

@@ -173,7 +173,7 @@ theorem IsUniformSymbol.map {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace
 theorem IsUniformSymbol.comp {c : CoordinateSpace n × CoordinateSpace n → W →L[ℂ] U}
     (hc : IsUniformSymbol m' ρ δ c) (ha : IsUniformSymbol m ρ δ a) :
     IsUniformSymbol (m' + m) ρ δ (fun p ↦ (c p).comp (a p)) := by
-  let B := (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ
+  let B := (ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ ℝ
   have hB : ‖B‖ ≤ 1 := B.opNorm_le_bound₂ zero_le_one fun u v ↦ by
     simpa [B] using ContinuousLinearMap.opNorm_comp_le u v
   refine ⟨(B.isBoundedBilinearMap.contDiff (n := ∞)).comp (hc.1.prodMk ha.1), fun α β ↦ ?_⟩
@@ -328,16 +328,18 @@ private lemma norm_cutoff_smul_fourier_cutoff_bilinear_le {n : ℕ} {F G U : Typ
           2 ^ (4 * n) * (Cχ * Cχ) := by
       simpa only [mul_apply', Function.comp_def, id] using
         ((mul ℝ ℝ).norm_iteratedFDeriv_le_two_pow_mul_of_bilinear (opNorm_mul_le ℝ ℝ)
-          (hc1 _) (hc1 _) (hχ' _) (hχ' _) hp z).trans
+          (hc1 _) (hc1 _) (fun q hq ↦ hχ' _ q hq z) (fun q hq ↦ hχ' _ q hq z) hp).trans
           (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two hp) (mul_self_nonneg Cχ))
     have hsmul (p) (hp : p ≤ 4 * n) (z : CoordinateSpace n) :
         ‖iteratedFDeriv ℝ p (fun u ↦ (latticeBump n (u - latticePoint j) *
           latticeBump n (u - latticePoint j')) • B (f u) (g u)) z‖ ≤
             4 ^ (4 * n) * (2 ^ (4 * n) * (Cχ * Cχ) * (C * C)) := by
       have h := (lsmul ℝ ℝ).norm_iteratedFDeriv_le_two_pow_mul_of_bilinear opNorm_lsmul_le
-        ((hc1 _).mul (hc1 _)) ((B.contDiff.comp hf).clm_apply hg) hφ'
-        (fun q hq u ↦ (B.norm_iteratedFDeriv_le_two_pow_mul_of_bilinear hB hf hg hfC hgC hq u).trans
-          (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two hq) (mul_self_nonneg C))) hp z
+        ((hc1 _).mul (hc1 _)) ((B.contDiff.comp hf).clm_apply hg)
+        (fun q hq ↦ hφ' q hq z)
+        (fun q hq ↦ (B.norm_iteratedFDeriv_le_two_pow_mul_of_bilinear hB hf hg
+          (fun r hr ↦ hfC r hr z) (fun r hr ↦ hgC r hr z) hq).trans
+          (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two hq) (mul_self_nonneg C))) hp
       simp only [lsmul_apply] at h; have := mul_self_nonneg Cχ; have := mul_self_nonneg C
       exact h.trans ((mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two hp)
         (by positivity)).trans_eq (by rw [show (4 : ℝ) = 2 * 2 by norm_num, mul_pow]; ring))
@@ -481,6 +483,93 @@ private lemma norm_le_of_eq_integralOperatorLp {Y Z : Type*} [NormedAddCommGroup
   exact norm_integralOperatorLp_le_max.trans
     (by rw [max_self, NNReal.coe_mul, Real.coe_toNNReal _ hr])
 
+private def pw {n : ℕ} (d : (Fin n → ℤ) × (Fin n → ℤ)) : ℝ :=
+  latticeWeight d.1 * latticeWeight d.2
+
+private lemma pw_nonneg {n : ℕ} (d : (Fin n → ℤ) × (Fin n → ℤ)) : 0 ≤ pw d :=
+  mul_nonneg (latticeWeight_nonneg _) (latticeWeight_nonneg _)
+
+private lemma summable_pw {n : ℕ} : Summable (pw (n := n)) :=
+  summable_latticeWeight.mul_of_nonneg summable_latticeWeight
+    (fun _ ↦ latticeWeight_nonneg _) (fun _ ↦ latticeWeight_nonneg _)
+
+private lemma sum_sqrt_le_mul_tsum_pw {n : ℕ} {Cχ C : ℝ}
+    {P : (Fin n → ℤ) × (Fin n → ℤ) → ℝ} {ν : (Fin n → ℤ) × (Fin n → ℤ)}
+    (hPC : 0 ≤ pieceConst n Cχ C)
+    (hP : ∀ μ, P μ ≤ pieceConst n Cχ C * pw (ν - μ) ^ 2 * cellVolume n)
+    (s : Finset ((Fin n → ℤ) × (Fin n → ℤ))) :
+    ∑ μ ∈ s, √(P μ) ≤ √(pieceConst n Cχ C * cellVolume n) * ∑' d, pw (n := n) d := by
+  refine (sum_le_sum fun μ _ ↦ (Real.sqrt_le_sqrt (hP μ)).trans_eq (by
+    rw [show pieceConst n Cχ C * pw (ν - μ) ^ 2 * cellVolume n =
+      (pieceConst n Cχ C * cellVolume n) * pw (ν - μ) ^ 2 by ring,
+      Real.sqrt_mul (mul_nonneg hPC (NNReal.coe_nonneg _)), Real.sqrt_sq (pw_nonneg _)])).trans ?_
+  rw [← mul_sum]; refine mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _)
+  rw [← (Equiv.subLeft ν).tsum_eq]
+  exact ((Equiv.subLeft ν).summable_iff.2 summable_pw).sum_le_tsum s fun _ _ ↦ pw_nonneg _
+
+private lemma norm_integral_adjoint_pieceKernel_comp_le
+    {a : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
+    (ha : ContDiff ℝ ∞ a) {Cχ C' : ℝ}
+    (hχ : ∀ p ≤ 4 * n, ∀ x, ‖iteratedFDeriv ℝ p (latticeBump n) x‖ ≤ Cχ)
+    (hx : ∀ p ≤ 4 * n, ∀ x ξ, ‖iteratedFDeriv ℝ p (fun y ↦ a (y, ξ)) x‖ ≤ C')
+    (ν μ : (Fin n → ℤ) × (Fin n → ℤ)) (ζ' ζ : CoordinateSpace n) :
+    ‖∫ x, adjoint (pieceKernel a ν x ζ') ∘L pieceKernel a μ x ζ‖ ≤
+      pieceConst n Cχ C' * pw (ν - μ) ^ 2 := by
+  rw [integral_adjoint_pieceKernel_comp, pw, Prod.fst_sub, Prod.snd_sub]
+  have hf (ξ) : ContDiff ℝ (4 * n) fun y ↦ a (y, ξ) :=
+    contDiff_infty.1 (ha.comp (contDiff_id.prodMk contDiff_const)) _
+  exact norm_cutoff_smul_fourier_cutoff_bilinear_le (adjointCompL (𝕜 := ℂ) (V := V) (W := W))
+    (opNorm_le_bound₂ _ zero_le_one fun S T ↦ by
+      rw [one_mul]; exact norm_adjointCompL_apply_le S T)
+    (hf _) (hf _) hχ (fun p hp x ↦ hx p hp x _)
+    (fun p hp x ↦ hx p hp x _) ν.1 μ.1 ν.2 μ.2 rfl
+
+private lemma norm_integral_pieceKernel_comp_adjoint_le
+    {a : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
+    (ha : ContDiff ℝ ∞ a) {Cχ C' : ℝ}
+    (hχ : ∀ p ≤ 4 * n, ∀ x, ‖iteratedFDeriv ℝ p (latticeBump n) x‖ ≤ Cχ)
+    (hξ : ∀ z p, p ≤ 4 * n → ∀ ζ, ‖iteratedFDeriv ℝ p (fun ζ ↦ a (z, (2 * π) • ζ)) ζ‖ ≤ C')
+    (ν μ : (Fin n → ℤ) × (Fin n → ℤ)) (x y : CoordinateSpace n) :
+    ‖∫ ζ, pieceKernel a ν x ζ ∘L adjoint (pieceKernel a μ y ζ)‖ ≤
+      pieceConst n Cχ C' * pw (ν - μ) ^ 2 := by
+  rw [integral_pieceKernel_comp_adjoint, pw, Prod.fst_sub, Prod.snd_sub, mul_comm (latticeWeight _)]
+  have hf (z) : ContDiff ℝ (4 * n) fun η ↦ a (z, η) :=
+    contDiff_infty.1 (ha.comp (contDiff_const.prodMk contDiff_id)) _
+  have hfc (z) : ContDiff ℝ (4 * n) fun ζ ↦ a (z, (2 * π) • ζ) :=
+    (hf z).comp (contDiff_const_smul (2 * π))
+  exact norm_cutoff_smul_fourier_cutoff_bilinear_le (compAdjointL (𝕜 := ℂ) (V := V) (W := W))
+    (opNorm_le_bound₂ _ zero_le_one fun T S ↦ by
+      rw [one_mul]; exact norm_compAdjointL_apply_le T S)
+    (hfc y) (hfc x) hχ (hξ y) (hξ x) ν.2 μ.2 ν.1 μ.1 (norm_sub_rev y x)
+
+private lemma norm_adjoint_pieceOp_comp_pieceOp_le
+    {a : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
+    (ha : ContDiff ℝ ∞ a) {C₀ : ℝ≥0} (h0 : ∀ p, ‖a p‖ ≤ C₀) {Cχ C' : ℝ}
+    (hPC : 0 ≤ pieceConst n Cχ C')
+    (hχ : ∀ p ≤ 4 * n, ∀ x, ‖iteratedFDeriv ℝ p (latticeBump n) x‖ ≤ Cχ)
+    (hx : ∀ p ≤ 4 * n, ∀ x ξ, ‖iteratedFDeriv ℝ p (fun y ↦ a (y, ξ)) x‖ ≤ C')
+    (ν μ : (Fin n → ℤ) × (Fin n → ℤ)) :
+    ‖adjoint (pieceOp ha.continuous h0 ν) ∘L pieceOp ha.continuous h0 μ‖ ≤
+      pieceConst n Cχ C' * pw (ν - μ) ^ 2 * cellVolume n :=
+  norm_le_of_eq_integralOperatorLp (integral_adjoint_pieceKernel_comp a ν μ)
+    (mul_nonneg hPC (sq_nonneg _)) (norm_integral_adjoint_pieceKernel_comp_le ha hχ hx ν μ)
+    fun hA hB ↦ by
+      rw [pieceOp, pieceOp, adjoint_comp_integralOperatorLp (hA := hA) (hB := hB)]
+
+private lemma norm_pieceOp_comp_adjoint_pieceOp_le
+    {a : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
+    (ha : ContDiff ℝ ∞ a) {C₀ : ℝ≥0} (h0 : ∀ p, ‖a p‖ ≤ C₀) {Cχ C' : ℝ}
+    (hPC : 0 ≤ pieceConst n Cχ C')
+    (hχ : ∀ p ≤ 4 * n, ∀ x, ‖iteratedFDeriv ℝ p (latticeBump n) x‖ ≤ Cχ)
+    (hξ : ∀ z p, p ≤ 4 * n → ∀ ζ, ‖iteratedFDeriv ℝ p (fun ζ ↦ a (z, (2 * π) • ζ)) ζ‖ ≤ C')
+    (ν μ : (Fin n → ℤ) × (Fin n → ℤ)) :
+    ‖pieceOp ha.continuous h0 ν ∘L adjoint (pieceOp ha.continuous h0 μ)‖ ≤
+      pieceConst n Cχ C' * pw (ν - μ) ^ 2 * cellVolume n :=
+  norm_le_of_eq_integralOperatorLp (integral_pieceKernel_comp_adjoint a ν μ)
+    (mul_nonneg hPC (sq_nonneg _)) (norm_integral_pieceKernel_comp_adjoint_le ha hχ hξ ν μ)
+    fun hA hB ↦ by
+      rw [pieceOp, pieceOp, integralOperatorLp_comp_adjoint (hA := hA) (hB := hB)]
+
 private lemma exists_hasSum_pieceOp {a : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
     (ha : IsUniformSymbol 0 0 0 a) :
     ∃ (C : ℝ≥0) (hC : ∀ p, ‖a p‖ ≤ C)
@@ -498,56 +587,21 @@ private lemma exists_hasSum_pieceOp {a : CoordinateSpace n × CoordinateSpace n 
   have h2π : 1 ≤ ‖2 * π‖ := by rw [Real.norm_of_nonneg two_pi_pos.le]; linarith [two_le_pi]
   have hPC : 0 ≤ pieceConst n Cχ C' := by
     dsimp only [pieceConst]; have := mul_self_nonneg Cχ; have := mul_self_nonneg C'; positivity
-  let pw : (Fin n → ℤ) × (Fin n → ℤ) → ℝ := fun d ↦ latticeWeight d.1 * latticeWeight d.2
-  have hlw0 (d : Fin n → ℤ) : 0 ≤ latticeWeight d := latticeWeight_nonneg d
-  have hpw0 (d) : 0 ≤ pw d := mul_nonneg (hlw0 _) (hlw0 _)
-  have hpws : Summable pw := summable_latticeWeight.mul_of_nonneg summable_latticeWeight hlw0 hlw0
-  set D := √(pieceConst n Cχ C' * cellVolume n)
-  have hsum {P : (Fin n → ℤ) × (Fin n → ℤ) → ℝ} {ν}
-      (hP : ∀ μ, P μ ≤ pieceConst n Cχ C' * pw (ν - μ) ^ 2 * cellVolume n) (s) :
-      ∑ μ ∈ s, √(P μ) ≤ D * ∑' d, pw d := by
-    refine (sum_le_sum fun μ _ ↦ (Real.sqrt_le_sqrt (hP μ)).trans_eq (by
-      rw [show pieceConst n Cχ C' * pw (ν - μ) ^ 2 * cellVolume n =
-        (pieceConst n Cχ C' * cellVolume n) * pw (ν - μ) ^ 2 by ring,
-        Real.sqrt_mul (mul_nonneg hPC (NNReal.coe_nonneg _)), Real.sqrt_sq (hpw0 _)])).trans ?_
-    rw [← mul_sum]; refine mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _)
-    rw [← (Equiv.subLeft ν).tsum_eq]
-    exact ((Equiv.subLeft ν).summable_iff.2 hpws).sum_le_tsum s fun _ _ ↦ hpw0 _
+  have hξ (z p) (hp : p ≤ 4 * n) (ζ) :
+      ‖iteratedFDeriv ℝ p (fun ζ ↦ a (z, (2 * π) • ζ)) ζ‖ ≤ C' := by
+    have hf : ContDiff ℝ (4 * n) fun η ↦ a (z, η) :=
+      contDiff_infty.1 (ha.1.comp (contDiff_const.prodMk contDiff_id)) _
+    simpa only [Real.norm_of_nonneg two_pi_pos.le] using
+      hf.norm_iteratedFDeriv_comp_const_smul_le (fun q hq η ↦ (hCa q hq z η).2) h2π hp ζ
   have h₁ (ν s) : ∑ μ ∈ s, √‖adjoint (pieceOp ha.1.continuous h0 ν) ∘L
-      pieceOp ha.1.continuous h0 μ‖ ≤ D * ∑' d, pw d := hsum (fun μ ↦
-    norm_le_of_eq_integralOperatorLp (integral_adjoint_pieceKernel_comp a ν μ)
-      (mul_nonneg hPC (sq_nonneg _)) (fun ζ' ζ ↦ by
-        rw [integral_adjoint_pieceKernel_comp]
-        have hf (ξ) : ContDiff ℝ (4 * n) fun y ↦ a (y, ξ) :=
-          contDiff_infty.1 (ha.1.comp (contDiff_id.prodMk contDiff_const)) _
-        exact norm_cutoff_smul_fourier_cutoff_bilinear_le (adjointCompL (V := V) (W := W))
-          (opNorm_le_bound₂ _ zero_le_one fun S T ↦ by
-            rw [one_mul]; exact norm_adjointCompL_apply_le S T)
-          (hf _) (hf _) hχ (fun p hp x ↦ (hCa p hp x _).1.trans hCaC')
-          (fun p hp x ↦ (hCa p hp x _).1.trans hCaC') ν.1 μ.1 ν.2 μ.2 rfl)
-      fun hA hB ↦ by
-        dsimp only [pieceOp]; exact adjoint_comp_integralOperatorLp _ _ _ _ _ _ hA hB) s
+      pieceOp ha.1.continuous h0 μ‖ ≤ √(pieceConst n Cχ C' * cellVolume n) * ∑' d, pw d :=
+    sum_sqrt_le_mul_tsum_pw hPC (norm_adjoint_pieceOp_comp_pieceOp_le ha.1 h0 hPC hχ
+      (fun p hp x ξ ↦ (hCa p hp x ξ).1.trans hCaC') ν) s
   have h₂ (ν s) : ∑ μ ∈ s, √‖pieceOp ha.1.continuous h0 ν ∘L
-      adjoint (pieceOp ha.1.continuous h0 μ)‖ ≤ D * ∑' d, pw d := hsum (fun μ ↦
-    norm_le_of_eq_integralOperatorLp (integral_pieceKernel_comp_adjoint a ν μ)
-      (mul_nonneg hPC (sq_nonneg _)) (fun x y ↦ by
-        rw [integral_pieceKernel_comp_adjoint, show pw (ν - μ) =
-          latticeWeight (ν.2 - μ.2) * latticeWeight (ν.1 - μ.1) by simp [pw, mul_comm]]
-        have hf (z) : ContDiff ℝ (4 * n) fun η ↦ a (z, η) :=
-          contDiff_infty.1 (ha.1.comp (contDiff_const.prodMk contDiff_id)) _
-        have hfC (z p) (hp : p ≤ 4 * n) (ζ) :
-            ‖iteratedFDeriv ℝ p (fun ζ ↦ a (z, (2 * π) • ζ)) ζ‖ ≤ C' := by
-          simpa only [Real.norm_of_nonneg two_pi_pos.le] using
-            (hf z).norm_iteratedFDeriv_comp_const_smul_le (fun q hq η ↦ (hCa q hq z η).2) h2π hp ζ
-        exact norm_cutoff_smul_fourier_cutoff_bilinear_le (compAdjointL (V := V) (W := W))
-          (opNorm_le_bound₂ _ zero_le_one fun T S ↦ by
-            rw [one_mul]; exact norm_compAdjointL_apply_le T S)
-          ((hf y).comp (contDiff_const_smul _)) ((hf x).comp (contDiff_const_smul _))
-          hχ (hfC y) (hfC x) ν.2 μ.2 ν.1 μ.1 (norm_sub_rev y x))
-      fun hA hB ↦ by
-        dsimp only [pieceOp]; exact integralOperatorLp_comp_adjoint _ _ _ _ _ _ hA hB) s
+      adjoint (pieceOp ha.1.continuous h0 μ)‖ ≤ √(pieceConst n Cχ C' * cellVolume n) * ∑' d, pw d :=
+    sum_sqrt_le_mul_tsum_pw hPC (norm_pieceOp_comp_adjoint_pieceOp_le ha.1 h0 hPC hχ hξ ν) s
   obtain ⟨S, -, hS⟩ := exists_hasSum_apply_of_almost_orthogonal (pieceOp ha.1.continuous h0)
-    (mul_nonneg (Real.sqrt_nonneg _) (tsum_nonneg hpw0)) h₁ h₂
+    (mul_nonneg (Real.sqrt_nonneg _) (tsum_nonneg pw_nonneg)) h₁ h₂
   exact ⟨⟨Ca, hCa0⟩, h0, S, hS⟩
 
 /-- **Calderón–Vaillancourt theorem (1971) for `S^0_{0,0}`** (proved under standard Lean axioms).
@@ -572,7 +626,7 @@ theorem exists_quantize_S00_Lp {a : CoordinateSpace n × CoordinateSpace n → V
     filter_upwards [coeFn_integralOperatorLp (K := pieceKernel a ν) (p := 2)
       (hK := (continuous_pieceKernel ha.1.continuous ν).aestronglyMeasurable) ((𝓕 u).toLp 2)]
       with x hx; rw [pieceOp, hx]
-    exact integral_congr_ae (by filter_upwards [(𝓕 u).coeFn_toLp 2] with ζ hζ; rw [hζ])
+    exact integral_congr_ae (by filter_upwards [(𝓕 u).coeFn_toLp two_ne_zero] with ζ hζ; rw [hζ])
   filter_upwards [h1] with x hx; simp_rw [hx]
   set g : CoordinateSpace n → W := fun ζ ↦ 𝐞 ⟪ζ, x⟫ • a (x, (2 * π) • ζ) (𝓕 u ζ)
   have hg : Integrable g := integrable_quantizeSchwartzValue_integrand (m := 0)
@@ -626,10 +680,11 @@ theorem exists_quantize_ofFrequency_bounded_Lp {b : CoordinateSpace n → V →L
       ((hb.comp (continuous_const_smul _)).clm_apply (𝓕 u).continuous).aestronglyMeasurable
     have hgb : ∀ᵐ ζ, ‖g ζ‖ ≤ M * ‖𝓕 u ζ‖ := .of_forall fun _ ↦ (b _).le_of_opNorm_le (hM _) _
     have hg_int : Integrable g := ((𝓕 u).integrable.norm.const_mul M).mono' hgm hgb
-    have hg_L2 : MemLp g 2 volume := ((𝓕 u).memLp 2 volume).of_le_mul hgm hgb
+    have hg_L2 : MemLp g 2 volume := ((𝓕 u).memLp 2 two_ne_zero volume).of_le_mul hgm hgb
     have hmul : F.mulLp volume 2 ENNReal.ofNat_ne_top ((𝓕 u).toLp 2 volume) = hg_L2.toLp g := by
       rw [BoundedContinuousFunction.mulLp_eq_iff]
-      filter_upwards [(𝓕 u).coeFn_toLp 2 volume, hg_L2.coeFn_toLp] with ζ h₁ h₂; rw [h₁, h₂]; rfl
+      filter_upwards [(𝓕 u).coeFn_toLp two_ne_zero volume, hg_L2.coeFn_toLp] with ζ h₁ h₂
+      rw [h₁, h₂]; rfl
     rw [show T (u.toLp 2 volume) = 𝓕⁻ (hg_L2.toLp g) by
       simp only [T, ContinuousLinearMap.comp_apply, FW_inv, FV, ContinuousLinearEquiv.coe_coe,
         LinearIsometryEquiv.coe_toContinuousLinearEquiv]
@@ -659,8 +714,9 @@ theorem exists_quantize_ofSpatial_bounded_Lp {n : ℕ} {V W : Type*}
   refine ⟨F.mulLp volume 2 ENNReal.ofNat_ne_top,
     F.norm_mulLp_le.trans (BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _ hM0 _),
     fun u ↦ ?_⟩
-  filter_upwards [F.coeFn_mulLp ENNReal.ofNat_ne_top (u.toLp 2 volume), u.coeFn_toLp 2 volume]
-    with x h₁ h₂; rw [h₁, h₂, quantizeSchwartzValue_comp_fst]; rfl
+  filter_upwards [F.coeFn_mulLp ENNReal.ofNat_ne_top (u.toLp 2 volume),
+    u.coeFn_toLp two_ne_zero volume] with x h₁ h₂
+  rw [h₁, h₂, quantizeSchwartzValue_comp_fst]; rfl
 
 end BaseCases
 
@@ -678,7 +734,7 @@ private def unitBumpSchwartz {n : ℕ} (c : CoordinateSpace n) : 𝓢(Coordinate
 private lemma norm_toLp_unitBumpSchwartz_pos {n : ℕ} (c : CoordinateSpace n) :
     0 < ‖(unitBumpSchwartz c).toLp 2 volume‖ := norm_pos_iff.mpr fun h0 ↦ by
   have hval : unitBumpSchwartz c c = 0 := congrArg (fun f : 𝓢(CoordinateSpace n, ℂ) ↦ f c)
-    (SchwartzMap.injective_toLp 2 volume
+    (SchwartzMap.injective_toLp two_ne_zero volume
       (h0.trans (map_zero (SchwartzMap.toLpCLM ℂ ℂ 2 volume)).symm))
   change ((unitBump c) c : ℂ) = 0 at hval; rw [Complex.ofReal_eq_zero] at hval
   linarith [(unitBump c).one_of_mem_closedBall (mem_closedBall_self (by norm_num [unitBump]))]
@@ -724,11 +780,12 @@ theorem not_exists_quantizeLp_besselWeight_of_pos {n : ℕ} (hn : 0 < n) {m : �
     simpa [u] using hf
   have hψ_int : ∫ x, ‖(ψ.toLp 2 volume : CoordinateSpace n → ℂ) x‖ ^ 2 = ∫ ζ, ‖ψ (ζ - ξ)‖ ^ 2 := by
     rw [integral_sub_right_eq_self (fun η ↦ ‖ψ η‖ ^ 2) ξ]
-    exact integral_congr_ae (by filter_upwards [ψ.coeFn_toLp 2 volume] with ζ hζ; rw [hζ])
+    exact integral_congr_ae (by filter_upwards [ψ.coeFn_toLp two_ne_zero volume] with ζ hζ; rw [hζ])
   have hu_norm : ‖u.toLp 2 volume‖ = ‖ψ.toLp 2 volume‖ := by
     rw [← SchwartzMap.norm_fourier_toL2_eq u, ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _),
       ← Lp.integral_norm_sq_eq_norm_sq, ← Lp.integral_norm_sq_eq_norm_sq, hψ_int]
-    exact integral_congr_ae (by filter_upwards [(𝓕 u).coeFn_toLp 2 volume] with ζ hζ; rw [hζ, hu_f])
+    exact integral_congr_ae
+      (by filter_upwards [(𝓕 u).coeFn_toLp two_ne_zero volume] with ζ hζ; rw [hζ, hu_f])
   let g : CoordinateSpace n → ℂ := fun ζ ↦ (((1 + ‖(2 * π) • ζ‖ ^ 2) ^ (m / 2) : ℝ) : ℂ)
   have hg : g.HasTemperateGrowth := Complex.ofRealCLM.hasTemperateGrowth.comp
     (Function.hasTemperateGrowth_one_add_norm_smul_sq_rpow (2 * π) (m / 2))
@@ -746,16 +803,17 @@ theorem not_exists_quantizeLp_besselWeight_of_pos {n : ℕ} (hn : 0 < n) {m : �
         (Function.hasTemperateGrowth_one_add_norm_sq_rpow (CoordinateSpace n) (m / 2))
     have hTv : T (u.toLp 2 volume) = v.toLp 2 volume := Lp.ext ((hT u).trans
       ((funext fun x ↦ quantizeSchwartzValue_eq_fourierMultiplierCLM hg₀ u x : _ = ⇑v) ▸
-        (v.coeFn_toLp 2 volume).symm))
+        (v.coeFn_toLp two_ne_zero volume).symm))
     rw [SchwartzMap.norm_fourier_toL2_eq v, ← hTv, ← mul_pow, ← hu_norm]
     exact pow_le_pow_left₀ (norm_nonneg _) (T.le_opNorm _) 2
   have hlower : (R ^ m) ^ 2 * ‖ψ.toLp 2 volume‖ ^ 2 ≤ ‖(𝓕 v).toLp 2 volume‖ ^ 2 := by
     rw [← Lp.integral_norm_sq_eq_norm_sq, ← Lp.integral_norm_sq_eq_norm_sq, hψ_int,
       ← integral_const_mul]
     conv_rhs => rw [integral_congr_ae (by
-      filter_upwards [(𝓕 v).coeFn_toLp 2 volume] with ζ hζ; rw [hζ, hv_norm])]
+      filter_upwards [(𝓕 v).coeFn_toLp two_ne_zero volume] with ζ hζ; rw [hζ, hv_norm])]
     refine integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
-      ((((𝓕 v).memLp 2 volume).integrable_norm_pow two_ne_zero).congr (.of_forall hv_norm))
+      ((((𝓕 v).memLp 2 two_ne_zero volume).integrable_norm_pow two_ne_zero).congr
+        (.of_forall hv_norm))
       (.of_forall fun ζ ↦ ?_)
     by_cases hζ : ψ (ζ - ξ) = 0
     · simp [hζ]
@@ -804,7 +862,7 @@ theorem not_exists_quantizeLp_coord_mul {n : ℕ} (hn : 0 < n) :
     rw [← Lp.integral_norm_sq_eq_norm_sq, ← Lp.integral_norm_sq_eq_norm_sq, ← integral_const_mul]
     refine integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
       ((Lp.memLp (T (u.toLp 2 volume))).integrable_norm_pow two_ne_zero) ?_
-    filter_upwards [hT u, u.coeFn_toLp 2 volume] with x h₁ h₂
+    filter_upwards [hT u, u.coeFn_toLp two_ne_zero volume] with x h₁ h₂
     rw [h₁, h₂, quantizeSchwartzValue_comp_fst
       (fun y : CoordinateSpace n ↦ (y ⟨0, hn⟩ : ℂ) • ContinuousLinearMap.id ℂ ℂ)]
     simp only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, norm_mul, Complex.norm_real,
@@ -882,7 +940,7 @@ theorem exists_abs_re_integral_inner_quantize_le_of_isUniformSymbol {ρ δ : ℝ
   refine ⟨‖T‖, T.opNorm_nonneg, fun u ↦ ?_⟩
   rw [show ∫ x, ⟪quantizeSchwartzValue a u x, u x⟫_ℂ = ⟪T (u.toLp 2 volume), u.toLp 2 volume⟫_ℂ by
     rw [L2.inner_def]; exact integral_congr_ae (by
-      filter_upwards [hT u, u.coeFn_toLp 2 volume] with x h₁ h₂; rw [h₁, h₂])]
+      filter_upwards [hT u, u.coeFn_toLp two_ne_zero volume] with x h₁ h₂; rw [h₁, h₂])]
   exact ((Complex.abs_re_le_norm _).trans (norm_inner_le_norm _ _)).trans
     ((mul_le_mul_of_nonneg_right (T.le_opNorm _) (norm_nonneg _)).trans_eq (by ring))
 

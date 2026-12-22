@@ -66,6 +66,12 @@ commutative rings:
 Following A. Alaca, Ş. Alaca, and K. S. Williams,
 *On the two-dimensional theta functions of the Borweins*, Acta Arith. 124 (2006), 177–195, and
 B. C. Berndt, *Ramanujan's Notebooks, Part III*, Springer, 1991.
+
+## References
+
+* Shane Chern, Robson da Silva, James A. Sellers, *Elementary Proofs of Arithmetic Properties
+  for Schur-Type Overpartitions Modulo Small Powers of 2*, arXiv:2308.06425 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

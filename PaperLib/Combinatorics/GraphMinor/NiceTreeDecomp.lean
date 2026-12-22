@@ -172,13 +172,13 @@ section TreewidthHelpers
 variable {V I : Type*} {G : SimpleGraph V} {T : SimpleGraph I} {X : I → Set V} {k : ℕ}
 
 theorem IsTreeDecomposition.induce (h : G.IsTreeDecomposition T X) (s : Set V) :
-    (G.induce s).IsTreeDecomposition T (fun t ↦ {x : s | x.1 ∈ X t}) :=
-  ⟨h.isTree, by ext x; simpa using h.exists_mem_of_vertex x.1,
-    fun _ _ hadj ↦ h.exists_bag_of_adj hadj, fun x ↦ h.preconnected_fiber x.1⟩
+    (G.induce s).IsTreeDecomposition T (fun t ↦ {x : s | x.val ∈ X t}) :=
+  ⟨h.isTree, by ext x; simpa using h.exists_mem_of_vertex x.val,
+    fun _ _ hadj ↦ h.exists_bag_of_adj hadj, fun x ↦ h.preconnected_fiber x.val⟩
 
 /-- Restricting a width-`≤ k` tree decomposition of `G` to `G.induce s`. -/
 theorem IsTreeDecompositionOfWidthLe.induce (h : G.IsTreeDecompositionOfWidthLe T X k) (s : Set V) :
-    (G.induce s).IsTreeDecompositionOfWidthLe T (fun t ↦ {x : s | x.1 ∈ X t}) k :=
+    (G.induce s).IsTreeDecompositionOfWidthLe T (fun t ↦ {x : s | x.val ∈ X t}) k :=
   ⟨h.1.induce s, fun t ↦
     ⟨((h.2 t).1.subset (Set.image_subset_iff.mpr fun _ hx ↦ hx)).of_finite_image
         Subtype.val_injective.injOn,
@@ -188,7 +188,7 @@ theorem IsTreeDecompositionOfWidthLe.induce (h : G.IsTreeDecompositionOfWidthLe 
 /-- Induced-subgraph monotonicity of `SimpleGraph.HasTreewidthLe`. -/
 theorem HasTreewidthLe.induce (h : G.HasTreewidthLe k) (s : Set V) :
     (G.induce s).HasTreewidthLe k :=
-  let ⟨n, T, X, hTD⟩ := h; ⟨n, T, fun t ↦ {x : s | x.1 ∈ X t}, hTD.induce s⟩
+  let ⟨n, T, X, hTD⟩ := h; ⟨n, T, fun t ↦ {x : s | x.val ∈ X t}, hTD.induce s⟩
 
 /-- Induced-subgraph monotonicity of `SimpleGraph.treewidth`. -/
 theorem treewidth_induce_le [Finite V] (G : SimpleGraph V) (s : Set V) :
@@ -291,7 +291,7 @@ theorem IsTree.sector_eq_bridgeReachSet_of_isChild {T : SimpleGraph I} (hT : T.I
       rw [← hT.isAcyclic.path_concat (hT.uniquePath_isPath r p) (hT.uniquePath_isPath r c)
         hc.adj hc.isAncestor, hT.uniquePath_append_of_mem_support hcx]
     exact hw (Walk.edges_toPath_subset_edges w <| by
-      rw [hT.uniquePath_eq_of_isPath w.toPath.2, hconcat, Walk.edges_append, List.mem_append]
+      rw [hT.uniquePath_eq_of_isPath w.toPath.property, hconcat, Walk.edges_append, List.mem_append]
       left; simp)
   · have hr_not : r ∉ T.bridgeReachSet c p :=
       Set.disjoint_left.mp (hT.isBridge_of_adj hc.adj).disjoint_bridgeReachSet hrp

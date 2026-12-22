@@ -40,6 +40,12 @@ concrete `pathGraph 2` message witnesses for `TreeTensorNetwork.TreeTensor`.
   `TreeTensorNetwork.TreeTensor.incidentSelfMsgs_replaceCore_eq`.
 - `TreeTensorNetwork.localIdTTN`, `TreeTensorNetwork.selfMsg_localIdTTN_zero_one`,
   `TreeTensorNetwork.frobeniusInner_eval_pathTwoIdTTN`.
+
+## References
+
+* Xun Tang, Haoxuan Chen, Lexing Ying, *Variational inference and density estimation with
+  non-negative tensor of hierarchical tucker format*, arXiv:2606.23949 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -53,7 +59,7 @@ namespace Matrix
 /-- Matricization of `T : ((k : ι) → Θ k) → R` along mode `k₀`, with rows indexed by `Θ k₀`
 and columns indexed by `(k : {k : ι // k ≠ k₀}) → Θ k.1`. -/
 def modeMatricize {ι : Type*} [DecidableEq ι] {Θ : ι → Type*} {R : Type*} (k₀ : ι)
-    (T : ((k : ι) → Θ k) → R) : Matrix (Θ k₀) ((k : {k : ι // k ≠ k₀}) → Θ k.1) R :=
+    (T : ((k : ι) → Θ k) → R) : Matrix (Θ k₀) ((k : {k : ι // k ≠ k₀}) → Θ k.val) R :=
   Matrix.of fun γ κ ↦ T ((Equiv.piSplitAt k₀ Θ).symm (γ, κ))
 
 /-- Definitional expansion of `Matrix.modeMatricize`. -/
@@ -64,7 +70,7 @@ theorem modeMatricize_def {ι : Type*} [DecidableEq ι] {Θ : ι → Type*} {R :
 /-- Entrywise evaluation of `Matrix.modeMatricize`. -/
 @[simp, grind =] theorem modeMatricize_apply {ι : Type*} [DecidableEq ι] {Θ : ι → Type*}
     {R : Type*} (k₀ : ι) (T : ((k : ι) → Θ k) → R) (γ : Θ k₀)
-    (κ : (k : {k : ι // k ≠ k₀}) → Θ k.1) :
+    (κ : (k : {k : ι // k ≠ k₀}) → Θ k.val) :
     modeMatricize k₀ T γ κ = T ((Equiv.piSplitAt k₀ Θ).symm (γ, κ)) := rfl
 
 /-- `Matrix.modeMatricize` commutes with subtraction. -/
@@ -224,11 +230,11 @@ namespace TreeTensorNetwork
 section BranchMessages
 
 private lemma pi_val_congr {α : Type*} {r : α → ℕ} (f : (a : α) → Fin (r a))
-    {a₁ a₂ : α} (h : a₁ = a₂) : (f a₁).1 = (f a₂).1 := by subst h; rfl
+    {a₁ a₂ : α} (h : a₁ = a₂) : (f a₁).val = (f a₂).val := by subst h; rfl
 
 private lemma pi_sigma_val_congr {α : Type*} {B : α → Type*} {r : (a : α) → B a → ℕ}
     (f : (a : α) → (b : B a) → Fin (r a b)) {a₁ a₂ : α} (ha : a₁ = a₂)
-    {b₁ : B a₁} {b₂ : B a₂} (hb : ha ▸ b₁ = b₂) : (f a₁ b₁).1 = (f a₂ b₂).1 := by
+    {b₁ : B a₁} {b₂ : B a₂} (hb : ha ▸ b₁ = b₂) : (f a₁ b₁).val = (f a₂ b₂).val := by
   subst ha; subst hb; rfl
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {T : SimpleGraph V}
@@ -239,38 +245,38 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {T : SimpleGraph V}
 noncomputable def TreeTensor.crossMsg (N₁ : TreeTensor T ext n rank₁ ℝ)
     (N₂ : TreeTensor T ext n rank₂ ℝ) {q v : V} (hadj : T.Adj q v) :
     Matrix (Fin (rank₁ ⟨s(q, v), hadj⟩)) (Fin (rank₂ ⟨s(q, v), hadj⟩)) ℝ :=
-  Matrix.of fun α α' ↦ ∑ iB : (w : sideExt T ext v q) → Fin (n w.1),
+  Matrix.of fun α α' ↦ ∑ iB : (w : sideExt T ext v q) → Fin (n w.val),
     N₁.subtreeEval v q hadj.symm (adjEdgeCast rank₁ hadj α) iB *
       N₂.subtreeEval v q hadj.symm (adjEdgeCast rank₂ hadj α') iB
 
 theorem TreeTensor.crossMsg_def (N₁ : TreeTensor T ext n rank₁ ℝ)
     (N₂ : TreeTensor T ext n rank₂ ℝ) {q v : V} (hadj : T.Adj q v) :
-    N₁.crossMsg N₂ hadj = Matrix.of fun α α' ↦ ∑ iB : (w : sideExt T ext v q) → Fin (n w.1),
+    N₁.crossMsg N₂ hadj = Matrix.of fun α α' ↦ ∑ iB : (w : sideExt T ext v q) → Fin (n w.val),
       N₁.subtreeEval v q hadj.symm (adjEdgeCast rank₁ hadj α) iB *
         N₂.subtreeEval v q hadj.symm (adjEdgeCast rank₂ hadj α') iB := rfl
 
 @[simp, grind =] theorem TreeTensor.crossMsg_apply (N₁ : TreeTensor T ext n rank₁ ℝ)
     (N₂ : TreeTensor T ext n rank₂ ℝ) {q v : V} (hadj : T.Adj q v)
     (α : Fin (rank₁ ⟨s(q, v), hadj⟩)) (α' : Fin (rank₂ ⟨s(q, v), hadj⟩)) :
-    N₁.crossMsg N₂ hadj α α' = ∑ iB : (w : sideExt T ext v q) → Fin (n w.1),
+    N₁.crossMsg N₂ hadj α α' = ∑ iB : (w : sideExt T ext v q) → Fin (n w.val),
       N₁.subtreeEval v q hadj.symm (adjEdgeCast rank₁ hadj α) iB *
         N₂.subtreeEval v q hadj.symm (adjEdgeCast rank₂ hadj α') iB := rfl
 
 /-- Self branch Gram matrix `N.selfMsg hadj` along directed edge `v → q` (`hadj : T.Adj q v`). -/
 noncomputable def TreeTensor.selfMsg (N : TreeTensor T ext n rank ℝ) {q v : V} (hadj : T.Adj q v) :
     Matrix (Fin (rank ⟨s(q, v), hadj⟩)) (Fin (rank ⟨s(q, v), hadj⟩)) ℝ :=
-  Matrix.of fun α α' ↦ ∑ iB : (w : sideExt T ext v q) → Fin (n w.1),
+  Matrix.of fun α α' ↦ ∑ iB : (w : sideExt T ext v q) → Fin (n w.val),
     N.subtreeEval v q hadj.symm (adjEdgeCast rank hadj α) iB *
       N.subtreeEval v q hadj.symm (adjEdgeCast rank hadj α') iB
 
 theorem TreeTensor.selfMsg_def (N : TreeTensor T ext n rank ℝ) {q v : V} (hadj : T.Adj q v) :
-    N.selfMsg hadj = Matrix.of fun α α' ↦ ∑ iB : (w : sideExt T ext v q) → Fin (n w.1),
+    N.selfMsg hadj = Matrix.of fun α α' ↦ ∑ iB : (w : sideExt T ext v q) → Fin (n w.val),
       N.subtreeEval v q hadj.symm (adjEdgeCast rank hadj α) iB *
         N.subtreeEval v q hadj.symm (adjEdgeCast rank hadj α') iB := rfl
 
 @[simp, grind =] theorem TreeTensor.selfMsg_apply (N : TreeTensor T ext n rank ℝ) {q v : V}
     (hadj : T.Adj q v) (α α' : Fin (rank ⟨s(q, v), hadj⟩)) :
-    N.selfMsg hadj α α' = ∑ iB : (w : sideExt T ext v q) → Fin (n w.1),
+    N.selfMsg hadj α α' = ∑ iB : (w : sideExt T ext v q) → Fin (n w.val),
       N.subtreeEval v q hadj.symm (adjEdgeCast rank hadj α) iB *
         N.subtreeEval v q hadj.symm (adjEdgeCast rank hadj α') iB := rfl
 
@@ -278,7 +284,7 @@ theorem TreeTensor.selfMsg_def (N : TreeTensor T ext n rank ℝ) {q v : V} (hadj
 contraction `subtreeEval`. -/
 theorem TreeTensor.selfMsg_posSemidef (N : TreeTensor T ext n rank ℝ) {q v : V}
     (hadj : T.Adj q v) : (N.selfMsg hadj).PosSemidef := by
-  let U : Matrix ((w : sideExt T ext v q) → Fin (n w.1)) (Fin (rank ⟨s(q, v), hadj⟩)) ℝ :=
+  let U : Matrix ((w : sideExt T ext v q) → Fin (n w.val)) (Fin (rank ⟨s(q, v), hadj⟩)) ℝ :=
     Matrix.of fun iB α ↦ N.subtreeEval v q hadj.symm (adjEdgeCast rank hadj α) iB
   have hgram : N.selfMsg hadj = Uᴴ * U := by
     ext α α'; simp [TreeTensor.selfMsg_apply, Matrix.mul_apply, U]
@@ -290,22 +296,22 @@ theorem TreeTensor.selfMsg_isSymm (N : TreeTensor T ext n rank ℝ) {q v : V} (h
 
 private noncomputable def sideExtEquivNodePhysAndChildren (hT : T.IsTree)
     (ext : Finset V) (n : ext → ℕ) {q v : V} (hadj : T.Adj q v) :
-    ((w : sideExt T ext v q) → Fin (n w.1)) ≃
+    ((w : sideExt T ext v q) → Fin (n w.val)) ≃
       NodePhys ext n v ×
         ((u : {u : V // u ∈ T.neighborSet v \ {q}}) →
-          ((w : sideExt T ext u.1 v) → Fin (n w.1))) where
+          ((w : sideExt T ext u.val v) → Fin (n w.val))) where
   toFun iB := (restrictSideNodePhys ext n v (T.self_mem_edgeSide v q) iB,
-    fun u w ↦ iB ⟨w.1, edgeSide_subset_of_adj hT hadj u.2.1 u.2.2 w.2⟩)
-  invFun p w := if hwv : w.1.1 = v then
+    fun u w ↦ iB ⟨w.val, edgeSide_subset_of_adj hT hadj u.property.1 u.property.2 w.property⟩)
+  invFun p w := if hwv : w.val.val = v then
       Fin.cast (congrArg n (Subtype.ext hwv.symm))
-        (nodePhysEquivOfMem (by rw [← hwv]; exact w.1.2) p.1)
-    else let h := existsUnique_child_edgeSide_of_ne hT hadj w.2 hwv
-      p.2 (Classical.choose h) ⟨w.1, (Classical.choose_spec h).1⟩
+        (nodePhysEquivOfMem (by rw [← hwv]; exact w.val.property) p.1)
+    else let h := existsUnique_child_edgeSide_of_ne hT hadj w.property hwv
+      p.2 (Classical.choose h) ⟨w.val, (Classical.choose_spec h).1⟩
   left_inv iB := by
-    funext w; refine Fin.ext ?_; by_cases hwv : w.1.1 = v
+    funext w; refine Fin.ext ?_; by_cases hwv : w.val.val = v
     · simp only [dite_eq_left hwv, Fin.val_cast]
       rw [restrictSideNodePhys_of_mem ext n (T.self_mem_edgeSide v q)
-        (by rw [← hwv]; exact w.1.2), Equiv.apply_symm_apply]
+        (by rw [← hwv]; exact w.val.property), Equiv.apply_symm_apply]
       exact pi_val_congr iB (Subtype.ext (Subtype.ext hwv.symm))
     · simp only [dite_eq_right (fun h ↦ (hwv h).elim)]
   right_inv p := by
@@ -315,16 +321,18 @@ private noncomputable def sideExtEquivNodePhysAndChildren (hT : T.IsTree)
         rw [restrictSideNodePhys_of_mem ext n (T.self_mem_edgeSide v q) hve,
           Equiv.apply_symm_apply]; simp
       · exact (nodePhys_subsingleton_of_notMem hve).elim _ _
-    · have hwv : w.1.1 ≠ v :=
-        fun h ↦ notMem_edgeSide_of_adj hT u.2.1.symm ((congrArg (· ∈ T.edgeSide u.1 v) h).mp w.2)
+    · have hwv : w.val.val ≠ v :=
+        fun h ↦ notMem_edgeSide_of_adj hT u.property.1.symm ((congrArg
+            (· ∈ T.edgeSide u.val v) h).mp w.property)
       have huniq : Classical.choose (existsUnique_child_edgeSide_of_ne hT hadj
-          (edgeSide_subset_of_adj hT hadj u.2.1 u.2.2 w.2) hwv) = u :=
+          (edgeSide_subset_of_adj hT hadj u.property.1 u.property.2 w.property) hwv) = u :=
         ((Classical.choose_spec (existsUnique_child_edgeSide_of_ne hT hadj
-          (edgeSide_subset_of_adj hT hadj u.2.1 u.2.2 w.2) hwv)).2 u w.2).symm
+          (edgeSide_subset_of_adj hT hadj u.property.1 u.property.2 w.property) hwv)).2 u
+              w.property).symm
       dsimp only; rw [dite_eq_right (fun h ↦ (hwv h).elim)]
       refine Fin.ext (pi_sigma_val_congr p.2 huniq (Subtype.ext ?_))
       have hsub : ∀ {u₁ u₂ : {u : V // u ∈ T.neighborSet v \ {q}}} (hu : u₁ = u₂)
-          (x : sideExt T ext u₁.1 v), (hu ▸ x).1 = x.1 := by rintro _ _ rfl _; rfl
+          (x : sideExt T ext u₁.val v), (hu ▸ x).val = x.val := by rintro _ _ rfl _; rfl
       exact hsub huniq _
 
 /-- Recursive $O(d)$ message-passing identity for `TreeTensor.crossMsg` along `hadj : T.Adj q v`.
@@ -334,57 +342,62 @@ theorem TreeTensor.crossMsg_eq_sum [DecidableRel T.Adj] (N₁ : TreeTensor T ext
     (α : Fin (rank₁ ⟨s(q, v), hadj⟩)) (α' : Fin (rank₂ ⟨s(q, v), hadj⟩)) :
     N₁.crossMsg N₂ hadj α α' = ∑ p : NodePhys ext n v,
       ∑ δ₁ : (u : {u : V // u ∈ T.neighborSet v \ {q}}) →
-          Fin (rank₁ (incidentEdge v ⟨u.1, u.2.1⟩)),
+          Fin (rank₁ (incidentEdge v ⟨u.val, u.property.1⟩)),
         ∑ δ₂ : (u : {u : V // u ∈ T.neighborSet v \ {q}}) →
-            Fin (rank₂ (incidentEdge v ⟨u.1, u.2.1⟩)),
+            Fin (rank₂ (incidentEdge v ⟨u.val, u.property.1⟩)),
           N₁.core v p (glueIncidenceBond hadj.symm (adjEdgeCast rank₁ hadj α)
-              (fun u ↦ adjEdgeCast rank₁ u.2.1 (δ₁ u))) *
+              (fun u ↦ adjEdgeCast rank₁ u.property.1 (δ₁ u))) *
             N₂.core v p (glueIncidenceBond hadj.symm (adjEdgeCast rank₂ hadj α')
-              (fun u ↦ adjEdgeCast rank₂ u.2.1 (δ₂ u))) *
+              (fun u ↦ adjEdgeCast rank₂ u.property.1 (δ₂ u))) *
             ∏ u : {u : V // u ∈ T.neighborSet v \ {q}},
-              N₁.crossMsg N₂ u.2.1 (δ₁ u) (δ₂ u) := by
+              N₁.crossMsg N₂ u.property.1 (δ₁ u) (δ₂ u) := by
   classical
   let Child := {u : V // u ∈ T.neighborSet v \ {q}}
   let eqv := sideExtEquivNodePhysAndChildren hT ext n hadj
-  let e₁ : ((u : Child) → Fin (rank₁ (incidentEdge v ⟨u.1, u.2.1⟩))) ≃
-      ((u : Child) → Fin (rank₁ ⟨s(u.1, v), ((T.mem_neighborSet v u.1).mp u.2.1).symm⟩)) :=
-    Equiv.piCongrRight fun u ↦ adjEdgeCast rank₁ u.2.1
-  let e₂ : ((u : Child) → Fin (rank₂ (incidentEdge v ⟨u.1, u.2.1⟩))) ≃
-      ((u : Child) → Fin (rank₂ ⟨s(u.1, v), ((T.mem_neighborSet v u.1).mp u.2.1).symm⟩)) :=
-    Equiv.piCongrRight fun u ↦ adjEdgeCast rank₂ u.2.1
+  let e₁ : ((u : Child) → Fin (rank₁ (incidentEdge v ⟨u.val, u.property.1⟩))) ≃
+      ((u : Child) →
+          Fin (rank₁ ⟨s(u.val, v), ((T.mem_neighborSet v u.val).mp u.property.1).symm⟩)) :=
+    Equiv.piCongrRight fun u ↦ adjEdgeCast rank₁ u.property.1
+  let e₂ : ((u : Child) → Fin (rank₂ (incidentEdge v ⟨u.val, u.property.1⟩))) ≃
+      ((u : Child) →
+          Fin (rank₂ ⟨s(u.val, v), ((T.mem_neighborSet v u.val).mp u.property.1).symm⟩)) :=
+    Equiv.piCongrRight fun u ↦ adjEdgeCast rank₂ u.property.1
   rw [TreeTensor.crossMsg_apply, ← eqv.symm.sum_comp, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   have hp_eq : ∀ iCh, restrictSideNodePhys ext n v (T.self_mem_edgeSide v q)
       (eqv.symm (p, iCh)) = p := fun iCh ↦ by
     change (eqv (eqv.symm (p, iCh))).1 = p; rw [eqv.apply_symm_apply]
-  have hiCh_eq : ∀ iCh u, (fun w : sideExt T ext u.1 v ↦
-      (eqv.symm (p, iCh)) ⟨w.1, edgeSide_subset_of_adj hT hadj u.2.1 u.2.2 w.2⟩) = iCh u :=
+  have hiCh_eq : ∀ iCh u, (fun w : sideExt T ext u.val v ↦
+      (eqv.symm (p, iCh)) ⟨w.val, edgeSide_subset_of_adj hT hadj u.property.1 u.property.2
+          w.property⟩) = iCh u :=
     fun iCh u ↦ by change (eqv (eqv.symm (p, iCh))).2 u = iCh u; rw [eqv.apply_symm_apply]
   have hterm : ∀ iCh, N₁.subtreeEval v q hadj.symm (adjEdgeCast rank₁ hadj α)
         (eqv.symm (p, iCh)) *
       N₂.subtreeEval v q hadj.symm (adjEdgeCast rank₂ hadj α') (eqv.symm (p, iCh)) =
-      ∑ δ₁ : (u : Child) → Fin (rank₁ (incidentEdge v ⟨u.1, u.2.1⟩)),
-        ∑ δ₂ : (u : Child) → Fin (rank₂ (incidentEdge v ⟨u.1, u.2.1⟩)),
+      ∑ δ₁ : (u : Child) → Fin (rank₁ (incidentEdge v ⟨u.val, u.property.1⟩)),
+        ∑ δ₂ : (u : Child) → Fin (rank₂ (incidentEdge v ⟨u.val, u.property.1⟩)),
           N₁.core v p (glueIncidenceBond hadj.symm (adjEdgeCast rank₁ hadj α)
-              (fun u ↦ adjEdgeCast rank₁ u.2.1 (δ₁ u))) *
+              (fun u ↦ adjEdgeCast rank₁ u.property.1 (δ₁ u))) *
             N₂.core v p (glueIncidenceBond hadj.symm (adjEdgeCast rank₂ hadj α')
-              (fun u ↦ adjEdgeCast rank₂ u.2.1 (δ₂ u))) *
+              (fun u ↦ adjEdgeCast rank₂ u.property.1 (δ₂ u))) *
             ∏ u : Child,
-              (N₁.subtreeEval u.1 v u.2.1.symm (adjEdgeCast rank₁ u.2.1 (δ₁ u)) (iCh u) *
-                N₂.subtreeEval u.1 v u.2.1.symm (adjEdgeCast rank₂ u.2.1 (δ₂ u)) (iCh u)) := by
+              (N₁.subtreeEval u.val v u.property.1.symm (adjEdgeCast rank₁ u.property.1 (δ₁ u))
+                  (iCh u) *
+                N₂.subtreeEval u.val v u.property.1.symm (adjEdgeCast rank₂ u.property.1 (δ₂ u))
+                    (iCh u)) := by
     intro iCh
     rw [N₁.subtreeEval_eq_sum_prod hT hadj.symm, N₂.subtreeEval_eq_sum_prod hT hadj.symm,
       ← e₁.sum_comp, ← e₂.sum_comp]
     simp_rw [hp_eq, hiCh_eq, Finset.sum_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun δ₁ _ ↦ Finset.sum_congr rfl fun δ₂ _ ↦ ?_
-    have he₁ : e₁ δ₁ = fun u ↦ adjEdgeCast rank₁ u.2.1 (δ₁ u) := rfl
-    have he₂ : e₂ δ₂ = fun u ↦ adjEdgeCast rank₂ u.2.1 (δ₂ u) := rfl
+    have he₁ : e₁ δ₁ = fun u ↦ adjEdgeCast rank₁ u.property.1 (δ₁ u) := rfl
+    have he₂ : e₂ δ₂ = fun u ↦ adjEdgeCast rank₂ u.property.1 (δ₂ u) := rfl
     rw [he₁, he₂, Finset.prod_mul_distrib]; ring
   simp_rw [hterm]; rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun δ₁ _ ↦ ?_
   rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun δ₂ _ ↦ ?_; rw [← Finset.mul_sum]
   exact congrArg (_ * ·) (Fintype.prod_sum fun (u : Child) iB_u ↦
-    N₁.subtreeEval u.1 v u.2.1.symm (adjEdgeCast rank₁ u.2.1 (δ₁ u)) iB_u *
-      N₂.subtreeEval u.1 v u.2.1.symm (adjEdgeCast rank₂ u.2.1 (δ₂ u)) iB_u).symm
+    N₁.subtreeEval u.val v u.property.1.symm (adjEdgeCast rank₁ u.property.1 (δ₁ u)) iB_u *
+      N₂.subtreeEval u.val v u.property.1.symm (adjEdgeCast rank₂ u.property.1 (δ₂ u)) iB_u).symm
 
 /-- Leaf base case of `TreeTensor.crossMsg` when `T.degree v = 1`. -/
 theorem TreeTensor.crossMsg_of_degree_eq_one [DecidableRel T.Adj] (N₁ : TreeTensor T ext n rank₁ ℝ)
@@ -401,10 +414,10 @@ theorem TreeTensor.crossMsg_of_degree_eq_one [DecidableRel T.Adj] (N₁ : TreeTe
   rw [TreeTensor.crossMsg_apply, ← eqv.symm.sum_comp, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   have hsub : Subsingleton ((u : {u : V // u ∈ T.neighborSet v \ {q}}) →
-      ((w : sideExt T ext u.1 v) → Fin (n w.1))) :=
+      ((w : sideExt T ext u.val v) → Fin (n w.val))) :=
     ⟨fun _ _ ↦ funext fun u ↦ (hempty.false u).elim⟩
   let i₀ : (u : {u : V // u ∈ T.neighborSet v \ {q}}) →
-      ((w : sideExt T ext u.1 v) → Fin (n w.1)) := fun u ↦ (hempty.false u).elim
+      ((w : sideExt T ext u.val v) → Fin (n w.val)) := fun u ↦ (hempty.false u).elim
   rw [Fintype.sum_subsingleton _ i₀]
   have hp_eq : restrictSideNodePhys ext n v (T.self_mem_edgeSide v q)
       (eqv.symm (p, i₀)) = p := by
@@ -417,14 +430,14 @@ theorem TreeTensor.selfMsg_eq_sum [DecidableRel T.Adj] (N : TreeTensor T ext n r
     (hT : T.IsTree) {q v : V} (hadj : T.Adj q v) (α α' : Fin (rank ⟨s(q, v), hadj⟩)) :
     N.selfMsg hadj α α' = ∑ p : NodePhys ext n v,
       ∑ δ₁ : (u : {u : V // u ∈ T.neighborSet v \ {q}}) →
-          Fin (rank (incidentEdge v ⟨u.1, u.2.1⟩)),
+          Fin (rank (incidentEdge v ⟨u.val, u.property.1⟩)),
         ∑ δ₂ : (u : {u : V // u ∈ T.neighborSet v \ {q}}) →
-            Fin (rank (incidentEdge v ⟨u.1, u.2.1⟩)),
+            Fin (rank (incidentEdge v ⟨u.val, u.property.1⟩)),
           N.core v p (glueIncidenceBond hadj.symm (adjEdgeCast rank hadj α)
-              (fun u ↦ adjEdgeCast rank u.2.1 (δ₁ u))) *
+              (fun u ↦ adjEdgeCast rank u.property.1 (δ₁ u))) *
             N.core v p (glueIncidenceBond hadj.symm (adjEdgeCast rank hadj α')
-              (fun u ↦ adjEdgeCast rank u.2.1 (δ₂ u))) *
-            ∏ u : {u : V // u ∈ T.neighborSet v \ {q}}, N.selfMsg u.2.1 (δ₁ u) (δ₂ u) :=
+              (fun u ↦ adjEdgeCast rank u.property.1 (δ₂ u))) *
+            ∏ u : {u : V // u ∈ T.neighborSet v \ {q}}, N.selfMsg u.property.1 (δ₁ u) (δ₂ u) :=
   TreeTensor.crossMsg_eq_sum N N hT hadj α α'
 
 /-- Leaf base case of `TreeTensor.selfMsg` when `T.degree v = 1`. -/
@@ -439,48 +452,49 @@ theorem TreeTensor.selfMsg_of_degree_eq_one [DecidableRel T.Adj] (N : TreeTensor
 /-- Incident cross-message matrix family at vertex `q`, indexed by `e : T.incidenceSet q`. -/
 noncomputable def TreeTensor.incidentCrossMsgs (N₁ : TreeTensor T ext n rank₁ ℝ)
     (N₂ : TreeTensor T ext n rank₂ ℝ) (q : V) (e : T.incidenceSet q) :
-    Matrix (Fin (rank₁ ⟨e.1, e.2.1⟩)) (Fin (rank₂ ⟨e.1, e.2.1⟩)) ℝ :=
+    Matrix (Fin (rank₁ ⟨e.val, e.property.1⟩)) (Fin (rank₂ ⟨e.val, e.property.1⟩)) ℝ :=
   let h := Subtype.ext (incidentEdge_otherVertex q e).symm
-  (N₁.crossMsg N₂ (otherVertex q e).2).submatrix
+  (N₁.crossMsg N₂ (otherVertex q e).property).submatrix
     (Fin.cast (congrArg rank₁ h)) (Fin.cast (congrArg rank₂ h))
 
 theorem TreeTensor.incidentCrossMsgs_def (N₁ : TreeTensor T ext n rank₁ ℝ)
     (N₂ : TreeTensor T ext n rank₂ ℝ) (q : V) (e : T.incidenceSet q) :
-    N₁.incidentCrossMsgs N₂ q e = (N₁.crossMsg N₂ (otherVertex q e).2).submatrix
+    N₁.incidentCrossMsgs N₂ q e = (N₁.crossMsg N₂ (otherVertex q e).property).submatrix
       (Fin.cast (congrArg rank₁ (Subtype.ext (incidentEdge_otherVertex q e).symm)))
       (Fin.cast (congrArg rank₂ (Subtype.ext (incidentEdge_otherVertex q e).symm))) := rfl
 
 @[simp, grind =] theorem TreeTensor.incidentCrossMsgs_apply (N₁ : TreeTensor T ext n rank₁ ℝ)
     (N₂ : TreeTensor T ext n rank₂ ℝ) (q : V)
-    (e : T.incidenceSet q) (α : Fin (rank₁ ⟨e.1, e.2.1⟩)) (α' : Fin (rank₂ ⟨e.1, e.2.1⟩)) :
-    N₁.incidentCrossMsgs N₂ q e α α' = N₁.crossMsg N₂ (otherVertex q e).2
+    (e : T.incidenceSet q) (α : Fin (rank₁ ⟨e.val, e.property.1⟩)) (α' : Fin
+        (rank₂ ⟨e.val, e.property.1⟩)) :
+    N₁.incidentCrossMsgs N₂ q e α α' = N₁.crossMsg N₂ (otherVertex q e).property
       (Fin.cast (congrArg rank₁ (Subtype.ext (incidentEdge_otherVertex q e).symm)) α)
       (Fin.cast (congrArg rank₂ (Subtype.ext (incidentEdge_otherVertex q e).symm)) α') := rfl
 
 /-- Incident self-message matrix family at vertex `q`, indexed by `e : T.incidenceSet q`. -/
 noncomputable def TreeTensor.incidentSelfMsgs (N : TreeTensor T ext n rank ℝ) (q : V)
     (e : T.incidenceSet q) :
-    Matrix (Fin (rank ⟨e.1, e.2.1⟩)) (Fin (rank ⟨e.1, e.2.1⟩)) ℝ :=
+    Matrix (Fin (rank ⟨e.val, e.property.1⟩)) (Fin (rank ⟨e.val, e.property.1⟩)) ℝ :=
   let h := Subtype.ext (incidentEdge_otherVertex q e).symm
-  (N.selfMsg (otherVertex q e).2).submatrix
+  (N.selfMsg (otherVertex q e).property).submatrix
     (Fin.cast (congrArg rank h)) (Fin.cast (congrArg rank h))
 
 theorem TreeTensor.incidentSelfMsgs_def (N : TreeTensor T ext n rank ℝ) (q : V)
     (e : T.incidenceSet q) :
-    N.incidentSelfMsgs q e = (N.selfMsg (otherVertex q e).2).submatrix
+    N.incidentSelfMsgs q e = (N.selfMsg (otherVertex q e).property).submatrix
       (Fin.cast (congrArg rank (Subtype.ext (incidentEdge_otherVertex q e).symm)))
       (Fin.cast (congrArg rank (Subtype.ext (incidentEdge_otherVertex q e).symm))) := rfl
 
 @[simp, grind =] theorem TreeTensor.incidentSelfMsgs_apply (N : TreeTensor T ext n rank ℝ)
-    (q : V) (e : T.incidenceSet q) (α α' : Fin (rank ⟨e.1, e.2.1⟩)) :
-    N.incidentSelfMsgs q e α α' = N.selfMsg (otherVertex q e).2
+    (q : V) (e : T.incidenceSet q) (α α' : Fin (rank ⟨e.val, e.property.1⟩)) :
+    N.incidentSelfMsgs q e α α' = N.selfMsg (otherVertex q e).property
       (Fin.cast (congrArg rank (Subtype.ext (incidentEdge_otherVertex q e).symm)) α)
       (Fin.cast (congrArg rank (Subtype.ext (incidentEdge_otherVertex q e).symm)) α') := rfl
 
 /-- Every matrix in `N.incidentSelfMsgs q` is positive semidefinite. -/
 theorem TreeTensor.incidentSelfMsgs_posSemidef (N : TreeTensor T ext n rank ℝ) (q : V)
     (e : T.incidenceSet q) : (N.incidentSelfMsgs q e).PosSemidef :=
-  (N.selfMsg_posSemidef (otherVertex q e).2).submatrix _
+  (N.selfMsg_posSemidef (otherVertex q e).property).submatrix _
 
 /-- Every matrix in `N.incidentSelfMsgs q` is symmetric. -/
 theorem TreeTensor.incidentSelfMsgs_isSymm (N : TreeTensor T ext n rank ℝ) (q : V)
@@ -498,24 +512,24 @@ variable {V : Type*} {T : SimpleGraph V} [DecidableEq V] {ext : Finset V} {n : e
 
 /-- Replace the local core of `N` at vertex `q₀` with `Gq`, keeping all other cores unchanged. -/
 def TreeTensor.replaceCore {R : Type*} (N : TreeTensor T ext n rank R) (q₀ : V)
-    (Gq : NodePhys ext n q₀ → ((e : T.incidenceSet q₀) → Fin (rank ⟨e.1, e.2.1⟩)) → R) :
+    (Gq : NodePhys ext n q₀ → ((e : T.incidenceSet q₀) → Fin (rank ⟨e.val, e.property.1⟩)) → R) :
     TreeTensor T ext n rank R :=
   TreeTensor.ofCore fun q ↦ if h : q = q₀ then h.symm ▸ Gq else N.core q
 
 theorem TreeTensor.replaceCore_def {R : Type*} (N : TreeTensor T ext n rank R) (q₀ : V)
-    (Gq : NodePhys ext n q₀ → ((e : T.incidenceSet q₀) → Fin (rank ⟨e.1, e.2.1⟩)) → R) :
+    (Gq : NodePhys ext n q₀ → ((e : T.incidenceSet q₀) → Fin (rank ⟨e.val, e.property.1⟩)) → R) :
     N.replaceCore q₀ Gq =
       TreeTensor.ofCore fun q ↦ if h : q = q₀ then h.symm ▸ Gq else N.core q := rfl
 
 @[simp, grind =] theorem TreeTensor.replaceCore_core_same {R : Type*}
     (N : TreeTensor T ext n rank R) (q₀ : V)
-    (Gq : NodePhys ext n q₀ → ((e : T.incidenceSet q₀) → Fin (rank ⟨e.1, e.2.1⟩)) → R) :
+    (Gq : NodePhys ext n q₀ → ((e : T.incidenceSet q₀) → Fin (rank ⟨e.val, e.property.1⟩)) → R) :
     (N.replaceCore q₀ Gq).core q₀ = Gq := by
   ext p β; simp [TreeTensor.replaceCore_def]
 
 @[simp, grind =] theorem TreeTensor.replaceCore_core_ne {R : Type*}
     (N : TreeTensor T ext n rank R) {q₀ q : V} (hq : q ≠ q₀)
-    (Gq : NodePhys ext n q₀ → ((e : T.incidenceSet q₀) → Fin (rank ⟨e.1, e.2.1⟩)) → R) :
+    (Gq : NodePhys ext n q₀ → ((e : T.incidenceSet q₀) → Fin (rank ⟨e.val, e.property.1⟩)) → R) :
     (N.replaceCore q₀ Gq).core q = N.core q := by
   ext p β; simp [TreeTensor.replaceCore_def, hq]
 
@@ -529,10 +543,10 @@ theorem TreeTensor.frobeniusInner_eval_eq [DecidableRel T.Adj] (N₁ : TreeTenso
       (N₁.core q p) (Matrix.multilinearContract (N₁.incidentCrossMsgs N₂ q) (N₂.core q p)) := by
   classical
   let eqv : ((w : ext) → Fin (n w)) ≃ NodePhys ext n q ×
-      ((v : T.neighborSet q) → ((w : sideExt T ext v.1 q) → Fin (n w.1))) :=
+      ((v : T.neighborSet q) → ((w : sideExt T ext v.val q) → Fin (n w.val))) :=
     starPiEquiv hT ext (fun w ↦ Fin (n w)) q
-  let hadj : ∀ v : T.neighborSet q, T.Adj q v.1 :=
-    fun v ↦ (SimpleGraph.mem_neighborSet _ _ _).mp v.2
+  let hadj : ∀ v : T.neighborSet q, T.Adj q v.val :=
+    fun v ↦ (SimpleGraph.mem_neighborSet _ _ _).mp v.property
   rw [Matrix.frobeniusInner_def, ← eqv.symm.sum_comp, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   have hp_eq : ∀ iB, restrictNodePhys ext n q (eqv.symm (p, iB)) = p := fun iB ↦ by
@@ -548,15 +562,15 @@ theorem TreeTensor.frobeniusInner_eval_eq [DecidableRel T.Adj] (N₁ : TreeTenso
         cast (dite_eq_left hq) p
       rw [hdite]; exact spliceStarExt_self hT ⟨q, hq⟩ _ _
     · exact (nodePhys_subsingleton_of_notMem hq).elim _ _
-  have hiB_eq : ∀ iB v, restrictSide (T := T) (Vext := ext) v.1 q (eqv.symm (p, iB)) = iB v :=
+  have hiB_eq : ∀ iB v, restrictSide (T := T) (Vext := ext) v.val q (eqv.symm (p, iB)) = iB v :=
     fun iB v ↦ congrFun (congrArg Prod.snd (eqv.apply_symm_apply (p, iB))) v
   have hterm : ∀ iB, N₁.eval (eqv.symm (p, iB)) * N₂.eval (eqv.symm (p, iB)) =
-      ∑ β₁ : (e : T.incidenceSet q) → Fin (rank₁ ⟨e.1, e.2.1⟩),
-        ∑ β₂ : (e : T.incidenceSet q) → Fin (rank₂ ⟨e.1, e.2.1⟩),
+      ∑ β₁ : (e : T.incidenceSet q) → Fin (rank₁ ⟨e.val, e.property.1⟩),
+        ∑ β₂ : (e : T.incidenceSet q) → Fin (rank₂ ⟨e.val, e.property.1⟩),
           N₁.core q p β₁ * N₂.core q p β₂ * ∏ v : T.neighborSet q,
-            (N₁.subtreeEval v.1 q (hadj v).symm (Fin.cast (congrArg rank₁
+            (N₁.subtreeEval v.val q (hadj v).symm (Fin.cast (congrArg rank₁
                 (Subtype.ext Sym2.eq_swap)) (β₁ ((incidenceEquivNeighbor q).symm v))) (iB v) *
-              N₂.subtreeEval v.1 q (hadj v).symm (Fin.cast (congrArg rank₂
+              N₂.subtreeEval v.val q (hadj v).symm (Fin.cast (congrArg rank₂
                 (Subtype.ext Sym2.eq_swap)) (β₂ ((incidenceEquivNeighbor q).symm v))) (iB v)) := by
     intro iB; rw [N₁.eval_eq_sum_node_prod_subtreeEval_neighbor hT q,
       N₂.eval_eq_sum_node_prod_subtreeEval_neighbor hT q]
@@ -567,25 +581,25 @@ theorem TreeTensor.frobeniusInner_eval_eq [DecidableRel T.Adj] (N₁ : TreeTenso
   simp_rw [Matrix.frobeniusInner_def, Matrix.multilinearContract_apply, Finset.mul_sum]
   refine Finset.sum_congr rfl fun β₁ _ ↦ ?_; rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun β₂ _ ↦ ?_
-  let f₁ (v : T.neighborSet q) : Fin (rank₁ ⟨s(v.1, q), (hadj v).symm⟩) := Fin.cast
+  let f₁ (v : T.neighborSet q) : Fin (rank₁ ⟨s(v.val, q), (hadj v).symm⟩) := Fin.cast
     (congrArg rank₁ (Subtype.ext Sym2.eq_swap)) (β₁ ((incidenceEquivNeighbor q).symm v))
-  let f₂ (v : T.neighborSet q) : Fin (rank₂ ⟨s(v.1, q), (hadj v).symm⟩) := Fin.cast
+  let f₂ (v : T.neighborSet q) : Fin (rank₂ ⟨s(v.val, q), (hadj v).symm⟩) := Fin.cast
     (congrArg rank₂ (Subtype.ext Sym2.eq_swap)) (β₂ ((incidenceEquivNeighbor q).symm v))
-  have hprod_eq : (∑ iB : (v : T.neighborSet q) → ((w : sideExt T ext v.1 q) → Fin (n w.1)),
-        ∏ v : T.neighborSet q, N₁.subtreeEval v.1 q (hadj v).symm (f₁ v) (iB v) *
-          N₂.subtreeEval v.1 q (hadj v).symm (f₂ v) (iB v)) =
+  have hprod_eq : (∑ iB : (v : T.neighborSet q) → ((w : sideExt T ext v.val q) → Fin (n w.val)),
+        ∏ v : T.neighborSet q, N₁.subtreeEval v.val q (hadj v).symm (f₁ v) (iB v) *
+          N₂.subtreeEval v.val q (hadj v).symm (f₂ v) (iB v)) =
       ∏ e : T.incidenceSet q, N₁.incidentCrossMsgs N₂ q e (β₁ e) (β₂ e) := by
     rw [(Fintype.prod_sum fun (v : T.neighborSet q) iB_v ↦
-      N₁.subtreeEval v.1 q (hadj v).symm (f₁ v) iB_v *
-        N₂.subtreeEval v.1 q (hadj v).symm (f₂ v) iB_v).symm,
+      N₁.subtreeEval v.val q (hadj v).symm (f₁ v) iB_v *
+        N₂.subtreeEval v.val q (hadj v).symm (f₂ v) iB_v).symm,
       ← (incidenceEquivNeighbor q).prod_comp]
     refine Finset.prod_congr rfl fun e _ ↦ ?_
     rw [TreeTensor.incidentCrossMsgs_apply]; erw [TreeTensor.crossMsg_apply]
     refine Finset.sum_congr rfl fun iB_e _ ↦ ?_
     congr 1
-    · congr 1; exact Fin.ext (congrArg (fun x : T.incidenceSet q ↦ (β₁ x).1)
+    · congr 1; exact Fin.ext (congrArg (fun x : T.incidenceSet q ↦ (β₁ x).val)
         ((incidenceEquivNeighbor q).symm_apply_apply e))
-    · congr 1; exact Fin.ext (congrArg (fun x : T.incidenceSet q ↦ (β₂ x).1)
+    · congr 1; exact Fin.ext (congrArg (fun x : T.incidenceSet q ↦ (β₂ x).val)
         ((incidenceEquivNeighbor q).symm_apply_apply e))
   rw [← Finset.mul_sum]; change N₁.core q p β₁ * N₂.core q p β₂ * ∑ iB, _ = _; rw [hprod_eq]; ring
 
@@ -600,8 +614,8 @@ theorem TreeTensor.frobeniusInner_eval_self_eq [DecidableRel T.Adj] (N : TreeTen
 /-- Replacing the core at `q` leaves `TreeTensor.subtreeEval` toward `q` unchanged. -/
 theorem TreeTensor.subtreeEval_replaceCore_eq {R : Type*} [CommSemiring R]
     (N : TreeTensor T ext n rank R) (hT : T.IsTree) {q v : V} (hvq : T.Adj v q)
-    (Gq : NodePhys ext n q → ((e : T.incidenceSet q) → Fin (rank ⟨e.1, e.2.1⟩)) → R)
-    (γ : Fin (rank ⟨s(v, q), hvq⟩)) (i_sub : (w : sideExt T ext v q) → Fin (n w.1)) :
+    (Gq : NodePhys ext n q → ((e : T.incidenceSet q) → Fin (rank ⟨e.val, e.property.1⟩)) → R)
+    (γ : Fin (rank ⟨s(v, q), hvq⟩)) (i_sub : (w : sideExt T ext v q) → Fin (n w.val)) :
     (N.replaceCore q Gq).subtreeEval v q hvq γ i_sub = N.subtreeEval v q hvq γ i_sub :=
   TreeTensor.subtreeEval_eq_of_core_eqOn hvq
     (fun _ hw ↦ TreeTensor.replaceCore_core_ne N
@@ -611,19 +625,20 @@ theorem TreeTensor.subtreeEval_replaceCore_eq {R : Type*} [CommSemiring R]
 /-- Replacing the core at `q` leaves `TreeTensor.incidentCrossMsgs` at `q` unchanged. -/
 theorem TreeTensor.incidentCrossMsgs_replaceCore_eq (N₁ : TreeTensor T ext n rank₁ ℝ)
     (N₂ : TreeTensor T ext n rank₂ ℝ) (hT : T.IsTree) (q : V)
-    (Gq : NodePhys ext n q → ((e : T.incidenceSet q) → Fin (rank₁ ⟨e.1, e.2.1⟩)) → ℝ) :
+    (Gq : NodePhys ext n q → ((e : T.incidenceSet q) → Fin (rank₁ ⟨e.val, e.property.1⟩)) → ℝ) :
     (N₁.replaceCore q Gq).incidentCrossMsgs N₂ q = N₁.incidentCrossMsgs N₂ q := by
   ext e α α'; simp only [TreeTensor.incidentCrossMsgs_apply]
   exact Finset.sum_congr rfl fun iB _ ↦ by
-    rw [N₁.subtreeEval_replaceCore_eq hT (otherVertex q e).2.symm Gq]
+    rw [N₁.subtreeEval_replaceCore_eq hT (otherVertex q e).property.symm Gq]
 
 /-- Replacing the core at `q` leaves `TreeTensor.incidentSelfMsgs` at `q` unchanged. -/
 theorem TreeTensor.incidentSelfMsgs_replaceCore_eq (N : TreeTensor T ext n rank ℝ) (hT : T.IsTree)
-    (q : V) (Gq : NodePhys ext n q → ((e : T.incidenceSet q) → Fin (rank ⟨e.1, e.2.1⟩)) → ℝ) :
+    (q : V) (Gq : NodePhys ext n q → ((e : T.incidenceSet q) →
+        Fin (rank ⟨e.val, e.property.1⟩)) → ℝ) :
     (N.replaceCore q Gq).incidentSelfMsgs q = N.incidentSelfMsgs q := by
   ext e α α'; simp only [TreeTensor.incidentSelfMsgs_apply]
   exact Finset.sum_congr rfl fun iB _ ↦ by
-    simp_rw [N.subtreeEval_replaceCore_eq hT (otherVertex q e).2.symm Gq]
+    simp_rw [N.subtreeEval_replaceCore_eq hT (otherVertex q e).property.symm Gq]
 
 end InnerProductReductions
 
@@ -683,7 +698,7 @@ theorem frobeniusInner_eval_pathTwoIdTTN :
   simp_rw [eval_pathTwoIdTTN]
   let eqv : ((q : (Finset.univ : Finset (Fin 2))) → Fin 2) ≃ Fin 2 × Fin 2 :=
     ⟨fun i ↦ (i ⟨0, Finset.mem_univ 0⟩, i ⟨1, Finset.mem_univ 1⟩),
-     fun p q ↦ if q.1 = 0 then p.1 else p.2,
+     fun p q ↦ if q.val = 0 then p.1 else p.2,
      fun i ↦ funext fun ⟨q, _⟩ ↦ by fin_cases q <;> rfl, fun ⟨_, _⟩ ↦ rfl⟩
   rw [← eqv.symm.sum_comp, Fintype.sum_prod_type]
   have heqv0 : ∀ p : Fin 2 × Fin 2, eqv.symm p ⟨0, Finset.mem_univ 0⟩ = p.1 := fun _ ↦ rfl

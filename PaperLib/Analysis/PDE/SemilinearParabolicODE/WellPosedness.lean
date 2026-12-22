@@ -44,6 +44,11 @@ cocycle `SemilinearParabolicODE.coupledParabolicODEFlow`.
   `SemilinearParabolicODE.coupledParabolicODEFlow_cocycle`,
   `SemilinearParabolicODE.coupledParabolicODEFlow_autonomous_shift`: forward-complete evolution
   cocycle and autonomous semigroup invariance.
+
+## References
+
+* Sergey Dashkovskiy, Vitalii Slynko, *Dwell-time stability conditions for infinite dimensional
+  impulsive systems*, arXiv:2106.11224 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -43,6 +43,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   doi:10.1016/j.amc.2017.07.027.
 * [R. Diestel, *Graph Theory*][diestel2025] (2025), 6th ed., Graduate Texts in Mathematics
   **173**, Springer, doi:10.1007/978-3-662-70107-2.
+* Jozef Kratica, Vera Kovačević-Vujčić, Mirjana Čangalović, *A new lower bound for doubly metric
+  dimension and related extremal differences*, arXiv:2310.06071 (2023) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 

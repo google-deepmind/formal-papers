@@ -231,7 +231,7 @@ theorem exp_I_mul_sum_arctan_one_div (hb : ∀ i, 0 < b i) :
     rw [Complex.ofReal_mul, Complex.ofReal_intCast]; ring
   rw [hsum, Complex.exp_sum]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [Complex.exp_int_mul, ← complex_unitPhase_add_I_eq_exp_arctan (Nat.cast_pos.mpr (hb i))]
+  rw [Complex.exp_intCast_mul, ← complex_unitPhase_add_I_eq_exp_arctan (Nat.cast_pos.mpr (hb i))]
   simp
 
 /-- Complex-exponential criterion for `Real.IsMachinRelation`: if all denominators are positive,
@@ -283,7 +283,7 @@ private lemma zeta8_ne_zero : zeta8 ≠ 0 := Complex.exp_ne_zero _
 
 private lemma zeta8_pow_eight : zeta8 ^ (8 : ℤ) = 1 := by
   change Complex.exp (Complex.I * ((π : ℂ) / 4)) ^ (8 : ℤ) = 1
-  rw [← Complex.exp_int_mul]
+  rw [← Complex.exp_intCast_mul]
   have harg : ((8 : ℤ) : ℂ) * (Complex.I * ((π : ℂ) / 4)) = 2 * π * Complex.I := by
     push_cast; ring
   rw [harg, Complex.exp_two_pi_mul_I]
@@ -299,7 +299,7 @@ private lemma unitPhase_I : unitPhase Complex.I = zeta8 ^ (2 : ℤ) := by
   have harg : ((2 : ℤ) : ℂ) * (Complex.I * ((π : ℂ) / 4)) = π / 2 * Complex.I := by
     push_cast; ring
   simp only [unitPhase, Complex.norm_I, Complex.ofReal_one, div_one, zeta8]
-  rw [← Complex.exp_int_mul, harg, Complex.exp_pi_div_two_mul_I]
+  rw [← Complex.exp_intCast_mul, harg, Complex.exp_pi_div_two_mul_I]
 
 private lemma unitPhase_neg_one : unitPhase (-1) = zeta8 ^ (4 : ℤ) := by
   have h4 : (4 : ℤ) = 2 + 2 := rfl

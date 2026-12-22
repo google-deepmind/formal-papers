@@ -6,9 +6,10 @@ module
 
 public import PaperLib.Optimization.FirstOrder.BregmanIteration
 public import Mathlib.Analysis.Convex.Quasiconvex
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.MeanInequalities
-public import TauCeti.Analysis.Convex.SubgradientImage
+public import TauCeti.Analysis.Convex.Subgradient.Image
 
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
@@ -51,6 +52,12 @@ finite-dimensional boundedness bounds, and Cobb–Douglas geometric mean concavi
   `ConcaveOn.isBounded_image_of_isBounded`, `ConcaveOn.exists_abs_le_of_isBounded`,
   `ConvexOn.nonempty_hilbertSubdiff`, `ConvexOn.exists_norm_le_of_mem_hilbertSubdiff_of_isBounded`,
   `ConvexOn.isBounded_biUnion_hilbertSubdiff_of_isBounded`.
+
+## References
+
+* Mootta Prangprakhon, Nimit Nimana, *Subgradient Splitting Methods for Nonsmooth Fractional
+  Programming with Fixed-Point Constraints*, arXiv:2509.01151 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

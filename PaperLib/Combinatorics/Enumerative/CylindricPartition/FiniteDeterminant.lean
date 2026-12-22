@@ -425,21 +425,22 @@ associated cylindrically non-intersecting path configuration. -/
       {g : Fin ((cylEnd c N L i).1 - (cylShiftStart c i 0).1).toNat → ℤ //
         Monotone g ∧ ∀ t, (cylShiftStart c i 0).2 ≤ g t ∧ g t ≤ (cylEnd c N L i).2} :=
     fun i ↦
-      ⟨fun t ↦ (Λ.1.part i (L - profileTail c i - 1 - t.val) : ℤ) - (i.val : ℤ),
+      ⟨fun t ↦ (Λ.val.part i (L - profileTail c i - 1 - t.val) : ℤ) - (i.val : ℤ),
        fun a b hab ↦ by
          dsimp only
-         have ha := Λ.1.antitone i (show L - profileTail c i - 1 - b.val ≤
+         have ha := Λ.val.antitone i (show L - profileTail c i - 1 - b.val ≤
            L - profileTail c i - 1 - a.val by omega)
          omega,
        fun t ↦ by
          dsimp only
-         have hb := le_trans (Λ.1.part_le_maxPart i (L - profileTail c i - 1 - t.val)) Λ.2.1
+         have hb := le_trans
+           (Λ.val.part_le_maxPart i (L - profileTail c i - 1 - t.val)) Λ.property.1
          simp only [cylShiftStart_def, cylEnd_def]; omega⟩
   let P : ∀ i : Fin r, LatticePath (cylShiftStart c i 0) (cylEnd c N L i) := fun i ↦
     (LatticePath.equivMonotone (hx i) (hy i)).symm (f i)
   have hP_east : ∀ (i : Fin r) (t : Fin ((cylEnd c N L i).1 - (cylShiftStart c i 0).1).toNat),
       (P i).eastHeight t =
-        (Λ.1.part i (L - profileTail c i - 1 - t.val) : ℤ) - (i.val : ℤ) := fun i t ↦ by
+        (Λ.val.part i (L - profileTail c i - 1 - t.val) : ℤ) - (i.val : ℤ) := fun i t ↦ by
     have h := (LatticePath.equivMonotone (hx i) (hy i)).apply_symm_apply (f i)
     exact congrFun (congrArg Subtype.val h) t
   refine ⟨⟨fun _ ↦ 0, by simp, 1, P⟩, (nonIntersecting_zero_id_iff_heights hL P).mpr ⟨?_, ?_⟩⟩
@@ -447,7 +448,7 @@ associated cylindrically non-intersecting path configuration. -/
     rw [hP_east, hP_east]
     dsimp only
     have hsub := profileTail_eq_add_succ c hi
-    have hprof := Λ.1.profile_le i (L - profileTail c i - 1 - t)
+    have hprof := Λ.val.profile_le i (L - profileTail c i - 1 - t)
     have hni : nextIdx i = ⟨i.val + 1, hi⟩ := by ext; exact nextIdx_val_of_lt hi
     rw [hni] at hprof
     have hidx : L - profileTail c ⟨i.val + 1, hi⟩ - 1 - t =
@@ -458,7 +459,7 @@ associated cylindrically non-intersecting path configuration. -/
     dsimp only
     have hlast : nextIdx ⟨r - 1, Nat.sub_lt (NeZero.pos r) Nat.one_pos⟩ = ⟨0, NeZero.pos r⟩ := by
       ext; exact nextIdx_val_last (by simp only; have := NeZero.pos r; omega)
-    have hprof := Λ.1.profile_le ⟨r - 1, Nat.sub_lt (NeZero.pos r) Nat.one_pos⟩
+    have hprof := Λ.val.profile_le ⟨r - 1, Nat.sub_lt (NeZero.pos r) Nat.one_pos⟩
       (L - 0 - 1 - (t + profileSum c))
     rw [hlast] at hprof
     have hsum0 := profileTail_zero_add_head c
@@ -476,17 +477,17 @@ cylindrically non-intersecting path configuration. -/
   have hlen : ∀ i : Fin r,
       ((cylEnd c N L i).1 - (cylShiftStart c i 0).1).toNat = L - profileTail c i := fun i ↦ by
     have := profileTail_le_zero c i; simp only [cylEnd_def, cylShiftStart_def]; omega
-  have hfix := fixedConfig_eq_zero_id cfg.2
+  have hfix := fixedConfig_eq_zero_id cfg.property
   let P : ∀ i : Fin r, LatticePath (cylShiftStart c i 0) (cylEnd c N L i) := fun i ↦
-    ⟨(cfg.1.paths i).steps, by
-      have hstep := (cfg.1.paths i).endPoint_eq
-      have hki : cfg.1.k i = 0 := congrFun hfix.1 i
-      have hpi : cfg.1.perm i = i := by rw [hfix.2]; rfl
-      have h1 : cylShiftStart c i (cfg.1.k i) = cylShiftStart c i 0 := by rw [hki]
-      have h2 : cylEnd c N L (cfg.1.perm i) = cylEnd c N L i := by rw [hpi]
+    ⟨(cfg.val.paths i).steps, by
+      have hstep := (cfg.val.paths i).endPoint_eq
+      have hki : cfg.val.k i = 0 := congrFun hfix.1 i
+      have hpi : cfg.val.perm i = i := by rw [hfix.2]; rfl
+      have h1 : cylShiftStart c i (cfg.val.k i) = cylShiftStart c i 0 := by rw [hki]
+      have h2 : cylEnd c N L (cfg.val.perm i) = cylEnd c N L i := by rw [hpi]
       rw [← h1, ← h2]; exact hstep⟩
   have hP_ni : IsCylNonIntersecting ⟨fun _ ↦ 0, by simp, 1, P⟩ := by
-    have heq : (⟨fun _ ↦ 0, by simp, 1, P⟩ : CylConfig c N L) = cfg.1 := by
+    have heq : (⟨fun _ ↦ 0, by simp, 1, P⟩ : CylConfig c N L) = cfg.val := by
       cases cfg with
       | mk cfg1 hni =>
         cases cfg1 with
@@ -494,7 +495,7 @@ cylindrically non-intersecting path configuration. -/
           dsimp only at hfix
           rcases hfix with ⟨rfl, rfl⟩
           rfl
-    rw [heq]; exact cfg.2
+    rw [heq]; exact cfg.property
   have hheights := (nonIntersecting_zero_id_iff_heights hL P).mp hP_ni
   let partFn : Fin r → ℕ → ℕ := fun i j ↦
     if hj : j < L - profileTail c i then
@@ -644,29 +645,30 @@ whenever `L ≥ profileTail c 0`. -/
       rw [dite_eq_left hj]
       let f : {g : Fin ((cylEnd c N L i).1 - (cylShiftStart c i 0).1).toNat → ℤ //
           Monotone g ∧ ∀ t, (cylShiftStart c i 0).2 ≤ g t ∧ g t ≤ (cylEnd c N L i).2} :=
-        ⟨fun t ↦ (Λ.1.part i (L - profileTail c i - 1 - t.val) : ℤ) - (i.val : ℤ),
+        ⟨fun t ↦ (Λ.val.part i (L - profileTail c i - 1 - t.val) : ℤ) - (i.val : ℤ),
           fun a b hab ↦ by
             dsimp only
-            have ha := Λ.1.antitone i (show L - profileTail c i - 1 - b.val ≤
+            have ha := Λ.val.antitone i (show L - profileTail c i - 1 - b.val ≤
               L - profileTail c i - 1 - a.val by omega)
             omega,
           fun t ↦ by
             dsimp only
-            have hb := le_trans (Λ.1.part_le_maxPart i (L - profileTail c i - 1 - t.val)) Λ.2.1
+            have hb := le_trans
+              (Λ.val.part_le_maxPart i (L - profileTail c i - 1 - t.val)) Λ.property.1
             simp only [cylShiftStart_def, cylEnd_def]; omega⟩
       have hev := congrFun (congrArg Subtype.val
         ((LatticePath.equivMonotone (hx i) (hy i)).apply_symm_apply f))
         ⟨L - profileTail c i - 1 - j, by rw [hlen i]; omega⟩
       dsimp only [LatticePath.equivMonotone_apply] at hev
       change (((((LatticePath.equivMonotone (hx i) (hy i)).symm f).eastHeight
-        ⟨L - profileTail c i - 1 - j, by rw [hlen i]; omega⟩) + (i.val : ℤ)).toNat) = Λ.1.part i j
+        ⟨L - profileTail c i - 1 - j, by rw [hlen i]; omega⟩) + (i.val : ℤ)).toNat) = Λ.val.part i j
       rw [hev]
       dsimp only [f]
       have hidx : L - profileTail c i - 1 - (L - profileTail c i - 1 - j) = j := by omega
       rw [hidx]; omega
     · dsimp only [boundedToNonIntersecting, nonIntersectingToBounded]
       rw [dite_eq_right hj]
-      exact (Λ.2.2 i j (not_lt.mp hj)).symm
+      exact (Λ.property.2 i j (not_lt.mp hj)).symm
   right_inv cfg := by
     have hlen : ∀ i : Fin r,
         ((cylEnd c N L i).1 - (cylShiftStart c i 0).1).toNat = L - profileTail c i := fun i ↦ by
@@ -705,21 +707,21 @@ whenever `L ≥ profileTail c 0`. -/
 @[simp, grind =]
 theorem boundedCylindricPartitionEquivNonIntersecting_k {c : Fin r → ℕ} {N L : ℕ}
     (hL : profileTail c ⟨0, NeZero.pos r⟩ ≤ L) (Λ : BoundedCylindricPartition c N L) :
-    (boundedCylindricPartitionEquivNonIntersecting hL Λ).1.k = fun _ ↦ 0 := rfl
+    (boundedCylindricPartitionEquivNonIntersecting hL Λ).val.k = fun _ ↦ 0 := rfl
 
 @[simp, grind =]
 theorem boundedCylindricPartitionEquivNonIntersecting_perm {c : Fin r → ℕ} {N L : ℕ}
     (hL : profileTail c ⟨0, NeZero.pos r⟩ ≤ L) (Λ : BoundedCylindricPartition c N L) :
-    (boundedCylindricPartitionEquivNonIntersecting hL Λ).1.perm = 1 := rfl
+    (boundedCylindricPartitionEquivNonIntersecting hL Λ).val.perm = 1 := rfl
 
 @[simp, grind =]
 theorem boundedCylindricPartitionEquivNonIntersecting_eastHeight {c : Fin r → ℕ} {N L : ℕ}
     (hL : profileTail c ⟨0, NeZero.pos r⟩ ≤ L) (Λ : BoundedCylindricPartition c N L)
     (i : Fin r)
-    (t : Fin ((cylEnd c N L ((boundedCylindricPartitionEquivNonIntersecting hL Λ).1.perm i)).1 -
-      (cylShiftStart c i ((boundedCylindricPartitionEquivNonIntersecting hL Λ).1.k i)).1).toNat) :
-    ((boundedCylindricPartitionEquivNonIntersecting hL Λ).1.paths i).eastHeight t =
-      (Λ.1.part i (L - profileTail c i - 1 - t.val) : ℤ) - (i.val : ℤ) := by
+    (t : Fin ((cylEnd c N L ((boundedCylindricPartitionEquivNonIntersecting hL Λ).val.perm i)).1 -
+      (cylShiftStart c i ((boundedCylindricPartitionEquivNonIntersecting hL Λ).val.k i)).1).toNat) :
+    ((boundedCylindricPartitionEquivNonIntersecting hL Λ).val.paths i).eastHeight t =
+      (Λ.val.part i (L - profileTail c i - 1 - t.val) : ℤ) - (i.val : ℤ) := by
   have hx : (cylShiftStart c i 0).1 ≤ (cylEnd c N L i).1 := by
     have := profileTail_le_zero c i; simp only [cylEnd_def, cylShiftStart_def]; omega
   have hy : (cylShiftStart c i 0).2 ≤ (cylEnd c N L i).2 := by
@@ -732,7 +734,7 @@ theorem boundedCylindricPartitionEquivNonIntersecting_symm_part {c : Fin r → �
     (P : ∀ i : Fin r, LatticePath (cylShiftStart c i 0) (cylEnd c N L i))
     (hni : IsCylNonIntersecting ⟨fun _ ↦ 0, by simp, 1, P⟩) (i : Fin r) (j : ℕ) :
     ((boundedCylindricPartitionEquivNonIntersecting hL).symm
-        ⟨⟨fun _ ↦ 0, by simp, 1, P⟩, hni⟩).1.part i j =
+        ⟨⟨fun _ ↦ 0, by simp, 1, P⟩, hni⟩).val.part i j =
       if hj : j < L - profileTail c i then
         ((P i).eastHeight ⟨L - profileTail c i - 1 - j, by
           have := profileTail_le_zero c i; simp only [cylEnd_def, cylShiftStart_def]; omega⟩ +
@@ -744,8 +746,9 @@ partition `Λ` to a non-intersecting path configuration whose `cylConfigWeight` 
 theorem cylConfigWeight_boundedCylindricPartitionEquiv
     {c : Fin r → ℕ} {N L : ℕ} (hL : profileTail c ⟨0, NeZero.pos r⟩ ≤ L)
     (Λ : BoundedCylindricPartition c N L) :
-    cylConfigWeight (boundedCylindricPartitionEquivNonIntersecting hL Λ).1 = (Λ.1.size : ℤ) := by
-  set cfg := (boundedCylindricPartitionEquivNonIntersecting hL Λ).1
+    cylConfigWeight (boundedCylindricPartitionEquivNonIntersecting hL Λ).val =
+      (Λ.val.size : ℤ) := by
+  set cfg := (boundedCylindricPartitionEquivNonIntersecting hL Λ).val
   have hlen (i : Fin r) :
       ((cylEnd c N L (cfg.perm i)).1 - (cylShiftStart c i (cfg.k i)).1).toNat =
         L - profileTail c i := by
@@ -754,7 +757,7 @@ theorem cylConfigWeight_boundedCylindricPartitionEquiv
       boundedCylindricPartitionEquivNonIntersecting_perm, Equiv.Perm.one_apply, cylEnd_def,
       cylShiftStart_def]; omega
   rw [cylConfigWeight_def,
-    Λ.1.size_eq_sum (L := L) (fun i j hj ↦ Λ.2.2 i j (le_trans (Nat.sub_le L _) hj))]
+    Λ.val.size_eq_sum (L := L) (fun i j hj ↦ Λ.property.2 i j (le_trans (Nat.sub_le L _) hj))]
   push_cast
   have hphi : windingPhi c cfg.k = 0 := by simp [cfg]
   rw [hphi, sub_zero, ← Finset.sum_add_distrib]
@@ -762,7 +765,7 @@ theorem cylConfigWeight_boundedCylindricPartitionEquiv
   rw [← (cfg.paths i).sum_eastHeight_eq_eastHeightSum]
   have heast (t : Fin ((cylEnd c N L (cfg.perm i)).1 - (cylShiftStart c i (cfg.k i)).1).toNat) :
       (cfg.paths i).eastHeight t =
-        (Λ.1.part i (L - profileTail c i - 1 - t.val) : ℤ) - (i.val : ℤ) :=
+        (Λ.val.part i (L - profileTail c i - 1 - t.val) : ℤ) - (i.val : ℤ) :=
     boundedCylindricPartitionEquivNonIntersecting_eastHeight hL Λ i t
   simp_rw [heast, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
     hlen i, nsmul_eq_mul]
@@ -770,22 +773,23 @@ theorem cylConfigWeight_boundedCylindricPartitionEquiv
   have hcast : ((L - profileTail c i : ℕ) : ℤ) = (L : ℤ) - (profileTail c i : ℤ) := by omega
   have hsum_eq := Fintype.sum_equiv (finCongr (hlen i))
     (fun t : Fin ((cylEnd c N L (cfg.perm i)).1 - (cylShiftStart c i (cfg.k i)).1).toNat ↦
-      (Λ.1.part i (L - profileTail c i - 1 - t.val) : ℤ))
-    (fun t : Fin (L - profileTail c i) ↦ (Λ.1.part i (L - profileTail c i - 1 - t.val) : ℤ))
+      (Λ.val.part i (L - profileTail c i - 1 - t.val) : ℤ))
+    (fun t : Fin (L - profileTail c i) ↦ (Λ.val.part i (L - profileTail c i - 1 - t.val) : ℤ))
     (fun _ ↦ rfl)
   rw [hcast, hsum_eq, show (∑ t : Fin (L - profileTail c i),
-      (Λ.1.part i (L - profileTail c i - 1 - t.val) : ℤ)) -
+      (Λ.val.part i (L - profileTail c i - 1 - t.val) : ℤ)) -
       ((L : ℤ) - (profileTail c i : ℤ)) * (i.val : ℤ) +
       (i.val : ℤ) * ((L : ℤ) - (profileTail c i : ℤ)) =
-      ∑ t : Fin (L - profileTail c i), (Λ.1.part i (L - profileTail c i - 1 - t.val) : ℤ) by ring]
-  have hrev : ∑ t : Fin (L - profileTail c i), (Λ.1.part i (L - profileTail c i - 1 - t.val) : ℤ) =
-      ∑ j ∈ Finset.range (L - profileTail c i), (Λ.1.part i j : ℤ) := by
-    rw [← Fin.sum_univ_eq_sum_range (fun j ↦ (Λ.1.part i j : ℤ)) (L - profileTail c i)]
+      ∑ t : Fin (L - profileTail c i), (Λ.val.part i (L - profileTail c i - 1 - t.val) : ℤ) by ring]
+  have hrev :
+      ∑ t : Fin (L - profileTail c i), (Λ.val.part i (L - profileTail c i - 1 - t.val) : ℤ) =
+      ∑ j ∈ Finset.range (L - profileTail c i), (Λ.val.part i j : ℤ) := by
+    rw [← Fin.sum_univ_eq_sum_range (fun j ↦ (Λ.val.part i j : ℤ)) (L - profileTail c i)]
     exact Fintype.sum_equiv Fin.revPerm _ _ fun t ↦ by
       simp only [Fin.revPerm_apply, Fin.val_rev]; congr 2; omega
   rw [hrev]
   refine Finset.sum_subset (Finset.range_mono (Nat.sub_le L _)) fun j _ hj ↦ ?_
-  rw [Finset.mem_range, not_lt] at hj; simp [Λ.2.2 i j hj]
+  rw [Finset.mem_range, not_lt] at hj; simp [Λ.property.2 i j hj]
 
 end FixedPointsAndBijection
 
@@ -993,9 +997,9 @@ theorem gkBoundedPoly_eq_sum_det_box {K : Type*} [Field K] {q : K} (hq0 : q ≠ 
   let ConfigSigma : Type :=
     (k : {k : Fin r → ℤ // k ∈ zeroSumBox r (N : ℤ)}) ×
     (σ : Equiv.Perm (Fin r)) ×
-    (∀ i : Fin r, LatticePath (cylShiftStart c i (k.1 i)) (cylEnd c N L (σ i)))
+    (∀ i : Fin r, LatticePath (cylShiftStart c i (k.val i)) (cylEnd c N L (σ i)))
   let toConfig : ConfigSigma → CylConfig c N L := fun x ↦
-    ⟨x.1.1, (mem_zeroSumBox.mp x.1.2).2, x.2.1, x.2.2⟩
+    ⟨x.1.val, (mem_zeroSumBox.mp x.1.property).2, x.2.1, x.2.2⟩
   let ofConfig : CylConfig c N L → ConfigSigma := fun cfg ↦
     ⟨⟨cfg.k, cfg.k_mem_zeroSumBox⟩, cfg.perm, cfg.paths⟩
   let cfgEquiv : ConfigSigma ≃ CylConfig c N L :=
@@ -1021,46 +1025,46 @@ theorem gkBoundedPoly_eq_sum_det_box {K : Type*} [Field K] {q : K} (hq0 : q ≠ 
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [← Matrix.det_transpose, Matrix.det_apply', Fintype.sum_sigma]
     refine Finset.sum_congr rfl fun σ _ ↦ ?_
-    change ((Equiv.Perm.sign σ : ℤ) : K) * ∏ i : Fin r, (gkFiniteMat c N L q k.1) i (σ i) =
-      ∑ P : (∀ i : Fin r, LatticePath (cylShiftStart c i (k.1 i)) (cylEnd c N L (σ i))),
+    change ((Equiv.Perm.sign σ : ℤ) : K) * ∏ i : Fin r, (gkFiniteMat c N L q k.val) i (σ i) =
+      ∑ P : (∀ i : Fin r, LatticePath (cylShiftStart c i (k.val i)) (cylEnd c N L (σ i))),
         ((Equiv.Perm.sign σ : ℤ) : K) * q ^ cylConfigWeight (toConfig ⟨k, σ, P⟩)
     rw [← Finset.mul_sum]
     congr 1
     have hprod_paths :
-        ∑ P : (∀ i : Fin r, LatticePath (cylShiftStart c i (k.1 i)) (cylEnd c N L (σ i))),
+        ∑ P : (∀ i : Fin r, LatticePath (cylShiftStart c i (k.val i)) (cylEnd c N L (σ i))),
           q ^ cylConfigWeight (toConfig ⟨k, σ, P⟩) =
-        q ^ (-windingPhi c k.1 + ∑ i : Fin r, (i.val : ℤ) * ((L : ℤ) - (profileTail c i : ℤ))) *
+        q ^ (-windingPhi c k.val + ∑ i : Fin r, (i.val : ℤ) * ((L : ℤ) - (profileTail c i : ℤ))) *
           ∏ i : Fin r,
-            ∑ P : LatticePath (cylShiftStart c i (k.1 i)) (cylEnd c N L (σ i)),
-              q ^ eastHeightSum (cylShiftStart c i (k.1 i)) P.steps := by
+            ∑ P : LatticePath (cylShiftStart c i (k.val i)) (cylEnd c N L (σ i)),
+              q ^ eastHeightSum (cylShiftStart c i (k.val i)) P.steps := by
       rw [Fintype.prod_sum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun P _ ↦ ?_
       rw [hprod_zpow, ← zpow_add₀ hq0, cylConfigWeight_def]
       congr 1; simp only [toConfig]; ring
     rw [hprod_paths]
     have hfactor : ∀ i : Fin r,
-        ∑ P : LatticePath (cylShiftStart c i (k.1 i)) (cylEnd c N L (σ i)),
-          q ^ eastHeightSum (cylShiftStart c i (k.1 i)) P.steps =
-        q ^ (((cylEnd c 0 L (σ i)).1 - (cylShiftStart c i (k.1 i)).1) *
-            (cylShiftStart c i (k.1 i)).2) *
-          qBinomZ q ((N : ℤ) + (L : ℤ) - (profileTail c (σ i) : ℤ) - (profileSum c : ℤ) * k.1 i)
-            ((L : ℤ) - (profileTail c (σ i) : ℤ) - ((profileSum c + r : ℕ) : ℤ) * k.1 i +
+        ∑ P : LatticePath (cylShiftStart c i (k.val i)) (cylEnd c N L (σ i)),
+          q ^ eastHeightSum (cylShiftStart c i (k.val i)) P.steps =
+        q ^ (((cylEnd c 0 L (σ i)).1 - (cylShiftStart c i (k.val i)).1) *
+            (cylShiftStart c i (k.val i)).2) *
+          qBinomZ q ((N : ℤ) + (L : ℤ) - (profileTail c (σ i) : ℤ) - (profileSum c : ℤ) * k.val i)
+            ((L : ℤ) - (profileTail c (σ i) : ℤ) - ((profileSum c + r : ℕ) : ℤ) * k.val i +
               ((σ i).val : ℤ) - (i.val : ℤ)) := fun i ↦ by
-      have hdx_eq : (cylEnd c N L (σ i)).1 - (cylShiftStart c i (k.1 i)).1 =
-          (L : ℤ) - (profileTail c (σ i) : ℤ) - ((profileSum c + r : ℕ) : ℤ) * k.1 i +
+      have hdx_eq : (cylEnd c N L (σ i)).1 - (cylShiftStart c i (k.val i)).1 =
+          (L : ℤ) - (profileTail c (σ i) : ℤ) - ((profileSum c + r : ℕ) : ℤ) * k.val i +
             ((σ i).val : ℤ) - (i.val : ℤ) := by
         simp only [cylEnd_def, cylShiftStart_def, cylPeriod_def]; ring
-      have hdy_eq : (cylEnd c N L (σ i)).2 - (cylShiftStart c i (k.1 i)).2 =
-          (N : ℤ) + (r : ℤ) * k.1 i + (i.val : ℤ) - ((σ i).val : ℤ) := by
+      have hdy_eq : (cylEnd c N L (σ i)).2 - (cylShiftStart c i (k.val i)).2 =
+          (N : ℤ) + (r : ℤ) * k.val i + (i.val : ℤ) - ((σ i).val : ℤ) := by
         simp only [cylEnd_def, cylShiftStart_def, cylPeriod_def]; ring
       have hdx0 : (cylEnd c 0 L (σ i)).1 = (cylEnd c N L (σ i)).1 := rfl
-      by_cases hle : (cylShiftStart c i (k.1 i)).1 ≤ (cylEnd c N L (σ i)).1 ∧
-          (cylShiftStart c i (k.1 i)).2 ≤ (cylEnd c N L (σ i)).2
+      by_cases hle : (cylShiftStart c i (k.val i)).1 ≤ (cylEnd c N L (σ i)).1 ∧
+          (cylShiftStart c i (k.val i)).2 ≤ (cylEnd c N L (σ i)).2
       · rw [LatticePath.sum_zpow_eastHeightSum_eq_qBinom hq0 hle.1 hle.2, hdx0]
         congr 1
-        have htop : (cylEnd c N L (σ i)).1 - (cylShiftStart c i (k.1 i)).1 +
-            ((cylEnd c N L (σ i)).2 - (cylShiftStart c i (k.1 i)).2) =
-            (N : ℤ) + (L : ℤ) - (profileTail c (σ i) : ℤ) - (profileSum c : ℤ) * k.1 i := by
+        have htop : (cylEnd c N L (σ i)).1 - (cylShiftStart c i (k.val i)).1 +
+            ((cylEnd c N L (σ i)).2 - (cylShiftStart c i (k.val i)).2) =
+            (N : ℤ) + (L : ℤ) - (profileTail c (σ i) : ℤ) - (profileSum c : ℤ) * k.val i := by
           rw [hdx_eq, hdy_eq]; push_cast; ring
         rw [htop, hdx_eq, qBinomZ_of_nonneg q (by omega) (by omega)]
       · rw [LatticePath.sum_zpow_eastHeightSum_eq_zero_of_not_le q hle]
@@ -1070,21 +1074,21 @@ theorem gkBoundedPoly_eq_sum_det_box {K : Type*} [Field K] {q : K} (hq0 : q ≠ 
         · rw [qBinomZ_of_lt q (by push_cast; linarith), mul_zero]
     simp_rw [hfactor, Finset.prod_mul_distrib, gkFiniteMat_apply, Finset.prod_mul_distrib,
       hprod_zpow, ← mul_assoc, ← zpow_add₀ hq0]
-    rw [← sum_gkDetExp_eq (mem_zeroSumBox.mp k.2).2 σ]
+    rw [← sum_gkDetExp_eq (mem_zeroSumBox.mp k.property).2 σ]
     exact congrArg (· * _) (congrArg (q ^ ·) (by ring))
   rw [hdet_expand, sum_cylConfig_eq_sum_nonIntersecting q, gkBoundedPoly_def]
   have hfilter_eq :
       ∑ cfg ∈ Finset.univ.filter (fun cfg : CylConfig c N L ↦ IsCylNonIntersecting cfg),
         ((Equiv.Perm.sign cfg.perm : ℤ) : K) * q ^ cylConfigWeight cfg =
       ∑ cfg : {cfg : CylConfig c N L // IsCylNonIntersecting cfg},
-        ((Equiv.Perm.sign cfg.1.perm : ℤ) : K) * q ^ cylConfigWeight cfg.1 :=
+        ((Equiv.Perm.sign cfg.val.perm : ℤ) : K) * q ^ cylConfigWeight cfg.val :=
     Finset.sum_subtype (Finset.univ.filter (fun cfg : CylConfig c N L ↦ IsCylNonIntersecting cfg))
       (fun cfg ↦ by simp)
       (fun cfg ↦ ((Equiv.Perm.sign cfg.perm : ℤ) : K) * q ^ cylConfigWeight cfg)
   rw [hfilter_eq]
   refine Fintype.sum_equiv (boundedCylindricPartitionEquivNonIntersecting hL)
-    (fun Λ ↦ q ^ Λ.1.size)
-    (fun cfg ↦ ((Equiv.Perm.sign cfg.1.perm : ℤ) : K) * q ^ cylConfigWeight cfg.1) fun Λ ↦ ?_
+    (fun Λ ↦ q ^ Λ.val.size)
+    (fun cfg ↦ ((Equiv.Perm.sign cfg.val.perm : ℤ) : K) * q ^ cylConfigWeight cfg.val) fun Λ ↦ ?_
   rw [boundedCylindricPartitionEquivNonIntersecting_perm, map_one, Units.val_one, Int.cast_one,
     one_mul, cylConfigWeight_boundedCylindricPartitionEquiv hL Λ, zpow_natCast]
 
@@ -1116,7 +1120,7 @@ theorem gkBoundedPoly_ones_zero_two_half :
   rw [← hdet, gkBoundedPoly_def]
   have huniq (Λ : BoundedCylindricPartition c 0 2) :
       Λ = ⟨empty c, by simp, fun _ _ _ ↦ rfl⟩ :=
-    Subtype.ext (Λ.1.maxPart_eq_zero_iff.mp (Nat.le_zero.mp Λ.2.1))
+    Subtype.ext (Λ.val.maxPart_eq_zero_iff.mp (Nat.le_zero.mp Λ.property.1))
   rw [Finset.sum_eq_single ⟨empty c, by simp, fun _ _ _ ↦ rfl⟩
     (fun Λ _ hne ↦ False.elim (hne (huniq Λ)))
     (fun h ↦ False.elim (h (Finset.mem_univ _)))]

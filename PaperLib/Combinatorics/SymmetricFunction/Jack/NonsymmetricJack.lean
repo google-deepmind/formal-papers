@@ -47,7 +47,7 @@ open Finset MvPolynomial
 section NonsymmetricJack
 
 private def jackMeasure {N : ℕ} (η : Fin N → ℕ) : ℕ × ℕ :=
-  (∑ k : Fin N, η k, ∑ k : Fin N, (N - 1 - k.1) * η k)
+  (∑ k : Fin N, η k, ∑ k : Fin N, (N - 1 - k.val) * η k)
 
 private lemma last_add_one_eq_zero {N : ℕ} [NeZero N] :
     (⟨N - 1, Nat.sub_lt (NeZero.pos N) zero_lt_one⟩ : Fin N) + 1 = 0 := by
@@ -103,55 +103,56 @@ private lemma jackMeasure_lt_of_knopSahi {N : ℕ} [NeZero N] (η : Fin N → �
     (mem_univ last))) zero_lt_one
 
 private lemma jackMeasure_lt_of_adjSwap {N : ℕ} (η : Fin N → ℕ) (i : Fin N)
-    (hi : i.1 + 1 < N) (hlt : η ⟨i.1 + 1, hi⟩ < η i) :
+    (hi : i.val + 1 < N) (hlt : η ⟨i.val + 1, hi⟩ < η i) :
     Prod.Lex (· < ·) (· < ·)
-      (jackMeasure (η ∘ Equiv.swap i ⟨i.1 + 1, hi⟩))
+      (jackMeasure (η ∘ Equiv.swap i ⟨i.val + 1, hi⟩))
       (jackMeasure η) := by
-  let i' : Fin N := ⟨i.1 + 1, hi⟩
-  have hii' : i ≠ i' := Fin.ne_of_val_ne (by change i.1 ≠ i.1 + 1; omega)
+  let i' : Fin N := ⟨i.val + 1, hi⟩
+  have hii' : i ≠ i' := Fin.ne_of_val_ne (by change i.val ≠ i.val + 1; omega)
   have hsum : ∑ k : Fin N, (η ∘ Equiv.swap i i') k = ∑ k : Fin N, η k :=
     Equiv.sum_comp (Equiv.swap i i') η
   dsimp only [jackMeasure]
   rw [hsum]
   apply Prod.Lex.right
-  have hsplit : ∀ f : Fin N → ℕ, ∑ k : Fin N, (N - 1 - k.1) * f k =
-      (N - 1 - i.1) * f i + (N - 1 - i'.1) * f i' +
-        ∑ k ∈ (univ.erase i).erase i', (N - 1 - k.1) * f k := fun f ↦ by
+  have hsplit : ∀ f : Fin N → ℕ, ∑ k : Fin N, (N - 1 - k.val) * f k =
+      (N - 1 - i.val) * f i + (N - 1 - i'.val) * f i' +
+        ∑ k ∈ (univ.erase i).erase i', (N - 1 - k.val) * f k := fun f ↦ by
     rw [← Finset.add_sum_erase _ _ (mem_univ i),
       ← Finset.add_sum_erase _ _ (mem_erase.mpr ⟨hii'.symm, mem_univ i'⟩)]
     ring
   rw [hsplit (η ∘ Equiv.swap i i'), hsplit η]
-  have hrest : ∑ k ∈ (univ.erase i).erase i', (N - 1 - k.1) * (η ∘ Equiv.swap i i') k =
-      ∑ k ∈ (univ.erase i).erase i', (N - 1 - k.1) * η k := by
+  have hrest : ∑ k ∈ (univ.erase i).erase i', (N - 1 - k.val) * (η ∘ Equiv.swap i i') k =
+      ∑ k ∈ (univ.erase i).erase i', (N - 1 - k.val) * η k := by
     refine Finset.sum_congr rfl fun k hk ↦ ?_
     have hki : k ≠ i := (mem_erase.mp (mem_erase.mp hk).2).1
     have hki' : k ≠ i' := (mem_erase.mp hk).1
     simp [Equiv.swap_apply_of_ne_of_ne hki hki']
   rw [hrest]
   simp only [Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right]
-  have hi_le : i'.1 ≤ N - 1 := by change i.1 + 1 ≤ N - 1; omega
-  have hw : N - 1 - i'.1 + 1 = N - 1 - i.1 := by change N - 1 - (i.1 + 1) + 1 = N - 1 - i.1; omega
+  have hi_le : i'.val ≤ N - 1 := by change i.val + 1 ≤ N - 1; omega
+  have hw : N - 1 - i'.val + 1 = N - 1 - i.val := by
+      change N - 1 - (i.val + 1) + 1 = N - 1 - i.val; omega
   nlinarith
 
 private lemma exists_descent_of_not_monotone {N : ℕ} {η : Fin N → ℕ} (hnm : ¬ Monotone η) :
-    ∃ i : Fin N, ∃ hi : i.1 + 1 < N, η ⟨i.1 + 1, hi⟩ < η i := by
+    ∃ i : Fin N, ∃ hi : i.val + 1 < N, η ⟨i.val + 1, hi⟩ < η i := by
   by_contra hno
   push Not at hno
   apply hnm
   intro a b hab
-  have haux : ∀ d (ha : a.1 + d < N), η a ≤ η ⟨a.1 + d, ha⟩ := by
+  have haux : ∀ d (ha : a.val + d < N), η a ≤ η ⟨a.val + d, ha⟩ := by
     intro d
     induction d with
     | zero => intro ha; exact le_rfl
     | succ d ih =>
       intro ha
       have h1 := ih (by omega)
-      have h2 := hno ⟨a.1 + d, by omega⟩ (by simpa [Nat.add_assoc] using ha)
+      have h2 := hno ⟨a.val + d, by omega⟩ (by simpa [Nat.add_assoc] using ha)
       exact h1.trans (by simpa [Nat.add_assoc] using h2)
-  have hab' : a.1 ≤ b.1 := hab
-  have hb_eq : b = ⟨a.1 + (b.1 - a.1), by omega⟩ := Fin.ext (by dsimp; omega)
+  have hab' : a.val ≤ b.val := hab
+  have hb_eq : b = ⟨a.val + (b.val - a.val), by omega⟩ := Fin.ext (by dsimp; omega)
   rw [hb_eq]
-  exact haux (b.1 - a.1) (by omega)
+  exact haux (b.val - a.val) (by omega)
 
 /-- The nonsymmetric Jack polynomial $E_\eta(x_0, \dots, x_{N-1}; \theta)$ indexed by a
 composition $\eta : \mathrm{Fin}\, N \to \mathbb{N}$ over $\mathbb{R}$, defined via Knop–Sahi
@@ -166,20 +167,20 @@ noncomputable def nonsymmJack (N : ℕ) (θ : ℝ) (η : Fin N → ℕ) :
       obtain ⟨k, hk⟩ : ∃ k : Fin N, η k ≠ 0 := by
         by_contra h; push Not at h; exact hzero h
       exact lt_of_lt_of_le (Nat.pos_of_ne_zero hk)
-        (hmono (Fin.le_def.mpr (by change k.1 ≤ N - 1; omega)))
+        (hmono (Fin.le_def.mpr (by change k.val ≤ N - 1; omega)))
     knopSahiPhi N (nonsymmJack N θ fun k : Fin N ↦
       if k = 0 then η last - 1 else η (k - 1))
   else
     let S : Finset (Fin N) :=
-      univ.filter (fun i : Fin N ↦ ∃ hi : i.1 + 1 < N, η ⟨i.1 + 1, hi⟩ < η i)
+      univ.filter (fun i : Fin N ↦ ∃ hi : i.val + 1 < N, η ⟨i.val + 1, hi⟩ < η i)
     have hS : S.Nonempty := by
       obtain ⟨i, hi, hlt⟩ := exists_descent_of_not_monotone hmono
       exact ⟨i, mem_filter.mpr ⟨mem_univ i, hi, hlt⟩⟩
     let i : Fin N := S.min' hS
     have hi_mem := mem_filter.mp (S.min'_mem hS)
-    have hi : i.1 + 1 < N := hi_mem.2.choose
-    let μ := η ∘ Equiv.swap i ⟨i.1 + 1, hi⟩
-    let δ : ℝ := cherednikEigenvalue θ μ ⟨i.1 + 1, hi⟩ - cherednikEigenvalue θ μ i
+    have hi : i.val + 1 < N := hi_mem.2.choose
+    let μ := η ∘ Equiv.swap i ⟨i.val + 1, hi⟩
+    let δ : ℝ := cherednikEigenvalue θ μ ⟨i.val + 1, hi⟩ - cherednikEigenvalue θ μ i
     adjSwap i hi (nonsymmJack N θ μ) + C (θ / δ) * nonsymmJack N θ μ
 termination_by jackMeasure η
 decreasing_by
@@ -198,8 +199,8 @@ private lemma cherednikOp_knopSahi_eigen {N : ℕ} [NeZero N] (θ : ℝ)
     ∀ k : Fin N, cherednikOp N θ k (knopSahiPhi N P) =
       cherednikEigenvalue θ (knopSahiComp μ) k • knopSahiPhi N P := by
   intro k
-  by_cases hk : k.1 + 1 < N
-  · rw [cherednikOp_comp_knopSahiPhi_castSucc θ k hk P, hP ⟨k.1 + 1, hk⟩, LinearMap.map_smul,
+  by_cases hk : k.val + 1 < N
+  · rw [cherednikOp_comp_knopSahiPhi_castSucc θ k hk P, hP ⟨k.val + 1, hk⟩, LinearMap.map_smul,
       cherednikEigenvalue_knopSahi_lt]
   · have hklast : k = ⟨N - 1, Nat.sub_lt (NeZero.pos N) zero_lt_one⟩ := by
       ext; dsimp; have := k.isLt; omega
@@ -208,11 +209,11 @@ private lemma cherednikOp_knopSahi_eigen {N : ℕ} [NeZero N] (θ : ℝ)
       one_smul, LinearMap.map_add, LinearMap.map_smul]
 
 private lemma cherednikOp_adjSwap_eigen {N : ℕ} (θ : ℝ) (μ : Fin N → ℕ)
-    (i : Fin N) (hi : i.1 + 1 < N) (hlt : μ i < μ ⟨i.1 + 1, hi⟩)
+    (i : Fin N) (hi : i.val + 1 < N) (hlt : μ i < μ ⟨i.val + 1, hi⟩)
     (P : MvPolynomial (Fin N) ℝ)
     (hP : ∀ k : Fin N, cherednikOp N θ k P = cherednikEigenvalue θ μ k • P)
     (hθ : 0 < θ) :
-    let i' : Fin N := ⟨i.1 + 1, hi⟩
+    let i' : Fin N := ⟨i.val + 1, hi⟩
     let δ : ℝ := cherednikEigenvalue θ μ i' - cherednikEigenvalue θ μ i
     ∀ k : Fin N, cherednikOp N θ k (adjSwap i hi P + C (θ / δ) * P) =
       cherednikEigenvalue θ (μ ∘ Equiv.swap i i') k • (adjSwap i hi P + C (θ / δ) * P) := by
@@ -260,7 +261,7 @@ private lemma cherednikOp_adjSwap_eigen {N : ℕ} (θ : ℝ) (μ : Fin N → ℕ
       rw [add_assoc, ← add_smul, hcoef, ← smul_smul]
     · have hsk : Equiv.swap i i' k = k := Equiv.swap_apply_of_ne_of_ne hki hki'
       rw [hsk]
-      have hne2 : k.1 ≠ i.1 + 1 := fun h ↦ hki' (Fin.ext h)
+      have hne2 : k.val ≠ i.val + 1 := fun h ↦ hki' (Fin.ext h)
       rw [cherednikOp_comp_adjSwap_of_ne θ k i hi hki hne2 P, hP k, map_smul,
         smul_add, smul_smul, smul_smul, mul_comm (θ / δ)]
 
@@ -295,7 +296,7 @@ private lemma nonsymmJack_mono_step {N : ℕ} (θ : ℝ) {η : Fin N → ℕ}
     obtain ⟨j, hj⟩ : ∃ j : Fin N, η j ≠ 0 := by
       by_contra h; push Not at h; exact hzero h
     exact lt_of_lt_of_le (Nat.pos_of_ne_zero hj)
-      (hmono (Fin.le_def.mpr (by change j.1 ≤ N - 1; omega)))
+      (hmono (Fin.le_def.mpr (by change j.val ≤ N - 1; omega)))
   refine ⟨inferInstance, hlast_pos, ?_⟩
   rw [nonsymmJack]
   split_ifs
@@ -303,14 +304,14 @@ private lemma nonsymmJack_mono_step {N : ℕ} (θ : ℝ) {η : Fin N → ℕ}
 
 private lemma nonsymmJack_descent_step {N : ℕ} (θ : ℝ) {η : Fin N → ℕ}
     (hzero : ¬ ∀ k : Fin N, η k = 0) (hmono : ¬ Monotone η) :
-    ∃ (j₀ : Fin N) (hj₀ : j₀.1 + 1 < N),
-      η ⟨j₀.1 + 1, hj₀⟩ < η j₀ ∧
-      let μ := η ∘ Equiv.swap j₀ ⟨j₀.1 + 1, hj₀⟩
-      let δ : ℝ := cherednikEigenvalue θ μ ⟨j₀.1 + 1, hj₀⟩ - cherednikEigenvalue θ μ j₀
+    ∃ (j₀ : Fin N) (hj₀ : j₀.val + 1 < N),
+      η ⟨j₀.val + 1, hj₀⟩ < η j₀ ∧
+      let μ := η ∘ Equiv.swap j₀ ⟨j₀.val + 1, hj₀⟩
+      let δ : ℝ := cherednikEigenvalue θ μ ⟨j₀.val + 1, hj₀⟩ - cherednikEigenvalue θ μ j₀
       nonsymmJack N θ η =
         adjSwap j₀ hj₀ (nonsymmJack N θ μ) + C (θ / δ) * nonsymmJack N θ μ := by
   let S : Finset (Fin N) :=
-    univ.filter (fun j : Fin N ↦ ∃ hj : j.1 + 1 < N, η ⟨j.1 + 1, hj⟩ < η j)
+    univ.filter (fun j : Fin N ↦ ∃ hj : j.val + 1 < N, η ⟨j.val + 1, hj⟩ < η j)
   have hS : S.Nonempty := by
     obtain ⟨j, hj, hlt⟩ := exists_descent_of_not_monotone hmono
     exact ⟨j, mem_filter.mpr ⟨mem_univ j, hj, hlt⟩⟩
@@ -354,13 +355,13 @@ theorem cherednikOp_nonsymmJack {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η : Fin N 
         have heig := cherednikOp_knopSahi_eigen θ μ (nonsymmJack N θ μ) ihμ k
         rwa [knopSahiComp_back η₀ hlast_pos] at heig
       · obtain ⟨j₀, hj₀, hdesc, hrec⟩ := nonsymmJack_descent_step θ hzero hmono
-        let μ := η₀ ∘ Equiv.swap j₀ ⟨j₀.1 + 1, hj₀⟩
-        have hlt_μ : μ j₀ < μ ⟨j₀.1 + 1, hj₀⟩ := by
+        let μ := η₀ ∘ Equiv.swap j₀ ⟨j₀.val + 1, hj₀⟩
+        have hlt_μ : μ j₀ < μ ⟨j₀.val + 1, hj₀⟩ := by
           simpa [μ, Equiv.swap_apply_left, Equiv.swap_apply_right] using hdesc
         have ihμ : ∀ m, cherednikOp N θ m (nonsymmJack N θ μ) =
             cherednikEigenvalue θ μ m • nonsymmJack N θ μ :=
           ih μ (jackMeasure_lt_of_adjSwap η₀ j₀ hj₀ hdesc)
-        have hswap_eq : μ ∘ Equiv.swap j₀ ⟨j₀.1 + 1, hj₀⟩ = η₀ := by
+        have hswap_eq : μ ∘ Equiv.swap j₀ ⟨j₀.val + 1, hj₀⟩ = η₀ := by
           ext m; simp [μ]
         rw [hrec]
         have heig := cherednikOp_adjSwap_eigen θ μ j₀ hj₀ hlt_μ (nonsymmJack N θ μ) ihμ hθ k
@@ -405,15 +406,15 @@ theorem isHomogeneous_nonsymmJack (N : ℕ) (θ : ℝ) (η : Fin N → ℕ) :
         rw [hrec, ← hdeg]
         exact isHomogeneous_knopSahiPhi hih
       · obtain ⟨j₀, hj₀, hdesc, hrec⟩ := nonsymmJack_descent_step θ hzero hmono
-        let μ := η ∘ Equiv.swap j₀ ⟨j₀.1 + 1, hj₀⟩
+        let μ := η ∘ Equiv.swap j₀ ⟨j₀.val + 1, hj₀⟩
         have hih := ih μ (jackMeasure_lt_of_adjSwap η j₀ hj₀ hdesc)
         have hdeg : ∑ k : Fin N, μ k = ∑ k : Fin N, η k :=
-          Equiv.sum_comp (Equiv.swap j₀ ⟨j₀.1 + 1, hj₀⟩) η
+          Equiv.sum_comp (Equiv.swap j₀ ⟨j₀.val + 1, hj₀⟩) η
         rw [hdeg] at hih
         rw [hrec]
         have h1 : (adjSwap j₀ hj₀ (nonsymmJack N θ μ)).IsHomogeneous (∑ k : Fin N, η k) := by
           rw [adjSwap_apply, isHomogeneous_swapVar]; exact hih
-        have h2 : (C (θ / (cherednikEigenvalue θ μ ⟨j₀.1 + 1, hj₀⟩ -
+        have h2 : (C (θ / (cherednikEigenvalue θ μ ⟨j₀.val + 1, hj₀⟩ -
               cherednikEigenvalue θ μ j₀)) *
             nonsymmJack N θ μ).IsHomogeneous (∑ k : Fin N, η k) := by
           rw [← zero_add (∑ k : Fin N, η k)]
@@ -501,7 +502,7 @@ theorem coeff_nonsymmJack_self {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η : Fin N �
               left_inv := fun _ ↦ by simp
               right_inv := fun _ ↦ by simp }
           ext k
-          rw [Finsupp.add_apply]
+          rw [add_apply]
           change (Finsupp.equivFunOnFinite.symm μ).mapDomain e k + Finsupp.single last 1 k =
             Finsupp.equivFunOnFinite.symm η k
           rw [Finsupp.mapDomain_equiv_apply]
@@ -515,24 +516,25 @@ theorem coeff_nonsymmJack_self {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η : Fin N �
               have h' := congrArg (fun x : Fin N ↦ x - 1) h
               rw [add_sub_cancel_right, zero_sub_one_eq_last] at h'
               exact h')
-            simp [μ, Ne.symm hk, hk1]
+            simp [μ, hk, hk1]
         rw [hrec, ← hdom, coeff_knopSahiPhi_monomial]
         exact hih
       · obtain ⟨j₀, hj₀, hdesc, hrec⟩ := nonsymmJack_descent_step θ hzero hmono
-        let μ := η ∘ Equiv.swap j₀ ⟨j₀.1 + 1, hj₀⟩
+        let μ := η ∘ Equiv.swap j₀ ⟨j₀.val + 1, hj₀⟩
         have hih := ih μ (jackMeasure_lt_of_adjSwap η j₀ hj₀ hdesc)
-        have hmap : (Finsupp.equivFunOnFinite.symm η).mapDomain (Equiv.swap j₀ ⟨j₀.1 + 1, hj₀⟩) =
+        have hmap : (Finsupp.equivFunOnFinite.symm η).mapDomain (Equiv.swap j₀ ⟨j₀.val + 1, hj₀⟩) =
             Finsupp.equivFunOnFinite.symm μ := by
           ext k; simp [μ, Finsupp.mapDomain_equiv_apply]
         have hnot_comp : ¬ compLe (⇑(Finsupp.equivFunOnFinite.symm η)) μ := by
           intro hle
-          have hlt : compLt μ η := compLt_swap (Fin.lt_def.mpr (by change j₀.1 < j₀.1 + 1; omega))
+          have hlt : compLt μ η :=
+              compLt_swap (Fin.lt_def.mpr (by change j₀.val < j₀.val + 1; omega))
             hdesc
           have heq := compLe_antisymm (by simpa using hle) hlt.1
           exact hlt.2 heq.symm
         have hμ_zero : (nonsymmJack N θ μ).coeff (Finsupp.equivFunOnFinite.symm η) = 0 :=
           coeff_nonsymmJack_eq_zero_of_not_compLe hθ μ hnot_comp
-        rw [hrec, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, adjSwap_apply, coeff_swapVar,
+        rw [hrec, AddMonoidAlgebra.coeff_add, add_apply, adjSwap_apply, coeff_swapVar,
           hmap, hih, coeff_C_mul, hμ_zero, mul_zero, add_zero]
 
 /-- Positivity of monomial coefficients: for $\theta > 0$, every coefficient of $E_\eta$ is
@@ -572,17 +574,17 @@ theorem coeff_nonsymmJack_nonneg {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η : Fin N
           rw [mul_comm, coeff_mul_X']
           simp [hm0]
       · obtain ⟨j₀, hj₀, hdesc, hrec⟩ := nonsymmJack_descent_step θ hzero hmono
-        let μ := η ∘ Equiv.swap j₀ ⟨j₀.1 + 1, hj₀⟩
+        let μ := η ∘ Equiv.swap j₀ ⟨j₀.val + 1, hj₀⟩
         have hih := ih μ (jackMeasure_lt_of_adjSwap η j₀ hj₀ hdesc)
-        have hlt_μ : μ j₀ < μ ⟨j₀.1 + 1, hj₀⟩ := by
+        have hlt_μ : μ j₀ < μ ⟨j₀.val + 1, hj₀⟩ := by
           simpa [μ, Equiv.swap_apply_left, Equiv.swap_apply_right] using hdesc
-        have hgap : 1 + θ ≤ cherednikEigenvalue θ μ ⟨j₀.1 + 1, hj₀⟩ -
+        have hgap : 1 + θ ≤ cherednikEigenvalue θ μ ⟨j₀.val + 1, hj₀⟩ -
             cherednikEigenvalue θ μ j₀ :=
           cherednikEigenvalue_succ_sub_ge hθ.le μ j₀ hj₀ hlt_μ
-        have hcoef_pos : 0 ≤ θ / (cherednikEigenvalue θ μ ⟨j₀.1 + 1, hj₀⟩ -
+        have hcoef_pos : 0 ≤ θ / (cherednikEigenvalue θ μ ⟨j₀.val + 1, hj₀⟩ -
             cherednikEigenvalue θ μ j₀) :=
           div_nonneg hθ.le (by linarith)
-        rw [hrec, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, adjSwap_apply, coeff_swapVar,
+        rw [hrec, AddMonoidAlgebra.coeff_add, add_apply, adjSwap_apply, coeff_swapVar,
           coeff_C_mul]
         exact add_nonneg (hih _) (mul_nonneg hcoef_pos (hih m))
 
@@ -597,7 +599,7 @@ theorem eq_nonsymmJack_of_cherednikOp_eq {N : ℕ} {θ : ℝ} (hθ : 0 < θ) (η
   let g := f - nonsymmJack N θ η
   have hg_ne : g ≠ 0 := sub_ne_zero.mpr hne
   have hg_supp : g.support.Nonempty :=
-    Finset.nonempty_iff_ne_empty.mpr (support_eq_empty.not.mpr hg_ne)
+    Finset.ne_empty_iff_nonempty.mp (support_eq_empty.not.mpr hg_ne)
   obtain ⟨m₀, hm₀_mem, hm₀_max⟩ := exists_maximal_compLe g.support hg_supp
   have hm₀_ne : g.coeff m₀ ≠ 0 := mem_support_iff.mp hm₀_mem
   have hg_eig : ∀ k : Fin N, cherednikOp N θ k g = cherednikEigenvalue θ η k • g := fun k ↦ by
@@ -728,11 +730,11 @@ theorem nonsymmJack_two_one_zero {θ : ℝ} (hθ : 0 < θ) :
       ring
   · have hm0 : Finsupp.equivFunOnFinite.symm ![1, 0] = Finsupp.single (0 : Fin 2) 1 := by
       ext k; fin_cases k <;> simp
-    have hmne : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single (0 : Fin 2) 1 := by
+    have hmne : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single (1 : Fin 2) 1 := by
       intro h
       have := Finsupp.ext_iff.mp h 0
       simp at this
-    rw [hm0, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_X, coeff_C_mul,
+    rw [hm0, AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_X, coeff_C_mul,
       MvPolynomial.coeff_X]
     simp [hmne]
 

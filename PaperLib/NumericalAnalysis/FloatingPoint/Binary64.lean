@@ -52,6 +52,11 @@ and constructs computable exact rational rounding `roundEvenRat`, `binadeExponen
 ## Formalization notes
 
 None.
+
+## References
+
+* Carlos F. Borges, *A Correctly Rounded Newton Step for the Reciprocal Square Root*,
+  arXiv:2112.14321 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -4,7 +4,7 @@ public import Mathlib.Algebra.DualNumber
 public import PaperLib.Combinatorics.Enumerative.UmbralCalculus.Basic
 public import PaperLib.RingTheory.PowerSeries.OperatorLift
 
-import TauCeti.RingTheory.PowerSeries.SubstInv
+import TauCeti.RingTheory.PowerSeries.Subst.Inv
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -71,6 +71,9 @@ dual-number witness over `DualNumber ℚ`.
   `doi:10.1515/9783110652925`
 * R. P. Stanley, *Enumerative Combinatorics*, Vol. 2, Cambridge Studies in Advanced Mathematics
   **62**, Cambridge University Press, 1999. `doi:10.1017/CBO9780511609589`
+* Serkan Araci, Xiangxing Kong, Mehmet Acikgoz, Erdoğan Şen, *A New Approach to Multivariate
+  q-Euler polynomials by using Umbral calculus*, arXiv:1211.4062 (2012) (source licensed under
+  CC BY 3.0).
 -/
 
 public section

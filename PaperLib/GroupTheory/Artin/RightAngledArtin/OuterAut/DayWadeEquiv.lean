@@ -279,18 +279,18 @@ private lemma forestPath_eq {F : SimpleGraph α} (hF : F.IsAcyclic) (a : α)
 
 private lemma forestPath_edges_root {F : SimpleGraph α} (hF : F.IsAcyclic)
     (K : F.ConnectedComponent) :
-    (forestPath F (forestRoot K)).1.edges = [] := by
+    (forestPath F (forestRoot K)).val.edges = [] := by
   have hmk : F.connectedComponentMk (forestRoot K) = K := forestRoot_mem K
   let p : F.Path (forestRoot (F.connectedComponentMk (forestRoot K))) (forestRoot K) :=
     ⟨Walk.nil.copy (congrArg forestRoot hmk).symm rfl, by simp⟩
-  have heq := congrArg (fun q : F.Path _ _ ↦ q.1.edges) (forestPath_eq hF (forestRoot K) p)
+  have heq := congrArg (fun q : F.Path _ _ ↦ q.val.edges) (forestPath_eq hF (forestRoot K) p)
   simpa [p] using heq.symm
 
 private def forestBranch {F : SimpleGraph α} (e : F.edgeSet) : Set α :=
-  { a | e.1 ∈ (forestPath F a).1.edges }
+  { a | e.val ∈ (forestPath F a).val.edges }
 
 private lemma mem_forestBranch_iff {F : SimpleGraph α} (e : F.edgeSet) (a : α) :
-    a ∈ forestBranch e ↔ e.1 ∈ (forestPath F a).1.edges := Iff.rfl
+    a ∈ forestBranch e ↔ e.val ∈ (forestPath F a).val.edges := Iff.rfl
 
 private lemma forestRoot_notMem_forestBranch {F : SimpleGraph α} (hF : F.IsAcyclic)
     (e : F.edgeSet) (K : F.ConnectedComponent) :
@@ -300,42 +300,43 @@ private lemma forestRoot_notMem_forestBranch {F : SimpleGraph α} (hF : F.IsAcyc
 
 private lemma forestPath_edges_of_adj {F : SimpleGraph α} (hF : F.IsAcyclic) {x y : α}
     (hadj : F.Adj x y) :
-    ((forestPath F y).1.edges = (forestPath F x).1.edges ++ [s(x, y)] ∧
-      s(x, y) ∉ (forestPath F x).1.edges) ∨
-    ((forestPath F x).1.edges = (forestPath F y).1.edges ++ [s(y, x)] ∧
-      s(y, x) ∉ (forestPath F y).1.edges) := by
+    ((forestPath F y).val.edges = (forestPath F x).val.edges ++ [s(x, y)] ∧
+      s(x, y) ∉ (forestPath F x).val.edges) ∨
+    ((forestPath F x).val.edges = (forestPath F y).val.edges ++ [s(y, x)] ∧
+      s(y, x) ∉ (forestPath F y).val.edges) := by
   have hc : F.connectedComponentMk x = F.connectedComponentMk y :=
     ConnectedComponent.sound hadj.reachable
   set r := forestRoot (F.connectedComponentMk x)
   let px : F.Path r x := forestPath F x
   let py : F.Path r y :=
-    ⟨(forestPath F y).1.copy (congrArg forestRoot hc.symm) rfl, by simp⟩
-  have hpy_edges : py.1.edges = (forestPath F y).1.edges := by simp [py]
-  by_cases hx : x ∈ py.1.support
+    ⟨(forestPath F y).val.copy (congrArg forestRoot hc.symm) rfl, by simp⟩
+  have hpy_edges : py.val.edges = (forestPath F y).val.edges := by simp [py]
+  by_cases hx : x ∈ py.val.support
   · left
-    have hcat : py.1 = px.1.concat hadj := hF.path_concat px.2 py.2 hadj hx
-    have hedges : (forestPath F y).1.edges = (forestPath F x).1.edges ++ [s(x, y)] := by
+    have hcat : py.val = px.val.concat hadj := hF.path_concat px.property py.property hadj hx
+    have hedges : (forestPath F y).val.edges = (forestPath F x).val.edges ++ [s(x, y)] := by
       rw [← hpy_edges, hcat, Walk.edges_concat, List.concat_eq_append]
-    have hnodup : ((forestPath F x).1.edges ++ [s(x, y)]).Nodup := by
-      rw [← hedges]; exact (forestPath F y).2.edges_nodup
-    have hnotmem : s(x, y) ∉ (forestPath F x).1.edges := fun hm ↦
+    have hnodup : ((forestPath F x).val.edges ++ [s(x, y)]).Nodup := by
+      rw [← hedges]; exact (forestPath F y).property.edges_nodup
+    have hnotmem : s(x, y) ∉ (forestPath F x).val.edges := fun hm ↦
       (List.nodup_append.mp hnodup).2.2 _ hm _ (List.mem_singleton.mpr rfl) rfl
     exact ⟨hedges, hnotmem⟩
   · right
-    have hy : y ∈ px.1.support :=
-      hF.mem_support_of_ne_mem_support_of_adj_of_isPath px.2 py.2 hadj hx
-    have hcat : px.1 = py.1.concat hadj.symm := hF.path_concat py.2 px.2 hadj.symm hy
-    have hedges : (forestPath F x).1.edges = (forestPath F y).1.edges ++ [s(y, x)] := by
+    have hy : y ∈ px.val.support :=
+      hF.mem_support_of_ne_mem_support_of_adj_of_isPath px.property py.property hadj hx
+    have hcat : px.val = py.val.concat hadj.symm :=
+        hF.path_concat py.property px.property hadj.symm hy
+    have hedges : (forestPath F x).val.edges = (forestPath F y).val.edges ++ [s(y, x)] := by
       rw [← hpy_edges]
       exact (congrArg Walk.edges hcat).trans ((Walk.edges_concat _ _).trans (List.concat_eq_append))
-    have hnodup : ((forestPath F y).1.edges ++ [s(y, x)]).Nodup := by
-      rw [← hedges]; exact (forestPath F x).2.edges_nodup
-    have hnotmem : s(y, x) ∉ (forestPath F y).1.edges := fun hm ↦
+    have hnodup : ((forestPath F y).val.edges ++ [s(y, x)]).Nodup := by
+      rw [← hedges]; exact (forestPath F x).property.edges_nodup
+    have hnotmem : s(y, x) ∉ (forestPath F y).val.edges := fun hm ↦
       (List.nodup_append.mp hnodup).2.2 _ hm _ (List.mem_singleton.mpr rfl) rfl
     exact ⟨hedges, hnotmem⟩
 
 private lemma mem_forestBranch_iff_of_adj {F : SimpleGraph α} (hF : F.IsAcyclic)
-    (e : F.edgeSet) {x y : α} (hadj : F.Adj x y) (hne : e.1 ≠ s(x, y)) :
+    (e : F.edgeSet) {x y : α} (hadj : F.Adj x y) (hne : e.val ≠ s(x, y)) :
     x ∈ forestBranch e ↔ y ∈ forestBranch e := by
   simp only [mem_forestBranch_iff]
   rcases forestPath_edges_of_adj hF hadj with ⟨h, _⟩ | ⟨h, _⟩
@@ -345,16 +346,16 @@ private lemma mem_forestBranch_iff_of_adj {F : SimpleGraph α} (hF : F.IsAcyclic
     exact ⟨fun h' ↦ h'.resolve_right hne, Or.inl⟩
 
 private lemma exists_oriented_edge {F : SimpleGraph α} (hF : F.IsAcyclic) (e : F.edgeSet) :
-    ∃ u d : α, e.1 = s(u, d) ∧ u ∉ forestBranch e ∧ d ∈ forestBranch e := by
+    ∃ u d : α, e.val = s(u, d) ∧ u ∉ forestBranch e ∧ d ∈ forestBranch e := by
   rcases e with ⟨e₀, he₀⟩
   induction e₀ using Sym2.ind with
   | _ x y =>
     have hadj : F.Adj x y := he₀
     rcases forestPath_edges_of_adj hF hadj with ⟨h, hnot⟩ | ⟨h, hnot⟩
     · refine ⟨x, y, rfl, hnot, ?_⟩
-      change s(x, y) ∈ (forestPath F y).1.edges; rw [h]; simp
+      change s(x, y) ∈ (forestPath F y).val.edges; rw [h]; simp
     · refine ⟨y, x, Sym2.eq_swap, by simpa [mem_forestBranch_iff, Sym2.eq_swap] using hnot, ?_⟩
-      change s(x, y) ∈ (forestPath F x).1.edges; rw [h, Sym2.eq_swap]; simp
+      change s(x, y) ∈ (forestPath F x).val.edges; rw [h, Sym2.eq_swap]; simp
 
 private def edgeParent {F : SimpleGraph α} (hF : F.IsAcyclic) (e : F.edgeSet) : α :=
   (exists_oriented_edge hF e).choose
@@ -363,7 +364,7 @@ private def edgeChild {F : SimpleGraph α} (hF : F.IsAcyclic) (e : F.edgeSet) : 
   (exists_oriented_edge hF e).choose_spec.choose
 
 private lemma edge_eq_mk_parent_child {F : SimpleGraph α} (hF : F.IsAcyclic) (e : F.edgeSet) :
-    e.1 = s(edgeParent hF e, edgeChild hF e) :=
+    e.val = s(edgeParent hF e, edgeChild hF e) :=
   (exists_oriented_edge hF e).choose_spec.choose_spec.1
 
 private lemma edgeParent_notMem_forestBranch {F : SimpleGraph α} (hF : F.IsAcyclic)
@@ -375,10 +376,10 @@ private lemma edgeChild_mem_forestBranch {F : SimpleGraph α} (hF : F.IsAcyclic)
 
 private lemma edgeParent_adj_edgeChild {F : SimpleGraph α} (hF : F.IsAcyclic) (e : F.edgeSet) :
     F.Adj (edgeParent hF e) (edgeChild hF e) := by
-  have hm := e.2; rw [edge_eq_mk_parent_child hF e] at hm; exact hm
+  have hm := e.property; rw [edge_eq_mk_parent_child hF e] at hm; exact hm
 
 private lemma eq_edgeParent_and_edgeChild {F : SimpleGraph α} (hF : F.IsAcyclic)
-    (e : F.edgeSet) {u d : α} (he : e.1 = s(u, d))
+    (e : F.edgeSet) {u d : α} (he : e.val = s(u, d))
     (hu : u ∉ forestBranch e) (hd : d ∈ forestBranch e) :
     u = edgeParent hF e ∧ d = edgeChild hF e := by
   rcases Sym2.eq_iff.mp (he.symm.trans (edge_eq_mk_parent_child hF e)) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -417,15 +418,15 @@ private lemma darts_oriented_of_path_from_root {F : SimpleGraph α} (hF : F.IsAc
       ConnectedComponent.sound p.reachable
     have hrp : F.connectedComponentMk r = F.connectedComponentMk p.penultimate :=
       ConnectedComponent.sound q.reachable
-    have hp_eq : (forestPath F b).1.edges = p.edges := by
+    have hp_eq : (forestPath F b).val.edges = p.edges := by
       let p' : F.Path (forestRoot (F.connectedComponentMk b)) b :=
         ⟨p.copy (hr.trans (congrArg forestRoot hrb)) rfl, by simpa using hp⟩
-      simpa [p'] using (congrArg (fun w : F.Path _ _ ↦ w.1.edges) (forestPath_eq hF b p')).symm
-    have hq_eq : (forestPath F p.penultimate).1.edges = q.edges := by
+      simpa [p'] using (congrArg (fun w : F.Path _ _ ↦ w.val.edges) (forestPath_eq hF b p')).symm
+    have hq_eq : (forestPath F p.penultimate).val.edges = q.edges := by
       let q' : F.Path (forestRoot (F.connectedComponentMk p.penultimate)) p.penultimate :=
         ⟨q.copy (hr.trans (congrArg forestRoot hrp)) rfl, by simpa using hq_path⟩
       simpa [q'] using
-        (congrArg (fun w : F.Path _ _ ↦ w.1.edges) (forestPath_eq hF p.penultimate q')).symm
+        (congrArg (fun w : F.Path _ _ ↦ w.val.edges) (forestPath_eq hF p.penultimate q')).symm
     intro d hd
     rw [← hcat, Walk.darts_concat, List.concat_eq_append, List.mem_append, List.mem_singleton] at hd
     rcases hd with hdq | rfl
@@ -468,7 +469,7 @@ private lemma sum_chiTypeI_mul_epsTypeI {F : SimpleGraph α} [Fintype α] [Decid
   by_cases heq : e = e₀
   · subst heq; classical
     simp [chiTypeI, edgeChild_mem_forestBranch hF e, edgeParent_notMem_forestBranch hF e]
-  · have hne : e₀.1 ≠ s(edgeParent hF e, edgeChild hF e) := by
+  · have hne : e₀.val ≠ s(edgeParent hF e, edgeChild hF e) := by
       rw [← edge_eq_mk_parent_child hF e]; exact fun h ↦ heq (Subtype.ext h.symm)
     have hiff := mem_forestBranch_iff_of_adj hF e₀ (edgeParent_adj_edgeChild hF e) hne
     classical simp [chiTypeI, heq, hiff]
@@ -483,11 +484,11 @@ private lemma sum_epsTypeI_mul_chiTypeI {F : SimpleGraph α} [DecidableEq α]
   have hr : forestRoot (F.connectedComponentMk b) =
       forestRoot (F.connectedComponentMk (forestRoot (F.connectedComponentMk b))) := by
     rw [forestRoot_mem]
-  have horient := darts_oriented_of_path_from_root hF p.1 p.2 hr
-  let L : List F.edgeSet := p.1.darts.map dartEdge
+  have horient := darts_oriented_of_path_from_root hF p.val p.property hr
+  let L : List F.edgeSet := p.val.darts.map dartEdge
   have hL_nodup : L.Nodup := by
-    have hmap : L.map Subtype.val = p.1.edges := by simp [L, dartEdge, Walk.edges]
-    exact List.Nodup.of_map Subtype.val (hmap ▸ p.2.edges_nodup)
+    have hmap : L.map Subtype.val = p.val.edges := by simp [L, dartEdge, Walk.edges]
+    exact List.Nodup.of_map Subtype.val (hmap ▸ p.property.edges_nodup)
   have hmem_L : ∀ e : F.edgeSet, e ∈ L ↔ b ∈ forestBranch e := by
     intro e
     simp only [L, List.mem_map, mem_forestBranch_iff]
@@ -506,15 +507,15 @@ private lemma sum_epsTypeI_mul_chiTypeI {F : SimpleGraph α} [DecidableEq α]
   have hfilt : Finset.univ.filter (fun e : F.edgeSet ↦ b ∈ forestBranch e) = L.toFinset := by
     ext e; simp [hmem_L]
   rw [h1, hfilt, List.sum_toFinset _ hL_nodup, List.map_map]
-  have hmap_eq : p.1.darts.map (fun d ↦ epsTypeI hF (dartEdge d) a) =
-      p.1.darts.map (fun d ↦ (if a = d.snd then (1 : ℤ) else 0) -
+  have hmap_eq : p.val.darts.map (fun d ↦ epsTypeI hF (dartEdge d) a) =
+      p.val.darts.map (fun d ↦ (if a = d.snd then (1 : ℤ) else 0) -
         (if a = d.fst then 1 else 0)) := by
     refine List.map_congr_left fun d hd ↦ ?_
     obtain ⟨h1, h2⟩ := horient d hd
     simp only [epsTypeI, ← h1, ← h2]
   rw [show (fun x ↦ epsTypeI hF x a) ∘ dartEdge = fun d ↦ epsTypeI hF (dartEdge d) a from rfl,
     hmap_eq]
-  exact sum_darts_sub p.1 (fun x ↦ if a = x then 1 else 0)
+  exact sum_darts_sub p.val (fun x ↦ if a = x then 1 else 0)
 
 /-! #### Component Enumeration and Type II Basis Coefficients -/
 
@@ -532,7 +533,7 @@ private def compZero (F : SimpleGraph α) [Fintype α] (h : 0 < Nat.card F.Conne
 private def compSucc (F : SimpleGraph α) [Fintype α]
     (i : Fin (Nat.card F.ConnectedComponent - 1)) :
     F.ConnectedComponent :=
-  (compEquiv F).symm ⟨i.1 + 1, by have := i.isLt; omega⟩
+  (compEquiv F).symm ⟨i.val + 1, by have := i.isLt; omega⟩
 
 private lemma compSucc_ne_compZero (F : SimpleGraph α) [Fintype α]
     (i : Fin (Nat.card F.ConnectedComponent - 1)) :
@@ -610,7 +611,7 @@ private lemma sum_epsTypeII_mul_chiTypeII (F : SimpleGraph α) [Fintype α] [Dec
   have hpos : 0 < Nat.card F.ConnectedComponent :=
     Nat.card_pos_iff.mpr ⟨⟨F.connectedComponentMk b⟩, Finite.of_fintype _⟩
   set k := compEquiv F (F.connectedComponentMk b) with hk_def
-  by_cases hk : k.1 = 0
+  by_cases hk : k.val = 0
   · have hK0 : F.connectedComponentMk b = compZero F hpos := by
       apply (compEquiv F).injective
       simp only [compZero, Equiv.apply_symm_apply, ← hk_def]
@@ -618,7 +619,7 @@ private lemma sum_epsTypeII_mul_chiTypeII (F : SimpleGraph α) [Fintype α] [Dec
     rw [hK0, sub_self]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
     simp [chiTypeII, hK0, (compSucc_ne_compZero F i).symm]
-  · let j : Fin (Nat.card F.ConnectedComponent - 1) := ⟨k.1 - 1, by have := k.isLt; omega⟩
+  · let j : Fin (Nat.card F.ConnectedComponent - 1) := ⟨k.val - 1, by have := k.isLt; omega⟩
     have hKj : F.connectedComponentMk b = compSucc F j := by
       apply (compEquiv F).injective
       simp only [compSucc, Equiv.apply_symm_apply, ← hk_def]
@@ -646,8 +647,8 @@ variable {V : Type*}
 
 private def psaToPso (Γ : SimpleGraph V) :
     pureSymmetricAutSubgroup Γ →* pureSymmetricOuterSubgroup Γ where
-  toFun φ := ⟨MulAut.outAutMk Γ.RightAngledArtinGroup φ.1,
-    outAutMk_mem_pureSymmetricOuterSubgroup_iff.mpr φ.2⟩
+  toFun φ := ⟨MulAut.outAutMk Γ.RightAngledArtinGroup φ.val,
+    outAutMk_mem_pureSymmetricOuterSubgroup_iff.mpr φ.property⟩
   map_one' := Subtype.ext (map_one _)
   map_mul' _ _ := Subtype.ext (map_mul _ _ _)
 
@@ -719,11 +720,11 @@ private lemma noncommProd_partialConj_raagGen (Γ : SimpleGraph V) (v : V)
 private lemma commVecHom_pconjSub_ones_eq_conj (Γ : SimpleGraph V) (v : V)
     [Fintype (deletedStar Γ v).ConnectedComponent] :
     (commVecHom (pconjSub Γ v) (commute_pconjSub_same_vert Γ v)
-      (Multiplicative.ofAdd (fun _ ↦ 1))).1 = MulAut.conj (Γ.raagGen v) := by
+      (Multiplicative.ofAdd (fun _ ↦ 1))).val = MulAut.conj (Γ.raagGen v) := by
   apply MulEquiv.toMonoidHom_injective
   refine Γ.raag_hom_ext fun u ↦ ?_
   have hval : (commVecHom (pconjSub Γ v) (commute_pconjSub_same_vert Γ v)
-      (Multiplicative.ofAdd (fun _ ↦ 1))).1 =
+      (Multiplicative.ofAdd (fun _ ↦ 1))).val =
       Finset.univ.noncommProd (fun A ↦ partialConj Γ v A)
         (pairwise_comm (commute_partialConj_same_vert Γ v)) := by
     rw [commVecHom_apply]
@@ -733,7 +734,7 @@ private lemma commVecHom_pconjSub_ones_eq_conj (Γ : SimpleGraph V) (v : V)
     refine h1.trans (Finset.noncommProd_congr rfl (fun A _ ↦ ?_) _)
     simp
   change (commVecHom (pconjSub Γ v) (commute_pconjSub_same_vert Γ v)
-      (Multiplicative.ofAdd (fun _ ↦ 1))).1 (Γ.raagGen u) =
+      (Multiplicative.ofAdd (fun _ ↦ 1))).val (Γ.raagGen u) =
     Γ.raagGen v * Γ.raagGen u * (Γ.raagGen v)⁻¹
   rw [hval, noncommProd_partialConj_raagGen]
   classical
@@ -764,7 +765,7 @@ private lemma commVecHom_psoGen_ones (Γ : SimpleGraph V) (v : V)
   apply Subtype.ext
   change MulAut.outAutMk Γ.RightAngledArtinGroup
     (commVecHom (pconjSub Γ v) (commute_pconjSub_same_vert Γ v)
-      (Multiplicative.ofAdd (fun _ ↦ 1))).1 = 1
+      (Multiplicative.ofAdd (fun _ ↦ 1))).val = 1
   rw [commVecHom_pconjSub_ones_eq_conj Γ v]
   exact MulAut.outAutMk_conj (Γ.raagGen v)
 
@@ -774,7 +775,7 @@ private lemma eq_one_of_mem_innerAut [Finite V] {H : Type*} [Group H] (Γ : Simp
       f (commVecHom (pconjSub Γ v) (commute_pconjSub_same_vert Γ v)
         (Multiplicative.ofAdd (fun _ ↦ 1))) = 1)
     {φ : pureSymmetricAutSubgroup Γ}
-    (hmem : φ.1 ∈ MulAut.innerAut Γ.RightAngledArtinGroup) :
+    (hmem : φ.val ∈ MulAut.innerAut Γ.RightAngledArtinGroup) :
     f φ = 1 := by
   obtain ⟨g, hg⟩ := hmem
   let conjSub : Γ.RightAngledArtinGroup →* pureSymmetricAutSubgroup Γ :=
@@ -804,7 +805,7 @@ private def descendPsaToPso [Finite V] {H : Type*} [Group H] (Γ : SimpleGraph V
   toFun x := f (psaToPso_surjective Γ x).choose
   map_one' := by
     have hspec := (psaToPso_surjective Γ 1).choose_spec
-    have hmem : (psaToPso_surjective Γ 1).choose.1 ∈ MulAut.innerAut Γ.RightAngledArtinGroup :=
+    have hmem : (psaToPso_surjective Γ 1).choose.val ∈ MulAut.innerAut Γ.RightAngledArtinGroup :=
       (QuotientGroup.eq_one_iff _).mp (congrArg Subtype.val hspec)
     exact eq_one_of_mem_innerAut Γ f hinner hmem
   map_mul' x y := by
@@ -816,7 +817,7 @@ private def descendPsaToPso [Finite V] {H : Type*} [Group H] (Γ : SimpleGraph V
     have hc : psaToPso Γ c = x * y := (psaToPso_surjective Γ (x * y)).choose_spec
     have hquot : psaToPso Γ ((a * b)⁻¹ * c) = 1 := by
       rw [map_mul, map_inv, map_mul, ha, hb, hc, inv_mul_cancel]
-    have hmem : ((a * b)⁻¹ * c).1 ∈ MulAut.innerAut Γ.RightAngledArtinGroup :=
+    have hmem : ((a * b)⁻¹ * c).val ∈ MulAut.innerAut Γ.RightAngledArtinGroup :=
       (QuotientGroup.eq_one_iff _).mp (congrArg Subtype.val hquot)
     have h1 := eq_one_of_mem_innerAut Γ f hinner hmem
     rw [map_mul, map_inv, map_mul] at h1
@@ -834,7 +835,7 @@ private lemma descendPsaToPso_psaToPso [Finite V] {H : Type*} [Group H] (Γ : Si
   have hψ : psaToPso Γ ψ = psaToPso Γ φ := (psaToPso_surjective Γ (psaToPso Γ φ)).choose_spec
   have hquot : psaToPso Γ (φ⁻¹ * ψ) = 1 := by
     rw [map_mul, map_inv, hψ, inv_mul_cancel]
-  have hmem : (φ⁻¹ * ψ).1 ∈ MulAut.innerAut Γ.RightAngledArtinGroup :=
+  have hmem : (φ⁻¹ * ψ).val ∈ MulAut.innerAut Γ.RightAngledArtinGroup :=
     (QuotientGroup.eq_one_iff _).mp (congrArg Subtype.val hquot)
   have h1 := eq_one_of_mem_innerAut Γ f hinner hmem
   rw [map_mul, map_inv] at h1
@@ -1029,11 +1030,11 @@ private lemma commute_toPSOGen_of_adj [Finite V] (Γ : SimpleGraph V)
                   ConnectedComponent.sound hadj_w.symm.reachable
                 exact hchi_ne_w (by simp [chiVec, chiTypeII, hcomp])
               | inl f =>
-                have he_eq : e.1 = s(C_w, A) := by
+                have he_eq : e.val = s(C_w, A) := by
                   by_contra hne
                   have hiff := mem_forestBranch_iff_of_adj (hacyc v) e hadj_v hne
                   exact hchi_ne_v (by simp [chiVec, chiTypeI, hiff])
-                have hf_eq : f.1 = s(D_v, B) := by
+                have hf_eq : f.val = s(D_v, B) := by
                   by_contra hne
                   have hiff := mem_forestBranch_iff_of_adj (hacyc w) f hadj_w hne
                   exact hchi_ne_w (by simp [chiVec, chiTypeI, hiff])
@@ -1099,7 +1100,7 @@ private def fromToinetGen [Finite V] (Γ : SimpleGraph V)
 
 private lemma mem_edge_of_epsTypeI_ne_zero {α : Type*} [DecidableEq α] {F : SimpleGraph α}
     (hF : F.IsAcyclic) (e : F.edgeSet) {a : α} (h : epsTypeI hF e a ≠ 0) :
-    a ∈ e.1 := by
+    a ∈ e.val := by
   rw [edge_eq_mk_parent_child hF e, Sym2.mem_iff]
   unfold epsTypeI at h
   by_cases h1 : a = edgeChild hF e
@@ -1133,8 +1134,8 @@ private lemma commute_fromToinetGen_of_r1 [Finite V] (Γ : SimpleGraph V)
     Commute (fromToinetGen Γ hacyc p) (fromToinetGen Γ hacyc q) := by
   refine commute_prodDayWadeAt_of_no_obstruction Γ p.1 q.1 _ _ fun e f he hf hobs ↦ ?_
   classical
-  have hp_mem : p.2 ∈ e.1 := mem_edge_of_epsTypeI_ne_zero (hacyc p.1) e he
-  have hq_mem : q.2 ∈ f.1 := mem_edge_of_epsTypeI_ne_zero (hacyc q.1) f hf
+  have hp_mem : p.2 ∈ e.val := mem_edge_of_epsTypeI_ne_zero (hacyc p.1) e he
+  have hq_mem : q.2 ∈ f.val := mem_edge_of_epsTypeI_ne_zero (hacyc q.1) f hf
   rcases hobs with ⟨hvw, hnadj, _, L_v, L_w, hL, he_eq, hf_eq⟩
   rw [he_eq, Sym2.mem_iff] at hp_mem
   rw [hf_eq, Sym2.mem_iff] at hq_mem
@@ -1191,7 +1192,7 @@ private lemma commute_fromToinetGen_of_r2 [Finite V] (Γ : SimpleGraph V)
     simp only [fromToinetGen, ← map_mul, ← ofAdd_add]
   rw [hprod]
   refine commute_prodDayWadeAt_of_no_obstruction Γ v w _ _ fun e f he hf hobs ↦ ?_
-  have hf_mem : L_w ∈ f.1 := mem_edge_of_epsTypeI_ne_zero (hacyc w) f hf
+  have hf_mem : L_w ∈ f.val := mem_edge_of_epsTypeI_ne_zero (hacyc w) f hf
   rcases hobs with ⟨_, _, _, L_v', L_w', hL', he_eq, hf_eq⟩
   rw [hf_eq, Sym2.mem_iff] at hf_mem
   have hLw_ne_Dv : L_w ≠ deletedStarComponent Γ w
@@ -1204,7 +1205,7 @@ private lemma commute_fromToinetGen_of_r2 [Finite V] (Γ : SimpleGraph V)
   have hLw_eq : L_w = L_w' := hf_mem.resolve_left hLw_ne_Dv
   have hLv_eq : L_v = L_v' :=
     deletedStarComponentSet_eq_iff.mp (hL.trans ((hLw_eq ▸ hL').symm))
-  have he_cancel : e.1 = s(C_w, L_v) := by rw [he_eq, hLv_eq]
+  have he_cancel : e.val = s(C_w, L_v) := by rw [he_eq, hLv_eq]
   have hpair_eq : s(edgeParent (hacyc v) e, edgeChild (hacyc v) e) = s(C_w, L_v) :=
     (edge_eq_mk_parent_child (hacyc v) e).symm.trans he_cancel
   have hCw_ne_Lv : C_w ≠ L_v := by

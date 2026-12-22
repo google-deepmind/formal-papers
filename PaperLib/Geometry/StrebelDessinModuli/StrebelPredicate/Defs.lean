@@ -59,16 +59,16 @@ pulls back to `-((L p) / (2 π))² / z² dz^{\otimes 2}` on the punctured unit d
   (∀ x : X, q.MeromorphicAt x) ∧ (∀ x : X, x ∉ P → q.HolomorphicAt x) ∧
   (∀ p ∈ P, q.IsStrebelRingPole p (L p)) ∧ (∀ p ∈ P, q p = 0) ∧
   ∃ (U : P → Set X) (φ : P → ℂ → X) (ψ : P → X → ℂ),
-    (∀ p, IsOpen (U p) ∧ p.1 ∈ U p) ∧ (Pairwise fun p₁ p₂ ↦ Disjoint (U p₁) (U p₂)) ∧
+    (∀ p, IsOpen (U p) ∧ p.val ∈ U p) ∧ (Pairwise fun p₁ p₂ ↦ Disjoint (U p₁) (U p₂)) ∧
     Dense (⋃ p : P, U p) ∧
     (∀ p : P, Set.MapsTo (φ p) (Metric.ball 0 1) (U p) ∧
       Set.MapsTo (ψ p) (U p) (Metric.ball 0 1) ∧
       Set.LeftInvOn (ψ p) (φ p) (Metric.ball 0 1) ∧ Set.RightInvOn (ψ p) (φ p) (U p) ∧
-      φ p 0 = p.1 ∧ MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (φ p) (Metric.ball 0 1) ∧
+      φ p 0 = p.val ∧ MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (φ p) (Metric.ball 0 1) ∧
       MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (ψ p) (U p) ∧
       ∀ z ∈ Metric.ball (0 : ℂ) 1 \ {0},
         (q.pullback (φ p)).coeff (OpenPartialHomeomorph.refl ℂ) z =
-          -(((L p.1 : ℂ) / (2 * Real.pi)) ^ 2) / z ^ 2)
+          -(((L p.val : ℂ) / (2 * Real.pi)) ^ 2) / z ^ 2)
 
 /-- Definitional characterization of `QuadraticDifferential.IsStrebelOn`. -/
 theorem isStrebelOn_iff (q : QuadraticDifferential X) (P : Finset X) (L : X → ℝ) :
@@ -76,16 +76,16 @@ theorem isStrebelOn_iff (q : QuadraticDifferential X) (P : Finset X) (L : X → 
       (∀ x : X, q.MeromorphicAt x) ∧ (∀ x : X, x ∉ P → q.HolomorphicAt x) ∧
       (∀ p ∈ P, q.IsStrebelRingPole p (L p)) ∧ (∀ p ∈ P, q p = 0) ∧
       ∃ (U : P → Set X) (φ : P → ℂ → X) (ψ : P → X → ℂ),
-        (∀ p, IsOpen (U p) ∧ p.1 ∈ U p) ∧ (Pairwise fun p₁ p₂ ↦ Disjoint (U p₁) (U p₂)) ∧
+        (∀ p, IsOpen (U p) ∧ p.val ∈ U p) ∧ (Pairwise fun p₁ p₂ ↦ Disjoint (U p₁) (U p₂)) ∧
         Dense (⋃ p : P, U p) ∧
         (∀ p : P, Set.MapsTo (φ p) (Metric.ball 0 1) (U p) ∧
           Set.MapsTo (ψ p) (U p) (Metric.ball 0 1) ∧
           Set.LeftInvOn (ψ p) (φ p) (Metric.ball 0 1) ∧ Set.RightInvOn (ψ p) (φ p) (U p) ∧
-          φ p 0 = p.1 ∧ MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (φ p) (Metric.ball 0 1) ∧
+          φ p 0 = p.val ∧ MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (φ p) (Metric.ball 0 1) ∧
           MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (ψ p) (U p) ∧
           ∀ z ∈ Metric.ball (0 : ℂ) 1 \ {0},
             (q.pullback (φ p)).coeff (OpenPartialHomeomorph.refl ℂ) z =
-              -(((L p.1 : ℂ) / (2 * Real.pi)) ^ 2) / z ^ 2) := Iff.rfl
+              -(((L p.val : ℂ) / (2 * Real.pi)) ^ 2) / z ^ 2) := Iff.rfl
 
 /-- A quadratic differential `q` on `X` is a **Strebel differential** when it satisfies
 `q.IsStrebelOn P L` for some nonempty finite pole set `P` and circumference profile `L`. -/
@@ -210,7 +210,7 @@ theorem IsStrebelOn.order_ne_top [IsManifold 𝓘(ℂ) 1 X] {q : QuadraticDiffer
       pullback_apply, id_eq, hq0]; rfl
   rw [hcoeff _ ⟨hzW.1, hz0⟩] at hpull0
   exact div_ne_zero (neg_ne_zero.mpr <| pow_ne_zero 2 <| div_ne_zero
-    (Complex.ofReal_ne_zero.mpr (hq.isStrebelRingPole p.2).1.ne')
+    (Complex.ofReal_ne_zero.mpr (hq.isStrebelRingPole p.property).1.ne')
     (mul_ne_zero two_ne_zero pi_ne_zero_C)) (pow_ne_zero 2 hz0) hpull0
 
 /-- The finite pole support `q.poleFinset` of a Strebel differential on `(P, L)` equals `P`. -/
@@ -325,8 +325,9 @@ theorem IsStrebelOn.pullback_diffeomorph [IsManifold 𝓘(ℂ) (⊤ : ℕ∞) X]
     exact ContinuousLinearMap.ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by
       simp only [pullback_apply, Diffeomorph.coe_toEquiv, Function.Embedding.coeFn_mk, h0]; rfl
   · obtain ⟨U, φ, ψ, hU, hdisj, hdense, hchart⟩ := hq.2.2.2.2
-    let idx : (P.map e.symm.toEquiv.toEmbedding) → P := fun p ↦ ⟨e p.1, by
-      obtain ⟨x, hxP, hxp⟩ := Finset.mem_map.mp p.2; rwa [show e p.1 = x by rw [← hxp]; simp]⟩
+    let idx : (P.map e.symm.toEquiv.toEmbedding) → P := fun p ↦ ⟨e p.val, by
+      obtain ⟨x, hxP, hxp⟩ :=
+          Finset.mem_map.mp p.property; rwa [show e p.val = x by rw [← hxp]; simp]⟩
     refine ⟨fun p ↦ e ⁻¹' U (idx p), fun p z ↦ e.symm (φ (idx p) z), fun p y ↦ ψ (idx p) (e y),
       fun p ↦ ⟨(hU (idx p)).1.preimage e.continuous, (hU (idx p)).2⟩, fun p₁ p₂ hne ↦
         (hdisj fun h ↦ hne (Subtype.ext (e.injective (congrArg Subtype.val h)))).preimage e, ?_,
@@ -335,9 +336,9 @@ theorem IsStrebelOn.pullback_diffeomorph [IsManifold 𝓘(ℂ) (⊤ : ℕ∞) X]
           e ⁻¹' (⋃ q : P, U q) := by
         ext y; simp only [mem_iUnion, mem_preimage]
         exact ⟨fun ⟨p, hp⟩ ↦ ⟨idx p, hp⟩, fun ⟨q, hqU⟩ ↦
-          ⟨⟨e.symm q.1, Finset.mem_map.mpr ⟨q.1, q.2, rfl⟩⟩, by
-            rwa [show idx ⟨e.symm q.1, Finset.mem_map.mpr ⟨q.1, q.2, rfl⟩⟩ = q from
-              Subtype.ext (e.apply_symm_apply q.1)]⟩⟩
+          ⟨⟨e.symm q.val, Finset.mem_map.mpr ⟨q.val, q.property, rfl⟩⟩, by
+            rwa [show idx ⟨e.symm q.val, Finset.mem_map.mpr ⟨q.val, q.property, rfl⟩⟩ = q from
+              Subtype.ext (e.apply_symm_apply q.val)]⟩⟩
       rw [hunion]; exact hdense.preimage e.toHomeomorph.isOpenMap
     · obtain ⟨hφm, hψm, hleft, hright, hφ0, hφd, hψd, hcoeff⟩ := hchart (idx p)
       refine ⟨fun z hz ↦ by simp only [mem_preimage, e.apply_symm_apply]; exact hφm hz,
@@ -352,7 +353,7 @@ theorem IsStrebelOn.pullback_diffeomorph [IsManifold 𝓘(ℂ) (⊤ : ℕ∞) X]
           (he_md _)).symm
         rwa [show e ∘ (fun w ↦ e.symm (φ (idx p) w)) = φ (idx p) from
           funext fun w ↦ e.apply_symm_apply _] at h1
-      rw [show (L ∘ e) p.1 = L (idx p).1 from rfl, ← hcoeff z hz, coeff_def, coeff_def,
+      rw [show (L ∘ e) p.val = L (idx p).val from rfl, ← hcoeff z hz, coeff_def, coeff_def,
         OpenPartialHomeomorph.refl_symm, OpenPartialHomeomorph.refl_apply, id_eq, hcomp_at]
 
 /-- Pulling back a Strebel differential along a biholomorphism yields a Strebel differential. -/

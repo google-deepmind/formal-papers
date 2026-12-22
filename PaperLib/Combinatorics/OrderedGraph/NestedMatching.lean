@@ -37,6 +37,11 @@ graphs (`IsQueueGraph k`) with chromatic bounds and exact `1`-queue 3-colorabili
   `chromaticNumber_le_maxQueueChromaticNumber`, `maxQueueChromaticNumber_le_iff`,
   `le_maxQueueChromaticNumber_iff`, `maxQueueChromaticNumber_zero`, `maxQueueChromaticNumber_one`,
   `maxQueueChromaticNumber_bounds`.
+
+## References
+
+* Martin Balko, Marian Poljak, *On off-diagonal ordered Ramsey numbers of nested matchings*,
+  arXiv:2201.07637 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,7 +79,7 @@ theorem nestedMatchingGraph_adj {n : ℕ} {u v : Fin (2 * n)} :
 
 /-- Arithmetic characterization of adjacency in `nestedMatchingGraph n`. -/
 theorem nestedMatchingGraph_adj_iff_add {n : ℕ} {u v : Fin (2 * n)} :
-    (nestedMatchingGraph n).Adj u v ↔ u.1 + v.1 + 1 = 2 * n := by
+    (nestedMatchingGraph n).Adj u v ↔ u.val + v.val + 1 = 2 * n := by
   rw [nestedMatchingGraph_adj, Fin.ext_iff, Fin.val_rev]; omega
 
 /-- The nested matching graph is self-dual under vertex-order reversal. -/
@@ -115,7 +120,8 @@ private lemma nestedMatchingGraph_ne_bot {n : ℕ} (hn : 1 ≤ n) : nestedMatchi
 `nestedMatchingGraph m ⊑ₒ nestedMatchingGraph n`. -/
 theorem nestedMatchingGraph_isOrderedContained_of_le {m n : ℕ} (h : m ≤ n) :
     nestedMatchingGraph m ⊑ₒ nestedMatchingGraph n := by
-  refine ⟨OrderedCopy.ofStrictMono (fun u : Fin (2 * m) ↦ (⟨u.1 + (n - m), by omega⟩ : Fin (2 * n)))
+  refine ⟨OrderedCopy.ofStrictMono (fun u : Fin (2 * m) ↦ (⟨u.val +
+      (n - m), by omega⟩ : Fin (2 * n)))
     (fun u v huv ↦ Fin.lt_def.mpr (by dsimp; exact Nat.add_lt_add_right (Fin.lt_def.mp huv) _))
     fun {u v} huv ↦ ?_⟩
   rw [nestedMatchingGraph_adj_iff_add] at huv ⊢; dsimp; omega
@@ -129,7 +135,7 @@ theorem isOrderedContained_nestedMatchingGraph_iff {V : Type*} [Preorder V] {n :
       ∃ a b : Fin n → V, StrictMono a ∧ StrictAnti b ∧
         ∀ i : Fin n, a i < b i ∧ G.Adj (a i) (b i) := by
   refine ⟨fun ⟨φ⟩ ↦ ?_, fun ⟨a, b, ha, hb, hab⟩ ↦ ?_⟩
-  · exact ⟨fun i ↦ φ ⟨i.1, by omega⟩, fun i ↦ φ ⟨2 * n - 1 - i.1, by omega⟩,
+  · exact ⟨fun i ↦ φ ⟨i.val, by omega⟩, fun i ↦ φ ⟨2 * n - 1 - i.val, by omega⟩,
       fun i j hij ↦ φ.strictMono (Fin.lt_def.mpr (Fin.lt_def.mp hij)),
       fun i j hij ↦ φ.strictMono (Fin.lt_def.mpr (by dsimp; have := hij; omega)), fun i ↦
         ⟨φ.strictMono (Fin.lt_def.mpr (by dsimp; omega)),
@@ -139,10 +145,10 @@ theorem isOrderedContained_nestedMatchingGraph_iff {V : Type*} [Preorder V] {n :
       · exact (ha.monotone hij).trans_lt (hab j).1
       · exact (hab i).1.trans (hb hji)
     let f : Fin (2 * n) → V := fun u ↦
-      if hu : u.1 < n then a ⟨u.1, hu⟩ else b ⟨2 * n - 1 - u.1, by omega⟩
+      if hu : u.val < n then a ⟨u.val, hu⟩ else b ⟨2 * n - 1 - u.val, by omega⟩
     have hf_mono : StrictMono f := fun u v huv ↦ by
       dsimp only [f]
-      by_cases hu : u.1 < n <;> by_cases hv : v.1 < n
+      by_cases hu : u.val < n <;> by_cases hv : v.val < n
       · simp only [hu, hv, ↓reduceDIte]; exact ha (Fin.lt_def.mpr (Fin.lt_def.mp huv))
       · simp only [hu, hv, ↓reduceDIte]; exact hcross _ _
       · exact absurd ((Fin.lt_def.mp huv).trans hv) hu
@@ -150,15 +156,15 @@ theorem isOrderedContained_nestedMatchingGraph_iff {V : Type*} [Preorder V] {n :
         exact hb (Fin.lt_def.mpr (by dsimp; have := Fin.lt_def.mp huv; omega))
     refine ⟨OrderedCopy.ofStrictMono f hf_mono fun {u v} huv ↦ ?_⟩
     rw [nestedMatchingGraph_adj_iff_add] at huv; dsimp only [f]
-    by_cases hu : u.1 < n
-    · have hv : ¬ v.1 < n := by omega
+    by_cases hu : u.val < n
+    · have hv : ¬ v.val < n := by omega
       simp only [hu, hv, ↓reduceDIte]
-      rw [show (⟨2 * n - 1 - v.1, by omega⟩ : Fin n) = ⟨u.1, hu⟩ from Fin.ext (by dsimp; omega)]
-      exact (hab ⟨u.1, hu⟩).2
-    · have hv : v.1 < n := by omega
+      rw [show (⟨2 * n - 1 - v.val, by omega⟩ : Fin n) = ⟨u.val, hu⟩ from Fin.ext (by dsimp; omega)]
+      exact (hab ⟨u.val, hu⟩).2
+    · have hv : v.val < n := by omega
       simp only [hu, hv, ↓reduceDIte]
-      rw [show (⟨2 * n - 1 - u.1, by omega⟩ : Fin n) = ⟨v.1, hv⟩ from Fin.ext (by dsimp; omega)]
-      exact (hab ⟨v.1, hv⟩).2.symm
+      rw [show (⟨2 * n - 1 - u.val, by omega⟩ : Fin n) = ⟨v.val, hv⟩ from Fin.ext (by dsimp; omega)]
+      exact (hab ⟨v.val, hv⟩).2.symm
 
 end NestedMatching
 
@@ -190,30 +196,31 @@ def IsMatrixRoute (N k : ℕ) (R : Set (Fin N × Fin N)) : Prop :=
   ∃ hk : 2 * k < N, ∃ path : Fin (2 * N - 4 * k - 1) → Fin N × Fin N,
     path ⟨0, by omega⟩ = (⟨k, by omega⟩, ⟨k, by omega⟩) ∧
     path ⟨2 * N - 4 * k - 2, by omega⟩ = (⟨N - 1 - k, by omega⟩, ⟨N - 1 - k, by omega⟩) ∧
-    (∀ (t : ℕ) (ht : t + 1 < 2 * N - 4 * k - 1), ((path ⟨t + 1, ht⟩).1.1 =
-      (path ⟨t, by omega⟩).1.1 + 1 ∧ (path ⟨t + 1, ht⟩).2 = (path ⟨t, by omega⟩).2) ∨
+    (∀ (t : ℕ) (ht : t + 1 < 2 * N - 4 * k - 1), ((path ⟨t + 1, ht⟩).1.val =
+      (path ⟨t, by omega⟩).1.val + 1 ∧ (path ⟨t + 1, ht⟩).2 = (path ⟨t, by omega⟩).2) ∨
       ((path ⟨t + 1, ht⟩).1 = (path ⟨t, by omega⟩).1 ∧
-        (path ⟨t + 1, ht⟩).2.1 = (path ⟨t, by omega⟩).2.1 + 1)) ∧ R = Set.range path
+        (path ⟨t + 1, ht⟩).2.val = (path ⟨t, by omega⟩).2.val + 1)) ∧ R = Set.range path
 
 /-- Definitional expansion of `SimpleGraph.IsMatrixRoute`. -/
 theorem isMatrixRoute_def (N k : ℕ) (R : Set (Fin N × Fin N)) :
     IsMatrixRoute N k R = (∃ hk : 2 * k < N, ∃ path : Fin (2 * N - 4 * k - 1) → Fin N × Fin N,
       path ⟨0, by omega⟩ = (⟨k, by omega⟩, ⟨k, by omega⟩) ∧
       path ⟨2 * N - 4 * k - 2, by omega⟩ = (⟨N - 1 - k, by omega⟩, ⟨N - 1 - k, by omega⟩) ∧
-      (∀ (t : ℕ) (ht : t + 1 < 2 * N - 4 * k - 1), ((path ⟨t + 1, ht⟩).1.1 =
-        (path ⟨t, by omega⟩).1.1 + 1 ∧ (path ⟨t + 1, ht⟩).2 = (path ⟨t, by omega⟩).2) ∨
+      (∀ (t : ℕ) (ht : t + 1 < 2 * N - 4 * k - 1), ((path ⟨t + 1, ht⟩).1.val =
+        (path ⟨t, by omega⟩).1.val + 1 ∧ (path ⟨t + 1, ht⟩).2 = (path ⟨t, by omega⟩).2) ∨
         ((path ⟨t + 1, ht⟩).1 = (path ⟨t, by omega⟩).1 ∧
-          (path ⟨t + 1, ht⟩).2.1 = (path ⟨t, by omega⟩).2.1 + 1)) ∧ R = Set.range path) := rfl
+          (path ⟨t + 1, ht⟩).2.val = (path ⟨t, by omega⟩).2.val + 1)) ∧ R = Set.range path) := rfl
 
 /-- Characterization of `SimpleGraph.IsMatrixRoute`. -/
 theorem isMatrixRoute_iff {N k : ℕ} {R : Set (Fin N × Fin N)} :
     IsMatrixRoute N k R ↔ ∃ hk : 2 * k < N, ∃ path : Fin (2 * N - 4 * k - 1) → Fin N × Fin N,
       path ⟨0, by omega⟩ = (⟨k, by omega⟩, ⟨k, by omega⟩) ∧
       path ⟨2 * N - 4 * k - 2, by omega⟩ = (⟨N - 1 - k, by omega⟩, ⟨N - 1 - k, by omega⟩) ∧
-      (∀ (t : ℕ) (ht : t + 1 < 2 * N - 4 * k - 1), ((path ⟨t + 1, ht⟩).1.1 =
-        (path ⟨t, by omega⟩).1.1 + 1 ∧ (path ⟨t + 1, ht⟩).2 = (path ⟨t, by omega⟩).2) ∨
+      (∀ (t : ℕ) (ht : t + 1 < 2 * N - 4 * k - 1), ((path ⟨t + 1, ht⟩).1.val =
+        (path ⟨t, by omega⟩).1.val + 1 ∧ (path ⟨t + 1, ht⟩).2 = (path ⟨t, by omega⟩).2) ∨
         ((path ⟨t + 1, ht⟩).1 = (path ⟨t, by omega⟩).1 ∧
-          (path ⟨t + 1, ht⟩).2.1 = (path ⟨t, by omega⟩).2.1 + 1)) ∧ R = Set.range path := Iff.rfl
+          (path ⟨t + 1, ht⟩).2.val = (path ⟨t, by omega⟩).2.val + 1)) ∧ R = Set.range path :=
+              Iff.rfl
 
 /-- Every matrix route is a monotone grid set. -/
 theorem IsMatrixRoute.isMonotoneGridSet {N k : ℕ} {R : Set (Fin N × Fin N)}
@@ -221,15 +228,15 @@ theorem IsMatrixRoute.isMonotoneGridSet {N k : ℕ} {R : Set (Fin N × Fin N)}
   rcases isMatrixRoute_iff.mp hR with ⟨hk, path, _, _, hstep, rfl⟩
   have hmono : ∀ {s t : Fin (2 * N - 4 * k - 1)}, s ≤ t →
       (path s).1 ≤ (path t).1 ∧ (path s).2 ≤ (path t).2 := fun {s t} hst ↦ by
-    suffices h : ∀ d : ℕ, ∀ y : Fin (2 * N - 4 * k - 1), y.1 = s.1 + d →
-        (path s).1 ≤ (path y).1 ∧ (path s).2 ≤ (path y).2 from h (t.1 - s.1) t (by omega)
+    suffices h : ∀ d : ℕ, ∀ y : Fin (2 * N - 4 * k - 1), y.val = s.val + d →
+        (path s).1 ≤ (path y).1 ∧ (path s).2 ≤ (path y).2 from h (t.val - s.val) t (by omega)
     intro d; induction d with
     | zero => intro y hy; obtain rfl := Fin.ext hy; exact ⟨le_rfl, le_rfl⟩
     | succ d ih =>
-      intro y hy; have hyLt : y.1 < 2 * N - 4 * k - 1 := y.isLt
-      obtain ⟨h1, h2⟩ := ih ⟨s.1 + d, by omega⟩ rfl
-      have hyEq : y = ⟨s.1 + d + 1, by omega⟩ := Fin.ext hy; rw [hyEq]
-      rcases hstep (s.1 + d) (by omega) with ⟨hr, hc⟩ | ⟨hr, hc⟩
+      intro y hy; have hyLt : y.val < 2 * N - 4 * k - 1 := y.isLt
+      obtain ⟨h1, h2⟩ := ih ⟨s.val + d, by omega⟩ rfl
+      have hyEq : y = ⟨s.val + d + 1, by omega⟩ := Fin.ext hy; rw [hyEq]
+      rcases hstep (s.val + d) (by omega) with ⟨hr, hc⟩ | ⟨hr, hc⟩
       · exact ⟨h1.trans (Fin.le_def.mpr (by rw [hr]; exact Nat.le_succ _)), h2.trans_eq hc.symm⟩
       · exact ⟨h1.trans_eq hr.symm, h2.trans (Fin.le_def.mpr (by rw [hc]; exact Nat.le_succ _))⟩
   rintro p q ⟨s, rfl⟩ ⟨t, rfl⟩
@@ -240,8 +247,8 @@ row `k` then down along column `N - 1 - k`). -/
 theorem exists_isMatrixRoute {N k : ℕ} (hk : 2 * k < N) :
     ∃ R : Set (Fin N × Fin N), IsMatrixRoute N k R := by
   let path : Fin (2 * N - 4 * k - 1) → Fin N × Fin N := fun t ↦
-    if ht : t.1 ≤ N - 1 - 2 * k then (⟨k, by omega⟩, ⟨k + t.1, by omega⟩)
-    else (⟨k + (t.1 - (N - 1 - 2 * k)), by omega⟩, ⟨N - 1 - k, by omega⟩)
+    if ht : t.val ≤ N - 1 - 2 * k then (⟨k, by omega⟩, ⟨k + t.val, by omega⟩)
+    else (⟨k + (t.val - (N - 1 - 2 * k)), by omega⟩, ⟨N - 1 - k, by omega⟩)
   refine ⟨Set.range path, isMatrixRoute_iff.mpr ⟨hk, path, by simp [path], ?_, ?_, rfl⟩⟩
   · dsimp only [path]; split_ifs with h
     · exact Prod.ext (Fin.ext (by dsimp; omega)) (Fin.ext (by dsimp; omega))
@@ -286,7 +293,7 @@ edges are covered by `n - 1` pairwise disjoint matrix routes is ordered
 `nestedMatchingGraph n`-free. -/
 theorem orderedFree_nestedMatchingGraph_of_route_cover {N n : ℕ} (hn : 1 ≤ n)
     {G : SimpleGraph (Fin N)} {R : Fin (n - 1) → Set (Fin N × Fin N)}
-    (hR : ∀ r, IsMatrixRoute N r.1 (R r)) (hdisj : Pairwise (Disjoint on R))
+    (hR : ∀ r, IsMatrixRoute N r.val (R r)) (hdisj : Pairwise (Disjoint on R))
     (hcov : ∀ ⦃i j : Fin N⦄, i < j → G.Adj i j → ∃ r, (i, j) ∈ R r) :
     (nestedMatchingGraph n).OrderedFree G := by
   rw [orderedFree_iff, isOrderedContained_nestedMatchingGraph_iff]
@@ -319,31 +326,31 @@ section OrderedTuranNestedMatching
 /-- The bounded-span graph on `Fin N` with maximum edge length `L`: `u` and `v` are adjacent iff
 `u ≠ v` and `|u - v| ≤ L` (written without truncated subtraction as `u ≤ v + L ∧ v ≤ u + L`). -/
 def boundedSpanGraph (N L : ℕ) : SimpleGraph (Fin N) where
-  Adj u v := u ≠ v ∧ u.1 ≤ v.1 + L ∧ v.1 ≤ u.1 + L
+  Adj u v := u ≠ v ∧ u.val ≤ v.val + L ∧ v.val ≤ u.val + L
   symm.symm _ _ h := ⟨h.1.symm, h.2.2, h.2.1⟩
   loopless.irrefl _ h := h.1 rfl
 
 /-- Adjacency in `boundedSpanGraph N L` is decidable. -/
 instance instDecidableRelBoundedSpanGraphAdj (N L : ℕ) :
     DecidableRel (boundedSpanGraph N L).Adj :=
-  fun u v ↦ inferInstanceAs (Decidable (u ≠ v ∧ u.1 ≤ v.1 + L ∧ v.1 ≤ u.1 + L))
+  fun u v ↦ inferInstanceAs (Decidable (u ≠ v ∧ u.val ≤ v.val + L ∧ v.val ≤ u.val + L))
 
 /-- Definitional expansion of `SimpleGraph.boundedSpanGraph`. -/
 theorem boundedSpanGraph_def (N L : ℕ) :
     boundedSpanGraph N L =
-      SimpleGraph.mk (fun u v : Fin N ↦ u ≠ v ∧ u.1 ≤ v.1 + L ∧ v.1 ≤ u.1 + L)
+      SimpleGraph.mk (fun u v : Fin N ↦ u ≠ v ∧ u.val ≤ v.val + L ∧ v.val ≤ u.val + L)
         ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.2, h.2.1⟩⟩ ⟨fun _ h ↦ h.1 rfl⟩ := rfl
 
 /-- Characterization of adjacency in `boundedSpanGraph N L`. -/
 @[simp, grind =]
 theorem boundedSpanGraph_adj (N L : ℕ) {u v : Fin N} :
-    (boundedSpanGraph N L).Adj u v ↔ u ≠ v ∧ u.1 ≤ v.1 + L ∧ v.1 ≤ u.1 + L := Iff.rfl
+    (boundedSpanGraph N L).Adj u v ↔ u ≠ v ∧ u.val ≤ v.val + L ∧ v.val ≤ u.val + L := Iff.rfl
 
 private lemma leftDegree_boundedSpanGraph (N L : ℕ) (v : Fin N) :
-    (boundedSpanGraph N L).leftDegree v = min v.1 L := by
+    (boundedSpanGraph N L).leftDegree v = min v.val L := by
   rw [leftDegree_def]
   have hEq : ((boundedSpanGraph N L).leftNeighborFinset v).map Fin.valEmbedding =
-      Finset.Ico (v.1 - L) v.1 := by
+      Finset.Ico (v.val - L) v.val := by
     ext x
     simp only [Finset.mem_map, mem_leftNeighborFinset, boundedSpanGraph_adj, Fin.valEmbedding_apply,
       Finset.mem_Ico]
@@ -398,25 +405,25 @@ private lemma card_upperEdges_eq_card_edgeFinset {N : ℕ} (G : SimpleGraph (Fin
 private lemma card_antiDiag_le {N n s : ℕ} (hn : 1 ≤ n) {G : SimpleGraph (Fin N)}
     [DecidableRel G.Adj] (hfree : (nestedMatchingGraph n).OrderedFree G) :
     #(Finset.univ.filter (fun p : Fin N × Fin N ↦
-        p.1 < p.2 ∧ G.Adj p.1 p.2 ∧ p.1.1 + p.2.1 = s)) ≤
+        p.1 < p.2 ∧ G.Adj p.1 p.2 ∧ p.1.val + p.2.val = s)) ≤
       min (n - 1) (min ((s + 1) / 2) ((2 * N - 1 - s) / 2)) := by
   let S := Finset.univ.filter (fun p : Fin N × Fin N ↦
-    p.1 < p.2 ∧ G.Adj p.1 p.2 ∧ p.1.1 + p.2.1 = s)
+    p.1 < p.2 ∧ G.Adj p.1 p.2 ∧ p.1.val + p.2.val = s)
   have h1 : #S ≤ (s + 1) / 2 := by
     rw [← Finset.card_range ((s + 1) / 2)]
-    refine Finset.card_le_card_of_injOn (fun p : Fin N × Fin N ↦ p.1.1) (fun p hp ↦ ?_)
+    refine Finset.card_le_card_of_injOn (fun p : Fin N × Fin N ↦ p.1.val) (fun p hp ↦ ?_)
       (fun p hp q hq hEq ↦ ?_)
     · have hp' := (Finset.mem_filter.mp hp).2
-      have hlt : p.1.1 < p.2.1 := hp'.1; have hsum : p.1.1 + p.2.1 = s := hp'.2.2
+      have hlt : p.1.val < p.2.val := hp'.1; have hsum : p.1.val + p.2.val = s := hp'.2.2
       rw [Finset.mem_coe, Finset.mem_range]; dsimp; omega
     · dsimp at hEq; have hp' := (Finset.mem_filter.mp hp).2.2.2
       have hq' := (Finset.mem_filter.mp hq).2.2.2; exact Prod.ext (Fin.ext hEq) (Fin.ext (by omega))
   have h2 : #S ≤ (2 * N - 1 - s) / 2 := by
     rw [← Finset.card_range ((2 * N - 1 - s) / 2)]
-    refine Finset.card_le_card_of_injOn (fun p : Fin N × Fin N ↦ N - 1 - p.2.1) (fun p hp ↦ ?_)
+    refine Finset.card_le_card_of_injOn (fun p : Fin N × Fin N ↦ N - 1 - p.2.val) (fun p hp ↦ ?_)
       (fun p hp q hq hEq ↦ ?_)
     · have hp' := (Finset.mem_filter.mp hp).2
-      have hlt : p.1.1 < p.2.1 := hp'.1; have hsum : p.1.1 + p.2.1 = s := hp'.2.2
+      have hlt : p.1.val < p.2.val := hp'.1; have hsum : p.1.val + p.2.val = s := hp'.2.2
       have hpN := p.2.isLt; rw [Finset.mem_coe, Finset.mem_range]; dsimp; omega
     · dsimp at hEq; have hp' := (Finset.mem_filter.mp hp).2.2.2
       have hq' := (Finset.mem_filter.mp hq).2.2.2; have hpN := p.2.isLt; have hqN := q.2.isLt
@@ -428,9 +435,9 @@ private lemma card_antiDiag_le {N n s : ℕ} (hn : 1 ≤ n) {G : SimpleGraph (Fi
       have hp' := (Finset.mem_filter.mp hp).2.2.2; have hq' := (Finset.mem_filter.mp hq).2.2.2
       exact Prod.ext hEq (Fin.ext (by have := congrArg Fin.val hEq; omega))
     let e := T.orderEmbOfFin rfl
-    let a : Fin n → Fin N := fun i ↦ e ⟨i.1, by omega⟩
+    let a : Fin n → Fin N := fun i ↦ e ⟨i.val, by omega⟩
     have ha_mono : StrictMono a := fun i j hij ↦ e.strictMono (Fin.lt_def.mpr (Fin.lt_def.mp hij))
-    have hpair : ∀ i : Fin n, ∃ j : Fin N, i.1 < n ∧ (a i, j) ∈ S := fun i ↦ by
+    have hpair : ∀ i : Fin n, ∃ j : Fin N, i.val < n ∧ (a i, j) ∈ S := fun i ↦ by
       obtain ⟨⟨x, y⟩, hxy, rfl⟩ := Finset.mem_image.mp (Finset.orderEmbOfFin_mem T rfl _)
       exact ⟨y, i.isLt, hxy⟩
     let b : Fin n → Fin N := fun i ↦ Classical.choose (hpair i)
@@ -514,9 +521,9 @@ theorem orderedTuranNumber_nestedMatchingGraph {N n : ℕ} (hn : 1 ≤ n) (hN : 
   · rw [orderedTuranNumber_le_iff]; intro G _ hfree; classical
     let E := Finset.univ.filter (fun p : Fin N × Fin N ↦ p.1 < p.2 ∧ G.Adj p.1 p.2)
     have hEcard : #E = #G.edgeFinset := by convert card_upperEdges_eq_card_edgeFinset G
-    have hmap : ∀ p ∈ E, p.1.1 + p.2.1 ∈ Finset.range (2 * N - 1) := fun p hp ↦ by
+    have hmap : ∀ p ∈ E, p.1.val + p.2.val ∈ Finset.range (2 * N - 1) := fun p hp ↦ by
       have hp' := (Finset.mem_filter.mp hp).2
-      have hlt : p.1.1 < p.2.1 := hp'.1; have hpN := p.2.isLt; rw [Finset.mem_range]; omega
+      have hlt : p.1.val < p.2.val := hp'.1; have hpN := p.2.isLt; rw [Finset.mem_range]; omega
     have hpart := Finset.card_eq_sum_card_fiberwise hmap; rw [hEcard] at hpart; rw [hpart]
     refine (Finset.sum_le_sum fun s _ ↦ ?_).trans_eq (sum_antiDiag_bound_eq hn hN)
     refine le_trans (le_of_eq ?_) (card_antiDiag_le hn hfree)
@@ -598,17 +605,17 @@ theorem IsQueueGraph.colorable_four_mul {V : Type*} [Finite V] [LinearOrder V] {
     by_contra! hdeg
     have hdegH : ∀ x : Fin N, 4 * k ≤ H.degree x := fun x ↦ by
       let v := e.symm x
-      have himg : (fun w : S ↦ (w : V)) '' ((G.induce S).neighborSet v) = {w ∈ S | G.Adj v.1 w} :=
+      have himg : (fun w : S ↦ (w : V)) '' ((G.induce S).neighborSet v) = {w ∈ S | G.Adj v.val w} :=
         by ext w; exact ⟨fun ⟨⟨u, hu⟩, hvu, huw⟩ ↦ huw ▸ ⟨hu, hvu⟩,
           fun ⟨hwS, hvw⟩ ↦ ⟨⟨w, hwS⟩, hvw, rfl⟩⟩
-      have hcard_nb : {w ∈ S | G.Adj v.1 w}.ncard = (G.induce S).degree v := by
+      have hcard_nb : {w ∈ S | G.Adj v.val w}.ncard = (G.induce S).degree v := by
         rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective,
           ← card_neighborFinset_eq_degree, ← Set.ncard_coe_finset]
         congr 1; exact (coe_neighborFinset _ _).symm
       have hiso : H.degree x = (G.induce S).degree v := by
         have h1 : (Iso.map e.toEquiv (G.induce S)) v = x := e.apply_symm_apply x
         rw [← h1]; exact (Iso.map e.toEquiv (G.induce S)).degree_eq v
-      rw [hiso, ← hcard_nb]; exact hdeg v.1 v.2
+      rw [hiso, ← hcard_nb]; exact hdeg v.val v.property
     have hsum : 4 * k * N ≤ 2 * #H.edgeFinset := calc
       4 * k * N = ∑ _ : Fin N, 4 * k := by simp [mul_comm]
       _ ≤ ∑ x : Fin N, H.degree x := Finset.sum_le_sum fun x _ ↦ hdegH x
@@ -628,7 +635,7 @@ theorem IsQueueGraph.colorable_four_mul {V : Type*} [Finite V] [LinearOrder V] {
 
 private def preferPrevForb {N : ℕ} (G : SimpleGraph (Fin N)) [DecidableRel G.Adj]
     (c : ℕ → Fin 3) (v : ℕ) (hv : v < N) : Finset (Fin 3) :=
-  ((Finset.Iio ⟨v, hv⟩).filter (fun u ↦ G.Adj u ⟨v, hv⟩)).image (fun u ↦ c u.1)
+  ((Finset.Iio ⟨v, hv⟩).filter (fun u ↦ G.Adj u ⟨v, hv⟩)).image (fun u ↦ c u.val)
 
 private def preferPrevColor {N : ℕ} (G : SimpleGraph (Fin N)) [DecidableRel G.Adj]
     (v : ℕ) : Fin 3 :=
@@ -637,14 +644,14 @@ private def preferPrevColor {N : ℕ} (G : SimpleGraph (Fin N)) [DecidableRel G.
   | v + 1 =>
     if hv : v + 1 < N then
       let forb := ((Finset.Iio ⟨v + 1, hv⟩).filter (fun u ↦ G.Adj u ⟨v + 1, hv⟩)).attach.image
-        (fun u ↦ preferPrevColor G u.1.1)
+        (fun u ↦ preferPrevColor G u.val.val)
       let prev := preferPrevColor G v
       if prev ∉ forb then prev
       else if hne : (Finset.univ \ forb).Nonempty then (Finset.univ \ forb).min' hne else 0
     else 0
 termination_by v
 decreasing_by
-  · exact Fin.lt_def.mp (Finset.mem_Iio.mp (Finset.mem_filter.mp u.2).1)
+  · exact Fin.lt_def.mp (Finset.mem_Iio.mp (Finset.mem_filter.mp u.property).1)
   · exact Nat.lt_succ_self v
 
 private lemma preferPrevColor_succ_eq {N : ℕ} (G : SimpleGraph (Fin N)) [DecidableRel G.Adj]
@@ -654,7 +661,7 @@ private lemma preferPrevColor_succ_eq {N : ℕ} (G : SimpleGraph (Fin N)) [Decid
       if preferPrevColor G v ∉ forb then preferPrevColor G v
       else if hne : (Finset.univ \ forb).Nonempty then (Finset.univ \ forb).min' hne else 0 := by
   have hforb : ((Finset.Iio ⟨v + 1, hv⟩).filter (fun u ↦ G.Adj u ⟨v + 1, hv⟩)).attach.image
-      (fun u ↦ preferPrevColor G u.1.1) = preferPrevForb G (preferPrevColor G) (v + 1) hv := by
+      (fun u ↦ preferPrevColor G u.val.val) = preferPrevForb G (preferPrevColor G) (v + 1) hv := by
     ext x; simp [preferPrevForb]
   rw [preferPrevColor]; simp only [hv, ↓reduceDIte, hforb]
 
@@ -693,7 +700,7 @@ private lemma colorable_three_fin {N : ℕ} {G : SimpleGraph (Fin N)}
   classical
   let c := preferPrevColor G
   have huniq : ∀ v (hv : v < N) u₀ (hu₀ : u₀ < v),
-      (∃ w : Fin N, v ≤ w.1 ∧ G.Adj ⟨u₀, lt_trans hu₀ hv⟩ w) →
+      (∃ w : Fin N, v ≤ w.val ∧ G.Adj ⟨u₀, lt_trans hu₀ hv⟩ w) →
       ∀ x₁ x₂, u₀ ≤ x₁ → x₁ < x₂ → x₂ + 1 < v → c x₁ ≠ c (x₁ + 1) → c x₂ ≠ c (x₂ + 1) → False := by
     intro v; induction v with
     | zero => intro _ u₀ hu₀; omega
@@ -724,12 +731,12 @@ private lemma colorable_three_fin {N : ℕ} {G : SimpleGraph (Fin N)}
           exact hcv_ne hcv.symm
         obtain ⟨u₂, hu₂, hcu₂⟩ := Finset.mem_image.mp hforb
         rw [Finset.mem_filter, Finset.mem_Iio] at hu₂
-        have hu₂_lt : u₂.1 < v := Fin.lt_def.mp hu₂.1
-        rcases lt_trichotomy u₂.1 u₀ with hu₂_lt' | hu₂_eq | hu₂_gt
-        · have hcu₂' : c u₂.1 = c x₁ :=
+        have hu₂_lt : u₂.val < v := Fin.lt_def.mp hu₂.1
+        rcases lt_trichotomy u₂.val u₀ with hu₂_lt' | hu₂_eq | hu₂_gt
+        · have hcu₂' : c u₂.val = c x₁ :=
             preferPrevColor_const_of_no_change (by omega) fun x hx_lo hx_hi ↦ by
               by_contra hchg
-              exact ih hv u₂.1 hu₂_lt ⟨⟨v, hv⟩, le_rfl, hu₂.2⟩ x x₁ hx_lo hx_hi hx₁_lt hchg hchg1
+              exact ih hv u₂.val hu₂_lt ⟨⟨v, hv⟩, le_rfl, hu₂.2⟩ x x₁ hx_lo hx_hi hx₁_lt hchg hchg1
           exact hchg1 (hcu₂'.symm.trans (hcu₂.trans hcv1.symm))
         · exact hchg1 (hcu₀.symm.trans (hu₂_eq ▸ hcu₂) |>.trans hcv1.symm)
         · refine hG (isOrderedContained_nestedMatchingGraph_iff.mpr
@@ -743,7 +750,7 @@ private lemma colorable_three_fin {N : ℕ} {G : SimpleGraph (Fin N)}
     intro v hv; cases v with
     | zero =>
       intro hmem; obtain ⟨u, hu, _⟩ := Finset.mem_image.mp hmem
-      have hlt : u.1 < 0 := Fin.lt_def.mp (Finset.mem_Iio.mp (Finset.mem_filter.mp hu).1); omega
+      have hlt : u.val < 0 := Fin.lt_def.mp (Finset.mem_Iio.mp (Finset.mem_filter.mp hu).1); omega
     | succ v =>
       let forb := preferPrevForb G c (v + 1) hv
       have hcard : #forb ≤ 2 := by
@@ -751,13 +758,13 @@ private lemma colorable_three_fin {N : ℕ} {G : SimpleGraph (Fin N)}
         · let S := (Finset.Iio ⟨v + 1, hv⟩).filter (fun u ↦ G.Adj u ⟨v + 1, hv⟩)
           let u₀ := S.min' hne
           have hu₀_mem := Finset.mem_filter.mp (Finset.min'_mem S hne)
-          have hu₀_lt : u₀.1 < v + 1 := Fin.lt_def.mp (Finset.mem_Iio.mp hu₀_mem.1)
-          have hsub : forb ⊆ (Finset.Ico u₀.1 (v + 1)).image c := fun col hcol ↦ by
+          have hu₀_lt : u₀.val < v + 1 := Fin.lt_def.mp (Finset.mem_Iio.mp hu₀_mem.1)
+          have hsub : forb ⊆ (Finset.Ico u₀.val (v + 1)).image c := fun col hcol ↦ by
             obtain ⟨u, hu, rfl⟩ := Finset.mem_image.mp hcol
-            exact Finset.mem_image.mpr ⟨u.1, Finset.mem_Ico.mpr ⟨Finset.min'_le S u hu,
+            exact Finset.mem_image.mpr ⟨u.val, Finset.mem_Ico.mpr ⟨Finset.min'_le S u hu,
               Fin.lt_def.mp (Finset.mem_Iio.mp (Finset.mem_filter.mp hu).1)⟩, rfl⟩
           exact (Finset.card_le_card hsub).trans (preferPrevColor_card_image_Ico_le_two
-            (huniq (v + 1) hv u₀.1 hu₀_lt ⟨⟨v + 1, hv⟩, le_rfl, hu₀_mem.2⟩))
+            (huniq (v + 1) hv u₀.val hu₀_lt ⟨⟨v + 1, hv⟩, le_rfl, hu₀_mem.2⟩))
         · rw [Finset.not_nonempty_iff_eq_empty] at hne; simp [forb, preferPrevForb, hne]
       have hdiff : (Finset.univ \ forb).Nonempty := by
         rw [← Finset.card_pos]
@@ -769,11 +776,11 @@ private lemma colorable_three_fin {N : ℕ} {G : SimpleGraph (Fin N)}
       · dsimp only [forb, c] at hcv; simp only [hcv]; exact hcv
       · dsimp only [forb, c] at hcv hdiff; simp only [hcv, ↓reduceIte, hdiff, ↓reduceDIte]
         exact (Finset.mem_sdiff.mp (Finset.min'_mem (Finset.univ \ forb) hdiff)).2
-  refine ⟨Coloring.mk (fun v ↦ c v.1) fun {u v} huv hEq ↦ ?_⟩
+  refine ⟨Coloring.mk (fun v ↦ c v.val) fun {u v} huv hEq ↦ ?_⟩
   rcases lt_or_gt_of_ne huv.ne with hlt | hgt
-  · exact hnot v.1 v.isLt (Finset.mem_image.mpr ⟨u, Finset.mem_filter.mpr
+  · exact hnot v.val v.isLt (Finset.mem_image.mpr ⟨u, Finset.mem_filter.mpr
       ⟨Finset.mem_Iio.mpr hlt, huv⟩, hEq⟩)
-  · exact hnot u.1 u.isLt (Finset.mem_image.mpr ⟨v, Finset.mem_filter.mpr
+  · exact hnot u.val u.isLt (Finset.mem_image.mpr ⟨v, Finset.mem_filter.mpr
       ⟨Finset.mem_Iio.mpr hgt, huv.symm⟩, hEq.symm⟩)
 
 /-- **Dujmović–Wood `1`-queue 3-colorability theorem:** Every finite `1`-queue graph

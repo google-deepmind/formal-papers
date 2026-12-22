@@ -22,6 +22,11 @@ averages of truncated divisor Dirichlet polynomials of length $\lfloor X^{1 + \e
 * `DirichletCharacter.exists_norm_LFunction_fourth_le_integral_divisorDirichletPoly`: pointwise
   Gaussian-kernel fourth-power reflection bound on $\mathrm{Re}(s) = 1 / 2$ for all primitive
   characters (both $q \ge 3$ and the principal modulus $q = 1$).
+
+## References
+
+* Wei Zhang, *On an exponential sum related to the Möbius function*, arXiv:2204.04613 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -32,6 +32,12 @@ bowtie non-uniqueness witness `Order.BowtiePoset`.
   `Order.IsAssignedJoinDirectoid.mem_upperBounds_pair_iff`: binary cone characterizations.
 - `Order.BowtiePoset`, `Order.exists_ne_isAssignedMeetDirectoid`: six-element bowtie poset
   witnessing non-uniqueness and non-associativity of assigned directoids.
+
+## References
+
+* Ivan Chajda, Helmut Länger, *Algebras describing pseudocomplemented, relatively
+  pseudocomplemented and sectionally pseudocomplemented posets*, arXiv:2103.12582 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

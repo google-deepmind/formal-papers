@@ -73,6 +73,11 @@ divided differences on finite sets of distinct nodes over fields and strictly or
   `FiniteDifference.exists_abs_sum_pow_mul_nodalWeight_gt_rat`,
   `FiniteDifference.exists_strictMono_pos_nodalWeight_rat`: non-vacuity and sharpness witnesses on
   `ℚ`.
+
+## References
+
+* Nuha Diab, *Selecting Optimal Sampling Rate for Stable Super-Resolution*, arXiv:2502.06673
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

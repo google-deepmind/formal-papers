@@ -24,6 +24,12 @@ continuous boundary remainder $Q(z)$.
 - `LaplaceTransform.integrableOn_tauberianKernelScale_of_sum_rpow_add_boundary`,
   `LaplaceTransform.tauberianKernelScale_eq_sum_rpow_add_boundary`: unified $\sigma \downarrow 0^+$
   boundary bridge for finite sums of Gamma poles plus a continuous boundary remainder.
+
+## References
+
+* Kotaro Sakuraba, Wataru Kurebayashi, Masato Hisakado, Shintaro Mori, *Self-exciting negative
+  binomial distribution process and critical properties of intensity distribution*,
+  arXiv:2301.06726 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

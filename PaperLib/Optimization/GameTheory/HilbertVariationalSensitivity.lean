@@ -37,6 +37,11 @@ spaces under standard Lean axioms.
   `GameTheory.existsUnique_planarAsymBilin_closedBall_witness`,
   `GameTheory.planarQuadObjective`, `GameTheory.planarQuadObjective_closedBall_witness`:
   non-degenerate planar witnesses on the closed unit ball of `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Eyal Neuman, Sturmius Tuschmann, *Stochastic Graphon Games with Interventions*,
+  arXiv:2507.00561 (2025) (source licensed under CC BY 4.0).
 -/
 
 open scoped InnerProductSpace Topology

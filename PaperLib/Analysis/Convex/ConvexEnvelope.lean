@@ -333,13 +333,13 @@ private lemma sum_abelWeight_gt {r : ℕ} (a : Fin r → ℝ) (j : Fin r) :
     Finset.sum_congr rfl fun t _ ↦ by congr 2
   rw [hshift, Finset.sum_range_sub' (fun t ↦ abelTail a ((j : ℕ) + 1 + t)) (r - j),
     show (j : ℕ) + 1 + (r - j) = r + 1 by omega, add_zero, abelTail_succ_ge a le_rfl, sub_zero]
-  exact abelTail_succ_lt a j.2
+  exact abelTail_succ_lt a j.isLt
 
 private lemma sum_abelWeight_mul_natCast {r : ℕ} (a : Fin r → ℝ) :
     ∑ k : Fin (r + 1), abelWeight a k * (k : ℝ) = ∑ j : Fin r, a j := by
   have hk_eq : ∀ k : Fin (r + 1),
       (k : ℝ) = ∑ j : Fin r, if (j : ℕ) < k then (1 : ℝ) else 0 := fun k ↦ by
-    rw [Finset.sum_boole, Fin.card_filter_val_lt, min_eq_right (Nat.le_of_lt_succ k.2)]
+    rw [Finset.sum_boole, Fin.card_filter_val_lt, min_eq_right (Nat.le_of_lt_succ k.isLt)]
   calc
     ∑ k : Fin (r + 1), abelWeight a k * (k : ℝ)
         = ∑ k : Fin (r + 1), ∑ j : Fin r, if (j : ℕ) < k then abelWeight a k else 0 :=
@@ -543,7 +543,7 @@ theorem isConvexEnvelopeOn_l1Norm_l0Card (n : Type*) [Fintype n] :
       _ = S.card := Set.ncard_coe_finset S
       _ ≤ (Finset.univ.filter fun j : Fin r ↦ (j : ℕ) < k).card := Finset.card_image_le
       _ = min r (k : ℕ) := Fin.card_filter_val_lt
-      _ = (k : ℕ) := min_eq_right (Nat.le_of_lt_succ k.2)
+      _ = (k : ℕ) := min_eq_right (Nat.le_of_lt_succ k.isLt)
   have hx_eq : ∑ k : Fin (r + 1), abelWeight a k • v k = x := by
     rw [sum_abelWeight_smul_partialSum a basis]
     ext i; simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
@@ -704,7 +704,7 @@ private lemma isConvexEnvelopeOn_nuclear_rank_fin (m n : ℕ) :
   let D : Matrix.CompactSVD m n r := Matrix.canonicalThinSVD X
   have hD : D.IsOrderedThinSVD X := Matrix.isOrderedThinSVD_canonicalThinSVD X
   have ha_le_one : ∀ j : Fin r, D.s j ≤ 1 := fun j ↦ by
-    have h0 : 0 < min m n := lt_of_le_of_lt (Nat.zero_le _) j.2
+    have h0 : 0 < min m n := lt_of_le_of_lt (Nat.zero_le _) j.isLt
     calc
       D.s j ≤ D.s ⟨0, h0⟩ := hD.2 (Fin.mk_le_mk.mpr (Nat.zero_le _))
       _ = ‖(Matrix.toEuclideanLin X).toContinuousLinearMap‖ :=
@@ -744,7 +744,7 @@ private lemma isConvexEnvelopeOn_nuclear_rank_fin (m n : ℕ) :
         Finset.univ.filter fun j : Fin r ↦ (j : ℕ) < k := by
       ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Dk, d]
       split_ifs with hlt <;> norm_num [hlt]
-    rw [hfilt, Fin.card_filter_val_lt, min_eq_right (Nat.le_of_lt_succ k.2)]
+    rw [hfilt, Fin.card_filter_val_lt, min_eq_right (Nat.le_of_lt_succ k.isLt)]
   have hX_eq : ∑ k : Fin (r + 1), abelWeight D.s k • P k = X := by
     have hsum : ∑ k : Fin (r + 1), abelWeight D.s k • P k =
         ∑ k : Fin (r + 1), abelWeight D.s k •

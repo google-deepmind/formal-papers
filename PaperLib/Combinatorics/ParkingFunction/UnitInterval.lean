@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.ParkingFunction.Excess
+public import PaperLib.Combinatorics.ParkingFunction.OutcomeFiber
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
@@ -8,9 +9,11 @@ import Mathlib.Algebra.BigOperators.Intervals
 /-!
 # Sequential Parking Simulation and Unit Interval Parking Functions
 
-This module develops the sequential greedy parking simulation on `Fin n → Fin n` using zero-indexed
-slots (`0` through `n - 1`), the induced outcome permutation `Combinatorics.parkingOutcome`, car
-displacements and lucky cars, and the theory of unit interval parking functions.
+This module develops the sequential greedy parking simulation on `Fin n → Fin n` on top of
+`Combinatorics.firstAvailableSpot`, `Combinatorics.classicalOutcome`, and
+`Combinatorics.parkingOutcomePerm` using zero-indexed slots (`0` through `n - 1`), the induced
+outcome permutation `Combinatorics.parkingOutcome`, car displacements and lucky cars, and the
+theory of unit interval parking functions.
 
 In the sequential parking process, cars `0, 1, …, n - 1` arrive in order with preferences
 `x 0, x 1, …, x (n - 1) : Fin n`. Under the classical greedy rule (`Combinatorics.parkSpot?`),
@@ -75,17 +78,19 @@ criteria together with Hadaway's multiplicity bound `prefCount x j ≤ 2` and pr
   `Combinatorics.unitIntervalParkingFunctions_subset_parkingFunctions`:
   unit-interval simulation, displacement-at-most-one characterization, monotone and injective
   criteria, multiplicity/prefix bounds, and the finset of unit-interval parking functions.
-* `Combinatorics.isUnitIntervalParkingFunction_witness_fin3`,
-  `Combinatorics.isParkingFunction_nonUnitInterval_witness_fin3`,
-  `Combinatorics.not_isUnitIntervalParkingFunction_witness_fin3`,
-  `Combinatorics.carDisplacement_nonUnitInterval_witness_fin3`,
-  `Combinatorics.isParkingFunction_allZeros_fin3`,
+* `Combinatorics.isParkingFunction_allZeros_fin3`,
   `Combinatorics.two_lt_prefCount_allZeros_fin3`,
   `Combinatorics.not_isUnitIntervalParkingFunction_allZeros_fin3`:
-  nontrivial positive and negative separating witnesses on `Fin 3`.
+  nontrivial all-zeros witness on `Fin 3`.
+
+## References
+
+* S. Alex Bradt, Jennifer Elder, Pamela E. Harris, Gordon Rojas Kirby, Eva Reutercrona, et al.,
+  *Unit interval parking functions and the $r$-Fubini numbers*, arXiv:2401.06937 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Combinatorics
 
@@ -95,47 +100,46 @@ section SequentialSimulation
 
 /-- Given a set `occ` of already-occupied parking slots in `Fin n` and a preferred slot `pref`,
 `parkSpot? occ pref` returns the smallest unoccupied slot `s ≥ pref`, or `none` if all slots
-`≥ pref` are already occupied. -/
-def parkSpot? {n : ℕ} (occ : Finset (Fin n)) (pref : Fin n) : Option (Fin n) :=
-  (List.finRange n).find? fun s ↦ decide (pref ≤ s ∧ s ∉ occ)
-
-/-- Definitional unfolding of `Combinatorics.parkSpot?`. -/
-theorem parkSpot?_def {n : ℕ} (occ : Finset (Fin n)) (pref : Fin n) :
-    parkSpot? occ pref = (List.finRange n).find? fun s ↦ decide (pref ≤ s ∧ s ∉ occ) :=
-  rfl
+`≥ pref` are already occupied. Factored onto `Combinatorics.firstAvailableSpot`. -/
+@[expose] def parkSpot? {n : ℕ} (occ : Finset (Fin n)) (pref : Fin n) : Option (Fin n) :=
+  firstAvailableSpot occ pref
 
 /-- `parkSpot? occ pref` succeeds if and only if some unoccupied slot `s ≥ pref` exists. -/
-@[simp, grind =]
+@[grind =]
 theorem parkSpot?_isSome_iff {n : ℕ} (occ : Finset (Fin n)) (pref : Fin n) :
-    (parkSpot? occ pref).isSome ↔ ∃ s : Fin n, pref ≤ s ∧ s ∉ occ := by
-  rw [parkSpot?_def, List.find?_isSome]
-  simp [List.mem_finRange]
+    (parkSpot? occ pref).isSome ↔ ∃ s : Fin n, pref ≤ s ∧ s ∉ occ :=
+  firstAvailableSpot_isSome_iff
 
 /-- `parkSpot? occ pref` returns `none` if and only if every slot `s ≥ pref` is occupied. -/
-@[simp, grind =]
+@[grind =]
 theorem parkSpot?_eq_none_iff {n : ℕ} (occ : Finset (Fin n)) (pref : Fin n) :
-    parkSpot? occ pref = none ↔ ∀ s : Fin n, pref ≤ s → s ∈ occ := by
-  rw [parkSpot?_def, List.find?_eq_none]
-  simp [List.mem_finRange]
+    parkSpot? occ pref = none ↔ ∀ s : Fin n, pref ≤ s → s ∈ occ :=
+  firstAvailableSpot_eq_none_iff
 
 /-- `parkSpot? occ pref = some s` if and only if `s` is unoccupied, `pref ≤ s`, and every slot
 strictly between `pref` and `s` (inclusive of `pref`) is occupied. -/
 theorem parkSpot?_eq_some_iff {n : ℕ} (occ : Finset (Fin n)) (pref s : Fin n) :
     parkSpot? occ pref = some s ↔
-      pref ≤ s ∧ s ∉ occ ∧ ∀ t : Fin n, pref ≤ t → t < s → t ∈ occ := by
-  rw [parkSpot?_def, List.find?_eq_some_iff_getElem]
+      pref ≤ s ∧ s ∉ occ ∧ ∀ t : Fin n, pref ≤ t → t < s → t ∈ occ :=
+  firstAvailableSpot_eq_some_iff
+
+/-- List-search unfolding of `Combinatorics.parkSpot?`. -/
+theorem parkSpot?_def {n : ℕ} (occ : Finset (Fin n)) (pref : Fin n) :
+    parkSpot? occ pref = (List.finRange n).find? fun s ↦ decide (pref ≤ s ∧ s ∉ occ) := by
+  refine Option.ext fun s ↦ ?_
+  rw [parkSpot?_eq_some_iff, List.find?_eq_some_iff_getElem]
   simp only [decide_eq_true_eq, List.length_finRange, List.getElem_finRange]
   constructor
+  · rintro ⟨hpref, hnot, hprev⟩
+    refine ⟨⟨hpref, hnot⟩, s.val, s.isLt, rfl, fun j hj ↦ ?_⟩
+    simpa using (lt_or_ge ⟨j, lt_trans hj s.isLt⟩ pref).imp_right fun hpt ↦
+      hprev ⟨j, lt_trans hj s.isLt⟩ hpt hj
   · rintro ⟨⟨hpref, hnot⟩, i, hi, hcast, hprev⟩
     have his : (⟨i, hi⟩ : Fin n) = s := by simpa [Fin.ext_iff] using hcast
     subst his
     refine ⟨hpref, hnot, fun t hpt hts ↦ ?_⟩
-    have hnot_true : t < pref ∨ t ∈ occ := by simpa using hprev t.1 hts
+    have hnot_true : t < pref ∨ t ∈ occ := by simpa using hprev t.val hts
     exact hnot_true.elim (fun h ↦ absurd hpt (not_le_of_gt h)) id
-  · rintro ⟨hpref, hnot, hprev⟩
-    refine ⟨⟨hpref, hnot⟩, s.1, s.isLt, rfl, fun j hj ↦ ?_⟩
-    simpa using (lt_or_ge ⟨j, lt_trans hj s.isLt⟩ pref).imp_right fun hpt ↦
-      hprev ⟨j, lt_trans hj s.isLt⟩ hpt hj
 
 /-- `parkSpot? occ pref = some s` if and only if `s` is the least unoccupied slot `≥ pref`. -/
 theorem parkSpot?_eq_some_iff_isLeast {n : ℕ} (occ : Finset (Fin n)) (pref s : Fin n) :
@@ -152,92 +156,138 @@ theorem parkSpot?_eq_some_iff_isLeast {n : ℕ} (occ : Finset (Fin n)) (pref s :
 
 /-- Sequential simulation of the first `k` cars (`0 ≤ k ≤ n`) under preference vector `x`:
 returns `some occ` with the occupied slot set after `k` cars park, or `none` if any of the first
-`k` cars fails to find a slot. -/
-def parkPrefix {n : ℕ} (x : Fin n → Fin n) : (k : ℕ) → k ≤ n → Option (Finset (Fin n))
-  | 0, _ => some ∅
-  | k + 1, hk =>
-    (parkPrefix x k (Nat.le_of_succ_le hk)).bind fun occ ↦
-      (parkSpot? occ (x ⟨k, hk⟩)).map fun s ↦ insert s occ
+`k` cars fails to find a slot. Factored onto `Combinatorics.classicalOccupiedPrefix` and
+`Combinatorics.classicalOutcome`. -/
+@[expose] def parkPrefix {n : ℕ} (x : Fin n → Fin n) (k : ℕ) (_hk : k ≤ n) :
+    Option (Finset (Fin n)) :=
+  if ∀ i : Fin n, i.val < k → (classicalOutcome x i).isSome then
+    some (classicalOccupiedPrefix x k)
+  else
+    none
 
 /-- After cars `0, …, i - 1` have parked, `parkCar? x i` returns the slot assigned to car `i`, or
 `none` if car `i` or an earlier car fails to park. -/
-def parkCar? {n : ℕ} (x : Fin n → Fin n) (i : Fin n) : Option (Fin n) :=
-  (parkPrefix x i.1 i.isLt.le).bind fun occ ↦ parkSpot? occ (x i)
+@[expose] def parkCar? {n : ℕ} (x : Fin n → Fin n) (i : Fin n) : Option (Fin n) :=
+  (parkPrefix x i.val i.isLt.le).bind fun occ ↦ parkSpot? occ (x i)
 
 /-- Prefix simulation of `0` cars always returns `some ∅`. -/
 @[simp, grind =]
 theorem parkPrefix_zero {n : ℕ} (x : Fin n → Fin n) (h0 : 0 ≤ n := Nat.zero_le n) :
-    parkPrefix x 0 h0 = some ∅ :=
-  rfl
+    parkPrefix x 0 h0 = some ∅ := by
+  rw [parkPrefix, ite_eq_left_iff.mpr fun h ↦ absurd (fun i hi ↦ absurd hi (Nat.not_lt_zero _)) h,
+    classicalOccupiedPrefix]
+
+private theorem parkPrefix_eq_some_iff_forall {n : ℕ} {x : Fin n → Fin n} {k : ℕ}
+    {hk : k ≤ n} {occ : Finset (Fin n)} :
+    parkPrefix x k hk = some occ ↔
+      (∀ i : Fin n, i.val < k → (classicalOutcome x i).isSome) ∧
+        occ = classicalOccupiedPrefix x k := by
+  unfold parkPrefix
+  split_ifs with h
+  · exact ⟨fun hocc ↦ ⟨h, (Option.some.inj hocc).symm⟩, fun ⟨_, hocc⟩ ↦ congrArg some hocc.symm⟩
+  · exact ⟨fun hocc ↦ False.elim hocc, fun ⟨hall, _⟩ ↦ absurd hall h⟩
 
 /-- One-step recursion for `Combinatorics.parkPrefix`. -/
 theorem parkPrefix_succ {n : ℕ} (x : Fin n → Fin n) {k : ℕ} (hk : k + 1 ≤ n) :
     parkPrefix x (k + 1) hk =
       (parkPrefix x k (Nat.le_of_succ_le hk)).bind fun occ ↦
-        (parkSpot? occ (x ⟨k, hk⟩)).map fun s ↦ insert s occ :=
-  rfl
+        (parkSpot? occ (x ⟨k, hk⟩)).map fun s ↦ insert s occ := by
+  by_cases hprev : ∀ i : Fin n, i.val < k → (classicalOutcome x i).isSome
+  · have hpk : parkPrefix x k (Nat.le_of_succ_le hk) = some (classicalOccupiedPrefix x k) := by
+      rw [parkPrefix, ite_eq_left_iff.mpr fun h ↦ absurd hprev h]
+    rw [hpk, Option.bind_some]
+    have hfind : parkSpot? (classicalOccupiedPrefix x k) (x ⟨k, hk⟩) =
+        classicalOutcome x ⟨k, hk⟩ :=
+      rfl
+    rw [hfind]
+    cases hco : classicalOutcome x ⟨k, hk⟩ with
+    | none =>
+      have hfail : ¬ ∀ i : Fin n, i.val < k + 1 → (classicalOutcome x i).isSome := fun hall ↦ by
+        have h := hall ⟨k, hk⟩ (Nat.lt_succ_self k)
+        rw [hco] at h
+        exact Bool.false_ne_true h
+      rw [parkPrefix, ite_eq_right_iff.mpr fun h ↦ absurd h hfail]
+      rfl
+    | some s =>
+      have hall : ∀ i : Fin n, i.val < k + 1 → (classicalOutcome x i).isSome := fun i hi ↦ by
+        rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hlt | heq
+        · exact hprev i hlt
+        · have hieq : i = ⟨k, hk⟩ := Fin.ext heq
+          rw [hieq, hco]
+          rfl
+      have hsuc : parkPrefix x (k + 1) hk = some (classicalOccupiedPrefix x (k + 1)) := by
+        rw [parkPrefix, ite_eq_left_iff.mpr fun h ↦ absurd hall h]
+      rw [hsuc, Option.map_some, Option.some.injEq]
+      ext t
+      have hkn : k < n := hk
+      have hco' : firstAvailableSpot (classicalOccupiedPrefix x k) (x ⟨k, hkn⟩) = some s := hco
+      simp only [classicalOccupiedPrefix, hkn, ↓reduceDIte, hco', Option.elim_some,
+        Finset.mem_union, Finset.mem_singleton, Finset.mem_insert]
+      exact or_comm
+  · have hpk : parkPrefix x k (Nat.le_of_succ_le hk) = none := by
+      rw [parkPrefix, ite_eq_right_iff.mpr fun h ↦ absurd h hprev]
+    have hfail : ¬ ∀ i : Fin n, i.val < k + 1 → (classicalOutcome x i).isSome := fun hall ↦
+      hprev fun i hi ↦ hall i (Nat.lt_succ_of_lt hi)
+    rw [parkPrefix, ite_eq_right_iff.mpr fun h ↦ absurd h hfail, hpk]
+    rfl
 
 /-- Definitional unfolding of `Combinatorics.parkCar?`. -/
 theorem parkCar?_def {n : ℕ} (x : Fin n → Fin n) (i : Fin n) :
-    parkCar? x i = (parkPrefix x i.1 i.isLt.le).bind fun occ ↦ parkSpot? occ (x i) :=
+    parkCar? x i = (parkPrefix x i.val i.isLt.le).bind fun occ ↦ parkSpot? occ (x i) :=
   rfl
+
+private theorem parkCar?_eq_classicalOutcome {n : ℕ} {x : Fin n → Fin n} {i : Fin n}
+    (hprev : ∀ j : Fin n, j.val < i.val → (classicalOutcome x j).isSome) :
+    parkCar? x i = classicalOutcome x i := by
+  have hpk : parkPrefix x i.val i.isLt.le = some (classicalOccupiedPrefix x i.val) := by
+    rw [parkPrefix, ite_eq_left_iff.mpr fun h ↦ absurd hprev h]
+  rw [parkCar?_def, hpk, Option.bind_some]
+  rfl
+
+private theorem parkCar?_eq_some_iff {n : ℕ} {x : Fin n → Fin n} {i s : Fin n} :
+    parkCar? x i = some s ↔
+      (∀ j : Fin n, j.val < i.val → (classicalOutcome x j).isSome) ∧
+        classicalOutcome x i = some s := by
+  rw [parkCar?_def, Option.bind_eq_some_iff]
+  constructor
+  · rintro ⟨occ, hocc, hspot⟩
+    obtain ⟨hprev, rfl⟩ := parkPrefix_eq_some_iff_forall.mp hocc
+    exact ⟨hprev, hspot⟩
+  · rintro ⟨hprev, hco⟩
+    exact ⟨classicalOccupiedPrefix x i.val, parkPrefix_eq_some_iff_forall.mpr ⟨hprev, rfl⟩, hco⟩
 
 /-- Success of `parkPrefix` is downward closed in the prefix length `k`. -/
 theorem parkPrefix_isSome_mono {n : ℕ} {x : Fin n → Fin n} {j k : ℕ}
     {hj : j ≤ n} {hk : k ≤ n} (hjk : j ≤ k) :
     (parkPrefix x k hk).isSome → (parkPrefix x j hj).isSome := by
-  induction k generalizing j with
-  | zero =>
-    intro _
-    obtain rfl : j = 0 := Nat.eq_zero_of_le_zero hjk
-    simp
-  | succ k ih =>
-    intro hsucc
-    rcases Nat.eq_or_lt_of_le hjk with rfl | hlt
-    · exact hsucc
-    · rw [parkPrefix_succ] at hsucc
-      rcases Option.isSome_iff_exists.mp hsucc with ⟨occ', hocc'⟩
-      rw [Option.bind_eq_some_iff] at hocc'
-      rcases hocc' with ⟨occ, hocc, _⟩
-      exact ih (Nat.lt_succ_iff.mp hlt) (Option.isSome_iff_exists.mpr ⟨occ, hocc⟩)
+  intro hsucc
+  obtain ⟨occ, hocc⟩ := Option.isSome_iff_exists.mp hsucc
+  obtain ⟨hall, _⟩ := parkPrefix_eq_some_iff_forall.mp hocc
+  rw [parkPrefix, ite_eq_left_iff.mpr fun h ↦ absurd (fun i hi ↦ hall i (lt_of_lt_of_le hi hjk)) h]
+  rfl
 
 /-- `parkPrefix x k hk` succeeds if and only if every car `i` with `i < k` successfully parks. -/
 theorem parkPrefix_isSome_iff_forall {n : ℕ} (x : Fin n → Fin n) {k : ℕ} (hk : k ≤ n) :
-    (parkPrefix x k hk).isSome ↔ ∀ i : Fin n, i.1 < k → (parkCar? x i).isSome := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    constructor
-    · intro hsucc i hi
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hlt | heq
-      · exact (ih (Nat.le_of_succ_le hk)).mp
-          (parkPrefix_isSome_mono (Nat.le_succ k) hsucc) i hlt
-      · have hieq : i = ⟨k, hk⟩ := Fin.ext heq
-        subst hieq
-        rw [parkPrefix_succ] at hsucc
-        rcases Option.isSome_iff_exists.mp hsucc with ⟨occ', hocc'⟩
-        rw [Option.bind_eq_some_iff] at hocc'
-        rcases hocc' with ⟨occ, hocc, hmap⟩
-        rw [Option.map_eq_some_iff] at hmap
-        rcases hmap with ⟨s, hs, _⟩
-        rw [parkCar?_def, hocc]
-        exact Option.isSome_iff_exists.mpr ⟨s, hs⟩
-    · intro hfor
-      have hprev : (parkPrefix x k (Nat.le_of_succ_le hk)).isSome :=
-        (ih (Nat.le_of_succ_le hk)).mpr fun i hi ↦ hfor i (Nat.lt_succ_of_lt hi)
-      rcases Option.isSome_iff_exists.mp hprev with ⟨occ, hocc⟩
-      have hcar := hfor ⟨k, hk⟩ (Nat.lt_succ_self k)
-      rw [parkCar?_def, hocc] at hcar
-      rcases Option.isSome_iff_exists.mp hcar with ⟨s, hs⟩
-      simp only [Option.bind_some] at hs
-      rw [parkPrefix_succ]
-      exact Option.isSome_iff_exists.mpr ⟨insert s occ, by simp [hocc, hs]⟩
+    (parkPrefix x k hk).isSome ↔ ∀ i : Fin n, i.val < k → (parkCar? x i).isSome := by
+  constructor
+  · intro hsucc i hi
+    obtain ⟨occ, hocc⟩ := Option.isSome_iff_exists.mp hsucc
+    obtain ⟨hall, _⟩ := parkPrefix_eq_some_iff_forall.mp hocc
+    rw [parkCar?_eq_classicalOutcome fun j hj ↦ hall j (hj.trans hi)]
+    exact hall i hi
+  · intro hfor
+    have hall : ∀ i : Fin n, i.val < k → (classicalOutcome x i).isSome := fun i hi ↦ by
+      obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp (hfor i hi)
+      rw [(parkCar?_eq_some_iff.mp hs).2]
+      rfl
+    rw [parkPrefix, ite_eq_left_iff.mpr fun h ↦ absurd hall h]
+    rfl
 
 /-- When `parkPrefix x k hk = some occ`, the elements of `occ` are precisely the slots assigned to
 cars `i < k`. -/
 theorem mem_parkPrefix_iff {n : ℕ} {x : Fin n → Fin n} {k : ℕ} {hk : k ≤ n}
     {occ : Finset (Fin n)} (h : parkPrefix x k hk = some occ) (s : Fin n) :
-    s ∈ occ ↔ ∃ i : Fin n, i.1 < k ∧ parkCar? x i = some s := by
+    s ∈ occ ↔ ∃ i : Fin n, i.val < k ∧ parkCar? x i = some s := by
   induction k generalizing occ with
   | zero =>
     rw [parkPrefix_zero] at h
@@ -265,15 +315,6 @@ theorem mem_parkPrefix_iff {n : ℕ} {x : Fin n → Fin n} {k : ℕ} {hk : k ≤
         rw [hcar, Option.some.injEq] at hci
         exact Or.inl hci.symm
 
-private theorem parkPrefix_subset_of_le {n : ℕ} {x : Fin n → Fin n} {j k : ℕ}
-    {hj : j ≤ n} {hk : k ≤ n} {occ₁ occ₂ : Finset (Fin n)}
-    (hjk : j ≤ k) (h₁ : parkPrefix x j hj = some occ₁)
-    (h₂ : parkPrefix x k hk = some occ₂) :
-    occ₁ ⊆ occ₂ := by
-  intro s hs
-  obtain ⟨i, hij, hci⟩ := (mem_parkPrefix_iff h₁ s).mp hs
-  exact (mem_parkPrefix_iff h₂ s).mpr ⟨i, lt_of_lt_of_le hij hjk, hci⟩
-
 /-- When `parkPrefix x k hk = some occ`, exactly `k` slots are occupied. -/
 theorem card_parkPrefix_eq {n : ℕ} {x : Fin n → Fin n} {k : ℕ} {hk : k ≤ n}
     {occ : Finset (Fin n)} (h : parkPrefix x k hk = some occ) :
@@ -292,152 +333,19 @@ theorem card_parkPrefix_eq {n : ℕ} {x : Fin n → Fin n} {k : ℕ} {hk : k ≤
     have hnot : s₀ ∉ occ₀ := ((parkSpot?_eq_some_iff occ₀ (x ⟨k, hk⟩) s₀).mp hs₀).2.1
     rw [Finset.card_insert_of_notMem hnot, ih hocc₀]
 
-private theorem parkCar?_injOn {n : ℕ} {x : Fin n → Fin n} {k : ℕ} {hk : k ≤ n}
-    (h : (parkPrefix x k hk).isSome) {i₁ i₂ : Fin n} (hi₁ : i₁.1 < k) (hi₂ : i₂.1 < k)
-    {s : Fin n} (hs₁ : parkCar? x i₁ = some s) (hs₂ : parkCar? x i₂ = some s) :
-    i₁ = i₂ := by
-  wlog hle : i₁.1 ≤ i₂.1 generalizing i₁ i₂
-  · exact (this hi₂ hi₁ hs₂ hs₁ (le_of_not_ge hle)).symm
-  rcases eq_or_lt_of_le hle with heq | hlt
-  · exact Fin.ext heq
-  · have hpi₂ : (parkPrefix x i₂.1 i₂.isLt.le).isSome :=
-      parkPrefix_isSome_mono (Nat.le_of_lt hi₂) h
-    rcases Option.isSome_iff_exists.mp hpi₂ with ⟨occ₂, hocc₂⟩
-    have hs_in : s ∈ occ₂ := (mem_parkPrefix_iff hocc₂ s).mpr ⟨i₁, hlt, hs₁⟩
-    rw [parkCar?_def, hocc₂] at hs₂
-    have hs_not : s ∉ occ₂ := ((parkSpot?_eq_some_iff occ₂ (x i₂) s).mp hs₂).2.1
-    exact absurd hs_in hs_not
-
-private theorem parkPrefix_isSome_of_isParkingFunction {n : ℕ} {x : Fin n → Fin n}
-    (hx : IsParkingFunction x) :
-    ∀ (k : ℕ) (hk : k ≤ n), (parkPrefix x k hk).isSome := by
-  intro k hk
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hprev := ih (Nat.le_of_succ_le hk)
-    rcases Option.isSome_iff_exists.mp hprev with ⟨occ, hocc⟩
-    rw [parkPrefix_succ, hocc]
-    dsimp only [Option.bind_some]
-    by_contra hnone
-    have hspot : parkSpot? occ (x ⟨k, hk⟩) = none := by
-      cases hq : parkSpot? occ (x ⟨k, hk⟩) with
-      | none => rfl
-      | some s =>
-        exfalso
-        apply hnone
-        simp [hq]
-    let E : Finset (Fin n) := Finset.univ.filter fun s ↦ s ∉ occ
-    have hE_ne : E.Nonempty := by
-      have hcard : occ.card = k := card_parkPrefix_eq hocc
-      have hcompl : E = Finset.univ \ occ := by
-        ext s
-        simp [E]
-      have hpos : 0 < E.card := by
-        rw [hcompl, Finset.card_sdiff]
-        simp only [Finset.inter_univ, Finset.card_univ, Fintype.card_fin, hcard]
-        omega
-      exact Finset.card_pos.mp hpos
-    let s₀ : Fin n := E.max' hE_ne
-    have hs₀_mem : s₀ ∈ E := Finset.max'_mem E hE_ne
-    have hs₀_not : s₀ ∉ occ := (Finset.mem_filter.mp hs₀_mem).2
-    have hgt_occ : ∀ s : Fin n, s₀ < s → s ∈ occ := by
-      intro s hlt
-      by_contra hs_not
-      have hsE : s ∈ E := Finset.mem_filter.mpr ⟨Finset.mem_univ s, hs_not⟩
-      exact not_le_of_gt hlt (Finset.le_max' E s hsE)
-    have hlt_pref : s₀ < x ⟨k, hk⟩ := by
-      by_contra hle
-      have hx_occ : s₀ ∈ occ := (parkSpot?_eq_none_iff occ (x ⟨k, hk⟩)).mp hspot s₀
-        (not_lt.mp hle)
-      exact hs₀_not hx_occ
-    let S : Finset (Fin n) := Finset.univ.filter fun s ↦ s₀ < s
-    let I : Finset (Fin n) := Finset.univ.filter fun i ↦ s₀ < x i
-    have hSI : ∀ s ∈ S, ∃ i : Fin n, i.1 < k ∧ parkCar? x i = some s ∧ s₀ < x i := by
-      intro s hs
-      have hsmem : s ∈ occ := hgt_occ s (Finset.mem_filter.mp hs).2
-      obtain ⟨i, hik, hci⟩ := (mem_parkPrefix_iff hocc s).mp hsmem
-      have hip : (parkPrefix x i.1 i.isLt.le).isSome :=
-        parkPrefix_isSome_mono (Nat.le_of_lt hik) hprev
-      rcases Option.isSome_iff_exists.mp hip with ⟨occ_i, hocc_i⟩
-      have hsub : occ_i ⊆ occ := parkPrefix_subset_of_le (Nat.le_of_lt hik) hocc_i hocc
-      have hs₀_not_i : s₀ ∉ occ_i := fun hm ↦ hs₀_not (hsub hm)
-      rw [parkCar?_def, hocc_i] at hci
-      have hspot_i := (parkSpot?_eq_some_iff occ_i (x i) s).mp hci
-      have hlt_i : s₀ < x i := by
-        by_contra hle_i
-        exact hs₀_not_i (hspot_i.2.2 s₀ (not_lt.mp hle_i) (Finset.mem_filter.mp hs).2)
-      exact ⟨i, hik, (by rw [parkCar?_def, hocc_i]; exact hci), hlt_i⟩
-    have hcard_lt : S.card < I.card := by
-      let I₀ := I.erase ⟨k, hk⟩
-      have hk_in : ⟨k, hk⟩ ∈ I := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt_pref⟩
-      have hI_eq : I.card = I₀.card + 1 := (Finset.card_erase_add_one hk_in).symm
-      have hS_le : S.card ≤ I₀.card := by
-        refine Finset.card_le_card_of_injOn
-          (fun s ↦ if hs : s ∈ S then (hSI s hs).choose else ⟨k, hk⟩)
-          (fun s hs ↦ ?_) (fun s₁ hs₁ s₂ hs₂ heq ↦ ?_)
-        · dsimp only
-          split_ifs with hs'
-          · have hspec := (hSI s hs').choose_spec
-            exact Finset.mem_erase.mpr
-              ⟨fun hki ↦ Nat.ne_of_lt hspec.1 (congrArg Fin.val hki),
-               Finset.mem_filter.mpr ⟨Finset.mem_univ _, hspec.2.2⟩⟩
-          · exact absurd hs hs'
-        · dsimp only at heq
-          split_ifs at heq with hs₁' hs₂'
-          · have h1 := (hSI s₁ hs₁').choose_spec
-            have h2 := (hSI s₂ hs₂').choose_spec
-            rw [heq] at h1
-            exact Option.some.inj (h1.2.1.symm.trans h2.2.1)
-          · exact absurd hs₂ hs₂'
-          · exact absurd hs₁ hs₁'
-          · exact absurd hs₁ hs₁'
-      omega
-    have hScard : S.card = n - (s₀.1 + 1) := by
-      rw [← Nat.card_Ico (s₀.1 + 1) n]
-      refine Finset.card_bij (fun s _ ↦ s.1)
-        (fun s hs ↦ Finset.mem_Ico.mpr ⟨(Finset.mem_filter.mp hs).2, s.isLt⟩)
-        (fun _ _ _ _ h ↦ Fin.ext h)
-        (fun m hm ↦ ⟨⟨m, (Finset.mem_Ico.mp hm).2⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_Ico.mp hm).1⟩, rfl⟩)
-    have hpart : (Finset.univ.filter fun i : Fin n ↦ x i ≤ s₀).card + I.card = n := by
-      have hcompl : I = Finset.univ.filter fun i : Fin n ↦ ¬ x i ≤ s₀ := by
-        ext i
-        simp [I, not_le]
-      rw [hcompl, Finset.card_filter_add_card_filter_not, Finset.card_univ, Fintype.card_fin]
-    have hx_le := (isParkingFunction_iff.mp hx) s₀
-    omega
-
 /-- Sequential greedy parking succeeds on all `n` cars if and only if `x` is a parking
 function. -/
 theorem parkPrefix_isSome_iff_isParkingFunction {n : ℕ} (x : Fin n → Fin n) :
     (parkPrefix x n le_rfl).isSome ↔ IsParkingFunction x := by
+  rw [parkPrefix_isSome_iff_forall, ← forall_classicalOutcome_isSome_iff_isParkingFunction]
   constructor
-  · intro hsucc
-    rcases Option.isSome_iff_exists.mp hsucc with ⟨occ, hocc⟩
-    have huniv : occ = Finset.univ :=
-      Finset.eq_univ_of_card occ (by rw [card_parkPrefix_eq hocc, Fintype.card_fin])
-    have hall : ∀ i : Fin n, (parkCar? x i).isSome :=
-      fun i ↦ (parkPrefix_isSome_iff_forall x le_rfl).mp hsucc i i.isLt
-    let f : Fin n → Fin n := fun i ↦ (parkCar? x i).get (hall i)
-    have hinj : Function.Injective f := fun i₁ i₂ h ↦ by
-      have h1 : parkCar? x i₁ = some (f i₁) := (Option.some_get (hall i₁)).symm
-      have h2 : parkCar? x i₂ = some (f i₁) := h ▸ (Option.some_get (hall i₂)).symm
-      exact parkCar?_injOn hsucc i₁.isLt i₂.isLt h1 h2
-    let σ : Equiv.Perm (Fin n) := Equiv.ofBijective f (Finite.injective_iff_bijective.mp hinj)
-    refine (isParkingFunction_iff_exists_perm_le x).mpr ⟨σ.symm, fun j ↦ ?_⟩
-    have hcar : parkCar? x (σ.symm j) = some j := by
-      have hget : parkCar? x (σ.symm j) = some (f (σ.symm j)) :=
-        (Option.some_get (hall (σ.symm j))).symm
-      have hσ : f (σ.symm j) = σ (σ.symm j) := rfl
-      rw [hget, hσ, σ.apply_symm_apply]
-    have hpi : (parkPrefix x (σ.symm j).1 (σ.symm j).isLt.le).isSome :=
-      parkPrefix_isSome_mono (Nat.le_of_lt (σ.symm j).isLt) hsucc
-    rcases Option.isSome_iff_exists.mp hpi with ⟨occ_j, hocc_j⟩
-    rw [parkCar?_def, hocc_j] at hcar
-    exact ((parkSpot?_eq_some_iff occ_j (x (σ.symm j)) j).mp hcar).1
-  · intro hx
-    exact parkPrefix_isSome_of_isParkingFunction hx n le_rfl
+  · intro h i
+    obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp (h i i.isLt)
+    rw [(parkCar?_eq_some_iff.mp hs).2]
+    rfl
+  · intro h i _
+    rw [parkCar?_eq_classicalOutcome fun j _ ↦ h j]
+    exact h i
 
 /-- Every car of a parking function succeeds in finding a parking spot under sequential
 simulation. -/
@@ -448,54 +356,26 @@ theorem parkCar?_isSome_of_isParkingFunction {n : ℕ} {x : Fin n → Fin n}
     ((parkPrefix_isSome_iff_isParkingFunction x).mpr hx) i i.isLt
 
 /-- The permutation `Equiv.Perm (Fin n)` induced by greedy sequential parking of a parking
-function `x`: `parkingOutcome hx i` is the slot into which car `i` parks. -/
-noncomputable def parkingOutcome {n : ℕ} {x : Fin n → Fin n}
+function `x`: `parkingOutcome hx i` is the slot into which car `i` parks. Factored onto
+`Combinatorics.parkingOutcomePerm`. -/
+@[expose] noncomputable def parkingOutcome {n : ℕ} {x : Fin n → Fin n}
     (hx : IsParkingFunction x) : Equiv.Perm (Fin n) :=
-  Equiv.ofBijective
-    (fun i ↦ (parkCar? x i).get (parkCar?_isSome_of_isParkingFunction hx i))
-    (Finite.injective_iff_bijective.mp fun i₁ i₂ h ↦ by
-      have hsucc := (parkPrefix_isSome_iff_isParkingFunction x).mpr hx
-      have h1 : parkCar? x i₁ =
-          some ((parkCar? x i₁).get (parkCar?_isSome_of_isParkingFunction hx i₁)) :=
-        (Option.some_get _).symm
-      have h2 : parkCar? x i₂ =
-          some ((parkCar? x i₁).get (parkCar?_isSome_of_isParkingFunction hx i₁)) :=
-        h ▸ (Option.some_get _).symm
-      have hle : i₁.1 ≤ i₂.1 ∨ i₂.1 ≤ i₁.1 := le_total i₁.1 i₂.1
-      have hinjAux : ∀ a b : Fin n, a.1 ≤ b.1 →
-          parkCar? x a = some ((parkCar? x i₁).get (parkCar?_isSome_of_isParkingFunction hx i₁)) →
-          parkCar? x b = some ((parkCar? x i₁).get (parkCar?_isSome_of_isParkingFunction hx i₁)) →
-          a = b := fun a b hab ha hb ↦ by
-        rcases eq_or_lt_of_le hab with heq | hlt
-        · exact Fin.ext heq
-        · have hpb : (parkPrefix x b.1 b.isLt.le).isSome :=
-            parkPrefix_isSome_mono (Nat.le_of_lt b.isLt) hsucc
-          rcases Option.isSome_iff_exists.mp hpb with ⟨occ_b, hocc_b⟩
-          have hs_in : (parkCar? x i₁).get (parkCar?_isSome_of_isParkingFunction hx i₁) ∈ occ_b :=
-            (mem_parkPrefix_iff hocc_b _).mpr ⟨a, hlt, ha⟩
-          rw [parkCar?_def, hocc_b] at hb
-          have hs_not :
-              (parkCar? x i₁).get (parkCar?_isSome_of_isParkingFunction hx i₁) ∉ occ_b :=
-            ((parkSpot?_eq_some_iff occ_b (x b) _).mp hb).2.1
-          exact absurd hs_in hs_not
-      exact hle.elim (fun h12 ↦ hinjAux i₁ i₂ h12 h1 h2) (fun h21 ↦ (hinjAux i₂ i₁ h21 h2 h1).symm))
+  parkingOutcomePerm x hx
 
 /-- For a parking function `x`, `parkCar? x i` equals `some (parkingOutcome hx i)`. -/
 theorem parkCar?_eq_some_parkingOutcome {n : ℕ} {x : Fin n → Fin n}
     (hx : IsParkingFunction x) (i : Fin n) :
-    parkCar? x i = some (parkingOutcome hx i) :=
-  (Option.some_get (parkCar?_isSome_of_isParkingFunction hx i)).symm
+    parkCar? x i = some (parkingOutcome hx i) := by
+  rw [parkCar?_eq_classicalOutcome fun j _ ↦
+      (forall_classicalOutcome_isSome_iff_isParkingFunction x).mpr hx j,
+    classicalOutcome_eq_some_parkingOutcomePerm x hx i]
+  rfl
 
 /-- Every car parks at or after its preferred slot: `x i ≤ parkingOutcome hx i`. -/
 theorem le_parkingOutcome {n : ℕ} {x : Fin n → Fin n}
     (hx : IsParkingFunction x) (i : Fin n) :
-    x i ≤ parkingOutcome hx i := by
-  have hcar := parkCar?_eq_some_parkingOutcome hx i
-  have hpi : (parkPrefix x i.1 i.isLt.le).isSome :=
-    parkPrefix_isSome_mono i.isLt.le ((parkPrefix_isSome_iff_isParkingFunction x).mpr hx)
-  rcases Option.isSome_iff_exists.mp hpi with ⟨occ, hocc⟩
-  rw [parkCar?_def, hocc] at hcar
-  exact ((parkSpot?_eq_some_iff occ (x i) (parkingOutcome hx i)).mp hcar).1
+    x i ≤ parkingOutcome hx i :=
+  le_parkingOutcomePerm_apply x hx i
 
 /-- Every slot strictly between `x i` and `parkingOutcome hx i` (inclusive of `x i`) is taken by
 an earlier car `(parkingOutcome hx).symm s < i`. -/
@@ -503,19 +383,16 @@ theorem parkingOutcome_symm_lt_of_lt {n : ℕ} {x : Fin n → Fin n}
     (hx : IsParkingFunction x) {i s : Fin n}
     (hxs : x i ≤ s) (hslt : s < parkingOutcome hx i) :
     (parkingOutcome hx).symm s < i := by
-  have hcar := parkCar?_eq_some_parkingOutcome hx i
-  have hpi : (parkPrefix x i.1 i.isLt.le).isSome :=
-    parkPrefix_isSome_mono i.isLt.le ((parkPrefix_isSome_iff_isParkingFunction x).mpr hx)
-  rcases Option.isSome_iff_exists.mp hpi with ⟨occ, hocc⟩
-  rw [parkCar?_def, hocc] at hcar
-  have hs_mem : s ∈ occ :=
-    ((parkSpot?_eq_some_iff occ (x i) (parkingOutcome hx i)).mp hcar).2.2 s hxs hslt
-  obtain ⟨j, hji, hcj⟩ := (mem_parkPrefix_iff hocc s).mp hs_mem
-  rw [parkCar?_eq_some_parkingOutcome hx j, Option.some.injEq] at hcj
+  have hmem := mem_of_firstAvailableSpot_eq_some_of_lt
+    (by rw [← classicalOutcome_eq_firstAvailableSpot,
+          classicalOutcome_eq_some_parkingOutcomePerm x hx i]; rfl)
+    hxs hslt
+  obtain ⟨j, hji, hcj⟩ := mem_classicalOccupiedBefore.mp hmem
+  rw [classicalOutcome_eq_some_parkingOutcomePerm x hx j, Option.some.injEq] at hcj
   have hsymm : (parkingOutcome hx).symm s = j := by
+    change (parkingOutcomePerm x hx).symm s = j
     rw [← hcj, Equiv.symm_apply_apply]
-  rw [hsymm]
-  exact hji
+  exact hsymm ▸ hji
 
 /-- `parkingOutcome hx i` is the least slot `s ≥ x i` not occupied by any earlier car `j < i`. -/
 theorem isLeast_parkingOutcome {n : ℕ} {x : Fin n → Fin n}
@@ -572,9 +449,9 @@ theorem parkingOutcome_of_monotone {n : ℕ} {x : Fin n → Fin n}
     exact not_lt_of_ge ((hmono (le_of_not_gt hkge)).trans hk) hlt
   have hcard : (Finset.univ.filter fun k : Fin n ↦ x k ≤ i).card ≤
       (Finset.univ.filter fun k : Fin n ↦ k < i).card := Finset.card_le_card hsub
-  have hlt_card : (Finset.univ.filter fun k : Fin n ↦ k < i).card = i.1 := by
-    rw [← Finset.card_range i.1]
-    refine Finset.card_bij (fun k _ ↦ k.1)
+  have hlt_card : (Finset.univ.filter fun k : Fin n ↦ k < i).card = i.val := by
+    rw [← Finset.card_range i.val]
+    refine Finset.card_bij (fun k _ ↦ k.val)
       (fun k hk ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hk).2)
       (fun _ _ _ _ h ↦ Fin.ext h)
       (fun m hm ↦ ⟨⟨m, (Finset.mem_range.mp hm).trans i.isLt⟩,
@@ -591,12 +468,8 @@ theorem parkingOutcome_apply_of_monotone {n : ℕ} {x : Fin n → Fin n}
 /-- Car `0` (when `0 < n`) always parks in its preferred slot `x ⟨0, hn⟩`. -/
 theorem parkingOutcome_zero {n : ℕ} {x : Fin n → Fin n}
     (hx : IsParkingFunction x) (hn : 0 < n) :
-    parkingOutcome hx ⟨0, hn⟩ = x ⟨0, hn⟩ := by
-  have hcar := parkCar?_eq_some_parkingOutcome hx ⟨0, hn⟩
-  rw [parkCar?_def, parkPrefix_zero, Option.bind_some] at hcar
-  have hspot := (parkSpot?_eq_some_iff ∅ (x ⟨0, hn⟩) (parkingOutcome hx ⟨0, hn⟩)).mp hcar
-  refine le_antisymm (not_lt.mp fun hlt ↦ ?_) hspot.1
-  exact Finset.notMem_empty (x ⟨0, hn⟩) (hspot.2.2 (x ⟨0, hn⟩) le_rfl hlt)
+    parkingOutcome hx ⟨0, hn⟩ = x ⟨0, hn⟩ :=
+  parkingOutcomePerm_zero x hx hn
 
 end SequentialSimulation
 
@@ -606,7 +479,7 @@ section Displacement
 
 /-- The displacement of car `i` under sequential greedy parking: the distance
 `parkingOutcome hx i - x i` traveled past its preferred slot. -/
-noncomputable def carDisplacement {n : ℕ} {x : Fin n → Fin n}
+@[expose] noncomputable def carDisplacement {n : ℕ} {x : Fin n → Fin n}
     (hx : IsParkingFunction x) (i : Fin n) : ℕ :=
   (parkingOutcome hx i : ℕ) - (x i : ℕ)
 
@@ -643,7 +516,7 @@ theorem carDisplacement_of_monotone {n : ℕ} {x : Fin n → Fin n}
   rw [carDisplacement_def, parkingOutcome_apply_of_monotone hx hmono]
 
 /-- The total displacement of a parking function `x`, defined as `∑ i, carDisplacement hx i`. -/
-noncomputable def totalDisplacement {n : ℕ} {x : Fin n → Fin n}
+@[expose] noncomputable def totalDisplacement {n : ℕ} {x : Fin n → Fin n}
     (hx : IsParkingFunction x) : ℕ :=
   ∑ i : Fin n, carDisplacement hx i
 
@@ -680,7 +553,7 @@ theorem totalDisplacement_le_choose_two {n : ℕ} {x : Fin n → Fin n}
   omega
 
 /-- Car `i` is *lucky* for `x` if it parks in its preferred slot (`carDisplacement hx i = 0`). -/
-def IsLuckyCar {n : ℕ} {x : Fin n → Fin n}
+@[expose] def IsLuckyCar {n : ℕ} {x : Fin n → Fin n}
     (hx : IsParkingFunction x) (i : Fin n) : Prop :=
   carDisplacement hx i = 0
 
@@ -723,7 +596,8 @@ section UnitInterval
 
 /-- One-step unit-interval parking rule: car preferring `pref` tries `pref`, then `(pref : ℕ) + 1`
 if `(pref : ℕ) + 1 < n` and unoccupied, and otherwise returns `none`. -/
-def unitIntervalParkSpot? {n : ℕ} (occ : Finset (Fin n)) (pref : Fin n) : Option (Fin n) :=
+@[expose] def unitIntervalParkSpot? {n : ℕ} (occ : Finset (Fin n)) (pref : Fin n) :
+    Option (Fin n) :=
   if pref ∉ occ then some pref
   else if h : (pref : ℕ) + 1 < n then
     let next : Fin n := ⟨(pref : ℕ) + 1, h⟩
@@ -822,7 +696,7 @@ theorem unitIntervalParkSpot?_eq_parkSpot?_iff {n : ℕ}
 
 /-- Sequential simulation of the first `k` cars (`0 ≤ k ≤ n`) under the unit-interval parking
 rule: returns `some occ` if all `k` cars park within `{x i, x i + 1}`, or `none` otherwise. -/
-def unitIntervalParkPrefix {n : ℕ} (x : Fin n → Fin n) :
+@[expose] def unitIntervalParkPrefix {n : ℕ} (x : Fin n → Fin n) :
     (k : ℕ) → k ≤ n → Option (Finset (Fin n))
   | 0, _ => some ∅
   | k + 1, hk =>
@@ -845,7 +719,7 @@ theorem unitIntervalParkPrefix_succ {n : ℕ} (x : Fin n → Fin n) {k : ℕ} (h
 
 /-- A preference vector `x : Fin n → Fin n` is a *unit interval parking function* if all `n` cars
 succeed under the unit-interval parking simulation `Combinatorics.unitIntervalParkPrefix`. -/
-def IsUnitIntervalParkingFunction {n : ℕ} (x : Fin n → Fin n) : Prop :=
+@[expose] def IsUnitIntervalParkingFunction {n : ℕ} (x : Fin n → Fin n) : Prop :=
   (unitIntervalParkPrefix x n le_rfl).isSome
 
 /-- Definitional unfolding of `Combinatorics.IsUnitIntervalParkingFunction`. -/
@@ -869,12 +743,12 @@ private theorem parkPrefix_eq_of_unitIntervalParkPrefix_eq_some {n : ℕ} {x : F
     ∀ {k : ℕ} (hk : k ≤ n) {occ : Finset (Fin n)},
       unitIntervalParkPrefix x k hk = some occ →
       parkPrefix x k hk = some occ ∧
-        ∀ i : Fin n, i.1 < k → ∃ s : Fin n, parkCar? x i = some s ∧ (s : ℕ) ≤ (x i : ℕ) + 1
+        ∀ i : Fin n, i.val < k → ∃ s : Fin n, parkCar? x i = some s ∧ (s : ℕ) ≤ (x i : ℕ) + 1
   | 0, hk, occ, h => by
     rw [unitIntervalParkPrefix_zero] at h
     injection h with hocc
     subst hocc
-    exact ⟨parkPrefix_zero x hk, fun i hi ↦ absurd hi (Nat.not_lt_zero i.1)⟩
+    exact ⟨parkPrefix_zero x hk, fun i hi ↦ absurd hi (Nat.not_lt_zero i.val)⟩
   | k + 1, hk, occ, h => by
     rw [unitIntervalParkPrefix_succ, Option.bind_eq_some_iff] at h
     rcases h with ⟨occ₀, hocc₀, hmap⟩
@@ -1037,7 +911,7 @@ theorem card_filter_le_le_add_two_of_isUnitIntervalParkingFunction {n : ℕ} {x 
   simpa using hle
 
 /-- The finset of all unit interval parking functions of length `n`. -/
-def unitIntervalParkingFunctions (n : ℕ) : Finset (Fin n → Fin n) :=
+@[expose] def unitIntervalParkingFunctions (n : ℕ) : Finset (Fin n → Fin n) :=
   Finset.univ.filter IsUnitIntervalParkingFunction
 
 /-- Definitional unfolding of `Combinatorics.unitIntervalParkingFunctions`. -/
@@ -1064,32 +938,25 @@ end UnitInterval
 
 section Witnesses
 
-/-- Positive witness on `Fin 3`: `![0, 0, 1]` is a non-injective unit interval parking function
-(cars park at `0, 1, 2` with displacements `0, 1, 1`). -/
-theorem isUnitIntervalParkingFunction_witness_fin3 :
+example :
     IsUnitIntervalParkingFunction (![0, 0, 1] : Fin 3 → Fin 3) := by
   decide
 
-/-- `![1, 0, 0]` is a classical parking function on `Fin 3` (permutation of `![0, 0, 1]`). -/
-theorem isParkingFunction_nonUnitInterval_witness_fin3 :
+example :
     IsParkingFunction (![1, 0, 0] : Fin 3 → Fin 3) := by
   decide
 
-/-- Negative witness on `Fin 3`: `![1, 0, 0]` is not a unit interval parking function, showing
-that unit interval parking functions form a proper, non-permutation-invariant subclass of classical
-parking functions and that Hadaway's multiplicity bound `prefCount ≤ 2` is not sufficient. -/
-theorem not_isUnitIntervalParkingFunction_witness_fin3 :
+example :
     ¬ IsUnitIntervalParkingFunction (![1, 0, 0] : Fin 3 → Fin 3) := by
   decide
 
-/-- Explicit displacement obstruction on `Fin 3`: car `2` of `![1, 0, 0]` suffers displacement `2`,
-exceeding the unit-interval bound `1`. -/
-theorem carDisplacement_nonUnitInterval_witness_fin3 :
-    carDisplacement isParkingFunction_nonUnitInterval_witness_fin3 2 = 2 := by
+example :
+    ∃ hx : IsParkingFunction (![1, 0, 0] : Fin 3 → Fin 3), carDisplacement hx 2 = 2 := by
+  have hx : IsParkingFunction (![1, 0, 0] : Fin 3 → Fin 3) := by decide
+  refine ⟨hx, ?_⟩
   have hcar : parkCar? (![1, 0, 0] : Fin 3 → Fin 3) 2 = some 2 := by decide
-  rw [parkCar?_eq_some_parkingOutcome isParkingFunction_nonUnitInterval_witness_fin3 2,
-    Option.some.injEq] at hcar
-  rw [carDisplacement_def, ← hcar]
+  rw [parkCar?_eq_some_parkingOutcome hx 2, Option.some.injEq] at hcar
+  rw [carDisplacement_def, hcar]
   decide
 
 /-- The all-zeros vector `![0, 0, 0]` on `Fin 3` is a classical parking function. -/

@@ -77,22 +77,23 @@ $\lvert H K \rvert \cdot \lvert H \cap K \rvert = \lvert H \rvert \cdot \lvert K
 theorem ncard_mul_mul_card_inf (H K : Subgroup G) :
     ((H : Set G) * (K : Set G)).ncard * Nat.card ↥(H ⊓ K) = Nat.card H * Nat.card K := by
   let S : Set G := (H : Set G) * (K : Set G)
-  let φ : H × K → S := fun p ↦ ⟨(p.1 : G) * (p.2 : G), Set.mul_mem_mul p.1.2 p.2.2⟩
+  let φ : H × K → S := fun p ↦ ⟨(p.1 : G) * (p.2 : G), Set.mul_mem_mul p.1.property p.2.property⟩
   have hsurj : Function.Surjective φ := fun ⟨_, hx⟩ ↦
     let ⟨h, hh, k, hk, hhk⟩ := Set.mem_mul.mp hx; ⟨(⟨h, hh⟩, ⟨k, hk⟩), Subtype.ext hhk⟩
   let hfiber : ∀ z : S, {p : H × K // φ p = z} ≃ ↥(H ⊓ K) := fun z ↦ by
     let p₀ := Classical.choose (hsurj z)
     have hp₀ : φ p₀ = z := Classical.choose_spec (hsurj z)
     exact
-      { toFun := fun q ↦ ⟨(p₀.1 : G)⁻¹ * (q.1.1 : G), ⟨H.mul_mem (H.inv_mem p₀.1.2) q.1.1.2, by
-          have heq := congrArg Subtype.val (q.2.trans hp₀.symm)
-          change (q.1.1 : G) * (q.1.2 : G) = (p₀.1 : G) * (p₀.2 : G) at heq
-          have hk : (p₀.1 : G)⁻¹ * (q.1.1 : G) = (p₀.2 : G) * (q.1.2 : G)⁻¹ := by
+      { toFun := fun q ↦ ⟨(p₀.1 : G)⁻¹ * (q.val.1 : G),
+        ⟨H.mul_mem (H.inv_mem p₀.1.property) q.val.1.property, by
+          have heq := congrArg Subtype.val (q.property.trans hp₀.symm)
+          change (q.val.1 : G) * (q.val.2 : G) = (p₀.1 : G) * (p₀.2 : G) at heq
+          have hk : (p₀.1 : G)⁻¹ * (q.val.1 : G) = (p₀.2 : G) * (q.val.2 : G)⁻¹ := by
             rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq, heq]
-          exact hk ▸ K.mul_mem p₀.2.2 (K.inv_mem q.1.2.2)⟩⟩
+          exact hk ▸ K.mul_mem p₀.2.property (K.inv_mem q.val.2.property)⟩⟩
         invFun := fun u ↦
-          ⟨(⟨(p₀.1 : G) * (u : G), H.mul_mem p₀.1.2 u.2.1⟩,
-            ⟨(u : G)⁻¹ * (p₀.2 : G), K.mul_mem (K.inv_mem u.2.2) p₀.2.2⟩),
+          ⟨(⟨(p₀.1 : G) * (u : G), H.mul_mem p₀.1.property u.property.1⟩,
+            ⟨(u : G)⁻¹ * (p₀.2 : G), K.mul_mem (K.inv_mem u.property.2) p₀.2.property⟩),
             Subtype.ext (Eq.trans (by
               change ((p₀.1 : G) * (u : G)) * ((u : G)⁻¹ * (p₀.2 : G)) = (p₀.1 : G) * (p₀.2 : G)
               rw [mul_assoc, mul_inv_cancel_left]) (congrArg Subtype.val hp₀))⟩

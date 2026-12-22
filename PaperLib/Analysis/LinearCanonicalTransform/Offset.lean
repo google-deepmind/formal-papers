@@ -6,7 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.LinearCanonicalTransform.OneDim
-public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import Mathlib.Analysis.Fourier.Inversion
 
 /-!
@@ -48,6 +48,11 @@ identifying the OLCT as a modulated translate of the underlying LCT:
   `MeasureTheory.integral_star_mul_olct1D`, `MeasureTheory.olct1D_inv_ae`,
   `MeasureTheory.olct1D_inv_of_continuous`: integral formulas, `L¹ ∩ L²` agreement, Plancherel
   isometry, Parseval inner-product preservation, and conjugate-kernel / phase-compensated inversion.
+
+## References
+
+* Mohammad Younus Bhat, Aamir Hamid Dar, *Quaternion Offset Linear Canonical Transform in One
+  dimensional Setting*, arXiv:2110.15280 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -296,16 +301,17 @@ section ShiftModulate
 
 /-- Translation `f ↦ (w ↦ f (w - p))` as a continuous linear equivalence on `𝓢(ℝ, ℂ)`. -/
 def translateCLE (p : ℝ) : 𝓢(ℝ, ℂ) ≃L[ℂ] 𝓢(ℝ, ℂ) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (SchwartzMap.compSubConstCLM ℂ p)
     (SchwartzMap.compSubConstCLM ℂ (-p))
-    (fun f ↦ by ext w; simp)
-    (fun f ↦ by ext w; simp)
+    (ContinuousLinearMap.ext fun f ↦ by ext w; simp)
+    (ContinuousLinearMap.ext fun f ↦ by ext w; simp)
 
 theorem translateCLE_def (p : ℝ) :
-    translateCLE p = ContinuousLinearEquiv.equivOfInverse
+    translateCLE p = ContinuousLinearEquiv.ofContinuousLinearMap
       (SchwartzMap.compSubConstCLM ℂ p) (SchwartzMap.compSubConstCLM ℂ (-p))
-      (fun f ↦ by ext w; simp) (fun f ↦ by ext w; simp) := by
+      (ContinuousLinearMap.ext fun f ↦ by ext w; simp)
+      (ContinuousLinearMap.ext fun f ↦ by ext w; simp) := by
   rfl
 
 @[simp, grind =]
@@ -354,9 +360,10 @@ theorem coeFn_translateLIE (p : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
 theorem translateLIE_toLp (p : ℝ) (f : 𝓢(ℝ, ℂ)) :
     translateLIE p (f.toLp 2) = (translateCLE p f).toLp 2 := by
   apply Lp.ext
-  filter_upwards [coeFn_translateLIE p (f.toLp 2), (translateCLE p f).coeFn_toLp 2 volume,
+  filter_upwards [coeFn_translateLIE p (f.toLp 2),
+    (translateCLE p f).coeFn_toLp (p := 2) (by simp) volume,
     (measurePreserving_add_right (volume : Measure ℝ) (-p)).quasiMeasurePreserving.ae_eq_comp
-      (f.coeFn_toLp 2 volume)] with w h1 h2 h3
+      (f.coeFn_toLp (p := 2) (by simp) volume)] with w h1 h2 h3
   dsimp only [Function.comp_apply] at h3
   rw [← sub_eq_add_neg] at h3
   rw [h1, h2, h3, translateCLE_apply]
@@ -385,44 +392,48 @@ private theorem hasTemperateGrowth_modulate (q : ℝ) :
 /-- Frequency modulation `f ↦ (w ↦ exp(i q w) * f w)` as a continuous linear equivalence on
 `𝓢(ℝ, ℂ)`. -/
 def modulateCLE (q : ℝ) : 𝓢(ℝ, ℂ) ≃L[ℂ] 𝓢(ℝ, ℂ) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (SchwartzMap.smulLeftCLM ℂ (fun w : ℝ ↦ Complex.exp (((q * w : ℝ) : ℂ) * Complex.I)))
     (SchwartzMap.smulLeftCLM ℂ (fun w : ℝ ↦ Complex.exp ((((-q) * w : ℝ) : ℂ) * Complex.I)))
-    (fun f ↦ by
+    (ContinuousLinearMap.ext fun f ↦ by
       ext w
-      simp only [SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_modulate _), smul_eq_mul,
-        ← mul_assoc, ← Complex.exp_add]
-      rw [show (((-q * w : ℝ) : ℂ) * Complex.I) + (((q * w : ℝ) : ℂ) * Complex.I) = 0 by
-        push_cast; ring, Complex.exp_zero, one_mul])
-    (fun f ↦ by
-      ext w
-      simp only [SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_modulate _), smul_eq_mul,
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_modulate _), smul_eq_mul,
         ← mul_assoc, ← Complex.exp_add]
       rw [show (((q * w : ℝ) : ℂ) * Complex.I) + ((((-q) * w : ℝ) : ℂ) * Complex.I) = 0 by
         push_cast; ring, Complex.exp_zero, one_mul])
+    (ContinuousLinearMap.ext fun f ↦ by
+      ext w
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_modulate _), smul_eq_mul,
+        ← mul_assoc, ← Complex.exp_add]
+      rw [show (((-q * w : ℝ) : ℂ) * Complex.I) + (((q * w : ℝ) : ℂ) * Complex.I) = 0 by
+        push_cast; ring, Complex.exp_zero, one_mul])
 
 theorem modulateCLE_def (q : ℝ) :
-    modulateCLE q = ContinuousLinearEquiv.equivOfInverse
+    modulateCLE q = ContinuousLinearEquiv.ofContinuousLinearMap
       (SchwartzMap.smulLeftCLM ℂ (fun w : ℝ ↦ Complex.exp (((q * w : ℝ) : ℂ) * Complex.I)))
       (SchwartzMap.smulLeftCLM ℂ (fun w : ℝ ↦ Complex.exp ((((-q) * w : ℝ) : ℂ) * Complex.I)))
-      (fun f ↦ by
+      (ContinuousLinearMap.ext fun f ↦ by
         ext w
-        simp only [SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_modulate _),
-          smul_eq_mul, ← mul_assoc, ← Complex.exp_add]
-        rw [show (((-q * w : ℝ) : ℂ) * Complex.I) + (((q * w : ℝ) : ℂ) * Complex.I) = 0 by
-          push_cast; ring, Complex.exp_zero, one_mul])
-      (fun f ↦ by
-        ext w
-        simp only [SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_modulate _),
+        simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_modulate _),
           smul_eq_mul, ← mul_assoc, ← Complex.exp_add]
         rw [show (((q * w : ℝ) : ℂ) * Complex.I) + ((((-q) * w : ℝ) : ℂ) * Complex.I) = 0 by
+          push_cast; ring, Complex.exp_zero, one_mul])
+      (ContinuousLinearMap.ext fun f ↦ by
+        ext w
+        simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+          SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_modulate _),
+          smul_eq_mul, ← mul_assoc, ← Complex.exp_add]
+        rw [show (((-q * w : ℝ) : ℂ) * Complex.I) + (((q * w : ℝ) : ℂ) * Complex.I) = 0 by
           push_cast; ring, Complex.exp_zero, one_mul]) := by
   rfl
 
 @[simp, grind =]
 theorem modulateCLE_apply (q : ℝ) (f : 𝓢(ℝ, ℂ)) (w : ℝ) :
     modulateCLE q f w = Complex.exp (((q * w : ℝ) : ℂ) * Complex.I) * f w := by
-  simp only [modulateCLE_def, ContinuousLinearEquiv.equivOfInverse_apply,
+  simp only [modulateCLE_def, ContinuousLinearEquiv.coe_ofContinuousLinearMap,
     SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_modulate _), smul_eq_mul]
 
 @[simp]
@@ -493,8 +504,8 @@ theorem coeFn_modulateLIE (q : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
     lp2_eq_of_schwartz' (modulateLIE q).continuous hT_cont (fun φ ↦ by
       rw [modulateLIE_toLp]
       apply Lp.ext
-      filter_upwards [(modulateCLE q φ).coeFn_toLp 2 volume, (hmem (φ.toLp 2)).coeFn_toLp,
-        φ.coeFn_toLp 2 volume] with w h1 h2 h3
+      filter_upwards [(modulateCLE q φ).coeFn_toLp (p := 2) (by simp) volume,
+        (hmem (φ.toLp 2)).coeFn_toLp, φ.coeFn_toLp (p := 2) (by simp) volume] with w h1 h2 h3
       rw [h1, h2, h3, modulateCLE_apply]) f
   rw [heq]
   exact (hmem f).coeFn_toLp

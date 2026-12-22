@@ -189,13 +189,13 @@ private lemma indepFun_eval_leaveOneOutCovResolvent_priv {Ω : Type*} [Measurabl
     hψ_meas
   have hL : ((fun (x : {j // j ∈ ({i} : Finset (Fin K))} → Fin M → ℂ) ↦
         x ⟨i, Finset.mem_singleton_self i⟩) ∘
-      fun ω j ↦ h j.1 ω) = h i := rfl
-  have hR : (ψ ∘ fun ω (j : {j : Fin K // j ∈ Finset.univ.erase i}) ↦ h j.1 ω) =
+      fun ω j ↦ h j.val ω) = h i := rfl
+  have hR : (ψ ∘ fun ω (j : {j : Fin K // j ∈ Finset.univ.erase i}) ↦ h j.val ω) =
       fun ω ↦ leaveOneOutCovResolvent S σSq i (fun j ↦ h j ω) := by
     funext ω
     dsimp only [Function.comp_apply, ψ]
     have hsum_eq : ∑ j : {j : Fin K // j ∈ Finset.univ.erase i},
-          Matrix.vecMulVec (h j.1 ω) (star (h j.1 ω)) =
+          Matrix.vecMulVec (h j.val ω) (star (h j.val ω)) =
         ∑ j ∈ Finset.univ.erase i, Matrix.vecMulVec (h j ω) (star (h j ω)) :=
       Finset.sum_coe_sort (Finset.univ.erase i) (fun j ↦ Matrix.vecMulVec (h j ω) (star (h j ω)))
     rw [hsum_eq]

@@ -41,6 +41,11 @@ parameters $p_j \in [0, 1]$ and total variance $\sigma^2 = \sum_j p_j (1 - p_j)$
   `ProbabilityTheory.tendsto_integral_sub_intervalIntegral_exp_neg_mul_sq`: scaled integrand
   estimates, uniform three-part Fourier integral discrepancy bound for $0 \le R \le \sigma$, and
   vanishing of Gaussian tail integrals as $R \to +\infty$.
+
+## References
+
+* Huyile Liang, Yaling Wang, Yi Wang, *Analytic aspects of generalized central trinomial
+  coefficients*, arXiv:2303.06922 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -369,7 +374,7 @@ theorem norm_bernoulliChar_le_exp {p t : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (h
     have h1 := Real.add_one_le_exp (-(4 / Real.pi ^ 2) * (p * (1 - p)) * t ^ 2)
     have h2 : Real.exp (-(4 / Real.pi ^ 2) * (p * (1 - p)) * t ^ 2) =
         (Real.exp (-(2 / Real.pi ^ 2) * (p * (1 - p)) * t ^ 2)) ^ 2 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       push_cast
       ring

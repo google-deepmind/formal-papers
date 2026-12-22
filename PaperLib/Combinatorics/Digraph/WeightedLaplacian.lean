@@ -41,7 +41,7 @@ Combinatorial and spectral theory of weighted directed graphs modeled directly o
   `Matrix.directedCycle3`, `Matrix.undirectedCycle3`, `Matrix.unbalancedCycle3`
 -/
 
-@[expose] public section
+public section
 
 namespace Matrix
 
@@ -60,7 +60,7 @@ private lemma reflTransGen_map {α β : Type*} {r : α → α → Prop} {s : β 
 section NonnegPred
 variable [Zero R] [LE R]
 /-- A matrix `A` is a nonnegative weight matrix if every entry satisfies `0 ≤ A i j`. -/
-def IsNonnegWeightMatrix (A : Matrix V V R) : Prop := ∀ i j, 0 ≤ A i j
+@[expose] def IsNonnegWeightMatrix (A : Matrix V V R) : Prop := ∀ i j, 0 ≤ A i j
 
 lemma isNonnegWeightMatrix_def (A : Matrix V V R) :
     A.IsNonnegWeightMatrix ↔ ∀ i j, 0 ≤ A i j := Iff.rfl
@@ -86,7 +86,7 @@ end NonnegPred
 section SupportDigraph
 variable [Zero R] [LT R]
 /-- The directed support digraph of a square matrix `A`, with an arc `i → j` iff `0 < A i j`. -/
-def supportDigraph (A : Matrix V V R) : Digraph V where Adj i j := 0 < A i j
+@[expose] def supportDigraph (A : Matrix V V R) : Digraph V where Adj i j := 0 < A i j
 
 lemma supportDigraph_def (A : Matrix V V R) : A.supportDigraph = ⟨fun i j ↦ 0 < A i j⟩ := rfl
 
@@ -98,14 +98,14 @@ lemma supportDigraph_def (A : Matrix V V R) : A.supportDigraph = ⟨fun i j ↦ 
     Aᵀ.supportDigraph = A.supportDigraph.reverse := rfl
 
 /-- Principal reindexing along `e : W ≃ V` induces a digraph isomorphism on support digraphs. -/
-def supportDigraphSubmatrixIso (A : Matrix V V R) (e : W ≃ V) :
+@[expose] def supportDigraphSubmatrixIso (A : Matrix V V R) (e : W ≃ V) :
     (A.submatrix e e).supportDigraph.Iso A.supportDigraph where
   toEquiv := e
   map_rel_iff' := Iff.rfl
 
 /-- A matrix `A` is strongly connected if every vertex reaches every other along positive-weight
 directed walks in `A.supportDigraph`. -/
-def IsStronglyConnected (A : Matrix V V R) : Prop :=
+@[expose] def IsStronglyConnected (A : Matrix V V R) : Prop :=
   ∀ i j, Relation.ReflTransGen A.supportDigraph.Adj i j
 
 lemma isStronglyConnected_def (A : Matrix V V R) :
@@ -181,12 +181,12 @@ variable {V W R : Type*} [Fintype V]
 section AddCommMonoid
 variable [AddCommMonoid R]
 /-- The weighted out-degree `∑ j, A i j` of vertex `i` in `A`. -/
-def outWeight (A : Matrix V V R) (i : V) : R := ∑ j, A i j
+@[expose] def outWeight (A : Matrix V V R) (i : V) : R := ∑ j, A i j
 
 theorem outWeight_def (A : Matrix V V R) (i : V) : A.outWeight i = ∑ j, A i j := rfl
 
 /-- The weighted in-degree `∑ j, A j i` of vertex `i` in `A`. -/
-def inWeight (A : Matrix V V R) (i : V) : R := ∑ j, A j i
+@[expose] def inWeight (A : Matrix V V R) (i : V) : R := ∑ j, A j i
 
 theorem inWeight_def (A : Matrix V V R) (i : V) : A.inWeight i = ∑ j, A j i := rfl
 
@@ -219,7 +219,7 @@ theorem sum_outWeight_eq_sum_inWeight (A : Matrix V V R) :
   simp only [outWeight_def, inWeight_def]; exact Finset.sum_comm
 
 /-- A square matrix `A` is weight-balanced if `A.outWeight i = A.inWeight i` for every `i`. -/
-def IsWeightBalanced (A : Matrix V V R) : Prop := ∀ i, A.outWeight i = A.inWeight i
+@[expose] def IsWeightBalanced (A : Matrix V V R) : Prop := ∀ i, A.outWeight i = A.inWeight i
 
 lemma isWeightBalanced_def (A : Matrix V V R) :
     A.IsWeightBalanced ↔ ∀ i, A.outWeight i = A.inWeight i := Iff.rfl
@@ -264,7 +264,7 @@ variable [DecidableEq V]
 section AddCommGroup
 variable [AddCommGroup R]
 /-- The out-Laplacian `Matrix.diagonal A.outWeight - A` of a square matrix `A`. -/
-def outLaplacian (A : Matrix V V R) : Matrix V V R := Matrix.diagonal A.outWeight - A
+@[expose] def outLaplacian (A : Matrix V V R) : Matrix V V R := Matrix.diagonal A.outWeight - A
 
 theorem outLaplacian_def (A : Matrix V V R) :
     A.outLaplacian = Matrix.diagonal A.outWeight - A := rfl
@@ -371,7 +371,7 @@ section SymOutLaplacianAndTFAE
 variable {V W : Type*} [Fintype V] [DecidableEq V]
 
 /-- The symmetric part `(2 : ℝ)⁻¹ • (A.outLaplacian + A.outLaplacianᵀ)` of the out-Laplacian. -/
-noncomputable def symOutLaplacian (A : Matrix V V ℝ) : Matrix V V ℝ :=
+@[expose] noncomputable def symOutLaplacian (A : Matrix V V ℝ) : Matrix V V ℝ :=
   (2 : ℝ)⁻¹ • (A.outLaplacian + A.outLaplacianᵀ)
 
 theorem symOutLaplacian_def (A : Matrix V V ℝ) :
@@ -622,7 +622,7 @@ theorem finrank_ker_toLin'_outLaplacian_eq_one [DecidableEq V] [Nonempty V] {A :
     (hA : ∀ i j, 0 ≤ A i j) (hconn : A.IsStronglyConnected) :
     Module.finrank ℝ (LinearMap.ker A.outLaplacian.toLin') = 1 := by
   have hker : LinearMap.ker A.outLaplacian.toLin' = ℝ ∙ (fun _ : V ↦ (1 : ℝ)) := by
-    ext x; rw [LinearMap.mem_ker, toLin'_apply, Submodule.mem_span_singleton]
+    ext x; rw [LinearMap.mem_ker, toLin'_apply', mulVecLin_apply, Submodule.mem_span_singleton]
     refine ⟨fun hx ↦ ?_, ?_⟩
     · obtain ⟨c, hc⟩ := eq_const_of_outLaplacian_mulVec_eq_zero hA hconn hx
       exact ⟨c, by ext i; simp [hc]⟩
@@ -725,15 +725,15 @@ end KernelCharacterization
 section Witnesses
 
 /-- Directed `3`-cycle weight matrix on `Fin 3` with unit arcs `0 → 1 → 2 → 0`. -/
-def directedCycle3 : Matrix (Fin 3) (Fin 3) ℝ :=
+@[expose] def directedCycle3 : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of fun i j ↦ if j = i + 1 then 1 else 0
 
 /-- Complete loopless undirected `3`-cycle weight matrix on `Fin 3`. -/
-def undirectedCycle3 : Matrix (Fin 3) (Fin 3) ℝ :=
+@[expose] def undirectedCycle3 : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of fun i j ↦ if i ≠ j then 1 else 0
 
 /-- Unbalanced strongly connected `3`-cycle on `Fin 3` with weight `2` on `0 → 1`. -/
-def unbalancedCycle3 : Matrix (Fin 3) (Fin 3) ℝ :=
+@[expose] def unbalancedCycle3 : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of fun i j ↦ if i = 0 ∧ j = 1 then 2 else if j = i + 1 then 1 else 0
 
 @[simp, grind =] theorem directedCycle3_apply (i j : Fin 3) :
@@ -796,7 +796,7 @@ theorem undirectedCycle3_properties :
 /-- Disconnected balanced negative witness on `Fin 3`: `0` and a single undirected edge on `{0, 1}`
 are nonnegative, symmetric, and weight-balanced, yet fail strong connectivity and admit a
 nonconstant vector in `ker outLaplacian`. -/
-theorem disconnected_balanced_three_witness :
+private theorem disconnected_balanced_three_witness :
     (¬ (0 : Matrix (Fin 3) (Fin 3) ℝ).IsStronglyConnected) ∧
       ∃ A : Matrix (Fin 3) (Fin 3) ℝ, A ≠ 0 ∧ A.IsNonnegWeightMatrix ∧ A.IsSymm ∧
         A.IsWeightBalanced ∧ ¬ A.IsStronglyConnected ∧

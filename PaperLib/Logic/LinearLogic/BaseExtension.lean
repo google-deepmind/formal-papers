@@ -357,7 +357,7 @@ theorem ruleAppList {α : Type u} {B : LinearAtomicBase α} {p : α}
     (hpre : ∀ g ∈ groups, ∀ pr ∈ g.2, LinearBaseDerives B (g.1 + pr.1) pr.2) :
     LinearBaseDerives B (groups.map Prod.fst).sum p := by
   have hlen : (groups.map Prod.snd).length = groups.length := List.length_map _
-  let C : Fin (groups.map Prod.snd).length → Multiset α := fun i ↦ (groups[i.1]'(hlen ▸ i.2)).1
+  let C : Fin (groups.map Prod.snd).length → Multiset α := fun i ↦ (groups[i.val]'(hlen ▸ i.isLt)).1
   have hsum : (∑ i : Fin (groups.map Prod.snd).length, C i) = (groups.map Prod.fst).sum := by
     rw [← Fin.sum_ofFn]; congr 1
     exact List.ext_get (by simp) fun i _ _ ↦ by simp [C]
@@ -933,7 +933,7 @@ private def SimCode.toRule {α : Type u} {V₀ : Type*} (atomOf : IMALLFormula V
   | .zeroElim L p => LinearAtomicRule.rule p ([(0, atomOf .zero)] :: L.map (fun q ↦ [(0, q)]))
 
 private lemma sim_iff {α : Type u} {V₀ : Finset α}
-    (atomOf : IMALLFormula V₀ → α) (hatomVar : ∀ v : V₀, atomOf (.var v) = v.1)
+    (atomOf : IMALLFormula V₀ → α) (hatomVar : ∀ v : V₀, atomOf (.var v) = v.val)
     (C : LinearAtomicBase α) (hC : Set.range (SimCode.toRule atomOf) ⊆ C)
     (ψ : IMALLFormula V₀) (S : Multiset α) :
     IMALLFormula.BaseSupports C S (ψ.map Subtype.val) ↔ LinearBaseDerives C S (atomOf ψ) := by
@@ -1129,7 +1129,7 @@ private lemma fin_sum_cons {α : Type*} [AddCommMonoid α] {β : Type*} (x : β)
     (f : Fin (x :: xs).length → α) :
     ∑ i : Fin (x :: xs).length, f i =
       f ⟨0, Nat.zero_lt_succ xs.length⟩ +
-        ∑ k : Fin xs.length, f ⟨k.1 + 1, Nat.succ_lt_succ k.2⟩ :=
+        ∑ k : Fin xs.length, f ⟨k.val + 1, Nat.succ_lt_succ k.isLt⟩ :=
   Fin.sum_univ_succ f
 
 private lemma simBase_sound_unary {α : Type u} {V₀ : Finset α}
@@ -1296,9 +1296,9 @@ private lemma simBase_sound {α : Type u} {V₀ : Finset α}
           have hTail : ∀ k : Fin (L.map (fun r ↦ [((0 : Multiset α), r)])).length,
               ∃ (Δk : Multiset (IMALLFormula V₀)) (Uk : Multiset α),
                 (∀ x ∈ Uk, x ∉ Set.range atomOf) ∧
-                C ⟨k.1 + 1, Nat.succ_lt_succ k.2⟩ = Δk.map atomOf + Uk := by
+                C ⟨k.val + 1, Nat.succ_lt_succ k.isLt⟩ = Δk.map atomOf + Uk := by
             intro k
-            rcases ih ⟨k.1 + 1, Nat.succ_lt_succ k.2⟩ (0, L[k.1]'(by simpa using k.2))
+            rcases ih ⟨k.val + 1, Nat.succ_lt_succ k.isLt⟩ (0, L[k.val]'(by simpa using k.isLt))
                 (by simp) with ⟨Δk, Uk, hUk, hCk, _, _⟩
             exact ⟨Δk, Uk, hUk, by simpa using hCk⟩
           classical
@@ -1311,7 +1311,7 @@ private lemma simBase_sound {α : Type u} {V₀ : Finset α}
           rw [fin_sum_cons]
           have hC0' : C ⟨0, Nat.zero_lt_succ _⟩ = Δ₀.map atomOf + U₀ := by simpa using hC0
           have hTailEq : (∑ k : Fin (L.map (fun r ↦ [((0 : Multiset α), r)])).length,
-              C ⟨k.1 + 1, Nat.succ_lt_succ k.2⟩) =
+              C ⟨k.val + 1, Nat.succ_lt_succ k.isLt⟩) =
               ∑ k, ((Δf k).map atomOf + Uf k) :=
             Finset.sum_congr rfl fun k _ ↦ hCf k
           rw [hC0', hTailEq, Finset.sum_add_distrib, ← multiset_map_finset_sum, Multiset.map_add]
@@ -1320,10 +1320,10 @@ private lemma simBase_sound {α : Type u} {V₀ : Finset α}
 
 private lemma fresh_ne_coe {α : Type u} {V₀ : Finset α}
     (fresh : ℕ ↪ ↑((Set.univ : Set α) \ (V₀ : Set α))) (v : V₀) (n : ℕ) :
-    v.1 ≠ (fresh n).1 := fun hEq ↦ (fresh n).2.2 (hEq ▸ v.2)
+    v.val ≠ (fresh n).val := fun hEq ↦ (fresh n).property.2 (hEq ▸ v.property)
 
 private lemma baseSupportsCtx_simBase {α : Type u} {V₀ : Finset α}
-    (atomOf : IMALLFormula V₀ → α) (hatomVar : ∀ v : V₀, atomOf (.var v) = v.1)
+    (atomOf : IMALLFormula V₀ → α) (hatomVar : ∀ v : V₀, atomOf (.var v) = v.val)
     (Δ : Multiset (IMALLFormula V₀)) :
     IMALLFormula.BaseSupportsCtx (Set.range (SimCode.toRule atomOf)) (Δ.map atomOf)
       (Δ.map (IMALLFormula.map Subtype.val)) := by
@@ -1352,14 +1352,14 @@ theorem BaseEntails.imallDeriv {α : Type u} [Infinite α]
   rcases exists_ctx_map_subtype V₀ Γ hΓV with ⟨Γ₀, hΓ₀⟩
   rcases exists_map_subtype_of_varFinset_subset V₀ φ Finset.subset_union_right with ⟨φ₀, hφ₀⟩
   let eV := Fintype.equivFin V₀
-  let idx : V₀ → ℕ := fun v ↦ (eV v).1
+  let idx : V₀ → ℕ := fun v ↦ (eV v).val
   have hidx : Function.Injective idx := fun v₁ v₂ hEq ↦ eV.injective (Fin.ext hEq)
   let fresh : ℕ ↪ ↑((Set.univ : Set α) \ (V₀ : Set α)) :=
     (Set.infinite_univ.sdiff V₀.finite_toSet).natEmbedding
   let atomOf : IMALLFormula V₀ → α
-    | .var v => v.1
-    | ψ => (fresh (encodeFormula idx ψ)).1
-  have hatomVar : ∀ v : V₀, atomOf (.var v) = v.1 := fun _ ↦ rfl
+    | .var v => v.val
+    | ψ => (fresh (encodeFormula idx ψ)).val
+  have hatomVar : ∀ v : V₀, atomOf (.var v) = v.val := fun _ ↦ rfl
   have hatom : Function.Injective atomOf := by
     intro ψ₁ ψ₂ hEq
     cases ψ₁ with

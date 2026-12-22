@@ -60,6 +60,12 @@ predicate `Matrix.IsSymmCopositive`, and develops the copositive proper cone
   `ProperCone.isRegular_completelyPositiveCone`.
 - `Matrix.exists_isSymmCopositive_not_posSemidef_fin_two`,
   `ProperCone.exists_posSemidef_not_mem_completelyPositiveCone_fin_two`.
+
+## References
+
+* Soobin Choi, Valentina Cepeda, Andres Gomez, Shaoning Han, *Rank-one convexification for
+  quadratic optimization problems with step function penalties*, arXiv:2504.16330 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -271,7 +277,7 @@ noncomputable def copositiveCone (n : Type*) [Fintype n] :
     simp only [Set.mem_ofPred_eq] at hX ⊢
     change ((c : ℝ) • X).toMatrix.IsCopositive
     rw [map_smul]
-    exact hX.smul c.2
+    exact hX.smul c.val_nonneg
   isClosed' :=
     Matrix.isClosed_setOf_isCopositive.preimage Matrix.SymmFrobenius.continuous_toMatrix
 
@@ -487,24 +493,24 @@ private lemma cpCarrier_eq_cone_convexHull
       have hj0 : v j = 0 := by
         by_contra hne'; exact Finset.notMem_empty j (hs ▸ Finset.mem_filter.mpr ⟨by simp, hne'⟩)
       rw [hj0, Matrix.SymmFrobenius.outerSelf_zero]
-    · obtain ⟨j₀, hj₀⟩ := Finset.nonempty_iff_ne_empty.mpr hs
+    · obtain ⟨j₀, hj₀⟩ := Finset.ne_empty_iff_nonempty.mp hs
       let c : ℝ := ∑ j ∈ s, ‖v j‖ ^ 2
       have hc_pos : 0 < c := Finset.sum_pos' (fun _ _ ↦ sq_nonneg _)
         ⟨j₀, hj₀, sq_pos_of_pos (norm_pos_iff.mpr (Finset.mem_filter.mp hj₀).2)⟩
-      let w : s → ℝ := fun j ↦ ‖v j.1‖ ^ 2 / c
+      let w : s → ℝ := fun j ↦ ‖v j.val‖ ^ 2 / c
       let z : s → Matrix.SymmFrobenius n :=
-        fun j ↦ Matrix.SymmFrobenius.outerSelf (‖v j.1‖⁻¹ • v j.1)
+        fun j ↦ Matrix.SymmFrobenius.outerSelf (‖v j.val‖⁻¹ • v j.val)
       have hw0 : ∀ j : s, 0 ≤ w j := fun j ↦ div_nonneg (sq_nonneg _) hc_pos.le
       have hw1 : ∑ j : s, w j = 1 := by
-        calc ∑ j : s, w j = ∑ j ∈ s.attach, ‖v j.1‖ ^ 2 / c := rfl
+        calc ∑ j : s, w j = ∑ j ∈ s.attach, ‖v j.val‖ ^ 2 / c := rfl
           _ = ∑ j ∈ s, ‖v j‖ ^ 2 / c := Finset.sum_attach s (fun j ↦ ‖v j‖ ^ 2 / c)
           _ = (∑ j ∈ s, ‖v j‖ ^ 2) / c := (Finset.sum_div s (fun j ↦ ‖v j‖ ^ 2) c).symm
           _ = 1 := div_self hc_pos.ne'
       have hz : ∀ j : s, z j ∈ S := fun j ↦ by
-        have hnorm_pos : 0 < ‖v j.1‖ := norm_pos_iff.mpr (Finset.mem_filter.mp j.2).2
-        refine ⟨‖v j.1‖⁻¹ • v j.1, ⟨fun i ↦ ?_, ?_⟩, rfl⟩
+        have hnorm_pos : 0 < ‖v j.val‖ := norm_pos_iff.mpr (Finset.mem_filter.mp j.property).2
+        refine ⟨‖v j.val‖⁻¹ • v j.val, ⟨fun i ↦ ?_, ?_⟩, rfl⟩
         · simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul]
-          exact mul_nonneg (inv_nonneg.mpr hnorm_pos.le) (hv j.1 i)
+          exact mul_nonneg (inv_nonneg.mpr hnorm_pos.le) (hv j.val i)
         · rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hnorm_pos.le),
             inv_mul_cancel₀ hnorm_pos.ne']
       refine ⟨c, ∑ j : s, w j • z j, hc_pos.le,
@@ -615,7 +621,7 @@ noncomputable def completelyPositiveCone (n : Type*) [Fintype n] :
       X = ∑ j : Fin k, Matrix.SymmFrobenius.outerSelf (v j)}
   add_mem' hX hY := by exact add_mem_cpCarrier hX hY
   zero_mem' := by exact zero_mem_cpCarrier
-  smul_mem' c _ hX := by exact smul_mem_cpCarrier c.2 hX
+  smul_mem' c _ hX := by exact smul_mem_cpCarrier c.val_nonneg hX
   isClosed' := isClosed_sum_outerSelf_nonneg n
 
 /-- Definitional carrier equality for `ProperCone.completelyPositiveCone n`. -/

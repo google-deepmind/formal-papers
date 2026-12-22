@@ -21,7 +21,8 @@ import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.LinearAlgebra.Orientation.Basis
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -71,6 +72,11 @@ and exact ball integrals for weakly singular radial kernels:
   `FormSobolev.integrableOn_ball_norm_rpow_neg_mul`,
   `FormSobolev.tendsto_setIntegral_ball_norm_rpow_zero`,
   `FormSobolev.tendsto_setIntegral_ball_norm_rpow_neg_mul_zero`
+
+## References
+
+* Vladimir Gol'dshtein, Yaroslav Kopylov, Roman Panenko, *Some Poincaré--Sobolev inequalities
+  for differential forms*, arXiv:2507.05851 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -674,14 +680,10 @@ theorem tendsto_eLpNorm_mollifyForm_sub {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p
 continuous. -/
 theorem tendstoUniformlyOn_mollifyVec_of_continuousOn {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [CompleteSpace F] {U K : Set E} (hU : IsOpen U) (hK : IsCompact K)
-    (hKU : K ⊆ U) {f : E → F} (hf : ContinuousOn f U) (hfm : AEStronglyMeasurable f volume) :
+    (hKU : K ⊆ U) {f : E → F} (hf : ContinuousOn f U) :
     TendstoUniformlyOn (fun ε : ℝ ↦ mollifyVec ε f) f (𝓝[>] 0) K := by
-  obtain ⟨δ, hδ, hδU⟩ := hK.exists_cthickening_subset_open hU hKU
-  have huc : UniformContinuousOn f (thickening δ K) :=
-    (hK.cthickening.uniformContinuousOn_of_continuous (hf.mono hδU)).mono
-      (thickening_subset_cthickening δ K)
-  have hlim := ContDiffBump.tendstoUniformlyOn_normed_convolution (μ := volume)
-    (tendsto_rOut_radialBumpFamily (E := E)) hδ huc hfm
+  have hlim := ContDiffBump.tendstoUniformlyOn_normed_convolution_of_continuousOn (μ := volume)
+    (tendsto_rOut_radialBumpFamily (E := E)) hK (hU.mem_nhdsSet.mpr hKU) hf
   refine hlim.congr ?_
   filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
   intro x _
@@ -692,8 +694,7 @@ theorem tendstoUniformlyOn_mollifyVec_of_continuous {F : Type*} [NormedAddCommGr
     [NormedSpace ℝ F] [CompleteSpace F] {K : Set E} (hK : IsCompact K) {f : E → F}
     (hf : Continuous f) :
     TendstoUniformlyOn (fun ε : ℝ ↦ mollifyVec ε f) f (𝓝[>] 0) K :=
-  tendstoUniformlyOn_mollifyVec_of_continuousOn isOpen_univ hK (subset_univ K)
-    hf.continuousOn hf.aestronglyMeasurable
+  tendstoUniformlyOn_mollifyVec_of_continuousOn isOpen_univ hK (subset_univ K) hf.continuousOn
 
 /-- Friedrichs mollification preserves the global Lipschitz constant of `f : E → F`. -/
 theorem lipschitzWith_mollifyVec {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]

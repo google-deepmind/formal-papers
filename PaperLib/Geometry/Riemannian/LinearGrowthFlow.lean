@@ -2,11 +2,13 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
+public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 import TauCeti.Geometry.Manifold.Riemannian.Distance
 
@@ -76,6 +78,8 @@ manifolds (where `[FiniteDimensional ℝ E]`, `[I.Boundaryless]`, and `[IsManifo
   Theorem 9.16, Lemma 9.19, and Theorem 9.48.
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176, 2018, Chapter 6,
   Theorem 6.19.
+* Dan Cristofaro-Gardiner, *The symplectic Hadamard question*, arXiv:2607.12940 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -395,7 +399,7 @@ private theorem isCompact_closure_image_Ioo_of_norm_curveVelocity_le_linear [Com
   have htb : TotallyBounded (γ '' Ioo a b) := by
     have huniv : TotallyBounded (univ : Set (Ioo a b)) := by
       simpa using totallyBounded_preimage
-        (f := (Subtype.val : Ioo a b → ℝ)) isUniformEmbedding_subtype_val.isUniformInducing
+        (f := (Subtype.val : Ioo a b → ℝ)) isUniformEmbedding_subtypeVal.isUniformInducing
         ((isCompact_Icc (a := a) (b := b)).totallyBounded.subset Ioo_subset_Icc_self)
     simpa using huniv.image hlip.to_restrict.uniformContinuous
   exact isCompact_iff_totallyBounded_isComplete.2 ⟨htb.closure, isClosed_closure.isComplete⟩
@@ -457,7 +461,7 @@ private theorem contMDiffOn_and_curveVelocity_of_isMIntegralCurveOn
   have _ : IsManifold I ((0 + 1 : ℕ) : ℕ∞ω) M := IsManifold.of_le (n := 1) (by norm_cast)
   have hc1 : ContMDiffOn 𝓘(ℝ, ℝ) I 1 γ (Ioo a b) := by
     simpa using TauCeti.Manifold.contMDiffOn_succ_of_isMIntegralCurveOn 0
-      isOpen_Ioo.uniqueDiffOn hγ (fun _ _ ↦ BoundarylessManifold.isInteriorPoint)
+      hγ (fun _ _ ↦ BoundarylessManifold.isInteriorPoint)
       (fun _ _ ↦ (hV.of_le zero_le_one).contMDiffAt)
   refine ⟨hc1, fun t ht ↦ ?_⟩
   have hd := (hγ.isMIntegralCurveAt (Ioo_mem_nhds ht.1 ht.2)).hasMFDerivAt
@@ -548,7 +552,7 @@ theorem isCompleteVectorField_timeDependentSuspensionField_of_local_linear
     IsManifold.of_le (n := 1) (by norm_cast)
   have hc_c1 : ContMDiffOn 𝓘(ℝ, ℝ) (𝓘(ℝ, ℝ).prod I) 1 c (Ioo a b) := by
     simpa using TauCeti.Manifold.contMDiffOn_succ_of_isMIntegralCurveOn 0
-      isOpen_Ioo.uniqueDiffOn hc_int (fun _ _ ↦ BoundarylessManifold.isInteriorPoint)
+      hc_int (fun _ _ ↦ BoundarylessManifold.isInteriorPoint)
       (fun _ _ ↦ (hW.of_le zero_le_one).contMDiffAt)
   have hγ_c1 : ContMDiffOn 𝓘(ℝ, ℝ) I 1 (Prod.snd ∘ c) (Ioo a b) :=
     contMDiff_snd.comp_contMDiffOn hc_c1

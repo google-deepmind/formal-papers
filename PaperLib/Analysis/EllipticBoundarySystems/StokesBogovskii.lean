@@ -7,7 +7,11 @@ module
 
 public import PaperLib.Analysis.EllipticBoundarySystems.StokesCausal
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import TauCeti.Analysis.Fourier.L2Multiplier
+import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+import TauCeti.Analysis.Fourier.L2Multiplier.L1
+import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.Analysis.Fourier.RieszTransform.Basic
 import TauCeti.Analysis.Sobolev.Trace.Kernel
 import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
@@ -164,7 +168,8 @@ private lemma norm_ofRealCLM_compLpL (f : Lp ℝ 2 (volume : Measure (WithLp 2 (
     rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq, L2.inner_def, L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [Complex.ofRealCLM.coeFn_compLpL (μ := volume) f] with x hx
-    simp [hx]
+    rw [hx]
+    simp
   exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 hsq
 
 private def bogMkGrad {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
@@ -512,11 +517,9 @@ private lemma bog_exists_zero
       (normalHalfSpace (E := E) 0) 2) :
       W1p (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace (E := E) 0) 2) = 0 := rfl
   have hval0 : W1p.value (0 : W1p (volume : Measure (WithLp 2 (ℝ × E)))
-      (normalHalfSpace (E := E) 0) 2) = 0 := by
-    rw [← W1p.valueL_apply, map_zero]
+      (normalHalfSpace (E := E) 0) 2) = 0 := map_zero _
   have hgrad0 : W1p.gradient (0 : W1p (volume : Measure (WithLp 2 (ℝ × E)))
-      (normalHalfSpace (E := E) 0) 2) = 0 := by
-    rw [← W1p.gradientL_apply, map_zero]
+      (normalHalfSpace (E := E) 0) 2) = 0 := map_zero _
   refine ⟨0, fun _ => 0, ?_, ?_, ?_⟩
   · dsimp only
     rw [hh, lpTangentialDiffQuot_zero_step, hcoe0, hgrad0]

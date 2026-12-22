@@ -5,12 +5,18 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import Cslib.Computability.Languages.LanguageHom
-public import Cslib.Computability.Languages.RegularLanguage
-public import Cslib.Computability.Languages.SyntacticMonoid
+public import Mathlib.Algebra.FreeMonoid.Basic
+public import Mathlib.Computability.DFA
+public import Mathlib.GroupTheory.Congruence.Basic
 public import PaperLib.Computability.Automata.MonoidVariety
 
+import Mathlib.Algebra.Group.End
+import Mathlib.Algebra.Group.Opposite
 import Mathlib.Data.Fintype.Basic
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Basic.Finite.Sum
+import Mathlib.Data.Finset.Lattice.Fold
+import Mathlib.Data.Fintype.Lattice
 import Mathlib.Data.Fintype.Sum
 import Mathlib.Order.Hom.Basic
 
@@ -71,7 +77,7 @@ namespace PaperLib
 
 namespace Language
 
-open Cslib.Language FreeMonoid
+open FreeMonoid
 
 section Quotients
 
@@ -130,19 +136,156 @@ section HomLift
 
 variable {α β : Type*}
 
+/-- A monoid homomorphism between word monoids `List α → List β`. -/
+structure Hom (α β : Type*) where
+  /-- Underlying map on words. -/
+  toFun : List α → List β
+  /-- Preserves the empty word. -/
+  map_nil' : toFun [] = []
+  /-- Preserves word concatenation. -/
+  map_append' : ∀ u v : List α, toFun (u ++ v) = toFun u ++ toFun v
+
+instance : FunLike (Hom α β) (List α) (List β) where
+  coe := Hom.toFun
+  coe_injective := by intro f g h; cases f; cases g; congr
+
+@[simp]
+theorem Hom.map_nil (φ : Hom α β) : φ [] = [] := φ.map_nil'
+
+@[simp]
+theorem Hom.map_append (φ : Hom α β) (u v : List α) : φ (u ++ v) = φ u ++ φ v :=
+  φ.map_append' u v
+
+/-- Free extension of a letter-to-word substitution `f : α → List β` to a `Language.Hom α β`. -/
+@[expose] def Hom.lift (f : α → List β) : Hom α β where
+  toFun := List.flatMap f
+  map_nil' := rfl
+  map_append' := fun _ _ ↦ List.flatMap_append
+
+/-- Preimage of a language along a `Language.Hom`. -/
+@[expose] def preimage (L : _root_.Language β) (φ : Hom α β) : _root_.Language α :=
+  φ ⁻¹' L
+
 /-- Lift a `Language.Hom β α` to the corresponding monoid homomorphism
 `FreeMonoid β →* FreeMonoid α`. -/
-def Hom.toFreeMonoidHom (φ : _root_.Language.Hom β α) : FreeMonoid β →* FreeMonoid α :=
+def Hom.toFreeMonoidHom (φ : Hom β α) : FreeMonoid β →* FreeMonoid α :=
   FreeMonoid.lift fun b ↦ FreeMonoid.ofList (φ [b])
 
 @[simp]
-theorem Hom.toFreeMonoidHom_ofList (φ : _root_.Language.Hom β α) :
+theorem Hom.toFreeMonoidHom_ofList (φ : Hom β α) :
     ∀ w : List β, Hom.toFreeMonoidHom φ (FreeMonoid.ofList w) = FreeMonoid.ofList (φ w)
   | [] => by simp [Hom.toFreeMonoidHom]
   | b :: w => by
-    rw [← List.singleton_append, FreeMonoid.ofList_append, map_mul, _root_.Language.Hom.map_append,
+    rw [← List.singleton_append, FreeMonoid.ofList_append, map_mul, Hom.map_append,
       FreeMonoid.ofList_append, Hom.toFreeMonoidHom_ofList φ w]
     rfl
+
+/-- The two-sided Myhill–Nerode syntactic congruence of a language `L` on `FreeMonoid α`. -/
+def myhillCon (L : _root_.Language α) : Con (FreeMonoid α) where
+  r u v := ∀ x y : List α, x ++ u.toList ++ y ∈ L ↔ x ++ v.toList ++ y ∈ L
+  iseqv :=
+    { refl := fun _ _ _ ↦ Iff.rfl
+      symm := fun h x y ↦ (h x y).symm
+      trans := fun h₁ h₂ x y ↦ (h₁ x y).trans (h₂ x y) }
+  mul' := fun {u₁ u₂ v₁ v₂} hu hv x y ↦ by
+    have h1 : x ++ (u₁ * v₁).toList ++ y = x ++ u₁.toList ++ (v₁.toList ++ y) := by
+      simp [FreeMonoid.toList_mul, List.append_assoc]
+    have h2 : x ++ (u₂ * v₂).toList ++ y = (x ++ u₂.toList) ++ v₂.toList ++ y := by
+      simp [FreeMonoid.toList_mul, List.append_assoc]
+    have hmid : x ++ u₂.toList ++ (v₁.toList ++ y) = (x ++ u₂.toList) ++ v₁.toList ++ y := by
+      simp [List.append_assoc]
+    rw [h1, hu x (v₁.toList ++ y), hmid, hv (x ++ u₂.toList) y, ← h2]
+
+/-- The **syntactic monoid** of a language `L`, defined as the quotient of `FreeMonoid α` by the
+syntactic congruence `myhillCon L`. -/
+abbrev SyntacticMonoid (L : _root_.Language α) : Type _ :=
+  (myhillCon L).Quotient
+
+/-- The canonical syntactic homomorphism `FreeMonoid α →* SyntacticMonoid L`. -/
+@[expose] def homSyntacticMonoid (L : _root_.Language α) : FreeMonoid α →* SyntacticMonoid L :=
+  (myhillCon L).mk'
+
+/-- Characterization of equality under `homSyntacticMonoid` via two-sided contextual equivalence. -/
+theorem homSyntacticMonoid_iff_myhillCongruence {L : _root_.Language α} {u v : List α} :
+    homSyntacticMonoid L (FreeMonoid.ofList u) = homSyntacticMonoid L (FreeMonoid.ofList v) ↔
+      ∀ x y : List α, x ++ u ++ y ∈ L ↔ x ++ v ++ y ∈ L := by
+  exact Con.eq (c := myhillCon L)
+
+/-- Any language recognized by a finite monoid via a homomorphism `FreeMonoid α →* M` is regular. -/
+theorem isRegular_of_finite_monoid {M : Type*} [Monoid M] [Finite M]
+    (f : FreeMonoid α →* M) (S : Set M) :
+    _root_.Language.IsRegular ((f ∘ FreeMonoid.ofList) ⁻¹' S : _root_.Language α) := by
+  classical
+  let _ : Fintype M := Fintype.ofFinite M
+  let D : DFA α M :=
+    { step := fun m a ↦ m * f (FreeMonoid.of a)
+      start := 1
+      accept := S }
+  have heval : ∀ (m : M) (w : List α), D.evalFrom m w = m * f (FreeMonoid.ofList w) := by
+    intro m w
+    induction w generalizing m with
+    | nil => simp [D]
+    | cons a w ih =>
+      rw [DFA.evalFrom_cons, ih]
+      change m * f (FreeMonoid.of a) * f (FreeMonoid.ofList w) =
+        m * f (FreeMonoid.of a * FreeMonoid.ofList w)
+      rw [map_mul, mul_assoc]
+  refine ⟨Fin (Fintype.card M), inferInstance, D.reindex (Fintype.equivFin M), ?_⟩
+  rw [DFA.accepts_reindex]
+  ext w
+  change D.evalFrom 1 w ∈ S ↔ f (FreeMonoid.ofList w) ∈ S
+  rw [heval, one_mul]
+
+/-- The empty language is regular. -/
+theorem isRegular_zero : (0 : _root_.Language α).IsRegular :=
+  ⟨Unit, inferInstance, ⟨fun _ _ ↦ (), (), ∅⟩, by ext w; simp [DFA.mem_accepts]⟩
+
+/-- Regular languages are precisely those recognized by a finite monoid. -/
+theorem isRegular_iff_finite_monoid {L : _root_.Language α} :
+    L.IsRegular ↔
+      ∃ (M : Type) (_ : Monoid M) (_ : Finite M) (f : FreeMonoid α →* M) (S : Set M),
+        ((f ∘ FreeMonoid.ofList) ⁻¹' S : _root_.Language α) = L := by
+  constructor
+  · rintro ⟨σ, _, D, rfl⟩
+    let n := Fintype.card σ
+    let e := Fintype.equivFin σ
+    let D' : DFA α (Fin n) := D.reindex e
+    let f : FreeMonoid α →* (Function.End (Fin n))ᵐᵒᵖ :=
+      FreeMonoid.lift fun a ↦ MulOpposite.op fun q ↦ D'.step q a
+    have heval : ∀ (w : List α) (q : Fin n),
+        MulOpposite.unop (f (FreeMonoid.ofList w)) q = D'.evalFrom q w := by
+      intro w
+      induction w with
+      | nil => intro q; rfl
+      | cons a w ih =>
+        intro q
+        change MulOpposite.unop (f (FreeMonoid.of a * FreeMonoid.ofList w)) q =
+          D'.evalFrom (D'.step q a) w
+        rw [map_mul, MulOpposite.unop_mul]
+        exact ih (D'.step q a)
+    refine ⟨(Function.End (Fin n))ᵐᵒᵖ, inferInstance,
+      Finite.of_equiv (Fin n → Fin n) MulOpposite.opEquiv, f,
+      {g | MulOpposite.unop g D'.start ∈ D'.accept}, ?_⟩
+    ext w
+    change MulOpposite.unop (f (FreeMonoid.ofList w)) D'.start ∈ D'.accept ↔ w ∈ D.accepts
+    rw [heval]
+    change w ∈ D'.accepts ↔ w ∈ D.accepts
+    rw [DFA.accepts_reindex]
+  · rintro ⟨M, _, _, f, S, rfl⟩
+    exact isRegular_of_finite_monoid f S
+
+/-- Preimages of regular languages under `Language.Hom` are regular. -/
+theorem isRegular_preimage {α β : Type} (φ : Hom α β) {L : _root_.Language β} (hL : L.IsRegular) :
+    (preimage L φ).IsRegular := by
+  obtain ⟨M, _, _, f, S, rfl⟩ := isRegular_iff_finite_monoid.mp hL
+  have hEq : preimage ((f ∘ FreeMonoid.ofList) ⁻¹' S : _root_.Language β) φ =
+      ((f.comp (Hom.toFreeMonoidHom φ) ∘ FreeMonoid.ofList) ⁻¹' S : _root_.Language α) := by
+    ext w
+    change f (FreeMonoid.ofList (φ w)) ∈ S ↔
+      f (Hom.toFreeMonoidHom φ (FreeMonoid.ofList w)) ∈ S
+    rw [Hom.toFreeMonoidHom_ofList]
+  rw [hEq]
+  exact isRegular_of_finite_monoid _ S
 
 end HomLift
 
@@ -153,7 +296,7 @@ variable {α : Type}
 /-- Two-sided quotients preserve regularity. -/
 theorem isRegular_twoSidedQuotient {L : _root_.Language α} (hL : L.IsRegular) (u v : List α) :
     (twoSidedQuotient u v L).IsRegular := by
-  obtain ⟨M, _, _, f, S, rfl⟩ := _root_.Language.IsRegular.iff_finite_monoid.mp hL
+  obtain ⟨M, _, _, f, S, rfl⟩ := isRegular_iff_finite_monoid.mp hL
   have hEq : twoSidedQuotient u v ((f ∘ FreeMonoid.ofList) ⁻¹' S) =
       ((f ∘ FreeMonoid.ofList) ⁻¹'
         {m : M | f (FreeMonoid.ofList u) * m * f (FreeMonoid.ofList v) ∈ S} :
@@ -163,20 +306,20 @@ theorem isRegular_twoSidedQuotient {L : _root_.Language α} (hL : L.IsRegular) (
       f (FreeMonoid.ofList u) * f (FreeMonoid.ofList w) * f (FreeMonoid.ofList v) ∈ S
     simp only [FreeMonoid.ofList_append, map_mul]
   rw [hEq]
-  exact _root_.Language.IsRegular.of_finite_monoid f _
+  exact isRegular_of_finite_monoid f _
 
 /-- **Syntactic divisibility**: if a monoid homomorphism `f : FreeMonoid α →* M` recognizes `L`
-(`L = (f ∘ ofList) ⁻¹' S`), then `L.SyntacticMonoid` divides `M`. -/
+(`L = (f ∘ ofList) ⁻¹' S`), then `(SyntacticMonoid L)` divides `M`. -/
 theorem syntacticMonoid_divides_of_recognizes {L : _root_.Language α} {M : Type*} [Monoid M]
     (f : FreeMonoid α →* M) (S : Set M) (hrec : (f ∘ FreeMonoid.ofList) ⁻¹' S = L) :
-    MonoidDivides L.SyntacticMonoid M := by
+    MonoidDivides (SyntacticMonoid L) M := by
   classical
   have hwell : ∀ w₁ w₂ : FreeMonoid α, f w₁ = f w₂ →
-      L.homSyntacticMonoid w₁ = L.homSyntacticMonoid w₂ := by
+      homSyntacticMonoid L w₁ = homSyntacticMonoid L w₂ := by
     intro w₁ w₂ hfw
     have h1 : w₁ = FreeMonoid.ofList w₁.toList := (FreeMonoid.ofList_toList w₁).symm
     have h2 : w₂ = FreeMonoid.ofList w₂.toList := (FreeMonoid.ofList_toList w₂).symm
-    rw [h1, h2, _root_.Language.homSyntacticMonoid_iff_myhillCongruence]
+    rw [h1, h2, homSyntacticMonoid_iff_myhillCongruence]
     intro x y
     rw [← hrec]
     change f (FreeMonoid.ofList (x ++ w₁.toList ++ y)) ∈ S ↔
@@ -189,92 +332,113 @@ theorem syntacticMonoid_divides_of_recognizes {L : _root_.Language α} {M : Type
       mul_mem' := by
         rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩
         exact ⟨a * b, map_mul f a b⟩ }
-  let g : U →* L.SyntacticMonoid :=
-    { toFun := fun r ↦ L.homSyntacticMonoid (Classical.choose r.2)
+  let g : U →* (SyntacticMonoid L) :=
+    { toFun := fun r ↦ homSyntacticMonoid L (Classical.choose r.property)
       map_one' := by
         have hspec : f (Classical.choose U.one_mem) = f 1 :=
           (Classical.choose_spec U.one_mem).trans (map_one f).symm
         rw [hwell _ 1 hspec, map_one]
       map_mul' := fun r₁ r₂ ↦ by
-        have hspec : f (Classical.choose (U.mul_mem r₁.2 r₂.2)) =
-            f (Classical.choose r₁.2 * Classical.choose r₂.2) := by
-          rw [Classical.choose_spec (U.mul_mem r₁.2 r₂.2), map_mul,
-            Classical.choose_spec r₁.2, Classical.choose_spec r₂.2]
+        have hspec : f (Classical.choose (U.mul_mem r₁.property r₂.property)) =
+            f (Classical.choose r₁.property * Classical.choose r₂.property) := by
+          rw [Classical.choose_spec (U.mul_mem r₁.property r₂.property), map_mul,
+            Classical.choose_spec r₁.property, Classical.choose_spec r₂.property]
         rw [hwell _ _ hspec, map_mul] }
   refine ⟨U, g, fun q ↦ ?_⟩
   obtain ⟨w, rfl⟩ := Con.mk'_surjective q
   refine ⟨⟨f w, w, rfl⟩, ?_⟩
   exact hwell _ w (Classical.choose_spec (⟨w, rfl⟩ : f w ∈ Set.range f))
 
-/-- A language `L` over `α` is regular with `L.SyntacticMonoid ∈ V` if and only if `L` is
+/-- A language `L` is regular if and only if its syntactic monoid is finite. -/
+theorem isRegular_iff_finite_syntacticMonoid (L : _root_.Language α) :
+    L.IsRegular ↔ Finite (SyntacticMonoid L) := by
+  constructor
+  · intro hL
+    obtain ⟨M, _, _, f, S, rfl⟩ := isRegular_iff_finite_monoid.mp hL
+    obtain ⟨U, g, hg⟩ := syntacticMonoid_divides_of_recognizes f S rfl
+    exact Finite.of_surjective g hg
+  · intro hfin
+    refine ?_
+    have hEq : ((homSyntacticMonoid L ∘ FreeMonoid.ofList) ⁻¹'
+        ((homSyntacticMonoid L ∘ FreeMonoid.ofList) '' L) : _root_.Language α) = L := by
+      apply le_antisymm
+      · rintro x ⟨y, hy, heq⟩
+        have hmy := (homSyntacticMonoid_iff_myhillCongruence.mp heq) [] []
+        simp only [List.nil_append, List.append_nil] at hmy
+        exact hmy.mp hy
+      · exact Set.subset_preimage_image _ _
+    rw [← hEq]
+    exact isRegular_of_finite_monoid (homSyntacticMonoid L) _
+
+/-- A language `L` over `α` is regular with `(SyntacticMonoid L) ∈ V` if and only if `L` is
 recognized by some finite monoid `M ∈ V`. -/
 theorem isRegular_and_contains_syntacticMonoid_iff (V : MonoidVariety) (L : _root_.Language α) :
-    (∃ _ : L.IsRegular, V.Contains L.SyntacticMonoid) ↔
+    (∃ _ : L.IsRegular, V.Contains (SyntacticMonoid L)) ↔
       ∃ (M : Type) (_ : Monoid M) (_ : Finite M),
         V.Contains M ∧ ∃ (f : FreeMonoid α →* M) (S : Set M),
           ((f ∘ FreeMonoid.ofList) ⁻¹' S : _root_.Language α) = L := by
   constructor
   · rintro ⟨hL, hV⟩
-    have hfin : Finite L.SyntacticMonoid :=
-      (_root_.Language.IsRegular.iff_finite_syntacticMonoid L).mp hL
-    refine ⟨L.SyntacticMonoid, inferInstance, hfin, hV, L.homSyntacticMonoid,
-      (L.homSyntacticMonoid ∘ FreeMonoid.ofList) '' L, ?_⟩
+    have hfin : Finite (SyntacticMonoid L) :=
+      (isRegular_iff_finite_syntacticMonoid L).mp hL
+    refine ⟨(SyntacticMonoid L), inferInstance, hfin, hV, homSyntacticMonoid L,
+      (homSyntacticMonoid L ∘ FreeMonoid.ofList) '' L, ?_⟩
     apply le_antisymm
     · rintro x ⟨y, hy, heq⟩
-      have hmy := (_root_.Language.homSyntacticMonoid_iff_myhillCongruence.mp heq) [] []
+      have hmy := (homSyntacticMonoid_iff_myhillCongruence.mp heq) [] []
       simp only [List.nil_append, List.append_nil] at hmy
       exact hmy.mp hy
     · exact Set.subset_preimage_image _ _
   · rintro ⟨M, _, _, hVM, f, S, rfl⟩
-    exact ⟨_root_.Language.IsRegular.of_finite_monoid f S,
+    exact ⟨isRegular_of_finite_monoid f S,
       V.contains_of_divides hVM (syntacticMonoid_divides_of_recognizes f S rfl)⟩
 
 /-- Two-sided quotients `twoSidedQuotient x y L` depend only on the syntactic images of `x` and
 `y`. -/
 theorem twoSidedQuotient_eq_of_homSyntacticMonoid_eq {L : _root_.Language α}
     {x₁ x₂ y₁ y₂ : List α}
-    (hx : L.homSyntacticMonoid (FreeMonoid.ofList x₁) =
-      L.homSyntacticMonoid (FreeMonoid.ofList x₂))
-    (hy : L.homSyntacticMonoid (FreeMonoid.ofList y₁) =
-      L.homSyntacticMonoid (FreeMonoid.ofList y₂)) :
+    (hx : homSyntacticMonoid L (FreeMonoid.ofList x₁) =
+      homSyntacticMonoid L (FreeMonoid.ofList x₂))
+    (hy : homSyntacticMonoid L (FreeMonoid.ofList y₁) =
+      homSyntacticMonoid L (FreeMonoid.ofList y₂)) :
     twoSidedQuotient x₁ y₁ L = twoSidedQuotient x₂ y₂ L := by
   ext w
-  have hEq : L.homSyntacticMonoid (FreeMonoid.ofList (x₁ ++ w ++ y₁)) =
-      L.homSyntacticMonoid (FreeMonoid.ofList (x₂ ++ w ++ y₂)) := by
+  have hEq : homSyntacticMonoid L (FreeMonoid.ofList (x₁ ++ w ++ y₁)) =
+      homSyntacticMonoid L (FreeMonoid.ofList (x₂ ++ w ++ y₂)) := by
     simp only [FreeMonoid.ofList_append, map_mul, hx, hy]
-  have hmy := (_root_.Language.homSyntacticMonoid_iff_myhillCongruence.mp hEq) [] []
+  have hmy := (homSyntacticMonoid_iff_myhillCongruence.mp hEq) [] []
   simp only [List.nil_append, List.append_nil] at hmy
   exact hmy
 
 /-- **Pin's syntactic-preimage lemma** (Pin, 1986, Chapter 2, Lemma 2.6): for any language `L` and
-any representative word `w₀` of `m = L.homSyntacticMonoid (ofList w₀)`, given any right-inverse
-representative map `rep : L.SyntacticMonoid → List α` with
-`∀ q, L.homSyntacticMonoid (ofList (rep q)) = q`, the singleton fiber
-`(L.homSyntacticMonoid ∘ ofList) ⁻¹' {m}` is the intersection over
-`(a, b) : L.SyntacticMonoid × L.SyntacticMonoid` of `twoSidedQuotient (rep a) (rep b) L` (when
+any representative word `w₀` of `m = homSyntacticMonoid L (ofList w₀)`, given any right-inverse
+representative map `rep : (SyntacticMonoid L) → List α` with
+`∀ q, homSyntacticMonoid L (ofList (rep q)) = q`, the singleton fiber
+`(homSyntacticMonoid L ∘ ofList) ⁻¹' {m}` is the intersection over
+`(a, b) : (SyntacticMonoid L) × (SyntacticMonoid L)` of `twoSidedQuotient (rep a) (rep b) L` (when
 `w₀ ∈ twoSidedQuotient (rep a) (rep b) L`) and `(twoSidedQuotient (rep a) (rep b) L)ᶜ`
 (otherwise). -/
 theorem preimage_homSyntacticMonoid_singleton_eq (L : _root_.Language α) (w₀ : List α)
-    (rep : L.SyntacticMonoid → List α)
-    (hrep : ∀ q, L.homSyntacticMonoid (FreeMonoid.ofList (rep q)) = q) :
-    ((L.homSyntacticMonoid ∘ FreeMonoid.ofList) ⁻¹'
-        {L.homSyntacticMonoid (FreeMonoid.ofList w₀)} : _root_.Language α) =
-      ⨅ p : L.SyntacticMonoid × L.SyntacticMonoid,
+    (rep : (SyntacticMonoid L) → List α)
+    (hrep : ∀ q, homSyntacticMonoid L (FreeMonoid.ofList (rep q)) = q) :
+    ((homSyntacticMonoid L ∘ FreeMonoid.ofList) ⁻¹'
+        {homSyntacticMonoid L (FreeMonoid.ofList w₀)} : _root_.Language α) =
+      ⨅ p : (SyntacticMonoid L) × (SyntacticMonoid L),
         @ite _ (rep p.1 ++ w₀ ++ rep p.2 ∈ L) (Classical.propDecidable _)
           (twoSidedQuotient (rep p.1) (rep p.2) L)
           ((twoSidedQuotient (rep p.1) (rep p.2) L)ᶜ) := by
   classical
   refine Set.ext fun w ↦ ?_
-  have hiInf : (w ∈ (⨅ p : L.SyntacticMonoid × L.SyntacticMonoid,
+  have hiInf : (w ∈ (⨅ p : (SyntacticMonoid L) × (SyntacticMonoid L),
       if rep p.1 ++ w₀ ++ rep p.2 ∈ L then twoSidedQuotient (rep p.1) (rep p.2) L
       else (twoSidedQuotient (rep p.1) (rep p.2) L)ᶜ : _root_.Language α)) ↔
-      ∀ p : L.SyntacticMonoid × L.SyntacticMonoid,
+      ∀ p : (SyntacticMonoid L) × (SyntacticMonoid L),
         w ∈ (if rep p.1 ++ w₀ ++ rep p.2 ∈ L then twoSidedQuotient (rep p.1) (rep p.2) L
           else (twoSidedQuotient (rep p.1) (rep p.2) L)ᶜ) := Set.mem_iInter
   refine Iff.trans ?_ hiInf.symm
-  change L.homSyntacticMonoid (FreeMonoid.ofList w) =
-    L.homSyntacticMonoid (FreeMonoid.ofList w₀) ↔ _
-  rw [_root_.Language.homSyntacticMonoid_iff_myhillCongruence]
+  change homSyntacticMonoid L (FreeMonoid.ofList w) =
+    homSyntacticMonoid L (FreeMonoid.ofList w₀) ↔ _
+  rw [homSyntacticMonoid_iff_myhillCongruence]
   constructor
   · intro h p
     split_ifs with hp
@@ -282,8 +446,8 @@ theorem preimage_homSyntacticMonoid_singleton_eq (L : _root_.Language α) (w₀ 
     · intro hw
       exact hp ((h (rep p.1) (rep p.2)).mp hw)
   · intro h x y
-    let a := L.homSyntacticMonoid (FreeMonoid.ofList x)
-    let b := L.homSyntacticMonoid (FreeMonoid.ofList y)
+    let a := homSyntacticMonoid L (FreeMonoid.ofList x)
+    let b := homSyntacticMonoid L (FreeMonoid.ofList y)
     have hquot : twoSidedQuotient (rep a) (rep b) L = twoSidedQuotient x y L :=
       twoSidedQuotient_eq_of_homSyntacticMonoid_eq (hrep a) (hrep b)
     have hp := h (a, b)
@@ -324,8 +488,8 @@ structure LanguageVariety where
   quotient_mem : ∀ {n : ℕ} (u v : List (Fin n)) {L : _root_.Language (Fin n)},
     L ∈ memFin n → Language.twoSidedQuotient u v L ∈ memFin n
   /-- Closure under preimages along `Language.Hom`. -/
-  preimage_mem : ∀ {m n : ℕ} (φ : _root_.Language.Hom (Fin m) (Fin n))
-    {L : _root_.Language (Fin n)}, L ∈ memFin n → L.preimage φ ∈ memFin m
+  preimage_mem : ∀ {m n : ℕ} (φ : Language.Hom (Fin m) (Fin n))
+    {L : _root_.Language (Fin n)}, L ∈ memFin n → Language.preimage L φ ∈ memFin m
 
 namespace LanguageVariety
 
@@ -367,14 +531,14 @@ theorem iInter_mem (W : LanguageVariety) {n : ℕ} {ι : Type*} [Finite ι]
 /-- Membership `L ∈ W(α)` over an alphabet `α : Type` via inverse homomorphic image from `Fin n`. -/
 @[expose]
 def Contains (W : LanguageVariety) {α : Type} (L : _root_.Language α) : Prop :=
-  ∃ (n : ℕ) (φ : _root_.Language.Hom α (Fin n)) (K : _root_.Language (Fin n)),
-    K ∈ W.memFin n ∧ L = K.preimage φ
+  ∃ (n : ℕ) (φ : Language.Hom α (Fin n)) (K : _root_.Language (Fin n)),
+    K ∈ W.memFin n ∧ L = Language.preimage K φ
 
 /-- Over `Fin n`, `W.Contains L` agrees with `L ∈ W.memFin n`. -/
 theorem contains_fin_iff (W : LanguageVariety) (n : ℕ) (L : _root_.Language (Fin n)) :
     W.Contains L ↔ L ∈ W.memFin n := by
   refine ⟨fun ⟨_, φ, K, hK, hEq⟩ ↦ hEq ▸ W.preimage_mem φ hK, fun hL ↦ ?_⟩
-  let idHom : _root_.Language.Hom (Fin n) (Fin n) :=
+  let idHom : Language.Hom (Fin n) (Fin n) :=
     { toFun := id, map_nil' := rfl, map_append' := fun _ _ ↦ rfl }
   exact ⟨n, idHom, L, hL, rfl⟩
 
@@ -388,40 +552,41 @@ instance instInfSet : InfSet LanguageVariety where
   sInf S :=
     { memFin := fun n ↦ {L | L.IsRegular ∧ ∀ W ∈ S, L ∈ W.memFin n}
       isRegular := fun h ↦ h.1
-      zero_mem := fun n ↦ ⟨Cslib.Language.IsRegular.zero, fun W _ ↦ W.zero_mem n⟩
-      compl_mem := fun h ↦ ⟨Cslib.Language.IsRegular.compl h.1, fun W hW ↦ W.compl_mem (h.2 W hW)⟩
+      zero_mem := fun n ↦ ⟨Language.isRegular_zero, fun W _ ↦ W.zero_mem n⟩
+      compl_mem := fun h ↦ ⟨_root_.Language.IsRegular_compl.mpr h.1,
+        fun W hW ↦ W.compl_mem (h.2 W hW)⟩
       add_mem := fun h₁ h₂ ↦
-        ⟨Cslib.Language.IsRegular.add h₁.1 h₂.1, fun W hW ↦ W.add_mem (h₁.2 W hW) (h₂.2 W hW)⟩
+        ⟨_root_.Language.IsRegular.add h₁.1 h₂.1, fun W hW ↦ W.add_mem (h₁.2 W hW) (h₂.2 W hW)⟩
       quotient_mem := fun u v _ h ↦
         ⟨Language.isRegular_twoSidedQuotient h.1 u v,
           fun W hW ↦ W.quotient_mem u v (h.2 W hW)⟩
       preimage_mem := fun φ _ h ↦
-        ⟨Cslib.Language.IsRegular.preimage φ h.1, fun W hW ↦ W.preimage_mem φ (h.2 W hW)⟩ }
+        ⟨Language.isRegular_preimage φ h.1, fun W hW ↦ W.preimage_mem φ (h.2 W hW)⟩ }
 
 instance instCompleteLattice : CompleteLattice LanguageVariety :=
   completeLatticeOfInf LanguageVariety fun _ ↦
     ⟨fun _ hW _ _ h ↦ h.2 _ hW,
       fun W₀ hW₀ n _ h ↦ ⟨W₀.isRegular h, fun _ hW ↦ hW₀ hW n h⟩⟩
 
-/-- By Pin's lemma, for any `L ∈ W.memFin n` and `m : L.SyntacticMonoid`, the singleton fiber
-`(L.homSyntacticMonoid ∘ ofList) ⁻¹' {m}` belongs to `W.memFin n`. -/
+/-- By Pin's lemma, for any `L ∈ W.memFin n` and `m : Language.SyntacticMonoid L`, the singleton
+fiber `(Language.homSyntacticMonoid L ∘ ofList) ⁻¹' {m}` belongs to `W.memFin n`. -/
 theorem preimage_homSyntacticMonoid_singleton_mem (W : LanguageVariety) {n : ℕ}
-    {L : _root_.Language (Fin n)} (hL : L ∈ W.memFin n) (m : L.SyntacticMonoid) :
-    ((L.homSyntacticMonoid ∘ FreeMonoid.ofList) ⁻¹' {m} : _root_.Language (Fin n)) ∈
+    {L : _root_.Language (Fin n)} (hL : L ∈ W.memFin n) (m : (Language.SyntacticMonoid L)) :
+    ((Language.homSyntacticMonoid L ∘ FreeMonoid.ofList) ⁻¹' {m} : _root_.Language (Fin n)) ∈
       W.memFin n := by
   classical
   have hreg : L.IsRegular := W.isRegular hL
-  have _ : Finite L.SyntacticMonoid :=
-    (_root_.Language.IsRegular.iff_finite_syntacticMonoid L).mp hreg
-  have hsurj : Function.Surjective (L.homSyntacticMonoid ∘ FreeMonoid.ofList) := fun q ↦ by
+  have _ : Finite (Language.SyntacticMonoid L) :=
+    (Language.isRegular_iff_finite_syntacticMonoid L).mp hreg
+  have hsurj : Function.Surjective (Language.homSyntacticMonoid L ∘ FreeMonoid.ofList) := fun q ↦ by
     obtain ⟨w, rfl⟩ := Con.mk'_surjective q
-    exact ⟨w.toList, by simp [FreeMonoid.ofList_toList]⟩
+    exact ⟨w.toList, by simp [Language.homSyntacticMonoid, FreeMonoid.ofList_toList]⟩
   obtain ⟨w₀, hw₀⟩ := hsurj m
   rw [← hw₀]
-  change ((L.homSyntacticMonoid ∘ FreeMonoid.ofList) ⁻¹'
-    {L.homSyntacticMonoid (FreeMonoid.ofList w₀)} : _root_.Language (Fin n)) ∈ W.memFin n
-  let rep : L.SyntacticMonoid → List (Fin n) := fun q ↦ Classical.choose (hsurj q)
-  have hrep : ∀ q, L.homSyntacticMonoid (FreeMonoid.ofList (rep q)) = q := fun q ↦
+  change ((Language.homSyntacticMonoid L ∘ FreeMonoid.ofList) ⁻¹'
+    {Language.homSyntacticMonoid L (FreeMonoid.ofList w₀)} : _root_.Language (Fin n)) ∈ W.memFin n
+  let rep : (Language.SyntacticMonoid L) → List (Fin n) := fun q ↦ Classical.choose (hsurj q)
+  have hrep : ∀ q, Language.homSyntacticMonoid L (FreeMonoid.ofList (rep q)) = q := fun q ↦
     Classical.choose_spec (hsurj q)
   rw [Language.preimage_homSyntacticMonoid_singleton_eq L w₀ rep hrep]
   refine W.iInter_mem fun p ↦ ?_
@@ -435,24 +600,24 @@ end LanguageVariety
 lie in `V`. -/
 @[expose]
 def MonoidVariety.toLanguageVariety (V : MonoidVariety) : LanguageVariety where
-  memFin _ := {L | ∃ _ : L.IsRegular, V.Contains L.SyntacticMonoid}
+  memFin _ := {L | ∃ _ : L.IsRegular, V.Contains (Language.SyntacticMonoid L)}
   isRegular h := h.1
   zero_mem _ := by
     change ∃ _ : (0 : _root_.Language _).IsRegular,
-      V.Contains (0 : _root_.Language _).SyntacticMonoid
+      V.Contains (Language.SyntacticMonoid (0 : _root_.Language _))
     rw [Language.isRegular_and_contains_syntacticMonoid_iff]
     exact ⟨PUnit, inferInstance, inferInstance, V.contains_of_subsingleton PUnit,
       1, ∅, rfl⟩
   compl_mem {n L} h := by
-    change ∃ _ : L.IsRegular, V.Contains L.SyntacticMonoid at h
-    change ∃ _ : Lᶜ.IsRegular, V.Contains Lᶜ.SyntacticMonoid
+    change ∃ _ : L.IsRegular, V.Contains (Language.SyntacticMonoid L) at h
+    change ∃ _ : Lᶜ.IsRegular, V.Contains (Language.SyntacticMonoid Lᶜ)
     rw [Language.isRegular_and_contains_syntacticMonoid_iff] at h ⊢
     rcases h with ⟨M, _, _, hVM, f, S, rfl⟩
     exact ⟨M, inferInstance, inferInstance, hVM, f, Sᶜ, rfl⟩
   add_mem {n L₁ L₂} h₁ h₂ := by
-    change ∃ _ : L₁.IsRegular, V.Contains L₁.SyntacticMonoid at h₁
-    change ∃ _ : L₂.IsRegular, V.Contains L₂.SyntacticMonoid at h₂
-    change ∃ _ : (L₁ + L₂).IsRegular, V.Contains (L₁ + L₂).SyntacticMonoid
+    change ∃ _ : L₁.IsRegular, V.Contains (Language.SyntacticMonoid L₁) at h₁
+    change ∃ _ : L₂.IsRegular, V.Contains (Language.SyntacticMonoid L₂) at h₂
+    change ∃ _ : (L₁ + L₂).IsRegular, V.Contains (Language.SyntacticMonoid (L₁ + L₂))
     rw [Language.isRegular_and_contains_syntacticMonoid_iff] at h₁ h₂ ⊢
     rcases h₁ with ⟨M₁, _, _, hVM₁, f₁, S₁, rfl⟩
     rcases h₂ with ⟨M₂, _, _, hVM₂, f₂, S₂, rfl⟩
@@ -461,9 +626,9 @@ def MonoidVariety.toLanguageVariety (V : MonoidVariety) : LanguageVariety where
     ext
     exact Iff.rfl
   quotient_mem {_} u v {L} h := by
-    change ∃ _ : L.IsRegular, V.Contains L.SyntacticMonoid at h
+    change ∃ _ : L.IsRegular, V.Contains (Language.SyntacticMonoid L) at h
     change ∃ _ : (Language.twoSidedQuotient u v L).IsRegular,
-      V.Contains (Language.twoSidedQuotient u v L).SyntacticMonoid
+      V.Contains (Language.SyntacticMonoid (Language.twoSidedQuotient u v L))
     rw [Language.isRegular_and_contains_syntacticMonoid_iff] at h ⊢
     rcases h with ⟨M, _, _, hVM, f, S, rfl⟩
     refine ⟨M, inferInstance, inferInstance, hVM, f,
@@ -473,8 +638,9 @@ def MonoidVariety.toLanguageVariety (V : MonoidVariety) : LanguageVariety where
       f (FreeMonoid.ofList (u ++ w ++ v)) ∈ S
     simp only [FreeMonoid.ofList_append, map_mul]
   preimage_mem {_ _} φ {L} h := by
-    change ∃ _ : L.IsRegular, V.Contains L.SyntacticMonoid at h
-    change ∃ _ : (L.preimage φ).IsRegular, V.Contains (L.preimage φ).SyntacticMonoid
+    change ∃ _ : L.IsRegular, V.Contains (Language.SyntacticMonoid L) at h
+    change ∃ _ : (Language.preimage L φ).IsRegular,
+      V.Contains (Language.SyntacticMonoid (Language.preimage L φ))
     rw [Language.isRegular_and_contains_syntacticMonoid_iff] at h ⊢
     rcases h with ⟨M, _, _, hVM, f, S, rfl⟩
     refine ⟨M, inferInstance, inferInstance, hVM, f.comp (Language.Hom.toFreeMonoidHom φ), S, ?_⟩
@@ -485,7 +651,7 @@ def MonoidVariety.toLanguageVariety (V : MonoidVariety) : LanguageVariety where
 
 private lemma mem_toLanguageVariety_iff (V : MonoidVariety) (n : ℕ)
     (L : _root_.Language (Fin n)) :
-    L ∈ V.toLanguageVariety.memFin n ↔ ∃ _ : L.IsRegular, V.Contains L.SyntacticMonoid :=
+    L ∈ V.toLanguageVariety.memFin n ↔ ∃ _ : L.IsRegular, V.Contains (Language.SyntacticMonoid L) :=
   Iff.rfl
 
 /-- Over any finite alphabet `α : Type`, `V.toLanguageVariety.Contains L` holds iff `L` is
@@ -500,13 +666,13 @@ theorem MonoidVariety.contains_toLanguageVariety_iff (V : MonoidVariety) {α : T
   let _ : Fintype α := Fintype.ofFinite α
   let n := Fintype.card α
   let e : α ≃ Fin n := Fintype.equivFin α
-  let φ : _root_.Language.Hom α (Fin n) := _root_.Language.Hom.lift fun a ↦ [e a]
-  let ψ : _root_.Language.Hom (Fin n) α := _root_.Language.Hom.lift fun i ↦ [e.symm i]
+  let φ : Language.Hom α (Fin n) := Language.Hom.lift fun a ↦ [e a]
+  let ψ : Language.Hom (Fin n) α := Language.Hom.lift fun i ↦ [e.symm i]
   have hψφ : ∀ w : List α, ψ (φ w) = w := fun w ↦ by
     induction w with
     | nil => rfl
     | cons a w ih =>
-      rw [← List.singleton_append, _root_.Language.Hom.map_append, _root_.Language.Hom.map_append,
+      rw [← List.singleton_append, Language.Hom.map_append, Language.Hom.map_append,
         ih]
       change List.flatMap (fun i ↦ [e.symm i]) (List.flatMap (fun x ↦ [e x]) [a]) ++ w = a :: w
       simp
@@ -521,7 +687,7 @@ theorem MonoidVariety.contains_toLanguageVariety_iff (V : MonoidVariety) {α : T
     rw [Language.Hom.toFreeMonoidHom_ofList]
   · rintro ⟨M, _, _, hVM, f, S, rfl⟩
     let K : _root_.Language (Fin n) :=
-      (((f ∘ FreeMonoid.ofList) ⁻¹' S : _root_.Language α)).preimage ψ
+      Language.preimage (((f ∘ FreeMonoid.ofList) ⁻¹' S : _root_.Language α)) ψ
     refine ⟨n, φ, K, ?_, ?_⟩
     · rw [mem_toLanguageVariety_iff, Language.isRegular_and_contains_syntacticMonoid_iff]
       refine ⟨M, inferInstance, inferInstance, hVM, f.comp (Language.Hom.toFreeMonoidHom ψ), S, ?_⟩
@@ -543,12 +709,12 @@ private lemma memFin_toMonoidVariety_iff_divides_prod (W : LanguageVariety) (m :
     W.toMonoidVariety.memFin m instM ↔
       ∃ (ι : Type) (_ : Finite ι) (n : ι → ℕ) (L : ∀ i : ι, _root_.Language (Fin (n i)))
         (_ : ∀ i, L i ∈ W.memFin (n i)),
-        @MonoidDivides (FinCarrier m) (∀ i : ι, (L i).SyntacticMonoid) instM _ := by
+        @MonoidDivides (FinCarrier m) (∀ i : ι, (Language.SyntacticMonoid (L i))) instM _ := by
   let Gen : MonoidVariety :=
     { carrier := {x |
         ∃ (ι : Type) (_ : Finite ι) (n : ι → ℕ) (L : ∀ i : ι, _root_.Language (Fin (n i)))
           (_ : ∀ i, L i ∈ W.memFin (n i)),
-          @MonoidDivides (FinCarrier x.1) (∀ i : ι, (L i).SyntacticMonoid) x.2 _}
+          @MonoidDivides (FinCarrier x.1) (∀ i : ι, (Language.SyntacticMonoid (L i))) x.2 _}
       unit_mem := fun inst ↦
         ⟨PEmpty, inferInstance, PEmpty.elim, fun i ↦ i.elim, fun i ↦ i.elim,
           @MonoidDivides.of_subsingleton (FinCarrier 1) inst _ _ _⟩
@@ -563,9 +729,9 @@ private lemma memFin_toMonoidVariety_iff_divides_prod (W : LanguageVariety) (m :
         have hL : ∀ ij : ι₁ ⊕ ι₂, L ij ∈ W.memFin (n ij) := fun
           | .inl i => hL₁ i
           | .inr j => hL₂ j
-        let e : ((∀ i : ι₁, (L₁ i).SyntacticMonoid) ×
-            (∀ j : ι₂, (L₂ j).SyntacticMonoid)) ≃*
-            ∀ ij : ι₁ ⊕ ι₂, (L ij).SyntacticMonoid :=
+        let e : ((∀ i : ι₁, (Language.SyntacticMonoid (L₁ i))) ×
+            (∀ j : ι₂, (Language.SyntacticMonoid (L₂ j)))) ≃*
+            ∀ ij : ι₁ ⊕ ι₂, (Language.SyntacticMonoid (L ij)) :=
           { toFun := fun pq ij ↦
               match ij with
               | .inl i => pq.1 i
@@ -588,13 +754,13 @@ private lemma memFin_toMonoidVariety_iff_divides_prod (W : LanguageVariety) (m :
       have hreg : L.IsRegular := W.isRegular hLW
       refine ⟨hreg, ?_⟩
       obtain ⟨m', instM', ⟨e⟩⟩ :=
-        @MonoidVariety.exists_fin_mulEquiv L.SyntacticMonoid _
-          ((_root_.Language.IsRegular.iff_finite_syntacticMonoid L).mp hreg)
+        @MonoidVariety.exists_fin_mulEquiv (Language.SyntacticMonoid L) _
+          ((Language.isRegular_iff_finite_syntacticMonoid L).mp hreg)
       let _ : Monoid (FinCarrier m') := instM'
-      let e' : FinCarrier m' ≃* L.SyntacticMonoid := e
+      let e' : FinCarrier m' ≃* (Language.SyntacticMonoid L) := e
       have hmemGen : Gen.memFin m' instM' := by
         refine ⟨Unit, inferInstance, fun _ ↦ n, fun _ ↦ L, fun _ ↦ hLW, ?_⟩
-        let ePi : L.SyntacticMonoid ≃* ∀ _ : Unit, L.SyntacticMonoid :=
+        let ePi : (Language.SyntacticMonoid L) ≃* ∀ _ : Unit, (Language.SyntacticMonoid L) :=
           { toFun := fun x _ ↦ x
             invFun := fun f ↦ f ()
             left_inv := fun _ ↦ rfl
@@ -605,8 +771,9 @@ private lemma memFin_toMonoidVariety_iff_divides_prod (W : LanguageVariety) (m :
       exact Gen.contains_of_divides ((Gen.contains_fin_iff m' instM').mpr hmemGen)
         (MonoidDivides.of_mulEquiv e'.symm)
     · refine le_sInf fun V hWV ⟨m', instM'⟩ ⟨ι, _, n, L, hL, hdiv⟩ ↦ ?_
-      have hsyn : ∀ i : ι, V.Contains (L i).SyntacticMonoid := fun i ↦ (hWV (n i) (hL i)).2
-      have hpi : V.Contains (∀ i : ι, (L i).SyntacticMonoid) := V.contains_pi hsyn
+      have hsyn : ∀ i : ι, V.Contains (Language.SyntacticMonoid (L i)) :=
+        fun i ↦ (hWV (n i) (hL i)).2
+      have hpi : V.Contains (∀ i : ι, (Language.SyntacticMonoid (L i))) := V.contains_pi hsyn
       exact (V.contains_fin_iff m' instM').mp
         (@MonoidVariety.contains_of_divides V (FinCarrier m') _ instM' _ hpi hdiv)
   change ⟨m, instM⟩ ∈ W.toMonoidVariety.carrier ↔ _
@@ -629,7 +796,7 @@ theorem toLanguageVariety_toMonoidVariety (W : LanguageVariety) :
         (W.toMonoidVariety.contains_of_divides hContM (MonoidDivides.of_mulEquiv e'))
     obtain ⟨ι, _, nFam, LFam, hLFam, hdivPi⟩ :=
       (memFin_toMonoidVariety_iff_divides_prod W m instM).mp hmemM
-    have hdivMPi : MonoidDivides M (∀ i : ι, (LFam i).SyntacticMonoid) :=
+    have hdivMPi : MonoidDivides M (∀ i : ι, (Language.SyntacticMonoid (LFam i))) :=
       MonoidDivides.trans (MonoidDivides.of_mulEquiv e'.symm) hdivPi
     rcases hdivMPi with ⟨U, g, hg⟩
     let liftGen : Fin n → U := fun a ↦ Classical.choose (hg (f₀ (FreeMonoid.of a)))
@@ -637,9 +804,9 @@ theorem toLanguageVariety_toMonoidVariety (W : LanguageVariety) :
       Classical.choose_spec (hg (f₀ (FreeMonoid.of a)))
     let fU : FreeMonoid (Fin n) →* U := FreeMonoid.lift liftGen
     have hgfU : g.comp fU = f₀ := FreeMonoid.hom_eq fun a ↦ by simp [fU, hliftGen a]
-    let hPi : FreeMonoid (Fin n) →* ∀ i : ι, (LFam i).SyntacticMonoid :=
+    let hPi : FreeMonoid (Fin n) →* ∀ i : ι, (Language.SyntacticMonoid (LFam i)) :=
       U.subtype.comp fU
-    let T : Set (∀ i : ι, (LFam i).SyntacticMonoid) :=
+    let T : Set (∀ i : ι, (Language.SyntacticMonoid (LFam i))) :=
       {p | ∃ hp : p ∈ U, g ⟨p, hp⟩ ∈ S₀}
     have hrecPi : ((f₀ ∘ FreeMonoid.ofList) ⁻¹' S₀ : _root_.Language (Fin n)) =
         ((hPi ∘ FreeMonoid.ofList) ⁻¹' T : _root_.Language (Fin n)) := by
@@ -647,49 +814,50 @@ theorem toLanguageVariety_toMonoidVariety (W : LanguageVariety) :
       change f₀ (FreeMonoid.ofList w) ∈ S₀ ↔
         ∃ hp : hPi (FreeMonoid.ofList w) ∈ U, g ⟨hPi (FreeMonoid.ofList w), hp⟩ ∈ S₀
       rw [← hgfU]
-      exact ⟨fun hw ↦ ⟨(fU (FreeMonoid.ofList w)).2, hw⟩, fun ⟨_, hw⟩ ↦ hw⟩
+      exact ⟨fun hw ↦ ⟨(fU (FreeMonoid.ofList w)).property, hw⟩, fun ⟨_, hw⟩ ↦ hw⟩
     rw [hrecPi]
-    have _ : ∀ i : ι, Finite (LFam i).SyntacticMonoid := fun i ↦
-      (_root_.Language.IsRegular.iff_finite_syntacticMonoid (LFam i)).mp (W.isRegular (hLFam i))
-    have _ : Finite (∀ i : ι, (LFam i).SyntacticMonoid) := Pi.finite
+    have _ : ∀ i : ι, Finite (Language.SyntacticMonoid (LFam i)) := fun i ↦
+      (Language.isRegular_iff_finite_syntacticMonoid (LFam i)).mp (W.isRegular (hLFam i))
+    have _ : Finite (∀ i : ι, (Language.SyntacticMonoid (LFam i))) := Pi.finite
     have hUnion : ((hPi ∘ FreeMonoid.ofList) ⁻¹' T : _root_.Language (Fin n)) =
-        ⨆ p : T, ((hPi ∘ FreeMonoid.ofList) ⁻¹' {p.1} : _root_.Language (Fin n)) := by
+        ⨆ p : T, ((hPi ∘ FreeMonoid.ofList) ⁻¹' {p.val} : _root_.Language (Fin n)) := by
       refine Set.ext fun w ↦ ?_
       have hiSup : (w ∈ (⨆ p : T,
-          ((hPi ∘ FreeMonoid.ofList) ⁻¹' {p.1} : _root_.Language (Fin n)))) ↔
-          ∃ p : T, hPi (FreeMonoid.ofList w) = p.1 := Set.mem_iUnion
+          ((hPi ∘ FreeMonoid.ofList) ⁻¹' {p.val} : _root_.Language (Fin n)))) ↔
+          ∃ p : T, hPi (FreeMonoid.ofList w) = p.val := Set.mem_iUnion
       refine Iff.trans ?_ hiSup.symm
-      change hPi (FreeMonoid.ofList w) ∈ T ↔ ∃ p : T, hPi (FreeMonoid.ofList w) = p.1
+      change hPi (FreeMonoid.ofList w) ∈ T ↔ ∃ p : T, hPi (FreeMonoid.ofList w) = p.val
       exact ⟨fun hw ↦ ⟨⟨_, hw⟩, rfl⟩, fun ⟨⟨_, hp⟩, hEq⟩ ↦ hEq ▸ hp⟩
     rw [hUnion]
     have _ : Finite T := Set.toFinite T
     refine W.iUnion_mem fun p ↦ ?_
-    have hInter : ((hPi ∘ FreeMonoid.ofList) ⁻¹' {p.1} : _root_.Language (Fin n)) =
-        ⨅ i : ι, ({w : List (Fin n) | hPi (FreeMonoid.ofList w) i = p.1 i} :
+    have hInter : ((hPi ∘ FreeMonoid.ofList) ⁻¹' {p.val} : _root_.Language (Fin n)) =
+        ⨅ i : ι, ({w : List (Fin n) | hPi (FreeMonoid.ofList w) i = p.val i} :
           _root_.Language (Fin n)) := by
       refine Set.ext fun w ↦ ?_
-      have hiInf : (w ∈ (⨅ i : ι, ({w : List (Fin n) | hPi (FreeMonoid.ofList w) i = p.1 i} :
+      have hiInf : (w ∈ (⨅ i : ι, ({w : List (Fin n) | hPi (FreeMonoid.ofList w) i = p.val i} :
           _root_.Language (Fin n)))) ↔
-          ∀ i : ι, hPi (FreeMonoid.ofList w) i = p.1 i := Set.mem_iInter
+          ∀ i : ι, hPi (FreeMonoid.ofList w) i = p.val i := Set.mem_iInter
       refine Iff.trans ?_ hiInf.symm
       exact funext_iff
     rw [hInter]
     refine W.iInter_mem fun i ↦ ?_
-    have hsurj : Function.Surjective ((LFam i).homSyntacticMonoid ∘ FreeMonoid.ofList) := fun q ↦ by
+    have hsurj : Function.Surjective (Language.homSyntacticMonoid (LFam i) ∘ FreeMonoid.ofList) :=
+      fun q ↦ by
       obtain ⟨w, rfl⟩ := Con.mk'_surjective q
-      exact ⟨w.toList, by simp [FreeMonoid.ofList_toList]⟩
-    let φᵢ : _root_.Language.Hom (Fin n) (Fin (nFam i)) :=
-      _root_.Language.Hom.lift fun a ↦
+      exact ⟨w.toList, by simp [Language.homSyntacticMonoid, FreeMonoid.ofList_toList]⟩
+    let φᵢ : Language.Hom (Fin n) (Fin (nFam i)) :=
+      Language.Hom.lift fun a ↦
         Classical.choose (hsurj (hPi (FreeMonoid.of a) i))
     have hφᵢ : ∀ w : List (Fin n),
-        (LFam i).homSyntacticMonoid (FreeMonoid.ofList (φᵢ w)) =
+        Language.homSyntacticMonoid (LFam i) (FreeMonoid.ofList (φᵢ w)) =
           hPi (FreeMonoid.ofList w) i := by
-      let h₁ : FreeMonoid (Fin n) →* (LFam i).SyntacticMonoid :=
-        (LFam i).homSyntacticMonoid.comp (Language.Hom.toFreeMonoidHom φᵢ)
-      let h₂ : FreeMonoid (Fin n) →* (LFam i).SyntacticMonoid :=
-        (Pi.evalMonoidHom (fun j ↦ (LFam j).SyntacticMonoid) i).comp hPi
+      let h₁ : FreeMonoid (Fin n) →* (Language.SyntacticMonoid (LFam i)) :=
+        (Language.homSyntacticMonoid (LFam i)).comp (Language.Hom.toFreeMonoidHom φᵢ)
+      let h₂ : FreeMonoid (Fin n) →* (Language.SyntacticMonoid (LFam i)) :=
+        (Pi.evalMonoidHom (fun j ↦ (Language.SyntacticMonoid (LFam j))) i).comp hPi
       have hEqHom : h₁ = h₂ := FreeMonoid.hom_eq fun a ↦ by
-        change (LFam i).homSyntacticMonoid (FreeMonoid.ofList (φᵢ [a])) =
+        change Language.homSyntacticMonoid (LFam i) (FreeMonoid.ofList (φᵢ [a])) =
           hPi (FreeMonoid.of a) i
         have hsing : φᵢ [a] = Classical.choose (hsurj (hPi (FreeMonoid.of a) i)) := by
           change List.flatMap (fun x ↦ Classical.choose (hsurj (hPi (FreeMonoid.of x) i))) [a] = _
@@ -699,23 +867,23 @@ theorem toLanguageVariety_toMonoidVariety (W : LanguageVariety) :
       intro w
       simpa [h₁, h₂, Language.Hom.toFreeMonoidHom_ofList] using
         DFunLike.congr_fun hEqHom (FreeMonoid.ofList w)
-    have hpre : ({w : List (Fin n) | hPi (FreeMonoid.ofList w) i = p.1 i} :
+    have hpre : ({w : List (Fin n) | hPi (FreeMonoid.ofList w) i = p.val i} :
         _root_.Language (Fin n)) =
-        (((LFam i).homSyntacticMonoid ∘ FreeMonoid.ofList) ⁻¹' {p.1 i} :
+        ((Language.homSyntacticMonoid (LFam i) ∘ FreeMonoid.ofList) ⁻¹' {p.val i} :
           _root_.Language (Fin (nFam i))).preimage φᵢ := by
       ext w
-      change hPi (FreeMonoid.ofList w) i = p.1 i ↔
-        (LFam i).homSyntacticMonoid (FreeMonoid.ofList (φᵢ w)) = p.1 i
+      change hPi (FreeMonoid.ofList w) i = p.val i ↔
+        Language.homSyntacticMonoid (LFam i) (FreeMonoid.ofList (φᵢ w)) = p.val i
       rw [hφᵢ w]
     rw [hpre]
-    exact W.preimage_mem φᵢ (W.preimage_homSyntacticMonoid_singleton_mem (hLFam i) (p.1 i))
+    exact W.preimage_mem φᵢ (W.preimage_homSyntacticMonoid_singleton_mem (hLFam i) (p.val i))
   · intro n L hLW
     have hreg : L.IsRegular := W.isRegular hLW
-    have hfin : Finite L.SyntacticMonoid :=
-      (_root_.Language.IsRegular.iff_finite_syntacticMonoid L).mp hreg
-    obtain ⟨m, instM, ⟨e⟩⟩ := @MonoidVariety.exists_fin_mulEquiv L.SyntacticMonoid _ hfin
+    have hfin : Finite (Language.SyntacticMonoid L) :=
+      (Language.isRegular_iff_finite_syntacticMonoid L).mp hreg
+    obtain ⟨m, instM, ⟨e⟩⟩ := @MonoidVariety.exists_fin_mulEquiv (Language.SyntacticMonoid L) _ hfin
     let _ : Monoid (FinCarrier m) := instM
-    let e' : FinCarrier m ≃* L.SyntacticMonoid := e
+    let e' : FinCarrier m ≃* (Language.SyntacticMonoid L) := e
     have hmem : W.toMonoidVariety.memFin m instM := fun V hWV ↦
       (V.contains_fin_iff m instM).mp
         (V.contains_of_divides (hWV n hLW).2 (MonoidDivides.of_mulEquiv e'))
@@ -738,23 +906,25 @@ theorem toMonoidVariety_toLanguageVariety (V : MonoidVariety) :
     have hLV : ∀ x : FinCarrier m, L x ∈ V.toLanguageVariety.memFin m := fun x ↦ by
       rw [mem_toLanguageVariety_iff, Language.isRegular_and_contains_syntacticMonoid_iff]
       exact ⟨FinCarrier m, instM, inferInstance, (V.contains_fin_iff m instM).mpr hVm, η, {x}, rfl⟩
-    have hLU : ∀ x : FinCarrier m, U.Contains (L x).SyntacticMonoid := fun x ↦ (hVU m (hLV x)).2
-    have hPi : U.Contains (∀ x : FinCarrier m, (L x).SyntacticMonoid) := U.contains_pi hLU
-    let φ : FinCarrier m →* ∀ x : FinCarrier m, (L x).SyntacticMonoid :=
-      { toFun := fun y x ↦ (L x).homSyntacticMonoid (FreeMonoid.of (e y))
+    have hLU : ∀ x : FinCarrier m, U.Contains (Language.SyntacticMonoid (L x)) :=
+      fun x ↦ (hVU m (hLV x)).2
+    have hPi : U.Contains (∀ x : FinCarrier m, (Language.SyntacticMonoid (L x))) :=
+      U.contains_pi hLU
+    let φ : FinCarrier m →* ∀ x : FinCarrier m, (Language.SyntacticMonoid (L x)) :=
+      { toFun := fun y x ↦ Language.homSyntacticMonoid (L x) (FreeMonoid.of (e y))
         map_one' := funext fun x ↦ by
-          change (L x).homSyntacticMonoid (FreeMonoid.ofList [e 1]) =
-            (L x).homSyntacticMonoid (FreeMonoid.ofList [])
-          rw [_root_.Language.homSyntacticMonoid_iff_myhillCongruence]
+          change Language.homSyntacticMonoid (L x) (FreeMonoid.ofList [e 1]) =
+            Language.homSyntacticMonoid (L x) (FreeMonoid.ofList [])
+          rw [Language.homSyntacticMonoid_iff_myhillCongruence]
           intro u z
           change η (FreeMonoid.ofList (u ++ [e 1] ++ z)) = x ↔
             η (FreeMonoid.ofList (u ++ [] ++ z)) = x
           simp only [List.append_nil, FreeMonoid.ofList_append, map_mul, hη_of,
             Equiv.symm_apply_apply, mul_one]
         map_mul' := fun a b ↦ funext fun x ↦ by
-          change (L x).homSyntacticMonoid (FreeMonoid.ofList [e (a * b)]) =
-            (L x).homSyntacticMonoid (FreeMonoid.ofList [e a, e b])
-          rw [_root_.Language.homSyntacticMonoid_iff_myhillCongruence]
+          change Language.homSyntacticMonoid (L x) (FreeMonoid.ofList [e (a * b)]) =
+            Language.homSyntacticMonoid (L x) (FreeMonoid.ofList [e a, e b])
+          rw [Language.homSyntacticMonoid_iff_myhillCongruence]
           intro u z
           have htwo : FreeMonoid.ofList [e a, e b] =
               FreeMonoid.ofList [e a] * FreeMonoid.ofList [e b] := rfl
@@ -763,9 +933,9 @@ theorem toMonoidVariety_toLanguageVariety (V : MonoidVariety) :
           simp only [FreeMonoid.ofList_append, htwo, map_mul, hη_of, Equiv.symm_apply_apply,
             mul_assoc] }
     have hφ_inj : Function.Injective φ := fun a b hab ↦ by
-      have hEq : (L a).homSyntacticMonoid (FreeMonoid.ofList [e a]) =
-          (L a).homSyntacticMonoid (FreeMonoid.ofList [e b]) := congrFun hab a
-      have hmy := (_root_.Language.homSyntacticMonoid_iff_myhillCongruence.mp hEq) [] []
+      have hEq : Language.homSyntacticMonoid (L a) (FreeMonoid.ofList [e a]) =
+          Language.homSyntacticMonoid (L a) (FreeMonoid.ofList [e b]) := congrFun hab a
+      have hmy := (Language.homSyntacticMonoid_iff_myhillCongruence.mp hEq) [] []
       simp only [List.nil_append, List.append_nil] at hmy
       have hmem : ([e a] : List (Fin m)) ∈ L a := by
         change η (FreeMonoid.ofList [e a]) = a

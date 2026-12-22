@@ -3,11 +3,14 @@ module
 public import PaperLib.Probability.Distributions.Benford.DensityFourier
 public import PaperLib.Probability.Concentration.Cantelli
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.OddSymmetric
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Symmetric and Unimodal One-Sided Tail Bounds and Quantile Inequalities
@@ -61,6 +64,11 @@ tail probability inequalities for real random variables:
   `ProbabilityTheory.antitoneOn_Ici_second_moment_ge_of_first_moment`,
   `ProbabilityTheory.measureReal_Iic_ge_of_isUnimodalAt_zero_of_even`,
   `ProbabilityTheory.exists_symmetric_unimodal_sharp_Ioc`
+
+## References
+
+* Ning Qi, Bolun Xu, *Locational Energy Storage Bid Bounds for Facilitating Social Welfare
+  Convergence*, arXiv:2502.18598 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -365,7 +373,7 @@ $\mu((t, \infty)) \le \mathrm{Var}(\mathrm{id}; \mu) / (2 t^2)$. -/
 theorem measureReal_Ioi_le_variance_div_two_mul_sq {μ : Measure ℝ} [IsProbabilityMeasure μ]
     [μ.IsNegInvariant] (hX : MemLp id 2 μ) {t : ℝ} (ht : 0 < t) :
     μ.real (Ioi t) ≤ variance id μ / (2 * t ^ 2) := by
-  have hmean : ∫ x, x ∂μ = 0 := MeasureTheory.integral_eq_zero_of_odd fun _ ↦ rfl
+  have hmean : ∫ x, x ∂μ = 0 := MeasureTheory.integral_eq_zero_of_odd (ae_of_all _ fun _ ↦ rfl)
   have hvar : variance id μ = ∫ x, x ^ 2 ∂μ := by
     rw [variance_eq_integral measurable_id.aemeasurable]
     simp only [id_eq, hmean, sub_zero]
@@ -413,7 +421,7 @@ theorem measureReal_Iic_ge_of_isNegInvariant {μ : Measure ℝ} [IsProbabilityMe
   · set v : ℝ := variance id μ
     have hv_nn : 0 ≤ v := variance_nonneg id μ
     rcases hv_nn.eq_or_lt with hv0 | hv_pos
-    · have hmean : ∫ x, x ∂μ = 0 := MeasureTheory.integral_eq_zero_of_odd fun _ ↦ rfl
+    · have hmean : ∫ x, x ∂μ = 0 := MeasureTheory.integral_eq_zero_of_odd (ae_of_all _ fun _ ↦ rfl)
       have h0 : ∫ x, x ^ 2 ∂μ = 0 := by
         have hv_eq := variance_eq_integral measurable_id.aemeasurable (μ := μ)
         simp only [id_eq, hmean, sub_zero] at hv_eq
@@ -1103,9 +1111,10 @@ theorem measureReal_Iic_ge_of_isUnimodalAt_zero_of_even {g : ℝ → ℝ}
   have hg_aem : AEMeasurable g volume := aemeasurable_of_isUnimodalAt hg_unim volume
   have hg_nn_ae : 0 ≤ᵐ[volume] g := Filter.Eventually.of_forall hg_nonneg
   have hg_int : Integrable g volume :=
-    TauCeti.Probability.integrable_of_eq_withDensity hμ hg_aem hg_nn_ae
+    TauCeti.MeasureTheory.integrable_of_eq_withDensity hμ hg_aem hg_nn_ae
   have hg_tot : ∫ x, g x = 1 := by
-    have h1 := TauCeti.Probability.integral_withDensity_ofReal hg_aem hg_nn_ae (fun _ : ℝ ↦ (1 : ℝ))
+    have h1 :=
+      TauCeti.MeasureTheory.integral_withDensity_ofReal hg_aem hg_nn_ae (fun _ : ℝ ↦ (1 : ℝ))
     rw [← hμ] at h1
     simpa only [smul_eq_mul, mul_one, integral_const, probReal_univ, one_smul] using h1.symm
   have hneg_inv : μ.IsNegInvariant := ⟨Measure.ext fun s hs ↦ by
@@ -1128,14 +1137,14 @@ theorem measureReal_Iic_ge_of_isUnimodalAt_zero_of_even {g : ℝ → ℝ}
     have huniv := setIntegral_Iic_add_Ici_zero hg_int
     linarith
   have hsq_int : Integrable (fun x ↦ x ^ 2 * g x) volume := by
-    have h1 := (TauCeti.Probability.integrable_withDensity_ofReal_iff (g := fun x ↦ x ^ 2)
+    have h1 := (TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff (g := fun x ↦ x ^ 2)
       hg_aem hg_nn_ae).1 (by rw [← hμ]; exact hX.integrable_sq)
     simpa only [smul_eq_mul, mul_comm] using h1
-  have hmean : ∫ x, x ∂μ = 0 := MeasureTheory.integral_eq_zero_of_odd fun _ ↦ rfl
+  have hmean : ∫ x, x ∂μ = 0 := MeasureTheory.integral_eq_zero_of_odd (ae_of_all _ fun _ ↦ rfl)
   have hvar : variance id μ = ∫ x, x ^ 2 * g x := by
     rw [variance_eq_integral measurable_id.aemeasurable]
     simp only [id_eq, hmean, sub_zero]
-    have h1 := TauCeti.Probability.integral_withDensity_ofReal hg_aem hg_nn_ae (fun x : ℝ ↦ x ^ 2)
+    have h1 := TauCeti.MeasureTheory.integral_withDensity_ofReal hg_aem hg_nn_ae (fun x : ℝ ↦ x ^ 2)
     rw [← hμ] at h1
     simpa only [smul_eq_mul, mul_comm] using h1
   have hhalf_sq : ∫ x in Ici (0 : ℝ), x ^ 2 * g x = variance id μ / 2 := by
@@ -1186,9 +1195,9 @@ theorem measureReal_Iic_ge_of_isUnimodalAt_zero_of_even {g : ℝ → ℝ}
           norm_num
         linarith
       have htail_μ : μ.real (Ioi t) ≤ ε := by
-        rw [hμ, TauCeti.Probability.measureReal_withDensity_ofReal
-          (Filter.Eventually.of_forall hg_nonneg) measurableSet_Ioi hg_int.aemeasurable.restrict,
-          ← setIntegral_Ici_eq_Ioi t]
+        rw [hμ, TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+          (Filter.Eventually.of_forall hg_nonneg) measurableSet_Ioi.nullMeasurableSet
+          hg_int.aemeasurable.restrict, ← setIntegral_Ici_eq_Ioi t]
         exact htail_Ici
       have hcompl : Iic t = (Ioi t)ᶜ := compl_Ioi.symm
       rw [hcompl, probReal_compl_eq_one_sub measurableSet_Ioi]
@@ -1228,9 +1237,9 @@ theorem measureReal_Iic_ge_of_isUnimodalAt_zero_of_even {g : ℝ → ℝ}
           rw [hprod] at hg_gauss
           exact hg_gauss.trans (max_le (by linarith) (by linarith))
         have htail_μ : μ.real (Ioi t) ≤ ε := by
-          rw [hμ, TauCeti.Probability.measureReal_withDensity_ofReal
-            (Filter.Eventually.of_forall hg_nonneg) measurableSet_Ioi hg_int.aemeasurable.restrict,
-            ← setIntegral_Ici_eq_Ioi t]
+          rw [hμ, TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+            (Filter.Eventually.of_forall hg_nonneg) measurableSet_Ioi.nullMeasurableSet
+            hg_int.aemeasurable.restrict, ← setIntegral_Ici_eq_Ioi t]
           exact htail_Ici
         have hcompl : Iic t = (Ioi t)ᶜ := compl_Ioi.symm
         rw [hcompl, probReal_compl_eq_one_sub measurableSet_Ioi]
@@ -1307,19 +1316,19 @@ theorem exists_symmetric_unimodal_sharp_Ioc {ε : ℝ} (hε_lo : 1 / 6 < ε) (h�
     exact hsq_Icc.integrable_indicator measurableSet_Icc
   have hLp : MemLp id 2 μ := by
     rw [memLp_two_iff_integrable_sq aestronglyMeasurable_id,
-      TauCeti.Probability.integrable_withDensity_ofReal_iff hg_meas.aemeasurable
+      TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hg_meas.aemeasurable
         (Filter.Eventually.of_forall hg_nonneg)]
     simpa only [id_eq, smul_eq_mul, mul_comm] using hsq_int
   have hmean : ∫ x, x ∂μ = 0 := by
-    rw [TauCeti.Probability.integral_withDensity_ofReal hg_meas.aemeasurable
+    rw [TauCeti.MeasureTheory.integral_withDensity_ofReal hg_meas.aemeasurable
       (Filter.Eventually.of_forall hg_nonneg)]
-    exact MeasureTheory.integral_eq_zero_of_odd fun x ↦ by
+    exact MeasureTheory.integral_eq_zero_of_odd (ae_of_all _ fun x ↦ by
       simp only [smul_eq_mul, hg_even x]
-      ring
+      ring)
   have hvar : variance id μ = 1 := by
     rw [variance_eq_integral measurable_id.aemeasurable]
     simp only [id_eq, hmean, sub_zero]
-    rw [TauCeti.Probability.integral_withDensity_ofReal hg_meas.aemeasurable
+    rw [TauCeti.MeasureTheory.integral_withDensity_ofReal hg_meas.aemeasurable
       (Filter.Eventually.of_forall hg_nonneg)]
     have heq : (fun x ↦ g x • x ^ 2) = (Icc (-a) a).indicator (fun x ↦ x ^ 2 * c) := by
       ext x
@@ -1349,8 +1358,9 @@ theorem exists_symmetric_unimodal_sharp_Ioc {ε : ℝ} (hε_lo : 1 / 6 < ε) (h�
     rw [ht_eq]
     nlinarith
   have hIic : μ.real (Iic t) = 1 - ε := by
-    rw [TauCeti.Probability.measureReal_withDensity_ofReal
-      (Filter.Eventually.of_forall hg_nonneg) measurableSet_Iic hg_int.aemeasurable.restrict]
+    rw [TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+      (Filter.Eventually.of_forall hg_nonneg) measurableSet_Iic.nullMeasurableSet
+      hg_int.aemeasurable.restrict]
     have heq : EqOn g ((Icc (-a) t).indicator (fun _ ↦ c)) (Iic t) := by
       intro x hx
       have hxt : x ≤ t := mem_Iic.mp hx

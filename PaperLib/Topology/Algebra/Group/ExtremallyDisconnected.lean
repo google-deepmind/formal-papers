@@ -63,6 +63,11 @@ $P$-space of Ulam nonmeasurable cardinality is discrete.
   `PaperLib.StoneCech.not_isPSpace_nat`, `PaperLib.StoneCech.exists_isGδ_not_isOpen_nat`,
   `PaperLib.TopologicalSpace.exists_t1Space_extremallyDisconnected_isPSpace_not_discrete_aleph_one`:
   Isbell's 1955 theorem, application to `StoneCech ℕ`, and $T_2$-sharpness on $\aleph_1$.
+
+## References
+
+* Ol'ga Sipacheva, *On the cardinality of Extremally Disconnected Groups with Linear Topology*,
+  arXiv:2104.11998 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,7 +122,7 @@ theorem IsOpenMap.extremallyDisconnected_range [ExtremallyDisconnected X] {f : X
       ext ⟨y, _⟩; simp only [Set.mem_image, Set.mem_preimage]
       exact ⟨fun ⟨x, hx, hxy⟩ ↦ ⟨x, hx, congrArg Subtype.val hxy⟩,
         fun ⟨x, hx, hxy⟩ ↦ ⟨x, hx, Subtype.ext hxy⟩⟩]
-    exact (hfo V hV).preimage continuous_subtype_val
+    exact (hfo V hV).preimage continuous_subtypeVal
   exact IsOpenMap.extremallyDisconnected_of_surjective hopen (hfc.subtype_mk fun x ↦ ⟨x, rfl⟩)
     fun ⟨_, x, hx⟩ ↦ ⟨x, Subtype.ext hx⟩
 
@@ -348,7 +353,8 @@ theorem isBooleanAddGroup_pi_zmod_two (ι : Type*) : IsBooleanAddGroup (ι → Z
 /-- Positive benchmark: any finitely supported direct sum `ι →₀ ZMod 2` is a Boolean additive
 group. -/
 theorem isBooleanAddGroup_finsupp_zmod_two (ι : Type*) : IsBooleanAddGroup (ι →₀ ZMod 2) :=
-  (isBooleanAddGroup_pi_zmod_two ι).of_injective (f := Finsupp.coeFnAddHom) DFunLike.coe_injective
+  (isBooleanAddGroup_pi_zmod_two ι).of_injective
+    (f := FunLike.coeAddMonoidHom (ι →₀ ZMod 2) ι (fun _ ↦ ZMod 2)) DFunLike.coe_injective
 
 /-- Negative benchmark: `ZMod 3` is not a Boolean additive group. -/
 theorem not_isBooleanAddGroup_zmod_three : ¬ IsBooleanAddGroup (ZMod 3) := by
@@ -394,7 +400,7 @@ theorem IsBooleanAddGroup.exists_finset_symmDiff_equiv {B : Type u} [AddGroup B]
   · change (φ (x + y)).support = symmDiff (φ x).support (φ y).support
     have h11 : (1 : ZMod 2) + 1 = 0 := rfl
     rw [map_add]; ext i
-    simp only [Finset.mem_symmDiff, Finsupp.mem_support_iff, Finsupp.coe_add, Pi.add_apply]
+    simp only [Finset.mem_symmDiff, Finsupp.mem_support_iff, FunLike.coe_add, Pi.add_apply]
     rcases zmod_two_eq_zero_or_one (φ x i) with hx | hx <;>
       rcases zmod_two_eq_zero_or_one (φ y i) with hy | hy <;> simp [hx, hy, h11]
 
@@ -466,8 +472,8 @@ theorem IsBooleanAddGroup.nonempty_addEquiv_finsupp_ord_toType_iff_infinite {B :
   classical
   let _ : Fintype B := Fintype.ofFinite B
   have hfin_ord : Finite (#B).ord.ToType := by
-    rw [← Cardinal.lt_aleph0_iff_finite, Cardinal.mk_ord_toType]
-    exact Cardinal.lt_aleph0_of_finite B
+    rw [← Cardinal.mk_lt_aleph0_iff, Cardinal.mk_ord_toType]
+    exact Cardinal.mk_lt_aleph0 B
   let _ : Fintype (#B).ord.ToType := Fintype.ofFinite (#B).ord.ToType
   have hcard_ord : Fintype.card (#B).ord.ToType = Fintype.card B :=
     Nat.cast_inj.mp <| (Cardinal.mk_fintype _).symm.trans
@@ -496,7 +502,8 @@ theorem IsBooleanAddGroup.exists_injective_addMonoidHom_pi_nat_zmod_two {B : Typ
     [AddGroup B] [Countable B] (hB : IsBooleanAddGroup B) :
     ∃ ψ : B →+ (ℕ → ZMod 2), Injective ψ := by
   obtain ⟨ψ₀, hψ₀⟩ := hB.exists_injective_addMonoidHom_finsupp_nat_zmod_two
-  exact ⟨Finsupp.coeFnAddHom.comp ψ₀, DFunLike.coe_injective.comp hψ₀⟩
+  exact ⟨(FunLike.coeAddMonoidHom (ℕ →₀ ZMod 2) ℕ (fun _ ↦ ZMod 2)).comp ψ₀,
+    DFunLike.coe_injective.comp hψ₀⟩
 end BenchmarksAndStructure
 end AddGroup
 
@@ -539,7 +546,7 @@ theorem exists_openSubgroup_isBooleanGroup (G : Type*) [Group G] [TopologicalSpa
       exact ⟨fun hx ↦ ⟨x, hx, 1, h1V, mul_one x⟩,
         fun ⟨h, hh, v, hv, hhv⟩ ↦ hhv ▸ H.mul_mem hh (Subgroup.subset_closure hv)⟩]
     exact isOpen_biUnion fun h _ ↦ hVo.smul h
-  exact ⟨⟨H, hHo⟩, Group.isBooleanGroup_iff.mpr fun b ↦ Subtype.ext (hsqH b.2)⟩
+  exact ⟨⟨H, hHo⟩, Group.isBooleanGroup_iff.mpr fun b ↦ Subtype.ext (hsqH b.property)⟩
 
 private def IndiscreteZMod3 : Type := Multiplicative (ZMod 3)
 
@@ -575,7 +582,7 @@ theorem exists_extremallyDisconnected_no_openSubgroup_isBooleanGroup :
     rcases U.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
     · simp
     · rw [Set.eq_univ_of_forall fun y ↦ mem_closure_iff.mpr fun W hWo hyW ↦
-        ⟨x, (hWo.resolve_left (Set.nonempty_iff_ne_empty.mp ⟨y, hyW⟩)) ▸ trivial, hx⟩]
+        ⟨x, (hWo.resolve_left (Set.ne_empty_iff_nonempty.mpr ⟨y, hyW⟩)) ▸ trivial, hx⟩]
       exact isOpen_univ⟩
   have hnot_t0 : ¬ T0Space IndiscreteZMod3 := fun _ ↦ by
     obtain ⟨x, y, hxy⟩ := exists_pair_ne IndiscreteZMod3
@@ -584,7 +591,7 @@ theorem exists_extremallyDisconnected_no_openSubgroup_isBooleanGroup :
   have hno_bool : ¬ ∃ B : OpenSubgroup IndiscreteZMod3, Group.IsBooleanGroup B := by
     rintro ⟨B, hB⟩
     have hBu : (B : Set IndiscreteZMod3) = Set.univ :=
-      B.isOpen.resolve_left (Set.nonempty_iff_ne_empty.mp ⟨1, B.one_mem⟩)
+      B.isOpen.resolve_left (Set.ne_empty_iff_nonempty.mpr ⟨1, B.one_mem⟩)
     let g0 : IndiscreteZMod3 := Multiplicative.ofAdd (1 : ZMod 3)
     have hg0 : g0 ∈ B := SetLike.mem_coe.mp (hBu.symm ▸ Set.mem_univ g0)
     have hval : (1 : ZMod 3) + 1 = 0 :=
@@ -684,8 +691,8 @@ theorem IsMeasurable.isUlamMeasurable {κ : _root_.Cardinal.{u}} (hκ : κ.IsMea
   refine ⟨U, ⟨fun S hSc hS ↦ ?_⟩, hnp⟩
   rw [Set.sInter_eq_iInter]
   exact Filter.isKappaComplete_iff.mp hcomp
-    ((_root_.Cardinal.le_aleph0_iff_set_countable.mpr hSc).trans_lt hω) (fun s : S ↦ s.1) fun s ↦
-      hS s.1 s.2
+    ((_root_.Cardinal.le_aleph0_iff_set_countable.mpr hSc).trans_lt hω) (fun s : S ↦ s.val) fun s ↦
+      hS s.val s.property
 
 /-- **Ulam's theorem**: if at least one Ulam measurable cardinal $\mu$ exists in universe `u`, then
 the least Ulam measurable cardinal `sInf {ν | IsUlamMeasurable ν}` is measurable
@@ -830,12 +837,12 @@ theorem discreteTopology_of_isPSpace {X : Type u} [TopologicalSpace X] [T2Space 
     exact hC₀_notMem ((hM_max.eq_of_subset hins_mem (Set.subset_insert C₀ M)).symm ▸
       Set.mem_insert C₀ M)
   let I : Type u := ↥M
-  let V : Set I → Set X := fun S ↦ ⋃ i ∈ S, i.1
-  have hVo : ∀ S : Set I, IsOpen (V S) := fun S ↦ isOpen_biUnion fun i _ ↦ (hM_sub i.2).1.2
+  let V : Set I → Set X := fun S ↦ ⋃ i ∈ S, i.val
+  have hVo : ∀ S : Set I, IsOpen (V S) := fun S ↦ isOpen_biUnion fun i _ ↦ (hM_sub i.property).1.2
   have hV_univ : V Set.univ = ⋃₀ M := by
     ext z
     simp only [V, Set.mem_iUnion, Set.mem_univ, exists_true_left, Set.mem_sUnion]
-    exact ⟨fun ⟨i, hz⟩ ↦ ⟨i.1, i.2, hz⟩, fun ⟨t, ht, hz⟩ ↦ ⟨⟨t, ht⟩, hz⟩⟩
+    exact ⟨fun ⟨i, hz⟩ ↦ ⟨i.val, i.property, hz⟩, fun ⟨t, ht, hz⟩ ↦ ⟨⟨t, ht⟩, hz⟩⟩
   have hV_union : ∀ S₁ S₂ : Set I, V (S₁ ∪ S₂) = V S₁ ∪ V S₂ := fun S₁ S₂ ↦
     Set.biUnion_union S₁ S₂ _
   have hV_disj : ∀ ⦃S₁ S₂ : Set I⦄, Disjoint S₁ S₂ →
@@ -846,7 +853,8 @@ theorem discreteTopology_of_isPSpace {X : Type u} [TopologicalSpace X] [T2Space 
     rcases Set.mem_iUnion₂.mp hz₂ with ⟨i₂, hi₂, hzi₂⟩
     by_cases heq : i₁ = i₂
     · exact Set.disjoint_left.mp hdisj hi₁ (heq ▸ hi₂)
-    · exact Set.disjoint_left.mp (hM_disj i₁.2 i₂.2 (Subtype.coe_ne_coe.mpr heq)) hzi₁ hzi₂
+    · exact Set.disjoint_left.mp (hM_disj i₁.property i₂.property
+        (Subtype.coe_ne_coe.mpr heq)) hzi₁ hzi₂
   have hcl_or : ∀ S : Set I, x₀ ∈ closure (V S) ∨ x₀ ∈ closure (V Sᶜ) := fun S ↦ by
     have hu : x₀ ∈ closure (V (S ∪ Sᶜ)) := by rwa [Set.union_compl_self, hV_univ]
     rwa [hV_union, closure_union] at hu
@@ -868,8 +876,8 @@ theorem discreteTopology_of_isPSpace {X : Type u} [TopologicalSpace X] [T2Space 
         G.empty_notMem (Set.inter_compl_self s ▸ Filter.inter_mem hsG (hGF hscF)) }
   have hU_np : (U : Filter I).IsNonprincipal := Filter.isNonprincipal_iff.mpr fun i ↦
     (hcl_or {i}).resolve_left fun hi ↦ by
-      rw [show V {i} = i.1 by simp [V], (hM_sub i.2).1.1.closure_eq] at hi
-      exact (hM_sub i.2).2.2 hi
+      rw [show V {i} = i.val by simp [V], (hM_sub i.property).1.1.closure_eq] at hi
+      exact (hM_sub i.property).2.2 hi
   have hU_seq : ∀ S : ℕ → Set I, (∀ n, S n ∈ (U : Filter I)) → (⋂ n, S n) ∈ (U : Filter I) := by
     intro S hS
     let O : ℕ → Set X := fun n ↦ closure (V (S n))
@@ -886,20 +894,20 @@ theorem discreteTopology_of_isPSpace {X : Type u} [TopologicalSpace X] [T2Space 
     rcases 𝒮.eq_empty_or_nonempty with rfl | hne
     · simp
     · obtain ⟨f, hf⟩ := h𝒮c.exists_surjective hne
-      refine Filter.mem_of_superset (hU_seq (fun n ↦ (f n).1) fun n ↦ h𝒮 (f n).1 (f n).2)
+      refine Filter.mem_of_superset (hU_seq (fun n ↦ (f n).val) fun n ↦ h𝒮 (f n).val (f n).property)
         fun i hi t ht ↦ ?_
       obtain ⟨n, hn⟩ := hf ⟨t, ht⟩
-      have hin : i ∈ (f n).1 := Set.mem_iInter.mp hi n
+      have hin : i ∈ (f n).val := Set.mem_iInter.mp hi n
       rwa [congrArg Subtype.val hn] at hin⟩
   have hI_ulam : Cardinal.IsUlamMeasurable (#I) :=
     Cardinal.isUlamMeasurable_mk_iff.mpr ⟨U, hU_cnt, hU_np⟩
-  let φ : I → X := fun i ↦ (hM_sub i.2).2.1.some
+  let φ : I → X := fun i ↦ (hM_sub i.property).2.1.some
   have hφ_inj : Injective φ := fun i₁ i₂ hφeq ↦ by
     by_contra hne
-    have hmem₁ : φ i₁ ∈ i₁.1 := (hM_sub i₁.2).2.1.some_mem
+    have hmem₁ : φ i₁ ∈ i₁.val := (hM_sub i₁.property).2.1.some_mem
     rw [hφeq] at hmem₁
-    exact Set.disjoint_left.mp (hM_disj i₁.2 i₂.2 (Subtype.coe_ne_coe.mpr hne))
-      hmem₁ (hM_sub i₂.2).2.1.some_mem
+    exact Set.disjoint_left.mp (hM_disj i₁.property i₂.property (Subtype.coe_ne_coe.mpr hne))
+      hmem₁ (hM_sub i₂.property).2.1.some_mem
   exact hX (hI_ulam.of_injective hφ_inj)
 
 /-- Contrapositive form of Isbell's theorem: any nondiscrete extremally disconnected Hausdorff
@@ -969,7 +977,7 @@ private instance : TopologicalSpace CocountableAlephOne where
     rcases (⋃₀ S).eq_empty_or_nonempty with hemp | ⟨x, hx⟩
     · exact Or.inl hemp
     · rcases Set.mem_sUnion.mp hx with ⟨U, hUS, hxU⟩
-      exact Or.inr (((hS U hUS).resolve_left (Set.nonempty_iff_ne_empty.mp ⟨x, hxU⟩)).mono
+      exact Or.inr (((hS U hUS).resolve_left (Set.ne_empty_iff_nonempty.mpr ⟨x, hxU⟩)).mono
         (Set.compl_subset_compl.mpr (Set.subset_sUnion_of_mem hUS)))
 
 /-- **Sharpness of `T2Space` in Isbell's theorem**: `(Cardinal.aleph 1 : Cardinal.{0}).ord.ToType`
@@ -1011,7 +1019,7 @@ theorem exists_t1Space_extremallyDisconnected_isPSpace_not_discrete_aleph_one :
     have hopen : ({x₀} : Set CocountableAlephOne) = ∅ ∨
         ({x₀} : Set CocountableAlephOne)ᶜ.Countable := isOpen_discrete {x₀}
     exact hnot_cnt ((Set.union_compl_self {x₀}).symm ▸ (Set.countable_singleton x₀).union
-      (hopen.resolve_left (Set.singleton_ne_empty x₀)))
+      (hopen.resolve_left (Set.singleton_nonempty x₀).ne_empty))
   exact ⟨CocountableAlephOne, inferInstance, ht1, hed, hpspace, hnot_disc, hmk,
     hmk.symm ▸ Cardinal.not_isUlamMeasurable_aleph_one⟩
 

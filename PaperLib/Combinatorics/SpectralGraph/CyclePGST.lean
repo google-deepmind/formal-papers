@@ -26,6 +26,11 @@ cancellation.
 - **Cycle PGST classification**: `SimpleGraph.hasPrettyGoodStateTransfer_cycleGraph_iff`.
 - **Concrete witnesses**: `SimpleGraph.hasPrettyGoodStateTransfer_cycleGraph_eight_zero_four`,
   `SimpleGraph.not_hasPrettyGoodStateTransfer_cycleGraph_six`.
+
+## References
+
+* Hiranmoy Pal, Sarojini Mohapatra, *Quantum pair state transfer on isomorphic branches*,
+  arXiv:2402.07078 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,7 +70,7 @@ private lemma pow_eq_one_of_tendsto_cos_shift {t : ℕ → ℝ} {q : ℕ} (hq : 
 private lemma exp_I_mul_nat_pi (r : ℕ) :
     Complex.exp (Complex.I * (((r : ℝ) * Real.pi : ℝ) : ℂ)) = (-1 : ℂ) ^ r := by
   rw [show Complex.I * (((r : ℝ) * Real.pi : ℝ) : ℂ) = (r : ℂ) * ((Real.pi : ℂ) * Complex.I) by
-    push_cast; ring, Complex.exp_nat_mul, Complex.exp_pi_mul_I]
+    push_cast; ring, Complex.exp_natCast_mul, Complex.exp_pi_mul_I]
 
 private lemma tendsto_exp_neg_of_tendsto {t : ℕ → ℝ} {θ : ℝ} {z : ℂ} (hz : z ≠ 0)
     (ht : Filter.Tendsto (fun m ↦ Complex.exp (Complex.I * (t m : ℂ) * (θ : ℂ)))
@@ -107,7 +112,7 @@ private lemma quantumWalk_mulVec_of_adjMatrix_mulVec' {V : Type*} [Fintype V] [D
     · exact fun hnot ↦ absurd hmem hnot
 
 private lemma cycleFourierVec_antipodal {n : ℕ} (hn : 3 ≤ n) (heven : Even n) (r u : Fin n) :
-    cycleFourierVec n r ⟨(u.1 + n / 2) % n, Nat.mod_lt _ (by omega)⟩ =
+    cycleFourierVec n r ⟨(u.val + n / 2) % n, Nat.mod_lt _ (by omega)⟩ =
       (-1 : ℝ) ^ cycleFourierFreq n r * cycleFourierVec n r u := by
   obtain ⟨m, hm⟩ := heven
   have h2m : n = 2 * m := by omega
@@ -115,23 +120,23 @@ private lemma cycleFourierVec_antipodal {n : ℕ} (hn : 3 ≤ n) (heven : Even n
   have hnR : (n : ℝ) = 2 * (m : ℝ) := by exact_mod_cast h2m
   have hm_ne : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hshift_arg (j : ℕ) : ∃ q : ℤ,
-      2 * Real.pi * (j : ℝ) * (((u.1 + m) % n : ℕ) : ℝ) / (n : ℝ) =
-        (2 * Real.pi * (j : ℝ) * (u.1 : ℝ) / (n : ℝ) + (j : ℝ) * Real.pi) +
+      2 * Real.pi * (j : ℝ) * (((u.val + m) % n : ℕ) : ℝ) / (n : ℝ) =
+        (2 * Real.pi * (j : ℝ) * (u.val : ℝ) / (n : ℝ) + (j : ℝ) * Real.pi) +
           (q : ℝ) * (2 * Real.pi) := by
-    by_cases hlt : u.1 + m < n
+    by_cases hlt : u.val + m < n
     · refine ⟨0, ?_⟩
       rw [Nat.mod_eq_of_lt hlt, hnR]; push_cast; field_simp [hm_ne]; ring
     · refine ⟨-(j : ℤ), ?_⟩
-      have hmod : (u.1 + m) % n = u.1 + m - n := by
-        have : u.1 + m < 2 * n := by have := u.isLt; omega
+      have hmod : (u.val + m) % n = u.val + m - n := by
+        have : u.val + m < 2 * n := by have := u.isLt; omega
         rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
       rw [hmod, Nat.cast_sub (by omega), hnR]; push_cast; field_simp [hm_ne]; ring
   rw [cycleFourierVec_apply, cycleFourierVec_apply, cycleFourierFreq_apply, hm_div]
   split_ifs with hr
-  · obtain ⟨q, hq⟩ := hshift_arg r.1
+  · obtain ⟨q, hq⟩ := hshift_arg r.val
     rw [cycleCosVec_apply, cycleCosVec_apply, hq, Real.cos_add_int_mul_two_pi,
       Real.cos_add_nat_mul_pi, mul_comm]
-  · obtain ⟨q, hq⟩ := hshift_arg (n - r.1)
+  · obtain ⟨q, hq⟩ := hshift_arg (n - r.val)
     rw [cycleSinVec_apply, cycleSinVec_apply, hq, Real.sin_add_int_mul_two_pi,
       Real.sin_add_nat_mul_pi, mul_comm]
 
@@ -142,7 +147,7 @@ private lemma tendsto_quantumWalk_cycleGraph_of_mode {n : ℕ} (hn : 3 ≤ n) (h
         ((2 * Real.cos (2 * Real.pi * (cycleFourierFreq n r : ℝ) / (n : ℝ)) : ℝ) : ℂ)))
       Filter.atTop (𝓝 (γ * (-1 : ℂ) ^ cycleFourierFreq n r))) :
     Filter.Tendsto (fun m ↦ (cycleGraph n).quantumWalk (t m)) Filter.atTop
-      (𝓝 (γ • Matrix.of fun u v : Fin n ↦ if (u.1 + n / 2) % n = v.1 then 1 else 0)) := by
+      (𝓝 (γ • Matrix.of fun u v : Fin n ↦ if (u.val + n / 2) % n = v.val then 1 else 0)) := by
   let bR : Fin n → Fin n → ℝ := fun r u ↦ cycleFourierBasis n r u
   let bC : Fin n → Fin n → ℂ := fun r u ↦ (bR r u : ℂ)
   have hev_basis (r : Fin n) :
@@ -150,7 +155,7 @@ private lemma tendsto_quantumWalk_cycleGraph_of_mode {n : ℕ} (hn : 3 ≤ n) (h
         (2 * Real.cos (2 * Real.pi * (cycleFourierFreq n r : ℝ) / (n : ℝ))) • bR r := by
     have hvec : ⇑(cycleFourierBasis n r) = bR r := funext fun _ ↦ rfl
     rw [← hvec]
-    let sc : ℝ := if r.1 = 0 ∨ 2 * r.1 = n then
+    let sc : ℝ := if r.val = 0 ∨ 2 * r.val = n then
       1 / Real.sqrt (n : ℝ) else Real.sqrt (2 / (n : ℝ))
     have hbas : ⇑(cycleFourierBasis n r) = sc • ⇑(cycleFourierVec n r) := by
       have h := congrArg WithLp.ofLp (cycleFourierBasis_apply n r)
@@ -181,7 +186,7 @@ private lemma tendsto_quantumWalk_cycleGraph_of_mode {n : ℕ} (hn : 3 ≤ n) (h
       simp [dotProduct, Pi.single_apply]
     rw [hrv, hrw]
   refine tendsto_pi_nhds.mpr fun u ↦ tendsto_pi_nhds.mpr fun v ↦ ?_
-  let u' : Fin n := ⟨(u.1 + n / 2) % n, Nat.mod_lt _ (by omega)⟩
+  let u' : Fin n := ⟨(u.val + n / 2) % n, Nat.mod_lt _ (by omega)⟩
   have hwalk (m : ℕ) : (cycleGraph n).quantumWalk (t m) u v =
       ∑ r : Fin n, Complex.exp (Complex.I * (t m : ℂ) *
         ((2 * Real.cos (2 * Real.pi * (cycleFourierFreq n r : ℝ) / (n : ℝ)) : ℝ) : ℂ)) *
@@ -205,7 +210,7 @@ private lemma tendsto_quantumWalk_cycleGraph_of_mode {n : ℕ} (hn : 3 ≤ n) (h
     rw [Matrix.mulVec_smul, quantumWalk_mulVec_of_adjMatrix_mulVec' (cycleGraph n) (hev_basis r)]
     simp only [bC, Pi.smul_apply, smul_eq_mul]; ring
   have hantip : (γ • Matrix.of fun x y : Fin n ↦
-        if (x.1 + n / 2) % n = y.1 then (1 : ℂ) else 0) u v =
+        if (x.val + n / 2) % n = y.val then (1 : ℂ) else 0) u v =
       ∑ r : Fin n, (γ * (-1 : ℂ) ^ cycleFourierFreq n r) * bC r v * bC r u := by
     have hbu' (r : Fin n) : bR r u' = (-1 : ℝ) ^ cycleFourierFreq n r * bR r u := by
       change cycleFourierBasis n r u' = (-1 : ℝ) ^ cycleFourierFreq n r * cycleFourierBasis n r u
@@ -213,7 +218,7 @@ private lemma tendsto_quantumWalk_cycleGraph_of_mode {n : ℕ} (hn : 3 ≤ n) (h
       simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul]
       rw [cycleFourierVec_antipodal hn heven r u]; ring
     simp only [Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
-      show ((u.1 + n / 2) % n = v.1) ↔ u' = v by simp [u', Fin.ext_iff]]
+      show ((u.val + n / 2) % n = v.val) ↔ u' = v by simp [u', Fin.ext_iff]]
     have h1 := congrArg (fun x : ℝ ↦ γ * (x : ℂ)) (hsingle v u')
     have hlhs : γ * (if u' = v then (1 : ℂ) else 0) =
         γ * (((if u' = v then (1 : ℝ) else 0) : ℝ) : ℂ) := by split_ifs <;> simp
@@ -231,7 +236,7 @@ theorem exists_universal_pgst_seq_cycleGraph_two_pow {k : ℕ} (hk : 2 ≤ k) :
     ∃ γ : ℂ, ∃ t : ℕ → ℝ, ‖γ‖ = 1 ∧ Filter.Tendsto t Filter.atTop Filter.atTop ∧
       Filter.Tendsto (fun m ↦ (cycleGraph (2 ^ k)).quantumWalk (t m)) Filter.atTop
         (𝓝 (γ • Matrix.of fun u v : Fin (2 ^ k) ↦
-          if (u.1 + 2 ^ k / 2) % 2 ^ k = v.1 then 1 else 0)) := by
+          if (u.val + 2 ^ k / 2) % 2 ^ k = v.val then 1 else 0)) := by
   have hn3 : 3 ≤ 2 ^ k := by
     have : 2 ^ 2 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk; omega
   have heven : Even (2 ^ k) := ⟨2 ^ (k - 1), by
@@ -275,7 +280,7 @@ theorem exists_universal_pgst_seq_cycleGraph_two_pow {k : ℕ} (hk : 2 ≤ k) :
       exact tendsto_const_nhds
   · obtain ⟨t, ht_top, ht⟩ := Real.exists_seq_tendsto_exp_of_linearIndependent
       (Real.linearIndependent_two_mul_cos_pi_div_two_pow_fin (k := k - 1) (by omega))
-      (fun j ↦ (j.1 : ℝ) * Real.pi)
+      (fun j ↦ (j.val : ℝ) * Real.pi)
     refine ⟨1, t, by simp, ht_top, tendsto_quantumWalk_cycleGraph_of_mode hn3 heven fun r ↦ ?_⟩
     rw [one_mul]
     set f : ℕ := cycleFourierFreq (2 ^ k) r
@@ -366,7 +371,7 @@ private lemma cycleShiftAddIso_apply {n : ℕ} [NeZero n] (s x : Fin n) :
     cycleShiftAddIso s x = x + s := rfl
 
 private lemma tendsto_exp_nat_cos_of_hasPGSTWith_cycleGraph {n : ℕ} (hn : 3 ≤ n)
-    (heven : Even n) {u v : Fin n} (hv : (u.1 + n / 2) % n = v.1) {γ : ℂ} {t : ℕ → ℝ}
+    (heven : Even n) {u v : Fin n} (hv : (u.val + n / 2) % n = v.val) {γ : ℂ} {t : ℕ → ℝ}
     (h : (cycleGraph n).HasPGSTWith u v γ t) (j : ℕ) :
     Filter.Tendsto
       (fun m ↦ Complex.exp (Complex.I * (t m : ℂ) *
@@ -407,7 +412,7 @@ private lemma tendsto_exp_nat_cos_of_hasPGSTWith_cycleGraph {n : ℕ} (hn : 3 �
         ((cycleGraph n).mem_adjEuclideanEigenspace_iff θ w).mpr
           ((cycleGraph n).spectralProj_mulVec_eq_smul θ _)
       rw [adjEuclideanEigenspace_cycleGraph_eq_span hn θ] at hw_mem
-      have hv_eq : v = ⟨(u.1 + n / 2) % n, Nat.mod_lt _ (by omega)⟩ := Fin.ext hv.symm
+      have hv_eq : v = ⟨(u.val + n / 2) % n, Nat.mod_lt _ (by omega)⟩ := Fin.ext hv.symm
       have hspan_prop : ∀ x ∈ Submodule.span ℝ {x : EuclideanSpace ℝ (Fin n) | ∃ k : Fin n,
           2 * Real.cos (2 * Real.pi * (cycleFourierFreq n k : ℝ) / (n : ℝ)) = θ ∧
             cycleFourierVec n k = x},
@@ -487,7 +492,7 @@ and `v` if and only if `n = 2 ^ k` for some `k ≥ 2` and `v` is the antipodal v
 `(u + n / 2) % n`. -/
 theorem hasPrettyGoodStateTransfer_cycleGraph_iff {n : ℕ} (hn : 3 ≤ n) (u v : Fin n) :
     (cycleGraph n).HasPrettyGoodStateTransfer u v ↔
-      ∃ k : ℕ, 2 ≤ k ∧ n = 2 ^ k ∧ (u.1 + n / 2) % n = v.1 := by
+      ∃ k : ℕ, 2 ≤ k ∧ n = 2 ^ k ∧ (u.val + n / 2) % n = v.val := by
   constructor
   · intro h
     have : NeZero n := ⟨by omega⟩
@@ -499,24 +504,24 @@ theorem hasPrettyGoodStateTransfer_cycleGraph_iff {n : ℕ} (hn : 3 ≤ n) (u v 
     have huv : u ≠ v := (hasPGSTWith_def _ _ _ _ _).mp hpgst |>.1
     let d : Fin n := v - u
     have hd_ne : d ≠ 0 := sub_ne_zero.mpr huv.symm
-    have hd_pos : 1 ≤ d.1 := Nat.pos_of_ne_zero fun h0 ↦ hd_ne (Fin.ext h0)
+    have hd_pos : 1 ≤ d.val := Nat.pos_of_ne_zero fun h0 ↦ hd_ne (Fin.ext h0)
     have h2d_zero : d + d = 0 := by
       have hv_eq : u + u = v + v := eq_add_of_sub_eq hrefl_v
       dsimp [d]
       calc (v - u) + (v - u) = (v + v) - (u + u) := by abel
         _ = (u + u) - (u + u) := by rw [hv_eq]
         _ = 0 := sub_self _
-    have h2d_val : (d.1 + d.1) % n = 0 := by
+    have h2d_val : (d.val + d.val) % n = 0 := by
       simpa [Fin.val_add] using congrArg Fin.val h2d_zero
-    have h2d_eq_n : d.1 + d.1 = n := by
+    have h2d_eq_n : d.val + d.val = n := by
       have hd_lt := d.isLt
       obtain ⟨c, hc⟩ := Nat.dvd_of_mod_eq_zero h2d_val
       have hc1 : c = 1 := by nlinarith
       rw [hc, hc1, mul_one]
-    have heven : Even n := ⟨d.1, h2d_eq_n.symm⟩
-    have hv_antip : (u.1 + n / 2) % n = v.1 := by
+    have heven : Even n := ⟨d.val, h2d_eq_n.symm⟩
+    have hv_antip : (u.val + n / 2) % n = v.val := by
       have hud : u + d = v := by dsimp [d]; abel
-      have hd_half : d.1 = n / 2 := by omega
+      have hd_half : d.val = n / 2 := by omega
       simpa [Fin.val_add, hd_half] using congrArg Fin.val hud
     obtain ⟨k, m, hm_odd, hnm⟩ := Nat.exists_eq_two_pow_mul_odd (by omega : n ≠ 0)
     by_cases hm1 : m = 1
@@ -568,7 +573,7 @@ theorem hasPrettyGoodStateTransfer_cycleGraph_iff {n : ℕ} (hn : 3 ≤ n) (u v 
       have hpos : 0 < 2 ^ k / 2 := by omega
       have hlt : 2 ^ k / 2 < 2 ^ k := Nat.div_lt_self (by omega) (by omega)
       have hu_lt := u.isLt
-      by_cases hsum : u.1 + 2 ^ k / 2 < 2 ^ k
+      by_cases hsum : u.val + 2 ^ k / 2 < 2 ^ k
       · rw [Nat.mod_eq_of_lt hsum] at hv; omega
       · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at hv; omega
     have hentry := (tendsto_pi_nhds.mp ((tendsto_pi_nhds.mp htend) u)) v

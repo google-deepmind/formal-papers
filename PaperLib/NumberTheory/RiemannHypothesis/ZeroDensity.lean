@@ -50,6 +50,11 @@ zeros. Every theorem in this file is proved unconditionally under standard Lean 
   `RiemannZeta.not_hasZeroDensityBound_of_neg`,
   `RiemannZeta.not_hasZeroDensityBound_zero_of_neg`: unconditional Huxley witness at $A = 12 / 5$
   and unconditional refutations for $A < 0$ and for $A = 0, B < 0$.
+
+## References
+
+* Xiumin Ren, Wei Zhang, *Averages of exponential twists of the von Mangoldt function*,
+  arXiv:2203.12168 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

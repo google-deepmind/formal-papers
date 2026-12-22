@@ -50,6 +50,7 @@ right Bol identity, and strong right alternativity pass from `(R, +, ·)` to
   ISBN 0-7167-1933-9.
 - T. Y. Lam, *A First Course in Noncommutative Rings*, Graduate Texts in Mathematics, Springer,
   2001. DOI: 10.1007/978-1-4419-8616-0.
+* arXiv:math_0508005 (source licensed under CC BY 4.0).
 -/
 
 public section

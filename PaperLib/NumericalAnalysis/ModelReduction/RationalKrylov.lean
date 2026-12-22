@@ -67,6 +67,11 @@ pencils `(E, A)` over commutative rings and involutive rings:
   `Matrix.pencilDeflateLeft_eq_mul_one_sub_mul_transpose`.
 * `Matrix.petrovGalerkin_rational_extKrylov_deflation_witness_fin_two`,
   `Matrix.not_petrovGalerkin_tangential_interp_witness_fin_two`.
+
+## References
+
+* Davide Palitta, Sanda Lefteriu, *An efficient, memory-saving approach for the Loewner
+  framework*, arXiv:2103.07146 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -490,7 +495,7 @@ theorem blockPosKrylovSubspace_succ_eq_sup_map (M : Matrix n n R) (B : Matrix n 
     blockPosKrylovSubspace M B (k + 1) =
       LinearMap.range B.mulVecLin ⊔ (blockPosKrylovSubspace M B k).map M.mulVecLin := by
   have hcomp : ∀ j : ℕ, M.mulVecLin.comp (M ^ j * B).mulVecLin = (M ^ (j + 1) * B).mulVecLin :=
-    fun j ↦ by ext x; simp [pow_succ', mulVec_mulVec]
+    fun j ↦ by ext x; simp [pow_succ']
   refine le_antisymm ?_ ?_
   · refine iSup_le fun j ↦ ?_
     cases j using Fin.cases with

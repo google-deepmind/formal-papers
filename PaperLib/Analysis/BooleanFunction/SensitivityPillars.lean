@@ -59,6 +59,11 @@ bounds, and hypothesis-sharpness counterexamples live in
 - `BooleanFunction.directed_talagrand_antitone_boolVar`,
   `BooleanFunction.directed_talagrand_bipartite_boolVar`: antitone and bipartite
   monotone–antimonotone variance lower bounds for expected square-root negative sensitivity.
+
+## References
+
+* Quentin Dubroff, Shivam Nadimpalli, Bhargav Narayanan, *A Counterexample to a Directed KKL
+  Inequality*, arXiv:2210.02035 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

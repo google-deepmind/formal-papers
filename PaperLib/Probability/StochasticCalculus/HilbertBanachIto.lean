@@ -1,12 +1,14 @@
 module
 
-public import PaperLib.Probability.StochasticCalculus.MultiMartingaleRepresentation
+public import PaperLib.Probability.StochasticCalculus.MultiIto
 public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import Mathlib.Analysis.Normed.Lp.lpSpace
+public import Mathlib.Analysis.Normed.Module.Dual
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.Probability.Process.Filtration.AmbientNullAugmentation
 
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.DoobMaximal
 import PaperLib.Probability.StochasticIntegration.Elementary
-import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.Finance.SimpleStrategy.Approximation
 import TauCeti.Probability.Martingale.ContinuousLimit
@@ -14,8 +16,9 @@ import TauCeti.Probability.Martingale.ContinuousLimit
 /-!
 # Hilbert-Space Brownian Itô Integrals and Elementary Vector-Valued Stochastic Gains
 
-This module builds on the finite-dimensional multidimensional Brownian martingale representation
-in `PaperLib.Probability.StochasticCalculus.MultiMartingaleRepresentation` to develop:
+This module builds on the scalar Brownian Itô integral infrastructure in
+`PaperLib.Probability.StochasticCalculus.ItoIntegral.Basic` and
+`PaperLib.Probability.StochasticCalculus.MultiIto` to develop:
 
 1. **Vector-valued predictable `L²` integrands and elementary simple holdings/gains
    (`ProbabilityTheory.HilbertBrownianIntegrable`, `ProbabilityTheory.simpleVectorHolding`,
@@ -45,6 +48,11 @@ in `PaperLib.Probability.StochasticCalculus.MultiMartingaleRepresentation` to de
   `ProbabilityTheory.inner_hilbertIto_ae_eq`,
   `ProbabilityTheory.hilbertIto_zero_indist`,
   `ProbabilityTheory.hilbertIto_add_indist`
+
+## References
+
+* Luc Tri Tuyen, Vu Thai Luan, *A representation theorem for set-valued submartingales*,
+  arXiv:2312.04006 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,7 +88,7 @@ theorem hilbertBrownianIntegrable_iff [NormedAddCommGroup E] {Z : ℝ≥0 → Ω
     HilbertBrownianIntegrable ℱ P Z ↔
       IsStronglyPredictable ℱ Z ∧
         ∀ T : ℝ≥0, MemLp (Function.uncurry Z) 2 ((timeMeasure T).prod P) :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+  ⟨fun h ↦ ⟨h.isStronglyPredictable, h.memLp⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
 
 lemma HilbertBrownianIntegrable.add [NormedAddCommGroup E]
     {Z₁ Z₂ : ℝ≥0 → Ω → E} (h₁ : HilbertBrownianIntegrable ℱ P Z₁)
@@ -126,7 +134,7 @@ lemma HilbertBrownianIntegrable.comp_dual [NormedAddCommGroup E] [NormedSpace �
     {Z : ℝ≥0 → Ω → E} (hZ : HilbertBrownianIntegrable ℱ P Z) (φ : StrongDual ℝ E) :
     BrownianIntegrable ℱ P (fun t ω ↦ φ (Z t ω)) := by
   refine ⟨φ.continuous.comp_stronglyMeasurable hZ.isStronglyPredictable, fun T ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   exact (hZ.memLp T).continuousLinearMap_comp φ
 
 lemma HilbertBrownianIntegrable.coord [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -135,7 +143,7 @@ lemma HilbertBrownianIntegrable.coord [NormedAddCommGroup E] [InnerProductSpace 
   refine ⟨?_, fun T ↦ ?_⟩
   · let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
     exact (continuous_id.inner continuous_const).comp_stronglyMeasurable hZ.isStronglyPredictable
-  · rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  · rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
     refine ((hZ.memLp T).norm.const_mul ‖v‖).mono ?_ (.of_forall fun p ↦ ?_)
     · exact ((continuous_id.inner continuous_const).comp_stronglyMeasurable
         (hZ.isStronglyPredictable.mono ℱ.predictable_le_prod)).aestronglyMeasurable
@@ -374,7 +382,7 @@ private lemma memLp_and_martingale_step_smul_of_bdd [NormedAddCommGroup E] [Norm
       have hgm := hW.martingale_simpleGains hτ₂ ha_sm ha_lp
       refine ⟨fun t ↦ (hW.memLp_simpleGains hτ₂ ha_sm ha_lp t).continuousLinearMap_comp L, ?_⟩
       refine ⟨fun t ↦ L.continuous.comp_stronglyMeasurable (hgm.stronglyAdapted t),
-        fun t₁ t₂ ht₁₂ ↦ ?_⟩
+        fun {t₁ t₂} ht₁₂ ↦ ?_⟩
       have hce_L := L.comp_condExp_comm (hgm.integrable t₂) (m := ℱ t₁)
       have hce_g := hgm.condExp_ae_eq ht₁₂
       filter_upwards [hce_L, hce_g] with ω h1 h2
@@ -630,7 +638,7 @@ theorem exists_isHilbertBrownianItoIntegral [NormedAddCommGroup H] [InnerProduct
     let L : ℝ →L[ℝ] H := ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ) (b k)
     have hkm := hW.martingale_itoIntegral hc (hZ_coord k)
     refine ⟨fun t ↦ L.continuous.comp_stronglyMeasurable (hkm.stronglyAdapted t),
-      fun s t hst ↦ ?_⟩
+      fun {s t} hst ↦ ?_⟩
     have hce_L := L.comp_condExp_comm (hkm.integrable t) (m := ℱ s)
     have hce_k := hkm.condExp_ae_eq hst
     filter_upwards [hce_L, hce_k] with ω h1 h2
@@ -661,11 +669,11 @@ theorem exists_isHilbertBrownianItoIntegral [NormedAddCommGroup H] [InnerProduct
         ∫⁻ p, ENNReal.ofReal (‖Z p.1 p.2‖ ^ 2) ∂μt := by
       rw [← lintegral_tsum fun k ↦ (hmeas_k k).aemeasurable]
       refine lintegral_congr fun p ↦ ?_
-      have hparseval := b.hasSum_norm_sq_inner (Z p.1 p.2)
+      have hparseval := b.hasSum_norm_inner_sq (Z p.1 p.2)
       simp only [Real.norm_eq_abs, sq_abs] at hparseval
       dsimp only [Z_coord]
       rw [← ENNReal.ofReal_tsum_of_nonneg (fun k ↦ sq_nonneg ⟪b k, Z p.1 p.2⟫_ℝ)
-        (by simpa [Real.norm_eq_abs, sq_abs] using b.summable_norm_sq_inner (Z p.1 p.2)),
+        (by simpa [Real.norm_eq_abs, sq_abs] using b.summable_norm_inner_sq (Z p.1 p.2)),
         hparseval.tsum_eq]
     let C_fin : ℝ≥0∞ := ∫⁻ p, ENNReal.ofReal (‖Z p.1 p.2‖ ^ 2) ∂μt
     have h_fin : C_fin < ∞ := by
@@ -685,9 +693,8 @@ theorem exists_isHilbertBrownianItoIntegral [NormedAddCommGroup H] [InnerProduct
       have h_eq_k (k : w) : ENNReal.ofReal (E_coord t k) =
           ∫⁻ p, ENNReal.ofReal ((Z_coord k p.1 p.2) ^ 2) ∂μt := by
         have hint_k : Integrable (fun p : ℝ≥0 × Ω ↦ (Z_coord k p.1 p.2) ^ 2) μt := by
-          have hm : MemLp (Function.uncurry (Z_coord k)) 2 μt := by
-            simpa [μt, NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def] using
-              (hZ_coord k).memLp t
+          have hm : MemLp (Function.uncurry (Z_coord k)) 2 μt :=
+            (hZ_coord k).memLp_timeMeasure t
           simpa [Function.uncurry_def, Real.norm_eq_abs, sq_abs] using hm.integrable_sq
         rw [ofReal_integral_eq_lintegral_ofReal hint_k (.of_forall fun _ ↦ sq_nonneg _)]
       have h_enn_le : ENNReal.ofReal (∑ k ∈ s, E_coord t k) ≤ C_fin := by
@@ -919,11 +926,11 @@ theorem exists_isHilbertBrownianItoIntegral [NormedAddCommGroup H] [InnerProduct
             refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg v)
             have hnorm_le : ‖∑ k ∈ S n, Z_coord k p.1 p.2 • b k‖ ^ 2 ≤ ‖Z p.1 p.2‖ ^ 2 := by
               rw [norm_sum_smul_orthonormal_sq b.orthonormal]
-              have htsum := b.tsum_norm_sq_inner (Z p.1 p.2)
+              have htsum := b.tsum_norm_inner_sq (Z p.1 p.2)
               simp only [Real.norm_eq_abs, sq_abs] at htsum
               rw [← htsum]
               exact Summable.sum_le_tsum (S n) (fun k _ ↦ sq_nonneg (Z_coord k p.1 p.2))
-                (by simpa [Real.norm_eq_abs, sq_abs] using b.summable_norm_sq_inner (Z p.1 p.2))
+                (by simpa [Real.norm_eq_abs, sq_abs] using b.summable_norm_inner_sq (Z p.1 p.2))
             nlinarith [norm_nonneg (∑ k ∈ S n, Z_coord k p.1 p.2 • b k), norm_nonneg (Z p.1 p.2)]
           calc
             |Z_v_approx n p.1 p.2 - ⟪Z p.1 p.2, v⟫_ℝ|

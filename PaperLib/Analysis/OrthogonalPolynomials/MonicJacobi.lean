@@ -41,6 +41,11 @@ simplicity, localization, and Vieta root sum under standard Lean axioms.
 * Following G. Szegő, *Orthogonal Polynomials*, 4th ed., AMS
   Colloquium Publications 23 (1975), Ch. IV, and NIST Digital Library of Mathematical Functions
   (DLMF), Ch. 18.
+
+## References
+
+* Roberto S. Costas-Santos, *On Polar Jacobi Polynomials*, arXiv:2409.04502 (2024) (source
+  licensed under CC0 1.0).
 -/
 
 public section

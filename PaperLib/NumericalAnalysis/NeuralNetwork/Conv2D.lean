@@ -61,6 +61,12 @@ Power Unit (`RePU`) / `LeakyReLU` algebraic decompositions:
   `NeuralNetwork.repu_eq_pow_of_nonneg`, `NeuralNetwork.repu_eq_zero_of_nonpos`,
   `NeuralNetwork.pow_eq_repu_add_neg`, `NeuralNetwork.leakyRelu`, `NeuralNetwork.leakyRelu_def`,
   `NeuralNetwork.leakyRelu_sub_neg`, `NeuralNetwork.exists_conv2d_laplacian_witness`.
+
+## References
+
+* Elena Celledoni, James Jackaman, Davide Murari, Brynjulf Owren, *Predictions Based on Pixel
+  Data: Insights from PDEs and Finite Differences*, arXiv:2305.00723 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 open scoped Matrix.Norms.Frobenius
@@ -76,21 +82,21 @@ section PeriodicIndex
 /-- Periodic wraparound index on `Fin p` (`[NeZero p]`) for a centered window of radius `r`,
 mapping `(i, a) : Fin p × Fin (2 * r + 1)` to `(i + a - r) mod p`. -/
 def conv2DWrapIndex {p : ℕ} [NeZero p] (i : Fin p) (r : ℕ) (a : Fin (2 * r + 1)) : Fin p :=
-  ⟨(((i.1 : ℤ) + (a.1 : ℤ) - (r : ℤ)) % (p : ℤ)).toNat, by
+  ⟨(((i.val : ℤ) + (a.val : ℤ) - (r : ℤ)) % (p : ℤ)).toNat, by
     have hp : (0 : ℤ) < (p : ℤ) := Int.natCast_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne p))
-    have hmod_nonneg : 0 ≤ ((i.1 : ℤ) + (a.1 : ℤ) - (r : ℤ)) % (p : ℤ) :=
+    have hmod_nonneg : 0 ≤ ((i.val : ℤ) + (a.val : ℤ) - (r : ℤ)) % (p : ℤ) :=
       Int.emod_nonneg _ (ne_of_gt hp)
-    have hmod_lt : ((i.1 : ℤ) + (a.1 : ℤ) - (r : ℤ)) % (p : ℤ) < (p : ℤ) :=
+    have hmod_lt : ((i.val : ℤ) + (a.val : ℤ) - (r : ℤ)) % (p : ℤ) < (p : ℤ) :=
       Int.emod_lt_of_pos _ hp
     omega⟩
 
 lemma conv2DWrapIndex_def {p : ℕ} [NeZero p] (i : Fin p) (r : ℕ) (a : Fin (2 * r + 1)) :
     conv2DWrapIndex i r a =
-      ⟨(((i.1 : ℤ) + (a.1 : ℤ) - (r : ℤ)) % (p : ℤ)).toNat, by
+      ⟨(((i.val : ℤ) + (a.val : ℤ) - (r : ℤ)) % (p : ℤ)).toNat, by
         have hp : (0 : ℤ) < (p : ℤ) := Int.natCast_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne p))
-        have hmod_nonneg : 0 ≤ ((i.1 : ℤ) + (a.1 : ℤ) - (r : ℤ)) % (p : ℤ) :=
+        have hmod_nonneg : 0 ≤ ((i.val : ℤ) + (a.val : ℤ) - (r : ℤ)) % (p : ℤ) :=
           Int.emod_nonneg _ (ne_of_gt hp)
-        have hmod_lt : ((i.1 : ℤ) + (a.1 : ℤ) - (r : ℤ)) % (p : ℤ) < (p : ℤ) :=
+        have hmod_lt : ((i.val : ℤ) + (a.val : ℤ) - (r : ℤ)) % (p : ℤ) < (p : ℤ) :=
           Int.emod_lt_of_pos _ hp
         omega⟩ :=
   rfl
@@ -100,10 +106,10 @@ lemma conv2DWrapIndex_def {p : ℕ} [NeZero p] (i : Fin p) (r : ℕ) (a : Fin (2
 theorem conv2DWrapIndex_zero_radius {p : ℕ} [NeZero p] (i : Fin p) (a : Fin 1) :
     conv2DWrapIndex i 0 a = i := by
   ext
-  have ha : a.1 = 0 := by omega
-  have hi : (i.1 : ℤ) < (p : ℤ) := Int.ofNat_lt.mpr i.2
-  have hi0 : (0 : ℤ) ≤ (i.1 : ℤ) := Int.natCast_nonneg i.1
-  have hmod : ((i.1 : ℤ) + (a.1 : ℤ) - (0 : ℕ)) % (p : ℤ) = (i.1 : ℤ) := by
+  have ha : a.val = 0 := by omega
+  have hi : (i.val : ℤ) < (p : ℤ) := Int.ofNat_lt.mpr i.isLt
+  have hi0 : (0 : ℤ) ≤ (i.val : ℤ) := Int.natCast_nonneg i.val
+  have hmod : ((i.val : ℤ) + (a.val : ℤ) - (0 : ℕ)) % (p : ℤ) = (i.val : ℤ) := by
     rw [ha]
     simpa using Int.emod_eq_of_lt hi0 hi
   simp only [conv2DWrapIndex_def, hmod, Int.toNat_natCast]
@@ -113,9 +119,9 @@ theorem conv2DWrapIndex_zero_radius {p : ℕ} [NeZero p] (i : Fin p) (a : Fin 1)
 theorem conv2DWrapIndex_center {p : ℕ} [NeZero p] (i : Fin p) (r : ℕ) :
     conv2DWrapIndex i r ⟨r, by omega⟩ = i := by
   ext
-  have hi : (i.1 : ℤ) < (p : ℤ) := Int.ofNat_lt.mpr i.2
-  have hi0 : (0 : ℤ) ≤ (i.1 : ℤ) := Int.natCast_nonneg i.1
-  have hmod : ((i.1 : ℤ) + (r : ℤ) - (r : ℤ)) % (p : ℤ) = (i.1 : ℤ) := by
+  have hi : (i.val : ℤ) < (p : ℤ) := Int.ofNat_lt.mpr i.isLt
+  have hi0 : (0 : ℤ) ≤ (i.val : ℤ) := Int.natCast_nonneg i.val
+  have hmod : ((i.val : ℤ) + (r : ℤ) - (r : ℤ)) % (p : ℤ) = (i.val : ℤ) := by
     simpa using Int.emod_eq_of_lt hi0 hi
   simp only [conv2DWrapIndex_def, hmod, Int.toNat_natCast]
 
@@ -123,11 +129,11 @@ theorem conv2DWrapIndex_center {p : ℕ} [NeZero p] (i : Fin p) (r : ℕ) :
 wrapped coordinate. -/
 theorem conv2DWrapIndex_embed {p : ℕ} [NeZero p] (i : Fin p) {r r' : ℕ} (hr : r ≤ r')
     (a : Fin (2 * r + 1)) :
-    conv2DWrapIndex i r' ⟨a.1 + (r' - r), by omega⟩ = conv2DWrapIndex i r a := by
+    conv2DWrapIndex i r' ⟨a.val + (r' - r), by omega⟩ = conv2DWrapIndex i r a := by
   ext
   have hdiff :
-      ((i.1 : ℤ) + ((a.1 + (r' - r) : ℕ) : ℤ) - (r' : ℤ)) =
-        (i.1 : ℤ) + (a.1 : ℤ) - (r : ℤ) := by
+      ((i.val : ℤ) + ((a.val + (r' - r) : ℕ) : ℤ) - (r' : ℤ)) =
+        (i.val : ℤ) + (a.val : ℤ) - (r : ℤ) := by
     omega
   simp only [conv2DWrapIndex_def, hdiff]
 
@@ -137,25 +143,25 @@ theorem conv2DWrapIndex_add_left {p : ℕ} [NeZero p] (i s : Fin p) (r : ℕ)
     conv2DWrapIndex (i + s) r a = conv2DWrapIndex i r a + s := by
   ext
   have hp : (0 : ℤ) < (p : ℤ) := Int.natCast_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne p))
-  have hmod_nonneg : 0 ≤ ((i.1 : ℤ) + (a.1 : ℤ) - (r : ℤ)) % (p : ℤ) :=
+  have hmod_nonneg : 0 ≤ ((i.val : ℤ) + (a.val : ℤ) - (r : ℤ)) % (p : ℤ) :=
     Int.emod_nonneg _ (ne_of_gt hp)
-  have hmod_nonneg' : 0 ≤ (((i + s).1 : ℤ) + (a.1 : ℤ) - (r : ℤ)) % (p : ℤ) :=
+  have hmod_nonneg' : 0 ≤ (((i + s).val : ℤ) + (a.val : ℤ) - (r : ℤ)) % (p : ℤ) :=
     Int.emod_nonneg _ (ne_of_gt hp)
-  have h1 : (((i + s).1 : ℤ) + (a.1 : ℤ) - (r : ℤ)) % (p : ℤ) =
-      (((i.1 : ℤ) + (a.1 : ℤ) - (r : ℤ)) % (p : ℤ) + (s.1 : ℤ)) % (p : ℤ) := by
-    have hfin : ((i + s).1 : ℤ) = ((i.1 : ℤ) + (s.1 : ℤ)) % (p : ℤ) := by
+  have h1 : (((i + s).val : ℤ) + (a.val : ℤ) - (r : ℤ)) % (p : ℤ) =
+      (((i.val : ℤ) + (a.val : ℤ) - (r : ℤ)) % (p : ℤ) + (s.val : ℤ)) % (p : ℤ) := by
+    have hfin : ((i + s).val : ℤ) = ((i.val : ℤ) + (s.val : ℤ)) % (p : ℤ) := by
       simp [Fin.val_add, Int.natCast_emod]
-    rw [hfin, show ((i.1 : ℤ) + (s.1 : ℤ)) % (p : ℤ) + (a.1 : ℤ) - (r : ℤ) =
-        ((i.1 : ℤ) + (s.1 : ℤ)) % (p : ℤ) + ((a.1 : ℤ) - (r : ℤ)) by ring,
+    rw [hfin, show ((i.val : ℤ) + (s.val : ℤ)) % (p : ℤ) + (a.val : ℤ) - (r : ℤ) =
+        ((i.val : ℤ) + (s.val : ℤ)) % (p : ℤ) + ((a.val : ℤ) - (r : ℤ)) by ring,
       Int.emod_add_emod]
-    have hrearr : (i.1 : ℤ) + (s.1 : ℤ) + ((a.1 : ℤ) - (r : ℤ)) =
-        ((i.1 : ℤ) + (a.1 : ℤ) - (r : ℤ)) + (s.1 : ℤ) := by ring
+    have hrearr : (i.val : ℤ) + (s.val : ℤ) + ((a.val : ℤ) - (r : ℤ)) =
+        ((i.val : ℤ) + (a.val : ℤ) - (r : ℤ)) + (s.val : ℤ) := by ring
     rw [hrearr, Int.emod_add_emod]
-  have hlhs : (((conv2DWrapIndex (i + s) r a).1 : ℕ) : ℤ) =
-      (((i + s).1 : ℤ) + (a.1 : ℤ) - (r : ℤ)) % (p : ℤ) := by
+  have hlhs : (((conv2DWrapIndex (i + s) r a).val : ℕ) : ℤ) =
+      (((i + s).val : ℤ) + (a.val : ℤ) - (r : ℤ)) % (p : ℤ) := by
     simp only [conv2DWrapIndex_def, Int.toNat_of_nonneg hmod_nonneg']
-  have hrhs : (((conv2DWrapIndex i r a + s).1 : ℕ) : ℤ) =
-      (((i.1 : ℤ) + (a.1 : ℤ) - (r : ℤ)) % (p : ℤ) + (s.1 : ℤ)) % (p : ℤ) := by
+  have hrhs : (((conv2DWrapIndex i r a + s).val : ℕ) : ℤ) =
+      (((i.val : ℤ) + (a.val : ℤ) - (r : ℤ)) % (p : ℤ) + (s.val : ℤ)) % (p : ℤ) := by
     simp only [conv2DWrapIndex_def, Fin.val_add, Int.natCast_emod, Int.natCast_add,
       Int.toNat_of_nonneg hmod_nonneg]
   exact Int.ofNat.inj (hlhs.trans (h1.trans hrhs.symm))
@@ -165,37 +171,37 @@ producing a `(p + 2 * r) × (p + 2 * r)` matrix. -/
 def conv2DPadPeriodic {R : Type*} {p : ℕ} [NeZero p] (r : ℕ) (U : Matrix (Fin p) (Fin p) R) :
     Matrix (Fin (p + 2 * r)) (Fin (p + 2 * r)) R :=
   Matrix.of fun i j ↦
-    U ⟨(i.1 + (p - r % p)) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p))⟩
-      ⟨(j.1 + (p - r % p)) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p))⟩
+    U ⟨(i.val + (p - r % p)) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p))⟩
+      ⟨(j.val + (p - r % p)) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p))⟩
 
 lemma conv2DPadPeriodic_def {R : Type*} {p : ℕ} [NeZero p] (r : ℕ)
     (U : Matrix (Fin p) (Fin p) R) :
     conv2DPadPeriodic r U =
       Matrix.of fun i j ↦
-        U ⟨(i.1 + (p - r % p)) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p))⟩
-          ⟨(j.1 + (p - r % p)) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p))⟩ :=
+        U ⟨(i.val + (p - r % p)) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p))⟩
+          ⟨(j.val + (p - r % p)) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p))⟩ :=
   rfl
 
 @[simp, grind =]
 lemma conv2DPadPeriodic_apply {R : Type*} {p : ℕ} [NeZero p] (r : ℕ)
     (U : Matrix (Fin p) (Fin p) R) (i j : Fin (p + 2 * r)) :
     conv2DPadPeriodic r U i j =
-      U ⟨(i.1 + (p - r % p)) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p))⟩
-        ⟨(j.1 + (p - r % p)) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p))⟩ :=
+      U ⟨(i.val + (p - r % p)) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p))⟩
+        ⟨(j.val + (p - r % p)) % p, Nat.mod_lt _ (Nat.pos_of_ne_zero (NeZero.ne p))⟩ :=
   rfl
 
 /-- The interior `p × p` block starting at `(r, r)` of `conv2DPadPeriodic r U` equals `U`. -/
 theorem conv2DPadPeriodic_center {R : Type*} {p : ℕ} [NeZero p] (r : ℕ)
     (U : Matrix (Fin p) (Fin p) R) (i j : Fin p) :
-    conv2DPadPeriodic r U ⟨i.1 + r, by omega⟩ ⟨j.1 + r, by omega⟩ = U i j := by
+    conv2DPadPeriodic r U ⟨i.val + r, by omega⟩ ⟨j.val + r, by omega⟩ = U i j := by
   have hp : 0 < p := Nat.pos_of_ne_zero (NeZero.ne p)
   have hmod_le : r % p ≤ p := Nat.le_of_lt (Nat.mod_lt r hp)
   have hdiv : p * (r / p) + r % p = r := Nat.div_add_mod r p
-  have hidx (k : Fin p) : (k.1 + r + (p - r % p)) % p = k.1 := by
-    have hsplit : k.1 + r + (p - r % p) = k.1 + (r / p + 1) * p := by
+  have hidx (k : Fin p) : (k.val + r + (p - r % p)) % p = k.val := by
+    have hsplit : k.val + r + (p - r % p) = k.val + (r / p + 1) * p := by
       have hmul : (r / p + 1) * p = p * (r / p) + p := by ring
       omega
-    rw [hsplit, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt k.2]
+    rw [hsplit, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt k.isLt]
   simp only [conv2DPadPeriodic_apply, hidx]
 
 end PeriodicIndex
@@ -324,9 +330,9 @@ def embedKernel2D {R : Type*} [Zero R] {r r' : ℕ} (hr : r ≤ r')
     (K : Matrix (Fin (2 * r + 1)) (Fin (2 * r + 1)) R) :
     Matrix (Fin (2 * r' + 1)) (Fin (2 * r' + 1)) R :=
   Matrix.of fun a' b' ↦
-    if ha : r' - r ≤ a'.1 ∧ a'.1 ≤ r' + r then
-      if hb : r' - r ≤ b'.1 ∧ b'.1 ≤ r' + r then
-        K ⟨a'.1 - (r' - r), by omega⟩ ⟨b'.1 - (r' - r), by omega⟩
+    if ha : r' - r ≤ a'.val ∧ a'.val ≤ r' + r then
+      if hb : r' - r ≤ b'.val ∧ b'.val ≤ r' + r then
+        K ⟨a'.val - (r' - r), by omega⟩ ⟨b'.val - (r' - r), by omega⟩
       else 0
     else 0
 
@@ -335,16 +341,16 @@ lemma embedKernel2D_apply {R : Type*} [Zero R] {r r' : ℕ} (hr : r ≤ r')
     (K : Matrix (Fin (2 * r + 1)) (Fin (2 * r + 1)) R)
     (a' b' : Fin (2 * r' + 1)) :
     embedKernel2D hr K a' b' =
-      if ha : r' - r ≤ a'.1 ∧ a'.1 ≤ r' + r then
-        if hb : r' - r ≤ b'.1 ∧ b'.1 ≤ r' + r then
-          K ⟨a'.1 - (r' - r), by omega⟩ ⟨b'.1 - (r' - r), by omega⟩
+      if ha : r' - r ≤ a'.val ∧ a'.val ≤ r' + r then
+        if hb : r' - r ≤ b'.val ∧ b'.val ≤ r' + r then
+          K ⟨a'.val - (r' - r), by omega⟩ ⟨b'.val - (r' - r), by omega⟩
         else 0
       else 0 :=
   rfl
 
 private def embedKernelIdx {r r' : ℕ} (hr : r ≤ r') (a : Fin (2 * r + 1)) :
     Fin (2 * r' + 1) :=
-  ⟨a.1 + (r' - r), by omega⟩
+  ⟨a.val + (r' - r), by omega⟩
 
 private lemma embedKernelIdx_injective {r r' : ℕ} (hr : r ≤ r') :
     Function.Injective (embedKernelIdx hr) := by
@@ -365,7 +371,7 @@ private lemma embedKernel2D_center {R : Type*} [Zero R] {r r' : ℕ} (hr : r ≤
 
 private lemma embedKernel2D_eq_zero_of_not_left {R : Type*} [Zero R] {r r' : ℕ} (hr : r ≤ r')
     (K : Matrix (Fin (2 * r + 1)) (Fin (2 * r + 1)) R) {a' : Fin (2 * r' + 1)}
-    (ha : ¬(r' - r ≤ a'.1 ∧ a'.1 ≤ r' + r)) (b' : Fin (2 * r' + 1)) :
+    (ha : ¬(r' - r ≤ a'.val ∧ a'.val ≤ r' + r)) (b' : Fin (2 * r' + 1)) :
     embedKernel2D hr K a' b' = 0 := by
   rw [embedKernel2D_apply]
   split_ifs
@@ -373,7 +379,7 @@ private lemma embedKernel2D_eq_zero_of_not_left {R : Type*} [Zero R] {r r' : ℕ
 
 private lemma embedKernel2D_eq_zero_of_not_right {R : Type*} [Zero R] {r r' : ℕ} (hr : r ≤ r')
     (K : Matrix (Fin (2 * r + 1)) (Fin (2 * r + 1)) R) (a' : Fin (2 * r' + 1))
-    {b' : Fin (2 * r' + 1)} (hb : ¬(r' - r ≤ b'.1 ∧ b'.1 ≤ r' + r)) :
+    {b' : Fin (2 * r' + 1)} (hb : ¬(r' - r ≤ b'.val ∧ b'.val ≤ r' + r)) :
     embedKernel2D hr K a' b' = 0 := by
   rw [embedKernel2D_apply]
   split_ifs <;> rfl
@@ -397,9 +403,9 @@ theorem conv2DSame_embedKernel2D {R : Type*} [Semiring R] {p r r' : ℕ} [NeZero
     · intro a' _ ha'
       simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists] at ha'
       refine Finset.sum_eq_zero fun b' _ ↦ ?_
-      have hnot : ¬(r' - r ≤ a'.1 ∧ a'.1 ≤ r' + r) := by
+      have hnot : ¬(r' - r ≤ a'.val ∧ a'.val ≤ r' + r) := by
         rintro ⟨hlo, hhi⟩
-        exact ha' ⟨a'.1 - (r' - r), by omega⟩ (by ext; dsimp [embedKernelIdx]; omega)
+        exact ha' ⟨a'.val - (r' - r), by omega⟩ (by ext; dsimp [embedKernelIdx]; omega)
       rw [embedKernel2D_eq_zero_of_not_left hr K hnot b', zero_mul]
   rw [houter]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -415,9 +421,9 @@ theorem conv2DSame_embedKernel2D {R : Type*} [Semiring R] {p r r' : ℕ} [NeZero
     · rw [Finset.sum_image (fun b₁ _ b₂ _ h ↦ embedKernelIdx_injective hr h)]
     · intro b' _ hb'
       simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists] at hb'
-      have hnot : ¬(r' - r ≤ b'.1 ∧ b'.1 ≤ r' + r) := by
+      have hnot : ¬(r' - r ≤ b'.val ∧ b'.val ≤ r' + r) := by
         rintro ⟨hlo, hhi⟩
-        exact hb' ⟨b'.1 - (r' - r), by omega⟩ (by ext; dsimp [embedKernelIdx]; omega)
+        exact hb' ⟨b'.val - (r' - r), by omega⟩ (by ext; dsimp [embedKernelIdx]; omega)
       rw [embedKernel2D_eq_zero_of_not_right hr K _ hnot, zero_mul]
   rw [hinner]
   refine Finset.sum_congr rfl fun b _ ↦ ?_

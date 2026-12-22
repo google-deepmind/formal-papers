@@ -55,6 +55,11 @@ homogeneous pair correlations and equidistribution modulo $1$:
   `Real.isEquidistributedModOne_vanDerCorputSeq`,
   `Real.hasAsymptoticDistribution_vanDerCorputSeq_id`: $1$-indexed binary van der Corput sequence,
   dyadic shell structure, discrepancy bounds, and equidistribution.
+
+## References
+
+* Manuel Hauke, Agamemnon Zafeiropoulos, *On inhomogeneous Poissonian pair correlations*,
+  arXiv:2404.16542 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

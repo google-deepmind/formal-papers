@@ -57,6 +57,11 @@ Gyárfás–Sumner conjecture (`SimpleGraph.GyarfasSumnerMulticolourConjecture`)
   `SimpleGraph.cycleFourAlternatingLabeling_isMonochromaticIndFree_pathGraph_three`,
   `SimpleGraph.not_const_isMonochromaticIndFree_cycleGraph_four_pathGraph_three`,
   `SimpleGraph.exists_top_fin_three_edgeLabeling_labelGraph_pathGraph_three_and_free`.
+
+## References
+
+* Tung Nguyen, Alex Scott, Paul Seymour, *Trees and near-linear stable sets*, arXiv:2409.09397
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -357,7 +362,7 @@ lemma induce_def (c : G.EdgeLabeling κ) (s : Set V) :
 
 @[simp, grind =]
 lemma get_induce (c : G.EdgeLabeling κ) (s : Set V) (u v : s) (h : (G.induce s).Adj u v) :
-    (c.induce s).get u v h = c.get u.1 v.1 h := rfl
+    (c.induce s).get u v h = c.get u.val v.val h := rfl
 
 lemma induce_compRight (c : G.EdgeLabeling κ₁) (σ : κ₁ → κ₂) (s : Set V) :
     (c.compRight σ).induce s = (c.induce s).compRight σ := rfl
@@ -786,19 +791,19 @@ section Witnesses
 `{2, 3}`, and color `1` to `{1, 2}` and `{3, 0}`. -/
 def cycleFourAlternatingLabeling : (cycleGraph 4).EdgeLabeling (Fin 2) :=
   EdgeLabeling.mk
-    (fun u v _ ↦ ⟨((u.1 + v.1) / 2) % 2, Nat.mod_lt _ Nat.zero_lt_two⟩)
+    (fun u v _ ↦ ⟨((u.val + v.val) / 2) % 2, Nat.mod_lt _ Nat.zero_lt_two⟩)
     (fun u v _ ↦ by simp [Nat.add_comm])
 
 lemma cycleFourAlternatingLabeling_def :
     cycleFourAlternatingLabeling =
       EdgeLabeling.mk
-        (fun u v _ ↦ ⟨((u.1 + v.1) / 2) % 2, Nat.mod_lt _ Nat.zero_lt_two⟩)
+        (fun u v _ ↦ ⟨((u.val + v.val) / 2) % 2, Nat.mod_lt _ Nat.zero_lt_two⟩)
         (fun u v _ ↦ by simp [Nat.add_comm]) := rfl
 
 @[simp, grind =]
 lemma get_cycleFourAlternatingLabeling (u v : Fin 4) (h : (cycleGraph 4).Adj u v) :
     cycleFourAlternatingLabeling.get u v h =
-      ⟨((u.1 + v.1) / 2) % 2, Nat.mod_lt _ Nat.zero_lt_two⟩ := rfl
+      ⟨((u.val + v.val) / 2) % 2, Nat.mod_lt _ Nat.zero_lt_two⟩ := rfl
 
 /-- Positive `[Nontrivial]` witness for `EdgeLabeling.IsMonochromaticIndFree`: the alternating
 `Fin 2`-edge-labeling of `cycleGraph 4` avoids monochromatic induced copies of `pathGraph 3`
@@ -817,7 +822,7 @@ theorem cycleFourAlternatingLabeling_isMonochromaticIndFree_pathGraph_three :
     (hf h01).trans (hf h12).symm
   rw [get_cycleFourAlternatingLabeling, get_cycleFourAlternatingLabeling] at hcol
   have hkey : ∀ (x y z : Fin 4), (cycleGraph 4).Adj x y → (cycleGraph 4).Adj y z →
-      x ≠ z → ((x.1 + y.1) / 2) % 2 ≠ ((y.1 + z.1) / 2) % 2 := by decide
+      x ≠ z → ((x.val + y.val) / 2) % 2 ≠ ((y.val + z.val) / 2) % 2 := by decide
   exact hkey (f 0) (f 1) (f 2) hadj01 hadj12 hne (congrArg Fin.val hcol)
 
 /-- Negative `[Nontrivial]` witness for `EdgeLabeling.IsMonochromaticIndFree`: every constant
@@ -840,7 +845,7 @@ theorem exists_top_fin_three_edgeLabeling_labelGraph_pathGraph_three_and_free :
       pathGraph 3 ⊴ col.labelGraph 0 ∧ col.IsMonochromaticIndFree (pathGraph 3) := by
   let col : (⊤ : SimpleGraph (Fin 3)).EdgeLabeling (Fin 2) :=
     EdgeLabeling.mk
-      (fun u v _ ↦ if u.1 + v.1 = 2 then (1 : Fin 2) else 0)
+      (fun u v _ ↦ if u.val + v.val = 2 then (1 : Fin 2) else 0)
       (fun u v _ ↦ by simp [Nat.add_comm])
   refine ⟨col, ?_, ?_⟩
   · refine ⟨⟨⟨id, Function.injective_id⟩, fun {u v} ↦ ?_⟩⟩

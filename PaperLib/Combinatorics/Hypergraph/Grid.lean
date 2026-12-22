@@ -59,6 +59,11 @@ and a `7`-edge linear `3`-uniform `2`-core witness embedding neither `gridHyperg
   `not_embeds_of_card_edges_eq_six_of_forall_two_le_degree`,
   `not_embeds_gridHypergraph_three_sevenEdgeLinearTwoCore`,
   `not_embeds_prismHypergraph_sevenEdgeLinearTwoCore`
+
+## References
+
+* Jozsef Solymosi, *On the Turán number of the $G_{3\times 3}$ in linear hypergraphs*,
+  arXiv:2504.16973 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -407,13 +412,13 @@ theorem six_le_card_edges_of_two_le_minDegree {V : Type*} [Fintype V] [Decidable
 
 private def interGraph {r : ℕ} {V : Type*} [DecidableEq V] (H : UniformHypergraph r V) :
     SimpleGraph H.edges where
-  Adj e₁ e₂ := e₁ ≠ e₂ ∧ (e₁.1 ∩ e₂.1).Nonempty
+  Adj e₁ e₂ := e₁ ≠ e₂ ∧ (e₁.val ∩ e₂.val).Nonempty
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, by rw [inter_comm]; exact h.2⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 private instance instDecidableRelInterGraphAdj {r : ℕ} {V : Type*} [DecidableEq V]
     (H : UniformHypergraph r V) : DecidableRel (interGraph H).Adj :=
-  fun e₁ e₂ ↦ decidable_of_iff' (e₁ ≠ e₂ ∧ (e₁.1 ∩ e₂.1).Nonempty) Iff.rfl
+  fun e₁ e₂ ↦ decidable_of_iff' (e₁ ≠ e₂ ∧ (e₁.val ∩ e₂.val).Nonempty) Iff.rfl
 
 private def k33Graph : SimpleGraph (Fin 3 ⊕ Fin 3) where
   Adj
@@ -440,12 +445,13 @@ private instance instDecidableRelPrismGraphAdj : DecidableRel prismGraph.Adj
 
 private lemma commonVerts_nonempty {r : ℕ} {V : Type*} [DecidableEq V]
     {H : UniformHypergraph r V} (s : (interGraph H).edgeSet) :
-    ((H.edges.biUnion id).filter (fun v : V ↦ ∀ e : H.edges, e ∈ s.1 → v ∈ e.1)).Nonempty := by
+    ((H.edges.biUnion id).filter (fun v : V ↦ ∀ e : H.edges, e ∈ s.val → v ∈ e.val)).Nonempty := by
   rcases s with ⟨s, hs⟩
   revert hs
   refine Sym2.ind (fun e₁ e₂ hadj ↦ ?_) s
   rcases (interGraph H).mem_edgeSet.mp hadj with ⟨_, ⟨v, hv⟩⟩
-  refine ⟨v, mem_filter.mpr ⟨mem_biUnion.mpr ⟨e₁.1, e₁.2, (mem_inter.mp hv).1⟩, fun e he ↦ ?_⟩⟩
+  refine ⟨v, mem_filter.mpr ⟨mem_biUnion.mpr ⟨e₁.val, e₁.property,
+      (mem_inter.mp hv).1⟩, fun e he ↦ ?_⟩⟩
   rcases Sym2.mem_iff.mp he with rfl | rfl
   · exact (mem_inter.mp hv).1
   · exact (mem_inter.mp hv).2
@@ -455,39 +461,39 @@ private noncomputable def vertOfEdge {r : ℕ} {V : Type*} [DecidableEq V]
   (commonVerts_nonempty s).choose
 
 private lemma vertOfEdge_mem {r : ℕ} {V : Type*} [DecidableEq V]
-    {H : UniformHypergraph r V} (s : (interGraph H).edgeSet) {e : H.edges} (he : e ∈ s.1) :
-    vertOfEdge s ∈ e.1 :=
+    {H : UniformHypergraph r V} (s : (interGraph H).edgeSet) {e : H.edges} (he : e ∈ s.val) :
+    vertOfEdge s ∈ e.val :=
   (mem_filter.mp (commonVerts_nonempty s).choose_spec).2 e he
 
 private lemma eq_vertOfEdge_of_mem {r : ℕ} {V : Type*} [DecidableEq V]
     {H : UniformHypergraph r V} (hlin : H.IsLinear) (s : (interGraph H).edgeSet)
-    {v : V} (hv : ∀ e : H.edges, e ∈ s.1 → v ∈ e.1) : v = vertOfEdge s := by
+    {v : V} (hv : ∀ e : H.edges, e ∈ s.val → v ∈ e.val) : v = vertOfEdge s := by
   rcases s with ⟨s, hs⟩
   revert hs hv
   refine Sym2.ind (fun e₁ e₂ hadj hv ↦ ?_) s
   rcases (interGraph H).mem_edgeSet.mp hadj with ⟨hne, _⟩
   by_contra hne_v
-  exact hne (Subtype.ext (hlin.eq_of_mem_of_ne hne_v e₁.2 e₂.2
+  exact hne (Subtype.ext (hlin.eq_of_mem_of_ne hne_v e₁.property e₂.property
     (hv e₁ (Sym2.mem_mk_left e₁ e₂)) (vertOfEdge_mem _ (Sym2.mem_mk_left e₁ e₂))
     (hv e₂ (Sym2.mem_mk_right e₁ e₂)) (vertOfEdge_mem _ (Sym2.mem_mk_right e₁ e₂))))
 
 private lemma mem_edge_iff_vertOfEdge_mem {r : ℕ} {V : Type*} [DecidableEq V]
     {H : UniformHypergraph r V} (hreg : ∀ v : V, H.degree v = 2)
-    (s : (interGraph H).edgeSet) (e : H.edges) : e ∈ s.1 ↔ vertOfEdge s ∈ e.1 := by
+    (s : (interGraph H).edgeSet) (e : H.edges) : e ∈ s.val ↔ vertOfEdge s ∈ e.val := by
   refine ⟨fun he ↦ vertOfEdge_mem s he, fun hve ↦ ?_⟩
   rcases s with ⟨s, hs⟩
   revert hs hve
   refine Sym2.ind (fun e₁ e₂ hadj hve ↦ ?_) s
   rcases (interGraph H).mem_edgeSet.mp hadj with ⟨hne, _⟩
   let u := vertOfEdge ⟨s(e₁, e₂), hadj⟩
-  have h1 : e₁.1 ∈ H.incEdges u :=
-    mem_incEdges_iff.mpr ⟨e₁.2, vertOfEdge_mem _ (Sym2.mem_mk_left e₁ e₂)⟩
-  have h2 : e₂.1 ∈ H.incEdges u :=
-    mem_incEdges_iff.mpr ⟨e₂.2, vertOfEdge_mem _ (Sym2.mem_mk_right e₁ e₂)⟩
-  have heq2 : H.incEdges u = {e₁.1, e₂.1} := (eq_of_subset_of_card_le
+  have h1 : e₁.val ∈ H.incEdges u :=
+    mem_incEdges_iff.mpr ⟨e₁.property, vertOfEdge_mem _ (Sym2.mem_mk_left e₁ e₂)⟩
+  have h2 : e₂.val ∈ H.incEdges u :=
+    mem_incEdges_iff.mpr ⟨e₂.property, vertOfEdge_mem _ (Sym2.mem_mk_right e₁ e₂)⟩
+  have heq2 : H.incEdges u = {e₁.val, e₂.val} := (eq_of_subset_of_card_le
     (insert_subset_iff.mpr ⟨h1, singleton_subset_iff.mpr h2⟩)
     (by rw [card_pair (fun h ↦ hne (Subtype.ext h)), ← degree_def, hreg u])).symm
-  have he_inc : e.1 ∈ H.incEdges u := mem_incEdges_iff.mpr ⟨e.2, hve⟩
+  have he_inc : e.val ∈ H.incEdges u := mem_incEdges_iff.mpr ⟨e.property, hve⟩
   rw [heq2, mem_insert, mem_singleton] at he_inc
   rcases he_inc with h | h
   · exact Sym2.mem_iff.mpr (Or.inl (Subtype.ext h))
@@ -518,50 +524,50 @@ private lemma iso_of_interGraphIso {r : ℕ} {U V : Type*} [DecidableEq U] [Deci
   let eEdge : (interGraph F).edgeSet ≃ (interGraph H).edgeSet :=
     ⟨ψ.toCopy.mapEdgeSet, ψ.symm.toCopy.mapEdgeSet,
       fun s ↦ Subtype.ext (by
-        change Sym2.map ψ.symm (Sym2.map ψ s.1) = s.1
+        change Sym2.map ψ.symm (Sym2.map ψ s.val) = s.val
         rw [Sym2.map_map, show ψ.symm ∘ ψ = id from funext ψ.symm_apply_apply, Sym2.map_id]; rfl),
       fun s ↦ Subtype.ext (by
-        change Sym2.map ψ (Sym2.map ψ.symm s.1) = s.1
+        change Sym2.map ψ (Sym2.map ψ.symm s.val) = s.val
         rw [Sym2.map_map, show ψ ∘ ψ.symm = id from funext ψ.apply_symm_apply, Sym2.map_id]; rfl)⟩
   let φ : U ≃ V := (vertOfEdgeEquiv hFlin hFreg).symm.trans
     (eEdge.trans (vertOfEdgeEquiv hHlin hHreg))
-  have hmap_vert : ∀ (u : U) (e : F.edges), φ u ∈ (ψ e).1 ↔ u ∈ e.1 := by
+  have hmap_vert : ∀ (u : U) (e : F.edges), φ u ∈ (ψ e).val ↔ u ∈ e.val := by
     intro u e
     rw [show φ u = vertOfEdge (eEdge ((vertOfEdgeEquiv hFlin hFreg).symm u)) from rfl,
       ← mem_edge_iff_vertOfEdge_mem hHreg]
-    have h2 : ψ e ∈ (eEdge ((vertOfEdgeEquiv hFlin hFreg).symm u)).1 ↔
-        e ∈ ((vertOfEdgeEquiv hFlin hFreg).symm u).1 := by
-      change ψ e ∈ Sym2.map ψ ((vertOfEdgeEquiv hFlin hFreg).symm u).1 ↔ _
+    have h2 : ψ e ∈ (eEdge ((vertOfEdgeEquiv hFlin hFreg).symm u)).val ↔
+        e ∈ ((vertOfEdgeEquiv hFlin hFreg).symm u).val := by
+      change ψ e ∈ Sym2.map ψ ((vertOfEdgeEquiv hFlin hFreg).symm u).val ↔ _
       rw [Sym2.mem_map]
       exact ⟨fun ⟨e', he', hEq⟩ ↦ ψ.injective hEq ▸ he', fun he ↦ ⟨e, he, rfl⟩⟩
     rw [h2, mem_edge_iff_vertOfEdge_mem hFreg]
-    change vertOfEdge ((vertOfEdgeEquiv hFlin hFreg).symm u) ∈ e.1 ↔ _
+    change vertOfEdge ((vertOfEdgeEquiv hFlin hFreg).symm u) ∈ e.val ↔ _
     rw [show vertOfEdge ((vertOfEdgeEquiv hFlin hFreg).symm u) = u from
       (vertOfEdgeEquiv hFlin hFreg).apply_symm_apply u]
-  have hmap_edge : ∀ e : F.edges, e.1.map φ.toEmbedding = (ψ e).1 := fun e ↦ by
+  have hmap_edge : ∀ e : F.edges, e.val.map φ.toEmbedding = (ψ e).val := fun e ↦ by
     ext v; rw [mem_map]
     refine ⟨?_, fun hv ↦ ⟨φ.symm v, ?_, φ.apply_symm_apply v⟩⟩
     · rintro ⟨u, hu, rfl⟩; exact (hmap_vert u e).mpr hu
     · rw [← hmap_vert (φ.symm v) e, φ.apply_symm_apply]; exact hv
   rw [isIso_iff]
   refine ⟨⟨φ, fun e _ ↦ ⟨fun he ↦ ?_, fun heH ↦ ?_⟩⟩⟩
-  · rw [hmap_edge ⟨e, he⟩]; exact (ψ ⟨e, he⟩).2
+  · rw [hmap_edge ⟨e, he⟩]; exact (ψ ⟨e, he⟩).property
   · have heq : e.map φ.toEmbedding =
-        ((ψ.symm ⟨e.map φ.toEmbedding, heH⟩).1).map φ.toEmbedding := by
+        ((ψ.symm ⟨e.map φ.toEmbedding, heH⟩).val).map φ.toEmbedding := by
       rw [hmap_edge (ψ.symm ⟨e.map φ.toEmbedding, heH⟩)]; simp
     rw [Finset.map_injective φ.toEmbedding heq]
-    exact (ψ.symm ⟨e.map φ.toEmbedding, heH⟩).2
+    exact (ψ.symm ⟨e.map φ.toEmbedding, heH⟩).property
 
 private lemma interGraph_degree_eq_three {V : Type*} [DecidableEq V]
     {H : UniformHypergraph 3 V} (hlin : H.IsLinear) (hreg : ∀ v : V, H.degree v = 2)
     (e : H.edges) : (interGraph H).degree e = 3 := by
-  have hex : ∀ v ∈ e.1, ∃! e' : H.edges, e' ≠ e ∧ v ∈ e'.1 := by
+  have hex : ∀ v ∈ e.val, ∃! e' : H.edges, e' ≠ e ∧ v ∈ e'.val := by
     intro v hv
     rcases card_eq_two.mp ((degree_def H v).symm.trans (hreg v)) with ⟨a, b, hab, hinc⟩
     have hma := mem_incEdges_iff.mp (hinc ▸ mem_insert_self a {b})
     have hmb := mem_incEdges_iff.mp (hinc ▸ mem_insert_of_mem (mem_singleton_self b))
     have huniq : ∀ x y : Finset V, x ≠ y → (hx : x ∈ H.edges) → (hy : y ∈ H.edges) →
-        H.incEdges v = {x, y} → x = e.1 → v ∈ y → ∃! e' : H.edges, e' ≠ e ∧ v ∈ e'.1 :=
+        H.incEdges v = {x, y} → x = e.val → v ∈ y → ∃! e' : H.edges, e' ≠ e ∧ v ∈ e'.val :=
       fun x y hxy _ hy hxy_inc hx_eq hvy ↦
         ⟨⟨y, hy⟩, ⟨fun hEq ↦ hxy (hx_eq.trans (congrArg Subtype.val hEq).symm), hvy⟩,
           fun ⟨c, hc⟩ ⟨hcne, hvc⟩ ↦ by
@@ -570,13 +576,13 @@ private lemma interGraph_degree_eq_three {V : Type*} [DecidableEq V]
             rcases hcinc with rfl | rfl
             · exact absurd (Subtype.ext hx_eq) hcne
             · rfl⟩
-    have heinc : e.1 ∈ H.incEdges v := mem_incEdges_iff.mpr ⟨e.2, hv⟩
+    have heinc : e.val ∈ H.incEdges v := mem_incEdges_iff.mpr ⟨e.property, hv⟩
     rw [hinc, mem_insert, mem_singleton] at heinc
     rcases heinc with h | h
     · exact huniq a b hab hma.1 hmb.1 hinc h.symm hmb.2
     · exact huniq b a hab.symm hmb.1 hma.1 (by rw [hinc, pair_comm]) h.symm hma.2
   choose f hf hf_uniq using hex
-  have he3 : #e.1 = 3 := H.edge_card e.1 e.2
+  have he3 : #e.val = 3 := H.edge_card e.val e.property
   rw [← SimpleGraph.card_neighborFinset_eq_degree]
   refine (card_bij (fun v hv ↦ f v hv) ?_ ?_ ?_).symm.trans he3
   · intro v hv
@@ -584,7 +590,8 @@ private lemma interGraph_degree_eq_three {V : Type*} [DecidableEq V]
     exact ⟨(hf v hv).1.symm, ⟨v, mem_inter.mpr ⟨hv, (hf v hv).2⟩⟩⟩
   · intro v₁ hv₁ v₂ hv₂ hEq
     by_contra hne
-    exact (fun h ↦ (hf v₁ hv₁).1 (Subtype.ext h)) (hlin.eq_of_mem_of_ne hne (f v₁ hv₁).2 e.2
+    exact (fun h ↦ (hf v₁ hv₁).1 (Subtype.ext h)) (hlin.eq_of_mem_of_ne hne
+        (f v₁ hv₁).property e.property
       (hf v₁ hv₁).2 (hEq ▸ (hf v₂ hv₂).2) hv₁ hv₂)
   · intro e' he'
     rw [SimpleGraph.mem_neighborFinset] at he'
@@ -618,29 +625,31 @@ private lemma k33Graph_iso_of_triangle_free {α : Type*} [Fintype α]
   let eA : A ≃ Fin 3 := Fintype.equivFinOfCardEq (by simp [hAcard])
   let eB : B ≃ Fin 3 := Fintype.equivFinOfCardEq (by simp [hBcard])
   let toFun : Fin 3 ⊕ Fin 3 → α
-    | Sum.inl i => (eA.symm i).1
-    | Sum.inr j => (eB.symm j).1
+    | Sum.inl i => (eA.symm i).val
+    | Sum.inr j => (eB.symm j).val
   let invFun : α → Fin 3 ⊕ Fin 3 := fun x ↦
     if hx : x ∈ A then Sum.inl (eA ⟨x, hx⟩)
     else Sum.inr (eB ⟨x, by by_contra hxB; exact hx (mem_sdiff.mpr ⟨mem_univ x, hxB⟩)⟩)
   refine ⟨⟨⟨toFun, invFun, ?_, fun x ↦ by by_cases hx : x ∈ A <;> simp [toFun, invFun, hx]⟩, ?_⟩⟩
   · rintro (i | j)
-    · simp [toFun, invFun, (eA.symm i).2]
-    · have hj : (eB.symm j).1 ∉ A := fun h ↦ (mem_sdiff.mp h).2 (eB.symm j).2
+    · simp [toFun, invFun, (eA.symm i).property]
+    · have hj : (eB.symm j).val ∉ A := fun h ↦ (mem_sdiff.mp h).2 (eB.symm j).property
       simp [toFun, invFun, hj]
   · rintro (i₁ | j₁) (i₂ | j₂)
-    · have hnot : ¬ Γ.Adj (eA.symm i₁).1 (eA.symm i₂).1 := fun hadj ↦ by
+    · have hnot : ¬ Γ.Adj (eA.symm i₁).val (eA.symm i₂).val := fun hadj ↦ by
         have hmem := (SimpleGraph.mem_neighborFinset _ _ _).mpr hadj
-        rw [hNA _ (eA.symm i₁).2] at hmem
-        exact (mem_sdiff.mp (eA.symm i₂).2).2 hmem
+        rw [hNA _ (eA.symm i₁).property] at hmem
+        exact (mem_sdiff.mp (eA.symm i₂).property).2 hmem
       simp [toFun, k33Graph, hnot]
-    · have hadj : Γ.Adj (eA.symm i₁).1 (eB.symm j₂).1 := by
-        rw [← SimpleGraph.mem_neighborFinset, hNA _ (eA.symm i₁).2]; exact (eB.symm j₂).2
+    · have hadj : Γ.Adj (eA.symm i₁).val (eB.symm j₂).val := by
+        rw [← SimpleGraph.mem_neighborFinset, hNA _ (eA.symm i₁).property]; exact
+            (eB.symm j₂).property
       simp [toFun, k33Graph, hadj]
-    · have hadj : Γ.Adj (eB.symm j₁).1 (eA.symm i₂).1 := by
-        rw [← SimpleGraph.mem_neighborFinset, hNB _ (eB.symm j₁).2]; exact (eA.symm i₂).2
+    · have hadj : Γ.Adj (eB.symm j₁).val (eA.symm i₂).val := by
+        rw [← SimpleGraph.mem_neighborFinset, hNB _ (eB.symm j₁).property]; exact
+            (eA.symm i₂).property
       simp [toFun, k33Graph, hadj]
-    · simp [toFun, k33Graph, hno_B _ (eB.symm j₁).2 _ (eB.symm j₂).2]
+    · simp [toFun, k33Graph, hno_B _ (eB.symm j₁).property _ (eB.symm j₂).property]
 
 private lemma prismGraph_iso_of_triangle {α : Type*} [Fintype α]
     {Γ : SimpleGraph α} [DecidableRel Γ.Adj] (hcard : Fintype.card α = 6)

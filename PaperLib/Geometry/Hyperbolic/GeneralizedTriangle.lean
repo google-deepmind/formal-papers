@@ -41,6 +41,11 @@ noncollinear ordinary hyperbolic triangles on `TauCeti.hyperboloid (EuclideanSpa
 - `TauCeti.Hyperboloid.sampleTriangle₁_congruent_reflected`,
   `TauCeti.Hyperboloid.not_sampleTriangle₁_congruent_sampleTriangle₂`: explicit positive and
   negative witnesses for generalized hyperbolic triangle congruence.
+
+## References
+
+* Te Ba, Chao Zheng, *Combinatorial curvature flows for generalized hyperbolic circle packings*,
+  arXiv:2309.08901 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -300,8 +305,8 @@ private lemma minkowskiInner_hypCurve_self {p u : Minkowski21}
 private lemma exists_interior_point_strict (T : GeneralizedHyperbolicTriangle) :
     ∃ x₀ ∈ hyperbolicPlane, ∀ i : Fin 3, minkowskiInner x₀ (T.e i) < 0 := by
   rcases T.nonempty_interior with ⟨x_sub, hx_int⟩
-  refine ⟨x_sub.1, x_sub.2, fun i ↦ ?_⟩
-  have hx_mem : x_sub.1 ∈ triangleSet T.e :=
+  refine ⟨x_sub.val, x_sub.property, fun i ↦ ?_⟩
+  have hx_mem : x_sub.val ∈ triangleSet T.e :=
     interior_subset (s := Subtype.val ⁻¹' triangleSet T.e) hx_int
   rw [mem_triangleSet_iff] at hx_mem
   rcases lt_or_eq_of_le (hx_mem.2 i) with h_lt | h_eq
@@ -311,14 +316,14 @@ private lemma exists_interior_point_strict (T : GeneralizedHyperbolicTriangle) :
       mem_interior_iff_mem_nhds.mp hx_int
     rw [nhds_induced, Filter.mem_comap] at h_nhds
     rcases h_nhds with ⟨U, hU_nhds, hU_sub⟩
-    let γ := hypCurve x_sub.1 (T.e i)
-    have hγ_cont : Continuous γ := continuous_hypCurve x_sub.1 (T.e i)
-    have hγ0 : γ 0 = x_sub.1 := hypCurve_zero x_sub.1 (T.e i)
+    let γ := hypCurve x_sub.val (T.e i)
+    have hγ_cont : Continuous γ := continuous_hypCurve x_sub.val (T.e i)
+    have hγ0 : γ 0 = x_sub.val := hypCurve_zero x_sub.val (T.e i)
     have h_ev1 : ∀ᶠ t : ℝ in 𝓝 0, γ t ∈ U :=
       hγ_cont.continuousAt.preimage_mem_nhds (by rwa [hγ0])
     have h_ev2 : ∀ᶠ t : ℝ in 𝓝 0, 0 < (γ t) 0 :=
       ((continuous_apply 0).comp hγ_cont).continuousAt.preimage_mem_nhds
-        (Ioi_mem_nhds (by change 0 < (γ 0) 0; rw [hγ0]; exact x_sub.2.2))
+        (Ioi_mem_nhds (by change 0 < (γ 0) 0; rw [hγ0]; exact x_sub.property.2))
     have h_ev : ∀ᶠ t : ℝ in 𝓝 0, γ t ∈ U ∧ 0 < (γ t) 0 := h_ev1.and h_ev2
     rw [Metric.eventually_nhds_iff] at h_ev
     rcases h_ev with ⟨ε, hε_pos, h_ball⟩
@@ -329,7 +334,7 @@ private lemma exists_interior_point_strict (T : GeneralizedHyperbolicTriangle) :
       exact half_lt_self hε_pos
     rcases h_ball ht_dist with ⟨hγt_U, hγt_pos⟩
     have hγt_hyp : γ t ∈ hyperbolicPlane :=
-      ⟨minkowskiInner_hypCurve_self x_sub.2 h_eq (T.spacelike_unit i) t, hγt_pos⟩
+      ⟨minkowskiInner_hypCurve_self x_sub.property h_eq (T.spacelike_unit i) t, hγt_pos⟩
     have hγt_tri : γ t ∈ triangleSet T.e := @hU_sub ⟨γ t, hγt_hyp⟩ hγt_U
     rw [mem_triangleSet_iff] at hγt_tri
     have h_le_t : minkowskiInner (γ t) (T.e i) ≤ 0 := hγt_tri.2 i
@@ -987,7 +992,7 @@ private lemma mapsTo_futureCone_of_lorentzForm
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (L : (ℝ × E) →L[ℝ] ℝ × E)
     (hL : ∀ u v, lorentzForm (L u) (L v) = lorentzForm u v)
-    {p : hyperboloid E} (hLp : L p.1 ∈ futureCone E) :
+    {p : hyperboloid E} (hLp : L p.val ∈ futureCone E) :
     MapsTo L (futureCone E) (futureCone E) := by
   intro v hv
   have hq : minkowskiNormSq (L v) = minkowskiNormSq v := by
@@ -1004,10 +1009,10 @@ private lemma mapsTo_futureCone_of_lorentzForm
   have hneg : ‖(-L v).2‖ < (-L v).1 := by
     simp only [Prod.snd_neg, norm_neg, Prod.fst_neg]
     nlinarith [norm_nonneg (L v).2]
-  have h1 : lorentzForm (-L v) (L p.1) < 0 :=
+  have h1 : lorentzForm (-L v) (L p.val) < 0 :=
     lorentzForm_lt_zero_of_mem_futureCone (mem_futureCone.mpr hneg) hLp
-  have h2 : lorentzForm v p.1 < 0 :=
-    lorentzForm_lt_zero_of_mem_futureCone hv (hyperboloid_subset_futureCone p.2)
+  have h2 : lorentzForm v p.val < 0 :=
+    lorentzForm_lt_zero_of_mem_futureCone hv (hyperboloid_subset_futureCone p.property)
   rw [map_neg, neg_apply, hL] at h1
   linarith
 
@@ -1051,9 +1056,9 @@ theorem hyperboloid_triangle_congruent_iff_same_angles
     let L : V →L[ℝ] V := eL.toLinearMap.toContinuousLinearMap
     have hLb : ∀ i : Fin 3, L (b i) = b' i := fun i ↦ by
       simp [L, eL]
-    have hLp : L p.1 = p'.1 := by simpa [b, b'] using hLb 0
-    have hLq : L q.1 = q'.1 := by simpa [b, b'] using hLb 1
-    have hLr : L r.1 = r'.1 := by simpa [b, b'] using hLb 2
+    have hLp : L p.val = p'.val := by simpa [b, b'] using hLb 0
+    have hLq : L q.val = q'.val := by simpa [b, b'] using hLb 1
+    have hLr : L r.val = r'.val := by simpa [b, b'] using hLb 2
     have hgram_eq : ∀ i j : Fin 3, lorentzForm (b' i) (b' j) = lorentzForm (b i) (b j) := by
       have hl_eq : ∀ u v : hyperboloid (EuclideanSpace ℝ (Fin 2)),
           ∀ u' v' : hyperboloid (EuclideanSpace ℝ (Fin 2)),
@@ -1091,7 +1096,7 @@ theorem hyperboloid_triangle_congruent_iff_same_angles
     have hL_cone : MapsTo L (futureCone (EuclideanSpace ℝ (Fin 2)))
         (futureCone (EuclideanSpace ℝ (Fin 2))) :=
       mapsTo_futureCone_of_lorentzForm L hL_form
-        (by rw [hLp]; exact hyperboloid_subset_futureCone p'.2)
+        (by rw [hLp]; exact hyperboloid_subset_futureCone p'.property)
     refine ⟨L, hq, hL_cone, ?_, ?_, ?_⟩
     · exact Subtype.ext (by rw [coe_hyperboloidMap_apply]; exact hLp)
     · exact Subtype.ext (by rw [coe_hyperboloidMap_apply]; exact hLq)
@@ -1112,12 +1117,12 @@ private lemma nonempty_interior_of_strict {e : Fin 3 → Minkowski21}
     {x₀ : Minkowski21} (hx₀ : x₀ ∈ hyperbolicPlane)
     (hstrict : ∀ i : Fin 3, minkowskiInner x₀ (e i) < 0) :
     (interior (Subtype.val ⁻¹' triangleSet e : Set hyperbolicPlane)).Nonempty := by
-  let U : Set hyperbolicPlane := ⋂ i : Fin 3, {x : hyperbolicPlane | minkowskiInner x.1 (e i) < 0}
+  let U : Set hyperbolicPlane := ⋂ i : Fin 3, {x : hyperbolicPlane | minkowskiInner x.val (e i) < 0}
   have hU_open : IsOpen U := isOpen_iInter_of_finite fun i ↦
-    isOpen_lt ((continuous_minkowskiInner_right (e i)).comp continuous_subtype_val) continuous_const
+    isOpen_lt ((continuous_minkowskiInner_right (e i)).comp continuous_subtypeVal) continuous_const
   have hU_sub : U ⊆ Subtype.val ⁻¹' triangleSet e := fun x hx ↦ by
     rw [Set.mem_preimage, mem_triangleSet_iff]
-    refine ⟨x.2, fun i ↦ ?_⟩
+    refine ⟨x.property, fun i ↦ ?_⟩
     simp only [U, Set.mem_iInter, Set.mem_ofPred] at hx
     exact (hx i).le
   have hx₀_U : (⟨x₀, hx₀⟩ : hyperbolicPlane) ∈ U := by

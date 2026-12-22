@@ -28,7 +28,8 @@ arithmetical definability `IsArithmeticalIn`.
   `TauCeti.ArithmeticalHierarchy.IsDelta.mono_oracle`,
   `TauCeti.ArithmeticalHierarchy.isSigma_congr_oracle`,
   `TauCeti.ArithmeticalHierarchy.isPi_congr_oracle`,
-  `TauCeti.ArithmeticalHierarchy.isDelta_congr_oracle`:
+  `TauCeti.ArithmeticalHierarchy.isDelta_congr_oracle`
+  (re-exported from `TauCeti.Computability.Hierarchy.Basic`):
   monotonicity and Turing-equivalence invariance of `Σ⁰ₙ`, `Π⁰ₙ`, and `Δ⁰ₙ` in the oracle.
 - `PaperLib.ArithmeticalHierarchy.isSigma_two_iff_isSigma_one_jump`,
   `PaperLib.ArithmeticalHierarchy.isSigma_add_two_iff_isSigma_jump`,
@@ -71,50 +72,6 @@ arithmetical definability `IsArithmeticalIn`.
 namespace TauCeti.ArithmeticalHierarchy
 
 open PaperLib.ArithmeticalHierarchy
-
-/-! ### Oracle monotonicity and Turing-equivalence invariance -/
-
-section OracleMonotonicity
-
-variable {A B : Set ℕ} {n : ℕ} {α : Type*} [Primcodable α] {p : α → Prop}
-
-/-- Existential pointclasses are monotone with respect to Turing reducibility of the oracle. -/
-theorem IsSigma.mono_oracle (hAB : TuringReducible A.oracle B.oracle) (hp : IsSigma A n p) :
-    IsSigma B n p := by
-  induction n generalizing α with
-  | zero =>
-    obtain ⟨b, hb, heq⟩ := isSigma_zero_iff.1 hp
-    exact isSigma_zero_iff.2 ⟨b, hb.mono_oracle hAB, heq⟩
-  | succ n ih =>
-    obtain ⟨q, hq, heq⟩ := isSigma_succ_iff.1 hp
-    exact isSigma_succ_iff.2 ⟨q, isSigma_not_iff.1 (ih (isSigma_not_iff.2 hq)), heq⟩
-
-/-- Universal pointclasses are monotone with respect to Turing reducibility of the oracle. -/
-theorem IsPi.mono_oracle (hAB : TuringReducible A.oracle B.oracle) (hp : IsPi A n p) :
-    IsPi B n p :=
-  isSigma_not_iff.1 ((isSigma_not_iff.2 hp).mono_oracle hAB)
-
-/-- Intersection pointclasses are monotone with respect to Turing reducibility of the oracle. -/
-theorem IsDelta.mono_oracle (hAB : TuringReducible A.oracle B.oracle) (hp : IsDelta A n p) :
-    IsDelta B n p :=
-  isDelta_iff.2 ⟨(isDelta_iff.1 hp).1.mono_oracle hAB, (isDelta_iff.1 hp).2.mono_oracle hAB⟩
-
-/-- Turing equivalent oracles define the same `Σ⁰ₙ` pointclasses at every level `n`. -/
-theorem isSigma_congr_oracle (hAB : TuringEquivalent A.oracle B.oracle) :
-    IsSigma A n p ↔ IsSigma B n p :=
-  ⟨fun h ↦ h.mono_oracle hAB.1, fun h ↦ h.mono_oracle hAB.2⟩
-
-/-- Turing equivalent oracles define the same `Π⁰ₙ` pointclasses at every level `n`. -/
-theorem isPi_congr_oracle (hAB : TuringEquivalent A.oracle B.oracle) :
-    IsPi A n p ↔ IsPi B n p :=
-  ⟨fun h ↦ h.mono_oracle hAB.1, fun h ↦ h.mono_oracle hAB.2⟩
-
-/-- Turing equivalent oracles define the same `Δ⁰ₙ` pointclasses at every level `n`. -/
-theorem isDelta_congr_oracle (hAB : TuringEquivalent A.oracle B.oracle) :
-    IsDelta A n p ↔ IsDelta B n p :=
-  ⟨fun h ↦ h.mono_oracle hAB.1, fun h ↦ h.mono_oracle hAB.2⟩
-
-end OracleMonotonicity
 
 /-! ### Hierarchy strictness -/
 

@@ -43,6 +43,11 @@ This module establishes consequences of $\kappa$-saturation
   `FirstOrder.Language.ElementaryEmbedding.exists_notMem_image_of_infinite_definable`: cardinality
   lower bound and strict enlargement of infinite definable sets in $\kappa$-saturated elementary
   extensions.
+
+## References
+
+* Grzegorz Jagiella, *On canonicity of almost linear minimal orders*, arXiv:2609.36313 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -201,11 +206,11 @@ theorem IsLambdaSaturated.exists_realize_fin_type {M : Type w} [L.Structure M]
       classical
       let pre : ∀ χ ∈ s, L.Formula (I ⊕ Fin (n + 1)) := fun χ hχ ↦ Classical.choose (hs hχ)
       let l : List (L.Formula (I ⊕ Fin (n + 1))) :=
-        s.attach.toList.map (fun q ↦ pre q.1 q.2)
+        s.attach.toList.map (fun q ↦ pre q.val q.property)
       have hl_mem : ∀ ψ ∈ l, ψ ∈ conjClosure p := by
         intro ψ hψ
         rcases List.mem_map.mp hψ with ⟨q, -, rfl⟩
-        exact (Classical.choose_spec (hs q.2)).1
+        exact (Classical.choose_spec (hs q.property)).1
       have hΨ_mem : formulaListInf l ∈ conjClosure p := formulaListInf_mem_conjClosure hl_mem
       obtain ⟨x, hx⟩ := hp_conj {formulaListInf l}
         (Finset.coe_singleton _ ▸ singleton_subset_iff.mpr hΨ_mem)
@@ -226,11 +231,11 @@ theorem IsLambdaSaturated.exists_realize_fin_type {M : Type w} [L.Structure M]
       classical
       let pre₁ : ∀ θ ∈ t, L.Formula (I ⊕ Fin (n + 1)) := fun θ hθ ↦ Classical.choose (ht hθ)
       let l₁ : List (L.Formula (I ⊕ Fin (n + 1))) :=
-        t.attach.toList.map (fun q ↦ pre₁ q.1 q.2)
+        t.attach.toList.map (fun q ↦ pre₁ q.val q.property)
       have hl₁_mem : ∀ ψ ∈ l₁, ψ ∈ conjClosure p := by
         intro ψ hψ
         rcases List.mem_map.mp hψ with ⟨q, -, rfl⟩
-        exact subset_conjClosure p (Classical.choose_spec (ht q.2)).1
+        exact subset_conjClosure p (Classical.choose_spec (ht q.property)).1
       have hΦ_mem : formulaListInf l₁ ∈ conjClosure p := formulaListInf_mem_conjClosure hl₁_mem
       have hΦ_proj : (proj (formulaListInf l₁)).Realize (Sum.elim a x₀) :=
         hx₀ _ (mem_image_of_mem proj hΦ_mem)
@@ -297,7 +302,7 @@ theorem IsLambdaSaturated.exists_mem_definable_notMem_iUnion {M : Type w} [L.Str
     let sNeg : Finset (L.Formula (↥A ⊕ α)) := s.filter (fun θ ↦ θ ∈ range fun i : ι ↦ (ψ i).not)
     let idxOf : ∀ θ ∈ sNeg, ι := fun θ hθ ↦
       Classical.choose ((Finset.mem_filter.mp hθ).2)
-    let J : Finset ι := sNeg.attach.image (fun q ↦ idxOf q.1 q.2)
+    let J : Finset ι := sNeg.attach.image (fun q ↦ idxOf q.val q.property)
     have hne : ∃ x ∈ X, x ∉ ⋃ i ∈ J, Y i := by
       by_contra hsub
       push Not at hsub
@@ -402,11 +407,11 @@ theorem IsLambdaSaturated.finite_or_le_mk_of_definable_fin {M : Type w} [L.Struc
   obtain ⟨hX_inf, hX_lt⟩ := h
   have _ : Infinite ↥X := Set.infinite_coe_iff.mpr hX_inf
   have hκ_gt : ℵ₀ < κ := (Cardinal.aleph0_le_mk ↥X).trans_lt hX_lt
-  have hY : ∀ y : ↥X, (Set.univ : Set M).Definable L ({y.1} : Set (Fin n → M)) := fun y ↦
+  have hY : ∀ y : ↥X, (Set.univ : Set M).Definable L ({y.val} : Set (Fin n → M)) := fun y ↦
     definable_singleton_tuple (subset_univ _)
-  have hnot_cov : ∀ s : Finset ↥X, ¬ X ⊆ ⋃ y ∈ s, ({y.1} : Set (Fin n → M)) := by
+  have hnot_cov : ∀ s : Finset ↥X, ¬ X ⊆ ⋃ y ∈ s, ({y.val} : Set (Fin n → M)) := by
     intro s hsub
-    exact hX_inf ((s.finite_toSet.biUnion fun y _ ↦ finite_singleton y.1).subset hsub)
+    exact hX_inf ((s.finite_toSet.biUnion fun y _ ↦ finite_singleton y.val).subset hsub)
   obtain ⟨x, hxX, hx_not⟩ :=
     hsat.exists_mem_univ_definable_notMem_iUnion hκ_gt (hX.mono (subset_univ A))
       hX_lt hY hnot_cov
@@ -445,9 +450,9 @@ theorem IsLambdaSaturated.finite_or_le_mk_of_definable₁ {M : Type w} [L.Struct
     X.Finite ∨ κ ≤ #X := by
   let X₁ : Set (Fin 1 → M) := { v | v 0 ∈ X }
   have hbij : ↥X₁ ≃ ↥X :=
-    { toFun := fun v ↦ ⟨v.1 0, v.2⟩
-      invFun := fun m ↦ ⟨fun _ ↦ m.1, m.2⟩
-      left_inv := fun v ↦ Subtype.ext (funext fun i ↦ congr_arg v.1 (Subsingleton.elim 0 i))
+    { toFun := fun v ↦ ⟨v.val 0, v.property⟩
+      invFun := fun m ↦ ⟨fun _ ↦ m.val, m.property⟩
+      left_inv := fun v ↦ Subtype.ext (funext fun i ↦ congr_arg v.val (Subsingleton.elim 0 i))
       right_inv := fun _ ↦ rfl }
   rcases hsat.finite_or_le_mk_of_definable_fin hX with hfin | hle
   · have _ : Finite ↥X₁ := hfin.to_subtype
@@ -467,7 +472,7 @@ private lemma mk_ne_aleph0_of_finite_or_aleph1_le {α : Type w} {X : Set α}
     (hdich : X.Finite ∨ ℵ₁ ≤ #X) : #X ≠ ℵ₀ := by
   intro hcard
   rcases hdich with hfin | hle
-  · exact (hcard ▸ Cardinal.lt_aleph0_iff_set_finite.mpr hfin).false
+  · exact (hcard ▸ mk_set_lt_aleph0_iff.mpr hfin).false
   · exact not_lt_of_ge (hcard ▸ hle) Cardinal.aleph0_lt_aleph_one
 
 /-- **No Countably Infinite Definable Sets in $\aleph_1$-Saturated Structures ($M^n$ Form)**: In
@@ -624,9 +629,9 @@ theorem exists_nontrivial_definable_dichotomy_witness :
       Cardinal.lift.{0} (ℵ₁ : Cardinal.{0}) := by
     have hbij : ↥{ x : Fin 1 → ℕ |
         (⊤ : Language.empty.Formula (Empty ⊕ Fin 1)).Realize (Sum.elim Empty.elim x) } ≃ ℕ :=
-      { toFun := fun x ↦ x.1 0
+      { toFun := fun x ↦ x.val 0
         invFun := fun m ↦ ⟨fun _ ↦ m, by simp⟩
-        left_inv := fun x ↦ Subtype.ext (funext fun i ↦ congr_arg x.1 (Subsingleton.elim 0 i))
+        left_inv := fun x ↦ Subtype.ext (funext fun i ↦ congr_arg x.val (Subsingleton.elim 0 i))
         right_inv := fun _ ↦ rfl }
     rw [Cardinal.lift_id, Cardinal.lift_id, Cardinal.mk_congr hbij, Cardinal.mk_nat]
     exact Cardinal.aleph0_lt_aleph_one
@@ -637,9 +642,9 @@ theorem exists_nontrivial_definable_dichotomy_witness :
     have hbijN : ↥{ y : Fin 1 → N |
         (⊤ : Language.empty.Formula (Empty ⊕ Fin 1)).Realize
           (Sum.elim (e ∘ Empty.elim) y) } ≃ N :=
-      { toFun := fun v ↦ v.1 0
+      { toFun := fun v ↦ v.val 0
         invFun := fun z ↦ ⟨fun _ ↦ z, by simp⟩
-        left_inv := fun v ↦ Subtype.ext (funext fun i ↦ congr_arg v.1 (Subsingleton.elim 0 i))
+        left_inv := fun v ↦ Subtype.ext (funext fun i ↦ congr_arg v.val (Subsingleton.elim 0 i))
         right_inv := fun _ ↦ rfl }
     exact hcardN₁.trans_eq (Cardinal.mk_congr hbijN)
   refine ⟨N, inferInstance, e.injective.nontrivial, e, hsat, hcardN, y 0, ?_⟩

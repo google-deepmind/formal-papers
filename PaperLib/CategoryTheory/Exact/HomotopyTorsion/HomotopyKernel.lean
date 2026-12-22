@@ -36,6 +36,8 @@ categories, invertibility under fully faithful adjoints, and `[Nontrivial]` witn
 - Marco Grandis, Cah. Topol. Géom. Différ. Catég. **33** (1992), 135–175.
 - Saunders Mac Lane, *Categories for the Working Mathematician*, 2nd ed., Springer, 1998.
 - Daniel G. Quillen, *Homotopical Algebra*, Lecture Notes in Math. **43**, Springer, 1967.
+* Sandra Mantovani, Mariano Messora, Enrico M. Vitale, *Homotopy torsion theories*,
+  arXiv:2308.16843 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -63,22 +65,22 @@ variable {B : Type u} [Category.{v} B]
   rw [← comp_app, e.inv_hom_id, id_app]
 @[simp] lemma ofPreradical_congr_val {R : B ⥤ B} (β : R ⟶ 𝟭 B) {X Y : B}
     {g₁ g₂ : X ⟶ Y} (e : g₁ = g₂) (ψ : (ofPreradical β).hom g₁) :
-    ((ofPreradical β).congr e ψ).1 = ψ.1 := by subst e; rfl
+    ((ofPreradical β).congr e ψ).val = ψ.val := by subst e; rfl
 @[simp] lemma ofPrecoradical_congr_val {S : B ⥤ B} (γ : 𝟭 B ⟶ S) {X Y : B}
     {g₁ g₂ : X ⟶ Y} (e : g₁ = g₂) (φ : (ofPrecoradical γ).hom g₁) :
-    ((ofPrecoradical γ).congr e φ).1 = φ.1 := by subst e; rfl
+    ((ofPrecoradical γ).congr e φ).val = φ.val := by subst e; rfl
 @[simp] lemma ofPreradical_whiskerLeft_val {R : B ⥤ B} (β : R ⟶ 𝟭 B) {W X Y : B}
     {g : X ⟶ Y} (f : W ⟶ X) (ψ : (ofPreradical β).hom g) :
-    ((ofPreradical β).whiskerLeft f ψ).1 = f ≫ ψ.1 := by simp [whiskerLeft_def]
+    ((ofPreradical β).whiskerLeft f ψ).val = f ≫ ψ.val := by simp [whiskerLeft_def]
 @[simp] lemma ofPreradical_whiskerRight_val {R : B ⥤ B} (β : R ⟶ 𝟭 B) {X Y Z : B}
     {g : X ⟶ Y} (ψ : (ofPreradical β).hom g) (h : Y ⟶ Z) :
-    ((ofPreradical β).whiskerRight ψ h).1 = ψ.1 ≫ R.map h := by simp [whiskerRight_def]
+    ((ofPreradical β).whiskerRight ψ h).val = ψ.val ≫ R.map h := by simp [whiskerRight_def]
 @[simp] lemma ofPrecoradical_whiskerLeft_val {S : B ⥤ B} (γ : 𝟭 B ⟶ S) {W X Y : B}
     {g : X ⟶ Y} (f : W ⟶ X) (φ : (ofPrecoradical γ).hom g) :
-    ((ofPrecoradical γ).whiskerLeft f φ).1 = S.map f ≫ φ.1 := by simp [whiskerLeft_def]
+    ((ofPrecoradical γ).whiskerLeft f φ).val = S.map f ≫ φ.val := by simp [whiskerLeft_def]
 @[simp] lemma ofPrecoradical_whiskerRight_val {S : B ⥤ B} (γ : 𝟭 B ⟶ S) {X Y Z : B}
     {g : X ⟶ Y} (φ : (ofPrecoradical γ).hom g) (h : Y ⟶ Z) :
-    ((ofPrecoradical γ).whiskerRight φ h).1 = φ.1 ≫ h := by simp [whiskerRight_def]
+    ((ofPrecoradical γ).whiskerRight φ h).val = φ.val ≫ h := by simp [whiskerRight_def]
 
 /-- An object `X` is `Θ`-trivial if `𝟙 X` admits at least one nullhomotopy in `Θ`. -/
 @[expose] def trivialObj (Θ : NullhomotopyStructure.{w} B) : ObjectProperty B :=
@@ -1049,8 +1051,8 @@ theorem IsStrongHomotopyCokernel.of_isStrongPushout {Θ : NullhomotopyStructure.
 `(ofPreradical β)`-homotopy kernel of `𝟙 X`. -/
 theorem isHomotopyKernel_ofPreradical_id {R : B ⥤ B} (β : R ⟶ 𝟭 B) (X : B) :
     (ofPreradical β).IsHomotopyKernel (β.app X) (𝟙 X) ⟨𝟙 (R.obj X), by simp⟩ :=
-  fun W f φ ↦ ⟨φ.1, ⟨by simpa using φ.2,
-    ((ofPreradical β).congr_eq_iff_heq (by simp [φ.2])).1 (Subtype.ext (by simp))⟩,
+  fun W f φ ↦ ⟨φ.val, ⟨by simpa using φ.property,
+    ((ofPreradical β).congr_eq_iff_heq (by simp [φ.property])).1 (Subtype.ext (by simp))⟩,
     fun f' ⟨hf', hφ'⟩ ↦ by
       have h1 := ((ofPreradical β).congr_eq_iff_heq (by rw [← Category.assoc, hf'])).2 hφ'
       simpa using congrArg Subtype.val h1⟩
@@ -1061,19 +1063,19 @@ theorem isStrongHomotopyKernel_comonad_id (R : Comonad B) [IsIso R.δ] (X : B) :
     (ofPreradical R.ε).IsStrongHomotopyKernel (R.ε.app X) (𝟙 X)
       ⟨𝟙 (R.obj X), by simp⟩ := by
   refine ⟨isHomotopyKernel_ofPreradical_id R.ε X, fun W f φ hφ ↦ ?_⟩
-  have hφf : φ.1 = f :=
+  have hφf : φ.val = f :=
     by simpa using congrArg Subtype.val (((ofPreradical R.ε).congr_eq_iff_heq (by simp)).2 hφ)
   have : IsIso (R.ε.app (R.obj X)) := ⟨⟨R.δ.app X, (cancel_epi (R.δ.app X)).1
     (by rw [← Category.assoc, R.left_counit]; simp), R.left_counit X⟩⟩
   exact ⟨⟨f ≫ R.δ.app X, by simp⟩, Subtype.ext (by simp [hφf]),
-    fun φ' _ ↦ Subtype.ext ((cancel_mono (R.ε.app (R.obj X))).1 (by simp [φ'.2]))⟩
+    fun φ' _ ↦ Subtype.ext ((cancel_mono (R.ε.app (R.obj X))).1 (by simp [φ'.property]))⟩
 
 /-- For any precoradical `γ : 𝟭 B ⟶ S`, `(S.obj X, γ.app X, 𝟙 (S.obj X))` is a
 `(ofPrecoradical γ)`-homotopy cokernel of `𝟙 X`. -/
 theorem isHomotopyCokernel_ofPrecoradical_id {S : B ⥤ B} (γ : 𝟭 B ⟶ S) (X : B) :
     (ofPrecoradical γ).IsHomotopyCokernel (𝟙 X) (γ.app X) ⟨𝟙 (S.obj X), by simp⟩ :=
-  fun Z h ψ ↦ ⟨ψ.1, ⟨by simpa using ψ.2,
-    ((ofPrecoradical γ).congr_eq_iff_heq (by simp [ψ.2])).1 (Subtype.ext (by simp))⟩,
+  fun Z h ψ ↦ ⟨ψ.val, ⟨by simpa using ψ.property,
+    ((ofPrecoradical γ).congr_eq_iff_heq (by simp [ψ.property])).1 (Subtype.ext (by simp))⟩,
     fun h' ⟨hh', hψ'⟩ ↦ by
       have h1 := ((ofPrecoradical γ).congr_eq_iff_heq (by rw [Category.assoc, hh'])).2 hψ'
       simpa using congrArg Subtype.val h1⟩
@@ -1084,12 +1086,12 @@ theorem isStrongHomotopyCokernel_monad_id (S : Monad B) [IsIso S.μ] (X : B) :
     (ofPrecoradical S.η).IsStrongHomotopyCokernel (𝟙 X) (S.η.app X)
       ⟨𝟙 (S.obj X), by simp⟩ := by
   refine ⟨isHomotopyCokernel_ofPrecoradical_id S.η X, fun Z h ψ eψ ↦ ?_⟩
-  have hψh : ψ.1 = h :=
+  have hψh : ψ.val = h :=
     by simpa using congrArg Subtype.val (((ofPrecoradical S.η).congr_eq_iff_heq (by simp)).2 eψ)
   have : IsIso (S.η.app (S.obj X)) := ⟨⟨S.μ.app X, S.left_unit X,
     (cancel_mono (S.μ.app X)).1 (by rw [Category.assoc, S.left_unit]; simp)⟩⟩
   exact ⟨⟨S.μ.app X ≫ h, by simp⟩, Subtype.ext (by simp [hψh]),
-    fun ψ' _ ↦ Subtype.ext ((cancel_epi (S.η.app (S.obj X))).1 (by simp [ψ'.2]))⟩
+    fun ψ' _ ↦ Subtype.ext ((cancel_epi (S.η.app (S.obj X))).1 (by simp [ψ'.property]))⟩
 
 /-- Every pullback in `B` is `(ofPrecoradical γ)`-strong for `γ : 𝟭 B ⟶ S`. -/
 theorem isStrongPullback_ofPrecoradical {S : B ⥤ B} (γ : 𝟭 B ⟶ S) {P X Y Z : B}
@@ -1098,8 +1100,8 @@ theorem isStrongPullback_ofPrecoradical {S : B ⥤ B} (γ : 𝟭 B ⟶ S) {P X Y
   ⟨hp, fun W h φ ψ hEq ↦ by
     have h1 := ((ofPrecoradical γ).congr_eq_iff_heq
       (by rw [Category.assoc, hp.w, ← Category.assoc])).2 hEq
-    exact ⟨⟨hp.lift φ.1 ψ.1 (by simpa using congrArg Subtype.val h1),
-        hp.hom_ext (by simp [φ.2]) (by simp [ψ.2])⟩,
+    exact ⟨⟨hp.lift φ.val ψ.val (by simpa using congrArg Subtype.val h1),
+        hp.hom_ext (by simp [φ.property]) (by simp [ψ.property])⟩,
       ⟨Subtype.ext (by simp), Subtype.ext (by simp)⟩, fun l ⟨a, b⟩ ↦ Subtype.ext (hp.hom_ext
         (by simpa using congrArg Subtype.val a) (by simpa using congrArg Subtype.val b))⟩⟩
 
@@ -1110,8 +1112,8 @@ theorem isStrongPushout_ofPreradical {R : B ⥤ B} (β : R ⟶ 𝟭 B) {Z X Y P 
   ⟨hp, fun W h φ ψ hEq ↦ by
     have h1 := ((ofPreradical β).congr_eq_iff_heq
       (by rw [← Category.assoc, hp.w, Category.assoc])).2 hEq
-    exact ⟨⟨hp.desc φ.1 ψ.1 (by simpa using congrArg Subtype.val h1),
-        hp.hom_ext (by simp [φ.2]) (by simp [ψ.2])⟩,
+    exact ⟨⟨hp.desc φ.val ψ.val (by simpa using congrArg Subtype.val h1),
+        hp.hom_ext (by simp [φ.property]) (by simp [ψ.property])⟩,
       ⟨Subtype.ext (by simp), Subtype.ext (by simp)⟩, fun l ⟨a, b⟩ ↦ Subtype.ext (hp.hom_ext
         (by simpa using congrArg Subtype.val a) (by simpa using congrArg Subtype.val b))⟩⟩
 end Existence
@@ -1205,14 +1207,14 @@ variable {A : Type u} [Category.{v} A]
 
 @[simp] lemma nullhomotopyStructure_congr_val {x y : CategoryTheory.Arrow A} {sq₁ sq₂ : x ⟶ y}
     (e : sq₁ = sq₂) (d : (nullhomotopyStructure A).hom sq₁) :
-    ((nullhomotopyStructure A).congr e d).1 = d.1 := by subst e; rfl
+    ((nullhomotopyStructure A).congr e d).val = d.val := by subst e; rfl
 @[simp] lemma nullhomotopyStructure_whiskerLeft_val {w x y : CategoryTheory.Arrow A} {sq : x ⟶ y}
     (sq₁ : w ⟶ x) (d : (nullhomotopyStructure A).hom sq) :
-    ((nullhomotopyStructure A).whiskerLeft sq₁ d).1 = sq₁.right ≫ d.1 := by
+    ((nullhomotopyStructure A).whiskerLeft sq₁ d).val = sq₁.right ≫ d.val := by
   simp [NullhomotopyStructure.whiskerLeft_def]
 @[simp] lemma nullhomotopyStructure_whiskerRight_val {x y z : CategoryTheory.Arrow A}
     {sq : x ⟶ y} (d : (nullhomotopyStructure A).hom sq) (sq₂ : y ⟶ z) :
-    ((nullhomotopyStructure A).whiskerRight d sq₂).1 = d.1 ≫ sq₂.left := by
+    ((nullhomotopyStructure A).whiskerRight d sq₂).val = d.val ≫ sq₂.left := by
   simp [NullhomotopyStructure.whiskerRight_def]
 
 /-- Explicit levelwise strong `(Arrow.nullhomotopyStructure A)`-kernel of `sq : x ⟶ y` from any
@@ -1227,9 +1229,10 @@ theorem isStrongHomotopyKernel_of_isPullback {x y : CategoryTheory.Arrow A} (sq 
     (f := CategoryTheory.Arrow.mk (hp.lift x.hom sq.left sq.w.symm)) (g := x)
     (𝟙 x.left) y' (by simp [hp.lift_fst])
   refine ⟨fun w f φ ↦ ?_, fun w f φ hφ ↦ ?_⟩
-  · let f₀' := hp.lift f.right φ.1 (by simp [φ.2.2])
+  · let f₀' := hp.lift f.right φ.val (by simp [φ.property.2])
     let f' : w ⟶ CategoryTheory.Arrow.mk (hp.lift x.hom sq.left sq.w.symm) :=
-      CategoryTheory.Arrow.homMk f.left f₀' (hp.hom_ext (by simp [f₀']) (by simp [f₀', φ.2.1]))
+      CategoryTheory.Arrow.homMk f.left f₀'
+        (hp.hom_ext (by simp [f₀']) (by simp [f₀', φ.property.1]))
     have hf' : f' ≫ n = f :=
       CategoryTheory.Arrow.hom_ext _ _ (by simp [f', n]) (by simp [f', f₀', n])
     refine ⟨f', ⟨hf', ((nullhomotopyStructure A).congr_eq_iff_heq (by rw [← Category.assoc,
@@ -1246,7 +1249,8 @@ theorem isStrongHomotopyKernel_of_isPullback {x y : CategoryTheory.Arrow A} (sq 
       (((nullhomotopyStructure A).congr_eq_iff_heq (Category.assoc _ _ _)).2 hφ)
     rw [nullhomotopyStructure_congr_val, nullhomotopyStructure_whiskerRight_val,
       nullhomotopyStructure_whiskerLeft_val] at hc
-    exact ⟨⟨φ.1, ⟨by simpa using φ.2.1, hp.hom_ext (by simpa using φ.2.2) (by simpa using hc)⟩⟩,
+    exact ⟨⟨φ.val, ⟨by simpa using φ.property.1,
+        hp.hom_ext (by simpa using φ.property.2) (by simpa using hc)⟩⟩,
       Subtype.ext (by simp), fun φ' h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)⟩
 
 /-- If `A` has pullbacks, `Arrow A` has all strong `(Arrow.nullhomotopyStructure A)`-kernels. -/
@@ -1269,9 +1273,10 @@ theorem isStrongHomotopyCokernel_of_isPushout {x y : CategoryTheory.Arrow A} (sq
     (g := CategoryTheory.Arrow.mk (hp.desc sq.right y.hom sq.w.symm))
     x' (𝟙 y.right) (by simp [hp.inr_desc])
   refine ⟨fun z h ψ ↦ ?_, fun z h ψ eψ ↦ ?_⟩
-  · let h₀' := hp.desc ψ.1 h.left (by simp [ψ.2.1])
+  · let h₀' := hp.desc ψ.val h.left (by simp [ψ.property.1])
     let h' : CategoryTheory.Arrow.mk (hp.desc sq.right y.hom sq.w.symm) ⟶ z :=
-      CategoryTheory.Arrow.homMk h₀' h.right (hp.hom_ext (by simp [h₀', ψ.2.2]) (by simp [h₀']))
+      CategoryTheory.Arrow.homMk h₀' h.right
+        (hp.hom_ext (by simp [h₀', ψ.property.2]) (by simp [h₀']))
     have hh' : q ≫ h' = h :=
       CategoryTheory.Arrow.hom_ext _ _ (by simp [h', h₀', q]) (by simp [h', q])
     refine ⟨h', ⟨hh', ((nullhomotopyStructure A).congr_eq_iff_heq (by rw [Category.assoc,
@@ -1287,8 +1292,9 @@ theorem isStrongHomotopyCokernel_of_isPushout {x y : CategoryTheory.Arrow A} (sq
       (((nullhomotopyStructure A).congr_eq_iff_heq (Category.assoc _ _ _).symm).2 eψ)
     rw [nullhomotopyStructure_congr_val, nullhomotopyStructure_whiskerLeft_val,
       nullhomotopyStructure_whiskerRight_val] at hc
-    exact ⟨⟨ψ.1, ⟨hp.hom_ext (by simpa [← Category.assoc, hp.inl_desc] using hc)
-        (by simpa [← Category.assoc, hp.inr_desc] using ψ.2.1), by simpa using ψ.2.2⟩⟩,
+    exact ⟨⟨ψ.val, ⟨hp.hom_ext (by simpa [← Category.assoc, hp.inl_desc] using hc)
+        (by simpa [← Category.assoc, hp.inr_desc] using ψ.property.1),
+        by simpa using ψ.property.2⟩⟩,
       Subtype.ext (by simp), fun ψ' h ↦ Subtype.ext (by simpa using congrArg Subtype.val h)⟩
 
 /-- If `A` has pushouts, `Arrow A` has all strong `(Arrow.nullhomotopyStructure A)`-cokernels.
@@ -1375,7 +1381,7 @@ theorem isIso_map_of_isHomotopyCokernel {C : B ⥤ A} {U : A ⥤ B} (adj : C ⊣
   let ψ : (ofPrecoradical adj.unit).hom (g ≫ adj.unit.app Y) :=
     ⟨U.map (C.map g), (adj.unit.naturality g).symm⟩
   let h := hq.desc (adj.unit.app Y) ψ
-  have hθh : θ.1 ≫ h = U.map (C.map g) := by
+  have hθh : θ.val ≫ h = U.map (C.map g) := by
     simpa using congrArg Subtype.val (hq.congr_whiskerRight_desc (adj.unit.app Y) ψ)
   let r : C.obj Q ⟶ C.obj Y := C.map h ≫ adj.counit.app (C.obj Y)
   have hqr : C.map q ≫ r = 𝟙 (C.obj Y) := by
@@ -1388,8 +1394,8 @@ theorem isIso_map_of_isHomotopyCokernel {C : B ⥤ A} {U : A ⥤ B} (adj : C ⊣
       (by rw [← Category.assoc, hq.comp_desc]; exact (adj.unit.naturality q).symm) (Subtype.ext ?_)
     rw [ofPrecoradical_congr_val, ofPrecoradical_whiskerRight_val, ← Category.assoc, hθh,
       ofPrecoradical_whiskerRight_val, ← U.map_comp, ← C.map_comp]
-    conv_lhs => rw [← θ.2]
-    rw [C.map_comp, U.map_comp, hunitX]; exact (adj.unit.naturality θ.1).symm
+    conv_lhs => rw [← θ.property]
+    rw [C.map_comp, U.map_comp, hunitX]; exact (adj.unit.naturality θ.val).symm
   have : IsIso (C.map (adj.unit.app Q) ≫ adj.counit.app (C.obj Q)) :=
     (adj.left_triangle_components Q).symm ▸ IsIso.id _
   have := IsIso.of_isIso_comp_right (C.map (adj.unit.app Q)) (adj.counit.app (C.obj Q))
@@ -1412,10 +1418,10 @@ theorem isIso_map_of_isHomotopyKernel {U : A ⥤ B} {D : B ⥤ A} (adj : U ⊣ D
     {ν : (ofPreradical adj.counit).hom (n ≫ g)}
     (hn : (ofPreradical adj.counit).IsHomotopyKernel n g ν) : IsIso (D.map n) := by
   let e : (ofPreradical adj.counit).op ≅ ofPrecoradical adj.op.unit :=
-    isoOfEquiv (fun _ _ _ ↦ ⟨fun φ ↦ ⟨φ.1.op, Quiver.Hom.unop_inj φ.2⟩,
-      fun ψ ↦ ⟨ψ.1.unop, Quiver.Hom.op_inj ψ.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩)
+    isoOfEquiv (fun _ _ _ ↦ ⟨fun φ ↦ ⟨φ.val.op, Quiver.Hom.unop_inj φ.property⟩,
+      fun ψ ↦ ⟨ψ.val.unop, Quiver.Hom.op_inj ψ.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩)
       (fun _ _ _ _ _ _ _ _ ↦ Subtype.ext <| by
-        change ((ofPreradical adj.counit).congr _ _).1.op = _; simp [Category.assoc])
+        change ((ofPreradical adj.counit).congr _ _).val.op = _; simp [Category.assoc])
   have hc : (ofPreradical adj.counit).op.IsHomotopyCokernel g.op n.op ν := fun W f φ ↦ by
     obtain ⟨u, ⟨hu, hφ⟩, huq⟩ := hn f.unop φ
     exact ⟨u.op, ⟨Quiver.Hom.unop_inj hu, by simpa using hφ⟩, fun v ⟨hv, hvφ⟩ ↦
@@ -1452,7 +1458,8 @@ section Witnesses
 
 private lemma false_of_arrow_pt_id (d : (Arrow.nullhomotopyStructure Type).hom
     (𝟙 (CategoryTheory.Arrow.mk (TypeCat.ofHom (fun _ : Bool ↦ PUnit.unit))))) : False :=
-  have h0 : ∀ b : Bool, d.1 PUnit.unit = b := fun b ↦ congrArg (fun f : Bool ⟶ Bool ↦ f b) d.2.1
+  have h0 : ∀ b : Bool, d.val PUnit.unit = b := fun b ↦
+    congrArg (fun f : Bool ⟶ Bool ↦ f b) d.property.1
   Bool.false_ne_true ((h0 false).symm.trans (h0 true))
 
 /-- In `Arrow Type` equipped with `Arrow.nullhomotopyStructure Type`, there exist both a
@@ -1477,7 +1484,7 @@ theorem exists_isOrthogonal_and_not_arrow_type :
     CategoryTheory.Arrow.mk (TypeCat.ofHom (fun _ : Bool ↦ PUnit.unit))
   refine ⟨bId, bPt, bPt, bPt, inferInstanceAs (Nontrivial Bool),
     inferInstanceAs (Nontrivial Bool), fun sq ↦ ⟨⟨⟨sq.left, ⟨rfl, by ext _; rfl⟩⟩⟩,
-      ⟨fun d₁ d₂ ↦ Subtype.ext (d₁.2.1.trans d₂.2.1.symm)⟩⟩,
+      ⟨fun d₁ d₂ ↦ Subtype.ext (d₁.property.1.trans d₂.property.1.symm)⟩⟩,
     fun hO ↦ let ⟨d⟩ := hO.nonempty (𝟙 bPt); false_of_arrow_pt_id d⟩
 end Witnesses
 

@@ -88,7 +88,7 @@ section TouchardSemiring
 variable {R : Type*} [Semiring R]
 
 /-- Specialization at $x = 1$: $T_n(1) = B_n$ over any semiring $R$. -/
-@[simp, grind =]
+@[simp, grind =, nolint simpNF]
 theorem touchardBellPoly_one_right (n : ℕ) :
     touchardBellPoly n (1 : R) = (Nat.bell n : R) := by
   rw [touchardBellPoly_def, Nat.bell_eq_sum_stirlingSecond, Nat.cast_sum]
@@ -116,7 +116,7 @@ section UniversalPolynomial
 $T_n(X) = \sum_{k=0}^{n} \genfrac{\{}{\}}{0pt}{}{n}{k} X^k \in R[X]$ over any semiring $R$. -/
 @[expose]
 noncomputable def touchardBellPolynomial (R : Type*) [Semiring R] (n : ℕ) : Polynomial R :=
-  ∑ k ∈ Finset.range (n + 1), (Nat.stirlingSecond n k : Polynomial R) * Polynomial.X ^ k
+  _root_.Combinatorics.touchardBellPoly n Polynomial.X
 
 /-- Definitional unfolding of `PaperLib.Combinatorics.touchardBellPolynomial`. -/
 theorem touchardBellPolynomial_def {R : Type*} [Semiring R] (n : ℕ) :

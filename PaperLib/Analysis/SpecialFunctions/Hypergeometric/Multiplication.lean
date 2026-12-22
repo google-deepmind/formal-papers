@@ -3,9 +3,10 @@ module
 public import PaperLib.Analysis.SpecialFunctions.Hypergeometric.ComplexSummation
 public import PaperLib.Analysis.SpecialFunctions.Hypergeometric.FrobeniusSolution
 
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Balanced
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Pochhammer Multiplication Formula and Higher Hypergeometric Summability
@@ -17,7 +18,7 @@ absolute summability.
 
 ## Main declarations
 
-* `Hypergeometric`: `pow_mul_prod_range_ascPochhammer_add_div`, `prod_range_ascPochhammer_add_div`,
+* `Hypergeometric`: `pow_mul_prod_range_ascPochhammer_add_div`,
   `prod_three_ascPochhammer_div_three`, `prod_four_ascPochhammer_div_four`,
   `generalizedCoeff_four_three_mul_three`, `generalizedCoeff_five_four_mul_four`,
   `generalizedCoeff_four_three_shift`, `succ_mul_generalizedCoeff_four_three`,
@@ -27,8 +28,8 @@ absolute summability.
   `succ_mul_generalizedCoeff_five_four_one`, `succ_sq_mul_generalizedCoeff_five_four_one`,
   `generalizedCoeff_four_three_div_succ`, `generalizedCoeff_five_four_div_succ`,
   `nonResonantLower_three_iff`, `nonResonantLower_four_iff`.
-* `Complex`: `ascPochhammer_eval_nonneg_of_nonneg`, `ascPochhammer_eval_pos_of_pos`,
-  `norm_ascPochhammer_le`, `norm_ascPochhammer_add_div_le`, `norm_generalizedCoeff_four_three_le`,
+* `Complex`: `ascPochhammer_eval_nonneg_of_nonneg`,
+  `norm_ascPochhammer_add_div_le`, `norm_generalizedCoeff_four_three_le`,
   `norm_generalizedCoeff_five_four_le`, `isEquivalent_ascPochhammer_mul_div`,
   `summable_norm_rpow_mul_ascPochhammer_mul_div`,
   `summable_norm_rpow_mul_generalizedCoeff_four_three_one`,
@@ -41,6 +42,11 @@ absolute summability.
   `summable_norm_rpow_mul_generalizedCoeff_five_four_one_real`,
   `summable_norm_generalizedCoeff_five_four_one_real`,
   `summable_generalizedCoeff_five_four_one_real`.
+
+## References
+
+* K. Chandrasekran, D. J. Prabhakaran, *Univalent Functions involving Generalized Hypergeometric
+  Series*, arXiv:2308.04165 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,12 +62,6 @@ namespace Hypergeometric
 
 section Multiplication
 
-private lemma ascPochhammer_eval_eq_prod_range {R : Type*} [CommSemiring R] (k : ℕ) (a : R) :
-    (ascPochhammer R k).eval a = ∏ j ∈ range k, (a + j) := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [ascPochhammer_succ_eval, ih, prod_range_succ]
-
 /-- **Cleared-denominator Pochhammer `k`-multiplication formula** over `[Field K] [CharZero K]`:
 `k ^ (k * n) * ∏ j ∈ Finset.range k, ((b + j) / k)_n = (b)_{k * n}` for `k ≠ 0`. -/
 theorem pow_mul_prod_range_ascPochhammer_add_div {K : Type*} [Field K] [CharZero K]
@@ -69,50 +69,25 @@ theorem pow_mul_prod_range_ascPochhammer_add_div {K : Type*} [Field K] [CharZero
     (k : K) ^ (k * n) *
         ∏ j ∈ range k, (ascPochhammer K n).eval ((b + (j : K)) / (k : K)) =
       (ascPochhammer K (k * n)).eval b := by
-  have hk_ne : (k : K) ≠ 0 := Nat.cast_ne_zero.mpr hk
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hpow : (k : K) ^ k = ∏ _j ∈ range k, (k : K) := by rw [prod_const, card_range]
-    have hstep : (k : K) ^ k * ∏ j ∈ range k, ((b + (j : K)) / (k : K) + (n : K)) =
-        (ascPochhammer K k).eval (b + ((k * n : ℕ) : K)) := by
-      rw [hpow, ← prod_mul_distrib, ascPochhammer_eval_eq_prod_range]
-      refine prod_congr rfl fun j _ ↦ ?_; field_simp [hk_ne]; push_cast; ring
-    simp_rw [ascPochhammer_succ_eval, prod_mul_distrib]
-    calc (k : K) ^ (k * (n + 1)) *
-          ((∏ j ∈ range k, (ascPochhammer K n).eval ((b + (j : K)) / (k : K))) *
-            ∏ j ∈ range k, ((b + (j : K)) / (k : K) + (n : K)))
-        = ((k : K) ^ (k * n) *
-            ∏ j ∈ range k, (ascPochhammer K n).eval ((b + (j : K)) / (k : K))) *
-          ((k : K) ^ k * ∏ j ∈ range k, ((b + (j : K)) / (k : K) + (n : K))) := by
-            rw [mul_add, mul_one, pow_add]; ring
-      _ = (ascPochhammer K (k * (n + 1))).eval b := by
-            rw [ih, hstep, ← ascPochhammer_eval_add (k * n) k b, mul_add, mul_one]
-
-/-- **Pochhammer `k`-multiplication formula** over `[Field K] [CharZero K]`:
-`∏ j ∈ Finset.range k, ((b + j) / k)_n = (b)_{k * n} / k ^ (k * n)` for `k ≠ 0`. -/
-theorem prod_range_ascPochhammer_add_div {K : Type*} [Field K] [CharZero K]
-    (k n : ℕ) (hk : k ≠ 0) (b : K) :
-    ∏ j ∈ range k, (ascPochhammer K n).eval ((b + (j : K)) / (k : K)) =
-      (ascPochhammer K (k * n)).eval b / (k : K) ^ (k * n) := by
-  rw [eq_div_iff (pow_ne_zero _ (Nat.cast_ne_zero.mpr hk)), mul_comm]
-  exact pow_mul_prod_range_ascPochhammer_add_div k n hk b
+  rw [TauCeti.prod_ascPochhammer_eval_div b k n, Nat.mul_comm n k,
+    mul_div_cancel₀ _ (pow_ne_zero _ (Nat.cast_ne_zero.mpr hk))]
 
 /-- **Cubic (`k = 3`) Pochhammer multiplication identity** over `[Field K] [CharZero K]`. -/
 theorem prod_three_ascPochhammer_div_three {K : Type*} [Field K] [CharZero K] (b : K) (n : ℕ) :
     (ascPochhammer K n).eval (b / 3) * (ascPochhammer K n).eval ((b + 1) / 3) *
         (ascPochhammer K n).eval ((b + 2) / 3) =
       (ascPochhammer K (3 * n)).eval b / (3 : K) ^ (3 * n) := by
-  have h := prod_range_ascPochhammer_add_div (K := K) 3 n (by norm_num) b
-  rw [prod_range_succ, prod_range_succ, prod_range_one] at h; simpa using h
+  have h := TauCeti.prod_ascPochhammer_eval_div (K := K) b 3 n
+  rw [Nat.mul_comm n 3, prod_range_succ, prod_range_succ, prod_range_one] at h; simpa using h
 
 /-- **Quartic (`k = 4`) Pochhammer multiplication identity** over `[Field K] [CharZero K]`. -/
 theorem prod_four_ascPochhammer_div_four {K : Type*} [Field K] [CharZero K] (b : K) (n : ℕ) :
     (ascPochhammer K n).eval (b / 4) * (ascPochhammer K n).eval ((b + 1) / 4) *
         (ascPochhammer K n).eval ((b + 2) / 4) * (ascPochhammer K n).eval ((b + 3) / 4) =
       (ascPochhammer K (4 * n)).eval b / (4 : K) ^ (4 * n) := by
-  have h := prod_range_ascPochhammer_add_div (K := K) 4 n (by norm_num) b
-  rw [prod_range_succ, prod_range_succ, prod_range_succ, prod_range_one] at h; simpa using h
+  have h := TauCeti.prod_ascPochhammer_eval_div (K := K) b 4 n
+  rw [Nat.mul_comm n 4, prod_range_succ, prod_range_succ, prod_range_succ, prod_range_one] at h
+  simpa using h
 
 /-- Unconditional `₄F₃` cubic Pochhammer bridge over `[Field K] [CharZero K]`. -/
 @[simp]
@@ -174,8 +149,8 @@ private lemma ascPochhammer_mul_k_shift {K : Type*} [Field K] (k n : ℕ) (a b c
       ((a * (ascPochhammer K k).eval b) / (((n : K) + 1) * (ascPochhammer K k).eval c)) * z *
         (((ascPochhammer K n).eval (a + 1) * (ascPochhammer K (k * n)).eval (b + k)) /
           ((n ! : K) * (ascPochhammer K (k * n)).eval (c + k)) * z ^ n) := by
-  rw [ascPochhammer_eval_succ_left n a, show k * (n + 1) = k + k * n by ring,
-    ascPochhammer_eval_add k (k * n) b, ascPochhammer_eval_add k (k * n) c,
+  rw [TauCeti.ascPochhammer_succ_eval_left n a, show k * (n + 1) = k + k * n by ring,
+    TauCeti.ascPochhammer_add_eval b k (k * n), TauCeti.ascPochhammer_add_eval c k (k * n),
     Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one, pow_succ]
   rw [show (a * (ascPochhammer K n).eval (a + 1) *
         ((ascPochhammer K k).eval b * (ascPochhammer K (k * n)).eval (b + k))) /
@@ -329,7 +304,8 @@ private lemma succ_pow_mul_pochhammer_ratio {K : Type*} [Field K] [CharZero K]
   refine sum_congr rfl fun j _ ↦ ?_
   have hp : (ascPochhammer K j).eval (a + (n : K)) * (ascPochhammer K n).eval a =
       (ascPochhammer K j).eval a * (ascPochhammer K n).eval (a + (j : K)) := by
-    rw [mul_comm, ← ascPochhammer_eval_add n j a, Nat.add_comm n j, ascPochhammer_eval_add j n a]
+    rw [mul_comm, ← TauCeti.ascPochhammer_add_eval a n j, Nat.add_comm n j,
+      TauCeti.ascPochhammer_add_eval a j n]
   rw [mul_assoc, mul_div_assoc', mul_div_assoc', ← mul_assoc ((ascPochhammer K j).eval (a + n)),
     hp]; ring
 
@@ -515,8 +491,8 @@ private lemma nonResonantLower_add_div_iff {k : ℕ} (hk : k ≠ 0) (c : ℂ) :
         (k : ℂ) * ((c + ((m % k : ℕ) : ℂ)) / (k : ℂ) + ((m / k : ℕ) : ℂ)) := by
       rw [hcast]; field_simp [hk_ne]; ring
     rw [heq]; exact mul_ne_zero hk_ne h0
-  · intro h j q h0; apply h (k * q + j.1)
-    have heq : c + ((k * q + j.1 : ℕ) : ℂ) =
+  · intro h j q h0; apply h (k * q + j.val)
+    have heq : c + ((k * q + j.val : ℕ) : ℂ) =
         (k : ℂ) * ((c + (j : ℂ)) / (k : ℂ) + (q : ℂ)) := by
       push_cast; field_simp [hk_ne]; ring
     rw [heq, h0, mul_zero]
@@ -553,38 +529,13 @@ theorem ascPochhammer_eval_nonneg_of_nonneg (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
   | zero => simp
   | succ n ih => rw [ascPochhammer_succ_eval]; exact mul_nonneg ih (by positivity)
 
-/-- Strict positivity of `(ascPochhammer ℝ n).eval x` for `0 < x`. -/
-theorem ascPochhammer_eval_pos_of_pos (n : ℕ) {x : ℝ} (hx : 0 < x) :
-    0 < (ascPochhammer ℝ n).eval x := ascPochhammer_pos n x hx
-
-private lemma ascPochhammer_eval_mono_nonneg (n : ℕ) {u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) :
-    (ascPochhammer ℝ n).eval u ≤ (ascPochhammer ℝ n).eval v := by
-  induction n with
-  | zero => simp
-  | succ k ih =>
-    rw [ascPochhammer_succ_eval, ascPochhammer_succ_eval]
-    exact mul_le_mul ih (by linarith) (by positivity)
-      (ascPochhammer_eval_nonneg_of_nonneg k (hu.trans huv))
-
-/-- Norm bound `‖(ascPochhammer ℂ n).eval a‖ ≤ (ascPochhammer ℝ n).eval ‖a‖`. -/
-theorem norm_ascPochhammer_le (n : ℕ) (a : ℂ) :
-    ‖(ascPochhammer ℂ n).eval a‖ ≤ (ascPochhammer ℝ n).eval ‖a‖ := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [ascPochhammer_succ_eval, ascPochhammer_succ_eval, norm_mul]
-    have hstep : ‖a + (n : ℂ)‖ ≤ ‖a‖ + (n : ℝ) := by
-      simpa only [Complex.norm_natCast] using norm_add_le a (n : ℂ)
-    exact mul_le_mul ih hstep (norm_nonneg _)
-      (ascPochhammer_eval_nonneg_of_nonneg n (norm_nonneg a))
-
 /-- Norm bound for shifted-quotient Pochhammer symbols `(ascPochhammer ℂ n).eval ((a + j) / k)`
 for `k ≠ 0`. -/
 theorem norm_ascPochhammer_add_div_le (n k j : ℕ) (hk : k ≠ 0) (a : ℂ) :
     ‖(ascPochhammer ℂ n).eval ((a + (j : ℂ)) / (k : ℂ))‖ ≤
       (ascPochhammer ℝ n).eval ((‖a‖ + (j : ℝ)) / (k : ℝ)) := by
   have hk_pos : (0 : ℝ) < k := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hk)
-  refine (norm_ascPochhammer_le n _).trans (ascPochhammer_eval_mono_nonneg n (norm_nonneg _) ?_)
+  refine TauCeti.norm_ascPochhammer_eval_le_of_norm_le n ?_
   rw [norm_div, Complex.norm_natCast]
   have hnum : ‖a + (j : ℂ)‖ ≤ ‖a‖ + (j : ℝ) := by
     simpa only [Complex.norm_natCast] using norm_add_le a (j : ℂ)
@@ -603,12 +554,12 @@ private lemma norm_pochhammer_ratio_le (k n : ℕ) (a b : ℂ) {c : ℝ} (hc : 0
         ((n ! : ℝ) * (ascPochhammer ℝ (k * n)).eval c) * ‖z‖ ^ n := by
   rw [norm_mul, norm_div, norm_mul, norm_mul, norm_pow, Complex.norm_natCast,
     ← ofReal_ascPochhammer_eval, Complex.norm_real,
-    Real.norm_of_nonneg (ascPochhammer_eval_pos_of_pos (k * n) hc).le]
-  have ha_le := norm_ascPochhammer_le n a
-  have hb_le := norm_ascPochhammer_le (k * n) b
+    Real.norm_of_nonneg (ascPochhammer_pos (k * n) c hc).le]
+  have ha_le := TauCeti.norm_ascPochhammer_eval_le n a
+  have hb_le := TauCeti.norm_ascPochhammer_eval_le (k * n) b
   have ha0 := ascPochhammer_eval_nonneg_of_nonneg n (norm_nonneg a)
   have hden := mul_nonneg (Nat.cast_nonneg (α := ℝ) (n !))
-    (ascPochhammer_eval_pos_of_pos (k * n) hc).le
+    (ascPochhammer_pos (k * n) c hc).le
   gcongr
 
 /-- Majorization of the complex cubic `₄F₃` coefficient by the real `₄F₃` coefficient at
@@ -679,7 +630,7 @@ theorem isEquivalent_ascPochhammer_mul_div {k : ℕ} (hk : 1 ≤ k) {a b c : ℂ
     have hfn_ne : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
     have hfkn_ne : ((k * n)! : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (k * n).factorial_ne_zero
     simp only [Pi.mul_apply, Pi.div_apply, Function.comp_apply, cpow_zero, one_mul, Nat.cast_mul]
-    rw [natCast_mul_natCast_cpow k n (b - 1), natCast_mul_natCast_cpow k n (c - 1)]
+    rw [natCast_mul_cpow k (n : ℂ) (b - 1), natCast_mul_cpow k (n : ℂ) (c - 1)]
     have hcancel : (n : ℂ) ^ (a - 1) * (n ! : ℂ) *
           (((k : ℂ) ^ (b - 1) * (n : ℂ) ^ (b - 1)) * ((k * n)! : ℂ)) /
         ((n ! : ℂ) * (((k : ℂ) ^ (c - 1) * (n : ℂ) ^ (c - 1)) * ((k * n)! : ℂ))) =

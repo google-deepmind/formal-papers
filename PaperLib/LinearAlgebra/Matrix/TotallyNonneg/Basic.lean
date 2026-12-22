@@ -56,6 +56,8 @@ integral domains:
 * S. M. Fallat and C. R. Johnson, *Totally Nonnegative Matrices*, Princeton University Press, 2011.
 * A. Pinkus, *Totally Positive Matrices*, Cambridge University Press, 2010.
 * C. Loewner, *On totally positive matrices*, Math. Z. 63 (1955), 338–340.
+* T H Lenagan, A P Neate, *Factorisation of cross-symmetric, totally nonnegative matrices and an
+  amazing matrix*, arXiv:2011.06980 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

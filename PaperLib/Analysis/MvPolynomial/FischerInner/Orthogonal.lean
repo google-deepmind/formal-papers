@@ -189,8 +189,8 @@ theorem coeff_fischerKernel (y : σ → 𝕜) (d : ℕ) (α : σ →₀ ℕ) :
       if α.sum (fun _ m ↦ m) = d then
         ((multiFactorial α : 𝕜)⁻¹) * α.prod (fun i m ↦ star (y i) ^ m)
       else 0 := by
-  rw [fischerKernel_def, MvPolynomial.coeff_smul, show (∑ i, C (star (y i)) * X i :
-      MvPolynomial σ 𝕜) = ∑ i, star (y i) • X i from
+  rw [fischerKernel_def, AddMonoidAlgebra.coeff_smul_apply,
+    show (∑ i, C (star (y i)) * X i : MvPolynomial σ 𝕜) = ∑ i, star (y i) • X i from
       Finset.sum_congr rfl fun _ _ ↦ (smul_eq_C_mul _ _).symm,
     coeff_linearCombination_X_pow_of_fintype, smul_eq_mul]
   split_ifs with hdeg

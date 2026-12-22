@@ -51,6 +51,12 @@ iterative algorithmic operators in real normed and Banach spaces:
   `Optimization.jumpEscapeOpReal`, `Optimization.jumpEscapeOpReal_def`,
   `Optimization.not_isBoundedPerturbationResilient_jumpEscapeOpReal`,
   `Optimization.exists_not_isBoundedPerturbationResilient_real`.
+
+## References
+
+* Kay Barshad, Yair Censor, Walaa Moursi, Tyler Weames, Henry Wolkowicz, *A necessary condition
+  for the guarantee of the superiorization method*, arXiv:2502.03867 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

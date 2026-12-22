@@ -39,6 +39,11 @@ equitable partitions with a common integer quotient matrix).
   `DenseGraphLimits.exists_graphs_cutDist_le_top_two_cycleGraph_four`,
   `DenseGraphLimits.not_exists_equitable_tendsto_graphs_const_zero_half`: concrete
   non-vacuity and separation witnesses.
+
+## References
+
+* Jan Hladký, Daniel Iľkovič, Jared León, Xichao Shu, *On cospectral graphons*, arXiv:2411.13229
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,7 +186,8 @@ private lemma exists_pos_parts_cover {α : Type*} [MeasurableSpace α]
   have hm : 0 < m := Finset.card_pos.mpr hpos_ne
   let a₀ : Fin m := ⟨0, hm⟩
   let e_pos : Fin m ≃ posParts := (Fintype.equivFinOfCardEq (Fintype.card_coe posParts)).symm
-  let p_pos : Fin m → P₀.parts := fun a ↦ ⟨(e_pos a).1, (Finset.mem_filter.mp (e_pos a).2).1⟩
+  let p_pos : Fin m → P₀.parts := fun a ↦
+    ⟨(e_pos a).val, (Finset.mem_filter.mp (e_pos a).property).1⟩
   let nullParts : Finset (Set α) := P₀.parts \ posParts
   let nullUnion : Set α := ⋃ p ∈ nullParts, p
   have hnull_meas : MeasurableSet nullUnion :=
@@ -197,18 +203,19 @@ private lemma exists_pos_parts_cover {α : Type*} [MeasurableSpace α]
     if a = a₀ then (p_pos a : Set α) ∪ nullUnion else (p_pos a : Set α)
   have hB_meas : ∀ a : Fin m, MeasurableSet (B a) := fun a ↦ by
     dsimp only [B]; split_ifs
-    · exact (hP₀ _ (p_pos a).2).union hnull_meas
-    · exact hP₀ _ (p_pos a).2
+    · exact (hP₀ _ (p_pos a).property).union hnull_meas
+    · exact hP₀ _ (p_pos a).property
   have hp_inj : Function.Injective p_pos := fun a b hab ↦
     e_pos.injective (Subtype.ext
       (show ((e_pos a : posParts) : Set α) = e_pos b from
         congrArg (Subtype.val : P₀.parts → Set α) hab))
   have hp_disj_null : ∀ a : Fin m, Disjoint (p_pos a : Set α) nullUnion := fun a ↦
     Set.disjoint_iUnion₂_right.mpr fun p hp ↦
-      P₀.disjoint (p_pos a).2 (Finset.mem_sdiff.mp hp).1 fun heq ↦
-        (Finset.mem_sdiff.mp hp).2 (heq ▸ (e_pos a).2)
+      P₀.disjoint (p_pos a).property (Finset.mem_sdiff.mp hp).1 fun heq ↦
+        (Finset.mem_sdiff.mp hp).2 (heq ▸ (e_pos a).property)
   have hB_disj : Pairwise fun a b ↦ Disjoint (B a) (B b) := fun a b hab ↦ by
-    have hpp := P₀.disjoint (p_pos a).2 (p_pos b).2 fun heq ↦ hab (hp_inj (Subtype.ext heq))
+    have hpp := P₀.disjoint (p_pos a).property (p_pos b).property
+      fun heq ↦ hab (hp_inj (Subtype.ext heq))
     dsimp only [B]; split_ifs with ha hb
     · exact absurd (ha.trans hb.symm) hab
     · exact Disjoint.union_left hpp (hp_disj_null b).symm
@@ -234,7 +241,7 @@ private lemma exists_pos_parts_cover {α : Type*} [MeasurableSpace α]
         measure_mono_null (fun x hx ↦ hx.2 (Or.inl hx.1)) measure_empty⟩
     · rfl
   have hw_pos : ∀ a : Fin m, 0 < ν.real (B a) := fun a ↦ by
-    rw [measureReal_congr (hB_ae a)]; exact (Finset.mem_filter.mp (e_pos a).2).2
+    rw [measureReal_congr (hB_ae a)]; exact (Finset.mem_filter.mp (e_pos a).property).2
   have hw_sum : ∑ a : Fin m, ν.real (B a) = 1 := by
     rw [← measureReal_biUnion_finset (f := B) (fun a _ b _ hab ↦ hB_disj hab)
         (fun a _ ↦ hB_meas a) (fun _ _ ↦ measure_ne_top ν _),
@@ -259,7 +266,7 @@ private lemma exists_pos_coarse_partition
   let w : Fin m → ℝ := fun a ↦ ν.real (B a)
   let q : Fin m → Fin m → ℝ := fun a b ↦ (blockAverage P₀ Q (p_pos a) (p_pos b) : ℝ)
   refine ⟨m, B, w, q, hm, hB_meas, hB_disj, hB_univ, fun _ ↦ rfl, hw_pos, hw_sum,
-    fun a b ↦ (blockAverage P₀ Q (p_pos a) (p_pos b)).2,
+    fun a b ↦ (blockAverage P₀ Q (p_pos a) (p_pos b)).property,
     fun a b ↦ congrArg Subtype.val (blockAverage_comm P₀ Q (p_pos a) (p_pos b)), ?_⟩
   have hint_term : ∀ a b : Fin m,
       Integrable (fun φ ↦ |(∫ ψ in B b, Q φ ψ ∂ν) - w b * q a b|) ν := fun a b ↦
@@ -291,17 +298,19 @@ private lemma exists_pos_coarse_partition
         Q.measurable (fun z ↦ by rw [abs_of_nonneg (Q.nonneg z.1 z.2)]; exact Q.le_one z.1 z.2) _
     have hint_rhs : IntegrableOn
         (fun φ ↦ ∫ ψ in (p_pos b : Set _), |Q φ ψ - q a b| ∂ν) (p_pos a : Set _) ν := by
-      refine ((hprod_int.indicator (MeasurableSet.univ.prod (hP₀ _ (p_pos b).2))).integral_prod_left
+      refine ((hprod_int.indicator
+        (MeasurableSet.univ.prod (hP₀ _ (p_pos b).property))).integral_prod_left
         |>.congr (ae_of_all _ fun φ ↦ ?_)).integrableOn
-      rw [← integral_indicator (hP₀ _ (p_pos b).2)]
+      rw [← integral_indicator (hP₀ _ (p_pos b).property)]
       exact integral_congr_ae (ae_of_all _ fun ψ ↦ by
         by_cases hψ : ψ ∈ (p_pos b : Set _) <;> simp [hψ])
     exact (setIntegral_mono_on (hint_term a b).integrableOn hint_rhs
-        (hP₀ _ (p_pos a).2) hpt).trans_eq
+        (hP₀ _ (p_pos a).property) hpt).trans_eq
       ((setIntegral_prod _ hprod_int.integrableOn).symm.trans
-        (setIntegral_congr_fun ((hP₀ _ (p_pos a).2).prod (hP₀ _ (p_pos b).2)) fun z hz ↦ by
-          rw [(stepGraphonAvg_apply P₀ hP₀ Q hz.1 hz.2).trans (coe_blockAverage P₀ Q _ _).symm,
-            abs_sub_comm]))
+        (setIntegral_congr_fun ((hP₀ _ (p_pos a).property).prod (hP₀ _ (p_pos b).property))
+          fun z hz ↦ by
+            rw [(stepGraphonAvg_apply P₀ hP₀ Q hz.1 hz.2).trans (coe_blockAverage P₀ Q _ _).symm,
+              abs_sub_comm]))
   have hstep_int : Integrable (fun z : (RootedTree → I) × (RootedTree → I) ↦
       |stepGraphonAvg P₀ hP₀ Q z.1 z.2 - Q z.1 z.2|) (ν.prod ν) :=
     integrable_abs_sub (f := fun z : (RootedTree → I) × (RootedTree → I) ↦
@@ -317,9 +326,11 @@ private lemma exists_pos_coarse_partition
     intro ab₁ _ ab₂ _ hne
     rcases not_and_or.mp (Prod.ext_iff.not.mp hne) with h1 | h2
     · exact Disjoint.set_prod_left
-        (P₀.disjoint (p_pos ab₁.1).2 (p_pos ab₂.1).2 fun h ↦ h1 (hp_inj (Subtype.ext h))) _ _
+        (P₀.disjoint (p_pos ab₁.1).property (p_pos ab₂.1).property
+          fun h ↦ h1 (hp_inj (Subtype.ext h))) _ _
     · exact Disjoint.set_prod_right
-        (P₀.disjoint (p_pos ab₁.2).2 (p_pos ab₂.2).2 fun h ↦ h2 (hp_inj (Subtype.ext h))) _ _
+        (P₀.disjoint (p_pos ab₁.2).property (p_pos ab₂.2).property
+          fun h ↦ h2 (hp_inj (Subtype.ext h))) _ _
   calc
     ∑ a : Fin m, ∫ φ in B a, ∑ b : Fin m, |(∫ ψ in B b, Q φ ψ ∂ν) - w b * q a b| ∂ν
         = ∑ a : Fin m, ∑ b : Fin m, ∫ φ in B a, |(∫ ψ in B b, Q φ ψ ∂ν) - w b * q a b| ∂ν :=
@@ -331,7 +342,7 @@ private lemma exists_pos_coarse_partition
             (Fintype.sum_prod_type' _).symm
     _ ≤ δ := by
           rw [← integral_biUnion_finset Finset.univ
-            (fun ab _ ↦ (hP₀ _ (p_pos ab.1).2).prod (hP₀ _ (p_pos ab.2).2))
+            (fun ab _ ↦ (hP₀ _ (p_pos ab.1).property).prod (hP₀ _ (p_pos ab.2).property))
             hrect_disj fun _ _ ↦ hstep_int.integrableOn]
           exact (setIntegral_le_integral hstep_int (ae_of_all _ fun _ ↦ abs_nonneg _)).trans hL1
 
@@ -422,9 +433,9 @@ private lemma fine_blockAverage_deg_err_le
       ∑ a : Fin m, ∫ x in C a,
         ∑ c : Fin m, |(∫ y in C c, V x y ∂μ) - w c * q a c| ∂μ := by
   let S : Fin r → Set Ω := fun s ↦ ((e.symm s : P_fine.parts) : Set Ω)
-  have hS_meas : ∀ s : Fin r, MeasurableSet (S s) := fun s ↦ hP_fine _ (e.symm s).2
+  have hS_meas : ∀ s : Fin r, MeasurableSet (S s) := fun s ↦ hP_fine _ (e.symm s).property
   have hS_disj : Pairwise fun s t ↦ Disjoint (S s) (S t) := fun s t hst ↦
-    P_fine.disjoint (e.symm s).2 (e.symm t).2 fun heq ↦
+    P_fine.disjoint (e.symm s).property (e.symm t).property fun heq ↦
       hst (e.symm.injective (Subtype.ext heq))
   have hV_int : Integrable (fun z : Ω × Ω ↦ V z.1 z.2) (μ.prod μ) :=
     V.toSymmKernel.integrable_uncurry
@@ -526,7 +537,7 @@ private lemma exists_fine_refinement_of_coarse
               w c * q (coarse s) c| ≤ δ_deg := by
   classical
   have hC_ne : ∀ a : Fin m, (C a).Nonempty := fun a ↦ by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     exact fun hemp ↦ (hw_pos a).ne' (by rw [← hC_real a, hemp, measureReal_empty])
   let P_coarse : Finpartition (Set.univ : Set Ω) :=
     { parts := Finset.univ.image C
@@ -561,7 +572,7 @@ private lemma exists_fine_refinement_of_coarse
   let e : P_fine.parts ≃ Fin r := Fintype.equivFinOfCardEq (Fintype.card_coe P_fine.parts)
   have hex_coarse : ∀ s : Fin r,
       ∃ a : Fin m, ((e.symm s : P_fine.parts) : Set Ω) ⊆ C a := fun s ↦ by
-    obtain ⟨p, hp, hsub⟩ := hQP (e.symm s).2
+    obtain ⟨p, hp, hsub⟩ := hQP (e.symm s).property
     obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hp
     exact ⟨a, hsub⟩
   choose coarse hcoarse_sub using hex_coarse
@@ -578,13 +589,13 @@ private lemma exists_fine_refinement_of_coarse
       hxs⟩
   have hS_disj : Pairwise fun s t : Fin r ↦
       Disjoint ((e.symm s : P_fine.parts) : Set Ω) ((e.symm t : P_fine.parts) : Set Ω) :=
-    fun s t hst ↦ P_fine.disjoint (e.symm s).2 (e.symm t).2 fun heq ↦
+    fun s t hst ↦ P_fine.disjoint (e.symm s).property (e.symm t).property fun heq ↦
       hst (e.symm.injective (Subtype.ext heq))
   have hfiber_sum : ∀ a : Fin m,
       ∑ s ∈ Finset.univ.filter (fun s : Fin r ↦ coarse s = a),
         μ.real ((e.symm s : P_fine.parts) : Set Ω) = w a := fun a ↦ by
     rw [← measureReal_biUnion_finset (f := fun s ↦ ((e.symm s : P_fine.parts) : Set Ω))
-        (fun _ _ _ _ hne ↦ hS_disj hne) (fun s _ ↦ hP_fine _ (e.symm s).2)
+        (fun _ _ _ _ hne ↦ hS_disj hne) (fun s _ ↦ hP_fine _ (e.symm s).property)
         (fun _ _ ↦ measure_ne_top μ _),
       ← hC_biUnion a, hC_real a]
   exact ⟨r, hr_nz, P_fine, hP_fine, e, coarse, hgood, hfiber_sum,
@@ -1093,7 +1104,7 @@ private lemma exists_side_equitable_graph.{u}
     (fun s ↦ μ.real ((e.symm s : P_fine.parts) : Set Ω)) (fun _ ↦ measureReal_nonneg)
     w hw_pos hw_sum hfiber_sum
     (fun s t ↦ (blockAverage P_fine V (e.symm s) (e.symm t) : ℝ))
-    (fun s t ↦ (blockAverage P_fine V (e.symm s) (e.symm t)).2)
+    (fun s t ↦ (blockAverage P_fine V (e.symm s) (e.symm t)).property)
     q hq_mem D hφ_wt hfine_deg hD_err
   have hcut_step_V : cutDist (stepGraphon (μ := μ) P_fine hP_fine
       (blockAverage P_fine V) (blockAverage_comm P_fine V)) V ≤ ε / 10 := by

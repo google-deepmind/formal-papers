@@ -33,6 +33,11 @@ and Sylvester / Paley quadratic-residue Hadamard constructions at small orders.
 - `Matrix.paleyMatrix`, `Matrix.isHadamard_paleyMatrix`,
   `existsHadamardMatrix_card_add_one_of_mod_four_eq_three`,
   `existsHadamardMatrix_four_mul_of_le_five`, `existsOA_two_and_three_of_mem_one_to_five`.
+
+## References
+
+* Fahim Rahim, Nicholas J. Cavenagh, *Row-column factorial designs with strength at least 2*,
+  arXiv:2207.02397 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -189,7 +194,7 @@ private lemma card_subtype_ne_eq {C : Type*} [Fintype C] [DecidableEq C] (c₀ :
 theorem IsStrengthOA.derived {R C α : Type*} [Fintype R] [Fintype C] [Fintype α]
     [DecidableEq C] [DecidableEq α] {t : ℕ} {B : R → C → α}
     (hB : IsStrengthOA (t + 1) B) (c₀ : C) (s₀ : α) :
-    IsStrengthOA t (fun (r : {i : R // B i c₀ = s₀}) (c : {c : C // c ≠ c₀}) ↦ B r.1 c.1) := by
+    IsStrengthOA t (fun (r : {i : R // B i c₀ = s₀}) (c : {c : C // c ≠ c₀}) ↦ B r.val c.val) := by
   have hR₀_mul : Fintype.card {i : R // B i c₀ = s₀} * Fintype.card α = Fintype.card R := by
     rw [Fintype.card_subtype]; exact (hB.mono (Nat.succ_pos t)).card_filter_col_mul_eq c₀ s₀
   have hR₀_pos : 0 < Fintype.card {i : R // B i c₀ = s₀} := Nat.pos_of_ne_zero fun hzero ↦ by
@@ -197,12 +202,13 @@ theorem IsStrengthOA.derived {R C α : Type*} [Fintype R] [Fintype C] [Fintype �
   have ht_le : t ≤ Fintype.card {c : C // c ≠ c₀} := by
     rw [card_subtype_ne_eq]; have := hB.le_card_cols; omega
   refine ⟨hR₀_pos, hB.card_sym_pos, ht_le, fun e w ↦ ?_⟩
-  let e' : Fin (t + 1) ↪ C := ⟨Fin.cons (α := fun _ ↦ C) c₀ (fun j ↦ (e j).1), by
+  let e' : Fin (t + 1) ↪ C := ⟨Fin.cons (α := fun _ ↦ C) c₀ (fun j ↦ (e j).val), by
     intro x y; refine Fin.cases ?_ ?_ x <;> refine Fin.cases ?_ ?_ y
-    exacts [fun _ ↦ rfl, fun j hj ↦ ((e j).2 hj.symm).elim, fun i hi ↦ ((e i).2 hi).elim,
+    exacts [fun _ ↦ rfl, fun j hj ↦ ((e j).property hj.symm).elim, fun i hi ↦
+        ((e i).property hi).elim,
       fun i j hij ↦ congrArg Fin.succ (e.injective (Subtype.ext hij))]⟩
   have hfib : OrthogonalArray.subtupleFiberCount
-      (fun (r : {i : R // B i c₀ = s₀}) (c : {c : C // c ≠ c₀}) ↦ B r.1 c.1) e w =
+      (fun (r : {i : R // B i c₀ = s₀}) (c : {c : C // c ≠ c₀}) ↦ B r.val c.val) e w =
       OrthogonalArray.subtupleFiberCount B e' (Fin.cons s₀ w) := by
     rw [OrthogonalArray.subtupleFiberCount_def, OrthogonalArray.subtupleFiberCount_def]
     exact Nat.card_congr ⟨fun ⟨⟨i, hi₀⟩, hi⟩ ↦ ⟨i, fun k ↦ Fin.cases hi₀ hi k⟩,
@@ -446,22 +452,22 @@ variable {M : ℕ} [NeZero M]
 variable (M) in
 /-- Sylvester halfspace array `(x, v) ↦ ∑ i, x i * v.1 i` for `v : Fin M → ZMod 2`, `v 0 = 1`. -/
 def sylvesterHalfspaceOA (x : Fin M → ZMod 2) (v : {v : Fin M → ZMod 2 // v 0 = 1}) : ZMod 2 :=
-  ∑ i : Fin M, x i * v.1 i
+  ∑ i : Fin M, x i * v.val i
 
 variable (M) in
 lemma sylvesterHalfspaceOA_def (x : Fin M → ZMod 2) (v : {v : Fin M → ZMod 2 // v 0 = 1}) :
-    sylvesterHalfspaceOA M x v = ∑ i : Fin M, x i * v.1 i := rfl
+    sylvesterHalfspaceOA M x v = ∑ i : Fin M, x i * v.val i := rfl
 
 @[simp, grind =] lemma sylvesterHalfspaceOA_apply (x : Fin M → ZMod 2)
     (v : {v : Fin M → ZMod 2 // v 0 = 1}) :
-    sylvesterHalfspaceOA M x v = ∑ i : Fin M, x i * v.1 i := rfl
+    sylvesterHalfspaceOA M x v = ∑ i : Fin M, x i * v.val i := rfl
 
 variable (M) in
 /-- The affine halfspace `{v : Fin M → ZMod 2 // v 0 = 1}` has cardinality `2 ^ (M - 1)`. -/
 theorem card_halfspace_zmod_two : Fintype.card {v : Fin M → ZMod 2 // v 0 = 1} = 2 ^ (M - 1) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne M)
   let equiv : (Fin m → ZMod 2) ≃ {v : Fin (m + 1) → ZMod 2 // v 0 = 1} :=
-    ⟨fun u ↦ ⟨Fin.cons 1 u, rfl⟩, fun v ↦ Fin.tail v.1, fun u ↦ by ext i; simp,
+    ⟨fun u ↦ ⟨Fin.cons 1 u, rfl⟩, fun v ↦ Fin.tail v.val, fun u ↦ by ext i; simp,
       fun ⟨v, hv⟩ ↦ Subtype.ext <| by
         ext i; cases i using Fin.cases with | zero => simpa using hv.symm | succ _ => rfl⟩
   simpa using (Fintype.card_congr equiv).symm
@@ -473,20 +479,23 @@ theorem isStrengthOA_sylvesterHalfspaceOA (hM : 3 ≤ M) :
     rw [card_halfspace_zmod_two M]
     exact le_trans (by decide : 3 ≤ 2 ^ 2) (Nat.pow_le_pow_right (by decide) (by omega))
   refine ⟨Fintype.card_pos, by simp, hle, fun e w ↦ ?_⟩; rw [subtupleFiberCount_eq_card_filter]
-  have hv1 : ∀ j : Fin 3, (e j).1 ≠ 0 := fun j h0 ↦ one_ne_zero ((e j).2.symm.trans (congrFun h0 0))
-  have hv2 : ∀ {j₁ j₂ : Fin 3}, j₁ ≠ j₂ → (e j₁).1 + (e j₂).1 ≠ 0 := fun hne h0 ↦
+  have hv1 : ∀ j : Fin 3, (e j).val ≠ 0 :=
+      fun j h0 ↦ one_ne_zero ((e j).property.symm.trans (congrFun h0 0))
+  have hv2 : ∀ {j₁ j₂ : Fin 3}, j₁ ≠ j₂ → (e j₁).val + (e j₂).val ≠ 0 := fun hne h0 ↦
     hne <| e.injective <| Subtype.ext <| funext fun i ↦ CharTwo.add_eq_zero.mp (congrFun h0 i)
-  have hv3 : (e 0).1 + (e 1).1 + (e 2).1 ≠ 0 := fun h0 ↦ by
-    have h := congrFun h0 0; simp only [Pi.add_apply, Pi.zero_apply, (e 0).2, (e 1).2, (e 2).2] at h
+  have hv3 : (e 0).val + (e 1).val + (e 2).val ≠ 0 := fun h0 ↦ by
+    have h := congrFun h0 0; simp only [Pi.add_apply, Pi.zero_apply, (e 0).property,
+        (e 1).property, (e 2).property] at h
     exact absurd h (by decide)
   have hlhs : ∀ x : Fin M → ZMod 2,
       (if ∀ j : Fin 3, sylvesterHalfspaceOA M x (e j) = w j then (8 : ℤ) else 0) =
-        (1 + zmodSign (w 0) * zmodSign (∑ i, x i * (e 0).1 i)) *
-          (1 + zmodSign (w 1) * zmodSign (∑ i, x i * (e 1).1 i)) *
-          (1 + zmodSign (w 2) * zmodSign (∑ i, x i * (e 2).1 i)) := fun x ↦ by
+        (1 + zmodSign (w 0) * zmodSign (∑ i, x i * (e 0).val i)) *
+          (1 + zmodSign (w 1) * zmodSign (∑ i, x i * (e 1).val i)) *
+          (1 + zmodSign (w 2) * zmodSign (∑ i, x i * (e 2).val i)) := fun x ↦ by
     simp only [Fin.forall_fin_succ, sylvesterHalfspaceOA_apply, ← ite_zmod_two]
-    by_cases ha : (∑ i, x i * (e 0).1 i) = w 0 <;> by_cases hb : (∑ i, x i * (e 1).1 i) = w 1 <;>
-      by_cases hc : (∑ i, x i * (e 2).1 i) = w 2 <;> simp [ha, hb, hc]
+    by_cases ha : (∑ i, x i * (e 0).val i) = w 0 <;> by_cases hb : (∑ i, x i * (e 1).val i) =
+        w 1 <;>
+      by_cases hc : (∑ i, x i * (e 2).val i) = w 2 <;> simp [ha, hb, hc]
   have hmul : ∀ (u v : Fin M → ZMod 2) (x : Fin M → ZMod 2),
       zmodSign (∑ i, x i * u i) * zmodSign (∑ i, x i * v i) = zmodSign (∑ i, x i * (u + v) i) :=
     fun u v x ↦ by rw [← zmodSign_add, ← Finset.sum_add_distrib]; simp_rw [Pi.add_apply, mul_add]
@@ -507,16 +516,17 @@ variable (M) in
 /-- Explicit `M × 2 ^ (M - 1)` generator matrix over `ZMod 2` enumerating `{v // v 0 = 1}`. -/
 noncomputable def sylvesterOAGenerator : Matrix (Fin M) (Fin (2 ^ (M - 1))) (ZMod 2) :=
   Matrix.of fun i c ↦ ((@Fintype.equivOfCardEq {v : Fin M → ZMod 2 // v 0 = 1}
-    (Fin (2 ^ (M - 1))) _ _ (by rw [card_halfspace_zmod_two M, Fintype.card_fin])).symm c).1 i
+    (Fin (2 ^ (M - 1))) _ _ (by rw [card_halfspace_zmod_two M, Fintype.card_fin])).symm c).val i
 
 variable (M) in
 lemma sylvesterOAGenerator_def : sylvesterOAGenerator M = Matrix.of fun i c ↦
     ((@Fintype.equivOfCardEq {v : Fin M → ZMod 2 // v 0 = 1} (Fin (2 ^ (M - 1))) _ _
-      (by rw [card_halfspace_zmod_two M, Fintype.card_fin])).symm c).1 i := rfl
+      (by rw [card_halfspace_zmod_two M, Fintype.card_fin])).symm c).val i := rfl
 
 @[simp, grind =] lemma sylvesterOAGenerator_apply (i : Fin M) (c : Fin (2 ^ (M - 1))) :
     sylvesterOAGenerator M i c = ((@Fintype.equivOfCardEq {v : Fin M → ZMod 2 // v 0 = 1}
-      (Fin (2 ^ (M - 1))) _ _ (by rw [card_halfspace_zmod_two M, Fintype.card_fin])).symm c).1 i :=
+      (Fin (2 ^ (M -
+          1))) _ _ (by rw [card_halfspace_zmod_two M, Fintype.card_fin])).symm c).val i :=
   rfl
 
 /-- For `M ≥ 3`, `(x, c) ↦ Matrix.vecMul x (sylvesterOAGenerator M) c` has strength `3`. -/

@@ -3,26 +3,29 @@ module
 public import PaperLib.MeasureTheory.Constructions.MeasurableSelection
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.Topology.Compactification.OnePoint.Basic
+public import TauCeti.Topology.MetricSpace.Polish.OpenEmbedding
 
-import Mathlib.Topology.Metrizable.Urysohn
+import TauCeti.MeasureTheory.MeasurableSpace.Selection
+import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
 # Polish Locally Compact Spaces and Borel Cross-Sections of Open Surjections
 
 This module establishes the Polish and standard Borel structure of second-countable locally compact
-Hausdorff topological spaces via Alexandroff one-point compactification and Urysohn metrization,
-and proves the existence of global Borel cross-sections (measurable right inverses) for continuous
-open surjections from Polish Borel spaces (and second-countable locally compact Hausdorff Borel
-spaces) onto $T_1$ spaces with measurable open sets via the Kuratowski–Ryll-Nardzewski measurable
-selection theorem (`PaperLib.MeasureTheory.Constructions.MeasurableSelection`).
+Hausdorff topological spaces via `TauCeti.Topology.MetricSpace.Polish.LocallyCompact` (and
+re-exports `Topology.IsOpenEmbedding.polishSpace` from
+`TauCeti.Topology.MetricSpace.Polish.OpenEmbedding`), and proves the existence of global Borel
+cross-sections (measurable right inverses) for continuous open surjections from Polish Borel spaces
+(and second-countable locally compact Hausdorff Borel spaces) onto $T_1$ spaces with measurable open
+sets via `TauCeti.MeasureTheory.MeasurableSpace.Selection` (and
+`PaperLib.MeasureTheory.Constructions.MeasurableSelection`).
 
 ## Main declarations
 
-- `OnePoint.secondCountableTopology`, `Topology.IsOpenEmbedding.polishSpace`,
+- `OnePoint.secondCountableTopology`,
   `TopologicalSpace.polishSpace_of_locallyCompact_secondCountable`: second-countability of the
-  Alexandroff one-point compactification, preservation of Polish structure along open embeddings,
-  and the `PolishSpace` instance (hence automatic `StandardBorelSpace` instance) for
-  second-countable locally compact Hausdorff spaces.
+  Alexandroff one-point compactification and the `PolishSpace` instance (hence automatic
+  `StandardBorelSpace` instance) for second-countable locally compact Hausdorff spaces.
 - `MeasureTheory.IsBorelRightInverse`, `MeasureTheory.isBorelRightInverse_def`,
   `MeasureTheory.isBorelRightInverse_iff`: predicate asserting that $c : Y \to X$ is measurable and
   satisfies $q(c(y)) = y$ for every $y \in Y$.
@@ -38,60 +41,16 @@ selection theorem (`PaperLib.MeasureTheory.Constructions.MeasurableSelection`).
 
 section PolishLocallyCompact
 
-open Set TopologicalSpace OnePoint
-
 namespace OnePoint
 
 /-- The Alexandroff one-point compactification $X^*$ of a second-countable locally compact
 Hausdorff space $X$ is second-countable. -/
 instance secondCountableTopology (X : Type*) [TopologicalSpace X] [T2Space X]
     [LocallyCompactSpace X] [SecondCountableTopology X] :
-    SecondCountableTopology (OnePoint X) := by
-  let B₀ : Set (Set X) := countableBasis X
-  have hB₀_count : B₀.Countable := countable_countableBasis X
-  have hB₀_basis : IsTopologicalBasis B₀ := isBasis_countableBasis X
-  let K : CompactExhaustion X := CompactExhaustion.choice X
-  let BInf : ℕ → Set (OnePoint X) := fun n ↦ (((↑) : X → OnePoint X) '' K n)ᶜ
-  let B : Set (Set (OnePoint X)) :=
-    ((fun U : Set X ↦ ((↑) : X → OnePoint X) '' U) '' B₀) ∪ Set.range BInf
-  have hB_count : B.Countable :=
-    (hB₀_count.image _).union (countable_range BInf)
-  have hB_basis : IsTopologicalBasis B := by
-    refine isTopologicalBasis_of_isOpen_of_nhds ?_ ?_
-    · rintro W (⟨U, hUB₀, rfl⟩ | ⟨n, rfl⟩)
-      · exact OnePoint.isOpen_image_coe.mpr (hB₀_basis.isOpen hUB₀)
-      · exact OnePoint.isOpen_compl_image_coe.mpr ⟨(K.isCompact n).isClosed, K.isCompact n⟩
-    · intro z W hzW hW
-      induction z using OnePoint.rec with
-      | infty =>
-        have hK_comp : IsCompact (((↑) : X → OnePoint X) ⁻¹' W)ᶜ :=
-          (OnePoint.isOpen_iff_of_mem hzW).mp hW |>.2
-        obtain ⟨n, hn⟩ := K.exists_superset_of_isCompact hK_comp
-        refine ⟨BInf n, Or.inr ⟨n, rfl⟩, OnePoint.infty_notMem_image_coe, ?_⟩
-        intro w hw
-        induction w using OnePoint.rec with
-        | infty => exact hzW
-        | coe x =>
-          have hxK : x ∉ K n := fun hx ↦ hw ⟨x, hx, rfl⟩
-          have hx_compl : x ∉ (((↑) : X → OnePoint X) ⁻¹' W)ᶜ := fun hxc ↦ hxK (hn hxc)
-          exact not_not.mp hx_compl
-      | coe x =>
-        have hW_pre : IsOpen (((↑) : X → OnePoint X) ⁻¹' W) := hW.2
-        obtain ⟨U, hUB₀, hxU, hUW⟩ := hB₀_basis.isOpen_iff.mp hW_pre x hzW
-        refine ⟨((↑) : X → OnePoint X) '' U, Or.inl ⟨U, hUB₀, rfl⟩, ⟨x, hxU, rfl⟩, ?_⟩
-        rintro _ ⟨y, hyU, rfl⟩
-        exact hUW hyU
-  exact ⟨⟨B, hB_count, hB_basis.eq_generateFrom⟩⟩
+    SecondCountableTopology (OnePoint X) :=
+  instSecondCountableTopology
 
 end OnePoint
-
-/-- Any space admitting an open topological embedding into a Polish space is itself a Polish
-space. -/
-theorem Topology.IsOpenEmbedding.polishSpace {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] [PolishSpace Y] {f : X → Y} (hf : Topology.IsOpenEmbedding f) :
-    PolishSpace X := by
-  have : PolishSpace (Set.range f) := hf.isOpen_range.polishSpace
-  exact hf.toHomeomorph.isClosedEmbedding.polishSpace
 
 namespace TopologicalSpace
 
@@ -99,10 +58,8 @@ namespace TopologicalSpace
 (separable and completely metrizable). -/
 instance (priority := 100) polishSpace_of_locallyCompact_secondCountable
     (X : Type*) [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X]
-    [SecondCountableTopology X] : PolishSpace X := by
-  let _ : MetricSpace (OnePoint X) := TopologicalSpace.metrizableSpaceMetric (OnePoint X)
-  have : PolishSpace (OnePoint X) := inferInstance
-  exact OnePoint.isOpenEmbedding_coe.polishSpace
+    [SecondCountableTopology X] : PolishSpace X :=
+  TauCeti.polishSpace_of_weaklyLocallyCompactSpace X
 
 end TopologicalSpace
 
@@ -188,17 +145,9 @@ containing all open sets, and let $q : X \to Y$ be a continuous, open, surjectiv
 admits a Borel right inverse $c : Y \to X$. -/
 theorem exists_isBorelRightInverse_of_isOpenMap {q : X → Y} (hq_cont : Continuous q)
     (hq_open : IsOpenMap q) (hq_surj : Function.Surjective q) :
-    ∃ c : Y → X, IsBorelRightInverse q c := by
-  have h_ne : ∀ y : Y, (q ⁻¹' {y}).Nonempty := fun y ↦
-    let ⟨x, hx⟩ := hq_surj y
-    ⟨x, hx⟩
-  have h_closed : ∀ y : Y, IsClosed (q ⁻¹' {y}) := fun y ↦
-    isClosed_singleton.preimage hq_cont
-  have h_meas : IsEffrosMeasurable (fun y : Y ↦ q ⁻¹' {y}) :=
-    isEffrosMeasurable_preimage_singleton_of_isOpenMap hq_open
-  obtain ⟨c, hc⟩ := exists_everywhereMeasurableSelection_of_isEffrosMeasurable h_ne h_closed h_meas
-  rw [isEverywhereMeasurableSelection_iff] at hc
-  exact ⟨c, isBorelRightInverse_iff.mpr ⟨hc.1, fun y ↦ hc.2 y⟩⟩
+    ∃ c : Y → X, IsBorelRightInverse q c :=
+  IsOpenQuotientMap.exists_measurable_rightInverse
+    { surjective := hq_surj, continuous := hq_cont, isOpenMap := hq_open }
 
 /-- Given a continuous open surjection $q : X \to Y$ from a Polish Borel space $X$ onto a $T_1$
 space $Y$ with measurable open sets, `MeasureTheory.borelRightInverseOfIsOpenMap` extracts a Borel

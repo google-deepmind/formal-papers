@@ -33,6 +33,11 @@ witnesses.
   `DiscreteConformal.IsGeodesicHomeomorphism.countable_vertices`,
   `DiscreteConformal.IsGeodesicHomeomorphism.connected_oneSkeleton`.
 - `DiscreteConformal.diskSingleTriangle_geodesicEmbedding_witnesses`.
+
+## References
+
+* Song Dai, Tianqi Wu, *Rigidity of the Delaunay triangulations of the plane*, arXiv:2305.02609
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -650,7 +655,7 @@ theorem IsGeodesicEmbedding.card_neighbors_le_two_pi_div {E : Type*}
 private lemma image_openStar_subset_interior_image_closedStar_complex
     {T : AbstractSimplicialComplex V} {φ : T.Realization → ℂ} (hφ : IsGeodesicEmbedding T φ)
     {i : V} (hlink : (T.vertexLink i).IsLinkCycle) :
-    φ '' openStar T i ⊆ interior (φ '' closedStar T i) := by
+    φ '' T.openStarRealization i ⊆ interior (φ '' closedStar T i) := by
   classical
   obtain ⟨m, hm, c, hc_inj, hverts, hadj, hccw, hsum⟩ := hφ.exists_ccw_cyclic_enum hlink
   have hm0 : 0 < m := by omega
@@ -707,10 +712,10 @@ private lemma image_openStar_subset_interior_image_closedStar_complex
         Fin.ext (by simp [nxt, cycNext_val, Nat.mod_eq_of_lt hlt])]
       exact hsp (r.val + 1) hlt
   rintro _ ⟨x, hx_star, rfl⟩
-  rw [mem_openStar_iff] at hx_star
-  have hi_supp : i ∈ x.1.support := Finsupp.mem_support_iff.mpr hx_star.ne'
-  by_cases hτ : (x.1.support.erase i).Nonempty
-  · have hmem_lk : x.1.support.erase i ∈ T.vertexLink i :=
+  have hx_star : 0 < x.val i := T.mem_openStarRealization.mp hx_star
+  have hi_supp : i ∈ x.val.support := Finsupp.mem_support_iff.mpr hx_star.ne'
+  by_cases hτ : (x.val.support.erase i).Nonempty
+  · have hmem_lk : x.val.support.erase i ∈ T.vertexLink i :=
       T.mem_vertexLink_iff.mpr ⟨hτ, Finset.notMem_erase i _,
         by rw [Finset.insert_erase hi_supp]; exact support_mem T x⟩
     obtain ⟨ρ, hρ_mem, hτ_sub, hρ_card⟩ := (isLinkCycle_iff.mp hlink).2.1.exists_coface hmem_lk
@@ -719,15 +724,15 @@ private lemma image_openStar_subset_interior_image_closedStar_complex
       PreAbstractSimplicialComplex.oneSkeleton_adj.mpr ⟨huw, hρ_mem⟩
     obtain ⟨p, rfl⟩ := hverts ▸ mem_vertices_of_oneSkeleton_adj hadj_uw.symm
     obtain ⟨q, rfl⟩ := hverts ▸ mem_vertices_of_oneSkeleton_adj hadj_uw
-    have hsub_ins : x.1.support ⊆ {i, c p, c q} := by
+    have hsub_ins : x.val.support ⊆ {i, c p, c q} := by
       rw [← Finset.insert_erase hi_supp]; exact Finset.insert_subset_insert i hτ_sub
-    have hex_r : ∃ r : Fin m, x.1.support ⊆ {i, c r, c (nxt r)} := by
+    have hex_r : ∃ r : Fin m, x.val.support ⊆ {i, c r, c (nxt r)} := by
       rcases (cycAdj_iff_eq_next_or_prev hm0 p q).mp ((hadj p q).mp hadj_uw) with rfl | rfl
       · exact ⟨p, hsub_ins⟩
       · refine ⟨cycPrev hm0 p, hsub_ins.trans fun z hz ↦ ?_⟩
         simp only [nxt, cycNext_cycPrev, Finset.mem_insert, Finset.mem_singleton] at hz ⊢; tauto
     obtain ⟨r, hr_supp⟩ := hex_r
-    by_cases hfull : x.1.support = {i, c r, c (nxt r)}
+    by_cases hfull : x.val.support = {i, c r, c (nxt r)}
     · obtain ⟨σ, hσ, hσ_eq⟩ := (htri r).2.2.2
       have hσ_fin : σ = {i, c r, c (nxt r)} := Finset.coe_inj.mp (by simpa using hσ_eq)
       subst hσ_fin
@@ -738,7 +743,7 @@ private lemma image_openStar_subset_interior_image_closedStar_complex
         exact ⟨x, hfull, rfl⟩
       have hsub' := hconv_sub r; simp only [v, add_sub_cancel] at hsub'
       exact interior_mono hsub' hint_tri
-    · have hex_edge : ∃ s : Fin m, x.1.support ⊆ {i, c s} := by
+    · have hex_edge : ∃ s : Fin m, x.val.support ⊆ {i, c s} := by
         obtain ⟨z, hz_mem, hz_not⟩ :=
           Finset.not_subset.mp fun h ↦ hfull (Finset.Subset.antisymm hr_supp h)
         simp only [Finset.mem_insert, Finset.mem_singleton] at hz_mem
@@ -764,7 +769,7 @@ private lemma image_openStar_subset_interior_image_closedStar_complex
       have ht_lt1 : t < 1 := lt_of_le_of_ne ht1 fun h1 ↦ by
         rw [h1, sub_self, zero_smul, one_smul, zero_add] at ht_eq
         rw [hφ.injective ht_eq.symm, AbstractSimplicialComplex.vertex_val, Finsupp.single_apply,
-          ite_eq_right (htri s).1.symm] at hx_star
+          ite_eq_right (htri s).1] at hx_star
         exact lt_irrefl 0 hx_star
       have hy_sub : φ x - φ (T.vertex i) = t • v s := by rw [← ht_eq]; simp only [v]; module
       set s₁ := cycPrev hm0 s; set d₁ := triangleDet 0 (v s₁) (v s)
@@ -819,7 +824,7 @@ private lemma image_openStar_subset_interior_image_closedStar_complex
           (by rw [ha_eq, hb_eq, ← abs_of_neg hside]
               nlinarith [le_abs_self (triangleDet 0 (v s₁) u), min_le_right t (1 - t)]))
   · have hxi : x = T.vertex i := (Realization.eq_vertex_iff T x i).mpr <| by
-      have hsub : x.1.support ⊆ {i} := fun w hw ↦ by
+      have hsub : x.val.support ⊆ {i} := fun w hw ↦ by
         by_contra hwi; simp only [Finset.mem_singleton] at hwi
         exact hτ ⟨w, Finset.mem_erase.mpr ⟨hwi, hw⟩⟩
       have hs := Realization.sum_eq_one T x
@@ -902,7 +907,7 @@ theorem IsGeodesicEmbedding.image_openStar_subset_interior_image_closedStar {E :
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
     (hdim : Module.finrank ℝ E = 2) {T : AbstractSimplicialComplex V} {φ : T.Realization → E}
     (hφ : IsGeodesicEmbedding T φ) {i : V} (hlink : (T.vertexLink i).IsLinkCycle) :
-    φ '' openStar T i ⊆ interior (φ '' closedStar T i) := by
+    φ '' T.openStarRealization i ⊆ interior (φ '' closedStar T i) := by
   let e : E ≃ₗᵢ[ℝ] ℂ := linearIsometryEquivComplex hdim
   have hsub := image_openStar_subset_interior_image_closedStar_complex
     (hφ.comp_linearIsometryEquiv e) hlink
@@ -924,7 +929,7 @@ theorem IsGeodesicEmbedding.vertex_mem_interior_image_closedStar {E : Type*}
     (hφ : IsGeodesicEmbedding T φ) {i : V} (hlink : (T.vertexLink i).IsLinkCycle) :
     φ (T.vertex i) ∈ interior (φ '' closedStar T i) :=
   hφ.image_openStar_subset_interior_image_closedStar hdim hlink
-    ⟨T.vertex i, vertex_mem_openStar T i, rfl⟩
+    ⟨T.vertex i, vertex_mem_openStarRealization T i, rfl⟩
 
 private lemma exists_path_enum {L : PreAbstractSimplicialComplex V} (hL : L.IsLinkPath) :
     ∃ (c : Fin L.vertices.ncard → V), Function.Injective c ∧ L.vertices = Set.range c ∧
@@ -939,42 +944,42 @@ private lemma exists_path_enum {L : PreAbstractSimplicialComplex V} (hL : L.IsLi
     (Set.ext_iff.mp hend_set b).mpr (by simp)
   obtain ⟨w₀⟩ := hconn a ha_mem.1 b hb_mem.1
   let p := w₀.toPath
-  have hp_pos : 0 < p.1.length :=
-    Nat.pos_of_ne_zero fun h0 ↦ hab (by rw [← p.1.getVert_zero, ← h0, p.1.getVert_length])
-  let g : Fin (p.1.length + 1) → V := fun r ↦ p.1.getVert r.val
+  have hp_pos : 0 < p.val.length :=
+    Nat.pos_of_ne_zero fun h0 ↦ hab (by rw [← p.val.getVert_zero, ← h0, p.val.getVert_length])
+  let g : Fin (p.val.length + 1) → V := fun r ↦ p.val.getVert r.val
   have hg_inj : Function.Injective g := fun r s hrs ↦
-    Fin.ext (p.2.getVert_injOn (Nat.lt_succ_iff.mp r.isLt) (Nat.lt_succ_iff.mp s.isLt) hrs)
-  have hg_adj (r : Fin p.1.length) : L.oneSkeleton.Adj (g r.castSucc) (g r.succ) :=
-    p.1.adj_getVert_succ r.isLt
-  have hg_mem (r : Fin (p.1.length + 1)) : g r ∈ L.vertices := by
-    by_cases hr : r.val < p.1.length
-    · exact mem_vertices_of_oneSkeleton_adj (p.1.adj_getVert_succ hr).symm
-    · rw [show g r = b by simp only [g, show r.val = p.1.length by omega, p.1.getVert_length]]
+    Fin.ext (p.property.getVert_injOn (Nat.lt_succ_iff.mp r.isLt) (Nat.lt_succ_iff.mp s.isLt) hrs)
+  have hg_adj (r : Fin p.val.length) : L.oneSkeleton.Adj (g r.castSucc) (g r.succ) :=
+    p.val.adj_getVert_succ r.isLt
+  have hg_mem (r : Fin (p.val.length + 1)) : g r ∈ L.vertices := by
+    by_cases hr : r.val < p.val.length
+    · exact mem_vertices_of_oneSkeleton_adj (p.val.adj_getVert_succ hr).symm
+    · rw [show g r = b by simp only [g, show r.val = p.val.length by omega, p.val.getVert_length]]
       exact hb_mem.1
-  have hnbrs (r : Fin (p.1.length + 1)) (w : V) (hw : L.oneSkeleton.Adj (g r) w) :
-      ∃ s : Fin (p.1.length + 1), g s = w ∧ (r.val + 1 = s.val ∨ s.val + 1 = r.val) := by
+  have hnbrs (r : Fin (p.val.length + 1)) (w : V) (hw : L.oneSkeleton.Adj (g r) w) :
+      ∃ s : Fin (p.val.length + 1), g s = w ∧ (r.val + 1 = s.val ∨ s.val + 1 = r.val) := by
     by_cases hr0 : r.val = 0
-    · have hga : g r = a := by simp only [g, hr0, p.1.getVert_zero]
+    · have hga : g r = a := by simp only [g, hr0, p.val.getVert_zero]
       obtain ⟨x, hx⟩ := Set.ncard_eq_one.mp ha_mem.2
       have h1 : L.oneSkeleton.Adj a (g ⟨1, by omega⟩) := by
-        simpa only [g, p.1.getVert_zero] using p.1.adj_getVert_succ hp_pos
+        simpa only [g, p.val.getVert_zero] using p.val.adj_getVert_succ hp_pos
       exact ⟨⟨1, by omega⟩,
         ((Set.ext_iff.mp hx _).mp h1).trans ((Set.ext_iff.mp hx _).mp (hga ▸ hw)).symm,
         Or.inl (by dsimp; omega)⟩
-    · by_cases hrl : r.val = p.1.length
-      · have hgb : g r = b := by simp only [g, hrl, p.1.getVert_length]
+    · by_cases hrl : r.val = p.val.length
+      · have hgb : g r = b := by simp only [g, hrl, p.val.getVert_length]
         obtain ⟨x, hx⟩ := Set.ncard_eq_one.mp hb_mem.2
-        have h1 : L.oneSkeleton.Adj b (g ⟨p.1.length - 1, by omega⟩) := by
-          have := (p.1.adj_getVert_succ (by omega : p.1.length - 1 < p.1.length)).symm
-          rwa [Nat.sub_add_cancel hp_pos, p.1.getVert_length] at this
-        exact ⟨⟨p.1.length - 1, by omega⟩,
+        have h1 : L.oneSkeleton.Adj b (g ⟨p.val.length - 1, by omega⟩) := by
+          have := (p.val.adj_getVert_succ (by omega : p.val.length - 1 < p.val.length)).symm
+          rwa [Nat.sub_add_cancel hp_pos, p.val.getVert_length] at this
+        exact ⟨⟨p.val.length - 1, by omega⟩,
           ((Set.ext_iff.mp hx _).mp h1).trans ((Set.ext_iff.mp hx _).mp (hgb ▸ hw)).symm,
           Or.inr (by dsimp; omega)⟩
       · have ha_prev : L.oneSkeleton.Adj (g r) (g ⟨r.val - 1, by omega⟩) := by
-          have := (p.1.adj_getVert_succ (by omega : r.val - 1 < p.1.length)).symm
+          have := (p.val.adj_getVert_succ (by omega : r.val - 1 < p.val.length)).symm
           simpa only [g, Nat.sub_add_cancel (by omega : 1 ≤ r.val)] using this
         have ha_next : L.oneSkeleton.Adj (g r) (g ⟨r.val + 1, by omega⟩) :=
-          p.1.adj_getVert_succ (by omega)
+          p.val.adj_getVert_succ (by omega)
         have hne_pn : g ⟨r.val - 1, by omega⟩ ≠ g ⟨r.val + 1, by omega⟩ :=
           hg_inj.ne (Fin.ne_of_val_ne (by dsimp; omega))
         have hsub : ({g ⟨r.val - 1, by omega⟩, g ⟨r.val + 1, by omega⟩} : Set V) ⊆
@@ -995,21 +1000,21 @@ private lemma exists_path_enum {L : PreAbstractSimplicialComplex V} (hL : L.IsLi
       | @cons u v' z huv _ ih =>
         intro ⟨r, hr⟩; obtain ⟨s, hs, _⟩ := hnbrs r v' (hr ▸ huv); exact ih ⟨s, hs⟩
     exact hwalk_range w ⟨⟨0, by omega⟩, rfl⟩
-  have hcard_eq : L.vertices.ncard = p.1.length + 1 := by
+  have hcard_eq : L.vertices.ncard = p.val.length + 1 := by
     rw [hrange, Set.ncard_range_of_injective hg_inj, Nat.card_fin]
-  let e : Fin L.vertices.ncard ≃ Fin (p.1.length + 1) := finCongr hcard_eq
+  let e : Fin L.vertices.ncard ≃ Fin (p.val.length + 1) := finCongr hcard_eq
   refine ⟨g ∘ e, hg_inj.comp e.injective, ?_, fun r s ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩⟩
   · exact hrange.trans (Set.ext fun v ↦ ⟨fun ⟨k, hk⟩ ↦ ⟨e.symm k, by simp [hk]⟩,
       fun ⟨k, hk⟩ ↦ ⟨e k, hk⟩⟩)
   · obtain ⟨t, ht_eq, ht_adj⟩ := hnbrs (e r) (g (e s)) h
     have hts : t = e s := hg_inj ht_eq; subst hts; simpa [e] using ht_adj
   · rcases h with h | h
-    · have h1 : (⟨(e r).val, by simp [e]; omega⟩ : Fin p.1.length).castSucc = e r := Fin.ext rfl
-      have h2 : (⟨(e r).val, by simp [e]; omega⟩ : Fin p.1.length).succ = e s :=
+    · have h1 : (⟨(e r).val, by simp [e]; omega⟩ : Fin p.val.length).castSucc = e r := Fin.ext rfl
+      have h2 : (⟨(e r).val, by simp [e]; omega⟩ : Fin p.val.length).succ = e s :=
         Fin.ext (by simp [e, h])
       simpa only [Function.comp_apply, h1, h2] using hg_adj ⟨(e r).val, by simp [e]; omega⟩
-    · have h1 : (⟨(e s).val, by simp [e]; omega⟩ : Fin p.1.length).castSucc = e s := Fin.ext rfl
-      have h2 : (⟨(e s).val, by simp [e]; omega⟩ : Fin p.1.length).succ = e r :=
+    · have h1 : (⟨(e s).val, by simp [e]; omega⟩ : Fin p.val.length).castSucc = e s := Fin.ext rfl
+      have h2 : (⟨(e s).val, by simp [e]; omega⟩ : Fin p.val.length).succ = e r :=
         Fin.ext (by simp [e, h])
       simpa only [Function.comp_apply, h1, h2] using (hg_adj ⟨(e s).val, by simp [e]; omega⟩).symm
 
@@ -1125,10 +1130,11 @@ theorem IsGeodesicEmbedding.isLinkCycle_of_mem_interior_range {E : Type*}
     rw [show Set.range φ' = e.toHomeomorph '' Set.range φ from Set.range_comp e φ,
       ← e.toHomeomorph.image_interior]
     exact ⟨φ (T.vertex i), hint, rfl⟩
-  obtain ⟨U, hU_open, hU_pre⟩ := hφ'.isEmbedding.isOpen_iff.mp (isOpen_openStar T i)
-  have hmem_W : φ' (T.vertex i) ∈ U ∩ interior (Set.range φ') :=
-    ⟨by have : T.vertex i ∈ φ' ⁻¹' U := hU_pre.symm ▸ vertex_mem_openStar T i; exact this, hint'⟩
-  have hW_sub : U ∩ interior (Set.range φ') ⊆ φ' '' openStar T i := by
+  obtain ⟨U, hU_open, hU_pre⟩ := hφ'.isEmbedding.isOpen_iff.mp (T.isOpen_openStarRealization i)
+  have hmem_W : φ' (T.vertex i) ∈ U ∩ interior (Set.range φ') := by
+    have hU : T.vertex i ∈ φ' ⁻¹' U := hU_pre.symm ▸ vertex_mem_openStarRealization T i
+    exact ⟨hU, hint'⟩
+  have hW_sub : U ∩ interior (Set.range φ') ⊆ φ' '' T.openStarRealization i := by
     rintro y ⟨hyU, hyint⟩; obtain ⟨x, rfl⟩ := interior_subset hyint; exact ⟨x, hU_pre ▸ hyU, rfl⟩
   obtain ⟨δ, hδ_pos, hball⟩ := Metric.isOpen_iff.mp (hU_open.inter isOpen_interior) _ hmem_W
   obtain ⟨n, hn, c, -, hc_inj, hverts, hadj, htri, hdet_pos⟩ := exists_ccw_path_fan hφ' hpath
@@ -1158,18 +1164,17 @@ theorem IsGeodesicEmbedding.isLinkCycle_of_mem_interior_range {E : Type*}
   set u₀ : ℂ := spokeUnit T φ' i (c 0)
   have hu₀_norm : ‖u₀‖ = 1 := norm_spokeUnit hφ' (htri ⟨0, by omega⟩).1
   set p : ℂ := φ' (T.vertex i) + (δ / 2 : ℝ) • (u₀ * Complex.exp (↑γ * Complex.I))
-  have hp_mem : p ∈ φ' '' openStar T i := hW_sub (hball (by
+  have hp_mem : p ∈ φ' '' T.openStarRealization i := hW_sub (hball (by
     rw [Metric.mem_ball, dist_eq_norm, show p - φ' (T.vertex i) =
       (δ / 2 : ℝ) • (u₀ * Complex.exp (↑γ * Complex.I)) by simp [p], norm_smul, norm_mul,
       Real.norm_of_nonneg (by positivity), hu₀_norm, Complex.norm_exp_ofReal_mul_I, mul_one,
       mul_one]
     linarith))
   obtain ⟨x, hx_star, hx_eq⟩ := hp_mem
-  have hx_supp : ∃ r : Fin n, x.1.support ⊆ {i, c r.castSucc, c r.succ} := by
-    rw [mem_openStar_iff] at hx_star
-    have hi_supp : i ∈ x.1.support := Finsupp.mem_support_iff.mpr hx_star.ne'
-    by_cases hτ : (x.1.support.erase i).Nonempty
-    · have hmem_lk : x.1.support.erase i ∈ T.vertexLink i :=
+  have hx_supp : ∃ r : Fin n, x.val.support ⊆ {i, c r.castSucc, c r.succ} := by
+    have hi_supp : i ∈ x.val.support := T.mem_openStarRealization_iff_mem_support.mp hx_star
+    by_cases hτ : (x.val.support.erase i).Nonempty
+    · have hmem_lk : x.val.support.erase i ∈ T.vertexLink i :=
         T.mem_vertexLink_iff.mpr ⟨hτ, Finset.notMem_erase i _,
           by rw [Finset.insert_erase hi_supp]; exact support_mem T x⟩
       obtain ⟨ρ, hρ_mem, hτ_sub, hρ_card⟩ := (isLinkPath_iff.mp hpath).2.1.exists_coface hmem_lk
@@ -1178,7 +1183,7 @@ theorem IsGeodesicEmbedding.isLinkCycle_of_mem_interior_range {E : Type*}
         PreAbstractSimplicialComplex.oneSkeleton_adj.mpr ⟨huv, hρ_mem⟩
       obtain ⟨a, rfl⟩ := hverts ▸ mem_vertices_of_oneSkeleton_adj hadj_uv.symm
       obtain ⟨b, rfl⟩ := hverts ▸ mem_vertices_of_oneSkeleton_adj hadj_uv
-      have hsub_ins : x.1.support ⊆ {i, c a, c b} := by
+      have hsub_ins : x.val.support ⊆ {i, c a, c b} := by
         rw [← Finset.insert_erase hi_supp]; exact Finset.insert_subset_insert i hτ_sub
       rcases (hadj a b).mp hadj_uv with hab | hba
       · refine ⟨⟨a.val, by omega⟩, hsub_ins.trans fun w hw ↦ ?_⟩
@@ -1374,27 +1379,27 @@ theorem diskSingleTriangle_geodesicEmbedding_witnesses :
       ¬ IsGeodesicEmbedding diskSingleTriangle
           (fun _ : diskSingleTriangle.Realization ↦ (0 : ℂ)) := by
   let φ : diskSingleTriangle.Realization → ℂ := fun x ↦
-    (x.1 1 : ℂ) + (x.1 2 : ℂ) * Complex.I
+    (x.val 1 : ℂ) + (x.val 2 : ℂ) * Complex.I
   have hcont : Continuous φ :=
     (Complex.continuous_ofReal.comp
       ((continuous_apply (1 : Fin 3)).comp (continuous_realization_coe diskSingleTriangle))).add
       ((Complex.continuous_ofReal.comp
         ((continuous_apply (2 : Fin 3)).comp (continuous_realization_coe diskSingleTriangle))).mul
         continuous_const)
-  have hsum1 (x : diskSingleTriangle.Realization) : x.1 0 + x.1 1 + x.1 2 = 1 := by
+  have hsum1 (x : diskSingleTriangle.Realization) : x.val 0 + x.val 1 + x.val 2 = 1 := by
     have hs := Realization.sum_eq_one diskSingleTriangle x
     rw [Finsupp.sum, Finset.sum_subset (Finset.subset_univ _)
       (fun v _ hv ↦ Finsupp.notMem_support_iff.mp hv), Fin.sum_univ_three] at hs; linarith
   have hinj : Function.Injective φ := fun x y hxy ↦ by
-    have hre : x.1 1 = y.1 1 := by simpa [φ] using congrArg Complex.re hxy
-    have him : x.1 2 = y.1 2 := by simpa [φ] using congrArg Complex.im hxy
-    have h0 : x.1 0 = y.1 0 := by linarith [hsum1 x, hsum1 y]
+    have hre : x.val 1 = y.val 1 := by simpa [φ] using congrArg Complex.re hxy
+    have him : x.val 2 = y.val 2 := by simpa [φ] using congrArg Complex.im hxy
+    have h0 : x.val 0 = y.val 0 := by linarith [hsum1 x, hsum1 y]
     refine Subtype.ext (Finsupp.ext fun v ↦ ?_); fin_cases v <;> assumption
   have _ : CompactSpace diskSingleTriangle.Realization :=
     (compactSpace_realization_iff_finite diskSingleTriangle).mpr inferInstance
   have hemb : Topology.IsEmbedding φ := (hcont.isClosedEmbedding hinj).isEmbedding
   have haff (x : diskSingleTriangle.Realization) :
-      φ x = ∑ v : Fin 3, x.1 v • φ (diskSingleTriangle.vertex v) := by
+      φ x = ∑ v : Fin 3, x.val v • φ (diskSingleTriangle.vertex v) := by
     rw [Fin.sum_univ_three]
     simp [φ, AbstractSimplicialComplex.vertex_val, Complex.real_smul]
   have hgeo : IsGeodesicEmbedding diskSingleTriangle φ := by
@@ -1402,22 +1407,22 @@ theorem diskSingleTriangle_geodesicEmbedding_witnesses :
     have hσ_fin : σ = {i, j} := Finset.coe_inj.mp (by simpa using hσ_eq); subst hσ_fin
     ext z; constructor
     · rintro ⟨x, hx, rfl⟩
-      have hsum_ij : x.1 i + x.1 j = 1 := by
+      have hsum_ij : x.val i + x.val j = 1 := by
         have hs := Realization.sum_eq_one diskSingleTriangle x
         rwa [Finsupp.sum, Finset.sum_subset hx (fun v _ hv ↦ Finsupp.notMem_support_iff.mp hv),
           Finset.sum_pair hij] at hs
-      refine ⟨x.1 i, x.1 j, Realization.nonneg _ x i, Realization.nonneg _ x j, hsum_ij, ?_⟩
+      refine ⟨x.val i, x.val j, Realization.nonneg _ x i, Realization.nonneg _ x j, hsum_ij, ?_⟩
       rw [haff x, ← Finset.sum_subset (Finset.subset_univ ({i, j} : Finset (Fin 3)))
         (fun v _ hv ↦ by simp [Finsupp.notMem_support_iff.mp fun h ↦ hv (hx h)]),
         Finset.sum_pair hij]
     · rintro ⟨a, b, ha, hb, hab, rfl⟩
       let f : Fin 3 →₀ ℝ := a • Finsupp.single i 1 + b • Finsupp.single j 1
-      have hf_apply (v : Fin 3) : f v = (if i = v then a else 0) + (if j = v then b else 0) := by
-        simp only [f, Finsupp.add_apply, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
-        split_ifs <;> ring
+      have hf_apply (v : Fin 3) : f v = (if v = i then a else 0) + (if v = j then b else 0) := by
+        simp only [f, add_apply, smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one,
+          mul_zero]
       have hf_supp : f.support ⊆ {i, j} := fun v hv ↦ by
         by_contra hn; simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hn
-        exact Finsupp.mem_support_iff.mp hv (by simp [hf_apply, Ne.symm hn.1, Ne.symm hn.2])
+        exact Finsupp.mem_support_iff.mp hv (by simp [hf_apply, hn.1, hn.2])
       let x : diskSingleTriangle.Realization :=
         diskSingleTriangle.faceInclusion ⟨{i, j}, hσ⟩ ⟨f, by
           simp only [Finset.coe_image, mem_standardSimplex_iff]
@@ -1425,7 +1430,7 @@ theorem diskSingleTriangle_geodesicEmbedding_witnesses :
           rw [Finsupp.sum, Finset.sum_subset hf_supp
             (fun v _ hv ↦ Finsupp.notMem_support_iff.mp hv), Finset.sum_pair hij]
           simp [hf_apply, hij, hij.symm, hab]⟩
-      have hx_val : x.1 = f := faceInclusion_val _ _ _
+      have hx_val : x.val = f := faceInclusion_val _ _ _
       refine ⟨x, by rw [mem_closedSimplex_iff, hx_val]; exact hf_supp, ?_⟩
       rw [haff x, ← Finset.sum_subset (Finset.subset_univ ({i, j} : Finset (Fin 3)))
         (fun v _ hv ↦ by simp [Finsupp.notMem_support_iff.mp fun h ↦ hv (hf_supp (hx_val ▸ h))]),
@@ -1433,7 +1438,7 @@ theorem diskSingleTriangle_geodesicEmbedding_witnesses :
       simp [hx_val, hf_apply, hij, hij.symm]
   have hnot_homeo : ¬ IsGeodesicHomeomorphism diskSingleTriangle φ := fun h ↦ by
     obtain ⟨x, hx⟩ := h.surjective (2 : ℂ)
-    linarith [show x.1 1 = 2 by simpa [φ] using congrArg Complex.re hx,
+    linarith [show x.val 1 = 2 by simpa [φ] using congrArg Complex.re hx,
       Realization.le_one diskSingleTriangle x 1]
   have hnot_const : ¬ IsGeodesicEmbedding diskSingleTriangle
       (fun _ : diskSingleTriangle.Realization ↦ (0 : ℂ)) := fun h ↦

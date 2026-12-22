@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Complex.BohrInequality.Basic
 public import PaperLib.Analysis.Complex.BohrPhenomenon.Basic
 
 import PaperLib.Analysis.Complex.DiskSpace.Bergman
+import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Complex.Conformal.Area
 import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
@@ -40,6 +41,11 @@ open unit disk `Metric.ball (0 : ℂ) 1`:
   `Complex.norm_taylorPartialSum_le_bohrRogosinskiSum`.
 - `Complex.summable_mul_norm_taylorCoeffZero_sq_pow`, `Complex.diskDirichletArea_div_pi_eq_tsum`,
   `Complex.diskDirichletArea_div_pi_eq_tsum_succ`, `Complex.diskDirichletArea_eq_volume_image`.
+
+## References
+
+* Vasudevarao Allu, Raju Biswas, Rajib Mandal, *The Bohr's Phenomenon involving multiple Schwarz
+  functions*, arXiv:2504.19133 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -318,7 +324,7 @@ theorem rogosinskiCosineKernel_pos (n : ℕ) {r : ℝ} (hr : r ∈ Set.Ico (0 : 
       simp [ζ, norm_real, Real.norm_of_nonneg hr.1, norm_exp_ofReal_mul_I]
     have hre_pow : ∀ k : ℕ, (ζ ^ k).re = r ^ k * Real.cos ((k : ℝ) * θ) := fun k ↦ by
       have hexp : exp ((θ : ℂ) * I) ^ k = exp ((((k : ℝ) * θ : ℝ) : ℂ) * I) := by
-        rw [← exp_nat_mul]; congr 1; push_cast; ring
+        rw [← exp_natCast_mul]; congr 1; push_cast; ring
       dsimp [ζ]
       rw [mul_pow, ← ofReal_pow, hexp, mul_re, ofReal_re, ofReal_im, exp_ofReal_mul_I_re,
         zero_mul, sub_zero]
@@ -431,7 +437,7 @@ private lemma rogosinski_integral_representation {f : ℂ → ℂ}
     simp_rw [smul_eq_mul] at hcauchy
     rcases eq_or_lt_of_le (Nat.zero_le k) with rfl | hk_pos
     · simp [hcauchy]
-    · have hzero := hd.intervalIntegral_circleMap_zpow_smul_eq_zero hρ.1
+    · have hzero := hd.intervalIntegral_circleMap_zpow_smul_eq_zero hρ.1.le
         (show (0 : ℤ) < (k : ℤ) by exact_mod_cast hk_pos)
       simp_rw [smul_eq_mul] at hzero
       let u : ℂ := (s : ℂ) * (ρ : ℂ)⁻¹ * exp (-((α : ℂ) * I))
@@ -477,11 +483,11 @@ private lemma rogosinski_integral_representation {f : ℂ → ℂ}
           inv_mul_cancel₀ hρ_ne, one_mul, hexp]
       have h1k : z ^ k * circleMap 0 ρ θ ^ (-(k : ℤ)) =
           (s : ℂ) ^ k * exp ((((k : ℝ) * (α - θ) : ℝ) : ℂ) * I) := by
-        rw [zpow_neg, zpow_natCast, ← inv_pow, ← mul_pow, h1, mul_pow, ← exp_nat_mul]
+        rw [zpow_neg, zpow_natCast, ← inv_pow, ← mul_pow, h1, mul_pow, ← exp_natCast_mul]
         congr 2; push_cast; ring
       have h2k : u ^ k * circleMap 0 ρ θ ^ (k : ℤ) =
           (s : ℂ) ^ k * exp (-(((k : ℝ) * (α - θ) : ℝ) : ℂ) * I) := by
-        rw [zpow_natCast, ← mul_pow, h2, mul_pow, ← exp_nat_mul]; congr 2; push_cast; ring
+        rw [zpow_natCast, ← mul_pow, h2, mul_pow, ← exp_natCast_mul]; congr 2; push_cast; ring
       rw [h1k, h2k, ← mul_add, ← Complex.two_cos (((k : ℝ) * (α - θ) : ℝ) : ℂ),
         ← Complex.ofReal_cos]; push_cast; ring
   rw [taylorPartialSum_apply]

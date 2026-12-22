@@ -429,12 +429,12 @@ theorem isSimpleAt_e [Fintype N] : TopologicalSpace.IsSimpleAt N X HSpace.e := b
   | h f =>
     let e : X := HSpace.e
     let ef : Ω^ N X e :=
-      ⟨HSpace.hmul.comp ((ContinuousMap.const _ e).prodMk f.1),
+      ⟨HSpace.hmul.comp ((ContinuousMap.const _ e).prodMk f.val),
         fun z hz ↦ by
           change HSpace.hmul (e, f z) = e
           rw [GenLoop.boundary f z hz, HSpace.hmul_e_e]⟩
-    let H_left : ContinuousMap.HomotopyRel ef.1 f.1 (Cube.boundary N) :=
-      (HSpace.eHmul.precomp f.1).mono fun z hz ↦ by
+    let H_left : ContinuousMap.HomotopyRel ef.val f.val (Cube.boundary N) :=
+      (HSpace.eHmul.precomp f.val).mono fun z hz ↦ by
         simpa [Set.mem_preimage, Set.mem_singleton_iff] using GenLoop.boundary f z hz
     let pe : Path e e :=
       { toContinuousMap :=

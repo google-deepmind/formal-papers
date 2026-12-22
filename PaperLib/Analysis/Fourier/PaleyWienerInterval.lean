@@ -61,6 +61,11 @@ This module develops:
   `MeasureTheory.norm_sq_intervalPaleyWienerShift_pwKernelLp_one_zero`,
   `MeasureTheory.not_isPaleyWienerOn_Icc_gaussian`,
   `MeasureTheory.exists_mem_paleyWienerSubmodule_subNyquist_ne`
+
+## References
+
+* Yurii Belov, Aleksei Kulikov, Yurii Lyubarskii, *Gabor frame operator for the Cauchy kernel*,
+  arXiv:2212.08915 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -163,7 +168,7 @@ private lemma norm_exp_two_pi_mul_le_max {a b w ξ : ℝ} (hξ : ξ ∈ Icc a b)
 private lemma complex_exp_pi_I_intCast (m : ℤ) :
     Complex.exp (Real.pi * Complex.I * (m : ℂ)) = (-1 : ℂ) ^ m := by
   rw [show Real.pi * Complex.I * (m : ℂ) = (m : ℂ) * (Real.pi * Complex.I) by ring,
-    Complex.exp_int_mul, Complex.exp_pi_mul_I]
+    Complex.exp_intCast_mul, Complex.exp_pi_mul_I]
 
 private lemma neg_one_zpow_self_mul (m : ℤ) : (-1 : ℂ) ^ m * (-1 : ℂ) ^ m = 1 := by
   rw [← zpow_add₀ (by norm_num : (-1 : ℂ) ≠ 0), ← two_mul, zpow_mul]
@@ -665,7 +670,8 @@ theorem IsPaleyWienerOn.le_norm_intervalPaleyWienerShift {a b : ℝ}
       have hexp : Real.exp (2 * Real.pi * w * a) ≤ Real.exp (2 * Real.pi * w * ξ) :=
         Real.exp_le_exp.mpr (by nlinarith [hmem.1])
       gcongr
-    · simp [hvan hmem]
+    · rw [hvan hmem]
+      simp
   nlinarith [norm_nonneg (Lp.fourierTransformₗᵢ ℝ ℂ (intervalPaleyWienerShift a b f w)),
     mul_nonneg (Real.exp_nonneg (2 * Real.pi * w * a))
       (norm_nonneg (Lp.fourierTransformₗᵢ ℝ ℂ f))]
@@ -721,18 +727,18 @@ theorem IsPaleyWienerOn.hasSum_norm_sq_intervalPaleyWienerExt_div {a : ℝ} (ha 
   set fHat : ℝ → ℂ := (Lp.fourierTransformₗᵢ ℝ ℂ f : ℝ → ℂ)
   have hL2 : MemLp fHat 2 (volume.restrict (Ioc 0 a)) :=
     (Lp.memLp (Lp.fourierTransformₗᵢ ℝ ℂ f)).restrict (Ioc 0 a)
-  have hparseval := hasSum_sq_fourierCoeffOn ha hL2
+  have hparseval := AddCircle.hasSum_sq_fourierCoeffOn ha hL2
   have hcoeff : ∀ m : ℤ,
-      fourierCoeffOn ha fHat (-m) =
+      AddCircle.fourierCoeffOn ha fHat (-m) =
         (a⁻¹ : ℂ) * intervalPaleyWienerExt 0 a f (((m : ℝ) / a : ℝ) : ℂ) := fun m ↦ by
-    rw [fourierCoeffOn_eq_integral]
+    rw [AddCircle.fourierCoeffOn_eq_integral]
     rw [intervalIntegral.integral_of_le (E := ℂ) ha.le,
       Measure.restrict_congr_set Ioc_ae_eq_Icc, intervalPaleyWienerExt_apply]
     simp only [sub_zero, smul_eq_mul, Complex.real_smul, one_div, Complex.ofReal_inv]
     congr 1
     refine integral_congr_ae (G := ℂ) (.of_forall fun ξ ↦ ?_)
     dsimp only [fHat]
-    rw [fourier_coe_apply, neg_neg, mul_comm ((Lp.fourierTransformₗᵢ ℝ ℂ f : ℝ → ℂ) ξ)]
+    rw [AddCircle.fourier_coe_apply, neg_neg, mul_comm ((Lp.fourierTransformₗᵢ ℝ ℂ f : ℝ → ℂ) ξ)]
     congr 2
     push_cast
     ring
@@ -744,8 +750,8 @@ theorem IsPaleyWienerOn.hasSum_norm_sq_intervalPaleyWienerExt_div {a : ℝ} (ha 
   rw [hrhs] at hscaled
   have hneg := (Equiv.neg ℤ).hasSum_iff.mpr hscaled
   refine hneg.congr_fun fun m ↦ ?_
-  simp only [Function.comp_apply, Equiv.neg_apply, hcoeff m, norm_mul, norm_inv,
-    Complex.norm_real, Real.norm_of_nonneg ha.le, mul_pow]
+  simp only [Function.comp_apply, Equiv.neg_apply, hcoeff, norm_mul, norm_inv, Complex.norm_real,
+    Real.norm_of_nonneg ha.le, mul_pow]
   field_simp [ha.ne']
 
 /-- Summability of the Parseval sampling series on `PW([0, a])` (`0 < a`). -/
@@ -1084,14 +1090,14 @@ private lemma orthogonal_span_pwNormalizedFamily_eq_bot {a : ℝ} (ha : 0 < a) :
       (Submodule.mem_orthogonal _ _).mp hg _ (Submodule.subset_span (Set.mem_range_self m))
     rw [Submodule.coe_inner] at hin
     change ⟪(Real.sqrt a : ℂ) • pwKernelLp a ha m, (g : Lp ℂ 2 (volume : Measure ℝ))⟫_ℂ = 0 at hin
-    rw [inner_smul_left, Complex.conj_ofReal, inner_pwKernelLp_eq_eval ha m g.2] at hin
+    rw [inner_smul_left, Complex.conj_ofReal, inner_pwKernelLp_eq_eval ha m g.property] at hin
     have hsqrt_ne : (Real.sqrt a : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr ha)
     have hpow_ne : (-1 : ℂ) ^ m ≠ 0 := zpow_ne_zero m (by norm_num)
     have ha_inv_ne : (a⁻¹ : ℂ) ≠ 0 := inv_ne_zero (Complex.ofReal_ne_zero.mpr ha.ne')
     simp only [mul_eq_zero, hsqrt_ne, hpow_ne, ha_inv_ne, false_or] at hin
     exact hin
-  have hpw : Lp.IsPaleyWienerOn (Set.Icc 0 a) g.1 := Lp.mem_paleyWienerSubmodule.mp g.2
+  have hpw : Lp.IsPaleyWienerOn (Set.Icc 0 a) g.val := Lp.mem_paleyWienerSubmodule.mp g.property
   have hsum := hpw.hasSum_norm_sq_intervalPaleyWienerExt_div ha
   simp_rw [hzero, _root_.norm_zero, zero_pow two_ne_zero, mul_zero] at hsum
   have hnorm0 : ‖(g : Lp ℂ 2 (volume : Measure ℝ))‖ ^ 2 = 0 := (hasSum_zero.unique hsum).symm
@@ -1123,7 +1129,7 @@ theorem pwOrthonormalBasis_repr_apply (a : ℝ) (ha : 0 < a)
         Lp.intervalPaleyWienerExt 0 a f (((m : ℝ) / a : ℝ) : ℂ) := by
   rw [(pwOrthonormalBasis a ha).repr_apply_apply f m, Submodule.coe_inner,
     pwOrthonormalBasis_apply a ha m, inner_smul_left, Complex.conj_ofReal,
-    inner_pwKernelLp_eq_eval ha m f.2]
+    inner_pwKernelLp_eq_eval ha m f.property]
   have hsqrt : (Real.sqrt a : ℂ) * (a⁻¹ : ℂ) = (Real.sqrt a : ℂ)⁻¹ := by
     have hsq : (Real.sqrt a : ℂ) * (Real.sqrt a : ℂ) = (a : ℂ) := by
       rw [← Complex.ofReal_mul, Real.mul_self_sqrt ha.le]
@@ -1194,7 +1200,7 @@ theorem norm_sq_intervalPaleyWienerShift_pwKernelLp_one_zero {w : ℝ} (hw : w �
     · rw [Set.indicator_of_mem hξ, Set.indicator_of_mem hξ, h2, Set.indicator_of_mem hξ]
       simp only [zpow_zero, Complex.ofReal_one, inv_one, Int.cast_zero, zero_div,
         Complex.ofReal_zero, mul_zero, zero_mul, Complex.exp_zero, mul_one]
-      rw [norm_exp_two_pi_mul, ← Real.exp_nat_mul]
+      rw [norm_exp_two_pi_mul, ← exp_natCast_mul]
       congr 1; push_cast; ring
     · rw [Set.indicator_of_notMem hξ, Set.indicator_of_notMem hξ, norm_zero, sq, mul_zero]
   rw [integral_congr_ae hae, integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
@@ -1226,7 +1232,7 @@ theorem norm_lt_norm_intervalPaleyWienerShift_pwKernelLp_one_zero {w : ℝ} (hw 
     have hexp_neg : 1 - 4 * Real.pi * w < Real.exp (-(4 * Real.pi * w)) := by
       linarith [Real.add_one_lt_exp (neg_ne_zero.mpr hc.ne')]
     have hexp_sq : (Real.exp (2 * Real.pi * w)) ^ 2 = Real.exp (4 * Real.pi * w) := by
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← exp_natCast_mul]; congr 1; push_cast; ring
     have hmul : Real.exp (4 * Real.pi * w) * (1 - 4 * Real.pi * w) <
         Real.exp (4 * Real.pi * w) * Real.exp (-(4 * Real.pi * w)) :=
       mul_lt_mul_of_pos_left hexp_neg (Real.exp_pos _)
@@ -1251,7 +1257,7 @@ theorem not_isPaleyWienerOn_Icc_gaussian (a : ℝ) :
     refine (memLp_two_iff_integrable_sq_norm hg_int.aestronglyMeasurable).mpr ?_
     refine (integrable_exp_neg_mul_sq (by positivity : (0 : ℝ) < 2 * Real.pi)).congr
       (.of_forall fun x ↦ ?_)
-    simp only [g, Complex.norm_exp, ← Real.exp_nat_mul]
+    simp only [g, Complex.norm_exp, ← exp_natCast_mul]
     congr 1; rw [← Complex.ofReal_neg, Complex.ofReal_re]; push_cast; ring
   have hFg : 𝓕 g = fun ξ : ℝ ↦ Complex.exp (-(Real.pi * ξ ^ 2 : ℝ)) := by
     have h := fourier_gaussian_pi (b := (1 : ℂ)) (by simp)

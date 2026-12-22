@@ -9,6 +9,7 @@ import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.MeasureTheory.Measure.TightNormed
 import TauCeti.Analysis.Convex.SimplyConnected
+import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 
 /-!
 # Truncated Characteristic-Function Expansions on $\mathbb{R}^d$
@@ -18,9 +19,9 @@ approximations, and truncated characteristic-function decompositions on $\mathbb
 (`EuclideanSpace ℝ (Fin d)`) needed for Kallenberg's triangular array CLT:
 
 1. **Complex exponential Taylor bounds**:
-   `ProbabilityTheory.norm_cexp_I_mul_sub_one_sub_linear_le`,
-   `ProbabilityTheory.norm_cexp_I_mul_sub_one_sub_linear_sub_quad_le`, and
-   `ProbabilityTheory.abs_one_sub_cos_sub_half_sq_le`.
+   `ProbabilityTheory.norm_cexp_I_mul_sub_one_sub_linear_le` and
+   `ProbabilityTheory.abs_one_sub_cos_sub_half_sq_le` (deduced from TauCeti's
+   `TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor`).
 2. **Row truncated moments** (`ProbabilityTheory.truncatedCov`,
    `ProbabilityTheory.truncatedDrift`): symmetric covariance and drift truncated at radius $h$.
 3. **Uniform log-power equivalence**:
@@ -34,7 +35,6 @@ approximations, and truncated characteristic-function decompositions on $\mathbb
 ## Main declarations
 
 * `ProbabilityTheory.norm_cexp_I_mul_sub_one_sub_linear_le`,
-  `ProbabilityTheory.norm_cexp_I_mul_sub_one_sub_linear_sub_quad_le`,
   `ProbabilityTheory.abs_one_sub_cos_sub_half_sq_le`.
 * `ProbabilityTheory.truncatedCov`, `ProbabilityTheory.truncatedCov_def`,
   `ProbabilityTheory.truncatedCov_apply`,
@@ -44,6 +44,12 @@ approximations, and truncated characteristic-function decompositions on $\mathbb
   `ProbabilityTheory.tendsto_charFun_pow_of_tendsto_mul_sub_one`,
   `ProbabilityTheory.tendsto_mul_charFun_sub_one_of_truncated`,
   `ProbabilityTheory.tendsto_linearQuad_of_truncated_charFun_pow`.
+
+## References
+
+* Stefano Favaro, Sandra Fortini, Stefano Peluchetti, *Large-width asymptotics for ReLU neural
+  networks with $\alpha$-Stable initializations*, arXiv:2206.08065 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -87,69 +93,25 @@ private lemma frontier_norm_Ico_subset {d : ℕ} (a b : ℝ) :
 
 section TaylorBounds
 
-private lemma hasDerivAt_cexp_I_mul (y : ℝ) :
-    HasDerivAt (fun t : ℝ ↦ Complex.exp (Complex.I * (t : ℂ)))
-      (Complex.I * Complex.exp (Complex.I * (y : ℂ))) y := by
-  simpa [mul_comm] using
-    (((hasDerivAt_const y Complex.I).mul Complex.ofRealCLM.hasDerivAt).congr_deriv (by simp)).cexp
-
 /-- Second-order complex exponential Taylor bound: `‖exp (i θ) - 1 - i θ‖ ≤ θ^2 / 2`. -/
 theorem norm_cexp_I_mul_sub_one_sub_linear_le (θ : ℝ) :
     ‖Complex.exp (Complex.I * (θ : ℂ)) - 1 - Complex.I * (θ : ℂ)‖ ≤ θ ^ 2 / 2 := by
-  wlog hθ : 0 ≤ θ generalizing θ
-  · have hconj : starRingEnd ℂ (Complex.exp (Complex.I * ((-θ : ℝ) : ℂ)) - 1 -
-        Complex.I * ((-θ : ℝ) : ℂ)) = Complex.exp (Complex.I * (θ : ℂ)) - 1 -
-        Complex.I * (θ : ℂ) := by simp [← Complex.exp_conj]; ring
-    rw [← hconj, RCLike.norm_conj, ← neg_sq θ]; exact this (-θ) (by linarith)
-  have hf : ∀ x : ℝ, HasDerivAt (fun y : ℝ ↦ Complex.exp (Complex.I * (y : ℂ)) - 1 -
-      Complex.I * (y : ℂ)) (Complex.I * (Complex.exp (Complex.I * (x : ℂ)) - 1)) x := fun x ↦
-    (((hasDerivAt_cexp_I_mul x).sub_const 1).sub
-      (by simpa using (hasDerivAt_id x).ofReal_comp.const_mul Complex.I)).congr_deriv (by ring)
-  exact image_norm_le_of_norm_deriv_right_le_deriv_boundary (B := fun y : ℝ ↦ y ^ 2 / 2)
-    (fun x _ ↦ (hf x).continuousAt.continuousWithinAt) (fun x _ ↦ (hf x).hasDerivWithinAt)
-    (by simp) (fun x ↦ by simpa using ((hasDerivAt_pow 2 x).div_const 2).congr_deriv (by ring))
-    (fun x hx ↦ by
-      rw [norm_mul, Complex.norm_I, one_mul]
-      exact (Real.norm_exp_I_mul_ofReal_sub_one_le (x := x)).trans_eq
-        (by rw [Real.norm_eq_abs, abs_of_nonneg hx.1])) ⟨hθ, le_rfl⟩
+  have h := TauCeti.norm_exp_ofReal_mul_I_sub_sum_le 2 θ
+  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add, pow_zero,
+    pow_one, Nat.factorial, Nat.cast_one, Nat.cast_mul, div_one, sq_abs] at h
+  simpa [mul_comm Complex.I, sub_sub] using h
 
-/-- Third-order complex exponential Taylor bound:
-`‖exp (i θ) - 1 - i θ + θ^2 / 2‖ ≤ |θ|^3 / 6`. -/
-theorem norm_cexp_I_mul_sub_one_sub_linear_sub_quad_le (θ : ℝ) :
-    ‖Complex.exp (Complex.I * (θ : ℂ)) - 1 - Complex.I * (θ : ℂ) +
-      ((θ ^ 2 / 2 : ℝ) : ℂ)‖ ≤ |θ| ^ 3 / 6 := by
-  wlog hθ : 0 ≤ θ generalizing θ
-  · have hconj : starRingEnd ℂ (Complex.exp (Complex.I * ((-θ : ℝ) : ℂ)) - 1 -
-        Complex.I * ((-θ : ℝ) : ℂ) + ((((-θ) ^ 2 / 2 : ℝ) : ℂ))) =
-        Complex.exp (Complex.I * (θ : ℂ)) - 1 - Complex.I * (θ : ℂ) + ((θ ^ 2 / 2 : ℝ) : ℂ) := by
-      simp only [map_add, map_sub, map_mul, Complex.conj_I, Complex.conj_ofReal, map_one,
-        ← Complex.exp_conj]; push_cast; ring_nf
-    rw [← hconj, RCLike.norm_conj, ← abs_neg θ]; exact this (-θ) (by linarith)
-  rw [abs_of_nonneg hθ]
-  have hf : ∀ x : ℝ, HasDerivAt (fun y : ℝ ↦ Complex.exp (Complex.I * (y : ℂ)) - 1 -
-      Complex.I * (y : ℂ) + ((y ^ 2 / 2 : ℝ) : ℂ))
-      (Complex.I * (Complex.exp (Complex.I * (x : ℂ)) - 1 - Complex.I * (x : ℂ))) x := fun x ↦
-    ((((hasDerivAt_cexp_I_mul x).sub_const 1).sub
-      (by simpa using (hasDerivAt_id x).ofReal_comp.const_mul Complex.I)).add
-      (((hasDerivAt_pow 2 x).div_const 2).congr_deriv (by ring)).ofReal_comp).congr_deriv
-      (by rw [mul_sub, mul_sub, ← mul_assoc, ← sq, Complex.I_sq]; ring)
-  exact image_norm_le_of_norm_deriv_right_le_deriv_boundary (B := fun y : ℝ ↦ y ^ 3 / 6)
-    (B' := fun y : ℝ ↦ y ^ 2 / 2) (fun x _ ↦ (hf x).continuousAt.continuousWithinAt)
-    (fun x _ ↦ (hf x).hasDerivWithinAt) (by simp)
-    (fun x ↦ ((hasDerivAt_pow 3 x).div_const 6).congr_deriv (by ring)) (fun x _ ↦ by
-      rw [norm_mul, Complex.norm_I, one_mul]; exact norm_cexp_I_mul_sub_one_sub_linear_le x)
-    ⟨hθ, le_rfl⟩
-
-/-- Fourth-order real cosine Taylor bound: `|1 - cos θ - θ^2 / 2| ≤ |θ|^3 / 6`. -/
+/-- Real cosine Taylor bound: `|1 - cos θ - θ^2 / 2| ≤ |θ|^3 / 6`. -/
 theorem abs_one_sub_cos_sub_half_sq_le (θ : ℝ) :
     |1 - Real.cos θ - θ ^ 2 / 2| ≤ |θ| ^ 3 / 6 := by
-  have hre : (Complex.exp (Complex.I * (θ : ℂ)) - 1 - Complex.I * (θ : ℂ) +
-      ((θ ^ 2 / 2 : ℝ) : ℂ)).re = -(1 - Real.cos θ - θ ^ 2 / 2) := by
-    simp only [Complex.add_re, Complex.sub_re, Complex.one_re, Complex.mul_re, Complex.I_re,
-      Complex.I_im, Complex.ofReal_re, Complex.ofReal_im, mul_comm Complex.I,
-      Complex.exp_ofReal_mul_I_re]; ring
+  have hre : (Complex.exp ((θ : ℂ) * Complex.I) -
+      (1 + (θ : ℂ) * Complex.I - (θ : ℂ) ^ 2 / 2)).re = -(1 - Real.cos θ - θ ^ 2 / 2) := by
+    simp only [Complex.sub_re, Complex.add_re, Complex.one_re, Complex.mul_re, Complex.I_re,
+      Complex.I_im, Complex.ofReal_re, Complex.ofReal_im, Complex.div_ofNat_re,
+      Complex.exp_ofReal_mul_I_re, sq]
+    ring
   rw [← abs_neg, ← hre]
-  exact (Complex.abs_re_le_norm _).trans (norm_cexp_I_mul_sub_one_sub_linear_sub_quad_le θ)
+  exact (Complex.abs_re_le_norm _).trans (TauCeti.norm_exp_ofReal_mul_I_sub_le_cube θ)
 
 end TaylorBounds
 
@@ -165,18 +127,19 @@ private def cubicKer (u x : Euc d) : ℂ :=
   Complex.exp (Complex.I * (⟪u, x⟫ : ℂ)) - 1 - Complex.I * (⟪u, x⟫ : ℂ) +
     ((⟪u, x⟫ ^ 2 / 2 : ℝ) : ℂ)
 
-private lemma norm_cubicKer_le_sq (u x : Euc d) : ‖cubicKer u x‖ ≤ ‖u‖ ^ 2 * ‖x‖ ^ 2 := by
-  have htri := norm_add_le
-    (Complex.exp (Complex.I * (⟪u, x⟫ : ℂ)) - 1 - Complex.I * (⟪u, x⟫ : ℂ))
-    ((⟪u, x⟫ ^ 2 / 2 : ℝ) : ℂ)
-  have h2 : ‖((⟪u, x⟫ ^ 2 / 2 : ℝ) : ℂ)‖ = ⟪u, x⟫ ^ 2 / 2 := by
-    rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-  dsimp only [cubicKer]
-  nlinarith [norm_cexp_I_mul_sub_one_sub_linear_le ⟪u, x⟫, inner_sq_le_norm_sq u x,
-    sq_nonneg ‖u‖, sq_nonneg ‖x‖]
+private lemma cubicKer_eq (u x : Euc d) :
+    cubicKer u x = Complex.exp ((⟪u, x⟫ : ℂ) * Complex.I) -
+      (1 + (⟪u, x⟫ : ℂ) * Complex.I - (⟪u, x⟫ : ℂ) ^ 2 / 2) := by
+  simp only [cubicKer, Complex.ofReal_div, Complex.ofReal_pow, Complex.ofReal_ofNat]
+  ring
 
-private lemma norm_cubicKer_le_cube (u x : Euc d) : ‖cubicKer u x‖ ≤ ‖u‖ ^ 3 / 6 * ‖x‖ ^ 3 :=
-  (norm_cexp_I_mul_sub_one_sub_linear_sub_quad_le ⟪u, x⟫).trans <|
+private lemma norm_cubicKer_le_sq (u x : Euc d) : ‖cubicKer u x‖ ≤ ‖u‖ ^ 2 * ‖x‖ ^ 2 := by
+  rw [cubicKer_eq]
+  exact (TauCeti.norm_exp_ofReal_mul_I_sub_le_sq ⟪u, x⟫).trans (inner_sq_le_norm_sq u x)
+
+private lemma norm_cubicKer_le_cube (u x : Euc d) : ‖cubicKer u x‖ ≤ ‖u‖ ^ 3 / 6 * ‖x‖ ^ 3 := by
+  rw [cubicKer_eq]
+  exact (TauCeti.norm_exp_ofReal_mul_I_sub_le_cube ⟪u, x⟫).trans <|
     calc |⟪u, x⟫| ^ 3 / 6 ≤ (‖u‖ * ‖x‖) ^ 3 / 6 := by gcongr; exact abs_real_inner_le_norm u x
       _ = ‖u‖ ^ 3 / 6 * ‖x‖ ^ 3 := by ring
 
@@ -462,20 +425,20 @@ private lemma eq_zero_on_ball_of_exp_eq_one {R : ℝ} (hR : 0 < R) {f : Euc d �
   let B := Metric.ball (0 : Euc d) R
   have _ : ConnectedSpace B := isConnected_iff_connectedSpace.mp
     ((convex_ball (0 : Euc d) R).isConnected ⟨0, Metric.mem_ball_self hR⟩)
-  let g : B → ℂ := fun x ↦ f x.1
+  let g : B → ℂ := fun x ↦ f x.val
   have hgc : Continuous g := continuousOn_iff_continuous_domRestrict.mp hfc
   have hTeq : {x : B | g x = 0} = {x : B | ‖g x‖ < 1} := by
     ext x; simp only [Set.mem_ofPred_eq]; refine ⟨fun h ↦ by simp [h], fun h ↦ ?_⟩
-    obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.mp (hfexp x.1 x.2)
+    obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.mp (hfexp x.val x.property)
     by_cases hk0 : k = 0; · simp [g, hk, hk0]
     have hk1 : (1 : ℝ) ≤ |(k : ℝ)| := by exact_mod_cast Int.one_le_abs hk0
-    change ‖f x.1‖ < 1 at h
+    change ‖f x.val‖ < 1 at h
     rw [hk, norm_mul, norm_mul, norm_mul, Complex.norm_intCast, Complex.norm_ofNat,
       Complex.norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos, Complex.norm_I, mul_one] at h
     nlinarith [Real.pi_gt_three]
   have hT_univ : {x : B | g x = 0} = Set.univ := (isClopen_iff.mp
     ⟨isClosed_eq hgc continuous_const, hTeq ▸ isOpen_lt hgc.norm continuous_const⟩).resolve_left
-    (Set.nonempty_iff_ne_empty.mp ⟨⟨0, Metric.mem_ball_self hR⟩, hf0⟩)
+    (Set.ne_empty_iff_nonempty.mpr ⟨⟨0, Metric.mem_ball_self hR⟩, hf0⟩)
   intro v hv; exact (by rw [hT_univ]; trivial : (⟨v, hv⟩ : B) ∈ {x : B | g x = 0})
 
 /-- If `(charFun (μs n) v) ^ m n → exp (infDivExponent c v)` pointwise and `m n → ∞`, then
@@ -540,7 +503,7 @@ theorem tendsto_uniform_mul_sub_one_of_tendsto_charFun_pow
     rw [Complex.exp_sub, h0exp, div_one]; exact hθ₀exp hw
   let g : Euc d → ℂ := fun w ↦ (m n : ℂ) * θ w - ψ w
   have hgexp : ∀ w ∈ B, Complex.exp (g w) = (charFun (μs n) w) ^ (m n) / Complex.exp (ψ w) :=
-    fun w hw ↦ by rw [Complex.exp_sub, Complex.exp_nat_mul, hθexp w hw]
+    fun w hw ↦ by rw [Complex.exp_sub, Complex.exp_natCast_mul, hθexp w hw]
   have hgc : ContinuousOn g B :=
     (continuousOn_const.mul (hθ₀c.sub continuousOn_const)).sub hψc.continuousOn
   have hlogc : ContinuousOn (fun w ↦ Complex.log (Complex.exp (g w))) B := fun w hw ↦
@@ -630,7 +593,7 @@ theorem tendsto_charFun_pow_of_tendsto_mul_sub_one
     have : ‖z n‖ = 1 := by simp [z, h0]
     linarith
   change Complex.exp ((m n : ℂ) * Complex.log (1 + z n)) = charFun (μs n) u ^ m n
-  rw [show (1 + z n) = charFun (μs n) u by simp [z], Complex.exp_nat_mul, Complex.exp_log hne]
+  rw [show (1 + z n) = charFun (μs n) u by simp [z], Complex.exp_natCast_mul, Complex.exp_log hne]
 
 end LogPowerEquiv
 

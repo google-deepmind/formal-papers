@@ -8,7 +8,7 @@ import Mathlib.RingTheory.MvPolynomial.Ideal
 /-!
 # Polynomial Jacobian Cotangent Spaces, Hypersurface Pencils, and Row and Koszul Syzygies
 
-This module develops the polynomial Jacobian matrix `MvPolynomial.jacobianMatrix`, its
+This module develops the polynomial Jacobian matrix `PaperLib.MvPolynomial.jacobianMatrix`, its
 specialization `MvPolynomial.jacobianMatrixOver` over `MvPolynomial σ K`-algebras, the Kähler
 presentation of `MvPolynomial.JacobianCotangentSpace`, linear duality with
 `MvPolynomial.zariskiTangentSubspace`, the cotangent defect `MvPolynomial.cotangentDefect`,
@@ -18,7 +18,7 @@ Jacobian syzygies with Saito's `2 × 2` Koszul minor identity.
 
 ## Main declarations
 
-- `MvPolynomial.jacobianMatrix`, `MvPolynomial.jacobianMatrixOver`,
+- `PaperLib.MvPolynomial.jacobianMatrix`, `MvPolynomial.jacobianMatrixOver`,
   `MvPolynomial.jacobianCotangentSubmodule`, `MvPolynomial.JacobianCotangentSpace`,
   `MvPolynomial.kaehlerBaseChangeBasis`, `MvPolynomial.kaehlerBaseChangeEquiv`,
   `MvPolynomial.kaehlerJacobianSubmodule`, `MvPolynomial.kaehlerJacobianQuotientEquiv`,
@@ -37,11 +37,16 @@ Jacobian syzygies with Saito's `2 × 2` Koszul minor identity.
 - `MvPolynomial.jacobianLinearMap`, `MvPolynomial.jacobianSyzygySubmodule`,
   `MvPolynomial.koszulJacobianSyzygy`, `MvPolynomial.sum_koszulJacobianSyzygy_mul_pderiv`,
   `MvPolynomial.sum_pderiv_smul_koszulJacobianSyzygy`, `MvPolynomial.koszul_minor_mul_eq_pderiv_sq`.
+
+## References
+
+* Mario DeFranco, *On the Jacobian Conjecture and ideal membership for degree $d$-linear maps*,
+  arXiv:2111.03771 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
 open scoped TensorProduct nonZeroDivisors
-open AlgebraicGeometry CategoryTheory Matrix
+open _root_.AlgebraicGeometry CategoryTheory Matrix
 
 section JacobianCotangentPresentation
 namespace MvPolynomial
@@ -49,25 +54,27 @@ variable {K σ ι : Type*} [CommRing K]
 /-- The polynomial Jacobian matrix `J(f) : Matrix ι σ (MvPolynomial σ K)` of a polynomial family
 `f : ι → MvPolynomial σ K`, with `(i, j)`-entry `pderiv j (f i)`. -/
 @[expose]
-noncomputable def jacobianMatrix (f : ι → MvPolynomial σ K) : Matrix ι σ (MvPolynomial σ K) :=
+noncomputable def _root_.PaperLib.MvPolynomial.jacobianMatrix (f : ι
+  → MvPolynomial σ K) : Matrix ι σ (MvPolynomial σ K) :=
   Matrix.of fun i j ↦ pderiv j (f i)
 
-/-- Definitional expansion of `MvPolynomial.jacobianMatrix`. -/
+/-- Definitional expansion of `PaperLib.MvPolynomial.jacobianMatrix`. -/
 theorem jacobianMatrix_def (f : ι → MvPolynomial σ K) :
-    jacobianMatrix f = Matrix.of fun i j ↦ pderiv j (f i) := rfl
+    PaperLib.MvPolynomial.jacobianMatrix f = Matrix.of fun i j ↦ pderiv j (f i) := rfl
 
 /-- The `(i, j)`-entry of `MvPolynomial.jacobianMatrix f` is `pderiv j (f i)`. -/
 @[simp, grind =] theorem jacobianMatrix_apply (f : ι → MvPolynomial σ K) (i : ι) (j : σ) :
-    jacobianMatrix f i j = pderiv j (f i) := rfl
+    PaperLib.MvPolynomial.jacobianMatrix f i j = pderiv j (f i) := rfl
 
 /-- The Jacobian matrix of the zero polynomial family is the zero matrix. -/
 @[simp]
-theorem jacobianMatrix_zero : jacobianMatrix (0 : ι → MvPolynomial σ K) = 0 := by ext i j; simp
+theorem jacobianMatrix_zero : PaperLib.MvPolynomial.jacobianMatrix (0 : ι → MvPolynomial σ K) = 0 :=
+  by ext i j; simp
 
 /-- The Jacobian matrix of the coordinate variable family `X : σ → MvPolynomial σ K` is the
 identity matrix. -/
 @[simp] theorem jacobianMatrix_X [DecidableEq σ] :
-    jacobianMatrix (X : σ → MvPolynomial σ K) = 1 := by
+    PaperLib.MvPolynomial.jacobianMatrix (X : σ → MvPolynomial σ K) = 1 := by
   ext i j; simp [pderiv_X, Matrix.one_apply, Pi.single_apply]
 
 /-- Specialization `J_L(f) : Matrix ι σ L` of `MvPolynomial.jacobianMatrix f` along the structure
@@ -75,12 +82,13 @@ homomorphism `algebraMap (MvPolynomial σ K) L` into a commutative `MvPolynomial
 @[expose]
 noncomputable def jacobianMatrixOver (L : Type*) [CommRing L] [Algebra (MvPolynomial σ K) L]
     (f : ι → MvPolynomial σ K) : Matrix ι σ L :=
-  (jacobianMatrix f).map (algebraMap (MvPolynomial σ K) L)
+  (PaperLib.MvPolynomial.jacobianMatrix f).map (algebraMap (MvPolynomial σ K) L)
 
 /-- Definitional expansion of `MvPolynomial.jacobianMatrixOver`. -/
 theorem jacobianMatrixOver_def (L : Type*) [CommRing L] [Algebra (MvPolynomial σ K) L]
     (f : ι → MvPolynomial σ K) :
-    jacobianMatrixOver L f = (jacobianMatrix f).map (algebraMap (MvPolynomial σ K) L) := rfl
+    jacobianMatrixOver L f = (PaperLib.MvPolynomial.jacobianMatrix f).map (algebraMap
+      (MvPolynomial σ K) L) := rfl
 
 /-- The `(i, j)`-entry of `MvPolynomial.jacobianMatrixOver L f` is the image of `pderiv j (f i)`
 in `L`. -/
@@ -111,7 +119,8 @@ theorem map_jacobianMatrixOver {L L' : Type*} [CommRing L] [CommRing L']
 /-- Entrywise evaluation of `MvPolynomial.jacobianMatrix f` at `x : σ → K` coincides with
 `TauCeti.jacobiMatrixAt f x`. -/
 theorem map_eval_jacobianMatrix (f : ι → MvPolynomial σ K) (x : σ → K) :
-    (jacobianMatrix f).map (eval x) = TauCeti.jacobiMatrixAt f x := by ext i j; simp
+    (PaperLib.MvPolynomial.jacobianMatrix f).map (eval x) = TauCeti.jacobiMatrixAt f x := by
+      ext i j; simp
 
 /-- When `K` carries an `MvPolynomial σ K`-algebra structure whose `algebraMap` equals `eval x`,
 `MvPolynomial.jacobianMatrixOver K f` coincides with `TauCeti.jacobiMatrixAt f x`. -/
@@ -325,7 +334,7 @@ private theorem map_ker_jacobianMatrixOver_eq_dualAnnihilator (L : Type*) [CommR
   · rintro ⟨v, hv, rfl⟩
     rw [Submodule.mem_dualAnnihilator]
     rintro _ ⟨u, rfl⟩
-    simp only [LinearEquiv.coe_coe, piDotDualEquiv_apply, Matrix.vecMulLinear_apply]
+    simp only [LinearEquiv.coe_toLinearMap, piDotDualEquiv_apply, Matrix.vecMulLinear_apply]
     rw [dotProduct_comm, ← Matrix.dotProduct_mulVec]
     have hv0 : (jacobianMatrixOver L f).mulVec v = 0 := hv
     rw [hv0, dotProduct_zero]
@@ -449,7 +458,7 @@ theorem finrank_jacobianCotangentSpace_add_rank (L : Type*) [Field L]
   have hquot := Submodule.finrank_quotient_add_finrank (jacobianCotangentSubmodule L f)
   have hrank : Module.finrank L (jacobianCotangentSubmodule L f) =
       (jacobianMatrixOver L f).rank := by
-    rw [jacobianCotangentSubmodule_eq_range_transpose_mulVecLin, ← Matrix.rank,
+    rw [jacobianCotangentSubmodule_eq_range_transpose_mulVecLin, Matrix.finrank_range_mulVecLin,
       Matrix.rank_transpose]
   rwa [hrank, Module.finrank_pi] at hquot
 
@@ -555,11 +564,11 @@ private theorem ker_killCompl_fin_succ (K : Type u) [CommRing K] (n : ℕ) :
     have hms : s.mapDomain Fin.succ = m :=
       Finsupp.mapDomain_comapDomain _ (Fin.succ_injective n) m hsub
     have hc := coeff_killCompl (p := p) (hf := Fin.succ_injective n) (s := s)
-    simp only [hp, hms, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+    simp only [hp, hms, AddMonoidAlgebra.coeff_zero, zero_apply] at hc
     exact mem_support_iff.mp hm hc.symm
   · intro hp
     ext s
-    rw [coeff_killCompl, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    rw [coeff_killCompl, AddMonoidAlgebra.coeff_zero, zero_apply]
     by_contra hc
     have hm : s.mapDomain Fin.succ ∈ p.support := mem_support_iff.mpr hc
     have h0 : (s.mapDomain Fin.succ) 0 = 0 :=
@@ -617,14 +626,14 @@ scoped instance instIsRegularAffineZeroSchemeCoordHyperplane (K : Type u) [Field
 `Set.univ`. -/
 theorem regularLocus_affineZeroScheme_coordHyperplane (K : Type u) [Field K] (n : ℕ) :
     (affineZeroScheme (fun _ : Fin 1 ↦ (X 0 : MvPolynomial (Fin (n + 1)) K))).regularLocus =
-      Set.univ := Scheme.regularLocus_eq_univ _
+      Set.univ := Scheme.regularLocus_eq_univ
 
 /-- Over any field `L` equipped with an `MvPolynomial (Fin (n + 1)) K`-algebra structure, the
 specialized Jacobian matrix of `fun _ : Fin 1 ↦ X 0` has rank `1`. -/
 theorem rank_jacobianMatrixOver_X_zero_fin_succ {n : ℕ} {K : Type*} [CommRing K]
     (L : Type*) [Field L] [Algebra (MvPolynomial (Fin (n + 1)) K) L] :
     (jacobianMatrixOver L (fun _ : Fin 1 ↦ (X 0 : MvPolynomial (Fin (n + 1)) K))).rank = 1 := by
-  rw [← Matrix.rank_transpose, Matrix.rank]
+  rw [← Matrix.rank_transpose, ← Matrix.finrank_range_mulVecLin]
   have hinj : Function.Injective
       (jacobianMatrixOver L
         (fun _ : Fin 1 ↦ (X 0 : MvPolynomial (Fin (n + 1)) K))).transpose.mulVecLin := by
@@ -671,9 +680,9 @@ theorem not_isReduced_affineZeroScheme_doubleCoordLine (K : Type u) [Field K] :
 not a regular scheme. -/
 theorem not_isRegular_affineZeroScheme_doubleCoordLine (K : Type u) [Field K] :
     ¬ TauCeti.AlgebraicGeometry.IsRegular
-        (affineZeroScheme (fun _ : Fin 1 ↦ (X 0 ^ 2 : MvPolynomial (Fin 2) K))) := fun h ↦
+        (affineZeroScheme (fun _ : Fin 1 ↦ (X 0 ^ 2 : MvPolynomial (Fin 2) K))) := fun _ ↦
   not_isReduced_affineZeroScheme_doubleCoordLine K
-    (Scheme.isReduced_of_regularLocus_eq_univ (@Scheme.regularLocus_eq_univ _ h))
+    (Scheme.isReduced_of_regularLocus_eq_univ Scheme.regularLocus_eq_univ)
 
 /-- Over any field `K`, the singular locus `(Z(X 0 ^ 2).regularLocus)ᶜ` of the double coordinate
 line is nonempty. -/
@@ -685,7 +694,7 @@ theorem compl_regularLocus_doubleCoordLine_nonempty (K : Type u) [Field K] :
   have : IsLocallyNoetherian
       (affineZeroScheme (fun _ : Fin 1 ↦ (X 0 ^ 2 : MvPolynomial (Fin 2) K))) := by
     rw [affineZeroScheme_def]; infer_instance
-  exact not_isRegular_affineZeroScheme_doubleCoordLine K (Scheme.regularLocus_eq_univ_iff.mp hemp)
+  exact not_isRegular_affineZeroScheme_doubleCoordLine K ⟨Scheme.regularLocus_eq_univ_iff.mp hemp⟩
 
 /-- Over a field `K`, `MvPolynomial.pointVanishingIdeal x` is a maximal ideal. -/
 instance instIsMaximalPointVanishingIdeal {K : Type*} [Field K] {σ : Type*} (x : σ → K) :
@@ -931,17 +940,18 @@ theorem rowSyzygySubmodule_eq_ker_transpose_mulVecLin (M : Matrix m σ D) :
 submodule of `M.map (algebraMap D B)` over any commutative `D`-algebra `B`. -/
 @[expose] def rowSyzygyMap (B : Type*) [CommRing B] [Algebra D B] (M : Matrix m σ D) :
     M.rowSyzygySubmodule →ₗ[D] (M.map (algebraMap D B)).rowSyzygySubmodule where
-  toFun v := ⟨fun i ↦ algebraMap D B (v.1 i), by
+  toFun v := ⟨fun i ↦ algebraMap D B (v.val i), by
     rw [mem_rowSyzygySubmodule_iff]
-    have hv : M.vecMul v.1 = 0 := mem_rowSyzygySubmodule_iff.mp v.2
-    ext j; simpa [Function.comp_def, hv] using ((algebraMap D B).map_vecMul M v.1 j).symm⟩
+    have hv : M.vecMul v.val = 0 := mem_rowSyzygySubmodule_iff.mp v.property
+    ext j; simpa [Function.comp_def, hv] using ((algebraMap D B).map_vecMul M v.val j).symm⟩
   map_add' _ _ := by apply Subtype.ext; ext i; simp
   map_smul' _ _ := by apply Subtype.ext; ext i; simp [Algebra.smul_def]
 
 /-- Coordinatewise action of `Matrix.rowSyzygyMap`. -/
 @[simp, grind =]
 theorem rowSyzygyMap_apply_coe (B : Type*) [CommRing B] [Algebra D B] (M : Matrix m σ D)
-    (v : M.rowSyzygySubmodule) (i : m) : (M.rowSyzygyMap B v).1 i = algebraMap D B (v.1 i) := rfl
+    (v : M.rowSyzygySubmodule) (i : m) : (M.rowSyzygyMap B v).val i =
+        algebraMap D B (v.val i) := rfl
 
 /-- Over an integral domain `D` with fraction field `Q` (`[IsFractionRing D Q]`),
 `M.rowSyzygyMap Q` exhibits `(M.map (algebraMap D Q)).rowSyzygySubmodule` as the localization of
@@ -951,34 +961,35 @@ theorem isLocalizedModule_rowSyzygyMap [IsDomain D] (Q : Type*) [Field Q] [Algeb
   classical
   have hinj : Function.Injective (algebraMap D Q) := IsFractionRing.injective D Q
   refine ⟨fun s ↦ ?_, fun w ↦ ?_, fun {v₁ v₂} h ↦ ?_⟩
-  · have hs0 : algebraMap D Q s.1 ≠ 0 :=
-      map_ne_zero_of_mem_nonZeroDivisors (algebraMap D Q) hinj s.2
-    refine isUnit_iff_exists.mpr ⟨(algebraMap D Q s.1)⁻¹ • LinearMap.id, ?_, ?_⟩
+  · have hs0 : algebraMap D Q s.val ≠ 0 :=
+      map_ne_zero_of_mem_nonZeroDivisors (algebraMap D Q) hinj s.property
+    refine isUnit_iff_exists.mpr ⟨(algebraMap D Q s.val)⁻¹ • LinearMap.id, ?_, ?_⟩
     · ext ⟨u, _⟩ i; simp [Algebra.smul_def, hs0]
     · ext ⟨u, _⟩ i; simp [Algebra.smul_def, hs0]
-  · let sec := fun i : m ↦ IsLocalization.sec D⁰ (w.1 i)
+  · let sec := fun i : m ↦ IsLocalization.sec D⁰ (w.val i)
     let d : D⁰ := ∏ i : m, (sec i).2
     let u : m → D := fun i ↦ (sec i).1 * ∏ k ∈ Finset.univ.erase i, ((sec k).2 : D)
-    have hu_eq : ∀ i : m, algebraMap D Q (u i) = algebraMap D Q d.1 * w.1 i := fun i ↦ by
-      have hsec : algebraMap D Q (sec i).1 = w.1 i * algebraMap D Q ((sec i).2 : D) := by
-        simpa [sec, mul_comm] using IsLocalization.sec_spec' D⁰ (w.1 i)
-      have hd_prod : (d.1 : D) =
+    have hu_eq : ∀ i : m, algebraMap D Q (u i) = algebraMap D Q d.val * w.val i := fun i ↦ by
+      have hsec : algebraMap D Q (sec i).1 = w.val i * algebraMap D Q ((sec i).2 : D) := by
+        simpa [sec, mul_comm] using IsLocalization.sec_spec' D⁰ (w.val i)
+      have hd_prod : (d.val : D) =
           ((sec i).2 : D) * ∏ k ∈ Finset.univ.erase i, ((sec k).2 : D) := by
         simpa [d] using
           (Finset.mul_prod_erase Finset.univ (fun k ↦ ((sec k).2 : D)) (Finset.mem_univ i)).symm
       calc algebraMap D Q (u i)
           = algebraMap D Q (sec i).1 *
               algebraMap D Q (∏ k ∈ Finset.univ.erase i, ((sec k).2 : D)) := map_mul _ _ _
-        _ = w.1 i * (algebraMap D Q ((sec i).2 : D) *
+        _ = w.val i * (algebraMap D Q ((sec i).2 : D) *
               algebraMap D Q (∏ k ∈ Finset.univ.erase i, ((sec k).2 : D))) := by
               rw [hsec, mul_assoc]
-        _ = algebraMap D Q d.1 * w.1 i := by rw [← map_mul, ← hd_prod, mul_comm]
+        _ = algebraMap D Q d.val * w.val i := by rw [← map_mul, ← hd_prod, mul_comm]
     have hu_mem : u ∈ M.rowSyzygySubmodule := by
       rw [mem_rowSyzygySubmodule_iff]
-      have hw0 : (M.map (algebraMap D Q)).vecMul w.1 = 0 := mem_rowSyzygySubmodule_iff.mp w.2
+      have hw0 : (M.map (algebraMap D Q)).vecMul w.val = 0 :=
+          mem_rowSyzygySubmodule_iff.mp w.property
       ext j; apply hinj; rw [Pi.zero_apply, map_zero]
       have hmap := (algebraMap D Q).map_vecMul M u j
-      have hfun : (algebraMap D Q ∘ u) = algebraMap D Q d.1 • w.1 := by
+      have hfun : (algebraMap D Q ∘ u) = algebraMap D Q d.val • w.val := by
         ext i; simp [hu_eq i, smul_eq_mul]
       rw [hmap, hfun, Matrix.smul_vecMul, hw0, smul_zero, Pi.zero_apply]
     refine ⟨(⟨u, hu_mem⟩, d), Subtype.ext <| funext fun i ↦ ?_⟩
@@ -992,19 +1003,19 @@ theorem isLocalizedModule_rowSyzygyMap [IsDomain D] (Q : Type*) [Field Q] [Algeb
 /-- Over an integral domain `D` with fraction field `Q` (`[IsFractionRing D Q]`) and finite index
 sets `m, σ`, `Module.finrank D M.rowSyzygySubmodule + (M.map (algebraMap D Q)).rank =
 Fintype.card m`. -/
-theorem finrank_rowSyzygySubmodule_add_rank [IsDomain D] [Fintype σ] (Q : Type*) [Field Q]
+theorem finrank_rowSyzygySubmodule_add_rank [IsDomain D] [Finite σ] (Q : Type*) [Field Q]
     [Algebra D Q] [IsFractionRing D Q] (M : Matrix m σ D) :
     Module.finrank D M.rowSyzygySubmodule + (M.map (algebraMap D Q)).rank = Fintype.card m := by
   have : IsLocalizedModule D⁰ (M.rowSyzygyMap Q) := M.isLocalizedModule_rowSyzygyMap Q
   rw [← IsLocalizedModule.finrank_eq D⁰ (M.rowSyzygyMap Q) le_rfl,
     ← IsFractionRing.finrank_right_eq D Q, rowSyzygySubmodule_eq_ker_transpose_mulVecLin]
   have h := LinearMap.finrank_range_add_finrank_ker (M.map (algebraMap D Q)).transpose.mulVecLin
-  rwa [← Matrix.rank, Matrix.rank_transpose, Module.finrank_pi, add_comm] at h
+  rwa [Matrix.finrank_range_mulVecLin, Matrix.rank_transpose, Module.finrank_pi, add_comm] at h
 
 /-- Specialization of `Matrix.finrank_rowSyzygySubmodule_add_rank` to `FractionRing D`:
 `Module.finrank D M.rowSyzygySubmodule + (M.map (algebraMap D (FractionRing D))).rank =
 Fintype.card m`. -/
-theorem finrank_rowSyzygySubmodule_add_rank_fractionRing [IsDomain D] [Fintype σ]
+theorem finrank_rowSyzygySubmodule_add_rank_fractionRing [IsDomain D] [Finite σ]
     (M : Matrix m σ D) :
     Module.finrank D M.rowSyzygySubmodule +
         (M.map (algebraMap D (FractionRing D))).rank = Fintype.card m :=
@@ -1012,14 +1023,14 @@ theorem finrank_rowSyzygySubmodule_add_rank_fractionRing [IsDomain D] [Fintype �
 
 /-- Over an integral domain `D` with fraction field `Q`, `Module.finrank D M.rowSyzygySubmodule`
 equals `Fintype.card m - (M.map (algebraMap D Q)).rank`. -/
-theorem finrank_rowSyzygySubmodule_eq_sub_rank [IsDomain D] [Fintype σ] (Q : Type*) [Field Q]
+theorem finrank_rowSyzygySubmodule_eq_sub_rank [IsDomain D] [Finite σ] (Q : Type*) [Field Q]
     [Algebra D Q] [IsFractionRing D Q] (M : Matrix m σ D) :
     Module.finrank D M.rowSyzygySubmodule = Fintype.card m - (M.map (algebraMap D Q)).rank :=
   eq_tsub_of_add_eq (M.finrank_rowSyzygySubmodule_add_rank Q)
 
 /-- If `(M.map (algebraMap D Q)).rank ≤ c` over a fraction field `Q` of `D`, then
 `Fintype.card m - c ≤ Module.finrank D M.rowSyzygySubmodule`. -/
-theorem sub_le_finrank_rowSyzygySubmodule_of_rank_le [IsDomain D] [Fintype σ] (Q : Type*) [Field Q]
+theorem sub_le_finrank_rowSyzygySubmodule_of_rank_le [IsDomain D] [Finite σ] (Q : Type*) [Field Q]
     [Algebra D Q] [IsFractionRing D Q] (M : Matrix m σ D) {c : ℕ}
     (hc : (M.map (algebraMap D Q)).rank ≤ c) :
     Fintype.card m - c ≤ Module.finrank D M.rowSyzygySubmodule := by

@@ -39,6 +39,11 @@ time-average convergence theorem:
   `ProbabilityTheory.cumulativeAoI_nonneg`, `ProbabilityTheory.cumulativeAoI_le_half_sq`,
   `ProbabilityTheory.monotoneOn_cumulativeAoI`, `ProbabilityTheory.cumulativeAoI_deliv_eq`.
 - `ProbabilityTheory.tendsto_integral_div_cumulativeAoI`.
+
+## References
+
+* Jixiang Zhang, Yinfei Xu, *On Discrete Age of Information of Infinite Size Status Updating
+  System*, arXiv:2204.11532 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -76,7 +81,7 @@ theorem ageOfInformation_nonneg_of_zero_le {t d : ℕ → ℝ} (ht0 : t 0 = 0)
   · have hemp : {k : ℕ | d k ≤ τ} = ∅ := by
       ext k; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_le]
       exact lt_of_lt_of_le hlt (hd_mono (Nat.zero_le k))
-    rw [latestDeliveredIndex_def, hemp, csSup_empty, Nat.bot_eq_zero, ht0, sub_zero]; exact hτ
+    rw [latestDeliveredIndex_def, hemp, sSup_empty, Nat.bot_eq_zero, ht0, sub_zero]; exact hτ
   · push Not at hlt
     by_cases hbdd : BddAbove {k : ℕ | d k ≤ τ}
     · exact sub_nonneg.mpr ((htd _).trans (Nat.sSup_mem ⟨0, hlt⟩ hbdd))
@@ -124,7 +129,7 @@ private lemma monotone_latestDeliveredIndex {d : ℕ → ℝ}
     have hbdd₂ : BddAbove {k : ℕ | d k ≤ τ₂} := ⟨N, fun k hk ↦ by
       have hk' : d k ≤ τ₂ := hk; by_contra! hlt; linarith [hN k hlt.le, hk']⟩
     exact csSup_le_csSup hbdd₂ hemp fun k hk ↦ le_trans hk hτ
-  · rw [not_nonempty_iff_eq_empty] at hemp; rw [hemp, csSup_empty]; exact Nat.zero_le _
+  · rw [not_nonempty_iff_eq_empty] at hemp; rw [hemp, sSup_empty]; exact Nat.zero_le _
 
 private lemma intervalIntegrable_ageOfInformation {t d : ℕ → ℝ} (ht_mono : Monotone t)
     (hd_top : Tendsto d atTop atTop) (a b : ℝ) :
@@ -167,7 +172,7 @@ theorem cumulativeAoI_deliv_eq {t d : ℕ → ℝ} (ht0 : t 0 = 0) (hd0 : 0 ≤ 
       have hemp : {k : ℕ | d k ≤ τ} = ∅ := by
         ext k; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_le]
         exact lt_of_lt_of_le (lt_of_le_of_ne hmem.2 hne) (hd_mono (Nat.zero_le k))
-      rw [ageOfInformation_apply, latestDeliveredIndex_def, hemp, csSup_empty, Nat.bot_eq_zero,
+      rw [ageOfInformation_apply, latestDeliveredIndex_def, hemp, sSup_empty, Nat.bot_eq_zero,
         ht0, sub_zero]
     rw [intervalIntegral.integral_congr_ae hae]
     have hd : ∀ x ∈ Set.uIcc (0 : ℝ) (d 0), HasDerivAt (fun τ : ℝ ↦ (1 / 2 : ℝ) * τ ^ 2) x x := by

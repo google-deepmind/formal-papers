@@ -60,6 +60,12 @@ alphabets `I : ℕ → Finset ι` and holomorphic branch families `Φ : ℕ → 
 - `Dynamics.IsNonautonomousCIFS.isCompact_nonautoLimitSet`,
   `Dynamics.IsNonautonomousCIFS.bijOn_nonautoCodingMap`,
   `Dynamics.IsNonautonomousCIFS.nonautoCodingHomeomorph`.
+
+## References
+
+* Volker Mayer, Mariusz Urbański, *The exact value of Hausdorff dimension of escaping sets of
+  class $\mathcal{B}$ meromorphic functions*, arXiv:2103.02254 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -186,15 +192,16 @@ theorem nonautoComp_append (Φ : ℕ → ι → ℂ → ℂ) {m n : ℕ}
         Fin.append (fun i : Fin m ↦ u i.succ) v := by
       ext j
       refine Fin.addCases (fun i ↦ ?_) (fun l ↦ ?_) j
-      · change Fin.append u v ⟨i.1 + 1, _⟩ =
+      · change Fin.append u v ⟨i.val + 1, _⟩ =
           Fin.append (fun i : Fin m ↦ u i.succ) v (Fin.castAdd n i)
         rw [Fin.append_left]
-        have hidx : (⟨i.1 + 1, by omega⟩ : Fin ((m + 1) + n)) = Fin.castAdd n i.succ := by ext; rfl
+        have hidx : (⟨i.val + 1, by omega⟩ : Fin ((m + 1) + n)) = Fin.castAdd n i.succ := by
+          ext; rfl
         rw [hidx, Fin.append_left]
-      · change Fin.append u v ⟨(m + l.1) + 1, _⟩ =
+      · change Fin.append u v ⟨(m + l.val) + 1, _⟩ =
           Fin.append (fun i : Fin m ↦ u i.succ) v (Fin.natAdd m l)
         rw [Fin.append_right]
-        have hidx : (⟨(m + l.1) + 1, by omega⟩ : Fin ((m + 1) + n)) = Fin.natAdd (m + 1) l := by
+        have hidx : (⟨(m + l.val) + 1, by omega⟩ : Fin ((m + 1) + n)) = Fin.natAdd (m + 1) l := by
           ext; simp [Nat.succ_add]
         rw [hidx, Fin.append_right]
     rw [h0, htail, ih (fun k ↦ Φ (k + 1)) (fun i ↦ u i.succ)]
@@ -1135,14 +1142,14 @@ to the limit of `nonautoComp Φ (fun k : Fin n ↦ (ω k).1) z₀` for `z₀ ∈
 noncomputable def nonautoCodingMap (Ω : Set ℂ) {I : ℕ → Finset ι} (Φ : ℕ → ι → ℂ → ℂ)
     (ω : ∀ n : ℕ, ↥(I n)) : ℂ :=
   limUnder Filter.atTop fun n : ℕ ↦
-    nonautoComp Φ (fun k : Fin n ↦ (ω k).1) (Classical.epsilon fun z ↦ z ∈ Ω)
+    nonautoComp Φ (fun k : Fin n ↦ (ω k).val) (Classical.epsilon fun z ↦ z ∈ Ω)
 
 /-- Definitional unfolding of `Dynamics.nonautoCodingMap`. -/
 theorem nonautoCodingMap_def (Ω : Set ℂ) {I : ℕ → Finset ι} (Φ : ℕ → ι → ℂ → ℂ)
     (ω : ∀ n : ℕ, ↥(I n)) :
     nonautoCodingMap Ω Φ ω =
       limUnder Filter.atTop fun n : ℕ ↦
-        nonautoComp Φ (fun k : Fin n ↦ (ω k).1) (Classical.epsilon fun z ↦ z ∈ Ω) :=
+        nonautoComp Φ (fun k : Fin n ↦ (ω k).val) (Classical.epsilon fun z ↦ z ∈ Ω) :=
   rfl
 
 namespace IsNonautonomousCIFS
@@ -1190,13 +1197,13 @@ theorem isCompact_nonautoLimitSet (h : IsNonautonomousCIFS Ω I Φ) :
 to `nonautoCodingMap Ω Φ ω`. -/
 theorem tendsto_nonautoComp_nonautoCodingMap (h : IsNonautonomousCIFS Ω I Φ)
     (ω : ∀ n : ℕ, ↥(I n)) {z : ℂ} (hz : z ∈ Ω) :
-    Filter.Tendsto (fun n : ℕ ↦ nonautoComp Φ (fun k : Fin n ↦ (ω k).1) z)
+    Filter.Tendsto (fun n : ℕ ↦ nonautoComp Φ (fun k : Fin n ↦ (ω k).val) z)
       Filter.atTop (𝓝 (nonautoCodingMap Ω Φ ω)) := by
   obtain ⟨s, hs, hcontr⟩ := h.exists_contraction
   let z₀ : ℂ := Classical.epsilon fun w ↦ w ∈ Ω
   have hz₀ : z₀ ∈ Ω := Classical.epsilon_spec h.nonempty
-  let pre : ∀ n : ℕ, Fin n → ι := fun n k ↦ (ω k).1
-  have hpre : ∀ n, pre n ∈ nonautoWords I n := fun n ↦ mem_nonautoWords.mpr fun k ↦ (ω k).2
+  let pre : ∀ n : ℕ, Fin n → ι := fun n k ↦ (ω k).val
+  have hpre : ∀ n, pre n ∈ nonautoWords I n := fun n ↦ mem_nonautoWords.mpr fun k ↦ (ω k).property
   have hcauchy : CauchySeq (fun n : ℕ ↦ nonautoComp Φ (pre n) z₀) := by
     refine Metric.cauchySeq_iff'.mpr fun ε hε ↦ ?_
     have hs_tend : Filter.Tendsto (fun m : ℕ ↦ s ^ m * Metric.diam Ω) Filter.atTop (𝓝 0) := by
@@ -1207,15 +1214,15 @@ theorem tendsto_nonautoComp_nonautoCodingMap (h : IsNonautonomousCIFS Ω I Φ)
       have heq : n = N + (n - N) := (Nat.add_sub_of_le hn).symm
       have hval : nonautoComp Φ (pre n) z₀ =
           nonautoComp Φ (pre N)
-            (nonautoComp (fun k ↦ Φ (N + k)) (fun j : Fin (n - N) ↦ (ω (N + j)).1) z₀) := by
+            (nonautoComp (fun k ↦ Φ (N + k)) (fun j : Fin (n - N) ↦ (ω (N + j)).val) z₀) := by
         calc nonautoComp Φ (pre n) z₀
-            = nonautoComp Φ (fun k : Fin (N + (n - N)) ↦ (ω k).1) z₀ :=
+            = nonautoComp Φ (fun k : Fin (N + (n - N)) ↦ (ω k).val) z₀ :=
               nonautoComp_congr heq (w₁ := pre n)
-                (w₂ := fun k : Fin (N + (n - N)) ↦ (ω k).1) (fun _ _ ↦ rfl) (fun _ ↦ rfl) z₀
-          _ = _ := nonautoComp_prefix_add Φ (fun k ↦ (ω k).1) N (n - N) z₀
+                (w₂ := fun k : Fin (N + (n - N)) ↦ (ω k).val) (fun _ _ ↦ rfl) (fun _ ↦ rfl) z₀
+          _ = _ := nonautoComp_prefix_add Φ (fun k ↦ (ω k).val) N (n - N) z₀
       rw [hval]
       exact ⟨_, h.mapsTo_nonautoComp_shift
-        (mem_nonautoWords.mpr fun j ↦ (ω (N + j)).2) hz₀, rfl⟩
+        (mem_nonautoWords.mpr fun j ↦ (ω (N + j)).property) hz₀, rfl⟩
     have hmem_N : nonautoComp Φ (pre N) z₀ ∈ nonautoComp Φ (pre N) '' Ω := ⟨z₀, hz₀, rfl⟩
     have hdist_le : dist (nonautoComp Φ (pre n) z₀) (nonautoComp Φ (pre N) z₀) ≤
         s ^ N * Metric.diam Ω := by
@@ -1249,44 +1256,44 @@ theorem tendsto_nonautoComp_nonautoCodingMap (h : IsNonautonomousCIFS Ω I Φ)
 `nonautoComp Φ (fun k : Fin n ↦ (ω k).1) '' Ω`. -/
 theorem nonautoCodingMap_mem_image (h : IsNonautonomousCIFS Ω I Φ)
     (ω : ∀ n : ℕ, ↥(I n)) (n : ℕ) :
-    nonautoCodingMap Ω Φ ω ∈ nonautoComp Φ (fun k : Fin n ↦ (ω k).1) '' Ω := by
+    nonautoCodingMap Ω Φ ω ∈ nonautoComp Φ (fun k : Fin n ↦ (ω k).val) '' Ω := by
   obtain ⟨z₀, hz₀⟩ := h.nonempty
-  let u : Fin n → ι := fun k ↦ (ω k).1
-  let w : Fin (n + 1) → ι := Fin.snoc u (ω n).1
-  have hu : u ∈ nonautoWords I n := mem_nonautoWords.mpr fun k ↦ (ω k).2
+  let u : Fin n → ι := fun k ↦ (ω k).val
+  let w : Fin (n + 1) → ι := Fin.snoc u (ω n).val
+  have hu : u ∈ nonautoWords I n := mem_nonautoWords.mpr fun k ↦ (ω k).property
   have hmem_cl : nonautoCodingMap Ω Φ ω ∈ closure (nonautoComp Φ w '' Ω) := by
     refine isClosed_closure.mem_of_tendsto (h.tendsto_nonautoComp_nonautoCodingMap ω hz₀) ?_
     filter_upwards [Filter.eventually_ge_atTop (n + 1)] with m hm
     refine subset_closure ?_
     have heq : m = (n + 1) + (m - (n + 1)) := (Nat.add_sub_of_le hm).symm
-    have hval : nonautoComp Φ (fun k : Fin m ↦ (ω k).1) z₀ =
+    have hval : nonautoComp Φ (fun k : Fin m ↦ (ω k).val) z₀ =
         nonautoComp Φ w
           (nonautoComp (fun k ↦ Φ ((n + 1) + k))
-            (fun j : Fin (m - (n + 1)) ↦ (ω ((n + 1) + j)).1) z₀) := by
-      calc nonautoComp Φ (fun k : Fin m ↦ (ω k).1) z₀
-          = nonautoComp Φ (fun k : Fin ((n + 1) + (m - (n + 1))) ↦ (ω k).1) z₀ :=
-            nonautoComp_congr heq (w₁ := fun k : Fin m ↦ (ω k).1)
-              (w₂ := fun k : Fin ((n + 1) + (m - (n + 1))) ↦ (ω k).1)
+            (fun j : Fin (m - (n + 1)) ↦ (ω ((n + 1) + j)).val) z₀) := by
+      calc nonautoComp Φ (fun k : Fin m ↦ (ω k).val) z₀
+          = nonautoComp Φ (fun k : Fin ((n + 1) + (m - (n + 1))) ↦ (ω k).val) z₀ :=
+            nonautoComp_congr heq (w₁ := fun k : Fin m ↦ (ω k).val)
+              (w₂ := fun k : Fin ((n + 1) + (m - (n + 1))) ↦ (ω k).val)
               (fun _ _ ↦ rfl) (fun _ ↦ rfl) z₀
-        _ = nonautoComp Φ (fun i : Fin (n + 1) ↦ (ω i).1)
+        _ = nonautoComp Φ (fun i : Fin (n + 1) ↦ (ω i).val)
               (nonautoComp (fun k ↦ Φ ((n + 1) + k))
-                (fun j : Fin (m - (n + 1)) ↦ (ω ((n + 1) + j)).1) z₀) :=
-            nonautoComp_prefix_add Φ (fun k ↦ (ω k).1) (n + 1) (m - (n + 1)) z₀
+                (fun j : Fin (m - (n + 1)) ↦ (ω ((n + 1) + j)).val) z₀) :=
+            nonautoComp_prefix_add Φ (fun k ↦ (ω k).val) (n + 1) (m - (n + 1)) z₀
         _ = _ := by
-            have hw_eq : (fun i : Fin (n + 1) ↦ (ω i).1) = w :=
+            have hw_eq : (fun i : Fin (n + 1) ↦ (ω i).val) = w :=
               funext fun i ↦ Fin.lastCases (by simp [w]) (fun _ ↦ by simp [w, u]) i
             rw [hw_eq]
     rw [hval]
     exact ⟨_, h.mapsTo_nonautoComp_shift
-      (mem_nonautoWords.mpr fun j ↦ (ω ((n + 1) + j)).2) hz₀, rfl⟩
-  exact h.closure_image_nonautoComp_snoc_subset hu (ω n).2 hmem_cl
+      (mem_nonautoWords.mpr fun j ↦ (ω ((n + 1) + j)).property) hz₀, rfl⟩
+  exact h.closure_image_nonautoComp_snoc_subset hu (ω n).property hmem_cl
 
 /-- Every coded point `nonautoCodingMap Ω Φ ω` belongs to `nonautoLimitSet Ω I Φ`. -/
 theorem nonautoCodingMap_mem_nonautoLimitSet (h : IsNonautonomousCIFS Ω I Φ)
     (ω : ∀ n : ℕ, ↥(I n)) :
     nonautoCodingMap Ω Φ ω ∈ nonautoLimitSet Ω I Φ :=
   mem_nonautoLimitSet_iff.mpr fun n ↦
-    ⟨fun k : Fin (n + 1) ↦ (ω k).1, mem_nonautoWords.mpr fun k ↦ (ω k).2,
+    ⟨fun k : Fin (n + 1) ↦ (ω k).val, mem_nonautoWords.mpr fun k ↦ (ω k).property,
       h.nonautoCodingMap_mem_image ω (n + 1)⟩
 
 /-- If `ω₁` and `ω₂` agree on coordinates `< n`, then
@@ -1294,10 +1301,10 @@ theorem nonautoCodingMap_mem_nonautoLimitSet (h : IsNonautonomousCIFS Ω I Φ)
 theorem dist_nonautoCodingMap_le (h : IsNonautonomousCIFS Ω I Φ)
     {ω₁ ω₂ : ∀ k : ℕ, ↥(I k)} {n : ℕ} (heq : ∀ k : Fin n, ω₁ k = ω₂ k) :
     dist (nonautoCodingMap Ω Φ ω₁) (nonautoCodingMap Ω Φ ω₂) ≤
-      nonautoSupDerivNorm Ω Φ (fun k : Fin n ↦ (ω₁ k).1) * Metric.diam Ω := by
-  let u : Fin n → ι := fun k ↦ (ω₁ k).1
-  have hu : u ∈ nonautoWords I n := mem_nonautoWords.mpr fun k ↦ (ω₁ k).2
-  have hu₂ : (fun k : Fin n ↦ (ω₂ k).1) = u := funext fun k ↦ congrArg Subtype.val (heq k).symm
+      nonautoSupDerivNorm Ω Φ (fun k : Fin n ↦ (ω₁ k).val) * Metric.diam Ω := by
+  let u : Fin n → ι := fun k ↦ (ω₁ k).val
+  have hu : u ∈ nonautoWords I n := mem_nonautoWords.mpr fun k ↦ (ω₁ k).property
+  have hu₂ : (fun k : Fin n ↦ (ω₂ k).val) = u := funext fun k ↦ congrArg Subtype.val (heq k).symm
   have hm₁ : nonautoCodingMap Ω Φ ω₁ ∈ nonautoComp Φ u '' Ω := h.nonautoCodingMap_mem_image ω₁ n
   have hm₂ : nonautoCodingMap Ω Φ ω₂ ∈ nonautoComp Φ u '' Ω := by
     simpa [hu₂] using h.nonautoCodingMap_mem_image ω₂ n
@@ -1313,12 +1320,12 @@ theorem injective_nonautoCodingMap (h : IsNonautonomousCIFS Ω I Φ) :
   by_contra hne
   have hex : ∃ m : ℕ, ω₁ m ≠ ω₂ m := not_forall.mp fun hall ↦ hne (funext hall)
   let m : ℕ := Nat.find hex
-  have hm_ne : (ω₁ m).1 ≠ (ω₂ m).1 := fun hv ↦ Nat.find_spec hex (Subtype.ext hv)
-  have hw_ne : (fun k : Fin (m + 1) ↦ (ω₁ k).1) ≠ (fun k : Fin (m + 1) ↦ (ω₂ k).1) :=
+  have hm_ne : (ω₁ m).val ≠ (ω₂ m).val := fun hv ↦ Nat.find_spec hex (Subtype.ext hv)
+  have hw_ne : (fun k : Fin (m + 1) ↦ (ω₁ k).val) ≠ (fun k : Fin (m + 1) ↦ (ω₂ k).val) :=
     fun hweq ↦ hm_ne (congrFun hweq (Fin.last m))
   have hdisj := h.pairwiseDisjoint_image_nonautoComp (m + 1)
-    (mem_nonautoWords.mpr fun k ↦ (ω₁ k).2)
-    (mem_nonautoWords.mpr fun k ↦ (ω₂ k).2) hw_ne
+    (mem_nonautoWords.mpr fun k ↦ (ω₁ k).property)
+    (mem_nonautoWords.mpr fun k ↦ (ω₂ k).property) hw_ne
   exact Set.disjoint_left.mp hdisj
     (h.nonautoCodingMap_mem_image ω₁ (m + 1))
     (hπ ▸ h.nonautoCodingMap_mem_image ω₂ (m + 1))
@@ -1355,8 +1362,8 @@ theorem bijOn_nonautoCodingMap (h : IsNonautonomousCIFS Ω I Φ) :
         _ = wn k (Fin.last k) := ih
   let ω : ∀ k : ℕ, ↥(I k) := fun k ↦
     ⟨wn k (Fin.last k), mem_nonautoWords.mp (hwn k).1 (Fin.last k)⟩
-  have hω_eq : ∀ n : ℕ, (fun j : Fin (n + 1) ↦ (ω j).1) = wn n := fun n ↦
-    funext fun j ↦ (hcoord j.1 n (Nat.le_of_lt_succ j.2)).symm
+  have hω_eq : ∀ n : ℕ, (fun j : Fin (n + 1) ↦ (ω j).val) = wn n := fun n ↦
+    funext fun j ↦ (hcoord j.val n (Nat.le_of_lt_succ j.isLt)).symm
   refine ⟨ω, trivial, dist_eq_zero.mp (le_antisymm ?_ dist_nonneg)⟩
   refine le_of_tendsto_of_tendsto' tendsto_const_nhds
     (show Filter.Tendsto (fun n : ℕ ↦ s ^ (n + 1) * Metric.diam Ω) Filter.atTop (𝓝 0) by
@@ -1410,12 +1417,12 @@ theorem continuous_nonautoCodingMap [TopologicalSpace ι] [T1Space ι]
       (continuous_apply (A := fun n : ℕ ↦ ↥(I n)) (k : ℕ))
   refine Filter.mem_of_superset (hU_open.mem_nhds (Set.mem_iInter.mpr fun _ ↦ rfl)) fun ω' hω' ↦ ?_
   calc dist (nonautoCodingMap Ω Φ ω') (nonautoCodingMap Ω Φ ω)
-      ≤ nonautoSupDerivNorm Ω Φ (fun k : Fin N ↦ (ω' k).1) * Metric.diam Ω :=
+      ≤ nonautoSupDerivNorm Ω Φ (fun k : Fin N ↦ (ω' k).val) * Metric.diam Ω :=
         h.dist_nonautoCodingMap_le fun k ↦ Set.mem_iInter.mp hω' k
     _ ≤ s ^ N * Metric.diam Ω :=
         mul_le_mul_of_nonneg_right
           (h.nonautoSupDerivNorm_le_pow hs.1.le hcontr
-            (mem_nonautoWords.mpr fun k ↦ (ω' k).2)) Metric.diam_nonneg
+            (mem_nonautoWords.mpr fun k ↦ (ω' k).property)) Metric.diam_nonneg
     _ < ε := hNs
 
 /-- **Symbolic coding homeomorphism** `(∀ n : ℕ, ↥(I n)) ≃ₜ ↥(nonautoLimitSet Ω I Φ)` when `ι` is

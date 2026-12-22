@@ -1,67 +1,61 @@
 module
 
-public import PaperLib.LinearAlgebra.TensorProduct.ModeProduct
+public import PaperLib.NumericalAnalysis.LinearAlgebra.TensorTrain.Rank
 public import PaperLib.LinearAlgebra.Matrix.MatrixSpectral
 
 /-!
 # Tensor Trains, Uniform-Mode Unfoldings, and TT-SVD Orthogonal Decompositions
 
-This module develops the finite-dimensional tensor-train (TT) format and its orthogonal
-projection geometry on uniform-mode real tensors `T : (Fin d → Fin n) → ℝ`, compatible with
-`PaperLib.LinearAlgebra.TensorProduct.OuterProduct`,
-`PaperLib.LinearAlgebra.TensorProduct.ModeProduct`, and
-`PaperLib.LinearAlgebra.Matrix.MatrixSpectral`:
+This module develops uniform-mode unfoldings and orthogonal projection geometry for
+finite-dimensional tensor-train decompositions `T : TensorTrain.TTDecomposition d (fun _ ↦ n) r ℝ`
+on uniform-mode real tensors `(Fin d → Fin n) → ℝ`, built directly on
+`TensorTrain.TTDecomposition`, `TensorTrain.prefixUnfolding`, and `TensorTrain.spliceIdxEquiv`:
 
 1. **Canonical index splittings and `k`-th unfoldings**:
-   `TensorTrain.finSplitEquiv`, `TensorTrain.finPrefixStepEquiv`,
-   `TensorTrain.finSuffixStepEquiv`, and `TensorTrain.unfolding`, together with Frobenius-norm
-   preservation (`TensorTrain.frobNormSq_unfolding`, `TensorTrain.frobNorm_unfolding`),
-   linearity (`unfolding_add`, `unfolding_sub`, `unfolding_smul`), and rank-one outer-product
-   factorization (`unfolding_outerProd`).
-2. **Tensor Train representation and prefix contractions**:
-   `TensorTrain`, `TensorTrain.eval`, `TensorTrain.prefixMat`, `TensorTrain.stepMat`,
-   `TensorTrain.prefixProj`, `TensorTrain.stepProj`, Kronecker step recurrence
-   (`TensorTrain.prefixMat_succ_eq_kronecker_mul`), full-prefix evaluation
-   (`TensorTrain.eval_eq_prefixMat_last`), and projected last-core reconstruction
-   (`TensorTrain.unfolding_eval_last_eq`).
+   `TensorTrain.finPrefixEquiv`, `TensorTrain.finSuffixEquiv`, `TensorTrain.finSplitEquiv`,
+   `TensorTrain.finPrefixStepEquiv`, `TensorTrain.finSuffixStepEquiv`, and
+   `TensorTrain.unfolding` (factored onto `TensorTrain.prefixUnfolding`), together with
+   Frobenius-norm preservation (`TensorTrain.frobNormSq_unfolding`,
+   `TensorTrain.frobNorm_unfolding`), linearity (`unfolding_add`, `unfolding_sub`,
+   `unfolding_smul`), and rank-one outer-product factorization (`unfolding_outerProd`).
+2. **Prefix unfolding matrices and orthogonal projectors**:
+   `TensorTrain.TTDecomposition.prefixUnfoldMat`, `TensorTrain.TTDecomposition.stepMat`,
+   `TensorTrain.TTDecomposition.prefixProj`, `TensorTrain.TTDecomposition.stepProj`, Kronecker step
+   recurrence (`TensorTrain.TTDecomposition.prefixUnfoldMat_succ_eq_kronecker_mul`), full-prefix
+   evaluation (`TensorTrain.TTDecomposition.eval_eq_prefixUnfoldMat_last`), and projected last-core
+   reconstruction (`TensorTrain.TTDecomposition.unfolding_eval_last_eq`).
 3. **Left-orthogonality and TT-SVD Pythagorean error decompositions**:
-   `TensorTrain.IsLeftOrthogonal`, preservation of orthonormal columns across all prefix matrices
-   (`TensorTrain.isOrthonormalCols_prefixMat`), the single-step Kronecker-projector isometry and
-   Pythagorean recursion (`TensorTrain.frobNormSq_stepProj_sub_eq`,
-   `TensorTrain.frobNormSq_proj_sub_eq_add`, `TensorTrain.frobNormSq_prefixProj_sub_eq_sum`), and
-   the final-core perturbation decomposition (`TensorTrain.frobNormSq_sub_eval_eq_add`).
+   `TensorTrain.TTDecomposition.IsLeftOrthogonal`, preservation of orthonormal columns across all
+   prefix matrices (`TensorTrain.TTDecomposition.isOrthonormalCols_prefixUnfoldMat`), the
+   single-step Kronecker-projector isometry and Pythagorean recursion
+   (`TensorTrain.TTDecomposition.frobNormSq_stepProj_sub_eq`,
+   `TensorTrain.TTDecomposition.frobNormSq_proj_sub_eq_add`,
+   `TensorTrain.TTDecomposition.frobNormSq_prefixProj_sub_eq_sum`), and the final-core perturbation
+   decomposition (`TensorTrain.TTDecomposition.frobNormSq_sub_eval_eq_add`).
 
 ## Main declarations
 
-- `TensorTrain.finSplitEquiv`, `TensorTrain.finPrefixStepEquiv`,
-  `TensorTrain.finSuffixStepEquiv`, `TensorTrain.unfolding`, `TensorTrain.frobNormSq_unfolding`,
+- `TensorTrain.finPrefixEquiv`, `TensorTrain.finSuffixEquiv`, `TensorTrain.finSplitEquiv`,
+  `TensorTrain.finPrefixStepEquiv`, `TensorTrain.finSuffixStepEquiv`, `TensorTrain.unfolding`,
+  `TensorTrain.rank_unfolding_eq_rank_prefixUnfolding`, `TensorTrain.frobNormSq_unfolding`,
   `TensorTrain.frobNorm_unfolding`, `TensorTrain.unfolding_outerProd`.
-- `TensorTrain`, `TensorTrain.eval`, `TensorTrain.prefixMat`, `TensorTrain.stepMat`,
-  `TensorTrain.prefixProj`, `TensorTrain.stepProj`, `TensorTrain.prefixMat_succ_eq_kronecker_mul`,
-  `TensorTrain.eval_eq_prefixMat_last`, `TensorTrain.unfolding_eval_last_eq`.
-- `TensorTrain.IsLeftOrthogonal`, `TensorTrain.isOrthonormalCols_prefixMat`,
-  `TensorTrain.frobNormSq_stepProj_sub_eq`, `TensorTrain.frobNormSq_proj_sub_eq_add`,
-  `TensorTrain.frobNormSq_prefixProj_sub_eq_sum`, `TensorTrain.frobNormSq_sub_eval_eq_add`.
+- `TensorTrain.TTDecomposition.prefixUnfoldMat`, `TensorTrain.TTDecomposition.stepMat`,
+  `TensorTrain.TTDecomposition.prefixProj`, `TensorTrain.TTDecomposition.stepProj`,
+  `TensorTrain.TTDecomposition.prefixUnfoldMat_succ_eq_kronecker_mul`,
+  `TensorTrain.TTDecomposition.eval_eq_prefixUnfoldMat_last`,
+  `TensorTrain.TTDecomposition.unfolding_eval_last_eq`.
+- `TensorTrain.TTDecomposition.IsLeftOrthogonal`,
+  `TensorTrain.TTDecomposition.isOrthonormalCols_prefixUnfoldMat`,
+  `TensorTrain.TTDecomposition.frobNormSq_stepProj_sub_eq`,
+  `TensorTrain.TTDecomposition.frobNormSq_proj_sub_eq_add`,
+  `TensorTrain.TTDecomposition.frobNormSq_prefixProj_sub_eq_sum`,
+  `TensorTrain.TTDecomposition.frobNormSq_sub_eval_eq_add`.
 - `TensorTrain.witnessLeftOrthogonalFinTwo`, `TensorTrain.witnessNonOrthogonalFinTwo`.
 -/
 
-@[expose] public section
+public section
 
 open scoped Kronecker Matrix
-
-/-- A real order-`d` **tensor train** (TT) with uniform physical mode size `n`, TT-ranks
-`rank : Fin (d + 1) → ℕ` satisfying boundary conditions `rank 0 = 1` and `rank (Fin.last d) = 1`,
-and matricized core tensors
-`core k : Matrix (Fin (rank k.castSucc) × Fin n) (Fin (rank k.succ)) ℝ`. -/
-structure TensorTrain (d n : ℕ) where
-  /-- TT-ranks `r_0, r_1, …, r_d` along the `d + 1` bonds. -/
-  rank : Fin (d + 1) → ℕ
-  /-- Left boundary rank condition `r_0 = 1`. -/
-  rank_zero : rank 0 = 1
-  /-- Right boundary rank condition `r_d = 1`. -/
-  rank_last : rank (Fin.last d) = 1
-  /-- Left-unfolded `k`-th TT-core of shape `(r_k ⋅ n) × r_{k+1}`. -/
-  core : (k : Fin d) → Matrix (Fin (rank k.castSucc) × Fin n) (Fin (rank k.succ)) ℝ
 
 namespace TensorTrain
 
@@ -71,54 +65,105 @@ open PaperLib.Matrix
 
 section IndexBijections
 
+/-- Canonical equivalence identifying `Fin k → α` with prefix-indexed tuples
+`(q : {q : Fin d // q.1 < k}) → α` for `k ≤ d`. -/
+@[expose] def finPrefixEquiv {α : Type*} (d k : ℕ) (hk : k ≤ d) :
+    (Fin k → α) ≃ ((q : {q : Fin d // q.val < k}) → α) where
+  toFun f q := f ⟨q.val.val, q.property⟩
+  invFun u i := u ⟨⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩, i.isLt⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- Forward application of `TensorTrain.finPrefixEquiv`. -/
+@[simp, grind =] theorem finPrefixEquiv_apply {α : Type*} (d k : ℕ) (hk : k ≤ d)
+    (f : Fin k → α) (q : {q : Fin d // q.val < k}) :
+    finPrefixEquiv d k hk f q = f ⟨q.val.val, q.property⟩ := rfl
+
+/-- Inverse application of `TensorTrain.finPrefixEquiv`. -/
+@[simp, grind =] theorem finPrefixEquiv_symm_apply {α : Type*} (d k : ℕ) (hk : k ≤ d)
+    (u : (q : {q : Fin d // q.val < k}) → α) (i : Fin k) :
+    (finPrefixEquiv d k hk).symm u i = u ⟨⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩, i.isLt⟩ := rfl
+
+/-- Canonical equivalence identifying `Fin (d - k) → α` with suffix-indexed tuples
+`(q : {q : Fin d // k ≤ q.1}) → α` for `k ≤ d`. -/
+@[expose] def finSuffixEquiv {α : Type*} (d k : ℕ) (hk : k ≤ d) :
+    (Fin (d - k) → α) ≃ ((q : {q : Fin d // k ≤ q.val}) → α) where
+  toFun g q := g ⟨q.val.val - k, by have := q.val.isLt; omega⟩
+  invFun v j := v ⟨⟨k + j.val, by omega⟩, Nat.le_add_right k j.val⟩
+  left_inv g := funext fun j ↦ congrArg g (Fin.ext (by dsimp; omega))
+  right_inv v := funext fun q ↦
+    congrArg v (Subtype.ext (Fin.ext (by have := q.property; dsimp; omega)))
+
+/-- Forward application of `TensorTrain.finSuffixEquiv`. -/
+@[simp, grind =] theorem finSuffixEquiv_apply {α : Type*} (d k : ℕ) (hk : k ≤ d)
+    (g : Fin (d - k) → α) (q : {q : Fin d // k ≤ q.val}) :
+    finSuffixEquiv d k hk g q = g ⟨q.val.val - k, by have := q.val.isLt; omega⟩ := rfl
+
+/-- Inverse application of `TensorTrain.finSuffixEquiv`. -/
+@[simp, grind =] theorem finSuffixEquiv_symm_apply {α : Type*} (d k : ℕ) (hk : k ≤ d)
+    (v : (q : {q : Fin d // k ≤ q.val}) → α) (j : Fin (d - k)) :
+    (finSuffixEquiv d k hk).symm v j = v ⟨⟨k + j.val, by omega⟩, Nat.le_add_right k j.val⟩ := rfl
+
 /-- Canonical bijection splitting a `d`-tuple `Fin d → α` into its prefix of length `k` and
 suffix of length `d - k` for any `k ≤ d`. -/
-def finSplitEquiv {α : Type*} (d k : ℕ) (hk : k ≤ d) :
+@[expose] def finSplitEquiv {α : Type*} (d k : ℕ) (hk : k ≤ d) :
     (Fin d → α) ≃ (Fin k → α) × (Fin (d - k) → α) where
   toFun idx :=
-    (fun i ↦ idx ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩,
-     fun j ↦ idx ⟨k + j.1, by omega⟩)
+    (fun i ↦ idx ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩,
+     fun j ↦ idx ⟨k + j.val, by omega⟩)
   invFun p t :=
-    if h : t.1 < k then p.1 ⟨t.1, h⟩ else p.2 ⟨t.1 - k, by omega⟩
+    if h : t.val < k then p.1 ⟨t.val, h⟩ else p.2 ⟨t.val - k, by omega⟩
   left_inv idx := by
-    funext t; by_cases h : t.1 < k
+    funext t; by_cases h : t.val < k
     · simp [h]
     · simp only [h, ↓reduceDIte]; exact congrArg idx (Fin.ext (by dsimp; omega))
   right_inv p := by
-    refine Prod.ext (funext fun i ↦ by simp [i.2]) (funext fun j ↦ ?_)
-    have hnot : ¬ (k + j.1 < k) := by omega
+    refine Prod.ext (funext fun i ↦ by simp [i.isLt]) (funext fun j ↦ ?_)
+    have hnot : ¬ (k + j.val < k) := by omega
     simp only [hnot, ↓reduceDIte]; exact congrArg p.2 (Fin.ext (by dsimp; omega))
 
 /-- Evaluation of the left component of `TensorTrain.finSplitEquiv`. -/
 @[simp, grind =] theorem finSplitEquiv_apply_fst {α : Type*} (d k : ℕ) (hk : k ≤ d)
     (idx : Fin d → α) (i : Fin k) :
-    (finSplitEquiv d k hk idx).1 i = idx ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩ := rfl
+    (finSplitEquiv d k hk idx).1 i = idx ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩ := rfl
 
 /-- Evaluation of the right component of `TensorTrain.finSplitEquiv`. -/
 @[simp, grind =] theorem finSplitEquiv_apply_snd {α : Type*} (d k : ℕ) (hk : k ≤ d)
     (idx : Fin d → α) (j : Fin (d - k)) :
-    (finSplitEquiv d k hk idx).2 j = idx ⟨k + j.1, by omega⟩ := rfl
+    (finSplitEquiv d k hk idx).2 j = idx ⟨k + j.val, by omega⟩ := rfl
 
 /-- Evaluation of `(TensorTrain.finSplitEquiv d k hk).symm` at an index `t : Fin d`. -/
 theorem finSplitEquiv_symm_apply {α : Type*} (d k : ℕ) (hk : k ≤ d)
     (p : (Fin k → α) × (Fin (d - k) → α)) (t : Fin d) :
     (finSplitEquiv d k hk).symm p t =
-      if h : t.1 < k then p.1 ⟨t.1, h⟩ else p.2 ⟨t.1 - k, by omega⟩ := rfl
+      if h : t.val < k then p.1 ⟨t.val, h⟩ else p.2 ⟨t.val - k, by omega⟩ := rfl
+
+/-- Compatibility identifying `(finSplitEquiv d k hk).symm` on `Fin n` with
+`TensorTrain.spliceIdxEquiv`. -/
+theorem finSplitEquiv_symm_eq_spliceIdxEquiv {d n : ℕ} (k : ℕ) (hk : k ≤ d)
+    (i : Fin k → Fin n) (j : Fin (d - k) → Fin n) :
+    (finSplitEquiv d k hk).symm (i, j) =
+      spliceIdxEquiv d (fun _ ↦ n) k (finPrefixEquiv d k hk i, finSuffixEquiv d k hk j) := by
+  funext t
+  rw [finSplitEquiv_symm_apply, spliceIdxEquiv_apply, spliceIdx_def]
+  by_cases h : t.val < k
+  · simp only [h, ↓reduceDIte]; rfl
+  · simp only [h, ↓reduceDIte]; rfl
 
 /-- Canonical prefix-step bijection appending one coordinate to a `k`-tuple to form a
 `(k + 1)`-tuple. -/
-def finPrefixStepEquiv {α : Type*} (k : ℕ) : (Fin k → α) × α ≃ (Fin (k + 1) → α) where
-  toFun p t := if h : t.1 < k then p.1 ⟨t.1, h⟩ else p.2
+@[expose] def finPrefixStepEquiv {α : Type*} (k : ℕ) : (Fin k → α) × α ≃ (Fin (k + 1) → α) where
+  toFun p t := if h : t.val < k then p.1 ⟨t.val, h⟩ else p.2
   invFun f := (fun i ↦ f i.castSucc, f (Fin.last k))
-  left_inv p := Prod.ext (funext fun i ↦ by simp [i.2]) (by simp)
+  left_inv p := Prod.ext (funext fun i ↦ by simp [i.isLt]) (by simp)
   right_inv f := by
-    funext t; by_cases h : t.1 < k
+    funext t; by_cases h : t.val < k
     · simp [h]
     · simp only [h, ↓reduceDIte]; exact congrArg f (Fin.ext (by simp; omega))
 
 /-- Evaluation of `TensorTrain.finPrefixStepEquiv` at an index `t : Fin (k + 1)`. -/
 theorem finPrefixStepEquiv_apply {α : Type*} (k : ℕ) (p : (Fin k → α) × α) (t : Fin (k + 1)) :
-    finPrefixStepEquiv k p t = if h : t.1 < k then p.1 ⟨t.1, h⟩ else p.2 := rfl
+    finPrefixStepEquiv k p t = if h : t.val < k then p.1 ⟨t.val, h⟩ else p.2 := rfl
 
 /-- Evaluation of `(TensorTrain.finPrefixStepEquiv k).symm` on `f : Fin (k + 1) → α`. -/
 @[simp, grind =] theorem finPrefixStepEquiv_symm_apply {α : Type*} (k : ℕ)
@@ -127,23 +172,23 @@ theorem finPrefixStepEquiv_apply {α : Type*} (k : ℕ) (p : (Fin k → α) × �
 
 /-- Canonical suffix-step bijection prepending one coordinate to a `(d - (k + 1))`-tuple to form a
 `(d - k)`-tuple for `k + 1 ≤ d`. -/
-def finSuffixStepEquiv {α : Type*} (d k : ℕ) (hk : k + 1 ≤ d) :
+@[expose] def finSuffixStepEquiv {α : Type*} (d k : ℕ) (hk : k + 1 ≤ d) :
     α × (Fin (d - (k + 1)) → α) ≃ (Fin (d - k) → α) where
-  toFun p t := if h : t.1 = 0 then p.1 else p.2 ⟨t.1 - 1, by omega⟩
-  invFun g := (g ⟨0, by omega⟩, fun j ↦ g ⟨j.1 + 1, by omega⟩)
+  toFun p t := if h : t.val = 0 then p.1 else p.2 ⟨t.val - 1, by omega⟩
+  invFun g := (g ⟨0, by omega⟩, fun j ↦ g ⟨j.val + 1, by omega⟩)
   left_inv p := by
     refine Prod.ext (by simp) (funext fun j ↦ ?_)
-    have hne : j.1 + 1 ≠ 0 := Nat.succ_ne_zero j.1
+    have hne : j.val + 1 ≠ 0 := Nat.succ_ne_zero j.val
     simp only [hne, ↓reduceDIte]; exact congrArg p.2 (Fin.ext rfl)
   right_inv g := by
-    funext t; by_cases h : t.1 = 0
+    funext t; by_cases h : t.val = 0
     · simp only [h, ↓reduceDIte]; exact congrArg g (Fin.ext (by dsimp; omega))
     · simp only [h, ↓reduceDIte]; exact congrArg g (Fin.ext (by dsimp; omega))
 
 /-- Evaluation of `TensorTrain.finSuffixStepEquiv` at `t : Fin (d - k)`. -/
 theorem finSuffixStepEquiv_apply {α : Type*} (d k : ℕ) (hk : k + 1 ≤ d)
     (p : α × (Fin (d - (k + 1)) → α)) (t : Fin (d - k)) :
-    finSuffixStepEquiv d k hk p t = if h : t.1 = 0 then p.1 else p.2 ⟨t.1 - 1, by omega⟩ := rfl
+    finSuffixStepEquiv d k hk p t = if h : t.val = 0 then p.1 else p.2 ⟨t.val - 1, by omega⟩ := rfl
 
 /-- Compatibility between `finSplitEquiv` at `k + 1` and `k` via `finPrefixStepEquiv` and
 `finSuffixStepEquiv`: shifting mode `k` from the prefix to the suffix leaves the assembled
@@ -155,15 +200,15 @@ theorem finSplitEquiv_symm_prefixStep {α : Type*} (d k : ℕ) (hk : k + 1 ≤ d
         (a, finSuffixStepEquiv d k hk (x, b)) := by
   funext t
   rw [finSplitEquiv_symm_apply, finSplitEquiv_symm_apply]
-  by_cases hlt : t.1 < k
-  · have hlt1 : t.1 < k + 1 := Nat.lt_succ_of_lt hlt
+  by_cases hlt : t.val < k
+  · have hlt1 : t.val < k + 1 := Nat.lt_succ_of_lt hlt
     simp [hlt, hlt1, finPrefixStepEquiv_apply]
-  · by_cases heq : t.1 = k
-    · have hlt1 : t.1 < k + 1 := by omega
-      have hsub : t.1 - k = 0 := by omega
+  · by_cases heq : t.val = k
+    · have hlt1 : t.val < k + 1 := by omega
+      have hsub : t.val - k = 0 := by omega
       simp [hlt, hlt1, hsub, finPrefixStepEquiv_apply, finSuffixStepEquiv_apply]
-    · have hnot1 : ¬ (t.1 < k + 1) := by omega
-      have hsub : t.1 - k ≠ 0 := by omega
+    · have hnot1 : ¬ (t.val < k + 1) := by omega
+      have hsub : t.val - k ≠ 0 := by omega
       simp only [hlt, hnot1, ↓reduceDIte, finSuffixStepEquiv_apply, hsub]
       exact congrArg b (Fin.ext (by dsimp; omega))
 
@@ -171,40 +216,49 @@ end IndexBijections
 
 section Unfolding
 
-/-- The canonical **`k`-th unfolding** (matricization) of a `d`-mode tensor
-`T : (Fin d → Fin n) → R` for `k ≤ d`, with rows indexed by the prefix `Fin k → Fin n` and
-columns indexed by the suffix `Fin (d - k) → Fin n`. -/
+/-- The canonical uniform-mode **`k`-th unfolding** (matricization) of a `d`-mode tensor
+`T : (Fin d → Fin n) → R` for `k ≤ d`, factored onto `TensorTrain.prefixUnfolding` via
+`finPrefixEquiv` and `finSuffixEquiv`. -/
 def unfolding {d n : ℕ} {R : Type*} (k : ℕ) (hk : k ≤ d) (T : (Fin d → Fin n) → R) :
     Matrix (Fin k → Fin n) (Fin (d - k) → Fin n) R :=
-  Matrix.of fun i j ↦ T ((finSplitEquiv d k hk).symm (i, j))
+  (prefixUnfolding T k).submatrix (finPrefixEquiv d k hk) (finSuffixEquiv d k hk)
 
 /-- Definitional expansion of `TensorTrain.unfolding`. -/
 theorem unfolding_def {d n : ℕ} {R : Type*} (k : ℕ) (hk : k ≤ d) (T : (Fin d → Fin n) → R) :
-    unfolding k hk T = Matrix.of fun i j ↦ T ((finSplitEquiv d k hk).symm (i, j)) := rfl
+    unfolding k hk T = Matrix.of fun i j ↦ T ((finSplitEquiv d k hk).symm (i, j)) := by
+  ext i j
+  simp [unfolding, finSplitEquiv_symm_eq_spliceIdxEquiv]
 
 /-- Entrywise evaluation of `TensorTrain.unfolding`. -/
 @[simp, grind =] theorem unfolding_apply {d n : ℕ} {R : Type*} (k : ℕ) (hk : k ≤ d)
     (T : (Fin d → Fin n) → R) (i : Fin k → Fin n) (j : Fin (d - k) → Fin n) :
-    unfolding k hk T i j = T ((finSplitEquiv d k hk).symm (i, j)) := rfl
+    unfolding k hk T i j = T ((finSplitEquiv d k hk).symm (i, j)) := by
+  simp [unfolding, finSplitEquiv_symm_eq_spliceIdxEquiv]
+
+/-- Matrix rank of `TensorTrain.unfolding` equals the rank of `TensorTrain.prefixUnfolding`. -/
+theorem rank_unfolding_eq_rank_prefixUnfolding {d n : ℕ} {R : Type*} [CommRing R]
+    (k : ℕ) (hk : k ≤ d) (T : (Fin d → Fin n) → R) :
+    (unfolding k hk T).rank = (prefixUnfolding T k).rank :=
+  Matrix.rank_submatrix (prefixUnfolding T k) (finPrefixEquiv d k hk) (finSuffixEquiv d k hk)
 
 /-- Unfolding the zero tensor yields the zero matrix. -/
 @[simp, grind =] theorem unfolding_zero {d n : ℕ} {R : Type*} [Zero R] (k : ℕ) (hk : k ≤ d) :
-    unfolding k hk (0 : (Fin d → Fin n) → R) = 0 := rfl
+    unfolding k hk (0 : (Fin d → Fin n) → R) = 0 := by ext i j; simp
 
 /-- `TensorTrain.unfolding` is additive. -/
 theorem unfolding_add {d n : ℕ} {R : Type*} [Add R] (k : ℕ) (hk : k ≤ d)
     (T₁ T₂ : (Fin d → Fin n) → R) :
-    unfolding k hk (T₁ + T₂) = unfolding k hk T₁ + unfolding k hk T₂ := rfl
+    unfolding k hk (T₁ + T₂) = unfolding k hk T₁ + unfolding k hk T₂ := by ext i j; simp
 
 /-- `TensorTrain.unfolding` preserves subtraction. -/
 theorem unfolding_sub {d n : ℕ} {R : Type*} [Sub R] (k : ℕ) (hk : k ≤ d)
     (T₁ T₂ : (Fin d → Fin n) → R) :
-    unfolding k hk (T₁ - T₂) = unfolding k hk T₁ - unfolding k hk T₂ := rfl
+    unfolding k hk (T₁ - T₂) = unfolding k hk T₁ - unfolding k hk T₂ := by ext i j; simp
 
 /-- `TensorTrain.unfolding` commutes with scalar multiplication. -/
 theorem unfolding_smul {d n : ℕ} {α R : Type*} [SMul α R] (k : ℕ) (hk : k ≤ d) (c : α)
     (T : (Fin d → Fin n) → R) :
-    unfolding k hk (c • T) = c • unfolding k hk T := rfl
+    unfolding k hk (c • T) = c • unfolding k hk T := by ext i j; simp
 
 /-- Step-shift compatibility between the `(k + 1)`-th and `k`-th unfoldings. -/
 theorem unfolding_succ_prefixStep {d n : ℕ} {R : Type*} (k : ℕ) (hk : k + 1 ≤ d)
@@ -219,19 +273,19 @@ theorem unfolding_outerProd {d n : ℕ} {R : Type*} [CommSemiring R]
     (k : ℕ) (hk : k ≤ d) (u : Fin d → Fin n → R) :
     unfolding k hk (Matrix.outerProd u) =
       Matrix.vecMulVec
-        (Matrix.outerProd fun i : Fin k ↦ u ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩)
-        (Matrix.outerProd fun j : Fin (d - k) ↦ u ⟨k + j.1, by omega⟩) := by
+        (Matrix.outerProd fun i : Fin k ↦ u ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩)
+        (Matrix.outerProd fun j : Fin (d - k) ↦ u ⟨k + j.val, by omega⟩) := by
   ext a b
   simp only [unfolding_apply, Matrix.outerProd_apply, Matrix.vecMulVec_apply]
   let e : Fin k ⊕ Fin (d - k) ≃ Fin d := finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hk))
   rw [← e.prod_comp, Fintype.prod_sum_type]
   congr 1
   · refine Finset.prod_congr rfl fun i _ ↦ ?_
-    have hlt : (e (Sum.inl i)).1 < k := by simp [e, i.2]
+    have hlt : (e (Sum.inl i)).val < k := by simp [e, i.isLt]
     simp only [finSplitEquiv_symm_apply, hlt, ↓reduceDIte]
     exact congrArg₂ u (Fin.ext (by simp [e])) (congrArg a (Fin.ext (by simp [e])))
   · refine Finset.prod_congr rfl fun j _ ↦ ?_
-    have hnot : ¬ ((e (Sum.inr j)).1 < k) := by simp [e]
+    have hnot : ¬ ((e (Sum.inr j)).val < k) := by simp [e]
     simp only [finSplitEquiv_symm_apply, hnot, ↓reduceDIte]
     exact congrArg₂ u (Fin.ext (by simp [e])) (congrArg b (Fin.ext (by simp [e])))
 
@@ -240,8 +294,11 @@ theorem unfolding_outerProd {d n : ℕ} {R : Type*} [CommSemiring R]
 theorem frobNormSq_unfolding {d n : ℕ} (k : ℕ) (hk : k ≤ d) (T : (Fin d → Fin n) → ℝ) :
     ∑ i : Fin k → Fin n, ∑ j : Fin (d - k) → Fin n, (unfolding k hk T i j) ^ 2 =
       ∑ idx : Fin d → Fin n, (T idx) ^ 2 := by
+  simp_rw [unfolding_apply, finSplitEquiv_symm_eq_spliceIdxEquiv]
   rw [← Fintype.sum_prod_type']
-  exact (finSplitEquiv d k hk).symm.sum_comp fun idx ↦ (T idx) ^ 2
+  let e := (Equiv.prodCongr (finPrefixEquiv d k hk) (finSuffixEquiv d k hk)).trans
+    (spliceIdxEquiv d (fun _ ↦ n) k)
+  exact e.sum_comp fun idx ↦ (T idx) ^ 2
 
 /-- Matrix Frobenius norm `PaperLib.Matrix.frobNorm` of `unfolding k hk T` equals the tensor
 Frobenius norm `Matrix.frobeniusNorm T`. -/
@@ -259,181 +316,219 @@ theorem frobNorm_sq_unfolding {d n : ℕ} (k : ℕ) (hk : k ≤ d) (T : (Fin d �
 
 end Unfolding
 
-/-! ### 2. Tensor Train evaluation, prefix matrices, and projectors -/
+/-- General matrix Frobenius Pythagorean identity: if `Aᵀ * B = 0`, then
+`‖A + B‖_F^2 = ‖A‖_F^2 + ‖B‖_F^2`. -/
+theorem frobNorm_add_sq_of_transpose_mul_eq_zero {m q : Type*}
+    [Fintype m] [Fintype q] {A B : Matrix m q ℝ} (h : Aᵀ * B = 0) :
+    frobNorm (A + B) ^ 2 = frobNorm A ^ 2 + frobNorm B ^ 2 := by
+  rw [frobNorm_sq_eq_sum_sq, frobNorm_sq_eq_sum_sq, frobNorm_sq_eq_sum_sq]
+  have hcross : ∑ i : m, ∑ j : q, A i j * B i j = 0 := by
+    rw [Finset.sum_comm]
+    refine Finset.sum_eq_zero fun j _ ↦ ?_
+    have hj := congr_fun (congr_fun h j) j
+    rw [Matrix.mul_apply, Matrix.zero_apply] at hj
+    exact hj
+  have hadd : ∑ i : m, ∑ j : q, ((A + B) i j) ^ 2 =
+      ∑ i : m, ∑ j : q, ((A i j) ^ 2 + (B i j) ^ 2 + 2 * (A i j * B i j)) :=
+    Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
+      simp only [Matrix.add_apply]; ring
+  rw [hadd]
+  simp_rw [Finset.sum_add_distrib, ← Finset.mul_sum]
+  rw [hcross]
+  ring
 
-section CoreAndPrefix
+/-! ### 2. Prefix unfolding matrices, Kronecker step matrices, and orthogonal projectors -/
 
-variable {d n : ℕ}
+namespace TTDecomposition
 
-/-- The unique bond index `0 : Fin (G.rank (Fin.last d))` at the right boundary (where
-`G.rank (Fin.last d) = 1`). -/
-def lastRankIdx (G : TensorTrain d n) : Fin (G.rank (Fin.last d)) :=
-  ⟨0, G.rank_last.symm ▸ Nat.zero_lt_one⟩
+section PrefixAndProjectors
 
-/-- The `k`-th core `G.core ⟨k, hk⟩` with bond indices indexed directly by
-`⟨k, Nat.lt_succ_of_le (Nat.le_of_succ_le hk)⟩` and `⟨k + 1, Nat.lt_succ_of_le hk⟩`. -/
-def coreAt (G : TensorTrain d n) (k : ℕ) (hk : k + 1 ≤ d) :
-    Matrix (Fin (G.rank ⟨k, Nat.lt_succ_of_le (Nat.le_of_succ_le hk)⟩) × Fin n)
-      (Fin (G.rank ⟨k + 1, Nat.lt_succ_of_le hk⟩)) ℝ :=
-  G.core ⟨k, hk⟩
+private def extendPrefixIdx {d n : ℕ} (k : ℕ) (_hk : k + 1 ≤ d)
+    (f : Fin (k + 1) → Fin n) (p : Fin d) : Fin n :=
+  if h : p.val < k + 1 then f ⟨p.val, h⟩ else f ⟨0, Nat.zero_lt_succ k⟩
 
-/-- Definitional expansion of `TensorTrain.coreAt`. -/
-theorem coreAt_def (G : TensorTrain d n) (k : ℕ) (hk : k + 1 ≤ d) :
-    G.coreAt k hk = G.core ⟨k, hk⟩ := rfl
+variable {d n : ℕ} {r : Fin (d + 1) → ℕ}
 
-/-- Entrywise evaluation of `TensorTrain.coreAt`. -/
-@[simp, grind =] theorem coreAt_apply (G : TensorTrain d n) (k : ℕ) (hk : k + 1 ≤ d)
-    (p : Fin (G.rank ⟨k, Nat.lt_succ_of_le (Nat.le_of_succ_le hk)⟩) × Fin n)
-    (β : Fin (G.rank ⟨k + 1, Nat.lt_succ_of_le hk⟩)) :
-    G.coreAt k hk p β = G.core ⟨k, hk⟩ p β := rfl
+/-- Left-unfolded `k`-th core matrix `coreLeftMat (T.cores ⟨k, hk⟩)` typed with explicit bond
+indices `⟨k, _⟩` and `⟨k + 1, _⟩`. -/
+@[expose] def coreMat (T : TTDecomposition d (fun _ ↦ n) r ℝ) (k : ℕ) (hk : k + 1 ≤ d) :
+    Matrix (Fin (r ⟨k, Nat.lt_succ_of_le (Nat.le_of_succ_le hk)⟩) × Fin n)
+      (Fin (r ⟨k + 1, Nat.lt_succ_of_le hk⟩)) ℝ :=
+  coreLeftMat (T.cores ⟨k, hk⟩)
 
-/-- Recursive prefix contraction vector along modes `0, …, k - 1` at a multi-index
-`idx : Fin d → Fin n`. -/
-def contractPrefix (G : TensorTrain d n) (idx : Fin d → Fin n) :
-    (k : ℕ) → (hk : k ≤ d) → Fin (G.rank ⟨k, Nat.lt_succ_of_le hk⟩) → ℝ
-  | 0, _ => fun _ ↦ 1
-  | k + 1, hk => fun β ↦
-      ∑ α : Fin (G.rank ⟨k, Nat.lt_succ_of_le (Nat.le_of_succ_le hk)⟩),
-        G.contractPrefix idx k (Nat.le_of_succ_le hk) α * G.core ⟨k, hk⟩ (α, idx ⟨k, hk⟩) β
+/-- Entrywise evaluation of `TensorTrain.TTDecomposition.coreMat`. -/
+@[simp, grind =] theorem coreMat_apply (T : TTDecomposition d (fun _ ↦ n) r ℝ) (k : ℕ)
+    (hk : k + 1 ≤ d) (α : Fin (r ⟨k, Nat.lt_succ_of_le (Nat.le_of_succ_le hk)⟩)) (x : Fin n)
+    (β : Fin (r ⟨k + 1, Nat.lt_succ_of_le hk⟩)) :
+    T.coreMat k hk (α, x) β = T.cores ⟨k, hk⟩ α x β := by
+  rw [coreMat, coreLeftMat_apply]
 
-/-- Base case `k = 0` of `TensorTrain.contractPrefix`. -/
-@[simp, grind =] theorem contractPrefix_zero (G : TensorTrain d n) (idx : Fin d → Fin n)
-    (h₀ : 0 ≤ d) (β : Fin (G.rank 0)) :
-    G.contractPrefix idx 0 h₀ β = 1 := rfl
-
-/-- Step equation `k + 1` of `TensorTrain.contractPrefix`. -/
-@[simp, grind =] theorem contractPrefix_succ (G : TensorTrain d n) (idx : Fin d → Fin n)
-    (k : ℕ) (hk : k + 1 ≤ d) (β : Fin (G.rank ⟨k + 1, Nat.lt_succ_of_le hk⟩)) :
-    G.contractPrefix idx (k + 1) hk β =
-      ∑ α : Fin (G.rank ⟨k, Nat.lt_succ_of_le (Nat.le_of_succ_le hk)⟩),
-        G.contractPrefix idx k (Nat.le_of_succ_le hk) α * G.core ⟨k, hk⟩ (α, idx ⟨k, hk⟩) β := rfl
-
-/-- Evaluation `G.eval idx` of a tensor train `G : TensorTrain d n` at a multi-index
-`idx : Fin d → Fin n`, defined by contracting all `d` core slices sequentially. -/
-def eval (G : TensorTrain d n) (idx : Fin d → Fin n) : ℝ :=
-  G.contractPrefix idx d le_rfl G.lastRankIdx
-
-/-- Definitional expansion of `TensorTrain.eval`. -/
-theorem eval_def (G : TensorTrain d n) (idx : Fin d → Fin n) :
-    G.eval idx = G.contractPrefix idx d le_rfl G.lastRankIdx := rfl
-
-/-- Recursive prefix contraction matrix
-`G.prefixMat k hk : Matrix (Fin k → Fin n) (Fin (G.rank ⟨k, _⟩)) ℝ`, built from the `1 × 1`
-identity at `k = 0` by contracting `(prefixMat k ⊗ₖ 1)` with `G.core k` along
-`finPrefixStepEquiv k`. -/
-def prefixMat (G : TensorTrain d n) :
+/-- Matricized `k`-th prefix contraction matrix
+`T.prefixUnfoldMat k hk : Matrix (Fin k → Fin n) (Fin (r ⟨k, _⟩)) ℝ` of a uniform-mode
+`TTDecomposition`, built directly from row `0` of `TTDecomposition.prefixMat`. -/
+def prefixUnfoldMat [NeZero (r 0)] (T : TTDecomposition d (fun _ ↦ n) r ℝ) :
     (k : ℕ) → (hk : k ≤ d) →
-      Matrix (Fin k → Fin n) (Fin (G.rank ⟨k, Nat.lt_succ_of_le hk⟩)) ℝ
-  | 0, _ => Matrix.of fun _ _ ↦ 1
-  | k + 1, hk =>
-      ((G.prefixMat k (Nat.le_of_succ_le hk) ⊗ₖ (1 : Matrix (Fin n) (Fin n) ℝ)) *
-        G.coreAt k hk).submatrix (finPrefixStepEquiv k).symm id
+      Matrix (Fin k → Fin n) (Fin (r ⟨k, Nat.lt_succ_of_le hk⟩)) ℝ
+  | 0, _ => Matrix.of fun _ β ↦ if β.val = 0 then (1 : ℝ) else 0
+  | k + 1, hk => Matrix.of fun f β ↦
+      T.prefixMat (k + 1) hk (extendPrefixIdx k hk f) ⟨0, NeZero.pos (r 0)⟩ β
 
-/-- Base case `k = 0` of `TensorTrain.prefixMat`. -/
-@[simp, grind =] theorem prefixMat_zero (G : TensorTrain d n) (h₀ : 0 ≤ d) :
-    G.prefixMat 0 h₀ = Matrix.of fun _ _ ↦ 1 := rfl
+/-- Base-case entrywise evaluation of `TTDecomposition.prefixUnfoldMat` at `k = 0`. -/
+@[simp, grind =] theorem prefixUnfoldMat_zero_apply [NeZero (r 0)]
+    (T : TTDecomposition d (fun _ ↦ n) r ℝ) (h₀ : 0 ≤ d) (f : Fin 0 → Fin n)
+    (β : Fin (r ⟨0, Nat.lt_succ_of_le h₀⟩)) :
+    T.prefixUnfoldMat 0 h₀ f β = if β.val = 0 then (1 : ℝ) else 0 := by
+  rfl
 
-/-- The Kronecker-lifted step matrix `(prefixMat k ⊗ₖ 1)` reindexed to rows `Fin (k + 1) → Fin n`
-via `(finPrefixStepEquiv k).symm`. -/
-def stepMat (G : TensorTrain d n) (k : ℕ) (hk : k + 1 ≤ d) :
+/-- Base case `k = 0` of `TTDecomposition.prefixUnfoldMat` when `r 0 = 1`. -/
+theorem prefixUnfoldMat_zero [NeZero (r 0)] (T : TTDecomposition d (fun _ ↦ n) r ℝ)
+    (h₀ : 0 ≤ d) (hr0 : r 0 = 1) :
+    T.prefixUnfoldMat 0 h₀ = Matrix.of fun _ _ ↦ 1 := by
+  ext f β
+  have hβ : β.val = 0 := by
+    have hlt : β.val < r ⟨0, Nat.lt_succ_of_le h₀⟩ := β.isLt
+    have hr : r ⟨0, Nat.lt_succ_of_le h₀⟩ = 1 := hr0
+    omega
+  rw [prefixUnfoldMat_zero_apply, Matrix.of_apply]
+  simp [hβ]
+
+/-- `TTDecomposition.prefixUnfoldMat` coincides entrywise with row `0` of
+`TTDecomposition.prefixMat`. -/
+theorem prefixUnfoldMat_apply_eq_prefixMat [NeZero (r 0)]
+    (T : TTDecomposition d (fun _ ↦ n) r ℝ) (k : ℕ) (hk : k ≤ d) (idx : Fin d → Fin n)
+    (β : Fin (r ⟨k, Nat.lt_succ_of_le hk⟩)) :
+    T.prefixUnfoldMat k hk (fun i : Fin k ↦ idx ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩) β =
+      T.prefixMat k hk idx ⟨0, NeZero.pos (r 0)⟩ β := by
+  cases k with
+  | zero =>
+    rw [prefixUnfoldMat_zero_apply, prefixMat_zero, Matrix.one_apply]
+    split_ifs with h1 h2 h3
+    · rfl
+    · exact False.elim (h2 (Fin.ext h1.symm))
+    · exact False.elim (h1 (congrArg Fin.val h3).symm)
+    · rfl
+  | succ k =>
+    change T.prefixMat (k + 1) hk (extendPrefixIdx k hk _) ⟨0, NeZero.pos (r 0)⟩ β = _
+    have heq := T.prefixMat_eq_of_eq_lt (k + 1) hk
+      (i := extendPrefixIdx k hk (fun i : Fin (k + 1) ↦ idx ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩))
+      (j := idx) fun q hq ↦ by simp [extendPrefixIdx, hq]
+    rw [heq]
+
+/-- Full tensor-train evaluation equals column `0` of the final prefix unfolding matrix
+`T.prefixUnfoldMat d le_rfl`. -/
+theorem eval_eq_prefixUnfoldMat_last [NeZero (r 0)] [NeZero (r (Fin.last d))]
+    (T : TTDecomposition d (fun _ ↦ n) r ℝ) (idx : Fin d → Fin n) :
+    T.eval idx = T.prefixUnfoldMat d le_rfl idx ⟨0, NeZero.pos (r (Fin.last d))⟩ := by
+  rw [eval_def]
+  exact (T.prefixUnfoldMat_apply_eq_prefixMat d le_rfl idx _).symm
+
+/-- Entrywise step recurrence for `TTDecomposition.prefixUnfoldMat`. -/
+theorem prefixUnfoldMat_succ_apply [NeZero (r 0)] (T : TTDecomposition d (fun _ ↦ n) r ℝ)
+    (k : ℕ) (hk : k + 1 ≤ d) (f : Fin (k + 1) → Fin n)
+    (β : Fin (r ⟨k + 1, Nat.lt_succ_of_le hk⟩)) :
+    T.prefixUnfoldMat (k + 1) hk f β =
+      ∑ α : Fin (r ⟨k, Nat.lt_succ_of_le (Nat.le_of_succ_le hk)⟩),
+        T.prefixUnfoldMat k (Nat.le_of_succ_le hk) (fun i ↦ f i.castSucc) α *
+          T.cores ⟨k, hk⟩ α (f (Fin.last k)) β := by
+  change T.prefixMat (k + 1) hk (extendPrefixIdx k hk f) ⟨0, NeZero.pos (r 0)⟩ β = _
+  rw [prefixMat_succ, Matrix.mul_apply]
+  refine Finset.sum_congr rfl fun α _ ↦ ?_
+  have hklt : k < k + 1 := Nat.lt_succ_self k
+  have h1 : T.prefixMat k (Nat.le_of_succ_le hk) (extendPrefixIdx k hk f)
+      ⟨0, NeZero.pos (r 0)⟩ α =
+      T.prefixUnfoldMat k (Nat.le_of_succ_le hk) (fun i ↦ f i.castSucc) α := by
+    rw [← T.prefixUnfoldMat_apply_eq_prefixMat k (Nat.le_of_succ_le hk) (extendPrefixIdx k hk f) α]
+    congr 1; funext i
+    simp [extendPrefixIdx, Nat.lt_succ_of_lt i.isLt]; rfl
+  have h2 : T.slice ⟨k, hk⟩ (extendPrefixIdx k hk f ⟨k, hk⟩) α β =
+      T.cores ⟨k, hk⟩ α (f (Fin.last k)) β := by
+    rw [slice_apply]
+    simp [extendPrefixIdx, hklt, Fin.last]
+  rw [h1, h2]
+
+/-- The Kronecker-lifted step matrix `(prefixUnfoldMat k ⊗ₖ 1)` reindexed to rows
+`Fin (k + 1) → Fin n` via `(finPrefixStepEquiv k).symm`. -/
+def stepMat [NeZero (r 0)] (T : TTDecomposition d (fun _ ↦ n) r ℝ) (k : ℕ) (hk : k + 1 ≤ d) :
     Matrix (Fin (k + 1) → Fin n)
-      (Fin (G.rank ⟨k, Nat.lt_succ_of_le (Nat.le_of_succ_le hk)⟩) × Fin n) ℝ :=
-  (G.prefixMat k (Nat.le_of_succ_le hk) ⊗ₖ (1 : Matrix (Fin n) (Fin n) ℝ)).submatrix
+      (Fin (r ⟨k, Nat.lt_succ_of_le (Nat.le_of_succ_le hk)⟩) × Fin n) ℝ :=
+  (T.prefixUnfoldMat k (Nat.le_of_succ_le hk) ⊗ₖ (1 : Matrix (Fin n) (Fin n) ℝ)).submatrix
     (finPrefixStepEquiv k).symm id
 
-/-- Definitional expansion of `TensorTrain.stepMat`. -/
-theorem stepMat_def (G : TensorTrain d n) (k : ℕ) (hk : k + 1 ≤ d) :
-    G.stepMat k hk =
-      (G.prefixMat k (Nat.le_of_succ_le hk) ⊗ₖ (1 : Matrix (Fin n) (Fin n) ℝ)).submatrix
-        (finPrefixStepEquiv k).symm id := rfl
+/-- Definitional expansion of `TTDecomposition.stepMat`. -/
+theorem stepMat_def [NeZero (r 0)] (T : TTDecomposition d (fun _ ↦ n) r ℝ)
+    (k : ℕ) (hk : k + 1 ≤ d) :
+    T.stepMat k hk =
+      (T.prefixUnfoldMat k (Nat.le_of_succ_le hk) ⊗ₖ (1 : Matrix (Fin n) (Fin n) ℝ)).submatrix
+        (finPrefixStepEquiv k).symm id := by rfl
 
-/-- Step factorization `prefixMat (k + 1) = stepMat k * coreAt k`. -/
-theorem prefixMat_succ_eq_stepMat_mul (G : TensorTrain d n) (k : ℕ) (hk : k + 1 ≤ d) :
-    G.prefixMat (k + 1) hk = G.stepMat k hk * G.coreAt k hk := by
+/-- Step factorization `prefixUnfoldMat (k + 1) = stepMat k * T.coreMat k hk`. -/
+theorem prefixUnfoldMat_succ_eq_stepMat_mul [NeZero (r 0)]
+    (T : TTDecomposition d (fun _ ↦ n) r ℝ) (k : ℕ) (hk : k + 1 ≤ d) :
+    T.prefixUnfoldMat (k + 1) hk = T.stepMat k hk * T.coreMat k hk := by
   ext f β
-  simp [prefixMat, stepMat, Matrix.mul_apply]
-
-/-- Reindexing `prefixMat (k + 1)` by `finPrefixStepEquiv k` recovers the Kronecker contraction
-`(prefixMat k ⊗ₖ 1) * coreAt k`. -/
-theorem prefixMat_succ_eq_kronecker_mul (G : TensorTrain d n) (k : ℕ) (hk : k + 1 ≤ d) :
-    (G.prefixMat (k + 1) hk).submatrix (finPrefixStepEquiv k) id =
-      (G.prefixMat k (Nat.le_of_succ_le hk) ⊗ₖ (1 : Matrix (Fin n) (Fin n) ℝ)) *
-        G.coreAt k hk := by
-  ext p β
-  simp [prefixMat]
-
-/-- Entrywise step recurrence for `TensorTrain.prefixMat`. -/
-theorem prefixMat_succ_apply (G : TensorTrain d n) (k : ℕ) (hk : k + 1 ≤ d)
-    (f : Fin (k + 1) → Fin n) (β : Fin (G.rank ⟨k + 1, Nat.lt_succ_of_le hk⟩)) :
-    G.prefixMat (k + 1) hk f β =
-      ∑ α : Fin (G.rank ⟨k, Nat.lt_succ_of_le (Nat.le_of_succ_le hk)⟩),
-        G.prefixMat k (Nat.le_of_succ_le hk) (fun i ↦ f i.castSucc) α *
-          G.core ⟨k, hk⟩ (α, f (Fin.last k)) β := by
-  simp only [prefixMat, Matrix.submatrix_apply, finPrefixStepEquiv_symm_apply, id_eq,
-    Matrix.mul_apply, Fintype.sum_prod_type, Matrix.kroneckerMap_apply, Matrix.one_apply,
-    coreAt_apply]
+  rw [prefixUnfoldMat_succ_apply, Matrix.mul_apply, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun α _ ↦ ?_
   rw [Finset.sum_eq_single (f (Fin.last k))]
-  · simp
+  · simp [stepMat, Matrix.kroneckerMap_apply]
   · intro x _ hx
-    simp [Ne.symm hx]
+    simp [stepMat, Matrix.kroneckerMap_apply, Ne.symm hx]
   · intro h
     exact False.elim (h (Finset.mem_univ _))
 
-/-- `TensorTrain.contractPrefix` coincides with evaluating `TensorTrain.prefixMat` on the length-`k`
-prefix of `idx`. -/
-theorem contractPrefix_eq_prefixMat (G : TensorTrain d n) (idx : Fin d → Fin n)
-    (k : ℕ) (hk : k ≤ d) (β : Fin (G.rank ⟨k, Nat.lt_succ_of_le hk⟩)) :
-    G.contractPrefix idx k hk β =
-      G.prefixMat k hk (fun i : Fin k ↦ idx ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩) β := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [contractPrefix_succ, prefixMat_succ_apply]
-    refine Finset.sum_congr rfl fun α _ ↦ ?_
-    rw [ih (Nat.le_of_succ_le hk)]
-    rfl
+/-- Reindexing `prefixUnfoldMat (k + 1)` by `finPrefixStepEquiv k` recovers the Kronecker
+contraction `(prefixUnfoldMat k ⊗ₖ 1) * T.coreMat k hk`. -/
+theorem prefixUnfoldMat_succ_eq_kronecker_mul [NeZero (r 0)]
+    (T : TTDecomposition d (fun _ ↦ n) r ℝ) (k : ℕ) (hk : k + 1 ≤ d) :
+    (T.prefixUnfoldMat (k + 1) hk).submatrix (finPrefixStepEquiv k) id =
+      (T.prefixUnfoldMat k (Nat.le_of_succ_le hk) ⊗ₖ (1 : Matrix (Fin n) (Fin n) ℝ)) *
+        T.coreMat k hk := by
+  ext p β
+  rw [Matrix.submatrix_apply, id_eq, prefixUnfoldMat_succ_eq_stepMat_mul, Matrix.mul_apply,
+    Matrix.mul_apply]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  simp [stepMat]
 
-/-- Full tensor-train evaluation equals the unique column of the final prefix matrix `prefixMat d`.
--/
-theorem eval_eq_prefixMat_last (G : TensorTrain d n) (idx : Fin d → Fin n) :
-    G.eval idx = G.prefixMat d le_rfl idx G.lastRankIdx := by
-  simpa [eval_def] using G.contractPrefix_eq_prefixMat idx d le_rfl G.lastRankIdx
-
-/-- The prefix Gram projector `P_k = prefixMat k * (prefixMat k)ᵀ`. -/
-def prefixProj (G : TensorTrain d n) (k : ℕ) (hk : k ≤ d) :
+/-- The prefix Gram projector `P_k = prefixUnfoldMat k * (prefixUnfoldMat k)ᵀ`. -/
+def prefixProj [NeZero (r 0)] (T : TTDecomposition d (fun _ ↦ n) r ℝ) (k : ℕ) (hk : k ≤ d) :
     Matrix (Fin k → Fin n) (Fin k → Fin n) ℝ :=
-  G.prefixMat k hk * (G.prefixMat k hk)ᵀ
+  T.prefixUnfoldMat k hk * (T.prefixUnfoldMat k hk)ᵀ
 
-/-- Definitional expansion of `TensorTrain.prefixProj`. -/
-theorem prefixProj_def (G : TensorTrain d n) (k : ℕ) (hk : k ≤ d) :
-    G.prefixProj k hk = G.prefixMat k hk * (G.prefixMat k hk)ᵀ := rfl
+/-- Definitional expansion of `TTDecomposition.prefixProj`. -/
+theorem prefixProj_def [NeZero (r 0)] (T : TTDecomposition d (fun _ ↦ n) r ℝ)
+    (k : ℕ) (hk : k ≤ d) :
+    T.prefixProj k hk = T.prefixUnfoldMat k hk * (T.prefixUnfoldMat k hk)ᵀ := by rfl
 
-/-- At `k = 0`, `G.prefixProj 0 h₀ = 1` (using `G.rank_zero : G.rank 0 = 1`). -/
-@[simp] theorem prefixProj_zero (G : TensorTrain d n) (h₀ : 0 ≤ d) :
-    G.prefixProj 0 h₀ = 1 := by
+/-- At `k = 0`, `T.prefixProj 0 h₀ = 1`. -/
+@[simp] theorem prefixProj_zero [NeZero (r 0)] (T : TTDecomposition d (fun _ ↦ n) r ℝ)
+    (h₀ : 0 ≤ d) : T.prefixProj 0 h₀ = 1 := by
   ext f g
   have hfg : f = g := Subsingleton.elim f g
   subst hfg
-  have h0 : G.rank ⟨0, Nat.lt_succ_of_le h₀⟩ = 1 := G.rank_zero
   rw [prefixProj_def, Matrix.mul_apply, Matrix.one_apply_eq]
-  change ∑ _ : Fin (G.rank ⟨0, Nat.lt_succ_of_le h₀⟩), (1 : ℝ) * 1 = 1
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, h0]
-  simp
+  simp only [Matrix.transpose_apply, prefixUnfoldMat_zero_apply]
+  rw [Finset.sum_eq_single ⟨0, NeZero.pos (r 0)⟩]
+  · simp
+  · intro β _ hβ
+    have hne : β.val ≠ 0 := fun h ↦ hβ (Fin.ext h)
+    simp [hne]
+  · intro h
+    exact False.elim (h (Finset.mem_univ _))
 
 /-- The step Kronecker projector `Q_k = stepMat k * (stepMat k)ᵀ` on `Fin (k + 1) → Fin n`. -/
-def stepProj (G : TensorTrain d n) (k : ℕ) (hk : k + 1 ≤ d) :
+def stepProj [NeZero (r 0)] (T : TTDecomposition d (fun _ ↦ n) r ℝ) (k : ℕ) (hk : k + 1 ≤ d) :
     Matrix (Fin (k + 1) → Fin n) (Fin (k + 1) → Fin n) ℝ :=
-  G.stepMat k hk * (G.stepMat k hk)ᵀ
+  T.stepMat k hk * (T.stepMat k hk)ᵀ
 
-/-- Definitional expansion of `TensorTrain.stepProj`. -/
-theorem stepProj_def (G : TensorTrain d n) (k : ℕ) (hk : k + 1 ≤ d) :
-    G.stepProj k hk = G.stepMat k hk * (G.stepMat k hk)ᵀ := rfl
+/-- Definitional expansion of `TTDecomposition.stepProj`. -/
+theorem stepProj_def [NeZero (r 0)] (T : TTDecomposition d (fun _ ↦ n) r ℝ)
+    (k : ℕ) (hk : k + 1 ≤ d) :
+    T.stepProj k hk = T.stepMat k hk * (T.stepMat k hk)ᵀ := by rfl
 
-/-- Reindexing `G.stepProj k hk` by `finPrefixStepEquiv k` yields `G.prefixProj k _ ⊗ₖ 1`. -/
-theorem stepProj_submatrix (G : TensorTrain d n) (k : ℕ) (hk : k + 1 ≤ d) :
-    (G.stepProj k hk).submatrix (finPrefixStepEquiv k) (finPrefixStepEquiv k) =
-      G.prefixProj k (Nat.le_of_succ_le hk) ⊗ₖ (1 : Matrix (Fin n) (Fin n) ℝ) := by
+/-- Reindexing `T.stepProj k hk` by `finPrefixStepEquiv k` yields `T.prefixProj k _ ⊗ₖ 1`. -/
+theorem stepProj_submatrix [NeZero (r 0)] (T : TTDecomposition d (fun _ ↦ n) r ℝ)
+    (k : ℕ) (hk : k + 1 ≤ d) :
+    (T.stepProj k hk).submatrix (finPrefixStepEquiv k) (finPrefixStepEquiv k) =
+      T.prefixProj k (Nat.le_of_succ_le hk) ⊗ₖ (1 : Matrix (Fin n) (Fin n) ℝ) := by
   ext ⟨a₁, x₁⟩ ⟨a₂, x₂⟩
   simp only [Matrix.submatrix_apply, stepProj_def, stepMat_def, prefixProj_def, Matrix.mul_apply,
     Matrix.transpose_apply, Matrix.kroneckerMap_apply, Matrix.one_apply, Fintype.sum_prod_type,
@@ -450,67 +545,92 @@ theorem stepProj_submatrix (G : TensorTrain d n) (k : ℕ) (hk : k + 1 ≤ d) :
   · intro h
     exact False.elim (h (Finset.mem_univ _))
 
-/-- **Projected last-core reconstruction**: when `1 ≤ d` and the last TT-core is given by
-`G.core (d - 1) = (prefixMat (d - 1))ᵀ * C^{(d - 1)}` (identifying `Fin 1 → Fin n` with `Fin n`),
-the `(d - 1)`-th unfolding of `G.eval` equals
-`prefixMat (d - 1) * (prefixMat (d - 1))ᵀ * unfolding (d - 1) C`. -/
-theorem unfolding_eval_last_eq (hd : 1 ≤ d) (G : TensorTrain d n)
-    (C : (Fin d → Fin n) → ℝ)
-    (hlast : ∀ (α : Fin (G.rank (⟨d - 1, by omega⟩ : Fin d).castSucc)) (x : Fin n)
-      (β : Fin (G.rank (⟨d - 1, by omega⟩ : Fin d).succ)),
-      G.core ⟨d - 1, by omega⟩ (α, x) β =
-        ((G.prefixMat (d - 1) (Nat.sub_le d 1))ᵀ *
+private lemma unfolding_eval_last_eq_aux {m n : ℕ} {r : Fin (m + 2) → ℕ} [NeZero (r 0)]
+    [NeZero (r (Fin.last (m + 1)))] (T : TTDecomposition (m + 1) (fun _ ↦ n) r ℝ)
+    (C : (Fin (m + 1) → Fin n) → ℝ) (k : ℕ) (hk : k ≤ m + 1) (hkm : k = m)
+    (hlast : ∀ (α : Fin (r (⟨k, by omega⟩ : Fin (m + 1)).castSucc)) (x : Fin n),
+      T.cores ⟨k, by omega⟩ α x
+          (Fin.cast (congr_arg r (Fin.ext (by simp; omega)))
+            ⟨0, NeZero.pos (r (Fin.last (m + 1)))⟩) =
+        ((T.prefixUnfoldMat k hk)ᵀ * unfolding k hk C) α (fun _ ↦ x)) :
+    unfolding k hk T.eval =
+      T.prefixUnfoldMat k hk * (T.prefixUnfoldMat k hk)ᵀ * unfolding k hk C := by
+  subst k
+  rw [Matrix.mul_assoc]
+  ext a b
+  simp only [unfolding_apply, eval_eq_prefixUnfoldMat_last, prefixUnfoldMat_succ_apply,
+    Matrix.mul_apply]
+  have hpref : (fun i : Fin m ↦
+      (finSplitEquiv (m + 1) m hk).symm (a, b) i.castSucc) = a := by
+    funext i
+    have hi : (i.castSucc : Fin (m + 1)).val < m := i.isLt
+    simp only [finSplitEquiv_symm_apply, hi, ↓reduceDIte]
+    exact congrArg a (Fin.ext rfl)
+  have hlast_idx :
+      (finSplitEquiv (m + 1) m hk).symm (a, b) (Fin.last m) = b ⟨0, by omega⟩ := by
+    have hnot : ¬ ((Fin.last m : Fin (m + 1)).val < m) := by simp
+    simp only [finSplitEquiv_symm_apply, hnot, ↓reduceDIte]
+    exact congrArg b (Fin.ext (by simp))
+  have hb : (fun _ : Fin (m + 1 - m) ↦ b ⟨0, by omega⟩) = b := by
+    funext t
+    exact congrArg b (Fin.ext (by omega))
+  rw [hpref, hlast_idx]
+  refine Finset.sum_congr rfl fun α _ ↦ ?_
+  have hl := hlast α (b ⟨0, by omega⟩)
+  rw [hb, Matrix.mul_apply] at hl
+  have hcast :
+      Fin.cast (congr_arg r (Fin.ext (by simp : (⟨m, by omega⟩ : Fin (m + 1)).succ.val =
+        (Fin.last (m + 1)).val))) ⟨0, NeZero.pos (r (Fin.last (m + 1)))⟩ =
+        ⟨0, NeZero.pos (r (Fin.last (m + 1)))⟩ :=
+    Fin.ext rfl
+  rw [hcast] at hl
+  rw [hl]
+  simp only [unfolding_apply]
+
+/-- **Projected last-core reconstruction**: when `1 ≤ d` and the last TT-core entry at `β = 0` is
+given by `T.cores (d - 1) α x 0 = ((prefixUnfoldMat (d - 1))ᵀ * C^{(d - 1)}) α (fun _ ↦ x)`, the
+`(d - 1)`-th unfolding of `T.eval` equals
+`prefixUnfoldMat (d - 1) * (prefixUnfoldMat (d - 1))ᵀ * unfolding (d - 1) C`. -/
+theorem unfolding_eval_last_eq [NeZero (r 0)] [NeZero (r (Fin.last d))] (hd : 1 ≤ d)
+    (T : TTDecomposition d (fun _ ↦ n) r ℝ) (C : (Fin d → Fin n) → ℝ)
+    (hlast : ∀ (α : Fin (r (⟨d - 1, by omega⟩ : Fin d).castSucc)) (x : Fin n),
+      T.cores ⟨d - 1, by omega⟩ α x
+          (Fin.cast (congr_arg r (Fin.ext (by simp; omega))) ⟨0, NeZero.pos (r (Fin.last d))⟩) =
+        ((T.prefixUnfoldMat (d - 1) (Nat.sub_le d 1))ᵀ *
           unfolding (d - 1) (Nat.sub_le d 1) C) α (fun _ ↦ x)) :
-    unfolding (d - 1) (Nat.sub_le d 1) G.eval =
-      G.prefixMat (d - 1) (Nat.sub_le d 1) * (G.prefixMat (d - 1) (Nat.sub_le d 1))ᵀ *
+    unfolding (d - 1) (Nat.sub_le d 1) T.eval =
+      T.prefixUnfoldMat (d - 1) (Nat.sub_le d 1) *
+        (T.prefixUnfoldMat (d - 1) (Nat.sub_le d 1))ᵀ *
         unfolding (d - 1) (Nat.sub_le d 1) C := by
   cases d with
   | zero => omega
   | succ m =>
-    rw [Matrix.mul_assoc]
-    ext a b
-    simp only [unfolding_apply, eval_eq_prefixMat_last, prefixMat_succ_apply, Matrix.mul_apply]
-    have hpref : (fun i : Fin m ↦
-        (finSplitEquiv (m + 1) (m + 1 - 1) (Nat.sub_le (m + 1) 1)).symm (a, b) i.castSucc) = a := by
-      funext i
-      have hi : (i.castSucc : Fin (m + 1)).1 < m + 1 - 1 := by simp [i.2]
-      simp only [finSplitEquiv_symm_apply, hi, ↓reduceDIte]
-      exact congrArg a (Fin.ext rfl)
-    have hlast_idx :
-        (finSplitEquiv (m + 1) (m + 1 - 1) (Nat.sub_le (m + 1) 1)).symm (a, b) (Fin.last m) =
-          b ⟨0, by omega⟩ := by
-      have hnot : ¬ ((Fin.last m : Fin (m + 1)).1 < m + 1 - 1) := by simp
-      simp only [finSplitEquiv_symm_apply, hnot, ↓reduceDIte]
-      exact congrArg b (Fin.ext (by simp))
-    have hb : (fun _ : Fin (m + 1 - (m + 1 - 1)) ↦ b ⟨0, by omega⟩) = b := by
-      funext t
-      exact congrArg b (Fin.ext (by omega))
-    rw [hpref, hlast_idx]
-    refine Finset.sum_congr rfl fun α _ ↦ ?_
-    have hl := hlast α (b ⟨0, by omega⟩) G.lastRankIdx
-    rw [hb] at hl
-    exact congrArg (G.prefixMat m (Nat.le_succ m) a α * ·) (hl.trans Matrix.mul_apply)
+    exact unfolding_eval_last_eq_aux T C (m + 1 - 1) (Nat.sub_le (m + 1) 1)
+      (Nat.add_sub_cancel m 1) hlast
 
-end CoreAndPrefix
+end PrefixAndProjectors
 
 /-! ### 3. Left-orthogonality and TT-SVD orthogonal decompositions -/
 
 section LeftOrthogonal
 
-variable {d n : ℕ}
+/-- A tensor train `T : TTDecomposition d n r R` is **left-orthogonal** if every non-terminal
+left-unfolded core `coreLeftMat (T.cores k)` (`k + 1 < d`) has orthonormal columns. -/
+def IsLeftOrthogonal {d : ℕ} {n : Fin d → ℕ} {r : Fin (d + 1) → ℕ} {R : Type*} [Semiring R]
+    (T : TTDecomposition d n r R) : Prop :=
+  ∀ k : Fin d, k.val + 1 < d → (coreLeftMat (T.cores k)).IsOrthonormalCols
 
-/-- A tensor train `G : TensorTrain d n` is **left-orthogonal** if every non-terminal core
-`G.core k` (`k + 1 < d`) has orthonormal columns (`(G.core k)ᵀ * G.core k = 1`). -/
-def IsLeftOrthogonal (G : TensorTrain d n) : Prop :=
-  ∀ k : Fin d, k.1 + 1 < d → (G.core k).IsOrthonormalCols
+/-- Definitional expansion of `TensorTrain.TTDecomposition.IsLeftOrthogonal`. -/
+theorem isLeftOrthogonal_def {d : ℕ} {n : Fin d → ℕ} {r : Fin (d + 1) → ℕ} {R : Type*}
+    [Semiring R] (T : TTDecomposition d n r R) :
+    T.IsLeftOrthogonal ↔
+      ∀ k : Fin d, k.val + 1 < d → (coreLeftMat (T.cores k)).IsOrthonormalCols := Iff.rfl
 
-/-- Definitional expansion of `TensorTrain.IsLeftOrthogonal`. -/
-theorem isLeftOrthogonal_def (G : TensorTrain d n) :
-    G.IsLeftOrthogonal ↔ ∀ k : Fin d, k.1 + 1 < d → (G.core k).IsOrthonormalCols := Iff.rfl
-
-/-- Characterization of `TensorTrain.IsLeftOrthogonal`. -/
-@[grind =] theorem isLeftOrthogonal_iff {G : TensorTrain d n} :
-    G.IsLeftOrthogonal ↔ ∀ k : Fin d, k.1 + 1 < d → (G.core k).IsOrthonormalCols := Iff.rfl
+/-- Characterization of `TensorTrain.TTDecomposition.IsLeftOrthogonal`. -/
+@[grind =] theorem isLeftOrthogonal_iff {d : ℕ} {n : Fin d → ℕ} {r : Fin (d + 1) → ℕ}
+    {R : Type*} [Semiring R] {T : TTDecomposition d n r R} :
+    T.IsLeftOrthogonal ↔
+      ∀ k : Fin d, k.val + 1 < d → (coreLeftMat (T.cores k)).IsOrthonormalCols := Iff.rfl
 
 private lemma isOrthonormalCols_kronecker {m₁ n₁ m₂ n₂ R : Type*}
     [Fintype m₁] [Fintype m₂] [DecidableEq n₁] [DecidableEq n₂] [CommSemiring R]
@@ -544,91 +664,79 @@ private lemma isOrthonormalCols_submatrix_equiv_left {m m' p R : Type*}
   rw [e.sum_comp (fun j ↦ Q j a * Q j b)]
   exact h
 
-/-- The base prefix matrix `prefixMat 0` always has orthonormal columns. -/
-theorem isOrthonormalCols_prefixMat_zero (G : TensorTrain d n) (h₀ : 0 ≤ d) :
-    (G.prefixMat 0 h₀).IsOrthonormalCols := by
-  rw [Matrix.isOrthonormalCols_iff]
+variable {d n : ℕ} {r : Fin (d + 1) → ℕ}
+
+/-- The base prefix matrix `prefixUnfoldMat 0` has orthonormal columns when `r 0 = 1`. -/
+theorem isOrthonormalCols_prefixUnfoldMat_zero [NeZero (r 0)]
+    (T : TTDecomposition d (fun _ ↦ n) r ℝ) (h₀ : 0 ≤ d) (hr0 : r 0 = 1) :
+    (T.prefixUnfoldMat 0 h₀).IsOrthonormalCols := by
+  rw [Matrix.isOrthonormalCols_iff, T.prefixUnfoldMat_zero h₀ hr0]
   ext a b
-  have h0 : G.rank ⟨0, Nat.lt_succ_of_le h₀⟩ = 1 := G.rank_zero
-  have hab : a = b := Fin.ext (by have := a.2; have := b.2; omega)
+  have hab : a = b := by
+    have ha : a.val < r ⟨0, Nat.lt_succ_of_le h₀⟩ := a.isLt
+    have hb : b.val < r ⟨0, Nat.lt_succ_of_le h₀⟩ := b.isLt
+    have hr : r ⟨0, Nat.lt_succ_of_le h₀⟩ = 1 := hr0
+    exact Fin.ext (by dsimp; omega)
   subst hab
   rw [Matrix.mul_apply, Matrix.one_apply_eq]
   change ∑ _ : Fin 0 → Fin n, (1 : ℝ) * 1 = 1
   simp
 
-/-- **Left-orthogonality of prefix matrices**: if `G` is left-orthogonal, then every prefix matrix
-`G.prefixMat k` with `k < d` has orthonormal columns. -/
-theorem isOrthonormalCols_prefixMat {G : TensorTrain d n} (hG : G.IsLeftOrthogonal)
+/-- **Left-orthogonality of prefix matrices**: if `T` is left-orthogonal and `r 0 = 1`, then
+every prefix matrix `T.prefixUnfoldMat k` with `k < d` has orthonormal columns. -/
+theorem isOrthonormalCols_prefixUnfoldMat [NeZero (r 0)]
+    {T : TTDecomposition d (fun _ ↦ n) r ℝ} (hr0 : r 0 = 1) (hT : T.IsLeftOrthogonal)
     (k : ℕ) (hk : k < d) :
-    (G.prefixMat k (Nat.le_of_lt hk)).IsOrthonormalCols := by
+    (T.prefixUnfoldMat k (Nat.le_of_lt hk)).IsOrthonormalCols := by
   induction k with
-  | zero => exact G.isOrthonormalCols_prefixMat_zero (Nat.zero_le d)
+  | zero => exact isOrthonormalCols_prefixUnfoldMat_zero T (Nat.zero_le d) hr0
   | succ k ih =>
     have hk' : k < d := Nat.lt_of_succ_lt hk
-    have hstep : (G.stepMat k (Nat.le_of_lt hk)).IsOrthonormalCols :=
+    have hstep : (T.stepMat k (Nat.le_of_lt hk)).IsOrthonormalCols :=
       isOrthonormalCols_submatrix_equiv_left (finPrefixStepEquiv k).symm
         (isOrthonormalCols_kronecker (ih hk') Matrix.isOrthonormalCols_one)
-    rw [prefixMat_succ_eq_stepMat_mul]
-    exact hstep.mul (hG ⟨k, hk'⟩ hk)
+    rw [prefixUnfoldMat_succ_eq_stepMat_mul]
+    exact hstep.mul (hT ⟨k, hk'⟩ hk)
 
-/-- The Kronecker step matrix `G.stepMat k` has orthonormal columns whenever `G.prefixMat k` does
-(in particular for every `k + 1 ≤ d` when `G.IsLeftOrthogonal`). -/
-theorem isOrthonormalCols_stepMat {G : TensorTrain d n} (hG : G.IsLeftOrthogonal)
+/-- The Kronecker step matrix `T.stepMat k` has orthonormal columns for every `k + 1 ≤ d` when
+`r 0 = 1` and `T.IsLeftOrthogonal`. -/
+theorem isOrthonormalCols_stepMat [NeZero (r 0)]
+    {T : TTDecomposition d (fun _ ↦ n) r ℝ} (hr0 : r 0 = 1) (hT : T.IsLeftOrthogonal)
     (k : ℕ) (hk : k + 1 ≤ d) :
-    (G.stepMat k hk).IsOrthonormalCols :=
+    (T.stepMat k hk).IsOrthonormalCols :=
   isOrthonormalCols_submatrix_equiv_left (finPrefixStepEquiv k).symm
-    (isOrthonormalCols_kronecker (isOrthonormalCols_prefixMat hG k hk) Matrix.isOrthonormalCols_one)
+    (isOrthonormalCols_kronecker (isOrthonormalCols_prefixUnfoldMat hr0 hT k hk)
+      Matrix.isOrthonormalCols_one)
 
-/-- General matrix Frobenius Pythagorean identity: if `Aᵀ * B = 0`, then
-`‖A + B‖_F^2 = ‖A‖_F^2 + ‖B‖_F^2`. -/
-theorem frobNorm_add_sq_of_transpose_mul_eq_zero {m q : Type*} [Fintype m] [Fintype q]
-    {A B : Matrix m q ℝ} (h : Aᵀ * B = 0) :
-    frobNorm (A + B) ^ 2 = frobNorm A ^ 2 + frobNorm B ^ 2 := by
-  rw [frobNorm_sq_eq_sum_sq, frobNorm_sq_eq_sum_sq, frobNorm_sq_eq_sum_sq]
-  have hcross : ∑ i : m, ∑ j : q, A i j * B i j = 0 := by
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hj := congr_fun (congr_fun h j) j
-    rw [Matrix.mul_apply, Matrix.zero_apply] at hj
-    exact hj
-  have hadd : ∑ i : m, ∑ j : q, ((A + B) i j) ^ 2 =
-      ∑ i : m, ∑ j : q, ((A i j) ^ 2 + (B i j) ^ 2 + 2 * (A i j * B i j)) :=
-    Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
-      simp only [Matrix.add_apply]; ring
-  rw [hadd]
-  simp_rw [Finset.sum_add_distrib, ← Finset.mul_sum]
-  rw [hcross]
-  ring
-
-private lemma proj_symm_idemp {m r : Type*} [Fintype m] [Fintype r] [DecidableEq r]
-    {U : Matrix m r ℝ} (hU : U.IsOrthonormalCols) :
+private lemma proj_symm_idemp {m r' : Type*} [Fintype m] [Fintype r'] [DecidableEq r']
+    {U : Matrix m r' ℝ} (hU : U.IsOrthonormalCols) :
     (U * Uᵀ)ᵀ = U * Uᵀ ∧ (U * Uᵀ) * (U * Uᵀ) = U * Uᵀ := by
   refine ⟨by rw [Matrix.transpose_mul, Matrix.transpose_transpose], ?_⟩
   calc (U * Uᵀ) * (U * Uᵀ)
       = U * (Uᵀ * U) * Uᵀ := by simp only [Matrix.mul_assoc]
-    _ = U * (1 : Matrix r r ℝ) * Uᵀ := by rw [Matrix.isOrthonormalCols_iff.mp hU]
+    _ = U * (1 : Matrix r' r' ℝ) * Uᵀ := by rw [Matrix.isOrthonormalCols_iff.mp hU]
     _ = U * Uᵀ := by rw [Matrix.mul_one]
 
 /-- **Step Kronecker-projection Frobenius identity**: for any tensor `C : (Fin d → Fin n) → ℝ`
-and `k + 1 ≤ d`, the residual of `C^{(k + 1)}` under `Q_k = G.stepProj k` has the same squared
-Frobenius norm as the residual of `C^{(k)}` under `P_k = G.prefixProj k`. -/
-theorem frobNormSq_stepProj_sub_eq (G : TensorTrain d n) (k : ℕ) (hk : k + 1 ≤ d)
-    (C : (Fin d → Fin n) → ℝ) :
-    frobNorm (G.stepProj k hk * unfolding (k + 1) hk C - unfolding (k + 1) hk C) ^ 2 =
-      frobNorm (G.prefixProj k (Nat.le_of_succ_le hk) *
+and `k + 1 ≤ d`, the residual of `C^{(k + 1)}` under `Q_k = T.stepProj k` has the same squared
+Frobenius norm as the residual of `C^{(k)}` under `P_k = T.prefixProj k`. -/
+theorem frobNormSq_stepProj_sub_eq [NeZero (r 0)] (T : TTDecomposition d (fun _ ↦ n) r ℝ)
+    (k : ℕ) (hk : k + 1 ≤ d) (C : (Fin d → Fin n) → ℝ) :
+    frobNorm (T.stepProj k hk * unfolding (k + 1) hk C - unfolding (k + 1) hk C) ^ 2 =
+      frobNorm (T.prefixProj k (Nat.le_of_succ_le hk) *
         unfolding k (Nat.le_of_succ_le hk) C - unfolding k (Nat.le_of_succ_le hk) C) ^ 2 := by
   rw [frobNorm_sq_eq_sum_sq, frobNorm_sq_eq_sum_sq]
   have hentry : ∀ (a : Fin k → Fin n) (x : Fin n) (b : Fin (d - (k + 1)) → Fin n),
-      (G.stepProj k hk * unfolding (k + 1) hk C) (finPrefixStepEquiv k (a, x)) b =
-        (G.prefixProj k (Nat.le_of_succ_le hk) * unfolding k (Nat.le_of_succ_le hk) C)
+      (T.stepProj k hk * unfolding (k + 1) hk C) (finPrefixStepEquiv k (a, x)) b =
+        (T.prefixProj k (Nat.le_of_succ_le hk) * unfolding k (Nat.le_of_succ_le hk) C)
           a (finSuffixStepEquiv d k hk (x, b)) := by
     intro a x b
     rw [Matrix.mul_apply, ← (finPrefixStepEquiv k).sum_comp, Fintype.sum_prod_type]
     have hsub : ∀ a' x',
-        G.stepProj k hk (finPrefixStepEquiv k (a, x)) (finPrefixStepEquiv k (a', x')) =
-          (G.prefixProj k (Nat.le_of_succ_le hk) ⊗ₖ (1 : Matrix (Fin n) (Fin n) ℝ))
+        T.stepProj k hk (finPrefixStepEquiv k (a, x)) (finPrefixStepEquiv k (a', x')) =
+          (T.prefixProj k (Nat.le_of_succ_le hk) ⊗ₖ (1 : Matrix (Fin n) (Fin n) ℝ))
             (a, x) (a', x') := fun a' x' ↦ by
-      simpa using congr_fun (congr_fun (G.stepProj_submatrix k hk) (a, x)) (a', x')
+      simpa using congr_fun (congr_fun (T.stepProj_submatrix k hk) (a, x)) (a', x')
     simp_rw [hsub, Matrix.kroneckerMap_apply, Matrix.one_apply, unfolding_succ_prefixStep]
     rw [Matrix.mul_apply]
     refine Finset.sum_congr rfl fun a' _ ↦ ?_
@@ -641,10 +749,10 @@ theorem frobNormSq_stepProj_sub_eq (G : TensorTrain d n) (k : ℕ) (hk : k + 1 �
   rw [← (finPrefixStepEquiv k).sum_comp, Fintype.sum_prod_type]
   have hrew :
       (∑ a : Fin k → Fin n, ∑ x : Fin n, ∑ b : Fin (d - (k + 1)) → Fin n,
-        ((G.stepProj k hk * unfolding (k + 1) hk C - unfolding (k + 1) hk C)
+        ((T.stepProj k hk * unfolding (k + 1) hk C - unfolding (k + 1) hk C)
           (finPrefixStepEquiv k (a, x)) b) ^ 2) =
       ∑ a : Fin k → Fin n, ∑ p : Fin n × (Fin (d - (k + 1)) → Fin n),
-        ((G.prefixProj k (Nat.le_of_succ_le hk) * unfolding k (Nat.le_of_succ_le hk) C -
+        ((T.prefixProj k (Nat.le_of_succ_le hk) * unfolding k (Nat.le_of_succ_le hk) C -
           unfolding k (Nat.le_of_succ_le hk) C) a (finSuffixStepEquiv d k hk p)) ^ 2 := by
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [Fintype.sum_prod_type]
@@ -653,39 +761,41 @@ theorem frobNormSq_stepProj_sub_eq (G : TensorTrain d n) (k : ℕ) (hk : k + 1 �
   rw [hrew]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   exact (finSuffixStepEquiv d k hk).sum_comp fun c ↦
-    ((G.prefixProj k (Nat.le_of_succ_le hk) * unfolding k (Nat.le_of_succ_le hk) C -
+    ((T.prefixProj k (Nat.le_of_succ_le hk) * unfolding k (Nat.le_of_succ_le hk) C -
       unfolding k (Nat.le_of_succ_le hk) C) a c) ^ 2
 
-/-- **TT-SVD single-step Pythagorean recursion**: for a left-orthogonal tensor train `G`,
-any `k + 1 < d`, and any tensor `C : (Fin d → Fin n) → ℝ`,
+/-- **TT-SVD single-step Pythagorean recursion**: for a left-orthogonal tensor train `T` with
+`r 0 = 1`, any `k + 1 < d`, and any tensor `C : (Fin d → Fin n) → ℝ`,
 `‖P_{k+1} C^{(k+1)} - C^{(k+1)}‖_F^2 = ‖P_{k+1} C^{(k+1)} - Q_k C^{(k+1)}‖_F^2 +
 ‖P_k C^{(k)} - C^{(k)}‖_F^2`. -/
-theorem frobNormSq_proj_sub_eq_add {G : TensorTrain d n} (hG : G.IsLeftOrthogonal)
+theorem frobNormSq_proj_sub_eq_add [NeZero (r 0)]
+    {T : TTDecomposition d (fun _ ↦ n) r ℝ} (hr0 : r 0 = 1) (hT : T.IsLeftOrthogonal)
     (k : ℕ) (hk : k + 1 < d) (C : (Fin d → Fin n) → ℝ) :
     frobNorm
-        (G.prefixProj (k + 1) (Nat.le_of_lt hk) * unfolding (k + 1) (Nat.le_of_lt hk) C -
+        (T.prefixProj (k + 1) (Nat.le_of_lt hk) * unfolding (k + 1) (Nat.le_of_lt hk) C -
           unfolding (k + 1) (Nat.le_of_lt hk) C) ^ 2 =
       frobNorm
-        (G.prefixProj (k + 1) (Nat.le_of_lt hk) * unfolding (k + 1) (Nat.le_of_lt hk) C -
-          G.stepProj k (Nat.le_of_lt hk) * unfolding (k + 1) (Nat.le_of_lt hk) C) ^ 2 +
+        (T.prefixProj (k + 1) (Nat.le_of_lt hk) * unfolding (k + 1) (Nat.le_of_lt hk) C -
+          T.stepProj k (Nat.le_of_lt hk) * unfolding (k + 1) (Nat.le_of_lt hk) C) ^ 2 +
       frobNorm
-        (G.prefixProj k (Nat.le_of_succ_le (Nat.le_of_lt hk)) *
+        (T.prefixProj k (Nat.le_of_succ_le (Nat.le_of_lt hk)) *
           unfolding k (Nat.le_of_succ_le (Nat.le_of_lt hk)) C -
           unfolding k (Nat.le_of_succ_le (Nat.le_of_lt hk)) C) ^ 2 := by
   have hk_le : k + 1 ≤ d := Nat.le_of_lt hk
-  let P := G.prefixProj (k + 1) hk_le
-  let Q := G.stepProj k hk_le
+  let P := T.prefixProj (k + 1) hk_le
+  let Q := T.stepProj k hk_le
   let M := unfolding (k + 1) hk_le C
-  have hQ_orth : (G.stepMat k hk_le).IsOrthonormalCols := isOrthonormalCols_stepMat hG k hk_le
-  have hP_orth : (G.prefixMat (k + 1) hk_le).IsOrthonormalCols :=
-    isOrthonormalCols_prefixMat hG (k + 1) hk
+  have hQ_orth : (T.stepMat k hk_le).IsOrthonormalCols := isOrthonormalCols_stepMat hr0 hT k hk_le
+  have hP_orth : (T.prefixUnfoldMat (k + 1) hk_le).IsOrthonormalCols :=
+    isOrthonormalCols_prefixUnfoldMat hr0 hT (k + 1) hk
   have hQ_symm : Qᵀ = Q := (proj_symm_idemp hQ_orth).1
   have hQ_idemp : Q * Q = Q := (proj_symm_idemp hQ_orth).2
   have hP_symm : Pᵀ = P := (proj_symm_idemp hP_orth).1
   have hPQ : P * Q = P := by
-    let V := G.stepMat k hk_le
-    let W := G.coreAt k hk_le
-    have hU : G.prefixMat (k + 1) hk_le = V * W := prefixMat_succ_eq_stepMat_mul G k hk_le
+    let V := T.stepMat k hk_le
+    let W := T.coreMat k hk_le
+    have hU : T.prefixUnfoldMat (k + 1) hk_le = V * W :=
+      prefixUnfoldMat_succ_eq_stepMat_mul T k hk_le
     calc P * Q = (V * W) * (V * W)ᵀ * (V * Vᵀ) := by
           simp only [P, Q, prefixProj_def, stepProj_def, hU, V]
       _ = V * W * Wᵀ * (Vᵀ * V) * Vᵀ := by simp only [Matrix.transpose_mul, Matrix.mul_assoc]
@@ -703,48 +813,50 @@ theorem frobNormSq_proj_sub_eq_add {G : TensorTrain d n} (hG : G.IsLeftOrthogona
   rw [show frobNorm (P * M - M) ^ 2 =
       frobNorm (P * M - Q * M) ^ 2 + frobNorm (Q * M - M) ^ 2 from by
     rw [hsplit]; exact frobNorm_add_sq_of_transpose_mul_eq_zero horth]
-  rw [frobNormSq_stepProj_sub_eq G k hk_le C]
+  rw [frobNormSq_stepProj_sub_eq T k hk_le C]
 
-/-- **Telescoped TT-SVD orthogonal error decomposition**: for a left-orthogonal tensor train `G`,
-any `m < d`, and any tensor `C : (Fin d → Fin n) → ℝ`,
+/-- **Telescoped TT-SVD orthogonal error decomposition**: for a left-orthogonal tensor train `T`
+with `r 0 = 1`, any `m < d`, and any tensor `C : (Fin d → Fin n) → ℝ`,
 `‖P_m C^{(m)} - C^{(m)}‖_F^2 = ∑_{k < m} ‖P_{k+1} C^{(k+1)} - Q_k C^{(k+1)}‖_F^2`. -/
-theorem frobNormSq_prefixProj_sub_eq_sum {G : TensorTrain d n} (hG : G.IsLeftOrthogonal)
+theorem frobNormSq_prefixProj_sub_eq_sum [NeZero (r 0)]
+    {T : TTDecomposition d (fun _ ↦ n) r ℝ} (hr0 : r 0 = 1) (hT : T.IsLeftOrthogonal)
     (m : ℕ) (hm : m < d) (C : (Fin d → Fin n) → ℝ) :
-    frobNorm (G.prefixProj m (Nat.le_of_lt hm) * unfolding m (Nat.le_of_lt hm) C -
+    frobNorm (T.prefixProj m (Nat.le_of_lt hm) * unfolding m (Nat.le_of_lt hm) C -
       unfolding m (Nat.le_of_lt hm) C) ^ 2 =
       ∑ k : Fin m,
         frobNorm
-          (G.prefixProj (k.1 + 1) (Nat.le_of_lt (Nat.lt_of_le_of_lt k.2 hm)) *
-              unfolding (k.1 + 1) (Nat.le_of_lt (Nat.lt_of_le_of_lt k.2 hm)) C -
-            G.stepProj k.1 (Nat.le_of_lt (Nat.lt_of_le_of_lt k.2 hm)) *
-              unfolding (k.1 + 1) (Nat.le_of_lt (Nat.lt_of_le_of_lt k.2 hm)) C) ^ 2 := by
+          (T.prefixProj (k.val + 1) (Nat.le_of_lt (Nat.lt_of_le_of_lt k.isLt hm)) *
+              unfolding (k.val + 1) (Nat.le_of_lt (Nat.lt_of_le_of_lt k.isLt hm)) C -
+            T.stepProj k.val (Nat.le_of_lt (Nat.lt_of_le_of_lt k.isLt hm)) *
+              unfolding (k.val + 1) (Nat.le_of_lt (Nat.lt_of_le_of_lt k.isLt hm)) C) ^ 2 := by
   induction m with
-  | zero => simp [prefixProj_zero]
+  | zero => simp
   | succ m ih =>
-    rw [frobNormSq_proj_sub_eq_add hG m hm C, Fin.sum_univ_castSucc, add_comm]
+    rw [frobNormSq_proj_sub_eq_add hr0 hT m hm C, Fin.sum_univ_castSucc, add_comm]
     congr 1; exact ih (Nat.lt_of_succ_lt hm)
 
-/-- **Final-core perturbation Pythagorean decomposition**: if `1 ≤ d`, `G` is left-orthogonal,
-and `unfolding (d - 1) _ G.eval = P_{d - 1} * Chat^{(d - 1)}`, then for every target tensor
-`Cstar : (Fin d → Fin n) → ℝ`,
-`‖Cstar - G.eval‖_F^2 = ‖Cstar^{(d-1)} - P_{d-1} Cstar^{(d-1)}‖_F^2 +
+/-- **Final-core perturbation Pythagorean decomposition**: if `1 ≤ d`, `r 0 = 1`, `T` is
+left-orthogonal, and `unfolding (d - 1) _ T.eval = P_{d - 1} * Chat^{(d - 1)}`, then for every
+target tensor `Cstar : (Fin d → Fin n) → ℝ`,
+`‖Cstar - T.eval‖_F^2 = ‖Cstar^{(d-1)} - P_{d-1} Cstar^{(d-1)}‖_F^2 +
 ‖P_{d-1} (Cstar^{(d-1)} - Chat^{(d-1)})‖_F^2`. -/
-theorem frobNormSq_sub_eval_eq_add {G : TensorTrain d n} (hd : 1 ≤ d) (hG : G.IsLeftOrthogonal)
-    (Cstar Chat : (Fin d → Fin n) → ℝ)
-    (heval : unfolding (d - 1) (Nat.sub_le d 1) G.eval =
-      G.prefixProj (d - 1) (Nat.sub_le d 1) * unfolding (d - 1) (Nat.sub_le d 1) Chat) :
-    Matrix.frobeniusNorm (Cstar - G.eval) ^ 2 =
+theorem frobNormSq_sub_eval_eq_add [NeZero (r 0)] [NeZero (r (Fin.last d))]
+    {T : TTDecomposition d (fun _ ↦ n) r ℝ} (hd : 1 ≤ d) (hr0 : r 0 = 1)
+    (hT : T.IsLeftOrthogonal) (Cstar Chat : (Fin d → Fin n) → ℝ)
+    (heval : unfolding (d - 1) (Nat.sub_le d 1) T.eval =
+      T.prefixProj (d - 1) (Nat.sub_le d 1) * unfolding (d - 1) (Nat.sub_le d 1) Chat) :
+    Matrix.frobeniusNorm (Cstar - T.eval) ^ 2 =
       frobNorm (unfolding (d - 1) (Nat.sub_le d 1) Cstar -
-        G.prefixProj (d - 1) (Nat.sub_le d 1) * unfolding (d - 1) (Nat.sub_le d 1) Cstar) ^ 2 +
-      frobNorm (G.prefixProj (d - 1) (Nat.sub_le d 1) *
+        T.prefixProj (d - 1) (Nat.sub_le d 1) * unfolding (d - 1) (Nat.sub_le d 1) Cstar) ^ 2 +
+      frobNorm (T.prefixProj (d - 1) (Nat.sub_le d 1) *
         (unfolding (d - 1) (Nat.sub_le d 1) Cstar -
           unfolding (d - 1) (Nat.sub_le d 1) Chat)) ^ 2 := by
   have hd_lt : d - 1 < d := by omega
-  let P := G.prefixProj (d - 1) (Nat.sub_le d 1)
+  let P := T.prefixProj (d - 1) (Nat.sub_le d 1)
   let X := unfolding (d - 1) (Nat.sub_le d 1) Cstar
   let Y := unfolding (d - 1) (Nat.sub_le d 1) Chat
-  have hP_orth : (G.prefixMat (d - 1) (Nat.sub_le d 1)).IsOrthonormalCols :=
-    isOrthonormalCols_prefixMat hG (d - 1) hd_lt
+  have hP_orth : (T.prefixUnfoldMat (d - 1) (Nat.sub_le d 1)).IsOrthonormalCols :=
+    isOrthonormalCols_prefixUnfoldMat hr0 hT (d - 1) hd_lt
   have hP_symm : Pᵀ = P := (proj_symm_idemp hP_orth).1
   have hP_idemp : P * P = P := (proj_symm_idemp hP_orth).2
   have horth : (X - P * X)ᵀ * (P * (X - Y)) = 0 := by
@@ -762,19 +874,19 @@ theorem frobNormSq_sub_eval_eq_add {G : TensorTrain d n} (hd : 1 ≤ d) (hG : G.
 
 end LeftOrthogonal
 
+end TTDecomposition
+
 /-! ### 4. Concrete `d = 2, n = 2` non-vacuity and non-tautology witnesses -/
 
 section Witnesses
 
 /-- Concrete left-orthogonal rank-1 tensor train on `d = 2, n = 2` with first core column
 `(3/5, 4/5)ᵀ` and second core column `(1, 0)ᵀ`. -/
-noncomputable def witnessLeftOrthogonalFinTwo : TensorTrain 2 2 where
-  rank := fun _ ↦ 1
-  rank_zero := rfl
-  rank_last := rfl
-  core k :=
-    if k = 0 then Matrix.of fun p _ ↦ if p.2 = 0 then (3 : ℝ) / 5 else 4 / 5
-    else Matrix.of fun p _ ↦ if p.2 = 0 then (1 : ℝ) else 0
+@[expose] noncomputable def witnessLeftOrthogonalFinTwo :
+    TTDecomposition 2 (fun _ ↦ 2) (fun _ ↦ 1) ℝ where
+  cores k _ s _ :=
+    if k = 0 then (if s = 0 then (3 : ℝ) / 5 else 4 / 5)
+    else (if s = 0 then (1 : ℝ) else 0)
 
 /-- `witnessLeftOrthogonalFinTwo` is left-orthogonal. -/
 theorem isLeftOrthogonal_witnessLeftOrthogonalFinTwo :
@@ -784,36 +896,34 @@ theorem isLeftOrthogonal_witnessLeftOrthogonalFinTwo :
   subst hk0
   rw [Matrix.isOrthonormalCols_iff]
   ext a b
-  have hab : a = b := Fin.ext (by
-    have := a.2; have := b.2; dsimp [witnessLeftOrthogonalFinTwo] at *; omega)
+  have hab : a = b := Subsingleton.elim a b
   subst hab
   rw [Matrix.mul_apply, Matrix.one_apply_eq]
-  change ∑ j : Fin 1 × Fin 2,
-    (if j.2 = 0 then (3 : ℝ) / 5 else 4 / 5) * (if j.2 = 0 then 3 / 5 else 4 / 5) = 1
-  rw [Fintype.sum_prod_type]
-  simp [Fin.sum_univ_two]
+  simp only [Matrix.transpose_apply, coreLeftMat_apply, witnessLeftOrthogonalFinTwo,
+    Fintype.sum_prod_type, Fin.sum_univ_one, Fin.sum_univ_two]
   norm_num
 
 /-- `witnessLeftOrthogonalFinTwo` evaluates to `3 / 5 ≠ 0` at `(0, 0)`. -/
 theorem eval_witnessLeftOrthogonalFinTwo_ne_zero :
     witnessLeftOrthogonalFinTwo.eval (fun _ ↦ 0) ≠ 0 := by
-  simp [eval_def, contractPrefix, witnessLeftOrthogonalFinTwo, lastRankIdx]
+  rw [TTDecomposition.eval_def, TTDecomposition.prefixMat_succ, TTDecomposition.prefixMat_succ,
+    TTDecomposition.prefixMat_zero, Matrix.one_mul, Matrix.mul_apply, Fin.sum_univ_one]
+  simp [TTDecomposition.slice_apply, witnessLeftOrthogonalFinTwo]
 
 /-- Concrete non-left-orthogonal tensor train on `d = 2, n = 2` with identically zero cores. -/
-def witnessNonOrthogonalFinTwo : TensorTrain 2 2 where
-  rank := fun _ ↦ 1
-  rank_zero := rfl
-  rank_last := rfl
-  core _ := 0
+@[expose] def witnessNonOrthogonalFinTwo : TTDecomposition 2 (fun _ ↦ 2) (fun _ ↦ 1) ℝ where
+  cores _ _ _ _ := 0
 
 /-- `witnessNonOrthogonalFinTwo` fails to be left-orthogonal. -/
 theorem not_isLeftOrthogonal_witnessNonOrthogonalFinTwo :
     ¬ witnessNonOrthogonalFinTwo.IsLeftOrthogonal := by
   intro h
   have h0 := h 0 (by decide)
-  have : Nonempty (Fin (witnessNonOrthogonalFinTwo.rank (Fin.succ 0))) :=
-    ⟨⟨0, by simp [witnessNonOrthogonalFinTwo]⟩⟩
-  exact Matrix.not_isOrthonormalCols_zero h0
+  have h0' : (0 : Matrix (Fin 1 × Fin 2) (Fin 1) ℝ).IsOrthonormalCols := by
+    convert h0
+    ext ⟨α, s⟩ β
+    simp [coreLeftMat_apply, witnessNonOrthogonalFinTwo]
+  exact Matrix.not_isOrthonormalCols_zero h0'
 
 end Witnesses
 

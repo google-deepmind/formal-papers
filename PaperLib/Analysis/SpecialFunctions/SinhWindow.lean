@@ -57,6 +57,11 @@ Fourier transforms and regularized Shannon and Lagrange sampling series:
 * `MeasureTheory.not_isBandLimited_sinhWindow`, `MeasureTheory.not_isRealBandLimited_sinhWindow`,
   `Real.sinhWindow_one_one_zero`, `Real.sinhWindow_one_one_one`, `Real.sinhWindow_zero_one_zero`,
   `MeasureTheory.integrable_bochnerFourier_sinhWindow_one_one`.
+
+## References
+
+* Haixin Jiang, Xinyu Chen, Liang Chen, *Sinh regularized Lagrangian nonuniform sampling
+  series*, arXiv:2601.17685 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

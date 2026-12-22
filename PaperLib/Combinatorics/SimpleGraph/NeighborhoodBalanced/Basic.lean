@@ -89,6 +89,8 @@ product/sum/join balance identities, and neighborhood balanced colorings
   Algorithms 21 (2002), no. 3–4, 414–430. DOI: `10.1002/rsa.10062`.
 - B. Freyberg and A. Marr, *Neighborhood balanced coloring of graphs*, Graphs and Combinatorics
   40 (2024), article 41. DOI: `10.1007/s00373-024-02766-9`.
+* Maurice Genevieva Almeida, *Quasi Neighborhood Balanced Coloring of Graphs*, arXiv:2512.24293
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -432,7 +434,7 @@ private theorem degree_sum_inl {G : SimpleGraph V} {H : SimpleGraph W} (u : V)
   rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
   symm
   refine Fintype.card_of_bijective
-    (f := fun x ↦ ⟨.inl x.1, (sum_adj_inl (H := H)).mpr x.2⟩) ⟨?_, ?_⟩
+    (f := fun x ↦ ⟨.inl x.val, (sum_adj_inl (H := H)).mpr x.property⟩) ⟨?_, ?_⟩
   · rintro ⟨x₁, _⟩ ⟨x₂, _⟩ hx
     exact Subtype.ext (Sum.inl.inj (Subtype.mk.inj hx))
   · rintro ⟨v | _, hv⟩
@@ -445,7 +447,7 @@ private theorem degree_sum_inr {G : SimpleGraph V} {H : SimpleGraph W} (w : W)
   rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
   symm
   refine Fintype.card_of_bijective
-    (f := fun x ↦ ⟨.inr x.1, (sum_adj_inr (G := G)).mpr x.2⟩) ⟨?_, ?_⟩
+    (f := fun x ↦ ⟨.inr x.val, (sum_adj_inr (G := G)).mpr x.property⟩) ⟨?_, ?_⟩
   · rintro ⟨x₁, _⟩ ⟨x₂, _⟩ hx
     exact Subtype.ext (Sum.inr.inj (Subtype.mk.inj hx))
   · rintro ⟨_ | w', hw⟩

@@ -27,6 +27,21 @@ non-negative densities with shifted algebraic singularity $(\vartheta_0 + \lambd
   `LaplaceTransform.re_nonneg_of_shifted_laplace_algebraic_singularity`,
   `LaplaceTransform.tendsto_weighted_integral_of_laplace_algebraic_singularity`: cumulative
   exponentially weighted Tauberian limit for non-negative densities.
+
+## References
+
+* Delange, H. (1954), Généralisation du théorème de Ikehara, Ann. Sci. École Norm. Sup. (3) 71,
+  213–242 — primary classical theorem for algebraic singularities (s - a)^{-(l+1)}.
+* Ikehara, S. (1931), An extension of Landau's theorem in the analytical theory of numbers, J.
+  Math. Phys. MIT 10, 1–12; Wiener, N. (1932), Tauberian theorems, Ann. of Math. 33(1), 1–100 —
+  foundational l = 0 Tauberian theorem.
+* Korevaar, J. (2004), Tauberian Theory: A Century of Developments, Springer — standard textbook
+  presentation of Ikehara–Delange Tauberian theory.
+* Kontorovich, A., Tao, T., et al. (2024–), PrimeNumberTheoremAnd (Lean 4) — related prior Lean
+  4 mechanization of the simple-pole (l = 0) Wiener–Ikehara theorem.
+* Kotaro Sakuraba, Wataru Kurebayashi, Masato Hisakado, Shintaro Mori, *Self-exciting negative
+  binomial distribution process and critical properties of intensity distribution*,
+  arXiv:2301.06726 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

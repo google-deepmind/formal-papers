@@ -62,6 +62,11 @@ exhibits connected, disconnected, and higher-degree witnesses on `AddCircle (1 :
   `IsDoubleCover.isDoubleCover_prod_fst_bool_zmod2`,
   `IsDoubleCover.not_isQuotientCoveringMap_deck_bool_zmod2`: connected, disconnected, and negative
   witnesses on `[Nontrivial]` carriers.
+
+## References
+
+* Amedeo Altavilla, Samuele Mongodi, *Slice regular functions as covering maps and global
+  $\star$-roots*, arXiv:2109.06920 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,7 +103,7 @@ private noncomputable def zmod2MulEquivZpowers {G : Type*} [Group G] {g : G}
           rw [show (1 : ZMod 2).val = 1 from rfl, pow_one]
           split_ifs with h; exacts [(hg1 h).elim, rfl]
       right_inv := fun x ↦ by
-        rcases eq_one_or_eq_of_mem_zpowers hg x.2 with hx | hx <;> apply Subtype.ext <;>
+        rcases eq_one_or_eq_of_mem_zpowers hg x.property with hx | hx <;> apply Subtype.ext <;>
           dsimp only <;> rw [hx] <;> split_ifs with h
         exacts [by rw [toAdd_one, ZMod.val_zero, pow_zero], (h rfl).elim, (hg1 h).elim, pow_one g]
       map_mul' := fun x y ↦ by
@@ -213,11 +218,11 @@ theorem comp_homeomorph (hp : IsDoubleCover p) {E' : Type*} [TopologicalSpace E'
   refine ⟨hp.isCoveringMap.comp_homeomorph g,
     fun x ↦ (Nat.card_congr ?_).trans (hp.natCard_fiber x)⟩
   exact
-    { toFun := fun e ↦ ⟨g e.1, e.2⟩
-      invFun := fun e ↦ ⟨g.symm e.1, by
-        simp only [mem_preimage, comp_apply, g.apply_symm_apply]; exact e.2⟩
-      left_inv := fun e ↦ Subtype.ext (g.symm_apply_apply e.1)
-      right_inv := fun e ↦ Subtype.ext (g.apply_symm_apply e.1) }
+    { toFun := fun e ↦ ⟨g e.val, e.property⟩
+      invFun := fun e ↦ ⟨g.symm e.val, by
+        simp only [mem_preimage, comp_apply, g.apply_symm_apply]; exact e.property⟩
+      left_inv := fun e ↦ Subtype.ext (g.symm_apply_apply e.val)
+      right_inv := fun e ↦ Subtype.ext (g.apply_symm_apply e.val) }
 
 /-- Precomposing a map with a homeomorphism preserves `IsDoubleCover`. -/
 theorem comp_homeomorph_iff {E' : Type*} [TopologicalSpace E'] (g : E' ≃ₜ E) :
@@ -253,7 +258,7 @@ theorem IsDoubleCover.prod_fst_of_natCard_eq_two (X : Type*) [TopologicalSpace X
     IsCoveringMap.id.prodMap (IsCoveringMap.of_discreteTopology (fun _ : F ↦ ()))
   refine ⟨hp.homeomorph_comp (Homeomorph.prodPUnit X : X × Unit ≃ₜ X),
     fun x ↦ (Nat.card_congr ?_).trans hF⟩
-  exact { toFun := fun z ↦ z.1.2, invFun := fun i ↦ ⟨(x, i), rfl⟩, right_inv := fun _ ↦ rfl
+  exact { toFun := fun z ↦ z.val.2, invFun := fun i ↦ ⟨(x, i), rfl⟩, right_inv := fun _ ↦ rfl
           left_inv := fun ⟨⟨y, _⟩, hy⟩ ↦ by
             simp only [mem_preimage, mem_singleton_iff] at hy; subst hy; rfl }
 
@@ -341,12 +346,12 @@ theorem continuous_sheetSwapFun (hp : IsDoubleCover p) : Continuous hp.sheetSwap
   obtain ⟨hdisc, U, hxU, _, hpU, H, hH⟩ := hp.isCoveringMap (p e₀)
   let _ : DiscreteTopology (p ⁻¹' {p e₀}) := hdisc
   have hI : Nat.card (p ⁻¹' {p e₀}) = 2 := hp.natCard_fiber (p e₀)
-  let loc : p ⁻¹' U → E := fun y ↦ (H.symm ((H y).1, twoCardSwap hI (H y).2)).1
+  let loc : p ⁻¹' U → E := fun y ↦ (H.symm ((H y).1, twoCardSwap hI (H y).2)).val
   have hloc_cont : Continuous loc :=
-    continuous_subtype_val.comp <| H.symm.continuous.comp <|
+    continuous_subtypeVal.comp <| H.symm.continuous.comp <|
       (continuous_fst.comp H.continuous).prodMk
         (continuous_of_discreteTopology.comp (continuous_snd.comp H.continuous))
-  have hloc_eq : ∀ y : p ⁻¹' U, hp.sheetSwapFun y.1 = loc y := fun y ↦ by
+  have hloc_eq : ∀ y : p ⁻¹' U, hp.sheetSwapFun y.val = loc y := fun y ↦ by
     symm
     rw [hp.eq_sheetSwapFun_iff]
     refine ⟨?_, fun heq ↦ ?_⟩
@@ -463,19 +468,19 @@ noncomputable def zpowersSheetSwapMulEquiv [Nonempty E] (hp : IsDoubleCover p) :
 theorem isQuotientCoveringMap_zpowers_sheetSwap (hp : IsDoubleCover p) :
     IsQuotientCoveringMap p ↥(Subgroup.zpowers hp.sheetSwap) := by
   have hcont : ContinuousConstSMul ↥(Subgroup.zpowers hp.sheetSwap) E :=
-    ⟨fun γ ↦ (γ.1 : E ≃ₜ E).continuous⟩
+    ⟨fun γ ↦ (γ.val : E ≃ₜ E).continuous⟩
   rw [isQuotientCoveringMap_iff_isCoveringMap_and]
   refine ⟨hp.isCoveringMap, hp.surjective, hcont, ⟨fun γ₁ γ₂ e heq ↦ ?_⟩, fun {e₁ e₂} ↦ ?_⟩
   · set γ : Subgroup.zpowers hp.sheetSwap := γ₂⁻¹ * γ₁
     have hfix : γ • e = e := by simp [γ, mul_smul, heq]
-    rcases hp.mem_zpowers_sheetSwap_iff_eq_one_or_eq.mp γ.2 with h1 | hswap
+    rcases hp.mem_zpowers_sheetSwap_iff_eq_one_or_eq.mp γ.property with h1 | hswap
     · exact (inv_mul_eq_one.mp (Subtype.ext h1)).symm
     · exfalso
       have he : hp.sheetSwapFun e = e := by
-        have hsmul : (γ.1 : E ≃ₜ E) e = e := hfix
+        have hsmul : (γ.val : E ≃ₜ E) e = e := hfix
         rwa [hswap, coe_sheetSwap, sheetSwapHomeomorph_apply] at hsmul
       exact hp.sheetSwapFun_ne_self e he
-  · refine ⟨fun hproj ↦ ?_, fun ⟨γ, hγ⟩ ↦ hγ ▸ deck.proj_smul γ.1 e₂⟩
+  · refine ⟨fun hproj ↦ ?_, fun ⟨γ, hγ⟩ ↦ hγ ▸ deck.proj_smul γ.val e₂⟩
     rcases hp.eq_or_eq_sheetSwap_of_proj_eq hproj with rfl | hswap
     · exact ⟨1, one_smul _ _⟩
     · exact ⟨⟨hp.sheetSwap, Subgroup.mem_zpowers hp.sheetSwap⟩, hswap.symm⟩
@@ -704,7 +709,7 @@ theorem mem_zpowers_iff_eq_one_or_eq {τ : E ≃ₜ E} (hτ_inv : ∀ e, τ (τ 
 private lemma surjective_boolToZpowers {τ : E ≃ₜ E} (hτ_inv : ∀ e, τ (τ e) = e) :
     Surjective
       (fun b : Bool ↦ if b then (⟨τ, Subgroup.mem_zpowers τ⟩ : Subgroup.zpowers τ) else 1) :=
-  fun γ ↦ ((mem_zpowers_iff_eq_one_or_eq hτ_inv).mp γ.2).elim
+  fun γ ↦ ((mem_zpowers_iff_eq_one_or_eq hτ_inv).mp γ.property).elim
     (fun h1 ↦ ⟨false, Subtype.ext h1.symm⟩) fun hτ ↦ ⟨true, Subtype.ext hτ.symm⟩
 
 /-- The cyclic subgroup generated by an involutive self-homeomorphism is finite. -/
@@ -771,7 +776,7 @@ theorem exists_nhds_smul_disjoint_zpowers {τ : E ≃ₜ E} (hτ_inv : ∀ e, τ
     ∃ W ∈ 𝓝 e, ∀ γ : Subgroup.zpowers τ, ((γ • ·) '' W ∩ W).Nonempty → γ = 1 := by
   obtain ⟨W, hW_open, heW, hdisj⟩ := exists_isOpen_disjoint_image hτ_free e
   refine ⟨W, hW_open.mem_nhds heW, fun γ hmeet ↦ ?_⟩
-  rcases (mem_zpowers_iff_eq_one_or_eq hτ_inv).mp γ.2 with h1 | hτ
+  rcases (mem_zpowers_iff_eq_one_or_eq hτ_inv).mp γ.property with h1 | hτ
   · exact Subtype.ext h1
   · exfalso
     have himg : (γ • ·) '' W = τ '' W := by ext; simp [MulAction.subgroup_smul_def, hτ]
@@ -800,7 +805,7 @@ theorem t2Space_orbitRelQuotient_zpowers {τ : E ≃ₜ E} (hτ_inv : ∀ e, τ 
         ⟨x, ⟨hxU₁, hxU₂⟩, rfl⟩, ⟨y, ⟨hyV₁, hτyV₂⟩, rfl⟩, disjoint_left.mpr ?_⟩
       rintro _ ⟨u, ⟨hu₁, hu₂⟩, rfl⟩ ⟨v, ⟨hv₁, hv₂⟩, hquv⟩
       obtain ⟨γ, hγ⟩ := (Quotient.eq (r := MulAction.orbitRel Γ E)).mp hquv.symm
-      rcases (mem_zpowers_iff_eq_one_or_eq hτ_inv).mp γ.2 with h1 | hτ
+      rcases (mem_zpowers_iff_eq_one_or_eq hτ_inv).mp γ.property with h1 | hτ
       · have huv : v = u := by simpa [MulAction.subgroup_smul_def, h1] using hγ
         exact hdisj₁.le_bot ⟨hu₁, huv ▸ hv₁⟩
       · have hτuv : τ v = u := by simpa [MulAction.subgroup_smul_def, hτ] using hγ

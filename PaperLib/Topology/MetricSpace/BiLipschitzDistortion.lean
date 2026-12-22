@@ -61,6 +61,11 @@ uncountable) bounded-degree and degenerate graphs (`SimpleGraph`).
   `Metric.not_isBiLipschitzDistortion_prod_stretch_of_lt_two`,
   `Metric.not_isBiLipschitzDistortion_sq_real`,
   `SimpleGraph.intUnitGraph_colorable_three`: nontrivial positive, sharp, and negative witnesses.
+
+## References
+
+* Konstantin Makarychev, Yury Makarychev, *A Union of Euclidean Metric Spaces is Euclidean*,
+  arXiv:1602.08426 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -145,7 +150,7 @@ theorem IsBiLipschitzDistortion.restrict {D : ℝ} {f : X → Y}
     (hf : IsBiLipschitzDistortion D f) (s : Set X) :
     IsBiLipschitzDistortion D (s.domRestrict f) := by
   obtain ⟨c, hc, h⟩ := hf
-  exact ⟨c, hc, fun x y ↦ h x.1 y.1⟩
+  exact ⟨c, hc, fun x y ↦ h x.val y.val⟩
 
 /-- Subset congruence for `Metric.IsBiLipschitzDistortion`: if `f` and `g` agree on `s`, then
 `s.domRestrict f` and `s.domRestrict g` have the same distortion bounds. -/
@@ -154,7 +159,7 @@ theorem IsBiLipschitzDistortion.restrict_congr {D : ℝ} {f g : X → Y} {s : Se
     IsBiLipschitzDistortion D (s.domRestrict g) := by
   obtain ⟨c, hc, h⟩ := hf
   refine ⟨c, hc, fun x y ↦ ?_⟩
-  simpa only [domRestrict_apply, heq x.2, heq y.2] using h x y
+  simpa only [domRestrict_apply, heq x.property, heq y.property] using h x y
 
 /-- Composition of maps with bi-Lipschitz distortions `D₁` and `D₂` has distortion at most
 `D₁ * D₂`. -/
@@ -515,7 +520,8 @@ theorem exists_isBiLipschitzDistortion_of_ball_exhaustion {X E : Type*} [PseudoM
   obtain ⟨f, c, hc, hf⟩ := h ((n : ℝ) + 1) (by positivity)
   have hsub : closedBall x₀ (n : ℝ) ⊆ ball x₀ ((n : ℝ) + 1) :=
     closedBall_subset_ball (by linarith)
-  exact ⟨fun x ↦ f ⟨x.1, hsub x.2⟩, ⟨c, hc, fun x y ↦ hf ⟨x.1, hsub x.2⟩ ⟨y.1, hsub y.2⟩⟩⟩
+  exact ⟨fun x ↦ f ⟨x.val, hsub x.property⟩, ⟨c, hc, fun x y ↦ hf ⟨x.val, hsub x.property⟩ ⟨y.val,
+      hsub y.property⟩⟩⟩
 
 end Exhaustion
 
@@ -559,8 +565,8 @@ theorem IsDoublingWith.finite_and_ncard_le_pow_of_lt_dist {N k : ℕ} (hN : IsDo
       exact Nat.one_le_pow _ _ hN.one_le
   · classical
     obtain ⟨t, ht_card, ht_cov⟩ := hN.exists_finset_cover_pow (k + 1) x hRpos
-    have hmem : ∀ a : A, ∃ y ∈ t, a.1 ∈ closedBall y (R / (2 : ℝ) ^ (k + 1)) := fun a ↦ by
-      rcases mem_iUnion₂.mp (ht_cov (hA_sub a.2)) with ⟨y, hy, hya⟩
+    have hmem : ∀ a : A, ∃ y ∈ t, a.val ∈ closedBall y (R / (2 : ℝ) ^ (k + 1)) := fun a ↦ by
+      rcases mem_iUnion₂.mp (ht_cov (hA_sub a.property)) with ⟨y, hy, hya⟩
       exact ⟨y, hy, hya⟩
     choose φ hφ_mem hφ_ball using hmem
     let ψ : A → t := fun a ↦ ⟨φ a, hφ_mem a⟩
@@ -568,15 +574,16 @@ theorem IsDoublingWith.finite_and_ncard_le_pow_of_lt_dist {N k : ℕ} (hN : IsDo
       intro a b hab
       by_contra hne
       have hφeq : φ a = φ b := congrArg Subtype.val hab
-      have hlt : s < dist a.1 b.1 := hA_sep a.1 a.2 b.1 b.2 (fun h ↦ hne (Subtype.ext h))
-      have ha_ball : dist a.1 (φ a) ≤ R / (2 : ℝ) ^ (k + 1) := mem_closedBall.mp (hφ_ball a)
-      have hb_ball : dist b.1 (φ a) ≤ R / (2 : ℝ) ^ (k + 1) := by
+      have hlt : s < dist a.val b.val :=
+          hA_sep a.val a.property b.val b.property (fun h ↦ hne (Subtype.ext h))
+      have ha_ball : dist a.val (φ a) ≤ R / (2 : ℝ) ^ (k + 1) := mem_closedBall.mp (hφ_ball a)
+      have hb_ball : dist b.val (φ a) ≤ R / (2 : ℝ) ^ (k + 1) := by
         rw [hφeq]
         exact mem_closedBall.mp (hφ_ball b)
       have h2k : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
-      have hdist_le : dist a.1 b.1 ≤ s := by
-        calc dist a.1 b.1
-            ≤ dist a.1 (φ a) + dist b.1 (φ a) := dist_triangle_right a.1 b.1 (φ a)
+      have hdist_le : dist a.val b.val ≤ s := by
+        calc dist a.val b.val
+            ≤ dist a.val (φ a) + dist b.val (φ a) := dist_triangle_right a.val b.val (φ a)
           _ ≤ R / (2 : ℝ) ^ (k + 1) + R / (2 : ℝ) ^ (k + 1) := add_le_add ha_ball hb_ball
           _ = R / (2 : ℝ) ^ k := by rw [pow_succ]; ring
           _ ≤ s := (div_le_iff₀ h2k).mpr (by linarith)
@@ -670,8 +677,8 @@ theorem IsBiLipschitzDistortion.isDoublingWith {Y : Type*} [PseudoMetricSpace Y]
     field_simp
     ring
   let t' : Finset Y := t.filter fun z ↦ ∃ w : X, f w ∈ closedBall z (c * r / 4)
-  have hex : ∀ z : t', ∃ w : X, f w ∈ closedBall z.1 (c * r / 4) := fun z ↦
-    (Finset.mem_filter.mp z.2).2
+  have hex : ∀ z : t', ∃ w : X, f w ∈ closedBall z.val (c * r / 4) := fun z ↦
+    (Finset.mem_filter.mp z.property).2
   choose witness hwitness using hex
   let s : Finset X := t'.attach.image witness
   refine ⟨s, ?_, ?_⟩
@@ -709,7 +716,7 @@ theorem IsBiLipschitzDistortion.isDoublingWith {Y : Type*} [PseudoMetricSpace Y]
 subtype `Subtype p` is metric doubling with constant `N ^ 2`. -/
 theorem IsDoublingWith.subtype {N : ℕ} (hN : IsDoublingWith N X) (p : X → Prop) :
     IsDoublingWith (N ^ 2) (Subtype p) :=
-  (isometry_subtype_coe.isBiLipschitzDistortion).isDoublingWith (k := 0) (by norm_num) hN
+  (isometry_subtypeVal.isBiLipschitzDistortion).isDoublingWith (k := 0) (by norm_num) hN
 
 /-- Qualitative bi-Lipschitz pullback of `Metric.IsDoubling`: if `f : X → Y` has finite
 bi-Lipschitz distortion and `Y` is doubling, then `X` is doubling. -/

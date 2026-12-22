@@ -10,6 +10,12 @@ orthonormal real spherical harmonic basis `realHarmCos` and `realHarmSin` across
 cosine/sine blocks, non-adjacent axial orders, biaxial shifts (`α = β`), and all four triaxial
 tridiagonal blocks (S. Eswarathasan and T. Kolokolnikov, *IMA J. Appl. Math.* **87**(1), 20--49,
 2022, DOI `10.1093/imamat/hxab045`).
+
+## References
+
+* Anandateertha Mangasuli, Aditya Tiwari, *On the eigenvalues of the Laplacian on ellipsoids
+  obtained as perturbation of unit sphere*, arXiv:2201.07015 (2022) (source licensed under CC0
+  1.0).
 -/
 @[expose] public section
 noncomputable section
@@ -113,21 +119,22 @@ private theorem cSphereInner_conj_symm (P Q : MvPolynomial (Fin 3) ℂ) :
 
 private theorem cSphereInner_eq_integral (P Q : MvPolynomial (Fin 3) ℂ) :
     cSphereInner P Q = ∫ u : UnitSphereTwo,
-        star (eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) P) * eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) Q
+        star (eval (fun i : Fin 3 ↦ (u.val i : ℂ)) P) * eval (fun i : Fin 3 ↦ (u.val i : ℂ)) Q
         ∂sphMeas := by
   have hev (u : UnitSphereTwo) (R : MvPolynomial (Fin 3) ℂ) :
-      eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) R = (sphereEval (reMvPoly R) u : ℂ) + (sphereEval (imMvPoly
+      eval (fun i : Fin 3 ↦ (u.val i : ℂ)) R =
+          (sphereEval (reMvPoly R) u : ℂ) + (sphereEval (imMvPoly
         R) u : ℂ) * Complex.I := by
     have hm (S : MvPolynomial (Fin 3) ℝ) :
-        eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) (map Complex.ofRealHom S) = (sphereEval S u : ℂ) :=
+        eval (fun i : Fin 3 ↦ (u.val i : ℂ)) (map Complex.ofRealHom S) = (sphereEval S u : ℂ) :=
           (eval_map Complex.ofRealHom _ S).trans
-        ((eval₂_comp_left Complex.ofRealHom (RingHom.id ℝ) u.1 S).symm.trans
+        ((eval₂_comp_left Complex.ofRealHom (RingHom.id ℝ) u.val S).symm.trans
           (by simp [sphereEval_apply]))
     conv_lhs => rw [(reMvPoly_imMvPoly_decomp R).1]
     simp only [map_add, map_mul, eval_C, hm, mul_comm Complex.I]
   have hpt :
-      (fun u : UnitSphereTwo ↦ star (eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) P) * eval (fun i : Fin 3 ↦
-        (u.1 i : ℂ)) Q) = fun u ↦ (((sphereEval (reMvPoly P) u * sphereEval (reMvPoly Q) u +
+      (fun u : UnitSphereTwo ↦ star (eval (fun i : Fin 3 ↦ (u.val i : ℂ)) P) * eval (fun i : Fin 3 ↦
+        (u.val i : ℂ)) Q) = fun u ↦ (((sphereEval (reMvPoly P) u * sphereEval (reMvPoly Q) u +
         sphereEval (imMvPoly P) u * sphereEval (imMvPoly Q) u : ℝ) : ℂ) + ((sphereEval (reMvPoly P)
         u * sphereEval (imMvPoly Q) u - sphereEval (imMvPoly P) u * sphereEval (reMvPoly Q) u : ℝ) :
         ℂ) * Complex.I) := funext fun u ↦ by
@@ -261,16 +268,18 @@ private theorem harmPertEntry_smul (α β γ : ℝ) (l : ℕ) (c₁ c₂ : ℝ) 
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   have hiint :
       (∫ u : UnitSphereTwo,
-          ((2 * (l : ℝ) ^ 2 + 6 * (l : ℝ) + 3) * u.1 k ^ 2 * sphereEval (c₁ • P) u * sphereEval (c₂
+          ((2 * (l : ℝ) ^ 2 + 6 * (l : ℝ) +
+              3) * u.val k ^ 2 * sphereEval (c₁ • P) u * sphereEval (c₂
             • Q) u - (2 * (l : ℝ) + 1) * sphereEval (c₁ • P) u * sphereEval (c₂ • Q) u - 2 *
             sphereEval (pderiv k (c₁ • P)) u * sphereEval (pderiv k (c₂ • Q)) u) ∂sphMeas) = (c₁ *
             c₂) * ∫ u : UnitSphereTwo,
-          ((2 * (l : ℝ) ^ 2 + 6 * (l : ℝ) + 3) * u.1 k ^ 2 * sphereEval P u * sphereEval Q u - (2 *
+          ((2 * (l : ℝ) ^ 2 + 6 * (l : ℝ) +
+              3) * u.val k ^ 2 * sphereEval P u * sphereEval Q u - (2 *
             (l : ℝ) + 1) * sphereEval P u * sphereEval Q u - 2 * sphereEval (pderiv k P) u *
             sphereEval (pderiv k Q) u) ∂sphMeas := by
     rw [← integral_const_mul]
     refine integral_congr_ae (.of_forall fun _ ↦ ?_)
-    simp only [Derivation.map_smul, map_smul, ContinuousMap.smul_apply, smul_eq_mul]
+    simp only [Derivation.map_smul, map_smul, smul_apply, smul_eq_mul]
     ring
   rw [hiint]
   ring
@@ -281,7 +290,7 @@ private theorem harmPertEntry_eq_of_harmonic (α β γ : ℝ) {l : ℕ} {P Q : M
       rSphereInner P Q - (4 * (l : ℝ) * ((l : ℝ) + 1) / ((2 * (l : ℝ) + 1) * (2 * (l : ℝ) + 3))) * ∑
       a : Fin 3, ellipsoidWeight α β γ a * rSphereInner (pderiv a P) (pderiv a Q) := by
   have hcsq (a : Fin 3) :
-      (∫ u : UnitSphereTwo, u.1 a ^ 2 * sphereEval P u * sphereEval Q u ∂sphMeas) = (2 * (l : ℝ) +
+      (∫ u : UnitSphereTwo, u.val a ^ 2 * sphereEval P u * sphereEval Q u ∂sphMeas) = (2 * (l : ℝ) +
         3)⁻¹ * rSphereInner P Q + (2 / ((2 * (l : ℝ) + 1) * (2 * (l : ℝ) + 3))) * rSphereInner
         (pderiv a P) (pderiv a Q) := by
     obtain ⟨hPhom, _⟩ := mem_harmonicSubmodule_iff.mp hP
@@ -300,7 +309,7 @@ private theorem harmPertEntry_eq_of_harmonic (α β γ : ℝ) {l : ℕ} {P Q : M
             push_cast
             ring]
     have hsplit :
-        (∫ u : UnitSphereTwo, u.1 a ^ 2 * sphereEval P u * sphereEval Q u ∂sphMeas) = rSphereInner
+        (∫ u : UnitSphereTwo, u.val a ^ 2 * sphereEval P u * sphereEval Q u ∂sphMeas) = rSphereInner
           (kelvinHarmPoly l a Q) (X a * P) + (2 * (l : ℝ) + 1)⁻¹ * rSphereInner P (X a * pderiv a Q)
           := by
       change _ = (∫ u : UnitSphereTwo, sphereEval (kelvinHarmPoly l a Q) u * sphereEval (X a * P) u
@@ -310,8 +319,9 @@ private theorem harmPertEntry_eq_of_harmonic (α β γ : ℝ) {l : ℕ} {P Q : M
         ← integral_add (integrable_sphereEval_mul _ _)
           ((integrable_sphereEval_mul _ _).const_mul _)]
       exact integral_congr_ae (.of_forall fun u ↦ by
-        simp only [kelvinHarmPoly, map_sub, map_mul, sphereEval_normSq, ContinuousMap.sub_apply,
-          ContinuousMap.mul_apply, ContinuousMap.one_apply, sphereEval_apply, eval_X, eval_C]
+        simp only [kelvinHarmPoly, map_sub, map_mul, sphereEval_normSq, sub_apply,
+          mul_apply, one_apply, sphereEval_apply, eval_X, eval_C, Algebra.algebraMap_self,
+          RingHom.id_apply]
         ring)
     have hpKQ :
         pderiv a (kelvinHarmPoly l a Q) = Q + (1 - 2 * (2 * (l : ℝ) + 1)⁻¹) • (X a * pderiv a Q) - C
@@ -342,27 +352,30 @@ private theorem harmPertEntry_eq_of_harmonic (α β γ : ℝ) {l : ℕ} {P Q : M
     ring
   have hterm (k : Fin 3) :
       (∫ u : UnitSphereTwo,
-          ((2 * (l : ℝ) ^ 2 + 6 * (l : ℝ) + 3) * u.1 k ^ 2 * sphereEval P u * sphereEval Q u - (2 *
+          ((2 * (l : ℝ) ^ 2 + 6 * (l : ℝ) +
+              3) * u.val k ^ 2 * sphereEval P u * sphereEval Q u - (2 *
             (l : ℝ) + 1) * sphereEval P u * sphereEval Q u - 2 * sphereEval (pderiv k P) u *
             sphereEval (pderiv k Q) u) ∂sphMeas) = -(2 * (l : ℝ) * ((l : ℝ) + 1) / (2 * (l : ℝ) +
             3)) * rSphereInner P Q - (4 * (l : ℝ) * ((l : ℝ) + 1) / ((2 * (l : ℝ) + 1) * (2 * (l :
             ℝ) + 3))) * rSphereInner (pderiv k P) (pderiv k Q) := by
     have hi1 :
-        Integrable (fun u : UnitSphereTwo ↦ (2 * (l : ℝ) ^ 2 + 6 * (l : ℝ) + 3) * (u.1 k ^ 2 *
+        Integrable (fun u : UnitSphereTwo ↦ (2 * (l : ℝ) ^ 2 + 6 * (l : ℝ) + 3) * (u.val k ^ 2 *
           sphereEval P u * sphereEval Q u))
           sphMeas := Continuous.integrable_of_hasCompactSupport (by fun_prop) (.of_compactSpace _)
     have hi2 := (integrable_sphereEval_mul P Q).const_mul (2 * (l : ℝ) + 1)
     have hi3 := (integrable_sphereEval_mul (pderiv k P) (pderiv k Q)).const_mul 2
     have hi12 :
-        Integrable (fun u : UnitSphereTwo ↦ (2 * (l : ℝ) ^ 2 + 6 * (l : ℝ) + 3) * (u.1 k ^ 2 *
+        Integrable (fun u : UnitSphereTwo ↦ (2 * (l : ℝ) ^ 2 + 6 * (l : ℝ) + 3) * (u.val k ^ 2 *
           sphereEval P u * sphereEval Q u) - (2 * (l : ℝ) + 1) * (sphereEval P u * sphereEval Q u))
           sphMeas := hi1.sub hi2
     have heq_int :
         (∫ u : UnitSphereTwo,
-          ((2 * (l : ℝ) ^ 2 + 6 * (l : ℝ) + 3) * u.1 k ^ 2 * sphereEval P u * sphereEval Q u - (2 *
+          ((2 * (l : ℝ) ^ 2 + 6 * (l : ℝ) +
+              3) * u.val k ^ 2 * sphereEval P u * sphereEval Q u - (2 *
             (l : ℝ) + 1) * sphereEval P u * sphereEval Q u - 2 * sphereEval (pderiv k P) u *
             sphereEval (pderiv k Q) u) ∂sphMeas) = ∫ u : UnitSphereTwo,
-          ((2 * (l : ℝ) ^ 2 + 6 * (l : ℝ) + 3) * (u.1 k ^ 2 * sphereEval P u * sphereEval Q u) - (2
+          ((2 * (l : ℝ) ^ 2 + 6 * (l : ℝ) +
+              3) * (u.val k ^ 2 * sphereEval P u * sphereEval Q u) - (2
             * (l : ℝ) + 1) * (sphereEval P u * sphereEval Q u) - 2 * (sphereEval (pderiv k P) u *
             sphereEval (pderiv k Q) u)) ∂sphMeas := integral_congr_ae (.of_forall fun _ ↦ by ring)
     rw [heq_int, integral_sub hi12 hi3, integral_sub hi1 hi2, integral_const_mul,
@@ -389,7 +402,7 @@ private theorem two_mul_sub_one_ne_zero {l : ℕ} (hl : 1 ≤ l) : 2 * (l : ℝ)
 
 private theorem solidHarmNorm_sq (l k : ℕ) :
     solidHarmNorm l k ^ 2 = ∫ u : UnitSphereTwo,
-        ‖eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) (solidHarmPoly l k)‖ ^ 2 ∂sphMeas := by
+        ‖eval (fun i : Fin 3 ↦ (u.val i : ℂ)) (solidHarmPoly l k)‖ ^ 2 ∂sphMeas := by
   rw [solidHarmNorm_def]
   exact Real.sq_sqrt (integral_nonneg fun _ ↦ sq_nonneg _)
 

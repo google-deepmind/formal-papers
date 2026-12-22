@@ -68,6 +68,11 @@ Rembs (1932), and Efimov (1948):
   `Manifold.isSecondOrderFlex_planarSurface_cylindricalFlex`,
   `Manifold.extendsToSecondOrderFlex_planarSurface_cylindricalFlex₁`,
   `Manifold.not_isTrivialFirstOrderFlex_planarSurface_cylindricalFlex₁`.
+
+## References
+
+* Victor Alexandrov, *A note on the first-order flexes of smooth surfaces which are tangent to
+  the set of all nonrigid surfaces*, arXiv:2109.03503 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -445,23 +450,23 @@ private theorem isNthOrderFlex_of_skewSymmetric {x : M → V}
     (hx : IsImmersion I 𝓘(ℝ, V) ∞ x) (A : V →ₗ[ℝ] V)
     (hA : EuclideanGeometry.IsSkewSymmetricLinearMap A) (c : V) (n : ℕ) :
     IsNthOrderFlex I x
-      (fun k : Fin n ↦ fun p : M ↦ if k.1 = 0 then A (x p) + c else (A ^ (k.1 + 1)) (x p)) := by
+      (fun k : Fin n ↦ fun p : M ↦ if k.val = 0 then A (x p) + c else (A ^ (k.val + 1)) (x p)) := by
   let ξ : Fin n → M → V := fun k p ↦
-    if k.1 = 0 then A (x p) + c else (A ^ (k.1 + 1)) (x p)
+    if k.val = 0 then A (x p) + c else (A ^ (k.val + 1)) (x p)
   have hξ_smooth : ∀ k : Fin n, ContMDiff I 𝓘(ℝ, V) ∞ (ξ k) := fun k ↦ by
-    by_cases hk : k.1 = 0
+    by_cases hk : k.val = 0
     · rw [show ξ k = (fun y : V ↦ A.toContinuousLinearMap y + c) ∘ x from
         funext fun p ↦ by simp [ξ, hk]]
       exact (A.toContinuousLinearMap.contDiff.add contDiff_const).contMDiff.comp hx.contMDiff
-    · rw [show ξ k = (A ^ (k.1 + 1)).toContinuousLinearMap ∘ x from
+    · rw [show ξ k = (A ^ (k.val + 1)).toContinuousLinearMap ∘ x from
         funext fun p ↦ by simp [ξ, hk]]
-      exact (A ^ (k.1 + 1)).toContinuousLinearMap.contDiff.contMDiff.comp hx.contMDiff
+      exact (A ^ (k.val + 1)).toContinuousLinearMap.contDiff.contMDiff.comp hx.contMDiff
   have hξ_mfderiv : ∀ (k : Fin n) (p : M) (v : TangentSpace I p),
       (mfderiv I 𝓘(ℝ, V) (ξ k) p v : V) =
-        (A ^ (k.1 + 1)) (mfderiv I 𝓘(ℝ, V) x p v : V) := fun k p v ↦ by
+        (A ^ (k.val + 1)) (mfderiv I 𝓘(ℝ, V) x p v : V) := fun k p v ↦ by
     have hx_md : MDifferentiableAt I 𝓘(ℝ, V) x p :=
       (hx.contMDiff p).mdifferentiableAt (by simp)
-    by_cases hk : k.1 = 0
+    by_cases hk : k.val = 0
     · have heq : ξ k = (fun y : V ↦ A.toContinuousLinearMap y + c) ∘ x :=
         funext fun q ↦ by simp [ξ, hk]
       have hg : HasFDerivAt (fun y : V ↦ A.toContinuousLinearMap y + c)
@@ -470,53 +475,54 @@ private theorem isNthOrderFlex_of_skewSymmetric {x : M → V}
           A.toContinuousLinearMap.hasFDerivAt.fun_add (hasFDerivAt_const c (x p))
       have hcomp := heq ▸ hg.hasMFDerivAt.comp p hx_md.hasMFDerivAt
       rw [hk, zero_add, pow_one]; exact DFunLike.congr_fun hcomp.mfderiv v
-    · have heq : ξ k = (A ^ (k.1 + 1)).toContinuousLinearMap ∘ x :=
+    · have heq : ξ k = (A ^ (k.val + 1)).toContinuousLinearMap ∘ x :=
         funext fun q ↦ by simp [ξ, hk]
-      have hcomp := heq ▸ (A ^ (k.1 + 1)).toContinuousLinearMap.hasFDerivAt.hasMFDerivAt.comp p
+      have hcomp := heq ▸ (A ^ (k.val + 1)).toContinuousLinearMap.hasFDerivAt.hasMFDerivAt.comp p
         hx_md.hasMFDerivAt
       exact DFunLike.congr_fun hcomp.mfderiv v
   rw [isNthOrderFlex_iff_diffEq hx, isNthOrderFlexDiffEq_iff]
   refine ⟨hξ_smooth, fun m p v ↦ ?_⟩
   let u : V := mfderiv I 𝓘(ℝ, V) x p v
   have hquad_eq : rembsJetQuad I x ξ m p v =
-      ∑ k : Fin (m.1 + 1), ⟪(A ^ k.1) u, (A ^ (m.1 + 1 - k.1)) u⟫_ℝ := by
+      ∑ k : Fin (m.val + 1), ⟪(A ^ k.val) u, (A ^ (m.val + 1 - k.val)) u⟫_ℝ := by
     rw [rembsJetQuad_def, Fin.sum_univ_succ]
     congr 1
-    · change ⟪u, (mfderiv I 𝓘(ℝ, V) (ξ m) p v : V)⟫_ℝ = ⟪(A ^ 0) u, (A ^ (m.1 + 1)) u⟫_ℝ
+    · change ⟪u, (mfderiv I 𝓘(ℝ, V) (ξ m) p v : V)⟫_ℝ = ⟪(A ^ 0) u, (A ^ (m.val + 1)) u⟫_ℝ
       rw [hξ_mfderiv m p v, pow_zero, one_apply_eq_self]
     · refine Finset.sum_congr rfl fun j _ ↦ ?_
-      change ⟪(mfderiv I 𝓘(ℝ, V) (ξ ⟨j.1, j.2.trans m.2⟩) p v : V),
-          (mfderiv I 𝓘(ℝ, V) (ξ ⟨m.1 - 1 - j.1, by omega⟩) p v : V)⟫_ℝ =
-        ⟪(A ^ (j.1 + 1)) u, (A ^ (m.1 + 1 - (j.1 + 1))) u⟫_ℝ
-      rw [hξ_mfderiv, hξ_mfderiv, show m.1 - 1 - j.1 + 1 = m.1 + 1 - (j.1 + 1) by omega]; rfl
+      change ⟪(mfderiv I 𝓘(ℝ, V) (ξ ⟨j.val, j.isLt.trans m.isLt⟩) p v : V),
+          (mfderiv I 𝓘(ℝ, V) (ξ ⟨m.val - 1 - j.val, by omega⟩) p v : V)⟫_ℝ =
+        ⟪(A ^ (j.val + 1)) u, (A ^ (m.val + 1 - (j.val + 1))) u⟫_ℝ
+      rw [hξ_mfderiv, hξ_mfderiv, show m.val - 1 - j.val + 1 =
+          m.val + 1 - (j.val + 1) by omega]; rfl
   rw [hquad_eq]
-  let S : ℝ := ∑ k : Fin (m.1 + 1), ⟪(A ^ k.1) u, (A ^ (m.1 + 1 - k.1)) u⟫_ℝ
-  have hterm : ∀ k : Fin (m.1 + 1),
-      ⟪(A ^ k.1) u, (A ^ (m.1 + 1 - k.1)) u⟫_ℝ =
-        -⟪(A ^ (Fin.revPerm k).1) u, (A ^ (m.1 + 1 - (Fin.revPerm k).1)) u⟫_ℝ := fun k ↦ by
-    have hk_le : k.1 ≤ m.1 := Nat.lt_succ_iff.mp k.2
-    have h1 : m.1 + 1 - k.1 = 1 + (m.1 - k.1) := by omega
-    have hrev1 : (Fin.revPerm k).1 = m.1 - k.1 := by simp [Fin.revPerm]
-    have hrev2 : m.1 + 1 - (Fin.revPerm k).1 = k.1 + 1 := by rw [hrev1]; omega
-    have hpow_r : (A ^ (m.1 + 1 - k.1)) u = A ((A ^ (m.1 - k.1)) u) := by
+  let S : ℝ := ∑ k : Fin (m.val + 1), ⟪(A ^ k.val) u, (A ^ (m.val + 1 - k.val)) u⟫_ℝ
+  have hterm : ∀ k : Fin (m.val + 1),
+      ⟪(A ^ k.val) u, (A ^ (m.val + 1 - k.val)) u⟫_ℝ =
+        -⟪(A ^ (Fin.revPerm k).val) u, (A ^ (m.val + 1 - (Fin.revPerm k).val)) u⟫_ℝ := fun k ↦ by
+    have hk_le : k.val ≤ m.val := Nat.lt_succ_iff.mp k.isLt
+    have h1 : m.val + 1 - k.val = 1 + (m.val - k.val) := by omega
+    have hrev1 : (Fin.revPerm k).val = m.val - k.val := by simp [Fin.revPerm]
+    have hrev2 : m.val + 1 - (Fin.revPerm k).val = k.val + 1 := by rw [hrev1]; omega
+    have hpow_r : (A ^ (m.val + 1 - k.val)) u = A ((A ^ (m.val - k.val)) u) := by
       rw [h1, pow_add, pow_one, mul_apply_eq_comp]
-    have hpow_l : A ((A ^ k.1) u) = (A ^ (k.1 + 1)) u := by rw [pow_succ', mul_apply_eq_comp]
-    have hskew := hA ((A ^ k.1) u) ((A ^ (m.1 - k.1)) u)
-    have hc : ⟪(A ^ (m.1 - k.1)) u, A ((A ^ k.1) u)⟫_ℝ =
-        ⟪A ((A ^ k.1) u), (A ^ (m.1 - k.1)) u⟫_ℝ :=
-      real_inner_comm (A ((A ^ k.1) u)) ((A ^ (m.1 - k.1)) u)
+    have hpow_l : A ((A ^ k.val) u) = (A ^ (k.val + 1)) u := by rw [pow_succ', mul_apply_eq_comp]
+    have hskew := hA ((A ^ k.val) u) ((A ^ (m.val - k.val)) u)
+    have hc : ⟪(A ^ (m.val - k.val)) u, A ((A ^ k.val) u)⟫_ℝ =
+        ⟪A ((A ^ k.val) u), (A ^ (m.val - k.val)) u⟫_ℝ :=
+      real_inner_comm (A ((A ^ k.val) u)) ((A ^ (m.val - k.val)) u)
     rw [hpow_r, hrev2, hrev1, ← hpow_l]
     linarith
   have hS_neg : S = -S := by
     calc
-      S = ∑ k : Fin (m.1 + 1), -⟪(A ^ (Fin.revPerm k).1) u,
-            (A ^ (m.1 + 1 - (Fin.revPerm k).1)) u⟫_ℝ := Finset.sum_congr rfl fun k _ ↦ hterm k
-      _ = -∑ k : Fin (m.1 + 1), ⟪(A ^ (Fin.revPerm k).1) u,
-            (A ^ (m.1 + 1 - (Fin.revPerm k).1)) u⟫_ℝ :=
-        Finset.sum_neg_distrib (f := fun k : Fin (m.1 + 1) ↦
-          ⟪(A ^ (Fin.revPerm k).1) u, (A ^ (m.1 + 1 - (Fin.revPerm k).1)) u⟫_ℝ)
-      _ = -S := congr_arg Neg.neg (Equiv.sum_comp Fin.revPerm fun k : Fin (m.1 + 1) ↦
-          ⟪(A ^ k.1) u, (A ^ (m.1 + 1 - k.1)) u⟫_ℝ)
+      S = ∑ k : Fin (m.val + 1), -⟪(A ^ (Fin.revPerm k).val) u,
+            (A ^ (m.val + 1 - (Fin.revPerm k).val)) u⟫_ℝ := Finset.sum_congr rfl fun k _ ↦ hterm k
+      _ = -∑ k : Fin (m.val + 1), ⟪(A ^ (Fin.revPerm k).val) u,
+            (A ^ (m.val + 1 - (Fin.revPerm k).val)) u⟫_ℝ :=
+        Finset.sum_neg_distrib (f := fun k : Fin (m.val + 1) ↦
+          ⟪(A ^ (Fin.revPerm k).val) u, (A ^ (m.val + 1 - (Fin.revPerm k).val)) u⟫_ℝ)
+      _ = -S := congr_arg Neg.neg (Equiv.sum_comp Fin.revPerm fun k : Fin (m.val + 1) ↦
+          ⟪(A ^ k.val) u, (A ^ (m.val + 1 - k.val)) u⟫_ℝ)
   change S = 0; linarith
 
 /-- Skew-symmetric affine characterization of trivial first-order flexes for smooth immersions into
@@ -537,7 +543,7 @@ theorem isTrivialFirstOrderFlex_iff_exists_skewSymmetric {x ξ₁ : M → V}
     have hflex1 : IsFirstOrderFlex I x ξ₁ := by
       have h1 := isNthOrderFlex_of_skewSymmetric hx A hA c 1
       have heq : (fun k : Fin 1 ↦ fun p : M ↦
-          if k.1 = 0 then A (x p) + c else (A ^ (k.1 + 1)) (x p)) = ![ξ₁] := by
+          if k.val = 0 then A (x p) + c else (A ^ (k.val + 1)) (x p)) = ![ξ₁] := by
         ext k p; fin_cases k; simp [hξ p]
       rwa [isFirstOrderFlex_iff, ← heq]
     obtain ⟨Φ, hΦ0, hΦ_cd, hΦ_d⟩ := exists_cayley_affineIsometryEquiv_family A hA c
@@ -587,7 +593,7 @@ theorem IsTrivialFirstOrderFlex.exists_isNthOrderFlex {x ξ₁ : M → V}
     {n : ℕ} (hn : 1 ≤ n) :
     ∃ ξ : Fin n → M → V, ξ ⟨0, hn⟩ = ξ₁ ∧ IsNthOrderFlex I x ξ := by
   obtain ⟨A, c, hA, hξ₁⟩ := (isTrivialFirstOrderFlex_iff_exists_skewSymmetric hx).mp h
-  exact ⟨fun k p ↦ if k.1 = 0 then A (x p) + c else (A ^ (k.1 + 1)) (x p),
+  exact ⟨fun k p ↦ if k.val = 0 then A (x p) + c else (A ^ (k.val + 1)) (x p),
     funext fun p ↦ (hξ₁ p).symm, isNthOrderFlex_of_skewSymmetric hx A hA c n⟩
 
 /-- Every trivial first-order flex of a smooth immersion `x : M → V` extends to a second-order

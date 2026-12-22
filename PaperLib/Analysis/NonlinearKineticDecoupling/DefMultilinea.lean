@@ -1148,11 +1148,11 @@ private lemma lintegral_paraboloidNormalTube_small_angular {m : ℕ} (hm : 1 ≤
     abs_inv_matrix_entry_le A hν hA_ent hdet i j
   have hdet_ne : A.det ≠ 0 := abs_pos.mp (hν.trans_le hdet)
   have hdet_le : |A.det| ≤ det_max := abs_det_le_factorial_mul_pow A hA_ent
-  let L_lin : (Fin (k + 2) → ℝ) →ₗ[ℝ] (Fin (k + 2) → ℝ) := Matrix.toLin' A
-  have hL_det : LinearMap.det L_lin = A.det := LinearMap.det_toLin' A
+  let L_lin : (Fin (k + 2) → ℝ) →ₗ[ℝ] (Fin (k + 2) → ℝ) := A.mulVecLin
+  have hL_det : LinearMap.det L_lin = A.det := Matrix.det_mulVecLin A
   have hL_det_ne : LinearMap.det L_lin ≠ 0 := by rw [hL_det]; exact hdet_ne
   let L_equiv : (Fin (k + 2) → ℝ) ≃ₗ[ℝ] (Fin (k + 2) → ℝ) :=
-    LinearEquiv.ofLinearMap L_lin (Matrix.toLin' A⁻¹)
+    LinearEquiv.ofLinearMap L_lin A⁻¹.mulVecLin
       (LinearMap.ext fun v ↦ by
         change A.mulVec (A⁻¹.mulVec v) = v
         rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv A (isUnit_iff_ne_zero.mpr hdet_ne),

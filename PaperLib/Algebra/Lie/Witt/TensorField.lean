@@ -36,6 +36,8 @@ $$D(u, r) \cdot (v \otimes t^m) = (u, m + \alpha)(v \otimes t^{m+r}) +
   Int. J. Mod. Phys. A **7** (1992), 6493–6508.
 * S. Eswara Rao, *Partial classification of modules for Lie-algebra of diffeomorphisms of
   $d$-dimensional torus*, J. Math. Phys. **45** (2004), 3322–3333.
+* Priyanshu Chakraborty, S. Eswara Rao, *Partial classification of irreducible modules for
+  loop-Witt algebras*, arXiv:2105.03722 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -874,8 +876,9 @@ theorem tmul_mem_weightSpace (v : M) (m : Fin n → ℤ) :
         (wittCartanWeight K n (α + fun i ↦ (m i : K))) := by
   rw [LieModule.mem_weightSpace]
   intro x
-  obtain ⟨c, u, hcu⟩ := mem_wittSemiDirectCartan_iff.mp x.2
-  have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv u 0, hcu ▸ x.2⟩ := Subtype.ext hcu.symm
+  obtain ⟨c, u, hcu⟩ := mem_wittSemiDirectCartan_iff.mp x.property
+  have hx : x = ⟨c • wittMonomial 0 + wittSemiDirectDeriv u 0, hcu ▸ x.property⟩ :=
+      Subtype.ext hcu.symm
   rw [LieSubalgebra.coe_bracket_of_module, ← hcu, add_lie, smul_lie, wittMonomial_lie_tmul,
     add_zero, wittSemiDirectDeriv_lie_tmul, add_zero, hx]
   simp only [Pi.zero_apply, Int.cast_zero, mul_zero, zero_smul, Finset.sum_const_zero, add_zero,
@@ -1183,7 +1186,7 @@ noncomputable def weightSpaceEquiv (m : Fin n → ℤ) :
         have h := congrArg (coeffAt (α := α) m ∘ Subtype.val) huv
         simpa [embedAt, coeffAt_tmul_single] using h,
      fun w ↦ by
-        obtain ⟨v, hv⟩ := (weightSpace_eq_range_embedAt (α := α) m).le w.2
+        obtain ⟨v, hv⟩ := (weightSpace_eq_range_embedAt (α := α) m).le w.property
         exact ⟨v, Subtype.ext hv⟩⟩
 
 instance [FiniteDimensional K M] (m : Fin n → ℤ) :
@@ -1297,7 +1300,7 @@ theorem isIrreducible_larssonTensorField
       have hlam₀_mem : (d lam₀ : LarssonTensorField K n M α) ∈ N :=
         exists_weight_components_mem_of_sum_mem N d.support
           (fun l ↦ (d l : LarssonTensorField K n M α))
-          (fun l _ ↦ (d l).2)
+          (fun l _ ↦ (d l).property)
           (by rw [← hd, ← DirectSum.sum_support_of d, _root_.map_sum] at hx₀N
               simpa [DirectSum.coeAddMonoidHom_of] using hx₀N)
           lam₀ (DFinsupp.mem_support_iff.mpr hlam₀)

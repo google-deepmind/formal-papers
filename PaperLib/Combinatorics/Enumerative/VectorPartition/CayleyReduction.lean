@@ -38,6 +38,11 @@ via partial fractions in the field of formal Laurent series `HahnSeries ℤ ℂ`
   `PaperLib.Combinatorics.cayleyReduction_fails_not_coprime`,
   `PaperLib.Combinatorics.cayleyReduction_fails_collinear`: hypothesis-sharpness counterexamples
   showing that `0 ≤ W`, column coprimality, and pairwise non-collinearity are each indispensable.
+
+## References
+
+* Boris Y. Rubinstein, *Unbounded knapsack problem and double partitions*, arXiv:2506.23499
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -200,11 +205,11 @@ theorem cayleyTarget_def (w : ι → ℕ) (v : ι → ℤ) (W V : ℤ) (j : ι) 
 
 /-- Eliminated scalar partition generator weights $d_{j,i} = w_i v_j - v_i w_j$ ($i \neq j$). -/
 def cayleyElimWeights (w : ι → ℕ) (v : ι → ℤ) (j : ι) (i : {i : ι // i ≠ j}) : ℤ :=
-  (w i.1 : ℤ) * v j - v i.1 * (w j : ℤ)
+  (w i.val : ℤ) * v j - v i.val * (w j : ℤ)
 
 /-- Definitional unfolding of `PaperLib.Combinatorics.cayleyElimWeights`. -/
 theorem cayleyElimWeights_def (w : ι → ℕ) (v : ι → ℤ) (j : ι) (i : {i : ι // i ≠ j}) :
-    cayleyElimWeights w v j i = (w i.1 : ℤ) * v j - v i.1 * (w j : ℤ) := by rfl
+    cayleyElimWeights w v j i = (w i.val : ℤ) * v j - v i.val * (w j : ℤ) := by rfl
 
 /-- Non-collinearity of generator columns makes every eliminated weight
 `PaperLib.Combinatorics.cayleyElimWeights w v j i` nonzero. -/
@@ -212,7 +217,7 @@ theorem cayleyElimWeights_ne_zero_of_noncollinear {w : ι → ℕ} {v : ι → �
     (hnc : ∀ i j, i ≠ j → (w i : ℤ) * v j ≠ v i * (w j : ℤ)) (j : ι) (i : {i : ι // i ≠ j}) :
     cayleyElimWeights w v j i ≠ 0 := by
   rw [cayleyElimWeights_def]
-  exact sub_ne_zero.mpr (hnc i.1 j i.2)
+  exact sub_ne_zero.mpr (hnc i.val j i.property)
 
 /-- The $j$-th Cayley variable-elimination summand $W_j(\mathbf{s}) = W(l_j, \mathbf{d}_j)$. -/
 noncomputable def cayleyTerm [Fintype ι] (w : ι → ℕ) (v : ι → ℤ) (W V : ℤ) (j : ι) : ℤ := by
@@ -698,7 +703,8 @@ private lemma prod_expand_rescale_coeff_coeff {ι : Type*} [Fintype ι]
 private lemma prod_erase_sigma {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ι → ℕ}
     {M : Type*} [CommMonoid M] (g : (Σ j : ι, Fin (w j)) → M) (j : ι) (r : Fin (w j)) :
     ∏ q ∈ univ.erase ⟨j, r⟩, g q =
-      (∏ r' ∈ univ.erase r, g ⟨j, r'⟩) * ∏ i : {i : ι // i ≠ j}, ∏ s : Fin (w i.1), g ⟨i.1, s⟩ := by
+      (∏ r' ∈ univ.erase r, g ⟨j, r'⟩) * ∏ i : {i : ι // i ≠ j}, ∏ s : Fin
+          (w i.val), g ⟨i.val, s⟩ := by
   let e1 : Fin (w j) ↪ Σ k : ι, Fin (w k) :=
     { toFun := fun r' ↦ ⟨j, r'⟩
       inj' := fun _ _ h ↦ eq_of_heq (Sigma.mk.inj_iff.mp h).2 }
@@ -916,7 +922,7 @@ theorem doublePartitionCount_eq_sum_cayleyTerm [Nonempty ι] {w : ι → ℕ} (h
           ∏ q ∈ univ.erase p₀, (1 - α q * (α p₀)⁻¹) =
             (∏ r' ∈ univ.erase r, (1 - α ⟨j, r'⟩ * (α p₀)⁻¹)) *
               ∏ i : {i : ι // i ≠ j},
-                ∏ s : Fin (w i.1), (1 - α ⟨i.1, s⟩ * (α p₀)⁻¹) :=
+                ∏ s : Fin (w i.val), (1 - α ⟨i.val, s⟩ * (α p₀)⁻¹) :=
         prod_erase_sigma (fun q ↦ 1 - α q * (α p₀)⁻¹) j r
       have hfactor_j :
           ∏ r' ∈ univ.erase r, (1 - α ⟨j, r'⟩ * (α p₀)⁻¹) = HahnSeries.C (w j : ℂ) := by
@@ -947,34 +953,34 @@ theorem doublePartitionCount_eq_sum_cayleyTerm [Nonempty ι] {w : ι → ℕ} (h
           linear_combination -(r : ℤ) * hk_bez
         rw [← zpow_mul, heq, zpow_add, zpow_mul, hζu_pow, one_zpow, mul_one]
       have hfactor_other : ∀ i : {i : ι // i ≠ j},
-          (∏ s : Fin (w i.1), (1 - α ⟨i.1, s⟩ * (α p₀)⁻¹)) =
+          (∏ s : Fin (w i.val), (1 - α ⟨i.val, s⟩ * (α p₀)⁻¹)) =
             1 - HahnSeries.single (cayleyElimWeights w v j i * M_minor j)
               ((ω_r ^ cayleyElimWeights w v j i : ℂˣ).val) := by
         intro i
-        let βi : ℂ⟦ℤ⟧ := HahnSeries.single (-v i.1 * M_minor i.1 : ℤ) (1 : ℂ)
+        let βi : ℂ⟦ℤ⟧ := HahnSeries.single (-v i.val * M_minor i.val : ℤ) (1 : ℂ)
         have hβi_ne : βi ≠ 0 := HahnSeries.single_ne_zero one_ne_zero
         have hpoly := congrArg (Polynomial.eval (α p₀)⁻¹)
-          (one_sub_C_mul_X_pow_eq_prod (hw i.1) (hζ_prim i.1) βi hβi_ne)
+          (one_sub_C_mul_X_pow_eq_prod (hw i.val) (hζ_prim i.val) βi hβi_ne)
         simp only [Polynomial.eval_sub, Polynomial.eval_one, Polynomial.eval_mul, Polynomial.eval_C,
           Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_prod] at hpoly
         have hlhs_eq :
-            1 - βi ^ w i.1 * (α p₀)⁻¹ ^ w i.1 =
+            1 - βi ^ w i.val * (α p₀)⁻¹ ^ w i.val =
               1 - HahnSeries.single (cayleyElimWeights w v j i * M_minor j)
                 ((ω_r ^ cayleyElimWeights w v j i : ℂˣ).val) := by
           congr 1
-          have hβi_pow : βi ^ w i.1 = HahnSeries.single (-v i.1 * M : ℤ) (1 : ℂ) := by
-            rw [HahnSeries.single_pow, one_pow, nsmul_eq_mul, ← hM_eq i.1]
+          have hβi_pow : βi ^ w i.val = HahnSeries.single (-v i.val * M : ℤ) (1 : ℂ) := by
+            rw [HahnSeries.single_pow, one_pow, nsmul_eq_mul, ← hM_eq i.val]
             congr 2; push_cast; ring
-          have hαp0_inv : (α p₀)⁻¹ ^ w i.1 =
-              HahnSeries.C (((ζu ^ (-(r : ℤ))) ^ (w i.1 : ℤ) : ℂˣ).val) *
-                HahnSeries.single (w i.1 * v j * M_minor j : ℤ) (1 : ℂ) := by
+          have hαp0_inv : (α p₀)⁻¹ ^ w i.val =
+              HahnSeries.C (((ζu ^ (-(r : ℤ))) ^ (w i.val : ℤ) : ℂˣ).val) *
+                HahnSeries.single (w i.val * v j * M_minor j : ℤ) (1 : ℂ) := by
             dsimp only [α, p₀]
             rw [← HahnSeries.C_mul_eq_smul, mul_inv, mul_pow, inv_pow, ← map_pow, ← map_inv₀]
-            have hz1 : ((ζ j ^ (r : ℕ)) ^ w i.1)⁻¹ =
-                ((ζu ^ (-(r : ℤ))) ^ (w i.1 : ℤ) : ℂˣ).val := by
+            have hz1 : ((ζ j ^ (r : ℕ)) ^ w i.val)⁻¹ =
+                ((ζu ^ (-(r : ℤ))) ^ (w i.val : ℤ) : ℂˣ).val := by
               simp [ζu, zpow_neg, zpow_natCast, inv_pow]
-            have hs1 : (HahnSeries.single (-v j * M_minor j : ℤ) (1 : ℂ))⁻¹ ^ w i.1 =
-                HahnSeries.single (w i.1 * v j * M_minor j : ℤ) (1 : ℂ) := by
+            have hs1 : (HahnSeries.single (-v j * M_minor j : ℤ) (1 : ℂ))⁻¹ ^ w i.val =
+                HahnSeries.single (w i.val * v j * M_minor j : ℤ) (1 : ℂ) := by
               have hinv : (HahnSeries.single (-v j * M_minor j : ℤ) (1 : ℂ))⁻¹ =
                   HahnSeries.single (v j * M_minor j : ℤ) (1 : ℂ) := by
                 refine inv_eq_of_mul_eq_one_right ?_
@@ -985,15 +991,15 @@ theorem doublePartitionCount_eq_sum_cayleyTerm [Nonempty ι] {w : ι → ℕ} (h
           rw [hβi_pow, hαp0_inv, mul_comm (HahnSeries.C _), ← mul_assoc,
             HahnSeries.single_mul_single, mul_one, HahnSeries.C_apply,
             HahnSeries.single_mul_single, add_zero, one_mul]
-          have h_exp : -v i.1 * (M : ℤ) + (w i.1 : ℤ) * v j * (M_minor j : ℤ) =
+          have h_exp : -v i.val * (M : ℤ) + (w i.val : ℤ) * v j * (M_minor j : ℤ) =
               cayleyElimWeights w v j i * (M_minor j : ℤ) := by
             rw [cayleyElimWeights_def, ← hM_eq j]
             push_cast; ring
-          have h_val : ((ζu ^ (-(r : ℤ))) ^ (w i.1 : ℤ) : ℂˣ).val =
+          have h_val : ((ζu ^ (-(r : ℤ))) ^ (w i.val : ℤ) : ℂˣ).val =
               (ω_r ^ cayleyElimWeights w v j i : ℂˣ).val := by
             congr 1
-            rw [cayleyElimWeights_def, zpow_sub, mul_comm (w i.1 : ℤ) (v j), zpow_mul, hω_vj,
-              mul_comm (v i.1) (w j : ℤ), zpow_mul, hω_wj, one_zpow, inv_one, mul_one]
+            rw [cayleyElimWeights_def, zpow_sub, mul_comm (w i.val : ℤ) (v j), zpow_mul, hω_vj,
+              mul_comm (v i.val) (w j : ℤ), zpow_mul, hω_wj, one_zpow, inv_one, mul_one]
           rw [h_exp, h_val]
         rw [← hlhs_eq, hpoly]
       let φ_exp : ℂ⟦ℤ⟧ →+* ℂ⟦ℤ⟧ :=
@@ -1019,7 +1025,7 @@ theorem doublePartitionCount_eq_sum_cayleyTerm [Nonempty ι] {w : ι → ℕ} (h
         congr 1
         simp [mul_comm]
       have hφ_inv : φ G_j * ∏ i : {i : ι // i ≠ j},
-          ∏ s : Fin (w i.1), (1 - α ⟨i.1, s⟩ * (α p₀)⁻¹) = 1 := by
+          ∏ s : Fin (w i.val), (1 - α ⟨i.val, s⟩ * (α p₀)⁻¹) = 1 := by
         simp_rw [hfactor_other]
         have h1 : ∏ i : {i : ι // i ≠ j},
             (1 - HahnSeries.single (d_j i * M_minor j) ((ω_r ^ d_j i : ℂˣ).val)) =
@@ -1031,7 +1037,7 @@ theorem doublePartitionCount_eq_sum_cayleyTerm [Nonempty ι] {w : ι → ℕ} (h
           (∏ q ∈ univ.erase p₀, (1 - α q * (α p₀)⁻¹))⁻¹ =
             HahnSeries.C (w j : ℂ)⁻¹ * φ G_j := by
         rw [hprod_split, hfactor_j]
-        have h2 : (∏ i : {i : ι // i ≠ j}, ∏ s : Fin (w i.1), (1 - α ⟨i.1, s⟩ * (α p₀)⁻¹))⁻¹ =
+        have h2 : (∏ i : {i : ι // i ≠ j}, ∏ s : Fin (w i.val), (1 - α ⟨i.val, s⟩ * (α p₀)⁻¹))⁻¹ =
             φ G_j := by
           refine inv_eq_of_mul_eq_one_right ?_
           rw [mul_comm]; exact hφ_inv

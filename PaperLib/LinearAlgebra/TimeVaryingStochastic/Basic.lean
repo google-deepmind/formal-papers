@@ -3,6 +3,8 @@ module
 public import PaperLib.LinearAlgebra.Matrix.Substochastic
 public import Mathlib.Analysis.Convex.DoublyStochasticMatrix
 
+import Mathlib.Data.Fin.Tuple.Sort
+
 /-!
 # Time-Varying Doubly Stochastic Matrix Products and Consensus Convergence
 
@@ -47,6 +49,11 @@ arbitrary real inner product space `E`:
   `Matrix.norm_kronIdMap_timeVaryingTransition_sub_le`.
 * `Matrix.lazyPeriodicFinThree`, `Matrix.lazyPeriodicFinThree_properties`,
   `Matrix.swapFinTwo`, `Matrix.swapFinTwo_sharpness`.
+
+## References
+
+* Tongyu Wang, Peng Yi, *Distributed Projection-free Algorithm for Constrained Aggregative
+  Optimization*, arXiv:2207.11885 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

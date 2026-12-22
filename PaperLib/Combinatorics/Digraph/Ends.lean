@@ -16,29 +16,34 @@ vertex types, building on `PaperLib.Combinatorics.Digraph.Connectivity`,
 `Digraph.Copy`), and `TauCeti`'s network Menger framework:
 
 1. **Subdigraph deletion, converse order isomorphism, disjointness, and weak connectivity**
-   (`\label{def:digraph_subdigraph_and_weak}`, `\label{prop:digraph_subdigraph_lattice}`):
+:
    `Subgraph.adj_verts`, `Subgraph.deleteVertices`, `Subgraph.reverseOrderIso`,
    `Subgraph.VertexDisjoint`, `Subgraph.ArcDisjoint`, and `Subgraph.IsWeaklyConnected`.
 2. **Rays, anti-rays, double rays, tails, and ubiquity**
-   (`\label{def:digraph_rays_antirays_doublerays}`, `\label{thm:digraph_ray_subdigraph_equiv}`,
-   `\label{def:digraph_ubiquity}`, `\label{prop:digraph_ubiquity_finite}`): `Subgraph.IsRay`,
+   (
+  ): `Subgraph.IsRay`,
    `Subgraph.IsAntiRay`, `Subgraph.IsDoubleRay`, `ParamRay`, `ParamAntiRay`, `ParamDoubleRay`,
    `paramRayEquiv`, `paramAntiRayEquiv`, `Subgraph.segment`, `Subgraph.rayTail`,
    `Subgraph.antiRayTail`, `IsUbiquitous`, `doubleRayDigraph`,
    `GutKrillReichDoubleRayUbiquityConjecture`, `IsUbiquitous.of_finite`, `Iso.isUbiquitous_iff`,
    and `isUbiquitous_reverse_iff`.
 3. **Directed paths, infinite fans, and infinite set-to-set Menger duality**
-   (`\label{def:digraph_ab_dipath_and_fan}`, `\label{thm:digraph_infinite_menger_and_fan}`):
+:
    `ParamDipath`, `Subgraph.IsDipath`, `Subgraph.IsABDipath`, `SeparatesVertices`,
    `IsInfiniteFan`, `exists_disjoint_abDipaths_iff_forall_le_encard_separator` (via Tychonoff
    compactness on `V → Bool`), `exists_infinite_disjoint_abDipaths_iff`, and
    `exists_infiniteFan_iff`.
 4. **Zuther ends, dominance partial order, and end degrees**
-   (`\label{def:digraph_zuther_ends_and_degrees}`,
-   `\label{thm:digraph_zuther_ends_order_and_duality}`):
+   (
+ ):
    `RayDominates`, `RayEquiv`, `Digraph.End`, `PartialOrder (Digraph.End D)`, `End.inDegree`,
    `End.outDegree`, `End.arcInDegree`, `End.arcOutDegree`, `End.IsInCountable`,
    `End.IsOutCountable`, `End.reverse`, and `End.reverseOrderIso`.
+
+## References
+
+* Matthias Hamann, Karl Heuer, *An End Degree for Digraphs*, arXiv:2412.01514 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -173,7 +178,7 @@ instance : CoeFun (ParamRay D) (fun _ ↦ ℕ → V) := ⟨ParamRay.toFun⟩
 /-- The image subdigraph of a parameterized ray `r`. -/
 def ParamRay.toSubgraph (r : ParamRay D) : D.Subgraph where
   verts := range r.toFun
-  Adj u v := ∃ n, r.toFun n = u ∧ r.toFun (n + 1) = v
+  arcs := {p | ∃ n, r.toFun n = p.1 ∧ r.toFun (n + 1) = p.2}
   adj_sub := by rintro u v ⟨n, rfl, rfl⟩; exact r.adj' n
   head_vert := by rintro u v ⟨n, rfl, rfl⟩; exact ⟨n, rfl⟩
   tail_vert := by rintro u v ⟨n, rfl, rfl⟩; exact ⟨n + 1, rfl⟩
@@ -202,7 +207,7 @@ def ParamAntiRay.toSubgraph (q : ParamAntiRay D) : D.Subgraph := q.reverse.toSub
     q.toSubgraph.verts = range q.toFun := rfl
 @[simp] theorem ParamAntiRay.toSubgraph_adj (q : ParamAntiRay D) (u v : V) :
     q.toSubgraph.Adj u v ↔ ∃ n, q.toFun (n + 1) = u ∧ q.toFun n = v := by
-  simp [ParamAntiRay.toSubgraph, ParamAntiRay.reverse, and_comm]
+  exact ⟨fun ⟨n, h1, h2⟩ ↦ ⟨n, h2, h1⟩, fun ⟨n, h1, h2⟩ ↦ ⟨n, h2, h1⟩⟩
 
 /-- A parameterized consistently oriented double ray `ℓ : ℤ → V` in `D`. -/
 @[ext]
@@ -216,7 +221,7 @@ instance : CoeFun (ParamDoubleRay D) (fun _ ↦ ℤ → V) := ⟨ParamDoubleRay.
 /-- The image subdigraph of a parameterized double ray `ℓ`. -/
 def ParamDoubleRay.toSubgraph (ℓ : ParamDoubleRay D) : D.Subgraph where
   verts := range ℓ.toFun
-  Adj u v := ∃ n, ℓ.toFun n = u ∧ ℓ.toFun (n + 1) = v
+  arcs := {p | ∃ n, ℓ.toFun n = p.1 ∧ ℓ.toFun (n + 1) = p.2}
   adj_sub := by rintro u v ⟨n, rfl, rfl⟩; exact ℓ.adj' n
   head_vert := by rintro u v ⟨n, rfl, rfl⟩; exact ⟨n, rfl⟩
   tail_vert := by rintro u v ⟨n, rfl, rfl⟩; exact ⟨n + 1, rfl⟩
@@ -284,21 +289,21 @@ noncomputable def paramRayEquiv (D : Digraph V) : ParamRay D ≃ {R : D.Subgraph
       · obtain ⟨_, ⟨w, hw⟩⟩ := hrest x hx hxv
         have hw_mem : w ∈ R.outNeighborSet x := hw ▸ mem_singleton w
         exact ⟨w, hw_mem, fun w' hw' ↦ mem_singleton_iff.mp (hw ▸ (hw' : w' ∈ R.outNeighborSet x))⟩
-    choose σ hσ_adj hσ_uniq using fun x : R.verts ↦ hex_out x.1 x.2
+    choose σ hσ_adj hσ_uniq using fun x : R.verts ↦ hex_out x.val x.property
     let f : ℕ → R.verts := Nat.rec ⟨v₀, hv₀⟩ (fun _ cur ↦ ⟨σ cur, R.tail_vert (hσ_adj cur)⟩)
-    have hf0 : (f 0).1 = v₀ := rfl
-    have hf_adj : ∀ n, R.Adj (f n).1 (f (n + 1)).1 := fun n ↦ hσ_adj (f n)
-    have hnot_v0 : ∀ k, (f (k + 1)).1 ≠ v₀ := fun k hk ↦ by
-      have : (f k).1 ∈ R.inNeighborSet v₀ := hk ▸ hf_adj k
+    have hf0 : (f 0).val = v₀ := rfl
+    have hf_adj : ∀ n, R.Adj (f n).val (f (n + 1)).val := fun n ↦ hσ_adj (f n)
+    have hnot_v0 : ∀ k, (f (k + 1)).val ≠ v₀ := fun k hk ↦ by
+      have : (f k).val ∈ R.inNeighborSet v₀ := hk ▸ hf_adj k
       rw [hin₀] at this; exact this
-    have hpred : ∀ m a, R.Adj a (f (m + 1)).1 → a = (f m).1 := by
+    have hpred : ∀ m a, R.Adj a (f (m + 1)).val → a = (f m).val := by
       intro m a hab
-      obtain ⟨⟨u, hu⟩, _⟩ := hrest (f (m + 1)).1 (f (m + 1)).2 (hnot_v0 m)
-      have ha_mem : a ∈ R.inNeighborSet (f (m + 1)).1 := hab
-      have hm_mem : (f m).1 ∈ R.inNeighborSet (f (m + 1)).1 := hf_adj m
+      obtain ⟨⟨u, hu⟩, _⟩ := hrest (f (m + 1)).val (f (m + 1)).property (hnot_v0 m)
+      have ha_mem : a ∈ R.inNeighborSet (f (m + 1)).val := hab
+      have hm_mem : (f m).val ∈ R.inNeighborSet (f (m + 1)).val := hf_adj m
       rw [hu] at ha_mem hm_mem
       exact (mem_singleton_iff.mp ha_mem).trans (mem_singleton_iff.mp hm_mem).symm
-    have hf_inj : Function.Injective (fun n ↦ (f n).1) := by
+    have hf_inj : Function.Injective (fun n ↦ (f n).val) := by
       intro m n hmn
       induction m generalizing n with
       | zero =>
@@ -310,9 +315,9 @@ noncomputable def paramRayEquiv (D : Digraph V) : ParamRay D ≃ {R : D.Subgraph
         | zero => exact (hnot_v0 m (hmn.trans hf0)).elim
         | succ k =>
           congr 1
-          have hmn' : (f (m + 1)).1 = (f (k + 1)).1 := hmn
-          exact ih (hpred m (f k).1 (hmn' ▸ hf_adj k)).symm
-    let r : ParamRay D := ⟨fun n ↦ (f n).1, hf_inj, fun n ↦ R.adj_sub (hf_adj n)⟩
+          have hmn' : (f (m + 1)).val = (f (k + 1)).val := hmn
+          exact ih (hpred m (f k).val (hmn' ▸ hf_adj k)).symm
+    let r : ParamRay D := ⟨fun n ↦ (f n).val, hf_inj, fun n ↦ R.adj_sub (hf_adj n)⟩
     have ray_mem_iff : ∀ {a b : V}, EqvGen R.Adj a b → (a ∈ range r.toFun ↔ b ∈ range r.toFun) := by
       intro a b h
       induction h with
@@ -327,7 +332,8 @@ noncomputable def paramRayEquiv (D : Digraph V) : ParamRay D ≃ {R : D.Subgraph
       | trans _ _ _ _ _ ih₁ ih₂ => exact ih₁.trans ih₂
     have hverts : R.verts = range r.toFun := by
       ext x
-      exact ⟨fun hx ↦ (ray_mem_iff (hwc.2 hv₀ hx)).mp ⟨0, hf0⟩, by rintro ⟨n, rfl⟩; exact (f n).2⟩
+      exact ⟨fun hx ↦ (ray_mem_iff (hwc.2 hv₀ hx)).mp ⟨0, hf0⟩,
+        by rintro ⟨n, rfl⟩; exact (f n).property⟩
     refine ⟨r, Subtype.ext (Subgraph.ext hverts.symm (funext₂ fun u v ↦ propext ?_))⟩
     refine ⟨by rintro ⟨n, rfl, rfl⟩; exact hf_adj n, fun huv ↦ ?_⟩
     rcases (hverts ▸ R.head_vert huv : u ∈ range r.toFun) with ⟨n, rfl⟩
@@ -336,18 +342,19 @@ noncomputable def paramRayEquiv (D : Digraph V) : ParamRay D ≃ {R : D.Subgraph
 /-- Canonical bijection between parameterized anti-rays and anti-ray subdigraphs in `D`. -/
 noncomputable def paramAntiRayEquiv (D : Digraph V) :
     ParamAntiRay D ≃ {Q : D.Subgraph // Q.IsAntiRay} where
-  toFun q := ⟨q.toSubgraph, (paramRayEquiv D.reverse q.reverse).2⟩
+  toFun q := ⟨q.toSubgraph, (paramRayEquiv D.reverse q.reverse).property⟩
   invFun Q :=
-    let r : ParamRay D.reverse := (paramRayEquiv D.reverse).symm ⟨Q.1.reverse, Q.2⟩
+    let r : ParamRay D.reverse := (paramRayEquiv D.reverse).symm ⟨Q.val.reverse, Q.property⟩
     ⟨r.toFun, r.injective', r.adj'⟩
   left_inv q := by
     ext n
     exact congrFun
       (congrArg ParamRay.toFun ((paramRayEquiv D.reverse).symm_apply_apply q.reverse)) n
   right_inv Q := by
-    have h : ((paramRayEquiv D.reverse) ((paramRayEquiv D.reverse).symm ⟨Q.1.reverse, Q.2⟩)).1 =
-        Q.1.reverse :=
-      congrArg Subtype.val ((paramRayEquiv D.reverse).apply_symm_apply ⟨Q.1.reverse, Q.2⟩)
+    have h :
+        ((paramRayEquiv D.reverse) ((paramRayEquiv D.reverse).symm ⟨Q.val.reverse, Q.property⟩)).val
+          = Q.val.reverse :=
+      congrArg Subtype.val ((paramRayEquiv D.reverse).apply_symm_apply ⟨Q.val.reverse, Q.property⟩)
     exact Subtype.ext (congrArg Subgraph.reverse h)
 
 /-- Every parameterized double ray yields a double-ray subdigraph. -/
@@ -499,10 +506,10 @@ private theorem exists_infinite_pairwise_of_step {α : Type*} (P : α → Prop)
     ∃ f : ℕ → α, (∀ n, P (f n)) ∧ Pairwise (fun i j ↦ R (f i) (f j)) := by
   let seq : ∀ m : ℕ, {g : Fin m → α // (∀ i, P (g i)) ∧ Pairwise (fun i j ↦ R (g i) (g j))} :=
     Nat.rec ⟨Fin.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0⟩ fun m prev ↦
-      let x := Classical.choose (hstep m prev.1 prev.2.1 prev.2.2)
-      let hx := Classical.choose_spec (hstep m prev.1 prev.2.1 prev.2.2)
-      ⟨Fin.snoc prev.1 x,
-        fun i ↦ Fin.lastCases (by simpa using hx.1) (fun i' ↦ by simpa using prev.2.1 i') i,
+      let x := Classical.choose (hstep m prev.val prev.property.1 prev.property.2)
+      let hx := Classical.choose_spec (hstep m prev.val prev.property.1 prev.property.2)
+      ⟨Fin.snoc prev.val x,
+        fun i ↦ Fin.lastCases (by simpa using hx.1) (fun i' ↦ by simpa using prev.property.1 i') i,
         fun i j hij ↦ by
           cases i using Fin.lastCases with
           | last =>
@@ -514,8 +521,8 @@ private theorem exists_infinite_pairwise_of_step {α : Type*} (P : α → Prop)
             | last => simp only [Fin.snoc_last, Fin.snoc_castSucc]; exact hx.2 i'
             | cast j' =>
               simp only [Fin.snoc_castSucc]
-              exact prev.2.2 fun h ↦ hij (congrArg Fin.castSucc h)⟩
-  let getOpt (m k : ℕ) : Option α := if h : k < m then some ((seq m).1 ⟨k, h⟩) else none
+              exact prev.property.2 fun h ↦ hij (congrArg Fin.castSucc h)⟩
+  let getOpt (m k : ℕ) : Option α := if h : k < m then some ((seq m).val ⟨k, h⟩) else none
   have hprefix : ∀ (i d : ℕ), getOpt (i + 1) i = getOpt (i + d + 1) i := by
     intro i d
     induction d with
@@ -524,35 +531,38 @@ private theorem exists_infinite_pairwise_of_step {α : Type*} (P : α → Prop)
       rw [congrArg (fun m ↦ getOpt m i) (show i + (d + 1) + 1 = (i + d + 1) + 1 by omega)]
       simp only [getOpt, show i < i + d + 1 by omega, show i < (i + d + 1) + 1 by omega,
         ↓reduceDIte] at ih ⊢
-      have hsnoc : (seq (i + d + 1 + 1)).1 ⟨i, by omega⟩ = (seq (i + d + 1)).1 ⟨i, by omega⟩ := by
-        change Fin.snoc (α := fun _ ↦ α) (seq (i + d + 1)).1 _
+      have hsnoc :
+          (seq (i + d + 1 + 1)).val ⟨i, by omega⟩ = (seq (i + d + 1)).val ⟨i, by omega⟩ := by
+        change Fin.snoc (α := fun _ ↦ α) (seq (i + d + 1)).val _
           (⟨i, by omega⟩ : Fin (i + d + 1)).castSucc = _
-        exact Fin.snoc_castSucc (α := fun _ ↦ α) _ (seq (i + d + 1)).1 ⟨i, by omega⟩
+        exact Fin.snoc_castSucc (α := fun _ ↦ α) _ (seq (i + d + 1)).val ⟨i, by omega⟩
       exact ih.trans (congrArg some hsnoc.symm)
-  let out : ℕ → α := fun n ↦ (seq (n + 1)).1 (Fin.last n)
-  refine ⟨out, fun n ↦ (seq (n + 1)).2.1 _, fun i j hij ↦ ?_⟩
+  let out : ℕ → α := fun n ↦ (seq (n + 1)).val (Fin.last n)
+  refine ⟨out, fun n ↦ (seq (n + 1)).property.1 _, fun i j hij ↦ ?_⟩
   rcases lt_trichotomy i j with hlt | rfl | hgt
   · obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (Nat.succ_le_succ (le_of_lt hlt))
     have h1 := hprefix i d
     simp only [getOpt, show i < i + 1 by omega, show i < i + d + 1 by omega, ↓reduceDIte,
       Option.some.injEq] at h1
-    have h2 : out j = (seq (i + d + 1)).1 ⟨j, by omega⟩ := by
+    have h2 : out j = (seq (i + d + 1)).val ⟨j, by omega⟩ := by
       have hj_eq : j = i + d := by omega
       subst hj_eq; rfl
     change R (out i) (out j)
-    rw [show out i = (seq (i + 1)).1 ⟨i, by omega⟩ from rfl, h1, h2]
-    exact (seq (i + d + 1)).2.2 (by intro h; have := congrArg Fin.val h; dsimp at this; omega)
+    rw [show out i = (seq (i + 1)).val ⟨i, by omega⟩ from rfl, h1, h2]
+    exact (seq (i + d + 1)).property.2
+      (by intro h; have := congrArg Fin.val h; dsimp at this; omega)
   · exact (hij rfl).elim
   · obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (Nat.succ_le_succ (le_of_lt hgt))
     have h1 := hprefix j d
     simp only [getOpt, show j < j + 1 by omega, show j < j + d + 1 by omega, ↓reduceDIte,
       Option.some.injEq] at h1
-    have h2 : out i = (seq (j + d + 1)).1 ⟨i, by omega⟩ := by
+    have h2 : out i = (seq (j + d + 1)).val ⟨i, by omega⟩ := by
       have hi_eq : i = j + d := by omega
       subst hi_eq; rfl
     change R (out i) (out j)
-    rw [show out j = (seq (j + 1)).1 ⟨j, by omega⟩ from rfl, h1, h2]
-    exact (seq (j + d + 1)).2.2 (by intro h; have := congrArg Fin.val h; dsimp at this; omega)
+    rw [show out j = (seq (j + 1)).val ⟨j, by omega⟩ from rfl, h1, h2]
+    exact (seq (j + d + 1)).property.2
+      (by intro h; have := congrArg Fin.val h; dsimp at this; omega)
 
 /-- Every finite digraph `H` is ubiquitous (by the finite pigeonhole principle). -/
 theorem IsUbiquitous.of_finite {W : Type*} [Finite W] (H : Digraph W) : IsUbiquitous H := by
@@ -574,13 +584,13 @@ theorem IsUbiquitous.of_finite {W : Type*} [Finite W] (H : Digraph W) : IsUbiqui
         Finset.univ.filter fun j ↦ ∃ i : Fin m, ¬Disjoint (range (g i)) (range (h j))
       have hbad_le : bad.card ≤ m * k := by
         let φ : bad → Fin m × W := fun b ↦
-          let ex := (Finset.mem_filter.mp b.2).2
+          let ex := (Finset.mem_filter.mp b.property).2
           let hex_v := Set.not_disjoint_iff.mp (Classical.choose_spec ex)
           ⟨Classical.choose ex, Classical.choose (Classical.choose_spec hex_v).1⟩
         have hφ_inj : Function.Injective φ := by
           intro b₁ b₂ heq
-          have ex₁ := (Finset.mem_filter.mp b₁.2).2
-          have ex₂ := (Finset.mem_filter.mp b₂.2).2
+          have ex₁ := (Finset.mem_filter.mp b₁.property).2
+          have ex₂ := (Finset.mem_filter.mp b₂.property).2
           have hex₁ := Set.not_disjoint_iff.mp (Classical.choose_spec ex₁)
           have hex₂ := Set.not_disjoint_iff.mp (Classical.choose_spec ex₂)
           have hv_eq : Classical.choose hex₁ = Classical.choose hex₂ := by
@@ -667,7 +677,7 @@ def ParamDipath.endVertex (p : ParamDipath D) : V := p.toFun (Fin.last p.len)
 /-- The image subdigraph of a parameterized dipath `p`. -/
 def ParamDipath.toSubgraph (p : ParamDipath D) : D.Subgraph where
   verts := range p.toFun
-  Adj u v := ∃ i : Fin p.len, p.toFun i.castSucc = u ∧ p.toFun i.succ = v
+  arcs := {q | ∃ i : Fin p.len, p.toFun i.castSucc = q.1 ∧ p.toFun i.succ = q.2}
   adj_sub := by rintro u v ⟨i, rfl, rfl⟩; exact p.adj' i
   head_vert := by rintro u v ⟨i, rfl, rfl⟩; exact ⟨i.castSucc, rfl⟩
   tail_vert := by rintro u v ⟨i, rfl, rfl⟩; exact ⟨i.succ, rfl⟩
@@ -749,15 +759,15 @@ private lemma arrowWalk_length_vertices {V' : Type*} {Q' : V' → V' → Type*} 
 private def arrowWalkToParamDipath {a b : V} (w : TauCeti.ArrowWalk D.AdjHom a b)
     (hw : w.IsPath) : ParamDipath D where
   len := w.length
-  toFun i := w.vertices[i.1]'(by rw [arrowWalk_length_vertices]; exact i.2)
+  toFun i := w.vertices[i.val]'(by rw [arrowWalk_length_vertices]; exact i.isLt)
   injective' i j hij := by
     rw [TauCeti.ArrowWalk.isPath_def] at hw
     exact Fin.ext ((List.Nodup.getElem_inj_iff hw).mp hij)
   adj' i := by
-    have hch := List.isChain_iff_getElem.mp w.isChain_vertices
-    have hi : i.1 + 1 < w.vertices.length := by
-      rw [arrowWalk_length_vertices]; exact Nat.succ_lt_succ i.2
-    exact (hch i.1 hi).some.down
+    have hch := List.isChain_iff_getElem.mp (@Quiver.Path.isChain_vertices V ⟨D.AdjHom⟩ _ _ w)
+    have hi : i.val + 1 < w.vertices.length := by
+      rw [arrowWalk_length_vertices]; exact Nat.succ_lt_succ i.isLt
+    exact (hch i.val hi).some.down
 
 private lemma arrowWalkToParamDipath_verts {a b : V} (w : TauCeti.ArrowWalk D.AdjHom a b)
     (hw : w.IsPath) :
@@ -851,7 +861,7 @@ private lemma exists_arrowWalk_map {V₁ V₂ : Type*} {Q₁ : V₁ → V₁ →
   have hchain : (w.vertices.map φ).IsChain fun u v ↦ Nonempty (Q₂ u v) := by
     rw [List.isChain_iff_getElem]; intro i hi
     simp only [List.length_map, List.getElem_map] at hi ⊢
-    exact hφ ((List.isChain_iff_getElem.mp w.isChain_vertices) i hi)
+    exact hφ ((List.isChain_iff_getElem.mp (@Quiver.Path.isChain_vertices V₁ ⟨Q₁⟩ _ _ w)) i hi)
   refine TauCeti.ArrowWalk.exists_vertices_eq_of_isChain hchain ?_ ?_
   · rw [List.head?_map, @Quiver.Path.vertices_head? V₁ ⟨Q₁⟩ a b w]; rfl
   · rw [List.getLast?_map, w.vertices_getLast?]; rfl
@@ -873,16 +883,16 @@ theorem exists_disjoint_abDipaths_iff_forall_le_encard_separator (D : Digraph V)
   · by_contra hno
     let DF (F : Finset V) : Digraph F := (D.induceSubgraph (F : Set V)).coe
     have hfin_sep : ∀ F : Finset V, ∃ SF : Finset F, #SF < k ∧
-        ∀ a ∈ ({x : F | x.1 ∈ A} : Finset F), ∀ b ∈ ({x : F | x.1 ∈ B} : Finset F),
+        ∀ a ∈ ({x : F | x.val ∈ A} : Finset F), ∀ b ∈ ({x : F | x.val ∈ B} : Finset F),
           ¬TauCeti.ReachableAvoiding (DF F).AdjHom (SF : Set F) a b := by
       intro F
       by_contra hnone; push Not at hnone
       obtain ⟨a, b, P', ha', hb', hP', hint', hdisj'⟩ :=
         (TauCeti.forall_exists_reachableAvoiding_iff_exists_paths
-          (Q := (DF F).AdjHom) ({x : F | x.1 ∈ A} : Finset F)
-          ({x : F | x.1 ∈ B} : Finset F) k).mp hnone
+          (Q := (DF F).AdjHom) ({x : F | x.val ∈ A} : Finset F)
+          ({x : F | x.val ∈ B} : Finset F) k).mp hnone
       apply hno
-      have hlift : ∀ i : Fin k, ∃ w : TauCeti.ArrowWalk D.AdjHom (a i).1 (b i).1,
+      have hlift : ∀ i : Fin k, ∃ w : TauCeti.ArrowWalk D.AdjHom (a i).val (b i).val,
           w.vertices = (P' i).vertices.map Subtype.val :=
         fun i ↦ exists_arrowWalk_map Subtype.val (fun _ _ ⟨f⟩ ↦ ⟨⟨f.down.2.2⟩⟩) (P' i)
       choose liftWalk hlift_verts using hlift
@@ -932,12 +942,12 @@ theorem exists_disjoint_abDipaths_iff_forall_le_encard_separator (D : Digraph V)
         convert hfin using 1; ext χ; simp
       exact hopen.isClosed_compl
     let E_F (F : Finset V) : Set (V → Bool) :=
-      {χ : V → Bool | ∀ (a b : F), a.1 ∈ A → b.1 ∈ B →
-        ¬TauCeti.ReachableAvoiding (DF F).AdjHom {x : F | χ x.1 = true} a b}
+      {χ : V → Bool | ∀ (a b : F), a.val ∈ A → b.val ∈ B →
+        ¬TauCeti.ReachableAvoiding (DF F).AdjHom {x : F | χ x.val = true} a b}
     have hE_closed : ∀ F : Finset V, IsClosed (E_F F) := fun F ↦
-      (isClosed_discrete {ψ : F → Bool | ∀ (a b : F), a.1 ∈ A → b.1 ∈ B →
+      (isClosed_discrete {ψ : F → Bool | ∀ (a b : F), a.val ∈ A → b.val ∈ B →
         ¬TauCeti.ReachableAvoiding (DF F).AdjHom {x : F | ψ x = true} a b}).preimage
-        (continuous_pi fun x ↦ continuous_apply x.1)
+        (continuous_pi fun x ↦ continuous_apply x.val)
     let C (F : Finset V) : Set (V → Bool) := K_lt ∩ E_F F
     have hne_inter : (Set.univ ∩ ⋂ F : Finset V, C F).Nonempty := by
       refine isCompact_univ.inter_iInter_nonempty C (fun F ↦ hK_closed.inter (hE_closed F))
@@ -955,18 +965,19 @@ theorem exists_disjoint_abDipaths_iff_forall_le_encard_separator (D : Digraph V)
         have hcard := Finset.card_le_card hsub; rw [Finset.card_map, hT] at hcard; omega
       · intro a b ha hb hreach
         have hsubF : F ⊆ F₀ := Finset.subset_biUnion_of_mem id hF
-        apply hSF_sep ⟨a.1, hsubF a.2⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha⟩)
-          ⟨b.1, hsubF b.2⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hb⟩)
+        apply hSF_sep ⟨a.val, hsubF a.property⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha⟩)
+          ⟨b.val, hsubF b.property⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hb⟩)
         rw [TauCeti.reachableAvoiding_def] at hreach ⊢
         rcases hreach with ⟨w, hw⟩
         have hmap_adj : ∀ ⦃u v : F⦄, Nonempty ((DF F).AdjHom u v) →
-            Nonempty ((DF F₀).AdjHom ⟨u.1, hsubF u.2⟩ ⟨v.1, hsubF v.2⟩) :=
-          fun u v ⟨f⟩ ↦ ⟨⟨hsubF u.2, hsubF v.2, f.down.2.2⟩⟩
-        obtain ⟨w', hw'⟩ := exists_arrowWalk_map (fun x : F ↦ (⟨x.1, hsubF x.2⟩ : F₀)) hmap_adj w
+            Nonempty ((DF F₀).AdjHom ⟨u.val, hsubF u.property⟩ ⟨v.val, hsubF v.property⟩) :=
+          fun u v ⟨f⟩ ↦ ⟨⟨hsubF u.property, hsubF v.property, f.down.2.2⟩⟩
+        obtain ⟨w', hw'⟩ := exists_arrowWalk_map
+          (fun x : F ↦ (⟨x.val, hsubF x.property⟩ : F₀)) hmap_adj w
         refine ⟨w', fun z hz hzSF ↦ ?_⟩
         rw [hw', List.mem_map] at hz; rcases hz with ⟨z', hz', rfl⟩
         apply hw z' hz'
-        simp only [mem_ofPred_eq, χ, hsubF z'.2, ↓reduceDIte, decide_eq_true_eq]; exact hzSF
+        simp only [mem_ofPred_eq, χ, hsubF z'.property, ↓reduceDIte, decide_eq_true_eq]; exact hzSF
     rcases hne_inter with ⟨χ, -, hχ⟩
     let S : Set V := {v | χ v = true}
     have hS_sep : SeparatesVertices D A B S := by
@@ -992,14 +1003,14 @@ theorem exists_disjoint_abDipaths_iff_forall_le_encard_separator (D : Digraph V)
         simp [l, hgl]
       have hchain : l.IsChain fun u v : F ↦ Nonempty ((DF F).AdjHom u v) := by
         rw [List.isChain_iff_getElem]; intro i hi
-        have hch := List.isChain_iff_getElem.mp w.isChain_vertices
+        have hch := List.isChain_iff_getElem.mp (@Quiver.Path.isChain_vertices V ⟨D.AdjHom⟩ _ _ w)
         simp only [l, List.length_pmap] at hi; simp only [l, List.getElem_pmap]
         exact ⟨⟨⟨List.mem_toFinset.mpr (List.getElem_mem _),
           List.mem_toFinset.mpr (List.getElem_mem _), (hch i hi).some.down⟩⟩⟩
       obtain ⟨w', hw'⟩ := TauCeti.ArrowWalk.exists_vertices_eq_of_isChain hchain hhead hlast
       apply (mem_iInter.mp hχ F).2 ⟨a, haF⟩ ⟨b, hbF⟩ ha hb
       rw [TauCeti.reachableAvoiding_def]
-      refine ⟨w', fun z hz hzχ ↦ hw z.1 ?_ hzχ⟩
+      refine ⟨w', fun z hz hzχ ↦ hw z.val ?_ hzχ⟩
       rw [hw', List.mem_pmap] at hz; rcases hz with ⟨u, hu, rfl⟩; exact hu
     obtain ⟨T, hTS, hTk⟩ := Set.exists_subset_encard_eq (hmin S hS_sep)
     have hT_fin : T.Finite := Set.encard_lt_top_iff.mp (hTk ▸ ENat.natCast_lt_top k)
@@ -1016,7 +1027,7 @@ theorem exists_infinite_disjoint_abDipaths_iff (D : Digraph V) (A B : Set V) :
       (∀ n, (P n).IsABDipath A B) ∧ Pairwise fun i j ↦ (P i).VertexDisjoint (P j)) ↔
     (∀ k : ℕ, ∃ P : Fin k → D.Subgraph,
       (∀ i, (P i).IsABDipath A B) ∧ Pairwise fun i j ↦ (P i).VertexDisjoint (P j)) := by
-  refine ⟨fun ⟨P, hP, hdisj⟩ k ↦ ⟨fun i ↦ P i.1, fun i ↦ hP i.1,
+  refine ⟨fun ⟨P, hP, hdisj⟩ k ↦ ⟨fun i ↦ P i.val, fun i ↦ hP i.val,
     fun i j hij ↦ hdisj (Fin.val_ne_of_ne hij)⟩, fun hfin ↦ ?_⟩
   refine exists_infinite_pairwise_of_step (fun P : D.Subgraph ↦ P.IsABDipath A B)
     Subgraph.VertexDisjoint (fun _ _ h ↦ h.symm) fun m g hg _ ↦ ?_
@@ -1043,7 +1054,7 @@ theorem exists_infiniteFan_iff (D : Digraph V) (v : V) (X : Set V) :
       ∀ S : Set V, S.Finite → v ∉ S → ∃ y ∈ X \ {v}, TauCeti.ReachableAvoiding D.AdjHom S v y := by
   classical
   refine ⟨fun ⟨ℱ, hℱ_inf, hℱ_ab, hℱ_pair⟩ S hS_fin hvS ↦ ?_, fun hreach ↦ ?_⟩
-  · let triv : D.Subgraph := ⟨{v}, fun _ _ ↦ False, False.elim, False.elim, False.elim⟩
+  · let triv : D.Subgraph := ⟨{v}, ∅, False.elim, False.elim, False.elim⟩
     have hpos_inf : (ℱ \ {triv}).Infinite := hℱ_inf.sdiff (Set.finite_singleton triv)
     have hpos_of_mem : ∀ P ∈ ℱ \ {triv}, ∃ p : ParamDipath D,
         p.toSubgraph = P ∧ p.startVertex = v ∧ p.endVertex ∈ X \ {v} := by
@@ -1056,21 +1067,23 @@ theorem exists_infiniteFan_iff (D : Digraph V) (v : V) (X : Set V) :
         · simp only [triv, ParamDipath.toSubgraph_verts, mem_singleton_iff, Set.mem_range]
           refine ⟨?_, by rintro rfl; exact ⟨0, hp0_eq⟩⟩
           rintro ⟨i, rfl⟩; have : i = 0 := Fin.ext (by omega); subst this; exact hp0_eq
-        · simp only [triv, ParamDipath.toSubgraph_adj, iff_false, not_exists]
-          intro i _; exact absurd i.2 (by omega)
+        · simp only [ParamDipath.toSubgraph_adj]
+          change _ ↔ False
+          simp only [iff_false, not_exists]
+          intro i _; exact absurd i.isLt (by omega)
       refine ⟨p, rfl, hp0_eq, hpl, fun h ↦ ?_⟩
       have hidx := congrArg Fin.val (p.injective' (h.trans hp0_eq.symm))
       dsimp [Fin.last] at hidx; omega
     let bad : Set D.Subgraph := {P ∈ ℱ \ {triv} | ∃ s ∈ S, s ∈ P.verts \ {v}}
     have hbad_fin : bad.Finite := by
-      let hit : S → Set D.Subgraph := fun s ↦ {P ∈ ℱ \ {triv} | s.1 ∈ P.verts \ {v}}
+      let hit : S → Set D.Subgraph := fun s ↦ {P ∈ ℱ \ {triv} | s.val ∈ P.verts \ {v}}
       have hsub : bad ⊆ ⋃ s : S, hit s := by
         rintro P ⟨hP, s, hsS, hsP⟩; exact Set.mem_iUnion.mpr ⟨⟨s, hsS⟩, hP, hsP⟩
       have hsubsing : ∀ s : S, (hit s).Subsingleton := by
         rintro s P ⟨hP, hsP⟩ Q ⟨hQ, hsQ⟩
         by_contra hne
         have hPQ : P.verts ∩ Q.verts = {v} := hℱ_pair hP.1 hQ.1 hne
-        have hs_in : s.1 ∈ ({v} : Set V) := by rw [← hPQ]; exact ⟨hsP.1, hsQ.1⟩
+        have hs_in : s.val ∈ ({v} : Set V) := by rw [← hPQ]; exact ⟨hsP.1, hsQ.1⟩
         exact hsP.2 hs_in
       let _ : Finite S := hS_fin
       exact (Set.finite_iUnion fun s ↦ (hsubsing s).finite).subset hsub
@@ -1250,13 +1263,13 @@ lemma rayEquiv_def (D : Digraph V) (Q R : D.Subgraph) :
 
 /-- Setoid of Zuther end-equivalence on rays and anti-rays. -/
 abbrev raySetoid (D : Digraph V) : Setoid (RayOrAntiRay D) where
-  r Q R := RayEquiv D Q.1 R.1
+  r Q R := RayEquiv D Q.val R.val
   iseqv :=
     { refl := fun Q ↦ by
-        have hinf := Q.2.elim Subgraph.IsRay.verts_infinite Subgraph.IsAntiRay.verts_infinite
+        have hinf := Q.property.elim Subgraph.IsRay.verts_infinite Subgraph.IsAntiRay.verts_infinite
         exact ⟨.refl_of_infinite hinf, .refl_of_infinite hinf⟩
       symm := fun h ↦ ⟨h.2, h.1⟩
-      trans := fun {x y z} h₁₂ h₂₃ ↦ ⟨h₁₂.1.trans y.2 h₂₃.1, h₂₃.2.trans y.2 h₁₂.2⟩ }
+      trans := fun {x y z} h₁₂ h₂₃ ↦ ⟨h₁₂.1.trans y.property h₂₃.1, h₂₃.2.trans y.property h₁₂.2⟩ }
 
 /-- The space `Ω(D)` of Zuther ends of a digraph `D`. -/
 def End (D : Digraph V) : Type _ := Quotient (raySetoid D)
@@ -1271,12 +1284,12 @@ def End.antiRays (ω : End D) : Set D.Subgraph :=
   {Q | Q.IsAntiRay ∧ ∃ h : Q.IsRay ∨ Q.IsAntiRay, End.mk Q h = ω}
 
 instance : PartialOrder (End D) where
-  le := Quotient.lift₂ (fun Q R ↦ RayDominates D Q.1 R.1) fun Q₁ R₁ Q₂ R₂ hQ hR ↦
-    propext ⟨fun h ↦ (hQ.2.trans Q₁.2 h).trans R₁.2 hR.1,
-      fun h ↦ (hQ.1.trans Q₂.2 h).trans R₂.2 hR.2⟩
+  le := Quotient.lift₂ (fun Q R ↦ RayDominates D Q.val R.val) fun Q₁ R₁ Q₂ R₂ hQ hR ↦
+    propext ⟨fun h ↦ (hQ.2.trans Q₁.property h).trans R₁.property hR.1,
+      fun h ↦ (hQ.1.trans Q₂.property h).trans R₂.property hR.2⟩
   le_refl := Quotient.ind fun Q ↦ ((raySetoid D).refl Q).1
   le_trans := Quotient.ind fun P ↦ Quotient.ind fun Q ↦ Quotient.ind fun R hPQ hQR ↦
-    hPQ.trans Q.2 hQR
+    hPQ.trans Q.property hQR
   le_antisymm := Quotient.ind fun Q ↦ Quotient.ind fun R hQR hRQ ↦ Quotient.sound ⟨hQR, hRQ⟩
 
 theorem End.mk_le_mk_iff {Q R : D.Subgraph} (hQ : Q.IsRay ∨ Q.IsAntiRay)
@@ -1290,13 +1303,13 @@ theorem End.le_iff_forall (η ω : End D) :
     rcases hQ' with ⟨hq, rfl⟩; rcases hR' with ⟨hr, rfl⟩; exact hle
   · induction η using Quotient.ind with | _ Q =>
     induction ω using Quotient.ind with | _ R =>
-    refine hall Q.1 ?_ R.1 ?_
-    · rcases Q.2 with hQ | hQ
-      · exact .inl ⟨hQ, Q.2, rfl⟩
-      · exact .inr ⟨hQ, Q.2, rfl⟩
-    · rcases R.2 with hR | hR
-      · exact .inl ⟨hR, R.2, rfl⟩
-      · exact .inr ⟨hR, R.2, rfl⟩
+    refine hall Q.val ?_ R.val ?_
+    · rcases Q.property with hQ | hQ
+      · exact .inl ⟨hQ, Q.property, rfl⟩
+      · exact .inr ⟨hQ, Q.property, rfl⟩
+    · rcases R.property with hR | hR
+      · exact .inl ⟨hR, R.property, rfl⟩
+      · exact .inr ⟨hR, R.property, rfl⟩
 
 /-- Any tail `R.rayTail x` of a ray `R` lies in the same end as `R`. -/
 theorem End.rayTail_mk {R : D.Subgraph} (hR : R.IsRay) {x : V} (hx : x ∈ R.verts) :
@@ -1349,27 +1362,27 @@ theorem End.outDegree_le_arcOutDegree (ω : End D) : ω.outDegree ≤ ω.arcOutD
 theorem End.one_le_max_inDegree_outDegree (ω : End D) : 1 ≤ max ω.inDegree ω.outDegree := by
   induction ω using Quotient.ind with
   | _ Q =>
-    change 1 ≤ max (End.mk Q.1 Q.2).inDegree (End.mk Q.1 Q.2).outDegree
-    rcases Q.2 with hQ | hQ
+    change 1 ≤ max (End.mk Q.val Q.property).inDegree (End.mk Q.val Q.property).outDegree
+    rcases Q.property with hQ | hQ
     · refine le_max_of_le_left ?_
-      have hsub : ({Q.1} : Set D.Subgraph) ⊆ (End.mk Q.1 Q.2).rays := by
-        rintro _ rfl; exact ⟨hQ, Q.2, rfl⟩
-      have h1 : ({Q.1} : Set D.Subgraph).encard ≤ (End.mk Q.1 Q.2).inDegree :=
-        le_iSup₂_of_le {Q.1} hsub (le_iSup_of_le (Set.pairwise_singleton _ _) le_rfl)
+      have hsub : ({Q.val} : Set D.Subgraph) ⊆ (End.mk Q.val Q.property).rays := by
+        rintro _ rfl; exact ⟨hQ, Q.property, rfl⟩
+      have h1 : ({Q.val} : Set D.Subgraph).encard ≤ (End.mk Q.val Q.property).inDegree :=
+        le_iSup₂_of_le {Q.val} hsub (le_iSup_of_le (Set.pairwise_singleton _ _) le_rfl)
       simpa using h1
     · refine le_max_of_le_right ?_
-      have hsub : ({Q.1} : Set D.Subgraph) ⊆ (End.mk Q.1 Q.2).antiRays := by
-        rintro _ rfl; exact ⟨hQ, Q.2, rfl⟩
-      have h1 : ({Q.1} : Set D.Subgraph).encard ≤ (End.mk Q.1 Q.2).outDegree :=
-        le_iSup₂_of_le {Q.1} hsub (le_iSup_of_le (Set.pairwise_singleton _ _) le_rfl)
+      have hsub : ({Q.val} : Set D.Subgraph) ⊆ (End.mk Q.val Q.property).antiRays := by
+        rintro _ rfl; exact ⟨hQ, Q.property, rfl⟩
+      have h1 : ({Q.val} : Set D.Subgraph).encard ≤ (End.mk Q.val Q.property).outDegree :=
+        le_iSup₂_of_le {Q.val} hsub (le_iSup_of_le (Set.pairwise_singleton _ _) le_rfl)
       simpa using h1
 
 /-- Converse of a Zuther end `ω ∈ Ω(D)` as an end `ω.reverse ∈ Ω(D.reverse)`. -/
 def End.reverse (ω : End D) : End D.reverse :=
-  Quotient.map (fun Q : RayOrAntiRay D ↦ ⟨Q.1.reverse, Q.2.symm⟩)
-    (fun Q R (hQR : RayEquiv D Q.1 R.1) ↦
-      ⟨(rayDominates_reverse_iff D R.1 Q.1).mpr hQR.2,
-       (rayDominates_reverse_iff D Q.1 R.1).mpr hQR.1⟩) ω
+  Quotient.map (fun Q : RayOrAntiRay D ↦ ⟨Q.val.reverse, Q.property.symm⟩)
+    (fun Q R (hQR : RayEquiv D Q.val R.val) ↦
+      ⟨(rayDominates_reverse_iff D R.val Q.val).mpr hQR.2,
+       (rayDominates_reverse_iff D Q.val R.val).mpr hQR.1⟩) ω
 
 @[simp] theorem End.reverse_mk {Q : D.Subgraph} (hQ : Q.IsRay ∨ Q.IsAntiRay) :
     (End.mk Q hQ).reverse = End.mk Q.reverse hQ.symm := rfl
@@ -1390,7 +1403,7 @@ def End.reverseOrderIso (D : Digraph V) : End D ≃o (End D.reverse)ᵒᵈ where
     intro η ω
     induction η using Quotient.ind with | _ Q =>
     induction ω using Quotient.ind with | _ R =>
-    exact rayDominates_reverse_iff D Q.1 R.1
+    exact rayDominates_reverse_iff D Q.val R.val
 
 private lemma End.mem_rays_reverse_iff (ω : End D) (H : D.reverse.Subgraph) :
     H ∈ ω.reverse.rays ↔ H.reverse ∈ ω.antiRays := by

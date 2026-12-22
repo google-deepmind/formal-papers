@@ -14,7 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
-import TauCeti.Analysis.Fourier.SineSeries
+import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -41,6 +41,12 @@ projection infrastructure on an arbitrary bounded open interval `(a, b) ⊂ ℝ`
 * Witnesses: `intervalCosineEigenvalue_zero_pi_one`, `intervalSineEigenvalue_zero_pi_zero`,
   `intervalCosineW1p_zero_pi_zero_notMem_w1p0Submodule`,
   `derivIntervalRepresentativeL_intervalSineWkpTwo_zero_pi_zero_ne_zero`.
+
+## References
+
+* Piotr Michał Bies, Tomasz Cieślak, *Global-in-time regular unique solutions with positive
+  temperature to the 1d thermoelasticity*, arXiv:2303.12522 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -49,7 +55,7 @@ noncomputable section
 
 namespace TauCeti.PDE
 
-open Filter _root_.MeasureTheory Set TopologicalSpace intervalIntegral
+open Filter _root_.MeasureTheory Set TopologicalSpace
 open scoped ContDiff Distributions ENNReal InnerProductSpace Interval Real Topology
 
 attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace
@@ -100,18 +106,18 @@ private lemma deriv_affine_sin (c α a x : ℝ) :
 private lemma intervalRepresentativeL_eq_on_Icc {a b : ℝ} (hab : a < b)
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) {f : ℝ → ℝ} (hf : Continuous f)
     (hae : (W1p.value u : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] f) (t : Icc a b) :
-    W1p.intervalRepresentativeL hab u t = f t.1 := by
-  let w : C(Icc a b, ℝ) := ⟨fun s : Icc a b ↦ f s.1, hf.comp continuous_subtype_val⟩
+    W1p.intervalRepresentativeL hab u t = f t.val := by
+  let w : C(Icc a b, ℝ) := ⟨fun s : Icc a b ↦ f s.val, hf.comp continuous_subtypeVal⟩
   have hw : W1p.intervalRepresentativeL hab u = w := by
     refine (W1p.intervalRepresentativeL_eq_iff hab u w).2 ?_
     filter_upwards [hae, ae_restrict_mem measurableSet_Ioo] with x hx hmem
-    rw [hx]; change f x = f (projIcc a b hab.le x).1
+    rw [hx]; change f x = f (projIcc a b hab.le x).val
     rw [projIcc_of_mem hab.le (Ioo_subset_Icc_self hmem)]
   exact congrArg (fun g : C(Icc a b, ℝ) ↦ g t) hw
 private lemma derivIntervalRepresentativeL_eq_on_Icc {a b : ℝ} (hab : a < b)
     (u : Wkp volume ⟨Ioo a b, isOpen_Ioo⟩ 2 2) {g : ℝ → ℝ} (hg : Continuous g)
     (hae : (W1p.gradient (Wkp.lowerOrder 1 u) : ℝ → ℝ) =ᵐ[volume.restrict (Ioo a b)] g)
-    (t : Icc a b) : Wkp.derivIntervalRepresentativeL hab u t = g t.1 := by
+    (t : Icc a b) : Wkp.derivIntervalRepresentativeL hab u t = g t.val := by
   rw [Wkp.derivIntervalRepresentativeL_def]
   exact intervalRepresentativeL_eq_on_Icc hab (Wkp.derivW1pL a b 2 u) hg
     (by rw [Wkp.value_derivW1pL]; exact hae) t
@@ -389,7 +395,8 @@ def intervalCosineHilbertBasis {a b : ℝ} (hab : a < b) :
       have hck : ∀ k, 0 < ck k := fun k ↦ by
         by_cases hk : k = 0 <;> simp only [ck, hk, ↓reduceIte] <;>
           exact Real.sqrt_pos.2 (by positivity)
-      have h0 := TauCeti.ae_eq_zero_of_forall_integral_mul_cos_eq_zero hf_oc fun k ↦
+      have h0 := TauCeti.ae_eq_zero_of_forall_integral_mul_cos_eq_zero
+        (hf_oc.integrable one_le_two) fun k ↦
         integral_mul_eq_zero_of_mem_orthogonal hab _ (memLp_intervalCosineMode a b) hf ck hck
           (fun k x ↦ Real.cos (k * π * (x - a) / (b - a)))
           (fun k x ↦ by simp only [intervalCosineMode_apply, ck]; ring) k
@@ -516,7 +523,7 @@ theorem exists_tendsto_contDiff_w1p_of_interval {a b : ℝ} (hab : a < b)
     exact Finset.sum_congr rfl fun k hkm ↦ hk k hkm
   · have hgrad_sum : W1p.gradient (w n) =
         ∑ k ∈ Finset.range n, c k • W1p.gradient (intervalCosineW1p hab k) := by
-      simp only [w, ← W1p.gradientL_apply, map_sum, map_smul]
+      simp only [w, map_sum, map_smul]
     filter_upwards [Lp.coeFn_fun_finsetSum (Finset.range n)
         (fun k ↦ c k • W1p.gradient (intervalCosineW1p hab k)),
       (Filter.eventually_all_finset (Finset.range n)).2 fun k _ ↦
@@ -775,7 +782,7 @@ theorem inner_gradient_intervalSineW1p0 {a b : ℝ} (hab : a < b) (k : ℕ)
     ⟪W1p.gradient (intervalSineW1p0 hab k : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2),
         W1p.gradient (v : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)⟫_ℝ =
       intervalSineEigenvalue a b k * ⟪W1p0.valueL (intervalSineW1p0 hab k), W1p0.valueL v⟫_ℝ := by
-  have htr := W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hab v.2
+  have htr := W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hab v.property
   rw [W1p.intervalTraceL_apply] at htr
   have hva : W1p.intervalRepresentativeL hab (v : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)
       ⟨a, left_mem_Icc.2 hab.le⟩ = 0 := congrArg Prod.fst htr
@@ -822,7 +829,7 @@ def intervalSineW1p0HilbertBasis {a b : ℝ} (hab : a < b) :
       exact (mul_eq_zero.mp (by rwa [← mul_assoc] at hkw)).resolve_left hne
     have hval0 : W1p0.valueL w = 0 := by
       apply (intervalSineHilbertBasis hab).repr.injective; ext k
-      rw [map_zero, lp.coeFn_zero, Pi.zero_apply, HilbertBasis.repr_apply_apply, hb0 k]
+      rw [map_zero, FunLike.coe_zero, Pi.zero_apply, HilbertBasis.repr_apply_apply, hb0 k]
     exact Subtype.ext (W1p.ext_value (by
       rw [← W1p0.valueL_apply, hval0, ← W1p0.valueL_apply, map_zero]))
   HilbertBasis.mkOfOrthogonalEqBot horth hbot
@@ -850,9 +857,9 @@ theorem inner_gradient_derivW1pL_intervalSineHilbertBasis {a b : ℝ} (hab : a <
   have heig := inner_gradient_intervalSineW1p0 hab k ⟨Wkp.lowerOrder 1 w, hw0⟩
   rw [valueL_intervalSineW1p0, W1p0.valueL_apply] at heig
   have hw0_val : W1p.value (⟨Wkp.lowerOrder 1 w, hw0⟩ :
-      W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2).1 = Wkp.value 2 w := Wkp.value_lowerOrder_one w
+      W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2).val = Wkp.value 2 w := Wkp.value_lowerOrder_one w
   have hfirst : (⟨Wkp.lowerOrder 1 w, hw0⟩ :
-      W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2).1 = Wkp.firstOrder 1 w := (Wkp.firstOrder_one w).symm
+      W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2).val = Wkp.firstOrder 1 w := (Wkp.firstOrder_one w).symm
   rw [hw0_val, hfirst] at heig
   exact inner_gradient_derivW1pL_eigenmode_eq hab (intervalSineHilbertBasis hab) k w
     (intervalSineMode a b k) (contDiff_intervalSineMode a b k)
@@ -1032,7 +1039,7 @@ theorem gradient_intervalSineGalerkinW1p0_ae {a b : ℝ} (hab : a < b) {n : ℕ}
       ∑ k : Fin n, c k •
         W1p.gradient (intervalSineW1p0 hab k : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) := by
     rw [intervalSineGalerkinW1p0_def]; push_cast
-    simp only [← W1p.gradientL_apply, map_sum, map_smul]
+    simp only [map_sum, map_smul]
   filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
         (fun k : Fin n ↦ c k •
           W1p.gradient (intervalSineW1p0 hab k : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)),
@@ -1045,8 +1052,8 @@ private lemma gradient_derivW1pL_intervalSineGalerkinWkpTwo {a b : ℝ} (hab : a
     (c : Fin n → ℝ) :
     W1p.gradient (Wkp.derivW1pL a b 2 (intervalSineGalerkinWkpTwo hab c)) =
       ∑ k : Fin n, (-intervalSineEigenvalue a b k * c k) • intervalSineHilbertBasis hab k := by
-  rw [intervalSineGalerkinWkpTwo_def, ← W1p.gradientL_apply, map_sum, map_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_; rw [map_smul, map_smul, W1p.gradientL_apply]
+  rw [intervalSineGalerkinWkpTwo_def, map_sum, map_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_; rw [map_smul, map_smul]
   have hk_eq : W1p.gradient (Wkp.derivW1pL a b 2 (intervalSineWkpTwo hab k)) =
       (-intervalSineEigenvalue a b k) • intervalSineHilbertBasis hab k := by
     apply Lp.ext
@@ -1095,7 +1102,7 @@ theorem norm_gradient_intervalSineGalerkinW1p0_sq {a b : ℝ} (hab : a < b) {n :
       ∑ k : Fin n, c k •
         W1p.gradient (intervalSineW1p0 hab k : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) := by
     rw [intervalSineGalerkinW1p0_def]; push_cast
-    simp only [← W1p.gradientL_apply, map_sum, map_smul]
+    simp only [map_sum, map_smul]
   rw [hgrad]; exact norm_sq_sum_smul_eq c
     (fun k : Fin n ↦ W1p.gradient (intervalSineW1p0 hab k : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2))
     (fun k : Fin n ↦ intervalSineEigenvalue a b k) fun j k ↦ by
@@ -1173,7 +1180,7 @@ private lemma norm_gradient_sub_galerkin_sq {a b : ℝ} (hab : a < b)
       ∑ k : Fin n, c k • W1p.gradient (intervalSineW1p0 hab k :
         W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) := by
     rw [intervalSineGalerkinW1p0_def]; push_cast
-    simp only [← W1p.gradientL_apply, map_sum, map_smul]
+    simp only [map_sum, map_smul]
   have hcross : ⟪W1p.gradient (v : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2),
       W1p.gradient (intervalSineGalerkinW1p0 hab c :
         W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)⟫_ℝ =
@@ -1188,7 +1195,7 @@ private lemma norm_gradient_sub_galerkin_sq {a b : ℝ} (hab : a < b)
     rw [real_inner_smul_right, hcomm_vg, inner_gradient_intervalSineW1p0,
       valueL_intervalSineW1p0, hcomm]; ring
   have hpn_sq := norm_gradient_intervalSineGalerkinW1p0_sq hab c
-  rw [W1p.gradient_sub, norm_sub_sq_real]; linarith [hcross, hpn_sq]
+  rw [map_sub, norm_sub_sq_real]; linarith [hcross, hpn_sq]
 /-- **$H^1_0$ Bessel stability** for the truncated Dirichlet Fourier sine projection. -/
 theorem sum_intervalSineEigenvalue_mul_projCoeff_sq_le {a b : ℝ} (hab : a < b)
     (v : W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2) (n : ℕ) :
@@ -1300,10 +1307,9 @@ private lemma tendsto_proj_w1p_of_hasSum_grad {a b : ℝ} (hab : a < b)
         -W1p.gradient ((v : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) -
           (intervalSineGalerkinW1p0 hab (fun k : Fin n ↦ c k) :
             W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)) := by
-      rw [← W1p.gradientL_apply, ← W1p.gradientL_apply,
-        ← neg_sub (v : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)
-          (intervalSineGalerkinW1p0 hab (fun k : Fin n ↦ c k) :
-            W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2), map_neg]
+      rw [← neg_sub (v : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)
+        (intervalSineGalerkinW1p0 hab (fun k : Fin n ↦ c k) :
+          W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2), map_neg]
     rw [hneg, norm_neg, norm_gradient_sub_galerkin_sq hab v (fun k : Fin n ↦ c k) (fun _ ↦ rfl),
       ← Fin.sum_univ_eq_sum_range (fun k ↦ intervalSineEigenvalue a b k * c k ^ 2) n]
   have hlim := hval_lim.add hgrad_lim; rw [zero_add] at hlim; refine hlim.congr fun n ↦ ?_
@@ -1314,8 +1320,8 @@ private lemma tendsto_proj_w1p_of_hasSum_grad {a b : ℝ} (hab : a < b)
       W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) - (v : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)) =
       W1p.value (intervalSineGalerkinW1p0 hab (fun k : Fin n ↦ c k) :
         W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) -
-      W1p.value (v : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) := by
-    rw [← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply]
+      W1p.value (v : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2) :=
+    map_sub _ _ _
   rw [hns, hval_sub]
 /-- **`H¹₀(a, b)` convergence of truncated Dirichlet sine projections** as `n → ∞`. -/
 theorem tendsto_intervalSineGalerkinW1p0_projCoeff {a b : ℝ} (hab : a < b)
@@ -1336,8 +1342,7 @@ theorem tendsto_intervalSineGalerkinW1p0_projCoeff {a b : ℝ} (hab : a < b)
     exact Finset.sum_congr rfl fun k _ ↦ by rw [intervalSineProjCoeff_apply, W1p0.valueL_apply]
   have hP_lin : ∀ n u₁ u₂, P n (u₁ - u₂) = P n u₁ - P n u₂ := fun n u₁ u₂ ↦ by
     dsimp only [P]; rw [← Finset.sum_sub_distrib]; refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [← W1p.valueL_apply, map_sub, map_sub, W1p.valueL_apply, W1p.valueL_apply,
-      lp.coeFn_sub, Pi.sub_apply]
+    rw [map_sub, map_sub, FunLike.coe_sub, Pi.sub_apply]
     exact sub_smul (R := ℝ) (M := W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2)
       ((intervalSineHilbertBasis hab).repr (W1p.value u₁) k)
       ((intervalSineHilbertBasis hab).repr (W1p.value u₂) k)
@@ -1375,7 +1380,7 @@ theorem tendsto_intervalSineGalerkinW1p0_projCoeff {a b : ℝ} (hab : a < b)
           W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩
       exact (tendsto_proj_w1p_of_hasSum_grad hab wφ
         (hasSum_intervalSineEigenvalue_mul_repr_sq_testFun hab φ)).congr
-          fun n ↦ (hP_eq n wφ).symm) v.2
+          fun n ↦ (hP_eq n wφ).symm) v.property
   exact h_in_S.2.congr fun n ↦ hP_eq n v
 /-- **Parseval `H¹₀` gradient series identity** for `v ∈ W^{1,2}_0(a, b)`. -/
 theorem hasSum_intervalSineEigenvalue_mul_repr_sq {a b : ℝ} (hab : a < b)
@@ -1386,12 +1391,12 @@ theorem hasSum_intervalSineEigenvalue_mul_repr_sq {a b : ℝ} (hab : a < b)
   rw [hasSum_iff_tendsto_nat_of_nonneg (fun k ↦
     mul_nonneg (intervalSineEigenvalue_nonneg a b k) (sq_nonneg _))]
   have hconv := tendsto_subtype_rng.1 (tendsto_intervalSineGalerkinW1p0_projCoeff hab v)
-  have hgrad := (W1p.gradientL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩)
+  have hgrad := (W1p.gradient (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩)
     (p := 2)).continuous.continuousAt.tendsto.comp hconv
   have hnorm := ((continuous_pow 2).comp continuous_norm).continuousAt.tendsto.comp hgrad
-  dsimp only [Function.comp_def] at hnorm; rw [W1p.gradientL_apply] at hnorm
+  dsimp only [Function.comp_def] at hnorm
   refine hnorm.congr fun n ↦ ?_
-  rw [W1p.gradientL_apply, norm_gradient_intervalSineGalerkinW1p0_sq]
+  rw [norm_gradient_intervalSineGalerkinW1p0_sq]
   simp only [intervalSineProjCoeff_apply]
   exact Fin.sum_univ_eq_sum_range (fun k ↦ intervalSineEigenvalue a b k *
     ((intervalSineHilbertBasis hab).repr (W1p0.valueL v) k) ^ 2) n
@@ -1402,7 +1407,7 @@ theorem tendsto_intervalSineGalerkinWkpTwo_projCoeff {a b : ℝ} (hab : a < b)
     Tendsto (fun n ↦ intervalSineGalerkinWkpTwo hab
         (fun k : Fin n ↦ intervalSineProjCoeff hab (Wkp.value 2 w) k)) atTop (𝓝 w) := by
   rw [Wkp.tendsto_iff_lowerOrder_iteratedGradient 1]; constructor
-  · have h1 := (continuous_subtype_val (p := fun x : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2 ↦
+  · have h1 := (continuous_subtypeVal (p := fun x : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2 ↦
         x ∈ w1p0Submodule volume ⟨Ioo a b, isOpen_Ioo⟩ 2)).continuousAt.tendsto.comp
       (tendsto_intervalSineGalerkinW1p0_projCoeff hab ⟨Wkp.lowerOrder 1 w, hw0⟩)
     refine h1.congr fun n ↦ ?_
@@ -1420,7 +1425,7 @@ theorem tendsto_intervalSineGalerkinWkpTwo_projCoeff {a b : ℝ} (hab : a < b)
       have hlin : W1p.gradient (Wkp.derivW1pL a b 2 (qn - w)) =
           W1p.gradient (Wkp.derivW1pL a b 2 qn) - g := by
         dsimp only [g]
-        rw [← W1p.gradientL_apply, ← W1p.gradientL_apply, ← W1p.gradientL_apply, map_sub, map_sub]
+        rw [map_sub, map_sub]
       rw [hlin]; congr 1; dsimp only [qn]
       rw [gradient_derivW1pL_intervalSineGalerkinWkpTwo, ← Fin.sum_univ_eq_sum_range
         (fun k ↦ (intervalSineHilbertBasis hab).repr g k • intervalSineHilbertBasis hab k) n]

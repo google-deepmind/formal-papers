@@ -38,6 +38,12 @@ formulations.
   equivalent viscosity characterizations.
 * `Viscosity.isPLaplaceSolOn_const_zero`, `Viscosity.not_isPLaplaceSubsolOn_const_pos`:
   concrete base-case and sharpness checks under standard Lean axioms.
+
+## References
+
+* Félix del Teso, Julio D. Rossi, *Game theoretical asymptotic mean value properties for
+  non-homogeneous p-Laplace problems*, arXiv:2412.19410 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

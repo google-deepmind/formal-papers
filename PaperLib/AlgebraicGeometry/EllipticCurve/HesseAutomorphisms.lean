@@ -715,7 +715,7 @@ def translationSubgroup (E : Type*) [AddCommGroup E] : Subgroup (Equiv.Perm E) w
 def translationMulEquiv (E : Type*) [AddCommGroup E] :
     Multiplicative E ≃* translationSubgroup E where
   toFun x := ⟨translationEquiv (Multiplicative.toAdd x), ⟨Multiplicative.toAdd x, rfl⟩⟩
-  invFun f := Multiplicative.ofAdd (f.1 0)
+  invFun f := Multiplicative.ofAdd (f.val 0)
   left_inv x := by simp
   right_inv f := by rcases f with ⟨f, p, rfl⟩; ext q; simp
   map_mul' x y := by ext q; simp
@@ -814,36 +814,36 @@ theorem mem_affineAutSubgroup_and_pointedAutSubgroup_iff {G : AddSubgroup (AddAu
 /-- Action homomorphism `Multiplicative G →* MulAut (Multiplicative E)`. -/
 def affineActionHom (G : AddSubgroup (AddAut E)) :
     Multiplicative G →* MulAut (Multiplicative E) where
-  toFun τ := AddEquiv.toMultiplicative (Multiplicative.toAdd τ).1
+  toFun τ := AddEquiv.toMultiplicative (Multiplicative.toAdd τ).val
   map_one' := rfl
   map_mul' _ _ := rfl
 
 @[simp, grind =] theorem affineActionHom_apply (G : AddSubgroup (AddAut E))
     (τ : Multiplicative G) (x : Multiplicative E) :
     affineActionHom G τ x =
-      Multiplicative.ofAdd ((Multiplicative.toAdd τ).1 (Multiplicative.toAdd x)) := by rfl
+      Multiplicative.ofAdd ((Multiplicative.toAdd τ).val (Multiplicative.toAdd x)) := by rfl
 
 /-- **Semidirect product isomorphism** identifying `affineAutSubgroup G` with $T \rtimes G$. -/
 def affineAutSemidirectMulEquiv (G : AddSubgroup (AddAut E)) :
     Multiplicative E ⋊[affineActionHom G] Multiplicative G ≃* affineAutSubgroup G where
   toFun x :=
     ⟨translationEquiv (Multiplicative.toAdd x.left) *
-        addAutToPerm (Multiplicative.toAdd x.right).1,
-      ⟨Multiplicative.toAdd x.left, (Multiplicative.toAdd x.right).1,
-        (Multiplicative.toAdd x.right).2, rfl⟩⟩
+        addAutToPerm (Multiplicative.toAdd x.right).val,
+      ⟨Multiplicative.toAdd x.left, (Multiplicative.toAdd x.right).val,
+        (Multiplicative.toAdd x.right).property, rfl⟩⟩
   invFun f :=
     let τ : AddAut E :=
-      { toFun := fun x ↦ f.1 x - f.1 0
-        invFun := fun y ↦ f.1.symm (f.1 0 + y)
+      { toFun := fun x ↦ f.val x - f.val 0
+        invFun := fun y ↦ f.val.symm (f.val 0 + y)
         left_inv := fun x ↦ by simp [add_sub_cancel]
         right_inv := fun y ↦ by simp [add_sub_cancel_left]
         map_add' := fun x y ↦ by
-          rcases f.2 with ⟨p, σ, _, hf⟩; simp [hf, Equiv.Perm.mul_apply] }
+          rcases f.property with ⟨p, σ, _, hf⟩; simp [hf, Equiv.Perm.mul_apply] }
     have hτG : τ ∈ G := by
-      rcases f.2 with ⟨p, σ, hσ, hf⟩
+      rcases f.property with ⟨p, σ, hσ, hf⟩
       have heq : τ = σ := by ext x; simp [τ, hf, Equiv.Perm.mul_apply]
       rwa [heq]
-    ⟨Multiplicative.ofAdd (f.1 0), Multiplicative.ofAdd ⟨τ, hτG⟩⟩
+    ⟨Multiplicative.ofAdd (f.val 0), Multiplicative.ofAdd ⟨τ, hτG⟩⟩
   left_inv x := by
     rcases x with ⟨a, b⟩
     apply SemidirectProduct.ext
@@ -856,7 +856,7 @@ def affineAutSemidirectMulEquiv (G : AddSubgroup (AddAut E)) :
     (x : Multiplicative E ⋊[affineActionHom G] Multiplicative G) :
     (affineAutSemidirectMulEquiv G x : Equiv.Perm E) =
       translationEquiv (Multiplicative.toAdd x.left) *
-        addAutToPerm (Multiplicative.toAdd x.right).1 := by rfl
+        addAutToPerm (Multiplicative.toAdd x.right).val := by rfl
 
 /-- A permutation belongs to `collinearAutSubgroup E` iff it preserves and reflects
 `IsCollinearTriple`. -/

@@ -100,7 +100,7 @@ private lemma injOn_coprime_exp {k : ℕ} (hk : 2 ≤ k) :
   have hprim := Complex.isPrimitiveRoot_exp k (by omega)
   have hpow (h : ℕ) : Complex.exp (2 * Real.pi * Complex.I * (h : ℂ) / (k : ℂ)) =
       Complex.exp (2 * Real.pi * Complex.I / (k : ℂ)) ^ h := by
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     ring
   dsimp only at heq
@@ -429,12 +429,12 @@ private lemma isIntegral_lehmerCyclotomicComplex [hP : IsLehmerPair ζ η c₁ c
     let ω : ℂ := Complex.exp (2 * Real.pi * Complex.I * (h : ℂ) / (k : ℂ))
     have hω_pow : ω ^ k = 1 := by
       dsimp only [ω]
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have harg : (k : ℂ) * (2 * Real.pi * Complex.I * (h : ℂ) / (k : ℂ)) =
           (h : ℂ) * (2 * Real.pi * Complex.I) := by
         have hk_ne : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
         field_simp [hk_ne]
-      rw [harg, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow]
+      rw [harg, Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow]
     have hω_int : IsIntegral ℤ ω :=
       ⟨X ^ k - 1, monic_X_pow_sub_C 1 (by omega), by simp [hω_pow]⟩
     have hexpand : (ζ - ω * η) ^ 2 =

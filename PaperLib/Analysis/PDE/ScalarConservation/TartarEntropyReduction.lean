@@ -14,6 +14,7 @@ import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.HolderEmbedding
 
 /-!
@@ -671,7 +672,7 @@ private lemma conv_morrey_diff_le {δ : ℝ} (β : ContDiffBump (0 : E2)) (hβR 
 private def resBall (R : ℝ) (ζ : 𝓓(TopE2, ℝ)) : ↥(Metric.closedBall (0 : E2) R) →ᵇ ℝ :=
   let : CompactSpace ↥(Metric.closedBall (0 : E2) R) :=
     isCompact_iff_compactSpace.mp (isCompact_closedBall 0 R)
-  BoundedContinuousFunction.mkOfCompact ⟨fun x ↦ ζ x.1, ζ.continuous.comp continuous_subtype_val⟩
+  BoundedContinuousFunction.mkOfCompact ⟨fun x ↦ ζ x.val, ζ.continuous.comp continuous_subtypeVal⟩
 
 private lemma tb_res_w14 (R : ℝ) :
     TotallyBounded (resBall R '' {ζ : 𝓓(TopE2, ℝ) | w14Norm ζ ≤ 1}) := by
@@ -681,17 +682,17 @@ private lemma tb_res_w14 (R : ℝ) :
   have hA_eq : Equicontinuous ((↑) : resBall R '' {ζ : 𝓓(TopE2, ℝ) | w14Norm ζ ≤ 1} →
       ↥(Metric.closedBall (0 : E2) R) → ℝ) := (Metric.uniformEquicontinuous_iff.mpr fun ε' hε' ↦
     ⟨(ε' / (2 * (morreyC + 1))) ^ 2, sq_pos_of_pos (by positivity), fun x y hxy f ↦ by
-      obtain ⟨ζ, hζ, hfq⟩ := f.2; rw [← hfq]
-      have hpow : dist x.1 y.1 ^ (1 / 2 : ℝ) ≤ ε' / (2 * (morreyC + 1)) := by
+      obtain ⟨ζ, hζ, hfq⟩ := f.property; rw [← hfq]
+      have hpow : dist x.val y.val ^ (1 / 2 : ℝ) ≤ ε' / (2 * (morreyC + 1)) := by
         rw [← Real.sqrt_eq_rpow]
         exact (Real.sqrt_le_sqrt hxy.le).trans_eq (Real.sqrt_sq (by positivity))
-      exact (((morrey_holder ζ hζ).2 x.1 y.1).trans ((mul_le_mul
+      exact (((morrey_holder ζ hζ).2 x.val y.val).trans ((mul_le_mul
         (by linarith : morreyC ≤ morreyC + 1) hpow (by positivity) (by positivity)).trans_eq
           (by field_simp [show morreyC + 1 ≠ 0 by linarith]))).trans_lt
             (half_lt_self hε')⟩).equicontinuous
   exact (BoundedContinuousFunction.arzela_ascoli (Set.Icc (-morreyC) morreyC) isCompact_Icc
     (resBall R '' {ζ : 𝓓(TopE2, ℝ) | w14Norm ζ ≤ 1})
-    (fun _ x hf ↦ by obtain ⟨ζ, hζ, rfl⟩ := hf; exact abs_le.mp ((morrey_holder ζ hζ).1 x.1))
+    (fun _ x hf ↦ by obtain ⟨ζ, hζ, rfl⟩ := hf; exact abs_le.mp ((morrey_holder ζ hζ).1 x.val))
     hA_eq).totallyBounded.subset subset_closure
 
 private lemma weakDivBound_of_weakStar {K' : Set E2} (hK' : IsCompact K') (hK'Ω : K' ⊆ ΩS)
@@ -731,7 +732,7 @@ private lemma weakDivBound_of_weakStar {K' : Set E2} (hK' : IsCompact K') (hK'Ω
     {p | dist p.1 p.2 < η'} (Metric.dist_mem_uniformity hη'_pos)
   choose ζ_rep _ hζ_rep_eq using fun g (hg : g ∈ T) ↦ hTA hg; let T_fin := hTfin.toFinset
   choose N_g hN_g using fun g : T_fin ↦ by
-    let u_g := conv_tf (ζ_rep g.1 (hTfin.mem_toFinset.mp g.2))
+    let u_g := conv_tf (ζ_rep g.val (hTfin.mem_toFinset.mp g.property))
     have hlim := (hF_weak (fun x ↦ ∇ (u_g : E2 → ℝ) x) (cont_grad u_g.contDiff)
       (cpt_grad u_g)).abs; rw [abs_zero] at hlim
     exact (Metric.tendsto_atTop.mp hlim (ε / 4) (by positivity)).imp
@@ -893,7 +894,7 @@ private lemma memLp4_weakDiv_smul_sub {K' : Set E2} (hK' : IsCompact K') (hK'Ω 
     rw [← toReal_eLpNorm]; exact (ENNReal.toReal_mono hlt.ne heLp).trans_eq (by
       rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hM', ← ENNReal.toReal_rpow, Measure.real_def])
   exact ⟨fun x hx ↦ by_contra fun hm ↦ Function.mem_support.mp hx (hF_s r x hm),
-    heLp.trans_lt hlt, hl4, hN r hr⟩
+    (memLp_iff_eLpNorm_of_pos (by norm_num)).mpr (heLp.trans_lt hlt), hl4, hN r hr⟩
 
 private lemma tendsto_wedge_left {ψ : 𝓓(Ω, ℝ)} {M_ψ : ℝ} (hM_ψ : 0 ≤ M_ψ)
     (hψ_bdd : ∀ x, |ψ x| ≤ M_ψ) {M : ℝ} (G : WeakDivSeq M) (H₀ : E2 → E2)
@@ -1198,7 +1199,7 @@ theorem exists_subseq_tendsto_l1loc_of_interiorEntropy
   have hae_dirac : ∀ᵐ x ∂volume.restrict ΩS, ν₀ x = Measure.dirac (u₀_E2 x) := by
     filter_upwards [hν₀.ae_measure_compl_Icc_eq_zero,
       (ae_all_iff.mpr fun p : {p : ℚ × ℚ // p.1 ≤ p.2} ↦ kruzkov_rat_ae hf_cont hB hMf_B
-        hu_meas hu_bdd hu_ent hν₀ hconv_vc p.1.1 p.1.2 p.2).mono fun x hx q₁ q₂ hq ↦
+        hu_meas hu_bdd hu_ent hν₀ hconv_vc p.val.1 p.val.2 p.property).mono fun x hx q₁ q₂ hq ↦
           hx ⟨(q₁, q₂), hq⟩,
       hν₀.ae_abs_youngPairing_le (fun y hy ↦ abs_le.mpr hy)] with x hx_supp hx_rat hbar
     have := hν₀.isYoungMeasure.isProbabilityMeasure x

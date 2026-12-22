@@ -41,6 +41,11 @@ the finite block upper-triangular decomposition theorem.
   `Matrix.jointSpectralRadius_of_blockTriangular`,
   `Matrix.jointSpectralRadius_of_blockTriangular_sup'`, and
   `Matrix.exists_blockTriangular_jsr_witness`.
+
+## References
+
+* Donghwan Lee, *Spectral Analysis of Heavy-Ball Q-value Iteration*, arXiv:2607.22627 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -866,15 +871,15 @@ private lemma word_norm_le_of_jsr_lt {ι : Type*} [Fintype ι] [DecidableEq ι]
   have hprod : backwardProd A m 0 = (List.ofFn h).prod := by
     rw [backwardProd_eq_list_ofFn_prod]
     congr 1; refine List.ofFn_inj.mpr (funext fun r ↦ ?_)
-    have hr : m - 1 - r.1 < m := by omega
-    have hidx : (⟨m - 1 - (m - 1 - r.1), by omega⟩ : Fin m) = r := by ext; dsimp; omega
+    have hr : m - 1 - r.val < m := by omega
+    have hidx : (⟨m - 1 - (m - 1 - r.val), by omega⟩ : Fin m) = r := by ext; dsimp; omega
     simp only [A, hr, ↓reduceDIte, hidx]
   rw [← hprod]
   exact (hbound A hA m).trans
     (mul_le_mul_of_nonneg_right (le_max_right 1 C₀) (pow_nonneg hδ_pos.le m))
 
 private lemma list_ofFn_congr_len {α : Type*} {n m : ℕ} (h : n = m)
-    (f : Fin n → α) (g : Fin m → α) (hfg : ∀ i : Fin n, f i = g ⟨i.1, h ▸ i.2⟩) :
+    (f : Fin n → α) (g : Fin m → α) (hfg : ∀ i : Fin n, f i = g ⟨i.val, h ▸ i.isLt⟩) :
     List.ofFn f = List.ofFn g := by
   subst h; congr 1; exact funext hfg
 
@@ -886,10 +891,10 @@ private lemma list_ofFn_fromBlocks_upper {ι κ : Type*} [Fintype ι] [Decidable
       (List.ofFn g).prod.toBlocks₂₂ = (List.ofFn fun r ↦ (g r).toBlocks₂₂).prod ∧
       (List.ofFn g).prod.toBlocks₁₂ =
         ∑ j : Fin k,
-          (List.ofFn fun r : Fin j.1 ↦ (g ⟨r.1, lt_trans r.2 j.2⟩).toBlocks₁₁).prod *
+          (List.ofFn fun r : Fin j.val ↦ (g ⟨r.val, lt_trans r.isLt j.isLt⟩).toBlocks₁₁).prod *
             (g j).toBlocks₁₂ *
-            (List.ofFn fun r : Fin (k - 1 - j.1) ↦
-              (g ⟨j.1 + 1 + r.1, by omega⟩).toBlocks₂₂).prod := by
+            (List.ofFn fun r : Fin (k - 1 - j.val) ↦
+              (g ⟨j.val + 1 + r.val, by omega⟩).toBlocks₂₂).prod := by
   induction k with
   | zero => simp [List.ofFn_zero, List.prod_nil, ← Matrix.fromBlocks_one]
   | succ k ih =>
@@ -916,12 +921,12 @@ private lemma list_ofFn_fromBlocks_upper {ι κ : Type*} [Fintype ι] [Decidable
       · refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [← Matrix.mul_assoc, ← Matrix.mul_assoc]
         congr 2
-        · have hpre : (List.ofFn fun r : Fin (j.succ : Fin (k + 1)).1 ↦
-              (g ⟨r.1, lt_trans r.2 j.succ.2⟩).toBlocks₁₁) =
-              (g 0).toBlocks₁₁ :: List.ofFn fun r : Fin j.1 ↦
-                (g (Fin.succ ⟨r.1, lt_trans r.2 j.2⟩)).toBlocks₁₁ := by
+        · have hpre : (List.ofFn fun r : Fin (j.succ : Fin (k + 1)).val ↦
+              (g ⟨r.val, lt_trans r.isLt j.succ.isLt⟩).toBlocks₁₁) =
+              (g 0).toBlocks₁₁ :: List.ofFn fun r : Fin j.val ↦
+                (g (Fin.succ ⟨r.val, lt_trans r.isLt j.isLt⟩)).toBlocks₁₁ := by
             rw [list_ofFn_congr_len (Fin.val_succ j) _
-              (fun r : Fin (j.1 + 1) ↦ (g ⟨r.1, lt_trans r.2 j.succ.2⟩).toBlocks₁₁)
+              (fun r : Fin (j.val + 1) ↦ (g ⟨r.val, lt_trans r.isLt j.succ.isLt⟩).toBlocks₁₁)
               (fun r ↦ rfl), List.ofFn_succ]
             rfl
           rw [hpre, List.prod_cons]
@@ -1035,31 +1040,31 @@ theorem jointSpectralRadius_fromBlocks_upper {ι κ : Type*} [Fintype ι] [Decid
         have hP12 : ‖P.toBlocks₁₂‖ ≤ (k : ℝ) * (C ^ 2 * M_E * δ ^ (k - 1)) := by
           rw [hblk.2.2.2]
           refine (norm_sum_le _ _).trans ?_
-          calc ∑ j : Fin k, ‖(List.ofFn fun r : Fin j.1 ↦
-                  (g ⟨r.1, lt_trans r.2 j.2⟩).toBlocks₁₁).prod * (g j).toBlocks₁₂ *
-                  (List.ofFn fun r : Fin (k - 1 - j.1) ↦
-                    (g ⟨j.1 + 1 + r.1, by omega⟩).toBlocks₂₂).prod‖
+          calc ∑ j : Fin k, ‖(List.ofFn fun r : Fin j.val ↦
+                  (g ⟨r.val, lt_trans r.isLt j.isLt⟩).toBlocks₁₁).prod * (g j).toBlocks₁₂ *
+                  (List.ofFn fun r : Fin (k - 1 - j.val) ↦
+                    (g ⟨j.val + 1 + r.val, by omega⟩).toBlocks₂₂).prod‖
               ≤ ∑ j : Fin k, C ^ 2 * M_E * δ ^ (k - 1) := Finset.sum_le_sum fun j _ ↦ by
-                have hp : ‖(List.ofFn fun r : Fin j.1 ↦
-                    (g ⟨r.1, lt_trans r.2 j.2⟩).toBlocks₁₁).prod‖ ≤ C * δ ^ j.1 :=
-                  (hb₁ j.1 _ fun r ↦ ⟨g ⟨r.1, lt_trans r.2 j.2⟩, hg _, rfl⟩).trans
-                    (mul_le_mul_of_nonneg_right (le_max_left C₁ C₂) (pow_nonneg hδpos.le j.1))
-                have hs : ‖(List.ofFn fun r : Fin (k - 1 - j.1) ↦
-                    (g ⟨j.1 + 1 + r.1, by omega⟩).toBlocks₂₂).prod‖ ≤
-                      C * δ ^ (k - 1 - j.1) :=
-                  (hb₂ (k - 1 - j.1) _ fun r ↦
-                      ⟨g ⟨j.1 + 1 + r.1, by omega⟩, hg _, rfl⟩).trans
+                have hp : ‖(List.ofFn fun r : Fin j.val ↦
+                    (g ⟨r.val, lt_trans r.isLt j.isLt⟩).toBlocks₁₁).prod‖ ≤ C * δ ^ j.val :=
+                  (hb₁ j.val _ fun r ↦ ⟨g ⟨r.val, lt_trans r.isLt j.isLt⟩, hg _, rfl⟩).trans
+                    (mul_le_mul_of_nonneg_right (le_max_left C₁ C₂) (pow_nonneg hδpos.le j.val))
+                have hs : ‖(List.ofFn fun r : Fin (k - 1 - j.val) ↦
+                    (g ⟨j.val + 1 + r.val, by omega⟩).toBlocks₂₂).prod‖ ≤
+                      C * δ ^ (k - 1 - j.val) :=
+                  (hb₂ (k - 1 - j.val) _ fun r ↦
+                      ⟨g ⟨j.val + 1 + r.val, by omega⟩, hg _, rfl⟩).trans
                     (mul_le_mul_of_nonneg_right (le_max_right C₁ C₂) (pow_nonneg hδpos.le _))
                 have hm : ‖(g j).toBlocks₁₂‖ ≤ M_E := hME (g j) (hg j)
                 have hmul1 := (Matrix.linfty_opNorm_mul _ _).trans <|
                   mul_le_mul ((Matrix.linfty_opNorm_mul _ _).trans
                     (mul_le_mul hp hm (norm_nonneg _) (by positivity))) hs
                     (norm_nonneg _) (by positivity)
-                have hexp : j.1 + (k - 1 - j.1) = k - 1 := by omega
+                have hexp : j.val + (k - 1 - j.val) = k - 1 := by omega
                 refine hmul1.trans_eq ?_
-                calc C * δ ^ j.1 * M_E * (C * δ ^ (k - 1 - j.1))
-                    = C ^ 2 * M_E * (δ ^ j.1 * δ ^ (k - 1 - j.1)) := by ring
-                  _ = C ^ 2 * M_E * δ ^ (j.1 + (k - 1 - j.1)) := by rw [← pow_add]
+                calc C * δ ^ j.val * M_E * (C * δ ^ (k - 1 - j.val))
+                    = C ^ 2 * M_E * (δ ^ j.val * δ ^ (k - 1 - j.val)) := by ring
+                  _ = C ^ 2 * M_E * δ ^ (j.val + (k - 1 - j.val)) := by rw [← pow_add]
                   _ = C ^ 2 * M_E * δ ^ (k - 1) := by rw [hexp]
             _ = (k : ℝ) * (C ^ 2 * M_E * δ ^ (k - 1)) := by simp
         have hPnorm : ‖P‖ ≤ max (‖P.toBlocks₁₁‖ + ‖P.toBlocks₁₂‖) ‖P.toBlocks₂₂‖ := by
@@ -1252,7 +1257,7 @@ private lemma jointSpectralRadius_of_blockTriangular_aux :
     have hsplit := jointSpectralRadius_blockTriangular_split b c₀ (fun i ↦ hc₀ (b i)) S hS hbt
     let S₁ : Set (Matrix ι' ι' ℝ) :=
       (fun M : Matrix ι ι ℝ ↦ M.submatrix (Subtype.val : ι' → ι) Subtype.val) '' S
-    let b' : ι' → α' := fun i ↦ ⟨b i.1, i.2⟩
+    let b' : ι' → α' := fun i ↦ ⟨b i.val, i.property⟩
     have hS₁_bdd : Bornology.IsBounded S₁ := isBounded_submatrix_image Subtype.val_injective hS
     have hS₁_bt : ∀ N ∈ S₁, N.BlockTriangular b' := by
       rintro _ ⟨M, hM, rfl⟩ ⟨i, hi⟩ ⟨j, hj⟩ hij; exact hbt M hM hij
@@ -1261,29 +1266,29 @@ private lemma jointSpectralRadius_of_blockTriangular_aux :
       jointSpectralRadius
         ((fun M : Matrix ι ι ℝ ↦
           M.submatrix (Subtype.val : {i // b i = c} → ι) Subtype.val) '' S)
-    have hih_eq : jointSpectralRadius S₁ = ⨆ c' : α', F c'.1 := by
+    have hih_eq : jointSpectralRadius S₁ = ⨆ c' : α', F c'.val := by
       rw [hih]
       refine congrArg iSup (funext fun c' ↦ ?_)
-      let ec : {i : ι' // b' i = c'} ≃ {i : ι // b i = c'.1} :=
+      let ec : {i : ι' // b' i = c'} ≃ {i : ι // b i = c'.val} :=
         { toFun := fun ⟨⟨i, _⟩, hEq⟩ ↦ ⟨i, congrArg Subtype.val hEq⟩
-          invFun := fun ⟨i, hEq⟩ ↦ ⟨⟨i, hEq ▸ c'.2⟩, Subtype.ext hEq⟩
+          invFun := fun ⟨i, hEq⟩ ↦ ⟨⟨i, hEq ▸ c'.property⟩, Subtype.ext hEq⟩
           left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl }
       dsimp only [S₁, F]
       rw [image_submatrix_comp]
       exact jointSpectralRadius_submatrix_congr _ _ _ _ ec (fun ⟨⟨_, _⟩, _⟩ ↦ rfl) S
     rw [hsplit, hih_eq]
-    change max (⨆ c' : α', F c'.1) (F c₀) = ⨆ c : α, F c
+    change max (⨆ c' : α', F c'.val) (F c₀) = ⨆ c : α, F c
     refine le_antisymm ?_ ?_
     · refine max_le ?_ (Finite.le_ciSup F c₀)
       by_cases hα' : Nonempty α'
-      · exact ciSup_le fun c' ↦ Finite.le_ciSup F c'.1
+      · exact ciSup_le fun c' ↦ Finite.le_ciSup F c'.val
       · have hem : IsEmpty α' := not_nonempty_iff.mp hα'
         rw [Real.iSup_of_isEmpty]
         exact (jointSpectralRadius_nonneg _).trans (Finite.le_ciSup F c₀)
     · refine ciSup_le fun c ↦ ?_
       by_cases hc : c < c₀
-      · exact (Finite.le_ciSup (fun c' : α' ↦ F c'.1) ⟨c, hc⟩).trans (le_max_left _ _)
+      · exact (Finite.le_ciSup (fun c' : α' ↦ F c'.val) ⟨c, hc⟩).trans (le_max_left _ _)
       · have heq : c = c₀ := le_antisymm (hc₀ c) (not_lt.mp hc)
         rw [heq]; exact le_max_right _ _
 

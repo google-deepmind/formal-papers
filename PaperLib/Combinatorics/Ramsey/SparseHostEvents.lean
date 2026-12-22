@@ -7,7 +7,6 @@ import Mathlib.Data.Set.Card
 
 /-!
 # Conditioned Subgraph-Star Probability Bounds for Sparse Regularity Inheritance
-
 Discrete product-measure (`Finset.bernoulliWeight`) upper bounds on one-sided and two-sided
 sparse regularity inheritance failures across spanning subgraphs `G ≤ F` on finite vertex types
 `V`, conditioned on the pair-density uniformity event `IsUniformFrom`, proved under standard
@@ -37,7 +36,8 @@ Lean axioms.
 - S. Janson, T. Łuczak, and A. Rucinski, *Random Graphs*, Wiley, 2000, ISBN `9780471175414`.
 - S. Boucheron, G. Lugosi, and P. Massart, *Concentration Inequalities*, Oxford University Press,
   2013, ISBN `9780199535255`.
--/
+* Yaping Mao, *The Erdős-Faudree Problems and the Isolate-Free Core*, arXiv:2604.16012 (2026)
+  (CC BY 4.0). -/
 
 public section
 
@@ -229,7 +229,7 @@ private lemma card_powersetCard_univ_le {V : Type*} [Fintype V] (k : ℕ) :
 
 private lemma pow_nat_eq_exp_mul_log {N : ℕ} (hN : 1 ≤ N) (k : ℕ) :
     ((N ^ k : ℕ) : ℝ) = Real.exp ((k : ℝ) * Real.log (N : ℝ)) := by
-  rw [_root_.Nat.cast_pow, Real.exp_nat_mul, Real.exp_log (_root_.Nat.cast_pos.mpr hN)]
+  rw [_root_.Nat.cast_pow, Real.exp_natCast_mul, Real.exp_log (_root_.Nat.cast_pos.mpr hN)]
 
 private lemma sum_filter_congr_dec {α : Type*} {s : Finset α} {p : α → Prop}
     {inst₁ inst₂ : DecidablePred p} {f : α → ℝ} {b : ℝ}
@@ -240,7 +240,7 @@ private lemma sum_filter_congr_dec {α : Type*} {s : Finset α} {p : α → Prop
 private lemma pow_two_floor_le_exp {x : ℝ} (hx : 0 ≤ x) : (2 : ℝ) ^ ⌊x⌋₊ ≤ Real.exp x :=
   (pow_le_pow_left₀ (by norm_num) (show (2 : ℝ) ≤ Real.exp 1 by
     linarith [Real.add_one_le_exp (1 : ℝ)]) ⌊x⌋₊).trans
-    ((Real.exp_nat_mul 1 ⌊x⌋₊).symm.trans_le
+    ((Real.exp_natCast_mul ⌊x⌋₊ 1).symm.trans_le
       (Real.exp_le_exp.mpr (by linarith [_root_.Nat.floor_le hx])))
 
 private lemma stars_disjoint_and_sdiff {V : Type*} [Fintype V] [DecidableEq V]
@@ -538,7 +538,7 @@ private lemma rate_pow_mul_le_exp (k : ℝ) {x c_rate β_z d' P : ℝ} {q z : �
     (hx : x ≤ Real.exp (-c_rate / (β_z * d')))
     (hqz : (β_z * d' / k) * P ≤ ((q * z : ℕ) : ℝ)) :
     x ^ (q * z) ≤ Real.exp (-(c_rate / k) * P) := by
-  have h1 := (pow_le_pow_left₀ hx₀ hx (q * z)).trans_eq (Real.exp_nat_mul _ _).symm
+  have h1 := (pow_le_pow_left₀ hx₀ hx (q * z)).trans_eq (Real.exp_natCast_mul _ _).symm
   refine h1.trans (Real.exp_le_exp.mpr ?_)
   have hm := mul_le_mul_of_nonpos_right hqz
     (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hc_rate) (by positivity : 0 ≤ β_z * d'))

@@ -44,6 +44,11 @@ asymptotics and regular variation of index $-2\alpha$ via Goldie's monotonicity 
   `tendsto_rpow_mul_tail_garchSqSeries`, `tendsto_rpow_mul_tail_garchVol`,
   `isRegularlyVarying_garchVol_tail`, `exists_kestenExponent_tail_garchVol`,
   `exists_kestenGoldie_garchVol_witness`.
+
+## References
+
+* Mads Stehr, Anders Rønn-Nielsen, *Extremes of regularly varying stochastic volatility fields*,
+  arXiv:2301.10113 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

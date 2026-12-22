@@ -33,6 +33,12 @@ convex-hull face characterization of Sperner labellings, unique panchromatic sim
   `Geometry.SimplexTriangulation.HasUniquePanchromatic`, `Geometry.canonicalSpernerLabelling`,
   `Geometry.isSpernerLabelling_canonicalSpernerLabelling`: Sperner's lemma and unique
   panchromaticity.
+
+## References
+
+* Luis Ángel Calvo Pascual, Susana Merchán Rubira, Diego de Pereda Sebastián, Javier Rodrigo
+  Hitos, *Continuous Envy-Free Allocation via Reciprocal Preference Matrices: An Alternative to
+  Sperner-Based Discretization*, arXiv:2610.38880 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -272,9 +278,9 @@ theorem affineIndependent_image_coordDrop {n : ℕ} {c : Fin (n + 2)}
     {τ : Finset (Fin (n + 2) → ℝ)} (h0 : ∀ v ∈ τ, v c = 0)
     (hind : AffineIndependent ℝ ((↑) : τ → (Fin (n + 2) → ℝ))) :
     AffineIndependent ℝ ((↑) : τ.image (coordDrop n c) → (Fin (n + 1) → ℝ)) := by
-  let e : τ.image (coordDrop n c) → τ := fun x ↦ ⟨coordLiftLinearMap n c x.1, by
-    obtain ⟨v, hv, hvx⟩ := Finset.mem_image.mp x.2
-    change coordLift n c x.1 ∈ τ; rwa [← hvx, coordLift_coordDrop (h0 v hv)]⟩
+  let e : τ.image (coordDrop n c) → τ := fun x ↦ ⟨coordLiftLinearMap n c x.val, by
+    obtain ⟨v, hv, hvx⟩ := Finset.mem_image.mp x.property
+    change coordLift n c x.val ∈ τ; rwa [← hvx, coordLift_coordDrop (h0 v hv)]⟩
   have he : Function.Injective e := fun _ _ h ↦
     Subtype.ext (coordLift_injective n c (congrArg Subtype.val h))
   exact affineIndependent_of_linearMap (coordLiftLinearMap n c) (hind.comp_embedding ⟨e, he⟩)
@@ -285,13 +291,13 @@ theorem affineIndependent_image_coordLift {n : ℕ} {c : Fin (n + 2)}
     {ω : Finset (Fin (n + 1) → ℝ)}
     (hind : AffineIndependent ℝ ((↑) : ω → (Fin (n + 1) → ℝ))) :
     AffineIndependent ℝ ((↑) : ω.image (coordLift n c) → (Fin (n + 2) → ℝ)) := by
-  let e : ω.image (coordLift n c) → ω := fun v ↦ ⟨coordDropLinearMap n c v.1, by
-    obtain ⟨x, hx, hvx⟩ := Finset.mem_image.mp v.2
-    change coordDrop n c v.1 ∈ ω; rwa [← hvx, coordDrop_coordLift]⟩
+  let e : ω.image (coordLift n c) → ω := fun v ↦ ⟨coordDropLinearMap n c v.val, by
+    obtain ⟨x, hx, hvx⟩ := Finset.mem_image.mp v.property
+    change coordDrop n c v.val ∈ ω; rwa [← hvx, coordDrop_coordLift]⟩
   have he : Function.Injective e := fun v₁ v₂ h ↦ Subtype.ext (by
-    obtain ⟨x₁, -, hx1⟩ := Finset.mem_image.mp v₁.2
-    obtain ⟨x₂, -, hx2⟩ := Finset.mem_image.mp v₂.2
-    have hdrop : coordDrop n c v₁.1 = coordDrop n c v₂.1 := congrArg Subtype.val h
+    obtain ⟨x₁, -, hx1⟩ := Finset.mem_image.mp v₁.property
+    obtain ⟨x₂, -, hx2⟩ := Finset.mem_image.mp v₂.property
+    have hdrop : coordDrop n c v₁.val = coordDrop n c v₂.val := congrArg Subtype.val h
     rw [← hx1, ← hx2, coordDrop_coordLift, coordDrop_coordLift] at hdrop
     rw [← hx1, ← hx2, hdrop])
   exact affineIndependent_of_linearMap (coordDropLinearMap n c) (hind.comp_embedding ⟨e, he⟩)
@@ -570,8 +576,8 @@ theorem not_forall_coord_zero_of_mem_elementarySimplices {d : ℕ} {T : SimplexT
       rw [Finset.card_image_iff.mpr ((coordDrop_injOn c).mono fun v hv ↦ h0 v hv), hσ.2]
     have hindep' := affineIndependent_image_coordDrop h0 (T.indep hσ.1)
     let sumLin : (Fin (n + 1) → ℝ) →ₗ[ℝ] ℝ := ∑ i : Fin (n + 1), LinearMap.proj i
-    have hsum_one : ∀ y : σ', sumLin y.1 = 1 := fun y ↦ by
-      obtain ⟨v, hv, hy⟩ := Finset.mem_image.mp y.2
+    have hsum_one : ∀ y : σ', sumLin y.val = 1 := fun y ↦ by
+      obtain ⟨v, hv, hy⟩ := Finset.mem_image.mp y.property
       have hdrop := coordDrop_mem_stdSimplex (mem_stdSimplex_of_mem_vertices
         (T.down_closed hσ.1 (Finset.singleton_subset_iff.mpr hv) (Finset.singleton_nonempty v)))
         (h0 v hv)
@@ -583,13 +589,13 @@ theorem not_forall_coord_zero_of_mem_elementarySimplices {d : ℕ} {T : SimplexT
         (fun y : {y : σ' // y ≠ ⟨x₀, hx₀⟩} ↦ (y : Fin (n + 1) → ℝ) -ᵥ x₀) :=
       (affineIndependent_iff_linearIndependent_vsub ℝ ((↑) : σ' → (Fin (n + 1) → ℝ))
         ⟨x₀, hx₀⟩).mp hindep'
-    let e : τ → {y : σ' // y ≠ ⟨x₀, hx₀⟩} := fun y ↦ ⟨⟨y.1, Finset.mem_of_mem_erase y.2⟩,
-      fun h ↦ (Finset.mem_erase.mp y.2).1 (congrArg Subtype.val h)⟩
-    have hli : LinearIndependent ℝ (fun y : τ ↦ y.1 - x₀) := by
+    let e : τ → {y : σ' // y ≠ ⟨x₀, hx₀⟩} := fun y ↦ ⟨⟨y.val, Finset.mem_of_mem_erase y.property⟩,
+      fun h ↦ (Finset.mem_erase.mp y.property).1 (congrArg Subtype.val h)⟩
+    have hli : LinearIndependent ℝ (fun y : τ ↦ y.val - x₀) := by
       simpa [e, vsub_eq_sub, Function.comp_def] using
-        hsub.comp e fun _ _ h ↦ Subtype.ext (congrArg (fun z ↦ z.1.1) h)
-    let f : τ → LinearMap.ker sumLin := fun y ↦ ⟨y.1 - x₀, by
-      rw [LinearMap.mem_ker, map_sub, hsum_one ⟨y.1, Finset.mem_of_mem_erase y.2⟩,
+        hsub.comp e fun _ _ h ↦ Subtype.ext (congrArg (fun z ↦ z.val.val) h)
+    let f : τ → LinearMap.ker sumLin := fun y ↦ ⟨y.val - x₀, by
+      rw [LinearMap.mem_ker, map_sub, hsum_one ⟨y.val, Finset.mem_of_mem_erase y.property⟩,
         hsum_one ⟨x₀, hx₀⟩, sub_self]⟩
     have hf : LinearIndependent ℝ f := LinearIndependent.of_comp (LinearMap.ker sumLin).subtype hli
     have hle_ker : Fintype.card τ ≤ Module.finrank ℝ (LinearMap.ker sumLin) :=
@@ -733,7 +739,7 @@ theorem odd_ncard_isPanchromatic_of_isSpernerLabelling {d : ℕ} {T : SimplexTri
     let B := T.boundaryTriangulation c₀
     let L'' : (Fin (n + 1) → ℝ) → Fin (n + 1) := fun x ↦
       let y := L' (coordLift n c₀ x)
-      if h : y = c₀ then 0 else ⟨y.1, Nat.lt_of_le_of_ne (Nat.le_of_lt_succ y.isLt)
+      if h : y = c₀ then 0 else ⟨y.val, Nat.lt_of_le_of_ne (Nat.le_of_lt_succ y.isLt)
         (Fin.val_ne_of_ne h)⟩
     have hL''_cast : ∀ {x : Fin (n + 1) → ℝ}, L' (coordLift n c₀ x) ≠ c₀ →
         (L'' x).castSucc = L' (coordLift n c₀ x) := fun hne ↦ by ext; simp [L'', hne]
@@ -785,7 +791,7 @@ theorem odd_ncard_isPanchromatic_of_isSpernerLabelling {d : ℕ} {T : SimplexTri
         ext y; simp only [Set.mem_range, Set.mem_sdiff, Set.mem_univ, Set.mem_singleton_iff,
           true_and]
         exact ⟨by rintro ⟨i, rfl⟩; exact Fin.castSucc_ne_last i,
-          fun hy ↦ ⟨⟨y.1, Nat.lt_of_le_of_ne (Nat.le_of_lt_succ y.isLt) (Fin.val_ne_of_ne hy)⟩,
+          fun hy ↦ ⟨⟨y.val, Nat.lt_of_le_of_ne (Nat.le_of_lt_succ y.isLt) (Fin.val_ne_of_ne hy)⟩,
             rfl⟩⟩
     let S₁ := {ρ : Finset (Fin (n + 2) → ℝ) |
       T.toPreAbstractSimplicialComplex.IsBoundaryRidge (n + 1) ρ ∧ IsSpernerDoor (n + 1) L' ρ}

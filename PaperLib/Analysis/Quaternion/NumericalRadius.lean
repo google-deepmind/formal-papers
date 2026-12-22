@@ -39,6 +39,11 @@ sharpness witnesses.
   `Matrix.exists_quatNumericalRadius_eq_kittaneh_upper_fin_two`: failure of Toeplitz--Hausdorff
   convexity over `ℍ` in dimensions `1` and `2`, and sharpness of the upper Kittaneh constant
   `1 / √2` on `Matrix (Fin 2) (Fin 2) ℍ`.
+
+## References
+
+* K. Mahesh Krishna, *Quaternionic Kittaneh Numerical Radius Inequalities*, arXiv:2608.00020
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

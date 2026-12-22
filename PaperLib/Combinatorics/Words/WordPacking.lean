@@ -25,6 +25,8 @@ and Parikh compositions `NSym.parikhComp` under standard Lean axioms:
 - Gérard Duchamp, Florent Hivert, and Jean-Yves Thibon, *Noncommutative symmetric functions VI:
   free quasi-symmetric functions and related algebras*, Internat. J. Algebra Comput. 12 (2002),
   671–717.
+* Darij Grinberg, *Dual immaculate creation operators and a dendriform algebra structure on the
+  quasisymmetric functions*, arXiv:1410.0079 (2014) (source licensed under CC0 1.0).
 
 ## Main declarations
 
@@ -86,7 +88,8 @@ theorem length_parikhComp_abelianVector (w : List ℕ+) :
 /-- The composition weight of `NSym.parikhComp w.abelianVector` equals `w.length`. -/
 theorem compWeight_parikhComp_abelianVector (w : List ℕ+) :
     NSym.compWeight (NSym.parikhComp w.abelianVector) = w.length := by
-  rw [NSym.compWeight_parikhComp, NSym.monomialDeg_def, List.sum_abelianVector_eq_length]
+  rw [NSym.compWeight_parikhComp, Finsupp.degree_apply]
+  exact List.sum_abelianVector_eq_length w
 
 /-- Predicate that a word `w : List ℕ+` is packed: its occurring letters form an initial
 segment `{1, …, l}` of `ℕ+`. -/
@@ -124,10 +127,10 @@ theorem isPackedWord_card_iff (w : List ℕ+) :
 theorem isPackedWord_iff_bounded_and_mem (w : List ℕ+) :
     IsPackedWord w ↔
       (∀ i ∈ wordSupport w, i.val ≤ (wordSupport w).card) ∧
-        ∀ k : Fin (wordSupport w).card, Nat.succPNat k.1 ∈ wordSupport w := by
+        ∀ k : Fin (wordSupport w).card, Nat.succPNat k.val ∈ wordSupport w := by
   rw [isPackedWord_card_iff]
   refine ⟨fun h ↦ ⟨fun i hi ↦ (h i).mp hi, fun k ↦ (h _).mpr (by
-    rw [Nat.succPNat_coe]; exact k.2)⟩, fun ⟨h1, h2⟩ i ↦ ⟨h1 i, fun hi ↦ ?_⟩⟩
+    rw [Nat.succPNat_coe]; exact k.isLt)⟩, fun ⟨h1, h2⟩ i ↦ ⟨h1 i, fun hi ↦ ?_⟩⟩
   have hmem := h2 ⟨i.val - 1, by have := i.pos; omega⟩
   rwa [show Nat.succPNat (i.val - 1) = i from
     PNat.coe_inj.mp (by rw [Nat.succPNat_coe]; exact Nat.sub_add_cancel i.pos)] at hmem
@@ -224,7 +227,7 @@ private lemma packRank_injOn (w : List ℕ+) : Set.InjOn (packRank w) (wordSuppo
 
 private lemma card_filter_lt_orderEmbOfFin {α : Type*} [LinearOrder α] (s : Finset α)
     {l : ℕ} (hs : s.card = l) (k : Fin l) :
-    (s.filter (· < s.orderEmbOfFin hs k)).card = k.1 := by
+    (s.filter (· < s.orderEmbOfFin hs k)).card = k.val := by
   let g := s.orderEmbOfFin hs
   have hflt : s.filter (· < g k) = (Finset.univ.filter fun j : Fin l ↦ j < k).image g := by
     ext x; simp only [Finset.mem_filter, Finset.mem_image, Finset.mem_univ, true_and]
@@ -232,15 +235,15 @@ private lemma card_filter_lt_orderEmbOfFin {α : Type*} [LinearOrder α] (s : Fi
       ⟨s.orderEmbOfFin_mem hs j, g.strictMono hj⟩⟩
     obtain ⟨j, rfl⟩ : x ∈ Set.range g := by rw [Finset.range_orderEmbOfFin]; exact hx
     exact ⟨j, g.lt_iff_lt.mp hlt, rfl⟩
-  have hcard : (Finset.univ.filter fun j : Fin l ↦ j < k).image Fin.val = Finset.range k.1 := by
+  have hcard : (Finset.univ.filter fun j : Fin l ↦ j < k).image Fin.val = Finset.range k.val := by
     ext m; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
       Finset.mem_range]
-    exact ⟨fun ⟨j, hj, hjm⟩ ↦ hjm ▸ hj, fun hm ↦ ⟨⟨m, hm.trans k.2⟩, hm, rfl⟩⟩
+    exact ⟨fun ⟨j, hj, hjm⟩ ↦ hjm ▸ hj, fun hm ↦ ⟨⟨m, hm.trans k.isLt⟩, hm, rfl⟩⟩
   rw [hflt, Finset.card_image_of_injective _ g.injective,
     ← Finset.card_image_of_injective _ Fin.val_injective, hcard, Finset.card_range]
 
 private lemma packRank_orderEmbOfFin (w : List ℕ+) (k : Fin (wordSupport w).card) :
-    packRank w (w.toFinset.orderEmbOfFin rfl k) = Nat.succPNat k.1 := by
+    packRank w (w.toFinset.orderEmbOfFin rfl k) = Nat.succPNat k.val := by
   rw [packRank, card_filter_lt_orderEmbOfFin w.toFinset rfl k]
 
 /-- The distinct letters of `packWord w` form `{1, …, (wordSupport w).card}`. -/
@@ -254,7 +257,7 @@ theorem wordSupport_packWord (w : List ℕ+) :
   rintro ⟨a, ha, rfl⟩
   obtain ⟨k, rfl⟩ : a ∈ Set.range (w.toFinset.orderEmbOfFin rfl) := by
     rw [Finset.range_orderEmbOfFin]; exact List.mem_toFinset.mpr ha
-  exact ⟨k.1, k.2, (packRank_orderEmbOfFin w k).symm⟩
+  exact ⟨k.val, k.isLt, (packRank_orderEmbOfFin w k).symm⟩
 
 /-- Every packed image `packWord w` is a packed word. -/
 @[simp] theorem isPackedWord_packWord (w : List ℕ+) : IsPackedWord (packWord w) := by
@@ -347,11 +350,11 @@ theorem packWord_eq_iff_lt_iff {u v : List ℕ+} :
     have hlen : u.length = v.length := by simpa [length_packWord] using congrArg List.length heq
     refine ⟨hlen, fun i j ↦ ?_⟩
     have hget (k : Fin u.length) : packRank u (u.get k) = packRank v (v.get (k.cast hlen)) := by
-      have hq := congrArg (fun l : List ℕ+ ↦ l[k.1]?) heq
-      have hku : k.1 < (packWord u).length := by rw [length_packWord]; exact k.2
-      have hkv : k.1 < (packWord v).length := by rw [length_packWord, ← hlen]; exact k.2
+      have hq := congrArg (fun l : List ℕ+ ↦ l[k.val]?) heq
+      have hku : k.val < (packWord u).length := by rw [length_packWord]; exact k.isLt
+      have hkv : k.val < (packWord v).length := by rw [length_packWord, ← hlen]; exact k.isLt
       rw [List.getElem?_eq_getElem hku, List.getElem?_eq_getElem hkv, Option.some.injEq,
-        getElem_packWord u k.1 hku, getElem_packWord v k.1 hkv] at hq
+        getElem_packWord u k.val hku, getElem_packWord v k.val hkv] at hq
       exact hq
     rw [← packRank_lt_iff (u.get_mem i) (u.get_mem j), hget i, hget j,
       packRank_lt_iff (v.get_mem _) (v.get_mem _)]
@@ -429,19 +432,19 @@ theorem parikhComp_packWord_abelianVector (w : List ℕ+) :
     rw [hS₂, mem_wordSupport_iff, packWord_eq_map_packRank, List.mem_map]
     exact ⟨x, mem_wordSupport_iff.mp (hS₁ ▸ hx), rfl⟩
   let e : ↥S₁ ≃o ↥S₂ := StrictMono.orderIsoOfSurjective
-    (fun x ↦ ⟨packRank w x.1, hmem x.1 x.2⟩)
-    (fun a b hab ↦ packRank_lt_of_lt (mem_wordSupport_iff.mp (hS₁ ▸ a.2)) hab)
+    (fun x ↦ ⟨packRank w x.val, hmem x.val x.property⟩)
+    (fun a b hab ↦ packRank_lt_of_lt (mem_wordSupport_iff.mp (hS₁ ▸ a.property)) hab)
     (fun y ↦ by
-      have hy : y.1 ∈ wordSupport (packWord w) := hS₂ ▸ y.2
+      have hy : y.val ∈ wordSupport (packWord w) := hS₂ ▸ y.property
       rw [mem_wordSupport_iff, packWord_eq_map_packRank, List.mem_map] at hy
       rcases hy with ⟨a, ha, haeq⟩
       exact ⟨⟨a, hS₁ ▸ mem_wordSupport_iff.mpr ha⟩, Subtype.ext haeq⟩)
   refine (NSym.parikhComp_eq_of_orderIso e fun x ↦ ?_).symm
-  change (packWord w).abelianVector (packRank w x.1) = w.abelianVector x.1
+  change (packWord w).abelianVector (packRank w x.val) = w.abelianVector x.val
   rw [List.abelianVector_apply, List.abelianVector_apply, packWord_eq_map_packRank]
   simpa [Multiset.coe_count] using Multiset.count_map_eq_count (packRank w) (w : Multiset ℕ+)
-    (by simpa [wordSupport_def] using packRank_injOn w) x.1
-    (by simpa using mem_wordSupport_iff.mp (hS₁ ▸ x.2))
+    (by simpa [wordSupport_def] using packRank_injOn w) x.val
+    (by simpa using mem_wordSupport_iff.mp (hS₁ ▸ x.property))
 
 end Packing
 

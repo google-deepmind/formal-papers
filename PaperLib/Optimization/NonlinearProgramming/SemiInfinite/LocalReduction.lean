@@ -60,7 +60,10 @@ period-3 cycling counterexamples.
 * `PaperLib.Optimization.cyclingLagrangeA`, `cyclingLagrangeB`, `cyclingLagrangeC`,
   `cyclingPolyA`, `cyclingPolyB`, `cyclingPolyC`, `cyclingConstraint`, `cyclingSIP`,
   `cyclingSIP_isConstraintDroppingSeq`
--/
+
+## References
+
+* Marta Zagorowska et al., arXiv:2303.08540 (2023) (CC BY 4.0). -/
 
 public section
 

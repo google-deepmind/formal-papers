@@ -3,6 +3,8 @@ module
 public import PaperLib.Analysis.Complex.BohrPhenomenon.Basic
 public import Mathlib.Basic.Real.Sign
 
+import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
 
 /-!
@@ -34,6 +36,11 @@ Quadratic Taylor coefficient theory of the disk Schur class `Complex.IsDiskSchur
   `Complex.IsDiskSchur.refined_bohr_tail_one_le`, `Complex.IsDiskSchur.refined_bohr_tail_two_le`,
   `Complex.refined_bohr_tail_one_diskMoebiusAdd_eq`,
   `Complex.refined_bohr_tail_two_diskMoebiusAdd_eq`.
+
+## References
+
+* Vasudevarao Allu, Raju Biswas, Rajib Mandal, *The Bohr's Phenomenon involving multiple Schwarz
+  functions*, arXiv:2504.19133 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

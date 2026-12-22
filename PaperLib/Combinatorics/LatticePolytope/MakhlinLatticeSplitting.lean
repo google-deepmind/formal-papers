@@ -32,6 +32,11 @@ Lean axioms.
   `LatticePolytope.makhlinAtomWeight_le_iff`, `LatticePolytope.makhlin_lattice_splitting`,
   `LatticePolytope.makhlin_lattice_splitting_of_ne_single`.
 - Concrete rank-2 witness: `LatticePolytope.makhlin_lattice_splitting_fin2_witness`.
+
+## References
+
+* Ghislain Fourier, *Makhlin polytopes are Demazure string polytopes*, arXiv:2608.23431 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

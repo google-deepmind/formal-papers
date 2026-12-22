@@ -26,6 +26,11 @@ characterization of finitely generated lower and upper bounded lattices.
   `Lattice.IsBoundedLattice`.
 - `Lattice.exists_minimalJoinCover_refines`, `Lattice.lowerD_freeLattice_eq_univ`,
   `Lattice.lowerBoundedLattice_tfae`, `Lattice.upperBoundedLattice_tfae`.
+
+## References
+
+* J. B. Nation, Gianluca Paolini, *Elementary properties of free lattices II: Decidability of
+  the universal theory*, arXiv:2504.09128 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -723,7 +728,7 @@ theorem IsFinitelyGenerated.dual {L : Type*} [Lattice L] (h : IsFinitelyGenerate
   refine ⟨s.map OrderDual.toDual.toEmbedding, fun y ↦ ?_⟩
   obtain ⟨w, hw⟩ := hs (OrderDual.ofDual y)
   let e : LatticeHom (FreeLattice s)ᵒᵈ (FreeLattice (s.map OrderDual.toDual.toEmbedding)) :=
-    (FreeLattice.map (fun x : s ↦ (⟨OrderDual.toDual x.1, Finset.mem_map_of_mem _ x.2⟩ :
+    (FreeLattice.map (fun x : s ↦ (⟨OrderDual.toDual x.val, Finset.mem_map_of_mem _ x.property⟩ :
       s.map OrderDual.toDual.toEmbedding))).comp (LatticeHom.dual.symm (freeLatticeDualHom s))
   have hcomm :
       (FreeLattice.lift (Subtype.val : (s.map OrderDual.toDual.toEmbedding) → Lᵒᵈ)).comp e =
@@ -733,7 +738,7 @@ theorem IsFinitelyGenerated.dual {L : Type*} [Lattice L] (h : IsFinitelyGenerate
     (DFunLike.congr_fun hcomm (OrderDual.toDual w)).trans (congrArg OrderDual.toDual hw)⟩
 
 private def finsetSupClosure {L : Type*} [Lattice L] [DecidableEq L] (S : Finset L) : Finset L :=
-  S.powerset.attach.biUnion fun T ↦ if h : T.1.Nonempty then {T.1.sup' h id} else ∅
+  S.powerset.attach.biUnion fun T ↦ if h : T.val.Nonempty then {T.val.sup' h id} else ∅
 
 private lemma mem_finsetSupClosure {L : Type*} [Lattice L] [DecidableEq L] {S T : Finset L}
     (hTS : T ⊆ S) (hT : T.Nonempty) : T.sup' hT id ∈ finsetSupClosure S := by
@@ -741,7 +746,7 @@ private lemma mem_finsetSupClosure {L : Type*} [Lattice L] [DecidableEq L] {S T 
   exact ⟨T, Finset.mem_powerset.mpr hTS, by simp [hT]⟩
 
 private def finsetInfClosure {L : Type*} [Lattice L] [DecidableEq L] (S : Finset L) : Finset L :=
-  S.powerset.attach.biUnion fun T ↦ if h : T.1.Nonempty then {T.1.inf' h id} else ∅
+  S.powerset.attach.biUnion fun T ↦ if h : T.val.Nonempty then {T.val.inf' h id} else ∅
 
 private lemma mem_finsetInfClosure {L : Type*} [Lattice L] [DecidableEq L] {S T : Finset L}
     (hTS : T ⊆ S) (hT : T.Nonempty) : T.inf' hT id ∈ finsetInfClosure S := by
@@ -777,8 +782,8 @@ private lemma lowerDSet_finite_aux {L : Type*} [Lattice L]
       induction r with
       | var x =>
         intro hax
-        have hx : x.1 ∈ Sa := Finset.mem_filter.mpr ⟨x.2, hax⟩
-        exact ⟨⟨x.1, hx⟩, Finset.inf'_le id hx⟩
+        have hx : x.val ∈ Sa := Finset.mem_filter.mpr ⟨x.property, hax⟩
+        exact ⟨⟨x.val, hx⟩, Finset.inf'_le id hx⟩
       | sup r₁ r₂ ih₁ ih₂ =>
         intro hle
         rcases ((mem_lowerDSet_zero_iff).mp ha).2 hle with h₁ | h₂
@@ -801,12 +806,12 @@ private lemma lowerDSet_finite_aux {L : Type*} [Lattice L]
     refine FreeLattice.ind (fun t hw ↦ ?_) w hw
     by_cases hmin : IsMin a
     · obtain ⟨x, _⟩ := t.vars_nonempty
-      have hsne : s.Nonempty := ⟨x.1, x.2⟩
+      have hsne : s.Nonempty := ⟨x.val, x.property⟩
       have heq : a = s.inf' hsne id := by
         refine le_antisymm (Finset.le_inf' hsne id fun x _ ↦
           (hmin (inf_le_left (b := x))).trans inf_le_right) ?_
         have h1 : s.inf' hsne id ≤ (t.vars.image Subtype.val).inf' (t.vars_nonempty.image _) id :=
-          Finset.inf'_mono id (fun _ hx ↦ let ⟨y, _, h⟩ := Finset.mem_image.mp hx; h ▸ y.2) _
+          Finset.inf'_mono id (fun _ hx ↦ let ⟨y, _, h⟩ := Finset.mem_image.mp hx; h ▸ y.property) _
         rw [Finset.inf'_image] at h1
         exact h1.trans ((LatticeTerm.inf'_vars_le_eval (Subtype.val : s → L) t).trans hw.le)
       rw [heq]; exact mem_finsetInfClosure Finset.subset_union_left hsne
@@ -817,8 +822,8 @@ private lemma lowerDSet_finite_aux {L : Type*} [Lattice L]
         induction r with
         | var x =>
           intro hax
-          have hx : x.1 ∈ Ma := Finset.mem_filter.mpr ⟨Finset.mem_union_left _ x.2, hax⟩
-          exact ⟨⟨x.1, hx⟩, Finset.inf'_le id hx⟩
+          have hx : x.val ∈ Ma := Finset.mem_filter.mpr ⟨Finset.mem_union_left _ x.property, hax⟩
+          exact ⟨⟨x.val, hx⟩, Finset.inf'_le id hx⟩
         | inf r₁ r₂ ih₁ ih₂ =>
           intro hle
           obtain ⟨hMa, hle₁⟩ := ih₁ (hle.trans inf_le_left)
@@ -1169,10 +1174,10 @@ private lemma exists_mem_freeLayer_le {X L : Type*} [Fintype X] [DecidableEq X] 
                   ((Finset.mem_singleton.mp hy') ▸ huy)
                 exact ⟨s, hs, hus, hle.trans le_sup_right⟩
             choose s hs using hchoice
-            let T : Finset (FreeLattice X) := U.attach.image fun u ↦ s u.1 u.2
+            let T : Finset (FreeLattice X) := U.attach.image fun u ↦ s u.val u.property
             have hTne : T.Nonempty := hUne.attach.image _
             refine ⟨T.sup' hTne id, self_mem_finsetInfClosure (mem_finsetSupClosure (fun x hx ↦
-              let ⟨u, _, h⟩ := Finset.mem_image.mp hx; h ▸ (hs u.1 u.2).1) hTne), ?_, ?_⟩
+              let ⟨u, _, h⟩ := Finset.mem_image.mp hx; h ▸ (hs u.val u.property).1) hTne), ?_, ?_⟩
             · rw [map_finset_sup']
               refine ((isJoinCover_iff_le_sup' hUne).mp hUcov).trans
                 (Finset.sup'_le hUne id fun u hu ↦ (hs u hu).2.1.trans ?_)
@@ -1180,7 +1185,7 @@ private lemma exists_mem_freeLayer_le {X L : Type*} [Fintype X] [DecidableEq X] 
                 Finset.mem_image.mpr ⟨⟨u, hu⟩, Finset.mem_attach _ _, rfl⟩
               exact Finset.le_sup' (fun x ↦ f x) hmem
             · exact Finset.sup'_le hTne id fun x hx ↦
-                let ⟨u, _, h⟩ := Finset.mem_image.mp hx; h ▸ (hs u.1 u.2).2.2
+                let ⟨u, _, h⟩ := Finset.mem_image.mp hx; h ▸ (hs u.val u.property).2.2
           · rw [Finset.not_nonempty_iff_eq_empty] at hUne
             have hmin : IsMin a := (isJoinCover_empty_iff a).mp (hUne ▸ hUcov)
             have hXne : Nonempty X := let ⟨x, _⟩ := t₁.vars_nonempty; ⟨x⟩

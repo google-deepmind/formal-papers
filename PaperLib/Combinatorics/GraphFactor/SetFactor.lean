@@ -31,6 +31,12 @@ vertices of infinite valency never suffer from `⊤.toNat = 0` truncation artifa
   `Graph.Walk.IsHamiltonianPath.isSpanningFTree_two`,
   `Graph.HasHamiltonianPath.hasSpanningFTree_two`: existence of Hamiltonian paths in multigraphs
   and the spanning $2$-tree traced by the edges of a Hamiltonian path.
+
+## References
+
+* Morteza Hasanvand, *The existence of $m$-tree-connected $(g,f+f'-m)$-factors using
+  $(g,f)$-factors and $m$-tree-connected $(m,f')$-factors*, arXiv:2205.06717 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,27 +58,27 @@ variable {α : Type u} {β : Type v}
 `A : Set ℤ` if every actual vertex `v : V(G)` has finite extended valency `F.eDegree v.1 = d`
 for some `d : ℕ` with `(d : ℤ) ∈ A`. -/
 def IsSetFactor (G : Graph α β) (A : Set ℤ) (F : Graph α β) : Prop :=
-  F ≤s G ∧ ∀ v : V(G), ∃ d : ℕ, F.eDegree v.1 = d ∧ (d : ℤ) ∈ A
+  F ≤s G ∧ ∀ v : V(G), ∃ d : ℕ, F.eDegree v.val = d ∧ (d : ℤ) ∈ A
 
 /-- Unfolding characterization of `Graph.IsSetFactor`. -/
 theorem isSetFactor_def (G : Graph α β) (A : Set ℤ) (F : Graph α β) :
     G.IsSetFactor A F =
-      (F ≤s G ∧ ∀ v : V(G), ∃ d : ℕ, F.eDegree v.1 = d ∧ (d : ℤ) ∈ A) := (rfl)
+      (F ≤s G ∧ ∀ v : V(G), ∃ d : ℕ, F.eDegree v.val = d ∧ (d : ℤ) ∈ A) := (rfl)
 
 /-- Logical characterization of `Graph.IsSetFactor`. -/
 theorem isSetFactor_iff {G : Graph α β} {A : Set ℤ} {F : Graph α β} :
     G.IsSetFactor A F ↔
-      F ≤s G ∧ ∀ v : V(G), ∃ d : ℕ, F.eDegree v.1 = d ∧ (d : ℤ) ∈ A := Iff.rfl
+      F ≤s G ∧ ∀ v : V(G), ∃ d : ℕ, F.eDegree v.val = d ∧ (d : ℤ) ∈ A := Iff.rfl
 
 /-- Natural-number `Graph.degree` characterization of `Graph.IsSetFactor` when `E(G)` is finite. -/
 theorem isSetFactor_iff_degree {G : Graph α β} [Finite E(G)] {A : Set ℤ} {F : Graph α β} :
-    G.IsSetFactor A F ↔ F ≤s G ∧ ∀ v : V(G), (F.degree v.1 : ℤ) ∈ A := by
+    G.IsSetFactor A F ↔ F ≤s G ∧ ∀ v : V(G), (F.degree v.val : ℤ) ∈ A := by
   rw [isSetFactor_iff]
   refine and_congr_right fun hFG ↦ forall_congr' fun v ↦ ?_
-  have hfin : (F.incidenceSet v.1).Finite :=
-    (Set.toFinite E(G)).subset ((F.incidenceSet_subset_edgeSet v.1).trans hFG.le.edgeSet_mono)
+  have hfin : (F.incidenceSet v.val).Finite :=
+    (Set.toFinite E(G)).subset ((F.incidenceSet_subset_edgeSet v.val).trans hFG.le.edgeSet_mono)
   rw [← F.cast_degree_eq hfin]
-  exact ⟨fun ⟨d, hd, hmem⟩ ↦ Nat.cast_injective hd ▸ hmem, fun hmem ↦ ⟨F.degree v.1, rfl, hmem⟩⟩
+  exact ⟨fun ⟨d, hd, hmem⟩ ↦ Nat.cast_injective hd ▸ hmem, fun hmem ↦ ⟨F.degree v.val, rfl, hmem⟩⟩
 
 /-- A multigraph `G` **has an `A`-factor** if there exists a spanning subgraph `F` satisfying
 `G.IsSetFactor A F`. -/
@@ -102,7 +108,7 @@ theorem IsSetFactor.vertexSet_eq {G : Graph α β} {A : Set ℤ} {F : Graph α �
 /-- Every actual vertex of `G` has integer-coerced `Graph.degree` in `A` inside an `A`-factor
 `F`. -/
 theorem IsSetFactor.degree_mem {G : Graph α β} {A : Set ℤ} {F : Graph α β}
-    (h : G.IsSetFactor A F) (v : V(G)) : (F.degree v.1 : ℤ) ∈ A := by
+    (h : G.IsSetFactor A F) (v : V(G)) : (F.degree v.val : ℤ) ∈ A := by
   obtain ⟨d, hd, hmem⟩ := h.2 v
   rw [degree_def, hd, ENat.toNat_natCast]
   exact hmem
@@ -125,7 +131,7 @@ theorem HasSetFactor.mono_set {G : Graph α β} {A B : Set ℤ}
 theorem IsSetFactor.of_isSpanningSubgraph {G G' F : Graph α β} {A : Set ℤ}
     (hGG' : G ≤s G') (hF : G.IsSetFactor A F) : G'.IsSetFactor A F :=
   ⟨⟨hF.1.le.trans hGG'.le, hF.1.vertexSet_eq.trans hGG'.vertexSet_eq⟩,
-    fun w ↦ hF.2 ⟨w.1, hGG'.vertexSet_eq.symm ▸ w.2⟩⟩
+    fun w ↦ hF.2 ⟨w.val, hGG'.vertexSet_eq.symm ▸ w.property⟩⟩
 
 /-- Existence of an `A`-factor transfers along a spanning-subgraph inclusion `G ≤s G'`. -/
 theorem HasSetFactor.of_isSpanningSubgraph {G G' : Graph α β} {A : Set ℤ}
@@ -138,8 +144,8 @@ theorem isGFFactor_iff_isSetFactor_Icc (G : Graph α β) (a b : ℕ) (F : Graph 
     G.IsGFFactor (fun _ ↦ a) (fun _ ↦ b) F ↔ G.IsSetFactor (Icc (a : ℤ) (b : ℤ)) F := by
   rw [isGFFactor_iff, isSetFactor_iff]
   refine and_congr_right fun _ ↦ forall_congr' fun v ↦ ⟨fun ⟨ha, hb⟩ ↦ ?_, ?_⟩
-  · have hne : F.eDegree v.1 ≠ ⊤ := ne_top_of_le_ne_top (ENat.natCast_ne_top b) hb
-    refine ⟨(F.eDegree v.1).toNat, (ENat.natCast_toNat hne).symm, ?_⟩
+  · have hne : F.eDegree v.val ≠ ⊤ := ne_top_of_le_ne_top (ENat.natCast_ne_top b) hb
+    refine ⟨(F.eDegree v.val).toNat, (ENat.natCast_toNat hne).symm, ?_⟩
     rw [← ENat.natCast_toNat hne, Nat.cast_le] at ha hb
     exact ⟨Int.ofNat_le.mpr ha, Int.ofNat_le.mpr hb⟩
   · rintro ⟨d, hd, ha, hb⟩
@@ -164,27 +170,27 @@ variable {α : Type u} {β : Type v}
 /-- A spanning tree `T` of `G` is a **spanning `f'`-tree** for `f' : V(G) → ℕ` if every actual
 vertex `v : V(G)` satisfies `T.eDegree v.1 ≤ (f' v : ℕ∞)`. -/
 def IsSpanningFTree (G : Graph α β) (f' : V(G) → ℕ) (T : Graph α β) : Prop :=
-  T.IsSpanningTree G ∧ ∀ v : V(G), T.eDegree v.1 ≤ (f' v : ℕ∞)
+  T.IsSpanningTree G ∧ ∀ v : V(G), T.eDegree v.val ≤ (f' v : ℕ∞)
 
 /-- Unfolding characterization of `Graph.IsSpanningFTree`. -/
 theorem isSpanningFTree_def (G : Graph α β) (f' : V(G) → ℕ) (T : Graph α β) :
     G.IsSpanningFTree f' T =
-      (T.IsSpanningTree G ∧ ∀ v : V(G), T.eDegree v.1 ≤ (f' v : ℕ∞)) := (rfl)
+      (T.IsSpanningTree G ∧ ∀ v : V(G), T.eDegree v.val ≤ (f' v : ℕ∞)) := (rfl)
 
 /-- Logical characterization of `Graph.IsSpanningFTree`. -/
 theorem isSpanningFTree_iff {G : Graph α β} {f' : V(G) → ℕ} {T : Graph α β} :
     G.IsSpanningFTree f' T ↔
-      T.IsSpanningTree G ∧ ∀ v : V(G), T.eDegree v.1 ≤ (f' v : ℕ∞) := Iff.rfl
+      T.IsSpanningTree G ∧ ∀ v : V(G), T.eDegree v.val ≤ (f' v : ℕ∞) := Iff.rfl
 
 /-- Natural-number `Graph.degree` characterization of `Graph.IsSpanningFTree` when `E(G)` is
 finite. -/
 theorem isSpanningFTree_iff_degree {G : Graph α β} [Finite E(G)] {f' : V(G) → ℕ}
     {T : Graph α β} :
-    G.IsSpanningFTree f' T ↔ T.IsSpanningTree G ∧ ∀ v : V(G), T.degree v.1 ≤ f' v := by
+    G.IsSpanningFTree f' T ↔ T.IsSpanningTree G ∧ ∀ v : V(G), T.degree v.val ≤ f' v := by
   rw [isSpanningFTree_iff]
   refine and_congr_right fun hTG ↦ forall_congr' fun v ↦ ?_
-  have hfin : (T.incidenceSet v.1).Finite :=
-    (Set.toFinite E(G)).subset ((T.incidenceSet_subset_edgeSet v.1).trans hTG.le.edgeSet_mono)
+  have hfin : (T.incidenceSet v.val).Finite :=
+    (Set.toFinite E(G)).subset ((T.incidenceSet_subset_edgeSet v.val).trans hTG.le.edgeSet_mono)
   rw [← T.cast_degree_eq hfin, Nat.cast_le]
 
 /-- A multigraph `G` **has a spanning `f'`-tree** if there exists `T` with
@@ -226,7 +232,7 @@ theorem IsSpanningFTree.connected {G : Graph α β} {f' : V(G) → ℕ} {T : Gra
 
 /-- Natural-number degree bound `T.degree v.1 ≤ f' v` for a spanning `f'`-tree `T`. -/
 theorem IsSpanningFTree.degree_le {G : Graph α β} {f' : V(G) → ℕ} {T : Graph α β}
-    (h : G.IsSpanningFTree f' T) (v : V(G)) : T.degree v.1 ≤ f' v := by
+    (h : G.IsSpanningFTree f' T) (v : V(G)) : T.degree v.val ≤ f' v := by
   rw [degree_def]
   exact ENat.toNat_le_of_le_natCast (h.2 v)
 
@@ -253,15 +259,15 @@ theorem HasSpanningFTree.mono_bound {G : Graph α β} {f' f'' : V(G) → ℕ}
 with the corresponding degree bound. -/
 theorem IsSpanningFTree.of_isSpanningSubgraph {G G' T : Graph α β} {f' : V(G') → ℕ}
     (hGG' : G ≤s G')
-    (hT : G.IsSpanningFTree (fun v ↦ f' ⟨v.1, hGG'.vertexSet_eq ▸ v.2⟩) T) :
+    (hT : G.IsSpanningFTree (fun v ↦ f' ⟨v.val, hGG'.vertexSet_eq ▸ v.property⟩) T) :
     G'.IsSpanningFTree f' T :=
   ⟨(isSpanningTree_def T G').mpr ⟨hT.isSpanningSubgraph.trans hGG', hT.isTree⟩,
-    fun w ↦ by simpa only [Subtype.coe_eta] using hT.2 ⟨w.1, hGG'.vertexSet_eq.symm ▸ w.2⟩⟩
+    fun w ↦ by simpa only [Subtype.coe_eta] using hT.2 ⟨w.val, hGG'.vertexSet_eq.symm ▸ w.property⟩⟩
 
 /-- Existence of a spanning `f'`-tree transfers along a spanning-subgraph inclusion `G ≤s G'`. -/
 theorem HasSpanningFTree.of_isSpanningSubgraph {G G' : Graph α β} {f' : V(G') → ℕ}
     (hGG' : G ≤s G')
-    (hG : G.HasSpanningFTree (fun v ↦ f' ⟨v.1, hGG'.vertexSet_eq ▸ v.2⟩)) :
+    (hG : G.HasSpanningFTree (fun v ↦ f' ⟨v.val, hGG'.vertexSet_eq ▸ v.property⟩)) :
     G'.HasSpanningFTree f' :=
   let ⟨T, hT⟩ := hG; ⟨T, hT.of_isSpanningSubgraph hGG'⟩
 
@@ -387,11 +393,11 @@ private theorem ncard_setOf_mem_edges_inc_start_le_one {a b : α} {q : G.Walk a 
 /-- Along a Hamiltonian path `p`, every vertex `w : V(G)` has `Graph.degree` at most `2` in
 `G.restrict {e | e ∈ p.edges}`. -/
 theorem degree_restrict_le_two {x y : α} {p : G.Walk x y} (hp : p.IsHamiltonianPath) (w : V(G)) :
-    (G.restrict {e | e ∈ p.edges}).degree w.1 ≤ 2 := by
+    (G.restrict {e | e ∈ p.edges}).degree w.val ≤ 2 := by
   let T : Graph α β := G.restrict {e | e ∈ p.edges}
   have hloop : T.Loopless := hp.isSpanningTree_restrict.isTree.loopless
   rw [T.degree_eq_incidenceCount, T.incidenceCount_def]
-  obtain ⟨q, r, heq⟩ := Walk.mem_support_iff_exists_append.mp (hp.mem_support w.2)
+  obtain ⟨q, r, heq⟩ := Walk.mem_support_iff_exists_append.mp (hp.mem_support w.property)
   have hpath_qr : (q.append r).IsPath := heq ▸ hp.isPath
   have hq_path : q.reverse.IsPath := by
     rw [Walk.isPath_reverse, Walk.isPath_def]
@@ -400,8 +406,8 @@ theorem degree_restrict_le_two {x y : α} {p : G.Walk x y} (hp : p.IsHamiltonian
     rw [Walk.isPath_def]
     exact (List.nodup_append.mp
       ((Walk.support_append_eq_support_dropLast_append q r) ▸ hpath_qr.support_nodup)).2.1
-  have hinc_eq : T.incidenceSet w.1 =
-      {e : β | e ∈ q.reverse.edges ∧ G.Inc e w.1} ∪ {e : β | e ∈ r.edges ∧ G.Inc e w.1} := by
+  have hinc_eq : T.incidenceSet w.val =
+      {e : β | e ∈ q.reverse.edges ∧ G.Inc e w.val} ∪ {e : β | e ∈ r.edges ∧ G.Inc e w.val} := by
     ext e
     simp only [T, mem_incidenceSet, restrict_inc, mem_ofPred_eq, heq,
       Walk.edges_append, List.mem_append, mem_union, Walk.edges_reverse, List.mem_reverse]
@@ -415,7 +421,7 @@ theorem degree_restrict_le_two {x y : α} {p : G.Walk x y} (hp : p.IsHamiltonian
 theorem isSpanningFTree_two {x y : α} {p : G.Walk x y} (hp : p.IsHamiltonianPath) :
     G.IsSpanningFTree (fun _ ↦ 2) (G.restrict {e | e ∈ p.edges}) := by
   refine ⟨hp.isSpanningTree_restrict, fun w ↦ ?_⟩
-  have hfin : ((G.restrict {e | e ∈ p.edges}).incidenceSet w.1).Finite :=
+  have hfin : ((G.restrict {e | e ∈ p.edges}).incidenceSet w.val).Finite :=
     p.edges.finite_toSet.subset fun _ he ↦ (restrict_inc.mp he).2
   rw [← (G.restrict {e | e ∈ p.edges}).cast_degree_eq hfin]
   exact Nat.cast_le.mpr (hp.degree_restrict_le_two w)

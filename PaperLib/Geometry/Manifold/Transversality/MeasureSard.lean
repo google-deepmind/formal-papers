@@ -26,16 +26,18 @@ All results are proved unconditionally under standard Lean axioms.
    requiring a Baire or Hausdorff hypothesis on `A`.
 2. **Parameterized Sard theorem**
    (`Manifold.isNullSet_not_isRegularValue_parametricSliceMap`,
-   `Manifold.dense_setOf_isRegularValue_parametricSliceMap`): specializing `Z = {y}`, if `y : Y` is
+   `Manifold.dense_setOf_isRegularValue_parametricSliceMap`,
+   `Manifold.ae_isRegularValue_parametricSliceMap`): specializing `Z = {y}`, if `y : Y` is
    a regular value of `F : U → Y`, then for all parameters `a : A` outside a chartwise null set
-   (and hence on a dense subset of `A`), `y` is a regular value of
-   `Manifold.parametricSliceMap F a`.
+   (and hence on a dense subset of `A`, and `volume`-almost everywhere when `A = E_A` carries a
+   Borel additive Haar measure), `y` is a regular value of `Manifold.parametricSliceMap F a`.
 3. **Product-domain parameterized Sard theorem**
-   (`Manifold.isNullSet_not_isRegularValue_prod`, `Manifold.dense_setOf_isRegularValue_prod`): on a
-   Lindelöf product open set `U_X ×ˢ W ⊆ X × A`, if `y : Y` is a regular value of `F`, then the
-   set of parameters `a ∈ W` for which `y` is not a regular value of `x ↦ F (x, a)` is chartwise
-   null in `A`, and the set of parameters `a : W` for which `y` is a regular value of
-   `x ↦ F (x, a)` is dense in `W`.
+   (`Manifold.isNullSet_not_isRegularValue_prod`, `Manifold.dense_setOf_isRegularValue_prod`,
+   `Manifold.ae_isRegularValue_prod`): on a Lindelöf product open set `U_X ×ˢ W ⊆ X × A`, if
+   `y : Y` is a regular value of `F`, then the set of parameters `a ∈ W` for which `y` is not a
+   regular value of `x ↦ F (x, a)` is chartwise null in `A`, the good parameters `a : W` are
+   dense in `W`, and when `A = E_A` carries a Borel additive Haar measure, `y` is a regular value
+   of `x ↦ F (x, a)` for `volume`-almost every `a ∈ W`.
 4. **Nontrivial witness**: for `F (x, a) = x ^ 2 + a` on `ℝ × ℝ` and regular value `y = 0`, the
    bad parameter set is chartwise Lebesgue-null in `ℝ`, `a = 0` fails, and `a = 1` succeeds.
 
@@ -45,11 +47,13 @@ All results are proved unconditionally under standard Lean axioms.
   `Manifold.dense_setOf_isTransverseToSubmanifold_parametricSliceMap_of_isNullSet`:
   measure-theoretic parametric transversality and density of transverse parameters.
 - `Manifold.isNullSet_not_isRegularValue_parametricSliceMap`,
-  `Manifold.dense_setOf_isRegularValue_parametricSliceMap`: parameterized Sard theorem in null-set
-  and dense forms.
+  `Manifold.dense_setOf_isRegularValue_parametricSliceMap`,
+  `Manifold.ae_isRegularValue_parametricSliceMap`: parameterized Sard theorem in null-set,
+  dense, and almost-everywhere forms.
 - `Manifold.isNullSet_not_isRegularValue_prod`,
-  `Manifold.dense_setOf_isRegularValue_prod`: product-domain parameterized Sard theorem in null-set
-  and dense forms.
+  `Manifold.dense_setOf_isRegularValue_prod`,
+  `Manifold.ae_isRegularValue_prod`: product-domain parameterized Sard theorem in null-set,
+  dense, and almost-everywhere forms.
 - `Manifold.isNullSet_not_isRegularValue_add_sq`,
   `Manifold.not_isRegularValue_add_sq_zero`,
   `Manifold.isRegularValue_add_sq_one`: quadratic-family witness on `ℝ × ℝ → ℝ`.
@@ -67,6 +71,8 @@ All results are proved unconditionally under standard Lean axioms.
 - M. W. Hirsch, *Differential Topology*, Springer, 1976, `doi:10.1007/978-1-4684-9449-5`.
 - A. Sard, *The measure of the critical values of differentiable maps*, Bull. Amer. Math. Soc.
   **48** (1942), 883–890, `doi:10.1090/s0002-9904-1942-07811-6`.
+* A. Dutta, Bharat Kumar, Deepmala, A. K. Das, *Solution of Tensor Complementarity Problem Using
+  Homotopy Function*, arXiv:2205.02042 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,9 +148,9 @@ theorem isNullSet_not_isTransverseToSubmanifold_parametricSliceMap
   · -- Step 1: Equip the nonempty transverse preimage `B = F⁻¹(Z)` with its induced smooth manifold
     -- structure and observe that `B` is Lindelöf as a subspace of the hereditarily Lindelöf `U`.
     let U' : TopologicalSpace.Opens U := ⊤
-    let F' : U' → Y := fun v ↦ F v.1
+    let F' : U' → Y := fun v ↦ F v.val
     let B : Set U' := F' ⁻¹' Z
-    have hF' : ContMDiff (I_X.prod I_A) J ∞ F' := hF.comp contMDiff_subtype_val
+    have hF' : ContMDiff (I_X.prod I_A) J ∞ F' := hF.comp contMDiff_subtypeVal
     have htrans' : IsTransverseToSubmanifold (I_X.prod I_A) J F' Z := htrans.comp_subtypeVal
     obtain ⟨u₀, hu₀⟩ := hne
     have hne' : B.Nonempty := ⟨⟨u₀, trivial⟩, hu₀⟩
@@ -156,9 +162,9 @@ theorem isNullSet_not_isTransverseToSubmanifold_parametricSliceMap
     let _ := C
     let _ := hB_man
     let dim_B := Module.finrank ℝ (E_X × E_A) + d - Module.finrank ℝ E_Y
-    let π_B : B → A := fun q ↦ q.1.1.1.2
+    let π_B : B → A := fun q ↦ q.val.val.val.2
     have hπ_cont : ContMDiff 𝓘(ℝ, Fin dim_B → ℝ) I_A ∞ π_B :=
-      contMDiff_snd.comp (contMDiff_subtype_val.comp (contMDiff_subtype_val.comp hEmb.contMDiff))
+      contMDiff_snd.comp (contMDiff_subtypeVal.comp (contMDiff_subtypeVal.comp hEmb.contMDiff))
     have hU_hered : HereditarilyLindelofSpace U :=
       hereditarilyLindelofSpace_of_chartedSpace_lindelof (I_X.prod I_A)
     have hB_lin : LindelofSpace B := inferInstance
@@ -175,9 +181,9 @@ theorem isNullSet_not_isTransverseToSubmanifold_parametricSliceMap
     have hxZ : parametricSliceMap F a x ∈ Z := by
       by_contra hnot
       exact hx (isTransverseToSubmanifoldAt_of_notMem hnot)
-    have hFxZ : F ⟨(x.1, a), x.2⟩ ∈ Z := by
+    have hFxZ : F ⟨(x.val, a), x.property⟩ ∈ Z := by
       simpa only [parametricSliceMap_apply] using hxZ
-    let b : B := ⟨⟨⟨(x.1, a), x.2⟩, trivial⟩, hFxZ⟩
+    let b : B := ⟨⟨⟨(x.val, a), x.property⟩, trivial⟩, hFxZ⟩
     have hb_crit : ¬ TauCeti.IsRegularPoint 𝓘(ℝ, Fin dim_B → ℝ) I_A π_B b :=
       (not_isRegularPoint_snd_on_preimage_iff hr1 hF hZ htrans' hEmb
         (by simp) b).2 hx
@@ -189,7 +195,7 @@ theorem isNullSet_not_isTransverseToSubmanifold_parametricSliceMap
       simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_not,
         isTransverseToSubmanifold_def]
       intro x
-      refine isTransverseToSubmanifoldAt_of_notMem fun hmem ↦ hne ⟨⟨(x.1, a), x.2⟩, ?_⟩
+      refine isTransverseToSubmanifoldAt_of_notMem fun hmem ↦ hne ⟨⟨(x.val, a), x.property⟩, ?_⟩
       simpa only [mem_preimage, parametricSliceMap_apply] using hmem
     rw [hempty, TauCeti.isNullSet_iff]
     intro a μ _
@@ -245,18 +251,18 @@ and `W : Opens A` be open sets such that `U_X ×ˢ W` is Lindelöf, and let `F :
 `y` fails to be a regular value of `x ↦ F (x, a)` on `U_X` is chartwise Haar-null in `A`. -/
 theorem isNullSet_not_isRegularValue_prod
     {U_X : TopologicalSpace.Opens X} {W : TopologicalSpace.Opens A}
-    [LindelofSpace (⟨(U_X : Set X) ×ˢ (W : Set A), U_X.2.prod W.2⟩ :
+    [LindelofSpace (⟨(U_X : Set X) ×ˢ (W : Set A), U_X.is_open'.prod W.is_open'⟩ :
       TopologicalSpace.Opens (X × A))]
-    {F : (⟨(U_X : Set X) ×ˢ (W : Set A), U_X.2.prod W.2⟩ :
+    {F : (⟨(U_X : Set X) ×ˢ (W : Set A), U_X.is_open'.prod W.is_open'⟩ :
       TopologicalSpace.Opens (X × A)) → Y}
     (hF : ContMDiff (I_X.prod I_A) J ∞ F)
     {y : Y} (hy : TauCeti.IsRegularValue (I_X.prod I_A) J F y) :
     TauCeti.IsNullSet I_A
       {a : A | ∃ ha : a ∈ W,
-        ¬ TauCeti.IsRegularValue I_X J (fun x : U_X ↦ F ⟨(x.1, a), x.2, ha⟩) y} := by
+        ¬ TauCeti.IsRegularValue I_X J (fun x : U_X ↦ F ⟨(x.val, a), x.property, ha⟩) y} := by
   have heq :
       {a : A | ∃ ha : a ∈ W,
-          ¬ TauCeti.IsRegularValue I_X J (fun x : U_X ↦ F ⟨(x.1, a), x.2, ha⟩) y} =
+          ¬ TauCeti.IsRegularValue I_X J (fun x : U_X ↦ F ⟨(x.val, a), x.property, ha⟩) y} =
         {a : A | ¬ TauCeti.IsRegularValue I_X J (parametricSliceMap F a) y} := by
     ext a
     simp only [mem_ofPred_eq]
@@ -265,7 +271,7 @@ theorem isNullSet_not_isRegularValue_prod
         isTransverseToSubmanifold_parametricSliceMap_prod_iff ha]
     · simp only [ha, IsEmpty.exists_iff, false_iff, not_not, TauCeti.isRegularValue_iff]
       intro x _
-      exact absurd x.2.2 ha
+      exact absurd x.property.2 ha
   rw [heq]
   exact isNullSet_not_isRegularValue_parametricSliceMap hF hy
 
@@ -274,28 +280,91 @@ hypotheses of `Manifold.isNullSet_not_isRegularValue_prod`, the set of parameter
 `y` is a regular value of `x ↦ F (x, a)` on `U_X` is dense in `W`. -/
 theorem dense_setOf_isRegularValue_prod
     {U_X : TopologicalSpace.Opens X} {W : TopologicalSpace.Opens A}
-    [LindelofSpace (⟨(U_X : Set X) ×ˢ (W : Set A), U_X.2.prod W.2⟩ :
+    [LindelofSpace (⟨(U_X : Set X) ×ˢ (W : Set A), U_X.is_open'.prod W.is_open'⟩ :
       TopologicalSpace.Opens (X × A))]
-    {F : (⟨(U_X : Set X) ×ˢ (W : Set A), U_X.2.prod W.2⟩ :
+    {F : (⟨(U_X : Set X) ×ˢ (W : Set A), U_X.is_open'.prod W.is_open'⟩ :
       TopologicalSpace.Opens (X × A)) → Y}
     (hF : ContMDiff (I_X.prod I_A) J ∞ F)
     {y : Y} (hy : TauCeti.IsRegularValue (I_X.prod I_A) J F y) :
-    Dense {a : W | TauCeti.IsRegularValue I_X J (fun x : U_X ↦ F ⟨(x.1, a.1), x.2, a.2⟩) y} := by
+    Dense {a : W | TauCeti.IsRegularValue I_X J
+        (fun x : U_X ↦ F ⟨(x.val, a.val), x.property, a.property⟩) y} := by
   have hd :
       Dense ({a : A | ∃ ha : a ∈ W,
-        ¬ TauCeti.IsRegularValue I_X J (fun x : U_X ↦ F ⟨(x.1, a), x.2, ha⟩) y}ᶜ) :=
+        ¬ TauCeti.IsRegularValue I_X J (fun x : U_X ↦ F ⟨(x.val, a), x.property, ha⟩) y}ᶜ) :=
     (isNullSet_not_isRegularValue_prod hF hy).dense_compl
   rw [dense_iff_inter_open]
   intro V hV ⟨a₀, ha₀⟩
-  have hopen_img : IsOpen ((Subtype.val : W → A) '' V) := W.2.isOpenMap_subtype_val V hV
-  have hne_img : ((Subtype.val : W → A) '' V).Nonempty := ⟨a₀.1, a₀, ha₀, rfl⟩
+  have hopen_img : IsOpen ((Subtype.val : W → A) '' V) := W.is_open'.isOpenMap_subtypeVal V hV
+  have hne_img : ((Subtype.val : W → A) '' V).Nonempty := ⟨a₀.val, a₀, ha₀, rfl⟩
   obtain ⟨_, ⟨a, haV, rfl⟩, ha_not_bad⟩ := hd.inter_open_nonempty _ hopen_img hne_img
   refine ⟨a, haV, ?_⟩
   rw [mem_ofPred_eq]
   by_contra hnot
-  exact ha_not_bad ⟨a.2, hnot⟩
+  exact ha_not_bad ⟨a.property, hnot⟩
 
 end MeasureParametric
+
+section MeasureParametricAE
+
+open MeasureTheory
+
+variable {E_X H_X X E_A E_Y H_Y Y : Type*}
+  [NormedAddCommGroup E_X] [NormedSpace ℝ E_X] [FiniteDimensional ℝ E_X]
+  [TopologicalSpace H_X] {I_X : ModelWithCorners ℝ E_X H_X} [I_X.Boundaryless]
+  [TopologicalSpace X] [ChartedSpace H_X X] [IsManifold I_X ∞ X]
+  [NormedAddCommGroup E_A] [NormedSpace ℝ E_A] [FiniteDimensional ℝ E_A]
+  [MeasureSpace E_A] [BorelSpace E_A]
+  [Measure.IsAddHaarMeasure (volume : Measure E_A)]
+  [NormedAddCommGroup E_Y] [NormedSpace ℝ E_Y] [FiniteDimensional ℝ E_Y]
+  [TopologicalSpace H_Y] {J : ModelWithCorners ℝ E_Y H_Y} [J.Boundaryless]
+  [TopologicalSpace Y] [ChartedSpace H_Y Y] [IsManifold J ∞ Y]
+
+/-- **Parameterized Sard Theorem (almost-everywhere form).** Let `X` and `Y` be finite-dimensional
+boundaryless `C^∞` real manifolds, `E_A` a finite-dimensional real normed space equipped with a
+Borel additive Haar measure `volume`, `U ⊆ X × E_A` a Lindelöf open set, and `F : U → Y` a `C^∞`
+map. If `y : Y` is a regular value of `F`, then for `volume`-almost every `a : E_A`, `y` is a
+regular value of `Manifold.parametricSliceMap F a`. -/
+theorem ae_isRegularValue_parametricSliceMap
+    {U : TopologicalSpace.Opens (X × E_A)} [LindelofSpace U]
+    {F : U → Y} (hF : ContMDiff (I_X.prod 𝓘(ℝ, E_A)) J ∞ F)
+    {y : Y} (hy : TauCeti.IsRegularValue (I_X.prod 𝓘(ℝ, E_A)) J F y) :
+    ∀ᵐ a ∂(volume : Measure E_A),
+      TauCeti.IsRegularValue I_X J (parametricSliceMap F a) y := by
+  have hnull := isNullSet_not_isRegularValue_parametricSliceMap hF hy
+  have hvol :
+      (volume : Measure E_A)
+        {a : E_A | ¬ TauCeti.IsRegularValue I_X J (parametricSliceMap F a) y} = 0 := by
+    simpa using hnull.chartwise (0 : E_A) (volume : Measure E_A)
+  simpa [ae_iff] using hvol
+
+/-- **Parameterized Sard Theorem on product open domains (almost-everywhere form on `W`).** Under
+the hypotheses of `Manifold.isNullSet_not_isRegularValue_prod` with parameter space `E_A` equipped
+with a Borel additive Haar measure `volume`, for `volume`-almost every `a ∈ W`, `y` is a regular
+value of `x ↦ F (x, a)` on `U_X`. -/
+theorem ae_isRegularValue_prod
+    {U_X : TopologicalSpace.Opens X} {W : TopologicalSpace.Opens E_A}
+    [LindelofSpace (⟨(U_X : Set X) ×ˢ (W : Set E_A), U_X.is_open'.prod W.is_open'⟩ :
+      TopologicalSpace.Opens (X × E_A))]
+    {F : (⟨(U_X : Set X) ×ˢ (W : Set E_A), U_X.is_open'.prod W.is_open'⟩ :
+      TopologicalSpace.Opens (X × E_A)) → Y}
+    (hF : ContMDiff (I_X.prod 𝓘(ℝ, E_A)) J ∞ F)
+    {y : Y} (hy : TauCeti.IsRegularValue (I_X.prod 𝓘(ℝ, E_A)) J F y) :
+    ∀ᵐ a ∂(volume : Measure E_A).restrict W,
+      ∀ (ha : a ∈ W),
+        TauCeti.IsRegularValue I_X J (fun x : U_X ↦ F ⟨(x.val, a), x.property, ha⟩) y := by
+  have hnull := isNullSet_not_isRegularValue_prod hF hy
+  refine (ae_restrict_iff' W.is_open'.measurableSet).2 ?_
+  have hvol :
+      (volume : Measure E_A)
+        {a : E_A | ∃ ha : a ∈ W,
+          ¬ TauCeti.IsRegularValue I_X J (fun x : U_X ↦ F ⟨(x.val, a), x.property, ha⟩) y} = 0 := by
+    simpa using hnull.chartwise (0 : E_A) (volume : Measure E_A)
+  rw [ae_iff]
+  refine measure_mono_null (fun a ha ↦ ?_) hvol
+  simp only [mem_ofPred_eq, Classical.not_imp] at ha
+  exact ⟨ha.1, fun h ↦ ha.2 fun _ ↦ h⟩
+
+end MeasureParametricAE
 
 /-! ### Nontrivial witnesses on `ℝ × ℝ → ℝ` -/
 
@@ -310,32 +379,32 @@ private theorem contMDiff_add_sq_prod :
 
 private theorem contMDiff_add_sq_witness :
     ContMDiff (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ) ∞
-      (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.1.1 ^ 2 + u.1.2) :=
-  contMDiff_add_sq_prod.comp contMDiff_subtype_val
+      (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.val.1 ^ 2 + u.val.2) :=
+  contMDiff_add_sq_prod.comp contMDiff_subtypeVal
 
 private theorem isRegularValue_add_sq_zero_witness :
     TauCeti.IsRegularValue (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ)
-      (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.1.1 ^ 2 + u.1.2) (0 : ℝ) := by
+      (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.val.1 ^ 2 + u.val.2) (0 : ℝ) := by
   rw [← isTransverseToSubmanifold_singleton_iff, isTransverseToSubmanifold_def]
   intro u
   rw [isTransverseToSubmanifoldAt_comp_subtypeVal_iff (f := fun p : ℝ × ℝ ↦ p.1 ^ 2 + p.2) u,
     isTransverseToSubmanifoldAt_singleton_iff, TauCeti.isRegularPoint_iff]
   intro _
   let f : ℝ × ℝ → ℝ := fun p ↦ p.1 ^ 2 + p.2
-  let γ : ℝ → ℝ × ℝ := fun t ↦ (u.1.1, t)
-  have hf_mdiff : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ) f u.1 :=
-    contMDiff_add_sq_prod.mdifferentiable (by simp) u.1
-  have hγ_mdiff : MDifferentiableAt 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) γ u.1.2 :=
-    (contMDiff_const.prodMk contMDiff_id).mdifferentiable one_ne_zero u.1.2
-  have hfg : HasFDerivAt (f ∘ γ) (ContinuousLinearMap.id ℝ ℝ) u.1.2 :=
-    (hasFDerivAt_id u.1.2).const_add (u.1.1 ^ 2)
-  have hmf_comp : mfderiv 𝓘(ℝ) 𝓘(ℝ) (f ∘ γ) u.1.2 = ContinuousLinearMap.id ℝ ℝ :=
+  let γ : ℝ → ℝ × ℝ := fun t ↦ (u.val.1, t)
+  have hf_mdiff : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ) f u.val :=
+    contMDiff_add_sq_prod.mdifferentiable (by simp) u.val
+  have hγ_mdiff : MDifferentiableAt 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) γ u.val.2 :=
+    (contMDiff_const.prodMk contMDiff_id).mdifferentiable one_ne_zero u.val.2
+  have hfg : HasFDerivAt (f ∘ γ) (ContinuousLinearMap.id ℝ ℝ) u.val.2 :=
+    (hasFDerivAt_id u.val.2).const_add (u.val.1 ^ 2)
+  have hmf_comp : mfderiv 𝓘(ℝ) 𝓘(ℝ) (f ∘ γ) u.val.2 = ContinuousLinearMap.id ℝ ℝ :=
     hfg.hasMFDerivAt.mfderiv
   have hcomp := mfderiv_comp (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).prod 𝓘(ℝ)) (I'' := 𝓘(ℝ))
-    u.1.2 hf_mdiff hγ_mdiff
+    u.val.2 hf_mdiff hγ_mdiff
   rw [hmf_comp] at hcomp
   intro y
-  exact ⟨mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) γ u.1.2 y, (DFunLike.congr_fun hcomp y).symm⟩
+  exact ⟨mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) γ u.val.2 y, (DFunLike.congr_fun hcomp y).symm⟩
 
 /-- Witness for the Parameterized Sard Theorem: for `F (x, a) = x ^ 2 + a` on `ℝ × ℝ`, `0` is a
 regular value of `F`, so the set of parameters `a : ℝ` where `0` fails to be a regular value of
@@ -343,7 +412,7 @@ regular value of `F`, so the set of parameters `a : ℝ` where `0` fails to be a
 theorem isNullSet_not_isRegularValue_add_sq :
     TauCeti.IsNullSet 𝓘(ℝ) {a : ℝ | ¬ TauCeti.IsRegularValue 𝓘(ℝ) 𝓘(ℝ)
       (parametricSliceMap
-        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.1.1 ^ 2 + u.1.2) a) (0 : ℝ)} :=
+        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.val.1 ^ 2 + u.val.2) a) (0 : ℝ)} :=
   isNullSet_not_isRegularValue_parametricSliceMap
     contMDiff_add_sq_witness isRegularValue_add_sq_zero_witness
 
@@ -351,7 +420,8 @@ theorem isNullSet_not_isRegularValue_add_sq :
 theorem not_isRegularValue_add_sq_zero :
     ¬ TauCeti.IsRegularValue 𝓘(ℝ) 𝓘(ℝ)
       (parametricSliceMap
-        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.1.1 ^ 2 + u.1.2) (0 : ℝ)) (0 : ℝ) := by
+        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.val.1 ^ 2 +
+            u.val.2) (0 : ℝ)) (0 : ℝ) := by
   rw [← isTransverseToSubmanifold_singleton_iff]
   exact not_isTransverseToSubmanifold_add_sq_zero
 
@@ -359,7 +429,8 @@ theorem not_isRegularValue_add_sq_zero :
 theorem isRegularValue_add_sq_one :
     TauCeti.IsRegularValue 𝓘(ℝ) 𝓘(ℝ)
       (parametricSliceMap
-        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.1.1 ^ 2 + u.1.2) (1 : ℝ)) (0 : ℝ) := by
+        (fun u : (⊤ : TopologicalSpace.Opens (ℝ × ℝ)) ↦ u.val.1 ^ 2 +
+            u.val.2) (1 : ℝ)) (0 : ℝ) := by
   rw [← isTransverseToSubmanifold_singleton_iff]
   exact isTransverseToSubmanifold_add_sq_one
 

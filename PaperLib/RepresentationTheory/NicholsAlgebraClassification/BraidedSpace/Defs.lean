@@ -521,7 +521,7 @@ theorem exists_not_isBraidedLinearMap_fin_two :
   rw [hswap0, BraidedVectorSpace.ofDiagonalMatrix_braid_tmul,
     BraidedVectorSpace.ofDiagonalMatrix_braid_tmul, map_smul, TensorProduct.map_tmul, hswap0] at h00
   have hcoef := congrArg (fun t ↦ (b.tensorProduct b).repr t (1, 1)) h00
-  simp only [map_smul, Finsupp.smul_apply, smul_eq_mul, ← Module.Basis.tensorProduct_apply,
+  simp only [map_smul, smul_apply, smul_eq_mul, ← Module.Basis.tensorProduct_apply,
     Module.Basis.repr_self, Finsupp.single_eq_same, mul_one, sampleFinTwoBraiding_apply] at hcoef
   norm_num at hcoef
 
@@ -544,7 +544,7 @@ theorem exists_not_isDiagonalBraiding_fin_two :
   have h11 := hdiag 1 1
   rw [BraidedVectorSpace.ofDiagonalMatrix_braid_tmul] at h11
   have hcoef := congrArg (fun t ↦ (b.tensorProduct b).repr t (1, 1)) h11
-  simp only [map_smul, Finsupp.smul_apply, smul_eq_mul, ← Module.Basis.tensorProduct_apply,
+  simp only [map_smul, smul_apply, smul_eq_mul, ← Module.Basis.tensorProduct_apply,
     Module.Basis.repr_self, Finsupp.single_eq_same, mul_one, sampleFinTwoBraiding_apply,
     Matrix.of_apply] at hcoef
   norm_num at hcoef

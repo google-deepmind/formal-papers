@@ -47,6 +47,11 @@ measure `PowerSeries.khinchinMeasure f R t` on `ℝ`, its standardized counterpa
   and second derivative identifications with tilted mean and variance.
 * `PowerSeries.exists_isKhinchin` and `PowerSeries.exists_not_isKhinchin`: non-vacuity and
   non-tautology witnesses.
+
+## References
+
+* José L. Fernández, Víctor J. Maciá, *Power Partitions and Hayman Functions*, arXiv:2602.18575
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -563,7 +568,7 @@ theorem charFun_khinchinNormMeasure {f : ℝ⟦X⟧} {R t : ℝ} (hf : IsKhinchi
   have hexp_split : Complex.exp ((u * f.khinchinNormalize t n) * Complex.I) =
       Complex.exp (-(u * f.tiltedMean t / f.khinchinStd t) * Complex.I) *
         (Complex.exp ((u / f.khinchinStd t) * Complex.I)) ^ n := by
-    rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
     congr 1
     rw [khinchinNormalize_def]
     push_cast

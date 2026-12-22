@@ -11,6 +11,8 @@ public import TauCeti.NumberTheory.ModularForms.SturmBound
 import Mathlib.Tactic.LinearCombination
 import PaperLib.NumberTheory.ModularForms.TraceKuznetsovCore.AtkinLehnerTrace
 import PaperLib.NumberTheory.ModularForms.TraceKuznetsovCore.ShimuraDimensionFormula
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
+import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 
 /-!
 # Shimura Dimension Formulas and Yamauchi–Skoruppa–Zagier Atkin–Lehner Trace Formulas
@@ -30,8 +32,8 @@ of Shimura's dimension formula and the Yamauchi–Skoruppa–Zagier Atkin–Lehn
   rational Shimura dimension evaluator.
 - `PaperLib.ModularForm.gamma0PsiNew`, `PaperLib.ModularForm.gamma0CuspNew`,
   `PaperLib.ModularForm.gamma0Elliptic2New`, `PaperLib.ModularForm.gamma0Elliptic3New`,
-  `PaperLib.ModularForm.gamma0Mobius`, `PaperLib.ModularForm.martinNewCuspDimRat`: computable
-  newspace multiplicative invariants and Martin dimension evaluator.
+  `PaperLib.ModularForm.martinNewCuspDimRat`: computable newspace multiplicative invariants and
+  Martin dimension evaluator.
 - `PaperLib.ModularForm.atkinLehnerCuspTraceRat`,
   `PaperLib.ModularForm.fastAtkinLehnerCuspTraceRat`: Hurwitz-class-number and kernel-computable
   Atkin–Lehner trace evaluators.
@@ -52,14 +54,13 @@ of Shimura's dimension formula and the Yamauchi–Skoruppa–Zagier Atkin–Lehn
   Zagier Atkin–Lehner trace formula and $12$-periodicity for $k \ge 2$.
 - `PaperLib.ModularForm.finrank_cuspForm_gamma0_one`,
   `PaperLib.ModularForm.cuspForm_gamma0_eq_zero_of_odd`,
-  `PaperLib.ModularForm.cuspForm_gamma0_eq_zero_of_nonpos`,
   `PaperLib.ModularForm.shimuraCuspDimRat_zero_ne_finrank`,
   `PaperLib.ModularForm.trace_normalizedAtkinLehnerOperatorCusp_one`,
   `PaperLib.ModularForm.atkinLehnerCuspTraceRat_one_ne_trace`,
   `PaperLib.ModularForm.atkinLehnerCuspTraceRat_not_periodic_at_one`,
   `PaperLib.ModularForm.sum_atkinLehnerCuspTraceRat_weight_two_eq_moonshineGenusRat`: level-one
-  base cases, parity/nonpositive vanishing, hypothesis sharpness, and the weight-two
-  Riemann–Hurwitz moonshine genus bridge.
+  base cases, odd-weight vanishing, hypothesis sharpness, and the weight-two Riemann–Hurwitz
+  moonshine genus bridge.
 
 ## References
 
@@ -75,6 +76,8 @@ of Shimura's dimension formula and the Yamauchi–Skoruppa–Zagier Atkin–Lehn
   $\Gamma_1(N)$*, J. Number Theory 112 (2005), 298–331.
 - K. Martin, *Refined dimensions of cusp forms, and equidistribution and bias of signs*, J. Number
   Theory 188 (2018), 1–17, Equation (1.6).
+* Erick Ross, *Dimension sequences of modular forms*, arXiv:2507.12340 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -108,10 +111,10 @@ private lemma primeFactors_prod_mul_of_coprime {M : Type*} [CommMonoidWithZero M
   congr 1 <;> refine Finset.prod_congr rfl fun p hp ↦ ?_
   · have h0 : b.factorization p = 0 := Finsupp.notMem_support_iff.mp <|
       Nat.support_factorization b ▸ Finset.disjoint_left.mp hab.disjoint_primeFactors hp
-    rw [Nat.factorization_mul ha hb, Finsupp.add_apply, h0, add_zero]
+    rw [Nat.factorization_mul ha hb, add_apply, h0, add_zero]
   · have h0 : a.factorization p = 0 := Finsupp.notMem_support_iff.mp <|
       Nat.support_factorization a ▸ Finset.disjoint_right.mp hab.disjoint_primeFactors hp
-    rw [Nat.factorization_mul ha hb, Finsupp.add_apply, h0, zero_add]
+    rw [Nat.factorization_mul ha hb, add_apply, h0, zero_add]
 
 /-- Computable Dedekind index $\psi(N) = [\mathrm{SL}_2(\mathbb{Z}) : \Gamma_0(N)]$
 (with $\psi(0) = 0$). -/
@@ -269,16 +272,8 @@ theorem gamma0Psi_eq_mul_prod_primeFactors (N : ℕ) :
     (gamma0Psi N : ℚ) = (N : ℚ) * ∏ p ∈ N.primeFactors, (1 + 1 / (p : ℚ)) := by
   rcases eq_or_ne N 0 with rfl | hN; · simp
   have : NeZero N := ⟨hN⟩
-  have hprod_ne : (∏ p ∈ N.primeFactors, (p : ℚ)) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun p hp ↦
-    Nat.cast_ne_zero.mpr (Nat.prime_of_mem_primeFactors hp).ne_zero
-  have hid := congrArg (Nat.cast (R := ℚ))
-    (CongruenceSubgroup.Gamma0_index_mul_prod_primeFactors (N := N))
-  push_cast at hid; rw [gamma0Psi_eq_index]
-  refine mul_right_cancel₀ hprod_ne (hid.trans ?_)
-  rw [mul_assoc, ← Finset.prod_mul_distrib]; congr 1
-  refine Finset.prod_congr rfl fun p hp ↦ ?_
-  have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.prime_of_mem_primeFactors hp).ne_zero
-  field_simp [hp0]
+  rw [gamma0Psi_eq_index, CongruenceSubgroup.Gamma0_index_eq_mul_prod_one_add_inv]
+  simp [one_div]
 
 private def cuspDivSum (n : ℕ) : ℕ := ∑ g ∈ n.divisors, (Nat.gcd g (n / g)).totient
 
@@ -542,38 +537,19 @@ theorem gamma0Elliptic3New_mul_of_coprime {a b : ℕ} (hab : Nat.Coprime a b) :
       else if q % 3 = 1 then (if s = 2 then -1 else 0)
       else (if s = 1 then -2 else if s = 2 then 1 else 0)) hab
 
-/-- Computable Möbius function $\mu(N)$ (guarded by $\mu(0) = 0$). -/
-@[expose] def gamma0Mobius (N : ℕ) : ℤ :=
-  if N = 0 then 0 else if Squarefree N then (-1) ^ N.primeFactors.card else 0
-
-/-- Defining formula for `PaperLib.ModularForm.gamma0Mobius`. -/
-theorem gamma0Mobius_def (N : ℕ) : gamma0Mobius N =
-    if N = 0 then 0 else if Squarefree N then (-1) ^ N.primeFactors.card else 0 := rfl
-
-/-- `gamma0Mobius N` agrees with `ArithmeticFunction.moebius N` for all $N \in \mathbb{N}$. -/
-theorem gamma0Mobius_eq_moebius (N : ℕ) : gamma0Mobius N = ArithmeticFunction.moebius N := by
-  rw [gamma0Mobius_def]
-  rcases eq_or_ne N 0 with rfl | hN; · simp
-  rw [ite_eq_right hN]
-  by_cases hsq : Squarefree N
-  · rw [ite_eq_left hsq, ArithmeticFunction.moebius_apply_of_squarefree hsq,
-      ← (ArithmeticFunction.cardDistinctFactors_eq_cardFactors_iff_squarefree hN).mpr hsq,
-      ArithmeticFunction.cardDistinctFactors_eq_length_dedup_primeFactorsList,
-      ← List.card_toFinset]; rfl
-  · rw [ite_eq_right hsq, ArithmeticFunction.moebius_eq_zero_of_not_squarefree hsq]
-
 /-- Computable rational Martin dimension expression for $S_{2k}^{\mathrm{new}}(\Gamma_0(N))$. -/
 @[expose] def martinNewCuspDimRat (N k : ℕ) : ℚ :=
   ((2 * (k : ℚ) - 1) / 12) * (gamma0PsiNew N : ℚ) - (1 / 2 : ℚ) * (gamma0CuspNew N : ℚ) +
     cuspDimCoeff2 k * (gamma0Elliptic2New N : ℚ) +
-    cuspDimCoeff3 k * (gamma0Elliptic3New N : ℚ) + (if k = 1 then (gamma0Mobius N : ℚ) else 0)
+    cuspDimCoeff3 k * (gamma0Elliptic3New N : ℚ) +
+    (if k = 1 then (ArithmeticFunction.moebius N : ℚ) else 0)
 
 /-- Defining formula for `PaperLib.ModularForm.martinNewCuspDimRat`. -/
 theorem martinNewCuspDimRat_def (N k : ℕ) : martinNewCuspDimRat N k =
     ((2 * (k : ℚ) - 1) / 12) * (gamma0PsiNew N : ℚ) - (1 / 2 : ℚ) * (gamma0CuspNew N : ℚ) +
       cuspDimCoeff2 k * (gamma0Elliptic2New N : ℚ) +
       cuspDimCoeff3 k * (gamma0Elliptic3New N : ℚ) +
-      (if k = 1 then (gamma0Mobius N : ℚ) else 0) := rfl
+      (if k = 1 then (ArithmeticFunction.moebius N : ℚ) else 0) := rfl
 
 private abbrev moebiusSq : ArithmeticFunction ℤ :=
   ArithmeticFunction.moebius * ArithmeticFunction.moebius
@@ -748,12 +724,12 @@ private lemma gamma0Elliptic3New_eq_sum_moebiusSq (N : ℕ) :
     ite_eq_right (show r ≠ 0 by omega)]
   exact ellipticNew_prime_pow_step 3 3 p r hr
 
-private lemma gamma0Mobius_eq_sum_moebiusSq {N : ℕ} (hN : 1 ≤ N) :
-    gamma0Mobius N = ∑ M ∈ N.divisors, moebiusSq (N / M) := by
+private lemma moebius_eq_sum_moebiusSq {N : ℕ} (hN : 1 ≤ N) :
+    ArithmeticFunction.moebius N = ∑ M ∈ N.divisors, moebiusSq (N / M) := by
   have hN0 : N ≠ 0 := Nat.one_le_iff_ne_zero.mp hN
   have hmul : (moebiusSq * (ζ : ArithmeticFunction ℤ)) N = ArithmeticFunction.moebius N := by
     rw [moebiusSq, mul_assoc, ArithmeticFunction.moebius_mul_coe_zeta, mul_one]
-  rw [gamma0Mobius_eq_moebius, ← hmul, ArithmeticFunction.mul_apply,
+  rw [← hmul, ArithmeticFunction.mul_apply,
     Nat.sum_divisorsAntidiagonal' fun x y ↦ moebiusSq x * (ζ : ArithmeticFunction ℤ) y]
   refine Finset.sum_congr rfl fun M hM ↦ ?_
   have hM0 : M ≠ 0 := ne_zero_of_dvd_ne_zero hN0 (Nat.dvd_of_mem_divisors hM)
@@ -778,10 +754,10 @@ theorem martinNewCuspDimRat_eq_sum_moebius_sq {N : ℕ} (hN : 1 ≤ N) (k : ℕ)
   have hell3 : (gamma0Elliptic3New N : ℚ) =
       ∑ M ∈ N.divisors, (moebiusSq (N / M) : ℚ) * (gamma0Elliptic3Count M : ℚ) := by
     exact_mod_cast gamma0Elliptic3New_eq_sum_moebiusSq N
-  have hmob : (if k = 1 then (gamma0Mobius N : ℚ) else 0) =
+  have hmob : (if k = 1 then (ArithmeticFunction.moebius N : ℚ) else 0) =
       ∑ M ∈ N.divisors, (moebiusSq (N / M) : ℚ) * (if k = 1 then 1 else 0) := by
     by_cases hk : k = 1
-    · simp only [hk, ↓reduceIte, mul_one]; exact_mod_cast gamma0Mobius_eq_sum_moebiusSq hN
+    · simp only [hk, ↓reduceIte, mul_one]; exact_mod_cast moebius_eq_sum_moebiusSq hN
     · simp [hk]
   rw [martinNewCuspDimRat_def, hpsi, hcusp, hell2, hell3, hmob]
   simp only [shimuraCuspDimRat_def, Finset.mul_sum, ← Finset.sum_sub_distrib,
@@ -960,47 +936,12 @@ theorem finrank_cuspForm_gamma0_one {k : ℕ} (hk : 1 ≤ k) :
 /-- Every cusp form of odd weight on $\Gamma_0(N)$ vanishes because $-I \in \Gamma_0(N)$. -/
 theorem cuspForm_gamma0_eq_zero_of_odd {N : ℕ} {k : ℤ} (hk : Odd k)
     (f : CuspForm ((CongruenceSubgroup.Gamma0 N).map (Matrix.SpecialLinearGroup.mapGL ℝ)) k) :
-    f = 0 := by
-  have hinv : (⇑f : ℍ → ℂ) ∣[k] (-1 : SL(2, ℤ)) = ⇑f :=
-    SlashInvariantFormClass.SL_slash_eq f (-1) CongruenceSubgroup.neg_one_mem_Gamma0
-  rw [TauCeti.ModularForm.SL_slash_neg, SlashAction.slash_one] at hinv
-  obtain ⟨m, rfl⟩ := hk
-  have hpow : (-1 : ℂ) ^ (2 * m + 1) = -1 := by
-    rw [zpow_add₀ (by norm_num), _root_.zpow_mul, show (-1 : ℂ) ^ (2 : ℤ) = 1 by norm_num,
-      _root_.one_zpow, one_mul, zpow_one]
-  rw [hpow, neg_one_smul] at hinv; ext z
-  have hz : -(f z) = f z := congrFun hinv z
-  change f z = 0; linear_combination -(1 / 2 : ℂ) * hz
-
-/-- Every cusp form of nonpositive weight $k \le 0$ on $\Gamma_0(N)$ ($N \neq 0$) vanishes
-identically by the general-level Sturm bound and cuspidal vanishing at $\infty$. -/
-theorem cuspForm_gamma0_eq_zero_of_nonpos {N : ℕ} [NeZero N] {k : ℤ} (hk : k ≤ 0)
-    (f : CuspForm ((CongruenceSubgroup.Gamma0 N).map (Matrix.SpecialLinearGroup.mapGL ℝ)) k) :
-    f = 0 := by
-  let 𝒢 := (CongruenceSubgroup.Gamma0 N).map (Matrix.SpecialLinearGroup.mapGL ℝ)
-  have hh : 0 < 𝒢.strictWidthInfty := TauCeti.Subgroup.strictWidthInfty_pos_of_finiteRelIndex
-  have hper : 𝒢.strictWidthInfty ∈ 𝒢.strictPeriods := 𝒢.strictWidthInfty_mem_strictPeriods
-  apply CuspForm.toModularFormₗ_injective; rw [map_zero]
-  refine ModularForm.eq_of_coeff_eq_of_lt_sturmLength f.toModularFormₗ 0 fun i hi ↦ ?_
-  have hlen : ModularForm.sturmLength 𝒢 k = 1 := by
-    rw [ModularForm.sturmLength_def,
-      Int.toNat_of_nonpos (mul_nonpos_of_nonpos_of_nonneg hk (Nat.cast_nonneg _))]
-  change i < ModularForm.sturmLength 𝒢 k at hi; rw [hlen] at hi
-  obtain rfl : i = 0 := by omega
-  have hcoe : (⇑(f.toModularFormₗ) : ℍ → ℂ) = ⇑f := funext (CuspForm.toModularFormₗ_apply f)
-  rw [hcoe, CuspFormClass.qExpansion_coeff_zero f hh hper,
-    ← TauCeti.ModularForm.qExpansionLinearMap_apply hh hper (0 : ModularForm 𝒢 k),
-    map_zero, map_zero]
-
-/-- For $N \neq 0$ and $k \le 0$, $\dim_{\mathbb{C}} S_k(\Gamma_0(N)) = 0$. -/
-theorem finrank_cuspForm_gamma0_eq_zero_of_nonpos {N : ℕ} [NeZero N] {k : ℤ} (hk : k ≤ 0) :
-    Module.finrank ℂ
-      (CuspForm ((CongruenceSubgroup.Gamma0 N).map (Matrix.SpecialLinearGroup.mapGL ℝ)) k) = 0 := by
-  have : Subsingleton
-      (CuspForm ((CongruenceSubgroup.Gamma0 N).map (Matrix.SpecialLinearGroup.mapGL ℝ)) k) :=
-    ⟨fun f g ↦ (cuspForm_gamma0_eq_zero_of_nonpos hk f).trans
-      (cuspForm_gamma0_eq_zero_of_nonpos hk g).symm⟩
-  exact Module.finrank_zero_of_subsingleton
+    f = 0 :=
+  CuspForm.toModularFormₗ_injective <|
+    (ModularForm.eq_zero_of_neg_one_mem
+      (Subgroup.mem_map.mpr ⟨-1, CongruenceSubgroup.neg_one_mem_Gamma0,
+        (mapGL_neg (1 : SL(2, ℤ))).trans (by simp)⟩)
+      hk f.toModularFormₗ).trans (map_zero _).symm
 
 /-- **Sharpness of $k \ge 1$ in Shimura's cusp-form dimension formula**: at $(N, k) = (2, 0)$,
 `shimuraCuspDimRat 2 0 = -1` whereas $\dim_{\mathbb{C}} S_0(\Gamma_0(2)) = 0$. -/
@@ -1009,7 +950,7 @@ theorem shimuraCuspDimRat_zero_ne_finrank :
       ((Module.finrank ℂ
           (CuspForm ((CongruenceSubgroup.Gamma0 2).map (Matrix.SpecialLinearGroup.mapGL ℝ))
             0) : ℕ) : ℚ) := by
-  rw [finrank_cuspForm_gamma0_eq_zero_of_nonpos (le_refl 0), Nat.cast_zero, shimuraCuspDimRat_def,
+  rw [CuspForm.finrank_eq_zero_of_weight_nonpos (le_refl 0), Nat.cast_zero, shimuraCuspDimRat_def,
     show gamma0Psi 2 = 3 by decide +kernel, show gamma0CuspCount 2 = 2 by decide +kernel,
     show gamma0Elliptic2Count 2 = 1 by decide +kernel,
     show gamma0Elliptic3Count 2 = 0 by decide +kernel, cuspDimCoeff2_def, cuspDimCoeff3_def]

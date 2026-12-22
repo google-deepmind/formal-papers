@@ -409,9 +409,9 @@ theorem integral_heatKernel_mul_heatKernel {u v : ℝ} (hu : 0 < u) (hv : 0 < v)
 
 private lemma integrable_heatKernel_mul_heatKernel {u v : ℝ} (hu : 0 < u) (hv : 0 < v) (x y : ℝ) :
     Integrable (fun z : ℝ ↦ heatKernel u (x - z) * heatKernel v (y - z)) volume :=
-  ((memLp_heatKernel (E := ℝ) hu (q := 2)).comp_measurePreserving
+  ((memLp_heatKernel (E := ℝ) hu (q := 2) (by norm_num)).comp_measurePreserving
     (volume.measurePreserving_sub_left x)).integrable_mul
-    ((memLp_heatKernel (E := ℝ) hv (q := 2)).comp_measurePreserving
+    ((memLp_heatKernel (E := ℝ) hv (q := 2) (by norm_num)).comp_measurePreserving
       (volume.measurePreserving_sub_left y))
 
 /-- Squared $L^2(\mathbb{R})$ norm of the shifted one-dimensional heat kernel: for $u > 0$ and

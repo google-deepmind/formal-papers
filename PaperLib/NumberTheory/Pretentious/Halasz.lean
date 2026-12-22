@@ -488,7 +488,7 @@ lemma sum_primes_gt_one_div_rpow_le {v : ℝ} (hv : 2 ≤ v) (S : Finset ℕ)
     calc ∑ j ∈ Finset.range J, Real.exp (-((j + 1 : ℕ) : ℝ))
         ≤ ∑ j ∈ Finset.range J, (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ j := Finset.sum_le_sum fun j _ ↦ by
           rw [show -((j + 1 : ℕ) : ℝ) = -1 + (j : ℝ) * (-1) by push_cast; ring, Real.exp_add,
-            Real.exp_nat_mul]
+            Real.exp_natCast_mul]
           exact mul_le_mul he1 (pow_le_pow_left₀ (Real.exp_pos _).le he1 j) (by positivity)
             (by positivity)
       _ ≤ ∑' j : ℕ, (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ j :=
@@ -545,10 +545,7 @@ theorem exists_norm_LSeries_le_log_mul_exp_neg_distanceSq :
     by_cases hn : n = 0; · subst hn; simp [a]
     simp only [a, LSeries.term_of_ne_zero (mul_ne_zero hm hn), LSeries.term_of_ne_zero hm,
       LSeries.term_of_ne_zero hn, hmul.2 hcop, Nat.cast_mul]
-    have hcp : ((m : ℂ) * (n : ℂ)) ^ s = (m : ℂ) ^ s * (n : ℂ) ^ s := by
-      simpa only [Complex.ofReal_natCast] using
-        Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg m) (Nat.cast_nonneg n) s
-    rw [hcp]; ring
+    rw [Complex.natCast_mul_cpow]; ring
   have hsum : Summable (fun n ↦ ‖a n‖) :=
     (LSeriesSummable_of_bounded_of_one_lt_re (f := fun n ↦ f n) (m := 1)
       (fun n _ ↦ hf n) (by rwa [hs_re])).norm
@@ -557,7 +554,7 @@ theorem exists_norm_LSeries_le_log_mul_exp_neg_distanceSq :
       Real.exp ((f p * starRingEnd ℂ (archTwist t p)).re / ((p : ℕ) : ℝ) ^ σ +
         5 / ((p : ℕ) : ℝ) ^ 2) := fun p ↦ by
     set q : ℕ := (p : ℕ)
-    have hpr : q.Prime := p.2; have hp2 : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hpr.two_le
+    have hpr : q.Prime := p.property; have hp2 : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hpr.two_le
     have hp_pos : (0 : ℝ) < (q : ℝ) := by linarith
     have ha_norm : ∀ e : ℕ, ‖a (q ^ e)‖ ≤ (1 / (q : ℝ)) ^ e := fun e ↦ by
       dsimp only [a]
@@ -613,7 +610,7 @@ theorem exists_norm_LSeries_le_log_mul_exp_neg_distanceSq :
     have h1z : ‖1 + z‖ ≤ Real.exp (z.re + ‖z‖ ^ 2 / 2) := by
       have hsq : ‖1 + z‖ ^ 2 ≤ (Real.exp (z.re + ‖z‖ ^ 2 / 2)) ^ 2 := by
         rw [← Complex.normSq_eq_norm_sq, Complex.normSq_add, Complex.normSq_one,
-          Complex.normSq_eq_norm_sq, one_mul, Complex.conj_re, ← Real.exp_nat_mul]
+          Complex.normSq_eq_norm_sq, one_mul, Complex.conj_re, ← Real.exp_natCast_mul]
         have : 1 + ‖z‖ ^ 2 + 2 * z.re = (2 * (z.re + ‖z‖ ^ 2 / 2)) + 1 := by ring
         rw [this]; simpa [Nat.cast_ofNat] using Real.add_one_le_exp (2 * (z.re + ‖z‖ ^ 2 / 2))
       nlinarith [norm_nonneg (1 + z), Real.exp_pos (z.re + ‖z‖ ^ 2 / 2)]
@@ -624,7 +621,7 @@ theorem exists_norm_LSeries_le_log_mul_exp_neg_distanceSq :
       calc (1 / 2 : ℝ) ≤ Real.exp (-(1 / 2 : ℝ)) := by
             rw [Real.exp_neg, le_inv_comm₀ (by norm_num) (Real.exp_pos _)]
             have hsq : (Real.exp (1 / 2 : ℝ)) ^ 2 = Real.exp 1 := by
-              rw [← Real.exp_nat_mul]; norm_num
+              rw [← Real.exp_natCast_mul]; norm_num
             nlinarith [Real.exp_pos (1 / 2 : ℝ), Real.exp_one_lt_d9]
         _ ≤ Real.exp (z.re + ‖z‖ ^ 2 / 2) := Real.exp_le_exp.mpr (by nlinarith [sq_nonneg ‖z‖])
     have hz_sq : ‖z‖ ^ 2 / 2 ≤ 1 / (q : ℝ) ^ 2 := by
@@ -650,7 +647,7 @@ theorem exists_norm_LSeries_le_log_mul_exp_neg_distanceSq :
           exact Real.exp_le_exp.mpr (by
             linarith [hz_sq, show 1 / (q : ℝ) ^ 2 + 4 / (q : ℝ) ^ 2 = 5 / (q : ℝ) ^ 2 by ring])
   let emb : {q // q ∈ primesInRange 0 v} ↪ Nat.Primes :=
-    ⟨fun q ↦ ⟨q.1, (mem_primesInRange.mp q.2).1⟩,
+    ⟨fun q ↦ ⟨q.val, (mem_primesInRange.mp q.property).1⟩,
      fun _ _ h ↦ Subtype.ext (congrArg (fun x : Nat.Primes ↦ (x : ℕ)) h)⟩
   let P₀ : Finset Nat.Primes := (primesInRange 0 v).attach.map emb
   have hfin : ∀ P : Finset Nat.Primes, P₀ ⊆ P → ‖∏ p ∈ P, ∑' e : ℕ, a ((p : ℕ) ^ e)‖ ≤
@@ -658,10 +655,10 @@ theorem exists_norm_LSeries_le_log_mul_exp_neg_distanceSq :
     intro P hP₀
     let Q : Finset ℕ := P.image (fun p : Nat.Primes ↦ (p : ℕ))
     have hQ_pr : ∀ p ∈ Q, p.Prime := fun p hp ↦ by
-      rcases Finset.mem_image.mp hp with ⟨q, _, rfl⟩; exact q.2
+      rcases Finset.mem_image.mp hp with ⟨q, _, rfl⟩; exact q.property
     have hQle_eq : Q.filter (fun p : ℕ ↦ (p : ℝ) ≤ v) = primesInRange 0 v := by
       ext p; simp only [Finset.mem_filter, Q, Finset.mem_image, mem_primesInRange]; constructor
-      · rintro ⟨⟨q, _, rfl⟩, hqv⟩; exact ⟨q.2, Nat.cast_pos.mpr q.2.pos, hqv⟩
+      · rintro ⟨⟨q, _, rfl⟩, hqv⟩; exact ⟨q.property, Nat.cast_pos.mpr q.property.pos, hqv⟩
       · rintro ⟨hpr, _, hpv⟩
         have hmem : (⟨p, hpr⟩ : Nat.Primes) ∈ P₀ := Finset.mem_map.mpr
           ⟨⟨p, mem_primesInRange.mpr ⟨hpr, Nat.cast_pos.mpr hpr.pos, hpv⟩⟩,
@@ -865,7 +862,7 @@ theorem integral_norm_LSeries_div_sq_eq {a : ℕ → ℂ} {M r σ : ℝ} (hM : 0
       calc ‖g y‖ ^ 2 ≤ (M * Real.exp (-(σ - r) * y)) ^ 2 :=
             pow_le_pow_left₀ (norm_nonneg _) (hg_bound y hy) 2
         _ = M ^ 2 * Real.exp (-(2 * (σ - r)) * y) := by
-            rw [mul_pow, ← Real.exp_nat_mul]; congr 2; push_cast; ring
+            rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; push_cast; ring
     · simp [g, Set.indicator_of_notMem (Set.notMem_Ioi.mpr (not_lt.mp hy))]
   have hO : (fun n : ℕ ↦ ∑ k ∈ Finset.Icc 1 n, ‖a k‖) =O[atTop] fun n : ℕ ↦ (n : ℝ) ^ r :=
     Asymptotics.isBigO_iff.mpr ⟨M, Filter.Eventually.of_forall fun n ↦ by
@@ -909,7 +906,7 @@ theorem integral_norm_LSeries_div_sq_eq {a : ℕ → ℂ} {M r σ : ℝ} (hM : 0
     by_cases hy : 0 < y
     · have hy' : y ∈ Set.Ioi (0 : ℝ) := hy
       simp only [g, Set.indicator_of_mem hy', norm_mul, Complex.norm_real,
-        Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, ← Real.exp_nat_mul]
+        Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, ← Real.exp_natCast_mul]
       congr 2; push_cast; ring
     · simp [g, Set.indicator_of_notMem (Set.notMem_Ioi.mpr (not_lt.mp hy))]
   rw [hL2]
@@ -994,91 +991,96 @@ theorem exists_integral_norm_LSeries_div_sq_tail_le :
   have hblock : ∀ t₀ D : ℝ, 0 ≤ D →
       ∫ t in t₀..(t₀ + D), ‖LSeries f ((σ : ℂ) + Complex.I * t)‖ ^ 2 ≤
         2 * D + 6 * Real.pi * (1 + 1 / (2 * (σ - 1))) := fun t₀ D hD ↦ by
-    let coeff : ∀ {N : ℕ}, Fin N → ℂ := fun i ↦ f (i.1 + 1) / ((((i.1 + 1 : ℕ) : ℝ) ^ σ : ℝ) : ℂ)
+    let coeff : ∀ {N : ℕ}, Fin N → ℂ :=
+        fun i ↦ f (i.val + 1) / ((((i.val + 1 : ℕ) : ℝ) ^ σ : ℝ) : ℂ)
     let F : ℕ → ℝ → ℂ := fun N t ↦ ∑ i : Fin N, coeff i *
-      Complex.exp (-((Real.log ((i.1 + 1 : ℕ) : ℝ) * t : ℝ) : ℂ) * Complex.I)
+      Complex.exp (-((Real.log ((i.val + 1 : ℕ) : ℝ) * t : ℝ) : ℂ) * Complex.I)
     have hF_eq : ∀ N t, F N t = ∑ n ∈ Finset.Icc 1 N, LSeries.term f ((σ : ℂ) + Complex.I * t) n :=
-      fun N t ↦ Finset.sum_nbij (fun i : Fin N ↦ i.1 + 1)
-        (fun i _ ↦ Finset.mem_Icc.mpr ⟨Nat.succ_pos _, i.2⟩)
+      fun N t ↦ Finset.sum_nbij (fun i : Fin N ↦ i.val + 1)
+        (fun i _ ↦ Finset.mem_Icc.mpr ⟨Nat.succ_pos _, i.isLt⟩)
         (fun _ _ _ _ h ↦ Fin.ext (by dsimp at h; omega))
         (fun n hn ↦ ⟨⟨n - 1, by have := Finset.mem_Icc.mp hn; omega⟩,
           Finset.mem_univ _, by dsimp; have := Finset.mem_Icc.mp hn; omega⟩)
         fun i _ ↦ by
-          have hpos : (0 : ℝ) < ((i.1 + 1 : ℕ) : ℝ) := by positivity
+          have hpos : (0 : ℝ) < ((i.val + 1 : ℕ) : ℝ) := by positivity
           dsimp only [coeff]
-          rw [LSeries.term_of_ne_zero (Nat.succ_ne_zero i.1),
-            Complex.cpow_add _ _ (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero i.1)),
-            show (((i.1 + 1 : ℕ) : ℂ)) ^ (σ : ℂ) = ((((i.1 + 1 : ℕ) : ℝ) ^ σ : ℝ) : ℂ) from
+          rw [LSeries.term_of_ne_zero (Nat.succ_ne_zero i.val),
+            Complex.cpow_add _ _ (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero i.val)),
+            show (((i.val + 1 : ℕ) : ℂ)) ^ (σ : ℂ) = ((((i.val + 1 : ℕ) : ℝ) ^ σ : ℝ) : ℂ) from
               (Complex.ofReal_cpow hpos.le σ).symm,
-            Complex.cpow_def_of_ne_zero (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero i.1)),
+            Complex.cpow_def_of_ne_zero (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero i.val)),
             ← Complex.ofReal_natCast, ← Complex.ofReal_log hpos.le,
             div_mul_eq_div_div, div_eq_mul_inv (f _ / _) (Complex.exp _), ← Complex.exp_neg]
           congr 2; push_cast; ring
     have hF_mv : ∀ N : ℕ, ∫ t in t₀..(t₀ + D), ‖F N t‖ ^ 2 ≤
         2 * D + 6 * Real.pi * (1 + 1 / (2 * (σ - 1))) := fun N ↦ by
-      let freq : Fin N → ℝ := fun i ↦ Real.log ((i.1 + 1 : ℕ) : ℝ)
-      let δ : Fin N → ℝ := fun i ↦ 1 / (2 * ((i.1 + 1 : ℕ) : ℝ))
+      let freq : Fin N → ℝ := fun i ↦ Real.log ((i.val + 1 : ℕ) : ℝ)
+      let δ : Fin N → ℝ := fun i ↦ 1 / (2 * ((i.val + 1 : ℕ) : ℝ))
       have hsp : AnalyticNumberTheory.IsMinSpacedBy freq δ := by
         rw [AnalyticNumberTheory.isMinSpacedBy_iff]
         refine ⟨fun i ↦ by positivity, fun m n hmn ↦ ?_⟩
-        have hm_pos : (0 : ℝ) < ((m.1 + 1 : ℕ) : ℝ) := by positivity
-        have hn_pos : (0 : ℝ) < ((n.1 + 1 : ℕ) : ℝ) := by positivity
+        have hm_pos : (0 : ℝ) < ((m.val + 1 : ℕ) : ℝ) := by positivity
+        have hn_pos : (0 : ℝ) < ((n.val + 1 : ℕ) : ℝ) := by positivity
         dsimp only [freq, δ]
         rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hmn) with hlt | hgt
-        · have hmn1 : ((m.1 + 1 : ℕ) : ℝ) ≤ (n.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
-          have hrat : ((m.1 + 1 : ℕ) : ℝ) / ((n.1 + 1 : ℕ) : ℝ) ≤ 1 - 1 / ((n.1 + 1 : ℕ) : ℝ) := by
+        · have hmn1 : ((m.val + 1 : ℕ) : ℝ) ≤ (n.val : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
+          have hrat : ((m.val + 1 : ℕ) : ℝ) / ((n.val + 1 : ℕ) : ℝ) ≤
+              1 - 1 / ((n.val + 1 : ℕ) : ℝ) := by
             rw [div_le_iff₀ hn_pos]; push_cast at hmn1 ⊢; field_simp; linarith
           have h1 := Real.log_le_sub_one_of_pos (div_pos hm_pos hn_pos)
           rw [Real.log_div hm_pos.ne' hn_pos.ne'] at h1
-          have h1p : (0 : ℝ) < 1 / ((n.1 + 1 : ℕ) : ℝ) := by positivity
+          have h1p : (0 : ℝ) < 1 / ((n.val + 1 : ℕ) : ℝ) := by positivity
           rw [abs_of_neg (by linarith)]
-          have : 1 / (2 * ((n.1 + 1 : ℕ) : ℝ)) ≤ 1 / ((n.1 + 1 : ℕ) : ℝ) := by gcongr; linarith
+          have : 1 / (2 * ((n.val + 1 : ℕ) : ℝ)) ≤ 1 / ((n.val + 1 : ℕ) : ℝ) := by gcongr; linarith
           linarith
-        · have hnm1 : ((n.1 + 2 : ℕ) : ℝ) ≤ ((m.1 + 1 : ℕ) : ℝ) := by
-            exact_mod_cast (by omega : n.1 + 2 ≤ m.1 + 1)
-          have hrat : ((n.1 + 1 : ℕ) : ℝ) / ((m.1 + 1 : ℕ) : ℝ) ≤ 1 - 1 / ((n.1 + 2 : ℕ) : ℝ) := by
-            calc ((n.1 + 1 : ℕ) : ℝ) / ((m.1 + 1 : ℕ) : ℝ)
-                ≤ ((n.1 + 1 : ℕ) : ℝ) / ((n.1 + 2 : ℕ) : ℝ) :=
+        · have hnm1 : ((n.val + 2 : ℕ) : ℝ) ≤ ((m.val + 1 : ℕ) : ℝ) := by
+            exact_mod_cast (by omega : n.val + 2 ≤ m.val + 1)
+          have hrat : ((n.val + 1 : ℕ) : ℝ) / ((m.val + 1 : ℕ) : ℝ) ≤
+              1 - 1 / ((n.val + 2 : ℕ) : ℝ) := by
+            calc ((n.val + 1 : ℕ) : ℝ) / ((m.val + 1 : ℕ) : ℝ)
+                ≤ ((n.val + 1 : ℕ) : ℝ) / ((n.val + 2 : ℕ) : ℝ) :=
                   div_le_div_of_nonneg_left hn_pos.le (by positivity) hnm1
-              _ = 1 - 1 / ((n.1 + 2 : ℕ) : ℝ) := by push_cast; field_simp; ring
+              _ = 1 - 1 / ((n.val + 2 : ℕ) : ℝ) := by push_cast; field_simp; ring
           have h1 := Real.log_le_sub_one_of_pos (div_pos hn_pos hm_pos)
           rw [Real.log_div hn_pos.ne' hm_pos.ne'] at h1
-          have h1p : (0 : ℝ) < 1 / ((n.1 + 2 : ℕ) : ℝ) := by positivity
-          have hhalf : 1 / (2 * ((n.1 + 1 : ℕ) : ℝ)) ≤ 1 / ((n.1 + 2 : ℕ) : ℝ) :=
+          have h1p : (0 : ℝ) < 1 / ((n.val + 2 : ℕ) : ℝ) := by positivity
+          have hhalf : 1 / (2 * ((n.val + 1 : ℕ) : ℝ)) ≤ 1 / ((n.val + 2 : ℕ) : ℝ) :=
             div_le_div_of_nonneg_left zero_le_one (by positivity) (by push_cast; linarith)
           rw [abs_of_pos (by linarith)]; linarith
       have hmv := AnalyticNumberTheory.intervalIntegral_norm_expSum_sq_le hsp (coeff (N := N)) t₀ hD
       have hterm : ∀ i : Fin N, ‖coeff i‖ ^ 2 * (D + 3 * Real.pi / δ i) ≤
-          D * (1 / ((i.1 + 1 : ℕ) : ℝ) ^ (1 + (1 : ℝ))) +
-            6 * Real.pi * (1 / ((i.1 + 1 : ℕ) : ℝ) ^ (1 + (2 * (σ - 1)))) := fun i ↦ by
-        have hk_ge1 : (1 : ℝ) ≤ ((i.1 + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos i.1
-        have hk_pos : (0 : ℝ) < ((i.1 + 1 : ℕ) : ℝ) := by positivity
-        have hbn : ‖coeff i‖ ^ 2 ≤ 1 / ((i.1 + 1 : ℕ) : ℝ) ^ (2 * σ) := by
+          D * (1 / ((i.val + 1 : ℕ) : ℝ) ^ (1 + (1 : ℝ))) +
+            6 * Real.pi * (1 / ((i.val + 1 : ℕ) : ℝ) ^ (1 + (2 * (σ - 1)))) := fun i ↦ by
+        have hk_ge1 : (1 : ℝ) ≤ ((i.val + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos i.val
+        have hk_pos : (0 : ℝ) < ((i.val + 1 : ℕ) : ℝ) := by positivity
+        have hbn : ‖coeff i‖ ^ 2 ≤ 1 / ((i.val + 1 : ℕ) : ℝ) ^ (2 * σ) := by
           dsimp only [coeff]
           rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (by positivity), div_pow,
-            show (((i.1 + 1 : ℕ) : ℝ) ^ σ) ^ 2 = ((i.1 + 1 : ℕ) : ℝ) ^ (2 * σ) by
+            show (((i.val + 1 : ℕ) : ℝ) ^ σ) ^ 2 = ((i.val + 1 : ℕ) : ℝ) ^ (2 * σ) by
               rw [← Real.rpow_natCast, ← Real.rpow_mul hk_pos.le]; congr 1; push_cast; ring]
           simpa using div_le_div_of_nonneg_right
             (pow_le_pow_left₀ (norm_nonneg _) (hf _) 2) (by positivity)
-        have h1 : (1 : ℝ) / ((i.1 + 1 : ℕ) : ℝ) ^ (2 * σ) ≤
-            1 / ((i.1 + 1 : ℕ) : ℝ) ^ (1 + (1 : ℝ)) :=
+        have h1 : (1 : ℝ) / ((i.val + 1 : ℕ) : ℝ) ^ (2 * σ) ≤
+            1 / ((i.val + 1 : ℕ) : ℝ) ^ (1 + (1 : ℝ)) :=
           div_le_div_of_nonneg_left zero_le_one (by positivity)
             (Real.rpow_le_rpow_of_exponent_le hk_ge1 (by linarith))
-        have h2 : (1 / ((i.1 + 1 : ℕ) : ℝ) ^ (2 * σ)) * ((i.1 + 1 : ℕ) : ℝ) =
-            1 / ((i.1 + 1 : ℕ) : ℝ) ^ (1 + (2 * (σ - 1))) := by
+        have h2 : (1 / ((i.val + 1 : ℕ) : ℝ) ^ (2 * σ)) * ((i.val + 1 : ℕ) : ℝ) =
+            1 / ((i.val + 1 : ℕ) : ℝ) ^ (1 + (2 * (σ - 1))) := by
           rw [show (1 + 2 * (σ - 1) : ℝ) = 2 * σ - 1 by ring, Real.rpow_sub hk_pos,
             Real.rpow_one]; field_simp
-        rw [show 3 * Real.pi / δ i = 6 * Real.pi * ((i.1 + 1 : ℕ) : ℝ) by
+        rw [show 3 * Real.pi / δ i = 6 * Real.pi * ((i.val + 1 : ℕ) : ℝ) by
           dsimp only [δ]; field_simp; ring]
-        calc _ ≤ (1 / ((i.1 + 1 : ℕ) : ℝ) ^ (2 * σ)) * (D + 6 * Real.pi * ((i.1 + 1 : ℕ) : ℝ)) :=
+        calc _ ≤ (1 / ((i.val + 1 : ℕ) : ℝ) ^ (2 * σ)) * (D + 6 * Real.pi * ((i.val +
+            1 : ℕ) : ℝ)) :=
               mul_le_mul_of_nonneg_right hbn (by positivity)
-          _ = D * (1 / ((i.1 + 1 : ℕ) : ℝ) ^ (2 * σ)) +
-                6 * Real.pi * ((1 / ((i.1 + 1 : ℕ) : ℝ) ^ (2 * σ)) * ((i.1 + 1 : ℕ) : ℝ)) := by ring
+          _ = D * (1 / ((i.val + 1 : ℕ) : ℝ) ^ (2 * σ)) +
+                6 * Real.pi * ((1 / ((i.val + 1 : ℕ) : ℝ) ^ (2 * σ)) * ((i.val + 1 : ℕ) : ℝ)) :=
+                    by ring
           _ ≤ _ := by rw [h2]; gcongr
-      have hre : ∀ α : ℝ, ∑ i : Fin N, (1 : ℝ) / ((i.1 + 1 : ℕ) : ℝ) ^ (1 + α) =
+      have hre : ∀ α : ℝ, ∑ i : Fin N, (1 : ℝ) / ((i.val + 1 : ℕ) : ℝ) ^ (1 + α) =
           ∑ k ∈ Finset.Icc 1 N, (1 : ℝ) / (k : ℝ) ^ (1 + α) := fun α ↦
-        Finset.sum_nbij (fun i : Fin N ↦ i.1 + 1)
-          (fun i _ ↦ Finset.mem_Icc.mpr ⟨Nat.succ_pos _, i.2⟩)
+        Finset.sum_nbij (fun i : Fin N ↦ i.val + 1)
+          (fun i _ ↦ Finset.mem_Icc.mpr ⟨Nat.succ_pos _, i.isLt⟩)
           (fun _ _ _ _ h ↦ Fin.ext (by dsimp at h; omega))
           (fun n hn ↦ ⟨⟨n - 1, by have := Finset.mem_Icc.mp hn; omega⟩,
             Finset.mem_univ _, by dsimp; have := Finset.mem_Icc.mp hn; omega⟩)
@@ -1099,7 +1101,7 @@ theorem exists_integral_norm_LSeries_div_sq_tail_le :
         (fun _ ↦ (∑' n : ℕ, (1 : ℝ) / (n : ℝ) ^ σ) ^ 2)
         (Filter.Eventually.of_forall fun N ↦ (Continuous.aestronglyMeasurable (by
           have hterm : ∀ i : Fin N, Continuous (fun t : ℝ ↦ coeff i *
-                Complex.exp (-((Real.log ((i.1 + 1 : ℕ) : ℝ) * t : ℝ) : ℂ) * Complex.I)) :=
+                Complex.exp (-((Real.log ((i.val + 1 : ℕ) : ℝ) * t : ℝ) : ℂ) * Complex.I)) :=
             fun _ ↦ continuous_const.mul (Complex.continuous_exp.comp (by fun_prop))
           have hFc : Continuous (F N) := by
             change Continuous (fun t : ℝ ↦ ∑ i ∈ (Finset.univ : Finset (Fin N)), _)

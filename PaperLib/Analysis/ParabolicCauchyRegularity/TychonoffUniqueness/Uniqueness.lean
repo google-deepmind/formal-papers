@@ -39,6 +39,11 @@ profile up to its critical blow-up horizon `t = (4 α)⁻¹`.
   `TauCeti.PDE.tendsto_upwardGaussianHeat_atTop`,
   `TauCeti.PDE.tendsto_upwardGaussianHeat_atTop_of_ne_zero`: upward-Gaussian heat solution with
   unbounded Tychonoff growth and finite-time blow-up at `t = (4 α)⁻¹`.
+
+## References
+
+* Roy Burson, *The Navier-Stokes Equation and Helmholtz Decomposition*, arXiv:2302.14852 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -536,7 +541,7 @@ theorem laplacian_upwardGaussianHeat (α t : ℝ) (x : EuclideanSpace ℝ ι) :
   have hfun : (upwardGaussianHeat α t : EuclideanSpace ℝ ι → ℝ) = fun y ↦ ρ (‖y‖ ^ 2) := by
     funext y; simp only [upwardGaussianHeat_def, ρ, c, σ, div_mul_eq_mul_div]
   have hρc : ContDiff ℝ 2 ρ := contDiff_const.mul ((contDiff_const.mul contDiff_id).exp)
-  rw [hfun, hρc.laplacian_comp_norm_sq, finrank_euclideanSpace, hddρ, hdρ]
+  rw [hfun, hρc.contDiffAt.laplacian_comp_norm_sq, finrank_euclideanSpace, hddρ, hdρ]
   dsimp only
   simp only [σ, div_pow]; ring
 

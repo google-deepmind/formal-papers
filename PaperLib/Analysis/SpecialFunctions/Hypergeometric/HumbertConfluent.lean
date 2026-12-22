@@ -2,7 +2,7 @@ module
 
 public import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Appell
 public import PaperLib.Analysis.SpecialFunctions.Hypergeometric.KummerAsymptotics
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import Mathlib.Analysis.Analytic.Binomial
 
@@ -54,6 +54,12 @@ hypergeometric functions $\Phi_2^{(n)}$ and $\Phi_3^{(n+1)}$:
   `Hypergeometric.integral_exp_mul_humbertPhi3_eq_lauricellaPhi3`,
   `Hypergeometric.laplace_lauricellaPhi3_term`,
   `Hypergeometric.tsum_laplace_lauricellaPhi3`.
+
+## References
+
+* Thanh Luan Nguyen, Georges Kaddoum, *Fluctuating Line-of-Sight Fading Distribution:
+  Statistical Characterization and Applications*, arXiv:2408.00575 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

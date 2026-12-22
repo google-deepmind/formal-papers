@@ -54,6 +54,11 @@ arbitrary groups:
   `MonoidHom.TwistedConjClasses.subsingleton_iff_surjective_commutatorMap`
 - `MonoidHom.TwistedConjClasses.subsingleton_multiplicative_zmod_three_witness`,
   `MonoidHom.TwistedConjClasses.nontrivial_multiplicative_int_id_witness`
+
+## References
+
+* Alex Evetts, Maarten Lathouwers, *Twisted conjugacy growth series of virtually abelian
+  groups*, arXiv:2410.18753 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

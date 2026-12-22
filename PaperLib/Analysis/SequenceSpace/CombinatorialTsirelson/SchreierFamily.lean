@@ -110,6 +110,8 @@ nested fundamental-sequence system (`nestedFundamentalSeqSystem`,
   Springer, 2016. DOI: `10.1007/978-3-319-31557-7`.
 - J. Lindenstrauss and L. Tzafriri, *Classical Banach Spaces I*, Springer, 1977.
   DOI: `10.1007/978-3-642-66557-8`.
+* Natalia Maślany, *Isometries of combinatorial Tsirelson spaces*, arXiv:2209.00113 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -803,7 +805,7 @@ private theorem insert_mem_schreierFamily_of_finsetLt {sys : Ordinal.{0} → ℕ
     · simpa using singleton_mem_schreierFamily hsys hα p
     · rw [schreierFamily_add_one, mem_schreierSucc_iff] at hins
       rcases hins with hemp | ⟨d, G, hd, hGne, hGmem, hGlow, hGlt, hU⟩
-      · exact (Finset.insert_ne_empty q F hemp).elim
+      · exact ((Finset.insert_nonempty q F).ne_empty hemp).elim
       · let last : Fin d := ⟨d - 1, by omega⟩
         have hq_last : q ∈ G last := by
           have hqU : q ∈ Finset.univ.biUnion G := hU ▸ Finset.mem_insert_self q F
@@ -916,7 +918,7 @@ private theorem insert_mem_schreierFamily_of_finsetLt {sys : Ordinal.{0} → ℕ
     · simpa using singleton_mem_schreierFamily hsys hα p
     · rw [schreierFamily_limit hsys hlim hα, mem_schreierLimit_iff] at hins ⊢
       rcases hins with hemp | ⟨n, hmem_n, hlow_n⟩
-      · exact (Finset.insert_ne_empty q F hemp).elim
+      · exact ((Finset.insert_nonempty q F).ne_empty hemp).elim
       · refine Or.inr ⟨n,
           ih (sys γ n) (hsys.lt_self hlim hα n) (hsys.lt_omega_one hlim hα n) hp hq hmem_n, ?_⟩
         rw [natLeFinset_iff] at hlow_n ⊢
@@ -1088,14 +1090,14 @@ private theorem exists_strictMono_iSup_eq_of_isSuccLimit {α : Ordinal.{0}}
   have hcof : α.cof.ord = ω := by
     rw [Ordinal.cof_eq_aleph0_of_isSuccLimit hlim hα, Cardinal.ord_aleph0]
   obtain ⟨f, hf⟩ := Ordinal.exists_isFundamentalSeq hcof
-  let γ : ℕ+ → Ordinal.{0} := fun n ↦ (f ⟨(n : ℕ), Ordinal.natCast_lt_omega0 (n : ℕ)⟩).1
-  refine ⟨γ, ?_, fun _ ↦ (f _).2, le_antisymm ?_ ?_⟩
+  let γ : ℕ+ → Ordinal.{0} := fun n ↦ (f ⟨(n : ℕ), Ordinal.natCast_lt_omega0 (n : ℕ)⟩).val
+  refine ⟨γ, ?_, fun _ ↦ (f _).property, le_antisymm ?_ ?_⟩
   · intro m n hmn
     exact hf.strictMono (Subtype.mk_lt_mk.mpr (Nat.cast_lt.mpr hmn))
-  · exact Ordinal.iSup_le fun _ ↦ (f _).2.le
+  · exact Ordinal.iSup_le fun _ ↦ (f _).property.le
   · rw [← hf.iSup_eq Ordinal.one_lt_omega0]
     refine Ordinal.iSup_le fun i ↦ ?_
-    obtain ⟨m, hm⟩ := Ordinal.lt_omega0.mp i.2
+    obtain ⟨m, hm⟩ := Ordinal.lt_omega0.mp i.property
     let n : ℕ+ := ⟨m + 1, Nat.succ_pos m⟩
     have hi_le : i ≤ ⟨(n : ℕ), Ordinal.natCast_lt_omega0 (n : ℕ)⟩ :=
       Subtype.mk_le_mk.mpr (by rw [hm]; exact Nat.cast_le.mpr (Nat.le_succ m))

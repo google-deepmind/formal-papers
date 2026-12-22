@@ -440,8 +440,9 @@ exact constant field $k$ satisfies $\gamma(F / k) \le g(F / k) + 1$ (via F. K. S
 and Riemann--Roch). -/
 theorem gonality_le_genus_add_one_of_finite (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) [Finite k] :
-    gonality k F ≤ genus k F + 1 :=
-  gonality_le_genus_add_one hF (exists_divisor_degree_eq_one hF hex)
+    gonality k F ≤ genus k F + 1 := by
+  obtain ⟨_, hD⟩ := exists_divisor_degree_eq_one hF hex
+  exact gonality_le_genus_add_one hF hex hD
 
 /-- **Weil rational-place nonemptiness**: over a finite exact constant field of order $q$, if
 $4 g^2 \le q$, then $F / k$ admits a rational place of degree $1$. -/
@@ -642,30 +643,31 @@ private lemma closedPointCount_ratFunc_eq_card_monic_irreducible (k : Type*) [Fi
   rw [closedPointCount_def]
   let f : {q : k[X] // q.Monic ∧ Irreducible q ∧ q.natDegree = d} →
       {P : Place k (RatFunc k) // P.degree = d} := fun q ↦
-    ⟨Place.adicOfIrreducible q.2.2.1, by rw [Place.degree_adicOfIrreducible]; exact q.2.2.2⟩
+    ⟨Place.adicOfIrreducible q.property.2.1, by rw [Place.degree_adicOfIrreducible]; exact
+        q.property.2.2⟩
   have hbij : Function.Bijective f := by
     constructor
     · intro q₁ q₂ h
-      have hP : Place.adicOfIrreducible q₁.2.2.1 = Place.adicOfIrreducible q₂.2.2.1 :=
+      have hP : Place.adicOfIrreducible q₁.property.2.1 = Place.adicOfIrreducible q₂.property.2.1 :=
         congrArg Subtype.val h
-      have hassoc : Associated q₁.1 q₂.1 :=
-        (Place.adicOfIrreducible_eq_adicOfIrreducible_iff q₁.2.2.1 q₂.2.2.1).mp hP
-      exact Subtype.ext (Polynomial.eq_of_monic_of_associated q₁.2.1 q₂.2.1 hassoc)
+      have hassoc : Associated q₁.val q₂.val :=
+        (Place.adicOfIrreducible_eq_adicOfIrreducible_iff q₁.property.2.1 q₂.property.2.1).mp hP
+      exact Subtype.ext (Polynomial.eq_of_monic_of_associated q₁.property.1 q₂.property.1 hassoc)
     · intro P
-      rcases hopt : (Place.ratFuncEquivMonicIrreducible k).symm P.1 with _ | q
+      rcases hopt : (Place.ratFuncEquivMonicIrreducible k).symm P.val with _ | q
       · exfalso
-        have hinf : Place.infty k = P.1 := by
+        have hinf : Place.infty k = P.val := by
           have h1 := congrArg (Place.ratFuncEquivMonicIrreducible k) hopt
           simpa using h1.symm
-        have hdeg := P.2
+        have hdeg := P.property
         rw [← hinf, Place.degree_infty] at hdeg
         omega
-      · have hP : Place.adicOfIrreducible q.2.2 = P.1 := by
+      · have hP : Place.adicOfIrreducible q.property.2 = P.val := by
           have h1 := congrArg (Place.ratFuncEquivMonicIrreducible k) hopt
           simpa using h1.symm
-        have hdeg : q.1.natDegree = d := by
-          rw [← Place.degree_adicOfIrreducible q.2.2, hP, P.2]
-        exact ⟨⟨q.1, q.2.1, q.2.2, hdeg⟩, Subtype.ext hP⟩
+        have hdeg : q.val.natDegree = d := by
+          rw [← Place.degree_adicOfIrreducible q.property.2, hP, P.property]
+        exact ⟨⟨q.val, q.property.1, q.property.2, hdeg⟩, Subtype.ext hP⟩
   exact (Nat.card_congr (Equiv.ofBijective f hbij)).symm
 
 private lemma irreducible_of_natDegree_eq_two_or_three {F : Type*} [Field F] {f : F[X]}
@@ -804,7 +806,7 @@ theorem closedPointCount_ratFunc_zmod_two_two :
   have _ : Unique {q : (ZMod 2)[X] // q.Monic ∧ Irreducible q ∧ q.natDegree = 2} :=
     { default := ⟨p, hp_mon, hp_irr, hp_deg⟩
       uniq := fun q ↦ Subtype.ext (eq_X_sq_add_X_add_one_of_monic_irreducible_deg_two
-        q.2.1 q.2.2.1 q.2.2.2) }
+        q.property.1 q.property.2.1 q.property.2.2) }
   exact Nat.card_unique
 
 /-- Concrete witness: `RatFunc (ZMod 2)` has exactly `2` closed points of degree `3`
@@ -843,7 +845,7 @@ theorem closedPointCount_ratFunc_zmod_two_three :
           · exact absurd (congrArg Subtype.val h) hne
           · rfl,
         fun q ↦ by
-          rcases eq_deg_three_irred_zmod_two q.2.1 q.2.2.1 q.2.2.2 with h1 | h2
+          rcases eq_deg_three_irred_zmod_two q.property.1 q.property.2.1 q.property.2.2 with h1 | h2
           · exact ⟨true, Subtype.ext h1.symm⟩
           · exact ⟨false, Subtype.ext h2.symm⟩⟩
   rw [← Nat.card_congr e]

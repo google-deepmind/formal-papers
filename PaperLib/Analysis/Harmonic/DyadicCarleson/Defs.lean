@@ -236,7 +236,7 @@ theorem dyadicCarlesonConst_ite_eq_scale_volume (k₁ : ℤ) :
       if TauCeti.dyadicCube k m ⊆ TauCeti.dyadicCube k₀ m₀ then
         (if k = k₁ then volume (TauCeti.dyadicCube k m) else 0) else 0
     have htsum_eq : (∑' p : ℤ × (ι → ℤ), f p.1 p.2) =
-        ∑' m : S, volume (TauCeti.dyadicCube k₁ m.1) := by
+        ∑' m : S, volume (TauCeti.dyadicCube k₁ m.val) := by
       rw [tsum_prod (f := f), tsum_eq_single k₁ (fun k hk ↦ by simp [f, hk]),
         tsum_subtype S (fun m ↦ volume (TauCeti.dyadicCube k₁ m))]
       exact tsum_congr fun m ↦ by simp [f, Set.indicator_apply, S]

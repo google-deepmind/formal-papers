@@ -87,6 +87,12 @@ periodic and vanishing-off-diagonal witnesses:
   `PaperLib.Matrix.vanishingOffDiagFinTwo_trajectory_sub`,
   `PaperLib.Matrix.not_tendsto_consensus_vanishingOffDiagFinTwo`,
   `PaperLib.Matrix.not_isErgodicChain_vanishingOffDiagFinTwo`.
+
+## References
+
+* Brooks Butler, Ciyuan Zhang, Ian Walter, Nishant Nair, Raphael Stern, et al., *The Effect of
+  Population Flow on Epidemic Spread: Analysis and Control*, arXiv:2104.07600 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

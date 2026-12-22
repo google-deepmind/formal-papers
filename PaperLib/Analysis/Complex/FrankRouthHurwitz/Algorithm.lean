@@ -46,6 +46,12 @@ rational-function division):
 * `Polynomial.frankUnnormPivot_witness_stable_quadratic`,
   `Polynomial.not_isComplexHurwitzStable_witness_frankLead_pos_sharpness`: positive and
   sharpness witnesses.
+
+## References
+
+* Anthony Hastir, Riccardo Muolo, *A generalized Routh-Hurwitz criterion for the stability
+  analysis of polynomials with complex coefficients: application to the PI-control of vibrating
+  structures*, arXiv:2307.02823 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -80,6 +80,11 @@ witnesses demonstrating non-vacuity and sharpness:
   `LaurentPolynomial.one_mem_support_zmod2_T_add_T_neg`,
   `LaurentPolynomial.neg_one_mem_support_zmod2_T_add_T_neg`: concrete non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Michael Wilson, *A face-isolation proof of the two-variable Gaussian Moments Conjecture*,
+  arXiv:2607.23887 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -229,8 +234,8 @@ theorem coeff_zero_pow_prime_of_charP {R : Type*} [CommRing R] {p : ℕ} [CharP 
     rw [add_pow_prime_eq' hp, h0, zero_mul, add_zero]
   induction g using LaurentPolynomial.induction_on' with
   | add x y hx hy =>
-    rw [hadd, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hx, hy,
-      AddMonoidAlgebra.coeff_add, Finsupp.add_apply, add_pow_char]
+    rw [hadd, AddMonoidAlgebra.coeff_add, add_apply, hx, hy,
+      AddMonoidAlgebra.coeff_add, add_apply, add_pow_char]
   | C_mul_T n a =>
     rw [mul_pow, ← map_pow, T_pow]
     by_cases hn : n = 0
@@ -239,9 +244,9 @@ theorem coeff_zero_pow_prime_of_charP {R : Type*} [CommRing R] {p : ℕ} [CharP 
     · have hpn : (p : ℤ) * n ≠ 0 := mul_ne_zero (Int.natCast_ne_zero.mpr hp.ne_zero) hn
       have h0 : ((C a * T n : R[T;T⁻¹]).coeff 0) = 0 := by
         rw [← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply,
-          ite_eq_right hn]
+          ite_eq_right (Ne.symm hn)]
       rw [h0, zero_pow hp.ne_zero, ← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single,
-        Finsupp.single_apply, ite_eq_right hpn]
+        Finsupp.single_apply, ite_eq_right hpn.symm]
 
 end CharP
 
@@ -259,8 +264,8 @@ private noncomputable def henselStep {K : Type*} [CommRing K] (f : K[X]) (a : �
     | k + 1 =>
       let err := (if k = 0 then -f else 0) -
         ∑ i : Fin k,
-          (rec (i.1 + 1) (Nat.add_lt_add_right i.isLt 1)).1 *
-            (rec (k - i.1) (Nat.lt_succ_of_le (Nat.sub_le k i.1))).2
+          (rec (i.val + 1) (Nat.add_lt_add_right i.isLt 1)).1 *
+            (rec (k - i.val) (Nat.lt_succ_of_le (Nat.sub_le k i.val))).2
       (err %ₘ X ^ a, err /ₘ X ^ a)
 
 private noncomputable def henselA {K : Type*} [CommRing K] (f : K[X]) (a k : ℕ) : K[X] :=
@@ -283,7 +288,7 @@ private noncomputable def henselErr {K : Type*} [CommRing K] (f : K[X]) (a k : �
 
 private lemma henselErr_eq_fin_sum {K : Type*} [CommRing K] (f : K[X]) (a k : ℕ) :
     henselErr f a k = (if k = 0 then -f else 0) -
-      ∑ i : Fin k, henselA f a (i.1 + 1) * henselB f a (k - i.1) := by
+      ∑ i : Fin k, henselA f a (i.val + 1) * henselB f a (k - i.val) := by
   rw [henselErr, Finset.sum_Ico_eq_sum_range,
     ← Finset.sum_range fun i : ℕ ↦ henselA f a (i + 1) * henselB f a (k - i)]
   simp only [Nat.add_sub_cancel]
@@ -451,7 +456,7 @@ private lemma laurentPSConstTerm_derivative {K : Type*} [CommRing K]
   intro k
   rw [laurentPSConstTerm_apply, PowerSeries.coeff_derivative, PowerSeries.coeff_derivative,
     laurentPSConstTerm_apply, mul_comm ((PowerSeries.coeff (k + 1)) F), ← Nat.cast_add_one k,
-    coeff_natCast_mul, Nat.cast_add_one, mul_comm]
+    AddMonoidAlgebra.coeff_natCast_mul, Nat.cast_add_one, mul_comm]
 
 private lemma laurentPSConstTerm_eq_zero_of_forall_neg {K : Type*} [CommRing K]
     {F : PowerSeries (K[T;T⁻¹])}
@@ -621,9 +626,9 @@ private lemma henselB_eval_zero_eq_zero {K : Type*} [Field K] [CharZero K]
       _ = -(PowerSeries.C g * G_inv) := by rw [hinvAB, neg_mul]
   have hAneg : ∀ k : ℕ, 1 ≤ k → ∀ i ∈ (PowerSeries.coeff k A_ps).coeff.support, i < 0 := by
     intro k hk i hi
-    simp only [A_ps, PowerSeries.coeff_mk, ← T_mul] at hi
+    simp only [A_ps, PowerSeries.coeff_mk] at hi
     have hshift : i + a ∈ (henselA f a k).toLaurent.coeff.support := by
-      simpa only [Finsupp.mem_support_iff, coeff_T_mul, sub_neg_eq_add] using hi
+      simpa only [Finsupp.mem_support_iff, coeff_mul_T, sub_neg_eq_add] using hi
     rw [support_coeff_toLaurent, Finset.mem_map] at hshift
     rcases hshift with ⟨m, hm, hm_eq⟩
     have hm_lt : m < a := by
@@ -647,7 +652,7 @@ private lemma henselB_eval_zero_eq_zero {K : Type*} [Field K] [CharZero K]
       by_contra h0
       rw [Finsupp.mem_support_iff] at hi
       apply hi
-      rw [mul_comm, ← Nat.cast_add_one k, coeff_natCast_mul]
+      rw [mul_comm, ← Nat.cast_add_one k, AddMonoidAlgebra.coeff_natCast_mul]
       simp [Finsupp.notMem_support_iff.mp h0]
     exact hAneg (k + 1) (by omega) i hi'
   have hAinv_nonpos := laurentPS_invOfUnit_support_prop (· ≤ 0) le_rfl
@@ -666,7 +671,7 @@ private lemma henselB_eval_zero_eq_zero {K : Type*} [Field K] [CharZero K]
       by_contra h0
       rw [Finsupp.mem_support_iff] at hi
       apply hi
-      rw [mul_comm, ← Nat.cast_add_one k, coeff_natCast_mul]
+      rw [mul_comm, ← Nat.cast_add_one k, AddMonoidAlgebra.coeff_natCast_mul]
       simp [Finsupp.notMem_support_iff.mp h0]
     exact hB_nonneg (k + 1) i hi'
   have hBinv_nonneg := laurentPS_invOfUnit_support_prop (0 ≤ ·) le_rfl
@@ -674,7 +679,7 @@ private lemma henselB_eval_zero_eq_zero {K : Type*} [Field K] [CharZero K]
   have hCT_rhs : laurentPSConstTerm (-(PowerSeries.C g * G_inv)) = 0 := by
     apply PowerSeries.ext
     intro k
-    rw [laurentPSConstTerm_apply, map_neg, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply,
+    rw [laurentPSConstTerm_apply, map_neg, AddMonoidAlgebra.coeff_neg, neg_apply,
       PowerSeries.coeff_C_mul]
     simp [G_inv, ← pow_succ', hg (k + 1) (by omega)]
   have hCT_log := congrArg laurentPSConstTerm hlog
@@ -756,7 +761,7 @@ private noncomputable def subsetProdEsymm (n b k : ℕ) : MvPolynomial (Fin n) �
     ⟨(subsetProdSymPoly n b).coeff k, subsetProdSymPoly_coeff_isSymmetric n b k⟩
 
 private lemma aeval_esymm_subsetProdEsymm (n b k : ℕ) :
-    MvPolynomial.aeval (fun i : Fin n ↦ MvPolynomial.esymm (Fin n) ℤ (i.1 + 1))
+    MvPolynomial.aeval (fun i : Fin n ↦ MvPolynomial.esymm (Fin n) ℤ (i.val + 1))
         (subsetProdEsymm n b k) = (subsetProdSymPoly n b).coeff k := by
   have h := (MvPolynomial.esymmAlgEquiv (Fin n) ℤ (Fintype.card_fin n)).apply_symm_apply
     ⟨(subsetProdSymPoly n b).coeff k, subsetProdSymPoly_coeff_isSymmetric n b k⟩
@@ -768,7 +773,7 @@ private noncomputable def subsetProdResultant {R : Type*} [CommRing R]
     (n b : ℕ) (P : R[X]) : R[X] :=
   ∑ k ∈ Finset.range (n.choose b + 1),
     Polynomial.C (MvPolynomial.eval₂Hom (Int.castRingHom R)
-      (fun i : Fin n ↦ (-1) ^ (i.1 + 1) * P.coeff (n - (i.1 + 1)))
+      (fun i : Fin n ↦ (-1) ^ (i.val + 1) * P.coeff (n - (i.val + 1)))
       (subsetProdEsymm n b k)) * Polynomial.X ^ k
 
 private lemma subsetProdResultant_map {R S : Type*} [CommRing R] [CommRing S]
@@ -813,8 +818,8 @@ private lemma exists_fin_roots_map {L : Type*} [Field L] {P : L[X]} {n : ℕ}
   have hcard : P.roots.card = n := by rw [← hdeg]; exact splits_iff_card_roots.mp hsplit
   let l := P.roots.toList
   have hlen : l.length = n := by simpa [l] using hcard
-  refine ⟨fun i ↦ l[i.1]'(by rw [hlen]; exact i.2), ?_⟩
-  have hlist : List.ofFn (fun i : Fin n ↦ l[i.1]'(by rw [hlen]; exact i.2)) = l := by
+  refine ⟨fun i ↦ l[i.val]'(by rw [hlen]; exact i.isLt), ?_⟩
+  have hlist : List.ofFn (fun i : Fin n ↦ l[i.val]'(by rw [hlen]; exact i.isLt)) = l := by
     refine List.ext_get (by simp [hlen]) fun i _ _ ↦ by simp
   have hfin : (Finset.univ : Finset (Fin n)).val = Multiset.ofList (List.finRange n) := rfl
   rw [hfin, Multiset.map_coe, ← List.ofFn_eq_map, hlist]
@@ -827,32 +832,32 @@ private lemma subsetProdResultant_eq_prod_of_splits {L : Type*} [Field L] {n b :
       ∏ J ∈ (Finset.univ : Finset (Fin n)).powersetCard b,
         (Polynomial.X - Polynomial.C (∏ i ∈ J, -r i)) := by
   have hcoeff_esymm : ∀ i : Fin n,
-      (-1) ^ (i.1 + 1) * P.coeff (n - (i.1 + 1)) =
-        MvPolynomial.aeval r (MvPolynomial.esymm (Fin n) ℤ (i.1 + 1)) := by
+      (-1) ^ (i.val + 1) * P.coeff (n - (i.val + 1)) =
+        MvPolynomial.aeval r (MvPolynomial.esymm (Fin n) ℤ (i.val + 1)) := by
     intro i
-    have hi_le : n - (i.1 + 1) ≤ P.natDegree := by omega
+    have hi_le : n - (i.val + 1) ≤ P.natDegree := by omega
     have hvieta := Polynomial.coeff_eq_esymm_roots_of_splits hsplit hi_le
-    rw [hmonic.leadingCoeff, one_mul, hdeg, Nat.sub_sub_self i.2] at hvieta
+    rw [hmonic.leadingCoeff, one_mul, hdeg, Nat.sub_sub_self i.isLt] at hvieta
     rw [hvieta, MvPolynomial.aeval_esymm_eq_multiset_esymm, hr]
     calc
-      (-1) ^ (i.1 + 1) * ((-1) ^ (i.1 + 1) * P.roots.esymm (i.1 + 1)) =
-          ((-1) * (-1)) ^ (i.1 + 1) * P.roots.esymm (i.1 + 1) := by rw [mul_pow]; ring
-      _ = P.roots.esymm (i.1 + 1) := by norm_num
-  have hfun : (fun i : Fin n ↦ (-1) ^ (i.1 + 1) * P.coeff (n - (i.1 + 1))) =
-      fun i : Fin n ↦ MvPolynomial.aeval r (MvPolynomial.esymm (Fin n) ℤ (i.1 + 1)) :=
+      (-1) ^ (i.val + 1) * ((-1) ^ (i.val + 1) * P.roots.esymm (i.val + 1)) =
+          ((-1) * (-1)) ^ (i.val + 1) * P.roots.esymm (i.val + 1) := by rw [mul_pow]; ring
+      _ = P.roots.esymm (i.val + 1) := by norm_num
+  have hfun : (fun i : Fin n ↦ (-1) ^ (i.val + 1) * P.coeff (n - (i.val + 1))) =
+      fun i : Fin n ↦ MvPolynomial.aeval r (MvPolynomial.esymm (Fin n) ℤ (i.val + 1)) :=
     funext hcoeff_esymm
   have heval_eq : ∀ k : ℕ,
       MvPolynomial.eval₂Hom (Int.castRingHom L)
-        (fun i : Fin n ↦ (-1) ^ (i.1 + 1) * P.coeff (n - (i.1 + 1))) (subsetProdEsymm n b k) =
+        (fun i : Fin n ↦ (-1) ^ (i.val + 1) * P.coeff (n - (i.val + 1))) (subsetProdEsymm n b k) =
       MvPolynomial.eval₂Hom (Int.castRingHom L) r ((subsetProdSymPoly n b).coeff k) := by
     intro k
     rw [hfun]
     have hcomp :
         MvPolynomial.eval₂Hom (Int.castRingHom L)
-          (fun i : Fin n ↦ MvPolynomial.aeval r (MvPolynomial.esymm (Fin n) ℤ (i.1 + 1)))
+          (fun i : Fin n ↦ MvPolynomial.aeval r (MvPolynomial.esymm (Fin n) ℤ (i.val + 1)))
           (subsetProdEsymm n b k) =
         MvPolynomial.aeval r
-          (MvPolynomial.aeval (fun i : Fin n ↦ MvPolynomial.esymm (Fin n) ℤ (i.1 + 1))
+          (MvPolynomial.aeval (fun i : Fin n ↦ MvPolynomial.esymm (Fin n) ℤ (i.val + 1))
             (subsetProdEsymm n b k)) := by
       rw [MvPolynomial.coe_eval₂Hom, ← RingHom.ext_int (algebraMap ℤ L) (Int.castRingHom L),
         ← MvPolynomial.aeval_def, ← AlgHom.comp_apply (MvPolynomial.aeval r),
@@ -1017,7 +1022,7 @@ theorem forall_pos_or_forall_neg_of_forall_coeff_zero_pow {K : Type*} [Field K] 
   have hf_toLaurent : f.toLaurent = T (a : ℤ) * g := by
     have hneg : ∀ k : ℤ, k < 0 → (T (a : ℤ) * g).coeff k = 0 := by
       intro k hk
-      rw [coeff_T_mul]
+      rw [T_mul, coeff_mul_T]
       refine Finsupp.notMem_support_iff.mp fun hmem ↦ ?_
       have hmin := Finset.min'_le _ (k - a) hmem
       omega
@@ -1028,7 +1033,7 @@ theorem forall_pos_or_forall_neg_of_forall_coeff_zero_pow {K : Type*} [Field K] 
     intro m
     have hc := congrArg (fun p : K[T;T⁻¹] ↦ p.coeff (m : ℤ)) hf_toLaurent
     rw [coeff_toLaurent, ← Nat.castEmbedding_apply (R := ℤ) m,
-      Finsupp.mapDomain_apply_of_injective Nat.castEmbedding.injective, coeff_T_mul] at hc
+      Finsupp.mapDomain_apply_of_injective Nat.castEmbedding.injective, T_mul, coeff_mul_T] at hc
     exact hc
   have hf_zero : f.coeff 0 ≠ 0 := by
     rw [hf_coeff 0, Nat.cast_zero, zero_sub, ha_eq, neg_neg]
@@ -1290,7 +1295,7 @@ private lemma support_add_subset_laurent {R : Type*} [CommRing R] (p q : R[T;T�
   exact Finsupp.support_add.trans Finset.Subset.rfl
 
 private lemma coeff_T {R : Type*} [CommRing R] (m d : ℤ) :
-    (T m : R[T;T⁻¹]).coeff d = if m = d then 1 else 0 := by
+    (T m : R[T;T⁻¹]).coeff d = if d = m then 1 else 0 := by
   rw [← one_mul (T m), ← map_one (C : R →+* R[T;T⁻¹]), ← single_eq_C_mul_T,
     AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
 
@@ -1340,8 +1345,8 @@ theorem coeff_zero_pow_two_T_add_T_neg_rat :
     rw [sq, add_mul, mul_add, mul_add, ← T_add, ← T_add, ← T_add, ← T_add]
     norm_num
     ring
-  rw [hexp, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-    Finsupp.add_apply, coeff_T, coeff_T,
+  rw [hexp, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add, add_apply,
+    add_apply, coeff_T, coeff_T,
     show (2 : ℚ[T;T⁻¹]).coeff 0 = 2 from by
       rw [show (2 : ℚ[T;T⁻¹]) = C 2 from rfl, C_apply, ite_eq_left rfl]]
   norm_num
@@ -1403,13 +1408,13 @@ theorem forall_coeff_zero_pow_zmod2_T_add_T_neg :
 /-- Exponent `1` lies in the support of `T 1 + T (-1) : (ZMod 2)[T;T⁻¹]`. -/
 theorem one_mem_support_zmod2_T_add_T_neg :
     (1 : ℤ) ∈ (T 1 + T (-1) : (ZMod 2)[T;T⁻¹]).coeff.support := by
-  rw [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_T, coeff_T]
+  rw [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_add, add_apply, coeff_T, coeff_T]
   decide
 
 /-- Exponent `-1` lies in the support of `T 1 + T (-1) : (ZMod 2)[T;T⁻¹]`. -/
 theorem neg_one_mem_support_zmod2_T_add_T_neg :
     (-1 : ℤ) ∈ (T 1 + T (-1) : (ZMod 2)[T;T⁻¹]).coeff.support := by
-  rw [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_T, coeff_T]
+  rw [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_add, add_apply, coeff_T, coeff_T]
   decide
 
 end Witnesses

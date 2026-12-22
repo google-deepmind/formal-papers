@@ -341,58 +341,59 @@ theorem zeroDivisorGraph_edist_le_three (R : Type*) [CommMonoidWithZero R]
     (zeroDivisorGraph R).edist u v ≤ 3 := by
   by_cases huv : u = v
   · subst huv; simp
-  by_cases hmul : u.1 * v.1 = 0
+  by_cases hmul : u.val * v.val = 0
   · have hadj : (zeroDivisorGraph R).Adj u v := ⟨huv, hmul⟩
     exact (edist_eq_one_iff_adj.mpr hadj).le.trans (by norm_num)
-  obtain ⟨a, ha0, hua⟩ := u.2.2
-  obtain ⟨b, hb0, hvb⟩ := v.2.2
+  obtain ⟨a, ha0, hua⟩ := u.property.2
+  obtain ⟨b, hb0, hvb⟩ := v.property.2
   let a' : Ring.nonZeroZeroDivisors R :=
-    ⟨a, mem_nonZeroZeroDivisors_of_mul_eq_zero ha0 u.2.1 (mul_comm a u.1 ▸ hua)⟩
+    ⟨a, mem_nonZeroZeroDivisors_of_mul_eq_zero ha0 u.property.1 (mul_comm a u.val ▸ hua)⟩
   let b' : Ring.nonZeroZeroDivisors R :=
-    ⟨b, mem_nonZeroZeroDivisors_of_mul_eq_zero hb0 v.2.1 (mul_comm b v.1 ▸ hvb)⟩
+    ⟨b, mem_nonZeroZeroDivisors_of_mul_eq_zero hb0 v.property.1 (mul_comm b v.val ▸ hvb)⟩
   by_cases hab : a * b = 0
   · by_cases hua_eq : u = a'
-    · have hub : u.1 * b'.1 = 0 := by
-        have : u.1 = a := congrArg Subtype.val hua_eq
+    · have hub : u.val * b'.val = 0 := by
+        have : u.val = a := congrArg Subtype.val hua_eq
         simpa [b', this] using hab
       have hub_ne : u ≠ b' := fun h ↦ hmul (by
-        have hb_eq : b = u.1 := (congrArg Subtype.val h).symm
+        have hb_eq : b = u.val := (congrArg Subtype.val h).symm
         simpa [hb_eq, mul_comm] using hvb)
       have hbv_ne : b' ≠ v := fun h ↦ hmul (by
-        have hb_eq : b = v.1 := congrArg Subtype.val h
+        have hb_eq : b = v.val := congrArg Subtype.val h
         simpa [b', hb_eq] using hub)
-      exact edist_le_three_of_adj_adj ⟨hub_ne, hub⟩ ⟨hbv_ne, mul_comm b v.1 ▸ hvb⟩
+      exact edist_le_three_of_adj_adj ⟨hub_ne, hub⟩ ⟨hbv_ne, mul_comm b v.val ▸ hvb⟩
     · by_cases hvb_eq : v = b'
-      · have hva : a'.1 * v.1 = 0 := by
-          have : v.1 = b := congrArg Subtype.val hvb_eq
+      · have hva : a'.val * v.val = 0 := by
+          have : v.val = b := congrArg Subtype.val hvb_eq
           simpa [a', this] using hab
         have hav_ne : a' ≠ v := fun h ↦ hmul (by
-          have ha_eq : a = v.1 := congrArg Subtype.val h
+          have ha_eq : a = v.val := congrArg Subtype.val h
           simpa [ha_eq] using hua)
         exact edist_le_three_of_adj_adj ⟨hua_eq, hua⟩ ⟨hav_ne, hva⟩
       · by_cases hab_eq : a' = b'
         · have hav_ne : a' ≠ v := fun h ↦ hmul (by
-            have ha_eq : a = v.1 := congrArg Subtype.val h
+            have ha_eq : a = v.val := congrArg Subtype.val h
             simpa [ha_eq] using hua)
           exact edist_le_three_of_adj_adj ⟨hua_eq, hua⟩
-            ⟨hav_ne, by rw [hab_eq]; exact mul_comm b v.1 ▸ hvb⟩
+            ⟨hav_ne, by rw [hab_eq]; exact mul_comm b v.val ▸ hvb⟩
         · let hw : (zeroDivisorGraph R).Walk u v :=
             .cons ⟨hua_eq, hua⟩ (.cons ⟨hab_eq, hab⟩ (.cons ⟨Ne.symm hvb_eq,
-              mul_comm b v.1 ▸ hvb⟩ .nil))
+              mul_comm b v.val ▸ hvb⟩ .nil))
           exact hw.edist_le.trans (by dsimp [hw]; norm_cast)
-  · have huab : u.1 * (a * b) = 0 := by rw [← mul_assoc, hua, zero_mul]
-    have hvab : v.1 * (a * b) = 0 := by
-      calc v.1 * (a * b) = (v.1 * b) * a := by ac_rfl
+  · have huab : u.val * (a * b) = 0 := by rw [← mul_assoc, hua, zero_mul]
+    have hvab : v.val * (a * b) = 0 := by
+      calc v.val * (a * b) = (v.val * b) * a := by ac_rfl
         _ = 0 := by rw [hvb, zero_mul]
     let c : Ring.nonZeroZeroDivisors R :=
-      ⟨a * b, mem_nonZeroZeroDivisors_of_mul_eq_zero hab u.2.1 (mul_comm (a * b) u.1 ▸ huab)⟩
+      ⟨a * b, mem_nonZeroZeroDivisors_of_mul_eq_zero hab u.property.1 (mul_comm
+          (a * b) u.val ▸ huab)⟩
     have huc_ne : u ≠ c := fun h ↦ hmul (by
-      have hc : a * b = u.1 := (congrArg Subtype.val h).symm
+      have hc : a * b = u.val := (congrArg Subtype.val h).symm
       simpa [hc, mul_comm] using hvab)
     have hcv_ne : c ≠ v := fun h ↦ hmul (by
-      have hc : a * b = v.1 := congrArg Subtype.val h
+      have hc : a * b = v.val := congrArg Subtype.val h
       simpa [hc] using huab)
-    exact edist_le_three_of_adj_adj ⟨huc_ne, huab⟩ ⟨hcv_ne, mul_comm (a * b) v.1 ▸ hvab⟩
+    exact edist_le_three_of_adj_adj ⟨huc_ne, huab⟩ ⟨hcv_ne, mul_comm (a * b) v.val ▸ hvab⟩
 
 /-- The zero-divisor graph of any commutative monoid with zero `R` is preconnected. -/
 theorem zeroDivisorGraph_preconnected (R : Type*) [CommMonoidWithZero R] :
@@ -440,18 +441,18 @@ variable {R : Type*} [CommMonoidWithZero R] [IsReduced R]
 /-- In a reduced commutative monoid with zero `R`, two vertices of `zeroDivisorGraph R` are
 adjacent if and only if their product is zero (distinctness is automatic from reducedness). -/
 theorem zeroDivisorGraph_adj_iff_mul_eq_zero {u v : Ring.nonZeroZeroDivisors R} :
-    (zeroDivisorGraph R).Adj u v ↔ u.1 * v.1 = 0 :=
+    (zeroDivisorGraph R).Adj u v ↔ u.val * v.val = 0 :=
   ⟨fun h ↦ h.2, fun h ↦
-    ⟨fun heq ↦ u.2.1 (eq_zero_of_pow_eq_zero (n := 2) (by subst heq; rw [sq, h])), h⟩⟩
+    ⟨fun heq ↦ u.property.1 (eq_zero_of_pow_eq_zero (n := 2) (by subst heq; rw [sq, h])), h⟩⟩
 
 /-- In a reduced commutative monoid with zero `R`, `edist u v = 1` iff `u * v = 0`. -/
 theorem zeroDivisorGraph_edist_eq_one_iff {u v : Ring.nonZeroZeroDivisors R} :
-    (zeroDivisorGraph R).edist u v = 1 ↔ u.1 * v.1 = 0 := by
+    (zeroDivisorGraph R).edist u v = 1 ↔ u.val * v.val = 0 := by
   rw [edist_eq_one_iff_adj, zeroDivisorGraph_adj_iff_mul_eq_zero]
 
 /-- In a reduced commutative monoid with zero `R`, `dist u v = 1` iff `u * v = 0`. -/
 theorem zeroDivisorGraph_dist_eq_one_iff {u v : Ring.nonZeroZeroDivisors R} :
-    (zeroDivisorGraph R).dist u v = 1 ↔ u.1 * v.1 = 0 := by
+    (zeroDivisorGraph R).dist u v = 1 ↔ u.val * v.val = 0 := by
   rw [← ENat.natCast_inj, natCast_dist_zeroDivisorGraph, Nat.cast_one,
     zeroDivisorGraph_edist_eq_one_iff]
 
@@ -459,8 +460,8 @@ theorem zeroDivisorGraph_dist_eq_one_iff {u v : Ring.nonZeroZeroDivisors R} :
 `u` and `v` share a nonzero common annihilator. -/
 theorem zeroDivisorGraph_edist_eq_two_iff {u v : Ring.nonZeroZeroDivisors R} :
     (zeroDivisorGraph R).edist u v = 2 ↔
-      u ≠ v ∧ u.1 * v.1 ≠ 0 ∧
-        ∃ w : Ring.nonZeroZeroDivisors R, u.1 * w.1 = 0 ∧ v.1 * w.1 = 0 := by
+      u ≠ v ∧ u.val * v.val ≠ 0 ∧
+        ∃ w : Ring.nonZeroZeroDivisors R, u.val * w.val = 0 ∧ v.val * w.val = 0 := by
   rw [edist_eq_two_iff, zeroDivisorGraph_adj_iff_mul_eq_zero]
   simp only [Set.Nonempty, mem_commonNeighbors, zeroDivisorGraph_adj_iff_mul_eq_zero]
 
@@ -468,8 +469,8 @@ theorem zeroDivisorGraph_edist_eq_two_iff {u v : Ring.nonZeroZeroDivisors R} :
 `u` and `v` share a nonzero common annihilator. -/
 theorem zeroDivisorGraph_dist_eq_two_iff {u v : Ring.nonZeroZeroDivisors R} :
     (zeroDivisorGraph R).dist u v = 2 ↔
-      u ≠ v ∧ u.1 * v.1 ≠ 0 ∧
-        ∃ w : Ring.nonZeroZeroDivisors R, u.1 * w.1 = 0 ∧ v.1 * w.1 = 0 := by
+      u ≠ v ∧ u.val * v.val ≠ 0 ∧
+        ∃ w : Ring.nonZeroZeroDivisors R, u.val * w.val = 0 ∧ v.val * w.val = 0 := by
   rw [← ENat.natCast_inj, natCast_dist_zeroDivisorGraph, Nat.cast_ofNat,
     zeroDivisorGraph_edist_eq_two_iff]
 
@@ -477,8 +478,8 @@ theorem zeroDivisorGraph_dist_eq_two_iff {u v : Ring.nonZeroZeroDivisors R} :
 have no common nonzero annihilator. -/
 theorem zeroDivisorGraph_edist_eq_three_iff {u v : Ring.nonZeroZeroDivisors R} :
     (zeroDivisorGraph R).edist u v = 3 ↔
-      u.1 * v.1 ≠ 0 ∧
-        ∀ w : Ring.nonZeroZeroDivisors R, ¬ (u.1 * w.1 = 0 ∧ v.1 * w.1 = 0) := by
+      u.val * v.val ≠ 0 ∧
+        ∀ w : Ring.nonZeroZeroDivisors R, ¬ (u.val * w.val = 0 ∧ v.val * w.val = 0) := by
   have hle : (zeroDivisorGraph R).edist u v ≤ 3 := zeroDivisorGraph_edist_le_three R u v
   have h3_iff : (zeroDivisorGraph R).edist u v = 3 ↔ 2 < (zeroDivisorGraph R).edist u v := by
     refine ⟨fun h ↦ by rw [h]; decide, fun h ↦ le_antisymm hle ?_⟩
@@ -490,16 +491,16 @@ theorem zeroDivisorGraph_edist_eq_three_iff {u v : Ring.nonZeroZeroDivisors R} :
   refine ⟨fun ⟨_, hmul, hall⟩ ↦ ⟨hmul, hall⟩,
     fun ⟨hmul, hall⟩ ↦ ⟨?_, hmul, hall⟩⟩
   rintro rfl
-  obtain ⟨s, hs0, hus⟩ := u.2.2
-  exact hall ⟨s, mem_nonZeroZeroDivisors_of_mul_eq_zero hs0 u.2.1 (mul_comm s u.1 ▸ hus)⟩
+  obtain ⟨s, hs0, hus⟩ := u.property.2
+  exact hall ⟨s, mem_nonZeroZeroDivisors_of_mul_eq_zero hs0 u.property.1 (mul_comm s u.val ▸ hus)⟩
     ⟨hus, hus⟩
 
 /-- In a reduced commutative monoid with zero `R`, `dist u v = 3` iff `u * v ≠ 0` and `u`, `v`
 have no common nonzero annihilator. -/
 theorem zeroDivisorGraph_dist_eq_three_iff {u v : Ring.nonZeroZeroDivisors R} :
     (zeroDivisorGraph R).dist u v = 3 ↔
-      u.1 * v.1 ≠ 0 ∧
-        ∀ w : Ring.nonZeroZeroDivisors R, ¬ (u.1 * w.1 = 0 ∧ v.1 * w.1 = 0) := by
+      u.val * v.val ≠ 0 ∧
+        ∀ w : Ring.nonZeroZeroDivisors R, ¬ (u.val * w.val = 0 ∧ v.val * w.val = 0) := by
   rw [← ENat.natCast_inj, natCast_dist_zeroDivisorGraph, Nat.cast_ofNat,
     zeroDivisorGraph_edist_eq_three_iff]
 
@@ -532,19 +533,19 @@ private lemma edist_zeroDivisorGraph_eq_one_or_two_or_three
 private def twoMulVertex {R : Type*} [CommRing R]
     (h2 : ∀ x : R, 2 * x = 0 → x = 0) (u : Ring.nonZeroZeroDivisors R) :
     Ring.nonZeroZeroDivisors R :=
-  ⟨2 * u.1, fun h0 ↦ u.2.1 (h2 u.1 h0),
-    let ⟨s, hs0, hus⟩ := u.2.2
+  ⟨2 * u.val, fun h0 ↦ u.property.1 (h2 u.val h0),
+    let ⟨s, hs0, hus⟩ := u.property.2
     ⟨s, hs0, by rw [mul_assoc, hus, mul_zero]⟩⟩
 
 private lemma twoMulVertex_ne_self {R : Type*} [CommRing R]
     (h2 : ∀ x : R, 2 * x = 0 → x = 0) (u : Ring.nonZeroZeroDivisors R) :
     twoMulVertex h2 u ≠ u := by
   intro heq
-  have hv : (2 : R) * u.1 = u.1 := congrArg Subtype.val heq
-  have hu0 : u.1 = 0 := by
-    calc u.1 = 2 * u.1 - u.1 := by ring
+  have hv : (2 : R) * u.val = u.val := congrArg Subtype.val heq
+  have hu0 : u.val = 0 := by
+    calc u.val = 2 * u.val - u.val := by ring
       _ = 0 := sub_eq_zero.mpr hv
-  exact u.2.1 hu0
+  exact u.property.1 hu0
 
 variable {R : Type*} [CommRing R] [IsReduced R]
 
@@ -552,15 +553,15 @@ private lemma twoMulVertex_adj_right (h2 : ∀ x : R, 2 * x = 0 → x = 0)
     {u v : Ring.nonZeroZeroDivisors R} (hadj : (zeroDivisorGraph R).Adj u v) :
     (zeroDivisorGraph R).Adj u (twoMulVertex h2 v) := by
   rw [zeroDivisorGraph_adj_iff_mul_eq_zero] at hadj ⊢
-  change u.1 * (2 * v.1) = 0
+  change u.val * (2 * v.val) = 0
   rw [mul_left_comm, hadj, mul_zero]
 
 private lemma twoMulVertex_adj_both (h2 : ∀ x : R, 2 * x = 0 → x = 0)
     {u v : Ring.nonZeroZeroDivisors R} (hadj : (zeroDivisorGraph R).Adj u v) :
     (zeroDivisorGraph R).Adj (twoMulVertex h2 u) (twoMulVertex h2 v) := by
   rw [zeroDivisorGraph_adj_iff_mul_eq_zero] at hadj ⊢
-  change (2 * u.1) * (2 * v.1) = 0
-  calc (2 * u.1) * (2 * v.1) = 4 * (u.1 * v.1) := by ring
+  change (2 * u.val) * (2 * v.val) = 0
+  calc (2 * u.val) * (2 * v.val) = 4 * (u.val * v.val) := by ring
     _ = 0 := by rw [hadj, mul_zero]
 
 /-- **Every edge lies on a $4$-cycle**: in a reduced $2$-torsion-free commutative ring `R`, every
@@ -590,9 +591,9 @@ vertex of `SimpleGraph.zeroDivisorGraph R` lies on a $4$-cycle. -/
 theorem exists_isCycle_length_four_zeroDivisorGraph
     (h2 : ∀ x : R, 2 * x = 0 → x = 0) (u : Ring.nonZeroZeroDivisors R) :
     ∃ w : (zeroDivisorGraph R).Walk u u, w.IsCycle ∧ w.length = 4 := by
-  obtain ⟨s, hs0, hus⟩ := u.2.2
+  obtain ⟨s, hs0, hus⟩ := u.property.2
   let v : Ring.nonZeroZeroDivisors R :=
-    ⟨s, mem_nonZeroZeroDivisors_of_mul_eq_zero hs0 u.2.1 (mul_comm s u.1 ▸ hus)⟩
+    ⟨s, mem_nonZeroZeroDivisors_of_mul_eq_zero hs0 u.property.1 (mul_comm s u.val ▸ hus)⟩
   have hadj : (zeroDivisorGraph R).Adj u v := zeroDivisorGraph_adj_iff_mul_eq_zero.mpr hus
   obtain ⟨w, hw, hlen, -⟩ := exists_isCycle_length_four_mem_edges_zeroDivisorGraph h2 hadj
   exact ⟨w, hw, hlen⟩
@@ -604,7 +605,7 @@ private lemma four_mem_cycleLengthsThrough_of_edist_eq_two
   obtain ⟨huv, -, a, hua, hva⟩ := zeroDivisorGraph_edist_eq_two_iff.mp hdist
   have h₁ : (zeroDivisorGraph R).Adj u a := zeroDivisorGraph_adj_iff_mul_eq_zero.mpr hua
   have h₂ : (zeroDivisorGraph R).Adj a v :=
-    zeroDivisorGraph_adj_iff_mul_eq_zero.mpr (mul_comm a.1 v.1 ▸ hva)
+    zeroDivisorGraph_adj_iff_mul_eq_zero.mpr (mul_comm a.val v.val ▸ hva)
   have h₃ : (zeroDivisorGraph R).Adj v (twoMulVertex h2 a) := twoMulVertex_adj_right h2 h₂.symm
   have h₄ : (zeroDivisorGraph R).Adj (twoMulVertex h2 a) u :=
     (twoMulVertex_adj_right h2 h₁).symm
@@ -714,7 +715,7 @@ private lemma pi_fin_three_ne_of_apply_ne {R : Type*} {f g : Fin 3 → R} (i : F
     (h : f i ≠ g i) : f ≠ g := fun heq ↦ h (congrFun heq i)
 
 private lemma subtype_pi_fin_three_ne_of_apply_ne {R : Type*} {p : (Fin 3 → R) → Prop}
-    {u v : Subtype p} (i : Fin 3) (h : u.1 i ≠ v.1 i) : u ≠ v :=
+    {u v : Subtype p} (i : Fin 3) (h : u.val i ≠ v.val i) : u ≠ v :=
   fun heq ↦ h (congrFun (congrArg Subtype.val heq) i)
 
 /-- **Explicit $5$-cycle in `SimpleGraph.zeroDivisorGraph (Fin 3 → R)`**: for any nontrivial

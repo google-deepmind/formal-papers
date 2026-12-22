@@ -34,6 +34,12 @@ for all `f ∈ C^∞(K, ℝ)` and `h₁, h₂ ∈ Γ(L*)`.
   `Kirillov.isKirillovBracket_trivialLineBracket_iff`,
   `Kirillov.symbolVectorField_trivialLineBracket`: equivalence between Kirillov brackets on the
   trivial line bundle `Bundle.Trivial K ℝ` and Jacobi brackets on `C^∞(K, ℝ)`.
+
+## References
+
+* A. Bravetti, S. Grillo, J. C. Marrero, E. Padrón, *Kirillov structures and reduction of
+  Hamiltonian systems by scaling and standard symmetries*, arXiv:2307.04177 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -28,6 +28,12 @@ maximal-monotone Filippov signum resolvents on $\mathbb{R}$.
 - `ODE.signedClassKOnePow`, `ODE.signedClassKOnePowInv`, `ODE.IsClassKOne.signedPowHomeomorph`,
   `ODE.shiftedSignumSet`, `ODE.shiftedSignum`, `ODE.signumResolvent`,
   `ODE.mem_shiftedSignumSet_iff_eq_signumResolvent`.
+
+## References
+
+* Esteban Jiménez-Rodríguez, Rodrigo Aldana-López, Juan D. Sánchez-Torres, David
+  Gómez-Gutiérrez, Alexander G. Loukianov, *Consistent Discretization of a Class of
+  Predefined-Time Stable Systems*, arXiv:2001.08318 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -185,11 +191,11 @@ theorem monotoneOn_classKOneInv_Iio (hκ : IsClassKOne κ) :
 
 /-- Order isomorphism `[0, ∞) ≃o [0, 1)` induced by a class-$\mathcal{K}^1$ function. -/
 noncomputable def orderIso (hκ : IsClassKOne κ) : Set.Ici (0 : ℝ) ≃o Set.Ico (0 : ℝ) 1 where
-  toFun r := ⟨κ r, hκ.apply_mem_Ico r.2⟩
+  toFun r := ⟨κ r, hκ.apply_mem_Ico r.property⟩
   invFun y := ⟨classKOneInv κ y, classKOneInv_nonneg κ y⟩
-  left_inv r := Subtype.ext (hκ.classKOneInv_apply r.2)
-  right_inv y := Subtype.ext (hκ.apply_classKOneInv y.2.1 y.2.2)
-  map_rel_iff' {a b} := hκ.strictMonoOn.le_iff_le a.2 b.2
+  left_inv r := Subtype.ext (hκ.classKOneInv_apply r.property)
+  right_inv y := Subtype.ext (hκ.apply_classKOneInv y.property.1 y.property.2)
+  map_rel_iff' {a b} := hκ.strictMonoOn.le_iff_le a.property b.property
 
 @[simp] theorem orderIso_apply (hκ : IsClassKOne κ) (r : Set.Ici (0 : ℝ)) :
     (hκ.orderIso r : ℝ) = κ r := rfl
@@ -211,7 +217,7 @@ noncomputable def homeomorph (hκ : IsClassKOne κ) : Set.Ici (0 : ℝ) ≃ₜ S
 theorem continuousOn_classKOneInv (hκ : IsClassKOne κ) :
     ContinuousOn (classKOneInv κ) (Ico 0 1) :=
   continuousOn_iff_continuous_domRestrict.mpr
-    (continuous_subtype_val.comp hκ.homeomorph.symm.continuous)
+    (continuous_subtypeVal.comp hκ.homeomorph.symm.continuous)
 
 /-- Continuity of the clamped extended inverse `classKOneInv κ` on `(-∞, 1)`. -/
 theorem continuousOn_classKOneInv_Iio (hκ : IsClassKOne κ) :
@@ -917,7 +923,7 @@ noncomputable def IsClassKOne.signedPowHomeomorph (hκ : IsClassKOne κ) {ρ₂ 
   toFun x := ⟨signedClassKOnePow κ ρ₂ x, signedClassKOnePow_mem_Ioo hκ hρ₂ x⟩
   invFun w := signedClassKOnePowInv κ ρ₂ w
   left_inv x := signedClassKOnePowInv_signedClassKOnePow hκ hρ₂ x
-  right_inv w := Subtype.ext (signedClassKOnePow_signedClassKOnePowInv hκ hρ₂ w.2)
+  right_inv w := Subtype.ext (signedClassKOnePow_signedClassKOnePowInv hκ hρ₂ w.property)
   continuous_toFun := (continuous_signedClassKOnePow hκ hρ₂).subtype_mk _
   continuous_invFun :=
     continuousOn_iff_continuous_domRestrict.mp (continuousOn_signedClassKOnePowInv hκ hρ₂)

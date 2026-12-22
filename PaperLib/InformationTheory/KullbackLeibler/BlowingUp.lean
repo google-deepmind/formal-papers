@@ -37,6 +37,11 @@ joint non-vacuity witness on `Bool`.
 * `InformationTheory.sum_choose_le_exp_binEntropy`,
   `InformationTheory.hammingBallVolume_le_pow_mul_exp_binEntropy`.
 * `InformationTheory.exists_bool_blowing_up_witness`.
+
+## References
+
+* Abdelaziz Bounhar, Mireille Sarkiss, Michèle Wigger, *Distributed Detection under Stringent
+  Resource Constraints*, arXiv:2601.07989 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

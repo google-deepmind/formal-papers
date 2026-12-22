@@ -80,6 +80,8 @@ matrix space `Fin n × Fin n → K` under standard Lean axioms:
   Springer-Verlag, New York, 1975.
 * I. R. Shafarevich, *Basic Algebraic Geometry 1: Varieties in Projective Space*, 3rd ed.,
   Springer, Heidelberg, 2013.
+* Zbigniew Jelonek, *On mappings with Jacobian one*, arXiv:2607.20597 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -135,10 +137,10 @@ private lemma cofactorMinorPoly_succ_ne_zero (R : Type*) [CommRing R] [Nontrivia
     cofactorMinorPoly R m Fin.succ ≠ 0 := by
   intro hzero
   have heval : MvPolynomial.eval (fun s : NonOriginEntry m ↦
-      if s.1.1 = s.1.2 then (1 : R) else 0) (cofactorMinorPoly R m Fin.succ) = 1 := by
+      if s.val.1 = s.val.2 then (1 : R) else 0) (cofactorMinorPoly R m Fin.succ) = 1 := by
     rw [cofactorMinorPoly, RingHom.map_det]
     have hmat : ((MvPolynomial.eval fun s : NonOriginEntry m ↦
-          if s.1.1 = s.1.2 then (1 : R) else 0).mapMatrix
+          if s.val.1 = s.val.2 then (1 : R) else 0).mapMatrix
         (Matrix.of fun i k : Fin m ↦
           MvPolynomial.X (⟨(i.succ, k.succ),
             fun h ↦ Fin.succ_ne_zero i (Prod.ext_iff.mp h).1⟩ : NonOriginEntry m))) = 1 := by
@@ -149,7 +151,7 @@ private lemma cofactorMinorPoly_succ_ne_zero (R : Type*) [CommRing R] [Nontrivia
   exact zero_ne_one heval
 
 private lemma degreeOf_cofactorMinorPoly_succ_eq_zero {R : Type*} [CommRing R] {m : ℕ}
-    {s : NonOriginEntry m} (hs : s.1.1 = 0) :
+    {s : NonOriginEntry m} (hs : s.val.1 = 0) :
     MvPolynomial.degreeOf s (cofactorMinorPoly R m Fin.succ) = 0 := by
   classical
   rw [cofactorMinorPoly, Matrix.det_apply]
@@ -168,7 +170,7 @@ private lemma degreeOf_cofactorMinorPoly_succ_eq_zero {R : Type*} [CommRing R] {
       · have hne : s ≠ ⟨((σ i).succ, i.succ),
             fun h ↦ Fin.succ_ne_zero (σ i) (Prod.ext_iff.mp h).1⟩ := by
           intro heq
-          have h0 : s.1.1 = (σ i).succ := congrArg (fun x : NonOriginEntry m ↦ x.1.1) heq
+          have h0 : s.val.1 = (σ i).succ := congrArg (fun x : NonOriginEntry m ↦ x.val.1) heq
           exact Fin.succ_ne_zero (σ i) (hs.symm.trans h0).symm
         simp [factor, MvPolynomial.degreeOf_X, hne]
     rw [hsum_zero]
@@ -186,27 +188,27 @@ private lemma evalRowZeroZero_eq_self_of_dvd_cofactorMinorPoly {R : Type*} [Comm
     [IsDomain R] {m : ℕ} {a : MvPolynomial (NonOriginEntry m) R}
     (hdvd : a ∣ cofactorMinorPoly R m Fin.succ) :
     MvPolynomial.eval₂Hom MvPolynomial.C
-      (fun s : NonOriginEntry m ↦ if s.1.1 = 0 then 0 else MvPolynomial.X s) a = a := by
+      (fun s : NonOriginEntry m ↦ if s.val.1 = 0 then 0 else MvPolynomial.X s) a = a := by
   classical
   obtain ⟨b, hb⟩ := hdvd
   have hc_ne : cofactorMinorPoly R m Fin.succ ≠ 0 := cofactorMinorPoly_succ_ne_zero R m
   have ha_ne : a ≠ 0 := by rintro rfl; rw [zero_mul] at hb; exact hc_ne hb
   have hb_ne : b ≠ 0 := by rintro rfl; rw [mul_zero] at hb; exact hc_ne hb
-  have hdeg_zero : ∀ s : NonOriginEntry m, s.1.1 = 0 → MvPolynomial.degreeOf s a = 0 := by
+  have hdeg_zero : ∀ s : NonOriginEntry m, s.val.1 = 0 → MvPolynomial.degreeOf s a = 0 := by
     intro s hs
     have hsum : MvPolynomial.degreeOf s a + MvPolynomial.degreeOf s b = 0 := by
       rw [← MvPolynomial.degreeOf_mul_eq ha_ne hb_ne, ← hb,
         degreeOf_cofactorMinorPoly_succ_eq_zero hs]
     omega
   change MvPolynomial.eval₂ MvPolynomial.C
-      (fun s : NonOriginEntry m ↦ if s.1.1 = 0 then 0 else MvPolynomial.X s) a = a
+      (fun s : NonOriginEntry m ↦ if s.val.1 = 0 then 0 else MvPolynomial.X s) a = a
   rw [MvPolynomial.eval₂_eq']
   conv_rhs => rw [← MvPolynomial.eval₂_eta a, MvPolynomial.eval₂_eq']
   refine Finset.sum_congr rfl fun μ hμ ↦ congrArg (MvPolynomial.C (a.coeff μ) * ·) ?_
   refine Finset.prod_congr rfl fun s _ ↦ ?_
   by_cases hμs : μ s = 0
   · simp [hμs]
-  · have hs_ne : s.1.1 ≠ 0 := by
+  · have hs_ne : s.val.1 ≠ 0 := by
       intro hs0
       have hle := MvPolynomial.le_degreeOf_of_mem_support s hμ
       rw [hdeg_zero s hs0] at hle
@@ -261,7 +263,7 @@ theorem irreducible_detPoly_sub_one {R : Type*} [CommRing R] [IsDomain R]
   intro a ha_d ha_c
   let ψ : MvPolynomial (NonOriginEntry m) R →+* MvPolynomial (NonOriginEntry m) R :=
     MvPolynomial.eval₂Hom MvPolynomial.C
-      (fun s : NonOriginEntry m ↦ if s.1.1 = 0 then 0 else MvPolynomial.X s)
+      (fun s : NonOriginEntry m ↦ if s.val.1 = 0 then 0 else MvPolynomial.X s)
   have hψ_a : ψ a = a := evalRowZeroZero_eq_self_of_dvd_cofactorMinorPoly ha_c
   have hψ_d : ψ d = 0 := by
     simp only [d, map_sum, map_mul, map_pow, map_neg, map_one]
@@ -361,29 +363,29 @@ private abbrev NonOriginMatIdx (n : ℕ) [NeZero n] : Type :=
 
 private def slFactor (R : Type*) [CommRing R] (n : ℕ) [NeZero n]
     (s : NonOriginMatIdx n) (t : R) : Matrix (Fin n) (Fin n) R :=
-  if s.1.1 ≠ s.1.2 then
-    Matrix.transvection s.1.1 s.1.2 t
+  if s.val.1 ≠ s.val.2 then
+    Matrix.transvection s.val.1 s.val.2 t
   else
-    Matrix.transvection s.1.1 0 (-1) * Matrix.transvection 0 s.1.1 t *
-      Matrix.transvection s.1.1 0 1
+    Matrix.transvection s.val.1 0 (-1) * Matrix.transvection 0 s.val.1 t *
+      Matrix.transvection s.val.1 0 1
 
 private def slTangent (R : Type*) [CommRing R] (n : ℕ) [NeZero n]
     (s : NonOriginMatIdx n) : Matrix (Fin n) (Fin n) R :=
-  if s.1.1 ≠ s.1.2 then
-    Matrix.single s.1.1 s.1.2 1
+  if s.val.1 ≠ s.val.2 then
+    Matrix.single s.val.1 s.val.2 1
   else
-    Matrix.single 0 0 1 + Matrix.single 0 s.1.1 1 -
-      Matrix.single s.1.1 0 1 - Matrix.single s.1.1 s.1.1 1
+    Matrix.single 0 0 1 + Matrix.single 0 s.val.1 1 -
+      Matrix.single s.val.1 0 1 - Matrix.single s.val.1 s.val.1 1
 
 private lemma slTangent_of_ne {R : Type*} [CommRing R] {n : ℕ} [NeZero n]
-    {s : NonOriginMatIdx n} (hs : s.1.1 ≠ s.1.2) :
-    slTangent R n s = Matrix.single s.1.1 s.1.2 1 := by
+    {s : NonOriginMatIdx n} (hs : s.val.1 ≠ s.val.2) :
+    slTangent R n s = Matrix.single s.val.1 s.val.2 1 := by
   rw [slTangent, ite_eq_left_iff.mpr (fun hc ↦ absurd hs hc)]
 
 private lemma slTangent_of_eq {R : Type*} [CommRing R] {n : ℕ} [NeZero n]
-    {s : NonOriginMatIdx n} (hs : s.1.1 = s.1.2) :
-    slTangent R n s = Matrix.single 0 0 1 + Matrix.single 0 s.1.1 1 -
-      Matrix.single s.1.1 0 1 - Matrix.single s.1.1 s.1.1 1 := by
+    {s : NonOriginMatIdx n} (hs : s.val.1 = s.val.2) :
+    slTangent R n s = Matrix.single 0 0 1 + Matrix.single 0 s.val.1 1 -
+      Matrix.single s.val.1 0 1 - Matrix.single s.val.1 s.val.1 1 := by
   rw [slTangent, ite_eq_right_iff.mpr (fun hc ↦ absurd hs hc)]
 
 private lemma det_slFactor (R : Type*) [CommRing R] (n : ℕ) [NeZero n]
@@ -391,14 +393,14 @@ private lemma det_slFactor (R : Type*) [CommRing R] (n : ℕ) [NeZero n]
     (slFactor R n s t).det = 1 := by
   unfold slFactor
   split_ifs with hij
-  · exact Matrix.det_transvection_of_ne s.1.1 s.1.2 hij t
+  · exact Matrix.det_transvection_of_ne s.val.1 s.val.2 hij t
   · push Not at hij
-    have hk : s.1.1 ≠ 0 := by
+    have hk : s.val.1 ≠ 0 := by
       intro h0
-      exact s.2 (Prod.ext h0 (hij.symm.trans h0))
-    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transvection_of_ne s.1.1 0 hk (-1),
-      Matrix.det_transvection_of_ne 0 s.1.1 hk.symm t,
-      Matrix.det_transvection_of_ne s.1.1 0 hk 1, mul_one, mul_one]
+      exact s.property (Prod.ext h0 (hij.symm.trans h0))
+    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transvection_of_ne s.val.1 0 hk (-1),
+      Matrix.det_transvection_of_ne 0 s.val.1 hk.symm t,
+      Matrix.det_transvection_of_ne s.val.1 0 hk 1, mul_one, mul_one]
 
 private lemma mapMatrix_slFactor {R R' : Type*} [CommRing R] [CommRing R'] (f : R →+* R')
     (n : ℕ) [NeZero n] (s : NonOriginMatIdx n) (t : R) :
@@ -421,10 +423,10 @@ private lemma slFactor_eq_one_add_smul {R : Type*} [CommRing R] (n : ℕ) [NeZer
   · ext a b
     simp [Matrix.transvection, Matrix.single_apply]
   · push Not at hij
-    have hk : s.1.1 ≠ 0 := by
+    have hk : s.val.1 ≠ 0 := by
       intro h0
-      exact s.2 (Prod.ext h0 (hij.symm.trans h0))
-    let k : Fin n := s.1.1
+      exact s.property (Prod.ext h0 (hij.symm.trans h0))
+    let k : Fin n := s.val.1
     let z : Fin n := 0
     change Matrix.transvection k z (-1) * Matrix.transvection z k t * Matrix.transvection k z 1 =
       1 + t • (Matrix.single z z 1 + Matrix.single z k 1 -
@@ -515,19 +517,19 @@ private lemma list_prod_one_add_inr {K : Type*} [CommRing K] {n : ℕ}
 private lemma sum_slTangent_eq_zero_imp {K : Type*} [CommRing K] {n : ℕ} [NeZero n]
     {w : NonOriginMatIdx n → K}
     (hsum : ∀ s : NonOriginMatIdx n,
-      (∑ t : NonOriginMatIdx n, w t • slTangent K n t) s.1.1 s.1.2 = 0) :
+      (∑ t : NonOriginMatIdx n, w t • slTangent K n t) s.val.1 s.val.2 = 0) :
     w = 0 := by
-  have hdiag : ∀ t : NonOriginMatIdx n, t.1.1 = t.1.2 → w t = 0 := by
+  have hdiag : ∀ t : NonOriginMatIdx n, t.val.1 = t.val.2 → w t = 0 := by
     intro t ht
-    have hk : t.1.1 ≠ 0 := by
+    have hk : t.val.1 ≠ 0 := by
       intro h0
-      exact t.2 (Prod.ext h0 (ht.symm.trans h0))
-    have hzk : (0 : Fin n) ≠ t.1.1 := hk.symm
+      exact t.property (Prod.ext h0 (ht.symm.trans h0))
+    have hzk : (0 : Fin n) ≠ t.val.1 := hk.symm
     have hval := hsum t
     rw [← ht] at hval
     simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul] at hval
     have hterm : ∀ u : NonOriginMatIdx n,
-        w u * slTangent K n u t.1.1 t.1.1 = if u = t then -w t else 0 := by
+        w u * slTangent K n u t.val.1 t.val.1 = if u = t then -w t else 0 := by
       intro u
       by_cases hut : u = t
       · subst hut
@@ -535,14 +537,14 @@ private lemma sum_slTangent_eq_zero_imp {K : Type*} [CommRing K] {n : ℕ} [NeZe
         rw [slTangent_of_eq ht]
         simp [hzk]
       · simp only [hut, ↓reduceIte]
-        by_cases hu : u.1.1 = u.1.2
+        by_cases hu : u.val.1 = u.val.2
         · rw [slTangent_of_eq hu]
-          have huk : u.1.1 ≠ t.1.1 := by
+          have huk : u.val.1 ≠ t.val.1 := by
             intro heq
             exact hut (Subtype.ext (Prod.ext heq (hu.symm.trans (heq.trans ht))))
           simp [hzk, huk]
         · rw [slTangent_of_ne hu]
-          have hne_diag : ¬(u.1.1 = t.1.1 ∧ u.1.2 = t.1.1) := by
+          have hne_diag : ¬(u.val.1 = t.val.1 ∧ u.val.2 = t.val.1) := by
             rintro ⟨h1, h2⟩
             exact hu (h1.trans h2.symm)
           simp [hne_diag]
@@ -550,14 +552,14 @@ private lemma sum_slTangent_eq_zero_imp {K : Type*} [CommRing K] {n : ℕ} [NeZe
     simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, neg_eq_zero] at hval
     exact hval
   ext s
-  by_cases hs : s.1.1 = s.1.2
+  by_cases hs : s.val.1 = s.val.2
   · exact hdiag s hs
   · have hval := hsum s
     simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul] at hval
     have hterm : ∀ u : NonOriginMatIdx n,
-        w u * slTangent K n u s.1.1 s.1.2 = if u = s then w s else 0 := by
+        w u * slTangent K n u s.val.1 s.val.2 = if u = s then w s else 0 := by
       intro u
-      by_cases hu : u.1.1 = u.1.2
+      by_cases hu : u.val.1 = u.val.2
       · have hwu : w u = 0 := hdiag u hu
         have hus : u ≠ s := fun heq ↦ hs (heq ▸ hu)
         simp [hwu, hus]
@@ -565,7 +567,7 @@ private lemma sum_slTangent_eq_zero_imp {K : Type*} [CommRing K] {n : ℕ} [NeZe
         by_cases hus : u = s
         · subst hus
           simp
-        · have hpair : ¬(u.1.1 = s.1.1 ∧ u.1.2 = s.1.2) := by
+        · have hpair : ¬(u.val.1 = s.val.1 ∧ u.val.2 = s.val.2) := by
             rintro ⟨h1, h2⟩
             exact hus (Subtype.ext (Prod.ext h1 h2))
           simp [hus, hpair]
@@ -605,7 +607,7 @@ private lemma det_submatrix_jacobiMatrixAt_slParam_ne_zero (K : Type*) [Field K]
     simpa [w] using congrFun hw0 (enumS l)
   -- Step 2: Translate `(submatrix.mulVec u) = 0` to `(jacobiMatrixAt P 0 *ᵥ w) s.1 = 0`.
   have hJw : ∀ s : NonOriginMatIdx n, (TauCeti.jacobiMatrixAt P (0 : NonOriginMatIdx n → K) *ᵥ w)
-      s.1 = 0 := by
+      s.val = 0 := by
     intro s
     have hrow := congrFun hu_mul (enumS.symm s)
     simp only [Pi.zero_apply, Matrix.mulVec, dotProduct, Matrix.submatrix_apply] at hrow
@@ -613,11 +615,11 @@ private lemma det_submatrix_jacobiMatrixAt_slParam_ne_zero (K : Type*) [Field K]
         TauCeti.jacobiMatrixAt P (0 : NonOriginMatIdx n → K) (rIdx (enumS.symm s)) (cIdx l) *
           u l) =
         ∑ t : NonOriginMatIdx n,
-          TauCeti.jacobiMatrixAt P (0 : NonOriginMatIdx n → K) s.1 t * w t := by
+          TauCeti.jacobiMatrixAt P (0 : NonOriginMatIdx n → K) s.val t * w t := by
       refine (Finset.sum_congr rfl fun l _ ↦ ?_).trans
         (Equiv.sum_comp enumS fun t ↦
-          TauCeti.jacobiMatrixAt P (0 : NonOriginMatIdx n → K) s.1 t * w t)
-      have hr : rIdx (enumS.symm s) = s.1 :=
+          TauCeti.jacobiMatrixAt P (0 : NonOriginMatIdx n → K) s.val t * w t)
+      have hr : rIdx (enumS.symm s) = s.val :=
         congrArg Subtype.val (enumS.apply_symm_apply s)
       have hc : cIdx l = enumS l := rfl
       have hw_l : u l = w (enumS l) := by simp [w]
@@ -626,14 +628,14 @@ private lemma det_submatrix_jacobiMatrixAt_slParam_ne_zero (K : Type*) [Field K]
     exact hrow
   -- Step 3: Evaluate at `0 + ε w` in `TrivSqZeroExt K K` to compute the directional derivative.
   have hsum_tangent : ∀ s : NonOriginMatIdx n,
-      (∑ t : NonOriginMatIdx n, w t • slTangent K n t) s.1.1 s.1.2 = 0 := by
+      (∑ t : NonOriginMatIdx n, w t • slTangent K n t) s.val.1 s.val.2 = 0 := by
     intro s
     have h1 := hJw s
     rw [TauCeti.jacobiMatrixAt_mulVec_apply_eq_snd_aeval] at h1
     let φ : MvPolynomial (NonOriginMatIdx n) K →+* TrivSqZeroExt K K :=
       (MvPolynomial.aeval fun t : NonOriginMatIdx n ↦
         TrivSqZeroExt.inl ((0 : NonOriginMatIdx n → K) t) + TrivSqZeroExt.inr (w t)).toRingHom
-    change (φ (slParamMatrix K n enumS s.1.1 s.1.2)).snd = 0 at h1
+    change (φ (slParamMatrix K n enumS s.val.1 s.val.2)).snd = 0 at h1
     let L : List (Matrix (Fin n) (Fin n) K) :=
       (List.finRange d).map fun l ↦ w (enumS l) • slTangent K n (enumS l)
     have hφ_M : φ.mapMatrix (slParamMatrix K n enumS) = 1 + L.sum.map TrivSqZeroExt.inr := by
@@ -654,11 +656,11 @@ private lemma det_submatrix_jacobiMatrixAt_slParam_ne_zero (K : Type*) [Field K]
         rw [hφX]
         ext a b <;> simp [Matrix.smul_apply, smul_eq_mul]
       rw [hmap_prod, list_prod_one_add_inr]
-    have hentry : φ (slParamMatrix K n enumS s.1.1 s.1.2) =
-        (φ.mapMatrix (slParamMatrix K n enumS)) s.1.1 s.1.2 := rfl
+    have hentry : φ (slParamMatrix K n enumS s.val.1 s.val.2) =
+        (φ.mapMatrix (slParamMatrix K n enumS)) s.val.1 s.val.2 := rfl
     rw [hentry, hφ_M] at h1
-    have hsnd1 : ((1 : Matrix (Fin n) (Fin n) (TrivSqZeroExt K K)) s.1.1 s.1.2).snd = 0 := by
-      by_cases hdiag : s.1.1 = s.1.2 <;> simp [Matrix.one_apply, hdiag]
+    have hsnd1 : ((1 : Matrix (Fin n) (Fin n) (TrivSqZeroExt K K)) s.val.1 s.val.2).snd = 0 := by
+      by_cases hdiag : s.val.1 = s.val.2 <;> simp [Matrix.one_apply, hdiag]
     simp only [Matrix.add_apply, TrivSqZeroExt.snd_add, hsnd1, zero_add, Matrix.map_apply,
       TrivSqZeroExt.snd_inr] at h1
     have hlist_sum : L.sum = ∑ t : NonOriginMatIdx n, w t • slTangent K n t := by
@@ -743,7 +745,7 @@ theorem topologicalKrullDim_specialLinearSet_le (K : Type*) [Field K] [Infinite 
   rw [WithBot.coe_le_coe]
   refine iSup_le fun s ↦ ?_
   let liftIC : IrreducibleCloseds {M // M ∈ Z} → IrreducibleCloseds (Fin n × Fin n → K) :=
-    TopologicalSpace.IrreducibleCloseds.map Subtype.val continuous_subtype_val
+    TopologicalSpace.IrreducibleCloseds.map Subtype.val continuous_subtypeVal
   have hlift_strict : StrictMono liftIC :=
     TopologicalSpace.IrreducibleCloseds.map_strictMono_of_isInducing Topology.IsInducing.subtypeVal
   let topIC : IrreducibleCloseds (Fin n × Fin n → K) :=
@@ -754,7 +756,7 @@ theorem topologicalKrullDim_specialLinearSet_le (K : Type*) [Field K] [Infinite 
     change closure (Subtype.val '' (s (Fin.last s.length) : Set {M // M ∈ Z})) ⊆ Z
     refine closure_minimal ?_ hZ_closed
     rintro _ ⟨y, -, rfl⟩
-    exact y.2
+    exact y.property
   have hlast_lt : sLift.last < topIC := by
     refine lt_of_le_of_ne (Set.subset_univ _) fun heq ↦ h0_notMem (hlast_sub ?_)
     have hcoe : (sLift.last : Set (Fin n × Fin n → K)) = Set.univ := congrArg SetLike.coe heq

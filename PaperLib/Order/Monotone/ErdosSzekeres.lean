@@ -62,6 +62,11 @@ linear orders together with its extremal block-reversal sharpness construction:
   `exists_injective_not_monotone_and_not_antitone_sub`,
   `exists_nontrivial_erdosSzekeresExtremalSeq`: lexicographic product isomorphism, extremal
   block-reversal sequence API, and sharpness theorems.
+
+## References
+
+* J. Robert Johnson, Belinda Wickes, *Shattering $k$-sets with Permutations*, arXiv:2112.01946
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

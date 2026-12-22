@@ -1,28 +1,28 @@
 module
 
-public import PaperLib.Probability.Martingale.QueueDrift
-public import PaperLib.Probability.Martingale.Transform.Isometry
 public import PaperLib.Probability.SelfNormalized.PredictableDesign
-public import Mathlib.Probability.Distributions.Bernoulli
-public import TauCeti.LinearAlgebra.Matrix.SchurComplement
 
 import PaperLib.LinearAlgebra.Matrix.Woodbury
+import PaperLib.Probability.Martingale.Transform.Isometry
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 
 /-!
 # Elliptical Potential Lemma and Determinant–Trace Bounds
 
-This module develops the deterministic elliptical potential lemma (Abbasi-Yadkori–Pál–Szepesvári,
-2011, Lemma 11) and AM–GM determinant–trace bounds for sequential ridge design matrices
-`ProbabilityTheory.selfNormDesignMatrix`:
+This module develops the deterministic elliptical potential lemma (Abbasi-Yadkori, Pál, and
+Szepesvári, 2011, Lemma 11) and AM–GM determinant–trace bounds for sequential ridge design
+matrices `ProbabilityTheory.selfNormDesignMatrix`:
 
-1. **Rank-one matrix determinant updates**: `Matrix.PosDef.det_add_vecMulVec_self`.
+1. **Rank-one matrix determinant and updated-leverage identities**:
+   `Matrix.PosDef.det_add_vecMulVec_self`, `Matrix.PosDef.selfNormDesignNormSq_add_vecMulVec_self`,
+   and `Matrix.PosDef.selfNormDesignNormSq_add_vecMulVec_self_le_log_det_div`.
 2. **Cumulative leverage energy and telescoping determinant identities**:
-   `ProbabilityTheory.selfNormStepEnergy`, `selfNormDesignMatrix_det_eq_mul_prod`, and
-   `log_selfNormDesignMatrix_det_div_eq_sum`.
+   `ProbabilityTheory.selfNormStepEnergy`, `selfNormDesignMatrix_det_eq_mul_prod`,
+   `log_selfNormDesignMatrix_det_div_eq_sum`, and `sum_selfNormDesignNormSq_succ_le_log_det_div`.
 3. **Elliptical potential inequalities**: concave log-ratio cap
    `ProbabilityTheory.sum_min_selfNormDesignNormSq_le_div_log`, unit cap
    `ProbabilityTheory.sum_min_selfNormDesignNormSq_one_le`, and ridge-regularized bound
@@ -33,22 +33,29 @@ This module develops the deterministic elliptical potential lemma (Abbasi-Yadkor
 
 ## Main declarations
 
-- `Matrix.PosDef.det_add_vecMulVec_self`.
+- `Matrix.PosDef.det_add_vecMulVec_self`,
+  `Matrix.PosDef.selfNormDesignNormSq_add_vecMulVec_self`,
+  `Matrix.PosDef.selfNormDesignNormSq_add_vecMulVec_self_le_log_det_div`.
 - `ProbabilityTheory.selfNormStepEnergy`, `ProbabilityTheory.selfNormStepEnergy_def`,
   `ProbabilityTheory.selfNormStepEnergy_zero`, `ProbabilityTheory.selfNormStepEnergy_succ`,
   `ProbabilityTheory.selfNormDesignMatrix_det_eq_mul_prod`,
-  `ProbabilityTheory.log_selfNormDesignMatrix_det_div_eq_sum`.
+  `ProbabilityTheory.log_selfNormDesignMatrix_det_div_eq_sum`,
+  `ProbabilityTheory.sum_selfNormDesignNormSq_succ_le_log_det_div`.
 - `ProbabilityTheory.sum_min_selfNormDesignNormSq_le_div_log`,
   `ProbabilityTheory.sum_min_selfNormDesignNormSq_one_le`,
   `ProbabilityTheory.selfNormStepEnergy_le_of_le`,
   `ProbabilityTheory.selfNormStepEnergy_le_of_smul_one_le_of_norm_le`,
   `ProbabilityTheory.selfNormDesignMatrix_det_le_trace_pow`,
   `ProbabilityTheory.log_selfNormDesignMatrix_det_div_smul_one_le`.
-- `ProbabilityTheory.exists_nontrivial_selfNorm_concentration_and_potential_witness`,
-  `ProbabilityTheory.exists_biased_noise_violating_selfNorm_concentration`.
+- `ProbabilityTheory.exists_biased_noise_violating_selfNorm_concentration`.
+
+## References
+
+* Jiaxuan Zou, Yaozhong Xiong, Yong Liu, *Capabilities and Fundamental Limits of Latent
+  Chain-of-Thought*, arXiv:2602.01148 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory ProbabilityTheory Filter Topology
 open scoped ENNReal NNReal RealInnerProductSpace Matrix MatrixOrder
@@ -61,8 +68,61 @@ theorem Matrix.PosDef.det_add_vecMulVec_self {ι : Type*} [Fintype ι] [Decidabl
     {A : Matrix ι ι ℝ} (hA : A.PosDef) (x : EuclideanSpace ℝ ι) :
     (A + Matrix.vecMulVec x.ofLp x.ofLp).det =
       A.det * (1 + ProbabilityTheory.selfNormDesignNormSq A x) := by
-  rw [Matrix.det_add_vecMulVec hA.isUnit x.ofLp x.ofLp,
-    ProbabilityTheory.selfNormDesignNormSq_eq_dotProduct]
+  have hadj : A.adjugate = A.det • A⁻¹ := by
+    rw [Matrix.inv_def, Ring.inverse_eq_inv', smul_inv_smul₀ hA.det_pos.ne']
+  rw [Matrix.det_add_vecMulVec A x.ofLp x.ofLp, hadj, Matrix.smul_mulVec, dotProduct_smul,
+    smul_eq_mul, mul_add, mul_one, ProbabilityTheory.selfNormDesignNormSq_eq_dotProduct]
+
+/-- Updated diagonal leverage score after a rank-one update:
+`selfNormDesignNormSq (A + vecMulVec x.ofLp x.ofLp) x =
+  selfNormDesignNormSq A x / (1 + selfNormDesignNormSq A x)`. -/
+theorem Matrix.PosDef.selfNormDesignNormSq_add_vecMulVec_self {ι : Type*}
+    [Fintype ι] [DecidableEq ι] {A : Matrix ι ι ℝ} (hA : A.PosDef)
+    (x : EuclideanSpace ℝ ι) :
+    ProbabilityTheory.selfNormDesignNormSq (A + Matrix.vecMulVec x.ofLp x.ofLp) x =
+      ProbabilityTheory.selfNormDesignNormSq A x /
+        (1 + ProbabilityTheory.selfNormDesignNormSq A x) := by
+  have ha : 0 ≤ ProbabilityTheory.selfNormDesignNormSq A x :=
+    ProbabilityTheory.selfNormDesignNormSq_nonneg hA.posSemidef x
+  have hinv : (A + Matrix.vecMulVec x.ofLp x.ofLp)⁻¹ = A⁻¹ -
+      (1 + ProbabilityTheory.selfNormDesignNormSq A x)⁻¹ •
+        Matrix.vecMulVec (A⁻¹ *ᵥ x.ofLp) (x.ofLp ᵥ* A⁻¹) := by
+    simpa only [star_trivial, ProbabilityTheory.selfNormDesignNormSq_eq_dotProduct] using
+      hA.inv_add_vecMulVec_self_star x.ofLp
+  rw [ProbabilityTheory.selfNormDesignNormSq_eq_dotProduct, hinv, Matrix.sub_mulVec,
+    Matrix.smul_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul,
+    ← ProbabilityTheory.selfNormDesignNormSq_eq_dotProduct]
+  have hmul : Matrix.vecMulVec (A⁻¹ *ᵥ x.ofLp) (x.ofLp ᵥ* A⁻¹) *ᵥ x.ofLp =
+      ((x.ofLp ᵥ* A⁻¹) ⬝ᵥ x.ofLp) • (A⁻¹ *ᵥ x.ofLp) := by
+    let u : ι → ℝ := A⁻¹ *ᵥ x.ofLp
+    change Matrix.vecMulVec u (x.ofLp ᵥ* A⁻¹) *ᵥ x.ofLp =
+      ((x.ofLp ᵥ* A⁻¹) ⬝ᵥ x.ofLp) • u
+    ext i
+    simp only [Matrix.mulVec, Matrix.vecMulVec_apply, dotProduct, Pi.smul_apply,
+      smul_eq_mul, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun j _ ↦ by ring
+  have hrow : (x.ofLp ᵥ* A⁻¹) ⬝ᵥ x.ofLp = ProbabilityTheory.selfNormDesignNormSq A x := by
+    rw [ProbabilityTheory.selfNormDesignNormSq_eq_dotProduct, Matrix.dotProduct_mulVec]
+  rw [hmul, dotProduct_smul, smul_eq_mul, hrow,
+    ← ProbabilityTheory.selfNormDesignNormSq_eq_dotProduct]
+  field_simp [show 1 + ProbabilityTheory.selfNormDesignNormSq A x ≠ 0 by linarith]; ring
+
+/-- Single-step updated leverage bound against `Real.log (A'.det / A.det)`. -/
+theorem Matrix.PosDef.selfNormDesignNormSq_add_vecMulVec_self_le_log_det_div {ι : Type*}
+    [Fintype ι] [DecidableEq ι] {A : Matrix ι ι ℝ} (hA : A.PosDef)
+    (x : EuclideanSpace ℝ ι) :
+    ProbabilityTheory.selfNormDesignNormSq (A + Matrix.vecMulVec x.ofLp x.ofLp) x ≤
+      Real.log ((A + Matrix.vecMulVec x.ofLp x.ofLp).det / A.det) := by
+  have ha : 0 ≤ ProbabilityTheory.selfNormDesignNormSq A x :=
+    ProbabilityTheory.selfNormDesignNormSq_nonneg hA.posSemidef x
+  have hu : 0 < 1 + ProbabilityTheory.selfNormDesignNormSq A x := by linarith
+  rw [hA.selfNormDesignNormSq_add_vecMulVec_self, hA.det_add_vecMulVec_self,
+    mul_div_cancel_left₀ _ hA.det_pos.ne']
+  have heq : ProbabilityTheory.selfNormDesignNormSq A x /
+        (1 + ProbabilityTheory.selfNormDesignNormSq A x) =
+      1 - (1 + ProbabilityTheory.selfNormDesignNormSq A x)⁻¹ := by
+    field_simp [hu.ne']; ring
+  linarith [Real.one_sub_inv_le_log_of_pos hu]
 
 end MatrixDeterminantHelpers
 
@@ -74,8 +134,8 @@ variable {Ω ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Sum of per-step leverage scores
 `∑ i ∈ Finset.range n, selfNormDesignNormSq (selfNormDesignMatrix V X i ω) (X i ω)`. -/
-noncomputable def selfNormStepEnergy (V : Matrix ι ι ℝ) (X : ℕ → Ω → EuclideanSpace ℝ ι)
-    (n : ℕ) (ω : Ω) : ℝ :=
+@[expose] noncomputable def selfNormStepEnergy (V : Matrix ι ι ℝ)
+    (X : ℕ → Ω → EuclideanSpace ℝ ι) (n : ℕ) (ω : Ω) : ℝ :=
   ∑ i ∈ Finset.range n, selfNormDesignNormSq (selfNormDesignMatrix V X i ω) (X i ω)
 
 /-- Definitional expansion of `selfNormStepEnergy`. -/
@@ -113,10 +173,27 @@ theorem log_selfNormDesignMatrix_det_div_eq_sum {V : Matrix ι ι ℝ} (hV : V.P
       ∑ i ∈ Finset.range n,
         Real.log (1 + selfNormDesignNormSq (selfNormDesignMatrix V X i ω) (X i ω)) := by
   have hdiv : (selfNormDesignMatrix V X n ω).det / V.det =
-      ∏ i ∈ Finset.range n, (1 + selfNormDesignNormSq (selfNormDesignMatrix V X i ω) (X i ω)) := by
+      ∏ i ∈ Finset.range n,
+        (1 + selfNormDesignNormSq (selfNormDesignMatrix V X i ω) (X i ω)) := by
     rw [selfNormDesignMatrix_det_eq_mul_prod hV, mul_div_cancel_left₀ _ hV.det_pos.ne']
   rw [hdiv, Real.log_prod]; intro i _
   linarith [selfNormDesignNormSq_nonneg (selfNormDesignMatrix_posDef hV X i ω).posSemidef (X i ω)]
+
+/-- **Elliptical potential lemma (updated leverage scores)**:
+`∑ i ∈ Finset.range n, selfNormDesignNormSq (selfNormDesignMatrix V X (i + 1) ω) (X i ω) ≤
+  Real.log ((selfNormDesignMatrix V X n ω).det / V.det)`. -/
+theorem sum_selfNormDesignNormSq_succ_le_log_det_div {V : Matrix ι ι ℝ} (hV : V.PosDef)
+    (X : ℕ → Ω → EuclideanSpace ℝ ι) (n : ℕ) (ω : Ω) :
+    ∑ i ∈ Finset.range n,
+        selfNormDesignNormSq (selfNormDesignMatrix V X (i + 1) ω) (X i ω) ≤
+      Real.log ((selfNormDesignMatrix V X n ω).det / V.det) := by
+  rw [log_selfNormDesignMatrix_det_div_eq_sum hV]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  have hVi := selfNormDesignMatrix_posDef hV X i ω
+  have hstep := hVi.selfNormDesignNormSq_add_vecMulVec_self_le_log_det_div (X i ω)
+  rw [hVi.det_add_vecMulVec_self, mul_div_cancel_left₀ _ hVi.det_pos.ne',
+    ← selfNormDesignMatrix_succ] at hstep
+  exact hstep
 
 /-- Concave log-ratio bound: `min u C ≤ (C / Real.log (1 + C)) * Real.log (1 + u)`. -/
 theorem min_le_div_log_mul_log_one_add {u C : ℝ} (hu : 0 ≤ u) (hC : 0 < C) :
@@ -182,7 +259,8 @@ theorem selfNormStepEnergy_le_of_le {V : Matrix ι ι ℝ} (hV : V.PosDef)
         (C / Real.log (1 + C)) * Real.log ((selfNormDesignMatrix V X n ω).det / V.det) ∧
       selfNormStepEnergy V X n ω ≤
         2 * max C 1 * Real.log ((selfNormDesignMatrix V X n ω).det / V.det) := by
-  refine ⟨(Finset.sum_le_sum fun i hi ↦ (min_eq_left (hstep i (Finset.mem_range.mp hi))).ge).trans
+  refine ⟨(Finset.sum_le_sum fun i hi ↦
+      (min_eq_left (hstep i (Finset.mem_range.mp hi))).ge).trans
       (sum_min_selfNormDesignNormSq_le_div_log hV X n ω hC), ?_⟩
   have hterm : ∀ i ∈ Finset.range n,
       selfNormDesignNormSq (selfNormDesignMatrix V X i ω) (X i ω) ≤
@@ -209,7 +287,8 @@ theorem selfNormStepEnergy_le_of_le {V : Matrix ι ι ℝ} (hV : V.PosDef)
 /-- **Elliptical potential lemma (Abbasi-Yadkori et al. 2011, Lemma 11)**. -/
 theorem selfNormStepEnergy_le_of_smul_one_le_of_norm_le {V : Matrix ι ι ℝ}
     (X : ℕ → Ω → EuclideanSpace ℝ ι) (n : ℕ) (ω : Ω) {lam L : ℝ}
-    (hlam : 0 < lam) (hVlam : lam • (1 : Matrix ι ι ℝ) ≤ V) (hX : ∀ i < n, ‖X i ω‖ ≤ L) :
+    (hlam : 0 < lam) (hVlam : lam • (1 : Matrix ι ι ℝ) ≤ V)
+    (hX : ∀ i < n, ‖X i ω‖ ≤ L) :
     selfNormStepEnergy V X n ω ≤
       2 * max (L ^ 2 / lam) 1 * Real.log ((selfNormDesignMatrix V X n ω).det / V.det) := by
   have hV_psd : V.PosSemidef := by
@@ -218,8 +297,9 @@ theorem selfNormStepEnergy_le_of_smul_one_le_of_norm_le {V : Matrix ι ι ℝ}
   have hV : V.PosDef := Matrix.PosDef.of_dotProduct_mulVec_pos hV_psd.isHermitian fun x hx ↦ by
     have h0 : 0 ≤ x ⬝ᵥ (V - lam • 1) *ᵥ x := by
       simpa [star_trivial] using (Matrix.le_iff.mp hVlam).dotProduct_mulVec_nonneg x
-    have hpos : 0 < x ⬝ᵥ x := lt_of_le_of_ne (Finset.sum_nonneg fun i _ ↦ mul_self_nonneg (x i))
-      (Ne.symm (dotProduct_self_eq_zero.not.mpr hx))
+    have hpos : 0 < x ⬝ᵥ x :=
+      lt_of_le_of_ne (Finset.sum_nonneg fun i _ ↦ mul_self_nonneg (x i))
+        (Ne.symm (dotProduct_self_eq_zero.not.mpr hx))
     have h1 : x ⬝ᵥ (V - lam • 1) *ᵥ x = x ⬝ᵥ V *ᵥ x - lam * (x ⬝ᵥ x) := by
       rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_sub,
         dotProduct_smul, smul_eq_mul]
@@ -232,7 +312,8 @@ theorem selfNormStepEnergy_le_of_smul_one_le_of_norm_le {V : Matrix ι ι ℝ}
           Matrix.vecMulVec (X j ω).ofLp (X j ω).ofLp).PosSemidef := by
         refine Matrix.posSemidef_sum _ fun j _ ↦ ?_
         have hcol : Matrix.vecMulVec (X j ω).ofLp (X j ω).ofLp =
-            (Matrix.replicateRow Unit (X j ω).ofLp)ᴴ * Matrix.replicateRow Unit (X j ω).ofLp := by
+            (Matrix.replicateRow Unit (X j ω).ofLp)ᴴ *
+              Matrix.replicateRow Unit (X j ω).ofLp := by
           ext a b; simp [Matrix.vecMulVec_apply, Matrix.mul_apply]
         rw [hcol]; exact Matrix.posSemidef_conjTranspose_mul_self _
       have hadd_eq : V + (∑ j ∈ Finset.range i,
@@ -249,7 +330,8 @@ theorem selfNormStepEnergy_le_of_smul_one_le_of_norm_le {V : Matrix ι ι ℝ}
 
 /-- Determinant–trace upper bound on `(selfNormDesignMatrix V X n ω).det` when `V.PosSemidef`. -/
 theorem selfNormDesignMatrix_det_le_trace_pow {V : Matrix ι ι ℝ} (hV : V.PosSemidef)
-    (X : ℕ → Ω → EuclideanSpace ℝ ι) (n : ℕ) (ω : Ω) {L : ℝ} (hX : ∀ i < n, ‖X i ω‖ ≤ L) :
+    (X : ℕ → Ω → EuclideanSpace ℝ ι) (n : ℕ) (ω : Ω) {L : ℝ}
+    (hX : ∀ i < n, ‖X i ω‖ ≤ L) :
     (selfNormDesignMatrix V X n ω).det ≤
       ((V.trace + (n : ℝ) * L ^ 2) / Fintype.card ι) ^ Fintype.card ι := by
   have hsum_psd : (∑ i ∈ Finset.range n,
@@ -296,9 +378,11 @@ theorem log_selfNormDesignMatrix_det_div_smul_one_le [Nonempty ι]
   have hratio_le : (selfNormDesignMatrix (lam • (1 : Matrix ι ι ℝ)) X n ω).det /
       (lam • (1 : Matrix ι ι ℝ)).det ≤
       (1 + (n : ℝ) * L ^ 2 / (lam * Fintype.card ι)) ^ Fintype.card ι := by
-    rw [hdetV, div_le_iff₀ (pow_pos hlam _), ← mul_pow, mul_comm _ lam, ← hdiv_eq]; exact hdet_le
+    rw [hdetV, div_le_iff₀ (pow_pos hlam _), ← mul_pow, mul_comm _ lam, ← hdiv_eq]
+    exact hdet_le
   have hratio_pos : 0 < (selfNormDesignMatrix (lam • (1 : Matrix ι ι ℝ)) X n ω).det /
-      (lam • (1 : Matrix ι ι ℝ)).det := div_pos (selfNormDesignMatrix_det_pos hV X n ω) hV.det_pos
+      (lam • (1 : Matrix ι ι ℝ)).det :=
+    div_pos (selfNormDesignMatrix_det_pos hV X n ω) hV.det_pos
   calc Real.log ((selfNormDesignMatrix (lam • (1 : Matrix ι ι ℝ)) X n ω).det /
         (lam • (1 : Matrix ι ι ℝ)).det)
     _ ≤ Real.log ((1 + (n : ℝ) * L ^ 2 / (lam * Fintype.card ι)) ^ Fintype.card ι) :=
@@ -313,24 +397,26 @@ end EllipticalPotential
 section Witnesses
 
 /-- Non-vacuity witness on `Bool` with fair Bernoulli measure and `EuclideanSpace ℝ (Fin 2)`. -/
-theorem exists_nontrivial_selfNorm_concentration_and_potential_witness :
+private theorem exists_nontrivial_selfNorm_concentration_and_potential_witness :
     ∃ (P : Measure Bool) (ℱ : Filtration ℕ (inferInstance : MeasurableSpace Bool))
       (V : Matrix (Fin 2) (Fin 2) ℝ) (X : ℕ → Bool → EuclideanSpace ℝ (Fin 2))
       (η : ℕ → Bool → ℝ),
-      IsProbabilityMeasure P ∧ V.PosDef ∧ StronglyAdapted ℱ X ∧ IsCondSubgaussian ℱ P η 1 ∧
+      IsProbabilityMeasure P ∧ V.PosDef ∧ StronglyAdapted ℱ X ∧
+      IsCondSubgaussian ℱ P η 1 ∧
       η 0 true ≠ η 0 false ∧ X 1 true ≠ X 1 false ∧
       (∀ ω, 0 < selfNormDesignNormSq (selfNormDesignMatrix V X 1 ω)
         (selfNormWeightedSum X η 1 ω)) ∧
       (∀ N δ : ℝ, 0 < δ → P.real {ω | ∃ n : ℕ, (n : ℝ) ≤ N ∧
           2 * 1 ^ 2 * Real.log (Real.sqrt ((selfNormDesignMatrix V X n ω).det / V.det) / δ) <
-            selfNormDesignNormSq (selfNormDesignMatrix V X n ω) (selfNormWeightedSum X η n ω)} ≤
-          δ) ∧
+            selfNormDesignNormSq (selfNormDesignMatrix V X n ω)
+              (selfNormWeightedSum X η n ω)} ≤ δ) ∧
       (∀ n ω, ∑ i ∈ Finset.range n,
           min (selfNormDesignNormSq (selfNormDesignMatrix V X i ω) (X i ω)) 1 ≤
         2 * Real.log ((selfNormDesignMatrix V X n ω).det / V.det)) := by
   let P : Measure Bool :=
     ProbabilityTheory.bernoulliMeasure true false ⟨1 / 2, by constructor <;> norm_num⟩
-  let ℱ : Filtration ℕ (inferInstance : MeasurableSpace Bool) := MeasureTheory.fairCoinFiltration
+  let ℱ : Filtration ℕ (inferInstance : MeasurableSpace Bool) :=
+    MeasureTheory.fairCoinFiltration
   let V : Matrix (Fin 2) (Fin 2) ℝ := 1
   let X : ℕ → Bool → EuclideanSpace ℝ (Fin 2) :=
     fun i b ↦ if i = 0 then !₂[1, 0] else if b then !₂[0, 1] else !₂[1, 1]
@@ -388,10 +474,12 @@ theorem exists_biased_noise_violating_selfNorm_concentration :
       ¬ IsCondSubgaussian ℱ P η 1 ∧
       (1 / 2 : ℝ) < P.real {ω | ∃ n ≤ 1,
         2 * 1 ^ 2 * Real.log (Real.sqrt ((selfNormDesignMatrix V X n ω).det / V.det) / (1 / 2)) <
-          selfNormDesignNormSq (selfNormDesignMatrix V X n ω) (selfNormWeightedSum X η n ω)} := by
+          selfNormDesignNormSq (selfNormDesignMatrix V X n ω)
+            (selfNormWeightedSum X η n ω)} := by
   let P : Measure Bool :=
     ProbabilityTheory.bernoulliMeasure true false ⟨1 / 2, by constructor <;> norm_num⟩
-  let ℱ : Filtration ℕ (inferInstance : MeasurableSpace Bool) := MeasureTheory.fairCoinFiltration
+  let ℱ : Filtration ℕ (inferInstance : MeasurableSpace Bool) :=
+    MeasureTheory.fairCoinFiltration
   let V : Matrix (Fin 1) (Fin 1) ℝ := 1
   let X : ℕ → Bool → EuclideanSpace ℝ (Fin 1) := fun _ _ ↦ !₂[1]
   let η : ℕ → Bool → ℝ := fun i b ↦ if i = 0 then (if b then 4 else 3) else 0
@@ -399,7 +487,8 @@ theorem exists_biased_noise_violating_selfNorm_concentration :
   have hη_meas : ∀ i, Measurable[ℱ (i + 1)] (η i) := fun i ↦ by
     change Measurable[MeasureTheory.fairCoinFiltration (i + 1)] (η i)
     rw [MeasureTheory.fairCoinFiltration_succ]; intro _ _; trivial
-  have hconst_int (c : ℝ) : ∫ _ : Bool, c ∂P = c := by rw [integral_const, probReal_univ, one_smul]
+  have hconst_int (c : ℝ) : ∫ _ : Bool, c ∂P = c := by
+    rw [integral_const, probReal_univ, one_smul]
   have hnot : ¬ IsCondSubgaussian ℱ P η 1 := fun hsub ↦ by
     have hint : ∫ ω, Real.exp (1 * η 0 ω) ∂P ≤ Real.exp (1 ^ 2 * 1 ^ 2 / 2) := by
       calc ∫ ω, Real.exp (1 * η 0 ω) ∂P
@@ -443,10 +532,11 @@ theorem exists_biased_noise_violating_selfNorm_concentration :
       have h16 : (16 : ℝ) ≤ Real.exp 4 := by
         calc (16 : ℝ) = (2 : ℝ) ^ 4 := by norm_num
           _ ≤ (Real.exp 1) ^ 4 := pow_le_pow_left₀ (by norm_num) h2e 4
-          _ = Real.exp 4 := by rw [← Real.exp_nat_mul]; norm_num
+          _ = Real.exp 4 := by rw [← Real.exp_natCast_mul]; norm_num
       linarith [Real.exp_lt_exp.mpr (by norm_num : (4 : ℝ) < 9 / 2)]
     exact lt_of_lt_of_le hlog_lt hquad_ge
-  refine ⟨P, ℱ, V, X, η, inferInstance, Matrix.PosDef.one, hX, hη_meas, by norm_num [η], hnot, ?_⟩
+  refine ⟨P, ℱ, V, X, η, inferInstance, Matrix.PosDef.one, hX, hη_meas,
+    by norm_num [η], hnot, ?_⟩
   rw [hset, probReal_univ]; norm_num
 
 end Witnesses

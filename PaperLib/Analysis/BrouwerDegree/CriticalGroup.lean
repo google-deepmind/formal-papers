@@ -76,6 +76,11 @@ at strict and isolated local minima:
   `TauCeti.isLocalMin_and_isZero_criticalGroup_zero_fun`, `TauCeti.criticalGroupOneZeroFunIso`,
   `TauCeti.criticalGroupOneZeroFunLinearEquiv`, `TauCeti.not_isZero_criticalGroup_one_zero_fun`,
   `TauCeti.zero_fun_sharpness_criticalGroups`: positive and hypothesis-sharpness witnesses.
+
+## References
+
+* Kaizhe Chen, Heng Zhang, *Existence results for Tzitzéica equation via topological degree
+  method on graphs*, arXiv:2505.19704 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -168,13 +173,13 @@ theorem criticalPairExcisionMap_def (J : E → ℝ) (u₀ : E) (U : Set E) :
 @[simp]
 theorem criticalPairExcisionMap_fst_apply (J : E → ℝ) (u₀ : E) (U : Set E)
     (x : (criticalLocalPair J u₀ U).fst) :
-    TopPair.Hom.fst (criticalPairExcisionMap J u₀ U) x = x.1 :=
+    TopPair.Hom.fst (criticalPairExcisionMap J u₀ U) x = x.val :=
   TopPair.excisionMap_fst_apply _ _ x
 
 @[simp]
 theorem criticalPairExcisionMap_snd_apply (J : E → ℝ) (u₀ : E) (U : Set E)
     (x : (criticalLocalPair J u₀ U).snd) :
-    (TopPair.Hom.snd (criticalPairExcisionMap J u₀ U) x).1 = x.1.1 :=
+    (TopPair.Hom.snd (criticalPairExcisionMap J u₀ U) x).val = x.val.val :=
   TopPair.excisionMap_snd_apply _ _ x
 
 /-- The monotone inclusion `(J^a ∩ U, (J^a \ {u₀}) ∩ U) ⟶ (J^a ∩ V, (J^a \ {u₀}) ∩ V)` of local
@@ -206,7 +211,7 @@ pair. -/
 @[simp]
 theorem criticalLocalPairMapOfSubset_fst_apply (J : E → ℝ) (u₀ : E) {U V : Set E} (hUV : U ⊆ V)
     (x : (criticalLocalPair J u₀ U).fst) :
-    (TopPair.Hom.fst (criticalLocalPairMapOfSubset J u₀ hUV) x).1 = x.1 := by
+    (TopPair.Hom.fst (criticalLocalPairMapOfSubset J u₀ hUV) x).val = x.val := by
   rw [criticalLocalPairMapOfSubset_def]
   exact TopPair.interPairMap_fst_apply _ _ _ x
 
@@ -215,7 +220,7 @@ pair. -/
 @[simp]
 theorem criticalLocalPairMapOfSubset_snd_apply (J : E → ℝ) (u₀ : E) {U V : Set E} (hUV : U ⊆ V)
     (x : (criticalLocalPair J u₀ U).snd) :
-    (TopPair.Hom.snd (criticalLocalPairMapOfSubset J u₀ hUV) x).1.1 = x.1.1 := by
+    (TopPair.Hom.snd (criticalLocalPairMapOfSubset J u₀ hUV) x).val.val = x.val.val := by
   rw [criticalLocalPairMapOfSubset_def]
   exact TopPair.interPairMap_snd_apply _ _ _ x
 
@@ -354,7 +359,7 @@ theorem isIso_criticalLocalGroup_excision (J : E → ℝ) {u₀ : E} {U : Set E}
   by_cases hx : x = x₀
   · subst hx
     left
-    exact mem_interior_iff_mem_nhds.mpr (continuous_subtype_val.continuousAt.preimage_mem_nhds hU)
+    exact mem_interior_iff_mem_nhds.mpr (continuous_subtypeVal.continuousAt.preimage_mem_nhds hU)
   · right
     have hopen : IsOpen (({x₀} : Set ↥(sublevelSet J (J u₀)))ᶜ) :=
       isClosed_singleton.isOpen_compl
@@ -498,12 +503,12 @@ private lemma eq_basepoint_of_strict_on {J : E → ℝ} {u₀ : E} {V : Set E} (
   apply Subtype.ext
   apply Subtype.ext
   by_contra hne
-  exact (hV x.1.1 x.2 hne).not_ge x.1.2
+  exact (hV x.val.val x.property hne).not_ge x.val.property
 
 private lemma isEmpty_criticalLocalPair_snd_of_strict_on {J : E → ℝ} {u₀ : E} {V : Set E}
     (hu₀ : u₀ ∈ V) (hV : ∀ u ∈ V, u ≠ u₀ → J u₀ < J u) :
     IsEmpty (criticalLocalPair J u₀ V).snd :=
-  ⟨fun y ↦ y.2 (congrArg Subtype.val (eq_basepoint_of_strict_on hu₀ hV y.1))⟩
+  ⟨fun y ↦ y.property (congrArg Subtype.val (eq_basepoint_of_strict_on hu₀ hV y.val))⟩
 
 variable [T1Space E] {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A]
 

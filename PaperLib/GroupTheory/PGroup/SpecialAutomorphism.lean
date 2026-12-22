@@ -45,6 +45,11 @@ and Caranti's automorphism lifting theorem for finite special $p$-groups ($p$ pr
   `MulAut.centralAutSubgroup_heisenbergGroup_zmod_ne_top`,
   `Group.CentralProduct.*_centralProduct_heisenberg`,
   `DihedralGroup.exists_mul_sq_ne_dihedralGroup_four`.
+
+## References
+
+* Rahul Dattatraya Kitture, Manoj K. Yadav, *Note on Caranti's Method of Construction of Miller
+  groups*, arXiv:1607.02247 (2016) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -109,7 +114,7 @@ private lemma pow_prime_mem_commutator (hH : IsSpecialPGroup p H) (hnc : ¬ IsMu
 theorem mul_pow_prime_of_odd (hH : IsSpecialPGroup p H) (hp2 : p ≠ 2) (x y : H) :
     (x * y) ^ p = x ^ p * y ^ p := by
   rcases (isSpecialPGroup_iff.mp hH).2 with ⟨hcomm, _⟩ | ⟨hΦ, hZ⟩
-  · exact Commute.mul_pow (show Commute x y from hcomm.1.1 x y) p
+  · exact Commute.mul_pow (show Commute x y from hcomm.is_comm.comm x y) p
   · have hcZ : ⁅y, x⁆ ∈ Subgroup.center H := hZ.le (_root_.commutator_def H ▸
       Subgroup.commutator_mem_commutator (Subgroup.mem_top y) (Subgroup.mem_top x))
     rw [(show Commute x ⁅y, x⁆ from Subgroup.mem_center_iff.mp hcZ x)
@@ -164,7 +169,8 @@ theorem natCard_agemo_le_natCard_quotient_commutator [Finite H] (hH : IsSpecialP
 
 @[instance_reducible]
 private def commutatorCommGroup (hH : IsSpecialPGroup p H) : CommGroup ↥(commutator H) where
-  mul_comm a b := Subtype.ext (Subgroup.mem_center_iff.mp (hH.commutator_le_center a.2) b.1).symm
+  mul_comm a b :=
+    Subtype.ext (Subgroup.mem_center_iff.mp (hH.commutator_le_center a.property) b.val).symm
 
 @[instance_reducible]
 private def commutatorZModModule (hH : IsSpecialPGroup p H) :
@@ -172,7 +178,7 @@ private def commutatorZModModule (hH : IsSpecialPGroup p H) :
   let _ := hH.commutatorCommGroup
   AddCommGroup.zmodModule fun v ↦ Additive.toMul.injective <| Subtype.ext <| by
     rw [toMul_nsmul, toMul_zero, OneMemClass.coe_one, Subgroup.coe_pow]
-    exact hH.center_pow_prime_eq_one (hH.commutator_le_center v.toMul.2)
+    exact hH.center_pow_prime_eq_one (hH.commutator_le_center v.toMul.property)
 
 private noncomputable def commutatorPairLinearMap (hH : IsSpecialPGroup p H) {d : ℕ}
     (x : Fin d → H) :
@@ -180,7 +186,7 @@ private noncomputable def commutatorPairLinearMap (hH : IsSpecialPGroup p H) {d 
     ({ij : Fin d × Fin d // ij.1 < ij.2} → ZMod p) →ₗ[ZMod p] Additive ↥(commutator H) :=
   let _ := hH.commutatorCommGroup; let _ := hH.commutatorZModModule
   { toFun := fun c ↦ ∑ ij : {ij : Fin d × Fin d // ij.1 < ij.2}, c ij • Additive.ofMul
-      (⟨⁅x ij.1.1, x ij.1.2⁆, Subgroup.commutator_mem_commutator (Subgroup.mem_top _)
+      (⟨⁅x ij.val.1, x ij.val.2⁆, Subgroup.commutator_mem_commutator (Subgroup.mem_top _)
         (Subgroup.mem_top _)⟩ : ↥(commutator H))
     map_add' := fun _ _ ↦ by simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]
     map_smul' := fun _ _ ↦ by
@@ -205,7 +211,7 @@ private lemma commutatorPairLinearMap_surjective (hH : IsSpecialPGroup p H) {d :
     simp only [f, commutatorPairLinearMap, LinearMap.coe_mk, AddHom.coe_mk]
     rw [Finset.sum_eq_single ⟨(i, j), hij⟩ (fun k _ hkne ↦ by simp [Pi.single_eq_of_ne hkne])
       (fun hmem ↦ absurd (Finset.mem_univ _) hmem)]; simp
-  intro w; obtain ⟨_, ⟨m, hm⟩, hzw⟩ := hle w.toMul.2
+  intro w; obtain ⟨_, ⟨m, hm⟩, hzw⟩ := hle w.toMul.property
   exact ⟨m.toAdd, Additive.toMul.injective (Subtype.ext ((congrArg Subtype.val hm).trans hzw))⟩
 
 private lemma card_pair_lt (d : ℕ) :
@@ -216,9 +222,9 @@ private lemma rank_witness (G : Type*) [Group G] [Finite G] :
     ∃ x : Fin (Group.rank G) → G, Subgroup.closure (Set.range x) = ⊤ := by
   obtain ⟨S, hScard, hScl⟩ := Group.rank_spec G
   let e : Fin (Group.rank G) ≃ S := (Fintype.equivFinOfCardEq (by simp [hScard])).symm
-  refine ⟨fun i ↦ (e i).1, ?_⟩
-  rw [show Set.range (fun i ↦ (e i).1) = (S : Set G) by ext g; exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2,
-    fun hg ↦ ⟨e.symm ⟨g, hg⟩, by simp⟩⟩, hScl]
+  refine ⟨fun i ↦ (e i).val, ?_⟩
+  rw [show Set.range (fun i ↦ (e i).val) = (S : Set G) by
+    ext g; exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hg ↦ ⟨e.symm ⟨g, hg⟩, by simp⟩⟩, hScl]
 
 /-- In a finite special $p$-group $H$ ($p$ prime), $|[H, H]| \le p^{\binom{\mathrm{rank}(H)}{2}}$.
 -/
@@ -249,7 +255,7 @@ def HasFreeCommutatorBasis (p : ℕ) (H : Type*) [Group H] : Prop :=
         Additive.toMul.injective (by rw [toMul_nsmul, hp v.toMul, toMul_zero])
       Function.Bijective
         (fun c : {ij : Fin (Group.rank H) × Fin (Group.rank H) // ij.1 < ij.2} → ZMod p ↦
-          ∑ ij, c ij • Additive.ofMul (⟨⁅x ij.1.1, x ij.1.2⁆,
+          ∑ ij, c ij • Additive.ofMul (⟨⁅x ij.val.1, x ij.val.2⁆,
             Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)⟩ :
               ↥(commutator H)))
 
@@ -265,7 +271,7 @@ theorem hasFreeCommutatorBasis_def (p : ℕ) (H : Type*) [Group H] :
             Additive.toMul.injective (by rw [toMul_nsmul, hp v.toMul, toMul_zero])
           Function.Bijective
             (fun c : {ij : Fin (Group.rank H) × Fin (Group.rank H) // ij.1 < ij.2} → ZMod p ↦
-              ∑ ij, c ij • Additive.ofMul (⟨⁅x ij.1.1, x ij.1.2⁆,
+              ∑ ij, c ij • Additive.ofMul (⟨⁅x ij.val.1, x ij.val.2⁆,
                 Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)⟩ :
                   ↥(commutator H)))) := (rfl)
 
@@ -287,8 +293,8 @@ theorem hasFreeCommutatorBasis_iff_natCard_commutator_eq {p : ℕ} [Fact p.Prime
       rw [Nat.card_fun, Nat.card_zmod, Nat.card_eq_fintype_card, card_pair_lt,
         Nat.card_congr Additive.toMul, hcard]
     exact ⟨inferInstance, ⟨⟨fun a b ↦ Subtype.ext (Subgroup.mem_center_iff.mp
-        (hH.commutator_le_center a.2) b.1).symm⟩⟩,
-      fun z ↦ Subtype.ext (hH.center_pow_prime_eq_one (hH.commutator_le_center z.2)),
+        (hH.commutator_le_center a.property) b.val).symm⟩⟩,
+      fun z ↦ Subtype.ext (hH.center_pow_prime_eq_one (hH.commutator_le_center z.property)),
       x, hx, (Nat.bijective_iff_surjective_and_card _).mpr
         ⟨hH.commutatorPairLinearMap_surjective x hx, hdom⟩⟩
 
@@ -928,7 +934,7 @@ theorem existsUnique_normalForm_of_closure_eq_top [Finite H] (hH : IsSpecialPGro
       g = ((List.finRange (Group.rank H)).map fun i ↦ x i ^ (az.1 i : ℕ)).prod * (az.2 : H) := by
   let _ := hH.commutatorCommGroup; let _ := hH.commutatorZModModule
   let φW : Additive ↥(commutator H) →+ Additive ↥(Subgroup.center H) :=
-    { toFun := fun z ↦ Additive.ofMul ⟨(z.toMul : H), hH.commutator_le_center z.toMul.2⟩
+    { toFun := fun z ↦ Additive.ofMul ⟨(z.toMul : H), hH.commutator_le_center z.toMul.property⟩
       map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
   have hW_card : Nat.card (Additive ↥(commutator H)) = Nat.card ↥(Subgroup.center H) := by
     rw [Nat.card_congr Additive.toMul, hH.commutator_eq_center_of_not_isMulCommutative hnc]
@@ -940,7 +946,7 @@ theorem existsUnique_normalForm_of_closure_eq_top [Finite H] (hH : IsSpecialPGro
     { toFun := fun az ↦ ⟨fun i ↦ (az.1 i : ℕ), Additive.ofMul az.2⟩
       invFun := fun b ↦ (fun i ↦ ⟨(b.v i).val, ZMod.val_lt _⟩, b.w.toMul)
       left_inv := fun ⟨a, _⟩ ↦
-        Prod.ext (funext fun i ↦ Fin.ext (ZMod.val_natCast_of_lt (a i).2)) rfl
+        Prod.ext (funext fun i ↦ Fin.ext (ZMod.val_natCast_of_lt (a i).isLt)) rfl
       right_inv := fun _ ↦ by ext i <;> simp }
   have heval : ∀ az, e.toEquiv (convEquiv az) =
       ((List.finRange (Group.rank H)).map fun i ↦ x i ^ (az.1 i : ℕ)).prod * (az.2 : H) :=
@@ -968,7 +974,7 @@ theorem exists_mulAut_mapQuotient_eq_iff [Finite H] (hH : IsSpecialPGroup p H) (
             (Subgroup.mem_top x) (Subgroup.mem_top y)⟩ : H) = ⁅x', y'⁆) ∧
         ∀ q : H ⧸ commutator H,
           (αHat ⟨(hH.powPrimeQuotientHom hp2 q : H),
-            hH.top_agemo_one_le_commutator hnc (hH.powPrimeQuotientHom hp2 q).2⟩ : H) =
+            hH.top_agemo_one_le_commutator hnc (hH.powPrimeQuotientHom hp2 q).property⟩ : H) =
             (hH.powPrimeQuotientHom hp2 (α q) : H) := by
   classical
   have hZ : commutator H = Subgroup.center H := hH.commutator_eq_center_of_not_isMulCommutative hnc
@@ -989,7 +995,7 @@ theorem exists_mulAut_mapQuotient_eq_iff [Finite H] (hH : IsSpecialPGroup p H) (
     obtain ⟨x, hx⟩ := rank_witness H
     let _ := hH.commutatorCommGroup; let _ := hH.commutatorZModModule
     let φW : Additive ↥(commutator H) →+ Additive ↥(Subgroup.center H) :=
-      { toFun := fun z ↦ Additive.ofMul ⟨(z.toMul : H), hH.commutator_le_center z.toMul.2⟩
+      { toFun := fun z ↦ Additive.ofMul ⟨(z.toMul : H), hH.commutator_le_center z.toMul.property⟩
         map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
     let e := MulEquiv.ofBijective _ (hH.classTwoLift_bijective hnc hx φW
       (by rw [Nat.card_congr Additive.toMul, hZ]) (q := hH.specialPowQ hnc x)
@@ -1000,7 +1006,7 @@ theorem exists_mulAut_mapQuotient_eq_iff [Finite H] (hH : IsSpecialPGroup p H) (
       fun i ↦ Classical.choose_spec (QuotientGroup.mk_surjective (α (x i : H ⧸ commutator H)))
     let φW' : Additive ↥(commutator H) →+ Additive ↥(Subgroup.center H) :=
       { toFun := fun z ↦ Additive.ofMul ⟨(αHat z.toMul : H),
-          hH.commutator_le_center (αHat z.toMul).2⟩
+          hH.commutator_le_center (αHat z.toMul).property⟩
         map_zero' := by apply Additive.toMul.injective; apply Subtype.ext; simp
         map_add' := fun _ _ ↦ by apply Additive.toMul.injective; apply Subtype.ext; simp }
     have hq' : ∀ i, x' i ^ p = ((Additive.toMul (φW' (hH.specialPowQ hnc x i)) :
@@ -1008,7 +1014,7 @@ theorem exists_mulAut_mapQuotient_eq_iff [Finite H] (hH : IsSpecialPGroup p H) (
       have hp1 := hpow (x i : H ⧸ commutator H)
       rw [show (⟨(hH.powPrimeQuotientHom hp2 (x i : H ⧸ commutator H) : H),
           hH.top_agemo_one_le_commutator hnc (hH.powPrimeQuotientHom hp2
-            (x i : H ⧸ commutator H)).2⟩ : ↥(commutator H)) =
+            (x i : H ⧸ commutator H)).property⟩ : ↥(commutator H)) =
           ⟨x i ^ p, hH.pow_prime_mem_commutator hnc (x i)⟩ from
         Subtype.ext (powPrimeQuotientHom_apply hH hp2 (x i))] at hp1
       rw [← powPrimeQuotientHom_apply hH hp2 (x' i), hx' i]; exact hp1.symm
@@ -1080,7 +1086,7 @@ theorem centralAutSubgroup_eq_top_iff [Finite H] (hH : IsSpecialPGroup p H) (hp2
               (Subgroup.mem_top x) (Subgroup.mem_top y)⟩ : H) = ⁅x', y'⁆) ∧
           ∀ q : H ⧸ commutator H,
             (αHat ⟨(hH.powPrimeQuotientHom hp2 q : H),
-              hH.top_agemo_one_le_commutator hnc (hH.powPrimeQuotientHom hp2 q).2⟩ : H) =
+              hH.top_agemo_one_le_commutator hnc (hH.powPrimeQuotientHom hp2 q).property⟩ : H) =
               (hH.powPrimeQuotientHom hp2 (α q) : H)) →
         α = 1 := by
   have hZ : commutator H = Subgroup.center H := hH.commutator_eq_center_of_not_isMulCommutative hnc
@@ -1228,12 +1234,13 @@ theorem exists_mulAut_mapQuotient_eq_heisenbergGroup_zmod {p : ℕ} [Fact p.Prim
   have hmemZ : ∀ z : ZMod p, (⟨0, 0, z⟩ : H) ∈ commutator H := fun z ↦ by
     rw [TauCeti.HeisenbergGroup.commutator_eq_zAxis, TauCeti.HeisenbergGroup.mem_zAxis_iff]
     exact ⟨rfl, rfl⟩
-  have hw_xy : ∀ w : ↥(commutator H), w.1.x = 0 ∧ w.1.y = 0 := fun w ↦
+  have hw_xy : ∀ w : ↥(commutator H), w.val.x = 0 ∧ w.val.y = 0 := fun w ↦
     TauCeti.HeisenbergGroup.mem_zAxis_iff.mp
-      (Eq.mp (congrArg (w.1 ∈ ·) (TauCeti.HeisenbergGroup.commutator_eq_zAxis (R := ZMod p))) w.2)
+      (Eq.mp (congrArg (w.val ∈ ·)
+        (TauCeti.HeisenbergGroup.commutator_eq_zAxis (R := ZMod p))) w.property)
   let αHat : MulAut ↥(commutator H) :=
-    { toFun := fun w ↦ ⟨⟨0, 0, c * w.1.z⟩, hmemZ _⟩
-      invFun := fun w ↦ ⟨⟨0, 0, c⁻¹ * w.1.z⟩, hmemZ _⟩
+    { toFun := fun w ↦ ⟨⟨0, 0, c * w.val.z⟩, hmemZ _⟩
+      invFun := fun w ↦ ⟨⟨0, 0, c⁻¹ * w.val.z⟩, hmemZ _⟩
       left_inv := fun w ↦ Subtype.ext <| TauCeti.HeisenbergGroup.ext
         (hw_xy w).1.symm (hw_xy w).2.symm (by simp [← mul_assoc, inv_mul_cancel₀ hc_ne])
       right_inv := fun w ↦ Subtype.ext <| TauCeti.HeisenbergGroup.ext
@@ -1266,7 +1273,7 @@ theorem exists_mulAut_mapQuotient_eq_heisenbergGroup_zmod {p : ℕ} [Fact p.Prim
   · obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
     obtain ⟨g', hg'⟩ := QuotientGroup.mk_surjective (α (g : Q))
     rw [show (⟨(hsp.powPrimeQuotientHom hp2 (g : Q) : H), hsp.top_agemo_one_le_commutator hnc
-        (hsp.powPrimeQuotientHom hp2 (g : Q)).2⟩ : ↥(commutator H)) = 1 from Subtype.ext (by
+        (hsp.powPrimeQuotientHom hp2 (g : Q)).property⟩ : ↥(commutator H)) = 1 from Subtype.ext (by
       rw [IsSpecialPGroup.powPrimeQuotientHom_apply, heisenbergGroup_zmod_pow_prime_eq_one hp2 g]
       rfl), map_one, OneMemClass.coe_one, show (hsp.powPrimeQuotientHom hp2 (α (g : Q)) : H) = 1
         by rw [← hg', IsSpecialPGroup.powPrimeQuotientHom_apply,
@@ -1281,7 +1288,7 @@ theorem centralAutSubgroup_heisenbergGroup_zmod_ne_top {p : ℕ} [Fact p.Prime] 
     (Subgroup.Normal.quotient_commutative_iff_commutator_le (N := commutator H)).mpr le_rfl
   let invAut : MulAut Q :=
     { toFun := fun q ↦ q⁻¹, invFun := fun q ↦ q⁻¹, left_inv := inv_inv, right_inv := inv_inv,
-      map_mul' := fun a b ↦ by rw [mul_inv_rev, hcomm.1.1 a⁻¹ b⁻¹] }
+      map_mul' := fun a b ↦ by rw [mul_inv_rev, hcomm.is_comm.comm a⁻¹ b⁻¹] }
   obtain ⟨φ, hφ⟩ := exists_mulAut_mapQuotient_eq_heisenbergGroup_zmod hp2 invAut
   intro htop; have hmem := htop.symm ▸ Subgroup.mem_top φ
   have heq : (φ ⟨1, 0, 0⟩ : Q) = ((⟨1, 0, 0⟩ : H) : Q) := by
@@ -1392,11 +1399,11 @@ theorem exists_nonlifting_centralProduct_heisenberg (p : ℕ) [Fact p.Prime] :
       map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
   let pE : E →* Q := QuotientGroup.lift _ qProj fun d hd ↦ by
     obtain ⟨z, rfl⟩ := Subgroup.mem_centralProductDiag_iff.mp hd
-    have hz1 : z.1 ∈ TauCeti.HeisenbergGroup.zAxis :=
-      TauCeti.HeisenbergGroup.commutator_eq_zAxis (R := ZMod p) ▸ (hHZ.symm ▸ z.2)
-    have hzi : (z.1)⁻¹ ∈ TauCeti.HeisenbergGroup.zAxis := inv_mem hz1
+    have hz1 : z.val ∈ TauCeti.HeisenbergGroup.zAxis :=
+      TauCeti.HeisenbergGroup.commutator_eq_zAxis (R := ZMod p) ▸ (hHZ.symm ▸ z.property)
+    have hzi : (z.val)⁻¹ ∈ TauCeti.HeisenbergGroup.zAxis := inv_mem hz1
     rw [TauCeti.HeisenbergGroup.mem_zAxis_iff] at hz1 hzi; rw [MonoidHom.mem_ker]
-    change Multiplicative.ofAdd ((z.1.x, z.1.y), ((z.1)⁻¹.x, (z.1)⁻¹.y)) = 1
+    change Multiplicative.ofAdd ((z.val.x, z.val.y), ((z.val)⁻¹.x, (z.val)⁻¹.y)) = 1
     simp [hz1.1, hz1.2, hzi.1, hzi.2]
   have hpE_mk : ∀ a b : H, pE (mkHom _ _ _ (a, b)) = qProj (a, b) := fun a b ↦ by
     change QuotientGroup.lift _ qProj _ (mkHom _ _ _ (a, b)) = _; rw [mkHom_def]; rfl

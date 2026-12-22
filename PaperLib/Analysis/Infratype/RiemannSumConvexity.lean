@@ -24,6 +24,11 @@ This module establishes two convexity theorems for the sequential Riemann sum li
 
 - `PaperLib.RiemannSum.convex_limitSet_of_hasNontrivialInfratype`
 - `PaperLib.RiemannSum.convex_limitSet_of_totallyBounded`
+
+## References
+
+* Denys Slobodianiuk, *The set of limits of Riemann integral sums of a multifunction and Banach
+  space geometry*, arXiv:2308.03178 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,8 +173,8 @@ theorem convex_limitSet_of_hasNontrivialInfratype
           rw [← hkeq] at hk
           have h1' : j.castSucc < k₂ := P₂.strictMono.lt_iff_lt.1 hk.1
           have h2' : k₂ < j.succ := P₂.strictMono.lt_iff_lt.1 hk.2
-          change j.1 < k₂.1 at h1'
-          change k₂.1 < j.1 + 1 at h2'
+          change j.val < k₂.val at h1'
+          change k₂.val < j.val + 1 at h2'
           omega
       obtain ⟨r, hr_set, hr_lo, hr_hi⟩ :=
         TaggedPartition.subBlock_eq_singleton_of_not_split P₂ref P₂ href_P₂ j hno
@@ -192,8 +197,8 @@ theorem convex_limitSet_of_hasNontrivialInfratype
           have hlt2 : j.castSucc < hex.choose.succ :=
             P₂.strictMono.lt_iff_lt.1 ((P₂.strictMono j.castSucc_lt_succ).trans_le hhi')
           ext
-          change hex.choose.1 < j.1 + 1 at hlt1
-          change j.1 < hex.choose.1 + 1 at hlt2
+          change hex.choose.val < j.val + 1 at hlt1
+          change j.val < hex.choose.val + 1 at hlt2
           omega
         rw [hjeq]
       rw [hr_set, Finset.sum_singleton, hr_lo, hr_hi, htag_eq, sub_self]
@@ -242,23 +247,23 @@ theorem convex_limitSet_of_hasNontrivialInfratype
     let splitSet := Finset.univ.filter IsSplit
     have hsplit_card : splitSet.card ≤ P₁.size + 1 := by
       let pickK : splitSet → Fin (P₁.size + 1) := fun j ↦
-        (Finset.mem_filter.1 j.2).2.choose
+        (Finset.mem_filter.1 j.property).2.choose
       have hinj : Function.Injective pickK := by
         intro j₁ j₂ heq
-        have hj₁ := (Finset.mem_filter.1 j₁.2).2.choose_spec
-        have hj₂ := (Finset.mem_filter.1 j₂.2).2.choose_spec
-        change P₁.pts (pickK j₁) ∈ Set.Ioo (P₂.pts j₁.1.castSucc) (P₂.pts j₁.1.succ) at hj₁
-        change P₁.pts (pickK j₂) ∈ Set.Ioo (P₂.pts j₂.1.castSucc) (P₂.pts j₂.1.succ) at hj₂
+        have hj₁ := (Finset.mem_filter.1 j₁.property).2.choose_spec
+        have hj₂ := (Finset.mem_filter.1 j₂.property).2.choose_spec
+        change P₁.pts (pickK j₁) ∈ Set.Ioo (P₂.pts j₁.val.castSucc) (P₂.pts j₁.val.succ) at hj₁
+        change P₁.pts (pickK j₂) ∈ Set.Ioo (P₂.pts j₂.val.castSucc) (P₂.pts j₂.val.succ) at hj₂
         rw [heq] at hj₁
         ext
         by_contra hne
-        have hne' : j₁.1 ≠ j₂.1 := fun h ↦ hne (congrArg Fin.val h)
+        have hne' : j₁.val ≠ j₂.val := fun h ↦ hne (congrArg Fin.val h)
         rcases lt_or_gt_of_ne hne' with hlt | hlt
-        · have hle : P₂.pts j₁.1.succ ≤ P₂.pts j₂.1.castSucc :=
-            P₂.strictMono.monotone (by change j₁.1.1 + 1 ≤ j₂.1.1; exact hlt)
+        · have hle : P₂.pts j₁.val.succ ≤ P₂.pts j₂.val.castSucc :=
+            P₂.strictMono.monotone (by change j₁.val.val + 1 ≤ j₂.val.val; exact hlt)
           linarith [hj₁.2, hj₂.1]
-        · have hle : P₂.pts j₂.1.succ ≤ P₂.pts j₁.1.castSucc :=
-            P₂.strictMono.monotone (by change j₂.1.1 + 1 ≤ j₁.1.1; exact hlt)
+        · have hle : P₂.pts j₂.val.succ ≤ P₂.pts j₁.val.castSucc :=
+            P₂.strictMono.monotone (by change j₂.val.val + 1 ≤ j₁.val.val; exact hlt)
           linarith [hj₂.2, hj₁.1]
       have hcard_le := Fintype.card_le_of_injective pickK hinj
       simpa using hcard_le
@@ -442,8 +447,8 @@ theorem convex_limitSet_of_hasNontrivialInfratype
           rw [← hkeq] at hk
           have h1' : i.castSucc < k₁ := P₁.strictMono.lt_iff_lt.1 hk.1
           have h2' : k₁ < i.succ := P₁.strictMono.lt_iff_lt.1 hk.2
-          change i.1 < k₁.1 at h1'
-          change k₁.1 < i.1 + 1 at h2'
+          change i.val < k₁.val at h1'
+          change k₁.val < i.val + 1 at h2'
           omega
         · obtain ⟨i', hi'_mem, hi'₂⟩ := Finset.mem_biUnion.1 hk₂
           have hi'_false : chooseP1 i' = false := by
@@ -453,10 +458,10 @@ theorem convex_limitSet_of_hasNontrivialInfratype
           have hx := (Finset.mem_filter.1 hi'₂).2
           rcases lt_or_gt_of_ne hne with hlt | hlt
           · have hle : P₁.pts i'.succ ≤ P₁.pts i.castSucc :=
-              P₁.strictMono.monotone (by change i'.1 + 1 ≤ i.1; exact hlt)
+              P₁.strictMono.monotone (by change i'.val + 1 ≤ i.val; exact hlt)
             linarith [hx.2, hk.1]
           · have hle : P₁.pts i.succ ≤ P₁.pts i'.castSucc :=
-              P₁.strictMono.monotone (by change i.1 + 1 ≤ i'.1; exact hlt)
+              P₁.strictMono.monotone (by change i.val + 1 ≤ i'.val; exact hlt)
             linarith [hk.2, hx.1]
       obtain ⟨r, hr_set, hr_lo, hr_hi⟩ :=
         TaggedPartition.subBlock_eq_singleton_of_not_split P P₁ hP_P₁ i hno
@@ -509,12 +514,12 @@ theorem convex_limitSet_of_hasNontrivialInfratype
           hS_sub_full _ (TaggedPartition.pts_ofFinset_mem S hS0 hS1 hS_Icc tagFun₁₂ htag₁₂ _)
         obtain ⟨k₀, hk₀⟩ := TaggedPartition.exists_pts_ofFinset_eq S_full hS_full_0 hS_full_1
           hS_full_Icc tagFun₂ htag₂ hmem_lo
-        have hk₀_lt_last : k₀.1 < P₂ref.size := by
+        have hk₀_lt_last : k₀.val < P₂ref.size := by
           have hlt : P₂ref.pts k₀ < P₂ref.pts (Fin.last P₂ref.size) := by
             rw [hk₀, P₂ref.pts_last]
             exact (P.strictMono r.castSucc_lt_succ).trans_le (P.pts_mem_Icc r.succ).2
           exact P₂ref.strictMono.lt_iff_lt.1 hlt
-        let r' : Fin P₂ref.size := ⟨k₀.1, hk₀_lt_last⟩
+        let r' : Fin P₂ref.size := ⟨k₀.val, hk₀_lt_last⟩
         have hr'_cast : P₂ref.pts r'.castSucc = P.pts r.castSucc := hk₀
         have hr'_mem : r' ∈ P₂ref.subBlock P₁ i := by
           rw [TaggedPartition.mem_subBlock_iff]
@@ -560,12 +565,12 @@ theorem convex_limitSet_of_hasNontrivialInfratype
             ⟨hr'_lo, (P₂ref.strictMono r'.castSucc_lt_succ).le.trans hr'_hi⟩
         obtain ⟨k₀, hk₀⟩ := TaggedPartition.exists_pts_ofFinset_eq S hS0 hS1 hS_Icc
           tagFun₁₂ htag₁₂ hmem_lo
-        have hk₀_lt_last : k₀.1 < P.size := by
+        have hk₀_lt_last : k₀.val < P.size := by
           have hlt : P.pts k₀ < P.pts (Fin.last P.size) := by
             rw [hk₀, P.pts_last]
             exact (P₂ref.strictMono r'.castSucc_lt_succ).trans_le (P₂ref.pts_mem_Icc r'.succ).2
           exact P.strictMono.lt_iff_lt.1 hlt
-        let r : Fin P.size := ⟨k₀.1, hk₀_lt_last⟩
+        let r : Fin P.size := ⟨k₀.val, hk₀_lt_last⟩
         refine ⟨r, ?_, hk₀⟩
         rw [TaggedPartition.mem_subBlock_iff]
         refine ⟨hk₀.symm ▸ hr'_lo, ?_⟩
@@ -617,8 +622,8 @@ theorem convex_limitSet_of_hasNontrivialInfratype
                 P₁.strictMono.lt_iff_lt.1 ((P₁.strictMono i'.castSucc_lt_succ).trans_le hr_hi)
               have hi_eq : i' = i := by
                 ext
-                change i.1 < i'.1 + 1 at hlt1
-                change i'.1 < i.1 + 1 at hlt2
+                change i.val < i'.val + 1 at hlt1
+                change i'.val < i.val + 1 at hlt2
                 omega
               subst hi_eq
               simp [hch_false] at hi't
@@ -707,8 +712,8 @@ theorem convex_limitSet_of_totallyBounded
       _ ≤ ‖(fV t : E) - f t‖ + ‖f t‖ := norm_add_le _ _
       _ ≤ ε / 5 + M := add_le_add (hfV_close t ht).le (hM t ht)
       _ = M + ε / 5 := add_comm _ _
-  have heval_close (P : TaggedPartition) : ‖(eval fV P).1 - eval f P‖ ≤ ε / 5 := by
-    have hcoe : (eval fV P).1 =
+  have heval_close (P : TaggedPartition) : ‖(eval fV P).val - eval f P‖ ≤ ε / 5 := by
+    have hcoe : (eval fV P).val =
         ∑ i : Fin P.size, (P.pts i.succ - P.pts i.castSucc) • (fV (P.tag i) : E) := by
       rw [eval_def]
       change V.subtype (∑ i : Fin P.size, (P.pts i.succ - P.pts i.castSucc) • fV (P.tag i)) = _
@@ -745,16 +750,16 @@ theorem convex_limitSet_of_totallyBounded
     mem_limitSet_iff.2 ⟨Pseq₁ ∘ φ₁, hmesh₁.comp hφ₁_mono.tendsto_atTop, hφ₁_lim⟩
   have hy₂_mem : y₂ ∈ limitSet fV :=
     mem_limitSet_iff.2 ⟨Pseq₂ ∘ φ₂, hmesh₂.comp hφ₂_mono.tendsto_atTop, hφ₂_lim⟩
-  have hy₁_close : ‖y₁.1 - x₁‖ ≤ ε / 5 := by
-    have htend : Tendsto (fun k ↦ ‖(eval fV (Pseq₁ (φ₁ k))).1 - eval f (Pseq₁ (φ₁ k))‖)
-        atTop (𝓝 ‖y₁.1 - x₁‖) :=
-      ((continuous_subtype_val.tendsto y₁).comp hφ₁_lim |>.sub
+  have hy₁_close : ‖y₁.val - x₁‖ ≤ ε / 5 := by
+    have htend : Tendsto (fun k ↦ ‖(eval fV (Pseq₁ (φ₁ k))).val - eval f (Pseq₁ (φ₁ k))‖)
+        atTop (𝓝 ‖y₁.val - x₁‖) :=
+      ((continuous_subtypeVal.tendsto y₁).comp hφ₁_lim |>.sub
         (heval₁.comp hφ₁_mono.tendsto_atTop)).norm
     exact le_of_tendsto htend (Filter.Eventually.of_forall fun k ↦ heval_close (Pseq₁ (φ₁ k)))
-  have hy₂_close : ‖y₂.1 - x₂‖ ≤ ε / 5 := by
-    have htend : Tendsto (fun k ↦ ‖(eval fV (Pseq₂ (φ₂ k))).1 - eval f (Pseq₂ (φ₂ k))‖)
-        atTop (𝓝 ‖y₂.1 - x₂‖) :=
-      ((continuous_subtype_val.tendsto y₂).comp hφ₂_lim |>.sub
+  have hy₂_close : ‖y₂.val - x₂‖ ≤ ε / 5 := by
+    have htend : Tendsto (fun k ↦ ‖(eval fV (Pseq₂ (φ₂ k))).val - eval f (Pseq₂ (φ₂ k))‖)
+        atTop (𝓝 ‖y₂.val - x₂‖) :=
+      ((continuous_subtypeVal.tendsto y₂).comp hφ₂_lim |>.sub
         (heval₂.comp hφ₂_mono.tendsto_atTop)).norm
     exact le_of_tendsto htend (Filter.Eventually.of_forall fun k ↦ heval_close (Pseq₂ (φ₂ k)))
   have hconvV : Convex ℝ (limitSet fV) :=
@@ -763,25 +768,25 @@ theorem convex_limitSet_of_totallyBounded
   obtain ⟨P, hP_mesh, hP_eval⟩ :=
     mem_limitSet_iff_forall_pos.1 (hconvV hy₁_mem hy₂_mem ha hb hab) (ε / 5) hε5
   refine ⟨P, hP_mesh.trans (by linarith), ?_⟩
-  have hP_eval_E : ‖(eval fV P).1 - (a • y₁.1 + b • y₂.1)‖ < ε / 5 := by
+  have hP_eval_E : ‖(eval fV P).val - (a • y₁.val + b • y₂.val)‖ < ε / 5 := by
     change ‖((eval fV P - (a • y₁ + b • y₂) : V) : E)‖ < ε / 5
     exact hP_eval
   calc ‖eval f P - (a • x₁ + b • x₂)‖
-      = ‖(eval f P - (eval fV P).1) + ((eval fV P).1 - (a • y₁.1 + b • y₂.1)) +
-          (a • (y₁.1 - x₁) + b • (y₂.1 - x₂))‖ := by
+      = ‖(eval f P - (eval fV P).val) + ((eval fV P).val - (a • y₁.val + b • y₂.val)) +
+          (a • (y₁.val - x₁) + b • (y₂.val - x₂))‖ := by
           congr 1; module
-    _ ≤ ‖eval f P - (eval fV P).1‖ + ‖(eval fV P).1 - (a • y₁.1 + b • y₂.1)‖ +
-          ‖a • (y₁.1 - x₁) + b • (y₂.1 - x₂)‖ :=
+    _ ≤ ‖eval f P - (eval fV P).val‖ + ‖(eval fV P).val - (a • y₁.val + b • y₂.val)‖ +
+          ‖a • (y₁.val - x₁) + b • (y₂.val - x₂)‖ :=
         (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)
-    _ ≤ ε / 5 + ‖(eval fV P).1 - (a • y₁.1 + b • y₂.1)‖ +
-          (a * ‖y₁.1 - x₁‖ + b * ‖y₂.1 - x₂‖) := by
+    _ ≤ ε / 5 + ‖(eval fV P).val - (a • y₁.val + b • y₂.val)‖ +
+          (a * ‖y₁.val - x₁‖ + b * ‖y₂.val - x₂‖) := by
         gcongr
         · rw [norm_sub_rev]; exact heval_close P
         · refine (norm_add_le _ _).trans ?_
           rw [norm_smul, norm_smul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb]
     _ < ε / 5 + ε / 5 + (a * (ε / 5) + b * (ε / 5)) := by
-        have h1 : a * ‖y₁.1 - x₁‖ ≤ a * (ε / 5) := mul_le_mul_of_nonneg_left hy₁_close ha
-        have h2 : b * ‖y₂.1 - x₂‖ ≤ b * (ε / 5) := mul_le_mul_of_nonneg_left hy₂_close hb
+        have h1 : a * ‖y₁.val - x₁‖ ≤ a * (ε / 5) := mul_le_mul_of_nonneg_left hy₁_close ha
+        have h2 : b * ‖y₂.val - x₂‖ ≤ b * (ε / 5) := mul_le_mul_of_nonneg_left hy₂_close hb
         linarith
     _ = 2 * (ε / 5) + (a + b) * (ε / 5) := by ring
     _ = 3 * (ε / 5) := by rw [hab, one_mul]; ring

@@ -47,7 +47,7 @@ private lemma narrowWedge_smallTime_nonpos_measure_le {Ω : Type*} [mΩ : Measur
     (hZ : IsNarrowWedgeMildSheSolution μ ℱ T J α lam Z)
     {M : ℝ} (hM : 0 ≤ M)
     (hZ_bd : ∀ (t : Ioc (0 : ℝ) T) (x : ℝ),
-      MemLp (fun om ↦ Z om t x) 2 μ ∧ ∫ om, (Z om t x) ^ 2 ∂μ ≤ M * lineHeatKernel α t.1 x ^ 2)
+      MemLp (fun om ↦ Z om t x) 2 μ ∧ ∫ om, (Z om t x) ^ 2 ∂μ ≤ M * lineHeatKernel α t.val x ^ 2)
     {δ : ℝ} (hδ : δ ∈ Ioc (0 : ℝ) T) :
     μ {om | Z om ⟨δ, hδ⟩ 0 ≤ 0} ≤
       ENNReal.ofReal ((lam ^ 2 * M * Real.pi / (2 * √(Real.pi * α))) * √δ) := by
@@ -74,9 +74,9 @@ private lemma narrowWedge_smallTime_nonpos_measure_le {Ω : Type*} [mΩ : Measur
   let clampIoc : ℝ → Ioc (0 : ℝ) T := fun s ↦
     if hs : s ∈ Ioc (0 : ℝ) T then ⟨s, hs⟩ else ⟨δ, hδ⟩
   have hclamp_m : Measurable clampIoc := by
-    have heq : (fun s : ℝ ↦ (clampIoc s).1) = fun s : ℝ ↦ if s ∈ Ioc (0 : ℝ) T then s else δ := by
+    have heq : (fun s : ℝ ↦ (clampIoc s).val) = fun s : ℝ ↦ if s ∈ Ioc (0 : ℝ) T then s else δ := by
       ext s; dsimp only [clampIoc]; split_ifs <;> rfl
-    have hm : Measurable (fun s : ℝ ↦ (clampIoc s).1) := by
+    have hm : Measurable (fun s : ℝ ↦ (clampIoc s).val) := by
       rw [heq]; exact Measurable.ite measurableSet_Ioc measurable_id measurable_const
     exact hm.subtype_mk
   have hH_m : Measurable (fun p : (ℝ × ℝ) × Ω ↦ ENNReal.ofReal ((H p.1 p.2) ^ 2)) := by
@@ -235,7 +235,7 @@ public theorem narrowWedgeMildShe_strict_positivity.{u} {Ω : Type u} [mΩ : Mea
   -- Propagate positivity from t = δ ∈ (0, T) to all (t, x) with δ < t ≤ T
   have hprop_δ : ∀ δ : ℝ, (hδ : δ ∈ Ioo (0 : ℝ) T) →
       ∀ᵐ om ∂μ, 0 < Z om ⟨δ, hδ.1, hδ.2.le⟩ 0 →
-        ∀ (t : Ioc (0 : ℝ) T), δ < t.1 → ∀ x : ℝ, 0 < Z om t x := fun δ hδ ↦ by
+        ∀ (t : Ioc (0 : ℝ) T), δ < t.val → ∀ x : ℝ, 0 < Z om t x := fun δ hδ ↦ by
     let δpt : Ioc (0 : ℝ) T := ⟨δ, hδ.1, hδ.2.le⟩
     have hTδ : 0 < T - δ := sub_pos.mpr hδ.2
     have hJs := hJ.shift_sub hδ.1.le
@@ -251,7 +251,7 @@ public theorem narrowWedgeMildShe_strict_positivity.{u} {Ω : Type u} [mΩ : Mea
     have hQ_ae : ∀ᵐ om ∂μ, ∀ q : ℚ, Z om δpt (q : ℝ) = Yq q om := ae_all_iff.mpr hYq_ae
     have hstep_m : ∀ m : ℕ, ∀ᵐ om ∂μ,
         (∀ x ∈ Icc (-((m : ℝ) + 1)⁻¹) ((m : ℝ) + 1)⁻¹, ((m : ℝ) + 1)⁻¹ ≤ Z om δpt x) →
-          ∀ (t : Ioc (0 : ℝ) T), δ < t.1 → ∀ x : ℝ, 0 < Z om t x := fun m ↦ by
+          ∀ (t : Ioc (0 : ℝ) T), δ < t.val → ∀ x : ℝ, 0 < Z om t x := fun m ↦ by
       let eps : ℝ := ((m : ℝ) + 1)⁻¹
       have heps_pos : 0 < eps := by dsimp only [eps]; positivity
       let rm : ℝ := eps / 2
@@ -320,15 +320,16 @@ public theorem narrowWedgeMildShe_strict_positivity.{u} {Ω : Type u} [mΩ : Mea
           exact hnn δpt y
       have hEm : om ∈ Em := hiff.mpr hFm
       have hYeq : Yind om = eps := indicator_of_mem hEm _
-      let s : Ioc (0 : ℝ) (T - δ) := ⟨t.1 - δ, sub_pos.mpr ht_gt, by linarith [t.2.2]⟩
-      have hU_gt : 0 < U om ⟨s.1, s.2.1.le, s.2.2⟩ x :=
+      let s : Ioc (0 : ℝ) (T - δ) := ⟨t.val - δ, sub_pos.mpr ht_gt, by linarith [t.property.2]⟩
+      have hU_gt : 0 < U om ⟨s.val, s.property.1.le, s.property.2⟩ x :=
         (isStrictPositivePath_iff_forall_pos _).mp hUpos s x
-      have hZs_eq : Zs om ⟨s.1, s.2.1.le, s.2.2⟩ x = Z om t x := by
+      have hZs_eq : Zs om ⟨s.val, s.property.1.le, s.property.2⟩ x = Z om t x := by
         dsimp only [Zs]; rw [shiftPathIoc_apply]
         congr 2; exact Subtype.ext (by dsimp only [s]; ring)
-      have hle_t : eps * U om ⟨s.1, s.2.1.le, s.2.2⟩ x ≤ Z om t x := by
-        have h1 := hle ⟨s.1, s.2.1.le, s.2.2⟩ x
-        change Yind om * U om ⟨s.1, s.2.1.le, s.2.2⟩ x ≤ Zs om ⟨s.1, s.2.1.le, s.2.2⟩ x at h1
+      have hle_t : eps * U om ⟨s.val, s.property.1.le, s.property.2⟩ x ≤ Z om t x := by
+        have h1 := hle ⟨s.val, s.property.1.le, s.property.2⟩ x
+        change Yind om * U om ⟨s.val, s.property.1.le, s.property.2⟩ x ≤
+          Zs om ⟨s.val, s.property.1.le, s.property.2⟩ x at h1
         rwa [hYeq, hZs_eq] at h1
       exact (mul_pos heps_pos hU_gt).trans_le hle_t
     filter_upwards [ae_all_iff.mpr hstep_m] with om hom hpos t ht_gt x
@@ -354,7 +355,7 @@ public theorem narrowWedgeMildShe_strict_positivity.{u} {Ω : Type u} [mΩ : Mea
     linarith [(abs_lt.mp h1).1]
   -- For each t₀ = T / (k + 1), show μ {om | ∃ t ≥ t₀, ∃ x, Z om t x ≤ 0} = 0
   let Bad : ℕ → Set Ω := fun k ↦
-    {om | ∃ (t : Ioc (0 : ℝ) T), T / ((k : ℝ) + 1) ≤ t.1 ∧ ∃ x : ℝ, Z om t x ≤ 0}
+    {om | ∃ (t : Ioc (0 : ℝ) T), T / ((k : ℝ) + 1) ≤ t.val ∧ ∃ x : ℝ, Z om t x ≤ 0}
   have hBad_null : ∀ k : ℕ, μ (Bad k) = 0 := fun k ↦ by
     let t₀ : ℝ := T / ((k : ℝ) + 1)
     have ht₀_pos : 0 < t₀ := div_pos hT (by positivity)
@@ -368,7 +369,7 @@ public theorem narrowWedgeMildShe_strict_positivity.{u} {Ω : Type u} [mΩ : Mea
       have hδ_Ioc : δ ∈ Ioc (0 : ℝ) T := ⟨hδ_pos, hδ_Ioo.2.le⟩
       have hgood := hprop_δ δ hδ_Ioo
       let Exc : Set Ω := {om | ¬ (0 < Z om ⟨δ, hδ_Ioc⟩ 0 →
-        ∀ (t : Ioc (0 : ℝ) T), δ < t.1 → ∀ x : ℝ, 0 < Z om t x)}
+        ∀ (t : Ioc (0 : ℝ) T), δ < t.val → ∀ x : ℝ, 0 < Z om t x)}
       have hExc_null : μ Exc = 0 := ae_iff.mp hgood
       have hsub : Bad k ⊆ {om | Z om ⟨δ, hδ_Ioc⟩ 0 ≤ 0} ∪ Exc := by
         rintro om ⟨t, ht_ge, x, hle⟩
@@ -403,10 +404,10 @@ public theorem narrowWedgeMildShe_strict_positivity.{u} {Ω : Type u} [mΩ : Mea
   intro t x
   by_contra hle
   have hle' : Z om t x ≤ 0 := le_of_not_gt hle
-  obtain ⟨k, hk⟩ := exists_nat_gt (T / t.1)
+  obtain ⟨k, hk⟩ := exists_nat_gt (T / t.val)
   refine hom (mem_iUnion.mpr ⟨k, t, ?_, x, hle'⟩)
   rw [div_le_iff₀ (by positivity : (0 : ℝ) < (k : ℝ) + 1)]
-  have h1 := (div_lt_iff₀ t.2.1).mp (hk.trans (lt_add_one (k : ℝ)))
+  have h1 := (div_lt_iff₀ t.property.1).mp (hk.trans (lt_add_one (k : ℝ)))
   linarith
 
 /-- **Mueller's strict positivity theorem for narrow-wedge SHE martingale solutions**: transferred

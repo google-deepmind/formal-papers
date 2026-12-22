@@ -494,7 +494,7 @@ private lemma realSymQuad_symMatrixOfUpper_eq_sum {N : ℕ} (hN : 1 ≤ N)
     (s : EuclideanSpace ℝ (Fin N)) (x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) :
     realSymQuad (symMatrixOfUpper x) s =
       ∑ e : {ij : Fin N × Fin N // ij.1 ≤ ij.2},
-        (if e.1.1 = e.1.2 then s e.1.1 ^ 2 else 2 * s e.1.1 * s e.1.2) * x e := by
+        (if e.val.1 = e.val.2 then s e.val.1 ^ 2 else 2 * s e.val.1 * s e.val.2) * x e := by
   rw [realSymQuad_def]
   have hsym_re (i j : Fin N) : (symMatrixOfUpper x i j).re = x (upperIdx i j) := by
     simp [symMatrixOfUpper_apply_eq_upperIdx]
@@ -541,36 +541,36 @@ private lemma realSymQuad_symMatrixOfUpper_eq_sum {N : ℕ} (hN : 1 ≤ N)
     · simp [not_le.mpr hji, ne_of_gt hji, not_lt.mpr hji.le]
   rw [hcomb, ← Finset.sum_filter]
   symm
-  refine Finset.sum_nbij' (fun e : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ e.1)
+  refine Finset.sum_nbij' (fun e : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ e.val)
     (fun p : Fin N × Fin N ↦
       if hp : p.1 ≤ p.2 then ⟨p, hp⟩ else ⟨(⟨0, hN⟩, ⟨0, hN⟩), le_rfl⟩)
     ?_ ?_ ?_ ?_ ?_
-  · intro e _; simp [e.2]
+  · intro e _; simp [e.property]
   · intro _ _; exact Finset.mem_univ _
-  · intro e _; simp [e.2]
+  · intro e _; simp [e.property]
   · intro p hp; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp; simp [hp]
   · intro e _
-    have hup : upperIdx e.1.1 e.1.2 = e := by ext <;> simp [upperIdx_def, e.2]
+    have hup : upperIdx e.val.1 e.val.2 = e := by ext <;> simp [upperIdx_def, e.property]
     simp [hup]
 
 private lemma sum_upperCoeff_sq_le_two {N : ℕ} (hN : 1 ≤ N)
     {s : EuclideanSpace ℝ (Fin N)} (hs : ‖s‖ ≤ 1) :
     ∑ e : {ij : Fin N × Fin N // ij.1 ≤ ij.2},
-      (if e.1.1 = e.1.2 then s e.1.1 ^ 2 else 2 * s e.1.1 * s e.1.2) ^ 2 ≤ 2 := by
+      (if e.val.1 = e.val.2 then s e.val.1 ^ 2 else 2 * s e.val.1 * s e.val.2) ^ 2 ≤ 2 := by
   have hprod_sq : (∑ i : Fin N, s i ^ 2) ^ 2 = ∑ i : Fin N, ∑ j : Fin N, s i ^ 2 * s j ^ 2 := by
     rw [sq, Finset.sum_mul_sum]
   have hlhs : ∑ e : {ij : Fin N × Fin N // ij.1 ≤ ij.2},
-      (if e.1.1 = e.1.2 then s e.1.1 ^ 2 else 2 * s e.1.1 * s e.1.2) ^ 2 =
+      (if e.val.1 = e.val.2 then s e.val.1 ^ 2 else 2 * s e.val.1 * s e.val.2) ^ 2 =
       ∑ p : Fin N × Fin N, if p.1 ≤ p.2 then
         (if p.1 = p.2 then s p.1 ^ 4 else 4 * s p.1 ^ 2 * s p.2 ^ 2) else 0 := by
     rw [← Finset.sum_filter]
-    refine Finset.sum_nbij' (fun e : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ e.1)
+    refine Finset.sum_nbij' (fun e : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ e.val)
       (fun p : Fin N × Fin N ↦
         if hp : p.1 ≤ p.2 then ⟨p, hp⟩ else ⟨(⟨0, hN⟩, ⟨0, hN⟩), le_rfl⟩)
       ?_ ?_ ?_ ?_ ?_
-    · intro e _; simp [e.2]
+    · intro e _; simp [e.property]
     · intro _ _; exact Finset.mem_univ _
-    · intro e _; simp [e.2]
+    · intro e _; simp [e.property]
     · intro p hp; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp; simp [hp]
     · intro e _; split_ifs <;> ring
   have hgt_sq : (∑ i : Fin N, ∑ j : Fin N, if j < i then 2 * s i ^ 2 * s j ^ 2 else 0) =
@@ -600,7 +600,7 @@ private lemma sum_upperCoeff_sq_le_two {N : ℕ} (hN : 1 ≤ N)
     · simp
     · simp [not_le.mpr hji, ne_of_gt hji, not_lt.mpr hji.le]
   have hsub : ∑ e : {ij : Fin N × Fin N // ij.1 ≤ ij.2},
-      (if e.1.1 = e.1.2 then s e.1.1 ^ 2 else 2 * s e.1.1 * s e.1.2) ^ 2 ≤
+      (if e.val.1 = e.val.2 then s e.val.1 ^ 2 else 2 * s e.val.1 * s e.val.2) ^ 2 ≤
       2 * (∑ i : Fin N, s i ^ 2) ^ 2 := by
     rw [hlhs, hrhs]
     refine Finset.sum_le_sum fun p _ ↦ ?_
@@ -630,14 +630,14 @@ theorem measureReal_abs_realSymQuad_ge_le_of_bounded {N : ℕ} (hN : 1 ≤ N)
       2 * Real.exp (-(4 * (N : ℝ))) := by
   have hN_pos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   let c : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ := fun e ↦
-    if e.1.1 = e.1.2 then s e.1.1 ^ 2 else 2 * s e.1.1 * s e.1.2
+    if e.val.1 = e.val.2 then s e.val.1 ^ 2 else 2 * s e.val.1 * s e.val.2
   have hc_le (e : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) : |c e| ≤ 2 * D_inf ^ 2 := by
     dsimp only [c]; split_ifs
     · rw [abs_pow]
-      calc |s e.1.1| ^ 2 ≤ D_inf ^ 2 := pow_le_pow_left₀ (abs_nonneg _) (hs_inf _) 2
+      calc |s e.val.1| ^ 2 ≤ D_inf ^ 2 := pow_le_pow_left₀ (abs_nonneg _) (hs_inf _) 2
         _ ≤ 2 * D_inf ^ 2 := by nlinarith [sq_nonneg D_inf]
     · rw [abs_mul, abs_mul, abs_of_pos zero_lt_two]
-      have h1 := mul_le_mul (hs_inf e.1.1) (hs_inf e.1.2) (abs_nonneg _) hD
+      have h1 := mul_le_mul (hs_inf e.val.1) (hs_inf e.val.2) (abs_nonneg _) hD
       nlinarith
   have hcsq_le : ∑ e, c e ^ 2 ≤ 2 := sum_upperCoeff_sq_le_two hN hs_norm
   set t : ℝ := (N : ℝ) / (2 * c₂)
@@ -1068,7 +1068,8 @@ theorem coarse_operator_norm_tail_of_bounded {c₁ c₂ c₃ C_R δ : ℝ} (D : 
           realSymQuad (symMatrixOfUpper x) s) := by
         have : (fun x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ ↦
             realSymQuad (symMatrixOfUpper x) s) =
-            fun x ↦ ∑ e, (if e.1.1 = e.1.2 then s e.1.1 ^ 2 else 2 * s e.1.1 * s e.1.2) * x e :=
+            fun x ↦ ∑ e, (if e.val.1 =
+                e.val.2 then s e.val.1 ^ 2 else 2 * s e.val.1 * s e.val.2) * x e :=
           funext fun x ↦ realSymQuad_symMatrixOfUpper_eq_sum hN1 s x
         rw [this]; fun_prop
       exact continuous_abs.comp hlin
@@ -1105,8 +1106,8 @@ theorem coarse_operator_norm_tail_of_bounded {c₁ c₂ c₃ C_R δ : ℝ} (D : 
     rw [hcompl]
     have hvar_e (e : {ij : Fin N × Fin N // ij.1 ≤ ij.2}) :
         ∫ r, r ^ 2 ∂(ν e) ≤ c₂ / (N : ℝ) := by
-      have hup : upperIdx e.1.1 e.1.2 = e := by ext <;> simp [upperIdx_def, e.2]
-      simpa [hup] using hS_le e.1.1 e.1.2
+      have hup : upperIdx e.val.1 e.val.2 = e := by ext <;> simp [upperIdx_def, e.property]
+      simpa [hup] using hS_le e.val.1 e.val.2
     have hsingle (s : EuclideanSpace ℝ (Fin N)) (hs : s ∈ S) :
         (Measure.pi ν).real {x | 1 + 8 * c₂ ≤ |realSymQuad (symMatrixOfUpper x) s|} ≤
           2 * Real.exp (-(4 * (N : ℝ))) :=
@@ -1118,12 +1119,12 @@ theorem coarse_operator_norm_tail_of_bounded {c₁ c₂ c₃ C_R δ : ℝ} (D : 
         simp [Finset.sum_range_succ, Nat.factorial] at h; linarith
       calc (9 : ℝ) ≤ (5 / 2 : ℝ) ^ 3 := by norm_num
         _ ≤ (Real.exp 1) ^ 3 := pow_le_pow_left₀ (by norm_num) h25 3
-        _ = Real.exp 3 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 3 := by rw [← Real.exp_natCast_mul]; norm_num
     have hpow9 : (9 : ℝ) ^ N * Real.exp (-(4 * (N : ℝ))) ≤ Real.exp (-(N : ℝ)) := by
       calc (9 : ℝ) ^ N * Real.exp (-(4 * (N : ℝ)))
           ≤ (Real.exp 3) ^ N * Real.exp (-(4 * (N : ℝ))) :=
             mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by norm_num) h9_le N) (Real.exp_pos _).le
-        _ = Real.exp ((N : ℝ) * 3) * Real.exp (-(4 * (N : ℝ))) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp ((N : ℝ) * 3) * Real.exp (-(4 * (N : ℝ))) := by rw [← Real.exp_natCast_mul]
         _ = Real.exp (-(N : ℝ)) := by rw [← Real.exp_add]; congr 1; ring
     calc (Measure.pi ν).real (⋃ s ∈ S, {x | 1 + 8 * c₂ ≤ |realSymQuad (symMatrixOfUpper x) s|})
         ≤ ∑ s ∈ S, (Measure.pi ν).real

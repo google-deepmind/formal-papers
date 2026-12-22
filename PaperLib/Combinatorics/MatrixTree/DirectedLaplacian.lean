@@ -49,6 +49,12 @@ and the universal arborescence generating polynomial (`arborescencePoly`).
   `DirectedMultigraph.arborescencePoly_ne_zero_iff`
 - Non-vacuity and sharpness witnesses on `Fin 2` (`witness_two_cycle_arborescence`,
   `witness_edgeless_no_arborescence`, `witness_loop_parallel_arborescence`)
+
+## References
+
+* Robin Houston, Adam P. Goucher, Nathaniel Johnston, *A New Formula for the Determinant and
+  Bounds on Its Tensor and Waring Ranks*, arXiv:2301.06586 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -106,7 +112,7 @@ theorem toLin'_outLaplacianMatrix [Fintype V] [Fintype E] [DecidableEq V] [CommR
     (G : DirectedMultigraph V E) (w : E → R) :
     Matrix.toLin' (G.outLaplacianMatrix w) = G.outLaplacianLin w := by
   refine LinearMap.ext fun a ↦ funext fun u ↦ ?_
-  rw [Matrix.toLin'_apply, Matrix.mulVec, outLaplacianLin_apply]
+  rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, Matrix.mulVec, outLaplacianLin_apply]
   simp only [dotProduct, outLaplacianMatrix_apply, sub_mul, Finset.sum_sub_distrib]
   have h1 : (∑ v : V, (if u = v then ∑ e ∈ G.outEdges u, w e else 0) * a v) =
       ∑ e ∈ G.outEdges u, w e * a u := by simp [Finset.sum_mul]
@@ -127,7 +133,7 @@ theorem sum_row_outLaplacianMatrix [Fintype V] [Fintype E] [DecidableEq V] [Comm
     (G : DirectedMultigraph V E) (w : E → R) (u : V) :
     ∑ v : V, G.outLaplacianMatrix w u v = 0 := by
   have h := congrFun (DFunLike.congr_fun (G.toLin'_outLaplacianMatrix w) (fun _ ↦ (1 : R))) u
-  simpa [Matrix.toLin'_apply, Matrix.mulVec, dotProduct] using h
+  simpa [Matrix.mulVec, dotProduct] using h
 
 /-- Constant functions lie in the kernel of `G.outLaplacianLin w`. -/
 theorem outLaplacianLin_const [Fintype E] [DecidableEq V] [CommRing R]
@@ -239,55 +245,56 @@ private theorem det_eq_one_of_rank_lt {ι : Type*} [Fintype ι] [DecidableEq ι]
   have hblock : M.toSquareBlock b a = (1 : Matrix {i : ι // b i = a} {i : ι // b i = a} R') := by
     ext u v
     rcases eq_or_ne u v with rfl | huv
-    · simp [Matrix.toSquareBlock_def, hdiag]
-    · simp only [Matrix.toSquareBlock_def, Matrix.of_apply, Matrix.one_apply, huv, ↓reduceIte]
+    · simp [hdiag]
+    · simp only [Matrix.toSquareBlock_def, Matrix.one_apply, huv, ↓reduceIte]
       by_contra hne
-      have hlt : rank v.1 < rank u.1 := hoff u.1 v.1 (fun h ↦ huv (Subtype.ext h)) hne
-      have heq : rank u.1 = rank v.1 := congrArg OrderDual.ofDual (u.2.trans v.2.symm)
+      have hlt : rank v.val < rank u.val := hoff u.val v.val (fun h ↦ huv (Subtype.ext h)) hne
+      have heq : rank u.val = rank v.val :=
+          congrArg OrderDual.ofDual (u.property.trans v.property.symm)
       omega
   rw [hblock, Matrix.det_one]
 
 private def edgeIncRow [DecidableEq V] (R' : Type*) [CommRing R'] (G : DirectedMultigraph V E)
     (r : V) (e : E) (v : {x : V // x ≠ r}) : R' :=
-  (if G.src e = v.1 then 1 else 0) - (if G.tgt e = v.1 then 1 else 0)
+  (if G.src e = v.val then 1 else 0) - (if G.tgt e = v.val then 1 else 0)
 
 private theorem det_edgeIncRow_eq_zero_of_not_acyclic [Fintype V] [DecidableEq V]
     (R' : Type*) [CommRing R'] (G : DirectedMultigraph V E) (r : V) {φ : {v : V // v ≠ r} → E}
-    (hsrc : ∀ u, G.src (φ u) = u.1) (hnot : ¬ G.IsAcyclicChoice r φ) :
+    (hsrc : ∀ u, G.src (φ u) = u.val) (hnot : ¬ G.IsAcyclicChoice r φ) :
     (Matrix.of fun u v : {x : V // x ≠ r} ↦ edgeIncRow R' G r (φ u) v).det = 0 := by
   classical
   let V' := {x : V // x ≠ r}
   let M : Matrix V' V' R' := Matrix.of fun u v ↦ edgeIncRow R' G r (φ u) v
   let step : V → V → Prop := fun x y ↦ ∃ hv : x ≠ r, G.tgt (φ ⟨x, hv⟩) = y
-  have hex_u₀ : ∃ u₀ : V', ¬ Relation.ReflTransGen step u₀.1 r := by
+  have hex_u₀ : ∃ u₀ : V', ¬ Relation.ReflTransGen step u₀.val r := by
     by_contra h
     push Not at h
     exact hnot ⟨hsrc, h⟩
   obtain ⟨u₀, hu₀⟩ := hex_u₀
   let next : V → V := fun x ↦ if hx : x = r then r else G.tgt (φ ⟨x, hx⟩)
-  have hinv : ∀ n, next^[n] u₀.1 ≠ r ∧ Relation.ReflTransGen step u₀.1 (next^[n] u₀.1) := by
+  have hinv : ∀ n, next^[n] u₀.val ≠ r ∧ Relation.ReflTransGen step u₀.val (next^[n] u₀.val) := by
     intro n
     induction n with
-    | zero => exact ⟨u₀.2, Relation.ReflTransGen.refl⟩
+    | zero => exact ⟨u₀.property, Relation.ReflTransGen.refl⟩
     | succ n ih =>
       have hne := ih.1
-      have hnext : next^[n + 1] u₀.1 = G.tgt (φ ⟨next^[n] u₀.1, hne⟩) := by
+      have hnext : next^[n + 1] u₀.val = G.tgt (φ ⟨next^[n] u₀.val, hne⟩) := by
         rw [Function.iterate_succ_apply']; simp [next, hne]
-      have hreach : Relation.ReflTransGen step u₀.1 (next^[n + 1] u₀.1) :=
+      have hreach : Relation.ReflTransGen step u₀.val (next^[n + 1] u₀.val) :=
         ih.2.tail ⟨hne, hnext.symm⟩
       refine ⟨fun hr ↦ hu₀ ?_, hreach⟩
       rw [hr] at hreach
       exact hreach
   obtain ⟨i, j, hij, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt
-    (fun i : Fin (Fintype.card V + 1) ↦ next^[i.1] u₀.1) (by simp)
-  have hex_per : ∃ a : ℕ, ∃ k : ℕ, 0 < k ∧ next^[k] (next^[a] u₀.1) = next^[a] u₀.1 := by
+    (fun i : Fin (Fintype.card V + 1) ↦ next^[i.val] u₀.val) (by simp)
+  have hex_per : ∃ a : ℕ, ∃ k : ℕ, 0 < k ∧ next^[k] (next^[a] u₀.val) = next^[a] u₀.val := by
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hij) with hlt | hlt
-    · refine ⟨i.1, j.1 - i.1, Nat.sub_pos_of_lt hlt, ?_⟩
+    · refine ⟨i.val, j.val - i.val, Nat.sub_pos_of_lt hlt, ?_⟩
       rw [← Function.iterate_add_apply, Nat.sub_add_cancel hlt.le, heq]
-    · refine ⟨j.1, i.1 - j.1, Nat.sub_pos_of_lt hlt, ?_⟩
+    · refine ⟨j.val, i.val - j.val, Nat.sub_pos_of_lt hlt, ?_⟩
       rw [← Function.iterate_add_apply, Nat.sub_add_cancel hlt.le, heq]
   obtain ⟨a, k₀, hk₀_pos, hk₀_eq⟩ := hex_per
-  let x₀ := next^[a] u₀.1
+  let x₀ := next^[a] u₀.val
   have hex_k : ∃ k, 0 < k ∧ next^[k] x₀ = x₀ := ⟨k₀, hk₀_pos, hk₀_eq⟩
   let k := Nat.find hex_k
   have hk_spec : 0 < k ∧ next^[k] x₀ = x₀ := Nat.find_spec hex_k
@@ -327,13 +334,13 @@ private theorem det_edgeIncRow_eq_zero_of_not_acyclic [Fintype V] [DecidableEq V
       have hwt : (∑ w : V', wt w * M w v) = ∑ w ∈ C, M w v := by simp [wt]
       rw [hwt, Finset.sum_image hinj]
       have hterm : ∀ i ∈ Finset.range k, M (f i) v =
-          (if next^[i] x₀ = v.1 then (1 : R') else 0) -
-            (if next^[i + 1] x₀ = v.1 then 1 else 0) := fun i _ ↦ by
+          (if next^[i] x₀ = v.val then (1 : R') else 0) -
+            (if next^[i + 1] x₀ = v.val then 1 else 0) := fun i _ ↦ by
         simp only [M, Matrix.of_apply, edgeIncRow, hsrc]
         have hstep : G.tgt (φ (f i)) = next^[i + 1] x₀ := by
           rw [Function.iterate_succ_apply']; simp [next, hx_ne i, f]
         rw [hstep]
-      rw [Finset.sum_congr rfl hterm, Finset.sum_range_sub' (fun i ↦ if next^[i] x₀ = v.1 then
+      rw [Finset.sum_congr rfl hterm, Finset.sum_range_sub' (fun i ↦ if next^[i] x₀ = v.val then
         (1 : R') else 0) k, Function.iterate_zero_apply, hk_spec.2, sub_self]
     · simp [hu]
   rw [hzero, Matrix.det_eq_zero_of_row_eq_zero c₀ (fun _ ↦ by simp)] at hdet
@@ -360,34 +367,34 @@ private theorem det_edgeIncRow_eq_one_of_acyclic [Fintype V] [DecidableEq V]
   let V' := {x : V // x ≠ r}
   let M : Matrix V' V' R' := Matrix.of fun u v ↦ edgeIncRow R' G r (φ u) v
   let next : V → V := fun x ↦ if hx : x = r then r else G.tgt (φ ⟨x, hx⟩)
-  have hex_r : ∀ u : V', ∃ n : ℕ, next^[n] u.1 = r :=
+  have hex_r : ∀ u : V', ∃ n : ℕ, next^[n] u.val = r :=
     fun u ↦ iterate_eq_of_reflTransGen G (hacyc.2 u)
   let rank : V' → ℕ := fun u ↦ Nat.find (hex_r u)
   refine det_eq_one_of_rank_lt R' M rank ?_ ?_
   · intro u
-    have hne : G.tgt (φ u) ≠ u.1 := by
+    have hne : G.tgt (φ u) ≠ u.val := by
       intro heq
-      have hfix : ∀ n, next^[n] u.1 = u.1 := fun n ↦ by
+      have hfix : ∀ n, next^[n] u.val = u.val := fun n ↦ by
         induction n with
         | zero => rfl
-        | succ n ih => rw [Function.iterate_succ_apply', ih]; simp [next, u.2, heq]
-      exact u.2 ((hfix (rank u)).symm.trans (Nat.find_spec (hex_r u)))
+        | succ n ih => rw [Function.iterate_succ_apply', ih]; simp [next, u.property, heq]
+      exact u.property ((hfix (rank u)).symm.trans (Nat.find_spec (hex_r u)))
     simp [M, edgeIncRow, hacyc.1 u, hne]
   · intro u v huv hne
-    have huv' : u.1 ≠ v.1 := fun h ↦ huv (Subtype.ext h)
+    have huv' : u.val ≠ v.val := fun h ↦ huv (Subtype.ext h)
     simp only [M, Matrix.of_apply, edgeIncRow, hacyc.1 u, huv', ite_false, zero_sub,
       neg_ne_zero] at hne
-    have htv : G.tgt (φ u) = v.1 := by
+    have htv : G.tgt (φ u) = v.val := by
       by_contra hne'; simp [hne'] at hne
-    have hnext_u : next u.1 = v.1 := by simp [next, u.2, htv]
+    have hnext_u : next u.val = v.val := by simp [next, u.property, htv]
     have hpos : 0 < rank u := by
       by_contra hz
       have h0 : rank u = 0 := Nat.eq_zero_of_not_pos hz
-      have hspec : next^[rank u] u.1 = r := Nat.find_spec (hex_r u)
+      have hspec : next^[rank u] u.val = r := Nat.find_spec (hex_r u)
       rw [h0, Function.iterate_zero_apply] at hspec
-      exact u.2 hspec
+      exact u.property hspec
     obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hpos.ne'
-    have hspec : next^[rank u] u.1 = r := Nat.find_spec (hex_r u)
+    have hspec : next^[rank u] u.val = r := Nat.find_spec (hex_r u)
     rw [hm, Function.iterate_succ_apply, hnext_u] at hspec
     have hle : rank v ≤ m := Nat.find_le hspec
     omega
@@ -397,19 +404,19 @@ the principal `(r, r)`-cofactor of `G.outLaplacianMatrix w` equals the sum of ed
 products over all `r`-rooted in-arborescences of `G`. -/
 theorem det_submatrix_outLaplacianMatrix_eq_arborescenceWeightSum [Fintype V] [Fintype E]
     [DecidableEq V] [CommRing R] (G : DirectedMultigraph V E) (w : E → R) (r : V) :
-    ((G.outLaplacianMatrix w).submatrix (fun x : {v : V // v ≠ r} ↦ x.1)
-      (fun x : {v : V // v ≠ r} ↦ x.1)).det = G.arborescenceWeightSum w r := by
+    ((G.outLaplacianMatrix w).submatrix (fun x : {v : V // v ≠ r} ↦ x.val)
+      (fun x : {v : V // v ≠ r} ↦ x.val)).det = G.arborescenceWeightSum w r := by
   classical
   let V' := {v : V // v ≠ r}
   let Lr : Matrix V' V' R := (G.outLaplacianMatrix w).submatrix Subtype.val Subtype.val
-  have hrow : ∀ u : V', Lr u = ∑ e ∈ G.outEdges u.1, w e • edgeIncRow R G r e := fun u ↦ by
+  have hrow : ∀ u : V', Lr u = ∑ e ∈ G.outEdges u.val, w e • edgeIncRow R G r e := fun u ↦ by
     ext v
     simp only [Lr, Matrix.submatrix_apply, outLaplacianMatrix_apply_eq_sum_outEdges,
       Finset.sum_apply, Pi.smul_apply, smul_eq_mul, edgeIncRow]
-  have hdet : Lr.det = ∑ φ ∈ Fintype.piFinset (fun u : V' ↦ G.outEdges u.1),
+  have hdet : Lr.det = ∑ φ ∈ Fintype.piFinset (fun u : V' ↦ G.outEdges u.val),
       (∏ u : V', w (φ u)) * (Matrix.of fun u v : V' ↦ edgeIncRow R G r (φ u) v).det := by
     have hfun : (Lr : V' → V' → R) =
-        fun u : V' ↦ ∑ e ∈ G.outEdges u.1, w e • edgeIncRow R G r e := funext hrow
+        fun u : V' ↦ ∑ e ∈ G.outEdges u.val, w e • edgeIncRow R G r e := funext hrow
     change (Matrix.detRowAlternating : (V' → R) [⋀^V']→ₗ[R] R).toMultilinearMap
       (Lr : V' → V' → R) = _
     rw [hfun, MultilinearMap.map_sum_finset]
@@ -417,17 +424,17 @@ theorem det_submatrix_outLaplacianMatrix_eq_arborescenceWeightSum [Fintype V] [F
     rw [MultilinearMap.map_smul_univ, smul_eq_mul]
     rfl
   rw [hdet]
-  have hfilter : Fintype.piFinset (fun u : V' ↦ G.outEdges u.1) =
-      Finset.univ.filter (fun φ : V' → E ↦ ∀ u, G.src (φ u) = u.1) := by ext φ; simp
+  have hfilter : Fintype.piFinset (fun u : V' ↦ G.outEdges u.val) =
+      Finset.univ.filter (fun φ : V' → E ↦ ∀ u, G.src (φ u) = u.val) := by ext φ; simp
   rw [hfilter, ← Finset.sum_filter_add_sum_filter_not
-    (Finset.univ.filter (fun φ : V' → E ↦ ∀ u, G.src (φ u) = u.1)) (G.IsAcyclicChoice r)]
-  have hzero : (∑ φ ∈ (Finset.univ.filter (fun φ : V' → E ↦ ∀ u, G.src (φ u) = u.1)).filter
+    (Finset.univ.filter (fun φ : V' → E ↦ ∀ u, G.src (φ u) = u.val)) (G.IsAcyclicChoice r)]
+  have hzero : (∑ φ ∈ (Finset.univ.filter (fun φ : V' → E ↦ ∀ u, G.src (φ u) = u.val)).filter
       (fun φ ↦ ¬ G.IsAcyclicChoice r φ),
       (∏ u : V', w (φ u)) * (Matrix.of fun u v : V' ↦ edgeIncRow R G r (φ u) v).det) = 0 :=
     Finset.sum_eq_zero fun φ hφ ↦ by
       have h := Finset.mem_filter.mp hφ
       rw [det_edgeIncRow_eq_zero_of_not_acyclic R G r (Finset.mem_filter.mp h.1).2 h.2, mul_zero]
-  have hfilt_eq : (Finset.univ.filter (fun φ : V' → E ↦ ∀ u, G.src (φ u) = u.1)).filter
+  have hfilt_eq : (Finset.univ.filter (fun φ : V' → E ↦ ∀ u, G.src (φ u) = u.val)).filter
       (G.IsAcyclicChoice r) = Finset.univ.filter (G.IsAcyclicChoice r) := by
     ext φ
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
@@ -440,16 +447,16 @@ theorem det_submatrix_outLaplacianMatrix_eq_arborescenceWeightSum [Fintype V] [F
       rw [det_edgeIncRow_eq_one_of_acyclic R G r (Finset.mem_filter.mp hφ).2, mul_one]
   rw [hone, arborescenceWeightSum_def]
   refine Finset.sum_bij (fun φ hφ ↦ ((G.inArborescenceEquivAcyclicChoice r).symm
-      ⟨φ, (Finset.mem_filter.mp hφ).2⟩).1)
+      ⟨φ, (Finset.mem_filter.mp hφ).2⟩).val)
     (fun φ hφ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-      ((G.inArborescenceEquivAcyclicChoice r).symm ⟨φ, (Finset.mem_filter.mp hφ).2⟩).2⟩)
+      ((G.inArborescenceEquivAcyclicChoice r).symm ⟨φ, (Finset.mem_filter.mp hφ).2⟩).property⟩)
     (fun φ₁ hφ₁ φ₂ hφ₂ heq ↦ ?_) (fun T hT ↦ ?_) (fun φ hφ ↦ ?_)
   · have hsub : (G.inArborescenceEquivAcyclicChoice r).symm ⟨φ₁, (Finset.mem_filter.mp hφ₁).2⟩ =
         (G.inArborescenceEquivAcyclicChoice r).symm ⟨φ₂, (Finset.mem_filter.mp hφ₂).2⟩ :=
       Subtype.ext heq
     exact congrArg Subtype.val ((G.inArborescenceEquivAcyclicChoice r).symm.injective hsub)
   · let φ₀ := (G.inArborescenceEquivAcyclicChoice r) ⟨T, (Finset.mem_filter.mp hT).2⟩
-    refine ⟨φ₀.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, φ₀.2⟩, ?_⟩
+    refine ⟨φ₀.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, φ₀.property⟩, ?_⟩
     exact congrArg Subtype.val ((G.inArborescenceEquivAcyclicChoice r).symm_apply_apply
       ⟨T, (Finset.mem_filter.mp hT).2⟩)
   · rw [inArborescenceEquivAcyclicChoice_symm_coe]
@@ -606,15 +613,15 @@ private theorem sum_powersetCard_det_submatrix_outLaplacianMatrix [Nonempty V]
       tauto)
     (fun r _ ↦ ?_)).symm
   let e : {v : V // v ∈ Finset.univ.erase r} ≃ {v : V // v ≠ r} :=
-    { toFun := fun x ↦ ⟨x.1, (Finset.mem_erase.mp x.2).1⟩
-      invFun := fun x ↦ ⟨x.1, Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩⟩
+    { toFun := fun x ↦ ⟨x.val, (Finset.mem_erase.mp x.property).1⟩
+      invFun := fun x ↦ ⟨x.val, Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ _⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hsub : ((G.outLaplacianMatrix w).submatrix
         (Subtype.val : Finset.univ.erase r → V)
         (Subtype.val : Finset.univ.erase r → V)) =
-      ((G.outLaplacianMatrix w).submatrix (fun x : {v : V // v ≠ r} ↦ x.1)
-        (fun x : {v : V // v ≠ r} ↦ x.1)).submatrix e e := by ext i j; rfl
+      ((G.outLaplacianMatrix w).submatrix (fun x : {v : V // v ≠ r} ↦ x.val)
+        (fun x : {v : V // v ≠ r} ↦ x.val)).submatrix e e := by ext i j; rfl
   rw [hsub, Matrix.det_submatrix_equiv_self e,
     G.det_submatrix_outLaplacianMatrix_eq_arborescenceWeightSum w r]
 
@@ -729,10 +736,10 @@ private theorem sum_single_eq_sum_single_iff {T₁ T₂ : Finset E} :
     induction T using Finset.induction_on with
     | empty => simp
     | @insert a T ha ih =>
-      rw [Finset.sum_insert ha, Finsupp.coe_add, Pi.add_apply, ih, Finsupp.single_apply]
+      rw [Finset.sum_insert ha, FunLike.coe_add, Pi.add_apply, ih, Finsupp.single_apply]
       by_cases hae : a = e
       · subst hae; simp [ha]
-      · simp [hae, Ne.symm hae]
+      · simp [Ne.symm hae]
   rw [hval T₁, hval T₂] at he
   by_cases h1 : e ∈ T₁ <;> by_cases h2 : e ∈ T₂ <;> simp_all
 
@@ -754,14 +761,14 @@ theorem coeff_arborescencePoly_eq_ite [Fintype E] (G : DirectedMultigraph V E)
     · intro T _ hne
       rw [ite_eq_right_iff]
       intro hEq
-      exact absurd (sum_single_eq_sum_single_iff.mp hEq) hne
+      exact absurd (sum_single_eq_sum_single_iff.mp hEq.symm) hne
     · intro hnot
       exact absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hT₀⟩) hnot
   · simp only [hex, ↓reduceIte]
     refine Finset.sum_eq_zero fun T hT ↦ ?_
     rw [ite_eq_right_iff]
     intro hEq
-    exact absurd ⟨T, (Finset.mem_filter.mp hT).2, hEq.symm⟩ hex
+    exact absurd ⟨T, (Finset.mem_filter.mp hT).2, hEq⟩ hex
 
 /-- Every coefficient of `G.arborescencePoly ℤ r` is nonnegative. -/
 theorem coeff_arborescencePoly_nonneg [Fintype E] (G : DirectedMultigraph V E)
@@ -807,8 +814,8 @@ theorem witness_two_cycle_arborescence (R : Type*) [CommRing R] [Nontrivial R]
     G.IsInArborescence 0 {1} ∧
     G.arborescencePoly R 0 ≠ 0 ∧
     G.arborescencePoly R 0 = MvPolynomial.X 1 ∧
-    ((G.outLaplacianMatrix w).submatrix (fun x : {v : Fin 2 // v ≠ 0} ↦ x.1)
-      (fun x : {v : Fin 2 // v ≠ 0} ↦ x.1)).det = w 1 ∧
+    ((G.outLaplacianMatrix w).submatrix (fun x : {v : Fin 2 // v ≠ 0} ↦ x.val)
+      (fun x : {v : Fin 2 // v ≠ 0} ↦ x.val)).det = w 1 ∧
     (∀ v : Fin 2, (G.outLaplacianMatrix w).adjugate v 0 = w 1) ∧
     (∀ v : Fin 2, (G.outLaplacianMatrix w).adjugate v 1 = w 0) ∧
     ((Polynomial.X : Polynomial R) • (1 : Matrix (Fin 2) (Fin 2) (Polynomial R)) +
@@ -889,8 +896,8 @@ theorem witness_loop_parallel_arborescence (R : Type*) [CommRing R] (w : Fin 3 �
     G.IsInArborescence 0 {1} ∧
     ¬ G.IsInArborescence 0 {2} ∧
     G.arborescencePoly R 0 = MvPolynomial.X 0 + MvPolynomial.X 1 ∧
-    ((G.outLaplacianMatrix w).submatrix (fun x : {v : Fin 2 // v ≠ 0} ↦ x.1)
-      (fun x : {v : Fin 2 // v ≠ 0} ↦ x.1)).det = w 0 + w 1 ∧
+    ((G.outLaplacianMatrix w).submatrix (fun x : {v : Fin 2 // v ≠ 0} ↦ x.val)
+      (fun x : {v : Fin 2 // v ≠ 0} ↦ x.val)).det = w 0 + w 1 ∧
     G.outLaplacianMatrix (Function.update w 2 c) = G.outLaplacianMatrix w := by
   intro G
   have mk_arb : ∀ e : Fin 3, G.src e = 1 → G.tgt e = 0 → G.IsInArborescence 0 {e} :=

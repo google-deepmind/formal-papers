@@ -3,7 +3,8 @@ module
 public import PaperLib.Probability.HypoellipticDiffusion.ObservableGrowth
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
+public import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 import PaperLib.Probability.HypoellipticDiffusion.GaussianSteinFisher
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -51,6 +52,11 @@ covariance-Hessian matrix identity, and explicit planar (`Fin 2`) positive and n
   `ProbabilityTheory.planarRankOneCov`, `ProbabilityTheory.planarIsotropicRademacher`,
   `ProbabilityTheory.planarDiagonalTwoPoint`: explicit planar positive-definite, rank-one
   degenerate, and non-Gaussian counterexample witnesses.
+
+## References
+
+* Jakiw Pidstrigach, Sebastian Reich, *Affine-invariant ensemble transform methods for logistic
+  regression*, arXiv:2104.08061 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -718,7 +724,7 @@ theorem integral_sub_mul_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : M
       ContinuousLinearMap.comp_apply, ← inner_gradient_left, PiLp.inner_apply]
     have hL_single : ∀ j : ι, L (Pi.single k 1) j = A j k := fun j ↦ by
       have he : eLp (Pi.single k 1) = WithLp.toLp 2 (Pi.single k 1) := rfl
-      simp [L, he, Matrix.mulVec, dotProduct, Pi.single_apply]
+      simp [L, he, Matrix.mulVec, dotProduct]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [RCLike.inner_apply, RCLike.conj_to_real, hL_single j, hA_symm.apply j k, mul_comm]
   have hdf_coord : ∀ j : ι, Integrable (fun x ↦ gradient f x j) (multivariateGaussian m S) :=

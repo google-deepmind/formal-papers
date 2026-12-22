@@ -44,6 +44,11 @@ respect to any `G`-invariant Riemannian metric:
 - `Manifold.radialBallToFun_mem`, `Manifold.radialBallHomeomorph`,
   `Manifold.coe_radialBallHomeomorph_apply`, `Manifold.radialBallHomeomorph_symm_apply`,
   `Manifold.radialBallHomeomorph_zero`, `Manifold.coe_radialBallHomeomorph_map`.
+
+## References
+
+* Anton Ayzenberg, Dmitry Gugnin, *On actions of tori and quaternionic tori on products of
+  spheres*, arXiv:2309.05611 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,7 +187,7 @@ theorem riemannianExp_smul_eq_of_mem_stabilizer
     isotropyTangentRepresentation_apply_eq_mfderiv IG IX G x h v
   have h2 : riemannianExp IX X ((h : G) • x) (w0 : TangentSpace IX ((h : G) • x)) =
       riemannianExp IX X x (w0 : TangentSpace IX x) :=
-    congrArg (fun p : X ↦ riemannianExp IX X p (w0 : TangentSpace IX p)) h.2
+    congrArg (fun p : X ↦ riemannianExp IX X p (w0 : TangentSpace IX p)) h.property
   conv_rhs at h1 => rw [← hw0]
   exact h1.trans h2
 
@@ -206,7 +211,8 @@ theorem inner_isotropyTangentRepresentation
       @inner ℝ (TangentSpace IX ((h : G) • x)) _
         (v0 : TangentSpace IX ((h : G) • x)) (w0 : TangentSpace IX ((h : G) • x)) :=
     congrArg (fun p : X ↦
-      @inner ℝ (TangentSpace IX p) _ (v0 : TangentSpace IX p) (w0 : TangentSpace IX p)) h.2.symm
+      @inner ℝ (TangentSpace IX p) _ (v0 : TangentSpace IX p)
+          (w0 : TangentSpace IX p)) h.property.symm
   conv_rhs at hbase => rw [hv0, hw0]
   exact hbase.trans (hinv (h : G) x v w)
 
@@ -371,7 +377,7 @@ theorem radialBallToFun_mem {ε : ℝ} (hε : 0 < ε) (v : W) :
       one_div_mul_cancel (div_ne_zero hε.ne' hpos.ne')
     rw [hmul, one_smul]
   right_inv u := Subtype.ext <| by
-    have hu : ‖(u : W)‖ < ε := mem_ball_zero_iff.mp u.2
+    have hu : ‖(u : W)‖ < ε := mem_ball_zero_iff.mp u.property
     have hsub_pos : 0 < ε - ‖(u : W)‖ := sub_pos.mpr hu
     have hnorm : ‖(1 / (ε - ‖(u : W)‖)) • (u : W)‖ = ‖(u : W)‖ / (ε - ‖(u : W)‖) := by
       rw [norm_smul, Real.norm_of_nonneg (one_div_nonneg.mpr hsub_pos.le), one_div_mul_eq_div]
@@ -390,9 +396,9 @@ theorem radialBallToFun_mem {ε : ℝ} (hε : 0 < ε) (v : W) :
     exact (by positivity : (0 : ℝ) < 1 + ‖v‖).ne'
   continuous_invFun := by
     refine (continuous_const.div
-      (continuous_const.sub (continuous_norm.comp continuous_subtype_val)) fun u ↦ ?_).smul
-      continuous_subtype_val
-    exact (sub_pos.mpr (mem_ball_zero_iff.mp u.2)).ne'
+      (continuous_const.sub (continuous_norm.comp continuous_subtypeVal)) fun u ↦ ?_).smul
+      continuous_subtypeVal
+    exact (sub_pos.mpr (mem_ball_zero_iff.mp u.property)).ne'
 
 variable {W}
 

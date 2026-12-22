@@ -41,6 +41,12 @@ this action of $\mathrm{GL}_n(\mathbb{F}_p)$ (and hence $\mathrm{SL}_n(\mathbb{F
   `AlgebraicTopology.specialLinearExtPolyAlgHom_milnorOp`: $\mathrm{GL}_n(\mathbb{F}_p)$ and
   $\mathrm{SL}_n(\mathbb{F}_p)$ equivariance of every Steenrod--Milnor operation
   `AlgebraicTopology.milnorOp`.
+
+## References
+
+* Nguyen Thai Hoa, Pham Thi Kim Minh, Nguyen Sum, *On the action of the Steenrod-Milnor
+  operations on the invariants of the general linear groups*, arXiv:1710.05326 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -348,7 +354,7 @@ theorem generalLinearExtPolyAlgHom_milnorOp (p : ℕ) [Fact p.Prime] {n : ℕ}
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     let aj : ⋀[ZMod p]^j (Fin n →₀ ZMod p) :=
       DirectSum.decompose (fun i : ℕ ↦ ⋀[ZMod p]^i (Fin n →₀ ZMod p)) a j
-    exact gl_milnorOp_exteriorPower p σ j aj aj.2 f S R
+    exact gl_milnorOp_exteriorPower p σ j aj aj.property f S R
 
 /-- **$\mathrm{SL}_n(\mathbb{F}_p)$-equivariance of Steenrod--Milnor operations** on $P_n$. -/
 theorem specialLinearExtPolyAlgHom_milnorOp (p : ℕ) [Fact p.Prime] {n : ℕ}

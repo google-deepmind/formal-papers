@@ -50,6 +50,11 @@ Fuk--Nagaev (1971), and Nagaev (1979):
 * `ProbabilityTheory.prohorov_dyadic_peeling_le`,
   `ProbabilityTheory.prohorov_dyadic_peeling_partialSum_le`,
   `ProbabilityTheory.prohorov_dyadic_peeling_kolmogorov_le`.
+
+## References
+
+* A. Puhalskii, *On tightness and exponential tightness in generalised Jackson networks*,
+  arXiv:2511.00873 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,7 +111,7 @@ private lemma sum_fin_lt_eq_sum_range (v : ℕ → ℝ) {k m : ℕ} (hkm : k ≤
     ext j
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
       Fin.castLEEmb_apply, Fin.ext_iff]
-    exact ⟨fun h ↦ ⟨⟨j, h⟩, rfl⟩, fun ⟨b, hb⟩ ↦ hb ▸ b.2⟩
+    exact ⟨fun h ↦ ⟨⟨j, h⟩, rfl⟩, fun ⟨b, hb⟩ ↦ hb ▸ b.isLt⟩
   rw [hsub, Finset.sum_map]
   simp [Fin.sum_univ_eq_sum_range]
 
@@ -141,7 +146,7 @@ private lemma indepFun_prefix_of_iIndepFun_drop {Y : ℕ → Ω → ℝ} (hind :
     (hY : ∀ j, Measurable (Y j)) (k m : ℕ) :
     IndepFun (fun ω (j : Fin k) ↦ Y j ω) (fun ω (j : Fin (m - k)) ↦ Y (k + j) ω) μ := by
   have hdisj : Disjoint (Finset.image Fin.val (Finset.univ : Finset (Fin k)))
-      (Finset.image (fun j : Fin (m - k) ↦ k + j.1) Finset.univ) := by
+      (Finset.image (fun j : Fin (m - k) ↦ k + j.val) Finset.univ) := by
     rw [Finset.disjoint_left]
     intro x hx1 hx2
     rcases Finset.mem_image.mp hx1 with ⟨j1, _, rfl⟩
@@ -149,10 +154,10 @@ private lemma indepFun_prefix_of_iIndepFun_drop {Y : ℕ → Ω → ℝ} (hind :
     omega
   have hi := hind.indepFun_finset _ _ hdisj hY
   let p1 : (∀ _ : ↥(Finset.image Fin.val (Finset.univ : Finset (Fin k))), ℝ) → Fin k → ℝ :=
-    fun v j ↦ v ⟨j.1, Finset.mem_image_of_mem _ (Finset.mem_univ j)⟩
-  let p2 : (∀ _ : ↥(Finset.image (fun j : Fin (m - k) ↦ k + j.1) Finset.univ), ℝ) →
+    fun v j ↦ v ⟨j.val, Finset.mem_image_of_mem _ (Finset.mem_univ j)⟩
+  let p2 : (∀ _ : ↥(Finset.image (fun j : Fin (m - k) ↦ k + j.val) Finset.univ), ℝ) →
       Fin (m - k) → ℝ :=
-    fun v j ↦ v ⟨k + j.1, Finset.mem_image_of_mem _ (Finset.mem_univ j)⟩
+    fun v j ↦ v ⟨k + j.val, Finset.mem_image_of_mem _ (Finset.mem_univ j)⟩
   have hp1 : Measurable p1 := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
   have hp2 : Measurable p2 := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
   simpa only [Function.comp_def, p1, p2] using hi.comp hp1 hp2
@@ -293,8 +298,8 @@ private lemma indepFun_exp_supermartingale_step
       have hF : F = {ω | ∃ k ≤ m, a ≤ Z k ω}ᶜ := by dsimp [F]; rw [iUnion_firstExceedSet_eq Z a m]
       rw [hF, Set.mem_compl_iff, Set.mem_ofPred_eq]; push Not
       refine ⟨fun h k ↦ ?_, fun h k hk ↦ ?_⟩
-      · rw [sum_fin_lt_eq_sum_range (fun j ↦ Y j ω) (Nat.lt_succ_iff.mp k.2)]
-        exact h k.1 (Nat.lt_succ_iff.mp k.2)
+      · rw [sum_fin_lt_eq_sum_range (fun j ↦ Y j ω) (Nat.lt_succ_iff.mp k.isLt)]
+        exact h k.val (Nat.lt_succ_iff.mp k.isLt)
       · have hk' := h ⟨k, Nat.lt_succ_of_le hk⟩
         rwa [sum_fin_lt_eq_sum_range (fun j ↦ Y j ω) hk] at hk'
     by_cases h : ω ∈ F
@@ -457,8 +462,8 @@ private lemma indepFun_kolmogorov_step
       simp only [E, firstExceedSet, Z, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_iInter]
       rw [Fin.sum_univ_eq_sum_range (fun j ↦ Y j ω)]
       refine ⟨fun ⟨h1, h2⟩ ↦ ⟨h1, fun m ↦ ?_⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, fun m hm ↦ ?_⟩⟩
-      · rw [sum_fin_lt_eq_sum_range (fun j ↦ Y j ω) m.2.le]
-        exact Set.mem_ofPred_eq.mp (h2 m.1 (Finset.mem_range.mpr m.2))
+      · rw [sum_fin_lt_eq_sum_range (fun j ↦ Y j ω) m.isLt.le]
+        exact Set.mem_ofPred_eq.mp (h2 m.val (Finset.mem_range.mpr m.isLt))
       · have hm' := Finset.mem_range.mp hm
         have h2m := h2 ⟨m, hm'⟩
         rwa [sum_fin_lt_eq_sum_range (fun j ↦ Y j ω) hm'.le] at h2m

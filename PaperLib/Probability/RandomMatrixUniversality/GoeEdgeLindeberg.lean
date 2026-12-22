@@ -6,6 +6,7 @@ public import PaperLib.Probability.RandomMatrixUniversality.EdgeResolvent
 public import PaperLib.Probability.RandomMatrixUniversality.GoeEdgeTruncation
 import PaperLib.Probability.RandomMatrixUniversality.TraceNormBound
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import Mathlib.Analysis.ODE.DiscreteGronwall
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 
@@ -39,11 +40,6 @@ namespace ProbabilityTheory
 
 section StageAHelpers
 
-private lemma isHermitian_real_smul {N : ℕ} {B : Matrix (Fin N) (Fin N) ℂ} (hB : B.IsHermitian)
-    (t : ℝ) : (t • B).IsHermitian := by
-  have h : t • B = (t : ℂ) • B := by ext a b; simp [Complex.real_smul]
-  rw [h]; exact hB.smul (Complex.conj_ofReal t)
-
 private lemma im_sub_le_of_norm_sub {z w : ℂ} {b : ℝ} (h : ‖z - w‖ ≤ b) : z.im - w.im ≤ b :=
   ((le_abs_self _).trans (Complex.sub_im z w ▸ Complex.abs_im_le_norm (z - w))).trans h
 
@@ -57,9 +53,10 @@ private lemma exists_eigenvalue_eq_eigenvalues₀ {N : ℕ} {A : Matrix (Fin N) 
 private lemma symmMatrixOfCoords_update_eq_add_sub {N : ℕ} (x : GoeUpTri N → ℝ)
     (p : GoeUpTri N) (s : ℝ) :
     symmMatrixOfCoords (Function.update x p s) =
-      symmMatrixOfCoords x + (s - x p) • Matrix.symmElementary p.1.1 p.1.2 := by
+      symmMatrixOfCoords x + (s - x p) • Matrix.symmElementary p.val.1 p.val.2 := by
   have hx : symmMatrixOfCoords x =
-      symmMatrixOfCoords (Function.update x p 0) + (x p) • Matrix.symmElementary p.1.1 p.1.2 := by
+      symmMatrixOfCoords (Function.update x p 0) +
+          (x p) • Matrix.symmElementary p.val.1 p.val.2 := by
     conv_lhs => rw [show x = Function.update x p (x p) by simp]
     exact symmMatrixOfCoords_update x p (x p)
   rw [symmMatrixOfCoords_update, hx, add_assoc, ← add_smul, add_sub_cancel]
@@ -68,45 +65,14 @@ private lemma iteratedDeriv_update_eq {N : ℕ} (F : Matrix (Fin N) (Fin N) ℂ 
     (x : GoeUpTri N → ℝ) (p : GoeUpTri N) (k : ℕ) (t : ℝ) :
     iteratedDeriv k (fun s ↦ F (symmMatrixOfCoords (Function.update x p s))) t =
       iteratedDeriv k
-        (fun s ↦ F (symmMatrixOfCoords x + s • Matrix.symmElementary p.1.1 p.1.2)) (t - x p) := by
+        (fun s ↦ F (symmMatrixOfCoords x +
+            s • Matrix.symmElementary p.val.1 p.val.2)) (t - x p) := by
   have heq : (fun s ↦ F (symmMatrixOfCoords (Function.update x p s))) =
-      fun s ↦ (fun u ↦ F (symmMatrixOfCoords x + u • Matrix.symmElementary p.1.1 p.1.2))
+      fun s ↦ (fun u ↦ F (symmMatrixOfCoords x + u • Matrix.symmElementary p.val.1 p.val.2))
         (s - x p) := funext fun s ↦ by rw [symmMatrixOfCoords_update_eq_add_sub]
   rw [heq]
   exact congr_fun (iteratedDeriv_comp_sub_const k
-    (fun u ↦ F (symmMatrixOfCoords x + u • Matrix.symmElementary p.1.1 p.1.2)) (x p)) t
-
-private lemma discrete_gronwall_sum_le {α β a : ℕ → ℝ}
-    (hα : ∀ k, 0 ≤ α k) (hβ : ∀ k, 0 ≤ β k) (ha0 : ∀ k, 0 ≤ a k) :
-    ∀ M : ℕ, (∀ k < M, a (k + 1) ≤ (1 + α k) * a k + β k) →
-      a M ≤ Real.exp (∑ k ∈ range M, α k) * (a 0 + ∑ k ∈ range M, β k)
-  | 0, _ => by simp
-  | M + 1, hstep => by
-    have ih := discrete_gronwall_sum_le hα hβ ha0 M fun k hk ↦ hstep k (Nat.lt_succ_of_lt hk)
-    have h1a : 1 + α M ≤ Real.exp (α M) := by linarith [Real.add_one_le_exp (α M)]
-    have h1ge : 1 ≤ Real.exp (∑ k ∈ range (M + 1), α k) :=
-      Real.one_le_exp (Finset.sum_nonneg fun k _ ↦ hα k)
-    have hexp : Real.exp (α M) * Real.exp (∑ k ∈ range M, α k) =
-        Real.exp (∑ k ∈ range (M + 1), α k) := by
-      rw [← Real.exp_add, Finset.sum_range_succ, add_comm]
-    calc a (M + 1)
-        ≤ (1 + α M) * a M + β M := hstep M (Nat.lt_succ_self M)
-      _ ≤ Real.exp (α M) * (Real.exp (∑ k ∈ range M, α k) * (a 0 + ∑ k ∈ range M, β k)) + β M :=
-          add_le_add (mul_le_mul h1a ih (ha0 M) (Real.exp_pos _).le) le_rfl
-      _ = Real.exp (∑ k ∈ range (M + 1), α k) * (a 0 + ∑ k ∈ range M, β k) + β M := by
-          rw [← mul_assoc, hexp]
-      _ ≤ Real.exp (∑ k ∈ range (M + 1), α k) * (a 0 + ∑ k ∈ range (M + 1), β k) := by
-          rw [Finset.sum_range_succ β M]; nlinarith [hβ M]
-
-private lemma abs_sub_le_sum_range (a : ℕ → ℝ) :
-    ∀ M : ℕ, |a 0 - a M| ≤ ∑ k ∈ range M, |a k - a (k + 1)|
-  | 0 => by simp
-  | M + 1 => by
-    rw [Finset.sum_range_succ]
-    calc |a 0 - a (M + 1)| = |(a 0 - a M) + (a M - a (M + 1))| := by ring_nf
-      _ ≤ |a 0 - a M| + |a M - a (M + 1)| := abs_add_le _ _
-      _ ≤ ∑ k ∈ range M, |a k - a (k + 1)| + |a M - a (M + 1)| :=
-          add_le_add (abs_sub_le_sum_range a M) le_rfl
+    (fun u ↦ F (symmMatrixOfCoords x + u • Matrix.symmElementary p.val.1 p.val.2)) (x p)) t
 
 private lemma sum_range_equiv_eq {α : Type*} [Fintype α] (e : Fin (Fintype.card α) ≃ α)
     (f : α → ℝ) :
@@ -116,25 +82,25 @@ private lemma sum_range_equiv_eq {α : Type*} [Fintype α] (e : Fin (Fintype.car
 
 private lemma sum_upperTri_diag_offDiag_le {N : ℕ} (hN : 1 ≤ N) {a b : ℝ}
     (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    ∑ q : GoeUpTri N, (if q.1.1 = q.1.2 then a * (N : ℝ) ^ (-(3 : ℝ) / 2)
+    ∑ q : GoeUpTri N, (if q.val.1 = q.val.2 then a * (N : ℝ) ^ (-(3 : ℝ) / 2)
       else b * (N : ℝ) ^ (-(2 : ℝ))) ≤ a + b := by
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   have hN1 : (1 : ℝ) ≤ N := Nat.one_le_cast.mpr hN
   rw [Finset.sum_ite, Finset.sum_const, Finset.sum_const, nsmul_eq_mul, nsmul_eq_mul]
-  have hdiag_card : ((Finset.univ.filter fun q : GoeUpTri N ↦ q.1.1 = q.1.2).card : ℝ) ≤ N := by
-    have hc : (Finset.univ.filter fun q : GoeUpTri N ↦ q.1.1 = q.1.2).card ≤
+  have hdiag_card : ((Finset.univ.filter fun q : GoeUpTri N ↦ q.val.1 = q.val.2).card : ℝ) ≤ N := by
+    have hc : (Finset.univ.filter fun q : GoeUpTri N ↦ q.val.1 = q.val.2).card ≤
         (Finset.univ : Finset (Fin N)).card := by
-      refine Finset.card_le_card_of_injOn (fun q ↦ q.1.1) (fun _ _ ↦ Finset.mem_univ _) ?_
+      refine Finset.card_le_card_of_injOn (fun q ↦ q.val.1) (fun _ _ ↦ Finset.mem_univ _) ?_
       intro q₁ hq₁ q₂ hq₂ heq
       exact Subtype.ext (Prod.ext heq
         ((Finset.mem_filter.mp hq₁).2.symm.trans (heq.trans (Finset.mem_filter.mp hq₂).2)))
     simpa using (Nat.cast_le (α := ℝ).mpr hc)
-  have hoff_card : ((Finset.univ.filter fun q : GoeUpTri N ↦ ¬q.1.1 = q.1.2).card : ℝ) ≤
+  have hoff_card : ((Finset.univ.filter fun q : GoeUpTri N ↦ ¬q.val.1 = q.val.2).card : ℝ) ≤
       (N : ℝ) ^ 2 := by
-    have hc : (Finset.univ.filter fun q : GoeUpTri N ↦ ¬q.1.1 = q.1.2).card ≤ N * N :=
+    have hc : (Finset.univ.filter fun q : GoeUpTri N ↦ ¬q.val.1 = q.val.2).card ≤ N * N :=
       (Finset.card_filter_le _ _).trans ((Fintype.card_subtype_le _).trans_eq (by simp))
     exact_mod_cast (by simpa [sq] using hc : _ ≤ N ^ 2)
-  have h1 : ((Finset.univ.filter fun q : GoeUpTri N ↦ q.1.1 = q.1.2).card : ℝ) *
+  have h1 : ((Finset.univ.filter fun q : GoeUpTri N ↦ q.val.1 = q.val.2).card : ℝ) *
       (a * (N : ℝ) ^ (-(3 : ℝ) / 2)) ≤ a := by
     calc _ ≤ (N : ℝ) * (a * (N : ℝ) ^ (-(3 : ℝ) / 2)) :=
           mul_le_mul_of_nonneg_right hdiag_card (by positivity)
@@ -143,7 +109,7 @@ private lemma sum_upperTri_diag_offDiag_le {N : ℕ} (hN : 1 ≤ N) {a b : ℝ}
       _ ≤ a * 1 := mul_le_mul_of_nonneg_left
           (Real.rpow_le_one_of_one_le_of_nonpos hN1 (by norm_num)) ha
       _ = a := mul_one a
-  have h2 : ((Finset.univ.filter fun q : GoeUpTri N ↦ ¬q.1.1 = q.1.2).card : ℝ) *
+  have h2 : ((Finset.univ.filter fun q : GoeUpTri N ↦ ¬q.val.1 = q.val.2).card : ℝ) *
       (b * (N : ℝ) ^ (-(2 : ℝ))) ≤ b := by
     calc _ ≤ (N : ℝ) ^ 2 * (b * (N : ℝ) ^ (-(2 : ℝ))) :=
           mul_le_mul_of_nonneg_right hoff_card (by positivity)
@@ -171,14 +137,14 @@ private lemma hybridCoordMeasure_props {N : ℕ} {μ₁ μ₂ : GoeUpTri N → M
     [∀ p, IsProbabilityMeasure (μ₁ p)] [∀ p, IsProbabilityMeasure (μ₂ p)]
     (e : Fin (Fintype.card (GoeUpTri N)) ≃ GoeUpTri N) (S : Matrix (Fin N) (Fin N) ℝ) {B : ℝ}
     (hB₁ : ∀ p, ∀ᵐ t ∂(μ₁ p), |t| ≤ B) (hB₂ : ∀ p, ∀ᵐ t ∂(μ₂ p), |t| ≤ B)
-    (hm₁ : ∀ p, ∫ t, t ∂(μ₁ p) = 0 ∧ ∫ t, t ^ 2 ∂(μ₁ p) = S p.1.1 p.1.2)
-    (hm₂ : ∀ p, ∫ t, t ∂(μ₂ p) = 0 ∧ ∫ t, t ^ 2 ∂(μ₂ p) = S p.1.1 p.1.2) :
+    (hm₁ : ∀ p, ∫ t, t ∂(μ₁ p) = 0 ∧ ∫ t, t ^ 2 ∂(μ₁ p) = S p.val.1 p.val.2)
+    (hm₂ : ∀ p, ∫ t, t ∂(μ₂ p) = 0 ∧ ∫ t, t ^ 2 ∂(μ₂ p) = S p.val.1 p.val.2) :
     hybridCoordMeasure μ₁ μ₂ e 0 = μ₁ ∧
     hybridCoordMeasure μ₁ μ₂ e (Fintype.card (GoeUpTri N)) = μ₂ ∧
     (∀ γ p, IsProbabilityMeasure (hybridCoordMeasure μ₁ μ₂ e γ p)) ∧
     (∀ γ p, ∀ᵐ t ∂(hybridCoordMeasure μ₁ μ₂ e γ p), |t| ≤ B) ∧
     (∀ γ p, ∫ t, t ∂(hybridCoordMeasure μ₁ μ₂ e γ p) = 0) ∧
-    (∀ γ p, ∫ t, t ^ 2 ∂(hybridCoordMeasure μ₁ μ₂ e γ p) = S p.1.1 p.1.2) := by
+    (∀ γ p, ∫ t, t ^ 2 ∂(hybridCoordMeasure μ₁ μ₂ e γ p) = S p.val.1 p.val.2) := by
   refine ⟨funext fun p ↦ by rw [hybridCoordMeasure_def]; simp,
     funext fun p ↦ by rw [hybridCoordMeasure_def]; simp [(e.symm p).isLt],
     fun γ p ↦ by rw [hybridCoordMeasure_def]; split_ifs <;> infer_instance,
@@ -201,7 +167,7 @@ private lemma exists_stageA_threshold {c₁ c₂ c₃ φ M₄ E₀ D : ℝ}
         S.IsSymm → (∀ i, |∑ j, S i j - 1| ≤ c₃ / N) →
         (∀ i j, i ≠ j → c₁ / N ≤ S i j) → (∀ i j, S i j ≤ c₂ / N) →
         (∀ p, ∀ᵐ t ∂(ν p), |t| ≤ 2 * (N : ℝ) ^ (-φ)) →
-        (∀ p, ∫ t, t ∂(ν p) = 0) → (∀ p, ∫ t, t ^ 2 ∂(ν p) = S p.1.1 p.1.2) →
+        (∀ p, ∫ t, t ∂(ν p) = 0) → (∀ p, ∫ t, t ^ 2 ∂(ν p) = S p.val.1 p.val.2) →
         (Measure.pi ν).real {x | ¬ ∀ z : ℂ, |z.re| ≤ E₀ → (N : ℝ) ^ (-(2 : ℝ) / 3) ≤ z.im →
           z.im ≤ 10 →
           (∀ i j : Fin N, ‖(symmMatrixOfCoords x - z • 1)⁻¹ i j -
@@ -312,11 +278,11 @@ private lemma rankTwo_good_resolvent_bounds {N : ℕ} {x : GoeUpTri N → ℝ} {
     (hx_B : ∀ q : GoeUpTri N, |x q| ≤ 2 * (N : ℝ) ^ (-φ))
     (p : GoeUpTri N) {t : ℝ} (ht : t ∈ Icc (-(2 * (N : ℝ) ^ (-φ))) (2 * (N : ℝ) ^ (-φ))) :
     let A := symmMatrixOfCoords x; let u := t - x p
-    let G := (A + u • Matrix.symmElementary p.1.1 p.1.2 - (⟨E, η⟩ : ℂ) • 1)⁻¹
-    (∀ a ∈ ({p.1.1, p.1.2} : Finset (Fin N)), ∀ b ∈ ({p.1.1, p.1.2} : Finset (Fin N)),
+    let G := (A + u • Matrix.symmElementary p.val.1 p.val.2 - (⟨E, η⟩ : ℂ) • 1)⁻¹
+    (∀ a ∈ ({p.val.1, p.val.2} : Finset (Fin N)), ∀ b ∈ ({p.val.1, p.val.2} : Finset (Fin N)),
       ‖G a b‖ ≤ 4) ∧
-    (∀ a ∈ ({p.1.1, p.1.2} : Finset (Fin N)), (G a a).im ≤ 3 * (N : ℝ) ^ (-β)) ∧
-    |edgeImTrace (A + u • Matrix.symmElementary p.1.1 p.1.2) E η - edgeImTrace A E η| ≤
+    (∀ a ∈ ({p.val.1, p.val.2} : Finset (Fin N)), (G a a).im ≤ 3 * (N : ℝ) ^ (-β)) ∧
+    |edgeImTrace (A + u • Matrix.symmElementary p.val.1 p.val.2) E η - edgeImTrace A E η| ≤
       3 * (N : ℝ) ^ (-β) := by
   intro A u G
   set z : ℂ := ⟨E, η⟩; set G0 := (A - z • 1)⁻¹
@@ -344,17 +310,18 @@ private lemma rankTwo_good_resolvent_bounds {N : ℕ} {x : GoeUpTri N → ℝ} {
       _ ≤ 2 * (N : ℝ) ^ (-φ) + 2 * (N : ℝ) ^ (-φ) := add_le_add (abs_le.mpr ht) (hx_B p)
       _ = 4 * (N : ℝ) ^ (-φ) := by ring
   have huK : 2 * |u| * (2 : ℝ) ≤ 1 / 2 := by linarith
-  have hstab := rankTwo_resolvent_stability hA p.1.1 p.1.2 (z := z) (by simp [z, hη_pos.ne'])
+  have hstab := rankTwo_resolvent_stability hA p.val.1 p.val.2 (z := z) (by simp [z, hη_pos.ne'])
     (K := 2) (by norm_num) (fun a _ b _ ↦ hG0_le2 a b) huK
   refine ⟨fun a ha b hb ↦ (hstab.1 a ha b hb).trans_eq (by norm_num),
     fun a ha ↦ by linarith [im_sub_le_of_norm_sub (hstab.2 a ha a ha), hG0_im a], ?_⟩
-  have hsub := abs_edgeImTrace_sub_le hA p.1.1 p.1.2 hη_pos (K := 2) (by norm_num)
+  have hsub := abs_edgeImTrace_sub_le hA p.val.1 p.val.2 hη_pos (K := 2) (by norm_num)
     (fun a _ b _ ↦ hG0_le2 a b) huK
-  have hmax : max (G0 p.1.1 p.1.1).im (G0 p.1.2 p.1.2).im ≤ 2 * (N : ℝ) ^ (-β) :=
-    max_le (hG0_im p.1.1) (hG0_im p.1.2)
-  have hnn_in : 0 ≤ max (G0 p.1.1 p.1.1).im (G0 p.1.2 p.1.2).im + 4 * |u| * (2 : ℝ) ^ 2 := by
-    have hi : 0 ≤ max (G0 p.1.1 p.1.1).im (G0 p.1.2 p.1.2).im :=
-      (hA.im_inv_sub_smul_one_apply_self_pos (z := z) hη_pos p.1.1).le.trans (le_max_left _ _)
+  have hmax : max (G0 p.val.1 p.val.1).im (G0 p.val.2 p.val.2).im ≤ 2 * (N : ℝ) ^ (-β) :=
+    max_le (hG0_im p.val.1) (hG0_im p.val.2)
+  have hnn_in : 0 ≤
+      max (G0 p.val.1 p.val.1).im (G0 p.val.2 p.val.2).im + 4 * |u| * (2 : ℝ) ^ 2 := by
+    have hi : 0 ≤ max (G0 p.val.1 p.val.1).im (G0 p.val.2 p.val.2).im :=
+      (hA.im_inv_sub_smul_one_apply_self_pos (z := z) hη_pos p.val.1).le.trans (le_max_left _ _)
     have h2 : 0 ≤ 4 * |u| * (2 : ℝ) ^ 2 := by positivity
     linarith
   exact hsub.trans ((mul_le_mul (by linarith) (by linarith) hnn_in zero_le_one).trans_eq
@@ -371,25 +338,25 @@ private lemma hybrid_lindeberg_const_compare {N : ℕ} {Ω₁ : Type*} [Measurab
     (hWLL : ∀ (ν : GoeUpTri N → Measure ℝ) [∀ p, IsProbabilityMeasure (ν p)],
       (∀ p, ∀ᵐ t ∂(ν p), |t| ≤ 2 * (N : ℝ) ^ (-φ)) →
       (∀ p, ∫ t, t ∂(ν p) = 0) →
-      (∀ p, ∫ t, t ^ 2 ∂(ν p) = ∫ ω, ‖H₁ ω p.1.1 p.1.2‖ ^ 2 ∂P₁) →
+      (∀ p, ∫ t, t ^ 2 ∂(ν p) = ∫ ω, ‖H₁ ω p.val.1 p.val.2‖ ^ 2 ∂P₁) →
       (Measure.pi ν).real Good_WLLᶜ ≤ (N : ℝ) ^ (-D))
     {F : Matrix (Fin N) (Fin N) ℂ → ℝ}
     (hF_cd : ∀ (A : Matrix (Fin N) (Fin N) ℂ), A.IsHermitian → ∀ p : GoeUpTri N,
-      ContDiff ℝ 4 (fun s : ℝ ↦ F (A + s • Matrix.symmElementary p.1.1 p.1.2)))
+      ContDiff ℝ 4 (fun s : ℝ ↦ F (A + s • Matrix.symmElementary p.val.1 p.val.2)))
     (hF_cont : Continuous (fun x : GoeUpTri N → ℝ ↦ F (symmMatrixOfCoords x)))
     (hF_bd : ∃ C_F : ℝ, ∀ x : GoeUpTri N → ℝ, |F (symmMatrixOfCoords x)| ≤ C_F)
     {M_good M_det : ℝ} (hMg_nn : 0 ≤ M_good) (hMd_nn : 0 ≤ M_det)
     (hbd_good : ∀ x ∈ Good_WLL, (∀ q : GoeUpTri N, |x q| ≤ 2 * (N : ℝ) ^ (-φ)) →
-      ∀ p : GoeUpTri N, let r := if p.1.1 = p.1.2 then 2 else 3
+      ∀ p : GoeUpTri N, let r := if p.val.1 = p.val.2 then 2 else 3
       ∀ t ∈ Icc (-(2 * (N : ℝ) ^ (-φ))) (2 * (N : ℝ) ^ (-φ)),
         |iteratedDeriv (r + 1)
-          (fun s ↦ F (symmMatrixOfCoords x + s • Matrix.symmElementary p.1.1 p.1.2))
+          (fun s ↦ F (symmMatrixOfCoords x + s • Matrix.symmElementary p.val.1 p.val.2))
           (t - x p)| ≤ M_good)
     (hbd_det : ∀ (x : GoeUpTri N → ℝ) (p : GoeUpTri N),
-      let r := if p.1.1 = p.1.2 then 2 else 3
+      let r := if p.val.1 = p.val.2 then 2 else 3
       ∀ t ∈ Icc (-(2 * (N : ℝ) ^ (-φ))) (2 * (N : ℝ) ^ (-φ)),
         |iteratedDeriv (r + 1)
-          (fun s ↦ F (symmMatrixOfCoords x + s • Matrix.symmElementary p.1.1 p.1.2))
+          (fun s ↦ F (symmMatrixOfCoords x + s • Matrix.symmElementary p.val.1 p.val.2))
           (t - x p)| ≤ M_det) :
     let S : Matrix (Fin N) (Fin N) ℝ := fun i j ↦ ∫ ω, ‖H₁ ω i j‖ ^ 2 ∂P₁
     let M₃ : Matrix (Fin N) (Fin N) ℝ := fun i j ↦ ∫ ω, (H₁ ω i j).re ^ 3 ∂P₁
@@ -401,8 +368,8 @@ private lemma hybrid_lindeberg_const_compare {N : ℕ} {Ω₁ : Type*} [Measurab
   obtain ⟨hprob₁, hprob₂, _, _, _, _, _, hm₁, hm₂, hmom_eq, hB₁_sup, hB₂_sup, hm₃_bd, hm₄_bd⟩ :=
     wigner_twoPoint_moment_package hN hW₁ hreal₁ hM₄ hB₁ h4₁
   set μ₁ : GoeUpTri N → Measure ℝ := fun p ↦
-    if p.1.1 = p.1.2 then symmTwoPointMeasure (S p.1.1 p.1.2)
-    else twoPointMatchMeasure (S p.1.1 p.1.2) (M₃ p.1.1 p.1.2)
+    if p.val.1 = p.val.2 then symmTwoPointMeasure (S p.val.1 p.val.2)
+    else twoPointMatchMeasure (S p.val.1 p.val.2) (M₃ p.val.1 p.val.2)
   set μ₂ : GoeUpTri N → Measure ℝ := wignerCoordMeasure H₁ P₁
   have _ : ∀ p, IsProbabilityMeasure (μ₁ p) := hprob₁
   have _ : ∀ p, IsProbabilityMeasure (μ₂ p) := hprob₂
@@ -433,7 +400,7 @@ private lemma hybrid_lindeberg_const_compare {N : ℕ} {Ω₁ : Type*} [Measurab
     have hmp := measurePreserving_coords_of_real_symm_wigner hW₁ hreal₁
     simpa [hmp.2.2] using (hmp.2.1.hasLaw.integral_comp hF_cont.aestronglyMeasurable).symm
   let w : GoeUpTri N → ℝ := fun q ↦
-    if q.1.1 = q.1.2 then (m₃_c / 6) * (N : ℝ) ^ (-(3 : ℝ) / 2)
+    if q.val.1 = q.val.2 then (m₃_c / 6) * (N : ℝ) ^ (-(3 : ℝ) / 2)
     else (m₄_c / 24) * (N : ℝ) ^ (-(2 : ℝ))
   have hstep (γ : ℕ) (hγ : γ < M) :
       |a γ - a (γ + 1)| ≤ w (e ⟨γ, hγ⟩) * (M_good + M_det * (N : ℝ) ^ (-D)) := by
@@ -448,7 +415,7 @@ private lemma hybrid_lindeberg_const_compare {N : ℕ} {Ω₁ : Type*} [Measurab
     dsimp only at hts
     have hbad := measureReal_good_compl_le (hybridCoordMeasure μ₁ μ₂ e γ) (hhyb_B γ)
       (hWLL _ (hhyb_B γ) (hhyb_mean γ) (hhyb_var γ))
-    have hcoeff : (if (e ⟨γ, hγ⟩).1.1 = (e ⟨γ, hγ⟩).1.2 then
+    have hcoeff : (if (e ⟨γ, hγ⟩).val.1 = (e ⟨γ, hγ⟩).val.2 then
           m₃_c * (N : ℝ) ^ (-(3 : ℝ) / 2) / 6 else m₄_c * (N : ℝ) ^ (-(2 : ℝ)) / 24) =
         w (e ⟨γ, hγ⟩) := by dsimp only [w]; split_ifs <;> ring
     rw [integral_const, probReal_univ, one_smul, hcoeff] at hts
@@ -456,7 +423,8 @@ private lemma hybrid_lindeberg_const_compare {N : ℕ} {Ω₁ : Type*} [Measurab
       (add_le_add le_rfl (mul_le_mul_of_nonneg_left hbad hMd_nn))
       (by dsimp only [w]; split_ifs <;> positivity))
   rw [← haM, ← ha0, abs_sub_comm]
-  calc |a 0 - a M| ≤ ∑ γ ∈ range M, |a γ - a (γ + 1)| := abs_sub_le_sum_range a M
+  calc |a 0 - a M| = |∑ γ ∈ range M, (a γ - a (γ + 1))| := by rw [Finset.sum_range_sub']
+    _ ≤ ∑ γ ∈ range M, |a γ - a (γ + 1)| := Finset.abs_sum_le_sum_abs _ _
     _ ≤ ∑ γ ∈ range M, (if hγ : γ < M then
           w (e ⟨γ, hγ⟩) * (M_good + M_det * (N : ℝ) ^ (-D)) else 0) :=
         Finset.sum_le_sum fun γ hγ ↦ by
@@ -487,19 +455,8 @@ private lemma abs_iteratedDeriv_pow_le {W : ℝ → ℝ} (hW : ContDiff ℝ 5 W)
   have hqp (r : ℕ) (u : ℝ) (hu : 0 ≤ u) :
       |iteratedDeriv r (fun y : ℝ ↦ y ^ p) u| ≤
         (p : ℝ) ^ r * (if r ≤ p then u ^ (p - r) else 0) := by
-    have hform : ∀ m : ℕ, ∀ y : ℝ, iteratedDeriv m (fun x : ℝ ↦ x ^ p) y =
-        ((Nat.descFactorial p m : ℕ) : ℝ) * y ^ (p - m) := by
-      intro m; induction m with
-      | zero => intro y; simp
-      | succ m ih =>
-        intro y
-        rw [iteratedDeriv_succ, show iteratedDeriv m (fun x : ℝ ↦ x ^ p) = _ from funext ih]
-        have hderiv : HasDerivAt (fun x : ℝ ↦ ((Nat.descFactorial p m : ℕ) : ℝ) * x ^ (p - m))
-            (((Nat.descFactorial p m : ℕ) : ℝ) * (((p - m : ℕ) : ℝ) * y ^ (p - m - 1))) y :=
-          (hasDerivAt_pow (p - m) y).const_mul _
-        rw [hderiv.deriv, Nat.descFactorial_succ, Nat.cast_mul,
-          show p - (m + 1) = p - m - 1 by omega]; ring
-    rw [hform r u, abs_mul, abs_of_nonneg (Nat.cast_nonneg _), abs_of_nonneg (pow_nonneg hu _)]
+    rw [iteratedDeriv_pow, abs_mul, abs_of_nonneg (Nat.cast_nonneg _),
+      abs_of_nonneg (pow_nonneg hu _)]
     split_ifs with hrp
     · exact mul_le_mul_of_nonneg_right
         (by exact_mod_cast Nat.descFactorial_le_pow p r) (pow_nonneg hu _)
@@ -613,7 +570,7 @@ private lemma abs_iteratedDeriv_edgeImTrace_pow_det {N : ℕ}
       (15 * (p : ℝ) ^ 4 * (384 * η⁻¹ ^ 4) ^ 4 * 2 ^ (p + 1)) * ((N : ℝ) ^ p + 1) := by
   set B := Matrix.symmElementary i j
   have hB : B.IsHermitian := Matrix.isHermitian_symmElementary i j
-  have hAt : (A + t • B).IsHermitian := hA.add (isHermitian_real_smul hB t)
+  have hAt : (A + t • B).IsHermitian := hA.add (hB.smul (IsSelfAdjoint.all t))
   have hW : ContDiff ℝ 5 (fun s : ℝ ↦ edgeImTrace (A + s • B) E η) :=
     (contDiff_edgeImTrace hA hB E hη).of_le (WithTop.coe_le_coe.mpr le_top)
   have hηinv1 : 1 ≤ η⁻¹ := (one_le_inv₀ hη).mpr hη1
@@ -739,8 +696,8 @@ theorem integral_edgeImTrace_pow_lindeberg_le {c₁ c₂ c₃ φ M₄ δ : ℝ}
     hB₁_sup, hB₂_sup, hm₃_bd, hm₄_bd⟩ := wigner_twoPoint_moment_package hNpos_nat hW₁ hreal₁ hM₄
     hB₁ h4₁
   set μ₁ : GoeUpTri N → Measure ℝ := fun q ↦
-    if q.1.1 = q.1.2 then symmTwoPointMeasure (S q.1.1 q.1.2)
-    else twoPointMatchMeasure (S q.1.1 q.1.2) (M₃ q.1.1 q.1.2)
+    if q.val.1 = q.val.2 then symmTwoPointMeasure (S q.val.1 q.val.2)
+    else twoPointMatchMeasure (S q.val.1 q.val.2) (M₃ q.val.1 q.val.2)
   set μ₂ : GoeUpTri N → Measure ℝ := wignerCoordMeasure H₁ P₁
   have _ : ∀ q, IsProbabilityMeasure (μ₁ q) := hprob₁
   have _ : ∀ q, IsProbabilityMeasure (μ₂ q) := hprob₂
@@ -754,8 +711,8 @@ theorem integral_edgeImTrace_pow_lindeberg_le {c₁ c₂ c₃ φ M₄ δ : ℝ}
   have hF_cont : Continuous (fun x : GoeUpTri N → ℝ ↦ F (symmMatrixOfCoords x)) :=
     (continuous_edgeImTrace_coords E hηE_pos.ne').pow p
   have hF_cd (A : Matrix (Fin N) (Fin N) ℂ) (hA : A.IsHermitian) (q : GoeUpTri N) :
-      ContDiff ℝ 4 (fun s : ℝ ↦ F (A + s • Matrix.symmElementary q.1.1 q.1.2)) :=
-    ((contDiff_edgeImTrace hA (Matrix.isHermitian_symmElementary q.1.1 q.1.2) E hηE_pos).of_le
+      ContDiff ℝ 4 (fun s : ℝ ↦ F (A + s • Matrix.symmElementary q.val.1 q.val.2)) :=
+    ((contDiff_edgeImTrace hA (Matrix.isHermitian_symmElementary q.val.1 q.val.2) E hηE_pos).of_le
       (WithTop.coe_le_coe.mpr le_top)).pow p
   have hF_int (γ : ℕ) (_ : γ ≤ M) :
       Integrable (fun x : GoeUpTri N → ℝ ↦ F (symmMatrixOfCoords x))
@@ -800,7 +757,7 @@ theorem integral_edgeImTrace_pow_lindeberg_le {c₁ c₂ c₃ φ M₄ δ : ℝ}
           rw [← Real.rpow_add hNpos, ← Real.rpow_add hNpos]; congr 1; ring
       _ ≤ (N : ℝ) ^ (-(p : ℝ) * α_p) := Real.rpow_le_rpow_of_exponent_le hN1 hexp
   let w : GoeUpTri N → ℝ := fun q ↦
-    if q.1.1 = q.1.2 then (m₃_c / 6) * (N : ℝ) ^ (-(3 : ℝ) / 2)
+    if q.val.1 = q.val.2 then (m₃_c / 6) * (N : ℝ) ^ (-(3 : ℝ) / 2)
     else (m₄_c / 24) * (N : ℝ) ^ (-(2 : ℝ))
   have hw_nn (q : GoeUpTri N) : 0 ≤ w q := by dsimp only [w]; split_ifs <;> positivity
   have hw_sum : ∑ q : GoeUpTri N, w q ≤ W_sum :=
@@ -833,24 +790,25 @@ theorem integral_edgeImTrace_pow_lindeberg_le {c₁ c₂ c₃ φ M₄ δ : ℝ}
         rw [iteratedDeriv_update_eq]
         set q := e ⟨γ, hγ⟩; set A := symmMatrixOfCoords x; set u := t - x q
         have hA := symmMatrixOfCoords_isHermitian x
-        have hAt : (A + u • Matrix.symmElementary q.1.1 q.1.2).IsHermitian :=
-          hA.add (isHermitian_real_smul (Matrix.isHermitian_symmElementary q.1.1 q.1.2) u)
+        have hAt : (A + u • Matrix.symmElementary q.val.1 q.val.2).IsHermitian :=
+          hA.add ((Matrix.isHermitian_symmElementary q.val.1 q.val.2).smul (IsSelfAdjoint.all u))
         obtain ⟨hG_bd, hIm_bd, hW_sub⟩ := rankTwo_good_resolvent_bounds hE_hi hηE_lo
           (hηE_le1.trans (by norm_num)) hηE_pos hβ_le1 h64 hIm_msc hx.1 hx.2 q ht
         have hW_cd : ContDiff ℝ 5 (fun s : ℝ ↦
-            edgeImTrace (A + s • Matrix.symmElementary q.1.1 q.1.2) E η_E) :=
-          (contDiff_edgeImTrace hA (Matrix.isHermitian_symmElementary q.1.1 q.1.2) E hηE_pos).of_le
+            edgeImTrace (A + s • Matrix.symmElementary q.val.1 q.val.2) E η_E) :=
+          (contDiff_edgeImTrace hA
+              (Matrix.isHermitian_symmElementary q.val.1 q.val.2) E hηE_pos).of_le
             (WithTop.coe_le_coe.mpr le_top)
         have hWd (r : ℕ) (hr1 : 1 ≤ r) (hr4 : r ≤ 4) :
             |iteratedDeriv r (fun s : ℝ ↦
-              edgeImTrace (A + s • Matrix.symmElementary q.1.1 q.1.2) E η_E) u| ≤ C_w * Λ := by
-          refine (abs_iteratedDeriv_edgeImTrace_le hA q.1.1 q.1.2 hηE_pos (by norm_num)
+              edgeImTrace (A + s • Matrix.symmElementary q.val.1 q.val.2) E η_E) u| ≤ C_w * Λ := by
+          refine (abs_iteratedDeriv_edgeImTrace_le hA q.val.1 q.val.2 hηE_pos (by norm_num)
             (by positivity) hr1 hG_bd hIm_bd).trans ?_
           have hc : (r.factorial : ℝ) * 2 ^ r * (4 : ℝ) ^ (r - 1) ≤ C_w := by
             interval_cases r <;> norm_num [Nat.factorial, C_w]
           exact mul_le_mul_of_nonneg_right hc (by positivity)
-        have hk3 : 3 ≤ (if q.1.1 = q.1.2 then 2 else 3) + 1 := by split_ifs <;> norm_num
-        have hk4 : (if q.1.1 = q.1.2 then 2 else 3) + 1 ≤ 4 := by split_ifs <;> norm_num
+        have hk3 : 3 ≤ (if q.val.1 = q.val.2 then 2 else 3) + 1 := by split_ifs <;> norm_num
+        have hk4 : (if q.val.1 = q.val.2 then 2 else 3) + 1 ≤ 4 := by split_ifs <;> norm_num
         have hpow_bd := abs_iteratedDeriv_pow_le hW_cd hp (W₀ := edgeImTrace A E η_E) (Cw := C_w)
           (Λ := Λ) (edgeImTrace_nonneg hA E hηE_pos) (by norm_num [C_w]) (by positivity) hΛ_le1
           (edgeImTrace_nonneg hAt E hηE_pos) (by linarith [(abs_le.mp hW_sub).2]) hWd _ hk3 hk4
@@ -863,9 +821,9 @@ theorem integral_edgeImTrace_pow_lindeberg_le {c₁ c₂ c₃ φ M₄ δ : ℝ}
         rw [iteratedDeriv_update_eq]
         set q := e ⟨γ, hγ⟩; set A := symmMatrixOfCoords x; set u := t - x q
         have hA := symmMatrixOfCoords_isHermitian x
-        have hk3 : 3 ≤ (if q.1.1 = q.1.2 then 2 else 3) + 1 := by split_ifs <;> norm_num
-        have hk4 : (if q.1.1 = q.1.2 then 2 else 3) + 1 ≤ 4 := by split_ifs <;> norm_num
-        refine (abs_iteratedDeriv_edgeImTrace_pow_det hA q.1.1 q.1.2 E hηE_pos hηE_le1 hp
+        have hk3 : 3 ≤ (if q.val.1 = q.val.2 then 2 else 3) + 1 := by split_ifs <;> norm_num
+        have hk4 : (if q.val.1 = q.val.2 then 2 else 3) + 1 ≤ 4 := by split_ifs <;> norm_num
+        refine (abs_iteratedDeriv_edgeImTrace_pow_det hA q.val.1 q.val.2 E hηE_pos hηE_le1 hp
           hk3 hk4 u).trans ?_
         have hηinv_le : η_E⁻¹ ≤ (N : ℝ) ^ ((2 : ℝ) / 3) := by
           rw [inv_le_comm₀ hηE_pos (by positivity), ← Real.rpow_neg hNpos.le, ← neg_div]
@@ -896,7 +854,7 @@ theorem integral_edgeImTrace_pow_lindeberg_le {c₁ c₂ c₃ φ M₄ δ : ℝ}
       dsimp only [M_good, a]
       rw [integral_const_mul, integral_add (hF_int γ hγ.le) (integrable_const _),
         integral_const, probReal_univ, one_smul]
-    have hcoeff : (if (e ⟨γ, hγ⟩).1.1 = (e ⟨γ, hγ⟩).1.2 then
+    have hcoeff : (if (e ⟨γ, hγ⟩).val.1 = (e ⟨γ, hγ⟩).val.2 then
           m₃_c * (N : ℝ) ^ (-(3 : ℝ) / 2) / 6 else m₄_c * (N : ℝ) ^ (-(2 : ℝ)) / 24) =
         w (e ⟨γ, hγ⟩) := by dsimp only [w]; split_ifs <;> ring
     change |a γ - a (γ + 1)| ≤ _ at hts
@@ -921,10 +879,21 @@ theorem integral_edgeImTrace_pow_lindeberg_le {c₁ c₂ c₃ φ M₄ δ : ℝ}
           (C_good * 2 ^ (p + 1) + 1) * (N : ℝ) ^ (-(p : ℝ) * α_p) by linarith)
         (hw_nn _)).trans_eq (by ring)
     linarith [(abs_le.mp hstep_abs).1]
-  have hgron := discrete_gronwall_sum_le
-    (fun γ ↦ by dsimp only [α_seq]; split_ifs <;> [exact mul_nonneg (hw_nn _) (by positivity); rfl])
-    (fun γ ↦ by dsimp only [β_seq]; split_ifs <;> [exact mul_nonneg (hw_nn _) (by positivity); rfl])
-    ha_nn M hstep
+  have hgron : a M ≤ Real.exp (∑ γ ∈ range M, α_seq γ) * (a 0 + ∑ γ ∈ range M, β_seq γ) := by
+    have h := discrete_gronwall (u := fun γ ↦ a (min γ M)) (b := β_seq) (c := α_seq) (n₀ := 0)
+      (by simpa using ha_nn 0)
+      (fun γ _ ↦ by
+        by_cases hγ : γ < M
+        · simpa [Nat.min_eq_left hγ.le, Nat.min_eq_left (Nat.succ_le_of_lt hγ)] using hstep γ hγ
+        · have hge : M ≤ γ := Nat.le_of_not_lt hγ
+          simp [α_seq, β_seq, hγ, Nat.min_eq_right hge,
+            Nat.min_eq_right (hge.trans (Nat.le_succ _))])
+      (fun γ _ ↦ by
+        dsimp only [α_seq]; split_ifs <;> [exact mul_nonneg (hw_nn _) (by positivity); rfl])
+      (fun γ _ ↦ by
+        dsimp only [β_seq]; split_ifs <;> [exact mul_nonneg (hw_nn _) (by positivity); rfl])
+      (Nat.zero_le M)
+    simpa [Nat.Ico_zero_eq_range, mul_comm] using h
   have hsum_α : ∑ γ ∈ range M, α_seq γ ≤ Real.log 2 := by
     have heq : ∑ γ ∈ range M, α_seq γ =
         (∑ q : GoeUpTri N, w q) * (2 * C_good * (N : ℝ) ^ (-α_p)) := by
@@ -1012,11 +981,8 @@ theorem no_outliers_of_lindeberg {c₁ c₂ c₃ φ M₄ δ δ_tilde C_tilde D :
     hN_op hN_op' hW₁ hreal₁ hB₁
   set E_min : ℝ := 2 + (N : ℝ) ^ (-(2 : ℝ) / 3 + 10 * δ)
   have hlam_le_norm (ω : Ω₁) :
-      (hW₁.isHermitian ω).eigenvalues₀ ⟨0, by simp [hN]⟩ ≤ ‖H₁ ω‖ := by
-    obtain ⟨j₀, hj₀⟩ := exists_eigenvalue_eq_eigenvalues₀ (hW₁.isHermitian ω) ⟨0, by simp [hN]⟩
-    rw [← hj₀, (hW₁.isHermitian ω).l2_opNorm_eq_norm_eigenvalues]
-    exact (le_abs_self _).trans (by
-      simpa [Real.norm_eq_abs] using norm_le_pi_norm (hW₁.isHermitian ω).eigenvalues j₀)
+      (hW₁.isHermitian ω).eigenvalues₀ ⟨0, by simp [hN]⟩ ≤ ‖H₁ ω‖ :=
+    (le_abs_self _).trans ((hW₁.isHermitian ω).norm_eigenvalues₀_le_l2_opNorm ⟨0, by simp [hN]⟩)
   by_cases hrange : 8 * Real.sqrt c₂ < E_min
   · have hsub : {ω | E_min ≤ (hW₁.isHermitian ω).eigenvalues₀ ⟨0, by simp [hN]⟩} ⊆
         {ω | 8 * Real.sqrt c₂ < ‖H₁ ω‖} := fun ω hω ↦ by
@@ -1037,7 +1003,7 @@ theorem no_outliers_of_lindeberg {c₁ c₂ c₃ φ M₄ δ δ_tilde C_tilde D :
     have hE_grid_bounds (m : Fin K) :
         E_min ≤ |gridE m| ∧ |gridE m| ≤ 8 * Real.sqrt c₂ + 1 ∧ h_step ≤ gridη m := by
       have hge : E_min ≤ gridE m := by
-        dsimp only [gridE]; linarith [mul_nonneg (Nat.cast_nonneg m.1) hstep_pos.le]
+        dsimp only [gridE]; linarith [mul_nonneg (Nat.cast_nonneg m.val) hstep_pos.le]
       have hpos : 0 < gridE m := by
         have : 0 < (N : ℝ) ^ (-(2 : ℝ) / 3 + 10 * δ) := Real.rpow_pos_of_pos hNpos _
         dsimp only [E_min] at hge; linarith
@@ -1093,7 +1059,7 @@ theorem no_outliers_of_lindeberg {c₁ c₂ c₃ φ M₄ δ δ_tilde C_tilde D :
       have hf_meas : Measurable (fun ω ↦ edgeImTrace (H₁ ω) (gridE m) (gridη m)) := by
         have heq : (fun ω ↦ edgeImTrace (H₁ ω) (gridE m) (gridη m)) =
             (fun x ↦ edgeImTrace (symmMatrixOfCoords x) (gridE m) (gridη m)) ∘
-              (fun ω q ↦ (H₁ ω q.1.1 q.1.2).re) := funext fun ω ↦ by simp [hmp.2.2 ω]
+              (fun ω q ↦ (H₁ ω q.val.1 q.val.2).re) := funext fun ω ↦ by simp [hmp.2.2 ω]
         rw [heq]
         exact (continuous_edgeImTrace_coords (gridE m) hηm_pos.ne').measurable.comp
           hmp.2.1.measurable
@@ -1218,7 +1184,7 @@ theorem integral_im_trace_lindeberg_le {c₁ c₂ c₃ φ M₄ γ₂ : ℝ}
     (D := 4) (Good_WLL := wllGoodSet N 3 β)
     (fun ν _ hBν hmν hvν ↦ hN_wll S ν hS_sym hrow hlb hub hBν hmν hvν)
     (F := fun A ↦ edgeImTrace A E η₀)
-    (fun A hA q ↦ (contDiff_edgeImTrace hA (Matrix.isHermitian_symmElementary q.1.1 q.1.2)
+    (fun A hA q ↦ (contDiff_edgeImTrace hA (Matrix.isHermitian_symmElementary q.val.1 q.val.2)
       E hη₀_pos).of_le (WithTop.coe_le_coe.mpr le_top))
     (continuous_edgeImTrace_coords E hη₀_pos.ne')
     ⟨(N : ℝ), fun x ↦ by
@@ -1232,9 +1198,9 @@ theorem integral_im_trace_lindeberg_le {c₁ c₂ c₃ φ M₄ γ₂ : ℝ}
       obtain ⟨hG_bd, hIm_bd, _⟩ := rankTwo_good_resolvent_bounds hE3 le_rfl
         (hη₀_le1.trans (by norm_num)) hη₀_pos
         (Real.rpow_le_one_of_one_le_of_nonpos hN1 (by linarith)) h64 hIm_msc hx hxB q ht
-      set k : ℕ := (if q.1.1 = q.1.2 then 2 else 3) + 1
+      set k : ℕ := (if q.val.1 = q.val.2 then 2 else 3) + 1
       have hk1 : 1 ≤ k := by dsimp only [k]; split_ifs <;> norm_num
-      refine (abs_iteratedDeriv_edgeImTrace_le hA q.1.1 q.1.2 hη₀_pos (by norm_num)
+      refine (abs_iteratedDeriv_edgeImTrace_le hA q.val.1 q.val.2 hη₀_pos (by norm_num)
         (by positivity) hk1 hG_bd hIm_bd).trans ?_
       have hc : (k.factorial : ℝ) * 2 ^ k * (4 : ℝ) ^ (k - 1) * 3 ≤ 73728 := by
         dsimp only [k]; split_ifs <;> norm_num [Nat.factorial]
@@ -1244,15 +1210,16 @@ theorem integral_im_trace_lindeberg_le {c₁ c₂ c₃ φ M₄ γ₂ : ℝ}
     (fun x q t _ ↦ by
       have hA := symmMatrixOfCoords_isHermitian x
       set u := t - x q
-      have hAt := hA.add (isHermitian_real_smul (Matrix.isHermitian_symmElementary q.1.1 q.1.2) u)
-      set k : ℕ := (if q.1.1 = q.1.2 then 2 else 3) + 1
+      have hAt := hA.add ((Matrix.isHermitian_symmElementary q.val.1 q.val.2).smul
+        (IsSelfAdjoint.all u))
+      set k : ℕ := (if q.val.1 = q.val.2 then 2 else 3) + 1
       have hk1 : 1 ≤ k := by dsimp only [k]; split_ifs <;> norm_num
       have hk4 : k ≤ 4 := by dsimp only [k]; split_ifs <;> norm_num
-      have hG (a b : Fin N) : ‖(symmMatrixOfCoords x + u • Matrix.symmElementary q.1.1 q.1.2 -
+      have hG (a b : Fin N) : ‖(symmMatrixOfCoords x + u • Matrix.symmElementary q.val.1 q.val.2 -
           (⟨E, η₀⟩ : ℂ) • 1)⁻¹ a b‖ ≤ η₀⁻¹ := by
         simpa [abs_of_pos hη₀_pos] using hAt.norm_inv_sub_smul_one_apply_le (z := ⟨E, η₀⟩)
           (by simp [hη₀_pos.ne']) a b
-      refine (abs_iteratedDeriv_edgeImTrace_le hA q.1.1 q.1.2 hη₀_pos (by positivity)
+      refine (abs_iteratedDeriv_edgeImTrace_le hA q.val.1 q.val.2 hη₀_pos (by positivity)
         (by positivity) hk1 (fun a _ b _ ↦ hG a b)
         (fun a _ ↦ ((le_abs_self _).trans (Complex.abs_im_le_norm _)).trans (hG a a))).trans ?_
       have hc : (k.factorial : ℝ) * 2 ^ k ≤ 384 := by
@@ -1291,11 +1258,11 @@ private lemma rankTwo_vertical_good_resolvent_bounds {N : ℕ} {x : GoeUpTri N �
     (p : GoeUpTri N) {t : ℝ} (ht : t ∈ Icc (-(2 * (N : ℝ) ^ (-φ))) (2 * (N : ℝ) ^ (-φ))) :
     let A := symmMatrixOfCoords x; let u := t - x p
     let η₂ : ℝ := (N : ℝ) ^ (-(2 : ℝ) / 3 - γ_η)
-    let G := (A + u • Matrix.symmElementary p.1.1 p.1.2 - (⟨E, η₂⟩ : ℂ) • 1)⁻¹
-    (∀ a ∈ ({p.1.1, p.1.2} : Finset (Fin N)), ∀ b ∈ ({p.1.1, p.1.2} : Finset (Fin N)),
+    let G := (A + u • Matrix.symmElementary p.val.1 p.val.2 - (⟨E, η₂⟩ : ℂ) • 1)⁻¹
+    (∀ a ∈ ({p.val.1, p.val.2} : Finset (Fin N)), ∀ b ∈ ({p.val.1, p.val.2} : Finset (Fin N)),
       ‖G a b‖ ≤ 4) ∧
-    (∀ a ∈ ({p.1.1, p.1.2} : Finset (Fin N)), |(G a a).im| ≤ 4 * (N : ℝ) ^ (-β + γ_η)) ∧
-    (p.1.1 ≠ p.1.2 → ‖G p.1.1 p.1.2‖ ≤ 4 * (N : ℝ) ^ (-β + γ_η)) := by
+    (∀ a ∈ ({p.val.1, p.val.2} : Finset (Fin N)), |(G a a).im| ≤ 4 * (N : ℝ) ^ (-β + γ_η)) ∧
+    (p.val.1 ≠ p.val.2 → ‖G p.val.1 p.val.2‖ ≤ 4 * (N : ℝ) ^ (-β + γ_η)) := by
   intro A u η₂ G
   have hNpos : (0 : ℝ) < N := lt_of_lt_of_le zero_lt_one hN1
   have hA : A.IsHermitian := symmMatrixOfCoords_isHermitian x
@@ -1367,18 +1334,19 @@ private lemma rankTwo_vertical_good_resolvent_bounds {N : ℕ} {x : GoeUpTri N �
     calc |t - x p| ≤ |t| + |x p| := abs_sub _ _
       _ ≤ 2 * (N : ℝ) ^ (-φ) + 2 * (N : ℝ) ^ (-φ) := add_le_add (abs_le.mpr ht) (hx_B p)
       _ = 4 * (N : ℝ) ^ (-φ) := by ring
-  have hstab := rankTwo_resolvent_stability hA p.1.1 p.1.2 (z := z₂) (by simp [z₂, hη₂_pos.ne'])
+  have hstab := rankTwo_resolvent_stability hA p.val.1 p.val.2 (z := z₂) (by simp [z₂, hη₂_pos.ne'])
     (K := 2) (t := u) (by norm_num) (fun a _ b _ ↦ hG2_le2 a b) (by linarith)
-  have hAt : (A + u • Matrix.symmElementary p.1.1 p.1.2).IsHermitian :=
-    hA.add (isHermitian_real_smul (Matrix.isHermitian_symmElementary p.1.1 p.1.2) u)
+  have hAt : (A + u • Matrix.symmElementary p.val.1 p.val.2).IsHermitian :=
+    hA.add ((Matrix.isHermitian_symmElementary p.val.1 p.val.2).smul (IsSelfAdjoint.all u))
   refine ⟨fun a ha b hb ↦ (hstab.1 a ha b hb).trans_eq (by norm_num), fun a ha ↦ ?_, fun hne ↦ ?_⟩
   · have hpos : 0 < (G a a).im := hAt.im_inv_sub_smul_one_apply_self_pos (z := z₂) hη₂_pos a
     rw [abs_of_pos hpos]
     linarith [im_sub_le_of_norm_sub (hstab.2 a ha a ha), hG2_im a]
-  · calc ‖G p.1.1 p.1.2‖ = ‖G2 p.1.1 p.1.2 + (G p.1.1 p.1.2 - G2 p.1.1 p.1.2)‖ := by ring_nf
-      _ ≤ ‖G2 p.1.1 p.1.2‖ + ‖G p.1.1 p.1.2 - G2 p.1.1 p.1.2‖ := norm_add_le _ _
+  · calc ‖G p.val.1 p.val.2‖ =
+      ‖G2 p.val.1 p.val.2 + (G p.val.1 p.val.2 - G2 p.val.1 p.val.2)‖ := by ring_nf
+      _ ≤ ‖G2 p.val.1 p.val.2‖ + ‖G p.val.1 p.val.2 - G2 p.val.1 p.val.2‖ := norm_add_le _ _
       _ ≤ 3 * (N : ℝ) ^ (-β + γ_η) + 4 * |u| * (2 : ℝ) ^ 2 :=
-          add_le_add (hG2_off p.1.1 p.1.2 hne) (hstab.2 p.1.1 (by simp) p.1.2 (by simp))
+          add_le_add (hG2_off p.val.1 p.val.2 hne) (hstab.2 p.val.1 (by simp) p.val.2 (by simp))
       _ ≤ 4 * (N : ℝ) ^ (-β + γ_η) := by linarith
 
 /-- **Stage-A smooth-cutoff comparison `H₁ ↔ H̃`**: for `β = min (1/24) (φ/4)`, `0 < γ₂ ≤ β/4`,
@@ -1435,7 +1403,7 @@ theorem edgeCutoff_lindeberg_compare {c₁ c₂ c₃ φ M₄ γ₂ γ_η : ℝ}
     (fun ν _ hBν hmν hvν ↦ hN_wll S ν hS_sym hrow hlb hub hBν hmν hvν)
     (F := fun A ↦ twEdgeCut₁ (edgeResolventInt A E₁ E₂ η₂))
     (fun A hA q ↦ (tw_cd_edgeCut₁.of_le (by norm_num)).comp
-      ((contDiff_edgeResolventInt hA (Matrix.isHermitian_symmElementary q.1.1 q.1.2)
+      ((contDiff_edgeResolventInt hA (Matrix.isHermitian_symmElementary q.val.1 q.val.2)
         E₁ E₂ hη₂_pos).of_le (WithTop.coe_le_coe.mpr le_top)))
     (tw_cd_edgeCut₁.continuous.comp (continuous_edgeResolventInt_coords E₁ E₂ hη₂_pos.ne'))
     ⟨1, fun x ↦ by
@@ -1448,30 +1416,30 @@ theorem edgeCutoff_lindeberg_compare {c₁ c₂ c₃ φ M₄ γ₂ γ_η : ℝ}
       have hA_re : ∀ a b : Fin N, (symmMatrixOfCoords x a b).im = 0 :=
         (isRealSymmetricEnsemble_def _).mp (isRealSymmetricEnsemble_symmMatrixOfCoords N) x
       have hE_both : ∀ E ∈ ({E₁, E₂} : Finset ℝ),
-          let G := (symmMatrixOfCoords x + (t - x q) • Matrix.symmElementary q.1.1 q.1.2 -
+          let G := (symmMatrixOfCoords x + (t - x q) • Matrix.symmElementary q.val.1 q.val.2 -
             (⟨E, η₂⟩ : ℂ) • 1)⁻¹
-          (∀ a ∈ ({q.1.1, q.1.2} : Finset (Fin N)), ∀ b ∈ ({q.1.1, q.1.2} : Finset (Fin N)),
+          (∀ a ∈ ({q.val.1, q.val.2} : Finset (Fin N)), ∀ b ∈ ({q.val.1, q.val.2} : Finset (Fin N)),
             ‖G a b‖ ≤ 4) ∧
-          (∀ a ∈ ({q.1.1, q.1.2} : Finset (Fin N)), |(G a a).im| ≤ 4 * (N : ℝ) ^ (-β + γ_η)) ∧
-          (q.1.1 ≠ q.1.2 → ‖G q.1.1 q.1.2‖ ≤ 4 * (N : ℝ) ^ (-β + γ_η)) := fun E hEm ↦ by
+          (∀ a ∈ ({q.val.1, q.val.2} : Finset (Fin N)), |(G a a).im| ≤ 4 * (N : ℝ) ^ (-β + γ_η)) ∧
+          (q.val.1 ≠ q.val.2 → ‖G q.val.1 q.val.2‖ ≤ 4 * (N : ℝ) ^ (-β + γ_η)) := fun E hEm ↦ by
         simp only [Finset.mem_insert, Finset.mem_singleton] at hEm
         rcases hEm with rfl | rfl
         · exact rankTwo_vertical_good_resolvent_bounds hN1 hβ1 hγ₂0 hγ₂1 hγη0 hγη1
             hE₁ h64 h4N h5N hx hxB q ht
         · exact rankTwo_vertical_good_resolvent_bounds hN1 hβ1 hγ₂0 hγ₂1 hγη0 hγη1
             hE₂ h64 h4N h5N hx hxB q ht
-      set k : ℕ := (if q.1.1 = q.1.2 then 2 else 3) + 1
+      set k : ℕ := (if q.val.1 = q.val.2 then 2 else 3) + 1
       have hk1 : 1 ≤ k := by dsimp only [k]; split_ifs <;> norm_num
       have hk4 : k ≤ 4 := by dsimp only [k]; split_ifs <;> norm_num
-      exact ((hcut_good hA hA_re q.1.1 q.1.2 hη₂_pos (by norm_num : (1 : ℝ) ≤ 4) le_rfl
+      exact ((hcut_good hA hA_re q.val.1 q.val.2 hη₂_pos (by norm_num : (1 : ℝ) ≤ 4) le_rfl
         (by positivity) hΛ_le1 hE_both).1 k hk1 hk4).trans
         (mul_le_mul_of_nonneg_left hΛ_le hC_cut.le))
     (fun x q t _ ↦ by
       have hA := symmMatrixOfCoords_isHermitian x
-      set k : ℕ := (if q.1.1 = q.1.2 then 2 else 3) + 1
+      set k : ℕ := (if q.val.1 = q.val.2 then 2 else 3) + 1
       have hk1 : 1 ≤ k := by dsimp only [k]; split_ifs <;> norm_num
       have hk4 : k ≤ 4 := by dsimp only [k]; split_ifs <;> norm_num
-      have hbd := hcut_det hA q.1.1 q.1.2 E₁ E₂ hη₂_pos hη₂_le1 hk1 (by omega) (t - x q)
+      have hbd := hcut_det hA q.val.1 q.val.2 E₁ E₂ hη₂_pos hη₂_le1 hk1 (by omega) (t - x q)
       have hpow : η₂⁻¹ ^ k ≤ (N : ℝ) ^ (4 : ℝ) := by
         calc η₂⁻¹ ^ k ≤ η₂⁻¹ ^ 4 := pow_le_pow_right₀ ((one_le_inv₀ hη₂_pos).mpr hη₂_le1) hk4
           _ = (N : ℝ) ^ (4 * ((2 : ℝ) / 3 + γ_η)) := by

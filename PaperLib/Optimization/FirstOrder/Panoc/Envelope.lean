@@ -117,6 +117,9 @@ a nonempty closed convex subset `U` of a real Hilbert space `H`:
   on Decision and Control (CDC), 2017, doi:10.1109/cdc.2017.8263933.
 - Paul H. Calamai and Jorge J. Moré, *Projected gradient methods for linearly constrained
   problems*, Math. Program. 39 (1987), no. 1, 93–116, doi:10.1007/bf02592073.
+* Ajay Sathya, Pantelis Sopasakis, Ruben Van Parys, Andreas Themelis, Goele Pipeleers, et al.,
+  *Embedded nonlinear model predictive control for obstacle avoidance using PANOC*,
+  arXiv:1904.10546 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

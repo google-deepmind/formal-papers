@@ -50,6 +50,11 @@ standard Lean axioms:
 - `Digraph.Iso.isMiserePPosition_iff`, `Digraph.Iso.isMisereNPosition_iff`,
   `Digraph.Induce.isMiserePPosition_iff`, `Digraph.Induce.isMisereNPosition_iff`
 - `Digraph.isMiserePPosition_nimHeap_iff`
+
+## References
+
+* Kahori Komaki, Ryohei Miyadera, Aoi Murakami, *A Variant of Wythoff's Game Defined by
+  Hofstadter's G-Sequence*, arXiv:2510.11767 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -288,13 +293,13 @@ theorem isMiserePPosition_iff_isPPosition_induce {G : Digraph V}
     (hwf : WellFounded (flip G.Adj))
     (hwfS : WellFounded (flip (G.induce {u : V | ¬ G.IsSink u}).Adj))
     (x : {u : V | ¬ G.IsSink u}) :
-    G.IsMiserePPosition hwf x.1 ↔ (G.induce {u : V | ¬ G.IsSink u}).IsPPosition hwfS x := by
+    G.IsMiserePPosition hwf x.val ↔ (G.induce {u : V | ¬ G.IsSink u}).IsPPosition hwfS x := by
   induction x using hwfS.induction with
   | h x ih =>
-    rw [isMiserePPosition_iff_of_not_isSink x.2, isPPosition_iff]
+    rw [isMiserePPosition_iff_of_not_isSink x.property, isPPosition_iff]
     constructor
     · intro hx y hxy
-      exact (ih y hxy).not.mp (hx y.1 (induce_adj.mp hxy))
+      exact (ih y hxy).not.mp (hx y.val (induce_adj.mp hxy))
     · intro hx t hxt
       by_cases ht : G.IsSink t
       · exact not_isMiserePPosition_of_isSink ht
@@ -322,31 +327,31 @@ theorem Iso.isMisereNPosition_iff {W : Type*} {G : Digraph V} {H : Digraph W} (�
 
 private lemma induce_isSink_iff_of_invariant {G : Digraph V} {S : Set V}
     (hS : ∀ ⦃s t : V⦄, s ∈ S → G.Adj s t → t ∈ S) (x : S) :
-    (G.induce S).IsSink x ↔ G.IsSink x.1 := by
+    (G.induce S).IsSink x ↔ G.IsSink x.val := by
   simp only [isSink_iff, induce_adj]
-  exact ⟨fun hx t hxt ↦ hx ⟨t, hS x.2 hxt⟩ hxt, fun hx y hxy ↦ hx y.1 hxy⟩
+  exact ⟨fun hx t hxt ↦ hx ⟨t, hS x.property hxt⟩ hxt, fun hx y hxy ↦ hx y.val hxy⟩
 
 /-- On a forward-closed vertex subset `S`, a vertex `x : S` is a misère P-position of `G.induce S`
 if and only if `x.1` is a misère P-position of `G`. -/
 theorem Induce.isMiserePPosition_iff {G : Digraph V} (hwf : WellFounded (flip G.Adj)) {S : Set V}
     (hS : ∀ ⦃s t : V⦄, s ∈ S → G.Adj s t → t ∈ S)
     (hwfS : WellFounded (flip (G.induce S).Adj)) (x : S) :
-    (G.induce S).IsMiserePPosition hwfS x ↔ G.IsMiserePPosition hwf x.1 := by
+    (G.induce S).IsMiserePPosition hwfS x ↔ G.IsMiserePPosition hwf x.val := by
   induction x using hwfS.induction with
   | h x ih =>
     rw [Digraph.isMiserePPosition_iff, Digraph.isMiserePPosition_iff,
       induce_isSink_iff_of_invariant hS x]
     refine and_congr_right fun _ ↦ ⟨fun hx t hxt ↦ ?_, fun hx y hxy ↦ ?_⟩
-    · have htS : t ∈ S := hS x.2 hxt
+    · have htS : t ∈ S := hS x.property hxt
       exact (ih ⟨t, htS⟩ (induce_adj.mpr hxt)).not.mp (hx ⟨t, htS⟩ (induce_adj.mpr hxt))
-    · exact (ih y hxy).not.mpr (hx y.1 (induce_adj.mp hxy))
+    · exact (ih y hxy).not.mpr (hx y.val (induce_adj.mp hxy))
 
 /-- On a forward-closed vertex subset `S`, a vertex `x : S` is a misère N-position of `G.induce S`
 if and only if `x.1` is a misère N-position of `G`. -/
 theorem Induce.isMisereNPosition_iff {G : Digraph V} (hwf : WellFounded (flip G.Adj)) {S : Set V}
     (hS : ∀ ⦃s t : V⦄, s ∈ S → G.Adj s t → t ∈ S)
     (hwfS : WellFounded (flip (G.induce S).Adj)) (x : S) :
-    (G.induce S).IsMisereNPosition hwfS x ↔ G.IsMisereNPosition hwf x.1 := by
+    (G.induce S).IsMisereNPosition hwfS x ↔ G.IsMisereNPosition hwf x.val := by
   rw [isMisereNPosition_iff_not_isMiserePPosition, isMisereNPosition_iff_not_isMiserePPosition,
     Induce.isMiserePPosition_iff hwf hS hwfS x]
 

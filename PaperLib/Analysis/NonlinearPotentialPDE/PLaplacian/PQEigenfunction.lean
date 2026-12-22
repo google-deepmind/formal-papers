@@ -18,7 +18,10 @@ import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.Analysis.Sobolev.W1p.Convex
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Variational `(p, q)`-Eigenfunctions and Existence of Nonnegative Minimizers
@@ -470,8 +473,8 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
 private def w1p0Abs {Ω : Opens E} {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp_top : p ≠ ∞)
     (u : W1p0 m Ω p) : W1p0 m Ω p :=
   ⟨W1p.posPart hp_top (u : W1p m Ω p) + W1p.posPart hp_top (-(u : W1p m Ω p)),
-    Submodule.add_mem _ (W1p.posPart_mem_w1p0Submodule hp_top u.2)
-      (W1p.posPart_mem_w1p0Submodule hp_top (Submodule.neg_mem _ u.2))⟩
+    Submodule.add_mem _ (W1p.posPart_mem_w1p0Submodule hp_top u.property)
+      (W1p.posPart_mem_w1p0Submodule hp_top (Submodule.neg_mem _ u.property))⟩
 
 private lemma value_w1p0Abs_ae {Ω : Opens E} {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp_top : p ≠ ∞)
     (u : W1p0 m Ω p) :
@@ -496,20 +499,15 @@ private lemma integral_norm_gradient_w1p0Abs_le {Ω : Opens E} {p : ℝ≥0∞} 
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
   have hgrad_add : (W1p.gradient (w1p0Abs hp_top u : W1p m Ω p) : E → E) =ᵐ[m.restrict Ω]
       (W1p.gradient (W1p.posPart hp_top (u : W1p m Ω p)) : E → E) +
-        (W1p.gradient (W1p.posPart hp_top (-(u : W1p m Ω p))) : E → E) := by
-    change (W1p.gradient (W1p.posPart hp_top (u : W1p m Ω p) +
-        W1p.posPart hp_top (-(u : W1p m Ω p))) : E → E) =ᵐ[m.restrict Ω] _
-    simpa only [← W1p.gradientL_apply, map_add] using
-      Lp.coeFn_add (W1p.gradient (W1p.posPart hp_top (u : W1p m Ω p)))
-        (W1p.gradient (W1p.posPart hp_top (-(u : W1p m Ω p))))
-  have hgrad_neg : (W1p.gradient (-(u : W1p m Ω p)) : E → E) =ᵐ[m.restrict Ω]
-      -(W1p.gradient (u : W1p m Ω p) : E → E) := by
-    rw [W1p.gradient_neg]; exact Lp.coeFn_neg _
+        (W1p.gradient (W1p.posPart hp_top (-(u : W1p m Ω p))) : E → E) :=
+    W1p.gradient_add_ae (W1p.posPart hp_top (u : W1p m Ω p))
+      (W1p.posPart hp_top (-(u : W1p m Ω p)))
   refine integral_mono_ae ((Lp.memLp _).integrable_norm_rpow hp0 hp_top)
     ((Lp.memLp _).integrable_norm_rpow hp0 hp_top) ?_
   filter_upwards [hgrad_add, W1p.gradient_posPart_ae hp_top (u : W1p m Ω p),
     W1p.gradient_posPart_ae hp_top (-(u : W1p m Ω p)),
-    W1p.value_neg_ae (u : W1p m Ω p), hgrad_neg] with x hadd hp1 hn1 hvneg hgneg
+    W1p.value_neg_ae (u : W1p m Ω p), W1p.gradient_neg_ae (u : W1p m Ω p)] with
+    x hadd hp1 hn1 hvneg hgneg
   refine Real.rpow_le_rpow (norm_nonneg _) ?_ ENNReal.toReal_nonneg
   rw [hadd, Pi.add_apply, hp1, hn1]
   rcases lt_trichotomy (W1p.value (u : W1p m Ω p) x) 0 with hlt | heq | hgt
@@ -580,10 +578,7 @@ private lemma exists_w1p0_eLpNorm_eq_one [Nontrivial E] {Ω : Opens E}
   set c : ℝ := (eLpNorm (W1p.value (b : W1p m Ω p)) q (m.restrict Ω)).toReal
   have hc_pos : 0 < c := ENNReal.toReal_pos hb_pos.ne' hb_fin.ne
   refine ⟨c⁻¹ • b, ?_⟩
-  rw [eLpNorm_congr_ae ((show W1p.value ((c⁻¹ • b : W1p0 m Ω p) : W1p m Ω p) =
-      c⁻¹ • W1p.value (b : W1p m Ω p) by change W1p.value (c⁻¹ • (b : W1p m Ω p)) = _; rw [
-        ← W1p.valueL_apply, map_smul, W1p.valueL_apply]) ▸
-      Lp.coeFn_smul c⁻¹ (W1p.value (b : W1p m Ω p))),
+  rw [Submodule.coe_smul_of_tower, eLpNorm_congr_ae (W1p.value_smul_ae c⁻¹ (b : W1p m Ω p)),
     eLpNorm_const_smul, Real.eNorm_eq_ofReal (inv_nonneg.mpr hc_pos.le),
     ← ENNReal.ofReal_toReal hb_fin.ne, ← ENNReal.ofReal_mul (inv_nonneg.mpr hc_pos.le),
     inv_mul_cancel₀ hc_pos.ne', ENNReal.ofReal_one]
@@ -610,7 +605,7 @@ private lemma isPQEigenfunction_of_minimizer [Nontrivial E] {Ω : Opens E}
     isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
   have hu_ne : u ≠ 0 := fun h0 ↦ zero_ne_one <| by
     have hval0 : W1p.value (u : W1p m Ω (p : ℝ≥0∞)) = 0 := by
-      rw [h0, ZeroMemClass.coe_zero, ← W1p.valueL_apply, map_zero]
+      rw [h0, ZeroMemClass.coe_zero, map_zero]
     have := hu_norm
     rwa [hval0, eLpNorm_congr_ae (Lp.coeFn_zero ℝ (p : ℝ≥0∞) (m.restrict Ω)),
       eLpNorm_zero] at this
@@ -770,9 +765,9 @@ private lemma exists_subseq_tendstoUniformlyOn_of_holder {K : Set E} (hK : IsCom
   classical
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   let g : ℕ → (K →ᵇ ℝ) := fun k ↦ BoundedContinuousFunction.mkOfCompact
-    ⟨fun x : K ↦ f k x, (hf_cont k).comp continuous_subtype_val⟩
+    ⟨fun x : K ↦ f k x, (hf_cont k).comp continuous_subtypeVal⟩
   have hA_in : ∀ (h : K →ᵇ ℝ) (x : K), h ∈ range g → h x ∈ Icc (-B) B := by
-    rintro _ x ⟨k, rfl⟩; exact abs_le.1 (hf_bdd k x x.2)
+    rintro _ x ⟨k, rfl⟩; exact abs_le.1 (hf_bdd k x x.property)
   have hA_eqcont : Equicontinuous ((↑) : range g → K → ℝ) := fun x ↦ by
     rw [Metric.equicontinuousAt_iff_pair]; intro ε hε
     set δ : ℝ := (ε / (2 * (L + 1))) ^ (1 / α)
@@ -787,7 +782,8 @@ private lemma exists_subseq_tendstoUniformlyOn_of_holder {K : Set E} (hK : IsCom
         dsimp only [δ]; rw [← Real.rpow_mul (by positivity), one_div_mul_cancel hα.ne',
           Real.rpow_one])
     change dist (f k y) (f k z) < ε; rw [Real.dist_eq]
-    exact ((hf_hol k y y.2 z z.2).trans (mul_le_mul (le_add_of_nonneg_right zero_le_one) hrpow
+    exact ((hf_hol k y y.property z z.property).trans (mul_le_mul
+        (le_add_of_nonneg_right zero_le_one) hrpow
       (Real.rpow_nonneg (norm_nonneg _) _) (by positivity))).trans_lt
       (by rw [show (L + 1) * (ε / (2 * (L + 1))) = ε / 2 by field_simp]; exact half_lt_self hε)
   obtain ⟨g_lim, _, σ, hσ_mono, hσ_lim⟩ :=
@@ -796,7 +792,7 @@ private lemma exists_subseq_tendstoUniformlyOn_of_holder {K : Set E} (hK : IsCom
   let v : E → ℝ := fun x ↦ if hx : x ∈ K then g_lim ⟨x, hx⟩ else 0
   refine ⟨v, σ, hσ_mono, ?_, Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_⟩
   · rw [continuousOn_iff_continuous_domRestrict,
-      show K.domRestrict v = fun x : K ↦ g_lim x from funext fun x ↦ dite_eq_left x.2]
+      show K.domRestrict v = fun x : K ↦ g_lim x from funext fun x ↦ dite_eq_left x.property]
     exact g_lim.continuous
   · obtain ⟨N, hN⟩ := (Metric.tendsto_atTop.1 hσ_lim) ε hε
     refine eventually_atTop.2 ⟨N, fun j hj x hx ↦ ?_⟩

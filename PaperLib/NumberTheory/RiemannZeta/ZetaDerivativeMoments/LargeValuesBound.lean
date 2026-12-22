@@ -36,12 +36,17 @@ and Kirila's initial-block large-values zero-count estimate.
   Kirila's initial-block large-values zero-count bound.
 
 *:
-  `\label{sec:zdm-lvb}`,
-  `\label{lem:zdm-lvb-pow-expansion}` (`exists_prime_dirichlet_pow_expansion`),
-  `\label{lem:zdm-lvb-mean-value}` (`exists_sum_zetaZeros_norm_dirichletPoly_sq_le`),
-  `\label{thm:zdm-lvb-large-values}` (`kirila_large_values_zero_count_bound_proof`).
+
+ (`exists_prime_dirichlet_pow_expansion`),
+ (`exists_sum_zetaZeros_norm_dirichletPoly_sq_le`),
+ (`kirila_large_values_zero_count_bound_proof`).
 * S. Kirila (2020), *An upper bound for discrete moments of the derivative of the Riemann
   zeta-function*, *Mathematika* 66(2), 475–497, Lemma 5.5.
+
+## References
+
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,7 +115,7 @@ theorem factorial_le_exp_mul_pow {n : ℕ} (hn : 1 ≤ n) :
             Real.exp (1 / (x + 1)) * x := by field_simp [hx1_pos.ne']
         linarith
       have hpow := pow_le_pow_left₀ (Real.exp_nonneg _) h2 (k + 2)
-      rwa [← Real.exp_nat_mul, show ((k + 2 : ℕ) : ℝ) * (1 / (x + 1)) = 1 by
+      rwa [← Real.exp_natCast_mul, show ((k + 2 : ℕ) : ℝ) * (1 / (x + 1)) = 1 by
         have hx_eq : ((k + 2 : ℕ) : ℝ) = x + 1 := by dsimp only [x]; push_cast; ring
         rw [hx_eq, mul_one_div_cancel hx1_pos.ne'] ] at hpow
     have hstep_pow : x * (x / Real.exp 1) ^ (k + 1) ≤
@@ -173,8 +178,7 @@ private lemma prod_natCast_cpow_eq {r : ℕ} (q : Fin r → ℕ) (z : ℂ) :
   | zero => simp
   | succ m ih =>
     rw [Fin.prod_univ_succ, Fin.prod_univ_succ, ih (fun i ↦ q i.succ), Nat.cast_mul,
-      ← Complex.ofReal_natCast (q 0), ← Complex.ofReal_natCast (∏ i : Fin m, q i.succ),
-      ← Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _) z]
+      ← Complex.ofReal_natCast (q 0), ← Complex.ofReal_mul_cpow (Nat.cast_nonneg _)]
 
 /-- `r`-th power expansion of a prime Dirichlet polynomial with `L^2` coefficient bound
 `r! * (∑ a_p^2)^r`. -/
@@ -895,7 +899,7 @@ theorem kirila_large_values_zero_count_bound_proof (hRH : RiemannHypothesis) :
   have hhalf_pow_le : (1 / 2 : ℝ) ^ r ≤ Real.exp (-(3 / 20 : ℝ) * u ^ 2) := by
     have hhalf_exp : (1 / 2 : ℝ) ≤ Real.exp (-(3 / 5 : ℝ)) := by
       have he3_lt32 : (Real.exp (3 / 5 : ℝ)) ^ 5 < (2 : ℝ) ^ 5 := by
-        rw [← Real.exp_nat_mul]; norm_num
+        rw [← Real.exp_natCast_mul]; norm_num
         rw [show (3 : ℝ) = 1 + 1 + 1 by norm_num, Real.exp_add, Real.exp_add]
         have he1 : Real.exp 1 < 2.72 := lt_trans Real.exp_one_lt_d9 (by norm_num)
         nlinarith [Real.exp_pos 1]
@@ -906,7 +910,7 @@ theorem kirila_large_values_zero_count_bound_proof (hRH : RiemannHypothesis) :
     calc
       (1 / 2 : ℝ) ^ r ≤ (Real.exp (-(3 / 5 : ℝ))) ^ r :=
         pow_le_pow_left₀ (by norm_num) hhalf_exp r
-      _ = Real.exp ((r : ℝ) * (-(3 / 5 : ℝ))) := (Real.exp_nat_mul _ r).symm
+      _ = Real.exp ((r : ℝ) * (-(3 / 5 : ℝ))) := (Real.exp_natCast_mul r _).symm
       _ ≤ Real.exp (-(3 / 20 : ℝ) * u ^ 2) := Real.exp_le_exp.mpr (by nlinarith)
   have hprefac_le :
       (kirilaJ M T : ℝ) * (Real.exp 1 * (r : ℝ) * (1 / 2 : ℝ) ^ r) ≤

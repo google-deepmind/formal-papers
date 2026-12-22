@@ -48,6 +48,11 @@ projection and multinomial expansions are developed in
   complementary top-integral projection, and factorial top-integral comparison.
 * `exteriorPower.odd_one_vector_sq_eq_zero`,
   `exteriorPower.zero_degree_topIntegral_sq_not_even`: parity and positivity sharpness witnesses.
+
+## References
+
+* Christopher D. Sinclair, Jonathan M. Wells, *Hyperpfaffian Correlations for Beta-Ensembles:
+  Beta an Even Square Integer*, arXiv:2509.05487 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -576,7 +581,7 @@ private theorem basis_repr_sum_smul {N ι : Type*} [AddCommGroup N] [Module R N]
   · simp [Module.Basis.coord_apply]
   · intro t _ ht
     rw [map_smul, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply,
-      ite_eq_right ht, smul_zero]
+      ite_eq_right ht.symm, smul_zero]
   · simp
 
 private theorem exteriorAlgebra_map_basis_of_orderEmb {k n : ℕ}
@@ -758,7 +763,7 @@ private theorem repr_map_compl_proj {k l n L : ℕ}
           ofFinEmbEquiv_symm_mapOrderEmb]
         congr 1; funext j; exact hπ₁ _
       rw [map_smul, map_smul, hmap_u', Module.Basis.coord_apply, Module.Basis.repr_self,
-        Finsupp.single_apply, ite_eq_right hu', smul_zero]
+        Finsupp.single_apply, ite_eq_right hu'.symm, smul_zero]
     · obtain ⟨x, hxS, hxt⟩ := Finset.not_disjoint_iff.mp hdisj
       obtain ⟨j, hj⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem t x).mpr hxt
       have hkill : map L π (b.exteriorPower L t) = 0 := by

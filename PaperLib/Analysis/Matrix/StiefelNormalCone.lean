@@ -39,6 +39,12 @@ subdifferential distance bounds for linear optimization over the real Stiefel ma
 * Concrete positive and negative witnesses on `Matrix (Fin 2) (Fin 1) ℝ`:
   `Matrix.stiefelNormalCone_witness_fin2_fin1`,
   `Matrix.stiefelNormalCone_empty_witness_fin2_fin1`.
+
+## References
+
+* Peng Wang, Huikang Liu, Anthony Man-Cho So, *Linear Convergence of a Proximal Alternating
+  Minimization Method with Extrapolation for $\ell_1$-Norm Principal Component Analysis*,
+  arXiv:2107.07107 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,8 +84,7 @@ private lemma matrixFrobEquiv_inner {m n : Type*} [Fintype m] [Fintype n]
 private lemma matrixFrobEquiv_inner_symm {m n : Type*} [Fintype m] [Fintype n]
     (x y : EuclideanSpace ℝ (m × n)) :
     ⟪(matrixFrobEquiv m n).symm x, (matrixFrobEquiv m n).symm y⟫_ℝ = ⟪x, y⟫_ℝ := by
-  simpa using (matrixFrobEquiv_inner ((matrixFrobEquiv m n).symm x)
-    ((matrixFrobEquiv m n).symm y)).symm
+  simp
 
 private noncomputable def dualPullbackEquiv {E F : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] [SeminormedAddCommGroup F] [NormedSpace ℝ F] (e : E ≃ₗᵢ[ℝ] F) :
@@ -143,15 +148,15 @@ private lemma mem_symmEuclSubmodule_iff {n : Type*} [Fintype n]
 private noncomputable def symmSubmoduleEquiv (n : Type*) [Fintype n] :
     symmSubmodule n ≃ₗᵢ[ℝ] symmEuclSubmodule n where
   toLinearEquiv :=
-    { toFun := fun S ↦ ⟨matrixFrobEquiv n n S.1, mem_symmEuclSubmodule_iff.mpr (by
+    { toFun := fun S ↦ ⟨matrixFrobEquiv n n S.val, mem_symmEuclSubmodule_iff.mpr (by
         rw [LinearIsometryEquiv.symm_apply_apply]
-        exact S.2)⟩
-      invFun := fun v ↦ ⟨(matrixFrobEquiv n n).symm v.1, mem_symmEuclSubmodule_iff.mp v.2⟩
+        exact S.property)⟩
+      invFun := fun v ↦ ⟨(matrixFrobEquiv n n).symm v.val, mem_symmEuclSubmodule_iff.mp v.property⟩
       left_inv := fun S ↦ Subtype.ext (by simp)
       right_inv := fun v ↦ Subtype.ext (by simp)
       map_add' := fun _ _ ↦ Subtype.ext (map_add (matrixFrobEquiv n n) _ _)
-      map_smul' := fun c S ↦ Subtype.ext (map_smul (matrixFrobEquiv n n) c S.1) }
-  norm_map' S := (matrixFrobEquiv n n).norm_map S.1
+      map_smul' := fun c S ↦ Subtype.ext (map_smul (matrixFrobEquiv n n) c S.val) }
+  norm_map' S := (matrixFrobEquiv n n).norm_map S.val
 
 private noncomputable def euclGramBilin (m n : Type*) [Fintype m] [Fintype n] :
     EuclideanSpace ℝ (m × n) →L[ℝ] EuclideanSpace ℝ (m × n) →L[ℝ] EuclideanSpace ℝ (n × n) :=
@@ -323,13 +328,13 @@ private lemma surjective_fderiv_euclSubmersion {m n : Type*} [Fintype m] [Fintyp
   rw [fderiv_euclSubmersion_eq Q]
   have hQtQ : Qᵀ * Q = 1 := isOrthonormalCols_iff.mp (mem_stiefelMatrixSet_iff.mp hQ)
   intro S
-  let S₀ : Matrix n n ℝ := (matrixFrobEquiv n n).symm S.1
-  have hS : S₀ᵀ = S₀ := (mem_symmEuclSubmodule_iff.mp S.2).eq
+  let S₀ : Matrix n n ℝ := (matrixFrobEquiv n n).symm S.val
+  have hS : S₀ᵀ = S₀ := (mem_symmEuclSubmodule_iff.mp S.property).eq
   refine ⟨matrixFrobEquiv m n ((1 / 2 : ℝ) • (Q * S₀)), Subtype.ext ?_⟩
   change matrixFrobEquiv n n
       (((matrixFrobEquiv m n).symm (matrixFrobEquiv m n ((1 / 2 : ℝ) • (Q * S₀))))ᵀ * Q +
         Qᵀ * ((matrixFrobEquiv m n).symm (matrixFrobEquiv m n ((1 / 2 : ℝ) • (Q * S₀))))) =
-    S.1
+    S.val
   rw [LinearIsometryEquiv.symm_apply_apply, transpose_smul, transpose_mul, hS, Matrix.smul_mul,
     Matrix.mul_smul, Matrix.mul_assoc, ← Matrix.mul_assoc Qᵀ Q, hQtQ, Matrix.mul_one,
     Matrix.one_mul, ← smul_add]
@@ -338,19 +343,19 @@ private lemma surjective_fderiv_euclSubmersion {m n : Type*} [Fintype m] [Fintyp
     change (1 / 2 : ℝ) * (S₀ i j + S₀ i j) = S₀ i j
     ring
   rw [hhalf]
-  exact (matrixFrobEquiv n n).apply_symm_apply S.1
+  exact (matrixFrobEquiv n n).apply_symm_apply S.val
 
 private lemma adjoint_fderiv_euclSubmersion_apply {m n : Type*} [Fintype m] [Fintype n]
     [DecidableEq n] (Q : Matrix m n ℝ) (S : symmEuclSubmodule n) :
     ContinuousLinearMap.adjoint (fderiv ℝ (euclSubmersion m n) (matrixFrobEquiv m n Q)) S =
-      matrixFrobEquiv m n ((2 : ℝ) • (Q * (matrixFrobEquiv n n).symm S.1)) := by
-  let S₀ : Matrix n n ℝ := (matrixFrobEquiv n n).symm S.1
-  have hS : S₀ᵀ = S₀ := (mem_symmEuclSubmodule_iff.mp S.2).eq
+      matrixFrobEquiv m n ((2 : ℝ) • (Q * (matrixFrobEquiv n n).symm S.val)) := by
+  let S₀ : Matrix n n ℝ := (matrixFrobEquiv n n).symm S.val
+  have hS : S₀ᵀ = S₀ := (mem_symmEuclSubmodule_iff.mp S.property).eq
   refine ext_inner_right ℝ fun v ↦ ?_
   rw [ContinuousLinearMap.adjoint_inner_left, fderiv_euclSubmersion_eq Q]
   let H : Matrix m n ℝ := (matrixFrobEquiv m n).symm v
   have hS_eq : (S : EuclideanSpace ℝ (n × n)) = matrixFrobEquiv n n S₀ :=
-    ((matrixFrobEquiv n n).apply_symm_apply S.1).symm
+    ((matrixFrobEquiv n n).apply_symm_apply S.val).symm
   change ⟪(S : EuclideanSpace ℝ (n × n)), matrixFrobEquiv n n (Hᵀ * Q + Qᵀ * H)⟫_ℝ =
     ⟪matrixFrobEquiv m n ((2 : ℝ) • (Q * S₀)), v⟫_ℝ
   rw [hS_eq, matrixFrobEquiv_inner, ← (matrixFrobEquiv m n).apply_symm_apply v,
@@ -388,10 +393,10 @@ private lemma innerFrechetNormalCone_eucl_stiefel {m n : Type*} [Fintype m] [Fin
     mem_stiefelNormalSubspace_iff, adjoint_fderiv_euclSubmersion_apply]
   constructor
   · rintro ⟨S, rfl⟩
-    let S₀ : Matrix n n ℝ := (matrixFrobEquiv n n).symm S.1
+    let S₀ : Matrix n n ℝ := (matrixFrobEquiv n n).symm S.val
     refine ⟨(2 : ℝ) • (Q * S₀),
       ⟨(2 : ℝ) • S₀, ?_, (Matrix.mul_smul Q 2 S₀).symm⟩, rfl⟩
-    rw [IsSymm, transpose_smul, (mem_symmEuclSubmodule_iff.mp S.2).eq]
+    rw [IsSymm, transpose_smul, (mem_symmEuclSubmodule_iff.mp S.property).eq]
   · rintro ⟨N, ⟨S, hS, rfl⟩, rfl⟩
     let S₀ : symmEuclSubmodule n := ⟨matrixFrobEquiv n n ((1 / 2 : ℝ) • S),
       mem_symmEuclSubmodule_iff.mpr (by
@@ -427,10 +432,10 @@ private lemma innerLimitingNormalCone_eucl_stiefel {m n : Type*} [Fintype m] [Fi
     mem_stiefelNormalSubspace_iff, adjoint_fderiv_euclSubmersion_apply]
   constructor
   · rintro ⟨S, rfl⟩
-    let S₀ : Matrix n n ℝ := (matrixFrobEquiv n n).symm S.1
+    let S₀ : Matrix n n ℝ := (matrixFrobEquiv n n).symm S.val
     refine ⟨(2 : ℝ) • (Q * S₀),
       ⟨(2 : ℝ) • S₀, ?_, (Matrix.mul_smul Q 2 S₀).symm⟩, rfl⟩
-    rw [IsSymm, transpose_smul, (mem_symmEuclSubmodule_iff.mp S.2).eq]
+    rw [IsSymm, transpose_smul, (mem_symmEuclSubmodule_iff.mp S.property).eq]
   · rintro ⟨N, ⟨S, hS, rfl⟩, rfl⟩
     let S₀ : symmEuclSubmodule n := ⟨matrixFrobEquiv n n ((1 / 2 : ℝ) • S),
       mem_symmEuclSubmodule_iff.mpr (by

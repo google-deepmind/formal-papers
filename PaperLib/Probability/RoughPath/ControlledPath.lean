@@ -295,16 +295,16 @@ variable {α : ℝ≥0} {V : Type v} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The first-level trajectory $Y : [a, b] \to E$ of a bundled controlled path. -/
-def path (Y : ControlledPath α a b hab X E) : Set.Icc a b → E := Y.toSubmodule.1.1
+def path (Y : ControlledPath α a b hab X E) : Set.Icc a b → E := Y.toSubmodule.val.1
 
 /-- Definitional expansion of `ControlledPath.path`. -/
-theorem path_def (Y : ControlledPath α a b hab X E) : Y.path = Y.toSubmodule.1.1 := rfl
+theorem path_def (Y : ControlledPath α a b hab X E) : Y.path = Y.toSubmodule.val.1 := rfl
 
 /-- The Gubinelli derivative $Y' : [a, b] \to \mathcal{L}(V, E)$ of a bundled controlled path. -/
-def deriv (Y : ControlledPath α a b hab X E) : Set.Icc a b → V →L[ℝ] E := Y.toSubmodule.1.2
+def deriv (Y : ControlledPath α a b hab X E) : Set.Icc a b → V →L[ℝ] E := Y.toSubmodule.val.2
 
 /-- Definitional expansion of `ControlledPath.deriv`. -/
-theorem deriv_def (Y : ControlledPath α a b hab X E) : Y.deriv = Y.toSubmodule.1.2 := rfl
+theorem deriv_def (Y : ControlledPath α a b hab X E) : Y.deriv = Y.toSubmodule.val.2 := rfl
 
 /-- Two bundled controlled paths are equal iff their paths and Gubinelli derivatives agree. -/
 @[ext] theorem ext {Y₁ Y₂ : ControlledPath α a b hab X E}
@@ -335,7 +335,7 @@ theorem ofIsControlledPath_def (Y : Set.Icc a b → E) (Y' : Set.Icc a b → V �
 
 /-- Every bundled controlled path satisfies `RoughPath.IsControlledPath`. -/
 theorem isControlledPath (Y : ControlledPath α a b hab X E) :
-    IsControlledPath α (X : Set.Icc a b × Set.Icc a b → V) Y.path Y.deriv := Y.toSubmodule.2
+    IsControlledPath α (X : Set.Icc a b × Set.Icc a b → V) Y.path Y.deriv := Y.toSubmodule.property
 
 /-- The two-parameter $\alpha$-Hölder chordal increment $(s, t) \mapsto Y'(t) - Y'(s)$. -/
 noncomputable def derivIncrement (Y : ControlledPath α a b hab X E) :
@@ -371,22 +371,24 @@ theorem remainder_def (Y : ControlledPath α a b hab X E) : Y.remainder = TwoPar
 instance instZero : Zero (ControlledPath α a b hab X E) := ⟨⟨0⟩⟩
 
 /-- Pointwise addition on `ControlledPath`. -/
-instance instAdd : Add (ControlledPath α a b hab X E) := ⟨fun Y₁ Y₂ ↦ ⟨Y₁.1 + Y₂.1⟩⟩
+instance instAdd : Add (ControlledPath α a b hab X E) :=
+    ⟨fun Y₁ Y₂ ↦ ⟨Y₁.toSubmodule + Y₂.toSubmodule⟩⟩
 
 /-- Pointwise negation on `ControlledPath`. -/
-instance instNeg : Neg (ControlledPath α a b hab X E) := ⟨fun Y ↦ ⟨-Y.1⟩⟩
+instance instNeg : Neg (ControlledPath α a b hab X E) := ⟨fun Y ↦ ⟨-Y.toSubmodule⟩⟩
 
 /-- Pointwise subtraction on `ControlledPath`. -/
-instance instSub : Sub (ControlledPath α a b hab X E) := ⟨fun Y₁ Y₂ ↦ ⟨Y₁.1 - Y₂.1⟩⟩
+instance instSub : Sub (ControlledPath α a b hab X E) :=
+    ⟨fun Y₁ Y₂ ↦ ⟨Y₁.toSubmodule - Y₂.toSubmodule⟩⟩
 
 /-- Natural-number scalar multiplication on `ControlledPath`. -/
-instance instSMulNat : SMul ℕ (ControlledPath α a b hab X E) := ⟨fun n Y ↦ ⟨n • Y.1⟩⟩
+instance instSMulNat : SMul ℕ (ControlledPath α a b hab X E) := ⟨fun n Y ↦ ⟨n • Y.toSubmodule⟩⟩
 
 /-- Integer scalar multiplication on `ControlledPath`. -/
-instance instSMulInt : SMul ℤ (ControlledPath α a b hab X E) := ⟨fun n Y ↦ ⟨n • Y.1⟩⟩
+instance instSMulInt : SMul ℤ (ControlledPath α a b hab X E) := ⟨fun n Y ↦ ⟨n • Y.toSubmodule⟩⟩
 
 /-- Real scalar multiplication on `ControlledPath`. -/
-instance instSMulReal : SMul ℝ (ControlledPath α a b hab X E) := ⟨fun c Y ↦ ⟨c • Y.1⟩⟩
+instance instSMulReal : SMul ℝ (ControlledPath α a b hab X E) := ⟨fun c Y ↦ ⟨c • Y.toSubmodule⟩⟩
 
 /-- The path component of `0 : ControlledPath α a b hab X E` is `0`. -/
 @[simp, grind =] theorem path_zero : (0 : ControlledPath α a b hab X E).path = 0 := rfl
@@ -597,7 +599,7 @@ theorem norm_deriv_apply_le (Y : ControlledPath α a b hab X E) (t : Set.Icc a b
     _ ≤ ‖Y.deriv t₀‖ + ‖Y.derivIncrement‖ * (b - a) ^ (α : ℝ) :=
       add_le_add le_rfl (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow dist_nonneg
         ((Subtype.dist_eq t₀ t).trans_le ((Metric.dist_le_diam_of_mem
-          (Metric.isBounded_Icc a b) t₀.2 t.2).trans_eq (Real.diam_Icc hab)))
+          (Metric.isBounded_Icc a b) t₀.property t.property).trans_eq (Real.diam_Icc hab)))
         α.coe_nonneg) (norm_nonneg _))
 
 /-- First-level $\alpha$-Hölder path bound on $[a, b]$:
@@ -624,7 +626,7 @@ theorem norm_path_sub_le (Y : ControlledPath α a b hab X E) (s t : Set.Icc a b)
       rw [rpow_two_mul_nnreal dist_nonneg α]
       exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (Real.rpow_le_rpow dist_nonneg
         ((Subtype.dist_eq s t).trans_le ((Metric.dist_le_diam_of_mem
-          (Metric.isBounded_Icc a b) s.2 t.2).trans_eq (Real.diam_Icc hab)))
+          (Metric.isBounded_Icc a b) s.property t.property).trans_eq (Real.diam_Icc hab)))
         α.coe_nonneg) (Real.rpow_nonneg dist_nonneg _)) (norm_nonneg _)
     _ = ((‖Y.deriv (controlledBasepoint hab)‖ + ‖Y.derivIncrement‖ * (b - a) ^ (α : ℝ)) * ‖X‖ +
           ‖Y.remainder‖ * (b - a) ^ (α : ℝ)) * |(t : ℝ) - (s : ℝ)| ^ (α : ℝ) := by
@@ -639,7 +641,7 @@ theorem norm_path_apply_le (Y : ControlledPath α a b hab X E) (t : Set.Icc a b)
   let t₀ := controlledBasepoint hab
   have hsub : |(t : ℝ) - (t₀ : ℝ)| ≤ b - a := by
     rw [← Real.dist_eq]
-    exact (Metric.dist_le_diam_of_mem (Metric.isBounded_Icc a b) t.2 t₀.2).trans_eq
+    exact (Metric.dist_le_diam_of_mem (Metric.isBounded_Icc a b) t.property t₀.property).trans_eq
       (Real.diam_Icc hab)
   calc
     ‖Y.path t‖ = ‖Y.path t₀ + (Y.path t - Y.path t₀)‖ := by rw [add_sub_cancel]
@@ -836,7 +838,7 @@ theorem isControlledPath_zero_path_of_memTwoParamHolder (hab : a ≤ b)
       (norm_add_le _ _).trans (add_le_add le_rfl (hCΨ t₀ s))
     _ ≤ D := add_le_add le_rfl (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow dist_nonneg
       ((Subtype.dist_eq t₀ s).trans_le ((Metric.dist_le_diam_of_mem
-        (Metric.isBounded_Icc a b) t₀.2 s.2).trans_eq (Real.diam_Icc hab)))
+        (Metric.isBounded_Icc a b) t₀.property s.property).trans_eq (Real.diam_Icc hab)))
       α.coe_nonneg) CΨ.coe_nonneg)
   refine ⟨⟨D * (CX : ℝ), mul_nonneg hD_nn CX.coe_nonneg⟩, fun s t ↦ ?_⟩
   calc
@@ -913,7 +915,7 @@ example : ∃ (X : TwoParamHolderSpace (1 / 2 : ℝ≥0) (Set.Icc (0 : ℝ) 1) �
     refine ⟨1, fun s t ↦ ?_⟩
     have hd : dist s t ≤ 1 := by
       rw [Subtype.dist_eq, Real.dist_eq, abs_le]
-      exact ⟨by linarith [s.2.1, t.2.2], by linarith [s.2.2, t.2.1]⟩
+      exact ⟨by linarith [s.property.1, t.property.2], by linarith [s.property.2, t.property.1]⟩
     have hnorm : ‖(t : ℝ) - (s : ℝ)‖ = dist s t := by
       rw [Subtype.dist_eq, Real.dist_eq, Real.norm_eq_abs, abs_sub_comm]
     rw [hnorm, NNReal.coe_one, one_mul, show ((1 / 2 : ℝ≥0) : ℝ) = (1 / 2 : ℝ) by norm_num]

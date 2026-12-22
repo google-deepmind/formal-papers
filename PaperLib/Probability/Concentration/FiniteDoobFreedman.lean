@@ -38,6 +38,11 @@ Local Lemma averaging tools built over `Metric.NaorNeiman.configWeight`,
   `ProbabilityTheory.exists_forall_not_and_sum_le_of_weightedPiProb_localLemma`: symmetric
   Lovász Local Lemma conditional probability bounds and linear averaging under standard Lean
   axioms.
+
+## References
+
+* Anish Gupta, *A rate for the average vacancy of uniformly random matchings in linear
+  hypergraphs*, arXiv:2609.26133 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1159,7 +1164,7 @@ private lemma lll_main_invariant {α I : Type*}
         intro T hTS
         by_cases hTeq : T = S
         · subst hTeq; simp
-        · obtain ⟨b, hb⟩ := Finset.nonempty_iff_ne_empty.mpr
+        · obtain ⟨b, hb⟩ := Finset.ne_empty_iff_nonempty.mp
             (Finset.sdiff_eq_empty_iff_subset.not.mpr fun h ↦ hTeq (Finset.Subset.antisymm hTS h))
           have hbS : b ∈ S := (Finset.mem_sdiff.mp hb).1
           have hbT : b ∉ T := (Finset.mem_sdiff.mp hb).2

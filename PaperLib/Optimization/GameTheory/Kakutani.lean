@@ -53,6 +53,11 @@ regularity, and Kakutani's fixed-point theorem in finite-dimensional real normed
   `GameTheory.exists_convex_not_closedGraph_no_fixed_point`,
   `GameTheory.exists_setValued_kakutani_fixed_point`: sharpness and non-vacuity witnesses on
   $[-1, 1]$.
+
+## References
+
+* Vladimir I. Danilov, Alexander V. Karzanov, *Stable and metastable contract networks*,
+  arXiv:2202.13089 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -135,15 +140,15 @@ theorem HasClosedGraphOn.pi {ι : Type*} {E : Type*} {Y_ty : ι → Type*}
   have heq : {p : ↥X × ↥(Set.pi Set.univ Y) |
       (p.2 : ∀ i, Y_ty i) ∈ Set.pi Set.univ (fun i ↦ F i (p.1 : E))} =
       ⋂ i : ι, (fun p : ↥X × ↥(Set.pi Set.univ Y) ↦
-        (p.1, (⟨p.2.1 i, p.2.2 i (Set.mem_univ i)⟩ : ↥(Y i)))) ⁻¹'
+        (p.1, (⟨p.2.val i, p.2.property i (Set.mem_univ i)⟩ : ↥(Y i)))) ⁻¹'
           {q : ↥X × ↥(Y i) | (q.2 : Y_ty i) ∈ F i (q.1 : E)} := by
     ext p
     simp
   rw [heq]
   exact isClosed_iInter fun i ↦ (h i).preimage
     (continuous_fst.prodMk
-      (((continuous_apply i).comp (continuous_subtype_val.comp continuous_snd)).subtype_mk
-        fun (p : ↥X × ↥(Set.pi Set.univ Y)) ↦ p.2.2 i (Set.mem_univ i)))
+      (((continuous_apply i).comp (continuous_subtypeVal.comp continuous_snd)).subtype_mk
+        fun (p : ↥X × ↥(Set.pi Set.univ Y)) ↦ p.2.property i (Set.mem_univ i)))
 
 /-- Cartesian product of two correspondences with closed graphs over a common domain $X$ has a
 closed graph into $Y_1 \times Y_2$. -/
@@ -154,9 +159,9 @@ theorem HasClosedGraphOn.prod {E E₁' E₂' : Type*}
     HasClosedGraphOn X (Y₁ ×ˢ Y₂) (fun x ↦ F₁ x ×ˢ F₂ x) := by
   rw [hasClosedGraphOn_iff]
   have heq : {p : ↥X × ↥(Y₁ ×ˢ Y₂) | (p.2 : E₁' × E₂') ∈ F₁ (p.1 : E) ×ˢ F₂ (p.1 : E)} =
-      ((fun p : ↥X × ↥(Y₁ ×ˢ Y₂) ↦ (p.1, (⟨p.2.1.1, p.2.2.1⟩ : ↥Y₁))) ⁻¹'
+      ((fun p : ↥X × ↥(Y₁ ×ˢ Y₂) ↦ (p.1, (⟨p.2.val.1, p.2.property.1⟩ : ↥Y₁))) ⁻¹'
         {q : ↥X × ↥Y₁ | (q.2 : E₁') ∈ F₁ (q.1 : E)}) ∩
-      ((fun p : ↥X × ↥(Y₁ ×ˢ Y₂) ↦ (p.1, (⟨p.2.1.2, p.2.2.2⟩ : ↥Y₂))) ⁻¹'
+      ((fun p : ↥X × ↥(Y₁ ×ˢ Y₂) ↦ (p.1, (⟨p.2.val.2, p.2.property.2⟩ : ↥Y₂))) ⁻¹'
         {q : ↥X × ↥Y₂ | (q.2 : E₂') ∈ F₂ (q.1 : E)}) := by
     ext p
     simp
@@ -211,15 +216,15 @@ theorem hasClosedGraphOn_argmaxOn {E E' : Type*} [TopologicalSpace E] [Topologic
   have hrest : Continuous ((X ×ˢ Y).domRestrict (Function.uncurry f)) :=
     continuousOn_iff_continuous_domRestrict.mp hcont
   have heq : {p : ↥X × ↥Y | (p.2 : E') ∈ argmaxOn Y f (p.1 : E)} =
-      ⋂ z : ↥Y, {p : ↥X × ↥Y | f p.1.1 z.1 ≤ f p.1.1 p.2.1} := by
+      ⋂ z : ↥Y, {p : ↥X × ↥Y | f p.1.val z.val ≤ f p.1.val p.2.val} := by
     ext p
     simp
   rw [heq]
   refine isClosed_iInter fun z ↦ isClosed_le ?_ ?_
-  · exact hrest.comp (((continuous_subtype_val.comp continuous_fst).prodMk
-      continuous_const).subtype_mk fun p ↦ ⟨p.1.2, z.2⟩)
-  · exact hrest.comp (((continuous_subtype_val.comp continuous_fst).prodMk
-      (continuous_subtype_val.comp continuous_snd)).subtype_mk fun p ↦ ⟨p.1.2, p.2.2⟩)
+  · exact hrest.comp (((continuous_subtypeVal.comp continuous_fst).prodMk
+      continuous_const).subtype_mk fun p ↦ ⟨p.1.property, z.property⟩)
+  · exact hrest.comp (((continuous_subtypeVal.comp continuous_fst).prodMk
+      (continuous_subtypeVal.comp continuous_snd)).subtype_mk fun p ↦ ⟨p.1.property, p.2.property⟩)
 
 /-- Extreme-value nonemptiness of `argmaxOn`: a continuous objective $y \mapsto f(x, y)$ on a
 nonempty compact set $Y$ attains its maximum on $Y$. -/
@@ -239,14 +244,14 @@ theorem isCompact_argmaxOn {E E' : Type*} [TopologicalSpace E']
   have : CompactSpace ↥Y := isCompact_iff_compactSpace.mp hY_comp
   have hrest : Continuous (Y.domRestrict (f x)) :=
     continuousOn_iff_continuous_domRestrict.mp hcont
-  have hclosed : IsClosed (⋂ z : ↥Y, {y : ↥Y | f x z.1 ≤ f x y.1}) :=
+  have hclosed : IsClosed (⋂ z : ↥Y, {y : ↥Y | f x z.val ≤ f x y.val}) :=
     isClosed_iInter fun z ↦ isClosed_le continuous_const hrest
-  have himg : ((↑) : ↥Y → E') '' (⋂ z : ↥Y, {y : ↥Y | f x z.1 ≤ f x y.1}) = argmaxOn Y f x := by
+  have himg : ((↑) : ↥Y → E') '' (⋂ z : ↥Y, {y : ↥Y | f x z.val ≤ f x y.val}) = argmaxOn Y f x := by
     ext y
     simp only [Set.mem_image, Set.mem_iInter, Set.mem_ofPred_eq, Subtype.exists, Subtype.forall,
       exists_and_right, exists_eq_right, exists_prop, mem_argmaxOn_iff]
   rw [← himg]
-  exact hclosed.isCompact.image continuous_subtype_val
+  exact hclosed.isCompact.image continuous_subtypeVal
 
 /-- Convexity of `argmaxOn`: if $y \mapsto f(x, y)$ is quasiconcave on $Y$, then the maximizer set
 `argmaxOn Y f x` is convex. -/
@@ -281,17 +286,17 @@ private lemma exists_approx_kakutani_combo {K : Set E} {F : E → Set E}
       (z y : Fin (Module.finrank ℝ E + 1) → ↥K),
       (∀ j, lam j ∈ Set.Icc (0 : ℝ) 1) ∧
       (∑ j, lam j = 1) ∧
-      (∀ j, dist x.1 (z j).1 ≤ δ) ∧
-      (∀ j, (y j).1 ∈ F (z j).1) ∧
-      x.1 = ∑ j, lam j • (y j).1 := by
+      (∀ j, dist x.val (z j).val ≤ δ) ∧
+      (∀ j, (y j).val ∈ F (z j).val) ∧
+      x.val = ∑ j, lam j • (y j).val := by
   classical
   have : CompactSpace ↥K := isCompact_iff_compactSpace.mp hK_comp
   obtain ⟨S, hS⟩ := isCompact_univ.elim_finite_subcover
-    (fun z : ↥K ↦ ((↑) : ↥K → E) ⁻¹' Metric.ball z.1 δ)
-    (fun z ↦ Metric.isOpen_ball.preimage continuous_subtype_val)
+    (fun z : ↥K ↦ ((↑) : ↥K → E) ⁻¹' Metric.ball z.val δ)
+    (fun z ↦ Metric.isOpen_ball.preimage continuous_subtypeVal)
     (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, Metric.mem_ball_self hδ⟩)
-  choose w hw using fun z : ↥K ↦ hF_ne z.1 z.2
-  let φ (z x : ↥K) : ℝ := max 0 (δ - dist x.1 z.1)
+  choose w hw using fun z : ↥K ↦ hF_ne z.val z.property
+  let φ (z x : ↥K) : ℝ := max 0 (δ - dist x.val z.val)
   have hφ_cont (z : ↥K) : Continuous (φ z) := by fun_prop
   have hφ_nonneg (z x : ↥K) : 0 ≤ φ z x := le_max_left _ _
   have hsum_pos (x : ↥K) : 0 < ∑ z ∈ S, φ z x := by
@@ -312,16 +317,16 @@ private lemma exists_approx_kakutani_combo {K : Set E} {F : E → Set E}
     hK_conv.sum_mem (fun z _ ↦ hθ_nonneg z x) (hθ_sum x) fun z _ ↦ (hw z).2
   let g : C(↥K, ↥K) := ⟨fun x ↦ ⟨g_val x, hg_mem x⟩, hg_cont.subtype_mk hg_mem⟩
   obtain ⟨x, hx_fix⟩ := TauCeti.brouwerFixedPoint_compactConvex hK_comp hK_conv hK_ne g
-  have hx_eq : x.1 = ∑ z ∈ S, θ z x • w z := (congrArg Subtype.val hx_fix).symm
-  let A : Set E := {u : E | ∃ z : ↥K, dist x.1 z.1 ≤ δ ∧ u ∈ F z.1 ∩ K}
-  have hx_hull : x.1 ∈ convexHull ℝ A := by
+  have hx_eq : x.val = ∑ z ∈ S, θ z x • w z := (congrArg Subtype.val hx_fix).symm
+  let A : Set E := {u : E | ∃ z : ↥K, dist x.val z.val ≤ δ ∧ u ∈ F z.val ∩ K}
+  have hx_hull : x.val ∈ convexHull ℝ A := by
     let S' : Finset ↥K := S.filter fun z ↦ 0 < θ z x
     have hsum_S' : ∑ z ∈ S', θ z x = 1 := by
       rw [← hθ_sum x]
       refine Finset.sum_subset (Finset.filter_subset _ S) fun z hzS hzS' ↦ ?_
       have hle : θ z x ≤ 0 := not_lt.mp fun hpos ↦ hzS' (Finset.mem_filter.mpr ⟨hzS, hpos⟩)
       exact le_antisymm hle (hθ_nonneg z x)
-    have hval_S' : x.1 = ∑ z ∈ S', θ z x • w z := by
+    have hval_S' : x.val = ∑ z ∈ S', θ z x • w z := by
       rw [hx_eq]
       refine (Finset.sum_subset (Finset.filter_subset _ S) fun z hzS hzS' ↦ ?_).symm
       have hle : θ z x ≤ 0 := not_lt.mp fun hpos ↦ hzS' (Finset.mem_filter.mpr ⟨hzS, hpos⟩)
@@ -333,7 +338,7 @@ private lemma exists_approx_kakutani_combo {K : Set E} {F : E → Set E}
       by_contra hnp
       have hzero : φ z x = 0 := le_antisymm (not_lt.mp hnp) (hφ_nonneg z x)
       exact hpos.ne' (by simp [θ, hzero])
-    have hdist : dist x.1 z.1 ≤ δ := by
+    have hdist : dist x.val z.val ≤ δ := by
       by_contra hgt
       have hzero : φ z x = 0 := max_eq_left (by linarith [not_le.mp hgt])
       exact hφ_pos.ne' hzero
@@ -378,7 +383,7 @@ private lemma exists_approx_kakutani_combo {K : Set E} {F : E → Set E}
       exact (hu_mem i₀).1
   · rw [← hx_span]
     exact Fintype.sum_of_injective emb emb.injective (fun i ↦ wc i • u i)
-      (fun j ↦ extend emb wc 0 j • (extend emb y₀ (fun _ ↦ y₀ i₀) j).1)
+      (fun j ↦ extend emb wc 0 j • (extend emb y₀ (fun _ ↦ y₀ i₀) j).val)
       (fun j hj ↦ by simp only [extend_apply' wc (0 : Fin m → ℝ) j hj, Pi.zero_apply, zero_smul])
       fun i ↦ by simp only [emb.injective.extend_apply, y₀]
 
@@ -401,13 +406,13 @@ theorem kakutani_fixed_point_inter {K : Set E} {F : E → Set E}
     hK_comp.prod ((isCompact_univ_pi fun _ ↦ isCompact_Icc).prod
       (isCompact_univ_pi fun _ ↦ hK_comp))
   obtain ⟨⟨x_lim, lam_lim, y_lim⟩, ⟨hx_lim_K, hlam_lim_Icc, hy_lim_K⟩, ψ, hψ, hlim⟩ :=
-    hC_comp.tendsto_subseq (x := fun n ↦ ((x n).1, lam n, fun j ↦ (y n j).1)) fun n ↦
-      ⟨(x n).2, fun j _ ↦ hlam_mem n j, fun j _ ↦ (y n j).2⟩
-  have hx_tendsto : Tendsto (fun n ↦ (x (ψ n)).1) atTop (𝓝 x_lim) :=
+    hC_comp.tendsto_subseq (x := fun n ↦ ((x n).val, lam n, fun j ↦ (y n j).val)) fun n ↦
+      ⟨(x n).property, fun j _ ↦ hlam_mem n j, fun j _ ↦ (y n j).property⟩
+  have hx_tendsto : Tendsto (fun n ↦ (x (ψ n)).val) atTop (𝓝 x_lim) :=
     (continuous_fst.tendsto _).comp hlim
-  have hy_tendsto (j : Fin m) : Tendsto (fun n ↦ (y (ψ n) j).1) atTop (𝓝 (y_lim j)) :=
+  have hy_tendsto (j : Fin m) : Tendsto (fun n ↦ (y (ψ n) j).val) atTop (𝓝 (y_lim j)) :=
     (((continuous_apply j).comp (continuous_snd.comp continuous_snd)).tendsto _).comp hlim
-  have hz_tendsto (j : Fin m) : Tendsto (fun n ↦ (z (ψ n) j).1) atTop (𝓝 x_lim) := by
+  have hz_tendsto (j : Fin m) : Tendsto (fun n ↦ (z (ψ n) j).val) atTop (𝓝 x_lim) := by
     have hzero : Tendsto (fun n ↦ 1 / ((ψ n : ℝ) + 1)) atTop (𝓝 0) :=
       tendsto_one_div_add_atTop_nhds_zero_nat.comp hψ.tendsto_atTop
     exact hx_tendsto.congr_dist (squeeze_zero (fun _ ↦ dist_nonneg)
@@ -418,7 +423,7 @@ theorem kakutani_fixed_point_inter {K : Set E} {F : E → Set E}
   have hy_lim_F (j : Fin m) : y_lim j ∈ F x_lim := by
     have hmem : (x_lim, y_lim j) ∈ correspondenceGraph K K F :=
       hgraph_closed.mem_of_tendsto ((hz_tendsto j).prodMk_nhds (hy_tendsto j))
-        (Eventually.of_forall fun n ↦ ⟨(z (ψ n) j).2, (y (ψ n) j).2, hy_mem (ψ n) j⟩)
+        (Eventually.of_forall fun n ↦ ⟨(z (ψ n) j).property, (y (ψ n) j).property, hy_mem (ψ n) j⟩)
     exact hmem.2.2
   have hs_lam_cont : Continuous (fun p : E × (Fin m → ℝ) × (Fin m → E) ↦ ∑ j, p.2.1 j) :=
     continuous_finsetSum Finset.univ fun j _ ↦
@@ -767,7 +772,7 @@ theorem hasClosedGraphOn_thickSignCorrespondence :
       Set.mem_ofPred_eq]
     rcases lt_trichotomy (p.1 : ℝ) 0 with hlt | heq0 | hgt
     · simp [hlt, hlt.le, not_lt.mpr hlt.le, not_le.mpr hlt, hlt.ne]
-    · simp [heq0, p.2.2]
+    · simp [heq0, p.2.property]
     · simp [hgt, hgt.le, not_lt.mpr hgt.le, not_le.mpr hgt, hgt.ne']
   rw [heq]
   exact (((isClosed_le (by fun_prop) continuous_const).inter

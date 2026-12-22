@@ -38,6 +38,12 @@ even-modulus root-of-unity cancellation, and Cross $Z$-Complementary Sets (CZCS)
   `PaperLib.InformationTheory.IsCrossZComplementaryPair`: modular aperiodic correlation,
   ZCP/CS/Golay equivalences, front/tail zero-correlation zones, and Cross $Z$-Complementary Sets
   and Pairs.
+
+## References
+
+* Praveen Kumar, Sudhan Majhi, Subhabrata Paul, *A Direct Construction of Cross Z-Complementary
+  Sets with Flexible Lengths and Large Zero Correlation Zone*, arXiv:2207.11730 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

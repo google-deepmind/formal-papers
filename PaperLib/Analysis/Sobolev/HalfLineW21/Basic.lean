@@ -36,6 +36,11 @@ and positive/negative witnesses.
   membership from bounded intervals `(0, T)`.
 * `MeasureTheory.isHalfLineW21Loc_const`, `MeasureTheory.not_isHalfLineW21Loc_step`:
   constant-function positive witness and jump-discontinuity negative witness.
+
+## References
+
+* Edoardo Mainini, Danilo Percivale, *Newton's second law as limit of variational problems*,
+  arXiv:2304.15007 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

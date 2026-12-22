@@ -340,14 +340,14 @@ theorem exists_base_subdivThreeConn [Infinite V] {G : SimpleGraph V}
   have ha_lt3 : ({a} : Set V).encard < 3 := by rw [Set.encard_singleton]; norm_num
   obtain ⟨q_ind⟩ := isVertexReachable_def.mp (h3.isVertexReachable b c) ha_lt3
     (Set.notMem_singleton_iff.mpr hab.ne.symm) (Set.notMem_singleton_iff.mpr hac.ne.symm)
-  let q : G.Walk b c := q_ind.toPath.1.map (Embedding.induce ({a} : Set V)ᶜ).toHom
+  let q : G.Walk b c := q_ind.toPath.val.map (Embedding.induce ({a} : Set V)ᶜ).toHom
   have hq_path : q.IsPath :=
-    q_ind.toPath.2.map (Embedding.induce (G := G) ({a} : Set V)ᶜ).injective
+    q_ind.toPath.property.map (Embedding.induce (G := G) ({a} : Set V)ᶜ).injective
   have ha_nq : a ∉ q.support := by
     intro hm
-    have hsup : q.support = q_ind.toPath.1.support.map Subtype.val := Walk.support_map _ _
+    have hsup : q.support = q_ind.toPath.val.support.map Subtype.val := Walk.support_map _ _
     obtain ⟨t, _, ht⟩ := List.mem_map.mp (hsup ▸ hm)
-    exact t.2 (Set.mem_singleton_iff.mpr ht)
+    exact t.property (Set.mem_singleton_iff.mpr ht)
   let C : G.Walk a c := Walk.cons hab q
   have hC_path : C.IsPath := Walk.IsPath.cons hq_path ha_nq
   let U : Finset V := C.support.toFinset
@@ -431,13 +431,15 @@ theorem exists_base_subdivThreeConn [Infinite V] {G : SimpleGraph V}
     exists_subdivEdge_walk hH₀ (a := w0) (b := w1) (fun h' ↦ hv01 (congrArg Subtype.val h'))
       R01 hR01 hint_R01
   have hstep_adj : ∀ {p q : W₀}, p ≠ q → s(p, q) ≠ s(w0, w1) →
-      H₁.Adj ⟨p.1, h01_sub p.2⟩ ⟨q.1, h01_sub q.2⟩ := fun {p q} hpq hne ↦ hpres1 p q hpq hne
-  have hsne : ∀ {a₁ b₁ a₂ b₂ : W₀}, s(a₁.1, b₁.1) ≠ s(a₂.1, b₂.1) → s(a₁, b₁) ≠ s(a₂, b₂) := by
+      H₁.Adj ⟨p.val, h01_sub p.property⟩ ⟨q.val, h01_sub q.property⟩ :=
+          fun {p q} hpq hne ↦ hpres1 p q hpq hne
+  have hsne : ∀ {a₁ b₁ a₂ b₂ : W₀}, s(a₁.val, b₁.val) ≠ s(a₂.val, b₂.val) →
+      s(a₁, b₁) ≠ s(a₂, b₂) := by
     intro a₁ b₁ a₂ b₂ hne heq
     rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact hne rfl
     · exact hne Sym2.eq_swap
-  have h12_adj : H₁.Adj ⟨w1.1, h01_sub w1.2⟩ ⟨w2.1, h01_sub w2.2⟩ :=
+  have h12_adj : H₁.Adj ⟨w1.val, h01_sub w1.property⟩ ⟨w2.val, h01_sub w2.property⟩ :=
     hstep_adj (fun h' ↦ hv12 (congrArg Subtype.val h'))
       (hsne (by simp [w0, w1, w2, hv01.symm, hv02.symm, hv12.symm]))
   have hint_R12 : ∀ z ∈ R12.support, z ∈ W₁ → z = v₁ ∨ z = v₂ := by
@@ -453,10 +455,11 @@ theorem exists_base_subdivThreeConn [Infinite V] {G : SimpleGraph V}
     · exact Or.inl (h01_12 z hzR01 hz)
   obtain ⟨W₂, H₂, h12_sub, hmem2, hH₂, hpres2, _, hback2⟩ :=
     exists_subdivEdge_walk hH₁ h12_adj R12 hR12 hint_R12
-  have h20_adj1 : H₁.Adj ⟨w2.1, h01_sub w2.2⟩ ⟨w0.1, h01_sub w0.2⟩ :=
+  have h20_adj1 : H₁.Adj ⟨w2.val, h01_sub w2.property⟩ ⟨w0.val, h01_sub w0.property⟩ :=
     hstep_adj (fun h' ↦ hv02.symm (congrArg Subtype.val h'))
       (hsne (by simp [w0, w1, w2, hv02.symm, hv12.symm]))
-  have h20_adj2 : H₂.Adj ⟨w2.1, h12_sub (h01_sub w2.2)⟩ ⟨w0.1, h12_sub (h01_sub w0.2)⟩ :=
+  have h20_adj2 : H₂.Adj ⟨w2.val, h12_sub (h01_sub w2.property)⟩ ⟨w0.val, h12_sub
+      (h01_sub w0.property)⟩ :=
     hpres2 _ _ h20_adj1 (fun heq ↦ by
       rcases Sym2.eq_iff.mp heq with ⟨h1, _⟩ | ⟨_, h2⟩
       · exact hv12 (congrArg Subtype.val h1).symm
@@ -489,13 +492,14 @@ theorem exists_base_subdivThreeConn [Infinite V] {G : SimpleGraph V}
     · exact Or.inr (List.mem_toFinset.mpr (hR12_C z hz12))
     · exact Or.inr (List.mem_toFinset.mpr (hR20_C z hz20))
   have h03_sub : W₀ ⊆ W₃ := h01_sub.trans (h12_sub.trans h23_sub)
-  have hlift_x : ∀ (wi : W₀), wi.1 ≠ x →
-      H₃.Adj ⟨x₀.1, h03_sub x₀.2⟩ ⟨wi.1, h03_sub wi.2⟩ := by
+  have hlift_x : ∀ (wi : W₀), wi.val ≠ x →
+      H₃.Adj ⟨x₀.val, h03_sub x₀.property⟩ ⟨wi.val, h03_sub wi.property⟩ := by
     intro wi hne
-    have ha1 : H₁.Adj ⟨x₀.1, h01_sub x₀.2⟩ ⟨wi.1, h01_sub wi.2⟩ :=
+    have ha1 : H₁.Adj ⟨x₀.val, h01_sub x₀.property⟩ ⟨wi.val, h01_sub wi.property⟩ :=
       hpres1 x₀ wi (fun h' ↦ hne (congrArg Subtype.val h').symm) (hsne (by
         simp [x₀, w0, w1, hx_v0, hx_v1]))
-    have ha2 : H₂.Adj ⟨x₀.1, h12_sub (h01_sub x₀.2)⟩ ⟨wi.1, h12_sub (h01_sub wi.2)⟩ :=
+    have ha2 : H₂.Adj ⟨x₀.val, h12_sub (h01_sub x₀.property)⟩ ⟨wi.val, h12_sub
+        (h01_sub wi.property)⟩ :=
       hpres2 _ _ ha1 (fun heq ↦ by
         rcases Sym2.eq_iff.mp heq with ⟨h1, _⟩ | ⟨h1, _⟩
         · exact hx_v1 (congrArg Subtype.val h1)
@@ -511,7 +515,8 @@ theorem exists_base_subdivThreeConn [Infinite V] {G : SimpleGraph V}
     · exact Or.inr (hP0_U z hz hzU)
   obtain ⟨W₄, H₄, h34_sub, hmem4, hH₄, hpres4, _, hback4⟩ :=
     exists_subdivEdge_walk hH₃ (hlift_x w0 hx_v0.symm) P₀ hP₀ hint_P0
-  have hx1_4 : H₄.Adj ⟨x₀.1, h34_sub (h03_sub x₀.2)⟩ ⟨w1.1, h34_sub (h03_sub w1.2)⟩ :=
+  have hx1_4 : H₄.Adj ⟨x₀.val, h34_sub (h03_sub x₀.property)⟩ ⟨w1.val, h34_sub
+      (h03_sub w1.property)⟩ :=
     hpres4 _ _ (hlift_x w1 hx_v1.symm) (fun heq ↦ by
       rcases Sym2.eq_iff.mp heq with ⟨_, h2⟩ | ⟨h1, _⟩
       · exact hv01 (congrArg Subtype.val h2).symm
@@ -526,13 +531,14 @@ theorem exists_base_subdivThreeConn [Infinite V] {G : SimpleGraph V}
     · exact Or.inl (hdisj hi01.symm z (by simpa [P₁] using hz) (by simpa [P₀] using hzP0))
   obtain ⟨W₅, H₅, h45_sub, hmem5, hH₅, hpres5, _, hback5⟩ :=
     exists_subdivEdge_walk hH₄ hx1_4 P₁ hP₁ hint_P1
-  have hx2_4 : H₄.Adj ⟨x₀.1, h34_sub (h03_sub x₀.2)⟩ ⟨w2.1, h34_sub (h03_sub w2.2)⟩ :=
+  have hx2_4 : H₄.Adj ⟨x₀.val, h34_sub (h03_sub x₀.property)⟩ ⟨w2.val, h34_sub
+      (h03_sub w2.property)⟩ :=
     hpres4 _ _ (hlift_x w2 hx_v2.symm) (fun heq ↦ by
       rcases Sym2.eq_iff.mp heq with ⟨_, h2⟩ | ⟨h1, _⟩
       · exact hv02 (congrArg Subtype.val h2).symm
       · exact hx_v0 (congrArg Subtype.val h1))
-  have hx2_5 : H₅.Adj ⟨x₀.1, h45_sub (h34_sub (h03_sub x₀.2))⟩
-      ⟨w2.1, h45_sub (h34_sub (h03_sub w2.2))⟩ :=
+  have hx2_5 : H₅.Adj ⟨x₀.val, h45_sub (h34_sub (h03_sub x₀.property))⟩
+      ⟨w2.val, h45_sub (h34_sub (h03_sub w2.property))⟩ :=
     hpres5 _ _ hx2_4 (fun heq ↦ by
       rcases Sym2.eq_iff.mp heq with ⟨_, h2⟩ | ⟨h1, _⟩
       · exact hv12 (congrArg Subtype.val h2).symm
@@ -550,13 +556,13 @@ theorem exists_base_subdivThreeConn [Infinite V] {G : SimpleGraph V}
     exists_subdivEdge_walk hH₅ hx2_5 P₂ hP₂ hint_P2
   refine ⟨W₆, H₆, hH₆, fun p q hpq ↦ ?_⟩
   rcases hback6 p q hpq with ⟨hp5, hq5, h5, hne6⟩ | hP2e
-  · rcases hback5 ⟨p.1, hp5⟩ ⟨q.1, hq5⟩ h5 with ⟨hp4, hq4, h4, hne5⟩ | hP1e
-    · rcases hback4 ⟨p.1, hp4⟩ ⟨q.1, hq4⟩ h4 with ⟨hp3, hq3, h3', hne4⟩ | hP0e
-      · rcases hback3 ⟨p.1, hp3⟩ ⟨q.1, hq3⟩ h3' with ⟨hp2, hq2, h2, hne3⟩ | hR20e
-        · rcases hback2 ⟨p.1, hp2⟩ ⟨q.1, hq2⟩ h2 with ⟨hp1, hq1, h1, hne2⟩ | hR12e
-          · rcases hback1 ⟨p.1, hp1⟩ ⟨q.1, hq1⟩ h1 with ⟨hp0, hq0, h0, hne1⟩ | hR01e
+  · rcases hback5 ⟨p.val, hp5⟩ ⟨q.val, hq5⟩ h5 with ⟨hp4, hq4, h4, hne5⟩ | hP1e
+    · rcases hback4 ⟨p.val, hp4⟩ ⟨q.val, hq4⟩ h4 with ⟨hp3, hq3, h3', hne4⟩ | hP0e
+      · rcases hback3 ⟨p.val, hp3⟩ ⟨q.val, hq3⟩ h3' with ⟨hp2, hq2, h2, hne3⟩ | hR20e
+        · rcases hback2 ⟨p.val, hp2⟩ ⟨q.val, hq2⟩ h2 with ⟨hp1, hq1, h1, hne2⟩ | hR12e
+          · rcases hback1 ⟨p.val, hp1⟩ ⟨q.val, hq1⟩ h1 with ⟨hp0, hq0, h0, hne1⟩ | hR01e
             · exfalso
-              have hne : p.1 ≠ q.1 := fun h ↦ h0 (Subtype.ext h)
+              have hne : p.val ≠ q.val := fun h ↦ h0 (Subtype.ext h)
               simp only [W₀, Finset.mem_insert, Finset.mem_singleton] at hp0 hq0
               rcases hp0 with hpx | hpv0 | hpv1 | hpv2 <;>
                 rcases hq0 with hqx | hqv0 | hqv1 | hqv2
@@ -576,12 +582,12 @@ theorem exists_base_subdivThreeConn [Infinite V] {G : SimpleGraph V}
               · exact hne3 (Sym2.eq_iff.mpr (Or.inl ⟨hpv2, hqv0⟩))
               · exact hne2 (Sym2.eq_iff.mpr (Or.inr ⟨hpv2, hqv1⟩))
               · exact hne (hpv2.trans hqv2.symm)
-            · change G.Adj p.1 q.1; exact Walk.adj_of_mem_edges R01 hR01e
-          · change G.Adj p.1 q.1; exact Walk.adj_of_mem_edges R12 hR12e
-        · change G.Adj p.1 q.1; exact Walk.adj_of_mem_edges R20 hR20e
-      · change G.Adj p.1 q.1; exact Walk.adj_of_mem_edges P₀ hP0e
-    · change G.Adj p.1 q.1; exact Walk.adj_of_mem_edges P₁ hP1e
-  · change G.Adj p.1 q.1; exact Walk.adj_of_mem_edges P₂ hP2e
+            · change G.Adj p.val q.val; exact Walk.adj_of_mem_edges R01 hR01e
+          · change G.Adj p.val q.val; exact Walk.adj_of_mem_edges R12 hR12e
+        · change G.Adj p.val q.val; exact Walk.adj_of_mem_edges R20 hR20e
+      · change G.Adj p.val q.val; exact Walk.adj_of_mem_edges P₀ hP0e
+    · change G.Adj p.val q.val; exact Walk.adj_of_mem_edges P₁ hP1e
+  · change G.Adj p.val q.val; exact Walk.adj_of_mem_edges P₂ hP2e
 
 /-- Any finite `IsSubdivThreeConn` subgraph of an infinite 3-vertex-connected graph `G` can be
 extended to a finite `IsSubdivThreeConn` subgraph covering a prescribed vertex `x : V`. -/
@@ -595,10 +601,10 @@ theorem exists_subdivThreeConn_cover_vertex {G : SimpleGraph V}
   · exact ⟨W, H, subgraphExtends_refl H, h, hG, hxW⟩
   have hstep : ∀ (n : ℕ) (W : Finset V) (H : SimpleGraph W),
       IsSubdivThreeConn H → H ≤ G.induce (W : Set V) → x ∉ W →
-      ∀ (u : Fin 3 → W) (P : ∀ i : Fin 3, G.Walk x (u i).1),
+      ∀ (u : Fin 3 → W) (P : ∀ i : Fin 3, G.Walk x (u i).val),
         Function.Injective u →
         (∀ i, (P i).IsPath) →
-        (∀ i, ∀ z ∈ (P i).support, z ∈ W → z = (u i).1) →
+        (∀ i, ∀ z ∈ (P i).support, z ∈ W → z = (u i).val) →
         (Pairwise fun i j ↦ ∀ z ∈ (P i).support, z ∈ (P j).support → z = x) →
         (∀ (x₀ y₀ : W) (q : H.Walk x₀ y₀),
           ¬ H.HasDegTwo x₀ → ¬ H.HasDegTwo y₀ → q.IsPath →
@@ -612,10 +618,10 @@ theorem exists_subdivThreeConn_cover_vertex {G : SimpleGraph V}
       intro W H h hG hxW u P hu_inj hP hPW hdisj hbound
       by_cases hpair : ∃ i j : Fin 3, i ≠ j ∧ ¬ H.SameBranchPath (u i) (u j)
       · obtain ⟨i, j, hij, hnsbp⟩ := hpair
-        let p : G.Walk (u i).1 (u j).1 := (P i).reverse.append (P j)
+        let p : G.Walk (u i).val (u j).val := (P i).reverse.append (P j)
         have hp : p.IsPath := isPath_reverse_append_of_inter_eq (P i) (P j) (hP i) (hP j)
           (hdisj hij)
-        have hint : ∀ z ∈ p.support, z ∈ W → z = (u i).1 ∨ z = (u j).1 := by
+        have hint : ∀ z ∈ p.support, z ∈ W → z = (u i).val ∨ z = (u j).val := by
           intro z hz hzW
           rw [Walk.mem_support_append_iff] at hz
           rcases hz with hz1 | hz2
@@ -659,12 +665,12 @@ theorem exists_subdivThreeConn_cover_vertex {G : SimpleGraph V}
           · obtain ⟨z₀, hz₀_R, hz₀_nW, j₀, hz₀_Pj0⟩ := hhit
             have hz₀_rev : z₀ ∈ R.reverse.support :=
               Walk.support_reverse R ▸ List.mem_reverse.mpr hz₀_R
-            let Rpre : G.Walk b₁.1 z₀ := R.reverse.takeUntil z₀ hz₀_rev
+            let Rpre : G.Walk b₁.val z₀ := R.reverse.takeUntil z₀ hz₀_rev
             have hRpre_path : Rpre.IsPath := hR_path.reverse.takeUntil hz₀_rev
             obtain ⟨v, hv_pre, ⟨hv_nW, j, hv_Pj⟩, hfirst_v⟩ :=
               exists_first_mem_walk (P := fun z ↦ z ∉ W ∧ ∃ k : Fin 3, z ∈ (P k).support)
                 Rpre hRpre_path ⟨hz₀_nW, j₀, hz₀_Pj0⟩
-            let R₂ : G.Walk v b₁.1 := (Rpre.takeUntil v hv_pre).reverse
+            let R₂ : G.Walk v b₁.val := (Rpre.takeUntil v hv_pre).reverse
             have hR₂_path : R₂.IsPath := (hRpre_path.takeUntil hv_pre).reverse
             have hR₂_sub_pre : ∀ w ∈ R₂.support, w ∈ Rpre.support := fun w hw ↦
               Walk.support_takeUntil_subset_support Rpre hv_pre
@@ -672,10 +678,10 @@ theorem exists_subdivThreeConn_cover_vertex {G : SimpleGraph V}
             have hR₂_sub_R : ∀ w ∈ R₂.support, w ∈ R.support := fun w hw ↦
               List.mem_reverse.mp (Walk.support_reverse R ▸
                 Walk.support_takeUntil_subset_support R.reverse hz₀_rev (hR₂_sub_pre w hw))
-            have ha₁_not_R₂ : a₁.1 ∉ R₂.support := fun hm ↦
+            have ha₁_not_R₂ : a₁.val ∉ R₂.support := fun hm ↦
               end_notMem_support_takeUntil R.reverse hR_path.reverse hz₀_rev
-                (fun h' ↦ hz₀_nW (h' ▸ a₁.2)) (hR₂_sub_pre a₁.1 hm)
-            have hR₂_W : ∀ w ∈ R₂.support, w ∈ W → w = b₁.1 := fun w hw hwW ↦
+                (fun h' ↦ hz₀_nW (h' ▸ a₁.property)) (hR₂_sub_pre a₁.val hm)
+            have hR₂_W : ∀ w ∈ R₂.support, w ∈ W → w = b₁.val := fun w hw hwW ↦
               (hR_int w (hR₂_sub_R w hw) hwW).resolve_left (fun h' ↦ ha₁_not_R₂ (h' ▸ hw))
             have hR₂_first : ∀ w ∈ R₂.support, w ∉ W →
                 (∃ k : Fin 3, w ∈ (P k).support) → w = v := fun w hw hwW hk ↦
@@ -684,13 +690,13 @@ theorem exists_subdivThreeConn_cover_vertex {G : SimpleGraph V}
             have hPj_pre : Pj_pre.IsPath := (hP j).takeUntil hv_Pj
             have hPj_pre_noW : ∀ w ∈ Pj_pre.support, w ∉ W := by
               intro w hw hwW
-              have hw_eq : w = (u j).1 :=
+              have hw_eq : w = (u j).val :=
                 hPW j w (Walk.support_takeUntil_subset_support (P j) hv_Pj hw) hwW
               have hw_mem : w ∈ ((P j).takeUntil v hv_Pj).support := hw
               rw [hw_eq] at hw_mem
               exact end_notMem_support_takeUntil (P j) (hP j) hv_Pj
-                (fun h' ↦ hv_nW (h' ▸ (u j).2)) hw_mem
-            let P_new : G.Walk x b₁.1 := Pj_pre.append R₂
+                (fun h' ↦ hv_nW (h' ▸ (u j).property)) hw_mem
+            let P_new : G.Walk x b₁.val := Pj_pre.append R₂
             have hP_new_path : P_new.IsPath := by
               have hp0 : (Pj_pre.reverse.reverse.append R₂).IsPath :=
                 isPath_reverse_append_of_inter_eq Pj_pre.reverse R₂ hPj_pre.reverse hR₂_path
@@ -700,7 +706,7 @@ theorem exists_subdivThreeConn_cover_vertex {G : SimpleGraph V}
                     exact hR₂_first w hw2 (hPj_pre_noW w hw1')
                       ⟨j, Walk.support_takeUntil_subset_support (P j) hv_Pj hw1'⟩)
               simpa [P_new] using hp0
-            have hP_new_W : ∀ w ∈ P_new.support, w ∈ W → w = b₁.1 := by
+            have hP_new_W : ∀ w ∈ P_new.support, w ∈ W → w = b₁.val := by
               intro w hw hwW
               rw [Walk.mem_support_append_iff] at hw
               rcases hw with hw1 | hw2
@@ -713,8 +719,8 @@ theorem exists_subdivThreeConn_cover_vertex {G : SimpleGraph V}
               rcases hwn with hw1 | hw2
               · exact hdisj hkj w hwk (Walk.support_takeUntil_subset_support (P j) hv_Pj hw1)
               · by_cases hwW : w ∈ W
-                · have h1 : w = (u k).1 := hPW k w hwk hwW
-                  have h2 : w = b₁.1 := hR₂_W w hw2 hwW
+                · have h1 : w = (u k).val := hPW k w hwk hwW
+                  have h2 : w = b₁.val := hR₂_W w hw2 hwW
                   exact (hb₁_out ((Subtype.ext (h2.symm.trans h1)) ▸ hall_in_q k)).elim
                 · have hwv : w = v := hR₂_first w hw2 hwW ⟨k, hwk⟩
                   exact hdisj hkj w hwk (hwv ▸ hv_Pj)
@@ -726,10 +732,10 @@ theorem exists_subdivThreeConn_cover_vertex {G : SimpleGraph V}
                   SubgraphExtends H H' ∧ IsSubdivThreeConn H' ∧
                     H' ≤ G.induce (W' : Set V) ∧ x ∈ W' := by
               intro k hkj hns
-              let p : G.Walk (u k).1 b₁.1 := (P k).reverse.append P_new
+              let p : G.Walk (u k).val b₁.val := (P k).reverse.append P_new
               have hp : p.IsPath := isPath_reverse_append_of_inter_eq (P k) P_new (hP k)
                 hP_new_path (hP_new_disj k hkj)
-              have hint : ∀ z ∈ p.support, z ∈ W → z = (u k).1 ∨ z = b₁.1 := by
+              have hint : ∀ z ∈ p.support, z ∈ W → z = (u k).val ∨ z = b₁.val := by
                 intro z hz hzW
                 rw [Walk.mem_support_append_iff] at hz
                 rcases hz with hz1 | hz2
@@ -806,7 +812,7 @@ theorem exists_subdivThreeConn_cover_vertex {G : SimpleGraph V}
                     | ⟨0, _⟩ => u k₁
                     | ⟨1, _⟩ => u k₂
                     | ⟨2, _⟩ => b₁
-                  let P' : ∀ idx : Fin 3, G.Walk x (u' idx).1 := fun idx ↦
+                  let P' : ∀ idx : Fin 3, G.Walk x (u' idx).val := fun idx ↦
                     match idx with
                     | ⟨0, _⟩ => P k₁
                     | ⟨1, _⟩ => P k₂
@@ -835,7 +841,7 @@ theorem exists_subdivThreeConn_cover_vertex {G : SimpleGraph V}
                     · exact hP k₁
                     · exact hP k₂
                     · exact hP_new_path
-                  have hPW' : ∀ idx : Fin 3, ∀ z ∈ (P' idx).support, z ∈ W → z = (u' idx).1 := by
+                  have hPW' : ∀ idx : Fin 3, ∀ z ∈ (P' idx).support, z ∈ W → z = (u' idx).val := by
                     intro idx; fin_cases idx
                     · exact hPW k₁
                     · exact hPW k₂
@@ -864,10 +870,10 @@ theorem exists_subdivThreeConn_cover_vertex {G : SimpleGraph V}
               rcases (hmem1 x).mp hm with hx1 | hxR
               · exact hxW hx1
               · exact hhit ⟨x, hxR, hxW, 0, Walk.start_mem_support (P 0)⟩
-            let u₁ : Fin 3 → W₁ := fun i ↦ ⟨(u i).1, hsub (u i).2⟩
+            let u₁ : Fin 3 → W₁ := fun i ↦ ⟨(u i).val, hsub (u i).property⟩
             have hu₁_inj : Function.Injective u₁ :=
               fun a b hab ↦ hu_inj (Subtype.ext (by rw [Subtype.ext_iff] at hab; exact hab))
-            have hPW₁ : ∀ i : Fin 3, ∀ z ∈ (P i).support, z ∈ W₁ → z = (u₁ i).1 := by
+            have hPW₁ : ∀ i : Fin 3, ∀ z ∈ (P i).support, z ∈ W₁ → z = (u₁ i).val := by
               intro i z hz hz1
               rcases (hmem1 z).mp hz1 with hzW | hzR
               · exact hPW i z hz hzW
@@ -915,21 +921,21 @@ vertices. -/
 theorem exists_subdivThreeConn_cover_edge {G : SimpleGraph V}
     (h3 : G.IsVertexConnected 3) {W : Finset V} {H : SimpleGraph W}
     (h : IsSubdivThreeConn H) (hG : H ≤ G.induce (W : Set V))
-    {a b : W} (hab : G.Adj a.1 b.1) :
+    {a b : W} (hab : G.Adj a.val b.val) :
     ∃ (W' : Finset V) (H' : SimpleGraph W') (hext : SubgraphExtends H H'),
       IsSubdivThreeConn H' ∧ H' ≤ G.induce (W' : Set V) ∧
-      H'.Adj ⟨a.1, hext.1 a.2⟩ ⟨b.1, hext.1 b.2⟩ := by
+      H'.Adj ⟨a.val, hext.1 a.property⟩ ⟨b.val, hext.1 b.property⟩ := by
   classical
   have hstep : ∀ (n : ℕ) (W : Finset V) (H : SimpleGraph W),
       IsSubdivThreeConn H → H ≤ G.induce (W : Set V) →
-      ∀ (a b : W), G.Adj a.1 b.1 →
+      ∀ (a b : W), G.Adj a.val b.val →
       (∀ (x₀ y₀ : W) (q : H.Walk x₀ y₀),
         ¬ H.HasDegTwo x₀ → ¬ H.HasDegTwo y₀ → q.IsPath →
         (∀ z ∈ q.support, z ≠ x₀ → z ≠ y₀ → H.HasDegTwo z) →
         a ∈ q.support → b ∈ q.support → q.length ≤ n) →
       ∃ (W' : Finset V) (H' : SimpleGraph W') (hext : SubgraphExtends H H'),
         IsSubdivThreeConn H' ∧ H' ≤ G.induce (W' : Set V) ∧
-        H'.Adj ⟨a.1, hext.1 a.2⟩ ⟨b.1, hext.1 b.2⟩ := by
+        H'.Adj ⟨a.val, hext.1 a.property⟩ ⟨b.val, hext.1 b.property⟩ := by
     intro n
     induction n using Nat.strongRecOn with
     | _ n ih =>
@@ -987,18 +993,18 @@ theorem exists_subdivThreeConn_cover_edge {G : SimpleGraph V}
           have hbound₁ : ∀ (x₁ y₁ : W₁) (q₁ : H₁.Walk x₁ y₁),
               ¬ H₁.HasDegTwo x₁ → ¬ H₁.HasDegTwo y₁ → q₁.IsPath →
               (∀ z ∈ q₁.support, z ≠ x₁ → z ≠ y₁ → H₁.HasDegTwo z) →
-              ⟨a.1, hsub a.2⟩ ∈ q₁.support → ⟨b.1, hsub b.2⟩ ∈ q₁.support →
+              ⟨a.val, hsub a.property⟩ ∈ q₁.support → ⟨b.val, hsub b.property⟩ ∈ q₁.support →
               q₁.length ≤ q.length - 1 := by
             intro x₁ y₁ q₁ hx1 hy1 hq1 hq1_int ha1 hb1
             have hlt := hlt_split a b hab_ne ha_q hb_q x₁ y₁ q₁ hx1 hy1 hq1 hq1_int ha1 hb1
             omega
           obtain ⟨W', H', hext₁, hH', hG', hadj'⟩ :=
             ih (q.length - 1) (by omega) W₁ H₁ hH₁ hG₁
-              ⟨a.1, hsub a.2⟩ ⟨b.1, hsub b.2⟩ hab hbound₁
+              ⟨a.val, hsub a.property⟩ ⟨b.val, hsub b.property⟩ hab hbound₁
           exact ⟨W', H', SubgraphExtends.trans ⟨hsub, hpres1⟩ hext₁, hH', hG', hadj'⟩
-        · let p : G.Walk a.1 b.1 := Walk.cons hab Walk.nil
+        · let p : G.Walk a.val b.val := Walk.cons hab Walk.nil
           have hp : p.IsPath := Walk.IsPath.cons Walk.IsPath.nil (by simp [hab.ne])
-          have hint : ∀ z ∈ p.support, z ∈ W → z = a.1 ∨ z = b.1 := by
+          have hint : ∀ z ∈ p.support, z ∈ W → z = a.val ∨ z = b.val := by
             intro z hz _
             simp only [p, Walk.support_cons, Walk.support_nil, List.mem_cons,
               List.not_mem_nil, or_false] at hz
@@ -1024,7 +1030,7 @@ theorem exists_subdivThreeConn_extend {G : SimpleGraph V} [G.LocallyFinite]
     (h₀ : IsSubdivThreeConn H₀) (hG₀ : H₀ ≤ G.induce (W₀ : Set V)) (S : Finset V) :
     ∃ (W : Finset V) (H : SimpleGraph W),
       SubgraphExtends H₀ H ∧ IsSubdivThreeConn H ∧ H ≤ G.induce (W : Set V) ∧ S ⊆ W ∧
-      ∀ (u : W) (v : V), u.1 ∈ S → G.Adj u.1 v →
+      ∀ (u : W) (v : V), u.val ∈ S → G.Adj u.val v →
         ∃ hv : v ∈ W, H.Adj u ⟨v, hv⟩ := by
   classical
   let T : Finset V := S ∪ S.biUnion (fun v ↦ G.neighborFinset v)
@@ -1042,12 +1048,12 @@ theorem exists_subdivThreeConn_extend {G : SimpleGraph V} [G.LocallyFinite]
       exact Finset.insert_subset hxW₂ (hA.trans hext₂.1)
   obtain ⟨W₁, H₁, hext₁, hH₁, hG₁, hT⟩ := hcover_set T
   let E : Finset (W₁ × W₁) :=
-    (Finset.univ.product Finset.univ).filter fun p ↦ G.Adj p.1.1 p.2.1
+    (Finset.univ.product Finset.univ).filter fun p ↦ G.Adj p.1.val p.2.val
   have hcover_edges : ∀ (F : Finset (W₁ × W₁)),
-      (∀ p ∈ F, G.Adj p.1.1 p.2.1) →
+      (∀ p ∈ F, G.Adj p.1.val p.2.val) →
       ∃ (W : Finset V) (H : SimpleGraph W) (hext : SubgraphExtends H₁ H),
         IsSubdivThreeConn H ∧ H ≤ G.induce (W : Set V) ∧
-        ∀ p ∈ F, H.Adj ⟨p.1.1, hext.1 p.1.2⟩ ⟨p.2.1, hext.1 p.2.2⟩ := by
+        ∀ p ∈ F, H.Adj ⟨p.1.val, hext.1 p.1.property⟩ ⟨p.2.val, hext.1 p.2.property⟩ := by
     intro F
     induction F using Finset.induction_on with
     | empty =>
@@ -1057,10 +1063,10 @@ theorem exists_subdivThreeConn_extend {G : SimpleGraph V} [G.LocallyFinite]
       intro hF
       obtain ⟨W₂, H₂, hext₂, hH₂, hG₂, hprev⟩ :=
         ih (fun p hp ↦ hF p (Finset.mem_insert_of_mem hp))
-      have he_adj : G.Adj e.1.1 e.2.1 := hF e (Finset.mem_insert_self e F)
+      have he_adj : G.Adj e.1.val e.2.val := hF e (Finset.mem_insert_self e F)
       obtain ⟨W₃, H₃, hext₃, hH₃, hG₃, he_H3⟩ :=
         exists_subdivThreeConn_cover_edge h3 hH₂ hG₂
-          (a := ⟨e.1.1, hext₂.1 e.1.2⟩) (b := ⟨e.2.1, hext₂.1 e.2.2⟩) he_adj
+          (a := ⟨e.1.val, hext₂.1 e.1.property⟩) (b := ⟨e.2.val, hext₂.1 e.2.property⟩) he_adj
       refine ⟨W₃, H₃, SubgraphExtends.trans hext₂ hext₃, hH₃, hG₃, fun p hp ↦ ?_⟩
       rcases Finset.mem_insert.mp hp with rfl | hp'
       · exact he_H3
@@ -1070,11 +1076,11 @@ theorem exists_subdivThreeConn_extend {G : SimpleGraph V} [G.LocallyFinite]
   have hext : SubgraphExtends H₀ H := SubgraphExtends.trans hext₁ hext₂
   have hSW₁ : S ⊆ W₁ := Finset.subset_union_left.trans hT
   refine ⟨W, H, hext, hH, hG, hSW₁.trans hext₂.1, fun u v huS huv ↦ ?_⟩
-  have huW₁ : u.1 ∈ W₁ := hSW₁ huS
+  have huW₁ : u.val ∈ W₁ := hSW₁ huS
   have hvT : v ∈ T := Finset.mem_union_right S
-    (Finset.mem_biUnion.mpr ⟨u.1, huS, (mem_neighborFinset G u.1 v).mpr huv⟩)
+    (Finset.mem_biUnion.mpr ⟨u.val, huS, (mem_neighborFinset G u.val v).mpr huv⟩)
   have hvW₁ : v ∈ W₁ := hT hvT
-  have hpE : (⟨u.1, huW₁⟩, ⟨v, hvW₁⟩) ∈ E :=
+  have hpE : (⟨u.val, huW₁⟩, ⟨v, hvW₁⟩) ∈ E :=
     Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩, huv⟩
   exact ⟨hext₂.1 hvW₁, hE_adj _ hpE⟩
 

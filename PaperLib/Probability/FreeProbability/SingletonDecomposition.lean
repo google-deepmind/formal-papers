@@ -45,9 +45,9 @@ noncomputable def boxedSingletonSeries (f g : R⟦X⟧) : R⟦X⟧ :=
     | 0 => 0
     | n + 1 =>
       ∑ π : NoncrossingPartition (univ : Finset (Fin (n + 1))),
-        if ({0} : Finset (Fin (n + 1))) ∈ π.1.parts then
-          (∏ B ∈ π.1.parts.erase {0}, coeff #B f) *
-            ∏ C ∈ (kreweras π).1.parts, coeff #C g
+        if ({0} : Finset (Fin (n + 1))) ∈ π.val.parts then
+          (∏ B ∈ π.val.parts.erase {0}, coeff #B f) *
+            ∏ C ∈ (kreweras π).val.parts, coeff #C g
         else 0
 
 /-- Definitional unfolding of `PowerSeries.boxedSingletonSeries`. -/
@@ -56,9 +56,9 @@ theorem boxedSingletonSeries_def (f g : R⟦X⟧) :
       | 0 => 0
       | n + 1 =>
         ∑ π : NoncrossingPartition (univ : Finset (Fin (n + 1))),
-          if ({0} : Finset (Fin (n + 1))) ∈ π.1.parts then
-            (∏ B ∈ π.1.parts.erase {0}, coeff #B f) *
-              ∏ C ∈ (kreweras π).1.parts, coeff #C g
+          if ({0} : Finset (Fin (n + 1))) ∈ π.val.parts then
+            (∏ B ∈ π.val.parts.erase {0}, coeff #B f) *
+              ∏ C ∈ (kreweras π).val.parts, coeff #C g
           else 0 := (rfl)
 
 /-- The constant coefficient of `PowerSeries.boxedSingletonSeries f g` is `0`. -/
@@ -70,18 +70,18 @@ theorem boxedSingletonSeries_def (f g : R⟦X⟧) :
 theorem coeff_boxedSingletonSeries_succ (n : ℕ) (f g : R⟦X⟧) :
     coeff (n + 1) (boxedSingletonSeries f g) =
       ∑ π ∈ (univ : Finset (NoncrossingPartition (univ : Finset (Fin (n + 1))))).filter
-          (fun π ↦ ({0} : Finset (Fin (n + 1))) ∈ π.1.parts),
-        (∏ B ∈ π.1.parts.erase {0}, coeff #B f) *
-          ∏ C ∈ (kreweras π).1.parts, coeff #C g := by
+          (fun π ↦ ({0} : Finset (Fin (n + 1))) ∈ π.val.parts),
+        (∏ B ∈ π.val.parts.erase {0}, coeff #B f) *
+          ∏ C ∈ (kreweras π).val.parts, coeff #C g := by
   rw [boxedSingletonSeries_def, coeff_mk, sum_filter]
 
 /-- Coefficient formula for `PowerSeries.boxedSingletonSeries` at any nonzero degree `m ≠ 0`. -/
 theorem coeff_boxedSingletonSeries_of_ne_zero {m : ℕ} (hm : m ≠ 0) (f g : R⟦X⟧) :
     coeff m (boxedSingletonSeries f g) =
       ∑ π ∈ (univ : Finset (NoncrossingPartition (univ : Finset (Fin m)))).filter
-          (fun π ↦ ({⟨0, Nat.pos_of_ne_zero hm⟩} : Finset (Fin m)) ∈ π.1.parts),
-        (∏ B ∈ π.1.parts.erase {⟨0, Nat.pos_of_ne_zero hm⟩}, coeff #B f) *
-          ∏ C ∈ (kreweras π).1.parts, coeff #C g := by
+          (fun π ↦ ({⟨0, Nat.pos_of_ne_zero hm⟩} : Finset (Fin m)) ∈ π.val.parts),
+        (∏ B ∈ π.val.parts.erase {⟨0, Nat.pos_of_ne_zero hm⟩}, coeff #B f) *
+          ∏ C ∈ (kreweras π).val.parts, coeff #C g := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
   exact coeff_boxedSingletonSeries_succ n f g
 
@@ -102,22 +102,22 @@ private theorem prod_image_map_coeff {α β : Type*} [DecidableEq β] (e : α �
 
 private theorem singleton_zero_mem_parts_iff_last_mem_kreweras {k : ℕ}
     (σ : NoncrossingPartition (univ : Finset (Fin (k + 1)))) :
-    ({0} : Finset (Fin (k + 1))) ∈ σ.1.parts ↔ Fin.last k ∈ (kreweras σ).1.part 0 := by
-  have hpart : ({0} : Finset (Fin (k + 1))) ∈ σ.1.parts ↔ σ.1.part 0 = {0} :=
-    ⟨fun h ↦ σ.1.part_eq_of_mem h (mem_singleton_self 0),
-     fun h ↦ h ▸ σ.1.part_mem.2 (mem_univ 0)⟩
+    ({0} : Finset (Fin (k + 1))) ∈ σ.val.parts ↔ Fin.last k ∈ (kreweras σ).val.part 0 := by
+  have hpart : ({0} : Finset (Fin (k + 1))) ∈ σ.val.parts ↔ σ.val.part 0 = {0} :=
+    ⟨fun h ↦ σ.val.part_eq_of_mem h (mem_singleton_self 0),
+     fun h ↦ h ▸ σ.val.part_mem.2 (mem_univ 0)⟩
   rw [hpart, coe_kreweras, Finpartition.mem_part_kreweras_iff]
   simp only [mem_univ, true_and, Set.uIoc_of_le (Fin.zero_le (Fin.last k)), Set.mem_Ioc,
     Fin.pos_iff_ne_zero, Fin.le_last, and_true]
-  exact ⟨fun h0 x y hy hx0 hy0 ↦ hx0 <| mem_singleton.1 <| h0 ▸ (hy0 ▸ σ.1.mem_part_comm.1 hy),
+  exact ⟨fun h0 x y hy hx0 hy0 ↦ hx0 <| mem_singleton.1 <| h0 ▸ (hy0 ▸ σ.val.mem_part_comm.1 hy),
     fun h ↦ Finset.ext fun x ↦ by
       rw [mem_singleton]
-      exact ⟨fun hx ↦ by_contra fun hx0 ↦ h x 0 (σ.1.mem_part_comm.1 hx) hx0 rfl,
-        by rintro rfl; exact σ.1.mem_part_self.2 (mem_univ 0)⟩⟩
+      exact ⟨fun hx ↦ by_contra fun hx0 ↦ h x 0 (σ.val.mem_part_comm.1 hx) hx0 rfl,
+        by rintro rfl; exact σ.val.mem_part_self.2 (mem_univ 0)⟩⟩
 
 private theorem last_mem_part_zero_iff_singleton_last_mem_kreweras {k : ℕ}
     (τ : NoncrossingPartition (univ : Finset (Fin (k + 1)))) :
-    Fin.last k ∈ τ.1.part 0 ↔ ({Fin.last k} : Finset (Fin (k + 1))) ∈ (kreweras τ).1.parts := by
+    Fin.last k ∈ τ.val.part 0 ↔ ({Fin.last k} : Finset (Fin (k + 1))) ∈ (kreweras τ).val.parts := by
   have hτ : kreweras (rotate (k + 1) (kreweras τ)) = τ := by
     rw [kreweras_rotate, kreweras_kreweras, OrderIso.apply_symm_apply]
   have h1 := singleton_zero_mem_parts_iff_last_mem_kreweras (rotate (k + 1) (kreweras τ))
@@ -133,19 +133,19 @@ private theorem last_mem_part_zero_iff_singleton_last_mem_kreweras {k : ℕ}
 
 private theorem card_singleton_zero_mem_parts (k : ℕ) :
     Fintype.card {σ : NoncrossingPartition (univ : Finset (Fin (k + 1))) //
-      ({0} : Finset (Fin (k + 1))) ∈ σ.1.parts} = catalan k := by
+      ({0} : Finset (Fin (k + 1))) ∈ σ.val.parts} = catalan k := by
   rw [Fintype.card_congr (singletonPartEquiv (mem_univ (0 : Fin (k + 1)))),
     card_eq_catalan, card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin,
     Nat.add_sub_cancel]
 
 private theorem card_last_mem_part_zero (k : ℕ) :
     Fintype.card {τ : NoncrossingPartition (univ : Finset (Fin (k + 1))) //
-      Fin.last k ∈ τ.1.part 0} = catalan k := by
-  let e := Equiv.ofBijective kreweras (kreweras_bijective (n := k + 1))
+      Fin.last k ∈ τ.val.part 0} = catalan k := by
+  let e := Equiv.ofBijective kreweras (kreweras_bijective (s := (univ : Finset (Fin (k + 1)))))
   have heq : {τ : NoncrossingPartition (univ : Finset (Fin (k + 1))) //
-      Fin.last k ∈ τ.1.part 0} ≃
+      Fin.last k ∈ τ.val.part 0} ≃
       {σ : NoncrossingPartition (univ : Finset (Fin (k + 1))) //
-        ({0} : Finset (Fin (k + 1))) ∈ σ.1.parts} :=
+        ({0} : Finset (Fin (k + 1))) ∈ σ.val.parts} :=
     e.symm.subtypeEquiv fun τ ↦ by
       have hk : kreweras (e.symm τ) = τ := e.apply_symm_apply τ
       rw [singleton_zero_mem_parts_iff_last_mem_kreweras, hk]
@@ -245,26 +245,28 @@ private theorem isNoncrossing_adjoinLast {a : ℕ}
 
 private theorem part_kreweras_adjoinLast_last {a : ℕ}
     (τ₀ : NoncrossingPartition (univ : Finset (Fin (a + 1)))) :
-    (kreweras ⟨adjoinLast τ₀.1, isNoncrossing_adjoinLast τ₀.2⟩).1.part (Fin.last (a + 1)) =
+    (kreweras ⟨adjoinLast τ₀.val, isNoncrossing_adjoinLast τ₀.property⟩).val.part (Fin.last (a +
+      1)) =
       {Fin.last (a + 1)} := by
   ext z; rw [coe_kreweras, Finpartition.mem_part_kreweras_iff, mem_singleton]
   simp only [mem_univ, true_and]
   refine ⟨fun h ↦ by_contra fun hne ↦ ?_, by rintro rfl; simp⟩
   have hlt : z < Fin.last (a + 1) := lt_of_le_of_ne (Fin.le_last z) hne
-  have h0l : (0 : Fin (a + 2)) ∈ (adjoinLast τ₀.1).part (Fin.last (a + 1)) := by
+  have h0l : (0 : Fin (a + 2)) ∈ (adjoinLast τ₀.val).part (Fin.last (a + 1)) := by
     rw [mem_part_adjoinLast_iff]; simp [adjoinLastKey]
   have hmem := h (Fin.last (a + 1)) 0 h0l (by simp [Set.uIoc_of_ge hlt.le, hlt])
   simp [Set.uIoc_of_ge hlt.le] at hmem
 
 private theorem part_kreweras_adjoinLast_castSucc {a : ℕ}
     (τ₀ : NoncrossingPartition (univ : Finset (Fin (a + 1)))) (x : Fin (a + 1)) :
-    (kreweras ⟨adjoinLast τ₀.1, isNoncrossing_adjoinLast τ₀.2⟩).1.part x.castSucc =
-      ((kreweras τ₀).1.part x).map Fin.castSuccEmb := by
+    (kreweras ⟨adjoinLast τ₀.val, isNoncrossing_adjoinLast τ₀.property⟩).val.part x.castSucc =
+      ((kreweras τ₀).val.part x).map Fin.castSuccEmb := by
   ext z; rw [mem_map]
   by_cases hz : z = Fin.last (a + 1)
   · subst hz
     refine ⟨fun h ↦ ?_, fun ⟨u, _, hu⟩ ↦ absurd hu (Fin.castSucc_ne_last u)⟩
-    have h' := (kreweras ⟨adjoinLast τ₀.1, isNoncrossing_adjoinLast τ₀.2⟩).1.mem_part_comm.1 h
+    have h' := (kreweras ⟨adjoinLast τ₀.val,
+      isNoncrossing_adjoinLast τ₀.property⟩).val.mem_part_comm.1 h
     rw [part_kreweras_adjoinLast_last, mem_singleton] at h'
     exact absurd h' (Fin.castSucc_ne_last x)
   · obtain ⟨y, rfl⟩ := Fin.eq_castSucc_of_ne_last hz
@@ -275,10 +277,10 @@ private theorem part_kreweras_adjoinLast_castSucc {a : ℕ}
       simp [Set.mem_uIoc]
     constructor
     · intro h u v hv hu
-      have huv : v.castSucc ∈ (adjoinLast τ₀.1).part u.castSucc := by
+      have huv : v.castSucc ∈ (adjoinLast τ₀.val).part u.castSucc := by
         rw [mem_part_adjoinLast_iff]
         simp only [adjoinLastKey, Fin.castSucc_ne_last, ↓reduceDIte, Fin.castPred_castSucc]
-        exact ((τ₀.1.mem_part_iff_part_eq_part (mem_univ v) (mem_univ u)).1 hv).symm
+        exact ((τ₀.val.mem_part_iff_part_eq_part (mem_univ v) (mem_univ u)).1 hv).symm
       exact (huIoc v).1 (h u.castSucc v.castSucc huv ((huIoc u).2 hu))
     · intro h u v hv hu
       have hul : u ≠ Fin.last (a + 1) := by
@@ -291,19 +293,19 @@ private theorem part_kreweras_adjoinLast_castSucc {a : ℕ}
       simp only [adjoinLastKey, Fin.castSucc_ne_last, ↓reduceDIte, Fin.castPred_castSucc] at hv
       by_cases hvl : v = Fin.last (a + 1)
       · subst hvl; simp only [↓reduceDIte] at hv
-        have h0u : (0 : Fin (a + 1)) ∈ τ₀.1.part u₀ := hv ▸ τ₀.1.mem_part_self.2 (mem_univ 0)
+        have h0u : (0 : Fin (a + 1)) ∈ τ₀.val.part u₀ := hv ▸ τ₀.val.mem_part_self.2 (mem_univ 0)
         have h0_mem := h u₀ 0 h0u hu₀
         simp [Set.mem_uIoc] at h0_mem
       · obtain ⟨v₀, rfl⟩ := Fin.eq_castSucc_of_ne_last hvl
         simp only [Fin.castSucc_ne_last, ↓reduceDIte, Fin.castPred_castSucc] at hv
         exact (huIoc v₀).2
-          (h u₀ v₀ ((τ₀.1.mem_part_iff_part_eq_part (mem_univ v₀) (mem_univ u₀)).2 hv.symm) hu₀)
+          (h u₀ v₀ ((τ₀.val.mem_part_iff_part_eq_part (mem_univ v₀) (mem_univ u₀)).2 hv.symm) hu₀)
 
 private theorem parts_kreweras_adjoinLast {a : ℕ}
     (τ₀ : NoncrossingPartition (univ : Finset (Fin (a + 1)))) :
-    (kreweras ⟨adjoinLast τ₀.1, isNoncrossing_adjoinLast τ₀.2⟩).1.parts =
-      insert {Fin.last (a + 1)} ((kreweras τ₀).1.parts.image (Finset.map Fin.castSuccEmb)) := by
-  let K := (kreweras ⟨adjoinLast τ₀.1, isNoncrossing_adjoinLast τ₀.2⟩).1
+    (kreweras ⟨adjoinLast τ₀.val, isNoncrossing_adjoinLast τ₀.property⟩).val.parts =
+      insert {Fin.last (a + 1)} ((kreweras τ₀).val.parts.image (Finset.map Fin.castSuccEmb)) := by
+  let K := (kreweras ⟨adjoinLast τ₀.val, isNoncrossing_adjoinLast τ₀.property⟩).val
   ext D; simp only [mem_insert, mem_image]
   constructor
   · intro hD
@@ -312,79 +314,79 @@ private theorem parts_kreweras_adjoinLast {a : ℕ}
     by_cases hz : z = Fin.last (a + 1)
     · subst hz; exact Or.inl (hDz.trans (part_kreweras_adjoinLast_last τ₀))
     · obtain ⟨x, rfl⟩ := Fin.eq_castSucc_of_ne_last hz
-      exact Or.inr ⟨(kreweras τ₀).1.part x, (kreweras τ₀).1.part_mem.2 (mem_univ x),
+      exact Or.inr ⟨(kreweras τ₀).val.part x, (kreweras τ₀).val.part_mem.2 (mem_univ x),
         (part_kreweras_adjoinLast_castSucc τ₀ x).symm.trans hDz.symm⟩
   · rintro (rfl | ⟨B, hB, rfl⟩)
     · rw [← part_kreweras_adjoinLast_last τ₀]; exact K.part_mem.2 (mem_univ _)
-    · obtain ⟨x, hxB⟩ := (kreweras τ₀).1.nonempty_of_mem_parts hB
-      rw [← (kreweras τ₀).1.part_eq_of_mem hB hxB, ← part_kreweras_adjoinLast_castSucc τ₀ x]
+    · obtain ⟨x, hxB⟩ := (kreweras τ₀).val.nonempty_of_mem_parts hB
+      rw [← (kreweras τ₀).val.part_eq_of_mem hB hxB, ← part_kreweras_adjoinLast_castSucc τ₀ x]
       exact K.part_mem.2 (mem_univ _)
 
 private def adjoinLastNC {a : ℕ} (τ₀ : NoncrossingPartition (univ : Finset (Fin (a + 1)))) :
-    {τ : NoncrossingPartition (univ : Finset (Fin (a + 2))) // Fin.last (a + 1) ∈ τ.1.part 0} :=
-  ⟨⟨adjoinLast τ₀.1, isNoncrossing_adjoinLast τ₀.2⟩, by
-    change Fin.last (a + 1) ∈ (adjoinLast τ₀.1).part 0
+    {τ : NoncrossingPartition (univ : Finset (Fin (a + 2))) // Fin.last (a + 1) ∈ τ.val.part 0} :=
+  ⟨⟨adjoinLast τ₀.val, isNoncrossing_adjoinLast τ₀.property⟩, by
+    change Fin.last (a + 1) ∈ (adjoinLast τ₀.val).part 0
     rw [part_zero_adjoinLast]; exact mem_insert_self _ _⟩
 
 private theorem bijective_adjoinLastNC (a : ℕ) :
     Function.Bijective (adjoinLastNC (a := a)) := by
   refine (Fintype.bijective_iff_injective_and_card _).2 ⟨?_, ?_⟩
   · intro τ₁ τ₂ h
-    have hp : adjoinLast τ₁.1 = adjoinLast τ₂.1 := congrArg (fun x ↦ x.1.1) h
+    have hp : adjoinLast τ₁.val = adjoinLast τ₂.val := congrArg (fun x ↦ x.val.val) h
     refine Subtype.ext <| Finpartition.ext_of_part fun x _ ↦ ?_
     ext y
     have hmem (τ₀ : NoncrossingPartition (univ : Finset (Fin (a + 1)))) :
-        y ∈ τ₀.1.part x ↔ y.castSucc ∈ (adjoinLast τ₀.1).part x.castSucc := by
+        y ∈ τ₀.val.part x ↔ y.castSucc ∈ (adjoinLast τ₀.val).part x.castSucc := by
       rw [mem_part_adjoinLast_iff]
       simp only [adjoinLastKey, Fin.castSucc_ne_last, ↓reduceDIte, Fin.castPred_castSucc]
-      exact ⟨fun h ↦ ((τ₀.1.mem_part_iff_part_eq_part (mem_univ y) (mem_univ x)).1 h).symm,
-        fun h ↦ (τ₀.1.mem_part_iff_part_eq_part (mem_univ y) (mem_univ x)).2 h.symm⟩
+      exact ⟨fun h ↦ ((τ₀.val.mem_part_iff_part_eq_part (mem_univ y) (mem_univ x)).1 h).symm,
+        fun h ↦ (τ₀.val.mem_part_iff_part_eq_part (mem_univ y) (mem_univ x)).2 h.symm⟩
     rw [hmem τ₁, hmem τ₂, hp]
   · rw [card_fin_eq_catalan, card_last_mem_part_zero]
 
-private def embL (m : ℕ) (k : Fin (m + 1)) : Fin (k.1 + 1) ↪ Fin (m + 1) :=
+private def embL (m : ℕ) (k : Fin (m + 1)) : Fin (k.val + 1) ↪ Fin (m + 1) :=
   Fin.castLEEmb (Nat.succ_le_of_lt k.isLt)
 
-private def embR (m : ℕ) (k : Fin (m + 1)) : Fin (m - k.1 + 1) ↪ Fin (m + 1) :=
-  (Fin.natAddEmb k.1).trans (finCongr (by omega)).toEmbedding
+private def embR (m : ℕ) (k : Fin (m + 1)) : Fin (m - k.val + 1) ↪ Fin (m + 1) :=
+  (Fin.natAddEmb k.val).trans (finCongr (by omega)).toEmbedding
 
-@[simp] private theorem val_embL (m : ℕ) (k : Fin (m + 1)) (x : Fin (k.1 + 1)) :
-    (embL m k x).1 = x.1 := rfl
+@[simp] private theorem val_embL (m : ℕ) (k : Fin (m + 1)) (x : Fin (k.val + 1)) :
+    (embL m k x).val = x.val := rfl
 
-@[simp] private theorem val_embR (m : ℕ) (k : Fin (m + 1)) (u : Fin (m - k.1 + 1)) :
-    (embR m k u).1 = k.1 + u.1 := rfl
+@[simp] private theorem val_embR (m : ℕ) (k : Fin (m + 1)) (u : Fin (m - k.val + 1)) :
+    (embR m k u).val = k.val + u.val := rfl
 
 private def juxtMaxKey {m : ℕ} (k : Fin (m + 1))
-    (P : Finpartition (univ : Finset (Fin (k.1 + 1))))
-    (Q : Finpartition (univ : Finset (Fin (m - k.1 + 1))))
-    (z : Fin (m + 1)) : Finset (Fin (k.1 + 1)) ⊕ Finset (Fin (m - k.1 + 1)) :=
-  if hz : z.1 ≤ k.1 then Sum.inl (P.part ⟨z.1, Nat.lt_succ_of_le hz⟩)
-  else Sum.inr (Q.part ⟨z.1 - k.1, by omega⟩)
+    (P : Finpartition (univ : Finset (Fin (k.val + 1))))
+    (Q : Finpartition (univ : Finset (Fin (m - k.val + 1))))
+    (z : Fin (m + 1)) : Finset (Fin (k.val + 1)) ⊕ Finset (Fin (m - k.val + 1)) :=
+  if hz : z.val ≤ k.val then Sum.inl (P.part ⟨z.val, Nat.lt_succ_of_le hz⟩)
+  else Sum.inr (Q.part ⟨z.val - k.val, by omega⟩)
 
 private def juxtMax {m : ℕ} (k : Fin (m + 1))
-    (P : Finpartition (univ : Finset (Fin (k.1 + 1))))
-    (Q : Finpartition (univ : Finset (Fin (m - k.1 + 1)))) :
+    (P : Finpartition (univ : Finset (Fin (k.val + 1))))
+    (Q : Finpartition (univ : Finset (Fin (m - k.val + 1)))) :
     Finpartition (univ : Finset (Fin (m + 1))) :=
   @Finpartition.ofSetoid _ _ _ (Setoid.ker (juxtMaxKey k P Q))
     fun x y ↦ decEq (juxtMaxKey k P Q x) (juxtMaxKey k P Q y)
 
 private theorem mem_part_juxtMax_iff {m : ℕ} (k : Fin (m + 1))
-    (P : Finpartition (univ : Finset (Fin (k.1 + 1))))
-    (Q : Finpartition (univ : Finset (Fin (m - k.1 + 1)))) {x y : Fin (m + 1)} :
+    (P : Finpartition (univ : Finset (Fin (k.val + 1))))
+    (Q : Finpartition (univ : Finset (Fin (m - k.val + 1)))) {x y : Fin (m + 1)} :
     y ∈ (juxtMax k P Q).part x ↔ juxtMaxKey k P Q x = juxtMaxKey k P Q y := by
   let : DecidableRel (Setoid.ker (juxtMaxKey k P Q)).r :=
     fun u v ↦ decEq (juxtMaxKey k P Q u) (juxtMaxKey k P Q v)
   rw [juxtMax]; exact Finpartition.mem_part_ofSetoid_iff_rel
 
 private theorem part_juxtMax_embL {m : ℕ} (k : Fin (m + 1))
-    (P : Finpartition (univ : Finset (Fin (k.1 + 1))))
-    (Q : Finpartition (univ : Finset (Fin (m - k.1 + 1)))) (x : Fin (k.1 + 1)) :
+    (P : Finpartition (univ : Finset (Fin (k.val + 1))))
+    (Q : Finpartition (univ : Finset (Fin (m - k.val + 1)))) (x : Fin (k.val + 1)) :
     (juxtMax k P Q).part (embL m k x) = (P.part x).map (embL m k) := by
   ext z; rw [mem_part_juxtMax_iff, mem_map]
   have hx : juxtMaxKey k P Q (embL m k x) = Sum.inl (P.part x) := by
     simp [juxtMaxKey, Nat.le_of_lt_succ x.isLt]
-  rw [hx]; by_cases hz : z.1 ≤ k.1
-  · let y : Fin (k.1 + 1) := ⟨z.1, Nat.lt_succ_of_le hz⟩
+  rw [hx]; by_cases hz : z.val ≤ k.val
+  · let y : Fin (k.val + 1) := ⟨z.val, Nat.lt_succ_of_le hz⟩
     have hzy : embL m k y = z := Fin.ext rfl
     simp only [juxtMaxKey, hz, ↓reduceDIte, Sum.inl.injEq]
     exact ⟨fun hy ↦ ⟨y, (P.mem_part_iff_part_eq_part (mem_univ y) (mem_univ x)).2 hy.symm, hzy⟩,
@@ -396,23 +398,23 @@ private theorem part_juxtMax_embL {m : ℕ} (k : Fin (m + 1))
     exact hz (Nat.le_of_lt_succ y.isLt)
 
 private theorem part_juxtMax_embR {m : ℕ} (k : Fin (m + 1))
-    (P : Finpartition (univ : Finset (Fin (k.1 + 1))))
-    {Q : Finpartition (univ : Finset (Fin (m - k.1 + 1)))}
-    (hQ0 : ({0} : Finset (Fin (m - k.1 + 1))) ∈ Q.parts)
-    {u : Fin (m - k.1 + 1)} (hu : u ≠ 0) :
+    (P : Finpartition (univ : Finset (Fin (k.val + 1))))
+    {Q : Finpartition (univ : Finset (Fin (m - k.val + 1)))}
+    (hQ0 : ({0} : Finset (Fin (m - k.val + 1))) ∈ Q.parts)
+    {u : Fin (m - k.val + 1)} (hu : u ≠ 0) :
     (juxtMax k P Q).part (embR m k u) = (Q.part u).map (embR m k) := by
-  have hu_pos : 0 < u.1 := Fin.pos_iff_ne_zero.2 hu
+  have hu_pos : 0 < u.val := Fin.pos_iff_ne_zero.2 hu
   ext z; rw [mem_part_juxtMax_iff, mem_map]
-  have hku : ¬ (embR m k u).1 ≤ k.1 := by simp; omega
+  have hku : ¬ (embR m k u).val ≤ k.val := by simp; omega
   have hkey_u : juxtMaxKey k P Q (embR m k u) = Sum.inr (Q.part u) := by
     simp only [juxtMaxKey, hku, ↓reduceDIte, Sum.inr.injEq]; congr 1; ext; simp
-  rw [hkey_u]; by_cases hz : z.1 ≤ k.1
+  rw [hkey_u]; by_cases hz : z.val ≤ k.val
   · simp only [juxtMaxKey, hz, ↓reduceDIte, reduceCtorEq, false_iff]
     rintro ⟨v, hv, rfl⟩
     have hv0 : v = 0 := Fin.ext (by simp at hz; omega)
     have hu0_mem : u ∈ Q.part 0 := Q.mem_part_comm.1 (hv0 ▸ hv)
     exact hu (mem_singleton.1 ((Q.part_eq_of_mem hQ0 (mem_singleton_self 0)) ▸ hu0_mem))
-  · let v : Fin (m - k.1 + 1) := ⟨z.1 - k.1, by omega⟩
+  · let v : Fin (m - k.val + 1) := ⟨z.val - k.val, by omega⟩
     have hzv : embR m k v = z := Fin.ext (by simp [v]; omega)
     simp only [juxtMaxKey, hz, ↓reduceDIte, Sum.inr.injEq]
     exact ⟨fun hv ↦ ⟨v, (Q.mem_part_iff_part_eq_part (mem_univ v) (mem_univ u)).2 hv.symm, hzv⟩,
@@ -421,9 +423,9 @@ private theorem part_juxtMax_embR {m : ℕ} (k : Fin (m + 1))
         exact ((Q.mem_part_iff_part_eq_part (mem_univ v) (mem_univ u)).1 hv').symm⟩
 
 private theorem parts_juxtMax {m : ℕ} (k : Fin (m + 1))
-    (P : Finpartition (univ : Finset (Fin (k.1 + 1))))
-    {Q : Finpartition (univ : Finset (Fin (m - k.1 + 1)))}
-    (hQ0 : ({0} : Finset (Fin (m - k.1 + 1))) ∈ Q.parts) :
+    (P : Finpartition (univ : Finset (Fin (k.val + 1))))
+    {Q : Finpartition (univ : Finset (Fin (m - k.val + 1)))}
+    (hQ0 : ({0} : Finset (Fin (m - k.val + 1))) ∈ Q.parts) :
     (juxtMax k P Q).parts =
       P.parts.image (Finset.map (embL m k)) ∪
         (Q.parts.erase {0}).image (Finset.map (embR m k)) := by
@@ -432,11 +434,11 @@ private theorem parts_juxtMax {m : ℕ} (k : Fin (m + 1))
   · intro hD
     obtain ⟨z, hzD⟩ := (juxtMax k P Q).nonempty_of_mem_parts hD
     have hDz : D = (juxtMax k P Q).part z := ((juxtMax k P Q).part_eq_of_mem hD hzD).symm
-    by_cases hz : z.1 ≤ k.1
-    · let x : Fin (k.1 + 1) := ⟨z.1, Nat.lt_succ_of_le hz⟩
+    by_cases hz : z.val ≤ k.val
+    · let x : Fin (k.val + 1) := ⟨z.val, Nat.lt_succ_of_le hz⟩
       have hzx : embL m k x = z := Fin.ext rfl
       exact Or.inl ⟨P.part x, P.part_mem.2 (mem_univ x), by rw [hDz, ← hzx, part_juxtMax_embL]⟩
-    · let u : Fin (m - k.1 + 1) := ⟨z.1 - k.1, by omega⟩
+    · let u : Fin (m - k.val + 1) := ⟨z.val - k.val, by omega⟩
       have hu0 : u ≠ 0 := fun h ↦ by have := congrArg Fin.val h; dsimp [u] at this; omega
       have hzu : embR m k u = z := Fin.ext (by simp [u]; omega)
       have hQu0 : Q.part u ≠ {0} := fun h ↦
@@ -453,9 +455,9 @@ private theorem parts_juxtMax {m : ℕ} (k : Fin (m + 1))
       exact (juxtMax k P Q).part_mem.2 (mem_univ _)
 
 private theorem disjoint_juxtMax {m : ℕ} (k : Fin (m + 1))
-    (P : Finpartition (univ : Finset (Fin (k.1 + 1))))
-    (Q : Finpartition (univ : Finset (Fin (m - k.1 + 1))))
-    (hQ0 : ({0} : Finset (Fin (m - k.1 + 1))) ∈ Q.parts) :
+    (P : Finpartition (univ : Finset (Fin (k.val + 1))))
+    (Q : Finpartition (univ : Finset (Fin (m - k.val + 1))))
+    (hQ0 : ({0} : Finset (Fin (m - k.val + 1))) ∈ Q.parts) :
     Disjoint (P.parts.image (Finset.map (embL m k)))
       ((Q.parts.erase {0}).image (Finset.map (embR m k))) := by
   refine disjoint_left.2 fun D hDL hDR ↦ ?_
@@ -469,103 +471,104 @@ private theorem disjoint_juxtMax {m : ℕ} (k : Fin (m + 1))
   have := Fin.pos_iff_ne_zero.2 hu0; have := x.isLt; simp at hval; omega
 
 private theorem part_zero_juxtMax {m : ℕ} (k : Fin (m + 1))
-    (P : Finpartition (univ : Finset (Fin (k.1 + 1))))
-    (Q : Finpartition (univ : Finset (Fin (m - k.1 + 1)))) :
+    (P : Finpartition (univ : Finset (Fin (k.val + 1))))
+    (Q : Finpartition (univ : Finset (Fin (m - k.val + 1)))) :
     (juxtMax k P Q).part 0 = (P.part 0).map (embL m k) := by
   have h0 : embL m k 0 = 0 := Fin.ext rfl
   rw [← h0, part_juxtMax_embL]
 
 private theorem max_part_zero_juxtMax {m : ℕ} (k : Fin (m + 1))
-    {P : Finpartition (univ : Finset (Fin (k.1 + 1)))} (hP : Fin.last k.1 ∈ P.part 0)
-    (Q : Finpartition (univ : Finset (Fin (m - k.1 + 1)))) :
+    {P : Finpartition (univ : Finset (Fin (k.val + 1)))} (hP : Fin.last k.val ∈ P.part 0)
+    (Q : Finpartition (univ : Finset (Fin (m - k.val + 1)))) :
     ((juxtMax k P Q).part 0).max' ((juxtMax k P Q).part_nonempty.2 (mem_univ 0)) = k := by
   refine le_antisymm (max'_le _ _ _ fun z hz ↦ ?_) (le_max' _ _ ?_)
   · rw [part_zero_juxtMax] at hz
     obtain ⟨x, -, rfl⟩ := mem_map.1 hz
     exact Fin.le_def.2 (Nat.le_of_lt_succ x.isLt)
   · rw [part_zero_juxtMax, mem_map]
-    exact ⟨Fin.last k.1, hP, Fin.ext rfl⟩
+    exact ⟨Fin.last k.val, hP, Fin.ext rfl⟩
 
 private theorem isNoncrossing_juxtMax {m : ℕ} (k : Fin (m + 1))
-    {P : Finpartition (univ : Finset (Fin (k.1 + 1)))}
-    {Q : Finpartition (univ : Finset (Fin (m - k.1 + 1)))}
+    {P : Finpartition (univ : Finset (Fin (k.val + 1)))}
+    {Q : Finpartition (univ : Finset (Fin (m - k.val + 1)))}
     (hP : P.IsNoncrossing) (hQ : Q.IsNoncrossing) :
     (juxtMax k P Q).IsNoncrossing := by
   refine Finpartition.isNoncrossing_iff_part.2 fun a _ b _ c hac d hbd hab hbc hcd ↦ ?_
   symm; rw [← (juxtMax k P Q).mem_part_iff_part_eq_part (mem_univ b) (mem_univ a),
     mem_part_juxtMax_iff]
   rw [mem_part_juxtMax_iff] at hac hbd
-  by_cases hc : c.1 ≤ k.1
-  · have hb : b.1 ≤ k.1 := le_trans (le_of_lt hbc) hc
-    have ha : a.1 ≤ k.1 := le_trans (le_of_lt hab) hb
+  by_cases hc : c.val ≤ k.val
+  · have hb : b.val ≤ k.val := le_trans (le_of_lt hbc) hc
+    have ha : a.val ≤ k.val := le_trans (le_of_lt hab) hb
     simp only [juxtMaxKey, ha, hb, hc, ↓reduceDIte, Sum.inl.injEq] at hac hbd ⊢
-    by_cases hd : d.1 ≤ k.1
+    by_cases hd : d.val ≤ k.val
     · simp only [hd, ↓reduceDIte, Sum.inl.injEq] at hbd
       exact hP.part_eq_part (mem_univ _) (mem_univ _) hac hbd hab hbc hcd
     · simp only [hd, ↓reduceDIte, reduceCtorEq] at hbd
-  · by_cases ha : a.1 ≤ k.1
+  · by_cases ha : a.val ≤ k.val
     · simp only [juxtMaxKey, ha, hc, ↓reduceDIte, reduceCtorEq] at hac
-    · have hb : ¬ b.1 ≤ k.1 := fun h ↦ ha (le_trans (le_of_lt hab) h)
-      have hd : ¬ d.1 ≤ k.1 := fun h ↦ hc (le_trans (le_of_lt hcd) h)
+    · have hb : ¬ b.val ≤ k.val := fun h ↦ ha (le_trans (le_of_lt hab) h)
+      have hd : ¬ d.val ≤ k.val := fun h ↦ hc (le_trans (le_of_lt hcd) h)
       simp only [juxtMaxKey, ha, hb, hc, hd, ↓reduceDIte, Sum.inr.injEq] at hac hbd ⊢
       exact hQ.part_eq_part (mem_univ _) (mem_univ _) hac hbd
         (by rw [Fin.lt_def] at hab ⊢; dsimp; omega)
         (by rw [Fin.lt_def] at hbc ⊢; dsimp; omega)
         (by rw [Fin.lt_def] at hcd ⊢; dsimp; omega)
 
-private theorem uIoc_embL {m : ℕ} (k : Fin (m + 1)) (a x y : Fin (k.1 + 1)) :
+private theorem uIoc_embL {m : ℕ} (k : Fin (m + 1)) (a x y : Fin (k.val + 1)) :
     embL m k a ∈ Set.uIoc (embL m k x) (embL m k y) ↔ a ∈ Set.uIoc x y := by
   simp only [Set.mem_uIoc, Fin.lt_def, Fin.le_def, val_embL]
 
-private theorem uIoc_embR {m : ℕ} (k : Fin (m + 1)) (a u v : Fin (m - k.1 + 1)) :
+private theorem uIoc_embR {m : ℕ} (k : Fin (m + 1)) (a u v : Fin (m - k.val + 1)) :
     embR m k a ∈ Set.uIoc (embR m k u) (embR m k v) ↔ a ∈ Set.uIoc u v := by
   simp only [Set.mem_uIoc, Fin.lt_def, Fin.le_def, val_embR]; omega
 
 private theorem part_kreweras_juxtMax_embL {m : ℕ} (k : Fin (m + 1))
-    (τ : NoncrossingPartition (univ : Finset (Fin (k.1 + 1))))
-    (hτ : Fin.last k.1 ∈ τ.1.part 0)
-    (σ : NoncrossingPartition (univ : Finset (Fin (m - k.1 + 1))))
-    {x : Fin (k.1 + 1)} (hx : x ≠ Fin.last k.1) :
-    (kreweras ⟨juxtMax k τ.1 σ.1, isNoncrossing_juxtMax k τ.2 σ.2⟩).1.part (embL m k x) =
-      ((kreweras τ).1.part x).map (embL m k) := by
-  have hxk : x.1 < k.1 := Nat.lt_of_le_of_ne (Nat.le_of_lt_succ x.isLt) (fun h ↦ hx (Fin.ext h))
+    (τ : NoncrossingPartition (univ : Finset (Fin (k.val + 1))))
+    (hτ : Fin.last k.val ∈ τ.val.part 0)
+    (σ : NoncrossingPartition (univ : Finset (Fin (m - k.val + 1))))
+    {x : Fin (k.val + 1)} (hx : x ≠ Fin.last k.val) :
+    (kreweras ⟨juxtMax k τ.val σ.val,
+      isNoncrossing_juxtMax k τ.property σ.property⟩).val.part (embL m k x) =
+      ((kreweras τ).val.part x).map (embL m k) := by
+  have hxk : x.val < k.val := Nat.lt_of_le_of_ne (Nat.le_of_lt_succ x.isLt) (fun h ↦ hx (Fin.ext h))
   ext z; rw [coe_kreweras, Finpartition.mem_part_kreweras_iff, mem_map]
   simp only [mem_univ, true_and]
-  by_cases hz : z.1 < k.1
-  · let y : Fin (k.1 + 1) := ⟨z.1, by omega⟩
+  by_cases hz : z.val < k.val
+  · let y : Fin (k.val + 1) := ⟨z.val, by omega⟩
     have hzy : embL m k y = z := Fin.ext rfl
     constructor
     · intro h
       refine ⟨y, ?_, hzy⟩
       rw [coe_kreweras, Finpartition.mem_part_kreweras_iff]
       refine ⟨mem_univ x, mem_univ y, fun a b hb ha ↦ ?_⟩
-      have hab : embL m k b ∈ (juxtMax k τ.1 σ.1).part (embL m k a) := by
+      have hab : embL m k b ∈ (juxtMax k τ.val σ.val).part (embL m k a) := by
         rw [mem_part_juxtMax_iff]
         simp [juxtMaxKey, Nat.le_of_lt_succ a.isLt, Nat.le_of_lt_succ b.isLt,
-          ((τ.1.mem_part_iff_part_eq_part (mem_univ b) (mem_univ a)).1 hb).symm]
+          ((τ.val.mem_part_iff_part_eq_part (mem_univ b) (mem_univ a)).1 hb).symm]
       have hb' := h (embL m k a) (embL m k b) hab (hzy ▸ (uIoc_embL k a x y).2 ha)
       exact (uIoc_embL k b x y).1 (hzy.symm ▸ hb')
     · rintro ⟨y', hy', hy'z⟩
       obtain rfl : y' = y := (embL m k).injective (hy'z.trans hzy.symm)
       rw [coe_kreweras, Finpartition.mem_part_kreweras_iff] at hy'
-      intro a b hb ha; have hak : a.1 ≤ k.1 := by
+      intro a b hb ha; have hak : a.val ≤ k.val := by
         rw [← hzy, Set.mem_uIoc] at ha
         rcases ha with ⟨_, h2⟩ | ⟨_, h2⟩ <;> (rw [Fin.le_def] at h2; dsimp [y] at h2; omega)
       rw [mem_part_juxtMax_iff] at hb
-      have hbk : b.1 ≤ k.1 := by by_contra hbk; simp [juxtMaxKey, hak, hbk] at hb
+      have hbk : b.val ≤ k.val := by by_contra hbk; simp [juxtMaxKey, hak, hbk] at hb
       simp only [juxtMaxKey, hak, hbk, ↓reduceDIte, Sum.inl.injEq] at hb
-      let a₀ : Fin (k.1 + 1) := ⟨a.1, Nat.lt_succ_of_le hak⟩
-      let b₀ : Fin (k.1 + 1) := ⟨b.1, Nat.lt_succ_of_le hbk⟩
+      let a₀ : Fin (k.val + 1) := ⟨a.val, Nat.lt_succ_of_le hak⟩
+      let b₀ : Fin (k.val + 1) := ⟨b.val, Nat.lt_succ_of_le hbk⟩
       have ha₀ : a₀ ∈ Set.uIoc x y := (uIoc_embL k a₀ x y).1 (hzy.symm ▸ ha)
       have hb₀ := hy'.2.2 a₀ b₀
-        ((τ.1.mem_part_iff_part_eq_part (mem_univ b₀) (mem_univ a₀)).2 hb.symm) ha₀
+        ((τ.val.mem_part_iff_part_eq_part (mem_univ b₀) (mem_univ a₀)).2 hb.symm) ha₀
       exact hzy ▸ (uIoc_embL k b₀ x y).2 hb₀
   · constructor
     · intro h
-      exfalso; have hk0 : (0 : Fin (m + 1)) ∈ (juxtMax k τ.1 σ.1).part k := by
+      exfalso; have hk0 : (0 : Fin (m + 1)) ∈ (juxtMax k τ.val σ.val).part k := by
         rw [mem_part_juxtMax_iff]
         simp only [juxtMaxKey, le_rfl, Fin.val_zero, Nat.zero_le, ↓reduceDIte, Sum.inl.injEq]
-        exact (τ.1.mem_part_iff_part_eq_part (mem_univ (Fin.last k.1)) (mem_univ 0)).1 hτ
+        exact (τ.val.mem_part_iff_part_eq_part (mem_univ (Fin.last k.val)) (mem_univ 0)).1 hτ
       have hk_in : k ∈ Set.uIoc (embL m k x) z := by
         rw [Set.uIoc_of_le (by rw [Fin.le_def]; dsimp; omega)]
         exact ⟨by rw [Fin.lt_def]; exact hxk, by rw [Fin.le_def]; omega⟩
@@ -573,45 +576,47 @@ private theorem part_kreweras_juxtMax_embL {m : ℕ} (k : Fin (m + 1))
       rw [Set.uIoc_of_le (by rw [Fin.le_def]; dsimp; omega)] at h0_in
       exact Fin.not_lt_zero _ h0_in.1
     · rintro ⟨y, hy, rfl⟩
-      have hyl : y = Fin.last k.1 := Fin.ext (by have := y.isLt; simp at hz ⊢; omega)
+      have hyl : y = Fin.last k.val := Fin.ext (by have := y.isLt; simp at hz ⊢; omega)
       subst hyl; rw [coe_kreweras, Finpartition.mem_part_kreweras_iff] at hy
-      have hk_in : Fin.last k.1 ∈ Set.uIoc x (Fin.last k.1) := by
+      have hk_in : Fin.last k.val ∈ Set.uIoc x (Fin.last k.val) := by
         rw [Set.uIoc_of_le (Fin.le_last x)]
         exact ⟨Fin.lt_def.2 hxk, le_rfl⟩
-      have h0_in := hy.2.2 (Fin.last k.1) 0 (τ.1.mem_part_comm.1 hτ) hk_in
+      have h0_in := hy.2.2 (Fin.last k.val) 0 (τ.val.mem_part_comm.1 hτ) hk_in
       rw [Set.uIoc_of_le (Fin.le_last x)] at h0_in
       exact absurd h0_in.1 (Fin.not_lt_zero _)
 
 private theorem part_kreweras_juxtMax_embR {m : ℕ} (k : Fin (m + 1))
-    (τ : NoncrossingPartition (univ : Finset (Fin (k.1 + 1))))
-    (hτ : Fin.last k.1 ∈ τ.1.part 0)
-    (σ : NoncrossingPartition (univ : Finset (Fin (m - k.1 + 1))))
-    (hσ : ({0} : Finset (Fin (m - k.1 + 1))) ∈ σ.1.parts)
-    (u : Fin (m - k.1 + 1)) :
-    (kreweras ⟨juxtMax k τ.1 σ.1, isNoncrossing_juxtMax k τ.2 σ.2⟩).1.part (embR m k u) =
-      ((kreweras σ).1.part u).map (embR m k) := by
-  ext z; by_cases hz : z.1 < k.1
-  · let x : Fin (k.1 + 1) := ⟨z.1, by omega⟩
+    (τ : NoncrossingPartition (univ : Finset (Fin (k.val + 1))))
+    (hτ : Fin.last k.val ∈ τ.val.part 0)
+    (σ : NoncrossingPartition (univ : Finset (Fin (m - k.val + 1))))
+    (hσ : ({0} : Finset (Fin (m - k.val + 1))) ∈ σ.val.parts)
+    (u : Fin (m - k.val + 1)) :
+    (kreweras ⟨juxtMax k τ.val σ.val,
+      isNoncrossing_juxtMax k τ.property σ.property⟩).val.part (embR m k u) =
+      ((kreweras σ).val.part u).map (embR m k) := by
+  ext z; by_cases hz : z.val < k.val
+  · let x : Fin (k.val + 1) := ⟨z.val, by omega⟩
     have hzx : embL m k x = z := Fin.ext rfl
-    have hxl : x ≠ Fin.last k.1 := fun h ↦ by have := congrArg Fin.val h; dsimp [x] at this; omega
+    have hxl : x ≠ Fin.last k.val := fun h ↦ by have := congrArg Fin.val h; dsimp [x] at this; omega
     constructor
     · intro h
-      have h' := (kreweras ⟨juxtMax k τ.1 σ.1, isNoncrossing_juxtMax k τ.2 σ.2⟩).1.mem_part_comm.1
+      have h' := (kreweras ⟨juxtMax k τ.val σ.val,
+        isNoncrossing_juxtMax k τ.property σ.property⟩).val.mem_part_comm.1
         (hzx ▸ h)
       rw [part_kreweras_juxtMax_embL k τ hτ σ hxl, mem_map] at h'
       obtain ⟨y, hy, hyu⟩ := h'
       have hval := congrArg Fin.val hyu
-      have hyl : y = Fin.last k.1 := Fin.ext (by
+      have hyl : y = Fin.last k.val := Fin.ext (by
         have := y.isLt; simp only [val_embL, val_embR, Fin.val_last] at hval ⊢; omega)
       subst hyl; rw [coe_kreweras, Finpartition.mem_part_kreweras_iff] at hy
-      have hk_in : Fin.last k.1 ∈ Set.uIoc x (Fin.last k.1) := by
+      have hk_in : Fin.last k.val ∈ Set.uIoc x (Fin.last k.val) := by
         rw [Set.uIoc_of_le (Fin.le_last x)]
         exact ⟨Fin.lt_def.2 hz, le_rfl⟩
-      have h0_in := hy.2.2 (Fin.last k.1) 0 (τ.1.mem_part_comm.1 hτ) hk_in
+      have h0_in := hy.2.2 (Fin.last k.val) 0 (τ.val.mem_part_comm.1 hτ) hk_in
       rw [Set.uIoc_of_le (Fin.le_last x)] at h0_in
       exact absurd h0_in.1 (Fin.not_lt_zero _)
     · rw [mem_map]; rintro ⟨v, -, rfl⟩; simp at hz
-  · let v : Fin (m - k.1 + 1) := ⟨z.1 - k.1, by omega⟩
+  · let v : Fin (m - k.val + 1) := ⟨z.val - k.val, by omega⟩
     have hzv : embR m k v = z := Fin.ext (by simp [v]; omega)
     rw [coe_kreweras, Finpartition.mem_part_kreweras_iff, mem_map]
     simp only [mem_univ, true_and]
@@ -622,53 +627,55 @@ private theorem part_kreweras_juxtMax_embR {m : ℕ} (k : Fin (m + 1))
       refine ⟨mem_univ u, mem_univ v, fun a b hb ha ↦ ?_⟩
       have ha0 : a ≠ 0 := by rintro rfl; simp [Set.mem_uIoc] at ha
       have hb0 : b ≠ 0 := fun h0 ↦
-        ha0 (mem_singleton.1 ((σ.1.part_eq_of_mem hσ (mem_singleton_self 0)) ▸
-          (σ.1.mem_part_comm.1 (h0 ▸ hb))))
+        ha0 (mem_singleton.1 ((σ.val.part_eq_of_mem hσ (mem_singleton_self 0)) ▸
+          (σ.val.mem_part_comm.1 (h0 ▸ hb))))
       have ha_pos := Fin.pos_iff_ne_zero.2 ha0
       have hb_pos := Fin.pos_iff_ne_zero.2 hb0
-      have hab : embR m k b ∈ (juxtMax k τ.1 σ.1).part (embR m k a) := by
+      have hab : embR m k b ∈ (juxtMax k τ.val σ.val).part (embR m k a) := by
         rw [mem_part_juxtMax_iff]
-        have hka : ¬ (embR m k a).1 ≤ k.1 := by simp; omega
-        have hkb : ¬ (embR m k b).1 ≤ k.1 := by simp; omega
+        have hka : ¬ (embR m k a).val ≤ k.val := by simp; omega
+        have hkb : ¬ (embR m k b).val ≤ k.val := by simp; omega
         simp only [juxtMaxKey, hka, hkb, ↓reduceDIte, Sum.inr.injEq]
-        have ha_eq : (⟨(embR m k a).1 - k.1, by omega⟩ : Fin (m - k.1 + 1)) = a := by ext; simp
-        have hb_eq : (⟨(embR m k b).1 - k.1, by omega⟩ : Fin (m - k.1 + 1)) = b := by ext; simp
+        have ha_eq : (⟨(embR m k a).val - k.val, by omega⟩ : Fin (m - k.val + 1)) = a := by
+          ext; simp
+        have hb_eq : (⟨(embR m k b).val - k.val, by omega⟩ : Fin (m - k.val + 1)) = b := by
+          ext; simp
         rw [ha_eq, hb_eq]
-        exact ((σ.1.mem_part_iff_part_eq_part (mem_univ b) (mem_univ a)).1 hb).symm
+        exact ((σ.val.mem_part_iff_part_eq_part (mem_univ b) (mem_univ a)).1 hb).symm
       have hb' := h (embR m k a) (embR m k b) hab (hzv ▸ (uIoc_embR k a u v).2 ha)
       exact (uIoc_embR k b u v).1 (hzv.symm ▸ hb')
     · rintro ⟨v', hv', hv'z⟩
       obtain rfl : v' = v := (embR m k).injective (hv'z.trans hzv.symm)
       rw [coe_kreweras, Finpartition.mem_part_kreweras_iff] at hv'
-      intro a b hb ha; have hak : ¬ a.1 ≤ k.1 := by
+      intro a b hb ha; have hak : ¬ a.val ≤ k.val := by
         rw [← hzv, Set.mem_uIoc] at ha
         rcases ha with ⟨h1, _⟩ | ⟨h1, _⟩ <;> (rw [Fin.lt_def] at h1; simp at h1; omega)
       rw [mem_part_juxtMax_iff] at hb
-      have hbk : ¬ b.1 ≤ k.1 := by intro hbk; simp [juxtMaxKey, hak, hbk] at hb
+      have hbk : ¬ b.val ≤ k.val := by intro hbk; simp [juxtMaxKey, hak, hbk] at hb
       simp only [juxtMaxKey, hak, hbk, ↓reduceDIte, Sum.inr.injEq] at hb
-      let a₀ : Fin (m - k.1 + 1) := ⟨a.1 - k.1, by omega⟩
-      let b₀ : Fin (m - k.1 + 1) := ⟨b.1 - k.1, by omega⟩
+      let a₀ : Fin (m - k.val + 1) := ⟨a.val - k.val, by omega⟩
+      let b₀ : Fin (m - k.val + 1) := ⟨b.val - k.val, by omega⟩
       have haa₀ : embR m k a₀ = a := Fin.ext (by simp [a₀]; omega)
       have hbb₀ : embR m k b₀ = b := Fin.ext (by simp [b₀]; omega)
       have ha₀ : a₀ ∈ Set.uIoc u v := (uIoc_embR k a₀ u v).1 (haa₀.symm ▸ hzv.symm ▸ ha)
       have hb₀ := hv'.2.2 a₀ b₀
-        ((σ.1.mem_part_iff_part_eq_part (mem_univ b₀) (mem_univ a₀)).2 hb.symm) ha₀
+        ((σ.val.mem_part_iff_part_eq_part (mem_univ b₀) (mem_univ a₀)).2 hb.symm) ha₀
       exact hbb₀ ▸ hzv ▸ (uIoc_embR k b₀ u v).2 hb₀
 
 private theorem disjoint_kreweras_juxtMax {m : ℕ} (k : Fin (m + 1))
-    (τ : NoncrossingPartition (univ : Finset (Fin (k.1 + 1))))
-    (hτ : Fin.last k.1 ∈ τ.1.part 0)
-    (σ : NoncrossingPartition (univ : Finset (Fin (m - k.1 + 1)))) :
-    Disjoint (((kreweras τ).1.parts.erase {Fin.last k.1}).image (Finset.map (embL m k)))
-      ((kreweras σ).1.parts.image (Finset.map (embR m k))) := by
-  have hlast : ({Fin.last k.1} : Finset (Fin (k.1 + 1))) ∈ (kreweras τ).1.parts :=
+    (τ : NoncrossingPartition (univ : Finset (Fin (k.val + 1))))
+    (hτ : Fin.last k.val ∈ τ.val.part 0)
+    (σ : NoncrossingPartition (univ : Finset (Fin (m - k.val + 1)))) :
+    Disjoint (((kreweras τ).val.parts.erase {Fin.last k.val}).image (Finset.map (embL m k)))
+      ((kreweras σ).val.parts.image (Finset.map (embR m k))) := by
+  have hlast : ({Fin.last k.val} : Finset (Fin (k.val + 1))) ∈ (kreweras τ).val.parts :=
     (last_mem_part_zero_iff_singleton_last_mem_kreweras τ).1 hτ
   refine disjoint_left.2 fun D hDL hDR ↦ ?_
   obtain ⟨B, hB, rfl⟩ := mem_image.1 hDL
   obtain ⟨_, _, hBC⟩ := mem_image.1 hDR
-  obtain ⟨x, hx⟩ := (kreweras τ).1.nonempty_of_mem_parts (mem_erase.1 hB).2
-  have hxl : x ≠ Fin.last k.1 := fun h ↦
-    (mem_erase.1 hB).1 ((kreweras τ).1.eq_of_mem_parts (mem_erase.1 hB).2 hlast (h ▸ hx)
+  obtain ⟨x, hx⟩ := (kreweras τ).val.nonempty_of_mem_parts (mem_erase.1 hB).2
+  have hxl : x ≠ Fin.last k.val := fun h ↦
+    (mem_erase.1 hB).1 ((kreweras τ).val.eq_of_mem_parts (mem_erase.1 hB).2 hlast (h ▸ hx)
       (mem_singleton_self _))
   obtain ⟨u, -, hxu⟩ := mem_map.1 (hBC ▸ mem_map_of_mem (embL m k) hx)
   have hval := congrArg Fin.val hxu
@@ -676,50 +683,53 @@ private theorem disjoint_kreweras_juxtMax {m : ℕ} (k : Fin (m + 1))
   simp at hval; omega
 
 private theorem parts_kreweras_juxtMax {m : ℕ} (k : Fin (m + 1))
-    (τ : NoncrossingPartition (univ : Finset (Fin (k.1 + 1))))
-    (hτ : Fin.last k.1 ∈ τ.1.part 0)
-    (σ : NoncrossingPartition (univ : Finset (Fin (m - k.1 + 1))))
-    (hσ : ({0} : Finset (Fin (m - k.1 + 1))) ∈ σ.1.parts) :
-    (kreweras ⟨juxtMax k τ.1 σ.1, isNoncrossing_juxtMax k τ.2 σ.2⟩).1.parts =
-      ((kreweras τ).1.parts.erase {Fin.last k.1}).image (Finset.map (embL m k)) ∪
-        (kreweras σ).1.parts.image (Finset.map (embR m k)) := by
-  let K := (kreweras ⟨juxtMax k τ.1 σ.1, isNoncrossing_juxtMax k τ.2 σ.2⟩).1
-  have hlast : ({Fin.last k.1} : Finset (Fin (k.1 + 1))) ∈ (kreweras τ).1.parts :=
+    (τ : NoncrossingPartition (univ : Finset (Fin (k.val + 1))))
+    (hτ : Fin.last k.val ∈ τ.val.part 0)
+    (σ : NoncrossingPartition (univ : Finset (Fin (m - k.val + 1))))
+    (hσ : ({0} : Finset (Fin (m - k.val + 1))) ∈ σ.val.parts) :
+    (kreweras ⟨juxtMax k τ.val σ.val, isNoncrossing_juxtMax k τ.property σ.property⟩).val.parts =
+      ((kreweras τ).val.parts.erase {Fin.last k.val}).image (Finset.map (embL m k)) ∪
+        (kreweras σ).val.parts.image (Finset.map (embR m k)) := by
+  let K := (kreweras ⟨juxtMax k τ.val σ.val, isNoncrossing_juxtMax k τ.property σ.property⟩).val
+  have hlast : ({Fin.last k.val} : Finset (Fin (k.val + 1))) ∈ (kreweras τ).val.parts :=
     (last_mem_part_zero_iff_singleton_last_mem_kreweras τ).1 hτ
   ext D; simp only [mem_union, mem_image, mem_erase]
   constructor
   · intro hD
     obtain ⟨z, hzD⟩ := K.nonempty_of_mem_parts hD
     have hDz : D = K.part z := (K.part_eq_of_mem hD hzD).symm
-    by_cases hz : z.1 < k.1
-    · let x : Fin (k.1 + 1) := ⟨z.1, by omega⟩
+    by_cases hz : z.val < k.val
+    · let x : Fin (k.val + 1) := ⟨z.val, by omega⟩
       have hzx : embL m k x = z := Fin.ext rfl
-      have hxl : x ≠ Fin.last k.1 := fun h ↦ by have := congrArg Fin.val h; dsimp [x] at this; omega
-      have hKx : (kreweras τ).1.part x ≠ {Fin.last k.1} := fun h ↦
-        hxl (mem_singleton.1 (h ▸ (kreweras τ).1.mem_part_self.2 (mem_univ x)))
-      exact Or.inl ⟨(kreweras τ).1.part x, ⟨hKx, (kreweras τ).1.part_mem.2 (mem_univ x)⟩,
+      have hxl : x ≠ Fin.last k.val := fun h ↦ by
+        have := congrArg Fin.val h; dsimp [x] at this; omega
+      have hKx : (kreweras τ).val.part x ≠ {Fin.last k.val} := fun h ↦
+        hxl (mem_singleton.1 (h ▸ (kreweras τ).val.mem_part_self.2 (mem_univ x)))
+      exact Or.inl ⟨(kreweras τ).val.part x, ⟨hKx, (kreweras τ).val.part_mem.2 (mem_univ x)⟩,
         by rw [hDz, ← hzx, part_kreweras_juxtMax_embL k τ hτ σ hxl]⟩
-    · let u : Fin (m - k.1 + 1) := ⟨z.1 - k.1, by omega⟩
+    · let u : Fin (m - k.val + 1) := ⟨z.val - k.val, by omega⟩
       have hzu : embR m k u = z := Fin.ext (by simp [u]; omega)
-      exact Or.inr ⟨(kreweras σ).1.part u, (kreweras σ).1.part_mem.2 (mem_univ u),
+      exact Or.inr ⟨(kreweras σ).val.part u, (kreweras σ).val.part_mem.2 (mem_univ u),
         by rw [hDz, ← hzu, part_kreweras_juxtMax_embR k τ hτ σ hσ u]⟩
   · rintro (⟨B, ⟨hBl, hB⟩, rfl⟩ | ⟨B, hB, rfl⟩)
-    · obtain ⟨x, hxB⟩ := (kreweras τ).1.nonempty_of_mem_parts hB
-      have hxl : x ≠ Fin.last k.1 := fun h ↦
-        hBl ((kreweras τ).1.eq_of_mem_parts hB hlast (h ▸ hxB) (mem_singleton_self _))
-      rw [← (kreweras τ).1.part_eq_of_mem hB hxB, ← part_kreweras_juxtMax_embL k τ hτ σ hxl]
+    · obtain ⟨x, hxB⟩ := (kreweras τ).val.nonempty_of_mem_parts hB
+      have hxl : x ≠ Fin.last k.val := fun h ↦
+        hBl ((kreweras τ).val.eq_of_mem_parts hB hlast (h ▸ hxB) (mem_singleton_self _))
+      rw [← (kreweras τ).val.part_eq_of_mem hB hxB, ← part_kreweras_juxtMax_embL k τ hτ σ hxl]
       exact K.part_mem.2 (mem_univ _)
-    · obtain ⟨u, huB⟩ := (kreweras σ).1.nonempty_of_mem_parts hB
-      rw [← (kreweras σ).1.part_eq_of_mem hB huB, ← part_kreweras_juxtMax_embR k τ hτ σ hσ u]
+    · obtain ⟨u, huB⟩ := (kreweras σ).val.nonempty_of_mem_parts hB
+      rw [← (kreweras σ).val.part_eq_of_mem hB huB, ← part_kreweras_juxtMax_embR k τ hτ σ hσ u]
       exact K.part_mem.2 (mem_univ _)
 
 private def sigmaJuxtMax (m : ℕ)
     (w : (k : Fin (m + 1)) ×
-      ({τ : NoncrossingPartition (univ : Finset (Fin (k.1 + 1))) // Fin.last k.1 ∈ τ.1.part 0} ×
-       {σ : NoncrossingPartition (univ : Finset (Fin (m - k.1 + 1))) //
-         ({0} : Finset (Fin (m - k.1 + 1))) ∈ σ.1.parts})) :
+      ({τ : NoncrossingPartition (univ : Finset (Fin (k.val +
+        1))) // Fin.last k.val ∈ τ.val.part 0} ×
+       {σ : NoncrossingPartition (univ : Finset (Fin (m - k.val + 1))) //
+         ({0} : Finset (Fin (m - k.val + 1))) ∈ σ.val.parts})) :
     NoncrossingPartition (univ : Finset (Fin (m + 1))) :=
-  ⟨juxtMax w.1 w.2.1.1.1 w.2.2.1.1, isNoncrossing_juxtMax w.1 w.2.1.1.2 w.2.2.1.2⟩
+  ⟨juxtMax w.1 w.2.1.val.val w.2.2.val.val,
+    isNoncrossing_juxtMax w.1 w.2.1.val.property w.2.2.val.property⟩
 
 private theorem bijective_sigmaJuxtMax (m : ℕ) :
     Function.Bijective (sigmaJuxtMax m) := by
@@ -727,11 +737,13 @@ private theorem bijective_sigmaJuxtMax (m : ℕ) :
   · rintro ⟨k₁, τ₁, σ₁⟩ ⟨k₂, τ₂, σ₂⟩ h
     have hk : k₁ = k₂ := by
       have hmax := congrArg (fun π : NoncrossingPartition (univ : Finset (Fin (m + 1))) ↦
-        (π.1.part 0).max' (π.1.part_nonempty.2 (mem_univ 0))) h
-      simpa only [sigmaJuxtMax, max_part_zero_juxtMax _ τ₁.2, max_part_zero_juxtMax _ τ₂.2]
+        (π.val.part 0).max' (π.val.part_nonempty.2 (mem_univ 0))) h
+      simpa only [sigmaJuxtMax, max_part_zero_juxtMax _ τ₁.property,
+        max_part_zero_juxtMax _ τ₂.property]
         using hmax
     subst hk
-    have hp : juxtMax k₁ τ₁.1.1 σ₁.1.1 = juxtMax k₁ τ₂.1.1 σ₂.1.1 := congrArg Subtype.val h
+    have hp : juxtMax k₁ τ₁.val.val σ₁.val.val = juxtMax k₁ τ₂.val.val σ₂.val.val :=
+      congrArg Subtype.val h
     have hτ : τ₁ = τ₂ := by
       refine Subtype.ext <| Subtype.ext <| Finpartition.ext_of_part fun x _ ↦ ?_
       have heq := congrArg (fun P ↦ P.part (embL m k₁ x)) hp
@@ -741,10 +753,10 @@ private theorem bijective_sigmaJuxtMax (m : ℕ) :
       refine Subtype.ext <| Subtype.ext <| Finpartition.ext_of_part fun u _ ↦ ?_
       by_cases hu0 : u = 0
       · subst hu0
-        rw [σ₁.1.1.part_eq_of_mem σ₁.2 (mem_singleton_self 0),
-          σ₂.1.1.part_eq_of_mem σ₂.2 (mem_singleton_self 0)]
+        rw [σ₁.val.val.part_eq_of_mem σ₁.property (mem_singleton_self 0),
+          σ₂.val.val.part_eq_of_mem σ₂.property (mem_singleton_self 0)]
       · have heq := congrArg (fun P ↦ P.part (embR m k₁ u)) hp
-        rw [part_juxtMax_embR k₁ _ σ₁.2 hu0, part_juxtMax_embR k₁ _ σ₂.2 hu0] at heq
+        rw [part_juxtMax_embR k₁ _ σ₁.property hu0, part_juxtMax_embR k₁ _ σ₂.property hu0] at heq
         exact Finset.map_injective _ heq
     exact Sigma.ext rfl (heq_of_eq (Prod.ext hτ hσ))
   · rw [Fintype.card_sigma, card_fin_eq_catalan, catalan_succ',
@@ -756,26 +768,26 @@ private theorem bijective_sigmaJuxtMax (m : ℕ) :
 private theorem coeff_boxedSingletonSeries_succ_eq_sum_subtype (n : ℕ) (f g : R⟦X⟧) :
     coeff (n + 1) (boxedSingletonSeries f g) =
       ∑ σ : {σ : NoncrossingPartition (univ : Finset (Fin (n + 1))) //
-        ({0} : Finset (Fin (n + 1))) ∈ σ.1.parts},
-        (∏ B ∈ σ.1.1.parts.erase {0}, coeff #B f) *
-          ∏ E ∈ (kreweras σ.1).1.parts, coeff #E g := by
+        ({0} : Finset (Fin (n + 1))) ∈ σ.val.parts},
+        (∏ B ∈ σ.val.val.parts.erase {0}, coeff #B f) *
+          ∏ E ∈ (kreweras σ.val).val.parts, coeff #E g := by
   rw [coeff_boxedSingletonSeries_succ]
   exact sum_subtype _ (fun π : NoncrossingPartition (univ : Finset (Fin (n + 1))) ↦
     by simp only [mem_filter, mem_univ, true_and]) _
 
 private theorem coeff_boxedSingletonSeries_swap_eq (k : ℕ) (f g : R⟦X⟧) :
     coeff (k + 1) (boxedSingletonSeries g f) =
-      ∑ τ : {τ : NoncrossingPartition (univ : Finset (Fin (k + 1))) // Fin.last k ∈ τ.1.part 0},
-        (∏ B ∈ τ.1.1.parts, coeff #B f) *
-          ∏ E ∈ (kreweras τ.1).1.parts.erase {Fin.last k}, coeff #E g := by
+      ∑ τ : {τ : NoncrossingPartition (univ : Finset (Fin (k + 1))) // Fin.last k ∈ τ.val.part 0},
+        (∏ B ∈ τ.val.val.parts, coeff #B f) *
+          ∏ E ∈ (kreweras τ.val).val.parts.erase {Fin.last k}, coeff #E g := by
   rw [coeff_boxedSingletonSeries_succ_eq_sum_subtype]
-  let e := Equiv.ofBijective kreweras (kreweras_bijective (n := k + 1))
+  let e := Equiv.ofBijective kreweras (kreweras_bijective (s := (univ : Finset (Fin (k + 1)))))
   let esub : {σ : NoncrossingPartition (univ : Finset (Fin (k + 1))) //
-      ({0} : Finset (Fin (k + 1))) ∈ σ.1.parts} ≃
-      {τ : NoncrossingPartition (univ : Finset (Fin (k + 1))) // Fin.last k ∈ τ.1.part 0} :=
+      ({0} : Finset (Fin (k + 1))) ∈ σ.val.parts} ≃
+      {τ : NoncrossingPartition (univ : Finset (Fin (k + 1))) // Fin.last k ∈ τ.val.part 0} :=
     e.subtypeEquiv singleton_zero_mem_parts_iff_last_mem_kreweras
   refine Fintype.sum_equiv esub _ _ fun σ ↦ ?_
-  have he : (esub σ).1 = kreweras σ.1 := rfl
+  have he : (esub σ).val = kreweras σ.val := rfl
   rw [he, mul_comm]
   congr 1; have hrot : (finRotate (k + 1)).symm 0 = Fin.last k :=
     (finRotate (k + 1)).symm_apply_eq.2 finRotate_last.symm
@@ -790,40 +802,42 @@ private noncomputable def firstBoxedSum (F f g : R⟦X⟧) : ℕ → R
   | 0 => constantCoeff F
   | m + 1 =>
     ∑ π : NoncrossingPartition (univ : Finset (Fin (m + 1))),
-      coeff #(π.1.part 0) F * (∏ B ∈ π.1.parts.erase (π.1.part 0), coeff #B f) *
-        ∏ E ∈ (kreweras π).1.parts, coeff #E g
+      coeff #(π.val.part 0) F * (∏ B ∈ π.val.parts.erase (π.val.part 0), coeff #B f) *
+        ∏ E ∈ (kreweras π).val.parts, coeff #E g
 
 private theorem sum_last_mem_eq_firstBoxedSum_shift (F f g : R⟦X⟧) (k : ℕ) :
-    (∑ τ : {τ : NoncrossingPartition (univ : Finset (Fin (k + 1))) // Fin.last k ∈ τ.1.part 0},
-      coeff #(τ.1.1.part 0) F * (∏ B ∈ τ.1.1.parts.erase (τ.1.1.part 0), coeff #B f) *
-        ∏ E ∈ (kreweras τ.1).1.parts.erase {Fin.last k}, coeff #E g) =
+    (∑ τ : {τ : NoncrossingPartition (univ : Finset (Fin (k + 1))) // Fin.last k ∈ τ.val.part 0},
+      coeff #(τ.val.val.part 0) F * (∏ B ∈ τ.val.val.parts.erase (τ.val.val.part 0), coeff #B f) *
+        ∏ E ∈ (kreweras τ.val).val.parts.erase {Fin.last k}, coeff #E g) =
       firstBoxedSum (mk fun p ↦ coeff (p + 1) F) f g k := by
   rcases k with _ | a
   · have hbt : (⊥ : NoncrossingPartition (univ : Finset (Fin 1))) = ⊤ :=
       bot_eq_top_iff_card_le_one.2 (by simp)
-    let τ_def : {τ : NoncrossingPartition (univ : Finset (Fin 1)) // Fin.last 0 ∈ τ.1.part 0} :=
+    let τ_def : {τ : NoncrossingPartition (univ : Finset (Fin 1)) // Fin.last 0 ∈ τ.val.part 0} :=
       ⟨⊥, by simp⟩
     rw [Fintype.sum_eq_single τ_def
       (fun τ hτ ↦ absurd (Subtype.ext (le_bot_iff.1 (hbt ▸ le_top))) hτ),
       firstBoxedSum, ← coeff_zero_eq_constantCoeff_apply, coeff_mk]
-    change coeff #((⊥ : NoncrossingPartition (univ : Finset (Fin 1))).1.part 0) F *
-      (∏ B ∈ (⊥ : NoncrossingPartition (univ : Finset (Fin 1))).1.parts.erase
-        ((⊥ : NoncrossingPartition (univ : Finset (Fin 1))).1.part 0), coeff #B f) *
-      (∏ E ∈ (kreweras (⊥ : NoncrossingPartition (univ : Finset (Fin 1)))).1.parts.erase
+    change coeff #((⊥ : NoncrossingPartition (univ : Finset (Fin 1))).val.part 0) F *
+      (∏ B ∈ (⊥ : NoncrossingPartition (univ : Finset (Fin 1))).val.parts.erase
+        ((⊥ : NoncrossingPartition (univ : Finset (Fin 1))).val.part 0), coeff #B f) *
+      (∏ E ∈ (kreweras (⊥ : NoncrossingPartition (univ : Finset (Fin 1)))).val.parts.erase
         {Fin.last 0}, coeff #E g) = coeff 1 F
     rw [kreweras_bot, ← hbt]; simp
   · symm; rw [firstBoxedSum]
     refine Fintype.sum_bijective adjoinLastNC (bijective_adjoinLastNC a) _ _ fun τ₀ ↦ ?_
-    symm; have hcard0 : #((adjoinLastNC τ₀).1.1.part 0) = #(τ₀.1.part 0) + 1 := by
-      change #((adjoinLast τ₀.1).part 0) = _
+    symm; have hcard0 : #((adjoinLastNC τ₀).val.val.part 0) = #(τ₀.val.part 0) + 1 := by
+      change #((adjoinLast τ₀.val).part 0) = _
       rw [part_zero_adjoinLast, card_insert_of_notMem, card_map]
       intro h; obtain ⟨x, -, hx⟩ := mem_map.1 h; exact Fin.castSucc_ne_last x hx
-    have hparts_erase : (adjoinLastNC τ₀).1.1.parts.erase ((adjoinLastNC τ₀).1.1.part 0) =
-        (τ₀.1.parts.erase (τ₀.1.part 0)).image (Finset.map Fin.castSuccEmb) :=
-      parts_adjoinLast_erase τ₀.1
-    have hK_erase : (kreweras (adjoinLastNC τ₀).1).1.parts.erase {Fin.last (a + 1)} =
-        (kreweras τ₀).1.parts.image (Finset.map Fin.castSuccEmb) := by
-      change (kreweras ⟨adjoinLast τ₀.1, isNoncrossing_adjoinLast τ₀.2⟩).1.parts.erase _ = _
+    have hparts_erase : (adjoinLastNC τ₀).val.val.parts.erase ((adjoinLastNC τ₀).val.val.part 0) =
+        (τ₀.val.parts.erase (τ₀.val.part 0)).image (Finset.map Fin.castSuccEmb) :=
+      parts_adjoinLast_erase τ₀.val
+    have hK_erase : (kreweras (adjoinLastNC τ₀).val).val.parts.erase {Fin.last (a + 1)} =
+        (kreweras τ₀).val.parts.image (Finset.map Fin.castSuccEmb) := by
+      change (kreweras ⟨adjoinLast τ₀.val,
+        isNoncrossing_adjoinLast τ₀.property⟩).val.parts.erase _ =
+        _
       rw [parts_kreweras_adjoinLast, erase_insert]
       rintro h; obtain ⟨B, _, hB⟩ := mem_image.1 h
       obtain ⟨x, -, hx⟩ := mem_map.1 (hB ▸ mem_singleton_self (Fin.last (a + 1)))
@@ -837,42 +851,45 @@ private theorem firstBoxedSum_succ (F f g : R⟦X⟧) (m : ℕ) :
           coeff (m - k + 1) (boxedSingletonSeries f g) := by
   rw [firstBoxedSum]
   have hbij := (Fintype.sum_bijective (sigmaJuxtMax m) (bijective_sigmaJuxtMax m)
-    (fun w ↦ coeff #((sigmaJuxtMax m w).1.part 0) F *
-      (∏ B ∈ (sigmaJuxtMax m w).1.parts.erase ((sigmaJuxtMax m w).1.part 0), coeff #B f) *
-      ∏ E ∈ (kreweras (sigmaJuxtMax m w)).1.parts, coeff #E g)
-    (fun π ↦ coeff #(π.1.part 0) F * (∏ B ∈ π.1.parts.erase (π.1.part 0), coeff #B f) *
-      ∏ E ∈ (kreweras π).1.parts, coeff #E g)
+    (fun w ↦ coeff #((sigmaJuxtMax m w).val.part 0) F *
+      (∏ B ∈ (sigmaJuxtMax m w).val.parts.erase ((sigmaJuxtMax m w).val.part 0), coeff #B f) *
+      ∏ E ∈ (kreweras (sigmaJuxtMax m w)).val.parts, coeff #E g)
+    (fun π ↦ coeff #(π.val.part 0) F * (∏ B ∈ π.val.parts.erase (π.val.part 0), coeff #B f) *
+      ∏ E ∈ (kreweras π).val.parts, coeff #E g)
     fun _ ↦ rfl).symm
   rw [hbij, Fintype.sum_sigma,
     ← Fin.sum_univ_eq_sum_range (fun k ↦ firstBoxedSum (mk fun p ↦ coeff (p + 1) F) f g k *
       coeff (m - k + 1) (boxedSingletonSeries f g))]
   refine sum_congr rfl fun k _ ↦ ?_
   rw [Fintype.sum_prod_type, coeff_boxedSingletonSeries_succ_eq_sum_subtype,
-    ← sum_last_mem_eq_firstBoxedSum_shift F f g k.1, sum_mul_sum]
+    ← sum_last_mem_eq_firstBoxedSum_shift F f g k.val, sum_mul_sum]
   refine sum_congr rfl fun τ _ ↦ sum_congr rfl fun σ _ ↦ ?_
-  have hp0 : (sigmaJuxtMax m ⟨k, τ, σ⟩).1.part 0 = (τ.1.1.part 0).map (embL m k) :=
-    part_zero_juxtMax k τ.1.1 σ.1.1
-  have hcard0 : #((sigmaJuxtMax m ⟨k, τ, σ⟩).1.part 0) = #(τ.1.1.part 0) := by
+  have hp0 : (sigmaJuxtMax m ⟨k, τ, σ⟩).val.part 0 = (τ.val.val.part 0).map (embL m k) :=
+    part_zero_juxtMax k τ.val.val σ.val.val
+  have hcard0 : #((sigmaJuxtMax m ⟨k, τ, σ⟩).val.part 0) = #(τ.val.val.part 0) := by
     rw [hp0, card_map]
-  have hp_erase : (sigmaJuxtMax m ⟨k, τ, σ⟩).1.parts.erase ((sigmaJuxtMax m ⟨k, τ, σ⟩).1.part 0) =
-      (τ.1.1.parts.erase (τ.1.1.part 0)).image (Finset.map (embL m k)) ∪
-        (σ.1.1.parts.erase {0}).image (Finset.map (embR m k)) := by
-    have hdisj := disjoint_juxtMax k τ.1.1 σ.1.1 σ.2
-    have hnotMemR : (τ.1.1.part 0).map (embL m k) ∉
-        (σ.1.1.parts.erase {0}).image (Finset.map (embR m k)) :=
-      disjoint_left.1 hdisj (mem_image_of_mem _ (τ.1.1.part_mem.2 (mem_univ 0)))
-    change (juxtMax k τ.1.1 σ.1.1).parts.erase _ = _
-    rw [hp0, parts_juxtMax k τ.1.1 σ.2, erase_union_distrib, erase_eq_of_notMem hnotMemR,
+  have hp_erase : (sigmaJuxtMax m ⟨k, τ, σ⟩).val.parts.erase ((sigmaJuxtMax m ⟨k, τ,
+    σ⟩).val.part 0) =
+      (τ.val.val.parts.erase (τ.val.val.part 0)).image (Finset.map (embL m k)) ∪
+        (σ.val.val.parts.erase {0}).image (Finset.map (embR m k)) := by
+    have hdisj := disjoint_juxtMax k τ.val.val σ.val.val σ.property
+    have hnotMemR : (τ.val.val.part 0).map (embL m k) ∉
+        (σ.val.val.parts.erase {0}).image (Finset.map (embR m k)) :=
+      disjoint_left.1 hdisj (mem_image_of_mem _ (τ.val.val.part_mem.2 (mem_univ 0)))
+    change (juxtMax k τ.val.val σ.val.val).parts.erase _ = _
+    rw [hp0, parts_juxtMax k τ.val.val σ.property, erase_union_distrib, erase_eq_of_notMem hnotMemR,
       ← image_erase (f := Finset.map (embL m k)) (fun B E hBE ↦ Finset.map_injective _ hBE)]
-  have hdisj_erase : Disjoint ((τ.1.1.parts.erase (τ.1.1.part 0)).image (Finset.map (embL m k)))
-      ((σ.1.1.parts.erase {0}).image (Finset.map (embR m k))) :=
-    (disjoint_juxtMax k τ.1.1 σ.1.1 σ.2).mono_left (image_subset_image (erase_subset _ _))
-  have hK : (kreweras (sigmaJuxtMax m ⟨k, τ, σ⟩)).1.parts =
-      ((kreweras τ.1).1.parts.erase {Fin.last k.1}).image (Finset.map (embL m k)) ∪
-        (kreweras σ.1).1.parts.image (Finset.map (embR m k)) :=
-    parts_kreweras_juxtMax k τ.1 τ.2 σ.1 σ.2
+  have hdisj_erase : Disjoint ((τ.val.val.parts.erase (τ.val.val.part 0)).image (Finset.map
+    (embL m k)))
+      ((σ.val.val.parts.erase {0}).image (Finset.map (embR m k))) :=
+    (disjoint_juxtMax k τ.val.val σ.val.val σ.property).mono_left (image_subset_image
+      (erase_subset _ _))
+  have hK : (kreweras (sigmaJuxtMax m ⟨k, τ, σ⟩)).val.parts =
+      ((kreweras τ.val).val.parts.erase {Fin.last k.val}).image (Finset.map (embL m k)) ∪
+        (kreweras σ.val).val.parts.image (Finset.map (embR m k)) :=
+    parts_kreweras_juxtMax k τ.val τ.property σ.val σ.property
   rw [hcard0, hp_erase, hK, prod_union hdisj_erase,
-    prod_union (disjoint_kreweras_juxtMax k τ.1 τ.2 σ.1),
+    prod_union (disjoint_kreweras_juxtMax k τ.val τ.property σ.val),
     prod_image_map_coeff, prod_image_map_coeff, prod_image_map_coeff, prod_image_map_coeff]
   ring
 
@@ -906,7 +923,7 @@ theorem subst_boxedSingletonSeries_left {f g : R⟦X⟧} (hf0 : constantCoeff f 
   · simp [firstBoxedSum, hf0, hg0]
   · rw [firstBoxedSum, coeff_boxedConvolution (Nat.succ_ne_zero m)]
     refine sum_congr rfl fun π _ ↦ ?_
-    rw [← mul_prod_erase _ _ (π.1.part_mem.2 (mem_univ (0 : Fin (m + 1))))]
+    rw [← mul_prod_erase _ _ (π.val.part_mem.2 (mem_univ (0 : Fin (m + 1))))]
 
 /-- Right singleton-root decomposition `g(E_{g, f}(X)) = f ⊠ g` for normalized formal power series
 `f, g ∈ R⟦X⟧` (`constantCoeff f = 1`, `constantCoeff g = 1`). -/
@@ -935,30 +952,30 @@ theorem boxedSingletonSeries_mul_symm {f g : R⟦X⟧} (hf0 : constantCoeff f = 
     have hz1 : coeff 0 (boxedSingletonSeries f g) = 0 := by simp
     rw [hz0, zero_mul, add_zero, sum_range_succ, Nat.sub_self, hz1, mul_zero, add_zero]
     have hbij := (Fintype.sum_bijective (sigmaJuxtMax m) (bijective_sigmaJuxtMax m)
-      (fun w ↦ (∏ B ∈ (sigmaJuxtMax m w).1.parts, coeff #B f) *
-        ∏ E ∈ (kreweras (sigmaJuxtMax m w)).1.parts, coeff #E g)
-      (fun π ↦ (∏ B ∈ π.1.parts, coeff #B f) * ∏ E ∈ (kreweras π).1.parts, coeff #E g)
+      (fun w ↦ (∏ B ∈ (sigmaJuxtMax m w).val.parts, coeff #B f) *
+        ∏ E ∈ (kreweras (sigmaJuxtMax m w)).val.parts, coeff #E g)
+      (fun π ↦ (∏ B ∈ π.val.parts, coeff #B f) * ∏ E ∈ (kreweras π).val.parts, coeff #E g)
       fun _ ↦ rfl).symm
     have hsum_fin := Fin.sum_univ_eq_sum_range
       (fun k : ℕ ↦ coeff (k + 1) (boxedSingletonSeries g f) *
         coeff (m + 1 + 1 - (k + 1)) (boxedSingletonSeries f g)) (m + 1)
     rw [hbij, Fintype.sum_sigma, ← hsum_fin]
     refine sum_congr rfl fun k _ ↦ ?_
-    have hidx : m + 1 + 1 - (k.1 + 1) = m - k.1 + 1 := by omega
-    rw [hidx, coeff_boxedSingletonSeries_swap_eq k.1 f g,
-      coeff_boxedSingletonSeries_succ_eq_sum_subtype (m - k.1) f g, sum_mul_sum,
+    have hidx : m + 1 + 1 - (k.val + 1) = m - k.val + 1 := by omega
+    rw [hidx, coeff_boxedSingletonSeries_swap_eq k.val f g,
+      coeff_boxedSingletonSeries_succ_eq_sum_subtype (m - k.val) f g, sum_mul_sum,
       Fintype.sum_prod_type]
     refine sum_congr rfl fun τ _ ↦ sum_congr rfl fun σ _ ↦ ?_
-    have hp : (sigmaJuxtMax m ⟨k, τ, σ⟩).1.parts =
-        τ.1.1.parts.image (Finset.map (embL m k)) ∪
-          (σ.1.1.parts.erase {0}).image (Finset.map (embR m k)) :=
-      parts_juxtMax k τ.1.1 σ.2
-    have hK : (kreweras (sigmaJuxtMax m ⟨k, τ, σ⟩)).1.parts =
-        ((kreweras τ.1).1.parts.erase {Fin.last k.1}).image (Finset.map (embL m k)) ∪
-          (kreweras σ.1).1.parts.image (Finset.map (embR m k)) :=
-      parts_kreweras_juxtMax k τ.1 τ.2 σ.1 σ.2
-    rw [hp, hK, prod_union (disjoint_juxtMax k τ.1.1 σ.1.1 σ.2),
-      prod_union (disjoint_kreweras_juxtMax k τ.1 τ.2 σ.1),
+    have hp : (sigmaJuxtMax m ⟨k, τ, σ⟩).val.parts =
+        τ.val.val.parts.image (Finset.map (embL m k)) ∪
+          (σ.val.val.parts.erase {0}).image (Finset.map (embR m k)) :=
+      parts_juxtMax k τ.val.val σ.property
+    have hK : (kreweras (sigmaJuxtMax m ⟨k, τ, σ⟩)).val.parts =
+        ((kreweras τ.val).val.parts.erase {Fin.last k.val}).image (Finset.map (embL m k)) ∪
+          (kreweras σ.val).val.parts.image (Finset.map (embR m k)) :=
+      parts_kreweras_juxtMax k τ.val τ.property σ.val σ.property
+    rw [hp, hK, prod_union (disjoint_juxtMax k τ.val.val σ.val.val σ.property),
+      prod_union (disjoint_kreweras_juxtMax k τ.val τ.property σ.val),
       prod_image_map_coeff, prod_image_map_coeff, prod_image_map_coeff, prod_image_map_coeff]
     ring
 

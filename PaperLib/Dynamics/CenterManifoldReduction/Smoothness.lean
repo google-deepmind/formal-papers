@@ -27,6 +27,11 @@ consistency across `η < η'`, global `C¹` regularity of the center manifold gr
   map `h : Ec → Eh`.
 * `Dynamics.invarianceDefect_centerManifoldGraph_eq_zero`: exact global invariance PDE
   `invarianceDefect Ac Ah fc fh h (fderiv ℝ h x) x = 0` for all `x : Ec`.
+
+## References
+
+* Christoffer R. Heckman, Ira B. Schwartz, *Stochastic switching in slow-fast systems: a large
+  fluctuation approach*, arXiv:1307.7581 (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

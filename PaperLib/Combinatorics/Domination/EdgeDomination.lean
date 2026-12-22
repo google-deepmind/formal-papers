@@ -51,6 +51,11 @@ lightweight imports.
 - **Bipartite matching criteria**: `SimpleGraph.exists_inj_of_biregular`,
   `SimpleGraph.exists_equiv_of_biregular`, `SimpleGraph.exists_equiv_of_regular_bipartite`.
 - **Ehrenborg's unbiased marriage theorem**: `SimpleGraph.exists_equiv_of_hall_half`.
+
+## References
+
+* Sam Spiro, Sam Adriaensen, Sam Mattheus, *Incidence-free sets and edge domination in incidence
+  graphs*, arXiv:2211.14339 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -119,13 +124,13 @@ theorem isEdgeDominatingSet_iff_isDominatingSet_lineGraph (G : SimpleGraph V) (�
   rw [isEdgeDominatingSet_iff, isDominatingSet_iff]
   refine ⟨fun ⟨_, hdom⟩ u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_,
     fun hdom ↦ ⟨Subtype.coe_image_subset G.edgeSet Γ, fun e he ↦ ?_⟩⟩
-  · obtain ⟨_, ⟨w, hw, rfl⟩, v, hvu, hvw⟩ := hdom u.1 u.2
+  · obtain ⟨_, ⟨w, hw, rfl⟩, v, hvu, hvw⟩ := hdom u.val u.property
     exact ⟨w, hw, lineGraph_adj_iff_exists.mpr ⟨fun h ↦ hu (h ▸ hw), v, hvu, hvw⟩⟩
   · rcases hdom ⟨e, he⟩ with hu | ⟨w, hw, hadj⟩
     · refine ⟨e, ⟨⟨e, he⟩, hu, rfl⟩, ?_⟩
       induction e using Sym2.ind with | _ a b => exact ⟨a, by simp, by simp⟩
     · obtain ⟨_, v, hve, hvw⟩ := lineGraph_adj_iff_exists.mp hadj
-      exact ⟨w.1, ⟨w, hw, rfl⟩, v, hve, hvw⟩
+      exact ⟨w.val, ⟨w, hw, rfl⟩, v, hve, hvw⟩
 
 /-- Positive witness for `SimpleGraph.IsEdgeDominatingSet`: the full edge set of `⊤` on a
 nontrivial type is nonempty and edge-dominates `⊤`. -/
@@ -489,10 +494,10 @@ theorem isMaximalMatchingSet_of_bipartite_inj {G : SimpleGraph (U ⊕ W)}
     (hL : ∀ u₁ u₂, ¬ G.Adj (Sum.inl u₁) (Sum.inl u₂))
     (hR : ∀ w₁ w₂, ¬ G.Adj (Sum.inr w₁) (Sum.inr w₂))
     {S : Set U} (f : S → W) (hf_inj : Function.Injective f)
-    (hf_adj : ∀ u : S, G.Adj (Sum.inl u.1) (Sum.inr (f u)))
+    (hf_adj : ∀ u : S, G.Adj (Sum.inl u.val) (Sum.inr (f u)))
     (hcov : ∀ u w, G.Adj (Sum.inl u) (Sum.inr w) → u ∈ S ∨ w ∈ Set.range f) :
-    Maximal G.IsMatchingSet (Set.range fun u : S ↦ s(Sum.inl u.1, Sum.inr (f u))) := by
-  let M : Set (Sym2 (U ⊕ W)) := Set.range fun u : S ↦ s(Sum.inl u.1, Sum.inr (f u))
+    Maximal G.IsMatchingSet (Set.range fun u : S ↦ s(Sum.inl u.val, Sum.inr (f u))) := by
+  let M : Set (Sym2 (U ⊕ W)) := Set.range fun u : S ↦ s(Sum.inl u.val, Sum.inr (f u))
   have hsub : M ⊆ G.edgeSet := by
     rintro _ ⟨u, rfl⟩
     exact hf_adj u
@@ -516,10 +521,10 @@ theorem isMaximalMatchingSet_of_bipartite_inj {G : SimpleGraph (U ⊕ W)}
     · exact absurd hxy (hL u u')
     · rcases hcov u w' hxy with hu | ⟨u₀, hu₀⟩
       · exact ⟨s(Sum.inl u, Sum.inr (f ⟨u, hu⟩)), ⟨⟨u, hu⟩, rfl⟩, Sum.inl u, by simp, by simp⟩
-      · exact ⟨s(Sum.inl u₀.1, Sum.inr (f u₀)), ⟨u₀, rfl⟩, Sum.inr w', by simp, by simp [hu₀]⟩
+      · exact ⟨s(Sum.inl u₀.val, Sum.inr (f u₀)), ⟨u₀, rfl⟩, Sum.inr w', by simp, by simp [hu₀]⟩
     · rcases hcov u' w hxy.symm with hu' | ⟨u₀, hu₀⟩
       · exact ⟨s(Sum.inl u', Sum.inr (f ⟨u', hu'⟩)), ⟨⟨u', hu'⟩, rfl⟩, Sum.inl u', by simp, by simp⟩
-      · exact ⟨s(Sum.inl u₀.1, Sum.inr (f u₀)), ⟨u₀, rfl⟩, Sum.inr w, by simp, by simp [hu₀]⟩
+      · exact ⟨s(Sum.inl u₀.val, Sum.inr (f u₀)), ⟨u₀, rfl⟩, Sum.inr w, by simp, by simp [hu₀]⟩
     · exact absurd hxy (hR w w')
   exact (G.isMaximalMatchingSet_iff_isMatchingSet_and_isEdgeDominatingSet M).mpr ⟨hmatch, hdom⟩
 
@@ -529,9 +534,9 @@ theorem isEdgeDominatingSet_of_bipartite_inj {G : SimpleGraph (U ⊕ W)}
     (hL : ∀ u₁ u₂, ¬ G.Adj (Sum.inl u₁) (Sum.inl u₂))
     (hR : ∀ w₁ w₂, ¬ G.Adj (Sum.inr w₁) (Sum.inr w₂))
     {S : Set U} (f : S → W) (hf_inj : Function.Injective f)
-    (hf_adj : ∀ u : S, G.Adj (Sum.inl u.1) (Sum.inr (f u)))
+    (hf_adj : ∀ u : S, G.Adj (Sum.inl u.val) (Sum.inr (f u)))
     (hcov : ∀ u w, G.Adj (Sum.inl u) (Sum.inr w) → u ∈ S ∨ w ∈ Set.range f) :
-    G.IsEdgeDominatingSet (Set.range fun u : S ↦ s(Sum.inl u.1, Sum.inr (f u))) :=
+    G.IsEdgeDominatingSet (Set.range fun u : S ↦ s(Sum.inl u.val, Sum.inr (f u))) :=
   ((G.isMaximalMatchingSet_iff_isMatchingSet_and_isEdgeDominatingSet _).mp
     (isMaximalMatchingSet_of_bipartite_inj hL hR f hf_inj hf_adj hcov)).2
 
@@ -541,23 +546,23 @@ theorem edgeDominationNumber_le_of_bipartite_inj {G : SimpleGraph (U ⊕ W)}
     (hL : ∀ u₁ u₂, ¬ G.Adj (Sum.inl u₁) (Sum.inl u₂))
     (hR : ∀ w₁ w₂, ¬ G.Adj (Sum.inr w₁) (Sum.inr w₂))
     (S : Finset U) (f : S → W) (hf_inj : Function.Injective f)
-    (hf_adj : ∀ u : S, G.Adj (Sum.inl u.1) (Sum.inr (f u)))
+    (hf_adj : ∀ u : S, G.Adj (Sum.inl u.val) (Sum.inr (f u)))
     (hcov : ∀ u w, G.Adj (Sum.inl u) (Sum.inr w) → u ∈ S ∨ w ∈ Set.range f) :
     G.edgeDominationNumber ≤ S.card := by
   classical
-  let M : Finset (Sym2 (U ⊕ W)) := S.attach.image fun u ↦ s(Sum.inl u.1, Sum.inr (f u))
+  let M : Finset (Sym2 (U ⊕ W)) := S.attach.image fun u ↦ s(Sum.inl u.val, Sum.inr (f u))
   have hMcoe : (M : Set (Sym2 (U ⊕ W))) = Set.range fun u : (S : Set U) ↦
-      s(Sum.inl u.1, Sum.inr (f ⟨u.1, Finset.mem_coe.mp u.2⟩)) := by
+      s(Sum.inl u.val, Sum.inr (f ⟨u.val, Finset.mem_coe.mp u.property⟩)) := by
     ext e
     simp [M]
   have hdom : G.IsEdgeDominatingSet (M : Set (Sym2 (U ⊕ W))) := by
     rw [hMcoe]
     exact isEdgeDominatingSet_of_bipartite_inj hL hR
-      (fun u : (S : Set U) ↦ f ⟨u.1, Finset.mem_coe.mp u.2⟩)
+      (fun u : (S : Set U) ↦ f ⟨u.val, Finset.mem_coe.mp u.property⟩)
       (fun a b h ↦ Subtype.ext (congrArg Subtype.val (hf_inj h)))
-      (fun u ↦ hf_adj ⟨u.1, Finset.mem_coe.mp u.2⟩)
+      (fun u ↦ hf_adj ⟨u.val, Finset.mem_coe.mp u.property⟩)
       (fun u w hadj ↦ (hcov u w hadj).imp Finset.mem_coe.mpr fun ⟨x, hx⟩ ↦
-        ⟨⟨x.1, Finset.mem_coe.mpr x.2⟩, hx⟩)
+        ⟨⟨x.val, Finset.mem_coe.mpr x.property⟩, hx⟩)
   exact (G.edgeDominationNumber_le_of_isEdgeDominatingSet hdom).trans
     (Finset.card_image_le.trans (by simp))
 
@@ -569,9 +574,9 @@ theorem isMaximalMatchingSet_of_bipartite_bijection {G : SimpleGraph (U ⊕ W)}
     (hR : ∀ w₁ w₂, ¬ G.Adj (Sum.inr w₁) (Sum.inr w₂))
     {S : Set U} {T : Set W}
     (hno : ∀ u w, G.Adj (Sum.inl u) (Sum.inr w) → u ∈ S ∨ w ∈ T)
-    (f : S ≃ T) (hf_adj : ∀ u : S, G.Adj (Sum.inl u.1) (Sum.inr (f u).1)) :
-    Maximal G.IsMatchingSet (Set.range fun u : S ↦ s(Sum.inl u.1, Sum.inr (f u).1)) :=
-  isMaximalMatchingSet_of_bipartite_inj hL hR (fun u ↦ (f u).1)
+    (f : S ≃ T) (hf_adj : ∀ u : S, G.Adj (Sum.inl u.val) (Sum.inr (f u).val)) :
+    Maximal G.IsMatchingSet (Set.range fun u : S ↦ s(Sum.inl u.val, Sum.inr (f u).val)) :=
+  isMaximalMatchingSet_of_bipartite_inj hL hR (fun u ↦ (f u).val)
     (Subtype.val_injective.comp f.injective) hf_adj fun u w hadj ↦
       (hno u w hadj).imp id fun hw ↦ ⟨f.symm ⟨w, hw⟩, by simp⟩
 
@@ -582,9 +587,9 @@ theorem edgeDominationNumber_le_of_bipartite_bijection {G : SimpleGraph (U ⊕ W
     (hR : ∀ w₁ w₂, ¬ G.Adj (Sum.inr w₁) (Sum.inr w₂))
     (S : Finset U) (T : Finset W)
     (hno : ∀ u w, G.Adj (Sum.inl u) (Sum.inr w) → u ∈ S ∨ w ∈ T)
-    (f : S ≃ T) (hf_adj : ∀ u : S, G.Adj (Sum.inl u.1) (Sum.inr (f u).1)) :
+    (f : S ≃ T) (hf_adj : ∀ u : S, G.Adj (Sum.inl u.val) (Sum.inr (f u).val)) :
     G.edgeDominationNumber ≤ S.card :=
-  edgeDominationNumber_le_of_bipartite_inj hL hR S (fun u ↦ (f u).1)
+  edgeDominationNumber_le_of_bipartite_inj hL hR S (fun u ↦ (f u).val)
     (Subtype.val_injective.comp f.injective) hf_adj fun u w hadj ↦
       (hno u w hadj).imp id fun hw ↦ ⟨f.symm ⟨w, hw⟩, by simp⟩
 

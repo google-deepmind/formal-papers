@@ -207,19 +207,19 @@ instance normal_baseSubgroup (m d : ℕ) (u : (ZMod m)ˣ) (hu : u ^ d = 1) :
 /-- Explicit isomorphism identifying `baseSubgroup m d u hu` with `Multiplicative (ZMod m)`. -/
 @[expose] def baseSubgroupMulEquiv (m d : ℕ) (u : (ZMod m)ˣ) (hu : u ^ d = 1) :
     baseSubgroup m d u hu ≃* Multiplicative (ZMod m) where
-  toFun x := x.1.left
+  toFun x := x.val.left
   invFun i := ⟨SemidirectProduct.inl i, rfl⟩
-  left_inv x := Subtype.ext (SemidirectProduct.ext rfl x.2.symm)
+  left_inv x := Subtype.ext (SemidirectProduct.ext rfl x.property.symm)
   right_inv _ := rfl
   map_mul' x y := by
-    have hx : x.1.right = 1 := x.2
-    change (x.1 * y.1).left = x.1.left * y.1.left
+    have hx : x.val.right = 1 := x.property
+    change (x.val * y.val).left = x.val.left * y.val.left
     rw [SemidirectProduct.mul_left, hx, map_one, MulAut.one_apply]
 
 /-- Forward evaluation of `SplitMetacyclicGroup.baseSubgroupMulEquiv`. -/
 @[simp, grind =]
 theorem baseSubgroupMulEquiv_apply (x : baseSubgroup m d u hu) :
-    baseSubgroupMulEquiv m d u hu x = x.1.left := rfl
+    baseSubgroupMulEquiv m d u hu x = x.val.left := rfl
 
 /-- Inverse evaluation of `SplitMetacyclicGroup.baseSubgroupMulEquiv`. -/
 @[simp, grind =]

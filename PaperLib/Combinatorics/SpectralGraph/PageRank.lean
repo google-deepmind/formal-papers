@@ -39,6 +39,12 @@ factor `α ∈ [0, 1)` mixes the random walk with uniform teleportation.
   `SimpleGraph.pageRankVec_top_fin_two`, `SimpleGraph.pageRankVec_pathGraph_three`,
   `SimpleGraph.pageRankVec_pathGraph_three_center_gt`,
   `SimpleGraph.exists_pageRankVec_ne_uniform`.
+
+## References
+
+* Yassine Abbahaddou, Fragkiskos D. Malliaros, Johannes F. Lutzeyer, Michalis Vazirgiannis,
+  *Centrality Graph Shift Operators for Graph Neural Networks*, arXiv:2411.04655 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -10,7 +10,6 @@ import PaperLib.Combinatorics.SpectralGraph.RankOneSpread
 
 /-!
 # Spectral Spread Stability and Extremal Eigenvector Approximation
-
 Quantitative Frobenius stability and extremal eigenvalue/eigenvector approximation for sufficiently
 large finite simple graphs whose adjacency spectral spread exceeds `(2 * n - 1) / √3`, following
 the stability framework of Breen, Riasanovsky, Tait, and Urschel (2022).
@@ -31,7 +30,8 @@ the stability framework of Breen, Riasanovsky, Tait, and Urschel (2022).
 - J. Breen, A. W. N. Riasanovsky, M. Tait, and J. Urschel, *Maximum spread of graphs and bipartite
   graphs*, Communications of the American Mathematical Society **2** (2022), 417–480.
   DOI: `10.1090/cams/14`.
--/
+* Susie Lu, John Urschel, *On the Maximum Spread of Non-Negative Matrices*, arXiv:2508.05760
+  (2025) (CC BY 4.0). -/
 
 public section
 

@@ -64,6 +64,12 @@ canonically to `PaperLib.ProbabilityTheory.MDP.HistoryPolicy`, `MDP.trajMeasure`
   `ProbabilityTheory.isAdmissibleHistoryPolicy_toMDP_iff`,
   `ProbabilityTheory.integral_discountedReturn_eq_historyDiscountedCost`,
   `ProbabilityTheory.feasibleOptValue_le_integral_discountedReturn`.
+
+## References
+
+* Oguzhan Alagoz, Sebastian A. Alvarez Avendaño, John Oruongo, Gabriel Zayas-Cabán, *Optimizing
+  Patient Transitions to Skilled Nursing Facilities*, arXiv:2203.04335 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

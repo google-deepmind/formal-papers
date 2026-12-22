@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
+
 public import PaperLib.Combinatorics.Grid.IntLattice
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
@@ -11,6 +13,7 @@ public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.Analysis.Matrix.Hermitian
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 
 /-!
 # Cartesian Box Powers, Discrete Lattice Hypercubes, and Laplacian Algebraic Connectivity
@@ -20,7 +23,8 @@ box powers `SimpleGraph.boxPower`, discrete lattice hypercubes `SimpleGraph.latt
 and `SimpleGraph.latticeHypercubeFinset` inside $\mathbb{Z}^d$ together with the canonical graph
 isomorphism between the $d$-fold box power of the path graph $P_n$ and the induced subgraph of
 `SimpleGraph.intLatticeGraph` on $\{1, \dots, n\}^d$, and the variational theory of combinatorial
-graph Laplacian algebraic connectivity (Fiedler value) `SimpleGraph.algebraicConnectivity`.
+graph Laplacian algebraic connectivity (Fiedler value) `SimpleGraph.algebraicConnectivity`
+(imported from `TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues`).
 
 ## Main declarations
 
@@ -39,9 +43,9 @@ graph Laplacian algebraic connectivity (Fiedler value) `SimpleGraph.algebraicCon
   `SimpleGraph.latticeHypercubeSet_mono`, `SimpleGraph.latticeHypercubeFinset_mono`,
   `SimpleGraph.boxPowerPathGraphIsoLatticeHypercube`,
   `SimpleGraph.connected_induce_latticeHypercubeSet`.
-- **Combinatorial Laplacian algebraic connectivity**: `SimpleGraph.algebraicConnectivity`,
+- **Combinatorial Laplacian algebraic connectivity**:
   `SimpleGraph.algebraicConnectivity_def`, `SimpleGraph.algebraicConnectivity_eq_sInf_lapMatrix`,
-  `SimpleGraph.algebraicConnectivity_of_subsingleton`, `SimpleGraph.algebraicConnectivity_nonneg`,
+  `SimpleGraph.algebraicConnectivity_of_subsingleton`,
   `SimpleGraph.algebraicConnectivity_mul_sum_sq_le`,
   `SimpleGraph.algebraicConnectivity_mul_sum_sq_le_lapMatrix`,
   `SimpleGraph.exists_unit_eigenvector_algebraicConnectivity`,
@@ -49,7 +53,6 @@ graph Laplacian algebraic connectivity (Fiedler value) `SimpleGraph.algebraicCon
   `SimpleGraph.algebraicConnectivity_le_of_eigenvector`,
   `SimpleGraph.algebraicConnectivity_eq_of_orthonormalBasis`,
   `SimpleGraph.Iso.algebraicConnectivity_eq`,
-  `SimpleGraph.algebraicConnectivity_pos_iff_connected`, `SimpleGraph.algebraicConnectivity_mono`,
   `SimpleGraph.algebraicConnectivity_bot`, `SimpleGraph.algebraicConnectivity_top_fin_two`,
   `SimpleGraph.algebraicConnectivity_bot_fin_two`.
 -/
@@ -241,9 +244,9 @@ instance instFintypeLatticeHypercubeSet (d n : ℕ) : Fintype (latticeHypercubeS
 `x ↦ fun i ↦ (x i : ℤ) + 1`. -/
 def latticeHypercubeEquiv (d n : ℕ) : (Fin d → Fin n) ≃ latticeHypercubeSet d n where
   toFun x := ⟨fun i ↦ (x i : ℤ) + 1, fun i ↦ ⟨by dsimp; omega, by dsimp; have := (x i).isLt; omega⟩⟩
-  invFun y i := ⟨(y.1 i - 1).toNat, by have := y.2 i; omega⟩
+  invFun y i := ⟨(y.val i - 1).toNat, by have := y.property i; omega⟩
   left_inv x := funext fun i ↦ Fin.ext (by simp)
-  right_inv y := Subtype.ext <| funext fun i ↦ by have := y.2 i; dsimp; omega
+  right_inv y := Subtype.ext <| funext fun i ↦ by have := y.property i; dsimp; omega
 
 /-- Definitional unfolding of the forward map of `SimpleGraph.latticeHypercubeEquiv`. -/
 lemma latticeHypercubeEquiv_def (d n : ℕ) (x : Fin d → Fin n) :
@@ -255,11 +258,11 @@ lemma latticeHypercubeEquiv_apply (d n : ℕ) (x : Fin d → Fin n) (i : Fin d) 
 
 @[simp, grind =]
 lemma latticeHypercubeEquiv_symm_apply (d n : ℕ) (y : latticeHypercubeSet d n) (i : Fin d) :
-    ((latticeHypercubeEquiv d n).symm y i).val = (y.1 i - 1).toNat := rfl
+    ((latticeHypercubeEquiv d n).symm y i).val = (y.val i - 1).toNat := rfl
 
 lemma latticeHypercubeEquiv_symm_apply_int (d n : ℕ) (y : latticeHypercubeSet d n) (i : Fin d) :
-    (((latticeHypercubeEquiv d n).symm y i : ℕ) : ℤ) = y.1 i - 1 := by
-  have := y.2 i
+    (((latticeHypercubeEquiv d n).symm y i : ℕ) : ℤ) = y.val i - 1 := by
+  have := y.property i
   rw [latticeHypercubeEquiv_symm_apply]
   omega
 
@@ -319,7 +322,7 @@ lemma boxPowerPathGraphIsoLatticeHypercube_apply (d n : ℕ) (x : Fin d → Fin 
 @[simp, grind =]
 lemma boxPowerPathGraphIsoLatticeHypercube_symm_apply (d n : ℕ) (y : latticeHypercubeSet d n)
     (i : Fin d) :
-    ((boxPowerPathGraphIsoLatticeHypercube d n).symm y i).val = (y.1 i - 1).toNat := rfl
+    ((boxPowerPathGraphIsoLatticeHypercube d n).symm y i).val = (y.val i - 1).toNat := rfl
 
 /-- For every $d \in \mathbb{N}$ and $n \ge 1$, the induced subgraph of
 `SimpleGraph.intLatticeGraph` $d$ on the discrete lattice hypercube $R^d_n$ is connected. -/
@@ -336,26 +339,6 @@ end LatticeHypercube
 
 section AlgebraicConnectivity
 
-/-- The algebraic connectivity (Fiedler value) $a(G)$ of a finite simple graph $G$ on vertex set
-$V$, defined variationally as the infimum of the Laplacian Rayleigh quotient
-$\frac{1}{2} \sum_{x, y \in V,\; x \sim y} (u(x) - u(y))^2$ over all unit vectors
-$u : V \to \mathbb{R}$ orthogonal to the constant vector ($\sum_x u(x)^2 = 1$ and
-$\sum_x u(x) = 0$). On subsingleton vertex sets, the feasible set is empty and the infimum
-evaluates to $0$. -/
-noncomputable def algebraicConnectivity {V : Type*} [Fintype V] (G : SimpleGraph V) : ℝ :=
-  let _ := Classical.decRel G.Adj
-  sInf {r : ℝ | ∃ u : V → ℝ, (∑ x : V, u x ^ 2) = 1 ∧ (∑ x : V, u x) = 0 ∧
-    r = (1 / 2 : ℝ) * ∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0}
-
-/-- Definitional unfolding of `SimpleGraph.algebraicConnectivity`. -/
-lemma algebraicConnectivity_def {V : Type*} [Fintype V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] :
-    G.algebraicConnectivity =
-      sInf {r : ℝ | ∃ u : V → ℝ, (∑ x : V, u x ^ 2) = 1 ∧ (∑ x : V, u x) = 0 ∧
-        r = (1 / 2 : ℝ) * ∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0} := by
-  unfold algebraicConnectivity
-  congr!
-
 private lemma dotProduct_lapMatrix_mulVec_eq {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (u : V → ℝ) :
     u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) =
@@ -368,12 +351,6 @@ private lemma rayleigh_nonneg {V : Type*} [Fintype V] (G : SimpleGraph V)
     0 ≤ (1 / 2 : ℝ) * ∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0 :=
   mul_nonneg (by norm_num) <| Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by
     split_ifs <;> positivity
-
-private lemma bddBelow_rayleighSet {V : Type*} [Fintype V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] :
-    BddBelow {r : ℝ | ∃ u : V → ℝ, (∑ x : V, u x ^ 2) = 1 ∧ (∑ x : V, u x) = 0 ∧
-      r = (1 / 2 : ℝ) * ∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0} :=
-  ⟨0, by rintro r ⟨u, _, _, rfl⟩; exact rayleigh_nonneg G u⟩
 
 private lemma inner_euclideanSpace_eq_dotProduct {V : Type*} [Fintype V]
     (x y : EuclideanSpace ℝ V) :
@@ -423,6 +400,30 @@ private lemma ofLp_mulVec_eq_sum_repr {V ι : Type*} [Fintype V] [Fintype ι]
           rw [real_inner_comm v (b i)]
           ring
 
+/-- Variational Rayleigh lower bound (Laplacian quadratic-form version): for every mean-zero vector
+$u : V \to \mathbb{R}$, $a(G) \sum_x u(x)^2 \le u^\top L(G) u$. -/
+theorem algebraicConnectivity_mul_sum_sq_le_lapMatrix {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] {u : V → ℝ} (hu : ∑ x : V, u x = 0) :
+    G.algebraicConnectivity * ∑ x : V, u x ^ 2 ≤ u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) := by
+  by_cases hn : 2 ≤ Fintype.card V
+  · have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
+    rw [G.algebraicConnectivity_of_two_le hn, lapEigenvalues_def]
+    simpa [dotProduct, sq, star_trivial, dotProduct_one] using
+      (posSemidef_lapMatrix ℝ G).eigenvalues₀_mul_dotProduct_self_le_of_mulVec_eq_zero hn
+        one_ne_zero (G.lapMatrix_mulVec_one_eq_zero (R := ℝ))
+        (by simpa only [star_trivial, dotProduct_one] using hu)
+  · rw [G.algebraicConnectivity_of_lt_two (by omega), zero_mul]
+    simpa using (posSemidef_lapMatrix ℝ G).dotProduct_mulVec_nonneg u
+
+/-- Variational Rayleigh lower bound (edge-difference form): for every mean-zero vector
+$u : V \to \mathbb{R}$, $a(G) \sum_x u(x)^2 \le \frac{1}{2} \sum_{x \sim y} (u(x) - u(y))^2$. -/
+theorem algebraicConnectivity_mul_sum_sq_le {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] {u : V → ℝ} (hu : ∑ x : V, u x = 0) :
+    G.algebraicConnectivity * ∑ x : V, u x ^ 2 ≤
+      (1 / 2 : ℝ) * ∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0 := by
+  rw [← dotProduct_lapMatrix_mulVec_eq]
+  exact algebraicConnectivity_mul_sum_sq_le_lapMatrix G hu
+
 /-- The variational characterization of `SimpleGraph.algebraicConnectivity` in terms of the
 Laplacian quadratic form $u^\top L(G) u$. -/
 theorem algebraicConnectivity_eq_sInf_lapMatrix {V : Type*} [Fintype V] [DecidableEq V]
@@ -430,99 +431,85 @@ theorem algebraicConnectivity_eq_sInf_lapMatrix {V : Type*} [Fintype V] [Decidab
     G.algebraicConnectivity =
       sInf {r : ℝ | ∃ u : V → ℝ, (∑ x : V, u x ^ 2) = 1 ∧ (∑ x : V, u x) = 0 ∧
         r = u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u)} := by
-  rw [algebraicConnectivity_def]
+  by_cases hcard : Fintype.card V < 2
+  · rw [G.algebraicConnectivity_of_lt_two hcard]
+    have hempty : {r : ℝ | ∃ u : V → ℝ, (∑ x : V, u x ^ 2) = 1 ∧ (∑ x : V, u x) = 0 ∧
+        r = u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u)} = ∅ := by
+      ext r
+      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_exists, not_and]
+      intro u hu1 hu0 _
+      have hsub : Subsingleton V := Fintype.card_le_one_iff_subsingleton.mp (by omega)
+      by_cases hne : Nonempty V
+      · obtain ⟨x₀⟩ := hne
+        have huniq : Finset.univ = ({x₀} : Finset V) := by
+          ext x; simp [Subsingleton.elim x x₀]
+        rw [huniq, Finset.sum_singleton] at hu0 hu1
+        rw [hu0] at hu1
+        norm_num at hu1
+      · have : IsEmpty V := not_nonempty_iff.mp hne
+        simp at hu1
+    rw [hempty, Real.sInf_empty]
+  · have h2 : 2 ≤ Fintype.card V := by omega
+    obtain ⟨x, hx_ne, hx_sum, hx_le⟩ :=
+      (G.isHermitian_lapMatrix ℝ).exists_dotProduct_mulVec_le_eigenvalues₀_mul h2 1
+    simp only [star_trivial, dotProduct_one, RCLike.re_to_real] at hx_sum hx_le
+    rw [← lapEigenvalues_def, ← G.algebraicConnectivity_of_two_le h2] at hx_le
+    have hx_pos : 0 < x ⬝ᵥ x := by
+      obtain ⟨x₀, hx₀⟩ := Function.ne_iff.mp hx_ne
+      simpa [dotProduct, sq] using
+        Finset.sum_pos' (fun _ _ ↦ sq_nonneg _) ⟨x₀, Finset.mem_univ x₀, sq_pos_of_ne_zero hx₀⟩
+    set s : ℝ := x ⬝ᵥ x
+    set c : ℝ := (Real.sqrt s)⁻¹
+    let u : V → ℝ := fun v ↦ c * x v
+    have hc2 : c ^ 2 = s⁻¹ := by rw [inv_pow, Real.sq_sqrt hx_pos.le]
+    have hu1 : ∑ v : V, u v ^ 2 = 1 := by
+      calc
+        ∑ v : V, (c * x v) ^ 2 = c ^ 2 * ∑ v : V, x v ^ 2 := by
+          simp_rw [mul_pow, ← Finset.mul_sum]
+        _ = s⁻¹ * s := by simp [hc2, s, dotProduct, sq]
+        _ = 1 := inv_mul_cancel₀ hx_pos.ne'
+    have hu0 : ∑ v : V, u v = 0 := by
+      have hsum : (∑ v : V, u v) = c * ∑ v : V, x v := by simp only [u, Finset.mul_sum]
+      rw [hsum, hx_sum, mul_zero]
+    have hu_quad : u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) = s⁻¹ * (x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x)) := by
+      have hu_eq : u = c • x := rfl
+      rw [hu_eq, Matrix.mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul,
+        smul_eq_mul, ← mul_assoc, ← sq, hc2]
+    have hne_set : {r : ℝ | ∃ u : V → ℝ, (∑ x : V, u x ^ 2) = 1 ∧ (∑ x : V, u x) = 0 ∧
+        r = u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u)}.Nonempty :=
+      ⟨u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u), u, hu1, hu0, rfl⟩
+    apply le_antisymm
+    · refine le_csInf hne_set ?_
+      rintro r ⟨v, hv1, hv0, rfl⟩
+      have hlow := algebraicConnectivity_mul_sum_sq_le_lapMatrix G hv0
+      rwa [hv1, mul_one] at hlow
+    · have hbdd : BddBelow {r : ℝ | ∃ u : V → ℝ, (∑ x : V, u x ^ 2) = 1 ∧ (∑ x : V, u x) = 0 ∧
+          r = u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u)} :=
+        ⟨0, by
+          rintro r ⟨v, _, _, rfl⟩
+          rw [dotProduct_lapMatrix_mulVec_eq]
+          exact rayleigh_nonneg G v⟩
+      refine (csInf_le hbdd ⟨u, hu1, hu0, rfl⟩).trans ?_
+      rw [hu_quad, inv_mul_le_iff₀ hx_pos]
+      linarith
+
+/-- Variational edge-difference characterization of `SimpleGraph.algebraicConnectivity`. -/
+lemma algebraicConnectivity_def {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] :
+    G.algebraicConnectivity =
+      sInf {r : ℝ | ∃ u : V → ℝ, (∑ x : V, u x ^ 2) = 1 ∧ (∑ x : V, u x) = 0 ∧
+        r = (1 / 2 : ℝ) * ∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0} := by
+  rw [algebraicConnectivity_eq_sInf_lapMatrix]
   congr 1
   ext r
   simp [dotProduct_lapMatrix_mulVec_eq]
 
 /-- On any subsingleton vertex set, `SimpleGraph.algebraicConnectivity` equals $0$. -/
 theorem algebraicConnectivity_of_subsingleton {V : Type*} [Fintype V] [Subsingleton V]
-    (G : SimpleGraph V) :
-    G.algebraicConnectivity = 0 := by
-  classical
-  rw [algebraicConnectivity_def]
-  suffices {r : ℝ | ∃ u : V → ℝ, (∑ x : V, u x ^ 2) = 1 ∧ (∑ x : V, u x) = 0 ∧
-      r = (1 / 2 : ℝ) * ∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0} = ∅ by
-    rw [this, Real.sInf_empty]
-  ext r
-  simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_exists, not_and]
-  intro u hu1 hu0 _
-  by_cases hne : Nonempty V
-  · obtain ⟨x₀⟩ := hne
-    have huniq : Finset.univ = ({x₀} : Finset V) := by
-      ext x; simp [Subsingleton.elim x x₀]
-    rw [huniq, Finset.sum_singleton] at hu0 hu1
-    rw [hu0] at hu1
-    norm_num at hu1
-  · have : IsEmpty V := not_nonempty_iff.mp hne
-    simp at hu1
-
-/-- `SimpleGraph.algebraicConnectivity` is always nonnegative. -/
-theorem algebraicConnectivity_nonneg {V : Type*} [Fintype V] (G : SimpleGraph V) :
-    0 ≤ G.algebraicConnectivity := by
-  classical
-  rw [algebraicConnectivity_def]
-  exact Real.sInf_nonneg fun r ⟨u, _, _, hr⟩ ↦ hr ▸ rayleigh_nonneg G u
-
-/-- Variational Rayleigh lower bound (edge-difference form): for every mean-zero vector
-$u : V \to \mathbb{R}$, $a(G) \sum_x u(x)^2 \le \frac{1}{2} \sum_{x \sim y} (u(x) - u(y))^2$. -/
-theorem algebraicConnectivity_mul_sum_sq_le {V : Type*} [Fintype V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] {u : V → ℝ} (hu : ∑ x : V, u x = 0) :
-    G.algebraicConnectivity * ∑ x : V, u x ^ 2 ≤
-      (1 / 2 : ℝ) * ∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0 := by
-  set s : ℝ := ∑ x : V, u x ^ 2
-  have hs_nonneg : 0 ≤ s := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-  by_cases hs0 : s = 0
-  · rw [hs0, mul_zero]; exact rayleigh_nonneg G u
-  · set c : ℝ := (Real.sqrt s)⁻¹
-    let v : V → ℝ := fun x ↦ c * u x
-    have hc2 : c ^ 2 = s⁻¹ := by
-      rw [inv_pow, Real.sq_sqrt hs_nonneg]
-    have hv1 : ∑ x : V, v x ^ 2 = 1 := by
-      calc
-        ∑ x : V, (c * u x) ^ 2 = c ^ 2 * ∑ x : V, u x ^ 2 := by
-          simp_rw [mul_pow, ← Finset.mul_sum]
-        _ = s⁻¹ * s := by rw [hc2]
-        _ = 1 := inv_mul_cancel₀ hs0
-    have hv0 : ∑ x : V, v x = 0 := by
-      have hsum : (∑ x : V, v x) = c * ∑ x : V, u x := by
-        simp only [v, Finset.mul_sum]
-      rw [hsum, hu, mul_zero]
-    have hv_ray :
-        (1 / 2 : ℝ) * (∑ x : V, ∑ y : V, if G.Adj x y then (v x - v y) ^ 2 else 0) =
-          s⁻¹ * ((1 / 2 : ℝ) * ∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0) := by
-      have hterm : ∀ x y : V,
-          (if G.Adj x y then (v x - v y) ^ 2 else 0) =
-            c ^ 2 * (if G.Adj x y then (u x - u y) ^ 2 else 0) := by
-        intro x y
-        split_ifs
-        · simp only [v]; ring
-        · ring
-      have hsum : (∑ x : V, ∑ y : V, if G.Adj x y then (v x - v y) ^ 2 else 0) =
-          c ^ 2 * ∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0 := by
-        calc
-          ∑ x : V, ∑ y : V, (if G.Adj x y then (v x - v y) ^ 2 else 0)
-              = ∑ x : V, ∑ y : V, c ^ 2 * (if G.Adj x y then (u x - u y) ^ 2 else 0) := by
-                refine Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ hterm x y
-          _ = c ^ 2 * ∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0 := by
-                simp_rw [← Finset.mul_sum]
-      rw [hsum, hc2]
-      ring
-    have hle : G.algebraicConnectivity ≤
-        (1 / 2 : ℝ) * ∑ x : V, ∑ y : V, if G.Adj x y then (v x - v y) ^ 2 else 0 := by
-      rw [algebraicConnectivity_def]
-      exact csInf_le (bddBelow_rayleighSet G) ⟨v, hv1, hv0, rfl⟩
-    rw [hv_ray] at hle
-    have hmul := mul_le_mul_of_nonneg_right hle hs_nonneg
-    rwa [mul_comm s⁻¹, mul_assoc, inv_mul_cancel₀ hs0, mul_one] at hmul
-
-/-- Variational Rayleigh lower bound (Laplacian quadratic-form version): for every mean-zero vector
-$u : V \to \mathbb{R}$, $a(G) \sum_x u(x)^2 \le u^\top L(G) u$. -/
-theorem algebraicConnectivity_mul_sum_sq_le_lapMatrix {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] {u : V → ℝ} (hu : ∑ x : V, u x = 0) :
-    G.algebraicConnectivity * ∑ x : V, u x ^ 2 ≤ u ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) := by
-  rw [dotProduct_lapMatrix_mulVec_eq]
-  exact algebraicConnectivity_mul_sum_sq_le G hu
+    [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] :
+    G.algebraicConnectivity = 0 :=
+  G.algebraicConnectivity_of_lt_two
+    (Nat.lt_succ_of_le (Fintype.card_le_one_iff_subsingleton.mpr inferInstance))
 
 /-- Any nonzero mean-zero eigenvector of `G.lapMatrix ℝ` provides an upper bound on
 `SimpleGraph.algebraicConnectivity`. -/
@@ -656,7 +643,7 @@ theorem exists_unit_eigenvector_algebraicConnectivity {V : Type*} [Fintype V] [N
     rw [← norm_sq_euclideanSpace_eq_sum_sq (bW kmin : EuclideanSpace ℝ V)]
     change ‖(bW kmin : W)‖ ^ 2 = 1
     rw [bW.orthonormal.1 kmin, one_pow]
-  have hu₀_sum : ∑ x : V, u₀ x = 0 := (hmem_W (bW kmin : EuclideanSpace ℝ V)).mp (bW kmin).2
+  have hu₀_sum : ∑ x : V, u₀ x = 0 := (hmem_W (bW kmin : EuclideanSpace ℝ V)).mp (bW kmin).property
   have hu₀_eig : G.lapMatrix ℝ *ᵥ u₀ = lamW kmin • u₀ := by
     have h1 : LW (bW kmin) = lamW kmin • bW kmin :=
       hLW_symm.apply_eigenvectorBasis rfl kmin
@@ -721,12 +708,11 @@ theorem exists_unit_eigenvector_algebraicConnectivity {V : Type*} [Fintype V] [N
 
 /-- On any nontrivial finite vertex set, `SimpleGraph.algebraicConnectivity` is the least element of
 the variational Rayleigh-quotient set. -/
-theorem isLeast_algebraicConnectivity {V : Type*} [Fintype V] [Nontrivial V]
+theorem isLeast_algebraicConnectivity {V : Type*} [Fintype V] [Nontrivial V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] :
     IsLeast {r : ℝ | ∃ u : V → ℝ, (∑ x : V, u x ^ 2) = 1 ∧ (∑ x : V, u x) = 0 ∧
       r = (1 / 2 : ℝ) * ∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0}
       G.algebraicConnectivity := by
-  classical
   refine ⟨?_, ?_⟩
   · obtain ⟨u, hu1, hu0, heig⟩ := exists_unit_eigenvector_algebraicConnectivity G
     refine ⟨u, hu1, hu0, ?_⟩
@@ -738,14 +724,13 @@ theorem isLeast_algebraicConnectivity {V : Type*} [Fintype V] [Nontrivial V]
     rwa [hu1, mul_one] at hle
 
 private lemma algebraicConnectivity_le_of_iso {V W : Type*} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
+    [DecidableEq V] [DecidableEq W] {G : SimpleGraph V} {H : SimpleGraph W}
+    [DecidableRel G.Adj] [DecidableRel H.Adj] (e : G ≃g H) :
     H.algebraicConnectivity ≤ G.algebraicConnectivity := by
-  classical
-  by_cases hsub : Subsingleton V
+  rcases subsingleton_or_nontrivial V with hsub | hnt
   · have : Subsingleton W := e.symm.toEquiv.subsingleton
     rw [algebraicConnectivity_of_subsingleton, algebraicConnectivity_of_subsingleton]
-  · have : Nontrivial V := not_subsingleton_iff_nontrivial.mp hsub
-    obtain ⟨u, hu1, hu0, heig⟩ := exists_unit_eigenvector_algebraicConnectivity G
+  · obtain ⟨u, hu1, hu0, heig⟩ := exists_unit_eigenvector_algebraicConnectivity G
     have hG : G.algebraicConnectivity =
         (1 / 2 : ℝ) * ∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0 := by
       rw [← dotProduct_lapMatrix_mulVec_eq, heig, dotProduct_smul, smul_eq_mul]
@@ -769,110 +754,18 @@ private lemma algebraicConnectivity_le_of_iso {V W : Type*} [Fintype V] [Fintype
 
 /-- Graph isomorphisms preserve `SimpleGraph.algebraicConnectivity`. -/
 theorem Iso.algebraicConnectivity_eq {V W : Type*} [Fintype V] [Fintype W]
-    {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
+    [DecidableEq V] [DecidableEq W] {G : SimpleGraph V} {H : SimpleGraph W}
+    [DecidableRel G.Adj] [DecidableRel H.Adj] (e : G ≃g H) :
     G.algebraicConnectivity = H.algebraicConnectivity :=
   le_antisymm (algebraicConnectivity_le_of_iso e.symm) (algebraicConnectivity_le_of_iso e)
 
-/-- Fiedler's connectivity theorem: on any nontrivial finite vertex set, `G.algebraicConnectivity`
-is strictly positive if and only if `G` is connected. -/
-theorem algebraicConnectivity_pos_iff_connected {V : Type*} [Fintype V] [Nontrivial V]
-    (G : SimpleGraph V) :
-    0 < G.algebraicConnectivity ↔ G.Connected := by
-  classical
-  constructor
-  · intro hpos
-    by_contra hnc
-    obtain ⟨x₀⟩ := (inferInstance : Nonempty V)
-    have hnotall : ¬ ∀ y : V, G.Reachable x₀ y := fun hall ↦
-      hnc ⟨fun x y ↦ (hall x).symm.trans (hall y)⟩
-    push Not at hnotall
-    obtain ⟨y₀, hy₀⟩ := hnotall
-    let s : Finset V := Finset.univ.filter fun x ↦ G.Reachable x₀ x
-    have hx₀_mem : x₀ ∈ s := by simp [s]
-    have hy₀_nmem : y₀ ∉ s := by simp [s, hy₀]
-    set a : ℝ := (s.card : ℝ)
-    set b : ℝ := ((Finset.univ \ s).card : ℝ)
-    have hb_pos : 0 < b := Nat.cast_pos.mpr (Finset.card_pos.mpr
-      ⟨y₀, Finset.mem_sdiff.mpr ⟨Finset.mem_univ y₀, hy₀_nmem⟩⟩)
-    let u : V → ℝ := fun x ↦ if x ∈ s then b else -a
-    have hu0 : ∑ x : V, u x = 0 := by
-      rw [← Finset.sum_sdiff (Finset.subset_univ s) (f := u)]
-      have h1 : ∑ x ∈ s, u x = a * b := by
-        calc
-          ∑ x ∈ s, u x = ∑ _x ∈ s, b := Finset.sum_congr rfl fun x hx ↦ by simp [u, hx]
-          _ = a * b := by rw [Finset.sum_const, nsmul_eq_mul]
-      have h2 : ∑ x ∈ Finset.univ \ s, u x = -(b * a) := by
-        calc
-          ∑ x ∈ Finset.univ \ s, u x = ∑ _x ∈ Finset.univ \ s, (-a) :=
-            Finset.sum_congr rfl fun x hx ↦ by simp [u, (Finset.mem_sdiff.mp hx).2]
-          _ = -(b * a) := by rw [Finset.sum_const, nsmul_eq_mul]; ring
-      rw [h1, h2]; ring
-    have hu_sq_pos : 0 < ∑ x : V, u x ^ 2 :=
-      Finset.sum_pos' (fun _ _ ↦ sq_nonneg _) ⟨x₀, Finset.mem_univ x₀, by
-        simp [u, hx₀_mem, sq_pos_of_pos hb_pos]⟩
-    have hray0 :
-        (1 / 2 : ℝ) * (∑ x : V, ∑ y : V, if G.Adj x y then (u x - u y) ^ 2 else 0) = 0 := by
-      have hterm : ∀ x y : V, (if G.Adj x y then (u x - u y) ^ 2 else 0) = 0 := by
-        intro x y
-        split_ifs with hadj
-        · have hiff : x ∈ s ↔ y ∈ s := by
-            simp only [s, Finset.mem_filter, Finset.mem_univ, true_and]
-            exact ⟨fun h ↦ h.trans hadj.reachable, fun h ↦ h.trans hadj.symm.reachable⟩
-          simp [u, hiff]
-        · rfl
-      rw [Finset.sum_eq_zero fun x _ ↦ Finset.sum_eq_zero fun y _ ↦ hterm x y, mul_zero]
-    have hle := algebraicConnectivity_mul_sum_sq_le G hu0
-    rw [hray0] at hle
-    linarith [mul_pos hpos hu_sq_pos]
-  · intro hconn
-    by_contra hnp
-    have hzero : G.algebraicConnectivity = 0 :=
-      le_antisymm (not_lt.mp hnp) (algebraicConnectivity_nonneg G)
-    obtain ⟨u, hu1, hu0, heig⟩ := exists_unit_eigenvector_algebraicConnectivity G
-    rw [hzero, zero_smul] at heig
-    have hconst := (lapMatrix_mulVec_eq_zero_iff_forall_reachable G).mp heig
-    obtain ⟨x₀⟩ := (inferInstance : Nonempty V)
-    have hall : ∀ x : V, u x = u x₀ := fun x ↦ hconst x x₀ (hconn x x₀)
-    have hsum : (Fintype.card V : ℝ) * u x₀ = 0 := by simpa [hall] using hu0
-    have hux₀ : u x₀ = 0 :=
-      (mul_eq_zero.mp hsum).resolve_left (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
-    have hu_zero : ∀ x : V, u x = 0 := fun x ↦ (hall x).trans hux₀
-    simp [hu_zero] at hu1
-
-/-- Subgraph monotonicity of `SimpleGraph.algebraicConnectivity`: adding edges can only increase
-algebraic connectivity. -/
-theorem algebraicConnectivity_mono {V : Type*} [Fintype V] {G H : SimpleGraph V} (h : G ≤ H) :
-    G.algebraicConnectivity ≤ H.algebraicConnectivity := by
-  classical
-  by_cases hsub : Subsingleton V
-  · rw [algebraicConnectivity_of_subsingleton G, algebraicConnectivity_of_subsingleton H]
-  · have : Nontrivial V := not_subsingleton_iff_nontrivial.mp hsub
-    obtain ⟨u, hu1, hu0, heig⟩ := exists_unit_eigenvector_algebraicConnectivity H
-    have hG := algebraicConnectivity_mul_sum_sq_le G hu0
-    rw [hu1, mul_one] at hG
-    have hH : H.algebraicConnectivity =
-        (1 / 2 : ℝ) * ∑ x : V, ∑ y : V, if H.Adj x y then (u x - u y) ^ 2 else 0 := by
-      rw [← dotProduct_lapMatrix_mulVec_eq, heig, dotProduct_smul, smul_eq_mul]
-      have hdot : u ⬝ᵥ u = 1 := by simpa [dotProduct, sq] using hu1
-      rw [hdot, mul_one]
-    rw [hH]
-    refine hG.trans (mul_le_mul_of_nonneg_left ?_ (by norm_num))
-    refine Finset.sum_le_sum fun x _ ↦ Finset.sum_le_sum fun y _ ↦ ?_
-    split_ifs with hGadj hHadj
-    · exact le_rfl
-    · exact False.elim (hHadj (h hGadj))
-    · positivity
-    · exact le_rfl
-
 /-- The edgeless graph $\bot$ has algebraic connectivity $0$. -/
 @[simp]
-theorem algebraicConnectivity_bot {V : Type*} [Fintype V] :
+theorem algebraicConnectivity_bot {V : Type*} [Fintype V] [DecidableEq V] :
     (⊥ : SimpleGraph V).algebraicConnectivity = 0 := by
-  classical
-  by_cases hsub : Subsingleton V
+  rcases subsingleton_or_nontrivial V with hsub | hnt
   · exact algebraicConnectivity_of_subsingleton _
-  · have : Nontrivial V := not_subsingleton_iff_nontrivial.mp hsub
-    obtain ⟨u, hu1, _, heig⟩ :=
+  · obtain ⟨u, hu1, _, heig⟩ :=
       exists_unit_eigenvector_algebraicConnectivity (⊥ : SimpleGraph V)
     rw [lapMatrix_bot, Matrix.zero_mulVec] at heig
     exact (smul_eq_zero.mp heig.symm).resolve_right fun h0 ↦ by simp [h0] at hu1

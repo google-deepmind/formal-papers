@@ -411,27 +411,27 @@ lemma isVertexConnected_induce_compl_singleton {V : Type*} [Finite V] {G : Simpl
       lift S.encard to ℕ using hle' with s
       norm_cast at hT hle ⊢; omega
     rintro ⟨u, hu⟩ ⟨v, hv⟩
-    have huS : u.1 ∉ S := by
+    have huS : u.val ∉ S := by
       intro hmem
       rcases Set.mem_insert_iff.mp hmem with hzu | ⟨w, hwT, hwu⟩
-      · exact u.2 hzu
+      · exact u.property hzu
       · exact hu (Subtype.ext hwu ▸ hwT)
-    have hvS : v.1 ∉ S := by
+    have hvS : v.val ∉ S := by
       intro hmem
       rcases Set.mem_insert_iff.mp hmem with hzv | ⟨w, hwT, hwv⟩
-      · exact v.2 hzv
+      · exact v.property hzv
       · exact hv (Subtype.ext hwv ▸ hwT)
-    obtain ⟨p, hp⟩ := isVertexReachable_iff_exists_walk.mp (hk.isVertexReachable u.1 v.1)
+    obtain ⟨p, hp⟩ := isVertexReachable_iff_exists_walk.mp (hk.isVertexReachable u.val v.val)
       hS_lt huS hvS
     have hp_compl : ∀ x ∈ p.support, x ∈ ({z}ᶜ : Set V) := fun x hx hxz ↦
       hp x hx (Set.mem_insert_iff.mpr (Or.inl hxz))
     let p1 : (G.induce ({z}ᶜ : Set V)).Walk u v := p.induce ({z}ᶜ : Set V) hp_compl
     have hp1_T : ∀ x ∈ p1.support, x ∈ (Tᶜ : Set ({z}ᶜ : Set V)) := fun x hx hxT ↦ by
-      have hx_in : x.1 ∈ p.support := by
+      have hx_in : x.val ∈ p.support := by
         have hmap : p1.support.map Subtype.val = p.support := by
           rw [Walk.support_induce]; simp
         rw [← hmap, List.mem_map]; exact ⟨x, hx, rfl⟩
-      exact hp x.1 hx_in (Set.mem_insert_iff.mpr (Or.inr ⟨x, hxT, rfl⟩))
+      exact hp x.val hx_in (Set.mem_insert_iff.mpr (Or.inr ⟨x, hxT, rfl⟩))
     exact ⟨p1.induce (Tᶜ : Set ({z}ᶜ : Set V)) hp1_T⟩
 
 end PaperLib.Combinatorics.GraphMinor.PlanarClosedWalk
@@ -453,13 +453,14 @@ private lemma isPlanarMap_induce_compl_isolated [Finite V] {G₀ : SimpleGraph V
     (hiso : ∀ w : V, ¬ G₀.Adj z w) {R₀ : G₀.RotationScheme} (hP : R₀.IsPlanarMap) :
     ∃ R' : (G₀.induce ({z}ᶜ : Set V)).RotationScheme, R'.IsPlanarMap ∧
       ∀ d : (G₀.induce ({z}ᶜ : Set V)).Dart,
-        ((R'.rot d).fst.1, (R'.rot d).snd.1) = (R₀.rot ⟨(d.fst.1, d.snd.1), d.adj⟩).toProd := by
+        ((R'.rot d).fst.val, (R'.rot d).snd.val) =
+            (R₀.rot ⟨(d.fst.val, d.snd.val), d.adj⟩).toProd := by
   classical
   let G' := G₀.induce ({z}ᶜ : Set V)
   have hd_ne : ∀ d : G₀.Dart, d.fst ≠ z ∧ d.snd ≠ z := fun d ↦
     ⟨fun h ↦ hiso d.snd (h ▸ d.adj), fun h ↦ hiso d.fst (h ▸ d.adj.symm)⟩
   let eD : G'.Dart ≃ G₀.Dart :=
-    { toFun := fun d ↦ ⟨(d.fst.1, d.snd.1), d.adj⟩
+    { toFun := fun d ↦ ⟨(d.fst.val, d.snd.val), d.adj⟩
       invFun := fun d ↦ ⟨(⟨d.fst, (hd_ne d).1⟩, ⟨d.snd, (hd_ne d).2⟩), d.adj⟩
       left_inv := fun _ ↦ Dart.ext _ _ (Prod.ext (Subtype.ext rfl) (Subtype.ext rfl))
       right_inv := fun _ ↦ Dart.ext _ _ rfl }
@@ -474,7 +475,7 @@ private lemma isPlanarMap_induce_compl_isolated [Finite V] {G₀ : SimpleGraph V
           (map_zpow (Equiv.permCongrHom eD.symm) R₀.rot k).symm
         rw [hpow]; simp [Equiv.permCongr_apply, hk] }
   have hrot_eq : ∀ d : G'.Dart,
-      ((R'.rot d).fst.1, (R'.rot d).snd.1) = (R₀.rot ⟨(d.fst.1, d.snd.1), d.adj⟩).toProd :=
+      ((R'.rot d).fst.val, (R'.rot d).snd.val) = (R₀.rot ⟨(d.fst.val, d.snd.val), d.adj⟩).toProd :=
     fun _ ↦ rfl
   -- Compare `V, E, F, iso, comp` between `(G', R')` and `(G₀, R₀)`
   have hV : Nat.card ({z}ᶜ : Set V) + 1 = Nat.card V := by
@@ -498,15 +499,16 @@ private lemma isPlanarMap_induce_compl_isolated [Finite V] {G₀ : SimpleGraph V
         {v : V // ∀ w, ¬ G₀.Adj v w} :=
       { toFun := fun o ↦ match o with
           | none => ⟨z, hiso⟩
-          | some ⟨v, hv⟩ => ⟨v.1, fun w hadj ↦
-              hv ⟨w, fun hwz ↦ hiso v.1 (hwz ▸ hadj.symm)⟩ hadj⟩
-        invFun := fun ⟨v, hv⟩ ↦ if h : v = z then none else some ⟨⟨v, h⟩, fun w hadj ↦ hv w.1 hadj⟩
+          | some ⟨v, hv⟩ => ⟨v.val, fun w hadj ↦
+              hv ⟨w, fun hwz ↦ hiso v.val (hwz ▸ hadj.symm)⟩ hadj⟩
+        invFun := fun ⟨v, hv⟩ ↦ if h : v =
+            z then none else some ⟨⟨v, h⟩, fun w hadj ↦ hv w.val hadj⟩
         left_inv := fun o ↦ by
           cases o with
           | none => simp
           | some v =>
-            have hvz : v.1.1 ≠ z := v.1.2
-            change (if h : v.1.1 = z then none else _) = some v
+            have hvz : v.val.val ≠ z := v.val.property
+            change (if h : v.val.val = z then none else _) = some v
             rw [dite_eq_right_of_eq_false (eq_false hvz)]
         right_inv := fun ⟨v, hv⟩ ↦ by
           by_cases h : v = z
@@ -541,9 +543,9 @@ private lemma isPlanarMap_induce_compl_isolated [Finite V] {G₀ : SimpleGraph V
         rcases hx with rfl | hx'
         · exact ha
         · exact ih (fun hbz ↦ hiso a (hbz ▸ hab.symm)) x hx'
-    have hreach_iff' : ∀ u v : ({z}ᶜ : Set V), G'.Reachable u v ↔ G₀.Reachable u.1 v.1 :=
+    have hreach_iff' : ∀ u v : ({z}ᶜ : Set V), G'.Reachable u v ↔ G₀.Reachable u.val v.val :=
       fun u v ↦ ⟨fun ⟨p⟩ ↦ ⟨p.map (Embedding.induce ({z}ᶜ : Set V)).toHom⟩,
-        fun ⟨p⟩ ↦ ⟨p.induce ({z}ᶜ : Set V) (hwalk_av p u.2)⟩⟩
+        fun ⟨p⟩ ↦ ⟨p.induce ({z}ᶜ : Set V) (hwalk_av p u.property)⟩⟩
     let eC : Option G'.ConnectedComponent ≃ G₀.ConnectedComponent :=
       { toFun := fun o ↦ match o with
           | none => G₀.connectedComponentMk z
@@ -558,7 +560,7 @@ private lemma isPlanarMap_induce_compl_isolated [Finite V] {G₀ : SimpleGraph V
           | some c =>
             obtain ⟨u, rfl⟩ := c.exists_rep
             have hne : fC (G'.connectedComponentMk u) ≠ G₀.connectedComponentMk z := fun h ↦
-              u.2 (hreach_z u.1 (ConnectedComponent.eq.mp h).symm)
+              u.property (hreach_z u.val (ConnectedComponent.eq.mp h).symm)
             change (if h : fC (G'.connectedComponentMk u) = G₀.connectedComponentMk z then none
               else _) = _
             rw [dite_eq_right_of_eq_false (eq_false hne)]
@@ -567,7 +569,7 @@ private lemma isPlanarMap_induce_compl_isolated [Finite V] {G₀ : SimpleGraph V
             rw [hreach_iff']
             have hrep :
                 G₀.connectedComponentMk (fC (G'.connectedComponentMk u)).exists_rep.choose =
-                G₀.connectedComponentMk u.1 :=
+                G₀.connectedComponentMk u.val :=
               (fC (G'.connectedComponentMk u)).exists_rep.choose_spec
             exact ConnectedComponent.eq.mp hrep
         right_inv := fun c ↦ by
@@ -593,9 +595,10 @@ theorem exists_deleteVertex_planarMap [Finite V] {G : SimpleGraph V} {R : G.Rota
     (hP : R.IsPlanarMap) (h2 : G.IsVertexConnected 2) (z : V) :
     ∃ R' : (G.induce ({z}ᶜ : Set V)).RotationScheme, R'.IsPlanarMap ∧
       ∀ d : (G.induce ({z}ᶜ : Set V)).Dart,
-        let dG : G.Dart := ⟨(d.fst.1, d.snd.1), d.adj⟩
-        ((R.rot dG).snd = z → ((R'.rot d).fst.1, (R'.rot d).snd.1) = (R.rot (R.rot dG)).toProd) ∧
-        ((R.rot dG).snd ≠ z → ((R'.rot d).fst.1, (R'.rot d).snd.1) = (R.rot dG).toProd) := by
+        let dG : G.Dart := ⟨(d.fst.val, d.snd.val), d.adj⟩
+        ((R.rot dG).snd = z →
+            ((R'.rot d).fst.val, (R'.rot d).snd.val) = (R.rot (R.rot dG)).toProd) ∧
+        ((R.rot dG).snd ≠ z → ((R'.rot d).fst.val, (R'.rot d).snd.val) = (R.rot dG).toProd) := by
   classical
   have hrot_ne : ∀ d' : G.Dart, R.rot d' ≠ d' := R.rot_ne_self_of_twoConnected h2
   -- Inductive step deleting edges incident to `z` one by one
@@ -664,8 +667,8 @@ theorem exists_deleteVertex_planarMap [Finite V] {G : SimpleGraph V} {R : G.Rota
           (¬ K'.Adj d.fst z → (RK'.rot d).toProd =
             if (R.rot dG).snd = z then (R.rot (R.rot dG)).toProd else (R.rot dG).toProd) := by
         intro d hne_z
-        let dK : K.Dart := (deleteEdgeDartEquiv K d₁.edge d).1
-        have hdK_ne : dK.edge ≠ d₁.edge := (deleteEdgeDartEquiv K d₁.edge d).2
+        let dK : K.Dart := (deleteEdgeDartEquiv K d₁.edge d).val
+        have hdK_ne : dK.edge ≠ d₁.edge := (deleteEdgeDartEquiv K d₁.edge d).property
         have hdK_fst : dK.fst = d.fst := rfl
         have hdK_snd : dK.snd = d.snd := rfl
         have hrot_amb : (RK'.rot d).toProd = (deleteEdgeAmbientRot RK d₁ dK).toProd := rfl
@@ -732,19 +735,20 @@ theorem exists_deleteVertex_planarMap [Finite V] {G : SimpleGraph V} {R : G.Rota
   -- Drop the isolated vertex `z` from `K₀` and identify `K₀.induce {z}ᶜ = G.induce {z}ᶜ`
   obtain ⟨R_K, hPR_K, hrot_K⟩ := isPlanarMap_induce_compl_isolated hiso₀ hPK₀
   have hEq : K₀.induce ({z}ᶜ : Set V) = G.induce ({z}ᶜ : Set V) := by
-    ext u v; exact hiff₀ u.1 v.1 u.2 v.2
+    ext u v; exact hiff₀ u.val v.val u.property v.property
   let eG : K₀.induce ({z}ᶜ : Set V) ≃g G.induce ({z}ᶜ : Set V) := isoOfEq hEq
   refine ⟨eG.mapRotationScheme R_K, (eG.isPlanarMap_mapRotationScheme (R := R_K)).mpr hPR_K, ?_⟩
   intro d
   let dK : (K₀.induce ({z}ᶜ : Set V)).Dart := eG.dartEquiv.symm d
-  have h1 : ((eG.mapRotationScheme R_K).rot d).fst.1 = (R_K.rot dK).fst.1 := rfl
-  have h2 : ((eG.mapRotationScheme R_K).rot d).snd.1 = (R_K.rot dK).snd.1 := rfl
-  have hrot_d : (RK₀.rot ⟨(dK.fst.1, dK.snd.1), dK.adj⟩).toProd =
-      if (R.rot ⟨(d.fst.1, d.snd.1), d.adj⟩).snd = z
-      then (R.rot (R.rot ⟨(d.fst.1, d.snd.1), d.adj⟩)).toProd
-      else (R.rot ⟨(d.fst.1, d.snd.1), d.adj⟩).toProd := by
-    have h0 := hrot₀ ⟨(dK.fst.1, dK.snd.1), dK.adj⟩
-    have hdG : (⟨(dK.fst.1, dK.snd.1), hle₀ dK.adj⟩ : G.Dart) = ⟨(d.fst.1, d.snd.1), d.adj⟩ :=
+  have h1 : ((eG.mapRotationScheme R_K).rot d).fst.val = (R_K.rot dK).fst.val := rfl
+  have h2 : ((eG.mapRotationScheme R_K).rot d).snd.val = (R_K.rot dK).snd.val := rfl
+  have hrot_d : (RK₀.rot ⟨(dK.fst.val, dK.snd.val), dK.adj⟩).toProd =
+      if (R.rot ⟨(d.fst.val, d.snd.val), d.adj⟩).snd = z
+      then (R.rot (R.rot ⟨(d.fst.val, d.snd.val), d.adj⟩)).toProd
+      else (R.rot ⟨(d.fst.val, d.snd.val), d.adj⟩).toProd := by
+    have h0 := hrot₀ ⟨(dK.fst.val, dK.snd.val), dK.adj⟩
+    have hdG : (⟨(dK.fst.val, dK.snd.val), hle₀ dK.adj⟩ : G.Dart) =
+        ⟨(d.fst.val, d.snd.val), d.adj⟩ :=
       Dart.ext _ _ rfl
     simpa only [hdG] using h0
   refine ⟨fun hsz ↦ ?_, fun hnsz ↦ ?_⟩
@@ -758,7 +762,7 @@ theorem exists_link_faceWalk [Finite V] {G : SimpleGraph V} {R : G.RotationSchem
     (hP : R.IsPlanarMap) (h3 : G.IsVertexConnected 3) (z : V) :
     ∃ (R' : (G.induce ({z}ᶜ : Set V)).RotationScheme) (d₀ : (G.induce ({z}ᶜ : Set V)).Dart),
       R'.IsPlanarMap ∧ (R'.faceWalk d₀).Nodup ∧ 3 ≤ (R'.faceWalk d₀).length ∧
-      ∀ (v : ({z}ᶜ : Set V)), G.Adj z v.1 → v ∈ R'.faceWalk d₀ := by
+      ∀ (v : ({z}ᶜ : Set V)), G.Adj z v.val → v ∈ R'.faceWalk d₀ := by
   classical
   have h2 : G.IsVertexConnected 2 := by
     rw [isVertexConnected_iff] at h3 ⊢
@@ -770,7 +774,7 @@ theorem exists_link_faceWalk [Finite V] {G : SimpleGraph V} {R : G.RotationSchem
   obtain ⟨R', hP', hrot'⟩ := exists_deleteVertex_planarMap hP h2 z
   let G' := G.induce ({z}ᶜ : Set V)
   have _ : Finite G'.Dart := Finite.of_injective Dart.toProd Dart.toProd_injective
-  let liftD : G'.Dart → G.Dart := fun d ↦ ⟨(d.fst.1, d.snd.1), d.adj⟩
+  let liftD : G'.Dart → G.Dart := fun d ↦ ⟨(d.fst.val, d.snd.val), d.adj⟩
   have hlift_inj : Function.Injective liftD := fun d₁ d₂ h ↦
     Dart.ext _ _ (Prod.ext (Subtype.ext (congrArg (fun x : G.Dart ↦ x.fst) h))
       (Subtype.ext (congrArg (fun x : G.Dart ↦ x.snd) h)))
@@ -782,7 +786,7 @@ theorem exists_link_faceWalk [Finite V] {G : SimpleGraph V} {R : G.RotationSchem
         else R.facePerm (liftD d) := by
     intro d
     apply Dart.ext
-    change ((R'.rot d.symm).fst.1, (R'.rot d.symm).snd.1) = _
+    change ((R'.rot d.symm).fst.val, (R'.rot d.symm).snd.val) = _
     by_cases hsz : (R.facePerm (liftD d)).snd = z
     · rw [ite_eq_left_of_eq_true _ _ (eq_true hsz)]
       exact (hrot' d.symm).1 hsz
@@ -806,34 +810,34 @@ theorem exists_link_faceWalk [Finite V] {G : SimpleGraph V} {R : G.RotationSchem
       omega
     exact ⟨h1, h2z⟩
   let linkDart : {dz : G.Dart // dz.fst = z} → G'.Dart := fun dz ↦
-    ⟨(⟨(R.facePerm dz.1).fst, (hfp_avoids dz.1 dz.2).1⟩,
-      ⟨(R.facePerm dz.1).snd, (hfp_avoids dz.1 dz.2).2⟩), (R.facePerm dz.1).adj⟩
-  have hlift_link : ∀ dz : {dz : G.Dart // dz.fst = z}, liftD (linkDart dz) = R.facePerm dz.1 :=
+    ⟨(⟨(R.facePerm dz.val).fst, (hfp_avoids dz.val dz.property).1⟩,
+      ⟨(R.facePerm dz.val).snd, (hfp_avoids dz.val dz.property).2⟩), (R.facePerm dz.val).adj⟩
+  have hlift_link : ∀ dz : {dz : G.Dart // dz.fst = z}, liftD (linkDart dz) = R.facePerm dz.val :=
     fun _ ↦ Dart.ext _ _ rfl
   -- Key lemma: `linkDart dz` and `linkDart (R.rot⁻¹ dz)` lie in the same `R'.facePerm`-orbit!
   have hsame_rot_inv : ∀ dz : {dz : G.Dart // dz.fst = z},
       R'.facePerm.SameCycle (linkDart dz)
-        (linkDart ⟨R.rot⁻¹ dz.1, by
-          have := R.fst_rot (R.rot⁻¹ dz.1)
+        (linkDart ⟨R.rot⁻¹ dz.val, by
+          have := R.fst_rot (R.rot⁻¹ dz.val)
           rw [Equiv.Perm.inv_def, R.rot.apply_symm_apply] at this
-          exact this.symm.trans dz.2⟩) := by
+          exact this.symm.trans dz.property⟩) := by
     intro dz
-    have hfin := R.hasFiniteFace_of_finite dz.1
-    obtain ⟨hnd_z, hlen_z⟩ := hP.faceWalk_nodup_of_twoConnected h2 dz.1
+    have hfin := R.hasFiniteFace_of_finite dz.val
+    obtain ⟨hnd_z, hlen_z⟩ := hP.faceWalk_nodup_of_twoConnected h2 dz.val
     rw [R.length_faceWalk] at hlen_z
-    let L := R.faceLen dz.1
-    have hpow_ne_z : ∀ k, 1 ≤ k → k < L → ((R.facePerm ^ k) dz.1).fst ≠ z := by
+    let L := R.faceLen dz.val
+    have hpow_ne_z : ∀ k, 1 ≤ k → k < L → ((R.facePerm ^ k) dz.val).fst ≠ z := by
       intro k hk1 hkL heq
-      have hget : (R.faceWalk dz.1)[k]'(by rw [R.length_faceWalk]; exact hkL) =
-          (R.faceWalk dz.1)[0]'(by rw [R.length_faceWalk]; omega) := by
+      have hget : (R.faceWalk dz.val)[k]'(by rw [R.length_faceWalk]; exact hkL) =
+          (R.faceWalk dz.val)[0]'(by rw [R.length_faceWalk]; omega) := by
         rw [R.getElem_faceWalk, R.getElem_faceWalk, pow_zero]
-        exact heq.trans dz.2.symm
+        exact heq.trans dz.property.symm
       have := hnd_z.getElem_inj_iff.mp hget
       omega
     -- By induction on `t ≤ L - 3`, `liftD` maps `(R'.facePerm ^ t) (linkDart dz)` to
     -- `(R.facePerm ^ (t + 1)) dz`.
     have htrace : ∀ t, t ≤ L - 3 →
-        liftD ((R'.facePerm ^ t) (linkDart dz)) = (R.facePerm ^ (t + 1)) dz.1 := by
+        liftD ((R'.facePerm ^ t) (linkDart dz)) = (R.facePerm ^ (t + 1)) dz.val := by
       intro t
       induction t with
       | zero => intro _; simp [hlift_link]
@@ -841,30 +845,32 @@ theorem exists_link_faceWalk [Finite V] {G : SimpleGraph V} {R : G.RotationSchem
         intro ht
         have hprev := ih (by omega)
         rw [pow_succ', Equiv.Perm.mul_apply, hface_step, hprev]
-        have hnext_eq : R.facePerm ((R.facePerm ^ (t + 1)) dz.1) = (R.facePerm ^ (t + 2)) dz.1 := by
+        have hnext_eq : R.facePerm ((R.facePerm ^ (t + 1)) dz.val) =
+            (R.facePerm ^ (t + 2)) dz.val := by
           rw [← Equiv.Perm.mul_apply, ← pow_succ']
-        have hnsz : (R.facePerm ((R.facePerm ^ (t + 1)) dz.1)).snd ≠ z := by
+        have hnsz : (R.facePerm ((R.facePerm ^ (t + 1)) dz.val)).snd ≠ z := by
           rw [hnext_eq, ← R.fst_facePerm, ← Equiv.Perm.mul_apply, ← pow_succ']
           exact hpow_ne_z (t + 3) (by omega) (by omega)
         rw [ite_eq_right_of_eq_false _ _ (eq_false hnsz), hnext_eq]
     -- One more step from `t = L - 3` hits `linkDart (R.rot⁻¹ dz)`!
     have hjump : (R'.facePerm ^ (L - 2)) (linkDart dz) =
-        linkDart ⟨R.rot⁻¹ dz.1, by
-          have := R.fst_rot (R.rot⁻¹ dz.1)
+        linkDart ⟨R.rot⁻¹ dz.val, by
+          have := R.fst_rot (R.rot⁻¹ dz.val)
           rw [Equiv.Perm.inv_def, R.rot.apply_symm_apply] at this
-          exact this.symm.trans dz.2⟩ := by
+          exact this.symm.trans dz.property⟩ := by
       apply hlift_inj
       rw [show L - 2 = (L - 3) + 1 by omega, pow_succ', Equiv.Perm.mul_apply, hface_step,
         htrace (L - 3) le_rfl]
-      have hL1 : R.facePerm ((R.facePerm ^ (L - 3 + 1)) dz.1) = (R.facePerm ^ (L - 1)) dz.1 := by
+      have hL1 : R.facePerm ((R.facePerm ^ (L - 3 + 1)) dz.val) =
+          (R.facePerm ^ (L - 1)) dz.val := by
         rw [← Equiv.Perm.mul_apply, ← pow_succ', show L - 3 + 1 + 1 = L - 1 by omega]
-      have hsz : (R.facePerm ((R.facePerm ^ (L - 3 + 1)) dz.1)).snd = z := by
+      have hsz : (R.facePerm ((R.facePerm ^ (L - 3 + 1)) dz.val)).snd = z := by
         rw [hL1, ← R.fst_facePerm, ← Equiv.Perm.mul_apply, ← pow_succ',
-          Nat.sub_add_cancel (by omega), R.pow_faceLen_facePerm hfin, dz.2]
+          Nat.sub_add_cancel (by omega), R.pow_faceLen_facePerm hfin, dz.property]
       rw [ite_eq_left_of_eq_true _ _ (eq_true hsz), hL1, hlift_link]
       congr 1
       apply R.rot.injective
-      change R.rot ((R.facePerm ^ (L - 1)) dz.1).symm = R.rot (R.rot.symm dz.1)
+      change R.rot ((R.facePerm ^ (L - 1)) dz.val).symm = R.rot (R.rot.symm dz.val)
       rw [R.rot.apply_symm_apply, ← RotationScheme.facePerm_apply, ← Equiv.Perm.mul_apply,
         ← pow_succ', Nat.sub_add_cancel (by omega), R.pow_faceLen_facePerm hfin]
     exact ⟨(L - 2 : ℕ), hjump⟩
@@ -872,9 +878,9 @@ theorem exists_link_faceWalk [Finite V] {G : SimpleGraph V} {R : G.RotationSchem
   have hall_same : ∀ dz₁ dz₂ : {dz : G.Dart // dz.fst = z},
       R'.facePerm.SameCycle (linkDart dz₁) (linkDart dz₂) := by
     intro dz₁ dz₂
-    obtain ⟨k, hk⟩ := R.sameCycle_of_fst_eq (dz₁.2.trans dz₂.2.symm)
+    obtain ⟨k, hk⟩ := R.sameCycle_of_fst_eq (dz₁.property.trans dz₂.property.symm)
     have hpow : ∀ (m : ℤ) (a : {dz : G.Dart // dz.fst = z}),
-        ∃ b : {dz : G.Dart // dz.fst = z}, b.1 = (R.rot ^ m) a.1 ∧
+        ∃ b : {dz : G.Dart // dz.fst = z}, b.val = (R.rot ^ m) a.val ∧
           R'.facePerm.SameCycle (linkDart a) (linkDart b) := by
       intro m
       induction m using Int.induction_on with
@@ -883,26 +889,26 @@ theorem exists_link_faceWalk [Finite V] {G : SimpleGraph V} {R : G.RotationSchem
         intro a
         obtain ⟨b, hb1, hb2⟩ := ih a
         let c : {dz : G.Dart // dz.fst = z} :=
-          ⟨R.rot b.1, (R.fst_rot b.1).trans b.2⟩
+          ⟨R.rot b.val, (R.fst_rot b.val).trans b.property⟩
         have hstep_sc : R'.facePerm.SameCycle (linkDart c) (linkDart b) := by
           have hs := hsame_rot_inv c
-          have hinv : ∀ h, (⟨R.rot⁻¹ c.1, h⟩ : {dz : G.Dart // dz.fst = z}) = b :=
+          have hinv : ∀ h, (⟨R.rot⁻¹ c.val, h⟩ : {dz : G.Dart // dz.fst = z}) = b :=
             fun _ ↦ Subtype.ext (by simp [c])
           rw [hinv] at hs
           exact hs
         refine ⟨c, ?_, hb2.trans hstep_sc.symm⟩
-        change R.rot b.1 = (R.rot ^ ((n : ℤ) + 1)) a.1
+        change R.rot b.val = (R.rot ^ ((n : ℤ) + 1)) a.val
         rw [add_comm, zpow_one_add, Equiv.Perm.mul_apply, hb1]
       | pred n ih =>
         intro a
         obtain ⟨b, hb1, hb2⟩ := ih a
         let c : {dz : G.Dart // dz.fst = z} :=
-          ⟨R.rot⁻¹ b.1, by
-            have := R.fst_rot (R.rot⁻¹ b.1)
+          ⟨R.rot⁻¹ b.val, by
+            have := R.fst_rot (R.rot⁻¹ b.val)
             rw [Equiv.Perm.inv_def, R.rot.apply_symm_apply] at this
-            exact this.symm.trans b.2⟩
+            exact this.symm.trans b.property⟩
         refine ⟨c, ?_, hb2.trans (hsame_rot_inv b)⟩
-        change R.rot⁻¹ b.1 = (R.rot ^ (-(n : ℤ) - 1)) a.1
+        change R.rot⁻¹ b.val = (R.rot ^ (-(n : ℤ) - 1)) a.val
         rw [sub_eq_add_neg, add_comm, zpow_add, Equiv.Perm.mul_apply, zpow_neg_one, hb1]
     obtain ⟨b, hb1, hb2⟩ := hpow k dz₁
     have hbeq : b = dz₂ := Subtype.ext (hb1.trans hk)
@@ -913,7 +919,7 @@ theorem exists_link_faceWalk [Finite V] {G : SimpleGraph V} {R : G.RotationSchem
   let d₀ : G'.Dart := linkDart dz₀
   obtain ⟨hnd₀, hlen₀⟩ := hP'.faceWalk_nodup_of_twoConnected h2' d₀
   refine ⟨R', d₀, hP', hnd₀, hlen₀, fun v hzv ↦ ?_⟩
-  let dzv : {dz : G.Dart // dz.fst = z} := ⟨⟨(z, v.1), hzv⟩, rfl⟩
+  let dzv : {dz : G.Dart // dz.fst = z} := ⟨⟨(z, v.val), hzv⟩, rfl⟩
   have hsc := hall_same dz₀ dzv
   obtain ⟨k, hk⟩ := hsc.exists_nat_pow_eq
   have hfin₀ : R'.HasFiniteFace d₀ := R'.hasFiniteFace_of_finite d₀
@@ -923,7 +929,7 @@ theorem exists_link_faceWalk [Finite V] {G : SimpleGraph V} {R : G.RotationSchem
   have hv_eq : (R'.faceWalk d₀)[r]'hr = v := by
     rw [R'.getElem_faceWalk, R'.pow_facePerm_mod_faceLen hfin₀, hk]
     apply Subtype.ext
-    change (R.facePerm dzv.1).fst = v.1
+    change (R.facePerm dzv.val).fst = v.val
     rw [R.fst_facePerm]
   exact hv_eq ▸ List.getElem_mem hr
 

@@ -41,19 +41,19 @@ variable (g g₁ g₂ : Matrix.SpecialLinearGroup (Fin 2) ℝ) (u v : EuclideanS
 
 /-- Standard linear action of $g \in \mathrm{SL}_2(\mathbb{R})$ on `EuclideanSpace ℝ (Fin 2)`. -/
 def sl2PlanarAct (g : Matrix.SpecialLinearGroup (Fin 2) ℝ) (v : EuclideanSpace ℝ (Fin 2)) :
-    EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 (g.1 *ᵥ v.ofLp)
+    EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 (g.val *ᵥ v.ofLp)
 
 /-- Definitional unfolding of `Dynamics.sl2PlanarAct`. -/
-theorem sl2PlanarAct_def : sl2PlanarAct g v = WithLp.toLp 2 (g.1 *ᵥ v.ofLp) := by rfl
+theorem sl2PlanarAct_def : sl2PlanarAct g v = WithLp.toLp 2 (g.val *ᵥ v.ofLp) := by rfl
 
 /-- Underlying coordinate vector of `Dynamics.sl2PlanarAct g v`. -/
 @[simp, grind =]
-theorem ofLp_sl2PlanarAct : (sl2PlanarAct g v).ofLp = g.1 *ᵥ v.ofLp := by rfl
+theorem ofLp_sl2PlanarAct : (sl2PlanarAct g v).ofLp = g.val *ᵥ v.ofLp := by rfl
 
 /-- Coordinatewise evaluation of `Dynamics.sl2PlanarAct g v`. -/
 @[simp, grind =]
 theorem sl2PlanarAct_apply (i : Fin 2) :
-    (sl2PlanarAct g v).ofLp i = (g.1 *ᵥ v.ofLp) i := by rfl
+    (sl2PlanarAct g v).ofLp i = (g.val *ᵥ v.ofLp) i := by rfl
 
 /-- The identity matrix in $\mathrm{SL}_2(\mathbb{R})$ acts trivially via
 `Dynamics.sl2PlanarAct`. -/
@@ -176,7 +176,8 @@ theorem det_sl2PlanarLinearEquiv : LinearMap.det
     (sl2PlanarLinearEquiv g : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2)) = 1 := by
   let b := (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis
   have hmat : LinearMap.toMatrix b b
-      (sl2PlanarLinearEquiv g : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2)) = g.1 := by
+      (sl2PlanarLinearEquiv g : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2)) =
+        g.val := by
     ext i j; simp [b, LinearMap.toMatrix_apply, EuclideanSpace.basisFun_apply, sl2PlanarAct]
   rw [← LinearMap.det_toMatrix b, hmat, g.prop]
 
@@ -206,23 +207,23 @@ theorem measurePreserving_sl2PlanarAct : MeasurePreserving (sl2PlanarAct g) volu
 /-- Homeomorphism of $\mathbb{R}^2 \setminus \{0\}$ induced by $g \in \mathrm{SL}_2(\mathbb{R})$. -/
 def sl2PuncturedHomeomorph (g : Matrix.SpecialLinearGroup (Fin 2) ℝ) :
     {v : EuclideanSpace ℝ (Fin 2) // v ≠ 0} ≃ₜ {v : EuclideanSpace ℝ (Fin 2) // v ≠ 0} where
-  toFun v := ⟨sl2PlanarAct g v.1, (sl2PlanarAct_eq_zero_iff g v.1).not.mpr v.2⟩
-  invFun v := ⟨sl2PlanarAct g⁻¹ v.1, (sl2PlanarAct_eq_zero_iff g⁻¹ v.1).not.mpr v.2⟩
-  left_inv v := Subtype.ext (sl2PlanarAct_inv_apply g v.1)
-  right_inv v := Subtype.ext (sl2PlanarAct_apply_inv g v.1)
-  continuous_toFun := ((continuous_sl2PlanarAct g).comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := ((continuous_sl2PlanarAct g⁻¹).comp continuous_subtype_val).subtype_mk _
+  toFun v := ⟨sl2PlanarAct g v.val, (sl2PlanarAct_eq_zero_iff g v.val).not.mpr v.property⟩
+  invFun v := ⟨sl2PlanarAct g⁻¹ v.val, (sl2PlanarAct_eq_zero_iff g⁻¹ v.val).not.mpr v.property⟩
+  left_inv v := Subtype.ext (sl2PlanarAct_inv_apply g v.val)
+  right_inv v := Subtype.ext (sl2PlanarAct_apply_inv g v.val)
+  continuous_toFun := ((continuous_sl2PlanarAct g).comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := ((continuous_sl2PlanarAct g⁻¹).comp continuous_subtypeVal).subtype_mk _
 
 /-- Definitional unfolding of `Dynamics.sl2PuncturedHomeomorph`. -/
 theorem sl2PuncturedHomeomorph_def (w : {v : EuclideanSpace ℝ (Fin 2) // v ≠ 0}) :
-    (sl2PuncturedHomeomorph g w).1 = sl2PlanarAct g w.1 := by rfl
+    (sl2PuncturedHomeomorph g w).val = sl2PlanarAct g w.val := by rfl
 
 /-- Coercion of `Dynamics.sl2PuncturedHomeomorph g w` to $\mathbb{R}^2$ equals
 `Dynamics.sl2PlanarAct g w.1`. -/
 @[simp, grind =]
 theorem coe_sl2PuncturedHomeomorph_apply
     (w : {v : EuclideanSpace ℝ (Fin 2) // v ≠ 0}) :
-    (sl2PuncturedHomeomorph g w : EuclideanSpace ℝ (Fin 2)) = sl2PlanarAct g w.1 := by rfl
+    (sl2PuncturedHomeomorph g w : EuclideanSpace ℝ (Fin 2)) = sl2PlanarAct g w.val := by rfl
 
 /-- The inverse homeomorphism of `Dynamics.sl2PuncturedHomeomorph g` is given by $g^{-1}$. -/
 @[simp, grind =]
@@ -234,15 +235,15 @@ theorem sl2PuncturedHomeomorph_symm :
 scoped instance instMulActionSL2Punctured :
     MulAction (Matrix.SpecialLinearGroup (Fin 2) ℝ) {v : EuclideanSpace ℝ (Fin 2) // v ≠ 0} where
   smul g w := sl2PuncturedHomeomorph g w
-  one_smul w := by exact Subtype.ext (sl2PlanarAct_one w.1)
-  mul_smul g₁ g₂ w := by exact Subtype.ext (sl2PlanarAct_mul g₁ g₂ w.1)
+  one_smul w := by exact Subtype.ext (sl2PlanarAct_one w.val)
+  mul_smul g₁ g₂ w := by exact Subtype.ext (sl2PlanarAct_mul g₁ g₂ w.val)
 
 /-- Coercion of the punctured-plane action `g • w` to $\mathbb{R}^2$ equals
 `Dynamics.sl2PlanarAct g w.1`. -/
 @[simp, grind =]
 theorem coe_sl2Punctured_smul (w : {v : EuclideanSpace ℝ (Fin 2) // v ≠ 0}) :
     ((g • w : {v : EuclideanSpace ℝ (Fin 2) // v ≠ 0}) : EuclideanSpace ℝ (Fin 2)) =
-      sl2PlanarAct g w.1 := by rfl
+      sl2PlanarAct g w.val := by rfl
 
 end PlanarAction
 
@@ -253,11 +254,11 @@ variable {Y : Type*} (S : Y → Set (EuclideanSpace ℝ (Fin 2)))
 /-- Extended Siegel–Veech transform
 $\widehat{f}_{\mathcal{S}}(y) = \sum_{v \in \mathcal{S}(y)} f(v)$. -/
 noncomputable def siegelVeechENNReal (f : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) (y : Y) : ℝ≥0∞ :=
-  ∑' v : S y, f v.1
+  ∑' v : S y, f v.val
 
 /-- Definitional unfolding of `Dynamics.siegelVeechENNReal`. -/
 theorem siegelVeechENNReal_def (f : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) (y : Y) :
-    siegelVeechENNReal S f y = ∑' v : S y, f v.1 := by rfl
+    siegelVeechENNReal S f y = ∑' v : S y, f v.val := by rfl
 
 /-- The extended Siegel–Veech transform of the zero function vanishes. -/
 @[simp, grind =]
@@ -287,29 +288,30 @@ theorem siegelVeechENNReal_indicator_diff_zero {S : Y → Set (EuclideanSpace �
     (h0 : ∀ y, (0 : EuclideanSpace ℝ (Fin 2)) ∉ S y) (B : Set (EuclideanSpace ℝ (Fin 2))) :
     siegelVeechENNReal S (B.indicator 1) = siegelVeechENNReal S ((B \ {0}).indicator 1) :=
   funext fun y ↦ tsum_congr fun v ↦ by
-    have hv0 : v.1 ≠ 0 := fun h ↦ h0 y (h ▸ v.2)
-    by_cases hvB : v.1 ∈ B <;> simp [hvB, hv0]
+    have hv0 : v.val ≠ 0 := fun h ↦ h0 y (h ▸ v.property)
+    by_cases hvB : v.val ∈ B <;> simp [hvB, hv0]
 
 /-- The extended Siegel–Veech transform of $\mathbf{1}_B$ equals the extended cardinality of
 $\mathcal{S}(y) \cap B$. -/
 theorem siegelVeechENNReal_indicator_one (B : Set (EuclideanSpace ℝ (Fin 2))) (y : Y) :
     siegelVeechENNReal S (B.indicator 1) y = ((S y ∩ B).encard : ℝ≥0∞) := by
   classical
-  let e : ↑{v : S y | v.1 ∈ B} ≃ ↑(S y ∩ B) :=
-    ⟨fun v ↦ ⟨v.1.1, v.1.2, v.2⟩, fun v ↦ ⟨⟨v.1, v.2.1⟩, v.2.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  let e : ↑{v : S y | v.val ∈ B} ≃ ↑(S y ∩ B) :=
+    ⟨fun v ↦ ⟨v.val.val, v.val.property, v.property⟩, fun v ↦ ⟨⟨v.val, v.property.1⟩, v.property.2⟩,
+      fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [siegelVeechENNReal_def,
-    (tsum_congr fun v ↦ by by_cases hv : v.1 ∈ B <;> simp [hv]).trans
-      (tsum_subtype (s := {v : S y | v.1 ∈ B}) (f := fun _ : S y ↦ (1 : ℝ≥0∞))).symm,
+    (tsum_congr fun v ↦ by by_cases hv : v.val ∈ B <;> simp [hv]).trans
+      (tsum_subtype (s := {v : S y | v.val ∈ B}) (f := fun _ : S y ↦ (1 : ℝ≥0∞))).symm,
     Equiv.tsum_eq e (fun _ ↦ (1 : ℝ≥0∞)), ENNReal.tsum_set_one]
 
 /-- Real Siegel–Veech transform $\widehat{f}_{\mathcal{S}}(y) =
 \sum_{v \in \mathcal{S}(y)} f(v)$. -/
 noncomputable def siegelVeechTransform (f : EuclideanSpace ℝ (Fin 2) → ℝ) (y : Y) : ℝ :=
-  ∑' v : S y, f v.1
+  ∑' v : S y, f v.val
 
 /-- Definitional unfolding of `Dynamics.siegelVeechTransform`. -/
 theorem siegelVeechTransform_def (f : EuclideanSpace ℝ (Fin 2) → ℝ) (y : Y) :
-    siegelVeechTransform S f y = ∑' v : S y, f v.1 := by rfl
+    siegelVeechTransform S f y = ∑' v : S y, f v.val := by rfl
 
 /-- The real Siegel–Veech transform of the zero function vanishes. -/
 @[simp, grind =]
@@ -396,7 +398,7 @@ def IsEquivariantHolonomyConfig (S : Y → Set (EuclideanSpace ℝ (Fin 2))) (ν
   (∀ y, (0 : EuclideanSpace ℝ (Fin 2)) ∉ S y) ∧ (∀ y, (S y).Countable) ∧
     (∀ (g : Matrix.SpecialLinearGroup (Fin 2) ℝ) (y : Y), S (g • y) = sl2PlanarAct g '' S y) ∧
     (∀ B : Set (EuclideanSpace ℝ (Fin 2)), MeasurableSet B → (0 : EuclideanSpace ℝ (Fin 2)) ∉ B →
-      Measurable (fun y ↦ ∑' v : S y, B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.1)) ∧
+      Measurable (fun y ↦ ∑' v : S y, B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.val)) ∧
     (∀ R : ℝ, 0 < R → ∀ᵐ y ∂ν, (S y ∩ Metric.closedBall 0 R).Finite) ∧
     (∀ R : ℝ, 0 < R → Integrable (fun y ↦ ((S y ∩ Metric.closedBall 0 R).ncard : ℝ)) ν)
 
@@ -407,7 +409,8 @@ theorem isEquivariantHolonomyConfig_def (S : Y → Set (EuclideanSpace ℝ (Fin 
         (∀ (g : Matrix.SpecialLinearGroup (Fin 2) ℝ) (y : Y), S (g • y) = sl2PlanarAct g '' S y) ∧
         (∀ B : Set (EuclideanSpace ℝ (Fin 2)), MeasurableSet B →
           (0 : EuclideanSpace ℝ (Fin 2)) ∉ B →
-          Measurable (fun y ↦ ∑' v : S y, B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.1)) ∧
+          Measurable (fun y ↦ ∑' v : S y, B.indicator (1 : EuclideanSpace ℝ (Fin 2) →
+            ℝ≥0∞) v.val)) ∧
         (∀ R : ℝ, 0 < R → ∀ᵐ y ∂ν, (S y ∩ Metric.closedBall 0 R).Finite) ∧
         (∀ R : ℝ, 0 < R → Integrable (fun y ↦ ((S y ∩ Metric.closedBall 0 R).ncard : ℝ)) ν)) :=
   by rfl
@@ -420,7 +423,8 @@ theorem isEquivariantHolonomyConfig_iff {S : Y → Set (EuclideanSpace ℝ (Fin 
         (∀ (g : Matrix.SpecialLinearGroup (Fin 2) ℝ) (y : Y), S (g • y) = sl2PlanarAct g '' S y) ∧
         (∀ B : Set (EuclideanSpace ℝ (Fin 2)), MeasurableSet B →
           (0 : EuclideanSpace ℝ (Fin 2)) ∉ B →
-          Measurable (fun y ↦ ∑' v : S y, B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.1)) ∧
+          Measurable (fun y ↦ ∑' v : S y, B.indicator (1 : EuclideanSpace ℝ (Fin 2) →
+            ℝ≥0∞) v.val)) ∧
         (∀ R : ℝ, 0 < R → ∀ᵐ y ∂ν, (S y ∩ Metric.closedBall 0 R).Finite) ∧
         (∀ R : ℝ, 0 < R → Integrable (fun y ↦ ((S y ∩ Metric.closedBall 0 R).ncard : ℝ)) ν) :=
   by rfl
@@ -491,7 +495,8 @@ theorem isEquivariantHolonomyConfig_iff_lintegral_lt_top
         (∀ (g : Matrix.SpecialLinearGroup (Fin 2) ℝ) (y : Y), S (g • y) = sl2PlanarAct g '' S y) ∧
         (∀ B : Set (EuclideanSpace ℝ (Fin 2)), MeasurableSet B →
           (0 : EuclideanSpace ℝ (Fin 2)) ∉ B →
-          Measurable (fun y ↦ ∑' v : S y, B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.1)) ∧
+          Measurable (fun y ↦ ∑' v : S y, B.indicator (1 : EuclideanSpace ℝ (Fin 2) →
+            ℝ≥0∞) v.val)) ∧
         (∀ R : ℝ, 0 < R →
           ∫⁻ y, siegelVeechENNReal S ((Metric.closedBall 0 R).indicator 1) y ∂ν < ⊤) := by
   refine ⟨fun hS ↦ ⟨hS.zero_notMem, hS.countable, hS.equivariant, hS.2.2.2.1,

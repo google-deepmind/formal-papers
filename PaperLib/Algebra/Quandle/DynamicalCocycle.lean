@@ -52,6 +52,8 @@ All results are proved unconditionally under standard Lean axioms.
 
 * N. Andruskiewitsch and M. Graña, *From racks to pointed Hopf algebras*, Adv. Math. 178 (2003),
   no. 2, 177--243, §2.
+* Selçuk Kayacan, *Presentations of Racks*, arXiv:2502.08401 (2025) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -268,17 +270,17 @@ variable (Y F α) in
 /-- Canonical bijection identifying the fiber `(fstHom Y F α ⁻¹' {y})` over `y : Y` with `F`. -/
 @[expose] def fiberEquiv (y : Y) :
     (fstHom Y F α ⁻¹' {y}) ≃ F where
-  toFun p := p.1.fiber
+  toFun p := p.val.fiber
   invFun i := ⟨⟨y, i⟩, rfl⟩
   left_inv p := by
     ext
-    · exact p.2.symm
+    · exact p.property.symm
     · rfl
   right_inv _ := rfl
 
 /-- Evaluation of `Rack.DynamicalExt.fiberEquiv Y F α y`. -/
 @[simp, grind =] theorem fiberEquiv_apply (y : Y) (p : fstHom Y F α ⁻¹' {y}) :
-    fiberEquiv Y F α y p = p.1.fiber := rfl
+    fiberEquiv Y F α y p = p.val.fiber := rfl
 
 /-- Evaluation of `(Rack.DynamicalExt.fiberEquiv Y F α y).symm`. -/
 @[simp, grind =] theorem fiberEquiv_symm_apply (y : Y) (i : F) :
@@ -322,14 +324,14 @@ variable {X : Type*} {Y : Type*} [Rack X] [Rack Y]
 
 private def fiberActFiberEquiv (f : X →◃ Y) {x₁ : X} {y₁ y₂ : Y} (hx₁ : f x₁ = y₁) :
     (f ⁻¹' {y₂}) ≃ (f ⁻¹' {y₁ ◃ y₂}) where
-  toFun z := ⟨x₁ ◃ z.1, by
-    change f (x₁ ◃ z.1) = y₁ ◃ y₂
-    rw [f.map_act, hx₁, show f z.1 = y₂ from z.2]⟩
-  invFun w := ⟨x₁ ◃⁻¹ w.1, by
-    change f (x₁ ◃⁻¹ w.1) = y₂
-    rw [f.map_invAct, hx₁, show f w.1 = y₁ ◃ y₂ from w.2, Rack.left_inv]⟩
-  left_inv z := Subtype.ext (Rack.left_inv x₁ z.1)
-  right_inv w := Subtype.ext (Rack.right_inv x₁ w.1)
+  toFun z := ⟨x₁ ◃ z.val, by
+    change f (x₁ ◃ z.val) = y₁ ◃ y₂
+    rw [f.map_act, hx₁, show f z.val = y₂ from z.property]⟩
+  invFun w := ⟨x₁ ◃⁻¹ w.val, by
+    change f (x₁ ◃⁻¹ w.val) = y₂
+    rw [f.map_invAct, hx₁, show f w.val = y₁ ◃ y₂ from w.property, Rack.left_inv]⟩
+  left_inv z := Subtype.ext (Rack.left_inv x₁ z.val)
+  right_inv w := Subtype.ext (Rack.right_inv x₁ w.val)
 
 /-- For a surjective rack homomorphism `f : X →◃ Y`, the fibers over `y₂` and `y₁ ◃ y₂` have the
 same cardinality for all `y₁ y₂ : Y`. -/
@@ -371,7 +373,7 @@ section Recognition
 private noncomputable def fiberSectionEquiv {X : Type*} {Y : Type*} {F : Type*}
     (f : X → Y) (φ : ∀ y : Y, (f ⁻¹' {y}) ≃ F) : X ≃ Y × F where
   toFun x := (f x, φ (f x) ⟨x, rfl⟩)
-  invFun p := ((φ p.1).symm p.2).1
+  invFun p := ((φ p.1).symm p.2).val
   left_inv x := congrArg Subtype.val ((φ (f x)).symm_apply_apply ⟨x, rfl⟩)
   right_inv := by
     rintro ⟨y, i⟩
@@ -402,7 +404,7 @@ theorem exists_dynamicalExt_of_surjective_of_same_fiber_card
     let φ : ∀ y : Y, (f ⁻¹' {y}) ≃ F := fun y ↦ Classical.choice (hφ y)
     let ψ : X ≃ Y × F := fiberSectionEquiv f φ
     have hψ_fst : ∀ x : X, (ψ x).1 = f x := fun _ ↦ rfl
-    have hf_symm : ∀ (y : Y) (i : F), f (ψ.symm (y, i)) = y := fun y i ↦ ((φ y).symm i).2
+    have hf_symm : ∀ (y : Y) (i : F), f (ψ.symm (y, i)) = y := fun y i ↦ ((φ y).symm i).property
     -- Step 2: Transport the rack operation of `X` along `ψ` to define the cocycle `α`.
     let α : Y → Y → F → F → F := fun y₁ y₂ i j ↦
       φ (y₁ ◃ y₂) ⟨ψ.symm (y₁, i) ◃ ψ.symm (y₂, j), by

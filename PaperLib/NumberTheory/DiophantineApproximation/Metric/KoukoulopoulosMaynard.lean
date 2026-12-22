@@ -89,6 +89,8 @@ full-measure proof is imported from
   Oxford University Press, 1998, `doi:10.1093/oso/9780198500834.001.0001`.
 - G. H. Hardy and E. M. Wright, *An Introduction to the Theory of Numbers*, 6th ed., Oxford
   University Press, 2008, `doi:10.1093/oso/9780199219858.001.0001`.
+* Kannan Soundararajan, *The work of James Maynard*, arXiv:2207.03463 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

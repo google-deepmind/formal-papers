@@ -88,6 +88,11 @@ where multiplication satisfies `((α * β).unop) x = β.unop (α.unop x)`:
   `SimpleGraph.intRayShiftEndOp_mem_weakEndMonoid`,
   `SimpleGraph.intRayShiftEndOp_notMem_strongEndMonoid`,
   `SimpleGraph.intRayShiftEndOp_notMem_autSubmonoid`.
+
+## References
+
+* Vitor H. Fernandes, Jörg Koppitz, Tiwadee Musunthia, *Presentations for monoids of
+  endomorphisms of a star graph*, arXiv:2501.00222 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -141,7 +146,7 @@ theorem mem_endMonoid_iff {G : SimpleGraph V} {α : (Function.End V)ᵐᵒᵖ} :
 
 /-- Pointwise extensionality for elements of `G.endMonoid`. -/
 theorem endMonoid_ext {G : SimpleGraph V} {α β : G.endMonoid}
-    (h : ∀ v : V, α.1.unop v = β.1.unop v) : α = β :=
+    (h : ∀ v : V, α.val.unop v = β.val.unop v) : α = β :=
   Subtype.ext (endOp_ext h)
 
 /-- The **weak endomorphism monoid** of a simple graph `G`, consisting of self-maps of `V`
@@ -169,7 +174,7 @@ theorem mem_weakEndMonoid_iff {G : SimpleGraph V} {α : (Function.End V)ᵐᵒ�
 
 /-- Pointwise extensionality for elements of `G.weakEndMonoid`. -/
 theorem weakEndMonoid_ext {G : SimpleGraph V} {α β : G.weakEndMonoid}
-    (h : ∀ v : V, α.1.unop v = β.1.unop v) : α = β :=
+    (h : ∀ v : V, α.val.unop v = β.val.unop v) : α = β :=
   Subtype.ext (endOp_ext h)
 
 /-- The **strong endomorphism monoid** of a simple graph `G`, consisting of self-maps of `V`
@@ -192,7 +197,7 @@ theorem mem_strongEndMonoid_iff {G : SimpleGraph V} {α : (Function.End V)ᵐᵒ
 
 /-- Pointwise extensionality for elements of `G.strongEndMonoid`. -/
 theorem strongEndMonoid_ext {G : SimpleGraph V} {α β : G.strongEndMonoid}
-    (h : ∀ v : V, α.1.unop v = β.1.unop v) : α = β :=
+    (h : ∀ v : V, α.val.unop v = β.val.unop v) : α = β :=
   Subtype.ext (endOp_ext h)
 
 /-- The **strong-weak endomorphism monoid** of a simple graph `G`, consisting of self-maps of `V`
@@ -224,7 +229,7 @@ theorem mem_strongWeakEndMonoid_iff {G : SimpleGraph V} {α : (Function.End V)�
 
 /-- Pointwise extensionality for elements of `G.strongWeakEndMonoid`. -/
 theorem strongWeakEndMonoid_ext {G : SimpleGraph V} {α β : G.strongWeakEndMonoid}
-    (h : ∀ v : V, α.1.unop v = β.1.unop v) : α = β :=
+    (h : ∀ v : V, α.val.unop v = β.val.unop v) : α = β :=
   Subtype.ext (endOp_ext h)
 
 /-- The **automorphism submonoid** of a simple graph `G` inside `(Function.End V)ᵐᵒᵖ`, consisting
@@ -251,7 +256,7 @@ theorem mem_autSubmonoid_iff {G : SimpleGraph V} {α : (Function.End V)ᵐᵒᵖ
 
 /-- Pointwise extensionality for elements of `G.autSubmonoid`. -/
 theorem autSubmonoid_ext {G : SimpleGraph V} {α β : G.autSubmonoid}
-    (h : ∀ v : V, α.1.unop v = β.1.unop v) : α = β :=
+    (h : ∀ v : V, α.val.unop v = β.val.unop v) : α = β :=
   Subtype.ext (endOp_ext h)
 
 /-- For an injective self-map, weak endomorphisms coincide with endomorphisms. -/
@@ -370,20 +375,20 @@ variable {V : Type*} (G : SimpleGraph V)
 
 /-- Equivalence between `G.endMonoid` and Mathlib's graph homomorphism type `G →g G`. -/
 def endMonoidEquivHom : G.endMonoid ≃ (G →g G) where
-  toFun α := ⟨α.1.unop, fun h ↦ α.2 _ _ h⟩
+  toFun α := ⟨α.val.unop, fun h ↦ α.property _ _ h⟩
   invFun f := ⟨MulOpposite.op (f : V → V), fun _ _ h ↦ f.map_adj h⟩
   left_inv _ := Subtype.ext (MulOpposite.op_unop _)
   right_inv _ := RelHom.ext fun _ ↦ rfl
 
 /-- Definitional unfolding of `SimpleGraph.endMonoidEquivHom`. -/
 theorem endMonoidEquivHom_def (α : G.endMonoid) :
-    (endMonoidEquivHom G α : V → V) = α.1.unop :=
+    (endMonoidEquivHom G α : V → V) = α.val.unop :=
   rfl
 
 /-- Pointwise evaluation of `SimpleGraph.endMonoidEquivHom`. -/
 @[simp, grind =]
 theorem endMonoidEquivHom_apply (α : G.endMonoid) (v : V) :
-    endMonoidEquivHom G α v = α.1.unop v :=
+    endMonoidEquivHom G α v = α.val.unop v :=
   rfl
 
 /-- Pointwise evaluation of `(SimpleGraph.endMonoidEquivHom G).symm`. -/
@@ -415,7 +420,7 @@ def endMonoidMulEquivHomOp : G.endMonoid ≃* (G →g G)ᵐᵒᵖ where
 /-- Pointwise evaluation of `SimpleGraph.endMonoidMulEquivHomOp`. -/
 @[simp, grind =]
 theorem endMonoidMulEquivHomOp_apply (α : G.endMonoid) (v : V) :
-    (endMonoidMulEquivHomOp G α).unop v = α.1.unop v :=
+    (endMonoidMulEquivHomOp G α).unop v = α.val.unop v :=
   rfl
 
 /-- Pointwise evaluation of `(SimpleGraph.endMonoidMulEquivHomOp G).symm`. -/
@@ -430,48 +435,50 @@ typeclass diamonds. -/
 noncomputable instance instGroupAutSubmonoid : Group G.autSubmonoid where
   __ := Submonoid.toMonoid G.autSubmonoid
   inv α :=
-    let e : V ≃ V := Equiv.ofBijective α.1.unop α.2.1
+    let e : V ≃ V := Equiv.ofBijective α.val.unop α.property.1
     ⟨MulOpposite.op (e.symm : V → V), e.symm.bijective, fun u v ↦ by
-      have h := α.2.2 (e.symm u) (e.symm v)
-      have hu : α.1.unop (e.symm u) = u := e.apply_symm_apply u
-      have hv : α.1.unop (e.symm v) = v := e.apply_symm_apply v
+      have h := α.property.2 (e.symm u) (e.symm v)
+      have hu : α.val.unop (e.symm u) = u := e.apply_symm_apply u
+      have hv : α.val.unop (e.symm v) = v := e.apply_symm_apply v
       rw [hu, hv] at h
       exact h.symm⟩
   inv_mul_cancel α :=
-    autSubmonoid_ext fun v ↦ Equiv.apply_symm_apply (Equiv.ofBijective α.1.unop α.2.1) v
+    autSubmonoid_ext fun v ↦ Equiv.apply_symm_apply (Equiv.ofBijective α.val.unop α.property.1) v
 
 /-- Left inverse evaluation for elements of `G.autSubmonoid`. -/
 @[simp, grind =]
 theorem autSubmonoid_inv_apply (α : G.autSubmonoid) (v : V) :
-    ((α⁻¹ : G.autSubmonoid) : (Function.End V)ᵐᵒᵖ).unop (α.1.unop v) = v := by
-  change (Equiv.ofBijective α.1.unop α.2.1).symm (Equiv.ofBijective α.1.unop α.2.1 v) = v
+    ((α⁻¹ : G.autSubmonoid) : (Function.End V)ᵐᵒᵖ).unop (α.val.unop v) = v := by
+  change (Equiv.ofBijective α.val.unop α.property.1).symm
+    (Equiv.ofBijective α.val.unop α.property.1 v) = v
   exact Equiv.symm_apply_apply _ _
 
 /-- Right inverse evaluation for elements of `G.autSubmonoid`. -/
 @[simp, grind =]
 theorem autSubmonoid_apply_inv (α : G.autSubmonoid) (v : V) :
-    α.1.unop (((α⁻¹ : G.autSubmonoid) : (Function.End V)ᵐᵒᵖ).unop v) = v := by
-  change (Equiv.ofBijective α.1.unop α.2.1) ((Equiv.ofBijective α.1.unop α.2.1).symm v) = v
+    α.val.unop (((α⁻¹ : G.autSubmonoid) : (Function.End V)ᵐᵒᵖ).unop v) = v := by
+  change (Equiv.ofBijective α.val.unop α.property.1)
+    ((Equiv.ofBijective α.val.unop α.property.1).symm v) = v
   exact Equiv.apply_symm_apply _ _
 
 /-- Equivalence between `G.autSubmonoid` and Mathlib's graph automorphism group `G ≃g G`. -/
 noncomputable def autSubmonoidEquivIso : G.autSubmonoid ≃ (G ≃g G) where
   toFun α :=
-    { toEquiv := Equiv.ofBijective α.1.unop α.2.1
-      map_rel_iff' := fun {u v} ↦ (α.2.2 u v).symm }
+    { toEquiv := Equiv.ofBijective α.val.unop α.property.1
+      map_rel_iff' := fun {u v} ↦ (α.property.2 u v).symm }
   invFun e := ⟨MulOpposite.op (e : V → V), e.bijective, fun _ _ ↦ e.map_adj_iff.symm⟩
   left_inv _ := autSubmonoid_ext fun _ ↦ rfl
   right_inv _ := RelIso.ext fun _ ↦ rfl
 
 /-- Definitional unfolding of `SimpleGraph.autSubmonoidEquivIso`. -/
 theorem autSubmonoidEquivIso_def (α : G.autSubmonoid) :
-    (autSubmonoidEquivIso G α : V → V) = α.1.unop :=
+    (autSubmonoidEquivIso G α : V → V) = α.val.unop :=
   rfl
 
 /-- Pointwise evaluation of `SimpleGraph.autSubmonoidEquivIso`. -/
 @[simp, grind =]
 theorem autSubmonoidEquivIso_apply (α : G.autSubmonoid) (v : V) :
-    autSubmonoidEquivIso G α v = α.1.unop v :=
+    autSubmonoidEquivIso G α v = α.val.unop v :=
   rfl
 
 /-- Pointwise evaluation of `(SimpleGraph.autSubmonoidEquivIso G).symm`. -/
@@ -497,9 +504,9 @@ isomorphisms. -/
 theorem autSubmonoidEquivIso_inv (α : G.autSubmonoid) :
     autSubmonoidEquivIso G α⁻¹ = (autSubmonoidEquivIso G α).symm := by
   ext v
-  apply α.2.1.injective
-  have h1 : α.1.unop (autSubmonoidEquivIso G α⁻¹ v) = v := autSubmonoid_apply_inv G α v
-  have h2 : α.1.unop ((autSubmonoidEquivIso G α).symm v) = v :=
+  apply α.property.1.injective
+  have h1 : α.val.unop (autSubmonoidEquivIso G α⁻¹ v) = v := autSubmonoid_apply_inv G α v
+  have h2 : α.val.unop ((autSubmonoidEquivIso G α).symm v) = v :=
     (autSubmonoidEquivIso G α).apply_symm_apply v
   exact h1.trans h2.symm
 
@@ -514,7 +521,7 @@ noncomputable def autSubmonoidMulEquivIsoOp : G.autSubmonoid ≃* (G ≃g G)ᵐ�
 /-- Pointwise evaluation of `SimpleGraph.autSubmonoidMulEquivIsoOp`. -/
 @[simp, grind =]
 theorem autSubmonoidMulEquivIsoOp_apply (α : G.autSubmonoid) (v : V) :
-    (autSubmonoidMulEquivIsoOp G α).unop v = α.1.unop v :=
+    (autSubmonoidMulEquivIsoOp G α).unop v = α.val.unop v :=
   rfl
 
 /-- Pointwise evaluation of `(SimpleGraph.autSubmonoidMulEquivIsoOp G).symm`. -/
@@ -547,9 +554,9 @@ theorem mem_autSubgroup_iff {σ : (Equiv.Perm V)ᵐᵒᵖ} :
 
 /-- Group isomorphism identifying `G.autSubgroup` with `G.autSubmonoid`. -/
 noncomputable def autSubgroupMulEquivAutSubmonoid : G.autSubgroup ≃* G.autSubmonoid where
-  toFun σ := ⟨MulOpposite.op (σ.1.unop : V → V), σ.1.unop.bijective, σ.2⟩
+  toFun σ := ⟨MulOpposite.op (σ.val.unop : V → V), σ.val.unop.bijective, σ.property⟩
   invFun α :=
-    ⟨MulOpposite.op (Equiv.ofBijective α.1.unop α.2.1), fun u v ↦ α.2.2 u v⟩
+    ⟨MulOpposite.op (Equiv.ofBijective α.val.unop α.property.1), fun u v ↦ α.property.2 u v⟩
   left_inv _ := Subtype.ext (MulOpposite.unop_injective (Equiv.ext fun _ ↦ rfl))
   right_inv _ := autSubmonoid_ext fun _ ↦ rfl
   map_mul' _ _ := autSubmonoid_ext fun _ ↦ rfl
@@ -558,18 +565,18 @@ noncomputable def autSubgroupMulEquivAutSubmonoid : G.autSubgroup ≃* G.autSubm
 @[simp, grind =]
 theorem autSubgroupMulEquivAutSubmonoid_apply (σ : G.autSubgroup) (v : V) :
     ((autSubgroupMulEquivAutSubmonoid G σ : G.autSubmonoid) : (Function.End V)ᵐᵒᵖ).unop v =
-      σ.1.unop v :=
+      σ.val.unop v :=
   rfl
 
 /-- Pointwise evaluation of `(SimpleGraph.autSubgroupMulEquivAutSubmonoid G).symm`. -/
 @[simp, grind =]
 theorem autSubgroupMulEquivAutSubmonoid_symm_apply (α : G.autSubmonoid) (v : V) :
-    ((autSubgroupMulEquivAutSubmonoid G).symm α : (Equiv.Perm V)ᵐᵒᵖ).unop v = α.1.unop v :=
+    ((autSubgroupMulEquivAutSubmonoid G).symm α : (Equiv.Perm V)ᵐᵒᵖ).unop v = α.val.unop v :=
   rfl
 
 /-- Computable equivalence between `G.autSubgroup` and `G ≃g G`. -/
 def autSubgroupEquivIso : G.autSubgroup ≃ (G ≃g G) where
-  toFun σ := ⟨σ.1.unop, fun {u v} ↦ (σ.2 u v).symm⟩
+  toFun σ := ⟨σ.val.unop, fun {u v} ↦ (σ.property u v).symm⟩
   invFun e := ⟨MulOpposite.op e.toEquiv, fun _ _ ↦ e.map_adj_iff.symm⟩
   left_inv _ := Subtype.ext (MulOpposite.unop_injective (Equiv.ext fun _ ↦ rfl))
   right_inv _ := RelIso.ext fun _ ↦ rfl
@@ -577,7 +584,7 @@ def autSubgroupEquivIso : G.autSubgroup ≃ (G ≃g G) where
 /-- Pointwise evaluation of `SimpleGraph.autSubgroupEquivIso`. -/
 @[simp, grind =]
 theorem autSubgroupEquivIso_apply (σ : G.autSubgroup) (v : V) :
-    autSubgroupEquivIso G σ v = σ.1.unop v :=
+    autSubgroupEquivIso G σ v = σ.val.unop v :=
   rfl
 
 /-- Pointwise evaluation of `(SimpleGraph.autSubgroupEquivIso G).symm`. -/
@@ -597,7 +604,7 @@ def autSubgroupMulEquivIsoOp : G.autSubgroup ≃* (G ≃g G)ᵐᵒᵖ where
 /-- Pointwise evaluation of `SimpleGraph.autSubgroupMulEquivIsoOp`. -/
 @[simp, grind =]
 theorem autSubgroupMulEquivIsoOp_apply (σ : G.autSubgroup) (v : V) :
-    (autSubgroupMulEquivIsoOp G σ).unop v = σ.1.unop v :=
+    (autSubgroupMulEquivIsoOp G σ).unop v = σ.val.unop v :=
   rfl
 
 /-- Pointwise evaluation of `(SimpleGraph.autSubgroupMulEquivIsoOp G).symm`. -/
@@ -612,26 +619,26 @@ theorem isUnit_endMonoid_iff_mem_autSubmonoid (α : G.endMonoid) :
   rw [isUnit_iff_exists, mem_autSubmonoid_iff]
   constructor
   · rintro ⟨β, hαβ, hβα⟩
-    have hbij : Function.Bijective α.1.unop :=
+    have hbij : Function.Bijective α.val.unop :=
       Function.bijective_iff_has_inverse.mpr
-        ⟨β.1.unop, fun v ↦ congrFun (congrArg (·.1.unop) hαβ) v,
-          fun v ↦ congrFun (congrArg (·.1.unop) hβα) v⟩
-    refine ⟨hbij, fun u v ↦ ⟨fun huv ↦ α.2 u v huv, fun huv ↦ ?_⟩⟩
-    have hback := β.2 _ _ huv
-    have hu : β.1.unop (α.1.unop u) = u := congrFun (congrArg (·.1.unop) hαβ) u
-    have hv : β.1.unop (α.1.unop v) = v := congrFun (congrArg (·.1.unop) hαβ) v
+        ⟨β.val.unop, fun v ↦ congrFun (congrArg (·.val.unop) hαβ) v,
+          fun v ↦ congrFun (congrArg (·.val.unop) hβα) v⟩
+    refine ⟨hbij, fun u v ↦ ⟨fun huv ↦ α.property u v huv, fun huv ↦ ?_⟩⟩
+    have hback := β.property _ _ huv
+    have hu : β.val.unop (α.val.unop u) = u := congrFun (congrArg (·.val.unop) hαβ) u
+    have hv : β.val.unop (α.val.unop v) = v := congrFun (congrArg (·.val.unop) hαβ) v
     rwa [hu, hv] at hback
   · rintro ⟨hbij, hadj⟩
-    let γ : G.autSubmonoid := ⟨α.1, hbij, hadj⟩
+    let γ : G.autSubmonoid := ⟨α.val, hbij, hadj⟩
     let β : G.endMonoid :=
-      ⟨(γ⁻¹ : G.autSubmonoid).1, fun u v huv ↦ by
+      ⟨(γ⁻¹ : G.autSubmonoid).val, fun u v huv ↦ by
         rw [hadj]
-        have hu : γ.1.unop ((γ⁻¹ : G.autSubmonoid).1.unop u) = u :=
+        have hu : γ.val.unop ((γ⁻¹ : G.autSubmonoid).val.unop u) = u :=
           autSubmonoid_apply_inv G γ u
-        have hv : γ.1.unop ((γ⁻¹ : G.autSubmonoid).1.unop v) = v :=
+        have hv : γ.val.unop ((γ⁻¹ : G.autSubmonoid).val.unop v) = v :=
           autSubmonoid_apply_inv G γ v
-        change G.Adj (γ.1.unop ((γ⁻¹ : G.autSubmonoid).1.unop u))
-          (γ.1.unop ((γ⁻¹ : G.autSubmonoid).1.unop v))
+        change G.Adj (γ.val.unop ((γ⁻¹ : G.autSubmonoid).val.unop u))
+          (γ.val.unop ((γ⁻¹ : G.autSubmonoid).val.unop v))
         rwa [hu, hv]⟩
     refine ⟨β, endMonoid_ext fun v ↦ ?_, endMonoid_ext fun v ↦ ?_⟩
     · exact autSubmonoid_inv_apply G γ v
@@ -643,27 +650,27 @@ theorem isUnit_weakEndMonoid_iff_mem_autSubmonoid (α : G.weakEndMonoid) :
   rw [isUnit_iff_exists, mem_autSubmonoid_iff]
   constructor
   · rintro ⟨β, hαβ, hβα⟩
-    have hbij : Function.Bijective α.1.unop :=
+    have hbij : Function.Bijective α.val.unop :=
       Function.bijective_iff_has_inverse.mpr
-        ⟨β.1.unop, fun v ↦ congrFun (congrArg (·.1.unop) hαβ) v,
-          fun v ↦ congrFun (congrArg (·.1.unop) hβα) v⟩
-    have hα_end : α.1 ∈ G.endMonoid :=
-      (mem_weakEndMonoid_iff_mem_endMonoid_of_injective hbij.injective).mp α.2
-    have hβ_inj : Function.Injective β.1.unop := fun x y hxy ↦ by
-      have hx : α.1.unop (β.1.unop x) = x := congrFun (congrArg (·.1.unop) hβα) x
-      have hy : α.1.unop (β.1.unop y) = y := congrFun (congrArg (·.1.unop) hβα) y
+        ⟨β.val.unop, fun v ↦ congrFun (congrArg (·.val.unop) hαβ) v,
+          fun v ↦ congrFun (congrArg (·.val.unop) hβα) v⟩
+    have hα_end : α.val ∈ G.endMonoid :=
+      (mem_weakEndMonoid_iff_mem_endMonoid_of_injective hbij.injective).mp α.property
+    have hβ_inj : Function.Injective β.val.unop := fun x y hxy ↦ by
+      have hx : α.val.unop (β.val.unop x) = x := congrFun (congrArg (·.val.unop) hβα) x
+      have hy : α.val.unop (β.val.unop y) = y := congrFun (congrArg (·.val.unop) hβα) y
       rw [← hx, ← hy, hxy]
-    have hβ_end : β.1 ∈ G.endMonoid :=
-      (mem_weakEndMonoid_iff_mem_endMonoid_of_injective hβ_inj).mp β.2
+    have hβ_end : β.val ∈ G.endMonoid :=
+      (mem_weakEndMonoid_iff_mem_endMonoid_of_injective hβ_inj).mp β.property
     refine ⟨hbij, fun u v ↦ ⟨fun huv ↦ hα_end u v huv, fun huv ↦ ?_⟩⟩
     have hback := hβ_end _ _ huv
-    have hu : β.1.unop (α.1.unop u) = u := congrFun (congrArg (·.1.unop) hαβ) u
-    have hv : β.1.unop (α.1.unop v) = v := congrFun (congrArg (·.1.unop) hαβ) v
+    have hu : β.val.unop (α.val.unop u) = u := congrFun (congrArg (·.val.unop) hαβ) u
+    have hv : β.val.unop (α.val.unop v) = v := congrFun (congrArg (·.val.unop) hαβ) v
     rwa [hu, hv] at hback
   · rintro ⟨hbij, hadj⟩
-    let γ : G.autSubmonoid := ⟨α.1, hbij, hadj⟩
+    let γ : G.autSubmonoid := ⟨α.val, hbij, hadj⟩
     let β : G.weakEndMonoid :=
-      ⟨(γ⁻¹ : G.autSubmonoid).1, autSubmonoid_le_weakEndMonoid G (γ⁻¹).2⟩
+      ⟨(γ⁻¹ : G.autSubmonoid).val, autSubmonoid_le_weakEndMonoid G (γ⁻¹).property⟩
     refine ⟨β, weakEndMonoid_ext fun v ↦ ?_, weakEndMonoid_ext fun v ↦ ?_⟩
     · exact autSubmonoid_inv_apply G γ v
     · exact autSubmonoid_apply_inv G γ v
@@ -745,34 +752,34 @@ variable {V W X : Type*} {G : SimpleGraph V} {H : SimpleGraph W} {K : SimpleGrap
 /-- Conjugation isomorphism `G.endMonoid ≃* H.endMonoid` induced by `e : G ≃g H`. -/
 def endMonoidMulEquiv (e : G ≃g H) : G.endMonoid ≃* H.endMonoid where
   toFun α :=
-    ⟨MulOpposite.op (fun w ↦ e (α.1.unop (e.symm w))), fun w₁ w₂ hw ↦ by
-      change H.Adj (e (α.1.unop (e.symm w₁))) (e (α.1.unop (e.symm w₂)))
-      exact e.map_adj_iff.mpr (α.2 _ _ (e.symm.map_adj_iff.mpr hw))⟩
+    ⟨MulOpposite.op (fun w ↦ e (α.val.unop (e.symm w))), fun w₁ w₂ hw ↦ by
+      change H.Adj (e (α.val.unop (e.symm w₁))) (e (α.val.unop (e.symm w₂)))
+      exact e.map_adj_iff.mpr (α.property _ _ (e.symm.map_adj_iff.mpr hw))⟩
   invFun β :=
-    ⟨MulOpposite.op (fun v ↦ e.symm (β.1.unop (e v))), fun u v huv ↦ by
-      change G.Adj (e.symm (β.1.unop (e u))) (e.symm (β.1.unop (e v)))
-      exact e.symm.map_adj_iff.mpr (β.2 _ _ (e.map_adj_iff.mpr huv))⟩
+    ⟨MulOpposite.op (fun v ↦ e.symm (β.val.unop (e v))), fun u v huv ↦ by
+      change G.Adj (e.symm (β.val.unop (e u))) (e.symm (β.val.unop (e v)))
+      exact e.symm.map_adj_iff.mpr (β.property _ _ (e.map_adj_iff.mpr huv))⟩
   left_inv α := endMonoid_ext fun v ↦ by
-    change e.symm (e (α.1.unop (e.symm (e v)))) = α.1.unop v
+    change e.symm (e (α.val.unop (e.symm (e v)))) = α.val.unop v
     rw [e.symm_apply_apply, e.symm_apply_apply]
   right_inv β := endMonoid_ext fun w ↦ by
-    change e (e.symm (β.1.unop (e (e.symm w)))) = β.1.unop w
+    change e (e.symm (β.val.unop (e (e.symm w)))) = β.val.unop w
     rw [e.apply_symm_apply, e.apply_symm_apply]
   map_mul' α β := endMonoid_ext fun w ↦ by
-    change e (β.1.unop (α.1.unop (e.symm w))) =
-      e (β.1.unop (e.symm (e (α.1.unop (e.symm w)))))
+    change e (β.val.unop (α.val.unop (e.symm w))) =
+      e (β.val.unop (e.symm (e (α.val.unop (e.symm w)))))
     rw [e.symm_apply_apply]
 
 /-- Pointwise evaluation of `SimpleGraph.Iso.endMonoidMulEquiv`. -/
 @[simp, grind =]
 theorem endMonoidMulEquiv_apply (e : G ≃g H) (α : G.endMonoid) (w : W) :
-    (e.endMonoidMulEquiv α : (Function.End W)ᵐᵒᵖ).unop w = e (α.1.unop (e.symm w)) :=
+    (e.endMonoidMulEquiv α : (Function.End W)ᵐᵒᵖ).unop w = e (α.val.unop (e.symm w)) :=
   rfl
 
 /-- Pointwise evaluation of `(SimpleGraph.Iso.endMonoidMulEquiv e).symm`. -/
 @[simp, grind =]
 theorem endMonoidMulEquiv_symm_apply (e : G ≃g H) (β : H.endMonoid) (v : V) :
-    (e.endMonoidMulEquiv.symm β : (Function.End V)ᵐᵒᵖ).unop v = e.symm (β.1.unop (e v)) :=
+    (e.endMonoidMulEquiv.symm β : (Function.End V)ᵐᵒᵖ).unop v = e.symm (β.val.unop (e v)) :=
   rfl
 
 /-- `Iso.refl` induces the identity isomorphism on `endMonoid`. -/
@@ -795,36 +802,36 @@ theorem endMonoidMulEquiv_trans (e₁ : G ≃g H) (e₂ : H ≃g K) :
 /-- Conjugation isomorphism `G.weakEndMonoid ≃* H.weakEndMonoid` induced by `e : G ≃g H`. -/
 def weakEndMonoidMulEquiv (e : G ≃g H) : G.weakEndMonoid ≃* H.weakEndMonoid where
   toFun α :=
-    ⟨MulOpposite.op (fun w ↦ e (α.1.unop (e.symm w))), fun w₁ w₂ hw hne ↦ by
-      change H.Adj (e (α.1.unop (e.symm w₁))) (e (α.1.unop (e.symm w₂)))
+    ⟨MulOpposite.op (fun w ↦ e (α.val.unop (e.symm w))), fun w₁ w₂ hw hne ↦ by
+      change H.Adj (e (α.val.unop (e.symm w₁))) (e (α.val.unop (e.symm w₂)))
       exact e.map_adj_iff.mpr
-        (α.2 _ _ (e.symm.map_adj_iff.mpr hw) fun h ↦ hne (congrArg e h))⟩
+        (α.property _ _ (e.symm.map_adj_iff.mpr hw) fun h ↦ hne (congrArg e h))⟩
   invFun β :=
-    ⟨MulOpposite.op (fun v ↦ e.symm (β.1.unop (e v))), fun u v huv hne ↦ by
-      change G.Adj (e.symm (β.1.unop (e u))) (e.symm (β.1.unop (e v)))
+    ⟨MulOpposite.op (fun v ↦ e.symm (β.val.unop (e v))), fun u v huv hne ↦ by
+      change G.Adj (e.symm (β.val.unop (e u))) (e.symm (β.val.unop (e v)))
       exact e.symm.map_adj_iff.mpr
-        (β.2 _ _ (e.map_adj_iff.mpr huv) fun h ↦ hne (congrArg e.symm h))⟩
+        (β.property _ _ (e.map_adj_iff.mpr huv) fun h ↦ hne (congrArg e.symm h))⟩
   left_inv α := weakEndMonoid_ext fun v ↦ by
-    change e.symm (e (α.1.unop (e.symm (e v)))) = α.1.unop v
+    change e.symm (e (α.val.unop (e.symm (e v)))) = α.val.unop v
     rw [e.symm_apply_apply, e.symm_apply_apply]
   right_inv β := weakEndMonoid_ext fun w ↦ by
-    change e (e.symm (β.1.unop (e (e.symm w)))) = β.1.unop w
+    change e (e.symm (β.val.unop (e (e.symm w)))) = β.val.unop w
     rw [e.apply_symm_apply, e.apply_symm_apply]
   map_mul' α β := weakEndMonoid_ext fun w ↦ by
-    change e (β.1.unop (α.1.unop (e.symm w))) =
-      e (β.1.unop (e.symm (e (α.1.unop (e.symm w)))))
+    change e (β.val.unop (α.val.unop (e.symm w))) =
+      e (β.val.unop (e.symm (e (α.val.unop (e.symm w)))))
     rw [e.symm_apply_apply]
 
 /-- Pointwise evaluation of `SimpleGraph.Iso.weakEndMonoidMulEquiv`. -/
 @[simp, grind =]
 theorem weakEndMonoidMulEquiv_apply (e : G ≃g H) (α : G.weakEndMonoid) (w : W) :
-    (e.weakEndMonoidMulEquiv α : (Function.End W)ᵐᵒᵖ).unop w = e (α.1.unop (e.symm w)) :=
+    (e.weakEndMonoidMulEquiv α : (Function.End W)ᵐᵒᵖ).unop w = e (α.val.unop (e.symm w)) :=
   rfl
 
 /-- Pointwise evaluation of `(SimpleGraph.Iso.weakEndMonoidMulEquiv e).symm`. -/
 @[simp, grind =]
 theorem weakEndMonoidMulEquiv_symm_apply (e : G ≃g H) (β : H.weakEndMonoid) (v : V) :
-    (e.weakEndMonoidMulEquiv.symm β : (Function.End V)ᵐᵒᵖ).unop v = e.symm (β.1.unop (e v)) :=
+    (e.weakEndMonoidMulEquiv.symm β : (Function.End V)ᵐᵒᵖ).unop v = e.symm (β.val.unop (e v)) :=
   rfl
 
 /-- `Iso.refl` induces the identity isomorphism on `weakEndMonoid`. -/
@@ -849,36 +856,36 @@ theorem weakEndMonoidMulEquiv_trans (e₁ : G ≃g H) (e₂ : H ≃g K) :
 /-- Conjugation isomorphism `G.strongEndMonoid ≃* H.strongEndMonoid` induced by `e : G ≃g H`. -/
 def strongEndMonoidMulEquiv (e : G ≃g H) : G.strongEndMonoid ≃* H.strongEndMonoid where
   toFun α :=
-    ⟨MulOpposite.op (fun w ↦ e (α.1.unop (e.symm w))), fun w₁ w₂ ↦ by
-      change H.Adj w₁ w₂ ↔ H.Adj (e (α.1.unop (e.symm w₁))) (e (α.1.unop (e.symm w₂)))
+    ⟨MulOpposite.op (fun w ↦ e (α.val.unop (e.symm w))), fun w₁ w₂ ↦ by
+      change H.Adj w₁ w₂ ↔ H.Adj (e (α.val.unop (e.symm w₁))) (e (α.val.unop (e.symm w₂)))
       rw [← e.symm.map_adj_iff, e.map_adj_iff]
-      exact α.2 _ _⟩
+      exact α.property _ _⟩
   invFun β :=
-    ⟨MulOpposite.op (fun v ↦ e.symm (β.1.unop (e v))), fun u v ↦ by
-      change G.Adj u v ↔ G.Adj (e.symm (β.1.unop (e u))) (e.symm (β.1.unop (e v)))
+    ⟨MulOpposite.op (fun v ↦ e.symm (β.val.unop (e v))), fun u v ↦ by
+      change G.Adj u v ↔ G.Adj (e.symm (β.val.unop (e u))) (e.symm (β.val.unop (e v)))
       rw [← e.map_adj_iff, e.symm.map_adj_iff]
-      exact β.2 _ _⟩
+      exact β.property _ _⟩
   left_inv α := strongEndMonoid_ext fun v ↦ by
-    change e.symm (e (α.1.unop (e.symm (e v)))) = α.1.unop v
+    change e.symm (e (α.val.unop (e.symm (e v)))) = α.val.unop v
     rw [e.symm_apply_apply, e.symm_apply_apply]
   right_inv β := strongEndMonoid_ext fun w ↦ by
-    change e (e.symm (β.1.unop (e (e.symm w)))) = β.1.unop w
+    change e (e.symm (β.val.unop (e (e.symm w)))) = β.val.unop w
     rw [e.apply_symm_apply, e.apply_symm_apply]
   map_mul' α β := strongEndMonoid_ext fun w ↦ by
-    change e (β.1.unop (α.1.unop (e.symm w))) =
-      e (β.1.unop (e.symm (e (α.1.unop (e.symm w)))))
+    change e (β.val.unop (α.val.unop (e.symm w))) =
+      e (β.val.unop (e.symm (e (α.val.unop (e.symm w)))))
     rw [e.symm_apply_apply]
 
 /-- Pointwise evaluation of `SimpleGraph.Iso.strongEndMonoidMulEquiv`. -/
 @[simp, grind =]
 theorem strongEndMonoidMulEquiv_apply (e : G ≃g H) (α : G.strongEndMonoid) (w : W) :
-    (e.strongEndMonoidMulEquiv α : (Function.End W)ᵐᵒᵖ).unop w = e (α.1.unop (e.symm w)) :=
+    (e.strongEndMonoidMulEquiv α : (Function.End W)ᵐᵒᵖ).unop w = e (α.val.unop (e.symm w)) :=
   rfl
 
 /-- Pointwise evaluation of `(SimpleGraph.Iso.strongEndMonoidMulEquiv e).symm`. -/
 @[simp, grind =]
 theorem strongEndMonoidMulEquiv_symm_apply (e : G ≃g H) (β : H.strongEndMonoid) (v : V) :
-    (e.strongEndMonoidMulEquiv.symm β : (Function.End V)ᵐᵒᵖ).unop v = e.symm (β.1.unop (e v)) :=
+    (e.strongEndMonoidMulEquiv.symm β : (Function.End V)ᵐᵒᵖ).unop v = e.symm (β.val.unop (e v)) :=
   rfl
 
 /-- `Iso.refl` induces the identity isomorphism on `strongEndMonoid`. -/
@@ -905,33 +912,33 @@ theorem strongEndMonoidMulEquiv_trans (e₁ : G ≃g H) (e₂ : H ≃g K) :
 def strongWeakEndMonoidMulEquiv (e : G ≃g H) :
     G.strongWeakEndMonoid ≃* H.strongWeakEndMonoid where
   toFun α :=
-    ⟨MulOpposite.op (fun w ↦ e (α.1.unop (e.symm w))), fun w₁ w₂ ↦ by
-      change (H.Adj w₁ w₂ ∧ e (α.1.unop (e.symm w₁)) ≠ e (α.1.unop (e.symm w₂))) ↔
-        H.Adj (e (α.1.unop (e.symm w₁))) (e (α.1.unop (e.symm w₂)))
+    ⟨MulOpposite.op (fun w ↦ e (α.val.unop (e.symm w))), fun w₁ w₂ ↦ by
+      change (H.Adj w₁ w₂ ∧ e (α.val.unop (e.symm w₁)) ≠ e (α.val.unop (e.symm w₂))) ↔
+        H.Adj (e (α.val.unop (e.symm w₁))) (e (α.val.unop (e.symm w₂)))
       rw [← e.symm.map_adj_iff, e.map_adj_iff, ne_eq, e.injective.eq_iff]
-      exact α.2 _ _⟩
+      exact α.property _ _⟩
   invFun β :=
-    ⟨MulOpposite.op (fun v ↦ e.symm (β.1.unop (e v))), fun u v ↦ by
-      change (G.Adj u v ∧ e.symm (β.1.unop (e u)) ≠ e.symm (β.1.unop (e v))) ↔
-        G.Adj (e.symm (β.1.unop (e u))) (e.symm (β.1.unop (e v)))
+    ⟨MulOpposite.op (fun v ↦ e.symm (β.val.unop (e v))), fun u v ↦ by
+      change (G.Adj u v ∧ e.symm (β.val.unop (e u)) ≠ e.symm (β.val.unop (e v))) ↔
+        G.Adj (e.symm (β.val.unop (e u))) (e.symm (β.val.unop (e v)))
       rw [← e.map_adj_iff, e.symm.map_adj_iff, ne_eq, e.symm.injective.eq_iff]
-      exact β.2 _ _⟩
+      exact β.property _ _⟩
   left_inv α := strongWeakEndMonoid_ext fun v ↦ by
-    change e.symm (e (α.1.unop (e.symm (e v)))) = α.1.unop v
+    change e.symm (e (α.val.unop (e.symm (e v)))) = α.val.unop v
     rw [e.symm_apply_apply, e.symm_apply_apply]
   right_inv β := strongWeakEndMonoid_ext fun w ↦ by
-    change e (e.symm (β.1.unop (e (e.symm w)))) = β.1.unop w
+    change e (e.symm (β.val.unop (e (e.symm w)))) = β.val.unop w
     rw [e.apply_symm_apply, e.apply_symm_apply]
   map_mul' α β := strongWeakEndMonoid_ext fun w ↦ by
-    change e (β.1.unop (α.1.unop (e.symm w))) =
-      e (β.1.unop (e.symm (e (α.1.unop (e.symm w)))))
+    change e (β.val.unop (α.val.unop (e.symm w))) =
+      e (β.val.unop (e.symm (e (α.val.unop (e.symm w)))))
     rw [e.symm_apply_apply]
 
 /-- Pointwise evaluation of `SimpleGraph.Iso.strongWeakEndMonoidMulEquiv`. -/
 @[simp, grind =]
 theorem strongWeakEndMonoidMulEquiv_apply (e : G ≃g H) (α : G.strongWeakEndMonoid) (w : W) :
     (e.strongWeakEndMonoidMulEquiv α : (Function.End W)ᵐᵒᵖ).unop w =
-      e (α.1.unop (e.symm w)) :=
+      e (α.val.unop (e.symm w)) :=
   rfl
 
 /-- Pointwise evaluation of `(SimpleGraph.Iso.strongWeakEndMonoidMulEquiv e).symm`. -/
@@ -939,7 +946,7 @@ theorem strongWeakEndMonoidMulEquiv_apply (e : G ≃g H) (α : G.strongWeakEndMo
 theorem strongWeakEndMonoidMulEquiv_symm_apply (e : G ≃g H) (β : H.strongWeakEndMonoid)
     (v : V) :
     (e.strongWeakEndMonoidMulEquiv.symm β : (Function.End V)ᵐᵒᵖ).unop v =
-      e.symm (β.1.unop (e v)) :=
+      e.symm (β.val.unop (e v)) :=
   rfl
 
 /-- `Iso.refl` induces the identity isomorphism on `strongWeakEndMonoid`. -/
@@ -964,38 +971,38 @@ theorem strongWeakEndMonoidMulEquiv_trans (e₁ : G ≃g H) (e₂ : H ≃g K) :
 /-- Conjugation isomorphism `G.autSubmonoid ≃* H.autSubmonoid` induced by `e : G ≃g H`. -/
 def autSubmonoidMulEquiv (e : G ≃g H) : G.autSubmonoid ≃* H.autSubmonoid where
   toFun α :=
-    ⟨MulOpposite.op (fun w ↦ e (α.1.unop (e.symm w))),
-      ⟨(e.toEquiv.bijective.comp α.2.1).comp e.toEquiv.symm.bijective, fun w₁ w₂ ↦ by
-        change H.Adj w₁ w₂ ↔ H.Adj (e (α.1.unop (e.symm w₁))) (e (α.1.unop (e.symm w₂)))
+    ⟨MulOpposite.op (fun w ↦ e (α.val.unop (e.symm w))),
+      ⟨(e.toEquiv.bijective.comp α.property.1).comp e.toEquiv.symm.bijective, fun w₁ w₂ ↦ by
+        change H.Adj w₁ w₂ ↔ H.Adj (e (α.val.unop (e.symm w₁))) (e (α.val.unop (e.symm w₂)))
         rw [← e.symm.map_adj_iff, e.map_adj_iff]
-        exact α.2.2 _ _⟩⟩
+        exact α.property.2 _ _⟩⟩
   invFun β :=
-    ⟨MulOpposite.op (fun v ↦ e.symm (β.1.unop (e v))),
-      ⟨(e.toEquiv.symm.bijective.comp β.2.1).comp e.toEquiv.bijective, fun u v ↦ by
-        change G.Adj u v ↔ G.Adj (e.symm (β.1.unop (e u))) (e.symm (β.1.unop (e v)))
+    ⟨MulOpposite.op (fun v ↦ e.symm (β.val.unop (e v))),
+      ⟨(e.toEquiv.symm.bijective.comp β.property.1).comp e.toEquiv.bijective, fun u v ↦ by
+        change G.Adj u v ↔ G.Adj (e.symm (β.val.unop (e u))) (e.symm (β.val.unop (e v)))
         rw [← e.map_adj_iff, e.symm.map_adj_iff]
-        exact β.2.2 _ _⟩⟩
+        exact β.property.2 _ _⟩⟩
   left_inv α := autSubmonoid_ext fun v ↦ by
-    change e.symm (e (α.1.unop (e.symm (e v)))) = α.1.unop v
+    change e.symm (e (α.val.unop (e.symm (e v)))) = α.val.unop v
     rw [e.symm_apply_apply, e.symm_apply_apply]
   right_inv β := autSubmonoid_ext fun w ↦ by
-    change e (e.symm (β.1.unop (e (e.symm w)))) = β.1.unop w
+    change e (e.symm (β.val.unop (e (e.symm w)))) = β.val.unop w
     rw [e.apply_symm_apply, e.apply_symm_apply]
   map_mul' α β := autSubmonoid_ext fun w ↦ by
-    change e (β.1.unop (α.1.unop (e.symm w))) =
-      e (β.1.unop (e.symm (e (α.1.unop (e.symm w)))))
+    change e (β.val.unop (α.val.unop (e.symm w))) =
+      e (β.val.unop (e.symm (e (α.val.unop (e.symm w)))))
     rw [e.symm_apply_apply]
 
 /-- Pointwise evaluation of `SimpleGraph.Iso.autSubmonoidMulEquiv`. -/
 @[simp, grind =]
 theorem autSubmonoidMulEquiv_apply (e : G ≃g H) (α : G.autSubmonoid) (w : W) :
-    (e.autSubmonoidMulEquiv α : (Function.End W)ᵐᵒᵖ).unop w = e (α.1.unop (e.symm w)) :=
+    (e.autSubmonoidMulEquiv α : (Function.End W)ᵐᵒᵖ).unop w = e (α.val.unop (e.symm w)) :=
   rfl
 
 /-- Pointwise evaluation of `(SimpleGraph.Iso.autSubmonoidMulEquiv e).symm`. -/
 @[simp, grind =]
 theorem autSubmonoidMulEquiv_symm_apply (e : G ≃g H) (β : H.autSubmonoid) (v : V) :
-    (e.autSubmonoidMulEquiv.symm β : (Function.End V)ᵐᵒᵖ).unop v = e.symm (β.1.unop (e v)) :=
+    (e.autSubmonoidMulEquiv.symm β : (Function.End V)ᵐᵒᵖ).unop v = e.symm (β.val.unop (e v)) :=
   rfl
 
 /-- `Iso.refl` induces the identity isomorphism on `autSubmonoid`. -/
@@ -1020,36 +1027,36 @@ theorem autSubmonoidMulEquiv_trans (e₁ : G ≃g H) (e₂ : H ≃g K) :
 /-- Conjugation isomorphism `G.autSubgroup ≃* H.autSubgroup` induced by `e : G ≃g H`. -/
 def autSubgroupMulEquiv (e : G ≃g H) : G.autSubgroup ≃* H.autSubgroup where
   toFun σ :=
-    ⟨MulOpposite.op (e.toEquiv.permCongr σ.1.unop), fun w₁ w₂ ↦ by
-      change H.Adj w₁ w₂ ↔ H.Adj (e (σ.1.unop (e.symm w₁))) (e (σ.1.unop (e.symm w₂)))
+    ⟨MulOpposite.op (e.toEquiv.permCongr σ.val.unop), fun w₁ w₂ ↦ by
+      change H.Adj w₁ w₂ ↔ H.Adj (e (σ.val.unop (e.symm w₁))) (e (σ.val.unop (e.symm w₂)))
       rw [← e.symm.map_adj_iff, e.map_adj_iff]
-      exact σ.2 _ _⟩
+      exact σ.property _ _⟩
   invFun τ :=
-    ⟨MulOpposite.op (e.toEquiv.symm.permCongr τ.1.unop), fun u v ↦ by
-      change G.Adj u v ↔ G.Adj (e.symm (τ.1.unop (e u))) (e.symm (τ.1.unop (e v)))
+    ⟨MulOpposite.op (e.toEquiv.symm.permCongr τ.val.unop), fun u v ↦ by
+      change G.Adj u v ↔ G.Adj (e.symm (τ.val.unop (e u))) (e.symm (τ.val.unop (e v)))
       rw [← e.map_adj_iff, e.symm.map_adj_iff]
-      exact τ.2 _ _⟩
+      exact τ.property _ _⟩
   left_inv σ := Subtype.ext (MulOpposite.unop_injective (Equiv.ext fun v ↦ by
-    change e.symm (e (σ.1.unop (e.symm (e v)))) = σ.1.unop v
+    change e.symm (e (σ.val.unop (e.symm (e v)))) = σ.val.unop v
     rw [e.symm_apply_apply, e.symm_apply_apply]))
   right_inv τ := Subtype.ext (MulOpposite.unop_injective (Equiv.ext fun w ↦ by
-    change e (e.symm (τ.1.unop (e (e.symm w)))) = τ.1.unop w
+    change e (e.symm (τ.val.unop (e (e.symm w)))) = τ.val.unop w
     rw [e.apply_symm_apply, e.apply_symm_apply]))
   map_mul' σ₁ σ₂ := Subtype.ext (MulOpposite.unop_injective (Equiv.ext fun w ↦ by
-    change e (σ₂.1.unop (σ₁.1.unop (e.symm w))) =
-      e (σ₂.1.unop (e.symm (e (σ₁.1.unop (e.symm w)))))
+    change e (σ₂.val.unop (σ₁.val.unop (e.symm w))) =
+      e (σ₂.val.unop (e.symm (e (σ₁.val.unop (e.symm w)))))
     rw [e.symm_apply_apply]))
 
 /-- Pointwise evaluation of `SimpleGraph.Iso.autSubgroupMulEquiv`. -/
 @[simp, grind =]
 theorem autSubgroupMulEquiv_apply (e : G ≃g H) (σ : G.autSubgroup) (w : W) :
-    (e.autSubgroupMulEquiv σ : (Equiv.Perm W)ᵐᵒᵖ).unop w = e (σ.1.unop (e.symm w)) :=
+    (e.autSubgroupMulEquiv σ : (Equiv.Perm W)ᵐᵒᵖ).unop w = e (σ.val.unop (e.symm w)) :=
   rfl
 
 /-- Pointwise evaluation of `(SimpleGraph.Iso.autSubgroupMulEquiv e).symm`. -/
 @[simp, grind =]
 theorem autSubgroupMulEquiv_symm_apply (e : G ≃g H) (τ : H.autSubgroup) (v : V) :
-    (e.autSubgroupMulEquiv.symm τ : (Equiv.Perm V)ᵐᵒᵖ).unop v = e.symm (τ.1.unop (e v)) :=
+    (e.autSubgroupMulEquiv.symm τ : (Equiv.Perm V)ᵐᵒᵖ).unop v = e.symm (τ.val.unop (e v)) :=
   rfl
 
 /-- `Iso.refl` induces the identity isomorphism on `autSubgroup`. -/
@@ -1094,7 +1101,7 @@ theorem nontrivial_autSubmonoid_starGraph_fin3 :
     fin_cases u <;> fin_cases v <;> decide
   refine ⟨⟨⟨starGraphFin3Swap, hmem⟩, 1, fun h ↦ ?_⟩⟩
   have h1 : starGraphFin3Swap.unop 1 = (1 : Fin 3) :=
-    congrFun (congrArg (·.1.unop) h) 1
+    congrFun (congrArg (·.val.unop) h) 1
   revert h1; decide
 
 /-- On `starGraph (0 : Fin 3)`, `autSubmonoid < strongEndMonoid`. -/
@@ -1182,7 +1189,7 @@ theorem nontrivial_autSubmonoid_pathGraph_fin4 :
     fin_cases u <;> fin_cases v <;> decide
   refine ⟨⟨⟨pathGraphFin4Rev, hmem⟩, 1, fun h ↦ ?_⟩⟩
   have h0 : pathGraphFin4Rev.unop 0 = (0 : Fin 4) :=
-    congrFun (congrArg (·.1.unop) h) 0
+    congrFun (congrArg (·.val.unop) h) 0
   revert h0; decide
 
 /-- On `pathGraph 4`, `strongEndMonoid < endMonoid` (folding `3` onto `1` is an endomorphism

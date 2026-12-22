@@ -1,7 +1,11 @@
 module
 
 public import PaperLib.Geometry.Contact.GeneralizedContactProduct
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechClass
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechDeRham
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ModPresheaf
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ShortExact
 public import TauCeti.Geometry.Manifold.VectorField.Prod
 
 import all PaperLib.Geometry.Contact.GeneralizedContact
@@ -42,6 +46,11 @@ This module establishes the foundational Courant-calculus infrastructure on prod
 - `PaperLib.GeneralizedContact.complexSmulSection`,
   `PaperLib.GeneralizedContact.evalAt_complexSmulSection`,
   `PaperLib.GeneralizedContact.complexCourantBracket_complexSmul_both_mem`.
+
+## References
+
+* Janet Talvacchia, *CR structures, k-contact structures, and generalized Sasakian structures*,
+  arXiv:2408.13835 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -356,8 +365,8 @@ theorem courantPairing_liftInl_liftInr (e₁ : GeneralizedTangentSection I₁ M�
     congrArg Prod.fst (tangentSpaceProdEquiv_prodVectorField _ e₂.1 p)
   have h2 : (tangentSpaceProdEquiv p ((liftInlVec (I₂ := I₂) (M₂ := M₂) e₁.1) p)).2 = 0 :=
     congrArg Prod.snd (tangentSpaceProdEquiv_prodVectorField e₁.1 _ p)
-  rw [(e₁.2.1 p.1).map_coord_zero 0 (by simpa using h1),
-    (e₂.2.1 p.2).map_coord_zero 0 (by simpa using h2), add_zero]
+  rw [(e₁.2.val p.1).map_coord_zero 0 (by simpa using h1),
+    (e₂.2.val p.2).map_coord_zero 0 (by simpa using h2), add_zero]
 
 omit [FiniteDimensional ℝ E₁] [FiniteDimensional ℝ E₂] in
 private lemma interior_mpullback_fst_liftInlVec {k : ℕ}
@@ -396,7 +405,7 @@ private lemma interior_mpullback_fst_liftInrVec {k : ℕ}
   rw [SmoothForm.interior_apply, SmoothForm.mpullback_fst_apply]
   have h0 : (tangentSpaceProdEquiv p ((liftInrVec (I₁ := I₁) (M₁ := M₁) X₂) p)).1 = 0 :=
     congrArg Prod.fst (tangentSpaceProdEquiv_prodVectorField _ X₂ p)
-  exact (φ.1 p.1).map_coord_zero 0 (by simpa using h0)
+  exact (φ.val p.1).map_coord_zero 0 (by simpa using h0)
 
 omit [FiniteDimensional ℝ E₁] [FiniteDimensional ℝ E₂] in
 private lemma interior_mpullback_snd_liftInlVec {k : ℕ}
@@ -407,7 +416,7 @@ private lemma interior_mpullback_snd_liftInlVec {k : ℕ}
   rw [SmoothForm.interior_apply, SmoothForm.mpullback_snd_apply]
   have h0 : (tangentSpaceProdEquiv p ((liftInlVec (I₂ := I₂) (M₂ := M₂) X₁) p)).2 = 0 :=
     congrArg Prod.snd (tangentSpaceProdEquiv_prodVectorField X₁ _ p)
-  exact (φ.1 p.2).map_coord_zero 0 (by simpa using h0)
+  exact (φ.val p.2).map_coord_zero 0 (by simpa using h0)
 
 omit [FiniteDimensional ℝ E₁] [FiniteDimensional ℝ E₂] in
 private lemma lieDeriv_liftInlVec_mpullback_fst {k : ℕ}
@@ -445,9 +454,9 @@ private lemma ofFunction_comp_fst (f : C^∞⟮I₁, M₁; ℝ⟯)
     SmoothForm.ofFunction (f.comp g) =
       SmoothForm.mpullback Prod.fst contMDiff_fst (SmoothForm.ofFunction f) := by
   ext p v; rw [Subsingleton.elim v 0]
-  have h1 : (SmoothForm.ofFunction (f.comp g)).1 p 0 = f (g p) :=
+  have h1 : (SmoothForm.ofFunction (f.comp g)).val p 0 = f (g p) :=
     congrFun (SmoothForm.ofFunction_apply_zero (f.comp g)) p
-  have h2 : (SmoothForm.ofFunction f).1 p.1 0 = f p.1 :=
+  have h2 : (SmoothForm.ofFunction f).val p.1 0 = f p.1 :=
     congrFun (SmoothForm.ofFunction_apply_zero f) p.1
   rw [h1, hg p, SmoothForm.mpullback_fst_apply, ← h2]
   congr 1
@@ -459,9 +468,9 @@ private lemma ofFunction_comp_snd (f : C^∞⟮I₂, M₂; ℝ⟯)
     SmoothForm.ofFunction (f.comp g) =
       SmoothForm.mpullback Prod.snd contMDiff_snd (SmoothForm.ofFunction f) := by
   ext p v; rw [Subsingleton.elim v 0]
-  have h1 : (SmoothForm.ofFunction (f.comp g)).1 p 0 = f (g p) :=
+  have h1 : (SmoothForm.ofFunction (f.comp g)).val p 0 = f (g p) :=
     congrFun (SmoothForm.ofFunction_apply_zero (f.comp g)) p
-  have h2 : (SmoothForm.ofFunction f).1 p.2 0 = f p.2 :=
+  have h2 : (SmoothForm.ofFunction f).val p.2 0 = f p.2 :=
     congrFun (SmoothForm.ofFunction_apply_zero f) p.2
   rw [h1, hg p, SmoothForm.mpullback_snd_apply, ← h2]
   congr 1
@@ -709,9 +718,9 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 omit [FiniteDimensional ℝ E] in
 private lemma section_eq_eventuallyEq {e e' : GeneralizedTangentSection I M} {x₀ : M}
-    (h : ∀ᶠ y in 𝓝 x₀, e.1 y = e'.1 y ∧ e.2.1 y = e'.2.1 y) :
+    (h : ∀ᶠ y in 𝓝 x₀, e.1 y = e'.1 y ∧ e.2.val y = e'.2.val y) :
     (⇑e.1 : M → E) =ᶠ[𝓝 x₀] (⇑e'.1 : M → E) ∧
-      (∀ᶠ y in 𝓝 x₀, e.2.1 y = e'.2.1 y) := by
+      (∀ᶠ y in 𝓝 x₀, e.2.val y = e'.2.val y) := by
   refine ⟨?_, ?_⟩
   · filter_upwards [h] with y hy; exact hy.1
   · filter_upwards [h] with y hy; exact hy.2
@@ -719,10 +728,10 @@ private lemma section_eq_eventuallyEq {e e' : GeneralizedTangentSection I M} {x�
 /-- Locality of `courantBracket`: sections agreeing on a neighborhood of `x₀` have equal brackets
 at `x₀`. -/
 theorem courantBracket_congr_of_eventuallyEq {e₁ e₁' e₂ e₂' : GeneralizedTangentSection I M}
-    {x₀ : M} (h₁ : ∀ᶠ y in 𝓝 x₀, e₁.1 y = e₁'.1 y ∧ e₁.2.1 y = e₁'.2.1 y)
-    (h₂ : ∀ᶠ y in 𝓝 x₀, e₂.1 y = e₂'.1 y ∧ e₂.2.1 y = e₂'.2.1 y) :
+    {x₀ : M} (h₁ : ∀ᶠ y in 𝓝 x₀, e₁.1 y = e₁'.1 y ∧ e₁.2.val y = e₁'.2.val y)
+    (h₂ : ∀ᶠ y in 𝓝 x₀, e₂.1 y = e₂'.1 y ∧ e₂.2.val y = e₂'.2.val y) :
     (courantBracket e₁ e₂).1 x₀ = (courantBracket e₁' e₂').1 x₀ ∧
-      (courantBracket e₁ e₂).2.1 x₀ = (courantBracket e₁' e₂').2.1 x₀ := by
+      (courantBracket e₁ e₂).2.val x₀ = (courantBracket e₁' e₂').2.val x₀ := by
   rcases section_eq_eventuallyEq h₁ with ⟨h1V, h1F⟩
   rcases section_eq_eventuallyEq h₂ with ⟨h2V, h2F⟩
   have hfst : (courantBracket e₁ e₂).1 x₀ = (courantBracket e₁' e₂').1 x₀ := by
@@ -730,13 +739,13 @@ theorem courantBracket_congr_of_eventuallyEq {e₁ e₁' e₂ e₂' : Generalize
       LieAlgebroid.tangent_bracket_apply]
     exact Filter.EventuallyEq.mlieBracket_vectorField_eq h1V h2V
   refine ⟨hfst, ?_⟩
-  have hl : (SmoothForm.lieDeriv e₁.1 e₂.2).1 x₀ =
-      (SmoothForm.lieDeriv e₁'.1 e₂'.2).1 x₀ := by
+  have hl : (SmoothForm.lieDeriv e₁.1 e₂.2).val x₀ =
+      (SmoothForm.lieDeriv e₁'.1 e₂'.2).val x₀ := by
     rw [SmoothForm.lieDeriv_eq_interior_mextDeriv_add,
       SmoothForm.lieDeriv_eq_interior_mextDeriv_add,
       SmoothForm.add_toRoughForm, SmoothForm.add_toRoughForm]
-    have hd2 : mextDeriv e₂.2.1 x₀ = mextDeriv e₂'.2.1 x₀ := mextDeriv_congr_of_eventuallyEq h2F
-    have hint : ∀ᶠ y in 𝓝 x₀, (e₂.2.interior e₁.1).1 y = (e₂'.2.interior e₁'.1).1 y := by
+    have hd2 : mextDeriv e₂.2.val x₀ = mextDeriv e₂'.2.val x₀ := mextDeriv_congr_of_eventuallyEq h2F
+    have hint : ∀ᶠ y in 𝓝 x₀, (e₂.2.interior e₁.1).val y = (e₂'.2.interior e₁'.1).val y := by
       filter_upwards [h₁, h₂] with y hy1 hy2
       ext v; rw [Subsingleton.elim v 0]
       simp [hy1.1, hy2.2]
@@ -744,18 +753,18 @@ theorem courantBracket_congr_of_eventuallyEq {e₁ e₁' e₂ e₂' : Generalize
     rw [Pi.add_apply, Pi.add_apply, mextDerivₗ_apply, mextDerivₗ_apply, hdint]
     congr 1
     ext v; simp [mextDerivₗ_apply, hd2, h₁.self_of_nhds.1]
-  have hd : mextDeriv e₁.2.1 x₀ = mextDeriv e₁'.2.1 x₀ := mextDeriv_congr_of_eventuallyEq h1F
-  have hp : ∀ᶠ y in 𝓝 x₀, (SmoothForm.ofFunction (courantPairing e₁ e₂)).1 y =
-      (SmoothForm.ofFunction (courantPairing e₁' e₂')).1 y := by
+  have hd : mextDeriv e₁.2.val x₀ = mextDeriv e₁'.2.val x₀ := mextDeriv_congr_of_eventuallyEq h1F
+  have hp : ∀ᶠ y in 𝓝 x₀, (SmoothForm.ofFunction (courantPairing e₁ e₂)).val y =
+      (SmoothForm.ofFunction (courantPairing e₁' e₂')).val y := by
     filter_upwards [h₁, h₂] with y hy1 hy2
     ext v; rw [Subsingleton.elim v 0]
     simp [courantPairing_apply, hy1.1, hy1.2, hy2.1, hy2.2]
   have hdp := mextDeriv_congr_of_eventuallyEq hp
-  have hi : ((mextDerivₗ I 1 e₁.2).interior e₂.1).1 x₀ =
-      ((mextDerivₗ I 1 e₁'.2).interior e₂'.1).1 x₀ := by
+  have hi : ((mextDerivₗ I 1 e₁.2).interior e₂.1).val x₀ =
+      ((mextDerivₗ I 1 e₁'.2).interior e₂'.1).val x₀ := by
     ext v; simp [mextDerivₗ_apply, hd, h₂.self_of_nhds.1]
-  have hdp' : (mextDerivₗ I 0 (SmoothForm.ofFunction (courantPairing e₁ e₂))).1 x₀ =
-      (mextDerivₗ I 0 (SmoothForm.ofFunction (courantPairing e₁' e₂'))).1 x₀ := by
+  have hdp' : (mextDerivₗ I 0 (SmoothForm.ofFunction (courantPairing e₁ e₂))).val x₀ =
+      (mextDerivₗ I 0 (SmoothForm.ofFunction (courantPairing e₁' e₂'))).val x₀ := by
     rw [mextDerivₗ_apply, mextDerivₗ_apply]
     exact hdp
   rw [courantBracket_def, courantBracket_def, sub_eq_add_neg, sub_eq_add_neg,
@@ -774,8 +783,8 @@ theorem complexCourantBracket_evalAt_congr_of_eventuallyEq
     (h₂ : ∀ᶠ y in 𝓝 x₀, s₂.evalAt y = s₂'.evalAt y) :
     (complexCourantBracket s₁ s₂).evalAt x₀ = (complexCourantBracket s₁' s₂').evalAt x₀ := by
   have unpack {a b : ComplexGeneralizedSection I M} (h : ∀ᶠ y in 𝓝 x₀, a.evalAt y = b.evalAt y) :
-      (∀ᶠ y in 𝓝 x₀, a.1.1 y = b.1.1 y ∧ a.1.2.1 y = b.1.2.1 y) ∧
-      (∀ᶠ y in 𝓝 x₀, a.2.1 y = b.2.1 y ∧ a.2.2.1 y = b.2.2.1 y) := by
+      (∀ᶠ y in 𝓝 x₀, a.1.1 y = b.1.1 y ∧ a.1.2.val y = b.1.2.val y) ∧
+      (∀ᶠ y in 𝓝 x₀, a.2.1 y = b.2.1 y ∧ a.2.2.val y = b.2.2.val y) := by
     have hp : ∀ᶠ y in 𝓝 x₀,
         (a.1.1 y, (SmoothForm.degreeOneEquiv a.1.2 y).toLinearMap) =
           (b.1.1 y, (SmoothForm.degreeOneEquiv b.1.2 y).toLinearMap) ∧
@@ -803,7 +812,7 @@ theorem complexCourantBracket_evalAt_congr_of_eventuallyEq
   have c22 := courantBracket_congr_of_eventuallyEq h12 h22
   have c12 := courantBracket_congr_of_eventuallyEq h11 h22
   have c21 := courantBracket_congr_of_eventuallyEq h12 h21
-  have deg_eq {α β : SmoothForm I M ℝ 1} (h : α.1 x₀ = β.1 x₀) :
+  have deg_eq {α β : SmoothForm I M ℝ 1} (h : α.val x₀ = β.val x₀) :
       (SmoothForm.degreeOneEquiv α x₀).toLinearMap =
         (SmoothForm.degreeOneEquiv β x₀).toLinearMap := by
     ext v; simp [SmoothForm.degreeOneEquiv_apply_apply_vec, h]

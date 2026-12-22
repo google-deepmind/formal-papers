@@ -26,6 +26,11 @@ polynomials, and proves openness of directional positivity cones.
 * `PaperLib.isOpen_setOf_isPosLaurent_laurentInitialForm`:
   for any Laurent polynomial `f`, the set of directions `v` where `laurentInitialForm v f` is
   positive is open in `Fin k → ℝ`.
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,12 +58,12 @@ theorem laurentWeight_zero (v : Fin k → ℝ) : laurentWeight v 0 = 0 := by
 @[simp]
 theorem laurentWeight_add (v : Fin k → ℝ) (m₁ m₂ : Fin k →₀ ℤ) :
     laurentWeight v (m₁ + m₂) = laurentWeight v m₁ + laurentWeight v m₂ := by
-  simp only [laurentWeight_def, Finsupp.add_apply, Int.cast_add, mul_add, Finset.sum_add_distrib]
+  simp only [laurentWeight_def, add_apply, Int.cast_add, mul_add, Finset.sum_add_distrib]
 
 @[simp]
 theorem laurentWeight_neg (v : Fin k → ℝ) (m : Fin k →₀ ℤ) :
     laurentWeight v (-m) = -laurentWeight v m := by
-  simp only [laurentWeight_def, Finsupp.neg_apply, Int.cast_neg, mul_neg, Finset.sum_neg_distrib]
+  simp only [laurentWeight_def, neg_apply, Int.cast_neg, mul_neg, Finset.sum_neg_distrib]
 
 theorem laurentWeight_smul_dir (c : ℝ) (v : Fin k → ℝ) (m : Fin k →₀ ℤ) :
     laurentWeight (c • v) m = c * laurentWeight v m := by
@@ -80,7 +85,7 @@ theorem coeff_finset_sum_apply {ι : Type*} (s : Finset ι)
   induction s using Finset.induction_on with
   | empty => simp
   | insert a t ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+    rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.coeff_add, add_apply,
       ih]
 
 /-- Maximum `v`-weight over the support of a real Laurent polynomial `f` (totalized to `0` when
@@ -177,7 +182,7 @@ theorem coeff_laurentInitialForm (v : Fin k → ℝ) (f : AddMonoidAlgebra ℝ (
   by_cases hm : m ∈ f.coeff.support ∧ laurentWeight v m = laurentWeightedDeg v f
   · rw [Finset.sum_eq_single m]
     · simp [hm.2]
-    · intro b _ hbm; simp [hbm]
+    · intro b _ hbm; simp [hbm.symm]
     · intro hnot; exact (hnot (Finset.mem_filter.mpr hm)).elim
   · rw [Finset.sum_eq_zero]
     · split_ifs with hw
@@ -186,7 +191,7 @@ theorem coeff_laurentInitialForm (v : Fin k → ℝ) (f : AddMonoidAlgebra ℝ (
       · rfl
     · intro b hb
       have hbm : b ≠ m := fun hEq ↦ hm (hEq ▸ Finset.mem_filter.mp hb)
-      simp [hbm]
+      simp [hbm.symm]
 
 theorem support_laurentInitialForm (v : Fin k → ℝ) (f : AddMonoidAlgebra ℝ (Fin k →₀ ℤ)) :
     (laurentInitialForm v f).coeff.support =
@@ -203,13 +208,13 @@ theorem laurentInitialForm_eq_zero_iff (v : Fin k → ℝ) (f : AddMonoidAlgebra
   obtain ⟨m, hm, hmw⟩ := exists_mem_support_laurentWeight_eq v hf
   have hc := congrArg (fun p : AddMonoidAlgebra ℝ (Fin k →₀ ℤ) ↦ p.coeff m) h
   rw [coeff_laurentInitialForm] at hc
-  simp only [hmw, ↓reduceIte, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+  simp only [hmw, ↓reduceIte, AddMonoidAlgebra.coeff_zero, zero_apply] at hc
   exact Finsupp.mem_support_iff.mp hm hc
 
 theorem isNonnegLaurent_add {f g : AddMonoidAlgebra ℝ (Fin k →₀ ℤ)}
     (hf : AddMonoidAlgebra.IsNonnegLaurent f) (hg : AddMonoidAlgebra.IsNonnegLaurent g) :
     AddMonoidAlgebra.IsNonnegLaurent (f + g) := fun m ↦ by
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+  rw [AddMonoidAlgebra.coeff_add, add_apply]
   exact add_nonneg (hf m) (hg m)
 
 theorem isNonnegLaurent_mul {f g : AddMonoidAlgebra ℝ (Fin k →₀ ℤ)}
@@ -240,7 +245,7 @@ theorem isNonnegLaurent_pow {f : AddMonoidAlgebra ℝ (Fin k →₀ ℤ)}
 theorem isNonnegLaurent_smul {c : ℝ} (hc : 0 ≤ c) {f : AddMonoidAlgebra ℝ (Fin k →₀ ℤ)}
     (hf : AddMonoidAlgebra.IsNonnegLaurent f) :
     AddMonoidAlgebra.IsNonnegLaurent (c • f) := fun m ↦ by
-  rw [AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul]
+  rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul]
   exact mul_nonneg hc (hf m)
 
 theorem isPosLaurent_add {f g : AddMonoidAlgebra ℝ (Fin k →₀ ℤ)}
@@ -382,7 +387,7 @@ theorem laurentWeightedDeg_add_le (v : Fin k → ℝ) {f g : AddMonoidAlgebra �
     laurentWeightedDeg v (f + g) ≤ max (laurentWeightedDeg v f) (laurentWeightedDeg v g) := by
   rw [laurentWeightedDeg_le_iff v hfg]
   intro m hm
-  rw [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_add, Finsupp.add_apply] at hm
+  rw [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_add, add_apply] at hm
   by_cases hfm : f.coeff m = 0
   · have hgm : m ∈ g.coeff.support := Finsupp.mem_support_iff.mpr (by simpa [hfm] using hm)
     exact le_max_of_le_right (le_laurentWeightedDeg v hgm)
@@ -397,7 +402,7 @@ theorem laurentWeightedDeg_add_of_lt (v : Fin k → ℝ) {f g : AddMonoidAlgebra
     have hle := le_laurentWeightedDeg v (Finsupp.mem_support_iff.mpr hne)
     linarith
   have hmfg : m ∈ (f + g).coeff.support := by
-    rw [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hfm, zero_add]
+    rw [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_add, add_apply, hfm, zero_add]
     exact Finsupp.mem_support_iff.mp hm
   have hfg : f + g ≠ 0 := by
     intro h0; exact (Finsupp.mem_support_iff.mp hmfg) (by simp [h0])

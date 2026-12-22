@@ -64,6 +64,11 @@ truncation operates on it.
   `Convex.convexOn_twoPointSumSqReal`,
   `Convex.not_operatesOnReal_twoPointSumSqReal_truncContraction`,
   `Convex.not_operatesOnReal_twoPointSumSqReal_abs`.
+
+## References
+
+* Simon Puchert, Marcel Schmidt, *Nonlinear resistance forms*, arXiv:2507.03426 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1209,10 +1214,10 @@ theorem operatesOnReal_all_of_continuous_of_operatesOnReal_truncContraction
   classical
   intro f g
   have hfin_step : ∀ S : Finset X,
-      Ψ (f + extFinset S (C ∘ fun i : S ↦ g i.1)) +
-        Ψ (f - extFinset S (C ∘ fun i : S ↦ g i.1)) ≤
-        Ψ (f + extFinset S (fun i : S ↦ g i.1)) +
-          Ψ (f - extFinset S (fun i : S ↦ g i.1)) := by
+      Ψ (f + extFinset S (C ∘ fun i : S ↦ g i.val)) +
+        Ψ (f - extFinset S (C ∘ fun i : S ↦ g i.val)) ≤
+        Ψ (f + extFinset S (fun i : S ↦ g i.val)) +
+          Ψ (f - extFinset S (fun i : S ↦ g i.val)) := by
     intro S; let ΨS : (S → ℝ) → ℝ := fun v ↦ Ψ (f + extFinset S v)
     have hcontS : Continuous ΨS := by
       refine hcont.comp (continuous_const.add (continuous_pi fun x ↦ ?_))
@@ -1225,20 +1230,20 @@ theorem operatesOnReal_all_of_continuous_of_operatesOnReal_truncContraction
         ← add_sub_assoc]
       exact htrunc α hα (f + extFinset S u) (extFinset S v)
     simpa only [ΨS, zero_add, zero_sub, map_neg, ← sub_eq_add_neg] using
-      operatesOnReal_of_continuous_finite hcontS htruncS hC 0 (fun i : S ↦ g i.1)
+      operatesOnReal_of_continuous_finite hcontS htruncS hC 0 (fun i : S ↦ g i.val)
   have ht_ext : ∀ u : X → ℝ,
-      Tendsto (fun S : Finset X ↦ extFinset S (fun i : S ↦ u i.1)) atTop (𝓝 u) := fun u ↦ by
+      Tendsto (fun S : Finset X ↦ extFinset S (fun i : S ↦ u i.val)) atTop (𝓝 u) := fun u ↦ by
     rw [tendsto_pi_nhds]; intro x; refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_ge_atTop ({x} : Finset X)] with S hS
     simp [extFinset, hS (Finset.mem_singleton_self x)]
   have ht_lhs : Tendsto (fun S : Finset X ↦
-      Ψ (f + extFinset S (C ∘ fun i : S ↦ g i.1)) +
-        Ψ (f - extFinset S (C ∘ fun i : S ↦ g i.1)))
+      Ψ (f + extFinset S (C ∘ fun i : S ↦ g i.val)) +
+        Ψ (f - extFinset S (C ∘ fun i : S ↦ g i.val)))
       atTop (𝓝 (Ψ (f + C ∘ g) + Ψ (f - C ∘ g))) :=
     ((hcont.tendsto _).comp (tendsto_const_nhds.add (ht_ext (C ∘ g)))).add
       ((hcont.tendsto _).comp (tendsto_const_nhds.sub (ht_ext (C ∘ g))))
   have ht_rhs : Tendsto (fun S : Finset X ↦
-      Ψ (f + extFinset S (fun i : S ↦ g i.1)) + Ψ (f - extFinset S (fun i : S ↦ g i.1)))
+      Ψ (f + extFinset S (fun i : S ↦ g i.val)) + Ψ (f - extFinset S (fun i : S ↦ g i.val)))
       atTop (𝓝 (Ψ (f + g) + Ψ (f - g))) :=
     ((hcont.tendsto _).comp (tendsto_const_nhds.add (ht_ext g))).add
       ((hcont.tendsto _).comp (tendsto_const_nhds.sub (ht_ext g)))

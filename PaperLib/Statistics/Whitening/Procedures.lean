@@ -108,7 +108,7 @@ theorem IsHermitian.exists_isSortedEigenDecomp {d : ℕ} {S : Matrix (Fin d) (Fi
   let U : Matrix (Fin d) (Fin d) ℝ := U₀.submatrix id τ.symm
   have hanti : Antitone lam := fun i j hij ↦
     hS.eigenvalues₀_antitone (Fin.mk_le_mk.mpr hij)
-  have hU₀ : U₀ ∈ orthogonalGroup (Fin d) ℝ := hS.eigenvectorUnitary.2
+  have hU₀ : U₀ ∈ orthogonalGroup (Fin d) ℝ := hS.eigenvectorUnitary.property
   have hU : U ∈ orthogonalGroup (Fin d) ℝ := by
     rw [mem_orthogonalGroup_iff]
     ext i j

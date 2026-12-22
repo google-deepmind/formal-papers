@@ -6,6 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import PaperLib.Analysis.AnalyticOMinimality.Monotonicity
 import Mathlib.Analysis.Calculus.Monotone
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # Polynomial Boundedness, Definable Exponents, and Miller's Power-Law Valuation Theorem

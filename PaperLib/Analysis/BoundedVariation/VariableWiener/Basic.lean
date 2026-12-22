@@ -33,6 +33,11 @@ and the modular variable-exponent Wiener variation `eVarWBV` in `ℝ≥0∞`.
   (`eVarWBV_le_of_tendsto`), and bridges to constant-exponent Wiener $p$-variation
   (`eVarWBV_const_eq_ePVariationOn`, `ePVariationOn_le_eVarWBV_of_ae_le`,
   `ePVariationOn_le_eVarWBV_of_dist_le_one`).
+
+## References
+
+* Ani Ozbetelashvili, Shalva Zviadadze, *On the generalized Wiener bounded variation spaces with
+  p-variable*, arXiv:2201.11537 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -64,7 +69,7 @@ namespace Partition
 /-- Extensionality for `Partition a b`: equal counts and equal points imply equality. -/
 @[ext (iff := false)]
 theorem ext {a b : ℝ} {P₁ P₂ : Partition a b} (hn : P₁.n = P₂.n)
-    (hpts : ∀ i : Fin (P₁.n + 1), P₁.pts i = P₂.pts ⟨i.1, hn ▸ i.2⟩) : P₁ = P₂ := by
+    (hpts : ∀ i : Fin (P₁.n + 1), P₁.pts i = P₂.pts ⟨i.val, hn ▸ i.isLt⟩) : P₁ = P₂ := by
   rcases P₁ with ⟨n₁, hn₁, pts₁, sm₁, l₁, r₁⟩; rcases P₂ with ⟨n₂, hn₂, pts₂, sm₂, l₂, r₂⟩
   dsimp only at hn hpts; subst hn
   have h : pts₁ = pts₂ := funext hpts
@@ -73,7 +78,7 @@ theorem ext {a b : ℝ} {P₁ P₂ : Partition a b} (hn : P₁.n = P₂.n)
 /-- Extensionality equivalence for `Partition a b`. -/
 theorem ext_iff {a b : ℝ} {P₁ P₂ : Partition a b} :
     P₁ = P₂ ↔ ∃ hn : P₁.n = P₂.n,
-      ∀ i : Fin (P₁.n + 1), P₁.pts i = P₂.pts ⟨i.1, hn ▸ i.2⟩ :=
+      ∀ i : Fin (P₁.n + 1), P₁.pts i = P₂.pts ⟨i.val, hn ▸ i.isLt⟩ :=
   ⟨fun h ↦ h ▸ ⟨rfl, fun _ ↦ rfl⟩, fun ⟨hn, hpts⟩ ↦ ext hn hpts⟩
 
 /-- Left endpoint of the `k`-th subinterval of `P`. -/
@@ -101,7 +106,7 @@ theorem left_le_right {a b : ℝ} (P : Partition a b) (k : Fin P.n) : P.left k �
 /-- Every partition point lies in `[a, b]`. -/
 theorem mem_Icc_pts {a b : ℝ} (P : Partition a b) (i : Fin (P.n + 1)) : P.pts i ∈ Icc a b :=
   ⟨P.left_eq.symm.trans_le (P.strictMono.monotone (Fin.zero_le i)),
-   (P.strictMono.monotone (Fin.mk_le_mk.mpr (Nat.lt_succ_iff.mp i.2))).trans_eq P.right_eq⟩
+   (P.strictMono.monotone (Fin.mk_le_mk.mpr (Nat.lt_succ_iff.mp i.isLt))).trans_eq P.right_eq⟩
 
 /-- The left endpoint of every subinterval lies in `[a, b]`. -/
 theorem mem_Icc_left {a b : ℝ} (P : Partition a b) (k : Fin P.n) : P.left k ∈ Icc a b :=
@@ -123,7 +128,7 @@ theorem isEmpty_of_le {a b : ℝ} (hab : b ≤ a) : IsEmpty (Partition a b) :=
 def single {a b : ℝ} (hab : a < b) : Partition a b where
   n := 1
   hn := Nat.one_pos
-  pts := fun i ↦ if i.1 = 0 then a else b
+  pts := fun i ↦ if i.val = 0 then a else b
   strictMono := Fin.strictMono_iff_lt_succ.mpr fun i ↦ by fin_cases i; simpa using hab
   left_eq := rfl
   right_eq := rfl
@@ -135,25 +140,25 @@ theorem single_n {a b : ℝ} (hab : a < b) : (single hab).n = 1 := rfl
 /-- The left endpoint of the unique subinterval of `single hab` is `a`. -/
 @[simp]
 theorem single_left {a b : ℝ} (hab : a < b) (k : Fin (single hab).n) :
-    (single hab).left k = a := (Fin.ext (Nat.lt_one_iff.mp k.2) : k = ⟨0, Nat.one_pos⟩) ▸ rfl
+    (single hab).left k = a := (Fin.ext (Nat.lt_one_iff.mp k.isLt) : k = ⟨0, Nat.one_pos⟩) ▸ rfl
 
 /-- The right endpoint of the unique subinterval of `single hab` is `b`. -/
 @[simp]
 theorem single_right {a b : ℝ} (hab : a < b) (k : Fin (single hab).n) :
-    (single hab).right k = b := (Fin.ext (Nat.lt_one_iff.mp k.2) : k = ⟨0, Nat.one_pos⟩) ▸ rfl
+    (single hab).right k = b := (Fin.ext (Nat.lt_one_iff.mp k.isLt) : k = ⟨0, Nat.one_pos⟩) ▸ rfl
 
 /-- Concatenation of a partition of `[a, c]` and `[c, b]` into a partition of `[a, b]`. -/
 def append {a c b : ℝ} (P₁ : Partition a c) (P₂ : Partition c b) : Partition a b where
   n := P₁.n + P₂.n
   hn := Nat.add_pos_left P₁.hn P₂.n
-  pts := fun i ↦ if h : i.1 ≤ P₁.n then P₁.pts ⟨i.1, Nat.lt_succ_of_le h⟩
-    else P₂.pts ⟨i.1 - P₁.n, by omega⟩
+  pts := fun i ↦ if h : i.val ≤ P₁.n then P₁.pts ⟨i.val, Nat.lt_succ_of_le h⟩
+    else P₂.pts ⟨i.val - P₁.n, by omega⟩
   strictMono := by
-    intro i j hij; have hij' : i.1 < j.1 := hij
-    by_cases hj : j.1 ≤ P₁.n
-    · have hi : i.1 ≤ P₁.n := hij'.le.trans hj
+    intro i j hij; have hij' : i.val < j.val := hij
+    by_cases hj : j.val ≤ P₁.n
+    · have hi : i.val ≤ P₁.n := hij'.le.trans hj
       simp only [dite_eq_left hi, dite_eq_left hj]; exact P₁.strictMono (Fin.mk_lt_mk.mpr hij')
-    · by_cases hi : i.1 ≤ P₁.n
+    · by_cases hi : i.val ≤ P₁.n
       · simp only [dite_eq_left hi, dite_eq_right hj]
         exact ((P₁.strictMono.monotone (Fin.mk_le_mk.mpr hi)).trans_eq P₁.right_eq).trans_lt
           (P₂.left_eq.symm.trans_lt (P₂.strictMono (Fin.mk_lt_mk.mpr
@@ -180,20 +185,20 @@ theorem sum_append {M : Type*} [AddCommMonoid M] (g : ℝ → ℝ → M)
   change (∑ k : Fin (P₁.n + P₂.n), g ((P₁.append P₂).left k) ((P₁.append P₂).right k)) = _
   rw [Fin.sum_univ_add]; congr 1
   · refine Finset.sum_congr rfl fun k _ ↦ congrArg₂ g ?_ ?_
-    · simp only [left, append, Fin.val_castSucc, Fin.val_castAdd, dite_eq_left k.2.le]; rfl
+    · simp only [left, append, Fin.val_castSucc, Fin.val_castAdd, dite_eq_left k.isLt.le]; rfl
     · simp only [right, append, Fin.val_succ, Fin.val_castAdd,
-        dite_eq_left (Nat.succ_le_of_lt k.2)]; rfl
+        dite_eq_left (Nat.succ_le_of_lt k.isLt)]; rfl
   · refine Finset.sum_congr rfl fun k _ ↦ congrArg₂ g ?_ ?_
     · simp only [left, append, Fin.val_castSucc, Fin.val_natAdd]
       split_ifs with h
-      · have hk0 : k.1 = 0 := Nat.eq_zero_of_le_zero (Nat.add_le_add_iff_left.mp h)
-        have heq : (⟨P₁.n + k.1, Nat.lt_succ_of_le h⟩ : Fin (P₁.n + 1)) =
+      · have hk0 : k.val = 0 := Nat.eq_zero_of_le_zero (Nat.add_le_add_iff_left.mp h)
+        have heq : (⟨P₁.n + k.val, Nat.lt_succ_of_le h⟩ : Fin (P₁.n + 1)) =
             ⟨P₁.n, Nat.lt_succ_self P₁.n⟩ := Fin.ext (by simp [hk0])
         have hk' : k = ⟨0, P₂.hn⟩ := Fin.ext hk0
         rw [heq, P₁.right_eq, hk']; exact P₂.left_eq.symm
       · exact congrArg P₂.pts (Fin.ext (by simp))
     · simp only [right, append, Fin.val_succ, Fin.val_natAdd,
-        dite_eq_right (by omega : ¬ (P₁.n + k.1 + 1 ≤ P₁.n))]
+        dite_eq_right (by omega : ¬ (P₁.n + k.val + 1 ≤ P₁.n))]
       exact congrArg P₂.pts (Fin.ext (by simp; omega))
 
 /-- Construct a partition of `[a, b]` (`a < b`) from any finite `S ⊆ [a, b]` containing `a, b`. -/
@@ -254,8 +259,8 @@ theorem sum_abs_le_of_range_subset {a b : ℝ} (f : ℝ → ℝ) {P Q : Partitio
   have hφ_mono : StrictMono φ := fun i₁ i₂ hi ↦
     Q.strictMono.lt_iff_lt.mp (by rw [hφ i₁, hφ i₂]; exact P.strictMono hi)
   let g : ℕ → ℝ := fun i ↦ if hi : i < Q.n + 1 then f (Q.pts ⟨i, hi⟩) else 0
-  have hg_val : ∀ j : Fin (Q.n + 1), g j.1 = f (Q.pts j) := fun j ↦ dite_eq_left j.2
-  let I : Fin P.n → Finset ℕ := fun k ↦ Finset.Ico (φ k.castSucc).1 (φ k.succ).1
+  have hg_val : ∀ j : Fin (Q.n + 1), g j.val = f (Q.pts j) := fun j ↦ dite_eq_left j.isLt
+  let I : Fin P.n → Finset ℕ := fun k ↦ Finset.Ico (φ k.castSucc).val (φ k.succ).val
   have hterm : ∀ k : Fin P.n, |f (P.right k) - f (P.left k)| ≤ ∑ i ∈ I k, |g (i + 1) - g i| :=
     fun k ↦ by
       have htel : ∑ i ∈ I k, (g (i + 1) - g i) = f (P.right k) - f (P.left k) := by
@@ -271,7 +276,7 @@ theorem sum_abs_le_of_range_subset {a b : ℝ} (f : ℝ → ℝ) {P Q : Partitio
     · have := hφ_mono.monotone (Fin.succ_le_castSucc_iff.mpr hlt); omega
   have hsub : Finset.univ.biUnion I ⊆ Finset.range Q.n := fun i hi ↦ by
     rcases Finset.mem_biUnion.mp hi with ⟨k, _, hik⟩
-    have hqn : (φ k.succ).1 ≤ Q.n := Nat.lt_succ_iff.mp (φ k.succ).2
+    have hqn : (φ k.succ).val ≤ Q.n := Nat.lt_succ_iff.mp (φ k.succ).isLt
     rw [Finset.mem_Ico] at hik; rw [Finset.mem_range]; omega
   calc (∑ k : Fin P.n, |f (P.right k) - f (P.left k)|)
       ≤ ∑ k : Fin P.n, ∑ i ∈ I k, |g (i + 1) - g i| := Finset.sum_le_sum fun k _ ↦ hterm k
@@ -577,10 +582,10 @@ private lemma exists_partition_of_monotoneOn {a b : ℝ} (hab : a < b) {m : ℕ}
         Finset.mem_image_of_mem u (Finset.mem_range.mpr (Nat.lt_succ_of_le hr))
   rcases hmem i hi_m with ⟨j₁, hj₁⟩; rcases hmem (i + 1) hi1_m with ⟨j₂, hj₂⟩
   have hj12 : j₁ < j₂ := P.strictMono.lt_iff_lt.mp (by rw [hj₁, hj₂]; exact hui)
-  have hj_eq : j₂.1 = j₁.1 + 1 := by
-    by_contra hne; let j₀ : Fin (P.n + 1) := ⟨j₁.1 + 1, by omega⟩
+  have hj_eq : j₂.val = j₁.val + 1 := by
+    by_contra hne; let j₀ : Fin (P.n + 1) := ⟨j₁.val + 1, by omega⟩
     have hbtwn : u i < P.pts j₀ ∧ P.pts j₀ < u (i + 1) := by
-      rw [← hj₁, ← hj₂]; exact ⟨P.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self j₁.1)),
+      rw [← hj₁, ← hj₂]; exact ⟨P.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self j₁.val)),
         P.strictMono (Fin.mk_lt_mk.mpr (Nat.lt_of_le_of_ne hj12 (Ne.symm hne)))⟩
     rcases Finset.mem_insert.mp ((Partition.mem_range_ofFinset hab S ha hb hS).mp ⟨j₀, rfl⟩) with
       hpa | hj₀S
@@ -591,8 +596,8 @@ private lemma exists_partition_of_monotoneOn {a b : ℝ} (hab : a < b) {m : ℕ}
         rcases le_or_gt r i with hri | hir
         · exact hbtwn.1.not_ge (hpr ▸ hu (Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)) hi_m hri)
         · exact hbtwn.2.not_ge (hpr ▸ hu hi1_m (Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)) hir)
-  refine ⟨⟨j₁.1, by omega⟩, hj₁, ?_⟩
-  change P.pts ⟨j₁.1 + 1, _⟩ = u (i + 1); convert hj₂ using 2; exact Fin.ext hj_eq.symm
+  refine ⟨⟨j₁.val, by omega⟩, hj₁, ?_⟩
+  change P.pts ⟨j₁.val + 1, _⟩ = u (i + 1); convert hj₂ using 2; exact Fin.ext hj_eq.symm
 
 /-- Two-point lower bound: for `a ≤ x < y ≤ b`, the single-interval contribution
 `ENNReal.ofReal (|f y - f x| ^ harmonicMeanExp p x y)` is bounded by `eVarWBV p f a b`. -/
@@ -761,10 +766,12 @@ private lemma sum_monotoneOn_le_partition_sum {a b : ℝ} (hab : a < b) {m : ℕ
     _ = ∑ i ∈ S_lt, Ψ (u i) (u (i + 1)) := by rw [hzero, add_zero]
     _ ≤ ∑ i ∈ S_lt, Φ (u i) (u (i + 1)) := Finset.sum_le_sum fun i hi ↦
         hstep i (Finset.mem_filter.mp hi).1 (Finset.mem_filter.mp hi).2
-    _ = ∑ k ∈ Finset.univ.image (fun i : S_lt ↦ κ i.1 i.2), Φ (P.left k) (P.right k) := by
-        rw [Finset.sum_image fun i₁ _ i₂ _ heq ↦ Subtype.ext (hinj i₁.1 i₁.2 i₂.1 i₂.2 heq),
+    _ = ∑ k ∈ Finset.univ.image (fun i : S_lt ↦ κ i.val i.property), Φ (P.left k) (P.right k) := by
+        rw [Finset.sum_image fun i₁ _ i₂ _ heq ↦ Subtype.ext
+            (hinj i₁.val i₁.property i₂.val i₂.property heq),
           ← Finset.sum_coe_sort S_lt]
-        exact Finset.sum_congr rfl fun i _ ↦ by rw [hκ_left i.1 i.2, hκ_right i.1 i.2]
+        exact Finset.sum_congr rfl fun i _ ↦ by rw [hκ_left i.val i.property, hκ_right i.val
+            i.property]
     _ ≤ ∑ k : Fin P.n, Φ (P.left k) (P.right k) :=
         Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ ↦ zero_le
 

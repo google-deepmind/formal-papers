@@ -15,6 +15,7 @@ import PaperLib.Analysis.ODE.LyapunovComparison
 import PaperLib.Dynamics.Flow.PoincareSection
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall
 
 /-!
 # Set-Target LaSalle Invariance and Global Uniform Asymptotic Stability on Invariant Sets
@@ -52,6 +53,12 @@ convergence (`ODE.tendsto_of_lasalle`) to arbitrary nonempty compact invariant t
 * `ODE.tendsto_infDist_zero_of_lasalleOn`, `ODE.tendsto_thickening_of_lasalleOn`.
 * `ODE.isAutGUASOn_of_lasalle`, `ODE.isAutGUASOn_of_contDiff_lasalle`.
 * `ODE.unitCircle_isAutGUASOn_witness`, `ODE.not_isAutGUASOn_without_radialUnboundedness_witness`.
+
+## References
+
+* Mahmoud Abdelgalil, Asmaa Eldesoukey, Haithem Taha, *Singularly Perturbed Averaging with
+  Application to Bio-Inspired 3D Source Seeking*, arXiv:2203.16808 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -243,7 +250,7 @@ private lemma set_lasalle_trajectory_setup {X : Set E} {f : E → E} {x : ℝ �
   have hx_cont : ContinuousOn x (Ici 0) := fun t ht ↦ (hx_deriv t ht).continuousWithinAt
   have hVx_cont : ContinuousOn (V ∘ x) (Ici 0) := hV.comp hx_cont fun t ht ↦ hx_mem t ht
   have hanti : AntitoneOn (V ∘ x) (Ici 0) := fun s hs t _ hst ↦ by
-    simpa using le_mul_exp_of_hasDerivWithinAt_le_neg_mul (lam := 0)
+    simpa using TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul (lam := 0)
       (hVx_cont.mono (fun _ hr ↦ hs.trans hr)) (fun r hr ↦ hVd r (hs.trans hr))
       (fun r hr ↦ by
         simpa using (hVd_le r (hs.trans hr)).trans
@@ -272,7 +279,7 @@ private lemma eq_zero_of_rightDeriv_le_neg_on {K : Set E} {x z_tilde : ℝ → E
     (hWcont : ContinuousOn W K) (hWnonneg : ∀ y ∈ K, 0 ≤ W y) {t : ℝ} (ht : 0 ≤ t) :
     W (z_tilde t) = 0 := by
   have hanti : AntitoneOn V (Ici 0) := fun a ha _ _ hab ↦ by
-    simpa using le_mul_exp_of_hasDerivWithinAt_le_neg_mul (lam := 0)
+    simpa using TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul (lam := 0)
       (hVcont.mono (fun _ hs ↦ ha.trans hs)) (fun s hs ↦ hVd s (ha.trans hs))
       (fun s hs ↦ by
         simpa using (hVle s (ha.trans hs)).trans
@@ -342,7 +349,7 @@ private lemma exists_shiftedLimitCurve_subseq_on {K : Set E} (hK : IsCompact K) 
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   obtain ⟨L, φ, hφ, hφ_lim⟩ := CompactSpace.tendsto_subseq
     (fun n : ℕ ↦ fun q : {q : ℚ // 0 ≤ (q : ℝ)} ↦
-      (⟨x (s n + (q : ℝ)), hxK _ (add_nonneg (hs0 n) q.2)⟩ : K))
+      (⟨x (s n + (q : ℝ)), hxK _ (add_nonneg (hs0 n) q.property)⟩ : K))
   let τ : ℕ → ℝ := s ∘ φ
   have hτ0 : ∀ k, 0 ≤ τ k := fun k ↦ hs0 (φ k)
   have hM'pos : 0 < max M 1 := lt_of_lt_of_le zero_lt_one (le_max_right M 1)
@@ -362,7 +369,7 @@ private lemma exists_shiftedLimitCurve_subseq_on {K : Set E} (hK : IsCompact K) 
             (by rw [abs_sub_comm, abs_of_pos (sub_pos.mpr hqt)]; linarith) hM'pos
         _ = ε / 3 := by field_simp [hM'pos.ne']
     have hrat :=
-      continuous_subtype_val.continuousAt.tendsto.comp ((tendsto_pi_nhds.mp hφ_lim) ⟨q, hq0⟩)
+      continuous_subtypeVal.continuousAt.tendsto.comp ((tendsto_pi_nhds.mp hφ_lim) ⟨q, hq0⟩)
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp hrat.cauchySeq (ε / 3) (by positivity)
     refine ⟨N, fun m hm n hn ↦ ?_⟩
     have hq_dist : dist (x (τ m + (q : ℝ))) (x (τ n + (q : ℝ))) < ε / 3 := hN m hm n hn
@@ -520,7 +527,7 @@ theorem isAutGUASOn_of_lasalle [ProperSpace E] {X S : Set E} {f : E → E} {V W 
     choose vd hvd_d hvd_le using hlyap x₀ hx₀ x hx
     let vd' : ℝ → ℝ := fun t ↦ if ht : 0 ≤ t then vd t ht else 0
     exact fun a ha _ _ hab ↦ by
-      simpa using le_mul_exp_of_hasDerivWithinAt_le_neg_mul (V' := vd') (lam := 0)
+      simpa using TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul (g' := vd') (lam := 0)
         ((hV_cont.comp hx.continuousOn fun t ht ↦ hx.mem ht).mono fun _ hr ↦ ha.trans hr)
         (fun s hs ↦ by
           dsimp [vd']; rw [dite_eq_left (ha.trans hs)]; exact hvd_d s (ha.trans hs))
@@ -663,12 +670,13 @@ theorem isAutGUASOn_of_lasalle [ProperSpace E] {X S : Set E} {f : E → E} {V W 
           (hy_sol.shift_from hT_pos.le) (t - T) (sub_nonneg.mpr ht)
         simpa only [sub_add_cancel] using hrem
       choose T_of hT_pos r_of hr_pos hball_prop using
-        fun p : {x₀ : E // x₀ ∈ C_δ} ↦ hpoint p.1 p.2
-      have hopen : ∀ p : {x₀ : E // x₀ ∈ C_δ}, IsOpen (ball p.1 (r_of p)) :=
+        fun p : {x₀ : E // x₀ ∈ C_δ} ↦ hpoint p.val p.property
+      have hopen : ∀ p : {x₀ : E // x₀ ∈ C_δ}, IsOpen (ball p.val (r_of p)) :=
         fun _ ↦ isOpen_ball
-      have hcover : C_δ ⊆ ⋃ p : {x₀ : E // x₀ ∈ C_δ}, ball p.1 (r_of p) := fun x₀ hx₀ ↦
+      have hcover : C_δ ⊆ ⋃ p : {x₀ : E // x₀ ∈ C_δ}, ball p.val (r_of p) := fun x₀ hx₀ ↦
         mem_iUnion.mpr ⟨⟨x₀, hx₀⟩, mem_ball_self (hr_pos ⟨x₀, hx₀⟩)⟩
-      obtain ⟨s, hs_cover⟩ := hC_comp.elim_finite_subcover (fun p ↦ ball p.1 (r_of p)) hopen hcover
+      obtain ⟨s, hs_cover⟩ :=
+          hC_comp.elim_finite_subcover (fun p ↦ ball p.val (r_of p)) hopen hcover
       let T : ℝ := max 1 (s.sup' (by
         by_contra hs_empty
         have hs' : s = ∅ := Finset.not_nonempty_iff_eq_empty.mp hs_empty

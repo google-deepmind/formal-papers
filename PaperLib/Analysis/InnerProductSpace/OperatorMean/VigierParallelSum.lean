@@ -4,7 +4,8 @@ public import PaperLib.Analysis.InnerProductSpace.BlockPositivity
 public import PaperLib.Analysis.InnerProductSpace.ParallelSum
 public import PaperLib.Analysis.OperatorDilation.MonotoneLimit
 
-import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology
+import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
+import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.RankOneNet
 
 /-!
 # Vigier's Monotone Convergence Theorem, Block Positivity, and the SOT Parallel Sum
@@ -35,6 +36,11 @@ under standard Lean axioms, building on `PaperLib.Analysis.InnerProductSpace.Par
   positive operators (`sotParallelSum_eq_parallelSum`), with complete algebraic, variational,
   monotonicity, downward SOT continuity, superadditivity, rectangular transformer, and
   `EuclideanSpace ℂ (Fin 2)` non-vacuity API.
+
+## References
+
+* Mohammad Sababheh, Hamid Reza Moradi, *New Orders Among Hilbert Space Operators*,
+  arXiv:2212.06382 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,16 +178,17 @@ theorem exists_tendsto_pointwise_nhdsGT_of_monotoneOn {f : ℝ → E →L[𝕜] 
   let ι := OrderDual {ε : ℝ // 0 < ε}
   have instNonempty : Nonempty ι := ⟨OrderDual.toDual ⟨1, one_pos⟩⟩
   have instDirected : IsDirected ι (· ≤ ·) := ⟨fun a b ↦ by
-    refine ⟨OrderDual.toDual ⟨min (OrderDual.ofDual a).1 (OrderDual.ofDual b).1,
-      lt_min (OrderDual.ofDual a).2 (OrderDual.ofDual b).2⟩, ?_, ?_⟩
-    · exact show min (OrderDual.ofDual a).1 (OrderDual.ofDual b).1 ≤ (OrderDual.ofDual a).1
+    refine ⟨OrderDual.toDual ⟨min (OrderDual.ofDual a).val (OrderDual.ofDual b).val,
+      lt_min (OrderDual.ofDual a).property (OrderDual.ofDual b).property⟩, ?_, ?_⟩
+    · exact show min (OrderDual.ofDual a).val (OrderDual.ofDual b).val ≤ (OrderDual.ofDual a).val
         from min_le_left _ _
-    · exact show min (OrderDual.ofDual a).1 (OrderDual.ofDual b).1 ≤ (OrderDual.ofDual b).1
+    · exact show min (OrderDual.ofDual a).val (OrderDual.ofDual b).val ≤ (OrderDual.ofDual b).val
         from min_le_right _ _⟩
-  let A : ι → E →L[𝕜] E := fun ε ↦ f (OrderDual.ofDual ε).1
+  let A : ι → E →L[𝕜] E := fun ε ↦ f (OrderDual.ofDual ε).val
   have hAanti : Antitone A := fun a b hab ↦
-    hf (Set.mem_Ioi.mpr (OrderDual.ofDual b).2) (Set.mem_Ioi.mpr (OrderDual.ofDual a).2) hab
-  have hBA : ∀ ε : ι, B ≤ A ε := fun ε ↦ hBf _ (OrderDual.ofDual ε).2
+    hf (Set.mem_Ioi.mpr (OrderDual.ofDual b).property) (Set.mem_Ioi.mpr
+        (OrderDual.ofDual a).property) hab
+  have hBA : ∀ ε : ι, B ≤ A ε := fun ε ↦ hBf _ (OrderDual.ofDual ε).property
   obtain ⟨L, ⟨hLsa, hLlim, hLA, hBL⟩, _⟩ :=
     exists_tendsto_pointwise_of_antitone hAanti hB hBA
   have hLlim_gt : ∀ x : E,
@@ -190,7 +197,7 @@ theorem exists_tendsto_pointwise_nhdsGT_of_monotoneOn {f : ℝ → E →L[𝕜] 
     rw [Filter.tendsto_def]
     intro s hs
     obtain ⟨ε₀, hε₀⟩ := Filter.eventually_atTop.mp (hLlim x hs)
-    refine Filter.mem_of_superset (Ioc_mem_nhdsGT (OrderDual.ofDual ε₀).2) fun ε hε ↦ ?_
+    refine Filter.mem_of_superset (Ioc_mem_nhdsGT (OrderDual.ofDual ε₀).property) fun ε hε ↦ ?_
     exact hε₀ (OrderDual.toDual ⟨ε, hε.1⟩) hε.2
   refine ⟨L, ⟨hLsa, hLlim_gt, fun ε hε ↦ ⟨hBL, hLA (OrderDual.toDual ⟨ε, hε⟩)⟩⟩, ?_⟩
   rintro L' ⟨_, hL'lim, _⟩

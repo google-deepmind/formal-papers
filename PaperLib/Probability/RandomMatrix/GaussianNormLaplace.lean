@@ -28,6 +28,11 @@ for exponential moments of the Euclidean norm of a standard Gaussian vector.
 * `ProbabilityTheory.tendsto_inv_mul_log_integral_exp_pos_norm_pi_gaussianReal`
 * `ProbabilityTheory.limsup_inv_mul_log_integral_exp_neg_norm_pi_gaussianReal_le`
 * `ProbabilityTheory.tendsto_inv_mul_log_integral_exp_neg_norm_pi_gaussianReal`
+
+## References
+
+* Mihailo Stojnic, *An RDT based approach to large deviations of Wishart and Wigner matrices
+  spectral edges*, arXiv:2606.25501 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

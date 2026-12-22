@@ -51,6 +51,12 @@ Multiset V` supported in `H.nodes` (with zero padding `H.src a = H.tgt a = 0` ou
   `MultiDirectedHypergraph.exists_pos_netFlow_iff_not_exists_semipos_conservation`,
   `MultiDirectedHypergraph.not_exists_nonneg_pos_netFlow_of_pos_conservation`,
   `MultiDirectedHypergraph.cycleWitness`, `MultiDirectedHypergraph.cycleWitness_spec`
+
+## References
+
+* Víctor Blanco, Gabriel González, Praful Gagrani, *Identifying Self-Amplifying Hypergraph
+  Structures through Mathematical Optimization*, arXiv:2412.15776 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1206,7 +1212,7 @@ theorem exists_nonneg_pos_netFlow_iff_not_exists_semipos_conservation
       Finset.sum_nonpos fun a ha ↦ mul_nonpos_of_nonpos_of_nonneg (hcons a ha) (hx a ha)
     linarith
   · intro hno_dual
-    let Qsub : Matrix M H.arcs ℝ := Matrix.of fun v a ↦ -(H.netMult v.1 a.1 : ℝ)
+    let Qsub : Matrix M H.arcs ℝ := Matrix.of fun v a ↦ -(H.netMult v.val a.val : ℝ)
     let b : M → ℝ := fun _ ↦ -1
     have hfeas : ∃ xhat : H.arcs → ℝ, 0 ≤ xhat ∧ Qsub *ᵥ xhat ≤ b := by
       rw [Qsub.exists_nonneg_mulVec_le_iff b]
@@ -1221,14 +1227,15 @@ theorem exists_nonneg_pos_netFlow_iff_not_exists_semipos_conservation
       let y : V → ℝ := fun v ↦ if hv : v ∈ M then yhat ⟨v, hv⟩ else 0
       apply hno_dual
       refine ⟨y, fun v hv ↦ by simp only [y, hv, ↓reduceDIte]; exact hyhat ⟨v, hv⟩,
-        ⟨v₀.1, v₀.2, by simp only [y, v₀.2, ↓reduceDIte]; exact hyv₀⟩, fun a ha ↦ ?_⟩
+        ⟨v₀.val, v₀.property, by simp only [y, v₀.property, ↓reduceDIte]; exact hyv₀⟩, fun a ha ↦
+            ?_⟩
       have hQa : 0 ≤ (Qsubᵀ *ᵥ yhat) ⟨a, ha⟩ := hQhat ⟨a, ha⟩
       simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Qsub, Matrix.of_apply,
         neg_mul, Finset.sum_neg_distrib, Left.nonneg_neg_iff] at hQa
       have hsum_eq : ∑ v ∈ M, y v * (H.netMult v a : ℝ) =
-          ∑ v : M, (H.netMult v.1 a : ℝ) * yhat v := by
+          ∑ v : M, (H.netMult v.val a : ℝ) * yhat v := by
         rw [← Finset.sum_attach M]
-        exact Finset.sum_congr rfl fun v _ ↦ by simp [y, v.2, mul_comm]
+        exact Finset.sum_congr rfl fun v _ ↦ by simp [y, v.property, mul_comm]
       rwa [hsum_eq]
     obtain ⟨xhat, hxhat, hQx⟩ := hfeas
     let x : A → ℝ := fun a ↦ if ha : a ∈ H.arcs then xhat ⟨a, ha⟩ else 0
@@ -1236,9 +1243,9 @@ theorem exists_nonneg_pos_netFlow_iff_not_exists_semipos_conservation
     have hv' := hQx ⟨v, hv⟩
     simp only [Matrix.mulVec, dotProduct, Qsub, Matrix.of_apply, b, neg_mul,
       Finset.sum_neg_distrib] at hv'
-    have hsum_eq : H.netFlow x v = ∑ a : H.arcs, (H.netMult v a.1 : ℝ) * xhat a := by
+    have hsum_eq : H.netFlow x v = ∑ a : H.arcs, (H.netMult v a.val : ℝ) * xhat a := by
       rw [netFlow_def, ← Finset.sum_attach H.arcs]
-      exact Finset.sum_congr rfl fun a _ ↦ by simp [x, a.2]
+      exact Finset.sum_congr rfl fun a _ ↦ by simp [x, a.property]
     linarith
 
 /-- **Gordan–Stiemke–Farkas theorem of the alternative (strictly positive intensity form).** -/

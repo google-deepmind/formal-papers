@@ -42,6 +42,11 @@ $(x, s) \mapsto (\mathcal{T}_s P)(x)$.
   `KineticTransport.Monic.heatPolyOp`
 - `KineticTransport.hasDerivAt_eval_heatPolyOp_var`,
   `KineticTransport.hasDerivAt_eval_heatPolyOp_param`
+
+## References
+
+* Huang Qian, Chen Yihong, Yong Wen-An, *Discrete-velocity-direction models of BGK-type with
+  minimum entropy: I. Basic idea*, arXiv:2206.00572 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

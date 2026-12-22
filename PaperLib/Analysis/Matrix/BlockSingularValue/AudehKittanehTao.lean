@@ -39,7 +39,6 @@ Audeh–Kittaneh.
 ## Main declarations
 
 - **Linear-map singular-value and Hermitian-dilation spectral helpers (`PaperLib.LinearMap`)**:
-  `PaperLib.LinearMap.IsPositive.singularValues_eq_eigenvalues`,
   `PaperLib.LinearMap.singularValues_prodMap_withLpMap_zero_right`,
   `PaperLib.LinearMap.singularValues_prodMap_withLpMap_zero_left`,
   `PaperLib.LinearMap.singularValues_hermitianDilation`,
@@ -74,6 +73,8 @@ Audeh–Kittaneh.
 - R. Bhatia, *Matrix Analysis*, Graduate Texts in Mathematics, vol. 169, Springer, New York, 1997.
 - R. A. Horn and C. R. Johnson, *Topics in Matrix Analysis*, Cambridge University Press,
   Cambridge, 1991.
+* Mohammad Sababheh, Hamid Reza Moradi, *New Orders Among Hilbert Space Operators*,
+  arXiv:2212.06382 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,24 +95,6 @@ section VariationalHelpers
 variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
 
-/-- For a positive endomorphism `P` on a finite-dimensional inner product space, its singular
-values coincide with its sorted eigenvalues. -/
-theorem IsPositive.singularValues_eq_eigenvalues {P : E →ₗ[𝕜] E} (hP : P.IsPositive)
-    {n : ℕ} (hn : Module.finrank 𝕜 E = n) (j : Fin n) :
-    P.singularValues j = hP.isSymmetric.eigenvalues hn j := by
-  let w := hP.isSymmetric.eigenvectorBasis hn
-  have hμ : Antitone (fun i : Fin n ↦ hP.isSymmetric.eigenvalues hn i ^ 2) := fun i₁ i₂ hi ↦
-    pow_le_pow_left₀ (hP.nonneg_eigenvalues hn i₂) (hP.isSymmetric.eigenvalues_antitone hn hi) 2
-  have hw : ∀ i : Fin n, (P.adjoint ∘ₗ P) (w i) =
-      ((hP.isSymmetric.eigenvalues hn i ^ 2 : ℝ) : 𝕜) • w i := by
-    intro i
-    rw [hP.adjoint_eq, comp_apply, hP.isSymmetric.apply_eigenvectorBasis hn i, map_smul,
-      hP.isSymmetric.apply_eigenvectorBasis hn i, smul_smul]
-    push_cast
-    rw [sq]
-  have hsq := P.sq_singularValues_eq_of_adjoint_comp_self_eigenbasis w hμ hw j
-  exact (sq_eq_sq₀ (P.singularValues_nonneg _) (hP.nonneg_eigenvalues hn j)).mp hsq
-
 omit [FiniteDimensional 𝕜 E] in
 private lemma re_inner_le_of_le {T₁ T₂ : E →ₗ[𝕜] E} (h : T₁ ≤ T₂) (x : E) :
     RCLike.re ⟪T₁ x, x⟫_𝕜 ≤ RCLike.re ⟪T₂ x, x⟫_𝕜 := by
@@ -125,13 +108,15 @@ private lemma IsSymmetric.eigenvalues_two_smul {T : E →ₗ[𝕜] E} (hT : T.Is
   let w := hT.eigenvectorBasis hn
   have hμ : Antitone (fun i : Fin n ↦ 2 * hT.eigenvalues hn i) := fun i₁ i₂ hi ↦
     mul_le_mul_of_nonneg_left (hT.eigenvalues_antitone hn hi) (by norm_num)
-  have hw : ∀ i : Fin n, (T + T) (w i) = ((2 * hT.eigenvalues hn i : ℝ) : 𝕜) • w i := by
+  have hw : ∀ i : Fin n, (T + T) (w.toBasis i) =
+      ((2 * hT.eigenvalues hn i : ℝ) : 𝕜) • w.toBasis i := by
     intro i
-    rw [LinearMap.add_apply, hT.apply_eigenvectorBasis hn i, ← two_smul 𝕜, smul_smul]
+    rw [OrthonormalBasis.coe_toBasis, LinearMap.add_apply, hT.apply_eigenvectorBasis hn i,
+      ← two_smul 𝕜, smul_smul]
     congr 1
     push_cast
     ring
-  exact congrArg (fun f ↦ f k) ((hT.add hT).eigenvalues_eq_of_eigenbasis hn w hμ hw)
+  exact congrArg (fun f ↦ f k) ((hT.add hT).eigenvalues_eq_of_eigenbasis hn w.toBasis hμ hw)
 
 variable [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
 
@@ -148,7 +133,7 @@ private lemma singularValues_prodMap_withLpMap_zero_right_aux
   rw [ncard_ofPred_singularValues_prodMap_withLpMap A (0 : E₂ →ₗ[𝕜] F₂)]
   have h0 : {i | (0 : E₂ →ₗ[𝕜] F₂).singularValues i = s} = ∅ :=
     Set.eq_empty_of_forall_notMem fun i hi ↦ by
-      simp only [Set.mem_ofPred_eq, singularValues_zero, Finsupp.zero_apply] at hi
+      simp only [Set.mem_ofPred_eq, singularValues_zero, zero_apply] at hi
       exact hs.ne hi
   rw [h0, Set.ncard_empty, add_zero]
 
@@ -180,7 +165,7 @@ theorem singularValues_prodMap_withLpMap_zero_left
     rw [ncard_ofPred_singularValues_prodMap_withLpMap (0 : E₁ →ₗ[𝕜] F₁) B]
     have h0 : {i | (0 : E₁ →ₗ[𝕜] F₁).singularValues i = s} = ∅ :=
       Set.eq_empty_of_forall_notMem fun i hi ↦ by
-        simp only [Set.mem_ofPred_eq, singularValues_zero, Finsupp.zero_apply] at hi
+        simp only [Set.mem_ofPred_eq, singularValues_zero, zero_apply] at hi
         exact hs.ne hi
     rw [h0, Set.ncard_empty, zero_add]
   exact congrArg (fun σ : ℕ →₀ ℝ ↦ σ j) heq
@@ -232,7 +217,7 @@ theorem eigenvalues_hermitianDilation_of_lt (C : E →ₗ[𝕜] F) {j : ℕ}
   let sE : Set (Fin p) := {i | (i : ℕ) < r}
   let vExt : Fin p → E := fun i ↦ if hi : (i : ℕ) < r then v₀ ⟨i, hi⟩ else 0
   have hvExt_orth : Orthonormal 𝕜 (sE.domRestrict vExt) := by
-    let f : sE → Fin r := fun i ↦ ⟨i.1.1, i.2⟩
+    let f : sE → Fin r := fun i ↦ ⟨i.val.val, i.property⟩
     have hf : Function.Injective f := fun a b h ↦
       Subtype.ext (Fin.ext (congrArg (Fin.val : Fin r → ℕ) h))
     have hEq : sE.domRestrict vExt = v₀ ∘ f := by
@@ -240,7 +225,7 @@ theorem eigenvalues_hermitianDilation_of_lt (C : E →ₗ[𝕜] F) {j : ℕ}
       dsimp only [Set.domRestrict_apply, vExt, Function.comp_apply, f]
       split_ifs with h
       · rfl
-      · exact (h i.2).elim
+      · exact (h i.property).elim
     rw [hEq]
     exact hv₀.comp f hf
   obtain ⟨v, hv⟩ := Orthonormal.exists_orthonormalBasis_extension_of_card_eq
@@ -251,7 +236,7 @@ theorem eigenvalues_hermitianDilation_of_lt (C : E →ₗ[𝕜] F) {j : ℕ}
   let sF : Set (Fin q) := {i | (i : ℕ) < r}
   let wExt : Fin q → F := fun i ↦ if hi : (i : ℕ) < r then w₀ ⟨i, hi⟩ else 0
   have hwExt_orth : Orthonormal 𝕜 (sF.domRestrict wExt) := by
-    let f : sF → Fin r := fun i ↦ ⟨i.1.1, i.2⟩
+    let f : sF → Fin r := fun i ↦ ⟨i.val.val, i.property⟩
     have hf : Function.Injective f := fun a b h ↦
       Subtype.ext (Fin.ext (congrArg (Fin.val : Fin r → ℕ) h))
     have hEq : sF.domRestrict wExt = w₀ ∘ f := by
@@ -259,7 +244,7 @@ theorem eigenvalues_hermitianDilation_of_lt (C : E →ₗ[𝕜] F) {j : ℕ}
       dsimp only [Set.domRestrict_apply, wExt, Function.comp_apply, f]
       split_ifs with h
       · rfl
-      · exact (h i.2).elim
+      · exact (h i.property).elim
     rw [hEq]
     exact hw₀.comp f hf
   obtain ⟨w, hw⟩ := Orthonormal.exists_orthonormalBasis_extension_of_card_eq
@@ -287,10 +272,10 @@ theorem eigenvalues_hermitianDilation_of_lt (C : E →ₗ[𝕜] F) {j : ℕ}
         simp [hk]
       · intro hk; exact (hk (Finset.mem_univ _)).elim
     · refine Finset.sum_eq_zero fun k _ ↦ ?_
-      have hne : (⟨k, k.2.trans_le hrp⟩ : Fin p) ≠ i := fun hEq ↦
-        hi ((congrArg Fin.val hEq) ▸ k.2)
+      have hne : (⟨k, k.isLt.trans_le hrp⟩ : Fin p) ≠ i := fun hEq ↦
+        hi ((congrArg Fin.val hEq) ▸ k.isLt)
       have hvv : ⟪v₀ k, v i⟫_𝕜 = 0 := by
-        rw [← hv_lt ⟨k, k.2.trans_le hrp⟩ k.2, hv_ite]
+        rw [← hv_lt ⟨k, k.isLt.trans_le hrp⟩ k.isLt, hv_ite]
         simp [hne]
       rw [hvv, zero_smul, smul_zero]
   have hCadj_eq : C.adjoint = ∑ k : Fin r,
@@ -320,10 +305,10 @@ theorem eigenvalues_hermitianDilation_of_lt (C : E →ₗ[𝕜] F) {j : ℕ}
         simp [hk]
       · intro hk; exact (hk (Finset.mem_univ _)).elim
     · refine Finset.sum_eq_zero fun k _ ↦ ?_
-      have hne : (⟨k, k.2.trans_le hrq⟩ : Fin q) ≠ i := fun hEq ↦
-        hi ((congrArg Fin.val hEq) ▸ k.2)
+      have hne : (⟨k, k.isLt.trans_le hrq⟩ : Fin q) ≠ i := fun hEq ↦
+        hi ((congrArg Fin.val hEq) ▸ k.isLt)
       have hww : ⟪w₀ k, w i⟫_𝕜 = 0 := by
-        rw [← hw_lt ⟨k, k.2.trans_le hrq⟩ k.2, hw_ite]
+        rw [← hw_lt ⟨k, k.isLt.trans_le hrq⟩ k.isLt, hw_ite]
         simp [hne]
       rw [hww, zero_smul, smul_zero]
   -- Assemble the orthonormal eigenbasis of `C.hermitianDilation` via `Sum` index.
@@ -347,14 +332,14 @@ theorem eigenvalues_hermitianDilation_of_lt (C : E →ₗ[𝕜] F) {j : ℕ}
   let bSum : ι → WithLp 2 (E × F) := fun x ↦
     match x with
     | .inl (.inl i) =>
-        inv2 • WithLp.toLp 2 (v ⟨i, i.2.trans_le hrp⟩, w ⟨i, i.2.trans_le hrq⟩)
+        inv2 • WithLp.toLp 2 (v ⟨i, i.isLt.trans_le hrp⟩, w ⟨i, i.isLt.trans_le hrq⟩)
     | .inl (.inr (.inl a)) =>
         WithLp.toLp 2 (v ⟨r + a, by omega⟩, 0)
     | .inl (.inr (.inr b)) =>
         WithLp.toLp 2 (0, w ⟨r + b, by omega⟩)
     | .inr i =>
         inv2 • WithLp.toLp 2
-          (v ⟨i.rev, i.rev.2.trans_le hrp⟩, -w ⟨i.rev, i.rev.2.trans_le hrq⟩)
+          (v ⟨i.rev, i.rev.isLt.trans_le hrp⟩, -w ⟨i.rev, i.rev.isLt.trans_le hrq⟩)
   have hbSum_orth : Orthonormal 𝕜 bSum := by
     rw [orthonormal_iff_ite]
     intro x y
@@ -464,7 +449,7 @@ theorem eigenvalues_hermitianDilation_of_lt (C : E →ₗ[𝕜] F) {j : ℕ}
     | .inr i => -C.singularValues i.rev
   have hEigSum (x : ι) : C.hermitianDilation (bSum x) = (μSum x : 𝕜) • bSum x := by
     rcases x with (i | (a | b)) | i
-    · have hi : (i : ℕ) < r := i.2
+    · have hi : (i : ℕ) < r := i.isLt
       simp only [bSum, μSum, map_smul, hermitianDilation_apply]
       rw [hCv ⟨i, hi.trans_le hrp⟩, hCadjw ⟨i, hi.trans_le hrq⟩]
       simp only [hi, ↓reduceDIte]
@@ -482,7 +467,7 @@ theorem eigenvalues_hermitianDilation_of_lt (C : E →ₗ[𝕜] F) {j : ℕ}
       simp only [hb, ↓reduceDIte]
       apply WithLp.ofLp_injective 2
       ext <;> simp
-    · have hi : (i.rev : ℕ) < r := i.rev.2
+    · have hi : (i.rev : ℕ) < r := i.rev.isLt
       simp only [bSum, μSum, map_smul, hermitianDilation_apply, map_neg]
       rw [hCv ⟨i.rev, hi.trans_le hrp⟩, hCadjw ⟨i.rev, hi.trans_le hrq⟩]
       simp only [hi, ↓reduceDIte]
@@ -503,7 +488,7 @@ theorem eigenvalues_hermitianDilation_of_lt (C : E →ₗ[𝕜] F) {j : ℕ}
         else .inr ⟨k - (p + q - r), by omega⟩
       left_inv := fun x ↦ by
         rcases x with (i | (a | b)) | i
-        · simp [i.2]
+        · simp [i.isLt]
         · have h1 : ¬ r + (a : ℕ) < r := by omega
           have h2 : r + (a : ℕ) < p := by omega
           simp [h1, h2]
@@ -520,11 +505,10 @@ theorem eigenvalues_hermitianDilation_of_lt (C : E →ₗ[𝕜] F) {j : ℕ}
         split_ifs <;> ext <;> simp <;> omega }
   have hbFin_orth : Orthonormal 𝕜 (bSum ∘ eIdx.symm) :=
     hbSum_orth.comp eIdx.symm eIdx.symm.injective
-  let B₀ : OrthonormalBasis (Fin N) 𝕜 (WithLp 2 (E × F)) :=
-    (basisOfOrthonormalOfCardEqFinrank hbFin_orth (by simp [N])).toOrthonormalBasis
-      (by rwa [coe_basisOfOrthonormalOfCardEqFinrank])
+  let B₀ : Module.Basis (Fin N) 𝕜 (WithLp 2 (E × F)) :=
+    basisOfOrthonormalOfCardEqFinrank hbFin_orth (by simp [N])
   have hB₀ (k : Fin N) : B₀ k = bSum (eIdx.symm k) := by
-    simp [B₀, Module.Basis.coe_toOrthonormalBasis, coe_basisOfOrthonormalOfCardEqFinrank]
+    simp [B₀, coe_basisOfOrthonormalOfCardEqFinrank]
   have hμ_anti : Antitone (μSum ∘ eIdx.symm) := by
     intro k₁ k₂ hk
     have hk' : (k₁ : ℕ) ≤ (k₂ : ℕ) := hk
@@ -703,7 +687,7 @@ theorem singularValues_le_prodMap_of_blockOp_nonneg
     have heig := (C : E →ₗ[𝕜] F).isSymmetric_hermitianDilation.eigenvalue_mono
       hABpos.isSymmetric rfl (fun x ↦ LinearMap.re_inner_le_of_le hle_lin x) ⟨j, hjd⟩
     rw [LinearMap.eigenvalues_hermitianDilation_of_lt _ hj hjd,
-      ← LinearMap.IsPositive.singularValues_eq_eigenvalues hABpos rfl ⟨j, hjd⟩] at heig
+      hABpos.eigenvalues_eq_singularValues rfl ⟨j, hjd⟩] at heig
     exact heig
   · have hj' : Module.finrank 𝕜 E ≤ j ∨ Module.finrank 𝕜 F ≤ j := by omega
     rcases hj' with hE | hF
@@ -737,7 +721,7 @@ theorem two_mul_singularValues_le_blockOp_of_nonneg
       (fun x ↦ LinearMap.re_inner_le_of_le hle_lin x) ⟨j, hjd⟩
     rw [LinearMap.IsSymmetric.eigenvalues_two_smul hHC rfl ⟨j, hjd⟩,
       LinearMap.eigenvalues_hermitianDilation_of_lt _ hj hjd,
-      ← LinearMap.IsPositive.singularValues_eq_eigenvalues hMpos rfl ⟨j, hjd⟩] at heig
+      hMpos.eigenvalues_eq_singularValues rfl ⟨j, hjd⟩] at heig
     exact heig
   · have hj' : Module.finrank 𝕜 E ≤ j ∨ Module.finrank 𝕜 F ≤ j := by omega
     rcases hj' with hE | hF
@@ -770,9 +754,9 @@ theorem singularValues_blockOp_le_two_mul_prodMap_of_nonneg
       simpa only [two_nsmul, toLinearMap_add, coe_withLpProdMap] using h1
     have heig := hMpos.isSymmetric.eigenvalue_mono (hABpos.isSymmetric.add hABpos.isSymmetric) rfl
       (fun x ↦ LinearMap.re_inner_le_of_le hle_lin x) ⟨j, hjd⟩
-    rw [← LinearMap.IsPositive.singularValues_eq_eigenvalues hMpos rfl ⟨j, hjd⟩,
+    rw [hMpos.eigenvalues_eq_singularValues rfl ⟨j, hjd⟩,
       LinearMap.IsSymmetric.eigenvalues_two_smul hABpos.isSymmetric rfl ⟨j, hjd⟩,
-      ← LinearMap.IsPositive.singularValues_eq_eigenvalues hABpos rfl ⟨j, hjd⟩] at heig
+      hABpos.eigenvalues_eq_singularValues rfl ⟨j, hjd⟩] at heig
     exact heig
   · have hjle : Module.finrank 𝕜 (WithLp 2 (E × F)) ≤ j := Nat.le_of_not_lt hjd
     rw [LinearMap.singularValues_of_finrank_le _ hjle]

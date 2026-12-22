@@ -36,6 +36,11 @@ Claesson (*European J. Combin.* 108, 2023, Paper No. 103630).
   `Combinatorics.CayleyPerm.fishburnBasis_perm213`: Fishburn bases of classical permutation
   patterns, the Cerbai–Claesson pattern transport theorem, restricted avoidance bijections, and
   explicit computation of the Fishburn bases of `213` and `123`.
+
+## References
+
+* Giulio Cerbai, Anders Claesson, Bruce Sagan, *Modified difference ascent sequences and
+  Fishburn structures*, arXiv:2406.12610 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -188,7 +193,7 @@ def equivSubtype (n : ℕ) :
       {p : CayleyPerm n × CayleyPerm n //
         Monotone p.1 ∧ p.1.weakDescentSet ⊆ p.2.weakDescentSet} where
   toFun w := ⟨(w.top, w.bot), w.monotone_top, w.weakDescentSet_subset⟩
-  invFun p := ⟨p.1.1, p.1.2, p.2.1, p.2.2⟩
+  invFun p := ⟨p.val.1, p.val.2, p.property.1, p.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -682,15 +687,15 @@ noncomputable def burgeTransposeAvoidsEquiv {n : ℕ} (S : Set (CayleyPerm n))
       {π : Equiv.Perm (Fin n) // π ∈ CayleyPerm.burgeTranspose '' S ∧ π.AvoidsPattern τ} :=
   ((Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ S) (·.AvoidsSet (fishburnBasis τ))).symm.trans
     ((Equiv.Set.imageOfInjOn CayleyPerm.burgeTranspose S hInj).subtypeEquiv fun α ↦ by
-      change α.1.AvoidsSet (fishburnBasis τ) ↔ α.1.burgeTranspose.AvoidsPattern τ
-      exact (avoidsPattern_burgeTranspose_iff α.1 τ).symm)).trans
+      change α.val.AvoidsSet (fishburnBasis τ) ↔ α.val.burgeTranspose.AvoidsPattern τ
+      exact (avoidsPattern_burgeTranspose_iff α.val τ).symm)).trans
     (Equiv.subtypeSubtypeEquivSubtypeInter
       (· ∈ CayleyPerm.burgeTranspose '' S) (·.AvoidsPattern τ))
 
 @[simp, grind =] theorem val_burgeTransposeAvoidsEquiv_apply {n : ℕ} (S : Set (CayleyPerm n))
     (hInj : Set.InjOn CayleyPerm.burgeTranspose S) (τ : PatternPerm)
     (α : {α : CayleyPerm n // α ∈ S ∧ α.AvoidsSet (fishburnBasis τ)}) :
-    (burgeTransposeAvoidsEquiv S hInj τ α : Equiv.Perm (Fin n)) = α.1.burgeTranspose := by rfl
+    (burgeTransposeAvoidsEquiv S hInj τ α : Equiv.Perm (Fin n)) = α.val.burgeTranspose := by rfl
 
 /-- The Fishburn basis of `213` is `{112, 213}`. -/
 theorem fishburnBasis_perm213 :

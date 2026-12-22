@@ -22,6 +22,12 @@ parsimonious polynomial-time chain `#CircuitSAT → #1-in-3SAT → Covering #3DM
   `circuitSATToThreeDM_k_pos`, `circuitSATToThreeDM_covers`, `countThreeDM_circuitSATToThreeDM`,
   `computableInPolyTime_circuitSATToThreeDM`, `idCircuitSATWitness`, `orCircuitSATWitness`,
   `idCircuitSATWitness_counts`, `orCircuitSATWitness_counts`.
+
+## References
+
+* Christian Ikenmeyer, Igor Pak, Greta Panova, *Positivity of the Symmetric Group Characters Is
+  as Hard as the Polynomial Time Hierarchy*, arXiv:2207.05423 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

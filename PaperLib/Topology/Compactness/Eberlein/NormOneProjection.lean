@@ -4,6 +4,7 @@ public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.SetTheory.Cardinal.Basic
 
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.SetTheory.Cardinal.Ordinal
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 
@@ -16,7 +17,7 @@ subset $K \subseteq E$ whose $\mathbb{R}$-linear span is norm-dense in $E$, an i
 $\lambda \ge \aleph_0$, and prescribed subsets $A_0 \subseteq E$ and $B_0 \subseteq E^*$ of
 cardinality at most $\lambda$, a countable closure procedure over $\mathbb{Q}$-spans, finite weak
 nets in $K$, and Hahn–Banach norming functionals constructs a norm-$1$ continuous linear
-projection $P : E \to E$ whose range contains $A_0$, has density at most $\lambda$, satisfies
+projection $P: E \to E$ whose range contains $A_0$, has density at most $\lambda$, satisfies
 $f \circ P = f$ for every $f \in B_0$, and preserves $K$ via $P(K) \subseteq K$.
 
 ## Main declarations
@@ -36,16 +37,22 @@ $f \circ P = f$ for every $f \in B_0$, and preserves $K$ via $P(K) \subseteq K$.
 
 ## Source correspondence
 
-- `\label{lem:nop-rat-span-closure}`: `WeakSpace.cardinalMk_span_rat_le`,
+- `WeakSpace.cardinalMk_span_rat_le`,
   `WeakSpace.closure_rat_submodule_eq_topologicalClosure`.
-- `\label{lem:nop-geometric-projection}`:
+-
   `WeakSpace.isCompact_toWeakSpace_inter_closed_submodule`,
   `WeakSpace.exists_norm_one_proj_of_norm_le_add`.
-- `\label{thm:nop-norm-one-projection}`: `WeakSpace.exists_norm_one_proj_of_isCompact`.
-- `\label{prop:nop-fin-two-witness}`: `WeakSpace.finTwo_closedBall_isCompact_and_wcg`,
+- `WeakSpace.exists_norm_one_proj_of_isCompact`.
+- `WeakSpace.finTwo_closedBall_isCompact_and_wcg`,
   `WeakSpace.finTwo_closedBall_norm_one_proj`.
 - Literature: D. Amir and J. Lindenstrauss, *The structure of weakly compact sets in Banach
   spaces*, Ann. of Math. (2) **88** (1968), 35–46.
+
+## References
+
+* Oleksandr Maslyuchenko, Vadym Myronyk, Roman Ivasiuk, *Compact subspaces of the space of
+  separately continuous functions with the cross-uniform topology*, arXiv:2406.05705 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,7 +79,7 @@ theorem cardinalMk_span_rat_le {E : Type u} [AddCommGroup E] [Module ℚ E] {s :
       ⟨Finsupp.linearCombination ℚ ((↑) : s → E) f, by
         rw [Finsupp.linearCombination_apply]
         exact Submodule.sum_mem _ fun a _ ↦
-          Submodule.smul_mem _ _ (Submodule.subset_span a.2)⟩
+          Submodule.smul_mem _ _ (Submodule.subset_span a.property)⟩
     have hsurj : Function.Surjective φ := by
       rintro ⟨x, hx⟩
       rw [Submodule.mem_span_set] at hx
@@ -149,7 +156,7 @@ private lemma card_finset_coe_le {α : Type u} {s : Set α} {c : Cardinal.{u}}
     (hc : Cardinal.aleph0 ≤ c) (hs : #s ≤ c) : #(Finset ↥s) ≤ c := by
   classical
   rcases finite_or_infinite ↥s with _ | _
-  · exact (Cardinal.lt_aleph0_of_finite _).le.trans hc
+  · exact (mk_lt_aleph0 _).le.trans hc
   · rw [Cardinal.mk_finset_of_infinite]; exact hs
 
 private lemma card_iUnion_nat_le {α : Type u} (f : ℕ → Set α) {lam : Cardinal.{u}}
@@ -246,15 +253,16 @@ private lemma finite_approx_weak_of_isCompact {E : Type u}
     ∃ S : Finset E, (S : Set E) ⊆ K ∧
       ∀ x ∈ K, ∃ y ∈ S, ∀ f ∈ F, |f x - f y| < 1 / ((n : ℝ) + 1) := by
   classical
-  let φ : WeakSpace ℝ E → (↥F → ℝ) := fun w f ↦ f.1 ((toWeakSpace ℝ E).symm w)
+  let φ : WeakSpace ℝ E → (↥F → ℝ) := fun w f ↦ f.val ((toWeakSpace ℝ E).symm w)
   have hcomp : IsCompact (φ '' (toWeakSpace ℝ E '' K)) := hK.image
-    (continuous_pi fun f ↦ WeakBilin.eval_continuous (topDualPairing ℝ E).flip f.1)
+    (continuous_pi fun f ↦ LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) f.val)
   obtain ⟨t, htsub, htfin, htcov⟩ := Metric.finite_approx_of_totallyBounded hcomp.totallyBounded
     (1 / ((n : ℝ) + 1)) (by positivity)
-  have hpre : ∀ u : ↥t, ∃ y ∈ K, φ (toWeakSpace ℝ E y) = u.1 := fun u ↦ by
-    obtain ⟨_, ⟨y, hyK, rfl⟩, hwu⟩ := htsub u.2; exact ⟨y, hyK, hwu⟩
+  have hpre : ∀ u : ↥t, ∃ y ∈ K, φ (toWeakSpace ℝ E y) = u.val := fun u ↦ by
+    obtain ⟨_, ⟨y, hyK, rfl⟩, hwu⟩ := htsub u.property; exact ⟨y, hyK, hwu⟩
   choose g hgK hgφ using hpre
-  let S : Finset E := htfin.toFinset.attach.image (fun u ↦ g ⟨u.1, htfin.mem_toFinset.mp u.2⟩)
+  let S : Finset E :=
+    htfin.toFinset.attach.image (fun u ↦ g ⟨u.val, htfin.mem_toFinset.mp u.property⟩)
   refine ⟨S, fun y hy ↦ ?_, fun x hx ↦ ?_⟩
   · simp only [S, Finset.coe_image, Set.mem_image, Finset.mem_coe, Finset.mem_attach, true_and,
       Subtype.exists] at hy
@@ -299,40 +307,40 @@ theorem exists_norm_one_proj_of_isCompact {E : Type u}
   let normDual : E → StrongDual ℝ E := fun a ↦ Classical.choose (exists_dual_vector'' ℝ a)
   let State := {p : Set E × Set (StrongDual ℝ E) // #p.1 ≤ lam ∧ #p.2 ≤ lam}
   let step : State → State := fun st ↦
-    let Cset : Set E := ⋃ p : Finset ↥st.1.2 × ℕ, (net (p.1.image Subtype.val) p.2 : Set E)
+    let Cset : Set E := ⋃ p : Finset ↥st.val.2 × ℕ, (net (p.1.image Subtype.val) p.2 : Set E)
     have hCcard : #Cset ≤ lam := by
-      have hidx : #(Finset ↥st.1.2 × ℕ) ≤ lam := by
+      have hidx : #(Finset ↥st.val.2 × ℕ) ≤ lam := by
         rw [Cardinal.mk_prod, Cardinal.mk_denumerable ℕ, Cardinal.lift_aleph0, Cardinal.lift_uzero]
-        exact (mul_le_mul' (card_finset_coe_le hlam st.2.2) hlam).trans_eq
+        exact (mul_le_mul' (card_finset_coe_le hlam st.property.2) hlam).trans_eq
           (Cardinal.mul_eq_self hlam)
       exact (Cardinal.mk_iUnion_le _).trans ((mul_le_mul' hidx (ciSup_le' fun _ ↦
-        (Cardinal.lt_aleph0_of_finite _).le.trans hlam)).trans_eq (Cardinal.mul_eq_self hlam))
-    let A' : Set E := (Submodule.span ℚ (st.1.1 ∪ Cset) : Set E)
+        (Cardinal.mk_lt_aleph0 _).le.trans hlam)).trans_eq (Cardinal.mul_eq_self hlam))
+    let A' : Set E := (Submodule.span ℚ (st.val.1 ∪ Cset) : Set E)
     have hA'card : #A' ≤ lam := cardinalMk_span_rat_le hlam
-      (((Cardinal.mk_union_le _ _).trans (add_le_add st.2.1 hCcard)).trans_eq
+      (((Cardinal.mk_union_le _ _).trans (add_le_add st.property.1 hCcard)).trans_eq
         (Cardinal.add_eq_self hlam))
-    let B' : Set (StrongDual ℝ E) := st.1.2 ∪ normDual '' A'
+    let B' : Set (StrongDual ℝ E) := st.val.2 ∪ normDual '' A'
     have hB'card : #B' ≤ lam := ((Cardinal.mk_union_le _ _).trans
-      (add_le_add st.2.2 (Cardinal.mk_image_le.trans hA'card))).trans_eq
+      (add_le_add st.property.2 (Cardinal.mk_image_le.trans hA'card))).trans_eq
       (Cardinal.add_eq_self hlam)
     ⟨(A', B'), hA'card, hB'card⟩
   let seq : ℕ → State := Nat.rec ⟨(A₀, B₀), hA₀, hB₀⟩ (fun _ st ↦ step st)
-  have hA_mono : Monotone (fun k ↦ (seq k).1.1) :=
+  have hA_mono : Monotone (fun k ↦ (seq k).val.1) :=
     monotone_nat_of_le_succ fun k ↦ Set.subset_union_left.trans Submodule.subset_span
-  have hB_mono : Monotone (fun k ↦ (seq k).1.2) :=
+  have hB_mono : Monotone (fun k ↦ (seq k).val.2) :=
     monotone_nat_of_le_succ fun k ↦ Set.subset_union_left
   let A_sub : ℕ → Submodule ℚ E := fun k ↦
-    Submodule.span ℚ ((seq k).1.1 ∪ ⋃ p : Finset ↥(seq k).1.2 × ℕ,
+    Submodule.span ℚ ((seq k).val.1 ∪ ⋃ p : Finset ↥(seq k).val.2 × ℕ,
       (net (p.1.image Subtype.val) p.2 : Set E))
-  have hA_succ (k : ℕ) : (A_sub k : Set E) = (seq (k + 1)).1.1 := rfl
+  have hA_succ (k : ℕ) : (A_sub k : Set E) = (seq (k + 1)).val.1 := rfl
   have hA_sub_mono : Monotone A_sub := fun i j hij x hx ↦ by
     change x ∈ (A_sub j : Set E); rw [hA_succ j]
     refine hA_mono (Nat.add_le_add_right hij 1) ?_
     dsimp only; rw [← hA_succ i]; exact hx
   let A_mod : Submodule ℚ E := ⨆ k : ℕ, A_sub k
   let A : Set E := (A_mod : Set E)
-  let B : Set (StrongDual ℝ E) := ⋃ k : ℕ, (seq k).1.2
-  have hA_eq : A = ⋃ k : ℕ, (seq k).1.1 := by
+  let B : Set (StrongDual ℝ E) := ⋃ k : ℕ, (seq k).val.2
+  have hA_eq : A = ⋃ k : ℕ, (seq k).val.1 := by
     change (A_mod : Set E) = _
     rw [Submodule.coe_iSup_of_directed _ hA_sub_mono.directed_le]
     refine le_antisymm (Set.iUnion_subset fun k x hx ↦ ?_) (Set.iUnion_subset fun k x hx ↦ ?_)
@@ -340,14 +348,14 @@ theorem exists_norm_one_proj_of_isCompact {E : Type u}
     · have hx' : x ∈ (A_sub k : Set E) := by
         simpa only [hA_succ k] using hA_mono (Nat.le_succ k) hx
       exact Set.mem_iUnion.mpr ⟨k, hx'⟩
-  have hA_card : #A ≤ lam := hA_eq ▸ card_iUnion_nat_le (fun k ↦ (seq k).1.1) hlam
-    fun k ↦ (seq k).2.1
+  have hA_card : #A ≤ lam := hA_eq ▸ card_iUnion_nat_le (fun k ↦ (seq k).val.1) hlam
+    fun k ↦ (seq k).property.1
   let M : Submodule ℝ E := (Submodule.span ℝ A).topologicalClosure
-  let N : Submodule ℝ E := ⨅ f : ↥B, LinearMap.ker f.1.toLinearMap
+  let N : Submodule ℝ E := ⨅ f : ↥B, LinearMap.ker f.val.toLinearMap
   have hM_eq : (M : Set E) = closure A := (closure_rat_submodule_eq_topologicalClosure A_mod).symm
   have hM_closed : IsClosed (M : Set E) := Submodule.isClosed_topologicalClosure _
   have hN_closed : IsClosed (N : Set E) := by
-    rw [Submodule.coe_iInf]; exact isClosed_iInter fun f ↦ f.1.isClosed_ker
+    rw [Submodule.coe_iInf]; exact isClosed_iInter fun f ↦ f.val.isClosed_ker
   have hnorm_le : ∀ m ∈ M, ∀ z ∈ N, ‖m‖ ≤ ‖m + z‖ := fun m hm z hz ↦ by
     have hz_eval : ∀ f ∈ B, f z = 0 := fun f hf ↦ by
       simpa using (Submodule.mem_iInf _).mp hz ⟨f, hf⟩
@@ -368,29 +376,29 @@ theorem exists_norm_one_proj_of_isCompact {E : Type u}
   have hK_cov : ∀ x ∈ K, ∃ y ∈ K, y ∈ M ∧ x - y ∈ N := fun x hxK ↦ by
     let s : Set (WeakSpace ℝ E) := toWeakSpace ℝ E '' (K ∩ (M : Set E))
     have hs : IsCompact s := isCompact_toWeakSpace_inter_closed_submodule hK M hM_closed
-    let C : ↥B → Set (WeakSpace ℝ E) := fun f ↦ {w | f.1 ((toWeakSpace ℝ E).symm w) = f.1 x}
+    let C : ↥B → Set (WeakSpace ℝ E) := fun f ↦ {w | f.val ((toWeakSpace ℝ E).symm w) = f.val x}
     have hC_closed : ∀ f : ↥B, IsClosed (C f) := fun f ↦
-      isClosed_singleton.preimage (WeakBilin.eval_continuous (topDualPairing ℝ E).flip f.1)
+      isClosed_singleton.preimage (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) f.val)
     have hFIP : ∀ F : Finset ↥B, (s ∩ ⋂ f ∈ F, C f).Nonempty := fun F ↦ by
-      have hk_ex : ∃ k : ℕ, ∀ f ∈ F, f.1 ∈ (seq k).1.2 := by
+      have hk_ex : ∃ k : ℕ, ∀ f ∈ F, f.val ∈ (seq k).val.2 := by
         induction F using Finset.induction_on with
         | empty => exact ⟨0, fun _ h ↦ (Finset.notMem_empty _ h).elim⟩
         | @insert f F' _ ih =>
           obtain ⟨k₁, hk₁⟩ := ih
-          obtain ⟨k₂, hk₂⟩ := Set.mem_iUnion.mp f.2
+          obtain ⟨k₂, hk₂⟩ := Set.mem_iUnion.mp f.property
           refine ⟨max k₁ k₂, fun g hg ↦ ?_⟩
           rcases Finset.mem_insert.mp hg with rfl | hg'
           · exact hB_mono (le_max_right _ _) hk₂
           · exact hB_mono (le_max_left _ _) (hk₁ g hg')
       obtain ⟨k, hk⟩ := hk_ex
-      let Fk : Finset ↥(seq k).1.2 := F.attach.image fun f ↦ ⟨f.1.1, hk f.1 f.2⟩
+      let Fk : Finset ↥(seq k).val.2 := F.attach.image fun f ↦ ⟨f.val.val, hk f.val f.property⟩
       have hseq_y : ∀ n : ℕ, ∃ y ∈ K ∩ (M : Set E),
-          ∀ f ∈ F, |f.1 x - f.1 y| < 1 / ((n : ℝ) + 1) := fun n ↦ by
+          ∀ f ∈ F, |f.val x - f.val y| < 1 / ((n : ℝ) + 1) := fun n ↦ by
         obtain ⟨y, hy_net, hy_app⟩ := hnet_approx (Fk.image Subtype.val) n x hxK
         have hyA : y ∈ A := hA_eq ▸ Set.mem_iUnion.mpr ⟨k + 1, Submodule.subset_span (Or.inr
           (Set.mem_iUnion.mpr ⟨(Fk, n), hy_net⟩))⟩
-        refine ⟨y, ⟨hnet_sub _ n hy_net, hM_eq ▸ subset_closure hyA⟩, fun f hf ↦ hy_app f.1 ?_⟩
-        exact Finset.mem_image.mpr ⟨⟨f.1, hk f hf⟩,
+        refine ⟨y, ⟨hnet_sub _ n hy_net, hM_eq ▸ subset_closure hyA⟩, fun f hf ↦ hy_app f.val ?_⟩
+        exact Finset.mem_image.mpr ⟨⟨f.val, hk f hf⟩,
           Finset.mem_image_of_mem _ (Finset.mem_attach F ⟨f, hf⟩), rfl⟩
       choose y hyKM hy_app using hseq_y
       obtain ⟨_, ⟨y₀, hy₀KM, rfl⟩, σ, hσ, hlim⟩ :=
@@ -398,10 +406,10 @@ theorem exists_norm_one_proj_of_isCompact {E : Type u}
           (x := fun n ↦ toWeakSpace ℝ E (y n)) (fun n ↦ Set.mem_image_of_mem _ (hyKM n))
       refine ⟨toWeakSpace ℝ E y₀, Set.mem_image_of_mem _ hy₀KM,
         Set.mem_iInter₂.mpr fun f hf ↦ ?_⟩
-      have hweak_lim : Tendsto (fun m ↦ f.1 (y (σ m))) atTop (𝓝 (f.1 y₀)) :=
-        ((WeakBilin.eval_continuous (topDualPairing ℝ E).flip f.1).tendsto
+      have hweak_lim : Tendsto (fun m ↦ f.val (y (σ m))) atTop (𝓝 (f.val y₀)) :=
+        ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ E) f.val).tendsto
           (toWeakSpace ℝ E y₀)).comp hlim
-      have hnorm_lim : Tendsto (fun m ↦ f.1 (y (σ m))) atTop (𝓝 (f.1 x)) := by
+      have hnorm_lim : Tendsto (fun m ↦ f.val (y (σ m))) atTop (𝓝 (f.val x)) := by
         rw [tendsto_iff_norm_sub_tendsto_zero]
         refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun m ↦ ?_)
           (tendsto_one_div_add_atTop_nhds_zero_nat.comp hσ.tendsto_atTop)
@@ -414,7 +422,7 @@ theorem exists_norm_one_proj_of_isCompact {E : Type u}
   obtain ⟨P, hPP, hPnorm, hPrange, hPker, hPK⟩ :=
     exists_norm_one_proj_of_norm_le_add hspan M N hM_closed hN_closed hnorm_le hK_cov
   refine ⟨P, hPP, hPnorm, ?_, ?_, hPK, A, ?_, ?_, hA_card⟩
-  · exact (Set.subset_iUnion (fun k ↦ (seq k).1.1) 0).trans
+  · exact (Set.subset_iUnion (fun k ↦ (seq k).val.1) 0).trans
       (by rw [← hA_eq, hPrange]; exact hM_eq ▸ subset_closure)
   · intro f hfB₀
     ext x

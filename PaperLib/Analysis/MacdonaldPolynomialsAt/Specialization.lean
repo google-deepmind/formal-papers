@@ -32,7 +32,7 @@ $N$-variable specializations across parameter regimes:
 
 ## Main declarations
 
-* `TauCeti.IsDominanceUnitriangular`: predicate stating that `P : MvPolynomial σ R` is symmetric,
+* `TauCeti.IsDominanceUnitriangular`: predicate stating that `P: MvPolynomial σ R` is symmetric,
   homogeneous of degree `n`, has coefficient `1` at `partWeight σ μ`, and has coefficient `0` at
   `partWeight σ ν` whenever `ν.parts.card ≤ Fintype.card σ` and `¬ μ.Dominates ν`.
 * `TauCeti.isDominanceUnitriangular_iff_exists_sum_strictlyDominates`: equivalence of
@@ -65,10 +65,10 @@ $N$-variable specializations across parameter regimes:
 
 ## Source correspondence
 
-* `\label{sec:macdonald_specializations}`: `TauCeti.IsDominanceUnitriangular`,
+* `TauCeti.IsDominanceUnitriangular`,
   `TauCeti.IsMacdonaldPoly`, `TauCeti.IsMacdonaldConstPoly`,
   `TauCeti.dominanceUnitriangularBasis`.
-* `\label{def:dominance_unitriangular_and_macdonald_poly}`:
+*
   `TauCeti.IsDominanceUnitriangular`, `TauCeti.isDominanceUnitriangular_def`,
   `TauCeti.isDominanceUnitriangular_iff`,
   `TauCeti.isDominanceUnitriangular_iff_exists_sum_strictlyDominates`,
@@ -76,13 +76,13 @@ $N$-variable specializations across parameter regimes:
   `TauCeti.isMacdonaldPoly_iff_msymm`, `TauCeti.IsMacdonaldConstPoly`,
   `TauCeti.isMacdonaldConstPoly_def`, `TauCeti.isMacdonaldConstPoly_iff`,
   `TauCeti.isMacdonaldConstPoly_iff_msymm`.
-* `\label{thm:dominance_unitriangular_basis_and_uniqueness}`:
+*
   `TauCeti.dominanceUnitriangularBasis`, `TauCeti.coe_dominanceUnitriangularBasis`,
   `TauCeti.forall_strictlyDominates_msymm_eq_zero_iff`,
   `TauCeti.macdonaldTorusInner_strictlyDominates_msymm_iff`,
   `TauCeti.torusConstInner_strictlyDominates_msymm_iff`,
   `TauCeti.IsMacdonaldPoly.eq_of_ofReal`, `TauCeti.IsMacdonaldConstPoly.unique`.
-* `\label{thm:global_macdonald_specializations}`:
+*
   `TauCeti.isDominanceUnitriangular_schurPoly`, `TauCeti.isMacdonaldPoly_self_schurPoly`,
   `TauCeti.isMacdonaldPoly_self_ofReal_iff`, `TauCeti.isDominanceUnitriangular_msymm`,
   `TauCeti.isMacdonaldConstPoly_msymm`, `TauCeti.isMacdonaldConstPoly_iff_eq_msymm`,
@@ -189,12 +189,12 @@ theorem isDominanceUnitriangular_iff_exists_sum_strictlyDominates
     refine ⟨fun ν ↦ P.coeff (partWeight σ ν), ?_⟩
     let pElem : symmetricHomogeneousSubmodule σ R n := ⟨P, hmem⟩
     have hrepr : P = ∑ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ},
-        P.coeff (partWeight σ ν.1) • MvPolynomial.msymm σ R ν.1 := by
+        P.coeff (partWeight σ ν.val) • MvPolynomial.msymm σ R ν.val := by
       have h := congrArg Subtype.val ((msymmBasis σ R n).sum_repr pElem)
       simpa only [Submodule.coe_sum, Submodule.coe_smul, coe_msymmBasis,
         msymmBasis_repr_apply, pElem] using h.symm
     have hsub_sum : ∑ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ},
-          P.coeff (partWeight σ ν.1) • MvPolynomial.msymm σ R ν.1 =
+          P.coeff (partWeight σ ν.val) • MvPolynomial.msymm σ R ν.val =
         ∑ ν ∈ Finset.univ.filter (fun ν : n.Partition ↦ ν.parts.card ≤ Fintype.card σ),
           P.coeff (partWeight σ ν) • MvPolynomial.msymm σ R ν :=
       (Finset.sum_subtype (Finset.univ.filter fun ν : n.Partition ↦ ν.parts.card ≤ Fintype.card σ)
@@ -242,7 +242,8 @@ theorem isDominanceUnitriangular_iff_exists_sum_strictlyDominates
       refine Finset.sum_eq_zero fun ν hν ↦ ?_
       have hne : μ ≠ ν := (_root_.Nat.Partition.strictlyDominates_iff.mp
         (Finset.mem_filter.mp hν).2.2).2
-      rw [MvPolynomial.coeff_smul, coeff_msymm_partWeight R ν μ hμ, ite_eq_right hne, smul_zero]
+      rw [AddMonoidAlgebra.coeff_smul, smul_apply, coeff_msymm_partWeight R ν μ hμ,
+        ite_eq_right hne, smul_zero]
     · intro ξ hξ hndom
       have hne : ξ ≠ μ := fun h ↦ hndom (h ▸ _root_.Nat.Partition.dominates_refl μ)
       rw [← MvPolynomial.lcoeff_apply, map_add, MvPolynomial.lcoeff_apply,
@@ -252,7 +253,8 @@ theorem isDominanceUnitriangular_iff_exists_sum_strictlyDominates
       have hsd : μ.StrictlyDominates ν := (Finset.mem_filter.mp hν).2.2
       have hdom : μ.Dominates ν := (_root_.Nat.Partition.strictlyDominates_iff.mp hsd).1
       have hne' : ξ ≠ ν := fun h ↦ hndom (h ▸ hdom)
-      rw [MvPolynomial.coeff_smul, coeff_msymm_partWeight R ν ξ hξ, ite_eq_right hne', smul_zero]
+      rw [AddMonoidAlgebra.coeff_smul, smul_apply, coeff_msymm_partWeight R ν ξ hξ,
+        ite_eq_right hne', smul_zero]
 
 /-- A polynomial `P : MvPolynomial σ ℂ` is a **monic Macdonald polynomial** of shape `μ` at
 parameters `(q, t)` if `P` is dominance-unitriangular of shape `μ` and orthogonal under
@@ -343,7 +345,7 @@ open scoped PartitionLex in
 unit (`1`). -/
 theorem isUnit_det_dominanceUnitriangular {σ R : Type*} [Fintype σ] [CommRing R] {n : ℕ}
     {P : {μ : n.Partition // μ.parts.card ≤ Fintype.card σ} → MvPolynomial σ R}
-    (hP : ∀ μ, IsDominanceUnitriangular μ.1 (P μ)) :
+    (hP : ∀ μ, IsDominanceUnitriangular μ.val (P μ)) :
     IsUnit ((msymmBasis σ R n).det fun μ ↦ ⟨P μ, (hP μ).1⟩) := by
   let pElem (μ : {μ : n.Partition // μ.parts.card ≤ Fintype.card σ}) :
       symmetricHomogeneousSubmodule σ R n := ⟨P μ, (hP μ).1⟩
@@ -351,7 +353,7 @@ theorem isUnit_det_dominanceUnitriangular {σ R : Type*} [Fintype σ] [CommRing 
     intro ν μ hμν
     have hlt : (μ : n.Partition) < (ν : n.Partition) := Subtype.coe_lt_coe.mpr hμν
     rw [Module.Basis.toMatrix_apply, msymmBasis_repr_apply]
-    exact (hP μ).2.2 ν.1 ν.2 fun hdom ↦
+    exact (hP μ).2.2 ν.val ν.property fun hdom ↦
       not_le.mpr hlt (_root_.Nat.Partition.lex_le_of_dominates hdom)
   have hdiag : ∏ ν, (msymmBasis σ R n).toMatrix pElem ν ν = 1 :=
     Finset.prod_eq_one fun ν _ ↦ by
@@ -366,7 +368,7 @@ dominance-unitriangular polynomials forms an `R`-basis of `symmetricHomogeneousS
 noncomputable def dominanceUnitriangularBasis {σ R : Type*} [Fintype σ] [CommRing R] {n : ℕ}
     {P : {μ : n.Partition // μ.parts.card ≤ Fintype.card σ} → MvPolynomial σ R}
     (hP : ∀ μ : {μ : n.Partition // μ.parts.card ≤ Fintype.card σ},
-      IsDominanceUnitriangular μ.1 (P μ)) :
+      IsDominanceUnitriangular μ.val (P μ)) :
     Module.Basis {μ : n.Partition // μ.parts.card ≤ Fintype.card σ} R
       (symmetricHomogeneousSubmodule σ R n) :=
   .mk ((Module.Basis.is_basis_iff_det _).mpr (isUnit_det_dominanceUnitriangular hP)).1
@@ -378,7 +380,7 @@ noncomputable def dominanceUnitriangularBasis {σ R : Type*} [Fintype σ] [CommR
 theorem coe_dominanceUnitriangularBasis {σ R : Type*} [Fintype σ] [CommRing R] {n : ℕ}
     {P : {μ : n.Partition // μ.parts.card ≤ Fintype.card σ} → MvPolynomial σ R}
     (hP : ∀ μ : {μ : n.Partition // μ.parts.card ≤ Fintype.card σ},
-      IsDominanceUnitriangular μ.1 (P μ))
+      IsDominanceUnitriangular μ.val (P μ))
     (μ : {μ : n.Partition // μ.parts.card ≤ Fintype.card σ}) :
     ((dominanceUnitriangularBasis hP μ : symmetricHomogeneousSubmodule σ R n) :
       MvPolynomial σ R) = P μ := by
@@ -402,99 +404,99 @@ and any dominance-unitriangular family `P`, `B (P μ)` annihilates `m_ν` for al
 only if `B (P μ)` annihilates `P ν` for all `ν <_dom μ`. -/
 theorem forall_strictlyDominates_msymm_eq_zero_iff {σ : Type*} [Fintype σ] [DecidableEq σ] {n : ℕ}
     {P : {μ : n.Partition // μ.parts.card ≤ Fintype.card σ} → MvPolynomial σ ℂ}
-    (hP : ∀ μ, IsDominanceUnitriangular μ.1 (P μ))
+    (hP : ∀ μ, IsDominanceUnitriangular μ.val (P μ))
     (B : MvPolynomial σ ℂ → MvPolynomial σ ℂ → ℂ)
     (μ : {μ : n.Partition // μ.parts.card ≤ Fintype.card σ})
     (h0 : B (P μ) 0 = 0)
     (hadd : ∀ g₁ g₂, B (P μ) (g₁ + g₂) = B (P μ) g₁ + B (P μ) g₂)
     (hsmul : ∀ (c : ℂ) g, B (P μ) (c • g) = star c * B (P μ) g) :
     (∀ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ},
-        μ.1.StrictlyDominates ν.1 → B (P μ) (MvPolynomial.msymm σ ℂ ν.1) = 0) ↔
+        μ.val.StrictlyDominates ν.val → B (P μ) (MvPolynomial.msymm σ ℂ ν.val) = 0) ↔
       (∀ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ},
-        μ.1.StrictlyDominates ν.1 → B (P μ) (P ν) = 0) := by
+        μ.val.StrictlyDominates ν.val → B (P μ) (P ν) = 0) := by
   have hP_exp : ∀ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ},
-      P ν = MvPolynomial.msymm σ ℂ ν.1 +
+      P ν = MvPolynomial.msymm σ ℂ ν.val +
         ∑ ξ ∈ Finset.univ.filter
             (fun ξ : {ξ : n.Partition // ξ.parts.card ≤ Fintype.card σ} ↦
-              ν.1.StrictlyDominates ξ.1),
-          (P ν).coeff (partWeight σ ξ.1) • MvPolynomial.msymm σ ℂ ξ.1 := by
+              ν.val.StrictlyDominates ξ.val),
+          (P ν).coeff (partWeight σ ξ.val) • MvPolynomial.msymm σ ℂ ξ.val := by
     intro ν
     have hPν := hP ν
     let pElem : symmetricHomogeneousSubmodule σ ℂ n := ⟨P ν, hPν.1⟩
     have hrepr : P ν = ∑ ξ : {ξ : n.Partition // ξ.parts.card ≤ Fintype.card σ},
-        (P ν).coeff (partWeight σ ξ.1) • MvPolynomial.msymm σ ℂ ξ.1 := by
+        (P ν).coeff (partWeight σ ξ.val) • MvPolynomial.msymm σ ℂ ξ.val := by
       have h := congrArg Subtype.val ((msymmBasis σ ℂ n).sum_repr pElem)
       simpa only [Submodule.coe_sum, Submodule.coe_smul, coe_msymmBasis,
         msymmBasis_repr_apply, pElem] using h.symm
     have hsplit : ∑ ξ : {ξ : n.Partition // ξ.parts.card ≤ Fintype.card σ},
-          (P ν).coeff (partWeight σ ξ.1) • MvPolynomial.msymm σ ℂ ξ.1 =
-        MvPolynomial.msymm σ ℂ ν.1 +
+          (P ν).coeff (partWeight σ ξ.val) • MvPolynomial.msymm σ ℂ ξ.val =
+        MvPolynomial.msymm σ ℂ ν.val +
           ∑ ξ ∈ (Finset.univ : Finset {ξ : n.Partition // ξ.parts.card ≤ Fintype.card σ}).erase ν,
-            (P ν).coeff (partWeight σ ξ.1) • MvPolynomial.msymm σ ℂ ξ.1 := by
+            (P ν).coeff (partWeight σ ξ.val) • MvPolynomial.msymm σ ℂ ξ.val := by
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ ν), hPν.2.1, one_smul]
     have hsub : Finset.univ.filter
           (fun ξ : {ξ : n.Partition // ξ.parts.card ≤ Fintype.card σ} ↦
-            ν.1.StrictlyDominates ξ.1) ⊆
+            ν.val.StrictlyDominates ξ.val) ⊆
         (Finset.univ : Finset _).erase ν := by
       intro ξ hξ
       rw [Finset.mem_erase]
-      have hsd : ν.1.StrictlyDominates ξ.1 := (Finset.mem_filter.mp hξ).2
+      have hsd : ν.val.StrictlyDominates ξ.val := (Finset.mem_filter.mp hξ).2
       refine ⟨fun h ↦ (_root_.Nat.Partition.strictlyDominates_iff.mp hsd).2
         (congrArg Subtype.val h.symm), Finset.mem_univ _⟩
     have herase : ∑ ξ ∈ (Finset.univ : Finset _).erase ν,
-          (P ν).coeff (partWeight σ ξ.1) • MvPolynomial.msymm σ ℂ ξ.1 =
+          (P ν).coeff (partWeight σ ξ.val) • MvPolynomial.msymm σ ℂ ξ.val =
         ∑ ξ ∈ Finset.univ.filter
             (fun ξ : {ξ : n.Partition // ξ.parts.card ≤ Fintype.card σ} ↦
-              ν.1.StrictlyDominates ξ.1),
-          (P ν).coeff (partWeight σ ξ.1) • MvPolynomial.msymm σ ℂ ξ.1 := by
+              ν.val.StrictlyDominates ξ.val),
+          (P ν).coeff (partWeight σ ξ.val) • MvPolynomial.msymm σ ℂ ξ.val := by
       refine (Finset.sum_subset hsub fun ξ hξ hnot ↦ ?_).symm
       have hne : ξ ≠ ν := (Finset.mem_erase.mp hξ).1
-      have hndom : ¬ ν.1.Dominates ξ.1 := fun hdom ↦ hnot (Finset.mem_filter.mpr
+      have hndom : ¬ ν.val.Dominates ξ.val := fun hdom ↦ hnot (Finset.mem_filter.mpr
         ⟨Finset.mem_univ _, _root_.Nat.Partition.strictlyDominates_iff.mpr
           ⟨hdom, fun h ↦ hne (Subtype.ext h.symm)⟩⟩)
-      rw [hPν.2.2 ξ.1 ξ.2 hndom, zero_smul]
+      rw [hPν.2.2 ξ.val ξ.property hndom, zero_smul]
     exact hrepr.trans (hsplit.trans (congrArg _ herase))
   constructor
   · intro hm ν hμν
     conv_lhs => rw [hP_exp ν]
     rw [hadd, hm ν hμν, zero_add, sum_right_conj_additive _ h0 hadd hsmul]
     refine Finset.sum_eq_zero fun ξ hξ ↦ ?_
-    have hνξ : ν.1.StrictlyDominates ξ.1 := (Finset.mem_filter.mp hξ).2
+    have hνξ : ν.val.StrictlyDominates ξ.val := (Finset.mem_filter.mp hξ).2
     rw [hm ξ (IsTrans.trans _ _ _ hμν hνξ), mul_zero]
   · intro hBP
     have hmain : ∀ k : ℕ, ∀ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ},
         (Finset.univ.filter
           (fun ξ : {ξ : n.Partition // ξ.parts.card ≤ Fintype.card σ} ↦
-            ν.1.StrictlyDominates ξ.1)).card = k →
-        μ.1.StrictlyDominates ν.1 → B (P μ) (MvPolynomial.msymm σ ℂ ν.1) = 0 := by
+            ν.val.StrictlyDominates ξ.val)).card = k →
+        μ.val.StrictlyDominates ν.val → B (P μ) (MvPolynomial.msymm σ ℂ ν.val) = 0 := by
       intro k
       induction k using Nat.strong_induction_on with
       | ind k ih =>
         intro ν hk hμν
-        have h1 : B (P μ) (P ν) = B (P μ) (MvPolynomial.msymm σ ℂ ν.1) +
+        have h1 : B (P μ) (P ν) = B (P μ) (MvPolynomial.msymm σ ℂ ν.val) +
             ∑ ξ ∈ Finset.univ.filter
                 (fun ξ : {ξ : n.Partition // ξ.parts.card ≤ Fintype.card σ} ↦
-                  ν.1.StrictlyDominates ξ.1),
-              star ((P ν).coeff (partWeight σ ξ.1)) *
-                B (P μ) (MvPolynomial.msymm σ ℂ ξ.1) := by
+                  ν.val.StrictlyDominates ξ.val),
+              star ((P ν).coeff (partWeight σ ξ.val)) *
+                B (P μ) (MvPolynomial.msymm σ ℂ ξ.val) := by
           conv_lhs => rw [hP_exp ν]
           rw [hadd, sum_right_conj_additive _ h0 hadd hsmul]
         rw [hBP ν hμν] at h1
         have hsum_zero : ∑ ξ ∈ Finset.univ.filter
               (fun ξ : {ξ : n.Partition // ξ.parts.card ≤ Fintype.card σ} ↦
-                ν.1.StrictlyDominates ξ.1),
-            star ((P ν).coeff (partWeight σ ξ.1)) *
-              B (P μ) (MvPolynomial.msymm σ ℂ ξ.1) = 0 := by
+                ν.val.StrictlyDominates ξ.val),
+            star ((P ν).coeff (partWeight σ ξ.val)) *
+              B (P μ) (MvPolynomial.msymm σ ℂ ξ.val) = 0 := by
           refine Finset.sum_eq_zero fun ξ hξ ↦ ?_
-          have hνξ : ν.1.StrictlyDominates ξ.1 := (Finset.mem_filter.mp hξ).2
+          have hνξ : ν.val.StrictlyDominates ξ.val := (Finset.mem_filter.mp hξ).2
           have hlt : (Finset.univ.filter
               (fun η : {η : n.Partition // η.parts.card ≤ Fintype.card σ} ↦
-                ξ.1.StrictlyDominates η.1)).card < k := by
+                ξ.val.StrictlyDominates η.val)).card < k := by
             rw [← hk]
             refine Finset.card_lt_card ⟨fun η hη ↦ ?_, fun hsub_rev ↦ ?_⟩
             · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
                 IsTrans.trans _ _ _ hνξ (Finset.mem_filter.mp hη).2⟩
-            · exact irrefl ξ.1 (Finset.mem_filter.mp (hsub_rev hξ)).2
+            · exact irrefl ξ.val (Finset.mem_filter.mp (hsub_rev hξ)).2
           rw [ih _ hlt ξ rfl (IsTrans.trans _ _ _ hμν hνξ), mul_zero]
         rw [hsum_zero, add_zero] at h1
         exact h1.symm
@@ -505,13 +507,13 @@ when `‖q‖ < 1` and `‖t‖ < 1`. -/
 theorem macdonaldTorusInner_strictlyDominates_msymm_iff
     {σ : Type*} [Fintype σ] [DecidableEq σ] {n : ℕ} {q t : ℂ} (hq : ‖q‖ < 1) (ht : ‖t‖ < 1)
     {P : {μ : n.Partition // μ.parts.card ≤ Fintype.card σ} → MvPolynomial σ ℂ}
-    (hP : ∀ μ, IsDominanceUnitriangular μ.1 (P μ))
+    (hP : ∀ μ, IsDominanceUnitriangular μ.val (P μ))
     (μ : {μ : n.Partition // μ.parts.card ≤ Fintype.card σ}) :
     (∀ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ},
-        μ.1.StrictlyDominates ν.1 →
-          macdonaldTorusInner σ q t (P μ) (MvPolynomial.msymm σ ℂ ν.1) = 0) ↔
+        μ.val.StrictlyDominates ν.val →
+          macdonaldTorusInner σ q t (P μ) (MvPolynomial.msymm σ ℂ ν.val) = 0) ↔
       (∀ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ},
-        μ.1.StrictlyDominates ν.1 → macdonaldTorusInner σ q t (P μ) (P ν) = 0) :=
+        μ.val.StrictlyDominates ν.val → macdonaldTorusInner σ q t (P μ) (P ν) = 0) :=
   forall_strictlyDominates_msymm_eq_zero_iff hP (macdonaldTorusInner σ q t) μ
     (macdonaldTorusInner_zero_right q t (P μ))
     (macdonaldTorusInner_add_right hq ht (P μ))
@@ -521,13 +523,13 @@ theorem macdonaldTorusInner_strictlyDominates_msymm_iff
 theorem torusConstInner_strictlyDominates_msymm_iff
     {σ : Type*} [Fintype σ] [DecidableEq σ] {n : ℕ}
     {P : {μ : n.Partition // μ.parts.card ≤ Fintype.card σ} → MvPolynomial σ ℂ}
-    (hP : ∀ μ, IsDominanceUnitriangular μ.1 (P μ))
+    (hP : ∀ μ, IsDominanceUnitriangular μ.val (P μ))
     (μ : {μ : n.Partition // μ.parts.card ≤ Fintype.card σ}) :
     (∀ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ},
-        μ.1.StrictlyDominates ν.1 →
-          torusConstInner σ (P μ) (MvPolynomial.msymm σ ℂ ν.1) = 0) ↔
+        μ.val.StrictlyDominates ν.val →
+          torusConstInner σ (P μ) (MvPolynomial.msymm σ ℂ ν.val) = 0) ↔
       (∀ ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ},
-        μ.1.StrictlyDominates ν.1 → torusConstInner σ (P μ) (P ν) = 0) :=
+        μ.val.StrictlyDominates ν.val → torusConstInner σ (P μ) (P ν) = 0) :=
   forall_strictlyDominates_msymm_eq_zero_iff hP (torusConstInner σ) μ
     (torusConstInner_zero_right (P μ))
     (torusConstInner_add_right (P μ))
@@ -645,11 +647,11 @@ theorem isMacdonaldPoly_self_schurPoly {σ : Type*} [Fintype σ] {n : ℕ} {q : 
   rw [isMacdonaldPoly_iff_msymm]
   refine ⟨isDominanceUnitriangular_schurPoly hμ, fun ν hν hsd ↦ ?_⟩
   have horth := (macdonaldTorusInner_strictlyDominates_msymm_iff (σ := σ) (n := n) hq hq
-    (P := fun ξ ↦ schurPoly σ ℂ ξ.1)
-    (fun ξ ↦ isDominanceUnitriangular_schurPoly ξ.2)
+    (P := fun ξ ↦ schurPoly σ ℂ ξ.val)
+    (fun ξ ↦ isDominanceUnitriangular_schurPoly ξ.property)
     ⟨μ, hμ⟩).mpr fun ξ hμξ ↦ by
-      have hne : μ ≠ ξ.1 := (_root_.Nat.Partition.strictlyDominates_iff.mp hμξ).2
-      rw [macdonaldTorusInner_self_schurPoly hq μ ξ.1 ξ.2, ite_eq_right hne]
+      have hne : μ ≠ ξ.val := (_root_.Nat.Partition.strictlyDominates_iff.mp hμξ).2
+      rw [macdonaldTorusInner_self_schurPoly hq μ ξ.val ξ.property, ite_eq_right hne]
   exact horth ⟨ν, hν⟩ hsd
 
 /-- **Unique Schur characterization at real $t = q \in (-1, 1)$**: for `|q| < 1` and
@@ -839,8 +841,8 @@ theorem not_isDominanceUnitriangular_fin2_two_smul_msymm :
     simp [_root_.Nat.Partition.indiscrete_parts]
   refine ⟨Submodule.smul_mem _ _ (msymm_mem_symmetricHomogeneousSubmodule _), fun hdu ↦ ?_⟩
   have h1 := hdu.coeff_partWeight_self
-  rw [MvPolynomial.coeff_smul, coeff_msymm_partWeight ℂ _ _ hcard, ite_eq_left rfl,
-    smul_eq_mul, mul_one] at h1
+  rw [AddMonoidAlgebra.coeff_smul, smul_apply, coeff_msymm_partWeight ℂ _ _ hcard,
+    ite_eq_left rfl, smul_eq_mul, mul_one] at h1
   norm_num at h1
 
 end Witnesses

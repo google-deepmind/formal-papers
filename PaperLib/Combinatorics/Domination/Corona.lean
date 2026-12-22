@@ -50,6 +50,11 @@ for Question 3.6 of Alikhani, Brown, and Jahari (2016).
   `SimpleGraph.dominationPolynomial_corona_bot_empty`,
   `SimpleGraph.dominationPolynomial_corona_bot_fin_two_bot_empty_ne`,
   `SimpleGraph.dominationNumber_corona_top_fin_two_bot_empty_ne`.
+
+## References
+
+* Bilal Ahmad Rather, *On roots of domination polynomials for friendship and book graphs*,
+  arXiv:2604.08998 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -252,7 +257,7 @@ theorem dominationNumber_corona [Fintype V] [Fintype W] [Nonempty W]
       rcases hfib u with hu | hH
       · exact ⟨Sum.inl u, hu, rfl⟩
       · have hne : ((fun w : W ↦ Sum.inr (u, w)) ⁻¹' (S : Set (V ⊕ V × W))).Nonempty := by
-          rw [Set.nonempty_iff_ne_empty]
+          rw [← Set.ne_empty_iff_nonempty]
           intro hemp
           rw [hemp, isDominatingSet_empty_iff] at hH
           exact not_isEmpty_of_nonempty W hH

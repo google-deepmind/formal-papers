@@ -113,18 +113,18 @@ theorem ModelDef.relabel {m : ℕ} (f : Fin m → Fin n) {R : (Fin m → M) → 
 theorem ModelDef.of_eq (i j : Fin n) : ModelDef M n (fun xs ↦ xs i = xs j) :=
   ⟨(Term.var (Sum.inr i)).equal (Term.var (Sum.inr j)), fun _ ↦ by simp⟩
 
-theorem ModelDef.of_mem (i j : Fin n) : ModelDef M n (fun xs ↦ (xs i).1 ∈ (xs j).1) :=
+theorem ModelDef.of_mem (i j : Fin n) : ModelDef M n (fun xs ↦ (xs i).val ∈ (xs j).val) :=
   ⟨(fvar (Sum.inr i)).bdMem (fvar (Sum.inr j)),
     fun _ ↦ by simp [Formula.Realize, Term.realize_bdMem]⟩
 
 theorem ModelDef.of_const_eq (i : Fin n) (c : M) : ModelDef M n (fun xs ↦ xs i = c) :=
   ⟨(Term.var (Sum.inr i)).equal (Term.var (Sum.inl c)), fun _ ↦ by simp⟩
 
-theorem ModelDef.of_mem_const (i : Fin n) (c : M) : ModelDef M n (fun xs ↦ (xs i).1 ∈ c.1) :=
+theorem ModelDef.of_mem_const (i : Fin n) (c : M) : ModelDef M n (fun xs ↦ (xs i).val ∈ c.val) :=
   ⟨(fvar (Sum.inr i)).bdMem (fvar (Sum.inl c)),
     fun _ ↦ by simp [Formula.Realize, Term.realize_bdMem]⟩
 
-theorem ModelDef.of_const_mem (c : M) (i : Fin n) : ModelDef M n (fun xs ↦ c.1 ∈ (xs i).1) :=
+theorem ModelDef.of_const_mem (c : M) (i : Fin n) : ModelDef M n (fun xs ↦ c.val ∈ (xs i).val) :=
   ⟨(fvar (Sum.inl c)).bdMem (fvar (Sum.inr i)),
     fun _ ↦ by simp [Formula.Realize, Term.realize_bdMem]⟩
 
@@ -178,7 +178,7 @@ theorem ModelDef.fix {R : (Fin (n + 1) → M) → Prop} (hR : ModelDef M (n + 1)
 
 theorem ModelDef.sep_mem (hM : M.IsTransitiveClass) (hcomp : M.SatisfiesComprehension)
     {a : ZFSet.{u}} (ha : a ∈ M) {R : ZFSet.{u} → Prop}
-    (hR : ModelDef M 1 (fun xs ↦ R (xs 0).1)) : a.sep R ∈ M := by
+    (hR : ModelDef M 1 (fun xs ↦ R (xs 0).val)) : a.sep R ∈ M := by
   obtain ⟨φ, hφ⟩ := hR
   have hEq : a.sep R = a.sep (fun z ↦ ∃ hz : z ∈ M, φ.Realize (Sum.elim id ![⟨z, hz⟩])) := by
     ext z; simp only [ZFSet.mem_sep]
@@ -188,8 +188,8 @@ theorem ModelDef.sep_mem (hM : M.IsTransitiveClass) (hcomp : M.SatisfiesComprehe
 
 theorem ModelDef.replacement (hrep : M.SatisfiesReplacement) {a : ZFSet.{u}} (ha : a ∈ M)
     {R : M → M → Prop} (hR : ModelDef M 2 (fun xs ↦ R (xs 0) (xs 1)))
-    (huniq : ∀ x : M, x.1 ∈ a → ∃! y : M, R x y) :
-    ∃ b ∈ M, ∀ z : ZFSet.{u}, z ∈ b ↔ ∃ hz : z ∈ M, ∃ x : M, x.1 ∈ a ∧ R x ⟨z, hz⟩ := by
+    (huniq : ∀ x : M, x.val ∈ a → ∃! y : M, R x y) :
+    ∃ b ∈ M, ∀ z : ZFSet.{u}, z ∈ b ↔ ∃ hz : z ∈ M, ∃ x : M, x.val ∈ a ∧ R x ⟨z, hz⟩ := by
   obtain ⟨φ, hφ⟩ := hR
   have h1 : ∀ x y : M, R x y ↔ φ.Realize (Sum.elim id ![x, y]) := fun x y ↦ hφ ![x, y]
   obtain ⟨b, hbM, hb⟩ := hrep a ha φ (fun x hx ↦ by simpa only [← h1] using huniq x hx)
@@ -218,7 +218,7 @@ theorem UniformDef.relabel {m : ℕ} (f : Fin m → Fin n)
 theorem UniformDef.of_eq (i j : Fin n) : UniformDef C n (fun _ xs ↦ xs i = xs j) :=
   ⟨(Term.var i).equal (Term.var j), fun _ _ _ ↦ by simp⟩
 
-theorem UniformDef.of_mem (i j : Fin n) : UniformDef C n (fun _ xs ↦ (xs i).1 ∈ (xs j).1) :=
+theorem UniformDef.of_mem (i j : Fin n) : UniformDef C n (fun _ xs ↦ (xs i).val ∈ (xs j).val) :=
   ⟨(fvar i).bdMem (fvar j), fun _ _ _ ↦ by simp [Formula.Realize, Term.realize_bdMem]⟩
 
 theorem UniformDef.of_true : UniformDef C n (fun _ _ ↦ True) :=
@@ -294,7 +294,7 @@ theorem UniformDef.of_boundedFormula (ψ : Language.set.BoundedFormula Empty n) 
 theorem UniformDef.iff_of_isElementaryEmbedding (hP : UniformDef C n P)
     {M N : ZFClass.{u}} (hM : C M) (hN : C N) {j : ZFSet.{u} → ZFSet.{u}}
     (hj : IsElementaryEmbedding M N j) (xs : Fin n → M) :
-    P M xs ↔ P N (fun i ↦ ⟨j (xs i).1, hj.1 (xs i).1 (xs i).2⟩) := by
+    P M xs ↔ P N (fun i ↦ ⟨j (xs i).val, hj.1 (xs i).val (xs i).property⟩) := by
   obtain ⟨ψ, hψ⟩ := hP.toBoundedFormula
   exact (hψ M hM xs).trans ((hj.2 ψ xs).trans (hψ N hN _).symm)
 
@@ -611,8 +611,8 @@ theorem pair_mem_epsRel_iff {A u v : ZFSet.{u}} :
   exact huv
 
 theorem wellFounded_epsRel (A : ZFSet.{u}) :
-    WellFounded (fun u v : A ↦ pair u.1 v.1 ∈ epsRel A) :=
-  Subrelation.wf (r := InvImage (· < ·) (fun u : A ↦ u.1.rank))
+    WellFounded (fun u v : A ↦ pair u.val v.val ∈ epsRel A) :=
+  Subrelation.wf (r := InvImage (· < ·) (fun u : A ↦ u.val.rank))
     (fun {_ _} huv ↦ rank_lt_of_mem (pair_mem_epsRel_iff.mp huv).2.2)
     (InvImage.wf _ wellFounded_lt)
 
@@ -631,20 +631,20 @@ theorem pfa_pairR_mem {M : ZFClass.{u}} (hM : M.IsTransitiveClass) {a b : ZFSet.
   hM.mem_of_mem (hM.mem_of_mem h (ZFSet.mem_insert_of_mem _ (ZFSet.mem_singleton.mpr rfl)))
     (ZFSet.mem_insert_of_mem _ (ZFSet.mem_singleton.mpr rfl))
 
-theorem uDef_sub : UniformDef IsTransitiveClass 2 (fun _ xs ↦ (xs 0).1 ⊆ (xs 1).1) :=
+theorem uDef_sub : UniformDef IsTransitiveClass 2 (fun _ xs ↦ (xs 0).val ⊆ (xs 1).val) :=
   UniformDef.congr (fun _ hM xs ↦
-    ⟨fun h _ ha ↦ h ha, fun h z hz ↦ h ⟨z, hM.mem_of_mem (xs 0).2 hz⟩ hz⟩)
+    ⟨fun h _ ha ↦ h ha, fun h z hz ↦ h ⟨z, hM.mem_of_mem (xs 0).property hz⟩ hz⟩)
     (UniformDef.all ((UniformDef.of_mem 0 1).imp (UniformDef.of_mem 0 2)))
 
-theorem uDef_isEmpty : UniformDef IsTransitiveClass 1 (fun _ xs ↦ (xs 0).1 = ∅) :=
+theorem uDef_isEmpty : UniformDef IsTransitiveClass 1 (fun _ xs ↦ (xs 0).val = ∅) :=
   UniformDef.congr (fun _ hM xs ↦
-    ⟨fun h a ha ↦ ZFSet.notMem_empty a.1 (h ▸ ha),
-     fun h ↦ ZFSet.ext fun z ↦ ⟨fun hz ↦ (h ⟨z, hM.mem_of_mem (xs 0).2 hz⟩ hz).elim,
+    ⟨fun h a ha ↦ ZFSet.notMem_empty a.val (h ▸ ha),
+     fun h ↦ ZFSet.ext fun z ↦ ⟨fun hz ↦ (h ⟨z, hM.mem_of_mem (xs 0).property hz⟩ hz).elim,
        fun hz ↦ (ZFSet.notMem_empty z hz).elim⟩⟩)
     (UniformDef.all ((UniformDef.of_mem 0 1).not))
 
 theorem uDef_isUpair :
-    UniformDef IsTransitiveClass 3 (fun _ xs ↦ (xs 2).1 = {(xs 0).1, (xs 1).1}) :=
+    UniformDef IsTransitiveClass 3 (fun _ xs ↦ (xs 2).val = {(xs 0).val, (xs 1).val}) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     refine ⟨fun h ↦ ⟨⟨by simp [h], by simp [h]⟩, fun a ha ↦ by
@@ -652,101 +652,102 @@ theorem uDef_isUpair :
         exact ha.imp Subtype.ext Subtype.ext⟩,
       fun ⟨⟨h0, h1⟩, ha⟩ ↦ ZFSet.ext fun z ↦ by
         simp only [ZFSet.mem_insert_iff, ZFSet.mem_singleton]
-        exact ⟨fun hz ↦ (ha ⟨z, hM.mem_of_mem (xs 2).2 hz⟩ hz).imp (congrArg Subtype.val)
+        exact ⟨fun hz ↦ (ha ⟨z, hM.mem_of_mem (xs 2).property hz⟩ hz).imp (congrArg Subtype.val)
             (congrArg Subtype.val), fun h ↦ h.elim (· ▸ h0) (· ▸ h1)⟩⟩)
     (((UniformDef.of_mem 0 2).and (UniformDef.of_mem 1 2)).and
       (UniformDef.all ((UniformDef.of_mem 0 3).imp
         ((UniformDef.of_eq 0 1).or (UniformDef.of_eq 0 2)))))
 
 theorem uDef_isPair :
-    UniformDef IsTransitiveClass 3 (fun _ xs ↦ (xs 2).1 = ZFSet.pair (xs 0).1 (xs 1).1) :=
+    UniformDef IsTransitiveClass 3 (fun _ xs ↦ (xs 2).val = ZFSet.pair (xs 0).val (xs 1).val) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    refine ⟨fun h ↦ ⟨⟨{(xs 0).1}, hM.mem_of_mem (xs 2).2 (h ▸ ZFSet.mem_insert _ _)⟩,
-      ⟨{(xs 0).1, (xs 1).1}, hM.mem_of_mem (xs 2).2
+    refine ⟨fun h ↦ ⟨⟨{(xs 0).val}, hM.mem_of_mem (xs 2).property (h ▸ ZFSet.mem_insert _ _)⟩,
+      ⟨{(xs 0).val, (xs 1).val}, hM.mem_of_mem (xs 2).property
         (h ▸ ZFSet.mem_insert_of_mem _ (ZFSet.mem_singleton.mpr rfl))⟩, ⟨by ext; simp, rfl⟩, h⟩,
       fun ⟨_, _, ⟨hs, hq⟩, hp⟩ ↦ by rw [hp, hs, hq, ZFSet.pair]; congr 1; ext; simp⟩)
     (UniformDef.ex (UniformDef.ex (((uDef_isUpair.relabel ![2, 2, 1]).and
       (uDef_isUpair.relabel ![2, 3, 0])).and (uDef_isUpair.relabel ![1, 0, 4]))))
 
 theorem uDef_pairMem :
-    UniformDef IsTransitiveClass 3 (fun _ xs ↦ ZFSet.pair (xs 0).1 (xs 1).1 ∈ (xs 2).1) :=
+    UniformDef IsTransitiveClass 3 (fun _ xs ↦ ZFSet.pair (xs 0).val (xs 1).val ∈ (xs 2).val) :=
   UniformDef.congr (fun _ hM xs ↦
-    ⟨fun h ↦ ⟨⟨_, hM.mem_of_mem (xs 2).2 h⟩, h, rfl⟩, fun ⟨_, hp, e⟩ ↦ e ▸ hp⟩)
+    ⟨fun h ↦ ⟨⟨_, hM.mem_of_mem (xs 2).property h⟩, h, rfl⟩, fun ⟨_, hp, e⟩ ↦ e ▸ hp⟩)
     (UniformDef.ex ((UniformDef.of_mem 0 3).and (uDef_isPair.relabel ![1, 2, 0])))
 
 theorem mDef_pairMem_const {M : ZFClass.{u}} (hM : M.IsTransitiveClass) {n : ℕ}
-    (c : M) (i j : Fin n) : ModelDef M n (fun xs ↦ ZFSet.pair (xs i).1 (xs j).1 ∈ c.1) :=
+    (c : M) (i j : Fin n) : ModelDef M n (fun xs ↦ ZFSet.pair (xs i).val (xs j).val ∈ c.val) :=
   (((uDef_pairMem.toModelDef hM).relabel ![1, 2, 0]).fix c).relabel ![i, j]
 
 theorem uDef_isInsert :
-    UniformDef IsTransitiveClass 3 (fun _ xs ↦ (xs 2).1 = insert (xs 0).1 (xs 1).1) :=
+    UniformDef IsTransitiveClass 3 (fun _ xs ↦ (xs 2).val = insert (xs 0).val (xs 1).val) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     refine ⟨fun h ↦ ⟨⟨by simp [h], fun a ha ↦ by simp [h, ha]⟩, fun a ha ↦ by
         rw [h, ZFSet.mem_insert_iff] at ha; exact ha.imp Subtype.ext id⟩,
       fun ⟨⟨h0, h1⟩, h2⟩ ↦ ZFSet.ext fun z ↦ by
         rw [ZFSet.mem_insert_iff]
-        exact ⟨fun hz ↦ (h2 ⟨z, hM.mem_of_mem (xs 2).2 hz⟩ hz).imp (congrArg Subtype.val) id,
-          fun h ↦ h.elim (· ▸ h0) fun hz ↦ h1 ⟨z, hM.mem_of_mem (xs 1).2 hz⟩ hz⟩⟩)
+        exact ⟨fun hz ↦ (h2 ⟨z, hM.mem_of_mem (xs 2).property hz⟩ hz).imp (congrArg Subtype.val) id,
+          fun h ↦ h.elim (· ▸ h0) fun hz ↦ h1 ⟨z, hM.mem_of_mem (xs 1).property hz⟩ hz⟩⟩)
     (((UniformDef.of_mem 0 2).and
         (UniformDef.all ((UniformDef.of_mem 0 2).imp (UniformDef.of_mem 0 3)))).and
       (UniformDef.all ((UniformDef.of_mem 0 3).imp
         ((UniformDef.of_eq 0 1).or (UniformDef.of_mem 0 2)))))
 
 theorem uDef_isUnion :
-    UniformDef IsTransitiveClass 3 (fun _ xs ↦ (xs 2).1 = (xs 0).1 ∪ (xs 1).1) :=
+    UniformDef IsTransitiveClass 3 (fun _ xs ↦ (xs 2).val = (xs 0).val ∪ (xs 1).val) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     refine ⟨fun h a ↦ by simp [h, ZFSet.mem_union], fun h ↦ ZFSet.ext fun z ↦ by
       rw [ZFSet.mem_union]
-      exact ⟨fun hz ↦ (h ⟨z, hM.mem_of_mem (xs 2).2 hz⟩).mp hz,
-        fun hz ↦ hz.elim (fun h0 ↦ (h ⟨z, hM.mem_of_mem (xs 0).2 h0⟩).mpr (.inl h0))
-          (fun h1 ↦ (h ⟨z, hM.mem_of_mem (xs 1).2 h1⟩).mpr (.inr h1))⟩⟩)
+      exact ⟨fun hz ↦ (h ⟨z, hM.mem_of_mem (xs 2).property hz⟩).mp hz,
+        fun hz ↦ hz.elim (fun h0 ↦ (h ⟨z, hM.mem_of_mem (xs 0).property h0⟩).mpr (.inl h0))
+          (fun h1 ↦ (h ⟨z, hM.mem_of_mem (xs 1).property h1⟩).mpr (.inr h1))⟩⟩)
     (UniformDef.all ((UniformDef.of_mem 0 3).iff
       ((UniformDef.of_mem 0 1).or (UniformDef.of_mem 0 2))))
 
 theorem uDef_isSUnion :
-    UniformDef IsTransitiveClass 2 (fun _ xs ↦ (xs 1).1 = ZFSet.sUnion (xs 0).1) :=
+    UniformDef IsTransitiveClass 2 (fun _ xs ↦ (xs 1).val = ZFSet.sUnion (xs 0).val) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     refine ⟨fun h a ↦ by
         rw [h, ZFSet.mem_sUnion]
-        exact ⟨fun ⟨y, hy, hay⟩ ↦ ⟨⟨y, hM.mem_of_mem (xs 0).2 hy⟩, hy, hay⟩,
-          fun ⟨y, hy, hay⟩ ↦ ⟨y.1, hy, hay⟩⟩,
+        exact ⟨fun ⟨y, hy, hay⟩ ↦ ⟨⟨y, hM.mem_of_mem (xs 0).property hy⟩, hy, hay⟩,
+          fun ⟨y, hy, hay⟩ ↦ ⟨y.val, hy, hay⟩⟩,
       fun h ↦ ZFSet.ext fun z ↦ by
         rw [ZFSet.mem_sUnion]
-        exact ⟨fun hz ↦ let ⟨y, hy, hzy⟩ := (h ⟨z, hM.mem_of_mem (xs 1).2 hz⟩).mp hz
-            ⟨y.1, hy, hzy⟩,
-          fun ⟨y, hy, hzy⟩ ↦ (h ⟨z, hM.mem_of_mem (hM.mem_of_mem (xs 0).2 hy) hzy⟩).mpr
-            ⟨⟨y, hM.mem_of_mem (xs 0).2 hy⟩, hy, hzy⟩⟩⟩)
+        exact ⟨fun hz ↦ let ⟨y, hy, hzy⟩ := (h ⟨z, hM.mem_of_mem (xs 1).property hz⟩).mp hz
+            ⟨y.val, hy, hzy⟩,
+          fun ⟨y, hy, hzy⟩ ↦ (h ⟨z, hM.mem_of_mem (hM.mem_of_mem (xs 0).property hy) hzy⟩).mpr
+            ⟨⟨y, hM.mem_of_mem (xs 0).property hy⟩, hy, hzy⟩⟩⟩)
     (UniformDef.all ((UniformDef.of_mem 0 2).iff
       (UniformDef.ex ((UniformDef.of_mem 0 2).and (UniformDef.of_mem 1 0)))))
 
 theorem uDef_isSdiff :
-    UniformDef IsTransitiveClass 3 (fun _ xs ↦ (xs 2).1 = (xs 0).1 \ (xs 1).1) :=
+    UniformDef IsTransitiveClass 3 (fun _ xs ↦ (xs 2).val = (xs 0).val \ (xs 1).val) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     refine ⟨fun h a ↦ by simp [h, ZFSet.mem_sdiff], fun h ↦ ZFSet.ext fun z ↦ by
       rw [ZFSet.mem_sdiff]
-      exact ⟨fun hz ↦ (h ⟨z, hM.mem_of_mem (xs 2).2 hz⟩).mp hz,
-        fun hz ↦ (h ⟨z, hM.mem_of_mem (xs 0).2 hz.1⟩).mpr hz⟩⟩)
+      exact ⟨fun hz ↦ (h ⟨z, hM.mem_of_mem (xs 2).property hz⟩).mp hz,
+        fun hz ↦ (h ⟨z, hM.mem_of_mem (xs 0).property hz.1⟩).mpr hz⟩⟩)
     (UniformDef.all ((UniformDef.of_mem 0 3).iff
       ((UniformDef.of_mem 0 1).and (UniformDef.of_mem 0 2).not)))
 
 theorem uDef_isProd :
-    UniformDef IsTransitiveClass 3 (fun _ xs ↦ (xs 2).1 = (xs 0).1.prod (xs 1).1) :=
+    UniformDef IsTransitiveClass 3 (fun _ xs ↦ (xs 2).val = (xs 0).val.prod (xs 1).val) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     refine ⟨fun h ↦ ⟨fun p hp ↦ let ⟨a, ha, b, hb, hpeq⟩ := ZFSet.mem_prod.mp (h ▸ hp)
-        ⟨⟨a, hM.mem_of_mem (xs 0).2 ha⟩, ha, ⟨b, hM.mem_of_mem (xs 1).2 hb⟩, hb, hpeq⟩,
+        ⟨⟨a, hM.mem_of_mem (xs 0).property ha⟩, ha, ⟨b, hM.mem_of_mem
+            (xs 1).property hb⟩, hb, hpeq⟩,
       fun a ha b hb ↦ h ▸ ZFSet.pair_mem_prod.mpr ⟨ha, hb⟩⟩,
       fun ⟨h1, h2⟩ ↦ ZFSet.ext fun p ↦ by
         rw [ZFSet.mem_prod]
-        exact ⟨fun hp ↦ let ⟨a, ha, b, hb, hpeq⟩ := h1 ⟨p, hM.mem_of_mem (xs 2).2 hp⟩ hp
-            ⟨a.1, ha, b.1, hb, hpeq⟩,
-          fun ⟨a, ha, b, hb, hpeq⟩ ↦ hpeq ▸ h2 ⟨a, hM.mem_of_mem (xs 0).2 ha⟩ ha
-            ⟨b, hM.mem_of_mem (xs 1).2 hb⟩ hb⟩⟩)
+        exact ⟨fun hp ↦ let ⟨a, ha, b, hb, hpeq⟩ := h1 ⟨p, hM.mem_of_mem (xs 2).property hp⟩ hp
+            ⟨a.val, ha, b.val, hb, hpeq⟩,
+          fun ⟨a, ha, b, hb, hpeq⟩ ↦ hpeq ▸ h2 ⟨a, hM.mem_of_mem (xs 0).property ha⟩ ha
+            ⟨b, hM.mem_of_mem (xs 1).property hb⟩ hb⟩⟩)
     ((UniformDef.all ((UniformDef.of_mem 0 3).imp
         (UniformDef.ex ((UniformDef.of_mem 0 2).and
           (UniformDef.ex ((UniformDef.of_mem 0 4).and (uDef_isPair.relabel ![1, 0, 2]))))))).and
@@ -754,28 +755,30 @@ theorem uDef_isProd :
         (UniformDef.all ((UniformDef.of_mem 0 3).imp (uDef_pairMem.relabel ![1, 0, 4]))))))
 
 theorem uDef_isPowersetM :
-    UniformDef IsTransitiveClass 2 (fun M xs ↦ (xs 1).1 = powersetM M (xs 0).1) :=
+    UniformDef IsTransitiveClass 2 (fun M xs ↦ (xs 1).val = powersetM M (xs 0).val) :=
   UniformDef.congr (fun M hM xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    refine ⟨fun h y ↦ by simp [h, mem_powersetM_iff, y.2], fun h ↦ ZFSet.ext fun y ↦ by
+    refine ⟨fun h y ↦ by simp [h, mem_powersetM_iff, y.property], fun h ↦ ZFSet.ext fun y ↦ by
       rw [mem_powersetM_iff]
-      exact ⟨fun hy ↦ ⟨(h ⟨y, hM.mem_of_mem (xs 1).2 hy⟩).mp hy, hM.mem_of_mem (xs 1).2 hy⟩,
+      exact ⟨fun hy ↦ ⟨(h ⟨y, hM.mem_of_mem (xs 1).property hy⟩).mp hy, hM.mem_of_mem
+          (xs 1).property hy⟩,
         fun ⟨hsub, hyM⟩ ↦ (h ⟨y, hyM⟩).mpr hsub⟩⟩)
     (UniformDef.all ((UniformDef.of_mem 0 2).iff (uDef_sub.relabel ![0, 1])))
 
 theorem uDef_isFunc :
-    UniformDef IsTransitiveClass 3 (fun _ xs ↦ ZFSet.IsFunc (xs 0).1 (xs 1).1 (xs 2).1) :=
+    UniformDef IsTransitiveClass 3 (fun _ xs ↦ ZFSet.IsFunc (xs 0).val (xs 1).val (xs 2).val) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     refine ⟨fun ⟨hsub, hfun⟩ ↦ ⟨fun p hp ↦ let ⟨a, ha, b, hb, hEq⟩ := ZFSet.mem_prod.mp (hsub hp)
-        ⟨⟨a, hM.mem_of_mem (xs 0).2 ha⟩, ha, ⟨b, hM.mem_of_mem (xs 1).2 hb⟩, hb, hEq⟩,
-      fun a ha ↦ let ⟨b, hpb, hu⟩ := hfun a.1 ha; let hb := (ZFSet.pair_mem_prod.mp (hsub hpb)).2
-        ⟨⟨b, hM.mem_of_mem (xs 1).2 hb⟩, hb, hpb, fun c _ hpc ↦ Subtype.ext (hu c.1 hpc)⟩⟩,
+        ⟨⟨a, hM.mem_of_mem (xs 0).property ha⟩, ha, ⟨b, hM.mem_of_mem (xs 1).property hb⟩, hb, hEq⟩,
+      fun a ha ↦ let ⟨b, hpb, hu⟩ := hfun a.val ha; let hb := (ZFSet.pair_mem_prod.mp (hsub hpb)).2
+        ⟨⟨b, hM.mem_of_mem (xs 1).property hb⟩, hb, hpb, fun c _ hpc ↦ Subtype.ext (hu c.val hpc)⟩⟩,
       fun ⟨hsub, hfun⟩ ↦ ⟨fun p hp ↦
-        let ⟨a, ha, b, hb, hEq⟩ := hsub ⟨p, hM.mem_of_mem (xs 2).2 hp⟩ hp
+        let ⟨a, ha, b, hb, hEq⟩ := hsub ⟨p, hM.mem_of_mem (xs 2).property hp⟩ hp
         (show p = _ from hEq) ▸ ZFSet.pair_mem_prod.mpr ⟨ha, hb⟩,
-      fun a ha ↦ let ⟨b, _, hpb, hu⟩ := hfun ⟨a, hM.mem_of_mem (xs 0).2 ha⟩ ha
-        ⟨b.1, hpb, fun c hpc ↦ let ⟨_, _, c', hc', hEq⟩ := hsub ⟨_, hM.mem_of_mem (xs 2).2 hpc⟩ hpc
+      fun a ha ↦ let ⟨b, _, hpb, hu⟩ := hfun ⟨a, hM.mem_of_mem (xs 0).property ha⟩ ha
+        ⟨b.val, hpb, fun c hpc ↦
+          let ⟨_, _, c', hc', hEq⟩ := hsub ⟨_, hM.mem_of_mem (xs 2).property hpc⟩ hpc
           (ZFSet.pair_injective hEq).2.trans
             (congrArg Subtype.val (hu c' hc' ((ZFSet.pair_injective hEq).2 ▸ hpc)))⟩⟩⟩)
     ((UniformDef.all ((UniformDef.of_mem 0 3).imp (UniformDef.ex ((UniformDef.of_mem 0 2).and
@@ -785,18 +788,18 @@ theorem uDef_isFunc :
         ((uDef_pairMem.relabel ![2, 0, 5]).imp (UniformDef.of_eq 0 1))))))))))
 
 theorem uDef_isPartialFunc :
-    UniformDef IsTransitiveClass 1 (fun _ xs ↦ ZFSet.IsZFPartialFunc (xs 0).1) :=
+    UniformDef IsTransitiveClass 1 (fun _ xs ↦ ZFSet.IsZFPartialFunc (xs 0).val) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
       ZFSet.isZFPartialFunc_iff]
-    refine ⟨fun ⟨hp, hu⟩ ↦ ⟨fun p hpf ↦ let ⟨a, b, hEq⟩ := hp p.1 hpf
-        ⟨⟨a, pfa_pairL_mem hM (hEq ▸ p.2)⟩, ⟨b, pfa_pairR_mem hM (hEq ▸ p.2)⟩, hEq⟩,
-      fun a b₁ b₂ h1 h2 ↦ Subtype.ext (hu a.1 b₁.1 b₂.1 h1 h2)⟩,
-      fun ⟨hp, hu⟩ ↦ ⟨fun p hpf ↦ let ⟨a, b, hEq⟩ := hp ⟨p, hM.mem_of_mem (xs 0).2 hpf⟩ hpf
-        ⟨a.1, b.1, hEq⟩, fun a b₁ b₂ h1 h2 ↦ congrArg Subtype.val
-        (hu ⟨a, pfa_pairL_mem hM (hM.mem_of_mem (xs 0).2 h1)⟩
-          ⟨b₁, pfa_pairR_mem hM (hM.mem_of_mem (xs 0).2 h1)⟩
-          ⟨b₂, pfa_pairR_mem hM (hM.mem_of_mem (xs 0).2 h2)⟩ h1 h2)⟩⟩)
+    refine ⟨fun ⟨hp, hu⟩ ↦ ⟨fun p hpf ↦ let ⟨a, b, hEq⟩ := hp p.val hpf
+        ⟨⟨a, pfa_pairL_mem hM (hEq ▸ p.property)⟩, ⟨b, pfa_pairR_mem hM (hEq ▸ p.property)⟩, hEq⟩,
+      fun a b₁ b₂ h1 h2 ↦ Subtype.ext (hu a.val b₁.val b₂.val h1 h2)⟩,
+      fun ⟨hp, hu⟩ ↦ ⟨fun p hpf ↦ let ⟨a, b, hEq⟩ := hp ⟨p, hM.mem_of_mem (xs 0).property hpf⟩ hpf
+        ⟨a.val, b.val, hEq⟩, fun a b₁ b₂ h1 h2 ↦ congrArg Subtype.val
+        (hu ⟨a, pfa_pairL_mem hM (hM.mem_of_mem (xs 0).property h1)⟩
+          ⟨b₁, pfa_pairR_mem hM (hM.mem_of_mem (xs 0).property h1)⟩
+          ⟨b₂, pfa_pairR_mem hM (hM.mem_of_mem (xs 0).property h2)⟩ h1 h2)⟩⟩)
     ((UniformDef.all ((UniformDef.of_mem 0 1).imp
         (UniformDef.ex (UniformDef.ex (uDef_isPair.relabel ![1, 0, 2]))))).and
       (UniformDef.all (UniformDef.all (UniformDef.all
@@ -804,100 +807,105 @@ theorem uDef_isPartialFunc :
           ((uDef_pairMem.relabel ![2, 0, 3]).imp (UniformDef.of_eq 1 0)))))))
 
 theorem uDef_isDom :
-    UniformDef IsTransitiveClass 2 (fun _ xs ↦ (xs 1).1 = ZFSet.pfaDm (xs 0).1) :=
+    UniformDef IsTransitiveClass 2 (fun _ xs ↦ (xs 1).val = ZFSet.pfaDm (xs 0).val) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     refine ⟨fun h a ↦ by
         rw [h, ZFSet.pfa_mem_dom_i]
-        exact ⟨fun ⟨b, hab⟩ ↦ ⟨⟨b, pfa_pairR_mem hM (hM.mem_of_mem (xs 0).2 hab)⟩, hab⟩,
-          fun ⟨b, hab⟩ ↦ ⟨b.1, hab⟩⟩,
+        exact ⟨fun ⟨b, hab⟩ ↦ ⟨⟨b, pfa_pairR_mem hM (hM.mem_of_mem (xs 0).property hab)⟩, hab⟩,
+          fun ⟨b, hab⟩ ↦ ⟨b.val, hab⟩⟩,
       fun h ↦ ZFSet.ext fun a ↦ by
         rw [ZFSet.pfa_mem_dom_i]
-        exact ⟨fun ha ↦ let ⟨b, hab⟩ := (h ⟨a, hM.mem_of_mem (xs 1).2 ha⟩).mp ha; ⟨b.1, hab⟩,
-          fun ⟨b, hab⟩ ↦ (h ⟨a, pfa_pairL_mem hM (hM.mem_of_mem (xs 0).2 hab)⟩).mpr
-            ⟨⟨b, pfa_pairR_mem hM (hM.mem_of_mem (xs 0).2 hab)⟩, hab⟩⟩⟩)
+        exact ⟨fun ha ↦ let ⟨b, hab⟩ :=
+            (h ⟨a, hM.mem_of_mem (xs 1).property ha⟩).mp ha; ⟨b.val, hab⟩,
+          fun ⟨b, hab⟩ ↦ (h ⟨a, pfa_pairL_mem hM (hM.mem_of_mem (xs 0).property hab)⟩).mpr
+            ⟨⟨b, pfa_pairR_mem hM (hM.mem_of_mem (xs 0).property hab)⟩, hab⟩⟩⟩)
     (UniformDef.all ((UniformDef.of_mem 0 2).iff
       (UniformDef.ex (uDef_pairMem.relabel ![1, 0, 2]))))
 
 theorem uDef_isRan :
-    UniformDef IsTransitiveClass 2 (fun _ xs ↦ (xs 1).1 = ZFSet.pfaRn (xs 0).1) :=
+    UniformDef IsTransitiveClass 2 (fun _ xs ↦ (xs 1).val = ZFSet.pfaRn (xs 0).val) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     refine ⟨fun h b ↦ by
         rw [h, ZFSet.pfa_mem_ran_i]
-        exact ⟨fun ⟨a, hab⟩ ↦ ⟨⟨a, pfa_pairL_mem hM (hM.mem_of_mem (xs 0).2 hab)⟩, hab⟩,
-          fun ⟨a, hab⟩ ↦ ⟨a.1, hab⟩⟩,
+        exact ⟨fun ⟨a, hab⟩ ↦ ⟨⟨a, pfa_pairL_mem hM (hM.mem_of_mem (xs 0).property hab)⟩, hab⟩,
+          fun ⟨a, hab⟩ ↦ ⟨a.val, hab⟩⟩,
       fun h ↦ ZFSet.ext fun b ↦ by
         rw [ZFSet.pfa_mem_ran_i]
-        exact ⟨fun hb ↦ let ⟨a, hab⟩ := (h ⟨b, hM.mem_of_mem (xs 1).2 hb⟩).mp hb; ⟨a.1, hab⟩,
-          fun ⟨a, hab⟩ ↦ (h ⟨b, pfa_pairR_mem hM (hM.mem_of_mem (xs 0).2 hab)⟩).mpr
-            ⟨⟨a, pfa_pairL_mem hM (hM.mem_of_mem (xs 0).2 hab)⟩, hab⟩⟩⟩)
+        exact ⟨fun hb ↦ let ⟨a, hab⟩ :=
+            (h ⟨b, hM.mem_of_mem (xs 1).property hb⟩).mp hb; ⟨a.val, hab⟩,
+          fun ⟨a, hab⟩ ↦ (h ⟨b, pfa_pairR_mem hM (hM.mem_of_mem (xs 0).property hab)⟩).mpr
+            ⟨⟨a, pfa_pairL_mem hM (hM.mem_of_mem (xs 0).property hab)⟩, hab⟩⟩⟩)
     (UniformDef.all ((UniformDef.of_mem 0 2).iff
       (UniformDef.ex (uDef_pairMem.relabel ![0, 1, 2]))))
 
 theorem uDef_isRestrict :
-    UniformDef IsTransitiveClass 3 (fun _ xs ↦ (xs 2).1 = ZFSet.zfRestrict (xs 0).1 (xs 1).1) :=
+    UniformDef IsTransitiveClass 3 (fun _ xs ↦ (xs 2).val =
+        ZFSet.zfRestrict (xs 0).val (xs 1).val) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     refine ⟨fun h p ↦ by
         rw [h, ZFSet.mem_zfRestrict_iff]
         exact and_congr_right fun _ ↦
-          ⟨fun ⟨a, ha, b, hEq⟩ ↦ ⟨⟨a, hM.mem_of_mem (xs 1).2 ha⟩, ha,
-            ⟨b, pfa_pairR_mem hM (hEq ▸ p.2)⟩, hEq⟩,
-           fun ⟨a, ha, b, hEq⟩ ↦ ⟨a.1, ha, b.1, hEq⟩⟩,
+          ⟨fun ⟨a, ha, b, hEq⟩ ↦ ⟨⟨a, hM.mem_of_mem (xs 1).property ha⟩, ha,
+            ⟨b, pfa_pairR_mem hM (hEq ▸ p.property)⟩, hEq⟩,
+           fun ⟨a, ha, b, hEq⟩ ↦ ⟨a.val, ha, b.val, hEq⟩⟩,
       fun h ↦ ZFSet.ext fun p ↦ by
         rw [ZFSet.mem_zfRestrict_iff]
-        exact ⟨fun hp ↦ let ⟨hp0, a, ha, b, hEq⟩ := (h ⟨p, hM.mem_of_mem (xs 2).2 hp⟩).mp hp
-            ⟨hp0, a.1, ha, b.1, hEq⟩,
-          fun ⟨hp0, a, ha, b, hEq⟩ ↦ (h ⟨p, hM.mem_of_mem (xs 0).2 hp0⟩).mpr
-            ⟨hp0, ⟨a, hM.mem_of_mem (xs 1).2 ha⟩, ha,
-              ⟨b, pfa_pairR_mem hM (hEq ▸ hM.mem_of_mem (xs 0).2 hp0)⟩, hEq⟩⟩⟩)
+        exact ⟨fun hp ↦ let ⟨hp0, a, ha, b, hEq⟩ := (h ⟨p, hM.mem_of_mem (xs 2).property hp⟩).mp hp
+            ⟨hp0, a.val, ha, b.val, hEq⟩,
+          fun ⟨hp0, a, ha, b, hEq⟩ ↦ (h ⟨p, hM.mem_of_mem (xs 0).property hp0⟩).mpr
+            ⟨hp0, ⟨a, hM.mem_of_mem (xs 1).property ha⟩, ha,
+              ⟨b, pfa_pairR_mem hM (hEq ▸ hM.mem_of_mem (xs 0).property hp0)⟩, hEq⟩⟩⟩)
     (UniformDef.all ((UniformDef.of_mem 0 3).iff
       ((UniformDef.of_mem 0 1).and (UniformDef.ex ((UniformDef.of_mem 0 3).and
         (UniformDef.ex (uDef_isPair.relabel ![1, 0, 2])))))))
 
 theorem uDef_isInj :
-    UniformDef IsTransitiveClass 3 (fun _ xs ↦ ZFSet.IsZFInjection (xs 0).1 (xs 1).1 (xs 2).1) :=
+    UniformDef IsTransitiveClass 3 (fun _ xs ↦ ZFSet.IsZFInjection (xs 0).val (xs 1).val
+        (xs 2).val) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [ZFSet.isZFInjection_iff]
     exact and_congr_right fun _ ↦
-      ⟨fun h a₁ ha₁ a₂ ha₂ b hb₁ hb₂ ↦ Subtype.ext (h a₁.1 ha₁ a₂.1 ha₂ b.1 hb₁ hb₂),
+      ⟨fun h a₁ ha₁ a₂ ha₂ b hb₁ hb₂ ↦ Subtype.ext (h a₁.val ha₁ a₂.val ha₂ b.val hb₁ hb₂),
        fun h a₁ ha₁ a₂ ha₂ b hb₁ hb₂ ↦ congrArg Subtype.val
-        (h ⟨a₁, hM.mem_of_mem (xs 0).2 ha₁⟩ ha₁ ⟨a₂, hM.mem_of_mem (xs 0).2 ha₂⟩ ha₂
-          ⟨b, pfa_pairR_mem hM (hM.mem_of_mem (xs 2).2 hb₁)⟩ hb₁ hb₂)⟩)
+        (h ⟨a₁, hM.mem_of_mem (xs 0).property ha₁⟩ ha₁ ⟨a₂, hM.mem_of_mem (xs 0).property ha₂⟩ ha₂
+          ⟨b, pfa_pairR_mem hM (hM.mem_of_mem (xs 2).property hb₁)⟩ hb₁ hb₂)⟩)
     (uDef_isFunc.and (UniformDef.all ((UniformDef.of_mem 0 1).imp
       (UniformDef.all ((UniformDef.of_mem 0 2).imp
         (UniformDef.all ((uDef_pairMem.relabel ![2, 0, 5]).imp
           ((uDef_pairMem.relabel ![1, 0, 5]).imp (UniformDef.of_eq 2 1)))))))))
 
 theorem uDef_isBij :
-    UniformDef IsTransitiveClass 3 (fun _ xs ↦ ZFSet.IsZFBijection (xs 0).1 (xs 1).1 (xs 2).1) :=
+    UniformDef IsTransitiveClass 3 (fun _ xs ↦ ZFSet.IsZFBijection (xs 0).val (xs 1).val
+        (xs 2).val) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [ZFSet.isZFBijection_iff, ZFSet.isZFInjection_iff, and_assoc]
     exact and_congr_right fun _ ↦ and_congr_right fun _ ↦
-      ⟨fun h b hb ↦ let ⟨a, ha, hp⟩ := h b.1 hb; ⟨⟨a, hM.mem_of_mem (xs 0).2 ha⟩, ha, hp⟩,
-       fun h b hb ↦ let ⟨a, ha, hp⟩ := h ⟨b, hM.mem_of_mem (xs 1).2 hb⟩ hb; ⟨a.1, ha, hp⟩⟩)
+      ⟨fun h b hb ↦ let ⟨a, ha, hp⟩ := h b.val hb; ⟨⟨a, hM.mem_of_mem (xs 0).property ha⟩, ha, hp⟩,
+       fun h b hb ↦ let ⟨a, ha, hp⟩ := h ⟨b, hM.mem_of_mem (xs 1).property hb⟩ hb; ⟨a.val, ha, hp⟩⟩)
     (uDef_isInj.and (UniformDef.all ((UniformDef.of_mem 0 2).imp
       (UniformDef.ex ((UniformDef.of_mem 0 2).and (uDef_pairMem.relabel ![0, 1, 4]))))))
 
 theorem uDef_isTransitive :
-    UniformDef IsTransitiveClass 1 (fun _ xs ↦ (xs 0).1.IsTransitive) :=
+    UniformDef IsTransitiveClass 1 (fun _ xs ↦ (xs 0).val.IsTransitive) :=
   UniformDef.congr (fun _ hM xs ↦
     ⟨fun htr _ hu _ hv ↦ htr.mem_trans hv hu,
-     fun h y hy z hz ↦ h ⟨y, hM.mem_of_mem (xs 0).2 hy⟩ hy
-       ⟨z, hM.mem_of_mem (hM.mem_of_mem (xs 0).2 hy) hz⟩ hz⟩)
+     fun h y hy z hz ↦ h ⟨y, hM.mem_of_mem (xs 0).property hy⟩ hy
+       ⟨z, hM.mem_of_mem (hM.mem_of_mem (xs 0).property hy) hz⟩ hz⟩)
     (UniformDef.all ((UniformDef.of_mem 0 1).imp
       (UniformDef.all ((UniformDef.of_mem 0 1).imp (UniformDef.of_mem 0 2)))))
 
 theorem uDef_isOrd :
-    UniformDef IsTransitiveClass 1 (fun _ xs ↦ (xs 0).1.IsOrdinal) :=
+    UniformDef IsTransitiveClass 1 (fun _ xs ↦ (xs 0).val.IsOrdinal) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
       ZFSet.isOrdinal_iff_forall_mem_isTransitive]
     exact and_congr_right fun _ ↦
-      ⟨fun hm u hu v hv w hw ↦ (hm u.1 hu).mem_trans hw hv,
+      ⟨fun hm u hu v hv w hw ↦ (hm u.val hu).mem_trans hw hv,
        fun h2 u hu y hy z hz ↦
-         let huM := hM.mem_of_mem (xs 0).2 hu; let hyM := hM.mem_of_mem huM hy
+         let huM := hM.mem_of_mem (xs 0).property hu; let hyM := hM.mem_of_mem huM hy
          h2 ⟨u, huM⟩ hu ⟨y, hyM⟩ hy ⟨z, hM.mem_of_mem hyM hz⟩ hz⟩)
     (uDef_isTransitive.and (UniformDef.all ((UniformDef.of_mem 0 1).imp
       (UniformDef.all ((UniformDef.of_mem 0 1).imp
@@ -905,17 +913,18 @@ theorem uDef_isOrd :
 
 theorem uDef_isOrdRelIso :
     UniformDef IsTransitiveClass 4
-      (fun _ xs ↦ ZFSet.IsZFOrdRelIso (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1) :=
+      (fun _ xs ↦ ZFSet.IsZFOrdRelIso (xs 0).val (xs 1).val (xs 2).val (xs 3).val) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [ZFSet.isZFOrdRelIso_iff, and_assoc]
     exact and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_congr
-      ⟨fun h v hv ↦ let ⟨u, hu, hp⟩ := h v.1 hv; ⟨⟨u, hM.mem_of_mem (xs 1).2 hu⟩, hu, hp⟩,
-       fun h v hv ↦ let ⟨u, hu, hp⟩ := h ⟨v, hM.mem_of_mem (xs 2).2 hv⟩ hv; ⟨u.1, hu, hp⟩⟩
+      ⟨fun h v hv ↦ let ⟨u, hu, hp⟩ := h v.val hv; ⟨⟨u, hM.mem_of_mem (xs 1).property hu⟩, hu, hp⟩,
+       fun h v hv ↦ let ⟨u, hu, hp⟩ := h ⟨v, hM.mem_of_mem (xs 2).property hv⟩ hv; ⟨u.val, hu, hp⟩⟩
       ⟨fun h u₁ hu₁ u₂ hu₂ v₁ hv₁ v₂ hv₂ hp₁ hp₂ ↦
-        h u₁.1 hu₁ u₂.1 hu₂ v₁.1 hv₁ v₂.1 hv₂ hp₁ hp₂,
+        h u₁.val hu₁ u₂.val hu₂ v₁.val hv₁ v₂.val hv₂ hp₁ hp₂,
        fun h u₁ hu₁ u₂ hu₂ v₁ hv₁ v₂ hv₂ hp₁ hp₂ ↦
-        h ⟨u₁, hM.mem_of_mem (xs 1).2 hu₁⟩ hu₁ ⟨u₂, hM.mem_of_mem (xs 1).2 hu₂⟩ hu₂
-          ⟨v₁, hM.mem_of_mem (xs 2).2 hv₁⟩ hv₁ ⟨v₂, hM.mem_of_mem (xs 2).2 hv₂⟩ hv₂ hp₁ hp₂⟩)
+        h ⟨u₁, hM.mem_of_mem (xs 1).property hu₁⟩ hu₁ ⟨u₂, hM.mem_of_mem (xs 1).property hu₂⟩ hu₂
+          ⟨v₁, hM.mem_of_mem (xs 2).property hv₁⟩ hv₁ ⟨v₂, hM.mem_of_mem
+              (xs 2).property hv₂⟩ hv₂ hp₁ hp₂⟩)
     (((uDef_isOrd.relabel ![1]).and (uDef_isFunc.relabel ![1, 2, 0])).and
       ((UniformDef.all ((UniformDef.of_mem 0 3).imp
           (UniformDef.ex ((UniformDef.of_mem 0 3).and (uDef_pairMem.relabel ![0, 1, 2]))))).and
@@ -926,44 +935,45 @@ theorem uDef_isOrdRelIso :
                 ((UniformDef.of_mem 3 2).iff (uDef_pairMem.relabel ![1, 0, 7]))))))))))))))
 
 theorem uDef_isOmega :
-    UniformDef IsTransitiveClass.{u} 1 (fun _ xs ↦ (xs 0).1 = Ordinal.omega0.toZFSet) := by
+    UniformDef IsTransitiveClass.{u} 1 (fun _ xs ↦ (xs 0).val = Ordinal.omega0.toZFSet) := by
   have hchar : ∀ {M : ZFClass.{u}} (hM : M.IsTransitiveClass) (x : M),
-      x.1 = Ordinal.omega0.toZFSet ↔ x.1.IsOrdinal ∧ (∃ e : M, e.1 = ∅ ∧ e.1 ∈ x.1) ∧
-        (∀ y : M, y.1 ∈ x.1 → ∃ s : M, s.1 = insert y.1 y.1 ∧ s.1 ∈ x.1) ∧
-        ∀ y : M, y.1 ∈ x.1 → y.1 = ∅ ∨ ∃ z : M, z.1 ∈ x.1 ∧ y.1 = insert z.1 z.1 := by
+      x.val = Ordinal.omega0.toZFSet ↔ x.val.IsOrdinal ∧ (∃ e : M, e.val = ∅ ∧ e.val ∈ x.val) ∧
+        (∀ y : M, y.val ∈ x.val → ∃ s : M, s.val = insert y.val y.val ∧ s.val ∈ x.val) ∧
+        ∀ y : M, y.val ∈ x.val →
+            y.val = ∅ ∨ ∃ z : M, z.val ∈ x.val ∧ y.val = insert z.val z.val := by
     intro M hM x
     constructor
     · rintro hEq
-      have h0 : (∅ : ZFSet.{u}) ∈ x.1 := by
+      have h0 : (∅ : ZFSet.{u}) ∈ x.val := by
         rw [hEq, ← Ordinal.toZFSet_zero, Ordinal.toZFSet_mem_toZFSet_iff]
         exact Ordinal.omega0_pos
       refine ⟨hEq ▸ ZFSet.isOrdinal_toZFSet Ordinal.omega0,
-        ⟨⟨∅, hM.mem_of_mem x.2 h0⟩, rfl, h0⟩, fun y hy ↦ ?_, fun y hy ↦ ?_⟩
+        ⟨⟨∅, hM.mem_of_mem x.property h0⟩, rfl, h0⟩, fun y hy ↦ ?_, fun y hy ↦ ?_⟩
       · rw [hEq] at hy
         obtain ⟨α, hα, hyEq⟩ := Ordinal.mem_toZFSet_iff.mp hy
         obtain ⟨n, rfl⟩ := Ordinal.lt_omega0.mp hα
-        have hs : insert y.1 y.1 ∈ x.1 := by
+        have hs : insert y.val y.val ∈ x.val := by
           rw [← hyEq, ← Ordinal.toZFSet_add_one, hEq, Ordinal.toZFSet_mem_toZFSet_iff]
           exact_mod_cast Ordinal.natCast_lt_omega0 (n + 1)
-        exact ⟨⟨_, hM.mem_of_mem x.2 hs⟩, rfl, hs⟩
+        exact ⟨⟨_, hM.mem_of_mem x.property hs⟩, rfl, hs⟩
       · rw [hEq] at hy
         obtain ⟨α, hα, hyEq⟩ := Ordinal.mem_toZFSet_iff.mp hy
         obtain ⟨n, rfl⟩ := Ordinal.lt_omega0.mp hα
         cases n with
         | zero => exact .inl (hyEq.symm.trans Ordinal.toZFSet_zero)
         | succ k =>
-          have hk : (k : Ordinal.{u}).toZFSet ∈ x.1 := by
+          have hk : (k : Ordinal.{u}).toZFSet ∈ x.val := by
             rw [hEq, Ordinal.toZFSet_mem_toZFSet_iff]; exact Ordinal.natCast_lt_omega0 k
-          exact .inr ⟨⟨_, hM.mem_of_mem x.2 hk⟩, hk, by
+          exact .inr ⟨⟨_, hM.mem_of_mem x.property hk⟩, hk, by
             rw [← hyEq, Nat.cast_add_one, Ordinal.toZFSet_add_one]⟩
     · rintro ⟨hord, ⟨e, he0, hex⟩, hsucc, hpred⟩
-      have hnat : ∀ n : ℕ, (n : Ordinal.{u}).toZFSet ∈ x.1 := by
+      have hnat : ∀ n : ℕ, (n : Ordinal.{u}).toZFSet ∈ x.val := by
         intro n; induction n with
         | zero => simpa [Ordinal.toZFSet_zero] using he0 ▸ hex
         | succ k ih =>
-          obtain ⟨s, hsEq, hsx⟩ := hsucc ⟨_, hM.mem_of_mem x.2 ih⟩ ih
+          obtain ⟨s, hsEq, hsx⟩ := hsucc ⟨_, hM.mem_of_mem x.property ih⟩ ih
           simpa [Nat.cast_add_one, Ordinal.toZFSet_add_one] using hsEq ▸ hsx
-      have hge : Ordinal.omega0 ≤ x.1.rank := by
+      have hge : Ordinal.omega0 ≤ x.val.rank := by
         rw [← Ordinal.toZFSet_subset_toZFSet_iff, hord.toZFSet_rank_eq]
         intro z hz
         obtain ⟨α, hα, rfl⟩ := Ordinal.mem_toZFSet_iff.mp hz
@@ -971,15 +981,15 @@ theorem uDef_isOmega :
         exact hnat n
       rcases hge.eq_or_lt with hEq | hlt
       · rw [← hord.toZFSet_rank_eq, hEq]
-      · have homx : Ordinal.omega0.toZFSet ∈ x.1 :=
+      · have homx : Ordinal.omega0.toZFSet ∈ x.val :=
           hord.toZFSet_rank_eq ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hlt
-        rcases hpred ⟨_, hM.mem_of_mem x.2 homx⟩ homx with h0 | ⟨z, hzx, hEq⟩
+        rcases hpred ⟨_, hM.mem_of_mem x.property homx⟩ homx with h0 | ⟨z, hzx, hEq⟩
         · exact absurd (Ordinal.toZFSet_injective (h0.trans Ordinal.toZFSet_zero.symm))
             Ordinal.omega0_pos.ne'
         · have hzord := hord.mem hzx
-          have hsuccEq : Ordinal.omega0 = z.1.rank + 1 := Ordinal.toZFSet_injective <| by
+          have hsuccEq : Ordinal.omega0 = z.val.rank + 1 := Ordinal.toZFSet_injective <| by
             rw [Ordinal.toZFSet_add_one, hzord.toZFSet_rank_eq]; exact hEq
-          have hzlt : z.1.rank < Ordinal.omega0 := hsuccEq ▸ lt_add_one z.1.rank
+          have hzlt : z.val.rank < Ordinal.omega0 := hsuccEq ▸ lt_add_one z.val.rank
           obtain ⟨n, hn⟩ := Ordinal.lt_omega0.mp hzlt
           have hlt2 : (n : Ordinal.{u}) + 1 < Ordinal.omega0 := by
             exact_mod_cast Ordinal.natCast_lt_omega0 (n + 1)
@@ -996,25 +1006,26 @@ theorem uDef_isOmega :
 
 theorem uDef_isForcingPoset :
     UniformDef IsTransitiveClass 3
-      (fun _ xs ↦ ZFSet.IsZFForcingPoset (xs 0).1 (xs 1).1 (xs 2).1) :=
+      (fun _ xs ↦ ZFSet.IsZFForcingPoset (xs 0).val (xs 1).val (xs 2).val) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     constructor
     · rintro ⟨hone, hsub, hrefl, htrans, htop⟩
       refine ⟨hone, fun z hz ↦ let ⟨a, ha, b, hb, hEq⟩ := ZFSet.mem_prod.mp (hsub hz)
-          ⟨⟨a, hM.mem_of_mem (xs 0).2 ha⟩, ha, ⟨b, hM.mem_of_mem (xs 0).2 hb⟩, hb, hEq⟩,
-        fun p hp ↦ hrefl p.1 hp,
-        fun p hp q hq r hr hpq hqr ↦ htrans p.1 hp q.1 hq r.1 hr hpq hqr,
-        fun p hp ↦ htop p.1 hp⟩
+          ⟨⟨a, hM.mem_of_mem (xs 0).property ha⟩, ha, ⟨b, hM.mem_of_mem
+              (xs 0).property hb⟩, hb, hEq⟩,
+        fun p hp ↦ hrefl p.val hp,
+        fun p hp q hq r hr hpq hqr ↦ htrans p.val hp q.val hq r.val hr hpq hqr,
+        fun p hp ↦ htop p.val hp⟩
     · rintro ⟨hone, hsub, hrefl, htrans, htop⟩
       refine ⟨hone, fun z hz ↦ ?_,
-        fun p hp ↦ hrefl ⟨p, hM.mem_of_mem (xs 0).2 hp⟩ hp,
+        fun p hp ↦ hrefl ⟨p, hM.mem_of_mem (xs 0).property hp⟩ hp,
         fun p hp q hq r hr hpq hqr ↦
-          htrans ⟨p, hM.mem_of_mem (xs 0).2 hp⟩ hp ⟨q, hM.mem_of_mem (xs 0).2 hq⟩ hq
-            ⟨r, hM.mem_of_mem (xs 0).2 hr⟩ hr hpq hqr,
-        fun p hp ↦ htop ⟨p, hM.mem_of_mem (xs 0).2 hp⟩ hp⟩
-      obtain ⟨a, ha, b, hb, hEq⟩ := hsub ⟨z, hM.mem_of_mem (xs 1).2 hz⟩ hz
-      change z = ZFSet.pair a.1 b.1 at hEq
+          htrans ⟨p, hM.mem_of_mem (xs 0).property hp⟩ hp ⟨q, hM.mem_of_mem (xs 0).property hq⟩ hq
+            ⟨r, hM.mem_of_mem (xs 0).property hr⟩ hr hpq hqr,
+        fun p hp ↦ htop ⟨p, hM.mem_of_mem (xs 0).property hp⟩ hp⟩
+      obtain ⟨a, ha, b, hb, hEq⟩ := hsub ⟨z, hM.mem_of_mem (xs 1).property hz⟩ hz
+      change z = ZFSet.pair a.val b.val at hEq
       rw [hEq]
       exact ZFSet.pair_mem_prod.mpr ⟨ha, hb⟩)
     ((UniformDef.of_mem 2 0).and <|
@@ -1028,33 +1039,37 @@ theorem uDef_isForcingPoset :
 
 theorem uDef_isDense :
     UniformDef IsTransitiveClass 3
-      (fun _ xs ↦ IsModelDenseSubset (xs 0).1 (xs 1).1 (xs 2).1) :=
+      (fun _ xs ↦ IsModelDenseSubset (xs 0).val (xs 1).val (xs 2).val) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [isModelDenseSubset_iff, Function.comp_apply, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val]
     exact and_congr_right fun _ ↦
-      ⟨fun h p hp ↦ let ⟨d, hd, hdp⟩ := h p.1 hp; ⟨⟨d, hM.mem_of_mem (xs 2).2 hd⟩, hd, hdp⟩,
-       fun h p hp ↦ let ⟨d, hd, hdp⟩ := h ⟨p, hM.mem_of_mem (xs 0).2 hp⟩ hp; ⟨d.1, hd, hdp⟩⟩)
+      ⟨fun h p hp ↦
+          let ⟨d, hd, hdp⟩ := h p.val hp
+          ⟨⟨d, hM.mem_of_mem (xs 2).property hd⟩, hd, hdp⟩,
+       fun h p hp ↦
+          let ⟨d, hd, hdp⟩ := h ⟨p, hM.mem_of_mem (xs 0).property hp⟩ hp
+          ⟨d.val, hd, hdp⟩⟩)
     ((uDef_sub.relabel ![2, 0]).and (UniformDef.all ((UniformDef.of_mem 0 1).imp
       (UniformDef.ex ((UniformDef.of_mem 0 4).and (uDef_pairMem.relabel ![0, 1, 3]))))))
 
 theorem uDef_isModelFilter :
     UniformDef IsTransitiveClass 4
-      (fun _ xs ↦ IsModelFilterIn (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1) :=
+      (fun _ xs ↦ IsModelFilterIn (xs 0).val (xs 1).val (xs 2).val (xs 3).val) :=
   UniformDef.congr (fun _ hM xs ↦ by
     simp only [isModelFilterIn_iff, Function.comp_apply, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val]
     refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_congr ?_ ?_
-    · exact ⟨fun h p hp q hq hpq ↦ h p.1 hp q.1 hq hpq,
+    · exact ⟨fun h p hp q hq hpq ↦ h p.val hp q.val hq hpq,
         fun h p hp q hq hpq ↦
-          h ⟨p, hM.mem_of_mem (xs 3).2 hp⟩ hp ⟨q, hM.mem_of_mem (xs 0).2 hq⟩ hq hpq⟩
+          h ⟨p, hM.mem_of_mem (xs 3).property hp⟩ hp ⟨q, hM.mem_of_mem (xs 0).property hq⟩ hq hpq⟩
     · exact ⟨fun h p hp q hq ↦
-          let ⟨r, hr, hrp, hrq⟩ := h p.1 hp q.1 hq
-          ⟨⟨r, hM.mem_of_mem (xs 3).2 hr⟩, hr, hrp, hrq⟩,
+          let ⟨r, hr, hrp, hrq⟩ := h p.val hp q.val hq
+          ⟨⟨r, hM.mem_of_mem (xs 3).property hr⟩, hr, hrp, hrq⟩,
         fun h p hp q hq ↦
           let ⟨r, hr, hrp, hrq⟩ :=
-            h ⟨p, hM.mem_of_mem (xs 3).2 hp⟩ hp ⟨q, hM.mem_of_mem (xs 3).2 hq⟩ hq
-          ⟨r.1, hr, hrp, hrq⟩⟩)
+            h ⟨p, hM.mem_of_mem (xs 3).property hp⟩ hp ⟨q, hM.mem_of_mem (xs 3).property hq⟩ hq
+          ⟨r.val, hr, hrp, hrq⟩⟩)
     ((uDef_sub.relabel ![3, 0]).and <| (UniformDef.of_mem 2 3).and <|
       (UniformDef.all ((UniformDef.of_mem 0 4).imp (UniformDef.all ((UniformDef.of_mem 0 2).imp
         ((uDef_pairMem.relabel ![1, 0, 3]).imp (UniformDef.of_mem 0 5)))))).and <|
@@ -1085,7 +1100,7 @@ theorem IsZFModel.funcSpaceM_mem (hM : M.IsZFModel) {A B : ZFSet.{u}}
   let htr := hM.isTransitiveClass
   have hP : powersetM M (A.prod B) ∈ M :=
     hM.powersetM_mem (hM.isRudimentaryClosed.prod_mem hA hB)
-  have hdef : ModelDef M 1 (fun xs ↦ ZFSet.IsFunc A B (xs 0).1) :=
+  have hdef : ModelDef M 1 (fun xs ↦ ZFSet.IsFunc A B (xs 0).val) :=
     ModelDef.congr (fun xs ↦ by simp) <|
       (((uDef_isFunc.toModelDef htr).fix ⟨A, hA⟩).fix ⟨B, hB⟩)
   exact hdef.sep_mem htr hM.satisfiesComprehension hP
@@ -1095,10 +1110,10 @@ theorem IsZFModel.zfDom_mem (hM : M.IsZFModel) {f : ZFSet.{u}} (hf : f ∈ M) :
   let htr := hM.isTransitiveClass
   have hU : f.sUnion.sUnion ∈ M :=
     hM.isRudimentaryClosed.sUnion_mem (hM.isRudimentaryClosed.sUnion_mem hf)
-  have hdef : ModelDef M 1 (fun xs ↦ ∃ b, ZFSet.pair (xs 0).1 b ∈ f) :=
+  have hdef : ModelDef M 1 (fun xs ↦ ∃ b, ZFSet.pair (xs 0).val b ∈ f) :=
     ModelDef.congr (fun xs ↦
       ⟨fun ⟨b, hb⟩ ↦ ⟨⟨b, pfa_pairR_mem htr (htr.mem_of_mem hf hb)⟩, hb⟩,
-       fun ⟨b, hb⟩ ↦ ⟨b.1, hb⟩⟩) <|
+       fun ⟨b, hb⟩ ↦ ⟨b.val, hb⟩⟩) <|
       ModelDef.ex (mDef_pairMem_const htr ⟨f, hf⟩ 1 0)
   exact hdef.sep_mem htr hM.satisfiesComprehension hU
 
@@ -1107,22 +1122,22 @@ theorem IsZFModel.zfRan_mem (hM : M.IsZFModel) {f : ZFSet.{u}} (hf : f ∈ M) :
   let htr := hM.isTransitiveClass
   have hU : f.sUnion.sUnion ∈ M :=
     hM.isRudimentaryClosed.sUnion_mem (hM.isRudimentaryClosed.sUnion_mem hf)
-  have hdef : ModelDef M 1 (fun xs ↦ ∃ a, ZFSet.pair a (xs 0).1 ∈ f) :=
+  have hdef : ModelDef M 1 (fun xs ↦ ∃ a, ZFSet.pair a (xs 0).val ∈ f) :=
     ModelDef.congr (fun xs ↦
       ⟨fun ⟨a, ha⟩ ↦ ⟨⟨a, pfa_pairL_mem htr (htr.mem_of_mem hf ha)⟩, ha⟩,
-       fun ⟨a, ha⟩ ↦ ⟨a.1, ha⟩⟩) <|
+       fun ⟨a, ha⟩ ↦ ⟨a.val, ha⟩⟩) <|
       ModelDef.ex (mDef_pairMem_const htr ⟨f, hf⟩ 0 1)
   exact hdef.sep_mem htr hM.satisfiesComprehension hU
 
 theorem IsZFModel.zfRestrict_mem (hM : M.IsZFModel) {f A : ZFSet.{u}} (hf : f ∈ M) (hA : A ∈ M) :
     ZFSet.zfRestrict f A ∈ M := by
   let htr := hM.isTransitiveClass
-  have hdef : ModelDef M 1 (fun xs ↦ ∃ a ∈ A, ∃ b, (xs 0).1 = ZFSet.pair a b) :=
+  have hdef : ModelDef M 1 (fun xs ↦ ∃ a ∈ A, ∃ b, (xs 0).val = ZFSet.pair a b) :=
     ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       exact ⟨fun ⟨a, ha, b, hEq⟩ ↦ ⟨⟨a, htr.mem_of_mem hA ha⟩, ha,
-          ⟨b, pfa_pairR_mem htr (hEq ▸ (xs 0).2)⟩, hEq⟩,
-        fun ⟨a, ha, b, hEq⟩ ↦ ⟨a.1, ha, b.1, hEq⟩⟩) <|
+          ⟨b, pfa_pairR_mem htr (hEq ▸ (xs 0).property)⟩, hEq⟩,
+        fun ⟨a, ha, b, hEq⟩ ↦ ⟨a.val, ha, b.val, hEq⟩⟩) <|
       ModelDef.ex ((ModelDef.of_mem_const 0 ⟨A, hA⟩).and
         (ModelDef.ex ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2])))
   exact hdef.sep_mem htr hM.satisfiesComprehension hf
@@ -1130,10 +1145,10 @@ theorem IsZFModel.zfRestrict_mem (hM : M.IsZFModel) {f A : ZFSet.{u}} (hf : f �
 theorem IsZFModel.zfImage_mem (hM : M.IsZFModel) {f A : ZFSet.{u}} (hf : f ∈ M) (hA : A ∈ M) :
     ZFSet.zfImage f A ∈ M := by
   let htr := hM.isTransitiveClass
-  have hdef : ModelDef M 1 (fun xs ↦ ∃ a ∈ A, ZFSet.pair a (xs 0).1 ∈ f) :=
+  have hdef : ModelDef M 1 (fun xs ↦ ∃ a ∈ A, ZFSet.pair a (xs 0).val ∈ f) :=
     ModelDef.congr (fun xs ↦
       ⟨fun ⟨a, ha, hab⟩ ↦ ⟨⟨a, htr.mem_of_mem hA ha⟩, ha, hab⟩,
-       fun ⟨a, ha, hab⟩ ↦ ⟨a.1, ha, hab⟩⟩) <|
+       fun ⟨a, ha, hab⟩ ↦ ⟨a.val, ha, hab⟩⟩) <|
       ModelDef.ex ((ModelDef.of_mem_const 0 ⟨A, hA⟩).and (mDef_pairMem_const htr ⟨f, hf⟩ 0 1))
   exact hdef.sep_mem htr hM.satisfiesComprehension (hM.zfRan_mem hf)
 
@@ -1150,11 +1165,11 @@ theorem IsZFModel.zfApp_mem (hM : M.IsZFModel) {f a : ZFSet.{u}} (hf : f ∈ M) 
 theorem IsZFModel.pfaId_mem (hM : M.IsZFModel) {A : ZFSet.{u}} (hA : A ∈ M) :
     ZFSet.zfId A ∈ M := by
   let htr := hM.isTransitiveClass
-  have hdef : ModelDef M 1 (fun xs ↦ ∃ a ∈ A, (xs 0).1 = ZFSet.pair a a) :=
+  have hdef : ModelDef M 1 (fun xs ↦ ∃ a ∈ A, (xs 0).val = ZFSet.pair a a) :=
     ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       exact ⟨fun ⟨a, ha, hEq⟩ ↦ ⟨⟨a, htr.mem_of_mem hA ha⟩, ha, hEq⟩,
-        fun ⟨a, ha, hEq⟩ ↦ ⟨a.1, ha, hEq⟩⟩) <|
+        fun ⟨a, ha, hEq⟩ ↦ ⟨a.val, ha, hEq⟩⟩) <|
       ModelDef.ex ((ModelDef.of_mem_const 0 ⟨A, hA⟩).and
         ((uDef_isPair.toModelDef htr).relabel ![0, 0, 1]))
   exact hdef.sep_mem htr hM.satisfiesComprehension (hM.isRudimentaryClosed.prod_mem hA hA)
@@ -1163,7 +1178,7 @@ theorem IsZFModel.pfaComp_mem (hM : M.IsZFModel) {A C f g : ZFSet.{u}}
     (hA : A ∈ M) (hC : C ∈ M) (hf : f ∈ M) (hg : g ∈ M) :
     ZFSet.pfaCmp A C f g ∈ M := by
   let htr := hM.isTransitiveClass
-  have hdef : ModelDef M 1 (fun xs ↦ ∃ a b c, (xs 0).1 = ZFSet.pair a c ∧
+  have hdef : ModelDef M 1 (fun xs ↦ ∃ a b c, (xs 0).val = ZFSet.pair a c ∧
       ZFSet.pair a b ∈ f ∧ ZFSet.pair b c ∈ g) :=
     ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
@@ -1171,7 +1186,7 @@ theorem IsZFModel.pfaComp_mem (hM : M.IsZFModel) {A C f g : ZFSet.{u}}
           ⟨⟨a, pfa_pairL_mem htr (htr.mem_of_mem hf h1)⟩,
            ⟨b, pfa_pairR_mem htr (htr.mem_of_mem hf h1)⟩,
            ⟨c, pfa_pairR_mem htr (htr.mem_of_mem hg h2)⟩, hp, h1, h2⟩,
-        fun ⟨a, b, c, hp, h1, h2⟩ ↦ ⟨a.1, b.1, c.1, hp, h1, h2⟩⟩) <|
+        fun ⟨a, b, c, hp, h1, h2⟩ ↦ ⟨a.val, b.val, c.val, hp, h1, h2⟩⟩) <|
       ModelDef.ex (ModelDef.ex (ModelDef.ex
         (((uDef_isPair.toModelDef htr).relabel ![2, 0, 3]).and
           ((mDef_pairMem_const htr ⟨f, hf⟩ 2 1).and (mDef_pairMem_const htr ⟨g, hg⟩ 1 0)))))
@@ -1180,13 +1195,13 @@ theorem IsZFModel.pfaComp_mem (hM : M.IsZFModel) {A C f g : ZFSet.{u}}
 theorem IsZFModel.pfaInv_mem (hM : M.IsZFModel) {B A f : ZFSet.{u}}
     (hB : B ∈ M) (hA : A ∈ M) (hf : f ∈ M) : ZFSet.pfaIv B A f ∈ M := by
   let htr := hM.isTransitiveClass
-  have hdef : ModelDef M 1 (fun xs ↦ ∃ b a, (xs 0).1 = ZFSet.pair b a ∧ ZFSet.pair a b ∈ f) :=
+  have hdef : ModelDef M 1 (fun xs ↦ ∃ b a, (xs 0).val = ZFSet.pair b a ∧ ZFSet.pair a b ∈ f) :=
     ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       exact ⟨fun ⟨b, a, hp, h1⟩ ↦
           ⟨⟨b, pfa_pairR_mem htr (htr.mem_of_mem hf h1)⟩,
            ⟨a, pfa_pairL_mem htr (htr.mem_of_mem hf h1)⟩, hp, h1⟩,
-        fun ⟨b, a, hp, h1⟩ ↦ ⟨b.1, a.1, hp, h1⟩⟩) <|
+        fun ⟨b, a, hp, h1⟩ ↦ ⟨b.val, a.val, hp, h1⟩⟩) <|
       ModelDef.ex (ModelDef.ex
         (((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and
           (mDef_pairMem_const htr ⟨f, hf⟩ 0 1)))
@@ -1204,7 +1219,7 @@ theorem IsZFModel.epsRel_mem (hM : M.IsZFModel) {A : ZFSet.{u}} (hA : A ∈ M) :
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     exact ⟨fun ⟨u, hu, v, hv, hp, huv⟩ ↦ ⟨⟨u, htr.mem_of_mem hA hu⟩, hu,
       ⟨v, htr.mem_of_mem hA hv⟩, hv, hp, huv⟩,
-      fun ⟨u, hu, v, hv, hp, huv⟩ ↦ ⟨u.1, hu, v.1, hv, hp, huv⟩⟩) <|
+      fun ⟨u, hu, v, hv, hp, huv⟩ ↦ ⟨u.val, hu, v.val, hv, hp, huv⟩⟩) <|
     ModelDef.ex ((ModelDef.of_mem_const 0 ⟨A, hA⟩).and
       (ModelDef.ex ((ModelDef.of_mem_const 0 ⟨A, hA⟩).and
         (((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and (ModelDef.of_mem 1 0)))))).sep_mem

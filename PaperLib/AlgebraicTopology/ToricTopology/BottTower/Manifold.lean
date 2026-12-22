@@ -4,7 +4,7 @@ public import PaperLib.AlgebraicTopology.ToricTopology.BottTower.Defs
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Geometry.Manifold.Diffeomorph.RestrictScalars
-public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Basic
 public import TauCeti.Geometry.Manifold.IsManifold.Pi
 
 import Mathlib.Data.Fin.Tuple.Basic
@@ -118,14 +118,14 @@ private lemma continuous_gaugeFactor {h : ℕ} (B : GeneralizedBottTower h) (i :
 noncomputable instance instSMulBottGaugeTorusSphere {h : ℕ} {B : GeneralizedBottTower h} :
     SMul (BottGaugeTorus h) (BottSphereSpace B) where
   smul c v i :=
-    ⟨WithLp.toLp 2 fun j ↦ (B.gaugeFactor c i j : ℂ) * (v i).1 j, by
+    ⟨WithLp.toLp 2 fun j ↦ (B.gaugeFactor c i j : ℂ) * (v i).val j, by
       rw [mem_sphere_zero_iff_norm, EuclideanSpace.norm_eq]
-      have hv := mem_sphere_zero_iff_norm.mp (v i).2
+      have hv := mem_sphere_zero_iff_norm.mp (v i).property
       rw [EuclideanSpace.norm_eq] at hv; simpa [norm_mul, Circle.norm_coe] using hv⟩
 
 @[simp, grind =] lemma gaugeSmul_apply {h : ℕ} {B : GeneralizedBottTower h} (c : BottGaugeTorus h)
     (v : BottSphereSpace B) (i : Fin h) (j : Fin (B.fiberDim i + 1)) :
-    ((c • v) i).1 j = (B.gaugeFactor c i j : ℂ) * (v i).1 j := by rfl
+    ((c • v) i).val j = (B.gaugeFactor c i j : ℂ) * (v i).val j := by rfl
 
 noncomputable instance instMulActionBottGaugeTorusSphere {h : ℕ} {B : GeneralizedBottTower h} :
     MulAction (BottGaugeTorus h) (BottSphereSpace B) where
@@ -137,9 +137,9 @@ instance instContinuousSMulBottGaugeTorusSphere {h : ℕ} {B : GeneralizedBottTo
   continuous_smul := continuous_pi fun i ↦ Continuous.subtype_mk
     ((PiLp.continuous_toLp 2 (fun _ : Fin (B.fiberDim i + 1) ↦ ℂ)).comp
       (continuous_pi fun j ↦
-        (continuous_subtype_val.comp ((continuous_gaugeFactor B i j).comp continuous_fst)).mul
+        (continuous_subtypeVal.comp ((continuous_gaugeFactor B i j).comp continuous_fst)).mul
           (((PiLp.continuous_apply 2 (fun _ : Fin (B.fiberDim i + 1) ↦ ℂ) j).comp
-            continuous_subtype_val).comp ((continuous_apply i).comp continuous_snd)))) _
+            continuous_subtypeVal).comp ((continuous_apply i).comp continuous_snd)))) _
 
 /-- The generalized Bott manifold $M(B_h) = (\prod_{i=0}^{h-1} S^{2 n_i + 1}) / (S^1)^h$. -/
 def GeneralizedBottManifold {h : ℕ} (B : GeneralizedBottTower h) : Type :=
@@ -169,7 +169,7 @@ theorem mk_surjective : Function.Surjective (mk (B := B)) := Quotient.mk_surject
 
 @[elab_as_elim] protected theorem inductionOn {motive : GeneralizedBottManifold B → Prop}
     (p : GeneralizedBottManifold B) (h : ∀ v : BottSphereSpace B, motive (mk v)) : motive p :=
-  Quotient.inductionOn' p h
+  Quotient.inductionOn p h
 
 theorem mk_eq_mk_iff (v w : BottSphereSpace B) :
     mk v = mk w ↔ ∃ c : BottGaugeTorus h, c • w = v := by
@@ -381,32 +381,32 @@ lemma insertRaw_def (B : GeneralizedBottTower h) (k : ∀ i : Fin h, Fin (B.fibe
 /-- Affine chart domain `bottAffineOpen B k` where coordinate `k i` is nonzero in every stage. -/
 def bottAffineOpen (B : GeneralizedBottTower h)
     (k : ∀ i : Fin h, Fin (B.fiberDim i + 1)) : Set (GeneralizedBottManifold B) :=
-  {p | GeneralizedBottManifold.lift (fun v : BottSphereSpace B ↦ ∀ i, (v i).1 (k i) ≠ 0)
+  {p | GeneralizedBottManifold.lift (fun v : BottSphereSpace B ↦ ∀ i, (v i).val (k i) ≠ 0)
     (fun c v ↦ propext <| forall_congr' fun i ↦ by
       simp [gaugeSmul_apply, Circle.coe_ne_zero]) p}
 
 theorem mk_mem_bottAffineOpen_iff (k : ∀ i : Fin h, Fin (B.fiberDim i + 1))
-    (v : BottSphereSpace B) : mk v ∈ bottAffineOpen B k ↔ ∀ i : Fin h, (v i).1 (k i) ≠ 0 := by rfl
+    (v : BottSphereSpace B) : mk v ∈ bottAffineOpen B k ↔ ∀ i : Fin h, (v i).val (k i) ≠ 0 := by rfl
 
 theorem isOpen_bottAffineOpen (k : ∀ i : Fin h, Fin (B.fiberDim i + 1)) :
     IsOpen (bottAffineOpen B k) := by
   rw [← isOpenQuotientMap_mk.isQuotientMap.isOpen_preimage]
   have hpre : mk ⁻¹' bottAffineOpen B k =
-      ⋂ i : Fin h, {v : BottSphereSpace B | (v i).1 (k i) ≠ 0} := by
+      ⋂ i : Fin h, {v : BottSphereSpace B | (v i).val (k i) ≠ 0} := by
     ext v; simp [mk_mem_bottAffineOpen_iff]
   rw [hpre]
   exact isOpen_iInter_of_finite fun i ↦ isOpen_ne_fun
     (((PiLp.continuous_apply 2 (fun _ : Fin (B.fiberDim i + 1) ↦ ℂ) (k i)).comp
-      continuous_subtype_val).comp (continuous_apply i)) continuous_const
+      continuous_subtypeVal).comp (continuous_apply i)) continuous_const
 
 theorem exists_mem_bottAffineOpen (p : GeneralizedBottManifold B) :
     ∃ k : ∀ i : Fin h, Fin (B.fiberDim i + 1), p ∈ bottAffineOpen B k := by
   induction p using GeneralizedBottManifold.inductionOn with
   | h v =>
-    have hstage : ∀ i : Fin h, ∃ j : Fin (B.fiberDim i + 1), (v i).1 j ≠ 0 := fun i ↦ by
+    have hstage : ∀ i : Fin h, ∃ j : Fin (B.fiberDim i + 1), (v i).val j ≠ 0 := fun i ↦ by
       by_contra hall; push Not at hall
-      have hv0 : (v i).1 = 0 := by ext j; exact hall j
-      simpa [hv0] using (v i).2
+      have hv0 : (v i).val = 0 := by ext j; exact hall j
+      simpa [hv0] using (v i).property
     choose k hk using hstage; exact ⟨k, hk⟩
 
 lemma continuousAt_gaugeCoeff {α : Type*} [TopologicalSpace α]
@@ -459,13 +459,13 @@ private def bottAffineToFun (B : GeneralizedBottTower h)
     (k : ∀ i : Fin h, Fin (B.fiberDim i + 1)) : GeneralizedBottManifold B → BottModelSpace B := by
   classical
   refine GeneralizedBottManifold.lift
-    (fun v ↦ if ∀ i, (v i).1 (k i) ≠ 0 then bottAffineCoordRaw B k (fun i j ↦ (v i).1 j) else 0)
+    (fun v ↦ if ∀ i, (v i).val (k i) ≠ 0 then bottAffineCoordRaw B k (fun i j ↦ (v i).val j) else 0)
     fun c v ↦ ?_
-  have hiff : (∀ i, ((c • v) i).1 (k i) ≠ 0) ↔ (∀ i, (v i).1 (k i) ≠ 0) :=
+  have hiff : (∀ i, ((c • v) i).val (k i) ≠ 0) ↔ (∀ i, (v i).val (k i) ≠ 0) :=
     forall_congr' fun i ↦ by simp [gaugeSmul_apply, Circle.coe_ne_zero]
   split_ifs with h1 h2 h3
-  · have hraw : (fun i j ↦ ((c • v) i).1 j) =
-        torusActionRaw B (fun l ↦ (c l : ℂ)) (fun i j ↦ (v i).1 j) := by
+  · have hraw : (fun i j ↦ ((c • v) i).val j) =
+        torusActionRaw B (fun l ↦ (c l : ℂ)) (fun i j ↦ (v i).val j) := by
       ext i j; simp [torusActionRaw_def, GeneralizedBottTower.coe_gaugeFactor]
     rw [hraw]; exact bottAffineCoordRaw_torusActionRaw B k (fun l ↦ Circle.coe_ne_zero (c l)) _
   · exact absurd (hiff.mp h1) h2
@@ -473,8 +473,8 @@ private def bottAffineToFun (B : GeneralizedBottTower h)
   · rfl
 
 private lemma bottAffineToFun_mk (k : ∀ i : Fin h, Fin (B.fiberDim i + 1))
-    {v : BottSphereSpace B} (hv : ∀ i, (v i).1 (k i) ≠ 0) :
-    bottAffineToFun B k (mk v) = bottAffineCoordRaw B k (fun i j ↦ (v i).1 j) := by
+    {v : BottSphereSpace B} (hv : ∀ i, (v i).val (k i) ≠ 0) :
+    bottAffineToFun B k (mk v) = bottAffineCoordRaw B k (fun i j ↦ (v i).val j) := by
   unfold bottAffineToFun; rw [GeneralizedBottManifold.lift_mk]; split_ifs
   rfl
 
@@ -538,7 +538,7 @@ def normalizeRaw (B : GeneralizedBottTower h)
 lemma normalizeRaw_apply (B : GeneralizedBottTower h)
     (w : ∀ i : Fin h, Fin (B.fiberDim i + 1) → ℂ) (hw : ∀ i, ∃ j, w i j ≠ 0)
     (i : Fin h) (j : Fin (B.fiberDim i + 1)) :
-    (normalizeRaw B w hw i).1 j =
+    (normalizeRaw B w hw i).val j =
       torusActionRaw B (fun l ↦ (normScale B w l : ℂ)) w i j := by rfl
 
 lemma continuous_normScale {α : Type*} [TopologicalSpace α]
@@ -611,22 +611,23 @@ def bottAffineChart (B : GeneralizedBottTower h) (k : ∀ i : Fin h, Fin (B.fibe
   left_inv' p hp := by
     induction p using GeneralizedBottManifold.inductionOn with
     | h v =>
-      have hv : ∀ i, (v i).1 (k i) ≠ 0 := (mk_mem_bottAffineOpen_iff k v).mp hp
-      let z := bottAffineCoordRaw B k (fun i j ↦ (v i).1 j)
+      have hv : ∀ i, (v i).val (k i) ≠ 0 := (mk_mem_bottAffineOpen_iff k v).mp hp
+      let z := bottAffineCoordRaw B k (fun i j ↦ (v i).val j)
       rw [bottAffineToFun_mk k hv, bottAffineParam]
-      let g : Fin h → ℂ := gaugeCoeff B k (fun i j ↦ (v i).1 j)
-      have hins : insertRaw B k z = torusActionRaw B g (fun i j ↦ (v i).1 j) := by
+      let g : Fin h → ℂ := gaugeCoeff B k (fun i j ↦ (v i).val j)
+      have hins : insertRaw B k z = torusActionRaw B g (fun i j ↦ (v i).val j) := by
         ext i j; induction j using (k i).succAboveCases with
         | x => simp only [insertRaw_self]; exact (torusActionRaw_gaugeCoeff_self B k hv i).symm
         | p j => simp [z, bottAffineCoordRaw, g]
       let w := normalizeRaw B (insertRaw B k z) fun i ↦ ⟨k i, by simp⟩
       let ρ : Fin h → ℂ := fun l ↦ (normScale B (insertRaw B k z) l : ℂ) * g l
-      have hw_eq : ∀ i j, (w i).1 j = torusActionRaw B ρ (fun m n ↦ (v m).1 n) i j := fun i j ↦ by
-        calc (w i).1 j = torusActionRaw B (fun l ↦ (normScale B (insertRaw B k z) l : ℂ))
+      have hw_eq : ∀ i j, (w i).val j = torusActionRaw B ρ (fun m n ↦ (v m).val n) i j :=
+        fun i j ↦ by
+        calc (w i).val j = torusActionRaw B (fun l ↦ (normScale B (insertRaw B k z) l : ℂ))
               (insertRaw B k z) i j := rfl
           _ = torusActionRaw B (fun l ↦ (normScale B (insertRaw B k z) l : ℂ))
-              (torusActionRaw B g (fun m n ↦ (v m).1 n)) i j := by rw [hins]
-          _ = torusActionRaw B ρ (fun m n ↦ (v m).1 n) i j := by rw [torusActionRaw_mul]
+              (torusActionRaw B g (fun m n ↦ (v m).val n)) i j := by rw [hins]
+          _ = torusActionRaw B ρ (fun m n ↦ (v m).val n) i j := by rw [torusActionRaw_mul]
       have hρ_norm : ∀ i : Fin h, ‖ρ i‖ = 1 := by
         have haux : ∀ (m : ℕ) (hm : m < h), ‖ρ ⟨m, hm⟩‖ = 1 := fun m ↦ by
           induction m using Nat.strong_induction_on with
@@ -637,13 +638,13 @@ def bottAffineChart (B : GeneralizedBottTower h) (k : ∀ i : Fin h, Fin (B.fibe
               rw [prod_effExponent_eq_prod_lt B ρ m hm j, norm_prod]
               exact Finset.prod_eq_one fun l _ ↦ by
                 rw [norm_zpow, ih l.val l.isLt (lt_trans l.isLt hm), one_zpow]
-            have hnorm_eq : ‖(w i).1‖ = ‖ρ i‖ * ‖(v i).1‖ := by
+            have hnorm_eq : ‖(w i).val‖ = ‖ρ i‖ * ‖(v i).val‖ := by
               rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq,
                 ← Real.sqrt_sq (norm_nonneg (ρ i)), ← Real.sqrt_mul (sq_nonneg _), Finset.mul_sum]
               congr 1; refine Finset.sum_congr rfl fun j _ ↦ ?_
               rw [hw_eq i j, torusActionRaw_def, norm_mul, norm_mul, hprod_norm j, mul_one, mul_pow]
-            have h1 : ‖(w i).1‖ = 1 := mem_sphere_zero_iff_norm.mp (w i).2
-            have h2 : ‖(v i).1‖ = 1 := mem_sphere_zero_iff_norm.mp (v i).2
+            have h1 : ‖(w i).val‖ = 1 := mem_sphere_zero_iff_norm.mp (w i).property
+            have h2 : ‖(v i).val‖ = 1 := mem_sphere_zero_iff_norm.mp (v i).property
             rw [h1, h2, mul_one] at hnorm_eq; exact hnorm_eq.symm
         exact fun i ↦ haux i.val i.isLt
       let c : BottGaugeTorus h := fun i ↦ ⟨ρ i, mem_sphere_zero_iff_norm.mpr (hρ_norm i)⟩
@@ -654,14 +655,14 @@ def bottAffineChart (B : GeneralizedBottTower h) (k : ∀ i : Fin h, Fin (B.fibe
     let w := normalizeRaw B (insertRaw B k z) fun i ↦ ⟨k i, by simp⟩
     have hns : ∀ l, (normScale B (insertRaw B k z) l : ℂ) ≠ 0 := fun l ↦
       Complex.ofReal_ne_zero.mpr (ne_of_gt (normScale_pos B (fun m ↦ ⟨k m, by simp⟩) l))
-    have hw_nz : ∀ i, (w i).1 (k i) ≠ 0 := fun i ↦ by
+    have hw_nz : ∀ i, (w i).val (k i) ≠ 0 := fun i ↦ by
       change torusActionRaw B (fun l ↦ (normScale B (insertRaw B k z) l : ℂ))
         (insertRaw B k z) i (k i) ≠ 0
       rw [torusActionRaw_def]
       exact mul_ne_zero (mul_ne_zero (hns i)
         (Finset.prod_ne_zero_iff.mpr fun l _ ↦ zpow_ne_zero _ (hns l))) (by simp)
     rw [bottAffineParam, bottAffineToFun_mk k hw_nz]
-    have hraw : (fun i j ↦ (w i).1 j) =
+    have hraw : (fun i j ↦ (w i).val j) =
         torusActionRaw B (fun l ↦ (normScale B (insertRaw B k z) l : ℂ)) (insertRaw B k z) := rfl
     rw [hraw, bottAffineCoordRaw_torusActionRaw B k hns]
     have hgc : gaugeCoeff B k (insertRaw B k z) = fun _ ↦ 1 :=
@@ -673,15 +674,15 @@ def bottAffineChart (B : GeneralizedBottTower h) (k : ∀ i : Fin h, Fin (B.fibe
   continuousOn_toFun := by
     intro p hp; induction p using GeneralizedBottManifold.inductionOn with
     | h v =>
-      have hv : ∀ i, (v i).1 (k i) ≠ 0 := (mk_mem_bottAffineOpen_iff k v).mp hp
+      have hv : ∀ i, (v i).val (k i) ≠ 0 := (mk_mem_bottAffineOpen_iff k v).mp hp
       refine ContinuousAt.continuousWithinAt (continuousAt_lift _ ?_)
-      have hev : ∀ᶠ u in 𝓝 v, ∀ i, (u i).1 (k i) ≠ 0 :=
+      have hev : ∀ᶠ u in 𝓝 v, ∀ i, (u i).val (k i) ≠ 0 :=
         ((isOpen_bottAffineOpen k).preimage continuous_mk).mem_nhds hp
       have hcoord_cont : ContinuousAt
-          (fun u : BottSphereSpace B ↦ bottAffineCoordRaw B k (fun i j ↦ (u i).1 j)) v := by
+          (fun u : BottSphereSpace B ↦ bottAffineCoordRaw B k (fun i j ↦ (u i).val j)) v := by
         refine continuousAt_pi.mpr fun i ↦ continuousAt_pi.mpr fun j ↦ ?_
-        have hcomp : ∀ m n, ContinuousAt (fun u : BottSphereSpace B ↦ (u m).1 n) v := fun m n ↦
-          (((PiLp.continuous_apply 2 (fun _ ↦ ℂ) n).comp continuous_subtype_val).comp
+        have hcomp : ∀ m n, ContinuousAt (fun u : BottSphereSpace B ↦ (u m).val n) v := fun m n ↦
+          (((PiLp.continuous_apply 2 (fun _ ↦ ℂ) n).comp continuous_subtypeVal).comp
             (continuous_apply m)).continuousAt
         have hgc := continuousAt_gaugeCoeff B k hcomp hv
         exact ((hgc i).mul (tendsto_finsetProd _ fun l _ ↦
@@ -699,8 +700,8 @@ def bottAffineChart (B : GeneralizedBottTower h) (k : ∀ i : Fin h, Fin (B.fibe
     (z : BottModelSpace B) : (bottAffineChart B k).symm z = bottAffineParam B k z := by rfl
 
 theorem bottAffineChart_apply_mk (k : ∀ i : Fin h, Fin (B.fiberDim i + 1))
-    {v : BottSphereSpace B} (hv : ∀ i, (v i).1 (k i) ≠ 0) :
-    bottAffineChart B k (mk v) = bottAffineCoordRaw B k (fun i j ↦ (v i).1 j) :=
+    {v : BottSphereSpace B} (hv : ∀ i, (v i).val (k i) ≠ 0) :
+    bottAffineChart B k (mk v) = bottAffineCoordRaw B k (fun i j ↦ (v i).val j) :=
   bottAffineToFun_mk k hv
 
 theorem bottAffineParam_mem_bottAffineOpen_iff (k l : ∀ i : Fin h, Fin (B.fiberDim i + 1))
@@ -793,25 +794,25 @@ abbrev ProjectiveTorus (n : ℕ) : Type := Fin n → Circle
 noncomputable def projTorusSmulSphere {n : ℕ} (u : ProjectiveTorus n)
     (v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
     sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 :=
-  ⟨WithLp.toLp 2 (Fin.cases (v.1 0) fun r ↦ (u r : ℂ) * v.1 r.succ), by
+  ⟨WithLp.toLp 2 (Fin.cases (v.val 0) fun r ↦ (u r : ℂ) * v.val r.succ), by
     rw [mem_sphere_zero_iff_norm, EuclideanSpace.norm_eq]
-    have hv := mem_sphere_zero_iff_norm.mp v.2
+    have hv := mem_sphere_zero_iff_norm.mp v.property
     rw [EuclideanSpace.norm_eq] at hv; refine Eq.trans ?_ hv; congr 1
     exact Finset.sum_congr rfl fun j _ ↦ Fin.cases (by simp) (fun r ↦ by simp [Circle.norm_coe]) j⟩
 
 @[simp, grind =] lemma projTorusSmulSphere_apply_zero {n : ℕ} (u : ProjectiveTorus n)
     (v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
-    (projTorusSmulSphere u v).1 0 = v.1 0 := by rfl
+    (projTorusSmulSphere u v).val 0 = v.val 0 := by rfl
 
 @[simp, grind =] lemma projTorusSmulSphere_apply_succ {n : ℕ} (u : ProjectiveTorus n)
     (v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) (r : Fin n) :
-    (projTorusSmulSphere u v).1 r.succ = (u r : ℂ) * v.1 r.succ := by rfl
+    (projTorusSmulSphere u v).val r.succ = (u r : ℂ) * v.val r.succ := by rfl
 
 private lemma projTorusSmulSphere_smul_comm {n : ℕ} (u : ProjectiveTorus n) (c : sphere (0 : ℂ) 1)
     (v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
     projTorusSmulSphere u (c • v) = c • projTorusSmulSphere u v := by
   apply Subtype.ext; ext j; refine Fin.cases rfl (fun r ↦ ?_) j
-  change (u r : ℂ) * ((c : ℂ) * v.1 r.succ) = (c : ℂ) * ((u r : ℂ) * v.1 r.succ); ring
+  change (u r : ℂ) * ((c : ℂ) * v.val r.succ) = (c : ℂ) * ((u r : ℂ) * v.val r.succ); ring
 
 noncomputable instance instSMulProjectiveTorus {n : ℕ} :
     SMul (ProjectiveTorus n) (TauCeti.ComplexProjectiveSpace n) where
@@ -856,9 +857,9 @@ instance instContinuousSMulProjectiveTorus {n : ℕ} :
     refine (PiLp.continuous_toLp 2 (fun _ : Fin (n + 1) ↦ ℂ)).comp (continuous_pi fun j ↦ ?_)
     refine Fin.cases ?_ (fun r ↦ ?_) j
     · exact ((PiLp.continuous_apply 2 (fun _ ↦ ℂ) 0).comp
-        continuous_subtype_val).comp continuous_snd
-    · exact (continuous_subtype_val.comp ((continuous_apply r).comp continuous_fst)).mul
-        (((PiLp.continuous_apply 2 (fun _ ↦ ℂ) r.succ).comp continuous_subtype_val).comp
+        continuous_subtypeVal).comp continuous_snd
+    · exact (continuous_subtypeVal.comp ((continuous_apply r).comp continuous_fst)).mul
+        (((PiLp.continuous_apply 2 (fun _ ↦ ℂ) r.succ).comp continuous_subtypeVal).comp
           continuous_snd)
 
 /-- The canonical half-dimensional torus $\prod_{i=0}^{h-1} (S^1)^{n_i}$. -/
@@ -873,8 +874,8 @@ noncomputable instance instSMulBottTorus {h : ℕ} {B : GeneralizedBottTower h} 
       have hcomm : (fun i ↦ projTorusSmulSphere (u i) ((c • v) i)) =
           c • (fun i ↦ projTorusSmulSphere (u i) (v i)) := by
         funext i; apply Subtype.ext; ext j; refine Fin.cases rfl (fun r ↦ ?_) j
-        change (u i r : ℂ) * ((B.gaugeFactor c i r.succ : ℂ) * (v i).1 r.succ) =
-          (B.gaugeFactor c i r.succ : ℂ) * ((u i r : ℂ) * (v i).1 r.succ); ring
+        change (u i r : ℂ) * ((B.gaugeFactor c i r.succ : ℂ) * (v i).val r.succ) =
+          (B.gaugeFactor c i r.succ : ℂ) * ((u i r : ℂ) * (v i).val r.succ); ring
       rw [hcomm, GeneralizedBottManifold.mk_smul]
 
 @[simp, grind =]
@@ -911,11 +912,11 @@ instance instContinuousSMulBottTorus {h : ℕ} {B : GeneralizedBottTower h} :
       Continuous.subtype_mk ?_ _)
     refine (PiLp.continuous_toLp 2 (fun _ ↦ ℂ)).comp (continuous_pi fun j ↦ ?_)
     refine Fin.cases ?_ (fun r ↦ ?_) j
-    · exact ((PiLp.continuous_apply 2 (fun _ ↦ ℂ) 0).comp continuous_subtype_val).comp
+    · exact ((PiLp.continuous_apply 2 (fun _ ↦ ℂ) 0).comp continuous_subtypeVal).comp
         ((continuous_apply i).comp continuous_snd)
-    · exact (continuous_subtype_val.comp ((continuous_apply r).comp
+    · exact (continuous_subtypeVal.comp ((continuous_apply r).comp
         ((continuous_apply i).comp continuous_fst))).mul
-        (((PiLp.continuous_apply 2 (fun _ ↦ ℂ) r.succ).comp continuous_subtype_val).comp
+        (((PiLp.continuous_apply 2 (fun _ ↦ ℂ) r.succ).comp continuous_subtypeVal).comp
           ((continuous_apply i).comp continuous_snd))
 
 noncomputable instance instPiProjectiveTorusSMul {ι : Type*} {n : ι → ℕ} :
@@ -1087,8 +1088,8 @@ private lemma trivialBott_equiv_spec {n : Fin h → ℕ} (hn : ∀ i, 0 < n i) :
       fun c v ↦ funext fun i ↦ by
         refine (TauCeti.ComplexProjectiveSpace.mk_eq_mk_iff (n i) _ _).mpr
           ⟨⟨(c i : ℂ), mem_sphere_zero_iff_norm.mpr (Circle.norm_coe (c i))⟩, Subtype.ext ?_⟩
-        ext j; change (c i : ℂ) * (v i).1 j = (B₀.gaugeFactor c i j : ℂ) * (v i).1 j
-        exact congr_arg (· * (v i).1 j)
+        ext j; change (c i : ℂ) * (v i).val j = (B₀.gaugeFactor c i j : ℂ) * (v i).val j
+        exact congr_arg (· * (v i).val j)
           (congr_arg (fun z : Circle ↦ (z : ℂ)) (gaugeFactor_trivial (hn := hn) c i j).symm)
   let invFun : (∀ i : Fin h, TauCeti.ComplexProjectiveSpace (n i)) → GeneralizedBottManifold B₀ :=
     fun q ↦ GeneralizedBottManifold.mk fun i ↦
@@ -1109,7 +1110,7 @@ private lemma trivialBott_equiv_spec {n : Fin h → ℕ} (hn : ∀ i, 0 < n i) :
           (TauCeti.ComplexProjectiveSpace.mk_surjective (n i)
             (toFun (GeneralizedBottManifold.mk v) i)).choose_spec
         obtain ⟨c, hc⟩ := (TauCeti.ComplexProjectiveSpace.mk_eq_mk_iff (n i) _ _).mp heq.symm
-        let c' : Circle := ⟨(c⁻¹ : sphere (0 : ℂ) 1).1, (c⁻¹ : sphere (0 : ℂ) 1).2⟩
+        let c' : Circle := ⟨(c⁻¹ : sphere (0 : ℂ) 1).val, (c⁻¹ : sphere (0 : ℂ) 1).property⟩
         refine ⟨c', ?_⟩
         have hce : (⟨(c' : ℂ), mem_sphere_zero_iff_norm.mpr (Circle.norm_coe c')⟩ :
             sphere (0 : ℂ) 1) = c⁻¹ := Subtype.ext rfl
@@ -1121,8 +1122,8 @@ private lemma trivialBott_equiv_spec {n : Fin h → ℕ} (hn : ∀ i, 0 < n i) :
       choose c hc using hspec
       refine (GeneralizedBottManifold.mk_eq_mk_iff _ _).mpr ⟨c, funext fun i ↦ ?_⟩
       change (c • v) i = _; rw [← hc i]; apply Subtype.ext; ext j
-      change (B₀.gaugeFactor c i j : ℂ) * (v i).1 j = (c i : ℂ) * (v i).1 j
-      exact congr_arg (· * (v i).1 j)
+      change (B₀.gaugeFactor c i j : ℂ) * (v i).val j = (c i : ℂ) * (v i).val j
+      exact congr_arg (· * (v i).val j)
         (congr_arg (fun z : Circle ↦ (z : ℂ)) (gaugeFactor_trivial (hn := hn) c i j))
   have hright : Function.RightInverse invFun toFun := fun q ↦ funext fun i ↦
     (TauCeti.ComplexProjectiveSpace.mk_surjective (n i) (q i)).choose_spec
@@ -1136,14 +1137,14 @@ private lemma trivialBott_equiv_spec {n : Fin h → ℕ} (hn : ∀ i, 0 < n i) :
     let ji : Fin (n i) := j
     let vi : sphere (0 : EuclideanSpace ℂ (Fin (n i + 1))) 1 := v i
     have hch_lhs : TauCeti.ComplexProjectiveSpace.affineChart ki
-        (TauCeti.ComplexProjectiveSpace.mk (n i) vi) ji = vi.1 (ki.succAbove ji) / vi.1 ki := by
+        (TauCeti.ComplexProjectiveSpace.mk (n i) vi) ji = vi.val (ki.succAbove ji) / vi.val ki := by
       rw [TauCeti.ComplexProjectiveSpace.affineChart_apply,
         TauCeti.ComplexProjectiveSpace.ratio_mk]
     change TauCeti.ComplexProjectiveSpace.affineChart ki
         (TauCeti.ComplexProjectiveSpace.mk (n i) vi) ji = _
     rw [hch_lhs, GeneralizedBottManifold.bottAffineCoordRaw,
       GeneralizedBottManifold.torusActionRaw_def, gaugeCoeff_trivial]
-    have hprod : ∏ l : Fin h, GeneralizedBottManifold.gaugeCoeff B₀ k (fun m t ↦ (v m).1 t) l ^
+    have hprod : ∏ l : Fin h, GeneralizedBottManifold.gaugeCoeff B₀ k (fun m t ↦ (v m).val t) l ^
         B₀.effExponent i ((k i).succAbove j) l = 1 :=
       Finset.prod_eq_one fun l _ ↦ by rw [effExponent_trivial, zpow_zero]
     rw [hprod, mul_one, div_eq_inv_mul]; rfl
@@ -1237,7 +1238,7 @@ noncomputable def trivialBottWeakEquivariantDiffeomorph (n : Fin h → ℕ) (hn 
 private noncomputable def castSphereStage {m n : ℕ} (heq : m = n)
     (v : sphere (0 : EuclideanSpace ℂ (Fin (m + 1))) 1) :
     sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 :=
-  ⟨WithLp.toLp 2 (fun j : Fin (n + 1) ↦ v.1 (j.cast (congr_arg (· + 1) heq.symm))), by
+  ⟨WithLp.toLp 2 (fun j : Fin (n + 1) ↦ v.val (j.cast (congr_arg (· + 1) heq.symm))), by
     subst heq; simp⟩
 
 private lemma apply_cast_eq {ι : Type*} {d : ι → ℕ} {α : Type*} (f : ∀ i, Fin (d i) → α)
@@ -1295,8 +1296,8 @@ noncomputable def permuteWeakEquivariantDiffeomorph (B : GeneralizedBottTower h)
         funext i; apply Subtype.ext; ext j
         let jc : Fin (B'.fiberDim (σ.symm i) + 1) :=
           j.cast (congr_arg (· + 1) (congr_arg B.fiberDim (Equiv.apply_symm_apply σ i).symm))
-        change (B.gaugeFactor (fun m ↦ c (σ.symm m)) i j : ℂ) * (v (σ.symm i)).1 jc =
-          ((c • v) (σ.symm i)).1 jc
+        change (B.gaugeFactor (fun m ↦ c (σ.symm m)) i j : ℂ) * (v (σ.symm i)).val jc =
+          ((c • v) (σ.symm i)).val jc
         rw [gaugeSmul_apply]
         refine congr_arg (· * _) (congr_arg (fun z : Circle ↦ (z : ℂ)) ?_)
         have hcomp : (fun m ↦ c (σ.symm (σ m))) = c := funext fun m ↦ by simp
@@ -1311,8 +1312,8 @@ noncomputable def permuteWeakEquivariantDiffeomorph (B : GeneralizedBottTower h)
       fun c v ↦ by
         refine (GeneralizedBottManifold.mk_eq_mk_iff _ _).mpr ⟨fun i ↦ c (σ i), ?_⟩
         funext i; apply Subtype.ext; ext j
-        change (B'.gaugeFactor (fun m ↦ c (σ m)) i j : ℂ) * (v (σ i)).1 j =
-          (B.gaugeFactor c (σ i) j : ℂ) * (v (σ i)).1 j
+        change (B'.gaugeFactor (fun m ↦ c (σ m)) i j : ℂ) * (v (σ i)).val j =
+          (B.gaugeFactor c (σ i) j : ℂ) * (v (σ i)).val j
         rw [hgauge_perm]
   let e : GeneralizedBottManifold B' ≃ GeneralizedBottManifold B :=
     { toFun := toB, invFun := fromB
@@ -1367,7 +1368,7 @@ noncomputable def permuteWeakEquivariantDiffeomorph (B : GeneralizedBottTower h)
     induction p using GeneralizedBottManifold.inductionOn with
     | h v =>
       have hv := (GeneralizedBottManifold.mk_mem_bottAffineOpen_iff k v).mp hp
-      have hv' : ∀ m, (((permuteSphereEquiv B σ hσ).symm v) m).1 (k' m) ≠ 0 := fun m ↦ hv (σ m)
+      have hv' : ∀ m, (((permuteSphereEquiv B σ hσ).symm v) m).val (k' m) ≠ 0 := fun m ↦ hv (σ m)
       refine ⟨(GeneralizedBottManifold.mk_mem_bottAffineOpen_iff k' _).mpr hv', fun i ↦ ?_⟩
       ext j
       change GeneralizedBottManifold.bottAffineChart B' k'
@@ -1376,19 +1377,20 @@ noncomputable def permuteWeakEquivariantDiffeomorph (B : GeneralizedBottTower h)
         GeneralizedBottManifold.bottAffineChart_apply_mk k hv]
       simp only [GeneralizedBottManifold.bottAffineCoordRaw,
         GeneralizedBottManifold.torusActionRaw_def]
-      change GeneralizedBottManifold.gaugeCoeff B' k' (fun m ↦ (v (σ m)).1) i *
-          (∏ l : Fin h, GeneralizedBottManifold.gaugeCoeff B' k' (fun m ↦ (v (σ m)).1) l ^
-            B'.effExponent i ((k' i).succAbove j) l) * (v (σ i)).1 ((k' i).succAbove j) = _
-      have hprod : (∏ l : Fin h, GeneralizedBottManifold.gaugeCoeff B' k' (fun m ↦ (v (σ m)).1) l ^
+      change GeneralizedBottManifold.gaugeCoeff B' k' (fun m ↦ (v (σ m)).val) i *
+          (∏ l : Fin h, GeneralizedBottManifold.gaugeCoeff B' k' (fun m ↦ (v (σ m)).val) l ^
+            B'.effExponent i ((k' i).succAbove j) l) * (v (σ i)).val ((k' i).succAbove j) = _
+      have hprod : (∏ l : Fin h,
+        GeneralizedBottManifold.gaugeCoeff B' k' (fun m ↦ (v (σ m)).val) l ^
             B'.effExponent i ((k' i).succAbove j) l) =
-          ∏ l : Fin h, GeneralizedBottManifold.gaugeCoeff B k (fun m ↦ (v m).1) l ^
+          ∏ l : Fin h, GeneralizedBottManifold.gaugeCoeff B k (fun m ↦ (v m).val) l ^
             B.effExponent (σ i) ((k (σ i)).succAbove j) l :=
         (Finset.prod_congr rfl fun l _ ↦ by
-          rw [hgc_perm k (fun m ↦ (v m).1) l, heff_perm]; rfl).trans
+          rw [hgc_perm k (fun m ↦ (v m).val) l, heff_perm]; rfl).trans
           (Equiv.prod_comp σ fun l ↦
-            GeneralizedBottManifold.gaugeCoeff B k (fun m ↦ (v m).1) l ^
+            GeneralizedBottManifold.gaugeCoeff B k (fun m ↦ (v m).val) l ^
               B.effExponent (σ i) ((k (σ i)).succAbove j) l)
-      rw [hgc_perm k (fun m ↦ (v m).1) i, hprod]; rfl
+      rw [hgc_perm k (fun m ↦ (v m).val) i, hprod]; rfl
   let pullModel : BottModelSpace B → BottModelSpace B' := fun z m ↦ z (σ m)
   have hinv_diff : ContMDiff 𝓘(ℂ, BottModelSpace B) 𝓘(ℂ, BottModelSpace B') ∞ e.symm := by
     intro p; obtain ⟨k, hk⟩ := GeneralizedBottManifold.exists_mem_bottAffineOpen p
@@ -1427,7 +1429,7 @@ noncomputable def permuteWeakEquivariantDiffeomorph (B : GeneralizedBottTower h)
           rw [GeneralizedBottManifold.mk_mem_bottAffineOpen_iff]; intro i
           let w : sphere (0 : EuclideanSpace ℂ (Fin (B.fiberDim (σ (σ.symm i)) + 1))) 1 :=
             v (σ.symm i)
-          change w.1 ((k i).cast (congr_arg (· + 1)
+          change w.val ((k i).cast (congr_arg (· + 1)
             (congr_arg B.fiberDim (Equiv.apply_symm_apply σ i).symm))) ≠ 0
           have hk_eq : ∀ {a b : Fin h} (hab : a = b),
               (k b).cast (congr_arg (· + 1) (congr_arg B.fiberDim hab.symm)) = k a := by
@@ -1459,11 +1461,11 @@ noncomputable def permuteWeakEquivariantDiffeomorph (B : GeneralizedBottTower h)
             permuteTorusEquiv B σ hσ u • toB (GeneralizedBottManifold.mk v)
           rw [bottTorus_smul_mk]; change GeneralizedBottManifold.mk _ = GeneralizedBottManifold.mk _
           congr 1; funext i; apply Subtype.ext; ext j
-          change (projTorusSmulSphere (u (σ.symm i)) (v (σ.symm i))).1 (j.cast (congr_arg (· + 1)
+          change (projTorusSmulSphere (u (σ.symm i)) (v (σ.symm i))).val (j.cast (congr_arg (· + 1)
               (congr_arg B.fiberDim (Equiv.apply_symm_apply σ i).symm))) =
             (projTorusSmulSphere (permuteTorusEquiv B σ hσ u i)
               (castSphereStage (congr_arg B.fiberDim (Equiv.apply_symm_apply σ i))
-                (v (σ.symm i)))).1 j
+                (v (σ.symm i)))).val j
           exact Fin.cases rfl (fun _ ↦ rfl) j }
 
 end CanonicalDiffeomorphisms
@@ -1480,6 +1482,6 @@ theorem nontrivial_generalizedBottManifold_twoStage :
     ⟨EuclideanSpace.single ⟨1, by fin_cases i <;> decide⟩ 1, by simp⟩
   refine ⟨GeneralizedBottManifold.mk v₀, GeneralizedBottManifold.mk v₁, fun heq ↦ ?_⟩
   obtain ⟨c, hc⟩ := (GeneralizedBottManifold.mk_eq_mk_iff v₀ v₁).mp heq
-  have h0 := congr_arg (fun u : BottSphereSpace B ↦ (u 0).1 0) hc; simp [v₀, v₁] at h0
+  have h0 := congr_arg (fun u : BottSphereSpace B ↦ (u 0).val 0) hc; simp [v₀, v₁] at h0
 
 end PaperLib.AlgebraicTopology

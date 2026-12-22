@@ -57,6 +57,11 @@ derivative sandwich theorem, and global/local regular $C^2$ convergence of `C^3`
   `ContDiff.regular_convergence_on_compact_of_isOpen`,
   `ContDiff.regular_convergence_planar_ball_witness`,
   `ContDiff.not_tendstoUniformlyOn_fderiv_two_oscillatory_witness`.
+
+## References
+
+* Jeffrey W. Miller, *Asymptotic normality, concentration, and coverage of generalized
+  posteriors*, arXiv:1907.09611 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -750,7 +755,8 @@ private lemma tendstoUniformlyOn_compact_of_balls {V W : Type*} [PseudoMetricSpa
   obtain ⟨t, hcover⟩ := hK.elim_nhds_subcover' (fun x hx ↦ Metric.ball x (r x hx))
     (fun x hx ↦ Metric.ball_mem_nhds x (hr_pos x hx))
   intro U hU
-  filter_upwards [Filter.eventually_all.mpr fun x : t ↦ hballs x.1.1 x.1.2 U hU] with n hn y hyK
+  filter_upwards [Filter.eventually_all.mpr fun x : t ↦
+    hballs x.val.val x.val.property U hU] with n hn y hyK
   obtain ⟨x, hxt, hyx⟩ := Set.mem_iUnion₂.mp (hcover hyK); exact hn ⟨x, hxt⟩ y hyx
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]

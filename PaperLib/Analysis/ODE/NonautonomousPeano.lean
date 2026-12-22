@@ -43,6 +43,12 @@ Nonautonomous extension and maximal-interval theory for continuous ordinary diff
   `ODE.exists_isNonautODESolIco_of_compact_trap_of_continuousOn`.
 * `ODE.exists_isNonautODESolIco_timeDep_witness`,
   `ODE.not_exists_isNonautODESolIco_riccati_two`.
+
+## References
+
+* Jens Göbel, Dario Dennstädt, Lukas Lanza, Karl Worthmann, Thomas Berger, et al., *On Model
+  Predictive Funnel Control with Equilibrium Endpoint Constraints*, arXiv:2505.20090 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -57,6 +57,11 @@ minimizer whenever $\phi$ is strictly convex.
   `ProbabilityTheory.exists_not_bregmanPointwiseLoss_isotoneLSE_le_nonconvex`,
   `ProbabilityTheory.exists_ne_isotoneLSE_bregmanPointwiseLoss_le_non_strict`: concrete `Fin 2`
   benchmark and sharpness counterexamples for non-convex and non-strict generators.
+
+## References
+
+* Mario V. Wüthrich, Johanna Ziegel, *Isotonic Recalibration under a Low Signal-to-Noise Ratio*,
+  arXiv:2301.02692 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -500,13 +505,13 @@ section BenchmarksAndSharpness
 responses `(4, 1)`, `isotoneLSE` pools both entries to `5 / 2`, which strictly beats the
 competing positive isotonic fit `(2, 3)` under `qlikeLoss`. -/
 theorem qlikeLoss_isotoneLSE_fin_two_benchmark :
-    isotoneLSE (id : Fin 2 → Fin 2) (fun _ ↦ (1 : ℝ)) (fun j ↦ if j.1 = 0 then 4 else 1) =
+    isotoneLSE (id : Fin 2 → Fin 2) (fun _ ↦ (1 : ℝ)) (fun j ↦ if j.val = 0 then 4 else 1) =
         (fun _ ↦ (5 / 2 : ℝ)) ∧
-      ∑ j : Fin 2, qlikeLoss (if j.1 = 0 then (4 : ℝ) else 1) (5 / 2) <
-        ∑ j : Fin 2, qlikeLoss (if j.1 = 0 then (4 : ℝ) else 1) (if j.1 = 0 then 2 else 3) := by
+      ∑ j : Fin 2, qlikeLoss (if j.val = 0 then (4 : ℝ) else 1) (5 / 2) <
+        ∑ j : Fin 2, qlikeLoss (if j.val = 0 then (4 : ℝ) else 1) (if j.val = 0 then 2 else 3) := by
   let w : Fin 2 → ℝ := fun _ ↦ 1
-  let z : Fin 2 → ℝ := fun j ↦ if j.1 = 0 then 4 else 1
-  let g : Fin 2 → ℝ := fun j ↦ if j.1 = 0 then 2 else 3
+  let z : Fin 2 → ℝ := fun j ↦ if j.val = 0 then 4 else 1
+  let g : Fin 2 → ℝ := fun j ↦ if j.val = 0 then 2 else 3
   have hw : ∀ j, 0 < w j := fun _ ↦ zero_lt_one
   have hz : ∀ j, 0 < z j := fun j ↦ by fin_cases j <;> norm_num [z]
   have hg_pos : ∀ j, 0 < g j := fun j ↦ by fin_cases j <;> norm_num [g]
@@ -539,8 +544,8 @@ theorem exists_not_bregmanPointwiseLoss_isotoneLSE_le_nonconvex :
   let φ : ℝ → ℝ := fun u ↦ -(u ^ 2)
   let x : Fin 2 → Fin 2 := id
   let w : Fin 2 → ℝ := fun _ ↦ 1
-  let z : Fin 2 → ℝ := fun j ↦ (j.1 : ℝ)
-  let g : Fin 2 → ℝ := fun j ↦ 2 * (j.1 : ℝ)
+  let z : Fin 2 → ℝ := fun j ↦ (j.val : ℝ)
+  let g : Fin 2 → ℝ := fun j ↦ 2 * (j.val : ℝ)
   have hw : ∀ j, 0 < w j := fun _ ↦ zero_lt_one
   have hz_cone : z ∈ isotoneCone x := fun i j hij ↦ by
     fin_cases i <;> fin_cases j <;> first | exact absurd hij (by decide) | norm_num [z]
@@ -573,8 +578,8 @@ theorem exists_ne_isotoneLSE_bregmanPointwiseLoss_le_non_strict :
       g ≠ isotoneLSE x w z := by
   let x : Fin 2 → Fin 2 := id
   let w : Fin 2 → ℝ := fun _ ↦ 1
-  let z : Fin 2 → ℝ := fun j ↦ (j.1 : ℝ)
-  let g : Fin 2 → ℝ := fun j ↦ 2 * (j.1 : ℝ)
+  let z : Fin 2 → ℝ := fun j ↦ (j.val : ℝ)
+  let g : Fin 2 → ℝ := fun j ↦ 2 * (j.val : ℝ)
   have hw : ∀ j, 0 < w j := fun _ ↦ zero_lt_one
   have hz_cone : z ∈ isotoneCone x := fun i j hij ↦ by
     fin_cases i <;> fin_cases j <;> first | exact absurd hij (by decide) | norm_num [z]

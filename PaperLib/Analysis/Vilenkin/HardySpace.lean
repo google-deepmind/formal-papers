@@ -36,6 +36,11 @@ the complex Banach space `HardyOne m hm`, boundedness of radix-scale Fourier par
   `Vilenkin.HardyOne.tsum_of_summable`, `Vilenkin.HardyOne.constOne`,
   `Vilenkin.HardyOne.rademacherZero`: the complex Banach space `H_1(G_m)` with `CompleteSpace`,
   continuous `S_{M_k}` operators, and unit-norm witnesses.
+
+## References
+
+* G. Tutberidze, *A note on the strong convergence of partial sums with respect to Vilenkin
+  system*, arXiv:1802.00341 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

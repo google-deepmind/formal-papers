@@ -42,6 +42,11 @@ PaperLib.SimpleGraph.CordialLabeling.isCordial_iff_exists_isBisection_edgeBounda
   `PaperLib.SimpleGraph.CordialLabeling.isKCordial_three_top_fin_four`: unconditional $2$- and
   $3$-cordiality of `pathGraph n` for all `n : ℕ`, and separation of $3$-cordiality from
   cordiality on $K_4$.
+
+## References
+
+* Elliot Krop, Aryan Mittal, Michael C. Wigal, *The Cordiality Game and the Game Cordiality
+  Number*, arXiv:2403.18060 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -394,7 +399,7 @@ private lemma card_edgeFinset_induce_eq_card_internalEdges [Fintype V] [Decidabl
     #(G.induce (U : Set V)).edgeFinset = #(internalEdges G U) := by
   refine Finset.card_bij (fun e _ ↦ e.map Subtype.val) ?_ ?_ ?_
   · intro e he; induction e using Sym2.ind with | _ u v =>
-    rw [mem_edgeFinset] at he; exact (mk_mem_internalEdges G).mpr ⟨he, u.2, v.2⟩
+    rw [mem_edgeFinset] at he; exact (mk_mem_internalEdges G).mpr ⟨he, u.property, v.property⟩
   · intro e₁ _ e₂ _ heq; exact Sym2.map.injective Subtype.val_injective heq
   · intro e he; induction e using Sym2.ind with | _ u v =>
     obtain ⟨hadj, hu, hv⟩ := (mk_mem_internalEdges G).mp he
@@ -409,7 +414,7 @@ private lemma edgeBoundaryCard_induce_subtype_eq_filter [Fintype V] [DecidableEq
   · intro e he; induction e using Sym2.ind with | _ u v =>
     rw [mk_mem_edgeBoundaryFinset] at he; simp only [Finset.mem_subtype] at he
     rw [Sym2.map_mk, Finset.mem_inter, mk_mem_internalEdges, mk_mem_edgeBoundaryFinset]
-    exact ⟨⟨he.1, u.2, v.2⟩, he.1, he.2⟩
+    exact ⟨⟨he.1, u.property, v.property⟩, he.1, he.2⟩
   · intro e₁ _ e₂ _ heq; exact Sym2.map.injective Subtype.val_injective heq
   · intro e he; induction e using Sym2.ind with | _ u v =>
     rw [Finset.mem_inter, mk_mem_internalEdges, mk_mem_edgeBoundaryFinset] at he
@@ -532,13 +537,13 @@ variable {V W A B : Type*}
 /-- Sum edge labeling `e = s(u, v) ↦ f u + f v` on `G` induced by `f : V → A`. -/
 @[expose] def inducedSumEdgeLabeling [AddCommMonoid A] (G : SimpleGraph V) (f : V → A) :
     G.EdgeLabeling A :=
-  fun e ↦ Sym2.lift ⟨fun u v ↦ f u + f v, fun u v ↦ add_comm (f u) (f v)⟩ e.1
+  fun e ↦ Sym2.lift ⟨fun u v ↦ f u + f v, fun u v ↦ add_comm (f u) (f v)⟩ e.val
 
 /-- Definitional expansion of `PaperLib.SimpleGraph.CordialLabeling.inducedSumEdgeLabeling`. -/
 theorem inducedSumEdgeLabeling_def [AddCommMonoid A] (G : SimpleGraph V) (f : V → A)
     (e : G.edgeSet) :
     inducedSumEdgeLabeling G f e =
-      Sym2.lift ⟨fun u v ↦ f u + f v, fun u v ↦ add_comm (f u) (f v)⟩ e.1 := rfl
+      Sym2.lift ⟨fun u v ↦ f u + f v, fun u v ↦ add_comm (f u) (f v)⟩ e.val := rfl
 
 @[simp, grind =] theorem inducedSumEdgeLabeling_get [AddCommMonoid A] (G : SimpleGraph V)
     (f : V → A) {u v : V} (h : G.Adj u v) :
@@ -941,41 +946,41 @@ end CordialDefinitions
 section PathAndCompleteWitnesses
 
 private lemma card_filter_natCast_zmod_eq (m k : ℕ) [NeZero k] (c : ZMod k) :
-    #(Finset.univ.filter fun i : Fin m ↦ (i.1 : ZMod k) = c) =
+    #(Finset.univ.filter fun i : Fin m ↦ (i.val : ZMod k) = c) =
       if c.val < m % k then m / k + 1 else m / k := by
   have hk_pos : 0 < k := NeZero.pos k
   have hc_lt : c.val < k := ZMod.val_lt c
   have hm_div : k * (m / k) + m % k = m := Nat.div_add_mod m k
   symm; rw [← Fintype.card_fin (if c.val < m % k then m / k + 1 else m / k), ← Finset.card_univ]
-  refine Finset.card_bij (fun j _ ↦ ⟨k * j.1 + c.val, by
-      have hj := j.2; split_ifs at hj with hlt
-      · have hmul := Nat.mul_le_mul_left k (by omega : j.1 ≤ m / k); omega
-      · have hmul := Nat.mul_le_mul_left k (by omega : j.1 + 1 ≤ m / k)
+  refine Finset.card_bij (fun j _ ↦ ⟨k * j.val + c.val, by
+      have hj := j.isLt; split_ifs at hj with hlt
+      · have hmul := Nat.mul_le_mul_left k (by omega : j.val ≤ m / k); omega
+      · have hmul := Nat.mul_le_mul_left k (by omega : j.val + 1 ≤ m / k)
         rw [Nat.mul_add, Nat.mul_one] at hmul; omega⟩) ?_ ?_ ?_
   · intro j _
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Nat.cast_add, Nat.cast_mul,
       ZMod.natCast_self, zero_mul, zero_add, ZMod.natCast_zmod_val]
   · intro j₁ _ j₂ _ heq
-    have hval : k * j₁.1 + c.val = k * j₂.1 + c.val := congrArg Fin.val heq
+    have hval : k * j₁.val + c.val = k * j₂.val + c.val := congrArg Fin.val heq
     exact Fin.ext (Nat.eq_of_mul_eq_mul_left hk_pos (Nat.add_right_cancel hval))
   · intro i hi; rw [Finset.mem_filter] at hi
-    have hrem : i.1 % k = c.val := by rw [← ZMod.val_natCast, hi.2]
-    have hi_eq : k * (i.1 / k) + c.val = i.1 := by rw [← hrem, Nat.div_add_mod]
+    have hrem : i.val % k = c.val := by rw [← ZMod.val_natCast, hi.2]
+    have hi_eq : k * (i.val / k) + c.val = i.val := by rw [← hrem, Nat.div_add_mod]
     have hmod_lt : m % k < k := Nat.mod_lt m hk_pos
-    have hi_lt : i.1 / k < if c.val < m % k then m / k + 1 else m / k := by
-      have hi2 : i.1 < m := i.2; split_ifs with hlt
-      · by_contra hge; have hmul := Nat.mul_le_mul_left k (by omega : m / k + 1 ≤ i.1 / k)
+    have hi_lt : i.val / k < if c.val < m % k then m / k + 1 else m / k := by
+      have hi2 : i.val < m := i.isLt; split_ifs with hlt
+      · by_contra hge; have hmul := Nat.mul_le_mul_left k (by omega : m / k + 1 ≤ i.val / k)
         rw [Nat.mul_add, Nat.mul_one] at hmul; omega
-      · by_contra hge; have hmul := Nat.mul_le_mul_left k (by omega : m / k ≤ i.1 / k); omega
-    exact ⟨⟨i.1 / k, hi_lt⟩, Finset.mem_univ _, Fin.ext hi_eq⟩
+      · by_contra hge; have hmul := Nat.mul_le_mul_left k (by omega : m / k ≤ i.val / k); omega
+    exact ⟨⟨i.val / k, hi_lt⟩, Finset.mem_univ _, Fin.ext hi_eq⟩
 
 private lemma card_filter_equiv_natCast_zmod_le (m k : ℕ) [NeZero k] (π : ZMod k ≃ ZMod k)
     (a b : ZMod k) :
-    #(Finset.univ.filter fun i : Fin m ↦ π (i.1 : ZMod k) = a) ≤
-      #(Finset.univ.filter fun i : Fin m ↦ π (i.1 : ZMod k) = b) + 1 := by
+    #(Finset.univ.filter fun i : Fin m ↦ π (i.val : ZMod k) = a) ≤
+      #(Finset.univ.filter fun i : Fin m ↦ π (i.val : ZMod k) = b) + 1 := by
   have hrew : ∀ d : ZMod k,
-      (Finset.univ.filter fun i : Fin m ↦ π (i.1 : ZMod k) = d) =
-        Finset.univ.filter fun i : Fin m ↦ (i.1 : ZMod k) = π.symm d := fun d ↦ by
+      (Finset.univ.filter fun i : Fin m ↦ π (i.val : ZMod k) = d) =
+        Finset.univ.filter fun i : Fin m ↦ (i.val : ZMod k) = π.symm d := fun d ↦ by
     ext i; simp [π.eq_symm_apply]
   rw [hrew a, hrew b, card_filter_natCast_zmod_eq, card_filter_natCast_zmod_eq]; split_ifs <;> omega
 
@@ -983,9 +988,9 @@ private lemma edgeCount_inducedSumEdgeLabeling_pathGraph {A : Type*} [AddCommMon
     [DecidableEq A] (n : ℕ) (f : Fin n → A) (a : A) :
     (inducedSumEdgeLabeling (pathGraph n) f).edgeCount a =
       #(Finset.univ.filter fun i : Fin (n - 1) ↦
-        f ⟨i.1, by omega⟩ + f ⟨i.1 + 1, by omega⟩ = a) := by
+        f ⟨i.val, by omega⟩ + f ⟨i.val + 1, by omega⟩ = a) := by
   rw [EdgeLabeling.edgeCount_def]; symm
-  refine Finset.card_bij (fun i _ ↦ s(⟨i.1, by omega⟩, ⟨i.1 + 1, by omega⟩)) ?_ ?_ ?_
+  refine Finset.card_bij (fun i _ ↦ s(⟨i.val, by omega⟩, ⟨i.val + 1, by omega⟩)) ?_ ?_ ?_
   · intro i hi; rw [Finset.mem_filter] at hi
     rw [mem_edgeFinset, mem_edgeSet, labelGraph_inducedSumEdgeLabeling_adj]
     exact ⟨pathGraph_adj.mpr (Or.inl rfl), hi.2⟩
@@ -997,19 +1002,19 @@ private lemma edgeCount_inducedSumEdgeLabeling_pathGraph {A : Type*} [AddCommMon
     rw [mem_edgeFinset, mem_edgeSet, labelGraph_inducedSumEdgeLabeling_adj] at he
     obtain ⟨hadj, hsum⟩ := he
     rcases pathGraph_adj.mp hadj with huv | hvu
-    · have hv_eq : (⟨u.1 + 1, by omega⟩ : Fin n) = v := Fin.ext huv
-      refine ⟨⟨u.1, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
+    · have hv_eq : (⟨u.val + 1, by omega⟩ : Fin n) = v := Fin.ext huv
+      refine ⟨⟨u.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
       · rw [hv_eq]; exact hsum
       · rw [hv_eq]
-    · have hu_eq : (⟨v.1 + 1, by omega⟩ : Fin n) = u := Fin.ext hvu
-      refine ⟨⟨v.1, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
+    · have hu_eq : (⟨v.val + 1, by omega⟩ : Fin n) = u := Fin.ext hvu
+      refine ⟨⟨v.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
       · rw [hu_eq, add_comm]; exact hsum
       · rw [hu_eq, Sym2.eq_swap]
 
 /-- Explicit period-$4$ cordial vertex labeling `i ↦ (((i + 1) / 2 : ℕ) : ZMod 2)` of `pathGraph n`.
 -/
 @[expose] def pathGraphCordialLabeling (n : ℕ) (i : Fin n) : ZMod 2 :=
-  (((i.1 + 1) / 2 : ℕ) : ZMod 2)
+  (((i.val + 1) / 2 : ℕ) : ZMod 2)
 
 private lemma natCast_div_two_succ_zmod_two (m : ℕ) :
     ((((m + 1) / 2 : ℕ) : ZMod 2) = 0 ↔ (m : ZMod 4) = 0 ∨ (m : ZMod 4) = 3) ∧
@@ -1031,21 +1036,21 @@ theorem isCordialLabeling_pathGraphCordialLabeling (n : ℕ) :
   constructor
   · rw [isVertexCordialBalanced_iff_card_filter]
     have h0 : (Finset.univ.filter fun i : Fin n ↦ pathGraphCordialLabeling n i = 0) =
-        (Finset.univ.filter fun i : Fin n ↦ (i.1 : ZMod 4) = 0) ∪
-          (Finset.univ.filter fun i : Fin n ↦ (i.1 : ZMod 4) = 3) := by
+        (Finset.univ.filter fun i : Fin n ↦ (i.val : ZMod 4) = 0) ∪
+          (Finset.univ.filter fun i : Fin n ↦ (i.val : ZMod 4) = 3) := by
       ext i; rw [Finset.mem_filter, Finset.mem_union, Finset.mem_filter, Finset.mem_filter]
-      simpa [pathGraphCordialLabeling] using (natCast_div_two_succ_zmod_two i.1).1
+      simpa [pathGraphCordialLabeling] using (natCast_div_two_succ_zmod_two i.val).1
     have h1 : (Finset.univ.filter fun i : Fin n ↦ pathGraphCordialLabeling n i = 1) =
-        (Finset.univ.filter fun i : Fin n ↦ (i.1 : ZMod 4) = 1) ∪
-          (Finset.univ.filter fun i : Fin n ↦ (i.1 : ZMod 4) = 2) := by
+        (Finset.univ.filter fun i : Fin n ↦ (i.val : ZMod 4) = 1) ∪
+          (Finset.univ.filter fun i : Fin n ↦ (i.val : ZMod 4) = 2) := by
       ext i; rw [Finset.mem_filter, Finset.mem_union, Finset.mem_filter, Finset.mem_filter]
-      simpa [pathGraphCordialLabeling] using (natCast_div_two_succ_zmod_two i.1).2
-    have hd03 : Disjoint (Finset.univ.filter fun i : Fin n ↦ (i.1 : ZMod 4) = 0)
-        (Finset.univ.filter fun i : Fin n ↦ (i.1 : ZMod 4) = 3) :=
+      simpa [pathGraphCordialLabeling] using (natCast_div_two_succ_zmod_two i.val).2
+    have hd03 : Disjoint (Finset.univ.filter fun i : Fin n ↦ (i.val : ZMod 4) = 0)
+        (Finset.univ.filter fun i : Fin n ↦ (i.val : ZMod 4) = 3) :=
       Finset.disjoint_left.mpr fun i hi0 hi3 ↦
         absurd ((Finset.mem_filter.mp hi0).2.symm.trans (Finset.mem_filter.mp hi3).2) (by decide)
-    have hd12 : Disjoint (Finset.univ.filter fun i : Fin n ↦ (i.1 : ZMod 4) = 1)
-        (Finset.univ.filter fun i : Fin n ↦ (i.1 : ZMod 4) = 2) :=
+    have hd12 : Disjoint (Finset.univ.filter fun i : Fin n ↦ (i.val : ZMod 4) = 1)
+        (Finset.univ.filter fun i : Fin n ↦ (i.val : ZMod 4) = 2) :=
       Finset.disjoint_left.mpr fun i hi1 hi2 ↦
         absurd ((Finset.mem_filter.mp hi1).2.symm.trans (Finset.mem_filter.mp hi2).2) (by decide)
     have hc0 : #(Finset.univ.filter fun i : Fin n ↦ pathGraphCordialLabeling n i = 0) =
@@ -1067,13 +1072,14 @@ theorem isCordialLabeling_pathGraphCordialLabeling (n : ℕ) :
     rw [edgeCount_inducedSumEdgeLabeling_pathGraph, edgeCount_inducedSumEdgeLabeling_pathGraph]
     have hstep : ∀ d : ZMod 2,
         (Finset.univ.filter fun i : Fin (n - 1) ↦
-          pathGraphCordialLabeling n ⟨i.1, by omega⟩ +
-            pathGraphCordialLabeling n ⟨i.1 + 1, by omega⟩ = d) =
+          pathGraphCordialLabeling n ⟨i.val, by omega⟩ +
+            pathGraphCordialLabeling n ⟨i.val + 1, by omega⟩ = d) =
           Finset.univ.filter fun i : Fin (n - 1) ↦
-            Equiv.addRight (1 : ZMod 2) (i.1 : ZMod 2) = d := fun d ↦ by
+            Equiv.addRight (1 : ZMod 2) (i.val : ZMod 2) = d := fun d ↦ by
       ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, pathGraphCordialLabeling,
         ← Nat.cast_add]
-      rw [show (i.1 + 1) / 2 + (i.1 + 1 + 1) / 2 = i.1 + 1 by omega, Nat.cast_add, Nat.cast_one]
+      rw [show (i.val + 1) / 2 + (i.val + 1 + 1) / 2 =
+          i.val + 1 by omega, Nat.cast_add, Nat.cast_one]
       rfl
     rw [hstep a, hstep b]
     exact card_filter_equiv_natCast_zmod_le (n - 1) 2 (Equiv.addRight 1) a b
@@ -1083,7 +1089,7 @@ theorem isCordial_pathGraph (n : ℕ) : IsCordial (pathGraph n) :=
   ⟨pathGraphCordialLabeling n, isCordialLabeling_pathGraphCordialLabeling n⟩
 
 /-- Explicit period-$3$ vertex labeling `i ↦ (i : ZMod 3)` of `pathGraph n`. -/
-@[expose] def pathGraphThreeCordialLabeling (n : ℕ) (i : Fin n) : ZMod 3 := (i.1 : ZMod 3)
+@[expose] def pathGraphThreeCordialLabeling (n : ℕ) (i : Fin n) : ZMod 3 := (i.val : ZMod 3)
 
 /-- `PaperLib.SimpleGraph.CordialLabeling.pathGraphThreeCordialLabeling n` is a $3$-cordial labeling
 of `pathGraph n` for every `n`. -/
@@ -1093,7 +1099,7 @@ theorem isKCordialLabeling_three_pathGraphThreeCordialLabeling (n : ℕ) :
   · rw [isVertexCordialBalanced_iff_card_filter]; intro a b
     have hrew : ∀ d : ZMod 3,
         (Finset.univ.filter fun v : Fin n ↦ pathGraphThreeCordialLabeling n v = d) =
-          Finset.univ.filter fun v : Fin n ↦ Equiv.refl (ZMod 3) (v.1 : ZMod 3) = d :=
+          Finset.univ.filter fun v : Fin n ↦ Equiv.refl (ZMod 3) (v.val : ZMod 3) = d :=
       fun d ↦ by ext v; rfl
     rw [hrew a, hrew b]
     exact card_filter_equiv_natCast_zmod_le n 3 (Equiv.refl (ZMod 3)) a b
@@ -1105,9 +1111,9 @@ theorem isKCordialLabeling_three_pathGraphThreeCordialLabeling (n : ℕ) :
     rw [edgeCount_inducedSumEdgeLabeling_pathGraph, edgeCount_inducedSumEdgeLabeling_pathGraph]
     have hstep : ∀ d : ZMod 3,
         (Finset.univ.filter fun i : Fin (n - 1) ↦
-          pathGraphThreeCordialLabeling n ⟨i.1, by omega⟩ +
-            pathGraphThreeCordialLabeling n ⟨i.1 + 1, by omega⟩ = d) =
-          Finset.univ.filter fun i : Fin (n - 1) ↦ π (i.1 : ZMod 3) = d := fun d ↦ by
+          pathGraphThreeCordialLabeling n ⟨i.val, by omega⟩ +
+            pathGraphThreeCordialLabeling n ⟨i.val + 1, by omega⟩ = d) =
+          Finset.univ.filter fun i : Fin (n - 1) ↦ π (i.val : ZMod 3) = d := fun d ↦ by
       ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and,
         pathGraphThreeCordialLabeling, π, Equiv.coe_fn_mk, Nat.cast_add, Nat.cast_one]
       constructor <;> (intro h; rw [← h]; ring)

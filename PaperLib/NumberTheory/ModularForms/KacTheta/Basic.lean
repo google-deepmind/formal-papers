@@ -1,11 +1,12 @@
 module
 
 public import PaperLib.Analysis.MacdonaldPolynomialsAt.QPochhammer
+public import PaperLib.NumberTheory.ModularForms.MumfordTheta.Basic
 public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.NumberTheory.ModularForms.DedekindEta
 public import Mathlib.NumberTheory.ModularForms.JacobiTheta.TwoVariable
-import PaperLib.Analysis.QCalculus.QGauss
+import PaperLib.NumberTheory.QSeries.ThetaAsymptotics
 import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
@@ -17,7 +18,8 @@ import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 This module develops Kac's automorphic slash action on functions of
 $(\tau, z, t) \in \mathbb{H} \times V \times \mathbb{C}$, the extended Dedekind eta function,
 level-$m$ Kac theta functions, and Mumford theta functions with integer characteristics, proved
-entirely under standard Lean axioms.
+entirely under standard Lean axioms. Both theta families are factored through the canonical
+characteristic carrier `PaperLib.UpperHalfPlane.jacobiThetaChar`.
 
 1. **Kac's automorphic slash action** (`ModularForm.kacSlash`): algebraic laws (linearity,
    multiplicativity with additive weight, division, powers) and cocycle laws for even integer
@@ -26,32 +28,40 @@ entirely under standard Lean axioms.
    $\tilde{\eta}(\tau, t) = e^{\pi i t}\eta(\tau)$ and its nonvanishing on
    $\mathbb{H} \times \mathbb{C}$.
 3. **Level-$m$ Kac theta functions** (`ModularForm.kacTheta`, `ModularForm.extendedKacTheta`):
-   convergence, reduction to `jacobiTheta₂`, periodicity modulo $2m$, reflection $z \mapsto -z$,
-   and elliptic shifts $z \mapsto z + c$ and $z \mapsto z + c\tau$ for $c m \in \mathbb{Z}$.
+   bridges to `PaperLib.UpperHalfPlane.jacobiThetaChar` and `jacobiTheta₂`, convergence,
+   periodicity modulo $2m$, reflection $z \mapsto -z$, and elliptic shifts $z \mapsto z + c$ and
+   $z \mapsto z + c\tau$ for $c m \in \mathbb{Z}$.
 4. **Mumford theta functions** (`ModularForm.mumfordTheta`, `ModularForm.extendedMumfordTheta`):
-   convergence, reduction to `jacobiTheta₂`, reflection parity, characteristic shifts, Jacobi
-   triple product expansions via `QCalculus.tsum_jacobi_triple_product_pos` and
-   `TauCeti.qPochhammerInf`, the Dedekind eta quotient formula for $(1, 1)$, and nonvanishing
-   criteria off the half-lattice zero loci.
+   bridges to `PaperLib.UpperHalfPlane.jacobiThetaChar` and `jacobiTheta₂`, convergence, reflection
+   parity, characteristic shifts, Jacobi triple product expansions via `TauCeti.qPochhammerInf`,
+   the Dedekind eta quotient formula for $(1, 1)$, and nonvanishing criteria off the half-lattice
+   zero loci.
 
 ## Main declarations
 
 - `ModularForm.kacSlash`, `ModularForm.kacSlash_mul_of_even`, `ModularForm.kacSlash_zero_mul`,
   `ModularForm.kacSlash_S_mul_T_sq_mul_S`, `ModularForm.extendedEta`,
   `ModularForm.extendedEta_ne_zero`.
-- `ModularForm.kacTheta`, `ModularForm.extendedKacTheta`, `ModularForm.summable_kacTheta_term`,
+- `ModularForm.kacTheta`, `ModularForm.kacTheta_eq_jacobiThetaChar`,
+  `ModularForm.extendedKacTheta`, `ModularForm.summable_kacTheta_term`,
   `ModularForm.kacTheta_eq_jacobiTheta₂`, `ModularForm.kacTheta_add_two_mul`,
   `ModularForm.kacTheta_mod`, `ModularForm.kacTheta_neg_z`, `ModularForm.kacTheta_z_add`,
   `ModularForm.kacTheta_z_add_mul_tau`.
-- `ModularForm.mumfordTheta`, `ModularForm.extendedMumfordTheta`,
-  `ModularForm.summable_mumfordTheta_term`, `ModularForm.mumfordTheta_eq_jacobiTheta₂`,
-  `ModularForm.mumfordTheta_neg_z`, `ModularForm.mumfordTheta_eq_qPochhammerInf`,
-  `ModularForm.mumfordTheta_eq_tprod`, `ModularForm.mumfordTheta_eq_tprod_of_zero_or_one`,
-  `ModularForm.mumfordTheta_one_one_eq_tprod`,
+- `ModularForm.mumfordTheta`, `ModularForm.mumfordTheta_eq_jacobiThetaChar`,
+  `ModularForm.extendedMumfordTheta`, `ModularForm.summable_mumfordTheta_term`,
+  `ModularForm.mumfordTheta_eq_jacobiTheta₂`, `ModularForm.mumfordTheta_neg_z`,
+  `ModularForm.mumfordTheta_eq_qPochhammerInf`, `ModularForm.mumfordTheta_eq_tprod`,
+  `ModularForm.mumfordTheta_eq_tprod_of_zero_or_one`, `ModularForm.mumfordTheta_one_one_eq_tprod`,
   `ModularForm.tprod_eq_extendedMumfordTheta_one_one`,
   `ModularForm.tprod_eq_mumfordTheta_one_one_div_eta`, `ModularForm.mumfordTheta_ne_zero`,
   `ModularForm.mumfordTheta_one_one_ne_zero`, `ModularForm.mumfordTheta_zero_one_ne_zero`,
   `ModularForm.mumfordTheta_zero_zero_ne_zero`.
+
+## References
+
+* Minoru Wakimoto, *A note on modular properties of non-principal and non-coprincipal admissible
+  $C^{(1)}_2$-modules of integer level*, arXiv:2512.10556 (2025) (source licensed under CC0
+  1.0).
 -/
 
 public noncomputable section
@@ -89,10 +99,10 @@ theorem kacSlash_apply (ℓ : ℂ) (Q : V → ℂ) (A : SL(2, ℤ)) (F : ℍ →
 
 private lemma denom_SL_T_zpow (n : ℤ) (τ : ℍ) :
     denom (ModularGroup.T ^ n : SL(2, ℤ)) τ = 1 := by
-  have h10 : (ModularGroup.T ^ n).1 1 0 = 0 := by rw [ModularGroup.coe_T_zpow]; rfl
-  have h11 : (ModularGroup.T ^ n).1 1 1 = 1 := by rw [ModularGroup.coe_T_zpow]; rfl
+  have h10 : (ModularGroup.T ^ n).val 1 0 = 0 := by rw [ModularGroup.coe_T_zpow]; rfl
+  have h11 : (ModularGroup.T ^ n).val 1 1 = 1 := by rw [ModularGroup.coe_T_zpow]; rfl
   rw [ModularGroup.denom_apply]
-  change ((ModularGroup.T ^ n).1 1 0 : ℂ) * (τ : ℂ) + ((ModularGroup.T ^ n).1 1 1 : ℂ) = 1
+  change ((ModularGroup.T ^ n).val 1 0 : ℂ) * (τ : ℂ) + ((ModularGroup.T ^ n).val 1 1 : ℂ) = 1
   simp [h10, h11]
 
 private lemma denom_SL_mul (A B : SL(2, ℤ)) (τ : ℍ) :
@@ -112,7 +122,7 @@ private lemma denom_SL_cocycle_t_shift (A B : SL(2, ℤ)) (τ : ℍ) :
   have hAB : ∀ j : Fin 2, ((A * B) 1 j : ℂ) =
       (A 1 0 : ℂ) * (B 0 j : ℂ) + (A 1 1 : ℂ) * (B 1 j : ℂ) := fun j ↦ by
     have h : (A * B) 1 j = A 1 0 * B 0 j + A 1 1 * B 1 j := by
-      change (A.1 * B.1) 1 j = _; simp [Matrix.mul_apply, Fin.sum_univ_two]
+      change (A.val * B.val) 1 j = _; simp [Matrix.mul_apply, Fin.sum_univ_two]
     exact_mod_cast h
   have hdAB : denom A (B • τ : ℍ) * denom B τ =
       ((A 1 0 : ℂ) * (B 0 0 : ℂ) + (A 1 1 : ℂ) * (B 1 0 : ℂ)) * (τ : ℂ) +
@@ -133,7 +143,7 @@ theorem kacSlash_T_zpow (ℓ : ℂ) (Q : V → ℂ) (n : ℤ) (F : ℍ → V →
     (τ : ℍ) (z : V) (t : ℂ) :
     kacSlash ℓ Q (ModularGroup.T ^ n) F τ z t = F ((n : ℝ) +ᵥ τ) z t := by
   have h10 : ((ModularGroup.T ^ n) 1 0 : ℂ) = 0 := by
-    exact_mod_cast (by rw [ModularGroup.coe_T_zpow]; rfl : (ModularGroup.T ^ n).1 1 0 = 0)
+    exact_mod_cast (by rw [ModularGroup.coe_T_zpow]; rfl : (ModularGroup.T ^ n).val 1 0 = 0)
   rw [kacSlash_apply, denom_SL_T_zpow, h10, UpperHalfPlane.modular_T_zpow_smul]; simp
 
 /-- Action of `ModularGroup.T` under `kacSlash`. -/
@@ -192,7 +202,7 @@ theorem kacSlash_div (ℓ₁ ℓ₂ : ℂ) (Q : V → ℂ) (A : SL(2, ℤ)) (F G
 theorem kacSlash_pow (ℓ : ℂ) (Q : V → ℂ) (A : SL(2, ℤ)) (F : ℍ → V → ℂ → ℂ) (n : ℕ) :
     kacSlash ((n : ℂ) * ℓ) Q A (F ^ n) = (kacSlash ℓ Q A F) ^ n := by
   ext τ z t
-  simp only [kacSlash_apply, Pi.pow_apply, mul_pow, ← Complex.exp_nat_mul]; congr 2; ring
+  simp only [kacSlash_apply, Pi.pow_apply, mul_pow, ← Complex.exp_natCast_mul]; congr 2; ring
 
 /-- Compatibility of `kacSlash` with integer powers. -/
 theorem kacSlash_zpow (ℓ : ℂ) (Q : V → ℂ) (A : SL(2, ℤ)) (F : ℍ → V → ℂ → ℂ) (n : ℤ) :
@@ -202,7 +212,7 @@ theorem kacSlash_zpow (ℓ : ℂ) (Q : V → ℂ) (A : SL(2, ℤ)) (F : ℍ → 
       (F (A • τ) ((denom A τ)⁻¹ • z) (t - (A 1 0 : ℂ) * Q z / (2 * denom A τ))) ^ n =
     (cexp (-(ℓ / 2) * Complex.log (denom A τ)) *
       F (A • τ) ((denom A τ)⁻¹ • z) (t - (A 1 0 : ℂ) * Q z / (2 * denom A τ))) ^ n
-  rw [mul_zpow, ← Complex.exp_int_mul]; congr 2; ring
+  rw [mul_zpow, ← Complex.exp_intCast_mul]; congr 2; ring
 
 /-- Pointwise cocycle law for `kacSlash` whenever the exponential automorphy factor splits. -/
 theorem kacSlash_mul_of_exp_eq (ℓ : ℂ) {Q : V → ℂ}
@@ -241,7 +251,7 @@ theorem kacSlash_mul_of_even (k : ℤ) {Q : V → ℂ}
   refine kacSlash_mul_of_exp_eq (2 * (k : ℂ)) hQ A B F τ z t ?_
   have h1 : ∀ w : ℂ, w ≠ 0 → cexp (-(2 * (k : ℂ) / 2) * Complex.log w) = w ^ (-k) := fun w hw ↦ by
     rw [show -(2 * (k : ℂ) / 2) * Complex.log w = ((-k : ℤ) : ℂ) * Complex.log w by
-      push_cast; ring, Complex.exp_int_mul, Complex.exp_log hw]
+      push_cast; ring, Complex.exp_intCast_mul, Complex.exp_log hw]
   rw [h1 _ (denom_ne_zero _ τ), h1 _ (denom_ne_zero _ (B • τ)), h1 _ (denom_ne_zero _ τ),
     denom_SL_mul A B τ, mul_zpow]
 
@@ -345,24 +355,47 @@ theorem extendedEta_ne_zero (τ : ℍ) (t : ℂ) : extendedEta τ t ≠ 0 :=
 
 /-- The level-$m$ Kac theta function
 $\theta_{j, m}(\tau, z) = \sum_{n \in \mathbb{Z}} \exp\bigl(2\pi i m (n + j/(2m)) z +
-2\pi i m (n + j/(2m))^2 \tau\bigr)$. -/
+2\pi i m (n + j/(2m))^2 \tau\bigr)$, factored onto `PaperLib.UpperHalfPlane.jacobiThetaChar`
+(and equal to `0` at $m = 0$, matching the non-summable constant series). -/
 def kacTheta (j : ℤ) (m : ℕ) (τ : ℍ) (z : ℂ) : ℂ :=
-  ∑' n : ℤ, cexp
-    (2 * π * I * (m : ℂ) * ((n : ℂ) + (j : ℂ) / (2 * (m : ℂ))) * z +
-      2 * π * I * (m : ℂ) * ((n : ℂ) + (j : ℂ) / (2 * (m : ℂ))) ^ 2 * (τ : ℂ))
+  if hm : 0 < m then
+    PaperLib.UpperHalfPlane.jacobiThetaChar ((j : ℂ) / (2 * (m : ℂ))) 0
+      (PaperLib.UpperHalfPlane.scalePos (2 * (m : ℝ)) (by positivity) τ) ((m : ℂ) * z)
+  else 0
 
-theorem kacTheta_def (j : ℤ) (m : ℕ) :
-    kacTheta j m = fun (τ : ℍ) z ↦
-      ∑' n : ℤ, cexp
-        (2 * π * I * (m : ℂ) * ((n : ℂ) + (j : ℂ) / (2 * (m : ℂ))) * z +
-          2 * π * I * (m : ℂ) * ((n : ℂ) + (j : ℂ) / (2 * (m : ℂ))) ^ 2 * (τ : ℂ)) := by rfl
+/-- Bridge expressing `ModularForm.kacTheta` at positive level $m > 0$ in terms of the canonical
+characteristic carrier `PaperLib.UpperHalfPlane.jacobiThetaChar`. -/
+theorem kacTheta_eq_jacobiThetaChar {m : ℕ} (hm : 0 < m) (j : ℤ) (τ : ℍ) (z : ℂ) :
+    kacTheta j m τ z =
+      PaperLib.UpperHalfPlane.jacobiThetaChar ((j : ℂ) / (2 * (m : ℂ))) 0
+        (PaperLib.UpperHalfPlane.scalePos (2 * (m : ℝ)) (by positivity) τ) ((m : ℂ) * z) := by
+  simp [kacTheta, hm]
+
+private lemma not_summable_const_one_int : ¬ Summable (fun _ : ℤ ↦ (1 : ℂ)) := fun h ↦ by
+  have hfin : Finite ℤ := Finite.of_summable_const (by norm_num : (0 : ℝ) < 1)
+    (by simpa using h.norm)
+  exact not_finite ℤ
 
 @[simp]
 theorem kacTheta_apply (j : ℤ) (m : ℕ) (τ : ℍ) (z : ℂ) :
     kacTheta j m τ z =
       ∑' n : ℤ, cexp
         (2 * π * I * (m : ℂ) * ((n : ℂ) + (j : ℂ) / (2 * (m : ℂ))) * z +
-          2 * π * I * (m : ℂ) * ((n : ℂ) + (j : ℂ) / (2 * (m : ℂ))) ^ 2 * (τ : ℂ)) := by rfl
+          2 * π * I * (m : ℂ) * ((n : ℂ) + (j : ℂ) / (2 * (m : ℂ))) ^ 2 * (τ : ℂ)) := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp [kacTheta, tsum_eq_zero_of_not_summable not_summable_const_one_int]
+  · rw [kacTheta_eq_jacobiThetaChar hm,
+      ← (PaperLib.UpperHalfPlane.hasSum_jacobiThetaChar ((j : ℂ) / (2 * (m : ℂ))) 0
+        (PaperLib.UpperHalfPlane.scalePos (2 * (m : ℝ)) (by positivity) τ) ((m : ℂ) * z)).tsum_eq]
+    refine tsum_congr fun n ↦ ?_
+    rw [PaperLib.UpperHalfPlane.coe_scalePos]; push_cast; congr 1; ring
+
+theorem kacTheta_def (j : ℤ) (m : ℕ) :
+    kacTheta j m = fun (τ : ℍ) z ↦
+      ∑' n : ℤ, cexp
+        (2 * π * I * (m : ℂ) * ((n : ℂ) + (j : ℂ) / (2 * (m : ℂ))) * z +
+          2 * π * I * (m : ℂ) * ((n : ℂ) + (j : ℂ) / (2 * (m : ℂ))) ^ 2 * (τ : ℂ)) :=
+  funext fun τ ↦ funext fun z ↦ kacTheta_apply j m τ z
 
 /-- The extended level-$m$ Kac theta function
 $\Theta_{j, m}(\tau, z, t) = e^{\pi i m t} \theta_{j, m}(\tau, z)$. -/
@@ -377,27 +410,14 @@ theorem extendedKacTheta_def (j : ℤ) (m : ℕ) :
 theorem extendedKacTheta_apply (j : ℤ) (m : ℕ) (τ : ℍ) (z t : ℂ) :
     extendedKacTheta j m τ z t = cexp (π * I * (m : ℂ) * t) * kacTheta j m τ z := by rfl
 
-private lemma im_two_mul_nat_mul_pos {m : ℕ} (hm : 0 < m) (τ : ℍ) :
-    0 < (2 * (m : ℂ) * (τ : ℂ)).im := by
-  rw [show (2 * (m : ℂ) * (τ : ℂ)).im = 2 * (m : ℝ) * τ.im by simp]
-  have : (0 : ℝ) < m := Nat.cast_pos.mpr hm
-  positivity [τ.im_pos]
-
-private lemma kacTheta_term_eq {m : ℕ} (hm : 0 < m) (j : ℤ) (τ : ℍ) (z : ℂ) (n : ℤ) :
-    cexp (2 * π * I * (m : ℂ) * ((n : ℂ) + (j : ℂ) / (2 * (m : ℂ))) * z +
-        2 * π * I * (m : ℂ) * ((n : ℂ) + (j : ℂ) / (2 * (m : ℂ))) ^ 2 * (τ : ℂ)) =
-      cexp (π * I * (j : ℂ) ^ 2 * (τ : ℂ) / (2 * (m : ℂ)) + π * I * (j : ℂ) * z) *
-        jacobiTheta₂_term n ((m : ℂ) * z + (j : ℂ) * (τ : ℂ)) (2 * (m : ℂ) * (τ : ℂ)) := by
-  have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
-  rw [jacobiTheta₂_term, ← Complex.exp_add]; congr 1; field_simp [hm0]; ring
-
 /-- Absolute summability of the defining series of `kacTheta j m τ z` for positive level `m`. -/
 theorem summable_kacTheta_term {m : ℕ} (hm : 0 < m) (j : ℤ) (τ : ℍ) (z : ℂ) :
     Summable fun n : ℤ ↦ cexp
       (2 * π * I * (m : ℂ) * ((n : ℂ) + (j : ℂ) / (2 * (m : ℂ))) * z +
         2 * π * I * (m : ℂ) * ((n : ℂ) + (j : ℂ) / (2 * (m : ℂ))) ^ 2 * (τ : ℂ)) :=
-  (((summable_jacobiTheta₂_term_iff _ _).mpr (im_two_mul_nat_mul_pos hm τ)).mul_left _).congr
-    fun n ↦ (kacTheta_term_eq hm j τ z n).symm
+  (PaperLib.UpperHalfPlane.summable_jacobiThetaChar ((j : ℂ) / (2 * (m : ℂ))) 0
+    (PaperLib.UpperHalfPlane.scalePos (2 * (m : ℝ)) (by positivity) τ) ((m : ℂ) * z)).congr
+    fun n ↦ by rw [PaperLib.UpperHalfPlane.coe_scalePos]; push_cast; congr 1; ring
 
 /-- Bridge expressing `kacTheta` in terms of Mathlib's two-variable Jacobi theta function
 `jacobiTheta₂`. -/
@@ -405,53 +425,62 @@ theorem kacTheta_eq_jacobiTheta₂ {m : ℕ} (hm : 0 < m) (j : ℤ) (τ : ℍ) (
     kacTheta j m τ z =
       cexp (π * I * (j : ℂ) ^ 2 * (τ : ℂ) / (2 * (m : ℂ)) + π * I * (j : ℂ) * z) *
         jacobiTheta₂ ((m : ℂ) * z + (j : ℂ) * (τ : ℂ)) (2 * (m : ℂ) * (τ : ℂ)) := by
-  rw [kacTheta_apply, ← (hasSum_jacobiTheta₂_term _ (im_two_mul_nat_mul_pos hm τ)).tsum_eq,
-    ← tsum_mul_left]
-  exact tsum_congr fun n ↦ kacTheta_term_eq hm j τ z n
+  have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
+  rw [kacTheta_eq_jacobiThetaChar hm, PaperLib.UpperHalfPlane.jacobiThetaChar_def,
+    PaperLib.UpperHalfPlane.coe_scalePos]
+  congr 1
+  · congr 1; push_cast; field_simp [hm0]; ring
+  · congr 1
+    · push_cast; field_simp [hm0]; ring
+    · push_cast; ring
 
 /-- Periodicity of `kacTheta` in its index `j` with period `2 * m`. -/
 theorem kacTheta_add_two_mul (j : ℤ) (m : ℕ) (τ : ℍ) (z : ℂ) :
     kacTheta (j + 2 * (m : ℤ)) m τ z = kacTheta j m τ z := by
   rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp
+  · simp [kacTheta]
   · have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
-    rw [kacTheta_apply, kacTheta_apply]; conv_rhs => rw [← (Equiv.addRight (1 : ℤ)).tsum_eq]
-    refine tsum_congr fun n ↦ ?_
-    rw [Equiv.coe_addRight, show (n : ℂ) + ((j + 2 * (m : ℤ) : ℤ) : ℂ) / (2 * (m : ℂ)) =
-      ((n + 1 : ℤ) : ℂ) + (j : ℂ) / (2 * (m : ℂ)) by push_cast; field_simp [hm0]; ring]
+    rw [kacTheta_eq_jacobiThetaChar hm, kacTheta_eq_jacobiThetaChar hm,
+      show ((j + 2 * (m : ℤ) : ℤ) : ℂ) / (2 * (m : ℂ)) = (j : ℂ) / (2 * (m : ℂ)) + 1 by
+        push_cast; field_simp [hm0],
+      PaperLib.UpperHalfPlane.jacobiThetaChar_add_one_left]
 
 /-- `kacTheta j m τ z` depends on `j` only modulo `2 * m`. -/
 theorem kacTheta_mod (j : ℤ) (m : ℕ) (τ : ℍ) (z : ℂ) :
     kacTheta (j % (2 * (m : ℤ))) m τ z = kacTheta j m τ z := by
   rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp
+  · simp [kacTheta]
   · have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
     let q : ℤ := j / (2 * (m : ℤ))
     have hdivC : ((j % (2 * (m : ℤ)) : ℤ) : ℂ) + 2 * (m : ℂ) * (q : ℂ) = (j : ℂ) := by
       exact_mod_cast Int.emod_add_mul_ediv j (2 * (m : ℤ))
-    rw [kacTheta_apply, kacTheta_apply]; conv_lhs => rw [← (Equiv.addRight q).tsum_eq]
-    refine tsum_congr fun n ↦ ?_
-    have hs : ((n + q : ℤ) : ℂ) + ((j % (2 * (m : ℤ)) : ℤ) : ℂ) / (2 * (m : ℂ)) =
-        (n : ℂ) + (j : ℂ) / (2 * (m : ℂ)) := by
-      push_cast; field_simp [hm0]; linear_combination hdivC
-    rw [Equiv.coe_addRight, hs]
+    rw [kacTheta_eq_jacobiThetaChar hm, kacTheta_eq_jacobiThetaChar hm,
+      show (j : ℂ) / (2 * (m : ℂ)) = ((j % (2 * (m : ℤ)) : ℤ) : ℂ) / (2 * (m : ℂ)) + (q : ℂ) by
+        field_simp [hm0]; linear_combination -hdivC,
+      PaperLib.UpperHalfPlane.jacobiThetaChar_add_int_left]
 
 /-- Reflection law `kacTheta j m τ (-z) = kacTheta (-j) m τ z`. -/
 theorem kacTheta_neg_z (j : ℤ) (m : ℕ) (τ : ℍ) (z : ℂ) :
     kacTheta j m τ (-z) = kacTheta (-j) m τ z := by
-  rw [kacTheta_apply, kacTheta_apply, ← (Equiv.neg ℤ).tsum_eq]
-  exact tsum_congr fun n ↦ by simp only [Equiv.neg_apply, Int.cast_neg]; congr 1; ring
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp [kacTheta]
+  · rw [kacTheta_eq_jacobiThetaChar hm, kacTheta_eq_jacobiThetaChar hm]
+    simpa [mul_neg, neg_div] using
+      PaperLib.UpperHalfPlane.jacobiThetaChar_neg_params (-((j : ℂ) / (2 * (m : ℂ)))) 0
+        (PaperLib.UpperHalfPlane.scalePos (2 * (m : ℝ)) (by positivity) τ) ((m : ℂ) * z)
 
 /-- Elliptic translation law for `kacTheta` under `z ↦ z + c` when `c * m = k` for `k : ℤ`. -/
 theorem kacTheta_z_add {m : ℕ} (hm : 0 < m) (j k : ℤ) (τ : ℍ) (z c : ℂ)
     (hc : c * (m : ℂ) = (k : ℂ)) :
     kacTheta j m τ (z + c) = cexp (π * I * (j : ℂ) * c) * kacTheta j m τ z := by
   have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
-  rw [kacTheta_apply, kacTheta_apply, ← tsum_mul_left]
-  refine tsum_congr fun n ↦ ?_
-  have h1 := Complex.exp_int_mul_two_pi_mul_I (n * k)
-  conv_rhs => rw [← Complex.exp_add, ← mul_one (cexp _), ← h1, ← Complex.exp_add]
-  congr 1; rw [eq_div_of_mul_eq hm0 hc]; push_cast; field_simp [hm0]; ring
+  rw [kacTheta_eq_jacobiThetaChar hm, kacTheta_eq_jacobiThetaChar hm]
+  have hz : (m : ℂ) * (z + c) = (m : ℂ) * z + (0 : ℤ) *
+      ((PaperLib.UpperHalfPlane.scalePos (2 * (m : ℝ)) (by positivity) τ : ℍ) : ℂ) + (k : ℤ) := by
+    rw [mul_add, mul_comm (m : ℂ) c, hc]; simp
+  rw [hz, PaperLib.UpperHalfPlane.jacobiThetaChar_add_int_mul_tau_add_int]
+  congr 2
+  rw [eq_div_of_mul_eq hm0 hc]; field_simp [hm0]; ring
 
 /-- Elliptic quasi-periodicity law for `kacTheta` under `z ↦ z + c * τ` when `c * m = k`. -/
 theorem kacTheta_z_add_mul_tau {m : ℕ} (hm : 0 < m) (j k : ℤ) (τ : ℍ) (z c : ℂ)
@@ -460,9 +489,12 @@ theorem kacTheta_z_add_mul_tau {m : ℕ} (hm : 0 < m) (j k : ℤ) (τ : ℍ) (z 
       cexp (-π * I * (m : ℂ) * c ^ 2 * (τ : ℂ) / 2 - π * I * (m : ℂ) * c * z) *
         kacTheta (j + k) m τ z := by
   have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
-  rw [kacTheta_apply, kacTheta_apply, ← tsum_mul_left]
-  refine tsum_congr fun n ↦ ?_
-  rw [← Complex.exp_add]; congr 1; rw [eq_div_of_mul_eq hm0 hc]; push_cast; field_simp [hm0]; ring
+  rw [kacTheta_eq_jacobiTheta₂ hm, kacTheta_eq_jacobiTheta₂ hm, ← mul_assoc, ← Complex.exp_add]
+  have harg : (m : ℂ) * (z + c * (τ : ℂ)) + (j : ℂ) * (τ : ℂ) =
+      (m : ℂ) * z + ((j + k : ℤ) : ℂ) * (τ : ℂ) := by
+    rw [eq_div_of_mul_eq hm0 hc]; push_cast; field_simp [hm0]; ring
+  rw [harg]; congr 2
+  rw [eq_div_of_mul_eq hm0 hc]; push_cast; field_simp [hm0]; ring
 
 /-- Periodicity of `extendedKacTheta` in `j` with period `2 * m`. -/
 theorem extendedKacTheta_add_two_mul (j : ℤ) (m : ℕ) (τ : ℍ) (z t : ℂ) :
@@ -497,23 +529,33 @@ theorem extendedKacTheta_z_add_mul_tau {m : ℕ} (hm : 0 < m) (j k : ℤ) (τ : 
 
 /-! ### 4. Mumford Theta Functions and Jacobi Triple Product -/
 
-/-- Mumford's theta function with integer characteristics `(a, b)`:
-$\vartheta_{a, b}(\tau, z) = \sum_{n \in \mathbb{Z}} \exp\bigl(\pi i (n + a/2)^2 \tau +
+/-- Mumford's theta function with integer characteristics `(a, b)`, factored onto
+`PaperLib.UpperHalfPlane.jacobiThetaChar`:
+$\vartheta_{a, b}(\tau, z) = \theta_{a/2, b/2}(\tau, z) =
+\sum_{n \in \mathbb{Z}} \exp\bigl(\pi i (n + a/2)^2 \tau +
 2\pi i (n + a/2)(z + b/2)\bigr)$. -/
 def mumfordTheta (a b : ℤ) (τ : ℍ) (z : ℂ) : ℂ :=
-  ∑' n : ℤ, cexp (π * I * ((n : ℂ) + (a : ℂ) / 2) ^ 2 * (τ : ℂ) +
-    2 * π * I * ((n : ℂ) + (a : ℂ) / 2) * (z + (b : ℂ) / 2))
+  PaperLib.UpperHalfPlane.jacobiThetaChar ((a : ℂ) / 2) ((b : ℂ) / 2) τ z
 
-theorem mumfordTheta_def (a b : ℤ) :
-    mumfordTheta a b = fun (τ : ℍ) z ↦ ∑' n : ℤ, cexp
-      (π * I * ((n : ℂ) + (a : ℂ) / 2) ^ 2 * (τ : ℂ) +
-        2 * π * I * ((n : ℂ) + (a : ℂ) / 2) * (z + (b : ℂ) / 2)) := by rfl
+/-- Bridge expressing `ModularForm.mumfordTheta` directly via
+`PaperLib.UpperHalfPlane.jacobiThetaChar`. -/
+theorem mumfordTheta_eq_jacobiThetaChar (a b : ℤ) (τ : ℍ) (z : ℂ) :
+    mumfordTheta a b τ z =
+      PaperLib.UpperHalfPlane.jacobiThetaChar ((a : ℂ) / 2) ((b : ℂ) / 2) τ z := by
+  rfl
 
 @[simp]
 theorem mumfordTheta_apply (a b : ℤ) (τ : ℍ) (z : ℂ) :
     mumfordTheta a b τ z = ∑' n : ℤ, cexp
       (π * I * ((n : ℂ) + (a : ℂ) / 2) ^ 2 * (τ : ℂ) +
-        2 * π * I * ((n : ℂ) + (a : ℂ) / 2) * (z + (b : ℂ) / 2)) := by rfl
+        2 * π * I * ((n : ℂ) + (a : ℂ) / 2) * (z + (b : ℂ) / 2)) :=
+  (PaperLib.UpperHalfPlane.hasSum_jacobiThetaChar ((a : ℂ) / 2) ((b : ℂ) / 2) τ z).tsum_eq.symm
+
+theorem mumfordTheta_def (a b : ℤ) :
+    mumfordTheta a b = fun (τ : ℍ) z ↦ ∑' n : ℤ, cexp
+      (π * I * ((n : ℂ) + (a : ℂ) / 2) ^ 2 * (τ : ℂ) +
+        2 * π * I * ((n : ℂ) + (a : ℂ) / 2) * (z + (b : ℂ) / 2)) :=
+  funext fun τ ↦ funext fun z ↦ mumfordTheta_apply a b τ z
 
 /-- Extended Mumford theta function
 $\tilde{\vartheta}_{a, b}(\tau, z, t) = e^{2\pi i t} \vartheta_{a, b}(\tau, z)$. -/
@@ -528,30 +570,24 @@ theorem extendedMumfordTheta_def (a b : ℤ) :
 theorem extendedMumfordTheta_apply (a b : ℤ) (τ : ℍ) (z t : ℂ) :
     extendedMumfordTheta a b τ z t = cexp (2 * π * I * t) * mumfordTheta a b τ z := by rfl
 
-private lemma mumfordTheta_term_eq (a b : ℤ) (τ : ℍ) (z : ℂ) (n : ℤ) :
-    cexp (π * I * ((n : ℂ) + (a : ℂ) / 2) ^ 2 * (τ : ℂ) +
-        2 * π * I * ((n : ℂ) + (a : ℂ) / 2) * (z + (b : ℂ) / 2)) =
-      cexp (π * I * ((a : ℂ) / 2) ^ 2 * (τ : ℂ) + π * I * (a : ℂ) * (z + (b : ℂ) / 2)) *
-        jacobiTheta₂_term n (z + (b : ℂ) / 2 + (a : ℂ) * (τ : ℂ) / 2) (τ : ℂ) := by
-  rw [jacobiTheta₂_term, ← Complex.exp_add]; congr 1; ring
-
 /-- Absolute summability of the defining series of `mumfordTheta a b τ z`. -/
 theorem summable_mumfordTheta_term (a b : ℤ) (τ : ℍ) (z : ℂ) :
     Summable fun n : ℤ ↦ cexp (π * I * ((n : ℂ) + (a : ℂ) / 2) ^ 2 * (τ : ℂ) +
       2 * π * I * ((n : ℂ) + (a : ℂ) / 2) * (z + (b : ℂ) / 2)) :=
-  (((summable_jacobiTheta₂_term_iff _ _).mpr τ.im_pos).mul_left _).congr
-    fun n ↦ (mumfordTheta_term_eq a b τ z n).symm
+  PaperLib.UpperHalfPlane.summable_jacobiThetaChar ((a : ℂ) / 2) ((b : ℂ) / 2) τ z
 
 /-- Bridge expressing `mumfordTheta` in terms of `jacobiTheta₂`. -/
 theorem mumfordTheta_eq_jacobiTheta₂ (a b : ℤ) (τ : ℍ) (z : ℂ) :
     mumfordTheta a b τ z =
       cexp (π * I * ((a : ℂ) / 2) ^ 2 * (τ : ℂ) + π * I * (a : ℂ) * (z + (b : ℂ) / 2)) *
         jacobiTheta₂ (z + (b : ℂ) / 2 + (a : ℂ) * (τ : ℂ) / 2) (τ : ℂ) := by
-  rw [mumfordTheta_apply, ← (hasSum_jacobiTheta₂_term _ τ.im_pos).tsum_eq, ← tsum_mul_left]
-  exact tsum_congr fun n ↦ mumfordTheta_term_eq a b τ z n
+  rw [mumfordTheta_eq_jacobiThetaChar, PaperLib.UpperHalfPlane.jacobiThetaChar_def]
+  congr 1
+  · congr 1; ring
+  · congr 1; ring
 
 private lemma exp_int_mul_pi_I (k : ℤ) : cexp ((k : ℂ) * (π * I)) = (-1 : ℂ) ^ k := by
-  rw [Complex.exp_int_mul, Complex.exp_pi_mul_I]
+  rw [Complex.exp_intCast_mul, Complex.exp_pi_mul_I]
 
 private lemma neg_one_zpow_neg (k : ℤ) : (-1 : ℂ) ^ (-k) = (-1 : ℂ) ^ k := by
   rw [zpow_neg, ← inv_zpow]; norm_num
@@ -559,15 +595,27 @@ private lemma neg_one_zpow_neg (k : ℤ) : (-1 : ℂ) ^ (-k) = (-1 : ℂ) ^ k :=
 /-- Reflection parity of `mumfordTheta` under `z ↦ -z` for all integer characteristics `a, b`. -/
 theorem mumfordTheta_neg_z (a b : ℤ) (τ : ℍ) (z : ℂ) :
     mumfordTheta a b τ (-z) = (-1 : ℂ) ^ (a * b) * mumfordTheta a b τ z := by
-  let e : ℤ ≃ ℤ := (Equiv.neg ℤ).trans (Equiv.subRight a)
-  rw [mumfordTheta_apply, mumfordTheta_apply, ← tsum_mul_left]; conv_lhs => rw [← e.tsum_eq]
-  refine tsum_congr fun n ↦ ?_
-  have h1 := Complex.exp_int_mul_two_pi_mul_I (-(n * b))
-  have h2 : cexp (((-(a * b) : ℤ) : ℂ) * (π * I)) = (-1 : ℂ) ^ (a * b) := by
-    rw [exp_int_mul_pi_I, neg_one_zpow_neg]
-  conv_rhs => rw [← h2, ← Complex.exp_add, ← mul_one (cexp _), ← h1, ← Complex.exp_add]
-  simp only [e, Equiv.trans_apply, Equiv.neg_apply, Equiv.subRight_apply]
-  congr 1; push_cast; ring
+  rw [mumfordTheta_eq_jacobiThetaChar, mumfordTheta_eq_jacobiThetaChar]
+  have hneg : PaperLib.UpperHalfPlane.jacobiThetaChar ((a : ℂ) / 2) ((b : ℂ) / 2) τ (-z) =
+      PaperLib.UpperHalfPlane.jacobiThetaChar (-((a : ℂ) / 2)) (-((b : ℂ) / 2)) τ z := by
+    simpa using
+      PaperLib.UpperHalfPlane.jacobiThetaChar_neg_params (-((a : ℂ) / 2)) (-((b : ℂ) / 2)) τ z
+  have h1 : PaperLib.UpperHalfPlane.jacobiThetaChar (-((a : ℂ) / 2)) (-((b : ℂ) / 2)) τ z =
+      PaperLib.UpperHalfPlane.jacobiThetaChar ((a : ℂ) / 2) (-((b : ℂ) / 2)) τ z := by
+    conv_rhs =>
+      rw [show (a : ℂ) / 2 = -((a : ℂ) / 2) + (a : ℤ) by ring,
+        PaperLib.UpperHalfPlane.jacobiThetaChar_add_int_left]
+  have h2 : PaperLib.UpperHalfPlane.jacobiThetaChar ((a : ℂ) / 2) ((b : ℂ) / 2) τ z =
+      (-1 : ℂ) ^ (a * b) *
+        PaperLib.UpperHalfPlane.jacobiThetaChar ((a : ℂ) / 2) (-((b : ℂ) / 2)) τ z := by
+    conv_lhs =>
+      rw [show (b : ℂ) / 2 = -((b : ℂ) / 2) + (b : ℤ) by ring,
+        PaperLib.UpperHalfPlane.jacobiThetaChar_add_int_right]
+    rw [show 2 * π * I * ((a : ℂ) / 2) * (b : ℂ) = ((a * b : ℤ) : ℂ) * (π * I) by push_cast; ring,
+      exp_int_mul_pi_I]
+  rw [hneg, h1, h2, ← mul_assoc, ← zpow_add₀ (by norm_num : (-1 : ℂ) ≠ 0),
+    show a * b + a * b = 2 * (a * b) by ring, zpow_mul]
+  norm_num
 
 /-- Reflection parity of `extendedMumfordTheta` under `z ↦ -z`. -/
 theorem extendedMumfordTheta_neg_z (a b : ℤ) (τ : ℍ) (z t : ℂ) :
@@ -577,37 +625,28 @@ theorem extendedMumfordTheta_neg_z (a b : ℤ) (τ : ℍ) (z t : ℂ) :
 /-- Periodicity of `mumfordTheta` under shifting the first characteristic by `2`. -/
 theorem mumfordTheta_add_two_left (a b : ℤ) (τ : ℍ) (z : ℂ) :
     mumfordTheta (a + 2) b τ z = mumfordTheta a b τ z := by
-  rw [mumfordTheta_apply, mumfordTheta_apply]; conv_rhs => rw [← (Equiv.addRight (1 : ℤ)).tsum_eq]
-  exact tsum_congr fun n ↦ by simp only [Equiv.coe_addRight]; congr 1; push_cast; ring
+  rw [mumfordTheta_eq_jacobiThetaChar, mumfordTheta_eq_jacobiThetaChar,
+    show ((a + 2 : ℤ) : ℂ) / 2 = (a : ℂ) / 2 + 1 by push_cast; ring,
+    PaperLib.UpperHalfPlane.jacobiThetaChar_add_one_left]
 
 /-- Quasi-periodicity of `mumfordTheta` under shifting the second characteristic by `2`. -/
 theorem mumfordTheta_add_two_right (a b : ℤ) (τ : ℍ) (z : ℂ) :
     mumfordTheta a (b + 2) τ z = (-1 : ℂ) ^ a * mumfordTheta a b τ z := by
-  rw [mumfordTheta_apply, mumfordTheta_apply, ← tsum_mul_left]
-  refine tsum_congr fun n ↦ ?_
-  have h1 := Complex.exp_int_mul_two_pi_mul_I n
-  conv_rhs => rw [← exp_int_mul_pi_I a, ← Complex.exp_add, ← mul_one (cexp _), ← h1,
-    ← Complex.exp_add]
-  congr 1; push_cast; ring
+  rw [mumfordTheta_eq_jacobiThetaChar, mumfordTheta_eq_jacobiThetaChar,
+    show ((b + 2 : ℤ) : ℂ) / 2 = (b : ℂ) / 2 + 1 by push_cast; ring,
+    PaperLib.UpperHalfPlane.jacobiThetaChar_add_one_right,
+    show 2 * π * I * ((a : ℂ) / 2) = (a : ℂ) * (π * I) by ring, exp_int_mul_pi_I]
 
 /-- The odd Mumford theta function `mumfordTheta 1 1` vanishes at `z = 0`. -/
 theorem mumfordTheta_one_one_zero (τ : ℍ) : mumfordTheta 1 1 τ 0 = 0 := by
-  have h := mumfordTheta_neg_z 1 1 τ 0
-  simp only [neg_zero, mul_one, zpow_one, neg_one_mul] at h
-  exact add_self_eq_zero.mp (by linear_combination h)
+  rw [mumfordTheta_eq_jacobiThetaChar, Int.cast_one, ← PaperLib.UpperHalfPlane.theta11_def]
+  exact PaperLib.UpperHalfPlane.theta11_zero τ
 
 private lemma multipliable_one_sub_mul_pow {q : ℂ} (hq : ‖q‖ < 1) (u : ℂ) :
     Multipliable fun n : ℕ ↦ 1 - u * q ^ n :=
   multipliable_one_sub_of_summable <| by
     simpa [norm_mul, norm_pow] using
       (summable_geometric_of_lt_one (norm_nonneg q) hq).mul_left ‖u‖
-
-private lemma qPochhammerInf_eq_tprod_nat {q : ℂ} (hq : ‖q‖ < 1) (u : ℂ) :
-    TauCeti.qPochhammerInf u q = ∏' n : ℕ, (1 - u * q ^ n) := by
-  rw [TauCeti.qPochhammerInf_def,
-    tprod_eq_zero_mul' (f := fun n : ℕ ↦ 1 - u * q ^ n)
-      (by simpa [pow_succ', mul_comm u] using TauCeti.multipliable_one_sub_pow_mul hq u)]
-  simp [pow_succ', mul_comm u]
 
 /-- Jacobi triple product representation of `mumfordTheta a b τ z` via
 `TauCeti.qPochhammerInf`. -/
@@ -621,27 +660,21 @@ theorem mumfordTheta_eq_qPochhammerInf (a b : ℤ) (τ : ℍ) (z : ℂ) :
         (TauCeti.qPochhammerInf q q * TauCeti.qPochhammerInf (-w) q *
           TauCeti.qPochhammerInf (-q / w) q) := by
   intro q w
-  have hq : ‖q‖ < 1 := UpperHalfPlane.norm_exp_two_pi_I_lt_one τ
-  have hw : w ≠ 0 := mul_ne_zero (mul_ne_zero (zpow_ne_zero b (by norm_num))
-    (Complex.exp_ne_zero _)) (Complex.exp_ne_zero _)
-  rw [← QCalculus.tsum_jacobi_triple_product_pos hq hw, ← tsum_mul_left, mumfordTheta_apply,
-    ← (Equiv.subRight a).tsum_eq]
-  refine tsum_congr fun k ↦ ?_
-  have hw_exp : w = cexp ((b : ℂ) * (π * I) + 2 * π * I * z +
-      2 * π * I * (τ : ℂ) * ((1 - (a : ℂ)) / 2)) := by
-    simp only [w, ← exp_int_mul_pi_I b, Complex.exp_add]
-  have hdvd : (2 : ℤ) ∣ k * (k - 1) := by
-    rcases Int.even_or_odd k with ⟨r, rfl⟩ | ⟨r, rfl⟩
-    · exact ⟨r * (r + r - 1), by ring⟩
-    · exact ⟨(2 * r + 1) * r, by ring⟩
-  have hdiv2 : ((k * (k - 1) / 2 : ℤ) : ℂ) = (k : ℂ) * ((k : ℂ) - 1) / 2 := by
-    have hmulC : (2 : ℂ) * ((k * (k - 1) / 2 : ℤ) : ℂ) = (k : ℂ) * ((k : ℂ) - 1) := by
-      exact_mod_cast Int.mul_ediv_cancel' hdvd
-    linear_combination hmulC / 2
-  rw [show q ^ (k * (k - 1) / 2) = cexp (((k * (k - 1) / 2 : ℤ) : ℂ) * (2 * π * I * (τ : ℂ)))
-      from (Complex.exp_int_mul _ _).symm,
-    hdiv2, hw_exp, ← Complex.exp_int_mul, ← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add]
-  simp only [Equiv.subRight_apply]; congr 1; push_cast; ring
+  have hshift : mumfordTheta a b τ z =
+      PaperLib.UpperHalfPlane.jacobiThetaChar (-((a : ℂ) / 2)) ((b : ℂ) / 2) τ z := by
+    rw [mumfordTheta_eq_jacobiThetaChar]
+    conv_lhs =>
+      rw [show (a : ℂ) / 2 = -((a : ℂ) / 2) + (a : ℤ) by ring,
+        PaperLib.UpperHalfPlane.jacobiThetaChar_add_int_left]
+  have hw_eq : cexp (2 * π * I * (z + (b : ℂ) / 2) +
+      2 * π * I * (τ : ℂ) * (-((a : ℂ) / 2) + 1 / 2)) = w := by
+    simp only [w, ← exp_int_mul_pi_I b, ← Complex.exp_add]; congr 1; ring
+  have hpre : cexp (π * I * (-((a : ℂ) / 2)) ^ 2 * (τ : ℂ) +
+      2 * π * I * (-((a : ℂ) / 2)) * (z + (b : ℂ) / 2)) =
+      cexp (2 * π * I * (τ : ℂ) * ((a : ℂ) ^ 2 / 8)) *
+        cexp (-(a : ℂ) * π * I * (z + (b : ℂ) / 2)) := by
+    rw [← Complex.exp_add]; congr 1; ring
+  rw [hshift, PaperLib.UpperHalfPlane.jacobiThetaChar_eq_qPochhammerInf, hw_eq, hpre]
 
 /-- Jacobi triple product formula for `mumfordTheta a b τ z` as a single infinite product over `ℕ`
 for all integer characteristics `a, b`. -/
@@ -660,8 +693,9 @@ theorem mumfordTheta_eq_tprod (a b : ℤ) (τ : ℍ) (z : ℂ) :
     cexp (2 * π * I * (τ : ℂ) * ((1 - (a : ℂ)) / 2))
   have hq : ‖q‖ < 1 := UpperHalfPlane.norm_exp_two_pi_I_lt_one τ
   rw [mumfordTheta_eq_qPochhammerInf a b τ z]; change _ = _ * _ * ∏' n : ℕ, _; congr 1
-  rw [qPochhammerInf_eq_tprod_nat hq q, qPochhammerInf_eq_tprod_nat hq (-w),
-    qPochhammerInf_eq_tprod_nat hq (-q / w)]
+  rw [QSeries.qPochhammerInf_eq_tprod q hq,
+    QSeries.qPochhammerInf_eq_tprod (-w) hq,
+    QSeries.qPochhammerInf_eq_tprod (-q / w) hq]
   have hm1 := multipliable_one_sub_mul_pow hq q
   have hm2 := multipliable_one_sub_mul_pow hq (-w)
   have hm3 := multipliable_one_sub_mul_pow hq (-q / w)
@@ -670,7 +704,7 @@ theorem mumfordTheta_eq_tprod (a b : ℤ) (τ : ℍ) (z : ℂ) :
   have hf2 : 1 - -w * q ^ n = 1 + (-1 : ℂ) ^ b * cexp (2 * π * I * z) *
       cexp (2 * π * I * (τ : ℂ) * ((n + 1 : ℂ) - ((a : ℂ) + 1) / 2)) := by
     rw [neg_mul, sub_neg_eq_add]; congr 1
-    simp only [w, q, mul_assoc, ← Complex.exp_nat_mul]; rw [← Complex.exp_add]; congr 3; ring
+    simp only [w, q, mul_assoc, ← Complex.exp_natCast_mul]; rw [← Complex.exp_add]; congr 3; ring
   have hf3 : 1 - -q / w * q ^ n = 1 + (-1 : ℂ) ^ b * cexp (-2 * π * I * z) *
       cexp (2 * π * I * (τ : ℂ) * ((n + 1 : ℂ) + ((a : ℂ) - 1) / 2)) := by
     rw [neg_div, neg_mul, sub_neg_eq_add]; congr 1
@@ -680,7 +714,7 @@ theorem mumfordTheta_eq_tprod (a b : ℤ) (τ : ℍ) (z : ℂ) :
           cexp ((n : ℂ) * (2 * π * I * (τ : ℂ)))) := by
       have hz : -(2 * π * I * z) = -2 * π * I * z := by ring
       rw [div_eq_mul_inv]; simp only [w, q, mul_inv, hnegb, ← Complex.exp_neg,
-        ← Complex.exp_nat_mul, hz]; ring
+        ← Complex.exp_natCast_mul, hz]; ring
     rw [hq_inv, ← Complex.exp_add, ← Complex.exp_add]; congr 2; ring
   rw [pow_succ', hf2, hf3]
 
@@ -718,9 +752,9 @@ theorem mumfordTheta_one_one_eq_tprod (τ : ℍ) (z : ℂ) :
   have hw_eq : -(-cexp (2 * π * I * -z)) = cexp (-2 * π * I * z) := by rw [neg_neg]; congr 1; ring
   have hqw_eq : -q / (-cexp (2 * π * I * -z)) = q * cexp (2 * π * I * z) := by
     rw [neg_div_neg_eq, div_eq_mul_inv, ← Complex.exp_neg]; congr 2; ring
-  rw [hw_eq, hqw_eq, qPochhammerInf_eq_tprod_nat hq q,
-    qPochhammerInf_eq_tprod_nat hq (cexp (-2 * π * I * z)),
-    qPochhammerInf_eq_tprod_nat hq (q * cexp (2 * π * I * z)),
+  rw [hw_eq, hqw_eq, QSeries.qPochhammerInf_eq_tprod q hq,
+    QSeries.qPochhammerInf_eq_tprod (cexp (-2 * π * I * z)) hq,
+    QSeries.qPochhammerInf_eq_tprod (q * cexp (2 * π * I * z)) hq,
     mul_assoc (∏' n : ℕ, (1 - q * q ^ n)),
     ← (multipliable_one_sub_mul_pow hq _).tprod_mul (multipliable_one_sub_mul_pow hq _)] at hprod
   have hexp_half : cexp (-π * I * (-z + 1 / 2)) = -I * cexp (π * I * z) := by
@@ -784,45 +818,11 @@ theorem mumfordTheta_ne_zero (a b : ℤ) (τ : ℍ) (z : ℂ)
     (hz : ∀ m n : ℤ,
       z ≠ ((m : ℂ) + (1 - (a : ℂ)) / 2) * (τ : ℂ) + ((n : ℂ) + (1 - (b : ℂ)) / 2)) :
     mumfordTheta a b τ z ≠ 0 := by
-  rw [mumfordTheta_eq_qPochhammerInf a b τ z]
-  set q := cexp (2 * π * I * (τ : ℂ))
-  set w := (-1 : ℂ) ^ b * cexp (2 * π * I * z) *
-    cexp (2 * π * I * (τ : ℂ) * ((1 - (a : ℂ)) / 2))
-  have hq : ‖q‖ < 1 := UpperHalfPlane.norm_exp_two_pi_I_lt_one τ
-  have h2pi : (2 * π * I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, Complex.I_ne_zero]
-  refine mul_ne_zero (mul_ne_zero (Complex.exp_ne_zero _) (Complex.exp_ne_zero _))
-    (mul_ne_zero (mul_ne_zero (TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hq hq) ?_) ?_)
-  · refine TauCeti.qPochhammerInf_ne_zero hq fun k hk ↦ ?_
-    have hexp : -w * q ^ k = cexp (2 * π * I *
-        (z + ((k : ℂ) + (1 - (a : ℂ)) / 2) * (τ : ℂ) + ((b : ℂ) + 1) / 2)) := by
-      rw [show -w * q ^ k = cexp (π * I) * cexp ((b : ℂ) * (π * I)) * cexp (2 * π * I * z) *
-          cexp (2 * π * I * (τ : ℂ) * ((1 - (a : ℂ)) / 2)) *
-          cexp ((k : ℂ) * (2 * π * I * (τ : ℂ))) by
-        rw [Complex.exp_pi_mul_I, exp_int_mul_pi_I b]
-        simp only [w, q, ← Complex.exp_nat_mul]; ring]
-      simp only [← Complex.exp_add]; congr 1; ring
-    rw [hexp, Complex.exp_eq_one_iff] at hk; rcases hk with ⟨n, hn⟩
-    have hlin := mul_left_cancel₀ h2pi (by rw [hn]; ring :
-      (2 * π * I) * (z + ((k : ℂ) + (1 - (a : ℂ)) / 2) * (τ : ℂ) + ((b : ℂ) + 1) / 2) =
-        (2 * π * I) * (n : ℂ))
-    exact hz (-(k : ℤ) - 1 + a) (n - 1) (by push_cast; linear_combination hlin)
-  · refine TauCeti.qPochhammerInf_ne_zero hq fun k hk ↦ ?_
-    have hexp : -q / w * q ^ k = cexp (2 * π * I *
-        (-z + ((k : ℂ) + (1 + (a : ℂ)) / 2) * (τ : ℂ) - ((b : ℂ) + 1) / 2)) := by
-      have hnegb : ((-1 : ℂ) ^ b)⁻¹ = cexp (-((b : ℂ) * (π * I))) := by
-        rw [← exp_int_mul_pi_I b, Complex.exp_neg]
-      rw [show -q / w * q ^ k = cexp (-(π * I)) * cexp (-((b : ℂ) * (π * I))) *
-          cexp (-(2 * π * I * z)) * cexp (2 * π * I * (τ : ℂ)) *
-          cexp (-(2 * π * I * (τ : ℂ) * ((1 - (a : ℂ)) / 2))) *
-          cexp ((k : ℂ) * (2 * π * I * (τ : ℂ))) by
-        rw [Complex.exp_neg, Complex.exp_pi_mul_I, inv_neg, inv_one, ← hnegb]
-        simp only [w, q, div_eq_mul_inv, mul_inv, ← Complex.exp_neg, ← Complex.exp_nat_mul]; ring]
-      simp only [← Complex.exp_add]; congr 1; ring
-    rw [hexp, Complex.exp_eq_one_iff] at hk; rcases hk with ⟨n, hn⟩
-    have hlin := mul_left_cancel₀ h2pi (by rw [hn]; ring :
-      (2 * π * I) * (-z + ((k : ℂ) + (1 + (a : ℂ)) / 2) * (τ : ℂ) - ((b : ℂ) + 1) / 2) =
-        (2 * π * I) * (n : ℂ))
-    exact hz ((k : ℤ) + a) (-n - 1) (by push_cast; linear_combination -hlin)
+  rw [mumfordTheta_eq_jacobiThetaChar, ne_eq, PaperLib.UpperHalfPlane.jacobiThetaChar_eq_zero_iff,
+    PeriodPair.mem_lattice]
+  rintro ⟨m, n, hmn⟩
+  rw [UpperHalfPlane.periodPair_ω₁, UpperHalfPlane.periodPair_ω₂, mul_one] at hmn
+  exact hz (m - 1) (n - 1) (by push_cast; linear_combination -hmn)
 
 /-- Nonvanishing criterion for `mumfordTheta 1 1 τ z` off the lattice `ℤ τ + ℤ`. -/
 theorem mumfordTheta_one_one_ne_zero (τ : ℍ) (z : ℂ)

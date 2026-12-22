@@ -39,6 +39,11 @@ nonnegative random variables.
   `ProbabilityTheory.exists_iIndepFun_tendsto_rpow_mul_integral_sum_rpow_neg`,
   `ProbabilityTheory.exists_iIndepFun_laplace_sum_rpow_neg`: deterministic and nontrivial
   two-point examples.
+
+## References
+
+* Nguyen Tien Dung, *Rates of Fisher information convergence in the central limit theorem for
+  nonlinear statistics*, arXiv:2205.14446 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -460,14 +465,14 @@ private lemma setIntegral_compl_sum_rpow_neg_le {Y : ℕ → Ω → ℝ} {α M u
     · ext ω; dsimp only [Function.comp_apply, φ]
       congr 1; exact (Finset.sum_attach (Finset.range n₀) (fun k ↦ Y k ω)).symm
     · ext ω; dsimp only [Function.comp_apply, ψ]
-      have hsum_eq : (∑ j : Finset.Ico n₀ n, min (Y j.1 ω) M) =
+      have hsum_eq : (∑ j : Finset.Ico n₀ n, min (Y j.val ω) M) =
           ∑ k ∈ Finset.Ico n₀ n, min (Y k ω) M :=
         Finset.sum_attach (Finset.Ico n₀ n) (fun k ↦ min (Y k ω) M)
       by_cases hω : ω ∈ Aᶜ
-      · have hω' : (fun j : Finset.Ico n₀ n ↦ Y j.1 ω) ∈ S_bad := by
+      · have hω' : (fun j : Finset.Ico n₀ n ↦ Y j.val ω) ∈ S_bad := by
           simp only [S_bad, Set.mem_ofPred_eq, hsum_eq]; simpa [A] using hω
         simp [hω, hω']
-      · have hω' : (fun j : Finset.Ico n₀ n ↦ Y j.1 ω) ∉ S_bad := by
+      · have hω' : (fun j : Finset.Ico n₀ n ↦ Y j.val ω) ∉ S_bad := by
           simp only [S_bad, Set.mem_ofPred_eq, not_lt, hsum_eq]; simpa [A] using hω
         simp [hω, hω']
   refine h_le_I0.trans_eq ?_
@@ -933,14 +938,14 @@ theorem exists_iIndepFun_laplace_sum_rpow_neg {α : ℝ} {n : ℕ} (hα : 0 < α
         ∫ ω, (∑ k, Y k ω) ^ (-α) ∂P ≤
           (Real.Gamma α)⁻¹ * ∫ t in Set.Ioi (0 : ℝ), t ^ (α - 1) * ∏ k, (1 + t * a k) ^ (-b k)
     := by
-  let Y : Fin n → (ℕ → Bool) → ℝ := fun k ω ↦ twoPointVal (ω k.1)
+  let Y : Fin n → (ℕ → Bool) → ℝ := fun k ω ↦ twoPointVal (ω k.val)
   let b : Fin n → ℝ := fun _ ↦ α + 1
   let a : Fin n → ℝ := fun _ ↦ 1 / (2 * (α + 1))
   have hindep : iIndepFun Y fairBoolPi :=
     (iIndepFun_eval_fairBoolPi.precomp Fin.val_injective).comp (fun _ ↦ twoPointVal)
       (fun _ ↦ by fun_prop)
   have hY_meas : ∀ k, Measurable (Y k) := fun k ↦
-    (measurable_of_countable twoPointVal).comp (measurable_pi_apply k.1)
+    (measurable_of_countable twoPointVal).comp (measurable_pi_apply k.val)
   have hpos : ∀ᵐ ω ∂fairBoolPi, 0 < ∑ k, Y k ω := ae_of_all _ fun ω ↦ by
     have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
     exact Finset.sum_pos (fun k _ ↦ by dsimp only [Y, twoPointVal]; split_ifs <;> norm_num)
@@ -952,7 +957,7 @@ theorem exists_iIndepFun_laplace_sum_rpow_neg {α : ℝ} {n : ℕ} (hα : 0 < α
     nlinarith [show (1 : ℝ) ≤ (n : ℝ) by exact_mod_cast hn]
   have hlap : ∀ k, ∀ t ≥ 0, ∫ ω, Real.exp (-t * Y k ω) ∂fairBoolPi ≤ (1 + t * a k) ^ (-b k) := by
     intro k t ht
-    rw [integral_eval_fairBoolPi k.1 (fun x ↦ Real.exp (-t * twoPointVal x))]
+    rw [integral_eval_fairBoolPi k.val (fun x ↦ Real.exp (-t * twoPointVal x))]
     have hle_exp : (1 / 2 : ℝ) * Real.exp (-t * twoPointVal false) +
         (1 / 2 : ℝ) * Real.exp (-t * twoPointVal true) ≤ Real.exp (-t / 2) := by
       simp only [twoPointVal, Bool.false_eq_true, ↓reduceIte]

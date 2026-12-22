@@ -39,6 +39,11 @@ together with boundary and tower-height sharpness witnesses built on `Finset.tow
 - `Finset.not_transitiveRamsey₂_two_zero`, `Finset.not_transitiveRamsey₂_three_one`,
   `Finset.not_exists_const_transitiveRamsey₂_two_le_tower_one`: boundary and height-`1` tower
   sharpness witnesses.
+
+## References
+
+* Marek Eliáš, Jiří Matoušek, *Higher-order Erdős–Szekeres theorems*, arXiv:1111.3824 (2012)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -228,8 +233,8 @@ private lemma le_transitiveRamsey₂_two {s t : ℕ} (hs : 1 ≤ s) (ht : 1 ≤ 
   have hR : IsTransitiveRamsey₂ 2 (Fin M) s t := transitiveRamsey₂_le_iff.mp (by omega)
   let f := erdosSzekeresExtremalSeq a b
   let c : {e : Finset (Fin M) // e.card = 2} → Fin 2 := fun e ↦
-    let hne : e.1.Nonempty := card_pos.mp (by omega)
-    if f (e.1.min' hne) ≤ f (e.1.max' hne) then 0 else 1
+    let hne : e.val.Nonempty := card_pos.mp (by omega)
+    if f (e.val.min' hne) ≤ f (e.val.max' hne) then 0 else 1
   have hc_eval : ∀ {u v : Fin M} (huv : u < v),
       c ⟨{u, v}, card_pair huv.ne⟩ = if f u ≤ f v then 0 else 1 := by
     intro u v huv
@@ -606,7 +611,8 @@ private lemma transitiveRamsey₂_three_pascal {s t : ℕ} (hs : 3 ≤ s) (ht : 
     have hRA : IsTransitiveRamsey₂ 3 (Fin A) (s - 1) t :=
       isTransitiveRamsey₂_transitiveRamsey₂ 3 (s - 1) t
     rcases isTransitiveRamsey₂_iff.mp hRA
-        (fun e ↦ c ⟨e.1.map φ.toEmbedding, (card_map _).trans e.2⟩) (hc.comp_orderEmb φ) with
+        (fun e ↦ c ⟨e.val.map φ.toEmbedding, (card_map _).trans e.property⟩)
+        (hc.comp_orderEmb φ) with
       ⟨E0, hE0card, hE0mono⟩ | ⟨T0, hT0card, hT0mono⟩
     · let E := E0.map φ.toEmbedding
       have hEcard : E.card = s - 1 := (card_map _).trans hE0card
@@ -623,7 +629,8 @@ private lemma transitiveRamsey₂_three_pascal {s t : ℕ} (hs : 3 ≤ s) (ht : 
     have hRB : IsTransitiveRamsey₂ 3 (Fin B) s (t - 1) :=
       isTransitiveRamsey₂_transitiveRamsey₂ 3 s (t - 1)
     rcases isTransitiveRamsey₂_iff.mp hRB
-        (fun e ↦ c ⟨e.1.map φ.toEmbedding, (card_map _).trans e.2⟩) (hc.comp_orderEmb φ) with
+        (fun e ↦ c ⟨e.val.map φ.toEmbedding, (card_map _).trans e.property⟩)
+        (hc.comp_orderEmb φ) with
       ⟨S0, hS0card, hS0mono⟩ | ⟨B0, hB0card, hB0mono⟩
     · exact Or.inl ⟨S0.map φ.toEmbedding, (card_map _).trans hS0card, hS0mono.of_map φ.toEmbedding⟩
     · let Bset := B0.map φ.toEmbedding
@@ -710,7 +717,7 @@ private lemma trans_erase_pullback {M N : ℕ} {ι : Fin M ↪o Fin N}
     {cM : {e : Finset (Fin M) // e.card = 3} → Fin 2}
     (hcM : IsTransitiveColoring 3 cM)
     (hpull : ∀ e : {e : Finset (Fin M) // e.card = 3},
-      c0 ⟨e.1.map ι.toEmbedding, (card_map _).trans e.2⟩ = cM e)
+      c0 ⟨e.val.map ι.toEmbedding, (card_map _).trans e.property⟩ = cM e)
     {s : Finset (Fin N)} (hs : s.card = 4) (hne : s.Nonempty)
     (hs_range : ∀ x ∈ s, x ∈ Set.range ι)
     (heq : c0 ⟨s.erase (s.max' hne),
@@ -768,7 +775,7 @@ private lemma uniformMono_preimage {M N : ℕ} {ι : Fin M ↪o Fin N}
     {c0 : {e : Finset (Fin N) // e.card = 3} → Fin 2}
     {cM : {e : Finset (Fin M) // e.card = 3} → Fin 2}
     (hpull : ∀ e : {e : Finset (Fin M) // e.card = 3},
-      c0 ⟨e.1.map ι.toEmbedding, (card_map _).trans e.2⟩ = cM e)
+      c0 ⟨e.val.map ι.toEmbedding, (card_map _).trans e.property⟩ = cM e)
     {b : Fin 2} {S : Finset (Fin N)} (hS : IsUniformMono 3 c0 b S)
     (hS_range : ∀ x ∈ S, x ∈ Set.range ι) :
     (S.preimage ι ι.injective.injOn).card = S.card ∧
@@ -826,23 +833,24 @@ private lemma exists_avoiding_coloring_three (a b : ℕ) :
               fun i j hij ↦ Fin.ext (by have := Fin.mk.inj hij; omega)⟩,
             fun {i j} ↦ by change A + i.val ≤ A + j.val ↔ i.val ≤ j.val; omega⟩
         let liftA : {e : Finset (Fin (A + B)) // e.card = 3} → Fin 2 := fun e ↦
-          if hsub : ∀ x ∈ e.1, x.val < A then
-            cA ⟨e.1.preimage ιA ιA.injective.injOn, by
+          if hsub : ∀ x ∈ e.val, x.val < A then
+            cA ⟨e.val.preimage ιA ιA.injective.injOn, by
               rw [← card_map ιA.toEmbedding, preimage_map_eq_self ιA (fun x hx ↦
-                ⟨⟨x.val, hsub x hx⟩, rfl⟩), e.2]⟩
+                ⟨⟨x.val, hsub x hx⟩, rfl⟩), e.property]⟩
           else 0
         let liftB : {e : Finset (Fin (A + B)) // e.card = 3} → Fin 2 := fun e ↦
-          if hsub : ∀ x ∈ e.1, A ≤ x.val then
-            cB ⟨e.1.preimage ιB ιB.injective.injOn, by
+          if hsub : ∀ x ∈ e.val, A ≤ x.val then
+            cB ⟨e.val.preimage ιB ιB.injective.injOn, by
               rw [← card_map ιB.toEmbedding, preimage_map_eq_self ιB (fun x hx ↦
                 ⟨⟨x.val - A, by have := x.isLt; have := hsub x hx; omega⟩,
-                  Fin.ext (by change A + (x.val - A) = x.val; have := hsub x hx; omega)⟩), e.2]⟩
+                  Fin.ext (by change A + (x.val - A) = x.val; have := hsub x hx; omega)⟩),
+                e.property]⟩
           else 0
         let c0 : {e : Finset (Fin (A + B)) // e.card = 3} → Fin 2 := fun e ↦
-          let nL := (e.1.filter fun x ↦ x.val < A).card
+          let nL := (e.val.filter fun x ↦ x.val < A).card
           if nL = 3 then liftA e else if nL = 0 then liftB e else if nL = 2 then 0 else 1
         have hc0_pullA : ∀ e : {e : Finset (Fin A) // e.card = 3},
-            c0 ⟨e.1.map ιA.toEmbedding, (card_map _).trans e.2⟩ = cA e := by
+            c0 ⟨e.val.map ιA.toEmbedding, (card_map _).trans e.property⟩ = cA e := by
           intro ⟨e, he⟩
           have hsub : ∀ x ∈ e.map ιA.toEmbedding, x.val < A := by
             intro x hx; rcases mem_map.mp hx with ⟨u, -, rfl⟩; exact u.isLt
@@ -853,7 +861,7 @@ private lemma exists_avoiding_coloring_three (a b : ℕ) :
             exact congrArg cA (Subtype.ext (preimage_map ιA.toEmbedding e))
           simp only [c0, hnL, ↓reduceIte, hlift]
         have hc0_pullB : ∀ e : {e : Finset (Fin B) // e.card = 3},
-            c0 ⟨e.1.map ιB.toEmbedding, (card_map _).trans e.2⟩ = cB e := by
+            c0 ⟨e.val.map ιB.toEmbedding, (card_map _).trans e.property⟩ = cB e := by
           intro ⟨e, he⟩
           have hsub : ∀ x ∈ e.map ιB.toEmbedding, A ≤ x.val := by
             intro x hx; rcases mem_map.mp hx with ⟨u, -, rfl⟩; change A ≤ A + u.val; omega
@@ -944,7 +952,7 @@ private lemma exists_avoiding_coloring_three (a b : ℕ) :
         let hcast_iso := Fin.castOrderIso hAB
         let c : {e : Finset (Fin (Nat.choose (a' + 1 + (b' + 1)) (a' + 1))) // e.card = 3} →
             Fin 2 :=
-          fun e ↦ c0 ⟨e.1.map hcast_iso.toEmbedding, (card_map _).trans e.2⟩
+          fun e ↦ c0 ⟨e.val.map hcast_iso.toEmbedding, (card_map _).trans e.property⟩
         refine ⟨c, hc0_trans.comp_orderEmb hcast_iso.toOrderEmbedding, ?_, ?_⟩
         · rintro ⟨S, hScard, hSmono⟩
           let S' := S.map hcast_iso.toEmbedding

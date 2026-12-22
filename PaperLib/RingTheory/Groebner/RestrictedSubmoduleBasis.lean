@@ -8,7 +8,9 @@ public import Mathlib.Computability.Partrec
 import PaperLib.Computability.ComputableAnalysis.EffectiveEncoding
 import PaperLib.Computability.EffectiveAlgebra.Basic
 import Mathlib.Computability.Primrec.List
+import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.RingTheory.MvPolynomial.Groebner.Elimination
+import TauCeti.RingTheory.MvPolynomial.MonomialOrder
 
 /-!
 # Computable Bases for Coordinate-Restricted Polynomial Submodules
@@ -40,6 +42,11 @@ All results use standard Lean axioms only.
   `MvPolynomial.span_computeRestrictedBasisLists_eq_restrictedSubmodule`,
   `MvPolynomial.span_real_computeRestrictedBasisLists_eq_restrictedSubmodule`:
   correctness of the computed basis over any field `K` receiving `ℚ` (in particular `ℚ` and `ℝ`).
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,26 +146,23 @@ theorem lex_finAdd_le_iff {m₁ m₂ : ℕ} {c d : Fin (m₁ + m₂) →₀ ℕ}
       · exact absurd hlt (not_lt_of_gt hgt)
       · rw [heq] at hgt; exact absurd hgt (lt_irrefl _)
 
+private lemma isUpperSet_range_finNatAdd (m₁ m₂ : ℕ) :
+    IsUpperSet (Set.range (Fin.natAdd m₁ : Fin m₂ → Fin (m₁ + m₂))) := by
+  rintro x y hxy ⟨j, rfl⟩
+  have hle : m₁ + j.val ≤ y.val := hxy
+  refine ⟨⟨y.val - m₁, by omega⟩, Fin.ext ?_⟩
+  dsimp only [Fin.val_natAdd]
+  omega
+
 /-- Restricting `MonomialOrder.lex` on `Fin (m₁ + m₂)` along `Fin.natAdd m₁` recovers
 `MonomialOrder.lex` on `Fin m₂`. -/
 theorem mapDomain_finNatAdd_lex_le_iff {m₁ m₂ : ℕ} {a b : Fin m₂ →₀ ℕ} :
     a.mapDomain (Fin.natAdd m₁) ≼[MonomialOrder.lex] b.mapDomain (Fin.natAdd m₁) ↔
-      a ≼[MonomialOrder.lex] b := by
-  have hcast : ∀ f : Fin m₂ →₀ ℕ,
-      (f.mapDomain (Fin.natAdd m₁)).comapDomain (Fin.castAdd m₂)
-        (Fin.castAdd_injective m₁ m₂).injOn = 0 := fun f ↦ by
-    ext i
-    rw [comapDomain_apply, coe_zero, Pi.zero_apply, Finsupp.mapDomain_of_notMem_range]
-    rintro ⟨j, hj⟩
-    have hval := congrArg Fin.val hj
-    dsimp only [Fin.val_natAdd, Fin.val_castAdd] at hval
-    omega
-  have hnat : ∀ f : Fin m₂ →₀ ℕ,
-      (f.mapDomain (Fin.natAdd m₁)).comapDomain (Fin.natAdd m₁)
-        (Fin.natAdd_injective m₂ m₁).injOn = f := fun f ↦
-    Finsupp.comapDomain_mapDomain (f := Fin.natAdd m₁) (Fin.natAdd_injective m₂ m₁) f
-  rw [lex_finAdd_le_iff, hcast a, hcast b, hnat a, hnat b]
-  simp
+      a ≼[MonomialOrder.lex] b :=
+  MonomialOrder.lex_le_iff.trans <|
+    (Finsupp.toLex_mapDomain_le_toLex_mapDomain_iff
+      (f := Fin.natAdd m₁) fun _ _ h ↦ Nat.add_lt_add_left h m₁).trans
+      MonomialOrder.lex_le_iff.symm
 
 /-- Downward support-containment for `MonomialOrder.lex` on `Fin (m₁ + m₂)`: any exponent below an
 exponent supported in `Set.range (Fin.natAdd m₁)` is itself supported in
@@ -166,26 +170,8 @@ exponent supported in `Set.range (Fin.natAdd m₁)` is itself supported in
 theorem coe_support_subset_range_finNatAdd_of_lex_le {m₁ m₂ : ℕ} {a b : Fin (m₁ + m₂) →₀ ℕ}
     (hab : a ≼[MonomialOrder.lex] b)
     (hb : (b.support : Set (Fin (m₁ + m₂))) ⊆ Set.range (Fin.natAdd m₁)) :
-    (a.support : Set (Fin (m₁ + m₂))) ⊆ Set.range (Fin.natAdd m₁) := by
-  have hb0 : b.comapDomain (Fin.castAdd m₂) (Fin.castAdd_injective m₁ m₂).injOn = 0 := by
-    ext i
-    rw [comapDomain_apply, coe_zero, Pi.zero_apply]
-    by_contra hbi
-    obtain ⟨j, hj⟩ := hb (mem_support_iff.2 hbi)
-    have hval := congrArg Fin.val hj
-    dsimp only [Fin.val_natAdd, Fin.val_castAdd] at hval
-    omega
-  have ha0 : a.comapDomain (Fin.castAdd m₂) (Fin.castAdd_injective m₁ m₂).injOn = 0 := by
-    rcases lex_finAdd_le_iff.1 hab with hlt | ⟨heq, -⟩
-    · rw [hb0, map_zero] at hlt
-      exact absurd hlt (not_lt_of_ge (MonomialOrder.lex.zero_le _))
-    · exact heq.trans hb0
-  intro x hx
-  obtain ⟨i | j, rfl⟩ := finSumFinEquiv.surjective x
-  · exfalso
-    have hai : a (Fin.castAdd m₂ i) = 0 := by simpa [comapDomain_apply] using congrArg (· i) ha0
-    exact mem_support_iff.1 hx hai
-  · exact ⟨j, rfl⟩
+    (a.support : Set (Fin (m₁ + m₂))) ⊆ Set.range (Fin.natAdd m₁) :=
+  MonomialOrder.coe_support_subset_of_lex_le (isUpperSet_range_finNatAdd m₁ m₂) hab hb
 
 /-- Lexicographic elimination theorem on `Fin (m₁ + m₂)`: intersecting a `MonomialOrder.lex`-Gröbner
 basis `G` of `I` with `rename (Fin.natAdd m₁)` yields a `MonomialOrder.lex`-Gröbner basis of
@@ -194,16 +180,15 @@ theorem IsGroebnerBasis.comap_rename_finNatAdd {R : Type*} [CommSemiring R] {m�
     {G : Set (MvPolynomial (Fin (m₁ + m₂)) R)} {I : Ideal (MvPolynomial (Fin (m₁ + m₂)) R)}
     (h : MonomialOrder.lex.IsGroebnerBasis G I) :
     MonomialOrder.lex.IsGroebnerBasis (MvPolynomial.rename (Fin.natAdd m₁) ⁻¹' G)
-      (I.comap (MvPolynomial.rename (Fin.natAdd m₁))) :=
-  h.comap_rename (fun _ _ ↦ mapDomain_finNatAdd_lex_le_iff.symm)
-    fun _ _ ↦ coe_support_subset_range_finNatAdd_of_lex_le
+      (I.comap (MvPolynomial.rename (R := R) (Fin.natAdd m₁ : Fin m₂ → Fin (m₁ + m₂)))) :=
+  h.comap_rename_lex (fun _ _ hlt ↦ Nat.add_lt_add_left hlt m₁) (isUpperSet_range_finNatAdd m₁ m₂)
 
 /-- Over any commutative ring, the elements of a `MonomialOrder.lex`-Gröbner basis `G` of `I`
 involving only variables `Fin.natAdd m₁` generate `I.comap (rename (Fin.natAdd m₁))`. -/
 theorem IsGroebnerBasis.comap_rename_finNatAdd_eq_span {R : Type*} [CommRing R] {m₁ m₂ : ℕ}
     {G : Set (MvPolynomial (Fin (m₁ + m₂)) R)} {I : Ideal (MvPolynomial (Fin (m₁ + m₂)) R)}
     (h : MonomialOrder.lex.IsGroebnerBasis G I) :
-    I.comap (MvPolynomial.rename (Fin.natAdd m₁)) =
+    I.comap (MvPolynomial.rename (R := R) (Fin.natAdd m₁ : Fin m₂ → Fin (m₁ + m₂))) =
       Ideal.span (MvPolynomial.rename (Fin.natAdd m₁) ⁻¹' G) :=
   h.comap_rename_finNatAdd.ideal_eq_span
 
@@ -385,19 +370,19 @@ private lemma polyCoeff_eq_coeff (N : ℕ) (p : List (List ℕ × ℚ)) (e : Lis
   | nil => simp [polyCoeff]
   | cons t p ih =>
     simp only [polyCoeff, List.map_cons, List.sum_cons, ofMonomialList_cons,
-      AddMonoidAlgebra.coeff_add, Finsupp.add_apply] at ih ⊢
+      AddMonoidAlgebra.coeff_add, add_apply] at ih ⊢
     rw [ih, coeff_monomial]
-    exact congrArg (· + _) (if_congr (padExp_eq_iff N t.1 e) rfl rfl)
+    exact congrArg (· + _) (if_congr ((padExp_eq_iff N t.1 e).trans eq_comm) rfl rfl)
 
 private lemma coeff_ofMonomialList_eq_zero_of_forall_ne (N : ℕ) (p : List (List ℕ × ℚ))
     (d : Fin N →₀ ℕ) (h : ∀ t ∈ p, ofExp N t.1 ≠ d) : (ofMonomialList N p).coeff d = 0 := by
   induction p with
   | nil => simp
   | cons t p ih =>
-    simp only [ofMonomialList_cons, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    simp only [ofMonomialList_cons, AddMonoidAlgebra.coeff_add, add_apply]
     have hne : ofExp N t.1 ≠ d := h t List.mem_cons_self
     change (monomial (ofExp N t.1) t.2).coeff d + (ofMonomialList N p).coeff d = 0
-    rw [coeff_monomial, ite_eq_right_iff.mpr (fun heq ↦ (hne heq).elim), zero_add]
+    rw [coeff_monomial, ite_eq_right hne.symm, zero_add]
     exact ih fun s hs ↦ h s (List.mem_cons_of_mem t hs)
 
 private def linearizeTupleList (n : ℕ) (mask : List Bool) (t : List (List (List ℕ × ℚ))) :
@@ -811,20 +796,20 @@ private lemma ofMonomialList_linearize_term (m₁ m₂ k r : ℕ) (hr : r < m₁
       simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hx,
         Option.map_some, Option.getD_some]
       by_cases hxr : x.val = r
-      · have hfin : (⟨r, by omega⟩ : Fin (m₁ + (m₂ + k))) = x := Fin.ext hxr.symm
-        simp [hxr, hfin]
-      · have hfin : (⟨r, by omega⟩ : Fin (m₁ + (m₂ + k))) ≠ x := fun h ↦
-          hxr (congrArg Fin.val h).symm
+      · have hfin : x = (⟨r, by omega⟩ : Fin (m₁ + (m₂ + k))) := Fin.ext hxr
+        simp [hfin]
+      · have hfin : x ≠ (⟨r, by omega⟩ : Fin (m₁ + (m₂ + k))) := fun h ↦
+          hxr (congrArg Fin.val h)
         simp [hxr, hfin]
     · set s : Fin k := ⟨x.val - (m₁ + m₂), by omega⟩
       have hxeq : x = Fin.natAdd m₁ (Fin.natAdd m₂ s) := by
         ext; dsimp only [Fin.val_natAdd, s]; omega
-      have hfin : (⟨r, by omega⟩ : Fin (m₁ + (m₂ + k))) ≠ x := fun h ↦ by
+      have hfin : x ≠ (⟨r, by omega⟩ : Fin (m₁ + (m₂ + k))) := fun h ↦ by
         have hv := congrArg Fin.val h
         dsimp only at hv; omega
       have hinj : Function.Injective (fun s : Fin k ↦ Fin.natAdd m₁ (Fin.natAdd m₂ s)) :=
         (Fin.natAdd_injective _ _).comp (Fin.natAdd_injective _ _)
-      rw [Finsupp.single_apply, ite_eq_right_iff.mpr (fun h ↦ (hfin h).elim), add_zero, hxeq,
+      rw [Finsupp.single_apply, ite_eq_right hfin, add_zero, hxeq,
         finsupp_mapDomain_apply_of_inj hinj]
       have hlen : ((List.range (m₁ + m₂)).map fun j ↦ if j == r then 1 else 0).length = m₁ + m₂ :=
         by simp
@@ -892,7 +877,7 @@ private lemma coeff_dropElimVars_eq (m₁ m₂ : ℕ) (p : List (List ℕ × ℚ
   | cons t p ih =>
     by_cases ht : ((List.range m₁).all fun j ↦ t.1.getD j 0 == 0) = true
     · simp only [List.filter_cons, ht, ↓reduceIte, List.map_cons, ofMonomialList_cons,
-        AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+        AddMonoidAlgebra.coeff_add, add_apply]
       rw [ih, coeff_monomial, coeff_monomial]
       congr 1
       refine if_congr ?_ rfl rfl
@@ -900,14 +885,14 @@ private lemma coeff_dropElimVars_eq (m₁ m₂ : ℕ) (p : List (List ℕ × ℚ
       · intro h
         ext x
         obtain ⟨i₁ | i₂, rfl⟩ := finSumFinEquiv.surjective x
-        · change t.1.getD i₁.val 0 = (d₂.mapDomain (Fin.natAdd m₁)) (Fin.castAdd m₂ i₁)
+        · change (d₂.mapDomain (Fin.natAdd m₁)) (Fin.castAdd m₂ i₁) = t.1.getD i₁.val 0
           rw [Finsupp.mapDomain_of_notMem_range]
-          · exact beq_iff_eq.1 (List.all_eq_true.1 ht i₁.val (List.mem_range.2 i₁.isLt))
+          · exact (beq_iff_eq.1 (List.all_eq_true.1 ht i₁.val (List.mem_range.2 i₁.isLt))).symm
           · rintro ⟨j, hj⟩
             have hv := congrArg Fin.val hj
             dsimp only [Fin.val_natAdd, Fin.val_castAdd] at hv
             omega
-        · change t.1.getD (m₁ + i₂.val) 0 = (d₂.mapDomain (Fin.natAdd m₁)) (Fin.natAdd m₁ i₂)
+        · change (d₂.mapDomain (Fin.natAdd m₁)) (Fin.natAdd m₁ i₂) = t.1.getD (m₁ + i₂.val) 0
           rw [finsupp_mapDomain_apply_of_inj (Fin.natAdd_injective m₂ m₁)]
           have := congrArg (· i₂) h
           simpa [list_getD_drop_nat] using this
@@ -919,7 +904,7 @@ private lemma coeff_dropElimVars_eq (m₁ m₂ : ℕ) (p : List (List ℕ × ℚ
     · have htfalse : ((List.range m₁).all fun j ↦ t.1.getD j 0 == 0) = false :=
         Bool.eq_false_iff.2 ht
       simp only [List.filter_cons, htfalse, Bool.false_eq_true, ↓reduceIte,
-        ofMonomialList_cons, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+        ofMonomialList_cons, AddMonoidAlgebra.coeff_add, add_apply]
       rw [ih, coeff_monomial, ite_eq_right_iff.mpr, zero_add]
       intro heq
       exfalso
@@ -928,7 +913,7 @@ private lemma coeff_dropElimVars_eq (m₁ m₂ : ℕ) (p : List (List ℕ × ℚ
       intro j hj
       have hstep := congrArg (· (Fin.castAdd m₂ ⟨j, hj⟩)) heq
       rw [Finsupp.mapDomain_of_notMem_range] at hstep
-      · simpa using hstep
+      · simpa using hstep.symm
       · rintro ⟨r, hr⟩
         have hv := congrArg Fin.val hr
         dsimp only [Fin.val_natAdd, Fin.val_castAdd] at hv
@@ -1055,13 +1040,13 @@ private lemma ofMonomialList_extractLinearCoordList (k m₂ : ℕ) (q : List (Li
               (Fin.castAdd k j)
             simpa only [finSumFinEquiv_symm_apply_castAdd,
               Finsupp.equivFunOnFinite_symm_apply_apply, Fin.val_castAdd] using this
-          rw [hmap, hj, Finsupp.add_apply, Finsupp.single_apply,
+          rw [hmap, hj, add_apply, Finsupp.single_apply,
             Finsupp.mapDomain_of_notMem_range _ _ (by simp), add_zero]
           by_cases hji : j = i₂
           · subst hji; simp
           · have hval : j.val ≠ i₂.val := fun h' ↦ hji (Fin.ext h')
-            have hij : (Sum.inl i₂ : Fin m₂ ⊕ Fin k) ≠ Sum.inl j := fun h' ↦
-              hji (Sum.inl.inj h').symm
+            have hij : (Sum.inl j : Fin m₂ ⊕ Fin k) ≠ Sum.inl i₂ := fun h' ↦
+              hji (Sum.inl.inj h')
             simp only [hval, hij, ↓reduceIte]
         | inr s =>
           have hmap : ((Finsupp.equivFunOnFinite.symm fun x : Fin (m₂ + k) ↦
@@ -1072,7 +1057,7 @@ private lemma ofMonomialList_extractLinearCoordList (k m₂ : ℕ) (q : List (Li
               (Fin.natAdd m₂ s)
             simpa only [finSumFinEquiv_symm_apply_natAdd,
               Finsupp.equivFunOnFinite_symm_apply_apply, Fin.val_natAdd] using this
-          rw [hmap, Finsupp.add_apply, Finsupp.single_apply,
+          rw [hmap, add_apply, Finsupp.single_apply,
             ite_eq_right_iff.mpr (by simp), zero_add,
             finsupp_mapDomain_apply_of_inj Sum.inr_injective]
           have hs := congrArg (· s) h
@@ -1088,7 +1073,7 @@ private lemma ofMonomialList_extractLinearCoordList (k m₂ : ℕ) (q : List (Li
             (Fin.natAdd m₂ s)
           simpa only [finSumFinEquiv_symm_apply_natAdd,
             Finsupp.equivFunOnFinite_symm_apply_apply, Fin.val_natAdd] using this
-        rw [hmap, Finsupp.add_apply, Finsupp.single_apply,
+        rw [hmap, add_apply, Finsupp.single_apply,
           ite_eq_right_iff.mpr (by simp), zero_add,
           finsupp_mapDomain_apply_of_inj Sum.inr_injective] at hs
         simpa [list_getD_drop_nat] using hs
@@ -1098,7 +1083,7 @@ private lemma ofMonomialList_extractLinearCoordList (k m₂ : ℕ) (q : List (Li
             term.2)) i₂ = 0 := by
         ext m
         rw [coeff_extractLinear, rename_monomial, coeff_monomial, AddMonoidAlgebra.coeff_zero,
-          Finsupp.coe_zero, Pi.zero_apply, ite_eq_right_iff.mpr]
+          FunLike.coe_zero, Pi.zero_apply, ite_eq_right_iff.mpr]
         intro heq
         exfalso
         apply ht
@@ -1113,17 +1098,15 @@ private lemma ofMonomialList_extractLinearCoordList (k m₂ : ℕ) (q : List (Li
           simpa only [finSumFinEquiv_symm_apply_castAdd,
             Finsupp.equivFunOnFinite_symm_apply_apply, Fin.val_castAdd] using this
         have hstep := congrArg (· (Sum.inl ⟨j, hj⟩)) heq
-        rw [hmap, Finsupp.add_apply, Finsupp.single_apply,
+        rw [hmap, add_apply, Finsupp.single_apply,
           Finsupp.mapDomain_of_notMem_range _ _ (by simp), add_zero] at hstep
         by_cases hji : j = i₂.val
-        · have hfin : (Sum.inl i₂ : Fin m₂ ⊕ Fin k) = Sum.inl ⟨j, hj⟩ := by
-            congr 1; exact Fin.ext hji.symm
+        · simp only [hji, ↓reduceIte] at hstep ⊢
+          exact hstep.symm
+        · have hfin : (Sum.inl ⟨j, hj⟩ : Fin m₂ ⊕ Fin k) ≠ Sum.inl i₂ := fun h' ↦
+            hji (congrArg Fin.val (Sum.inl.inj h'))
           simp only [hji, hfin, ↓reduceIte] at hstep ⊢
-          exact hstep
-        · have hfin : (Sum.inl i₂ : Fin m₂ ⊕ Fin k) ≠ Sum.inl ⟨j, hj⟩ := fun h' ↦
-            hji (congrArg Fin.val (Sum.inl.inj h')).symm
-          simp only [hji, hfin, ↓reduceIte] at hstep ⊢
-          exact hstep
+          exact hstep.symm
       rw [hzero, zero_add]
 
 private lemma tupleOfMonomialLists_extractLinearList (k m₂ : ℕ) (q : List (List ℕ × ℚ)) :
@@ -1142,34 +1125,39 @@ private lemma comap_rename_equiv_span {σ τ R : Type*} [CommRing R] (e : σ ≃
   apply le_antisymm
   · intro f hf
     have hmem : rename e f ∈ Ideal.span B := Ideal.mem_comap.1 hf
-    have hmap : rename e.symm (rename e f) ∈ (Ideal.span B).map (rename e.symm) :=
-      Ideal.mem_map_of_mem _ hmem
-    rw [rename_rename, Equiv.symm_comp_self, rename_id, Ideal.map_span] at hmap
-    exact hmap
+    have hmap := Ideal.mem_map_of_mem (RingHomClass.toRingHom (rename (R := R) e.symm)) hmem
+    rw [RingHom.coe_coe, rename_rename, Equiv.symm_comp_self, rename_id, AlgHom.id_apply,
+      Ideal.map_span] at hmap
+    simpa only [RingHom.coe_coe] using hmap
   · rw [Ideal.span_le]
     rintro _ ⟨b, hb, rfl⟩
-    rw [SetLike.mem_coe, Ideal.mem_comap, rename_rename, Equiv.self_comp_symm, rename_id]
+    rw [SetLike.mem_coe, Ideal.mem_comap, RingHom.coe_coe, rename_rename, Equiv.self_comp_symm,
+      rename_id, AlgHom.id_apply]
     exact Ideal.subset_span hb
 
 private lemma comap_rename_inr_eq_comap_varBlock {m₁ m₂ k : ℕ} {K : Type*} [CommRing K]
     (A : Set (MvPolynomial (Fin m₁ ⊕ (Fin m₂ ⊕ Fin k)) K)) :
-    (Ideal.span A).comap (rename Sum.inr) =
+    (Ideal.span A).comap (rename (R := K) (Sum.inr : Fin m₂ ⊕ Fin k → Fin m₁ ⊕ (Fin m₂ ⊕ Fin k))) =
       ((Ideal.span (rename (varBlockEquiv m₁ m₂ k) '' A)).comap
-        (rename (Fin.natAdd m₁))).comap (rename finSumFinEquiv) := by
+        (rename (R := K) (Fin.natAdd m₁ : Fin (m₂ + k) → Fin (m₁ + (m₂ + k))))).comap
+          (RingHomClass.toRingHom (rename (R := K) (finSumFinEquiv (m := m₂) (n := k)))) := by
   have hmap_span : Ideal.span (rename (varBlockEquiv m₁ m₂ k) '' A) =
-      (Ideal.span A).map (rename (varBlockEquiv m₁ m₂ k)) :=
-    (Ideal.map_span _ A).symm
+      (Ideal.span A).map (rename (R := K) (varBlockEquiv m₁ m₂ k)) := by
+    rw [Ideal.map_span]
+    simp only [RingHom.coe_coe]
   have hcomp : varBlockEquiv m₁ m₂ k ∘ Sum.inr = Fin.natAdd m₁ ∘ finSumFinEquiv :=
     funext (varBlockEquiv_inr m₁ m₂ k)
   ext q
-  simp only [Ideal.mem_comap, hmap_span]
+  simp only [Ideal.mem_comap, hmap_span, RingHom.coe_coe]
   constructor
   · intro hq
-    have hmem := Ideal.mem_map_of_mem (rename (varBlockEquiv m₁ m₂ k)) hq
+    have hmem :=
+      Ideal.mem_map_of_mem (RingHomClass.toRingHom (rename (R := K) (varBlockEquiv m₁ m₂ k))) hq
+    rw [RingHom.coe_coe] at hmem
     rwa [rename_rename, hcomp, ← rename_rename] at hmem
   · intro hq
     have hmem : rename (varBlockEquiv m₁ m₂ k) (rename Sum.inr q) ∈
-        (Ideal.span A).map (rename (varBlockEquiv m₁ m₂ k)) := by
+        (Ideal.span A).map (rename (R := K) (varBlockEquiv m₁ m₂ k)) := by
       rwa [rename_rename, hcomp, ← rename_rename]
     obtain ⟨f, hf, hfeq⟩ :=
       (Ideal.mem_map_iff_of_surjective _
@@ -1217,7 +1205,7 @@ theorem span_map_computeRestrictedBasisLists_eq_restrictedSubmodule {K : Type*} 
     exact isGroebnerBasis_map_of_field MonomialOrder.lex φ hGB_H_rat
   have helim_K :
       (Ideal.span (MvPolynomial.map φ '' (ofMonomialList N '' {g | g ∈ G_lin}))).comap
-        (rename (Fin.natAdd m₁)) =
+        (rename (R := K) (Fin.natAdd m₁ : Fin (m₂ + k) → Fin (m₁ + (m₂ + k)))) =
       Ideal.span (rename (Fin.natAdd m₁) ⁻¹'
         (MvPolynomial.map φ '' (ofMonomialList N '' {h | h ∈ H}))) :=
     hGB_K.comap_rename_finNatAdd_eq_span
@@ -1286,7 +1274,7 @@ theorem span_map_computeRestrictedBasisLists_eq_restrictedSubmodule {K : Type*} 
   have hcomap_sum :
       (Ideal.span
         (rename (partitionVarEquiv (σ := Fin k) (maskEquiv n mask)) '' (linearize '' S_K))).comap
-        (rename Sum.inr) =
+        (rename (R := K) (Sum.inr : Fin m₂ ⊕ Fin k → Fin m₁ ⊕ (Fin m₂ ⊕ Fin k))) =
       Ideal.span
         ((fun p ↦ rename finSumFinEquiv.symm
           (MvPolynomial.map φ (ofMonomialList (m₂ + k) (dropElimVars m₁ p)))) ''

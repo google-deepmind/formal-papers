@@ -70,6 +70,12 @@ Finally, we construct three concrete witnesses:
   `PowerSeries.mahlerLacunary`, `PowerSeries.isMahlerOfDeg_two_mahlerLacunary`,
   `PowerSeries.not_isMahlerOfDeg_one_mahlerLacunary`,
   `PowerSeries.mahlerDegree_mahlerLacunary`: positive and negative witnesses.
+
+## References
+
+* Michael Coons, James Evans, *A sequential view of self--similar measures, or, What the ghosts
+  of Mahler and Cantor can teach us about dimension*, arXiv:2011.10722 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

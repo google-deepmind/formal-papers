@@ -6,6 +6,7 @@ public import TauCeti.LinearAlgebra.Charpoly.Projective
 public import TauCeti.RingTheory.Norm.Projective
 
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import TauCeti.LinearAlgebra.Pi
 
 /-!
@@ -59,6 +60,11 @@ This module develops two reusable pillars of algebraic number theory and linear 
   `LinearMap.eval_one_projectiveCharpolyRev_restrictScalars`
 - `NumberField.exists_primesOverNat_rat_witness`,
   `NumberField.exists_ramified_sharpness_cyclotomicField_four`
+
+## References
+
+* Jessica Alessandrì, Nirvana Coppola, *Torsion points on $\rm{GL}_2$-type abelian varieties*,
+  arXiv:2602.21047 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -201,25 +207,6 @@ theorem inertiaDegNat_of_notMem {ℓ : ℕ} {v : IsDedekindDomain.HeightOneSpect
     (hv : v ∉ primesOverNat F ℓ) : inertiaDegNat F ℓ v = 0 := by
   classical simp [inertiaDegNat_def, hv]
 
-/-- For a prime `ℓ` and any height-one prime `v`, `ramificationIdxNat F ℓ v` agrees with
-`(Ideal.span {(ℓ : ℤ)}).ramificationIdx' v.asIdeal`. -/
-theorem ramificationIdxNat_eq_ramificationIdx' {ℓ : ℕ} [hℓ : Fact ℓ.Prime]
-    (v : IsDedekindDomain.HeightOneSpectrum (𝓞 F)) :
-    ramificationIdxNat F ℓ v = (Ideal.span ({(ℓ : ℤ)} : Set ℤ)).ramificationIdx' v.asIdeal := by
-  have hne : (Ideal.span ({(ℓ : ℤ)} : Set ℤ)) ≠ ⊥ := span_natCast_int_ne_bot hℓ.out.ne_zero
-  by_cases hv : v ∈ primesOverNat F ℓ
-  · have : v.asIdeal.LiesOver (Ideal.span ({(ℓ : ℤ)} : Set ℤ)) := mem_primesOverNat_iff.mp hv
-    rw [ramificationIdxNat_of_mem hv,
-      Ideal.ramificationIdx'_eq_ramificationIdx (Ideal.span ({(ℓ : ℤ)} : Set ℤ)) v.asIdeal hne]
-  · rw [ramificationIdxNat_of_notMem hv,
-      Ideal.IsDedekindDomain.ramificationIdx'_eq_normalizedFactors_count
-        (Ideal.map_ne_bot_of_ne_bot hne) v.isPrime v.ne_bot,
-      eq_comm, Multiset.count_eq_zero]
-    intro hmem
-    have : (Ideal.span ({(ℓ : ℤ)} : Set ℤ)).IsMaximal := span_natCast_int_isMaximal
-    exact hv (mem_primesOverNat_iff.mpr ((Ideal.liesOver_iff_dvd_map v.isPrime.ne_top).mpr
-      (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hmem)))
-
 /-- The additive valuation `v(x)` of an algebraic integer `x : 𝓞 F` at a height-one prime `v`,
 defined as the multiplicity of `v.asIdeal` in the prime factorization of `(x)`. Defaults to `0` at
 `x = 0`. -/
@@ -302,9 +289,17 @@ theorem idealVal_natCast_eq_ramificationIdxNat (v : IsDedekindDomain.HeightOneSp
   have hmap_ne : (Ideal.span ({(ℓ : ℤ)} : Set ℤ)).map (algebraMap ℤ (𝓞 F)) ≠ ⊥ := by
     rw [hmap, Ne, Ideal.span_singleton_eq_bot]
     exact Nat.cast_ne_zero.mpr hℓ.out.ne_zero
-  rw [ramificationIdxNat_eq_ramificationIdx',
-    Ideal.IsDedekindDomain.ramificationIdx'_eq_normalizedFactors_count hmap_ne v.isPrime v.ne_bot,
-    hmap, idealVal_def]
+  by_cases hv : v ∈ primesOverNat F ℓ
+  · have : v.asIdeal.LiesOver (Ideal.span ({(ℓ : ℤ)} : Set ℤ)) := mem_primesOverNat_iff.mp hv
+    rw [ramificationIdxNat_of_mem hv,
+      Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count
+        (Ideal.span ({(ℓ : ℤ)} : Set ℤ)) v.asIdeal hmap_ne,
+      hmap, idealVal_def]
+  · rw [ramificationIdxNat_of_notMem hv, idealVal_def, Multiset.count_eq_zero]
+    intro hmem
+    have : (Ideal.span ({(ℓ : ℤ)} : Set ℤ)).IsMaximal := span_natCast_int_isMaximal
+    exact hv (mem_primesOverNat_iff.mpr ((Ideal.liesOver_iff_dvd_map v.isPrime.ne_top).mpr
+      (hmap ▸ UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hmem)))
 
 /-- Positivity of the ramification index at every height-one prime lying over `(ℓ)`. -/
 theorem ramificationIdxNat_pos {ℓ : ℕ} {v : IsDedekindDomain.HeightOneSpectrum (𝓞 F)}
@@ -338,8 +333,8 @@ theorem sum_ramificationIdxNat_mul_inertiaDegNat (ℓ : ℕ) [hℓ : Fact ℓ.Pr
   refine Finset.sum_bij (fun v hv ↦ ⟨v.asIdeal, v.isPrime, mem_primesOverNat_iff.mp hv⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ IsDedekindDomain.HeightOneSpectrum.ext (congrArg Subtype.val h))
-    (fun q _ ↦ ⟨⟨q.1, q.2.1, Ideal.ne_bot_of_mem_primesOver hne q.2⟩,
-      mem_primesOverNat_iff.mpr q.2.2, rfl⟩)
+    (fun q _ ↦ ⟨⟨q.val, q.property.1, Ideal.ne_bot_of_mem_primesOver hne q.property⟩,
+      mem_primesOverNat_iff.mpr q.property.2, rfl⟩)
     (fun v hv ↦ by rw [ramificationIdxNat_of_mem hv, inertiaDegNat_of_mem hv])
 
 variable (F) in

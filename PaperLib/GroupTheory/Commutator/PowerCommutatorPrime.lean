@@ -3,7 +3,7 @@ module
 public import PaperLib.GroupTheory.Commutator.HallPetrescu
 public import PaperLib.GroupTheory.PGroup.AgemoOhm
 public import Mathlib.Data.ZMod.Defs
-public import Mathlib.GroupTheory.SemidirectProduct
+public import Mathlib.GroupTheory.RegularWreathProduct
 
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Module.LinearMap.End
@@ -18,12 +18,11 @@ import Mathlib.Tactic.FinCases
 This module develops two general ingredients for power-commutator calculations modulo lower central
 subgroups of length $p$ (for odd primes $p > 2$):
 
-1. **`Group.CyclicWreathPrime p`**: the restricted regular wreath product
-   $(\mathbb{Z}/p\mathbb{Z})^{\mathbb{Z}/p\mathbb{Z}} \rtimes (\mathbb{Z}/p\mathbb{Z}) =
-   C_p \wr C_p$, realized as a semidirect product via the cyclic coordinate shift
-   `Group.cyclicWreathShiftHom p`. For prime $p$, we prove $\gamma_p(C_p \wr C_p) = \bot$
-   (`0`-indexed `lowerCentralSeries`), $\mho_1(\gamma_1(C_p \wr C_p)) = \bot$, and exhibit
-   elements $x_0, y_0 \in C_p \wr C_p$ such that $x_0^p = y_0^p = 1$ yet $(x_0 y_0)^p \ne 1$.
+1. **Prime cyclic regular wreath product $C_p \wr_r C_p$**: for
+   `RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p))` with $p$ prime, we
+   prove $\gamma_p(C_p \wr_r C_p) = \bot$ (`0`-indexed `lowerCentralSeries`),
+   $\mho_1(\gamma_1(C_p \wr_r C_p)) = \bot$, and exhibit elements $x_0, y_0 \in C_p \wr_r C_p$
+   such that $x_0^p = y_0^p = 1$ yet $(x_0 y_0)^p \ne 1$.
 2. **`Group.hallPetrescu_pow_prime_of_nilpotencyClass_le`**: evaluating the free-group
    Hall–Petrescu word at exponent $p$ produces a universal integer $N$ with $p \nmid N$ such that
    for every group $H$ satisfying $\gamma_p(H) = \bot$ and $\mho_1(\gamma_1(H)) = \bot$, and every
@@ -32,11 +31,15 @@ subgroups of length $p$ (for odd primes $p > 2$):
 
 ## Main declarations
 
-* `Group.cyclicWreathShiftHom`, `Group.cyclicWreathShiftHom_apply`, `Group.CyclicWreathPrime`,
-  `Group.cyclicWreathPrime_lowerCentralSeries_prime_eq_bot`,
-  `Group.cyclicWreathPrime_agemo_lowerCentralSeries_one_eq_bot`,
-  `Group.exists_cyclicWreathPrime_pow_ne_one`.
+* `RegularWreathProduct.zmod_lowerCentralSeries_prime_eq_bot`,
+  `RegularWreathProduct.zmod_agemo_lowerCentralSeries_one_eq_bot`,
+  `RegularWreathProduct.exists_zmod_pow_ne_one`.
 * `Group.hallPetrescu_pow_prime_of_nilpotencyClass_le`.
+
+## References
+
+* Noureddine Snanou, *On p-groups of maximal class*, arXiv:2006.15737 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -44,51 +47,28 @@ public section
 open Subgroup
 open scoped commutatorElement
 
-namespace Group
+/-! ### 1. The Regular Wreath Product $C_p \wr_r C_p$ -/
 
-/-! ### 1. The Restricted Regular Wreath Product $C_p \wr C_p$ -/
+namespace RegularWreathProduct
 
-section CyclicWreathPrime
+section ZModPrime
 
-private def cyclicShiftVec (p : ℕ) (t : ZMod p) (v : ZMod p → ZMod p) : ZMod p → ZMod p :=
-  fun i ↦ v (i - t)
+private def toBase (p : ℕ) (v : ZMod p → ZMod p) :
+    Multiplicative (ZMod p) → Multiplicative (ZMod p) :=
+  fun x ↦ Multiplicative.ofAdd (v x.toAdd)
 
-private lemma cyclicShiftVec_zero (p : ℕ) (v : ZMod p → ZMod p) :
-    cyclicShiftVec p 0 v = v := by
-  funext i; simp [cyclicShiftVec]
+private lemma toBase_zero (p : ℕ) : toBase p 0 = 1 := rfl
 
-private lemma cyclicShiftVec_add (p : ℕ) (s t : ZMod p) (v : ZMod p → ZMod p) :
-    cyclicShiftVec p s (cyclicShiftVec p t v) = cyclicShiftVec p (s + t) v := by
-  funext i; simp only [cyclicShiftVec, sub_sub]
+private lemma toBase_add (p : ℕ) (u v : ZMod p → ZMod p) :
+    toBase p (u + v) = toBase p u * toBase p v := rfl
 
-private lemma cyclicShiftVec_map_add (p : ℕ) (t : ZMod p) (v w : ZMod p → ZMod p) :
-    cyclicShiftVec p t (v + w) = cyclicShiftVec p t v + cyclicShiftVec p t w := by
-  funext i; rfl
+private lemma toBase_neg (p : ℕ) (u : ZMod p → ZMod p) :
+    toBase p (-u) = (toBase p u)⁻¹ := rfl
 
-/-- Cyclic coordinate-shift action of $\mathrm{Multiplicative}(\mathbb{Z}/p\mathbb{Z})$ on the base
-group $\mathrm{Multiplicative}(\mathbb{Z}/p\mathbb{Z} \to \mathbb{Z}/p\mathbb{Z})$. -/
-def cyclicWreathShiftHom (p : ℕ) :
-    Multiplicative (ZMod p) →* MulAut (Multiplicative (ZMod p → ZMod p)) where
-  toFun t :=
-    { toFun := fun v ↦ Multiplicative.ofAdd (cyclicShiftVec p t.toAdd v.toAdd)
-      invFun := fun v ↦ Multiplicative.ofAdd (cyclicShiftVec p (-t.toAdd) v.toAdd)
-      left_inv := fun v ↦ by simp [cyclicShiftVec_add, cyclicShiftVec_zero]
-      right_inv := fun v ↦ by simp [cyclicShiftVec_add, cyclicShiftVec_zero]
-      map_mul' := fun v w ↦ by simp [← ofAdd_add, cyclicShiftVec_map_add] }
-  map_one' := MulEquiv.ext fun v ↦ by simp [cyclicShiftVec_zero]
-  map_mul' s t := MulEquiv.ext fun v ↦ by simp [MulAut.mul_apply, cyclicShiftVec_add]
-
-/-- Definitional evaluation of `Group.cyclicWreathShiftHom`. -/
-theorem cyclicWreathShiftHom_apply (p : ℕ) (t : ZMod p) (v : ZMod p → ZMod p) :
-    cyclicWreathShiftHom p (Multiplicative.ofAdd t) (Multiplicative.ofAdd v) =
-      Multiplicative.ofAdd (fun i ↦ v (i - t)) := by
-  rw [cyclicWreathShiftHom]; rfl
-
-/-- Restricted regular wreath product $C_p \wr C_p$ realized as
-$\mathrm{Multiplicative}(\mathbb{Z}/p\mathbb{Z} \to \mathbb{Z}/p\mathbb{Z}) \rtimes
-\mathrm{Multiplicative}(\mathbb{Z}/p\mathbb{Z})$. -/
-abbrev CyclicWreathPrime (p : ℕ) : Type :=
-  Multiplicative (ZMod p → ZMod p) ⋊[cyclicWreathShiftHom p] Multiplicative (ZMod p)
+private lemma toBase_sub (p : ℕ) (u v : ZMod p → ZMod p) :
+    toBase p (u - v) = toBase p u * (toBase p v)⁻¹ := by
+  funext x
+  simp [toBase, sub_eq_add_neg, ofAdd_add, ofAdd_neg]
 
 private noncomputable def cyclicShiftEnd (p : ℕ) : Module.End (ZMod p) (ZMod p → ZMod p) where
   toFun v i := v (i - 1)
@@ -104,9 +84,12 @@ private lemma cyclicShiftEnd_pow_apply (p : ℕ) :
     change v (i - (m : ZMod p) - 1) = v (i - ((m + 1 : ℕ) : ZMod p))
     rw [Nat.cast_succ, sub_sub]
 
-private lemma cyclicShiftVec_eq_pow (p : ℕ) (k : ℕ) (v : ZMod p → ZMod p) :
-    cyclicShiftVec p (k : ZMod p) v = ((cyclicShiftEnd p) ^ k) v := by
-  funext i; rw [cyclicShiftEnd_pow_apply]; rfl
+private lemma toBase_shift_eq_pow (p : ℕ) [NeZero p] (t : Multiplicative (ZMod p))
+    (v : ZMod p → ZMod p) :
+    (fun x ↦ toBase p v (t⁻¹ * x)) = toBase p (((cyclicShiftEnd p) ^ t.toAdd.val) v) := by
+  funext x
+  simp only [toBase, cyclicShiftEnd_pow_apply, toAdd_mul, toAdd_inv, ZMod.natCast_zmod_val,
+    neg_add_eq_sub]
 
 private lemma one_sub_pow_eq_zero_of_prime {p : ℕ} [Fact p.Prime] :
     (1 - cyclicShiftEnd p) ^ p = 0 := by
@@ -200,88 +183,70 @@ private lemma one_sub_pow_mul_delta_pow (p m k : ℕ) :
       (hcomm_one_sub.pow_left i).pow_right k
   rw [hdelta, mul_assoc, hcomm_q.eq, ← mul_assoc, ← pow_succ']
 
-private def cyclicWreathFilt (p k : ℕ) : Subgroup (CyclicWreathPrime p) where
+private def cyclicWreathFilt (p k : ℕ) :
+    Subgroup (RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p))) where
   carrier := { w | w.right = 1 ∧ ∃ u : ZMod p → ZMod p,
-    w.left = Multiplicative.ofAdd (((1 - cyclicShiftEnd p) ^ k) u) }
-  one_mem' := ⟨rfl, 0, by simp⟩
+    w.left = toBase p (((1 - cyclicShiftEnd p) ^ k) u) }
+  one_mem' := ⟨rfl, 0, by simp [toBase_zero]⟩
   mul_mem' := by
     rintro a b ⟨haR, u, haL⟩ ⟨hbR, v, hbL⟩
     refine ⟨by simp [haR, hbR], u + v, ?_⟩
-    simp only [SemidirectProduct.mul_left, haR, map_one, MulAut.one_apply, haL, hbL, ← ofAdd_add,
-      map_add]
+    simp only [RegularWreathProduct.mul_left, haR, inv_one, one_mul, haL, hbL, map_add, toBase_add]
   inv_mem' := by
     rintro a ⟨haR, u, haL⟩
     refine ⟨by simp [haR], -u, ?_⟩
-    simp only [SemidirectProduct.inv_left, haR, inv_one, map_one, MulAut.one_apply, haL,
-      ← ofAdd_neg, map_neg]
+    simp only [RegularWreathProduct.inv_left, haR, one_mul, haL, map_neg, toBase_neg]
+
+private lemma mk_one_mul_inl {p : ℕ}
+    (x : RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p))) :
+    x = ⟨x.left, 1⟩ * RegularWreathProduct.inl x.right := by
+  refine RegularWreathProduct.ext ?_
+    (by simp [RegularWreathProduct.mul_right, RegularWreathProduct.inl])
+  funext t
+  simp [RegularWreathProduct.mul_left, RegularWreathProduct.inl]
 
 private lemma cyclicWreathFilt_normal (p k : ℕ) [NeZero p] :
     (cyclicWreathFilt p k).Normal := by
   refine ⟨fun a ha g ↦ ?_⟩
   rcases ha with ⟨haR, u, haL⟩
-  have hga : g * a * g⁻¹ =
-      SemidirectProduct.inl (cyclicWreathShiftHom p g.right a.left) := by
-    have ha_inl : a = SemidirectProduct.inl a.left := SemidirectProduct.ext rfl haR
-    have hg_split : g = SemidirectProduct.inl g.left * SemidirectProduct.inr g.right :=
-      (SemidirectProduct.inl_left_mul_inr_right g).symm
-    conv_lhs => rw [ha_inl, hg_split, mul_inv_rev]
-    calc (SemidirectProduct.inl g.left * SemidirectProduct.inr g.right) *
-            SemidirectProduct.inl a.left *
-            ((SemidirectProduct.inr g.right)⁻¹ * (SemidirectProduct.inl g.left)⁻¹)
-        = SemidirectProduct.inl g.left *
-            (SemidirectProduct.inr g.right * SemidirectProduct.inl a.left *
-              (SemidirectProduct.inr g.right)⁻¹) *
-            (SemidirectProduct.inl g.left)⁻¹ := by group
-      _ = SemidirectProduct.inl g.left *
-            SemidirectProduct.inl (cyclicWreathShiftHom p g.right a.left) *
-            (SemidirectProduct.inl g.left)⁻¹ := by
-          rw [← map_inv SemidirectProduct.inr, ← SemidirectProduct.inl_aut]
-      _ = SemidirectProduct.inl (cyclicWreathShiftHom p g.right a.left) := by
-          rw [← map_inv SemidirectProduct.inl, ← map_mul, ← map_mul, mul_comm g.left _, mul_assoc,
-            mul_inv_cancel, mul_one]
-  rw [hga]
-  refine ⟨rfl, ((cyclicShiftEnd p) ^ g.right.toAdd.val) u, ?_⟩
-  rw [haL]
-  have hshift : cyclicWreathShiftHom p g.right
-      (Multiplicative.ofAdd (((1 - cyclicShiftEnd p) ^ k) u)) =
-      Multiplicative.ofAdd (((cyclicShiftEnd p) ^ g.right.toAdd.val)
-        (((1 - cyclicShiftEnd p) ^ k) u)) := by
-    have hg_eq : g.right = Multiplicative.ofAdd (g.right.toAdd.val : ZMod p) := by
-      rw [ZMod.natCast_zmod_val, ofAdd_toAdd]
-    conv_lhs => rw [hg_eq, cyclicWreathShiftHom_apply]
-    exact congrArg Multiplicative.ofAdd (cyclicShiftVec_eq_pow p g.right.toAdd.val _)
-  rw [hshift]
+  have hgaL : (g * a * g⁻¹).left = fun x ↦ a.left (g.right⁻¹ * x) := by
+    funext x
+    simp only [RegularWreathProduct.mul_left, RegularWreathProduct.mul_right,
+      RegularWreathProduct.inv_left, haR, mul_one, Pi.mul_apply, Pi.inv_apply,
+      mul_inv_cancel_left]
+    rw [mul_comm (g.left x), mul_assoc, mul_inv_cancel, mul_one]
+  have hgaR : (g * a * g⁻¹).right = 1 := by simp [haR]
+  refine ⟨hgaR, ((cyclicShiftEnd p) ^ g.right.toAdd.val) u, ?_⟩
+  rw [hgaL, haL, toBase_shift_eq_pow]
   have hcomm : Commute ((1 : Module.End (ZMod p) (ZMod p → ZMod p)) - cyclicShiftEnd p)
       (cyclicShiftEnd p) :=
     (Commute.one_left (cyclicShiftEnd p)).sub_left (Commute.refl (cyclicShiftEnd p))
   have hcomm_pow := (hcomm.pow_left k).pow_right g.right.toAdd.val
   have hcomp := congrArg (fun f : Module.End (ZMod p) (ZMod p → ZMod p) ↦ f u) hcomm_pow.symm
-  simpa [mul_apply_eq_comp] using congrArg Multiplicative.ofAdd hcomp
+  simpa [mul_apply_eq_comp] using congrArg (toBase p) hcomp
 
-private lemma commutator_inl_inr_mem_cyclicWreathFilt (p k : ℕ) [NeZero p]
+private lemma commutator_base_inl_mem_cyclicWreathFilt (p k : ℕ) [NeZero p]
     (u : ZMod p → ZMod p) (t : Multiplicative (ZMod p)) :
-    ⁅(SemidirectProduct.inl (Multiplicative.ofAdd (((1 - cyclicShiftEnd p) ^ k) u)) :
-        CyclicWreathPrime p), (SemidirectProduct.inr t : CyclicWreathPrime p)⁆ ∈
+    ⁅(RegularWreathProduct.mk (toBase p (((1 - cyclicShiftEnd p) ^ k) u)) 1 :
+        RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p))),
+      (RegularWreathProduct.inl t :
+        RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p)))⁆ ∈
       cyclicWreathFilt p (k + 1) := by
   let v := ((1 - cyclicShiftEnd p) ^ k) u
-  have hcomm_eq : ⁅(SemidirectProduct.inl (Multiplicative.ofAdd v) : CyclicWreathPrime p),
-      (SemidirectProduct.inr t : CyclicWreathPrime p)⁆ =
-      SemidirectProduct.inl (Multiplicative.ofAdd v *
-        (cyclicWreathShiftHom p t (Multiplicative.ofAdd v))⁻¹) := by
-    have h := SemidirectProduct.inl_aut (φ := cyclicWreathShiftHom p) t (Multiplicative.ofAdd v)⁻¹
-    rw [map_inv] at h
-    rw [commutatorElement_def, ← map_inv SemidirectProduct.inl, ← map_inv SemidirectProduct.inr,
-      mul_assoc (SemidirectProduct.inl _), mul_assoc (SemidirectProduct.inl _), ← h, ← map_mul]
-  rw [hcomm_eq]
-  have ht_eq : t = Multiplicative.ofAdd (t.toAdd.val : ZMod p) := by
-    rw [ZMod.natCast_zmod_val, ofAdd_toAdd]
-  refine ⟨rfl, (∑ i ∈ Finset.range t.toAdd.val, (cyclicShiftEnd p) ^ i) u, ?_⟩
-  rw [SemidirectProduct.left_inl]
-  have hshift : cyclicWreathShiftHom p t (Multiplicative.ofAdd v) =
-      Multiplicative.ofAdd (((cyclicShiftEnd p) ^ t.toAdd.val) v) := by
-    conv_lhs => rw [ht_eq, cyclicWreathShiftHom_apply]
-    exact congrArg Multiplicative.ofAdd (cyclicShiftVec_eq_pow p t.toAdd.val _)
-  rw [hshift, ← ofAdd_neg, ← ofAdd_add, ← sub_eq_add_neg]
+  have hcommL : ⁅(RegularWreathProduct.mk (toBase p v) 1 :
+        RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p))),
+      (RegularWreathProduct.inl t :
+        RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p)))⁆.left =
+      toBase p v * (fun x ↦ toBase p v (t⁻¹ * x))⁻¹ := by
+    funext x
+    simp [commutatorElement_def, RegularWreathProduct.inl]
+  have hcommR : ⁅(RegularWreathProduct.mk (toBase p v) 1 :
+        RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p))),
+      (RegularWreathProduct.inl t :
+        RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p)))⁆.right = 1 := by
+    simp [commutatorElement_def, RegularWreathProduct.inl]
+  refine ⟨hcommR, (∑ i ∈ Finset.range t.toAdd.val, (cyclicShiftEnd p) ^ i) u, ?_⟩
+  rw [hcommL, toBase_shift_eq_pow, ← toBase_sub]
   congr 1
   have hmul := congrArg (fun f : Module.End (ZMod p) (ZMod p → ZMod p) ↦ f u)
     (one_sub_pow_mul_delta_pow p t.toAdd.val k)
@@ -289,7 +254,8 @@ private lemma commutator_inl_inr_mem_cyclicWreathFilt (p k : ℕ) [NeZero p]
 
 private lemma lowerCentralSeries_le_cyclicWreathFilt {p : ℕ} [Fact p.Prime] :
     ∀ k : ℕ, 1 ≤ k →
-      (⊤ : Subgroup (CyclicWreathPrime p)).lowerCentralSeries k ≤ cyclicWreathFilt p k := by
+      (⊤ : Subgroup (RegularWreathProduct (Multiplicative (ZMod p))
+        (Multiplicative (ZMod p)))).lowerCentralSeries k ≤ cyclicWreathFilt p k := by
   have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
   intro k hk1
   induction k, hk1 using Nat.le_induction with
@@ -297,27 +263,35 @@ private lemma lowerCentralSeries_le_cyclicWreathFilt {p : ℕ} [Fact p.Prime] :
     let N := cyclicWreathFilt p 1
     let _ : N.Normal := cyclicWreathFilt_normal p 1
     let π := QuotientGroup.mk' N
-    have hcomm_inl : ∀ u v : Multiplicative (ZMod p → ZMod p),
-        Commute (π (SemidirectProduct.inl u)) (π (SemidirectProduct.inl v)) := fun u v ↦ by
-      rw [Commute, SemiconjBy, ← map_mul, ← map_mul, ← map_mul, ← map_mul, mul_comm u v]
-    have hcomm_inr : ∀ s t : Multiplicative (ZMod p),
-        Commute (π (SemidirectProduct.inr s)) (π (SemidirectProduct.inr t)) := fun s t ↦ by
+    have hcomm_base : ∀ f g : Multiplicative (ZMod p) → Multiplicative (ZMod p),
+        Commute (π ⟨f, 1⟩) (π ⟨g, 1⟩) := fun f g ↦ by
+      rw [Commute, SemiconjBy, ← map_mul, ← map_mul]
+      congr 1
+      refine RegularWreathProduct.ext ?_ (by simp)
+      funext x
+      simp [mul_comm]
+    have hcomm_top : ∀ s t : Multiplicative (ZMod p),
+        Commute (π (RegularWreathProduct.inl s)) (π (RegularWreathProduct.inl t)) := fun s t ↦ by
       rw [Commute, SemiconjBy, ← map_mul, ← map_mul, ← map_mul, ← map_mul, mul_comm s t]
     have hcomm_mixed : ∀ (v : ZMod p → ZMod p) (t : Multiplicative (ZMod p)),
-        Commute (π (SemidirectProduct.inl (Multiplicative.ofAdd v)))
-          (π (SemidirectProduct.inr t)) := fun v t ↦ by
+        Commute (π ⟨toBase p v, 1⟩) (π (RegularWreathProduct.inl t)) := fun v t ↦ by
       rw [commute_iff_eq, ← commutatorElement_eq_one_iff_mul_comm, ← map_commutatorElement]
       refine (QuotientGroup.eq_one_iff _).mpr ?_
-      simpa using commutator_inl_inr_mem_cyclicWreathFilt p 0 v t
-    have hcomm_all : ∀ x y : CyclicWreathPrime p, Commute (π x) (π y) := fun x y ↦ by
-      have hx : x = SemidirectProduct.inl x.left * SemidirectProduct.inr x.right :=
-        SemidirectProduct.ext (by simp) (by simp)
-      have hy : y = SemidirectProduct.inl y.left * SemidirectProduct.inr y.right :=
-        SemidirectProduct.ext (by simp) (by simp)
+      simpa using commutator_base_inl_mem_cyclicWreathFilt p 0 v t
+    have hcomm_all : ∀ x y :
+        RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p)),
+        Commute (π x) (π y) := fun x y ↦ by
+      have hx : x = ⟨x.left, 1⟩ * RegularWreathProduct.inl x.right := mk_one_mul_inl x
+      have hy : y = ⟨y.left, 1⟩ * RegularWreathProduct.inl y.right := mk_one_mul_inl y
+      have hx_toBase : x.left = toBase p (fun i ↦ (x.left (Multiplicative.ofAdd i)).toAdd) := rfl
+      have hy_toBase : y.left = toBase p (fun i ↦ (y.left (Multiplicative.ofAdd i)).toAdd) := rfl
       rw [hx, hy, map_mul, map_mul]
       refine Commute.mul_left
-        (Commute.mul_right (hcomm_inl _ _) (hcomm_mixed x.left.toAdd y.right))
-        (Commute.mul_right (hcomm_mixed y.left.toAdd x.right).symm (hcomm_inr _ _))
+        (Commute.mul_right (hcomm_base _ _)
+          (hx_toBase ▸ hcomm_mixed (fun i ↦ (x.left (Multiplicative.ofAdd i)).toAdd) y.right))
+        (Commute.mul_right
+          (hy_toBase ▸ (hcomm_mixed (fun i ↦ (y.left (Multiplicative.ofAdd i)).toAdd) x.right).symm)
+          (hcomm_top _ _))
     rw [Subgroup.top_lowerCentralSeries_one, _root_.commutator_def, Subgroup.commutator_le]
     intro x _ y _
     refine (QuotientGroup.eq_one_iff (N := N) ⁅x, y⁆).mp ?_
@@ -331,75 +305,92 @@ private lemma lowerCentralSeries_le_cyclicWreathFilt {p : ℕ} [Fact p.Prime] :
     let _ : N.Normal := cyclicWreathFilt_normal p (k + 1)
     rw [Subgroup.commutator_le]
     rintro a ⟨haR, u, haL⟩ g _
-    have ha_inl : a = SemidirectProduct.inl a.left := SemidirectProduct.ext rfl haR
-    have hg_split : g = SemidirectProduct.inl g.left * SemidirectProduct.inr g.right :=
-      SemidirectProduct.ext (by simp) (by simp)
-    have h1 : ⁅a, (SemidirectProduct.inl g.left : CyclicWreathPrime p)⁆ = 1 := by
-      have hmul_inl : ∀ u v : Multiplicative (ZMod p → ZMod p),
-          (SemidirectProduct.inl u : CyclicWreathPrime p) * SemidirectProduct.inl v =
-            SemidirectProduct.inl (u * v) := fun u v ↦ (map_mul _ u v).symm
-      rw [ha_inl, commutatorElement_eq_one_iff_mul_comm, hmul_inl, hmul_inl, mul_comm]
+    have ha_mk : a = ⟨a.left, 1⟩ := RegularWreathProduct.ext rfl haR
+    have hg_split : g = ⟨g.left, 1⟩ * RegularWreathProduct.inl g.right := mk_one_mul_inl g
+    have h1 : ⁅a, (⟨g.left, 1⟩ :
+        RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p)))⁆ = 1 := by
+      rw [ha_mk, commutatorElement_eq_one_iff_mul_comm]
+      refine RegularWreathProduct.ext ?_ (by simp)
+      funext x
+      simp [mul_comm]
     have hsplit : ⁅a, g⁆ =
-        ⁅a, SemidirectProduct.inl g.left⁆ *
-          (SemidirectProduct.inl g.left * ⁅a, SemidirectProduct.inr g.right⁆ *
-            (SemidirectProduct.inl g.left)⁻¹) := by
+        ⁅a, (⟨g.left, 1⟩ :
+          RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p)))⁆ *
+          ((⟨g.left, 1⟩ :
+              RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p))) *
+            ⁅a, RegularWreathProduct.inl g.right⁆ *
+            (⟨g.left, 1⟩ :
+              RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p)))⁻¹) := by
       conv_lhs => rw [hg_split]
       rw [commutatorElement_mul_right_eq_mul_conj]
       simp only [mul_assoc]
     rw [hsplit, h1, one_mul]
-    refine (cyclicWreathFilt_normal p (k + 1)).conj_mem _ ?_ (SemidirectProduct.inl g.left)
-    rw [ha_inl, haL]
-    exact commutator_inl_inr_mem_cyclicWreathFilt p k u g.right
+    refine (cyclicWreathFilt_normal p (k + 1)).conj_mem _ ?_ ⟨g.left, 1⟩
+    rw [ha_mk, haL]
+    exact commutator_base_inl_mem_cyclicWreathFilt p k u g.right
 
-/-- For every prime $p$, the restricted regular wreath product $C_p \wr C_p$ satisfies
-$\gamma_p(C_p \wr C_p) = \bot$ (`0`-indexed `lowerCentralSeries`). -/
-theorem cyclicWreathPrime_lowerCentralSeries_prime_eq_bot (p : ℕ) [Fact p.Prime] :
-    (⊤ : Subgroup (CyclicWreathPrime p)).lowerCentralSeries p = ⊥ := by
+/-- For every prime $p$, the regular wreath product $C_p \wr_r C_p$ satisfies
+$\gamma_p(C_p \wr_r C_p) = \bot$ (`0`-indexed `lowerCentralSeries`). -/
+theorem zmod_lowerCentralSeries_prime_eq_bot (p : ℕ) [Fact p.Prime] :
+    (⊤ : Subgroup (RegularWreathProduct (Multiplicative (ZMod p))
+      (Multiplicative (ZMod p)))).lowerCentralSeries p = ⊥ := by
   have hp : p.Prime := Fact.out
   refine le_bot_iff.mp ((lowerCentralSeries_le_cyclicWreathFilt p hp.pos).trans ?_)
   rintro w ⟨hwR, u, hwL⟩
-  rw [one_sub_pow_eq_zero_of_prime, LinearMap.zero_apply, ofAdd_zero] at hwL
-  exact Subgroup.mem_bot.mpr (SemidirectProduct.ext hwL hwR)
+  rw [one_sub_pow_eq_zero_of_prime, LinearMap.zero_apply, toBase_zero] at hwL
+  exact Subgroup.mem_bot.mpr (RegularWreathProduct.ext hwL hwR)
 
-/-- For every prime $p$, $\mho_1(\gamma_1(C_p \wr C_p)) = \bot$. -/
-theorem cyclicWreathPrime_agemo_lowerCentralSeries_one_eq_bot (p : ℕ) [Fact p.Prime] :
-    ((⊤ : Subgroup (CyclicWreathPrime p)).lowerCentralSeries 1).agemo p 1 = ⊥ := by
-  have hp : p.Prime := Fact.out
-  refine le_bot_iff.mp (Subgroup.agemo_le_iff.mpr fun x hx ↦ ?_)
-  have hle1 : (⊤ : Subgroup (CyclicWreathPrime p)).lowerCentralSeries 1 ≤
-      SemidirectProduct.rightHom.ker := by
+/-- For every prime $p$, $\mho_1(\gamma_1(C_p \wr_r C_p)) = \bot$. -/
+theorem zmod_agemo_lowerCentralSeries_one_eq_bot (p : ℕ) [Fact p.Prime] :
+    ((⊤ : Subgroup (RegularWreathProduct (Multiplicative (ZMod p))
+      (Multiplicative (ZMod p)))).lowerCentralSeries 1).agemo p 1 = ⊥ := by
+  refine le_bot_iff.mp (Subgroup.agemo_le_iff.mpr fun w hw ↦ ?_)
+  have hle1 : (⊤ : Subgroup (RegularWreathProduct (Multiplicative (ZMod p))
+      (Multiplicative (ZMod p)))).lowerCentralSeries 1 ≤
+      RegularWreathProduct.rightHom.ker := by
     rw [Subgroup.top_lowerCentralSeries_one]
-    exact Group.Abelianization.commutator_le_ker SemidirectProduct.rightHom
-  rw [← SemidirectProduct.range_inl_eq_ker_rightHom] at hle1
-  obtain ⟨v, rfl⟩ := hle1 hx
-  rw [Subgroup.mem_bot, pow_one, ← map_pow]
-  have hv_pow : v ^ p = 1 := by
-    apply Multiplicative.toAdd.injective
-    rw [toAdd_pow, toAdd_one]
-    ext i
-    simp [nsmul_eq_mul]
-  rw [hv_pow, map_one]
+    exact Group.Abelianization.commutator_le_ker RegularWreathProduct.rightHom
+  have hwR : w.right = 1 := hle1 hw
+  have hw_pow : ∀ k : ℕ, (w ^ k).left = w.left ^ k ∧ (w ^ k).right = 1 := fun k ↦ by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      simp [pow_succ, ih.1, ih.2, hwR]
+  rw [Subgroup.mem_bot, pow_one]
+  refine RegularWreathProduct.ext ?_ (hw_pow p).2
+  rw [(hw_pow p).1, RegularWreathProduct.one_left]
+  funext x
+  apply Multiplicative.toAdd.injective
+  simp [toAdd_pow, nsmul_eq_mul]
 
-/-- Witness elements $x_0, y_0 \in C_p \wr C_p$ satisfying $x_0^p = 1$, $y_0^p = 1$, and
+/-- Witness elements $x_0, y_0 \in C_p \wr_r C_p$ satisfying $x_0^p = 1$, $y_0^p = 1$, and
 $(x_0 y_0)^p \ne 1$. -/
-theorem exists_cyclicWreathPrime_pow_ne_one (p : ℕ) [Fact p.Prime] :
-    ∃ x y : CyclicWreathPrime p,
+theorem exists_zmod_pow_ne_one (p : ℕ) [Fact p.Prime] :
+    ∃ x y : RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p)),
       x ^ p = 1 ∧ y ^ p = 1 ∧ (x * y) ^ p ≠ 1 ∧
-        (∀ (j : ℕ) (z : CyclicWreathPrime p),
-          z ∈ (⊤ : Subgroup (CyclicWreathPrime p)).lowerCentralSeries j → 1 ≤ j →
-            ⁅x, z⁆ ∈ (⊤ : Subgroup (CyclicWreathPrime p)).lowerCentralSeries (j + 2)) := by
+        (∀ (j : ℕ) (z : RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p))),
+          z ∈ (⊤ : Subgroup (RegularWreathProduct (Multiplicative (ZMod p))
+            (Multiplicative (ZMod p)))).lowerCentralSeries j → 1 ≤ j →
+            ⁅x, z⁆ ∈ (⊤ : Subgroup (RegularWreathProduct (Multiplicative (ZMod p))
+              (Multiplicative (ZMod p)))).lowerCentralSeries (j + 2)) := by
   have hp : p.Prime := Fact.out
   let e₀ : ZMod p → ZMod p := fun i ↦ if i = 0 then 1 else 0
-  let x : CyclicWreathPrime p := SemidirectProduct.inl (Multiplicative.ofAdd e₀)
-  let y : CyclicWreathPrime p := SemidirectProduct.inr (Multiplicative.ofAdd 1)
+  let x : RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p)) :=
+    ⟨toBase p e₀, 1⟩
+  let y : RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p)) :=
+    RegularWreathProduct.inl (Multiplicative.ofAdd 1)
+  have hx_pow_k : ∀ k : ℕ, (x ^ k).left = (toBase p e₀) ^ k ∧ (x ^ k).right = 1 := fun k ↦ by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ, RegularWreathProduct.mul_left, RegularWreathProduct.mul_right, ih.1, ih.2]
+      simp [pow_succ, x]
   have hx_pow : x ^ p = 1 := by
-    dsimp only [x]
-    rw [← map_pow]
-    have h : (Multiplicative.ofAdd e₀) ^ p = 1 := by
-      apply Multiplicative.toAdd.injective
-      ext i
-      simp [toAdd_pow, nsmul_eq_mul]
-    rw [h, map_one]
+    refine RegularWreathProduct.ext ?_ (hx_pow_k p).2
+    rw [(hx_pow_k p).1, RegularWreathProduct.one_left]
+    funext t
+    apply Multiplicative.toAdd.injective
+    simp [toAdd_pow, nsmul_eq_mul]
   have hy_pow : y ^ p = 1 := by
     dsimp only [y]
     rw [← map_pow]
@@ -408,24 +399,29 @@ theorem exists_cyclicWreathPrime_pow_ne_one (p : ℕ) [Fact p.Prime] :
       simp [toAdd_pow, nsmul_eq_mul]
     rw [h, map_one]
   have hxy_pow_formula : ∀ k : ℕ,
-      ((x * y) ^ k).left = Multiplicative.ofAdd
+      ((x * y) ^ k).left = toBase p
         (∑ j ∈ Finset.range k, fun i : ZMod p ↦ e₀ (i - (j : ZMod p))) ∧
       ((x * y) ^ k).right = Multiplicative.ofAdd (k : ZMod p) := by
     intro k
     induction k with
-    | zero => simp
+    | zero => simp [toBase_zero]
     | succ k ih =>
-      rw [pow_succ, SemidirectProduct.mul_left, SemidirectProduct.mul_right, ih.1, ih.2]
-      have hxy1 : x * y = ⟨Multiplicative.ofAdd e₀, Multiplicative.ofAdd 1⟩ :=
-        SemidirectProduct.ext (by simp [x, y]) (by simp [x, y])
-      rw [hxy1, cyclicWreathShiftHom_apply, ← ofAdd_add, ← ofAdd_add, Finset.sum_range_succ,
-        Nat.cast_succ]
-      exact ⟨rfl, rfl⟩
+      rw [pow_succ, RegularWreathProduct.mul_left, RegularWreathProduct.mul_right, ih.1, ih.2]
+      have hxy1 : x * y = ⟨toBase p e₀, Multiplicative.ofAdd 1⟩ := by
+        refine RegularWreathProduct.ext ?_ (by simp [x, y, RegularWreathProduct.inl])
+        funext t
+        simp [x, y, RegularWreathProduct.inl]
+      rw [hxy1]
+      refine ⟨?_, by rw [← ofAdd_add, Nat.cast_succ]⟩
+      funext t
+      simp only [Pi.mul_apply, toBase, Finset.sum_range_succ, Finset.sum_apply,
+        toAdd_mul, toAdd_inv, toAdd_ofAdd, neg_add_eq_sub, ← ofAdd_add]
   have hxy_ne : (x * y) ^ p ≠ 1 := by
     intro h1
-    have hL := congrArg (fun w : CyclicWreathPrime p ↦ w.left.toAdd 0) h1
-    rw [(hxy_pow_formula p).1, toAdd_ofAdd, SemidirectProduct.one_left, toAdd_one,
-      Pi.zero_apply, Finset.sum_apply] at hL
+    have hL := congrArg (fun w : RegularWreathProduct (Multiplicative (ZMod p))
+        (Multiplicative (ZMod p)) ↦ (w.left (Multiplicative.ofAdd 0)).toAdd) h1
+    rw [(hxy_pow_formula p).1, toBase, toAdd_ofAdd, toAdd_ofAdd, RegularWreathProduct.one_left,
+      Pi.one_apply, toAdd_one, Finset.sum_apply] at hL
     have hsum : (∑ j ∈ Finset.range p, e₀ (0 - (j : ZMod p))) = 1 := by
       have h0 : Finset.range p = insert 0 ((Finset.range p).erase 0) :=
         (Finset.insert_erase (Finset.mem_range.mpr hp.pos)).symm
@@ -442,24 +438,26 @@ theorem exists_cyclicWreathPrime_pow_ne_one (p : ℕ) [Fact p.Prime] :
     rw [hsum] at hL
     exact one_ne_zero hL
   refine ⟨x, y, hx_pow, hy_pow, hxy_ne, fun j z hz hj1 ↦ ?_⟩
-  have hle1 : (⊤ : Subgroup (CyclicWreathPrime p)).lowerCentralSeries j ≤
-      SemidirectProduct.rightHom.ker := by
-    refine ((⊤ : Subgroup (CyclicWreathPrime p)).lowerCentralSeries_antitone hj1).trans ?_
+  have hle1 : (⊤ : Subgroup (RegularWreathProduct (Multiplicative (ZMod p))
+      (Multiplicative (ZMod p)))).lowerCentralSeries j ≤ RegularWreathProduct.rightHom.ker := by
+    refine ((⊤ : Subgroup (RegularWreathProduct (Multiplicative (ZMod p))
+      (Multiplicative (ZMod p)))).lowerCentralSeries_antitone hj1).trans ?_
     rw [Subgroup.top_lowerCentralSeries_one]
-    exact Group.Abelianization.commutator_le_ker SemidirectProduct.rightHom
-  rw [← SemidirectProduct.range_inl_eq_ker_rightHom] at hle1
-  obtain ⟨v, rfl⟩ := hle1 hz
-  have hx_comm : ⁅x, (SemidirectProduct.inl v : CyclicWreathPrime p)⁆ = 1 := by
-    have hmul_inl : ∀ u w : Multiplicative (ZMod p → ZMod p),
-        (SemidirectProduct.inl u : CyclicWreathPrime p) * SemidirectProduct.inl w =
-          SemidirectProduct.inl (u * w) := fun u w ↦ (map_mul _ u w).symm
+    exact Group.Abelianization.commutator_le_ker RegularWreathProduct.rightHom
+  have hzR : z.right = 1 := hle1 hz
+  have hx_comm : ⁅x, z⁆ = 1 := by
     rw [commutatorElement_eq_one_iff_mul_comm]
-    dsimp only [x]
-    rw [hmul_inl, hmul_inl, mul_comm]
+    refine RegularWreathProduct.ext ?_ (by simp [x, hzR])
+    funext t
+    simp [x, hzR, mul_comm]
   rw [hx_comm]
   exact one_mem _
 
-end CyclicWreathPrime
+end ZModPrime
+
+end RegularWreathProduct
+
+namespace Group
 
 /-! ### 2. Hall–Petrescu Class-$p$ Power Formula -/
 
@@ -521,7 +519,7 @@ private lemma iteratedCommutator_replicate_inv_mem {K : Type*} [Group K] (y : K)
       have hya : ⁅y, a⁆ ∈ (⊤ : Subgroup K).lowerCentralSeries (k + 2) := by
         rw [Subgroup.lowerCentralSeries_succ, Subgroup.commutator_comm]
         exact Subgroup.commutator_mem_commutator (Subgroup.mem_top y) ha_mem
-      have hcomm_le := Subgroup.commutator_lowerCentralSeries_le (G := K) (k + 2) (k + 1)
+      have hcomm_le := Subgroup.commutator_lowerCentralSeries_le (⊤ : Subgroup K) (k + 2) (k + 1)
       have hmem := hcomm_le (Subgroup.commutator_mem_commutator hya (inv_mem ha_mem))
       exact ((⊤ : Subgroup K).lowerCentralSeries_antitone (by omega : k + 3 ≤ k + 2 + (k + 1) + 1))
         hmem
@@ -1088,24 +1086,25 @@ theorem hallPetrescu_pow_prime_of_nilpotencyClass_le.{u} {p : ℕ} [Fact p.Prime
     freeHallPetrescu_eval.{u} hp c hc_mem hhp L hL_len hq_cp hH_lcs hH_ag hx_step⟩
   intro hdvd
   obtain ⟨q, hq⟩ := hdvd
-  obtain ⟨x₀, y₀, hx₀, hy₀, hxy₀, hx₀_step⟩ := exists_cyclicWreathPrime_pow_ne_one p
+  let W := RegularWreathProduct (Multiplicative (ZMod p)) (Multiplicative (ZMod p))
+  obtain ⟨x₀, y₀, hx₀, hy₀, hxy₀, hx₀_step⟩ := RegularWreathProduct.exists_zmod_pow_ne_one p
   have heval0 := freeHallPetrescu_eval.{0} hp c hc_mem hhp L hL_len hq_cp
-    (cyclicWreathPrime_lowerCentralSeries_prime_eq_bot p)
-    (cyclicWreathPrime_agemo_lowerCentralSeries_one_eq_bot p)
+    (RegularWreathProduct.zmod_lowerCentralSeries_prime_eq_bot p)
+    (RegularWreathProduct.zmod_agemo_lowerCentralSeries_one_eq_bot p)
     (x := x₀) (y := y₀) (fun j hj1 _ z hz ↦ hx₀_step j z hz hj1)
   let u₀ := iteratedCommutator (List.replicate (p - 2) y₀ ++ [x₀, y₀])
-  have hu₀_mem : u₀ ∈ (⊤ : Subgroup (CyclicWreathPrime p)).lowerCentralSeries 1 := by
+  have hu₀_mem : u₀ ∈ (⊤ : Subgroup W).lowerCentralSeries 1 := by
     have hlen : (List.replicate (p - 2) y₀ ++ [x₀, y₀]).length = p := by simp; omega
     have hm :=
       iteratedCommutator_mem_lowerCentralSeries (l := List.replicate (p - 2) y₀ ++ [x₀, y₀])
         (by omega)
-    exact ((⊤ : Subgroup (CyclicWreathPrime p)).lowerCentralSeries_antitone (by omega : 1 ≤ p - 1))
+    exact ((⊤ : Subgroup W).lowerCentralSeries_antitone (by omega : 1 ≤ p - 1))
       (by simpa [u₀, hlen] using hm)
   have hu₀_pow : u₀ ^ p = 1 := by
-    have hmem : u₀ ^ (p ^ 1) ∈
-        ((⊤ : Subgroup (CyclicWreathPrime p)).lowerCentralSeries 1).agemo p 1 :=
+    have hmem : u₀ ^ (p ^ 1) ∈ ((⊤ : Subgroup W).lowerCentralSeries 1).agemo p 1 :=
       Subgroup.pow_mem_agemo hu₀_mem
-    rw [cyclicWreathPrime_agemo_lowerCentralSeries_one_eq_bot p, Subgroup.mem_bot, pow_one] at hmem
+    rw [RegularWreathProduct.zmod_agemo_lowerCentralSeries_one_eq_bot p, Subgroup.mem_bot,
+      pow_one] at hmem
     exact hmem
   have hu₀_N : u₀ ^ N = 1 := by
     rw [hq, zpow_mul, zpow_natCast, hu₀_pow, one_zpow]

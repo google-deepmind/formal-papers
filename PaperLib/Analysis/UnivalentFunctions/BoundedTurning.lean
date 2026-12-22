@@ -32,6 +32,11 @@ positive and negative benchmark witnesses.
   `‖u‖ = 1`.
 - `Complex.isChichraBoundedTurning_id`, `Complex.not_isChichraBoundedTurning_koebeFun`:
   positive and negative benchmark witnesses.
+
+## References
+
+* Mohsan Raza, Nikola Tuneski, *The Third Hankel determinant for inverse coefficients of bounded
+  turning functions*, arXiv:2506.16212 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

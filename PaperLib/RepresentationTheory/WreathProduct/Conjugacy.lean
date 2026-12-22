@@ -50,6 +50,11 @@ products:
   `RepresentationTheory.WreathProduct.not_isConj_same_right_witness`,
   `RepresentationTheory.WreathProduct.not_isConj_same_color_diff_shape_witness`: positive and
   negative conjugacy separation witnesses in `TauCeti.WreathProduct (Equiv.Perm Bool) (Fin 2)`.
+
+## References
+
+* Ron M. Adin, Yuval Roichman, *On characters of wreath products*, arXiv:2107.11899 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,13 +80,13 @@ noncomputable def cyclePartsMultiset {n : ℕ} (π : TauCeti.WreathProduct G (Fi
     Subtype.finite
   let instFT : Fintype {O : MulAction.orbitRel.Quotient (Subgroup.zpowers π.right) (Fin n) //
       cycleClass π O = γ} := Fintype.ofFinite _
-  (@Finset.univ _ instFT).val.map fun O ↦ Nat.card O.1.orbit
+  (@Finset.univ _ instFT).val.map fun O ↦ Nat.card O.val.orbit
 
 private theorem pos_of_mem_cyclePartsMultiset {n : ℕ} (π : TauCeti.WreathProduct G (Fin n))
     (γ : ConjClasses G) {m : ℕ} (hm : m ∈ cyclePartsMultiset π γ) : 0 < m := by
   unfold cyclePartsMultiset at hm
   obtain ⟨O, -, rfl⟩ := Multiset.mem_map.mp hm
-  have : Nonempty O.1.orbit := O.1.nonempty_orbit.to_subtype
+  have : Nonempty O.val.orbit := O.val.nonempty_orbit.to_subtype
   exact Nat.card_pos
 
 /-- Partition formed by the sizes of the `⟨π.right⟩`-orbits on `Fin n` whose `cycleClass` is `γ`.
@@ -117,7 +122,7 @@ theorem coe_rowLens_cycleType {n : ℕ} (π : TauCeti.WreathProduct G (Fin n))
     [inst : Fintype {O : MulAction.orbitRel.Quotient (Subgroup.zpowers π.right) (Fin n) //
       cycleClass π O = γ}] :
     ((cycleType π γ).rowLens : Multiset ℕ) =
-      (@Finset.univ _ inst).val.map fun O ↦ Nat.card O.1.orbit := by
+      (@Finset.univ _ inst).val.map fun O ↦ Nat.card O.val.orbit := by
   rw [cycleType_def, YoungDiagram.rowLens_ofPartition_eq_sort_parts, Multiset.sort_eq,
     parts_cycleClassPartition]
   unfold cyclePartsMultiset
@@ -139,9 +144,10 @@ theorem card_cycleType {n : ℕ} (π : TauCeti.WreathProduct G (Fin n)) (γ : Co
   rw [← YoungDiagram.sum_rowLens_eq_card, ← Multiset.sum_coe, coe_rowLens_cycleType,
     ← Finset.sum_eq_multiset_sum, ← Nat.card_sigma]
   exact Nat.card_congr
-    { toFun := fun p ↦ ⟨p.2.1, (cycleClass_eq_of_mem_orbit π p.2.2).symm.trans p.1.2⟩
-      invFun := fun x ↦ ⟨⟨Quotient.mk'' x.1, by rw [cycleClass_mk, x.2]⟩,
-        ⟨x.1, MulAction.orbitRel.Quotient.mem_orbit.mpr rfl⟩⟩
+    { toFun := fun p ↦ ⟨p.2.val,
+        (cycleClass_eq_of_mem_orbit π p.2.property).symm.trans p.1.property⟩
+      invFun := fun x ↦ ⟨⟨Quotient.mk'' x.val, by rw [cycleClass_mk, x.property]⟩,
+        ⟨x.val, MulAction.orbitRel.Quotient.mem_orbit.mpr rfl⟩⟩
       left_inv := fun ⟨⟨_, _⟩, ⟨_, hx⟩⟩ ↦ by
         ext; · exact MulAction.orbitRel.Quotient.mem_orbit.mp hx
         · rfl
@@ -293,7 +299,7 @@ private noncomputable def orbitPointEquiv {n : ℕ} (σ : Equiv.Perm (Fin n))
         rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_sub_of_le hab.le]
         exact (congrArg Subtype.val h).symm)
     have hm_le := hper.minimalPeriod_le (Nat.sub_pos_of_lt hab)
-    have hb := b.2; omega
+    have hb := b.isLt; omega
   have hinj : Function.Injective f := fun a b h ↦ by
     rcases lt_trichotomy (a : ℕ) (b : ℕ) with hab | hab | hab
     · exact (hinj_lt hab h).elim
@@ -387,7 +393,7 @@ private theorem isConj_of_right_eq_of_forall_isConj_cycleWord {n : ℕ}
         id_eq, mul_one, mul_one, congrArg π₁.left hz_eq, congrArg π₂.left hz_eq]
       group
     · obtain ⟨q, hq⟩ := Nat.exists_eq_add_one.mpr hjpos
-      have hq_lt : q < Nat.card O.orbit := by have := j.2; omega
+      have hq_lt : q < Nat.card O.orbit := by have := j.isLt; omega
       have hprev_eq : (e ⟨q, hq_lt⟩ : Fin n) = σ⁻¹ z := σ.injective (by
         rw [Equiv.Perm.coe_inv, Equiv.apply_symm_apply, orbitPointEquiv_apply_val, Fin.val_mk,
           ← Equiv.Perm.mul_apply, ← pow_succ', ← hq, ← orbitPointEquiv_apply_val σ O j, hj_val])
@@ -416,7 +422,7 @@ private lemma exists_equiv_of_multiset_map_univ_eq {α β δ : Type*} [Fintype �
   let ed (d : δ) : {a : α // f a = d} ≃ {b : β // g b = d} := Fintype.equivOfCardEq (hcount d)
   exact ⟨(Equiv.sigmaFiberEquiv f).symm.trans
       ((Equiv.sigmaCongrRight ed).trans (Equiv.sigmaFiberEquiv g)),
-    fun a ↦ (ed (f a) ⟨a, rfl⟩).2⟩
+    fun a ↦ (ed (f a) ⟨a, rfl⟩).property⟩
 
 /-- **Specht's conjugacy classification**: two elements `π₁, π₂ : TauCeti.WreathProduct G (Fin n)`
 of a finite wreath product are conjugate if and only if they have the same colored cycle type. -/
@@ -456,21 +462,21 @@ theorem isConj_iff_cycleType_eq {n : ℕ} {π₁ π₂ : TauCeti.WreathProduct G
         left_inv := fun ⟨O, _⟩ ↦ Subtype.ext ((conjOrbitEquiv g π₁).symm_apply_apply O)
         right_inv := fun ⟨O', _⟩ ↦ Subtype.ext ((conjOrbitEquiv g π₁).apply_symm_apply O') }
     rw [← Finset.map_univ_equiv eγ, Finset.map_val, Multiset.map_map]
-    exact Multiset.map_congr rfl fun x _ ↦ (natCard_orbit_conjOrbitEquiv g π₁ x.1).symm
+    exact Multiset.map_congr rfl fun x _ ↦ (natCard_orbit_conjOrbitEquiv g π₁ x.val).symm
   · intro hct
     have hfib (γ : ConjClasses G) :
         ∃ e : {O : MulAction.orbitRel.Quotient (Subgroup.zpowers π₁.right) (Fin n) //
             cycleClass π₁ O = γ} ≃
             {O : MulAction.orbitRel.Quotient (Subgroup.zpowers π₂.right) (Fin n) //
             cycleClass π₂ O = γ},
-          ∀ O, Nat.card (e O).1.orbit = Nat.card O.1.orbit := by
+          ∀ O, Nat.card (e O).val.orbit = Nat.card O.val.orbit := by
       let _ : Fintype {O : MulAction.orbitRel.Quotient (Subgroup.zpowers π₁.right) (Fin n) //
           cycleClass π₁ O = γ} := Fintype.ofFinite _
       let _ : Fintype {O : MulAction.orbitRel.Quotient (Subgroup.zpowers π₂.right) (Fin n) //
           cycleClass π₂ O = γ} := Fintype.ofFinite _
       exact exists_equiv_of_multiset_map_univ_eq
-        (f := fun O : {O // cycleClass π₁ O = γ} ↦ Nat.card O.1.orbit)
-        (g := fun O : {O // cycleClass π₂ O = γ} ↦ Nat.card O.1.orbit)
+        (f := fun O : {O // cycleClass π₁ O = γ} ↦ Nat.card O.val.orbit)
+        (g := fun O : {O // cycleClass π₂ O = γ} ↦ Nat.card O.val.orbit)
         (by rw [← coe_rowLens_cycleType, ← coe_rowLens_cycleType, hct])
     choose eγ heγ using hfib
     let E : MulAction.orbitRel.Quotient (Subgroup.zpowers π₁.right) (Fin n) ≃
@@ -478,7 +484,7 @@ theorem isConj_iff_cycleType_eq {n : ℕ} {π₁ π₂ : TauCeti.WreathProduct G
       (Equiv.sigmaFiberEquiv (cycleClass π₁)).symm.trans
         ((Equiv.sigmaCongrRight eγ).trans (Equiv.sigmaFiberEquiv (cycleClass π₂)))
     have hE_class (O) : cycleClass π₂ (E O) = cycleClass π₁ O :=
-      (eγ (cycleClass π₁ O) ⟨O, rfl⟩).2
+      (eγ (cycleClass π₁ O) ⟨O, rfl⟩).property
     have hE_card (O) : Nat.card (E O).orbit = Nat.card O.orbit :=
       heγ (cycleClass π₁ O) ⟨O, rfl⟩
     let eOrb (O : MulAction.orbitRel.Quotient (Subgroup.zpowers π₁.right) (Fin n)) :
@@ -490,7 +496,7 @@ theorem isConj_iff_cycleType_eq {n : ℕ} {π₁ π₂ : TauCeti.WreathProduct G
         ((Equiv.sigmaCongr E eOrb).trans
           (MulAction.selfEquivSigmaOrbits' (Subgroup.zpowers π₂.right) (Fin n)).symm)
     have hτ_orb (x : Fin n) : τ x ∈ (E (Quotient.mk'' x)).orbit :=
-      (eOrb (Quotient.mk'' x) ⟨x, MulAction.orbitRel.Quotient.mem_orbit.mpr rfl⟩).2
+      (eOrb (Quotient.mk'' x) ⟨x, MulAction.orbitRel.Quotient.mem_orbit.mpr rfl⟩).property
     have hτ_apply (O₀ : MulAction.orbitRel.Quotient (Subgroup.zpowers π₁.right) (Fin n))
         (y : Fin n) (hy : y ∈ O₀.orbit) : τ y = (eOrb O₀ ⟨y, hy⟩ : Fin n) := by
       have hmk : Quotient.mk'' y = O₀ := MulAction.orbitRel.Quotient.mem_orbit.mp hy
@@ -656,7 +662,7 @@ theorem exists_cycleType_eq_of_finsum [Finite G] {n : ℕ} (κ : ConjClasses G �
       ← Finset.sum_eq_multiset_sum, hκ]
   let μ : Composition n := ⟨L.map Prod.snd, hL_pos, hL_sum⟩
   have hlen : μ.length = L.length := List.length_map _
-  let clsAt : Fin μ.length → ConjClasses G := fun i ↦ (L[i.1]'(hlen ▸ i.2)).1
+  let clsAt : Fin μ.length → ConjClasses G := fun i ↦ (L[i.val]'(hlen ▸ i.isLt)).1
   let g : Fin μ.length → G := fun i ↦ (ConjClasses.exists_rep (clsAt i)).choose
   have hg (i) : ConjClasses.mk (g i) = clsAt i := (ConjClasses.exists_rep (clsAt i)).choose_spec
   set π : TauCeti.WreathProduct G (Fin n) :=
@@ -668,7 +674,7 @@ theorem exists_cycleType_eq_of_finsum [Finite G] {n : ℕ} (κ : ConjClasses G �
       orderedCycleClass_eq_mk_cycleWord π hc
         ((mem_compositionCycles μ i _).mpr ⟨⟨0, μ.one_le_blocksFun i⟩, rfl⟩),
       cycleWord_composition_single μ g i, hg]
-  have he_card (i : Fin μ.length) : Nat.card (e i).orbit = (L[i.1]'(hlen ▸ i.2)).2 := by
+  have he_card (i : Fin μ.length) : Nat.card (e i).orbit = (L[i.val]'(hlen ▸ i.isLt)).2 := by
     have hsymm : (cycleOrderingEquiv π).symm e = ⟨compositionCycles μ, hc⟩ :=
       (cycleOrderingEquiv π).symm_apply_apply _
     have hc_eq := card_cycleOrderingEquiv_symm π e i
@@ -692,31 +698,31 @@ theorem exists_cycleType_eq_of_finsum [Finite G] {n : ℕ} (κ : ConjClasses G �
   have hmap_sub :
       ((Finset.univ : Finset
           {O : MulAction.orbitRel.Quotient (Subgroup.zpowers π.right) (Fin n) //
-            cycleClass π O = γ₀}).val.map fun O ↦ Nat.card O.1.orbit) =
+            cycleClass π O = γ₀}).val.map fun O ↦ Nat.card O.val.orbit) =
       ((Finset.univ : Finset {i : Fin μ.length // clsAt i = γ₀}).val.map
-        fun i ↦ (L[i.1.1]'(hlen ▸ i.1.2)).2) := by
+        fun i ↦ (L[i.val.val]'(hlen ▸ i.val.isLt)).2) := by
     rw [← Finset.map_univ_equiv eSub, Finset.map_val, Multiset.map_map]
-    exact Multiset.map_congr rfl fun x _ ↦ he_card x.1
+    exact Multiset.map_congr rfl fun x _ ↦ he_card x.val
   let emb : {i : Fin μ.length // clsAt i = γ₀} ↪ Fin μ.length :=
     ⟨Subtype.val, Subtype.val_injective⟩
   have himg : ((Finset.univ : Finset {i : Fin μ.length // clsAt i = γ₀}).map emb) =
       (Finset.univ : Finset (Fin μ.length)).filter (fun i ↦ clsAt i = γ₀) := by ext i; simp [emb]
   have huniv_sub :
       ((Finset.univ : Finset {i : Fin μ.length // clsAt i = γ₀}).val.map
-        fun i ↦ (L[i.1.1]'(hlen ▸ i.1.2)).2) =
+        fun i ↦ (L[i.val.val]'(hlen ▸ i.val.isLt)).2) =
       (((Finset.univ : Finset (Fin μ.length)).filter fun i ↦ clsAt i = γ₀).val.map
-        fun i ↦ (L[i.1]'(hlen ▸ i.2)).2) := by
+        fun i ↦ (L[i.val]'(hlen ▸ i.isLt)).2) := by
     rw [← himg, Finset.map_val, Multiset.map_map]; rfl
   have huniv_eq : (Finset.univ : Finset (Fin μ.length)) = (List.finRange μ.length).toFinset := by
     ext i; simp
   have huniv_val : (Finset.univ : Finset (Fin μ.length)).val =
       (List.finRange μ.length : Multiset (Fin μ.length)) := by
     rw [huniv_eq, List.toFinset_val, (List.nodup_finRange _).dedup]
-  have hofFn : (List.finRange μ.length).map (fun i ↦ L[i.1]'(hlen ▸ i.2)) = L :=
+  have hofFn : (List.finRange μ.length).map (fun i ↦ L[i.val]'(hlen ▸ i.isLt)) = L :=
     List.ext_getElem (by simp [hlen]) fun _ _ _ ↦ by simp
   have hfilt :
       (((List.finRange μ.length : Multiset (Fin μ.length)).filter fun i ↦ clsAt i = γ₀).map
-        fun i ↦ (L[i.1]'(hlen ▸ i.2)).2) =
+        fun i ↦ (L[i.val]'(hlen ▸ i.isLt)).2) =
       (((L.filter fun p ↦ p.1 = γ₀).map Prod.snd) : Multiset ℕ) := by
     conv_rhs => rw [← hofFn]
     rw [List.filter_map, List.map_map, Multiset.filter_coe, Multiset.map_coe]; rfl
@@ -782,7 +788,7 @@ theorem conjClassesEquivCycleType_apply (G : Type*) [Group G] [Finite G]
 theorem conjClassCycleType_conjClassesEquivCycleType_symm_apply (G : Type*) [Group G] [Finite G]
     [Fintype (ConjClasses G)] (n : ℕ)
     (κ : {κ : ConjClasses G → YoungDiagram // ∑ γ : ConjClasses G, (κ γ).card = n}) :
-    conjClassCycleType ((conjClassesEquivCycleType G n).symm κ) = κ.1 :=
+    conjClassCycleType ((conjClassesEquivCycleType G n).symm κ) = κ.val :=
   congrArg Subtype.val ((conjClassesEquivCycleType G n).apply_symm_apply κ)
 
 /-- Inverse evaluation of `(conjClassesEquivCycleType G n).symm` on `⟨cycleType π, _⟩`. -/
@@ -921,13 +927,13 @@ theorem not_isConj_same_color_diff_shape_witness :
     have hmem2 : (2 : ℕ) ∈
         (Finset.univ : Finset
           {O : MulAction.orbitRel.Quotient (Subgroup.zpowers π₁.right) (Fin 2) //
-            cycleClass π₁ O = ConjClasses.mk τ}).val.map (fun O ↦ Nat.card O.1.orbit) :=
+            cycleClass π₁ O = ConjClasses.mk τ}).val.map (fun O ↦ Nat.card O.val.orbit) :=
       Multiset.mem_map.mpr ⟨⟨Quotient.mk'' 0, by rw [cycleClass_mk, hword₁ 0]⟩, Finset.mem_univ _,
         by rw [MulAction.orbitRel.Quotient.orbit_mk, horb₁ 0, Nat.card_coe_set_eq, Set.ncard_univ,
           Nat.card_fin]⟩
     rw [hm, Multiset.mem_map] at hmem2
     rcases hmem2 with ⟨O, _, hO2⟩
-    obtain ⟨x, hx⟩ := O.1.nonempty_orbit
+    obtain ⟨x, hx⟩ := O.val.nonempty_orbit
     rw [← MulAction.orbitRel.Quotient.mem_orbit.mp hx, MulAction.orbitRel.Quotient.orbit_mk,
       horb₂ x, Nat.card_coe_set_eq, Set.ncard_singleton] at hO2
     omega

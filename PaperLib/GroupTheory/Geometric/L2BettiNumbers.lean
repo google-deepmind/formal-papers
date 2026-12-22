@@ -75,7 +75,7 @@ noncomputable def groupHilbertBasis (G : Type u) : HilbertBasis G ℂ (lp (fun _
     rw [Submodule.eq_bot_iff]; intro ξ hξ; ext g
     have hg := (Submodule.mem_orthogonal (Submodule.span ℂ (Set.range groupDelta)) ξ).mp hξ
       (groupDelta g) (Submodule.subset_span ⟨g, rfl⟩)
-    rw [lp.coeFn_zero, Pi.zero_apply]; simpa only [inner_groupDelta_left] using hg
+    rw [FunLike.coe_zero, Pi.zero_apply]; simpa only [inner_groupDelta_left] using hg
 
 @[simp] theorem groupHilbertBasis_apply (G : Type u) (g : G) :
     groupHilbertBasis G g = groupDelta g := by
@@ -110,13 +110,13 @@ theorem mem_groupVonNeumannAlgebra_iff_commute_rightRegularCLM {G : Type u} [Gro
     (((groupHilbertBasis G).hasSum_inner_smul_apply S (T (groupDelta x))).map
       (innerSL ℂ (groupDelta w)) (innerSL ℂ (groupDelta w)).continuous).congr_fun fun y ↦ by
         simp only [Function.comp_apply, groupHilbertBasis_apply, innerSL_apply_apply,
-          inner_smul_right, hTx, hSy]
+          inner_smul_right, hTx, hSy, RingHom.id_apply]
   have h2 : HasSum (fun z : G ↦ (S (groupDelta 1)) (x⁻¹ * z) * (T (groupDelta 1)) (w * z⁻¹))
       ⟪groupDelta w, T (S (groupDelta x))⟫_ℂ :=
     (((groupHilbertBasis G).hasSum_inner_smul_apply T (S (groupDelta x))).map
       (innerSL ℂ (groupDelta w)) (innerSL ℂ (groupDelta w)).continuous).congr_fun fun z ↦ by
         simp only [Function.comp_apply, groupHilbertBasis_apply, innerSL_apply_apply,
-          inner_smul_right, hTx, hSy]
+          inner_smul_right, hTx, hSy, RingHom.id_apply]
   let e : G ≃ G := ⟨fun y ↦ x * y⁻¹ * w, fun z ↦ w * z⁻¹ * x, fun _ ↦ by group, fun _ ↦ by group⟩
   refine h1.unique ((e.hasSum_iff.mpr h2).congr_fun fun y ↦ ?_)
   rw [Function.comp_apply, show x⁻¹ * e y = y⁻¹ * w by dsimp [e]; group,
@@ -305,7 +305,7 @@ noncomputable def l2HilbertBasis (G : Type u) [Group G] (d : ℕ) :
     have hp := (Submodule.mem_orthogonal (Submodule.span ℂ (Set.range (l2OrthonormalFamily G d)))
       v).mp hv (l2OrthonormalFamily G d (g, i)) (Submodule.subset_span ⟨(g, i), rfl⟩)
     rw [PiLp.inner_apply, Finset.sum_eq_single i] at hp
-    · simp only [PiLp.zero_apply, lp.coeFn_zero, Pi.zero_apply]
+    · simp only [PiLp.zero_apply, FunLike.coe_zero, Pi.zero_apply]
       simpa [l2OrthonormalFamily_apply] using hp
     · intro j _ hj; simp [l2OrthonormalFamily_apply, hj]
     · intro hmem; exact absurd (Finset.mem_univ i) hmem
@@ -338,17 +338,11 @@ theorem isHilbertLGSubmodule_bot (G : Type u) [Group G] (d : ℕ) : IsHilbertLGS
 theorem isHilbertLGSubmodule_top (G : Type u) [Group G] (d : ℕ) : IsHilbertLGSubmodule G d ⊤ :=
   ⟨isClosed_univ, fun _ _ _ ↦ trivial⟩
 
-private lemma isClosed_orthogonal_submodule {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℂ E] (U : Submodule ℂ E) : IsClosed (Uᗮ : Set E) := by
-  rw [show (Uᗮ : Set E) = ⋂ u ∈ (U : Set E), {v : E | ⟪u, v⟫_ℂ = 0} by
-    ext v; simp [Submodule.mem_orthogonal]]
-  exact isClosed_biInter fun u _ ↦ isClosed_eq (innerSL ℂ u).continuous continuous_const
-
 /-- Orthogonal complements preserve `IsHilbertLGSubmodule`. -/
 theorem IsHilbertLGSubmodule.orthogonal {G : Type u} [Group G] {d : ℕ}
     {U : Submodule ℂ (FreeHilbertLG G d)} (hU : IsHilbertLGSubmodule G d U) :
     IsHilbertLGSubmodule G d Uᗮ := by
-  refine ⟨isClosed_orthogonal_submodule U, fun g v hv ↦ ?_⟩
+  refine ⟨Submodule.isClosed_orthogonal U, fun g v hv ↦ ?_⟩
   rw [Submodule.mem_orthogonal]; intro u hu
   have hadj : ⟪u, diagLeftRegularCLM G d g v⟫_ℂ = ⟪diagLeftRegularCLM G d g⁻¹ u, v⟫_ℂ := by
     rw [← adjoint_diagLeftRegularCLM, ContinuousLinearMap.adjoint_inner_left]
@@ -468,9 +462,9 @@ theorem murrayVonNeumannDim_orthogonal {G : Type u} [One G] {d : ℕ}
     {U : Submodule ℂ (FreeHilbertLG G d)} (hU : IsClosed (U : Set (FreeHilbertLG G d))) :
     murrayVonNeumannDim G d Uᗮ = (d : ℝ) - murrayVonNeumannDim G d U := by
   let _ : CompleteSpace U := hU.completeSpace_coe
-  let _ : CompleteSpace Uᗮ := (isClosed_orthogonal_submodule U).completeSpace_coe
+  let _ : CompleteSpace Uᗮ := (Submodule.isClosed_orthogonal U).completeSpace_coe
   rw [murrayVonNeumannDim_eq_sum_norm_sq U hU,
-    murrayVonNeumannDim_eq_sum_norm_sq Uᗮ (isClosed_orthogonal_submodule U)]
+    murrayVonNeumannDim_eq_sum_norm_sq Uᗮ (Submodule.isClosed_orthogonal U)]
   have hsum : (∑ i : Fin d, ‖U.starProjection (l2StdGen G d i)‖ ^ 2) +
       (∑ i : Fin d, ‖Uᗮ.starProjection (l2StdGen G d i)‖ ^ 2) = d := by
     rw [← Finset.sum_add_distrib]
@@ -519,8 +513,8 @@ theorem murrayVonNeumannDim_eq_zero_iff {G : Type u} [Group G] {d : ℕ}
     rw [← Submodule.starProjection_eq_self_iff.mpr hu,
       ← Submodule.inner_starProjection_left_eq_right, hb0, inner_zero_left]
   have hnorm : ‖u‖ ^ 2 = 0 := by
-    rw [← (l2HilbertBasis G d).tsum_norm_sq_inner u]; simp only [l2HilbertBasis_apply]
-    convert tsum_zero with p; rw [hinner p, norm_zero, sq, mul_zero]
+    rw [← (l2HilbertBasis G d).tsum_norm_inner_sq u]; simp only [l2HilbertBasis_apply]
+    convert tsum_zero with p; simp [hinner p]
   exact norm_eq_zero.mp (sq_eq_zero_iff.mp hnorm)
 
 /-- **Faithfulness at $d$**: for a Hilbert $L(G)$-submodule $U \subseteq \ell^2(G)^{\oplus d}$,
@@ -667,7 +661,7 @@ theorem murrayVonNeumannDim_ker_orthogonal_eq_range {G : Type u} [Group G] {d₁
     let F₁ : Fin d₁ × (G × Fin d₂) → ℝ≥0∞ := fun p ↦ ‖⟪b₂ p.2, V (l2StdGen G d₁ p.1)⟫_ℂ‖ₑ ^ 2
     let F₂ : Fin d₂ × (G × Fin d₁) → ℝ≥0∞ :=
       fun q ↦ ‖⟪b₁ q.2, (ContinuousLinearMap.adjoint V) (l2StdGen G d₂ q.1)⟫_ℂ‖ₑ ^ 2
-    simp_rw [← b₂.tsum_enorm_sq_inner, ← b₁.tsum_enorm_sq_inner]
+    simp_rw [← b₂.tsum_eNorm_inner_sq, ← b₁.tsum_eNorm_inner_sq]
     rw [← tsum_fintype (L := .unconditional _), ← tsum_fintype (L := .unconditional _)]
     change (∑' (i : Fin d₁) (x : G × Fin d₂), F₁ (i, x)) =
       ∑' (j : Fin d₂) (y : G × Fin d₁), F₂ (j, y)
@@ -933,7 +927,7 @@ theorem zerothL2Betti_eq_inv_card_of_finite {G : Type u} [Group G] [Finite G] {m
     ext η; rw [mem_orthogonal_range_cayley_iff s hs, Submodule.mem_span_singleton]
     refine ⟨fun h ↦ ⟨η 0 1, ?_⟩, fun ⟨c, hc⟩ g ↦ by subst hc; simp [u, hξ₀_apply]⟩
     apply PiLp.ext; intro j; rw [Subsingleton.elim j 0]; ext g
-    simp only [PiLp.smul_apply, lp.coeFn_smul, Pi.smul_apply, u, hξ₀_apply, smul_eq_mul, mul_one]
+    simp only [PiLp.smul_apply, FunLike.coe_smul, Pi.smul_apply, u, hξ₀_apply, smul_eq_mul, mul_one]
     exact (h g).symm
   have hu_norm_sq : ‖u‖ ^ 2 = (Nat.card G : ℝ) := by
     rw [← show (⟪u, u⟫_ℂ).re = ‖u‖ ^ 2 by rw [inner_self_eq_norm_sq_to_K]; norm_cast,
@@ -1080,7 +1074,7 @@ theorem groupRingRightMulCLM_add {G : Type u} [Group G] (x y : MonoidAlgebra ℂ
     groupRingRightMulCLM (x + y) = groupRingRightMulCLM x + groupRingRightMulCLM y := by
   rw [groupRingRightMulCLM, groupRingRightMulCLM, groupRingRightMulCLM, MonoidAlgebra.coeff_add]
   exact Finsupp.sum_add_index' (fun _ ↦ by ext1 ξ; ext g; simp)
-    (fun _ _ _ ↦ by ext1 ξ; ext g; rw [add_apply, lp.coeFn_add]; simp [add_mul])
+    (fun _ _ _ ↦ by ext1 ξ; ext g; rw [add_apply, FunLike.coe_add]; simp [add_mul])
 
 private lemma groupRingRightMulCLM_sum {G : Type u} [Group G] {ι : Type*} (s : Finset ι)
     (f : ι → MonoidAlgebra ℂ G) :
@@ -1165,7 +1159,7 @@ theorem commute_leftRegularCLM_groupRingRightMulCLM {G : Type u} [Group G]
     (y : MonoidAlgebra ℂ G) :
     groupRingRightMulCLM y (groupDelta (1 : G)) = 0 ↔ y = 0 := by
   refine ⟨fun h ↦ MonoidAlgebra.ext (Finsupp.ext fun g ↦ ?_), fun h ↦ by subst h; simp⟩
-  simpa [lp.coeFn_zero] using congrArg (fun ξ : lp (fun _ : G ↦ ℂ) 2 ↦ ξ g) h
+  simpa [FunLike.coe_zero] using congrArg (fun ξ : lp (fun _ : G ↦ ℂ) 2 ↦ ξ g) h
 
 /-- Bounded right-multiplication operator $R_A : \ell^2(G)^{\oplus m} \to \ell^2(G)^{\oplus n}$
 attached to an $m \times n$ matrix $A \in M_{m \times n}(\mathbb{C}[G])$. -/
@@ -1270,8 +1264,8 @@ theorem isMulTorsionFree_of_noZeroDivisors_monoidAlgebra (K : Type u) {G : Type 
     | succ k ih => rw [pow_succ, ih, MonoidAlgebra.single_mul_single, one_mul, ← pow_succ]
   let ev1 : MonoidAlgebra K G →+ K :=
     { toFun := fun z ↦ z.coeff 1
-      map_zero' := by rw [MonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
-      map_add' := fun a b ↦ by rw [MonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply] }
+      map_zero' := by rw [MonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
+      map_add' := fun a b ↦ by rw [MonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply] }
   let u : MonoidAlgebra K G := 1 - X; let v : MonoidAlgebra K G := ∑ k ∈ Finset.range m, X ^ k
   have huv : u * v = 0 := by
     rw [one_sub_mul_geom_sum, hX_pow m, pow_orderOf_eq_one, ← MonoidAlgebra.one_def, sub_self]

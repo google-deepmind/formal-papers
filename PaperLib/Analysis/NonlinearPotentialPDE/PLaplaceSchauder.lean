@@ -6,7 +6,17 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.NonlinearPotentialPDE.PLaplaceVariation
-public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder
+public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
+public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundaryData
+public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundedDomain
+public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.CurvedBoundary
+public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.FlatBoundary
+public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Global
+public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Interval
+public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line
+public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Morrey
+public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled
+public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.ZeroOrder
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
@@ -791,8 +801,9 @@ theorem contDiffOn_two_and_div_eq_of_weakMetricPLaplace
   choose K_k hK_k using fun k ↦ (hcomp k).2
   have hH_hold : ∃ K_H : ℝ≥0, HolderOnWith K_H α (fderiv ℝ (∇ v)) (ball x₀ r₁) := by
     let C_H : ℝ := ∑ k : Fin (n + 1), (K_k k : ℝ)
-    refine ⟨C_H.toNNReal, holderOnWith_of_norm_sub_le (Finset.sum_nonneg fun k _ ↦ (K_k k).2)
-      fun x hx y hy ↦ ?_⟩
+    refine ⟨C_H.toNNReal,
+      holderOnWith_of_norm_sub_le (Finset.sum_nonneg fun k _ ↦ (K_k k).coe_nonneg)
+        fun x hx y hy ↦ ?_⟩
     have hfd_sum : ∀ z ∈ ball x₀ r₁, fderiv ℝ (∇ v) z =
         ∑ k : Fin (n + 1),
           (innerSL ℝ (∇ (fun w ↦ ⟪∇ v w, EuclideanSpace.single k 1⟫_ℝ) z)).smulRight

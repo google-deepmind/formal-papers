@@ -49,6 +49,11 @@ scalar curvature properties under standard Lean axioms.
   `UnitAddTorus.scalarCurvature_latticeFlatMetric`: lattice flat metric `g_B`, compact carrier
   `LatticeFlatTorus hB`, scaling under `B ↦ c • B`, local Riemannian isometry of
   `latticeCoveringMapLift hB`, and vanishing scalar curvature.
+
+## References
+
+* Chiu-Yen Kao, Braxton Osting, Jackson C. Turner, *Flat tori with large Laplacian eigenvalues
+  in dimensions up to eight*, arXiv:2202.08351 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,9 +121,9 @@ theorem adjoint_mulVecEuclideanCLM (M : Matrix (Fin d) (Fin d) ℝ) :
 `B.det ≠ 0`. -/
 def mulVecEuclideanCLE {B : Matrix (Fin d) (Fin d) ℝ} (hB : B.det ≠ 0) :
     EuclideanSpace ℝ (Fin d) ≃L[ℝ] EuclideanSpace ℝ (Fin d) :=
-  ContinuousLinearEquiv.equivOfInverse (mulVecEuclideanCLM B) (mulVecEuclideanCLM B⁻¹)
-    (fun x ↦ by ext i; exact congrFun (mulVec_inv_mulVec hB x.ofLp) i)
-    (fun x ↦ by ext i; exact congrFun (mulVec_mulVec_inv hB x.ofLp) i)
+  ContinuousLinearEquiv.ofContinuousLinearMap (mulVecEuclideanCLM B) (mulVecEuclideanCLM B⁻¹)
+    (by ext x i; exact congrFun (mulVec_mulVec_inv hB x.ofLp) i)
+    (by ext x i; exact congrFun (mulVec_inv_mulVec hB x.ofLp) i)
 
 @[simp]
 theorem coe_mulVecEuclideanCLE {B : Matrix (Fin d) (Fin d) ℝ} (hB : B.det ≠ 0) :

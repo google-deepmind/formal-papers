@@ -2,7 +2,6 @@ module
 
 public import PaperLib.Statistics.Dependence.Copula.Basic
 public import PaperLib.Statistics.Dependence.Copula.Sklar
-public import PaperLib.Statistics.Dependence.Copula.SurvivalSklar
 
 /-!
 # Hyperrectangle Volumes, Multivariate Copulas, and Canonical Bounds
@@ -31,6 +30,12 @@ Fréchet–Hoeffding lower-bound function `frechetLowerFun`.
   `ProbabilityTheory.MultivariateCopula.instNontrivial`,
   `ProbabilityTheory.MultivariateCopula.instNontrivialAddTwo`: canonical `d`-copulas, lower-bound
   function `W_d`, and non-vacuity/non-tautology witnesses.
+
+## References
+
+* Eric C. K. Cheung, Oscar Peralta, Jae-Kyung Woo, *Multivariate matrix-exponential affine
+  mixtures and their applications in risk theory*, arXiv:2201.11122 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -145,10 +150,10 @@ theorem hyperrectVol_measureReal_sublevel {α : Type*} [MeasurableSpace α] (μ 
   congr 1
   have hfilt : (Finset.univ : Finset (Fin d)).powerset.filter (·.Nonempty) =
       Finset.univ.erase (∅ : Finset (Fin d)) := by
-    ext S; simp [Finset.nonempty_iff_ne_empty]
+    ext S; simp
   rw [hfilt]
   refine Finset.sum_congr rfl fun S hS ↦ ?_
-  have hSne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr (Finset.ne_of_mem_erase hS)
+  have hSne : S.Nonempty := Finset.ne_empty_iff_nonempty.mp (Finset.ne_of_mem_erase hS)
   have hset : {ω : α | ∀ i : Fin d, Y i ω ≤ boxVertex a b S i} = ⋂ i ∈ S, s i := by
     ext ω
     simp only [Set.mem_ofPred_eq, boxVertex_apply, Set.mem_iInter, s, Set.mem_inter_iff, Ω]

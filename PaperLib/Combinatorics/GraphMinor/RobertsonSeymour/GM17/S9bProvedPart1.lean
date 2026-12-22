@@ -145,7 +145,7 @@ theorem theorem_9_3_proof
     have hn₀_in_c_star : π.nodeVertex n₀ ∈ (π.cellGraph c_star).vertexSet :=
       π.p2 c_star hc_star n₀ ⟨hn₀_tc_star, hdom ▸ hn₀.1⟩
     have hn₀_in_G : π.nodeVertex n₀ ∈ G.vertexSet :=
-      (π.cellGraph_le c_star hc_star).1 hn₀_in_c_star
+      (π.cellGraph_le c_star hc_star).vertexSet_subset hn₀_in_c_star
     have hn₀_not_c₀ : π.nodeVertex n₀ ∉ (π.cellGraph c₀).vertexSet := by
       rw [internal_nodeVertex_mem_cellGraph_iff π hdom hnode_cell hn₀ hc₀, htc₀]
       rintro (rfl | rfl)
@@ -174,9 +174,9 @@ theorem theorem_9_3_proof
         (π.cellsUnion {c₀}).vertexSet ∪ {π.nodeVertex n₀} := by
       rw [hcells_c₀_V]
       rintro x ((hx₁ | rfl) | (hx₂ | rfl))
-      · exact Or.inl (hsep.left_le.1 hx₁)
+      · exact Or.inl (hsep.left_le.vertexSet_subset hx₁)
       · exact Or.inr rfl
-      · exact Or.inl (hsep.right_le.1 hx₂)
+      · exact Or.inl (hsep.right_le.vertexSet_subset hx₂)
       · exact Or.inr rfl
     have hE_union : A₁'.edgeSet ∪ A₂'.edgeSet = (π.cellsUnion {c₀}).edgeSet := by
       rw [hcells_c₀_E]
@@ -199,11 +199,12 @@ theorem theorem_9_3_proof
         · exact (hne₀ hEq₁).elim
         · exact (hne₀ hEq₁).elim
       · rintro ⟨hx₁, hx₂⟩
-        exact ⟨⟨Or.inl hx₁, Or.inl hx₂⟩, fun hEq => hn₀_not_c₀ (hEq ▸ hsep.left_le.1 hx₁)⟩
+        exact ⟨⟨Or.inl hx₁, Or.inl hx₂⟩, fun hEq => hn₀_not_c₀
+            (hEq ▸ hsep.left_le.vertexSet_subset hx₁)⟩
     have hbs_sub : (A₁'.vertexSet ∩ A₂'.vertexSet) \ {π.nodeVertex n₀} ⊆
         (π.cellGraph c₀).vertexSet := by
       rw [hinter_sdiff]
-      exact inter_subset_left.trans hsep.left_le.1
+      exact inter_subset_left.trans hsep.left_le.vertexSet_subset
     have hbs_star_le : ((A₁'.vertexSet ∩ A₂'.vertexSet) \ {π.nodeVertex n₀}).ncard ≤
         π.warpAt Θ := by
       rw [hinter_sdiff]
@@ -215,15 +216,15 @@ theorem theorem_9_3_proof
       intro A hA_le hA_sep
       let A' := addVertexSubhypergraph A (π.nodeVertex n₀)
       have hle_union : A' ≤ π.cellGraph c₀ ∪ π.cellGraph c_star := by
-        refine ⟨?_, hA_le.2.trans subset_union_left, fun e he => ?_⟩
+        refine ⟨?_, hA_le.edgeSet_subset.trans subset_union_left, fun e he => ?_⟩
         · rintro x (hxA | rfl)
-          · exact Or.inl (hA_le.1 hxA)
+          · exact Or.inl (hA_le.vertexSet_subset hxA)
           · exact Or.inr hn₀_in_c_star
         · ext x
           change (π.cellGraph c₀).Inc e x ∨ (π.cellGraph c_star).Inc e x ↔ A.Inc e x
-          have he₀ : e ∈ (π.cellGraph c₀).edgeSet := hA_le.2 he
+          have he₀ : e ∈ (π.cellGraph c₀).edgeSet := hA_le.edgeSet_subset he
           have hinc₀ : (π.cellGraph c₀).Inc e x ↔ A.Inc e x := by
-            have := congrArg (x ∈ ·) (hA_le.3 e he)
+            have := congrArg (x ∈ ·) (hA_le.ends_eq e he)
             exact this.to_iff
           refine ⟨fun h => h.elim hinc₀.mp (fun h_star => ?_), fun h => Or.inl (hinc₀.mpr h)⟩
           have he_star : e ∈ (π.cellGraph c_star).edgeSet :=
@@ -241,7 +242,7 @@ theorem theorem_9_3_proof
               (inc_iff_of_le (π.cellGraph_le c₀ hc₀) he₀).2 hinc
             exact Or.inl (Or.inr (hA_sep x hxA ⟨e, ⟨he₀, he_not_A⟩, hinc₀⟩))
           · have hx_att₀ : x ∈ attachments G (π.cellGraph c₀) :=
-              ⟨hA_le.1 hxA, e, ⟨heG, he₀⟩, hinc⟩
+              ⟨hA_le.vertexSet_subset hxA, e, ⟨heG, he₀⟩, hinc⟩
             have hx_ov := π.attachments_cellGraph_subset_otherVertices hc₀ hx_att₀
             rcases hx_ov.2 with ⟨d, hd, hdc₀, hxd⟩
             exact Or.inl (Or.inl (border_cell_vertex_mem_borderPlus_of_mem_other π
@@ -289,7 +290,7 @@ theorem theorem_9_3_proof
       obtain ⟨i₀, hi₀_last⟩ := exists_last_eq_of_ncard_le hinter_fin' hcard₂.le P hdisj
         hn₀_mem_inter
       have hn₀_not_A₁ : π.nodeVertex n₀ ∉ A₁.vertexSet :=
-        fun h => hn₀_not_c₀ (hsep.left_le.1 h)
+        fun h => hn₀_not_c₀ (hsep.left_le.vertexSet_subset h)
       have hn₀_sup : π.nodeVertex n₀ ∈ (P i₀).walk.support :=
         hi₀_last ▸ (P i₀).walk.end_mem_support
       obtain ⟨hfirst, _⟩ :=
@@ -304,7 +305,7 @@ theorem theorem_9_3_proof
       obtain ⟨i₀, hi₀_last⟩ := exists_last_eq_of_ncard_le hinter_fin' hcard₂.le P hdisj
         hn₀_mem_inter
       have hn₀_not_A₂ : π.nodeVertex n₀ ∉ A₂.vertexSet :=
-        fun h => hn₀_not_c₀ (hsep.right_le.1 h)
+        fun h => hn₀_not_c₀ (hsep.right_le.vertexSet_subset h)
       have hn₀_sup : π.nodeVertex n₀ ∈ (P i₀).walk.support :=
         hi₀_last ▸ (P i₀).walk.end_mem_support
       obtain ⟨hfirst, _⟩ :=
@@ -369,12 +370,12 @@ theorem theorem_9_4_proof
   rcases hn₁_range with ⟨idx, hidx_eq⟩
   have hk_ge2 : 2 ≤ k := E.two_le
   have hk_pos : 0 < k := by omega
-  let idx' : Fin k := ⟨(idx.1 + 1) % k, Nat.mod_lt _ hk_pos⟩
+  let idx' : Fin k := ⟨(idx.val + 1) % k, Nat.mod_lt _ hk_pos⟩
   have hidx_ne : idx ≠ idx' := by
     intro hEq
-    have hval : idx.1 = (idx.1 + 1) % k := congrArg Fin.val hEq
-    have hi_lt : idx.1 < k := idx.2
-    by_cases hlast : idx.1 + 1 = k
+    have hval : idx.val = (idx.val + 1) % k := congrArg Fin.val hEq
+    have hi_lt : idx.val < k := idx.isLt
+    by_cases hlast : idx.val + 1 = k
     · rw [hlast, Nat.mod_self] at hval; omega
     · rw [Nat.mod_eq_of_lt (by omega)] at hval; omega
   let c₀ := E.cell idx
@@ -492,7 +493,7 @@ theorem theorem_9_4_proof
     · exact Or.inl (hbp₁_sub_c₀ hx₁)
     · exact Or.inr hn₃_in_c₃
   have hbp₁_n₃_sub_G : π.borderPlus n₁ ∪ {π.nodeVertex n₃} ⊆ G.vertexSet :=
-    hbp₁_n₃_sub_A₂'.trans hA₂'_le.1
+    hbp₁_n₃_sub_A₂'.trans hA₂'_le.vertexSet_subset
   let A₁' := edgelessSubhypergraph G (π.borderPlus n₁ ∪ {π.nodeVertex n₃}) hbp₁_n₃_sub_G
   have hA₁'_le : A₁' ≤ G := edgelessSubhypergraph_le G _ hbp₁_n₃_sub_G
   have hV_union : (π.cellsUnion {c₀, c₃}).vertexSet ⊆ A₁'.vertexSet ∪ A₂'.vertexSet :=

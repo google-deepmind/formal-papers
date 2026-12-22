@@ -63,20 +63,20 @@ section WalkAPI
 /-- Pointwise evaluation of `walkSub`. -/
 theorem walkSub_apply {V : Type*} {L : ℕ} (p : Fin (L + 1) → V) (a m : ℕ)
     (h : a + m ≤ L) (i : Fin (m + 1)) :
-    walkSub p a m h i = p ⟨a + i.1, by omega⟩ := rfl
+    walkSub p a m h i = p ⟨a + i.val, by omega⟩ := rfl
 
 private lemma walkAppend_left {V : Type*} {L₁ L₂ : ℕ} (p₁ : Fin (L₁ + 1) → V)
-    (p₂ : Fin (L₂ + 1) → V) (i : Fin (L₁ + L₂ + 1)) (hi : i.1 ≤ L₁) :
-    walkAppend p₁ p₂ i = p₁ ⟨i.1, Nat.lt_succ_of_le hi⟩ := by
-  change (if h : i.1 ≤ L₁ then p₁ ⟨i.1, Nat.lt_succ_of_le h⟩
-    else p₂ ⟨i.1 - L₁, by omega⟩) = _
+    (p₂ : Fin (L₂ + 1) → V) (i : Fin (L₁ + L₂ + 1)) (hi : i.val ≤ L₁) :
+    walkAppend p₁ p₂ i = p₁ ⟨i.val, Nat.lt_succ_of_le hi⟩ := by
+  change (if h : i.val ≤ L₁ then p₁ ⟨i.val, Nat.lt_succ_of_le h⟩
+    else p₂ ⟨i.val - L₁, by omega⟩) = _
   simp only [hi, ↓reduceDIte]
 
 private lemma walkAppend_right {V : Type*} {L₁ L₂ : ℕ} (p₁ : Fin (L₁ + 1) → V)
-    (p₂ : Fin (L₂ + 1) → V) (i : Fin (L₁ + L₂ + 1)) (hi : ¬ (i.1 ≤ L₁)) :
-    walkAppend p₁ p₂ i = p₂ ⟨i.1 - L₁, by omega⟩ := by
-  change (if h : i.1 ≤ L₁ then p₁ ⟨i.1, Nat.lt_succ_of_le h⟩
-    else p₂ ⟨i.1 - L₁, by omega⟩) = _
+    (p₂ : Fin (L₂ + 1) → V) (i : Fin (L₁ + L₂ + 1)) (hi : ¬ (i.val ≤ L₁)) :
+    walkAppend p₁ p₂ i = p₂ ⟨i.val - L₁, by omega⟩ := by
+  change (if h : i.val ≤ L₁ then p₁ ⟨i.val, Nat.lt_succ_of_le h⟩
+    else p₂ ⟨i.val - L₁, by omega⟩) = _
   simp only [hi, ↓reduceDIte]
 
 private lemma walkAppend_last {V : Type*} {L₁ L₂ : ℕ} (p₁ : Fin (L₁ + 1) → V)
@@ -84,7 +84,7 @@ private lemma walkAppend_last {V : Type*} {L₁ L₂ : ℕ} (p₁ : Fin (L₁ + 
     walkAppend p₁ p₂ (Fin.last (L₁ + L₂)) = p₂ (Fin.last L₂) := by
   by_cases h0 : L₂ = 0
   · rw [walkAppend_left p₁ p₂ _ (by simp [Fin.last, h0])]
-    have h1 : (⟨(Fin.last (L₁ + L₂)).1, by simp [Fin.last, h0]⟩ : Fin (L₁ + 1)) = Fin.last L₁ :=
+    have h1 : (⟨(Fin.last (L₁ + L₂)).val, by simp [Fin.last, h0]⟩ : Fin (L₁ + 1)) = Fin.last L₁ :=
       Fin.ext (by simp [Fin.last, h0])
     have h2 : (0 : Fin (L₂ + 1)) = Fin.last L₂ := Fin.ext (by simp [Fin.last, h0])
     rw [h1, hm, h2]
@@ -142,7 +142,7 @@ theorem segWord_def {m : ℕ} {L : CutLadder m} {x₀ xₘ : OsajdaGroup}
 /-- Cumulative word offset before segment `t : Fin (m + 1)`. -/
 def segPos {m : ℕ} {L : CutLadder m} {x₀ xₘ : OsajdaGroup}
     (LW : LadderWalk L x₀ xₘ) (t : Fin (m + 1)) : ℕ :=
-  ∑ s ∈ (Finset.univ : Finset (Fin m)).filter (fun s : Fin m ↦ s.1 < t.1), LW.len s
+  ∑ s ∈ (Finset.univ : Finset (Fin m)).filter (fun s : Fin m ↦ s.val < t.val), LW.len s
 
 /-- Initial segment offset is `0`. -/
 @[simp] theorem segPos_zero {m : ℕ} {L : CutLadder m} {x₀ xₘ : OsajdaGroup}
@@ -154,23 +154,23 @@ theorem segPos_succ {m : ℕ} {L : CutLadder m} {x₀ xₘ : OsajdaGroup}
     (LW : LadderWalk L x₀ xₘ) (s : Fin m) :
     segPos LW s.succ = segPos LW s.castSucc + LW.len s := by
   unfold segPos
-  have hsub : (Finset.univ.filter fun u : Fin m ↦ u.1 < s.succ.1) =
-      insert s (Finset.univ.filter fun u : Fin m ↦ u.1 < s.castSucc.1) := by
+  have hsub : (Finset.univ.filter fun u : Fin m ↦ u.val < s.succ.val) =
+      insert s (Finset.univ.filter fun u : Fin m ↦ u.val < s.castSucc.val) := by
     ext u
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
       Fin.val_succ, Fin.val_castSucc]
     constructor
     · intro hlt
-      by_cases heq : u.1 = s.1
+      by_cases heq : u.val = s.val
       · exact Or.inl (Fin.ext heq)
       · exact Or.inr (by omega)
     · rintro (rfl | hlt) <;> omega
-  have hnot : s ∉ Finset.univ.filter (fun u : Fin m ↦ u.1 < s.castSucc.1) := by simp
+  have hnot : s ∉ Finset.univ.filter (fun u : Fin m ↦ u.val < s.castSucc.val) := by simp
   rw [hsub, Finset.sum_insert hnot, add_comm]
 
 /-- Monotonicity of `segPos`. -/
 theorem segPos_mono {m : ℕ} {L : CutLadder m} {x₀ xₘ : OsajdaGroup}
-    (LW : LadderWalk L x₀ xₘ) {t₁ t₂ : Fin (m + 1)} (h : t₁.1 ≤ t₂.1) :
+    (LW : LadderWalk L x₀ xₘ) {t₁ t₂ : Fin (m + 1)} (h : t₁.val ≤ t₂.val) :
     segPos LW t₁ ≤ segPos LW t₂ := by
   unfold segPos
   exact Finset.sum_le_sum_of_subset fun u hu ↦ by
@@ -240,17 +240,17 @@ theorem fullWord_slice_seg {m : ℕ} {L : CutLadder m} {x₀ xₘ : OsajdaGroup}
     (LW : LadderWalk L x₀ xₘ) (s : Fin m) :
     ((fullWord LW).drop (segPos LW s.castSucc)).take (LW.len s) = segWord LW s := by
   have h1 : (fullWord LW).take (segPos LW s.castSucc) =
-      prefixFlat (segWord LW) s.1 (by omega) :=
-    fullWord_take_segPos LW s.1 (by omega)
-  have h2 := fullWord_take_segPos LW (s.1 + 1) (by omega)
-  have hpos_succ : segPos LW ⟨s.1 + 1, by omega⟩ = segPos LW s.castSucc + LW.len s :=
+      prefixFlat (segWord LW) s.val (by omega) :=
+    fullWord_take_segPos LW s.val (by omega)
+  have h2 := fullWord_take_segPos LW (s.val + 1) (by omega)
+  have hpos_succ : segPos LW ⟨s.val + 1, by omega⟩ = segPos LW s.castSucc + LW.len s :=
     segPos_succ LW s
   have hsplit : (fullWord LW).take (segPos LW s.castSucc + LW.len s) =
       (fullWord LW).take (segPos LW s.castSucc) ++
         ((fullWord LW).drop (segPos LW s.castSucc)).take (LW.len s) := by
     rw [List.take_add]
   have h2' : (fullWord LW).take (segPos LW s.castSucc + LW.len s) =
-      prefixFlat (segWord LW) s.1 (by omega) ++ segWord LW s := by
+      prefixFlat (segWord LW) s.val (by omega) ++ segWord LW s := by
     rw [← hpos_succ, h2]; rfl
   rw [h1] at hsplit
   exact List.append_cancel_left (hsplit.symm.trans h2')
@@ -316,13 +316,13 @@ theorem exists_seg_of_lt {m : ℕ} {L : CutLadder m} {x₀ xₘ : OsajdaGroup}
   let s := S.min' hSne
   have hs_lt : k < segPos LW s.succ := (Finset.mem_filter.mp (S.min'_mem hSne)).2
   refine ⟨s, ?_, hs_lt⟩
-  by_cases hs0 : s.1 = 0
+  by_cases hs0 : s.val = 0
   · have hEq : s.castSucc = 0 := Fin.ext (by simp [hs0])
     rw [hEq, segPos_zero]; exact Nat.zero_le _
-  · let sp : Fin m := ⟨s.1 - 1, by omega⟩
+  · let sp : Fin m := ⟨s.val - 1, by omega⟩
     have hnot : sp ∉ S := fun hmem ↦ by
       have hle := S.min'_le sp hmem
-      have : sp.1 < s.1 := by simp [sp]; omega
+      have : sp.val < s.val := by simp [sp]; omega
       exact absurd hle (not_le.mpr this)
     simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, not_lt] at hnot
     have hEq : sp.succ = s.castSucc := Fin.ext (by simp [sp]; omega)
@@ -376,7 +376,7 @@ private lemma cover_dist_endpoint_inRelatorCut {R : RelatorTranslate}
       rw [← he, flipDirEdge_fst, R.embed_step hab]
     have hb : u = b := hru_inj (h2.trans hflip)
     subst hb
-    refine ⟨1, fun i ↦ if i.1 = 0 then a else u, le_rfl, fun i ↦ ?_, rfl, rfl⟩
+    refine ⟨1, fun i ↦ if i.val = 0 then a else u, le_rfl, fun i ↦ ?_, rfl, rfl⟩
     have hi : i = 0 := Subsingleton.elim i 0; subst hi; exact hab
 
 /-- **Automatic Segment Lower Bound**: every segment `s` of any `LadderWalk` realizing a minimal
@@ -391,17 +391,17 @@ theorem ladderWalk_seg_len_ge {m : ℕ} {L : CutLadder m} {x₀ xₘ : OsajdaGro
   have hdiff : a₁ ≠ a₂ ∧ a₁ ≠ b₂ := by
     constructor
     · intro heq; subst heq
-      have hproj : b₁.1.1 = b₂.1.1 := by
+      have hproj : b₁.val.1 = b₂.val.1 := by
         rcases (Z.edgeOf_eq_iff h1.1 h2.1).mp (hc1.trans hc2.symm) with ⟨_, h⟩ | ⟨h, _⟩
         · exact h
-        · exact False.elim (Z.irrefl a₁.1.1 (h ▸ h2.1))
+        · exact False.elim (Z.irrefl a₁.val.1 (h ▸ h2.1))
       have hb : b₁ = b₂ := coverAdj_unique_of_proj_eq h1 h2 hproj
       subst hb
       exact L.step_ne s (Or.inl (he1.symm.trans he2))
     · intro heq; subst heq
-      have hproj : b₁.1.1 = a₂.1.1 := by
+      have hproj : b₁.val.1 = a₂.val.1 := by
         rcases (Z.edgeOf_eq_iff h1.1 h2.1).mp (hc1.trans hc2.symm) with ⟨h, _⟩ | ⟨_, h⟩
-        · exact False.elim (Z.irrefl a₁.1.1 (h.symm ▸ h2.1))
+        · exact False.elim (Z.irrefl a₁.val.1 (h.symm ▸ h2.1))
         · exact h
       have hb : b₁ = a₂ := coverAdj_unique_of_proj_eq h1 (coverAdj_symm Z h2) hproj
       subst hb
@@ -415,7 +415,7 @@ theorem ladderWalk_seg_len_ge {m : ℕ} {L : CutLadder m} {x₀ xₘ : OsajdaGro
   have hleft : ∃ (LL : ℕ) (pL : Fin (LL + 1) → CoverVert Z),
       LL ≤ (L.R s).k + 2 ∧ IsGraphWalk (coverAdj Z) pL ∧
       pL 0 = a₁ ∧ pL (Fin.last LL) = LW.q s 0 := by
-    by_cases hs0 : s.1 = 0
+    by_cases hs0 : s.val = 0
     · have hsEq : s = ⟨0, by have := L.hm; omega⟩ := Fin.ext hs0
       have hcast0 : s.castSucc = 0 := Fin.ext (by simp [hs0])
       have hu : IsDirEdgeEndpoint (L.f s.castSucc) ((L.R s).embed (LW.q s 0)) := by
@@ -423,24 +423,24 @@ theorem ladderWalk_seg_len_ge {m : ℕ} {L : CutLadder m} {x₀ xₘ : OsajdaGro
         exact hx₀
       obtain ⟨LL, pL, hLL, hpL, h0, hL⟩ := cover_dist_endpoint_inRelatorCut h1 he1 hu
       exact ⟨LL, pL, by omega, hpL, h0, hL⟩
-    · let sp : Fin m := ⟨s.1 - 1, by omega⟩
+    · let sp : Fin m := ⟨s.val - 1, by omega⟩
       have hnsame : ¬ (L.R s).Same (L.R sp) := fun h ↦
-        L.adj_not_same (s.1 - 1) (by omega)
-          (by simpa [sp, show s.1 - 1 + 1 = s.1 by omega] using h.symm)
+        L.adj_not_same (s.val - 1) (by omega)
+          (by simpa [sp, show s.val - 1 + 1 = s.val by omega] using h.symm)
       have hsp_eq : sp.succ = s.castSucc := Fin.ext (by simp [sp]; omega)
       rcases hsp_eq ▸ L.in_right sp with ⟨a₁', _, _, _, he1'⟩
       have ha_eq : (L.R s).embed a₁ = (L.R sp).embed a₁' :=
         (congrArg Prod.fst he1).trans (congrArg Prod.fst he1').symm
       have hq_eq : (L.R s).embed (LW.q s 0) = (L.R sp).embed (LW.q sp (Fin.last _)) := by
-        have hj := LW.hjoin (s.1 - 1) (by omega)
-        have hEq : (⟨s.1 - 1 + 1, by omega⟩ : Fin m) = s := Fin.ext (by simp; omega)
+        have hj := LW.hjoin (s.val - 1) (by omega)
+        have hEq : (⟨s.val - 1 + 1, by omega⟩ : Fin m) = s := Fin.ext (by simp; omega)
         rw [hEq] at hj; exact hj.symm
       exact relator_inter_coverDist hnsame ha_eq hq_eq
   have hright : ∃ (LR : ℕ) (pR : Fin (LR + 1) → CoverVert Z),
       LR ≤ (L.R s).k + 2 ∧ IsGraphWalk (coverAdj Z) pR ∧
       pR 0 = LW.q s (Fin.last _) ∧ pR (Fin.last LR) = a₂ := by
-    by_cases hsm : s.1 + 1 = m
-    · have hsEq : s = ⟨m - 1, by have := L.hm; omega⟩ := Fin.ext (show s.1 = m - 1 by omega)
+    by_cases hsm : s.val + 1 = m
+    · have hsEq : s = ⟨m - 1, by have := L.hm; omega⟩ := Fin.ext (show s.val = m - 1 by omega)
       have hsuccM : s.succ = Fin.last m := Fin.ext (by simp [Fin.last, hsm])
       have hu : IsDirEdgeEndpoint (L.f s.succ) ((L.R s).embed (LW.q s (Fin.last _))) := by
         rw [hsuccM, show (L.R s).embed (LW.q s (Fin.last _)) = xₘ by rw [hsEq]; exact LW.hend]
@@ -450,14 +450,14 @@ theorem ladderWalk_seg_len_ge {m : ℕ} {L : CutLadder m} {x₀ xₘ : OsajdaGro
         isGraphWalk_walkRev (fun _ _ h ↦ coverAdj_symm Z h) hpR, ?_, ?_⟩
       · rw [walkRev_apply]; simpa [Fin.last] using hL
       · rw [walkRev_apply]; simpa [Fin.last] using h0
-    · let sn : Fin m := ⟨s.1 + 1, by omega⟩
-      have hnsame : ¬ (L.R s).Same (L.R sn) := L.adj_not_same s.1 (by omega)
+    · let sn : Fin m := ⟨s.val + 1, by omega⟩
+      have hnsame : ¬ (L.R s).Same (L.R sn) := L.adj_not_same s.val (by omega)
       have hsn_eq : sn.castSucc = s.succ := Fin.ext (by simp [sn])
       rcases hsn_eq ▸ L.in_left sn with ⟨a₂', _, _, _, he2'⟩
       have ha_eq : (L.R s).embed a₂ = (L.R sn).embed a₂' :=
         (congrArg Prod.fst he2).trans (congrArg Prod.fst he2').symm
       have hq_eq : (L.R s).embed (LW.q s (Fin.last _)) = (L.R sn).embed (LW.q sn 0) :=
-        LW.hjoin s.1 (by omega)
+        LW.hjoin s.val (by omega)
       exact relator_inter_coverDist hnsame hq_eq ha_eq
   obtain ⟨LL, pL, hLL, hpL, hL0, hLLast⟩ := hleft
   obtain ⟨LR, pR, hLR, hpR, hR0, hRLast⟩ := hright
@@ -481,7 +481,7 @@ theorem exists_ladderWalk {m : ℕ} (L : CutLadder m) {x₀ xₘ : OsajdaGroup}
     (hx₀ : IsDirEdgeEndpoint (L.f 0) x₀) (hxₘ : IsDirEdgeEndpoint (L.f (Fin.last m)) xₘ) :
     Nonempty (LadderWalk L x₀ xₘ) := by
   let z : Fin (m + 1) → OsajdaGroup := fun i ↦
-    if i.1 = 0 then x₀ else if i.1 = m then xₘ else (L.f i).1
+    if i.val = 0 then x₀ else if i.val = m then xₘ else (L.f i).1
   have hz_end : ∀ i : Fin (m + 1), IsDirEdgeEndpoint (L.f i) (z i) := fun i ↦ by
     dsimp only [z]
     split_ifs with h0 hm
@@ -527,7 +527,7 @@ end LadderWalkDef
 section LadderSplicingAndReduction
 
 private lemma prefixFlat_congr {m : ℕ} {f g : Fin m → List (OsajdaAlpha × Bool)}
-    (k : ℕ) (hk : k ≤ m) (hfg : ∀ s : Fin m, s.1 < k → f s = g s) :
+    (k : ℕ) (hk : k ≤ m) (hfg : ∀ s : Fin m, s.val < k → f s = g s) :
     prefixFlat f k hk = prefixFlat g k hk := by
   induction k with
   | zero => rfl
@@ -547,9 +547,9 @@ private lemma ladderWalk_replace_seg {m : ℕ} {L : CutLadder m} {x₀ xₘ : Os
   let lenNew : Fin m → ℕ := fun s ↦ if s = s₀ then len' else LW.len s
   let qNew : ∀ s : Fin m, Fin (lenNew s + 1) → CoverVert (osajdaBaseGraph (L.R s).k) :=
     fun s i ↦ if h : s = s₀ then
-      h ▸ q' ⟨i.1, by have hi := i.2; simp only [lenNew, h, ↓reduceIte] at hi; exact hi⟩
+      h ▸ q' ⟨i.val, by have hi := i.isLt; simp only [lenNew, h, ↓reduceIte] at hi; exact hi⟩
     else
-      LW.q s ⟨i.1, by have hi := i.2; simp only [lenNew, h, ↓reduceIte] at hi; exact hi⟩
+      LW.q s ⟨i.val, by have hi := i.isLt; simp only [lenNew, h, ↓reduceIte] at hi; exact hi⟩
   have hqNew_0 : ∀ s : Fin m, qNew s 0 = LW.q s 0 := fun s ↦ by
     dsimp only [qNew]
     by_cases h : s = s₀
@@ -561,7 +561,7 @@ private lemma ladderWalk_replace_seg {m : ℕ} {L : CutLadder m} {x₀ xₘ : Os
       by_cases h : s = s₀
       · subst h
         simp only [↓reduceDIte]
-        have hidx : (⟨(Fin.last (lenNew s)).1, by simp [lenNew]⟩ : Fin (len' + 1)) =
+        have hidx : (⟨(Fin.last (lenNew s)).val, by simp [lenNew]⟩ : Fin (len' + 1)) =
             Fin.last len' := Fin.ext (by simp [lenNew, Fin.last])
         rw [hidx]; exact hL
       · simp only [h, ↓reduceDIte]
@@ -574,9 +574,10 @@ private lemma ladderWalk_replace_seg {m : ℕ} {L : CutLadder m} {x₀ xₘ : Os
       by_cases h : s = s₀
       · subst h
         simp only [↓reduceDIte]
-        exact hq' ⟨i.1, by have hi := i.2; simp only [lenNew, ↓reduceIte] at hi; exact hi⟩
+        exact hq' ⟨i.val, by have hi := i.isLt; simp only [lenNew, ↓reduceIte] at hi; exact hi⟩
       · simp only [h, ↓reduceDIte]
-        exact LW.hq s ⟨i.1, by have hi := i.2; simp only [lenNew, h, ↓reduceIte] at hi; exact hi⟩
+        exact LW.hq s ⟨i.val, by
+          have hi := i.isLt; simp only [lenNew, h, ↓reduceIte] at hi; exact hi⟩
     hstart := by rw [hqNew_0]; exact LW.hstart
     hend := by rw [hqNew_L]; exact LW.hend
     hjoin := fun i hi ↦ by rw [hqNew_L, hqNew_0]; exact LW.hjoin i hi }
@@ -589,23 +590,23 @@ private lemma ladderWalk_replace_seg {m : ℕ} {L : CutLadder m} {x₀ xₘ : Os
       fun j hj _ ↦ ?_
     simp only [segWord, walkWord_def, List.getElem_map, List.getElem_finRange, Fin.cast_mk]
     simp only [LW', qNew, ↓reduceDIte]; rfl
-  have hprefix_after : ∀ (k : ℕ) (hk : k ≤ m), s₀.1 < k →
+  have hprefix_after : ∀ (k : ℕ) (hk : k ≤ m), s₀.val < k →
       prefixFlat (segWord LW') k hk =
-        prefixFlat (segWord LW) s₀.1 (by omega) ++ walkWord (osajdaCoverLbl (L.R s₀).k) q' ++
+        prefixFlat (segWord LW) s₀.val (by omega) ++ walkWord (osajdaCoverLbl (L.R s₀).k) q' ++
           (prefixFlat (segWord LW) k hk).drop (segPos LW s₀.succ) := by
     intro k
     induction k with
     | zero => intro _ hlt; omega
     | succ k ih =>
       intro hk hlt
-      by_cases hEq : k = s₀.1
+      by_cases hEq : k = s₀.val
       · subst hEq
-        have hsEq : (⟨s₀.1, by omega⟩ : Fin m) = s₀ := rfl
-        have hlen_succ : (prefixFlat (segWord LW) (s₀.1 + 1) hk).length = segPos LW s₀.succ :=
-          prefixFlat_length LW (s₀.1 + 1) hk
+        have hsEq : (⟨s₀.val, by omega⟩ : Fin m) = s₀ := rfl
+        have hlen_succ : (prefixFlat (segWord LW) (s₀.val + 1) hk).length = segPos LW s₀.succ :=
+          prefixFlat_length LW (s₀.val + 1) hk
         rw [List.drop_eq_nil_of_le (le_of_eq hlen_succ), List.append_nil]
         simp only [prefixFlat, hsEq, hseg_s0]
-        rw [prefixFlat_congr s₀.1 (by omega) fun s hs ↦ hseg_eq s (fun h ↦ by subst h; omega)]
+        rw [prefixFlat_congr s₀.val (by omega) fun s hs ↦ hseg_eq s (fun h ↦ by subst h; omega)]
       · simp only [prefixFlat]
         rw [ih (by omega) (by omega),
           hseg_eq ⟨k, by omega⟩ (fun h ↦ hEq (congrArg Fin.val h))]
@@ -614,10 +615,10 @@ private lemma ladderWalk_replace_seg {m : ℕ} {L : CutLadder m} {x₀ xₘ : Os
           exact segPos_mono LW (by simp; omega)
         rw [List.drop_append_of_le_length hle, List.append_assoc, List.append_assoc]
   refine ⟨LW', ?_⟩
-  have hfull := hprefix_after m le_rfl s₀.2
+  have hfull := hprefix_after m le_rfl s₀.isLt
   rw [show prefixFlat (segWord LW') m le_rfl = fullWord LW' from rfl,
     show prefixFlat (segWord LW) m le_rfl = fullWord LW from rfl,
-    ← fullWord_take_segPos LW s₀.1 (by omega)] at hfull
+    ← fullWord_take_segPos LW s₀.val (by omega)] at hfull
   exact hfull
 
 /-- Replace edge `j` of segment `s₀` in a `LadderWalk` by a cover walk `qRep` with matching
@@ -704,13 +705,13 @@ private lemma ladderWalk_trim_junction {m : ℕ} {L : CutLadder m} {x₀ xₘ : 
     fun s ↦ if s = s₁ then LW.len s₁ - 1 else if s = s₂ then LW.len s₂ - 1 else LW.len s
   let qNew : ∀ s : Fin m, Fin (lenNew s + 1) → CoverVert (osajdaBaseGraph (L.R s).k) :=
     fun s j ↦ if ha : s = s₁ then
-      ha ▸ q₁' ⟨j.1, by have hj := j.2; simp only [lenNew, ha, ↓reduceIte] at hj; exact hj⟩
+      ha ▸ q₁' ⟨j.val, by have hj := j.isLt; simp only [lenNew, ha, ↓reduceIte] at hj; exact hj⟩
     else if hb : s = s₂ then
-      hb ▸ q₂' ⟨j.1, by
-        have hj := j.2; simp only [lenNew, ha, ↓reduceIte] at hj
+      hb ▸ q₂' ⟨j.val, by
+        have hj := j.isLt; simp only [lenNew, ha, ↓reduceIte] at hj
         simp only [hb, ↓reduceIte] at hj; exact hj⟩
     else
-      LW.q s ⟨j.1, by have hj := j.2; simp only [lenNew, ha, hb, ↓reduceIte] at hj; exact hj⟩
+      LW.q s ⟨j.val, by have hj := j.isLt; simp only [lenNew, ha, hb, ↓reduceIte] at hj; exact hj⟩
   have hqNew_0_ne2 : ∀ s : Fin m, s ≠ s₂ → qNew s 0 = LW.q s 0 := fun s hs2 ↦ by
     dsimp only [qNew]
     by_cases ha : s = s₁
@@ -733,13 +734,14 @@ private lemma ladderWalk_trim_junction {m : ℕ} {L : CutLadder m} {x₀ xₘ : 
       dsimp only [qNew]
       by_cases ha : s = s₁
       · subst ha; simp only [↓reduceDIte]
-        exact hq₁' ⟨j.1, by have hj := j.2; simp only [lenNew, ↓reduceIte] at hj; exact hj⟩
+        exact hq₁' ⟨j.val, by have hj := j.isLt; simp only [lenNew, ↓reduceIte] at hj; exact hj⟩
       · by_cases hb : s = s₂
         · subst hb; simp only [ha, ↓reduceDIte]
-          exact hq₂' ⟨j.1, by have hj := j.2; simp only [lenNew, ha, ↓reduceIte] at hj; exact hj⟩
+          exact hq₂' ⟨j.val, by
+            have hj := j.isLt; simp only [lenNew, ha, ↓reduceIte] at hj; exact hj⟩
         · simp only [ha, hb, ↓reduceDIte]
-          exact LW.hq s ⟨j.1, by
-            have hj := j.2; simp only [lenNew, ha, hb, ↓reduceIte] at hj; exact hj⟩
+          exact LW.hq s ⟨j.val, by
+            have hj := j.isLt; simp only [lenNew, ha, hb, ↓reduceIte] at hj; exact hj⟩
     hstart := by
       have hne2 : (⟨0, by have := L.hm; omega⟩ : Fin m) ≠ s₂ := fun h ↦ by
         have := congrArg Fin.val h; dsimp only [s₂] at this; omega
@@ -906,31 +908,31 @@ theorem ladderWalk_reduce {m : ℕ} {L : CutLadder m} {x₀ xₘ : OsajdaGroup}
           obtain ⟨LW', hred', hev'⟩ := ih _ hlen₁ LW₁ rfl
           exact ⟨LW', hred', hev'.trans hev₁⟩
         · have hk_eq : k + 1 = segPos LW s.succ := by omega
-          have hs_lt : s.1 + 1 < m := by
+          have hs_lt : s.val + 1 < m := by
             by_contra hge
             have hlast : s.succ = Fin.last m := Fin.ext (by simp [Fin.last]; omega)
             rw [hlast, ← fullWord_length LW] at hk_eq; omega
           have hlen1 := ladderWalk_seg_len_ge LW hx₀ hxₘ s
-          have hlen2 := ladderWalk_seg_len_ge LW hx₀ hxₘ ⟨s.1 + 1, hs_lt⟩
-          have hflip_j : (segWord LW ⟨s.1 + 1, hs_lt⟩)[0]'(by rw [segWord_length]; omega) =
+          have hlen2 := ladderWalk_seg_len_ge LW hx₀ hxₘ ⟨s.val + 1, hs_lt⟩
+          have hflip_j : (segWord LW ⟨s.val + 1, hs_lt⟩)[0]'(by rw [segWord_length]; omega) =
               flipLetter ((segWord LW s)[LW.len s - 1]'(by rw [segWord_length]; omega)) := by
             have hg1 := fullWord_getElem_seg LW s (LW.len s - 1) (by omega)
-            have hg2 := fullWord_getElem_seg LW ⟨s.1 + 1, hs_lt⟩ 0 (by omega)
+            have hg2 := fullWord_getElem_seg LW ⟨s.val + 1, hs_lt⟩ 0 (by omega)
             have hi1 : segPos LW s.castSucc + (LW.len s - 1) = k := by
               have := segPos_succ LW s; omega
-            have hi2 : segPos LW (⟨s.1 + 1, hs_lt⟩ : Fin m).castSucc + 0 = k + 1 := by
-              have hEq : (⟨s.1 + 1, hs_lt⟩ : Fin m).castSucc = s.succ := Fin.ext (by simp)
+            have hi2 : segPos LW (⟨s.val + 1, hs_lt⟩ : Fin m).castSucc + 0 = k + 1 := by
+              have hEq : (⟨s.val + 1, hs_lt⟩ : Fin m).castSucc = s.succ := Fin.ext (by simp)
               rw [hEq, add_zero, hk_eq]
             have hg1' : (fullWord LW)[k]'(by omega) =
                 (segWord LW s)[LW.len s - 1]'(by rw [segWord_length]; omega) := by
               simpa only [hi1] using hg1
             have hg2' : (fullWord LW)[k + 1]'(by omega) =
-                (segWord LW ⟨s.1 + 1, hs_lt⟩)[0]'(by rw [segWord_length]; omega) := by
+                (segWord LW ⟨s.val + 1, hs_lt⟩)[0]'(by rw [segWord_length]; omega) := by
               simpa only [hi2] using hg2
             rw [← hg1', ← hg2']; exact hflip
-          have hs_eq : (⟨s.1, by omega⟩ : Fin m) = s := rfl
+          have hs_eq : (⟨s.val, by omega⟩ : Fin m) = s := rfl
           obtain ⟨LW₁, hlen₁, hev₁⟩ :=
-            ladderWalk_trim_junction LW s.1 hs_lt (by rw [hs_eq]; omega) (by omega) hflip_j
+            ladderWalk_trim_junction LW s.val hs_lt (by rw [hs_eq]; omega) (by omega) hflip_j
           obtain ⟨LW', hred', hev'⟩ := ih _ (by omega) LW₁ rfl
           exact ⟨LW', hred', hev'.trans hev₁⟩
   exact haux (fullWord LW).length LW rfl

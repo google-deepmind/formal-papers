@@ -63,6 +63,12 @@ polynomials $C_{\vec{k}}(q, t)$ and $C_\lambda(q, t)$:
   `Combinatorics.not_symm_refinedQtCatalan_1121`,
   `Combinatorics.not_symm_refinedQtCatalanPoly_1121`: refined and partition $q,t$-Catalan
   polynomials, constant-vector reduction, small evaluations, and sharpness counterexample.
+
+## References
+
+* Matthias Beck, Mitsuki Hanada, Max Hlavacek, John Lentfer, Andrés R. Vindas-Meléndez, et al.,
+  *Polyhedral geometry of refined $q,t$-Catalan numbers*, arXiv:2407.21226 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -455,9 +461,9 @@ theorem ofRedRank_redRank {m : ℕ} {k : Fin m → ℕ} (D : KDyckPath k) :
 def redRankEquiv {m : ℕ} (k : Fin m → ℕ) :
     KDyckPath k ≃ {r : Fin m → ℕ // IsRedRankSeq k r} where
   toFun D := ⟨D.redRank, D.isRedRankSeq_redRank⟩
-  invFun r := ofRedRank k r.1 r.2
+  invFun r := ofRedRank k r.val r.property
   left_inv := ofRedRank_redRank
-  right_inv r := Subtype.ext (redRank_ofRedRank k r.1 r.2)
+  right_inv r := Subtype.ext (redRank_ofRedRank k r.val r.property)
 
 @[simp, grind =]
 theorem coe_redRankEquiv_apply {m : ℕ} (k : Fin m → ℕ) (D : KDyckPath k) :
@@ -466,8 +472,8 @@ theorem coe_redRankEquiv_apply {m : ℕ} (k : Fin m → ℕ) (D : KDyckPath k) :
 @[simp, grind =]
 theorem redRank_redRankEquiv_symm_apply {m : ℕ} (k : Fin m → ℕ)
     (r : {r : Fin m → ℕ // IsRedRankSeq k r}) :
-    ((redRankEquiv k).symm r).redRank = r.1 :=
-  redRank_ofRedRank k r.1 r.2
+    ((redRankEquiv k).symm r).redRank = r.val :=
+  redRank_ofRedRank k r.val r.property
 
 /-- Computable equality decision procedure on `KDyckPath k` via `List.ofFn` of `eastRun`. -/
 instance instDecidableEq {m : ℕ} {k : Fin m → ℕ} : DecidableEq (KDyckPath k) :=
@@ -574,7 +580,7 @@ theorem area_def {m : ℕ} {k : Fin m → ℕ} (D : KDyckPath k) :
 @[simp, grind =]
 theorem area_redRankEquiv_symm {m : ℕ} (k : Fin m → ℕ)
     (r : {r : Fin m → ℕ // IsRedRankSeq k r}) :
-    ((redRankEquiv k).symm r).area = ∑ j : Fin m, r.1 j := by simp [area_def]
+    ((redRankEquiv k).symm r).area = ∑ j : Fin m, r.val j := by simp [area_def]
 
 end KDyckPath
 
@@ -1190,7 +1196,7 @@ theorem vecOfPerm_inj {lam l₁ l₂ : List ℕ} (hl₁ : l₁.length = lam.leng
 `Fin lam.length → ℕ`. -/
 def vecOfPermSubtype (lam : List ℕ) :
     {l : List ℕ // l ∈ lam.permutations.toFinset} ↪ (Fin lam.length → ℕ) where
-  toFun s := vecOfPerm (List.mem_permutations.mp (List.mem_toFinset.mp s.2)).length_eq
+  toFun s := vecOfPerm (List.mem_permutations.mp (List.mem_toFinset.mp s.property)).length_eq
   inj' _ _ h := Subtype.ext (vecOfPerm_inj _ _ h)
 
 /-- Finite set of all distinct north-step vectors `k : Fin lam.length → ℕ` whose entries are a
@@ -1321,14 +1327,14 @@ private lemma refinedQtCatalan_eq_list_sum {m : ℕ} {R : Type*} [Semiring R] (k
         q ^ ((KDyckPath.redRankEquiv k).symm r).area *
           t ^ ((KDyckPath.redRankEquiv k).symm r).bounce) =
       ∑ r : {r : Fin m → ℕ // IsRedRankSeq k r},
-        q ^ ((List.finRange m).map r.1).sum *
-          t ^ KDyckPath.bounceOfEastRun k (KDyckPath.eastRunOfRedRank k r.1) := by
+        q ^ ((List.finRange m).map r.val).sum *
+          t ^ KDyckPath.bounceOfEastRun k (KDyckPath.eastRunOfRedRank k r.val) := by
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     rw [KDyckPath.area_redRankEquiv_symm, Fin.sum_univ_def]; rfl
   dsimp only [Equiv.toEmbedding_apply]; rw [hcongr]
   change (Multiset.map (fun r : {r : Fin m → ℕ // IsRedRankSeq k r} ↦
-    q ^ ((List.finRange m).map r.1).sum *
-      t ^ KDyckPath.bounceOfEastRun k (KDyckPath.eastRunOfRedRank k r.1))
+    q ^ ((List.finRange m).map r.val).sum *
+      t ^ KDyckPath.bounceOfEastRun k (KDyckPath.eastRunOfRedRank k r.val))
     (Multiset.ofList ((KDyckPath.redRankList k).attach.map fun ⟨r, hr⟩ ↦
       ⟨r, KDyckPath.mem_redRankList_iff.mp hr⟩))).sum = _
   rw [Multiset.map_coe, Multiset.sum_coe, List.map_map]
@@ -1336,10 +1342,10 @@ private lemma refinedQtCatalan_eq_list_sum {m : ℕ} {R : Type*} [Semiring R] (k
   have hmap :
       List.map
         ((fun r : {r : Fin m → ℕ // IsRedRankSeq k r} ↦
-          q ^ ((List.finRange m).map r.1).sum *
-            t ^ KDyckPath.bounceOfEastRun k (KDyckPath.eastRunOfRedRank k r.1)) ∘
+          q ^ ((List.finRange m).map r.val).sum *
+            t ^ KDyckPath.bounceOfEastRun k (KDyckPath.eastRunOfRedRank k r.val)) ∘
           fun x : {r // r ∈ KDyckPath.redRankList k} ↦
-            ⟨x.1, KDyckPath.mem_redRankList_iff.mp x.2⟩)
+            ⟨x.val, KDyckPath.mem_redRankList_iff.mp x.property⟩)
         (KDyckPath.redRankList k).attach =
       ((KDyckPath.redRankList k).attach.map Subtype.val).map (fun r ↦
         q ^ ((List.finRange m).map r).sum *

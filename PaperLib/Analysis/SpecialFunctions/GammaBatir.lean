@@ -31,6 +31,12 @@ in `u`. Evaluating at `u = 1 / 2` gives `batir_le_Gamma` for `0 ≤ x`, while ev
   `√(2 * exp 1) * ((x + 1 / 2) / exp 1) ^ (x + 1 / 2) ≤ Gamma (x + 1)` for `0 ≤ x`.
 * `Real.exists_Gamma_lt_batir`: boundary witness on `(-1 / 2, 0)` where `Gamma (x + 1)` drops
   strictly below `√(2 * exp 1) * ((x + 1 / 2) / exp 1) ^ (x + 1 / 2)`.
+
+## References
+
+* Mohamed Jebalia, Abderrazek Karoui, *A Stable Jacobi polynomials based least squares
+  regression estimator associated with an ANOVA decomposition model*, arXiv:2208.02891 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,7 +87,7 @@ private theorem batirKernelDiff_eq {t : ℝ} (ht : 0 < t) :
   have het2 : exp (t / 2) - 1 ≠ 0 := (sub_pos.mpr he_gt).ne'
   have hsinh : exp (t / 2) - exp (-(t / 2)) ≠ 0 := (sub_pos.mpr (he_lt.trans he_gt)).ne'
   have hexp_sq : exp t = exp (t / 2) ^ 2 := by
-    rw [← exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 1
     ring
   rw [hexp_sq] at het

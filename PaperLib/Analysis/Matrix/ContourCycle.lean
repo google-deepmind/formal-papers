@@ -4,9 +4,9 @@ public import PaperLib.Analysis.Matrix.JordanBlock
 public import TauCeti.Analysis.Contour.Curve.Rectangle
 public import TauCeti.Analysis.Contour.Cycle.Circle
 public import TauCeti.Analysis.Contour.Cycle.Residue
-public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan
+public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Basic
+public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Stability
 
-import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
 import TauCeti.Topology.JordanCurve.Interval
@@ -17,8 +17,8 @@ import TauCeti.Topology.JordanCurve.Interval
 This module develops normalized contour integration along `TauCeti.Contour.Cycle`s, open
 axis-aligned rectangles and counterclockwise rectangular boundary cycles in `ℂ`, the positively
 oriented domain contour predicate `Complex.IsDomainContour` (unifying circular, rectangular,
-polygonal, and piecewise-`C¹` Jordan contours), matrix-valued normalized contour integrals, and
-general-contour annihilation of Keldysh Jordan resolvents.
+polygonal, and absolutely continuous Jordan contours), matrix-valued normalized contour integrals,
+and general-contour annihilation of Keldysh Jordan resolvents.
 
 ## Main declarations
 
@@ -59,6 +59,12 @@ general-contour annihilation of Keldysh Jordan resolvents.
   `Matrix.normalizedIntegral_inv_sub_smul_jordanMatrix_resolvent_eq_zero`,
   `Matrix.normalizedIntegral_rectCycle_sub_inv_witness`,
   `Matrix.normalizedIntegral_rectCycle_jordanBlock_annihilation_witness`.
+
+## References
+
+* Daniel Kressner, Yuqi Liu, Jose E. Roman, Meiyue Shao, Nian Shao, *Linear convergence of
+  iterative contour integral-based eigensolvers for nonlinear eigenvalue problems*,
+  arXiv:2606.13357 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -187,13 +193,13 @@ private theorem two_pi_I_ne_zero : (2 : ℂ) * (Real.pi : ℂ) * Complex.I ≠ 0
 /-- Total coefficient-weighted arc length
 `∑ γ ∈ support C, |coeff γ C| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖` of a contour cycle `C`. -/
 def traceLength (C : Cycle) : ℝ :=
-  ∑ γ ∈ FreeAbelianGroup.support C,
-    |(FreeAbelianGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖
+  ∑ γ ∈ FreeAddCommGroup.support C,
+    |(FreeAddCommGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖
 
 /-- Definitional unfolding of `traceLength`. -/
 theorem traceLength_def (C : Cycle) :
-    C.traceLength = ∑ γ ∈ FreeAbelianGroup.support C,
-      |(FreeAbelianGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖ := rfl
+    C.traceLength = ∑ γ ∈ FreeAddCommGroup.support C,
+      |(FreeAddCommGroup.coeff γ C : ℝ)| * ∫ t in Ι γ.a γ.b, ‖deriv γ t‖ := rfl
 
 @[simp, grind =] theorem traceLength_zero : (0 : Cycle).traceLength = 0 := by
   simp [traceLength_def]
@@ -342,8 +348,8 @@ topological frontier `frontier D` is traced by the contour `1`-cycle `Γ` with w
 every interior point `p ∈ D` and winding number `0` at every exterior point `p ∉ closure D`.
 
 This encompasses circles (`isDomainContour_circleCycle`), rectangles (`isDomainContour_rectCycle`),
-polygons, piecewise-`C¹` Jordan curves (`isDomainContour_of_jordanCurve`), and finite unions of
-disjoint domains with multi-component positively oriented boundaries. -/
+polygons, absolutely continuous Jordan curves (`isDomainContour_of_jordanCurve`), and finite unions
+of disjoint domains with multi-component positively oriented boundaries. -/
 @[ext]
 structure IsDomainContour (Γ : Cycle) (D : Set ℂ) : Prop where
   /-- The enclosed domain `D` is open. -/
@@ -362,7 +368,8 @@ theorem isDomainContour_iff {Γ : Cycle} {D : Set ℂ} :
     IsDomainContour Γ D ↔
       IsOpen D ∧ IsCompact (closure D) ∧ Γ.trace = frontier D ∧
         (∀ p ∈ D, Γ.windingNumber p = 1) ∧ (∀ p ∉ closure D, Γ.windingNumber p = 0) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
+  ⟨fun h ↦ ⟨h.isOpen, h.isCompact_closure, h.trace_eq_frontier, h.windingNumber_eq_one,
+      h.windingNumber_eq_zero⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
 
 namespace IsDomainContour
 
@@ -490,19 +497,19 @@ theorem isDomainContour_rectCycle {z w : ℂ} (hre : z.re < w.re) (him : z.im < 
     rw [closure_openRectangle hre him] at hp
     exact windingNumber_rectCycle_eq_zero hp
 
-/-- **Positively oriented piecewise-`C¹` Jordan curve domain contour theorem.** Every simple closed
-piecewise-`C¹` curve `γ` (`γ.a < γ.b`, `InjOn γ (Ico γ.a γ.b)`) with positive orientation sign
-`jordanSign γ γ.a γ.b = 1` forms a positively oriented domain contour `FreeAbelianGroup.of γ` for
-its bounded Jordan interior `TauCeti.filledHull C \ C` (`C = γ '' uIcc γ.a γ.b`), which is
-moreover connected. -/
-theorem isDomainContour_of_jordanCurve (γ : PiecewiseC1ClosedCurve)
+/-- **Positively oriented absolutely continuous Jordan curve domain contour theorem.** Every simple
+closed absolutely continuous curve `γ` (`γ.a < γ.b`, `InjOn γ (Ico γ.a γ.b)`) with positive
+orientation sign `jordanSign γ γ.a γ.b = 1` forms a positively oriented domain contour
+`FreeAddCommGroup.of γ` for its bounded Jordan interior `TauCeti.filledHull C \ C`
+(`C = γ '' uIcc γ.a γ.b`), which is moreover connected. -/
+theorem isDomainContour_of_jordanCurve (γ : AbsolutelyContinuousClosedCurve)
     (hab : γ.a < γ.b) (hinj : InjOn γ (Ico γ.a γ.b)) (hsign : jordanSign γ γ.a γ.b = 1) :
-    IsDomainContour (FreeAbelianGroup.of γ)
+    IsDomainContour (FreeAddCommGroup.of γ)
       (TauCeti.filledHull (γ '' uIcc γ.a γ.b) \ (γ '' uIcc γ.a γ.b)) ∧
       IsConnected (TauCeti.filledHull (γ '' uIcc γ.a γ.b) \ (γ '' uIcc γ.a γ.b)) := by
   set C : Set ℂ := γ '' uIcc γ.a γ.b
   have hAC : AbsolutelyContinuousOnInterval γ γ.a γ.b :=
-    γ.isPiecewiseC1On.absolutelyContinuousOnInterval
+    γ.absolutelyContinuousOnInterval
   have hC : TauCeti.IsJordanCurve C := by
     rw [show C = (γ : ℝ → ℂ) '' Icc γ.a γ.b from
       congrArg ((γ : ℝ → ℂ) '' ·) (uIcc_of_le hab.le)]
@@ -527,13 +534,13 @@ theorem isDomainContour_of_jordanCurve (γ : PiecewiseC1ClosedCurve)
   }, hC.isConnected_filledHull_sdiff⟩
 
 /-- If `D ⊆ ℂ` is a bounded open domain whose topological frontier `frontier D` is traced by a
-positively oriented simple closed piecewise-`C¹` curve `γ`, then `FreeAbelianGroup.of γ` is a
-domain contour for `D` and `D` is connected. -/
-theorem isDomainContour_of_frontier_jordanCurve {D : Set ℂ} (γ : PiecewiseC1ClosedCurve)
+positively oriented simple closed absolutely continuous curve `γ`, then `FreeAddCommGroup.of γ` is
+a domain contour for `D` and `D` is connected. -/
+theorem isDomainContour_of_frontier_jordanCurve {D : Set ℂ} (γ : AbsolutelyContinuousClosedCurve)
     (hD_open : IsOpen D) (hD_bdd : IsBounded D) (hab : γ.a < γ.b)
     (hinj : InjOn γ (Ico γ.a γ.b)) (hsign : jordanSign γ γ.a γ.b = 1)
     (hfr : γ '' uIcc γ.a γ.b = frontier D) :
-    IsDomainContour (FreeAbelianGroup.of γ) D ∧ IsConnected D := by
+    IsDomainContour (FreeAddCommGroup.of γ) D ∧ IsConnected D := by
   obtain ⟨hdom, hconn⟩ := isDomainContour_of_jordanCurve γ hab hinj hsign
   have hC : TauCeti.IsJordanCurve (frontier D) := by
     rw [← hfr, congrArg ((γ : ℝ → ℂ) '' ·) (uIcc_of_le hab.le)]

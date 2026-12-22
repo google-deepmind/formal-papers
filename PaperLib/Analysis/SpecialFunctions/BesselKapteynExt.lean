@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Topology.Algebra.Order.Floor
 
 /-!
 # Watson's Steepest-Descent Integral and Kapteyn Bounds for Bessel Functions
@@ -53,6 +54,12 @@ integer-order Bessel functions of the first kind `Real.besselJ`:
   `Real.abs_besselJ_int_le_kapteyn`, `Real.abs_besselJ_int_le_kapteyn_pow`,
   `Real.tendsto_besselJ_int_order`, `Real.exists_nat_abs_besselJ_int_lt`,
   `Real.tendsto_besselJ_int_cofinite`: positivity, monotonicity, Kapteyn bounds, and order decay.
+
+## References
+
+* Zhipeng Lin, Tiejun Lv, Wei Ni, J. Andrew Zhang, Jie Zeng, et al., *Joint Estimation of
+  Multipath Angles and Delays for Millimeter-Wave Cylindrical Arrays with Hybrid Front-ends*,
+  arXiv:2102.10746 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,7 +223,7 @@ theorem exp_neg_nat_mul_watsonExponentZero (n : ℕ) {ρ : ℝ} (hρ : ρ ∈ Io
       exp_log harg_pos, inv_div]
     ring
   rw [show -(n : ℝ) * watsonExponentZero ρ = (n : ℝ) * (-watsonExponentZero ρ) by ring,
-    exp_nat_mul, hsingle]
+    exp_natCast_mul, hsingle]
 
 /-! ### 2. Partial Derivatives, Monotonicity, and Positivity of `watsonExponent` -/
 
@@ -651,7 +658,7 @@ private lemma watsonIntegrandF_pi_eq_neg_pi (n : ℕ) (ρ y : ℝ) :
       -Complex.I * (n : ℂ) * ((ρ : ℂ) * Complex.sin ((-π : ℂ) + Complex.I * (y : ℂ)) -
         ((-π : ℂ) + Complex.I * (y : ℂ))) + (n : ℂ) * (2 * (π : ℂ) * Complex.I) := by
     rw [hsin]; ring
-  rw [watsonIntegrandF, watsonIntegrandF, hdiff, Complex.exp_add, Complex.exp_nat_mul,
+  rw [watsonIntegrandF, watsonIntegrandF, hdiff, Complex.exp_add, Complex.exp_natCast_mul,
     Complex.exp_two_pi_mul_I, one_pow, mul_one]
 
 private lemma watson_contour_rect_eq {n : ℕ} {ρ a : ℝ} (hρ : ρ ∈ Ioo 0 1)

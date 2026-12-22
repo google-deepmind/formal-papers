@@ -56,6 +56,11 @@ $\frac{q}{\sin^q\theta}\int_0^\theta \sin^{q-1}\alpha\,\mathrm{d}\alpha$ on $(0,
   `Real.integral_sin_pow_div_sin_rpow_eq_watsonChi`:
   sine-power integrability, regularized hypergeometric formula, and sharp $\chi(q)$ bound on
   $(0, \pi/2]$.
+
+## References
+
+* Gergő Nemes, *Asymptotic expansions for the generalised trigonometric integral and its zeros*,
+  arXiv:2412.19174 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -6,8 +6,9 @@ public import PaperLib.Optimization.NonlinearProgramming.QuadraticAttainment
 
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Normed.Module.HahnBanach
-import TauCeti.Analysis.Calculus.ImplicitFunctionTheorem
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Convex.Polyhedron.Boundary
+import TauCeti.Geometry.Convex.Cone.FiniteDuality
 
 /-!
 # Constant-Rank KKT Necessity and Polyhedral-Union Quadratic Attainment
@@ -69,6 +70,11 @@ quadratic optimization:
 - `Optimization.exists_hasConstantRank_not_hasMFCQ_kkt_fin2`,
   `Optimization.exists_nonconvex_polyhedral_union_indefinite_quad_min_fin2`,
   `Optimization.exists_polyhedron_ray_unbounded_quad_fin2`.
+
+## References
+
+* Louis Shuo Wang, *Introduction to Mathematical Programming with Equilibrium Constraints
+  (MPECs) and Bilevel Optimization*, arXiv:2605.00386 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -95,19 +101,20 @@ theorem HasLICQ.hasConstantRank {P : NonlinearProgram E ιEq ιIneq} {x : E}
   classical
   let A := {j : ιIneq // P.ineqCon j x = 0}
   let Ψ : E → ιEq ⊕ A → StrongDual ℝ E := fun y ↦
-    Sum.elim (fun i : ιEq ↦ fderiv ℝ (P.eqCon i) y) (fun j : A ↦ fderiv ℝ (P.ineqCon j.1) y)
+    Sum.elim (fun i : ιEq ↦ fderiv ℝ (P.eqCon i) y) (fun j : A ↦ fderiv ℝ (P.ineqCon j.val) y)
   have hΨ_cont : ContinuousAt Ψ x := continuousAt_pi.2 fun k ↦
-    match k with | Sum.inl i => hEqDeriv i | Sum.inr j => hIneqDeriv j.1
+    match k with | Sum.inl i => hEqDeriv i | Sum.inr j => hIneqDeriv j.val
   have hΨx : LinearIndependent ℝ (Ψ x) := (P.hasLICQ_iff x).1 hlicq
   rw [PaperLib.Optimization.NonlinearProgram.hasConstantRank_iff]
   refine ⟨{y : E | LinearIndependent ℝ (Ψ y)}, hΨ_cont.eventually hΨx.eventually,
     fun K I hI y hy ↦ ?_⟩
   cases nonempty_fintype (K ⊕ I)
-  let e : K ⊕ I → ιEq ⊕ A := Sum.map Subtype.val fun j ↦ ⟨j.1, P.mem_activeSet_iff.1 (hI j.2)⟩
+  let e : K ⊕ I → ιEq ⊕ A :=
+      Sum.map Subtype.val fun j ↦ ⟨j.val, P.mem_activeSet_iff.1 (hI j.property)⟩
   have hinj : Function.Injective e :=
     Subtype.val_injective.sumMap fun _ _ hab ↦ Subtype.ext (Subtype.mk.inj hab)
-  have hcomp (z : E) : Sum.elim (fun i : K ↦ fderiv ℝ (P.eqCon i.1) z)
-      (fun j : I ↦ fderiv ℝ (P.ineqCon j.1) z) = Ψ z ∘ e := by funext k; cases k <;> rfl
+  have hcomp (z : E) : Sum.elim (fun i : K ↦ fderiv ℝ (P.eqCon i.val) z)
+      (fun j : I ↦ fderiv ℝ (P.ineqCon j.val) z) = Ψ z ∘ e := by funext k; cases k <;> rfl
   rw [hcomp y, hcomp x, finrank_span_eq_card (hy.comp e hinj),
     finrank_span_eq_card (hΨx.comp e hinj)]
 
@@ -202,26 +209,26 @@ theorem exists_feasible_curve_of_hasConstantRank
   obtain ⟨hdEq, hdIneq⟩ := P.mem_linearizedFeasibleCone_iff.1 hd
   let I₀ : Set ιIneq := {j : ιIneq | j ∈ P.activeSet x ∧ fderiv ℝ (P.ineqCon j) x d = 0}
   have hI₀_sub : I₀ ⊆ P.activeSet x := fun _ hj ↦ hj.1
-  let gCon : ιEq ⊕ I₀ → E → ℝ := Sum.elim P.eqCon (fun j : I₀ ↦ P.ineqCon j.1)
+  let gCon : ιEq ⊕ I₀ → E → ℝ := Sum.elim P.eqCon (fun j : I₀ ↦ P.ineqCon j.val)
   let F : E → ιEq ⊕ I₀ → StrongDual ℝ E := fun y ↦
-    Sum.elim (fun i : ιEq ↦ fderiv ℝ (P.eqCon i) y) (fun j : I₀ ↦ fderiv ℝ (P.ineqCon j.1) y)
+    Sum.elim (fun i : ιEq ↦ fderiv ℝ (P.eqCon i) y) (fun j : I₀ ↦ fderiv ℝ (P.ineqCon j.val) y)
   have hF_eq (y : E) (k : ιEq ⊕ I₀) : F y k = fderiv ℝ (gCon k) y := by cases k <;> rfl
   have hgCon_x (k : ιEq ⊕ I₀) : gCon k x = 0 := by
-    cases k with | inl i => exact hxEq i | inr j => exact P.mem_activeSet_iff.1 j.2.1
+    cases k with | inl i => exact hxEq i | inr j => exact P.mem_activeSet_iff.1 j.property.1
   have hgCon_c1 (k : ιEq ⊕ I₀) : ContDiffAt ℝ 1 (gCon k) x := by
-    cases k with | inl i => exact hEq i | inr j => exact hIneq j.1
+    cases k with | inl i => exact hEq i | inr j => exact hIneq j.val
   have hgCon_d (k : ιEq ⊕ I₀) : F x k d = 0 := by
-    cases k with | inl i => exact hdEq i | inr j => exact j.2.2
+    cases k with | inl i => exact hdEq i | inr j => exact j.property.2
   obtain ⟨B, hB_li, hB_span⟩ :=
     PaperLib.Optimization.exists_linearIndependent_subfamily_span_eq ℝ (F x)
-  let Φ : E → (B → ℝ) := fun y b ↦ gCon b.1 y
-  have hΦ_x : Φ x = 0 := funext fun b ↦ hgCon_x b.1
-  have hΦ_c1 : ContDiffAt ℝ 1 Φ x := contDiffAt_pi.2 fun b ↦ hgCon_c1 b.1
-  have hΦ_fderiv (y : E) (hdiff : ∀ b : B, DifferentiableAt ℝ (gCon b.1) y) :
-      fderiv ℝ Φ y = ContinuousLinearMap.pi (fun b : B ↦ F y b.1) :=
+  let Φ : E → (B → ℝ) := fun y b ↦ gCon b.val y
+  have hΦ_x : Φ x = 0 := funext fun b ↦ hgCon_x b.val
+  have hΦ_c1 : ContDiffAt ℝ 1 Φ x := contDiffAt_pi.2 fun b ↦ hgCon_c1 b.val
+  have hΦ_fderiv (y : E) (hdiff : ∀ b : B, DifferentiableAt ℝ (gCon b.val) y) :
+      fderiv ℝ Φ y = ContinuousLinearMap.pi (fun b : B ↦ F y b.val) :=
     (hasFDerivAt_pi.2 fun b ↦ by rw [hF_eq]; exact (hdiff b).hasFDerivAt).fderiv
-  have hΦ_fderiv_x : fderiv ℝ Φ x = ContinuousLinearMap.pi (fun b : B ↦ F x b.1) :=
-    hΦ_fderiv x fun b ↦ (hgCon_c1 b.1).differentiableAt one_ne_zero
+  have hΦ_fderiv_x : fderiv ℝ Φ x = ContinuousLinearMap.pi (fun b : B ↦ F x b.val) :=
+    hΦ_fderiv x fun b ↦ (hgCon_c1 b.val).differentiableAt one_ne_zero
   have hΦ_range : (fderiv ℝ Φ x).range = ⊤ :=
     hΦ_fderiv_x ▸ (linearIndependent_iff_range_pi_eq_top_pu _).1 hB_li
   have hΦ_ker : (fderiv ℝ Φ x).ker.ClosedComplemented :=
@@ -229,17 +236,17 @@ theorem exists_feasible_curve_of_hasConstantRank
   obtain ⟨U, hU, hrank⟩ :=
     (PaperLib.Optimization.NonlinearProgram.hasRelaxedConstantRank_iff P x).1
       hcrcq.hasRelaxedConstantRank
-  have hB_cont : ContinuousAt (fun y : E ↦ fun b : B ↦ F y b.1) x := continuousAt_pi.2 fun b ↦
-    ((hgCon_c1 b.1).continuousAt_fderiv one_ne_zero).congr
-      (Eventually.of_forall fun y ↦ (hF_eq y b.1).symm)
-  have hev_diff : ∀ᶠ y in 𝓝 x, ∀ b : B, DifferentiableAt ℝ (gCon b.1) y :=
+  have hB_cont : ContinuousAt (fun y : E ↦ fun b : B ↦ F y b.val) x := continuousAt_pi.2 fun b ↦
+    ((hgCon_c1 b.val).continuousAt_fderiv one_ne_zero).congr
+      (Eventually.of_forall fun y ↦ (hF_eq y b.val).symm)
+  have hev_diff : ∀ᶠ y in 𝓝 x, ∀ b : B, DifferentiableAt ℝ (gCon b.val) y :=
     Filter.eventually_all.2 fun b ↦
-      ((hgCon_c1 b.1).eventually (by simp)).mono fun _ hy ↦ hy.differentiableAt one_ne_zero
+      ((hgCon_c1 b.val).eventually (by simp)).mono fun _ hy ↦ hy.differentiableAt one_ne_zero
   have hker_le (k : ιEq ⊕ I₀) : ∀ᶠ y in 𝓝 x, (fderiv ℝ Φ y).ker ≤ (fderiv ℝ (gCon k) y).ker := by
     filter_upwards [hU, hB_cont.eventually hB_li.eventually, hev_diff] with y hyU hli_y hdiff_y
-    let SB := Submodule.span ℝ (Set.range fun b : B ↦ F y b.1)
+    let SB := Submodule.span ℝ (Set.range fun b : B ↦ F y b.val)
     let SF := Submodule.span ℝ (Set.range (F y))
-    have hle : SB ≤ SF := Submodule.span_mono (by rintro _ ⟨b, rfl⟩; exact ⟨b.1, rfl⟩)
+    have hle : SB ≤ SF := Submodule.span_mono (by rintro _ ⟨b, rfl⟩; exact ⟨b.val, rfl⟩)
     have : Module.Finite ℝ SF := Module.Finite.span_of_finite ℝ (Set.finite_range (F y))
     have hspan_eq : SB = SF := Submodule.eq_of_le_of_finrank_eq hle (by
       rw [finrank_span_eq_card hli_y, hrank I₀ hI₀_sub y hyU, ← hB_span,
@@ -261,7 +268,7 @@ theorem exists_feasible_curve_of_hasConstantRank
         rw [Function.comp_apply, hΦ_x, hgCon_x k] at hself; exact hself.symm
       filter_upwards [h_eq_k] with y hy hΦy
       rw [hy, Function.comp_apply, hΦy, hk0]
-  have hDF_d : fderiv ℝ Φ x d = 0 := by rw [hΦ_fderiv_x]; ext b; exact hgCon_d b.1
+  have hDF_d : fderiv ℝ Φ x d = 0 := by rw [hΦ_fderiv_x]; ext b; exact hgCon_d b.val
   obtain ⟨γ, hγ0, hγ_deriv, hΦγ⟩ := exists_null_curve_of_surjective hΦ_x hΦ_c1 hΦ_range hDF_d
   have hγ_cont : Tendsto γ (𝓝 (0 : ℝ)) (𝓝 x) := by simpa [hγ0] using hγ_deriv.continuousAt.tendsto
   have hgCon_γ : ∀ᶠ t : ℝ in 𝓝 (0 : ℝ), ∀ k : ιEq ⊕ I₀, gCon k (γ t) = 0 := by
@@ -350,18 +357,21 @@ private lemma exists_multipliers_of_forall_linearized_nonneg_pu
       (∑ i, μ i • fderiv ℝ (P.eqCon i) x) + (∑ j, lam j • fderiv ℝ (P.ineqCon j) x) = ψ := by
   classical
   let A := {j : ιIneq // P.ineqCon j x = 0}
-  let f : (ιEq ⊕ ιEq) ⊕ A → StrongDual ℝ E := Sum.elim
-    (Sum.elim (fun i ↦ fderiv ℝ (P.eqCon i) x) (fun i ↦ -fderiv ℝ (P.eqCon i) x))
-    (fun j ↦ fderiv ℝ (P.ineqCon j.1) x)
-  obtain ⟨c, hc_nonneg, hcsum⟩ := exists_nonneg_sum_smul_eq_of_forall_nonneg f ψ fun d hd ↦
-    hψ d (P.mem_linearizedFeasibleCone_iff.2
-      ⟨fun i ↦ by linarith [show 0 ≤ fderiv ℝ (P.eqCon i) x d from hd (Sum.inl (Sum.inl i)),
-          show 0 ≤ -(fderiv ℝ (P.eqCon i) x d) from hd (Sum.inl (Sum.inr i))],
-        fun j hj ↦ hd (Sum.inr ⟨j, P.mem_activeSet_iff.1 hj⟩)⟩)
-  let μ : ιEq → ℝ := fun i ↦ c (Sum.inl (Sum.inl i)) - c (Sum.inl (Sum.inr i))
-  let lam : ιIneq → ℝ := fun j ↦ if h : P.ineqCon j x = 0 then c (Sum.inr ⟨j, h⟩) else 0
+  let a : A → Module.Dual ℝ E := fun j ↦ -(fderiv ℝ (P.ineqCon j.val) x).toLinearMap
+  let b : ιEq → Module.Dual ℝ E := fun i ↦ -(fderiv ℝ (P.eqCon i) x).toLinearMap
+  let c : Module.Dual ℝ E := -ψ.toLinearMap
+  have hfarkas :
+      ∀ d : E, (∀ j : A, a j d ≤ 0) → (∀ i : ιEq, b i d = 0) → c d ≤ 0 := by
+    intro d hdA hdEq
+    have hd_mem : d ∈ P.linearizedFeasibleCone x := P.mem_linearizedFeasibleCone_iff.2
+      ⟨fun i ↦ neg_eq_zero.1 (hdEq i),
+        fun j hj ↦ neg_nonpos.1 (hdA ⟨j, P.mem_activeSet_iff.1 hj⟩)⟩
+    exact neg_nonpos.2 (hψ d hd_mem)
+  obtain ⟨lamA, hlamA_nn, μ, hcsum⟩ :=
+    (TauCeti.forall_apply_nonpos_iff_exists_sum_smul_add_sum_smul_eq a b c).1 hfarkas
+  let lam : ιIneq → ℝ := fun j ↦ if h : P.ineqCon j x = 0 then lamA ⟨j, h⟩ else 0
   have hsum_lam : ∑ j : ιIneq, lam j • fderiv ℝ (P.ineqCon j) x =
-      ∑ j : A, c (Sum.inr j) • fderiv ℝ (P.ineqCon j.1) x := by
+      ∑ j : A, lamA j • fderiv ℝ (P.ineqCon j.val) x := by
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : ιIneq ↦ P.ineqCon j x = 0)]
     have hinact : ∑ j ∈ Finset.univ.filter (fun j : ιIneq ↦ ¬ P.ineqCon j x = 0),
         lam j • fderiv ℝ (P.ineqCon j) x = 0 :=
@@ -369,17 +379,17 @@ private lemma exists_multipliers_of_forall_linearized_nonneg_pu
     rw [hinact, add_zero]
     refine Finset.sum_bij (fun j hj ↦ (⟨j, (Finset.mem_filter.1 hj).2⟩ : A))
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congr_arg Subtype.val h)
-      (fun j _ ↦ ⟨j.1, Finset.mem_filter.2 ⟨Finset.mem_univ _, j.2⟩, rfl⟩)
+      (fun j _ ↦ ⟨j.val, Finset.mem_filter.2 ⟨Finset.mem_univ _, j.property⟩, rfl⟩)
       (fun j hj ↦ by simp [lam, (Finset.mem_filter.1 hj).2])
-  have hsum_eq : ∑ i : ιEq, μ i • fderiv ℝ (P.eqCon i) x =
-      (∑ i : ιEq, c (Sum.inl (Sum.inl i)) • fderiv ℝ (P.eqCon i) x) +
-      (∑ i : ιEq, c (Sum.inl (Sum.inr i)) • (-fderiv ℝ (P.eqCon i) x)) := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun i _ ↦ by dsimp only [μ]; rw [sub_smul, smul_neg, sub_eq_add_neg]
-  refine ⟨μ, lam, fun j ↦ by dsimp only [lam]; split_ifs with h; exacts [hc_nonneg _, le_rfl],
+  refine ⟨μ, lam, fun j ↦ by dsimp only [lam]; split_ifs with h; exacts [hlamA_nn _, le_rfl],
     fun j ↦ by dsimp only [lam]; split_ifs with h <;> simp [h], ?_⟩
-  rw [hsum_eq, hsum_lam]; rw [Fintype.sum_sum_type, Fintype.sum_sum_type] at hcsum
-  simpa [f] using hcsum
+  rw [hsum_lam]
+  ext v
+  have hv := LinearMap.congr_fun hcsum v
+  simp only [a, b, c, LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply,
+    LinearMap.neg_apply, ContinuousLinearMap.coe_coe, smul_eq_mul, mul_neg,
+    Finset.sum_neg_distrib, ← neg_add, neg_inj] at hv
+  simpa [add_comm] using hv
 
 /-- First-order necessary optimality condition on `P.linearizedFeasibleCone x` under CRCQ:
 at a local minimizer `x` on `P.feasibleSet` with differentiable objective, $C^1$ constraints, and
@@ -772,7 +782,7 @@ private lemma exists_unbounded_facet_of_neg_contLinear
   obtain ⟨i₀, hi₀_inf⟩ := Finite.exists_infinite_fiber idx
   have : Infinite {k : ℕ // idx k = i₀} := hi₀_inf
   obtain ⟨k₀⟩ := Nonempty.intro (Classical.arbitrary {k : ℕ // idx k = i₀})
-  have hi₀_mem : i₀ ∈ I := by rw [← k₀.2]; exact hidx_mem k₀.1
+  have hi₀_mem : i₀ ∈ I := by rw [← k₀.property]; exact hidx_mem k₀.val
   have hi₀_lt : (g i₀).contLinear d < 0 := (Finset.mem_filter.mp hi₀_mem).2
   let F : Set V := P ∩ {y : V | g i₀ y = 0}
   have hF_poly : TauCeti.IsConvexPolyhedron F := by
@@ -782,17 +792,17 @@ private lemma exists_unbounded_facet_of_neg_contLinear
       simp only [Set.mem_ofPred_eq, neg_nonpos]; exact ⟨fun h ↦ h.ge, le_antisymm hgy⟩
     rw [hF_eq]; exact hP.inter (TauCeti.isConvexPolyhedron_setOf_le (-g i₀))
   have hz_F (k : ℕ) (hk : idx k = i₀) : z k ∈ F := ⟨hz_mem k, hk ▸ hz_act k⟩
-  have hF_ne : F.Nonempty := ⟨z k₀.1, hz_F k₀.1 k₀.2⟩
+  have hF_ne : F.Nonempty := ⟨z k₀.val, hz_F k₀.val k₀.property⟩
   have hF_lt :
       Module.finrank ℝ (affineSpan ℝ F).direction <
         Module.finrank ℝ (affineSpan ℝ P).direction := by
     refine (g i₀).toAffineMap.finrank_direction_inter_zero_lt hF_ne
-      ⟨z k₀.1 + d, by simpa [one_smul] using hd_rec (z k₀.1) (hz_mem k₀.1) 1 zero_le_one, ?_⟩
-    have hsub := (g i₀).contLinear_apply_vsub (z k₀.1 + d) (z k₀.1)
+      ⟨z k₀.val + d, by simpa [one_smul] using hd_rec (z k₀.val) (hz_mem k₀.val) 1 zero_le_one, ?_⟩
+    have hsub := (g i₀).contLinear_apply_vsub (z k₀.val + d) (z k₀.val)
     rw [vsub_eq_sub, add_sub_cancel_left, vsub_eq_sub] at hsub
-    have hact : g i₀ (z k₀.1) = 0 := (hz_F k₀.1 k₀.2).2
-    have hval : (g i₀).toAffineMap (z k₀.1 + d) = (g i₀).contLinear d := by
-      change g i₀ (z k₀.1 + d) = _; linarith
+    have hact : g i₀ (z k₀.val) = 0 := (hz_F k₀.val k₀.property).2
+    have hval : (g i₀).toAffineMap (z k₀.val + d) = (g i₀).contLinear d := by
+      change g i₀ (z k₀.val + d) = _; linarith
     rw [hval]; exact hi₀_lt.ne
   refine ⟨F, Set.inter_subset_left, hF_poly, hF_lt, ?_⟩
   rintro ⟨M, hM⟩
@@ -978,14 +988,14 @@ theorem exists_isMinOn_quad_of_biUnion_isConvexPolyhedron
   have hs'_ne : s'.Nonempty := by
     obtain ⟨x₀, hx₀⟩ := hne; obtain ⟨i₀, hi₀, hx₀_mem⟩ := Set.mem_iUnion₂.mp hx₀
     exact ⟨i₀, Finset.mem_filter.mpr ⟨hi₀, ⟨x₀, hx₀_mem⟩⟩⟩
-  have hex_piece (i : {i // i ∈ s'}) : ∃ x ∈ P i.1, IsMinOn q (P i.1) x := by
-    obtain ⟨hi_s, hi_ne⟩ := Finset.mem_filter.mp i.2
-    exact exists_isMinOn_quad_of_isConvexPolyhedron (hpoly i.1 hi_s) hi_ne B ℓ c₀
+  have hex_piece (i : {i // i ∈ s'}) : ∃ x ∈ P i.val, IsMinOn q (P i.val) x := by
+    obtain ⟨hi_s, hi_ne⟩ := Finset.mem_filter.mp i.property
+    exact exists_isMinOn_quad_of_isConvexPolyhedron (hpoly i.val hi_s) hi_ne B ℓ c₀
       (hbdd.mono (Set.image_mono (Set.subset_biUnion_of_mem hi_s)))
   choose xOpt hxOpt_mem hxOpt_min using hex_piece
   obtain ⟨iStar, -, hiStar_min⟩ :=
     Finset.exists_min_image s'.attach (fun i ↦ q (xOpt i)) (Finset.attach_nonempty_iff.mpr hs'_ne)
-  refine ⟨xOpt iStar, Set.mem_biUnion (Finset.mem_filter.mp iStar.2).1 (hxOpt_mem iStar),
+  refine ⟨xOpt iStar, Set.mem_biUnion (Finset.mem_filter.mp iStar.property).1 (hxOpt_mem iStar),
     fun y hy ↦ ?_⟩
   obtain ⟨j, hj_s, hy_Pj⟩ := Set.mem_iUnion₂.mp hy
   have hj_s' : j ∈ s' := Finset.mem_filter.mpr ⟨hj_s, ⟨y, hy_Pj⟩⟩
@@ -1129,12 +1139,12 @@ theorem exists_hasConstantRank_not_hasMFCQ_kkt_fin2 :
   have hcrcq : PaperLib.Optimization.NonlinearProgram.HasConstantRank P 0 := by
     rw [PaperLib.Optimization.NonlinearProgram.hasConstantRank_iff]
     refine ⟨Set.univ, Filter.univ_mem, fun K I _ y _ ↦ ?_⟩
-    have hfun : Sum.elim (fun i : K ↦ fderiv ℝ (P.eqCon i.1) y)
-          (fun j : I ↦ fderiv ℝ (P.ineqCon j.1) y) =
-        Sum.elim (fun i : K ↦ fderiv ℝ (P.eqCon i.1) 0)
-          (fun j : I ↦ fderiv ℝ (P.ineqCon j.1) 0) := by
+    have hfun : Sum.elim (fun i : K ↦ fderiv ℝ (P.eqCon i.val) y)
+          (fun j : I ↦ fderiv ℝ (P.ineqCon j.val) y) =
+        Sum.elim (fun i : K ↦ fderiv ℝ (P.eqCon i.val) 0)
+          (fun j : I ↦ fderiv ℝ (P.ineqCon j.val) 0) := by
       funext k
-      cases k with | inl i => exact Fin.elim0 i.1 | inr j => simp only [Sum.elim_inr, hderiv]
+      cases k with | inl i => exact Fin.elim0 i.val | inr j => simp only [Sum.elim_inr, hderiv]
     rw [hfun]
   have hObj_diff : DifferentiableAt ℝ P.obj 0 :=
     (proj2 0).differentiableAt.add ((proj2 1).differentiableAt.pow 2)

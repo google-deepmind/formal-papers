@@ -158,7 +158,7 @@ theorem IsPseudocompact.range [IsPseudocompact X] {f : X → Y} (hf : Continuous
 pseudocompact. -/
 theorem IsPseudocompact.image {s : Set X} [IsPseudocompact s] {f : X → Y}
     (hf : ContinuousOn f s) : IsPseudocompact (f '' s) := by
-  let g : s → f '' s := fun x ↦ ⟨f x.1, mem_image_of_mem f x.2⟩
+  let g : s → f '' s := fun x ↦ ⟨f x.val, mem_image_of_mem f x.property⟩
   have hg_cont : Continuous g := hf.domRestrict.subtype_mk _
   have hg_surj : Surjective g := by
     rintro ⟨y, x, hxs, rfl⟩
@@ -282,7 +282,7 @@ theorem lindelofSpace_of_lindelofDegree_le_aleph0 {Z : Type u} [TopologicalSpace
       rw [sUnion_range]
       exact univ_subset_iff.mp hUcov⟩
   obtain ⟨𝒱, h𝒱sub, h𝒱card, h𝒱union⟩ := lindelofDegree_le_iff.mp h (range U) hcov
-  choose idx hidx using fun V : 𝒱 ↦ h𝒱sub V.2
+  choose idx hidx using fun V : 𝒱 ↦ h𝒱sub V.property
   have : Countable 𝒱 := Cardinal.mk_le_aleph0_iff.mp h𝒱card
   refine ⟨range idx, countable_range idx, fun x _ ↦ ?_⟩
   obtain ⟨V, hV𝒱, hxV⟩ := mem_sUnion.mp (h𝒱union.symm ▸ mem_univ x)
@@ -308,11 +308,11 @@ theorem IsPseudocompact.compactSpace_and_metrizableSpace_of_networkWeight_le_ale
     obtain ⟨t, ht_cnt, ht_cov⟩ := isLindelof_univ.elim_countable_subcover U hUo hUcov
     have : Countable t := ht_cnt.to_subtype
     obtain ⟨s, hs_cov⟩ := (isCountablyCompact_univ_iff.mpr hcc).elim_finite_subcover
-      (U := fun i : t ↦ U i.1) (fun i ↦ hUo i.1)
+      (U := fun i : t ↦ U i.val) (fun i ↦ hUo i.val)
       (ht_cov.trans (by rw [iUnion_subtype]))
     exact ⟨s.image Subtype.val, hs_cov.trans fun x hx ↦ by
       obtain ⟨i, his, hxi⟩ := mem_iUnion₂.mp hx
-      exact mem_iUnion₂.mpr ⟨i.1, Finset.mem_image_of_mem _ his, hxi⟩⟩⟩
+      exact mem_iUnion₂.mpr ⟨i.val, Finset.mem_image_of_mem _ his, hxi⟩⟩⟩
   have hwt : topologicalWeight Z ≤ ℵ₀ :=
     (topologicalWeight_le_max_aleph0_networkWeight Z).trans (max_le le_rfl hnw)
   have hsc : SecondCountableTopology Z := secondCountableTopology_of_topologicalWeight_le_aleph0 hwt
@@ -583,8 +583,8 @@ theorem mk_closure_ultrafilter_nat_of_infinite {S : Set (Ultrafilter ℕ)} (hS :
 private lemma mk_countable_infinite_ultrafilter_nat :
     #{S : Set (Ultrafilter ℕ) | S.Countable ∧ S.Infinite} ≤ #(Ultrafilter ℕ) := by
   let ℐ : Set (Set (Ultrafilter ℕ)) := {S | S.Countable ∧ S.Infinite}
-  have hrange : ∀ S : ℐ, ∃ g : ℕ → Ultrafilter ℕ, S.1 = range g := fun S ↦
-    S.2.1.exists_eq_range S.2.2.nonempty
+  have hrange : ∀ S : ℐ, ∃ g : ℕ → Ultrafilter ℕ, S.val = range g := fun S ↦
+    S.property.1.exists_eq_range S.property.2.nonempty
   choose g hg using hrange
   have hg_inj : Injective g := fun S₁ S₂ h ↦ Subtype.ext (by rw [hg S₁, hg S₂, h])
   have hmk :
@@ -606,10 +606,12 @@ private lemma exists_two_mem_closure_sdiff_used {α : Set.Iio (#(Ultrafilter ℕ
     {S : Set (Ultrafilter ℕ)} (hS_cnt : S.Countable) (hS_inf : S.Infinite)
     (prev : ∀ β : Set.Iio (#(Ultrafilter ℕ)).ord, β < α → Ultrafilter ℕ × Ultrafilter ℕ) :
     let used : Set (Ultrafilter ℕ) := range (pure : ℕ → Ultrafilter ℕ) ∪ S ∪
-      range (fun β : Set.Iio α.1 ↦
-        (prev ⟨β.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp β.2).trans (Set.mem_Iio.mp α.2))⟩ β.2).1) ∪
-      range (fun β : Set.Iio α.1 ↦
-        (prev ⟨β.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp β.2).trans (Set.mem_Iio.mp α.2))⟩ β.2).2)
+      range (fun β : Set.Iio α.val ↦
+        (prev ⟨β.val, Set.mem_Iio.mpr ((Set.mem_Iio.mp β.property).trans
+            (Set.mem_Iio.mp α.property))⟩ β.property).1) ∪
+      range (fun β : Set.Iio α.val ↦
+        (prev ⟨β.val, Set.mem_Iio.mpr ((Set.mem_Iio.mp β.property).trans
+            (Set.mem_Iio.mp α.property))⟩ β.property).2)
     ∃ p : Ultrafilter ℕ × Ultrafilter ℕ,
       p.1 ∈ closure S ∧ p.2 ∈ closure S ∧ p.1 ∉ used ∧ p.2 ∉ used ∧ p.1 ≠ p.2 := by
   classical
@@ -622,24 +624,28 @@ private lemma exists_two_mem_closure_sdiff_used {α : Set.Iio (#(Ultrafilter ℕ
     exact (Cardinal.cantor ℵ₀).trans (Cardinal.cantor _)
   have hκ_inf : (ℵ₀ : Cardinal.{0}) ≤ κ := hκ_gt_aleph0.le
   intro used
-  have hα_lt : α.1.card < κ := Cardinal.lt_ord.mp α.2
+  have hα_lt : α.val.card < κ := Cardinal.lt_ord.mp α.property
   have h1 : #(range (pure : ℕ → Ultrafilter ℕ)) < κ :=
     (Cardinal.mk_range_le.trans_eq Cardinal.mk_nat).trans_lt hκ_gt_aleph0
   have h2 : #S < κ := (Cardinal.mk_le_aleph0_iff.mpr hS_cnt).trans_lt hκ_gt_aleph0
   have h3_lift :
-      Cardinal.lift.{1, 0} #(range (fun β : Set.Iio α.1 ↦
-        (prev ⟨β.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp β.2).trans (Set.mem_Iio.mp α.2))⟩ β.2).1)) ≤
-        Cardinal.lift.{1, 0} α.1.card := by
+      Cardinal.lift.{1, 0} #(range (fun β : Set.Iio α.val ↦
+        (prev ⟨β.val, Set.mem_Iio.mpr ((Set.mem_Iio.mp β.property).trans
+            (Set.mem_Iio.mp α.property))⟩ β.property).1)) ≤
+        Cardinal.lift.{1, 0} α.val.card := by
     simpa only [Cardinal.lift_id', Ordinal.cardinalMk_Iio] using
-      Cardinal.mk_range_le_lift (f := fun β : Set.Iio α.1 ↦
-        (prev ⟨β.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp β.2).trans (Set.mem_Iio.mp α.2))⟩ β.2).1)
+      Cardinal.mk_range_le_lift (f := fun β : Set.Iio α.val ↦
+        (prev ⟨β.val, Set.mem_Iio.mpr ((Set.mem_Iio.mp β.property).trans
+            (Set.mem_Iio.mp α.property))⟩ β.property).1)
   have h4_lift :
-      Cardinal.lift.{1, 0} #(range (fun β : Set.Iio α.1 ↦
-        (prev ⟨β.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp β.2).trans (Set.mem_Iio.mp α.2))⟩ β.2).2)) ≤
-        Cardinal.lift.{1, 0} α.1.card := by
+      Cardinal.lift.{1, 0} #(range (fun β : Set.Iio α.val ↦
+        (prev ⟨β.val, Set.mem_Iio.mpr ((Set.mem_Iio.mp β.property).trans
+            (Set.mem_Iio.mp α.property))⟩ β.property).2)) ≤
+        Cardinal.lift.{1, 0} α.val.card := by
     simpa only [Cardinal.lift_id', Ordinal.cardinalMk_Iio] using
-      Cardinal.mk_range_le_lift (f := fun β : Set.Iio α.1 ↦
-        (prev ⟨β.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp β.2).trans (Set.mem_Iio.mp α.2))⟩ β.2).2)
+      Cardinal.mk_range_le_lift (f := fun β : Set.Iio α.val ↦
+        (prev ⟨β.val, Set.mem_Iio.mpr ((Set.mem_Iio.mp β.property).trans
+            (Set.mem_Iio.mp α.property))⟩ β.property).2)
   have h3 := (Cardinal.lift_le.mp h3_lift).trans_lt hα_lt
   have h4 := (Cardinal.lift_le.mp h4_lift).trans_lt hα_lt
   have hused_lt : #used < κ :=
@@ -686,12 +692,13 @@ theorem exists_countablyCompactSpace_not_isPseudocompact_prod :
   let e : Set.Iio κ.ord → ℐ := Function.invFun emb
   have he_surj : Surjective e := Function.invFun_surjective emb.injective
   let step : ∀ α : Set.Iio κ.ord, (∀ β : Set.Iio κ.ord, β < α → M × M) → M × M := fun α prev ↦
-    Classical.choose (exists_two_mem_closure_sdiff_used (α := α) (e α).2.1 (e α).2.2 prev)
+    Classical.choose (exists_two_mem_closure_sdiff_used (α :=
+        α) (e α).property.1 (e α).property.2 prev)
   let F : Set.Iio κ.ord → M × M := WellFoundedLT.fix step
   have hF_spec : ∀ α : Set.Iio κ.ord,
-      (F α).1 ∈ closure (e α).1 ∧ (F α).2 ∈ closure (e α).1 ∧
+      (F α).1 ∈ closure (e α).val ∧ (F α).2 ∈ closure (e α).val ∧
       (F α).1 ∉ range (pure : ℕ → M) ∧ (F α).2 ∉ range (pure : ℕ → M) ∧
-      (F α).1 ∉ (e α).1 ∧ (F α).2 ∉ (e α).1 ∧
+      (F α).1 ∉ (e α).val ∧ (F α).2 ∉ (e α).val ∧
       (F α).1 ≠ (F α).2 ∧
       ∀ β : Set.Iio κ.ord, β < α →
         (F α).1 ≠ (F β).1 ∧ (F α).1 ≠ (F β).2 ∧ (F α).2 ≠ (F β).1 ∧ (F α).2 ≠ (F β).2 := by
@@ -699,17 +706,17 @@ theorem exists_countablyCompactSpace_not_isPseudocompact_prod :
     have hF_eq : F α = step α (fun β _ ↦ F β) := WellFoundedLT.fix_eq step α
     dsimp only [step] at hF_eq
     have hspec := Classical.choose_spec
-      (exists_two_mem_closure_sdiff_used (α := α) (e α).2.1 (e α).2.2 (fun β _ ↦ F β))
+      (exists_two_mem_closure_sdiff_used (α := α) (e α).property.1 (e α).property.2 (fun β _ ↦ F β))
     rw [← hF_eq] at hspec
     obtain ⟨h1, h2, h3, h4, h5⟩ := hspec
     refine ⟨h1, h2, fun h ↦ h3 (Or.inl (Or.inl (Or.inl h))),
       fun h ↦ h4 (Or.inl (Or.inl (Or.inl h))),
       fun h ↦ h3 (Or.inl (Or.inl (Or.inr h))),
       fun h ↦ h4 (Or.inl (Or.inl (Or.inr h))), h5, fun β hβα ↦ ⟨?_, ?_, ?_, ?_⟩⟩
-    · intro h; exact h3 (Or.inl (Or.inr ⟨⟨β.1, hβα⟩, h.symm⟩))
-    · intro h; exact h3 (Or.inr ⟨⟨β.1, hβα⟩, h.symm⟩)
-    · intro h; exact h4 (Or.inl (Or.inr ⟨⟨β.1, hβα⟩, h.symm⟩))
-    · intro h; exact h4 (Or.inr ⟨⟨β.1, hβα⟩, h.symm⟩)
+    · intro h; exact h3 (Or.inl (Or.inr ⟨⟨β.val, hβα⟩, h.symm⟩))
+    · intro h; exact h3 (Or.inr ⟨⟨β.val, hβα⟩, h.symm⟩)
+    · intro h; exact h4 (Or.inl (Or.inr ⟨⟨β.val, hβα⟩, h.symm⟩))
+    · intro h; exact h4 (Or.inr ⟨⟨β.val, hβα⟩, h.symm⟩)
   let A : Set M := range fun α ↦ (F α).1
   let B : Set M := range fun α ↦ (F α).2
   have hAB : Disjoint A B := by
@@ -723,7 +730,7 @@ theorem exists_countablyCompactSpace_not_isPseudocompact_prod :
   let Yset : Set M := range (pure : ℕ → M) ∪ B
   have : NormalSpace M := NormalSpace.of_compactSpace_r1Space
   have hcc_sub : ∀ (Zset : Set M),
-      (∀ α : Set.Iio κ.ord, ∃ z ∈ Zset, z ∈ closure (e α).1 ∧ z ∉ (e α).1) →
+      (∀ α : Set.Iio κ.ord, ∃ z ∈ Zset, z ∈ closure (e α).val ∧ z ∉ (e α).val) →
       CountablyCompactSpace ↥Zset := fun Zset hacc ↦ by
     rw [← isCountablyCompact_univ_iff, isCountablyCompact_iff_infinite_subset_has_accPt]
     intro T _ hTinf
@@ -745,7 +752,7 @@ theorem exists_countablyCompactSpace_not_isPseudocompact_prod :
     obtain ⟨m, hmW, ⟨t, htT₀, rfl⟩⟩ := mem_closure_iff.mp hzcl W hWo hzV
     refine ⟨t, ⟨hVU hmW, ?_⟩, ?_⟩
     · obtain ⟨n, rfl⟩ := htT₀
-      exact (embT n).2
+      exact (embT n).property
     · intro hteq
       exact hznS ⟨t, htT₀, congrArg Subtype.val hteq⟩
   have hccX : CountablyCompactSpace ↥Xset :=
@@ -757,12 +764,12 @@ theorem exists_countablyCompactSpace_not_isPseudocompact_prod :
   let diag : ℕ → ↥Xset × ↥Yset := fun n ↦
     (⟨pure n, Or.inl ⟨n, rfl⟩⟩, ⟨pure n, Or.inl ⟨n, rfl⟩⟩)
   let D : Set (↥Xset × ↥Yset) := range diag
-  have hD_eq : D = {p : ↥Xset × ↥Yset | p.1.1 = p.2.1} := by
+  have hD_eq : D = {p : ↥Xset × ↥Yset | p.1.val = p.2.val} := by
     ext ⟨⟨x, hx⟩, ⟨y, hy⟩⟩
     refine ⟨?_, fun hxy ↦ ?_⟩
     · rintro ⟨n, hn⟩
-      exact congrArg (fun q : ↥Xset × ↥Yset ↦ q.1.1) hn.symm |>.trans
-        (congrArg (fun q : ↥Xset × ↥Yset ↦ q.2.1) hn)
+      exact congrArg (fun q : ↥Xset × ↥Yset ↦ q.1.val) hn.symm |>.trans
+        (congrArg (fun q : ↥Xset × ↥Yset ↦ q.2.val) hn)
     · dsimp only [mem_ofPred_eq] at hxy
       rcases hx with ⟨n, rfl⟩ | hxA
       · exact ⟨n, Prod.ext (Subtype.ext rfl) (Subtype.ext hxy)⟩
@@ -771,8 +778,8 @@ theorem exists_countablyCompactSpace_not_isPseudocompact_prod :
         · exact False.elim (disjoint_left.mp hAB hxA (hxy ▸ hyB))
   have hD_closed : IsClosed D := by
     rw [hD_eq]
-    exact isClosed_eq (continuous_subtype_val.comp continuous_fst)
-      (continuous_subtype_val.comp continuous_snd)
+    exact isClosed_eq (continuous_subtypeVal.comp continuous_fst)
+      (continuous_subtypeVal.comp continuous_snd)
   have hisOpen_pure : ∀ n : ℕ, IsOpen ({pure n} : Set M) := fun n ↦ by
     have heq : ({pure n} : Set M) = {u : M | {n} ∈ u} := by
       ext u
@@ -786,8 +793,8 @@ theorem exists_countablyCompactSpace_not_isPseudocompact_prod :
       ext ⟨⟨x, _⟩, ⟨y, _⟩⟩
       simp [diag, Prod.ext_iff, Subtype.ext_iff]
     rw [heq]
-    exact ((hisOpen_pure n).preimage continuous_subtype_val).prod
-      ((hisOpen_pure n).preimage continuous_subtype_val)
+    exact ((hisOpen_pure n).preimage continuous_subtypeVal).prod
+      ((hisOpen_pure n).preimage continuous_subtypeVal)
   let f : ↥Xset × ↥Yset → ℝ := fun p ↦
     if hp : ∃ n : ℕ, diag n = p then ((Classical.choose hp : ℕ) : ℝ) else 0
   have hf_cont : Continuous f := continuous_iff_continuousAt.mpr fun p ↦ by
@@ -803,7 +810,7 @@ theorem exists_countablyCompactSpace_not_isPseudocompact_prod :
   have hex : ∃ k : ℕ, diag k = diag n := ⟨n, rfl⟩
   have hch : Classical.choose hex = n := by
     have hspec := Classical.choose_spec hex
-    exact Ultrafilter.pure_injective (congrArg (fun q : ↥Xset × ↥Yset ↦ q.1.1) hspec)
+    exact Ultrafilter.pure_injective (congrArg (fun q : ↥Xset × ↥Yset ↦ q.1.val) hspec)
   have hval : f (diag n) = (n : ℝ) := by simp only [f, hex, ↓reduceDIte, hch]
   exact hval.ge
 

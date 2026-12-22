@@ -209,7 +209,7 @@ private lemma sum_Icc_div_le_exp_add_sum_primes {h : ArithmeticFunction ℝ}
       dsimp only at hfp
       rw [hfp]
     · intro f _
-      exact Finset.prod_nonneg fun p _ ↦ hterm_nn p.1 _
+      exact Finset.prod_nonneg fun p _ ↦ hterm_nn p.val _
     · intro n hn
       have hn0 : n ≠ 0 := by have := (Finset.mem_Icc.mp hn).1; omega
       have hnum : h n = ∏ p ∈ P, h (p ^ n.factorization p) := by
@@ -1261,7 +1261,7 @@ theorem exists_norm_mean_sub_archTwist_mean_le :
       have h2 : (d : ℂ) ^ (Complex.I * t) * (((x / (d : ℝ) : ℝ) : ℂ) ^ (Complex.I * t)) =
           (x : ℂ) ^ (Complex.I * t) := by
         rw [← Complex.ofReal_natCast,
-          ← Complex.mul_cpow_ofReal_nonneg hd_rpos.le (div_pos hx_pos hd_rpos).le,
+          ← Complex.ofReal_mul_cpow hd_rpos.le,
           ← Complex.ofReal_mul, mul_div_cancel₀ x hd_rpos.ne']
       rw [h1]
       linear_combination ((x / (d : ℝ) : ℝ) : ℂ) / (1 + Complex.I * t) * h2

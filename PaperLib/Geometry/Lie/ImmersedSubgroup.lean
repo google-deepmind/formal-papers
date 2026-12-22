@@ -48,6 +48,8 @@ subalgebras of `LeftInvariantDerivation I G` and connected immersed Lie subgroup
   Theorems 3.19 and 3.20.
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Springer GTM 218 (2013),
   Theorems 19.25 and 19.26.
+* Philipp J. di Dio, *Linear Operators on Polynomials and $K$-Positivity Preserver -- A journey
+  from analysis to algebra and back*, arXiv:2602.10926 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,11 +142,11 @@ private theorem countable_subgroup_closure {α : Type*} [Group α] {s : Set α} 
     rcases ha with ⟨la, rfl⟩; rcases hb with ⟨lb, rfl⟩; exact ⟨la ++ lb, by simp⟩
   | inv _ _ ha =>
     rcases ha with ⟨la, rfl⟩
-    have hinv_mem : ∀ u : B, u.1⁻¹ ∈ B := fun u ↦ by
-      rcases u.2 with hu | ⟨w, hw, hw_eq⟩
-      · exact Or.inr ⟨u.1, hu, rfl⟩
+    have hinv_mem : ∀ u : B, u.val⁻¹ ∈ B := fun u ↦ by
+      rcases u.property with hu | ⟨w, hw, hw_eq⟩
+      · exact Or.inr ⟨u.val, hu, rfl⟩
       · exact Or.inl (by rw [← hw_eq, inv_inv]; exact hw)
-    refine ⟨la.reverse.map (fun u ↦ ⟨u.1⁻¹, hinv_mem u⟩), ?_⟩
+    refine ⟨la.reverse.map (fun u ↦ ⟨u.val⁻¹, hinv_mem u⟩), ?_⟩
     dsimp only; rw [List.map_map, List.map_reverse]
     simpa [Function.comp_def] using (List.prod_inv_reverse (la.map Subtype.val)).symm
 
@@ -232,15 +234,16 @@ theorem continuous_homOfLe {K L : Subgroup G}
   let B_d := ball (0 : 𝔤_d) r_d
   have _ : Nonempty B_d := ⟨⟨0, mem_ball_self hr_d_pos⟩⟩
   have _ : BaireSpace B_d := isOpen_ball.baireSpace
-  let α : B_d → d.X := fun z ↦ Φ_d z.1
+  let α : B_d → d.X := fun z ↦ Φ_d z.val
   have hα_openEmb : Topology.IsOpenEmbedding α := by
     refine Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
-      (Φ_d.continuousOn.comp_continuous continuous_subtype_val fun z ↦ hr_d_sub z.2)
-      (fun z₁ z₂ hz ↦ Subtype.ext (Φ_d.injOn (hr_d_sub z₁.2) (hr_d_sub z₂.2) hz)) fun O hO ↦ ?_
+      (Φ_d.continuousOn.comp_continuous continuous_subtypeVal fun z ↦ hr_d_sub z.property)
+      (fun z₁ z₂ hz ↦
+        Subtype.ext (Φ_d.injOn (hr_d_sub z₁.property) (hr_d_sub z₂.property) hz)) fun O hO ↦ ?_
     have himg : α '' O = Φ_d '' (Subtype.val '' O) := by ext x; simp [α]
     rw [himg]
-    exact Φ_d.isOpen_image_of_subset_source (isOpen_ball.isOpenMap_subtype_val O hO)
-      (by rintro _ ⟨z, -, rfl⟩; exact hr_d_sub z.2)
+    exact Φ_d.isOpen_image_of_subset_source (isOpen_ball.isOpenMap_subtypeVal O hO)
+      (by rintro _ ⟨z, -, rfl⟩; exact hr_d_sub z.property)
   let φ := d.homOfLe e h
   let K_set : C → Set e.X := fun c ↦ (fun w ↦ (c : e.X) * w) '' W
   let F : C → Set B_d := fun c ↦ (φ ∘ α) ⁻¹' K_set c
@@ -260,23 +263,23 @@ theorem continuous_homOfLe {K L : Subgroup G}
   let O₀ : Set B_d := interior (F c₀)
   let _ : CompactSpace (K_set c₀) := isCompact_iff_compactSpace.mp (hK_compact c₀)
   have hcont_O₀ : ContinuousOn (φ ∘ α) O₀ := by
-    let g : O₀ → K_set c₀ := fun z ↦ ⟨φ (α z.1), interior_subset (s := F c₀) z.2⟩
+    let g : O₀ → K_set c₀ := fun z ↦ ⟨φ (α z.val), interior_subset (s := F c₀) z.property⟩
     have hg_cont : Continuous g := by
       rw [continuous_iff_isClosed]; intro A hA
       have himg_closed : IsClosed (e.toHom '' (Subtype.val '' A : Set e.X)) :=
-        ((hA.isCompact.image continuous_subtype_val).image e.contMDiff_toHom.continuous).isClosed
+        ((hA.isCompact.image continuous_subtypeVal).image e.contMDiff_toHom.continuous).isClosed
       have hpre_eq : g ⁻¹' A =
-          (fun z : O₀ ↦ d.toHom (α z.1)) ⁻¹' (e.toHom '' (Subtype.val '' A)) := by
+          (fun z : O₀ ↦ d.toHom (α z.val)) ⁻¹' (e.toHom '' (Subtype.val '' A)) := by
         ext z; simp only [mem_preimage, mem_image]
-        refine ⟨fun hz ↦ ⟨φ (α z.1), ⟨g z, hz, rfl⟩, d.toHom_homOfLe_apply e h (α z.1)⟩, ?_⟩
+        refine ⟨fun hz ↦ ⟨φ (α z.val), ⟨g z, hz, rfl⟩, d.toHom_homOfLe_apply e h (α z.val)⟩, ?_⟩
         rintro ⟨_, ⟨u, huA, rfl⟩, hu_eq⟩
         exact (Subtype.ext (e.injective (hu_eq.trans
-          (d.toHom_homOfLe_apply e h (α z.1)).symm)) : u = g z) ▸ huA
+          (d.toHom_homOfLe_apply e h (α z.val)).symm)) : u = g z) ▸ huA
       rw [hpre_eq]
       exact himg_closed.preimage (d.contMDiff_toHom.continuous.comp
-        (hα_openEmb.continuous.comp continuous_subtype_val))
+        (hα_openEmb.continuous.comp continuous_subtypeVal))
     rw [continuousOn_iff_continuous_domRestrict]
-    exact continuous_subtype_val.comp hg_cont
+    exact continuous_subtypeVal.comp hg_cont
   have hcontAt_z₀ : ContinuousAt (φ ∘ α) z₀ :=
     hcont_O₀.continuousAt (isOpen_interior.mem_nhds hz₀)
   let ψ := hα_openEmb.toOpenPartialHomeomorph α
@@ -441,10 +444,11 @@ private theorem Ad_mem_of_mem_immersedSubgroup
   let S : Subgroup G :=
     { carrier := {g : G | ∀ W ∈ 𝔥, TauCeti.Lie.Ad (I := I) g W ∈ 𝔥 ∧
         TauCeti.Lie.Ad (I := I) g⁻¹ W ∈ 𝔥}
-      one_mem' := fun W hW ↦ by simp [TauCeti.Lie.Ad_one, hW]
+      one_mem' := fun W hW ↦ by simp [LieEquiv.one_eq_refl, hW]
       mul_mem' := fun {a b} ha hb W hW ↦ ⟨by
-        rw [TauCeti.Lie.Ad_mul, LieEquiv.trans_apply]; exact (ha _ (hb W hW).1).1, by
-        rw [mul_inv_rev, TauCeti.Lie.Ad_mul, LieEquiv.trans_apply]; exact (hb _ (ha W hW).2).2⟩
+        rw [map_mul, LieEquiv.mul_eq_trans, LieEquiv.trans_apply]; exact (ha _ (hb W hW).1).1, by
+        rw [mul_inv_rev, map_mul, LieEquiv.mul_eq_trans, LieEquiv.trans_apply]
+        exact (hb _ (ha W hW).2).2⟩
       inv_mem' := fun {a} ha W hW ↦ by rw [inv_inv]; exact ⟨(ha W hW).2, (ha W hW).1⟩ }
   have hle : 𝔥.immersedSubgroup ≤ S := by
     rw [immersedSubgroup_def, Subgroup.closure_le]
@@ -628,7 +632,7 @@ private theorem eventually_lieLog_lieExp_mul_mem
       fun _ _ ↦ by ext; simp⟩
   let ad_H : H₀ →L[ℝ] (H₀ →L[ℝ] H₀) := LinearMap.toContinuousLinearMap
     ⟨⟨fun Z ↦ LinearMap.toContinuousLinearMap
-        ⟨⟨fun W ↦ ⟨⁅(Z : 𝔤), (W : 𝔤)⁆, 𝔥.lie_mem Z.2 W.2⟩, fun _ _ ↦ by ext1; simp⟩,
+        ⟨⟨fun W ↦ ⟨⁅(Z : 𝔤), (W : 𝔤)⁆, 𝔥.lie_mem Z.property W.property⟩, fun _ _ ↦ by ext1; simp⟩,
           fun _ _ ↦ by ext1; simp⟩,
       fun _ _ ↦ by ext1; ext1; simp⟩, fun _ _ ↦ by ext1; ext1; simp⟩
   let ψ_𝔤 : 𝔤 → (𝔤 →L[ℝ] 𝔤) := fun Z ↦ Ring.inverse (oneSubExpNegDivSelf ℝ (ad_𝔤 Z))
@@ -920,7 +924,7 @@ private theorem eventually_lieLog_lieExp_mul_mem
   have hf1_eq : ((α c).1 : 𝔤) = γ c := by
     simpa only [f₁, hι_apply] using congrArg Prod.fst heq_Ioo
   refine ⟨?_, ?_⟩
-  · rw [← hγc, ← hf1_eq]; exact (α c).1.2
+  · rw [← hγc, ← hf1_eq]; exact (α c).1.property
   · simpa [hcY] using (interior_subset (hg_mem_S1 c hc_Ioo)).2.2.1
 
 /-- **Existence of an immersed Lie subgroup with prescribed Lie subalgebra**
@@ -929,7 +933,8 @@ subalgebra `𝔥` of `LeftInvariantDerivation I G` is the Lie algebra (`lieMapTo
 connected immersed Lie subgroup presentation of `𝔥.immersedSubgroup`. -/
 theorem exists_immersedLieSubgroupData [I.Boundaryless]
     (𝔥 : LieSubalgebra ℝ (LeftInvariantDerivation I G)) :
-    ∃ d : TauCeti.Lie.ImmersedLieSubgroupData I 𝔥.immersedSubgroup, d.lieMapToHom.range = 𝔥 := by
+    ∃ d : TauCeti.Lie.ImmersedLieSubgroupData.{u, v, w, u, v, w} I 𝔥.immersedSubgroup,
+      d.lieMapToHom.range = 𝔥 := by
   let 𝔤 := LeftInvariantDerivation I G
   let H₀ : Submodule ℝ 𝔤 := 𝔥.toSubmodule
   let _ : FiniteDimensional ℝ 𝔤 :=
@@ -942,15 +947,15 @@ theorem exists_immersedLieSubgroupData [I.Boundaryless]
   let E'_sub : Submodule ℝ E := H₀.map L_iso.toLinearEquiv.toLinearMap
   let E' : Type u := E'_sub
   let e_H₀ : H₀ ≃ₗᵢ[ℝ] E' :=
-    { toFun := fun z ↦ ⟨L_iso z.1, z.1, z.2, rfl⟩
-      invFun := fun y ↦ ⟨L_iso.symm y.1, by
-        rcases y.2 with ⟨w, hw, hw_eq⟩
-        exact (show L_iso.symm y.1 = w by rw [← hw_eq]; exact L_iso.symm_apply_apply w) ▸ hw⟩
-      left_inv := fun z ↦ by ext1; exact L_iso.symm_apply_apply z.1
-      right_inv := fun y ↦ by ext1; exact L_iso.apply_symm_apply y.1
-      map_add' := fun z₁ z₂ ↦ by ext1; exact map_add L_iso z₁.1 z₂.1
-      map_smul' := fun r z ↦ by ext1; exact map_smul L_iso r z.1
-      norm_map' := fun z ↦ L_iso.norm_map z.1 }
+    { toFun := fun z ↦ ⟨L_iso z.val, z.val, z.property, rfl⟩
+      invFun := fun y ↦ ⟨L_iso.symm y.val, by
+        rcases y.property with ⟨w, hw, hw_eq⟩
+        exact (show L_iso.symm y.val = w by rw [← hw_eq]; exact L_iso.symm_apply_apply w) ▸ hw⟩
+      left_inv := fun z ↦ by ext1; exact L_iso.symm_apply_apply z.val
+      right_inv := fun y ↦ by ext1; exact L_iso.apply_symm_apply y.val
+      map_add' := fun z₁ z₂ ↦ by ext1; exact map_add L_iso z₁.val z₂.val
+      map_smul' := fun r z ↦ by ext1; exact map_smul L_iso r z.val
+      norm_map' := fun z ↦ L_iso.norm_map z.val }
   let emb_H : E' → H := fun y ↦ I.toHomeomorph.symm (y : E)
   have hemb_H : Topology.IsEmbedding emb_H :=
     I.toHomeomorph.symm.isEmbedding.comp Topology.IsEmbedding.subtypeVal
@@ -1013,7 +1018,7 @@ theorem exists_immersedLieSubgroupData [I.Boundaryless]
       fun g hg ↦ (hsub hg).2
   let r₀ : ℝ := min r_bch (r_inj / 2)
   have hr₀_pos : 0 < r₀ := lt_min hr_bch_pos (half_pos hr_inj_pos)
-  let exp_X : H₀ → X := fun Z ↦ ⟨lieExp (I := I) (Z : 𝔤), lieExp_mem_immersedSubgroup Z.2⟩
+  let exp_X : H₀ → X := fun Z ↦ ⟨lieExp (I := I) (Z : 𝔤), lieExp_mem_immersedSubgroup Z.property⟩
   have hexp_X_zero : exp_X 0 = 1 := IntrinsicSubgroup.ext lieExp_zero
   have hexp_X_neg : ∀ Z : H₀, exp_X (-Z) = (exp_X Z)⁻¹ :=
     fun Z ↦ IntrinsicSubgroup.ext (lieExp_neg (Z : 𝔤))
@@ -1023,8 +1028,8 @@ theorem exists_immersedLieSubgroupData [I.Boundaryless]
       (𝓝 (0, 0)) (𝓝 (0 : 𝔤)) := by
     have hexp_c := (contMDiff_lieExp (I := I) (G := G)).continuous
     have hp_c : Continuous (fun p : H₀ × H₀ ↦ lieExp (p.1 : 𝔤) * lieExp (p.2 : 𝔤)) :=
-      (hexp_c.comp (continuous_subtype_val.comp continuous_fst)).mul
-        (hexp_c.comp (continuous_subtype_val.comp continuous_snd))
+      (hexp_c.comp (continuous_subtypeVal.comp continuous_fst)).mul
+        (hexp_c.comp (continuous_subtypeVal.comp continuous_snd))
     have ht1 : Tendsto (fun p : H₀ × H₀ ↦ lieExp (p.1 : 𝔤) * lieExp (p.2 : 𝔤))
         (𝓝 (0, 0)) (𝓝 1) := by simpa using hp_c.tendsto (0, 0)
     simpa [Function.comp_def] using
@@ -1047,9 +1052,9 @@ theorem exists_immersedLieSubgroupData [I.Boundaryless]
         have hη_lt : η < r₀ := (min_le_left _ _).trans_lt ((half_lt_self hδ_pos).trans hδ_lt)
         refine ⟨V_X η, ⟨η, ⟨lt_min (half_pos hδ_pos) (half_pos hη₀_pos), hη_lt⟩, rfl⟩, ?_⟩
         rintro _ ⟨_, ⟨Z₁, hZ₁, rfl⟩, _, ⟨Z₂, hZ₂, rfl⟩, rfl⟩
-        obtain ⟨hmem_𝔥, hexp_eq⟩ := hbch Z₁.1 Z₁.2
+        obtain ⟨hmem_𝔥, hexp_eq⟩ := hbch Z₁.val Z₁.property
           ((mem_ball_zero_iff.mp hZ₁).trans (hη_lt.trans_le (min_le_left _ _)))
-          Z₂.1 Z₂.2 ((mem_ball_zero_iff.mp hZ₂).trans (hη_lt.trans_le (min_le_left _ _)))
+          Z₂.val Z₂.property ((mem_ball_zero_iff.mp hZ₂).trans (hη_lt.trans_le (min_le_left _ _)))
         have hη_η₀ : η < η₀ := (min_le_right _ _).trans_lt (half_lt_self hη₀_pos)
         have hp_η₀ : (Z₁, Z₂) ∈ ball (0 : H₀ × H₀) η₀ := by
           rw [mem_ball_zero_iff, Prod.norm_def]
@@ -1076,7 +1081,7 @@ theorem exists_immersedLieSubgroupData [I.Boundaryless]
           calc ‖Ad_x₀ (Z : 𝔤)‖ ≤ ‖Ad_x₀‖ * ‖(Z : 𝔤)‖ := Ad_x₀.le_opNorm _
             _ ≤ (‖Ad_x₀‖ + 1) * ‖(Z : 𝔤)‖ := by gcongr; linarith
             _ < δ := by rwa [mul_comm]
-        exact ⟨⟨_, Ad_mem_of_mem_immersedSubgroup 𝔥 x₀.property Z.2⟩,
+        exact ⟨⟨_, Ad_mem_of_mem_immersedSubgroup 𝔥 x₀.property Z.property⟩,
           mem_ball_zero_iff.mpr hAd_norm,
           IntrinsicSubgroup.ext (TauCeti.Lie.conj_lieExp (I := I) x₀.val (Z : 𝔤)).symm⟩ }
   let _ : TopologicalSpace X := B_K.topology
@@ -1086,7 +1091,7 @@ theorem exists_immersedLieSubgroupData [I.Boundaryless]
       rw [ContinuousAt, map_one, (B_K.nhds_one_hasBasis).tendsto_left_iff]; intro V hV
       have hexp_t : Tendsto (fun Z : H₀ ↦ lieExp (I := I) (Z : 𝔤)) (𝓝 0) (𝓝 1) := by
         simpa only [Function.comp_def, Submodule.coe_zero, lieExp_zero] using
-          ((contMDiff_lieExp (I := I) (G := G)).continuous.comp continuous_subtype_val).tendsto
+          ((contMDiff_lieExp (I := I) (G := G)).continuous.comp continuous_subtypeVal).tendsto
             (0 : H₀)
       obtain ⟨δ₀, hδ₀_pos, hδ₀_sub⟩ := Metric.mem_nhds_iff.mp (hexp_t.eventually hV)
       refine ⟨V_X (min δ₀ (r₀ / 2)), ⟨min δ₀ (r₀ / 2), ⟨lt_min hδ₀_pos (half_pos hr₀_pos),
@@ -1113,7 +1118,7 @@ theorem exists_immersedLieSubgroupData [I.Boundaryless]
       have hc : Continuous
           (fun Z : H₀ ↦ lieExp (I := I) ((-Z₀ : H₀) : 𝔤) * lieExp (I := I) (Z : 𝔤)) :=
         continuous_const.mul ((contMDiff_lieExp (I := I) (G := G)).continuous.comp
-          continuous_subtype_val)
+          continuous_subtypeVal)
       have h1_eq : lieExp (I := I) ((-Z₀ : H₀) : 𝔤) * lieExp (I := I) (Z₀ : 𝔤) = 1 := by
         rw [Submodule.coe_neg, lieExp_neg, inv_mul_cancel]
       exact h1_eq ▸ hc.tendsto Z₀
@@ -1127,7 +1132,7 @@ theorem exists_immersedLieSubgroupData [I.Boundaryless]
       with Z hZ_ball hZ_log
     have hZ_bch : ‖(Z : 𝔤)‖ < r_bch :=
       (mem_ball_zero_iff.mp hZ_ball).trans ((half_lt_self hr₀_pos).trans_le (min_le_left _ _))
-    obtain ⟨hmem_𝔥, hexp_eq⟩ := hbch (-Z₀).1 (-Z₀).2 hZ₀_bch Z.1 Z.2 hZ_bch
+    obtain ⟨hmem_𝔥, hexp_eq⟩ := hbch (-Z₀).val (-Z₀).property hZ₀_bch Z.val Z.property hZ_bch
     refine ⟨exp_X ⟨_, hmem_𝔥⟩, ⟨⟨_, hmem_𝔥⟩,
       mem_ball_zero_iff.mpr (mem_ball_zero_iff.mp hZ_log), rfl⟩, ?_⟩
     apply IntrinsicSubgroup.ext
@@ -1170,9 +1175,9 @@ theorem exists_immersedLieSubgroupData [I.Boundaryless]
   have hprod_Wlog : ((0, 0) : H₀ × H₀) ∈
       (fun p : H₀ × H₀ ↦ lieExp (p.1 : 𝔤) * lieExp (p.2 : 𝔤)) ⁻¹' W_log := by simpa using h1_Wlog
   have hprod_cont_H₀ : Continuous (fun p : H₀ × H₀ ↦ lieExp (p.1 : 𝔤) * lieExp (p.2 : 𝔤)) :=
-    (((contMDiff_lieExp (I := I) (G := G)).continuous.comp continuous_subtype_val).comp
+    (((contMDiff_lieExp (I := I) (G := G)).continuous.comp continuous_subtypeVal).comp
       continuous_fst).mul
-      (((contMDiff_lieExp (I := I) (G := G)).continuous.comp continuous_subtype_val).comp
+      (((contMDiff_lieExp (I := I) (G := G)).continuous.comp continuous_subtypeVal).comp
         continuous_snd)
   obtain ⟨r_wlog, hr_wlog_pos, hr_wlog_sub⟩ :=
     Metric.mem_nhds_iff.mp ((hprod_cont_H₀.isOpen_preimage _ isOpen_interior).mem_nhds hprod_Wlog)
@@ -1185,25 +1190,26 @@ theorem exists_immersedLieSubgroupData [I.Boundaryless]
     ⟨I' ⁻¹' ball (0 : E') r₁, isOpen_ball.preimage I'.continuous⟩
   have hz₀_UH : z₀_H ∈ U_H := by
     change I' z₀_H ∈ ball (0 : E') r₁; rw [hz₀_I']; exact mem_ball_self hr₁_pos
-  let θ_H : U_H → X := fun z ↦ exp_X (e_H₀.symm (I' z.1))
+  let θ_H : U_H → X := fun z ↦ exp_X (e_H₀.symm (I' z.val))
   have hθ_openEmb : Topology.IsOpenEmbedding θ_H := by
     refine Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
-      (hexp_X_cont.comp (e_H₀.symm.continuous.comp (I'.continuous.comp continuous_subtype_val)))
+      (hexp_X_cont.comp (e_H₀.symm.continuous.comp (I'.continuous.comp continuous_subtypeVal)))
       ?_ ?_
     · intro z₁ z₂ hz
       have hval := congrArg IntrinsicSubgroup.val hz
-      change lieExp ((e_H₀.symm (I' z₁.1) : H₀) : 𝔤) =
-        lieExp ((e_H₀.symm (I' z₂.1) : H₀) : 𝔤) at hval
-      have hball : ∀ z : U_H, ((e_H₀.symm (I' z.1) : H₀) : 𝔤) ∈ ball (0 : 𝔤) r_inj := fun z ↦
+      change lieExp ((e_H₀.symm (I' z₁.val) : H₀) : 𝔤) =
+        lieExp ((e_H₀.symm (I' z₂.val) : H₀) : 𝔤) at hval
+      have hball : ∀ z : U_H, ((e_H₀.symm (I' z.val) : H₀) : 𝔤) ∈ ball (0 : 𝔤) r_inj := fun z ↦
         mem_ball_zero_iff.mpr <|
-          (e_H₀.symm.norm_map (I' z.1)).trans_lt ((mem_ball_zero_iff.mp z.2).trans hr₁_inj)
-      have heq_𝔤 : ((e_H₀.symm (I' z₁.1) : H₀) : 𝔤) = ((e_H₀.symm (I' z₂.1) : H₀) : 𝔤) := by
+          (e_H₀.symm.norm_map (I' z.val)).trans_lt ((mem_ball_zero_iff.mp z.property).trans hr₁_inj)
+      have heq_𝔤 : ((e_H₀.symm (I' z₁.val) : H₀) : 𝔤) = ((e_H₀.symm (I' z₂.val) : H₀) : 𝔤) := by
         rw [← hr_inj_log (hball z₁), ← hr_inj_log (hball z₂), hval]
       ext1; exact e_H.injective (e_H₀.symm.injective (Subtype.ext heq_𝔤))
     · intro O hO; rw [isOpen_iff_mem_nhds]; rintro _ ⟨z, hzO, rfl⟩
       rw [(B_K.nhds_hasBasis (θ_H z)).mem_iff]
-      let Z₁ : H₀ := e_H₀.symm (I' z.1)
-      have hZ₁_r₁ : ‖Z₁‖ < r₁ := (e_H₀.symm.norm_map (I' z.1)).trans_lt (mem_ball_zero_iff.mp z.2)
+      let Z₁ : H₀ := e_H₀.symm (I' z.val)
+      have hZ₁_r₁ : ‖Z₁‖ < r₁ :=
+        (e_H₀.symm.norm_map (I' z.val)).trans_lt (mem_ball_zero_iff.mp z.property)
       have hZ₁_wlog : (Z₁, (0 : H₀)) ∈ ball (0 : H₀ × H₀) r_wlog := by
         rw [mem_ball_zero_iff, Prod.norm_def, norm_zero]
         exact max_lt (hZ₁_r₁.trans (by have : r₁ ≤ r_wlog / 2 := min_le_right _ _; linarith))
@@ -1211,7 +1217,7 @@ theorem exists_immersedLieSubgroupData [I.Boundaryless]
       have hlog_contAt : ContinuousAt (lieLog (I := I) (G := G)) (lieExp (Z₁ : 𝔤)) :=
         hlog_contOn.continuousAt (isOpen_interior.mem_nhds (by simpa using hr_wlog_sub hZ₁_wlog))
       have hexp_H₀ : Continuous fun W : H₀ ↦ lieExp (I := I) (W : 𝔤) :=
-        (contMDiff_lieExp (I := I) (G := G)).continuous.comp continuous_subtype_val
+        (contMDiff_lieExp (I := I) (G := G)).continuous.comp continuous_subtypeVal
       have hmul_contAt : ContinuousAt
           (fun W : H₀ ↦ lieLog (I := I) (G := G) (lieExp (Z₁ : 𝔤) * lieExp (W : 𝔤))) 0 :=
         hlog_contAt.comp_of_eq ((continuous_const.mul hexp_H₀).continuousAt (x := 0)) (by simp)
@@ -1222,7 +1228,7 @@ theorem exists_immersedLieSubgroupData [I.Boundaryless]
       have hz_OE : e_H₀ Z₁ ∈ O_E :=
         ⟨z, hzO, by simp only [Z₁, e_H₀.apply_symm_apply, hI'_apply, e_H.symm_apply_apply]⟩
       obtain ⟨ε_O, hε_O_pos, hε_O_sub⟩ := Metric.mem_nhds_iff.mp
-        (((U_H.2.isOpenMap_subtype_val O hO).preimage e_H.symm.continuous).mem_nhds hz_OE)
+        (((U_H.is_open'.isOpenMap_subtypeVal O hO).preimage e_H.symm.continuous).mem_nhds hz_OE)
       have hev_ball : ∀ᶠ W : H₀ in 𝓝 0,
           lieLog (I := I) (G := G) (lieExp (Z₁ : 𝔤) * lieExp (W : 𝔤)) ∈ ball (Z₁ : 𝔤) ε_O := by
         have ht := hmul_contAt.tendsto; rw [hlog_Z₁] at ht
@@ -1237,15 +1243,15 @@ theorem exists_immersedLieSubgroupData [I.Boundaryless]
         hZ₁_r₁.trans_le (hr₁_r₀.trans ((half_lt_self hr₀_pos).le.trans (min_le_left _ _)))
       have hW_bch : ‖(W : 𝔤)‖ < r_bch :=
         (mem_ball_zero_iff.mp hW).trans (hη_r₀.trans_le (min_le_left _ _))
-      obtain ⟨hmem_𝔥, hexp_eq⟩ := hbch Z₁.1 Z₁.2 hZ₁_bch W.1 W.2 hW_bch
+      obtain ⟨hmem_𝔥, hexp_eq⟩ := hbch Z₁.val Z₁.property hZ₁_bch W.val W.property hW_bch
       let Z' : H₀ := ⟨_, hmem_𝔥⟩
       have hZ'_dist : dist (e_H₀ Z') (e_H₀ Z₁) < ε_O := by
         rw [e_H₀.dist_map]
         exact hη₀_sub (ball_subset_ball ((min_le_right _ _).trans (half_lt_self hη₀_pos).le) hW)
       obtain ⟨z', hz'O, hz'_eq⟩ := hε_O_sub hZ'_dist
       refine ⟨z', hz'O, IntrinsicSubgroup.ext ?_⟩
-      have hI'z' : I' z'.1 = e_H₀ Z' := by rw [hI'_apply, hz'_eq, e_H.apply_symm_apply]
-      change lieExp (e_H₀.symm (I' z'.1) : 𝔤) = lieExp (Z₁ : 𝔤) * lieExp (W : 𝔤)
+      have hI'z' : I' z'.val = e_H₀ Z' := by rw [hI'_apply, hz'_eq, e_H.apply_symm_apply]
+      change lieExp (e_H₀.symm (I' z'.val) : 𝔤) = lieExp (Z₁ : 𝔤) * lieExp (W : 𝔤)
       rw [hI'z', e_H₀.symm_apply_apply]; exact hexp_eq
   let φ_X : X → U_H → X := fun k z ↦ k * θ_H z
   have hφ_openEmb : ∀ k : X, Topology.IsOpenEmbedding (φ_X k) :=
@@ -1336,7 +1342,7 @@ theorem exists_immersedLieSubgroupData [I.Boundaryless]
 /-- Canonical immersed Lie subgroup presentation of `𝔥.immersedSubgroup` with Lie subalgebra `𝔥`. -/
 def immersedLieSubgroupData [I.Boundaryless]
     (𝔥 : LieSubalgebra ℝ (LeftInvariantDerivation I G)) :
-    TauCeti.Lie.ImmersedLieSubgroupData I 𝔥.immersedSubgroup :=
+    TauCeti.Lie.ImmersedLieSubgroupData.{u, v, w, u, v, w} I 𝔥.immersedSubgroup :=
   (exists_immersedLieSubgroupData 𝔥).choose
 
 /-- The differential range of `𝔥.immersedLieSubgroupData` is `𝔥`. -/
@@ -1386,7 +1392,8 @@ def immersedLieSubgroupEquiv [I.Boundaryless] :
     LieSubalgebra ℝ (LeftInvariantDerivation I G) ≃o
       {K : Subgroup G // TauCeti.Lie.IsImmersedLieSubgroup (I := I) K} where
   toFun 𝔥 := ⟨𝔥.immersedSubgroup, 𝔥.isImmersedLieSubgroup_immersedSubgroup⟩
-  invFun K := (Classical.choice (TauCeti.Lie.isImmersedLieSubgroup_iff.mp K.2)).lieMapToHom.range
+  invFun K :=
+    (Classical.choice (TauCeti.Lie.isImmersedLieSubgroup_iff.mp K.property)).lieMapToHom.range
   left_inv 𝔥 := by
     let d := Classical.choice
       (TauCeti.Lie.isImmersedLieSubgroup_iff.mp 𝔥.isImmersedLieSubgroup_immersedSubgroup)

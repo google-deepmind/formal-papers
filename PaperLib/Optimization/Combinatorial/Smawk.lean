@@ -52,6 +52,9 @@ linearly ordered index and value types:
   matrix-searching algorithm," *Algorithmica* **2** (1987), no. 2, 195–208.
 * F. F. Yao, "Efficient dynamic programming using quadrangle inequalities," in *Proceedings of the
   12th Annual ACM Symposium on Theory of Computing (STOC)*, 1980, pp. 429–435.
+* Ran Ben-Basat, Yaniv Ben-Itzhak, Michael Mitzenmacher, Shay Vargaftik, *Optimal and
+  Near-Optimal Adaptive Vector Quantization*, arXiv:2402.03158 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

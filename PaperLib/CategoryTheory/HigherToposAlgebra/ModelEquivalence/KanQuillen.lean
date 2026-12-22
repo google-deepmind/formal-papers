@@ -10,7 +10,7 @@ public import PaperLib.CategoryTheory.HigherToposAlgebra.ModelEquivalence.Realiz
 public import Mathlib.AlgebraicTopology.ModelCategory.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
 public import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
-public import TauCeti.AlgebraicTopology.SimplicialSet.RealizationPiZero
+public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.PiZero
 public import TauCeti.Topology.Homotopy.SerreFibration.Connected
 
 /-!
@@ -79,17 +79,17 @@ private lemma exists_comp_δ_of_notMem_range {Δ : SimplexCategory} {n : ℕ}
 /-- Every simplex of `∂Δ[1]` is constant on vertices. -/
 private lemma boundary_one_toOrderHom_const {Δ : SimplexCategoryᵒᵖ}
     (s : (∂Δ[1] : SSet.{u}).obj Δ) (k : Fin (Δ.unop.len + 1)) :
-    (stdSimplex.objEquiv s.1).toOrderHom k = (stdSimplex.objEquiv s.1).toOrderHom 0 := by
-  have hs := s.2
-  change s.1 ∈ (∂Δ[1] : (Δ[1] : SSet.{u}).Subcomplex).obj (op ⦋Δ.unop.len⦌) at hs
+    (stdSimplex.objEquiv s.val).toOrderHom k = (stdSimplex.objEquiv s.val).toOrderHom 0 := by
+  have hs := s.property
+  change s.val ∈ (∂Δ[1] : (Δ[1] : SSet.{u}).Subcomplex).obj (op ⦋Δ.unop.len⦌) at hs
   rw [mem_boundary_iff_notMem_range] at hs
   obtain ⟨j, hj⟩ := hs
-  have h0 : ((stdSimplex.objEquiv s.1).toOrderHom 0).val ≠ j.val := fun h ↦ hj ⟨0, Fin.ext h⟩
-  have hk : ((stdSimplex.objEquiv s.1).toOrderHom k).val ≠ j.val := fun h ↦ hj ⟨k, Fin.ext h⟩
-  have h0lt : ((stdSimplex.objEquiv s.1).toOrderHom 0).val < 2 :=
-    ((stdSimplex.objEquiv s.1).toOrderHom 0).isLt
-  have hklt : ((stdSimplex.objEquiv s.1).toOrderHom k).val < 2 :=
-    ((stdSimplex.objEquiv s.1).toOrderHom k).isLt
+  have h0 : ((stdSimplex.objEquiv s.val).toOrderHom 0).val ≠ j.val := fun h ↦ hj ⟨0, Fin.ext h⟩
+  have hk : ((stdSimplex.objEquiv s.val).toOrderHom k).val ≠ j.val := fun h ↦ hj ⟨k, Fin.ext h⟩
+  have h0lt : ((stdSimplex.objEquiv s.val).toOrderHom 0).val < 2 :=
+    ((stdSimplex.objEquiv s.val).toOrderHom 0).isLt
+  have hklt : ((stdSimplex.objEquiv s.val).toOrderHom k).val < 2 :=
+    ((stdSimplex.objEquiv s.val).toOrderHom k).isLt
   have hjlt : j.val < 2 := j.isLt
   exact Fin.ext (by omega)
 
@@ -153,18 +153,18 @@ private lemma rlp_monomorphisms_of_anodyne_section {M E' : SSet.{u}} {t : E' ⟶
   have _ : HasLiftingProperty P.ι t := hP t (mem_fibrations t)
   let ψ : E' ⊗ (∂Δ[1] : SSet.{u}) ⟶ E' :=
     { app := fun Δ ↦ TypeCat.ofHom fun p ↦
-        if (stdSimplex.objEquiv p.2.1).toOrderHom 0 = 0 then (t ≫ j).app Δ p.1 else p.1
+        if (stdSimplex.objEquiv p.2.val).toOrderHom 0 = 0 then (t ≫ j).app Δ p.1 else p.1
       naturality := fun Δ Δ' f ↦ by
         ext ⟨x, s⟩
-        have hval : (stdSimplex.objEquiv ((∂Δ[1] : SSet.{u}).map f s).1).toOrderHom 0 =
-            (stdSimplex.objEquiv s.1).toOrderHom 0 := by
-          have h1 : (stdSimplex.objEquiv ((∂Δ[1] : SSet.{u}).map f s).1).toOrderHom 0 =
-              (stdSimplex.objEquiv s.1).toOrderHom (f.unop.toOrderHom 0) := rfl
+        have hval : (stdSimplex.objEquiv ((∂Δ[1] : SSet.{u}).map f s).val).toOrderHom 0 =
+            (stdSimplex.objEquiv s.val).toOrderHom 0 := by
+          have h1 : (stdSimplex.objEquiv ((∂Δ[1] : SSet.{u}).map f s).val).toOrderHom 0 =
+              (stdSimplex.objEquiv s.val).toOrderHom (f.unop.toOrderHom 0) := rfl
           rw [h1]
           exact boundary_one_toOrderHom_const s (f.unop.toOrderHom 0)
-        change (if (stdSimplex.objEquiv ((∂Δ[1] : SSet.{u}).map f s).1).toOrderHom 0 = 0
+        change (if (stdSimplex.objEquiv ((∂Δ[1] : SSet.{u}).map f s).val).toOrderHom 0 = 0
             then (t ≫ j).app Δ' (E'.map f x) else E'.map f x) =
-          E'.map f (if (stdSimplex.objEquiv s.1).toOrderHom 0 = 0
+          E'.map f (if (stdSimplex.objEquiv s.val).toOrderHom 0 = 0
             then (t ≫ j).app Δ x else x)
         rw [hval]
         split_ifs
@@ -172,7 +172,7 @@ private lemma rlp_monomorphisms_of_anodyne_section {M E' : SSet.{u}} {t : E' ⟶
         · rfl }
   have hψ_compat : (j ▷ (∂Δ[1] : SSet.{u})) ≫ ψ = fst M (∂Δ[1] : SSet.{u}) ≫ j := by
     ext Δ ⟨m, s⟩
-    change (if (stdSimplex.objEquiv s.1).toOrderHom 0 = 0
+    change (if (stdSimplex.objEquiv s.val).toOrderHom 0 = 0
         then (t ≫ j).app Δ (j.app Δ m) else j.app Δ m) = j.app Δ m
     split_ifs
     · have h : j ≫ t ≫ j = j := by rw [reassoc_of% hjt]
@@ -180,7 +180,7 @@ private lemma rlp_monomorphisms_of_anodyne_section {M E' : SSet.{u}} {t : E' ⟶
     · rfl
   have hψ_t : ψ ≫ t = fst E' (∂Δ[1] : SSet.{u}) ≫ t := by
     ext Δ ⟨x, s⟩
-    change t.app Δ (if (stdSimplex.objEquiv s.1).toOrderHom 0 = 0
+    change t.app Δ (if (stdSimplex.objEquiv s.val).toOrderHom 0 = 0
         then (t ≫ j).app Δ x else x) = t.app Δ x
     split_ifs
     · have h : (t ≫ j) ≫ t = t := by rw [Category.assoc, hjt, Category.comp_id]
@@ -225,24 +225,31 @@ private lemma rlp_monomorphisms_of_anodyne_section {M E' : SSet.{u}} {t : E' ⟶
           decide
         exact absurd (hv.symm.trans hk) (by decide))
     have hv₀ : v₀ ≫ (boundary.{u} 1).ι = stdSimplex.δ (1 : Fin 2) := Subcomplex.lift_ι _ _
-    have hι₀ : ι₀ = (isoProdDeltaZero E').inv ≫ (E' ◁ v₀) ≫ P.inl ≫ P.ι := by
+    have hι₀ : ι₀ = (fstStdSimplexZeroIso E').inv ≫ (E' ◁ v₀) ≫ P.inl ≫ P.ι := by
       rw [P.inl_ι]
-      change ι₀ = (isoProdDeltaZero E').inv ≫ (E' ◁ v₀) ≫ (E' ◁ (boundary.{u} 1).ι)
-      rw [← MonoidalCategory.whiskerLeft_comp, hv₀, ι₀_eq_isoProdDeltaZero_inv_δ₁]
+      change ι₀ = (fstStdSimplexZeroIso E').inv ≫ (E' ◁ v₀) ≫ (E' ◁ (boundary.{u} 1).ι)
+      rw [← MonoidalCategory.whiskerLeft_comp, hv₀,
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one]
     rw [hι₀, Category.assoc, Category.assoc, Category.assoc, sq.fac_left]
     have hcomm : P.inl ≫ φ = ψ := P.isPushout.inl_desc _ _ _
     rw [hcomm]
     ext Δ x
-    have h0 : (stdSimplex.objEquiv (v₀.app Δ ((isoProdDeltaZero E').inv.app Δ x).2).1).toOrderHom 0
-        = 0 := by
+    have hfst : ((fstStdSimplexZeroIso E').inv.app Δ x).1 = x := by
+      have h : (fstStdSimplexZeroIso E').inv ≫ fst E' Δ[0] = 𝟙 E' := by
+        rw [← fstStdSimplexZeroIso_hom, Iso.inv_hom_id]
+      exact ConcreteCategory.congr_hom (NatTrans.congr_app h Δ) x
+    have h0 : (stdSimplex.objEquiv (v₀.app Δ
+        ((fstStdSimplexZeroIso E').inv.app Δ x).2).val).toOrderHom 0 = 0 := by
       have hv := ConcreteCategory.congr_hom (NatTrans.congr_app hv₀ Δ)
-        ((isoProdDeltaZero E').inv.app Δ x).2
+        ((fstStdSimplexZeroIso E').inv.app Δ x).2
       change (stdSimplex.objEquiv ((v₀ ≫ (boundary.{u} 1).ι).app Δ _)).toOrderHom 0 = 0
-      rw [hv]
+      rw [hv, stdSimplex.δ_one_eq_const]
       rfl
-    change (if (stdSimplex.objEquiv (v₀.app Δ ((isoProdDeltaZero E').inv.app Δ x).2).1).toOrderHom 0
-        = 0 then (t ≫ j).app Δ x else x) = (t ≫ j).app Δ x
-    rw [h0]; rfl
+    change (if (stdSimplex.objEquiv (v₀.app Δ
+        ((fstStdSimplexZeroIso E').inv.app Δ x).2).val).toOrderHom 0 = 0
+        then (t ≫ j).app Δ ((fstStdSimplexZeroIso E').inv.app Δ x).1
+        else ((fstStdSimplexZeroIso E').inv.app Δ x).1) = (t ≫ j).app Δ x
+    simp only [h0, ↓reduceIte, hfst]
   have hK₁ : ι₁ ≫ K = 𝟙 E' := by
     let v₁ : (Δ[0] : SSet.{u}) ⟶ (∂Δ[1] : SSet.{u}) :=
       Subcomplex.lift (stdSimplex.δ (0 : Fin 2)) (by
@@ -264,24 +271,31 @@ private lemma rlp_monomorphisms_of_anodyne_section {M E' : SSet.{u}} {t : E' ⟶
           decide
         exact absurd (hv.symm.trans hk) (by decide))
     have hv₁ : v₁ ≫ (boundary.{u} 1).ι = stdSimplex.δ (0 : Fin 2) := Subcomplex.lift_ι _ _
-    have hι₁ : ι₁ = (isoProdDeltaZero E').inv ≫ (E' ◁ v₁) ≫ P.inl ≫ P.ι := by
+    have hι₁ : ι₁ = (fstStdSimplexZeroIso E').inv ≫ (E' ◁ v₁) ≫ P.inl ≫ P.ι := by
       rw [P.inl_ι]
-      change ι₁ = (isoProdDeltaZero E').inv ≫ (E' ◁ v₁) ≫ (E' ◁ (boundary.{u} 1).ι)
-      rw [← MonoidalCategory.whiskerLeft_comp, hv₁, ι₁_eq_isoProdDeltaZero_inv_δ₀]
+      change ι₁ = (fstStdSimplexZeroIso E').inv ≫ (E' ◁ v₁) ≫ (E' ◁ (boundary.{u} 1).ι)
+      rw [← MonoidalCategory.whiskerLeft_comp, hv₁,
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero]
     rw [hι₁, Category.assoc, Category.assoc, Category.assoc, sq.fac_left]
     have hcomm : P.inl ≫ φ = ψ := P.isPushout.inl_desc _ _ _
     rw [hcomm]
     ext Δ x
-    have h1 : (stdSimplex.objEquiv (v₁.app Δ ((isoProdDeltaZero E').inv.app Δ x).2).1).toOrderHom 0
-        = (1 : Fin 2) := by
+    have hfst : ((fstStdSimplexZeroIso E').inv.app Δ x).1 = x := by
+      have h : (fstStdSimplexZeroIso E').inv ≫ fst E' Δ[0] = 𝟙 E' := by
+        rw [← fstStdSimplexZeroIso_hom, Iso.inv_hom_id]
+      exact ConcreteCategory.congr_hom (NatTrans.congr_app h Δ) x
+    have h1 : (stdSimplex.objEquiv (v₁.app Δ
+        ((fstStdSimplexZeroIso E').inv.app Δ x).2).val).toOrderHom 0 = (1 : Fin 2) := by
       have hv := ConcreteCategory.congr_hom (NatTrans.congr_app hv₁ Δ)
-        ((isoProdDeltaZero E').inv.app Δ x).2
+        ((fstStdSimplexZeroIso E').inv.app Δ x).2
       change (stdSimplex.objEquiv ((v₁ ≫ (boundary.{u} 1).ι).app Δ _)).toOrderHom 0 = 1
-      rw [hv]
+      rw [hv, stdSimplex.δ_zero_eq_const]
       rfl
-    change (if (stdSimplex.objEquiv (v₁.app Δ ((isoProdDeltaZero E').inv.app Δ x).2).1).toOrderHom 0
-        = 0 then (t ≫ j).app Δ x else x) = x
-    rw [h1]; rfl
+    change (if (stdSimplex.objEquiv (v₁.app Δ
+        ((fstStdSimplexZeroIso E').inv.app Δ x).2).val).toOrderHom 0 = 0
+        then (t ≫ j).app Δ ((fstStdSimplexZeroIso E').inv.app Δ x).1
+        else ((fstStdSimplexZeroIso E').inv.app Δ x).1) = x
+    simp only [h1, one_ne_zero, ↓reduceIte, hfst]
   exact Shrinking.rlp_monomorphisms ⟨j, hjt, .mk' K hK₀ hK₁, sq.fac_right⟩
 
 /-- **Every Kan fibration realizes to a Serre fibration.** -/
@@ -365,27 +379,27 @@ private lemma shiftHom_δ {m : ℕ} (j : Fin (m + 2)) :
 whose `0`-th vertex is `v₀`. -/
 private def decPath (F : SSet.{u}) (v₀ : F _⦋0⦌) : SSet.{u} where
   obj Δ := { τ : F.obj (op ⦋Δ.unop.len + 1⦌) // F.map (⦋0⦌.const ⦋Δ.unop.len + 1⦌ 0).op τ = v₀ }
-  map f := TypeCat.ofHom fun τ ↦ ⟨F.map (shiftHom f.unop).op τ.1, by
+  map f := TypeCat.ofHom fun τ ↦ ⟨F.map (shiftHom f.unop).op τ.val, by
     rw [← ConcreteCategory.comp_apply, ← F.map_comp, ← op_comp, const_zero_comp_shiftHom]
-    exact τ.2⟩
+    exact τ.property⟩
   map_id Δ := by
     ext τ
-    change F.map (shiftHom (𝟙 Δ.unop)).op τ.1 = τ.1
+    change F.map (shiftHom (𝟙 Δ.unop)).op τ.val = τ.val
     rw [shiftHom_id, op_id, F.map_id]
     rfl
   map_comp f g := by
     ext τ
-    change F.map (shiftHom (g.unop ≫ f.unop)).op τ.1 =
-      F.map (shiftHom g.unop).op (F.map (shiftHom f.unop).op τ.1)
+    change F.map (shiftHom (g.unop ≫ f.unop)).op τ.val =
+      F.map (shiftHom g.unop).op (F.map (shiftHom f.unop).op τ.val)
     rw [shiftHom_comp, op_comp, F.map_comp, ConcreteCategory.comp_apply]
 
 /-- The endpoint projection `d₀ : decPath F v₀ ⟶ F`. -/
 private def decPathProj (F : SSet.{u}) (v₀ : F _⦋0⦌) : decPath F v₀ ⟶ F where
-  app Δ := TypeCat.ofHom fun τ ↦ F.map (SimplexCategory.δ (n := Δ.unop.len) 0).op τ.1
+  app Δ := TypeCat.ofHom fun τ ↦ F.map (SimplexCategory.δ (n := Δ.unop.len) 0).op τ.val
   naturality Δ Δ' f := by
     ext τ
-    change F.map (SimplexCategory.δ (n := Δ'.unop.len) 0).op (F.map (shiftHom f.unop).op τ.1) =
-      F.map f (F.map (SimplexCategory.δ (n := Δ.unop.len) 0).op τ.1)
+    change F.map (SimplexCategory.δ (n := Δ'.unop.len) 0).op (F.map (shiftHom f.unop).op τ.val) =
+      F.map f (F.map (SimplexCategory.δ (n := Δ.unop.len) 0).op τ.val)
     rw [← ConcreteCategory.comp_apply, ← F.map_comp, ← op_comp,
       ← ConcreteCategory.comp_apply, ← F.map_comp, ← f.op_unop, ← op_comp, δ_zero_comp_shiftHom]
     rfl
@@ -420,17 +434,17 @@ private lemma weakEquivalence_decPath (F : SSet.{u}) (v₀ : F _⦋0⦌) :
             exact hi (le_antisymm hmono (Fin.zero_le _))
           · simp [hi, hj, h]⟩
   let H : decPath F v₀ ⊗ Δ[1] ⟶ decPath F v₀ :=
-    { app := fun Δ ↦ TypeCat.ofHom fun p ↦ ⟨F.map (contractMap Δ.unop p.2).op p.1.1, by
+    { app := fun Δ ↦ TypeCat.ofHom fun p ↦ ⟨F.map (contractMap Δ.unop p.2).op p.1.val, by
         rw [← ConcreteCategory.comp_apply, ← F.map_comp, ← op_comp]
         have hc : ⦋0⦌.const ⦋Δ.unop.len + 1⦌ 0 ≫ contractMap Δ.unop p.2 =
             ⦋0⦌.const ⦋Δ.unop.len + 1⦌ 0 := by ext i; rfl
         rw [hc]
-        exact p.1.2⟩
+        exact p.1.property⟩
       naturality := fun Δ Δ' f ↦ by
         ext ⟨τ, β⟩
         apply Subtype.ext
-        change F.map (contractMap Δ'.unop (Δ[1].map f β)).op (F.map (shiftHom f.unop).op τ.1) =
-          F.map (shiftHom f.unop).op (F.map (contractMap Δ.unop β).op τ.1)
+        change F.map (contractMap Δ'.unop (Δ[1].map f β)).op (F.map (shiftHom f.unop).op τ.val) =
+          F.map (shiftHom f.unop).op (F.map (contractMap Δ.unop β).op τ.val)
         rw [← ConcreteCategory.comp_apply, ← F.map_comp, ← op_comp,
           ← ConcreteCategory.comp_apply, ← F.map_comp, ← op_comp]
         have hcomp : contractMap Δ'.unop (Δ[1].map f β) ≫ shiftHom f.unop =
@@ -455,7 +469,7 @@ private lemma weakEquivalence_decPath (F : SSet.{u}) (v₀ : F _⦋0⦌) :
       change (if (stdSimplex.objEquiv (ι₀.app Δ τ).2).toOrderHom k = 0
         then (0 : Fin (Δ.unop.len + 2)) else k.succ).val = 0
       rw [h0]; rfl
-    have hpt : ((toPt ≫ pt).app Δ τ).1 =
+    have hpt : ((toPt ≫ pt).app Δ τ).val =
         F.map (⦋Δ.unop.len + 1⦌.const ⦋0⦌ 0).op v₀ := by
       change (F.map (shiftHom (Δ.unop.const ⦋0⦌ 0)).op (F.map (⦋1⦌.const ⦋0⦌ 0).op v₀)) = _
       rw [← ConcreteCategory.comp_apply, ← F.map_comp, ← op_comp]
@@ -467,8 +481,8 @@ private lemma weakEquivalence_decPath (F : SSet.{u}) (v₀ : F _⦋0⦌) :
           ((⦋Δ.unop.len + 1⦌.const ⦋0⦌ 0).toOrderHom i).isLt
         omega
       rw [hc]
-    change F.map (contractMap Δ.unop (ι₀.app Δ τ).2).op τ.1 = ((toPt ≫ pt).app Δ τ).1
-    rw [hmap, op_comp, F.map_comp, ConcreteCategory.comp_apply, τ.2, hpt]
+    change F.map (contractMap Δ.unop (ι₀.app Δ τ).2).op τ.val = ((toPt ≫ pt).app Δ τ).val
+    rw [hmap, op_comp, F.map_comp, ConcreteCategory.comp_apply, τ.property, hpt]
   have hH₁ : ι₁ ≫ H = 𝟙 (decPath F v₀) := by
     ext Δ τ
     apply Subtype.ext
@@ -479,7 +493,7 @@ private lemma weakEquivalence_decPath (F : SSet.{u}) (v₀ : F _⦋0⦌) :
       change (if (stdSimplex.objEquiv (ι₁.app Δ τ).2).toOrderHom k = 0
         then (0 : Fin (Δ.unop.len + 2)) else k.succ).val = k.succ.val
       rw [h1]; rfl
-    change F.map (contractMap Δ.unop (ι₁.app Δ τ).2).op τ.1 = τ.1
+    change F.map (contractMap Δ.unop (ι₁.app Δ τ).2).op τ.val = τ.val
     rw [hmap, op_id, F.map_id]
     rfl
   exact modelCategoryQuillen.weakEquivalence_of_homotopyEquiv toPt pt (.mk' H hH₀ hH₁)
@@ -498,11 +512,11 @@ private lemma fibration_decPathProj (F : SSet.{u}) [KanComplex F] (v₀ : F _⦋
     Fin.cases (motive := fun j ↦ j ≠ k.succ → ((Δ[n + 1] : SSet.{u}) ⟶ F))
       (fun _ ↦ b)
       (fun r hr ↦
-        yonedaEquiv.symm (yonedaEquiv (horn.ι k r (fun h ↦ hr (congrArg Fin.succ h)) ≫ a)).1)
+        yonedaEquiv.symm (yonedaEquiv (horn.ι k r (fun h ↦ hr (congrArg Fin.succ h)) ≫ a)).val)
   have hf_zero : f 0 (Fin.succ_ne_zero k).symm = b := rfl
   have hf_succ : ∀ (r : Fin (n + 2)) (hr : r ≠ k),
       f r.succ (Fin.succ_inj.ne.2 hr) =
-        yonedaEquiv.symm (yonedaEquiv (horn.ι k r hr ≫ a)).1 := fun _ _ ↦ rfl
+        yonedaEquiv.symm (yonedaEquiv (horn.ι k r hr ≫ a)).val := fun _ _ ↦ rfl
   have hcompat : horn.IsCompatible f := by
     rw [horn.isCompatible_iff]
     intro j₁ j₂ hj₁ hj₂ hlt
@@ -536,9 +550,10 @@ private lemma fibration_decPathProj (F : SSet.{u}) [KanComplex F] (v₀ : F _⦋
         omega
       · have hcomp_a := (horn.IsCompatible.of_hom a).δ_pred_comp r₁ r₂ hr₁' hr₂' hrlt
         have hval : ((decPath F v₀).map (SimplexCategory.δ (n := n')
-            (r₂.pred (Fin.ne_zero_of_lt hrlt))).op (yonedaEquiv (horn.ι k r₁ hr₁' ≫ a))).1 =
+            (r₂.pred (Fin.ne_zero_of_lt hrlt))).op (yonedaEquiv (horn.ι k r₁ hr₁' ≫ a))).val =
           ((decPath F v₀).map (SimplexCategory.δ (n := n')
-            (r₁.castPred (Fin.ne_last_of_lt hrlt))).op (yonedaEquiv (horn.ι k r₂ hr₂' ≫ a))).1 := by
+            (r₁.castPred (Fin.ne_last_of_lt hrlt))).op (yonedaEquiv
+                (horn.ι k r₂ hr₂' ≫ a))).val := by
           have hL := congrArg yonedaEquiv
             (stdSimplex.δ_comp_yonedaEquiv_symm (yonedaEquiv (horn.ι k r₁ hr₁' ≫ a))
               (r₂.pred (Fin.ne_zero_of_lt hrlt)))
@@ -594,7 +609,7 @@ private lemma fibration_decPathProj (F : SSet.{u}) [KanComplex F] (v₀ : F _⦋
       simp [Fin.succAbove]
     rw [← hcomp, op_comp, F.map_comp, ConcreteCategory.comp_apply,
       hτ_face r₀.succ (Fin.succ_inj.ne.2 hr₀), hf_succ r₀ hr₀, Equiv.apply_symm_apply]
-    exact (yonedaEquiv (horn.ι k r₀ hr₀ ≫ a)).2
+    exact (yonedaEquiv (horn.ι k r₀ hr₀ ≫ a)).property
   let τ' : (decPath F v₀) _⦋n + 1⦌ := ⟨τ, hτ₀⟩
   let l : (Δ[n + 1] : SSet.{u}) ⟶ decPath F v₀ := yonedaEquiv.symm τ'
   refine ⟨⟨{ l := l
@@ -603,10 +618,10 @@ private lemma fibration_decPathProj (F : SSet.{u}) [KanComplex F] (v₀ : F _⦋
                intro r hr
                apply yonedaEquiv.injective
                apply Subtype.ext
-               have h1 : (yonedaEquiv (horn.ι k r hr ≫ Λ[n + 1, k].ι ≫ l)).1 =
+               have h1 : (yonedaEquiv (horn.ι k r hr ≫ Λ[n + 1, k].ι ≫ l)).val =
                    F.map (SimplexCategory.δ (n := n + 1) r.succ).op τ := by
                  rw [← Category.assoc, horn.ι_ι]
-                 have h2 := congrArg (fun z : (decPath F v₀) _⦋n⦌ ↦ z.1)
+                 have h2 := congrArg (fun z : (decPath F v₀) _⦋n⦌ ↦ z.val)
                    (congrArg yonedaEquiv (stdSimplex.δ_comp_yonedaEquiv_symm τ' r))
                  rw [Equiv.apply_symm_apply] at h2
                  exact h2.trans (by
@@ -838,7 +853,7 @@ private lemma eq_of_minimal_loop_sdr {F : SSet.{u}} [IsMinimalKanComplex F]
     (hH₀ : ι₀ ≫ H = 𝟙 _) (hH₁ : ι₁ ≫ H = r ≫ M.ι) (hHM : M.ι ▷ Δ[1] ≫ H = fst _ _ ≫ M.ι)
     (hUM : ∀ k ≤ m, Nonempty (Unique ((M : SSet.{u}) _⦋k⦌)))
     (w_m : (M : SSet.{u}) _⦋m⦌) (σ : F _⦋m + 1⦌) :
-    σ = ((M.ι.app (op ⦋m⦌) w_m).1 : (decPath F v₀) _⦋m⦌).1 := by
+    σ = ((M.ι.app (op ⦋m⦌) w_m).val : (decPath F v₀) _⦋m⦌).val := by
   let P := decPath F v₀
   let p : P ⟶ F := decPathProj F v₀
   let Ω : SSet.{u} := (fiber p v₀ : SSet.{u})
@@ -848,20 +863,20 @@ private lemma eq_of_minimal_loop_sdr {F : SSet.{u}} [IsMinimalKanComplex F]
     change F.map (⦋0⦌.const ⦋0⦌ 0).op v₀ = v₀
     rw [hid, op_id, F.map_id]; rfl
   obtain ⟨hUM_m⟩ := hUM m le_rfl
-  let w₀_F : F _⦋m + 1⦌ := ((M.ι.app (op ⦋m⦌) w_m).1 : P _⦋m⦌).1
+  let w₀_F : F _⦋m + 1⦌ := ((M.ι.app (op ⦋m⦌) w_m).val : P _⦋m⦌).val
   have hw₀_degen : 0 < m → w₀_F = degen (m + 1) := by
     intro hm
     obtain ⟨hUM_0⟩ := hUM 0 (Nat.zero_le m)
     let w0 : (M : SSet.{u}) _⦋0⦌ := hUM_0.default
-    let w0_P : P _⦋0⦌ := (M.ι.app (op ⦋0⦌) w0).1
-    have hw0_eq : w0_P.1 = degen 1 := hF_eq hm _
+    let w0_P : P _⦋0⦌ := (M.ι.app (op ⦋0⦌) w0).val
+    have hw0_eq : w0_P.val = degen 1 := hF_eq hm _
     have hwm_eq : w_m = (M : SSet.{u}).map (⦋m⦌.const ⦋0⦌ 0).op w0 :=
       let _ : Unique ((M : SSet.{u}) _⦋m⦌) := hUM_m; Subsingleton.elim _ _
     have hnat := ConcreteCategory.congr_hom (M.ι.naturality (⦋m⦌.const ⦋0⦌ 0).op) w0
-    have hval : w₀_F = F.map (shiftHom (⦋m⦌.const ⦋0⦌ 0)).op w0_P.1 := by
+    have hval : w₀_F = F.map (shiftHom (⦋m⦌.const ⦋0⦌ 0)).op w0_P.val := by
       dsimp only [w₀_F]
       rw [hwm_eq]
-      exact congrArg (fun z : Ω _⦋m⦌ ↦ (z.1 : P _⦋m⦌).1) hnat
+      exact congrArg (fun z : Ω _⦋m⦌ ↦ (z.val : P _⦋m⦌).val) hnat
     rw [hval, hw0_eq]
     dsimp only [degen]
     rw [← ConcreteCategory.comp_apply, ← F.map_comp, ← op_comp]
@@ -894,7 +909,7 @@ private lemma eq_of_minimal_loop_sdr {F : SSet.{u}} [IsMinimalKanComplex F]
           · exact Fin.zero_le _
           · omega
           · exact le_rfl⟩))
-  let α (t : Fin (m + 2)) : F _⦋m + 1⦌ := ((K.app (op ⦋m⦌) (γ t)).1 : P _⦋m⦌).1
+  let α (t : Fin (m + 2)) : F _⦋m + 1⦌ := ((K.app (op ⦋m⦌) (γ t)).val : P _⦋m⦌).val
   have hα_last : α (Fin.last (m + 1)) = σ := by
     have hγ : γ (Fin.last (m + 1)) = ι₀.app (op ⦋m⦌) (stdSimplex.objEquiv.symm (𝟙 ⦋m⦌)) := by
       apply Prod.ext
@@ -910,7 +925,7 @@ private lemma eq_of_minimal_loop_sdr {F : SSet.{u}} [IsMinimalKanComplex F]
       rw [ι₀_comp_assoc, hH₀, Category.comp_id]
     have hye : yonedaEquiv (ι₀ ≫ K) = σ_Ω := by
       rw [hK0, Equiv.apply_symm_apply]
-    exact congrArg (fun z : Ω _⦋m⦌ ↦ (z.1 : P _⦋m⦌).1) hye
+    exact congrArg (fun z : Ω _⦋m⦌ ↦ (z.val : P _⦋m⦌).val) hye
   have hα_zero : α 0 = w₀_F := by
     have hγ : γ 0 = ι₁.app (op ⦋m⦌) (stdSimplex.objEquiv.symm (𝟙 ⦋m⦌)) := by
       apply Prod.ext
@@ -928,10 +943,10 @@ private lemma eq_of_minimal_loop_sdr {F : SSet.{u}} [IsMinimalKanComplex F]
       rw [hK1, yonedaEquiv_comp, Equiv.apply_symm_apply]
     have hr_eq : r.app (op ⦋m⦌) σ_Ω = w_m :=
       let _ : Unique ((M : SSet.{u}) _⦋m⦌) := hUM_m; Subsingleton.elim _ _
-    have hval := congrArg (fun z : Ω _⦋m⦌ ↦ (z.1 : P _⦋m⦌).1) hye
-    change ((yonedaEquiv (ι₁ ≫ K)).1 : P _⦋m⦌).1 = w₀_F
+    have hval := congrArg (fun z : Ω _⦋m⦌ ↦ (z.val : P _⦋m⦌).val) hye
+    change ((yonedaEquiv (ι₁ ≫ K)).val : P _⦋m⦌).val = w₀_F
     rw [hval]
-    change ((M.ι.app (op ⦋m⦌) (r.app (op ⦋m⦌) σ_Ω)).1 : P _⦋m⦌).1 = w₀_F
+    change ((M.ι.app (op ⦋m⦌) (r.app (op ⦋m⦌) σ_Ω)).val : P _⦋m⦌).val = w₀_F
     rw [hr_eq]
   have hstep : ∀ s : Fin (m + 1), α s.succ = α s.castSucc := by
     intro s
@@ -948,8 +963,8 @@ private lemma eq_of_minimal_loop_sdr {F : SSet.{u}} [IsMinimalKanComplex F]
             · exact Fin.zero_le _
             · omega
             · exact le_rfl⟩))
-    let ω_P : P _⦋m + 1⦌ := (K.app (op ⦋m + 1⦌) τ_s).1
-    let ω : F _⦋m + 2⦌ := ω_P.1
+    let ω_P : P _⦋m + 1⦌ := (K.app (op ⦋m + 1⦌) τ_s).val
+    let ω : F _⦋m + 2⦌ := ω_P.val
     have hface_castSucc : F.map (SimplexCategory.δ (n := m + 1) s.succ.castSucc).op ω =
         α s.castSucc := by
       have h1 : (Δ[m] ⊗ Δ[1]).map (SimplexCategory.δ (n := m) s.castSucc).op τ_s =
@@ -963,12 +978,12 @@ private lemma eq_of_minimal_loop_sdr {F : SSet.{u}} [IsMinimalKanComplex F]
             (if i.val < s.val then (0 : Fin 2) else 1).val
           dsimp only [Fin.succAbove]
           split_ifs <;> simp only [Fin.lt_def, Fin.val_castSucc, Fin.val_succ] at * <;> omega
-      have hnat := congrArg (fun z : Ω _⦋m⦌ ↦ (z.1 : P _⦋m⦌).1)
+      have hnat := congrArg (fun z : Ω _⦋m⦌ ↦ (z.val : P _⦋m⦌).val)
         (ConcreteCategory.congr_hom (K.naturality (SimplexCategory.δ (n := m) s.castSucc).op) τ_s)
       simp only [ConcreteCategory.comp_apply] at hnat
       rw [h1] at hnat
       change F.map (SimplexCategory.δ (n := m + 1) s.succ.castSucc).op ω =
-        ((K.app (op ⦋m⦌) (γ s.castSucc)).1 : P _⦋m⦌).1
+        ((K.app (op ⦋m⦌) (γ s.castSucc)).val : P _⦋m⦌).val
       rw [hnat]
       change F.map (SimplexCategory.δ (n := m + 1) s.succ.castSucc).op ω =
         F.map (shiftHom (SimplexCategory.δ (n := m) s.castSucc)).op ω
@@ -985,12 +1000,12 @@ private lemma eq_of_minimal_loop_sdr {F : SSet.{u}} [IsMinimalKanComplex F]
             (if i.val < s.val + 1 then (0 : Fin 2) else 1).val
           dsimp only [Fin.succAbove]
           split_ifs <;> simp only [Fin.lt_def, Fin.val_castSucc, Fin.val_succ] at * <;> omega
-      have hnat := congrArg (fun z : Ω _⦋m⦌ ↦ (z.1 : P _⦋m⦌).1)
+      have hnat := congrArg (fun z : Ω _⦋m⦌ ↦ (z.val : P _⦋m⦌).val)
         (ConcreteCategory.congr_hom (K.naturality (SimplexCategory.δ (n := m) s.succ).op) τ_s)
       simp only [ConcreteCategory.comp_apply] at hnat
       rw [h1] at hnat
       change F.map (SimplexCategory.δ (n := m + 1) s.succ.succ).op ω =
-        ((K.app (op ⦋m⦌) (γ s.succ)).1 : P _⦋m⦌).1
+        ((K.app (op ⦋m⦌) (γ s.succ)).val : P _⦋m⦌).val
       rw [hnat]
       change F.map (SimplexCategory.δ (n := m + 1) s.succ.succ).op ω =
         F.map (shiftHom (SimplexCategory.δ (n := m) s.succ)).op ω
@@ -1000,7 +1015,7 @@ private lemma eq_of_minimal_loop_sdr {F : SSet.{u}} [IsMinimalKanComplex F]
     · intro j hj1 hj2
       refine Fin.cases ?_ (fun t ht1 ht2 ↦ ?_) j hj1 hj2
       · intro _ _
-        have hmem := (K.app (op ⦋m + 1⦌) τ_s).2
+        have hmem := (K.app (op ⦋m + 1⦌) τ_s).property
         rw [mem_fiber_iff] at hmem
         exact hmem
       · have hm_pos : 0 < m := by
@@ -1057,14 +1072,14 @@ private lemma eq_of_minimal_loop_sdr {F : SSet.{u}} [IsMinimalKanComplex F]
           (SimplexCategory.δ (n := m' + 1) t ≫ SimplexCategory.σ (n := m' + 1) s) u hu
         have hsub_Ω : Subsingleton (Ω _⦋m'⦌) := ⟨fun a b ↦
           Subtype.ext (Subtype.ext (by
-            have h1 := hF_eq le_rfl (a.1 : P _⦋m'⦌).1
-            have h2 := hF_eq le_rfl (b.1 : P _⦋m'⦌).1
+            have h1 := hF_eq le_rfl (a.val : P _⦋m'⦌).val
+            have h2 := hF_eq le_rfl (b.val : P _⦋m'⦌).val
             exact h1.trans h2.symm))⟩
         obtain ⟨hUM_m'⟩ := hUM m' (Nat.le_succ m')
         let zM : (M : SSet.{u}) _⦋m'⦌ := hUM_m'.default
         have hdu_in_M : Ω.map (SimplexCategory.δ (n := m') u).op σ_Ω =
             M.ι.app (op ⦋m'⦌) zM := @Subsingleton.elim _ hsub_Ω _ _
-        have hnat := congrArg (fun z : Ω _⦋m' + 1⦌ ↦ (z.1 : P _⦋m' + 1⦌).1)
+        have hnat := congrArg (fun z : Ω _⦋m' + 1⦌ ↦ (z.val : P _⦋m' + 1⦌).val)
           (ConcreteCategory.congr_hom (K.naturality (SimplexCategory.δ (n := m' + 1) t).op) τ_s)
         simp only [ConcreteCategory.comp_apply] at hnat
         have hK_eq : K.app (op ⦋m' + 1⦌)
@@ -1086,7 +1101,7 @@ private lemma eq_of_minimal_loop_sdr {F : SSet.{u}} [IsMinimalKanComplex F]
         have hface_eq : F.map (SimplexCategory.δ (n := m' + 2) t.succ).op ω = w₀_F := by
           rw [← shiftHom_δ]
           change ((Ω.map (SimplexCategory.δ (n := m' + 1) t).op
-            (K.app (op ⦋m' + 2⦌) τ_s)).1 : P _⦋m' + 1⦌).1 = w₀_F
+            (K.app (op ⦋m' + 2⦌) τ_s)).val : P _⦋m' + 1⦌).val = w₀_F
           rw [← hnat, hK_eq, hM_unique]
         rw [hface_eq, hw₀_degen (Nat.succ_pos m')]
     · intro x _ j
@@ -1195,7 +1210,7 @@ private lemma unique_simplex_of_isMinimalKanComplex_weakEquivalence :
       ih k (Nat.lt_succ_of_le hk) (M : SSet.{u}) hM_we
     obtain ⟨hUM_m⟩ := hUM m le_rfl
     let w_m : (M : SSet.{u}) _⦋m⦌ := hUM_m.default
-    exact ⟨{ default := ((M.ι.app (op ⦋m⦌) w_m).1 : P _⦋m⦌).1
+    exact ⟨{ default := ((M.ι.app (op ⦋m⦌) w_m).val : P _⦋m⦌).val
              uniq := fun σ ↦ eq_of_minimal_loop_sdr v₀ hF_eq r H hH₀ hH₁ hHM hUM w_m σ }⟩
 
 /-- **A minimal Kan complex whose geometric realization is weakly contractible is terminal**

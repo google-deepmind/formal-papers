@@ -34,6 +34,11 @@ and absolute convergence criteria over complete normed fields.
 * Non-vacuity and sharpness witnesses: `QCalculus.deformedQExp_half_half_gt_one`,
   `QCalculus.not_summable_deformedQExp_witness_at_one`,
   `QCalculus.deformedBasicHypergeom_one_zero_gt_one`.
+
+## References
+
+* Ronald Orozco López, *Interesting Deformed $q$-Series Involving The Central Fibonomial
+  Coefficient*, arXiv:2504.07352 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -269,26 +274,26 @@ private lemma cpow_half_sq' (w : ℂ) : (w ^ (1 / 2 : ℂ)) ^ (2 : ℕ) = w := b
   rw [← Complex.cpow_nat_mul]; norm_num
 
 private def doubleParityEquiv (n : ℕ) : Fin (2 * n) ≃ Fin n × Fin 2 where
-  toFun j := (⟨j.1 / 2, by omega⟩, ⟨j.1 % 2, by omega⟩)
-  invFun p := ⟨2 * p.1.1 + p.2.1, by omega⟩
+  toFun j := (⟨j.val / 2, by omega⟩, ⟨j.val % 2, by omega⟩)
+  invFun p := ⟨2 * p.1.val + p.2.val, by omega⟩
   left_inv j := Fin.ext (by dsimp only; omega)
   right_inv p := Prod.ext (Fin.ext (by dsimp only; omega)) (Fin.ext (by dsimp only; omega))
 
 private lemma prod_double_signed_qPochhammer {𝕜 : Type*} [CommRing 𝕜] {n : ℕ}
     {sa a : Fin n → 𝕜} (hsa : ∀ i, sa i ^ 2 = a i) {sqq q : 𝕜} (hsq : sqq ^ 2 = q) (k : ℕ) :
     (∏ j : Fin (2 * n), TauCeti.qPochhammer
-        (if j.1 % 2 = 0 then sa ⟨j.1 / 2, by omega⟩ else -sa ⟨j.1 / 2, by omega⟩) sqq k) =
+        (if j.val % 2 = 0 then sa ⟨j.val / 2, by omega⟩ else -sa ⟨j.val / 2, by omega⟩) sqq k) =
       ∏ i : Fin n, TauCeti.qPochhammer (a i) q k := by
   rw [← Equiv.prod_comp (doubleParityEquiv n).symm, Fintype.prod_prod_type]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   rw [Fin.prod_univ_two]
-  have h0 : (doubleParityEquiv n).symm (i, 0) = ⟨2 * i.1, by omega⟩ := rfl
-  have h1 : (doubleParityEquiv n).symm (i, 1) = ⟨2 * i.1 + 1, by omega⟩ := rfl
+  have h0 : (doubleParityEquiv n).symm (i, 0) = ⟨2 * i.val, by omega⟩ := rfl
+  have h1 : (doubleParityEquiv n).symm (i, 1) = ⟨2 * i.val + 1, by omega⟩ := rfl
   rw [h0, h1]
-  have hm0 : (2 * i.1) % 2 = 0 := by omega
-  have hd0 : (2 * i.1) / 2 = i.1 := by omega
-  have hm1 : (2 * i.1 + 1) % 2 ≠ 0 := by omega
-  have hd1 : (2 * i.1 + 1) / 2 = i.1 := by omega
+  have hm0 : (2 * i.val) % 2 = 0 := by omega
+  have hd0 : (2 * i.val) / 2 = i.val := by omega
+  have hm1 : (2 * i.val + 1) % 2 ≠ 0 := by omega
+  have hd1 : (2 * i.val + 1) / 2 = i.val := by omega
   simp only [hm0, ↓reduceIte, hm1, hd0, hd1, Fin.eta]
   rw [← qPochhammer_sq_sq (sa i) sqq k, hsa i, hsq]
 
@@ -409,18 +414,18 @@ theorem deformedBasicHypergeom_exton_eq_basicHypergeom {r : ℕ}
     deformedBasicHypergeom a b q sqq z =
       basicHypergeom
         (fun i : Fin (2 * (r + 1)) ↦
-          if i.1 % 2 = 0 then sa ⟨i.1 / 2, by omega⟩ else -sa ⟨i.1 / 2, by omega⟩)
+          if i.val % 2 = 0 then sa ⟨i.val / 2, by omega⟩ else -sa ⟨i.val / 2, by omega⟩)
         (Fin.snoc
           (Fin.snoc
             (fun j : Fin (2 * r) ↦
-              if j.1 % 2 = 0 then sb ⟨j.1 / 2, by omega⟩ else -sb ⟨j.1 / 2, by omega⟩)
+              if j.val % 2 = 0 then sb ⟨j.val / 2, by omega⟩ else -sb ⟨j.val / 2, by omega⟩)
             (-sqq))
           0)
         sqq (-z) := by
   rw [deformedBasicHypergeom_def, basicHypergeom_def]
   refine tsum_congr fun k ↦ ?_
   let sb2 : Fin (2 * r) → 𝕜 := fun j ↦
-    if j.1 % 2 = 0 then sb ⟨j.1 / 2, by omega⟩ else -sb ⟨j.1 / 2, by omega⟩
+    if j.val % 2 = 0 then sb ⟨j.val / 2, by omega⟩ else -sb ⟨j.val / 2, by omega⟩
   rw [deformedBasicHypergeomTerm_def, basicHypergeomTerm_def, basicHypergeomTerm_def]
   have hsnoc :
       (∏ j : Fin (2 * r + 2),
@@ -445,7 +450,7 @@ theorem deformedBasicHypergeom_exton_eq_basicHypergeom {r : ℕ}
       (TauCeti.qPochhammer q q k * ∏ j : Fin r, TauCeti.qPochhammer (b j) q k) *
       ((-1 : 𝕜) ^ k * q ^ k.choose 2) ^ ((1 : ℤ) + (r : ℕ) - ((r + 1 : ℕ) : ℤ)) * z ^ k) =
     (∏ i : Fin (2 * (r + 1)), TauCeti.qPochhammer
-      (if i.1 % 2 = 0 then sa ⟨i.1 / 2, by omega⟩ else -sa ⟨i.1 / 2, by omega⟩) sqq k) /
+      (if i.val % 2 = 0 then sa ⟨i.val / 2, by omega⟩ else -sa ⟨i.val / 2, by omega⟩) sqq k) /
       (TauCeti.qPochhammer sqq sqq k * ∏ j : Fin (2 * r + 2),
         TauCeti.qPochhammer (Fin.snoc (Fin.snoc sb2 (-sqq)) 0 j) sqq k) *
       ((-1 : 𝕜) ^ k * sqq ^ k.choose 2) ^
@@ -491,11 +496,11 @@ theorem deformedQExp_of_sq_eq_phi11 {q sqq : 𝕜} (hsq : sqq ^ 2 = q) (z : 𝕜
     phi11_def, basicHypergeom_def, basicHypergeom_def]
   refine tsum_congr fun k ↦ ?_
   let a2 : Fin (2 * (0 + 1)) → 𝕜 := fun i ↦
-    if i.1 % 2 = 0 then (![0] : Fin 1 → 𝕜) ⟨i.1 / 2, by omega⟩
-    else -(![0] : Fin 1 → 𝕜) ⟨i.1 / 2, by omega⟩
+    if i.val % 2 = 0 then (![0] : Fin 1 → 𝕜) ⟨i.val / 2, by omega⟩
+    else -(![0] : Fin 1 → 𝕜) ⟨i.val / 2, by omega⟩
   let sb0 : Fin (2 * 0) → 𝕜 := fun j ↦
-    if j.1 % 2 = 0 then (![] : Fin 0 → 𝕜) ⟨j.1 / 2, by omega⟩
-    else -(![] : Fin 0 → 𝕜) ⟨j.1 / 2, by omega⟩
+    if j.val % 2 = 0 then (![] : Fin 0 → 𝕜) ⟨j.val / 2, by omega⟩
+    else -(![] : Fin 0 → 𝕜) ⟨j.val / 2, by omega⟩
   let b2 : Fin (2 * 0 + 2) → 𝕜 := Fin.snoc (Fin.snoc sb0 (-sqq)) 0
   have ha2 : a2 = ![0, 0] := by ext i; fin_cases i <;> simp [a2]
   have hb2 : b2 = ![-sqq, 0] := by

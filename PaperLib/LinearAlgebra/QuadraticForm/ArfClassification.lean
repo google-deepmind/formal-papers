@@ -65,6 +65,11 @@ defective absorption isomorphism on `Fin 3 → ZMod 2`.
   `QuadraticForm.not_equivalent_zmod2DegAnisotropic3_zmod2Defective3`,
   `QuadraticForm.equivalent_zmod2Defective3_zmod2DefectiveAnisotropic3`: concrete separation and
   absorption witnesses on `Fin 3 → ZMod 2` (`k = 1, d = 1`).
+
+## References
+
+* Ahmet Seven, İbrahim Ünal, *Congruence invariants of matrix mutation*, arXiv:2403.10626 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -138,19 +143,19 @@ theorem map_add_of_mem_ker_polarBilin {q : QuadraticForm (ZMod 2) V} {x : V}
 `ZMod 2`-linear functional `LinearMap.ker q.polarBilin →ₗ[ZMod 2] ZMod 2`. -/
 def kerPolarLinearMap (q : QuadraticForm (ZMod 2) V) :
     LinearMap.ker q.polarBilin →ₗ[ZMod 2] ZMod 2 where
-  toFun x := q x.1
-  map_add' x y := map_add_of_mem_ker_polarBilin x.2 y.1
+  toFun x := q x.val
+  map_add' x y := map_add_of_mem_ker_polarBilin x.property y.val
   map_smul' c x := by
     rw [Submodule.coe_smul, QuadraticMap.map_smul, smul_eq_mul, zmod2_mul_self c,
       RingHom.id_apply, smul_eq_mul]
 
 /-- Explicit definition of `QuadraticForm.kerPolarLinearMap`. -/
 theorem kerPolarLinearMap_def (q : QuadraticForm (ZMod 2) V) :
-    ⇑q.kerPolarLinearMap = fun x : LinearMap.ker q.polarBilin ↦ q x.1 := rfl
+    ⇑q.kerPolarLinearMap = fun x : LinearMap.ker q.polarBilin ↦ q x.val := rfl
 
 @[simp, grind =]
 theorem kerPolarLinearMap_apply (q : QuadraticForm (ZMod 2) V)
-    (x : LinearMap.ker q.polarBilin) : q.kerPolarLinearMap x = q x.1 := rfl
+    (x : LinearMap.ker q.polarBilin) : q.kerPolarLinearMap x = q x.val := rfl
 
 /-- Membership in `q.radical` holds if and only if `x ∈ LinearMap.ker q.polarBilin` and
 `q x = 0`. -/
@@ -171,7 +176,7 @@ private lemma map_ker_kerPolarLinearMap (q : QuadraticForm (ZMod 2) V) :
   ext x
   simp only [Submodule.mem_map, LinearMap.mem_ker, kerPolarLinearMap_apply,
     Submodule.subtype_apply, mem_radical_iff_ker_polarBilin_and_apply_eq_zero]
-  exact ⟨fun ⟨y, hy0, hyx⟩ ↦ ⟨hyx ▸ y.2, hyx ▸ hy0⟩, fun ⟨hx, hq0⟩ ↦ ⟨⟨x, hx⟩, hq0, rfl⟩⟩
+  exact ⟨fun ⟨y, hy0, hyx⟩ ↦ ⟨hyx ▸ y.property, hyx ▸ hy0⟩, fun ⟨hx, hq0⟩ ↦ ⟨⟨x, hx⟩, hq0, rfl⟩⟩
 
 /-- `q` vanishes identically on `LinearMap.ker q.polarBilin` if and only if the image
 `q '' (LinearMap.ker q.polarBilin : Set V)` equals `{0}`. -/
@@ -284,7 +289,7 @@ theorem map_ker_polarBilin (φ : q.IsometryEquiv q') :
       LinearMap.ker q'.polarBilin := by
   ext w
   simp only [Submodule.mem_map, LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.zero_apply,
-    LinearEquiv.coe_coe, QuadraticMap.IsometryEquiv.coe_toLinearEquiv]
+    LinearEquiv.coe_toLinearMap, QuadraticMap.IsometryEquiv.coe_toLinearEquiv]
   constructor
   · rintro ⟨x, hx, rfl⟩ y
     obtain ⟨u, rfl⟩ := (φ : V ≃ₗ[ZMod 2] W).surjective y
@@ -311,7 +316,7 @@ theorem image_ker_polarBilin_eq_of_isometryEquiv (φ : q.IsometryEquiv q') :
       q' '' (LinearMap.ker q'.polarBilin : Set W) := by
   rw [← map_ker_polarBilin φ]
   ext a
-  simp only [Set.mem_image, SetLike.mem_coe, Submodule.mem_map, LinearEquiv.coe_coe,
+  simp only [Set.mem_image, SetLike.mem_coe, Submodule.mem_map, LinearEquiv.coe_toLinearMap,
     QuadraticMap.IsometryEquiv.coe_toLinearEquiv]
   constructor
   · rintro ⟨x, hx, rfl⟩
@@ -909,17 +914,17 @@ theorem exists_normalized_isSymplecticRadicalBasis_of_exists_ker_eq_one
   have hrad_dim : Module.finrank (ZMod 2) q.radical = d - 1 := by omega
   let bRad' : Module.Basis (Fin (d - 1)) (ZMod 2) q.radical := bRad.reindex (finCongr hrad_dim)
   let h₂ : Fin d → V := fun l ↦
-    if hl : (l : ℕ) = 0 then x₀ else (bRad' ⟨l.1 - 1, by omega⟩ : V)
+    if hl : (l : ℕ) = 0 then x₀ else (bRad' ⟨l.val - 1, by omega⟩ : V)
   have hh₂_ker : ∀ l : Fin d, h₂ l ∈ LinearMap.ker q.polarBilin := fun l ↦ by
     dsimp only [h₂]
     split_ifs with hl
     · exact hx₀
-    · exact (mem_radical_iff_ker_polarBilin_and_apply_eq_zero.mp (bRad' _).2).1
+    · exact (mem_radical_iff_ker_polarBilin_and_apply_eq_zero.mp (bRad' _).property).1
   have hh₂_val : ∀ l : Fin d, q (h₂ l) = if (l : ℕ) = 0 then 1 else 0 := fun l ↦ by
     by_cases hl : (l : ℕ) = 0
     · simp [h₂, hl, hqx₀]
     · simp only [h₂, hl, dite_false, ite_false]
-      exact (mem_radical_iff_ker_polarBilin_and_apply_eq_zero.mp (bRad' _).2).2
+      exact (mem_radical_iff_ker_polarBilin_and_apply_eq_zero.mp (bRad' _).property).2
   have hker_sub_span_h₂ : (LinearMap.ker q.polarBilin : Set V) ⊆
       Submodule.span (ZMod 2) (Set.range h₂) := by
     intro y hy
@@ -939,7 +944,7 @@ theorem exists_normalized_isSymplecticRadicalBasis_of_exists_ker_eq_one
       rw [hcoe]
       refine Submodule.sum_mem _ fun m _ ↦ ?_
       rw [map_smul, Submodule.subtype_apply]
-      refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨m.1 + 1, by omega⟩, ?_⟩)
+      refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨m.val + 1, by omega⟩, ?_⟩)
       simp [h₂]
     have hx₀_span : x₀ ∈ Submodule.span (ZMod 2) (Set.range h₂) :=
       Submodule.subset_span ⟨⟨0, hd_pos⟩, by simp [h₂]⟩

@@ -69,7 +69,7 @@ theorem Interpretation.injective_coord_iff_equivFormula_eq {A : Set M}
     (I : Interpretation L₁ N L₂ M A) :
     Function.Injective I.coord ↔
       ∀ x y : {v : Fin I.dim → M // I.domainFormula.Realize v},
-        I.equivFormula.Realize (Sum.elim x.1 y.1) ↔ x.1 = y.1 := by
+        I.equivFormula.Realize (Sum.elim x.val y.val) ↔ x.val = y.val := by
   refine ⟨fun hinj x y ↦ ?_, fun heq x y hxy ↦ ?_⟩
   · rw [I.realize_equivFormula_iff]
     exact ⟨fun h ↦ congrArg Subtype.val (hinj h), fun h ↦ congrArg I.coord (Subtype.ext h)⟩
@@ -441,37 +441,41 @@ def Interpretation.mapTargetEquiv {A₁ : Set M₁} {A₂ : Set M₂}
   dim := I.dim
   domainFormula := mapWithConstantsFormula f I.domainFormula
   equivFormula := mapWithConstantsFormula f I.equivFormula
-  coord w := I.coord ⟨e.symm ∘ w.1,
-    (realize_mapWithConstantsFormula_iff_symm e f hf I.domainFormula w.1).mp w.2⟩
+  coord w := I.coord ⟨e.symm ∘ w.val,
+    (realize_mapWithConstantsFormula_iff_symm e f hf I.domainFormula w.val).mp w.property⟩
   surjective_coord z := by
     obtain ⟨u, hu⟩ := I.surjective_coord z
-    have hdom : (mapWithConstantsFormula f I.domainFormula).Realize (e ∘ u.1) :=
-      (realize_mapWithConstantsFormula_comp e f hf I.domainFormula u.1).mpr u.2
-    refine ⟨⟨e ∘ u.1, hdom⟩, ?_⟩
-    have hcomp : e.symm ∘ (e ∘ u.1) = u.1 := funext fun i ↦ e.symm_apply_apply (u.1 i)
+    have hdom : (mapWithConstantsFormula f I.domainFormula).Realize (e ∘ u.val) :=
+      (realize_mapWithConstantsFormula_comp e f hf I.domainFormula u.val).mpr u.property
+    refine ⟨⟨e ∘ u.val, hdom⟩, ?_⟩
+    have hcomp : e.symm ∘ (e ∘ u.val) = u.val := funext fun i ↦ e.symm_apply_apply (u.val i)
     exact (congrArg I.coord (Subtype.ext hcomp)).trans hu
   realize_equivFormula_iff x y := by
-    rw [realize_mapWithConstantsFormula_iff_symm e f hf I.equivFormula (Sum.elim x.1 y.1)]
-    have hsum : e.symm ∘ Sum.elim x.1 y.1 = Sum.elim (e.symm ∘ x.1) (e.symm ∘ y.1) := by
+    rw [realize_mapWithConstantsFormula_iff_symm e f hf I.equivFormula (Sum.elim x.val y.val)]
+    have hsum : e.symm ∘ Sum.elim x.val y.val = Sum.elim (e.symm ∘ x.val) (e.symm ∘ y.val) := by
       ext (i | j) <;> rfl
     rw [hsum]
     exact I.realize_equivFormula_iff
-      ⟨e.symm ∘ x.1, (realize_mapWithConstantsFormula_iff_symm e f hf I.domainFormula x.1).mp x.2⟩
-      ⟨e.symm ∘ y.1, (realize_mapWithConstantsFormula_iff_symm e f hf I.domainFormula y.1).mp y.2⟩
+      ⟨e.symm ∘ x.val, (realize_mapWithConstantsFormula_iff_symm e f hf I.domainFormula x.val).mp
+          x.property⟩
+      ⟨e.symm ∘ y.val, (realize_mapWithConstantsFormula_iff_symm e f hf I.domainFormula y.val).mp
+          y.property⟩
   translateFormula φ := mapWithConstantsFormula f (I.translateFormula φ)
   realize_translateFormula_iff φ x y := by
     rw [realize_mapWithConstantsFormula_iff_symm e f hf (I.translateFormula φ)]
-    have hsum : e.symm ∘ Sum.elim (fun p : Fin _ × Fin I.dim ↦ (x p.1).1 p.2)
-          (fun q : Fin _ × Fin I.dim ↦ (y q.1).1 q.2) =
-        Sum.elim (fun p : Fin _ × Fin I.dim ↦ (e.symm ∘ (x p.1).1) p.2)
-          (fun q : Fin _ × Fin I.dim ↦ (e.symm ∘ (y q.1).1) q.2) := by
+    have hsum : e.symm ∘ Sum.elim (fun p : Fin _ × Fin I.dim ↦ (x p.1).val p.2)
+          (fun q : Fin _ × Fin I.dim ↦ (y q.1).val q.2) =
+        Sum.elim (fun p : Fin _ × Fin I.dim ↦ (e.symm ∘ (x p.1).val) p.2)
+          (fun q : Fin _ × Fin I.dim ↦ (e.symm ∘ (y q.1).val) q.2) := by
       ext (p | q) <;> rfl
     rw [hsum]
     exact I.realize_translateFormula_iff φ
-      (fun i ↦ ⟨e.symm ∘ (x i).1,
-        (realize_mapWithConstantsFormula_iff_symm e f hf I.domainFormula (x i).1).mp (x i).2⟩)
-      (fun j ↦ ⟨e.symm ∘ (y j).1,
-        (realize_mapWithConstantsFormula_iff_symm e f hf I.domainFormula (y j).1).mp (y j).2⟩)
+      (fun i ↦ ⟨e.symm ∘ (x i).val,
+        (realize_mapWithConstantsFormula_iff_symm e f hf I.domainFormula (x i).val).mp
+            (x i).property⟩)
+      (fun j ↦ ⟨e.symm ∘ (y j).val,
+        (realize_mapWithConstantsFormula_iff_symm e f hf I.domainFormula (y j).val).mp
+            (y j).property⟩)
 
 /-- Definitional characterization of `Interpretation.mapTargetEquiv`. -/
 lemma Interpretation.mapTargetEquiv_def {A₁ : Set M₁} {A₂ : Set M₂}
@@ -515,8 +519,9 @@ lemma Interpretation.mapTargetEquiv_coord {A₁ : Set M₁} {A₂ : Set M₂}
     (f : A₁ → A₂) (hf : ∀ a : A₁, (f a : M₂) = e (a : M₁))
     (w : {v : Fin I.dim → M₂ // (mapWithConstantsFormula f I.domainFormula).Realize v}) :
     (I.mapTargetEquiv e f hf).coord w =
-      I.coord ⟨e.symm ∘ w.1,
-        (realize_mapWithConstantsFormula_iff_symm e f hf I.domainFormula w.1).mp w.2⟩ := rfl
+      I.coord ⟨e.symm ∘ w.val,
+        (realize_mapWithConstantsFormula_iff_symm e f hf I.domainFormula w.val).mp w.property⟩ :=
+            rfl
 
 /-- Target isomorphism transport pushes forward translated formulas along `f`. -/
 @[simp, grind =]
@@ -550,27 +555,29 @@ variable [L₁.Structure N₁] [L₁.Structure N₂] [L₂.Structure M₁] [L₂
 /-- Isomorphism invariance of parameter-free interpretability (`EmptyInterpretable`). -/
 theorem EmptyInterpretable.congr (e₁ : N₁ ≃[L₁] N₂) (e₂ : M₁ ≃[L₂] M₂) :
     EmptyInterpretable L₁ N₁ L₂ M₁ ↔ EmptyInterpretable L₁ N₂ L₂ M₂ :=
-  ⟨fun ⟨I⟩ ↦ ⟨(I.mapSourceEquiv e₁).mapTargetEquiv e₂ (fun a ↦ a.2.elim) (fun a ↦ a.2.elim)⟩,
+  ⟨fun ⟨I⟩ ↦ ⟨(I.mapSourceEquiv e₁).mapTargetEquiv e₂ (fun a ↦ a.property.elim)
+      (fun a ↦ a.property.elim)⟩,
    fun ⟨I⟩ ↦ ⟨(I.mapSourceEquiv e₁.symm).mapTargetEquiv e₂.symm
-     (fun a ↦ a.2.elim) (fun a ↦ a.2.elim)⟩⟩
+     (fun a ↦ a.property.elim) (fun a ↦ a.property.elim)⟩⟩
 
 /-- Isomorphism invariance of parameterized interpretability (`Interpretable`). -/
 theorem Interpretable.congr (e₁ : N₁ ≃[L₁] N₂) (e₂ : M₁ ≃[L₂] M₂) :
     Interpretable L₁ N₁ L₂ M₁ ↔ Interpretable L₁ N₂ L₂ M₂ :=
   ⟨fun ⟨A, ⟨I⟩⟩ ↦ ⟨e₂ '' A, ⟨(I.mapSourceEquiv e₁).mapTargetEquiv e₂
-      (fun a ↦ ⟨e₂ a.1, a.1, a.2, rfl⟩) (fun _ ↦ rfl)⟩⟩,
+      (fun a ↦ ⟨e₂ a.val, a.val, a.property, rfl⟩) (fun _ ↦ rfl)⟩⟩,
    fun ⟨A, ⟨I⟩⟩ ↦ ⟨e₂.symm '' A, ⟨(I.mapSourceEquiv e₁.symm).mapTargetEquiv e₂.symm
-      (fun a ↦ ⟨e₂.symm a.1, a.1, a.2, rfl⟩) (fun _ ↦ rfl)⟩⟩⟩
+      (fun a ↦ ⟨e₂.symm a.val, a.val, a.property, rfl⟩) (fun _ ↦ rfl)⟩⟩⟩
 
 /-- Isomorphism invariance of injective parameter-free interpretability
 (`InjectiveEmptyInterpretable`). -/
 theorem InjectiveEmptyInterpretable.congr (e₁ : N₁ ≃[L₁] N₂) (e₂ : M₁ ≃[L₂] M₂) :
     InjectiveEmptyInterpretable L₁ N₁ L₂ M₁ ↔ InjectiveEmptyInterpretable L₁ N₂ L₂ M₂ :=
-  ⟨fun ⟨I, hI⟩ ↦ ⟨(I.mapSourceEquiv e₁).mapTargetEquiv e₂ (fun a ↦ a.2.elim) (fun a ↦ a.2.elim),
+  ⟨fun ⟨I, hI⟩ ↦ ⟨(I.mapSourceEquiv e₁).mapTargetEquiv e₂ (fun a ↦ a.property.elim)
+      (fun a ↦ a.property.elim),
       (I.mapSourceEquiv e₁).injective_mapTargetEquiv_coord e₂ _ _
         (I.injective_mapSourceEquiv_coord e₁ hI)⟩,
    fun ⟨I, hI⟩ ↦ ⟨(I.mapSourceEquiv e₁.symm).mapTargetEquiv e₂.symm
-      (fun a ↦ a.2.elim) (fun a ↦ a.2.elim),
+      (fun a ↦ a.property.elim) (fun a ↦ a.property.elim),
       (I.mapSourceEquiv e₁.symm).injective_mapTargetEquiv_coord e₂.symm _ _
         (I.injective_mapSourceEquiv_coord e₁.symm hI)⟩⟩
 
@@ -579,11 +586,11 @@ theorem InjectiveEmptyInterpretable.congr (e₁ : N₁ ≃[L₁] N₂) (e₂ : M
 theorem InjectiveInterpretable.congr (e₁ : N₁ ≃[L₁] N₂) (e₂ : M₁ ≃[L₂] M₂) :
     InjectiveInterpretable L₁ N₁ L₂ M₁ ↔ InjectiveInterpretable L₁ N₂ L₂ M₂ :=
   ⟨fun ⟨A, I, hI⟩ ↦ ⟨e₂ '' A, (I.mapSourceEquiv e₁).mapTargetEquiv e₂
-      (fun a ↦ ⟨e₂ a.1, a.1, a.2, rfl⟩) (fun _ ↦ rfl),
+      (fun a ↦ ⟨e₂ a.val, a.val, a.property, rfl⟩) (fun _ ↦ rfl),
       (I.mapSourceEquiv e₁).injective_mapTargetEquiv_coord e₂ _ _
         (I.injective_mapSourceEquiv_coord e₁ hI)⟩,
    fun ⟨A, I, hI⟩ ↦ ⟨e₂.symm '' A, (I.mapSourceEquiv e₁.symm).mapTargetEquiv e₂.symm
-      (fun a ↦ ⟨e₂.symm a.1, a.1, a.2, rfl⟩) (fun _ ↦ rfl),
+      (fun a ↦ ⟨e₂.symm a.val, a.val, a.property, rfl⟩) (fun _ ↦ rfl),
       (I.mapSourceEquiv e₁.symm).injective_mapTargetEquiv_coord e₂.symm _ _
         (I.injective_mapSourceEquiv_coord e₁.symm hI)⟩⟩
 

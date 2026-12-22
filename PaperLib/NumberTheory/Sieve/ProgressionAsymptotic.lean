@@ -2,11 +2,17 @@ module
 
 public import PaperLib.Dynamics.NilfactorGowers.SiegelWalfisz
 public import PaperLib.NumberTheory.Sieve.PrimeModulusEquidistribution
-public import TauCeti.Analysis.SpecialFunctions.LogIntegral
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Bounds
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.PrincipalValue
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Rpow
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Squaring
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Unoffset
 
 import PaperLib.Dynamics.NilfactorGowers.PerronContour
 import PaperLib.Dynamics.NilfactorGowers.SiegelTheorem
 import PaperLib.Dynamics.NilfactorGowers.ZeroFreeRegion
+import TauCeti.Analysis.SpecialFunctions.Integrals.InvLog
 
 /-!
 # Unconditional Siegel–Walfisz Theorem for Primes in Arithmetic Progressions
@@ -31,6 +37,11 @@ function `Nat.primeCountingMod` relative to `TauCeti.Real.logIntegral x / q.toti
   `Nat.primeCountingMod` relative to `TauCeti.Real.logIntegral x / q.totient` with absolute rate
   $c_3 > 0$.
 - `Nat.primeCountingMod_five_one_one`: concrete evaluation witness `Nat.primeCountingMod 5 1 1 = 3`.
+
+## References
+
+* Aimin Guo, *Exceptional sets for compositions involving Euler's function,the divisor-sum
+  function and Dedekind's function*, arXiv:2608.19972 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

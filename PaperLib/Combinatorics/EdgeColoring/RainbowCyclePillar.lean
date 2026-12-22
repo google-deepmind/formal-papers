@@ -58,6 +58,11 @@ $\Omega(n \log n)$ Boolean hypercube direction coloring) are proved in
 - Literature reference: N. Alon, M. Bucić, L. Sauermann, D. Zakharov, and O. Zamir, *Essentially
   tight bounds for rainbow cycles in proper edge-colourings*, Proc. London Math. Soc. (3) 130
   (2025), e70010, Theorem 1.1.
+
+## References
+
+* Omar Alrabiah, Venkatesan Guruswami, *Near-Tight Bounds for 3-Query Locally Correctable Binary
+  Linear Codes via Rainbow Cycles*, arXiv:2404.05864 (2024) (source licensed under CC BY 4.0).
 -/
 
 open scoped Finset Graph
@@ -77,11 +82,11 @@ private def ABSZZFinBound (c₀ : ℝ) : Prop :=
 
 private lemma card_edgeSet_le_mul_fin {n : ℕ} (G : SimpleGraph (Fin n)) [Fintype G.edgeSet] :
     Fintype.card G.edgeSet ≤ n * n := by
-  let f : G.edgeSet → Fin n × Fin n := fun e ↦ e.1.out
+  let f : G.edgeSet → Fin n × Fin n := fun e ↦ e.val.out
   have hf : Function.Injective f := fun e₁ e₂ h ↦ by
     apply Subtype.ext
     obtain ⟨h1, h2⟩ := Prod.ext_iff.mp h
-    rw [← Sym2.mk_fst_out_snd_out e₁.1, ← Sym2.mk_fst_out_snd_out e₂.1, h1, h2]
+    rw [← Sym2.mk_fst_out_snd_out e₁.val, ← Sym2.mk_fst_out_snd_out e₂.val, h1, h2]
   simpa using Fintype.card_le_of_injective f hf
 
 private lemma simpleGraph_hasRainbowCycle_of_fin_bound {c₀ : ℝ} (hb : ABSZZFinBound c₀)
@@ -161,8 +166,8 @@ private lemma graph_hasRainbowCycle_of_fin_bound {c₀ : ℝ} (hb : ABSZZFinBoun
       let e₂ : E(G) := G.edgeEndsEquiv.symm ⟨s(v, w₂), h₂⟩
       have hends₁ : G.edgeEnds e₁ = s(v, w₁) := G.edgeEnds_edgeEndsEquiv_symm_apply ⟨s(v, w₁), h₁⟩
       have hends₂ : G.edgeEnds e₂ = s(v, w₂) := G.edgeEnds_edgeEndsEquiv_symm_apply ⟨s(v, w₂), h₂⟩
-      have hlink₁ : G.IsLink e₁.1 v.1 w₁.1 := (G.edgeEnds_eq_iff_isLink e₁ v w₁).mp hends₁
-      have hlink₂ : G.IsLink e₂.1 v.1 w₂.1 := (G.edgeEnds_eq_iff_isLink e₂ v w₂).mp hends₂
+      have hlink₁ : G.IsLink e₁.val v.val w₁.val := (G.edgeEnds_eq_iff_isLink e₁ v w₁).mp hends₁
+      have hlink₂ : G.IsLink e₂.val v.val w₂.val := (G.edgeEnds_eq_iff_isLink e₂ v w₂).mp hends₂
       have he_eq : e₁ = e₂ := by
         by_contra hne
         exact c.ne_of_inc hne hlink₁.inc_left hlink₂.inc_left hcol
@@ -248,18 +253,18 @@ private lemma rainbow_even_cover_of_fin_bound {c₀ : ℝ} (hb : ABSZZFinBound c
     rw [← hedgeSet_eq, Set.ncard_coe_finset]
     simp [edgeFin, Finset.card_sigma, Nat.cast_sum]
   let col : G.EdgeColoring κ :=
-    Graph.EdgeColoring.mk (fun p ↦ p.1.1) fun p q x hpq hpx hqx hcol ↦ by
+    Graph.EdgeColoring.mk (fun p ↦ p.val.1) fun p q x hpq hpx hqx hcol ↦ by
       obtain ⟨y, hp_mem, _, hp_pair⟩ := hpx
       obtain ⟨z, hq_mem, _, hq_pair⟩ := hqx
-      have hx_p : x ∈ p.1.2 := hp_pair ▸ Finset.mem_insert_self x {y}
-      have hx_q : x ∈ q.1.2 := hq_pair ▸ Finset.mem_insert_self x {z}
-      have hq_mem' : q.1.2 ∈ M p.1.1 := hcol ▸ hq_mem
-      have hs_eq : p.1.2 = q.1.2 := by
+      have hx_p : x ∈ p.val.2 := hp_pair ▸ Finset.mem_insert_self x {y}
+      have hx_q : x ∈ q.val.2 := hq_pair ▸ Finset.mem_insert_self x {z}
+      have hq_mem' : q.val.2 ∈ M p.val.1 := hcol ▸ hq_mem
+      have hs_eq : p.val.2 = q.val.2 := by
         by_contra hne_s
-        have hdis := hdisj p.1.1 hp_mem hq_mem' hne_s
+        have hdis := hdisj p.val.1 hp_mem hq_mem' hne_s
         exact Finset.disjoint_left.mp hdis hx_p hx_q
       exact hpq (Subtype.ext (Prod.ext hcol hs_eq))
-  have hcol_apply : ∀ p : E(G), col p = p.1.1 :=
+  have hcol_apply : ∀ p : E(G), col p = p.val.1 :=
     fun p ↦ congrFun (Graph.EdgeColoring.coe_mk _ _) p
   have hnG : 3 ≤ V(G).ncard := hVcard.symm ▸ hn
   have hcardG : c₀ * (V(G).ncard : ℝ) * Real.log (V(G).ncard : ℝ) *
@@ -288,29 +293,29 @@ private lemma rainbow_even_cover_of_fin_bound {c₀ : ℝ} (hb : ABSZZFinBound c
     rw [List.toFinset_card_of_nodup hC_nodup]
     simpa [C] using hlen2
   let e : κ → Finset V := fun t ↦
-    if ht : ∃ p ∈ L, col p = t then (Classical.choose ht).1.2 else ∅
+    if ht : ∃ p ∈ L, col p = t then (Classical.choose ht).val.2 else ∅
   have he_mem : ∀ t ∈ S, e t ∈ M t := by
     intro t htS
     have htC : t ∈ C := List.mem_toFinset.mp htS
     obtain ⟨p, hpL, hpt⟩ := List.mem_map.mp htC
     have hex : ∃ q ∈ L, col q = t := ⟨p, hpL, hpt⟩
     have hspec := Classical.choose_spec hex
-    have hmemE : (Classical.choose hex).1 ∈ E(G) := (Classical.choose hex).2
-    have hmemM : (Classical.choose hex).1.2 ∈ M (Classical.choose hex).1.1 := hmemE
+    have hmemE : (Classical.choose hex).val ∈ E(G) := (Classical.choose hex).property
+    have hmemM : (Classical.choose hex).val.2 ∈ M (Classical.choose hex).val.1 := hmemE
     rw [← hcol_apply (Classical.choose hex), hspec.2] at hmemM
-    have he_eq : e t = (Classical.choose hex).1.2 := dite_eq_left_of_eq_true (eq_true hex)
+    have he_eq : e t = (Classical.choose hex).val.2 := dite_eq_left_of_eq_true (eq_true hex)
     rwa [he_eq]
   have he_on_L : ∀ p ∈ L, e (col p) = ((G.edgeEnds p).map Subtype.val).toFinset := by
     intro p hpL
     have hex : ∃ q ∈ L, col q = col p := ⟨p, hpL, rfl⟩
     have hspec := Classical.choose_spec hex
     have hqp : Classical.choose hex = p := eq_of_nodup_map hC_nodup hspec.1 hpL hspec.2
-    have he_val : e (col p) = p.1.2 :=
-      (dite_eq_left_of_eq_true (eq_true hex)).trans (congrArg (fun q : E(G) ↦ q.1.2) hqp)
-    obtain ⟨x, y, hlink⟩ := G.exists_isLink_of_mem_edgeSet p.2
+    have he_val : e (col p) = p.val.2 :=
+      (dite_eq_left_of_eq_true (eq_true hex)).trans (congrArg (fun q : E(G) ↦ q.val.2) hqp)
+    obtain ⟨x, y, hlink⟩ := G.exists_isLink_of_mem_edgeSet p.property
     have hends : G.edgeEnds p = s(⟨x, hlink.left_mem⟩, ⟨y, hlink.right_mem⟩) :=
       (G.edgeEnds_eq_iff_isLink p ⟨x, hlink.left_mem⟩ ⟨y, hlink.right_mem⟩).mpr hlink
-    have hpair : p.1.2 = {x, y} := hlink.2.2
+    have hpair : p.val.2 = {x, y} := hlink.2.2
     rw [he_val, hpair, hends]
     ext z
     simp [Sym2.mem_toFinset]

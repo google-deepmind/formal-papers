@@ -66,6 +66,12 @@ finite products of chains `(i : ι) → Fin (s i + 1)`:
 - `Order.exists_isSaturatedChain_and_not_fin_two_three`,
   `Order.exists_isSymmetricChain_and_not_fin_two_three`,
   `Order.exists_isSymmetricChainDecomp_and_not_fin_two_three`.
+
+## References
+
+* Hacène Belbachir, José Ricardo G. Mendonça, *Bounded compositions and products of chains, or
+  bi(s)nomials everywhere from de Moivre's formula to spin multiplicities and constant-sum
+  codes*, arXiv:2610.31865 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -158,28 +164,30 @@ chain product and `Combinatorics.boundedWeakCompositions s k`. -/
 noncomputable def rankLayerChainProdEquivBoundedWeakCompositions (s : ι → ℕ) (k : ℕ) :
     rankLayer (chainProdRank s) k ≃ Combinatorics.boundedWeakCompositions s k where
   toFun x :=
-    ⟨fun i ↦ (x.1 i : ℕ), Combinatorics.mem_boundedWeakCompositions_iff.mpr
-      ⟨fun i ↦ Nat.le_of_lt_succ (x.1 i).isLt,
-        (chainProdRank_def s x.1).symm.trans (mem_rankLayer_iff.mp x.2)⟩⟩
+    ⟨fun i ↦ (x.val i : ℕ), Combinatorics.mem_boundedWeakCompositions_iff.mpr
+      ⟨fun i ↦ Nat.le_of_lt_succ (x.val i).isLt,
+        (chainProdRank_def s x.val).symm.trans (mem_rankLayer_iff.mp x.property)⟩⟩
   invFun y :=
     ⟨fun i ↦
-        ⟨y.1 i, Nat.lt_succ_of_le ((Combinatorics.mem_boundedWeakCompositions_iff.mp y.2).1 i)⟩,
+        ⟨y.val i, Nat.lt_succ_of_le
+            ((Combinatorics.mem_boundedWeakCompositions_iff.mp y.property).1 i)⟩,
       mem_rankLayer_iff.mpr ((chainProdRank_def s _).trans
-        (Combinatorics.mem_boundedWeakCompositions_iff.mp y.2).2)⟩
+        (Combinatorics.mem_boundedWeakCompositions_iff.mp y.property).2)⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp]
 theorem rankLayerChainProdEquivBoundedWeakCompositions_apply (s : ι → ℕ) (k : ℕ)
     (x : rankLayer (chainProdRank s) k) (i : ι) :
-    (rankLayerChainProdEquivBoundedWeakCompositions s k x).1 i = (x.1 i : ℕ) :=
+    (rankLayerChainProdEquivBoundedWeakCompositions s k x).val i = (x.val i : ℕ) :=
   rfl
 
 @[simp]
 theorem rankLayerChainProdEquivBoundedWeakCompositions_symm_apply (s : ι → ℕ) (k : ℕ)
     (y : Combinatorics.boundedWeakCompositions s k) (i : ι) :
-    ((rankLayerChainProdEquivBoundedWeakCompositions s k).symm y).1 i =
-      ⟨y.1 i, Nat.lt_succ_of_le ((Combinatorics.mem_boundedWeakCompositions_iff.mp y.2).1 i)⟩ :=
+    ((rankLayerChainProdEquivBoundedWeakCompositions s k).symm y).val i =
+      ⟨y.val i, Nat.lt_succ_of_le
+          ((Combinatorics.mem_boundedWeakCompositions_iff.mp y.property).1 i)⟩ :=
   rfl
 
 /-- Exact cardinality equality between the `k`-th rank layer of `(i : ι) → Fin (s i + 1)` and
@@ -511,10 +519,11 @@ private lemma card_inter_le_of_isChain_isChainFree {α : Type*} [PartialOrder α
   let S := A ∩ C
   have hS_chain : IsChain (· ≤ ·) (S : Set α) := hC.mono fun _ hx ↦ (Finset.mem_inter.mp hx).2
   let instLin : LinearOrder S :=
-    { le := fun x y ↦ x.1 ≤ y.1, lt := fun x y ↦ x.1 < y.1
+    { le := fun x y ↦ x.val ≤ y.val, lt := fun x y ↦ x.val < y.val
       le_refl := fun _ ↦ le_rfl, le_trans := fun _ _ _ ↦ le_trans
       le_antisymm := fun _ _ h1 h2 ↦ Subtype.ext (le_antisymm h1 h2)
-      le_total := fun x y ↦ (eq_or_ne x.1 y.1).elim (fun h ↦ Or.inl h.le) (hS_chain x.2 y.2)
+      le_total := fun x y ↦ (eq_or_ne x.val y.val).elim (fun h ↦ Or.inl h.le)
+          (hS_chain x.property y.property)
       lt_iff_le_not_ge := fun _ _ ↦ lt_iff_le_not_ge
       toDecidableLE := fun _ _ ↦ Classical.propDecidable _
       toDecidableEq := fun _ _ ↦ Classical.propDecidable _
@@ -522,11 +531,11 @@ private lemma card_inter_le_of_isChain_isChainFree {α : Type*} [PartialOrder α
   let S' : Finset S := S.attach
   have hcardS' : #S' = #(A ∩ C) := Finset.card_attach (s := S)
   let iso : Fin #S' ≃o { x : S // x ∈ S' } := Finset.orderIsoOfFin S' rfl
-  let emb : Fin (r + 1) → α := fun i ↦ (iso ⟨i.val, by omega⟩).1.1
+  let emb : Fin (r + 1) → α := fun i ↦ (iso ⟨i.val, by omega⟩).val.val
   have hmono : StrictMono emb := fun i j hij ↦
     iso.strictMono (show (⟨i.val, _⟩ : Fin #S') < ⟨j.val, _⟩ from hij)
   obtain ⟨i, hi⟩ := Set.isChainFree_iff.mp hA emb hmono
-  exact hi (Finset.mem_coe.mpr (Finset.mem_inter.mp (iso ⟨i.val, by omega⟩).1.2).1)
+  exact hi (Finset.mem_coe.mpr (Finset.mem_inter.mp (iso ⟨i.val, by omega⟩).val.property).1)
 
 end ChainInter
 
@@ -605,29 +614,29 @@ theorem IsSymmetricChainDecomp.card_rankLayer_le_middle (h𝒞 : IsSymmetricChai
 /-- Both `N / 2` and `(N + 1) / 2` are modes of the rank-layer cardinality sequence
 `k ↦ #(rankLayer ρ k)` on `Fin (N + 1)`. -/
 theorem IsSymmetricChainDecomp.isModeOfFin_card_rankLayer (h𝒞 : IsSymmetricChainDecomp ρ N 𝒞) :
-    IsModeOfFin (fun k : Fin (N + 1) ↦ #(rankLayer ρ k.1)) ⟨N / 2, by omega⟩ ∧
-      IsModeOfFin (fun k : Fin (N + 1) ↦ #(rankLayer ρ k.1)) ⟨(N + 1) / 2, by omega⟩ := by
+    IsModeOfFin (fun k : Fin (N + 1) ↦ #(rankLayer ρ k.val)) ⟨N / 2, by omega⟩ ∧
+      IsModeOfFin (fun k : Fin (N + 1) ↦ #(rankLayer ρ k.val)) ⟨(N + 1) / 2, by omega⟩ := by
   refine ⟨⟨fun i j hij hjk ↦ h𝒞.card_rankLayer_mono_le_half hij hjk,
       fun i j hki hij ↦ h𝒞.card_rankLayer_anti_ge_half hki hij (Nat.le_of_lt_succ j.isLt)⟩,
     ⟨fun i j hij hjk ↦ ?_, fun i j hki hij ↦ ?_⟩⟩
   · dsimp only
-    have hij' : i.1 ≤ j.1 := Fin.val_le_of_le hij
-    have hjk' : j.1 ≤ (N + 1) / 2 := Fin.val_le_of_le hjk
-    rcases le_or_gt j.1 (N / 2) with hj_le | hj_gt
+    have hij' : i.val ≤ j.val := Fin.val_le_of_le hij
+    have hjk' : j.val ≤ (N + 1) / 2 := Fin.val_le_of_le hjk
+    rcases le_or_gt j.val (N / 2) with hj_le | hj_gt
     · exact h𝒞.card_rankLayer_mono_le_half hij' hj_le
-    · have hj_leN : j.1 ≤ N := Nat.le_of_lt_succ j.isLt
-      have hj_eq : j.1 = (N + 1) / 2 := by omega
-      rcases show i.1 ≤ N / 2 ∨ i.1 = (N + 1) / 2 by omega with hi_half | hi_eq
+    · have hj_leN : j.val ≤ N := Nat.le_of_lt_succ j.isLt
+      have hj_eq : j.val = (N + 1) / 2 := by omega
+      rcases show i.val ≤ N / 2 ∨ i.val = (N + 1) / 2 by omega with hi_half | hi_eq
       · rw [h𝒞.card_rankLayer_symm hj_leN]
         exact h𝒞.card_rankLayer_mono_le_half (by omega) (by omega)
       · rw [hi_eq, hj_eq]
-  · have hki' : (N + 1) / 2 ≤ i.1 := Fin.val_le_of_le hki
+  · have hki' : (N + 1) / 2 ≤ i.val := Fin.val_le_of_le hki
     exact h𝒞.card_rankLayer_anti_ge_half (by omega) hij (Nat.le_of_lt_succ j.isLt)
 
 /-- Any symmetric chain decomposition witnesses unimodality (`IsUnimodalFin`) of the rank-layer
 cardinality sequence `k ↦ #(rankLayer ρ k)` on `Fin (N + 1)`. -/
 theorem IsSymmetricChainDecomp.isUnimodalFin_card_rankLayer (h𝒞 : IsSymmetricChainDecomp ρ N 𝒞) :
-    IsUnimodalFin (fun k : Fin (N + 1) ↦ #(rankLayer ρ k.1)) :=
+    IsUnimodalFin (fun k : Fin (N + 1) ↦ #(rankLayer ρ k.val)) :=
   ⟨⟨N / 2, by omega⟩, h𝒞.isModeOfFin_card_rankLayer.1⟩
 
 /-- The number of chains in any symmetric chain decomposition equals `#(rankLayer ρ (N / 2))`. -/
@@ -1183,7 +1192,7 @@ theorem exists_isSymmetricChainDecomp_chainProd {ι : Type*} [Fintype ι] [Decid
 `(i : ι) → Fin (s i + 1)`. -/
 theorem isUnimodalFin_card_rankLayer_chainProd {ι : Type*} [Fintype ι] [DecidableEq ι]
     (s : ι → ℕ) :
-    IsUnimodalFin (fun k : Fin ((∑ i, s i) + 1) ↦ #(rankLayer (chainProdRank s) k.1)) := by
+    IsUnimodalFin (fun k : Fin ((∑ i, s i) + 1) ↦ #(rankLayer (chainProdRank s) k.val)) := by
   obtain ⟨𝒞, h𝒞⟩ := exists_isSymmetricChainDecomp_chainProd s
   exact h𝒞.isUnimodalFin_card_rankLayer
 

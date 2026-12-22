@@ -472,7 +472,7 @@ theorem critProb_rsw_half_bridge_ge {w : ℕ} (hw : 1 ≤ w) (m : ℕ) :
     | none => false
   let I : Finset (List HexDirEdge) :=
     (Finset.univ.image fun f ↦ lc (ext f)).filter fun W ↦ hits W = true
-  have hlc_ext : ∀ σ, lc (ext fun p ↦ σ p.1) = lc σ := by
+  have hlc_ext : ∀ σ, lc (ext fun p ↦ σ p.val) = lc σ := by
     intro σ
     refine lowestCrossingWalk_eq_of_eqOn_exploredFaces heL fun u hu ↦ ?_
     have huR1 : u ∈ R₁ := (mem_exploredFaces_iff.mp hu).2
@@ -495,7 +495,7 @@ theorem critProb_rsw_half_bridge_ge {w : ℕ} (hw : 1 ≤ w) (m : ℕ) :
       Finset.mem_univ, true_and]
     constructor
     · intro hσ
-      exact ⟨lc σ, ⟨⟨fun p ↦ σ p.1, hlc_ext σ⟩, (hhits_lc σ).mpr hσ⟩, rfl⟩
+      exact ⟨lc σ, ⟨⟨fun p ↦ σ p.val, hlc_ext σ⟩, (hhits_lc σ).mpr hσ⟩, rfl⟩
     · rintro ⟨W₀, ⟨_, hhit⟩, rfl⟩
       exact (hhits_lc σ).mp hhit
   have hdisjF : Set.PairwiseDisjoint (I : Set (List HexDirEdge)) F := by

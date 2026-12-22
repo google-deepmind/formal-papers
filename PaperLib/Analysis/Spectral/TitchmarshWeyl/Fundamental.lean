@@ -55,6 +55,12 @@ $\lambda \in \mathbb{C}$) with locally integrable real potential $V \in L^1_{\ma
 * `TitchmarshWeyl.thetaSol_zero_zero`, `TitchmarshWeyl.phiSol_zero_zero`,
   `TitchmarshWeyl.thetaSol_zero_sq`, `TitchmarshWeyl.phiSol_zero_sq`,
   `TitchmarshWeyl.thetaSol_sub_mul_phiSol_zero_neg_sq`: free-particle ($V = 0$) witnesses.
+
+## References
+
+* Matthias Ehrhardt, Chunxiong Zheng, *Absorbing Boundary Conditions for Variable Potential
+  Schr\"odinger Equations via Titchmarsh-Weyl Theory*, arXiv:2408.00671 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

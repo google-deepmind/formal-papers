@@ -6,7 +6,12 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LinearAlgebra.Matrix.MaximalMinor
 import Mathlib.Analysis.InnerProductSpace.Orthonormal
 import TauCeti.Algebra.Module.ZLattice.Covolume
-import TauCeti.LinearAlgebra.Matrix.Gram
+import TauCeti.LinearAlgebra.Matrix.Gram.Basic
+import TauCeti.LinearAlgebra.Matrix.Gram.Completion
+import TauCeti.LinearAlgebra.Matrix.Gram.ConstantOffDiagonal
+import TauCeti.LinearAlgebra.Matrix.Gram.Powers
+import TauCeti.LinearAlgebra.Matrix.Gram.RCLike
+import TauCeti.LinearAlgebra.Matrix.Gram.TightFrame
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.NumberTheory.GeometryOfNumbers.SupNormMinima
 import TauCeti.NumberTheory.Height.Arakelov.BombieriVaaler
@@ -45,6 +50,8 @@ spans the rational kernel of a unimodular row matrix `A`.
 * J. W. S. Cassels, *An Introduction to the Geometry of Numbers*, Springer, 1959, Chapter III.
 * E. Bombieri and J. D. Vaaler, *On Siegel's lemma*, Invent. Math. **73** (1983), 11–32,
   doi:10.1007/BF01393823.
+* Vaibhav Krishan, Sundar Vishwanathan, *Degree Lower Bounds for Torus Polynomials and
+  $MAJORITY$ vs $ACC^0$*, arXiv:2607.12346 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

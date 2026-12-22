@@ -37,6 +37,12 @@ on `k ^ 2 + 4`).
 * `LinearRecurrence.not_exists_kFib_kLucas_neg_one_eq_one`,
   `LinearRecurrence.not_exists_kFib_kLucas_neg_one_eq_one_three`: sharpness witnesses showing that
   `1 ≤ k` cannot be omitted in the nonnegative Richaud--Degert Pell parameterizations.
+
+## References
+
+* Gérsica Freitas, Jean Lelis, Elaine Silva, *A Jacobi Symbol Criterion Involving $k$-Fibonacci
+  and $k$-Lucas numbers and Integer Points on Elliptic Curves*, arXiv:2203.11755 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

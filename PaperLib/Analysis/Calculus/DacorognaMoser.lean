@@ -44,6 +44,12 @@ Moser's time-dependent flow method.
 * `exists_diffeomorph_det_fderiv_eq`: the Dacorogna–Moser theorem for smooth positive densities
   equal to `1` outside a compact subset of a bounded connected open domain, constructed directly via
   Moser's flow and Liouville–Jacobi determinant differentiation.
+
+## References
+
+* Paweł Goldstein, Zofia Grochulska, Piotr Hajłasz, *Constructing diffeomorphisms and
+  homeomorphisms with prescribed derivative*, arXiv:2312.13078 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -425,14 +431,14 @@ private theorem exists_connected_openBox_cover {n : ℕ}
       (boxOverlapGraph (fun j ↦ openBox (a j) (b j))).Connected := by
   let BoxData := {p : (Fin n → ℝ) × (Fin n → ℝ) // (∀ i, p.1 i < p.2 i) ∧ openBox p.1 p.2 ⊆ Ω}
   let G : SimpleGraph BoxData :=
-    { Adj := fun p q ↦ p ≠ q ∧ (openBox p.1.1 p.1.2 ∩ openBox q.1.1 q.1.2).Nonempty
+    { Adj := fun p q ↦ p ≠ q ∧ (openBox p.val.1 p.val.2 ∩ openBox q.val.1 q.val.2).Nonempty
       symm := ⟨fun _ _ h ↦ ⟨h.1.symm, inter_comm _ _ ▸ h.2⟩⟩
       loopless := ⟨fun _ h ↦ h.1 rfl⟩ }
   obtain ⟨x₀, hx₀K⟩ := hKne
   obtain ⟨a₀, b₀, hab₀, hx₀B, hB₀Ω⟩ := exists_openBox_subset_of_isOpen hΩ (hKΩ hx₀K)
   let p₀ : BoxData := ⟨(a₀, b₀), hab₀, hB₀Ω⟩
   let U : Set (EuclideanSpace ℝ (Fin n)) :=
-    ⋃ p : {p : BoxData // G.Reachable p₀ p}, openBox p.1.1.1 p.1.1.2
+    ⋃ p : {p : BoxData // G.Reachable p₀ p}, openBox p.val.val.1 p.val.val.2
   have hU_open : IsOpen U := isOpen_iUnion fun _ ↦ isOpen_openBox _ _
   have hx₀U : x₀ ∈ U := mem_iUnion.2 ⟨⟨p₀, SimpleGraph.Reachable.refl p₀⟩, hx₀B⟩
   have hdiff_open : IsOpen (Ω \ U) := by
@@ -451,23 +457,24 @@ private theorem exists_connected_openBox_cover {n : ℕ}
       (fun z _ ↦ by by_cases hzU : z ∈ U <;> tauto) ⟨x₀, hKΩ hx₀K, hx₀U⟩ ⟨y, hyΩ, hyΩ, hyU⟩
     exact hz.2.2 hz.1
   obtain ⟨s, hs⟩ := hK.elim_finite_subcover
-    (fun p : {p : BoxData // G.Reachable p₀ p} ↦ openBox p.1.1.1 p.1.1.2)
-    (fun p ↦ isOpen_openBox p.1.1.1 p.1.1.2) (hKΩ.trans hΩU)
+    (fun p : {p : BoxData // G.Reachable p₀ p} ↦ openBox p.val.val.1 p.val.val.2)
+    (fun p ↦ isOpen_openBox p.val.val.1 p.val.val.2) (hKΩ.trans hΩU)
   classical
-  let w : ∀ p : {p : BoxData // G.Reachable p₀ p}, G.Walk p₀ p.1 := fun p ↦ p.2.some
+  let w : ∀ p : {p : BoxData // G.Reachable p₀ p}, G.Walk p₀ p.val := fun p ↦ p.property.some
   let V : Finset BoxData := insert p₀ (s.biUnion fun p ↦ (w p).support.toFinset)
   have hp₀V : p₀ ∈ V := Finset.mem_insert_self _ _
   have hM : 0 < V.card := Finset.card_pos.mpr ⟨p₀, hp₀V⟩
   let e : V ≃ Fin V.card := Fintype.equivFinOfCardEq (Fintype.card_coe V)
-  let a : Fin V.card → Fin n → ℝ := fun j ↦ (e.symm j).1.1.1
-  let b : Fin V.card → Fin n → ℝ := fun j ↦ (e.symm j).1.1.2
-  refine ⟨V.card, hM, a, b, fun j i ↦ (e.symm j).1.2.1 i, fun j ↦ (e.symm j).1.2.2, ?_, ?_⟩
+  let a : Fin V.card → Fin n → ℝ := fun j ↦ (e.symm j).val.val.1
+  let b : Fin V.card → Fin n → ℝ := fun j ↦ (e.symm j).val.val.2
+  refine ⟨V.card, hM, a, b, fun j i ↦ (e.symm j).val.property.1 i, fun j ↦
+      (e.symm j).val.property.2, ?_, ?_⟩
   · intro x hx; rcases mem_iUnion₂.1 (hs hx) with ⟨p, hps, hxp⟩
-    have hpV : p.1 ∈ V := Finset.mem_insert_of_mem
+    have hpV : p.val ∈ V := Finset.mem_insert_of_mem
       (Finset.mem_biUnion.2 ⟨p, hps, List.mem_toFinset.2 (w p).end_mem_support⟩)
-    exact mem_iUnion.2 ⟨e ⟨p.1, hpV⟩, by simpa [a, b] using hxp⟩
+    exact mem_iUnion.2 ⟨e ⟨p.val, hpV⟩, by simpa [a, b] using hxp⟩
   · have hreachV (q : V) : (G.induce (V : Set BoxData)).Reachable ⟨p₀, hp₀V⟩ q := by
-      rcases Finset.mem_insert.1 q.2 with hqp | hqs
+      rcases Finset.mem_insert.1 q.property with hqp | hqs
       · rw [show q = ⟨p₀, hp₀V⟩ from Subtype.ext hqp]
       · rcases Finset.mem_biUnion.1 hqs with ⟨p, hps, hqsupp⟩
         exact induWalk_reachable_of_support G (V : Set BoxData) (w p)
@@ -1024,10 +1031,8 @@ theorem exists_diffeomorph_det_fderiv_eq {n : ℕ}
     fun ⟨t₁, x₁⟩ ⟨t₂, x₂⟩ ↦ by
       simpa [TauCeti.timeDependentSuspension_apply, Prod.edist_eq] using hCw (t₁, x₁) (t₂, x₂)
   let φ := TauCeti.timeDependentFlow w hSusp_lip
-  have hφ_smooth (s t : ℝ) : ContDiff ℝ ∞ (φ s t) := by
-    rw [contDiff_infty]; intro k
-    exact ((TauCeti.contDiff_timeDependentFlow hSusp_lip k (hw_smooth.of_le (mod_cast le_top))).comp
-      ((contDiff_const (c := (s, t))).prodMk contDiff_id)).of_le (by exact_mod_cast Nat.le_succ k)
+  have hφ_smooth (s t : ℝ) : ContDiff ℝ ∞ (φ s t) :=
+    TauCeti.contDiff_timeDependentFlow_apply hSusp_lip hw_smooth s t
   let Ψ : EuclideanSpace ℝ (Fin n) ≃ₘ⟮𝓘(ℝ, EuclideanSpace ℝ (Fin n)),
       𝓘(ℝ, EuclideanSpace ℝ (Fin n))⟯ EuclideanSpace ℝ (Fin n) :=
     { toFun := φ 1 0, invFun := φ 0 1

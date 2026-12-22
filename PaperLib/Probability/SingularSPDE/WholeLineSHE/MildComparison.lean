@@ -110,28 +110,28 @@ private lemma trotter_weighted_diff_le {μ : Measure Ω} {ℱ : Filtration ℝ m
     (hU_bd k hk x).1.sub (hZ_bd (trotterIdxTime hT N k) x).1
   -- Weighted sup M_N
   let val : Fin (N + 2) → ℝ → ℝ := fun m x ↦
-    Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) * ∫ om, D m.1 (om, x) ^ 2 ∂μ
+    Real.exp (-β₁ * trotterTime T N m.val - w * |x|) * ∫ om, D m.val (om, x) ^ 2 ∂μ
   let S : Set ℝ := {r : ℝ | ∃ m : Fin (N + 2), ∃ x : ℝ, r = val m x}
   have hS_ne : S.Nonempty := ⟨val ⟨0, Nat.zero_lt_succ _⟩ 0, ⟨⟨0, _⟩, 0, rfl⟩⟩
   have hval_bd : ∀ (m : Fin (N + 2)) (x : ℝ), val m x ≤ 2 * Cunif + 2 * C := fun m x ↦ by
-    have hm : m.1 ≤ N + 1 := Nat.lt_succ_iff.mp m.2
-    have hsq : ∫ om, D m.1 (om, x) ^ 2 ∂μ ≤
+    have hm : m.val ≤ N + 1 := Nat.lt_succ_iff.mp m.isLt
+    have hsq : ∫ om, D m.val (om, x) ^ 2 ∂μ ≤
         2 * Cunif * Real.exp (c₀ * |x|) + 2 * C * Real.exp (c * |x|) := by
-      have hint_u : Integrable (fun om ↦ 2 * U m.1 (om, x) ^ 2) μ :=
-        (hU_bd m.1 hm x).1.integrable_sq.const_mul 2
-      have hint_z : Integrable (fun om ↦ 2 * Zgrid m.1 (om, x) ^ 2) μ :=
+      have hint_u : Integrable (fun om ↦ 2 * U m.val (om, x) ^ 2) μ :=
+        (hU_bd m.val hm x).1.integrable_sq.const_mul 2
+      have hint_z : Integrable (fun om ↦ 2 * Zgrid m.val (om, x) ^ 2) μ :=
         (hZ_bd _ x).1.integrable_sq.const_mul 2
-      have h1 : ∫ om, D m.1 (om, x) ^ 2 ∂μ ≤
-          ∫ om, (2 * U m.1 (om, x) ^ 2 + 2 * Zgrid m.1 (om, x) ^ 2) ∂μ :=
-        integral_mono (hD_lp m.1 hm x).integrable_sq (hint_u.add hint_z) fun om ↦ by
+      have h1 : ∫ om, D m.val (om, x) ^ 2 ∂μ ≤
+          ∫ om, (2 * U m.val (om, x) ^ 2 + 2 * Zgrid m.val (om, x) ^ 2) ∂μ :=
+        integral_mono (hD_lp m.val hm x).integrable_sq (hint_u.add hint_z) fun om ↦ by
           dsimp only [D]
-          have h0 : 0 ≤ (U m.1 (om, x) + Zgrid m.1 (om, x)) ^ 2 := sq_nonneg _
-          have hid : (U m.1 (om, x) - Zgrid m.1 (om, x)) ^ 2 +
-              (U m.1 (om, x) + Zgrid m.1 (om, x)) ^ 2 =
-              2 * U m.1 (om, x) ^ 2 + 2 * Zgrid m.1 (om, x) ^ 2 := by ring
+          have h0 : 0 ≤ (U m.val (om, x) + Zgrid m.val (om, x)) ^ 2 := sq_nonneg _
+          have hid : (U m.val (om, x) - Zgrid m.val (om, x)) ^ 2 +
+              (U m.val (om, x) + Zgrid m.val (om, x)) ^ 2 =
+              2 * U m.val (om, x) ^ 2 + 2 * Zgrid m.val (om, x) ^ 2 := by ring
           linarith
       rw [integral_add hint_u hint_z, integral_const_mul, integral_const_mul] at h1
-      linarith [(hU_bd m.1 hm x).2, (hZ_bd (trotterIdxTime hT N m.1) x).2]
+      linarith [(hU_bd m.val hm x).2, (hZ_bd (trotterIdxTime hT N m.val) x).2]
     have hsum : 2 * Cunif * Real.exp (c₀ * |x|) + 2 * C * Real.exp (c * |x|) ≤
         (2 * Cunif + 2 * C) * Real.exp (w * |x|) := by
       have e1 : Real.exp (c₀ * |x|) ≤ Real.exp (w * |x|) :=
@@ -143,17 +143,17 @@ private lemma trotter_weighted_diff_le {μ : Measure Ω} {ℱ : Filtration ℝ m
             add_le_add (mul_le_mul_of_nonneg_left e1 (by positivity))
               (mul_le_mul_of_nonneg_left e2 (by positivity))
         _ = (2 * Cunif + 2 * C) * Real.exp (w * |x|) := by ring
-    have hexp_mul : Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) * Real.exp (w * |x|) ≤ 1 := by
+    have hexp_mul : Real.exp (-β₁ * trotterTime T N m.val - w * |x|) * Real.exp (w * |x|) ≤ 1 := by
       rw [← Real.exp_add]
       refine Real.exp_le_one_iff.mpr ?_
-      have : 0 ≤ β₁ * trotterTime T N m.1 := mul_nonneg hβ₁_pos.le (trotterTime_nonneg hT N m.1)
+      have : 0 ≤ β₁ * trotterTime T N m.val := mul_nonneg hβ₁_pos.le (trotterTime_nonneg hT N m.val)
       linarith
     dsimp only [val]
-    calc Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) * ∫ om, D m.1 (om, x) ^ 2 ∂μ
-        ≤ Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) *
+    calc Real.exp (-β₁ * trotterTime T N m.val - w * |x|) * ∫ om, D m.val (om, x) ^ 2 ∂μ
+        ≤ Real.exp (-β₁ * trotterTime T N m.val - w * |x|) *
             ((2 * Cunif + 2 * C) * Real.exp (w * |x|)) :=
           mul_le_mul_of_nonneg_left (hsq.trans hsum) (Real.exp_pos _).le
-      _ = (2 * Cunif + 2 * C) * (Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) *
+      _ = (2 * Cunif + 2 * C) * (Real.exp (-β₁ * trotterTime T N m.val - w * |x|) *
             Real.exp (w * |x|)) := by ring
       _ ≤ (2 * Cunif + 2 * C) * 1 := mul_le_mul_of_nonneg_left hexp_mul (by positivity)
       _ = 2 * Cunif + 2 * C := mul_one _
@@ -184,53 +184,53 @@ private lemma trotter_weighted_diff_le {μ : Measure Ω} {ℱ : Filtration ℝ m
   have hstep_all : ∀ (m : Fin (N + 2)) (x : ℝ),
       val m x ≤ (1 / 2 : ℝ) * M + 4 * η + 2 * Crem * trotterSigmaSq lam T N := by
     intro m x
-    have hmT : m.1 ≤ N + 1 := Nat.lt_succ_iff.mp m.2
-    rcases Nat.eq_zero_or_pos m.1 with hm0 | hm_pos
-    · have hae0 : ∀ᵐ om ∂μ, D m.1 (om, x) = 0 := by
+    have hmT : m.val ≤ N + 1 := Nat.lt_succ_iff.mp m.isLt
+    rcases Nat.eq_zero_or_pos m.val with hm0 | hm_pos
+    · have hae0 : ∀ᵐ om ∂μ, D m.val (om, x) = 0 := by
         filter_upwards [hU₀_eq] with om hom
         dsimp only [D, Zgrid]
         have hidx : trotterIdxTime hT N 0 = ⟨0, ⟨le_rfl, hT.le⟩⟩ := by
           ext; rw [trotterIdxTime_val hT (Nat.zero_le _), trotterTime_zero]
         rw [hm0, hU0, hidx, hom x, sub_self]
-      have hint0 : ∫ om, D m.1 (om, x) ^ 2 ∂μ = 0 := by
+      have hint0 : ∫ om, D m.val (om, x) ^ 2 ∂μ = 0 := by
         refine integral_eq_zero_of_ae ?_
         filter_upwards [hae0] with om hom
         rw [hom, zero_pow two_ne_zero]; rfl
       dsimp only [val]; rw [hint0, mul_zero]; positivity
-    · let tm : Icc (0 : ℝ) T := trotterIdxTime hT N m.1
-      have htm_val : tm.1 = trotterTime T N m.1 := trotterIdxTime_val hT hmT
-      have htm_pos : 0 < tm.1 := by
+    · let tm : Icc (0 : ℝ) T := trotterIdxTime hT N m.val
+      have htm_val : tm.val = trotterTime T N m.val := trotterIdxTime_val hT hmT
+      have htm_pos : 0 < tm.val := by
         rw [htm_val, trotterTime_def]; exact mul_pos (Nat.cast_pos.mpr hm_pos) hdt_pos
-      let Hdisc := trotterWalshIntegrand T α lam N m.1 U x
-      let HZdisc := trotterWalshIntegrand T α lam N m.1 Zgrid x
+      let Hdisc := trotterWalshIntegrand T α lam N m.val U x
+      let HZdisc := trotterWalshIntegrand T α lam N m.val Zgrid x
       let Hcont := lineSheMildIntegrand α lam Z tm x
-      obtain ⟨Rem, hpred_disc, hRem_lp, hRem_bd, hUm_ae⟩ := hU_eq m.1 hmT hm_pos x
+      obtain ⟨Rem, hpred_disc, hRem_lp, hRem_bd, hUm_ae⟩ := hU_eq m.val hmT hm_pos x
       obtain ⟨hpred_cont, hZm_ae⟩ := hZ.mild_eq tm htm_pos x
       have hpred_sub : IsLinePredictableWalshIntegrand μ ℱ T (Hdisc - Hcont) :=
         hpred_disc.sub hpred_cont
       have hJsub : J (Hdisc - Hcont) =ᵐ[μ] J Hdisc - J Hcont :=
         hJ.map_sub hpred_disc hpred_cont
-      have hD_eq : ∀ᵐ om ∂μ, D m.1 (om, x) = (J Hdisc om - J Hcont om) + Rem om := by
+      have hD_eq : ∀ᵐ om ∂μ, D m.val (om, x) = (J Hdisc om - J Hcont om) + Rem om := by
         filter_upwards [hUm_ae, hZm_ae, hU₀_eq] with om h1 h2 h0
-        have hP_eq : lineHeatPropagator α (trotterTime T N m.1) (fun y ↦ U₀ (om, y)) x =
-            lineHeatPropagator α tm.1 (Z om ⟨0, ⟨le_rfl, tm.2.1.trans tm.2.2⟩⟩) x :=
+        have hP_eq : lineHeatPropagator α (trotterTime T N m.val) (fun y ↦ U₀ (om, y)) x =
+            lineHeatPropagator α tm.val (Z om ⟨0, ⟨le_rfl, tm.property.1.trans tm.property.2⟩⟩) x :=
           congrArg₂ (fun r f ↦ lineHeatPropagator α r f x) htm_val.symm (funext fun y ↦ h0 y)
         dsimp only [D, Zgrid] at *
-        have h1' : U m.1 (om, x) = lineHeatPropagator α (trotterTime T N m.1)
+        have h1' : U m.val (om, x) = lineHeatPropagator α (trotterTime T N m.val)
             (fun y ↦ U₀ (om, y)) x + J Hdisc om + Rem om := h1
-        have h2' : Z om tm x = lineHeatPropagator α tm.1
-            (Z om ⟨0, ⟨le_rfl, tm.2.1.trans tm.2.2⟩⟩) x + J Hcont om := h2
+        have h2' : Z om tm x = lineHeatPropagator α tm.val
+            (Z om ⟨0, ⟨le_rfl, tm.property.1.trans tm.property.2⟩⟩) x + J Hcont om := h2
         linarith
       have hJdiff_lp : MemLp (fun om ↦ J Hdisc om - J Hcont om) 2 μ :=
         (hJ.isometry _ hpred_disc).1.sub (hJ.isometry _ hpred_cont).1
-      have hD_split : ∫ om, D m.1 (om, x) ^ 2 ∂μ ≤
+      have hD_split : ∫ om, D m.val (om, x) ^ 2 ∂μ ≤
           2 * (∫ om, (J Hdisc om - J Hcont om) ^ 2 ∂μ) + 2 * ∫ om, Rem om ^ 2 ∂μ := by
         have hint1 : Integrable (fun om ↦ 2 * (J Hdisc om - J Hcont om) ^ 2) μ :=
           hJdiff_lp.integrable_sq.const_mul 2
         have hint2 : Integrable (fun om ↦ 2 * Rem om ^ 2) μ := hRem_lp.integrable_sq.const_mul 2
-        have hle : ∫ om, D m.1 (om, x) ^ 2 ∂μ ≤
+        have hle : ∫ om, D m.val (om, x) ^ 2 ∂μ ≤
             ∫ om, (2 * (J Hdisc om - J Hcont om) ^ 2 + 2 * Rem om ^ 2) ∂μ :=
-          integral_mono_ae (hD_lp m.1 hmT x).integrable_sq (hint1.add hint2)
+          integral_mono_ae (hD_lp m.val hmT x).integrable_sq (hint1.add hint2)
             (hD_eq.mono fun om hom ↦ by
               dsimp only [Pi.add_apply]
               rw [hom]
@@ -258,9 +258,9 @@ private lemma trotter_weighted_diff_le {μ : Measure Ω} {ℱ : Filtration ℝ m
         exact ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ sq_nonneg _)
       -- Measurability of Hdisc, HZdisc, Hcont
       have hHdisc_m : Measurable (Function.uncurry Hdisc) :=
-        measurable_trotterWalshIntegrand N m.1 (fun k hk ↦ hU_m_amb k (hk.le.trans hmT)) x
+        measurable_trotterWalshIntegrand N m.val (fun k hk ↦ hU_m_amb k (hk.le.trans hmT)) x
       have hHZdisc_m : Measurable (Function.uncurry HZdisc) :=
-        measurable_trotterWalshIntegrand N m.1 (fun k _ ↦ hZgrid_m k) x
+        measurable_trotterWalshIntegrand N m.val (fun k _ ↦ hZgrid_m k) x
       have hHcont_m : Measurable (Function.uncurry Hcont) :=
         measurable_lineSheMildIntegrand α lam hZ.measurable tm x
       -- Split (Hdisc - Hcont)^2 ≤ 2 * (Hdisc - HZdisc)^2 + 2 * (HZdisc - Hcont)^2
@@ -297,9 +297,9 @@ private lemma trotter_weighted_diff_le {μ : Measure Ω} {ℱ : Filtration ℝ m
           _ = _ := by
                 rw [lintegral_add_left m12, lintegral_const_mul _ m1, lintegral_const_mul _ m2]
       -- Identify Hdisc - HZdisc = trotterWalshIntegrand D a.e. in om
-      have hae_intU : ∀ᵐ om ∂μ, ∀ k ∈ Finset.range m.1, ∀ j : Fin (2 * (N + 1)),
+      have hae_intU : ∀ᵐ om ∂μ, ∀ k ∈ Finset.range m.val, ∀ j : Fin (2 * (N + 1)),
           IntegrableOn (fun y' ↦
-            lineHeatKernel α (trotterTime T N m.1 - trotterTime T N k) (x - y') *
+            lineHeatKernel α (trotterTime T N m.val - trotterTime T N k) (x - y') *
               U k (om, y')) (trotterCell T N j) := by
         simp_rw [← Finset.mem_coe]
         rw [ae_ball_iff (Finset.countable_toSet _)]
@@ -307,28 +307,28 @@ private lemma trotter_weighted_diff_le {μ : Measure Ω} {ℱ : Filtration ℝ m
         rw [Finset.mem_coe] at hk
         rw [ae_all_iff]
         intro j
-        have hkm : k < m.1 := Finset.mem_range.mp hk
+        have hkm : k < m.val := Finset.mem_range.mp hk
         have hkT : k ≤ N + 1 := hkm.le.trans hmT
-        have hr : 0 < trotterTime T N m.1 - trotterTime T N k := by
-          rw [trotterTime_sub N m.1 k hkm.le]
+        have hr : 0 < trotterTime T N m.val - trotterTime T N k := by
+          rw [trotterTime_sub N m.val k hkm.le]
           exact mul_pos (Nat.cast_pos.mpr (by omega)) hdt_pos
         have hKm : Measurable (fun p : Ω × ℝ ↦
-            lineHeatKernel α (trotterTime T N m.1 - trotterTime T N k) (x - p.2) * U k p) :=
+            lineHeatKernel α (trotterTime T N m.val - trotterTime T N k) (x - p.2) * U k p) :=
           ((measurable_lineHeatKernel_sub_const x).comp measurable_snd).mul (hU_m_amb k hkT)
         have hfin_int : ∫⁻ om, (∫⁻ y' in trotterCell T N j, ENNReal.ofReal
-            ((lineHeatKernel α (trotterTime T N m.1 - trotterTime T N k) (x - y') *
+            ((lineHeatKernel α (trotterTime T N m.val - trotterTime T N k) (x - y') *
               U k (om, y')) ^ 2)) ∂μ < ∞ := by
           rw [lintegral_lintegral_swap (hKm.pow_const 2).ennreal_ofReal.aemeasurable]
           have hin : ∀ y' : ℝ, ∫⁻ om, ENNReal.ofReal
-              ((lineHeatKernel α (trotterTime T N m.1 - trotterTime T N k) (x - y') *
+              ((lineHeatKernel α (trotterTime T N m.val - trotterTime T N k) (x - y') *
                 U k (om, y')) ^ 2) ∂μ ≤
-              ENNReal.ofReal (lineHeatKernel α (trotterTime T N m.1 - trotterTime T N k)
+              ENNReal.ofReal (lineHeatKernel α (trotterTime T N m.val - trotterTime T N k)
                 (x - y') ^ 2 * (Cunif * Real.exp (c₀ * |y'|))) := fun y' ↦ by
             have hcongr : (∫⁻ om, ENNReal.ofReal
-                ((lineHeatKernel α (trotterTime T N m.1 - trotterTime T N k) (x - y') *
+                ((lineHeatKernel α (trotterTime T N m.val - trotterTime T N k) (x - y') *
                   U k (om, y')) ^ 2) ∂μ) =
                 ∫⁻ om, ENNReal.ofReal
-                  (lineHeatKernel α (trotterTime T N m.1 - trotterTime T N k) (x - y') ^ 2 *
+                  (lineHeatKernel α (trotterTime T N m.val - trotterTime T N k) (x - y') ^ 2 *
                     U k (om, y') ^ 2) ∂μ := lintegral_congr fun _ ↦ by congr 1; ring
             rw [hcongr, ← ofReal_integral_eq_lintegral_ofReal
               ((hU_bd k hkT y').1.integrable_sq.const_mul _) (.of_forall fun _ ↦ by positivity),
@@ -336,15 +336,15 @@ private lemma trotter_weighted_diff_le {μ : Measure Ω} {ℱ : Filtration ℝ m
             exact ENNReal.ofReal_le_ofReal
               (mul_le_mul_of_nonneg_left (hU_bd k hkT y').2 (sq_nonneg _))
           calc _ ≤ ∫⁻ y' : ℝ, ENNReal.ofReal
-                (lineHeatKernel α (trotterTime T N m.1 - trotterTime T N k) (x - y') ^ 2 *
+                (lineHeatKernel α (trotterTime T N m.val - trotterTime T N k) (x - y') ^ 2 *
                   (Cunif * Real.exp (c₀ * |y'|))) :=
               (setLIntegral_mono_ae' (by rw [trotterCell_def]; exact measurableSet_Ioc)
                 (.of_forall fun y' _ ↦ hin y')).trans (setLIntegral_le_lintegral _ _)
             _ = ENNReal.ofReal (∫ y' : ℝ,
-                  lineHeatKernel α (trotterTime T N m.1 - trotterTime T N k) (x - y') ^ 2 *
+                  lineHeatKernel α (trotterTime T N m.val - trotterTime T N k) (x - y') ^ 2 *
                     (Cunif * Real.exp (c₀ * |y'|))) := by
                 have hint : Integrable (fun y' : ℝ ↦
-                    lineHeatKernel α (trotterTime T N m.1 - trotterTime T N k) (x - y') ^ 2 *
+                    lineHeatKernel α (trotterTime T N m.val - trotterTime T N k) (x - y') ^ 2 *
                       (Cunif * Real.exp (c₀ * |y'|))) :=
                   ((integrable_lineHeatKernel_sq_mul_exp_abs hα hr c₀ x).const_mul Cunif).congr
                     (.of_forall fun _ ↦ by ring)
@@ -354,7 +354,7 @@ private lemma trotter_weighted_diff_le {μ : Measure Ω} {ℱ : Filtration ℝ m
         filter_upwards [ae_lt_top (Measurable.lintegral_prod_right'
           (hKm.pow_const 2).ennreal_ofReal) hfin_int.ne] with om hfin
         have hsq_int : IntegrableOn (fun y' ↦
-            (lineHeatKernel α (trotterTime T N m.1 - trotterTime T N k) (x - y') *
+            (lineHeatKernel α (trotterTime T N m.val - trotterTime T N k) (x - y') *
               U k (om, y')) ^ 2) (trotterCell T N j) := by
           refine ⟨((hKm.pow_const 2).comp
             (measurable_const.prodMk measurable_id)).aestronglyMeasurable, ?_⟩
@@ -362,7 +362,7 @@ private lemma trotter_weighted_diff_le {μ : Measure Ω} {ℱ : Filtration ℝ m
           exact hfin
         have hh_pos : 0 < trotterH T N := trotterH_pos hT N
         have hf_meas : AEStronglyMeasurable (fun y' ↦
-            lineHeatKernel α (trotterTime T N m.1 - trotterTime T N k) (x - y') *
+            lineHeatKernel α (trotterTime T N m.val - trotterTime T N k) (x - y') *
               U k (om, y')) (volume.restrict (Ioc (trotterCellLeft T N j)
                 (trotterCellLeft T N j + trotterH T N))) :=
           (hKm.comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable
@@ -371,36 +371,36 @@ private lemma trotter_weighted_diff_le {μ : Measure Ω} {ℱ : Filtration ℝ m
           (by simpa only [trotterCell_def] using hsq_int)).1
         simpa only [trotterCell_def] using hcs
       have hae_sub_eq : ∀ᵐ om ∂μ, ∀ z : ℝ × ℝ,
-          Hdisc z om - HZdisc z om = trotterWalshIntegrand T α lam N m.1 D x z om := by
+          Hdisc z om - HZdisc z om = trotterWalshIntegrand T α lam N m.val D x z om := by
         filter_upwards [hae_intU] with om hom z
-        change (∑ k ∈ Finset.range m.1, ∑ j : Fin (2 * (N + 1)),
+        change (∑ k ∈ Finset.range m.val, ∑ j : Fin (2 * (N + 1)),
             trotterKernel T N k j z * ((lam / trotterH T N) *
               ∫ y in trotterCell T N j,
-                lineHeatKernel α (trotterTime T N m.1 - trotterTime T N k) (x - y) *
+                lineHeatKernel α (trotterTime T N m.val - trotterTime T N k) (x - y) *
                   U k (om, y))) -
-          (∑ k ∈ Finset.range m.1, ∑ j : Fin (2 * (N + 1)),
+          (∑ k ∈ Finset.range m.val, ∑ j : Fin (2 * (N + 1)),
             trotterKernel T N k j z * ((lam / trotterH T N) *
               ∫ y in trotterCell T N j,
-                lineHeatKernel α (trotterTime T N m.1 - trotterTime T N k) (x - y) *
+                lineHeatKernel α (trotterTime T N m.val - trotterTime T N k) (x - y) *
                   Zgrid k (om, y))) =
-          ∑ k ∈ Finset.range m.1, ∑ j : Fin (2 * (N + 1)),
+          ∑ k ∈ Finset.range m.val, ∑ j : Fin (2 * (N + 1)),
             trotterKernel T N k j z * ((lam / trotterH T N) *
               ∫ y in trotterCell T N j,
-                lineHeatKernel α (trotterTime T N m.1 - trotterTime T N k) (x - y) *
+                lineHeatKernel α (trotterTime T N m.val - trotterTime T N k) (x - y) *
                   D k (om, y))
         rw [← Finset.sum_sub_distrib]
         refine Finset.sum_congr rfl fun k hk ↦ ?_
         rw [← Finset.sum_sub_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        have hkm : k < m.1 := Finset.mem_range.mp hk
-        have hr : 0 < trotterTime T N m.1 - trotterTime T N k := by
-          rw [trotterTime_sub N m.1 k hkm.le]
+        have hkm : k < m.val := Finset.mem_range.mp hk
+        have hr : 0 < trotterTime T N m.val - trotterTime T N k := by
+          rw [trotterTime_sub N m.val k hkm.le]
           exact mul_pos (Nat.cast_pos.mpr (by omega)) hdt_pos
         have hintZ : IntegrableOn (fun y' ↦
-            lineHeatKernel α (trotterTime T N m.1 - trotterTime T N k) (x - y') *
+            lineHeatKernel α (trotterTime T N m.val - trotterTime T N k) (x - y') *
               Zgrid k (om, y')) (trotterCell T N j) := by
           have hc : Continuous (fun y' ↦
-              lineHeatKernel α (trotterTime T N m.1 - trotterTime T N k) (x - y') *
+              lineHeatKernel α (trotterTime T N m.val - trotterTime T N k) (x - y') *
                 Z om (trotterIdxTime hT N k) y') :=
             (continuous_lineHeatKernel_sub_const hα hr x).mul
               (Z om (trotterIdxTime hT N k)).continuous
@@ -411,30 +411,30 @@ private lemma trotter_weighted_diff_le {μ : Measure Ω} {ℱ : Filtration ℝ m
         refine integral_congr_ae (.of_forall fun y' ↦ ?_)
         dsimp only [D]; ring
       -- Bound ∫⁻ (Hdisc - HZdisc)^2 via trotterWalshIntegrand_step_le on D
-      have hdisc_diff_bd : ENNReal.ofReal (Real.exp (-β₁ * trotterTime T N m.1 - w * |x|)) *
+      have hdisc_diff_bd : ENNReal.ofReal (Real.exp (-β₁ * trotterTime T N m.val - w * |x|)) *
             ∫⁻ p, ENNReal.ofReal ((Hdisc p.1 p.2 - HZdisc p.1 p.2) ^ 2)
               ∂(posHalfLineSpaceTimeMeasure.prod μ) ≤
           ENNReal.ofReal (M * (lam ^ 2 * K_w * (5 / √β₁))) := by
         have hpart := lintegral_time_partition_eq (μ := μ)
           (D := fun z om ↦ Hdisc z om - HZdisc z om) hT
           (hHdisc_m.sub hHZdisc_m) fun s hs hnot y om ↦ by
-            have hgt : trotterTime T N m.1 < s := by
+            have hgt : trotterTime T N m.val < s := by
               by_contra hle; exact hnot ⟨hs, le_of_not_gt hle⟩
             dsimp only [Hdisc, HZdisc]
-            rw [trotterWalshIntegrand_eq_zero_of_gt hT N m.1 U x hgt y om,
-              trotterWalshIntegrand_eq_zero_of_gt hT N m.1 Zgrid x hgt y om, sub_zero]
+            rw [trotterWalshIntegrand_eq_zero_of_gt hT N m.val U x hgt y om,
+              trotterWalshIntegrand_eq_zero_of_gt hT N m.val Zgrid x hgt y om, sub_zero]
         rw [hpart]
-        have hterm : ∀ k ∈ Finset.range m.1,
+        have hterm : ∀ k ∈ Finset.range m.val,
             ∫⁻ s in Ioc (trotterTime T N k) (trotterTime T N (k + 1)), ∫⁻ y : ℝ, ∫⁻ om,
                 ENNReal.ofReal ((Hdisc (s, y) om - HZdisc (s, y) om) ^ 2) ∂μ ≤
             ENNReal.ofReal (lam ^ 2 * (M * Real.exp (β₁ * trotterTime T N k)) * K_w *
-              Real.exp (w * |x|) * (Δt / √(trotterTime T N m.1 - trotterTime T N k))) := by
+              Real.exp (w * |x|) * (Δt / √(trotterTime T N m.val - trotterTime T N k))) := by
           intro k hk
-          have hkm : k < m.1 := Finset.mem_range.mp hk
+          have hkm : k < m.val := Finset.mem_range.mp hk
           have hkT : k ≤ N + 1 := hkm.le.trans hmT
           have heq_om : ∀ s y, ∫⁻ om, ENNReal.ofReal ((Hdisc (s, y) om - HZdisc (s, y) om) ^ 2) ∂μ =
               ∫⁻ om, ENNReal.ofReal
-                (trotterWalshIntegrand T α lam N m.1 D x (s, y) om ^ 2) ∂μ := fun s y ↦
+                (trotterWalshIntegrand T α lam N m.val D x (s, y) om ^ 2) ∂μ := fun s y ↦
             lintegral_congr_ae (hae_sub_eq.mono fun om hom ↦ by dsimp only; rw [hom (s, y)])
           simp_rw [heq_om]
           have hstep := trotterWalshIntegrand_step_le (lam := lam) hα hT hmT hkm
@@ -442,112 +442,112 @@ private lemma trotter_weighted_diff_le {μ : Measure Ω} {ℱ : Filtration ℝ m
             (mul_nonneg hM_nn (Real.exp_pos _).le) (S_y := Set.univ)
             (fun _ _ y' _ ↦ ⟨hD_lp k hkT y', hD_M_bd k hkT y'⟩)
           simpa only [Measure.restrict_univ] using hstep
-        have hsum_le : ∑ k ∈ Finset.range m.1,
+        have hsum_le : ∑ k ∈ Finset.range m.val,
               ∫⁻ s in Ioc (trotterTime T N k) (trotterTime T N (k + 1)), ∫⁻ y : ℝ, ∫⁻ om,
                 ENNReal.ofReal ((Hdisc (s, y) om - HZdisc (s, y) om) ^ 2) ∂μ ≤
-            ENNReal.ofReal (∑ k ∈ Finset.range m.1,
+            ENNReal.ofReal (∑ k ∈ Finset.range m.val,
               lam ^ 2 * (M * Real.exp (β₁ * trotterTime T N k)) * K_w *
-                Real.exp (w * |x|) * (Δt / √(trotterTime T N m.1 - trotterTime T N k))) := by
+                Real.exp (w * |x|) * (Δt / √(trotterTime T N m.val - trotterTime T N k))) := by
           rw [ENNReal.ofReal_sum_of_nonneg (fun k _ ↦ by positivity)]
           exact Finset.sum_le_sum hterm
-        calc ENNReal.ofReal (Real.exp (-β₁ * trotterTime T N m.1 - w * |x|)) * _
-            ≤ ENNReal.ofReal (Real.exp (-β₁ * trotterTime T N m.1 - w * |x|)) *
-                ENNReal.ofReal (∑ k ∈ Finset.range m.1,
+        calc ENNReal.ofReal (Real.exp (-β₁ * trotterTime T N m.val - w * |x|)) * _
+            ≤ ENNReal.ofReal (Real.exp (-β₁ * trotterTime T N m.val - w * |x|)) *
+                ENNReal.ofReal (∑ k ∈ Finset.range m.val,
                   lam ^ 2 * (M * Real.exp (β₁ * trotterTime T N k)) * K_w *
-                    Real.exp (w * |x|) * (Δt / √(trotterTime T N m.1 - trotterTime T N k))) :=
+                    Real.exp (w * |x|) * (Δt / √(trotterTime T N m.val - trotterTime T N k))) :=
               mul_le_mul_of_nonneg_left hsum_le zero_le
-          _ = ENNReal.ofReal (Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) *
-                ∑ k ∈ Finset.range m.1,
+          _ = ENNReal.ofReal (Real.exp (-β₁ * trotterTime T N m.val - w * |x|) *
+                ∑ k ∈ Finset.range m.val,
                   lam ^ 2 * (M * Real.exp (β₁ * trotterTime T N k)) * K_w *
-                    Real.exp (w * |x|) * (Δt / √(trotterTime T N m.1 - trotterTime T N k))) :=
+                    Real.exp (w * |x|) * (Δt / √(trotterTime T N m.val - trotterTime T N k))) :=
               (ENNReal.ofReal_mul (Real.exp_pos _).le).symm
           _ ≤ ENNReal.ofReal (M * (lam ^ 2 * K_w * (5 / √β₁))) := by
               refine ENNReal.ofReal_le_ofReal ?_
               rw [Finset.mul_sum]
-              have hterm_eq : ∑ k ∈ Finset.range m.1,
-                  Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) *
+              have hterm_eq : ∑ k ∈ Finset.range m.val,
+                  Real.exp (-β₁ * trotterTime T N m.val - w * |x|) *
                     (lam ^ 2 * (M * Real.exp (β₁ * trotterTime T N k)) * K_w *
-                      Real.exp (w * |x|) * (Δt / √(trotterTime T N m.1 - trotterTime T N k))) =
-                  (M * (lam ^ 2 * K_w)) * ∑ k ∈ Finset.range m.1,
-                    Δt * (Real.exp (-β₁ * (trotterTime T N m.1 - trotterTime T N k)) /
-                      √(trotterTime T N m.1 - trotterTime T N k)) := by
+                      Real.exp (w * |x|) * (Δt / √(trotterTime T N m.val - trotterTime T N k))) =
+                  (M * (lam ^ 2 * K_w)) * ∑ k ∈ Finset.range m.val,
+                    Δt * (Real.exp (-β₁ * (trotterTime T N m.val - trotterTime T N k)) /
+                      √(trotterTime T N m.val - trotterTime T N k)) := by
                 rw [Finset.mul_sum]
                 refine Finset.sum_congr rfl fun k _ ↦ ?_
-                have hexp : Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) *
+                have hexp : Real.exp (-β₁ * trotterTime T N m.val - w * |x|) *
                     Real.exp (β₁ * trotterTime T N k) * Real.exp (w * |x|) =
-                    Real.exp (-β₁ * (trotterTime T N m.1 - trotterTime T N k)) := by
+                    Real.exp (-β₁ * (trotterTime T N m.val - trotterTime T N k)) := by
                   rw [← Real.exp_add, ← Real.exp_add]; congr 1; ring
                 calc _ = (M * (lam ^ 2 * K_w)) *
-                      ((Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) *
+                      ((Real.exp (-β₁ * trotterTime T N m.val - w * |x|) *
                         Real.exp (β₁ * trotterTime T N k) * Real.exp (w * |x|)) *
-                        (Δt / √(trotterTime T N m.1 - trotterTime T N k))) := by ring
+                        (Δt / √(trotterTime T N m.val - trotterTime T N k))) := by ring
                   _ = _ := by rw [hexp]; ring
               rw [hterm_eq]
-              have hreindex : ∑ k ∈ Finset.range m.1,
-                    Δt * (Real.exp (-β₁ * (trotterTime T N m.1 - trotterTime T N k)) /
-                      √(trotterTime T N m.1 - trotterTime T N k)) =
-                  ∑ r ∈ Finset.Icc 1 m.1,
+              have hreindex : ∑ k ∈ Finset.range m.val,
+                    Δt * (Real.exp (-β₁ * (trotterTime T N m.val - trotterTime T N k)) /
+                      √(trotterTime T N m.val - trotterTime T N k)) =
+                  ∑ r ∈ Finset.Icc 1 m.val,
                     Δt * (Real.exp (-β₁ * ((r : ℝ) * Δt)) / √((r : ℝ) * Δt)) := by
-                refine Finset.sum_bij (fun k _ ↦ m.1 - k)
+                refine Finset.sum_bij (fun k _ ↦ m.val - k)
                   (fun k hk ↦ Finset.mem_Icc.mpr ⟨by have := Finset.mem_range.mp hk; omega,
                     Nat.sub_le _ _⟩)
                   (fun k₁ hk₁ k₂ hk₂ heq ↦ by
                     have := Finset.mem_range.mp hk₁; have := Finset.mem_range.mp hk₂; omega)
-                  (fun r hr ↦ ⟨m.1 - r, Finset.mem_range.mpr (by
+                  (fun r hr ↦ ⟨m.val - r, Finset.mem_range.mpr (by
                     rcases Finset.mem_Icc.mp hr with ⟨h1, h2⟩; omega), by
                     rcases Finset.mem_Icc.mp hr with ⟨h1, h2⟩; omega⟩)
-                  (fun k hk ↦ by rw [trotterTime_sub N m.1 k (Finset.mem_range.mp hk).le])
+                  (fun k hk ↦ by rw [trotterTime_sub N m.val k (Finset.mem_range.mp hk).le])
               rw [hreindex]
-              calc (M * (lam ^ 2 * K_w)) * ∑ r ∈ Finset.Icc 1 m.1,
+              calc (M * (lam ^ 2 * K_w)) * ∑ r ∈ Finset.Icc 1 m.val,
                     Δt * (Real.exp (-β₁ * ((r : ℝ) * Δt)) / √((r : ℝ) * Δt))
                   ≤ (M * (lam ^ 2 * K_w)) * (5 / √β₁) :=
                     mul_le_mul_of_nonneg_left
-                      (trotter_riemann_sum_exp_inv_sqrt_le hdt_pos hβ₁_pos m.1) (by positivity)
+                      (trotter_riemann_sum_exp_inv_sqrt_le hdt_pos hβ₁_pos m.val) (by positivity)
                 _ = M * (lam ^ 2 * K_w * (5 / √β₁)) := by ring
       -- Combine all three pieces
-      have hJ_wt_enn : ENNReal.ofReal (Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) *
+      have hJ_wt_enn : ENNReal.ofReal (Real.exp (-β₁ * trotterTime T N m.val - w * |x|) *
             ∫ om, (J Hdisc om - J Hcont om) ^ 2 ∂μ) ≤
           ENNReal.ofReal (2 * M * (lam ^ 2 * K_w * (5 / √β₁)) + 2 * η) := by
         rw [ENNReal.ofReal_mul (Real.exp_pos _).le, hJ_isom]
-        calc _ ≤ ENNReal.ofReal (Real.exp (-β₁ * trotterTime T N m.1 - w * |x|)) *
+        calc _ ≤ ENNReal.ofReal (Real.exp (-β₁ * trotterTime T N m.val - w * |x|)) *
               (2 * (∫⁻ p, ENNReal.ofReal ((Hdisc p.1 p.2 - HZdisc p.1 p.2) ^ 2)
                   ∂(posHalfLineSpaceTimeMeasure.prod μ)) +
                 2 * (∫⁻ p, ENNReal.ofReal ((HZdisc p.1 p.2 - Hcont p.1 p.2) ^ 2)
                   ∂(posHalfLineSpaceTimeMeasure.prod μ))) :=
               mul_le_mul_of_nonneg_left hsplit_lint zero_le
-          _ = 2 * (ENNReal.ofReal (Real.exp (-β₁ * trotterTime T N m.1 - w * |x|)) *
+          _ = 2 * (ENNReal.ofReal (Real.exp (-β₁ * trotterTime T N m.val - w * |x|)) *
                 ∫⁻ p, ENNReal.ofReal ((Hdisc p.1 p.2 - HZdisc p.1 p.2) ^ 2)
                   ∂(posHalfLineSpaceTimeMeasure.prod μ)) +
-              2 * (ENNReal.ofReal (Real.exp (-β₁ * trotterTime T N m.1 - w * |x|)) *
+              2 * (ENNReal.ofReal (Real.exp (-β₁ * trotterTime T N m.val - w * |x|)) *
                 ∫⁻ p, ENNReal.ofReal ((HZdisc p.1 p.2 - Hcont p.1 p.2) ^ 2)
                   ∂(posHalfLineSpaceTimeMeasure.prod μ)) := by rw [mul_add]; ring
           _ ≤ 2 * ENNReal.ofReal (M * (lam ^ 2 * K_w * (5 / √β₁))) + 2 * ENNReal.ofReal η :=
               add_le_add (mul_le_mul_of_nonneg_left hdisc_diff_bd zero_le)
-                (mul_le_mul_of_nonneg_left (herr m.1 hmT hm_pos x) zero_le)
+                (mul_le_mul_of_nonneg_left (herr m.val hmT hm_pos x) zero_le)
           _ = ENNReal.ofReal (2 * M * (lam ^ 2 * K_w * (5 / √β₁)) + 2 * η) := by
               rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two,
                 ← ENNReal.ofReal_mul zero_le_two,
                 ← ENNReal.ofReal_add (by positivity) (by positivity)]
               congr 1; ring
-      have hJ_wt : Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) *
+      have hJ_wt : Real.exp (-β₁ * trotterTime T N m.val - w * |x|) *
             ∫ om, (J Hdisc om - J Hcont om) ^ 2 ∂μ ≤
           2 * M * (lam ^ 2 * K_w * (5 / √β₁)) + 2 * η :=
         (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp hJ_wt_enn
-      have hRem_wt : Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) *
+      have hRem_wt : Real.exp (-β₁ * trotterTime T N m.val - w * |x|) *
             ∫ om, Rem om ^ 2 ∂μ ≤ Crem * trotterSigmaSq lam T N := by
         have hexp_le :
-            Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) * Real.exp (c₀ * |x|) ≤ 1 := by
+            Real.exp (-β₁ * trotterTime T N m.val - w * |x|) * Real.exp (c₀ * |x|) ≤ 1 := by
           rw [← Real.exp_add]
           refine Real.exp_le_one_iff.mpr ?_
-          have h1 : 0 ≤ β₁ * trotterTime T N m.1 := mul_nonneg hβ₁_pos.le
-            (trotterTime_nonneg hT N m.1)
+          have h1 : 0 ≤ β₁ * trotterTime T N m.val := mul_nonneg hβ₁_pos.le
+            (trotterTime_nonneg hT N m.val)
           have h2 : c₀ * |x| ≤ w * |x| := mul_le_mul_of_nonneg_right (by linarith) (abs_nonneg x)
           linarith
-        calc _ ≤ Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) *
+        calc _ ≤ Real.exp (-β₁ * trotterTime T N m.val - w * |x|) *
               (Crem * trotterSigmaSq lam T N * Real.exp (c₀ * |x|)) :=
               mul_le_mul_of_nonneg_left hRem_bd (Real.exp_pos _).le
           _ = (Crem * trotterSigmaSq lam T N) *
-                (Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) * Real.exp (c₀ * |x|)) := by ring
+                (Real.exp (-β₁ * trotterTime T N m.val - w * |x|) * Real.exp (c₀ * |x|)) := by ring
           _ ≤ (Crem * trotterSigmaSq lam T N) * 1 :=
               mul_le_mul_of_nonneg_left hexp_le (by positivity)
           _ = Crem * trotterSigmaSq lam T N := mul_one _
@@ -558,13 +558,13 @@ private lemma trotter_weighted_diff_le {μ : Measure Ω} {ℱ : Filtration ℝ m
           (20 * lam ^ 2 * K_w) / (40 * lam ^ 2 * K_w + 1) by ring, div_le_iff₀ hpos]
         linarith
       dsimp only [val]
-      calc Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) * ∫ om, D m.1 (om, x) ^ 2 ∂μ
-          ≤ Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) *
+      calc Real.exp (-β₁ * trotterTime T N m.val - w * |x|) * ∫ om, D m.val (om, x) ^ 2 ∂μ
+          ≤ Real.exp (-β₁ * trotterTime T N m.val - w * |x|) *
               (2 * (∫ om, (J Hdisc om - J Hcont om) ^ 2 ∂μ) + 2 * ∫ om, Rem om ^ 2 ∂μ) :=
             mul_le_mul_of_nonneg_left hD_split (Real.exp_pos _).le
-        _ = 2 * (Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) *
+        _ = 2 * (Real.exp (-β₁ * trotterTime T N m.val - w * |x|) *
               ∫ om, (J Hdisc om - J Hcont om) ^ 2 ∂μ) +
-            2 * (Real.exp (-β₁ * trotterTime T N m.1 - w * |x|) * ∫ om, Rem om ^ 2 ∂μ) := by ring
+            2 * (Real.exp (-β₁ * trotterTime T N m.val - w * |x|) * ∫ om, Rem om ^ 2 ∂μ) := by ring
         _ ≤ 2 * (2 * M * (lam ^ 2 * K_w * (5 / √β₁)) + 2 * η) +
               2 * (Crem * trotterSigmaSq lam T N) := by linarith
         _ = (4 * (lam ^ 2 * K_w * (5 / √β₁))) * M + 4 * η +
@@ -597,7 +597,7 @@ private lemma dyadic_time_mem {T : ℝ} (hT : 0 < T) (q p : ℕ) (hp : p ≤ 2 ^
     _ = T := one_mul T
 
 private lemma tendsto_dyadic_time {T : ℝ} (hT : 0 < T) (t : Icc (0 : ℝ) T) :
-    let p : ℕ → ℕ := fun n ↦ min (2 ^ n) ⌊(t.1 / T) * (2 : ℝ) ^ n⌋₊
+    let p : ℕ → ℕ := fun n ↦ min (2 ^ n) ⌊(t.val / T) * (2 : ℝ) ^ n⌋₊
     let tn : ℕ → Icc (0 : ℝ) T := fun n ↦
       ⟨(p n : ℝ) / (2 : ℝ) ^ n * T, dyadic_time_mem hT n (p n) (min_le_left _ _)⟩
     Tendsto tn atTop (𝓝 t) := by
@@ -608,36 +608,36 @@ private lemma tendsto_dyadic_time {T : ℝ} (hT : 0 < T) (t : Icc (0 : ℝ) T) :
   refine ⟨N, fun n hn ↦ ?_⟩
   rw [Real.dist_eq]
   have hpos2 : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
-  have ht01 : 0 ≤ t.1 / T ∧ t.1 / T ≤ 1 :=
-    ⟨div_nonneg t.2.1 hT.le, (div_le_one hT).mpr t.2.2⟩
-  have hu_nn : 0 ≤ (t.1 / T) * (2 : ℝ) ^ n := mul_nonneg ht01.1 hpos2.le
-  have hu_le : (t.1 / T) * (2 : ℝ) ^ n ≤ (2 : ℝ) ^ n := by
-    calc (t.1 / T) * (2 : ℝ) ^ n ≤ 1 * (2 : ℝ) ^ n :=
+  have ht01 : 0 ≤ t.val / T ∧ t.val / T ≤ 1 :=
+    ⟨div_nonneg t.property.1 hT.le, (div_le_one hT).mpr t.property.2⟩
+  have hu_nn : 0 ≤ (t.val / T) * (2 : ℝ) ^ n := mul_nonneg ht01.1 hpos2.le
+  have hu_le : (t.val / T) * (2 : ℝ) ^ n ≤ (2 : ℝ) ^ n := by
+    calc (t.val / T) * (2 : ℝ) ^ n ≤ 1 * (2 : ℝ) ^ n :=
           mul_le_mul_of_nonneg_right ht01.2 hpos2.le
       _ = (2 : ℝ) ^ n := one_mul _
-  have hp_le : p n = ⌊(t.1 / T) * (2 : ℝ) ^ n⌋₊ := by
+  have hp_le : p n = ⌊(t.val / T) * (2 : ℝ) ^ n⌋₊ := by
     refine min_eq_right (Nat.floor_le_of_le ?_)
     exact_mod_cast hu_le
-  have hfl_le : (p n : ℝ) ≤ (t.1 / T) * (2 : ℝ) ^ n := by
+  have hfl_le : (p n : ℝ) ≤ (t.val / T) * (2 : ℝ) ^ n := by
     rw [hp_le]; exact Nat.floor_le hu_nn
-  have hfl_gt : (t.1 / T) * (2 : ℝ) ^ n - 1 < (p n : ℝ) := by
-    rw [hp_le]; linarith [Nat.lt_floor_add_one ((t.1 / T) * (2 : ℝ) ^ n)]
-  have hlo : (tn n).1 ≤ t.1 := by
-    change (p n : ℝ) / (2 : ℝ) ^ n * T ≤ t.1
+  have hfl_gt : (t.val / T) * (2 : ℝ) ^ n - 1 < (p n : ℝ) := by
+    rw [hp_le]; linarith [Nat.lt_floor_add_one ((t.val / T) * (2 : ℝ) ^ n)]
+  have hlo : (tn n).val ≤ t.val := by
+    change (p n : ℝ) / (2 : ℝ) ^ n * T ≤ t.val
     rw [div_mul_eq_mul_div, div_le_iff₀ hpos2]
     have h1 := mul_le_mul_of_nonneg_right hfl_le hT.le
-    calc (p n : ℝ) * T ≤ (t.1 / T) * (2 : ℝ) ^ n * T := h1
-      _ = t.1 * (2 : ℝ) ^ n := by field_simp [hT.ne']
-  have hhi : t.1 - (tn n).1 < T / (2 : ℝ) ^ n := by
-    change t.1 - (p n : ℝ) / (2 : ℝ) ^ n * T < T / (2 : ℝ) ^ n
-    have h1 : (t.1 / T) * (2 : ℝ) ^ n - (p n : ℝ) < 1 := by linarith
-    have h2 : (t.1 / T - (p n : ℝ) / (2 : ℝ) ^ n) < 1 / (2 : ℝ) ^ n := by
-      calc t.1 / T - (p n : ℝ) / (2 : ℝ) ^ n
-          = ((t.1 / T) * (2 : ℝ) ^ n - (p n : ℝ)) / (2 : ℝ) ^ n := by field_simp [hpos2.ne']
+    calc (p n : ℝ) * T ≤ (t.val / T) * (2 : ℝ) ^ n * T := h1
+      _ = t.val * (2 : ℝ) ^ n := by field_simp [hT.ne']
+  have hhi : t.val - (tn n).val < T / (2 : ℝ) ^ n := by
+    change t.val - (p n : ℝ) / (2 : ℝ) ^ n * T < T / (2 : ℝ) ^ n
+    have h1 : (t.val / T) * (2 : ℝ) ^ n - (p n : ℝ) < 1 := by linarith
+    have h2 : (t.val / T - (p n : ℝ) / (2 : ℝ) ^ n) < 1 / (2 : ℝ) ^ n := by
+      calc t.val / T - (p n : ℝ) / (2 : ℝ) ^ n
+          = ((t.val / T) * (2 : ℝ) ^ n - (p n : ℝ)) / (2 : ℝ) ^ n := by field_simp [hpos2.ne']
         _ < 1 / (2 : ℝ) ^ n := div_lt_div_of_pos_right h1 hpos2
     have h3 := mul_lt_mul_of_pos_right h2 hT
-    calc t.1 - (p n : ℝ) / (2 : ℝ) ^ n * T
-        = (t.1 / T - (p n : ℝ) / (2 : ℝ) ^ n) * T := by field_simp [hT.ne']
+    calc t.val - (p n : ℝ) / (2 : ℝ) ^ n * T
+        = (t.val / T - (p n : ℝ) / (2 : ℝ) ^ n) * T := by field_simp [hT.ne']
       _ < 1 / (2 : ℝ) ^ n * T := h3
       _ = T / (2 : ℝ) ^ n := by ring
   have h2n_gt : T / ε < (2 : ℝ) ^ n := by
@@ -749,7 +749,7 @@ public theorem randomInitMildShe_nonneg_and_bound {μ : Measure Ω} {ℱ : Filtr
       calc p * 2 ^ (n - q) ≤ 2 ^ q * 2 ^ (n - q) := Nat.mul_le_mul_right _ hp
         _ = 2 ^ (q + (n - q)) := (pow_add 2 q (n - q)).symm
         _ = 2 ^ n := by rw [Nat.add_sub_cancel' hqn]
-    have htm_eq : trotterTime T N m = tpq.1 := by
+    have htm_eq : trotterTime T N m = tpq.val := by
       rw [trotterTime_def, trotterDt_def]
       have hN1_r : (N : ℝ) + 1 = (2 : ℝ) ^ n := by exact_mod_cast hN1
       have hpow : (2 : ℝ) ^ q * (2 : ℝ) ^ (n - q) = (2 : ℝ) ^ n := by
@@ -800,7 +800,7 @@ public theorem randomInitMildShe_nonneg_and_bound {μ : Measure Ω} {ℱ : Filtr
   -- 1. Dyadic a.s. nonnegativity and second-moment bound
   have hdyad_nn : ∀ (q : ℕ) (p : Fin (2 ^ q + 1)) (x : ℝ),
       let tpq : Icc (0 : ℝ) T :=
-        ⟨(p.1 : ℝ) / (2 : ℝ) ^ q * T, dyadic_time_mem hT q p.1 (Nat.lt_succ_iff.mp p.2)⟩
+        ⟨(p.val : ℝ) / (2 : ℝ) ^ q * T, dyadic_time_mem hT q p.val (Nat.lt_succ_iff.mp p.isLt)⟩
       ∀ᵐ om ∂μ, 0 ≤ Z om tpq x := by
     intro q p x tpq
     let f : Ω → ℝ := fun om ↦ max (-Z om tpq x) 0
@@ -813,7 +813,7 @@ public theorem randomInitMildShe_nonneg_and_bound {μ : Measure Ω} {ℱ : Filtr
       · simp [f, max_eq_left (neg_nonneg.mpr h)]
       · simp [f, max_eq_right (neg_nonpos.mpr (le_of_not_ge h)), sq_nonneg]
     have hint_le : ∀ δ > 0, ∫ om, f om ^ 2 ∂μ ≤ δ := fun δ hδ ↦ by
-      obtain ⟨V, hV_nn, hV_lp, _, hV_diff⟩ := happrox q p.1 (Nat.lt_succ_iff.mp p.2) x hδ
+      obtain ⟨V, hV_nn, hV_lp, _, hV_diff⟩ := happrox q p.val (Nat.lt_succ_iff.mp p.isLt) x hδ
       have hpt : ∀ om, f om ^ 2 ≤ (V om - Z om tpq x) ^ 2 := fun om ↦ by
         have hf_nn : 0 ≤ f om := le_max_right _ _
         have hle : f om ≤ |V om - Z om tpq x| := by
@@ -834,7 +834,7 @@ public theorem randomInitMildShe_nonneg_and_bound {μ : Measure Ω} {ℱ : Filtr
     linarith
   have hdyad_bd : ∀ (q : ℕ) (p : Fin (2 ^ q + 1)) (x : ℝ),
       let tpq : Icc (0 : ℝ) T :=
-        ⟨(p.1 : ℝ) / (2 : ℝ) ^ q * T, dyadic_time_mem hT q p.1 (Nat.lt_succ_iff.mp p.2)⟩
+        ⟨(p.val : ℝ) / (2 : ℝ) ^ q * T, dyadic_time_mem hT q p.val (Nat.lt_succ_iff.mp p.isLt)⟩
       ∫ om, Z om tpq x ^ 2 ∂μ ≤ Cunif * Real.exp (c₀ * |x|) := by
     intro q p x tpq
     set A : ℝ := Cunif * Real.exp (c₀ * |x|)
@@ -844,7 +844,7 @@ public theorem randomInitMildShe_nonneg_and_bound {μ : Measure Ω} {ℱ : Filtr
     have hr_pos : 0 < r := by positivity
     let δ : ℝ := γ / (2 * (1 + r⁻¹))
     have hδ_pos : 0 < δ := by positivity
-    obtain ⟨V, _, hV_lp, hV_bd, hV_diff⟩ := happrox q p.1 (Nat.lt_succ_iff.mp p.2) x hδ_pos
+    obtain ⟨V, _, hV_lp, hV_bd, hV_diff⟩ := happrox q p.val (Nat.lt_succ_iff.mp p.isLt) x hδ_pos
     have hint1 : Integrable (fun om ↦ (1 + r) * V om ^ 2) μ := hV_lp.integrable_sq.const_mul _
     have hint2 : Integrable (fun om ↦ (1 + r⁻¹) * (V om - Z om tpq x) ^ 2) μ :=
       (hV_lp.sub (hZ_bd tpq x).1).integrable_sq.const_mul _
@@ -874,16 +874,16 @@ public theorem randomInitMildShe_nonneg_and_bound {μ : Measure Ω} {ℱ : Filtr
   -- 2. Extend nonnegativity to all (t, x) by continuity, and moment bound by Fatou
   refine ⟨?_, ⟨Cunif, hCunif, ?_⟩⟩
   · have hae_all : ∀ᵐ om ∂μ, ∀ (q : ℕ) (p : Fin (2 ^ q + 1)) (r : ℚ),
-        0 ≤ Z om ⟨(p.1 : ℝ) / (2 : ℝ) ^ q * T,
-          dyadic_time_mem hT q p.1 (Nat.lt_succ_iff.mp p.2)⟩ (r : ℝ) := by
+        0 ≤ Z om ⟨(p.val : ℝ) / (2 : ℝ) ^ q * T,
+          dyadic_time_mem hT q p.val (Nat.lt_succ_iff.mp p.isLt)⟩ (r : ℝ) := by
       rw [ae_all_iff]; intro q; rw [ae_all_iff]; intro p; rw [ae_all_iff]; intro r
       exact hdyad_nn q p (r : ℝ)
     filter_upwards [hae_all] with om hom t x
     have hdyad_x : ∀ (q : ℕ) (p : Fin (2 ^ q + 1)),
-        0 ≤ Z om ⟨(p.1 : ℝ) / (2 : ℝ) ^ q * T,
-          dyadic_time_mem hT q p.1 (Nat.lt_succ_iff.mp p.2)⟩ x := fun q p ↦ by
+        0 ≤ Z om ⟨(p.val : ℝ) / (2 : ℝ) ^ q * T,
+          dyadic_time_mem hT q p.val (Nat.lt_succ_iff.mp p.isLt)⟩ x := fun q p ↦ by
       let tpq : Icc (0 : ℝ) T :=
-        ⟨(p.1 : ℝ) / (2 : ℝ) ^ q * T, dyadic_time_mem hT q p.1 (Nat.lt_succ_iff.mp p.2)⟩
+        ⟨(p.val : ℝ) / (2 : ℝ) ^ q * T, dyadic_time_mem hT q p.val (Nat.lt_succ_iff.mp p.isLt)⟩
       have hseq : ∀ n : ℕ, ∃ r : ℚ, x < (r : ℝ) ∧ (r : ℝ) < x + 1 / ((n : ℝ) + 1) := fun n ↦
         exists_rat_btwn (by linarith [show (0 : ℝ) < 1 / ((n : ℝ) + 1) by positivity])
       choose r hr_lo hr_hi using hseq
@@ -903,7 +903,7 @@ public theorem randomInitMildShe_nonneg_and_bound {μ : Measure Ω} {ℱ : Filtr
         linarith [hr_hi n]
       exact ge_of_tendsto (((Z om tpq).continuous.tendsto x).comp hrtend)
         (Eventually.of_forall fun n ↦ hom q p (r n))
-    let p_seq : ℕ → ℕ := fun n ↦ min (2 ^ n) ⌊(t.1 / T) * (2 : ℝ) ^ n⌋₊
+    let p_seq : ℕ → ℕ := fun n ↦ min (2 ^ n) ⌊(t.val / T) * (2 : ℝ) ^ n⌋₊
     let tn : ℕ → Icc (0 : ℝ) T := fun n ↦
       ⟨(p_seq n : ℝ) / (2 : ℝ) ^ n * T, dyadic_time_mem hT n (p_seq n) (min_le_left _ _)⟩
     have htn_tend : Tendsto tn atTop (𝓝 t) := tendsto_dyadic_time hT t
@@ -912,7 +912,7 @@ public theorem randomInitMildShe_nonneg_and_bound {μ : Measure Ω} {ℱ : Filtr
     exact ge_of_tendsto ((hcont_t.tendsto t).comp htn_tend)
       (Eventually.of_forall fun n ↦ hdyad_x n ⟨p_seq n, Nat.lt_succ_of_le (min_le_left _ _)⟩)
   · intro t x
-    let p_seq : ℕ → ℕ := fun n ↦ min (2 ^ n) ⌊(t.1 / T) * (2 : ℝ) ^ n⌋₊
+    let p_seq : ℕ → ℕ := fun n ↦ min (2 ^ n) ⌊(t.val / T) * (2 : ℝ) ^ n⌋₊
     let tn : ℕ → Icc (0 : ℝ) T := fun n ↦
       ⟨(p_seq n : ℝ) / (2 : ℝ) ^ n * T, dyadic_time_mem hT n (p_seq n) (min_le_left _ _)⟩
     have htn_tend : Tendsto tn atTop (𝓝 t) := tendsto_dyadic_time hT t
@@ -1087,7 +1087,7 @@ public theorem IsRandomInitMildSheSolution.sub {μ : Measure Ω} {ℱ : Filtrati
       ext z om
       simp only [Pi.sub_apply, lineSheMildIntegrand_def]
       split_ifs
-      · change lam * lineHeatKernel α (t.1 - z.1) (x - z.2) * (Z₁ om _ z.2 - Z₂ om _ z.2) = _
+      · change lam * lineHeatKernel α (t.val - z.1) (x - z.2) * (Z₁ om _ z.2 - Z₂ om _ z.2) = _
         ring
       · ring
     have hpred_sub : IsLinePredictableWalshIntegrand μ ℱ T
@@ -1101,26 +1101,31 @@ public theorem IsRandomInitMildSheSolution.sub {μ : Measure Ω} {ℱ : Filtrati
     have hi1 := ae_integrable_lineHeatKernel_mul_randomInit hα hT hZ₁.measurable hZ₁.growth ht x
     have hi2 := ae_integrable_lineHeatKernel_mul_randomInit hα hT hZ₂.measurable hZ₂.growth ht x
     filter_upwards [hae₁, hae₂, hJsub, hi1, hi2] with om h1 h2 hJs hint1 hint2
-    have hPsub : lineHeatPropagator α t.1
-          (fun y ↦ Z₁ om ⟨0, ⟨le_rfl, t.2.1.trans t.2.2⟩⟩ y -
-            Z₂ om ⟨0, ⟨le_rfl, t.2.1.trans t.2.2⟩⟩ y) x =
-        lineHeatPropagator α t.1 (Z₁ om ⟨0, ⟨le_rfl, t.2.1.trans t.2.2⟩⟩) x -
-          lineHeatPropagator α t.1 (Z₂ om ⟨0, ⟨le_rfl, t.2.1.trans t.2.2⟩⟩) x := by
+    have hPsub : lineHeatPropagator α t.val
+          (fun y ↦ Z₁ om ⟨0, ⟨le_rfl, t.property.1.trans t.property.2⟩⟩ y -
+            Z₂ om ⟨0, ⟨le_rfl, t.property.1.trans t.property.2⟩⟩ y) x =
+        lineHeatPropagator α t.val (Z₁ om ⟨0, ⟨le_rfl, t.property.1.trans t.property.2⟩⟩) x -
+          lineHeatPropagator α t.val (Z₂ om ⟨0, ⟨le_rfl, t.property.1.trans t.property.2⟩⟩) x := by
       rw [lineHeatPropagator_def, lineHeatPropagator_def, lineHeatPropagator_def,
         ← integral_sub hint1 hint2]
       refine integral_congr_ae (.of_forall fun y ↦ by ring)
     change Z₁ om t x - Z₂ om t x =
-      lineHeatPropagator α t.1 ((Z₁ om - Z₂ om) ⟨0, ⟨le_rfl, t.2.1.trans t.2.2⟩⟩) x +
+      lineHeatPropagator α t.val ((Z₁ om -
+          Z₂ om) ⟨0, ⟨le_rfl, t.property.1.trans t.property.2⟩⟩) x +
         J (lineSheMildIntegrand α lam (fun om ↦ Z₁ om - Z₂ om) t x) om
-    have h1' : Z₁ om t x = lineHeatPropagator α t.1 (Z₁ om ⟨0, ⟨le_rfl, t.2.1.trans t.2.2⟩⟩) x +
+    have h1' : Z₁ om t x =
+        lineHeatPropagator α t.val (Z₁ om ⟨0, ⟨le_rfl, t.property.1.trans t.property.2⟩⟩) x +
         J (lineSheMildIntegrand α lam Z₁ t x) om := h1
-    have h2' : Z₂ om t x = lineHeatPropagator α t.1 (Z₂ om ⟨0, ⟨le_rfl, t.2.1.trans t.2.2⟩⟩) x +
+    have h2' : Z₂ om t x =
+        lineHeatPropagator α t.val (Z₂ om ⟨0, ⟨le_rfl, t.property.1.trans t.property.2⟩⟩) x +
         J (lineSheMildIntegrand α lam Z₂ t x) om := h2
     have hJs' : J (lineSheMildIntegrand α lam (fun om ↦ Z₁ om - Z₂ om) t x) om =
         J (lineSheMildIntegrand α lam Z₁ t x) om - J (lineSheMildIntegrand α lam Z₂ t x) om := hJs
-    have hPeq : lineHeatPropagator α t.1 ((Z₁ om - Z₂ om) ⟨0, ⟨le_rfl, t.2.1.trans t.2.2⟩⟩) x =
-        lineHeatPropagator α t.1 (Z₁ om ⟨0, ⟨le_rfl, t.2.1.trans t.2.2⟩⟩) x -
-          lineHeatPropagator α t.1 (Z₂ om ⟨0, ⟨le_rfl, t.2.1.trans t.2.2⟩⟩) x := hPsub
+    have hPeq : lineHeatPropagator α t.val ((Z₁ om -
+        Z₂ om) ⟨0, ⟨le_rfl, t.property.1.trans t.property.2⟩⟩) x =
+        lineHeatPropagator α t.val (Z₁ om ⟨0, ⟨le_rfl, t.property.1.trans t.property.2⟩⟩) x -
+          lineHeatPropagator α t.val (Z₂ om ⟨0, ⟨le_rfl, t.property.1.trans t.property.2⟩⟩) x :=
+              hPsub
     linarith
 
 /-- Multiplying a random-initial mild SHE solution by a bounded $\mathcal{F}_0$-measurable
@@ -1144,7 +1149,7 @@ public theorem IsRandomInitMildSheSolution.mul_bdd_F0 {μ : Measure Ω} {ℱ : F
       (((continuous_eval_const x).comp (continuous_eval_const t)).measurable.comp hZ.measurable)
   · intro t x
     obtain ⟨Yz, hYzm, hYzae⟩ := hZ.adapted t x
-    have hYm_t : Measurable[ℱ t.1] Y := hYm.mono (ℱ.mono t.2.1) le_rfl
+    have hYm_t : Measurable[ℱ t.val] Y := hYm.mono (ℱ.mono t.property.1) le_rfl
     refine ⟨fun om ↦ Y om * Yz om, hYm_t.mul hYzm, ?_⟩
     filter_upwards [hYzae] with om h
     change Y om * Z om t x = Y om * Yz om
@@ -1174,9 +1179,9 @@ public theorem IsRandomInitMildSheSolution.mul_bdd_F0 {μ : Measure Ω} {ℱ : F
         fun z om ↦ if (0 : ℝ) < z.1 then Y om * lineSheMildIntegrand α lam Z t x z om else 0 := by
       ext z om
       rw [lineSheMildIntegrand_def, lineSheMildIntegrand_def]
-      by_cases h1 : 0 < z.1 ∧ z.1 ≤ t.1
+      by_cases h1 : 0 < z.1 ∧ z.1 ≤ t.val
       · rw [dite_eq_left h1, dite_eq_left h1, ite_eq_left h1.1]
-        change lam * lineHeatKernel α (t.1 - z.1) (x - z.2) * (Y om * Z om _ z.2) = _
+        change lam * lineHeatKernel α (t.val - z.1) (x - z.2) * (Y om * Z om _ z.2) = _
         ring
       · rw [dite_eq_right h1, dite_eq_right h1, mul_zero, ite_self]
     have hpred_mul : IsLinePredictableWalshIntegrand μ ℱ T
@@ -1188,7 +1193,7 @@ public theorem IsRandomInitMildSheSolution.mul_bdd_F0 {μ : Measure Ω} {ℱ : F
         lineSheMildIntegrand α lam Z t x := by
       ext z om
       rw [lineSheMildIntegrand_def]
-      by_cases h1 : 0 < z.1 ∧ z.1 ≤ t.1
+      by_cases h1 : 0 < z.1 ∧ z.1 ≤ t.val
       · simp [h1]
       · simp [h1]
     have hJmul : J (lineSheMildIntegrand α lam (fun om ↦ Y om • Z om) t x) =ᵐ[μ]
@@ -1198,19 +1203,22 @@ public theorem IsRandomInitMildSheSolution.mul_bdd_F0 {μ : Measure Ω} {ℱ : F
       rwa [hrest_eq] at h
     refine ⟨hpred_mul, ?_⟩
     filter_upwards [hae, hJmul] with om h1 hJm
-    have hPmul : lineHeatPropagator α t.1 ((Y om • Z om) ⟨0, ⟨le_rfl, t.2.1.trans t.2.2⟩⟩) x =
-        Y om * lineHeatPropagator α t.1 (Z om ⟨0, ⟨le_rfl, t.2.1.trans t.2.2⟩⟩) x := by
+    have hPmul : lineHeatPropagator α t.val
+        ((Y om • Z om) ⟨0, ⟨le_rfl, t.property.1.trans t.property.2⟩⟩) x =
+        Y om * lineHeatPropagator α t.val
+            (Z om ⟨0, ⟨le_rfl, t.property.1.trans t.property.2⟩⟩) x := by
       rw [lineHeatPropagator_def, lineHeatPropagator_def, ← integral_const_mul]
       refine integral_congr_ae (.of_forall fun y ↦ ?_)
-      change lineHeatKernel α t.1 (x - y) * (Y om * Z om _ y) =
-        Y om * (lineHeatKernel α t.1 (x - y) * Z om _ y)
+      change lineHeatKernel α t.val (x - y) * (Y om * Z om _ y) =
+        Y om * (lineHeatKernel α t.val (x - y) * Z om _ y)
       ring
-    have h1' : Z om t x = lineHeatPropagator α t.1 (Z om ⟨0, ⟨le_rfl, t.2.1.trans t.2.2⟩⟩) x +
+    have h1' : Z om t x =
+        lineHeatPropagator α t.val (Z om ⟨0, ⟨le_rfl, t.property.1.trans t.property.2⟩⟩) x +
         J (lineSheMildIntegrand α lam Z t x) om := h1
     have hJm' : J (lineSheMildIntegrand α lam (fun om ↦ Y om • Z om) t x) om =
         Y om * J (lineSheMildIntegrand α lam Z t x) om := hJm
     change Y om * Z om t x =
-      lineHeatPropagator α t.1 ((Y om • Z om) ⟨0, ⟨le_rfl, t.2.1.trans t.2.2⟩⟩) x +
+      lineHeatPropagator α t.val ((Y om • Z om) ⟨0, ⟨le_rfl, t.property.1.trans t.property.2⟩⟩) x +
         J (lineSheMildIntegrand α lam (fun om ↦ Y om • Z om) t x) om
     rw [hPmul, hJm', h1']; ring
 

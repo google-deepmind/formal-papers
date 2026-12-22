@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 public import PaperLib.Analysis.RadonTransform.PaleyWiener
 
 import PaperLib.Topology.Instances.Real
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.CauchyIntegral
 
 /-!
@@ -224,8 +225,8 @@ theorem IsPeriodicSet.isDisjointUnionArithProg {T : Set ℝ} (hT : IsPeriodicSet
   set F₀ : Finset ℝ := F.image r; let e : Fin F₀.card ≃ F₀ := F₀.equivFin.symm
   refine ⟨F₀.card, fun _ ↦ a, fun j ↦ (e j : ℝ), fun _ ↦ ha, ?_, Set.ext fun x ↦ ?_⟩
   · intro i j hij; rw [Set.disjoint_left]; rintro x ⟨k₁, rfl⟩ ⟨k₂, hx₂⟩
-    obtain ⟨t₁, -, ht₁⟩ := Finset.mem_image.mp (e i).2
-    obtain ⟨t₂, -, ht₂⟩ := Finset.mem_image.mp (e j).2
+    obtain ⟨t₁, -, ht₁⟩ := Finset.mem_image.mp (e i).property
+    obtain ⟨t₂, -, ht₂⟩ := Finset.mem_image.mp (e j).property
     have hi_bd := ht₁ ▸ hbound t₁; have hj_bd := ht₂ ▸ hbound t₂
     have hdiff : (e i : ℝ) - (e j : ℝ) = a * ((k₂ - k₁ : ℤ) : ℝ) := by push_cast; linarith
     have hk_hi : k₂ - k₁ < 1 := by
@@ -239,7 +240,7 @@ theorem IsPeriodicSet.isDisjointUnionArithProg {T : Set ℝ} (hT : IsPeriodicSet
     refine ⟨fun ⟨k, t, ht, hxt⟩ ↦ ⟨e.symm ⟨r t, Finset.mem_image_of_mem r ht⟩, k + ⌊t / a⌋, ?_⟩,
       fun ⟨j, k, hxj⟩ ↦ ?_⟩
     · simp only [Equiv.apply_symm_apply]; dsimp only [r]; push_cast; linarith
-    · obtain ⟨t, ht, htej⟩ := Finset.mem_image.mp (e j).2
+    · obtain ⟨t, ht, htej⟩ := Finset.mem_image.mp (e j).property
       exact ⟨k - ⌊t / a⌋, t, ht, by rw [hxj, ← htej]; dsimp only [r]; push_cast; ring⟩
 
 /-! ### 2. Kronecker Commensurability Theorem -/
@@ -859,7 +860,7 @@ def HasCompactSupportL1TilingDisjointAP : Prop :=
     Integrable φ volume →
     HasCompactSupport φ →
     0 ≤ᵐ[volume] φ →
-    (∀ᵐ x ∂volume, Summable (fun t : T ↦ φ (x - t.1)) ∧ (∑' t : T, φ (x - t.1)) = 1) →
+    (∀ᵐ x ∂volume, Summable (fun t : T ↦ φ (x - t.val)) ∧ (∑' t : T, φ (x - t.val)) = 1) →
     IsDisjointUnionArithProg T
 
 /-- Definitional equality for `MeasureTheory.HasCompactSupportL1TilingDisjointAP`. -/
@@ -870,7 +871,7 @@ theorem hasCompactSupportL1TilingDisjointAP_def :
         Integrable φ volume →
         HasCompactSupport φ →
         0 ≤ᵐ[volume] φ →
-        (∀ᵐ x ∂volume, Summable (fun t : T ↦ φ (x - t.1)) ∧ (∑' t : T, φ (x - t.1)) = 1) →
+        (∀ᵐ x ∂volume, Summable (fun t : T ↦ φ (x - t.val)) ∧ (∑' t : T, φ (x - t.val)) = 1) →
         IsDisjointUnionArithProg T) := rfl
 
 /-- Unfolding characterization of `MeasureTheory.HasCompactSupportL1TilingDisjointAP`. -/
@@ -882,7 +883,7 @@ theorem hasCompactSupportL1TilingDisjointAP_iff :
         Integrable φ volume →
         HasCompactSupport φ →
         0 ≤ᵐ[volume] φ →
-        (∀ᵐ x ∂volume, Summable (fun t : T ↦ φ (x - t.1)) ∧ (∑' t : T, φ (x - t.1)) = 1) →
+        (∀ᵐ x ∂volume, Summable (fun t : T ↦ φ (x - t.val)) ∧ (∑' t : T, φ (x - t.val)) = 1) →
         IsDisjointUnionArithProg T := Iff.rfl
 
 /-- **Finite-local-complexity `L¹` tiling periodicity predicate**: every integrable function
@@ -892,7 +893,7 @@ def HasFLCL1TilingPeriodic : Prop :=
   ∀ (ψ : ℝ → ℝ) (S : Set ℝ),
     Integrable ψ volume →
     HasFiniteLocalComplexity S →
-    (∀ᵐ ξ ∂volume, Summable (fun s : S ↦ ψ (ξ - s.1)) ∧ (∑' s : S, ψ (ξ - s.1)) = 1) →
+    (∀ᵐ ξ ∂volume, Summable (fun s : S ↦ ψ (ξ - s.val)) ∧ (∑' s : S, ψ (ξ - s.val)) = 1) →
     IsPeriodicSet S
 
 /-- Definitional equality for `MeasureTheory.HasFLCL1TilingPeriodic`. -/
@@ -901,7 +902,7 @@ theorem hasFLCL1TilingPeriodic_def :
       (∀ (ψ : ℝ → ℝ) (S : Set ℝ),
         Integrable ψ volume →
         HasFiniteLocalComplexity S →
-        (∀ᵐ ξ ∂volume, Summable (fun s : S ↦ ψ (ξ - s.1)) ∧ (∑' s : S, ψ (ξ - s.1)) = 1) →
+        (∀ᵐ ξ ∂volume, Summable (fun s : S ↦ ψ (ξ - s.val)) ∧ (∑' s : S, ψ (ξ - s.val)) = 1) →
         IsPeriodicSet S) := rfl
 
 /-- Unfolding characterization of `MeasureTheory.HasFLCL1TilingPeriodic`. -/
@@ -911,7 +912,7 @@ theorem hasFLCL1TilingPeriodic_iff :
       ∀ (ψ : ℝ → ℝ) (S : Set ℝ),
         Integrable ψ volume →
         HasFiniteLocalComplexity S →
-        (∀ᵐ ξ ∂volume, Summable (fun s : S ↦ ψ (ξ - s.1)) ∧ (∑' s : S, ψ (ξ - s.1)) = 1) →
+        (∀ᵐ ξ ∂volume, Summable (fun s : S ↦ ψ (ξ - s.val)) ∧ (∑' s : S, ψ (ξ - s.val)) = 1) →
         IsPeriodicSet S := Iff.rfl
 
 /-- Direct application of `HasCompactSupportL1TilingDisjointAP` to an a.e. level-`1` tiling. -/
@@ -919,7 +920,7 @@ theorem HasCompactSupportL1TilingDisjointAP.isDisjointUnionArithProg
     (hKL : HasCompactSupportL1TilingDisjointAP) {φ : ℝ → ℝ} {T : Set ℝ}
     (hT : T.Countable) (hφ : Integrable φ volume) (hsupp : HasCompactSupport φ)
     (hnonneg : 0 ≤ᵐ[volume] φ)
-    (htile : ∀ᵐ x ∂volume, Summable (fun t : T ↦ φ (x - t.1)) ∧ (∑' t : T, φ (x - t.1)) = 1) :
+    (htile : ∀ᵐ x ∂volume, Summable (fun t : T ↦ φ (x - t.val)) ∧ (∑' t : T, φ (x - t.val)) = 1) :
     IsDisjointUnionArithProg T :=
   hKL φ T hT hφ hsupp hnonneg htile
 
@@ -928,7 +929,7 @@ theorem HasCompactSupportL1TilingDisjointAP.isDisjointUnionArithProg_of_forall_t
     (hKL : HasCompactSupportL1TilingDisjointAP) {φ : ℝ → ℝ} {T : Set ℝ}
     (hT : T.Countable) (hφ : Integrable φ volume) (hsupp : HasCompactSupport φ)
     (hnonneg : 0 ≤ᵐ[volume] φ)
-    (htile : ∀ x : ℝ, Summable (fun t : T ↦ φ (x - t.1)) ∧ (∑' t : T, φ (x - t.1)) = 1) :
+    (htile : ∀ x : ℝ, Summable (fun t : T ↦ φ (x - t.val)) ∧ (∑' t : T, φ (x - t.val)) = 1) :
     IsDisjointUnionArithProg T :=
   hKL φ T hT hφ hsupp hnonneg (Filter.Eventually.of_forall htile)
 
@@ -938,7 +939,7 @@ theorem HasCompactSupportL1TilingDisjointAP.isPeriodicSet_of_uniformlyDiscrete
     (hKL : HasCompactSupportL1TilingDisjointAP) {φ : ℝ → ℝ} {T : Set ℝ}
     (hT : T.Countable) (hφ : Integrable φ volume) (hsupp : HasCompactSupport φ)
     (hnonneg : 0 ≤ᵐ[volume] φ)
-    (htile : ∀ᵐ x ∂volume, Summable (fun t : T ↦ φ (x - t.1)) ∧ (∑' t : T, φ (x - t.1)) = 1)
+    (htile : ∀ᵐ x ∂volume, Summable (fun t : T ↦ φ (x - t.val)) ∧ (∑' t : T, φ (x - t.val)) = 1)
     (hud : ∃ δ > 0, ∀ x ∈ T, ∀ y ∈ T, x ≠ y → δ ≤ |x - y|) : IsPeriodicSet T :=
   isPeriodicSet_of_isDisjointUnionArithProg_of_uniformlyDiscrete
     (hKL φ T hT hφ hsupp hnonneg htile) hud
@@ -947,7 +948,7 @@ theorem HasCompactSupportL1TilingDisjointAP.isPeriodicSet_of_uniformlyDiscrete
 theorem HasFLCL1TilingPeriodic.isPeriodicSet
     (hFLC : HasFLCL1TilingPeriodic) {ψ : ℝ → ℝ} {S : Set ℝ}
     (hψ : Integrable ψ volume) (hS : HasFiniteLocalComplexity S)
-    (htile : ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ ψ (ξ - s.1)) ∧ (∑' s : S, ψ (ξ - s.1)) = 1) :
+    (htile : ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ ψ (ξ - s.val)) ∧ (∑' s : S, ψ (ξ - s.val)) = 1) :
     IsPeriodicSet S :=
   hFLC ψ S hψ hS htile
 
@@ -955,7 +956,7 @@ theorem HasFLCL1TilingPeriodic.isPeriodicSet
 theorem HasFLCL1TilingPeriodic.isPeriodicSet_of_forall_tsum_eq_one
     (hFLC : HasFLCL1TilingPeriodic) {ψ : ℝ → ℝ} {S : Set ℝ}
     (hψ : Integrable ψ volume) (hS : HasFiniteLocalComplexity S)
-    (htile : ∀ ξ : ℝ, Summable (fun s : S ↦ ψ (ξ - s.1)) ∧ (∑' s : S, ψ (ξ - s.1)) = 1) :
+    (htile : ∀ ξ : ℝ, Summable (fun s : S ↦ ψ (ξ - s.val)) ∧ (∑' s : S, ψ (ξ - s.val)) = 1) :
     IsPeriodicSet S :=
   hFLC ψ S hψ hS (Filter.Eventually.of_forall htile)
 
@@ -965,7 +966,7 @@ theorem HasFLCL1TilingPeriodic.isPeriodicSet_of_boundedGaps_and_discrete_closed
     (hFLC : HasFLCL1TilingPeriodic) {ψ : ℝ → ℝ} {S : Set ℝ}
     (hψ : Integrable ψ volume) (hbg : HasBoundedGaps S)
     (hclosed : IsClosed (S - S)) (hdisc : DiscreteTopology ↥(S - S))
-    (htile : ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ ψ (ξ - s.1)) ∧ (∑' s : S, ψ (ξ - s.1)) = 1) :
+    (htile : ∀ᵐ ξ ∂volume, Summable (fun s : S ↦ ψ (ξ - s.val)) ∧ (∑' s : S, ψ (ξ - s.val)) = 1) :
     IsPeriodicSet S :=
   hFLC ψ S hψ
     (hasFiniteLocalComplexity_iff_boundedGaps_and_discrete_closed.mpr ⟨hbg, hclosed, hdisc⟩)
@@ -983,16 +984,16 @@ private lemma not_ae_eq_zero_one : ¬ ((fun _ : ℝ ↦ (0 : ℝ)) =ᵐ[volume] 
 /-- Non-tiling obstruction: the zero function cannot tile `ℝ` at level `1` a.e. along any set
 `T ⊆ ℝ`. -/
 theorem not_ae_tsum_eq_one_zero (T : Set ℝ) :
-    ¬ ∀ᵐ x ∂volume, Summable (fun t : T ↦ (0 : ℝ → ℝ) (x - t.1)) ∧
-      (∑' t : T, (0 : ℝ → ℝ) (x - t.1)) = 1 := fun h ↦ by
+    ¬ ∀ᵐ x ∂volume, Summable (fun t : T ↦ (0 : ℝ → ℝ) (x - t.val)) ∧
+      (∑' t : T, (0 : ℝ → ℝ) (x - t.val)) = 1 := fun h ↦ by
   refine not_ae_eq_zero_one ?_
   filter_upwards [h] with x hx
   simpa using hx.2
 
 /-- Non-tiling obstruction: no function `φ : ℝ → ℝ` can tile `ℝ` at level `1` a.e. along `∅`. -/
 theorem not_ae_tsum_eq_one_empty (φ : ℝ → ℝ) :
-    ¬ ∀ᵐ x ∂volume, Summable (fun t : (∅ : Set ℝ) ↦ φ (x - t.1)) ∧
-      (∑' t : (∅ : Set ℝ), φ (x - t.1)) = 1 := fun h ↦ by
+    ¬ ∀ᵐ x ∂volume, Summable (fun t : (∅ : Set ℝ) ↦ φ (x - t.val)) ∧
+      (∑' t : (∅ : Set ℝ), φ (x - t.val)) = 1 := fun h ↦ by
   refine not_ae_eq_zero_one ?_
   filter_upwards [h] with x hx
   simpa using hx.2
@@ -1001,7 +1002,7 @@ theorem not_ae_tsum_eq_one_empty (φ : ℝ → ℝ) :
 a.e. along any countable set `T ⊆ ℝ`. -/
 theorem not_ae_tsum_eq_one_of_ae_eq_zero {φ : ℝ → ℝ} {T : Set ℝ}
     (hT : T.Countable) (h0 : φ =ᵐ[volume] 0) :
-    ¬ ∀ᵐ x ∂volume, Summable (fun t : T ↦ φ (x - t.1)) ∧ (∑' t : T, φ (x - t.1)) = 1 := by
+    ¬ ∀ᵐ x ∂volume, Summable (fun t : T ↦ φ (x - t.val)) ∧ (∑' t : T, φ (x - t.val)) = 1 := by
   intro htile
   have hzero_shift : ∀ t ∈ T, ∀ᵐ x ∂volume, φ (x - t) = 0 := fun t _ ↦ by
     have hpre : volume ((fun x : ℝ ↦ x - t) ⁻¹' {y : ℝ | φ y ≠ 0}) = 0 := by
@@ -1012,15 +1013,15 @@ theorem not_ae_tsum_eq_one_of_ae_eq_zero {φ : ℝ → ℝ} {T : Set ℝ}
     (ae_ball_iff hT).mpr hzero_shift
   refine not_ae_eq_zero_one ?_
   filter_upwards [htile, hall] with x hxt hx0
-  have htsum : (∑' t : T, φ (x - t.1)) = 0 := by
-    simp [fun t : T ↦ hx0 t.1 t.2]
+  have htsum : (∑' t : T, φ (x - t.val)) = 0 := by
+    simp [fun t : T ↦ hx0 t.val t.property]
   exact htsum.symm.trans hxt.2
 
 /-- Any nonnegative (a.e.) integrable function `φ : ℝ → ℝ` that tiles `ℝ` at level `1` a.e. along
 a countable set `T ⊆ ℝ` has strictly positive integral `0 < ∫ x, φ x`. -/
 theorem integral_pos_of_ae_tsum_eq_one {φ : ℝ → ℝ} {T : Set ℝ}
     (hT : T.Countable) (hφ : Integrable φ volume) (hnonneg : 0 ≤ᵐ[volume] φ)
-    (htile : ∀ᵐ x ∂volume, Summable (fun t : T ↦ φ (x - t.1)) ∧ (∑' t : T, φ (x - t.1)) = 1) :
+    (htile : ∀ᵐ x ∂volume, Summable (fun t : T ↦ φ (x - t.val)) ∧ (∑' t : T, φ (x - t.val)) = 1) :
     0 < ∫ x : ℝ, φ x := by
   refine lt_of_le_of_ne (integral_nonneg_of_ae hnonneg) fun h0 ↦ ?_
   have h_ae : φ =ᵐ[volume] 0 := (integral_eq_zero_iff_of_nonneg_ae hnonneg hφ).mp h0.symm
@@ -1037,8 +1038,8 @@ theorem tiling_baseCase_indicator_Ico_zero_one_range_intCast :
     HasCompactSupport φ₀ ∧
     0 ≤ᵐ[volume] φ₀ ∧
     HasFiniteLocalComplexity T₀ ∧
-    (∀ x : ℝ, Summable (fun t : T₀ ↦ φ₀ (x - t.1)) ∧ (∑' t : T₀, φ₀ (x - t.1)) = 1) ∧
-    (∀ᵐ x ∂volume, Summable (fun t : T₀ ↦ φ₀ (x - t.1)) ∧ (∑' t : T₀, φ₀ (x - t.1)) = 1) ∧
+    (∀ x : ℝ, Summable (fun t : T₀ ↦ φ₀ (x - t.val)) ∧ (∑' t : T₀, φ₀ (x - t.val)) = 1) ∧
+    (∀ᵐ x ∂volume, Summable (fun t : T₀ ↦ φ₀ (x - t.val)) ∧ (∑' t : T₀, φ₀ (x - t.val)) = 1) ∧
     IsDisjointUnionArithProg T₀ ∧
     IsPeriodicSet T₀ := by
   intro φ₀ T₀
@@ -1057,19 +1058,20 @@ theorem tiling_baseCase_indicator_Ico_zero_one_range_intCast :
   have hT₀_flc : HasFiniteLocalComplexity T₀ :=
     hT₀_per.hasFiniteLocalComplexity ⟨0, 0, Int.cast_zero⟩
   have hT₀_ap : IsDisjointUnionArithProg T₀ := hT₀_per.isDisjointUnionArithProg
-  have htile : ∀ x : ℝ, Summable (fun t : T₀ ↦ φ₀ (x - t.1)) ∧ (∑' t : T₀, φ₀ (x - t.1)) = 1 := by
+  have htile :
+      ∀ x : ℝ, Summable (fun t : T₀ ↦ φ₀ (x - t.val)) ∧ (∑' t : T₀, φ₀ (x - t.val)) = 1 := by
     intro x
     let t₀ : T₀ := ⟨(⌊x⌋ : ℝ), ⌊x⌋, rfl⟩
-    have hfun : (fun t : T₀ ↦ φ₀ (x - t.1)) = fun t : T₀ ↦ if t = t₀ then (1 : ℝ) else 0 := by
+    have hfun : (fun t : T₀ ↦ φ₀ (x - t.val)) = fun t : T₀ ↦ if t = t₀ then (1 : ℝ) else 0 := by
       ext t
-      obtain ⟨k, hk⟩ := t.2
+      obtain ⟨k, hk⟩ := t.property
       by_cases ht : t = t₀
       · subst ht
         have hmem : x - (⌊x⌋ : ℝ) ∈ Set.Ico (0 : ℝ) 1 :=
           ⟨sub_nonneg.mpr (Int.floor_le x), sub_lt_iff_lt_add'.mpr (Int.lt_floor_add_one x)⟩
         simp only [φ₀, t₀, Set.indicator_of_mem hmem, ↓reduceIte]
       · have hk_ne : k ≠ ⌊x⌋ := fun heq ↦ ht (Subtype.ext (by simp [t₀, ← hk, heq]))
-        have hnotmem : x - t.1 ∉ Set.Ico (0 : ℝ) 1 := by
+        have hnotmem : x - t.val ∉ Set.Ico (0 : ℝ) 1 := by
           rw [← hk, Set.mem_Ico]
           intro ⟨hlo, hhi⟩
           exact hk_ne (Int.floor_eq_iff.mpr ⟨by linarith, by linarith⟩).symm
@@ -1085,12 +1087,12 @@ theorem tiling_baseCase_indicator_Ico_zero_one_range_intCast :
 theorem not_ae_tsum_indicator_Ico_zero_one_int_sdiff_zero :
     let φ₀ : ℝ → ℝ := Set.indicator (Set.Ico (0 : ℝ) 1) (fun _ ↦ (1 : ℝ))
     let S₁ : Set ℝ := Set.range (Int.cast : ℤ → ℝ) \ {0}
-    ¬ ∀ᵐ x ∂volume, Summable (fun s : S₁ ↦ φ₀ (x - s.1)) ∧ (∑' s : S₁, φ₀ (x - s.1)) = 1 := by
+    ¬ ∀ᵐ x ∂volume, Summable (fun s : S₁ ↦ φ₀ (x - s.val)) ∧ (∑' s : S₁, φ₀ (x - s.val)) = 1 := by
   intro φ₀ S₁ htile
   have hIoo_pos : 0 < volume (Set.Ioo (0 : ℝ) 1) := by simp
   have h_ae_Ioo : ∀ᵐ x ∂volume, x ∈ Set.Ioo (0 : ℝ) 1 → False := by
     filter_upwards [htile] with x hx hIoo
-    have hall0 : ∀ s : S₁, φ₀ (x - s.1) = 0 := fun ⟨y, ⟨k, hk⟩, hy0⟩ ↦ by
+    have hall0 : ∀ s : S₁, φ₀ (x - s.val) = 0 := fun ⟨y, ⟨k, hk⟩, hy0⟩ ↦ by
       have hk0 : k ≠ 0 := fun h ↦ hy0 (by simp [← hk, h])
       have hnotmem : x - y ∉ Set.Ico (0 : ℝ) 1 := by
         rw [← hk, Set.mem_Ico]
@@ -1100,7 +1102,7 @@ theorem not_ae_tsum_indicator_Ico_zero_one_int_sdiff_zero :
           Int.floor_eq_iff.mpr ⟨by simpa using hIoo.1.le, by simpa using hIoo.2⟩
         exact hk0 (hfl.symm.trans hfl0)
       simp [φ₀, hnotmem]
-    have htsum : (∑' s : S₁, φ₀ (x - s.1)) = 0 := by simp [hall0]
+    have htsum : (∑' s : S₁, φ₀ (x - s.val)) = 0 := by simp [hall0]
     exact zero_ne_one (htsum.symm.trans hx.2)
   have hnull : volume (Set.Ioo (0 : ℝ) 1) = 0 :=
     measure_mono_null (fun x (hx : x ∈ Set.Ioo (0 : ℝ) 1) ↦ show ¬ (x ∈ Set.Ioo (0 : ℝ) 1 → False)
@@ -1116,7 +1118,7 @@ theorem tiling_counterexample_indicator_singleton_zero_univ :
     Integrable φ₁ volume ∧
     HasCompactSupport φ₁ ∧
     0 ≤ᵐ[volume] φ₁ ∧
-    (∀ x : ℝ, Summable (fun t : T₁ ↦ φ₁ (x - t.1)) ∧ (∑' t : T₁, φ₁ (x - t.1)) = 1) ∧
+    (∀ x : ℝ, Summable (fun t : T₁ ↦ φ₁ (x - t.val)) ∧ (∑' t : T₁, φ₁ (x - t.val)) = 1) ∧
     ¬ T₁.Countable ∧
     ¬ IsDisjointUnionArithProg T₁ := by
   intro φ₁ T₁
@@ -1130,14 +1132,15 @@ theorem tiling_counterexample_indicator_singleton_zero_univ :
     HasCompactSupport.of_support_subset_isCompact isCompact_singleton Set.support_indicator_subset
   have hφ₁_nonneg : 0 ≤ᵐ[volume] φ₁ :=
     Filter.Eventually.of_forall fun x ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) x
-  have htile : ∀ x : ℝ, Summable (fun t : T₁ ↦ φ₁ (x - t.1)) ∧ (∑' t : T₁, φ₁ (x - t.1)) = 1 := by
+  have htile :
+      ∀ x : ℝ, Summable (fun t : T₁ ↦ φ₁ (x - t.val)) ∧ (∑' t : T₁, φ₁ (x - t.val)) = 1 := by
     intro x
     let t₀ : T₁ := ⟨x, trivial⟩
-    have hfun : (fun t : T₁ ↦ φ₁ (x - t.1)) = fun t : T₁ ↦ if t = t₀ then (1 : ℝ) else 0 := by
+    have hfun : (fun t : T₁ ↦ φ₁ (x - t.val)) = fun t : T₁ ↦ if t = t₀ then (1 : ℝ) else 0 := by
       ext t
       by_cases ht : t = t₀
       · subst ht; simp [φ₁, t₀]
-      · have hne : x - t.1 ≠ 0 := sub_ne_zero.mpr fun h ↦ ht (Subtype.ext h.symm)
+      · have hne : x - t.val ≠ 0 := sub_ne_zero.mpr fun h ↦ ht (Subtype.ext h.symm)
         simp [φ₁, ht, hne]
     rw [hfun]
     exact ⟨summable_of_ne_finset_zero (s := {t₀}) fun t ht ↦ by

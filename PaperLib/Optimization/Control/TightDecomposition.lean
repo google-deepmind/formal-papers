@@ -26,6 +26,12 @@ and Coogan (2020):
 2. **Tightness and termwise sum relaxations**: `Dynamics.le_tightDecompFun_of_le`,
    `Dynamics.tightDecompFun_le_of_le`, `Dynamics.Icc_tightDecompFun_subset_of_isDecompositionFun`,
    `Dynamics.tightDecompFun_add_le`, and `Dynamics.le_tightDecompFun_add`.
+
+## References
+
+* Moritz Heinlein, Sankaranarayanan Subramanian, Sergio Lucia, *Robust Model Predictive Control
+  Exploiting Monotonicity Properties*, arXiv:2408.17348 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

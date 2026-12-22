@@ -923,7 +923,7 @@ theorem resClass_eq_qvarMarkedGroups_iff (C : Set (MarkedGroup n)) :
       choose F hFR hFimp using fun r (hr : r ∈ R₀) ↦
         mem_ker_finitaryConsequenceMarkedGroup.mp (hR₀G hr)
       classical
-      refine ⟨R₀.attach.biUnion fun x ↦ F x.1 x.2, fun x hx ↦ ?_, fun H hH hRH ↦ ?_⟩
+      refine ⟨R₀.attach.biUnion fun x ↦ F x.val x.property, fun x hx ↦ ?_, fun H hH hRH ↦ ?_⟩
       · rcases Finset.mem_biUnion.mp hx with ⟨⟨r, hr⟩, -, hxr⟩; exact hFR r hr hxr
       · exact hu H hH fun r hr ↦ hFimp r hr H hH fun x hx ↦
           hRH (Finset.mem_biUnion.mpr ⟨⟨r, hr⟩, Finset.mem_attach _ _, hx⟩)

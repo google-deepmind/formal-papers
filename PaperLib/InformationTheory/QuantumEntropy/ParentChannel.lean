@@ -39,6 +39,12 @@ channels compatible with an observable via post-processing of any Naimark parent
   `QuantumInformation.IsNaimarkExtension.isChannelObservableCompatible_iff_channelPreorder`,
   `QuantumInformation.IsNaimarkExtension.compatibleChannelsOfObservable_eq`,
   `QuantumInformation.channelEquiv_naimarkParentChannel`.
+
+## References
+
+* Arindam Mitra, Gautam Sharma, Sibasish Ghosh, *Information leak and incompatibility of
+  physical context: A modified approach*, arXiv:2102.07732 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -790,7 +796,7 @@ theorem IsNaimarkExtension.exists_quantumChannel_comp_naimarkParentInstrument {Î
           Submodule.Quotient.mk v :=
         (LinearMap.quotKerEquivRange Zlin).injective
           (by rw [LinearEquiv.apply_symm_apply]; rfl)
-      simp only [LinearEquiv.coe_coe, hinv]
+      simp only [LinearEquiv.coe_toLinearMap, hinv]
       rfl
     have hKP (s : n Ã— m) : K s * P = K s := by
       apply Matrix.toEuclideanLin.injective

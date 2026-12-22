@@ -51,6 +51,11 @@ space `X`, together with periodic extensions of eventually periodic functions on
   `periodicExtension_periodic`, `periodicExtension_eq_of_le`, `periodicExtension_unique`,
   `periodicExtension_continuous`, `periodicExtension_isAlmostPeriodic`,
   `isAsymptoticallyAlmostPeriodic_of_eventually_periodic`.
+
+## References
+
+* Philippe Cieutat, *On Bochner's Almost-periodicity criterion*, arXiv:2301.00263 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -236,11 +241,11 @@ theorem shiftNonneg_add (τ₁ τ₂ : ℝ≥0) (u : ℝ≥0 →ᵇ X) :
 
 /-- Restriction of a bounded continuous function `ℝ →ᵇ X` to `ℝ≥0 →ᵇ X`. -/
 def restrictNonneg (u : ℝ →ᵇ X) : ℝ≥0 →ᵇ X :=
-  u.compContinuous ⟨NNReal.toReal, continuous_subtype_val⟩
+  u.compContinuous ⟨NNReal.toReal, NNReal.continuous_coe⟩
 
 /-- Definitional unfolding of `BoundedContinuousFunction.restrictNonneg`. -/
 theorem restrictNonneg_def (u : ℝ →ᵇ X) :
-    restrictNonneg u = u.compContinuous ⟨NNReal.toReal, continuous_subtype_val⟩ := rfl
+    restrictNonneg u = u.compContinuous ⟨NNReal.toReal, NNReal.continuous_coe⟩ := rfl
 
 /-- Evaluation of `BoundedContinuousFunction.restrictNonneg`. -/
 @[simp, grind =]
@@ -275,7 +280,7 @@ theorem lipschitzWith_shiftNonneg (τ : ℝ≥0) :
 /-- Restriction `restrictNonneg : (ℝ →ᵇ X) → ℝ≥0 →ᵇ X` is `1`-Lipschitz. -/
 theorem lipschitzWith_restrictNonneg :
     LipschitzWith 1 (restrictNonneg : (ℝ →ᵇ X) → ℝ≥0 →ᵇ X) :=
-  lipschitz_compContinuous ⟨NNReal.toReal, continuous_subtype_val⟩
+  lipschitz_compContinuous ⟨NNReal.toReal, NNReal.continuous_coe⟩
 
 /-- Restriction `restrictNonneg : (ℝ →ᵇ X) → ℝ≥0 →ᵇ X` is continuous. -/
 theorem continuous_restrictNonneg : Continuous (restrictNonneg : (ℝ →ᵇ X) → ℝ≥0 →ᵇ X) :=

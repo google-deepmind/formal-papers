@@ -33,6 +33,11 @@ integral $\lim_{R \to \infty} \int_0^R$).
 * `Complex.tendsto_integral_cpow_mul_exp_neg_mul_exp_I_mul_pi_div_two` and
   `Complex.tendsto_integral_cpow_mul_exp_neg_mul_exp_I_mul_neg_pi_div_two`: Fresnel/Dirichlet
   critical-ray convergence for $\beta = \pm \pi / 2$ and $0 < \mathrm{Re}\,\gamma < 1$.
+
+## References
+
+* Viacheslav V. Saenko, *The calculation of the probability density of a strictly stable law at
+  large $X$*, arXiv:2303.03016 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

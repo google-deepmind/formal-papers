@@ -34,6 +34,11 @@ hypergraph comparison, boundary formulas, and the consecutive-tuple sufficiency 
   threshold equivalences.
 - `Finset.IsTransitiveColoring.isUniformMono_of_consecutive`: consecutive-tuple sufficiency for
   monochromaticity under a transitive coloring on linear orders.
+
+## References
+
+* Marek Eliáš, Jiří Matoušek, *Higher-order Erdős–Szekeres theorems*, arXiv:1111.3824 (2012)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -238,7 +243,8 @@ theorem isTransitiveColoring_iff_erase {V κ : Type*} [LinearOrder V] {r : ℕ}
 theorem IsTransitiveColoring.comp_orderEmb {V V' κ : Type*} [LinearOrder V] [LinearOrder V']
     {r : ℕ} {c : {e : Finset V // e.card = r} → κ} (hc : IsTransitiveColoring r c)
     (g : V' ↪o V) :
-    IsTransitiveColoring r (fun e ↦ c ⟨e.1.map g.toEmbedding, (card_map _).trans e.2⟩) := by
+    IsTransitiveColoring r (fun e ↦ c ⟨e.val.map g.toEmbedding,
+        (card_map _).trans e.property⟩) := by
   rw [isTransitiveColoring_iff] at hc ⊢
   intro f heq j
   have hcomp : ∀ (k : ℕ) (h : Fin k ↪ Fin (r + 1)),
@@ -353,7 +359,7 @@ theorem IsTransitiveRamsey.of_orderEmbedding {r : ℕ} {V V' κ : Type*} [Linear
   rw [isTransitiveRamsey_iff] at h ⊢
   intro c hc
   obtain ⟨i, S, hScard, hSmono⟩ :=
-    h (fun e ↦ c ⟨e.1.map g.toEmbedding, (card_map _).trans e.2⟩) (hc.comp_orderEmb g)
+    h (fun e ↦ c ⟨e.val.map g.toEmbedding, (card_map _).trans e.property⟩) (hc.comp_orderEmb g)
   exact ⟨i, S.map g.toEmbedding, (card_map _).trans hScard, hSmono.of_map g.toEmbedding⟩
 
 /-- Upward functoriality of `Finset.IsTransitiveRamsey₂` along an order embedding
@@ -575,7 +581,7 @@ theorem transitiveRamsey₂_one {s t : ℕ} (hs : 1 ≤ s) (ht : 1 ≤ t) :
     have hR : IsTransitiveRamsey₂ 1 (Fin (s + t - 2)) s t :=
       transitiveRamsey₂_le_iff.mp (by omega)
     let c : {e : Finset (Fin (s + t - 2)) // e.card = 1} → Fin 2 := fun e ↦
-      if (card_eq_one.mp e.2).choose.val < s - 1 then 0 else 1
+      if (card_eq_one.mp e.property).choose.val < s - 1 then 0 else 1
     rcases isTransitiveRamsey₂_iff.mp hR c (isTransitiveColoring_one c) with
       ⟨S, hScard, hSmono⟩ | ⟨T, hTcard, hTmono⟩
     · have hsub : S ⊆ Finset.univ.filter (fun x : Fin (s + t - 2) ↦ x.val < s - 1) := by
@@ -591,7 +597,8 @@ theorem transitiveRamsey₂_one {s t : ℕ} (hs : 1 ≤ s) (ht : 1 ≤ t) :
         · exact absurd hcx (by decide)
       have hcard_fil :
           (Finset.univ.filter (fun x : Fin (s + t - 2) ↦ x.val < s - 1)).card ≤ s - 1 := by
-        let φ : {x : Fin (s + t - 2) // x.val < s - 1} → Fin (s - 1) := fun x ↦ ⟨x.1.val, x.2⟩
+        let φ : {x : Fin (s + t - 2) // x.val < s - 1} → Fin (s - 1) :=
+            fun x ↦ ⟨x.val.val, x.property⟩
         have hφ : Function.Injective φ := fun a b h ↦ Subtype.ext (Fin.ext (Fin.mk.inj h))
         calc (Finset.univ.filter (fun x : Fin (s + t - 2) ↦ x.val < s - 1)).card
             = Fintype.card {x : Fin (s + t - 2) // x.val < s - 1} :=
@@ -614,10 +621,10 @@ theorem transitiveRamsey₂_one {s t : ℕ} (hs : 1 ≤ s) (ht : 1 ≤ t) :
       have hcard_fil :
           (Finset.univ.filter (fun x : Fin (s + t - 2) ↦ s - 1 ≤ x.val)).card ≤ t - 1 := by
         let φ : {x : Fin (s + t - 2) // s - 1 ≤ x.val} → Fin (t - 1) :=
-          fun x ↦ ⟨x.1.val - (s - 1), by have hx := x.1.isLt; have hle := x.2; omega⟩
+          fun x ↦ ⟨x.val.val - (s - 1), by have hx := x.val.isLt; have hle := x.property; omega⟩
         have hφ : Function.Injective φ := fun a b h ↦ by
           apply Subtype.ext; apply Fin.ext
-          have ha := a.2; have hb := b.2; have hv := Fin.mk.inj h; omega
+          have ha := a.property; have hb := b.property; have hv := Fin.mk.inj h; omega
         calc (Finset.univ.filter (fun x : Fin (s + t - 2) ↦ s - 1 ≤ x.val)).card
             = Fintype.card {x : Fin (s + t - 2) // s - 1 ≤ x.val} :=
               (Fintype.card_subtype _).symm

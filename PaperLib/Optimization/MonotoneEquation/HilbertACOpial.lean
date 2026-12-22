@@ -14,7 +14,10 @@ import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Hilbert-Space Absolute Continuity, Continuous Opial Convergence, and Dissipative Asymptotics
@@ -93,6 +96,12 @@ time monotone operator flows (with zero `[FiniteDimensional]` or `[SeparableSpac
   `MonotoneEquation.komura_lp_nat_two_witness`,
   `MonotoneEquation.dissipative_limsup_not_bddBelow_witness`,
   `MonotoneEquation.continuous_opial_planar_rotation_sharpness_witness`.
+
+## References
+
+* Radu Ioan Boț, Dang-Khoa Nguyen, *Tikhonov regularization of monotone operator flows not only
+  ensures strong convergence of the trajectories but also speeds up the vanishing of the
+  residuals*, arXiv:2406.00852 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -274,6 +283,7 @@ private lemma exists_integral_eq_of_absolutelyContinuousOnInterval
     have hg₀_eq : g₀ s = e.repr.symm v_lp := (e.hasSum_repr_symm v_lp).tsum_eq
     refine ⟨by rw [hg₀_eq, LinearIsometryEquiv.norm_map]; exact hnorm hlp, fun i ↦ ?_⟩
     rw [hg₀_eq, ← e.repr_apply_apply, LinearIsometryEquiv.apply_symm_apply]
+    rfl
   have hg₀_int : IntervalIntegrable g₀ volume a b := by
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hab]
     exact ((intervalIntegrable_iff_integrableOn_Ioc_of_le hab).mp

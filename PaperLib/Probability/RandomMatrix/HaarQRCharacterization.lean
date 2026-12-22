@@ -28,6 +28,9 @@ moments, and provides `Fin 1` and `Fin 2` non-vacuity witnesses.
   Variables*, Probab. Engrg. Inform. Sci. 1 (1987), 15–32.
 * E. S. Meckes, *The Random Matrix Theory of the Classical Compact Groups*, Cambridge Tracts in
   Mathematics 218, Cambridge Univ. Press, 2019.
+* Jan Willem van Beek, Victorita Dolean, Ben Moseley, *Local Feature Filtering for Scalable and
+  Well-Conditioned Domain-Decomposed Random Feature Methods*, arXiv:2506.17626 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -327,7 +330,7 @@ theorem qrOrthogonalFactor_mul_left {n : ℕ} (U : Matrix.orthogonalGroup (Fin n
         Matrix (Fin n) (Fin n) ℝ) * R := by
     rw [Submonoid.coe_mul, Matrix.mul_assoc, ← hX_eq]
   have hthin := PaperLib.Matrix.thinQR_eq_of_factorization le_rfl
-    (Matrix.IsUnitaryCols.of_mem_unitaryGroup (U * qrOrthogonalFactor X).2)
+    (Matrix.IsUnitaryCols.of_mem_unitaryGroup (U * qrOrthogonalFactor X).property)
     (PaperLib.Matrix.thinQR_R_isUpperTriangular le_rfl X)
     (PaperLib.Matrix.thinQR_R_diag_pos le_rfl X hrank) hUX_eq
   apply Subtype.ext
@@ -354,7 +357,7 @@ theorem map_qrOrthogonalFactor_stdGaussianMatrix (n : ℕ) :
     rw [Measure.map_congr hae]
     have hmp := TauCeti.Probability.measurePreserving_mul_left_stdGaussianMatrix (n := n)
       (Q := (U : Matrix (Fin n) (Fin n) ℝ))
-      ((Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).1 U.2)
+      ((Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).1 U.property)
     change (TauCeti.Probability.stdGaussianMatrix n n).map
         (qrOrthogonalFactor ∘ fun X ↦ (U : Matrix (Fin n) (Fin n) ℝ) * X) = ν
     rw [← Measure.map_map hmeas hmp.measurable, hmp.map_eq]
@@ -423,7 +426,7 @@ theorem qrOrthogonalFactor_col_zero {n : ℕ} (hn : 1 ≤ n) {X : Matrix (Fin n)
   have hnorm_sq : ‖WithLp.toLp 2 (Q.col j₀)‖ ^ 2 = 1 := by
     rw [EuclideanSpace.norm_sq_eq]
     have hQQ : (Qᵀ * Q) j₀ j₀ = 1 := by
-      have hmem := (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).1 (qrOrthogonalFactor X).2
+      have hmem := (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).1 (qrOrthogonalFactor X).property
       change ((Qᵀ * Q) j₀ j₀) = (1 : Matrix (Fin n) (Fin n) ℝ) j₀ j₀
       rw [hmem, Matrix.one_apply_eq]
     simpa [Matrix.mul_apply, Matrix.transpose_apply, Real.norm_eq_abs, sq_abs, sq] using hQQ
@@ -478,7 +481,7 @@ theorem map_col_haarOrthogonalMeasure_eq_map_colNormalize (n : ℕ) (hn : 1 ≤ 
   have hmp := measurePreserving_perm_right_haarOrthogonalMeasure σ
   have hcol_meas (k : Fin n) : Measurable
       (fun Q : Matrix.orthogonalGroup (Fin n) ℝ ↦ (Q : Matrix (Fin n) (Fin n) ℝ).col k) :=
-    measurable_pi_iff.mpr fun r ↦ (continuous_subtype_val.matrix_elem r k).measurable
+    measurable_pi_iff.mpr fun r ↦ (continuous_subtypeVal.matrix_elem r k).measurable
   have hperm_eq :
       (haarOrthogonalMeasure n).map
           (fun Q : Matrix.orthogonalGroup (Fin n) ℝ ↦ (Q : Matrix (Fin n) (Fin n) ℝ).col j) =
@@ -510,7 +513,7 @@ theorem isUnitaryCols_submatrix_cols_of_mem_orthogonalGroup {m k : ℕ}
     ((Q : Matrix (Fin m) (Fin m) ℝ).submatrix id e).IsUnitaryCols := by
   rw [Matrix.isUnitaryCols_iff, Matrix.conjTranspose_eq_transpose_of_trivial]
   ext i j
-  have hQQ := (Matrix.mem_orthogonalGroup_iff' (Fin m) ℝ).1 Q.2
+  have hQQ := (Matrix.mem_orthogonalGroup_iff' (Fin m) ℝ).1 Q.property
   simpa [Matrix.mul_apply, Matrix.transpose_apply, Matrix.submatrix_apply, Matrix.one_apply,
     e.injective.eq_iff] using congrFun (congrFun hQQ (e i)) (e j)
 
@@ -528,7 +531,7 @@ theorem map_submatrix_cols_haarOrthogonalMeasure_eq {m k : ℕ} (e₁ e₂ : Fin
   have hsub_meas (e : Fin k ↪ Fin m) : Measurable
       (fun Q : Matrix.orthogonalGroup (Fin m) ℝ ↦
         (Q : Matrix (Fin m) (Fin m) ℝ).submatrix id e) :=
-    (continuous_subtype_val.matrix_submatrix id e).measurable
+    (continuous_subtypeVal.matrix_submatrix id e).measurable
   conv_lhs => rw [← hmp.map_eq]
   rw [Measure.map_map (hsub_meas e₁) hmp.measurable]
   congr 1; funext Q; ext i j
@@ -548,8 +551,8 @@ private lemma integrable_entry_mul_entry (n : ℕ) (r s i : Fin n) :
       (fun Q : Matrix.orthogonalGroup (Fin n) ℝ ↦
         (Q : Matrix (Fin n) (Fin n) ℝ) r i * (Q : Matrix (Fin n) (Fin n) ℝ) s i)
       (haarOrthogonalMeasure n) :=
-  ((continuous_subtype_val.matrix_elem r i).mul
-    (continuous_subtype_val.matrix_elem s i)).integrable_of_hasCompactSupport
+  ((continuous_subtypeVal.matrix_elem r i).mul
+    (continuous_subtypeVal.matrix_elem s i)).integrable_of_hasCompactSupport
     (HasCompactSupport.of_compactSpace _)
 
 /-- **Second moments of Haar orthogonal column entries**: for `1 ≤ n` and `r s i : Fin n`,
@@ -585,7 +588,7 @@ theorem integral_entry_mul_entry_haarOrthogonalMeasure {n : ℕ} (hn : 1 ≤ n) 
       have hpoint (Q : Matrix.orthogonalGroup (Fin n) ℝ) :
           ∑ a : Fin n, (Q : Matrix (Fin n) (Fin n) ℝ) a i *
             (Q : Matrix (Fin n) (Fin n) ℝ) a i = 1 := by
-        have hQQ := (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).1 Q.2
+        have hQQ := (Matrix.mem_orthogonalGroup_iff' (Fin n) ℝ).1 Q.property
         simpa [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply] using
           congrFun (congrFun hQQ i) i
       simp_rw [hpoint]; simp

@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 
 /-!
 # Spectral Sobolev Mollifiers on the 1D Unit Torus
@@ -51,6 +52,12 @@ inner-product symmetry, and Sobolev log-convexity interpolation inequalities.
   `UnitAddTorus.PeriodicSobolev.norm_sq_toLower_le_mul`,
   `UnitAddTorus.PeriodicSobolev.norm_sq_toLower_two_le_one_mul_three`.
 * `UnitAddTorus.witness_realPeriodicMollify_cos`.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *The Cauchy problem and continuation of periodic
+  solutions for a generalized Camassa-Holm equation*, arXiv:2202.07110 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

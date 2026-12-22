@@ -50,17 +50,17 @@ private theorem entry_path_of_plane {S : Type u} [TopologicalSpace S]
     (e : ClosedUnitDisc ≃ₜ S) (G : Drawing S) {r : Set S} (hr : r ∈ G.R) {p : S}
     {P : Set EuclideanPlane} {α : C(I, EuclideanPlane)}
     (hP_conn : IsPreconnected P)
-    (hP_disj : Disjoint P (UnitCircle ∪ (fun x => (e.symm x).1) '' G.U))
-    (hP_inter : (P ∩ (fun x => (e.symm x).1) '' (r \ bd S)).Nonempty)
-    (hα0 : α 0 = (e.symm p).1)
+    (hP_disj : Disjoint P (UnitCircle ∪ (fun x => (e.symm x).val) '' G.U))
+    (hP_inter : (P ∩ (fun x => (e.symm x).val) '' (r \ bd S)).Nonempty)
+    (hα0 : α 0 = (e.symm p).val)
     (hαP : ∀ t : I, 0 < (t : ℝ) → α t ∈ P) :
     ∃ α_S : C(I, S), α_S 0 = p ∧ ∀ t : I, 0 < (t : ℝ) → α_S t ∈ r \ bd S := by
   have hbd_img := image_bd_homeomorph e
   rw [bd_closedUnitDisc] at hbd_img
-  have hR_sub_open : (fun x => (e.symm x).1) '' (r \ bd S) ⊆ OpenUnitDisc := by
+  have hR_sub_open : (fun x => (e.symm x).val) '' (r \ bd S) ⊆ OpenUnitDisc := by
     rintro _ ⟨x, ⟨_, hxbd⟩, rfl⟩
-    have hle : ‖(e.symm x).1‖ ≤ 1 := mem_closedBall_zero_iff.mp (e.symm x).2
-    have hne : ‖(e.symm x).1‖ ≠ 1 := by
+    have hle : ‖(e.symm x).val‖ ≤ 1 := mem_closedBall_zero_iff.mp (e.symm x).property
+    have hne : ‖(e.symm x).val‖ ≠ 1 := by
       intro h1
       apply hxbd
       rw [← hbd_img]
@@ -73,10 +73,10 @@ private theorem entry_path_of_plane {S : Type u} [TopologicalSpace S]
   have hP_disc : P ⊆ ClosedUnitDisc := fun z hz => Metric.ball_subset_closedBall (hP_open hz)
   have hα_disc : ∀ t : I, α t ∈ ClosedUnitDisc := by
     intro t
-    rcases eq_or_lt_of_le (t.2.1 : (0 : ℝ) ≤ t) with ht0 | ht
+    rcases eq_or_lt_of_le (t.property.1 : (0 : ℝ) ≤ t) with ht0 | ht
     · have ht_eq : t = 0 := Subtype.ext ht0.symm
       rw [ht_eq, hα0]
-      exact (e.symm p).2
+      exact (e.symm p).property
     · exact hP_disc (hαP t ht)
   let g : I → ClosedUnitDisc := fun t => ⟨α t, hα_disc t⟩
   have hg_cont : Continuous g := Continuous.subtype_mk α.continuous _
@@ -122,7 +122,7 @@ private theorem continuous_bdSpoke (c : EuclideanPlane) (b : Bool) :
     Continuous (bdSpoke c b) := by
   unfold bdSpoke bdAngle
   refine complexPlane.continuous.comp
-    (continuous_const.mul (continuous_subtype_val.comp (Circle.exp.continuous.comp ?_)))
+    (continuous_const.mul (continuous_subtypeVal.comp (Circle.exp.continuous.comp ?_)))
   cases b <;> dsimp <;> fun_prop
 
 private theorem bdSpoke_zero (c : EuclideanPlane) (b : Bool) :
@@ -152,10 +152,10 @@ private theorem bdSpoke_injective {c : EuclideanPlane} (hc : c ∈ UnitCircle) (
   rw [Circle.exp_eq_exp] at h3
   rcases h3 with ⟨m, hm⟩
   have hpi := Real.pi_pos
-  have hs0 : 0 ≤ (s : ℝ) := s.2.1
-  have hs1 : (s : ℝ) ≤ 1 := s.2.2
-  have ht0 : 0 ≤ (t : ℝ) := t.2.1
-  have ht1 : (t : ℝ) ≤ 1 := t.2.2
+  have hs0 : 0 ≤ (s : ℝ) := s.property.1
+  have hs1 : (s : ℝ) ≤ 1 := s.property.2
+  have ht0 : 0 ≤ (t : ℝ) := t.property.1
+  have ht1 : (t : ℝ) ≤ 1 := t.property.2
   have hm0 : m = 0 := by
     by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -184,9 +184,9 @@ private theorem bdSpoke_eq_of_ne {c : EuclideanPlane} (hc : c ∈ UnitCircle)
   rcases h2 with ⟨m, hm⟩
   have hpi := Real.pi_pos
   have hs0 : 0 < (s : ℝ) := hs
-  have hs1 : (s : ℝ) ≤ 1 := s.2.2
+  have hs1 : (s : ℝ) ≤ 1 := s.property.2
   have ht0 : 0 < (t : ℝ) := ht
-  have ht1 : (t : ℝ) ≤ 1 := t.2.2
+  have ht1 : (t : ℝ) ≤ 1 := t.property.2
   cases b₁ <;> cases b₂
   · exact absurd rfl hb
   · dsimp [bdAngle] at hm
@@ -349,7 +349,7 @@ private theorem closure_edge_subset_spoke_union {S : Type u} [TopologicalSpace S
   obtain ⟨t, rfl⟩ := hcl hx
   rcases le_or_gt (t : ℝ) (1 / 2) with ht | ht
   · left
-    let s : I := ⟨2 * (t : ℝ), by linarith [t.2.1], by linarith⟩
+    let s : I := ⟨2 * (t : ℝ), by linarith [t.property.1], by linarith⟩
     refine ⟨s, ?_⟩
     unfold localSpoke
     congr 1
@@ -358,7 +358,7 @@ private theorem closure_edge_subset_spoke_union {S : Type u} [TopologicalSpace S
     simp only [Bool.false_eq_true, ite_false, s]
     ring
   · right
-    let s : I := ⟨2 * (1 - (t : ℝ)), by linarith [t.2.2], by linarith⟩
+    let s : I := ⟨2 * (1 - (t : ℝ)), by linarith [t.property.2], by linarith⟩
     refine ⟨s, ?_⟩
     unfold localSpoke
     congr 1
@@ -398,7 +398,7 @@ private theorem notMem_vertexBad {S : Type u} [TopologicalSpace S]
 private theorem U_sdiff_subset_vertexBad_union_spokes {S : Type u} [TopologicalSpace S] [T2Space S]
     (G : Drawing S) {γ : Set S → I → S} (hγ : GM11.EdgePar G γ) (p : S) :
     G.U \ {p} ⊆ vertexBad G γ p ∪
-      ⋃ x : localHalfEdges G γ p, range (localSpoke γ x.1) := by
+      ⋃ x : localHalfEdges G γ p, range (localSpoke γ x.val) := by
   rintro z ⟨hzU, hzp⟩
   rw [G.U_eq] at hzU
   rcases hzU with hzV | hzE
@@ -429,8 +429,8 @@ theorem exists_region_entry_path_of_mem_U
   obtain ⟨e⟩ := hDisc
   have hDisc : IsClosedDiscSpace S := ⟨e⟩
   have : Nonempty S := ⟨e ⟨0, Metric.mem_closedBall_self zero_le_one⟩⟩
-  let ι : S → EuclideanPlane := fun x => (e.symm x).1
-  have hι_cont : Continuous ι := continuous_subtype_val.comp e.symm.continuous
+  let ι : S → EuclideanPlane := fun x => (e.symm x).val
+  have hι_cont : Continuous ι := continuous_subtypeVal.comp e.symm.continuous
   have hι_inj : Function.Injective ι := fun x y h => e.symm.injective (Subtype.ext h)
   have hι_closed : IsClosedMap ι :=
     Metric.isClosed_closedBall.isClosedEmbedding_subtypeVal.isClosedMap.comp e.symm.isClosedMap
@@ -438,7 +438,7 @@ theorem exists_region_entry_path_of_mem_U
   rw [bd_closedUnitDisc] at hbd_img
   have hbd_closed : IsClosed (bd S) := by
     rw [← hbd_img]
-    exact e.isClosedMap _ (Metric.isClosed_sphere.preimage continuous_subtype_val)
+    exact e.isClosedMap _ (Metric.isClosed_sphere.preimage continuous_subtypeVal)
   have hι_bd : ∀ x : S, ι x ∈ UnitCircle ↔ x ∈ bd S := by
     intro x
     rw [← hbd_img]
@@ -463,7 +463,7 @@ theorem exists_region_entry_path_of_mem_U
     have hsub : Subtype.val '' (e ⁻¹' (r \ bd S)) ⊆ OpenUnitDisc := by
       rw [h2]
       rintro _ ⟨x, ⟨_, hxbd⟩, rfl⟩
-      have hle : ‖ι x‖ ≤ 1 := mem_closedBall_zero_iff.mp (e.symm x).2
+      have hle : ‖ι x‖ ≤ 1 := mem_closedBall_zero_iff.mp (e.symm x).property
       have hne : ‖ι x‖ ≠ 1 := by
         intro hnorm
         exact hxbd ((hι_bd x).mp (by simpa [UnitCircle] using hnorm))
@@ -503,21 +503,22 @@ theorem exists_region_entry_path_of_mem_U
     have hBad_closed : IsClosed (vertexBad G γ p) := isClosed_vertexBad G hγ p
     have hp_not_Bad : p ∉ vertexBad G γ p := notMem_vertexBad G hγ hpV
     have hU_sdiff := U_sdiff_subset_vertexBad_union_spokes G hγ p
-    have hspoke_sub : ∀ x : H, range (fun t => ι (localSpoke γ x.1 t)) ⊆ U_full := by
+    have hspoke_sub : ∀ x : H, range (fun t => ι (localSpoke γ x.val t)) ⊆ U_full := by
       rintro x _ ⟨t, rfl⟩
       right
-      refine ⟨localSpoke γ x.1 t, ?_, rfl⟩
+      refine ⟨localSpoke γ x.val t, ?_, rfl⟩
       by_cases ht0 : 0 < t
-      · exact G.closure_subset_U x.2.1 (subset_closure (localSpoke_mem_edge hγ x.2.1 ht0))
+      · exact G.closure_subset_U x.property.1 (subset_closure
+          (localSpoke_mem_edge hγ x.property.1 ht0))
       · have ht_eq : t = 0 := le_antisymm (not_lt.mp ht0) bot_le
-        rw [ht_eq, localSpoke_zero, x.2.2]
+        rw [ht_eq, localSpoke_zero, x.property.2]
         exact G.V_subset_U hpV
     by_cases hp_bd : p ∈ bd S
     · -- Boundary vertex: combine H with the two boundary semicircles
       have hc_unit : ι p ∈ UnitCircle := (hι_bd p).mpr hp_bd
       let sp : H ⊕ Bool → I → EuclideanPlane := fun i t =>
         match i with
-        | .inl x => ι (localSpoke γ x.1 t)
+        | .inl x => ι (localSpoke γ x.val t)
         | .inr b => bdSpoke (ι p) b t
       have h2 : 2 ≤ Fintype.card (H ⊕ Bool) := by
         rw [Fintype.card_sum, Fintype.card_bool]
@@ -529,36 +530,36 @@ theorem exists_region_entry_path_of_mem_U
         exact hp_not_Bad (hι_inj hxp ▸ hx)
       have hsp_cont : ∀ i, Continuous (sp i) := by
         rintro (x | b)
-        · exact hι_cont.comp (continuous_localSpoke hγ x.2.1)
+        · exact hι_cont.comp (continuous_localSpoke hγ x.property.1)
         · exact continuous_bdSpoke (ι p) b
       have hsp_zero : ∀ i, sp i 0 = ι p := by
         rintro (x | b)
-        · simp [sp, localSpoke_zero, x.2.2]
+        · simp [sp, localSpoke_zero, x.property.2]
         · exact bdSpoke_zero (ι p) b
       have hsp_inj : ∀ i, Function.Injective (sp i) := by
         rintro (x | b)
-        · exact hι_inj.comp (localSpoke_injective hγ x.2.1)
+        · exact hι_inj.comp (localSpoke_injective hγ x.property.1)
         · exact bdSpoke_injective hc_unit b
       have hsp_disj : ∀ i j, i ≠ j → ∀ s t : I, 0 < s → 0 < t →
           sp i s = sp j t → s = 1 ∧ t = 1 := by
         rintro (x | b₁) (y | b₂) hij s t hs ht heq
-        · have hxy : x.1 ≠ y.1 := fun h => hij (congrArg Sum.inl (Subtype.ext h))
-          exact localSpoke_eq_of_ne hγ x.2.1 y.2.1 hxy hs ht (hι_inj heq)
+        · have hxy : x.val ≠ y.val := fun h => hij (congrArg Sum.inl (Subtype.ext h))
+          exact localSpoke_eq_of_ne hγ x.property.1 y.property.1 hxy hs ht (hι_inj heq)
         · exfalso
-          have hmem_e : localSpoke γ x.1 s ∈ x.1.1 := localSpoke_mem_edge hγ x.2.1 hs
-          have hmem_U : localSpoke γ x.1 s ∈ G.U := (x.2.1.2.1 hmem_e).1
-          have hnot_V : localSpoke γ x.1 s ∉ G.V := (x.2.1.2.1 hmem_e).2
-          have hmem_bd : localSpoke γ x.1 s ∈ bd S := by
+          have hmem_e : localSpoke γ x.val s ∈ x.val.1 := localSpoke_mem_edge hγ x.property.1 hs
+          have hmem_U : localSpoke γ x.val s ∈ G.U := (x.property.1.2.1 hmem_e).1
+          have hnot_V : localSpoke γ x.val s ∉ G.V := (x.property.1.2.1 hmem_e).2
+          have hmem_bd : localSpoke γ x.val s ∈ bd S := by
             rw [← hι_bd]
             change sp (.inl x) s ∈ UnitCircle
             rw [heq]
             exact bdSpoke_mem_unitCircle hc_unit b₂ t
           exact hnot_V (hProper ⟨hmem_bd, hmem_U⟩)
         · exfalso
-          have hmem_e : localSpoke γ y.1 t ∈ y.1.1 := localSpoke_mem_edge hγ y.2.1 ht
-          have hmem_U : localSpoke γ y.1 t ∈ G.U := (y.2.1.2.1 hmem_e).1
-          have hnot_V : localSpoke γ y.1 t ∉ G.V := (y.2.1.2.1 hmem_e).2
-          have hmem_bd : localSpoke γ y.1 t ∈ bd S := by
+          have hmem_e : localSpoke γ y.val t ∈ y.val.1 := localSpoke_mem_edge hγ y.property.1 ht
+          have hmem_U : localSpoke γ y.val t ∈ G.U := (y.property.1.2.1 hmem_e).1
+          have hnot_V : localSpoke γ y.val t ∉ G.V := (y.property.1.2.1 hmem_e).2
+          have hmem_bd : localSpoke γ y.val t ∈ bd S := by
             rw [← hι_bd]
             change sp (.inl y) t ∈ UnitCircle
             rw [← heq]
@@ -595,18 +596,18 @@ theorem exists_region_entry_path_of_mem_U
         · exact hp_bd ((hι_bd p).mp h_unit)
         · exact hp_not_Bad (hι_inj hxp ▸ hx)
       by_cases h2 : 2 ≤ Fintype.card H
-      · let sp : H → I → EuclideanPlane := fun x t => ι (localSpoke γ x.1 t)
+      · let sp : H → I → EuclideanPlane := fun x t => ι (localSpoke γ x.val t)
         have hsp_cont : ∀ x, Continuous (sp x) :=
-          fun x => hι_cont.comp (continuous_localSpoke hγ x.2.1)
+          fun x => hι_cont.comp (continuous_localSpoke hγ x.property.1)
         have hsp_zero : ∀ x, sp x 0 = ι p := by
-          intro x; simp [sp, localSpoke_zero, x.2.2]
+          intro x; simp [sp, localSpoke_zero, x.property.2]
         have hsp_inj : ∀ x, Function.Injective (sp x) :=
-          fun x => hι_inj.comp (localSpoke_injective hγ x.2.1)
+          fun x => hι_inj.comp (localSpoke_injective hγ x.property.1)
         have hsp_disj : ∀ x y, x ≠ y → ∀ s t : I, 0 < s → 0 < t →
             sp x s = sp y t → s = 1 ∧ t = 1 := by
           intro x y hxy s t hs ht heq
-          have hne : x.1 ≠ y.1 := fun h => hxy (Subtype.ext h)
-          exact localSpoke_eq_of_ne hγ x.2.1 y.2.1 hne hs ht (hι_inj heq)
+          have hne : x.val ≠ y.val := fun h => hxy (Subtype.ext h)
+          exact localSpoke_eq_of_ne hγ x.property.1 y.property.1 hne hs ht (hι_inj heq)
         have hU_cover : U_full ⊆ Bad ∪ ⋃ x, range (sp x) := by
           rintro z (hz_unit | ⟨x, hxU, rfl⟩)
           · exact Or.inl (Or.inl hz_unit)
@@ -625,10 +626,11 @@ theorem exists_region_entry_path_of_mem_U
         exact entry_path_of_plane e G hr hP_conn hP_disj hP_inter hα0 hαP
       · by_cases h1 : Fintype.card H = 1
         · obtain ⟨x₀, hx₀⟩ := Fintype.card_eq_one_iff.mp h1
-          let sp₀ : I → EuclideanPlane := fun t => ι (localSpoke γ x₀.1 t)
-          have hsp_cont : Continuous sp₀ := hι_cont.comp (continuous_localSpoke hγ x₀.2.1)
-          have hsp_zero : sp₀ 0 = ι p := by simp [sp₀, localSpoke_zero, x₀.2.2]
-          have hsp_inj : Function.Injective sp₀ := hι_inj.comp (localSpoke_injective hγ x₀.2.1)
+          let sp₀ : I → EuclideanPlane := fun t => ι (localSpoke γ x₀.val t)
+          have hsp_cont : Continuous sp₀ := hι_cont.comp (continuous_localSpoke hγ x₀.property.1)
+          have hsp_zero : sp₀ 0 = ι p := by simp [sp₀, localSpoke_zero, x₀.property.2]
+          have hsp_inj : Function.Injective sp₀ :=
+              hι_inj.comp (localSpoke_injective hγ x₀.property.1)
           have hU_cover : U_full ⊆ Bad ∪ range sp₀ := by
             rintro z (hz_unit | ⟨x, hxU, rfl⟩)
             · exact Or.inl (Or.inl hz_unit)
@@ -676,13 +678,13 @@ theorem exists_region_entry_path_of_mem_U
     have ht₀1_R : (t₀ : ℝ) < 1 := ht₀1
     have h_left_mem : ∀ s : I, (1 - (s : ℝ) / 2) * (t₀ : ℝ) ∈ Set.Icc (0 : ℝ) 1 := by
       intro s
-      have hs0 := s.2.1
-      have hs1 := s.2.2
+      have hs0 := s.property.1
+      have hs1 := s.property.2
       constructor <;> nlinarith
     have h_right_mem : ∀ s : I, (t₀ : ℝ) + ((s : ℝ) / 2) * (1 - (t₀ : ℝ)) ∈ Set.Icc (0 : ℝ) 1 := by
       intro s
-      have hs0 := s.2.1
-      have hs1 := s.2.2
+      have hs0 := s.property.1
+      have hs1 := s.property.2
       constructor <;> nlinarith
     let par : Bool → I → I := fun b s =>
       if b then ⟨(t₀ : ℝ) + ((s : ℝ) / 2) * (1 - (t₀ : ℝ)), h_right_mem s⟩
@@ -695,8 +697,8 @@ theorem exists_region_entry_path_of_mem_U
       cases b <;> ext <;> simp [par]
     have hpar_ioo : ∀ b s, par b s ∈ Ioo (0 : I) 1 := by
       intro b s
-      have hs0 := s.2.1
-      have hs1 := s.2.2
+      have hs0 := s.property.1
+      have hs1 := s.property.2
       cases b
       · constructor
         · change (0 : ℝ) < (1 - (s : ℝ) / 2) * (t₀ : ℝ); nlinarith
@@ -740,8 +742,8 @@ theorem exists_region_entry_path_of_mem_U
       exact (he_edge.2.1 hmem_e).1
     let Far : Set I := {t : I | (t : ℝ) ≤ (t₀ : ℝ) / 2 ∨ (t₀ : ℝ) + (1 - (t₀ : ℝ)) / 2 ≤ (t : ℝ)}
     have hFar_closed : IsClosed Far :=
-      (isClosed_le continuous_subtype_val continuous_const).union
-        (isClosed_le continuous_const continuous_subtype_val)
+      (isClosed_le continuous_subtypeVal continuous_const).union
+        (isClosed_le continuous_const continuous_subtypeVal)
     let Bad : Set EuclideanPlane :=
       UnitCircle ∪ ι '' ((G.U \ e_edge) ∪ γ_e '' Far)
     have hBad : IsClosed Bad := by

@@ -2,11 +2,12 @@ module
 
 public import PaperLib.Analysis.HarmonicAnalysis.SchwartzBruhat.SecD_1_2.PlancherelMeasure
 
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.UrysohnsLemma
-import TauCeti.MeasureTheory.Function.AEEqOfIntegralContinuous
+import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
 import TauCeti.MeasureTheory.Group.Convolution.Kernel
 import TauCeti.MeasureTheory.Group.SigmaCompactSupport
 import TauCeti.MeasureTheory.Measure.Regular
@@ -289,7 +290,7 @@ private lemma integral_mul_l1InverseFourierTransform_eq (μG : Measure G) [μG.I
     aestronglyMeasurable_prod_of_continuous_of_exhaustion hKc
       (by simpa [hKcov] using ae_restrict_mem H.isOpen.measurableSet) hLc
       (by simpa [hLcov] using ae_restrict_mem Hhat.isOpen.measurableSet)
-      ((continuous_subtype_val.comp (continuous_eval (F := G →ₜ* Circle))).comp continuous_swap)
+      ((continuous_subtypeVal.comp (continuous_eval (F := G →ₜ* Circle))).comp continuous_swap)
   have hprod_int : Integrable (Function.uncurry fun x χ ↦ f x * (F χ * (χ x : ℂ)))
       ((μG.restrict (H : Set G)).prod
         ((plancherelMeasure μG).restrict (Hhat : Set (PontryaginDual G)))) :=

@@ -210,9 +210,7 @@ theorem exists_smooth_structure_prod_euclidean {n m : ℕ} {M N : Type*}
   have _ : IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin m)) ∞ (M × N) := by
     rw [modelWithCornersSelf_prod]
     exact (inferInstance : IsManifold ((𝓡 n).prod (𝓡 m)) ∞ (M × N))
-  let _ := Φ.toHomeomorph.toOpenPartialHomeomorph.singletonChartedSpace (by simp)
-  exact ⟨ChartedSpace.comp _ (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin m)) (M × N),
-    Φ.isManifold_chartedSpaceComp (M × N)⟩
+  exact ⟨Φ.toHomeomorph.chartedSpaceComp (M × N), Φ.isManifold_chartedSpaceComp (M × N)⟩
 
 /-- Base-case (under standard Lean axioms) witness for Geometrization: every connected
 Seifert-fibered smooth
@@ -405,7 +403,7 @@ section ReductionHelpers
 /-- The Hopf equivalence relation on the unit sphere `S³ ⊂ ℂ²`: two unit vectors lie in the same
 Hopf fiber when they differ by multiplication by a unit complex scalar `t ∈ S¹`. -/
 private def hopfSetoid : Setoid (sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) where
-  r x y := ∃ t : Circle, (t : ℂ) • x.1 = y.1
+  r x y := ∃ t : Circle, (t : ℂ) • x.val = y.val
   iseqv :=
     { refl x := ⟨1, by simp⟩
       symm := by
@@ -418,9 +416,9 @@ private def hopfSetoid : Setoid (sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) wher
         rw [← h₂, ← h₁, smul_smul, Circle.coe_mul] }
 
 private theorem norm_sq_add_norm_sq_eq_one (x : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
-    ‖x.1 0‖ ^ 2 + ‖x.1 1‖ ^ 2 = 1 := by
-  have h1 : ‖x.1‖ ^ 2 = 1 := by
-    rw [mem_sphere_zero_iff_norm.mp x.2, one_pow]
+    ‖x.val 0‖ ^ 2 + ‖x.val 1‖ ^ 2 = 1 := by
+  have h1 : ‖x.val‖ ^ 2 = 1 := by
+    rw [mem_sphere_zero_iff_norm.mp x.property, one_pow]
   rw [EuclideanSpace.norm_sq_eq] at h1
   simpa [Fin.sum_univ_two, Real.norm_eq_abs, sq_abs] using h1
 
@@ -463,10 +461,10 @@ onto the interior of the model solid torus `V(0, 1)`. -/
 private noncomputable def hopfChartZero :
     OpenPartialHomeomorph (sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) SolidTorus where
   toFun x :=
-    (⟨((unitPhase (x.1 0))⁻¹ : Circle) * x.1 1, by
+    (⟨((unitPhase (x.val 0))⁻¹ : Circle) * x.val 1, by
       rw [mem_closedBall_zero_iff, norm_mul, Circle.norm_coe, one_mul]
       have hsq := norm_sq_add_norm_sq_eq_one x
-      nlinarith [sq_nonneg ‖x.1 0‖, norm_nonneg (x.1 1)]⟩, unitPhase (x.1 0))
+      nlinarith [sq_nonneg ‖x.val 0‖, norm_nonneg (x.val 1)]⟩, unitPhase (x.val 0))
   invFun a :=
     if h : ‖(a.1 : ℂ)‖ < 1 then
       ⟨WithLp.toLp 2 (![(Real.sqrt (1 - ‖(a.1 : ℂ)‖ ^ 2) : ℂ) * (a.2 : ℂ),
@@ -476,13 +474,13 @@ private noncomputable def hopfChartZero :
       have h2 : ‖WithLp.toLp 2 (![(1 : ℂ), 0])‖ ^ 2 = 1 := by
         rw [EuclideanSpace.norm_sq_eq]; simp [Fin.sum_univ_two]
       nlinarith [norm_nonneg (WithLp.toLp 2 (![(1 : ℂ), 0]))]⟩
-  source := {x | x.1 0 ≠ 0}
+  source := {x | x.val 0 ≠ 0}
   target := {a : SolidTorus | ‖(a.1 : ℂ)‖ < 1}
   map_source' := fun x hx ↦ by
     simp only [mem_ofPred_eq] at hx ⊢
     have hsq := norm_sq_add_norm_sq_eq_one x
-    have hpos : 0 < ‖x.1 0‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hx)
-    rw [norm_mul, Circle.norm_coe, one_mul]; nlinarith [norm_nonneg (x.1 1)]
+    have hpos : 0 < ‖x.val 0‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hx)
+    rw [norm_mul, Circle.norm_coe, one_mul]; nlinarith [norm_nonneg (x.val 1)]
   map_target' := fun a ha ↦ by
     simp only [mem_ofPred_eq] at ha ⊢
     rw [dite_eq_left ha]
@@ -492,16 +490,16 @@ private noncomputable def hopfChartZero :
   left_inv' := fun x hx ↦ by
     simp only [mem_ofPred_eq] at hx
     have hsq := norm_sq_add_norm_sq_eq_one x
-    have hpos : 0 < ‖x.1 0‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hx)
-    have hlt : ‖((unitPhase (x.1 0))⁻¹ : Circle) * x.1 1‖ < 1 := by
-      rw [norm_mul, Circle.norm_coe, one_mul]; nlinarith [norm_nonneg (x.1 1)]
+    have hpos : 0 < ‖x.val 0‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hx)
+    have hlt : ‖((unitPhase (x.val 0))⁻¹ : Circle) * x.val 1‖ < 1 := by
+      rw [norm_mul, Circle.norm_coe, one_mul]; nlinarith [norm_nonneg (x.val 1)]
     rw [dite_eq_left hlt]; ext i; fin_cases i
-    · have h1 : 1 - ‖((unitPhase (x.1 0))⁻¹ : Circle) * x.1 1‖ ^ 2 = ‖x.1 0‖ ^ 2 := by
+    · have h1 : 1 - ‖((unitPhase (x.val 0))⁻¹ : Circle) * x.val 1‖ ^ 2 = ‖x.val 0‖ ^ 2 := by
         rw [norm_mul, Circle.norm_coe, one_mul]; linarith
-      change (Real.sqrt (1 - ‖((unitPhase (x.1 0))⁻¹ : Circle) * x.1 1‖ ^ 2) : ℂ) *
-        (unitPhase (x.1 0) : ℂ) = x.1 0
+      change (Real.sqrt (1 - ‖((unitPhase (x.val 0))⁻¹ : Circle) * x.val 1‖ ^ 2) : ℂ) *
+        (unitPhase (x.val 0) : ℂ) = x.val 0
       rw [h1, Real.sqrt_sq (norm_nonneg _), mul_comm]; exact unitPhase_mul_norm hx
-    · change (unitPhase (x.1 0) : ℂ) * (((unitPhase (x.1 0))⁻¹ : Circle) * x.1 1) = x.1 1
+    · change (unitPhase (x.val 0) : ℂ) * (((unitPhase (x.val 0))⁻¹ : Circle) * x.val 1) = x.val 1
       rw [← mul_assoc, ← Circle.coe_mul, mul_inv_cancel, Circle.coe_one, one_mul]
   right_inv' := fun a ha ↦ by
     simp only [mem_ofPred_eq] at ha
@@ -513,46 +511,46 @@ private noncomputable def hopfChartZero :
     change (((unitPhase ((Real.sqrt (1 - ‖(a.1 : ℂ)‖ ^ 2) : ℂ) * (a.2 : ℂ)))⁻¹ : Circle) : ℂ) *
       ((a.2 : ℂ) * (a.1 : ℂ)) = a.1
     rw [hw, ← mul_assoc, ← Circle.coe_mul, inv_mul_cancel, Circle.coe_one, one_mul]
-  open_source := isOpen_ne.preimage ((PiLp.continuous_apply 2 _ 0).comp continuous_subtype_val)
-  open_target := isOpen_lt (continuous_norm.comp (continuous_subtype_val.comp continuous_fst))
+  open_source := isOpen_ne.preimage ((PiLp.continuous_apply 2 _ 0).comp continuous_subtypeVal)
+  open_target := isOpen_lt (continuous_norm.comp (continuous_subtypeVal.comp continuous_fst))
     continuous_const
   continuousOn_toFun := by
-    have h0 : Continuous fun x : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦ x.1 0 :=
-      (PiLp.continuous_apply 2 _ 0).comp continuous_subtype_val
-    have h1 : Continuous fun x : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦ x.1 1 :=
-      (PiLp.continuous_apply 2 _ 1).comp continuous_subtype_val
+    have h0 : Continuous fun x : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦ x.val 0 :=
+      (PiLp.continuous_apply 2 _ 0).comp continuous_subtypeVal
+    have h1 : Continuous fun x : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦ x.val 1 :=
+      (PiLp.continuous_apply 2 _ 1).comp continuous_subtypeVal
     have hW : ContinuousOn (fun x : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦
-        unitPhase (x.1 0)) {x | x.1 0 ≠ 0} := by
+        unitPhase (x.val 0)) {x | x.val 0 ≠ 0} := by
       rw [continuousOn_iff_continuous_domRestrict]
       have hdiv : ContinuousOn (fun x : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦
-          x.1 0 / (‖x.1 0‖ : ℂ)) {x | x.1 0 ≠ 0} :=
+          x.val 0 / (‖x.val 0‖ : ℂ)) {x | x.val 0 ≠ 0} :=
         h0.continuousOn.div (Complex.continuous_ofReal.comp h0.norm).continuousOn
           fun x hx ↦ Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hx)
       exact Continuous.subtype_mk ((continuousOn_iff_continuous_domRestrict.mp hdiv).congr
-        fun x ↦ (coe_unitPhase x.2).symm) _
+        fun x ↦ (coe_unitPhase x.property).symm) _
     refine ContinuousOn.prodMk ?_ hW
     rw [continuousOn_iff_continuous_domRestrict]
-    exact Continuous.subtype_mk (((continuous_subtype_val.comp
+    exact Continuous.subtype_mk (((continuous_subtypeVal.comp
       (continuousOn_iff_continuous_domRestrict.mp hW)).inv₀ fun _ ↦ Circle.coe_ne_zero _).mul
-      (h1.comp continuous_subtype_val)) _
+      (h1.comp continuous_subtypeVal)) _
   continuousOn_invFun := by
     rw [continuousOn_iff_continuous_domRestrict]
     refine Continuous.subtype_mk ?_ _
-    have ha1 : Continuous fun a : {a : SolidTorus | ‖(a.1.1 : ℂ)‖ < 1} ↦ (a.1.1 : ℂ) :=
-      continuous_subtype_val.comp (continuous_fst.comp continuous_subtype_val)
-    have ha2 : Continuous fun a : {a : SolidTorus | ‖(a.1.1 : ℂ)‖ < 1} ↦ (a.1.2 : ℂ) :=
-      continuous_subtype_val.comp (continuous_snd.comp continuous_subtype_val)
-    have hcont : Continuous (fun a : {a : SolidTorus | ‖(a.1.1 : ℂ)‖ < 1} ↦
-        WithLp.toLp 2 (![(Real.sqrt (1 - ‖(a.1.1 : ℂ)‖ ^ 2) : ℂ) * (a.1.2 : ℂ),
-          (a.1.2 : ℂ) * (a.1.1 : ℂ)])) := by
+    have ha1 : Continuous fun a : {a : SolidTorus | ‖(a.1 : ℂ)‖ < 1} ↦ (a.val.1 : ℂ) :=
+      continuous_subtypeVal.comp (continuous_fst.comp continuous_subtypeVal)
+    have ha2 : Continuous fun a : {a : SolidTorus | ‖(a.1 : ℂ)‖ < 1} ↦ (a.val.2 : ℂ) :=
+      continuous_subtypeVal.comp (continuous_snd.comp continuous_subtypeVal)
+    have hcont : Continuous (fun a : {a : SolidTorus | ‖(a.1 : ℂ)‖ < 1} ↦
+        WithLp.toLp 2 (![(Real.sqrt (1 - ‖(a.val.1 : ℂ)‖ ^ 2) : ℂ) * (a.val.2 : ℂ),
+          (a.val.2 : ℂ) * (a.val.1 : ℂ)])) := by
       refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)
       fin_cases i
       · exact (Complex.continuous_ofReal.comp
           ((continuous_const.sub (ha1.norm.pow 2)).sqrt)).mul ha2
       · exact ha2.mul ha1
     exact hcont.congr fun a ↦ by
-      have ha : ‖(a.1.1 : ℂ)‖ < 1 := a.2
-      change _ = ((if h : ‖(a.1.1 : ℂ)‖ < 1 then _ else _ :
+      have ha : ‖(a.val.1 : ℂ)‖ < 1 := a.property
+      change _ = ((if h : ‖(a.val.1 : ℂ)‖ < 1 then _ else _ :
         sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) : EuclideanSpace ℂ (Fin 2))
       rw [dite_eq_left ha]
 
@@ -570,25 +568,25 @@ private theorem isSeifertChart_hopfChartZero :
     simp only [hopfChartZero, OpenPartialHomeomorph.coe_mk, Subtype.mk.injEq]
     constructor
     · rintro ⟨t, ht⟩
-      have h0 : (t : ℂ) * x.1 0 = y.1 0 := congrArg (fun v : EuclideanSpace ℂ (Fin 2) ↦ v 0) ht
-      have h1 : (t : ℂ) * x.1 1 = y.1 1 := congrArg (fun v : EuclideanSpace ℂ (Fin 2) ↦ v 1) ht
+      have h0 : (t : ℂ) * x.val 0 = y.val 0 := congrArg (fun v : EuclideanSpace ℂ (Fin 2) ↦ v 0) ht
+      have h1 : (t : ℂ) * x.val 1 = y.val 1 := congrArg (fun v : EuclideanSpace ℂ (Fin 2) ↦ v 1) ht
       rw [← h0, ← h1, unitPhase_smul_circle t hx, mul_inv_rev, Circle.coe_mul, mul_assoc,
         ← mul_assoc (↑t⁻¹ : ℂ), ← Circle.coe_mul, inv_mul_cancel, Circle.coe_one, one_mul]
     · intro heq
-      have hnorm1 : ‖x.1 1‖ = ‖y.1 1‖ := by
+      have hnorm1 : ‖x.val 1‖ = ‖y.val 1‖ := by
         simpa [norm_mul, Circle.norm_coe] using congrArg (fun z : ℂ ↦ ‖z‖) heq
-      have hnorm0 : ‖x.1 0‖ = ‖y.1 0‖ := by
+      have hnorm0 : ‖x.val 0‖ = ‖y.val 0‖ := by
         have hx1 := norm_sq_add_norm_sq_eq_one x; have hy1 := norm_sq_add_norm_sq_eq_one y
-        rw [hnorm1] at hx1; nlinarith [norm_nonneg (x.1 0), norm_nonneg (y.1 0)]
-      refine ⟨unitPhase (y.1 0) * (unitPhase (x.1 0))⁻¹, ?_⟩
+        rw [hnorm1] at hx1; nlinarith [norm_nonneg (x.val 0), norm_nonneg (y.val 0)]
+      refine ⟨unitPhase (y.val 0) * (unitPhase (x.val 0))⁻¹, ?_⟩
       ext i; fin_cases i
-      · change ((unitPhase (y.1 0) * (unitPhase (x.1 0))⁻¹ : Circle) : ℂ) * x.1 0 = y.1 0
+      · change ((unitPhase (y.val 0) * (unitPhase (x.val 0))⁻¹ : Circle) : ℂ) * x.val 0 = y.val 0
         rw [Circle.coe_mul, mul_assoc]
-        have hwx : ((unitPhase (x.1 0))⁻¹ : Circle) * x.1 0 = (‖x.1 0‖ : ℂ) := by
+        have hwx : ((unitPhase (x.val 0))⁻¹ : Circle) * x.val 0 = (‖x.val 0‖ : ℂ) := by
           nth_rw 2 [← unitPhase_mul_norm hx]
           rw [← mul_assoc, ← Circle.coe_mul, inv_mul_cancel, Circle.coe_one, one_mul]
         rw [hwx, hnorm0]; exact unitPhase_mul_norm hy
-      · change ((unitPhase (y.1 0) * (unitPhase (x.1 0))⁻¹ : Circle) : ℂ) * x.1 1 = y.1 1
+      · change ((unitPhase (y.val 0) * (unitPhase (x.val 0))⁻¹ : Circle) : ℂ) * x.val 1 = y.val 1
         rw [Circle.coe_mul, mul_assoc, heq, ← mul_assoc, ← Circle.coe_mul, mul_inv_cancel,
           Circle.coe_one, one_mul]
 
@@ -599,24 +597,25 @@ private theorem isSeifertFibered_sphere_three :
       Module.finrank ℝ (EuclideanSpace ℝ (Fin 4)) := by simp [finrank_real_of_complex]
   refine (sphereHomeomorphOfFinrankEq hfin).isSeifertFibered_iff.mp
     (isSeifertFibered_iff.mpr ⟨hopfSetoid, isSeifertFibration_iff.mpr fun x ↦ ?_⟩)
-  by_cases hx0 : x.1 0 ≠ 0
+  by_cases hx0 : x.val 0 ≠ 0
   · exact ⟨0, 1, zero_lt_one, isCoprime_one_right, hopfChartZero, hx0, isSeifertChart_hopfChartZero⟩
   · push Not at hx0
-    have hx1 : x.1 1 ≠ 0 := by
+    have hx1 : x.val 1 ≠ 0 := by
       have hsq := norm_sq_add_norm_sq_eq_one x
       rw [hx0, norm_zero, zero_pow two_ne_zero, zero_add] at hsq
       intro h1; rw [h1, norm_zero, zero_pow two_ne_zero] at hsq; norm_num at hsq
     let e := LinearIsometryEquiv.piLpCongrLeft 2 ℂ ℂ (Equiv.swap (0 : Fin 2) 1)
     let swap : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ≃ₜ
         sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 :=
-      { toFun := fun v ↦ ⟨e v.1, by simp [e.norm_map, mem_sphere_zero_iff_norm.mp v.2]⟩
-        invFun := fun v ↦ ⟨e.symm v.1, by simp [e.symm.norm_map, mem_sphere_zero_iff_norm.mp v.2]⟩
-        left_inv := fun v ↦ Subtype.ext (e.symm_apply_apply v.1)
-        right_inv := fun v ↦ Subtype.ext (e.apply_symm_apply v.1)
-        continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk fun v ↦ by
-          simp [e.norm_map, mem_sphere_zero_iff_norm.mp v.2]
-        continuous_invFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk fun v ↦ by
-          simp [e.symm.norm_map, mem_sphere_zero_iff_norm.mp v.2] }
+      { toFun := fun v ↦ ⟨e v.val, by simp [e.norm_map, mem_sphere_zero_iff_norm.mp v.property]⟩
+        invFun := fun v ↦
+          ⟨e.symm v.val, by simp [e.symm.norm_map, mem_sphere_zero_iff_norm.mp v.property]⟩
+        left_inv := fun v ↦ Subtype.ext (e.symm_apply_apply v.val)
+        right_inv := fun v ↦ Subtype.ext (e.apply_symm_apply v.val)
+        continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk fun v ↦ by
+          simp [e.norm_map, mem_sphere_zero_iff_norm.mp v.property]
+        continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk fun v ↦ by
+          simp [e.symm.norm_map, mem_sphere_zero_iff_norm.mp v.property] }
     have hswap_rel : ∀ a b, hopfSetoid a b ↔ hopfSetoid (swap a) (swap b) := fun a b ↦ by
       constructor <;> rintro ⟨t, ht⟩ <;> refine ⟨t, ?_⟩ <;> ext i <;> fin_cases i
       · simpa [swap, e] using congrArg (fun v : EuclideanSpace ℂ (Fin 2) ↦ v 1) ht
@@ -729,14 +728,15 @@ private theorem isGeometricTorusDecomposition_of_diffeomorph
     have _ : PreconnectedSpace V :=
       Subtype.preconnectedSpace (hV ▸ isPreconnected_connectedComponentIn)
     let Ψ : U ≃ₘ^∞⟮𝓡 3, 𝓡 3⟯ V :=
-      { toFun := fun u ↦ ⟨Φ u.1, ⟨u.1, u.2, rfl⟩⟩
-        invFun := fun v ↦ ⟨Φ.symm v.1, by rcases v.2 with ⟨u, hu, hvu⟩; simpa [← hvu] using hu⟩
-        left_inv := fun u ↦ Subtype.ext (Φ.symm_apply_apply u.1)
-        right_inv := fun v ↦ Subtype.ext (Φ.apply_symm_apply v.1)
+      { toFun := fun u ↦ ⟨Φ u.val, ⟨u.val, u.property, rfl⟩⟩
+        invFun := fun v ↦
+          ⟨Φ.symm v.val, by rcases v.property with ⟨u, hu, hvu⟩; simpa [← hvu] using hu⟩
+        left_inv := fun u ↦ Subtype.ext (Φ.symm_apply_apply u.val)
+        right_inv := fun v ↦ Subtype.ext (Φ.apply_symm_apply v.val)
         contMDiff_toFun :=
-          (ContMDiff.subtypeVal_comp_iff V _).mp (Φ.contMDiff.comp contMDiff_subtype_val)
+          (ContMDiff.subtypeVal_comp_iff V _).mp (Φ.contMDiff.comp contMDiff_subtypeVal)
         contMDiff_invFun :=
-          (ContMDiff.subtypeVal_comp_iff U _).mp (Φ.symm.contMDiff.comp contMDiff_subtype_val) }
+          (ContMDiff.subtypeVal_comp_iff U _).mp (Φ.symm.contMDiff.comp contMDiff_subtypeVal) }
     rcases hT.isSeifertFibered_or_isFiniteVolumeHyperbolic (Φ x) hx' V hV with hSeif | hHyp
     · exact Or.inl (Ψ.toHomeomorph.isSeifertFibered_iff.mpr hSeif)
     · exact Or.inr (isFiniteVolumeHyperbolic_of_diffeomorph Ψ hHyp)
@@ -760,7 +760,7 @@ private theorem isConnected_compl_image_closedBall
     rw [he.injective hwe, mem_closedBall_zero_iff] at hw; linarith [hv.1]
   have hshell_conn : IsPreconnected (e '' shell) := by
     let ψ : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 × Ioo (1 : ℝ) 2 →
-        EuclideanSpace ℝ (Fin 3) := fun p ↦ p.2.1 • p.1.1
+        EuclideanSpace ℝ (Fin 3) := fun p ↦ p.2.val • p.1.val
     have hψ_range : range ψ = shell := by
       ext v; simp only [mem_range, shell, mem_ofPred_eq, Prod.exists, Subtype.exists]
       refine ⟨fun ⟨u, hu, t, ht, hv⟩ ↦ ?_, fun hv ↦ ?_⟩
@@ -777,8 +777,8 @@ private theorem isConnected_compl_image_closedBall
     have _ : ConnectedSpace (Ioo (1 : ℝ) 2) :=
       Subtype.connectedSpace ⟨⟨3 / 2, by norm_num, by norm_num⟩, isPreconnected_Ioo⟩
     rw [← hψ_range, ← range_comp]
-    exact isPreconnected_range (he.continuous.comp ((continuous_subtype_val.comp
-      continuous_snd).smul (continuous_subtype_val.comp continuous_fst)))
+    exact isPreconnected_range (he.continuous.comp ((continuous_subtypeVal.comp
+      continuous_snd).smul (continuous_subtypeVal.comp continuous_fst)))
   have hside : ∀ (A B : Set N), IsClosed A → IsClosed B →
       (e '' closedBall 0 1)ᶜ ⊆ A ∪ B → (e '' closedBall 0 1)ᶜ ∩ (A ∩ B) = ∅ →
       e '' shell ⊆ A → (e '' closedBall 0 1)ᶜ ⊆ A := by
@@ -831,46 +831,46 @@ private theorem nonempty_homeomorph_sphere_three_of_two_balls
     {g : closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1 → N}
     (hg_cont : Continuous g) (hg_inj : Function.Injective g)
     (hg_bdry : ∀ x : closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1,
-      ‖(x : EuclideanSpace ℝ (Fin 3))‖ = 1 → g x = e x.1)
+      ‖(x : EuclideanSpace ℝ (Fin 3))‖ = 1 → g x = e x.val)
     (hg_int : g '' {x | ‖(x : EuclideanSpace ℝ (Fin 3))‖ < 1} =
       (e '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1)ᶜ) :
     Nonempty (N ≃ₜ sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) := by
   let proj : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 →
       closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1 := fun z ↦
-    ⟨WithLp.toLp 2 (fun i : Fin 3 ↦ z.1 i.castSucc), by
+    ⟨WithLp.toLp 2 (fun i : Fin 3 ↦ z.val i.castSucc), by
       rw [mem_closedBall_zero_iff]
-      have hz : ‖z.1‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.mp z.2, one_pow]
+      have hz : ‖z.val‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.mp z.property, one_pow]
       rw [EuclideanSpace.norm_sq_eq] at hz
-      have hsum : ∑ i : Fin 3, ‖z.1 i.castSucc‖ ^ 2 + ‖z.1 (Fin.last 3)‖ ^ 2 = 1 := by
+      have hsum : ∑ i : Fin 3, ‖z.val i.castSucc‖ ^ 2 + ‖z.val (Fin.last 3)‖ ^ 2 = 1 := by
         simpa [Fin.sum_univ_castSucc] using hz
-      have h3 : ‖WithLp.toLp 2 (fun i : Fin 3 ↦ z.1 i.castSucc)‖ ^ 2 ≤ 1 := by
-        rw [EuclideanSpace.norm_sq_eq]; nlinarith [sq_nonneg ‖z.1 (Fin.last 3)‖]
-      nlinarith [norm_nonneg (WithLp.toLp 2 (fun i : Fin 3 ↦ z.1 i.castSucc))]⟩
+      have h3 : ‖WithLp.toLp 2 (fun i : Fin 3 ↦ z.val i.castSucc)‖ ^ 2 ≤ 1 := by
+        rw [EuclideanSpace.norm_sq_eq]; nlinarith [sq_nonneg ‖z.val (Fin.last 3)‖]
+      nlinarith [norm_nonneg (WithLp.toLp 2 (fun i : Fin 3 ↦ z.val i.castSucc))]⟩
   have hproj_cont : Continuous proj := Continuous.subtype_mk ((PiLp.continuous_toLp 2 _).comp
-    (continuous_pi fun i ↦ (PiLp.continuous_apply 2 _ i.castSucc).comp continuous_subtype_val)) _
+    (continuous_pi fun i ↦ (PiLp.continuous_apply 2 _ i.castSucc).comp continuous_subtypeVal)) _
   have hproj_norm_sq : ∀ z : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1,
-      ‖(proj z : EuclideanSpace ℝ (Fin 3))‖ ^ 2 + (z.1 (Fin.last 3)) ^ 2 = 1 := fun z ↦ by
-    have hz : ‖z.1‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.mp z.2, one_pow]
+      ‖(proj z : EuclideanSpace ℝ (Fin 3))‖ ^ 2 + (z.val (Fin.last 3)) ^ 2 = 1 := fun z ↦ by
+    have hz : ‖z.val‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.mp z.property, one_pow]
     rw [EuclideanSpace.norm_sq_eq] at hz ⊢
     simpa [proj, Fin.sum_univ_castSucc, Real.norm_eq_abs, sq_abs] using hz
   let hfun : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 → N := fun z ↦
-    if 0 ≤ z.1 (Fin.last 3) then e (proj z).1 else g (proj z)
+    if 0 ≤ z.val (Fin.last 3) then e (proj z).val else g (proj z)
   have hfun_cont : Continuous hfun := by
-    have hU : IsClosed {z : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 | 0 ≤ z.1 (Fin.last 3)} :=
+    have hU : IsClosed {z : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 | 0 ≤ z.val (Fin.last 3)} :=
       isClosed_le continuous_const ((PiLp.continuous_apply 2 _ (Fin.last 3)).comp
-        continuous_subtype_val)
-    have hL : IsClosed {z : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 | z.1 (Fin.last 3) ≤ 0} :=
-      isClosed_le ((PiLp.continuous_apply 2 _ (Fin.last 3)).comp continuous_subtype_val)
+        continuous_subtypeVal)
+    have hL : IsClosed {z : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 | z.val (Fin.last 3) ≤ 0} :=
+      isClosed_le ((PiLp.continuous_apply 2 _ (Fin.last 3)).comp continuous_subtypeVal)
         continuous_const
-    have hcov : {z : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 | 0 ≤ z.1 (Fin.last 3)} ∪
-        {z | z.1 (Fin.last 3) ≤ 0} = univ := by ext z; simp [le_total]
+    have hcov : {z : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 | 0 ≤ z.val (Fin.last 3)} ∪
+        {z | z.val (Fin.last 3) ≤ 0} = univ := by ext z; simp [le_total]
     rw [← continuousOn_univ, ← hcov]
     refine ContinuousOn.union_of_isClosed ?_ ?_ hU hL
-    · exact (he.continuous.comp (continuous_subtype_val.comp hproj_cont)).continuousOn.congr
+    · exact (he.continuous.comp (continuous_subtypeVal.comp hproj_cont)).continuousOn.congr
         fun z hz ↦ ite_eq_left hz
     · refine (hg_cont.comp hproj_cont).continuousOn.congr fun z hz ↦ ?_
-      by_cases h0 : 0 ≤ z.1 (Fin.last 3)
-      · have hz0 : z.1 (Fin.last 3) = 0 := le_antisymm hz h0
+      by_cases h0 : 0 ≤ z.val (Fin.last 3)
+      · have hz0 : z.val (Fin.last 3) = 0 := le_antisymm hz h0
         have hnorm1 : ‖(proj z : EuclideanSpace ℝ (Fin 3))‖ = 1 := by
           have hsq := hproj_norm_sq z
           rw [hz0, zero_pow two_ne_zero, add_zero] at hsq
@@ -879,8 +879,8 @@ private theorem nonempty_homeomorph_sphere_three_of_two_balls
       · exact ite_eq_right h0
   have hfun_inj : Function.Injective hfun := by
     intro z₁ z₂ heq
-    have hsame : proj z₁ = proj z₂ ∧ (0 ≤ z₁.1 (Fin.last 3) ↔ 0 ≤ z₂.1 (Fin.last 3)) := by
-      by_cases h1 : 0 ≤ z₁.1 (Fin.last 3) <;> by_cases h2 : 0 ≤ z₂.1 (Fin.last 3)
+    have hsame : proj z₁ = proj z₂ ∧ (0 ≤ z₁.val (Fin.last 3) ↔ 0 ≤ z₂.val (Fin.last 3)) := by
+      by_cases h1 : 0 ≤ z₁.val (Fin.last 3) <;> by_cases h2 : 0 ≤ z₂.val (Fin.last 3)
       · simp only [hfun, ite_eq_left h1, ite_eq_left h2] at heq
         exact ⟨Subtype.ext (he.injective heq), iff_of_true h1 h2⟩
       · exfalso
@@ -891,7 +891,7 @@ private theorem nonempty_homeomorph_sphere_three_of_two_balls
             norm_nonneg (proj z₂ : EuclideanSpace ℝ (Fin 3))]
         have hmem : g (proj z₂) ∈ (e '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1)ᶜ :=
           hg_int ▸ ⟨proj z₂, hlt2, rfl⟩
-        exact hmem (heq ▸ ⟨(proj z₁).1, (proj z₁).2, rfl⟩)
+        exact hmem (heq ▸ ⟨(proj z₁).val, (proj z₁).property, rfl⟩)
       · exfalso
         simp only [hfun, ite_eq_right h1, ite_eq_left h2] at heq
         have hlt1 : ‖(proj z₁ : EuclideanSpace ℝ (Fin 3))‖ < 1 := by
@@ -900,19 +900,19 @@ private theorem nonempty_homeomorph_sphere_three_of_two_balls
             norm_nonneg (proj z₁ : EuclideanSpace ℝ (Fin 3))]
         have hmem : g (proj z₁) ∈ (e '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1)ᶜ :=
           hg_int ▸ ⟨proj z₁, hlt1, rfl⟩
-        exact hmem (heq.symm ▸ ⟨(proj z₂).1, (proj z₂).2, rfl⟩)
+        exact hmem (heq.symm ▸ ⟨(proj z₂).val, (proj z₂).property, rfl⟩)
       · simp only [hfun, ite_eq_right h1, ite_eq_right h2] at heq
         exact ⟨hg_inj heq, iff_of_false h1 h2⟩
     ext i
     refine Fin.lastCases ?_ (fun j ↦
-      congrArg (fun v : closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ v.1 j) hsame.1) i
+      congrArg (fun v : closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ v.val j) hsame.1) i
     have hsq1 := hproj_norm_sq z₁; have hsq2 := hproj_norm_sq z₂; rw [hsame.1] at hsq1
     rcases sq_eq_sq_iff_eq_or_eq_neg.mp (by linarith :
-        (z₁.1 (Fin.last 3)) ^ 2 = (z₂.1 (Fin.last 3)) ^ 2) with h | h
+        (z₁.val (Fin.last 3)) ^ 2 = (z₂.val (Fin.last 3)) ^ 2) with h | h
     · exact h
-    · by_cases h1 : 0 ≤ z₁.1 (Fin.last 3)
+    · by_cases h1 : 0 ≤ z₁.val (Fin.last 3)
       · have h2 := hsame.2.mp h1; linarith
-      · have h2 : ¬ 0 ≤ z₂.1 (Fin.last 3) := fun h2' ↦ h1 (hsame.2.mpr h2'); linarith
+      · have h2 : ¬ 0 ≤ z₂.val (Fin.last 3) := fun h2' ↦ h1 (hsame.2.mpr h2'); linarith
   have hfun_surj : Function.Surjective hfun := by
     intro y
     by_cases hy : y ∈ e '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1
@@ -942,19 +942,19 @@ private theorem nonempty_homeomorph_sphere_three_of_two_balls
         have hlt : ‖(x : EuclideanSpace ℝ (Fin 3))‖ < 1 := hx
         nlinarith [norm_nonneg (x : EuclideanSpace ℝ (Fin 3))]
       let zvec : EuclideanSpace ℝ (Fin 4) := WithLp.toLp 2
-        (Fin.snoc (α := fun _ ↦ ℝ) (fun i : Fin 3 ↦ x.1 i) (-Real.sqrt (1 - ‖x.1‖ ^ 2)))
+        (Fin.snoc (α := fun _ ↦ ℝ) (fun i : Fin 3 ↦ x.val i) (-Real.sqrt (1 - ‖x.val‖ ^ 2)))
       have hzmem : zvec ∈ sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 := by
         rw [mem_sphere_zero_iff_norm]
         have h2 : ‖zvec‖ ^ 2 = 1 := by
           rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_castSucc]
-          have hv2 : ∑ i : Fin 3, (x.1 i) ^ 2 = ‖x.1‖ ^ 2 := by
+          have hv2 : ∑ i : Fin 3, (x.val i) ^ 2 = ‖x.val‖ ^ 2 := by
             rw [EuclideanSpace.norm_sq_eq]; simp [Real.norm_eq_abs, sq_abs]
           simp only [zvec, Fin.snoc_castSucc, Fin.snoc_last, Real.norm_eq_abs, sq_abs,
             neg_sq, Real.sq_sqrt hpos.le]; linarith
         nlinarith [norm_nonneg zvec]
       have hneg : ¬ 0 ≤ zvec (Fin.last 3) := by
-        change ¬ 0 ≤ Fin.snoc (α := fun _ ↦ ℝ) (fun i : Fin 3 ↦ x.1 i)
-          (-Real.sqrt (1 - ‖x.1‖ ^ 2)) (Fin.last 3)
+        change ¬ 0 ≤ Fin.snoc (α := fun _ ↦ ℝ) (fun i : Fin 3 ↦ x.val i)
+          (-Real.sqrt (1 - ‖x.val‖ ^ 2)) (Fin.last 3)
         rw [Fin.snoc_last, not_le, neg_lt_zero]; exact Real.sqrt_pos.mpr hpos
       refine ⟨⟨zvec, hzmem⟩, ?_⟩
       simp only [hfun, ite_eq_right hneg]; congr 1; apply Subtype.ext; ext i; simp [proj, zvec]
@@ -989,39 +989,39 @@ private theorem nonempty_diffeomorph_sphere_or_of_isSphereBoundsBall
     rw [EuclideanGeometry.inversion, dist_zero_right, vsub_eq_sub, sub_zero, vadd_eq_add,
       add_zero, hv]; simp
   have hne0 : ∀ s : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-      e₁ s.1 ∈ ConnectedSum.puncture e₁ := fun s ↦ ConnectedSum.mem_puncture.mpr fun hs ↦ by
-    have h1 := mem_sphere_zero_iff_norm.mp s.2
+      e₁ s.val ∈ ConnectedSum.puncture e₁ := fun s ↦ ConnectedSum.mem_puncture.mpr fun hs ↦ by
+    have h1 := mem_sphere_zero_iff_norm.mp s.property
     rw [h₁.injective hs, norm_zero] at h1; norm_num at h1
   let f : C((TopCat.sphere 2 : TopCat.{u}), ConnectedSum e₁ e₂) :=
-    ⟨fun s ↦ ConnectedSum.inl e₁ e₂ ⟨e₁ s.down.1, hne0 s.down⟩,
+    ⟨fun s ↦ ConnectedSum.inl e₁ e₂ ⟨e₁ s.down.val, hne0 s.down⟩,
       (ConnectedSum.continuous_inl e₁ e₂).comp
-        ((h₁.continuous.comp (continuous_subtype_val.comp continuous_uliftDown)).subtype_mk _)⟩
+        ((h₁.continuous.comp (continuous_subtypeVal.comp continuous_uliftDown)).subtype_mk _)⟩
   have hf_closed : IsClosedEmbedding f := f.continuous.isClosedEmbedding fun s t hst ↦
     ULift.ext (Subtype.ext (h₁.injective
-      (congrArg Subtype.val (ConnectedSum.inl_injective h₁.injective h₂.injective hst))))
+      (congrArg Subtype.val (ConnectedSum.inl_injective h₂.injective hst))))
   let collar : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 × ℝ → ConnectedSum e₁ e₂ :=
-    fun p ↦ ConnectedSum.inl e₁ e₂ ⟨e₁ (Real.exp p.2 • p.1.1),
+    fun p ↦ ConnectedSum.inl e₁ e₂ ⟨e₁ (Real.exp p.2 • p.1.val),
       ConnectedSum.mem_puncture.mpr fun h0 ↦ by
         have hnorm := congrArg norm (h₁.injective h0)
         rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos p.2).le,
-          mem_sphere_zero_iff_norm.mp p.1.2, mul_one, norm_zero] at hnorm
+          mem_sphere_zero_iff_norm.mp p.1.property, mul_one, norm_zero] at hnorm
         exact (Real.exp_pos p.2).ne' hnorm⟩
   have hcollar_open : IsOpenEmbedding collar := by
     let ψHomeo : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 × ℝ ≃ₜ
         ({0}ᶜ : Set (EuclideanSpace ℝ (Fin 3))) :=
-      { toFun := fun p ↦ ⟨Real.exp p.2 • p.1.1, fun h0 ↦ by
+      { toFun := fun p ↦ ⟨Real.exp p.2 • p.1.val, fun h0 ↦ by
           have hnorm := congrArg norm h0
           rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos p.2).le,
-            mem_sphere_zero_iff_norm.mp p.1.2, mul_one, norm_zero] at hnorm
+            mem_sphere_zero_iff_norm.mp p.1.property, mul_one, norm_zero] at hnorm
           exact (Real.exp_pos p.2).ne' hnorm⟩
         invFun := fun v ↦
-          (⟨‖v.1‖⁻¹ • v.1, by
+          (⟨‖v.val‖⁻¹ • v.val, by
             rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
-              inv_mul_cancel₀ (norm_ne_zero_iff.mpr v.2)]⟩, Real.log ‖v.1‖)
+              inv_mul_cancel₀ (norm_ne_zero_iff.mpr v.property)]⟩, Real.log ‖v.val‖)
         left_inv := fun ⟨s, t⟩ ↦ by
-          have hnorm : ‖Real.exp t • s.1‖ = Real.exp t := by
+          have hnorm : ‖Real.exp t • s.val‖ = Real.exp t := by
             rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos t).le,
-              mem_sphere_zero_iff_norm.mp s.2, mul_one]
+              mem_sphere_zero_iff_norm.mp s.property, mul_one]
           ext
           · simp [hnorm, smul_smul]
           · simp [hnorm]
@@ -1029,14 +1029,15 @@ private theorem nonempty_diffeomorph_sphere_or_of_isSphereBoundsBall
           ext : 1; simp [Real.exp_log (norm_pos_iff.mpr hv), smul_smul,
             mul_inv_cancel₀ (norm_ne_zero_iff.mpr hv)]
         continuous_toFun := ((Real.continuous_exp.comp continuous_snd).smul
-          (continuous_subtype_val.comp continuous_fst)).subtype_mk _
-        continuous_invFun := (((continuous_subtype_val.norm.inv₀ fun v ↦
-          norm_ne_zero_iff.mpr v.2).smul continuous_subtype_val).subtype_mk fun v ↦ by
-            simp [norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.mpr v.2)]).prodMk
-              (continuous_subtype_val.norm.log fun v ↦ norm_ne_zero_iff.mpr v.2) }
+          (continuous_subtypeVal.comp continuous_fst)).subtype_mk _
+        continuous_invFun := (((continuous_subtypeVal.norm.inv₀ fun v ↦
+          norm_ne_zero_iff.mpr v.property).smul continuous_subtypeVal).subtype_mk fun v ↦ by
+            simp [norm_smul, inv_mul_cancel₀ (norm_ne_zero_iff.mpr v.property)]).prodMk
+              (continuous_subtypeVal.norm.log fun v ↦ norm_ne_zero_iff.mpr v.property) }
     have hcomp : collar = ConnectedSum.inl e₁ e₂ ∘
         (fun v : ({0}ᶜ : Set (EuclideanSpace ℝ (Fin 3))) ↦
-          ⟨e₁ v.1, ConnectedSum.mem_puncture.mpr fun h0 ↦ v.2 (h₁.injective h0)⟩) ∘ ψHomeo := rfl
+          ⟨e₁ v.val, ConnectedSum.mem_puncture.mpr fun h0 ↦ v.property (h₁.injective h0)⟩) ∘
+          ψHomeo := rfl
     rw [hcomp]
     refine (ConnectedSum.isOpenEmbedding_inl h₁ h₂).comp (IsOpenEmbedding.comp ?_
       ψHomeo.isOpenEmbedding)
@@ -1054,18 +1055,18 @@ private theorem nonempty_diffeomorph_sphere_or_of_isSphereBoundsBall
     exact h2 ▸ h1.comp_homeomorph Homeomorph.ulift
   obtain ⟨g, hg_closed, hg_bdry⟩ := (isSphereBoundsBall_iff _).mp hX f hf_closed hf_flat
   let A₁ : Set (ConnectedSum e₁ e₂) := ConnectedSum.inl e₁ e₂ '' {x : ConnectedSum.puncture e₁ |
-    x.1 ∉ e₁ '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1}
+    x.val ∉ e₁ '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1}
   let A₂ : Set (ConnectedSum e₁ e₂) := ConnectedSum.inr e₁ e₂ '' {y : ConnectedSum.puncture e₂ |
-    y.1 ∉ e₂ '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1}
+    y.val ∉ e₂ '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1}
   have hA₁_open : IsOpen A₁ := (ConnectedSum.isOpenEmbedding_inl h₁ h₂).isOpenMap _
     (((isCompact_closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1).image
-      h₁.continuous).isClosed.isOpen_compl.preimage continuous_subtype_val)
+      h₁.continuous).isClosed.isOpen_compl.preimage continuous_subtypeVal)
   have hA₂_open : IsOpen A₂ := (ConnectedSum.isOpenEmbedding_inr h₁ h₂).isOpenMap _
     (((isCompact_closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1).image
-      h₂.continuous).isClosed.isOpen_compl.preimage continuous_subtype_val)
+      h₂.continuous).isClosed.isOpen_compl.preimage continuous_subtypeVal)
   have hA₁A₂_disj : Disjoint A₁ A₂ := Set.disjoint_left.mpr fun p ⟨x, hx, hpx⟩ ⟨y, hy, hpy⟩ ↦ by
     obtain ⟨v, hv, hvx, hvy⟩ :=
-      (ConnectedSum.inl_eq_inr_iff h₁.injective h₂.injective).mp (hpx.trans hpy.symm)
+      (ConnectedSum.inl_eq_inr_iff h₁.injective).mp (hpx.trans hpy.symm)
     by_cases hv1 : ‖v‖ ≤ 1
     · exact hx ⟨v, mem_closedBall_zero_iff.mpr hv1, hvx⟩
     · push Not at hv1
@@ -1074,23 +1075,24 @@ private theorem nonempty_diffeomorph_sphere_or_of_isSphereBoundsBall
       exact hy ⟨_, mem_closedBall_zero_iff.mpr hinv1, hvy⟩
   have hA₁S_disj : Disjoint A₁ (range f) := Set.disjoint_left.mpr fun _ ⟨x, hx, hpx⟩ ⟨s, hs⟩ ↦ by
     have hval := congrArg Subtype.val
-      (ConnectedSum.inl_injective h₁.injective h₂.injective (hs.trans hpx.symm)).symm
-    exact hx ⟨s.down.1, mem_closedBall_zero_iff.mpr (mem_sphere_zero_iff_norm.mp s.down.2).le,
-      hval.symm⟩
+      (ConnectedSum.inl_injective h₂.injective (hs.trans hpx.symm)).symm
+    exact hx ⟨s.down.val,
+      mem_closedBall_zero_iff.mpr (mem_sphere_zero_iff_norm.mp s.down.property).le, hval.symm⟩
   have hA₂S_disj : Disjoint A₂ (range f) := Set.disjoint_left.mpr fun _ ⟨y, hy, hpy⟩ ⟨s, hs⟩ ↦ by
     obtain ⟨v, _, hvx, hvy⟩ :=
-      (ConnectedSum.inl_eq_inr_iff h₁.injective h₂.injective).mp (hs.trans hpy.symm)
-    rw [h₁.injective hvx, hinv_unit s.down.1 (mem_sphere_zero_iff_norm.mp s.down.2)] at hvy
-    exact hy ⟨s.down.1, mem_closedBall_zero_iff.mpr (mem_sphere_zero_iff_norm.mp s.down.2).le, hvy⟩
+      (ConnectedSum.inl_eq_inr_iff h₁.injective).mp (hs.trans hpy.symm)
+    rw [h₁.injective hvx, hinv_unit s.down.val (mem_sphere_zero_iff_norm.mp s.down.property)] at hvy
+    exact hy ⟨s.down.val,
+      mem_closedBall_zero_iff.mpr (mem_sphere_zero_iff_norm.mp s.down.property).le, hvy⟩
   have hpart : A₁ ∪ A₂ = (range f)ᶜ := by
     ext p; simp only [mem_union, mem_compl_iff]
     refine ⟨fun h hp ↦ h.elim (fun h1 ↦ Set.disjoint_left.mp hA₁S_disj h1 hp)
       (fun h2 ↦ Set.disjoint_left.mp hA₂S_disj h2 hp), fun hp ↦ ?_⟩
     obtain ⟨x | y, rfl⟩ := ConnectedSum.mk_surjective e₁ e₂ p
     · rw [ConnectedSum.mk_inl] at hp ⊢
-      by_cases hx : x.1 ∈ e₁ '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1
+      by_cases hx : x.val ∈ e₁ '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1
       · rcases hx with ⟨v, hv, hvx⟩
-        have hv0 : v ≠ 0 := fun h0 ↦ ConnectedSum.mem_puncture.mp x.2 (by rw [← hvx, h0])
+        have hv0 : v ≠ 0 := fun h0 ↦ ConnectedSum.mem_puncture.mp x.property (by rw [← hvx, h0])
         have hv_lt : ‖v‖ < 1 := lt_of_le_of_ne (mem_closedBall_zero_iff.mp hv) fun h1 ↦
           hp ⟨ULift.up ⟨v, mem_sphere_zero_iff_norm.mpr h1⟩,
             congrArg (ConnectedSum.inl e₁ e₂) (Subtype.ext hvx)⟩
@@ -1100,23 +1102,24 @@ private theorem nonempty_diffeomorph_sphere_or_of_isSphereBoundsBall
         have hy_mem := ConnectedSum.apply_inversion_mem_puncture h₂.injective hv0
         refine ⟨⟨e₂ (EuclideanGeometry.inversion 0 1 v), hy_mem⟩, fun ⟨w, hw, hwe⟩ ↦ by
           rw [h₂.injective hwe, mem_closedBall_zero_iff] at hw; linarith, ?_⟩
-        have hgl := ConnectedSum.inl_eq_inr (e₁ := e₁) (e₂ := e₂) v (by rw [hvx]; exact x.2) hy_mem
-        have hx_eq : (⟨e₁ v, by rw [hvx]; exact x.2⟩ : ConnectedSum.puncture e₁) = x :=
+        have hgl := ConnectedSum.inl_eq_inr (e₁ := e₁) (e₂ := e₂) v
+          (by rw [hvx]; exact x.property) hy_mem
+        have hx_eq : (⟨e₁ v, by rw [hvx]; exact x.property⟩ : ConnectedSum.puncture e₁) = x :=
           Subtype.ext hvx
         simpa [hx_eq] using hgl.symm
       · exact Or.inl ⟨x, hx, rfl⟩
     · rw [ConnectedSum.mk_inr] at hp ⊢
-      by_cases hy : y.1 ∈ e₂ '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1
+      by_cases hy : y.val ∈ e₂ '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1
       · rcases hy with ⟨w, hw, hwy⟩
-        have hw0 : w ≠ 0 := fun h0 ↦ ConnectedSum.mem_puncture.mp y.2 (by rw [← hwy, h0])
+        have hw0 : w ≠ 0 := fun h0 ↦ ConnectedSum.mem_puncture.mp y.property (by rw [← hwy, h0])
         have hw_lt : ‖w‖ < 1 := lt_of_le_of_ne (mem_closedBall_zero_iff.mp hw) fun h1 ↦ by
           refine hp ⟨ULift.up ⟨w, mem_sphere_zero_iff_norm.mpr h1⟩, ?_⟩
           have hinv_w := hinv_unit w h1
           have hgl := ConnectedSum.inl_eq_inr (e₁ := e₁) (e₂ := e₂) w
-            (hne0 ⟨w, mem_sphere_zero_iff_norm.mpr h1⟩) (by rw [hinv_w, hwy]; exact y.2)
+            (hne0 ⟨w, mem_sphere_zero_iff_norm.mpr h1⟩) (by rw [hinv_w, hwy]; exact y.property)
           have hy_eq : (⟨e₂ (EuclideanGeometry.inversion 0 1 w), by
-              rw [hinv_w, hwy]; exact y.2⟩ : ConnectedSum.puncture e₂) = y :=
-            Subtype.ext (show e₂ (EuclideanGeometry.inversion 0 1 w) = y.1 by rw [hinv_w, hwy])
+              rw [hinv_w, hwy]; exact y.property⟩ : ConnectedSum.puncture e₂) = y :=
+            Subtype.ext (show e₂ (EuclideanGeometry.inversion 0 1 w) = y.val by rw [hinv_w, hwy])
           simpa [f, hy_eq] using hgl
         left
         have hinv_gt : 1 < ‖EuclideanGeometry.inversion (0 : EuclideanSpace ℝ (Fin 3)) 1 w‖ := by
@@ -1125,8 +1128,8 @@ private theorem nonempty_diffeomorph_sphere_or_of_isSphereBoundsBall
         refine ⟨⟨e₁ (EuclideanGeometry.inversion 0 1 w), hx_mem⟩, fun ⟨v, hv, hve⟩ ↦ by
           rw [h₁.injective hve, mem_closedBall_zero_iff] at hv; linarith, ?_⟩
         have hgl := ConnectedSum.inl_inversion_eq_inr (e₁ := e₁) (e₂ := e₂) hx_mem
-          (by rw [hwy]; exact y.2)
-        have hy_eq : (⟨e₂ w, by rw [hwy]; exact y.2⟩ : ConnectedSum.puncture e₂) = y :=
+          (by rw [hwy]; exact y.property)
+        have hy_eq : (⟨e₂ w, by rw [hwy]; exact y.property⟩ : ConnectedSum.puncture e₂) = y :=
           Subtype.ext hwy
         simpa [hy_eq] using hgl
       · exact Or.inr ⟨y, hy, rfl⟩
@@ -1134,13 +1137,13 @@ private theorem nonempty_diffeomorph_sphere_or_of_isSphereBoundsBall
       [ChartedSpace (EuclideanSpace ℝ (Fin 3)) N] {e : EuclideanSpace ℝ (Fin 3) → N}
       (he : IsOpenEmbedding e) (ι : ConnectedSum.puncture e → ConnectedSum e₁ e₂),
       Continuous ι → IsConnected (ι '' {x : ConnectedSum.puncture e |
-        x.1 ∉ e '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1}) :=
+        x.val ∉ e '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1}) :=
     fun {N} _ _ _ _ {e} he ι hι ↦ by
       let j : ↥((e '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1)ᶜ) → ConnectedSum e₁ e₂ :=
-        fun x ↦ ι ⟨x.1, ConnectedSum.mem_puncture.mpr fun h0 ↦
-          x.2 ⟨0, mem_closedBall_self zero_le_one, h0.symm⟩⟩
+        fun x ↦ ι ⟨x.val, ConnectedSum.mem_puncture.mpr fun h0 ↦
+          x.property ⟨0, mem_closedBall_self zero_le_one, h0.symm⟩⟩
       have hrange : range j = ι '' {x : ConnectedSum.puncture e |
-          x.1 ∉ e '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1} := by
+          x.val ∉ e '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1} := by
         ext p; simp only [mem_range, mem_image, mem_ofPred_eq, Subtype.exists]
         exact ⟨fun ⟨x, hx, h⟩ ↦ ⟨x, ConnectedSum.mem_puncture.mpr fun h0 ↦
             hx ⟨0, mem_closedBall_self zero_le_one, h0.symm⟩, hx, h⟩,
@@ -1148,17 +1151,18 @@ private theorem nonempty_diffeomorph_sphere_or_of_isSphereBoundsBall
       rw [← hrange]
       have _ : ConnectedSpace ↥((e '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1)ᶜ) :=
         Subtype.connectedSpace (isConnected_compl_image_closedBall he)
-      exact isConnected_range (hι.comp (continuous_subtype_val.subtype_mk _))
+      exact isConnected_range (hι.comp (continuous_subtypeVal.subtype_mk _))
   have hA₁_conn : IsConnected A₁ := hSide_conn h₁ _ (ConnectedSum.continuous_inl e₁ e₂)
   have hA₂_conn : IsConnected A₂ := hSide_conn h₂ _ (ConnectedSum.continuous_inr e₁ e₂)
   let B : Opens (EuclideanSpace ℝ (Fin 3)) := ⟨ball 0 1, isOpen_ball⟩
-  let intMap : B → ConnectedSum e₁ e₂ := fun v ↦ g (ULift.up ⟨v.1, ball_subset_closedBall v.2⟩)
+  let intMap : B → ConnectedSum e₁ e₂ :=
+    fun v ↦ g (ULift.up ⟨v.val, ball_subset_closedBall v.property⟩)
   have hint_cont : Continuous intMap :=
-    g.continuous.comp (continuous_uliftUp.comp (continuous_subtype_val.subtype_mk _))
+    g.continuous.comp (continuous_uliftUp.comp (continuous_subtypeVal.subtype_mk _))
   have hint_inj : Function.Injective intMap := fun v w hvw ↦ by
-    have h1 := hg_closed.injective (a₁ := ULift.up ⟨v.1, ball_subset_closedBall v.2⟩)
-      (a₂ := ULift.up ⟨w.1, ball_subset_closedBall w.2⟩) hvw
-    have h2 := congrArg (fun d : TopCat.disk.{u} 3 ↦ d.down.1) h1
+    have h1 := hg_closed.injective (a₁ := ULift.up ⟨v.val, ball_subset_closedBall v.property⟩)
+      (a₂ := ULift.up ⟨w.val, ball_subset_closedBall w.property⟩) hvw
+    have h2 := congrArg (fun d : TopCat.disk.{u} 3 ↦ d.down.val) h1
     exact Subtype.ext h2
   have hD_open : IsOpen (range intMap) :=
     (hint_cont.isOpenEmbedding_of_injective (E := EuclideanSpace ℝ (Fin 3))
@@ -1169,41 +1173,42 @@ private theorem nonempty_diffeomorph_sphere_or_of_isSphereBoundsBall
     exact isConnected_range hint_cont
   have hD_sub : range intMap ⊆ A₁ ∪ A₂ := by
     rw [hpart]; rintro _ ⟨v, rfl⟩ ⟨s, hs⟩
-    have hnorm := congrArg (fun d : TopCat.disk.{u} 3 ↦ ‖d.down.1‖)
+    have hnorm := congrArg (fun d : TopCat.disk.{u} 3 ↦ ‖d.down.val‖)
       (hg_closed.injective (hs.symm.trans (ContinuousMap.congr_fun hg_bdry s).symm))
-    have hv1 : ‖v.1‖ < 1 := mem_ball_zero_iff.mp v.2
-    have hs1 : ‖s.down.1‖ = 1 := mem_sphere_zero_iff_norm.mp s.down.2
-    change ‖v.1‖ = ‖s.down.1‖ at hnorm; linarith
+    have hv1 : ‖v.val‖ < 1 := mem_ball_zero_iff.mp v.property
+    have hs1 : ‖s.down.val‖ = 1 := mem_sphere_zero_iff_norm.mp s.down.property
+    change ‖v.val‖ = ‖s.down.val‖ at hnorm; linarith
   have hD_eq_inter : range intMap = range g ∩ (range f)ᶜ := by
     ext p; simp only [mem_inter_iff, mem_compl_iff, mem_range]
-    refine ⟨fun ⟨v, hv⟩ ↦ ⟨⟨ULift.up ⟨v.1, ball_subset_closedBall v.2⟩, hv⟩,
+    refine ⟨fun ⟨v, hv⟩ ↦ ⟨⟨ULift.up ⟨v.val, ball_subset_closedBall v.property⟩, hv⟩,
       by simpa [hpart] using hD_sub ⟨v, hv⟩⟩, fun ⟨⟨d, hd⟩, hnot⟩ ↦ ?_⟩
     subst hd
-    have hlt : ‖d.down.1‖ < 1 := lt_of_le_of_ne (mem_closedBall_zero_iff.mp d.down.2) fun h1 ↦
-      hnot ⟨ULift.up ⟨d.down.1, mem_sphere_zero_iff_norm.mpr h1⟩,
+    have hlt : ‖d.down.val‖ < 1 :=
+      lt_of_le_of_ne (mem_closedBall_zero_iff.mp d.down.property) fun h1 ↦
+      hnot ⟨ULift.up ⟨d.down.val, mem_sphere_zero_iff_norm.mpr h1⟩,
         (ContinuousMap.congr_fun hg_bdry
-          (ULift.up ⟨d.down.1, mem_sphere_zero_iff_norm.mpr h1⟩)).symm⟩
-    exact ⟨⟨d.down.1, mem_ball_zero_iff.mpr hlt⟩, rfl⟩
+          (ULift.up ⟨d.down.val, mem_sphere_zero_iff_norm.mpr h1⟩)).symm⟩
+    exact ⟨⟨d.down.val, mem_ball_zero_iff.mpr hlt⟩, rfl⟩
   have finish : ∀ {N : Type u} [TopologicalSpace N] [T2Space N] [CompactSpace N] [ConnectedSpace N]
       [ChartedSpace (EuclideanSpace ℝ (Fin 3)) N] [IsManifold (𝓡 3) ∞ N]
       {e : EuclideanSpace ℝ (Fin 3) → N} (he : IsOpenEmbedding e)
       (ι : ConnectedSum.puncture e → ConnectedSum e₁ e₂) (hι : IsOpenEmbedding ι)
       {A : Set (ConnectedSum e₁ e₂)} (_ : A = ι '' {x : ConnectedSum.puncture e |
-        x.1 ∉ e '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1})
+        x.val ∉ e '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1})
       (_ : IsConnected A) (_ : Disjoint A (range f)) (_ : range intMap ⊆ A)
-      (_ : ∀ x : closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1, ‖x.1‖ = 1 →
-        ∃ hx : e x.1 ∈ ConnectedSum.puncture e, g (ULift.up x) = ι ⟨e x.1, hx⟩),
+      (_ : ∀ x : closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1, ‖x.val‖ = 1 →
+        ∃ hx : e x.val ∈ ConnectedSum.puncture e, g (ULift.up x) = ι ⟨e x.val, hx⟩),
       Nonempty (N ≃ₘ^∞⟮𝓡 3, 𝓡 3⟯ sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :=
     fun {N} _ _ _ _ _ _ {e} he ι hι {A} hA_def hA_conn hAS_disj hDA hbd_ι ↦ by
       have hDeq : range intMap = A := by
         have hclopen : IsClopen {p : A | (p : ConnectedSum e₁ e₂) ∈ range intMap} := by
-          refine ⟨?_, hD_open.preimage continuous_subtype_val⟩
+          refine ⟨?_, hD_open.preimage continuous_subtypeVal⟩
           have heq : {p : A | (p : ConnectedSum e₁ e₂) ∈ range intMap} =
               (Subtype.val : A → ConnectedSum e₁ e₂) ⁻¹' range g := by
             ext ⟨p, hp⟩
             simp only [mem_ofPred_eq, mem_preimage, hD_eq_inter, mem_inter_iff, mem_compl_iff]
             exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, Set.disjoint_left.mp hAS_disj hp⟩⟩
-          rw [heq]; exact hg_closed.isClosed_range.preimage continuous_subtype_val
+          rw [heq]; exact hg_closed.isClosed_range.preimage continuous_subtypeVal
         obtain ⟨p₀, hp₀⟩ := hD_conn.nonempty
         have _ : ConnectedSpace A := Subtype.connectedSpace hA_conn
         have huniv := hclopen.eq_univ ⟨⟨p₀, hDA hp₀⟩, hp₀⟩
@@ -1212,44 +1217,47 @@ private theorem nonempty_diffeomorph_sphere_or_of_isSphereBoundsBall
             huniv ▸ mem_univ _
       have hgrange : range g ⊆ range ι := by
         rintro _ ⟨d, rfl⟩
-        by_cases h1 : ‖d.down.1‖ = 1
-        · obtain ⟨hx, hgx⟩ := hbd_ι d.down h1; exact ⟨⟨e d.down.1, hx⟩, hgx.symm⟩
-        · have hlt : ‖d.down.1‖ < 1 := lt_of_le_of_ne (mem_closedBall_zero_iff.mp d.down.2) h1
-          have hpA : g d ∈ A := hDeq ▸ ⟨⟨d.down.1, mem_ball_zero_iff.mpr hlt⟩, rfl⟩
+        by_cases h1 : ‖d.down.val‖ = 1
+        · obtain ⟨hx, hgx⟩ := hbd_ι d.down h1; exact ⟨⟨e d.down.val, hx⟩, hgx.symm⟩
+        · have hlt : ‖d.down.val‖ < 1 :=
+            lt_of_le_of_ne (mem_closedBall_zero_iff.mp d.down.property) h1
+          have hpA : g d ∈ A := hDeq ▸ ⟨⟨d.down.val, mem_ball_zero_iff.mpr hlt⟩, rfl⟩
           rw [hA_def] at hpA; rcases hpA with ⟨x, _, hx⟩; exact ⟨x, hx⟩
       let gN : closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1 → N := fun x ↦
         ((hι.isEmbedding.toHomeomorph.symm ⟨g (ULift.up x), hgrange ⟨ULift.up x, rfl⟩⟩) :
-          ConnectedSum.puncture e).1
+          ConnectedSum.puncture e).val
       have hgN_ι : ∀ x, ι ⟨gN x,
-          ((hι.isEmbedding.toHomeomorph.symm ⟨g (ULift.up x), hgrange ⟨ULift.up x, rfl⟩⟩)).2⟩ =
+          (hι.isEmbedding.toHomeomorph.symm
+            ⟨g (ULift.up x), hgrange ⟨ULift.up x, rfl⟩⟩).property⟩ =
           g (ULift.up x) := fun x ↦
         congrArg Subtype.val
           (hι.isEmbedding.toHomeomorph.apply_symm_apply ⟨g (ULift.up x), hgrange ⟨ULift.up x, rfl⟩⟩)
       have hgN_cont : Continuous gN :=
-        continuous_subtype_val.comp (hι.isEmbedding.toHomeomorph.symm.continuous.comp
+        continuous_subtypeVal.comp (hι.isEmbedding.toHomeomorph.symm.continuous.comp
           ((g.continuous.comp continuous_uliftUp).subtype_mk _))
       have hgN_inj : Function.Injective gN := fun x y hxy ↦ by
         have h1 : ι ⟨gN x, _⟩ = ι ⟨gN y, _⟩ := congrArg ι (Subtype.ext hxy)
         rw [hgN_ι x, hgN_ι y] at h1; exact ULift.up.inj (hg_closed.injective h1)
-      have hgN_bdry : ∀ x : closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1, ‖x.1‖ = 1 →
-          gN x = e x.1 := fun x hx ↦ by
+      have hgN_bdry : ∀ x : closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1, ‖x.val‖ = 1 →
+          gN x = e x.val := fun x hx ↦ by
         obtain ⟨_, hgx⟩ := hbd_ι x hx
         exact congrArg Subtype.val (hι.injective ((hgN_ι x).trans hgx))
       have hgN_int :
-          gN '' {x | ‖x.1‖ < 1} = (e '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1)ᶜ := by
+          gN '' {x | ‖x.val‖ < 1} = (e '' closedBall (0 : EuclideanSpace ℝ (Fin 3)) 1)ᶜ := by
         ext y; constructor
         · rintro ⟨x, hx, rfl⟩
-          have hmem : g (ULift.up x) ∈ A := hDeq ▸ ⟨⟨x.1, mem_ball_zero_iff.mpr hx⟩, rfl⟩
+          have hmem : g (ULift.up x) ∈ A := hDeq ▸ ⟨⟨x.val, mem_ball_zero_iff.mpr hx⟩, rfl⟩
           rw [hA_def] at hmem; rcases hmem with ⟨z, hz, hzx⟩
-          have : z.1 = gN x := congrArg Subtype.val (hι.injective (hzx.trans (hgN_ι x).symm))
+          have : z.val = gN x := congrArg Subtype.val (hι.injective (hzx.trans (hgN_ι x).symm))
           rwa [← this]
         · intro hy
           have hy0 : y ∈ ConnectedSum.puncture e := ConnectedSum.mem_puncture.mpr fun h0 ↦
             hy ⟨0, mem_closedBall_self zero_le_one, h0.symm⟩
           have hmem : ι ⟨y, hy0⟩ ∈ range intMap := hDeq.symm ▸ (hA_def ▸ ⟨⟨y, hy0⟩, hy, rfl⟩)
           rcases hmem with ⟨v, hv⟩
-          exact ⟨⟨v.1, ball_subset_closedBall v.2⟩, mem_ball_zero_iff.mp v.2, congrArg Subtype.val
-            (hι.injective ((hgN_ι ⟨v.1, ball_subset_closedBall v.2⟩).trans hv))⟩
+          exact ⟨⟨v.val, ball_subset_closedBall v.property⟩, mem_ball_zero_iff.mp v.property,
+            congrArg Subtype.val
+            (hι.injective ((hgN_ι ⟨v.val, ball_subset_closedBall v.property⟩).trans hv))⟩
       obtain ⟨eHomeo⟩ := nonempty_homeomorph_sphere_three_of_two_balls he hgN_cont hgN_inj
         hgN_bdry hgN_int
       have _ : SecondCountableTopology N :=
@@ -1264,24 +1272,24 @@ private theorem nonempty_diffeomorph_sphere_or_of_isSphereBoundsBall
     · exact Or.inr fun p hp ↦ (hD_sub hp).elim (fun hp1 ↦ (h1 ⟨p, hp, hp1⟩).elim) id
   rcases hD_side with hDA₁ | hDA₂
   · exact Or.inl (finish h₁ _ (ConnectedSum.isOpenEmbedding_inl h₁ h₂) rfl hA₁_conn hA₁S_disj
-      hDA₁ fun x hx ↦ ⟨hne0 ⟨x.1, mem_sphere_zero_iff_norm.mpr hx⟩,
-        ContinuousMap.congr_fun hg_bdry (ULift.up ⟨x.1, mem_sphere_zero_iff_norm.mpr hx⟩)⟩)
+      hDA₁ fun x hx ↦ ⟨hne0 ⟨x.val, mem_sphere_zero_iff_norm.mpr hx⟩,
+        ContinuousMap.congr_fun hg_bdry (ULift.up ⟨x.val, mem_sphere_zero_iff_norm.mpr hx⟩)⟩)
   · refine Or.inr (finish h₂ _ (ConnectedSum.isOpenEmbedding_inr h₁ h₂) rfl hA₂_conn hA₂S_disj
       hDA₂ fun x hx ↦ ?_)
-    have hx0 : x.1 ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hx; norm_num at hx
-    have hinv_x := hinv_unit x.1 hx
-    have hy_mem : e₂ x.1 ∈ ConnectedSum.puncture e₂ := by
+    have hx0 : x.val ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hx; norm_num at hx
+    have hinv_x := hinv_unit x.val hx
+    have hy_mem : e₂ x.val ∈ ConnectedSum.puncture e₂ := by
       rw [← hinv_x]; exact ConnectedSum.apply_inversion_mem_puncture h₂.injective hx0
     refine ⟨hy_mem, ?_⟩
     have h1 : g (ULift.up x) = ConnectedSum.inl e₁ e₂
-        ⟨e₁ x.1, hne0 ⟨x.1, mem_sphere_zero_iff_norm.mpr hx⟩⟩ :=
-      ContinuousMap.congr_fun hg_bdry (ULift.up ⟨x.1, mem_sphere_zero_iff_norm.mpr hx⟩)
-    have h2 := ConnectedSum.inl_eq_inr (e₁ := e₁) (e₂ := e₂) x.1
-      (hne0 ⟨x.1, mem_sphere_zero_iff_norm.mpr hx⟩)
+        ⟨e₁ x.val, hne0 ⟨x.val, mem_sphere_zero_iff_norm.mpr hx⟩⟩ :=
+      ContinuousMap.congr_fun hg_bdry (ULift.up ⟨x.val, mem_sphere_zero_iff_norm.mpr hx⟩)
+    have h2 := ConnectedSum.inl_eq_inr (e₁ := e₁) (e₂ := e₂) x.val
+      (hne0 ⟨x.val, mem_sphere_zero_iff_norm.mpr hx⟩)
       (ConnectedSum.apply_inversion_mem_puncture h₂.injective hx0)
-    have hsub : (⟨e₂ (EuclideanGeometry.inversion 0 1 x.1),
+    have hsub : (⟨e₂ (EuclideanGeometry.inversion 0 1 x.val),
         ConnectedSum.apply_inversion_mem_puncture h₂.injective hx0⟩ : ConnectedSum.puncture e₂) =
-        ⟨e₂ x.1, hy_mem⟩ := Subtype.ext (congrArg e₂ hinv_x)
+        ⟨e₂ x.val, hy_mem⟩ := Subtype.ext (congrArg e₂ hinv_x)
     exact h1.trans (hsub ▸ h2)
 
 end ReductionHelpers

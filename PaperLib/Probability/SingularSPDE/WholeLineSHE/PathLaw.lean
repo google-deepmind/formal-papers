@@ -302,16 +302,16 @@ lemma yGrid_succ_sub (g : ClampGrid) (j : ℕ) : g.yGrid (j + 1) - g.yGrid j = g
 with $|m| \le L$. -/
 lemma cell_y_mem_intBox (g : ClampGrid) (l : Fin g.nX) :
     ∃ m : ℤ, |(m : ℝ)| ≤ (g.lNat : ℝ) ∧
-      g.yGrid l.1 ∈ Icc (m : ℝ) ((m : ℝ) + 1) ∧
-      g.yGrid (l.1 + 1) ∈ Icc (m : ℝ) ((m : ℝ) + 1) := by
-  let q : ℕ := l.1 / g.mX
-  let rem : ℕ := l.1 % g.mX
+      g.yGrid l.val ∈ Icc (m : ℝ) ((m : ℝ) + 1) ∧
+      g.yGrid (l.val + 1) ∈ Icc (m : ℝ) ((m : ℝ) + 1) := by
+  let q : ℕ := l.val / g.mX
+  let rem : ℕ := l.val % g.mX
   have hMpos : 0 < g.mX := g.hMx
   have hMne : (g.mX : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hMpos.ne'
-  have hdiv : l.1 = q * g.mX + rem := (Nat.div_add_mod' l.1 g.mX).symm
-  have hrem_lt : rem < g.mX := Nat.mod_lt l.1 hMpos
+  have hdiv : l.val = q * g.mX + rem := (Nat.div_add_mod' l.val g.mX).symm
+  have hrem_lt : rem < g.mX := Nat.mod_lt l.val hMpos
   have hq_lt : q < 2 * g.lNat := by
-    have hl : l.1 < 2 * g.lNat * g.mX := l.2
+    have hl : l.val < 2 * g.lNat * g.mX := l.isLt
     exact (Nat.div_lt_iff_lt_mul hMpos).mpr hl
   let m : ℤ := -(g.lNat : ℤ) + (q : ℤ)
   refine ⟨m, ?_, ?_, ?_⟩
@@ -321,7 +321,7 @@ lemma cell_y_mem_intBox (g : ClampGrid) (l : Fin g.nX) :
       have hq_le : (q : ℝ) ≤ 2 * (g.lNat : ℝ) := by exact_mod_cast hq_lt.le
       linarith
     exact abs_le.mpr ⟨hm_ge, hm_le⟩
-  · have hy : g.yGrid l.1 = (m : ℝ) + (rem : ℝ) / (g.mX : ℝ) := by
+  · have hy : g.yGrid l.val = (m : ℝ) + (rem : ℝ) / (g.mX : ℝ) := by
       dsimp only [yGrid, dx, m]
       rw [hdiv]; push_cast; field_simp [hMne]; ring
     rw [hy]
@@ -329,7 +329,7 @@ lemma cell_y_mem_intBox (g : ClampGrid) (l : Fin g.nX) :
     have hle : (rem : ℝ) / (g.mX : ℝ) ≤ 1 :=
       div_le_one_of_le₀ (by exact_mod_cast hrem_lt.le) (Nat.cast_nonneg _)
     exact ⟨by linarith, by linarith⟩
-  · have hy : g.yGrid (l.1 + 1) = (m : ℝ) + ((rem : ℝ) + 1) / (g.mX : ℝ) := by
+  · have hy : g.yGrid (l.val + 1) = (m : ℝ) + ((rem : ℝ) + 1) / (g.mX : ℝ) := by
       dsimp only [yGrid, dx, m]
       rw [hdiv]; push_cast; field_simp [hMne]; ring
     rw [hy]
@@ -340,10 +340,11 @@ lemma cell_y_mem_intBox (g : ClampGrid) (l : Fin g.nX) :
 
 /-- Space-time grid cell $(t_m, t_{m+1}] \times (y_l, y_{l+1}]$. -/
 @[expose] noncomputable def cell (g : ClampGrid) (m : Fin g.K) (l : Fin g.nX) : Set (ℝ × ℝ) :=
-  Ioc (g.tGrid m.1) (g.tGrid (m.1 + 1)) ×ˢ Ioc (g.yGrid l.1) (g.yGrid (l.1 + 1))
+  Ioc (g.tGrid m.val) (g.tGrid (m.val + 1)) ×ˢ Ioc (g.yGrid l.val) (g.yGrid (l.val + 1))
 
 lemma cell_def (g : ClampGrid) (m : Fin g.K) (l : Fin g.nX) :
-    g.cell m l = Ioc (g.tGrid m.1) (g.tGrid (m.1 + 1)) ×ˢ Ioc (g.yGrid l.1) (g.yGrid (l.1 + 1)) :=
+    g.cell m l = Ioc (g.tGrid m.val) (g.tGrid (m.val +
+        1)) ×ˢ Ioc (g.yGrid l.val) (g.yGrid (l.val + 1)) :=
   rfl
 
 lemma cell_unique (g : ClampGrid) {m₁ m₂ : Fin g.K} {l₁ l₂ : Fin g.nX} {z : ℝ × ℝ}
@@ -351,24 +352,24 @@ lemma cell_unique (g : ClampGrid) {m₁ m₂ : Fin g.K} {l₁ l₂ : Fin g.nX} {
   have hm : m₁ = m₂ := by
     by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · have hle : g.tGrid (m₁.1 + 1) ≤ g.tGrid m₂.1 := g.tGrid_mono (Nat.succ_le_of_lt hlt)
+    · have hle : g.tGrid (m₁.val + 1) ≤ g.tGrid m₂.val := g.tGrid_mono (Nat.succ_le_of_lt hlt)
       linarith [h₁.1.2, h₂.1.1]
-    · have hle : g.tGrid (m₂.1 + 1) ≤ g.tGrid m₁.1 := g.tGrid_mono (Nat.succ_le_of_lt hgt)
+    · have hle : g.tGrid (m₂.val + 1) ≤ g.tGrid m₁.val := g.tGrid_mono (Nat.succ_le_of_lt hgt)
       linarith [h₂.1.2, h₁.1.1]
   have hl : l₁ = l₂ := by
     by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · have hle : g.yGrid (l₁.1 + 1) ≤ g.yGrid l₂.1 :=
+    · have hle : g.yGrid (l₁.val + 1) ≤ g.yGrid l₂.val :=
         g.yGrid_strictMono.monotone (Nat.succ_le_of_lt hlt)
       linarith [h₁.2.2, h₂.2.1]
-    · have hle : g.yGrid (l₂.1 + 1) ≤ g.yGrid l₁.1 :=
+    · have hle : g.yGrid (l₂.val + 1) ≤ g.yGrid l₁.val :=
         g.yGrid_strictMono.monotone (Nat.succ_le_of_lt hgt)
       linarith [h₂.2.2, h₁.2.1]
   exact ⟨hm, hl⟩
 
 private lemma exists_fin_Ioc_of_step {N : ℕ} {a b d : ℝ} (hd : 0 < d)
     (hb : b = a + (N : ℝ) * d) {u : ℝ} (hu : u ∈ Ioc a b) :
-    ∃ i : Fin N, u ∈ Ioc (a + (i.1 : ℝ) * d) (a + ((i.1 + 1 : ℕ) : ℝ) * d) := by
+    ∃ i : Fin N, u ∈ Ioc (a + (i.val : ℝ) * d) (a + ((i.val + 1 : ℕ) : ℝ) * d) := by
   have hpos : 0 < (u - a) / d := div_pos (sub_pos.mpr hu.1) hd
   let q : ℕ := ⌈(u - a) / d⌉₊ - 1
   have hceil_pos : 1 ≤ ⌈(u - a) / d⌉₊ := Nat.one_le_iff_ne_zero.mpr (Nat.ceil_pos.mpr hpos).ne'
@@ -394,13 +395,13 @@ lemma exists_cell_mem_iff (g : ClampGrid) (z : ℝ × ℝ) :
       z.1 ∈ Ioc g.a₀ g.T ∧ z.2 ∈ Ioc (-(g.lNat : ℝ)) (g.lNat : ℝ) := by
   constructor
   · rintro ⟨m, l, hz⟩
-    refine ⟨⟨(g.tGrid_ge_a₀ m.1).trans_lt hz.1.1, hz.1.2.trans (g.tGrid_le_T m.2)⟩,
+    refine ⟨⟨(g.tGrid_ge_a₀ m.val).trans_lt hz.1.1, hz.1.2.trans (g.tGrid_le_T m.isLt)⟩,
       ⟨?_, ?_⟩⟩
-    · have h0 : -(g.lNat : ℝ) ≤ g.yGrid l.1 := by
+    · have h0 : -(g.lNat : ℝ) ≤ g.yGrid l.val := by
         rw [← g.yGrid_zero]; exact g.yGrid_strictMono.monotone (Nat.zero_le _)
       exact h0.trans_lt hz.2.1
-    · have hN : g.yGrid (l.1 + 1) ≤ (g.lNat : ℝ) := by
-        rw [← g.yGrid_nX]; exact g.yGrid_strictMono.monotone l.2
+    · have hN : g.yGrid (l.val + 1) ≤ (g.lNat : ℝ) := by
+        rw [← g.yGrid_nX]; exact g.yGrid_strictMono.monotone l.isLt
       exact hz.2.2.trans hN
   · rintro ⟨hz1, hz2⟩
     obtain ⟨m, hm⟩ := exists_fin_Ioc_of_step g.dt_pos g.tGrid_K.symm hz1
@@ -419,7 +420,7 @@ lemma stepKern_def (g : ClampGrid) (t x : ℝ) (m : Fin g.K) (l : Fin g.nX) (z :
       z := rfl
 
 lemma stepKern_eq_zero_of_not_mem (g : ClampGrid) (t x : ℝ) (m : Fin g.K) (l : Fin g.nX)
-    {z : ℝ × ℝ} (hz : z.1 ∉ Ioc (g.tGrid m.1) (g.tGrid (m.1 + 1))) :
+    {z : ℝ × ℝ} (hz : z.1 ∉ Ioc (g.tGrid m.val) (g.tGrid (m.val + 1))) :
     g.stepKern t x m l z = 0 :=
   indicator_of_notMem (fun (h : z ∈ g.cell m l) ↦ hz h.1) _
 
@@ -431,7 +432,7 @@ lemma stepKern_eq_zero_of_lt (g : ClampGrid) (t x : ℝ) (m : Fin g.K) (l : Fin 
   · exact indicator_of_notMem hc _
 
 lemma stepKern_eq_zero_of_le_tGrid (g : ClampGrid) {t : ℝ} (x : ℝ)
-    {m : Fin g.K} (hm : t ≤ g.tGrid m.1) (l : Fin g.nX) :
+    {m : Fin g.K} (hm : t ≤ g.tGrid m.val) (l : Fin g.nX) :
     g.stepKern t x m l = 0 := by
   ext z
   by_cases hc : z ∈ g.cell m l
@@ -577,13 +578,14 @@ structure IsClampGridRealization {Ω : Type*} [mΩ : MeasurableSpace Ω]
     (μ : Measure Ω) (ℱ : Filtration ℝ mΩ) (J : (ℝ × ℝ → Ω → ℝ) → Ω → ℝ)
     (g : ClampGrid) (P : ℝ → ℝ → ℝ)
     (V_grid : Fin g.K → Fin g.nX → Ω → ℝ) (V_query : Fin g.r → Ω → ℝ) : Prop where
-  grid_meas : ∀ (m : Fin g.K) (l : Fin g.nX), Measurable[ℱ (g.tGrid m.1)] (V_grid m l)
+  grid_meas : ∀ (m : Fin g.K) (l : Fin g.nX), Measurable[ℱ (g.tGrid m.val)] (V_grid m l)
   grid_memLp : ∀ (m : Fin g.K) (l : Fin g.nX), MemLp (V_grid m l) 2 μ
   query_memLp : ∀ q : Fin g.r, MemLp (V_query q) 2 μ
   scheme_pred : ∀ t x : ℝ, IsLinePredictableWalshIntegrand μ ℱ g.T (g.schemeIntegrand V_grid t x)
   grid_eq : ∀ (m : Fin g.K) (l : Fin g.nX),
     V_grid m l =ᵐ[μ] fun om ↦
-      P (g.tGrid m.1) (g.yGrid l.1) + J (g.schemeIntegrand V_grid (g.tGrid m.1) (g.yGrid l.1)) om
+      P (g.tGrid m.val) (g.yGrid l.val) +
+          J (g.schemeIntegrand V_grid (g.tGrid m.val) (g.yGrid l.val)) om
   query_eq : ∀ q : Fin g.r,
     V_query q =ᵐ[μ] fun om ↦
       P (g.tq q) (g.xq q) + J (g.schemeIntegrand V_grid (g.tq q) (g.xq q)) om
@@ -593,7 +595,7 @@ private abbrev Idx (g : ClampGrid) : Type :=
 
 private noncomputable def idxKern (g : ClampGrid) (idx : Idx g) : ℝ × ℝ → ℝ :=
   match idx.1 with
-  | Sum.inl (k, j) => g.stepKern (g.tGrid k.1) (g.yGrid j.1) idx.2.1 idx.2.2
+  | Sum.inl (k, j) => g.stepKern (g.tGrid k.val) (g.yGrid j.val) idx.2.1 idx.2.2
   | Sum.inr q => g.stepKern (g.tq q) (g.xq q) idx.2.1 idx.2.2
 
 private lemma memLp_idxKern (g : ClampGrid) (idx : Idx g) :
@@ -604,60 +606,60 @@ private lemma memLp_idxKern (g : ClampGrid) (idx : Idx g) :
 
 private noncomputable def gridValDet (g : ClampGrid) (P : ℝ → ℝ → ℝ) (w : Idx g → ℝ) :
     (k : ℕ) → Fin g.nX → ℝ
-  | 0, j => P (g.tGrid 0) (g.yGrid j.1)
+  | 0, j => P (g.tGrid 0) (g.yGrid j.val)
   | k + 1, j =>
     if hk : k + 1 < g.K then
-      P (g.tGrid (k + 1)) (g.yGrid j.1) +
+      P (g.tGrid (k + 1)) (g.yGrid j.val) +
         ∑ m : Fin (k + 1), ∑ l : Fin g.nX,
-          clampR g.R (gridValDet g P w m.1 l) *
-            w (Sum.inl (⟨k + 1, hk⟩, j), (⟨m.1, Nat.lt_trans m.2 hk⟩, l))
+          clampR g.R (gridValDet g P w m.val l) *
+            w (Sum.inl (⟨k + 1, hk⟩, j), (⟨m.val, Nat.lt_trans m.isLt hk⟩, l))
     else 0
 
 private noncomputable def queryValDet (g : ClampGrid) (P : ℝ → ℝ → ℝ) (w : Idx g → ℝ)
     (q : Fin g.r) : ℝ :=
   P (g.tq q) (g.xq q) +
     ∑ m : Fin g.K, ∑ l : Fin g.nX,
-      clampR g.R (gridValDet g P w m.1 l) * w (Sum.inr q, (m, l))
+      clampR g.R (gridValDet g P w m.val l) * w (Sum.inr q, (m, l))
 
 private noncomputable def gridValMeas {Ω : Type*} (g : ClampGrid) (P : ℝ → ℝ → ℝ)
     (Y : Fin g.K → Fin g.nX → Fin g.K → Fin g.nX → Ω → ℝ) :
     (k : ℕ) → Fin g.nX → Ω → ℝ
-  | 0, j, _ => P (g.tGrid 0) (g.yGrid j.1)
+  | 0, j, _ => P (g.tGrid 0) (g.yGrid j.val)
   | k + 1, j, om =>
     if hk : k + 1 < g.K then
-      P (g.tGrid (k + 1)) (g.yGrid j.1) +
+      P (g.tGrid (k + 1)) (g.yGrid j.val) +
         ∑ m : Fin (k + 1), ∑ l : Fin g.nX,
-          clampR g.R (gridValMeas g P Y m.1 l om) *
-            Y ⟨k + 1, hk⟩ j ⟨m.1, Nat.lt_trans m.2 hk⟩ l om
+          clampR g.R (gridValMeas g P Y m.val l om) *
+            Y ⟨k + 1, hk⟩ j ⟨m.val, Nat.lt_trans m.isLt hk⟩ l om
     else 0
 
 private lemma measurable_gridValDet (g : ClampGrid) (P : ℝ → ℝ → ℝ) :
     ∀ (k : ℕ) (j : Fin g.nX), Measurable (fun w : Idx g → ℝ ↦ gridValDet g P w k j)
   | 0, j => by
-    have heq : (fun w : Idx g → ℝ ↦ gridValDet g P w 0 j) = fun _ ↦ P (g.tGrid 0) (g.yGrid j.1) :=
+    have heq : (fun w : Idx g → ℝ ↦ gridValDet g P w 0 j) = fun _ ↦ P (g.tGrid 0) (g.yGrid j.val) :=
       funext fun _ ↦ by rw [gridValDet]
     rw [heq]; exact measurable_const
   | k + 1, j => by
     have heq : (fun w : Idx g → ℝ ↦ gridValDet g P w (k + 1) j) = fun w ↦
         if hk : k + 1 < g.K then
-          P (g.tGrid (k + 1)) (g.yGrid j.1) +
+          P (g.tGrid (k + 1)) (g.yGrid j.val) +
             ∑ m : Fin (k + 1), ∑ l : Fin g.nX,
-              clampR g.R (gridValDet g P w m.1 l) *
-                w (Sum.inl (⟨k + 1, hk⟩, j), (⟨m.1, Nat.lt_trans m.2 hk⟩, l))
+              clampR g.R (gridValDet g P w m.val l) *
+                w (Sum.inl (⟨k + 1, hk⟩, j), (⟨m.val, Nat.lt_trans m.isLt hk⟩, l))
         else 0 := funext fun w ↦ by rw [gridValDet]
     rw [heq]
     by_cases hk : k + 1 < g.K
     · simp only [dite_eq_left hk]
       refine measurable_const.add (Finset.measurable_sum _ fun m _ ↦
         Finset.measurable_sum _ fun l _ ↦ ?_)
-      exact ((measurable_clampR g.R).comp (measurable_gridValDet g P m.1 l)).mul
+      exact ((measurable_clampR g.R).comp (measurable_gridValDet g P m.val l)).mul
         (measurable_pi_apply _)
     · simp only [dite_eq_right hk]; exact measurable_const
 
 private lemma measurable_queryValDet (g : ClampGrid) (P : ℝ → ℝ → ℝ) (q : Fin g.r) :
     Measurable (fun w : Idx g → ℝ ↦ queryValDet g P w q) :=
   measurable_const.add (Finset.measurable_sum _ fun m _ ↦ Finset.measurable_sum _ fun l _ ↦
-    ((measurable_clampR g.R).comp (measurable_gridValDet g P m.1 l)).mul (measurable_pi_apply _))
+    ((measurable_clampR g.R).comp (measurable_gridValDet g P m.val l)).mul (measurable_pi_apply _))
 
 private lemma exists_realization_of_walsh {Ω : Type*} [mΩ : MeasurableSpace Ω]
     {μ : Measure Ω} {ℱ : Filtration ℝ mΩ}
@@ -670,28 +672,28 @@ private lemma exists_realization_of_walsh {Ω : Type*} [mΩ : MeasurableSpace Ω
   have : IsProbabilityMeasure μ := hJ.whiteNoise.isProbabilityMeasure
   let vecW : Ω → Idx g → ℝ := fun om idx ↦ W (idxKern g idx) om
   choose Y hY_meas hY_ae using fun (k : Fin g.K) (j : Fin g.nX) (m : Fin g.K) (l : Fin g.nX) ↦
-    hJ.causal_past (g.tGrid k.1) (g.tGrid_nonneg k.1)
-      (g.stepKern (g.tGrid k.1) (g.yGrid j.1) m l) (g.memLp_stepKern _ _ m l)
+    hJ.causal_past (g.tGrid k.val) (g.tGrid_nonneg k.val)
+      (g.stepKern (g.tGrid k.val) (g.yGrid j.val) m l) (g.memLp_stepKern _ _ m l)
       (fun z hz ↦ g.stepKern_eq_zero_of_lt _ _ m l hz)
   have hV_rec_meas : ∀ (k : ℕ) (hk : k < g.K) (j : Fin g.nX),
       Measurable[ℱ (g.tGrid k)] (gridValMeas g P Y k j) := fun k ↦
     Nat.strongRecOn k fun k ih hk j ↦ by
       cases k with
       | zero =>
-        have heq : gridValMeas g P Y 0 j = fun _ ↦ P (g.tGrid 0) (g.yGrid j.1) :=
+        have heq : gridValMeas g P Y 0 j = fun _ ↦ P (g.tGrid 0) (g.yGrid j.val) :=
           funext fun _ ↦ by rw [gridValMeas]
         rw [heq]; exact measurable_const
       | succ k' =>
-        have heq : gridValMeas g P Y (k' + 1) j = fun om ↦ P (g.tGrid (k' + 1)) (g.yGrid j.1) +
+        have heq : gridValMeas g P Y (k' + 1) j = fun om ↦ P (g.tGrid (k' + 1)) (g.yGrid j.val) +
             ∑ m : Fin (k' + 1), ∑ l : Fin g.nX,
-              clampR g.R (gridValMeas g P Y m.1 l om) *
-                Y ⟨k' + 1, hk⟩ j ⟨m.1, Nat.lt_trans m.2 hk⟩ l om :=
+              clampR g.R (gridValMeas g P Y m.val l om) *
+                Y ⟨k' + 1, hk⟩ j ⟨m.val, Nat.lt_trans m.isLt hk⟩ l om :=
           funext fun om ↦ by rw [gridValMeas, dite_eq_left hk]
         rw [heq]
         refine measurable_const.add (Finset.measurable_sum _ fun m _ ↦
           Finset.measurable_sum _ fun l _ ↦ ?_)
-        have hm_meas : Measurable[ℱ (g.tGrid (k' + 1))] (gridValMeas g P Y m.1 l) :=
-          (ih m.1 m.2 (Nat.lt_trans m.2 hk) l).mono (ℱ.mono (g.tGrid_mono m.2.le)) le_rfl
+        have hm_meas : Measurable[ℱ (g.tGrid (k' + 1))] (gridValMeas g P Y m.val l) :=
+          (ih m.val m.isLt (Nat.lt_trans m.isLt hk) l).mono (ℱ.mono (g.tGrid_mono m.isLt.le)) le_rfl
         exact ((measurable_clampR g.R).comp hm_meas).mul (hY_meas ⟨k' + 1, hk⟩ j _ l)
   have hV_rec_ae : ∀ (k : ℕ) (hk : k < g.K) (j : Fin g.nX),
       gridValMeas g P Y k j =ᵐ[μ] fun om ↦ gridValDet g P (vecW om) k j := fun k ↦
@@ -701,22 +703,22 @@ private lemma exists_realization_of_walsh {Ω : Type*} [mΩ : MeasurableSpace Ω
         exact .of_forall fun _ ↦ by dsimp only; simp only [gridValMeas, gridValDet]
       | succ k' =>
         have h1 : ∀ᵐ om ∂μ, ∀ (m : Fin (k' + 1)) (l : Fin g.nX),
-            gridValMeas g P Y m.1 l om = gridValDet g P (vecW om) m.1 l :=
-          ae_all_iff.mpr fun m ↦ ae_all_iff.mpr fun l ↦ ih m.1 m.2 (Nat.lt_trans m.2 hk) l
+            gridValMeas g P Y m.val l om = gridValDet g P (vecW om) m.val l :=
+          ae_all_iff.mpr fun m ↦ ae_all_iff.mpr fun l ↦ ih m.val m.isLt (Nat.lt_trans m.isLt hk) l
         have h2 : ∀ᵐ om ∂μ, ∀ (m : Fin (k' + 1)) (l : Fin g.nX),
-            Y ⟨k' + 1, hk⟩ j ⟨m.1, Nat.lt_trans m.2 hk⟩ l om =
-              vecW om (Sum.inl (⟨k' + 1, hk⟩, j), (⟨m.1, Nat.lt_trans m.2 hk⟩, l)) :=
+            Y ⟨k' + 1, hk⟩ j ⟨m.val, Nat.lt_trans m.isLt hk⟩ l om =
+              vecW om (Sum.inl (⟨k' + 1, hk⟩, j), (⟨m.val, Nat.lt_trans m.isLt hk⟩, l)) :=
           ae_all_iff.mpr fun m ↦ ae_all_iff.mpr fun l ↦
-            (hY_ae ⟨k' + 1, hk⟩ j ⟨m.1, Nat.lt_trans m.2 hk⟩ l).symm
+            (hY_ae ⟨k' + 1, hk⟩ j ⟨m.val, Nat.lt_trans m.isLt hk⟩ l).symm
         filter_upwards [h1, h2] with om hom1 hom2
         rw [gridValMeas, dite_eq_left hk, gridValDet, dite_eq_left hk]
         congr 1
         refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
         rw [hom1 m l, hom2 m l]
-  let V_grid : Fin g.K → Fin g.nX → Ω → ℝ := fun m l ↦ gridValMeas g P Y m.1 l
+  let V_grid : Fin g.K → Fin g.nX → Ω → ℝ := fun m l ↦ gridValMeas g P Y m.val l
   let V_query : Fin g.r → Ω → ℝ := fun q om ↦ queryValDet g P (vecW om) q
-  have hgrid_meas : ∀ (m : Fin g.K) (l : Fin g.nX), Measurable[ℱ (g.tGrid m.1)] (V_grid m l) :=
-    fun m l ↦ hV_rec_meas m.1 m.2 l
+  have hgrid_meas : ∀ (m : Fin g.K) (l : Fin g.nX), Measurable[ℱ (g.tGrid m.val)] (V_grid m l) :=
+    fun m l ↦ hV_rec_meas m.val m.isLt l
   have hclamp_inf : ∀ (m : Fin g.K) (l : Fin g.nX),
       MemLp (fun om ↦ clampR g.R (V_grid m l om)) ⊤ μ := fun m l ↦
     memLp_top_of_bound
@@ -725,8 +727,8 @@ private lemma exists_realization_of_walsh {Ω : Type*} [mΩ : MeasurableSpace Ω
   have hterm_pred : ∀ (t x : ℝ) (m : Fin g.K) (l : Fin g.nX),
       IsLinePredictableWalshIntegrand μ ℱ g.T
         (fun z om ↦ g.stepKern t x m l z * clampR g.R (V_grid m l om)) := fun t x m l ↦
-    isLinePredictableWalshIntegrand_of_L2_mul_bounded (g.tGrid_nonneg m.1)
-      (g.tGrid_mono (Nat.le_succ m.1)) (g.tGrid_le_T m.2) (g.memLp_stepKern t x m l)
+    isLinePredictableWalshIntegrand_of_L2_mul_bounded (g.tGrid_nonneg m.val)
+      (g.tGrid_mono (Nat.le_succ m.val)) (g.tGrid_le_T m.isLt) (g.memLp_stepKern t x m l)
       (fun z hz ↦ g.stepKern_eq_zero_of_not_mem t x m l hz)
       ((measurable_clampR g.R).comp (hgrid_meas m l)) (hclamp_inf m l)
   have hscheme_pred : ∀ t x : ℝ,
@@ -760,8 +762,8 @@ private lemma exists_realization_of_walsh {Ω : Type*} [mΩ : MeasurableSpace Ω
         J (fun z om' ↦ g.stepKern t x m l z * clampR g.R (V_grid m l om')) om =
           clampR g.R (V_grid m l om) * W (g.stepKern t x m l) om :=
       ae_all_iff.mpr fun m ↦ ae_all_iff.mpr fun l ↦
-        hJ.mul_bounded_ae_eq (g.tGrid_nonneg m.1) (g.tGrid_mono (Nat.le_succ m.1))
-          (g.tGrid_le_T m.2) (g.memLp_stepKern t x m l)
+        hJ.mul_bounded_ae_eq (g.tGrid_nonneg m.val) (g.tGrid_mono (Nat.le_succ m.val))
+          (g.tGrid_le_T m.isLt) (g.memLp_stepKern t x m l)
           (fun z hz ↦ g.stepKern_eq_zero_of_not_mem t x m l hz)
           ((measurable_clampR g.R).comp (hgrid_meas m l)) (hclamp_inf m l)
     filter_upwards [hsum1, hsum2, hmul] with om hs1 hs2 hm
@@ -771,20 +773,20 @@ private lemma exists_realization_of_walsh {Ω : Type*} [mΩ : MeasurableSpace Ω
     exact Finset.sum_congr rfl fun l _ ↦ hm m l
   have hgrid_eq : ∀ (k : Fin g.K) (j : Fin g.nX),
       V_grid k j =ᵐ[μ] fun om ↦
-        P (g.tGrid k.1) (g.yGrid j.1) +
-          J (g.schemeIntegrand V_grid (g.tGrid k.1) (g.yGrid j.1)) om := fun k j ↦ by
-    have hJ0 := hJ_scheme (g.tGrid k.1) (g.yGrid j.1)
-    have hvan : ∀ᵐ om ∂μ, ∀ (m : Fin g.K) (l : Fin g.nX), k.1 ≤ m.1 →
-        W (g.stepKern (g.tGrid k.1) (g.yGrid j.1) m l) om = 0 := by
+        P (g.tGrid k.val) (g.yGrid j.val) +
+          J (g.schemeIntegrand V_grid (g.tGrid k.val) (g.yGrid j.val)) om := fun k j ↦ by
+    have hJ0 := hJ_scheme (g.tGrid k.val) (g.yGrid j.val)
+    have hvan : ∀ᵐ om ∂μ, ∀ (m : Fin g.K) (l : Fin g.nX), k.val ≤ m.val →
+        W (g.stepKern (g.tGrid k.val) (g.yGrid j.val) m l) om = 0 := by
       refine ae_all_iff.mpr fun m ↦ ae_all_iff.mpr fun l ↦ ?_
-      by_cases hkm : k.1 ≤ m.1
-      · have hzero : g.stepKern (g.tGrid k.1) (g.yGrid j.1) m l = 0 :=
-          g.stepKern_eq_zero_of_le_tGrid (g.yGrid j.1) (g.tGrid_mono hkm) l
+      by_cases hkm : k.val ≤ m.val
+      · have hzero : g.stepKern (g.tGrid k.val) (g.yGrid j.val) m l = 0 :=
+          g.stepKern_eq_zero_of_le_tGrid (g.yGrid j.val) (g.tGrid_mono hkm) l
         filter_upwards [hJ.whiteNoise.map_zero] with om hom _
         rw [hzero]; exact hom
       · exact .of_forall fun _ h ↦ absurd h hkm
     have hY_all : ∀ᵐ om ∂μ, ∀ (m : Fin g.K) (l : Fin g.nX),
-        Y k j m l om = W (g.stepKern (g.tGrid k.1) (g.yGrid j.1) m l) om :=
+        Y k j m l om = W (g.stepKern (g.tGrid k.val) (g.yGrid j.val) m l) om :=
       ae_all_iff.mpr fun m ↦ ae_all_iff.mpr fun l ↦ (hY_ae k j m l).symm
     filter_upwards [hJ0, hvan, hY_all] with om hJom hvanom hYom
     rw [hJom]
@@ -794,7 +796,7 @@ private lemma exists_realization_of_walsh {Ω : Type*} [mΩ : MeasurableSpace Ω
       dsimp only [V_grid]
       rw [gridValMeas]
       have hsum0 : (∑ m : Fin g.K, ∑ l : Fin g.nX,
-          clampR g.R (V_grid m l om) * W (g.stepKern (g.tGrid 0) (g.yGrid j.1) m l) om) = 0 :=
+          clampR g.R (V_grid m l om) * W (g.stepKern (g.tGrid 0) (g.yGrid j.val) m l) om) = 0 :=
         Finset.sum_eq_zero fun m _ ↦ Finset.sum_eq_zero fun l _ ↦ by
           rw [hvanom m l (Nat.zero_le _), mul_zero]
       rw [hsum0, add_zero]
@@ -803,31 +805,31 @@ private lemma exists_realization_of_walsh {Ω : Type*} [mΩ : MeasurableSpace Ω
       rw [gridValMeas, dite_eq_left hk]
       congr 1
       have hsum_split : (∑ m : Fin g.K, ∑ l : Fin g.nX,
-            clampR g.R (gridValMeas g P Y m.1 l om) *
-              W (g.stepKern (g.tGrid (k' + 1)) (g.yGrid j.1) m l) om) =
-          ∑ m : Fin g.K, if m.1 < k' + 1 then
-            ∑ l : Fin g.nX, clampR g.R (gridValMeas g P Y m.1 l om) *
-              W (g.stepKern (g.tGrid (k' + 1)) (g.yGrid j.1) m l) om
+            clampR g.R (gridValMeas g P Y m.val l om) *
+              W (g.stepKern (g.tGrid (k' + 1)) (g.yGrid j.val) m l) om) =
+          ∑ m : Fin g.K, if m.val < k' + 1 then
+            ∑ l : Fin g.nX, clampR g.R (gridValMeas g P Y m.val l om) *
+              W (g.stepKern (g.tGrid (k' + 1)) (g.yGrid j.val) m l) om
           else 0 := by
         refine Finset.sum_congr rfl fun m _ ↦ ?_
-        by_cases hlt : m.1 < k' + 1
+        by_cases hlt : m.val < k' + 1
         · rw [ite_eq_left hlt]
         · rw [ite_eq_right hlt]
           exact Finset.sum_eq_zero fun l _ ↦ by
             rw [hvanom m l (not_lt.mp hlt), mul_zero]
       rw [hsum_split, ← Finset.sum_filter]
-      refine Finset.sum_bij (fun (m : Fin (k' + 1)) _ ↦ (⟨m.1, Nat.lt_trans m.2 hk⟩ : Fin g.K))
-        (fun m _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, m.2⟩)
+      refine Finset.sum_bij (fun (m : Fin (k' + 1)) _ ↦ (⟨m.val, Nat.lt_trans m.isLt hk⟩ : Fin g.K))
+        (fun m _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, m.isLt⟩)
         (fun m₁ _ m₂ _ h ↦ Fin.ext (congrArg (Fin.val : Fin g.K → ℕ) h))
-        (fun m hm ↦ ⟨⟨m.1, (Finset.mem_filter.mp hm).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+        (fun m hm ↦ ⟨⟨m.val, (Finset.mem_filter.mp hm).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
         (fun m _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_)
-      rw [hYom ⟨m.1, Nat.lt_trans m.2 hk⟩ l]
+      rw [hYom ⟨m.val, Nat.lt_trans m.isLt hk⟩ l]
   have hquery_eq : ∀ q : Fin g.r,
       V_query q =ᵐ[μ] fun om ↦
         P (g.tq q) (g.xq q) + J (g.schemeIntegrand V_grid (g.tq q) (g.xq q)) om := fun q ↦ by
     have hV_all : ∀ᵐ om ∂μ, ∀ (m : Fin g.K) (l : Fin g.nX),
-        V_grid m l om = gridValDet g P (vecW om) m.1 l :=
-      ae_all_iff.mpr fun m ↦ ae_all_iff.mpr fun l ↦ hV_rec_ae m.1 m.2 l
+        V_grid m l om = gridValDet g P (vecW om) m.val l :=
+      ae_all_iff.mpr fun m ↦ ae_all_iff.mpr fun l ↦ hV_rec_ae m.val m.isLt l
     filter_upwards [hJ_scheme (g.tq q) (g.xq q), hV_all] with om hJom hVom
     rw [hJom]
     dsimp only [V_query, queryValDet]
@@ -899,8 +901,8 @@ example : ∃ g : ClampGrid, g.dt = 1 / 2 ∧ g.nX = 4 ∧ g.dx = 1 / 2 := by
       mX := 2
       R := 1
       r := 2
-      tq := fun q ↦ if q.1 = 0 then 1 / 4 else 3 / 4
-      xq := fun q ↦ if q.1 = 0 then -1 / 2 else 1 / 2
+      tq := fun q ↦ if q.val = 0 then 1 / 4 else 3 / 4
+      xq := fun q ↦ if q.val = 0 then -1 / 2 else 1 / 2
       hα := zero_lt_one
       ha₀ := le_rfl
       ha₀T := zero_lt_one

@@ -32,6 +32,11 @@ asymptotic bounds on the complex unit sphere `S_n` and unit ball `B_n`:
   `Complex.forelliRudin_sphere_zero` for `s = n`;
   `Complex.forelliRudin_sphere_lt` for `0 ≤ s < n`).
 * Two-sided weighted ball Forelli–Rudin estimates (`Complex.forelliRudin_ball_pos`).
+
+## References
+
+* Hongxin Chen, Xuejun Zhang, *Composition Operators on $\bf H^{p,q,s}(B_{n})$ of $\bf
+  \mathbb{C}^{n}$*, arXiv:2505.08661 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -863,8 +868,8 @@ theorem forelliRudin_ball_pos {n : ℕ} [NeZero n] {c δ : ℝ} (hc : 0 < c) (h�
       1 - ‖w‖ ≤ ‖1 - ⟪((r : ℝ) : ℂ) • w, (ξ : EuclideanSpace ℂ (Fin n))⟫_ℂ‖ := fun r ξ ↦ by
     have h1 := one_sub_norm_le_norm_one_sub_inner
       (x := ((r : ℝ) : ℂ) • w) (y := (ξ : EuclideanSpace ℂ (Fin n))) (norm_eq_of_mem_sphere ξ).le
-    rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg r.2.1.le] at h1
-    nlinarith [r.2.2, norm_nonneg w]
+    rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg r.property.1.le] at h1
+    nlinarith [r.property.2, norm_nonneg w]
   have hG_meas : AEStronglyMeasurable G (volume.restrict (Ioo 0 1)) := by
     have hsph_cont : Continuous
         (fun r : Ioo (0 : ℝ) 1 ↦
@@ -874,7 +879,7 @@ theorem forelliRudin_ball_pos {n : ℕ} [NeZero n] {c δ : ℝ} (hc : 0 < c) (h�
       refine MeasureTheory.continuous_of_dominated
         (bound := fun _ ↦ (1 - ‖w‖) ^ (-((n : ℝ) + (1 + δ + c))))
         (fun r ↦ (Continuous.rpow_const
-          (continuous_const.sub (continuous_const.inner continuous_subtype_val)).norm
+          (continuous_const.sub (continuous_const.inner continuous_subtypeVal)).norm
           fun ξ ↦ Or.inl (h1w_pos.trans_le (hge_rw r ξ)).ne').aestronglyMeasurable)
         (fun r ↦ ae_of_all _ fun ξ ↦ by
           rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
@@ -882,7 +887,7 @@ theorem forelliRudin_ball_pos {n : ℕ} [NeZero n] {c δ : ℝ} (hc : 0 < c) (h�
         (integrable_const _)
         (ae_of_all _ fun ξ ↦ Continuous.rpow_const
           (continuous_const.sub
-            (((Complex.continuous_ofReal.comp continuous_subtype_val).smul continuous_const).inner
+            (((Complex.continuous_ofReal.comp continuous_subtypeVal).smul continuous_const).inner
               continuous_const)).norm
           fun r ↦ Or.inl (h1w_pos.trans_le (hge_rw r ξ)).ne')
     have hcont_G : ContinuousOn G (Ioo 0 1) :=

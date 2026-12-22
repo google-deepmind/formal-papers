@@ -61,6 +61,12 @@ proved under standard Lean axioms (F. Alabau-Boussouira, P. Cannarsa, and G. Fra
 * `MeasureTheory.DegenerateH2.derivOneL_sq_le`,
   `MeasureTheory.DegenerateH2.tendsto_mul_derivRep_sq_zero`,
   `MeasureTheory.DegenerateH2.tendsto_sqrt_mul_derivRep_zero`
+
+## References
+
+* Ben Bakary Junior Siriki, Adama Coulibaly, *Boundary Stabilization of a Degenerate
+  Euler-Bernoulli Beam under Axial Force and Time Delay*, arXiv:2512.18179 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -238,14 +244,10 @@ private def derivHalfW1pL (hσ : IsDegenerateWeight σ) :
     { toFun := derivHalfW1pAux (hσ := hσ)
       map_add' u v := by
         apply TauCeti.W1p.ext_value
-        rw [← TauCeti.W1p.valueL_apply (derivHalfW1pAux u + derivHalfW1pAux v), map_add,
-          TauCeti.W1p.valueL_apply, TauCeti.W1p.valueL_apply]
-        simp only [derivHalfW1pAux, TauCeti.W1p.value_mk, map_add]
+        simp only [map_add, derivHalfW1pAux, TauCeti.W1p.value_mk]
       map_smul' c u := by
         apply TauCeti.W1p.ext_value
-        rw [RingHom.id_apply, ← TauCeti.W1p.valueL_apply (c • derivHalfW1pAux u), map_smul,
-          TauCeti.W1p.valueL_apply]
-        simp only [derivHalfW1pAux, TauCeti.W1p.value_mk, map_smul] }
+        simp only [RingHom.id_apply, map_smul, derivHalfW1pAux, TauCeti.W1p.value_mk] }
     (‖restrictHalfLpL‖ + ‖divSqrtHalfLpL hσ‖) fun u ↦ by
       have hsq : ‖derivHalfW1pAux u‖ ^ 2 ≤
           ((‖restrictHalfLpL‖ + ‖divSqrtHalfLpL hσ‖) * ‖u‖) ^ 2 := by

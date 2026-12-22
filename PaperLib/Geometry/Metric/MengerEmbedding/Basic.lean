@@ -5,6 +5,7 @@ public import TauCeti.LinearAlgebra.Matrix.Minor
 
 import PaperLib.LinearAlgebra.Charpoly.PrincipalMinor
 import Mathlib.Algebra.Order.Star.Real
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
@@ -12,8 +13,8 @@ import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 This module develops the coordinate-free abstract Cayley–Menger determinant for arbitrary finite
 dissimilarities `z : ι → ι → ℝ`, finite-subset Cayley–Menger determinants `cayleyMengerDetFinset`,
-centered Gram matrices, the abstract Cayley–Menger–Gram determinant identity, and Sylvester's
-principal-minor criteria for real symmetric positive-definite and positive-semidefinite matrices.
+centered Gram matrices, the abstract Cayley–Menger–Gram determinant identity, and a positive
+determinant corollary of Sylvester's principal-minor criterion for real symmetric matrices.
 All results are proved under standard Lean axioms.
 
 ## Main definitions
@@ -56,10 +57,9 @@ All results are proved under standard Lean axioms.
   `PaperLib.EuclideanGeometry.two_pow_mul_principalMinor_centeredGramMatrix_eq`:
   symmetry, principal-minor restriction, Euclidean `Matrix.gram` identification, and exact
   determinant identity with `abstractCayleyMengerDet`.
-* `PaperLib.Matrix.IsSymm.posDef_of_forall_principalMinor_pos`,
-  `PaperLib.Matrix.IsSymm.posSemidef_of_forall_principalMinor_nonneg`,
-  `PaperLib.Matrix.IsSymm.posDef_of_forall_principalMinor_nonneg_of_det_pos`:
-  Sylvester principal-minor criteria for real symmetric matrices.
+* `PaperLib.Matrix.IsSymm.posDef_of_forall_principalMinor_nonneg_of_det_pos`:
+  positive-definiteness corollary of Sylvester's principal-minor criterion for real symmetric
+  matrices with positive determinant.
 
 ## References
 
@@ -71,6 +71,8 @@ All results are proved under standard Lean axioms.
   doi:10.1007/978-3-642-04295-9.
 * D. Burago, Y. Burago, and S. Ivanov, *A Course in Metric Geometry*, Graduate Studies in
   Mathematics **33**, American Mathematical Society, 2001, doi:10.1090/gsm/033.
+* Victor Alexandrov, *On the existence of two affine-equivalent frameworks with prescribed edge
+  lengths in Euclidean $d$-space*, arXiv:2306.13859 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -248,12 +250,12 @@ section CayleyMengerFinset
 restricted to a finite subset `s : Finset α`, computed from the squared values `ρ x y ^ 2`. -/
 noncomputable def cayleyMengerDetFinset {α : Type*} (ρ : α → α → ℝ) (s : Finset α) : ℝ := by
   classical
-  exact abstractCayleyMengerDet (fun x y : ↥s ↦ ρ x.1 y.1 ^ 2)
+  exact abstractCayleyMengerDet (fun x y : ↥s ↦ ρ x.val y.val ^ 2)
 
 /-- Definitional unfolding of `PaperLib.EuclideanGeometry.cayleyMengerDetFinset`. -/
 theorem cayleyMengerDetFinset_def {α : Type*} [DecidableEq α] (ρ : α → α → ℝ) (s : Finset α) :
     cayleyMengerDetFinset ρ s =
-      abstractCayleyMengerDet (fun x y : ↥s ↦ ρ x.1 y.1 ^ 2) := by
+      abstractCayleyMengerDet (fun x y : ↥s ↦ ρ x.val y.val ^ 2) := by
   dsimp only [cayleyMengerDetFinset]
   congr!
 
@@ -273,7 +275,7 @@ theorem cayleyMengerDetFinset_singleton {α : Type*} (ρ : α → α → ℝ) (x
     { toFun := fun _ ↦ ⟨x, Finset.mem_singleton_self x⟩
       invFun := fun _ ↦ 0
       left_inv := fun i ↦ Subsingleton.elim _ _
-      right_inv := fun a ↦ Subtype.ext (Finset.mem_singleton.mp a.2).symm }
+      right_inv := fun a ↦ Subtype.ext (Finset.mem_singleton.mp a.property).symm }
   rw [cayleyMengerDetFinset_def, ← abstractCayleyMengerDet_comp_equiv _ e,
     abstractCayleyMengerDet_fin_one]
 
@@ -285,13 +287,13 @@ theorem cayleyMengerDetFinset_pair {α : Type*} [DecidableEq α] (ρ : α → α
     cayleyMengerDetFinset ρ {x, y} = ρ x y ^ 2 + ρ y x ^ 2 := by
   let e : Fin 2 ≃ ↥({x, y} : Finset α) :=
     { toFun := fun a ↦ if a = 0 then ⟨x, by simp⟩ else ⟨y, by simp⟩
-      invFun := fun a ↦ if a.1 = x then 0 else 1
+      invFun := fun a ↦ if a.val = x then 0 else 1
       left_inv := fun a ↦ by fin_cases a <;> simp [hxy.symm]
       right_inv := fun a ↦ by
-        by_cases ha : a.1 = x
+        by_cases ha : a.val = x
         · exact Subtype.ext (by simp [ha])
-        · have hay : a.1 = y := by
-            rcases Finset.mem_insert.mp a.2 with h | h
+        · have hay : a.val = y := by
+            rcases Finset.mem_insert.mp a.property with h | h
             · exact absurd h ha
             · exact Finset.mem_singleton.mp h
           dsimp only
@@ -308,7 +310,7 @@ theorem cayleyMengerDetFinset_map {α β : Type*} (ρ : α → α → ℝ) (e : 
       cayleyMengerDetFinset (fun x y ↦ ρ (e x) (e y)) s := by
   classical
   rw [cayleyMengerDetFinset_def, cayleyMengerDetFinset_def]
-  exact (abstractCayleyMengerDet_comp_equiv (fun x y : ↥(s.map e) ↦ ρ x.1 y.1 ^ 2)
+  exact (abstractCayleyMengerDet_comp_equiv (fun x y : ↥(s.map e) ↦ ρ x.val y.val ^ 2)
     (s.equivMap e)).symm
 
 /-- The finite-set Cayley–Menger determinant of the vertex finset of an `n`-simplex `s`
@@ -350,19 +352,19 @@ section CenteredGram
 by `{i : ι // i ≠ i₀}`, with `(i, j)`-entry `(z i₀ i + z i₀ j - z i j) / 2`. -/
 noncomputable def centeredGramMatrix {ι : Type*} (z : ι → ι → ℝ) (i₀ : ι) :
     Matrix {i : ι // i ≠ i₀} {i : ι // i ≠ i₀} ℝ :=
-  Matrix.of fun i j ↦ (z i₀ i.1 + z i₀ j.1 - z i.1 j.1) / 2
+  Matrix.of fun i j ↦ (z i₀ i.val + z i₀ j.val - z i.val j.val) / 2
 
 @[grind =]
 theorem centeredGramMatrix_apply {ι : Type*} (z : ι → ι → ℝ) (i₀ : ι)
     (i j : {i : ι // i ≠ i₀}) :
-    centeredGramMatrix z i₀ i j = (z i₀ i.1 + z i₀ j.1 - z i.1 j.1) / 2 := by
+    centeredGramMatrix z i₀ i j = (z i₀ i.val + z i₀ j.val - z i.val j.val) / 2 := by
   unfold centeredGramMatrix; rfl
 
 /-- The centered Gram matrix of a symmetric dissimilarity `z` is symmetric. -/
 theorem isSymm_centeredGramMatrix {ι : Type*} {z : ι → ι → ℝ} (hz : ∀ i j, z i j = z j i)
     (i₀ : ι) : (centeredGramMatrix z i₀).IsSymm := by
   ext i j
-  simp only [Matrix.transpose_apply, centeredGramMatrix_apply, hz i.1 j.1]
+  simp only [Matrix.transpose_apply, centeredGramMatrix_apply, hz i.val j.val]
   ring
 
 /-- Any principal minor of `centeredGramMatrix z i₀` on `s : Finset {i : ι // i ≠ i₀}` equals
@@ -371,26 +373,27 @@ and anchored at `i₀`. -/
 theorem principalMinor_centeredGramMatrix_eq {ι : Type*} [DecidableEq ι] (z : ι → ι → ℝ)
     (i₀ : ι) (s : Finset {i : ι // i ≠ i₀}) :
     (centeredGramMatrix z i₀).principalMinor s =
-      (centeredGramMatrix (fun x y : ↥(insert i₀ (s.image Subtype.val)) ↦ z x.1 y.1)
+      (centeredGramMatrix (fun x y : ↥(insert i₀ (s.image Subtype.val)) ↦ z x.val y.val)
         ⟨i₀, Finset.mem_insert_self i₀ _⟩).det := by
   let t : Finset ι := insert i₀ (s.image Subtype.val)
   let b₀ : ↥t := ⟨i₀, Finset.mem_insert_self i₀ _⟩
   let e : ↥s ≃ {y : ↥t // y ≠ b₀} :=
-    { toFun := fun x ↦ ⟨⟨x.1.1, Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ x.2)⟩,
-        fun h ↦ x.1.2 (congrArg Subtype.val h)⟩
+    { toFun := fun x ↦ ⟨⟨x.val.val, Finset.mem_insert_of_mem
+        (Finset.mem_image_of_mem _ x.property)⟩,
+        fun h ↦ x.val.property (congrArg Subtype.val h)⟩
       invFun := fun y ↦
-        have hy_ne : y.1.1 ≠ i₀ := fun h ↦ y.2 (Subtype.ext h)
-        ⟨⟨y.1.1, hy_ne⟩, by
-          have hm : y.1.1 ∈ s.image Subtype.val :=
-            Finset.mem_of_mem_insert_of_ne y.1.2 hy_ne
+        have hy_ne : y.val.val ≠ i₀ := fun h ↦ y.property (Subtype.ext h)
+        ⟨⟨y.val.val, hy_ne⟩, by
+          have hm : y.val.val ∈ s.image Subtype.val :=
+            Finset.mem_of_mem_insert_of_ne y.val.property hy_ne
           obtain ⟨a, ha, hay⟩ := Finset.mem_image.mp hm
-          have ha_eq : (⟨y.1.1, hy_ne⟩ : {i : ι // i ≠ i₀}) = a := Subtype.ext hay.symm
+          have ha_eq : (⟨y.val.val, hy_ne⟩ : {i : ι // i ≠ i₀}) = a := Subtype.ext hay.symm
           rwa [ha_eq]⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hsub : (centeredGramMatrix z i₀).submatrix (Subtype.val : ↥s → {i : ι // i ≠ i₀})
       Subtype.val =
-      (centeredGramMatrix (fun x y : ↥t ↦ z x.1 y.1) b₀).submatrix e e := by
+      (centeredGramMatrix (fun x y : ↥t ↦ z x.val y.val) b₀).submatrix e e := by
     ext i j
     rfl
   rw [Matrix.principalMinor_def, hsub, Matrix.det_submatrix_equiv_self]
@@ -402,11 +405,11 @@ theorem centeredGramMatrix_dist_sq_eq_gram {ι V P : Type*}
     [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P]
     (p : ι → P) (i₀ : ι) :
     centeredGramMatrix (fun i j ↦ dist (p i) (p j) ^ 2) i₀ =
-      Matrix.gram ℝ (fun i : {i : ι // i ≠ i₀} ↦ p i.1 -ᵥ p i₀) := by
+      Matrix.gram ℝ (fun i : {i : ι // i ≠ i₀} ↦ p i.val -ᵥ p i₀) := by
   ext i j
-  rw [centeredGramMatrix_apply, Matrix.gram_apply, dist_comm (p i₀) (p i.1),
-    dist_comm (p i₀) (p j.1), dist_eq_norm_vsub V, dist_eq_norm_vsub V, dist_eq_norm_vsub V,
-    show p i.1 -ᵥ p j.1 = (p i.1 -ᵥ p i₀) - (p j.1 -ᵥ p i₀) by simp, norm_sub_sq_real]
+  rw [centeredGramMatrix_apply, Matrix.gram_apply, dist_comm (p i₀) (p i.val),
+    dist_comm (p i₀) (p j.val), dist_eq_norm_vsub V, dist_eq_norm_vsub V, dist_eq_norm_vsub V,
+    show p i.val -ᵥ p j.val = (p i.val -ᵥ p i₀) - (p j.val -ᵥ p i₀) by simp, norm_sub_sq_real]
   ring
 
 /-- **Abstract Cayley–Menger–Gram identity.** For any symmetric zero-diagonal dissimilarity
@@ -424,19 +427,19 @@ theorem abstractCayleyMengerDet_eq_centeredGramMatrix_det {ι : Type*} [Fintype 
     have h1 : Fintype.card {i : ι // i = i₀} = 1 := Fintype.card_unique
     omega
   let e : Fin 2 ⊕ κ ≃ Option ι :=
-    { toFun := Sum.elim (fun a ↦ if a = 0 then some i₀ else none) (fun i ↦ some i.1)
+    { toFun := Sum.elim (fun a ↦ if a = 0 then some i₀ else none) (fun i ↦ some i.val)
       invFun := Option.rec (Sum.inl 1) (fun i ↦ if h : i = i₀ then Sum.inl 0 else Sum.inr ⟨i, h⟩)
       left_inv := fun x ↦ by
         rcases x with a | i
         · fin_cases a <;> simp
-        · simp [i.2]
+        · simp [i.property]
       right_inv := fun x ↦ by
         rcases x with _ | i
         · simp
         · by_cases h : i = i₀ <;> simp [h] }
   let C : Matrix (Fin 2 ⊕ κ) (Fin 2 ⊕ κ) ℝ := (abstractCayleyMengerMatrix z).submatrix e e
   let C₁₁ : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun a b ↦ if a = b then (0 : ℝ) else 1
-  let B : Matrix κ (Fin 2) ℝ := Matrix.of fun i a ↦ if a = 0 then 1 else z i₀ i.1
+  let B : Matrix κ (Fin 2) ℝ := Matrix.of fun i a ↦ if a = 0 then 1 else z i₀ i.val
   let L : Matrix (Fin 2 ⊕ κ) (Fin 2 ⊕ κ) ℝ := Matrix.fromBlocks 1 0 (-B) 1
   have hL_det : L.det = 1 := by
     simp [L]
@@ -445,18 +448,18 @@ theorem abstractCayleyMengerDet_eq_centeredGramMatrix_det {ι : Type*} [Fintype 
     dsimp [C, Matrix.toBlocks₁₁, C₁₁, e]
     fin_cases a <;> fin_cases b <;> simp
   have hC₁₂ (a : Fin 2) (j : κ) :
-      C.toBlocks₁₂ a j = if a = 0 then z i₀ j.1 else 1 := by
+      C.toBlocks₁₂ a j = if a = 0 then z i₀ j.val else 1 := by
     dsimp [C, Matrix.toBlocks₁₂, e]
-    fin_cases a <;> simp [j.2.symm]
+    fin_cases a <;> simp [j.property.symm]
   have hC₂₁ (i : κ) (b : Fin 2) :
-      C.toBlocks₂₁ i b = if b = 0 then z i₀ i.1 else 1 := by
+      C.toBlocks₂₁ i b = if b = 0 then z i₀ i.val else 1 := by
     dsimp [C, Matrix.toBlocks₂₁, e]
     fin_cases b
-    · simp [i.2, hz_symm i.1 i₀]
+    · simp [i.property, hz_symm i.val i₀]
     · simp
-  have hC₂₂ (i j : κ) : C.toBlocks₂₂ i j = z i.1 j.1 := by
+  have hC₂₂ (i j : κ) : C.toBlocks₂₂ i j = z i.val j.val := by
     dsimp [C, Matrix.toBlocks₂₂, e]
-    simp [abstractCayleyMengerMatrix_some_some_of_diag_zero z i.1 j.1 (hz_diag i.1)]
+    simp [abstractCayleyMengerMatrix_some_some_of_diag_zero z i.val j.val (hz_diag i.val)]
   have hbot_left : -B * C.toBlocks₁₁ + C.toBlocks₂₁ = 0 := by
     ext i b
     simp only [Matrix.add_apply, Matrix.neg_mul, Matrix.neg_apply, Matrix.mul_apply,
@@ -516,22 +519,22 @@ theorem two_pow_mul_principalMinor_centeredGramMatrix_eq {ι : Type*} [Decidable
     (i₀ : ι) (s : Finset {i : ι // i ≠ i₀}) :
     2 ^ s.card * (centeredGramMatrix z i₀).principalMinor s =
       (-1 : ℝ) ^ (s.card + 1) *
-        abstractCayleyMengerDet (fun x y : ↥(insert i₀ (s.image Subtype.val)) ↦ z x.1 y.1) := by
+        abstractCayleyMengerDet (fun x y : ↥(insert i₀ (s.image Subtype.val)) ↦ z x.val y.val) := by
   have hi₀ : i₀ ∉ s.image Subtype.val := by
     simp only [Finset.mem_image, not_exists, not_and]
     intro a _ ha
-    exact a.2 ha
+    exact a.property ha
   have hcard : Fintype.card ↥(insert i₀ (s.image Subtype.val)) = s.card + 1 := by
     rw [Fintype.card_coe, Finset.card_insert_of_notMem hi₀,
       Finset.card_image_of_injective _ Subtype.val_injective]
   rw [principalMinor_centeredGramMatrix_eq, ← neg_one_pow_mul_abstractCayleyMengerDet_eq
-    (fun x ↦ hz_diag x.1) (fun x y ↦ hz_symm x.1 y.1) ⟨i₀, Finset.mem_insert_self i₀ _⟩ hcard]
+    (fun x ↦ hz_diag x.val) (fun x y ↦ hz_symm x.val y.val) ⟨i₀, Finset.mem_insert_self i₀ _⟩ hcard]
 
 end CenteredGram
 
 end PaperLib.EuclideanGeometry
 
-/-! ### 4. Sylvester principal-minor criteria for real symmetric matrices -/
+/-! ### 4. Sylvester principal-minor corollary for real symmetric matrices -/
 
 namespace PaperLib.Matrix
 
@@ -581,12 +584,12 @@ private lemma posDef_of_forall_principalMinor_pos_finite {ι : Type*} [Finite ι
         invFun := fun x ↦ if h : x = i₀ then Sum.inr () else Sum.inl ⟨x, h⟩
         left_inv := fun x ↦ by
           rcases x with x | ⟨⟩
-          · simp [x.2]
+          · simp [x.property]
           · simp
         right_inv := fun x ↦ by
           by_cases hx : x = i₀ <;> simp [hx] }
     let B₁₁ : Matrix κ' κ' ℝ := B.submatrix Subtype.val Subtype.val
-    let B₁₂ : Matrix κ' Unit ℝ := of fun x _ ↦ B x.1 i₀
+    let B₁₂ : Matrix κ' Unit ℝ := of fun x _ ↦ B x.val i₀
     let B₂₂ : Matrix Unit Unit ℝ := of fun _ _ ↦ B i₀ i₀
     have hB₁₁_symm : B₁₁.IsSymm := hB.submatrix Subtype.val
     have hB₁₁_pm : ∀ s : Finset κ', s.Nonempty → 0 < B₁₁.principalMinor s := by
@@ -604,7 +607,7 @@ private lemma posDef_of_forall_principalMinor_pos_finite {ι : Type*} [Finite ι
       · rfl
       · simp only [submatrix_apply, conjTranspose_eq_transpose_of_trivial, fromBlocks_apply₂₁,
           transpose_apply]
-        exact (hB.apply i₀ y.1).symm
+        exact (hB.apply i₀ y.val).symm
       · rfl
     let S : Matrix Unit Unit ℝ := B₂₂ - B₁₂ᴴ * B₁₁⁻¹ * B₁₂
     have hdet_B' : (B.submatrix e e).det = B₁₁.det * S.det := by
@@ -626,47 +629,6 @@ private lemma posDef_of_forall_principalMinor_pos_finite {ι : Type*} [Finite ι
       ext i j; simp
     rw [hBe]
     exact hB'_pd.submatrix e.symm.injective
-
-/-- Evaluating the quadratic form of `A` on a finitely supported vector `x : ι →₀ ℝ` equals
-the quadratic form of its principal submatrix on `x.support`. -/
-private lemma finsupp_sum_eq_dotProduct_mulVec_submatrix {ι : Type*} (A : Matrix ι ι ℝ)
-    (x : ι →₀ ℝ) :
-    (x.sum fun i xi ↦ x.sum fun j xj ↦ star xi * A i j * xj) =
-      star (fun i : x.support ↦ x i.1) ⬝ᵥ
-        ((A.submatrix (Subtype.val : x.support → ι) Subtype.val) *ᵥ
-          (fun i : x.support ↦ x i.1)) := by
-  simp only [Finsupp.sum, dotProduct, mulVec, star_trivial, submatrix_apply, Finset.mul_sum]
-  rw [← Finset.sum_coe_sort x.support]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← Finset.sum_coe_sort x.support]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  ring
-
-/-- **Sylvester's criterion (positive definite case).** A real symmetric matrix is positive
-definite if all of its nonempty principal minors are strictly positive. -/
-theorem IsSymm.posDef_of_forall_principalMinor_pos {ι : Type*} [DecidableEq ι]
-    {A : Matrix ι ι ℝ} (hA : A.IsSymm)
-    (hpm : ∀ s : Finset ι, s.Nonempty → 0 < A.principalMinor s) : A.PosDef := by
-  refine ⟨isHermitian_iff_isSymm.mpr hA, fun x hx ↦ ?_⟩
-  let s : Finset ι := x.support
-  have hs_ne : s.Nonempty := Finsupp.support_nonempty_iff.mpr hx
-  let B : Matrix s s ℝ := A.submatrix Subtype.val Subtype.val
-  have hB_symm : B.IsSymm := hA.submatrix Subtype.val
-  have hB_pm : ∀ t : Finset s, t.Nonempty → 0 < B.principalMinor t := by
-    intro t ht
-    have hsub_pm :
-        B.principalMinor t = A.principalMinor (t.map (Function.Embedding.subtype _)) := by
-      simpa [B] using principalMinor_submatrix A (Function.Embedding.subtype _) t
-    rw [hsub_pm]
-    exact hpm _ ht.map
-  have hB_pd : B.PosDef := posDef_of_forall_principalMinor_pos_finite hB_symm hB_pm
-  let y : s → ℝ := fun i ↦ x i.1
-  have hy_ne : y ≠ 0 := by
-    obtain ⟨i₀, hi₀⟩ := hs_ne
-    intro hy
-    exact (Finsupp.mem_support_iff.mp hi₀) (congr_fun hy ⟨i₀, hi₀⟩)
-  rw [finsupp_sum_eq_dotProduct_mulVec_submatrix]
-  exact hB_pd.dotProduct_mulVec_pos hy_ne
 
 /-- Perturbing a real symmetric matrix with nonnegative principal minors by `ε • 1` (`ε > 0`)
 produces a symmetric matrix whose principal minors are all strictly positive. -/
@@ -733,7 +695,7 @@ private lemma posSemidef_of_forall_principalMinor_nonneg_finite {ι : Type*} [Fi
     · subst hij; simp
     · simp [hij, Ne.symm hij, hA.apply i j]
   have hpd_ε : (A + ε • 1).PosDef :=
-    IsSymm.posDef_of_forall_principalMinor_pos hsymm_ε
+    posDef_of_forall_principalMinor_pos_finite hsymm_ε
       (fun s _ ↦ principalMinor_add_smul_one_pos hpm hε s)
   have hnonneg_ε : 0 ≤ star x ⬝ᵥ ((A + ε • 1) *ᵥ x) := hpd_ε.posSemidef.dotProduct_mulVec_nonneg x
   have hexpand : star x ⬝ᵥ ((A + ε • 1) *ᵥ x) = a + ε * b := by
@@ -751,32 +713,12 @@ private lemma posSemidef_of_forall_principalMinor_nonneg_finite {ι : Type*} [Fi
         field_simp
   linarith
 
-/-- **Sylvester's criterion (positive semidefinite case).** A real symmetric matrix is positive
-semidefinite if all of its principal minors are nonnegative. -/
-theorem IsSymm.posSemidef_of_forall_principalMinor_nonneg {ι : Type*} [DecidableEq ι]
-    {A : Matrix ι ι ℝ} (hA : A.IsSymm)
-    (hpm : ∀ s : Finset ι, 0 ≤ A.principalMinor s) : A.PosSemidef := by
-  refine ⟨isHermitian_iff_isSymm.mpr hA, fun x ↦ ?_⟩
-  let s : Finset ι := x.support
-  let B : Matrix s s ℝ := A.submatrix Subtype.val Subtype.val
-  have hB_symm : B.IsSymm := hA.submatrix Subtype.val
-  have hB_pm : ∀ t : Finset s, 0 ≤ B.principalMinor t := by
-    intro t
-    have hsub_pm :
-        B.principalMinor t = A.principalMinor (t.map (Function.Embedding.subtype _)) := by
-      simpa [B] using principalMinor_submatrix A (Function.Embedding.subtype _) t
-    rw [hsub_pm]
-    exact hpm _
-  have hB_psd : B.PosSemidef := posSemidef_of_forall_principalMinor_nonneg_finite hB_symm hB_pm
-  rw [finsupp_sum_eq_dotProduct_mulVec_submatrix]
-  exact hB_psd.dotProduct_mulVec_nonneg (fun i ↦ x i.1)
-
 /-- A real symmetric matrix whose principal minors are all nonnegative and whose determinant is
 strictly positive is positive definite. -/
 theorem IsSymm.posDef_of_forall_principalMinor_nonneg_of_det_pos {ι : Type*} [Fintype ι]
     [DecidableEq ι] {A : Matrix ι ι ℝ} (hA : A.IsSymm)
     (hpm : ∀ s : Finset ι, 0 ≤ A.principalMinor s) (hdet : 0 < A.det) : A.PosDef :=
-  (IsSymm.posSemidef_of_forall_principalMinor_nonneg hA hpm).posDef_iff_det_ne_zero.mpr hdet.ne'
+  (posSemidef_of_forall_principalMinor_nonneg_finite hA hpm).posDef_iff_det_ne_zero.mpr hdet.ne'
 
 end SylvesterCriteria
 
@@ -823,11 +765,22 @@ private theorem exists_fin_two_gram_posDef_witness :
         · right; right; ext j; fin_cases j <;> simp [hi, h0]
         · right; left; ext j; fin_cases j <;> simp [hi, h0]
     rcases hcases with rfl | rfl | rfl
-    · rw [principalMinor_singleton, hG00]; norm_num
-    · rw [principalMinor_singleton, hG11]; norm_num
+    · rw [principalMinor_def, det_eq_elem_of_subsingleton _ ⟨0, by simp⟩, submatrix_apply, hG00]
+      norm_num
+    · rw [principalMinor_def, det_eq_elem_of_subsingleton _ ⟨1, by simp⟩, submatrix_apply, hG11]
+      norm_num
     · rw [principalMinor_univ, det_fin_two, hG00, hG11, hG01, hG10]
       norm_num
-  exact ⟨v, hsymm, hpm, IsSymm.posDef_of_forall_principalMinor_pos hsymm hpm⟩
+  have hpm_nonneg : ∀ s : Finset (Fin 2), 0 ≤ (gram ℝ v).principalMinor s := by
+    intro s
+    rcases s.eq_empty_or_nonempty with rfl | hs
+    · rw [principalMinor_empty]; norm_num
+    · exact (hpm s hs).le
+  have hdet : 0 < (gram ℝ v).det := by
+    rw [← principalMinor_univ]
+    exact hpm Finset.univ Finset.univ_nonempty
+  exact ⟨v, hsymm, hpm,
+    IsSymm.posDef_of_forall_principalMinor_nonneg_of_det_pos hsymm hpm_nonneg hdet⟩
 
 /-- **Sharpness witness on `Fin 2`**: the symmetric matrix `[[1, 2], [2, 1]]` has strictly
 positive `1 × 1` principal minors (`1 > 0`), yet has negative determinant `-3` and is not
@@ -838,7 +791,9 @@ private theorem exists_fin_two_symm_diag_one_offDiag_two_not_posSemidef :
   intro A
   refine ⟨?_, ?_, ?_, ?_⟩
   · ext i j; fin_cases i <;> fin_cases j <;> simp [A]
-  · intro i; fin_cases i <;> simp [A]
+  · intro i
+    rw [principalMinor_def, det_eq_elem_of_subsingleton _ ⟨i, by simp⟩, submatrix_apply]
+    simp [A]
   · rw [det_fin_two]; simp [A]; norm_num
   · intro hpsd
     have h := hpsd.dotProduct_mulVec_nonneg ![1, -1]

@@ -23,20 +23,20 @@ minimum-length continua, and concrete sharpness and strict-inequality witnesses:
 1. **Boundary-bumping for compact continua**:
    `IsConnected.nonempty_connectedComponentIn_diff_of_isCompact` and
    `IsConnected.nonempty_connectedComponentIn_inter_sphere`
-   (`\label{lem:golab_boundary_bumping}`).
+.
 2. **Gołąb's lower semicontinuity theorem**:
    `MeasureTheory.hausdorffMeasure_le_liminf_of_tendsto_hausdorffDist` and
    `MeasureTheory.hausdorffMeasure_le_of_tendsto_hausdorffDist`
-   (`\label{thm:golab_lower_semicontinuity}`).
+.
 3. **Hyperspace lower semicontinuity on `NonemptyCompacts`**:
    `TopologicalSpace.NonemptyCompacts.hausdorffMeasure_le_liminf_of_tendsto` and
    `TopologicalSpace.NonemptyCompacts.lowerSemicontinuousOn_hausdorffMeasure_one`
-   (`\label{cor:golab_hyperspace_semicontinuity}`).
+.
 4. **Direct-method existence of minimum-`μH[1]` continua**:
    `MeasureTheory.exists_isCompact_isConnected_hausdorffMeasure_eq_iInf`,
    `MeasureTheory.exists_isCompact_isConnected_superset_hausdorffMeasure_eq_iInf`, and
    `TopologicalSpace.NonemptyCompacts.exists_isMinOn_hausdorffMeasure_one`
-   (`\label{thm:golab_direct_method}`).
+.
 5. **Sharpness and strict-inequality witnesses on `ℝ` and `EuclideanSpace ℝ (Fin 2)`**:
    `MeasureTheory.dyadicUnitGrid`,
    `MeasureTheory.tendsto_hausdorffDist_dyadicUnitGrid_and_hausdorffMeasure`,
@@ -45,8 +45,8 @@ minimum-length continua, and concrete sharpness and strict-inequality witnesses:
    `MeasureTheory.hausdorffMeasure_planarUnitSegment`,
    `MeasureTheory.planarZigzagArc`, and
    `MeasureTheory.tendsto_hausdorffDist_planarZigzagArc_and_hausdorffMeasure`
-   (`\label{def:golab_dyadic_grid}`, `\label{def:golab_planar_zigzag}`,
-   `\label{prop:golab_sharpness_witnesses}`).
+   (
+ ).
 
 ## References
 
@@ -55,6 +55,8 @@ minimum-length continua, and concrete sharpness and strict-inequality witnesses:
 - L. Ambrosio and P. Tilli (2004), *Topics on Analysis in Metric Spaces*, Oxford Univ. Press,
   Theorem 4.4.17.
 - K. J. Falconer (1985), *The Geometry of Fractal Sets*, Cambridge Univ. Press, Theorem 3.18.
+* Enrique G Alvarado, Louisa Catalano, Tomás Merchán, Lisa Naples, *Asymptotics of maximum
+  distance minimizers*, arXiv:2309.08055 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,37 +84,37 @@ theorem IsConnected.nonempty_connectedComponentIn_diff_of_isCompact
   have : ConnectedSpace K := isConnected_iff_connectedSpace.mp hK_conn
   let BK : Set K := (↑) ⁻¹' B
   let UK : Set K := (↑) ⁻¹' U
-  have hBK_closed : IsClosed BK := hB.preimage continuous_subtype_val
-  have hUK_open : IsOpen UK := hU.preimage continuous_subtype_val
-  have hUK_sub : UK ⊆ BK := fun q hq ↦ (hKUB ⟨q.2, hq⟩).2
+  have hBK_closed : IsClosed BK := hB.preimage continuous_subtypeVal
+  have hUK_open : IsOpen UK := hU.preimage continuous_subtypeVal
+  have hUK_sub : UK ⊆ BK := fun q hq ↦ (hKUB ⟨q.property, hq⟩).2
   have : CompactSpace BK := isCompact_iff_compactSpace.mp hBK_closed.isCompact
   let zB : BK := ⟨⟨z, hz.1⟩, hz.2⟩
   let UB : Set BK := (↑) ⁻¹' UK
-  have hUB_open : IsOpen UB := hUK_open.preimage continuous_subtype_val
+  have hUB_open : IsOpen UB := hUK_open.preimage continuous_subtypeVal
   have hcomp_sub_UB : connectedComponent zB ⊆ UB := by
     intro q hq
-    have hq_mem : (q.1.1 : X) ∈ connectedComponentIn (K ∩ B) z := by
+    have hq_mem : (q.val.val : X) ∈ connectedComponentIn (K ∩ B) z := by
       have h_eq : ((↑) : BK → K) '' connectedComponent zB =
           connectedComponentIn BK ⟨z, hz.1⟩ :=
         (connectedComponentIn_eq_image (F := BK) (x := ⟨z, hz.1⟩) hz.2).symm
-      have h1 : q.1 ∈ connectedComponentIn BK ⟨z, hz.1⟩ := h_eq ▸ mem_image_of_mem _ hq
+      have h1 : q.val ∈ connectedComponentIn BK ⟨z, hz.1⟩ := h_eq ▸ mem_image_of_mem _ hq
       exact (isPreconnected_connectedComponentIn.image _
-        continuous_subtype_val.continuousOn).subset_connectedComponentIn
+        continuous_subtypeVal.continuousOn).subset_connectedComponentIn
         ⟨⟨z, hz.1⟩, mem_connectedComponentIn hz.2, rfl⟩
-        (fun _ ⟨r, hr, hreq⟩ ↦ hreq ▸ ⟨r.2, connectedComponentIn_subset BK ⟨z, hz.1⟩ hr⟩)
-        ⟨q.1, h1, rfl⟩
+        (fun _ ⟨r, hr, hreq⟩ ↦ hreq ▸ ⟨r.property, connectedComponentIn_subset BK ⟨z, hz.1⟩ hr⟩)
+        ⟨q.val, h1, rfl⟩
     exact hM_sub_U hq_mem
   obtain ⟨u, hu_disj⟩ := hUB_open.isClosed_compl.isCompact.elim_finite_subfamily_closed
-    (fun s : {s : Set BK // IsClopen s ∧ zB ∈ s} ↦ s.1) (fun s ↦ s.2.1.1)
+    (fun s : {s : Set BK // IsClopen s ∧ zB ∈ s} ↦ s.val) (fun s ↦ s.property.1.1)
     (by rw [← connectedComponent_eq_iInter_isClopen, disjoint_compl_left_iff_subset]
         exact hcomp_sub_UB)
-  let sB : Set BK := ⋂ i ∈ u, i.1
-  have hsB_clopen : IsClopen sB := isClopen_biInter_finset fun i _ ↦ i.2.1
-  have hzB_mem : zB ∈ sB := mem_iInter₂.mpr fun i _ ↦ i.2.2
+  let sB : Set BK := ⋂ i ∈ u, i.val
+  have hsB_clopen : IsClopen sB := isClopen_biInter_finset fun i _ ↦ i.property.1
+  have hzB_mem : zB ∈ sB := mem_iInter₂.mpr fun i _ ↦ i.property.2
   have hsB_sub : sB ⊆ UB := disjoint_compl_left_iff_subset.mp hu_disj
   let sK : Set K := (↑) '' sB
   have hsK_closed : IsClosed sK :=
-    (hsB_clopen.isClosed.isCompact.image continuous_subtype_val).isClosed
+    (hsB_clopen.isClosed.isCompact.image continuous_subtypeVal).isClosed
   obtain ⟨O, hO_open, hO_pre⟩ := isOpen_induced_iff.mp hsB_clopen.isOpen
   have hsK_eq : sK = UK ∩ O := by
     ext q; constructor
@@ -121,12 +123,12 @@ theorem IsConnected.nonempty_connectedComponentIn_diff_of_isCompact
     · rintro ⟨hqU, hqO⟩
       exact ⟨⟨q, hUK_sub hqU⟩, by rw [← hO_pre]; exact hqO, rfl⟩
   have hsK_clopen : IsClopen sK := ⟨hsK_closed, hsK_eq ▸ hUK_open.inter hO_open⟩
-  have hsK_univ : sK = univ := hsK_clopen.eq_univ ⟨zB.1, zB, hzB_mem, rfl⟩
+  have hsK_univ : sK = univ := hsK_clopen.eq_univ ⟨zB.val, zB, hzB_mem, rfl⟩
   obtain ⟨w, hwK, hwB⟩ := hKB_compl
   have hw_sK : (⟨w, hwK⟩ : K) ∈ sK := hsK_univ ▸ mem_univ _
   rcases hw_sK with ⟨p, _, hp_eq⟩
-  have hpw : p.1.1 = w := congrArg Subtype.val hp_eq
-  exact hwB (hpw ▸ p.2)
+  have hpw : p.val.val = w := congrArg Subtype.val hp_eq
+  exact hwB (hpw ▸ p.property)
 
 /-- In a metric space `X`, if a compact connected set `K ⊆ X` contains a point outside
 `Metric.closedBall x r`, then every connected component of `K ∩ Metric.closedBall x r` intersects
@@ -278,9 +280,9 @@ private lemma bilipschitzOn_real_image_volume_lower
     ENNReal.ofReal c * μH[1] A ≤ volume (u '' A) := by
   let T := ↥(u '' A)
   have _ : Nonempty Y := hA_ne.nonempty
-  let ψ : T → Y := fun t ↦ t.2.choose
-  have hψ_mem : ∀ t : T, ψ t ∈ A := fun t ↦ t.2.choose_spec.1
-  have hψ_eq : ∀ t : T, u (ψ t) = t.1 := fun t ↦ t.2.choose_spec.2
+  let ψ : T → Y := fun t ↦ t.property.choose
+  have hψ_mem : ∀ t : T, ψ t ∈ A := fun t ↦ t.property.choose_spec.1
+  have hψ_eq : ∀ t : T, u (ψ t) = t.val := fun t ↦ t.property.choose_spec.2
   have hinj : InjOn u A := fun y hy z hz hyz ↦ dist_le_zero.mp <| by
     have h := hu_low y hy z hz; rw [hyz, sub_self, abs_zero] at h
     exact nonpos_of_mul_nonpos_right h hc
@@ -299,7 +301,7 @@ private lemma bilipschitzOn_real_image_volume_lower
             hψ_lip.hausdorffMeasure_image_le zero_le_one univ
       _ = ENNReal.ofReal c⁻¹ * μH[1] (u '' A) := by
             rw [ENNReal.rpow_one,
-              ← isometry_subtype_coe.hausdorffMeasure_image (Or.inl zero_le_one) (univ : Set T),
+              ← isometry_subtypeVal.hausdorffMeasure_image (Or.inl zero_le_one) (univ : Set T),
               image_univ, Subtype.range_coe_subtype, ofPred_mem_eq]
             rfl
       _ = ENNReal.ofReal c⁻¹ * volume (u '' A) := by rw [hausdorffMeasure_real]
@@ -679,7 +681,7 @@ private lemma hausdorffMeasure_le_of_tendsto_hausdorffDist_compactSpace
         _ ≤ (μ : Measure Y) (closedBall x r) := h1
     have hhalf_le : (1 / 2 : ℝ≥0∞) * μH[1] K₀ ≤ (M : ℝ≥0∞) := by
       simpa [hμ_univ] using Measure.mul_hausdorffMeasure_le_measure_of_isOpen (μ : Measure Y)
-        zero_le_one isOpen_univ (subset_univ K₀) hcoarse
+        isOpen_univ (subset_univ K₀) hcoarse
     intro htop
     rw [htop, ENNReal.mul_top (by simp)] at hhalf_le
     exact ENNReal.coe_ne_top (top_unique hhalf_le)
@@ -720,7 +722,7 @@ private lemma hausdorffMeasure_le_of_tendsto_hausdorffDist_compactSpace
     rw [hK₀_eq_G]
     suffices h : ENNReal.ofReal ((1 - 12 * η) / (1 + η)) * μH[1] G ≤ (μ : Measure Y) univ by
       rwa [hμ_univ] at h
-    refine Measure.mul_hausdorffMeasure_le_measure_of_isOpen (μ : Measure Y) zero_le_one
+    refine Measure.mul_hausdorffMeasure_le_measure_of_isOpen (μ : Measure Y)
       isOpen_univ (subset_univ G) fun x ⟨_, Nx, gx, Cx, _, hgx0, hCx_cl, _, hCx_sub,
         hdensC, hdens0, _, happr⟩ ↦ ?_
     refine (exists_frequently_sharp_ball hK₀_ne hK₀_comp ha hb hd_pos hCx_cl hCx_sub hS htend hgx0
@@ -825,32 +827,32 @@ private lemma hausdorffMeasure_le_liminf_of_tendsto_hausdorffDist_nat
   have hconn_pre : ∀ {A : Set X}, A ⊆ Yset → IsConnected A → IsConnected ((↑) ⁻¹' A : Set Y) := by
     intro A hA_sub hA_conn
     have : ConnectedSpace A := isConnected_iff_connectedSpace.mp hA_conn
-    let f : A → Y := fun a ↦ ⟨a.1, hA_sub a.2⟩
-    have hf : Continuous f := continuous_subtype_val.subtype_mk _
+    let f : A → Y := fun a ↦ ⟨a.val, hA_sub a.property⟩
+    have hf : Continuous f := continuous_subtypeVal.subtype_mk _
     have heq_f : f '' univ = ((↑) ⁻¹' A : Set Y) := by
       ext y; simp only [mem_image, mem_univ, true_and, mem_preimage, f]
-      exact ⟨by rintro ⟨a, rfl⟩; exact a.2, fun hy ↦ ⟨⟨y.1, hy⟩, Subtype.ext rfl⟩⟩
+      exact ⟨by rintro ⟨a, rfl⟩; exact a.property, fun hy ↦ ⟨⟨y.val, hy⟩, Subtype.ext rfl⟩⟩
     exact heq_f ▸ isConnected_univ.image f hf.continuousOn
   have hK₀Y_conn : IsConnected K₀Y := hconn_pre hK₀_sub hK₀_conn
   have hK₀Y_ne : K₀Y.Nonempty := hK₀Y_conn.nonempty
-  have hK₀Y_comp : IsCompact K₀Y := (hK₀_comp.isClosed.preimage continuous_subtype_val).isCompact
+  have hK₀Y_comp : IsCompact K₀Y := (hK₀_comp.isClosed.preimage continuous_subtypeVal).isCompact
   have hSY_prop : ∀ k, (SY k).Nonempty ∧ IsCompact (SY k) ∧ IsConnected (SY k) := fun k ↦ by
     have hc := hconn_pre (hS_sub k) (hφ_spec k).1.2.2
-    exact ⟨hc.nonempty, ((hφ_spec k).1.2.1.isClosed.preimage continuous_subtype_val).isCompact, hc⟩
+    exact ⟨hc.nonempty, ((hφ_spec k).1.2.1.isClosed.preimage continuous_subtypeVal).isCompact, hc⟩
   have hmeas_K₀ : μH[1] K₀Y = μH[1] K₀ := by
-    rw [← himg_K₀, isometry_subtype_coe.hausdorffMeasure_image (Or.inl zero_le_one)]
+    rw [← himg_K₀, isometry_subtypeVal.hausdorffMeasure_image (Or.inl zero_le_one)]
   have hmeas_S : ∀ k, μH[1] (SY k) = μH[1] (S k) := fun k ↦ by
-    rw [← himg_S k, isometry_subtype_coe.hausdorffMeasure_image (Or.inl zero_le_one)]
+    rw [← himg_S k, isometry_subtypeVal.hausdorffMeasure_image (Or.inl zero_le_one)]
   have hhd_le : ∀ k, hausdorffDist (SY k) K₀Y ≤ hausdorffDist (S k) K₀ := fun k ↦ by
     obtain ⟨h1, h2⟩ := exists_dist_le_hausdorffDist_of_isCompact
       (hφ_spec k).1.1 (hφ_spec k).1.2.1 hK₀_ne hK₀_comp
     refine hausdorffDist_le_of_mem_dist hausdorffDist_nonneg
       (fun y hy ↦ ?_) (fun z hz ↦ ?_)
-    · obtain ⟨z, hzK, hyz⟩ := h1 y.1 hy
+    · obtain ⟨z, hzK, hyz⟩ := h1 y.val hy
       exact ⟨⟨z, hK₀_sub hzK⟩, hzK, hyz⟩
-    · obtain ⟨y, hyS, hzy⟩ := h2 z.1 hz
+    · obtain ⟨y, hyS, hzy⟩ := h2 z.val hz
       refine ⟨⟨y, hS_sub k hyS⟩, hyS, ?_⟩
-      rw [Subtype.dist_eq]; linarith [dist_comm y z.1, hzy]
+      rw [Subtype.dist_eq]; linarith [dist_comm y z.val, hzy]
   have htend_SY : Tendsto (fun k ↦ hausdorffDist (SY k) K₀Y) atTop (𝓝 0) :=
     squeeze_zero (fun _ ↦ hausdorffDist_nonneg) hhd_le htend_S
   have hle := hausdorffMeasure_le_of_tendsto_hausdorffDist_compactSpace

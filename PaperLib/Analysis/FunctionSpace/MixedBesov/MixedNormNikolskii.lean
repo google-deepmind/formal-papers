@@ -14,6 +14,7 @@ import TauCeti.Analysis.Convolution.Young
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
 # Mixed-Norm Nikolskii and Multivariate Hölder Inequalities on `UnitAddTorus`
@@ -36,6 +37,11 @@ standard Lean axioms.
   Nikolskii inequality for trigonometric polynomials.
 * `UnitAddTorus.integral_prod_rpow_le_mixedELpNorm`: multivariate anisotropic mixed-norm Hölder
   inequality on `UnitAddTorus (Fin d)`.
+
+## References
+
+* Moritz Moeller, *Gelfand and sampling numbers of weighted Wiener spaces*, arXiv:2611.12558
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,38 +157,44 @@ section Nikolskii1D
 
 private lemma trigPoly1D_eq_convolution {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [CompleteSpace E] (a : ℤ) (N : ℕ) (c : ℤ → E) (x : UnitAddCircle) :
-    ((fun t : UnitAddCircle ↦ fourier a t * (unitVPKernel N t : ℂ)) ⋆[
+    ((fun t : UnitAddCircle ↦ AddCircle.fourier a t * (unitVPKernel N t : ℂ)) ⋆[
       ContinuousLinearMap.lsmul ℂ ℂ, AddCircle.haarAddCircle]
       (fun t : UnitAddCircle ↦
-        ∑ k ∈ Finset.Icc (a - (N : ℤ)) (a + (N : ℤ)), fourier k t • c k)) x =
-      ∑ k ∈ Finset.Icc (a - (N : ℤ)) (a + (N : ℤ)), fourier k x • c k := by
-  let W : UnitAddCircle → ℂ := fun t ↦ fourier a t * (unitVPKernel N t : ℂ)
+        ∑ k ∈ Finset.Icc (a - (N : ℤ)) (a + (N : ℤ)), AddCircle.fourier k t • c k)) x =
+      ∑ k ∈ Finset.Icc (a - (N : ℤ)) (a + (N : ℤ)), AddCircle.fourier k x • c k := by
+  let W : UnitAddCircle → ℂ := fun t ↦ AddCircle.fourier a t * (unitVPKernel N t : ℂ)
   let s : Finset ℤ := Finset.Icc (a - (N : ℤ)) (a + (N : ℤ))
   have hW_cont : Continuous W :=
-    (fourier a).continuous.mul (Complex.continuous_ofReal.comp (continuous_unitVPKernel N))
+    (AddCircle.fourier a).continuous.mul
+      (Complex.continuous_ofReal.comp (continuous_unitVPKernel N))
   have hterm_int (k : ℤ) : Integrable
-      (fun t : UnitAddCircle ↦ (W t * fourier k (x - t)) • c k) AddCircle.haarAddCircle :=
-    cont_int (((hW_cont.mul ((fourier k).continuous.comp
+      (fun t : UnitAddCircle ↦ (W t * AddCircle.fourier k (x - t)) • c k)
+      AddCircle.haarAddCircle :=
+    cont_int (((hW_cont.mul ((AddCircle.fourier k).continuous.comp
       (continuous_const.sub continuous_id))).smul continuous_const))
   rw [MeasureTheory.convolution_lsmul]
   have hrew (t : UnitAddCircle) :
-      W t • (∑ k ∈ s, fourier k (x - t) • c k) = ∑ k ∈ s, (W t * fourier k (x - t)) • c k := by
+      W t • (∑ k ∈ s, AddCircle.fourier k (x - t) • c k) =
+        ∑ k ∈ s, (W t * AddCircle.fourier k (x - t)) • c k := by
     rw [Finset.smul_sum]; exact Finset.sum_congr rfl fun k _ ↦ by rw [smul_smul]
-  change ∫ t : UnitAddCircle, W t • (∑ k ∈ s, fourier k (x - t) • c k) ∂AddCircle.haarAddCircle = _
+  change ∫ t : UnitAddCircle,
+      W t • (∑ k ∈ s, AddCircle.fourier k (x - t) • c k) ∂AddCircle.haarAddCircle = _
   simp_rw [hrew]; rw [integral_finsetSum s fun k _ ↦ hterm_int k]
   refine Finset.sum_congr rfl fun k hk ↦ ?_
   rw [integral_smul_const _ (c k)]; refine congrArg (· • c k) ?_
-  have hpt (t : UnitAddCircle) : W t * fourier k (x - t) =
-      fourier k x * (fourier (-(k - a)) t • (unitVPKernel N t : ℂ)) := by
-    have hfk : fourier k (x - t) = fourier k x * fourier (-k) t := by
-      rw [fourier_apply, sub_eq_add_neg, zsmul_add, zsmul_neg, AddCircle.toCircle_add,
-        ← neg_zsmul, Circle.coe_mul, ← fourier_apply, ← fourier_apply]
-    have hfa : fourier a t * fourier (-k) t = fourier (-(k - a)) t := by
-      rw [← fourier_add, show a + -k = -(k - a) by ring]
+  have hpt (t : UnitAddCircle) : W t * AddCircle.fourier k (x - t) =
+      AddCircle.fourier k x * (AddCircle.fourier (-(k - a)) t • (unitVPKernel N t : ℂ)) := by
+    have hfk : AddCircle.fourier k (x - t) = AddCircle.fourier k x * AddCircle.fourier (-k) t := by
+      rw [AddCircle.fourier_apply, sub_eq_add_neg, zsmul_add, zsmul_neg, AddCircle.toCircle_add,
+        ← neg_zsmul, Circle.coe_mul, ← AddCircle.fourier_apply, ← AddCircle.fourier_apply]
+    have hfa : AddCircle.fourier a t * AddCircle.fourier (-k) t =
+        AddCircle.fourier (-(k - a)) t := by
+      rw [← AddCircle.fourier_add, show a + -k = -(k - a) by ring]
     simp only [W, smul_eq_mul, hfk, hfa.symm]; ring
   simp_rw [hpt, integral_const_mul]
-  change fourier k x * fourierCoeff (fun t : UnitAddCircle ↦ (unitVPKernel N t : ℂ))
-    (k - a) = fourier k x
+  change AddCircle.fourier k x *
+      AddCircle.fourierCoeff (fun t : UnitAddCircle ↦ (unitVPKernel N t : ℂ)) (k - a) =
+    AddCircle.fourier k x
   have hmem := Finset.mem_Icc.mp hk
   have hka : |((k - a : ℤ) : ℝ)| ≤ (N : ℝ) + 1 := by
     push_cast; rw [abs_le]
@@ -246,17 +258,18 @@ $$\|g\|_{L^q(\mathbb{T})} \le 15 (N + 1)^{1/p - 1/q} \|g\|_{L^p(\mathbb{T})}.$$ 
 theorem eLpNorm_unitAddCircle_nikolskii_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [CompleteSpace E] {p q : ℝ≥0∞} (hp : 1 ≤ p) (hpq : p ≤ q) (a : ℤ) (N : ℕ) (c : ℤ → E) :
     eLpNorm (fun x : UnitAddCircle ↦
-      ∑ k ∈ Finset.Icc (a - (N : ℤ)) (a + (N : ℤ)), fourier k x • c k) q AddCircle.haarAddCircle ≤
+      ∑ k ∈ Finset.Icc (a - (N : ℤ)) (a + (N : ℤ)), AddCircle.fourier k x • c k)
+      q AddCircle.haarAddCircle ≤
       ENNReal.ofReal (15 * ((N : ℝ) + 1) ^ (1 / p.toReal - 1 / q.toReal)) *
         eLpNorm (fun x : UnitAddCircle ↦
-          ∑ k ∈ Finset.Icc (a - (N : ℤ)) (a + (N : ℤ)), fourier k x • c k) p
+          ∑ k ∈ Finset.Icc (a - (N : ℤ)) (a + (N : ℤ)), AddCircle.fourier k x • c k) p
           AddCircle.haarAddCircle := by
   let g : UnitAddCircle → E := fun x ↦
-    ∑ k ∈ Finset.Icc (a - (N : ℤ)) (a + (N : ℤ)), fourier k x • c k
-  let W : UnitAddCircle → ℂ := fun t ↦ fourier a t * (unitVPKernel N t : ℂ)
+    ∑ k ∈ Finset.Icc (a - (N : ℤ)) (a + (N : ℤ)), AddCircle.fourier k x • c k
+  let W : UnitAddCircle → ℂ := fun t ↦ AddCircle.fourier a t * (unitVPKernel N t : ℂ)
   have hV_cont : Continuous (fun t : UnitAddCircle ↦ (unitVPKernel N t : ℂ)) :=
     Complex.continuous_ofReal.comp (continuous_unitVPKernel N)
-  have hW_cont : Continuous W := (fourier a).continuous.mul hV_cont
+  have hW_cont : Continuous W := (AddCircle.fourier a).continuous.mul hV_cont
   have hg_cont : Continuous g := by dsimp [g]; fun_prop
   have hconv : W ⋆[ContinuousLinearMap.lsmul ℂ ℂ, AddCircle.haarAddCircle] g = g :=
     funext (trigPoly1D_eq_convolution a N c)
@@ -265,7 +278,7 @@ theorem eLpNorm_unitAddCircle_nikolskii_le {E : Type*} [NormedAddCommGroup E] [N
         ENNReal.ofReal (5 * ((N : ℝ) + 1) ^ (1 - 1 / r.toReal)) := by
     have hfun : (fun t ↦ ‖W t‖ₑ) = fun t ↦ ‖(unitVPKernel N t : ℂ)‖ₑ := funext fun t ↦ by
       rw [← ofReal_norm, ← ofReal_norm]
-      exact congrArg ENNReal.ofReal (by simp [W, fourier_apply])
+      exact congrArg ENNReal.ofReal (by simp [W, AddCircle.fourier_apply])
     rw [← eLpNorm_eNorm W hW_cont.aestronglyMeasurable, hfun,
       eLpNorm_eNorm _ hV_cont.aestronglyMeasurable]
     exact eLpNorm_unitVPKernel_le hr N
@@ -389,7 +402,9 @@ theorem mixedELpNorm_const_eq_eLpNorm {d : ℕ} {p : ℝ≥0∞} (hp0 : p ≠ 0)
       have hmp := torus_measurePreserving_finCons d
       have heq_f : f ∘ e.symm = fun q : UnitAddCircle × UnitAddTorus (Fin d) ↦
           f (Fin.cons q.1 q.2) :=
-        funext fun q ↦ congrArg f (MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons q.1 q.2)
+        funext fun ⟨q₁, q₂⟩ ↦ congrArg f
+          (MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons
+            (α := fun _ : Fin (d + 1) ↦ UnitAddCircle) q₁ q₂)
       have hmeas_q : AEStronglyMeasurable
           (fun q : UnitAddCircle × UnitAddTorus (Fin d) ↦ f (Fin.cons q.1 q.2))
           (AddCircle.haarAddCircle.prod volume) := by
@@ -422,7 +437,7 @@ theorem mixedELpNorm_trigPoly_nikolskii_le {d : ℕ} {p : ℝ≥0∞} (hp : 1 �
       rw [mixedELpNorm_succ]
       let s' : Finset (Fin d → ℤ) := s.image Fin.tail
       let c' : UnitAddCircle → (Fin d → ℤ) → ℂ := fun x₀ k' ↦
-        ∑ k ∈ s.filter (fun k ↦ Fin.tail k = k'), c k * fourier (k 0) x₀
+        ∑ k ∈ s.filter (fun k ↦ Fin.tail k = k'), c k * AddCircle.fourier (k 0) x₀
       have hcons_eq (x₀ : UnitAddCircle) :
           (fun y : UnitAddTorus (Fin d) ↦ torusTrigPoly s c (Fin.cons x₀ y)) =
             torusTrigPoly s' (c' x₀) := by
@@ -431,7 +446,8 @@ theorem mixedELpNorm_trigPoly_nikolskii_le {d : ℕ} {p : ℝ≥0∞} (hp : 1 �
           (f := fun k ↦ c k * mFourier k (Fin.cons x₀ y)) (fun k hk ↦ Finset.mem_image_of_mem _ hk)]
         refine Finset.sum_congr rfl fun k' _ ↦ ?_; dsimp only [c']; rw [Finset.sum_mul]
         refine Finset.sum_congr rfl fun k hk ↦ ?_
-        have hmf : mFourier k (Fin.cons x₀ y) = fourier (k 0) x₀ * mFourier (Fin.tail k) y := by
+        have hmf : mFourier k (Fin.cons x₀ y) =
+            AddCircle.fourier (k 0) x₀ * mFourier (Fin.tail k) y := by
           simp only [mFourier, ContinuousMap.coe_mk, Fin.prod_univ_succ]; rfl
         rw [hmf, ← (Finset.mem_filter.mp hk).2]; ring
       have hs' : ∀ k' ∈ s', ∀ j : Fin d,
@@ -462,7 +478,7 @@ theorem mixedELpNorm_trigPoly_nikolskii_le {d : ℕ} {p : ℝ≥0∞} (hp : 1 �
         ⟨fun y ↦ ∑ k ∈ s.filter (fun k ↦ k 0 = k₀), c k * mFourier (Fin.tail k) y, by fun_prop⟩
       let coeff : ℤ → E := fun k₀ ↦ ContinuousMap.toLp p volume ℂ (ψ k₀)
       let g : UnitAddCircle → E := fun x₀ ↦
-        ∑ k₀ ∈ Finset.Icc (a 0 - (N 0 : ℤ)) (a 0 + (N 0 : ℤ)), fourier k₀ x₀ • coeff k₀
+        ∑ k₀ ∈ Finset.Icc (a 0 - (N 0 : ℤ)) (a 0 + (N 0 : ℤ)), AddCircle.fourier k₀ x₀ • coeff k₀
       have hslice_cont (x₀ : UnitAddCircle) :
           Continuous (fun y : UnitAddTorus (Fin d) ↦ torusTrigPoly s c (Fin.cons x₀ y)) :=
         (continuous_torusTrigPoly s c).comp
@@ -474,14 +490,15 @@ theorem mixedELpNorm_trigPoly_nikolskii_le {d : ℕ} {p : ℝ≥0∞} (hp : 1 �
         simp_rw [← map_smul (ContinuousMap.toLp p (volume : Measure (UnitAddTorus (Fin d))) ℂ)]
         rw [← map_sum (ContinuousMap.toLp p (volume : Measure (UnitAddTorus (Fin d))) ℂ)]
         congr 1; ext y
-        simp only [ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
+        simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
           smul_eq_mul, ContinuousMap.coe_mk, ψ, torusTrigPoly_apply]
         rw [← Finset.sum_fiberwise_of_maps_to (s := s)
           (t := Finset.Icc (a 0 - (N 0 : ℤ)) (a 0 + (N 0 : ℤ))) (g := fun k ↦ k 0)
           (f := fun k ↦ c k * mFourier k (Fin.cons x₀ y)) (fun k hk ↦ hs k hk 0)]
         refine Finset.sum_congr rfl fun k₀ _ ↦ ?_; rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun k hk ↦ ?_
-        have hmf : mFourier k (Fin.cons x₀ y) = fourier (k 0) x₀ * mFourier (Fin.tail k) y := by
+        have hmf : mFourier k (Fin.cons x₀ y) =
+            AddCircle.fourier (k 0) x₀ * mFourier (Fin.tail k) y := by
           simp only [mFourier, ContinuousMap.coe_mk, Fin.prod_univ_succ]; rfl
         rw [hmf, (Finset.mem_filter.mp hk).2]; ring
       have hg_norm (x₀ : UnitAddCircle) :
@@ -509,8 +526,9 @@ theorem mixedELpNorm_trigPoly_nikolskii_le {d : ℕ} {p : ℝ≥0∞} (hp : 1 �
         have hmp := torus_measurePreserving_finCons d
         have heq_f : torusTrigPoly s c ∘ e.symm =
             fun q : UnitAddCircle × UnitAddTorus (Fin d) ↦ torusTrigPoly s c (Fin.cons q.1 q.2) :=
-          funext fun q ↦ congrArg (torusTrigPoly s c)
-            (MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons q.1 q.2)
+          funext fun ⟨q₁, q₂⟩ ↦ congrArg (torusTrigPoly s c)
+            (MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons
+              (α := fun _ : Fin (d + 1) ↦ UnitAddCircle) q₁ q₂)
         have hmeas_q : AEStronglyMeasurable
             (fun q : UnitAddCircle × UnitAddTorus (Fin d) ↦ torusTrigPoly s c (Fin.cons q.1 q.2))
             (AddCircle.haarAddCircle.prod volume) := by
@@ -563,9 +581,10 @@ theorem integral_prod_rpow_le_mixedELpNorm {d M : ℕ} {s : Fin M → ℝ}
               ∏ m : Fin M, ‖f m (Fin.cons q.1 q.2)‖ ^ s m ∂(AddCircle.haarAddCircle.prod volume)
                 := by
           rw [← hmp.integral_comp']
-          exact integral_congr_ae (Eventually.of_forall fun q ↦ congrArg
+          exact integral_congr_ae (Eventually.of_forall fun ⟨q₁, q₂⟩ ↦ congrArg
             (fun z ↦ ∏ m : Fin M, ‖f m z‖ ^ s m)
-            (MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons q.1 q.2))
+            (MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons
+              (α := fun _ : Fin (d + 1) ↦ UnitAddCircle) q₁ q₂))
         rw [h1, integral_prod (fun q : UnitAddCircle × UnitAddTorus (Fin d) ↦
           ∏ m : Fin M, ‖f m (Fin.cons q.1 q.2)‖ ^ s m)
           (cont_int (μ := AddCircle.haarAddCircle.prod volume) (hF_cont.comp continuous_finCons))]

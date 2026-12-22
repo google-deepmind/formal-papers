@@ -65,6 +65,9 @@ weighted interlacing combinations `PaperLib.Polynomial.narayanaWeightedCombo`.
   Combinatorics **29** (2007), no. 2, 514–531. DOI: `10.1016/j.ejc.2006.12.010`.
 * T. K. Petersen, *Eulerian Numbers*, Springer, New York, 2015.
   DOI: `10.1007/978-1-4939-3091-3`.
+* Evan E. Franchere, Kyle Ormsby, Angélica M Osorno, Weihang Qin, Riley Waugh, *Self-duality of
+  the lattice of transfer systems via weak factorization systems*, arXiv:2102.04415 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,7 +116,7 @@ theorem narayanaNumber_eq_card_noncrossingPartition {α : Type*} [LinearOrder α
     (s : Finset α) (k : ℕ) :
     narayanaNumber s.card k =
       (Finset.univ.filter
-        fun P : TauCeti.NoncrossingPartition s ↦ P.1.parts.card = k).card := by
+        fun P : TauCeti.NoncrossingPartition s ↦ P.val.parts.card = k).card := by
   cases k with
   | zero =>
     rw [TauCeti.NoncrossingPartition.card_filter_card_parts_eq_zero, narayanaNumber_def]

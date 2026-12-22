@@ -26,6 +26,11 @@ Euclidean exterior calculus pairings on an oriented finite-dimensional real inne
 * `ExteriorCalculus.DiffForm.wedge`, `hodgeStar`, `invHodgeStar`, `hodgeStarL`, `invHodgeStarL`.
 * `ExteriorCalculus.formIntegral`, `formL2Inner`, `IsL2Admissible`, `formL2Gram`, `formL2Riesz`,
   `formL2Proj`, `formIntegral_invHodgeStar_formL2Proj_wedge`, `rieszWedgeSolve`, `stdOrientation`.
+
+## References
+
+* Francesco Bonaldi, Daniele A. Di Pietro, Jerome Droniou, Kaibo Hu, *An exterior calculus
+  framework for polytopal methods*, arXiv:2303.11093 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,12 +131,12 @@ theorem apply_eq_topFormCoeff_mul_volumeForm (hm : m = Module.finrank ℝ V)
       (topFormCoeff o hm α • o.volumeFormL) =
       o.formHodgeStar (show m + 0 = Module.finrank ℝ V by omega) α := by
     rw [map_smul, o.formHodgeStar_volumeFormL]; ext w
-    rw [ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.constOfIsEmpty_apply,
+    rw [smul_apply, ContinuousAlternatingMap.constOfIsEmpty_apply,
       smul_eq_mul, mul_one, Subsingleton.elim w Fin.elim0, topFormCoeff]
   have hα : α = topFormCoeff o hm α • o.volumeFormL :=
     ((o.formHodgeStar (show m + 0 = Module.finrank ℝ V by omega)).injective h0).symm
   conv_lhs => rw [hα]
-  simp only [ContinuousAlternatingMap.smul_apply, Orientation.volumeFormL_apply, smul_eq_mul]; rfl
+  simp only [smul_apply, Orientation.volumeFormL_apply, smul_eq_mul]; rfl
 
 /-- If a top form equals `c` times `o.volumeForm`, then its `topFormCoeff` is `c`. -/
 theorem topFormCoeff_eq_of_eq_mul_volumeForm (hm : m = Module.finrank ℝ V)
@@ -140,7 +145,7 @@ theorem topFormCoeff_eq_of_eq_mul_volumeForm (hm : m = Module.finrank ℝ V)
     topFormCoeff o hm α = c := by
   have hd : m = d := hm.trans Fact.out; subst hd
   have hα' : α = c • o.volumeFormL := by
-    ext v; simpa only [ContinuousAlternatingMap.smul_apply, Orientation.volumeFormL_apply,
+    ext v; simpa only [smul_apply, Orientation.volumeFormL_apply,
       smul_eq_mul, finCongr_refl, Equiv.coe_refl, Function.comp_id] using hα v
   rw [hα', topFormCoeff_smul, topFormCoeff, o.formHodgeStar_volumeFormL,
     ContinuousAlternatingMap.constOfIsEmpty_apply, mul_one]
@@ -512,7 +517,8 @@ theorem isL2Admissible_iff (U : Set V) {l : ℕ} (X : Submodule ℝ (DiffForm V 
       FiniteDimensional ℝ X ∧
       (∀ ω ∈ X, ∀ μ ∈ X, IntegrableOn (fun x ↦ alternatingFormInner V l (ω x) (μ x)) U volume) ∧
       (∀ ω ∈ X, formL2Inner U l ω ω = 0 → ω = 0) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.finiteDimensional, h.integrableOn, h.eq_zero_of_inner_self_eq_zero⟩, fun ⟨h1, h2,
+    h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 /-- Any subspace of an $L^2$-admissible subspace is $L^2$-admissible. -/
 theorem IsL2Admissible.mono {U : Set V} {l : ℕ} {X Y : Submodule ℝ (DiffForm V l)}
@@ -530,10 +536,10 @@ private theorem isL2Admissible_map_equiv {U : Set V} {k l : ℕ} (e : DiffForm V
   finiteDimensional := have := hX.finiteDimensional; (e.submoduleMap X).finiteDimensional
   integrableOn := by
     rintro _ ⟨ω, hω, rfl⟩ _ ⟨μ, hμ, rfl⟩
-    simpa only [LinearEquiv.coe_coe, he] using hX.integrableOn ω hω μ hμ
+    simpa only [LinearEquiv.coe_toLinearMap, he] using hX.integrableOn ω hω μ hμ
   eq_zero_of_inner_self_eq_zero := by
     rintro _ ⟨ω, hω, rfl⟩ h0
-    simp only [LinearEquiv.coe_coe, formL2Inner_def, he] at h0
+    simp only [LinearEquiv.coe_toLinearMap, formL2Inner_def, he] at h0
     rw [hX.eq_zero_of_inner_self_eq_zero ω hω h0]; exact e.map_zero
 
 /-- $L^2$-admissibility is preserved under the pointwise Hodge star. -/
@@ -557,24 +563,26 @@ variable (U : Set V) {l : ℕ} {X : Submodule ℝ (DiffForm V l)}
 /-- The Gram map `X →ₗ[ℝ] (X →ₗ[ℝ] ℝ)` sending `ω ∈ X` to `μ ↦ formL2Inner U l ω μ`. -/
 def formL2Gram (hX : IsL2Admissible U X) : X →ₗ[ℝ] (X →ₗ[ℝ] ℝ) where
   toFun ω :=
-    { toFun := fun μ ↦ formL2Inner U l ω.1 μ.1
+    { toFun := fun μ ↦ formL2Inner U l ω.val μ.val
       map_add' := fun μ₁ μ₂ ↦ formL2Inner_add_right U
-        (hX.integrableOn ω.1 ω.2 μ₁.1 μ₁.2) (hX.integrableOn ω.1 ω.2 μ₂.1 μ₂.2)
-      map_smul' := fun c μ ↦ formL2Inner_smul_right U l c ω.1 μ.1 }
+        (hX.integrableOn ω.val ω.property μ₁.val μ₁.property)
+          (hX.integrableOn ω.val ω.property μ₂.val μ₂.property)
+      map_smul' := fun c μ ↦ formL2Inner_smul_right U l c ω.val μ.val }
   map_add' ω₁ ω₂ := by
     ext μ; exact formL2Inner_add_left U
-      (hX.integrableOn ω₁.1 ω₁.2 μ.1 μ.2) (hX.integrableOn ω₂.1 ω₂.2 μ.1 μ.2)
-  map_smul' c ω := by ext μ; exact formL2Inner_smul_left U l c ω.1 μ.1
+      (hX.integrableOn ω₁.val ω₁.property μ.val μ.property)
+        (hX.integrableOn ω₂.val ω₂.property μ.val μ.property)
+  map_smul' c ω := by ext μ; exact formL2Inner_smul_left U l c ω.val μ.val
 
 @[simp] theorem formL2Gram_apply (hX : IsL2Admissible U X) (ω μ : X) :
-    formL2Gram U hX ω μ = formL2Inner U l ω.1 μ.1 := (rfl)
+    formL2Gram U hX ω μ = formL2Inner U l ω.val μ.val := (rfl)
 
 /-- On an $L^2$-admissible subspace, the Gram map `X →ₗ[ℝ] (X →ₗ[ℝ] ℝ)` is bijective. -/
 theorem formL2Gram_bijective (hX : IsL2Admissible U X) : Function.Bijective (formL2Gram U hX) := by
   have := hX.finiteDimensional
   have hinj : Function.Injective (formL2Gram U hX) := by
     rw [injective_iff_map_eq_zero]; intro ω hω
-    exact Subtype.ext (hX.eq_zero_of_inner_self_eq_zero ω.1 ω.2
+    exact Subtype.ext (hX.eq_zero_of_inner_self_eq_zero ω.val ω.property
       (by simpa only [formL2Gram_apply, LinearMap.zero_apply] using LinearMap.congr_fun hω ω))
   exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (Subspace.dual_finrank_eq (K := ℝ) (V := X)).symm).1 hinj⟩
@@ -588,16 +596,16 @@ theorem formL2Riesz_def (hX : IsL2Admissible U X) :
       (LinearEquiv.ofBijective (formL2Gram U hX) (formL2Gram_bijective U hX)).symm := (rfl)
 
 @[simp] theorem formL2Riesz_symm_apply (hX : IsL2Admissible U X) (ω μ : X) :
-    (formL2Riesz U hX).symm ω μ = formL2Inner U l ω.1 μ.1 := (rfl)
+    (formL2Riesz U hX).symm ω μ = formL2Inner U l ω.val μ.val := (rfl)
 
 @[simp] theorem formL2Inner_formL2Riesz (hX : IsL2Admissible U X) (L : X →ₗ[ℝ] ℝ) (μ : X) :
-    formL2Inner U l (formL2Riesz U hX L : DiffForm V l) μ.1 = L μ :=
+    formL2Inner U l (formL2Riesz U hX L : DiffForm V l) μ.val = L μ :=
   LinearMap.congr_fun
     ((LinearEquiv.ofBijective (formL2Gram U hX) (formL2Gram_bijective U hX)).apply_symm_apply L) μ
 
 /-- Uniqueness of the $L^2$ Riesz representative in `X`. -/
 theorem eq_formL2Riesz_of_forall_formL2Inner (hX : IsL2Admissible U X) (L : X →ₗ[ℝ] ℝ) {ω : X}
-    (hω : ∀ μ : X, formL2Inner U l ω.1 μ.1 = L μ) : ω = formL2Riesz U hX L := by
+    (hω : ∀ μ : X, formL2Inner U l ω.val μ.val = L μ) : ω = formL2Riesz U hX L := by
   apply (formL2Gram_bijective U hX).1
   ext μ; simpa only [formL2Gram_apply, formL2Inner_formL2Riesz] using hω μ
 
@@ -607,9 +615,10 @@ def formL2Proj (hX : IsL2Admissible U X) (ω : DiffForm V l) : X :=
     (fun h : ∀ μ ∈ X,
         IntegrableOn (fun x ↦ alternatingFormInner V l (ω x) (μ x)) U volume ↦
       formL2Riesz U hX
-        { toFun := fun μ ↦ formL2Inner U l ω μ.1
-          map_add' := fun μ₁ μ₂ ↦ formL2Inner_add_right U (h μ₁.1 μ₁.2) (h μ₂.1 μ₂.2)
-          map_smul' := fun c μ ↦ formL2Inner_smul_right U l c ω μ.1 })
+        { toFun := fun μ ↦ formL2Inner U l ω μ.val
+          map_add' := fun μ₁ μ₂ ↦ formL2Inner_add_right U (h μ₁.val μ₁.property)
+            (h μ₂.val μ₂.property)
+          map_smul' := fun c μ ↦ formL2Inner_smul_right U l c ω μ.val })
     (fun _ ↦ 0)
 
 /-- Orthogonality property of `formL2Proj` for forms pairing integrably with `X`. -/
@@ -622,10 +631,11 @@ theorem formL2Inner_formL2Proj (hX : IsL2Admissible U X) {ω : DiffForm V l}
 /-- Uniqueness characterization of `formL2Proj`. -/
 theorem eq_formL2Proj_of_forall_formL2Inner (hX : IsL2Admissible U X) {ω : DiffForm V l}
     (hω : ∀ μ ∈ X, IntegrableOn (fun x ↦ alternatingFormInner V l (ω x) (μ x)) U volume)
-    {η : X} (hη : ∀ μ ∈ X, formL2Inner U l η.1 μ = formL2Inner U l ω μ) :
+    {η : X} (hη : ∀ μ ∈ X, formL2Inner U l η.val μ = formL2Inner U l ω μ) :
     η = formL2Proj U hX ω := by
   apply (formL2Gram_bijective U hX).1
-  ext μ; simp only [formL2Gram_apply, hη μ.1 μ.2, formL2Inner_formL2Proj U hX hω μ.2]
+  ext μ; simp only [formL2Gram_apply, hη μ.val μ.property,
+    formL2Inner_formL2Proj U hX hω μ.property]
 
 /-- `formL2Proj` fixes every element of `X`. -/
 theorem formL2Proj_eq_self_of_mem (hX : IsL2Admissible U X) {ω : DiffForm V l} (hω : ω ∈ X) :
@@ -635,7 +645,7 @@ theorem formL2Proj_eq_self_of_mem (hX : IsL2Admissible U X) {ω : DiffForm V l} 
 
 @[simp] theorem formL2Proj_idempotent (hX : IsL2Admissible U X) (ω : DiffForm V l) :
     formL2Proj U hX (formL2Proj U hX ω : DiffForm V l) = formL2Proj U hX ω :=
-  Subtype.ext (formL2Proj_eq_self_of_mem U hX (formL2Proj U hX ω).2)
+  Subtype.ext (formL2Proj_eq_self_of_mem U hX (formL2Proj U hX ω).property)
 
 @[simp] theorem formL2Proj_zero (hX : IsL2Admissible U X) : formL2Proj U hX 0 = 0 :=
   Subtype.ext (formL2Proj_eq_self_of_mem U hX X.zero_mem)
@@ -652,8 +662,9 @@ theorem formL2Proj_add (hX : IsL2Admissible U X) {ω₁ ω₂ : DiffForm V l}
           fun x ↦ alternatingFormInner V l (ω₂ x) (μ x) := by ext x; simp
     rw [heq]; exact (h₁ μ hμ).add (h₂ μ hμ)
   symm; refine eq_formL2Proj_of_forall_formL2Inner U hX h12 fun μ hμ ↦ ?_
-  rw [Submodule.coe_add, formL2Inner_add_left U (hX.integrableOn _ (formL2Proj U hX ω₁).2 μ hμ)
-    (hX.integrableOn _ (formL2Proj U hX ω₂).2 μ hμ), formL2Inner_formL2Proj U hX h₁ hμ,
+  rw [Submodule.coe_add,
+    formL2Inner_add_left U (hX.integrableOn _ (formL2Proj U hX ω₁).property μ hμ)
+    (hX.integrableOn _ (formL2Proj U hX ω₂).property μ hμ), formL2Inner_formL2Proj U hX h₁ hμ,
     formL2Inner_formL2Proj U hX h₂ hμ, formL2Inner_add_left U (h₁ μ hμ) (h₂ μ hμ)]
 
 /-- Scalar linearity of `formL2Proj` on forms pairing integrably with `X`. -/
@@ -681,9 +692,9 @@ theorem formIntegral_invHodgeStar_formL2Proj_wedge_eq_wedge_hodgeStar
     (hkl : k + l = Module.finrank ℝ V) (hlk : l + k = Module.finrank ℝ V)
     (hX : IsL2Admissible U X) (ω : DiffForm V k) (μ : DiffForm V l) :
     formIntegral o U hkl (DiffForm.wedge
-        (DiffForm.invHodgeStar o hkl (formL2Proj U hX (DiffForm.hodgeStar o hkl ω)).1) μ) =
+        (DiffForm.invHodgeStar o hkl (formL2Proj U hX (DiffForm.hodgeStar o hkl ω)).val) μ) =
       formIntegral o U hlk (DiffForm.wedge μ
-          (DiffForm.hodgeStar o hlk (formL2Proj U hX (DiffForm.hodgeStar o hkl ω)).1)) :=
+          (DiffForm.hodgeStar o hlk (formL2Proj U hX (DiffForm.hodgeStar o hkl ω)).val)) :=
   formIntegral_invHodgeStar_wedge o U hkl hlk _ μ
 
 /-- Second half of the Projector Removal Lemma: testing against `μ ∈ X` removes `⋆⁻¹ ∘ P_X ∘ ⋆`. -/
@@ -692,7 +703,7 @@ theorem formIntegral_invHodgeStar_formL2Proj_wedge_eq_wedge
     (hω : ∀ ν ∈ X, IntegrableOn (fun x ↦ topFormCoeff o hkl (DiffForm.wedge ω ν x)) U volume)
     {μ : DiffForm V l} (hμ : μ ∈ X) :
     formIntegral o U hkl (DiffForm.wedge
-        (DiffForm.invHodgeStar o hkl (formL2Proj U hX (DiffForm.hodgeStar o hkl ω)).1) μ) =
+        (DiffForm.invHodgeStar o hkl (formL2Proj U hX (DiffForm.hodgeStar o hkl ω)).val) μ) =
       formIntegral o U hkl (DiffForm.wedge ω μ) := by
   have hω' : ∀ ν ∈ X,
       IntegrableOn
@@ -714,11 +725,11 @@ theorem formIntegral_invHodgeStar_formL2Proj_wedge
     (hω : ∀ ν ∈ X, IntegrableOn (fun x ↦ topFormCoeff o hkl (DiffForm.wedge ω ν x)) U volume)
     {μ : DiffForm V l} (hμ : μ ∈ X) :
     formIntegral o U hkl (DiffForm.wedge
-          (DiffForm.invHodgeStar o hkl (formL2Proj U hX (DiffForm.hodgeStar o hkl ω)).1) μ) =
+          (DiffForm.invHodgeStar o hkl (formL2Proj U hX (DiffForm.hodgeStar o hkl ω)).val) μ) =
         formIntegral o U hlk (DiffForm.wedge μ
-            (DiffForm.hodgeStar o hlk (formL2Proj U hX (DiffForm.hodgeStar o hkl ω)).1)) ∧
+            (DiffForm.hodgeStar o hlk (formL2Proj U hX (DiffForm.hodgeStar o hkl ω)).val)) ∧
       formIntegral o U hkl (DiffForm.wedge
-          (DiffForm.invHodgeStar o hkl (formL2Proj U hX (DiffForm.hodgeStar o hkl ω)).1) μ) =
+          (DiffForm.invHodgeStar o hkl (formL2Proj U hX (DiffForm.hodgeStar o hkl ω)).val) μ) =
         formIntegral o U hkl (DiffForm.wedge ω μ) :=
   ⟨formIntegral_invHodgeStar_formL2Proj_wedge_eq_wedge_hodgeStar o U hkl hlk hX ω μ,
     formIntegral_invHodgeStar_formL2Proj_wedge_eq_wedge o U hkl hX hω hμ⟩
@@ -741,14 +752,14 @@ theorem coe_rieszWedgeSolve (hkl : k + l = Module.finrank ℝ V)
 
 @[simp] theorem formIntegral_rieszWedgeSolve_wedge (hkl : k + l = Module.finrank ℝ V)
     (hY : IsL2Admissible U Y) (L : Y →ₗ[ℝ] ℝ) (μ : Y) :
-    formIntegral o U hkl (DiffForm.wedge (rieszWedgeSolve o U hkl hY L).1 μ.1) = L μ := by
+    formIntegral o U hkl (DiffForm.wedge (rieszWedgeSolve o U hkl hY L).val μ.val) = L μ := by
   rw [coe_rieszWedgeSolve, formIntegral_invHodgeStar_wedge_eq_inner, formL2Inner_formL2Riesz]
 
 @[simp] theorem rieszWedgeSolve_symm_apply (hkl : k + l = Module.finrank ℝ V)
     (hY : IsL2Admissible U Y) (ω : Y.map (DiffForm.invHodgeStarL o hkl).toLinearMap) (μ : Y) :
-    (rieszWedgeSolve o U hkl hY).symm ω μ = formIntegral o U hkl (DiffForm.wedge ω.1 μ.1) := by
-  have hω : ω.1 =
-      DiffForm.invHodgeStar o hkl (((DiffForm.invHodgeStarL o hkl).submoduleMap Y).symm ω).1 :=
+    (rieszWedgeSolve o U hkl hY).symm ω μ = formIntegral o U hkl (DiffForm.wedge ω.val μ.val) := by
+  have hω : ω.val =
+      DiffForm.invHodgeStar o hkl (((DiffForm.invHodgeStarL o hkl).submoduleMap Y).symm ω).val :=
     (congrArg Subtype.val
       (LinearEquiv.apply_symm_apply ((DiffForm.invHodgeStarL o hkl).submoduleMap Y) ω)).symm
   rw [rieszWedgeSolve_def, LinearEquiv.symm_trans_apply, formL2Riesz_symm_apply]
@@ -759,7 +770,7 @@ theorem coe_rieszWedgeSolve (hkl : k + l = Module.finrank ℝ V)
 theorem eq_rieszWedgeSolve_of_forall_wedge (hkl : k + l = Module.finrank ℝ V)
     (hY : IsL2Admissible U Y) (L : Y →ₗ[ℝ] ℝ)
     {ω : Y.map (DiffForm.invHodgeStarL o hkl).toLinearMap}
-    (hω : ∀ μ : Y, formIntegral o U hkl (DiffForm.wedge ω.1 μ.1) = L μ) :
+    (hω : ∀ μ : Y, formIntegral o U hkl (DiffForm.wedge ω.val μ.val) = L μ) :
     ω = rieszWedgeSolve o U hkl hY L := by
   apply (rieszWedgeSolve o U hkl hY).symm.injective
   rw [LinearEquiv.symm_apply_apply]; ext μ; rw [rieszWedgeSolve_symm_apply, hω μ]
@@ -809,9 +820,9 @@ private theorem alternatingForm_one_eq_sum {d : ℕ}
       alternatingFormEquiv (EuclideanSpace ℝ (Fin d)) 1
         (exteriorPower.ιMulti ℝ 1 ![EuclideanSpace.basisFun (Fin d) ℝ i]) := by
   ext v; have hv : v = ![v 0] := by funext j; rw [Subsingleton.elim j 0]; rfl
-  rw [hv, map_basis_sum_one, ContinuousAlternatingMap.sum_apply]
+  rw [hv, map_basis_sum_one, sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [ContinuousAlternatingMap.smul_apply, alternatingFormEquiv_ιMulti_apply,
+  rw [smul_apply, alternatingFormEquiv_ιMulti_apply,
     Matrix.det_unique, Matrix.of_apply, smul_eq_mul, Subsingleton.elim (default : Fin 1) 0,
     Matrix.cons_val_zero, Matrix.cons_val_zero, EuclideanSpace.basisFun_inner, mul_comm]
 
@@ -825,8 +836,8 @@ theorem formHodgeStar_euclideanTwo_apply
   have happ : ∀ a : EuclideanSpace ℝ (Fin 2), Fin.append ![a] ![v] = ![a, v] := fun a ↦ by
     funext i; fin_cases i <;> rfl
   conv_lhs => rw [alternatingForm_one_eq_sum α]
-  rw [map_sum, ContinuousAlternatingMap.sum_apply, Fin.sum_univ_two]
-  simp only [map_smul, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  rw [map_sum, sum_apply, Fin.sum_univ_two]
+  simp only [map_smul, smul_apply, smul_eq_mul,
     Orientation.formHodgeStar_alternatingFormEquiv_ιMulti_apply, stdOrientation_volumeForm_apply,
     Matrix.det_fin_two, Matrix.of_apply, Function.comp_apply, Fin.cast_refl, id_eq, happ,
     EuclideanSpace.basisFun_apply]
@@ -839,7 +850,7 @@ theorem invFormHodgeStar_euclideanTwo_apply
     invFormHodgeStar (stdOrientation 2) h11 α ![v] =
       α ![EuclideanSpace.basisFun (Fin 2) ℝ 1] * v 0 -
         α ![EuclideanSpace.basisFun (Fin 2) ℝ 0] * v 1 := by
-  rw [invFormHodgeStar_eq_smul_formHodgeStar, ContinuousAlternatingMap.smul_apply,
+  rw [invFormHodgeStar_eq_smul_formHodgeStar, smul_apply,
     formHodgeStar_euclideanTwo_apply h11 α v]; simp [smul_eq_mul]
 
 /-- Explicit 3D Hodge star on `1`-forms (vector-proxy flux pairing `⟨a, u × v⟩`). -/
@@ -853,8 +864,8 @@ theorem formHodgeStar_euclideanThree_one_apply
   have happ : ∀ a : EuclideanSpace ℝ (Fin 3), Fin.append ![a] ![u, v] = ![a, u, v] := fun a ↦ by
     funext i; fin_cases i <;> rfl
   conv_lhs => rw [alternatingForm_one_eq_sum α]
-  rw [map_sum, ContinuousAlternatingMap.sum_apply, Fin.sum_univ_three]
-  simp only [map_smul, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  rw [map_sum, sum_apply, Fin.sum_univ_three]
+  simp only [map_smul, smul_apply, smul_eq_mul,
     Orientation.formHodgeStar_alternatingFormEquiv_ιMulti_apply, stdOrientation_volumeForm_apply,
     Matrix.det_fin_three, Matrix.of_apply, Function.comp_apply, Fin.cast_refl, id_eq, happ,
     EuclideanSpace.basisFun_apply]

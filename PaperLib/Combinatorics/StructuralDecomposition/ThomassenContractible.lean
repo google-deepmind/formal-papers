@@ -70,7 +70,7 @@ private lemma exists_adj_of_three_cut_component [Finite V] {G : SimpleGraph V}
   have hv_mem : v ∈ ({a, b}ᶜ : Set V) := by
     rw [Walk.support_map] at hsupp
     obtain ⟨x, _, rfl⟩ := List.mem_map.mp hsupp
-    exact x.2
+    exact x.property
   simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hv_mem
   rcases hclosed u hu v huv with hC | rfl | rfl | rfl
   · exact (hv hC).elim
@@ -137,7 +137,7 @@ private lemma exists_third_cut_of_not_contractEdge_three [Fintype V] {G : Simple
     have hGuv : (G.induce ({u, v}ᶜ : Set V)).Connected :=
       ((isVertexConnected_three_iff_pair G).mp h3).2 u v
     have hmap_mem : ∀ w : ({u, v}ᶜ : Set V),
-        contractProj s(x, y) w.1 ∈
+        contractProj s(x, y) w.val ∈
           ({contractProj s(x, y) u, contractProj s(x, y) v}ᶜ : Set Q) := by
       intro ⟨w, hw⟩
       simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hw ⊢
@@ -155,7 +155,7 @@ private lemma exists_third_cut_of_not_contractEdge_three [Fintype V] {G : Simple
           · exact hv_not.2 h2
           · exact hv_not.1 h2
     let f : ({u, v}ᶜ : Set V) → ({contractProj s(x, y) u, contractProj s(x, y) v}ᶜ : Set Q) :=
-      fun w ↦ ⟨contractProj s(x, y) w.1, hmap_mem w⟩
+      fun w ↦ ⟨contractProj s(x, y) w.val, hmap_mem w⟩
     have hsurj : Function.Surjective f := by
       rintro ⟨q, hq⟩
       obtain ⟨w, rfl⟩ := Quotient.exists_rep q
@@ -168,9 +168,9 @@ private lemma exists_third_cut_of_not_contractEdge_three [Fintype V] {G : Simple
         f a = f b ∨ ((G.contractEdge s(x, y)).induce
           ({contractProj s(x, y) u, contractProj s(x, y) v}ᶜ : Set Q)).Adj (f a) (f b) := by
       intro a b hab
-      by_cases heq : contractProj s(x, y) a.1 = contractProj s(x, y) b.1
+      by_cases heq : contractProj s(x, y) a.val = contractProj s(x, y) b.val
       · exact Or.inl (Subtype.ext heq)
-      · exact Or.inr (contractEdge_adj_iff.mpr ⟨heq, a.1, b.1, hab, rfl, rfl⟩)
+      · exact Or.inr (contractEdge_adj_iff.mpr ⟨heq, a.val, b.val, hab, rfl, rfl⟩)
     exact hdisc (connected_of_surjective_hom f hsurj hadj hGuv)
   -- Extract the second vertex c' ≠ c_xy
   have hex_other : ∃ c' : Q, c' ≠ c_xy ∧
@@ -181,10 +181,10 @@ private lemma exists_third_cut_of_not_contractEdge_three [Fintype V] {G : Simple
       have hGxy : (G.induce ({x, y}ᶜ : Set V)).Connected :=
         ((isVertexConnected_three_iff_pair G).mp h3).2 x y
       let f : ({x, y}ᶜ : Set V) → ({c_xy, c_xy}ᶜ : Set Q) := fun w ↦
-        ⟨contractProj s(x, y) w.1, by
+        ⟨contractProj s(x, y) w.val, by
           simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, or_self]
           rw [hproj_eq_cxy]
-          have hw := w.2
+          have hw := w.property
           simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hw
           tauto⟩
       have hsurj : Function.Surjective f := by
@@ -199,9 +199,9 @@ private lemma exists_third_cut_of_not_contractEdge_three [Fintype V] {G : Simple
           f a = f b ∨
             ((G.contractEdge s(x, y)).induce ({c_xy, c_xy}ᶜ : Set Q)).Adj (f a) (f b) := by
         intro a b hab
-        by_cases heq : contractProj s(x, y) a.1 = contractProj s(x, y) b.1
+        by_cases heq : contractProj s(x, y) a.val = contractProj s(x, y) b.val
         · exact Or.inl (Subtype.ext heq)
-        · exact Or.inr (contractEdge_adj_iff.mpr ⟨heq, a.1, b.1, hab, rfl, rfl⟩)
+        · exact Or.inr (contractEdge_adj_iff.mpr ⟨heq, a.val, b.val, hab, rfl, rfl⟩)
       exact hdisc0 (connected_of_surjective_hom f hsurj hadj hGxy)
     rcases hmem_cxy with rfl | rfl
     · by_cases h2 : c₂ = c_xy
@@ -216,8 +216,8 @@ private lemma exists_third_cut_of_not_contractEdge_three [Fintype V] {G : Simple
     have h := (hproj_eq_cxy z).not.mp hc'_ne; tauto
   refine ⟨z, hz_ne.1, hz_ne.2, fun hconn_xyz ↦ hdisc' ?_⟩
   let f : ({x, y, z}ᶜ : Set V) → ({c_xy, contractProj s(x, y) z}ᶜ : Set Q) := fun w ↦
-    ⟨contractProj s(x, y) w.1, by
-      have hw := w.2
+    ⟨contractProj s(x, y) w.val, by
+      have hw := w.property
       simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hw ⊢
       refine ⟨by rw [hproj_eq_cxy]; tauto, fun h ↦ ?_⟩
       rcases contractProj_eq_iff.mp h with h1 | hpair
@@ -240,9 +240,9 @@ private lemma exists_third_cut_of_not_contractEdge_three [Fintype V] {G : Simple
         ((G.contractEdge s(x, y)).induce
           ({c_xy, contractProj s(x, y) z}ᶜ : Set Q)).Adj (f a) (f b) := by
     intro a b hab
-    by_cases heq : contractProj s(x, y) a.1 = contractProj s(x, y) b.1
+    by_cases heq : contractProj s(x, y) a.val = contractProj s(x, y) b.val
     · exact Or.inl (Subtype.ext heq)
-    · exact Or.inr (contractEdge_adj_iff.mpr ⟨heq, a.1, b.1, hab, rfl, rfl⟩)
+    · exact Or.inr (contractEdge_adj_iff.mpr ⟨heq, a.val, b.val, hab, rfl, rfl⟩)
   exact connected_of_surjective_hom f hsurj hadj hconn_xyz
 
 /-- **Contractible Edge Lemma** (Tutte / Thomassen): every finite `3`-vertex-connected simple
@@ -309,18 +309,18 @@ theorem exists_contractEdge_isVertexConnected_three [Finite V] {G : SimpleGraph 
         intro ⟨x, hx⟩
         obtain ⟨hxc, hrx⟩ := (hmemC x).mp hx
         obtain ⟨p⟩ := hrx
-        have hl : ∀ {s t : ({a, b, c}ᶜ : Set V)} (q : H.Walk s t) (hs : s.1 ∈ C),
-            (G.induce (C : Set V)).Reachable ⟨s.1, hs⟩ ⟨t.1, by
-              obtain ⟨_, hrs⟩ := (hmemC s.1).mp hs
-              exact (hmemC t.1).mpr ⟨t.2, hrs.trans ⟨q⟩⟩⟩ := by
+        have hl : ∀ {s t : ({a, b, c}ᶜ : Set V)} (q : H.Walk s t) (hs : s.val ∈ C),
+            (G.induce (C : Set V)).Reachable ⟨s.val, hs⟩ ⟨t.val, by
+              obtain ⟨_, hrs⟩ := (hmemC s.val).mp hs
+              exact (hmemC t.val).mpr ⟨t.property, hrs.trans ⟨q⟩⟩⟩ := by
           intro s t q hs
           induction q with
           | nil => exact .refl _
           | @cons s₁ s₂ s₃ h12 q' ih =>
-            have hs₂ : s₂.1 ∈ C := by
-              obtain ⟨_, hr1⟩ := (hmemC s₁.1).mp hs
-              exact (hmemC s₂.1).mpr ⟨s₂.2, hr1.trans (Adj.reachable h12)⟩
-            have hadjC : (G.induce (C : Set V)).Adj ⟨s₁.1, hs⟩ ⟨s₂.1, hs₂⟩ := h12
+            have hs₂ : s₂.val ∈ C := by
+              obtain ⟨_, hr1⟩ := (hmemC s₁.val).mp hs
+              exact (hmemC s₂.val).mpr ⟨s₂.property, hr1.trans (Adj.reachable h12)⟩
+            have hadjC : (G.induce (C : Set V)).Adj ⟨s₁.val, hs⟩ ⟨s₂.val, hs₂⟩ := h12
             exact (Adj.reachable hadjC).trans (ih hs₂)
         exact hl p hd₀_C
       exact (hreach_d0 ⟨u, hu⟩).symm.trans (hreach_d0 ⟨v, hv⟩)
@@ -431,17 +431,17 @@ theorem exists_contractEdge_isVertexConnected_three [Finite V] {G : SimpleGraph 
     intro v hvD
     obtain ⟨q⟩ := hDconn.preconnected ⟨d, hdD⟩ ⟨v, hvD⟩
     have hl : ∀ {a b : (D : Set V)} (r : (G.induce (D : Set V)).Walk a b),
-        a.1 ∈ C → b.1 ∈ C := by
+        a.val ∈ C → b.val ∈ C := by
       intro a b r haC
       induction r with
       | nil => exact haC
       | @cons a₁ a₂ a₃ h12 _ ih =>
-        have ha₂C : a₂.1 ∈ C := by
-          rcases hCclosed a₁.1 haC a₂.1 h12 with h | heq | heq | heq
+        have ha₂C : a₂.val ∈ C := by
+          rcases hCclosed a₁.val haC a₂.val h12 with h | heq | heq | heq
           · exact h
-          · exact (hx_notD (heq ▸ a₂.2)).elim
-          · exact (hy_notD (heq ▸ a₂.2)).elim
-          · exact (hz_notD (heq ▸ a₂.2)).elim
+          · exact (hx_notD (heq ▸ a₂.property)).elim
+          · exact (hy_notD (heq ▸ a₂.property)).elim
+          · exact (hz_notD (heq ▸ a₂.property)).elim
         exact ih ha₂C
     exact hl q hdC
   -- Step 8: w ∈ C \ D gives D.card < C.card, contradicting minimality
@@ -462,10 +462,10 @@ end ContractibleEdge
 section CyclicSeparation
 
 /-- Forward cyclic distance from `p` to `x` in `Fin m`. -/
-def cycDist {m : ℕ} (p x : Fin m) : ℕ := (x.1 + m - p.1) % m
+def cycDist {m : ℕ} (p x : Fin m) : ℕ := (x.val + m - p.val) % m
 
 theorem cycDist_lt {m : ℕ} (p x : Fin m) : cycDist p x < m :=
-  Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) p.2)
+  Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) p.isLt)
 
 theorem cycDist_self {m : ℕ} (p : Fin m) : cycDist p p = 0 := by
   unfold cycDist
@@ -476,8 +476,8 @@ theorem cycDist_eq_zero_iff {m : ℕ} (p x : Fin m) : cycDist p x = 0 ↔ x = p 
   constructor
   · intro h
     apply Fin.ext
-    by_cases hpx : p.1 ≤ x.1
-    · have h1 : x.1 + m - p.1 = m + (x.1 - p.1) := by omega
+    by_cases hpx : p.val ≤ x.val
+    · have h1 : x.val + m - p.val = m + (x.val - p.val) := by omega
       rw [h1, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)] at h
       omega
     · rw [Nat.mod_eq_of_lt (by omega)] at h
@@ -485,39 +485,39 @@ theorem cycDist_eq_zero_iff {m : ℕ} (p x : Fin m) : cycDist p x = 0 ↔ x = p 
   · rintro rfl; exact cycDist_self x
 
 theorem cycDist_shift {m : ℕ} (p : Fin m) {k : ℕ} (hk : k < m) :
-    cycDist p ⟨(p.1 + k) % m, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) p.2)⟩ = k := by
+    cycDist p ⟨(p.val + k) % m, Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) p.isLt)⟩ = k := by
   unfold cycDist; dsimp only
-  by_cases hlt : p.1 + k < m
+  by_cases hlt : p.val + k < m
   · rw [Nat.mod_eq_of_lt hlt]
-    have h1 : p.1 + k + m - p.1 = m + k := by omega
+    have h1 : p.val + k + m - p.val = m + k := by omega
     rw [h1, Nat.add_mod_left, Nat.mod_eq_of_lt hk]
-  · have hmod : (p.1 + k) % m = p.1 + k - m := by
+  · have hmod : (p.val + k) % m = p.val + k - m := by
       rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
     rw [hmod]
-    have h1 : p.1 + k - m + m - p.1 = k := by omega
+    have h1 : p.val + k - m + m - p.val = k := by omega
     rw [h1, Nat.mod_eq_of_lt hk]
 
-private lemma cycDist_eq_of_le {m : ℕ} {p z : Fin m} (h : p.1 ≤ z.1) :
-    cycDist p z = z.1 - p.1 := by
+private lemma cycDist_eq_of_le {m : ℕ} {p z : Fin m} (h : p.val ≤ z.val) :
+    cycDist p z = z.val - p.val := by
   unfold cycDist
-  have h1 : z.1 + m - p.1 = m + (z.1 - p.1) := by omega
+  have h1 : z.val + m - p.val = m + (z.val - p.val) := by omega
   rw [h1, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
 
-private lemma cycDist_eq_of_lt {m : ℕ} {p z : Fin m} (h : z.1 < p.1) :
-    cycDist p z = z.1 + m - p.1 := by
+private lemma cycDist_eq_of_lt {m : ℕ} {p z : Fin m} (h : z.val < p.val) :
+    cycDist p z = z.val + m - p.val := by
   unfold cycDist
   exact Nat.mod_eq_of_lt (by omega)
 
 /-- Shifting `p` forward by `cycDist p z` modulo `m` recovers `z.1`. -/
 theorem shift_cycDist_val {m : ℕ} (p z : Fin m) :
-    (p.1 + cycDist p z) % m = z.1 := by
-  by_cases h : p.1 ≤ z.1
+    (p.val + cycDist p z) % m = z.val := by
+  by_cases h : p.val ≤ z.val
   · rw [cycDist_eq_of_le h]
-    have h2 : p.1 + (z.1 - p.1) = z.1 := by omega
-    rw [h2, Nat.mod_eq_of_lt z.2]
+    have h2 : p.val + (z.val - p.val) = z.val := by omega
+    rw [h2, Nat.mod_eq_of_lt z.isLt]
   · rw [cycDist_eq_of_lt (by omega)]
-    have h2 : p.1 + (z.1 + m - p.1) = m + z.1 := by omega
-    rw [h2, Nat.add_mod_left, Nat.mod_eq_of_lt z.2]
+    have h2 : p.val + (z.val + m - p.val) = m + z.val := by omega
+    rw [h2, Nat.add_mod_left, Nat.mod_eq_of_lt z.isLt]
 
 /-- Cyclic shift by `b₀` of a strictly increasing `(0, a₁, b₁, a₂)` quadruple produces a
 strictly increasing alternating quadruple in `Fin m`. -/
@@ -525,43 +525,43 @@ private lemma alternating_of_shifted_quad {m : ℕ} {A B : Finset (Fin m)} (hm :
     (b₀ : Fin m) {a₁ b₁ a₂ : ℕ}
     (h0 : 0 < a₁) (h1 : a₁ < b₁) (h2 : b₁ < a₂) (h3 : a₂ < m)
     (hb₀ : b₀ ∈ B)
-    (ha₁ : ⟨(b₀.1 + a₁) % m, Nat.mod_lt _ hm⟩ ∈ A)
-    (hb₁ : ⟨(b₀.1 + b₁) % m, Nat.mod_lt _ hm⟩ ∈ B)
-    (ha₂ : ⟨(b₀.1 + a₂) % m, Nat.mod_lt _ hm⟩ ∈ A) :
+    (ha₁ : ⟨(b₀.val + a₁) % m, Nat.mod_lt _ hm⟩ ∈ A)
+    (hb₁ : ⟨(b₀.val + b₁) % m, Nat.mod_lt _ hm⟩ ∈ B)
+    (ha₂ : ⟨(b₀.val + a₂) % m, Nat.mod_lt _ hm⟩ ∈ A) :
     ∃ i₁ j₁ i₂ j₂ : Fin m, i₁ < j₁ ∧ j₁ < i₂ ∧ i₂ < j₂ ∧
       ((i₁ ∈ A ∧ i₂ ∈ A ∧ j₁ ∈ B ∧ j₂ ∈ B) ∨
         (i₁ ∈ B ∧ i₂ ∈ B ∧ j₁ ∈ A ∧ j₂ ∈ A)) := by
-  let v₁ : Fin m := ⟨(b₀.1 + a₁) % m, Nat.mod_lt _ hm⟩
-  let v₂ : Fin m := ⟨(b₀.1 + b₁) % m, Nat.mod_lt _ hm⟩
-  let v₃ : Fin m := ⟨(b₀.1 + a₂) % m, Nat.mod_lt _ hm⟩
-  have hmod_sub : ∀ k : ℕ, k < m → m ≤ b₀.1 + k →
-      (b₀.1 + k) % m = b₀.1 + k - m := fun k hk hge ↦ by
+  let v₁ : Fin m := ⟨(b₀.val + a₁) % m, Nat.mod_lt _ hm⟩
+  let v₂ : Fin m := ⟨(b₀.val + b₁) % m, Nat.mod_lt _ hm⟩
+  let v₃ : Fin m := ⟨(b₀.val + a₂) % m, Nat.mod_lt _ hm⟩
+  have hmod_sub : ∀ k : ℕ, k < m → m ≤ b₀.val + k →
+      (b₀.val + k) % m = b₀.val + k - m := fun k hk hge ↦ by
     rw [Nat.mod_eq_sub_mod hge, Nat.mod_eq_of_lt (by omega)]
-  by_cases c3 : b₀.1 + a₂ < m
+  by_cases c3 : b₀.val + a₂ < m
   · refine ⟨b₀, v₁, v₂, v₃, ?_, ?_, ?_, Or.inr ⟨hb₀, hb₁, ha₁, ha₂⟩⟩
-    · change b₀.1 < (b₀.1 + a₁) % m; rw [Nat.mod_eq_of_lt (by omega)]; omega
-    · change (b₀.1 + a₁) % m < (b₀.1 + b₁) % m
+    · change b₀.val < (b₀.val + a₁) % m; rw [Nat.mod_eq_of_lt (by omega)]; omega
+    · change (b₀.val + a₁) % m < (b₀.val + b₁) % m
       rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
-    · change (b₀.1 + b₁) % m < (b₀.1 + a₂) % m
+    · change (b₀.val + b₁) % m < (b₀.val + a₂) % m
       rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
-  · by_cases c2 : b₀.1 + b₁ < m
+  · by_cases c2 : b₀.val + b₁ < m
     · refine ⟨v₃, b₀, v₁, v₂, ?_, ?_, ?_, Or.inl ⟨ha₂, ha₁, hb₀, hb₁⟩⟩
-      · change (b₀.1 + a₂) % m < b₀.1; rw [hmod_sub a₂ h3 (by omega)]; omega
-      · change b₀.1 < (b₀.1 + a₁) % m; rw [Nat.mod_eq_of_lt (by omega)]; omega
-      · change (b₀.1 + a₁) % m < (b₀.1 + b₁) % m
+      · change (b₀.val + a₂) % m < b₀.val; rw [hmod_sub a₂ h3 (by omega)]; omega
+      · change b₀.val < (b₀.val + a₁) % m; rw [Nat.mod_eq_of_lt (by omega)]; omega
+      · change (b₀.val + a₁) % m < (b₀.val + b₁) % m
         rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
-    · by_cases c1 : b₀.1 + a₁ < m
+    · by_cases c1 : b₀.val + a₁ < m
       · refine ⟨v₂, v₃, b₀, v₁, ?_, ?_, ?_, Or.inr ⟨hb₁, hb₀, ha₂, ha₁⟩⟩
-        · change (b₀.1 + b₁) % m < (b₀.1 + a₂) % m
+        · change (b₀.val + b₁) % m < (b₀.val + a₂) % m
           rw [hmod_sub b₁ (by omega) (by omega), hmod_sub a₂ h3 (by omega)]; omega
-        · change (b₀.1 + a₂) % m < b₀.1; rw [hmod_sub a₂ h3 (by omega)]; omega
-        · change b₀.1 < (b₀.1 + a₁) % m; rw [Nat.mod_eq_of_lt (by omega)]; omega
+        · change (b₀.val + a₂) % m < b₀.val; rw [hmod_sub a₂ h3 (by omega)]; omega
+        · change b₀.val < (b₀.val + a₁) % m; rw [Nat.mod_eq_of_lt (by omega)]; omega
       · refine ⟨v₁, v₂, v₃, b₀, ?_, ?_, ?_, Or.inl ⟨ha₁, ha₂, hb₁, hb₀⟩⟩
-        · change (b₀.1 + a₁) % m < (b₀.1 + b₁) % m
+        · change (b₀.val + a₁) % m < (b₀.val + b₁) % m
           rw [hmod_sub a₁ (by omega) (by omega), hmod_sub b₁ (by omega) (by omega)]; omega
-        · change (b₀.1 + b₁) % m < (b₀.1 + a₂) % m
+        · change (b₀.val + b₁) % m < (b₀.val + a₂) % m
           rw [hmod_sub b₁ (by omega) (by omega), hmod_sub a₂ h3 (by omega)]; omega
-        · change (b₀.1 + a₂) % m < b₀.1; rw [hmod_sub a₂ h3 (by omega)]; omega
+        · change (b₀.val + a₂) % m < b₀.val; rw [hmod_sub a₂ h3 (by omega)]; omega
 
 /-- Core case of cyclic separation when `∃ b₀ ∈ B \ A`. -/
 private lemma cyclic_separate_of_exists_diff {m : ℕ} (hm : 3 ≤ m) {A B : Finset (Fin m)}
@@ -570,12 +570,12 @@ private lemma cyclic_separate_of_exists_diff {m : ℕ} (hm : 3 ≤ m) {A B : Fin
       ((i₁ ∈ A ∧ i₂ ∈ A ∧ j₁ ∈ B ∧ j₂ ∈ B) ∨
         (i₁ ∈ B ∧ i₂ ∈ B ∧ j₁ ∈ A ∧ j₂ ∈ A))) ∨
     (∃ (p : Fin m) (s : ℕ), 0 < s ∧ s < m ∧
-      p ∈ A ∧ ⟨(p.1 + s) % m, Nat.mod_lt _ (by omega)⟩ ∈ A ∧
+      p ∈ A ∧ ⟨(p.val + s) % m, Nat.mod_lt _ (by omega)⟩ ∈ A ∧
       (∀ a ∈ A, cycDist p a ≤ s) ∧
       (∀ b ∈ B, cycDist p b = 0 ∨ s ≤ cycDist p b)) := by
   have hm0 : 0 < m := by omega
   let SA : Finset ℕ := A.image (cycDist b₀)
-  have hshift_back : ∀ z : Fin m, ⟨(b₀.1 + cycDist b₀ z) % m, Nat.mod_lt _ hm0⟩ = z :=
+  have hshift_back : ∀ z : Fin m, ⟨(b₀.val + cycDist b₀ z) % m, Nat.mod_lt _ hm0⟩ = z :=
     fun z ↦ Fin.ext (shift_cycDist_val b₀ z)
   have hSA_card : 2 ≤ SA.card := by
     have hinj : Set.InjOn (cycDist b₀) (A : Set (Fin m)) := fun x _ y _ hxy ↦ by
@@ -608,11 +608,11 @@ private lemma cyclic_separate_of_exists_diff {m : ℕ} (hm : 3 ≤ m) {A B : Fin
   by_cases hmid : ∃ b ∈ B, a₁ < cycDist b₀ b ∧ cycDist b₀ b < a₂
   · left
     obtain ⟨b, hbB, h1, h2⟩ := hmid
-    have hx₁_eq : (⟨(b₀.1 + a₁) % m, Nat.mod_lt _ hm0⟩ : Fin m) = x₁ := by
+    have hx₁_eq : (⟨(b₀.val + a₁) % m, Nat.mod_lt _ hm0⟩ : Fin m) = x₁ := by
       apply Fin.ext; dsimp only; rw [← hx₁d, shift_cycDist_val]
-    have hx₂_eq : (⟨(b₀.1 + a₂) % m, Nat.mod_lt _ hm0⟩ : Fin m) = x₂ := by
+    have hx₂_eq : (⟨(b₀.val + a₂) % m, Nat.mod_lt _ hm0⟩ : Fin m) = x₂ := by
       apply Fin.ext; dsimp only; rw [← hx₂d, shift_cycDist_val]
-    have hb_eq : (⟨(b₀.1 + cycDist b₀ b) % m, Nat.mod_lt _ hm0⟩ : Fin m) = b :=
+    have hb_eq : (⟨(b₀.val + cycDist b₀ b) % m, Nat.mod_lt _ hm0⟩ : Fin m) = b :=
       hshift_back b
     exact alternating_of_shifted_quad hm0 b₀ ha₁_pos h1 h2 ha₂_lt hb₀B
       (by rwa [hx₁_eq]) (by rwa [hb_eq]) (by rwa [hx₂_eq])
@@ -624,27 +624,27 @@ private lemma cyclic_separate_of_exists_diff {m : ℕ} (hm : 3 ≤ m) {A B : Fin
           else cycDist b₀ z + m - a₁ := fun z ↦ by
       set d := cycDist b₀ z
       have hd_lt : d < m := cycDist_lt b₀ z
-      have hz' : z.1 = (b₀.1 + d) % m := (shift_cycDist_val b₀ z).symm
-      have hx' : x₁.1 = (b₀.1 + a₁) % m := by
+      have hz' : z.val = (b₀.val + d) % m := (shift_cycDist_val b₀ z).symm
+      have hx' : x₁.val = (b₀.val + a₁) % m := by
         rw [← hx₁d]; exact (shift_cycDist_val b₀ x₁).symm
       split_ifs with hle
-      · have h1 : (x₁.1 + (d - a₁)) % m = z.1 := by
+      · have h1 : (x₁.val + (d - a₁)) % m = z.val := by
           rw [hx', Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, hz']
           congr 1; omega
         have h2 := cycDist_shift x₁ (k := d - a₁) (by omega)
         convert h2 using 2; apply Fin.ext; exact h1.symm
-      · have h1 : (x₁.1 + (d + m - a₁)) % m = z.1 := by
+      · have h1 : (x₁.val + (d + m - a₁)) % m = z.val := by
           rw [hx', Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, hz']
-          have : b₀.1 + a₁ + (d + m - a₁) = m + (b₀.1 + d) := by omega
+          have : b₀.val + a₁ + (d + m - a₁) = m + (b₀.val + d) := by omega
           rw [this, Nat.add_mod_left]
         have h2 := cycDist_shift x₁ (k := d + m - a₁) (by omega)
         convert h2 using 2; apply Fin.ext; exact h1.symm
     have hx₂_shift :
-        (⟨(x₁.1 + (a₂ - a₁)) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = x₂ := by
+        (⟨(x₁.val + (a₂ - a₁)) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = x₂ := by
       apply Fin.ext; dsimp only
-      have hx : x₁.1 = (b₀.1 + a₁) % m := by
+      have hx : x₁.val = (b₀.val + a₁) % m := by
         rw [← hx₁d]; exact (shift_cycDist_val b₀ x₁).symm
-      have hy : x₂.1 = (b₀.1 + a₂) % m := by
+      have hy : x₂.val = (b₀.val + a₂) % m := by
         rw [← hx₂d]; exact (shift_cycDist_val b₀ x₂).symm
       rw [hx, hy, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
       congr 1; omega
@@ -673,7 +673,7 @@ theorem cyclic_separate_or_obstruction {m : ℕ} (hm : 3 ≤ m) {A B : Finset (F
       ((i₁ ∈ A ∧ i₂ ∈ A ∧ j₁ ∈ B ∧ j₂ ∈ B) ∨
         (i₁ ∈ B ∧ i₂ ∈ B ∧ j₁ ∈ A ∧ j₂ ∈ A))) ∨
     (∃ (p : Fin m) (s : ℕ), 0 < s ∧ s < m ∧
-      p ∈ A ∧ ⟨(p.1 + s) % m, Nat.mod_lt _ (by omega)⟩ ∈ A ∧
+      p ∈ A ∧ ⟨(p.val + s) % m, Nat.mod_lt _ (by omega)⟩ ∈ A ∧
       (∀ a ∈ A, cycDist p a ≤ s) ∧
       (∀ b ∈ B, cycDist p b = 0 ∨ s ≤ cycDist p b)) := by
   have hm0 : 0 < m := by omega
@@ -697,32 +697,32 @@ theorem cyclic_separate_or_obstruction {m : ℕ} (hm : 3 ≤ m) {A B : Finset (F
           obtain ⟨i₁, j₁, i₂, j₂, h1, h2, h3, hor⟩ := halt
           exact ⟨i₁, j₁, i₂, j₂, h1, h2, h3, hor.symm⟩
         · obtain ⟨p', s', hs'0, hs'm, hp'B, hq'B, hB_le, hA_out⟩ := hsep
-          let q' : Fin m := ⟨(p'.1 + s') % m, Nat.mod_lt _ hm0⟩
+          let q' : Fin m := ⟨(p'.val + s') % m, Nat.mod_lt _ hm0⟩
           have hq'A : q' ∈ A := hBsubA hq'B
           have hp'A : p' ∈ A := hBsubA hp'B
           have hshift_back :
-              (⟨(q'.1 + (m - s')) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = p' := by
+              (⟨(q'.val + (m - s')) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = p' := by
             apply Fin.ext; dsimp only [q']
             rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-            have : p'.1 + s' + (m - s') = m + p'.1 := by omega
-            rw [this, Nat.add_mod_left, Nat.mod_eq_of_lt p'.2]
+            have : p'.val + s' + (m - s') = m + p'.val := by omega
+            rw [this, Nat.add_mod_left, Nat.mod_eq_of_lt p'.isLt]
           have hdist_q : ∀ z : Fin m,
               cycDist q' z = if s' ≤ cycDist p' z then cycDist p' z - s'
                 else cycDist p' z + m - s' := fun z ↦ by
             set d := cycDist p' z
             have hd_lt : d < m := cycDist_lt p' z
-            have hz : z.1 = (p'.1 + d) % m := (shift_cycDist_val p' z).symm
+            have hz : z.val = (p'.val + d) % m := (shift_cycDist_val p' z).symm
             split_ifs with hle
-            · have h1 : (q'.1 + (d - s')) % m = z.1 := by
+            · have h1 : (q'.val + (d - s')) % m = z.val := by
                 dsimp only [q']
                 rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, hz]
                 congr 1; omega
               have h2 := cycDist_shift q' (k := d - s') (by omega)
               convert h2 using 2; apply Fin.ext; exact h1.symm
-            · have h1 : (q'.1 + (d + m - s')) % m = z.1 := by
+            · have h1 : (q'.val + (d + m - s')) % m = z.val := by
                 dsimp only [q']
                 rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, hz]
-                have : p'.1 + s' + (d + m - s') = m + (p'.1 + d) := by omega
+                have : p'.val + s' + (d + m - s') = m + (p'.val + d) := by omega
                 rw [this, Nat.add_mod_left]
               have h2 := cycDist_shift q' (k := d + m - s') (by omega)
               convert h2 using 2; apply Fin.ext; exact h1.symm
@@ -747,7 +747,7 @@ theorem cyclic_separate_or_obstruction {m : ℕ} (hm : 3 ≤ m) {A B : Finset (F
         obtain ⟨u, v, huv, hBeq⟩ := Finset.card_eq_two.mp hB2
         have huA : u ∈ A := by rw [hABeq, hBeq]; simp
         have hvA : v ∈ A := by rw [hABeq, hBeq]; simp
-        have hshift_v : (⟨(u.1 + cycDist u v) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = v :=
+        have hshift_v : (⟨(u.val + cycDist u v) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = v :=
           Fin.ext (shift_cycDist_val u v)
         have hs0 : 0 < cycDist u v := by
           by_contra h0
@@ -785,30 +785,30 @@ private lemma mem_cycleArc_start {m : ℕ} (c : Fin m → V) {a b : Fin m} (hne 
   exact hne ((cycDist_eq_zero_iff a b).mp (by omega)).symm
 
 private lemma connected_induce_cycleArc {G : SimpleGraph V} {m : ℕ} (hm : 0 < m)
-    {c : Fin m → V} (hadj : ∀ i : Fin m, G.Adj (c i) (c ⟨(i.1 + 1) % m, Nat.mod_lt _ hm⟩))
+    {c : Fin m → V} (hadj : ∀ i : Fin m, G.Adj (c i) (c ⟨(i.val + 1) % m, Nat.mod_lt _ hm⟩))
     {a b : Fin m} (hne : a ≠ b) :
     (G.induce (cycleArc c a b)).Connected := by
   rw [connected_iff]
   have ha_mem : c a ∈ cycleArc c a b := mem_cycleArc_start c hne
   have hreach : ∀ k : ℕ, (hk : k < cycDist a b) →
       (G.induce (cycleArc c a b)).Reachable ⟨c a, ha_mem⟩
-        ⟨c ⟨(a.1 + k) % m, Nat.mod_lt _ hm⟩,
-          ⟨⟨(a.1 + k) % m, Nat.mod_lt _ hm⟩,
+        ⟨c ⟨(a.val + k) % m, Nat.mod_lt _ hm⟩,
+          ⟨⟨(a.val + k) % m, Nat.mod_lt _ hm⟩,
             by rw [cycDist_shift a (lt_trans hk (cycDist_lt a b))]; exact hk, rfl⟩⟩ := by
     intro k
     induction k with
     | zero =>
       intro _
-      have h0 : (⟨(a.1 + 0) % m, Nat.mod_lt _ hm⟩ : Fin m) = a := by
-        apply Fin.ext; simp [Nat.mod_eq_of_lt a.2]
+      have h0 : (⟨(a.val + 0) % m, Nat.mod_lt _ hm⟩ : Fin m) = a := by
+        apply Fin.ext; simp [Nat.mod_eq_of_lt a.isLt]
       convert SimpleGraph.Reachable.refl
         (G := G.induce (cycleArc c a b)) ⟨c a, ha_mem⟩ using 1
       apply Subtype.ext; exact congrArg c h0
     | succ k ih =>
       intro hlt
-      let i_k : Fin m := ⟨(a.1 + k) % m, Nat.mod_lt _ hm⟩
-      let i_s : Fin m := ⟨(a.1 + (k + 1)) % m, Nat.mod_lt _ hm⟩
-      have hnext : (⟨(i_k.1 + 1) % m, Nat.mod_lt _ hm⟩ : Fin m) = i_s := by
+      let i_k : Fin m := ⟨(a.val + k) % m, Nat.mod_lt _ hm⟩
+      let i_s : Fin m := ⟨(a.val + (k + 1)) % m, Nat.mod_lt _ hm⟩
+      have hnext : (⟨(i_k.val + 1) % m, Nat.mod_lt _ hm⟩ : Fin m) = i_s := by
         apply Fin.ext; dsimp only [i_k, i_s]
         rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc]
       have hstep : G.Adj (c i_k) (c i_s) := hnext ▸ hadj i_k
@@ -817,41 +817,41 @@ private lemma connected_induce_cycleArc {G : SimpleGraph V} {m : ℕ} (hm : 0 < 
   have hto : ∀ w : (cycleArc c a b),
       (G.induce (cycleArc c a b)).Reachable ⟨c a, ha_mem⟩ w := by
     rintro ⟨w, ⟨i, hi, rfl⟩⟩
-    have hi_eq : (⟨(a.1 + cycDist a i) % m, Nat.mod_lt _ hm⟩ : Fin m) = i :=
+    have hi_eq : (⟨(a.val + cycDist a i) % m, Nat.mod_lt _ hm⟩ : Fin m) = i :=
       Fin.ext (shift_cycDist_val a i)
     convert hreach (cycDist a i) hi using 1
     apply Subtype.ext; exact congrArg c hi_eq.symm
   exact (hto ⟨u, hu⟩).symm.trans (hto ⟨v, hv⟩)
 
 private lemma exists_adj_cycleArc_end {G : SimpleGraph V} {m : ℕ} (hm : 0 < m)
-    {c : Fin m → V} (hadj : ∀ i : Fin m, G.Adj (c i) (c ⟨(i.1 + 1) % m, Nat.mod_lt _ hm⟩))
+    {c : Fin m → V} (hadj : ∀ i : Fin m, G.Adj (c i) (c ⟨(i.val + 1) % m, Nat.mod_lt _ hm⟩))
     {a b : Fin m} (hne : a ≠ b) :
     ∃ v ∈ cycleArc c a b, G.Adj v (c b) := by
   have hd_pos : 0 < cycDist a b := by
     by_contra h0; exact hne ((cycDist_eq_zero_iff a b).mp (by omega)).symm
   have hd_lt : cycDist a b < m := cycDist_lt a b
   let k := cycDist a b - 1
-  let j : Fin m := ⟨(a.1 + k) % m, Nat.mod_lt _ hm⟩
+  let j : Fin m := ⟨(a.val + k) % m, Nat.mod_lt _ hm⟩
   have hj_mem : c j ∈ cycleArc c a b :=
     ⟨j, by rw [cycDist_shift a (by omega)]; omega, rfl⟩
-  have hj_next : (⟨(j.1 + 1) % m, Nat.mod_lt _ hm⟩ : Fin m) = b := by
+  have hj_next : (⟨(j.val + 1) % m, Nat.mod_lt _ hm⟩ : Fin m) = b := by
     apply Fin.ext; dsimp only [j]
     rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-    have h1 : a.1 + k + 1 = a.1 + cycDist a b := by omega
+    have h1 : a.val + k + 1 = a.val + cycDist a b := by omega
     rw [h1, shift_cycDist_val]
   exact ⟨c j, hj_mem, hj_next ▸ hadj j⟩
 
 private lemma cycDist_lt_iff_of_lt {m : ℕ} {a b : Fin m} (hab : a < b) (i : Fin m) :
-    cycDist a i < cycDist a b ↔ a.1 ≤ i.1 ∧ i.1 < b.1 := by
+    cycDist a i < cycDist a b ↔ a.val ≤ i.val ∧ i.val < b.val := by
   rw [cycDist_eq_of_le (le_of_lt hab)]
-  by_cases h : a.1 ≤ i.1
+  by_cases h : a.val ≤ i.val
   · rw [cycDist_eq_of_le h]; omega
   · rw [cycDist_eq_of_lt (by omega)]; omega
 
 private lemma cycDist_lt_iff_of_gt {m : ℕ} {a b : Fin m} (hba : b < a) (i : Fin m) :
-    cycDist a i < cycDist a b ↔ a.1 ≤ i.1 ∨ i.1 < b.1 := by
+    cycDist a i < cycDist a b ↔ a.val ≤ i.val ∨ i.val < b.val := by
   rw [cycDist_eq_of_lt hba]
-  by_cases h : a.1 ≤ i.1
+  by_cases h : a.val ≤ i.val
   · rw [cycDist_eq_of_le h]; omega
   · rw [cycDist_eq_of_lt (by omega)]; omega
 
@@ -860,7 +860,7 @@ $K_5$ minor. -/
 theorem isMinor_completeGraph_fin5_of_cycle_common {G : SimpleGraph V} {x y : V}
     (hxy : G.Adj x y) {m : ℕ} (hm : 3 ≤ m) {c : Fin m → V} (hc_inj : Function.Injective c)
     (hcx : ∀ i, c i ≠ x) (hcy : ∀ i, c i ≠ y)
-    (hc_adj : ∀ i : Fin m, G.Adj (c i) (c ⟨(i.1 + 1) % m, Nat.mod_lt _ (by omega)⟩))
+    (hc_adj : ∀ i : Fin m, G.Adj (c i) (c ⟨(i.val + 1) % m, Nat.mod_lt _ (by omega)⟩))
     {i₀ i₁ i₂ : Fin m} (h01 : i₀ < i₁) (h12 : i₁ < i₂)
     (hx0 : G.Adj x (c i₀)) (hx1 : G.Adj x (c i₁)) (hx2 : G.Adj x (c i₂))
     (hy0 : G.Adj y (c i₀)) (hy1 : G.Adj y (c i₁)) (hy2 : G.Adj y (c i₂)) :
@@ -868,7 +868,7 @@ theorem isMinor_completeGraph_fin5_of_cycle_common {G : SimpleGraph V} {x y : V}
   have hm0 : 0 < m := by omega
   have h02 : i₀ < i₂ := lt_trans h01 h12
   let B : Fin 5 → Set V := fun k ↦
-    match k.1 with
+    match k.val with
     | 0 => {x}
     | 1 => {y}
     | 2 => cycleArc c i₀ i₁
@@ -965,7 +965,7 @@ on a vertex-disjoint cycle produces a $K_{3,3}$ minor. -/
 theorem isMinor_completeBipartiteGraph_fin3_of_cycle_alt {G : SimpleGraph V} {x y : V}
     (hxy : G.Adj x y) {m : ℕ} (hm : 3 ≤ m) {c : Fin m → V} (hc_inj : Function.Injective c)
     (hcx : ∀ i, c i ≠ x) (hcy : ∀ i, c i ≠ y)
-    (hc_adj : ∀ i : Fin m, G.Adj (c i) (c ⟨(i.1 + 1) % m, Nat.mod_lt _ (by omega)⟩))
+    (hc_adj : ∀ i : Fin m, G.Adj (c i) (c ⟨(i.val + 1) % m, Nat.mod_lt _ (by omega)⟩))
     {i₁ j₁ i₂ j₂ : Fin m} (h1 : i₁ < j₁) (h2 : j₁ < i₂) (h3 : i₂ < j₂)
     (hx1 : G.Adj x (c i₁)) (hx2 : G.Adj x (c i₂))
     (hy1 : G.Adj y (c j₁)) (hy2 : G.Adj y (c j₂)) :

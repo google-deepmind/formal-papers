@@ -47,6 +47,8 @@ classical covering number `PaperLib.Cardinal.covLebesgueNull` of the Lebesgue nu
   Springer-Verlag, New York, 1980, `doi:10.1007/978-1-4684-9339-9`.
 * Andreas R. Blass, "Combinatorial Cardinal Characteristics of the Continuum", in
   *Handbook of Set Theory*, Springer, Dordrecht, 2009, `doi:10.1007/978-1-4020-5764-9_7`.
+* Damian Sobota, *A small remark on small-dimensional normed barrelled spaces*, arXiv:2511.13355
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -423,9 +425,9 @@ theorem covLebesgueNull_eq_Icc_zero_one :
       have hIcc_zero : volume (Set.Icc (0 : ℝ) 1) = 0 := measure_mono_null hIcc hzero
       rw [Real.volume_Icc] at hIcc_zero
       simp at hIcc_zero
-    let N : ℤ × 𝒜 → Set ℝ := fun p ↦ (fun x : ℝ ↦ x + (p.1 : ℝ)) '' p.2.1
+    let N : ℤ × 𝒜 → Set ℝ := fun p ↦ (fun x : ℝ ↦ x + (p.1 : ℝ)) '' p.2.val
     have hN_null : ∀ p : ℤ × 𝒜, volume (N p) = 0 :=
-      fun p ↦ volume_image_add_right_eq_zero (hnull p.2.1 p.2.2) (p.1 : ℝ)
+      fun p ↦ volume_image_add_right_eq_zero (hnull p.2.val p.2.property) (p.1 : ℝ)
     have hN_univ : ⋃ p : ℤ × 𝒜, N p = Set.univ := by
       ext x
       simp only [Set.mem_iUnion, Set.mem_univ, iff_true]

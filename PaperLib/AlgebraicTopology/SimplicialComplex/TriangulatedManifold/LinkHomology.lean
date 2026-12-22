@@ -4,6 +4,7 @@ public import PaperLib.AlgebraicTopology.SimplicialComplex.HomologySphere
 public import PaperLib.Topology.Manifold.HomologyManifold.Basic
 
 import Mathlib.Geometry.Manifold.Instances.Sphere
+import Mathlib.Order.Interval.Set.IsoIoo
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Star.HomotopyEquiv
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.BoundarySphere
 import TauCeti.AlgebraicTopology.Singular.ProdThomPair
@@ -24,8 +25,6 @@ $1 - (-1)^{d + n}$.
 - `PaperLib.TopologicalSpace.IsLocalHomologyManifoldAt`: `R`-coefficient local homology
   `d`-manifold point predicate (`H_d(X, X \ {x}; R) ≅ R` and `H_k(X, X \ {x}; R) = 0` for
   `k ≠ d`).
-- `PaperLib.TopologicalSpace.iooZeroOneHomeomorphReal`: explicit radial homeomorphism
-  `(0, 1) ≃ₜ ℝ`.
 - `PaperLib.PreAbstractSimplicialComplex.activeComplexMapRealizationHomeomorph`: homeomorphism
   between realizations of active-vertex complexes induced by an injective vertex map.
 - `PaperLib.AbstractSimplicialComplex.puncturedOpenStarHomeomorph`: radial homeomorphism
@@ -93,6 +92,8 @@ $1 - (-1)^{d + n}$.
   doi:10.1201/9780429493911.
 * [D. E. Galewski and R. J. Stern, *Classification of Simplicial Triangulations of Topological
   Manifolds*][galewski-stern1980] (1980), *Annals of Mathematics*, doi:10.2307/1971215.
+* Alexey V. Gavrilov, *The Euler characteristic of a triangulated manifold in terms of
+  even-dimensional faces*, arXiv:2510.23623 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -158,7 +159,7 @@ private lemma isZero_singularHomology_compl_singleton_prod_Iic (y : Y) (n : ℕ)
       have hspos : 0 < s := not_le.mp hs
       have h1 := Set.mem_Iic.mp hle
       have ha := mul_le_mul_of_nonneg_left (min_le_left s 1) (unitInterval.one_sub_nonneg t)
-      have hb := mul_le_mul_of_nonneg_left (min_le_right s 1) t.2.1
+      have hb := mul_le_mul_of_nonneg_left (min_le_right s 1) t.property.1
       have hsum : (1 - (t : ℝ)) * min s 1 + (t : ℝ) * min s 1 = min s 1 := by ring
       linarith [lt_min hspos zero_lt_one, ha, hb, hsum, h1]) n
 
@@ -171,7 +172,7 @@ private lemma isZero_singularHomology_compl_singleton_prod_Ici (y : Y) (n : ℕ)
       have hsneg : s < 0 := not_le.mp hs
       have h1 := Set.mem_Ici.mp hge
       have ha := mul_le_mul_of_nonneg_left (le_max_left s (-1)) (unitInterval.one_sub_nonneg t)
-      have hb := mul_le_mul_of_nonneg_left (le_max_right s (-1)) t.2.1
+      have hb := mul_le_mul_of_nonneg_left (le_max_right s (-1)) t.property.1
       have hsum : (1 - (t : ℝ)) * max s (-1) + (t : ℝ) * max s (-1) = max s (-1) := by ring
       linarith [max_lt hsneg (by norm_num : (-1 : ℝ) < 0), ha, hb, hsum, h1]) n
 
@@ -199,8 +200,8 @@ private def complSingletonProdRealPairIso (y : Y) (k : ℕ) :
     erw [TopPair.ofSubsetMap_fst]
     exact h
   let eSndHomeo : ↥U ≃ₜ ↥({y}ᶜ : Set Y) × ℝ :=
-    { toFun := fun p ↦ (⟨p.1.1, p.2.1⟩, p.1.2)
-      invFun := fun q ↦ ⟨(q.1.1, q.2), ⟨q.1.2, trivial⟩⟩
+    { toFun := fun p ↦ (⟨p.val.1, p.property.1⟩, p.val.2)
+      invFun := fun q ↦ ⟨(q.1.val, q.2), ⟨q.1.property, trivial⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun := by fun_prop
@@ -209,10 +210,10 @@ private def complSingletonProdRealPairIso (y : Y) (k : ℕ) :
     eSndHomeo.toHomotopyEquiv.trans (ContinuousMap.HomotopyEquiv.prodContractible ↥({y}ᶜ : Set Y) ℝ)
   have hsnd_eq : TopPair.Hom.snd f = TopCat.ofHom eSnd.toFun := by
     refine TopCat.hom_ext (ContinuousMap.ext fun p : ↥U ↦ Subtype.ext ?_)
-    have h1 : (TopPair.Hom.snd f p).1 = π p.1 := TopPair.ofSubsetMap_snd_apply π hπ p
-    have h2 : (eSnd.toFun p).1 = p.1.1 := by
-      change ((ContinuousMap.HomotopyEquiv.prodContractible ↥({y}ᶜ : Set Y) ℝ) (eSndHomeo p)).1 =
-        p.1.1
+    have h1 : (TopPair.Hom.snd f p).val = π p.val := TopPair.ofSubsetMap_snd_apply π hπ p
+    have h2 : (eSnd.toFun p).val = p.val.1 := by
+      change ((ContinuousMap.HomotopyEquiv.prodContractible ↥({y}ᶜ : Set Y) ℝ) (eSndHomeo p)).val =
+        p.val.1
       simp [eSndHomeo]
     exact h1.trans h2.symm
   have hsnd (m : ℕ) : IsIso (SSet.homologyMap (TopCat.toSSet.map (TopPair.Hom.snd f)) R m) := by
@@ -430,38 +431,6 @@ end LocalHomologyManifoldAtCont
 
 section ProdRealAndInterval
 
-/-- Explicit homeomorphism `(0, 1) ≃ₜ ℝ` sending `x ↦ (2x - 1) / (1 - |2x - 1|)`. -/
-def iooZeroOneHomeomorphReal : Set.Ioo (0 : ℝ) 1 ≃ₜ ℝ where
-  toFun x := (2 * (x : ℝ) - 1) / (1 - |2 * (x : ℝ) - 1|)
-  invFun y := ⟨(y / (1 + |y|) + 1) / 2, by
-    have hpos : 0 < 1 + |y| := by positivity
-    have hlt : |y / (1 + |y|)| < 1 := by
-      rw [abs_div, abs_of_pos hpos, div_lt_one hpos]
-      linarith [abs_nonneg y]
-    rw [abs_lt] at hlt
-    exact ⟨by linarith, by linarith⟩⟩
-  left_inv x := by
-    ext
-    dsimp only
-    set u : ℝ := 2 * (x : ℝ) - 1
-    have hden : 0 < 1 - |u| := sub_pos.mpr (abs_lt.mpr ⟨by linarith [x.2.1], by linarith [x.2.2]⟩)
-    rw [abs_div, abs_of_pos hden, show 1 + |u| / (1 - |u|) = 1 / (1 - |u|) by
-      field_simp [hden.ne']; ring, div_div_eq_mul_div, div_one, div_mul_cancel₀ u hden.ne']
-    linarith
-  right_inv y := by
-    dsimp only
-    have hpos : 0 < 1 + |y| := by positivity
-    rw [show 2 * ((y / (1 + |y|) + 1) / 2) - 1 = y / (1 + |y|) by ring, abs_div, abs_of_pos hpos,
-      show 1 - |y| / (1 + |y|) = 1 / (1 + |y|) by field_simp [hpos.ne']; ring,
-      div_div_eq_mul_div, div_one, div_mul_cancel₀ y hpos.ne']
-  continuous_toFun := by
-    have hne : ∀ x : Set.Ioo (0 : ℝ) 1, 1 - |2 * (x : ℝ) - 1| ≠ 0 := fun x ↦
-      (sub_pos.mpr (abs_lt.mpr ⟨by linarith [x.2.1], by linarith [x.2.2]⟩)).ne'
-    fun_prop (disch := assumption)
-  continuous_invFun := by
-    have hne : ∀ y : ℝ, 1 + |y| ≠ 0 := fun y ↦ by positivity
-    fun_prop (disch := assumption)
-
 variable {Y : Type w} [TopologicalSpace Y] [T1Space Y]
 
 /-- No point `(y, 0)` of `Y × ℝ` (`Y` a `T₁` space) is a `0`-dimensional homology interior point. -/
@@ -512,12 +481,12 @@ theorem eulerChar_activeComplex {ι : Type*} (K : PreAbstractSimplicialComplex �
       fun hy ↦ ⟨y, singleton_mem_of_mem hτ hy, hy, rfl⟩⟩
   let eFace : TauCeti.SetLike.Face (activeComplex K).toPreAbstractSimplicialComplex ≃
       TauCeti.SetLike.Face K :=
-    { toFun := fun σ ↦ ⟨σ.1.map emb, σ.2⟩
-      invFun := fun τ ↦ ⟨τ.1.subtype p, by
+    { toFun := fun σ ↦ ⟨σ.val.map emb, σ.property⟩
+      invFun := fun τ ↦ ⟨τ.val.subtype p, by
         rw [AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex, mem_activeComplex_iff]
-        exact (hsub τ.2).symm ▸ τ.2⟩
-      left_inv := fun σ ↦ Subtype.ext (Finset.map_injective emb (hsub σ.2))
-      right_inv := fun τ ↦ Subtype.ext (hsub τ.2) }
+        exact (hsub τ.property).symm ▸ τ.property⟩
+      left_inv := fun σ ↦ Subtype.ext (Finset.map_injective emb (hsub σ.property))
+      right_inv := fun τ ↦ Subtype.ext (hsub τ.property) }
   rw [AbstractSimplicialComplex.eulerChar_def, eulerChar_def, eulerChar_def,
     ← finsum_comp_equiv eFace]
   exact finsum_congr fun σ ↦ by simp [eFace]
@@ -570,12 +539,12 @@ theorem contractibleSpace_openStarRealization {ι : Type*} (K : AbstractSimplici
     { default := vertex (K.restrict ({v} : Set ι)) ⟨v, rfl⟩
       uniq := fun x ↦ Realization.eq_vertex_of_support_eq (K.restrict ({v} : Set ι)) x <| by
         ext u
-        have hu : u = ⟨v, rfl⟩ := Subtype.ext (Set.mem_singleton_iff.mp u.2)
+        have hu : u = ⟨v, rfl⟩ := Subtype.ext (Set.mem_singleton_iff.mp u.property)
         subst hu
         simp only [Finset.mem_singleton, iff_true]
         obtain ⟨w, hw⟩ := (K.restrict ({v} : Set ι)).isRelLowerSet_faces.prop_of_mem
           (support_mem _ x)
-        have hw' : w = ⟨v, rfl⟩ := Subtype.ext (Set.mem_singleton_iff.mp w.2)
+        have hw' : w = ⟨v, rfl⟩ := Subtype.ext (Set.mem_singleton_iff.mp w.property)
         exact hw' ▸ hw }
   let e : K.openStarRealization v ≃ₕ Realization (K.restrict ({v} : Set ι)) :=
     (Homeomorph.setCongr (K.openStarRealizationSet_singleton v).symm).toHomotopyEquiv.trans
@@ -592,21 +561,21 @@ complex with finitely many faces. -/
 def puncturedOpenStarHomeomorph {ι : Type*} [DecidableEq ι] {K : AbstractSimplicialComplex ι}
     (hfin : K.faces.Finite) (v : ι) :
     ↥(K.openStarRealization v \ {vertex K v}) ≃ₜ K.geometricLink v × Set.Ioo (0 : ℝ) 1 := by
-  have hInd : Topology.IsInducing (fun x : Realization K ↦ (x.1 : ι → ℝ)) :=
+  have hInd : Topology.IsInducing (fun x : Realization K ↦ (x.val : ι → ℝ)) :=
     (K.isClosedEmbedding_realization_coe hfin).isInducing
   have hsub {x : Realization K} (hx : x ∈ K.openStarRealization v \ {vertex K v}) :
       x ∈ K.puncturedClosedStar v := by
     rw [K.puncturedClosedStar_eq_sdiff_vertex]
     exact ⟨K.openStarRealization_subset_closedStarRealization v hx.1, hx.2⟩
-  have hnotv (z : K.puncturedClosedStar v) : z.1 ∉ ({vertex K v} : Set (Realization K)) := by
-    have hz : z.1 ∈ K.closedStarRealization {v} \ {vertex K v} :=
-      K.puncturedClosedStar_eq_sdiff_vertex v ▸ z.2
+  have hnotv (z : K.puncturedClosedStar v) : z.val ∉ ({vertex K v} : Set (Realization K)) := by
+    have hz : z.val ∈ K.closedStarRealization {v} \ {vertex K v} :=
+      K.puncturedClosedStar_eq_sdiff_vertex v ▸ z.property
     exact hz.2
-  let S₁ : Set (K.puncturedClosedStar v) := {z | 0 < z.1.1 v}
+  let S₁ : Set (K.puncturedClosedStar v) := {z | 0 < z.val.val v}
   let S₂ : Set (K.geometricLink v × Set.Ico (0 : ℝ) 1) := {p | 0 < (p.2 : ℝ)}
   let e₁ : ↥(K.openStarRealization v \ {vertex K v}) ≃ₜ ↥S₁ :=
-    { toFun := fun x ↦ ⟨⟨x.1, hsub x.2⟩, (K.mem_openStarRealization).mp x.2.1⟩
-      invFun := fun z ↦ ⟨z.1.1, (K.mem_openStarRealization).mpr z.2, hnotv z.1⟩
+    { toFun := fun x ↦ ⟨⟨x.val, hsub x.property⟩, (K.mem_openStarRealization).mp x.property.1⟩
+      invFun := fun z ↦ ⟨z.val.val, (K.mem_openStarRealization).mpr z.property, hnotv z.val⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun := by fun_prop
@@ -615,8 +584,8 @@ def puncturedOpenStarHomeomorph {ι : Type*} [DecidableEq ι] {K : AbstractSimpl
     (K.puncturedClosedStarHomeomorph v hInd).subtype (q := (· ∈ S₂)) fun z ↦ by
       simp [S₁, S₂, K.puncturedClosedStarHomeomorph_apply]
   let e₃ : ↥S₂ ≃ₜ K.geometricLink v × Set.Ioo (0 : ℝ) 1 :=
-    { toFun := fun p ↦ (p.1.1, ⟨p.1.2.1, p.2, p.1.2.2.2⟩)
-      invFun := fun q ↦ ⟨(q.1, ⟨q.2.1, q.2.2.1.le, q.2.2.2⟩), q.2.2.1⟩
+    { toFun := fun p ↦ (p.val.1, ⟨p.val.2.val, p.property, p.val.2.property.2⟩)
+      invFun := fun q ↦ ⟨(q.1, ⟨q.2.val, q.2.property.1.le, q.2.property.2⟩), q.2.property.1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun := by fun_prop
@@ -633,7 +602,7 @@ def geometricLinkHomeomorphActiveComplex {ι : Type*} [DecidableEq ι]
   (Homeomorph.setCongr
     (s := K.geometricLink v)
     (t := {x : Realization K |
-      x.1.support ∈ PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}})
+      x.val.support ∈ PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v}})
     (Set.ext (K.mem_geometricLink_iff v))).trans
     ((activeComplex (PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex
       {v})).toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph
@@ -650,7 +619,10 @@ def puncturedOpenStarHomeomorphLinkProdReal {ι : Type*} [DecidableEq ι]
         (PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex {v})) × ℝ :=
   (puncturedOpenStarHomeomorph hfin v).trans
     ((geometricLinkHomeomorphActiveComplex K v).prodCongr
-      PaperLib.TopologicalSpace.iooZeroOneHomeomorphReal)
+      (((Homeomorph.image (affineHomeomorph (2 : ℝ) (-1) (by norm_num)) (Set.Ioo 0 1)).trans
+        (Homeomorph.setCongr
+          (by rw [affineHomeomorph_image_Ioo _ _ _ _ (by norm_num)]; norm_num))).trans
+        (orderIsoIooNegOneOne ℝ).toHomeomorph.symm))
 
 end OpenStarAndLinkHomeomorph
 
@@ -662,8 +634,8 @@ variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
 private def openStarPuncturedSubtypeHomeomorph (K : AbstractSimplicialComplex ι) (v : ι) :
     ↥(({⟨vertex K v, by simp [mem_openStarRealization]⟩} : Set (K.openStarRealization v))ᶜ) ≃ₜ
       ↥(K.openStarRealization v \ {vertex K v}) where
-  toFun z := ⟨z.1.1, z.1.2, fun h ↦ z.2 (Subtype.ext h)⟩
-  invFun w := ⟨⟨w.1, w.2.1⟩, fun h ↦ w.2.2 (congrArg Subtype.val h)⟩
+  toFun z := ⟨z.val.val, z.val.property, fun h ↦ z.property (Subtype.ext h)⟩
+  invFun w := ⟨⟨w.val, w.property.1⟩, fun h ↦ w.property.2 (congrArg Subtype.val h)⟩
   left_inv _ := rfl
   right_inv _ := rfl
   continuous_toFun := by fun_prop
@@ -696,8 +668,8 @@ private lemma nonempty_realization_activeComplex_iff {α : Type*}
     Nonempty (Realization (activeComplex P)) ↔ P ≠ ⊥ := by
   refine ⟨fun ⟨x⟩ hbot ↦ ?_, fun hne ↦ ?_⟩
   · obtain ⟨u, _⟩ := (activeComplex P).isRelLowerSet_faces.prop_of_mem (support_mem _ x)
-    exact (hbot ▸ u.2 : ({u.1} : Finset α) ∈ (⊥ : PreAbstractSimplicialComplex α))
-  · obtain ⟨σ, hσ, -⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hne)
+    exact (hbot ▸ u.property : ({u.val} : Finset α) ∈ (⊥ : PreAbstractSimplicialComplex α))
+  · obtain ⟨σ, hσ, -⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hne)
     obtain ⟨u, hu⟩ := (P.isRelLowerSet_faces hσ).1
     exact ⟨vertex (activeComplex P) ⟨u, PreAbstractSimplicialComplex.singleton_mem_of_mem hσ hu⟩⟩
 
@@ -888,7 +860,7 @@ theorem isPure_of_isLocalHomologyManifoldAt {R : C} (hR : ¬ IsZero R) {d : ℕ}
       by_contra hne
       have hmem : σ.erase v ∈ PreAbstractSimplicialComplex.link K.toPreAbstractSimplicialComplex
           {v} := PreAbstractSimplicialComplex.mem_link_nonempty.mpr
-        ⟨Finset.nonempty_iff_ne_empty.mpr hne,
+        ⟨Finset.ne_empty_iff_nonempty.mp hne,
           Finset.disjoint_singleton_right.mpr (Finset.notMem_erase v σ), by
             rwa [Finset.union_singleton, Finset.insert_erase hv]⟩
       rw [hbot] at hmem
@@ -909,7 +881,7 @@ theorem isPure_of_isLocalHomologyManifoldAt {R : C} (hR : ¬ IsZero R) {d : ℕ}
         (isLocalHomologyManifoldAt_link_singleton_of_succ hfin hK v)
     obtain ⟨τ, hτ, hsub, hcard⟩ : ∃ τ ∈ L, σ.erase v ⊆ τ ∧ τ.card = m + 1 := by
       rcases (σ.erase v).eq_empty_or_nonempty with hempty | hne
-      · obtain ⟨ρ, hρ, -⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hLne)
+      · obtain ⟨ρ, hρ, -⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hLne)
         obtain ⟨τ, hτ, -, hcard⟩ := hLpure.exists_coface hρ
         exact ⟨τ, hτ, by simp [hempty], hcard⟩
       · exact hLpure.exists_coface (PreAbstractSimplicialComplex.mem_link_nonempty.mpr
@@ -1045,7 +1017,7 @@ theorem isPure_of_homeomorph_chartedSpace {d : ℕ} {ι : Type w} {M : Type*} [T
     [ChartedSpace (EuclideanSpace ℝ (Fin d)) M] {K : AbstractSimplicialComplex ι}
     (hfin : K.faces.Finite) (e : Realization K ≃ₜ M) :
     K.toPreAbstractSimplicialComplex.IsPure d :=
-  isPure_of_isLocalHomologyManifoldAt not_isZero_ulift_int hfin
+  isPure_of_isLocalHomologyManifoldAt not_isZero_ulift_int.{w} hfin
     (isLocalHomologyManifoldAt_realization_of_homeomorph_chartedSpace
       (ModuleCat.of ℤ (ULift.{w} ℤ)) e)
 
@@ -1146,7 +1118,7 @@ theorem isPure_of_homeomorph_isHomologyManifold {d : ℕ} {ι M : Type w} [Topol
     {K : AbstractSimplicialComplex ι} (hfin : K.faces.Finite) (e : Realization K ≃ₜ M)
     (hM : TopologicalSpace.IsHomologyManifold d M) :
     K.toPreAbstractSimplicialComplex.IsPure d :=
-  isPure_of_isLocalHomologyManifoldAt not_isZero_ulift_int hfin
+  isPure_of_isLocalHomologyManifoldAt not_isZero_ulift_int.{w} hfin
     (fun x ↦ isLocalHomologyManifoldAt_ulift_int_iff.mpr
       (((PaperLib.Homeomorph.isHomologyManifold_iff e).mpr hM).2.2.2 x))
 

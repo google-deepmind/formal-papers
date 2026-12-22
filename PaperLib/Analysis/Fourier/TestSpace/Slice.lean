@@ -7,6 +7,7 @@ import PaperLib.Analysis.Sobolev.WeightedHardy
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 
 /-!
 # Jointly Measurable Slicewise Bochner–Fourier Transforms and Evolution Integrals
@@ -44,6 +45,12 @@ and the scalar $L^1$ variation-of-constants identity.
 ## Formalization notes
 
 None.
+
+## References
+
+* Jae-Hwan Choi, Ildoo Kim, *Well-Posedness for Cauchy Problems with Singular Time-Measurable
+  Pseudo-Differential Operators in Quasi-decreasing Weighted $\mathrm{L}_2$-Spaces*,
+  arXiv:2608.19717 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,7 +101,7 @@ private lemma exists_aestronglyMeasurable_prod_ae_eq_lp_of_bounded
   have hS_tendsto : ∀ t, Tendsto (fun n ↦ S n t) atTop (𝓝 (F t)) :=
     fun t ↦ hF.tendsto_approxBounded_of_norm_le (hF_le t)
   have hG_memLp : ∀ n, MemLp (G n) q (μ.prod ν) := fun n ↦ by
-    rw [memLp_iff, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm (hG_meas n)]
+    rw [memLp_iff_eLpNorm_of_ne_zero hq0, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm (hG_meas n)]
     have hbound : ∀ᵐ t ∂μ, ‖eLpNorm (fun x ↦ G n (t, x)) q ν‖ₑ ≤ ENNReal.ofReal M :=
       .of_forall fun t ↦ by
         rw [eNorm_eq_self, show eLpNorm (fun x ↦ G n (t, x)) q ν = ENNReal.ofReal ‖S n t‖ by

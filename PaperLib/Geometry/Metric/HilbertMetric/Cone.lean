@@ -72,6 +72,8 @@ Banach space.
 - K. Deimling, *Nonlinear Functional Analysis*, Springer, 1985, doi:10.1007/978-3-662-00547-7.
 - R. D. Nussbaum, *Hilbert's projective metric and iterated nonlinear maps*, Mem. Amer. Math. Soc.
   **75** (1988), no. 391, doi:10.1090/memo/0391.
+* Aleksandra Huczek, Andrzej Wiśnicki, *Wolff-Denjoy theorems in geodesic spaces*,
+  arXiv:2105.05509 (2021) (CC BY 4.0).
 
 ## Tags
 

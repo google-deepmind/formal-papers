@@ -72,6 +72,8 @@ Every result in this module is proved unconditionally under standard Lean axioms
   VIII, 2nd ed., Hermann, Paris, Ch. II, §§1–4, MR354618.
 - [K. Tent and M. Ziegler, *A Course in Model Theory*][Tent_Ziegler] (2012), Lecture Notes in
   Logic, Cambridge University Press, Ch. 1–2, doi:10.1017/cbo9781139015417.
+* Leo Gitin, *Undecidability of expansions of Laurent series fields by cyclic discrete
+  subgroups*, arXiv:2408.13900 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

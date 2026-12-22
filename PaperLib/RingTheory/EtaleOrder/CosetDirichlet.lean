@@ -44,6 +44,11 @@ series $\sum_{[w]} Q^{-v_F(w) s}$ in closed form via `EtaleOrder.finiteTateKerne
 - `thm:cd-coset-dirichlet-eval`: `IsNonarchimedeanLocalField.summable_cosetOrbit_cpow`,
   `EtaleOrder.mul_tsum_cosetOrbit_eq_aeval_finiteTateKernel`,
   `EtaleOrder.mul_tsum_cosetOrbit_padic_three_one_one`.
+
+## References
+
+* Malors Espinosa, *Zeta Functions of Certain Quadratic Orders*, arXiv:2402.08007 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -84,18 +89,18 @@ noncomputable instance instMulActionPrincipalUnitGroupCosetNonzero
     (D : ℕ) (z : 𝒪[F] ⧸ 𝓂[F] ^ D) :
     MulAction (𝓂[F] ^ D).principalUnitGroup (cosetNonzero F D z) where
   smul u w :=
-    ⟨(u.1 : 𝒪[F]) * w.1, mul_ne_zero u.1.ne_zero w.2.1, by
-      have hu1 : Ideal.Quotient.mk (𝓂[F] ^ D) (u.1 : 𝒪[F]) = 1 := by
+    ⟨(u.val : 𝒪[F]) * w.val, mul_ne_zero u.val.ne_zero w.property.1, by
+      have hu1 : Ideal.Quotient.mk (𝓂[F] ^ D) (u.val : 𝒪[F]) = 1 := by
         rw [← map_one (Ideal.Quotient.mk (𝓂[F] ^ D)), Ideal.Quotient.eq]
-        exact Ideal.mem_principalUnitGroup.mp u.2
-      rw [map_mul, hu1, one_mul, w.2.2]⟩
-  one_smul w := Subtype.ext (one_mul w.1)
-  mul_smul u v w := Subtype.ext (mul_assoc (u.1 : 𝒪[F]) (v.1 : 𝒪[F]) w.1)
+        exact Ideal.mem_principalUnitGroup.mp u.property
+      rw [map_mul, hu1, one_mul, w.property.2]⟩
+  one_smul w := Subtype.ext (one_mul w.val)
+  mul_smul u v w := Subtype.ext (mul_assoc (u.val : 𝒪[F]) (v.val : 𝒪[F]) w.val)
 
 @[simp, grind =]
 theorem val_smul_cosetNonzero {D : ℕ} {z : 𝒪[F] ⧸ 𝓂[F] ^ D}
     (u : (𝓂[F] ^ D).principalUnitGroup) (w : cosetNonzero F D z) :
-    (u • w).1 = (u.1 : 𝒪[F]) * w.1 :=
+    (u • w).val = (u.val : 𝒪[F]) * w.val :=
   rfl
 
 variable (F) in
@@ -103,22 +108,22 @@ variable (F) in
 $\mathcal{C}_{F, D}(z)$. -/
 noncomputable def cosetOrbitVal (D : ℕ) (z : 𝒪[F] ⧸ 𝓂[F] ^ D) :
     MulAction.orbitRel.Quotient (𝓂[F] ^ D).principalUnitGroup (cosetNonzero F D z) → ℕ :=
-  Quotient.lift (fun w : cosetNonzero F D z ↦ (IsDiscreteValuationRing.addVal 𝒪[F] w.1).toNat)
+  Quotient.lift (fun w : cosetNonzero F D z ↦ (IsDiscreteValuationRing.addVal 𝒪[F] w.val).toNat)
     fun w₁ w₂ h ↦ by
       obtain ⟨u, hu⟩ := h
-      have hval : w₁.1 = (u.1 : 𝒪[F]) * w₂.1 := (congrArg Subtype.val hu).symm
+      have hval : w₁.val = (u.val : 𝒪[F]) * w₂.val := (congrArg Subtype.val hu).symm
       rw [hval, IsDiscreteValuationRing.addVal_mul,
-        IsDiscreteValuationRing.addVal_eq_zero_of_unit u.1, zero_add]
+        IsDiscreteValuationRing.addVal_eq_zero_of_unit u.val, zero_add]
 
 @[simp, grind =]
 theorem cosetOrbitVal_mk (D : ℕ) (z : 𝒪[F] ⧸ 𝓂[F] ^ D) (w : cosetNonzero F D z) :
-    cosetOrbitVal F D z ⟦w⟧ = (IsDiscreteValuationRing.addVal 𝒪[F] w.1).toNat :=
+    cosetOrbitVal F D z ⟦w⟧ = (IsDiscreteValuationRing.addVal 𝒪[F] w.val).toNat :=
   rfl
 
 /-- Explicit representative formula for `IsNonarchimedeanLocalField.cosetOrbitVal`. -/
 theorem cosetOrbitVal_def (D : ℕ) (z : 𝒪[F] ⧸ 𝓂[F] ^ D)
     (o : MulAction.orbitRel.Quotient (𝓂[F] ^ D).principalUnitGroup (cosetNonzero F D z)) :
-    cosetOrbitVal F D z o = (IsDiscreteValuationRing.addVal 𝒪[F] o.out.1).toNat := by
+    cosetOrbitVal F D z o = (IsDiscreteValuationRing.addVal 𝒪[F] o.out.val).toNat := by
   conv_lhs => rw [← Quotient.out_eq o]
   rfl
 
@@ -182,27 +187,27 @@ private noncomputable def cosetOrbitEquivOfNeZero {D : ℕ} (hD : 1 ≤ D)
   let a : 𝒪[F] := Quotient.out z
   have ha_mk : Ideal.Quotient.mk (𝓂[F] ^ D) a = z := Ideal.Quotient.mk_out z
   have hw_val : ∀ w : cosetNonzero F D z,
-      (IsDiscreteValuationRing.addVal 𝒪[F] w.1).toNat = m := by
+      (IsDiscreteValuationRing.addVal 𝒪[F] w.val).toNat = m := by
     intro w
-    have hlt : IsDiscreteValuationRing.addVal 𝒪[F] w.1 < (D : ℕ∞) := by
+    have hlt : IsDiscreteValuationRing.addVal 𝒪[F] w.val < (D : ℕ∞) := by
       by_contra hge
-      have hmem : w.1 ∈ 𝓂[F] ^ D :=
+      have hmem : w.val ∈ 𝓂[F] ^ D :=
         TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal.mpr (not_lt.mp hge)
-      exact hz (w.2.2 ▸ Ideal.Quotient.eq_zero_iff_mem.mpr hmem)
-    exact (quotientTruncVal_mk_of_lt hlt).symm.trans (by rw [w.2.2])
+      exact hz (w.property.2 ▸ Ideal.Quotient.eq_zero_iff_mem.mpr hmem)
+    exact (quotientTruncVal_mk_of_lt hlt).symm.trans (by rw [w.property.2])
   let toTarget : cosetNonzero F D z →
       ↥((𝓂[F] ^ D).map (Ideal.Quotient.mk (𝓂[F] ^ (D + m)))) := fun w ↦
-    ⟨Ideal.Quotient.mk (𝓂[F] ^ (D + m)) (w.1 - a), by
+    ⟨Ideal.Quotient.mk (𝓂[F] ^ (D + m)) (w.val - a), by
       refine Ideal.mem_map_of_mem _ ?_
-      rw [← Ideal.Quotient.eq, w.2.2, ha_mk]⟩
+      rw [← Ideal.Quotient.eq, w.property.2, ha_mk]⟩
   let φ : MulAction.orbitRel.Quotient (𝓂[F] ^ D).principalUnitGroup (cosetNonzero F D z) →
       ↥((𝓂[F] ^ D).map (Ideal.Quotient.mk (𝓂[F] ^ (D + m)))) :=
     Quotient.lift toTarget fun w₁ w₂ h ↦ by
       obtain ⟨u, hu⟩ := h
-      have hrel : (u.1 : 𝒪[F]) * w₂.1 = w₁.1 := congrArg Subtype.val hu
-      have hmem : w₁.1 - w₂.1 ∈ 𝓂[F] ^ (D + m) := by
+      have hrel : (u.val : 𝒪[F]) * w₂.val = w₁.val := congrArg Subtype.val hu
+      have hmem : w₁.val - w₂.val ∈ 𝓂[F] ^ (D + m) := by
         rw [← hw_val w₂]
-        exact (mem_orbit_principalUnitGroup_iff hD w₂.2.1).mp ⟨u.1, u.2, hrel⟩
+        exact (mem_orbit_principalUnitGroup_iff hD w₂.property.1).mp ⟨u.val, u.property, hrel⟩
       apply Subtype.ext
       dsimp [toTarget]
       rw [Ideal.Quotient.eq]
@@ -211,12 +216,13 @@ private noncomputable def cosetOrbitEquivOfNeZero {D : ℕ} (hD : 1 ≤ D)
   · intro o₁ o₂ hφ
     induction o₁ using Quotient.inductionOn with | h w₁ =>
     induction o₂ using Quotient.inductionOn with | h w₂ =>
-    have hsub : (w₁.1 - a) - (w₂.1 - a) ∈ 𝓂[F] ^ (D + m) :=
+    have hsub : (w₁.val - a) - (w₂.val - a) ∈ 𝓂[F] ^ (D + m) :=
       Ideal.Quotient.eq.mp (congrArg Subtype.val hφ)
-    have hw12 : w₁.1 - w₂.1 ∈ 𝓂[F] ^ (D + (IsDiscreteValuationRing.addVal 𝒪[F] w₂.1).toNat) := by
+    have hw12 : w₁.val - w₂.val ∈ 𝓂[F] ^ (D +
+        (IsDiscreteValuationRing.addVal 𝒪[F] w₂.val).toNat) := by
       rw [hw_val w₂]
       simpa using hsub
-    obtain ⟨u, hu_mem, hu_eq⟩ := (mem_orbit_principalUnitGroup_iff hD w₂.2.1).mpr hw12
+    obtain ⟨u, hu_mem, hu_eq⟩ := (mem_orbit_principalUnitGroup_iff hD w₂.property.1).mpr hw12
     exact Quotient.sound ⟨⟨u, hu_mem⟩, Subtype.ext hu_eq⟩
   · rintro ⟨y, hy⟩
     obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective y
@@ -242,7 +248,7 @@ private lemma exists_cosetOrbitZeroEquiv {D : ℕ} (hD : 1 ≤ D) :
   have hϖ_mem : ϖ ∈ 𝓂[F] := hϖ.maximalIdeal_eq ▸ Ideal.mem_span_singleton_self ϖ
   have hsurj : Function.Surjective (Units.map (Ideal.Quotient.mk (𝓂[F] ^ D)).toMonoidHom) :=
     Ideal.unitsMap_quotientMk_surjective
-      ((Ideal.pow_le_self (by omega)).trans (IsLocalRing.jacobson_eq_maximalIdeal ⊥ bot_ne_top).ge)
+      ((Ideal.pow_le_self (by omega)).trans (IsLocalRing.ringJacobson_eq_maximalIdeal 𝒪[F]).ge)
   let redHom : 𝒪[F]ˣ →* (𝒪[F] ⧸ 𝓂[F] ^ D)ˣ :=
     Units.map (Ideal.Quotient.mk (𝓂[F] ^ D)).toMonoidHom
   let liftUnit : (𝒪[F] ⧸ 𝓂[F] ^ D)ˣ → 𝒪[F]ˣ := fun v ↦ (hsurj v).choose
@@ -271,25 +277,25 @@ private lemma exists_cosetOrbitZeroEquiv {D : ℕ} (hD : 1 ≤ D) :
         omega
       subst hn
       obtain ⟨g, hg⟩ := Quotient.exact h
-      have hmul_eq : (g.1 : 𝒪[F]) * ((liftUnit v₂ : 𝒪[F]) * ϖ ^ (D + n₁)) =
+      have hmul_eq : (g.val : 𝒪[F]) * ((liftUnit v₂ : 𝒪[F]) * ϖ ^ (D + n₁)) =
           (liftUnit v₁ : 𝒪[F]) * ϖ ^ (D + n₁) := congrArg Subtype.val hg
       rw [← mul_assoc] at hmul_eq
-      have hgu : g.1 * liftUnit v₂ = liftUnit v₁ :=
+      have hgu : g.val * liftUnit v₂ = liftUnit v₁ :=
         Units.ext (mul_right_cancel₀ (pow_ne_zero (D + n₁) hϖ.ne_zero) hmul_eq)
-      have hg_ker : redHom g.1 = 1 := by
+      have hg_ker : redHom g.val = 1 := by
         rw [← MonoidHom.mem_ker, ← Ideal.principalUnitGroup_eq_ker_unitsMap]
-        exact g.2
+        exact g.property
       have hv_eq : v₁ = v₂ := by
         calc v₁ = redHom (liftUnit v₁) := (hlift v₁).symm
-          _ = redHom (g.1 * liftUnit v₂) := by rw [hgu]
-          _ = redHom g.1 * redHom (liftUnit v₂) := map_mul redHom _ _
+          _ = redHom (g.val * liftUnit v₂) := by rw [hgu]
+          _ = redHom g.val * redHom (liftUnit v₂) := map_mul redHom _ _
           _ = v₂ := by rw [hg_ker, one_mul, hlift v₂]
       exact Prod.ext rfl hv_eq
     · intro o
       induction o using Quotient.inductionOn with | h w =>
-      obtain ⟨k, u, hw_eq⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible w.2.1 hϖ
+      obtain ⟨k, u, hw_eq⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible w.property.1 hϖ
       have hk_ge : D ≤ k := by
-        have hmem : w.1 ∈ 𝓂[F] ^ D := Ideal.Quotient.eq_zero_iff_mem.mp w.2.2
+        have hmem : w.val ∈ 𝓂[F] ^ D := Ideal.Quotient.eq_zero_iff_mem.mp w.property.2
         rw [hw_eq, TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal,
           IsDiscreteValuationRing.addVal_def' u hϖ k] at hmem
         exact_mod_cast hmem
@@ -302,7 +308,7 @@ private lemma exists_cosetOrbitZeroEquiv {D : ℕ} (hD : 1 ≤ D) :
           ⟦mkElem (k - D) (liftUnit v)⟧ :=
         Quotient.sound ⟨⟨u * (liftUnit v)⁻¹, hg_mem⟩, Subtype.ext <| by
           change ((u * (liftUnit v)⁻¹ : 𝒪[F]ˣ) : 𝒪[F]) *
-            ((liftUnit v : 𝒪[F]) * ϖ ^ (D + (k - D))) = w.1
+            ((liftUnit v : 𝒪[F]) * ϖ ^ (D + (k - D))) = w.val
           rw [Nat.add_sub_of_le hk_ge, Units.val_mul, mul_assoc,
             ← mul_assoc _ (liftUnit v : 𝒪[F]), Units.inv_mul, one_mul, hw_eq]⟩
       exact ⟨(k - D, v), hrel.symm⟩
@@ -344,7 +350,7 @@ private lemma natCast_pow_cpow_inv {n : ℕ} (hn : 0 < n) (k : ℕ) (s : ℂ) :
       Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hn_real.ne'),
       ← Complex.ofReal_log hnk_real.le, ← Complex.ofReal_log hn_real.le, Real.log_pow]
     push_cast
-    rw [mul_assoc, Complex.exp_nat_mul]
+    rw [mul_assoc, Complex.exp_natCast_mul]
   rw [hpow, inv_pow]
 
 /-- Helper rewriting `((n : ℂ) ^ s)⁻¹ = (n : ℂ) ^ (-s)`. -/
@@ -479,12 +485,12 @@ theorem mul_tsum_cosetOrbit_eq_aeval_finiteTateKernel {D : ℕ} (hD : 1 ≤ D)
       intro o
       induction o using Quotient.inductionOn with | h w =>
       rw [cosetOrbitVal_mk]
-      have hlt : IsDiscreteValuationRing.addVal 𝒪[F] w.1 < (D : ℕ∞) := by
+      have hlt : IsDiscreteValuationRing.addVal 𝒪[F] w.val < (D : ℕ∞) := by
         by_contra hge
-        have hmem : w.1 ∈ 𝓂[F] ^ D :=
+        have hmem : w.val ∈ 𝓂[F] ^ D :=
           TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal.mpr (not_lt.mp hge)
-        exact hz (w.2.2 ▸ Ideal.Quotient.eq_zero_iff_mem.mpr hmem)
-      exact (quotientTruncVal_mk_of_lt hlt).symm.trans (by rw [w.2.2])
+        exact hz (w.property.2 ▸ Ideal.Quotient.eq_zero_iff_mem.mpr hmem)
+      exact (quotientTruncVal_mk_of_lt hlt).symm.trans (by rw [w.property.2])
     have hcard_orb : Fintype.card (MulAction.orbitRel.Quotient
         (𝓂[F] ^ D).principalUnitGroup (cosetNonzero F D z)) = (Nat.card 𝓀[F]) ^ m := by
       rw [← Nat.card_eq_fintype_card, Nat.card_congr e,

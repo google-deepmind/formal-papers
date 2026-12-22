@@ -44,6 +44,11 @@ functionals `x ↦ A.homogForm x - lam * (x ⬝ᵥ x) ^ (m / 2)` and
   `identity 4 2` (`minZEigenvalue_identity_four_two`, `minHEigenvalue_identity_four_two`,
   `minZEigenvalue_lt_minHEigenvalue_identity_four_two`,
   `exists_isZEigenvalue_not_isHEigenvalue_four_two`).
+
+## References
+
+* Maolin Che, Liqun Qi, Yimin Wei, *Positive Definite Tensors to Nonlinear Complementarity
+  Problems*, arXiv:1501.02546 (2015) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

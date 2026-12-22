@@ -766,17 +766,18 @@ abbrev twoIntIdeal : Ideal ℤ := Ideal.span {(2 : ℤ)}
 
 /-- Right `ℤ`-module structure (`Module ℤᵐᵒᵖ`) on `2ℤ`. -/
 scoped instance instModuleOpTwoIntIdeal : Module ℤᵐᵒᵖ ↥twoIntIdeal :=
-  let _ : SMul ℤᵐᵒᵖ ↥twoIntIdeal := ⟨fun a x ↦ ⟨x.1 * a.unop, twoIntIdeal.mul_mem_right a.unop x.2⟩⟩
+  let _ : SMul ℤᵐᵒᵖ ↥twoIntIdeal :=
+      ⟨fun a x ↦ ⟨x.val * a.unop, twoIntIdeal.mul_mem_right a.unop x.property⟩⟩
   Function.Injective.module ℤᵐᵒᵖ twoIntIdeal.subtype.toAddMonoidHom Subtype.val_injective
     (fun _ _ ↦ rfl)
 
 /-- Scalar tower `ℤ → ℤᵐᵒᵖ → ↥twoIntIdeal`. -/
 scoped instance instIsScalarTowerOpTwoIntIdeal : IsScalarTower ℤ ℤᵐᵒᵖ ↥twoIntIdeal where
-  smul_assoc r a x := Subtype.ext (mul_smul_comm r x.1 a.unop)
+  smul_assoc r a x := Subtype.ext (mul_smul_comm r x.val a.unop)
 
 /-- Commutativity between left and right `ℤ`-actions on `↥twoIntIdeal`. -/
 scoped instance instSMulCommClassTwoIntIdeal : SMulCommClass ℤ ℤᵐᵒᵖ ↥twoIntIdeal where
-  smul_comm a b x := Subtype.ext (mul_assoc a x.1 b.unop).symm
+  smul_comm a b x := Subtype.ext (mul_assoc a x.val b.unop).symm
 
 /-- Nontriviality of `2ℤ`. -/
 scoped instance instNontrivialTwoIntIdeal : Nontrivial ↥twoIntIdeal :=
@@ -792,32 +793,32 @@ scoped instance instFaithfulSMulTwoIntIdeal : FaithfulSMul ℤ ↥twoIntIdeal wh
 /-- `ℤ`-linear equivalence `ℤ ≃ₗ[ℤ] ↥twoIntIdeal` sending `n ↦ 2 * n`. -/
 def intEquivTwoIntIdeal : ℤ ≃ₗ[ℤ] ↥twoIntIdeal where
   toFun n := ⟨2 * n, Ideal.mem_span_singleton.mpr ⟨n, rfl⟩⟩
-  invFun x := x.1 / 2
+  invFun x := x.val / 2
   left_inv n := Int.mul_ediv_cancel_left n (by decide : (2 : ℤ) ≠ 0)
   right_inv x := Subtype.ext <| by
-    obtain ⟨k, hk⟩ := Ideal.mem_span_singleton.mp x.2; change 2 * (x.1 / 2) = x.1; omega
+    obtain ⟨k, hk⟩ := Ideal.mem_span_singleton.mp x.property; change 2 * (x.val / 2) = x.val; omega
   map_add' m n := Subtype.ext (mul_add 2 m n)
   map_smul' r n := Subtype.ext <| by change 2 * (r * n) = r * (2 * n); ring
 
 /-- Multiplication Morita pairing `(ℤ, ℤ, 2ℤ, ℤ, μ, τ)` over `ℤ`. -/
 def twoIntMoritaPairing : MoritaPairing ℤ ℤ ℤ ↥twoIntIdeal ℤ where
   fstPairing :=
-    { toFun := fun x ↦ ⟨⟨fun y ↦ x.1 * y, mul_add x.1⟩, fun r y ↦ mul_smul_comm r x.1 y⟩,
-      map_add' := fun x₁ x₂ ↦ LinearMap.ext fun y ↦ add_mul x₁.1 x₂.1 y,
-      map_smul' := fun r x ↦ LinearMap.ext fun y ↦ smul_mul_assoc r x.1 y }
+    { toFun := fun x ↦ ⟨⟨fun y ↦ x.val * y, mul_add x.val⟩, fun r y ↦ mul_smul_comm r x.val y⟩,
+      map_add' := fun x₁ x₂ ↦ LinearMap.ext fun y ↦ add_mul x₁.val x₂.val y,
+      map_smul' := fun r x ↦ LinearMap.ext fun y ↦ smul_mul_assoc r x.val y }
   sndPairing :=
-    { toFun := fun y ↦ ⟨⟨fun x ↦ y * x.1, fun x₁ x₂ ↦ mul_add y x₁.1 x₂.1⟩,
-        fun r x ↦ mul_smul_comm r y x.1⟩,
-      map_add' := fun y₁ y₂ ↦ LinearMap.ext fun x ↦ add_mul y₁ y₂ x.1,
-      map_smul' := fun r y ↦ LinearMap.ext fun x ↦ smul_mul_assoc r y x.1 }
-  fstPairing_smul_left a x y := mul_assoc a x.1 y
-  fstPairing_smul_right a x y := (mul_assoc x.1 y a).symm
-  fstPairing_balance b x y := mul_assoc x.1 b y
-  sndPairing_smul_left b y x := mul_assoc b y x.1
-  sndPairing_smul_right b y x := (mul_assoc y x.1 b).symm
-  sndPairing_balance a y x := mul_assoc y a x.1
-  fstPairing_smul_eq_sndPairing x x' y := Subtype.ext (mul_assoc x.1 y x'.1)
-  sndPairing_smul_eq_fstPairing y y' x := mul_assoc y x.1 y'
+    { toFun := fun y ↦ ⟨⟨fun x ↦ y * x.val, fun x₁ x₂ ↦ mul_add y x₁.val x₂.val⟩,
+        fun r x ↦ mul_smul_comm r y x.val⟩,
+      map_add' := fun y₁ y₂ ↦ LinearMap.ext fun x ↦ add_mul y₁ y₂ x.val,
+      map_smul' := fun r y ↦ LinearMap.ext fun x ↦ smul_mul_assoc r y x.val }
+  fstPairing_smul_left a x y := mul_assoc a x.val y
+  fstPairing_smul_right a x y := (mul_assoc x.val y a).symm
+  fstPairing_balance b x y := mul_assoc x.val b y
+  sndPairing_smul_left b y x := mul_assoc b y x.val
+  sndPairing_smul_right b y x := (mul_assoc y x.val b).symm
+  sndPairing_balance a y x := mul_assoc y a x.val
+  fstPairing_smul_eq_sndPairing x x' y := Subtype.ext (mul_assoc x.val y x'.val)
+  sndPairing_smul_eq_fstPairing y y' x := mul_assoc y x.val y'
 
 /-- `(1 : ℤ) ∉ twoIntMoritaPairing.fstTraceIdeal`, since every elementary pairing is even. -/
 theorem one_notMem_fstTraceIdeal_twoIntMoritaPairing :
@@ -825,7 +826,7 @@ theorem one_notMem_fstTraceIdeal_twoIntMoritaPairing :
   rw [twoIntMoritaPairing.mem_fstTraceIdeal_iff]
   rintro ⟨n, p, q, hsum⟩
   have hdvd : (2 : ℤ) ∣ ∑ i, twoIntMoritaPairing.fstPairing (p i) (q i) :=
-    Finset.dvd_sum fun i _ ↦ dvd_mul_of_dvd_left (Ideal.mem_span_singleton.mp (p i).2) (q i)
+    Finset.dvd_sum fun i _ ↦ dvd_mul_of_dvd_left (Ideal.mem_span_singleton.mp (p i).property) (q i)
   rw [hsum] at hdvd; omega
 
 /-- `(1 : ℤ) ∉ twoIntMoritaPairing.sndTraceIdeal`. -/
@@ -833,7 +834,7 @@ theorem one_notMem_sndTraceIdeal_twoIntMoritaPairing :
     (1 : ℤ) ∉ twoIntMoritaPairing.sndTraceIdeal := by
   rw [twoIntMoritaPairing.mem_sndTraceIdeal_iff]; rintro ⟨_, q, p, hsum⟩
   have hdvd : (2 : ℤ) ∣ ∑ j, twoIntMoritaPairing.sndPairing (q j) (p j) :=
-    Finset.dvd_sum fun j _ ↦ dvd_mul_of_dvd_right (Ideal.mem_span_singleton.mp (p j).2) (q j)
+    Finset.dvd_sum fun j _ ↦ dvd_mul_of_dvd_right (Ideal.mem_span_singleton.mp (p j).property) (q j)
   rw [hsum] at hdvd; omega
 
 /-- `twoIntMoritaPairing` is not strict despite `2ℤ` and `ℤ` being faithful free `ℤ`-modules. -/

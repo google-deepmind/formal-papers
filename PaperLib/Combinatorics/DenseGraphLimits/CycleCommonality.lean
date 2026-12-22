@@ -42,6 +42,11 @@ Sidorenko's theorem that every cycle graph `cycleGraph k` (`3 ≤ k`) is common:
   `DenseGraphLimits.isRegularOf_zero_halfIntervalAlternatingKernel`,
   `DenseGraphLimits.kernelHomDensity_cycleGraph_halfIntervalAlternatingKernel`
 - `SimpleGraph.isCommon_cycleGraph`
+
+## References
+
+* Natalie Behague, Natasha Morrison, Jonathan A. Noel, *Common pairs of graphs*,
+  arXiv:2208.02045 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -296,14 +301,14 @@ private def halfPartition (x : I) : Fin 2 :=
 
 private lemma measurable_halfPartition : Measurable halfPartition :=
   Measurable.ite
-    (measurableSet_le continuous_subtype_val.measurable measurable_const)
+    (measurableSet_le continuous_subtypeVal.measurable measurable_const)
     measurable_const measurable_const
 
 private lemma volume_Iic_half :
     (volume : Measure I) {x : I | (x : ℝ) ≤ 1 / 2} = (1 / 2 : ENNReal) := by
   have hreal : ((volume : Measure I) {x : I | (x : ℝ) ≤ 1 / 2}).toReal = 1 / 2 := by
     have hs : MeasurableSet {x : I | (x : ℝ) ≤ 1 / 2} :=
-      measurableSet_le continuous_subtype_val.measurable measurable_const
+      measurableSet_le continuous_subtypeVal.measurable measurable_const
     have hind : ∀ x : I, Set.indicator {x : I | (x : ℝ) ≤ 1 / 2} (1 : I → ℝ) x =
         if (x : ℝ) ≤ 1 / 2 then (1 : ℝ) else 0 := fun x ↦ by
       simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
@@ -361,7 +366,7 @@ private lemma measurePreserving_halfPartition :
       ext x
       simp [halfPartition]
     have hs : MeasurableSet {x : I | (x : ℝ) ≤ 1 / 2} :=
-      measurableSet_le continuous_subtype_val.measurable measurable_const
+      measurableSet_le continuous_subtypeVal.measurable measurable_const
     rw [hpre, measure_compl hs (measure_ne_top _ _), measure_univ, volume_Iic_half]
     norm_num
 

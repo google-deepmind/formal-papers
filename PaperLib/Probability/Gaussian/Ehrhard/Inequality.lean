@@ -32,6 +32,11 @@ counterexamples.
   `PaperLib.ProbabilityTheory.IsGaussian.measureReal_vadd_le_of_convex_symmetric`.
 - `PaperLib.ProbabilityTheory.stdGaussian_ehrhard_halfLine_eq`,
   `PaperLib.ProbabilityTheory.not_ehrhard_of_not_mem_Icc`.
+
+## References
+
+* Colin B. Fogarty, *Gaussian comparison above the median*, arXiv:2607.06874 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -31,6 +31,11 @@ of line--convex-hull incidences across partition pairs, and an averaging / Marko
   explicit constant $18 (64 K_{\mathrm{cross}}^2 + 16 K_{\mathrm{cut}})$ in the vertex threshold.
 * `PaperLib.SimpleGraph.exists_separated_avoidanceDefect_le_of_card_ge`: Pach--Rubin--Tardos
   separated low-avoidance-defect dense bipartite extraction theorem.
+
+## References
+
+* Tim Gehrunger, *Linear crossing families via dual levels*, arXiv:2609.29449 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,7 +69,7 @@ private lemma delta_lt_half_of_dense_pos {V : Type*} [Fintype V] (G : SimpleGrap
   have hdeg : 2 * G.edgeFinset.card ≤ Fintype.card V * (Fintype.card V - 1) := by
     rw [← h2]
     exact (Finset.sum_le_sum fun v _ ↦
-      Nat.le_pred_of_lt (G.degree_lt_card_verts v)).trans_eq (by simp [smul_eq_mul])
+      Nat.le_pred_of_lt (G.degree_lt_card_verts v)).trans_eq (by simp)
   have hreal : (2 : ℝ) * G.edgeFinset.card < (Fintype.card V : ℝ) ^ 2 := by
     exact_mod_cast (by
       rw [sq]
@@ -93,15 +98,16 @@ private lemma isInGeneralPositionSet_image {V : Type*} (p : V → EuclideanSpace
   have ht_card : t.card ≤ 2 + 1 := by
     rw [← Finset.card_image_of_injective t hp_inj, ht_img]
     exact hs_card
-  have haf : AffineIndependent ℝ (fun v : t ↦ p v.1) := hp t ht_card
+  have haf : AffineIndependent ℝ (fun v : t ↦ p v.val) := hp t ht_card
   have hpick (x : EuclideanSpace ℝ (Fin 2)) (hx : x ∈ s) : ∃ v ∈ t, p v = x := by
     obtain ⟨v, hvX, hvx⟩ := Finset.mem_image.mp (hs hx)
     exact ⟨v, Finset.mem_filter.mpr ⟨hvX, hvx ▸ hx⟩, hvx⟩
-  let f : s → t := fun x ↦ ⟨(hpick x.1 x.2).choose, (hpick x.1 x.2).choose_spec.1⟩
-  have hf_val (x : s) : p (f x).1 = x.1 := (hpick x.1 x.2).choose_spec.2
+  let f : s → t := fun x ↦
+    ⟨(hpick x.val x.property).choose, (hpick x.val x.property).choose_spec.1⟩
+  have hf_val (x : s) : p (f x).val = x.val := (hpick x.val x.property).choose_spec.2
   have hinj : Function.Injective f := fun x y hxy ↦
-    Subtype.ext ((hf_val x).symm.trans ((congrArg (fun v : t ↦ p v.1) hxy).trans (hf_val y)))
-  have hcomp : (fun v : t ↦ p v.1) ∘ (⟨f, hinj⟩ : s ↪ t) = Subtype.val := by
+    Subtype.ext ((hf_val x).symm.trans ((congrArg (fun v : t ↦ p v.val) hxy).trans (hf_val y)))
+  have hcomp : (fun v : t ↦ p v.val) ∘ (⟨f, hinj⟩ : s ↪ t) = Subtype.val := by
     funext x
     exact hf_val x
   rw [← hcomp]

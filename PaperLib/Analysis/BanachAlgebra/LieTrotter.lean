@@ -63,6 +63,11 @@ at `0` with velocity `L.sum`, the analytic series for `NormedSpace.log` gives Fr
   `Matrix.exists_fin_two_noncommute_exp_mul_ne_exp_add`,
   `Matrix.matrix_fin_two_frobenius_norm_one_gt_one_trotter`: concrete `2 × 2` noncommuting
   single-step sharpness witness and `‖1‖ > 1` Frobenius compatibility witness.
+
+## References
+
+* Weiqi Jiang, *Discrete Concavity of Token-Graph Spectral Radii via Lorentzian Semigroups*,
+  arXiv:2609.25037 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

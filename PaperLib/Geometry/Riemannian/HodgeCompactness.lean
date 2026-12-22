@@ -10,7 +10,8 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 
 import Mathlib.Algebra.Order.Chebyshev
 import PaperLib.Analysis.Pseudodifferential.SobolevCalculus.Elliptic
-import TauCeti.Analysis.Sobolev.BesselPotential.Rellich
+import TauCeti.Analysis.Sobolev.BesselPotential.MatrixMultiplier
+import TauCeti.Analysis.Sobolev.BesselPotential.Rellich.Basic
 
 /-!
 # Compactness of the Hodge Inclusion `HodgeH1 → HodgeL2`
@@ -99,17 +100,8 @@ theorem smulLeftCLM_toBesselPotentialSpaceCLM (s : ℝ) (φ : 𝓢(CoordinateSpa
     (u : 𝓢(CoordinateSpace m, FormFiber m k)) :
     BesselPotentialSpace.smulLeftCLM s φ (SchwartzMap.toBesselPotentialSpaceCLM s 2 u) =
       SchwartzMap.toBesselPotentialSpaceCLM s 2
-        (SchwartzMap.smulLeftCLM (FormFiber m k) (φ : CoordinateSpace m → ℂ) u) := by
-  apply BesselPotentialSpace.ext
-  refine DFunLike.ext _ _ fun ψ ↦ ?_
-  rw [BesselPotentialSpace.toDistr_smulLeftCLM, TemperedDistribution.smulLeftCLM_apply_apply,
-    SchwartzMap.toDistr_toBesselPotentialSpaceCLM, SchwartzMap.toDistr_toBesselPotentialSpaceCLM,
-    SchwartzMap.toTemperedDistributionCLM_apply_apply volume,
-    SchwartzMap.toTemperedDistributionCLM_apply_apply volume]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  dsimp only
-  rw [SchwartzMap.smulLeftCLM_apply_apply φ.hasTemperateGrowth,
-    SchwartzMap.smulLeftCLM_apply_apply φ.hasTemperateGrowth, smul_eq_mul, mul_comm, mul_smul]
+        (SchwartzMap.smulLeftCLM (FormFiber m k) (φ : CoordinateSpace m → ℂ) u) :=
+  BesselPotentialSpace.smulLeftCLM_toBesselPotentialSpaceCLM φ u
 
 theorem norm_fiberRe_le (z : FormFiber m k) : ‖fiberRe m k z‖ ≤ ‖z‖ := by
   rw [pi_norm_le_iff_of_nonneg (norm_nonneg z)]
@@ -140,7 +132,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 def weightSchwartz (c : HodgeChart I o) (hkl : k + l = m) (φ : SmoothForm I M ℝ k) :
     𝓢(CoordinateSpace m, FormFiber m k) :=
   HasCompactSupport.toSchwartzMap
-    (f := fun y ↦ bumpLoc c y • realToFiber m k (c.weightMat k y (c.formInBall φ.1 y)))
+    (f := fun y ↦ bumpLoc c y • realToFiber m k (c.weightMat k y (c.formInBall φ.val y)))
     ((bumpLoc c).hasCompactSupport.smul_right)
     (by
       refine contDiff_bump_smul (bumpLoc c) (R := c.R)
@@ -152,7 +144,7 @@ def weightSchwartz (c : HodgeChart I o) (hkl : k + l = m) (φ : SmoothForm I M �
 theorem weightSchwartz_apply (c : HodgeChart I o) (hkl : k + l = m) (φ : SmoothForm I M ℝ k)
     (y : CoordinateSpace m) :
     weightSchwartz c hkl φ y =
-      bumpLoc c y • realToFiber m k (c.weightMat k y (c.formInBall φ.1 y)) :=
+      bumpLoc c y • realToFiber m k (c.weightMat k y (c.formInBall φ.val y)) :=
   HasCompactSupport.toSchwartzMap_toFun _ _ y
 
 /-- On `coordSchwartz c (bumpBlend c)`, the Sobolev quantization `Op_s(c.localSymbol hkl)` equals
@@ -192,14 +184,14 @@ omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 theorem formInBall_testForm (c : HodgeChart I o) (T : FormFiber m k →L[ℝ] (FormIdx m k → ℝ))
     (v : 𝓢(CoordinateSpace m, FormFiber m k)) {y : CoordinateSpace m}
     (hy : y ∈ Metric.closedBall c.center (c.R / 2)) :
-    c.formInBall (testForm c T v).1 y = bumpLoc c y • T (v y) :=
+    c.formInBall (testForm c T v).val y = bumpLoc c y • T (v y) :=
   c.formInBall_coordToForm (bumpBlend c) _ _ _ (by rw [bumpBlend_rIn]; exact hy)
 
 omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 theorem tsupport_testForm_subset (c : HodgeChart I o) (T : FormFiber m k →L[ℝ] (FormIdx m k → ℝ))
     (v : 𝓢(CoordinateSpace m, FormFiber m k)) :
-    _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (testForm c T v).1 ⊆
+    _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (testForm c T v).val ⊆
       c.toManifold '' Metric.closedBall c.center (7 * c.R / 16) := by
   refine c.tsupport_coordToForm_subset (bumpBlend c) _ _ _ (by linarith [c.hR_pos]) ?_
   refine (tsupport_smul_subset_left (bumpLoc c) _).trans ?_
@@ -214,56 +206,56 @@ private theorem hodgeInner_le_of_pointwise_h1_bound [MeasurableSpace E] [BorelSp
     (hc_hi : ∀ y ∈ Metric.closedBall c.center r, ∀ w : FormIdx m p → ℝ,
       ∑ s : FormIdx m p, w s * c.weightMat p y w s ≤ c_hi * ∑ s : FormIdx m p, w s ^ 2)
     (α : SmoothForm I M ℝ p) (v : 𝓢(CoordinateSpace m, FormFiber m k))
-    (hsupp : _root_.tsupport (α := E [⋀^Fin p]→L[ℝ] ℝ) α.1 ⊆
+    (hsupp : _root_.tsupport (α := E [⋀^Fin p]→L[ℝ] ℝ) α.val ⊆
       c.toManifold '' Metric.closedBall c.center r)
     (hpt : ∀ y ∈ Metric.closedBall c.center r,
-      ∑ s : FormIdx m p, c.formInBall α.1 y s ^ 2 ≤
+      ∑ s : FormIdx m p, c.formInBall α.val y s ^ 2 ≤
         C₀ * (‖v y‖ ^ 2 +
           ∑ j : Fin m, ‖fderiv ℝ (v : CoordinateSpace m → FormFiber m k) y
             (EuclideanSpace.single j 1)‖ ^ 2)) :
     hodgeInner o α α ≤
       c_hi * C₀ * (1 + m * (2 * π) ^ 2) * ‖SchwartzMap.toBesselPotentialSpaceCLM 1 2 v‖ ^ 2 := by
   have hsupp_top : _root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ)
-      (fun x ↦ alternatingFormInner (TangentSpace I x) p (α.1 x) (α.1 x) •
+      (fun x ↦ alternatingFormInner (TangentSpace I x) p (α.val x) (α.val x) •
         riemannianVolumeForm o x) ⊆ c.toManifold '' Metric.closedBall c.center r := by
     refine (_root_.tsupport_smul_subset_left _ _).trans ?_
     refine (closure_mono fun x hx ↦ ?_).trans hsupp
     intro h0
     apply hx
-    change alternatingFormInner (TangentSpace I x) p (α.1 x) (α.1 x) = 0
-    rw [show α.1 x = 0 from h0]
+    change alternatingFormInner (TangentSpace I x) p (α.val x) (α.val x) = 0
+    rw [show α.val x = 0 from h0]
     exact LinearMap.map_zero _
   have hzero_out : ∀ y, y ∉ Metric.closedBall c.center r →
-      ∑ s : FormIdx m p, c.formInBall α.1 y s * c.weightMat p y (c.formInBall α.1 y) s = 0 := by
+      ∑ s : FormIdx m p, c.formInBall α.val y s * c.weightMat p y (c.formInBall α.val y) s = 0 := by
     intro y hy
     by_cases hy2 : y ∈ Metric.closedBall c.center c.R
-    · have hα0 : α.1 (c.toManifold y) = 0 := by
+    · have hα0 : α.val (c.toManifold y) = 0 := by
         by_contra hne
         obtain ⟨y', hy', heq⟩ := hsupp (_root_.subset_tsupport (α := E [⋀^Fin p]→L[ℝ] ℝ) _ hne)
         have hy'2 : y' ∈ Metric.closedBall c.center c.R :=
           Metric.closedBall_subset_closedBall hr.le hy'
         exact hy ((c.toManifold_injOn hy'2 hy2 heq) ▸ hy')
-      rw [c.formInBall_eq_fiberEquiv α.1 hy2, hα0, map_zero]
+      rw [c.formInBall_eq_fiberEquiv α.val hy2, hα0, map_zero]
       simp
     · rw [c.weightMat_of_notMem p hy2]
       simp
   have hint_lhs : Integrable (fun y ↦ ∑ s : FormIdx m p,
-      c.formInBall α.1 y s * c.weightMat p y (c.formInBall α.1 y) s) := by
+      c.formInBall α.val y s * c.weightMat p y (c.formInBall α.val y) s) := by
     refine Continuous.integrable_of_hasCompactSupport ?_ ?_
     · rw [continuous_iff_continuousAt]
       intro y
       by_cases hy : y ∈ Metric.ball c.center c.R
-      · have hαc : ContinuousAt (c.formInBall α.1) y :=
+      · have hαc : ContinuousAt (c.formInBall α.val) y :=
           (c.contDiffOn_formInBall α).continuousOn.continuousAt
             (Metric.isOpen_ball.mem_nhds hy)
         have hterm : ∀ s : FormIdx m p, ContinuousAt (fun z ↦
-            c.formInBall α.1 z s * c.weightMat p z (c.formInBall α.1 z) s) y := fun s ↦
+            c.formInBall α.val z s * c.weightMat p z (c.formInBall α.val z) s) y := fun s ↦
           ContinuousAt.fun_mul (((continuous_apply s).continuousAt).comp hαc)
             (((continuous_apply s).continuousAt).comp
               (((c.contDiffOn_weightMat hpq).continuousOn.continuousAt
                 (Metric.isOpen_ball.mem_nhds hy)).clm_apply hαc))
         change ContinuousAt (fun z ↦ ∑ s ∈ (Finset.univ : Finset (FormIdx m p)),
-          c.formInBall α.1 z s * c.weightMat p z (c.formInBall α.1 z) s) y
+          c.formInBall α.val z s * c.weightMat p z (c.formInBall α.val z) s) y
         refine Finset.induction_on (Finset.univ : Finset (FormIdx m p)) ?_ ?_
         · simpa using (continuousAt_const (y := (0 : ℝ)))
         · intro s t hst ih
@@ -280,7 +272,7 @@ private theorem hodgeInner_le_of_pointwise_h1_bound [MeasurableSpace E] [BorelSp
           by_contra hnot
           exact hy (hzero_out y hnot)
   have hint_v : Integrable (fun y ↦ ‖v y‖ ^ 2) :=
-    (v.memLp 2).integrable_norm_pow two_ne_zero
+    (v.memLp 2 two_ne_zero).integrable_norm_pow two_ne_zero
   have hint_dv : ∀ j : Fin m, Integrable (fun y ↦
       ‖fderiv ℝ (v : CoordinateSpace m → FormFiber m k) y (EuclideanSpace.single j 1)‖ ^ 2) := by
     intro j
@@ -290,8 +282,8 @@ private theorem hodgeInner_le_of_pointwise_h1_bound [MeasurableSpace E] [BorelSp
       funext y
       rw [SchwartzMap.lineDerivOp_apply_eq_fderiv]
     rw [hEq]
-    exact ((LineDeriv.lineDerivOp (EuclideanSpace.single j (1 : ℝ)) v).memLp 2).integrable_norm_pow
-      two_ne_zero
+    exact ((LineDeriv.lineDerivOp (EuclideanSpace.single j (1 : ℝ)) v).memLp 2
+      two_ne_zero).integrable_norm_pow two_ne_zero
   have hint_rhs : Integrable (fun y ↦ c_hi * C₀ * (‖v y‖ ^ 2 +
       ∑ j : Fin m, ‖fderiv ℝ (v : CoordinateSpace m → FormFiber m k) y
         (EuclideanSpace.single j 1)‖ ^ 2)) :=
@@ -299,14 +291,14 @@ private theorem hodgeInner_le_of_pointwise_h1_bound [MeasurableSpace E] [BorelSp
   rw [hodgeInner_def,
     c.integralTopForm_inner_eq_integral hpq α α (by linarith [c.hR_pos]) hsupp_top]
   have hle_int : ∫ y, (∑ s : FormIdx m p,
-        c.formInBall α.1 y s * c.weightMat p y (c.formInBall α.1 y) s) ≤
+        c.formInBall α.val y s * c.weightMat p y (c.formInBall α.val y) s) ≤
       ∫ y, c_hi * C₀ * (‖v y‖ ^ 2 +
         ∑ j : Fin m, ‖fderiv ℝ (v : CoordinateSpace m → FormFiber m k) y
           (EuclideanSpace.single j 1)‖ ^ 2) := by
     refine integral_mono hint_lhs hint_rhs fun y ↦ ?_
     by_cases hy : y ∈ Metric.closedBall c.center r
-    · calc ∑ s : FormIdx m p, c.formInBall α.1 y s * c.weightMat p y (c.formInBall α.1 y) s
-          ≤ c_hi * ∑ s : FormIdx m p, c.formInBall α.1 y s ^ 2 := hc_hi y hy _
+    · calc ∑ s : FormIdx m p, c.formInBall α.val y s * c.weightMat p y (c.formInBall α.val y) s
+          ≤ c_hi * ∑ s : FormIdx m p, c.formInBall α.val y s ^ 2 := hc_hi y hy _
         _ ≤ c_hi * (C₀ * (‖v y‖ ^ 2 +
               ∑ j : Fin m, ‖fderiv ℝ (v : CoordinateSpace m → FormFiber m k) y
                 (EuclideanSpace.single j 1)‖ ^ 2)) :=
@@ -345,9 +337,9 @@ private theorem exists_norm_fderiv_testForm_le (c : HodgeChart I o) :
       ∀ (T : FormFiber m k →L[ℝ] (FormIdx m k → ℝ)), (∀ z, ‖T z‖ ≤ ‖z‖) →
       ∀ (v : 𝓢(CoordinateSpace m, FormFiber m k)) (y : CoordinateSpace m),
         y ∈ Metric.closedBall c.center (7 * c.R / 16) →
-        ‖c.formInBall (testForm c T v).1 y‖ ≤ ‖v y‖ ∧
+        ‖c.formInBall (testForm c T v).val y‖ ≤ ‖v y‖ ∧
         ∀ j : Fin m,
-          ‖fderiv ℝ (c.formInBall (testForm c T v).1) y (EuclideanSpace.single j 1)‖ ≤
+          ‖fderiv ℝ (c.formInBall (testForm c T v).val) y (EuclideanSpace.single j 1)‖ ≤
             Mb * ‖v y‖ +
               ‖fderiv ℝ (v : CoordinateSpace m → FormFiber m k) y
                 (EuclideanSpace.single j 1)‖ := by
@@ -365,7 +357,7 @@ private theorem exists_norm_fderiv_testForm_le (c : HodgeChart I o) :
       _ = ‖v y‖ := one_mul _
   · have hy_open : y ∈ Metric.ball c.center (c.R / 2) :=
       Metric.closedBall_subset_ball (by linarith [c.hR_pos]) hy
-    have hev : c.formInBall (testForm c T v).1 =ᶠ[𝓝 y] fun z ↦ bumpLoc c z • T (v z) := by
+    have hev : c.formInBall (testForm c T v).val =ᶠ[𝓝 y] fun z ↦ bumpLoc c z • T (v z) := by
       filter_upwards [Metric.isOpen_ball.mem_nhds hy_open] with z hz
       exact formInBall_testForm c T v (Metric.ball_subset_closedBall hz)
     have hdb : DifferentiableAt ℝ (bumpLoc c : CoordinateSpace m → ℝ) y :=
@@ -427,18 +419,18 @@ private theorem exists_hodgeInner_mextDeriv_testForm_le [MeasurableSpace E] [Bor
   · have hy2 : y ∈ Metric.ball c.center c.R :=
       Metric.closedBall_subset_ball (by linarith [c.hR_pos]) hy
     have hsum_le : ∑ s : FormIdx m (k + 1),
-          c.formInBall (mextDerivₗ I k (testForm c T v)).1 y s ^ 2 ≤
+          c.formInBall (mextDerivₗ I k (testForm c T v)).val y s ^ 2 ≤
         (Fintype.card (FormIdx m (k + 1)) : ℝ) *
-          ‖c.formInBall (mextDerivₗ I k (testForm c T v)).1 y‖ ^ 2 := by
+          ‖c.formInBall (mextDerivₗ I k (testForm c T v)).val y‖ ^ 2 := by
       calc ∑ s : FormIdx m (k + 1),
-            c.formInBall (mextDerivₗ I k (testForm c T v)).1 y s ^ 2
+            c.formInBall (mextDerivₗ I k (testForm c T v)).val y s ^ 2
           ≤ ∑ _s : FormIdx m (k + 1),
-              ‖c.formInBall (mextDerivₗ I k (testForm c T v)).1 y‖ ^ 2 :=
+              ‖c.formInBall (mextDerivₗ I k (testForm c T v)).val y‖ ^ 2 :=
             Finset.sum_le_sum fun s _ ↦ by
               rw [← sq_abs, ← Real.norm_eq_abs]
               exact pow_le_pow_left₀ (norm_nonneg _) (norm_le_pi_norm _ s) 2
         _ = _ := by simp
-    have hnorm_le : ‖c.formInBall (mextDerivₗ I k (testForm c T v)).1 y‖ ≤
+    have hnorm_le : ‖c.formInBall (mextDerivₗ I k (testForm c T v)).val y‖ ≤
         Md * ∑ j : Fin m, (Mb * ‖v y‖ +
           ‖fderiv ℝ (v : CoordinateSpace m → FormFiber m k) y (EuclideanSpace.single j 1)‖) := by
       rw [c.formInBall_mextDeriv _ hy2, Finset.mul_sum]
@@ -447,18 +439,18 @@ private theorem exists_hodgeInner_mextDeriv_testForm_le [MeasurableSpace E] [Bor
         Finset.single_le_sum (fun i _ ↦ norm_nonneg (HodgeChart.diffMat c.bE k i))
           (Finset.mem_univ j)
       calc ‖HodgeChart.diffMat c.bE k j
-              (fderiv ℝ (c.formInBall (testForm c T v).1) y (EuclideanSpace.single j 1))‖
+              (fderiv ℝ (c.formInBall (testForm c T v).val) y (EuclideanSpace.single j 1))‖
           ≤ ‖HodgeChart.diffMat c.bE k j‖ *
-              ‖fderiv ℝ (c.formInBall (testForm c T v).1) y (EuclideanSpace.single j 1)‖ :=
+              ‖fderiv ℝ (c.formInBall (testForm c T v).val) y (EuclideanSpace.single j 1)‖ :=
             ContinuousLinearMap.le_opNorm _ _
         _ ≤ Md * (Mb * ‖v y‖ +
               ‖fderiv ℝ (v : CoordinateSpace m → FormFiber m k) y (EuclideanSpace.single j 1)‖) :=
             mul_le_mul hjd ((hMb T hT v y hy).2 j) (norm_nonneg _) hMd_nonneg
-    have hsq : ‖c.formInBall (mextDerivₗ I k (testForm c T v)).1 y‖ ^ 2 ≤
+    have hsq : ‖c.formInBall (mextDerivₗ I k (testForm c T v)).val y‖ ^ 2 ≤
         Md ^ 2 * m * max (2 * m * Mb ^ 2) 2 * (‖v y‖ ^ 2 +
           ∑ j : Fin m, ‖fderiv ℝ (v : CoordinateSpace m → FormFiber m k) y
             (EuclideanSpace.single j 1)‖ ^ 2) := by
-      have h1 : ‖c.formInBall (mextDerivₗ I k (testForm c T v)).1 y‖ ^ 2 ≤
+      have h1 : ‖c.formInBall (mextDerivₗ I k (testForm c T v)).val y‖ ^ 2 ≤
           Md ^ 2 * (∑ j : Fin m, (Mb * ‖v y‖ +
             ‖fderiv ℝ (v : CoordinateSpace m → FormFiber m k) y
               (EuclideanSpace.single j 1)‖)) ^ 2 := by
@@ -502,7 +494,7 @@ private theorem exists_hodgeInner_mextDeriv_testForm_le [MeasurableSpace E] [Bor
         exact add_le_add (mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _))
           (mul_le_mul_of_nonneg_right (le_max_right _ _)
             (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
-      calc ‖c.formInBall (mextDerivₗ I k (testForm c T v)).1 y‖ ^ 2
+      calc ‖c.formInBall (mextDerivₗ I k (testForm c T v)).val y‖ ^ 2
           ≤ Md ^ 2 * ((m : ℝ) * (max (2 * m * Mb ^ 2) 2 * (‖v y‖ ^ 2 +
               ∑ j : Fin m, ‖fderiv ℝ (v : CoordinateSpace m → FormFiber m k) y
                 (EuclideanSpace.single j 1)‖ ^ 2))) :=
@@ -510,7 +502,7 @@ private theorem exists_hodgeInner_mextDeriv_testForm_le [MeasurableSpace E] [Bor
               (h2.trans (mul_le_mul_of_nonneg_left (h3.trans h4) (Nat.cast_nonneg m)))
               (sq_nonneg Md))
         _ = _ := by ring
-    calc ∑ s : FormIdx m (k + 1), c.formInBall (mextDerivₗ I k (testForm c T v)).1 y s ^ 2
+    calc ∑ s : FormIdx m (k + 1), c.formInBall (mextDerivₗ I k (testForm c T v)).val y s ^ 2
         ≤ (Fintype.card (FormIdx m (k + 1)) : ℝ) *
             (Md ^ 2 * m * max (2 * m * Mb ^ 2) 2 * (‖v y‖ ^ 2 +
               ∑ j : Fin m, ‖fderiv ℝ (v : CoordinateSpace m → FormFiber m k) y
@@ -563,13 +555,13 @@ private theorem exists_hodgeInner_codifferential_testForm_le [MeasurableSpace E]
   · exact (SmoothForm.tsupport_codifferential_subset o hkl _).trans (tsupport_testForm_subset c T v)
   · have hyR : y ∈ Metric.ball c.center c.R := Metric.closedBall_subset_ball hr hy
     have hsum_le : ∑ s : FormIdx m k,
-          c.formInBall (SmoothForm.codifferential o hkl (testForm c T v)).1 y s ^ 2 ≤
+          c.formInBall (SmoothForm.codifferential o hkl (testForm c T v)).val y s ^ 2 ≤
         (Fintype.card (FormIdx m k) : ℝ) *
-          ‖c.formInBall (SmoothForm.codifferential o hkl (testForm c T v)).1 y‖ ^ 2 := by
+          ‖c.formInBall (SmoothForm.codifferential o hkl (testForm c T v)).val y‖ ^ 2 := by
       calc ∑ s : FormIdx m k,
-            c.formInBall (SmoothForm.codifferential o hkl (testForm c T v)).1 y s ^ 2
+            c.formInBall (SmoothForm.codifferential o hkl (testForm c T v)).val y s ^ 2
           ≤ ∑ _s : FormIdx m k,
-              ‖c.formInBall (SmoothForm.codifferential o hkl (testForm c T v)).1 y‖ ^ 2 :=
+              ‖c.formInBall (SmoothForm.codifferential o hkl (testForm c T v)).val y‖ ^ 2 :=
             Finset.sum_le_sum fun s _ ↦ by
               rw [← sq_abs, ← Real.norm_eq_abs]
               exact pow_le_pow_left₀ (norm_nonneg _) (norm_le_pi_norm _ s) 2
@@ -582,7 +574,7 @@ private theorem exists_hodgeInner_codifferential_testForm_le [MeasurableSpace E]
           using hMA0 y hy
       exact hs.trans (hb.trans (le_max_left _ _))
     have hB_le : ‖c.codiffB hkl y‖ ≤ MB := (hMB0 y hy).trans (le_max_left _ _)
-    have hnorm_le : ‖c.formInBall (SmoothForm.codifferential o hkl (testForm c T v)).1 y‖ ≤
+    have hnorm_le : ‖c.formInBall (SmoothForm.codifferential o hkl (testForm c T v)).val y‖ ≤
         MA * (∑ j : Fin m, (Mb * ‖v y‖ +
           ‖fderiv ℝ (v : CoordinateSpace m → FormFiber m (k + 1)) y (EuclideanSpace.single j 1)‖)) +
         MB * ‖v y‖ := by
@@ -590,17 +582,17 @@ private theorem exists_hodgeInner_codifferential_testForm_le [MeasurableSpace E]
       refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
       · rw [Finset.mul_sum]
         refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-        calc ‖c.codiffA hkl j y (fderiv ℝ (c.formInBall (testForm c T v).1) y
+        calc ‖c.codiffA hkl j y (fderiv ℝ (c.formInBall (testForm c T v).val) y
                 (EuclideanSpace.single j 1))‖
             ≤ ‖c.codiffA hkl j y‖ *
-                ‖fderiv ℝ (c.formInBall (testForm c T v).1) y (EuclideanSpace.single j 1)‖ :=
+                ‖fderiv ℝ (c.formInBall (testForm c T v).val) y (EuclideanSpace.single j 1)‖ :=
               ContinuousLinearMap.le_opNorm _ _
           _ ≤ MA * (Mb * ‖v y‖ +
                 ‖fderiv ℝ (v : CoordinateSpace m → FormFiber m (k + 1)) y
                   (EuclideanSpace.single j 1)‖) :=
               mul_le_mul (hA_le j) ((hMb T hT v y hy).2 j) (norm_nonneg _) hMA_nonneg
-      · calc ‖c.codiffB hkl y (c.formInBall (testForm c T v).1 y)‖
-            ≤ ‖c.codiffB hkl y‖ * ‖c.formInBall (testForm c T v).1 y‖ :=
+      · calc ‖c.codiffB hkl y (c.formInBall (testForm c T v).val y)‖
+            ≤ ‖c.codiffB hkl y‖ * ‖c.formInBall (testForm c T v).val y‖ :=
               ContinuousLinearMap.le_opNorm _ _
           _ ≤ MB * ‖v y‖ := mul_le_mul hB_le (hMb T hT v y hy).1 (norm_nonneg _) hMB_nonneg
     have hS : (∑ j : Fin m, (Mb * ‖v y‖ +
@@ -635,11 +627,11 @@ private theorem exists_hodgeInner_codifferential_testForm_le [MeasurableSpace E]
             rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
               nsmul_eq_mul, ← Finset.mul_sum]
             ring
-    have hsq : ‖c.formInBall (SmoothForm.codifferential o hkl (testForm c T v)).1 y‖ ^ 2 ≤
+    have hsq : ‖c.formInBall (SmoothForm.codifferential o hkl (testForm c T v)).val y‖ ^ 2 ≤
         max K1 K2 * (‖v y‖ ^ 2 +
           ∑ j : Fin m, ‖fderiv ℝ (v : CoordinateSpace m → FormFiber m (k + 1)) y
             (EuclideanSpace.single j 1)‖ ^ 2) := by
-      have h1 : ‖c.formInBall (SmoothForm.codifferential o hkl (testForm c T v)).1 y‖ ^ 2 ≤
+      have h1 : ‖c.formInBall (SmoothForm.codifferential o hkl (testForm c T v)).val y‖ ^ 2 ≤
           (MA * (∑ j : Fin m, (Mb * ‖v y‖ +
             ‖fderiv ℝ (v : CoordinateSpace m → FormFiber m (k + 1)) y
               (EuclideanSpace.single j 1)‖)) + MB * ‖v y‖) ^ 2 :=
@@ -674,7 +666,7 @@ private theorem exists_hodgeInner_codifferential_testForm_le [MeasurableSpace E]
             (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
       exact h1.trans (h2.trans (h3.trans h4))
     calc ∑ s : FormIdx m k,
-          c.formInBall (SmoothForm.codifferential o hkl (testForm c T v)).1 y s ^ 2
+          c.formInBall (SmoothForm.codifferential o hkl (testForm c T v)).val y s ^ 2
         ≤ (Fintype.card (FormIdx m k) : ℝ) * (max K1 K2 * (‖v y‖ ^ 2 +
             ∑ j : Fin m, ‖fderiv ℝ (v : CoordinateSpace m → FormFiber m (k + 1)) y
               (EuclideanSpace.single j 1)‖ ^ 2)) :=
@@ -690,14 +682,14 @@ theorem integral_weightSchwartz_dot_eq_hodgeInner [MeasurableSpace E] [BorelSpac
         (weightSchwartz c hkl ψ y s).re * T (v y) s) =
       hodgeInner o ψ (testForm c T v) := by
   have hsupp_top : _root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ)
-      (fun x ↦ alternatingFormInner (TangentSpace I x) k (ψ.1 x) ((testForm c T v).1 x) •
+      (fun x ↦ alternatingFormInner (TangentSpace I x) k (ψ.val x) ((testForm c T v).val x) •
         riemannianVolumeForm o x) ⊆ c.toManifold '' Metric.closedBall c.center (7 * c.R / 16) := by
     refine (_root_.tsupport_smul_subset_left _ _).trans ?_
     refine (closure_mono fun x hx ↦ ?_).trans (tsupport_testForm_subset c T v)
     intro h0
     apply hx
-    change alternatingFormInner (TangentSpace I x) k (ψ.1 x) ((testForm c T v).1 x) = 0
-    rw [show (testForm c T v).1 x = 0 from h0]
+    change alternatingFormInner (TangentSpace I x) k (ψ.val x) ((testForm c T v).val x) = 0
+    rw [show (testForm c T v).val x = 0 from h0]
     exact LinearMap.map_zero _
   rw [hodgeInner_def, c.integralTopForm_inner_eq_integral hkl ψ (testForm c T v)
     (by linarith [c.hR_pos]) hsupp_top]
@@ -718,7 +710,7 @@ theorem integral_weightSchwartz_dot_eq_hodgeInner [MeasurableSpace E] [BorelSpac
       rw [(bumpLoc c).tsupport_eq, bumpLoc_rOut] at this
       exact hy this
     by_cases hy2 : y ∈ Metric.closedBall c.center c.R
-    · have htest0 : c.formInBall (testForm c T v).1 y = 0 := by
+    · have htest0 : c.formInBall (testForm c T v).val y = 0 := by
         rw [testForm, c.formInBall_coordToForm_eq_bump_smul (bumpBlend c) _ _ _ hy2, hb0,
           zero_smul, smul_zero]
       simp [weightSchwartz_apply, hb0, htest0]
@@ -991,7 +983,7 @@ private theorem exists_norm_coordSchwartzH1_le
     (by linarith [c.hR_pos]) (by rw [(bumpBlend c).tsupport_eq, bumpBlend_rOut]) φ
   have hmul : BesselPotentialSpace.smulLeftCLM 1 (bumpToComplexSchwartz (bumpH1 c))
       (SchwartzMap.toBesselPotentialSpaceCLM 1 2 u_φ) = coordSchwartzH1 c φ := by
-    rw [smulLeftCLM_toBesselPotentialSpaceCLM]
+    rw [BesselPotentialSpace.smulLeftCLM_toBesselPotentialSpaceCLM]
     change SchwartzMap.toBesselPotentialSpaceCLM 1 2 _ = SchwartzMap.toBesselPotentialSpaceCLM 1 2 _
     congr 1
     ext y
@@ -1087,7 +1079,7 @@ theorem isCompactOperator_hodgeInc [BoundarylessManifold I M] [CompactSpace M] [
       simp only [T, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
         localizeH1_toV, localizeH_toH]
       congr 1
-      rw [smulLeftCLM_toBesselPotentialSpaceCLM,
+      rw [BesselPotentialSpace.smulLeftCLM_toBesselPotentialSpaceCLM,
         BesselPotentialSpace.inclusion_toBesselPotentialSpaceCLM]
       congr 1
       ext y

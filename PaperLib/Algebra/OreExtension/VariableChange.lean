@@ -61,6 +61,11 @@ be untwisted to the zero derivation:
 - `TauCeti.OreExtension.exists_nontrivial_affine_gauge_matrix_int`: concrete gauge witness over
   `Matrix (Fin 2) (Fin 2) ℤ` with nontrivial twist and nontrivial skew derivation isomorphic to the
   untwisted Ore extension.
+
+## References
+
+* Jooyoung Shin, *Jacobson radicals of Ore extensions*, arXiv:2405.16342 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 noncomputable section
@@ -751,7 +756,9 @@ theorem exists_nontrivial_affine_gauge_matrix_int :
         rw [add_mul, one_mul, mul_sub, mul_one, he01_sq, sub_zero, sub_add_cancel]
       inv_val := by
         rw [sub_mul, one_mul, mul_add, mul_one, he01_sq, add_zero, add_sub_cancel_right] }
-  refine ⟨u, e10, rfl, rfl, rfl, ?_, ?_, ⟨affineChangeAlgEquiv u e10 δ₀⟩⟩
+  let eRing := @AlgEquiv.toRingEquiv ℤ _ _ _ _ _ _ instAlgebra.toSMul instAlgebra.toSMul
+    (affineChangeAlgEquiv u e10 δ₀)
+  refine ⟨u, e10, rfl, rfl, rfl, ?_, ?_, ⟨eRing.toIntAlgEquiv⟩⟩
   · intro hσ
     have hval : conjTwist u σ₀ e00 0 1 = σ₀ e00 0 1 := by rw [hσ]
     change (((1 + e01) * e00 * (1 - e01)) 0 1 : ℤ) = e00 0 1 at hval

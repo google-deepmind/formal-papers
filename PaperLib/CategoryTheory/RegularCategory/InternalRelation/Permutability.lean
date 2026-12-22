@@ -77,6 +77,8 @@ standard Lean axioms.
 - F. Borceux, *Handbook of Categorical Algebra: Volume 2, Categories and Structures*, Encyclopedia
   of Mathematics and its Applications 51, Cambridge University Press, 1994,
   doi:10.1017/cbo9780511525865.
+* Michael Hoefnagel, Diana Rodelo, *Categorical aspects of congruence distributivity*,
+  arXiv:2401.05325 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

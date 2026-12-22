@@ -11,6 +11,11 @@ public import Mathlib.Basic.NNReal.Defs
 Viro's one-parameter family of triangular hyperfields `T_q` (`q > 0`) on `ℝ≥0`: carrier
 `TriangularHyperfield q hq`, `KrasnerHyperfield` instance via the radial bijection `a ↦ a^{1/q}`,
 `powerKrasnerEquiv : KrasnerEquiv (T_1) (T_q)`, three/four-term hypersums, and concrete witnesses.
+
+## References
+
+* Eren Ercan, *Ptolemaic negative type and the values q(6) and q(7)*, arXiv:2608.20606 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

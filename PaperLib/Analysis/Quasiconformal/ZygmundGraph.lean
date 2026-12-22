@@ -262,9 +262,9 @@ private lemma exists_dyadic_bounds_local {r : ℝ} (hr : 1 ≤ r) :
   have hn_gt : Real.log r / Real.log 2 < (n : ℝ) + 1 := Nat.lt_floor_add_one _
   refine ⟨n, hn_le, ?_, ?_⟩
   · have h1 := Real.exp_le_exp.mpr ((le_div_iff₀ hlog2).mp hn_le)
-    rwa [Real.exp_nat_mul, Real.exp_log (by norm_num : (0 : ℝ) < 2), Real.exp_log hr0] at h1
+    rwa [Real.exp_natCast_mul, Real.exp_log (by norm_num : (0 : ℝ) < 2), Real.exp_log hr0] at h1
   · have h1 := Real.exp_lt_exp.mpr ((div_lt_iff₀ hlog2).mp hn_gt)
-    rwa [Real.exp_log hr0, ← Nat.cast_succ, Real.exp_nat_mul,
+    rwa [Real.exp_log hr0, ← Nat.cast_succ, Real.exp_natCast_mul,
       Real.exp_log (by norm_num : (0 : ℝ) < 2)] at h1
 
 private lemma abs_slope_dyadic_sub_le_local {M R : ℝ} {f : ℝ → ℝ}

@@ -43,6 +43,12 @@ pre-explosion vertex set `{u : List ℕ | clusterBirthTime ω u < cmjExplosionTi
 - `PaperLib.ProbabilityTheory.cmjChronGraphIso`,
   `PaperLib.ProbabilityTheory.cmjChronGraphIso_apply`,
   `PaperLib.ProbabilityTheory.cmjChronGraphIso_zero`
+
+## References
+
+* Oleksii Galganov, Andrii Ilienko, *Explosion and non-explosion in pure birth
+  Crump--Mode--Jagers branching processes*, arXiv:2601.06850 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -83,7 +89,7 @@ theorem measurableSet_isRegularCMJConfig :
           ((∑ j ∈ Finset.range (k + 1), pureBirthInterarrival (ω u) j : ℝ≥0) : ℝ≥0∞)})) ∩
       ((⋂ u : List ℕ, {ω | clusterBirthTime ω u < ∞}) ∩
         ⋂ p : {p : List ℕ × List ℕ // p.1 ≠ p.2},
-          {ω | clusterBirthTime ω p.1.1 ≠ clusterBirthTime ω p.1.2}) := by
+          {ω | clusterBirthTime ω p.val.1 ≠ clusterBirthTime ω p.val.2}) := by
     ext ω; simp only [isRegularCMJConfig_def, mem_ofPred_eq, mem_inter_iff, mem_iInter,
       Subtype.forall, Prod.forall, Function.Injective]
     exact ⟨fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, fun u v huv hbt ↦ huv (h3 hbt)⟩,
@@ -96,8 +102,8 @@ theorem measurableSet_isRegularCMJConfig :
       (by fun_prop)))).inter
     ((MeasurableSet.iInter fun u ↦
       measurableSet_lt (measurable_clusterBirthTime u) measurable_const).inter
-      (MeasurableSet.iInter fun p ↦ (measurableSet_eq_fun (measurable_clusterBirthTime p.1.1)
-        (measurable_clusterBirthTime p.1.2)).compl))
+      (MeasurableSet.iInter fun p ↦ (measurableSet_eq_fun (measurable_clusterBirthTime p.val.1)
+        (measurable_clusterBirthTime p.val.2)).compl))
 
 /-- Under `cmjLaw (pureBirthLaw r)` with positive rates `r > 0`, configurations are almost surely
 regular. -/
@@ -199,7 +205,8 @@ private lemma IsRegularCMJConfig.exists_next_sublevel {ω : List ℕ → Measure
   have h0F : [] ∈ F := by simp [F]
   have hex_not : ∀ u : List ℕ, ∃ j : ℕ, j :: u ∉ F := fun u ↦ by
     have hcf : {j : ℕ | j :: u ∈ F}.Finite := @Finite.of_injective {j : ℕ | j :: u ∈ F} F hfin
-      (fun j ↦ ⟨j.1 :: u, j.2⟩) (fun _ _ h ↦ Subtype.ext (List.cons.inj (Subtype.mk.inj h)).1)
+      (fun j ↦ ⟨j.val :: u, j.property⟩) (fun _ _ h ↦ Subtype.ext (List.cons.inj
+          (Subtype.mk.inj h)).1)
     obtain ⟨j, _, hj⟩ := (Set.infinite_univ.sdiff hcf).nonempty; exact ⟨j, hj⟩
   let k : List ℕ → ℕ := fun u ↦ Nat.find (hex_not u)
   have hk_not : ∀ u : List ℕ, k u :: u ∉ F := fun u ↦ Nat.find_spec (hex_not u)
@@ -245,25 +252,25 @@ private lemma IsRegularCMJConfig.exists_next_sublevel {ω : List ℕ → Measure
 /-- Number of elements of `idxSet : Finset (Fin n)` strictly below its `j`-th order element
 equals `j.1`. -/
 theorem card_filter_lt_orderEmbOfFin {n : ℕ} (idxSet : Finset (Fin n)) (j : Fin idxSet.card) :
-    (idxSet.filter fun r : Fin n ↦ r < idxSet.orderEmbOfFin rfl j).card = j.1 := by
+    (idxSet.filter fun r : Fin n ↦ r < idxSet.orderEmbOfFin rfl j).card = j.val := by
   let iso : Fin idxSet.card ≃o idxSet := idxSet.orderIsoOfFin rfl
-  rw [← Finset.card_range j.1]
-  refine Finset.card_bij (t := Finset.range j.1)
-    (fun r hr ↦ (iso.symm ⟨r, (Finset.mem_filter.mp hr).1⟩).1)
+  rw [← Finset.card_range j.val]
+  refine Finset.card_bij (t := Finset.range j.val)
+    (fun r hr ↦ (iso.symm ⟨r, (Finset.mem_filter.mp hr).1⟩).val)
     (fun r hr ↦ Finset.mem_range.mpr (by
       simpa [iso] using (iso.symm.lt_iff_lt (y := iso j)).mpr
         (Subtype.mk_lt_mk.mpr (Finset.mem_filter.mp hr).2)))
     (fun _ _ _ _ h ↦ congrArg Subtype.val (iso.symm.injective (Fin.ext h)))
-    (fun t ht ↦ ⟨(iso ⟨t, (Finset.mem_range.mp ht).trans j.2⟩).1,
-      Finset.mem_filter.mpr ⟨(iso ⟨t, (Finset.mem_range.mp ht).trans j.2⟩).2,
+    (fun t ht ↦ ⟨(iso ⟨t, (Finset.mem_range.mp ht).trans j.isLt⟩).val,
+      Finset.mem_filter.mpr ⟨(iso ⟨t, (Finset.mem_range.mp ht).trans j.isLt⟩).property,
         iso.lt_iff_lt.mpr (Finset.mem_range.mp ht)⟩, by simp⟩)
 
 /-- Prefix out-degree of `(m n).1` before step `n` is strictly less than the total number of
 children of `(m n).1` in `m`. -/
 theorem recursivePrefixOutDegree_lt_card_filter {N : ℕ}
-    (m : ∀ n : Fin N, Fin (n.1 + 1)) (n : Fin N) :
-    recursivePrefixOutDegree m n.1 (m n).1 <
-      (Finset.univ.filter fun k : Fin N ↦ (m k).1 = (m n).1).card := by
+    (m : ∀ n : Fin N, Fin (n.val + 1)) (n : Fin N) :
+    recursivePrefixOutDegree m n.val (m n).val <
+      (Finset.univ.filter fun k : Fin N ↦ (m k).val = (m n).val).card := by
   simp only [recursivePrefixOutDegree_def]
   refine Finset.card_lt_card ⟨fun s hs ↦ by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs ⊢; exact hs.2, fun hsub ↦ ?_⟩
@@ -271,13 +278,14 @@ theorem recursivePrefixOutDegree_lt_card_filter {N : ℕ}
 
 /-- Prefix out-degree of `j` immediately before its `idx`-th child arrives equals `idx.1`. -/
 theorem recursivePrefixOutDegree_orderEmbOfFin {N : ℕ}
-    (m : ∀ n : Fin N, Fin (n.1 + 1)) (j : ℕ)
-    (idx : Fin (Finset.univ.filter fun k : Fin N ↦ (m k).1 = j).card) :
+    (m : ∀ n : Fin N, Fin (n.val + 1)) (j : ℕ)
+    (idx : Fin (Finset.univ.filter fun k : Fin N ↦ (m k).val = j).card) :
     recursivePrefixOutDegree m
-      ((Finset.univ.filter fun k : Fin N ↦ (m k).1 = j).orderEmbOfFin rfl idx).1 j = idx.1 := by
-  let idxSet := Finset.univ.filter fun k : Fin N ↦ (m k).1 = j
+      ((Finset.univ.filter fun k : Fin N ↦ (m k).val = j).orderEmbOfFin rfl idx).val j =
+          idx.val := by
+  let idxSet := Finset.univ.filter fun k : Fin N ↦ (m k).val = j
   have hset : (Finset.univ.filter fun s : Fin N ↦
-      s.1 < (idxSet.orderEmbOfFin rfl idx).1 ∧ (m s).1 = j) =
+      s.val < (idxSet.orderEmbOfFin rfl idx).val ∧ (m s).val = j) =
       idxSet.filter fun s : Fin N ↦ s < idxSet.orderEmbOfFin rfl idx := by
     ext s; simp only [Finset.mem_filter, Finset.mem_univ, true_and, idxSet, Fin.lt_def]; tauto
   rw [recursivePrefixOutDegree_def, hset]; exact card_filter_lt_orderEmbOfFin idxSet idx
@@ -316,15 +324,15 @@ private lemma cmjBirthTimeOrd_eq_of_sublevel {ω : List ℕ → Measure ℝ≥0}
 
 private lemma IsRegularCMJConfig.exists_chronological_prefix {ω : List ℕ → Measure ℝ≥0}
     (hreg : IsRegularCMJConfig ω) (n : ℕ) :
-    ∃ (v : Fin (n + 1) → List ℕ) (p : ∀ k : Fin n, Fin (k.1 + 1)),
+    ∃ (v : Fin (n + 1) → List ℕ) (p : ∀ k : Fin n, Fin (k.val + 1)),
       v 0 = [] ∧
-      (∀ k : Fin n, cmjBirthTimeOrd ω k.1 < cmjBirthTimeOrd ω (k.1 + 1)) ∧
-      (∀ k : Fin (n + 1), cmjBirthTimeOrd ω k.1 < ∞ ∧
-        clusterBirthTime ω (v k) = cmjBirthTimeOrd ω k.1) ∧
+      (∀ k : Fin n, cmjBirthTimeOrd ω k.val < cmjBirthTimeOrd ω (k.val + 1)) ∧
+      (∀ k : Fin (n + 1), cmjBirthTimeOrd ω k.val < ∞ ∧
+        clusterBirthTime ω (v k) = cmjBirthTimeOrd ω k.val) ∧
       {u : List ℕ | clusterBirthTime ω u ≤ cmjBirthTimeOrd ω n} = Set.range v ∧
       ∀ k : Fin n,
-        v k.succ = recursivePrefixOutDegree p k.1 (p k).1 ::
-          v ⟨(p k).1, by have := (p k).2; omega⟩ := by
+        v k.succ = recursivePrefixOutDegree p k.val (p k).val ::
+          v ⟨(p k).val, by have := (p k).isLt; omega⟩ := by
   induction n with
   | zero =>
     refine ⟨fun _ ↦ [], fun k ↦ k.elim0, rfl, fun k ↦ k.elim0,
@@ -347,48 +355,50 @@ private lemma IsRegularCMJConfig.exists_chronological_prefix {ω : List ℕ → 
     have hFT_eq : {u : List ℕ | clusterBirthTime ω u ≤ (T : ℝ≥0∞)} = Set.range v :=
       hT_coe ▸ hsub_eq
     have hv_inj : Function.Injective v := fun i j hij ↦
-      (Fin.strictMono_iff_lt_succ (f := fun k : Fin (n + 1) ↦ cmjBirthTimeOrd ω k.1).mpr
+      (Fin.strictMono_iff_lt_succ (f := fun k : Fin (n + 1) ↦ cmjBirthTimeOrd ω k.val).mpr
         hord_mono).injective (by simp only [← (hbt_eq i).2, ← (hbt_eq j).2, hij])
     obtain ⟨kChild, uStar, tStar, hk_iff, huStar_mem, hT_lt, hwStar_bt, _, hafter,
       hwStar_not⟩ := hreg.exists_next_sublevel T (hFT_eq ▸ Set.finite_range v)
     obtain ⟨mStar, rfl⟩ := hFT_eq ▸ huStar_mem
-    have hk_deg : ∀ m : Fin (n + 1), kChild (v m) = recursivePrefixOutDegree p n m.1 := by
+    have hk_deg : ∀ m : Fin (n + 1), kChild (v m) = recursivePrefixOutDegree p n m.val := by
       intro m
-      let idxSet : Finset (Fin n) := Finset.univ.filter fun k : Fin n ↦ (p k).1 = m.1
-      have hcard : idxSet.card = recursivePrefixOutDegree p n m.1 := by
+      let idxSet : Finset (Fin n) := Finset.univ.filter fun k : Fin n ↦ (p k).val = m.val
+      have hcard : idxSet.card = recursivePrefixOutDegree p n m.val := by
         simp [idxSet, recursivePrefixOutDegree_def]
       have hmem_iff : ∀ j : ℕ,
-          j :: v m ∈ Set.range v ↔ j < recursivePrefixOutDegree p n m.1 := by
+          j :: v m ∈ Set.range v ↔ j < recursivePrefixOutDegree p n m.val := by
         intro j; refine ⟨?_, fun hj ↦ ?_⟩
         · rintro ⟨i, hi⟩
           rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨k, rfl⟩
           · rw [hv0] at hi; cases hi
           · rw [hv_rec k] at hi; obtain ⟨rfl, hv_eq⟩ := List.cons.inj hi
-            have hpkm : (p k).1 = m.1 := congrArg Fin.val (hv_inj hv_eq)
+            have hpkm : (p k).val = m.val := congrArg Fin.val (hv_inj hv_eq)
             rw [← hcard, hpkm, recursivePrefixOutDegree_def]
             refine Finset.card_lt_card ⟨fun r hr ↦ by
               simp only [Finset.mem_filter, Finset.mem_univ, true_and, idxSet] at hr ⊢; exact hr.2,
               fun hsub ↦ ?_⟩
-            have hk_not : k ∉ Finset.univ.filter fun r : Fin n ↦ r.1 < k.1 ∧ (p r).1 = m.1 := by
+            have hk_not : k ∉ Finset.univ.filter fun r : Fin n ↦ r.val < k.val ∧
+                (p r).val = m.val := by
               simp [hpkm]
             exact hk_not (hsub (by simp [idxSet, hpkm]))
         · let k : Fin n := idxSet.orderEmbOfFin rfl ⟨j, hcard ▸ hj⟩
-          have hpkm : (p k).1 = m.1 :=
+          have hpkm : (p k).val = m.val :=
             (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem idxSet rfl ⟨j, hcard ▸ hj⟩)).2
           refine ⟨k.succ, ?_⟩
-          rw [hv_rec k, show v ⟨(p k).1, by have := (p k).2; omega⟩ = v m from
+          rw [hv_rec k, show v ⟨(p k).val, by have := (p k).isLt; omega⟩ = v m from
             congrArg v (Fin.ext hpkm), hpkm]
-          exact congrArg (· :: v m) (recursivePrefixOutDegree_orderEmbOfFin p m.1 ⟨j, hcard ▸ hj⟩)
+          exact congrArg (· :: v m) (recursivePrefixOutDegree_orderEmbOfFin p m.val ⟨j, hcard ▸ hj⟩)
       refine le_antisymm ?_ ?_
       · by_contra hgt
-        have hmem : recursivePrefixOutDegree p n m.1 :: v m ∈ Set.range v := by
-          rw [← hFT_eq]; exact (hk_iff (v m) (recursivePrefixOutDegree p n m.1)).mp (not_le.mp hgt)
+        have hmem : recursivePrefixOutDegree p n m.val :: v m ∈ Set.range v := by
+          rw [← hFT_eq]; exact (hk_iff (v m) (recursivePrefixOutDegree p n m.val)).mp
+              (not_le.mp hgt)
         rw [hmem_iff] at hmem; exact lt_irrefl _ hmem
       · by_contra hlt
         have hmem : kChild (v m) :: v m ∈ {u | clusterBirthTime ω u ≤ (T : ℝ≥0∞)} := by
           rw [hFT_eq]; exact (hmem_iff (kChild (v m))).mpr (not_le.mp hlt)
         exact lt_irrefl _ ((hk_iff (v m) (kChild (v m))).mpr hmem)
-    let wStar : List ℕ := recursivePrefixOutDegree p n mStar.1 :: v mStar
+    let wStar : List ℕ := recursivePrefixOutDegree p n mStar.val :: v mStar
     have hwStar_eq' : kChild (v mStar) :: v mStar = wStar := by rw [hk_deg mStar]
     rw [hwStar_eq'] at hwStar_bt hafter hwStar_not
     let S_ins : Finset (List ℕ) := insert wStar (Finset.univ.image v)
@@ -398,24 +408,25 @@ private lemma IsRegularCMJConfig.exists_chronological_prefix {ω : List ℕ → 
           Finset.card_image_of_injective _ hv_inj, Finset.card_fin])
         (Finset.mem_insert_self _ _) hwStar_bt (by rw [hafter, hFT_eq]; ext u; simp [S_ins])
     let v' : Fin (n + 2) → List ℕ := Fin.snoc (α := fun _ ↦ List ℕ) v wStar
-    let p' : ∀ k : Fin (n + 1), Fin (k.1 + 1) :=
-      Fin.snoc (α := fun i : Fin (n + 1) ↦ Fin (i.1 + 1)) p
-        ⟨mStar.1, by simp only [Fin.val_last]; omega⟩
+    let p' : ∀ k : Fin (n + 1), Fin (k.val + 1) :=
+      Fin.snoc (α := fun i : Fin (n + 1) ↦ Fin (i.val + 1)) p
+        ⟨mStar.val, by simp only [Fin.val_last]; omega⟩
     have hdeg_cast : ∀ {k : ℕ}, k ≤ n → ∀ (j : ℕ),
         recursivePrefixOutDegree p' k j = recursivePrefixOutDegree p k j := by
       intro k hk j; simp only [recursivePrefixOutDegree_def]
-      refine Finset.card_bij (fun r hr ↦ (⟨r.1, by
+      refine Finset.card_bij (fun r hr ↦ (⟨r.val, by
           have := (Finset.mem_filter.mp hr).2.1; omega⟩ : Fin n))
         (fun r hr ↦ ?_) (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h)) (fun r hr ↦ ?_)
       · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr ⊢
-        have hrc : (⟨r.1, by omega⟩ : Fin n).castSucc = r := Fin.ext rfl
-        have hp_eq : p' (⟨r.1, by omega⟩ : Fin n).castSucc = p ⟨r.1, by omega⟩ := by
-          dsimp only [p']; exact Fin.snoc_castSucc (α := fun i : Fin (n + 1) ↦ Fin (i.1 + 1)) _ p _
+        have hrc : (⟨r.val, by omega⟩ : Fin n).castSucc = r := Fin.ext rfl
+        have hp_eq : p' (⟨r.val, by omega⟩ : Fin n).castSucc = p ⟨r.val, by omega⟩ := by
+          dsimp only [p']; exact Fin.snoc_castSucc (α :=
+              fun i : Fin (n + 1) ↦ Fin (i.val + 1)) _ p _
         rw [← hrc, hp_eq] at hr; exact hr
       · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
         refine ⟨r.castSucc, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr.1, ?_⟩, Fin.ext rfl⟩
         dsimp only [p']
-        rw [Fin.snoc_castSucc (α := fun i : Fin (n + 1) ↦ Fin (i.1 + 1))]; exact hr.2
+        rw [Fin.snoc_castSucc (α := fun i : Fin (n + 1) ↦ Fin (i.val + 1))]; exact hr.2
     refine ⟨v', p', by simp [v', hv0], fun k ↦ ?_, fun k ↦ ?_, ?_, fun k ↦ ?_⟩
     · rcases Fin.eq_castSucc_or_eq_last k with ⟨k', rfl⟩ | rfl
       · exact hord_mono k'
@@ -433,21 +444,22 @@ private lemma IsRegularCMJConfig.exists_chronological_prefix {ω : List ℕ → 
         · exact Or.inl (Fin.snoc_last (α := fun _ ↦ List ℕ) _ _)
     · rcases Fin.eq_castSucc_or_eq_last k with ⟨k', rfl⟩ | rfl
       · have hp'_cast : p' k'.castSucc = p k' := by
-          dsimp only [p']; exact Fin.snoc_castSucc (α := fun i : Fin (n + 1) ↦ Fin (i.1 + 1)) _ p k'
-        have hv'_par : v' ⟨(p' k'.castSucc).1, by
-            simp only [hp'_cast, Fin.val_castSucc]; have := (p k').2; omega⟩ =
-            v ⟨(p k').1, by have := (p k').2; omega⟩ := by
+          dsimp only [p']; exact Fin.snoc_castSucc (α :=
+              fun i : Fin (n + 1) ↦ Fin (i.val + 1)) _ p k'
+        have hv'_par : v' ⟨(p' k'.castSucc).val, by
+            simp only [hp'_cast, Fin.val_castSucc]; have := (p k').isLt; omega⟩ =
+            v ⟨(p k').val, by have := (p k').isLt; omega⟩ := by
           simp only [hp'_cast]; dsimp only [v']
           exact Fin.snoc_castSucc (α := fun _ ↦ List ℕ) wStar v
-            ⟨(p k').1, by have := (p k').2; omega⟩
+            ⟨(p k').val, by have := (p k').isLt; omega⟩
         have hstep_cast : k'.castSucc.succ = k'.succ.castSucc := Fin.ext rfl
         rw [hstep_cast, hv'_par]
         dsimp only [v']
         rw [Fin.snoc_castSucc (α := fun _ ↦ List ℕ) wStar v k'.succ]
         simp only [hp'_cast, Fin.val_castSucc]; rw [hdeg_cast (by omega) _, hv_rec k']
-      · have hp'_last : p' (Fin.last n) = ⟨mStar.1, by simp only [Fin.val_last]; omega⟩ := by
-          dsimp only [p']; exact Fin.snoc_last (α := fun i : Fin (n + 1) ↦ Fin (i.1 + 1)) _ _
-        have hv'_par : v' ⟨(p' (Fin.last n)).1, by
+      · have hp'_last : p' (Fin.last n) = ⟨mStar.val, by simp only [Fin.val_last]; omega⟩ := by
+          dsimp only [p']; exact Fin.snoc_last (α := fun i : Fin (n + 1) ↦ Fin (i.val + 1)) _ _
+        have hv'_par : v' ⟨(p' (Fin.last n)).val, by
             simp only [hp'_last, Fin.val_last]; omega⟩ = v mStar := by
           simp only [hp'_last]; dsimp only [v']
           exact Fin.snoc_castSucc (α := fun _ ↦ List ℕ) wStar v mStar
@@ -541,11 +553,11 @@ theorem setOf_clusterBirthTime_le_cmjBirthTimeOrd {ω : List ℕ → Measure ℝ
     {u : List ℕ | clusterBirthTime ω u ≤ cmjBirthTimeOrd ω n} =
       (Finset.range (n + 1)).image (cmjChronVertex ω) := by
   obtain ⟨v, _, _, _, hbt_eq, hsub_eq, _⟩ := hreg.exists_chronological_prefix n
-  have hv_eq : ∀ k : Fin (n + 1), v k = cmjChronVertex ω k.1 := fun k ↦
-    ((cmjChronVertex_eq_iff hreg k.1 (v k)).mpr (hbt_eq k).2).symm
+  have hv_eq : ∀ k : Fin (n + 1), v k = cmjChronVertex ω k.val := fun k ↦
+    ((cmjChronVertex_eq_iff hreg k.val (v k)).mpr (hbt_eq k).2).symm
   rw [hsub_eq]; ext u
   simp only [mem_range, Finset.coe_image, Finset.coe_range, mem_image, mem_Iio]
-  exact ⟨fun ⟨k, hk⟩ ↦ ⟨k.1, k.2, by rw [← hv_eq k, hk]⟩,
+  exact ⟨fun ⟨k, hk⟩ ↦ ⟨k.val, k.isLt, by rw [← hv_eq k, hk]⟩,
     fun ⟨m, hm, hm_eq⟩ ↦ ⟨⟨m, hm⟩, by rw [hv_eq ⟨m, hm⟩, hm_eq]⟩⟩
 
 /-- On a regular CMJ configuration `ω`, `n ↦ cmjChronVertex ω n` is a bijection from `ℕ` onto the
@@ -566,18 +578,18 @@ theorem bijOn_cmjChronVertex {ω : List ℕ → Measure ℝ≥0} (hreg : IsRegul
 that `cmjChronVertex ω (n + 1)` is a child of `cmjChronVertex ω m`. -/
 theorem existsUnique_cmjChronParent_step {ω : List ℕ → Measure ℝ≥0}
     (hreg : IsRegularCMJConfig ω) (n : ℕ) :
-    ∃! m : Fin (n + 1), ∃ j : ℕ, cmjChronVertex ω (n + 1) = j :: cmjChronVertex ω m.1 := by
+    ∃! m : Fin (n + 1), ∃ j : ℕ, cmjChronVertex ω (n + 1) = j :: cmjChronVertex ω m.val := by
   obtain ⟨v, p, _, _, hbt_eq, _, hv_rec⟩ := hreg.exists_chronological_prefix (n + 1)
-  have hv_eq : ∀ k : Fin (n + 2), v k = cmjChronVertex ω k.1 := fun k ↦
-    ((cmjChronVertex_eq_iff hreg k.1 (v k)).mpr (hbt_eq k).2).symm
+  have hv_eq : ∀ k : Fin (n + 2), v k = cmjChronVertex ω k.val := fun k ↦
+    ((cmjChronVertex_eq_iff hreg k.val (v k)).mpr (hbt_eq k).2).symm
   let m₀ : Fin (n + 1) := p (Fin.last n)
   have hstep_last : cmjChronVertex ω (n + 1) =
-      recursivePrefixOutDegree p n m₀.1 :: cmjChronVertex ω m₀.1 := by
+      recursivePrefixOutDegree p n m₀.val :: cmjChronVertex ω m₀.val := by
     have h1 := hv_rec (Fin.last n)
     have h2 : v (Fin.last n).succ = cmjChronVertex ω (n + 1) := by
       rw [hv_eq (Fin.last n).succ]; simp [Fin.val_last]
     rw [h2, hv_eq] at h1; simpa [m₀, Fin.val_last] using h1
-  refine ⟨m₀, ⟨recursivePrefixOutDegree p n m₀.1, hstep_last⟩, fun m ⟨j, hj⟩ ↦ ?_⟩
+  refine ⟨m₀, ⟨recursivePrefixOutDegree p n m₀.val, hstep_last⟩, fun m ⟨j, hj⟩ ↦ ?_⟩
   exact Fin.ext (cmjChronVertex_injective hreg (List.cons.inj (hj.symm.trans hstep_last)).2)
 
 /-- Chronological parent map `cmjChronParent : (List ℕ → Measure ℝ≥0) → RecursiveParentSeq`
@@ -602,25 +614,25 @@ theorem cmjChronParent_def (ω : List ℕ → Measure ℝ≥0) :
 theorem cmjChronVertex_succ {ω : List ℕ → Measure ℝ≥0}
     (hreg : IsRegularCMJConfig ω) (n : ℕ) :
     cmjChronVertex ω (n + 1) =
-      recursiveOutDegree (cmjChronParent ω) n (cmjChronParent ω n).1 ::
-        cmjChronVertex ω (cmjChronParent ω n).1 := by
+      recursiveOutDegree (cmjChronParent ω) n (cmjChronParent ω n).val ::
+        cmjChronVertex ω (cmjChronParent ω n).val := by
   classical
   obtain ⟨v, p, _, _, hbt_eq, _, hv_rec⟩ := hreg.exists_chronological_prefix (n + 1)
-  have hv_eq : ∀ k : Fin (n + 2), v k = cmjChronVertex ω k.1 := fun k ↦
-    ((cmjChronVertex_eq_iff hreg k.1 (v k)).mpr (hbt_eq k).2).symm
-  have hp_eq : ∀ k : Fin (n + 1), cmjChronParent ω k.1 = p k := fun k ↦ by
-    have hspec : ∃ j : ℕ, cmjChronVertex ω (k.1 + 1) =
-        j :: cmjChronVertex ω (cmjChronParent ω k.1).1 := by
+  have hv_eq : ∀ k : Fin (n + 2), v k = cmjChronVertex ω k.val := fun k ↦
+    ((cmjChronVertex_eq_iff hreg k.val (v k)).mpr (hbt_eq k).2).symm
+  have hp_eq : ∀ k : Fin (n + 1), cmjChronParent ω k.val = p k := fun k ↦ by
+    have hspec : ∃ j : ℕ, cmjChronVertex ω (k.val + 1) =
+        j :: cmjChronVertex ω (cmjChronParent ω k.val).val := by
       rw [cmjChronParent_def]; dsimp only; simp only [hreg, ↓reduceDIte]
-      exact Classical.choose_spec (existsUnique_cmjChronParent_step hreg k.1).exists
-    have hstep : cmjChronVertex ω (k.1 + 1) =
-        recursivePrefixOutDegree p k.1 (p k).1 :: cmjChronVertex ω (p k).1 := by
+      exact Classical.choose_spec (existsUnique_cmjChronParent_step hreg k.val).exists
+    have hstep : cmjChronVertex ω (k.val + 1) =
+        recursivePrefixOutDegree p k.val (p k).val :: cmjChronVertex ω (p k).val := by
       have h1 := hv_rec k; rw [hv_eq k.succ, hv_eq] at h1; simpa using h1
     obtain ⟨j, hj⟩ := hspec
     exact Fin.ext (cmjChronVertex_injective hreg (List.cons.inj (hj.symm.trans hstep)).2)
   have hp_last : cmjChronParent ω n = p (Fin.last n) := hp_eq (Fin.last n)
-  have hdeg_eq : recursiveOutDegree (cmjChronParent ω) n (cmjChronParent ω n).1 =
-      recursivePrefixOutDegree p n (p (Fin.last n)).1 := by
+  have hdeg_eq : recursiveOutDegree (cmjChronParent ω) n (cmjChronParent ω n).val =
+      recursivePrefixOutDegree p n (p (Fin.last n)).val := by
     rw [hp_last, recursiveOutDegree_def, recursivePrefixOutDegree_def]; simp only [Fin.val_last]
     refine Finset.card_bij
       (fun (k : ℕ) hk ↦ (⟨k, Nat.lt_succ_of_lt (Finset.mem_range.mp (Finset.mem_filter.mp hk).1)⟩ :
@@ -630,7 +642,7 @@ theorem cmjChronVertex_succ {ω : List ℕ → Measure ℝ≥0}
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hkr,
         (congrArg Fin.val (hp_eq ⟨k, Nat.lt_succ_of_lt (Finset.mem_range.mp hkr)⟩)).symm.trans hkm⟩
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
-      exact ⟨k.1, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hk.1,
+      exact ⟨k.val, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hk.1,
         (congrArg Fin.val (hp_eq k)).trans hk.2⟩, rfl⟩
   rw [hdeg_eq, hp_last]
   have h1 := hv_rec (Fin.last n); rw [hv_eq (Fin.last n).succ, hv_eq] at h1
@@ -641,50 +653,50 @@ theorem cmjChronParent_eq_iff {ω : List ℕ → Measure ℝ≥0} (hreg : IsRegu
     (n : ℕ) (m : Fin (n + 1)) :
     cmjChronParent ω n = m ↔
       cmjChronVertex ω (n + 1) =
-        recursiveOutDegree (cmjChronParent ω) n m.1 :: cmjChronVertex ω m.1 :=
+        recursiveOutDegree (cmjChronParent ω) n m.val :: cmjChronVertex ω m.val :=
   ⟨fun h ↦ h ▸ cmjChronVertex_succ hreg n, fun h ↦ Fin.ext (cmjChronVertex_injective hreg
     (List.cons.inj ((cmjChronVertex_succ hreg n).symm.trans h)).2)⟩
 
-private def recursivePrefixWordAux {N : ℕ} (m : ∀ n : Fin N, Fin (n.1 + 1)) : ℕ → List ℕ :=
+private def recursivePrefixWordAux {N : ℕ} (m : ∀ n : Fin N, Fin (n.val + 1)) : ℕ → List ℕ :=
   Nat.strongRec fun i ih ↦ match i with
     | 0 => []
     | n + 1 =>
       if hn : n < N then
         let k : Fin N := ⟨n, hn⟩
-        recursivePrefixOutDegree m n (m k).1 :: ih (m k).1 (by have := (m k).2; omega)
+        recursivePrefixOutDegree m n (m k).val :: ih (m k).val (by have := (m k).isLt; omega)
       else []
 
 /-- Deterministic Ulam–Harris word sequence `(u_0, ..., u_N)` generated by a finite parent prefix
 `m : ∀ n : Fin N, Fin (n.1 + 1)`, defined recursively by `u_0 = []` and
 `u_{n + 1} = recursivePrefixOutDegree m n (m n).1 :: u_{m n}`. -/
-def recursivePrefixWord {N : ℕ} (m : ∀ n : Fin N, Fin (n.1 + 1)) (i : Fin (N + 1)) : List ℕ :=
-  recursivePrefixWordAux m i.1
+def recursivePrefixWord {N : ℕ} (m : ∀ n : Fin N, Fin (n.val + 1)) (i : Fin (N + 1)) : List ℕ :=
+  recursivePrefixWordAux m i.val
 
-@[simp] theorem recursivePrefixWord_zero {N : ℕ} (m : ∀ n : Fin N, Fin (n.1 + 1)) :
+@[simp] theorem recursivePrefixWord_zero {N : ℕ} (m : ∀ n : Fin N, Fin (n.val + 1)) :
     recursivePrefixWord m 0 = [] := by
   simp only [recursivePrefixWord, Fin.val_zero]; rw [recursivePrefixWordAux, Nat.strongRec_eq]
 
-theorem recursivePrefixWord_succ {N : ℕ} (m : ∀ n : Fin N, Fin (n.1 + 1)) (k : Fin N) :
+theorem recursivePrefixWord_succ {N : ℕ} (m : ∀ n : Fin N, Fin (n.val + 1)) (k : Fin N) :
     recursivePrefixWord m k.succ =
-      recursivePrefixOutDegree m k.1 (m k).1 ::
-        recursivePrefixWord m ⟨(m k).1, by have := (m k).2; omega⟩ := by
+      recursivePrefixOutDegree m k.val (m k).val ::
+        recursivePrefixWord m ⟨(m k).val, by have := (m k).isLt; omega⟩ := by
   simp only [recursivePrefixWord, Fin.val_succ]
   conv_lhs => unfold recursivePrefixWordAux; rw [Nat.strongRec_eq]
-  simp [k.2]; rfl
+  simp [k.isLt]; rfl
 
 /-- Restricting a parent prefix `p` of length `N + 1` to its first `N` entries preserves prefix
 out-degrees up to step `n ≤ N`. -/
 theorem recursivePrefixOutDegree_castSucc' {N : ℕ}
-    (p : ∀ k : Fin (N + 1), Fin (k.1 + 1)) {n : ℕ} (hn : n ≤ N) (m : ℕ) :
+    (p : ∀ k : Fin (N + 1), Fin (k.val + 1)) {n : ℕ} (hn : n ≤ N) (m : ℕ) :
     recursivePrefixOutDegree (fun k : Fin N ↦ p k.castSucc) n m =
       recursivePrefixOutDegree p n m := by
   simp only [recursivePrefixOutDegree_def]
   refine Finset.card_bij (fun k _ ↦ k.castSucc)
     (fun k hk ↦ by simpa using hk) (fun _ _ _ _ h ↦ Fin.castSucc_inj.mp h) fun k hk ↦ ?_
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
-  exact ⟨⟨k.1, Nat.lt_of_lt_of_le hk.1 hn⟩, by simp [hk.1, hk.2], rfl⟩
+  exact ⟨⟨k.val, Nat.lt_of_lt_of_le hk.1 hn⟩, by simp [hk.1, hk.2], rfl⟩
 
-private lemma recursivePrefixWord_castSucc {N : ℕ} (m : ∀ n : Fin (N + 1), Fin (n.1 + 1))
+private lemma recursivePrefixWord_castSucc {N : ℕ} (m : ∀ n : Fin (N + 1), Fin (n.val + 1))
     (i : Fin (N + 1)) :
     recursivePrefixWord (fun n : Fin N ↦ m n.castSucc) i = recursivePrefixWord m i.castSucc := by
   rcases i with ⟨i, hi⟩
@@ -694,9 +706,9 @@ private lemma recursivePrefixWord_castSucc {N : ℕ} (m : ∀ n : Fin (N + 1), F
     | zero => exact (recursivePrefixWord_zero _).trans (recursivePrefixWord_zero m).symm
     | succ k =>
       let kf : Fin N := ⟨k, by omega⟩
-      have hk_lt : (m kf.castSucc).1 < k + 1 := by
-        have := (m kf.castSucc).2; simp only [Fin.val_castSucc] at this; omega
-      have hsub := ih (m kf.castSucc).1 hk_lt (by omega)
+      have hk_lt : (m kf.castSucc).val < k + 1 := by
+        have := (m kf.castSucc).isLt; simp only [Fin.val_castSucc] at this; omega
+      have hsub := ih (m kf.castSucc).val hk_lt (by omega)
       change recursivePrefixWord (fun n : Fin N ↦ m n.castSucc) kf.succ =
         recursivePrefixWord m kf.castSucc.succ
       rw [recursivePrefixWord_succ, recursivePrefixWord_succ]
@@ -706,24 +718,24 @@ private lemma recursivePrefixWord_castSucc {N : ℕ} (m : ∀ n : Fin (N + 1), F
 
 /-- Prefix out-degree of `j` strictly increases after any step `k < n` with parent `j`. -/
 theorem recursivePrefixOutDegree_lt_of_eq {N : ℕ}
-    (m : ∀ n : Fin N, Fin (n.1 + 1)) {k : Fin N} {n : ℕ} (hkn : k.1 < n)
-    {j : ℕ} (hmk : (m k).1 = j) :
-    recursivePrefixOutDegree m k.1 j < recursivePrefixOutDegree m n j := by
+    (m : ∀ n : Fin N, Fin (n.val + 1)) {k : Fin N} {n : ℕ} (hkn : k.val < n)
+    {j : ℕ} (hmk : (m k).val = j) :
+    recursivePrefixOutDegree m k.val j < recursivePrefixOutDegree m n j := by
   simp only [recursivePrefixOutDegree_def]
   refine Finset.card_lt_card ⟨fun s hs ↦ by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs ⊢; exact ⟨hs.1.trans hkn, hs.2⟩,
     fun hsub ↦ ?_⟩
-  have hk_not : k ∉ Finset.univ.filter fun s : Fin N ↦ s.1 < k.1 ∧ (m s).1 = j := by simp
+  have hk_not : k ∉ Finset.univ.filter fun s : Fin N ↦ s.val < k.val ∧ (m s).val = j := by simp
   exact hk_not (hsub (by simp [hkn, hmk]))
 
 /-- The deterministic Ulam–Harris word map `recursivePrefixWord m : Fin (N + 1) → List ℕ` is
 injective. -/
-theorem recursivePrefixWord_injective {N : ℕ} (m : ∀ n : Fin N, Fin (n.1 + 1)) :
+theorem recursivePrefixWord_injective {N : ℕ} (m : ∀ n : Fin N, Fin (n.val + 1)) :
     Function.Injective (recursivePrefixWord m) := by
   induction N with
   | zero => intro i j _; exact Fin.ext (by omega)
   | succ N ih =>
-    let m' : ∀ n : Fin N, Fin (n.1 + 1) := fun n ↦ m n.castSucc
+    let m' : ∀ n : Fin N, Fin (n.val + 1) := fun n ↦ m n.castSucc
     have hcast : ∀ i : Fin (N + 1), recursivePrefixWord m i.castSucc = recursivePrefixWord m' i :=
       fun i ↦ (recursivePrefixWord_castSucc m i).symm
     have hnot_last : ∀ i : Fin (N + 1),
@@ -736,12 +748,12 @@ theorem recursivePrefixWord_injective {N : ℕ} (m : ∀ n : Fin N, Fin (n.1 + 1
           heq
         rw [recursivePrefixWord_succ, recursivePrefixWord_succ] at h1
         obtain ⟨hdeg, hpar⟩ := List.cons.inj h1
-        have hpar_eq : (m (Fin.last N)).1 = (m k.castSucc).1 := congrArg Fin.val
-          (ih m' (a₁ := ⟨(m (Fin.last N)).1, (m (Fin.last N)).2⟩)
-            (a₂ := ⟨(m k.castSucc).1, by have := (m k.castSucc).2; omega⟩)
+        have hpar_eq : (m (Fin.last N)).val = (m k.castSucc).val := congrArg Fin.val
+          (ih m' (a₁ := ⟨(m (Fin.last N)).val, (m (Fin.last N)).isLt⟩)
+            (a₂ := ⟨(m k.castSucc).val, by have := (m k.castSucc).isLt; omega⟩)
             (by rw [← hcast, ← hcast]; exact hpar))
         simp only [Fin.val_last, Fin.val_castSucc, hpar_eq] at hdeg
-        exact absurd hdeg (recursivePrefixOutDegree_lt_of_eq m (k := k.castSucc) k.2 rfl).ne'
+        exact absurd hdeg (recursivePrefixOutDegree_lt_of_eq m (k := k.castSucc) k.isLt rfl).ne'
     intro a b hab
     rcases Fin.eq_castSucc_or_eq_last a with ⟨a', rfl⟩ | rfl
     · rcases Fin.eq_castSucc_or_eq_last b with ⟨b', rfl⟩ | rfl
@@ -752,9 +764,9 @@ theorem recursivePrefixWord_injective {N : ℕ} (m : ∀ n : Fin N, Fin (n.1 + 1
       · rfl
 
 private lemma cmjChronVertex_eq_recursivePrefixWord {ω : List ℕ → Measure ℝ≥0}
-    (hreg : IsRegularCMJConfig ω) {N : ℕ} {m : ∀ n : Fin N, Fin (n.1 + 1)}
-    (hm : ∀ n : Fin N, cmjChronParent ω n.1 = m n) (i : Fin (N + 1)) :
-    cmjChronVertex ω i.1 = recursivePrefixWord m i := by
+    (hreg : IsRegularCMJConfig ω) {N : ℕ} {m : ∀ n : Fin N, Fin (n.val + 1)}
+    (hm : ∀ n : Fin N, cmjChronParent ω n.val = m n) (i : Fin (N + 1)) :
+    cmjChronVertex ω i.val = recursivePrefixWord m i := by
   rcases i with ⟨i, hi⟩
   induction i using Nat.strong_induction_on with
   | ind i ih =>
@@ -762,14 +774,14 @@ private lemma cmjChronVertex_eq_recursivePrefixWord {ω : List ℕ → Measure �
     | zero => exact (cmjChronVertex_zero ω).trans (recursivePrefixWord_zero m).symm
     | succ n =>
       let nf : Fin N := ⟨n, by omega⟩
-      have hih := ih (m nf).1 (by have := (m nf).2; omega) (by omega)
-      have hdeg : recursiveOutDegree (cmjChronParent ω) n (m nf).1 =
-          recursivePrefixOutDegree m n (m nf).1 := by
+      have hih := ih (m nf).val (by have := (m nf).isLt; omega) (by omega)
+      have hdeg : recursiveOutDegree (cmjChronParent ω) n (m nf).val =
+          recursivePrefixOutDegree m n (m nf).val := by
         rw [recursiveOutDegree_eq_recursivePrefixOutDegree (cmjChronParent ω)
           (n := n) (N := N) (by omega) _]
         simp only [recursivePrefixOutDegree_def]
         exact congrArg Finset.card (Finset.filter_congr fun k _ ↦ by simp only [hm k])
-      change cmjChronVertex ω (nf.1 + 1) = recursivePrefixWord m nf.succ
+      change cmjChronVertex ω (nf.val + 1) = recursivePrefixWord m nf.succ
       rw [cmjChronVertex_succ hreg n, hm nf, hdeg, hih, recursivePrefixWord_succ m nf]
 
 /-- **Finite-prefix cylinder characterization** of the chronological parent trajectory on a
@@ -778,30 +790,30 @@ if and only if the generated words `u_n = recursivePrefixWord m n` have strictly
 times and every candidate next child `u_j · deg_N^+(m, j)` (`0 ≤ j ≤ N`) is born strictly after
 `u_N`. -/
 theorem cmjChronParent_prefix_eq_iff {ω : List ℕ → Measure ℝ≥0}
-    (hreg : IsRegularCMJConfig ω) (N : ℕ) (m : ∀ n : Fin N, Fin (n.1 + 1)) :
-    (∀ n : Fin N, cmjChronParent ω n.1 = m n) ↔
+    (hreg : IsRegularCMJConfig ω) (N : ℕ) (m : ∀ n : Fin N, Fin (n.val + 1)) :
+    (∀ n : Fin N, cmjChronParent ω n.val = m n) ↔
       (∀ n : Fin N,
         clusterBirthTime ω (recursivePrefixWord m n.castSucc) <
           clusterBirthTime ω (recursivePrefixWord m n.succ)) ∧
       ∀ j : Fin (N + 1),
         clusterBirthTime ω (recursivePrefixWord m (Fin.last N)) <
           clusterBirthTime ω
-            (recursivePrefixOutDegree m N j.1 :: recursivePrefixWord m j) := by
+            (recursivePrefixOutDegree m N j.val :: recursivePrefixWord m j) := by
   let u : Fin (N + 1) → List ℕ := recursivePrefixWord m
   constructor
   · intro hm
-    have hv : ∀ i : Fin (N + 1), cmjChronVertex ω i.1 = u i :=
+    have hv : ∀ i : Fin (N + 1), cmjChronVertex ω i.val = u i :=
       cmjChronVertex_eq_recursivePrefixWord hreg hm
     refine ⟨fun n ↦ ?_, fun j ↦ ?_⟩
     · change clusterBirthTime ω (u n.castSucc) < clusterBirthTime ω (u n.succ)
       rw [← hv n.castSucc, ← hv n.succ, clusterBirthTime_cmjChronVertex hreg,
         clusterBirthTime_cmjChronVertex hreg]
-      exact (cmjBirthTimeOrd_strictMono hreg) (Nat.lt_succ_self n.1)
+      exact (cmjBirthTimeOrd_strictMono hreg) (Nat.lt_succ_self n.val)
     · change clusterBirthTime ω (u (Fin.last N)) <
-        clusterBirthTime ω (recursivePrefixOutDegree m N j.1 :: u j)
+        clusterBirthTime ω (recursivePrefixOutDegree m N j.val :: u j)
       rw [← hv (Fin.last N), clusterBirthTime_cmjChronVertex hreg]
       by_contra hle
-      have hmem : recursivePrefixOutDegree m N j.1 :: u j ∈
+      have hmem : recursivePrefixOutDegree m N j.val :: u j ∈
           ((Finset.range (N + 1)).image (cmjChronVertex ω) : Set (List ℕ)) := by
         rw [← setOf_clusterBirthTime_le_cmjBirthTimeOrd hreg N]; exact not_lt.mp hle
       obtain ⟨r, hr_rng, hr_eq⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hmem)
@@ -811,9 +823,9 @@ theorem cmjChronParent_prefix_eq_iff {ω : List ℕ → Measure ℝ≥0}
       · rw [hrf0] at hr_eq; simp [u] at hr_eq
       · dsimp only [u] at hr_eq; rw [hrfk, recursivePrefixWord_succ] at hr_eq
         obtain ⟨hdeg, hpar⟩ := List.cons.inj hr_eq
-        have hk_par : (m k).1 = j.1 := congrArg Fin.val (recursivePrefixWord_injective m hpar)
+        have hk_par : (m k).val = j.val := congrArg Fin.val (recursivePrefixWord_injective m hpar)
         rw [hk_par] at hdeg
-        exact absurd hdeg (recursivePrefixOutDegree_lt_of_eq m k.2 hk_par).ne
+        exact absurd hdeg (recursivePrefixOutDegree_lt_of_eq m k.isLt hk_par).ne
   · rintro ⟨hchain, hbound⟩
     have hu_mono : StrictMono fun i : Fin (N + 1) ↦ clusterBirthTime ω (u i) :=
       Fin.strictMono_iff_lt_succ.mpr hchain
@@ -822,20 +834,20 @@ theorem cmjChronParent_prefix_eq_iff {ω : List ℕ → Measure ℝ≥0}
         clusterBirthTime ω (u (Fin.last N)) < clusterBirthTime ω w := by
       intro w hw; obtain ⟨q, c, hw_eq, hcu_not⟩ := exists_decomp_longestSuffixIn h0_mem hw
       obtain ⟨j, hj⟩ := longestSuffixIn_mem h0_mem w; rw [← hj] at hw_eq hcu_not
-      have hdeg_le : recursivePrefixOutDegree m N j.1 ≤ c := by
+      have hdeg_le : recursivePrefixOutDegree m N j.val ≤ c := by
         by_contra hlt
-        let idxSet : Finset (Fin N) := Finset.univ.filter fun k : Fin N ↦ (m k).1 = j.1
-        have hcard : idxSet.card = recursivePrefixOutDegree m N j.1 := by
+        let idxSet : Finset (Fin N) := Finset.univ.filter fun k : Fin N ↦ (m k).val = j.val
+        have hcard : idxSet.card = recursivePrefixOutDegree m N j.val := by
           simp [idxSet, recursivePrefixOutDegree_def]
         let k : Fin N := idxSet.orderEmbOfFin rfl ⟨c, hcard ▸ not_le.mp hlt⟩
-        have hkm : (m k).1 = j.1 :=
+        have hkm : (m k).val = j.val :=
           (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem idxSet rfl ⟨c, hcard ▸ not_le.mp hlt⟩)).2
         apply hcu_not; refine ⟨k.succ, ?_⟩; dsimp only [u]
         rw [recursivePrefixWord_succ,
-          show recursivePrefixWord m ⟨(m k).1, by have := (m k).2; omega⟩ =
+          show recursivePrefixWord m ⟨(m k).val, by have := (m k).isLt; omega⟩ =
             recursivePrefixWord m j from congrArg (recursivePrefixWord m) (Fin.ext hkm), hkm]
         exact congrArg (· :: recursivePrefixWord m j)
-          (recursivePrefixOutDegree_orderEmbOfFin m j.1 ⟨c, hcard ▸ not_le.mp hlt⟩)
+          (recursivePrefixOutDegree_orderEmbOfFin m j.val ⟨c, hcard ▸ not_le.mp hlt⟩)
       rw [hw_eq]; exact (hbound j).trans_le
         (((hreg.clusterBirthTime_cons_strictMono (u j)).monotone hdeg_le).trans
           (clusterBirthTime_le_of_suffix ω ⟨q, rfl⟩))
@@ -848,37 +860,37 @@ theorem cmjChronParent_prefix_eq_iff {ω : List ℕ → Measure ℝ≥0}
       by_cases hwu : w ∈ Set.range u
       · obtain ⟨r, rfl⟩ := hwu; exact ⟨r, hu_mono.le_iff_le.mp hw, rfl⟩
       · exact absurd ((hout_gt w hwu).trans_le hw) (not_lt.mpr (hu_mono.monotone (Fin.le_last i)))
-    have hv_eq : ∀ i : Fin (N + 1), cmjChronVertex ω i.1 = u i := by
+    have hv_eq : ∀ i : Fin (N + 1), cmjChronVertex ω i.val = u i := by
       intro i; let ti : ℝ≥0 := (clusterBirthTime ω (u i)).toNNReal
       have hti_coe : (ti : ℝ≥0∞) = clusterBirthTime ω (u i) :=
         ENNReal.coe_toNNReal (hreg.2.1 (u i)).ne
-      rw [cmjChronVertex_eq_iff hreg i.1 (u i), ← hti_coe]
-      exact (cmjBirthTimeOrd_eq_of_sublevel i.1 ((Finset.Iic i).image u) (u i) ti
+      rw [cmjChronVertex_eq_iff hreg i.val (u i), ← hti_coe]
+      exact (cmjBirthTimeOrd_eq_of_sublevel i.val ((Finset.Iic i).image u) (u i) ti
         (by rw [Finset.card_image_of_injective _ (recursivePrefixWord_injective m), Fin.card_Iic])
         (Finset.mem_image_of_mem u (Finset.mem_Iic.mpr le_rfl))
         hti_coe.symm (hti_coe ▸ hsub_u i)).symm
     intro n
-    have h1 : recursiveOutDegree (cmjChronParent ω) n.1 (cmjChronParent ω n.1).1 ::
-        cmjChronVertex ω (cmjChronParent ω n.1).1 =
-        recursivePrefixOutDegree m n.1 (m n).1 :: cmjChronVertex ω (m n).1 := by
-      rw [← cmjChronVertex_succ hreg n.1,
-        show cmjChronVertex ω (n.1 + 1) = u n.succ by simpa [Fin.val_succ] using hv_eq n.succ,
-        hv_eq ⟨(m n).1, by have := (m n).2; omega⟩]
+    have h1 : recursiveOutDegree (cmjChronParent ω) n.val (cmjChronParent ω n.val).val ::
+        cmjChronVertex ω (cmjChronParent ω n.val).val =
+        recursivePrefixOutDegree m n.val (m n).val :: cmjChronVertex ω (m n).val := by
+      rw [← cmjChronVertex_succ hreg n.val,
+        show cmjChronVertex ω (n.val + 1) = u n.succ by simpa [Fin.val_succ] using hv_eq n.succ,
+        hv_eq ⟨(m n).val, by have := (m n).isLt; omega⟩]
       exact recursivePrefixWord_succ m n
     exact Fin.ext (cmjChronVertex_injective hreg (List.cons.inj h1).2)
 
 /-- Measurability of the chronological parent map `cmjChronParent` into `RecursiveParentSeq`. -/
 @[fun_prop] theorem measurable_cmjChronParent : Measurable cmjChronParent := by
   refine measurable_recursiveParentSeq_of_cylinder fun N m ↦ ?_
-  have heq : cmjChronParent ⁻¹' {ρ : RecursiveParentSeq | ∀ n : Fin N, ρ n.1 = m n} =
+  have heq : cmjChronParent ⁻¹' {ρ : RecursiveParentSeq | ∀ n : Fin N, ρ n.val = m n} =
       ({ω : List ℕ → Measure ℝ≥0 | IsRegularCMJConfig ω} ∩
         ((⋂ n : Fin N, {ω | clusterBirthTime ω (recursivePrefixWord m n.castSucc) <
           clusterBirthTime ω (recursivePrefixWord m n.succ)}) ∩
         (⋂ j : Fin (N + 1), {ω | clusterBirthTime ω (recursivePrefixWord m (Fin.last N)) <
           clusterBirthTime ω
-            (recursivePrefixOutDegree m N j.1 :: recursivePrefixWord m j)}))) ∪
+            (recursivePrefixOutDegree m N j.val :: recursivePrefixWord m j)}))) ∪
       ({ω : List ℕ → Measure ℝ≥0 | IsRegularCMJConfig ω}ᶜ ∩
-        {_ω : List ℕ → Measure ℝ≥0 | ∀ n : Fin N, (0 : Fin (n.1 + 1)) = m n}) := by
+        {_ω : List ℕ → Measure ℝ≥0 | ∀ n : Fin N, (0 : Fin (n.val + 1)) = m n}) := by
     ext ω
     simp only [mem_preimage, mem_ofPred_eq, mem_union, mem_inter_iff, mem_iInter, mem_compl_iff]
     by_cases hreg : IsRegularCMJConfig ω
@@ -894,7 +906,7 @@ theorem cmjChronParent_prefix_eq_iff {ω : List ℕ → Measure ℝ≥0}
     (MeasurableSet.iInter fun j ↦
       measurableSet_lt (measurable_clusterBirthTime _) (measurable_clusterBirthTime _)))).union
     (measurableSet_isRegularCMJConfig.compl.inter ?_)
-  by_cases h0 : ∀ n : Fin N, (0 : Fin (n.1 + 1)) = m n
+  by_cases h0 : ∀ n : Fin N, (0 : Fin (n.val + 1)) = m n
   · convert MeasurableSet.univ; simp [h0]
   · convert MeasurableSet.empty; simp [h0]
 
@@ -912,24 +924,25 @@ def cmjChronGraphIso {ω : List ℕ → Measure ℝ≥0} (hreg : IsRegularCMJCon
     simp only [cmjGenealogicalGraph_adj, recursiveTreeGraph_adj]
     have hstep_adj : ∀ (x y : ℕ),
         (∃ j : ℕ, cmjChronVertex ω y = j :: cmjChronVertex ω x) ↔
-          ∃ k : ℕ, x = (cmjChronParent ω k).1 ∧ y = k + 1 := by
+          ∃ k : ℕ, x = (cmjChronParent ω k).val ∧ y = k + 1 := by
       intro x y; refine ⟨?_, ?_⟩
       · rintro ⟨j, hj⟩; cases y with
         | zero => rw [cmjChronVertex_zero] at hj; cases hj
         | succ k => exact ⟨k, cmjChronVertex_injective hreg
             (List.cons.inj (hj.symm.trans (cmjChronVertex_succ hreg k))).2, rfl⟩
       · rintro ⟨k, rfl, rfl⟩
-        exact ⟨recursiveOutDegree (cmjChronParent ω) k (cmjChronParent ω k).1,
+        exact ⟨recursiveOutDegree (cmjChronParent ω) k (cmjChronParent ω k).val,
           cmjChronVertex_succ hreg k⟩
     exact or_congr (hstep_adj a b) (hstep_adj b a)
 
 @[simp] theorem cmjChronGraphIso_apply {ω : List ℕ → Measure ℝ≥0}
     (hreg : IsRegularCMJConfig ω) (n : ℕ) :
-    (cmjChronGraphIso hreg n).1 = cmjChronVertex ω n := by simp [cmjChronGraphIso, Set.BijOn.equiv]
+    (cmjChronGraphIso hreg n).val = cmjChronVertex ω n := by
+        simp [cmjChronGraphIso, Set.BijOn.equiv]
 
 theorem cmjChronGraphIso_zero {ω : List ℕ → Measure ℝ≥0}
     (hreg : IsRegularCMJConfig ω) :
-    (cmjChronGraphIso hreg 0).1 = [] := by simp [cmjChronGraphIso, Set.BijOn.equiv]
+    (cmjChronGraphIso hreg 0).val = [] := by simp [cmjChronGraphIso, Set.BijOn.equiv]
 
 
 end PaperLib.ProbabilityTheory

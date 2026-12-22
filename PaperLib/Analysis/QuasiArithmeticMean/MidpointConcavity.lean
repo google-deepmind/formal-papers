@@ -14,7 +14,8 @@ import Mathlib.Analysis.Convex.Slope
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.Real.Cardinality
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import TauCeti.Analysis.Convex.Midpoint
+import TauCeti.Analysis.Convex.Midpoint.Basic
+import TauCeti.Analysis.Convex.Midpoint.Continuity
 
 /-!
 # Midpoint Composition Concavity and First-Order Smoothness
@@ -49,6 +50,11 @@ On an open convex set `I ⊆ ℝ`:
   `Real.contDiffOn_one_and_deriv_midpoint_mul_le_of_concaveOn_midpointInvComp`.
 * Generator benchmarks: `Real.concaveOn_midpointInvComp_affine`,
   `Real.concaveOn_midpointInvComp_exp`, `Real.not_concaveOn_midpointInvComp_sqrt`.
+
+## References
+
+* Zsolt Páles, Paweł Pasteczka, *Hölder- and Minkowski-type inequalities for generalized
+  quasi-arithmetic means*, arXiv:2511.05411 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -99,7 +105,7 @@ private lemma isOpen_image_of_strictMonoOn {I : Set ℝ} (hI_conv : Convex ℝ I
   rcases I.eq_empty_or_nonempty with rfl | hne
   · simp
   · have : I.OrdConnected := hI_conv.ordConnected
-    have hf_mono : StrictMono (I.domRestrict F) := fun a b hab ↦ hF_mono a.2 b.2 hab
+    have hf_mono : StrictMono (I.domRestrict F) := fun a b hab ↦ hF_mono a.property b.property hab
     have hf_cont : Continuous (I.domRestrict F) :=
       continuousOn_iff_continuous_domRestrict.mp hF_cont
     simpa only [Set.range_domRestrict] using
@@ -119,9 +125,9 @@ private lemma continuousOn_invFunOn {I : Set ℝ} (hI_conv : Convex ℝ I) {F : 
   · have : Nonempty I := hne.to_subtype
     have : I.OrdConnected := hI_conv.ordConnected
     let f : I → ℝ := I.domRestrict F
-    have hf_mono : StrictMono f := fun a b hab ↦ hF_mono a.2 b.2 hab
+    have hf_mono : StrictMono f := fun a b hab ↦ hF_mono a.property b.property hab
     have hcont : ContinuousOn (fun u ↦ (genInv f u : ℝ)) (F '' I) := by
-      refine continuous_subtype_val.comp_continuousOn ((continuousOn_genInv hf_mono).mono ?_)
+      refine continuous_subtypeVal.comp_continuousOn ((continuousOn_genInv hf_mono).mono ?_)
       have hrange : Set.range f = F '' I := Set.range_domRestrict F I
       exact hrange ▸ subset_convexHull ℝ (Set.range f)
     refine hcont.congr ?_
@@ -463,10 +469,10 @@ private lemma exists_lt_hasDerivAt_of_convexOn {I : Set ℝ} (hI_open : IsOpen I
       HasDerivAt F (derivWithin F (Ioi z₁) z₁) z₁ := by
   let K := Ioo (x - ε) x
   have hK_sub : K ⊆ I := fun z hz ↦ hsub ⟨hz.1, hz.2.trans (by linarith)⟩
-  let r : K → ℝ := fun z ↦ derivWithin F (Ioi z.1) z.1
+  let r : K → ℝ := fun z ↦ derivWithin F (Ioi z.val) z.val
   have hr_mono : Monotone r := fun a b hab ↦
-    hF_conv.monotoneOn_rightDeriv (hI_open.interior_eq.symm ▸ hK_sub a.2)
-      (hI_open.interior_eq.symm ▸ hK_sub b.2) hab
+    hF_conv.monotoneOn_rightDeriv (hI_open.interior_eq.symm ▸ hK_sub a.property)
+      (hI_open.interior_eq.symm ▸ hK_sub b.property) hab
   have hdisc_cnt : (Subtype.val '' {z : K | ¬ ContinuousAt r z}).Countable :=
     (Monotone.countable_not_continuousAt_subtype hr_mono).image Subtype.val
   have hK_not_cnt : ¬ K.Countable := mt Cardinal.Real.Ioo_countable_iff.mp (by linarith)
@@ -484,7 +490,7 @@ private lemma exists_lt_hasDerivAt_of_convexOn {I : Set ℝ} (hI_open : IsOpen I
     rw [nhds_subtype_eq_comap, mem_comap] at hpre
     obtain ⟨U, hU, hUV⟩ := hpre
     filter_upwards [hU, isOpen_Ioo.mem_nhds hz₁K] with w hwU hwK
-    exact hUV (show (⟨w, hwK⟩ : K).1 ∈ U from hwU)
+    exact hUV (show (⟨w, hwK⟩ : K).val ∈ U from hwU)
   have hz₁I : z₁ ∈ I := hK_sub hz₁K
   have hz₁i : z₁ ∈ interior I := hI_open.interior_eq.symm ▸ hz₁I
   have hdL_le_dR : derivWithin F (Iio z₁) z₁ ≤ derivWithin F (Ioi z₁) z₁ :=

@@ -1,7 +1,9 @@
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.ExtendScalars
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Nilpotent
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Quotient
 
 import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.StableEquivalent
 import TauCeti.Algebra.Category.ModuleCat.Finrank
@@ -42,6 +44,11 @@ This module develops:
 * `TauCeti.projectiveFinrankEquiv`, `TauCeti.intProjectiveK0Equiv`,
   `TauCeti.instSubsingletonReducedProjectiveK0`: rank isomorphism `K₀(R) ≃+ ℤ` and vanishing
   of `K̃₀(R)` over principal ideal rings without zero divisors satisfying `StrongRankCondition`.
+
+## References
+
+* Ioannis Gkeneralis, *Remarks on Topological Rigidity of Real Moment-Angle Manifolds*,
+  arXiv:2604.15462 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -162,7 +169,7 @@ noncomputable def innerAutEquiv {R : Type u} [Ring R] {M : Type v} [AddCommGroup
 end TauCeti.BalancedExtension
 
 /-! ### Projective `K₀`, free classes, and reduced `K̃₀`
-(`\label{def:ktheory-proj-k0-reduced}`) -/
+-/
 
 namespace TauCeti
 
@@ -397,7 +404,7 @@ end ReducedProjectiveK0
 end TauCeti
 
 /-! ### Rank condition pullback, IBN of group rings, and `K₀` of PIRs
-(`\label{lem:ktheory-rank-condition-ibn-pid}`) -/
+-/
 
 private lemma matrix_map_mul_eq_one {R S : Type*} [Semiring R] [Semiring S] (φ : R →+* S)
     {n m : Type*} [Fintype m] [DecidableEq n] {f : Matrix m n R} {g : Matrix n m R}

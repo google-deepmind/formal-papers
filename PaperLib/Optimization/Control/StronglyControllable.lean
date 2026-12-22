@@ -63,6 +63,12 @@ witnesses:
 - `Matrix.stronglyControllableSubspace_shift_zero_fin_two`,
   `Matrix.stronglyControllableSubspace_shift_unit_fin_two`,
   `Matrix.stronglyControllableSubspace_feedbackFriend_fin_two`.
+
+## References
+
+* Vaibhav Upadhyay, Siddhartha Ganguly, Debasish Chatterjee, *Exact Solutions to a Class of
+  Constrained Optimal Control Problems via Lossless Convexification for Digital Control*,
+  arXiv:2607.12109 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -206,7 +212,7 @@ theorem isOutputNullingControlledInvariant_iff_exists_friend
     let b := Module.finBasis K V
     have hex : ∀ i, ∃ u : m → K,
         A *ᵥ (b i : n → K) + B *ᵥ u ∈ V ∧ C *ᵥ (b i : n → K) + D *ᵥ u = 0 :=
-      fun i ↦ mem_outputNullingPreimage_iff.mp (hV (b i).2)
+      fun i ↦ mem_outputNullingPreimage_iff.mp (hV (b i).property)
     choose u huV hu0 using hex
     let f₀ : V →ₗ[K] (m → K) := b.constr K u
     obtain ⟨W, hVW⟩ := Submodule.exists_isCompl V

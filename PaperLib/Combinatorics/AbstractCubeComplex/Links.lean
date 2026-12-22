@@ -23,6 +23,12 @@ conditions (`NoIsolatedCorners`, `NoDisconnectingCubes`).
 - **Curvature & separation predicates**: `AbstractCubeComplex.IsLocallyFiveLarge`,
   `AbstractCubeComplex.IsFiveLarge`, `AbstractCubeComplex.NoIsolatedCorners`,
   `AbstractCubeComplex.NoDisconnectingCubes`.
+
+## References
+
+* Jean-Francois Lafont, Barry Minemyer, Gangotryi Sorcar, Matthew Stover, Joseph Wells, *High
+  dimensional hyperbolic Coxeter groups that virtually fiber*, arXiv:2502.12906 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -42,7 +48,7 @@ one singleton face of `K.link σ`. -/
   isRelLowerSet_faces := fun {_} hτ ↦
     ⟨Finset.image_nonempty.mp ((K.link σ).isRelLowerSet_faces hτ).1, fun _ hsub hne ↦
       ((K.link σ).isRelLowerSet_faces hτ).2 (Finset.image_subset_image hsub) (hne.image _)⟩
-  singleton_mem w := by simpa using w.2
+  singleton_mem w := by simpa using w.property
 
 lemma linkActive_def {α : Type*} [DecidableEq α] (K : PreAbstractSimplicialComplex α)
     (σ : Finset α) : (K.linkActive σ).faces = { τ | τ.image Subtype.val ∈ K.link σ } := rfl
@@ -63,19 +69,19 @@ variable {V : Type*}
 `X.oneSkeleton`. -/
 @[expose] def vertexLink (X : AbstractCubeComplex V) (v : V) :
     AbstractSimplicialComplex { w : V // X.oneSkeleton.Adj v w } where
-  faces := { τ | τ.Nonempty ∧ ∃ σ ∈ X, v ∈ σ ∧ ∀ w ∈ τ, w.1 ∈ σ }
+  faces := { τ | τ.Nonempty ∧ ∃ σ ∈ X, v ∈ σ ∧ ∀ w ∈ τ, w.val ∈ σ }
   isRelLowerSet_faces := fun {_} ⟨hne, σ, hσ, hv, hw⟩ ↦
     ⟨hne, fun _ hsub hne' ↦ ⟨hne', σ, hσ, hv, fun u hu ↦ hw u (hsub hu)⟩⟩
   singleton_mem w := by
     classical
-    obtain ⟨_, hvw⟩ := oneSkeleton_adj.mp w.2
-    exact ⟨Finset.singleton_nonempty w, {v, w.1}, hvw, by simp, fun u hu ↦ by
+    obtain ⟨_, hvw⟩ := oneSkeleton_adj.mp w.property
+    exact ⟨Finset.singleton_nonempty w, {v, w.val}, hvw, by simp, fun u hu ↦ by
       simp only [Finset.mem_singleton] at hu; subst hu; simp⟩
 
 @[simp, grind =] lemma mem_vertexLink_iff [DecidableEq V] {X : AbstractCubeComplex V} {v : V}
     {τ : Finset { w : V // X.oneSkeleton.Adj v w }} :
     τ ∈ X.vertexLink v ↔ τ.Nonempty ∧ ∃ σ ∈ X, insert v (τ.image Subtype.val) ⊆ σ := by
-  change (τ.Nonempty ∧ ∃ σ ∈ X, v ∈ σ ∧ ∀ w ∈ τ, w.1 ∈ σ) ↔ _
+  change (τ.Nonempty ∧ ∃ σ ∈ X, v ∈ σ ∧ ∀ w ∈ τ, w.val ∈ σ) ↔ _
   simp only [Finset.insert_subset_iff, Finset.image_subset_iff]
 
 /-- Combinatorial link `lk(σ, X)` of a cube `σ ∈ X`, whose vertices are cubes `τ ∈ X` containing
@@ -83,72 +89,73 @@ variable {V : Type*}
 larger cube. -/
 @[expose] def cubeLink (X : AbstractCubeComplex V) (σ : { s : Finset V // s ∈ X }) :
     AbstractSimplicialComplex
-      { τ : { s : Finset V // s ∈ X } // σ.1 ⊂ τ.1 ∧ X.cubeDim τ.1 = X.cubeDim σ.1 + 1 } where
-  faces := { S | S.Nonempty ∧ ∃ ρ ∈ X, ∀ τ ∈ S, τ.1.1 ⊆ ρ }
+      { τ : { s : Finset V // s ∈ X } // σ.val ⊂ τ.val ∧
+          X.cubeDim τ.val = X.cubeDim σ.val + 1 } where
+  faces := { S | S.Nonempty ∧ ∃ ρ ∈ X, ∀ τ ∈ S, τ.val.val ⊆ ρ }
   isRelLowerSet_faces := fun {_} ⟨hne, ρ, hρ, hsub⟩ ↦
     ⟨hne, fun _ hle hne' ↦ ⟨hne', ρ, hρ, fun τ hτ ↦ hsub τ (hle hτ)⟩⟩
-  singleton_mem τ := ⟨Finset.singleton_nonempty τ, τ.1.1, τ.1.2, fun u hu ↦ by
+  singleton_mem τ := ⟨Finset.singleton_nonempty τ, τ.val.val, τ.val.property, fun u hu ↦ by
     simp only [Finset.mem_singleton] at hu; subst hu; exact Finset.Subset.rfl⟩
 
 @[simp, grind =] lemma mem_cubeLink_iff {X : AbstractCubeComplex V}
     {σ : { s : Finset V // s ∈ X }}
     {S : Finset { τ : { s : Finset V // s ∈ X } //
-      σ.1 ⊂ τ.1 ∧ X.cubeDim τ.1 = X.cubeDim σ.1 + 1 }} :
-    S ∈ X.cubeLink σ ↔ S.Nonempty ∧ ∃ ρ ∈ X, ∀ τ ∈ S, τ.1.1 ⊆ ρ := Iff.rfl
+      σ.val ⊂ τ.val ∧ X.cubeDim τ.val = X.cubeDim σ.val + 1 }} :
+    S ∈ X.cubeLink σ ↔ S.Nonempty ∧ ∃ ρ ∈ X, ∀ τ ∈ S, τ.val.val ⊆ ρ := Iff.rfl
 
 /-- The simplex in `X.vertexLink v` associated to a cube `σ ∈ X` containing `v` (empty when
 `σ = {v}`). -/
 @[expose] def cubeVertexLinkSimplex {X : AbstractCubeComplex V} (σ : { s : Finset V // s ∈ X })
     (v : V) : Finset { w : V // X.oneSkeleton.Adj v w } := by
-  classical exact σ.1.subtype (X.oneSkeleton.Adj v)
+  classical exact σ.val.subtype (X.oneSkeleton.Adj v)
 
 @[simp] lemma mem_cubeVertexLinkSimplex_iff {X : AbstractCubeComplex V}
     (σ : { s : Finset V // s ∈ X }) (v : V)
     {w : { w : V // X.oneSkeleton.Adj v w }} :
-    w ∈ X.cubeVertexLinkSimplex σ v ↔ w.1 ∈ σ.1 := by
-  classical change w ∈ σ.1.subtype (X.oneSkeleton.Adj v) ↔ w.1 ∈ σ.1; simp
+    w ∈ X.cubeVertexLinkSimplex σ v ↔ w.val ∈ σ.val := by
+  classical change w ∈ σ.val.subtype (X.oneSkeleton.Adj v) ↔ w.val ∈ σ.val; simp
 
 private lemma exists_unique_codimOne_cube_of_link [DecidableEq V] {X : AbstractCubeComplex V}
-    {σ : { s : Finset V // s ∈ X }} {v : V} (hv : v ∈ σ.1)
+    {σ : { s : Finset V // s ∈ X }} {v : V} (hv : v ∈ σ.val)
     {w : { w : V // X.oneSkeleton.Adj v w }}
     (hw : ({w} : Finset _) ∈
       PreAbstractSimplicialComplex.link (X.vertexLink v).toPreAbstractSimplicialComplex
         (X.cubeVertexLinkSimplex σ v)) :
     ∃! τ : { τ : { s : Finset V // s ∈ X } //
-      σ.1 ⊂ τ.1 ∧ X.cubeDim τ.1 = X.cubeDim σ.1 + 1 }, w.1 ∈ τ.1.1 := by
+      σ.val ⊂ τ.val ∧ X.cubeDim τ.val = X.cubeDim σ.val + 1 }, w.val ∈ τ.val.val := by
   obtain ⟨_, hdis, _, ρ, hρ, hvρ, hall⟩ := PreAbstractSimplicialComplex.mem_link_nonempty.mp hw
-  have hw_not_mem : w.1 ∉ σ.1 := fun hws ↦
+  have hw_not_mem : w.val ∉ σ.val := fun hws ↦
     (Finset.disjoint_singleton_left.mp hdis) ((mem_cubeVertexLinkSimplex_iff σ v).mpr hws)
-  have hσρ : σ.1 ⊆ ρ := cube_subset_of_adj_mem σ.2 hρ hv hvρ fun u hu hadj ↦
+  have hσρ : σ.val ⊆ ρ := cube_subset_of_adj_mem σ.property hρ hv hvρ fun u hu hadj ↦
     hall ⟨u, hadj⟩ (Finset.mem_union_right _ ((mem_cubeVertexLinkSimplex_iff σ v).mpr hu))
-  have hwρ : w.1 ∈ ρ := hall w (Finset.mem_union_left _ (Finset.mem_singleton_self w))
+  have hwρ : w.val ∈ ρ := hall w (Finset.mem_union_left _ (Finset.mem_singleton_self w))
   obtain ⟨e, he⟩ := exists_coordEquiv hρ
-  obtain ⟨fσ, hfσ⟩ := (he σ.1 hσρ).mp σ.2
-  obtain ⟨i₀, hi₀⟩ := (adj_in_cube_iff he hvρ hwρ).mp w.2
+  obtain ⟨fσ, hfσ⟩ := (he σ.val hσρ).mp σ.property
+  obtain ⟨i₀, hi₀⟩ := (adj_in_cube_iff he hvρ hwρ).mp w.property
   have hv_mem : ∀ i, ∀ b ∈ fσ i, e ⟨v, hvρ⟩ i = b :=
-    (by change v ∈ (σ.1 : Set V) at hv; rwa [hfσ] at hv :
+    (by change v ∈ (σ.val : Set V) at hv; rwa [hfσ] at hv :
       v ∈ { x | ∃ hx : x ∈ ρ, ∀ i, ∀ b ∈ fσ i, e ⟨x, hx⟩ i = b }).choose_spec
   have hfi₀_ne : fσ i₀ ≠ none := fun hnone ↦ hw_not_mem <| by
-    change w.1 ∈ (σ.1 : Set V); rw [hfσ]
+    change w.val ∈ (σ.val : Set V); rw [hfσ]
     refine ⟨hwρ, fun j b hb ↦ ?_⟩
     by_cases hj : j = i₀
     · subst hj; simp [hnone] at hb
     · rw [hi₀, SquareComplex.flipBit_apply_ne _ hj]; exact hv_mem j b hb
   let fτ : Fin (X.cubeDim ρ) → Option Bool := fun j ↦ if j = i₀ then none else fσ j
   obtain ⟨τ, hτρ, hτ, hτmem⟩ := subcube_mem_of_subset he fτ
-  have hστ_sub : σ.1 ⊆ τ := fun x hx ↦ (hτmem x).mpr ⟨hσρ hx, fun j b hb ↦ by
-    have hx' : x ∈ (σ.1 : Set V) := hx; rw [hfσ] at hx'
+  have hστ_sub : σ.val ⊆ τ := fun x hx ↦ (hτmem x).mpr ⟨hσρ hx, fun j b hb ↦ by
+    have hx' : x ∈ (σ.val : Set V) := hx; rw [hfσ] at hx'
     by_cases hj : j = i₀
     · simp [fτ, hj] at hb
     · simp only [fτ, ite_eq_right hj] at hb; exact hx'.choose_spec j b hb⟩
-  have hwτ : w.1 ∈ τ := (hτmem w.1).mpr ⟨hwρ, fun j b hb ↦ by
+  have hwτ : w.val ∈ τ := (hτmem w.val).mpr ⟨hwρ, fun j b hb ↦ by
     by_cases hj : j = i₀
     · simp [fτ, hj] at hb
     · simp only [fτ, ite_eq_right hj] at hb
       rw [hi₀, SquareComplex.flipBit_apply_ne _ hj]; exact hv_mem j b hb⟩
-  have hdim_eq : X.cubeDim τ = X.cubeDim σ.1 + 1 := by
+  have hdim_eq : X.cubeDim τ = X.cubeDim σ.val + 1 := by
     rw [cubeDim_subcube_eq_count_none hτ hτρ (Set.ext hτmem),
-      cubeDim_subcube_eq_count_none σ.2 hσρ hfσ]
+      cubeDim_subcube_eq_count_none σ.property hσρ hfσ]
     have hsp : (Finset.univ.filter fun j ↦ fτ j = none) =
         insert i₀ (Finset.univ.filter fun j ↦ fσ j = none) := by
       ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, fτ]
@@ -158,7 +165,7 @@ private lemma exists_unique_codimOne_cube_of_link [DecidableEq V] {X : AbstractC
   rintro ⟨⟨τ', hτ'⟩, hστ', hdim'⟩ hwτ'
   dsimp only at hστ' hdim'
   have hinter := X.inter_mem hτ hτ' ⟨v, Finset.mem_inter.mpr ⟨hστ_sub hv, hστ'.1 hv⟩⟩
-  have hlt := cubeDim_lt_of_ssubset σ.2 hinter ⟨Finset.subset_inter hστ_sub hστ'.1,
+  have hlt := cubeDim_lt_of_ssubset σ.property hinter ⟨Finset.subset_inter hστ_sub hστ'.1,
     fun hsub ↦ hw_not_mem (hsub (Finset.mem_inter.mpr ⟨hwτ, hwτ'⟩))⟩
   have hle1 := cubeDim_le_of_subset hinter hτ Finset.inter_subset_left
   have hle2 := cubeDim_le_of_subset hinter hτ' Finset.inter_subset_right
@@ -171,38 +178,40 @@ private lemma exists_unique_codimOne_cube_of_link [DecidableEq V] {X : AbstractC
   exact Subtype.ext (Subtype.ext (heq2.symm.trans heq1))
 
 private lemma exists_unique_adj_in_codimOne_cube {X : AbstractCubeComplex V}
-    {σ : { s : Finset V // s ∈ X }} {v : V} (hv : v ∈ σ.1)
-    (τ : { τ : { s : Finset V // s ∈ X } // σ.1 ⊂ τ.1 ∧ X.cubeDim τ.1 = X.cubeDim σ.1 + 1 }) :
-    ∃! w : { w : V // X.oneSkeleton.Adj v w }, w.1 ∈ τ.1.1 ∧ w.1 ∉ σ.1 := by
+    {σ : { s : Finset V // s ∈ X }} {v : V} (hv : v ∈ σ.val)
+    (τ : { τ : { s : Finset V // s ∈ X } // σ.val ⊂ τ.val ∧
+        X.cubeDim τ.val = X.cubeDim σ.val + 1 }) :
+    ∃! w : { w : V // X.oneSkeleton.Adj v w }, w.val ∈ τ.val.val ∧ w.val ∉ σ.val := by
   classical
-  obtain ⟨e, he⟩ := exists_coordEquiv τ.1.2
-  obtain ⟨fσ, hfσ⟩ := (he σ.1 τ.2.1.subset).mp σ.2
-  have hcnt := cubeDim_subcube_eq_count_none σ.2 τ.2.1.subset hfσ
-  obtain ⟨i₀, hi₀⟩ : ∃ i₀ : Fin (X.cubeDim τ.1.1), fσ i₀ ≠ none := by
+  obtain ⟨e, he⟩ := exists_coordEquiv τ.val.property
+  obtain ⟨fσ, hfσ⟩ := (he σ.val τ.property.1.subset).mp σ.property
+  have hcnt := cubeDim_subcube_eq_count_none σ.property τ.property.1.subset hfσ
+  obtain ⟨i₀, hi₀⟩ : ∃ i₀ : Fin (X.cubeDim τ.val.val), fσ i₀ ≠ none := by
     by_contra hall; push Not at hall
-    have hcard : (Finset.univ.filter fun i ↦ fσ i = none).card = X.cubeDim τ.1.1 := by simp [hall]
+    have hcard : (Finset.univ.filter fun i ↦ fσ i = none).card = X.cubeDim τ.val.val := by
+        simp [hall]
     omega
-  let y := SquareComplex.flipBit (e ⟨v, τ.2.1.subset hv⟩) i₀
-  let w : V := (e.symm y).1
-  have hwτ : w ∈ τ.1.1 := (e.symm y).2
-  have hv_mem : ∀ i, ∀ b ∈ fσ i, e ⟨v, τ.2.1.subset hv⟩ i = b :=
-    (by change v ∈ (σ.1 : Set V) at hv; rwa [hfσ] at hv :
-      v ∈ { x | ∃ hx : x ∈ τ.1.1, ∀ i, ∀ b ∈ fσ i, e ⟨x, hx⟩ i = b }).choose_spec
-  have hw_not : w ∉ σ.1 := fun hws ↦ by
+  let y := SquareComplex.flipBit (e ⟨v, τ.property.1.subset hv⟩) i₀
+  let w : V := (e.symm y).val
+  have hwτ : w ∈ τ.val.val := (e.symm y).property
+  have hv_mem : ∀ i, ∀ b ∈ fσ i, e ⟨v, τ.property.1.subset hv⟩ i = b :=
+    (by change v ∈ (σ.val : Set V) at hv; rwa [hfσ] at hv :
+      v ∈ { x | ∃ hx : x ∈ τ.val.val, ∀ i, ∀ b ∈ fσ i, e ⟨x, hx⟩ i = b }).choose_spec
+  have hw_not : w ∉ σ.val := fun hws ↦ by
     obtain ⟨b, hb⟩ := Option.ne_none_iff_exists'.mp hi₀
     have h1 := hv_mem i₀ b hb
-    have hwin : w ∈ (σ.1 : Set V) := hws; rw [hfσ] at hwin
+    have hwin : w ∈ (σ.val : Set V) := hws; rw [hfσ] at hwin
     have h2 := hwin.choose_spec i₀ b hb
-    have h3 : e ⟨w, hwτ⟩ i₀ = !(e ⟨v, τ.2.1.subset hv⟩ i₀) := by simp [w, y]
+    have h3 : e ⟨w, hwτ⟩ i₀ = !(e ⟨v, τ.property.1.subset hv⟩ i₀) := by simp [w, y]
     rw [h3, h1] at h2; cases b <;> simp at h2
-  refine ⟨⟨w, (adj_in_cube_iff he (τ.2.1.subset hv) hwτ).mpr ⟨i₀, by simp [w, y]⟩⟩,
+  refine ⟨⟨w, (adj_in_cube_iff he (τ.property.1.subset hv) hwτ).mpr ⟨i₀, by simp [w, y]⟩⟩,
     ⟨hwτ, hw_not⟩, ?_⟩
   rintro ⟨w', hw'_adj⟩ ⟨hw'τ, hw'not⟩
-  obtain ⟨j, hj⟩ := (adj_in_cube_iff he (τ.2.1.subset hv) hw'τ).mp hw'_adj
+  obtain ⟨j, hj⟩ := (adj_in_cube_iff he (τ.property.1.subset hv) hw'τ).mp hw'_adj
   have hji : j = i₀ := by
     by_contra hne
     have hfσj : fσ j ≠ none := fun hfj ↦ hw'not <| by
-      change w' ∈ (σ.1 : Set V); rw [hfσ]
+      change w' ∈ (σ.val : Set V); rw [hfσ]
       refine ⟨hw'τ, fun k b hb ↦ ?_⟩
       by_cases hkj : k = j
       · subst hkj; simp [hfj] at hb
@@ -218,38 +227,40 @@ private lemma exists_unique_adj_in_codimOne_cube {X : AbstractCubeComplex V}
     omega
   subst hji
   have hew : e ⟨w, hwτ⟩ = y := e.apply_symm_apply y
-  exact Subtype.ext (congrArg (Subtype.val : τ.1.1 → V) (e.injective (hj.trans hew.symm)))
+  exact Subtype.ext (congrArg (Subtype.val : τ.val.val → V) (e.injective (hj.trans hew.symm)))
 
 /-- **Cube-link to iterated-vertex-link isomorphism**: for any cube `σ ∈ X` and vertex `v ∈ σ`,
 the combinatorial link `lk(σ, X)` is simplicially isomorphic to the link in `lk(v, X)` of the
 simplex corresponding to `σ`. -/
 def cubeLinkIsoVertexLink [DecidableEq V] {X : AbstractCubeComplex V}
-    {σ : { s : Finset V // s ∈ X }} {v : V} (hv : v ∈ σ.1) :
+    {σ : { s : Finset V // s ∈ X }} {v : V} (hv : v ∈ σ.val) :
     PreAbstractSimplicialComplex.SimplicialEquiv
       (X.cubeLink σ).toPreAbstractSimplicialComplex
       ((X.vertexLink v).toPreAbstractSimplicialComplex.linkActive
         (X.cubeVertexLinkSimplex σ v)).toPreAbstractSimplicialComplex := by
   let toW (τ : { τ : { s : Finset V // s ∈ X } //
-      σ.1 ⊂ τ.1 ∧ X.cubeDim τ.1 = X.cubeDim σ.1 + 1 }) : { w : V // X.oneSkeleton.Adj v w } :=
+      σ.val ⊂ τ.val ∧
+          X.cubeDim τ.val = X.cubeDim σ.val + 1 }) : { w : V // X.oneSkeleton.Adj v w } :=
     (exists_unique_adj_in_codimOne_cube hv τ).choose
-  have htoW (τ) : (toW τ).1 ∈ τ.1.1 ∧ (toW τ).1 ∉ σ.1 :=
+  have htoW (τ) : (toW τ).val ∈ τ.val.val ∧ (toW τ).val ∉ σ.val :=
     (exists_unique_adj_in_codimOne_cube hv τ).choose_spec.1
   have htoW_link (τ) : ({toW τ} : Finset _) ∈
       PreAbstractSimplicialComplex.link (X.vertexLink v).toPreAbstractSimplicialComplex
         (X.cubeVertexLinkSimplex σ v) := by
     refine PreAbstractSimplicialComplex.mem_link_nonempty.mpr
       ⟨Finset.singleton_nonempty _, Finset.disjoint_singleton_left.mpr (by simp [(htoW τ).2]),
-        Finset.insert_nonempty _ _, τ.1.1, τ.1.2, τ.2.1.subset hv, fun u hu ↦ ?_⟩
+        Finset.insert_nonempty _ _, τ.val.val, τ.val.property, τ.property.1.subset hv, fun u hu ↦
+            ?_⟩
     simp only [Finset.singleton_union, Finset.mem_insert, mem_cubeVertexLinkSimplex_iff] at hu
-    exact hu.elim (fun h ↦ h ▸ (htoW τ).1) (fun h ↦ τ.2.1.subset h)
+    exact hu.elim (fun h ↦ h ▸ (htoW τ).1) (fun h ↦ τ.property.1.subset h)
   let inv : { w : { w : V // X.oneSkeleton.Adj v w } //
       ({w} : Finset _) ∈ PreAbstractSimplicialComplex.link
         (X.vertexLink v).toPreAbstractSimplicialComplex (X.cubeVertexLinkSimplex σ v) } →
       { τ : { s : Finset V // s ∈ X } //
-        σ.1 ⊂ τ.1 ∧ X.cubeDim τ.1 = X.cubeDim σ.1 + 1 } :=
-    fun w ↦ (exists_unique_codimOne_cube_of_link hv w.2).choose
+        σ.val ⊂ τ.val ∧ X.cubeDim τ.val = X.cubeDim σ.val + 1 } :=
+    fun w ↦ (exists_unique_codimOne_cube_of_link hv w.property).choose
   let eqv :
-      { τ : { s : Finset V // s ∈ X } // σ.1 ⊂ τ.1 ∧ X.cubeDim τ.1 = X.cubeDim σ.1 + 1 } ≃
+      { τ : { s : Finset V // s ∈ X } // σ.val ⊂ τ.val ∧ X.cubeDim τ.val = X.cubeDim σ.val + 1 } ≃
       { w : { w : V // X.oneSkeleton.Adj v w } //
         ({w} : Finset _) ∈ PreAbstractSimplicialComplex.link
           (X.vertexLink v).toPreAbstractSimplicialComplex (X.cubeVertexLinkSimplex σ v) } :=
@@ -258,10 +269,10 @@ def cubeLinkIsoVertexLink [DecidableEq V] {X : AbstractCubeComplex V}
       left_inv := fun τ ↦
         ((exists_unique_codimOne_cube_of_link hv (htoW_link τ)).choose_spec.2 τ (htoW τ).1).symm
       right_inv := fun w ↦ Subtype.ext
-        (((exists_unique_adj_in_codimOne_cube hv (inv w)).choose_spec.2 w.1
-          ⟨(exists_unique_codimOne_cube_of_link hv w.2).choose_spec.1, fun hmem ↦
+        (((exists_unique_adj_in_codimOne_cube hv (inv w)).choose_spec.2 w.val
+          ⟨(exists_unique_codimOne_cube_of_link hv w.property).choose_spec.1, fun hmem ↦
             Finset.disjoint_singleton_left.mp
-              (PreAbstractSimplicialComplex.mem_link_nonempty.mp w.2).2.1
+              (PreAbstractSimplicialComplex.mem_link_nonempty.mp w.property).2.1
               ((mem_cubeVertexLinkSimplex_iff σ v).mpr hmem)⟩).symm) }
   refine { toEquiv := eqv, map_mem_iff' := fun S ↦ ?_ }
   simp only [AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
@@ -270,20 +281,22 @@ def cubeLinkIsoVertexLink [DecidableEq V] {X : AbstractCubeComplex V}
   constructor
   · rintro ⟨hSne, _, _, ρ, hρ, hvρ, hall⟩
     refine ⟨hSne, ρ, hρ, fun τ hτ ↦ ?_⟩
-    have hσρ : σ.1 ⊆ ρ := cube_subset_of_adj_mem σ.2 hρ hv hvρ fun u hu hadj ↦
+    have hσρ : σ.val ⊆ ρ := cube_subset_of_adj_mem σ.property hρ hv hvρ fun u hu hadj ↦
       hall ⟨u, hadj⟩ (Finset.mem_union_right _ ((mem_cubeVertexLinkSimplex_iff σ v).mpr hu))
     have hwρ := hall (toW τ) (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hτ))
-    have hinter := X.inter_mem τ.1.2 hρ ⟨v, Finset.mem_inter.mpr ⟨τ.2.1.subset hv, hvρ⟩⟩
-    have hlt := cubeDim_lt_of_ssubset σ.2 hinter ⟨Finset.subset_inter τ.2.1.subset hσρ,
+    have hinter := X.inter_mem τ.val.property hρ ⟨v, Finset.mem_inter.mpr ⟨τ.property.1.subset hv,
+        hvρ⟩⟩
+    have hlt := cubeDim_lt_of_ssubset σ.property hinter ⟨Finset.subset_inter τ.property.1.subset
+        hσρ,
       fun hsub ↦ (htoW τ).2 (hsub (Finset.mem_inter.mpr ⟨(htoW τ).1, hwρ⟩))⟩
-    have hle := cubeDim_le_of_subset hinter τ.1.2 Finset.inter_subset_left
-    have heq : τ.1.1 ∩ ρ = τ.1.1 := Finset.eq_of_subset_of_card_le Finset.inter_subset_left
-      (by rw [card_eq_two_pow_cubeDim hinter, card_eq_two_pow_cubeDim τ.1.2]
+    have hle := cubeDim_le_of_subset hinter τ.val.property Finset.inter_subset_left
+    have heq : τ.val.val ∩ ρ = τ.val.val := Finset.eq_of_subset_of_card_le Finset.inter_subset_left
+      (by rw [card_eq_two_pow_cubeDim hinter, card_eq_two_pow_cubeDim τ.val.property]
           exact Nat.pow_le_pow_right (by decide) (by omega))
     exact heq ▸ Finset.inter_subset_right
   · rintro ⟨hSne, ρ, hρ, hall⟩
     have ⟨τ₀, hτ₀⟩ := hSne
-    have hσρ : σ.1 ⊆ ρ := τ₀.2.1.subset.trans (hall τ₀ hτ₀)
+    have hσρ : σ.val ⊆ ρ := τ₀.property.1.subset.trans (hall τ₀ hτ₀)
     refine ⟨hSne, Finset.disjoint_left.mpr fun w hw hws ↦ ?_, Finset.Nonempty.mono
       Finset.subset_union_left (hSne.image _), ρ, hρ, hσρ hv, fun u hu ↦ ?_⟩
     · obtain ⟨τ, _, rfl⟩ := Finset.mem_image.mp hw

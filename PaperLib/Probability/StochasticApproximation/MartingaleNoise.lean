@@ -26,6 +26,12 @@ numbers via Kronecker's lemma.
   `MeasureTheory.IsMartingaleDifference.ae_tendsto_rpow_neg_smul_martingaleSum_zero`,
   `MeasureTheory.IsMartingaleDifference.ae_tendsto_inv_succ_smul_martingaleSum_zero`:
   Hilbert-space martingale strong laws of large numbers.
+
+## References
+
+* Andrea Angiuli, Jean-Pierre Fouque, Mathieu Laurière, Mengrui Zhang, *Convergence of
+  Multi-Scale Reinforcement Q-Learning Algorithms for Mean Field Game and Control Problems*,
+  arXiv:2312.06659 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -159,26 +165,18 @@ variable {Ω E : Type*} {mΩ : MeasurableSpace Ω}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {ℱ : Filtration ℕ mΩ} {μ : Measure Ω} [IsFiniteMeasure μ]
 
-private noncomputable def shiftFiltration (ℱ : Filtration ℕ mΩ) (N : ℕ) : Filtration ℕ mΩ where
-  seq k := ℱ (N + k)
-  mono' _ _ hij := ℱ.mono (Nat.add_le_add_left hij N)
-  le' k := ℱ.le (N + k)
-
 private lemma martingale_shifted_weightedNoiseSum {d : ℕ → Ω → E}
     (hd : IsMartingaleDifference d ℱ μ) {w : ℕ → Ω → ℝ} (hw : StronglyAdapted ℱ w)
     (hint : ∀ k, Integrable (fun ω ↦ w k ω • d k ω) μ) (N : ℕ) :
     Martingale (fun k ω ↦ weightedNoiseSum w d (N + k) ω - weightedNoiseSum w d N ω)
-      (shiftFiltration ℱ N) μ := by
+      (ℱ.comp (monotone_id.const_add N)) μ := by
   have hM := hd.martingale_weightedNoiseSum hw hint
-  refine ⟨fun k ↦ (hM.stronglyMeasurable (N + k)).sub
-      ((hM.stronglyMeasurable N).mono (ℱ.mono (Nat.le_add_right N k))), fun s t hst ↦ ?_⟩
-  change μ[weightedNoiseSum w d (N + t) - weightedNoiseSum w d N | ℱ (N + s)] =ᵐ[μ]
-    weightedNoiseSum w d (N + s) - weightedNoiseSum w d N
-  have hNs := condExp_of_stronglyMeasurable (ℱ.le (N + s))
-    ((hM.stronglyMeasurable N).mono (ℱ.mono (Nat.le_add_right N s))) (hM.integrable N)
-  filter_upwards [condExp_sub (hM.integrable (N + t)) (hM.integrable N) (ℱ (N + s)),
-    hM.condExp_ae_eq (Nat.add_le_add_left hst N)] with ω hsub hcond
-  simp only [Pi.sub_apply] at hsub hcond ⊢; rw [hsub, hcond, hNs]
+  refine ⟨fun k ↦ ?_, fun {s t} hst ↦ ?_⟩
+  · rw [Filtration.stronglyMeasurable_comp_iff]
+    exact (hM.stronglyMeasurable (N + k)).sub
+      ((hM.stronglyMeasurable N).mono (ℱ.mono (Nat.le_add_right N k)))
+  · rw [Filtration.comp_apply]
+    exact hM.condExp_sub_ae_eq (Nat.le_add_right N s) (Nat.add_le_add_left hst N)
 
 private lemma lintegral_iSup_shifted_norm_sq_le {d : ℕ → Ω → E}
     (hd : IsMartingaleDifference d ℱ μ) {w : ℕ → Ω → ℝ} (hw : StronglyAdapted ℱ w)
@@ -204,7 +202,7 @@ private lemma lintegral_iSup_shifted_norm_sq_le {d : ℕ → Ω → E}
     have hsm : StronglyMeasurable (partialSups (fun k ω' ↦ ‖X_N k ω'‖) K) := by
       rw [partialSups_apply]
       exact Finset.sup'_induction _ _ (fun _ h1 _ h2 ↦ h1.sup h2)
-        fun j _ ↦ ((hM_N.stronglyMeasurable j).mono ((shiftFiltration ℱ N).le j)).norm
+        fun j _ ↦ ((hM_N.stronglyMeasurable j).mono (Filtration.le _ j)).norm
     exact (hsm.pow 2).aemeasurable.ennreal_ofReal
   calc ∫⁻ ω, (⨆ k : ℕ, ENNReal.ofReal (‖X_N k ω‖ ^ 2)) ∂μ
       ≤ ∫⁻ ω, (⨆ K : ℕ, f_N K ω) ∂μ := lintegral_mono fun ω ↦ iSup_mono fun k ↦

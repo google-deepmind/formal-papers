@@ -2,6 +2,8 @@ module
 
 public import PaperLib.NumericalAnalysis.Approximation.BezierSubdivision.Univariate
 
+import Mathlib.Topology.Algebra.Polynomial
+
 /-!
 # Bivariate Bézier Patches, Tensor-Product Blossoms, and Box Restriction
 
@@ -59,6 +61,9 @@ bivariate polar forms (blossoms), and affine box restrictions over real vector s
   1978. DOI: `10.1007/978-1-4612-6333-3`.
 - R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Grundlehren der mathematischen
   Wissenschaften **303**, Springer, 1993. DOI: `10.1007/978-3-662-02888-9`.
+* Jia-Xuan Li, Ying-Ying Yu, Ya-Shu Liu, Xin Li, Ye Ji, et al., *Bijectivity analysis of
+  rational T-spline surfaces via Bernstein representations*, arXiv:2608.09838 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

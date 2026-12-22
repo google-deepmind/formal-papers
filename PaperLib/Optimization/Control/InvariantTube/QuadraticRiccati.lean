@@ -7,7 +7,8 @@ module
 public import PaperLib.Optimization.Control.Riccati.InfiniteHorizon
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 
 import PaperLib.Analysis.Matrix.Cholesky
 import TauCeti.Analysis.Matrix.GramFactorization
@@ -78,6 +79,8 @@ axioms:
 - D. Q. Mayne, M. M. Seron, and S. V. Raković, *Robust model predictive control of constrained
   linear systems with bounded disturbances*, Automatica 41 (2005), 219–224,
   `doi:10.1016/j.automatica.2004.08.019`.
+* Dinesh Patra, Tanish Jain, Ashish R. Hota, *Robust Receding Horizon Games with Additive
+  Uncertainty*, arXiv:2607.04213 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

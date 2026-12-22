@@ -46,6 +46,11 @@ lower-power series.
   `Zinbiel.mulSubmodule_leftPower_top_le`, `Zinbiel.leftPower_antitone`,
   `Zinbiel.leftPowerIdeal`, `Zinbiel.leftPower_eq_lowerCentral`, `Zinbiel.leftPower_eq_lowerPower`,
   `Zinbiel.isNilpotent_iff_exists_leftPower_eq_bot`, `Zinbiel.leftPower_map_surjective`.
+
+## References
+
+* David A. Towers, *Zinbiel algebras are nilpotent*, arXiv:2202.12026 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1233,7 +1238,7 @@ def subalgebraOrderIso (I : ZinbielIdeal R Z) :
       {S : NonUnitalSubalgebra R Z // I.toSubmodule ≤ S.toSubmodule} where
   toFun S' := ⟨S'.comap I.mkQ, fun x hx ↦ by
     change I.mkQ x ∈ S'; rw [I.mkQ_eq_zero_iff.mpr hx]; exact S'.zero_mem⟩
-  invFun S := S.1.map I.mkQ
+  invFun S := S.val.map I.mkQ
   left_inv S' := by
     ext y; simp only [NonUnitalSubalgebra.mem_map, NonUnitalSubalgebra.mem_comap]
     refine ⟨fun ⟨x, hx, hxy⟩ ↦ hxy ▸ hx, fun hy ↦ ?_⟩
@@ -1242,16 +1247,16 @@ def subalgebraOrderIso (I : ZinbielIdeal R Z) :
     ext x; simp only [NonUnitalSubalgebra.mem_comap, NonUnitalSubalgebra.mem_map]
     refine ⟨fun ⟨a, ha, hax⟩ ↦ ?_, fun hx ↦ ⟨x, hx, rfl⟩⟩
     have hsub : x - a ∈ I := by rw [← I.mkQ_eq_zero_iff, map_sub, hax, sub_self]
-    rw [← add_sub_cancel a x]; exact S.1.add_mem ha (S.2 hsub)
+    rw [← add_sub_cancel a x]; exact S.val.add_mem ha (S.property hsub)
   map_rel_iff' := ⟨fun h y hy ↦ by obtain ⟨x, rfl⟩ := I.mkQ_surjective y; exact h hy,
     fun h _ hx ↦ h hx⟩
 
 @[simp, grind =] theorem subalgebraOrderIso_apply (I : ZinbielIdeal R Z)
     (S' : NonUnitalSubalgebra R I.Quotient) :
-    (I.subalgebraOrderIso S').1 = S'.comap I.mkQ := rfl
+    (I.subalgebraOrderIso S').val = S'.comap I.mkQ := rfl
 @[simp, grind =] theorem subalgebraOrderIso_symm_apply (I : ZinbielIdeal R Z)
     (S : {S : NonUnitalSubalgebra R Z // I.toSubmodule ≤ S.toSubmodule}) :
-    I.subalgebraOrderIso.symm S = S.1.map I.mkQ := rfl
+    I.subalgebraOrderIso.symm S = S.val.map I.mkQ := rfl
 
 /-- Lattice correspondence between two-sided ideals of `I.Quotient` and two-sided ideals of
 `Z` containing `I`. -/
@@ -1259,7 +1264,7 @@ def idealOrderIso (I : ZinbielIdeal R Z) :
     ZinbielIdeal R I.Quotient ≃o {J : ZinbielIdeal R Z // I ≤ J} where
   toFun J' := ⟨J'.comap I.mkQ, fun x hx ↦ by
     change I.mkQ x ∈ J'; rw [I.mkQ_eq_zero_iff.mpr hx]; exact J'.zero_mem⟩
-  invFun J := J.1.map I.mkQ I.mkQ_surjective
+  invFun J := J.val.map I.mkQ I.mkQ_surjective
   left_inv J' := by
     ext y; simp only [mem_map, mem_comap]
     refine ⟨fun ⟨x, hx, hxy⟩ ↦ hxy ▸ hx, fun hy ↦ ?_⟩
@@ -1268,16 +1273,16 @@ def idealOrderIso (I : ZinbielIdeal R Z) :
     ext x; simp only [mem_comap, mem_map]
     refine ⟨fun ⟨a, ha, hax⟩ ↦ ?_, fun hx ↦ ⟨x, hx, rfl⟩⟩
     have hsub : x - a ∈ I := by rw [← I.mkQ_eq_zero_iff, map_sub, hax, sub_self]
-    rw [← add_sub_cancel a x]; exact J.1.add_mem ha (J.2 hsub)
+    rw [← add_sub_cancel a x]; exact J.val.add_mem ha (J.property hsub)
   map_rel_iff' := ⟨fun h y hy ↦ by obtain ⟨x, rfl⟩ := I.mkQ_surjective y; exact h hy,
     fun h _ hx ↦ h hx⟩
 
 @[simp, grind =] theorem idealOrderIso_apply (I : ZinbielIdeal R Z)
     (J' : ZinbielIdeal R I.Quotient) :
-    (I.idealOrderIso J').1 = J'.comap I.mkQ := rfl
+    (I.idealOrderIso J').val = J'.comap I.mkQ := rfl
 @[simp, grind =] theorem idealOrderIso_symm_apply (I : ZinbielIdeal R Z)
     (J : {J : ZinbielIdeal R Z // I ≤ J}) :
-    I.idealOrderIso.symm J = J.1.map I.mkQ I.mkQ_surjective := rfl
+    I.idealOrderIso.symm J = J.val.map I.mkQ I.mkQ_surjective := rfl
 end Quotient
 end ZinbielIdeal
 

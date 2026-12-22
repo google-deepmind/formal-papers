@@ -11,6 +11,7 @@ import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
 # Hilbert-Space Riesz–Thorin Interpolation for $L^2$ Operators
@@ -23,6 +24,11 @@ bounded operator $S \colon L^p(\mu; E) \to L^p(\nu; E)$ agreeing almost everywhe
 $L^2 \cap L^p$.
 
 All results in this module are proved under standard Lean axioms.
+
+## References
+
+* M. A. Perelmuter, *A short note on Meyers' theorem*, arXiv:2608.07030 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -72,7 +78,7 @@ private theorem eLpNorm_apply_toLp_le_hilbert [NormedAddCommGroup E] [InnerProdu
       refine Set.mem_biUnion (Finset.mem_erase.2 ⟨hx, s.mem_range_self x⟩) rfl
     refine (measure_mono hsub).trans_lt ?_
     refine (measure_biUnion_finset_le _ _).trans_lt (ENNReal.sum_lt_top.2 fun v hv ↦ ?_)
-    exact SimpleFunc.measure_preimage_lt_top_of_memLp two_ne_zero ENNReal.ofNat_ne_top s hs v
+    exact SimpleFunc.measure_preimage_lt_top_of_memLp ENNReal.ofNat_ne_top s hs v
       (Finset.mem_erase.1 hv).1
   have hg2 : ∀ g : SimpleFunc α E, MemLp (g.restrict supp) 2 μ :=
     fun g ↦ memLp_restrict_of_measure_lt_top g hsuppm hsupp 2
@@ -163,9 +169,8 @@ private theorem eLpNorm_apply_le_of_ne_top_or_sigmaFinite_hilbert
           rw [← ENNReal.rpow_add_of_nonneg _ _ h1θ hθ.1.le, sub_add_cancel, ENNReal.rpow_one,
             ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ h1θ,
             ENNReal.coe_rpow_of_nonneg _ hθ.1.le]
-  · have hp1 : 1 ≤ p := one_le_of_inv_eq hp₀ hp₁ hθ' hp
-    exact ContinuousLinearMap.eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top T
-      hp1 hptop (eLpNorm_apply_toLp_le_hilbert T hq₀ hq₁ hθ hp hq hν h₀ h₁) f hf
+  · exact T.continuous.eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top
+      (eLpNorm_apply_toLp_le_hilbert T hq₀ hq₁ hθ hp hq hν h₀ h₁) f
 
 end Helpers
 
@@ -235,12 +240,12 @@ theorem opNorm_le_rpow_mul_rpow_of_L2_hilbert
   refine ContinuousLinearMap.opNorm_le_bound S C.coe_nonneg fun x ↦ ?_
   have hclosed : IsClosed {y : Lp E p μ | ‖S y‖ ≤ (C : ℝ) * ‖y‖} :=
     isClosed_le (continuous_norm.comp S.continuous) (continuous_const.mul continuous_norm)
-  have hdense : Dense (lpTwoSubmodule (E := E) (p := p) (μ := μ) : Set (Lp E p μ)) :=
-    dense_lpTwoSubmodule hp_top
+  have hdense : Dense {y : Lp E p μ | MemLp (y : α → E) 2 μ} :=
+    Lp.dense_setOf_memLp hp_top 2
   have hsub : Set.univ ⊆ {y : Lp E p μ | ‖S y‖ ≤ (C : ℝ) * ‖y‖} := by
     rw [← hdense.closure_eq]
     refine hclosed.closure_subset_iff.2 fun y hy ↦ ?_
-    have hy₂ : MemLp (y : α → E) 2 μ := (mem_lpTwoSubmodule y).1 hy
+    have hy₂ : MemLp (y : α → E) 2 μ := hy
     set y₂ : Lp E 2 μ := hy₂.toLp (y : α → E)
     have hy₂p : MemLp (y₂ : α → E) p μ := (Lp.memLp y).ae_eq hy₂.coeFn_toLp.symm
     have heq : hy₂p.toLp (y₂ : α → E) = y := Lp.ext (hy₂p.coeFn_toLp.trans hy₂.coeFn_toLp)

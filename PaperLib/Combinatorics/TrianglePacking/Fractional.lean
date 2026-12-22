@@ -45,6 +45,12 @@ sandwich inequalities for both integer-weighted and real-weighted covers, unweig
 ## Formalization notes
 
 None.
+
+## References
+
+* Kristóf Bérczi, Boglárka Gehér, András Imolay, László Lovász, Tamás Schwarcz, *Monotonic
+  Decompositions of Submodular Set Functions*, arXiv:2406.04728 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -806,7 +812,7 @@ open scoped Matrix
 variable {V : Type*} (G : SimpleGraph V) [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
 
 private noncomputable def triIncidenceMatrix : Matrix ↥(G.cliqueFinset 3) ↥G.edgeFinset ℝ :=
-  Matrix.of fun T e ↦ if e.1 ∈ T.1.sym2 then 1 else 0
+  Matrix.of fun T e ↦ if e.val ∈ T.val.sym2 then 1 else 0
 
 private noncomputable def extendCover (y' : ↥G.edgeFinset → ℝ) : Sym2 V → ℝ :=
   fun e ↦ if he : e ∈ G.edgeFinset then y' ⟨e, he⟩ else 0
@@ -815,79 +821,79 @@ private noncomputable def extendPacking (x' : ↥(G.cliqueFinset 3) → ℝ) : F
   fun T ↦ if hT : T ∈ G.cliqueFinset 3 then x' ⟨T, hT⟩ else 0
 
 private lemma restrict_extendCover (y' : ↥G.edgeFinset → ℝ) :
-    (fun e : ↥G.edgeFinset ↦ extendCover G y' e.1) = y' := by
-  ext e; simp [extendCover, e.2]
+    (fun e : ↥G.edgeFinset ↦ extendCover G y' e.val) = y' := by
+  ext e; simp [extendCover, e.property]
 
 private lemma restrict_extendPacking (x' : ↥(G.cliqueFinset 3) → ℝ) :
-    (fun T : ↥(G.cliqueFinset 3) ↦ extendPacking G x' T.1) = x' := by
-  ext T; simp [extendPacking, T.2]
+    (fun T : ↥(G.cliqueFinset 3) ↦ extendPacking G x' T.val) = x' := by
+  ext T; simp [extendPacking, T.property]
 
 private lemma triIncidenceMatrix_mulVec (y : Sym2 V → ℝ) (T : ↥(G.cliqueFinset 3)) :
-    (triIncidenceMatrix G *ᵥ fun e : ↥G.edgeFinset ↦ y e.1) T =
-      ∑ e ∈ G.edgeFinset with e ∈ T.1.sym2, y e := by
+    (triIncidenceMatrix G *ᵥ fun e : ↥G.edgeFinset ↦ y e.val) T =
+      ∑ e ∈ G.edgeFinset with e ∈ T.val.sym2, y e := by
   classical
   calc
-    (triIncidenceMatrix G *ᵥ fun e : ↥G.edgeFinset ↦ y e.1) T
-      = ∑ e : ↥G.edgeFinset, (if e.1 ∈ T.1.sym2 then (1 : ℝ) else 0) * y e.1 := rfl
-    _ = ∑ e ∈ G.edgeFinset.attach, (if e.1 ∈ T.1.sym2 then y e.1 else 0) := by
+    (triIncidenceMatrix G *ᵥ fun e : ↥G.edgeFinset ↦ y e.val) T
+      = ∑ e : ↥G.edgeFinset, (if e.val ∈ T.val.sym2 then (1 : ℝ) else 0) * y e.val := rfl
+    _ = ∑ e ∈ G.edgeFinset.attach, (if e.val ∈ T.val.sym2 then y e.val else 0) := by
           rw [← Finset.univ_eq_attach]
           exact Finset.sum_congr rfl fun e _ ↦ by split_ifs <;> simp
-    _ = ∑ e ∈ G.edgeFinset, (if e ∈ T.1.sym2 then y e else 0) :=
-          Finset.sum_attach G.edgeFinset (fun e ↦ if e ∈ T.1.sym2 then y e else 0)
-    _ = ∑ e ∈ G.edgeFinset with e ∈ T.1.sym2, y e := (Finset.sum_filter _ _).symm
+    _ = ∑ e ∈ G.edgeFinset, (if e ∈ T.val.sym2 then y e else 0) :=
+          Finset.sum_attach G.edgeFinset (fun e ↦ if e ∈ T.val.sym2 then y e else 0)
+    _ = ∑ e ∈ G.edgeFinset with e ∈ T.val.sym2, y e := (Finset.sum_filter _ _).symm
 
 private lemma triIncidenceMatrix_transpose_mulVec (x : Finset V → ℝ) (e : ↥G.edgeFinset) :
-    ((triIncidenceMatrix G)ᵀ *ᵥ fun T : ↥(G.cliqueFinset 3) ↦ x T.1) e =
-      ∑ T ∈ G.cliqueFinset 3 with e.1 ∈ T.sym2, x T := by
+    ((triIncidenceMatrix G)ᵀ *ᵥ fun T : ↥(G.cliqueFinset 3) ↦ x T.val) e =
+      ∑ T ∈ G.cliqueFinset 3 with e.val ∈ T.sym2, x T := by
   classical
   calc
-    ((triIncidenceMatrix G)ᵀ *ᵥ fun T : ↥(G.cliqueFinset 3) ↦ x T.1) e
-      = ∑ T : ↥(G.cliqueFinset 3), (if e.1 ∈ T.1.sym2 then (1 : ℝ) else 0) * x T.1 := rfl
-    _ = ∑ T ∈ (G.cliqueFinset 3).attach, (if e.1 ∈ T.1.sym2 then x T.1 else 0) := by
+    ((triIncidenceMatrix G)ᵀ *ᵥ fun T : ↥(G.cliqueFinset 3) ↦ x T.val) e
+      = ∑ T : ↥(G.cliqueFinset 3), (if e.val ∈ T.val.sym2 then (1 : ℝ) else 0) * x T.val := rfl
+    _ = ∑ T ∈ (G.cliqueFinset 3).attach, (if e.val ∈ T.val.sym2 then x T.val else 0) := by
           rw [← Finset.univ_eq_attach]
           exact Finset.sum_congr rfl fun T _ ↦ by split_ifs <;> simp
-    _ = ∑ T ∈ G.cliqueFinset 3, (if e.1 ∈ T.sym2 then x T else 0) :=
-          Finset.sum_attach (G.cliqueFinset 3) (fun T ↦ if e.1 ∈ T.sym2 then x T else 0)
-    _ = ∑ T ∈ G.cliqueFinset 3 with e.1 ∈ T.sym2, x T := (Finset.sum_filter _ _).symm
+    _ = ∑ T ∈ G.cliqueFinset 3, (if e.val ∈ T.sym2 then x T else 0) :=
+          Finset.sum_attach (G.cliqueFinset 3) (fun T ↦ if e.val ∈ T.sym2 then x T else 0)
+    _ = ∑ T ∈ G.cliqueFinset 3 with e.val ∈ T.sym2, x T := (Finset.sum_filter _ _).symm
 
 omit [DecidableEq V] in
 private lemma triCoverWeight_eq_dotProduct (w y : Sym2 V → ℝ) :
-    G.triCoverWeight w y = (fun e : ↥G.edgeFinset ↦ w e.1) ⬝ᵥ (fun e ↦ y e.1) := by
+    G.triCoverWeight w y = (fun e : ↥G.edgeFinset ↦ w e.val) ⬝ᵥ (fun e ↦ y e.val) := by
   rw [triCoverWeight_def, dotProduct]
   exact (Finset.sum_coe_sort G.edgeFinset (fun e ↦ w e * y e)).symm
 
 private lemma triPackingTotal_eq_dotProduct (x : Finset V → ℝ) :
     G.triPackingTotal x =
-      (fun _ : ↥(G.cliqueFinset 3) ↦ (1 : ℝ)) ⬝ᵥ (fun T ↦ x T.1) := by
+      (fun _ : ↥(G.cliqueFinset 3) ↦ (1 : ℝ)) ⬝ᵥ (fun T ↦ x T.val) := by
   rw [triPackingTotal_def, dotProduct]
   simpa using (Finset.sum_coe_sort (G.cliqueFinset 3) x).symm
 
 private lemma isIneqPrimalFeasible_triIncidenceMatrix_iff (y : Sym2 V → ℝ) :
     LinearProgramming.IsIneqPrimalFeasible (triIncidenceMatrix G) (fun _ ↦ 1)
-        (fun e ↦ y e.1) ↔
+        (fun e ↦ y e.val) ↔
       G.IsFracTriCover y := by
   rw [LinearProgramming.isIneqPrimalFeasible_iff, isFracTriCover_iff, and_comm]
-  refine and_congr ⟨fun h e he ↦ h ⟨e, he⟩, fun h e ↦ h e.1 e.2⟩ ?_
+  refine and_congr ⟨fun h e he ↦ h ⟨e, he⟩, fun h e ↦ h e.val e.property⟩ ?_
   exact ⟨fun h T hT ↦ by simpa [triIncidenceMatrix_mulVec] using h ⟨T, hT⟩,
-    fun h T ↦ by simpa [triIncidenceMatrix_mulVec] using h T.1 T.2⟩
+    fun h T ↦ by simpa [triIncidenceMatrix_mulVec] using h T.val T.property⟩
 
 private lemma isIneqDualFeasible_triIncidenceMatrix_iff (w : Sym2 V → ℝ) (x : Finset V → ℝ) :
-    LinearProgramming.IsIneqDualFeasible (triIncidenceMatrix G) (fun e ↦ w e.1)
-        (fun T ↦ x T.1) ↔
+    LinearProgramming.IsIneqDualFeasible (triIncidenceMatrix G) (fun e ↦ w e.val)
+        (fun T ↦ x T.val) ↔
       G.IsFracTriPacking w x := by
   rw [LinearProgramming.isIneqDualFeasible_iff, isFracTriPacking_iff, and_comm]
-  refine and_congr ⟨fun h T hT ↦ h ⟨T, hT⟩, fun h T ↦ h T.1 T.2⟩ ?_
+  refine and_congr ⟨fun h T hT ↦ h ⟨T, hT⟩, fun h T ↦ h T.val T.property⟩ ?_
   exact ⟨fun h e he ↦ by simpa [triIncidenceMatrix_transpose_mulVec] using h ⟨e, he⟩,
-    fun h e ↦ by simpa [triIncidenceMatrix_transpose_mulVec] using h e.1 e.2⟩
+    fun h e ↦ by simpa [triIncidenceMatrix_transpose_mulVec] using h e.val e.property⟩
 
 private lemma image_triCoverWeight_eq (w : Sym2 V → ℝ) :
     ((G.triCoverWeight w ·) '' {y | G.IsFracTriCover y}) =
-      (((fun e : ↥G.edgeFinset ↦ w e.1) ⬝ᵥ ·) ''
+      (((fun e : ↥G.edgeFinset ↦ w e.val) ⬝ᵥ ·) ''
         {y' | LinearProgramming.IsIneqPrimalFeasible (triIncidenceMatrix G) (fun _ ↦ 1) y'}) := by
   ext z
   constructor
   · rintro ⟨y, hy, rfl⟩
-    exact ⟨fun e ↦ y e.1, (isIneqPrimalFeasible_triIncidenceMatrix_iff G y).mpr hy,
+    exact ⟨fun e ↦ y e.val, (isIneqPrimalFeasible_triIncidenceMatrix_iff G y).mpr hy,
       (triCoverWeight_eq_dotProduct G w y).symm⟩
   · rintro ⟨y', hy', rfl⟩
     refine ⟨extendCover G y', (isIneqPrimalFeasible_triIncidenceMatrix_iff G _).mp
@@ -898,11 +904,12 @@ private lemma image_triCoverWeight_eq (w : Sym2 V → ℝ) :
 private lemma image_triPackingTotal_eq (w : Sym2 V → ℝ) :
     ((G.triPackingTotal ·) '' {x | G.IsFracTriPacking w x}) =
       (((fun _ : ↥(G.cliqueFinset 3) ↦ (1 : ℝ)) ⬝ᵥ ·) ''
-        {x' | LinearProgramming.IsIneqDualFeasible (triIncidenceMatrix G) (fun e ↦ w e.1) x'}) := by
+        {x' | LinearProgramming.IsIneqDualFeasible (triIncidenceMatrix G)
+          (fun e ↦ w e.val) x'}) := by
   ext z
   constructor
   · rintro ⟨x, hx, rfl⟩
-    exact ⟨fun T ↦ x T.1, (isIneqDualFeasible_triIncidenceMatrix_iff G w x).mpr hx,
+    exact ⟨fun T ↦ x T.val, (isIneqDualFeasible_triIncidenceMatrix_iff G w x).mpr hx,
       (triPackingTotal_eq_dotProduct G x).symm⟩
   · rintro ⟨x', hx', rfl⟩
     refine ⟨extendPacking G x', (isIneqDualFeasible_triIncidenceMatrix_iff G w _).mp
@@ -950,7 +957,7 @@ private lemma exists_optimal_fractional_pair {w : Sym2 V → ℝ}
     ⟨fun _ ↦ 1, (isIneqPrimalFeasible_triIncidenceMatrix_iff G (fun _ ↦ 1)).mpr
       G.isFracTriCover_one⟩
   have hD : ∃ x' : ↥(G.cliqueFinset 3) → ℝ,
-      LinearProgramming.IsIneqDualFeasible (triIncidenceMatrix G) (fun e ↦ w e.1) x' :=
+      LinearProgramming.IsIneqDualFeasible (triIncidenceMatrix G) (fun e ↦ w e.val) x' :=
     ⟨fun _ ↦ 0, (isIneqDualFeasible_triIncidenceMatrix_iff G w 0).mpr
       (G.isFracTriPacking_zero hw)⟩
   obtain ⟨y', x', hy', hx', hEq⟩ :=

@@ -7,6 +7,7 @@ public import PaperLib.Statistics.Survival.Defs
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Probability.ConditionalProbability
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.Probability.Cdf.Density
 import TauCeti.Probability.Quantile
@@ -60,6 +61,8 @@ sufficient monotonicity criteria via `f ∘ μ.quantile` and likelihood-ratio/st
   DOI `10.1007/978-0-387-34675-5`.
 - V. I. Bogachev, *Measure Theory. Vol. I, II*, Springer-Verlag, Berlin, 2007,
   DOI `10.1007/978-3-540-34514-5`, ISBN `978-3-540-34513-8`.
+* Osman Kamari, Francesco Buono, *On extropy of past lifetime distribution*, arXiv:2009.02056
+  (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -1073,7 +1076,7 @@ private lemma integrable_comp_quantile_Ioo {μ : Measure ℝ} [IsProbabilityMeas
     Integrable (fun u ↦ f (μ.quantile u)) (volume.restrict (Set.Ioo (0 : ℝ) 1)) := by
   have hf_int_μ : Integrable f μ := by
     rw [hμ]
-    refine (TauCeti.Probability.integrable_withDensity_ofReal_iff hfm hnn).2 ?_
+    refine (TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hfm hnn).2 ?_
     simpa [smul_eq_mul, sq] using hsq
   have hmp : MeasurePreserving μ.quantile (volume.restrict (Set.Ioo (0 : ℝ) 1)) μ :=
     Measure.measurePreserving_quantile μ
@@ -1137,7 +1140,7 @@ theorem pastExtropy_eq_neg_div_mul_integral_uniformMeasure {μ : Measure ℝ} [I
       have huIoo : u ∉ Set.Ioo (0 : ℝ) (cdf μ t) := fun h ↦ hqu h.2
       simp [Set.indicator_of_notMem hqu', Set.indicator_of_notMem huIoo]
   have hstep1 : ∫ x in Set.Iio t, f x ^ 2 = ∫ x, (Set.Iio t).indicator f x ∂μ := by
-    rw [hμ, TauCeti.Probability.integral_withDensity_ofReal hfm hnn]
+    rw [hμ, TauCeti.MeasureTheory.integral_withDensity_ofReal hfm hnn]
     have hfun : (fun x ↦ f x • (Set.Iio t).indicator f x) =
         (Set.Iio t).indicator (fun x ↦ f x ^ 2) := by
       funext x

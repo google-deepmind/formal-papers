@@ -206,7 +206,7 @@ private def pathOfEquivariantCurve {g : PSL(2, ℝ)} (hg : IsHyperbolic g) {c : 
         have hpos : ∀ᶠ v : unitInterval in 𝓝[≠] (0 : unitInterval),
             0 < (v : ℝ) / (1 - (v : ℝ)) := by
           have hlt1 : ∀ᶠ v : unitInterval in 𝓝 (0 : unitInterval), (v : ℝ) < 1 :=
-            (continuous_subtype_val.tendsto 0).eventually (gt_mem_nhds zero_lt_one)
+            (continuous_subtypeVal.tendsto 0).eventually (gt_mem_nhds zero_lt_one)
           filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hlt1] with v hv0 hv1
           have hvpos : (0 : ℝ) < v := lt_of_le_of_ne (unitInterval.nonneg v)
             (fun h ↦ hv0 (Subtype.ext h.symm))
@@ -217,8 +217,8 @@ private def pathOfEquivariantCurve {g : PSL(2, ℝ)} (hg : IsHyperbolic g) {c : 
           refine ⟨?_, hpos⟩
           have h1 : Tendsto (fun v : unitInterval ↦ (v : ℝ) / (1 - (v : ℝ)))
               (𝓝 (0 : unitInterval)) (𝓝 ((0 : ℝ) / (1 - 0))) :=
-            (continuous_subtype_val.tendsto 0).div
-              (tendsto_const_nhds.sub (continuous_subtype_val.tendsto 0)) (by norm_num)
+            (continuous_subtypeVal.tendsto 0).div
+              (tendsto_const_nhds.sub (continuous_subtypeVal.tendsto 0)) (by norm_num)
           rw [sub_zero, zero_div] at h1
           exact h1.mono_left nhdsWithin_le_nhds
         exact Real.tendsto_log_nhdsGT_zero.comp hdiv0
@@ -243,14 +243,14 @@ private def pathOfEquivariantCurve {g : PSL(2, ℝ)} (hg : IsHyperbolic g) {c : 
               (𝓝[≠] (1 : unitInterval)) atTop := by
             have hnum : Tendsto (fun v : unitInterval ↦ (v : ℝ))
                 (𝓝[≠] (1 : unitInterval)) (𝓝 (1 : ℝ)) :=
-              (continuous_subtype_val.tendsto 1).mono_left nhdsWithin_le_nhds
+              (continuous_subtypeVal.tendsto 1).mono_left nhdsWithin_le_nhds
             have hden : Tendsto (fun v : unitInterval ↦ 1 - (v : ℝ))
                 (𝓝[≠] (1 : unitInterval)) (𝓝[>] (0 : ℝ)) := by
               rw [tendsto_nhdsWithin_iff]
               refine ⟨?_, ?_⟩
               · have h1 : Tendsto (fun v : unitInterval ↦ 1 - (v : ℝ))
                     (𝓝 (1 : unitInterval)) (𝓝 (1 - 1)) :=
-                  tendsto_const_nhds.sub (continuous_subtype_val.tendsto 1)
+                  tendsto_const_nhds.sub (continuous_subtypeVal.tendsto 1)
                 rw [sub_self] at h1
                 exact h1.mono_left nhdsWithin_le_nhds
               · filter_upwards [self_mem_nhdsWithin] with v hv1
@@ -287,8 +287,8 @@ private def pathOfEquivariantCurve {g : PSL(2, ℝ)} (hg : IsHyperbolic g) {c : 
               discCoordinate UpperHalfPlane.I (c (Real.log ((v : ℝ) / (1 - (v : ℝ)))))) u := by
           have hsub_ne : (1 : ℝ) - (u : ℝ) ≠ 0 := sub_ne_zero.2 fun h ↦ hu1 (Subtype.ext h.symm)
           have hdiv : ContinuousAt (fun v : unitInterval ↦ (v : ℝ) / (1 - (v : ℝ))) u :=
-            continuous_subtype_val.continuousAt.div
-              (continuousAt_const.sub continuous_subtype_val.continuousAt) hsub_ne
+            continuous_subtypeVal.continuousAt.div
+              (continuousAt_const.sub continuous_subtypeVal.continuousAt) hsub_ne
           have hlog : ContinuousAt
               (fun v : unitInterval ↦ Real.log ((v : ℝ) / (1 - (v : ℝ)))) u :=
             ContinuousAt.comp (g := Real.log) (Real.continuousAt_log hratio_ne) hdiv
@@ -608,14 +608,14 @@ private def rayPathFromPoint {g : PSL(2, ℝ)} (hg : IsHyperbolic g) {c : ℝ �
               (𝓝[≠] (1 : unitInterval)) atTop := by
             have hnum : Tendsto (fun v : unitInterval ↦ (v : ℝ))
                 (𝓝[≠] (1 : unitInterval)) (𝓝 (1 : ℝ)) :=
-              (continuous_subtype_val.tendsto 1).mono_left nhdsWithin_le_nhds
+              (continuous_subtypeVal.tendsto 1).mono_left nhdsWithin_le_nhds
             have hden : Tendsto (fun v : unitInterval ↦ 1 - (v : ℝ))
                 (𝓝[≠] (1 : unitInterval)) (𝓝[>] (0 : ℝ)) := by
               rw [tendsto_nhdsWithin_iff]
               refine ⟨?_, ?_⟩
               · have h1 : Tendsto (fun v : unitInterval ↦ 1 - (v : ℝ))
                     (𝓝 (1 : unitInterval)) (𝓝 (1 - 1)) :=
-                  tendsto_const_nhds.sub (continuous_subtype_val.tendsto 1)
+                  tendsto_const_nhds.sub (continuous_subtypeVal.tendsto 1)
                 rw [sub_self] at h1
                 exact h1.mono_left nhdsWithin_le_nhds
               · filter_upwards [self_mem_nhdsWithin] with v hv1
@@ -643,8 +643,8 @@ private def rayPathFromPoint {g : PSL(2, ℝ)} (hg : IsHyperbolic g) {c : ℝ �
                 discCoordinate UpperHalfPlane.I (c (t₀ + (v : ℝ) / (1 - (v : ℝ))))) u :=
             (continuous_discCoordinate UpperHalfPlane.I).continuousAt.comp
               (hc_cont.continuousAt.comp (continuousAt_const.add
-                (continuous_subtype_val.continuousAt.div
-                  (continuousAt_const.sub continuous_subtype_val.continuousAt) hsub_ne)))
+                (continuous_subtypeVal.continuousAt.div
+                  (continuousAt_const.sub continuous_subtypeVal.continuousAt) hsub_ne)))
           refine hcont_at.congr ?_
           filter_upwards [isOpen_ne.mem_nhds hu1] with v hv1
           simp [hv1] }

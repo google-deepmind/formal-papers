@@ -89,6 +89,9 @@ constructs the canonical set-theoretic realization on `Type u`.
 * B. Jacobs, *Categorical Logic and Type Theory*, Studies in Logic and the Foundations of
   Mathematics **141**, Elsevier, Amsterdam, 1999, ISBN 978-0-444-50170-7 (background on
   comprehension categories and fibred categorical semantics of dependent type theory).
+* Daniel Gratzer, Håkon Gylterud, Anders Mörtberg, Elisabeth Stenholm, *The Category of
+  Iterative Sets in Homotopy Type Theory and Univalent Foundations*, arXiv:2402.04893 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -404,7 +407,7 @@ lemma liftSub_comp {Θ Δ Γ : C} (δ : Θ ⟶ Δ) (γ : Δ ⟶ Γ) (A : cwf.Ty 
   congr 1
   apply Quiver.Hom.unop_inj
   apply Functor.Elements.hom_ext
-  simp [elements_eqToHom_hom]
+  simp
 
 /-- Commutation of context lifting with weakening projections: `γ^+ ≫ p = p ≫ γ`. -/
 lemma liftSub_proj {Δ Γ : C} (γ : Δ ⟶ Γ) (A : cwf.Ty Γ) :

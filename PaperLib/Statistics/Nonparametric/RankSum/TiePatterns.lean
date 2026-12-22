@@ -56,6 +56,8 @@ Canonical MSB-first tie-pattern bijection, canonical rank equivalence for arbitr
   `doi:10.1214/aoms/1177730491`.
 - L. Wasserman, *All of Statistics: A Concise Course in Statistical Inference*, Springer, New York,
   2004, `doi:10.1007/978-0-387-21736-9`, `ISBN 0-387-40272-1`, Zbl `1053.62005`.
+* Andrew V. Sills, *On integer partitions and the Wilcoxon rank-sum statistic*, arXiv:2409.05741
+  (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -138,9 +140,9 @@ theorem patternToNat_natToPattern :
 /-- Canonical MSB-first bijection `(Fin m → Bool) ≃ Fin (2 ^ m)`. -/
 @[expose]
 def patternEquivFin (m : ℕ) : (Fin m → Bool) ≃ Fin (2 ^ m) :=
-  let f : Fin (2 ^ m) → (Fin m → Bool) := fun k ↦ natToPattern m k.1
+  let f : Fin (2 ^ m) → (Fin m → Bool) := fun k ↦ natToPattern m k.val
   let g : (Fin m → Bool) → Fin (2 ^ m) := fun b ↦ ⟨patternToNat b, patternToNat_lt b⟩
-  have hgf : ∀ k : Fin (2 ^ m), g (f k) = k := fun k ↦ Fin.ext (patternToNat_natToPattern k.2)
+  have hgf : ∀ k : Fin (2 ^ m), g (f k) = k := fun k ↦ Fin.ext (patternToNat_natToPattern k.isLt)
   have hf_bij : Function.Bijective f :=
     (Fintype.bijective_iff_injective_and_card f).mpr
       ⟨fun k₁ k₂ h ↦ by simpa [hgf] using congrArg g h, by simp⟩
@@ -156,7 +158,7 @@ theorem patternEquivFin_apply_val (m : ℕ) (b : Fin m → Bool) :
 /-- Unfolding formula for `(ProbabilityTheory.patternEquivFin m).symm`. -/
 @[simp, grind =]
 theorem patternEquivFin_symm_apply (m : ℕ) (k : Fin (2 ^ m)) :
-    (patternEquivFin m).symm k = natToPattern m k.1 := rfl
+    (patternEquivFin m).symm k = natToPattern m k.val := rfl
 
 /-- Tie pattern `Fin (N - 1) → Bool` corresponding to `k : Fin (2 ^ (N - 1))`. -/
 @[expose]
@@ -170,23 +172,23 @@ theorem patternOfFin_def (N : ℕ) (k : Fin (2 ^ (N - 1))) :
 /-- Tie pattern `Fin (N - 1) → Bool` extracted from a real sample `x : Fin N → ℝ`. -/
 @[expose]
 noncomputable def patternOfTuple {N : ℕ} (x : Fin N → ℝ) : Fin (N - 1) → Bool :=
-  fun k ↦ decide (x (Tuple.sort x ⟨k.1, by omega⟩) < x (Tuple.sort x ⟨k.1 + 1, by omega⟩))
+  fun k ↦ decide (x (Tuple.sort x ⟨k.val, by omega⟩) < x (Tuple.sort x ⟨k.val + 1, by omega⟩))
 
 /-- Unfolding formula for `ProbabilityTheory.patternOfTuple`. -/
 theorem patternOfTuple_def {N : ℕ} (x : Fin N → ℝ) (k : Fin (N - 1)) :
     patternOfTuple x k =
-      decide (x (Tuple.sort x ⟨k.1, by omega⟩) < x (Tuple.sort x ⟨k.1 + 1, by omega⟩)) := rfl
+      decide (x (Tuple.sort x ⟨k.val, by omega⟩) < x (Tuple.sort x ⟨k.val + 1, by omega⟩)) := rfl
 
 /-- Monotone canonical real sample realizing tie pattern `b : Fin (N - 1) → Bool`. -/
 @[expose]
 def canonicalSampleOfPattern (N : ℕ) (b : Fin (N - 1) → Bool) : Fin N → ℝ :=
-  fun i ↦ ∑ k ∈ (Finset.univ : Finset (Fin (N - 1))).filter (fun k ↦ k.1 < i.1),
+  fun i ↦ ∑ k ∈ (Finset.univ : Finset (Fin (N - 1))).filter (fun k ↦ k.val < i.val),
     if b k then (1 : ℝ) else 0
 
 /-- Unfolding formula for `ProbabilityTheory.canonicalSampleOfPattern`. -/
 theorem canonicalSampleOfPattern_def (N : ℕ) (b : Fin (N - 1) → Bool) (i : Fin N) :
     canonicalSampleOfPattern N b i =
-      ∑ k ∈ (Finset.univ : Finset (Fin (N - 1))).filter (fun k ↦ k.1 < i.1),
+      ∑ k ∈ (Finset.univ : Finset (Fin (N - 1))).filter (fun k ↦ k.val < i.val),
         if b k then (1 : ℝ) else 0 := rfl
 
 /-- Doubled canonical midrank vector on `Fin N` for tie pattern `b`. -/
@@ -217,15 +219,15 @@ private lemma canonicalSampleOfPattern_mono {N : ℕ} (b : Fin (N - 1) → Bool)
 private lemma canonicalSampleOfPattern_lt_iff {N : ℕ} (b : Fin (N - 1) → Bool)
     {p q : Fin N} (hpq : p ≤ q) :
     canonicalSampleOfPattern N b p < canonicalSampleOfPattern N b q ↔
-      ∃ k : Fin (N - 1), p.1 ≤ k.1 ∧ k.1 < q.1 ∧ b k = true := by
+      ∃ k : Fin (N - 1), p.val ≤ k.val ∧ k.val < q.val ∧ b k = true := by
   let f : Fin (N - 1) → ℝ := fun k ↦ if b k then 1 else 0
   have hf0 : ∀ k, 0 ≤ f k := fun k ↦ by dsimp [f]; split_ifs <;> norm_num
-  have hsub : (Finset.univ.filter fun k : Fin (N - 1) ↦ k.1 < p.1) ⊆
-      (Finset.univ.filter fun k : Fin (N - 1) ↦ k.1 < q.1) := fun k hk ↦ by
+  have hsub : (Finset.univ.filter fun k : Fin (N - 1) ↦ k.val < p.val) ⊆
+      (Finset.univ.filter fun k : Fin (N - 1) ↦ k.val < q.val) := fun k hk ↦ by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
     exact lt_of_lt_of_le hk hpq
   have hdiff : canonicalSampleOfPattern N b q - canonicalSampleOfPattern N b p =
-      ∑ k ∈ (Finset.univ.filter fun k : Fin (N - 1) ↦ p.1 ≤ k.1 ∧ k.1 < q.1), f k := by
+      ∑ k ∈ (Finset.univ.filter fun k : Fin (N - 1) ↦ p.val ≤ k.val ∧ k.val < q.val), f k := by
     rw [canonicalSampleOfPattern, canonicalSampleOfPattern, ← Finset.sum_sdiff hsub (f := f),
       add_sub_cancel_right]
     refine Finset.sum_congr ?_ (fun _ _ ↦ rfl)
@@ -237,7 +239,7 @@ private lemma canonicalSampleOfPattern_lt_iff {N : ℕ} (b : Fin (N - 1) → Boo
   · intro hpos
     by_contra hnone
     push Not at hnone
-    have hzero : ∑ k ∈ (Finset.univ.filter fun k : Fin (N - 1) ↦ p.1 ≤ k.1 ∧ k.1 < q.1),
+    have hzero : ∑ k ∈ (Finset.univ.filter fun k : Fin (N - 1) ↦ p.val ≤ k.val ∧ k.val < q.val),
         f k = 0 :=
       Finset.sum_eq_zero fun k hk ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
@@ -245,49 +247,49 @@ private lemma canonicalSampleOfPattern_lt_iff {N : ℕ} (b : Fin (N - 1) → Boo
     linarith
   · rintro ⟨k, hpk, hkq, hbk⟩
     have hle := Finset.single_le_sum (fun u _ ↦ hf0 u) (by simp [hpk, hkq] :
-      k ∈ Finset.univ.filter fun u : Fin (N - 1) ↦ p.1 ≤ u.1 ∧ u.1 < q.1)
+      k ∈ Finset.univ.filter fun u : Fin (N - 1) ↦ p.val ≤ u.val ∧ u.val < q.val)
     have hfk : f k = 1 := by simp [f, hbk]
     linarith
 
 private lemma sorted_lt_iff_pattern {N : ℕ} (x : Fin N → ℝ) {p q : Fin N} (hpq : p ≤ q) :
     x (Tuple.sort x p) < x (Tuple.sort x q) ↔
-      ∃ k : Fin (N - 1), p.1 ≤ k.1 ∧ k.1 < q.1 ∧ patternOfTuple x k = true := by
+      ∃ k : Fin (N - 1), p.val ≤ k.val ∧ k.val < q.val ∧ patternOfTuple x k = true := by
   have hmono : Monotone (x ∘ Tuple.sort x) := Tuple.monotone_sort x
   constructor
   · intro hlt
     by_contra hnone
     push Not at hnone
-    have hstep : ∀ d : ℕ, (hd : p.1 + d ≤ q.1) →
-        x (Tuple.sort x ⟨p.1 + d, Nat.lt_of_le_of_lt hd q.isLt⟩) = x (Tuple.sort x p) := by
+    have hstep : ∀ d : ℕ, (hd : p.val + d ≤ q.val) →
+        x (Tuple.sort x ⟨p.val + d, Nat.lt_of_le_of_lt hd q.isLt⟩) = x (Tuple.sort x p) := by
       intro d
       induction d with
       | zero => intro _; rfl
       | succ d ih =>
         intro hd
-        have hdk : p.1 + d < N - 1 := by have := q.isLt; omega
-        have hnot := hnone ⟨p.1 + d, hdk⟩ (by change p.1 ≤ p.1 + d; omega)
-          (by change p.1 + d < q.1; omega)
-        have hle' : x (Tuple.sort x ⟨p.1 + d + 1, by have := q.isLt; omega⟩) ≤
-            x (Tuple.sort x ⟨p.1 + d, by have := q.isLt; omega⟩) := by
+        have hdk : p.val + d < N - 1 := by have := q.isLt; omega
+        have hnot := hnone ⟨p.val + d, hdk⟩ (by change p.val ≤ p.val + d; omega)
+          (by change p.val + d < q.val; omega)
+        have hle' : x (Tuple.sort x ⟨p.val + d + 1, by have := q.isLt; omega⟩) ≤
+            x (Tuple.sort x ⟨p.val + d, by have := q.isLt; omega⟩) := by
           by_contra hlt'
           push Not at hlt'
           exact hnot (by simp [patternOfTuple, hlt'])
-        have hle := hmono (show (⟨p.1 + d, by have := q.isLt; omega⟩ : Fin N) ≤
-            ⟨p.1 + d + 1, by have := q.isLt; omega⟩ from Fin.le_def.mpr (Nat.le_succ _))
-        have heq : x (Tuple.sort x ⟨p.1 + (d + 1), Nat.lt_of_le_of_lt hd q.isLt⟩) =
-            x (Tuple.sort x ⟨p.1 + d, by have := q.isLt; omega⟩) :=
+        have hle := hmono (show (⟨p.val + d, by have := q.isLt; omega⟩ : Fin N) ≤
+            ⟨p.val + d + 1, by have := q.isLt; omega⟩ from Fin.le_def.mpr (Nat.le_succ _))
+        have heq : x (Tuple.sort x ⟨p.val + (d + 1), Nat.lt_of_le_of_lt hd q.isLt⟩) =
+            x (Tuple.sort x ⟨p.val + d, by have := q.isLt; omega⟩) :=
           le_antisymm hle' hle
         rw [heq, ih (by omega)]
-    have : p.1 ≤ q.1 := hpq
-    have hq := hstep (q.1 - p.1) (by omega)
-    have hfin : (⟨p.1 + (q.1 - p.1), Nat.lt_of_le_of_lt (by omega) q.isLt⟩ : Fin N) = q :=
-      Fin.ext (show p.1 + (q.1 - p.1) = q.1 by omega)
+    have : p.val ≤ q.val := hpq
+    have hq := hstep (q.val - p.val) (by omega)
+    have hfin : (⟨p.val + (q.val - p.val), Nat.lt_of_le_of_lt (by omega) q.isLt⟩ : Fin N) = q :=
+      Fin.ext (show p.val + (q.val - p.val) = q.val by omega)
     rw [hfin] at hq
     linarith
   · rintro ⟨k, hpk, hkq, hbk⟩
     simp only [patternOfTuple, decide_eq_true_eq] at hbk
-    exact lt_of_le_of_lt (hmono (show p ≤ ⟨k.1, by omega⟩ from hpk))
-      (lt_of_lt_of_le hbk (hmono (show (⟨k.1 + 1, by omega⟩ : Fin N) ≤ q from hkq)))
+    exact lt_of_le_of_lt (hmono (show p ≤ ⟨k.val, by omega⟩ from hpk))
+      (lt_of_lt_of_le hbk (hmono (show (⟨k.val + 1, by omega⟩ : Fin N) ≤ q from hkq)))
 
 /-- Sorted doubled midranks of any sample `x : Fin N → ℝ` match `canonicalRankTwoOfPattern`. -/
 theorem midrankTwo_sort_eq_canonicalRankTwoOfPattern {N : ℕ} (x : Fin N → ℝ) (i : Fin N) :
@@ -418,14 +420,15 @@ theorem canonicalRankOfPattern_const_false (N : ℕ) (i : Fin N) :
 
 /-- For the untied pattern `fun _ ↦ true`, the canonical midrank of `i : Fin N` equals `i + 1`. -/
 theorem canonicalRankOfPattern_const_true (N : ℕ) (i : Fin N) :
-    canonicalRankOfPattern N (fun _ ↦ true) i = (i.1 : ℝ) + 1 := by
-  have hs : canonicalSampleOfPattern N (fun _ ↦ true) = fun j : Fin N ↦ (j.1 : ℝ) := by
+    canonicalRankOfPattern N (fun _ ↦ true) i = (i.val : ℝ) + 1 := by
+  have hs : canonicalSampleOfPattern N (fun _ ↦ true) = fun j : Fin N ↦ (j.val : ℝ) := by
     ext j
     simp only [canonicalSampleOfPattern, ite_true, Finset.sum_const, nsmul_eq_mul, mul_one]
-    have hcard : (Finset.univ.filter fun k : Fin (N - 1) ↦ k.1 < j.1).card = j.1 := by
+    have hcard : (Finset.univ.filter fun k : Fin (N - 1) ↦ k.val < j.val).card = j.val := by
       have hbij :
-          (Finset.univ.filter fun k : Fin (N - 1) ↦ k.1 < j.1).card = (Finset.range j.1).card := by
-        refine Finset.card_bij (fun k _ ↦ k.1) ?_ ?_ ?_
+          (Finset.univ.filter fun k : Fin (N - 1) ↦ k.val < j.val).card =
+              (Finset.range j.val).card := by
+        refine Finset.card_bij (fun k _ ↦ k.val) ?_ ?_ ?_
         · intro k hk
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
           exact Finset.mem_range.mpr hk
@@ -442,7 +445,7 @@ theorem canonicalRankOfPattern_const_true (N : ℕ) (i : Fin N) :
     rw [hs] at hab
     exact Fin.ext (Nat.cast_injective hab)
   rw [canonicalRankOfPattern, midrank_eq_add_one_of_injective hinj, hs]
-  have heq : (Finset.univ.filter fun j : Fin N ↦ (j.1 : ℝ) < (i.1 : ℝ)) = Finset.Iio i := by
+  have heq : (Finset.univ.filter fun j : Fin N ↦ (j.val : ℝ) < (i.val : ℝ)) = Finset.Iio i := by
     ext j
     rw [Finset.mem_filter, Finset.mem_Iio, Fin.lt_def]
     exact ⟨fun h ↦ Nat.cast_lt.mp h.2, fun h ↦ ⟨Finset.mem_univ j, Nat.cast_lt.mpr h⟩⟩
@@ -565,7 +568,7 @@ theorem canonicalRankOfPattern_fin5_one_four :
 
 /-- Concrete `N = 5` pattern `15` (`1111`, no ties): canonical midranks equal `1, 2, 3, 4, 5`. -/
 theorem canonicalRankOfPattern_fin5_strict (i : Fin 5) :
-    canonicalRankOfPattern 5 (patternOfFin 5 15) i = (i.1 : ℝ) + 1 := by
+    canonicalRankOfPattern 5 (patternOfFin 5 15) i = (i.val : ℝ) + 1 := by
   have h15 : patternOfFin 5 15 = fun _ ↦ true := by ext k; fin_cases k <;> decide
   rw [h15, canonicalRankOfPattern_const_true]
 
@@ -576,7 +579,7 @@ theorem nullRankSumProb_fin5_strict_witness :
   have hchoose : (Fintype.card (Fin 5)).choose 2 = 10 := by decide
   rw [nullRankSumProb_def, rankSumCount_def, hchoose]
   have hm : ∀ i : Fin 5,
-      midrank (canonicalRankOfPattern 5 (patternOfFin 5 15)) i = (i.1 : ℝ) + 1 := fun i ↦ by
+      midrank (canonicalRankOfPattern 5 (patternOfFin 5 15)) i = (i.val : ℝ) + 1 := fun i ↦ by
     have h1 := canonicalRankOfPattern_fin5_strict i
     rw [canonicalRankOfPattern, midrank_midrank, ← canonicalRankOfPattern]
     exact h1
@@ -592,9 +595,9 @@ theorem nullRankSumProb_fin5_strict_witness :
     · rintro ⟨⟨_, hs2⟩, hsum⟩
       obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp hs2
       rw [Finset.sum_pair hab] at hsum
-      have ha : (a.1 : ℕ) + (b.1 : ℕ) = 1 := by
-        exact_mod_cast (show ((a.1 + b.1 : ℕ) : ℝ) = (1 : ℝ) by push_cast; linarith)
-      rcases Nat.eq_zero_or_pos a.1 with ha0 | _
+      have ha : (a.val : ℕ) + (b.val : ℕ) = 1 := by
+        exact_mod_cast (show ((a.val + b.val : ℕ) : ℝ) = (1 : ℝ) by push_cast; linarith)
+      rcases Nat.eq_zero_or_pos a.val with ha0 | _
       · rw [show a = 0 from Fin.ext ha0, show b = 1 from Fin.ext (by omega)]
       · rw [show a = 1 from Fin.ext (by omega), show b = 0 from Fin.ext (by omega)]
         exact Finset.pair_comm 1 0

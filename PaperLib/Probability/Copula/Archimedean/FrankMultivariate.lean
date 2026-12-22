@@ -41,6 +41,12 @@ generators yielding multivariate concordance ordering across the entire family.
   `ProbabilityTheory.MultivariateCopula.ofArchimedean_expLaplaceGen_le_frankGen`,
   `ProbabilityTheory.MultivariateCopula.ofArchimedean_frankGen_le_of_le`: super-additivity of
   composite generators and multivariate concordance ordering.
+
+## References
+
+* Idir Arab, Milto Hadjikyriakou, Paulo Eduardo Oliveira, *Stochastic Ordering of Dependent
+  Systems under Transformation Models and Archimedean Copulas*, arXiv:2604.26026 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -154,7 +160,7 @@ theorem isContinuousCompletelyMonotoneOnIoi_frankGen {γ : ℝ} (hγ : 0 < γ) :
   have hterm_eq : ∀ k : ℕ,
       (p * Real.exp (-t)) ^ (k + 1) / ((k : ℝ) + 1) =
         (p ^ (k + 1) / ((k : ℝ) + 1)) * Real.exp (-(((k : ℝ) + 1) * t)) := fun k ↦ by
-    rw [mul_pow, ← Real.exp_nat_mul]
+    rw [mul_pow, ← Real.exp_natCast_mul]
     have hexp_eq : ((k + 1 : ℕ) : ℝ) * (-t) = -(((k : ℝ) + 1) * t) := by push_cast; ring
     rw [hexp_eq]; ring
   have hlim_eq : (1 / γ) * (-Real.log (1 - p * Real.exp (-t))) = frankGen γ t := by

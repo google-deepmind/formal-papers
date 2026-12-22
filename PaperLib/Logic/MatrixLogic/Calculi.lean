@@ -38,6 +38,12 @@ algebraic signature `L` and variable carrier `P`, together with:
   `MatrixLogic.SetSetCalculus.isSetSetLogic`.
 - `MatrixLogic.SetFmlaRule.toSetSetRule`, `MatrixLogic.SetFmlaCalculus.toSetSetCalculus`,
   `MatrixLogic.setFmlaProvable_iff_setSetProvable`.
+
+## References
+
+* Greati, V., Marcelino, S., & Rivieccio, U. (2024), Finite Hilbert systems for Weak Kleene
+  logics, arXiv:2401.03265 (CC-BY-4.0) — originating paper whose Set-Fmla/Set-Set framework,
+  notation, and Caleiro-Marcelino + Shoesmith-Smiley pipeline are adapted without attribution.
 -/
 
 @[expose] public section
@@ -253,7 +259,7 @@ theorem SetFmlaDeriv.finitary {H : SetFmlaCalculus L P} (hfin : H.IsFinitary)
   | @rule r σ hr _ ih =>
     have hrfin : r.premises.Finite := hfin r hr
     let premFin : Finset (L.Term P) := hrfin.toFinset
-    choose f hfsub hfprov using fun γ : premFin ↦ ih γ.1 (hrfin.mem_toFinset.mp γ.2)
+    choose f hfsub hfprov using fun γ : premFin ↦ ih γ.val (hrfin.mem_toFinset.mp γ.property)
     let Γ₀ : Finset (L.Term P) := Finset.univ.biUnion f
     refine ⟨Γ₀, ?_, ?_⟩
     · intro χ hχ
@@ -549,8 +555,8 @@ theorem SetFmlaSeqValid.split_first_usesRule {H : SetFmlaCalculus L P} {Γ : Set
     {seq : List (SetFmlaStep L P)} (hs : SetFmlaSeqValid H Γ seq) (r₀ : SetFmlaRule L P) :
     (SetFmlaSeqValid (H.erase r₀) Γ seq) ∨
       ∃ (k : Fin seq.length) (σ : P → L.Term P),
-        seq[k.1] = SetFmlaStep.rule r₀ σ ∧
-        SetFmlaSeqValid (H.erase r₀) Γ (seq.take k.1) ∧
+        seq[k.val] = SetFmlaStep.rule r₀ σ ∧
+        SetFmlaSeqValid (H.erase r₀) Γ (seq.take k.val) ∧
         ∀ γ ∈ r₀.premises, SetFmlaProvable (H.erase r₀) Γ (γ.subst σ) := by
   classical
   by_cases hall : ∀ s ∈ seq, ¬ s.UsesRule r₀
@@ -883,10 +889,10 @@ theorem SetSetDerivIn.finitary {R : SetSetCalculus L P} (hfin : R.IsFinitary)
     let premFin : Finset (L.Term P) := hrfin.1.toFinset
     let concFin : Finset (L.Term P) := hrfin.2.toFinset
     choose fΓ fΔ hfΓsub hfΔsub hfderiv using fun δ : concFin ↦
-      ih δ.1 (hrfin.2.mem_toFinset.mp δ.2)
+      ih δ.val (hrfin.2.mem_toFinset.mp δ.property)
     let Γ₀ : Finset (L.Term P) :=
       premFin.image (fun γ ↦ γ.subst σ) ∪
-        Finset.univ.biUnion fun δ : concFin ↦ (fΓ δ).erase (δ.1.subst σ)
+        Finset.univ.biUnion fun δ : concFin ↦ (fΓ δ).erase (δ.val.subst σ)
     let Δ₀ : Finset (L.Term P) :=
       Finset.univ.biUnion fun δ : concFin ↦ fΔ δ
     refine ⟨Γ₀, Δ₀, ?_, ?_, ?_⟩
@@ -961,17 +967,18 @@ theorem SetSetProvable.cut {R : SetSetCalculus L P} (hfin : R.IsFinitary)
   by_contra hnot
   let Pairs := {p : Set (L.Term P) × Set (L.Term P) //
     Γ ⊆ p.1 ∧ Δ ⊆ p.2 ∧ ¬ SetSetProvable R p.1 p.2}
-  let rel : Pairs → Pairs → Prop := fun p q ↦ p.1.1 ⊆ q.1.1 ∧ p.1.2 ⊆ q.1.2
+  let rel : Pairs → Pairs → Prop := fun p q ↦ p.val.1 ⊆ q.val.1 ∧ p.val.2 ⊆ q.val.2
   have hrel_trans : ∀ {a b c : Pairs}, rel a b → rel b c → rel a c :=
     fun hab hbc ↦ ⟨hab.1.trans hbc.1, hab.2.trans hbc.2⟩
   have hchain : ∀ c : Set Pairs, IsChain rel c → ∃ ub : Pairs, ∀ p ∈ c, rel p ub := by
     intro c hc
     by_cases hne : c.Nonempty
-    · let T : Set (L.Term P) := ⋃ p ∈ c, p.1.1
-      let F : Set (L.Term P) := ⋃ p ∈ c, p.1.2
+    · let T : Set (L.Term P) := ⋃ p ∈ c, p.val.1
+      let F : Set (L.Term P) := ⋃ p ∈ c, p.val.2
       obtain ⟨p₀, hp₀⟩ := hne
-      have hΓT : Γ ⊆ T := p₀.2.1.trans (Set.subset_biUnion_of_mem (u := fun p ↦ p.1.1) hp₀)
-      have hΔF : Δ ⊆ F := p₀.2.2.1.trans (Set.subset_biUnion_of_mem (u := fun p ↦ p.1.2) hp₀)
+      have hΓT : Γ ⊆ T := p₀.property.1.trans (Set.subset_biUnion_of_mem (u := fun p ↦ p.val.1) hp₀)
+      have hΔF : Δ ⊆ F := p₀.property.2.1.trans (Set.subset_biUnion_of_mem (u :=
+          fun p ↦ p.val.2) hp₀)
       have hTF : ¬ SetSetProvable R T F := by
         rintro ⟨d⟩
         obtain ⟨T₀, F₀, hT₀, hF₀, ⟨d₀⟩⟩ := d.finitary hfin
@@ -995,14 +1002,14 @@ theorem SetSetProvable.cut {R : SetSetCalculus L P} (hfin : R.IsFinitary)
             · refine ⟨q₁, hq₁c, ?_⟩
               rw [Finset.coe_insert, Set.insert_subset_iff]
               exact ⟨hmono q₂ q₁ h21 haq₂, hq₁sub⟩
-        obtain ⟨q₁, hq₁c, hq₁sub⟩ := hex_fin T₀ (fun p ↦ p.1.1) (fun _ _ hpq ↦ hpq.1) hT₀
-        obtain ⟨q₂, hq₂c, hq₂sub⟩ := hex_fin F₀ (fun p ↦ p.1.2) (fun _ _ hpq ↦ hpq.2) hF₀
+        obtain ⟨q₁, hq₁c, hq₁sub⟩ := hex_fin T₀ (fun p ↦ p.val.1) (fun _ _ hpq ↦ hpq.1) hT₀
+        obtain ⟨q₂, hq₂c, hq₂sub⟩ := hex_fin F₀ (fun p ↦ p.val.2) (fun _ _ hpq ↦ hpq.2) hF₀
         rcases hc.total hq₁c hq₂c with h12 | h21
-        · exact q₂.2.2.2 ⟨d₀.weaken Set.Subset.rfl (hq₁sub.trans h12.1) hq₂sub⟩
-        · exact q₁.2.2.2 ⟨d₀.weaken Set.Subset.rfl hq₁sub (hq₂sub.trans h21.2)⟩
+        · exact q₂.property.2.2 ⟨d₀.weaken Set.Subset.rfl (hq₁sub.trans h12.1) hq₂sub⟩
+        · exact q₁.property.2.2 ⟨d₀.weaken Set.Subset.rfl hq₁sub (hq₂sub.trans h21.2)⟩
       exact ⟨⟨(T, F), hΓT, hΔF, hTF⟩, fun p hp ↦
-        ⟨Set.subset_biUnion_of_mem (u := fun q ↦ q.1.1) hp,
-         Set.subset_biUnion_of_mem (u := fun q ↦ q.1.2) hp⟩⟩
+        ⟨Set.subset_biUnion_of_mem (u := fun q ↦ q.val.1) hp,
+         Set.subset_biUnion_of_mem (u := fun q ↦ q.val.2) hp⟩⟩
     · refine ⟨⟨(Γ, Δ), Set.Subset.rfl, Set.Subset.rfl, hnot⟩, fun p hp ↦ ?_⟩
       exact False.elim (hne ⟨p, hp⟩)
   obtain ⟨⟨⟨T, F⟩, hΓT, hΔF, hnotTF⟩, hmax⟩ :=

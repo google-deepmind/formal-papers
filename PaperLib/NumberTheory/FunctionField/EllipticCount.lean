@@ -59,6 +59,11 @@ function fields $F / k$ of one variable over a finite exact constant field $k$ (
   `FunctionField.maxRationalPlaceCount_five_one`,
   `FunctionField.maxRationalPlaceCount_nine_one`,
   `FunctionField.maxRationalPlaceCount_128_one`.
+
+## References
+
+* Shu Liu, Liming Ma, Ting-Yi Wu, Chaoping Xing, *A new construction of nonlinear codes via
+  algebraic function fields*, arXiv:2208.14569 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -653,12 +658,12 @@ theorem closedPointCount_le_ellipticMaxRationalPlaceBound
       rw [closedPointCount_def, closedPointCount_def]
       refine Nat.card_congr ?_
       exact
-        { toFun := fun Q ↦ ⟨(Place.mapEquiv e).symm Q.1, by
-            rw [Place.mapEquiv_symm_apply, Place.degree_map]; exact Q.2⟩
-          invFun := fun P ↦ ⟨Place.mapEquiv e P.1, by
-            rw [Place.mapEquiv_apply, Place.degree_map]; exact P.2⟩
-          left_inv := fun Q ↦ Subtype.ext ((Place.mapEquiv e).apply_symm_apply Q.1)
-          right_inv := fun P ↦ Subtype.ext ((Place.mapEquiv e).symm_apply_apply P.1) }
+        { toFun := fun Q ↦ ⟨(Place.mapEquiv e).symm Q.val, by
+            rw [Place.mapEquiv_symm_apply, Place.degree_map]; exact Q.property⟩
+          invFun := fun P ↦ ⟨Place.mapEquiv e P.val, by
+            rw [Place.mapEquiv_apply, Place.degree_map]; exact P.property⟩
+          left_inv := fun Q ↦ Subtype.ext ((Place.mapEquiv e).apply_symm_apply Q.val)
+          right_inv := fun P ↦ Subtype.ext ((Place.mapEquiv e).symm_apply_apply P.val) }
     rw [he_cnt, closedPointCount_one_weierstrass W] at heq
     have htrace : W.frobeniusTrace = -(Nat.sqrt (4 * Nat.card k) : ℤ) := by
       rw [W.frobeniusTrace_def, heq]
@@ -766,7 +771,7 @@ private lemma exists_elliptic_frobeniusTrace_eq_via_deuring
     DeuringExistence.nonempty_curveFiber_of_fundamental hp ht hf_pos hD_pos hD_mod hfund hnormZ
   obtain ⟨E, rfl⟩ := Quotient.exists_rep c
   rw [IdealAction.mem_curveFiber, BurnsideMass.IsoClass.frobeniusTrace_mk] at hc
-  exact ⟨E.1, E.2, hc.1⟩
+  exact ⟨E.val, E.property, hc.1⟩
 
 private lemma natSqrt_eq_of_sq_le_lt {n r : ℕ} (h1 : r ^ 2 ≤ n) (h2 : n < (r + 1) ^ 2) :
     Nat.sqrt n = r :=
@@ -1020,7 +1025,7 @@ theorem exists_elliptic_closedPointCount_eq_ellipticMaxRationalPlaceBound
           have hr_sq : q = r ^ 2 := by rw [hr, sq]
           have hfact := congrArg (fun x : ℕ ↦ x.factorization p) (hq.symm.trans hr_sq)
           rw [hp.factorization_pow, Nat.factorization_pow, Finsupp.single_eq_same,
-            Finsupp.smul_apply, smul_eq_mul] at hfact
+            smul_apply, smul_eq_mul] at hfact
           obtain ⟨j, hj⟩ := ha_odd
           omega
         have hdisc_ne : finiteFieldDisc q ≠ 0 := by
@@ -1063,7 +1068,7 @@ private lemma exists_type_zero_iso_of_isFunctionField
   let _ : Algebra (RatFunc k₀) F := ((algebraMap k⟮x⟯ F).comp φ.toRingHom).toAlgebra
   have _ : FiniteDimensional (RatFunc k₀) F :=
     Module.Finite.of_equiv_equiv φ.symm (RingEquiv.refl F) (RingHom.ext fun z ↦ by
-      simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, RingEquiv.coe_refl, id_eq]
+      simp only [RingHom.comp_apply]
       change (algebraMap k⟮x⟯ F) (φ (φ.symm z)) = algebraMap k⟮x⟯ F z
       rw [φ.apply_symm_apply])
   let b := Module.finBasis (RatFunc k₀) F
@@ -1141,13 +1146,13 @@ private lemma exists_type_zero_iso_of_isFunctionField
     refine (Nat.card_congr ?_).symm
     let ep := Place.equivOfRingEquiv σ τ hcompat
     exact
-      { toFun := fun P ↦ ⟨ep P.1, by rw [Place.degree_equivOfRingEquiv]; exact P.2⟩
-        invFun := fun Q ↦ ⟨ep.symm Q.1, by
-          have h := Place.degree_equivOfRingEquiv σ τ hcompat (ep.symm Q.1)
+      { toFun := fun P ↦ ⟨ep P.val, by rw [Place.degree_equivOfRingEquiv]; exact P.property⟩
+        invFun := fun Q ↦ ⟨ep.symm Q.val, by
+          have h := Place.degree_equivOfRingEquiv σ τ hcompat (ep.symm Q.val)
           rw [ep.apply_symm_apply] at h
-          exact h.symm.trans Q.2⟩
-        left_inv := fun P ↦ Subtype.ext (ep.left_inv P.1)
-        right_inv := fun Q ↦ Subtype.ext (ep.right_inv Q.1) }
+          exact h.symm.trans Q.property⟩
+        left_inv := fun P ↦ Subtype.ext (ep.left_inv P.val)
+        right_inv := fun Q ↦ Subtype.ext (ep.right_inv Q.val) }
   exact ⟨k₀, F₀, inferInstance, inferInstance, inferInstance, inferInstance, hcard₀, hF₀, hex₀,
     hg₀, hcnt₀⟩
 
@@ -1204,7 +1209,7 @@ theorem maxRationalPlaceCount_le_hasse_weil_serre (q g : ℕ) :
     rintro n ⟨k, F, _, _, _, _, rfl, hF, hex, rfl, rfl⟩
     rw [closedPointCount_def]
     exact natCard_rationalPlaces_le_add_genus_mul_natSqrt_four_mul hF hex
-  · rw [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty, Nat.bot_eq_zero]
+  · rw [Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty, Nat.bot_eq_zero]
     omega
 
 /-- **HKT formula for $N_q(1)$**: for every prime power $q$,

@@ -39,6 +39,11 @@ used in functional Komlós–Major–Tusnády strong approximations.
   exponential moment `∫ exp (λ * |x|) ∂ν ≤ c₁`.
 * `ProbabilityTheory.truncSq_exp_moment_le`: uniform exponential moment bound on the truncated
   quadratic statistic `(S_n^* / B_n)^2` for independent Sakhanenko summands.
+
+## References
+
+* Ion Grama, Michael Nussbaum, *A functional Hungarian construction for sums of independent
+  random variables*, arXiv:2412.15043 (2002) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -1219,7 +1224,7 @@ theorem hasSakhanenkoCond_gaussianReal {v : ℝ≥0} (hv : 0 < (v : ℝ)) {lam :
         (3 / 4 : ℝ) * z ^ 4 + (1 / 4 : ℝ) * Real.exp (z / 2) := by
       set v' : ℝ := Real.exp (z / 8)
       have hv'_pow : v' ^ 4 = Real.exp (z / 2) := by
-        dsimp only [v']; rw [← Real.exp_nat_mul]; congr 1; ring
+        dsimp only [v']; rw [← Real.exp_natCast_mul]; congr 1; ring
       rw [← hv'_pow]
       have hring : 3 * z ^ 4 + v' ^ 4 - 4 * z ^ 3 * v' =
           (z - v') ^ 2 * (3 * z ^ 2 + 2 * z * v' + v' ^ 2) := by ring

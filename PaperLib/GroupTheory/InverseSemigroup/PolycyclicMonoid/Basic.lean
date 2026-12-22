@@ -68,6 +68,8 @@ multiplication fibers, and the cardinal-indexed $\kappa$-polycyclic monoid $\mat
   Progress in Mathematics, Birkhäuser, 1999, doi:10.1007/978-1-4612-1774-9.
 - R. Exel, *Inverse semigroups and combinatorial $C^*$-algebras*,
   Bull. Braz. Math. Soc. (N.S.) **39** (2008), no. 2, 191–313, doi:10.1007/s00574-008-0080-7.
+* Serhii Bardyla, *Classifying locally compact semitopological polycyclic monoids*,
+  arXiv:1609.02865 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -352,7 +354,7 @@ inductive PolycyclicMonoid (α : Type u) : Type u
   /-- The absorbing zero element of $\mathcal{P}_\alpha$. -/
   | zero : PolycyclicMonoid α
   /-- Normal-form nonzero element representing $u^* v$ for $u, v \in \mathrm{FreeMonoid}\,\alpha$.
-  -/
+-/
   | elem (u v : FreeMonoid α) : PolycyclicMonoid α
 
 namespace PolycyclicMonoid

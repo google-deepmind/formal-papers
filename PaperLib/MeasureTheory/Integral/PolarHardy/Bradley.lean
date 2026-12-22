@@ -40,6 +40,12 @@ decomposition `P : RadialPolarDecomposition μ ρ`:
 - `MeasureTheory.radialConjHardyBradleyConst_le_of_complex_bound_of_one_lt`
 - `MeasureTheory.exists_radialConjHardyOp_bound_iff_of_one_lt`
 - `MeasureTheory.exists_complex_radialConjHardy_bound_iff_of_one_lt`
+
+## References
+
+* Michael Ruzhansky, Anjali Shriwastawa, Bankteshwar Tiwari, *Hardy inequalities on metric
+  measure spaces, IV: The case $p=1$*, arXiv:2212.07236 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -55,12 +61,12 @@ variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {ρ : X → ℝ}
 theorem iSup_radialHardyBradley_eq (P : RadialPolarDecomposition μ ρ) {p q : ℝ}
     (hp : 1 < p) (hq : 0 < q) {u : X → ℝ≥0∞} (hu : AEMeasurable u μ) (v : X → ℝ≥0∞) :
     (⨆ x : {x : X // 0 < ρ x},
-      (∫⁻ y in {y : X | ρ x.1 < ρ y}, u y ∂μ) ^ (1 / q) *
-        (∫⁻ y in {y : X | ρ y ≤ ρ x.1}, (v y) ^ (-(1 / (p - 1))) ∂μ) ^ (1 - 1 / p)) =
+      (∫⁻ y in {y : X | ρ x.val < ρ y}, u y ∂μ) ^ (1 / q) *
+        (∫⁻ y in {y : X | ρ y ≤ ρ x.val}, (v y) ^ (-(1 / (p - 1))) ∂μ) ^ (1 - 1 / p)) =
       radialHardyBradleyConst μ ρ p q u v := by
   have hp0 := zero_lt_one.trans hp
   have h1p0 : 0 ≤ 1 - 1 / p := sub_nonneg.mpr ((div_le_one hp0).mpr hp.le)
-  refine le_antisymm (iSup_le fun x ↦ mul_le_radialHardyBradleyConst μ ρ x.2) ?_
+  refine le_antisymm (iSup_le fun x ↦ mul_le_radialHardyBradleyConst μ ρ x.property) ?_
   rw [radialHardyBradleyConst_le_iff]; intro R hR
   by_cases hne : ({x : X | R < ρ x}).Nonempty
   · let S : Set ℝ := ρ '' {x : X | R < ρ x}; have hSne : S.Nonempty := hne.image ρ
@@ -76,8 +82,8 @@ theorem iSup_radialHardyBradley_eq (P : RadialPolarDecomposition μ ρ) {p q : �
     by_cases hmem : r_star ∈ S
     · obtain ⟨x₀, hx₀R, hx₀eq⟩ := hmem; rw [hu_eq, ← hx₀eq]
       refine le_trans ?_ (le_iSup (fun x : {x : X // 0 < ρ x} ↦
-        (∫⁻ y in {y : X | ρ x.1 < ρ y}, u y ∂μ) ^ (1 / q) *
-          (∫⁻ y in {y : X | ρ y ≤ ρ x.1}, (v y) ^ (-(1 / (p - 1))) ∂μ) ^ (1 - 1 / p))
+        (∫⁻ y in {y : X | ρ x.val < ρ y}, u y ∂μ) ^ (1 / q) *
+          (∫⁻ y in {y : X | ρ y ≤ ρ x.val}, (v y) ^ (-(1 / (p - 1))) ∂μ) ^ (1 - 1 / p))
         ⟨x₀, hR.trans hx₀R⟩)
       exact mul_le_mul_right (ENNReal.rpow_le_rpow (lintegral_mono_set
         (show {y : X | ρ y ≤ R} ⊆ {y : X | ρ y ≤ ρ x₀} from
@@ -117,8 +123,8 @@ theorem iSup_radialHardyBradley_eq (P : RadialPolarDecomposition μ ρ) {p q : �
       rw [hu_eq, ← P.toPolarCore.iSup_setLIntegral_gt_rat_eq hu (fun n ↦ hlt_S _ (hxs_R n))
         hxs_anti hxs_lt, ENNReal.iSup_rpow_of_pos (one_div_pos.mpr hq), ENNReal.iSup_mul]
       refine iSup_le fun n ↦ le_trans ?_ (le_iSup (fun x : {x : X // 0 < ρ x} ↦
-        (∫⁻ y in {y : X | ρ x.1 < ρ y}, u y ∂μ) ^ (1 / q) *
-          (∫⁻ y in {y : X | ρ y ≤ ρ x.1}, (v y) ^ (-(1 / (p - 1))) ∂μ) ^ (1 - 1 / p))
+        (∫⁻ y in {y : X | ρ x.val < ρ y}, u y ∂μ) ^ (1 / q) *
+          (∫⁻ y in {y : X | ρ y ≤ ρ x.val}, (v y) ^ (-(1 / (p - 1))) ∂μ) ^ (1 - 1 / p))
         ⟨xs n, hR.trans (hxs_R n)⟩)
       exact mul_le_mul_right (ENNReal.rpow_le_rpow (lintegral_mono_set
         (show {y : X | ρ y ≤ R} ⊆ {y : X | ρ y ≤ ρ (xs n)} from

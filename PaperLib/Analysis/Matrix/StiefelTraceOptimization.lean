@@ -5,9 +5,8 @@ public import PaperLib.Analysis.Matrix.OrthogonalProcrustes
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.Matrix.Spectrum
 
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
 
 /-!
 # Contraction–PSD Trace Bound and Stiefel Positive Semidefinite Trace Lower Bounds
@@ -35,11 +34,17 @@ manifold `Matrix.stiefelMatrixSet`:
 
 - R. Bhatia, *Matrix Analysis*, Springer, 1997, Corollary III.1.2 & Theorem III.2.1; companion
   outline.
+
+## References
+
+* Li Wang, Lei-Hong Zhang, Ren-Cang Li, *An NEPv Approach for Feature Selection via Orthogonal
+  OCCA with the (2,1)-norm Regularization*, arXiv:2502.18633 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
 
-open scoped Matrix.Norms.L2Operator InnerProductSpace
+open scoped Matrix.Norms.L2Operator
 
 namespace Matrix
 
@@ -55,79 +60,6 @@ theorem trace_mul_le_trace_of_opNorm_le_one_of_posSemidef
     _ ≤ S.nuclearNorm := abs_trace_mul_le_nuclearNorm_of_opNorm_le_one hM
     _ = S.trace := nuclearNorm_of_posSemidef hS
 
-private lemma card_le_of_isOrthonormalCols
-    {ι : Type*} [Fintype ι] {k : ℕ} {U : Matrix ι (Fin k) ℝ}
-    (hU : U.IsOrthonormalCols) : k ≤ Fintype.card ι := by
-  have hli : LinearIndependent ℝ (fun (j : Fin k) (i : ι) ↦ U i j) := by
-    rw [Fintype.linearIndependent_iff]
-    intro c hc j
-    have hUU : Uᵀ * U = 1 := isOrthonormalCols_iff.mp hU
-    have hdot : ∑ i : ι, U i j * (∑ r : Fin k, c r * U i r) = 0 := by
-      refine Finset.sum_eq_zero fun i _ ↦ ?_
-      have hci := congrFun hc i
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hci
-      simp [hci]
-    have hsum : ∑ i : ι, U i j * (∑ r : Fin k, c r * U i r) = c j := by
-      simp_rw [Finset.mul_sum]
-      rw [Finset.sum_comm]
-      have hterm (r : Fin k) : ∑ i : ι, U i j * (c r * U i r) = c r * (Uᵀ * U) j r := by
-        simp only [Matrix.mul_apply, transpose_apply, Finset.mul_sum]
-        exact Finset.sum_congr rfl fun i _ ↦ by ring
-      simp_rw [hterm, hUU, Matrix.one_apply, mul_ite, mul_one, mul_zero]
-      simp
-    exact hsum.symm.trans hdot
-  simpa [Module.finrank_pi] using hli.fintype_card_le_finrank
-
-private noncomputable def isometryOfIsOrthonormalCols
-    {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℕ}
-    {U : Matrix ι (Fin k) ℝ} (hU : U.IsOrthonormalCols) :
-    EuclideanSpace ℝ (Fin k) →ₗᵢ[ℝ] EuclideanSpace ℝ ι :=
-  LinearMap.isometryOfInner U.toEuclideanLin fun x y ↦ by
-    rw [← LinearMap.adjoint_inner_right, ← Matrix.toEuclideanLin_conjTranspose_eq_adjoint,
-      conjTranspose_eq_transpose_of_trivial]
-    change ⟪x, (Uᵀ.toEuclideanLin ∘ₗ U.toEuclideanLin) y⟫_ℝ = ⟪x, y⟫_ℝ
-    rw [Matrix.toEuclideanLin, Matrix.toEuclideanLin, ← Matrix.toLpLin_mul_same,
-      isOrthonormalCols_iff.mp hU, Matrix.toLpLin_one, LinearMap.id_apply]
-
-private lemma isSymmetric_toEuclideanLin_of_isHermitian
-    {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {H : Matrix ι ι ℝ} (hH : H.IsHermitian) :
-    H.toEuclideanLin.IsSymmetric := by
-  intro x y
-  simp only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, toEuclideanLin, toLpLin_apply]
-  have hHt : Hᵀ = H := by
-    simpa [conjTranspose_eq_transpose_of_trivial] using hH.eq
-  calc dotProduct y.ofLp (H *ᵥ x.ofLp)
-      = dotProduct (y.ofLp ᵥ* H) x.ofLp := Matrix.dotProduct_mulVec y.ofLp H x.ofLp
-    _ = dotProduct (Hᵀ *ᵥ y.ofLp) x.ofLp := by rw [Matrix.mulVec_transpose]
-    _ = dotProduct (H *ᵥ y.ofLp) x.ofLp := by rw [hHt]
-
-private lemma isometry_quadratic_form_eq
-    {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℕ}
-    {A : Matrix ι ι ℝ} {U : Matrix ι (Fin k) ℝ}
-    (hU_orth : U.IsOrthonormalCols) (x : EuclideanSpace ℝ (Fin k)) :
-    ⟪(Uᵀ * A * U).toEuclideanLin x, x⟫_ℝ =
-      ⟪A.toEuclideanLin (isometryOfIsOrthonormalCols hU_orth x),
-        isometryOfIsOrthonormalCols hU_orth x⟫_ℝ := by
-  have hι : (isometryOfIsOrthonormalCols hU_orth x).ofLp = U *ᵥ x.ofLp := rfl
-  simp only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, toEuclideanLin,
-    toLpLin_apply, hι]
-  calc dotProduct x.ofLp ((Uᵀ * A * U) *ᵥ x.ofLp)
-      = dotProduct x.ofLp (Uᵀ *ᵥ (A *ᵥ (U *ᵥ x.ofLp))) := by
-        rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
-    _ = dotProduct (x.ofLp ᵥ* Uᵀ) (A *ᵥ (U *ᵥ x.ofLp)) :=
-        Matrix.dotProduct_mulVec x.ofLp Uᵀ (A *ᵥ (U *ᵥ x.ofLp))
-    _ = dotProduct (U *ᵥ x.ofLp) (A *ᵥ (U *ᵥ x.ofLp)) := by
-        rw [Matrix.vecMul_transpose]
-
-private lemma isHermitian_trace_eq_sum_eigenvalues₀
-    {κ : Type*} [Fintype κ] [DecidableEq κ] {H : Matrix κ κ ℝ} (hH : H.IsHermitian) :
-    H.trace = ∑ i : Fin (Fintype.card κ), hH.eigenvalues₀ i := by
-  rw [hH.trace_eq_sum_eigenvalues]
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card κ))
-  rw [← e.sum_comp]
-  exact Finset.sum_congr rfl fun i _ ↦ hH.eigenvalues_apply_equivOfCardEq i
-
 /-- For a symmetric positive semidefinite matrix `A : Matrix ι ι ℝ`, `0 < k`, and
 `U ∈ Matrix.stiefelMatrixSet ι (Fin k)`, the compressed trace `(Uᵀ * A * U).trace` is bounded
 below by `k * hA.isHermitian.eigenvalues₀ ⟨Fintype.card ι - 1, _⟩`. -/
@@ -138,54 +70,39 @@ theorem trace_transpose_mul_posSemidef_ge_mul_eigenvalues₀
     (hk : 0 < k) :
     (k : ℝ) * hA.isHermitian.eigenvalues₀
         ⟨Fintype.card ι - 1, by
-          have hkn : k ≤ Fintype.card ι :=
-            card_le_of_isOrthonormalCols (mem_stiefelMatrixSet_iff.mp hU)
+          have hUU : Uᴴ * U = 1 := by
+            simpa [conjTranspose_eq_transpose_of_trivial] using
+              isOrthonormalCols_iff.mp (mem_stiefelMatrixSet_iff.mp hU)
+          have hkn : k ≤ Fintype.card ι := by
+            simpa using (TauCeti.interlaces_iff.mp
+              (hA.isHermitian.interlaces_eigenvalues₀_conjTranspose_mul_mul hUU)).1
           omega⟩ ≤
       (Uᵀ * A * U).trace := by
-  have hU_orth : U.IsOrthonormalCols := mem_stiefelMatrixSet_iff.mp hU
-  have hkn : k ≤ Fintype.card ι := card_le_of_isOrthonormalCols hU_orth
-  have hUAU_psd : (Uᵀ * A * U).PosSemidef := by
-    simpa [conjTranspose_eq_transpose_of_trivial] using hA.conjTranspose_mul_mul_same U
-  have hUAU_herm : (Uᵀ * A * U).IsHermitian := hUAU_psd.isHermitian
-  have hsymA := isSymmetric_toEuclideanLin_of_isHermitian hA.isHermitian
-  have hsymUAU := isSymmetric_toEuclideanLin_of_isHermitian hUAU_herm
-  have hinterlace := LinearMap.IsSymmetric.eigenvalues_le_eigenvalues_of_isometry'
-    hsymA hsymUAU finrank_euclideanSpace
-    (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := k))
-    (isometryOfIsOrthonormalCols hU_orth) (isometry_quadratic_form_eq hU_orth) hkn
-  have htr : (Uᵀ * A * U).trace =
-      ∑ j : Fin k, hsymUAU.eigenvalues (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := k)) j := by
-    rw [isHermitian_trace_eq_sum_eigenvalues₀ hUAU_herm]
-    refine Fintype.sum_equiv (finCongr (Fintype.card_fin k)) _ _ fun i ↦ ?_
-    exact LinearMap.IsSymmetric.eigenvalues_cast hsymUAU
-      finrank_euclideanSpace (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := k))
-      (Fintype.card_fin k) i
+  have hUU : Uᴴ * U = 1 := by
+    simpa [conjTranspose_eq_transpose_of_trivial] using
+      isOrthonormalCols_iff.mp (mem_stiefelMatrixSet_iff.mp hU)
+  obtain ⟨hkn', _, hlow⟩ := TauCeti.interlaces_iff.mp
+    (hA.isHermitian.interlaces_eigenvalues₀_conjTranspose_mul_mul hUU)
+  have hkn : k ≤ Fintype.card ι := by simpa using hkn'
+  have hUAU_herm : (Uᴴ * A * U).IsHermitian := isHermitian_conjTranspose_mul_mul U hA.isHermitian
+  have htr : (Uᵀ * A * U).trace = ∑ j : Fin (Fintype.card (Fin k)), hUAU_herm.eigenvalues₀ j := by
+    simpa [conjTranspose_eq_transpose_of_trivial] using hUAU_herm.sum_eigenvalues₀_eq_re_trace.symm
   rw [htr]
-  have hterm (j : Fin k) :
-      hA.isHermitian.eigenvalues₀ ⟨Fintype.card ι - 1, by omega⟩ ≤
-        hsymUAU.eigenvalues (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := k)) j := by
-    have hj :
-        hsymA.eigenvalues finrank_euclideanSpace ⟨(j : ℕ) + (Fintype.card ι - k), by omega⟩ ≤
-          hsymUAU.eigenvalues (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := k)) j := by
-      convert hinterlace j using 2
-      ext
-      simp
-    have hmono :
-        hsymA.eigenvalues finrank_euclideanSpace ⟨Fintype.card ι - 1, by omega⟩ ≤
-          hsymA.eigenvalues finrank_euclideanSpace
-            ⟨(j : ℕ) + (Fintype.card ι - k), by omega⟩ :=
-      hsymA.eigenvalues_antitone finrank_euclideanSpace (Fin.mk_le_mk.mpr (by omega))
-    have heq0 :
-        hA.isHermitian.eigenvalues₀ ⟨Fintype.card ι - 1, by omega⟩ =
-          hsymA.eigenvalues finrank_euclideanSpace ⟨Fintype.card ι - 1, by omega⟩ :=
-      LinearMap.IsSymmetric.eigenvalues_cast hsymA finrank_euclideanSpace finrank_euclideanSpace
-        rfl ⟨Fintype.card ι - 1, by omega⟩
-    exact heq0.le.trans (hmono.trans hj)
   calc (k : ℝ) * hA.isHermitian.eigenvalues₀ ⟨Fintype.card ι - 1, by omega⟩
-      = ∑ _j : Fin k, hA.isHermitian.eigenvalues₀ ⟨Fintype.card ι - 1, by omega⟩ := by
-        simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    _ ≤ ∑ j : Fin k, hsymUAU.eigenvalues (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := k)) j :=
-        Finset.sum_le_sum fun j _ ↦ hterm j
+      = ∑ _j : Fin (Fintype.card (Fin k)),
+          hA.isHermitian.eigenvalues₀ ⟨Fintype.card ι - 1, by omega⟩ := by
+        simp [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    _ ≤ ∑ j : Fin (Fintype.card (Fin k)), hUAU_herm.eigenvalues₀ j := by
+        refine Finset.sum_le_sum fun j _ ↦ ?_
+        have hj := hlow j ⟨(j : ℕ) + (Fintype.card ι - Fintype.card (Fin k)), by
+          have := j.isLt; simp only [Fintype.card_fin] at this ⊢; omega⟩ rfl
+        have hmono : hA.isHermitian.eigenvalues₀ ⟨Fintype.card ι - 1, by omega⟩ ≤
+            hA.isHermitian.eigenvalues₀
+              ⟨(j : ℕ) + (Fintype.card ι - Fintype.card (Fin k)), by
+                have := j.isLt; simp only [Fintype.card_fin] at this ⊢; omega⟩ :=
+          hA.isHermitian.eigenvalues₀_antitone (Fin.mk_le_mk.mpr (by
+            have := j.isLt; simp only [Fintype.card_fin] at this ⊢; omega))
+        exact hmono.trans hj
 
 /-- If `A : Matrix ι ι ℝ` is symmetric positive semidefinite with `Fintype.card ι - k < A.rank`
 and `0 < k`, then `tr(Uᵀ * A * U) > 0` for every `U ∈ Matrix.stiefelMatrixSet ι (Fin k)`. -/
@@ -196,44 +113,22 @@ theorem trace_transpose_mul_posSemidef_pos_of_rank_gt
     (hk : 0 < k) (hrank : Fintype.card ι - k < A.rank) :
     0 < (Uᵀ * A * U).trace := by
   classical
-  have hU_orth : U.IsOrthonormalCols := mem_stiefelMatrixSet_iff.mp hU
-  have hkn : k ≤ Fintype.card ι := card_le_of_isOrthonormalCols hU_orth
-  have hnot_le : ¬ A.rank ≤ Fintype.card ι - k := not_le.mpr hrank
-  rw [hA.rank_le_iff_eigenvalues₀_eq_zero] at hnot_le
-  push Not at hnot_le
-  obtain ⟨i₀, hi₀_ge, hi₀_ne⟩ := hnot_le
-  have hi₀_pos : 0 < hA.isHermitian.eigenvalues₀ i₀ :=
-    lt_of_le_of_ne (hA.eigenvalues₀_nonneg i₀) hi₀_ne.symm
+  have hUU : Uᴴ * U = 1 := by
+    simpa [conjTranspose_eq_transpose_of_trivial] using
+      isOrthonormalCols_iff.mp (mem_stiefelMatrixSet_iff.mp hU)
+  obtain ⟨hkn', _, hlow⟩ := TauCeti.interlaces_iff.mp
+    (hA.isHermitian.interlaces_eigenvalues₀_conjTranspose_mul_mul hUU)
+  have hkn : k ≤ Fintype.card ι := by simpa using hkn'
   have hlam_pos : 0 < hA.isHermitian.eigenvalues₀ ⟨Fintype.card ι - k, by omega⟩ :=
-    lt_of_lt_of_le hi₀_pos
-      (hA.isHermitian.eigenvalues₀_antitone (Fin.mk_le_mk.mpr hi₀_ge))
-  have hUAU_psd : (Uᵀ * A * U).PosSemidef := by
-    simpa [conjTranspose_eq_transpose_of_trivial] using hA.conjTranspose_mul_mul_same U
-  have hUAU_herm : (Uᵀ * A * U).IsHermitian := hUAU_psd.isHermitian
-  have hsymA := isSymmetric_toEuclideanLin_of_isHermitian hA.isHermitian
-  have hsymUAU := isSymmetric_toEuclideanLin_of_isHermitian hUAU_herm
-  have hinterlace := LinearMap.IsSymmetric.eigenvalues_le_eigenvalues_of_isometry'
-    hsymA hsymUAU finrank_euclideanSpace
-    (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := k))
-    (isometryOfIsOrthonormalCols hU_orth) (isometry_quadratic_form_eq hU_orth) hkn
-  rw [isHermitian_trace_eq_sum_eigenvalues₀ hUAU_herm]
+    (hA.eigenvalues₀_pos_iff ⟨Fintype.card ι - k, by omega⟩).mpr hrank
+  have hUAU_psd : (Uᴴ * A * U).PosSemidef := hA.conjTranspose_mul_mul_same U
+  have hUAU_herm : (Uᴴ * A * U).IsHermitian := isHermitian_conjTranspose_mul_mul U hA.isHermitian
+  have htr : (Uᵀ * A * U).trace = ∑ j : Fin (Fintype.card (Fin k)), hUAU_herm.eigenvalues₀ j := by
+    simpa [conjTranspose_eq_transpose_of_trivial] using hUAU_herm.sum_eigenvalues₀_eq_re_trace.symm
+  rw [htr]
   refine Finset.sum_pos' (fun j _ ↦ hUAU_psd.eigenvalues₀_nonneg j)
-    ⟨⟨0, by simp; omega⟩, Finset.mem_univ _, ?_⟩
-  have hj := hinterlace ⟨0, hk⟩
-  have heq_lhs :
-      hA.isHermitian.eigenvalues₀ ⟨Fintype.card ι - k, by omega⟩ =
-        hsymA.eigenvalues finrank_euclideanSpace
-          (Fin.cast (by omega) ((⟨0, hk⟩ : Fin k).addNat (Fintype.card ι - k))) := by
-    refine (LinearMap.IsSymmetric.eigenvalues_cast hsymA finrank_euclideanSpace
-      finrank_euclideanSpace rfl ⟨Fintype.card ι - k, by omega⟩).trans ?_
-    exact congrArg (hsymA.eigenvalues finrank_euclideanSpace) (Fin.ext (Nat.zero_add _).symm)
-  have heq_rhs :
-      hUAU_herm.eigenvalues₀ ⟨0, by simp; omega⟩ =
-        hsymUAU.eigenvalues (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := k)) ⟨0, hk⟩ :=
-    LinearMap.IsSymmetric.eigenvalues_cast hsymUAU finrank_euclideanSpace
-      (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := k)) (Fintype.card_fin k)
-      ⟨0, by simp; omega⟩
-  rw [heq_rhs]
-  exact lt_of_lt_of_le (heq_lhs ▸ hlam_pos) hj
+    ⟨⟨0, by simp [hk]⟩, Finset.mem_univ _, ?_⟩
+  have hj := hlow ⟨0, by simp [hk]⟩ ⟨Fintype.card ι - k, by omega⟩ (by simp)
+  exact hlam_pos.trans_le hj
 
 end Matrix

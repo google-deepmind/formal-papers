@@ -29,6 +29,12 @@ complete characterization: `C*_ι = S⁺_ι ∩ (S_ι)⁺` if and only if `Finty
   non-negative*, Proc. Cambridge Philos. Soc. **58** (1962), 17–25, Section 6.
 - A. Berman and N. Shaked-Monderer, *Completely Positive Matrices*, World Scientific, 2003,
   Example 2.1 and Theorem 2.4.
+
+## References
+
+* Yan-Qin Bai, Chuan-Hao Guo, *Doubly nonnegative relaxation method for solving multiple
+  objective quadratic programming problems*, arXiv:1211.4670 (2012) (source licensed under CC BY
+  3.0).
 -/
 
 @[expose] public section

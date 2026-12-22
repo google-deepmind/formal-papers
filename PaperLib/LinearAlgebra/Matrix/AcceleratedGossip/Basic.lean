@@ -57,9 +57,15 @@ arbitrary real inner product spaces:
   `Matrix.norm_kronIdMap_lazyDirectedCycleFin3_sub_lt`,
   `Matrix.l2OpNorm_nearBipartiteGossipFin2_sub_completeConsensus`,
   `Matrix.sqrt_two_mul_lt_norm_nearBipartiteGossipFin2_sub_one`.
+
+## References
+
+* Yan Huang, Jinming Xu, Jiming Chen, Karl Henrik Johansson, *An Optimistic Gradient Tracking
+  Method for Distributed Minimax Optimization*, arXiv:2508.21431 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Matrix
 
@@ -133,6 +139,7 @@ section BalancedConsensus
 
 /-- A real `ι × ι` matrix `W` is a *balanced consensus* matrix if both its rows and columns have
 unit sum (`W *ᵥ 1 = 1 ∧ 1 ᵥ* W = 1`), without requiring entrywise nonnegativity. -/
+@[expose]
 def IsBalancedConsensus {ι : Type*} [Fintype ι] (W : Matrix ι ι ℝ) : Prop :=
   W *ᵥ 1 = 1 ∧ 1 ᵥ* W = 1
 
@@ -400,6 +407,7 @@ section Witnesses
 
 /-- Non-symmetric lazy directed `3`-cycle doubly stochastic matrix on `Fin 3` with weights `1 / 2`
 on `j = i` and `j = i + 1`. -/
+@[expose]
 noncomputable def lazyDirectedCycleFin3 : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of fun i j ↦ if j = i ∨ j = i + 1 then (1 / 2 : ℝ) else 0
 
@@ -485,6 +493,7 @@ theorem not_isBalancedConsensus_colZeroFin2 :
 
 /-- Near-bipartite `2 × 2` doubly stochastic gossip matrix with diagonal entries `0.01` and
 off-diagonal entries `0.99`. -/
+@[expose]
 noncomputable def nearBipartiteGossipFin2 : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of fun i j ↦ if i = j then (0.01 : ℝ) else 0.99
 
@@ -532,6 +541,7 @@ theorem l2OpNorm_nearBipartiteGossipFin2_sub_completeConsensus_lt_one :
   rw [l2OpNorm_nearBipartiteGossipFin2_sub_completeConsensus]; norm_num
 
 /-- Canonical nonzero disagreement vector `(1, -1)` in `EuclideanSpace ℝ (Fin 2)`. -/
+@[expose]
 def disagreementVecFin2 : EuclideanSpace ℝ (Fin 2) :=
   WithLp.toLp 2 fun i : Fin 2 ↦ if i = 0 then (1 : ℝ) else -1
 

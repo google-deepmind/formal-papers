@@ -2,7 +2,9 @@ module
 
 public import PaperLib.Analysis.CoronaCauchyBeltrami.CoronaAlgebra.Basic
 public import PaperLib.Analysis.Prestarlike.Basic
+public import PaperLib.Dynamics.Complex.BlaschkeProduct
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.Schwarz
 import TauCeti.Analysis.Complex.Conformal.SchwarzPick.AutomorphismIsometry
@@ -32,6 +34,14 @@ higher-order Schwarz–Pick inequality for $|f^{(n)}(z)|/n!$.
 - `Complex.IsDiskSchur.norm_taylorCoeffZero_le`,
   `Complex.IsDiskSchur.norm_iteratedDeriv_div_factorial_le`, `Complex.IsDiskSchur.norm_deriv_le`,
   `Complex.norm_iteratedDeriv_div_factorial_eq_at_zero`, `Complex.norm_deriv_eq_of_moebius`.
+
+## References
+
+* H. Bohr, *A Theorem Concerning Power Series*, Proc. London Math. Soc. (2) 13 (1914), 1–5.
+* V. I. Paulsen, G. Popescu, D. Singh, *On Bohr's Inequality*, Proc. London Math. Soc. 85 (2002),
+  493–512.
+* S. R. Garcia, J. Mashreghi, W. T. Ross, *Finite Blaschke Products and Their Connections*,
+  Springer (2018).
 -/
 
 public section
@@ -175,33 +185,42 @@ end DiskSchur
 
 section RealDiskMoebius
 
-/-- The additive real-parameter disk Möbius map $m_a(z) = (a + z)/(1 + az)$ for
-$a \in \mathbb{R}$. -/
-noncomputable def diskMoebiusAdd (a : ℝ) (z : ℂ) : ℂ := ((a : ℂ) + z) / (1 + (a : ℂ) * z)
+/-- The additive real-parameter disk Möbius map
+$m_a(z) = (a + z)/(1 + az) = \mathrm{blaschkeFactor}(-a, z)$ for $a \in \mathbb{R}$. -/
+@[expose] noncomputable def diskMoebiusAdd (a : ℝ) (z : ℂ) : ℂ :=
+  blaschkeFactor (-(a : ℂ)) z
 
 /-- Explicit function-level formula for `Complex.diskMoebiusAdd`. -/
 theorem diskMoebiusAdd_def (a : ℝ) :
-    diskMoebiusAdd a = fun z : ℂ ↦ ((a : ℂ) + z) / (1 + (a : ℂ) * z) := by rfl
+    diskMoebiusAdd a = fun z : ℂ ↦ ((a : ℂ) + z) / (1 + (a : ℂ) * z) := by
+  funext z
+  rw [diskMoebiusAdd, blaschkeFactor_def, map_neg, Complex.conj_ofReal, neg_mul,
+    sub_neg_eq_add, sub_neg_eq_add, add_comm z (a : ℂ)]
 
 /-- Pointwise evaluation of `Complex.diskMoebiusAdd`. -/
 @[simp, grind =] theorem diskMoebiusAdd_apply (a : ℝ) (z : ℂ) :
-    diskMoebiusAdd a z = ((a : ℂ) + z) / (1 + (a : ℂ) * z) := by rfl
+    diskMoebiusAdd a z = ((a : ℂ) + z) / (1 + (a : ℂ) * z) :=
+  congrFun (diskMoebiusAdd_def a) z
 
 /-- Value of `Complex.diskMoebiusAdd a` at the origin. -/
 theorem diskMoebiusAdd_zero (a : ℝ) : diskMoebiusAdd a 0 = (a : ℂ) := by
   simp [diskMoebiusAdd_apply]
 
-/-- The subtractive real-parameter disk Möbius map $\widetilde{m}_a(z) = (a - z)/(1 - az)$ for
-$a \in \mathbb{R}$. -/
-noncomputable def diskMoebiusSub (a : ℝ) (z : ℂ) : ℂ := ((a : ℂ) - z) / (1 - (a : ℂ) * z)
+/-- The subtractive real-parameter disk Möbius map
+$\widetilde{m}_a(z) = (a - z)/(1 - az) = -\mathrm{blaschkeFactor}(a, z)$ for $a \in \mathbb{R}$. -/
+@[expose] noncomputable def diskMoebiusSub (a : ℝ) (z : ℂ) : ℂ :=
+  -blaschkeFactor (a : ℂ) z
 
 /-- Explicit function-level formula for `Complex.diskMoebiusSub`. -/
 theorem diskMoebiusSub_def (a : ℝ) :
-    diskMoebiusSub a = fun z : ℂ ↦ ((a : ℂ) - z) / (1 - (a : ℂ) * z) := by rfl
+    diskMoebiusSub a = fun z : ℂ ↦ ((a : ℂ) - z) / (1 - (a : ℂ) * z) := by
+  funext z
+  rw [diskMoebiusSub, blaschkeFactor_def, Complex.conj_ofReal, ← neg_div, neg_sub]
 
 /-- Pointwise evaluation of `Complex.diskMoebiusSub`. -/
 @[simp, grind =] theorem diskMoebiusSub_apply (a : ℝ) (z : ℂ) :
-    diskMoebiusSub a z = ((a : ℂ) - z) / (1 - (a : ℂ) * z) := by rfl
+    diskMoebiusSub a z = ((a : ℂ) - z) / (1 - (a : ℂ) * z) :=
+  congrFun (diskMoebiusSub_def a) z
 
 /-- Value of `Complex.diskMoebiusSub a` at the origin. -/
 theorem diskMoebiusSub_zero (a : ℝ) : diskMoebiusSub a 0 = (a : ℂ) := by
@@ -213,12 +232,6 @@ theorem diskMoebiusSub_eq_diskMoebiusAdd_neg (a : ℝ) (z : ℂ) :
     diskMoebiusSub a z = diskMoebiusAdd a (-z) := by
   simp [diskMoebiusSub_apply, diskMoebiusAdd_apply, sub_eq_add_neg]
 
-private lemma norm_sq_one_add_mul_sub_norm_sq_add (a : ℝ) (z : ℂ) :
-    ‖1 + (a : ℂ) * z‖ ^ 2 - ‖(a : ℂ) + z‖ ^ 2 = (1 - a ^ 2) * (1 - ‖z‖ ^ 2) := by
-  simp only [← normSq_eq_norm_sq, normSq_apply, add_re, add_im, mul_re, mul_im, one_re, one_im,
-    ofReal_re, ofReal_im]
-  ring
-
 private lemma one_add_ofReal_mul_ne_zero {a : ℝ} (ha : a ∈ Set.Icc (-1 : ℝ) 1) {z : ℂ}
     (hz : z ∈ Metric.ball (0 : ℂ) 1) : 1 + (a : ℂ) * z ≠ 0 := by
   have hlt : ‖-((a : ℂ) * z)‖ < 1 := by
@@ -229,15 +242,10 @@ private lemma one_add_ofReal_mul_ne_zero {a : ℝ} (ha : a ∈ Set.Icc (-1 : ℝ
 
 /-- For `a ∈ (-1, 1)`, `Complex.diskMoebiusAdd a` maps `Metric.ball (0 : ℂ) 1` into itself. -/
 theorem mapsTo_ball_diskMoebiusAdd {a : ℝ} (ha : a ∈ Set.Ioo (-1 : ℝ) 1) :
-    Set.MapsTo (diskMoebiusAdd a) (Metric.ball 0 1) (Metric.ball 0 1) := fun z hz ↦ by
-  have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
-  have hden : 0 < ‖1 + (a : ℂ) * z‖ :=
-    norm_pos_iff.mpr (one_add_ofReal_mul_ne_zero ⟨ha.1.le, ha.2.le⟩ hz)
-  rw [mem_ball_zero_iff, diskMoebiusAdd_apply, norm_div, div_lt_one hden,
-    ← sq_lt_sq₀ (norm_nonneg _) hden.le]
-  have ha2 : 0 < 1 - a ^ 2 := by nlinarith [ha.1, ha.2]
-  have hz2 : 0 < 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
-  linarith [norm_sq_one_add_mul_sub_norm_sq_add a z, mul_pos ha2 hz2]
+    Set.MapsTo (diskMoebiusAdd a) (Metric.ball 0 1) (Metric.ball 0 1) := by
+  have ha' : ‖-(a : ℂ)‖ < 1 := by
+    simpa [Complex.norm_real, Real.norm_eq_abs] using abs_lt.mpr ha
+  exact mapsTo_ball_blaschkeFactor ha'
 
 /-- For `a ∈ (-1, 1)`, `Complex.diskMoebiusSub a` maps `Metric.ball (0 : ℂ) 1` into itself. -/
 theorem mapsTo_ball_diskMoebiusSub {a : ℝ} (ha : a ∈ Set.Ioo (-1 : ℝ) 1) :
@@ -247,16 +255,19 @@ theorem mapsTo_ball_diskMoebiusSub {a : ℝ} (ha : a ∈ Set.Ioo (-1 : ℝ) 1) :
 /-- For `a ∈ [-1, 1]`, `Complex.diskMoebiusAdd a` belongs to `Complex.IsDiskSchur`. -/
 theorem isDiskSchur_diskMoebiusAdd {a : ℝ} (ha : a ∈ Set.Icc (-1 : ℝ) 1) :
     IsDiskSchur (diskMoebiusAdd a) := by
-  refine ⟨fun z hz ↦ ((differentiableWithinAt_const (a : ℂ)).add differentiableWithinAt_id).div
-      ((differentiableWithinAt_const (1 : ℂ)).add
-        ((differentiableWithinAt_const (a : ℂ)).mul differentiableWithinAt_id))
-      (one_add_ofReal_mul_ne_zero ha hz), fun z hz ↦ ?_⟩
+  refine ⟨fun z hz ↦ (hasDerivAt_blaschkeFactor_of_ne_zero (a := -(a : ℂ)) (z := z) (by
+      simpa [Complex.conj_ofReal] using one_add_ofReal_mul_ne_zero ha hz)).differentiableAt
+      |>.differentiableWithinAt, fun z hz ↦ ?_⟩
   have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
   have hden : 0 < ‖1 + (a : ℂ) * z‖ := norm_pos_iff.mpr (one_add_ofReal_mul_ne_zero ha hz)
+  have hsq := norm_one_sub_conj_mul_sq_sub_norm_sub_sq (-(a : ℂ)) z
+  simp only [map_neg, Complex.conj_ofReal, neg_mul, sub_neg_eq_add, norm_neg,
+    Complex.norm_real, Real.norm_eq_abs, sq_abs] at hsq
+  rw [add_comm z (a : ℂ)] at hsq
   rw [diskMoebiusAdd_apply, norm_div, div_le_one hden, ← sq_le_sq₀ (norm_nonneg _) hden.le]
   have ha2 : 0 ≤ 1 - a ^ 2 := by nlinarith [ha.1, ha.2]
   have hz2 : 0 ≤ 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
-  linarith [norm_sq_one_add_mul_sub_norm_sq_add a z, mul_nonneg ha2 hz2]
+  linarith [hsq, mul_nonneg ha2 hz2]
 
 /-- For `a ∈ [-1, 1]`, `Complex.diskMoebiusSub a` belongs to `Complex.IsDiskSchur`. -/
 theorem isDiskSchur_diskMoebiusSub {a : ℝ} (ha : a ∈ Set.Icc (-1 : ℝ) 1) :
@@ -353,20 +364,19 @@ theorem norm_taylorCoeffZero_diskMoebiusSub_succ {a : ℝ} (ha : a ∈ Set.Ioo (
 /-- Complex derivative of `Complex.diskMoebiusAdd a` away from its pole `1 + az = 0`. -/
 theorem deriv_diskMoebiusAdd {a : ℝ} {z : ℂ} (hz : 1 + (a : ℂ) * z ≠ 0) :
     deriv (diskMoebiusAdd a) z = ((1 - a ^ 2 : ℝ) : ℂ) / (1 + (a : ℂ) * z) ^ 2 := by
-  have hnum : HasDerivAt (fun w : ℂ ↦ (a : ℂ) + w) 1 z := by
-    simpa using (hasDerivAt_id z).const_add (a : ℂ)
-  have hden : HasDerivAt (fun w : ℂ ↦ 1 + (a : ℂ) * w) (a : ℂ) z := by
-    simpa using ((hasDerivAt_id z).const_mul (a : ℂ)).const_add 1
-  rw [diskMoebiusAdd_def]; exact ((hnum.div hden hz).congr_deriv (by push_cast; ring)).deriv
+  have hd := hasDerivAt_blaschkeFactor_of_ne_zero (a := -(a : ℂ)) (z := z)
+    (by simpa [Complex.conj_ofReal] using hz)
+  simp only [norm_neg, Complex.norm_real, Real.norm_eq_abs, sq_abs, map_neg,
+    Complex.conj_ofReal, neg_mul, sub_neg_eq_add] at hd
+  exact hd.deriv
 
 /-- Complex derivative of `Complex.diskMoebiusSub a` away from its pole `1 - az = 0`. -/
 theorem deriv_diskMoebiusSub {a : ℝ} {z : ℂ} (hz : 1 - (a : ℂ) * z ≠ 0) :
     deriv (diskMoebiusSub a) z = -((1 - a ^ 2 : ℝ) : ℂ) / (1 - (a : ℂ) * z) ^ 2 := by
-  have hnum : HasDerivAt (fun w : ℂ ↦ (a : ℂ) - w) (-1) z := by
-    simpa using (hasDerivAt_id z).const_sub (a : ℂ)
-  have hden : HasDerivAt (fun w : ℂ ↦ 1 - (a : ℂ) * w) (-(a : ℂ)) z := by
-    simpa using ((hasDerivAt_id z).const_mul (a : ℂ)).const_sub 1
-  rw [diskMoebiusSub_def]; exact ((hnum.div hden hz).congr_deriv (by push_cast; ring)).deriv
+  have hd := (hasDerivAt_blaschkeFactor_of_ne_zero (a := (a : ℂ)) (z := z)
+    (by simpa [Complex.conj_ofReal] using hz)).neg
+  simp only [Complex.norm_real, Real.norm_eq_abs, sq_abs, Complex.conj_ofReal] at hd
+  exact (hd.congr_deriv (neg_div _ _).symm).deriv
 
 private lemma iteratedDeriv_succ_diskMoebiusSub (a : ℝ) (k : ℕ) {z : ℂ}
     (hz : 1 - (a : ℂ) * z ≠ 0) :
@@ -597,7 +607,7 @@ private lemma exists_symmetrized_isDiskSchur {f : ℂ → ℂ} (hf : IsDiskSchur
     have harg : 2 * Real.pi * I / (n : ℂ) = ((2 * Real.pi / (n : ℝ) : ℝ) : ℂ) * I := by
       push_cast; ring
     dsimp [ω]; rw [harg]; exact norm_exp_ofReal_mul_I _
-  have hω_pow : ω ^ n = 1 := by rw [← exp_nat_mul, mul_div_cancel₀ _ hn_ne, exp_two_pi_mul_I]
+  have hω_pow : ω ^ n = 1 := by rw [← exp_natCast_mul, mul_div_cancel₀ _ hn_ne, exp_two_pi_mul_I]
   let g : ℂ → ℂ := fun z ↦ (n : ℂ)⁻¹ * ∑ k ∈ Finset.range n, f (ω ^ k * z)
   have hrot_mem : ∀ (k : ℕ) {z : ℂ}, z ∈ Metric.ball (0 : ℂ) 1 → ω ^ k * z ∈ Metric.ball 0 1 := by
     intro k z hz; rw [mem_ball_zero_iff, norm_mul, norm_pow, hω_norm, one_pow, one_mul]
@@ -628,7 +638,7 @@ private lemma exists_symmetrized_isDiskSchur {f : ℂ → ℂ} (hf : IsDiskSchur
   rcases eq_or_lt_of_le (Nat.zero_le j) with rfl | hjpos
   · simp [hg0]
   · have hωj_ne : ω ^ j ≠ 1 := by
-      rw [← exp_nat_mul, ne_eq, exp_eq_one_iff]
+      rw [← exp_natCast_mul, ne_eq, exp_eq_one_iff]
       rintro ⟨k, hk⟩
       have hcast : ((j : ℂ) * (2 * ↑Real.pi * I / (n : ℂ))).im =
           (j : ℝ) * (2 * Real.pi / (n : ℝ)) := by

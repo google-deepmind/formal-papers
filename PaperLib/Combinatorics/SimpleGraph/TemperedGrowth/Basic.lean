@@ -45,6 +45,11 @@ growth:
   `SimpleGraph.support_mem_animalFamily_of_mem_ballSimplePaths`,
   `SimpleGraph.finite_ballSimplePaths`, `SimpleGraph.finite_ballSimplePathsCard`,
   `SimpleGraph.ncard_ballSimplePathsCard_le`.
+
+## References
+
+* Dorota Kepa-Maksymowicz, Yuri Kozitsky, *Uniqueness of Markov random fields with higher-order
+  dependencies*, arXiv:2304.11369 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -90,8 +95,8 @@ lemma IsAnimal.pos_ncard {G : SimpleGraph V} {A : Set V} (h : G.IsAnimal A) : 0 
 /-- Every singleton `{x}` is a graph animal in `G`. -/
 theorem isAnimal_singleton (G : SimpleGraph V) (x : V) : G.IsAnimal {x} := by
   refine ⟨Set.finite_singleton x, { preconnected := fun u v ↦ ?_, nonempty := ⟨⟨x, rfl⟩⟩ }⟩
-  have hu : u.1 = x := Set.mem_singleton_iff.mp u.2
-  have hv : v.1 = x := Set.mem_singleton_iff.mp v.2
+  have hu : u.val = x := Set.mem_singleton_iff.mp u.property
+  have hv : v.val = x := Set.mem_singleton_iff.mp v.property
   have heq : u = v := Subtype.ext (hu.trans hv.symm)
   subst heq
   exact ⟨Walk.nil⟩
@@ -121,7 +126,7 @@ private lemma walk_reachable_induce_support {G : SimpleGraph V} {x y : V} (p : G
         let emb : G.induce {v | v ∈ q.support} →g
             G.induce {v | v ∈ (Walk.cons hab q).support} :=
           { toFun := fun u ↦
-              ⟨u.1, by simp only [Walk.support_cons, List.mem_cons]; right; exact u.2⟩
+              ⟨u.val, by simp only [Walk.support_cons, List.mem_cons]; right; exact u.property⟩
             map_rel' := fun h ↦ h }
         exact (ih z hzq).map emb
       exact hab_ind.reachable.trans hq_reach
@@ -131,8 +136,8 @@ theorem isAnimal_walk_support {G : SimpleGraph V} {x y : V} (p : G.Walk x y) :
     G.IsAnimal {v | v ∈ p.support} := by
   refine ⟨p.support.finite_toSet,
     { preconnected := fun u v ↦ ?_, nonempty := ⟨⟨x, p.start_mem_support⟩⟩ }⟩
-  have hu := walk_reachable_induce_support p u.1 u.2
-  have hv := walk_reachable_induce_support p v.1 v.2
+  have hu := walk_reachable_induce_support p u.val u.property
+  have hv := walk_reachable_induce_support p v.val v.property
   exact hu.symm.trans hv
 
 /-- The average value `(∑ᶠ v ∈ A, g (G.degree v)) / (A.ncard : ℝ)` of a degree function
@@ -345,8 +350,8 @@ theorem support_mem_animalFamily_of_mem_ballSimplePaths {G : SimpleGraph V} {x :
 
 private lemma sigma_cons_pair_inj {G : SimpleGraph V} [G.LocallyFinite] (u : V) :
     Function.Injective
-      (fun wp : (Σ w : {w : V // w ∈ G.neighborFinset u}, Σ y : V, G.Walk w.1 y) ↦
-        (⟨wp.2.1, Walk.cons ((G.mem_neighborFinset u wp.1.1).mp wp.1.2) wp.2.2⟩ :
+      (fun wp : (Σ w : {w : V // w ∈ G.neighborFinset u}, Σ y : V, G.Walk w.val y) ↦
+        (⟨wp.2.1, Walk.cons ((G.mem_neighborFinset u wp.1.val).mp wp.1.property) wp.2.2⟩ :
           Σ y : V, G.Walk u y)) := by
   rintro ⟨⟨w₁, hw₁⟩, ⟨y₁, q₁⟩⟩ ⟨⟨w₂, hw₂⟩, ⟨y₂, q₂⟩⟩ heq
   dsimp only at heq
@@ -366,8 +371,8 @@ private noncomputable def walksOfLength (G : SimpleGraph V) [G.LocallyFinite] (u
     ℕ → Finset (Σ y : V, G.Walk u y)
   | 0 => {⟨u, Walk.nil⟩}
   | m + 1 =>
-    ((G.neighborFinset u).attach.sigma fun w ↦ walksOfLength G w.1 m).map
-      ⟨fun wp ↦ ⟨wp.2.1, Walk.cons ((G.mem_neighborFinset u wp.1.1).mp wp.1.2) wp.2.2⟩,
+    ((G.neighborFinset u).attach.sigma fun w ↦ walksOfLength G w.val m).map
+      ⟨fun wp ↦ ⟨wp.2.1, Walk.cons ((G.mem_neighborFinset u wp.1.val).mp wp.1.property) wp.2.2⟩,
         sigma_cons_pair_inj u⟩
 
 private lemma mem_walksOfLength (G : SimpleGraph V) [G.LocallyFinite] :
@@ -436,29 +441,32 @@ private lemma sum_walksOfLength_inv_degree_le_one (G : SimpleGraph V) [G.Locally
     simp only [walksOfLength]
     rw [Finset.sum_map, Finset.sum_sigma]
     have hinner : ∀ w ∈ (G.neighborFinset u).attach,
-        ∑ q ∈ walksOfLength G w.1 m,
+        ∑ q ∈ walksOfLength G w.val m,
           (∏ i : Fin (m + 1),
-            (G.degree ((Walk.cons ((G.mem_neighborFinset u w.1).mp w.2) q.2).getVert i) : ℝ)⁻¹) ≤
+            (G.degree ((Walk.cons ((G.mem_neighborFinset u w.val).mp w.property) q.2).getVert i)
+              : ℝ)⁻¹) ≤
           (G.degree u : ℝ)⁻¹ := by
       intro w _
-      have hterm : ∀ q : Σ y : V, G.Walk w.1 y,
+      have hterm : ∀ q : Σ y : V, G.Walk w.val y,
           (∏ i : Fin (m + 1),
-            (G.degree ((Walk.cons ((G.mem_neighborFinset u w.1).mp w.2) q.2).getVert i) : ℝ)⁻¹) =
+            (G.degree ((Walk.cons ((G.mem_neighborFinset u w.val).mp w.property) q.2).getVert i)
+              : ℝ)⁻¹) =
             (G.degree u : ℝ)⁻¹ * ∏ j : Fin m, (G.degree (q.2.getVert j) : ℝ)⁻¹ := by
         intro q
         rw [Fin.prod_univ_succ]
         congr 1
       simp_rw [hterm, ← Finset.mul_sum]
       calc (G.degree u : ℝ)⁻¹ *
-            ∑ q ∈ walksOfLength G w.1 m, ∏ j : Fin m, (G.degree (q.2.getVert j) : ℝ)⁻¹
+            ∑ q ∈ walksOfLength G w.val m, ∏ j : Fin m, (G.degree (q.2.getVert j) : ℝ)⁻¹
           ≤ (G.degree u : ℝ)⁻¹ * 1 := by
             gcongr
-            exact sum_walksOfLength_inv_degree_le_one G m w.1
+            exact sum_walksOfLength_inv_degree_le_one G m w.val
         _ = (G.degree u : ℝ)⁻¹ := mul_one _
     calc ∑ w ∈ (G.neighborFinset u).attach,
-          ∑ q ∈ walksOfLength G w.1 m,
+          ∑ q ∈ walksOfLength G w.val m,
             ∏ i : Fin (m + 1),
-              (G.degree ((Walk.cons ((G.mem_neighborFinset u w.1).mp w.2) q.2).getVert i) : ℝ)⁻¹
+              (G.degree ((Walk.cons ((G.mem_neighborFinset u w.val).mp w.property) q.2).getVert i)
+                : ℝ)⁻¹
         ≤ ∑ _w ∈ (G.neighborFinset u).attach, (G.degree u : ℝ)⁻¹ :=
           Finset.sum_le_sum hinner
       _ = ((G.neighborFinset u).card : ℝ) * (G.degree u : ℝ)⁻¹ := by
@@ -493,10 +501,10 @@ private lemma sum_getVert_eq_sum_toFinset {G : SimpleGraph V} {x y : V} {p : G.W
   · intro i _
     exact (isAnimal_walk_support p).finite.mem_toFinset.mpr (p.getVert_mem_support i)
   · intro i _ j _ hij
-    have hi : i.1 < p.support.length := by rw [p.length_support]; exact i.2
-    have hj : j.1 < p.support.length := by rw [p.length_support]; exact j.2
-    rw [p.getVert_eq_support_getElem (Nat.lt_succ_iff.mp i.2),
-      p.getVert_eq_support_getElem (Nat.lt_succ_iff.mp j.2)] at hij
+    have hi : i.val < p.support.length := by rw [p.length_support]; exact i.isLt
+    have hj : j.val < p.support.length := by rw [p.length_support]; exact j.isLt
+    rw [p.getVert_eq_support_getElem (Nat.lt_succ_iff.mp i.isLt),
+      p.getVert_eq_support_getElem (Nat.lt_succ_iff.mp j.isLt)] at hij
     exact Fin.ext ((List.Nodup.getElem_inj_iff hp.support_nodup).mp hij)
   · intro v hv
     have hmem : v ∈ p.support := (isAnimal_walk_support p).finite.mem_toFinset.mp hv
@@ -549,10 +557,10 @@ theorem ncard_ballSimplePathsCard_le (G : SimpleGraph V) [G.LocallyFinite] {g : 
                 Finset.sum_le_sum fun i _ ↦ hg _ (hdeg i)
             _ = ∑ i : Fin (ϑ.2.length + 1),
                   g (G.degree (ϑ.2.getVert (i : Fin (ϑ.2.length + 1)))) := by
-                refine Finset.sum_bij (fun (i : Fin (m + 1)) _ ↦ ⟨i.1, by omega⟩)
+                refine Finset.sum_bij (fun (i : Fin (m + 1)) _ ↦ ⟨i.val, by omega⟩)
                   (fun _ _ ↦ Finset.mem_univ _)
                   (fun a₁ _ a₂ _ hab ↦ by simpa [Fin.ext_iff] using hab)
-                  (fun b _ ↦ ⟨⟨b.1, by omega⟩, Finset.mem_univ _, rfl⟩)
+                  (fun b _ ↦ ⟨⟨b.val, by omega⟩, Finset.mem_univ _, rfl⟩)
                   (fun _ _ ↦ rfl)
             _ = ∑ v ∈ (isAnimal_walk_support ϑ.2).finite.toFinset, g (G.degree v) :=
                 sum_getVert_eq_sum_toFinset hmem.1.1 (fun v ↦ g (G.degree v))

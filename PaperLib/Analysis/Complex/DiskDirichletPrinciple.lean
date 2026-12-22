@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Complex.DiskPoissonIntegral
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
@@ -48,11 +49,17 @@ Pythagorean Dirichlet orthogonality, proved under standard Lean axioms.
   Theory*, Contemp. Math. **393**, AMS, 2006, 171–197, doi:10.1090/conm/393/07379.
 * J. Douglas, "Solution of the problem of Plateau", *Trans. Amer. Math. Soc.* **33** (1931),
   263–321, doi:10.2307/1989472.
+* Holger Boche, Volker Pohl, H. Vincent Poor, *Arithmetic Complexity of Solutions of the
+  Dirichlet Problem*, arXiv:2601.06954 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
 
-open MeasureTheory InnerProductSpace Metric _root_.AddCircle
+open MeasureTheory InnerProductSpace Metric
+open _root_.AddCircle hiding realCosCoeff realSinCoeff realFourierPartialSum
+  realCosCoeff_add realSinCoeff_add realCosCoeff_smul realSinCoeff_smul
+  realCosCoeff_congr_ae realSinCoeff_congr_ae realCosCoeff_zero_fun
+  realSinCoeff_zero realFourierPartialSum_apply continuous_realFourierPartialSum
 open scoped ENNReal NNReal Real
 
 namespace PaperLib

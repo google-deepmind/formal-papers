@@ -2,6 +2,8 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Hamiltonian.Perm
 
+import Mathlib.GroupTheory.Perm.Basic
+
 /-!
 # Permutation Cycle Merging and Four-Cycle Splicing
 
@@ -25,6 +27,11 @@ and `List.formPerm` with `SimpleGraph.IsHamiltonian`.
   `SimpleGraph.isHamiltonian_triangularPrismSixGraph`,
   `SimpleGraph.not_isCycleFactorOn_mergePerm_overlap_fin4`, `SimpleGraph.barbellTwoTrianglesGraph`,
   `SimpleGraph.not_isHamiltonian_and_mergePerm_barbellTwoTrianglesGraph`.
+
+## References
+
+* Lorenzo Mella, *A solution to the 7-prince's tour problem*, arXiv:2307.16868 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,11 +82,12 @@ theorem mul_swap_apply_notMem {τ₁ τ₂ : Perm V} {S₁ S₂ : Finset V} {u�
 
 /-- Support of `(τ₁ * τ₂) * swap u₁ v₂` is contained in `S₁ ∪ S₂`. -/
 theorem mul_swap_support_subset [Fintype V] {τ₁ τ₂ : Perm V} {S₁ S₂ : Finset V} {u₁ v₂ : V}
-    (hsupp₁ : τ₁.support ⊆ S₁) (hsupp₂ : τ₂.support ⊆ S₂) (hu₁ : u₁ ∈ S₁) (hv₂ : v₂ ∈ S₂) :
-    ((τ₁ * τ₂) * Equiv.swap u₁ v₂).support ⊆ S₁ ∪ S₂ := fun _ hx ↦ by
-  by_contra hnot; exact (mem_support.mp hx) (mul_swap_apply_notMem
-    (fun _ h ↦ notMem_support.mp fun hm ↦ h (hsupp₁ hm))
-    (fun _ h ↦ notMem_support.mp fun hm ↦ h (hsupp₂ hm)) hu₁ hv₂ hnot)
+    (hsupp₁ : τ₁.supportFinset ⊆ S₁) (hsupp₂ : τ₂.supportFinset ⊆ S₂) (hu₁ : u₁ ∈ S₁)
+      (hv₂ : v₂ ∈ S₂) :
+    ((τ₁ * τ₂) * Equiv.swap u₁ v₂).supportFinset ⊆ S₁ ∪ S₂ := fun _ hx ↦ by
+  by_contra hnot; exact (mem_supportFinset_iff.mp hx) (mul_swap_apply_notMem
+    (fun _ h ↦ notMem_supportFinset_iff.mp fun hm ↦ h (hsupp₁ hm))
+    (fun _ h ↦ notMem_supportFinset_iff.mp fun hm ↦ h (hsupp₂ hm)) hu₁ hv₂ hnot)
 
 private lemma mul_swap_pow_right {τ₁ τ₂ : Perm V} {S₁ S₂ : Finset V} {u₁ v₂ : V}
     (h₁ : τ₁.IsCycleOn (S₁ : Set V)) (hfix₂ : ∀ x ∉ S₂, τ₂ x = x)
@@ -92,7 +100,7 @@ private lemma mul_swap_pow_right {τ₁ τ₂ : Perm V} {S₁ S₂ : Finset V} {
       rw [ne_eq, h₁.pow_apply_eq hu₁]; exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega)
     rw [pow_succ', mul_apply, mul_swap_pow_right h₁ hfix₂ hdisj hu₁ hv₂ (k + 1) (by omega)
       (by omega), mul_swap_apply_mem_left hfix₂ hdisj hv₂
-      (by simpa using h₁.1.mapsTo.perm_pow (k + 1) hu₁) hne, ← mul_apply, ← pow_succ']
+      (by simpa using Set.MapsTo.perm_pow h₁.1.1 (k + 1) hu₁) hne, ← mul_apply, ← pow_succ']
 
 private lemma mul_swap_pow_left {τ₁ τ₂ : Perm V} {S₁ S₂ : Finset V} {u₁ v₂ : V}
     (h₂ : τ₂.IsCycleOn (S₂ : Set V)) (hfix₁ : ∀ x ∉ S₁, τ₁ x = x)
@@ -105,7 +113,7 @@ private lemma mul_swap_pow_left {τ₁ τ₂ : Perm V} {S₁ S₂ : Finset V} {u
       rw [ne_eq, h₂.pow_apply_eq hv₂]; exact Nat.not_dvd_of_pos_of_lt (by omega) (by omega)
     rw [pow_succ', mul_apply, mul_swap_pow_left h₂ hfix₁ hdisj hu₁ hv₂ (k + 1) (by omega)
       (by omega), mul_swap_apply_mem_right h₂ hfix₁ hdisj hu₁
-      (by simpa using h₂.1.mapsTo.perm_pow (k + 1) hv₂) hne, ← mul_apply, ← pow_succ']
+      (by simpa using Set.MapsTo.perm_pow h₂.1.1 (k + 1) hv₂) hne, ← mul_apply, ← pow_succ']
 
 /-- Splicing two vertex-disjoint cycles `τ₁` on `S₁` and `τ₂` on `S₂` via `Equiv.swap u₁ v₂`
 produces a single cycle on `S₁ ∪ S₂`. -/
@@ -149,11 +157,12 @@ theorem isCycleOn_mul_swap_of_disjoint {τ₁ τ₂ : Perm V} {S₁ S₂ : Finse
 /-- Support-based variant of `Equiv.Perm.isCycleOn_mul_swap_of_disjoint`. -/
 theorem isCycleOn_mul_swap_of_disjoint_support [Fintype V] {τ₁ τ₂ : Perm V} {S₁ S₂ : Finset V}
     {u₁ v₂ : V} (h₁ : τ₁.IsCycleOn (S₁ : Set V)) (h₂ : τ₂.IsCycleOn (S₂ : Set V))
-    (hsupp₁ : τ₁.support ⊆ S₁) (hsupp₂ : τ₂.support ⊆ S₂)
+    (hsupp₁ : τ₁.supportFinset ⊆ S₁) (hsupp₂ : τ₂.supportFinset ⊆ S₂)
     (hdisj : _root_.Disjoint S₁ S₂) (hu₁ : u₁ ∈ S₁) (hv₂ : v₂ ∈ S₂) :
     ((τ₁ * τ₂) * Equiv.swap u₁ v₂).IsCycleOn ((S₁ ∪ S₂ : Finset V) : Set V) :=
-  isCycleOn_mul_swap_of_disjoint h₁ h₂ (fun _ h ↦ notMem_support.mp fun hm ↦ h (hsupp₁ hm))
-    (fun _ h ↦ notMem_support.mp fun hm ↦ h (hsupp₂ hm)) hdisj hu₁ hv₂
+  isCycleOn_mul_swap_of_disjoint h₁ h₂ (fun _ h ↦ notMem_supportFinset_iff.mp fun hm ↦
+    h (hsupp₁ hm))
+    (fun _ h ↦ notMem_supportFinset_iff.mp fun hm ↦ h (hsupp₂ hm)) hdisj hu₁ hv₂
 
 /-- Splicing two vertex-disjoint cycles produces a single cycle permutation `IsCycle`. -/
 theorem isCycle_mul_swap_of_disjoint {τ₁ τ₂ : Perm V} {S₁ S₂ : Finset V} {u₁ v₂ : V}
@@ -191,8 +200,11 @@ theorem isCycleFactorOn_iff {G : SimpleGraph V} {S : Finset V} {σ : Equiv.Perm 
 /-- Support-inclusion formulation of `SimpleGraph.IsCycleFactorOn` on finite graphs. -/
 theorem isCycleFactorOn_iff_support [Fintype V] [DecidableEq V] (G : SimpleGraph V) (S : Finset V)
     (σ : Equiv.Perm V) :
-    G.IsCycleFactorOn S σ ↔ σ.IsCycleOn (S : Set V) ∧ σ.support ⊆ S ∧ ∀ v ∈ S, G.Adj v (σ v) := by
-  simp only [isCycleFactorOn_iff, Finset.subset_iff, Equiv.Perm.mem_support, not_imp_comm]
+    G.IsCycleFactorOn S σ ↔
+      σ.IsCycleOn (S : Set V) ∧ σ.supportFinset ⊆ S ∧ ∀ v ∈ S, G.Adj v (σ v) := by
+  simp only [isCycleFactorOn_iff, Finset.subset_iff, Equiv.Perm.mem_supportFinset_iff]
+  exact ⟨fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, fun x hx ↦ not_imp_comm.mp (h₂ x) hx, h₃⟩,
+    fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, fun x hx ↦ Classical.byContradiction fun h ↦ hx (h₂ h), h₃⟩⟩
 
 /-- Undirected *cycle edge* relation `σ a = b ∨ σ b = a`. -/
 def HasCycleEdge (σ : Equiv.Perm V) (a b : V) : Prop := σ a = b ∨ σ b = a
@@ -232,8 +244,8 @@ theorem IsCycleFactorOn.apply_eq_of_notMem (h : G.IsCycleFactorOn S σ) {v : V} 
 
 /-- On a finite vertex type, the support of a cycle factor on `S` lies in `S`. -/
 theorem IsCycleFactorOn.support_subset [Fintype V] [DecidableEq V] (h : G.IsCycleFactorOn S σ) :
-    σ.support ⊆ S := fun _ hv ↦ by
-  by_contra hnot; exact (Equiv.Perm.mem_support.mp hv) (h.apply_eq_of_notMem hnot)
+    σ.supportFinset ⊆ S := fun _ hv ↦ by
+  by_contra hnot; exact (Equiv.Perm.mem_supportFinset_iff.mp hv) (h.apply_eq_of_notMem hnot)
 
 /-- Every vertex `v ∈ S` is adjacent in `G` to `σ v`. -/
 theorem IsCycleFactorOn.adj (h : G.IsCycleFactorOn S σ) {v : V} (hv : v ∈ S) : G.Adj v (σ v) :=

@@ -30,6 +30,11 @@ and positive and negative indicator-window witnesses.
 - Indicator witnesses (`Gabor`): `isHilbertFrame_gaborSystemLp_indicator_Ioc_one_half`,
   `isGaborFrame_indicator_Ioc_one_half`, `walnutLower_indicator_Ioc_two_one_three_halves`,
   `not_isGaborFrame_indicator_Ioc_two_one`.
+
+## References
+
+* Divya Jindal, Jyoti, Lalit Kumar Vashisht, *Sums of Frames from the Weyl--Heisenberg Group and
+  Applications to Frame Algorithm*, arXiv:2306.09493 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -424,10 +429,10 @@ private lemma walnut_compact_fourierCoeff {φ : ℝ → ℂ} {a b : ℝ}
     (hf_mem : MemLp f 2 volume) {S : Finset ℤ}
     (hIco_vanish : ∀ j : ℤ, j ∉ S → ∀ y ∈ Set.Ico ((j : ℝ) / b) (((j : ℝ) + 1) / b), f y = 0)
     (n m : ℤ) :
-    fourierCoeffOn (one_div_pos.mpr hb) (walnutPeriod φ a b S f n) m =
+    AddCircle.fourierCoeffOn (one_div_pos.mpr hb) (walnutPeriod φ a b S f n) m =
       (b : ℂ) * ⟪gaborSystemLp (hφ.toLp φ) a b (n, m), hf_mem.toLp f⟫_ℂ := by
   have hb_inv : 0 < 1 / b := one_div_pos.mpr hb
-  rw [fourierCoeffOn_eq_integral, sub_zero, show 1 / (1 / b) = b by simp,
+  rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero, show 1 / (1 / b) = b by simp,
     intervalIntegral.integral_of_le hb_inv.le, ← Measure.restrict_congr_set Ico_ae_eq_Ioc,
     Complex.real_smul]
   congr 1
@@ -485,7 +490,7 @@ private lemma walnut_compact_fourierCoeff {φ : ℝ → ℂ} {a b : ℝ}
       (measurableEmbedding_addRight ((j : ℝ) / b))).mpr hint_y.integrableOn
   rw [← integral_finsetSum S hint_j]
   refine setIntegral_congr_fun measurableSet_Ico fun x _ ↦ ?_
-  simp only [walnutPeriod, fourier_coe_apply, smul_eq_mul, Finset.mul_sum]
+  simp only [walnutPeriod, AddCircle.fourier_coe_apply, smul_eq_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hexp : Complex.exp (2 * (Real.pi : ℂ) * Complex.I * ((-m : ℤ) : ℂ) * (x : ℂ) /
         ((1 / b : ℝ) : ℂ)) =
@@ -569,7 +574,7 @@ private lemma walnut_compact_row_hasSum {φ : ℝ → ℂ} (a : ℝ) {b : ℝ}
     HasSum (fun m : ℤ ↦ ‖⟪gaborSystemLp (hφ.toLp φ) a b (n, m), hf_mem.toLp f⟫_ℂ‖ ^ 2)
       (b⁻¹ * ∫ x in Set.Ico 0 (1 / b), ‖walnutPeriod φ a b S f n x‖ ^ 2 ∂volume) := by
   have hb_inv : 0 < 1 / b := one_div_pos.mpr hb
-  have hP := hasSum_sq_fourierCoeffOn hb_inv
+  have hP := AddCircle.hasSum_sq_fourierCoeffOn hb_inv
     (walnutPeriod_memLp a hφ hf_cont hM_nonneg hf_bound S n)
   simp_rw [walnut_compact_fourierCoeff hb hφ hf_mem hIco_vanish n] at hP
   rw [show (1 / b - 0)⁻¹ = b by simp, smul_eq_mul, intervalIntegral.integral_of_le hb_inv.le,

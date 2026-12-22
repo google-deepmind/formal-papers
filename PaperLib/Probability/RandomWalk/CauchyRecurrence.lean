@@ -98,9 +98,9 @@ private lemma sum_range_add_sub (f : ℕ → ℝ) (k m : ℕ) :
 
 private lemma sum_range_eq_sum_fin_filter (f : ℕ → ℝ) {L m : ℕ} (hm : m ≤ L) :
     ∑ j ∈ Finset.range m, f j =
-      ∑ i ∈ Finset.univ.filter (fun i : Fin L ↦ i.1 < m), f i.1 := by
+      ∑ i ∈ Finset.univ.filter (fun i : Fin L ↦ i.val < m), f i.val := by
   symm
-  refine Finset.sum_bij (fun (i : Fin L) _ ↦ i.1) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun (i : Fin L) _ ↦ i.val) ?_ ?_ ?_ ?_
   · intro i hi
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
     exact Finset.mem_range.mpr hi
@@ -116,18 +116,18 @@ private lemma sum_range_eq_sum_fin_filter (f : ℕ → ℝ) {L m : ℕ} (hm : m 
 private lemma map_shift_fin_eq [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
     (hmeas : ∀ n, Measurable (X n)) (hindep : iIndepFun X P)
     (hident : ∀ n, IdentDistrib (X n) (X 0) P P) (k L : ℕ) :
-    P.map (fun ω (i : Fin L) ↦ X (k + i.1) ω) = P.map (fun ω (i : Fin L) ↦ X i.1 ω) := by
-  have hinj1 : Function.Injective (fun i : Fin L ↦ k + i.1) := fun a b h ↦
+    P.map (fun ω (i : Fin L) ↦ X (k + i.val) ω) = P.map (fun ω (i : Fin L) ↦ X i.val ω) := by
+  have hinj1 : Function.Injective (fun i : Fin L ↦ k + i.val) := fun a b h ↦
     Fin.ext (by dsimp at h; omega)
-  have hinj2 : Function.Injective (fun i : Fin L ↦ i.1) := fun a b h ↦ Fin.ext h
-  have h1 := (iIndepFun_iff_map_fun_eq_pi_map fun i : Fin L ↦ (hmeas (k + i.1)).aemeasurable).mp
+  have hinj2 : Function.Injective (fun i : Fin L ↦ i.val) := fun a b h ↦ Fin.ext h
+  have h1 := (iIndepFun_iff_map_fun_eq_pi_map fun i : Fin L ↦ (hmeas (k + i.val)).aemeasurable).mp
     (hindep.precomp hinj1)
-  have h2 := (iIndepFun_iff_map_fun_eq_pi_map fun i : Fin L ↦ (hmeas i.1).aemeasurable).mp
+  have h2 := (iIndepFun_iff_map_fun_eq_pi_map fun i : Fin L ↦ (hmeas i.val).aemeasurable).mp
     (hindep.precomp hinj2)
   rw [h1, h2]
   congr 1
   ext i : 1
-  exact (hident (k + i.1)).map_eq.trans (hident i.1).map_eq.symm
+  exact (hident (k + i.val)).map_eq.trans (hident i.val).map_eq.symm
 
 private lemma identDistrib_shift_sum_range [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
     (hmeas : ∀ n, Measurable (X n)) (hindep : iIndepFun X P)
@@ -136,15 +136,15 @@ private lemma identDistrib_shift_sum_range [IsProbabilityMeasure P] {X : ℕ →
       (fun ω ↦ ∑ i ∈ Finset.range m, X i ω) P P := by
   let g : (Fin m → ℝ) → ℝ := fun v ↦ ∑ i : Fin m, v i
   have hg : Measurable g := Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i
-  have hPhi1 : Measurable (fun ω (i : Fin m) ↦ X (M + i.1) ω) :=
-    measurable_pi_iff.mpr fun i ↦ hmeas (M + i.1)
-  have hPhi2 : Measurable (fun ω (i : Fin m) ↦ X i.1 ω) :=
-    measurable_pi_iff.mpr fun i ↦ hmeas i.1
+  have hPhi1 : Measurable (fun ω (i : Fin m) ↦ X (M + i.val) ω) :=
+    measurable_pi_iff.mpr fun i ↦ hmeas (M + i.val)
+  have hPhi2 : Measurable (fun ω (i : Fin m) ↦ X i.val ω) :=
+    measurable_pi_iff.mpr fun i ↦ hmeas i.val
   have hcomp1 : (fun ω ↦ ∑ i ∈ Finset.range m, X (M + i) ω) =
-      g ∘ (fun ω (i : Fin m) ↦ X (M + i.1) ω) := by
+      g ∘ (fun ω (i : Fin m) ↦ X (M + i.val) ω) := by
     ext ω; exact (Fin.sum_univ_eq_sum_range (fun i ↦ X (M + i) ω) m).symm
   have hcomp2 : (fun ω ↦ ∑ i ∈ Finset.range m, X i ω) =
-      g ∘ (fun ω (i : Fin m) ↦ X i.1 ω) := by
+      g ∘ (fun ω (i : Fin m) ↦ X i.val ω) := by
     ext ω; exact (Fin.sum_univ_eq_sum_range (fun i ↦ X i ω) m).symm
   refine ⟨(measurable_sum_range (fun i ↦ hmeas (M + i)) m).aemeasurable,
     (measurable_sum_range hmeas m).aemeasurable, ?_⟩
@@ -153,11 +153,11 @@ private lemma identDistrib_shift_sum_range [IsProbabilityMeasure P] {X : ℕ →
 
 private lemma measurableSet_escapeFin (L : ℕ) (r : ℝ) :
     MeasurableSet {v : Fin L → ℝ |
-      ∀ m : Fin L, r ≤ |∑ i ∈ Finset.univ.filter (fun i : Fin L ↦ i.1 ≤ m.1), v i|} := by
+      ∀ m : Fin L, r ≤ |∑ i ∈ Finset.univ.filter (fun i : Fin L ↦ i.val ≤ m.val), v i|} := by
   have heq : {v : Fin L → ℝ |
-      ∀ m : Fin L, r ≤ |∑ i ∈ Finset.univ.filter (fun i : Fin L ↦ i.1 ≤ m.1), v i|} =
+      ∀ m : Fin L, r ≤ |∑ i ∈ Finset.univ.filter (fun i : Fin L ↦ i.val ≤ m.val), v i|} =
       ⋂ m : Fin L, (fun v : Fin L → ℝ ↦
-        |∑ i ∈ Finset.univ.filter (fun i : Fin L ↦ i.1 ≤ m.1), v i|) ⁻¹' Set.Ici r := by
+        |∑ i ∈ Finset.univ.filter (fun i : Fin L ↦ i.val ≤ m.val), v i|) ⁻¹' Set.Ici r := by
     ext v; simp
   rw [heq]
   exact MeasurableSet.iInter fun m ↦
@@ -179,13 +179,13 @@ theorem renewal_visit_prob_mul_le_one [IsProbabilityMeasure P] {X : ℕ → Ω �
   let A (k : ℕ) : Set Ω := {ω | |S k ω| < r / 2}
   let E (L : ℕ) : Set (Fin L → ℝ) :=
     {v : Fin L → ℝ | ∀ m : Fin L,
-      r ≤ |∑ i ∈ Finset.univ.filter (fun i : Fin L ↦ i.1 ≤ m.1), v i|}
-  let Φ (k L : ℕ) (ω : Ω) : Fin L → ℝ := fun i ↦ X (k + i.1) ω
+      r ≤ |∑ i ∈ Finset.univ.filter (fun i : Fin L ↦ i.val ≤ m.val), v i|}
+  let Φ (k L : ℕ) (ω : Ω) : Fin L → ℝ := fun i ↦ X (k + i.val) ω
   let B (k : ℕ) : Set Ω := A k ∩ Φ k (N - k) ⁻¹' E (N - k)
   have hA_meas : ∀ k, MeasurableSet (A k) := fun k ↦
     (continuous_abs.measurable.comp (measurable_sum_range hmeas k)) measurableSet_Iio
   have hΦ_meas : ∀ k L, Measurable (Φ k L) := fun k L ↦
-    measurable_pi_iff.mpr fun i ↦ hmeas (k + i.1)
+    measurable_pi_iff.mpr fun i ↦ hmeas (k + i.val)
   have hB_meas : ∀ k, MeasurableSet (B k) := fun k ↦
     (hA_meas k).inter ((hΦ_meas k (N - k)) (measurableSet_escapeFin (N - k) r))
   have hmem_Φ : ∀ k L ω, ω ∈ Φ k L ⁻¹' E L ↔
@@ -195,21 +195,21 @@ theorem renewal_visit_prob_mul_le_one [IsProbabilityMeasure P] {X : ℕ → Ω �
     · intro h m hm1 hmL
       have hm_lt : m - 1 < L := by omega
       have hspec := h ⟨m - 1, hm_lt⟩
-      have hfilt : (Finset.univ.filter fun i : Fin L ↦ i.1 ≤ m - 1) =
-          Finset.univ.filter fun i : Fin L ↦ i.1 < m := by
+      have hfilt : (Finset.univ.filter fun i : Fin L ↦ i.val ≤ m - 1) =
+          Finset.univ.filter fun i : Fin L ↦ i.val < m := by
         ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
       rw [hfilt, ← sum_range_eq_sum_fin_filter (fun j ↦ X (k + j) ω) hmL,
         ← sum_range_add_sub (fun i ↦ X i ω) k m] at hspec
       exact hspec
     · intro h m
-      have hm1 : 1 ≤ m.1 + 1 := by omega
-      have hmL : m.1 + 1 ≤ L := by omega
-      have hspec := h (m.1 + 1) hm1 hmL
-      have hfilt : (Finset.univ.filter fun i : Fin L ↦ i.1 ≤ m.1) =
-          Finset.univ.filter fun i : Fin L ↦ i.1 < m.1 + 1 := by
+      have hm1 : 1 ≤ m.val + 1 := by omega
+      have hmL : m.val + 1 ≤ L := by omega
+      have hspec := h (m.val + 1) hm1 hmL
+      have hfilt : (Finset.univ.filter fun i : Fin L ↦ i.val ≤ m.val) =
+          Finset.univ.filter fun i : Fin L ↦ i.val < m.val + 1 := by
         ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
       rw [hfilt, ← sum_range_eq_sum_fin_filter (fun j ↦ X (k + j) ω) hmL,
-        ← sum_range_add_sub (fun i ↦ X i ω) k (m.1 + 1)]
+        ← sum_range_add_sub (fun i ↦ X i ω) k (m.val + 1)]
       exact hspec
   have hdisj : Set.PairwiseDisjoint (↑(Finset.range (N + 1)) : Set ℕ) B := by
     intro k₁ hk₁ k₂ hk₂ hne
@@ -236,12 +236,12 @@ theorem renewal_visit_prob_mul_le_one [IsProbabilityMeasure P] {X : ℕ → Ω �
     have hind_ST := hindep.indepFun_finset (Finset.range k) (Finset.Ico k N) hST hmeas
     let ψ₁ : (Finset.range k → ℝ) → ℝ := fun u ↦ ∑ i : Finset.range k, u i
     let ψ₂ : (Finset.Ico k N → ℝ) → (Fin (N - k) → ℝ) :=
-      fun u i ↦ u ⟨k + i.1, Finset.mem_Ico.mpr ⟨by omega, by omega⟩⟩
+      fun u i ↦ u ⟨k + i.val, Finset.mem_Ico.mpr ⟨by omega, by omega⟩⟩
     have hψ₁ : Measurable ψ₁ := Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i
     have hψ₂ : Measurable ψ₂ := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
-    have hS_eq : S k = ψ₁ ∘ fun ω (i : Finset.range k) ↦ X i.1 ω := by
+    have hS_eq : S k = ψ₁ ∘ fun ω (i : Finset.range k) ↦ X i.val ω := by
       ext ω; exact (Finset.sum_attach (Finset.range k) fun i ↦ X i ω).symm
-    have hΦ_eq : Φ k (N - k) = ψ₂ ∘ fun ω (i : Finset.Ico k N) ↦ X i.1 ω := rfl
+    have hΦ_eq : Φ k (N - k) = ψ₂ ∘ fun ω (i : Finset.Ico k N) ↦ X i.val ω := rfl
     have hind_SΦ : IndepFun (S k) (Φ k (N - k)) P := by
       rw [hS_eq, hΦ_eq]; exact hind_ST.comp hψ₁ hψ₂
     have hA_pre : A k = S k ⁻¹' {y : ℝ | |y| < r / 2} := rfl
@@ -389,15 +389,15 @@ theorem hasLaw_sum_range_cauchyMeasure [IsProbabilityMeasure P] {X : ℕ → Ω 
   have hmeas : AEMeasurable (fun ω ↦ ∑ i ∈ Finset.range m, X i ω) P :=
     Finset.aemeasurable_fun_sum _ fun i _ ↦ (hlaw i).aemeasurable
   refine hasLaw_cauchyMeasure_of_charFun hmeas fun t ↦ ?_
-  let Y : Fin m → Ω → ℝ := fun i ↦ X i.1
+  let Y : Fin m → Ω → ℝ := fun i ↦ X i.val
   have hfin : (fun ω ↦ ∑ i ∈ Finset.range m, X i ω) = fun ω ↦ ∑ i : Fin m, Y i ω := by
     ext ω; exact (Fin.sum_univ_eq_sum_range (fun i ↦ X i ω) m).symm
   have hind_fin : iIndepFun Y P := hindep.precomp fun _ _ h ↦ Fin.ext h
   have hprod := congrFun
-    (hind_fin.charFun_map_fun_sum_eq_prod (X := Y) fun i ↦ (hlaw i.1).aemeasurable) t
+    (hind_fin.charFun_map_fun_sum_eq_prod (X := Y) fun i ↦ (hlaw i.val).aemeasurable) t
   rw [hfin, hprod]
   simp only [Y, (hlaw _).map_eq, charFun_cauchyMeasure, Finset.prod_apply, Finset.prod_const,
-    Finset.card_univ, Fintype.card_fin, ← Complex.exp_nat_mul]
+    Finset.card_univ, Fintype.card_fin, ← Complex.exp_natCast_mul]
   congr 1
   push_cast
   ring

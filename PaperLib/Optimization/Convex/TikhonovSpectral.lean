@@ -65,6 +65,12 @@ over `ℂ` (and `RCLike`):
   `PaperLib.Optimization.pinv_mul_norm_sq_eq_spectral_sum`,
   `PaperLib.Optimization.tendsto_frobeniusTikhonovLeftSol_norm_sq_nhdsWithin_zero`,
   `PaperLib.Optimization.frobeniusTikhonovLeftSol_norm_sq_le_pinv_mul`.
+
+## References
+
+* Meng Hua, Chenghong Bian, Haotian Wu, Deniz Gündüz, *Realizing Fully-Connected Layers Over the
+  Air via Reconfigurable Intelligent Surfaces*, arXiv:2505.01170 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

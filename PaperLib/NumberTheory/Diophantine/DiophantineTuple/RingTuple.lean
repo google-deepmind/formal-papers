@@ -88,6 +88,11 @@ $\mathbb{Z}$ (`n % 4 ≠ 2`), establish the infinitary refutation criterion for
   `PaperLib.Int.infinite_quad_hyperbola_solutions_zero_b₁`:
   finiteness of integer intersections of a diagonal conic and a rectangular hyperbola and sharpness
   of the coefficient nonvanishing condition.
+
+## References
+
+* Shubham Gupta, *Infinitely Many Counter Examples of a Conjecture of Franušić and Jadrijević*,
+  arXiv:2504.07026 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

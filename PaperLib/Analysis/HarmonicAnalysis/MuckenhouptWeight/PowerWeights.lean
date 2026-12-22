@@ -27,6 +27,12 @@ $A_p(\mathrm{d}x)$ (`-1 < γ < p - 1`, `1 < p`) power-weight thresholds for
   `MeasureTheory.exists_isMuckenhouptWeight_real`,
   `MeasureTheory.exists_not_isMuckenhouptWeight_real`: nontrivial positive and negative witnesses
   on `ℝ`.
+
+## References
+
+* Theresa C. Anderson, Juha Lehrbäck, Carlos Mudarra, Antti V. Vähäkangas, *Weakly porous sets
+  and Muckenhoupt $A_p$ distance functions*, arXiv:2209.06284 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

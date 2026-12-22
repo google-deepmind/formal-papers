@@ -42,6 +42,11 @@ lattices, paraorthomodular lattices, and their canonical finite separating model
   lattices, De Morgan and Kleene algebras, and paraorthomodularity.
 - `DeMorganDiamond`, `KleeneThreeChain`, `HexagonOrtholattice`: canonical finite separating
   witness lattices ($\mathcal{L}_2^2$, $\mathcal{L}_3$, and $O_6$).
+
+## References
+
+* Ann-Kathrin Elm, Hendrik Heine, *Limit-closed Profiles*, arXiv:2309.06954 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -23,6 +23,11 @@ semiring, commutative semiring, ring, commutative ring, and `R`-algebra structur
 * `PolynomialLaw.IsHomogeneousOfDegree.mul`, `PolynomialLaw.IsHomogeneousOfDegree.pow`,
   `PolynomialLaw.instGradedMonoidHomogeneousSubmodule`: graded multiplicativity and the `ℕ`-graded
   monoid structure on `PolynomialLaw.homogeneousSubmodule R M A`.
+
+## References
+
+* Francesca Balestrieri, *Degrees of closed points on hypersurfaces*, arXiv:2304.04562 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

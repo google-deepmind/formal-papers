@@ -50,6 +50,11 @@ see `PaperLib.Combinatorics.Additive.Khovanskii`.
   `Finset.khovanskiiPoly_vadd`, `Finset.khovanskiiPoly_image_add_left`,
   `Finset.khovanskiiPoly_sub_const`, `Finset.khovanskiiPoly_neg`,
   `Finset.khovanskiiPoly_zero_one`
+
+## References
+
+* Michael J. Curran, Leo Goldmakher, *Khovanskii's theorem and effective results on sumset
+  structure*, arXiv:2009.02140 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -117,7 +122,7 @@ private lemma mem_redundantVecs_iff_exists_minimal_le {M : Type*} [AddCommMonoid
 
 private lemma nsmul_eq_image_evalVec {M : Type*} [AddCommMonoid M] [DecidableEq M]
     {A : Finset M} {k : ℕ} (e : Fin k ≃ A) (h : ℕ) (x : M) :
-    x ∈ h • A ↔ ∃ u : Fin k → ℕ, sumCoords u = h ∧ evalVec (fun i ↦ (e i).1) u = x := by
+    x ∈ h • A ↔ ∃ u : Fin k → ℕ, sumCoords u = h ∧ evalVec (fun i ↦ (e i).val) u = x := by
   induction h generalizing x with
   | zero =>
     rw [zero_nsmul, Finset.mem_zero]
@@ -162,8 +167,8 @@ private lemma nsmul_eq_image_evalVec {M : Type*} [AddCommMonoid M] [DecidableEq 
         rw [sumCoords_add, husum] at this
         have hdj : sumCoords (Pi.single j (1 : ℕ)) = 1 := by simp [sumCoords]
         omega
-      refine ⟨evalVec (fun i ↦ (e i).1) u', (ih _).mpr ⟨u', hu'sum, rfl⟩,
-        (e j).1, (e j).2, ?_⟩
+      refine ⟨evalVec (fun i ↦ (e i).val) u', (ih _).mpr ⟨u', hu'sum, rfl⟩,
+        (e j).val, (e j).property, ?_⟩
       rw [hu_eq, evalVec_add]
       congr 1
       simp [evalVec]
@@ -185,10 +190,10 @@ theorem mem_weightSimplex {k h : ℕ} {u : Fin k → ℕ} :
 
 private lemma card_nsmul_eq_card_canonicalRep {M : Type*} [AddCommMonoid M] [DecidableEq M]
     {A : Finset M} {k : ℕ} (e : Fin k ≃ A)
-    [DecidablePred (RedundantVec (fun i ↦ (e i).1))] (h : ℕ) :
+    [DecidablePred (RedundantVec (fun i ↦ (e i).val))] (h : ℕ) :
     #(h • A) =
-      #((weightSimplex k h).filter fun u ↦ ¬ RedundantVec (fun i ↦ (e i).1) u) := by
-  let f : Fin k → M := fun i ↦ (e i).1
+      #((weightSimplex k h).filter fun u ↦ ¬ RedundantVec (fun i ↦ (e i).val) u) := by
+  let f : Fin k → M := fun i ↦ (e i).val
   let fiber (x : M) : Finset (Fin k → ℕ) := (weightSimplex k h).filter fun u ↦ evalVec f u = x
   have hfiber_ne : ∀ x ∈ h • A, (fiber x).Nonempty := by
     intro x hx
@@ -381,7 +386,7 @@ theorem exists_poly_eventually_card_nsmul {M : Type*} [AddCommMonoid M] [Decidab
   · obtain ⟨d, hcard⟩ := Nat.exists_eq_succ_of_ne_zero hA.card_pos.ne'
     have hk : #A = d + 1 := hcard
     let e : Fin (d + 1) ≃ A := (Fintype.equivFinOfCardEq ((Fintype.card_coe A).trans hk)).symm
-    let f : Fin (d + 1) → M := fun i ↦ (e i).1
+    let f : Fin (d + 1) → M := fun i ↦ (e i).val
     have hmin_fin : {m : Fin (d + 1) → ℕ | Minimal (RedundantVec f) m}.Finite :=
       finite_minimal_redundantVecs f
     let B : Finset (Fin (d + 1) → ℕ) := hmin_fin.toFinset
@@ -425,8 +430,9 @@ theorem exists_poly_eventually_card_nsmul {M : Type*} [AddCommMonoid M] [Decidab
         (fun m ↦ shiftedWeightSimplex (d + 1) h m)
       rw [hie] at hsdiff_int
       have hterm : ∀ I : B.powerset.filter (·.Nonempty),
-          #(I.1.inf' (Finset.mem_filter.mp I.2).2 fun m ↦ shiftedWeightSimplex (d + 1) h m) =
-            #(shiftedWeightSimplex (d + 1) h (I.1.sup id)) := by
+          #(I.val.inf' (Finset.mem_filter.mp I.property).2 fun m ↦ shiftedWeightSimplex (d +
+            1) h m) =
+            #(shiftedWeightSimplex (d + 1) h (I.val.sup id)) := by
         intro ⟨I, hI⟩
         have hIne : I.Nonempty := (Finset.mem_filter.mp hI).2
         rw [← shiftedWeightSimplex_iInter_eq]
@@ -444,8 +450,8 @@ theorem exists_poly_eventually_card_nsmul {M : Type*} [AddCommMonoid M] [Decidab
           ∑ I ∈ B.powerset, (-1 : ℤ) ^ #I * #(shiftedWeightSimplex (d + 1) h (I.sup id)) =
             (#(weightSimplex (d + 1) h) : ℤ) -
               ∑ I : B.powerset.filter (·.Nonempty),
-                (-1 : ℤ) ^ (#I.1 + 1) *
-                  #(I.1.inf' (Finset.mem_filter.mp I.2).2 fun m ↦
+                (-1 : ℤ) ^ (#I.val + 1) *
+                  #(I.val.inf' (Finset.mem_filter.mp I.property).2 fun m ↦
                     shiftedWeightSimplex (d + 1) h m) := by
         have hpart := (Finset.sum_filter_add_sum_filter_not B.powerset (·.Nonempty)
           (fun I ↦ (-1 : ℤ) ^ #I * #(shiftedWeightSimplex (d + 1) h (I.sup id)))).symm

@@ -37,6 +37,11 @@ unconditionally for symmetric semigroups, maximal embedding dimension semigroups
   `AddSubmonoid.IsNumericalSemigroup.wilfConjectureFor_of_numericalCMType_lt`,
   `AddSubmonoid.IsNumericalSemigroup.numericalCMType_le_two_of_numericalEmbeddingDim_eq_three`,
   `AddSubmonoid.IsNumericalSemigroup.wilfConjectureFor_of_numericalEmbeddingDim_le_three`.
+
+## References
+
+* J. C. Rosales, M. B. Branco, M. A. Traesel, *Numerical semigroups of coated odd elements*,
+  arXiv:2407.17153 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -211,10 +216,10 @@ theorem IsNumericalSemigroup.finite_numericalLeftElements (hS : S.IsNumericalSem
 
 /-- Partition identity `c(S) = g(S) + n(S)` for any numerical semigroup `S`. -/
 theorem IsNumericalSemigroup.numericalConductor_eq_numericalGenus_add_numericalLeftCard
-    (hS : S.IsNumericalSemigroup) :
+    (_hS : S.IsNumericalSemigroup) :
     S.numericalConductor = S.numericalGenus + S.numericalLeftCard := by
-  rw [numericalLeftCard_def, numericalLeftElements_eq_inter_Iio]
-  exact numericalConductor_eq_numericalGenus_add_ncard hS
+  rw [numericalLeftCard_def, numericalLeftElements_eq_inter_Iio, add_comm]
+  exact S.ncard_inter_Iio_add_numericalGenus.symm
 
 /-- Integer partition identity `F(S) + 1 = g(S) + n(S)` for any numerical semigroup `S`. -/
 theorem IsNumericalSemigroup.numericalFrobenius_add_one_eq_numericalGenus_add_numericalLeftCard
@@ -281,7 +286,7 @@ theorem numericalFrobenius_toNat_mem_numericalPseudoFrobenius (hS : S.IsNumerica
   have hcpos : 0 < S.numericalConductor := numericalConductor_pos hS hne
   have hF := numericalFrobenius_add_one S
   rw [show S.numericalFrobenius.toNat = S.numericalConductor - 1 by omega]
-  exact mem_numericalPseudoFrobenius_iff.mpr ⟨numericalConductor_sub_one_notMem hS hne,
+  exact mem_numericalPseudoFrobenius_iff.mpr ⟨numericalConductor_sub_one_notMem hcpos.ne',
     fun _ _ _ ↦ mem_of_numericalConductor_le hS (by omega)⟩
 
 /-- Every proper numerical semigroup `S ≠ ⊤` has positive type `0 < t(S)`. -/

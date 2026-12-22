@@ -27,6 +27,11 @@ random-design Nadaraya--Watson mean squared error bounds and minimax rates on ps
   `ProbabilityTheory.mse_nadarayaWatsonEstimator_prod_le`,
   `ProbabilityTheory.mse_nadarayaWatsonEstimator_prod_le_minimax`: binomial reciprocal moments and
   distribution-free random-design Nadaraya--Watson minimax MSE rates.
+
+## References
+
+* Leonardo Cella, Ryan Martin, *Validity, consonant plausibility measures, and conformal
+  prediction*, arXiv:2001.09225 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

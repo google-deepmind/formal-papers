@@ -43,6 +43,11 @@ Lyapunov theory in the sense of Jiang–Wang (2001) and Limón–Alamo–Salas�
   `Dynamics.exists_not_isRegionalISpS_witness_fin_two`,
   `Dynamics.exists_not_isISpSLyapunovFun_witness_fin_two`,
   `Dynamics.exists_unbounded_isISpSLyapunovFun_not_iss_fin_two`.
+
+## References
+
+* Zawadi Mdoe, Dinesh Krishnamoorthy, Johannes Jäschke, *Stability Properties of the Adaptive
+  Horizon Multi-Stage MPC*, arXiv:2305.19448 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

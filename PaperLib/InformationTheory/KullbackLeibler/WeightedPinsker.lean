@@ -60,6 +60,12 @@ concrete positive and sharpness witnesses on `ℝ` under standard Lean axioms.
   `InformationTheory.not_hasTransportEntropy_gaussianReal_zero_one_of_lt_one`,
   `InformationTheory.not_weightedTVDist_sq_le_dirac_one_rademacherMeasure`,
   `InformationTheory.fVariationDist_half_abs_gaussianReal_bounds`.
+
+## References
+
+* Muhammad Abdullah Naeem, Miroslav Pajic, *Transportation-Inequalities, Lyapunov Stability and
+  Sampling for Dynamical Systems on Continuous State Space*, arXiv:2205.12448 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -867,7 +873,7 @@ theorem not_hasTransportEntropy_gaussianReal_zero_one_of_lt_one (c : ℝ≥0) (h
   have hsq : (1 : ℝ≥0∞) ≤ 2 * (c : ℝ≥0∞) * ENNReal.ofReal (1 / 2) := by
     calc (1 : ℝ≥0∞) = 1 ^ 2 := (one_pow 2).symm
       _ ≤ TauCeti.wassersteinEDist 1 (gaussianReal 1 1) (gaussianReal 0 1) ^ 2 :=
-          pow_le_pow_left' hw_ge 2
+          pow_le_pow_left hw_ge 2
       _ ≤ 2 * (c : ℝ≥0∞) * ENNReal.ofReal (1 / 2) := hle
   have hrhs : 2 * (c : ℝ≥0∞) * ENNReal.ofReal (1 / 2) = (c : ℝ≥0∞) := by
     rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_ofNat,
@@ -877,20 +883,22 @@ theorem not_hasTransportEntropy_gaussianReal_zero_one_of_lt_one (c : ℝ≥0) (h
   rw [hrhs] at hsq
   exact not_lt_of_ge hsq (ENNReal.coe_lt_coe.mpr hc)
 
-/-- **Sharpness witness on `ℝ` (`rademacherMeasure`)**: at `ν = Measure.dirac 1` and unit weight
-`φ = fun _ ↦ 1`, `klDiv ν rademacherMeasure = ENNReal.ofReal (Real.log 2) < ∞` while
-`ProbabilityTheory.weightedTVDist φ ν rademacherMeasure = 1`, so any constant `c : ℝ` with
-`2 * c * Real.log 2 < 1` violates the weighted Pinsker bound. -/
+/-- **Sharpness witness on `ℝ` (`TauCeti.Probability.rademacherMeasure`)**: at `ν = Measure.dirac 1`
+and unit weight `φ = fun _ ↦ 1`,
+`klDiv ν TauCeti.Probability.rademacherMeasure = ENNReal.ofReal (Real.log 2) < ∞` while
+`ProbabilityTheory.weightedTVDist φ ν TauCeti.Probability.rademacherMeasure = 1`, so any constant
+`c : ℝ` with `2 * c * Real.log 2 < 1` violates the weighted Pinsker bound. -/
 theorem not_weightedTVDist_sq_le_dirac_one_rademacherMeasure (c : ℝ) (hc : 2 * c * Real.log 2 < 1) :
     ¬ (ProbabilityTheory.weightedTVDist (fun _ : ℝ ↦ (1 : ℝ)) (Measure.dirac 1)
-        rademacherMeasure ^ 2 ≤
-      2 * c * (klDiv (Measure.dirac 1) rademacherMeasure).toReal) := by
+        TauCeti.Probability.rademacherMeasure ^ 2 ≤
+      2 * c * (klDiv (Measure.dirac 1) TauCeti.Probability.rademacherMeasure).toReal) := by
   have hwtv : ProbabilityTheory.weightedTVDist (fun _ : ℝ ↦ (1 : ℝ)) (Measure.dirac 1)
-      rademacherMeasure = 1 := by
+      TauCeti.Probability.rademacherMeasure = 1 := by
     rw [ProbabilityTheory.weightedTVDist_one, tvDist_dirac_left, Measure.real,
-      rademacherMeasure_singleton_one]
+      TauCeti.Probability.rademacherMeasure_singleton]
     norm_num
-  have hkl : (klDiv (Measure.dirac 1) rademacherMeasure).toReal = Real.log 2 := by
+  have hkl : (klDiv (Measure.dirac 1) TauCeti.Probability.rademacherMeasure).toReal =
+      Real.log 2 := by
     rw [klDiv_dirac_one_rademacherMeasure, ENNReal.toReal_ofReal (Real.log_nonneg (by norm_num))]
   rw [hwtv, hkl, one_pow]
   exact not_le_of_gt hc

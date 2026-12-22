@@ -63,6 +63,12 @@ vertex selection with alteration:
 - `Digraph.cycleFinThree_probBound_witness`,
   `Digraph.completeLooplessFinFour_probBound_witness`,
   `Digraph.topUnit_not_isLoopless_probBound_counterexample`
+
+## References
+
+* Lukas Dijkstra, Andrei Gagarin, Padraig Corcoran, Rhyd Lewis, *Greedy and randomized
+  heuristics for optimization of k-domination models in digraphs and road networks*,
+  arXiv:2409.04226 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

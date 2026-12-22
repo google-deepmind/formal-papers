@@ -107,19 +107,19 @@ instance instIsOpenPosMeasurePolydiscTorusMeasure (d : ℕ) :
 `r : Fin d → ℝ` and torus angles `θ : Fin d → AddCircle (1 : ℝ)`. -/
 noncomputable def polydiscRadialPoint {d : ℕ} (r : Fin d → ℝ)
     (θ : Fin d → AddCircle (1 : ℝ)) : Fin d → ℂ :=
-  fun i ↦ (r i : ℂ) * fourier (T := 1) (1 : ℤ) (θ i)
+  fun i ↦ (r i : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i)
 
 @[simp]
 theorem polydiscRadialPoint_apply {d : ℕ} (r : Fin d → ℝ)
     (θ : Fin d → AddCircle (1 : ℝ)) (i : Fin d) :
-    polydiscRadialPoint r θ i = (r i : ℂ) * fourier (T := 1) (1 : ℤ) (θ i) := by rfl
+    polydiscRadialPoint r θ i = (r i : ℂ) * AddCircle.fourier (T := 1) (1 : ℤ) (θ i) := by rfl
 
 /-- The coordinate modulus of `polydiscRadialPoint r θ` equals `|r i|`. -/
 theorem norm_polydiscRadialPoint_apply {d : ℕ} (r : Fin d → ℝ)
     (θ : Fin d → AddCircle (1 : ℝ)) (i : Fin d) :
     ‖polydiscRadialPoint r θ i‖ = |r i| := by
   rw [polydiscRadialPoint_apply, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-    fourier_apply, Circle.norm_coe, mul_one]
+    AddCircle.fourier_apply, Circle.norm_coe, mul_one]
 
 /-- Whenever every radius `r i` lies in `[0, 1)`, every poly-radial point
 `polydiscRadialPoint r θ` lies in `unitPolydisc d`. -/
@@ -134,7 +134,7 @@ continuous. -/
 theorem continuous_polydiscRadialPoint {d : ℕ} (r : Fin d → ℝ) :
     Continuous (polydiscRadialPoint r) :=
   continuous_pi fun i ↦
-    continuous_const.mul ((fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply i))
+    continuous_const.mul ((AddCircle.fourier (T := 1) (1 : ℤ)).continuous.comp (continuous_apply i))
 
 /-- Every point `z ∈ unitPolydisc d` arises as `polydiscRadialPoint r θ` for some poly-radius
 `r ∈ [0, 1)^d` and torus angle `θ : Fin d → AddCircle (1 : ℝ)`. -/
@@ -144,7 +144,7 @@ theorem exists_polydiscRadialPoint_eq {d : ℕ} {z : Fin d → ℂ} (hz : z ∈ 
   refine ⟨fun i ↦ ‖z i‖, fun i ↦ ⟨norm_nonneg _, hz i⟩,
     fun i ↦ ((Complex.arg (z i) / (2 * Real.pi) : ℝ) : AddCircle (1 : ℝ)), ?_⟩
   ext i
-  rw [polydiscRadialPoint_apply, fourier_coe_apply]
+  rw [polydiscRadialPoint_apply, AddCircle.fourier_coe_apply]
   have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   have harg :
       (2 * Real.pi * Complex.I * ((1 : ℤ) : ℂ) *
@@ -366,12 +366,12 @@ theorem mkOfDifferentiableOn_apply_of_notMem {f : (Fin d → ℂ) → ℂ}
 of the supremum of poly-radial $L^p$ means over `[0, 1)^d`. -/
 noncomputable instance instNorm : Norm (PolydiscHardy p d) where
   norm f :=
-    (⨆ r : {r : Fin d → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1}, polydiscRadialMean p f r.1) ^ (1 / p)
+    (⨆ r : {r : Fin d → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1}, polydiscRadialMean p f r.val) ^ (1 / p)
 
 theorem norm_def (f : PolydiscHardy p d) :
     ‖f‖ =
       (⨆ r : {r : Fin d → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1},
-        polydiscRadialMean p f r.1) ^ (1 / p) := by rfl
+        polydiscRadialMean p f r.val) ^ (1 / p) := by rfl
 
 private lemma nonempty_polydiscRadii (n : ℕ) :
     Nonempty {r : Fin n → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1} :=
@@ -379,14 +379,14 @@ private lemma nonempty_polydiscRadii (n : ℕ) :
 
 private lemma bddAbove_polydiscRadialMean (f : PolydiscHardy p d) :
     BddAbove (Set.range fun r : {r : Fin d → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1} ↦
-      polydiscRadialMean p f r.1) := by
+      polydiscRadialMean p f r.val) := by
   rcases f.hardyBound' with ⟨M, hM⟩
-  exact ⟨M, by rintro _ ⟨r, rfl⟩; exact hM r.1 r.2⟩
+  exact ⟨M, by rintro _ ⟨r, rfl⟩; exact hM r.val r.property⟩
 
 private lemma iSup_polydiscRadialMean_nonneg (f : PolydiscHardy p d) :
-    0 ≤ ⨆ r : {r : Fin d → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1}, polydiscRadialMean p f r.1 := by
+    0 ≤ ⨆ r : {r : Fin d → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1}, polydiscRadialMean p f r.val := by
   let r₀ : {r : Fin d → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1} := ⟨0, fun _ ↦ ⟨le_rfl, zero_lt_one⟩⟩
-  exact (polydiscRadialMean_nonneg p f r₀.1).trans (le_ciSup (bddAbove_polydiscRadialMean f) r₀)
+  exact (polydiscRadialMean_nonneg p f r₀.val).trans (le_ciSup (bddAbove_polydiscRadialMean f) r₀)
 
 /-- The `PolydiscHardy p d` quasi-norm is nonnegative. -/
 theorem norm_nonneg (f : PolydiscHardy p d) : 0 ≤ ‖f‖ :=
@@ -490,7 +490,7 @@ theorem real_smul_apply (r : ℝ) (f : PolydiscHardy p d) (z : Fin d → ℂ) :
 $L^p$ means over `[0, 1)^d`. -/
 theorem norm_rpow_eq_iSup (f : PolydiscHardy p d) :
     ‖f‖ ^ p =
-      ⨆ r : {r : Fin d → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1}, polydiscRadialMean p f r.1 := by
+      ⨆ r : {r : Fin d → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1}, polydiscRadialMean p f r.val := by
   rw [norm_def, ← Real.rpow_mul (iSup_polydiscRadialMean_nonneg f),
     one_div_mul_cancel (Fact.out : 0 < p).ne', Real.rpow_one]
 
@@ -511,7 +511,8 @@ theorem norm_zero : ‖(0 : PolydiscHardy p d)‖ = 0 := by
   have : Nonempty {r : Fin d → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1} := nonempty_polydiscRadii d
   rw [norm_def]
   have hfun : ∀ r : {r : Fin d → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1},
-      polydiscRadialMean p (0 : PolydiscHardy p d) r.1 = 0 := fun r ↦ polydiscRadialMean_zero hp r.1
+      polydiscRadialMean p (0 : PolydiscHardy p d) r.val = 0 :=
+        fun r ↦ polydiscRadialMean_zero hp r.val
   simp_rw [hfun, ciSup_const, Real.zero_rpow (one_div_ne_zero hp.ne')]
 
 /-- Definiteness of the `PolydiscHardy p d` quasi-norm: `‖f‖ = 0` if and only if `f = 0`. -/
@@ -545,8 +546,8 @@ theorem norm_eq_zero {f : PolydiscHardy p d} : ‖f‖ = 0 ↔ f = 0 := by
 theorem norm_smul (c : ℂ) (f : PolydiscHardy p d) : ‖c • f‖ = ‖c‖ * ‖f‖ := by
   have hp : 0 < p := Fact.out
   have hpt : ∀ r : {r : Fin d → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1},
-      polydiscRadialMean p (c • f) r.1 = ‖c‖ ^ p * polydiscRadialMean p f r.1 :=
-    fun r ↦ polydiscRadialMean_smul p c f r.1
+      polydiscRadialMean p (c • f) r.val = ‖c‖ ^ p * polydiscRadialMean p f r.val :=
+    fun r ↦ polydiscRadialMean_smul p c f r.val
   rw [norm_def]
   simp_rw [hpt, ← Real.mul_iSup_of_nonneg (Real.rpow_nonneg (_root_.norm_nonneg c) p)]
   rw [Real.mul_rpow (Real.rpow_nonneg (_root_.norm_nonneg c) p) (iSup_polydiscRadialMean_nonneg f),
@@ -583,8 +584,9 @@ theorem norm_add_rpow_le (hp1 : p ≤ 1) (f g : PolydiscHardy p d) :
   have : Nonempty {r : Fin d → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1} := nonempty_polydiscRadii d
   rw [norm_rpow_eq_iSup]
   refine ciSup_le fun r ↦ (polydiscRadialMean_add_le_of_le_one hp hp1
-    f.continuousOn g.continuousOn r.2).trans ?_
-  exact add_le_add (polydiscRadialMean_le_norm_rpow f r.2) (polydiscRadialMean_le_norm_rpow g r.2)
+    f.continuousOn g.continuousOn r.property).trans ?_
+  exact add_le_add (polydiscRadialMean_le_norm_rpow f r.property)
+    (polydiscRadialMean_le_norm_rpow g r.property)
 
 /-- Sharp quasi-triangle inequality `‖f + g‖ ≤ 2 ^ (1 / p - 1) * (‖f‖ + ‖g‖)` for `0 < p ≤ 1`. -/
 theorem norm_add_le (hp1 : p ≤ 1) (f g : PolydiscHardy p d) :
@@ -611,10 +613,10 @@ theorem norm_add_le_general (f g : PolydiscHardy p d) :
     have hrpow : ‖f + g‖ ^ p ≤ (2 : ℝ) ^ (p - 1) * (‖f‖ + ‖g‖) ^ p := by
       rw [norm_rpow_eq_iSup]
       refine ciSup_le fun r ↦
-        (polydiscRadialMean_add_le_of_one_le hp1 f.continuousOn g.continuousOn r.2).trans <|
+        (polydiscRadialMean_add_le_of_one_le hp1 f.continuousOn g.continuousOn r.property).trans <|
           mul_le_mul_of_nonneg_left
-            ((add_le_add (polydiscRadialMean_le_norm_rpow f r.2)
-              (polydiscRadialMean_le_norm_rpow g r.2)).trans
+            ((add_le_add (polydiscRadialMean_le_norm_rpow f r.property)
+              (polydiscRadialMean_le_norm_rpow g r.property)).trans
               (Real.add_rpow_le_rpow_add (norm_nonneg f) (norm_nonneg g) hp1))
             (Real.rpow_nonneg zero_le_two _)
     have hbound : ‖f + g‖ ≤ (2 : ℝ) ^ ((p - 1) * (1 / p)) * (‖f‖ + ‖g‖) := by
@@ -911,7 +913,7 @@ theorem norm_monomial (p : ℝ) (d : ℕ) [Fact (0 < p)] (α : Fin d → ℕ) : 
     rw [hcongr, polydiscRadialMean_monomial_fun p α hr]
   have hrpow_le : ‖monomial p d α‖ ^ p ≤ 1 := by
     rw [norm_rpow_eq_iSup]
-    exact ciSup_le fun r ↦ by rw [hmean r.1 r.2]; exact prod_rpow_le_one hp α r.2
+    exact ciSup_le fun r ↦ by rw [hmean r.val r.property]; exact prod_rpow_le_one hp α r.property
   have hle_rpow : 1 ≤ ‖monomial p d α‖ ^ p := by
     have htend :
         Filter.Tendsto (fun t : ℝ ↦ (t ^ ∑ i : Fin d, α i) ^ p) (𝓝[<] (1 : ℝ)) (𝓝 1) := by

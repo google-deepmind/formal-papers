@@ -124,17 +124,6 @@ private lemma isTrigPolyDegLE_eval_cos_sin {d : ℕ} {P : MvPolynomial σ ℝ} (
   exact (((hprod m.support).mono ((le_totalDegree hm).trans hP)).smul (P.coeff m : ℂ)).congr
     fun _ ↦ rfl
 
-private lemma totalDegree_pderiv_le (i : σ) (P : MvPolynomial σ ℝ) :
-    (pderiv i P).totalDegree ≤ P.totalDegree - 1 := by
-  classical
-  refine Finset.sup_le fun m hm ↦ ?_
-  have hm' : m + Finsupp.single i 1 ∈ P.support :=
-    mem_support_iff.mpr fun h0 ↦ (mem_support_iff.mp hm) (by simp [coeff_pderiv, h0])
-  have hle := le_totalDegree hm'
-  have hsum : (m + Finsupp.single i 1).sum (fun _ e ↦ e) = m.sum (fun _ e ↦ e) + 1 := by
-    rw [Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl), Finsupp.sum_single_index rfl]
-  omega
-
 end EuclideanGradBasic
 
 section Multivariate
@@ -411,7 +400,7 @@ theorem norm_euclideanGrad_le_closedBall {d : ℕ} {M R : ℝ} (hR : 0 < R) {P :
     ‖P.euclideanGrad x‖ ≤ (d : ℝ) ^ 2 * M / R := by
   let S : MvPolynomial σ ℝ := aeval (fun i ↦ C (x₀ i) + C R * X i) P
   have hS_deg : S.totalDegree ≤ d := (mem_restrictTotalDegree σ d S).mp
-    (aeval_mem_restrictTotalDegree (fun i ↦ (totalDegree_add _ _).trans (max_le (by simp)
+    (aeval_mem_restrictTotalDegree P (fun i _ ↦ (totalDegree_add _ _).trans (max_le (by simp)
       ((totalDegree_mul _ _).trans (by simp [totalDegree_C]))))
       ((mem_restrictTotalDegree σ d P).mpr hP))
   have hS_eval (z : EuclideanSpace ℝ σ) : eval z S = eval (x₀ + R • z : EuclideanSpace ℝ σ) P := by

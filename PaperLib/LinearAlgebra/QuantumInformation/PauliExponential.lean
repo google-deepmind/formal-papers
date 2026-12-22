@@ -39,6 +39,12 @@ identities, and unitarity for real Bloch vectors.
   `QuantumInformation.exp_neg_I_smul_pauliVecMat_mem_unitaryGroup`: exact $2 \times 2$ Pauli-vector
   exponential formulas across oscillatory/hyperbolic ($\omega \ne 0$) and nilpotent ($\omega = 0$)
   regimes, determinant laws, and $\mathrm{U}(2)$ membership for real vectors.
+
+## References
+
+* Mengjie Yang, Ching Hua Lee, *Beyond symmetry protection: Robust feedback-enforced edge states
+  in non-Hermitian stacked quantum spin Hall systems*, arXiv:2507.17295 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -52,6 +52,11 @@ prescribed singularities at rational places:
   `KaehlerDifferential.finrank_kaehlerOmegaDivisor`,
   `KaehlerDifferential.exists_kaehlerDifferential_simplePoles_residue`, and
   `KaehlerDifferential.exists_kaehlerDifferential_single_double_pole`.
+
+## References
+
+* Partha Kumbhakar, *New and General Type Meromorphic $1$-forms on Curves*, arXiv:2408.00302
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -230,13 +235,14 @@ algebraic function field `F / k` with exact perfect constant field `k`, defined 
 its Weil counterpart `kaehlerToWeil hF hex ω`. -/
 def kaehlerDivisor (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) [PerfectField k]
     {ω : Ω[F⁄k]} (hω : ω ≠ 0) : Divisor k F :=
-  weilDifferentialDivisor hF hex (kaehlerToWeil hF hex ω).2 (coe_kaehlerToWeil_ne_zero hF hex hω)
+  weilDifferentialDivisor hF hex (kaehlerToWeil hF hex ω).property
+    (coe_kaehlerToWeil_ne_zero hF hex hω)
 
 /-- Definitional formula for `KaehlerDifferential.kaehlerDivisor`. -/
 theorem kaehlerDivisor_def (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
     [PerfectField k] {ω : Ω[F⁄k]} (hω : ω ≠ 0) :
     kaehlerDivisor hF hex hω =
-      weilDifferentialDivisor hF hex (kaehlerToWeil hF hex ω).2
+      weilDifferentialDivisor hF hex (kaehlerToWeil hF hex ω).property
         (coe_kaehlerToWeil_ne_zero hF hex hω) := by
   rw [kaehlerDivisor]
 
@@ -268,7 +274,7 @@ theorem coeff_kaehlerDivisor (hF : IsFunctionField k F) (hex : IsIntegrallyClose
 theorem kaehlerOrder_eq_weilDifferentialOrder (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) [PerfectField k] {ω : Ω[F⁄k]} (hω : ω ≠ 0) (P : Place k F) :
     kaehlerOrder hF hex hω P =
-      weilDifferentialOrder hF hex (kaehlerToWeil hF hex ω).2
+      weilDifferentialOrder hF hex (kaehlerToWeil hF hex ω).property
         (coe_kaehlerToWeil_ne_zero hF hex hω) P := by
   rw [kaehlerOrder_def, kaehlerDivisor_def, coeff_weilDifferentialDivisor]
 
@@ -286,12 +292,12 @@ theorem kaehlerDivisor_smul (hF : IsFunctionField k F) (hex : IsIntegrallyClosed
     kaehlerDivisor hF hex (smul_ne_zero z.ne_zero hω) =
       Divisor.principal hF z + kaehlerDivisor hF hex hω := by
   let _ := weilDifferentialSpaceModule hF
-  have hcoe : ((kaehlerToWeil hF hex ((z : F) • ω)).1 : Module.Dual k ↥(repartitionSpace k F)) =
+  have hcoe : ((kaehlerToWeil hF hex ((z : F) • ω)).val : Module.Dual k ↥(repartitionSpace k F)) =
       repartitionDualMul hF (z : F) (kaehlerToWeil hF hex ω) := by
     rw [LinearEquiv.map_smul, coe_weilDifferentialSpaceModule_smul]
   rw [kaehlerDivisor_def, kaehlerDivisor_def,
     weilDifferentialDivisor_congr hF hex hcoe _ _
-      (repartitionDualMul_mem_weilDifferentialSpace hF (z : F) (kaehlerToWeil hF hex ω).2)
+      (repartitionDualMul_mem_weilDifferentialSpace hF (z : F) (kaehlerToWeil hF hex ω).property)
       (repartitionDualMul_ne_zero hF z.ne_zero (coe_kaehlerToWeil_ne_zero hF hex hω)),
     weilDifferentialDivisor_repartitionDualMul]
 
@@ -330,10 +336,10 @@ theorem kaehlerOrder_D_of_ord_eq_one (hF : IsFunctionField k F) (hex : IsIntegra
   let _ := P.isSeparable_residueField_of_perfectField hF
   obtain ⟨htr, hsep⟩ := P.transcendental_and_isSeparable_adjoin_of_ord_eq_one hF ht
   let _ := hsep
-  have hcoe : ((kaehlerToWeil hF hex (D k F t)).1 : Module.Dual k ↥(repartitionSpace k F)) =
+  have hcoe : ((kaehlerToWeil hF hex (D k F t)).val : Module.Dual k ↥(repartitionSpace k F)) =
       weilDifferentialOfSeparating hF htr := congrArg Subtype.val (kaehlerToWeil_D hF hex htr)
   rw [kaehlerOrder_def, kaehlerDivisor_def,
-    weilDifferentialDivisor_congr hF hex hcoe _ _ (weilDifferentialOfSeparating hF htr).2
+    weilDifferentialDivisor_congr hF hex hcoe _ _ (weilDifferentialOfSeparating hF htr).property
       (coe_weilDifferentialOfSeparating_ne_zero hF htr), coeff_weilDifferentialDivisor]
   exact weilDifferentialOrder_weilDifferentialOfSeparating_eq_zero hF hex htr ht
 
@@ -342,7 +348,7 @@ genus of `F / k`. -/
 theorem isRiemannRochDivisor_kaehlerDivisor (hF : IsFunctionField k F)
     (hex : IsIntegrallyClosedIn k F) [PerfectField k] {ω : Ω[F⁄k]} (hω : ω ≠ 0) :
     (kaehlerDivisor hF hex hω).IsRiemannRochDivisor (genus k F) :=
-  isRiemannRochDivisor_weilDifferentialDivisor hF hex (kaehlerToWeil hF hex ω).2
+  isRiemannRochDivisor_weilDifferentialDivisor hF hex (kaehlerToWeil hF hex ω).property
     (coe_kaehlerToWeil_ne_zero hF hex hω)
 
 /-- The divisor of any nonzero Kähler differential represents the canonical divisor class. -/
@@ -350,7 +356,7 @@ theorem isRiemannRochDivisor_kaehlerDivisor (hF : IsFunctionField k F)
 theorem divisorClass_kaehlerDivisor (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
     [PerfectField k] {ω : Ω[F⁄k]} (hω : ω ≠ 0) :
     (Place.orderSystem hF).divisorClass (kaehlerDivisor hF hex hω) = canonicalClass hF hex :=
-  divisorClass_weilDifferentialDivisor hF hex (kaehlerToWeil hF hex ω).2
+  divisorClass_weilDifferentialDivisor hF hex (kaehlerToWeil hF hex ω).property
     (coe_kaehlerToWeil_ne_zero hF hex hω)
 
 /-- The Riemann–Roch space of `div(ω)` has dimension equal to the genus of `F / k`. -/
@@ -358,7 +364,7 @@ theorem divisorClass_kaehlerDivisor (hF : IsFunctionField k F) (hex : IsIntegral
 theorem dim_kaehlerDivisor (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
     [PerfectField k] {ω : Ω[F⁄k]} (hω : ω ≠ 0) :
     Divisor.dim (kaehlerDivisor hF hex hω) = genus k F :=
-  dim_weilDifferentialDivisor hF hex (kaehlerToWeil hF hex ω).2
+  dim_weilDifferentialDivisor hF hex (kaehlerToWeil hF hex ω).property
     (coe_kaehlerToWeil_ne_zero hF hex hω)
 
 /-- **Degree of a Kähler differential divisor**: `deg(div(ω)) = 2g - 2` for every nonzero
@@ -367,7 +373,7 @@ theorem dim_kaehlerDivisor (hF : IsFunctionField k F) (hex : IsIntegrallyClosedI
 theorem degree_kaehlerDivisor (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
     [PerfectField k] {ω : Ω[F⁄k]} (hω : ω ≠ 0) :
     Divisor.degree (kaehlerDivisor hF hex hω) = 2 * (genus k F : ℤ) - 2 :=
-  degree_weilDifferentialDivisor hF hex (kaehlerToWeil hF hex ω).2
+  degree_weilDifferentialDivisor hF hex (kaehlerToWeil hF hex ω).property
     (coe_kaehlerToWeil_ne_zero hF hex hω)
 
 end DivisorAndOrder
@@ -389,16 +395,16 @@ theorem kaehlerDivisor_map (hF : IsFunctionField k F) (hF' : IsFunctionField k F
       Divisor.conorm k F' (kaehlerDivisor hF hex hη) + Divisor.different k F' hF := by
   let _ := weilDifferentialSpaceModule hF
   have hηW : kaehlerToWeil hF hex η ≠ 0 := (kaehlerToWeil hF hex).map_eq_zero_iff.not.mpr hη
-  have hcoe : ((kaehlerToWeil hF' hex' (KaehlerDifferential.map k k F F' η)).1 :
+  have hcoe : ((kaehlerToWeil hF' hex' (KaehlerDifferential.map k k F F' η)).val :
       Module.Dual k ↥(repartitionSpace k F')) =
       weilDifferentialCotrace k F' hF hF' (kaehlerToWeil hF hex η) :=
     congrArg Subtype.val (kaehlerToWeil_map hF hF' hex hex' η)
-  have hcotr_ne : ((weilDifferentialCotrace k F' hF hF' (kaehlerToWeil hF hex η)).1 :
+  have hcotr_ne : ((weilDifferentialCotrace k F' hF hF' (kaehlerToWeil hF hex η)).val :
       Module.Dual k ↥(repartitionSpace k F')) ≠ 0 :=
     hcoe ▸ coe_kaehlerToWeil_ne_zero hF' hex' hmap
   rw [kaehlerDivisor_def, kaehlerDivisor_def,
     weilDifferentialDivisor_congr hF' hex' hcoe _ _
-      (weilDifferentialCotrace k F' hF hF' (kaehlerToWeil hF hex η)).2 hcotr_ne,
+      (weilDifferentialCotrace k F' hF hF' (kaehlerToWeil hF hex η)).property hcotr_ne,
     weilDifferentialDivisor_weilDifferentialCotrace hF hF' hex hex'
       (kaehlerToWeil hF hex η) hηW]
 
@@ -471,7 +477,7 @@ theorem kaehlerResidueOfPerfectField_eq_zero_of_nonneg_order {P : Place k F} (hP
     P.kaehlerResidueOfPerfectField hP hF ω = 0 := by
   rw [kaehlerOrder_eq_weilDifferentialOrder] at hord
   rw [P.kaehlerResidueOfPerfectField_eq_repartitionDualComponent_kaehlerToWeil hF hex hP ω]
-  exact (le_weilDifferentialOrder_iff hF hex (kaehlerToWeil hF hex ω).2
+  exact (le_weilDifferentialOrder_iff hF hex (kaehlerToWeil hF hex ω).property
     (coe_kaehlerToWeil_ne_zero hF hex hω) P 0).mp hord 1 (by simp)
 
 /-- At a rational place `P`, a Kähler differential of exact order `-1` has nonzero residue. -/
@@ -481,7 +487,8 @@ theorem kaehlerResidueOfPerfectField_ne_zero_of_order_eq_neg_one {P : Place k F}
     P.kaehlerResidueOfPerfectField hP hF ω ≠ 0 := by
   obtain ⟨t, ht, -⟩ := P.exists_ord_eq_one_and_forall_mem_ord_eq_zero ∅
   have hunif : P.valuation.IsUniformizer t := P.isUniformizer_iff_ord_eq_one.mpr ht
-  have hne := repartitionDualComponent_uniformizer_zpow_ne_zero hF hex (kaehlerToWeil hF hex ω).2
+  have hne :=
+    repartitionDualComponent_uniformizer_zpow_ne_zero hF hex (kaehlerToWeil hF hex ω).property
     (coe_kaehlerToWeil_ne_zero hF hex hω) hP hunif
   rw [← kaehlerOrder_eq_weilDifferentialOrder hF hex hω P, hord, neg_neg, sub_self, zpow_zero,
     ← P.kaehlerResidueOfPerfectField_eq_repartitionDualComponent_kaehlerToWeil hF hex hP ω] at hne
@@ -737,7 +744,7 @@ theorem mem_kaehlerOmegaDivisor_iff (hF : IsFunctionField k F) (hex : IsIntegral
   · exact ⟨fun _ h0 ↦ (h0 rfl).elim, fun _ ↦ Submodule.zero_mem _⟩
   · rw [mem_kaehlerOmegaDivisor_iff_kaehlerToWeil,
       mem_weilDifferentialFiltration_iff_le_weilDifferentialDivisor hF hex
-        (kaehlerToWeil hF hex ω).2 (coe_kaehlerToWeil_ne_zero hF hex hω) (-D),
+        (kaehlerToWeil hF hex ω).property (coe_kaehlerToWeil_ne_zero hF hex hω) (-D),
       ← kaehlerDivisor_def hF hex hω]
     exact ⟨fun h _ ↦ h, fun h ↦ h hω⟩
 
@@ -757,18 +764,19 @@ def kaehlerOmegaDivisorEquivWeilDifferentialFiltration (hF : IsFunctionField k F
   let _ := isScalarTower_weilDifferentialSpace hF
   let e : Ω[F⁄k] ≃ₗ[k] ↥(weilDifferentialSpace k F) := (kaehlerToWeil hF hex).restrictScalars k
   exact
-    { toFun := fun ω ↦ ⟨(e ω.1).1, ω.2⟩
+    { toFun := fun ω ↦ ⟨(e ω.val).val, ω.property⟩
       invFun := fun η ↦
-        ⟨e.symm ⟨η.1, weilDifferentialFiltration_le_weilDifferentialSpace (-D) η.2⟩, by
-          change (e (e.symm ⟨η.1, _⟩)).1 ∈ weilDifferentialFiltration (-D)
-          rw [e.apply_symm_apply]; exact η.2⟩
-      left_inv := fun ω ↦ Subtype.ext (e.symm_apply_apply ω.1)
+        ⟨e.symm ⟨η.val, weilDifferentialFiltration_le_weilDifferentialSpace (-D) η.property⟩, by
+          change (e (e.symm ⟨η.val, _⟩)).val ∈ weilDifferentialFiltration (-D)
+          rw [e.apply_symm_apply]; exact η.property⟩
+      left_inv := fun ω ↦ Subtype.ext (e.symm_apply_apply ω.val)
       right_inv := fun η ↦ Subtype.ext <| by
-        change (e (e.symm ⟨η.1, _⟩)).1 = η.1; rw [e.apply_symm_apply]
+        change (e (e.symm ⟨η.val, _⟩)).val = η.val; rw [e.apply_symm_apply]
       map_add' := fun ω₁ ω₂ ↦ Subtype.ext <| by
-        change (e (ω₁.1 + ω₂.1)).1 = (e ω₁.1).1 + (e ω₂.1).1; rw [map_add, Submodule.coe_add]
+        change (e (ω₁.val + ω₂.val)).val =
+          (e ω₁.val).val + (e ω₂.val).val; rw [map_add, Submodule.coe_add]
       map_smul' := fun c ω ↦ Subtype.ext <| by
-        change (e (c • ω.1)).1 = c • (e ω.1).1; rw [map_smul, Submodule.coe_smul_of_tower] }
+        change (e (c • ω.val)).val = c • (e ω.val).val; rw [map_smul, Submodule.coe_smul_of_tower] }
 
 @[simp, grind =]
 theorem coe_kaehlerOmegaDivisorEquivWeilDifferentialFiltration_apply (hF : IsFunctionField k F)
@@ -777,7 +785,7 @@ theorem coe_kaehlerOmegaDivisorEquivWeilDifferentialFiltration_apply (hF : IsFun
     ((kaehlerOmegaDivisorEquivWeilDifferentialFiltration hF hex D ω :
         ↥(weilDifferentialFiltration (-D))) :
       Module.Dual k ↥(repartitionSpace k F)) =
-      (kaehlerToWeil hF hex ω.1).1 := by
+      (kaehlerToWeil hF hex ω.val).val := by
   dsimp [kaehlerOmegaDivisorEquivWeilDifferentialFiltration]
   rfl
 
@@ -848,26 +856,27 @@ theorem exists_kaehlerDifferential_simplePoles_residue (hF : IsFunctionField k F
   let _ := finiteDimensional_kaehlerOmegaDivisor hF hex 0
   let resMap : ↥(kaehlerOmegaDivisor hF hex D) →ₗ[k] (S → k) :=
     LinearMap.pi fun P : S ↦
-      (P.1.kaehlerResidueOfPerfectField (hS P.1 P.2) hF).comp (kaehlerOmegaDivisor hF hex D).subtype
+      (P.val.kaehlerResidueOfPerfectField (hS P.val P.property) hF).comp
+        (kaehlerOmegaDivisor hF hex D).subtype
   let sumMap : (S → k) →ₗ[k] k :=
     { toFun := fun v ↦ ∑ P : S, v P
       map_add' := fun _ _ ↦ Finset.sum_add_distrib
       map_smul' := fun _ _ ↦ by simp [Finset.mul_sum] }
   have hrange_le : LinearMap.range resMap ≤ LinearMap.ker sumMap := by
     rintro _ ⟨ω, rfl⟩
-    change ∑ P : S, P.1.kaehlerResidueOfPerfectField (hS P.1 P.2) hF ω.1 = 0
-    have hη_mem : ((kaehlerToWeil hF hex ω.1).1 :
-        Module.Dual k ↥(repartitionSpace k F)) ∈ weilDifferentialFiltration (-D) := ω.2
-    set η : Module.Dual k ↥(repartitionSpace k F) := (kaehlerToWeil hF hex ω.1).1
+    change ∑ P : S, P.val.kaehlerResidueOfPerfectField (hS P.val P.property) hF ω.val = 0
+    have hη_mem : ((kaehlerToWeil hF hex ω.val).val :
+        Module.Dual k ↥(repartitionSpace k F)) ∈ weilDifferentialFiltration (-D) := ω.property
+    set η : Module.Dual k ↥(repartitionSpace k F) := (kaehlerToWeil hF hex ω.val).val
     have hsupp : (Function.support fun Q : Place k F ↦ repartitionDualComponent η Q 1) ⊆ ↑S := by
       intro Q hQ; rw [Finset.mem_coe]; by_contra hQS
       refine hQ (repartitionDualComponent_apply_eq_zero_of_le hη_mem Q ?_)
       rw [WeilDivisor.coeff_neg, hD_coeff Q, ite_eq_right hQS, neg_zero]; simp
-    have hzero := finsum_repartitionDualComponent_eq_zero hF (kaehlerToWeil hF hex ω.1).2 1
+    have hzero := finsum_repartitionDualComponent_eq_zero hF (kaehlerToWeil hF hex ω.val).property 1
     rw [finsum_eq_sum_of_support_subset _ hsupp, ← Finset.sum_attach S] at hzero
     exact (Finset.sum_congr rfl fun P _ ↦
-      P.1.kaehlerResidueOfPerfectField_eq_repartitionDualComponent_kaehlerToWeil
-        hF hex (hS P.1 P.2) ω.1).trans hzero
+      P.val.kaehlerResidueOfPerfectField_eq_repartitionDualComponent_kaehlerToWeil
+        hF hex (hS P.val P.property) ω.val).trans hzero
   have hker_eq : LinearMap.ker resMap =
       (kaehlerOmegaDivisor hF hex 0).submoduleOf (kaehlerOmegaDivisor hF hex D) := by
     ext ω
@@ -875,12 +884,12 @@ theorem exists_kaehlerDifferential_simplePoles_residue (hF : IsFunctionField k F
       mem_kaehlerOmegaDivisor_iff]
     constructor
     · intro hker hω0
-      have hωD := (mem_kaehlerOmegaDivisor_iff hF hex).mp ω.2 hω0
+      have hωD := (mem_kaehlerOmegaDivisor_iff hF hex).mp ω.property hω0
       rw [neg_zero]
       refine WeilDivisor.le_iff.mpr fun Q ↦ ?_
       rw [WeilDivisor.coeff_zero, coeff_kaehlerDivisor]
       by_cases hQ : Q ∈ S
-      · have hresQ : Q.kaehlerResidueOfPerfectField (hS Q hQ) hF ω.1 = 0 := congrFun hker ⟨Q, hQ⟩
+      · have hresQ : Q.kaehlerResidueOfPerfectField (hS Q hQ) hF ω.val = 0 := congrFun hker ⟨Q, hQ⟩
         have hge : -1 ≤ kaehlerOrder hF hex hω0 Q := by
           have h1 := WeilDivisor.coeff_le_coeff hωD Q
           rwa [WeilDivisor.coeff_neg, hD_coeff Q, ite_eq_left hQ, coeff_kaehlerDivisor] at h1
@@ -891,8 +900,8 @@ theorem exists_kaehlerDifferential_simplePoles_residue (hF : IsFunctionField k F
         rwa [WeilDivisor.coeff_neg, hD_coeff Q, ite_eq_right hQ, neg_zero,
           coeff_kaehlerDivisor] at h1
     · intro hω0; ext ⟨P, hP⟩
-      change P.kaehlerResidueOfPerfectField (hS P hP) hF ω.1 = 0
-      rcases eq_or_ne ω.1 0 with h0 | hne
+      change P.kaehlerResidueOfPerfectField (hS P hP) hF ω.val = 0
+      rcases eq_or_ne ω.val 0 with h0 | hne
       · rw [h0, map_zero]
       · have hnonneg : 0 ≤ kaehlerOrder hF hex hne P := by
           have h1 := WeilDivisor.coeff_le_coeff (hω0 hne) P
@@ -917,16 +926,18 @@ theorem exists_kaehlerDifferential_simplePoles_residue (hF : IsFunctionField k F
   have hrange_eq : LinearMap.range resMap = LinearMap.ker sumMap :=
     Submodule.eq_of_le_of_finrank_eq hrange_le (hrange_finrank.trans hkersum_finrank.symm)
   obtain ⟨ω, hωc⟩ : c ∈ LinearMap.range resMap := by rw [hrange_eq, LinearMap.mem_ker]; exact hc
-  have hresP : ∀ P (hP : P ∈ S), P.kaehlerResidueOfPerfectField (hS P hP) hF ω.1 = c ⟨P, hP⟩ :=
+  have hresP : ∀ P (hP : P ∈ S), P.kaehlerResidueOfPerfectField (hS P hP) hF ω.val = c ⟨P, hP⟩ :=
     fun P hP ↦ congrFun hωc ⟨P, hP⟩
-  refine ⟨ω.1, ?_, ?_, hresP, ?_⟩
+  refine ⟨ω.val, ?_, ?_, hresP, ?_⟩
   · intro hω0 Q hQS
-    have hle := WeilDivisor.coeff_le_coeff ((mem_kaehlerOmegaDivisor_iff hF hex).mp ω.2 hω0) Q
+    have hle :=
+      WeilDivisor.coeff_le_coeff ((mem_kaehlerOmegaDivisor_iff hF hex).mp ω.property hω0) Q
     rwa [WeilDivisor.coeff_neg, hD_coeff Q, ite_eq_right hQS, neg_zero,
       coeff_kaehlerDivisor] at hle
   · intro hω0 P hP
     have hle : -1 ≤ kaehlerOrder hF hex hω0 P := by
-      have h1 := WeilDivisor.coeff_le_coeff ((mem_kaehlerOmegaDivisor_iff hF hex).mp ω.2 hω0) P
+      have h1 :=
+        WeilDivisor.coeff_le_coeff ((mem_kaehlerOmegaDivisor_iff hF hex).mp ω.property hω0) P
       rwa [WeilDivisor.coeff_neg, hD_coeff P, ite_eq_left hP, coeff_kaehlerDivisor] at h1
     refine ⟨fun hc0 ↦ ?_, fun hcne ↦
       kaehlerOrder_eq_neg_one_of_kaehlerResidueOfPerfectField_ne_zero hF hex (hS P hP) hω0 hle
@@ -970,7 +981,7 @@ theorem exists_kaehlerDifferential_single_double_pole (hF : IsFunctionField k F)
     intro hle
     have hfr := Submodule.finrank_mono hle
     omega
-  rw [IsConcreteLE.not_le_iff_exists] at hnot_le
+  rw [not_le_iff_exists_mem_notMem] at hnot_le
   obtain ⟨ω, hω₂, hω₁⟩ := hnot_le
   have hω0 : ω ≠ 0 := fun h0 ↦ hω₁ (h0 ▸ Submodule.zero_mem _)
   have hle₂ : -D₂ ≤ kaehlerDivisor hF hex hω0 :=

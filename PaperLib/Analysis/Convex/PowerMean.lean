@@ -62,6 +62,12 @@ Reusable convex-analytic infrastructure on cones and finite-dimensional coordina
   `Convex.isSupergradientOn_shiftedPowerMeanGrad_fin2_witness`,
   `Convex.not_isSupergradientOn_weightedPowerMean_fin2_zero`,
   `Convex.antitoneOn_support_eq_fin2_witness`.
+
+## References
+
+* Lorenzo Lampariello, Simone Sagratella, Valerio Giuseppe Sasso, Vladimir Shikhman,
+  *Scalarization via utility functions in multi-objective optimization*, arXiv:2401.13831 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

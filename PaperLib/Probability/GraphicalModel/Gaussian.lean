@@ -97,8 +97,8 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 
 private lemma inner_toEuclideanLin_eq_sum (A : Matrix V V ℝ) (u v : EuclideanSpace ℝ V) :
     ⟪u, A.toEuclideanLin v⟫ = ∑ i : V, ∑ j : V, A i j * u i * v j := by
-  have hmul : (A.toEuclideanLin v).ofLp = A.mulVec v.ofLp := by
-    simpa only [Matrix.toLin'_apply] using Matrix.ofLp_toLpLin (p := 2) (q := 2) A v
+  have hmul : (A.toEuclideanLin v).ofLp = A.mulVec v.ofLp :=
+    Matrix.ofLp_toLpLin (p := 2) (q := 2) A v
   simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   change (A.toEuclideanLin v).ofLp i * u.ofLp i = ∑ j : V, A i j * u.ofLp i * v.ofLp j
@@ -189,9 +189,8 @@ private def coordRowMatrix (i : V) : Matrix Unit V ℝ :=
 
 private lemma coordRowMatrix_toEuclideanLin (i : V) (x : EuclideanSpace ℝ V) :
     ((coordRowMatrix i).toEuclideanLin x) () = x i := by
-  have hmul : ((coordRowMatrix i).toEuclideanLin x).ofLp = (coordRowMatrix i).mulVec x.ofLp := by
-    simpa only [Matrix.toLin'_apply] using
-      Matrix.ofLp_toLpLin (p := 2) (q := 2) (coordRowMatrix i) x
+  have hmul : ((coordRowMatrix i).toEuclideanLin x).ofLp = (coordRowMatrix i).mulVec x.ofLp :=
+    Matrix.ofLp_toLpLin (p := 2) (q := 2) (coordRowMatrix i) x
   change ((coordRowMatrix i).toEuclideanLin x).ofLp () = x.ofLp i
   rw [hmul, Matrix.mulVec, dotProduct]; simp [coordRowMatrix]
 
@@ -250,16 +249,16 @@ variable {V : Type*}
 vertices `i, j : V`. -/
 def restCoords (i j : V) (x : EuclideanSpace ℝ V) :
     EuclideanSpace ℝ {v : V // v ≠ i ∧ v ≠ j} :=
-  WithLp.toLp 2 fun v ↦ x v.1
+  WithLp.toLp 2 fun v ↦ x v.val
 
 /-- Definitional equality for `restCoords`. -/
 lemma restCoords_def (i j : V) (x : EuclideanSpace ℝ V) :
-    restCoords i j x = WithLp.toLp 2 fun v : {v : V // v ≠ i ∧ v ≠ j} ↦ x v.1 := rfl
+    restCoords i j x = WithLp.toLp 2 fun v : {v : V // v ≠ i ∧ v ≠ j} ↦ x v.val := rfl
 
 /-- Coordinate evaluation of `restCoords i j x`. -/
 @[simp, grind =]
 lemma restCoords_apply (i j : V) (x : EuclideanSpace ℝ V) (v : {v : V // v ≠ i ∧ v ≠ j}) :
-    restCoords i j x v = x v.1 := rfl
+    restCoords i j x v = x v.val := rfl
 
 /-- `restCoords i j` is measurable on `EuclideanSpace ℝ V`. -/
 @[fun_prop]
@@ -288,8 +287,8 @@ lemma blockSigma_univ_sdiff_pair_eq_comap_restCoords (i j : V) :
     let _ : MeasurableSpace (EuclideanSpace ℝ V) :=
       blockSigma (fun v (x : EuclideanSpace ℝ V) ↦ x v) (Set.univ \ ({i, j} : Set V))
     refine Measurable.of_eval fun v ↦ ?_
-    have hv : v.1 ∈ Set.univ \ ({i, j} : Set V) := by
-      simp [v.2.1, v.2.2]
+    have hv : v.val ∈ Set.univ \ ({i, j} : Set V) := by
+      simp [v.property.1, v.property.2]
     exact measurable_blockSigma_of_mem (Z := fun w (x : EuclideanSpace ℝ V) ↦ x w) hv
 
 end RestCoordsAPI
@@ -303,7 +302,7 @@ private def pairRestEquiv {i j : V} (hij : i ≠ j) :
   toFun
     | Sum.inl false => i
     | Sum.inl true => j
-    | Sum.inr v => v.1
+    | Sum.inr v => v.val
   invFun v :=
     if hvi : v = i then Sum.inl false
     else if hvj : v = j then Sum.inl true
@@ -728,7 +727,7 @@ theorem measurableSet_graphPosDefCone [Finite V] (G : SimpleGraph V) :
     MeasurableSet (graphPosDefCone G) := by
   have heq : graphPosDefCone G = {M : Matrix V V ℝ | M.PosDef} ∩
       ⋂ (p : {p : V × V // p.1 ≠ p.2 ∧ ¬ G.Adj p.1 p.2}),
-        {M : Matrix V V ℝ | M p.1.1 p.1.2 = 0} := by
+        {M : Matrix V V ℝ | M p.val.1 p.val.2 = 0} := by
     ext M
     simp only [mem_graphPosDefCone, Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_iInter,
       Subtype.forall, Prod.forall]
@@ -736,7 +735,7 @@ theorem measurableSet_graphPosDefCone [Finite V] (G : SimpleGraph V) :
       fun ⟨hpd, hz⟩ ↦ ⟨hpd, fun i j hne hnadj ↦ hz i j ⟨hne, hnadj⟩⟩⟩
   rw [heq]
   refine TauCeti.measurableSet_setOfPred_posDef.inter (MeasurableSet.iInter fun p ↦ ?_)
-  exact (isClosed_eq ((continuous_apply p.1.2).comp (continuous_apply p.1.1))
+  exact (isClosed_eq ((continuous_apply p.val.2).comp (continuous_apply p.val.1))
     continuous_const).measurableSet
 
 /-- **Pairwise Markov equivalence for Gaussian graphical models (block form)**: a nondegenerate

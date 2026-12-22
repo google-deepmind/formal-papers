@@ -405,15 +405,16 @@ theorem isHereditarilyLT_iff_card_transitiveClosure_lt (hκ : κ.IsRegular) :
   · induction x using ZFSet.inductionOn with
     | h x ih =>
       let g : Shrink.{u} x → ZFSet.{u} :=
-        fun i ↦ ((equivShrink.{u} x).symm i).1.transitiveClosure
-      have heq : (⋃ y : x, y.1.transitiveClosure) = ⋃ i, g i := by
+        fun i ↦ ((equivShrink.{u} x).symm i).val.transitiveClosure
+      have heq : (⋃ y : x, y.val.transitiveClosure) = ⋃ i, g i := by
         ext z
         simp only [mem_iUnion, g]
         exact ⟨fun ⟨y, hy⟩ ↦ ⟨equivShrink.{u} x y, by simpa using hy⟩,
           fun ⟨i, hi⟩ ↦ ⟨(equivShrink.{u} x).symm i, hi⟩⟩
       have hsum : (Cardinal.sum fun i ↦ (g i).card) < κ :=
         sum_lt_of_isRegular hκ (mk_shrink_eq_card x ▸ hx.card_lt) fun i ↦
-          ih _ ((equivShrink.{u} x).symm i).2 (hx.of_mem ((equivShrink.{u} x).symm i).2)
+          ih _ ((equivShrink.{u} x).symm i).property (hx.of_mem
+              ((equivShrink.{u} x).symm i).property)
       have hiUnion : (⋃ i, g i).card < κ :=
         (Cardinal.lift_id _ ▸ lift_card_iUnion_le_sum_card.{u, u} (f := g)).trans_lt hsum
       rw [transitiveClosure_eq_self_union_iUnion, heq]
@@ -435,7 +436,7 @@ theorem IsHereditarilyLT.rank_lt_ord (hκ : κ.IsRegular) (hx : IsHereditarilyLT
   induction x using ZFSet.inductionOn with
   | h x ih =>
     let f : Shrink.{u} x → Ordinal.{u} :=
-      fun i ↦ Order.succ (((equivShrink.{u} x).symm i).1.rank)
+      fun i ↦ Order.succ (((equivShrink.{u} x).symm i).val.rank)
     have hle : x.rank ≤ ⨆ i, f i := by
       refine rank_le_iff.2 fun y hy ↦ ?_
       have hlt : y.rank < f (equivShrink.{u} x ⟨y, hy⟩) := by
@@ -445,7 +446,8 @@ theorem IsHereditarilyLT.rank_lt_ord (hκ : κ.IsRegular) (hx : IsHereditarilyLT
     · rw [hκ.cof_ord, mk_shrink_eq_card]
       exact hx.card_lt
     · exact (isSuccLimit_ord hκ.aleph0_le).succ_lt
-        (ih _ ((equivShrink.{u} x).symm i).2 (hx.of_mem ((equivShrink.{u} x).symm i).2))
+        (ih _ ((equivShrink.{u} x).symm i).property (hx.of_mem
+            ((equivShrink.{u} x).symm i).property))
 
 /-- For a regular infinite cardinal `κ`, membership in `hereditarilyLT κ` is equivalent to
 `IsHereditarilyLT κ` without an auxiliary rank hypothesis. -/
@@ -557,15 +559,15 @@ theorem sUnion_mem_hereditarilyLT (hκ : κ.IsRegular) (hx : x ∈ hereditarilyL
   refine mem_hereditarilyLT_of_subset_of_card_lt hκ (fun z hz ↦ ?_) ?_
   · obtain ⟨w, hwx, hzw⟩ := mem_sUnion.1 hz
     exact mem_hereditarilyLT_of_mem (mem_hereditarilyLT_of_mem hx hwx) hzw
-  · have heq : ⋃₀ x = ⋃ i : Shrink.{u} x, ((equivShrink.{u} x).symm i).1 := by
+  · have heq : ⋃₀ x = ⋃ i : Shrink.{u} x, ((equivShrink.{u} x).symm i).val := by
       ext z
       simp only [mem_sUnion, mem_iUnion]
       exact ⟨fun ⟨w, hwx, hzw⟩ ↦ ⟨equivShrink.{u} x ⟨w, hwx⟩, by simpa using hzw⟩,
-        fun ⟨i, hi⟩ ↦ ⟨((equivShrink.{u} x).symm i).1, ((equivShrink.{u} x).symm i).2, hi⟩⟩
+        fun ⟨i, hi⟩ ↦ ⟨((equivShrink.{u} x).symm i).val, ((equivShrink.{u} x).symm i).property, hi⟩⟩
     rw [heq]
     exact (Cardinal.lift_id _ ▸ lift_card_iUnion_le_sum_card.{u, u}).trans_lt <|
       sum_lt_of_isRegular hκ (mk_shrink_eq_card x ▸ hx'.card_lt) fun i ↦
-        (hx'.of_mem ((equivShrink.{u} x).symm i).2).card_lt
+        (hx'.of_mem ((equivShrink.{u} x).symm i).property).card_lt
 
 /-- Closure of `hereditarilyLT κ` under `< κ`-sized `ZFSet.range` families for regular `κ`. -/
 theorem range_mem_hereditarilyLT {α : Type*} [Small.{u} α] {f : α → ZFSet.{u}}
@@ -623,7 +625,7 @@ theorem vonNeumann_mem_hereditarilyLT {α : Ordinal.{u}} (hreg : κ.IsRegular)
       have heq : #(Shrink.{u} (Set.Iio β)) = β.card := by
         rw [← Cardinal.lift_inj.{u, u + 1}, lift_mk_shrink'', cardinalMk_Iio]
       exact heq ▸ lt_ord.1 hα
-    exact iUnion_mem_hereditarilyLT hreg hshrink fun γ ↦ ih γ.1 γ.2 (γ.2.trans hα)
+    exact iUnion_mem_hereditarilyLT hreg hshrink fun γ ↦ ih γ.val γ.property (γ.property.trans hα)
 
 /-- If `κ` is a regular strong limit cardinal, then `hereditarilyLT κ` coincides with stage
 `κ.ord` of the von Neumann hierarchy. -/

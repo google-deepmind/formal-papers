@@ -3,7 +3,7 @@ module
 public import PaperLib.Analysis.LectureErgodicTransformations.ProductMixing
 public import PaperLib.Dynamics.KoopmanOperator.Basic
 public import PaperLib.Dynamics.Semigroup.Koopman
-public import PaperLib.MeasureTheory.Measure.Atomless
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Analysis.Normed.Operator.ApproximatePointSpectrum
 public import TauCeti.MeasureTheory.Measure.Atom
@@ -15,6 +15,7 @@ import Mathlib.Dynamics.Ergodic.AddCircleAdd
 import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
 import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
@@ -43,8 +44,8 @@ Koopman operators on $L^2(\mu; \mathbb{C})$:
      surjective, `spectrum ℂ K = Metric.closedBall (0 : ℂ) 1`.
    - `MeasureTheory.Ergodic.spectrum_koopmanL2CLM_of_surjective_of_isAtom`: when `koopmanL2CLM` is
      surjective and `μ` admits an atom, `spectrum ℂ K = {z : ℂ | z ^ m = 1}` for some `m > 0`.
-   - `MeasureTheory.Ergodic.spectrum_koopmanL2CLM_of_surjective_of_isAtomless`: when `koopmanL2CLM`
-     is surjective and `μ` is atomless, `spectrum ℂ K = Metric.sphere (0 : ℂ) 1`.
+   - `MeasureTheory.Ergodic.spectrum_koopmanL2CLM_of_surjective_of_noAtoms`: when `koopmanL2CLM`
+     is surjective and `μ` has no atoms, `spectrum ℂ K = Metric.sphere (0 : ℂ) 1`.
    - `MeasureTheory.Ergodic.spectrum_koopmanL2CLM_trichotomy` and
      `MeasureTheory.Ergodic.mul_mem_spectrum_koopmanL2CLM`: complete trichotomy and multiplicative
      submonoid closure of `spectrum ℂ (koopmanL2CLM T hT.toMeasurePreserving)`.
@@ -52,7 +53,7 @@ Koopman operators on $L^2(\mu; \mathbb{C})$:
    - One-sided Bernoulli shift on `ℕ → Bool` (`spectrum = closedBall 0 1`, `0 ∈ σ(K) \ σ_ap(K)`).
    - Two-state swap `Bool.not` on `Bool` (`spectrum = {z : ℂ | z ^ 2 = 1}`).
    - Irrational circle rotation by `√2` on `AddCircle (1 : ℝ)` (`spectrum = sphere 0 1`, via
-     `AddCircle.isAtomless_haarAddCircle`).
+     `AddCircle.noAtoms_haarAddCircle`).
 
 ## Main declarations
 
@@ -66,17 +67,22 @@ Koopman operators on $L^2(\mu; \mathbb{C})$:
 - `MeasureTheory.MeasurePreserving.spectrum_koopmanL2CLM_of_not_surjective`,
   `MeasureTheory.Ergodic.spectrum_koopmanL2CLM_of_not_surjective`,
   `MeasureTheory.Ergodic.spectrum_koopmanL2CLM_of_surjective_of_isAtom`,
-  `MeasureTheory.Ergodic.spectrum_koopmanL2CLM_of_surjective_of_isAtomless`,
+  `MeasureTheory.Ergodic.spectrum_koopmanL2CLM_of_surjective_of_noAtoms`,
   `MeasureTheory.Ergodic.spectrum_koopmanL2CLM_trichotomy`,
   `MeasureTheory.Ergodic.one_mem_spectrum_koopmanL2CLM`,
   `MeasureTheory.Ergodic.mul_mem_spectrum_koopmanL2CLM`,
   `MeasureTheory.Ergodic.inv_mem_spectrum_koopmanL2CLM_of_surjective`.
-- `AddCircle.isAtomless_haarAddCircle`,
+- `AddCircle.noAtoms_haarAddCircle`,
   `MeasureTheory.bernoulliShift_koopmanL2CLM_not_surjective`,
   `MeasureTheory.bernoulliShift_koopmanL2CLM_spectrum_eq_closedBall`,
   `MeasureTheory.bernoulliShift_zero_notMem_approximatePointSpectrum`,
   `MeasureTheory.boolNot_koopmanL2CLM_spectrum_eq`,
   `MeasureTheory.irrationalRotation_koopmanL2CLM_spectrum_eq_sphere`.
+
+## References
+
+* Jason J. Bramburger, *On the lattice property of the Koopman operator spectrum*,
+  arXiv:2507.23498 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -193,12 +199,9 @@ theorem spectrum_eq_closedBall_of_not_surjective (V : E →ₗᵢ[ℂ] E)
     (hsurj : ¬ Function.Surjective V) :
     spectrum ℂ V.toContinuousLinearMap = Metric.closedBall (0 : ℂ) 1 := by
   let T : E →L[ℂ] E := V.toContinuousLinearMap
-  have hnorm : ‖T‖ * ‖(1 : E →L[ℂ] E)‖ ≤ 1 := by
-    rw [ContinuousLinearMap.one_def]
-    simpa only [mul_one] using mul_le_mul V.norm_toContinuousLinearMap_le
-      ContinuousLinearMap.norm_id_le (norm_nonneg _) zero_le_one
   refine Subset.antisymm
-    ((spectrum.subset_closedBall_norm_mul T).trans (Metric.closedBall_subset_closedBall hnorm)) ?_
+    ((spectrum.subset_closedBall_norm T).trans
+      (Metric.closedBall_subset_closedBall V.norm_toContinuousLinearMap_le)) ?_
   have h0_mem : (0 : ℂ) ∈ spectrum ℂ T := by
     rw [spectrum.mem_iff, map_zero, zero_sub]
     rintro ⟨u, hu⟩
@@ -278,7 +281,7 @@ noncomputable def boundedKoopmanL2CLM (T : X → X) {C : ℝ}
       change ‖(hT.memLp_comp (Lp.memLp φ)).toLp (⇑φ ∘ T)‖ ≤ C * ‖φ‖
       rw [Lp.norm_toLp, Lp.norm_def]
       have hne_top : ENNReal.ofReal C * eLpNorm ⇑φ 2 μ ≠ ⊤ :=
-        ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.memLp φ).ne
+        ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.memLp φ).eLpNorm_ne_top
       calc (eLpNorm (⇑φ ∘ T) 2 μ).toReal
           ≤ (ENNReal.ofReal C * eLpNorm ⇑φ 2 μ).toReal :=
             ENNReal.toReal_mono hne_top (hT.eLpNorm_comp_le ⇑φ)
@@ -325,12 +328,9 @@ theorem norm_boundedKoopmanL2CLM_apply_le (T : X → X) {C : ℝ}
 -/
 theorem spectrum_boundedKoopmanL2CLM_subset_closedBall (T : X → X) {C : ℝ}
     (hT : Dynamics.Semigroup.HasBoundedKoopmanPullback μ T C) :
-    spectrum ℂ (boundedKoopmanL2CLM T hT) ⊆ Metric.closedBall (0 : ℂ) C := by
-  have hnorm : ‖boundedKoopmanL2CLM T hT‖ * ‖(1 : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ)‖ ≤ C := by
-    rw [ContinuousLinearMap.one_def]
-    simpa only [mul_one] using mul_le_mul (norm_boundedKoopmanL2CLM_le T hT)
-      ContinuousLinearMap.norm_id_le (norm_nonneg _) hT.nonneg
-  exact (spectrum.subset_closedBall_norm_mul _).trans (Metric.closedBall_subset_closedBall hnorm)
+    spectrum ℂ (boundedKoopmanL2CLM T hT) ⊆ Metric.closedBall (0 : ℂ) C :=
+  (spectrum.subset_closedBall_norm _).trans
+    (Metric.closedBall_subset_closedBall (norm_boundedKoopmanL2CLM_le T hT))
 
 /-- For a measure-preserving map `T`, `MeasureTheory.boundedKoopmanL2CLM` coincides with
 `MeasureTheory.koopmanL2CLM`. -/
@@ -397,17 +397,17 @@ private lemma coeFn_indicatorConstLp_preimage {T : X → X} (hT : MeasurePreserv
 
 private lemma preimage_iUnion_iterate_fin_ae_eq {T : X → X} {A : Set X} {m : ℕ}
     (hm : 0 < m) (hAe : T^[m] ⁻¹' A =ᵐ[μ] A) :
-    T ⁻¹' (⋃ j : Fin m, T^[j.1] ⁻¹' A) =ᵐ[μ] ⋃ j : Fin m, T^[j.1] ⁻¹' A := by
-  let S : Set X := ⋃ j : Fin m, T^[j.1] ⁻¹' A
+    T ⁻¹' (⋃ j : Fin m, T^[j.val] ⁻¹' A) =ᵐ[μ] ⋃ j : Fin m, T^[j.val] ⁻¹' A := by
+  let S : Set X := ⋃ j : Fin m, T^[j.val] ⁻¹' A
   have hTpre : T ⁻¹' S = (⋃ j ∈ Finset.Ico 1 m, T^[j] ⁻¹' A) ∪ T^[m] ⁻¹' A := by
     ext x
     simp only [S, Set.mem_preimage, Set.mem_iUnion, Set.mem_union, Finset.mem_Ico]
     constructor
     · rintro ⟨j, hj⟩
-      change T^[j.1] (T x) ∈ A at hj
-      rw [← Function.iterate_succ_apply T j.1 x, Nat.succ_eq_add_one] at hj
+      change T^[j.val] (T x) ∈ A at hj
+      rw [← Function.iterate_succ_apply T j.val x, Nat.succ_eq_add_one] at hj
       rcases lt_or_eq_of_le (Nat.succ_le_of_lt j.isLt) with hlt | heq
-      · exact Or.inl ⟨j.1 + 1, ⟨Nat.succ_pos _, hlt⟩, hj⟩
+      · exact Or.inl ⟨j.val + 1, ⟨Nat.succ_pos _, hlt⟩, hj⟩
       · exact Or.inr (heq ▸ hj)
     · rintro (⟨j, ⟨hj1, hjm⟩, hj⟩ | hm_mem)
       · refine ⟨⟨j - 1, by omega⟩, ?_⟩
@@ -421,9 +421,9 @@ private lemma preimage_iUnion_iterate_fin_ae_eq {T : X → X} {A : Set X} {m : �
     simp only [S, Set.mem_iUnion, Set.mem_union, Finset.mem_Ico]
     constructor
     · rintro ⟨j, hj⟩
-      rcases eq_or_ne j.1 0 with h0 | hne
+      rcases eq_or_ne j.val 0 with h0 | hne
       · right; simpa [h0] using hj
-      · exact Or.inl ⟨j.1, ⟨Nat.pos_of_ne_zero hne, j.isLt⟩, hj⟩
+      · exact Or.inl ⟨j.val, ⟨Nat.pos_of_ne_zero hne, j.isLt⟩, hj⟩
     · rintro (⟨j, ⟨_, hjm⟩, hj⟩ | hA0)
       · exact ⟨⟨j, hjm⟩, hj⟩
       · exact ⟨⟨0, hm⟩, by simpa using hA0⟩
@@ -434,18 +434,19 @@ private lemma preimage_iUnion_iterate_fin_ae_eq {T : X → X} {A : Set X} {m : �
 private lemma pairwise_aedisjoint_iterate_preimage {T : X → X}
     (hT : MeasurePreserving T μ μ) {A : Set X} (hAm : MeasurableSet A) (m : ℕ)
     (hzero : ∀ n : ℕ, 0 < n → n < m → μ (A ∩ T^[n] ⁻¹' A) = 0) :
-    Pairwise (AEDisjoint μ on fun j : Fin m ↦ T^[j.1] ⁻¹' A) := by
+    Pairwise (AEDisjoint μ on fun j : Fin m ↦ T^[j.val] ⁻¹' A) := by
   intro i j hij
-  wlog hlt : i.1 < j.1 generalizing i j
+  wlog hlt : i.val < j.val generalizing i j
   · exact (this hij.symm (lt_of_le_of_ne (not_lt.mp hlt) (Fin.val_ne_of_ne hij).symm)).symm
-  have hinter : T^[i.1] ⁻¹' A ∩ T^[j.1] ⁻¹' A = T^[i.1] ⁻¹' (A ∩ T^[j.1 - i.1] ⁻¹' A) := by
+  have hinter :
+      T^[i.val] ⁻¹' A ∩ T^[j.val] ⁻¹' A = T^[i.val] ⁻¹' (A ∩ T^[j.val - i.val] ⁻¹' A) := by
     ext x
     simp only [Set.mem_inter_iff, Set.mem_preimage]
-    conv_lhs => rw [show j.1 = (j.1 - i.1) + i.1 by omega, Function.iterate_add_apply]
-  change μ (T^[i.1] ⁻¹' A ∩ T^[j.1] ⁻¹' A) = 0
-  rw [hinter, (hT.iterate i.1).measure_preimage
-    (hAm.inter ((hT.iterate (j.1 - i.1)).measurable hAm)).nullMeasurableSet,
-    hzero (j.1 - i.1) (Nat.sub_pos_of_lt hlt) (lt_of_le_of_lt (Nat.sub_le _ _) j.isLt)]
+    conv_lhs => rw [show j.val = (j.val - i.val) + i.val by omega, Function.iterate_add_apply]
+  change μ (T^[i.val] ⁻¹' A ∩ T^[j.val] ⁻¹' A) = 0
+  rw [hinter, (hT.iterate i.val).measure_preimage
+    (hAm.inter ((hT.iterate (j.val - i.val)).measurable hAm)).nullMeasurableSet,
+    hzero (j.val - i.val) (Nat.sub_pos_of_lt hlt) (lt_of_le_of_lt (Nat.sub_le _ _) j.isLt)]
 
 private lemma spectrum_subset_roots_of_pow_eq_one {A : Type*} [Ring A] [Algebra ℂ A]
     {x : A} {m : ℕ} (hx : x ^ m = 1) : spectrum ℂ x ⊆ {z : ℂ | z ^ m = 1} := by
@@ -518,14 +519,14 @@ private lemma exists_pos_iterate_inter_isAtom [IsProbabilityMeasure μ] {T : X �
     nonpos_iff_eq_zero.mp (hno n hn)
   obtain ⟨N, hN⟩ := exists_nat_one_div_lt (ENNReal.toReal_pos hApos.ne' (measure_ne_top μ A))
   have hdisj := pairwise_aedisjoint_iterate_preimage hT hAm (N + 1) fun n hn _ ↦ hzero n hn
-  have hsum_le : ∑ j : Fin (N + 1), μ (T^[j.1] ⁻¹' A) ≤ 1 := by
+  have hsum_le : ∑ j : Fin (N + 1), μ (T^[j.val] ⁻¹' A) ≤ 1 := by
     rw [← measure_biUnion_finset₀ (fun i _ j _ hij ↦ hdisj hij)
-      (fun j _ ↦ ((hT.iterate j.1).measurable hAm).nullMeasurableSet)]
+      (fun j _ ↦ ((hT.iterate j.val).measurable hAm).nullMeasurableSet)]
     exact (measure_mono (Set.subset_univ _)).trans_eq measure_univ
-  have hsum_eq : ∑ j : Fin (N + 1), μ (T^[j.1] ⁻¹' A) = ((N : ℝ≥0∞) + 1) * μ A := by
-    calc ∑ j : Fin (N + 1), μ (T^[j.1] ⁻¹' A)
+  have hsum_eq : ∑ j : Fin (N + 1), μ (T^[j.val] ⁻¹' A) = ((N : ℝ≥0∞) + 1) * μ A := by
+    calc ∑ j : Fin (N + 1), μ (T^[j.val] ⁻¹' A)
         = ∑ _ : Fin (N + 1), μ A :=
-          Finset.sum_congr rfl fun j _ ↦ (hT.iterate j.1).measure_preimage hAm.nullMeasurableSet
+          Finset.sum_congr rfl fun j _ ↦ (hT.iterate j.val).measure_preimage hAm.nullMeasurableSet
       _ = ((N + 1 : ℕ) : ℝ≥0∞) * μ A := by simp [Finset.sum_const]
       _ = ((N : ℝ≥0∞) + 1) * μ A := by push_cast; rfl
   rw [hsum_eq] at hsum_le
@@ -597,22 +598,22 @@ theorem Ergodic.spectrum_koopmanL2CLM_of_surjective_of_isAtom [IsProbabilityMeas
       hnot_sdiff.mono fun x hx hxA ↦ by_contra fun hnx ↦ hx ⟨hxA, hnx⟩
     exact (ae_eq_of_ae_subset_of_measure_ge hA_sub_ae hTm_eq.le hAm.nullMeasurableSet
       (measure_ne_top μ (T^[m] ⁻¹' A))).symm
-  let S : Set X := ⋃ j : Fin m, T^[j.1] ⁻¹' A
+  let S : Set X := ⋃ j : Fin m, T^[j.val] ⁻¹' A
   have hSm : MeasurableSet S :=
-    MeasurableSet.iUnion fun j ↦ (hT.toMeasurePreserving.iterate j.1).measurable hAm
+    MeasurableSet.iUnion fun j ↦ (hT.toMeasurePreserving.iterate j.val).measurable hAm
   have hS_inv : T ⁻¹' S =ᵐ[μ] S := preimage_iUnion_iterate_fin_ae_eq hm_pos hAm_ae
   have hS_univ : S =ᵐ[μ] Set.univ := by
     refine (hT.ae_empty_or_univ hSm.nullMeasurableSet hS_inv).resolve_left fun h0 ↦ ?_
     have hle : μ A ≤ μ S :=
-      measure_mono (Set.subset_iUnion (fun j : Fin m ↦ T^[j.1] ⁻¹' A) ⟨0, hm_pos⟩)
+      measure_mono (Set.subset_iUnion (fun j : Fin m ↦ T^[j.val] ⁻¹' A) ⟨0, hm_pos⟩)
     rw [measure_congr h0, measure_empty] at hle
     exact hApos.not_ge hle
   have hdisj := pairwise_aedisjoint_iterate_preimage hT.toMeasurePreserving hAm m hm_min
-  let B : Fin m → Set X := fun j ↦ T^[j.1] ⁻¹' A
+  let B : Fin m → Set X := fun j ↦ T^[j.val] ⁻¹' A
   have hBm : ∀ j : Fin m, MeasurableSet (B j) := fun j ↦
-    (hT.toMeasurePreserving.iterate j.1).measurable hAm
+    (hT.toMeasurePreserving.iterate j.val).measurable hAm
   let v : Fin m → Lp ℂ 2 μ := fun j ↦ indicatorConstLp 2 (hBm j) (measure_ne_top μ (B j)) (1 : ℂ)
-  let next (j : Fin m) : Fin m := ⟨(j.1 + 1) % m, Nat.mod_lt _ hm_pos⟩
+  let next (j : Fin m) : Fin m := ⟨(j.val + 1) % m, Nat.mod_lt _ hm_pos⟩
   have hK_step : ∀ j : Fin m, K (v j) = v (next j) := fun j ↦ by
     refine Lp.ext_iff.mpr ?_
     refine (coeFn_koopmanL2 T hT.toMeasurePreserving (v j)).trans ?_
@@ -620,18 +621,18 @@ theorem Ergodic.spectrum_koopmanL2CLM_of_surjective_of_isAtom [IsProbabilityMeas
       (indicatorConstLp_coeFn (p := 2) (μ := μ) (s := B j) (hs := hBm j)
         (hμs := measure_ne_top μ (B j)) (c := (1 : ℂ)))
     have hB_ae : (B (next j) : Set X) =ᵐ[μ] T ⁻¹' B j := by
-      by_cases hjm : j.1 + 1 < m
-      · have hnext : (next j).1 = j.1 + 1 := Nat.mod_eq_of_lt hjm
+      by_cases hjm : j.val + 1 < m
+      · have hnext : (next j).val = j.val + 1 := Nat.mod_eq_of_lt hjm
         exact EventuallyEqSet.of_eq <| by
           ext x
           simp only [B, hnext, Set.mem_preimage, Function.iterate_succ_apply]
-      · have heq : j.1 + 1 = m := le_antisymm j.isLt (not_lt.mp hjm)
-        have hnext : (next j).1 = 0 := by simp [next, heq]
+      · have heq : j.val + 1 = m := le_antisymm j.isLt (not_lt.mp hjm)
+        have hnext : (next j).val = 0 := by simp [next, heq]
         have hBnext : B (next j) = A := by simp [B, hnext]
         have hTpre : T ⁻¹' B j = T^[m] ⁻¹' A := by
           ext x
           simp only [B, Set.mem_preimage]
-          rw [← Function.iterate_succ_apply T j.1 x, Nat.succ_eq_add_one, heq]
+          rw [← Function.iterate_succ_apply T j.val x, Nat.succ_eq_add_one, heq]
         rw [hBnext, hTpre]
         exact hAm_ae.symm
     have hind_ae : (fun x ↦ (B j).indicator (fun _ ↦ (1 : ℂ)) (T x)) =ᵐ[μ]
@@ -650,7 +651,7 @@ theorem Ergodic.spectrum_koopmanL2CLM_of_surjective_of_isAtom [IsProbabilityMeas
     have hconsts : ∀ j : Fin m, ∃ c : ℂ, ⇑ψ =ᵐ[μ.restrict (B j)] fun _ ↦ c := fun j ↦
       ((Lp.aestronglyMeasurable ψ).aemeasurable.restrict).exists_ae_eq_const_restrict_of_atom
         (measure_ne_top μ (B j))
-        (isAtom_iterate_preimage_of_surjective hT.toMeasurePreserving hsurj hA j.1)
+        (isAtom_iterate_preimage_of_surjective hT.toMeasurePreserving hsurj hA j.val)
     choose c hc using hconsts
     refine ⟨c, Lp.ext_iff.mpr ?_⟩
     have hae_all : ∀ᵐ x ∂μ, ∀ j : Fin m, x ∈ B j → ψ x = c j :=
@@ -660,8 +661,9 @@ theorem Ergodic.spectrum_koopmanL2CLM_of_surjective_of_isAtom [IsProbabilityMeas
         if hij : i = j then Eventually.of_forall fun _ hne ↦ False.elim (hne hij)
         else by
           have hnot : ∀ᵐ x ∂μ, ¬ (x ∈ B i ∧ x ∈ B j) := by
-            rw [ae_iff, show {a | ¬¬(a ∈ B i ∧ a ∈ B j)} = T^[i.1] ⁻¹' A ∩ T^[j.1] ⁻¹' A from
-              by ext; simp [B]]
+            rw [ae_iff,
+              show {a | ¬¬(a ∈ B i ∧ a ∈ B j)} = T^[i.val] ⁻¹' A ∩ T^[j.val] ⁻¹' A from
+                by ext; simp [B]]
             exact hdisj hij
           exact hnot.mono fun _ hx _ ↦ hx
     have hae_cov : ∀ᵐ x ∂μ, x ∈ S := hS_univ.mono fun x hx ↦ hx.mpr (Set.mem_univ x)
@@ -695,7 +697,7 @@ theorem Ergodic.spectrum_koopmanL2CLM_of_surjective_of_isAtom [IsProbabilityMeas
       _ = c j₀ := by rw [Set.indicator_of_mem hj₀, mul_one]
       _ = ψ x := (hx_all j₀ hj₀).symm
   have hK_pow_v : ∀ (r : ℕ) (j : Fin m),
-      (K ^ r) (v j) = v ⟨(j.1 + r) % m, Nat.mod_lt _ hm_pos⟩ := by
+      (K ^ r) (v j) = v ⟨(j.val + r) % m, Nat.mod_lt _ hm_pos⟩ := by
     intro r
     induction r with
     | zero => intro j; simp [Nat.mod_eq_of_lt j.isLt]
@@ -715,13 +717,13 @@ theorem Ergodic.spectrum_koopmanL2CLM_of_surjective_of_isAtom [IsProbabilityMeas
   refine ⟨m, hm_pos, Subset.antisymm (spectrum_subset_roots_of_pow_eq_one hKm) fun z hz ↦ ?_⟩
   dsimp only [Set.mem_ofPred_eq] at hz
   have hz_ne : z ≠ 0 := fun hz0 ↦ by simp [hz0, hm_pos.ne'] at hz
-  let u : Lp ℂ 2 μ := ∑ j : Fin m, (z ^ (-(j.1 : ℤ))) • v j
+  let u : Lp ℂ 2 μ := ∑ j : Fin m, (z ^ (-(j.val : ℤ))) • v j
   have hu_ne : u ≠ 0 := by
     intro hu0
     let j₀ : Fin m := ⟨0, hm_pos⟩
     have hinner : ⟪v j₀, u⟫_ℂ = ((μ.real A : ℂ)) := by
       rw [inner_sum]
-      have hterm : ∀ j : Fin m, ⟪v j₀, (z ^ (-(j.1 : ℤ))) • v j⟫_ℂ =
+      have hterm : ∀ j : Fin m, ⟪v j₀, (z ^ (-(j.val : ℤ))) • v j⟫_ℂ =
           if j = j₀ then (μ.real A : ℂ) else 0 := fun j ↦ by
         rw [inner_smul_right]
         split_ifs with hjj
@@ -732,7 +734,7 @@ theorem Ergodic.spectrum_koopmanL2CLM_of_surjective_of_isAtom [IsProbabilityMeas
           simpa [j₀] using hv0.trans (congrArg (fun s ↦ (μ.real s : ℂ)) hB0)
         · have horth : ⟪v j₀, v j⟫_ℂ = 0 := by
             rw [L2.inner_indicatorConstLp_one_indicatorConstLp_one, measureReal_def,
-              show B j₀ ∩ B j = T^[j₀.1] ⁻¹' A ∩ T^[j.1] ⁻¹' A from rfl,
+              show B j₀ ∩ B j = T^[j₀.val] ⁻¹' A ∩ T^[j.val] ⁻¹' A from rfl,
               hdisj (Ne.symm hjj)]
             simp
           rw [horth, mul_zero]
@@ -742,51 +744,51 @@ theorem Ergodic.spectrum_koopmanL2CLM_of_surjective_of_isAtom [IsProbabilityMeas
     rw [hinner] at h0
     exact (ENNReal.toReal_pos hApos.ne' (measure_ne_top μ A)).ne' (Complex.ofReal_eq_zero.mp h0)
   have hKu : K u = z • u := by
-    calc K u = ∑ j : Fin m, (z ^ (-(j.1 : ℤ))) • K (v j) := by simp [u]
-      _ = ∑ j : Fin m, (z ^ (-(j.1 : ℤ))) • v (next j) :=
+    calc K u = ∑ j : Fin m, (z ^ (-(j.val : ℤ))) • K (v j) := by simp [u]
+      _ = ∑ j : Fin m, (z ^ (-(j.val : ℤ))) • v (next j) :=
         Finset.sum_congr rfl fun j _ ↦ by rw [hK_step]
-      _ = ∑ j : Fin m, (z * z ^ (-((next j).1 : ℤ))) • v (next j) := by
+      _ = ∑ j : Fin m, (z * z ^ (-((next j).val : ℤ))) • v (next j) := by
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         congr 1
-        by_cases hjm : j.1 + 1 < m
-        · have hnext : (next j).1 = j.1 + 1 := Nat.mod_eq_of_lt hjm
+        by_cases hjm : j.val + 1 < m
+        · have hnext : (next j).val = j.val + 1 := Nat.mod_eq_of_lt hjm
           rw [hnext, Nat.cast_add, Nat.cast_one, neg_add, zpow_add₀ hz_ne, zpow_neg_one,
-            mul_comm (z ^ (-(j.1 : ℤ))), ← mul_assoc, mul_inv_cancel₀ hz_ne, one_mul]
-        · have heq : j.1 + 1 = m := le_antisymm j.isLt (not_lt.mp hjm)
-          have hnext : (next j).1 = 0 := by simp [next, heq]
-          have hj_eq : (-(j.1 : ℤ)) = 1 - (m : ℤ) := by omega
+            mul_comm (z ^ (-(j.val : ℤ))), ← mul_assoc, mul_inv_cancel₀ hz_ne, one_mul]
+        · have heq : j.val + 1 = m := le_antisymm j.isLt (not_lt.mp hjm)
+          have hnext : (next j).val = 0 := by simp [next, heq]
+          have hj_eq : (-(j.val : ℤ)) = 1 - (m : ℤ) := by omega
           rw [hnext, Nat.cast_zero, neg_zero, zpow_zero, mul_one, hj_eq, sub_eq_add_neg,
             zpow_add₀ hz_ne, zpow_one, zpow_neg, zpow_natCast, hz, inv_one, mul_one]
-      _ = z • ∑ j : Fin m, (z ^ (-((next j).1 : ℤ))) • v (next j) := by
+      _ = z • ∑ j : Fin m, (z ^ (-((next j).val : ℤ))) • v (next j) := by
         rw [Finset.smul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ (smul_smul _ _ _).symm
       _ = z • u := by
         congr 1
         refine Finset.sum_bij (fun j _ ↦ next j) (fun _ _ ↦ Finset.mem_univ _)
           (fun i _ j _ hij ↦ ?_) (fun j _ ↦ ?_) (fun _ _ ↦ rfl)
-        · have hmod : (i.1 + 1) % m = (j.1 + 1) % m := congrArg Fin.val hij
+        · have hmod : (i.val + 1) % m = (j.val + 1) % m := congrArg Fin.val hij
           ext
-          rcases eq_or_ne (i.1 + 1) m with hi | hi <;>
-            rcases eq_or_ne (j.1 + 1) m with hj | hj
+          rcases eq_or_ne (i.val + 1) m with hi | hi <;>
+            rcases eq_or_ne (j.val + 1) m with hj | hj
           · omega
           · rw [hi, Nat.mod_self, Nat.mod_eq_of_lt (by omega)] at hmod; omega
           · rw [hj, Nat.mod_self, Nat.mod_eq_of_lt (by omega)] at hmod; omega
           · rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hmod; omega
-        · by_cases hj0 : j.1 = 0
+        · by_cases hj0 : j.val = 0
           · refine ⟨⟨m - 1, Nat.sub_lt hm_pos zero_lt_one⟩, Finset.mem_univ _, ?_⟩
-            ext; change (m - 1 + 1) % m = j.1
+            ext; change (m - 1 + 1) % m = j.val
             rw [Nat.sub_add_cancel hm_pos, Nat.mod_self, hj0]
-          · refine ⟨⟨j.1 - 1, by omega⟩, Finset.mem_univ _, ?_⟩
+          · refine ⟨⟨j.val - 1, by omega⟩, Finset.mem_univ _, ?_⟩
             ext
             simp only [next]
             rw [Nat.sub_add_cancel (Nat.pos_of_ne_zero hj0), Nat.mod_eq_of_lt j.isLt]
   exact mem_spectrum_of_koopmanL2CLM_eigenvalue T hT.toMeasurePreserving hu_ne hKu
 
-private lemma exists_pairwise_disjoint_iterate_preimage [IsProbabilityMeasure μ] [IsAtomless μ]
+private lemma exists_pairwise_disjoint_iterate_preimage [IsProbabilityMeasure μ] [NoAtoms μ]
     {T : X → X} (hT : Ergodic T μ) :
     ∀ N : ℕ, 0 < N →
       ∃ B : Set X, MeasurableSet B ∧ 0 < μ B ∧
-        Pairwise (Disjoint on fun j : Fin N ↦ T^[j.1] ⁻¹' B) := by
+        Pairwise (Disjoint on fun j : Fin N ↦ T^[j.val] ⁻¹' B) := by
   intro N hN
   induction N, hN using Nat.le_induction with
   | base =>
@@ -798,8 +800,8 @@ private lemma exists_pairwise_disjoint_iterate_preimage [IsProbabilityMeasure μ
       ENNReal.mul_ne_top ENNReal.ofNat_ne_top (ENNReal.natCast_ne_top N)
     have ht_pos : 0 < min (μ B) (1 / (2 * (N : ℝ≥0∞))) :=
       lt_min hBpos (ENNReal.div_pos one_ne_zero h2N_ne_top)
-    obtain ⟨D, hDm, hDB, hDt⟩ :=
-      IsAtomless.exists_subset_measure_eq hBm (min_le_left (μ B) (1 / (2 * (N : ℝ≥0∞))))
+    obtain ⟨D, hDB, hDm, hDt⟩ :=
+      NoAtoms.exists_measurable_subset_measure_eq hBm (min_le_left (μ B) (1 / (2 * (N : ℝ≥0∞))))
     have hDpos : 0 < μ D := hDt.symm ▸ ht_pos
     have hDle : μ D ≤ 1 / (2 * (N : ℝ≥0∞)) := hDt.symm ▸ min_le_right _ _
     let C : Set X := D \ T^[N] ⁻¹' D
@@ -818,20 +820,20 @@ private lemma exists_pairwise_disjoint_iterate_preimage [IsProbabilityMeasure μ
       have hD_ae : D =ᵐ[μ] T^[N] ⁻¹' D :=
         ae_eq_of_ae_subset_of_measure_ge hD_sub_ae hTD_eq.le hDm.nullMeasurableSet
           (measure_ne_top μ (T^[N] ⁻¹' D))
-      let S : Set X := ⋃ j : Fin N, T^[j.1] ⁻¹' D
+      let S : Set X := ⋃ j : Fin N, T^[j.val] ⁻¹' D
       have hSm : MeasurableSet S :=
-        MeasurableSet.iUnion fun j ↦ (hT.toMeasurePreserving.iterate j.1).measurable hDm
+        MeasurableSet.iUnion fun j ↦ (hT.toMeasurePreserving.iterate j.val).measurable hDm
       have hS_inv : T ⁻¹' S =ᵐ[μ] S := preimage_iUnion_iterate_fin_ae_eq hN_pos hD_ae.symm
       rcases hT.prob_eq_zero_or_one hSm.nullMeasurableSet hS_inv with hS0 | hS1
       · have hle : μ D ≤ μ S :=
-          measure_mono (Set.subset_iUnion (fun j : Fin N ↦ T^[j.1] ⁻¹' D) ⟨0, hN_pos⟩)
+          measure_mono (Set.subset_iUnion (fun j : Fin N ↦ T^[j.val] ⁻¹' D) ⟨0, hN_pos⟩)
         rw [hS0] at hle
         exact hDpos.not_ge hle
       · have hS_le : μ S ≤ (N : ℝ≥0∞) * μ D := by
-          calc μ S ≤ ∑ j : Fin N, μ (T^[j.1] ⁻¹' D) := measure_iUnion_fintype_le _ _
+          calc μ S ≤ ∑ j : Fin N, μ (T^[j.val] ⁻¹' D) := measure_iUnion_fintype_le _ _
             _ = ∑ _j : Fin N, μ D :=
               Finset.sum_congr rfl fun j _ ↦
-                (hT.toMeasurePreserving.iterate j.1).measure_preimage hDm.nullMeasurableSet
+                (hT.toMeasurePreserving.iterate j.val).measure_preimage hDm.nullMeasurableSet
             _ = (N : ℝ≥0∞) * μ D := by simp [Finset.sum_const]
         have hN_ne : N ≠ 0 := by omega
         have hND : (N : ℝ≥0∞) * μ D ≤ 1 / 2 := by
@@ -848,41 +850,41 @@ private lemma exists_pairwise_disjoint_iterate_preimage [IsProbabilityMeasure μ
           _ ≤ 1 / 2 := hND
         exact absurd h12 (by norm_num)
     refine ⟨C, hCm, hCpos, fun i j hij ↦ ?_⟩
-    wlog hlt : i.1 < j.1 generalizing i j
+    wlog hlt : i.val < j.val generalizing i j
     · exact (this j i hij.symm (lt_of_le_of_ne (not_lt.mp hlt) (Fin.val_ne_of_ne hij).symm)).symm
     rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp j.isLt) with hjN | hjN
-    · have hdisjB := hBdisj (i := ⟨i.1, lt_trans hlt hjN⟩) (j := ⟨j.1, hjN⟩)
+    · have hdisjB := hBdisj (i := ⟨i.val, lt_trans hlt hjN⟩) (j := ⟨j.val, hjN⟩)
         (Fin.ne_of_val_ne hlt.ne)
       exact hdisjB.mono ((Set.preimage_mono Set.sdiff_subset).trans (Set.preimage_mono hDB))
         ((Set.preimage_mono Set.sdiff_subset).trans (Set.preimage_mono hDB))
-    · by_cases hi0 : i.1 = 0
-      · have hiC : T^[i.1] ⁻¹' C = C := by simp [hi0]
-        have hjC : T^[j.1] ⁻¹' C ⊆ T^[N] ⁻¹' D := by
+    · by_cases hi0 : i.val = 0
+      · have hiC : T^[i.val] ⁻¹' C = C := by simp [hi0]
+        have hjC : T^[j.val] ⁻¹' C ⊆ T^[N] ⁻¹' D := by
           rw [hjN]
           exact Set.preimage_mono Set.sdiff_subset
-        change Disjoint (T^[i.1] ⁻¹' C) (T^[j.1] ⁻¹' C)
+        change Disjoint (T^[i.val] ⁻¹' C) (T^[j.val] ⁻¹' C)
         rw [hiC]
         exact disjoint_sdiff_self_left.mono_right hjC
-      · have hk_pos : 0 < N - i.1 := by omega
-        have hk_lt : N - i.1 < N := by omega
-        have hdisjB := hBdisj (i := ⟨0, hN_pos⟩) (j := ⟨N - i.1, hk_lt⟩)
-          (Fin.ne_of_val_ne (show (0 : ℕ) ≠ N - i.1 by omega))
-        have hdisjC : Disjoint C (T^[N - i.1] ⁻¹' C) :=
+      · have hk_pos : 0 < N - i.val := by omega
+        have hk_lt : N - i.val < N := by omega
+        have hdisjB := hBdisj (i := ⟨0, hN_pos⟩) (j := ⟨N - i.val, hk_lt⟩)
+          (Fin.ne_of_val_ne (show (0 : ℕ) ≠ N - i.val by omega))
+        have hdisjC : Disjoint C (T^[N - i.val] ⁻¹' C) :=
           hdisjB.mono (Set.sdiff_subset.trans hDB)
             (Set.preimage_mono (Set.sdiff_subset.trans hDB))
-        have hj_eq : T^[j.1] ⁻¹' C = T^[i.1] ⁻¹' (T^[N - i.1] ⁻¹' C) := by
+        have hj_eq : T^[j.val] ⁻¹' C = T^[i.val] ⁻¹' (T^[N - i.val] ⁻¹' C) := by
           ext x
           simp only [Set.mem_preimage]
-          conv_lhs => rw [hjN, show N = (N - i.1) + i.1 by omega, Function.iterate_add_apply]
-        change Disjoint (T^[i.1] ⁻¹' C) (T^[j.1] ⁻¹' C)
+          conv_lhs => rw [hjN, show N = (N - i.val) + i.val by omega, Function.iterate_add_apply]
+        change Disjoint (T^[i.val] ⁻¹' C) (T^[j.val] ⁻¹' C)
         rw [hj_eq]
-        exact hdisjC.preimage (T^[i.1])
+        exact hdisjC.preimage (T^[i.val])
 
 /-- For an ergodic measure-preserving transformation `T` on an atomless probability space `(X, μ)`,
 the entire unit circle `Metric.sphere (0 : ℂ) 1` lies in the approximate point spectrum (hence the
 spectrum) of `koopmanL2CLM T hT.toMeasurePreserving`, even without assuming surjectivity. -/
-theorem Ergodic.sphere_subset_approximatePointSpectrum_koopmanL2CLM_of_isAtomless
-    [IsProbabilityMeasure μ] [IsAtomless μ] {T : X → X} (hT : Ergodic T μ) :
+theorem Ergodic.sphere_subset_approximatePointSpectrum_koopmanL2CLM_of_noAtoms
+    [IsProbabilityMeasure μ] [NoAtoms μ] {T : X → X} (hT : Ergodic T μ) :
     Metric.sphere (0 : ℂ) 1 ⊆
       (koopmanL2CLM T hT.toMeasurePreserving).approximatePointSpectrum := by
   let K := koopmanL2CLM T hT.toMeasurePreserving
@@ -1008,8 +1010,8 @@ theorem Ergodic.sphere_subset_approximatePointSpectrum_koopmanL2CLM_of_isAtomles
 
 /-- When `T : X → X` is ergodic on an atomless probability space `(X, μ)` and `koopmanL2CLM` is
 surjective, its spectrum equals the unit circle `Metric.sphere (0 : ℂ) 1`. -/
-theorem Ergodic.spectrum_koopmanL2CLM_of_surjective_of_isAtomless [IsProbabilityMeasure μ]
-    [IsAtomless μ] {T : X → X} (hT : Ergodic T μ)
+theorem Ergodic.spectrum_koopmanL2CLM_of_surjective_of_noAtoms [IsProbabilityMeasure μ]
+    [NoAtoms μ] {T : X → X} (hT : Ergodic T μ)
     (hsurj : Function.Surjective (koopmanL2CLM T hT.toMeasurePreserving)) :
     spectrum ℂ (koopmanL2CLM T hT.toMeasurePreserving) = Metric.sphere (0 : ℂ) 1 := by
   let e : Lp ℂ 2 μ ≃ₗᵢ[ℂ] Lp ℂ 2 μ :=
@@ -1020,7 +1022,7 @@ theorem Ergodic.spectrum_koopmanL2CLM_of_surjective_of_isAtomless [IsProbability
   have hunit : koopmanL2CLM T hT.toMeasurePreserving ∈ unitary (Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) :=
     hu ▸ u.property
   exact Subset.antisymm (spectrum.subset_circle_of_unitary hunit)
-    ((Ergodic.sphere_subset_approximatePointSpectrum_koopmanL2CLM_of_isAtomless hT).trans
+    ((Ergodic.sphere_subset_approximatePointSpectrum_koopmanL2CLM_of_noAtoms hT).trans
       (koopmanL2CLM T hT.toMeasurePreserving).approximatePointSpectrum_subset_spectrum)
 
 /-- **Ergodic Koopman spectrum trichotomy**: for any ergodic transformation `T` on a probability
@@ -1038,8 +1040,8 @@ theorem Ergodic.spectrum_koopmanL2CLM_trichotomy [IsProbabilityMeasure μ] {T : 
   · by_cases hatom : ∃ A : Set X, μ.IsAtom A
     · obtain ⟨A, hA⟩ := hatom
       exact Or.inr (Or.inr (Ergodic.spectrum_koopmanL2CLM_of_surjective_of_isAtom hT hsurj hA))
-    · have : IsAtomless μ := isAtomless_iff_forall_not_isAtom.mpr (not_exists.mp hatom)
-      exact Or.inr (Or.inl (Ergodic.spectrum_koopmanL2CLM_of_surjective_of_isAtomless hT hsurj))
+    · have : NoAtoms μ := (noAtoms_iff μ).mpr (not_exists.mp hatom)
+      exact Or.inr (Or.inl (Ergodic.spectrum_koopmanL2CLM_of_surjective_of_noAtoms hT hsurj))
   · exact Or.inl (Ergodic.spectrum_koopmanL2CLM_of_not_surjective hT hsurj)
 
 /-- For any ergodic probability-preserving map, `1` lies in the complex `L²` Koopman spectrum. -/
@@ -1080,8 +1082,8 @@ theorem Ergodic.inv_mem_spectrum_koopmanL2CLM_of_surjective [IsProbabilityMeasur
     rw [hm] at hc ⊢
     dsimp only [Set.mem_ofPred_eq] at hc ⊢
     rw [inv_pow, hc, inv_one]
-  · have : IsAtomless μ := isAtomless_iff_forall_not_isAtom.mpr (not_exists.mp hatom)
-    rw [Ergodic.spectrum_koopmanL2CLM_of_surjective_of_isAtomless hT hsurj] at hc ⊢
+  · have : NoAtoms μ := (noAtoms_iff μ).mpr (not_exists.mp hatom)
+    rw [Ergodic.spectrum_koopmanL2CLM_of_surjective_of_noAtoms hT hsurj] at hc ⊢
     rw [Metric.mem_sphere, dist_zero_right] at hc ⊢
     rw [norm_inv, hc, inv_one]
 
@@ -1095,31 +1097,32 @@ namespace AddCircle
 
 open MeasureTheory
 
-/-- Normalized Haar measure `AddCircle.haarAddCircle` on `AddCircle p` (`0 < p`) is atomless. -/
-theorem isAtomless_haarAddCircle {p : ℝ} [hp : Fact (0 < p)] :
-    IsAtomless (@AddCircle.haarAddCircle p hp) := by
-  refine isAtomless_iff_nullSingletonClass.mpr ⟨fun x ↦ ?_⟩
-  have hmp := @AddCircle.measurePreserving_mk p hp 0
-  have hvol : (volume : Measure (AddCircle p)) =
-      ENNReal.ofReal p • (@AddCircle.haarAddCircle p hp) := AddCircle.volume_eq_smul_haarAddCircle
-  have hsing_vol : (volume : Measure (AddCircle p)) {x} = 0 := by
-    rw [← hmp.map_eq, Measure.map_apply AddCircle.measurable_mk' (measurableSet_singleton x),
-      Measure.restrict_apply (AddCircle.measurable_mk' (measurableSet_singleton x))]
-    have hcount : ((((↑) : ℝ → AddCircle p) ⁻¹' {x}) ∩ Set.Ioc 0 (0 + p)).Subsingleton := by
-      rintro a ⟨ha, haI⟩ b ⟨hb, hbI⟩
-      obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.mp <|
-        QuotientAddGroup.eq_iff_sub_mem.mp (ha.trans hb.symm)
-      rcases lt_trichotomy k 0 with hk_neg | rfl | hk_pos
-      · have hle : (k : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hk_neg
-        have hmul : k • p ≤ -p := by rw [zsmul_eq_mul]; nlinarith [hp.out]
-        linarith [haI.1, haI.2, hbI.1, hbI.2]
-      · simp at hk; exact sub_eq_zero.mp hk.symm
-      · have hge : (1 : ℝ) ≤ k := by exact_mod_cast Int.add_one_le_of_lt hk_pos
-        have hmul : p ≤ k • p := by rw [zsmul_eq_mul]; nlinarith [hp.out]
-        linarith [haI.1, haI.2, hbI.1, hbI.2]
-    exact hcount.countable.measure_zero volume
-  rw [hvol, smul_apply, smul_eq_mul, mul_eq_zero] at hsing_vol
-  exact hsing_vol.resolve_left (ENNReal.ofReal_pos.mpr hp.out).ne'
+/-- Normalized Haar measure `AddCircle.haarAddCircle` on `AddCircle p` (`0 < p`) has no atoms. -/
+theorem noAtoms_haarAddCircle {p : ℝ} [hp : Fact (0 < p)] :
+    NoAtoms (@AddCircle.haarAddCircle p hp) := by
+  have : NullSingletonClass (@AddCircle.haarAddCircle p hp) := ⟨fun x ↦ by
+    have hmp := @AddCircle.measurePreserving_mk p hp 0
+    have hvol : (volume : Measure (AddCircle p)) =
+        ENNReal.ofReal p • (@AddCircle.haarAddCircle p hp) := AddCircle.volume_eq_smul_haarAddCircle
+    have hsing_vol : (volume : Measure (AddCircle p)) {x} = 0 := by
+      rw [← hmp.map_eq, Measure.map_apply AddCircle.measurable_mk' (measurableSet_singleton x),
+        Measure.restrict_apply (AddCircle.measurable_mk' (measurableSet_singleton x))]
+      have hcount : ((((↑) : ℝ → AddCircle p) ⁻¹' {x}) ∩ Set.Ioc 0 (0 + p)).Subsingleton := by
+        rintro a ⟨ha, haI⟩ b ⟨hb, hbI⟩
+        obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.mp <|
+          QuotientAddGroup.eq_iff_sub_mem.mp (ha.trans hb.symm)
+        rcases lt_trichotomy k 0 with hk_neg | rfl | hk_pos
+        · have hle : (k : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hk_neg
+          have hmul : k • p ≤ -p := by rw [zsmul_eq_mul]; nlinarith [hp.out]
+          linarith [haI.1, haI.2, hbI.1, hbI.2]
+        · simp at hk; exact sub_eq_zero.mp hk.symm
+        · have hge : (1 : ℝ) ≤ k := by exact_mod_cast Int.add_one_le_of_lt hk_pos
+          have hmul : p ≤ k • p := by rw [zsmul_eq_mul]; nlinarith [hp.out]
+          linarith [haI.1, haI.2, hbI.1, hbI.2]
+      exact hcount.countable.measure_zero volume
+    rw [hvol, smul_apply, smul_eq_mul, mul_eq_zero] at hsing_vol
+    exact hsing_vol.resolve_left (ENNReal.ofReal_pos.mpr hp.out).ne'⟩
+  exact (noAtoms_iff _).mpr fun s ↦ Measure.not_isAtom_of_nullSingletonClass s
 
 end AddCircle
 
@@ -1310,8 +1313,8 @@ theorem irrationalRotation_koopmanL2CLM_spectrum_eq_sphere :
       (coeFn_koopmanL2 (-a + ·) _ φ)).trans ?_
     filter_upwards with x
     simp
-  have : IsAtomless (@AddCircle.haarAddCircle 1 hp) := AddCircle.isAtomless_haarAddCircle
-  exact Ergodic.spectrum_koopmanL2CLM_of_surjective_of_isAtomless hErg hsurj
+  have : NoAtoms (@AddCircle.haarAddCircle 1 hp) := AddCircle.noAtoms_haarAddCircle
+  exact Ergodic.spectrum_koopmanL2CLM_of_surjective_of_noAtoms hErg hsurj
 
 end SpectrumWitnesses
 

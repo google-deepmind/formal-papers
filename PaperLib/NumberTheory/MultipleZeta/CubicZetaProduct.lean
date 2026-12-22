@@ -50,6 +50,11 @@ on $\mathbb{C}$ together with its real restriction on $\mathbb{R}$.
   simplicity of every zero
 - `MultipleZeta.exp_neg_five_mul_le_norm_cubicZetaGen`: lower bound
   $\exp(-5N) \le \|\Phi(t)\|$ on circles $\|t\| = (N + 1/2)^3$ for $N \ge 1$
+
+## References
+
+* Ce Xu, Jianqiang Zhao, *On Some Unramified Families of Motivic Euler Sums*, arXiv:2309.06925
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,28 +160,28 @@ private theorem strictMono_perm_eq_one {l : ℕ} {τ : Equiv.Perm (Fin l)}
 
 private theorem sum_strictAnti_prod_le_pow_div_factorial (m l : ℕ) (a : ℕ → ℝ)
     (ha : ∀ j, 0 ≤ a j) :
-    ∑ u : {u : Fin l → Fin m // StrictAnti u}, ∏ i : Fin l, a (u.1 i : ℕ) ≤
+    ∑ u : {u : Fin l → Fin m // StrictAnti u}, ∏ i : Fin l, a (u.val i : ℕ) ≤
       (∑ j ∈ Finset.range m, a j) ^ l / (l.factorial : ℝ) := by
   rw [le_div_iff₀ (by positivity : (0 : ℝ) < (l.factorial : ℝ))]
   let Φ : Equiv.Perm (Fin l) × {u : Fin l → Fin m // StrictAnti u} → (Fin l → Fin m) :=
-    fun p i ↦ p.2.1 (p.1 i)
+    fun p i ↦ p.2.val (p.1 i)
   have hΦ_inj : Function.Injective Φ := by
     rintro ⟨σ₁, u₁⟩ ⟨σ₂, u₂⟩ hEq
     let τ : Equiv.Perm (Fin l) := σ₁.symm.trans σ₂
-    have hrel : ∀ i, u₁.1 i = u₂.1 (τ i) := fun i ↦ by
+    have hrel : ∀ i, u₁.val i = u₂.val (τ i) := fun i ↦ by
       simpa [τ, Φ] using congrFun hEq (σ₁.symm i)
-    have hrel' : ∀ i, u₂.1 i = u₁.1 (τ.symm i) := fun i ↦ by
+    have hrel' : ∀ i, u₂.val i = u₁.val (τ.symm i) := fun i ↦ by
       simpa using (hrel (τ.symm i)).symm
     have hτ : StrictMono τ := fun i j hij ↦ by
       by_contra hnot
-      have h2 : u₂.1 (τ i) ≤ u₂.1 (τ j) := u₂.2.antitone (not_lt.mp hnot)
+      have h2 : u₂.val (τ i) ≤ u₂.val (τ j) := u₂.property.antitone (not_lt.mp hnot)
       rw [← hrel i, ← hrel j] at h2
-      exact not_lt_of_ge h2 (u₁.2 hij)
+      exact not_lt_of_ge h2 (u₁.property hij)
     have hτ' : StrictMono τ.symm := fun i j hij ↦ by
       by_contra hnot
-      have h2 : u₁.1 (τ.symm i) ≤ u₁.1 (τ.symm j) := u₁.2.antitone (not_lt.mp hnot)
+      have h2 : u₁.val (τ.symm i) ≤ u₁.val (τ.symm j) := u₁.property.antitone (not_lt.mp hnot)
       rw [← hrel' i, ← hrel' j] at h2
-      exact not_lt_of_ge h2 (u₂.2 hij)
+      exact not_lt_of_ge h2 (u₂.property hij)
     have hτ1 : τ = 1 := strictMono_perm_eq_one hτ hτ'
     have hσ : σ₁ = σ₂ := Equiv.ext fun i ↦ by
       have hi : τ (σ₁ i) = σ₁ i := by simp [hτ1]
@@ -184,7 +189,7 @@ private theorem sum_strictAnti_prod_le_pow_div_factorial (m l : ℕ) (a : ℕ �
     have hu : u₁ = u₂ := Subtype.ext (funext fun i ↦ by simpa [hτ1] using hrel i)
     exact Prod.ext hσ hu
   have hmul :
-      (∑ u : {u : Fin l → Fin m // StrictAnti u}, ∏ i : Fin l, a (u.1 i : ℕ)) *
+      (∑ u : {u : Fin l → Fin m // StrictAnti u}, ∏ i : Fin l, a (u.val i : ℕ)) *
           (l.factorial : ℝ) =
         ∑ p : Equiv.Perm (Fin l) × {u : Fin l → Fin m // StrictAnti u},
           ∏ i : Fin l, a (Φ p i : ℕ) := by
@@ -192,8 +197,8 @@ private theorem sum_strictAnti_prod_le_pow_div_factorial (m l : ℕ) (a : ℕ �
     have hinner :
         ∀ σ : Equiv.Perm (Fin l),
           (∑ u : {u : Fin l → Fin m // StrictAnti u}, ∏ i : Fin l, a (Φ (σ, u) i : ℕ)) =
-            ∑ u : {u : Fin l → Fin m // StrictAnti u}, ∏ i : Fin l, a (u.1 i : ℕ) :=
-      fun σ ↦ Finset.sum_congr rfl fun u _ ↦ Equiv.prod_comp σ fun j ↦ a (u.1 j : ℕ)
+            ∑ u : {u : Fin l → Fin m // StrictAnti u}, ∏ i : Fin l, a (u.val i : ℕ) :=
+      fun σ ↦ Finset.sum_congr rfl fun u _ ↦ Equiv.prod_comp σ fun j ↦ a (u.val j : ℕ)
     simp_rw [hinner, Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin,
       nsmul_eq_mul, mul_comm]
   rw [hmul]
@@ -252,12 +257,13 @@ private theorem sum_inv_cube_le_two (m : ℕ) :
 private theorem multipleHarmonic_replicate_three_eq (m l : ℕ) :
     multipleHarmonic m (List.replicate l (SignedIndex.pos 3)) =
       ∑ u : {u : Fin l → Fin m // StrictAnti u},
-        ∏ i : Fin l, (1 : ℝ) / (((u.1 i : ℕ) + 1 : ℝ) ^ 3) := by
+        ∏ i : Fin l, (1 : ℝ) / (((u.val i : ℕ) + 1 : ℝ) ^ 3) := by
   rw [multipleHarmonic_def]
   let e : {k : Fin (List.replicate l (SignedIndex.pos 3)).length → Fin m // StrictAnti k} ≃
       {u : Fin l → Fin m // StrictAnti u} :=
-    { toFun := fun k ↦ ⟨fun i ↦ k.1 (i.cast (List.length_replicate).symm), fun _ _ h ↦ k.2 h⟩
-      invFun := fun u ↦ ⟨fun i ↦ u.1 (i.cast List.length_replicate), fun _ _ h ↦ u.2 h⟩
+    { toFun := fun k ↦ ⟨fun i ↦ k.val (i.cast
+        (List.length_replicate).symm), fun _ _ h ↦ k.property h⟩
+      invFun := fun u ↦ ⟨fun i ↦ u.val (i.cast List.length_replicate), fun _ _ h ↦ u.property h⟩
       left_inv := fun _ ↦ Subtype.ext (funext fun _ ↦ rfl)
       right_inv := fun _ ↦ Subtype.ext (funext fun _ ↦ rfl) }
   rw [Fintype.sum_equiv e]
@@ -280,9 +286,9 @@ private theorem multipleHarmonic_replicate_three_le (m l : ℕ) :
     pow_le_pow_left₀ (Finset.sum_nonneg fun _ _ ↦ by positivity) (sum_inv_cube_le_two m) l
   have hconv :
       (∑ u : {u : Fin l → Fin m // StrictAnti u},
-          ∏ i : Fin l, (1 : ℝ) / (((u.1 i : ℕ) + 1 : ℝ) ^ 3)) =
+          ∏ i : Fin l, (1 : ℝ) / (((u.val i : ℕ) + 1 : ℝ) ^ 3)) =
         ∑ u : {u : Fin l → Fin m // StrictAnti u},
-          ∏ i : Fin l, (1 : ℝ) / ((((u.1 i : ℕ) + 1 : ℕ) : ℝ) ^ 3) :=
+          ∏ i : Fin l, (1 : ℝ) / ((((u.val i : ℕ) + 1 : ℕ) : ℝ) ^ 3) :=
     Finset.sum_congr rfl fun _ _ ↦ Finset.prod_congr rfl fun _ _ ↦ by push_cast; rfl
   rw [hconv]
   exact h1.trans (div_le_div_of_nonneg_right h2 (by positivity))
@@ -997,11 +1003,11 @@ theorem exp_neg_five_mul_le_norm_cubicZetaGen {N : ℕ} (hN : 1 ≤ N) {t : ℂ}
     have h8e : (8 : ℝ) ≤ Real.exp 3 := by
       have h2e : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
       have h := pow_le_pow_left₀ (by norm_num) h2e 3
-      rw [← Real.exp_nat_mul] at h
+      rw [← Real.exp_natCast_mul] at h
       norm_num at h
       exact h
     have hpow := pow_le_pow_left₀ (by norm_num) h8e N
-    rw [← Real.exp_nat_mul] at hpow
+    rw [← Real.exp_natCast_mul] at hpow
     simpa [mul_comm] using hpow
   have h8inv : Real.exp (-3 * (N : ℝ)) ≤ ((8 : ℝ) ^ N)⁻¹ := by
     rw [show (-3 * (N : ℝ)) = -(3 * (N : ℝ)) by ring, Real.exp_neg]

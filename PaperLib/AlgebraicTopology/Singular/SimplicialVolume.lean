@@ -24,9 +24,10 @@ spheres, and positive-dimensional tori:
 
 1. **Compact $0$-manifolds and $S^0$**: every Hausdorff $0$-manifold $D$ (modeled on a
    $0$-dimensional real normed space $E$) carries the discrete topology, is finite when compact,
-   admits a canonical homological orientation `ofFinrankEqZero`, and satisfies $\|D\| = |D|$ for
-   every homological orientation $o$. Specializing to $S^0 \subseteq \mathbb{R}$ gives the explicit
-   non-vanishing witness $\|S^0\| = 2 > 0$.
+   admits homological orientations via `TauCeti.HomologicalOrientation.ofTotallyDisconnectedSpace`
+   and `TauCeti.localOrientationOfZeroDimChart`, and satisfies $\|D\| = |D|$ for every homological
+   orientation $o$. Specializing to $S^0 \subseteq \mathbb{R}$ gives the explicit non-vanishing
+   witness $\|S^0\| = 2 > 0$.
 2. **Positive-dimensional spheres ($n \ge 1$)**: for every $m \in \mathbb{N}$ and any real normed
    space $F$ of dimension $(m + 1) + 1$, the unit sphere
    $S^{m + 1} = \mathrm{sphere}(0, 1) \subseteq F$ admits homological orientations
@@ -41,11 +42,10 @@ spheres, and positive-dimensional tori:
 
 ## Main declarations
 
-* `TauCeti.HomologicalOrientation.ofFinrankEqZero`,
-  `TauCeti.HomologicalOrientation.discreteTopology_of_finrank_eq_zero`,
+* `TauCeti.HomologicalOrientation.discreteTopology_of_finrank_eq_zero`,
   `TauCeti.HomologicalOrientation.finite_of_finrank_eq_zero`, and
   `TauCeti.HomologicalOrientation.simplicialVolume_of_finrank_eq_zero`: discrete topology,
-  finiteness, canonical orientation, and exact evaluation $\|D\| = |D|$ in dimension $0$.
+  finiteness, and exact evaluation $\|D\| = |D|$ in dimension $0$.
 * `TauCeti.HomologicalOrientation.sphereZeroHomologicalOrientation`,
   `TauCeti.HomologicalOrientation.simplicialVolume_sphere_zero`, and
   `TauCeti.HomologicalOrientation.simplicialVolume_sphere_zero_pos`: $\|S^0\| = 2 > 0$.
@@ -91,144 +91,6 @@ private theorem ιHomology₀_coeff_naturality (X : SSet.{0}) {R₁ R₂ : Modul
   rw [SSet.ιHomology₀_def, SSet.ιHomology₀_def, Category.assoc,
     HomologicalComplex.homologyπ_naturality φ 0, ← Category.assoc, hcyc, Category.assoc]
 
-private theorem ιHomology₀_singularHomologyπ_pair_map
-    {P Q : TopPair.{0}} (R : ModuleCat.{0} ℤ) (f : P ⟶ Q)
-    (σP : (TopPair.toSSetPair.obj P).right _⦋0⦌) (σQ : (TopPair.toSSetPair.obj Q).right _⦋0⦌)
-    (hσ : (TopPair.toSSetPair.map f).right.app (Opposite.op ⦋0⦌) σP = σQ) :
-    SSet.ιHomology₀ R σP ≫ P.singularHomologyπ R 0 ≫ TopPair.singularHomologyMap f R 0 =
-      SSet.ιHomology₀ R σQ ≫ Q.singularHomologyπ R 0 := by
-  have hnat := SSetPair.homologyπ_naturality (TopPair.toSSetPair.map f) R 0
-  have hsec : SSet.ιHomology₀ R σP ≫ SSet.homologyMap (TopPair.toSSetPair.map f).right R 0 =
-      SSet.ιHomology₀ R σQ := (SSet.ιHomology₀_homologyMap R _ σP).trans (congrArg _ hσ)
-  exact (congrArg (SSet.ιHomology₀ R σP ≫ ·) hnat.symm).trans
-    ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ Q.singularHomologyπ R 0) hsec))
-
-private theorem section_singularHomologyπ_complSingleton_eq
-    {D E : Type} [TopologicalSpace D] [T2Space D]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    (φ : OpenPartialHomeomorph D E) {x : D} (hx : x ∈ φ.source) (hE : finrank ℝ E = 0) :
-    let R := ModuleCat.of ℤ (ULift.{0} ℤ)
-    let πx : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 0).obj R).obj (TopCat.of D) ⟶
-        localHomology (A := ModuleCat.{0} ℤ) R ({x} : Set D) 0 :=
-      (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of D))).singularHomologyπ (C := ModuleCat.{0} ℤ) R 0
-    πx.hom ((singularHomology₀Section R (X := TopCat.of D) x).hom 1) =
-      (singularHomologyComplSingletonIsoOfFinrankEqZero R φ hx hE).inv.hom 1 := by
-  intro R πx
-  let PD := TopPair.ofSubset ({x}ᶜ : Set (TopCat.of D))
-  let PE := TopPair.ofSubset ({φ x}ᶜ : Set (TopCat.of E))
-  let Psrc := TopPair.interPair (X := TopCat.of D) φ.source {x}ᶜ
-  let Ptgt := TopPair.interPair (X := TopCat.of E) φ.target {φ x}ᶜ
-  let excM : Psrc ⟶ PD := TopPair.excisionMap (X := TopCat.of D) φ.source {x}ᶜ
-  let excE : Ptgt ⟶ PE := TopPair.excisionMap (X := TopCat.of E) φ.target {φ x}ᶜ
-  let hmem_iff : ∀ z : TopCat.of φ.source,
-      z ∈ (Subtype.val ⁻¹' {x}ᶜ : Set (TopCat.of φ.source)) ↔
-        φ.toHomeomorphSourceTarget z ∈
-          (Subtype.val ⁻¹' {φ x}ᶜ : Set (TopCat.of φ.target)) :=
-    fun z ↦ (φ.injOn.eq_iff z.2 hx).not.symm
-  let isoST : Psrc ⟶ Ptgt := (TopPair.ofSubsetIso (X := TopCat.of φ.source)
-    (Y := TopCat.of φ.target) φ.toHomeomorphSourceTarget hmem_iff).hom
-  let σD : (TopPair.toSSetPair.obj PD).right _⦋0⦌ :=
-    (TopCat.toSSetObj₀Equiv (X := TopCat.of D)).symm x
-  let σE : (TopPair.toSSetPair.obj PE).right _⦋0⦌ :=
-    (TopCat.toSSetObj₀Equiv (X := TopCat.of E)).symm (φ x)
-  let σSrc : (TopPair.toSSetPair.obj Psrc).right _⦋0⦌ :=
-    (TopCat.toSSetObj₀Equiv (X := TopCat.of φ.source)).symm ⟨x, hx⟩
-  let σTgt : (TopPair.toSSetPair.obj Ptgt).right _⦋0⦌ :=
-    (TopCat.toSSetObj₀Equiv (X := TopCat.of φ.target)).symm ⟨φ x, φ.map_source hx⟩
-  have hfst_M : TopPair.Hom.fst excM = TopCat.ofHom (ContinuousMap.subtypeVal φ.source) :=
-    TopCat.ext fun z ↦ TopPair.excisionMap_fst_apply _ _ z
-  have hfst_ST : TopPair.Hom.fst isoST =
-      (TopCat.ofHom (φ.toHomeomorphSourceTarget : C(φ.source, φ.target)) : Psrc.fst ⟶ Ptgt.fst) :=
-    TopCat.ext fun z ↦
-      (congrArg (fun k ↦ TopPair.Hom.fst k z)
-        (TopPair.ofSubsetIso_hom (X := TopCat.of φ.source) (Y := TopCat.of φ.target)
-          φ.toHomeomorphSourceTarget hmem_iff)).trans
-        (TopPair.ofSubsetMap_fst_apply _ _ z)
-  have hfst_E : TopPair.Hom.fst excE = TopCat.ofHom (ContinuousMap.subtypeVal φ.target) :=
-    TopCat.ext fun z ↦ TopPair.excisionMap_fst_apply _ _ z
-  have hpair_M := ιHomology₀_singularHomologyπ_pair_map R excM σSrc σD (by
-    rw [TopPair.toSSetPair_map_right, hfst_M]
-    exact TopCat.toSSet_map_app_toSSetObj₀Equiv_symm
-      (TopCat.ofHom (ContinuousMap.subtypeVal φ.source)) ⟨x, hx⟩)
-  have hpair_ST := ιHomology₀_singularHomologyπ_pair_map R isoST σSrc σTgt (by
-    rw [TopPair.toSSetPair_map_right, hfst_ST]
-    exact TopCat.toSSet_map_app_toSSetObj₀Equiv_symm
-      (TopCat.ofHom (φ.toHomeomorphSourceTarget : C(φ.source, φ.target))) ⟨x, hx⟩)
-  have hpair_E := ιHomology₀_singularHomologyπ_pair_map R excE σTgt σE (by
-    rw [TopPair.toSSetPair_map_right, hfst_E]
-    exact TopCat.toSSet_map_app_toSSetObj₀Equiv_symm
-      (TopCat.ofHom (ContinuousMap.subtypeVal φ.target)) ⟨φ x, φ.map_source hx⟩)
-  have hchart_comm : TopPair.singularHomologyMap excM R 0 ≫
-      (singularHomologyComplSingletonIsoOfChart R φ hx 0).hom =
-      TopPair.singularHomologyMap isoST R 0 ≫ TopPair.singularHomologyMap excE R 0 :=
-    singularHomologyMap_excisionMap_comp_singularHomologyComplSingletonIsoOfChart_hom R φ hx 0
-  have hcat : SSet.ιHomology₀ R σD ≫ PD.singularHomologyπ R 0 =
-      (singularHomologyComplSingletonIsoOfFinrankEqZero R φ hx hE).inv := by
-    rw [singularHomologyComplSingletonIsoOfFinrankEqZero_inv,
-      ← cancel_mono (singularHomologyComplSingletonIsoOfChart R φ hx 0).hom]
-    have hlhs : (SSet.ιHomology₀ R σD ≫ PD.singularHomologyπ R 0) ≫
-        (singularHomologyComplSingletonIsoOfChart R φ hx 0).hom =
-        SSet.ιHomology₀ R σE ≫ PE.singularHomologyπ R 0 := by
-      rw [← hpair_M, Category.assoc, Category.assoc, hchart_comm,
-        reassoc_of% hpair_ST]
-      exact hpair_E
-    rw [hlhs]
-    let πE_inv : (TopPair.toSSetPair.obj PE).right.homology R 0 ⟶ PD.singularHomology R 0 :=
-      PE.singularHomologyπ R 0 ≫ (singularHomologyComplSingletonIsoOfChart R φ hx 0).inv
-    have hπE_hom : πE_inv ≫ (singularHomologyComplSingletonIsoOfChart R φ hx 0).hom =
-        PE.singularHomologyπ R 0 := by
-      dsimp only [πE_inv]; rw [Category.assoc, Iso.inv_hom_id, Category.comp_id]
-    have hsecE : singularHomology₀Section R (X := PE.fst) (φ x) =
-        SSet.ιHomology₀ R (X := (TopPair.toSSetPair.obj PE).right) σE :=
-      singularHomology₀Section_def R (X := PE.fst) (φ x)
-    have hrhs_eq :
-        (singularHomology₀Section R (X := PE.fst) (φ x) ≫ PE.singularHomologyπ R 0 ≫
-          (singularHomologyComplSingletonIsoOfChart R φ hx 0).inv) ≫
-          (singularHomologyComplSingletonIsoOfChart R φ hx 0).hom =
-        (SSet.ιHomology₀ R σE ≫ πE_inv) ≫
-          (singularHomologyComplSingletonIsoOfChart R φ hx 0).hom :=
-      congrArg (fun k ↦ (k ≫ πE_inv) ≫ (singularHomologyComplSingletonIsoOfChart R φ hx 0).hom)
-        hsecE
-    rw [hrhs_eq, Category.assoc, hπE_hom]
-  have happ := congrArg (fun g : R ⟶ PD.singularHomology R 0 ↦ g.hom 1) hcat
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at happ
-  have hsecD : singularHomology₀Section R (X := TopCat.of D) x =
-      SSet.ιHomology₀ R (X := TopCat.toSSet.obj (TopCat.of D)) σD :=
-    singularHomology₀Section_def R (X := TopCat.of D) x
-  rw [hsecD]; exact happ
-
-private theorem section_singularHomologyπ_complSingleton_of_ne
-    {D : Type} [TopologicalSpace D] (R : ModuleCat.{0} ℤ) {x y : D} (hyx : y ≠ x) (v : R) :
-    let πx : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 0).obj R).obj (TopCat.of D) ⟶
-        localHomology (A := ModuleCat.{0} ℤ) R ({x} : Set D) 0 :=
-      (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of D))).singularHomologyπ (C := ModuleCat.{0} ℤ) R 0
-    πx.hom ((singularHomology₀Section R (X := TopCat.of D) y).hom v) = 0 := by
-  intro πx
-  let PD := TopPair.ofSubset ({x}ᶜ : Set (TopCat.of D))
-  let σD : (TopPair.toSSetPair.obj PD).right _⦋0⦌ :=
-    (TopCat.toSSetObj₀Equiv (X := TopCat.of D)).symm y
-  let σSub : (TopPair.toSSetPair.obj PD).left _⦋0⦌ :=
-    (TopCat.toSSetObj₀Equiv (X := TopCat.of ({x}ᶜ : Set D))).symm ⟨y, hyx⟩
-  have hsec_map :
-      SSet.ιHomology₀ R σD =
-        SSet.ιHomology₀ R σSub ≫ SSet.homologyMap (TopPair.toSSetPair.obj PD).hom R 0 := by
-    rw [SSet.ιHomology₀_homologyMap]
-    exact congrArg (SSet.ιHomology₀ R)
-      (TopCat.toSSet_map_app_toSSetObj₀Equiv_symm
-        (TopCat.ofHom (ContinuousMap.subtypeVal ({x}ᶜ : Set D))) ⟨y, hyx⟩).symm
-  have hzero_cat : SSet.ιHomology₀ R σD ≫ PD.singularHomologyπ R 0 = 0 := by
-    rw [hsec_map, Category.assoc, (TopPair.toSSetPair.obj PD).homologyMap_hom_homologyπ R 0,
-      comp_zero]
-  have happ := congrArg (fun g : R ⟶ PD.singularHomology R 0 ↦ g.hom v) hzero_cat
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_zero,
-    LinearMap.zero_apply] at happ
-  have hsecD :
-      singularHomology₀Section R (X := TopCat.of D) y =
-        SSet.ιHomology₀ R (X := TopCat.toSSet.obj (TopCat.of D)) σD :=
-    singularHomology₀Section_def R (X := TopCat.of D) y
-  rw [hsecD]
-  exact happ
-
 private theorem finsupp_sum_section_eq {X : TopCat.{0}} [Fintype X] [DiscreteTopology X]
     {k : Type} [Ring k] {V : Type} [AddCommGroup V] [Module k V]
     (α : ((singularHomologyFunctor (ModuleCat.{0} k) 0).obj (ModuleCat.of k V)).obj X) :
@@ -246,14 +108,10 @@ private theorem finsupp_sum_section_eq {X : TopCat.{0}} [Fintype X] [DiscreteTop
     (∑ z : X, TopCat.singularHomology₀LinearEquivFinsupp k V X
       ((singularHomology₀Section (ModuleCat.of k V) z).hom (f (ZerothHomotopy.mk z))))
       (ZerothHomotopy.mk y)
-  have happ := map_sum (Finsupp.lapply (ZerothHomotopy.mk y) (R := ℕ) (M := V))
-    (fun z : X ↦ TopCat.singularHomology₀LinearEquivFinsupp k V X
-      ((singularHomology₀Section (ModuleCat.of k V) z).hom (f (ZerothHomotopy.mk z)))) Finset.univ
-  simp only [Finsupp.lapply_apply] at happ
-  rw [happ, Finset.sum_eq_single y]
+  rw [sum_apply, Finset.sum_eq_single y]
   · rw [TopCat.singularHomology₀LinearEquivFinsupp_section, Finsupp.single_eq_same]
   · intro z _ hzy
-    rw [TopCat.singularHomology₀LinearEquivFinsupp_section, Finsupp.single_apply]
+    rw [TopCat.singularHomology₀LinearEquivFinsupp_section]
     simp [hmk_inj.ne hzy]
   · exact fun hnot ↦ (hnot (Finset.mem_univ y)).elim
 
@@ -280,11 +138,14 @@ private theorem abs_fundamentalClass_coord_eq_one
       (C := ModuleCat.{0} ℤ) R 0).hom (o.fundamentalClass hE) = (o x).val
     rw [o.singularHomologyπ_fundamentalClass hE isCompact_singleton,
       o.fundamentalClassOn_singleton hE x isCompact_singleton]
-  have hsec_x : πxHom.hom ((singularHomology₀Section R x).hom 1) = eIso.inv.hom 1 :=
-    section_singularHomologyπ_complSingleton_eq (chartAt E x) (mem_chart_source E x) hE
+  have hsec_x : πxHom.hom ((singularHomology₀Section R x).hom 1) = eIso.inv.hom 1 := by
+    rw [singularHomologyComplSingletonIsoOfFinrankEqZero_inv_eq_localHomologyPointClass_apply]
+    exact (localHomologyPointClass_def_apply R ({x} : Set D) x 1).symm
   have hsec_ne : ∀ y : D, y ≠ x → ∀ v : ULift.{0} ℤ,
       πxHom.hom ((singularHomology₀Section R y).hom v) = 0 := fun y hyx v ↦
-    section_singularHomologyπ_complSingleton_of_ne R hyx v
+    (localHomologyPointClass_def_apply R ({x} : Set D) y v).symm.trans <| by
+      rw [localHomologyPointClass_eq_zero_of_notMem R hyx]
+      rfl
   have hf_sum : μZ = ∑ y : D, (singularHomology₀Section R y).hom (fZ (ZerothHomotopy.mk y)) :=
     finsupp_sum_section_eq (X := TopCat.of D) μZ
   have hcalc : πxHom.hom μZ = (fZ (ZerothHomotopy.mk x)).down • eIso.inv.hom 1 := by
@@ -332,33 +193,6 @@ omit [T2Space D] in
 theorem finite_of_finrank_eq_zero [CompactSpace D] (hE : finrank ℝ E = 0) : Finite D := by
   have : DiscreteTopology D := discreteTopology_of_finrank_eq_zero (D := D) hE
   exact Finite.of_finite_univ isCompact_univ.finite_of_discrete
-
-/-- Canonical positive homological orientation on any Hausdorff `0`-manifold, selecting `+1` in
-`H₀(D, D \ {x}; ℤ) ≅ ℤ` at every point `x : D`. -/
-def ofFinrankEqZero (hE : finrank ℝ E = 0) : HomologicalOrientation D E 0 where
-  toFun x := localOrientationOfZeroDimChart (chartAt E x) (mem_chart_source E x) hE
-  localOrientationTransport_toFun' {x y} f := by
-    have : DiscreteTopology D := discreteTopology_of_finrank_eq_zero (D := D) hE
-    induction f using Path.Homotopic.Quotient.ind with
-    | mk γ =>
-      have hconst : ∀ t, γ t = x.as := fun t ↦
-        (isPreconnected_univ.image γ γ.continuous.continuousOn).subsingleton
-          ⟨t, mem_univ t, rfl⟩ ⟨0, mem_univ 0, γ.source⟩
-      have hxy : x = y := FundamentalGroupoid.ext ((hconst 1).symm.trans γ.target)
-      subst hxy
-      have hγ : γ = Path.refl x.as := Path.ext (funext hconst)
-      rw [hγ]
-      change localOrientationTransport D E 0 (𝟙 x) _ = _
-      rw [localOrientationTransport_id]
-      rfl
-
-/-- At every point `x : D`, `ofFinrankEqZero hE x` is the canonical positive `0`-dimensional local
-orientation `localOrientationOfZeroDimChart` in `chartAt E x`. -/
-@[simp, grind =]
-theorem ofFinrankEqZero_apply (hE : finrank ℝ E = 0) (x : D) :
-    ofFinrankEqZero hE x =
-      localOrientationOfZeroDimChart (chartAt E x) (mem_chart_source E x) hE :=
-  (rfl)
 
 /-- **Exact simplicial volume of compact `0`-manifolds**: every compact Hausdorff `0`-manifold `D`
 equipped with any homological orientation `o` has `o.simplicialVolume hE = Nat.card D`. -/
@@ -432,12 +266,7 @@ theorem simplicialVolume_of_finrank_eq_zero [CompactSpace D] (o : HomologicalOri
         (ZerothHomotopy.mk (X := TopCat.of D) y)‖)
       = ∑ y : D, (1 : ℝ) := by
           refine Finset.sum_congr rfl fun y _ ↦ ?_
-          have happ := map_sum (Finsupp.lapply (ZerothHomotopy.mk (X := TopCat.of D) y)
-              (R := ℕ) (M := ℝ))
-            (fun z : D ↦ Finsupp.single (ZerothHomotopy.mk (X := TopCat.of D) z) (g z : ℝ))
-            Finset.univ
-          simp only [Finsupp.lapply_apply] at happ
-          rw [happ, Finset.sum_eq_single y]
+          rw [sum_apply, Finset.sum_eq_single y]
           · simp only [Finsupp.single_eq_same, Real.norm_eq_abs]
             exact_mod_cast hg y
           · exact fun z _ hzy ↦ by simp [hmk_inj.ne hzy]
@@ -453,12 +282,22 @@ attribute [local instance] finrank_euclideanSpace_fin_succ_fact
 def sphereZeroHomologicalOrientation :
     HomologicalOrientation (sphere (0 : EuclideanSpace ℝ (Fin 1)) 1)
       (EuclideanSpace ℝ (Fin 0)) 0 :=
-  ofFinrankEqZero finrank_euclideanSpace_fin
+  letI : DiscreteTopology (sphere (0 : EuclideanSpace ℝ (Fin 1)) 1) :=
+    discreteTopology_of_finrank_eq_zero (E := EuclideanSpace ℝ (Fin 0)) finrank_euclideanSpace_fin
+  ofTotallyDisconnectedSpace fun x ↦
+    localOrientationOfZeroDimChart (chartAt (EuclideanSpace ℝ (Fin 0)) x)
+      (mem_chart_source (EuclideanSpace ℝ (Fin 0)) x) finrank_euclideanSpace_fin
 
-/-- Definitional unfolding of `sphereZeroHomologicalOrientation`. -/
-theorem sphereZeroHomologicalOrientation_def :
-    sphereZeroHomologicalOrientation = ofFinrankEqZero finrank_euclideanSpace_fin :=
-  (rfl)
+/-- Evaluating `sphereZeroHomologicalOrientation` at a point `x : S⁰` yields the canonical
+zero-dimensional local orientation in `chartAt (EuclideanSpace ℝ (Fin 0)) x`. -/
+@[simp, grind =]
+theorem sphereZeroHomologicalOrientation_apply (x : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1) :
+    sphereZeroHomologicalOrientation x =
+      localOrientationOfZeroDimChart (chartAt (EuclideanSpace ℝ (Fin 0)) x)
+        (mem_chart_source (EuclideanSpace ℝ (Fin 0)) x) finrank_euclideanSpace_fin := by
+  let _ : DiscreteTopology (sphere (0 : EuclideanSpace ℝ (Fin 1)) 1) :=
+    discreteTopology_of_finrank_eq_zero (E := EuclideanSpace ℝ (Fin 0)) finrank_euclideanSpace_fin
+  exact ofTotallyDisconnectedSpace_apply _ x
 
 /-- The `0`-sphere `S⁰ ⊆ ℝ¹` has simplicial volume `2`. -/
 @[simp, grind =]
@@ -469,7 +308,7 @@ theorem simplicialVolume_sphere_zero :
   let pNeg : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 := ⟨-EuclideanSpace.single 0 1, by simp⟩
   have hcard : Nat.card (sphere (0 : EuclideanSpace ℝ (Fin 1)) 1) = 2 := by
     refine Nat.card_eq_two_iff.mpr ⟨pPos, pNeg, fun h ↦ ?_, eq_univ_of_forall fun ⟨v, hv⟩ ↦ ?_⟩
-    · have h0 := congrArg (fun x : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 ↦ x.1 0) h
+    · have h0 := congrArg (fun x : sphere (0 : EuclideanSpace ℝ (Fin 1)) 1 ↦ x.val 0) h
       simp [pPos, pNeg] at h0; linarith
     · have hnorm : |v 0| = 1 := by
         rw [mem_sphere_zero_iff_norm, EuclideanSpace.norm_eq] at hv
@@ -582,7 +421,7 @@ theorem simplicialVolume_sphere_succ (m : ℕ) {E F : Type}
   let eS : sphere (0 : F) 1 ≃ₜ sphere (0 : EuclideanSpace ℝ (Fin (m + 2))) 1 :=
     sphereHomeomorphOfFinrankEq (hF.trans finrank_euclideanSpace_fin.symm)
   have : ConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin (m + 2))) 1) :=
-    connectedSpace_euclideanSphere (by omega)
+    connectedSpace_euclideanSphere (by simp)
   let oE := euclideanSphereHomologicalOrientation m
   rw [o.simplicialVolume_eq_of_homeomorph hE oE finrank_euclideanSpace_fin eS]
   obtain ⟨f, hf⟩ := exists_selfMap_sphere_homologyMap_two m
@@ -709,24 +548,24 @@ private def descendHomologicalOrientation (m : ℕ) {p : Fin (m + 1) → ℝ} (h
   have hxV (x : T) : x ∈ Vo x := by
     have hmem : (φ x) (y₀ x) ∈ (φ x).target := (φ x).map_source (hφy x)
     rwa [(congrFun (hφq x) (y₀ x)).symm.trans (hy₀ x)] at hmem
-  let secFun (x : T) : Vo x → E := fun v ↦ (φ x).symm v.1
-  have hq_sec (x : T) (v : Vo x) : q (secFun x v) = v.1 :=
-    (congrFun (hφq x) (secFun x v)).trans ((φ x).right_inv v.2)
+  let secFun (x : T) : Vo x → E := fun v ↦ (φ x).symm v.val
+  have hq_sec (x : T) (v : Vo x) : q (secFun x v) = v.val :=
+    (congrFun (hφq x) (secFun x v)).trans ((φ x).right_inv v.property)
   have hsec_open (x : T) : IsOpenEmbedding (secFun x) := by
     have hr : secFun x = (φ x).target.domRestrict (φ x).symm := rfl
     rw [hr]; exact (φ x).symm.isOpenEmbedding_restrict
   let oV (x : T) : HomologicalOrientation (Vo x) E (m + 1) := oR.comap (hsec_open x)
   let loc (x : T) : LocalOrientation T x (m + 1) :=
-    (Vo x).2.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x, hxV x⟩ (m + 1)
+    (Vo x).is_open'.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨x, hxV x⟩ (m + 1)
       (oV x ⟨x, hxV x⟩)
   have hoverlap (a b : T) (z : T) (hza : z ∈ Vo a) (hzb : z ∈ Vo b) :
-      (Vo a).2.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hza⟩ (m + 1)
+      (Vo a).is_open'.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hza⟩ (m + 1)
         (oV a ⟨z, hza⟩) =
-      (Vo b).2.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hzb⟩ (m + 1)
+      (Vo b).is_open'.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hzb⟩ (m + 1)
         (oV b ⟨z, hzb⟩) := by
     have : LocallyConnectedSpace T := ChartedSpace.locallyConnectedSpace E T
     let Cset : Set T := connectedComponentIn ((Vo a : Set T) ∩ (Vo b : Set T)) z
-    have hCopen : IsOpen Cset := IsOpen.connectedComponentIn ((Vo a).2.inter (Vo b).2)
+    have hCopen : IsOpen Cset := IsOpen.connectedComponentIn ((Vo a).is_open'.inter (Vo b).is_open')
     have hzC : z ∈ Cset := mem_connectedComponentIn ⟨hza, hzb⟩
     have hCsub : Cset ⊆ (Vo a : Set T) ∩ (Vo b : Set T) := connectedComponentIn_subset _ _
     let CO : TopologicalSpace.Opens T := ⟨Cset, hCopen⟩
@@ -781,17 +620,18 @@ private def descendHomologicalOrientation (m : ℕ) {p : Fin (m + 1) → ℝ} (h
       exact (HomologicalOrientation.comap_congr oR _ _ hsec_eq).trans htr
     have hpush (x₀ : T) (hz₀ : z ∈ Vo x₀) (ix : CO ≤ Vo x₀)
         (hix : IsOpenEmbedding (TopologicalSpace.Opens.inclusion ix)) :
-        (Vo x₀).2.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz₀⟩ (m + 1)
+        (Vo x₀).is_open'.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz₀⟩ (m + 1)
             (oV x₀ ⟨z, hz₀⟩) =
           hCopen.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hzC⟩ (m + 1)
             ((oV x₀).comap hix ⟨z, hzC⟩) := by
-      have hemb : (Vo x₀).2.isOpenEmbedding_subtypeVal.comp hix =
+      have hemb : (Vo x₀).is_open'.isOpenEmbedding_subtypeVal.comp hix =
           hCopen.isOpenEmbedding_subtypeVal := Subsingleton.elim _ _
       rw [← hemb, ← IsOpenEmbedding.localOrientationEquiv_trans hix
-        (Vo x₀).2.isOpenEmbedding_subtypeVal, Equiv.trans_apply,
+        (Vo x₀).is_open'.isOpenEmbedding_subtypeVal, Equiv.trans_apply,
         localOrientationEquiv_comap_apply]
     rw [hpush a hza ia hia_open, hpush b hzb ib hib_open, DFunLike.congr_fun hoCO_eq ⟨z, hzC⟩]
-  exact ofOpenCover Vo (fun x ↦ ⟨x, hxV x⟩) loc oV fun x y ↦ hoverlap y.1 x y.1 (hxV y.1) y.2
+  exact ofOpenCover Vo (fun x ↦ ⟨x, hxV x⟩) loc oV fun x y ↦ hoverlap y.val x y.val
+      (hxV y.val) y.property
 
 /-- Every positive-dimensional torus `T = ∀ i : Fin (m + 1), AddCircle (p i)` with nonzero periods
 `p i ≠ 0` (charted on `Fin (m + 1) → ℝ`) admits a homological orientation. -/
@@ -900,11 +740,11 @@ theorem simplicialVolume_pi_addCircle_succ (m : ℕ) {p : Fin (m + 1) → ℝ} [
   have hf_card : ∀ y : T, Nat.card ↥((TopCat.ofHom fMap) ⁻¹' {y}) = 2 := by
     intro y
     let bij : ↥((TopCat.ofHom fMap) ⁻¹' {y}) ≃ ↥(dbl₀ ⁻¹' {y 0}) :=
-      { toFun := fun x ↦ ⟨x.1 0, congrFun x.2 0⟩
-        invFun := fun z ↦ ⟨Fin.cons z.1 (fun j ↦ y j.succ), by
-          ext i; refine Fin.cases ?_ (fun _ ↦ rfl) i; exact z.2⟩
+      { toFun := fun x ↦ ⟨x.val 0, congrFun x.property 0⟩
+        invFun := fun z ↦ ⟨Fin.cons z.val (fun j ↦ y j.succ), by
+          ext i; refine Fin.cases ?_ (fun _ ↦ rfl) i; exact z.property⟩
         left_inv := fun x ↦ Subtype.ext <| by
-          ext i; refine Fin.cases rfl (fun j ↦ ?_) i; exact (congrFun x.2 j.succ).symm
+          ext i; refine Fin.cases rfl (fun j ↦ ?_) i; exact (congrFun x.property j.succ).symm
         right_inv := fun _ ↦ Subtype.ext rfl }
     rw [Nat.card_congr bij]
     exact natCard_preimage_two_nsmul_addCircle (hp 0).out (y 0)

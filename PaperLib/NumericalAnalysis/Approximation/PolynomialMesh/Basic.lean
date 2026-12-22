@@ -11,6 +11,7 @@ public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 
 import PaperLib.Analysis.Approximation.Jackson.Bernstein
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Topology.TietzeExtension
@@ -62,6 +63,12 @@ axioms:
   `NumericalAnalysis.isPolyNormingSet_unitCube_corners2D`,
   `NumericalAnalysis.isAdmissiblePolyMesh_unitCube2`,
   `NumericalAnalysis.exists_polyMesh_lebesgue_witness_2D`.
+
+## References
+
+* L. Bialas-Ciez, D. J. Kenne, A. Sommariva, M. Vianello, *Evaluating Lebesgue constants by
+  Chebyshev polynomial meshes on cube, simplex and ball*, arXiv:2311.18656 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -242,7 +249,7 @@ theorem isPolyDetermining_unitSimplex (d : ℕ) : IsPolyDetermining d (unitSimpl
     have h2 := mul_lt_mul_of_pos_left (abs_lt.mp hi).2 (by positivity : 0 < 2 * D)
     dsimp [c] at h1 h2; field_simp [hD.ne'] at h1 h2; exact ⟨by linarith, by linarith⟩
   refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
-  · have hi_lt : (i : ℝ) + 1 ≤ (d : ℝ) := by exact_mod_cast i.2
+  · have hi_lt : (i : ℝ) + 1 ≤ (d : ℝ) := by exact_mod_cast i.isLt
     have hi_nn : 0 ≤ (i : ℝ) := Nat.cast_nonneg i
     exact ⟨by nlinarith [(hb i).1], by dsimp [D] at *; nlinarith [(hb i).2]⟩
   · rcases eq_or_lt_of_le hij with rfl | hlt
@@ -406,22 +413,22 @@ theorem finrank_polyRestrictionSubmodule_le_card_of_isPolyNormingSet {d n : ℕ}
     {X : Finset (EuclideanSpace ℝ (Fin d))} {c : ℝ} (hX : IsPolyNormingSet d n K X c) :
     Module.finrank ℝ (MvPolynomial.polyRestrictionSubmodule K n) ≤ X.card := by
   let T : MvPolynomial.polyRestrictionSubmodule K n →ₗ[ℝ] (X → ℝ) :=
-    { toFun := fun f x ↦ f.1 ⟨x.1, hX.1 x.2⟩, map_add' := fun _ _ ↦ rfl,
+    { toFun := fun f x ↦ f.val ⟨x.val, hX.1 x.property⟩, map_add' := fun _ _ ↦ rfl,
       map_smul' := fun _ _ ↦ rfl }
   have hT : Function.Injective T := (injective_iff_map_eq_zero T).mpr fun f hf ↦ by
-    obtain ⟨p, hp_deg, hp_eval⟩ := MvPolynomial.mem_polyRestrictionSubmodule_iff.mp f.2
+    obtain ⟨p, hp_deg, hp_eval⟩ := MvPolynomial.mem_polyRestrictionSubmodule_iff.mp f.property
     have hpX : FiniteElement.supNormOn (X : Set (EuclideanSpace ℝ (Fin d)))
         (TauCeti.polynomialEvalₗ (Fin d) p) = 0 := by
       rcases (X : Set (EuclideanSpace ℝ (Fin d))).eq_empty_or_nonempty with hXe | hXne
       · simp [hXe, FiniteElement.supNormOn_def]
       · refine le_antisymm (FiniteElement.supNormOn_le_of_forall hXne fun x hx ↦ ?_)
           (FiniteElement.supNormOn_nonneg _)
-        have hfx : f.1 ⟨x, hX.1 hx⟩ = 0 := congr_fun hf ⟨x, hx⟩
+        have hfx : f.val ⟨x, hX.1 hx⟩ = 0 := congr_fun hf ⟨x, hx⟩
         rw [TauCeti.polynomialEvalₗ_apply, ← MvPolynomial.evalOnSet_apply K p ⟨x, hX.1 hx⟩,
           hp_eval, hfx, abs_zero]
-    have hnorm : ‖f.1‖ ≤ 0 := by
+    have hnorm : ‖f.val‖ ≤ 0 := by
       rw [← FiniteElement.supNormOn_eq_norm_continuousMap
-        (g := TauCeti.polynomialEvalₗ (Fin d) p) f.1 fun x ↦ by
+        (g := TauCeti.polynomialEvalₗ (Fin d) p) f.val fun x ↦ by
         rw [TauCeti.polynomialEvalₗ_apply, ← MvPolynomial.evalOnSet_apply, hp_eval]]
       exact (hX.2 p hp_deg).trans (by simp [hpX])
     exact Subtype.ext (norm_le_zero_iff.mp hnorm)
@@ -608,7 +615,7 @@ theorem IsAdmissiblePolyMesh.biUnion {d : ℕ} {ι : Type*}
   · rw [Finset.coe_biUnion]
     exact IsPolyNormingSet.biUnion R hR K hK (fun i ↦ (X i n : Set _)) c
       fun i hi ↦ (h i hi).isPolyNormingSet hn
-  · choose C hC_pos hC_bound using fun i : R ↦ (h i.1 i.2).2.2
+  · choose C hC_pos hC_bound using fun i : R ↦ (h i.val i.property).2.2
     let Cext : ι → ℝ := fun i ↦ if hi : i ∈ R then C ⟨i, hi⟩ else 0
     have hCext_pos : ∀ i ∈ R, 0 < Cext i := fun i hi ↦ by simpa [Cext, hi] using hC_pos ⟨i, hi⟩
     refine ⟨∑ i ∈ R, Cext i, Finset.sum_pos hCext_pos hR, fun n hn ↦ ?_⟩
@@ -732,7 +739,7 @@ theorem extendByZero_def {E : Type*} (K : Set E) (f : K → ℝ) :
 /-- On points of `K`, `extendByZero K f` agrees with `f`. -/
 @[simp, grind =]
 theorem extendByZero_coe {E : Type*} (K : Set E) (f : K → ℝ) (x : K) :
-    extendByZero K f x.1 = f x := by dsimp only [extendByZero]; exact dite_eq_left x.2
+    extendByZero K f x.val = f x := by dsimp only [extendByZero]; exact dite_eq_left x.property
 
 /-- Outside `K`, `extendByZero K f` vanishes. -/
 @[simp]
@@ -922,18 +929,18 @@ theorem lebesgueMeshNorm_eq_sup'_of_subset {d M : ℕ} (K : Set (EuclideanSpace 
     (φ : Fin M → C(K, ℝ)) (X : Finset (EuclideanSpace ℝ (Fin d))) (hX : X.Nonempty)
     (hXK : (X : Set (EuclideanSpace ℝ (Fin d))) ⊆ K) :
     lebesgueMeshNorm K φ X =
-      X.attach.sup' hX.attach (fun x ↦ lebesgueFunction K φ ⟨x.1, hXK x.2⟩) := by
+      X.attach.sup' hX.attach (fun x ↦ lebesgueFunction K φ ⟨x.val, hXK x.property⟩) := by
   rw [lebesgueMeshNorm_eq_sup' K φ X hX]
   refine le_antisymm ?_ ?_
   · refine Finset.sup'_le hX _ fun x hx ↦ ?_
     rw [extendByZero_coe K _ ⟨x, hXK hx⟩]
-    exact Finset.le_sup' (fun y : X ↦ lebesgueFunction K φ ⟨y.1, hXK y.2⟩)
+    exact Finset.le_sup' (fun y : X ↦ lebesgueFunction K φ ⟨y.val, hXK y.property⟩)
       (Finset.mem_attach X ⟨x, hx⟩)
   · refine Finset.sup'_le hX.attach _ fun x _ ↦ ?_
-    have hcoe : lebesgueFunction K φ ⟨x.1, hXK x.2⟩ =
-        extendByZero K (lebesgueFunction K φ) x.1 :=
-      (extendByZero_coe K (lebesgueFunction K φ) ⟨x.1, hXK x.2⟩).symm
-    rw [hcoe]; exact Finset.le_sup' (fun y ↦ extendByZero K (lebesgueFunction K φ) y) x.2
+    have hcoe : lebesgueFunction K φ ⟨x.val, hXK x.property⟩ =
+        extendByZero K (lebesgueFunction K φ) x.val :=
+      (extendByZero_coe K (lebesgueFunction K φ) ⟨x.val, hXK x.property⟩).symm
+    rw [hcoe]; exact Finset.le_sup' (fun y ↦ extendByZero K (lebesgueFunction K φ) y) x.property
 
 /-- On a compact set `K`, `lebesgueMeshNorm K φ X ≤ lebesgueConstant K φ`. -/
 theorem lebesgueMeshNorm_le_lebesgueConstant {d M : ℕ}
@@ -974,7 +981,7 @@ theorem lebesgueConstant_bounds_of_isPolyNormingSet {d M n : ℕ}
     obtain ⟨p, hp_deg, hp_eval⟩ := MvPolynomial.mem_polyRestrictionSubmodule_iff.mp
       (Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ (σ i) (hφ i) :
         ψ ∈ MvPolynomial.polyRestrictionSubmodule K n)
-    have hp_coe : ∀ x : K, TauCeti.polynomialEvalₗ (Fin d) p x.1 = ψ x := fun x ↦ by
+    have hp_coe : ∀ x : K, TauCeti.polynomialEvalₗ (Fin d) p x.val = ψ x := fun x ↦ by
       simpa [ψ, MvPolynomial.evalOnSet_apply, TauCeti.polynomialEvalₗ_apply] using
         DFunLike.congr_fun hp_eval x
     have hK_comp : IsCompact K := isCompact_iff_compactSpace.mpr inferInstance
@@ -988,10 +995,11 @@ theorem lebesgueConstant_bounds_of_isPolyNormingSet {d M n : ℕ}
             · rw [one_mul, abs_of_nonneg h]
             · rw [neg_one_mul, abs_of_neg (lt_of_not_ge h)]
         _ = ψ xStar := by simp [ψ]
-        _ = TauCeti.polynomialEvalₗ (Fin d) p xStar.1 := (hp_coe xStar).symm
-        _ ≤ |TauCeti.polynomialEvalₗ (Fin d) p xStar.1| := le_abs_self _
+        _ = TauCeti.polynomialEvalₗ (Fin d) p xStar.val := (hp_coe xStar).symm
+        _ ≤ |TauCeti.polynomialEvalₗ (Fin d) p xStar.val| := le_abs_self _
         _ ≤ FiniteElement.supNormOn K (TauCeti.polynomialEvalₗ (Fin d) p) :=
-            FiniteElement.abs_apply_le_supNormOn (bddAbove_abs_eval_of_isCompact hK_comp p) xStar.2
+            FiniteElement.abs_apply_le_supNormOn
+                (bddAbove_abs_eval_of_isCompact hK_comp p) xStar.property
     have hX_le_mesh : FiniteElement.supNormOn X (TauCeti.polynomialEvalₗ (Fin d) p) ≤
         lebesgueMeshNorm K φ X := by
       rcases X.eq_empty_or_nonempty with rfl | hX_ne
@@ -1177,10 +1185,11 @@ private lemma trig_poly_deriv_bound {n : ℕ} (q : ℝ[X]) (hq : q.natDegree ≤
   have h2pi_pos : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
   have h2pi : (2 * Real.pi : ℝ) ≠ 0 := by positivity
   let cosMap : C(AddCircle (2 * Real.pi), ℂ) :=
-    (1 / 2 : ℂ) • (fourier (T := 2 * Real.pi) 1 + fourier (T := 2 * Real.pi) (-1))
+    (1 / 2 : ℂ) • (AddCircle.fourier (T := 2 * Real.pi) 1 + AddCircle.fourier (T :=
+        2 * Real.pi) (-1))
   have hcosMap_coe : ∀ s : ℝ, cosMap (s : AddCircle (2 * Real.pi)) = (Real.cos s : ℂ) := fun s ↦ by
-    simp only [cosMap, ContinuousMap.smul_apply, ContinuousMap.add_apply, smul_eq_mul,
-      fourier_coe_apply]
+    simp only [cosMap, smul_apply, add_apply, smul_eq_mul,
+      AddCircle.fourier_coe_apply]
     have h1 : 2 * ↑Real.pi * Complex.I * ↑(1 : ℤ) * ↑s / ↑(2 * Real.pi) =
         (s : ℂ) * Complex.I := by push_cast; field_simp [h2pi]
     have h2 : 2 * ↑Real.pi * Complex.I * ↑(-1 : ℤ) * ↑s / ↑(2 * Real.pi) =
@@ -1200,8 +1209,8 @@ private lemma trig_poly_deriv_bound {n : ℕ} (q : ℝ[X]) (hq : q.natDegree ≤
         (hpow_mem k))
   have hQ_coe : ∀ s : ℝ, Q (s : AddCircle (2 * Real.pi)) =
       Complex.ofReal (q.eval (Real.cos s)) := fun s ↦ by
-    simp only [Q, ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply,
-      smul_eq_mul, ContinuousMap.coe_pow, Pi.pow_apply, hcosMap_coe, Polynomial.eval_eq_sum,
+    simp only [Q, FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply,
+      smul_eq_mul, FunLike.coe_pow, Pi.pow_apply, hcosMap_coe, Polynomial.eval_eq_sum,
       Polynomial.sum_def, Complex.ofReal_sum, Complex.ofReal_mul, Complex.ofReal_pow]
   have hdiff : Differentiable ℝ (fun s : ℝ ↦ q.eval (Real.cos s)) := by fun_prop
   have hderiv_coe : Complex.ofReal (deriv (fun u : ℝ ↦ q.eval (Real.cos u)) t) =
@@ -1393,7 +1402,7 @@ theorem exists_polyMesh_lebesgue_witness_2D :
   let ξ : Fin 3 → K := ![⟨vec2 (-1) (-1), fun i ↦ by fin_cases i <;> simp⟩,
     ⟨vec2 1 (-1), fun i ↦ by fin_cases i <;> simp⟩, ⟨vec2 (-1) 1, fun i ↦ by fin_cases i <;> simp⟩]
   have hξ_inj : Function.Injective ξ := fun i j hij ↦ by
-    have h0 := congrArg (fun x : K ↦ x.1 0) hij; have h1 := congrArg (fun x : K ↦ x.1 1) hij
+    have h0 := congrArg (fun x : K ↦ x.val 0) hij; have h1 := congrArg (fun x : K ↦ x.val 1) hij
     fin_cases i <;> fin_cases j <;> simp [ξ] at h0 h1 ⊢ <;> linarith
   let p0 : MvPolynomial (Fin 2) ℝ := MvPolynomial.C (-1 / 2) * (MvPolynomial.X 0 + MvPolynomial.X 1)
   let p1 : MvPolynomial (Fin 2) ℝ := MvPolynomial.C (1 / 2) * (1 + MvPolynomial.X 0)
@@ -1419,14 +1428,14 @@ theorem exists_polyMesh_lebesgue_witness_2D :
     simp only [φ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
       MvPolynomial.evalOnSet_apply]
     simp only [p0, p1, p2, map_mul, map_add, map_one, MvPolynomial.eval_C, MvPolynomial.eval_X]
-    have hx0 := x.2 0; have hx1 := x.2 1
-    have h0_le : |(-1 / 2 : ℝ) * (x.1 0 + x.1 1)| ≤ 1 := by
+    have hx0 := x.property 0; have hx1 := x.property 1
+    have h0_le : |(-1 / 2 : ℝ) * (x.val 0 + x.val 1)| ≤ 1 := by
       rw [abs_mul, show |(-1 / 2 : ℝ)| = 1 / 2 by norm_num]
-      have habs : |x.1 0 + x.1 1| ≤ 2 :=
-        (abs_add_le (x.1 0) (x.1 1)).trans (by linarith [abs_le.mpr hx0, abs_le.mpr hx1])
+      have habs : |x.val 0 + x.val 1| ≤ 2 :=
+        (abs_add_le (x.val 0) (x.val 1)).trans (by linarith [abs_le.mpr hx0, abs_le.mpr hx1])
       linarith
-    rw [abs_of_nonneg (by linarith [hx0.1] : 0 ≤ (1 / 2 : ℝ) * (1 + x.1 0)),
-      abs_of_nonneg (by linarith [hx1.1] : 0 ≤ (1 / 2 : ℝ) * (1 + x.1 1))]
+    rw [abs_of_nonneg (by linarith [hx0.1] : 0 ≤ (1 / 2 : ℝ) * (1 + x.val 0)),
+      abs_of_nonneg (by linarith [hx1.1] : 0 ≤ (1 / 2 : ℝ) * (1 + x.val 1))]
     linarith [hx0.2, hx1.2]
   have hv11_mem : vec2 1 1 ∈ K := fun i ↦ by fin_cases i <;> simp
   have hleb_at_11 : lebesgueFunction K φ ⟨vec2 1 1, hv11_mem⟩ = 3 := by

@@ -34,6 +34,12 @@ $$
   normalization $g_n(1) = 1$ for $n \ge 1$
 - `Polynomial.batemanPoly`: Bateman's factorially normalized Mittag–Leffler polynomials
   $M_n(X) = 2 n!\, g_n(X)$
+
+## References
+
+* Luc Ramsès Talla Waffo, *From Umbral Hyperbolic Integrals to a Cotangent Coefficient Formula
+  for the Mittag Leffler Polynomials*, arXiv:2609.16092 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -4,6 +4,7 @@ public import PaperLib.Analysis.PDE.NehariMinimization
 
 import PaperLib.Analysis.SemilinearEllipticSplitting.PohozaevVirial
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.MeasureTheory.Function.Lp.L1Convergence
@@ -131,7 +132,7 @@ theorem weinsteinGroundState_minimizes_action {N : ℕ} (hN : 1 ≤ N) {v : H₀
 theorem weinsteinGroundState_norm_value_pos {N : ℕ} (hN : 1 ≤ N) :
     0 < ‖W1p.value (weinsteinGroundState N hN : H¹(⊤Ω[N]))‖ :=
   norm_pos_iff.mpr fun h0 ↦ weinsteinGroundState_ne_zero hN <|
-    W1p0.ext_value (p := 2) (by rwa [Submodule.coe_zero, W1p.value_zero])
+    W1p0.ext_value (p := 2) (by rwa [Submodule.coe_zero, map_zero])
 
 private lemma massCritical_memLp_and_integrable {N : ℕ} (hN : 1 ≤ N) (u : H₀¹(⊤Ω[N])) :
     MemLp (W1p.value (u : H¹(⊤Ω[N]))) (ENNReal.ofReal (2 + 4 / (N : ℝ))) volume ∧
@@ -199,12 +200,12 @@ section RealWeinstein
 private lemma w1p0_norm_value_smul_sq {N : ℕ} {c : ℝ} (hc : 0 < c) (u : H₀¹(⊤Ω[N])) :
     ‖W1p.value ((c • u : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N]))‖ ^ 2 =
       c ^ 2 * ‖W1p.value (u : H¹(⊤Ω[N]))‖ ^ 2 := by
-  rw [Submodule.coe_smul, W1p.value_smul, norm_smul, Real.norm_of_nonneg hc.le, mul_pow]
+  rw [Submodule.coe_smul, map_smul, norm_smul, Real.norm_of_nonneg hc.le, mul_pow]
 
 private lemma w1p0_norm_gradient_smul_sq {N : ℕ} {c : ℝ} (hc : 0 < c) (u : H₀¹(⊤Ω[N])) :
     ‖W1p.gradient ((c • u : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N]))‖ ^ 2 =
       c ^ 2 * ‖W1p.gradient (u : H¹(⊤Ω[N]))‖ ^ 2 := by
-  rw [Submodule.coe_smul, W1p.gradient_smul, norm_smul, Real.norm_of_nonneg hc.le, mul_pow]
+  rw [Submodule.coe_smul, map_smul, norm_smul, Real.norm_of_nonneg hc.le, mul_pow]
 
 private lemma w1p0_integral_abs_rpow_smul {N : ℕ} {c : ℝ} (hc : 0 < c) (p : ℝ) (u : H₀¹(⊤Ω[N])) :
     (∫ x : ℝ^[N], |W1p.value ((c • u : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N])) x| ^ p) =
@@ -236,7 +237,7 @@ private lemma eq_zero_of_gradient_eq_zero_top {N : ℕ} (hN : 1 ≤ N) {u : H₀
   refine W1p0.ext_value (p := 2) (Lp.ext ?_)
   have hc_ae : (W1p.value (u : H¹(⊤Ω[N])) : ℝ^[N] → ℝ) =ᵐ[volume.restrict ⊤Ω[N]] 0 := by
     simp only [Opens.coe_top, Measure.restrict_univ]; exact hc.mono fun _ hx ↦ hx.trans hc0
-  rw [Submodule.coe_zero, W1p.value_zero]
+  rw [Submodule.coe_zero, map_zero]
   exact hc_ae.trans (Lp.coeFn_zero ℝ 2 (volume.restrict (⊤Ω[N] : Set ℝ^[N]))).symm
 
 private lemma fiberDilate_integral_abs_rpow {N : ℕ} (hN : 1 ≤ N) {β : ℝ} (hβ : 0 < β)
@@ -371,7 +372,7 @@ theorem weinstein_gagliardoNirenberg_real {N : ℕ} (hN : 1 ≤ N) (u : H₀¹(�
       (Real.rpow_nonneg (div_nonneg (norm_nonneg _) hQ_pos.le) _)) (sq_nonneg _))
   have hIu_pos := lt_of_le_of_ne hIu_nn (Ne.symm hIu0)
   have hu_ne : u ≠ 0 := by
-    intro h0; apply hIu0; rw [h0, Submodule.coe_zero, W1p.value_zero]
+    intro h0; apply hIu0; rw [h0, Submodule.coe_zero, map_zero]
     have hz := Lp.coeFn_zero ℝ 2 (volume.restrict (⊤Ω[N] : Set ℝ^[N]))
     simp only [Opens.coe_top, Measure.restrict_univ] at hz
     have hae0 : (fun x : ℝ^[N] ↦
@@ -382,7 +383,7 @@ theorem weinstein_gagliardoNirenberg_real {N : ℕ} (hN : 1 ≤ N) (u : H₀¹(�
         rw [hx, Pi.zero_apply, abs_zero, Real.zero_rpow hp_pos.ne']
     rw [integral_congr_ae hae0, Pi.zero_def, integral_zero]
   have hu_val_pos : 0 < ‖W1p.value (u : H¹(⊤Ω[N]))‖ := norm_pos_iff.mpr fun h0 ↦
-    hu_ne (W1p0.ext_value (p := 2) (by rwa [Submodule.coe_zero, W1p.value_zero]))
+    hu_ne (W1p0.ext_value (p := 2) (by rwa [Submodule.coe_zero, map_zero]))
   have hu_grad_pos : 0 < ‖W1p.gradient (u : H¹(⊤Ω[N]))‖ := norm_pos_iff.mpr fun h0 ↦
     hu_ne (eq_zero_of_gradient_eq_zero_top hN h0)
   obtain ⟨hβ_pos, hβg, hα_pos, hα_rpow, hα_prod⟩ :=
@@ -391,7 +392,7 @@ theorem weinstein_gagliardoNirenberg_real {N : ℕ} (hN : 1 ≤ N) (u : H₀¹(�
   have hv₁_ne : W1p0.fiberDilateUniv _ hβ_pos u ≠ 0 := fun h0 ↦ by
     have hpos : 0 < ‖W1p.value (W1p0.fiberDilateUniv _ hβ_pos u : H¹(⊤Ω[N]))‖ :=
       hv₁_val.symm ▸ hu_val_pos
-    rw [h0, Submodule.coe_zero, W1p.value_zero, norm_zero] at hpos; exact lt_irrefl 0 hpos
+    rw [h0, Submodule.coe_zero, map_zero, norm_zero] at hpos; exact lt_irrefl 0 hpos
   have hv₁_grad_sq := (congrArg (· ^ 2) (W1p0.norm_gradient_fiberDilateUniv _ hβ_pos u)).trans
     (hβg.trans (congrArg (((N : ℝ) / 2) * · ^ 2) hv₁_val.symm))
   have hα_eq := (congrArg (_ * ·) (fiberDilate_integral_abs_rpow hN hβ_pos u)).trans
@@ -687,10 +688,8 @@ private lemma exists_testFunction_restrict_approx (u : W1p mu ⊤ 2)
     simpa only [hφ, Function.comp_def] using
       ((W1p.restrictL hV_top).continuous.tendsto u).comp han_lim
   exact ⟨φ,
-    by simpa only [Function.comp_def, W1p.valueL_apply] using
-      (W1p.valueL.continuous.tendsto _).comp hlim,
-    by simpa only [Function.comp_def, W1p.gradientL_apply] using
-      (W1p.gradientL.continuous.tendsto _).comp hlim⟩
+    by simpa only [Function.comp_def] using (W1p.value.continuous.tendsto _).comp hlim,
+    by simpa only [Function.comp_def] using (W1p.gradient.continuous.tendsto _).comp hlim⟩
 
 private lemma hasWeakFDerivOn_regNorm_on_compact {ε : ℝ} (hε : 0 < ε) (u_re u_im : W1p mu ⊤ 2)
     {V : Opens E} (hVc : IsCompact (closure (V : Set E))) :

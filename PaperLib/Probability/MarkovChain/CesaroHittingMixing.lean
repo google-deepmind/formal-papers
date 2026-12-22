@@ -39,6 +39,8 @@ axioms.
 * Y. Peres and P. Sousi, *Mixing times are hitting times of large sets*, J. Theor. Probab. **28**
   (2015), no. 2, 488–519.
 * D. A. Levin and Y. Peres, *Markov Chains and Mixing Times*, 2nd ed., AMS, 2017, Chapter 24.
+* Thomas C. Hull, Marcus Michelen, Corrine Yap, *On random locally flat-foldable origami*,
+  arXiv:2502.04279 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

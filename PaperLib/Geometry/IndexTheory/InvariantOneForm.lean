@@ -49,14 +49,6 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 namespace TauCeti
 
-private lemma mpullback_apply_single {E H M H' M' : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E H'}
-    [TopologicalSpace M'] [ChartedSpace H' M']
-    (f : M → M') (η : RoughForm I' M' ℝ 1) (x : M) (v : TangentSpace I x) :
-    mpullback I I' f η x ![v] = η (f x) ![mfderiv I I' f x v] := by
-  rw [mpullback_apply]; congr 1; funext i; fin_cases i; rfl
-
 section AdaptedOneForm
 
 variable {EG HG G : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
@@ -105,10 +97,10 @@ theorem exists_linearization_and_invariant_oneForm {m' : ℕ}
         Manifold.Orientation.IsOrientationPreservingAt o
           (Manifold.Orientation.model (I := 𝓘(ℝ, E)) (b₁ p hp).orientation
             (by simp [Module.finrank_eq_card_basis (b₁ p hp)])) (e p hp) y) ∧
-      mlieDerivForm (fundamentalVectorField I X) α.1 = 0 ∧
-      (∀ y : M, y ∉ s → 0 < α.1 y ![fundamentalVectorField I X y]) ∧
+      mlieDerivForm (fundamentalVectorField I X) α.val = 0 ∧
+      (∀ y : M, y ∉ s → 0 < α.val y ![fundamentalVectorField I X y]) ∧
       (∀ p (hp : p ∈ s), ∀ y ∈ (e p hp).source,
-        α.1 y = mpullback I 𝓘(ℝ, E) (e p hp)
+        α.val y = mpullback I 𝓘(ℝ, E) (e p hp)
           (modelOneForm (B p hp) (T p) : RoughForm 𝓘(ℝ, E) E ℝ 1) y) := by
   classical
   intro T
@@ -142,11 +134,12 @@ theorem exists_linearization_and_invariant_oneForm {m' : ℕ}
         (hU p).2).mem_nhds ⟨he₀_p p hp ▸ (e₀ p hp).map_source (hp_e₀ p hp), ?_⟩)
     change (e₀ p hp).symm 0 ∈ U_disj p
     rw [← he₀_p p hp, (e₀ p hp).left_inv (hp_e₀ p hp)]; exact (hU p).1
-  let r : ℝ := (insert 1 (s.attach.image fun p ↦ r₁ p.1 p.2)).min' (Finset.insert_nonempty _ _)
+  let r : ℝ := (insert 1 (s.attach.image fun p ↦ r₁ p.val p.property)).min'
+      (Finset.insert_nonempty _ _)
   have hr_pos : 0 < r := (Finset.lt_min'_iff _ _).mpr fun _ hx ↦ by
     rcases Finset.mem_insert.mp hx with rfl | hx
     · exact one_pos
-    · rcases Finset.mem_image.mp hx with ⟨q, -, rfl⟩; exact hr₁_pos q.1 q.2
+    · rcases Finset.mem_image.mp hx with ⟨q, -, rfl⟩; exact hr₁_pos q.val q.property
   have hr_le (p : M) (hp : p ∈ s) : r ≤ r₁ p hp := Finset.min'_le _ _
     (Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨⟨p, hp⟩, Finset.mem_attach _ _, rfl⟩))
   let restr (p : M) (hp : p ∈ s) (R : ℝ) : OpenPartialHomeomorph M E :=
@@ -209,21 +202,23 @@ theorem exists_linearization_and_invariant_oneForm {m' : ℕ}
     simp only [χ, hy, ↓reduceIte]
     exact hρ1 _ ⟨by linarith [div_nonneg (hBnn p hp (e₀ p hp y)) hr2_pos.le],
       (div_le_iff₀ hr2_pos).mpr (by nlinarith)⟩
-  have hα_loc_nn (p : M) (hp : p ∈ s) (y : M) : 0 ≤ (α_loc p hp).1 y ![V y] := by
+  have hα_loc_nn (p : M) (hp : p ∈ s) (y : M) : 0 ≤ (α_loc p hp).val y ![V y] := by
     by_cases hys : y ∈ (restr p hp r).source
     · change 0 ≤ χ p hp y * mpullback I 𝓘(ℝ, E) (e₀ p hp) (η₀ p hp) y ![V y]
-      rw [mpullback_apply_single, he₀_vel p hp y hys.1]
+      rw [mpullback_apply_one, he₀_vel p hp y hys.1]
       change 0 ≤ χ p hp y * modelOneForm (B p hp) (T p) (e₀ p hp y) ![T p (e₀ p hp y)]
       rw [modelOneForm_apply]
       exact mul_nonneg (by simp only [χ, hys, ↓reduceIte]; exact (hρ_range _).1) (hBnn p hp _)
     · change 0 ≤ χ p hp y * _; simp [χ, hys]
-  let U_in : Set M := ⋃ p : s, (restr p.1 p.2 (r / 4)).source
-  have hU_in_open : IsOpen U_in := isOpen_iUnion fun p ↦ (restr p.1 p.2 (r / 4)).open_source
-  let F_in : Set M := ⋃ p : s, (e₀ p.1 p.2).symm '' {v : E | B p.1 p.2 v v ≤ (r / 8) ^ 2}
+  let U_in : Set M := ⋃ p : s, (restr p.val p.property (r / 4)).source
+  have hU_in_open : IsOpen U_in :=
+      isOpen_iUnion fun p ↦ (restr p.val p.property (r / 4)).open_source
+  let F_in : Set M :=
+      ⋃ p : s, (e₀ p.val p.property).symm '' {v : E | B p.val p.property v v ≤ (r / 8) ^ 2}
   have hF_in_closed : IsClosed F_in := isClosed_iUnion_of_finite fun p ↦
-    ((isCompact_closed_sublevel_bilinear (hBpos p.1 p.2) _).image_of_continuousOn
-      ((e₀ p.1 p.2).continuousOn_symm.mono fun _ hv ↦
-        (hball_sub hr_pos le_rfl p.1 p.2 (lt_of_le_of_lt hv (hr8.trans hr4))).1)).isClosed
+    ((isCompact_closed_sublevel_bilinear (hBpos p.val p.property) _).image_of_continuousOn
+      ((e₀ p.val p.property).continuousOn_symm.mono fun _ hv ↦
+        (hball_sub hr_pos le_rfl p.val p.property (lt_of_le_of_lt hv (hr8.trans hr4))).1)).isClosed
   have hF_sub_U : F_in ⊆ U_in := fun _ hyF ↦ by
     obtain ⟨⟨p, hp⟩, v, hv, rfl⟩ := mem_iUnion.mp hyF
     have hvt := (hball_sub hr_pos le_rfl p hp (lt_of_le_of_lt hv (hr8.trans hr4))).1
@@ -231,7 +226,8 @@ theorem exists_linearization_and_invariant_oneForm {m' : ℕ}
     change B p hp (e₀ p hp ((e₀ p hp).symm v)) (e₀ p hp ((e₀ p hp).symm v)) < (r / 4) ^ 2
     rw [(e₀ p hp).right_inv hvt]; exact lt_of_le_of_lt hv hr8
   have haway : ∀ x ∈ U_inᶜ, ∃ (β : SmoothForm I M ℝ 1) (N : Set M), IsOpen N ∧ x ∈ N ∧
-      (∀ y : M, 0 ≤ β.1 y ![V y]) ∧ (∀ y ∈ N, 0 < β.1 y ![V y]) ∧ (∀ y ∈ F_in, β.1 y = 0) := by
+      (∀ y : M, 0 ≤ β.val y ![V y]) ∧ (∀ y ∈ N, 0 < β.val y ![V y]) ∧
+          (∀ y ∈ F_in, β.val y = 0) := by
     intro x hxC
     let vx : E := V x
     have hvx : vx ≠ 0 := fun h0 ↦
@@ -243,13 +239,13 @@ theorem exists_linearization_and_invariant_oneForm {m' : ℕ}
     have hη_mod : IsSmoothForm 𝓘(ℝ, E) ∞ η := isSmoothForm_modelSpace_iff.mpr contDiff_const
     have hψ_x : 0 < ψ x := by
       change 0 < mpullback I 𝓘(ℝ, E) (extChartAt I x) η x ![V x]
-      rw [mpullback_apply_single, mfderiv_extChartAt_self]
+      rw [mpullback_apply_one, mfderiv_extChartAt_self]
       change 0 < ContinuousAlternatingMap.ofSubsingleton ℝ E ℝ (0 : Fin 1) g ![vx]
       simpa [ContinuousAlternatingMap.ofSubsingleton_apply_apply, hgV] using norm_pos_iff.mpr hvx
     have hψ_cont : ContinuousAt ψ x := by
       have hmd : MDifferentiableAt I 𝓘(ℝ, ℝ) (fun y ↦ mpullback I 𝓘(ℝ, E) (extChartAt I x) η y
           (fun _ : Fin 1 ↦ V y)) x := by
-        simpa using ((mdifferentiableAt_totalSpace _ _).mp
+        simpa using ((mdifferentiableAt_totalSpace_iff _ _).mp
           ((((hη_mod.contMDiff (extChartAt I x x)).mpullback_form
             (contMDiffAt_extChartAt (I := I) (x := x) (n := ∞)) (by simp)).mdifferentiableAt
               (by simp)).continuousAlternatingMap_bundle_apply (b := id) fun _ : Fin 1 ↦
@@ -281,20 +277,22 @@ theorem exists_linearization_and_invariant_oneForm {m' : ℕ}
     · change 0 ≤ ϕ y * ψ y; rw [image_eq_zero_of_notMem_tsupport hy, zero_mul]
   choose β_pt N_pt hN_open hxN hβ_nn' hβ_pos' hβ_zero' using haway
   obtain ⟨t, ht_cov⟩ := hU_in_open.isClosed_compl.isCompact.elim_finite_subcover
-    (fun x : {x // x ∈ U_inᶜ} ↦ N_pt x.1 x.2) (fun x ↦ hN_open x.1 x.2)
+    (fun x : {x // x ∈ U_inᶜ} ↦ N_pt x.val x.property) (fun x ↦ hN_open x.val x.property)
     (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hxN x hx⟩)
-  let α₀ : SmoothForm I M ℝ 1 := (∑ p ∈ s.attach, α_loc p.1 p.2) + ∑ x ∈ t, β_pt x.1 x.2
+  let α₀ : SmoothForm I M ℝ 1 :=
+      (∑ p ∈ s.attach, α_loc p.val p.property) + ∑ x ∈ t, β_pt x.val x.property
   have hα₀_ev (y : M) (v : Fin 1 → TangentSpace I y) :
-      α₀.1 y v = (∑ p ∈ s.attach, (α_loc p.1 p.2).1 y v) + ∑ x ∈ t, (β_pt x.1 x.2).1 y v := by
+      α₀.val y v = (∑ p ∈ s.attach, (α_loc p.val p.property).val y v) +
+          ∑ x ∈ t, (β_pt x.val x.property).val y v := by
     dsimp only [α₀]
-    rw [Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply, Submodule.coe_sum,
+    rw [Submodule.coe_add, Pi.add_apply, add_apply, Submodule.coe_sum,
       Submodule.coe_sum]
     simp [Finset.sum_apply]
-  have hα₀_nn (y : M) : 0 ≤ α₀.1 y ![V y] := by
+  have hα₀_nn (y : M) : 0 ≤ α₀.val y ![V y] := by
     rw [hα₀_ev]
-    exact add_nonneg (Finset.sum_nonneg fun p _ ↦ hα_loc_nn p.1 p.2 y)
-      (Finset.sum_nonneg fun x _ ↦ hβ_nn' x.1 x.2 y)
-  have hα₀_pos (y : M) (hys : y ∉ s) : 0 < α₀.1 y ![V y] := by
+    exact add_nonneg (Finset.sum_nonneg fun p _ ↦ hα_loc_nn p.val p.property y)
+      (Finset.sum_nonneg fun x _ ↦ hβ_nn' x.val x.property y)
+  have hα₀_pos (y : M) (hys : y ∉ s) : 0 < α₀.val y ![V y] := by
     rw [hα₀_ev]
     by_cases hyU : y ∈ U_in
     · obtain ⟨⟨p, hp⟩, hy_src, hy_lt⟩ := mem_iUnion.mp hyU
@@ -312,27 +310,28 @@ theorem exists_linearization_and_invariant_oneForm {m' : ℕ}
         change V y = mfderiv 𝓘(ℝ, E) I (e₀ p hp).symm (e₀ p hp y)
           (mfderiv I 𝓘(ℝ, E) (e₀ p hp) y (V y)) at h1
         rw [he₀_vel p hp y hy_src, h0] at h1; exact h1.trans (map_zero _)
-      have hterm : 0 < (α_loc p hp).1 y ![V y] := by
+      have hterm : 0 < (α_loc p hp).val y ![V y] := by
         change 0 < χ p hp y * mpullback I 𝓘(ℝ, E) (e₀ p hp) (η₀ p hp) y ![V y]
         rw [hχ1 p hp ⟨hy_src, lt_trans hy_lt hr4⟩ (le_of_lt hy_lt), one_mul,
-          mpullback_apply_single, he₀_vel p hp y hy_src]
+          mpullback_apply_one, he₀_vel p hp y hy_src]
         change 0 < modelOneForm (B p hp) (T p) (e₀ p hp y) ![T p (e₀ p hp y)]
         rw [modelOneForm_apply]; exact hBpos p hp _ hTne
-      exact add_pos_of_pos_of_nonneg (Finset.sum_pos' (fun q _ ↦ hα_loc_nn q.1 q.2 y)
+      exact add_pos_of_pos_of_nonneg (Finset.sum_pos' (fun q _ ↦ hα_loc_nn q.val q.property y)
         ⟨⟨p, hp⟩, Finset.mem_attach s ⟨p, hp⟩, hterm⟩)
-        (Finset.sum_nonneg fun x _ ↦ hβ_nn' x.1 x.2 y)
+        (Finset.sum_nonneg fun x _ ↦ hβ_nn' x.val x.property y)
     · obtain ⟨x, hxt, hyN⟩ := mem_iUnion₂.mp (ht_cov hyU)
-      exact add_pos_of_nonneg_of_pos (Finset.sum_nonneg fun q _ ↦ hα_loc_nn q.1 q.2 y)
-        (Finset.sum_pos' (fun z _ ↦ hβ_nn' z.1 z.2 y) ⟨x, hxt, hβ_pos' x.1 x.2 y hyN⟩)
+      exact add_pos_of_nonneg_of_pos (Finset.sum_nonneg fun q _ ↦ hα_loc_nn q.val q.property y)
+        (Finset.sum_pos' (fun z _ ↦ hβ_nn' z.val z.property y) ⟨x, hxt, hβ_pos' x.val x.property y
+            hyN⟩)
   have hchart_jets (x₀ : M) :
       let s₀ := (extChartAt I x₀).target
       let F : K → E → (E [⋀^Fin 1]→L[ℝ] ℝ) := fun k z ↦
-        RoughForm.inChartAt (I := I) (mpullback I I (act k) α₀.1) x₀ z
+        RoughForm.inChartAt (I := I) (mpullback I I (act k) α₀.val) x₀ z
       (∀ k : K, ContDiffOn ℝ ∞ (F k) s₀) ∧
       (∀ n : ℕ, ContinuousOn (fun p : K × E ↦ iteratedFDeriv ℝ n (F p.1) p.2) (univ ×ˢ s₀)) := by
     intro s₀ F
     have hs₀ := isOpen_extChartAt_target_of_boundaryless (I := I) x₀
-    have hfstK : Continuous fun p : K × E ↦ (p.1 : G) := continuous_subtype_val.comp continuous_fst
+    have hfstK : Continuous fun p : K × E ↦ (p.1 : G) := continuous_subtypeVal.comp continuous_fst
     have hloc (k₀ : K) (z₀ : E) (hz₀ : z₀ ∈ s₀) :
         ∃ Ψ : EG × E → E [⋀^Fin 1]→L[ℝ] ℝ, ContDiffAt ℝ ∞ Ψ (extChartAt IG (k₀ : G) (k₀ : G), z₀) ∧
           ∃ U W, IsOpen U ∧ IsOpen W ∧ k₀ ∈ U ∧ z₀ ∈ W ∧
@@ -341,12 +340,12 @@ theorem exists_linearization_and_invariant_oneForm {m' : ℕ}
       let Φ (p : EG × E) : E :=
         extChartAt I w₀ ((extChartAt IG (k₀ : G)).symm p.1 • (extChartAt I x₀).symm p.2)
       let Ψ (p : EG × E) : E [⋀^Fin 1]→L[ℝ] ℝ :=
-        (RoughForm.inChartAt (I := I) α₀.1 w₀ (Φ p)).compContinuousLinearMap
+        (RoughForm.inChartAt (I := I) α₀.val w₀ (Φ p)).compContinuousLinearMap
           (fderiv ℝ (fun z ↦ Φ (p.1, z)) p.2)
       have hΦ : ContDiffAt ℝ ∞ Φ (extChartAt IG (k₀ : G) (k₀ : G), z₀) :=
         contDiffAt_smul_in_charts (k₀ : G) x₀ hz₀
       have hΨ : ContDiffAt ℝ ∞ Ψ (extChartAt IG (k₀ : G) (k₀ : G), z₀) := by
-        have hαw₀ : ContDiffAt ℝ ∞ (RoughForm.inChartAt (I := I) α₀.1 w₀)
+        have hαw₀ : ContDiffAt ℝ ∞ (RoughForm.inChartAt (I := I) α₀.val w₀)
             (Φ (extChartAt IG (k₀ : G) (k₀ : G), z₀)) :=
           (show Φ (extChartAt IG (k₀ : G) (k₀ : G), z₀) = extChartAt I w₀ w₀ by simp [Φ, w₀]) ▸
             (α₀.isSmoothForm.contDiffWithinAt_inChartAt_self w₀).contDiffAt
@@ -368,7 +367,8 @@ theorem exists_linearization_and_invariant_oneForm {m' : ℕ}
         funext z'; simp only [Φ, act, Function.comp_apply]
         rw [(extChartAt IG (k₀ : G)).left_inv (hks : (k : G) ∈ _)]
       dsimp only [F]
-      rw [RoughForm.inChartAt_mpullback_eq_compContinuousLinearMap α₀.1 x₀ w₀ hzs (hact_md k _) hws]
+      rw [RoughForm.inChartAt_mpullback_eq_compContinuousLinearMap α₀.val x₀ w₀ hzs
+          (hact_md k _) hws]
       simp only [Ψ, hslice, congrFun hslice z, fderivWithin_of_mem_nhds
         (mem_of_superset (hs₀.mem_nhds hzs) (extChartAt_target_subset_range x₀)),
         Function.comp_apply]
@@ -386,7 +386,7 @@ theorem exists_linearization_and_invariant_oneForm {m' : ℕ}
       filter_upwards [(hU.prod hW).mem_nhds ⟨hk, hz⟩] with ⟨k, z⟩ ⟨hk', hz'⟩
       exact ((EventuallyEq.iteratedFDeriv (𝕜 := ℝ)
         (eventually_of_mem (hW.mem_nhds hz') (heq k hk')) n).self_of_nhds).symm
-  let pullAt (y : M) (k : K) : E [⋀^Fin 1]→L[ℝ] ℝ := mpullback I I (act k) α₀.1 y
+  let pullAt (y : M) (k : K) : E [⋀^Fin 1]→L[ℝ] ℝ := mpullback I I (act k) α₀.val y
   have hcont_k (y : M) : Continuous (pullAt y) :=
     ((ContinuousMultilinearMap.apply ℝ (fun _ : Fin 0 ↦ E) (E [⋀^Fin 1]→L[ℝ] ℝ) 0).continuous.comp
       (((hchart_jets y).2 0).comp_continuous (continuous_id.prodMk continuous_const)
@@ -416,7 +416,7 @@ theorem exists_linearization_and_invariant_oneForm {m' : ℕ}
     exact integral_congr_ae (Eventually.of_forall fun k ↦ by
       ext v; rw [RoughForm.inChartAt_apply]; rfl)
   let α : SmoothForm I M ℝ 1 := ⟨α_rough, hα_smooth.mem_smoothBundleForms⟩
-  have hα_Kinv (h : K) : mpullback I I (act h) α.1 = α.1 := by
+  have hα_Kinv (h : K) : mpullback I I (act h) α.val = α.val := by
     funext x
     let L : E →L[ℝ] E := mfderiv I I (act h) x
     rw [mpullback_apply_eq_compContinuousLinearMapCLM]
@@ -425,8 +425,8 @@ theorem exists_linearization_and_invariant_oneForm {m' : ℕ}
     rw [hint_clm L]
     have hshift (k : K) : (pullAt (act h x) k).compContinuousLinearMap L = pullAt x (k * h) := by
       have h1 := mpullback_apply_eq_compContinuousLinearMapCLM (I := I) (I' := I) (act h)
-        (mpullback I I (act k) α₀.1) x
-      change mpullback I I (act h) (mpullback I I (act k) α₀.1) x =
+        (mpullback I I (act k) α₀.val) x
+      change mpullback I I (act h) (mpullback I I (act k) α₀.val) x =
         (pullAt (act h x) k).compContinuousLinearMap L at h1
       rw [← h1, ← mpullback_comp_at (I := I) (I' := I) (I'' := I) (hact_md h x) (hact_md k _),
         show act k ∘ act h = act (k * h) from funext fun z ↦ by simp [act, mul_smul]]
@@ -435,19 +435,21 @@ theorem exists_linearization_and_invariant_oneForm {m' : ℕ}
   have hr8_le : r / 8 ≤ r := by linarith
   let e (p : M) (hp : p ∈ s) := restr p hp (r / 8)
   have hα₀_on_e (p : M) (hp : p ∈ s) (y : M) (hy : y ∈ (e p hp).source) :
-      α₀.1 y = mpullback I 𝓘(ℝ, E) (e p hp) (η₀ p hp) y := by
+      α₀.val y = mpullback I 𝓘(ℝ, E) (e p hp) (η₀ p hp) y := by
     have hy1 : y ∈ (restr p hp r).source := ⟨hy.1, lt_trans hy.2 (hr8.trans hr4)⟩
     have hyle : B p hp (e₀ p hp y) (e₀ p hp y) ≤ (r / 8) ^ 2 := le_of_lt hy.2
     have hyF : y ∈ F_in := mem_iUnion.mpr ⟨⟨p, hp⟩, e₀ p hp y, hyle, (e₀ p hp).left_inv hy.1⟩
     ext v
-    rw [hα₀_ev, Finset.sum_eq_zero (s := t) fun x _ ↦ by rw [hβ_zero' x.1 x.2 y hyF]; rfl, add_zero,
+    rw [hα₀_ev, Finset.sum_eq_zero (s :=
+        t) fun x _ ↦ by rw [hβ_zero' x.val x.property y hyF]; rfl, add_zero,
       Finset.sum_eq_single ⟨p, hp⟩]
     · change (χ p hp y • mpullback I 𝓘(ℝ, E) (e₀ p hp) (η₀ p hp) y) v = _
       rw [hχ1 p hp hy1 (lt_trans hy.2 hr8).le, one_smul]; rfl
     · intro q _ hqp
       have hy_not := disjoint_right.mp
-        (hrestr_disj hr_pos le_rfl q.2 hp fun h ↦ hqp (Subtype.ext h)) hy1
-      change (χ q.1 q.2 y • mpullback I 𝓘(ℝ, E) (e₀ q.1 q.2) (η₀ q.1 q.2) y) v = 0
+        (hrestr_disj hr_pos le_rfl q.property hp fun h ↦ hqp (Subtype.ext h)) hy1
+      change (χ q.val q.property y • mpullback I 𝓘(ℝ, E) (e₀ q.val q.property)
+          (η₀ q.val q.property) y) v = 0
       simp [χ, hy_not]
     · intro h; exact (h (Finset.mem_attach s ⟨p, hp⟩)).elim
   refine ⟨r / 8, hr8_pos, B, b₁, e, α, hBsymm, hBpos, hTskew, hb₁_orth, hb₁_or,
@@ -490,7 +492,7 @@ theorem exists_linearization_and_invariant_oneForm {m' : ℕ}
       conv_rhs => rw [← (extChartAt I y).right_inv hz, ← h0]
       rw [VectorField.mpullbackWithin_extChartAt_symm_apply V hsrc]; rfl
     have hflat := hasDerivAt_compContinuousLinearMap_fderiv
-      («ω» := fun _ ↦ RoughForm.inChartAt (I := I) α.1 y) (ψ := fun u z ↦ F (u, z))
+      («ω» := fun _ ↦ RoughForm.inChartAt (I := I) α.val y) (ψ := fun u z ↦ F (u, z))
       (X := fun _ ↦ W) (x := z₀) (t := 0)
       (by rw [hF0']
           exact (((α.isSmoothForm.contDiffWithinAt_inChartAt_self y).differentiableWithinAt
@@ -499,40 +501,41 @@ theorem exists_linearization_and_invariant_oneForm {m' : ℕ}
       (by rw [hF0', hF0.fderiv_eq, fderiv_id, ContinuousLinearMap.comp_id]
           exact ContDiffAt.hasDerivAt_fderiv_slice_of_eventually_hasDerivAt
             (by simpa only [minSmoothness_of_isRCLikeNormedField] using hF.of_le (by simp)) hvel)
-    let αy : E [⋀^Fin 1]→L[ℝ] ℝ := α.1 y
-    have hev : (fun u : ℝ ↦ (RoughForm.inChartAt (I := I) α.1 y (F (u, z₀))).compContinuousLinearMap
+    let αy : E [⋀^Fin 1]→L[ℝ] ℝ := α.val y
+    have hev : (fun u : ℝ ↦ (RoughForm.inChartAt (I :=
+        I) α.val y (F (u, z₀))).compContinuousLinearMap
         (fderiv ℝ (fun z ↦ F (u, z)) z₀)) =ᶠ[𝓝 (0 : ℝ)] fun _ ↦ αy := by
       have hmem : ∀ᶠ u in 𝓝 (0 : ℝ), ψ u y ∈ (extChartAt I y).source :=
         (hψ.continuous.comp (continuous_id.prodMk continuous_const)).continuousAt.preimage_mem_nhds
           ((isOpen_extChartAt_source (I := I) y).mem_nhds (by simp [ψ, act, γ]))
       filter_upwards [hmem] with u hu
-      change (RoughForm.inChartAt (I := I) α.1 y (F (u, z₀))).compContinuousLinearMap
-        (fderiv ℝ (fun z ↦ F (u, z)) z₀) = α.1 y
+      change (RoughForm.inChartAt (I := I) α.val y (F (u, z₀))).compContinuousLinearMap
+        (fderiv ℝ (fun z ↦ F (u, z)) z₀) = α.val y
       rw [← congrFun (hα_Kinv (γ u)) y,
-        RoughForm.mpullback_eq_compContinuousLinearMap α.1 y (hact_md (γ u) y) hu,
+        RoughForm.mpullback_eq_compContinuousLinearMap α.val y (hact_md (γ u) y) hu,
         show F (u, z₀) = extChartAt I y (ψ u y) by simp [F, z₀], fderivWithin_of_mem_nhds hr]
       rfl
     have hu := hflat.unique ((hasDerivAt_const (0 : ℝ) αy).congr_of_eventuallyEq hev)
     rw [deriv_const, zero_add, hF0', hF0.fderiv_eq, fderiv_id] at hu
-    change mlieDerivForm V α.1 y = 0; rw [mlieDerivForm_def]
-    change lieDerivFormWithin W (RoughForm.inChartAt (I := I) α.1 y) (range I) z₀ = 0
+    change mlieDerivForm V α.val y = 0; rw [mlieDerivForm_def]
+    change lieDerivFormWithin W (RoughForm.inChartAt (I := I) α.val y) (range I) z₀ = 0
     rw [lieDerivFormWithin_def, fderivWithin_of_mem_nhds hr, fderivWithin_of_mem_nhds hr,
       ← lieDerivForm_def]
     ext v; simpa using congrArg (fun η ↦ η v) hu
   · intro x hxs
     let ev : (E [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] ℝ := ContinuousAlternatingMap.apply ℝ E ℝ ![V x]
-    have hev (k : K) : ev (pullAt x k) = α₀.1 ((k : G) • x) ![V ((k : G) • x)] := by
-      change mpullback I I (act k) α₀.1 x ![V x] = _
-      rw [mpullback_apply_single, mfderiv_smul_fundamentalVectorField_expSubgroup IG X k x]
+    have hev (k : K) : ev (pullAt x k) = α₀.val ((k : G) • x) ![V ((k : G) • x)] := by
+      change mpullback I I (act k) α₀.val x ![V x] = _
+      rw [mpullback_apply_one, mfderiv_smul_fundamentalVectorField_expSubgroup IG X k x]
     change 0 < ev (∫ k : K, pullAt x k ∂haarProb K)
     rw [← ev.integral_comp_comm (hint_k x)]
     refine (ev.continuous.comp (hcont_k x)).integral_pos_of_hasCompactSupport_nonneg_ne_zero
       (x := (1 : K)) (HasCompactSupport.of_compactSpace _)
       (fun k ↦ by change 0 ≤ ev (pullAt x k); rw [hev]; exact hα₀_nn _) ?_
     change ev (pullAt x 1) ≠ 0; rw [hev]
-    change α₀.1 ((1 : G) • x) ![V ((1 : G) • x)] ≠ 0; rw [one_smul]; exact (hα₀_pos x hxs).ne'
+    change α₀.val ((1 : G) • x) ![V ((1 : G) • x)] ≠ 0; rw [one_smul]; exact (hα₀_pos x hxs).ne'
   · intro p hp y hy
-    let α₀y : E [⋀^Fin 1]→L[ℝ] ℝ := α₀.1 y
+    let α₀y : E [⋀^Fin 1]→L[ℝ] ℝ := α₀.val y
     have hinv (k : K) : pullAt y k = α₀y := by
       obtain ⟨hsrc, heq⟩ := he₀_equiv p hp k y hy.1
       have hky : (k : G) • y ∈ (e p hp).source := ⟨hsrc, by
@@ -544,14 +547,14 @@ theorem exists_linearization_and_invariant_oneForm {m' : ℕ}
       have hderiv := ((hmd_e hp hsrc).hasMFDerivAt.comp y
         (hact_md k y).hasMFDerivAt).mfderiv.symm.trans (hcomp.mfderiv_eq.trans
           (σk.hasFDerivAt.hasMFDerivAt.comp y (hmd_e hp hy.1).hasMFDerivAt).mfderiv)
-      change mpullback I I (act k) α₀.1 y = α₀.1 y
+      change mpullback I I (act k) α₀.val y = α₀.val y
       ext v
       let w : E := mfderiv I 𝓘(ℝ, E) (e₀ p hp) y (v 0)
-      rw [show v = ![v 0] by funext i; fin_cases i; rfl, mpullback_apply_single,
+      rw [show v = ![v 0] by funext i; fin_cases i; rfl, mpullback_apply_one,
         hα₀_on_e p hp _ hky, hα₀_on_e p hp y hy]
       change mpullback I 𝓘(ℝ, E) (e₀ p hp) (η₀ p hp) ((k : G) • y) ![_] =
         mpullback I 𝓘(ℝ, E) (e₀ p hp) (η₀ p hp) y ![v 0]
-      rw [mpullback_apply_single, mpullback_apply_single,
+      rw [mpullback_apply_one, mpullback_apply_one,
         show mfderiv I 𝓘(ℝ, E) (e₀ p hp) ((k : G) • y) (mfderiv I I (act k) y (v 0)) = σk w from
           congrArg (fun L : E →L[ℝ] E ↦ L (v 0)) hderiv]
       change modelOneForm (B p hp) (T p) (e₀ p hp ((k : G) • y)) ![σk w] =

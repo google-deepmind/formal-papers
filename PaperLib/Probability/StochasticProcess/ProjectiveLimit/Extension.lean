@@ -44,6 +44,11 @@ products:
   `MeasureTheory.projectiveLimit_eq_of_isProjectiveLimit`,
   `MeasureTheory.map_piComap_projectiveLimit`, `MeasureTheory.map_domRestrict_projectiveLimit`,
   `MeasureTheory.projectiveLimit_pi`.
+
+## References
+
+* H. Akın, *Gibbs measures of an Ising model with competing interactions on the triangular
+  chandelier-lattice*, arXiv:1801.00781 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -59,7 +64,7 @@ section InnerRegularProjectiveLimit
 private lemma innerRegularWRT_of_innerRegularCompactLTTop {ι : Type*} {α : ι → Type*}
     [∀ i, TopologicalSpace (α i)] [∀ i, T2Space (α i)] [∀ i, MeasurableSpace (α i)]
     (P : ∀ J : Finset ι, Measure (∀ j : J, α j)) [∀ J, IsFiniteMeasure (P J)]
-    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.1)]
+    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.val)]
     [∀ J, (P J).InnerRegularCompactLTTop] :
     ∀ J : Finset ι, (P J).InnerRegularWRT
       (fun K ↦ IsCompact K ∧ IsClosed K ∧ MeasurableSet K) MeasurableSet :=
@@ -126,7 +131,7 @@ finite-dimensional marginal satisfies `InnerRegularCompactLTTop`. -/
 noncomputable def projectiveLimitOfInnerRegular {ι : Type*} {α : ι → Type*}
     [∀ i, TopologicalSpace (α i)] [∀ i, T2Space (α i)] [∀ i, MeasurableSpace (α i)]
     (P : ∀ J : Finset ι, Measure (∀ j : J, α j)) [∀ J, IsFiniteMeasure (P J)]
-    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.1)] [∀ J, (P J).InnerRegularCompactLTTop]
+    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.val)] [∀ J, (P J).InnerRegularCompactLTTop]
     (hP : IsProjectiveMeasureFamily P) : Measure (∀ i, α i) :=
   projectiveLimitOfInnerRegularWRT P hP (by exact innerRegularWRT_of_innerRegularCompactLTTop P)
 
@@ -134,7 +139,7 @@ noncomputable def projectiveLimitOfInnerRegular {ι : Type*} {α : ι → Type*}
 theorem projectiveLimitOfInnerRegular_def {ι : Type*} {α : ι → Type*}
     [∀ i, TopologicalSpace (α i)] [∀ i, T2Space (α i)] [∀ i, MeasurableSpace (α i)]
     (P : ∀ J : Finset ι, Measure (∀ j : J, α j)) [∀ J, IsFiniteMeasure (P J)]
-    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.1)] [∀ J, (P J).InnerRegularCompactLTTop]
+    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.val)] [∀ J, (P J).InnerRegularCompactLTTop]
     (hP : IsProjectiveMeasureFamily P) :
     projectiveLimitOfInnerRegular P hP =
       (projectiveFamilyContent hP).measure isSetSemiring_measurableCylinders
@@ -147,7 +152,7 @@ theorem projectiveLimitOfInnerRegular_def {ι : Type*} {α : ι → Type*}
 theorem isProjectiveLimit_projectiveLimitOfInnerRegular {ι : Type*} {α : ι → Type*}
     [∀ i, TopologicalSpace (α i)] [∀ i, T2Space (α i)] [∀ i, MeasurableSpace (α i)]
     (P : ∀ J : Finset ι, Measure (∀ j : J, α j)) [∀ J, IsFiniteMeasure (P J)]
-    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.1)] [∀ J, (P J).InnerRegularCompactLTTop]
+    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.val)] [∀ J, (P J).InnerRegularCompactLTTop]
     (hP : IsProjectiveMeasureFamily P) :
     IsProjectiveLimit (projectiveLimitOfInnerRegular P hP) P :=
   isProjectiveLimit_projectiveLimitOfInnerRegularWRT P hP
@@ -158,7 +163,7 @@ theorem isProjectiveLimit_projectiveLimitOfInnerRegular {ι : Type*} {α : ι �
 theorem projectiveLimitOfInnerRegular_cylinder {ι : Type*} {α : ι → Type*}
     [∀ i, TopologicalSpace (α i)] [∀ i, T2Space (α i)] [∀ i, MeasurableSpace (α i)]
     (P : ∀ J : Finset ι, Measure (∀ j : J, α j)) [∀ J, IsFiniteMeasure (P J)]
-    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.1)] [∀ J, (P J).InnerRegularCompactLTTop]
+    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.val)] [∀ J, (P J).InnerRegularCompactLTTop]
     (hP : IsProjectiveMeasureFamily P) (I : Finset ι) {S : Set (∀ i : I, α i)}
     (hS : MeasurableSet S) :
     projectiveLimitOfInnerRegular P hP (cylinder I S) = P I S :=
@@ -169,7 +174,7 @@ theorem projectiveLimitOfInnerRegular_cylinder {ι : Type*} {α : ι → Type*}
 theorem projectiveLimitOfInnerRegular_univ {ι : Type*} {α : ι → Type*}
     [∀ i, TopologicalSpace (α i)] [∀ i, T2Space (α i)] [∀ i, MeasurableSpace (α i)]
     (P : ∀ J : Finset ι, Measure (∀ j : J, α j)) [∀ J, IsFiniteMeasure (P J)]
-    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.1)] [∀ J, (P J).InnerRegularCompactLTTop]
+    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.val)] [∀ J, (P J).InnerRegularCompactLTTop]
     (hP : IsProjectiveMeasureFamily P) :
     projectiveLimitOfInnerRegular P hP univ = P ∅ univ :=
   (isProjectiveLimit_projectiveLimitOfInnerRegular P hP).measure_univ_eq ∅
@@ -178,7 +183,7 @@ theorem projectiveLimitOfInnerRegular_univ {ι : Type*} {α : ι → Type*}
 instance instIsFiniteMeasureProjectiveLimitOfInnerRegular {ι : Type*} {α : ι → Type*}
     [∀ i, TopologicalSpace (α i)] [∀ i, T2Space (α i)] [∀ i, MeasurableSpace (α i)]
     (P : ∀ J : Finset ι, Measure (∀ j : J, α j)) [∀ J, IsFiniteMeasure (P J)]
-    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.1)] [∀ J, (P J).InnerRegularCompactLTTop]
+    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.val)] [∀ J, (P J).InnerRegularCompactLTTop]
     (hP : IsProjectiveMeasureFamily P) :
     IsFiniteMeasure (projectiveLimitOfInnerRegular P hP) :=
   (isProjectiveLimit_projectiveLimitOfInnerRegular P hP).isFiniteMeasure
@@ -188,7 +193,7 @@ probability measure. -/
 instance instIsProbabilityMeasureProjectiveLimitOfInnerRegular {ι : Type*} {α : ι → Type*}
     [∀ i, TopologicalSpace (α i)] [∀ i, T2Space (α i)] [∀ i, MeasurableSpace (α i)]
     (P : ∀ J : Finset ι, Measure (∀ j : J, α j)) [∀ J, IsProbabilityMeasure (P J)]
-    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.1)] [∀ J, (P J).InnerRegularCompactLTTop]
+    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.val)] [∀ J, (P J).InnerRegularCompactLTTop]
     (hP : IsProjectiveMeasureFamily P) :
     IsProbabilityMeasure (projectiveLimitOfInnerRegular P hP) :=
   (isProjectiveLimit_projectiveLimitOfInnerRegular P hP).isProbabilityMeasure
@@ -198,7 +203,7 @@ compact-inner-regular finite-dimensional marginals. -/
 theorem existsUnique_isProjectiveLimit_of_innerRegular {ι : Type*} {α : ι → Type*}
     [∀ i, TopologicalSpace (α i)] [∀ i, T2Space (α i)] [∀ i, MeasurableSpace (α i)]
     (P : ∀ J : Finset ι, Measure (∀ j : J, α j)) [∀ J, IsFiniteMeasure (P J)]
-    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.1)] [∀ J, (P J).InnerRegularCompactLTTop]
+    [∀ J : Finset ι, OpensMeasurableSpace (∀ j : J, α j.val)] [∀ J, (P J).InnerRegularCompactLTTop]
     (hP : IsProjectiveMeasureFamily P) :
     ∃! μ : Measure (∀ i, α i), IsProjectiveLimit μ P :=
   existsUnique_isProjectiveLimit_of_innerRegularWRT P hP

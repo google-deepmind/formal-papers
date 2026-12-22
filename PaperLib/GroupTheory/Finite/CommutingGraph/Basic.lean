@@ -79,6 +79,8 @@ order, and concrete non-abelian witnesses (`Equiv.Perm (Fin 3)`, `DihedralGroup 
   Mathematical Society, 2008, `doi:10.1090/gsm/092`.
 * D. Gorenstein, *Finite Groups*, Harper & Row, 1968; 2nd ed., AMS Chelsea Publishing, 2007,
   ISBN 978-0-8218-4342-0.
+* Timo Velten, *The commuting graphs of certain cyclic-by-abelian groups*, arXiv:2405.18103
+  (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -102,7 +104,7 @@ variable (G) in
 `{g : G // g ∉ Subgroup.center G}`: two distinct non-central elements are adjacent if and only if
 they commute in `G`. -/
 @[expose] def commutingGraph : SimpleGraph {g : G // g ∉ Subgroup.center G} where
-  Adj u v := Commute u.1 v.1 ∧ u ≠ v
+  Adj u v := Commute u.val v.val ∧ u ≠ v
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
   loopless := ⟨fun _ h ↦ h.2 rfl⟩
 
@@ -110,19 +112,19 @@ variable (G) in
 /-- Definitional expansion of `PaperLib.Group.commutingGraph`. -/
 lemma commutingGraph_def :
     commutingGraph G =
-      { Adj := fun u v ↦ Commute u.1 v.1 ∧ u ≠ v
+      { Adj := fun u v ↦ Commute u.val v.val ∧ u ≠ v
         symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
         loopless := ⟨fun _ h ↦ h.2 rfl⟩ } := rfl
 
 @[simp, grind =]
 theorem commutingGraph_adj {u v : {g : G // g ∉ Subgroup.center G}} :
-    (commutingGraph G).Adj u v ↔ Commute u.1 v.1 ∧ u ≠ v :=
+    (commutingGraph G).Adj u v ↔ Commute u.val v.val ∧ u ≠ v :=
   Iff.rfl
 
 /-- Adjacency in `PaperLib.Group.commutingGraph G` expressed directly in terms of inequality of
 underlying group elements. -/
 theorem commutingGraph_adj_iff_val_ne {u v : {g : G // g ∉ Subgroup.center G}} :
-    (commutingGraph G).Adj u v ↔ Commute u.1 v.1 ∧ u.1 ≠ v.1 := by
+    (commutingGraph G).Adj u v ↔ Commute u.val v.val ∧ u.val ≠ v.val := by
   simp [commutingGraph_adj, Subtype.ext_iff]
 
 private lemma exists_not_commute_of_not_mem_center {g : G} (hg : g ∉ Subgroup.center G) :
@@ -200,25 +202,25 @@ variable {G : Type*} [Group G]
 `PaperLib.Group.commutingGraph G` if and only if some non-central element `w` commutes with both. -/
 theorem commutingGraph_edist_le_two_iff {u v : {g : G // g ∉ Subgroup.center G}} :
     (commutingGraph G).edist u v ≤ 2 ↔
-      ∃ w : G, w ∉ Subgroup.center G ∧ Commute u.1 w ∧ Commute w v.1 := by
+      ∃ w : G, w ∉ Subgroup.center G ∧ Commute u.val w ∧ Commute w v.val := by
   refine ⟨fun hle ↦ ?_, fun ⟨w, hw, huw, hwv⟩ ↦ ?_⟩
   · rcases eq_or_lt_of_le hle with h2 | hlt
     · obtain ⟨-, -, w, hw⟩ := SimpleGraph.edist_eq_two_iff.mp h2
       rw [SimpleGraph.mem_commonNeighbors] at hw
-      exact ⟨w.1, w.2, hw.1.1, hw.2.1.symm⟩
+      exact ⟨w.val, w.property, hw.1.1, hw.2.1.symm⟩
     · have hle1 : (commutingGraph G).edist u v ≤ 1 := Order.le_of_lt_add_one hlt
       rcases SimpleGraph.edist_le_one_iff_adj_or_eq.mp hle1 with hadj | rfl
-      · exact ⟨u.1, u.2, Commute.refl u.1, hadj.1⟩
-      · exact ⟨u.1, u.2, Commute.refl u.1, Commute.refl u.1⟩
+      · exact ⟨u.val, u.property, Commute.refl u.val, hadj.1⟩
+      · exact ⟨u.val, u.property, Commute.refl u.val, Commute.refl u.val⟩
   · by_cases huv : u = v
     · simp [huv]
     · let w' : {g : G // g ∉ Subgroup.center G} := ⟨w, hw⟩
       by_cases huw' : u = w'
-      · have hcomm : Commute u.1 v.1 := (congrArg Subtype.val huw' : u.1 = w) ▸ hwv
+      · have hcomm : Commute u.val v.val := (congrArg Subtype.val huw' : u.val = w) ▸ hwv
         have hadj : (commutingGraph G).Adj u v := ⟨hcomm, huv⟩
         exact (SimpleGraph.edist_eq_one_iff_adj.mpr hadj).trans_le (by norm_num)
       · by_cases hvw' : w' = v
-        · have hcomm : Commute u.1 v.1 := (congrArg Subtype.val hvw' : w = v.1) ▸ huw
+        · have hcomm : Commute u.val v.val := (congrArg Subtype.val hvw' : w = v.val) ▸ huw
           have hadj : (commutingGraph G).Adj u v := ⟨hcomm, huv⟩
           exact (SimpleGraph.edist_eq_one_iff_adj.mpr hadj).trans_le (by norm_num)
         · let hwalk : (commutingGraph G).Walk u v :=
@@ -231,15 +233,16 @@ contains `Subgroup.center G`. -/
 theorem commutingGraph_edist_le_two_iff_inf_centralizer_ne_center
     {u v : {g : G // g ∉ Subgroup.center G}} :
     (commutingGraph G).edist u v ≤ 2 ↔
-      Subgroup.centralizer {u.1} ⊓ Subgroup.centralizer {v.1} ≠ Subgroup.center G := by
-  have hle : Subgroup.center G ≤ Subgroup.centralizer {u.1} ⊓ Subgroup.centralizer {v.1} :=
-    fun w hw ↦ ⟨Subgroup.mem_centralizer_singleton_iff.mpr (Subgroup.mem_center_iff.mp hw u.1).symm,
-      Subgroup.mem_centralizer_singleton_iff.mpr (Subgroup.mem_center_iff.mp hw v.1).symm⟩
+      Subgroup.centralizer {u.val} ⊓ Subgroup.centralizer {v.val} ≠ Subgroup.center G := by
+  have hle : Subgroup.center G ≤ Subgroup.centralizer {u.val} ⊓ Subgroup.centralizer {v.val} :=
+    fun w hw ↦ ⟨Subgroup.mem_centralizer_singleton_iff.mpr
+        (Subgroup.mem_center_iff.mp hw u.val).symm,
+      Subgroup.mem_centralizer_singleton_iff.mpr (Subgroup.mem_center_iff.mp hw v.val).symm⟩
   rw [commutingGraph_edist_le_two_iff]
   refine ⟨fun ⟨w, hw, huw, hwv⟩ heq ↦ hw (heq ▸
     ⟨Subgroup.mem_centralizer_singleton_iff.mpr huw.symm,
       Subgroup.mem_centralizer_singleton_iff.mpr hwv⟩), fun hne ↦ ?_⟩
-  obtain ⟨w, hw_mem, hw_not⟩ := IsConcreteLE.exists_of_lt (lt_of_le_of_ne hle hne.symm)
+  obtain ⟨w, hw_mem, hw_not⟩ := exists_mem_notMem_of_lt (lt_of_le_of_ne hle hne.symm)
   exact ⟨w, hw_not, (Subgroup.mem_centralizer_singleton_iff.mp hw_mem.1).symm,
     Subgroup.mem_centralizer_singleton_iff.mp hw_mem.2⟩
 
@@ -247,7 +250,7 @@ theorem commutingGraph_edist_le_two_iff_inf_centralizer_ne_center
 eccentricity of `u` in `PaperLib.Group.commutingGraph G` is at most `2`. -/
 theorem commutingGraph_eccent_le_two_of_forall {u : {g : G // g ∉ Subgroup.center G}}
     (h : ∀ v : {g : G // g ∉ Subgroup.center G},
-      ∃ w : G, w ∉ Subgroup.center G ∧ Commute u.1 w ∧ Commute w v.1) :
+      ∃ w : G, w ∉ Subgroup.center G ∧ Commute u.val w ∧ Commute w v.val) :
     (commutingGraph G).eccent u ≤ 2 :=
   (SimpleGraph.eccent_le_iff u 2).mpr fun v ↦ commutingGraph_edist_le_two_iff.mpr (h v)
 
@@ -295,29 +298,30 @@ variable {G H K : Type*} [Group G] [Group H] [Group K]
 `PaperLib.Group.commutingGraph G` and `PaperLib.Group.commutingGraph H`. -/
 @[expose] def commutingGraphIso (e : G ≃* H) :
     Group.commutingGraph G ≃g Group.commutingGraph H where
-  toFun u := ⟨e u.1, fun h ↦ u.2 (by
+  toFun u := ⟨e u.val, fun h ↦ u.property (by
     rw [Subgroup.mem_center_iff] at h ⊢
     intro g
     exact e.injective (by simpa [map_mul] using h (e g)))⟩
-  invFun v := ⟨e.symm v.1, fun h ↦ v.2 (by
+  invFun v := ⟨e.symm v.val, fun h ↦ v.property (by
     rw [Subgroup.mem_center_iff] at h ⊢
     intro y
     simpa [map_mul] using congrArg e (h (e.symm y)))⟩
-  left_inv u := Subtype.ext (e.symm_apply_apply u.1)
-  right_inv v := Subtype.ext (e.apply_symm_apply v.1)
+  left_inv u := Subtype.ext (e.symm_apply_apply u.val)
+  right_inv v := Subtype.ext (e.apply_symm_apply v.val)
   map_rel_iff' := by
     intro u v
-    change (e u.1 * e v.1 = e v.1 * e u.1 ∧ (⟨e u.1, _⟩ : {h : H // h ∉ Subgroup.center H}) ≠
-        ⟨e v.1, _⟩) ↔ u.1 * v.1 = v.1 * u.1 ∧ u ≠ v
+    change (e u.val * e v.val = e v.val * e u.val ∧
+        (⟨e u.val, _⟩ : {h : H // h ∉ Subgroup.center H}) ≠
+        ⟨e v.val, _⟩) ↔ u.val * v.val = v.val * u.val ∧ u ≠ v
     simp only [ne_eq, Subtype.ext_iff, ← map_mul, e.injective.eq_iff]
 
 @[simp, grind =]
 theorem commutingGraphIso_apply_coe (e : G ≃* H) (u : {g : G // g ∉ Subgroup.center G}) :
-    (commutingGraphIso e u : H) = e u.1 := rfl
+    (commutingGraphIso e u : H) = e u.val := rfl
 
 @[simp, grind =]
 theorem commutingGraphIso_symm_apply_coe (e : G ≃* H) (v : {h : H // h ∉ Subgroup.center H}) :
-    ((commutingGraphIso e).symm v : G) = e.symm v.1 := rfl
+    ((commutingGraphIso e).symm v : G) = e.symm v.val := rfl
 
 @[simp]
 theorem commutingGraphIso_refl :
@@ -369,13 +373,13 @@ private lemma isACGroup_of_mulEquiv (e : G ≃* H) [IsACGroup G] : IsACGroup H :
   have hpre : e.symm h ∉ Subgroup.center G := fun hc ↦ hh (Subgroup.mem_center_iff.mpr fun y ↦ by
     simpa [map_mul] using congrArg e (Subgroup.mem_center_iff.mp hc (e.symm y)))
   have hcomm := IsACGroup.centralizer_isMulCommutative (G := G) (e.symm h) hpre
-  have ha : e.symm a.1 ∈ Subgroup.centralizer {e.symm h} :=
+  have ha : e.symm a.val ∈ Subgroup.centralizer {e.symm h} :=
     Subgroup.mem_centralizer_singleton_iff.mpr
-      ((Subgroup.mem_centralizer_singleton_iff.mp a.2).map e.symm)
-  have hb : e.symm b.1 ∈ Subgroup.centralizer {e.symm h} :=
+      ((Subgroup.mem_centralizer_singleton_iff.mp a.property).map e.symm)
+  have hb : e.symm b.val ∈ Subgroup.centralizer {e.symm h} :=
     Subgroup.mem_centralizer_singleton_iff.mpr
-      ((Subgroup.mem_centralizer_singleton_iff.mp b.2).map e.symm)
-  have hab := congrArg Subtype.val (hcomm.is_comm.comm ⟨e.symm a.1, ha⟩ ⟨e.symm b.1, hb⟩)
+      ((Subgroup.mem_centralizer_singleton_iff.mp b.property).map e.symm)
+  have hab := congrArg Subtype.val (hcomm.is_comm.comm ⟨e.symm a.val, ha⟩ ⟨e.symm b.val, hb⟩)
   simpa [map_mul] using congrArg e hab
 
 end ACGroup
@@ -406,25 +410,25 @@ theorem isACGroup_iff_adj_transitive :
         (commutingGraph G).Adj u v → (commutingGraph G).Adj v w → u ≠ w →
           (commutingGraph G).Adj u w := by
   refine ⟨fun hAC u v w huv hvw huw ↦ ⟨?_, huw⟩, fun htrans ↦ ⟨fun g hg ↦ ⟨⟨fun a b ↦ ?_⟩⟩⟩⟩
-  · have hcomm := hAC.centralizer_isMulCommutative v.1 v.2
+  · have hcomm := hAC.centralizer_isMulCommutative v.val v.property
     exact congrArg Subtype.val (hcomm.is_comm.comm
-      ⟨u.1, Subgroup.mem_centralizer_singleton_iff.mpr huv.1⟩
-      ⟨w.1, Subgroup.mem_centralizer_singleton_iff.mpr hvw.1.symm⟩)
-  · apply Subtype.ext; change a.1 * b.1 = b.1 * a.1
-    by_cases ha : a.1 ∈ Subgroup.center G
-    · exact (Subgroup.mem_center_iff.mp ha b.1).symm
-    · by_cases hb : b.1 ∈ Subgroup.center G
-      · exact Subgroup.mem_center_iff.mp hb a.1
-      · by_cases hab : a.1 = b.1
+      ⟨u.val, Subgroup.mem_centralizer_singleton_iff.mpr huv.1⟩
+      ⟨w.val, Subgroup.mem_centralizer_singleton_iff.mpr hvw.1.symm⟩)
+  · apply Subtype.ext; change a.val * b.val = b.val * a.val
+    by_cases ha : a.val ∈ Subgroup.center G
+    · exact (Subgroup.mem_center_iff.mp ha b.val).symm
+    · by_cases hb : b.val ∈ Subgroup.center G
+      · exact Subgroup.mem_center_iff.mp hb a.val
+      · by_cases hab : a.val = b.val
         · rw [hab]
-        · by_cases hag : a.1 = g
-          · rw [hag]; exact (Subgroup.mem_centralizer_singleton_iff.mp b.2).symm
-          · by_cases hbg : b.1 = g
-            · rw [hbg]; exact Subgroup.mem_centralizer_singleton_iff.mp a.2
-            · exact (htrans ⟨a.1, ha⟩ ⟨g, hg⟩ ⟨b.1, hb⟩
-                ⟨Subgroup.mem_centralizer_singleton_iff.mp a.2,
+        · by_cases hag : a.val = g
+          · rw [hag]; exact (Subgroup.mem_centralizer_singleton_iff.mp b.property).symm
+          · by_cases hbg : b.val = g
+            · rw [hbg]; exact Subgroup.mem_centralizer_singleton_iff.mp a.property
+            · exact (htrans ⟨a.val, ha⟩ ⟨g, hg⟩ ⟨b.val, hb⟩
+                ⟨Subgroup.mem_centralizer_singleton_iff.mp a.property,
                   fun h ↦ hag (congrArg Subtype.val h)⟩
-                ⟨(Subgroup.mem_centralizer_singleton_iff.mp b.2).symm,
+                ⟨(Subgroup.mem_centralizer_singleton_iff.mp b.property).symm,
                   fun h ↦ hbg (congrArg Subtype.val h).symm⟩
                 (fun h ↦ hab (congrArg (Subtype.val : {x : G // x ∉ Subgroup.center G} → G) h))).1
 
@@ -434,16 +438,16 @@ coincides with commutation in `G`. -/
 theorem isACGroup_iff_reachable_iff_commute :
     IsACGroup G ↔
       ∀ u v : {g : G // g ∉ Subgroup.center G},
-        (commutingGraph G).Reachable u v ↔ Commute u.1 v.1 := by
+        (commutingGraph G).Reachable u v ↔ Commute u.val v.val := by
   refine ⟨fun hAC u v ↦ ⟨fun hreach ↦ ?_, fun hcomm ↦ ?_⟩, fun hreach_iff ↦ ?_⟩
   · rw [SimpleGraph.reachable_iff_reflTransGen] at hreach
     induction hreach with
-    | refl => exact Commute.refl u.1
+    | refl => exact Commute.refl u.val
     | @tail b c _ hbc ih =>
-      have hcomm := hAC.centralizer_isMulCommutative b.1 b.2
+      have hcomm := hAC.centralizer_isMulCommutative b.val b.property
       exact congrArg Subtype.val (hcomm.is_comm.comm
-        ⟨u.1, Subgroup.mem_centralizer_singleton_iff.mpr ih⟩
-        ⟨c.1, Subgroup.mem_centralizer_singleton_iff.mpr hbc.1.symm⟩)
+        ⟨u.val, Subgroup.mem_centralizer_singleton_iff.mpr ih⟩
+        ⟨c.val, Subgroup.mem_centralizer_singleton_iff.mpr hbc.1.symm⟩)
   · by_cases huv : u = v
     · exact huv ▸ SimpleGraph.Reachable.rfl
     · exact SimpleGraph.Adj.reachable ⟨hcomm, huv⟩
@@ -463,7 +467,7 @@ theorem isACGroup_iff_forall_connectedComponent_toSimpleGraph_eq_top :
       commutingGraph_adj, ne_eq, Subtype.mk.injEq, and_iff_right_iff_imp]
     exact fun _ ↦ (h x y).mp (c.reachable_of_mem_supp hx hy)
   · by_cases huv : u = v
-    · exact huv ▸ Commute.refl u.1
+    · exact huv ▸ Commute.refl u.val
     · let c := (commutingGraph G).connectedComponentMk u
       have hv : v ∈ c := SimpleGraph.ConnectedComponent.sound hr.symm
       have hadj : c.toSimpleGraph.Adj ⟨u, rfl⟩ ⟨v, hv⟩ :=
@@ -489,7 +493,7 @@ theorem IsACGroup.not_connected_commutingGraph (hG : ¬ IsMulCommutative G) [IsA
 theorem IsACGroup.connectedComponent_supp_eq [IsACGroup G]
     (u : {g : G // g ∉ Subgroup.center G}) :
     ((commutingGraph G).connectedComponentMk u).supp =
-      {v | v.1 ∈ Subgroup.centralizer {u.1}} := by
+      {v | v.val ∈ Subgroup.centralizer {u.val}} := by
   ext v
   simp only [SimpleGraph.ConnectedComponent.mem_supp_iff, SimpleGraph.ConnectedComponent.eq,
     Set.mem_ofPred_eq, Subgroup.mem_centralizer_singleton_iff]
@@ -501,27 +505,31 @@ theorem IsACGroup.connectedComponent_supp_eq [IsACGroup G]
 theorem IsACGroup.natCard_connectedComponent_supp [Finite G] [IsACGroup G]
     (u : {g : G // g ∉ Subgroup.center G}) :
     Nat.card ((commutingGraph G).connectedComponentMk u).supp =
-      Nat.card (Subgroup.centralizer {u.1}) - Nat.card (Subgroup.center G) := by
+      Nat.card (Subgroup.centralizer {u.val}) - Nat.card (Subgroup.center G) := by
   classical
   have : Fintype G := Fintype.ofFinite G
   rw [IsACGroup.connectedComponent_supp_eq u]
-  have hcenter_le : Subgroup.center G ≤ Subgroup.centralizer {u.1} := fun z hz ↦
-    Subgroup.mem_centralizer_singleton_iff.mpr (Subgroup.mem_center_iff.mp hz u.1).symm
+  have hcenter_le : Subgroup.center G ≤ Subgroup.centralizer {u.val} := fun z hz ↦
+    Subgroup.mem_centralizer_singleton_iff.mpr (Subgroup.mem_center_iff.mp hz u.val).symm
   have hcard1 :
-      Nat.card ({v : {g : G // g ∉ Subgroup.center G} | v.1 ∈ Subgroup.centralizer {u.1}} : Set _) =
-        Nat.card {x : Subgroup.centralizer {u.1} // x.1 ∉ Subgroup.center G} :=
+      Nat.card ({v : {g : G // g ∉ Subgroup.center G} | v.val ∈ Subgroup.centralizer {u.val}} :
+          Set _) =
+        Nat.card {x : Subgroup.centralizer {u.val} // x.val ∉ Subgroup.center G} :=
     Nat.card_congr
-      { toFun := fun v ↦ ⟨⟨v.1.1, v.2⟩, v.1.2⟩, invFun := fun x ↦ ⟨⟨x.1.1, x.2⟩, x.1.2⟩
+      { toFun := fun v ↦ ⟨⟨v.val.val, v.property⟩, v.val.property⟩, invFun :=
+          fun x ↦ ⟨⟨x.val.val, x.property⟩, x.val.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   have hcard_center :
-      Nat.card {x : Subgroup.centralizer {u.1} // x.1 ∈ Subgroup.center G} =
+      Nat.card {x : Subgroup.centralizer {u.val} // x.val ∈ Subgroup.center G} =
         Nat.card (Subgroup.center G) :=
     Nat.card_congr
-      { toFun := fun x ↦ ⟨x.1.1, x.2⟩, invFun := fun z ↦ ⟨⟨z.1, hcenter_le z.2⟩, z.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.property⟩, invFun :=
+          fun z ↦ ⟨⟨z.val, hcenter_le z.property⟩, z.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [hcard1, ← hcard_center]
   simp only [Nat.card_eq_fintype_card]
-  exact Fintype.card_subtype_compl (fun x : Subgroup.centralizer {u.1} ↦ x.1 ∈ Subgroup.center G)
+  exact Fintype.card_subtype_compl
+      (fun x : Subgroup.centralizer {u.val} ↦ x.val ∈ Subgroup.center G)
 
 end ACGroup
 
@@ -555,15 +563,15 @@ theorem nonempty_iso_sum_boxProd_of_forall_toSimpleGraph_eq_top
     Finite.equivFinOfCardEq (by simpa [Nat.card_eq_fintype_card] using ha)
   have eIdx : {c : Γ.ConnectedComponent // c ≠ c₀} ≃ Fin r :=
     Finite.equivFinOfCardEq (by simpa [Nat.card_eq_fintype_card] using hr)
-  have eComp : ∀ c : {c : Γ.ConnectedComponent // c ≠ c₀}, c.1.supp ≃ Fin b := fun c ↦
-    Finite.equivFinOfCardEq (by simpa [Nat.card_eq_fintype_card] using hb c.1 c.2)
+  have eComp : ∀ c : {c : Γ.ConnectedComponent // c ≠ c₀}, c.val.supp ≃ Fin b := fun c ↦
+    Finite.equivFinOfCardEq (by simpa [Nat.card_eq_fintype_card] using hb c.val c.property)
   let σEquiv : (Σ c : Γ.ConnectedComponent, c.supp) ≃ Fin a ⊕ (Fin r × Fin b) :=
     { toFun := fun ⟨c, v⟩ ↦
-        if hc : c = c₀ then Sum.inl (e₀ ⟨v.1, hc ▸ v.2⟩)
+        if hc : c = c₀ then Sum.inl (e₀ ⟨v.val, hc ▸ v.property⟩)
         else Sum.inr (eIdx ⟨c, hc⟩, eComp ⟨c, hc⟩ v)
       invFun := fun
         | Sum.inl i => ⟨c₀, e₀.symm i⟩
-        | Sum.inr (j, k) => ⟨(eIdx.symm j).1, (eComp (eIdx.symm j)).symm k⟩
+        | Sum.inr (j, k) => ⟨(eIdx.symm j).val, (eComp (eIdx.symm j)).symm k⟩
       left_inv := fun ⟨c, v⟩ ↦ by
         by_cases hc : c = c₀
         · subst hc; simp
@@ -573,7 +581,7 @@ theorem nonempty_iso_sum_boxProd_of_forall_toSimpleGraph_eq_top
       right_inv := by
         rintro (i | ⟨j, k⟩)
         · simp
-        · simp [(eIdx.symm j).2] }
+        · simp [(eIdx.symm j).property] }
   let vertEquiv : V ≃ Fin a ⊕ (Fin r × Fin b) :=
     Γ.verticesEquivSigmaConnectedComponent.trans σEquiv
   refine ⟨⟨vertEquiv, fun {u v} ↦ ?_⟩⟩
@@ -608,7 +616,7 @@ theorem nonempty_iso_sum_boxProd_of_forall_toSimpleGraph_eq_top
       Subtype.ext hcc
     have hv_cu : v ∈ cu.supp := hcc.symm
     have hright : ∀ (c₁ c₂ : {c : Γ.ConnectedComponent // c ≠ c₀}) (_ : c₁ = c₂)
-        (hv₁ : v ∈ c₁.1.supp) (hv₂ : v ∈ c₂.1.supp),
+        (hv₁ : v ∈ c₁.val.supp) (hv₂ : v ∈ c₂.val.supp),
         eComp c₁ ⟨v, hv₁⟩ = eComp c₂ ⟨v, hv₂⟩ := by rintro c₁ _ rfl _ _; rfl
     exact huv (congrArg Subtype.val ((eComp ⟨cu, hcu⟩).injective
       (heq.trans (hright ⟨cv, hcv⟩ ⟨cu, hcu⟩ hsub_eq.symm rfl hv_cu))))
@@ -743,14 +751,14 @@ private lemma natCard_centralizer_sub_center_of_decidable {G : Type*} [Group G] 
     [DecidableEq G] [IsACGroup G] (p : G → Prop) [DecidablePred p]
     (hp : ∀ x : G, x ∈ Subgroup.center G ↔ p x) (u : {g : G // g ∉ Subgroup.center G}) :
     Nat.card ((commutingGraph G).connectedComponentMk u).supp =
-      (Finset.univ.filter (fun x : G ↦ ¬ p x ∧ x * u.1 = u.1 * x)).card := by
+      (Finset.univ.filter (fun x : G ↦ ¬ p x ∧ x * u.val = u.val * x)).card := by
   rw [IsACGroup.connectedComponent_supp_eq u]
-  let e : ({v : {g : G // g ∉ Subgroup.center G} | v.1 ∈ Subgroup.centralizer {u.1}} : Set _) ≃
-      {x : G // ¬ p x ∧ x * u.1 = u.1 * x} :=
-    { toFun := fun v ↦ ⟨v.1.1, fun h ↦ v.1.2 ((hp v.1.1).mpr h),
-        Subgroup.mem_centralizer_singleton_iff.mp v.2⟩
-      invFun := fun x ↦ ⟨⟨x.1, fun h ↦ x.2.1 ((hp x.1).mp h)⟩,
-        Subgroup.mem_centralizer_singleton_iff.mpr x.2.2⟩
+  let e : ({v : {g : G // g ∉ Subgroup.center G} | v.val ∈ Subgroup.centralizer {u.val}} : Set _) ≃
+      {x : G // ¬ p x ∧ x * u.val = u.val * x} :=
+    { toFun := fun v ↦ ⟨v.val.val, fun h ↦ v.val.property ((hp v.val.val).mpr h),
+        Subgroup.mem_centralizer_singleton_iff.mp v.property⟩
+      invFun := fun x ↦ ⟨⟨x.val, fun h ↦ x.property.1 ((hp x.val).mp h)⟩,
+        Subgroup.mem_centralizer_singleton_iff.mpr x.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype]
@@ -775,8 +783,9 @@ theorem isACGroup_perm_fin_three : IsACGroup (Equiv.Perm (Fin 3)) := by
   refine ⟨fun g hg ↦ ⟨⟨fun a b ↦ Subtype.ext ?_⟩⟩⟩
   have hdec : ∀ x y z : Equiv.Perm (Fin 3), x ≠ 1 → y * x = x * y → z * x = x * z → y * z = z * y :=
     by decide
-  exact hdec g a.1 b.1 (fun h ↦ hg (h ▸ one_mem _))
-    (Subgroup.mem_centralizer_singleton_iff.mp a.2) (Subgroup.mem_centralizer_singleton_iff.mp b.2)
+  exact hdec g a.val b.val (fun h ↦ hg (h ▸ one_mem _))
+    (Subgroup.mem_centralizer_singleton_iff.mp a.property)
+        (Subgroup.mem_centralizer_singleton_iff.mp b.property)
 
 /-- The commuting graph of `Equiv.Perm (Fin 3)` ($S_3$) is disconnected. -/
 theorem not_connected_commutingGraph_perm_fin_three :
@@ -806,7 +815,7 @@ theorem nonempty_iso_commutingGraph_perm_fin_three :
       c ≠ c₀ → Nat.card c.supp = 1 := by
     intro c hne
     obtain ⟨u, rfl⟩ := c.exists_rep
-    have hnc : u.1 * σ₃ ≠ σ₃ * u.1 := fun hc ↦
+    have hnc : u.val * σ₃ ≠ σ₃ * u.val := fun hc ↦
       hne (_root_.SimpleGraph.ConnectedComponent.sound
         (((isACGroup_iff_reachable_iff_commute _).mp hAC u u₀).mpr hc))
     change Nat.card ((commutingGraph (Equiv.Perm (Fin 3))).connectedComponentMk u).supp = 1
@@ -814,7 +823,7 @@ theorem nonempty_iso_commutingGraph_perm_fin_three :
     have hdec : ∀ y : Equiv.Perm (Fin 3), y ≠ 1 → y * σ₃ ≠ σ₃ * y →
         (Finset.univ.filter (fun x : Equiv.Perm (Fin 3) ↦ ¬ x = 1 ∧ x * y = y * x)).card = 1 := by
       decide
-    exact hdec u.1 (fun h ↦ u.2 (h ▸ one_mem _)) hnc
+    exact hdec u.val (fun h ↦ u.property (h ▸ one_mem _)) hnc
   have htot : Nat.card {g : Equiv.Perm (Fin 3) // g ∉ Subgroup.center (Equiv.Perm (Fin 3))} =
       2 + 3 * 1 := by
     rw [natCard_nonCentral]
@@ -860,8 +869,9 @@ theorem isACGroup_dihedralGroup_four : IsACGroup (DihedralGroup 4) := by
       ¬ (x = DihedralGroup.r 0 ∨ x = DihedralGroup.r 2) →
         y * x = x * y → z * x = x * z → y * z = z * y := by
     decide
-  exact hdec g a.1 b.1 (by rwa [← mem_center_dihedralGroup_four_iff])
-    (Subgroup.mem_centralizer_singleton_iff.mp a.2) (Subgroup.mem_centralizer_singleton_iff.mp b.2)
+  exact hdec g a.val b.val (by rwa [← mem_center_dihedralGroup_four_iff])
+    (Subgroup.mem_centralizer_singleton_iff.mp a.property)
+        (Subgroup.mem_centralizer_singleton_iff.mp b.property)
 
 /-- The commuting graph of `DihedralGroup 4` ($D_8$) is disconnected. -/
 theorem not_connected_commutingGraph_dihedralGroup_four :
@@ -893,7 +903,7 @@ theorem nonempty_iso_commutingGraph_dihedralGroup_four :
         (Finset.univ.filter (fun x : DihedralGroup 4 ↦
           ¬ (x = DihedralGroup.r 0 ∨ x = DihedralGroup.r 2) ∧ x * y = y * x)).card = 2 := by
       decide
-    exact hdec u.1 (by have h := u.2; rwa [mem_center_dihedralGroup_four_iff] at h)
+    exact hdec u.val (by have h := u.property; rwa [mem_center_dihedralGroup_four_iff] at h)
   have ha : Nat.card c₀.supp = 2 := hsupp_card u₀
   have hb : ∀ c : (commutingGraph (DihedralGroup 4)).ConnectedComponent,
       c ≠ c₀ → Nat.card c.supp = 2 := by
@@ -904,8 +914,8 @@ theorem nonempty_iso_commutingGraph_dihedralGroup_four :
     have hcard_center : Nat.card (Subgroup.center (DihedralGroup 4)) = 2 := by
       let e : Subgroup.center (DihedralGroup 4) ≃
           {x : DihedralGroup 4 // x = DihedralGroup.r 0 ∨ x = DihedralGroup.r 2} :=
-        { toFun := fun x ↦ ⟨x.1, (mem_center_dihedralGroup_four_iff x.1).mp x.2⟩
-          invFun := fun x ↦ ⟨x.1, (mem_center_dihedralGroup_four_iff x.1).mpr x.2⟩
+        { toFun := fun x ↦ ⟨x.val, (mem_center_dihedralGroup_four_iff x.val).mp x.property⟩
+          invFun := fun x ↦ ⟨x.val, (mem_center_dihedralGroup_four_iff x.val).mpr x.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype]

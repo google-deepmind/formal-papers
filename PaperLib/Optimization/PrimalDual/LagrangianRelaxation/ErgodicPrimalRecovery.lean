@@ -81,6 +81,9 @@ Concrete `Fin 2` unique-optimum convergence and non-uniqueness oscillation sharp
   Methods*, SIAM Journal on Optimization 19 (2009), 1757–1780. DOI: `10.1137/070708111`.
 * H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, CMS Books in Mathematics, Springer, 2017. DOI: `10.1007/978-3-319-48311-5`.
+* Zezu Liang, Yuan Liu, Tat-Ming Lok, Kaibin Huang, *Multi-Cell Mobile Edge Computing: Joint
+  Service Migration and Resource Allocation*, arXiv:2102.03036 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -911,8 +914,8 @@ private theorem exists_fin2_nonUnique_oscillating_powerErgodicAvg_witness :
       ¬ ∃ xLim : EuclideanSpace ℝ (Fin 2), Tendsto (powerErgodicAvg 1 x) atTop (𝓝 xLim) := by
   let X : Set (EuclideanSpace ℝ (Fin 2)) := {z | z 0 ∈ Set.Icc 0 1 ∧ z 1 ∈ Set.Icc 0 1}
   let f : EuclideanSpace ℝ (Fin 2) → ℝ := fun z ↦ z 1
-  let g : Fin 2 → EuclideanSpace ℝ (Fin 2) → ℝ := fun j z ↦ if j.1 = 0 then z 1 else z 0 + z 1 - 1
-  let μStar : Fin 2 → ℝ := fun j ↦ if j.1 = 0 then 1 else 0
+  let g : Fin 2 → EuclideanSpace ℝ (Fin 2) → ℝ := fun j z ↦ if j.val = 0 then z 1 else z 0 + z 1 - 1
+  let μStar : Fin 2 → ℝ := fun j ↦ if j.val = 0 then 1 else 0
   let c : ℕ → ℝ := fun s ↦ if Nat.log 2 s % 2 = 0 then 1 else 0
   let x : ℕ → EuclideanSpace ℝ (Fin 2) := fun s ↦ WithLp.toLp 2 ![c s, 0]
   let p0 : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![0, 0]

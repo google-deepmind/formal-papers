@@ -40,6 +40,11 @@ contractibility under an invertible generator.
   `localCohomology.cechContractingHomotopy`,
   `localCohomology.isZero_cechCohomology_of_bijective_smul`: long exact Čech sequence, degree
   bound, degree-zero torsion isomorphism, and contractibility under an invertible scalar.
+
+## References
+
+* Majid Eghbali, *A note on the Annihilator of local cohomology modules in characteristic zero*,
+  arXiv:1501.00718 (2015) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -76,7 +81,7 @@ theorem isUnit_algebraMap_end_of_dvd {a b : R} (hab : a ∣ b) (M : Type*) [AddC
     [Module R M] (x : Submonoid.powers a) :
     IsUnit (algebraMap R (Module.End R (LocalizedModule (Submonoid.powers b) M)) x) := by
   obtain ⟨c, rfl⟩ := hab
-  obtain ⟨n, hn⟩ := x.2
+  obtain ⟨n, hn⟩ := x.property
   change IsUnit (algebraMap R _ (x : R))
   rw [← hn, map_pow]
   exact (isUnit_end_of_mul_isUnit (IsLocalizedModule.map_units
@@ -371,7 +376,7 @@ theorem map_mulAwayLinearEquiv (a b : R) {M N : Type*} [AddCommGroup M] [Module 
       (LocalizedModule (Submonoid.powers b) N)).comp
       (LocalizedModule.mkLinearMap (Submonoid.powers b) N))
   ext m
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.restrictScalars_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.restrictScalars_apply]
   rw [mulAwayLinearEquiv_mkLinearMap, LocalizedModule.mkLinearMap_apply,
     LocalizedModule.map_mk, LocalizedModule.map_mk,
     ← LocalizedModule.mkLinearMap_apply (Submonoid.powers (a * b)) N (φ m),
@@ -486,7 +491,7 @@ theorem map_cechTransition {T S : Finset J} (hTS : T ⊆ S) {M N : Type*} [AddCo
 /-- Congruence along equality of source subsets for `cechTransition`. -/
 theorem cechTransition_congr_src {T₁ T₂ S : Finset J} (hT : T₁ = T₂) (h₁ : T₁ ⊆ S) (h₂ : T₂ ⊆ S)
     (M : Type*) [AddCommGroup M] [Module R M] {p : ℕ} (hp₁ : T₁.card = p) (hp₂ : T₂.card = p)
-    (c : ∀ U : {U : Finset J // U.card = p}, LocalizedModule (cechSubmonoid f U.1) M) :
+    (c : ∀ U : {U : Finset J // U.card = p}, LocalizedModule (cechSubmonoid f U.val) M) :
     cechTransition f h₁ M (c ⟨T₁, hp₁⟩) = cechTransition f h₂ M (c ⟨T₂, hp₂⟩) := by
   subst hT; rfl
 
@@ -538,16 +543,16 @@ variable {R : Type u} [CommRing R] {J : Type} [LinearOrder J] (f : J → R)
 
 /-- Degree-`p` Čech cochain `R`-module `∏_{S ⊆ J, |S| = p} M_{f_S}`. -/
 abbrev CechCochain (M : Type u) [AddCommGroup M] [Module R M] (p : ℕ) : Type u :=
-  ∀ S : {S : Finset J // S.card = p}, LocalizedModule (cechSubmonoid f S.1) M
+  ∀ S : {S : Finset J // S.card = p}, LocalizedModule (cechSubmonoid f S.val) M
 
 /-- Degree-`p` coboundary `d^p : CechCochain f M p →ₗ[R] CechCochain f M (p + 1)` of the ordered
 algebraic Čech complex. -/
 noncomputable def cechDiff (M : Type u) [AddCommGroup M] [Module R M] (p : ℕ) :
     CechCochain f M p →ₗ[R] CechCochain f M (p + 1) where
-  toFun c S := ∑ j ∈ S.1.attach,
-    ((-1 : R) ^ cechSignExp S.1 j.1) •
-      cechTransition f (Finset.erase_subset j.1 S.1) M
-        (c ⟨S.1.erase j.1, card_erase_eq S.2 j.2⟩)
+  toFun c S := ∑ j ∈ S.val.attach,
+    ((-1 : R) ^ cechSignExp S.val j.val) •
+      cechTransition f (Finset.erase_subset j.val S.val) M
+        (c ⟨S.val.erase j.val, card_erase_eq S.property j.property⟩)
   map_add' c₁ c₂ := funext fun S ↦ by
     simp only [Pi.add_apply, map_add, smul_add, Finset.sum_add_distrib]
   map_smul' r c := funext fun S ↦ by
@@ -557,10 +562,10 @@ noncomputable def cechDiff (M : Type u) [AddCommGroup M] [Module R M] (p : ℕ) 
 @[simp, grind =]
 theorem cechDiff_apply (M : Type u) [AddCommGroup M] [Module R M] (p : ℕ) (c : CechCochain f M p)
     (S : {S : Finset J // S.card = p + 1}) :
-    cechDiff f M p c S = ∑ j ∈ S.1.attach,
-      ((-1 : R) ^ cechSignExp S.1 j.1) •
-        cechTransition f (Finset.erase_subset j.1 S.1) M
-          (c ⟨S.1.erase j.1, card_erase_eq S.2 j.2⟩) := by rfl
+    cechDiff f M p c S = ∑ j ∈ S.val.attach,
+      ((-1 : R) ^ cechSignExp S.val j.val) •
+        cechTransition f (Finset.erase_subset j.val S.val) M
+          (c ⟨S.val.erase j.val, card_erase_eq S.property j.property⟩) := by rfl
 
 /-- **Cochain axiom $d^{p+1} \circ d^p = 0$** for the ordered algebraic Čech complex. -/
 theorem cechDiff_comp_cechDiff (M : Type u) [AddCommGroup M] [Module R M] (p : ℕ) :
@@ -569,59 +574,60 @@ theorem cechDiff_comp_cechDiff (M : Type u) [AddCommGroup M] [Module R M] (p : �
   simp only [LinearMap.comp_apply, LinearMap.zero_apply, Pi.zero_apply, cechDiff_apply]
   simp only [map_sum, map_smul, Finset.smul_sum, smul_smul, ← pow_add,
     cechTransition_cechTransition]
-  let term : J × J → LocalizedModule (cechSubmonoid f U.1) M := fun x ↦
-    if hj : x.1 ∈ U.1 then
-      if hk : x.2 ∈ U.1.erase x.1 then
-        ((-1 : R) ^ (cechSignExp U.1 x.1 + cechSignExp (U.1.erase x.1) x.2)) •
-          cechTransition f ((Finset.erase_subset x.2 (U.1.erase x.1)).trans
-            (Finset.erase_subset x.1 U.1)) M
-            (c ⟨(U.1.erase x.1).erase x.2, card_erase_eq (card_erase_eq U.2 hj) hk⟩)
+  let term : J × J → LocalizedModule (cechSubmonoid f U.val) M := fun x ↦
+    if hj : x.1 ∈ U.val then
+      if hk : x.2 ∈ U.val.erase x.1 then
+        ((-1 : R) ^ (cechSignExp U.val x.1 + cechSignExp (U.val.erase x.1) x.2)) •
+          cechTransition f ((Finset.erase_subset x.2 (U.val.erase x.1)).trans
+            (Finset.erase_subset x.1 U.val)) M
+            (c ⟨(U.val.erase x.1).erase x.2, card_erase_eq (card_erase_eq U.property hj) hk⟩)
       else 0
     else 0
-  have hrew : (∑ j ∈ U.1.attach, ∑ k ∈ (U.1.erase j.1).attach,
-      ((-1 : R) ^ (cechSignExp U.1 j.1 + cechSignExp (U.1.erase j.1) k.1)) •
-        cechTransition f ((Finset.erase_subset k.1 (U.1.erase j.1)).trans
-          (Finset.erase_subset j.1 U.1)) M
-          (c ⟨(U.1.erase j.1).erase k.1, card_erase_eq (card_erase_eq U.2 j.2) k.2⟩)) =
-      ∑ x ∈ U.1 ×ˢ U.1, term x := by
-    rw [Finset.sum_product, ← Finset.sum_attach U.1]
+  have hrew : (∑ j ∈ U.val.attach, ∑ k ∈ (U.val.erase j.val).attach,
+      ((-1 : R) ^ (cechSignExp U.val j.val + cechSignExp (U.val.erase j.val) k.val)) •
+        cechTransition f ((Finset.erase_subset k.val (U.val.erase j.val)).trans
+          (Finset.erase_subset j.val U.val)) M
+          (c ⟨(U.val.erase j.val).erase k.val, card_erase_eq
+              (card_erase_eq U.property j.property) k.property⟩)) =
+      ∑ x ∈ U.val ×ˢ U.val, term x := by
+    rw [Finset.sum_product, ← Finset.sum_attach U.val]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hin : ∑ y ∈ U.1, term (j.1, y) = ∑ y ∈ U.1.erase j.1, term (j.1, y) := by
-      refine (Finset.sum_subset (Finset.erase_subset j.1 U.1) fun y _ hy ↦ ?_).symm
-      dsimp only [term]; rw [dite_eq_left j.2, dite_eq_right hy]
-    rw [hin, ← Finset.sum_attach (U.1.erase j.1)]
+    have hin : ∑ y ∈ U.val, term (j.val, y) = ∑ y ∈ U.val.erase j.val, term (j.val, y) := by
+      refine (Finset.sum_subset (Finset.erase_subset j.val U.val) fun y _ hy ↦ ?_).symm
+      dsimp only [term]; rw [dite_eq_left j.property, dite_eq_right hy]
+    rw [hin, ← Finset.sum_attach (U.val.erase j.val)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    dsimp only [term]; rw [dite_eq_left j.2, dite_eq_left k.2]
+    dsimp only [term]; rw [dite_eq_left j.property, dite_eq_left k.property]
   rw [hrew]
   have hpair : ∀ j k : J, k < j → term (j, k) + term (k, j) = 0 := fun j k hkj ↦ by
-    by_cases hj : j ∈ U.1
-    · by_cases hk : k ∈ U.1
+    by_cases hj : j ∈ U.val
+    · by_cases hk : k ∈ U.val
       · have hkj_ne : k ≠ j := hkj.ne
-        have hk_er : k ∈ U.1.erase j := Finset.mem_erase.mpr ⟨hkj_ne, hk⟩
-        have hj_er : j ∈ U.1.erase k := Finset.mem_erase.mpr ⟨hkj_ne.symm, hj⟩
+        have hk_er : k ∈ U.val.erase j := Finset.mem_erase.mpr ⟨hkj_ne, hk⟩
+        have hj_er : j ∈ U.val.erase k := Finset.mem_erase.mpr ⟨hkj_ne.symm, hj⟩
         dsimp only [term]
         rw [dite_eq_left hj, dite_eq_left hk_er, dite_eq_left hk, dite_eq_left hj_er]
-        have hv : cechTransition f ((Finset.erase_subset k (U.1.erase j)).trans
-              (Finset.erase_subset j U.1)) M
-              (c ⟨(U.1.erase j).erase k, card_erase_eq (card_erase_eq U.2 hj) hk_er⟩) =
-            cechTransition f ((Finset.erase_subset j (U.1.erase k)).trans
-              (Finset.erase_subset k U.1)) M
-              (c ⟨(U.1.erase k).erase j, card_erase_eq (card_erase_eq U.2 hk) hj_er⟩) :=
+        have hv : cechTransition f ((Finset.erase_subset k (U.val.erase j)).trans
+              (Finset.erase_subset j U.val)) M
+              (c ⟨(U.val.erase j).erase k, card_erase_eq (card_erase_eq U.property hj) hk_er⟩) =
+            cechTransition f ((Finset.erase_subset j (U.val.erase k)).trans
+              (Finset.erase_subset k U.val)) M
+              (c ⟨(U.val.erase k).erase j, card_erase_eq (card_erase_eq U.property hk) hj_er⟩) :=
           cechTransition_congr_src f Finset.erase_right_comm _ _ M _ _ c
         rw [hv, ← add_smul, cechSignExp_erase_of_lt hkj,
           ← cechSignExp_erase_add_one_of_lt hk hkj]
-        have hsign : (-1 : R) ^ (cechSignExp (U.1.erase k) j + 1 + cechSignExp U.1 k) +
-            (-1 : R) ^ (cechSignExp U.1 k + cechSignExp (U.1.erase k) j) = 0 := by
-          have hexp : cechSignExp (U.1.erase k) j + 1 + cechSignExp U.1 k =
-              (cechSignExp U.1 k + cechSignExp (U.1.erase k) j) + 1 := by omega
+        have hsign : (-1 : R) ^ (cechSignExp (U.val.erase k) j + 1 + cechSignExp U.val k) +
+            (-1 : R) ^ (cechSignExp U.val k + cechSignExp (U.val.erase k) j) = 0 := by
+          have hexp : cechSignExp (U.val.erase k) j + 1 + cechSignExp U.val k =
+              (cechSignExp U.val k + cechSignExp (U.val.erase k) j) + 1 := by omega
           rw [hexp, pow_succ]; ring
         rw [hsign, zero_smul]
-      · have hk_er : k ∉ U.1.erase j := fun h ↦ hk (Finset.erase_subset j U.1 h)
+      · have hk_er : k ∉ U.val.erase j := fun h ↦ hk (Finset.erase_subset j U.val h)
         dsimp only [term]
         rw [dite_eq_left hj, dite_eq_right hk_er, dite_eq_right hk, add_zero]
-    · have hj_er : j ∉ U.1.erase k := fun h ↦ hj (Finset.erase_subset k U.1 h)
+    · have hj_er : j ∉ U.val.erase k := fun h ↦ hj (Finset.erase_subset k U.val h)
       dsimp only [term]
-      by_cases hk : k ∈ U.1
+      by_cases hk : k ∈ U.val
       · rw [dite_eq_right hj, dite_eq_left hk, dite_eq_right hj_er, add_zero]
       · rw [dite_eq_right hj, dite_eq_right hk, add_zero]
   refine Finset.sum_involution (fun x _ ↦ x.swap) (fun x _ ↦ ?_) (fun x _ hne hswap ↦ ?_)
@@ -650,7 +656,7 @@ theorem cechDiff_comp_cechDiff (M : Type u) [AddCommGroup M] [Module R M] (p : �
 noncomputable def cechCochainMap {M N : Type u} [AddCommGroup M] [Module R M]
     [AddCommGroup N] [Module R N] (φ : M →ₗ[R] N) (p : ℕ) :
     CechCochain f M p →ₗ[R] CechCochain f N p where
-  toFun c S := LocalizedModule.map (cechSubmonoid f S.1) φ (c S)
+  toFun c S := LocalizedModule.map (cechSubmonoid f S.val) φ (c S)
   map_add' _ _ := funext fun _ ↦ map_add _ _ _
   map_smul' r c := funext fun S ↦ LinearMap.map_smul_of_tower _ r (c S)
 
@@ -660,7 +666,7 @@ omit [LinearOrder J] in
 theorem cechCochainMap_apply {M N : Type u} [AddCommGroup M] [Module R M]
     [AddCommGroup N] [Module R N] (φ : M →ₗ[R] N) (p : ℕ) (c : CechCochain f M p)
     (S : {S : Finset J // S.card = p}) :
-    cechCochainMap f φ p c S = LocalizedModule.map (cechSubmonoid f S.1) φ (c S) := by rfl
+    cechCochainMap f φ p c S = LocalizedModule.map (cechSubmonoid f S.val) φ (c S) := by rfl
 
 /-- Naturality of the Čech coboundary `cechDiff` with respect to `cechCochainMap`. -/
 theorem cechDiff_comp_cechCochainMap {M N : Type u} [AddCommGroup M] [Module R M]
@@ -689,15 +695,15 @@ noncomputable def cechComplex : ModuleCat.{u} R ⥤ CochainComplex (ModuleCat.{u
   map_id M := by
     ext p : 1; apply ModuleCat.hom_ext
     refine LinearMap.ext fun c ↦ funext fun S ↦ ?_
-    change LocalizedModule.map (cechSubmonoid f S.1) (ModuleCat.Hom.hom (𝟙 M)) (c S) = c S
+    change LocalizedModule.map (cechSubmonoid f S.val) (ModuleCat.Hom.hom (𝟙 M)) (c S) = c S
     rw [ModuleCat.hom_id]
     induction c S using LocalizedModule.induction_on with | h m s => simp
   map_comp φ ψ := by
     ext p : 1; apply ModuleCat.hom_ext
     refine LinearMap.ext fun c ↦ funext fun S ↦ ?_
-    change LocalizedModule.map (cechSubmonoid f S.1) (φ ≫ ψ).hom (c S) =
-      LocalizedModule.map (cechSubmonoid f S.1) ψ.hom
-        (LocalizedModule.map (cechSubmonoid f S.1) φ.hom (c S))
+    change LocalizedModule.map (cechSubmonoid f S.val) (φ ≫ ψ).hom (c S) =
+      LocalizedModule.map (cechSubmonoid f S.val) ψ.hom
+        (LocalizedModule.map (cechSubmonoid f S.val) φ.hom (c S))
     rw [ModuleCat.hom_comp]
     induction c S using LocalizedModule.induction_on with | h m s => simp
 
@@ -734,9 +740,9 @@ instance instAdditiveCechComplex : (cechComplex f).Additive where
   map_add {M N} φ ψ := by
     ext p : 1; apply ModuleCat.hom_ext
     refine LinearMap.ext fun c ↦ funext fun S ↦ ?_
-    change LocalizedModule.map (cechSubmonoid f S.1) (φ + ψ).hom (c S) =
-      LocalizedModule.map (cechSubmonoid f S.1) φ.hom (c S) +
-        LocalizedModule.map (cechSubmonoid f S.1) ψ.hom (c S)
+    change LocalizedModule.map (cechSubmonoid f S.val) (φ + ψ).hom (c S) =
+      LocalizedModule.map (cechSubmonoid f S.val) φ.hom (c S) +
+        LocalizedModule.map (cechSubmonoid f S.val) ψ.hom (c S)
     rw [ModuleCat.hom_add]
     induction c S using LocalizedModule.induction_on with | h m s =>
     simp only [LocalizedModule.map_mk, LinearMap.add_apply, LocalizedModule.mk_add_mk]
@@ -747,8 +753,8 @@ instance instLinearCechComplex : (cechComplex f).Linear R where
   map_smul {M N} φ r := by
     ext p : 1; apply ModuleCat.hom_ext
     refine LinearMap.ext fun c ↦ funext fun S ↦ ?_
-    change LocalizedModule.map (cechSubmonoid f S.1) (r • φ).hom (c S) =
-      r • LocalizedModule.map (cechSubmonoid f S.1) φ.hom (c S)
+    change LocalizedModule.map (cechSubmonoid f S.val) (r • φ).hom (c S) =
+      r • LocalizedModule.map (cechSubmonoid f S.val) φ.hom (c S)
     rw [ModuleCat.hom_smul]
     induction c S using LocalizedModule.induction_on with | h m s =>
     simp [LocalizedModule.smul'_mk]
@@ -800,11 +806,11 @@ private lemma injective_cechCochainMap {M N : Type u} [AddCommGroup M] [Module R
   have h0 : Function.Exact (0 : PUnit.{1} →ₗ[R] M) φ := fun x ↦
     ⟨fun hx ↦ ⟨0, by rw [map_zero]; exact (hφ (hx.trans (map_zero _).symm)).symm⟩,
      fun ⟨_, hy⟩ ↦ by rw [← hy, LinearMap.zero_apply, map_zero]⟩
-  have hinjT : Function.Injective (LocalizedModule.map (cechSubmonoid f T.1) φ) := by
+  have hinjT : Function.Injective (LocalizedModule.map (cechSubmonoid f T.val) φ) := by
     rw [injective_iff_map_eq_zero]
     intro z hz
     obtain ⟨y, rfl⟩ :=
-      (LocalizedModule.map_exact (cechSubmonoid f T.1) (0 : PUnit.{1} →ₗ[R] M) φ h0 z).mp hz
+      (LocalizedModule.map_exact (cechSubmonoid f T.val) (0 : PUnit.{1} →ₗ[R] M) φ h0 z).mp hz
     simp
   exact hinjT (congr_fun hcc T)
 
@@ -821,17 +827,17 @@ theorem cechComplex_map_shortExact {S : ShortComplex (ModuleCat.{u} R)} (hS : S.
     (injective_cechCochainMap f hinj p) (fun c₃ ↦ ?_)
   · refine ⟨fun hc₂ ↦ ?_, ?_⟩
     · have hpt : ∀ T : {T : Finset J // T.card = p},
-          ∃ x₁, LocalizedModule.map (cechSubmonoid f T.1) S.f.hom x₁ = c₂ T := fun T ↦
-        (LocalizedModule.map_exact (cechSubmonoid f T.1) S.f.hom S.g.hom hex (c₂ T)).mp
+          ∃ x₁, LocalizedModule.map (cechSubmonoid f T.val) S.f.hom x₁ = c₂ T := fun T ↦
+        (LocalizedModule.map_exact (cechSubmonoid f T.val) S.f.hom S.g.hom hex (c₂ T)).mp
           (congr_fun hc₂ T)
       choose c₁ hc₁ using hpt
       exact ⟨c₁, funext hc₁⟩
     · rintro ⟨c₁, rfl⟩
       funext T
-      exact (LocalizedModule.map_exact (cechSubmonoid f T.1) S.f.hom S.g.hom hex _).mpr
+      exact (LocalizedModule.map_exact (cechSubmonoid f T.val) S.f.hom S.g.hom hex _).mpr
         ⟨c₁ T, rfl⟩
   · choose c₂ hc₂ using fun T : {T : Finset J // T.card = p} ↦
-      LocalizedModule.map_surjective (cechSubmonoid f T.1) S.g.hom hsurj (c₃ T)
+      LocalizedModule.map_surjective (cechSubmonoid f T.val) S.g.hom hsurj (c₃ T)
     exact ⟨c₂, funext hc₂⟩
 
 /-- **Connecting homomorphism** $\delta^p_{\check{C}} : \check{H}^p(f; X_3) \to
@@ -915,7 +921,7 @@ theorem isZero_cechComplex_X_of_card_lt [Fintype J] {p : ℕ} (hp : Fintype.card
     IsZero (((cechComplex f).obj M).X p) := by
   rw [ModuleCat.isZero_iff_subsingleton]
   refine ⟨fun c₁ c₂ ↦ funext fun S ↦ ?_⟩
-  exact absurd (S.2 ▸ S.1.card_le_univ) (not_le_of_gt hp)
+  exact absurd (S.property ▸ S.val.card_le_univ) (not_le_of_gt hp)
 
 /-- **Vanishing of Čech cohomology above `Fintype.card J`.** -/
 theorem isZero_cechCohomology_of_card_lt [Fintype J] {p : ℕ} (hp : Fintype.card J < p)
@@ -940,7 +946,7 @@ noncomputable def cechCochainZeroEquiv (M : Type u) [AddCommGroup M] [Module R M
   { toFun c := e0 (c ⟨∅, Finset.card_empty⟩)
     invFun m S :=
       cast (congrArg (fun T ↦ LocalizedModule (cechSubmonoid f T) M)
-        (Finset.card_eq_zero.mp S.2).symm)
+        (Finset.card_eq_zero.mp S.property).symm)
         (LocalizedModule.mkLinearMap (cechSubmonoid f ∅) M m)
     map_add' c₁ c₂ := map_add e0 (c₁ ⟨∅, Finset.card_empty⟩) (c₂ ⟨∅, Finset.card_empty⟩)
     map_smul' r c := map_smul e0 r (c ⟨∅, Finset.card_empty⟩)
@@ -1007,17 +1013,17 @@ noncomputable def cechZeroCycle [Finite J] (M : ModuleCat.{u} R)
     (m : (Ideal.span (Set.range f)).powerTorsion M) :
     ((cechComplex f).obj M).cycles 0 :=
   ((cechComplex f).obj M).moduleCatCyclesMk
-    ((cechComplexXEquiv f M 0).symm ((cechCochainZeroEquiv f M).symm m.1)) 1 (by simp)
+    ((cechComplexXEquiv f M 0).symm ((cechCochainZeroEquiv f M).symm m.val)) 1 (by simp)
     (by
-      change cechDiff f M 0 ((cechCochainZeroEquiv f M).symm m.1) = 0
-      exact (ker_cechDiff_zero_iff f M m.1).mpr m.2)
+      change cechDiff f M 0 ((cechCochainZeroEquiv f M).symm m.val) = 0
+      exact (ker_cechDiff_zero_iff f M m.val).mpr m.property)
 
 /-- Evaluation of `iCycles 0` on `cechZeroCycle`. -/
 @[simp]
 theorem iCycles_cechZeroCycle [Finite J] (M : ModuleCat.{u} R)
     (m : (Ideal.span (Set.range f)).powerTorsion M) :
     (((cechComplex f).obj M).iCycles 0) (cechZeroCycle f M m) =
-      (cechComplexXEquiv f M 0).symm ((cechCochainZeroEquiv f M).symm m.1) :=
+      (cechComplexXEquiv f M 0).symm ((cechCochainZeroEquiv f M).symm m.val) :=
   ((cechComplex f).obj M).iCycles_moduleCatCyclesMk (n := 0) _ 1 (by simp) _
 
 /-- **Unconditional degree-zero Čech cohomology equivalence**:
@@ -1049,7 +1055,7 @@ noncomputable def cechZeroLinearEquiv [Finite J] (M : ModuleCat.{u} R) :
       (eX0.injective ((cechCochainZeroEquiv f M).injective (congrArg Subtype.val hxy)))
   · refine ⟨cechZeroCycle f M m, Subtype.ext ?_⟩
     change cechCochainZeroEquiv f M (eX0 (((cechComplex f).obj M).iCycles 0
-      (cechZeroCycle f M m))) = m.1
+      (cechZeroCycle f M m))) = m.val
     rw [iCycles_cechZeroCycle, eX0.apply_symm_apply,
       (cechCochainZeroEquiv f M).apply_symm_apply]
 
@@ -1061,7 +1067,7 @@ theorem cechZeroLinearEquiv_symm_apply [Finite J] (M : ModuleCat.{u} R)
   apply (cechZeroLinearEquiv f M).injective
   rw [LinearEquiv.apply_symm_apply]
   apply Subtype.ext
-  change m.1 = cechCochainZeroEquiv f M (cechComplexXEquiv f M 0
+  change m.val = cechCochainZeroEquiv f M (cechComplexXEquiv f M 0
     ((((cechComplex f).obj M).iCycles 0)
       ((CochainComplex.isoHomologyπ₀ ((cechComplex f).obj M)).inv
         ((((cechComplex f).obj M).homologyπ 0) (cechZeroCycle f M m)))))
@@ -1075,6 +1081,7 @@ theorem cechZeroLinearEquiv_symm_apply [Finite J] (M : ModuleCat.{u} R)
 
 /-- **Natural isomorphism $\check{H}^0(f; -) \cong \Gamma_{(f)}(-)$** over arbitrary `[CommRing R]`.
 -/
+@[expose]
 noncomputable def cechZeroIsoPowerTorsion [Finite J] :
     cechCohomology f 0 ≅ (Ideal.span (Set.range f)).powerTorsionFunctor :=
   NatIso.ofComponents (fun M ↦ (cechZeroLinearEquiv f M).toModuleIso) fun {M N} φ ↦ by
@@ -1085,24 +1092,24 @@ noncomputable def cechZeroIsoPowerTorsion [Finite J] :
       ⟨cechZeroLinearEquiv f M m, (cechZeroLinearEquiv f M).symm_apply_apply m⟩
     obtain ⟨m₀, rfl⟩ := hm
     let m₁ : (Ideal.span (Set.range f)).powerTorsion N :=
-      ⟨φ m₀.1, (Ideal.span (Set.range f)).map_powerTorsion_le φ.hom
-        (Submodule.mem_map_of_mem m₀.2)⟩
+      ⟨φ m₀.val, (Ideal.span (Set.range f)).map_powerTorsion_le φ.hom
+        (Submodule.mem_map_of_mem m₀.property)⟩
     apply Subtype.ext
     have hlhs : ((((cechCohomology f 0).map φ ≫
         ((cechZeroLinearEquiv f N).toModuleIso :
           (cechCohomology f 0).obj N ≅
             (Ideal.span (Set.range f)).powerTorsionFunctor.obj N).hom).hom)
-        ((cechZeroLinearEquiv f M).symm m₀)).1 =
+        ((cechZeroLinearEquiv f M).symm m₀)).val =
       (cechZeroLinearEquiv f N
         (HomologicalComplex.homologyMap ((cechComplex f).map φ) 0
-          ((cechZeroLinearEquiv f M).symm m₀))).1 := rfl
+          ((cechZeroLinearEquiv f M).symm m₀))).val := rfl
     have hrhs : (((((cechZeroLinearEquiv f M).toModuleIso :
           (cechCohomology f 0).obj M ≅
             (Ideal.span (Set.range f)).powerTorsionFunctor.obj M).hom ≫
         (Ideal.span (Set.range f)).powerTorsionFunctor.map φ).hom)
-        ((cechZeroLinearEquiv f M).symm m₀)).1 = m₁.1 := by
+        ((cechZeroLinearEquiv f M).symm m₀)).val = m₁.val := by
       change ((((Ideal.span (Set.range f)).powerTorsionFunctor.map φ).hom)
-        (cechZeroLinearEquiv f M ((cechZeroLinearEquiv f M).symm m₀))).1 = m₁.1
+        (cechZeroLinearEquiv f M ((cechZeroLinearEquiv f M).symm m₀))).val = m₁.val
       rw [LinearEquiv.apply_symm_apply]
       rfl
     refine hlhs.trans (Eq.trans ?_ hrhs.symm)
@@ -1119,8 +1126,8 @@ noncomputable def cechZeroIsoPowerTorsion [Finite J] :
       rw [iCycles_cechZeroCycle, iCycles_cechZeroCycle]
       apply (cechComplexXEquiv f N 0).injective
       rw [LinearEquiv.apply_symm_apply]
-      change cechCochainMap f φ.hom 0 ((cechCochainZeroEquiv f M).symm m₀.1) =
-        (cechCochainZeroEquiv f N).symm m₁.1
+      change cechCochainMap f φ.hom 0 ((cechCochainZeroEquiv f M).symm m₀.val) =
+        (cechCochainZeroEquiv f N).symm m₁.val
       funext ⟨S, hS⟩
       obtain rfl := Finset.card_eq_zero.mp hS
       simp [m₁, cechCochainMap_apply, LocalizedModule.mkLinearMap_apply]
@@ -1195,16 +1202,17 @@ private noncomputable def cechHomotopyStep {j₀ : J} {M : Type u} [AddCommGroup
     (hbij : Function.Bijective (fun m : M ↦ f j₀ • m)) (p : ℕ) :
     CechCochain f M (p + 1) →ₗ[R] CechCochain f M p where
   toFun c T :=
-    if hj₀ : j₀ ∈ T.1 then 0
-    else ((-1 : R) ^ cechSignExp (insert j₀ T.1) j₀) •
+    if hj₀ : j₀ ∈ T.val then 0
+    else ((-1 : R) ^ cechSignExp (insert j₀ T.val) j₀) •
       (cechInsertEquiv f hbij hj₀).symm
-        (c ⟨insert j₀ T.1, (Finset.card_insert_of_notMem hj₀).trans (congrArg (· + 1) T.2)⟩)
+        (c ⟨insert j₀ T.val, (Finset.card_insert_of_notMem hj₀).trans (congrArg (· +
+            1) T.property)⟩)
   map_add' c₁ c₂ := funext fun T ↦ by
-    by_cases hj₀ : j₀ ∈ T.1
+    by_cases hj₀ : j₀ ∈ T.val
     · simp [hj₀]
     · simp [hj₀, smul_add]
   map_smul' r c := funext fun T ↦ by
-    by_cases hj₀ : j₀ ∈ T.1
+    by_cases hj₀ : j₀ ∈ T.val
     · simp [hj₀]
     · simp [hj₀, smul_comm r]
 
@@ -1249,141 +1257,149 @@ private lemma cechHomotopy_succ {j₀ : J} {M : Type u} [AddCommGroup M] [Module
       (cechHomotopyStep f hbij (p + 1)).comp (cechDiff f M (p + 1)) = LinearMap.id := by
   refine LinearMap.ext fun c ↦ funext fun S ↦ ?_
   simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply, Pi.add_apply]
-  by_cases hj₀ : j₀ ∈ S.1
+  by_cases hj₀ : j₀ ∈ S.val
   · have hrhs : cechHomotopyStep f hbij (p + 1) (cechDiff f M (p + 1) c) S = 0 := by
       simp only [cechHomotopyStep, LinearMap.coe_mk, AddHom.coe_mk, dite_eq_left hj₀]
     rw [hrhs, add_zero, cechDiff_apply]
-    have hsum : ∀ j ∈ S.1.attach, j ≠ ⟨j₀, hj₀⟩ →
-        ((-1 : R) ^ cechSignExp S.1 j.1) • cechTransition f (Finset.erase_subset j.1 S.1) M
-          (cechHomotopyStep f hbij p c ⟨S.1.erase j.1, card_erase_eq S.2 j.2⟩) = 0 := by
+    have hsum : ∀ j ∈ S.val.attach, j ≠ ⟨j₀, hj₀⟩ →
+        ((-1 : R) ^ cechSignExp S.val j.val) • cechTransition f (Finset.erase_subset j.val S.val) M
+          (cechHomotopyStep f hbij p c ⟨S.val.erase j.val, card_erase_eq S.property j.property⟩) =
+              0 := by
       intro j _ hjne
-      have hmem : j₀ ∈ S.1.erase j.1 :=
+      have hmem : j₀ ∈ S.val.erase j.val :=
         Finset.mem_erase.mpr ⟨fun h ↦ hjne (Subtype.ext h.symm), hj₀⟩
       simp only [cechHomotopyStep, LinearMap.coe_mk, AddHom.coe_mk, dite_eq_left hmem,
         map_zero, smul_zero]
     rw [Finset.sum_eq_single ⟨j₀, hj₀⟩ hsum (fun h ↦ absurd (Finset.mem_attach _ _) h)]
-    have hnot : j₀ ∉ S.1.erase j₀ := Finset.notMem_erase j₀ S.1
+    have hnot : j₀ ∉ S.val.erase j₀ := Finset.notMem_erase j₀ S.val
     simp only [cechHomotopyStep, LinearMap.coe_mk, AddHom.coe_mk, dite_eq_right hnot, map_smul,
       smul_smul, ← pow_add]
-    have hins : insert j₀ (S.1.erase j₀) = S.1 := Finset.insert_erase hj₀
-    have hsign : (-1 : R) ^ (cechSignExp S.1 j₀ + cechSignExp (insert j₀ (S.1.erase j₀)) j₀) = 1 :=
+    have hins : insert j₀ (S.val.erase j₀) = S.val := Finset.insert_erase hj₀
+    have hsign : (-1 : R) ^ (cechSignExp S.val j₀ +
+        cechSignExp (insert j₀ (S.val.erase j₀)) j₀) = 1 :=
       by rw [hins, ← two_mul, pow_mul, neg_one_sq, one_pow]
     rw [hsign, one_smul]
     let u := (cechInsertEquiv f hbij hnot).symm
-      (c ⟨insert j₀ (S.1.erase j₀), (Finset.card_insert_of_notMem hnot).trans
-        (congrArg (· + 1) (card_erase_eq S.2 hj₀))⟩)
-    have hu : cechTransition f (Finset.subset_insert j₀ (S.1.erase j₀)) M u =
-        c ⟨insert j₀ (S.1.erase j₀), (Finset.card_insert_of_notMem hnot).trans
-          (congrArg (· + 1) (card_erase_eq S.2 hj₀))⟩ :=
+      (c ⟨insert j₀ (S.val.erase j₀), (Finset.card_insert_of_notMem hnot).trans
+        (congrArg (· + 1) (card_erase_eq S.property hj₀))⟩)
+    have hu : cechTransition f (Finset.subset_insert j₀ (S.val.erase j₀)) M u =
+        c ⟨insert j₀ (S.val.erase j₀), (Finset.card_insert_of_notMem hnot).trans
+          (congrArg (· + 1) (card_erase_eq S.property hj₀))⟩ :=
       (cechInsertEquiv f hbij hnot).apply_symm_apply _
-    exact cechTransition_congr_tgt_eq f hins _ _ M _ S.2 c hu
+    exact cechTransition_congr_tgt_eq f hins _ _ M _ S.property c hu
   · simp only [cechHomotopyStep, LinearMap.coe_mk, AddHom.coe_mk, dite_eq_right hj₀]
     apply (cechInsertEquiv f hbij hj₀).injective
     rw [map_add, map_smul, LinearEquiv.apply_symm_apply]
-    let hcard : (insert j₀ S.1).card = p + 1 + 1 :=
-      (Finset.card_insert_of_notMem hj₀).trans (congrArg (· + 1) S.2)
-    change cechTransition f (Finset.subset_insert j₀ S.1) M
+    let hcard : (insert j₀ S.val).card = p + 1 + 1 :=
+      (Finset.card_insert_of_notMem hj₀).trans (congrArg (· + 1) S.property)
+    change cechTransition f (Finset.subset_insert j₀ S.val) M
         (cechDiff f M p (cechHomotopyStep f hbij p c) S) +
-      ((-1 : R) ^ cechSignExp (insert j₀ S.1) j₀) •
-        cechDiff f M (p + 1) c ⟨insert j₀ S.1, hcard⟩ =
-      cechTransition f (Finset.subset_insert j₀ S.1) M (c S)
+      ((-1 : R) ^ cechSignExp (insert j₀ S.val) j₀) •
+        cechDiff f M (p + 1) c ⟨insert j₀ S.val, hcard⟩ =
+      cechTransition f (Finset.subset_insert j₀ S.val) M (c S)
     rw [cechDiff_apply, cechDiff_apply, map_sum, Finset.smul_sum]
-    let emb : {x // x ∈ S.1} ↪ {x // x ∈ insert j₀ S.1} :=
-      ⟨fun j ↦ ⟨j.1, Finset.mem_insert_of_mem j.2⟩,
-        fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : {x // x ∈ insert j₀ S.1} → J) h)⟩
-    have hattach : (insert j₀ S.1).attach =
-        insert ⟨j₀, Finset.mem_insert_self j₀ S.1⟩ (S.1.attach.map emb) := by
+    let emb : {x // x ∈ S.val} ↪ {x // x ∈ insert j₀ S.val} :=
+      ⟨fun j ↦ ⟨j.val, Finset.mem_insert_of_mem j.property⟩,
+        fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : {x // x ∈ insert j₀ S.val} → J) h)⟩
+    have hattach : (insert j₀ S.val).attach =
+        insert ⟨j₀, Finset.mem_insert_self j₀ S.val⟩ (S.val.attach.map emb) := by
       ext ⟨x, hx⟩
       simp only [Finset.mem_attach, Finset.mem_insert, Finset.mem_map, emb,
         Subtype.mk.injEq, true_iff]
       rcases Finset.mem_insert.mp hx with rfl | hxS
       · exact Or.inl rfl
       · exact Or.inr ⟨⟨x, hxS⟩, trivial, rfl⟩
-    have hnot_att : (⟨j₀, Finset.mem_insert_self j₀ S.1⟩ : {x // x ∈ insert j₀ S.1}) ∉
-        S.1.attach.map emb := by
+    have hnot_att : (⟨j₀, Finset.mem_insert_self j₀ S.val⟩ : {x // x ∈ insert j₀ S.val}) ∉
+        S.val.attach.map emb := by
       simp only [Finset.mem_map, emb, not_exists, not_and]
       rintro ⟨x, hxS⟩ _ h
-      have hx_eq : x = j₀ := congrArg (Subtype.val : {x // x ∈ insert j₀ S.1} → J) h
+      have hx_eq : x = j₀ := congrArg (Subtype.val : {x // x ∈ insert j₀ S.val} → J) h
       exact hj₀ (hx_eq ▸ hxS)
     rw [hattach, Finset.sum_insert hnot_att, Finset.sum_map]
-    have hmain : ((-1 : R) ^ cechSignExp (insert j₀ S.1) j₀) •
-        (((-1 : R) ^ cechSignExp (insert j₀ S.1) j₀) •
-          cechTransition f (Finset.erase_subset j₀ (insert j₀ S.1)) M
-            (c ⟨(insert j₀ S.1).erase j₀, card_erase_eq hcard (Finset.mem_insert_self j₀ S.1)⟩)) =
-        cechTransition f (Finset.subset_insert j₀ S.1) M (c S) := by
+    have hmain : ((-1 : R) ^ cechSignExp (insert j₀ S.val) j₀) •
+        (((-1 : R) ^ cechSignExp (insert j₀ S.val) j₀) •
+          cechTransition f (Finset.erase_subset j₀ (insert j₀ S.val)) M
+            (c ⟨(insert j₀ S.val).erase j₀, card_erase_eq hcard
+                (Finset.mem_insert_self j₀ S.val)⟩)) =
+        cechTransition f (Finset.subset_insert j₀ S.val) M (c S) := by
       rw [smul_smul, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_smul]
-      exact cechTransition_congr_src f (Finset.erase_insert hj₀) _ _ M _ S.2 c
+      exact cechTransition_congr_src f (Finset.erase_insert hj₀) _ _ M _ S.property c
     rw [hmain, add_left_comm]
-    suffices hcancel : (∑ j ∈ S.1.attach,
-        cechTransition f (Finset.subset_insert j₀ S.1) M
-          (((-1 : R) ^ cechSignExp S.1 j.1) • cechTransition f (Finset.erase_subset j.1 S.1) M
-            (cechHomotopyStep f hbij p c ⟨S.1.erase j.1, card_erase_eq S.2 j.2⟩))) +
-      ∑ j ∈ S.1.attach, ((-1 : R) ^ cechSignExp (insert j₀ S.1) j₀) •
-        (((-1 : R) ^ cechSignExp (insert j₀ S.1) (emb j).1) •
-          cechTransition f (Finset.erase_subset (emb j).1 (insert j₀ S.1)) M
-            (c ⟨(insert j₀ S.1).erase (emb j).1,
-              card_erase_eq hcard (emb j).2⟩)) = 0 by
+    suffices hcancel : (∑ j ∈ S.val.attach,
+        cechTransition f (Finset.subset_insert j₀ S.val) M
+          (((-1 : R) ^ cechSignExp S.val j.val) • cechTransition f
+              (Finset.erase_subset j.val S.val) M
+            (cechHomotopyStep f hbij p c ⟨S.val.erase j.val, card_erase_eq S.property
+                j.property⟩))) +
+      ∑ j ∈ S.val.attach, ((-1 : R) ^ cechSignExp (insert j₀ S.val) j₀) •
+        (((-1 : R) ^ cechSignExp (insert j₀ S.val) (emb j).val) •
+          cechTransition f (Finset.erase_subset (emb j).val (insert j₀ S.val)) M
+            (c ⟨(insert j₀ S.val).erase (emb j).val,
+              card_erase_eq hcard (emb j).property⟩)) = 0 by
       rw [hcancel, add_zero]
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    change cechTransition f (Finset.subset_insert j₀ S.1) M
-        (((-1 : R) ^ cechSignExp S.1 j.1) • cechTransition f (Finset.erase_subset j.1 S.1) M
-          (cechHomotopyStep f hbij p c ⟨S.1.erase j.1, card_erase_eq S.2 j.2⟩)) +
-      ((-1 : R) ^ cechSignExp (insert j₀ S.1) j₀) •
-        (((-1 : R) ^ cechSignExp (insert j₀ S.1) j.1) •
-          cechTransition f (Finset.erase_subset j.1 (insert j₀ S.1)) M
-            (c ⟨(insert j₀ S.1).erase j.1,
-              card_erase_eq hcard (Finset.mem_insert_of_mem j.2)⟩)) = 0
-    have hj_ne : j.1 ≠ j₀ := fun h ↦ hj₀ (h ▸ j.2)
-    have hj₀_er : j₀ ∉ S.1.erase j.1 := fun h ↦ hj₀ (Finset.erase_subset j.1 S.1 h)
+    change cechTransition f (Finset.subset_insert j₀ S.val) M
+        (((-1 : R) ^ cechSignExp S.val j.val) • cechTransition f (Finset.erase_subset j.val S.val) M
+          (cechHomotopyStep f hbij p c ⟨S.val.erase j.val, card_erase_eq S.property j.property⟩)) +
+      ((-1 : R) ^ cechSignExp (insert j₀ S.val) j₀) •
+        (((-1 : R) ^ cechSignExp (insert j₀ S.val) j.val) •
+          cechTransition f (Finset.erase_subset j.val (insert j₀ S.val)) M
+            (c ⟨(insert j₀ S.val).erase j.val,
+              card_erase_eq hcard (Finset.mem_insert_of_mem j.property)⟩)) = 0
+    have hj_ne : j.val ≠ j₀ := fun h ↦ hj₀ (h ▸ j.property)
+    have hj₀_er : j₀ ∉ S.val.erase j.val := fun h ↦ hj₀ (Finset.erase_subset j.val S.val h)
     simp only [cechHomotopyStep, LinearMap.coe_mk, AddHom.coe_mk, dite_eq_right hj₀_er,
       map_smul, cechTransition_cechTransition, smul_smul, ← pow_add]
-    have hins_er : insert j₀ (S.1.erase j.1) = (insert j₀ S.1).erase j.1 := by
+    have hins_er : insert j₀ (S.val.erase j.val) = (insert j₀ S.val).erase j.val := by
       ext x
       simp only [Finset.mem_insert, Finset.mem_erase]
       exact ⟨fun h ↦ h.elim (fun hx ↦ ⟨hx ▸ hj_ne.symm, Or.inl hx⟩)
           (fun hx ↦ ⟨hx.1, Or.inr hx.2⟩),
         fun ⟨hx, h⟩ ↦ h.elim Or.inl (fun hxS ↦ Or.inr ⟨hx, hxS⟩)⟩
-    let hcard_er : (insert j₀ (S.1.erase j.1)).card = p + 1 :=
-      (Finset.card_insert_of_notMem hj₀_er).trans (congrArg (· + 1) (card_erase_eq S.2 j.2))
-    let u_er := (cechInsertEquiv f hbij hj₀_er).symm (c ⟨insert j₀ (S.1.erase j.1), hcard_er⟩)
-    have htrans_eq : cechTransition f ((Finset.erase_subset j.1 S.1).trans
-          (Finset.subset_insert j₀ S.1)) M u_er =
-        cechTransition f (Finset.erase_subset j.1 (insert j₀ S.1)) M
-          (c ⟨(insert j₀ S.1).erase j.1,
-            card_erase_eq hcard (Finset.mem_insert_of_mem j.2)⟩) := by
-      have hsub₂ : insert j₀ (S.1.erase j.1) ⊆ insert j₀ S.1 :=
-        hins_er.symm ▸ Finset.erase_subset j.1 (insert j₀ S.1)
+    let hcard_er : (insert j₀ (S.val.erase j.val)).card = p + 1 :=
+      (Finset.card_insert_of_notMem hj₀_er).trans (congrArg (· +
+          1) (card_erase_eq S.property j.property))
+    let u_er := (cechInsertEquiv f hbij hj₀_er).symm (c ⟨insert j₀ (S.val.erase j.val), hcard_er⟩)
+    have htrans_eq : cechTransition f ((Finset.erase_subset j.val S.val).trans
+          (Finset.subset_insert j₀ S.val)) M u_er =
+        cechTransition f (Finset.erase_subset j.val (insert j₀ S.val)) M
+          (c ⟨(insert j₀ S.val).erase j.val,
+            card_erase_eq hcard (Finset.mem_insert_of_mem j.property)⟩) := by
+      have hsub₂ : insert j₀ (S.val.erase j.val) ⊆ insert j₀ S.val :=
+        hins_er.symm ▸ Finset.erase_subset j.val (insert j₀ S.val)
       have hcomp := (cechTransition_cechTransition f
-        (Finset.subset_insert j₀ (S.1.erase j.1)) hsub₂ M u_er).symm
+        (Finset.subset_insert j₀ (S.val.erase j.val)) hsub₂ M u_er).symm
       refine hcomp.trans ?_
-      have hu : cechTransition f (Finset.subset_insert j₀ (S.1.erase j.1)) M u_er =
-          c ⟨insert j₀ (S.1.erase j.1), hcard_er⟩ :=
+      have hu : cechTransition f (Finset.subset_insert j₀ (S.val.erase j.val)) M u_er =
+          c ⟨insert j₀ (S.val.erase j.val), hcard_er⟩ :=
         (cechInsertEquiv f hbij hj₀_er).apply_symm_apply _
       rw [hu]
       exact cechTransition_congr_src f hins_er hsub₂
-        (Finset.erase_subset j.1 (insert j₀ S.1)) M hcard_er _ c
+        (Finset.erase_subset j.val (insert j₀ S.val)) M hcard_er _ c
     rw [htrans_eq, ← add_smul, hins_er]
-    have hsign : (-1 : R) ^ (cechSignExp S.1 j.1 + cechSignExp ((insert j₀ S.1).erase j.1) j₀) +
-        (-1 : R) ^ (cechSignExp (insert j₀ S.1) j₀ + cechSignExp (insert j₀ S.1) j.1) = 0 := by
-      have hS_sig : cechSignExp S.1 j.1 = cechSignExp ((insert j₀ S.1).erase j₀) j.1 :=
-        congrArg (fun T ↦ cechSignExp T j.1) (Finset.erase_insert hj₀).symm
+    have hsign : (-1 : R) ^ (cechSignExp S.val j.val +
+        cechSignExp ((insert j₀ S.val).erase j.val) j₀) +
+        (-1 : R) ^ (cechSignExp (insert j₀ S.val) j₀ + cechSignExp (insert j₀ S.val) j.val) =
+            0 := by
+      have hS_sig : cechSignExp S.val j.val = cechSignExp ((insert j₀ S.val).erase j₀) j.val :=
+        congrArg (fun T ↦ cechSignExp T j.val) (Finset.erase_insert hj₀).symm
       rw [hS_sig]
       rcases lt_or_gt_of_ne hj_ne with hlt | hgt
       · rw [cechSignExp_erase_of_lt hlt,
-          ← cechSignExp_erase_add_one_of_lt (Finset.mem_insert_of_mem j.2) hlt]
-        have hexp : cechSignExp ((insert j₀ S.1).erase j.1) j₀ + 1 +
-            cechSignExp (insert j₀ S.1) j.1 =
-            (cechSignExp (insert j₀ S.1) j.1 +
-              cechSignExp ((insert j₀ S.1).erase j.1) j₀) + 1 := by omega
+          ← cechSignExp_erase_add_one_of_lt (Finset.mem_insert_of_mem j.property) hlt]
+        have hexp : cechSignExp ((insert j₀ S.val).erase j.val) j₀ + 1 +
+            cechSignExp (insert j₀ S.val) j.val =
+            (cechSignExp (insert j₀ S.val) j.val +
+              cechSignExp ((insert j₀ S.val).erase j.val) j₀) + 1 := by omega
         rw [hexp, pow_succ]; ring
       · rw [cechSignExp_erase_of_lt hgt,
-          ← cechSignExp_erase_add_one_of_lt (Finset.mem_insert_self j₀ S.1) hgt]
-        have hexp : cechSignExp ((insert j₀ S.1).erase j₀) j.1 + 1 +
-            cechSignExp (insert j₀ S.1) j₀ =
-            (cechSignExp ((insert j₀ S.1).erase j₀) j.1 +
-              cechSignExp (insert j₀ S.1) j₀) + 1 := by omega
-        rw [add_comm (cechSignExp (insert j₀ S.1) j₀), hexp, pow_succ]; ring
+          ← cechSignExp_erase_add_one_of_lt (Finset.mem_insert_self j₀ S.val) hgt]
+        have hexp : cechSignExp ((insert j₀ S.val).erase j₀) j.val + 1 +
+            cechSignExp (insert j₀ S.val) j₀ =
+            (cechSignExp ((insert j₀ S.val).erase j₀) j.val +
+              cechSignExp (insert j₀ S.val) j₀) + 1 := by omega
+        rw [add_comm (cechSignExp (insert j₀ S.val) j₀), hexp, pow_succ]; ring
     rw [hsign, zero_smul]
 
 /-- **Contracting homotopy on $\check{C}^\bullet(f; M)$** when some generator `f j₀` acts
@@ -1436,6 +1452,12 @@ noncomputable def cechContractingHomotopy {j₀ : J} (M : ModuleCat.{u} R)
       change c' = cechHomotopyStep f hbij (p + 1) (cechDiff f M (p + 1) c') +
         cechDiff f M p (cechHomotopyStep f hbij p c')
       exact (LinearMap.congr_fun (cechHomotopy_succ f hbij p) c').symm.trans (add_comm _ _)
+
+/-- Outside super-diagonal degrees `q + 1 = p`, `cechContractingHomotopy` vanishes. -/
+theorem cechContractingHomotopy_hom_of_ne {j₀ : J} (M : ModuleCat.{u} R)
+    (hbij : Function.Bijective (fun m : M ↦ f j₀ • m)) {p q : ℕ} (hpq : q + 1 ≠ p) :
+    (cechContractingHomotopy f M hbij).hom p q = 0 :=
+  (cechContractingHomotopy f M hbij).zero p q (by simpa [ComplexShape.up_Rel] using hpq)
 
 /-- **Acyclicity of Čech cohomology under an invertible generator.** If `m ↦ f j₀ • m` is bijective
 on `M`, then $\check{H}^p(f; M) = 0$ in every degree `p ≥ 0`. -/

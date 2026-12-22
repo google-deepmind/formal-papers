@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.Complex.BohrPhenomenon.Basic
 public import PaperLib.Analysis.UnivalentFunctions.Subordination
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.RemovableSingularity
@@ -39,6 +40,12 @@ derivative bound together with sharpness of the critical radius `Real.sqrt 2 - 1
 - `Complex.norm_deriv_le_one_of_norm_le_one_of_map_zero`,
   `Complex.exists_norm_deriv_gt_one_of_sqrt_two_sub_one_lt`: Carathéodory–Dieudonné Theorem B and
   sharpness of `Real.sqrt 2 - 1`.
+
+## References
+
+* M. M. Motamedinezhad, Rahim Kargar, *A note on the paper "Tang et al. [Bull Iran Math Soc
+  (2019) doi:10.1007/s41980-019-00262-y]"*, arXiv:1908.01306 (2019) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -51,6 +51,11 @@ This module develops the theory of left-invertible strongly continuous one-param
   `StronglyContinuousSemigroup.isLeftInvertible_iff_exists_setIntegral_Ioi_norm_sq_ge`.
 * `lpMultiplication_const_one_isStable_and_isLeftInvertible`,
   `lpMultiplication_nat_add_one_stable_injective_not_isLeftInvertible`.
+
+## References
+
+* Belabbas Madani, Zohra Bendaoud, *Exponential stability of c0-semigroup via Lyapunov
+  inequality in Banach space*, arXiv:2104.01424 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -217,7 +222,7 @@ private lemma isLeftInvertible_exists_exp_lower_bound_of_pos
     linarith
   have hpow_ge : m₁ * Real.exp (-α * t) ≤ m₁ ^ n := by
     have h1 : m₁ ^ n = Real.exp ((n : ℝ) * Real.log m₁) := by
-      rw [Real.exp_nat_mul, Real.exp_log hm₁_pos]
+      rw [Real.exp_natCast_mul, Real.exp_log hm₁_pos]
     have h2 : m₁ * Real.exp (-α * t) = Real.exp (Real.log m₁ - α * t) := by
       rw [Real.exp_sub, Real.exp_log hm₁_pos, neg_mul, Real.exp_neg, ← div_eq_mul_inv]
     rw [h1, h2]
@@ -431,7 +436,7 @@ private lemma integrableOn_Ioi_norm_sq_of_hasGrowthBound
     ((S.realOperator t).le_opNorm x).trans (mul_le_mul_of_nonneg_right (hb.bound t ht0)
       (norm_nonneg x))
   have hexp : Real.exp (-ε * t) ^ 2 = Real.exp ((-2 * ε) * t) := by
-    rw [← Real.exp_nat_mul]; congr 1; ring
+    rw [← Real.exp_natCast_mul]; congr 1; ring
   calc ‖S.realOperator t x‖ ^ 2
       ≤ (M * Real.exp (-ε * t) * ‖x‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hnorm 2
     _ = (M * ‖x‖) ^ 2 * Real.exp (-ε * t) ^ 2 := by ring
@@ -452,7 +457,7 @@ private lemma setIntegral_Ioi_norm_sq_le_of_hasGrowthBound
       ((S.realOperator t).le_opNorm x).trans
         (mul_le_mul_of_nonneg_right (hb.bound t (Set.mem_Ioi.mp ht).le) (norm_nonneg x))
     have hexp : Real.exp (-ε * t) ^ 2 = Real.exp ((-2 * ε) * t) := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     calc ‖S.realOperator t x‖ ^ 2
         ≤ (M * Real.exp (-ε * t) * ‖x‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hnorm 2
       _ = (M * ‖x‖) ^ 2 * Real.exp (-ε * t) ^ 2 := by ring
@@ -507,7 +512,7 @@ theorem IsLeftInvertible.exists_setIntegral_Ioi_norm_sq_ge
       hexp t (Set.mem_Ioi.mp ht).le x
     have hsq := pow_le_pow_left₀ (by positivity) hpt 2
     have hexp2 : Real.exp (-α * t) ^ 2 = Real.exp ((-2 * α) * t) := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     calc (c ^ 2 * ‖x‖ ^ 2) * Real.exp ((-2 * α) * t)
         = (c * Real.exp (-α * t) * ‖x‖) ^ 2 := by rw [← hexp2]; ring
       _ ≤ ‖S.realOperator t x‖ ^ 2 := hsq
@@ -624,7 +629,7 @@ theorem lpMultiplication_const_one_isStable_and_isLeftInvertible :
       rw [← Real.coe_toNNReal t ht, StronglyContinuousSemigroup.realOperator_coe,
         StronglyContinuousSemigroup.ofLpMultiplication_apply_apply_apply (ι := ℕ) (p := 2)
           (by norm_num) _ 1 (fun _ ↦ le_rfl) t.toNNReal x n,
-        Real.coe_toNNReal t ht, mul_one, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+        Real.coe_toNNReal t ht, mul_one, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     rw [hsmul, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, one_mul, neg_one_mul]
 
 /-- Negative separation witness on real `ℓ²(ℕ)`: the multiplication semigroup with unbounded
@@ -653,7 +658,7 @@ theorem lpMultiplication_nat_add_one_stable_injective_not_isLeftInvertible :
     rw [← Real.coe_toNNReal t ht, StronglyContinuousSemigroup.realOperator_coe,
       StronglyContinuousSemigroup.ofLpMultiplication_apply_apply_apply (ι := ℕ) (p := 2)
         (by norm_num) _ 1 hm t.toNNReal x n,
-      Real.coe_toNNReal t ht, lp.coeFn_zero, Pi.zero_apply, mul_eq_zero] at hn
+      Real.coe_toNNReal t ht, FunLike.coe_zero, Pi.zero_apply, mul_eq_zero] at hn
     exact hn.resolve_left (Real.exp_pos _).ne'
   · intro hli
     obtain ⟨t₀, ht₀, m₀, hm₀, hm₀_bound⟩ :=
@@ -667,7 +672,7 @@ theorem lpMultiplication_nat_add_one_stable_injective_not_isLeftInvertible :
       rw [← Real.coe_toNNReal t₀ ht₀.le, StronglyContinuousSemigroup.realOperator_coe,
         StronglyContinuousSemigroup.ofLpMultiplication_apply_apply_apply (ι := ℕ) (p := 2)
           (by norm_num) _ 1 hm t₀.toNNReal e k,
-        Real.coe_toNNReal t₀ ht₀.le, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+        Real.coe_toNNReal t₀ ht₀.le, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       by_cases hkn : k = n
       · subst hkn
         simp [e, lp.single_apply]

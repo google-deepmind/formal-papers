@@ -35,6 +35,11 @@ bound (`NeuralNetwork.EuclideanMLP.lipschitzWith_eval`).
   perceptrons and correspondence with `TauCeti.Neuromanifold.MLPSpec`.
 * `NeuralNetwork.EuclideanMLP.lipschitzWith_eval`: global `ℓ²` Lipschitz continuity of
   `EuclideanMLP.eval` with constant `∏ ℓ, ‖(θ ℓ).1‖₊` when every activation is `1`-Lipschitz.
+
+## References
+
+* Maksym Shamrai, *Closed-Form Robustness Bounds for Second-Order Pruning of Neural Controller
+  Policies*, arXiv:2507.02953 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

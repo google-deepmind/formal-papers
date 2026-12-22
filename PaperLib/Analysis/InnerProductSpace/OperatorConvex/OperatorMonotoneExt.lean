@@ -66,6 +66,11 @@ Foundational theory of operator monotone functions on subsets of the real line:
   `PaperLib.ContinuousLinearMap.not_isOperatorMonotoneOn_sq`.
 - `PaperLib.Matrix.isOperatorMonotoneOn_le`,
   `PaperLib.Matrix.hansen_le_of_isOperatorMonotoneOn`.
+
+## References
+
+* Yu Cao, Jianfeng Lu, *Tensorization of the strong data processing inequality for quantum
+  chi-square divergences*, arXiv:1904.06562 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -420,14 +425,14 @@ private lemma cfc_integral_eq_integral_cfc {α : Type*} [MeasurableSpace α] (μ
     {g : α → ℝ → ℝ} (hcont_each : ∀ a, ContinuousOn (g a) J)
     (hcont_int : ContinuousOn (fun x ↦ ∫ a, g a x ∂μ) J)
     (hmeas : AEStronglyMeasurable
-      (fun a ↦ (⟨fun x : spectrum ℝ A ↦ g a x.1, ((hcont_each a).mono hsA).domRestrict⟩ :
+      (fun a ↦ (⟨fun x : spectrum ℝ A ↦ g a x.val, ((hcont_each a).mono hsA).domRestrict⟩ :
         C(spectrum ℝ A, ℝ))) μ)
     (hbdd : ∃ b : α → ℝ, Integrable b μ ∧ ∀ᵐ a ∂μ, ∀ x ∈ spectrum ℝ A, |g a x| ≤ b a)
     (ξ : E) :
     RCLike.re ⟪cfc (fun x ↦ ∫ a, g a x ∂μ) A ξ, ξ⟫_ℂ =
       ∫ a, RCLike.re ⟪cfc (g a) A ξ, ξ⟫_ℂ ∂μ := by
   let G : α → C(spectrum ℝ A, ℝ) :=
-    fun a ↦ ⟨fun x : spectrum ℝ A ↦ g a x.1, ((hcont_each a).mono hsA).domRestrict⟩
+    fun a ↦ ⟨fun x : spectrum ℝ A ↦ g a x.val, ((hcont_each a).mono hsA).domRestrict⟩
   obtain ⟨b, hb_int, hgb⟩ := hbdd
   obtain ⟨x₀, hx₀⟩ := ContinuousFunctionalCalculus.spectrum_nonempty (R := ℝ) A hA
   have hG_int : Integrable G μ := by
@@ -436,12 +441,12 @@ private lemma cfc_integral_eq_integral_cfc {α : Type*} [MeasurableSpace α] (μ
     have hb0 : 0 ≤ b a := (abs_nonneg _).trans (ha x₀ hx₀)
     rw [ContinuousMap.norm_le _ hb0]
     intro x
-    exact ha x.1 x.2
+    exact ha x.val x.property
   let F : C(spectrum ℝ A, ℝ) :=
-    ⟨fun x : spectrum ℝ A ↦ ∫ a, g a x.1 ∂μ, (hcont_int.mono hsA).domRestrict⟩
+    ⟨fun x : spectrum ℝ A ↦ ∫ a, g a x.val ∂μ, (hcont_int.mono hsA).domRestrict⟩
   have hInt_G : ∫ a, G a ∂μ = F := by
     ext x
-    change (ContinuousMap.evalCLM ℝ x) (∫ a, G a ∂μ) = ∫ a, g a x.1 ∂μ
+    change (ContinuousMap.evalCLM ℝ x) (∫ a, G a ∂μ) = ∫ a, g a x.val ∂μ
     rw [← ContinuousLinearMap.integral_comp_comm (ContinuousMap.evalCLM ℝ x) hG_int]
     rfl
   have hcfc_F : cfc (fun x ↦ ∫ a, g a x ∂μ) A = cfcHomCLM hA F :=
@@ -467,7 +472,7 @@ theorem isOperatorMonotoneOn_integral {α : Type*} [MeasurableSpace α] (μ : Me
     (hcont_int : ContinuousOn (fun x ↦ ∫ a, g a x ∂μ) J)
     (hmeas : ∀ ⦃K : Set ℝ⦄ [CompactSpace K] (hKJ : K ⊆ J),
       AEStronglyMeasurable
-        (fun a ↦ (⟨fun x : K ↦ g a x.1, ((hcont_each a).mono hKJ).domRestrict⟩ : C(K, ℝ))) μ)
+        (fun a ↦ (⟨fun x : K ↦ g a x.val, ((hcont_each a).mono hKJ).domRestrict⟩ : C(K, ℝ))) μ)
     (hbdd : ∀ ⦃K : Set ℝ⦄, IsCompact K → K ⊆ J →
       ∃ b : α → ℝ, Integrable b μ ∧ ∀ᵐ a ∂μ, ∀ x ∈ K, |g a x| ≤ b a) :
     IsOperatorMonotoneOn.{u} J (fun x ↦ ∫ a, g a x ∂μ) := by
@@ -484,7 +489,7 @@ theorem isOperatorMonotoneOn_integral {α : Type*} [MeasurableSpace α] (μ : Me
       cfc_integral_eq_integral_cfc μ hB hsB hcont_each hcont_int (hmeas hsB) (hbdd hKB hsB) ξ]
     have hG_A_int : Integrable (fun a ↦ RCLike.re ⟪cfc (g a) A ξ, ξ⟫_ℂ) μ := by
       let GA : α → C(spectrum ℝ A, ℝ) :=
-        fun a ↦ ⟨fun x : spectrum ℝ A ↦ g a x.1, ((hcont_each a).mono hsA).domRestrict⟩
+        fun a ↦ ⟨fun x : spectrum ℝ A ↦ g a x.val, ((hcont_each a).mono hsA).domRestrict⟩
       have hG_int : Integrable GA μ := by
         obtain ⟨b, hb_int, hgb⟩ := hbdd hKA hsA
         obtain ⟨x₀, hx₀⟩ := ContinuousFunctionalCalculus.spectrum_nonempty (R := ℝ) A hA
@@ -492,7 +497,7 @@ theorem isOperatorMonotoneOn_integral {α : Type*} [MeasurableSpace α] (μ : Me
         filter_upwards [hgb] with a ha
         rw [ContinuousMap.norm_le _ ((abs_nonneg _).trans (ha x₀ hx₀))]
         intro x
-        exact ha x.1 x.2
+        exact ha x.val x.property
       have hcfc_GA (a : α) : cfc (g a) A = cfcHomCLM hA (GA a) :=
         cfc_apply (g a) A hA ((hcont_each a).mono hsA)
       have := (reInnerCLM ξ).integrable_comp ((cfcHomCLM hA).integrable_comp hG_int)
@@ -501,7 +506,7 @@ theorem isOperatorMonotoneOn_integral {α : Type*} [MeasurableSpace α] (μ : Me
       rw [hcfc_GA a]
     have hG_B_int : Integrable (fun a ↦ RCLike.re ⟪cfc (g a) B ξ, ξ⟫_ℂ) μ := by
       let GB : α → C(spectrum ℝ B, ℝ) :=
-        fun a ↦ ⟨fun x : spectrum ℝ B ↦ g a x.1, ((hcont_each a).mono hsB).domRestrict⟩
+        fun a ↦ ⟨fun x : spectrum ℝ B ↦ g a x.val, ((hcont_each a).mono hsB).domRestrict⟩
       have hG_int : Integrable GB μ := by
         obtain ⟨b, hb_int, hgb⟩ := hbdd hKB hsB
         obtain ⟨x₀, hx₀⟩ := ContinuousFunctionalCalculus.spectrum_nonempty (R := ℝ) B hB
@@ -509,7 +514,7 @@ theorem isOperatorMonotoneOn_integral {α : Type*} [MeasurableSpace α] (μ : Me
         filter_upwards [hgb] with a ha
         rw [ContinuousMap.norm_le _ ((abs_nonneg _).trans (ha x₀ hx₀))]
         intro x
-        exact ha x.1 x.2
+        exact ha x.val x.property
       have hcfc_GB (a : α) : cfc (g a) B = cfcHomCLM hB (GB a) :=
         cfc_apply (g a) B hB ((hcont_each a).mono hsB)
       have := (reInnerCLM ξ).integrable_comp ((cfcHomCLM hB).integrable_comp hG_int)

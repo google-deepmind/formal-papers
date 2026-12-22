@@ -62,6 +62,11 @@ stochastic gradient descent (SGD) on real Hilbert spaces `E`, following Khaled a
 - **Witnesses & sharpness**: `Optimization.exists_rademacher_expected_smoothness_witness`,
   `Optimization.sgd_oscillation_of_stepsize_two`,
   `Optimization.exists_sgd_bc_stepsize_counterexample`.
+
+## References
+
+* Shaocong Ma, Heng Huang, *On the Optimal Construction of Unbiased Gradient Estimators for
+  Zeroth-Order Optimization*, arXiv:2510.19953 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -461,7 +466,7 @@ theorem avg_le_exp_of_abc_recurrence {L A B C η : ℝ} {T : ℕ} {δ gradSq : �
     calc
       (1 + L * A * η ^ 2) ^ T ≤ (Real.exp (L * A * η ^ 2)) ^ T :=
         pow_le_pow_left₀ (by positivity) h1 T
-      _ = Real.exp ((T : ℝ) * (L * A * η ^ 2)) := (Real.exp_nat_mul (L * A * η ^ 2) T).symm
+      _ = Real.exp ((T : ℝ) * (L * A * η ^ 2)) := (Real.exp_natCast_mul T (L * A * η ^ 2)).symm
       _ ≤ Real.exp 1 := Real.exp_le_exp.mpr (by linarith)
   have hmul := mul_le_mul_of_nonneg_right hpow_exp
     (show 0 ≤ L * C * η + 2 / (η * (T : ℝ)) * δ 0 by positivity)

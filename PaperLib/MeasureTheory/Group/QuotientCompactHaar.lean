@@ -55,6 +55,11 @@ subgroup `K ≤ G` of a locally compact topological group `G`, together with the
 * `MeasureTheory.exists_openSubgroup_isSigmaCompact_of_measure_ne_top`,
   `MeasureTheory.isSigmaCompact_openSubgroup_subset_iff`: `σ`-compact open subgroup
   containment for finite-measure and `σ`-finite subsets of arbitrary LCH groups.
+
+## References
+
+* Mita D. Ramabulana, *Delsarte-type extremal problems and convolution roots on homogeneous
+  spaces*, arXiv:2511.13908 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -256,7 +261,7 @@ theorem continuous_rightHaarAverage (K : Subgroup G) [CompactSpace K]
   change Continuous fun g : G ↦ ∫ k : K, f (g * (k : G)) ∂haarProb K
   rw [← continuousOn_univ]
   exact continuousOn_integral_of_compact_support (μ := haarProb K) isCompact_univ
-    (hf.comp (continuous_fst.mul (continuous_subtype_val.comp continuous_snd))).continuousOn
+    (hf.comp (continuous_fst.mul (continuous_subtypeVal.comp continuous_snd))).continuousOn
     fun _ _ _ hx ↦ (hx (mem_univ _)).elim
 
 /-- Compact support of `QuotientGroup.rightHaarAverage K f` when `f` has compact support. -/
@@ -274,7 +279,7 @@ theorem hasCompactSupport_rightHaarAverage [T2Space G] (K : Subgroup G) [Compact
   refine integral_eq_zero_of_ae (Eventually.of_forall fun k ↦ ?_)
   have hnot : g * (k : G) ∉ tsupport f := fun hmem ↦
     hg_not (mem_image_of_mem _ (Set.mem_mul.mpr ⟨g * (k : G), hmem, (k⁻¹ : K),
-      K.inv_mem k.2, by simp [mul_assoc]⟩))
+      K.inv_mem k.property, by simp [mul_assoc]⟩))
   exact image_eq_zero_of_notMem_tsupport hnot
 
 end QuotientGroup
@@ -298,17 +303,17 @@ theorem integral_quotientGroup_mk_haarProb [CompleteSpace E] (μ : Measure G) [�
   have hK : IsCompact (K : Set G) := isCompact_iff_compactSpace.mpr inferInstance
   let F : G → K → E := fun g k ↦ f (g * (k : G))
   have hF_cont : Continuous F.uncurry :=
-    hf.comp (continuous_fst.mul (continuous_subtype_val.comp continuous_snd))
+    hf.comp (continuous_fst.mul (continuous_subtypeVal.comp continuous_snd))
   have hF_supp : HasCompactSupport F.uncurry := by
     refine HasCompactSupport.of_support_subset_isCompact ((hfc.mul hK).prod isCompact_univ)
       fun ⟨g, k⟩ hgk ↦ ⟨?_, mem_univ k⟩
-    exact Set.mem_mul.mpr ⟨g * (k : G), subset_tsupport _ hgk, (k⁻¹ : K), K.inv_mem k.2,
+    exact Set.mem_mul.mpr ⟨g * (k : G), subset_tsupport _ hgk, (k⁻¹ : K), K.inv_mem k.property,
       by simp [mul_assoc]⟩
   have hswap := integral_integral_swap_of_hasCompactSupport (f := F) (μ := μ) (ν := haarProb K)
     hF_cont hF_supp
   have hrhs_const : ∀ k : K, ∫ g : G, f (g * (k : G)) ∂μ = ∫ g : G, f g ∂μ := fun k ↦ by
     rw [TauCeti.integral_mul_right_eq_modularCharacter_smul hf hfc (k : G),
-      Measure.modularCharacter_eq_one_of_mem_isCompact hK k.2, NNReal.coe_one, one_smul]
+      Measure.modularCharacter_eq_one_of_mem_isCompact hK k.property, NNReal.coe_one, one_smul]
   have hleft :
       ∫ g : G, (∫ k : K, f (g * (k : G)) ∂haarProb K) ∂μ = ∫ g : G, f g ∂μ := by
     change ∫ g : G, (∫ k : K, F g k ∂haarProb K) ∂μ = _
@@ -401,7 +406,7 @@ theorem exists_openSubgroup_isSigmaCompact_of_measure_ne_top (μ : Measure G) [�
   have hS_count : (⋃ n : ℕ, S n).Countable :=
     Set.countable_iUnion fun n ↦ (hS_fin n).countable
   have : Countable (↥(⋃ n : ℕ, S n)) := hS_count.to_subtype
-  have hV_cov : V ⊆ ⋃ q : ↥(⋃ n : ℕ, S n), C q.1 := by
+  have hV_cov : V ⊆ ⋃ q : ↥(⋃ n : ℕ, S n), C q.val := by
     intro x hxV
     have hVC_pos : 0 < μ (V ∩ C (π x)) :=
       (hV_open.inter (hC_open (π x))).measure_pos μ ⟨x, hxV, rfl⟩
@@ -414,8 +419,8 @@ theorem exists_openSubgroup_isSigmaCompact_of_measure_ne_top (μ : Measure G) [�
   have hC_sigma : ∀ q : G ⧸ H₀.toSubgroup, IsSigmaCompact (C q) := fun q ↦ by
     rw [hC_eq q]
     simpa only [Set.image_smul] using hH₀_sigma.image (continuous_const_smul q.out)
-  have hcov_sigma : IsSigmaCompact (⋃ q : ↥(⋃ n : ℕ, S n), C q.1) :=
-    isSigmaCompact_iUnion _ fun q ↦ hC_sigma q.1
+  have hcov_sigma : IsSigmaCompact (⋃ q : ↥(⋃ n : ℕ, S n), C q.val) :=
+    isSigmaCompact_iUnion _ fun q ↦ hC_sigma q.val
   obtain ⟨H, hcovH, hH_sigma⟩ := hcov_sigma.exists_openSubgroup
   exact ⟨H, hsV.trans (hV_cov.trans hcovH), hH_sigma⟩
 

@@ -34,6 +34,11 @@ non-`k`-colorable hypergraphs of extended Berge girth at least `q` for all `1 �
 - `Hypergraph.exists_twoUniform_isKColorable_three_not_two`,
   `Hypergraph.exists_threeUniform_isKColorable_separation`: `[Nontrivial]` separation witnesses for
   `Hypergraph.IsKColorable` across `r ∈ {2, 3}` and `k ∈ {1, 2, 3}`.
+
+## References
+
+* Maria Axenovich, Patrick Schmitteckert, *Non-isomorphic graphs have distinct vertex-Ramsey
+  classes*, arXiv:2610.03704 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -98,7 +103,7 @@ private lemma Iso.isKColorable_mp {G : Hypergraph V} {H : Hypergraph W} (φ : G.
     {k : ℕ} (hk : 1 ≤ k) (hG : G.IsKColorable k) : H.IsKColorable k := by
   classical
   obtain ⟨c, hc⟩ := hG
-  refine ⟨fun y ↦ if hy : y ∈ V(H) then c (φ.toEquiv.symm ⟨y, hy⟩).1 else ⟨0, by omega⟩,
+  refine ⟨fun y ↦ if hy : y ∈ V(H) then c (φ.toEquiv.symm ⟨y, hy⟩).val else ⟨0, by omega⟩,
     (isProperColoring_def H _).mpr fun f hf ↦ ?_⟩
   rw [← φ.map_edgeSet] at hf
   obtain ⟨e, he, rfl⟩ := hf
@@ -107,9 +112,9 @@ private lemma Iso.isKColorable_mp {G : Hypergraph V} {H : Hypergraph W} (φ : G.
   have hvV : v ∈ V(G) := G.mem_vertexSet_of_mem_edgeSet he hv
   let u' := φ.toEquiv ⟨u, huV⟩
   let v' := φ.toEquiv ⟨v, hvV⟩
-  refine ⟨u'.1, (val_mem_mapSet_iff φ.toEquiv ⟨u, huV⟩).mpr hu,
-    v'.1, (val_mem_mapSet_iff φ.toEquiv ⟨v, hvV⟩).mpr hv, ?_⟩
-  rw [dite_eq_left u'.2, dite_eq_left v'.2]
+  refine ⟨u'.val, (val_mem_mapSet_iff φ.toEquiv ⟨u, huV⟩).mpr hu,
+    v'.val, (val_mem_mapSet_iff φ.toEquiv ⟨v, hvV⟩).mpr hv, ?_⟩
+  rw [dite_eq_left u'.property, dite_eq_left v'.property]
   simpa [u', v'] using huv
 
 /-- Hypergraph isomorphisms preserve `k`-colorability for every `1 ≤ k`. -/
@@ -152,7 +157,7 @@ private lemma uniformHypergraph_isUniform {r n : ℕ} {A : Finset (Finset (Fin n
 
 private def cycleEdge {r n ℓ : ℕ} (hℓ : 0 < ℓ) (v : Fin ℓ → Fin n)
     (w : Fin ℓ → Fin (r - 2) → Fin n) (i : Fin ℓ) : Finset (Fin n) :=
-  {v i, v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩} ∪ Finset.univ.image (w i)
+  {v i, v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩} ∪ Finset.univ.image (w i)
 
 private def cycleEdgeSet {r n ℓ : ℕ} (hℓ : 0 < ℓ) (v : Fin ℓ → Fin n)
     (w : Fin ℓ → Fin (r - 2) → Fin n) : Finset (Finset (Fin n)) :=
@@ -275,7 +280,7 @@ private lemma card_indepUniformSets_expectation_le {r n a : ℕ} {p : ℝ} (hp�
   have hexp : (1 - p) ^ (a.choose r) ≤ Real.exp (- p * (a.choose r : ℝ)) := calc
     (1 - p) ^ (a.choose r) ≤ (Real.exp (-p)) ^ (a.choose r) :=
       pow_le_pow_left₀ (sub_nonneg.mpr hp₁) (Real.one_sub_le_exp_neg p) _
-    _ = Real.exp ((a.choose r : ℝ) * (-p)) := (Real.exp_nat_mul (-p) (a.choose r)).symm
+    _ = Real.exp ((a.choose r : ℝ) * (-p)) := (Real.exp_natCast_mul (a.choose r) (-p)).symm
     _ = Real.exp (- p * (a.choose r : ℝ)) := by congr 1; ring
   exact mul_le_mul hchoose hexp (pow_nonneg (sub_nonneg.mpr hp₁) _) (by positivity)
 
@@ -310,45 +315,45 @@ private lemma exists_cycleTuple_of_isCycle {r n : ℕ} {A : Finset (Finset (Fin 
     induction q with
     | nil _ => rfl
     | cons _ _ _ _ _ _ ih => simpa using ih
-  let v : Fin ℓ → Fin n := fun i ↦ w.getVert i.1
+  let v : Fin ℓ → Fin n := fun i ↦ w.getVert i.val
   have hstep : ∀ i : Fin ℓ, ∃ t ∈ A,
-      v i ∈ t ∧ v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩ ∈ t ∧
-      v i ≠ v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩ ∧
-      (t : Set (Fin n)) = w.edges.getD i.1 ∅ := fun i ↦ by
-    obtain ⟨t, htA, h1, h2, hne, heq⟩ := hvert_get w i.1 i.2
-    have hnext : v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩ = w.getVert (i.1 + 1) := by
-      by_cases hlast : i.1 + 1 = ℓ
-      · have hmod : (i.1 + 1) % ℓ = 0 := by rw [hlast, Nat.mod_self]
+      v i ∈ t ∧ v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩ ∈ t ∧
+      v i ≠ v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩ ∧
+      (t : Set (Fin n)) = w.edges.getD i.val ∅ := fun i ↦ by
+    obtain ⟨t, htA, h1, h2, hne, heq⟩ := hvert_get w i.val i.isLt
+    have hnext : v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩ = w.getVert (i.val + 1) := by
+      by_cases hlast : i.val + 1 = ℓ
+      · have hmod : (i.val + 1) % ℓ = 0 := by rw [hlast, Nat.mod_self]
         dsimp only [v]
         simp only [hmod, Walk.getVert_zero]
         rw [hlast, hget_end w]
-      · have hlt : i.1 + 1 < ℓ := by omega
+      · have hlt : i.val + 1 < ℓ := by omega
         dsimp only [v]
         rw [Nat.mod_eq_of_lt hlt]
     rw [hnext]
     exact ⟨t, htA, h1, h2, hne, heq⟩
   have hrest : ∀ i : Fin ℓ, ∃ wf : Fin (r - 2) → Fin n,
-      ({v i, v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩} : Finset (Fin n)) ∪
+      ({v i, v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩} : Finset (Fin n)) ∪
         Finset.univ.image wf = (hstep i).choose := fun i ↦ by
     set t := (hstep i).choose
     have htA : t ∈ A := (hstep i).choose_spec.1
     have htr : t.card = r := (Finset.mem_powersetCard.mp (hA htA)).2
     have h1 : v i ∈ t := (hstep i).choose_spec.2.1
-    have h2 : v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩ ∈ t := (hstep i).choose_spec.2.2.1
-    have hne : v i ≠ v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩ := (hstep i).choose_spec.2.2.2.1
-    have hsub : ({v i, v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩} : Finset (Fin n)) ⊆ t := by
+    have h2 : v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩ ∈ t := (hstep i).choose_spec.2.2.1
+    have hne : v i ≠ v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩ := (hstep i).choose_spec.2.2.2.1
+    have hsub : ({v i, v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩} : Finset (Fin n)) ⊆ t := by
       intro x hx
       simp only [Finset.mem_insert, Finset.mem_singleton] at hx
       exact hx.elim (fun h ↦ h ▸ h1) (fun h ↦ h ▸ h2)
-    set R := t \ {v i, v ⟨(i.1 + 1) % ℓ, Nat.mod_lt _ hℓ⟩}
+    set R := t \ {v i, v ⟨(i.val + 1) % ℓ, Nat.mod_lt _ hℓ⟩}
     have hRcard : R.card = r - 2 := by
       rw [Finset.card_sdiff_of_subset hsub, htr, Finset.card_pair hne]
     let eR : Fin (r - 2) ≃ R := (finCongr hRcard.symm).trans R.equivFin.symm
-    refine ⟨fun j ↦ (eR j).1, ?_⟩
-    have himg : Finset.univ.image (fun j : Fin (r - 2) ↦ (eR j).1) = R := by
+    refine ⟨fun j ↦ (eR j).val, ?_⟩
+    have himg : Finset.univ.image (fun j : Fin (r - 2) ↦ (eR j).val) = R := by
       ext x
       simp only [Finset.mem_image, Finset.mem_univ, true_and]
-      exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (eR j).2, fun hx ↦ ⟨eR.symm ⟨x, hx⟩, by simp⟩⟩
+      exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (eR j).property, fun hx ↦ ⟨eR.symm ⟨x, hx⟩, by simp⟩⟩
     rw [himg]
     exact Finset.union_sdiff_of_subset hsub
   let wf : Fin ℓ → Fin (r - 2) → Fin n := fun i ↦ (hrest i).choose
@@ -359,8 +364,8 @@ private lemma exists_cycleTuple_of_isCycle {r n : ℕ} {A : Finset (Finset (Fin 
     have hset : ((hstep i).choose : Set (Fin n)) = ((hstep j).choose : Set (Fin n)) := by
       rw [← hedge_eq i, ← hedge_eq j, hij]
     rw [(hstep i).choose_spec.2.2.2.2, (hstep j).choose_spec.2.2.2.2] at hset
-    have hiL : i.1 < w.edges.length := by rw [Walk.length_edges]; exact i.2
-    have hjL : j.1 < w.edges.length := by rw [Walk.length_edges]; exact j.2
+    have hiL : i.val < w.edges.length := by rw [Walk.length_edges]; exact i.isLt
+    have hjL : j.val < w.edges.length := by rw [Walk.length_edges]; exact j.isLt
     have hgetD : ∀ (L : List (Set (Fin n))) (idx : ℕ) (hidx : idx < L.length),
         L.getD idx ∅ = L[idx] := by
       intro L idx hidx
@@ -564,7 +569,7 @@ theorem exists_uniform_egirth_gt_and_not_isKColorable {r k : ℕ} (hr : 2 ≤ r)
       calc Real.exp (- p * (a.choose r : ℝ))
           ≤ Real.exp (- (2 * (n : ℝ))) := Real.exp_le_exp.mpr hexp_arg
         _ = Real.exp ((n : ℝ) * (-2)) := by congr 1; ring
-        _ = (Real.exp (-2)) ^ n := Real.exp_nat_mul (-2) n
+        _ = (Real.exp (-2)) ^ n := Real.exp_natCast_mul n (-2)
     have hbase : (2 : ℝ) * Real.exp (-2) ≤ 1 / 2 := by
       have he : (2 : ℝ) ≤ Real.exp 1 := by
         have h := Real.add_one_le_exp (1 : ℝ)
@@ -599,7 +604,7 @@ theorem exists_uniform_egirth_gt_and_not_isKColorable {r k : ℕ} (hr : 2 ≤ r)
   have hind_zero : indepUniformSets r n a A = ∅ := by
     by_contra hne
     have hpos : (1 : ℝ) ≤ ((indepUniformSets r n a A).card : ℝ) := by
-      exact_mod_cast Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hne)
+      exact_mod_cast Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hne)
     have hcyc0 : (0 : ℝ) ≤ (2 / (n : ℝ)) * (cycCount A : ℝ) := by positivity
     dsimp only [φ] at hφA
     linarith
@@ -691,7 +696,7 @@ theorem exists_uniform_egirth_ge_and_not_isKColorable {r k : ℕ} (hr : 1 ≤ r)
   · obtain ⟨n, H, hn, hV, hunif, hgirth, hnotK⟩ :=
       exists_uniform_egirth_gt_and_not_isKColorable hr2 hk q
     have hEne : E(H).Nonempty :=
-      Set.nonempty_iff_ne_empty.mpr fun hE ↦ hnotK (isKColorable_of_empty_edges hk hE)
+      Set.ne_empty_iff_nonempty.mp fun hE ↦ hnotK (isKColorable_of_empty_edges hk hE)
     exact ⟨n, H, hn, hV, hEne, hunif, hgirth.le, hnotK⟩
 
 end ErdosHajnalMulticolor
@@ -759,7 +764,7 @@ theorem exists_threeUniform_isKColorable_separation :
         edgeSet := {e | e.ncard = 3}
         subset_vertexSet_of_mem_edgeSet' := fun _ _ ↦ Set.subset_univ _ }
     refine ⟨H4, rfl, (isUniform_def H4 3).mpr fun e he ↦ ⟨Set.toFinite e, he⟩, ?_, ?_⟩
-    · refine ⟨fun i ↦ ⟨i.1 / 2, by omega⟩, (isProperColoring_def H4 _).mpr fun e he ↦ ?_⟩
+    · refine ⟨fun i ↦ ⟨i.val / 2, by omega⟩, (isProperColoring_def H4 _).mpr fun e he ↦ ?_⟩
       by_contra hmono
       push Not at hmono
       have hcard3 : (Set.toFinite e).toFinset.card = 3 := by
@@ -767,7 +772,7 @@ theorem exists_threeUniform_isKColorable_separation :
       obtain ⟨x, hx⟩ := Finset.card_pos.mp (by omega : 0 < (Set.toFinite e).toFinset.card)
       have hxe : x ∈ e := (Set.toFinite e).mem_toFinset.mp hx
       have hsub : (Set.toFinite e).toFinset ⊆
-          Finset.univ.filter (fun y : Fin 4 ↦ y.1 / 2 = x.1 / 2) := by
+          Finset.univ.filter (fun y : Fin 4 ↦ y.val / 2 = x.val / 2) := by
         intro y hy
         rw [Finset.mem_filter]
         refine ⟨Finset.mem_univ y, ?_⟩
@@ -787,7 +792,7 @@ theorem exists_threeUniform_isKColorable_separation :
         edgeSet := {e | e.ncard = 3}
         subset_vertexSet_of_mem_edgeSet' := fun _ _ ↦ Set.subset_univ _ }
     refine ⟨H5, rfl, (isUniform_def H5 3).mpr fun e he ↦ ⟨Set.toFinite e, he⟩, ?_, ?_⟩
-    · refine ⟨fun i ↦ ⟨i.1 / 2, by omega⟩, (isProperColoring_def H5 _).mpr fun e he ↦ ?_⟩
+    · refine ⟨fun i ↦ ⟨i.val / 2, by omega⟩, (isProperColoring_def H5 _).mpr fun e he ↦ ?_⟩
       by_contra hmono
       push Not at hmono
       have hcard3 : (Set.toFinite e).toFinset.card = 3 := by
@@ -795,7 +800,7 @@ theorem exists_threeUniform_isKColorable_separation :
       obtain ⟨x, hx⟩ := Finset.card_pos.mp (by omega : 0 < (Set.toFinite e).toFinset.card)
       have hxe : x ∈ e := (Set.toFinite e).mem_toFinset.mp hx
       have hsub : (Set.toFinite e).toFinset ⊆
-          Finset.univ.filter (fun y : Fin 5 ↦ y.1 / 2 = x.1 / 2) := by
+          Finset.univ.filter (fun y : Fin 5 ↦ y.val / 2 = x.val / 2) := by
         intro y hy
         rw [Finset.mem_filter]
         refine ⟨Finset.mem_univ y, ?_⟩

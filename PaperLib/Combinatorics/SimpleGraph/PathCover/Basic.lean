@@ -68,6 +68,8 @@ partitions, cycle covers, and cycle partitions on finite simple graphs:
   *J. Combin. Theory Ser. B* (1991), `doi:10.1016/0095-8956(91)90007-7`.
 * B. Reed, "Paths, Stars and the Number Three", *Combin. Probab. Comput.* (1996),
   `doi:10.1017/s0963548300002042`.
+* Shuya Chiba, Michitaka Furuya, *Ramsey-type results for path covers and path partitions*,
+  arXiv:2111.00141 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -91,8 +93,16 @@ variable {V : Type*}
 theorem indepNum_induce_le_of_subset [Finite V] {G : SimpleGraph V} {s t : Set V} (hst : s ⊆ t) :
     (G.induce s).indepNum ≤ (G.induce t).indepNum := by
   let f : G.induce s ↪g G.induce t :=
-    ⟨⟨fun x ↦ ⟨x.1, hst x.2⟩, by rintro ⟨a, ha⟩ ⟨b, hb⟩ h; cases h; rfl⟩, Iff.rfl⟩
-  exact f.indepNum_le
+    ⟨⟨fun x ↦ ⟨x.val, hst x.property⟩, by rintro ⟨a, ha⟩ ⟨b, hb⟩ h; cases h; rfl⟩, Iff.rfl⟩
+  classical
+  have : Fintype V := Fintype.ofFinite V
+  obtain ⟨u, hu⟩ := (G.induce s).exists_isNIndepSet_indepNum
+  have hi : (G.induce t).IsIndepSet (u.map f.toEmbedding : Set t) := by
+    rintro _ ha _ hb hne hadj
+    obtain ⟨a, ha', rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp ha)
+    obtain ⟨b, hb', rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hb)
+    exact hu.isIndepSet ha' hb' (fun e ↦ hne (congrArg f.toEmbedding e)) (f.map_rel_iff.mp hadj)
+  simpa [hu.card_eq] using hi.card_le_indepNum
 
 /-- Induced independence number is subadditive over any finite cover of a vertex subset. -/
 theorem indepNum_induce_le_sum [Finite V] {ι : Type*} (G : SimpleGraph V) (I : Finset ι)
@@ -103,10 +113,10 @@ theorem indepNum_induce_le_sum [Finite V] {ι : Type*} (G : SimpleGraph V) (I : 
   obtain ⟨S, hS⟩ := (G.induce s).exists_isNIndepSet_indepNum
   have hS_indep : G.IsIndepSet {v : V | ∃ hv : v ∈ s, (⟨v, hv⟩ : s) ∈ S} := by
     rintro a ⟨ha, haS⟩ b ⟨hb, hbS⟩ hab
-    exact hS.1 haS hbS fun h ↦ hab (congrArg Subtype.val h)
+    exact hS.isIndepSet haS hbS fun h ↦ hab (congrArg Subtype.val h)
   let S' : Finset V := S.map ⟨Subtype.val, Subtype.val_injective⟩
   have hS'_card : S'.card = (G.induce s).indepNum := by
-    rw [Finset.card_map, hS.2]
+    rw [Finset.card_map, hS.card_eq]
   have hS'_sub : (S' : Set V) ⊆ ⋃ i ∈ I, X i := by
     intro v hv
     rw [Finset.coe_map, Set.mem_image] at hv
@@ -121,7 +131,7 @@ theorem indepNum_induce_le_sum [Finite V] {ι : Type*} (G : SimpleGraph V) (I : 
           exact Finset.mem_biUnion.mpr ⟨i, hiI, Finset.mem_filter.mpr ⟨hv, hiX⟩⟩
       _ ≤ ∑ i ∈ I, (S'.filter (· ∈ X i)).card := Finset.card_biUnion_le
   refine hS'_card ▸ hpart.trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  let T : Finset (X i) := Finset.univ.filter fun x : X i ↦ x.1 ∈ S'
+  let T : Finset (X i) := Finset.univ.filter fun x : X i ↦ x.val ∈ S'
   have hT_card : (S'.filter (· ∈ X i)).card ≤ T.card := by
     calc (S'.filter (· ∈ X i)).card ≤ (T.image Subtype.val).card :=
           Finset.card_le_card fun v hv ↦ by
@@ -131,8 +141,8 @@ theorem indepNum_induce_le_sum [Finite V] {ι : Type*} (G : SimpleGraph V) (I : 
       _ ≤ T.card := Finset.card_image_le
   have hT_indep : (G.induce (X i)).IsIndepSet (T : Set (X i)) := by
     intro a ha b hb hab
-    have haS' : a.1 ∈ S' := (Finset.mem_filter.mp (Finset.mem_coe.mp ha)).2
-    have hbS' : b.1 ∈ S' := (Finset.mem_filter.mp (Finset.mem_coe.mp hb)).2
+    have haS' : a.val ∈ S' := (Finset.mem_filter.mp (Finset.mem_coe.mp ha)).2
+    have hbS' : b.val ∈ S' := (Finset.mem_filter.mp (Finset.mem_coe.mp hb)).2
     obtain ⟨⟨a', ha's⟩, ha'S, haeq⟩ := Finset.mem_map.mp haS'
     obtain ⟨⟨b', hb's⟩, hb'S, hbeq⟩ := Finset.mem_map.mp hbS'
     dsimp at haeq hbeq
@@ -511,16 +521,17 @@ theorem pathPartitionNum_le_indepNum [Finite V] (G : SimpleGraph V) :
   obtain ⟨P, hP, hcard⟩ := exists_isSubgraphPartition_card_eq (exists_isPathPartition G)
   have hex_path : ∀ H ∈ P, ∃ u v : V, ∃ p : G.Walk u v, p.IsPath ∧ H = p.toSubgraph :=
     fun H hHP ↦ isPathSubgraph_iff_exists_isPath.mp (hP.1.2 H hHP)
-  let startOf (H : P) : V := (hex_path H.1 H.2).choose
-  have hstart_mem : ∀ H : P, startOf H ∈ H.1.verts := fun H ↦ by
-    obtain ⟨v, p, _hp, heq⟩ := (hex_path H.1 H.2).choose_spec
+  let startOf (H : P) : V := (hex_path H.val H.property).choose
+  have hstart_mem : ∀ H : P, startOf H ∈ H.val.verts := fun H ↦ by
+    obtain ⟨v, p, _hp, heq⟩ := (hex_path H.val H.property).choose_spec
     rw [heq, Walk.mem_verts_toSubgraph]
     exact p.start_mem_support
   have hstart_inj : Function.Injective startOf := by
     intro H₁ H₂ heq
     by_contra hne
-    have hne' : H₁.1 ≠ H₂.1 := fun h ↦ hne (Subtype.ext h)
-    exact Set.disjoint_left.mp (hP.2 H₁.2 H₂.2 hne') (hstart_mem H₁) (heq ▸ hstart_mem H₂)
+    have hne' : H₁.val ≠ H₂.val := fun h ↦ hne (Subtype.ext h)
+    exact Set.disjoint_left.mp (hP.2 H₁.property H₂.property hne') (hstart_mem H₁)
+        (heq ▸ hstart_mem H₂)
   let S : Finset V := Finset.univ.image startOf
   have hS_card : S.card = pathPartitionNum G := by
     rw [pathPartitionNum_def, ← hcard, Finset.card_image_of_injective _ hstart_inj,
@@ -529,10 +540,10 @@ theorem pathPartitionNum_le_indepNum [Finite V] (G : SimpleGraph V) :
     intro a ha b hb hab
     obtain ⟨H₁, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp ha)
     obtain ⟨H₂, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hb)
-    have hHne : H₁.1 ≠ H₂.1 := fun h ↦ hab (congrArg startOf (Subtype.ext h))
+    have hHne : H₁.val ≠ H₂.val := fun h ↦ hab (congrArg startOf (Subtype.ext h))
     intro hadj
-    obtain ⟨v₁, p₁, hp₁, hH₁⟩ := (hex_path H₁.1 H₁.2).choose_spec
-    obtain ⟨v₂, p₂, hp₂, hH₂⟩ := (hex_path H₂.1 H₂.2).choose_spec
+    obtain ⟨v₁, p₁, hp₁, hH₁⟩ := (hex_path H₁.val H₁.property).choose_spec
+    obtain ⟨v₂, p₂, hp₂, hH₂⟩ := (hex_path H₂.val H₂.property).choose_spec
     let q : G.Walk v₁ v₂ := p₁.reverse.append (Walk.cons hadj p₂)
     have hq_path : q.IsPath := by
       refine Walk.IsPath.mk' ?_
@@ -541,28 +552,28 @@ theorem pathPartitionNum_le_indepNum [Finite V] (G : SimpleGraph V) :
       refine ⟨List.nodup_reverse.mpr hp₁.support_nodup, hp₂.support_nodup,
         fun w hw₁ w₂ hw₂ heq ↦ ?_⟩
       rw [List.mem_reverse] at hw₁
-      have hw1V : w ∈ H₁.1.verts := by rw [hH₁, Walk.mem_verts_toSubgraph]; exact hw₁
-      have hw2V : w ∈ H₂.1.verts := by rw [hH₂, Walk.mem_verts_toSubgraph]; exact heq ▸ hw₂
-      exact Set.disjoint_left.mp (hP.2 H₁.2 H₂.2 hHne) hw1V hw2V
-    have hq_verts : q.toSubgraph.verts = H₁.1.verts ∪ H₂.1.verts := by
+      have hw1V : w ∈ H₁.val.verts := by rw [hH₁, Walk.mem_verts_toSubgraph]; exact hw₁
+      have hw2V : w ∈ H₂.val.verts := by rw [hH₂, Walk.mem_verts_toSubgraph]; exact heq ▸ hw₂
+      exact Set.disjoint_left.mp (hP.2 H₁.property H₂.property hHne) hw1V hw2V
+    have hq_verts : q.toSubgraph.verts = H₁.val.verts ∪ H₂.val.verts := by
       ext w
       simp only [q, hH₁, hH₂, Walk.mem_verts_toSubgraph, Walk.support_append, Walk.support_cons,
         List.tail_cons, Walk.support_reverse, List.mem_append, List.mem_reverse, Set.mem_union]
-    let P' : Finset G.Subgraph := insert q.toSubgraph ((P.erase H₁.1).erase H₂.1)
-    have hq_notMem : q.toSubgraph ∉ (P.erase H₁.1).erase H₂.1 := by
+    let P' : Finset G.Subgraph := insert q.toSubgraph ((P.erase H₁.val).erase H₂.val)
+    have hq_notMem : q.toSubgraph ∉ (P.erase H₁.val).erase H₂.val := by
       intro hmem
       have hmemP := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hmem)
-      have hne1 : q.toSubgraph ≠ H₁.1 := fun heq ↦
+      have hne1 : q.toSubgraph ≠ H₁.val := fun heq ↦
         (Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hmem)) heq
-      have hdisj := hP.2 hmemP H₁.2 hne1
+      have hdisj := hP.2 hmemP H₁.property hne1
       have hst : startOf H₁ ∈ q.toSubgraph.verts := hq_verts ▸ Or.inl (hstart_mem H₁)
       exact Set.disjoint_left.mp hdisj hst (hstart_mem H₁)
     have hP'_part : IsPathSubgraphPartition G P' := by
       refine ⟨⟨fun w ↦ ?_, fun K hK ↦ ?_⟩, fun K₁ hK₁ K₂ hK₂ hKne ↦ ?_⟩
       · obtain ⟨H, hHP, hwH⟩ := hP.1.1 w
-        by_cases h1 : H = H₁.1
+        by_cases h1 : H = H₁.val
         · exact ⟨q.toSubgraph, Finset.mem_insert_self _ _, hq_verts ▸ Or.inl (h1 ▸ hwH)⟩
-        · by_cases h2 : H = H₂.1
+        · by_cases h2 : H = H₂.val
           · exact ⟨q.toSubgraph, Finset.mem_insert_self _ _, hq_verts ▸ Or.inr (h2 ▸ hwH)⟩
           · exact ⟨H, Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨h2,
               Finset.mem_erase.mpr ⟨h1, hHP⟩⟩), hwH⟩
@@ -573,25 +584,26 @@ theorem pathPartitionNum_le_indepNum [Finite V] (G : SimpleGraph V) :
           rcases Finset.mem_insert.mp hK₂ with rfl | hK₂'
         · exact absurd rfl hKne
         · have hK₂P := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hK₂')
-          have hne1 : K₂ ≠ H₁.1 := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hK₂')
-          have hne2 : K₂ ≠ H₂.1 := Finset.ne_of_mem_erase hK₂'
+          have hne1 : K₂ ≠ H₁.val := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hK₂')
+          have hne2 : K₂ ≠ H₂.val := Finset.ne_of_mem_erase hK₂'
           change Disjoint q.toSubgraph.verts K₂.verts
           rw [hq_verts]
-          exact Disjoint.union_left (hP.2 H₁.2 hK₂P hne1.symm) (hP.2 H₂.2 hK₂P hne2.symm)
+          exact Disjoint.union_left (hP.2 H₁.property hK₂P hne1.symm)
+              (hP.2 H₂.property hK₂P hne2.symm)
         · have hK₁P := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hK₁')
-          have hne1 : K₁ ≠ H₁.1 := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hK₁')
-          have hne2 : K₁ ≠ H₂.1 := Finset.ne_of_mem_erase hK₁'
+          have hne1 : K₁ ≠ H₁.val := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hK₁')
+          have hne2 : K₁ ≠ H₂.val := Finset.ne_of_mem_erase hK₁'
           change Disjoint K₁.verts q.toSubgraph.verts
           rw [hq_verts]
-          exact Disjoint.union_right (hP.2 hK₁P H₁.2 hne1) (hP.2 hK₁P H₂.2 hne2)
+          exact Disjoint.union_right (hP.2 hK₁P H₁.property hne1) (hP.2 hK₁P H₂.property hne2)
         · exact hP.2 (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hK₁'))
             (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hK₂')) hKne
     have hP'_card : P'.card + 1 = P.card := by
       rw [Finset.card_insert_of_notMem hq_notMem]
-      have hH₂' : H₂.1 ∈ P.erase H₁.1 := Finset.mem_erase.mpr ⟨hHne.symm, H₂.2⟩
-      rw [Finset.card_erase_of_mem hH₂', Finset.card_erase_of_mem H₁.2]
+      have hH₂' : H₂.val ∈ P.erase H₁.val := Finset.mem_erase.mpr ⟨hHne.symm, H₂.property⟩
+      rw [Finset.card_erase_of_mem hH₂', Finset.card_erase_of_mem H₁.property]
       have h2le : 2 ≤ P.card :=
-        Finset.one_lt_card.mpr ⟨H₁.1, H₁.2, H₂.1, H₂.2, hHne⟩
+        Finset.one_lt_card.mpr ⟨H₁.val, H₁.property, H₂.val, H₂.property, hHne⟩
       omega
     have hle := pathPartitionNum_le_of_isPathPartition hP'_part
     rw [pathPartitionNum_def, ← hcard] at hle
@@ -666,34 +678,34 @@ private lemma card_deg_le_one_le_two_of_isPathSubgraph [Fintype V]
   obtain ⟨n, ⟨e⟩⟩ := hH
   let LH := L.filter (· ∈ H.verts)
   let f : LH → Fin (n + 1) :=
-    fun v ↦ e ⟨v.1, (Finset.mem_filter.mp v.2).2⟩
+    fun v ↦ e ⟨v.val, (Finset.mem_filter.mp v.property).2⟩
   have hf_inj : Function.Injective f := by
     intro a b hab
-    exact Subtype.ext (congrArg (fun z : H.verts ↦ z.1) (e.injective hab))
+    exact Subtype.ext (congrArg (fun z : H.verts ↦ z.val) (e.injective hab))
   have hf_end : ∀ v, f v = 0 ∨ f v = Fin.last n := by
     intro v
-    have hvL : v.1 ∈ L := (Finset.mem_filter.mp v.2).1
-    have hvH : v.1 ∈ H.verts := (Finset.mem_filter.mp v.2).2
-    have hdegG : G.degree v.1 ≤ 1 := hL v.1 hvL
-    have hdegH : H.coe.degree ⟨v.1, hvH⟩ ≤ 1 := by
+    have hvL : v.val ∈ L := (Finset.mem_filter.mp v.property).1
+    have hvH : v.val ∈ H.verts := (Finset.mem_filter.mp v.property).2
+    have hdegG : G.degree v.val ≤ 1 := hL v.val hvL
+    have hdegH : H.coe.degree ⟨v.val, hvH⟩ ≤ 1 := by
       have hinj : Function.Injective
-          (fun w : H.coe.neighborFinset ⟨v.1, hvH⟩ ↦ (⟨w.1.1, by
-            have hw := (H.coe.mem_neighborFinset _ _).mp w.2
-            exact (G.mem_neighborFinset _ _).mpr (H.adj_sub hw)⟩ : G.neighborFinset v.1)) := by
+          (fun w : H.coe.neighborFinset ⟨v.val, hvH⟩ ↦ (⟨w.val.val, by
+            have hw := (H.coe.mem_neighborFinset _ _).mp w.property
+            exact (G.mem_neighborFinset _ _).mpr (H.adj_sub hw)⟩ : G.neighborFinset v.val)) := by
         rintro ⟨⟨a₁, ha₁⟩, h₁⟩ ⟨⟨a₂, ha₂⟩, h₂⟩ h
-        have ha : a₁ = a₂ := congrArg (fun z : G.neighborFinset v.1 ↦ z.1) h
+        have ha : a₁ = a₂ := congrArg (fun z : G.neighborFinset v.val ↦ z.val) h
         subst ha
         rfl
-      calc H.coe.degree ⟨v.1, hvH⟩ = (H.coe.neighborFinset ⟨v.1, hvH⟩).card :=
+      calc H.coe.degree ⟨v.val, hvH⟩ = (H.coe.neighborFinset ⟨v.val, hvH⟩).card :=
             (H.coe.card_neighborFinset_eq_degree _).symm
-        _ ≤ (G.neighborFinset v.1).card := by
+        _ ≤ (G.neighborFinset v.val).card := by
             simpa only [Fintype.card_coe] using Fintype.card_le_of_injective _ hinj
-        _ = G.degree v.1 := G.card_neighborFinset_eq_degree v.1
+        _ = G.degree v.val := G.card_neighborFinset_eq_degree v.val
         _ ≤ 1 := hdegG
     have hdegP : (pathGraph (n + 1)).degree (f v) ≤ 1 := by
       dsimp [f]
       convert hdegH using 1
-      exact e.degree_eq ⟨v.1, hvH⟩
+      exact e.degree_eq ⟨v.val, hvH⟩
     by_contra hnot
     push Not at hnot
     have hpos : 0 < (f v).val := Nat.pos_of_ne_zero fun h0 ↦ hnot.1 (Fin.ext h0)
@@ -757,39 +769,39 @@ theorem card_indep_deg_le_one_le_cycleCoverNum [Finite V] {G : SimpleGraph V} {S
   have : Fintype V := Fintype.ofFinite V
   obtain ⟨P, hP, hcard⟩ := exists_isSubgraphCover_card_eq (exists_isCycleCover G)
   have hcov : ∀ v ∈ S, ∃ H ∈ P, v ∈ H.verts := fun v _ ↦ hP.1 v
-  choose f hfP hfv using fun v : S ↦ hcov v.1 v.2
+  choose f hfP hfv using fun v : S ↦ hcov v.val v.property
   have hf_inj : Function.Injective f := by
     intro u v huv
     by_contra hne
-    have hune : u.1 ≠ v.1 := fun h ↦ hne (Subtype.ext h)
+    have hune : u.val ≠ v.val := fun h ↦ hne (Subtype.ext h)
     obtain ⟨n, ⟨e⟩⟩ := hP.2 (f u) (hfP u)
-    have huH : u.1 ∈ (f u).verts := hfv u
-    have hvH : v.1 ∈ (f u).verts := huv ▸ hfv v
+    have huH : u.val ∈ (f u).verts := hfv u
+    have hvH : v.val ∈ (f u).verts := huv ▸ hfv v
     rcases n with _ | _ | k
-    · exact hune (congrArg (fun z : (f u).verts ↦ z.1) (e.injective
-        ((Fin.eq_zero (e ⟨u.1, huH⟩)).trans (Fin.eq_zero (e ⟨v.1, hvH⟩)).symm)))
-    · have hadj_cyc : (cycleGraph 2).Adj (e ⟨u.1, huH⟩) (e ⟨v.1, hvH⟩) := by
+    · exact hune (congrArg (fun z : (f u).verts ↦ z.val) (e.injective
+        ((Fin.eq_zero (e ⟨u.val, huH⟩)).trans (Fin.eq_zero (e ⟨v.val, hvH⟩)).symm)))
+    · have hadj_cyc : (cycleGraph 2).Adj (e ⟨u.val, huH⟩) (e ⟨v.val, hvH⟩) := by
         rw [cycleGraph_two_eq_top, top_adj]
-        exact fun heq ↦ hune (congrArg (fun z : (f u).verts ↦ z.1) (e.injective heq))
-      have hadjH : (f u).coe.Adj ⟨u.1, huH⟩ ⟨v.1, hvH⟩ := e.map_adj_iff.mp hadj_cyc
-      exact hS u.2 v.2 hune ((f u).adj_sub hadjH)
-    · have hdeg2 : (cycleGraph (k + 3)).degree (e ⟨u.1, huH⟩) = 2 :=
+        exact fun heq ↦ hune (congrArg (fun z : (f u).verts ↦ z.val) (e.injective heq))
+      have hadjH : (f u).coe.Adj ⟨u.val, huH⟩ ⟨v.val, hvH⟩ := e.map_adj_iff.mp hadj_cyc
+      exact hS u.property v.property hune ((f u).adj_sub hadjH)
+    · have hdeg2 : (cycleGraph (k + 3)).degree (e ⟨u.val, huH⟩) = 2 :=
         cycleGraph_degree_three_le
-      have hdegH : (f u).coe.degree ⟨u.1, huH⟩ = 2 := by
-        convert (e.degree_eq ⟨u.1, huH⟩).symm.trans hdeg2
-      have hsub : ((f u).coe.neighborFinset ⟨u.1, huH⟩).image (fun w ↦ w.1) ⊆
-          G.neighborFinset u.1 := by
+      have hdegH : (f u).coe.degree ⟨u.val, huH⟩ = 2 := by
+        convert (e.degree_eq ⟨u.val, huH⟩).symm.trans hdeg2
+      have hsub : ((f u).coe.neighborFinset ⟨u.val, huH⟩).image (fun w ↦ w.val) ⊆
+          G.neighborFinset u.val := by
         intro w hw
         obtain ⟨⟨x, hx⟩, hxw, rfl⟩ := Finset.mem_image.mp hw
         exact (G.mem_neighborFinset _ _).mpr ((f u).adj_sub (((f u).coe.mem_neighborFinset _ _).mp
           hxw))
-      have h2le : 2 ≤ (G.neighborFinset u.1).card := by
-        calc 2 = ((f u).coe.neighborFinset ⟨u.1, huH⟩).card := by
+      have h2le : 2 ≤ (G.neighborFinset u.val).card := by
+        calc 2 = ((f u).coe.neighborFinset ⟨u.val, huH⟩).card := by
               rw [(f u).coe.card_neighborFinset_eq_degree, hdegH]
-          _ = (((f u).coe.neighborFinset ⟨u.1, huH⟩).image fun w ↦ w.1).card :=
+          _ = (((f u).coe.neighborFinset ⟨u.val, huH⟩).image fun w ↦ w.val).card :=
               (Finset.card_image_of_injective _ fun a b h ↦ Subtype.ext h).symm
-          _ ≤ (G.neighborFinset u.1).card := Finset.card_le_card hsub
-      have h1 := hdeg u.1 u.2
+          _ ≤ (G.neighborFinset u.val).card := Finset.card_le_card hsub
+      have h1 := hdeg u.val u.property
       rw [← coe_neighborFinset, Set.ncard_coe_finset] at h1
       omega
   calc S.card = Fintype.card S := (Fintype.card_coe S).symm
@@ -876,35 +888,36 @@ theorem cyclePartitionNum_le_cliqueRamsey [Finite V] (G : SimpleGraph V) :
   let m := cyclePartitionNum G
   let e : Fin m ≃ P := (Fintype.equivFinOfCardEq (by simp [m, cyclePartitionNum_def, hcard])).symm
   have hex : ∀ i : Fin m, ∃ (x y : V) (p : G.Walk x y),
-      p.IsPath ∧ p.toSubgraph.verts = (e i).1.verts :=
-    fun i ↦ exists_spanning_path_of_isDegenerateCycleSubgraph (hP.1.2 (e i).1 (e i).2)
+      p.IsPath ∧ p.toSubgraph.verts = (e i).val.verts :=
+    fun i ↦ exists_spanning_path_of_isDegenerateCycleSubgraph (hP.1.2 (e i).val (e i).property)
   choose x y p hp hverts using hex
-  have hx_mem : ∀ i : Fin m, x i ∈ (e i).1.verts := fun i ↦ by
+  have hx_mem : ∀ i : Fin m, x i ∈ (e i).val.verts := fun i ↦ by
     rw [← hverts i, Walk.mem_verts_toSubgraph]; exact (p i).start_mem_support
-  have hy_mem : ∀ i : Fin m, y i ∈ (e i).1.verts := fun i ↦ by
+  have hy_mem : ∀ i : Fin m, y i ∈ (e i).val.verts := fun i ↦ by
     rw [← hverts i, Walk.mem_verts_toSubgraph]; exact (p i).end_mem_support
   have hx_inj : Function.Injective x := by
     intro i j hij
     by_contra hne
-    have hneQ : (e i).1 ≠ (e j).1 := fun h ↦ hne (e.injective (Subtype.ext h))
-    exact Set.disjoint_left.mp (hP.2 (e i).2 (e j).2 hneQ) (hx_mem i) (hij ▸ hx_mem j)
+    have hneQ : (e i).val ≠ (e j).val := fun h ↦ hne (e.injective (Subtype.ext h))
+    exact Set.disjoint_left.mp (hP.2 (e i).property (e j).property hneQ) (hx_mem i) (hij ▸ hx_mem j)
   have hy_inj : Function.Injective y := by
     intro i j hij
     by_contra hne
-    have hneQ : (e i).1 ≠ (e j).1 := fun h ↦ hne (e.injective (Subtype.ext h))
-    exact Set.disjoint_left.mp (hP.2 (e i).2 (e j).2 hneQ) (hy_mem i) (hij ▸ hy_mem j)
+    have hneQ : (e i).val ≠ (e j).val := fun h ↦ hne (e.injective (Subtype.ext h))
+    exact Set.disjoint_left.mp (hP.2 (e i).property (e j).property hneQ) (hy_mem i) (hij ▸ hy_mem j)
   have hnot_both_adj : ∀ i j : Fin m, i ≠ j →
       G.Adj (x i) (x j) → ¬ G.Adj (y i) (y j) := by
     intro i j hij hadjX hadjY
-    have hneQ : (e i).1 ≠ (e j).1 := fun h ↦ hij (e.injective (Subtype.ext h))
-    have hdisj_verts : Disjoint (e i).1.verts (e j).1.verts := hP.2 (e i).2 (e j).2 hneQ
+    have hneQ : (e i).val ≠ (e j).val := fun h ↦ hij (e.injective (Subtype.ext h))
+    have hdisj_verts : Disjoint (e i).val.verts (e j).val.verts :=
+        hP.2 (e i).property (e j).property hneQ
     have hdisj_supp : (p i).support.Disjoint (p j).support := by
       intro w hwi hwj
-      have h1 : w ∈ (e i).1.verts := hverts i ▸ (Walk.mem_verts_toSubgraph (p i)).mpr hwi
-      have h2 : w ∈ (e j).1.verts := hverts j ▸ (Walk.mem_verts_toSubgraph (p j)).mpr hwj
+      have h1 : w ∈ (e i).val.verts := hverts i ▸ (Walk.mem_verts_toSubgraph (p i)).mpr hwi
+      have h2 : w ∈ (e j).val.verts := hverts j ▸ (Walk.mem_verts_toSubgraph (p j)).mpr hwj
       exact Set.disjoint_left.mp hdisj_verts h1 h2
     have hex_merged : ∃ Q : G.Subgraph,
-        IsDegenerateCycleSubgraph G Q ∧ Q.verts = (e i).1.verts ∪ (e j).1.verts := by
+        IsDegenerateCycleSubgraph G Q ∧ Q.verts = (e i).val.verts ∪ (e j).val.verts := by
       by_cases hnil : (p i).Nil ∧ (p j).Nil
       · refine ⟨G.subgraphOfAdj hadjX, isDegenerateCycleSubgraph_subgraphOfAdj hadjX, ?_⟩
         ext w
@@ -931,19 +944,19 @@ theorem cyclePartitionNum_le_cliqueRamsey [Finite V] (G : SimpleGraph V) :
             Or.inr (p j).end_mem_support, Or.inl h],
           by rintro (h | h); exacts [Or.inr (Or.inr (Or.inr h)), Or.inr (Or.inl h)]⟩
     obtain ⟨Q, hQ_cyc, hQ_verts⟩ := hex_merged
-    let P' : Finset G.Subgraph := insert Q ((P.erase (e i).1).erase (e j).1)
-    have hQ_notMem : Q ∉ (P.erase (e i).1).erase (e j).1 := by
+    let P' : Finset G.Subgraph := insert Q ((P.erase (e i).val).erase (e j).val)
+    have hQ_notMem : Q ∉ (P.erase (e i).val).erase (e j).val := by
       intro hmem
       have hmemP := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hmem)
-      have hne1 : Q ≠ (e i).1 := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hmem)
-      exact Set.disjoint_left.mp (hP.2 hmemP (e i).2 hne1)
+      have hne1 : Q ≠ (e i).val := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hmem)
+      exact Set.disjoint_left.mp (hP.2 hmemP (e i).property hne1)
         (hQ_verts ▸ Or.inl (hx_mem i)) (hx_mem i)
     have hP'_part : IsCyclePartition G P' := by
       refine ⟨⟨fun w ↦ ?_, fun K hK ↦ ?_⟩, fun K₁ hK₁ K₂ hK₂ hKne ↦ ?_⟩
       · obtain ⟨H, hHP, hwH⟩ := hP.1.1 w
-        by_cases h1 : H = (e i).1
+        by_cases h1 : H = (e i).val
         · exact ⟨Q, Finset.mem_insert_self _ _, hQ_verts ▸ Or.inl (h1 ▸ hwH)⟩
-        · by_cases h2 : H = (e j).1
+        · by_cases h2 : H = (e j).val
           · exact ⟨Q, Finset.mem_insert_self _ _, hQ_verts ▸ Or.inr (h2 ▸ hwH)⟩
           · exact ⟨H, Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨h2,
               Finset.mem_erase.mpr ⟨h1, hHP⟩⟩), hwH⟩
@@ -954,25 +967,26 @@ theorem cyclePartitionNum_le_cliqueRamsey [Finite V] (G : SimpleGraph V) :
           rcases Finset.mem_insert.mp hK₂ with rfl | hK₂'
         · exact absurd rfl hKne
         · have hK₂P := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hK₂')
-          have hne1 : K₂ ≠ (e i).1 := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hK₂')
-          have hne2 : K₂ ≠ (e j).1 := Finset.ne_of_mem_erase hK₂'
+          have hne1 : K₂ ≠ (e i).val := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hK₂')
+          have hne2 : K₂ ≠ (e j).val := Finset.ne_of_mem_erase hK₂'
           change Disjoint K₁.verts K₂.verts
           rw [hQ_verts]
-          exact Disjoint.union_left (hP.2 (e i).2 hK₂P hne1.symm)
-            (hP.2 (e j).2 hK₂P hne2.symm)
+          exact Disjoint.union_left (hP.2 (e i).property hK₂P hne1.symm)
+            (hP.2 (e j).property hK₂P hne2.symm)
         · have hK₁P := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hK₁')
-          have hne1 : K₁ ≠ (e i).1 := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hK₁')
-          have hne2 : K₁ ≠ (e j).1 := Finset.ne_of_mem_erase hK₁'
+          have hne1 : K₁ ≠ (e i).val := Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hK₁')
+          have hne2 : K₁ ≠ (e j).val := Finset.ne_of_mem_erase hK₁'
           change Disjoint K₁.verts K₂.verts
           rw [hQ_verts]
-          exact Disjoint.union_right (hP.2 hK₁P (e i).2 hne1) (hP.2 hK₁P (e j).2 hne2)
+          exact Disjoint.union_right (hP.2 hK₁P (e i).property hne1) (hP.2 hK₁P (e j).property hne2)
         · exact hP.2 (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hK₁'))
             (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hK₂')) hKne
     have hP'_card : P'.card + 1 = P.card := by
       rw [Finset.card_insert_of_notMem hQ_notMem]
-      have hj_in : (e j).1 ∈ P.erase (e i).1 := Finset.mem_erase.mpr ⟨hneQ.symm, (e j).2⟩
-      rw [Finset.card_erase_of_mem hj_in, Finset.card_erase_of_mem (e i).2]
-      have h2le : 2 ≤ P.card := Finset.one_lt_card.mpr ⟨(e i).1, (e i).2, (e j).1, (e j).2, hneQ⟩
+      have hj_in : (e j).val ∈ P.erase (e i).val := Finset.mem_erase.mpr ⟨hneQ.symm, (e j).property⟩
+      rw [Finset.card_erase_of_mem hj_in, Finset.card_erase_of_mem (e i).property]
+      have h2le : 2 ≤ P.card :=
+          Finset.one_lt_card.mpr ⟨(e i).val, (e i).property, (e j).val, (e j).property, hneQ⟩
       omega
     have hle' := cyclePartitionNum_le_of_isCyclePartition hP'_part
     rw [cyclePartitionNum_def, ← hcard] at hle'

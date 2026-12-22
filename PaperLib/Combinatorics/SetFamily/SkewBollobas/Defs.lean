@@ -74,6 +74,11 @@ separation witnesses:
   `Finset.exists_isSkewCrossDisjointPairs_forall_not_isOrderedSkewBollobas`,
   `Finset.exists_isOrderedSkewBollobas_sum_inv_choose_gt_one`,
   `Submodule.exists_isSkewBollobasSystem_not_isBollobasSystem`: `[Nontrivial]` separation witnesses.
+
+## References
+
+* Erfei Yue, Benjian Lv, Péter Sziklai, Kaishun Wang, *A Bollob\'ass-type theorem on singular
+  linear spaces*, arXiv:2408.05630 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

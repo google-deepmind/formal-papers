@@ -1,13 +1,13 @@
 module
 
-public import CslibFrontier.Computability.Complexity.Problems.Graph
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.SetTheory.Cardinal.Finite
+public import PaperLib.Computability.Complexity.PolynomialTime.Defs
 
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Plain
 import Mathlib.Data.Fintype.Pi
+import PaperLib.Computability.Complexity.PolynomialTime.Basic
+import PaperLib.Computability.Complexity.PolynomialTime.Composition
 
 /-!
 # Undirected Graphs Allowing Self-Loops, Homomorphism Counting, and Retraction Counting
@@ -65,7 +65,148 @@ public section
 
 namespace PaperLib
 
-open Cslib.Complexity Turing.MultiTapeTM
+open Computability
+
+/-- A finite undirected graph represented by a vertex list and an edge list of natural-number
+labels. -/
+@[ext]
+structure FinGraph where
+  /-- Declared vertex labels. -/
+  vertices : List ℕ
+  /-- Declared edge pairs. -/
+  edges : List (ℕ × ℕ)
+  deriving DecidableEq
+
+namespace FinGraph
+
+/-- Deduplicated list of declared vertices. -/
+@[expose] def distinctVertices (G : FinGraph) : List ℕ :=
+  G.vertices.dedup
+
+/-- The simple graph induced by `G` on its declared vertex set `{v // v ∈ G.vertices}`. -/
+@[expose] def induced (G : FinGraph) : SimpleGraph {v // v ∈ G.vertices} where
+  Adj u v := u ≠ v ∧ ((u.val, v.val) ∈ G.edges ∨ (v.val, u.val) ∈ G.edges)
+  symm := ⟨fun _ _ h => ⟨h.1.symm, h.2.symm⟩⟩
+  loopless := ⟨fun _ h => h.1 rfl⟩
+
+instance instDecidableRelInducedAdj (G : FinGraph) : DecidableRel G.induced.Adj :=
+  fun u v => inferInstanceAs
+    (Decidable (u ≠ v ∧ ((u.val, v.val) ∈ G.edges ∨ (v.val, u.val) ∈ G.edges)))
+
+/-- Bijection between `Fin G.distinctVertices.length` and the declared vertex subtype. -/
+@[expose] def vertexEquiv (G : FinGraph) :
+    Fin G.distinctVertices.length ≃ {v // v ∈ G.vertices} where
+  toFun i := ⟨G.distinctVertices[i], List.mem_dedup.mp (List.getElem_mem i.isLt)⟩
+  invFun v := ⟨G.distinctVertices.idxOf v.val,
+    List.idxOf_lt_length_iff.mpr (List.mem_dedup.mpr v.property)⟩
+  left_inv i := by
+    apply Fin.ext
+    exact List.Nodup.idxOf_getElem (List.nodup_dedup G.vertices) i.val i.isLt
+  right_inv v := by
+    apply Subtype.ext
+    exact List.getElem_idxOf (List.idxOf_lt_length_iff.mpr (List.mem_dedup.mpr v.property))
+
+end FinGraph
+
+private def delimBits : List Bool → List Bool
+  | [] => [false]
+  | b :: bs => true :: b :: delimBits bs
+
+private theorem delimBits_append_inj {x₁ x₂ y₁ y₂ : List Bool}
+    (h : delimBits x₁ ++ y₁ = delimBits x₂ ++ y₂) : x₁ = x₂ ∧ y₁ = y₂ := by
+  induction x₁ generalizing x₂ with
+  | nil =>
+    cases x₂ with
+    | nil => exact ⟨rfl, by simpa [delimBits] using h⟩
+    | cons b bs => simp [delimBits] at h
+  | cons b₁ bs₁ ih =>
+    cases x₂ with
+    | nil => simp [delimBits] at h
+    | cons b₂ bs₂ =>
+      simp only [delimBits, List.cons_append, List.cons.injEq] at h
+      obtain ⟨_, rfl, hrest⟩ := h
+      obtain ⟨rfl, rfl⟩ := ih hrest
+      exact ⟨rfl, rfl⟩
+
+private def encPairBits (x y : List Bool) : List Bool :=
+  delimBits x ++ y
+
+private theorem encPairBits_inj {x₁ x₂ y₁ y₂ : List Bool}
+    (h : encPairBits x₁ y₁ = encPairBits x₂ y₂) : x₁ = x₂ ∧ y₁ = y₂ :=
+  delimBits_append_inj h
+
+private def encNatBits (n : ℕ) : List Bool :=
+  List.replicate n true ++ [false]
+
+private theorem encNatBits_inj : Function.Injective encNatBits := by
+  intro m n h
+  have hl := congrArg List.length h
+  simpa [encNatBits] using hl
+
+private def encListBits {α : Type} (e : α → List Bool) : List α → List Bool
+  | [] => [false]
+  | a :: as => true :: delimBits (e a) ++ encListBits e as
+
+private theorem encListBits_inj {α : Type} {e : α → List Bool} (he : Function.Injective e) :
+    Function.Injective (encListBits e) := by
+  intro l₁ l₂ h
+  induction l₁ generalizing l₂ with
+  | nil =>
+    cases l₂ with
+    | nil => rfl
+    | cons _ _ => simp [encListBits] at h
+  | cons a₁ as₁ ih =>
+    cases l₂ with
+    | nil => simp [encListBits] at h
+    | cons a₂ as₂ =>
+      simp only [encListBits, List.cons_append, List.cons.injEq] at h
+      obtain ⟨_, hrest⟩ := h
+      obtain ⟨ha, has⟩ := delimBits_append_inj hrest
+      rw [he ha, ih has]
+
+/-- Binary encoding of `Option W` from a binary encoding of `W`. -/
+def encOption {W : Type} (encW : W ↪ List Bool) : Option W ↪ List Bool where
+  toFun
+    | none => [false]
+    | some w => true :: encW w
+  inj' a b h := by
+    cases a <;> cases b
+    · rfl
+    · simp at h
+    · simp at h
+    · simp only [List.cons.injEq, true_and, EmbeddingLike.apply_eq_iff_eq] at h
+      exact congrArg some h
+
+/-- Binary encoding of `List α` from a binary encoding of `α`. -/
+def encList {α : Type} (e : α ↪ List Bool) : List α ↪ List Bool where
+  toFun := encListBits e
+  inj' := encListBits_inj e.injective
+
+/-- Binary encoding of `FinGraph`. -/
+def encGraph : FinGraph ↪ List Bool where
+  toFun G :=
+    encPairBits
+      (encListBits encNatBits G.vertices)
+      (encListBits (fun p : ℕ × ℕ => encPairBits (encNatBits p.1) (encNatBits p.2)) G.edges)
+  inj' G₁ G₂ h := by
+    obtain ⟨hv, he⟩ := encPairBits_inj h
+    have hv' : G₁.vertices = G₂.vertices := encListBits_inj encNatBits_inj hv
+    have hpair_inj : Function.Injective
+        (fun p : ℕ × ℕ => encPairBits (encNatBits p.1) (encNatBits p.2)) := by
+      intro p₁ p₂ hp
+      obtain ⟨h1, h2⟩ := encPairBits_inj hp
+      exact Prod.ext (encNatBits_inj h1) (encNatBits_inj h2)
+    have he' : G₁.edges = G₂.edges := encListBits_inj hpair_inj he
+    exact FinGraph.ext hv' he'
+
+private theorem computableInPolyTime_of_encoding_eq {α β Γ : Type} [Finite Γ]
+    {ea : α → List Γ} {eb : β → List Γ} {f : α → β} (h : ∀ a, eb (f a) = ea a) :
+    ComputableInPolyTime ea eb f := by
+  rw [computableInPolyTime_iff]
+  obtain ⟨M⟩ := computableInPolyTime_iff.mp (computableInPolyTime_id ea)
+  exact ⟨{ toTM2ComputableAux := M.toTM2ComputableAux
+           time := M.time
+           outputsFun := fun a => by simpa [h a] using M.outputsFun a }⟩
 
 /-- An undirected graph on vertex type `V` that allows self-loops: a symmetric set of ordered
 vertex pairs `edgePairs : Set (V × V)`, where `(v, v) ∈ edgePairs` represents a self-loop at `v`. -/
@@ -160,7 +301,7 @@ theorem Hom.map_adj {G : LoopedGraph U} {H : LoopedGraph V} (f : Hom G H) {u v :
 def homEquivSubtype (G : LoopedGraph U) (H : LoopedGraph V) :
     Hom G H ≃ {f : U → V // ∀ u v, G.Adj u v → H.Adj (f u) (f v)} where
   toFun φ := ⟨φ.toFun, fun _ _ h => φ.map_adj h⟩
-  invFun φ := ⟨φ.1, fun h => φ.2 _ _ h⟩
+  invFun φ := ⟨φ.val, fun h => φ.property _ _ h⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -244,9 +385,9 @@ satisfies this condition. -/
     Function.Injective p ∧
     (∀ i : Fin (m + 2), H.HasLoop (p i)) ∧
     (∀ i : Fin (m + 1), ∀ u ∈ K i, ∀ v ∈ K i, H.Adj u v) ∧
-    (∀ i : Fin (m + 1), p ⟨i.1, by omega⟩ ∈ K i ∧ p ⟨i.1 + 1, by omega⟩ ∈ K i) ∧
-    (∀ i : Fin m, K ⟨i.1, by omega⟩ ∩ K ⟨i.1 + 1, by omega⟩ = {p ⟨i.1 + 1, by omega⟩}) ∧
-    (∀ i j : Fin (m + 1), i.1 + 1 < j.1 → Disjoint (K i) (K j)) ∧
+    (∀ i : Fin (m + 1), p ⟨i.val, by omega⟩ ∈ K i ∧ p ⟨i.val + 1, by omega⟩ ∈ K i) ∧
+    (∀ i : Fin m, K ⟨i.val, by omega⟩ ∩ K ⟨i.val + 1, by omega⟩ = {p ⟨i.val + 1, by omega⟩}) ∧
+    (∀ i j : Fin (m + 1), i.val + 1 < j.val → Disjoint (K i) (K j)) ∧
     (∀ w : V, H.HasLoop w → ∃ i : Fin (m + 1), w ∈ K i) ∧
     (∀ u v : V, H.HasLoop u → H.HasLoop v → H.Adj u v →
       ∃ k : Fin (m + 1), u ∈ K k ∧ v ∈ K k)
@@ -255,16 +396,16 @@ satisfies this condition. -/
 
 /-- **`#Hom(H)`**: the number of graph homomorphisms from the simple graph `G.induced` (on the
 declared vertices of `G`) to the fixed looped target graph `H`. -/
-@[expose] noncomputable def homCount (H : LoopedGraph W) (G : Graph) : ℕ :=
+@[expose] noncomputable def homCount (H : LoopedGraph W) (G : FinGraph) : ℕ :=
   Nat.card (Hom (ofSimpleGraph G.induced) H)
 
-theorem Iso.homCount_eq {H₁ : LoopedGraph V} {H₂ : LoopedGraph W} (e : Iso H₁ H₂) (G : Graph) :
+theorem Iso.homCount_eq {H₁ : LoopedGraph V} {H₂ : LoopedGraph W} (e : Iso H₁ H₂) (G : FinGraph) :
     homCount H₁ G = homCount H₂ G :=
   Nat.card_congr (e.homCongrRight (ofSimpleGraph G.induced))
 
 /-- Explicit finite-coloring formula for `homCount H G` over `Fin G.distinctVertices.length → W`. -/
 theorem homCount_eq_card_filter [Fintype W] (H : LoopedGraph W)
-    [DecidableRel H.Adj] (G : Graph) :
+    [DecidableRel H.Adj] (G : FinGraph) :
     homCount H G =
       (Finset.univ.filter fun c : Fin G.distinctVertices.length → W =>
         ∀ i j : Fin G.distinctVertices.length,
@@ -297,7 +438,7 @@ denoting the full list `S_v = W` and `some c` denoting the singleton list `S_v =
 @[ext]
 structure PinnedGraph (W : Type*) where
   /-- Underlying finite undirected simple graph. -/
-  graph : Graph
+  graph : FinGraph
   /-- Optional pinned color at each position of `graph.distinctVertices` (`none` = unpinned). -/
   pins : List (Option W)
   deriving DecidableEq
@@ -305,48 +446,64 @@ structure PinnedGraph (W : Type*) where
 /-- Lookup the optional pin of the `i`-th distinct declared vertex of `I.graph`. -/
 @[expose] def PinnedGraph.pinAt {W : Type*} (I : PinnedGraph W)
     (i : Fin I.graph.distinctVertices.length) : Option W :=
-  I.pins.getD i.1 none
+  I.pins.getD i.val none
 
-/-- `I.pinAt i` agrees with `I.pins.getD i.1 none`. -/
+/-- `I.pinAt i` agrees with `I.pins.getD i.val none`. -/
 theorem PinnedGraph.pinAt_eq_getD {W : Type*} (I : PinnedGraph W)
     (i : Fin I.graph.distinctVertices.length) :
-    I.pinAt i = I.pins.getD i.1 none :=
+    I.pinAt i = I.pins.getD i.val none :=
   rfl
 
-/-- `I.pinAt i` agrees with `(I.pins.drop i.1).headD none`. -/
+/-- `I.pinAt i` agrees with `(I.pins.drop i.val).headD none`. -/
 theorem PinnedGraph.pinAt_eq_headD_drop {W : Type*} (I : PinnedGraph W)
     (i : Fin I.graph.distinctVertices.length) :
-    I.pinAt i = (I.pins.drop i.1).headD none := by
+    I.pinAt i = (I.pins.drop i.val).headD none := by
   simp [PinnedGraph.pinAt, List.getD_eq_getElem?_getD, List.headD_eq_head?_getD, List.head?_drop]
 
-/-- Binary encoding of `PinnedGraph W` given a finite encoding `encW : W ↪ List Bool`. -/
-@[expose] def encPinnedGraph {W : Type} (encW : W ↪ List Bool) : PinnedGraph W ↪ List Bool where
-  toFun I := encPair encGraph (encList (encOption encW)) (I.graph, I.pins)
+private theorem encodeProdList_inj {α β αΓ βΓ : Type} {ea : α → List αΓ} {eb : β → List βΓ}
+    (hea : Function.Injective ea) (heb : Function.Injective eb) :
+    Function.Injective (encodeProdList ea eb) := by
+  intro p₁ p₂ h
+  have h1 : (encodeProdList ea eb p₁).filterMap (Sum.elim some (fun _ => none)) =
+      (encodeProdList ea eb p₂).filterMap (Sum.elim some (fun _ => none)) :=
+    congrArg (List.filterMap (Sum.elim some (fun _ => none))) h
+  have h2 : (encodeProdList ea eb p₁).filterMap (Sum.elim (fun _ => none) some) =
+      (encodeProdList ea eb p₂).filterMap (Sum.elim (fun _ => none) some) :=
+    congrArg (List.filterMap (Sum.elim (fun _ => none) some)) h
+  simp only [encodeProdList_def, List.filterMap_append, List.filterMap_map] at h1 h2
+  have hfst : ea p₁.1 = ea p₂.1 := by simpa [Function.comp_def] using h1
+  have hsnd : eb p₁.2 = eb p₂.2 := by simpa [Function.comp_def] using h2
+  exact Prod.ext (hea hfst) (heb hsnd)
+
+/-- Encoding of `PinnedGraph W` given a finite binary encoding `encW : W ↪ List Bool`. -/
+def encPinnedGraph {W : Type} (encW : W ↪ List Bool) :
+    PinnedGraph W ↪ List (Bool ⊕ Bool) where
+  toFun I := encodeProdList encGraph (encList (encOption encW)) (I.graph, I.pins)
   inj' I₁ I₂ h := by
-    have hp := (encPair encGraph (encList (encOption encW))).injective h
+    have hp := encodeProdList_inj encGraph.injective (encList (encOption encW)).injective h
     exact PinnedGraph.ext (congrArg Prod.fst hp) (congrArg Prod.snd hp)
 
 @[simp]
 theorem encPinnedGraph_apply {W : Type} (encW : W ↪ List Bool) (I : PinnedGraph W) :
-    encPinnedGraph encW I = encPair encGraph (encList (encOption encW)) (I.graph, I.pins) := rfl
+    encPinnedGraph encW I = encodeProdList encGraph (encList (encOption encW)) (I.graph, I.pins) :=
+  by rfl
 
-@[fun_prop]
 theorem computableInPolyTime_pinnedGraph_graph {W : Type} (encW : W ↪ List Bool) :
-    ComputableInPolyTime PinnedGraph.graph (encPinnedGraph encW) encGraph :=
-  (ComputableInPolyTime.fst encGraph (encList (encOption encW))).comp
-    (ComputableInPolyTime.of_eq (f := fun I : PinnedGraph W => (I.graph, I.pins)) fun _ => rfl)
+    ComputableInPolyTime (encPinnedGraph encW) encGraph PinnedGraph.graph :=
+  (computableInPolyTime_of_encoding_eq
+    (f := fun I : PinnedGraph W => (I.graph, I.pins)) fun _ => rfl).comp
+    (computableInPolyTime_fst encGraph (encList (encOption encW)))
 
-@[fun_prop]
 theorem computableInPolyTime_pinnedGraph_pins {W : Type} (encW : W ↪ List Bool) :
-    ComputableInPolyTime PinnedGraph.pins (encPinnedGraph encW) (encList (encOption encW)) :=
-  (ComputableInPolyTime.snd encGraph (encList (encOption encW))).comp
-    (ComputableInPolyTime.of_eq (f := fun I : PinnedGraph W => (I.graph, I.pins)) fun _ => rfl)
+    ComputableInPolyTime (encPinnedGraph encW) (encList (encOption encW)) PinnedGraph.pins :=
+  (computableInPolyTime_of_encoding_eq
+    (f := fun I : PinnedGraph W => (I.graph, I.pins)) fun _ => rfl).comp
+    (computableInPolyTime_snd encGraph (encList (encOption encW)))
 
-@[fun_prop]
 theorem computableInPolyTime_pinnedGraph_mk {W : Type} (encW : W ↪ List Bool) :
-    ComputableInPolyTime (fun p : Graph × List (Option W) => PinnedGraph.mk p.1 p.2)
-      (encPair encGraph (encList (encOption encW))) (encPinnedGraph encW) :=
-  ComputableInPolyTime.of_eq fun _ => rfl
+    ComputableInPolyTime (encodeProdList encGraph (encList (encOption encW))) (encPinnedGraph encW)
+      (fun p : FinGraph × List (Option W) => PinnedGraph.mk p.1 p.2) :=
+  computableInPolyTime_of_encoding_eq fun _ => rfl
 
 namespace LoopedGraph
 
@@ -408,7 +565,7 @@ theorem retCount_eq_card_filter {W : Type*} [Fintype W] [DecidableEq W]
   rw [Nat.card_congr hequiv, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 /-- An unpinned `PinnedGraph` (`pins = []`) has the exact same retraction count as `homCount`. -/
-theorem retCount_of_nil_eq_homCount {W : Type*} (H : LoopedGraph W) (G : Graph) :
+theorem retCount_of_nil_eq_homCount {W : Type*} (H : LoopedGraph W) (G : FinGraph) :
     H.retCount ⟨G, []⟩ = H.homCount G := by
   unfold retCount homCount
   refine Nat.card_congr

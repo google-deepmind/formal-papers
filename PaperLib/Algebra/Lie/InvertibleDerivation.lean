@@ -226,7 +226,7 @@ private lemma isNilpotent_of_bijective_lieDerivation_algClosed {F M : Type*} [Fi
     rw [eq_bot_iff, LieModule.lowerCentralSeries_succ, LieModule.lowerCentralSeries_zero,
       LieSubmodule.lie_le_iff]
     intro x _ m _
-    have hx0 : (x : M) = 0 := (LieSubalgebra.mem_bot x.1).mp x.2
+    have hx0 : (x : M) = 0 := (LieSubalgebra.mem_bot x.val).mp x.property
     rw [LieSubmodule.mem_bot, LieSubalgebra.coe_bracket_of_module, hx0, zero_lie]
   obtain ⟨H, ⟨hH_inv, hH_nilp⟩, hH_max⟩ :=
     (LieSubalgebra.wellFoundedGT_of_noetherian F M).has_min s ⟨⊥, hbot_inv, hbot_nilp⟩
@@ -257,8 +257,9 @@ private lemma isNilpotent_of_bijective_lieDerivation_algClosed {F M : Type*} [Fi
         rw [← π.map_lie h m, LieSubmodule.Quotient.mk_eq_zero] at hz0
         exact hz0
       have hDhm : ⁅D (h : M), m⁆ ∈ H := by
-        have hz0 := hz ⟨D (h : M), hH_inv h.1 h.2⟩
-        rw [← π.map_lie ⟨D (h : M), hH_inv h.1 h.2⟩ m, LieSubmodule.Quotient.mk_eq_zero] at hz0
+        have hz0 := hz ⟨D (h : M), hH_inv h.val h.property⟩
+        rw [← π.map_lie ⟨D (h : M), hH_inv h.val h.property⟩ m, LieSubmodule.Quotient.mk_eq_zero]
+            at hz0
         exact hz0
       rw [hDQ_mk, ← π.map_lie h (D m), LieSubmodule.Quotient.mk_eq_zero]
       change ⁅(h : M), D m⁆ ∈ H
@@ -267,15 +268,15 @@ private lemma isNilpotent_of_bijective_lieDerivation_algClosed {F M : Type*} [Fi
     let DZ : Module.End F Z := DQ.restrict hDQ_Z
     obtain ⟨α, hα⟩ := Module.End.exists_eigenvalue DZ
     obtain ⟨z, hz_mem, hz_ne⟩ := hα.exists_hasEigenvector
-    have hz_eig : DQ z.1 = α • z.1 :=
+    have hz_eig : DQ z.val = α • z.val :=
       congrArg Subtype.val (Module.End.mem_eigenspace_iff.mp hz_mem)
-    obtain ⟨m, hm_eq⟩ := LieSubmodule.Quotient.surjective_mk' H.toLieSubmodule z.1
+    obtain ⟨m, hm_eq⟩ := LieSubmodule.Quotient.surjective_mk' H.toLieSubmodule z.val
     have hDm_sub : ((D : Module.End F M) - α • 1) m ∈ H.toSubmodule := by
       change D m - α • m ∈ H.toLieSubmodule
       rw [← LieSubmodule.Quotient.mk_eq_zero, map_sub, map_smul, ← hDQ_mk, hm_eq, hz_eig, sub_self]
     obtain ⟨mα, hmα_gen, hm_sub⟩ :=
       exists_mem_maxGenEigenspace_sub_mem (D : Module.End F M) hH_inv hDm_sub
-    have hmα_mk : π mα = z.1 := by
+    have hmα_mk : π mα = z.val := by
       have hsub0 : π (m - mα) = 0 := (LieSubmodule.Quotient.mk_eq_zero (N := H.toLieSubmodule)).mpr
         hm_sub
       rw [map_sub, sub_eq_zero] at hsub0
@@ -284,7 +285,7 @@ private lemma isNilpotent_of_bijective_lieDerivation_algClosed {F M : Type*} [Fi
       rw [← hmα_mk]; exact (LieSubmodule.Quotient.mk_eq_zero (N := H.toLieSubmodule)).mpr hmem))
     have hmα_norm : mα ∈ H.normalizer := by
       rw [LieSubalgebra.mem_normalizer_iff']; intro h hh
-      have hz0 := (LieModule.mem_maxTrivSubmodule _ _ _ _).mp z.2 ⟨h, hh⟩
+      have hz0 := (LieModule.mem_maxTrivSubmodule _ _ _ _).mp z.property ⟨h, hh⟩
       rw [← hmα_mk, ← π.map_lie ⟨h, hh⟩ mα, LieSubmodule.Quotient.mk_eq_zero] at hz0
       exact hz0
     have hDmα_sub : D mα - α • mα ∈ H := by

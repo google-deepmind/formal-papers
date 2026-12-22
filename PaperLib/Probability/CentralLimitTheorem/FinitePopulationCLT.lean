@@ -35,6 +35,12 @@ Pólya–Slutsky perturbation, and Cramér–Wold.
   `ProbabilityTheory.tendstoInDistribution_multivariate_diffInMeans_creSubsetMeasure`: Neyman
   covariance matrix, positive semidefiniteness, and multivariate finite-population CLT via
   Cramér–Wold.
+
+## References
+
+* Zhen Zhong, Per Johansson, Junni L. Zhang, *A Two-stage Inference Procedure for Sample Local
+  Average Treatment Effects in Randomized Experiments*, arXiv:2409.13300 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -94,33 +100,33 @@ private lemma perm_exists_image_finset_eq {N : ℕ} {S₁ S₂ : Finset (Fin N)}
   let eC : ↥(Finset.univ \ S₁) ≃ ↥(Finset.univ \ S₂) :=
     ((Finset.univ \ S₁).equivFinOfCardEq hcomp).trans ((Finset.univ \ S₂).equivFinOfCardEq rfl).symm
   let f : Fin N → Fin N := fun j ↦
-    if h : j ∈ S₁ then (eS ⟨j, h⟩).1
-    else (eC ⟨j, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, h⟩⟩).1
+    if h : j ∈ S₁ then (eS ⟨j, h⟩).val
+    else (eC ⟨j, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, h⟩⟩).val
   have hf_inj : Function.Injective f := by
     intro j₁ j₂ hj; dsimp only [f] at hj
     by_cases h₁ : j₁ ∈ S₁ <;> by_cases h₂ : j₂ ∈ S₁
     · simp only [dite_eq_left h₁, dite_eq_left h₂] at hj
       exact congrArg Subtype.val (eS.injective (Subtype.ext hj))
     · simp only [dite_eq_left h₁, dite_eq_right h₂] at hj
-      have hmem : (eC ⟨j₂, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, h₂⟩⟩).1 ∈ S₂ :=
-        hj ▸ (eS ⟨j₁, h₁⟩).2
+      have hmem : (eC ⟨j₂, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, h₂⟩⟩).val ∈ S₂ :=
+        hj ▸ (eS ⟨j₁, h₁⟩).property
       exact absurd hmem (Finset.mem_sdiff.mp
-        (eC ⟨j₂, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, h₂⟩⟩).2).2
+        (eC ⟨j₂, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, h₂⟩⟩).property).2
     · simp only [dite_eq_right h₁, dite_eq_left h₂] at hj
-      have hmem : (eC ⟨j₁, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, h₁⟩⟩).1 ∈ S₂ :=
-        hj.symm ▸ (eS ⟨j₂, h₂⟩).2
+      have hmem : (eC ⟨j₁, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, h₁⟩⟩).val ∈ S₂ :=
+        hj.symm ▸ (eS ⟨j₂, h₂⟩).property
       exact absurd hmem (Finset.mem_sdiff.mp
-        (eC ⟨j₁, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, h₁⟩⟩).2).2
+        (eC ⟨j₁, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, h₁⟩⟩).property).2
     · simp only [dite_eq_right h₁, dite_eq_right h₂] at hj
       exact congrArg Subtype.val (eC.injective (Subtype.ext hj))
   let τ : Equiv.Perm (Fin N) := Equiv.ofBijective f (Finite.injective_iff_bijective.mp hf_inj)
   refine ⟨τ, fun j ↦ ?_⟩
   change f j ∈ S₂ ↔ j ∈ S₁; dsimp only [f]
   split_ifs with h
-  · exact ⟨fun _ ↦ h, fun _ ↦ (eS ⟨j, h⟩).2⟩
+  · exact ⟨fun _ ↦ h, fun _ ↦ (eS ⟨j, h⟩).property⟩
   · refine ⟨fun hmem ↦ ?_, fun h' ↦ (h h').elim⟩
     exact absurd hmem (Finset.mem_sdiff.mp
-      (eC ⟨j, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, h⟩⟩).2).2
+      (eC ⟨j, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, h⟩⟩).property).2
 
 private lemma card_filter_permToAssign_eq_const {ι : Type*} [Fintype ι] [DecidableEq ι]
     (e : ι ≃ Fin (Fintype.card ι)) {k : ℕ} {Z₁ Z₂ : ι → Bool}
@@ -660,7 +666,8 @@ private lemma sum_armSet_true_bernoulliHomMeasure_clt
     have hN2r : (2 : ℝ) ≤ Fintype.card (ι n) := by exact_mod_cast hN2n
     rw [hveq]; exact mul_pos (div_pos (by linarith) (by linarith)) hvC
   have hindep : ∀ n, iIndepFun ((Finset.range (k n)).restrict (X n)) (P n) := fun n ↦ by
-    let g : ↥(Finset.range (k n)) → ι n := fun j ↦ (e n).symm ⟨j.1, Finset.mem_range.mp j.2⟩
+    let g : ↥(Finset.range (k n)) → ι n :=
+        fun j ↦ (e n).symm ⟨j.val, Finset.mem_range.mp j.property⟩
     have hg_inj : Function.Injective g := fun j₁ j₂ h ↦ Subtype.ext (by
       have := congrArg Fin.val ((e n).symm.injective h); simpa using this)
     have hpre := (iIndepFun_eval_bernoulliProdMeasure (fun _ : ι n ↦ p n)).precomp hg_inj
@@ -669,7 +676,7 @@ private lemma sum_armSet_true_bernoulliHomMeasure_clt
           c n (g j) / √(vB n) else 0) ∘ fun Z ↦ Z (g j) := by
       ext j Z
       simp only [Function.comp_apply, X]
-      exact dite_eq_left (Finset.mem_range.mp j.2)
+      exact dite_eq_left (Finset.mem_range.mp j.property)
     rw [hX_eq]
     exact hpre.comp (fun j (b : Bool) ↦
       if 0 < vB n then ((if b then (1 : ℝ) else 0) - (p n : ℝ)) * c n (g j) / √(vB n) else 0)
@@ -718,10 +725,10 @@ private lemma sum_armSet_true_bernoulliHomMeasure_clt
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [hvB_pos] with n hvn
     have hfin : ∑ j ∈ Finset.range (k n), ∫ Z, X n j Z ^ 2 ∂P n =
-        ∑ j : Fin (k n), ∫ Z, X n j.1 Z ^ 2 ∂P n := (Fin.sum_univ_eq_sum_range _ _).symm
-    have hterm : ∀ j : Fin (k n), ∫ Z, X n j.1 Z ^ 2 ∂P n =
+        ∑ j : Fin (k n), ∫ Z, X n j.val Z ^ 2 ∂P n := (Fin.sum_univ_eq_sum_range _ _).symm
+    have hterm : ∀ j : Fin (k n), ∫ Z, X n j.val Z ^ 2 ∂P n =
         (p n : ℝ) * (1 - (p n : ℝ)) * (c n ((e n).symm j)) ^ 2 / vB n := fun j ↦ by
-      have hpt : ∀ Z, X n j.1 Z ^ 2 =
+      have hpt : ∀ Z, X n j.val Z ^ 2 =
           ((c n ((e n).symm j)) ^ 2 / vB n) *
             ((if Z ((e n).symm j) then (1 : ℝ) else 0) - (p n : ℝ)) ^ 2 := fun Z ↦ by
         rw [hX_eval n j.isLt Z, ite_eq_left hvn, div_pow, mul_pow, Real.sq_sqrt hvn.le]; ring
@@ -731,7 +738,7 @@ private lemma sum_armSet_true_bernoulliHomMeasure_clt
       Equiv.sum_comp (e n).symm fun i ↦ (c n i) ^ 2, div_self hvn.ne', NNReal.coe_one]
   have hmax_vB : Tendsto (fun n ↦ fpMaxSq (c n) / vB n) atTop (𝓝 0) := by
     refine squeeze_zero' (.of_forall fun n ↦ div_nonneg (fpMaxSq_nonneg _)
-      (mul_nonneg (mul_nonneg (p n).2.1 (sub_nonneg.mpr (p n).2.2))
+      (mul_nonneg (mul_nonneg (p n).property.1 (sub_nonneg.mpr (p n).property.2))
         (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))) ?_
       (by simpa [mul_zero] using hmax.const_mul (2 : ℝ))
     filter_upwards [hN2, hv_pos, hvB_eq] with n hN2n hvCn hveq
@@ -758,8 +765,8 @@ private lemma sum_armSet_true_bernoulliHomMeasure_clt
       have hbd1 : |(if Z ((e n).symm ⟨j, hj_lt⟩) then (1 : ℝ) else 0) - (p n : ℝ)| ≤ 1 := by
         rw [abs_le]
         by_cases hZ : Z ((e n).symm ⟨j, hj_lt⟩) = true
-        · rw [ite_eq_left hZ]; constructor <;> linarith [(p n).2.1, (p n).2.2]
-        · rw [ite_eq_right hZ]; constructor <;> linarith [(p n).2.1, (p n).2.2]
+        · rw [ite_eq_left hZ]; constructor <;> linarith [(p n).property.1, (p n).property.2]
+        · rw [ite_eq_right hZ]; constructor <;> linarith [(p n).property.1, (p n).property.2]
       have hsq : (|c n ((e n).symm ⟨j, hj_lt⟩)| / √(vB n)) ^ 2 ≤ ε ^ 2 := by
         rw [div_pow, sq_abs, Real.sq_sqrt hvn.le]
         exact (div_le_div_of_nonneg_right (sq_le_fpMaxSq (c n) _) hvn.le).trans hmax_lt.le
@@ -781,7 +788,7 @@ private lemma sum_armSet_true_bernoulliHomMeasure_clt
           (fun Z ↦ (∑ i ∈ armSet Z true, c n i) / √(vB n)) := by
       filter_upwards [hvB_pos] with n hvn
       ext Z
-      have hfin : ∑ j ∈ Finset.range (k n), X n j Z = ∑ j : Fin (k n), X n j.1 Z :=
+      have hfin : ∑ j ∈ Finset.range (k n), X n j Z = ∑ j : Fin (k n), X n j.val Z :=
         (Fin.sum_univ_eq_sum_range _ _).symm
       rw [hfin, Finset.sum_congr rfl fun j _ ↦ hX_eval n j.isLt Z]
       simp_rw [ite_eq_left hvn, ← Finset.sum_div]
@@ -826,8 +833,8 @@ private lemma sum_armSet_true_bernoulliHomMeasure_clt
       rw [hemp, measureReal_empty]
   refine ⟨fun n ↦ (measurable_of_countable _).aemeasurable, aemeasurable_id, ?_⟩
   have ht := hdiv.tendsto
-  have hprob_eq : (⟨(gaussianReal (0 : ℝ) 1).map (fun x : ℝ ↦ id x / 1), inferInstance⟩ :
-      ProbabilityMeasure ℝ) = ⟨(gaussianReal 0 1).map id, inferInstance⟩ :=
+  have hprob_eq : ((gaussianReal (0 : ℝ) 1).map (fun x : ℝ ↦ id x / 1)).toProbabilityMeasure =
+      ((gaussianReal 0 1).map id).toProbabilityMeasure :=
     ProbabilityMeasure.toMeasure_injective (by simp)
   rw [hprob_eq] at ht
   refine ht.congr' ?_
@@ -1082,8 +1089,8 @@ theorem tendstoInDistribution_sum_armSet_true_creSubsetMeasure
       rw [h1, gaussianReal_map_const_mul, mul_zero, mul_one]
       exact congrArg (gaussianReal 0) (NNReal.coe_injective (Real.sq_sqrt hv₀))
     have ht := hfinal.tendsto
-    have hprob_eq : (⟨(gaussianReal (0 : ℝ) 1).map (fun x : ℝ ↦ √v₀ * id x), inferInstance⟩ :
-        ProbabilityMeasure ℝ) = ⟨(gaussianReal 0 (NNReal.mk v₀ hv₀)).map id, inferInstance⟩ :=
+    have hprob_eq : ((gaussianReal (0 : ℝ) 1).map (fun x : ℝ ↦ √v₀ * id x)).toProbabilityMeasure =
+        ((gaussianReal 0 (NNReal.mk v₀ hv₀)).map id).toProbabilityMeasure :=
       ProbabilityMeasure.toMeasure_injective (hmap_g.trans Measure.map_id.symm)
     rw [hprob_eq] at ht; exact ht
 

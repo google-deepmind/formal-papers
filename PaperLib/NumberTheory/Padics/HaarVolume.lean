@@ -65,6 +65,8 @@ $r = 0$ and $r = -m$.
   Physics*, World Scientific, 1994, `doi:10.1142/1581`.
 * N. Koblitz, *$p$-adic Numbers, $p$-adic Analysis, and Zeta-Functions*, Graduate Texts in
   Mathematics, Vol. 58, Springer, 1984, `doi:10.1007/978-1-4612-1112-9`.
+* Amjad Hussain, Naqash Sarfraz, Ferit Gürbüz, *Sharp Weak Bounds for p-adic Hardy operators on
+  p-adic Linear Spaces*, arXiv:2002.08045 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

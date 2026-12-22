@@ -30,6 +30,11 @@ base-case and hypothesis-sharpness evaluations and the derived bound $Z(G) \le \
   `SimpleGraph.zeroForcingNumber_le_add_three_div_three_of_clawFree_cubic`,
   `SimpleGraph.zeroForcingNumber_le_indepNum_of_clawFree_cubic`,
   `SimpleGraph.zeroForcingNumber_le_indepNum_add_one_of_clawFree_cubic`.
+
+## References
+
+* Boštjan Brešar, Jaka Hedžet, Michael A. Henning, *Spreading in claw-free cubic graphs*,
+  arXiv:2411.14889 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,10 +136,10 @@ private lemma three_le_zeroForcingNumber_of_forall_degree_ge {V : Type*} [Fintyp
 private lemma isNIndepSet_map_iso {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     (φ : G ≃g H) {n : ℕ} {s : Finset V} (hs : G.IsNIndepSet n s) :
     H.IsNIndepSet n (s.map φ.toEquiv.toEmbedding) := by
-  refine ⟨fun a ha b hb hab hadj ↦ ?_, by simpa using hs.2⟩
+  refine ⟨fun a ha b hb hab hadj ↦ ?_, by simpa using hs.card_eq⟩
   rcases Finset.mem_map.mp ha with ⟨a', ha', rfl⟩
   rcases Finset.mem_map.mp hb with ⟨b', hb', rfl⟩
-  exact hs.1 ha' hb' (fun h ↦ hab (congrArg φ h)) (φ.map_adj_iff.mp hadj)
+  exact hs.isIndepSet ha' hb' (fun h ↦ hab (congrArg φ h)) (φ.map_adj_iff.mp hadj)
 
 private lemma iso_indepNum_eq {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) : G.indepNum = H.indepNum := by

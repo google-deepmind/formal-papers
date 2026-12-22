@@ -36,6 +36,11 @@ Foundational results proved under standard Lean axioms (`propext`, `Classical.ch
 - `PeriodicGrating.gratingDtN`, `PeriodicGrating.coeff_gratingDtN`,
   `PeriodicGrating.gratingDtNForm`, `PeriodicGrating.re_gratingDtNForm_self_nonneg`,
   `PeriodicGrating.im_gratingDtNForm_self_eq`: continuous DtN operator and sesquilinear form.
+
+## References
+
+* Jue Wang, Yujie Wang, Lei Zhang, Enxi Zheng, *Near-field reconstruction of periodic structures
+  with superimposed illumination*, arXiv:2404.07763 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

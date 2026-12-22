@@ -87,6 +87,8 @@ All results are proved under standard Lean axioms.
   `doi:10.1007/978-1-4612-4190-4`, `ISBN 0-387-94374-9`.
 - A. S. Kechris, S. Solecki, and S. Todorčević, *Borel Chromatic Numbers*, Adv. Math. 141 (1999),
   1–44, `doi:10.1006/aima.1998.1771`.
+* Junhao Chen, Jie Zou, *The Borel Distinguishing Number of Schreier Graphs*, arXiv:2609.15003
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -484,12 +486,12 @@ measurable diagonal `[MeasurableEq X]`, `MulAction.freePart G X` is a measurable
 theorem freePart_measurableSet {G X : Type*} [Group G] [Countable G] [MulAction G X]
     [MeasurableSpace X] [MeasurableEq X] [MeasurableConstSMul G X] :
     MeasurableSet (freePart G X) := by
-  have heq : freePart G X = (⋃ g : {g : G // g ≠ 1}, {x : X | g.1 • x = x})ᶜ := by
+  have heq : freePart G X = (⋃ g : {g : G // g ≠ 1}, {x : X | g.val • x = x})ᶜ := by
     ext x
     simp [freePart_def]
   rw [heq]
   refine (MeasurableSet.iUnion fun g ↦ ?_).compl
-  exact measurableSet_eq_fun (measurable_const_smul g.1) measurable_id
+  exact measurableSet_eq_fun (measurable_const_smul g.val) measurable_id
 
 /-- The free part `↥(MulAction.freePart G X)` of a measurable countable-group action on a
 standard Borel space is itself a `StandardBorelSpace`. -/
@@ -503,16 +505,16 @@ theorem freePart_standardBorelSpace {G X : Type*} [Group G] [Countable G] [MulAc
 /-- Restricting a `MulAction G X` to `↥(MulAction.freePart G X)`. -/
 scoped instance instMulActionFreePart {G X : Type*} [Group G] [MulAction G X] :
     MulAction G (freePart G X) where
-  smul g x := ⟨g • x.1, freePart_smul_mem g x.2⟩
-  one_smul x := Subtype.ext (one_smul G x.1)
-  mul_smul g₁ g₂ x := Subtype.ext (mul_smul g₁ g₂ x.1)
+  smul g x := ⟨g • x.val, freePart_smul_mem g x.property⟩
+  one_smul x := Subtype.ext (one_smul G x.val)
+  mul_smul g₁ g₂ x := Subtype.ext (mul_smul g₁ g₂ x.val)
 
 /-- Restricting a `MeasurableConstSMul G X` action to `↥(MulAction.freePart G X)`. -/
 scoped instance instMeasurableConstSMulFreePart {G X : Type*} [Group G]
     [MulAction G X] [MeasurableSpace X] [MeasurableConstSMul G X] :
     MeasurableConstSMul G (freePart G X) where
   measurable_const_smul g :=
-    ((measurable_const_smul g).comp measurable_subtype_coe).subtype_mk
+    ((measurable_const_smul g).comp measurable_subtypeVal).subtype_mk
 
 end FreePart
 
@@ -596,16 +598,16 @@ theorem schreierGraph_isBorelGraph [MeasurableSpace X] [StandardBorelSpace X]
   have : Countable S := hS.to_subtype
   have heq : {p : X × X | (schreierGraph G S X).Adj p.1 p.2} =
       {p : X × X | p.1 = p.2}ᶜ ∩
-        ⋃ s : S, ({p : X × X | s.1 • p.1 = p.2} ∪ {p : X × X | s.1 • p.2 = p.1}) := by
+        ⋃ s : S, ({p : X × X | s.val • p.1 = p.2} ∪ {p : X × X | s.val • p.2 = p.1}) := by
     ext ⟨x, y⟩
     simp [schreierGraph_adj]
   rw [heq]
   refine (Measurable.measurableSet_eq_of_standardBorel measurable_fst measurable_snd).compl.inter ?_
   refine MeasurableSet.iUnion fun s ↦ MeasurableSet.union ?_ ?_
   · exact Measurable.measurableSet_eq_of_standardBorel
-      ((measurable_const_smul s.1).comp measurable_fst) measurable_snd
+      ((measurable_const_smul s.val).comp measurable_fst) measurable_snd
   · exact Measurable.measurableSet_eq_of_standardBorel
-      ((measurable_const_smul s.1).comp measurable_snd) measurable_fst
+      ((measurable_const_smul s.val).comp measurable_snd) measurable_fst
 
 end SchreierGraphProps
 
@@ -627,15 +629,15 @@ variable {G X : Type*} [Group G] [MulAction G X]
 @[simp, grind =]
 lemma freePartSchreierGraph_adj {S : Set G} {x y : freePart G X} :
     (freePartSchreierGraph G S X).Adj x y ↔
-      x ≠ y ∧ ∃ s ∈ S, s • x.1 = y.1 ∨ s • y.1 = x.1 := by
+      x ≠ y ∧ ∃ s ∈ S, s • x.val = y.val ∨ s • y.val = x.val := by
   simp [freePartSchreierGraph_def, Subtype.ext_iff]
 
 /-- When `S` is symmetric (`S⁻¹ = S`), `x` and `y` are adjacent in `freePartSchreierGraph G S X`
 iff `x ≠ y` and `∃ s ∈ S, s • x.1 = y.1`. -/
 lemma freePartSchreierGraph_adj_of_symm {S : Set G} (hS : S⁻¹ = S) {x y : freePart G X} :
-    (freePartSchreierGraph G S X).Adj x y ↔ x ≠ y ∧ ∃ s ∈ S, s • x.1 = y.1 := by
+    (freePartSchreierGraph G S X).Adj x y ↔ x ≠ y ∧ ∃ s ∈ S, s • x.val = y.val := by
   simpa [freePartSchreierGraph_def, Subtype.ext_iff] using
-    (schreierGraph_adj_of_symm (G := G) hS (x := x.1) (y := y.1))
+    (schreierGraph_adj_of_symm (G := G) hS (x := x.val) (y := y.val))
 
 /-- For a finite subset `S : Finset G`, `MulAction.freePartSchreierGraph G (S : Set G) X` has
 bounded degree `(S ∪ S⁻¹).card`. -/
@@ -646,15 +648,15 @@ theorem freePartSchreierGraph_hasBoundedDegree [DecidableEq G] (S : Finset G) :
   have hinj : Function.Injective (Subtype.val : freePart G X → X) := Subtype.coe_injective
   have himg : ((Subtype.val : freePart G X → X) ''
         (freePartSchreierGraph G (S : Set G) X).neighborSet x) ⊆
-      (schreierGraph G (S : Set G) X).neighborSet x.1 := by
+      (schreierGraph G (S : Set G) X).neighborSet x.val := by
     rintro _ ⟨y, hy, rfl⟩
     exact hy
   calc ((freePartSchreierGraph G (S : Set G) X).neighborSet x).encard
       = ((Subtype.val : freePart G X → X) ''
           (freePartSchreierGraph G (S : Set G) X).neighborSet x).encard :=
         (hinj.injOn.encard_image).symm
-    _ ≤ ((schreierGraph G (S : Set G) X).neighborSet x.1).encard := Set.encard_le_encard himg
-    _ ≤ ((S ∪ S⁻¹).card : ℕ∞) := (schreierGraph_hasBoundedDegree S).encard_neighborSet_le x.1
+    _ ≤ ((schreierGraph G (S : Set G) X).neighborSet x.val).encard := Set.encard_le_encard himg
+    _ ≤ ((S ∪ S⁻¹).card : ℕ∞) := (schreierGraph_hasBoundedDegree S).encard_neighborSet_le x.val
 
 /-- When `S : Finset G` is symmetric, `MulAction.freePartSchreierGraph G (S : Set G) X` has
 bounded degree `S.card`. -/
@@ -669,8 +671,8 @@ theorem freePartSchreierGraph_isBorelGraph [MeasurableSpace X] [StandardBorelSpa
     [MeasurableConstSMul G X] {S : Set G} (hS : S.Countable) :
     (freePartSchreierGraph G S X).IsBorelGraph := by
   rw [SimpleGraph.isBorelGraph_iff]
-  have hin : Measurable (fun p : (freePart G X) × (freePart G X) ↦ (p.1.1, p.2.1)) :=
-    measurable_subtype_coe.prodMap measurable_subtype_coe
+  have hin : Measurable (fun p : (freePart G X) × (freePart G X) ↦ (p.1.val, p.2.val)) :=
+    measurable_subtypeVal.prodMap measurable_subtypeVal
   exact hin (schreierGraph_isBorelGraph hS).measurableSet_adj
 
 /-- When `S : Finset G` and `G` acts measurably by const-smul on a standard Borel space `X`,
@@ -699,12 +701,12 @@ theorem BernoulliShift.freePart_measurableSet {G K : Type*} [Group G] [Countable
     MeasurableSet (freePart G (BernoulliShift G K)) := by
   have heq : freePart G (BernoulliShift G K) =
       (⋃ g : {g : G // g ≠ 1}, ⋂ h : G,
-        {ω : BernoulliShift G K | ω (g.1⁻¹ * h) = ω h})ᶜ := by
+        {ω : BernoulliShift G K | ω (g.val⁻¹ * h) = ω h})ᶜ := by
     ext ω
     simp [freePart_def, BernoulliShift.ext_iff]
   rw [heq]
   refine (MeasurableSet.iUnion fun g ↦ MeasurableSet.iInter fun h ↦ ?_).compl
-  exact measurableSet_eq_fun (BernoulliShift.measurable_eval (g.1⁻¹ * h))
+  exact measurableSet_eq_fun (BernoulliShift.measurable_eval (g.val⁻¹ * h))
     (BernoulliShift.measurable_eval h)
 
 /-- For an infinite countable group `G` and finite alphabet `K` with at least `2` elements, the
@@ -729,7 +731,7 @@ theorem BernoulliShift.freePart_measure_eq_one_of_isUniformOn {G K : Type*} [Gro
       exact ENNReal.inv_lt_one.mpr hcard
     · exact hE
   have hcompl_eq : (freePart G (BernoulliShift G K))ᶜ =
-      ⋃ g : {g : G // g ≠ 1}, MulAction.fixedBy (BernoulliShift G K) g.1 := by
+      ⋃ g : {g : G // g ≠ 1}, MulAction.fixedBy (BernoulliShift G K) g.val := by
     ext ω
     simp [freePart_def, MulAction.mem_fixedBy]
   have hcompl_zero :
@@ -738,7 +740,7 @@ theorem BernoulliShift.freePart_measure_eq_one_of_isUniformOn {G K : Type*} [Gro
     rw [hcompl_eq]
     exact measure_iUnion_null fun g ↦
       BernoulliShift.measure_fixedBy_eq_zero_of_exists_measure_lt_one
-        (uniformOn (Set.univ : Set K)) hE hE0 hE1 g.2
+        (uniformOn (Set.univ : Set K)) hE hE0 hE1 g.property
   have huniv :
       BernoulliShift.measure G (uniformOn (Set.univ : Set K))
           (freePart G (BernoulliShift G K)) +

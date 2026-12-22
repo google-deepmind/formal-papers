@@ -8,9 +8,10 @@ public import PaperLib.Analysis.VonNeumannAlgebra.EndomorphismSector
 
 Intermediate subfactor lattices for irreducible inclusions $N \le M$ of concrete von Neumann
 algebras on a complex Hilbert space $H$, commutant duality between maximal and minimal proper
-intermediate subfactors, the finite-guarded subfactor Wall bound predicate, irreducible unital
-$\ast$-endomorphisms and sectors, right Frobenius reciprocity, and the minimal left-inverse
-intertwining balance equation $d_1 \phi_1(m t) = d_2 \phi_2(t m)$ with sharpness counterexamples.
+intermediate subfactors, irreducible unital $\ast$-endomorphisms and sectors, right Frobenius
+reciprocity, and the minimal left-inverse intertwining balance equation
+$d_1 \phi_1(m t) = d_2 \phi_2(t m)$ with sharpness counterexamples. All results are proved under
+standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Main declarations
 
@@ -20,14 +21,12 @@ intertwining balance equation $d_1 \phi_1(m t) = d_2 \phi_2(t m)$ with sharpness
   `inf_mem_Icc`, `sup_mem_Icc`, `sInf_mem_Icc`, `sSup_mem_Icc`.
 * `VonNeumannAlgebra.isIrreducibleSubfactor_commutant_iff`, `commutantIntervalOrderIso`,
   `maxIntermediateSet`, `minIntermediateSet`, `commutantMaxToMinEquiv`, `commutantMinToMaxEquiv`,
-  `natCard_maxIntermediateSet_eq_natCard_minIntermediateSet_commutant`.
-* `VonNeumannAlgebra.SatisfiesSubfactorWallBound`, `SatisfiesMinimalSubfactorWallBound`,
-  `satisfiesSubfactorWallBound_iff_minimal_commutant`, `satisfiesSubfactorWallBound_self`,
-  `satisfiesMinimalSubfactorWallBound_self`, `not_isIrreducibleSubfactor_bot_top_fin_two`,
+  `natCard_maxIntermediateSet_eq_natCard_minIntermediateSet_commutant`,
+  `finrank_relCommutant_pos`.
+* `VonNeumannAlgebra.not_isIrreducibleSubfactor_bot_top_fin_two`,
   `diagVonNeumannAlgebra_mem_maxIntermediateSet_bot_top`,
-  `diagVonNeumannAlgebra_mem_Icc_bot_top_and_not_isFactor`,
-  `satisfiesSubfactorWallBound_bot_bot_fin_two`,
-  `not_satisfiesSubfactorWallBound_bot_top_bot_fin_two`.
+  `diagVonNeumannAlgebra_mem_minIntermediateSet_bot_top`,
+  `diagVonNeumannAlgebra_mem_Icc_bot_top_and_not_isFactor`.
 * `StarAlgHom.IsIrreducibleEndomorphism`, `intertwinerSubmoduleEquivOfUnitary`,
   `EndomorphismSector.IsIrreducible`, `isIrreducibleEndomorphism_id_of_isCentral`,
   `not_isIrreducibleEndomorphism_cuntzDirectSum`, `frobeniusReciprocityRightEquiv`,
@@ -39,9 +38,21 @@ intertwining balance equation $d_1 \phi_1(m t) = d_2 \phi_2(t m)$ with sharpness
   `isLeftInverseBalanced_cuntzDirectSum_matrixUnit`, `standardLeftInverse_map_unitary_mul`,
   `isLeftInverseBalanced_standardLeftInverse_unitary`,
   `exists_unbalanced_matrix_two_weighted_trace`, `exists_unbalanced_conjugateSolution_lp_two`.
+
+## References
+
+* D. Bisch, *A note on intermediate subfactors*, Pacific J. Math. **163** (1994), 201–216.
+* M. Bischoff, Y. Kawahigashi, R. Longo, and K.-H. Rehren, *Tensor Categories and Endomorphisms of
+  von Neumann Algebras*, Springer, 2015.
+* V. F. R. Jones and V. S. Sunder, *Introduction to Subfactors*, Cambridge Univ. Press, 1997.
+* R. Longo, *Index of subfactors and statistics of quantum fields. I*, Comm. Math. Phys. **126**
+  (1989), 217–247.
+* R. Longo, *A duality for Hopf algebras and for subfactors. I*, Comm. Math. Phys. **159** (1994),
+  133–150.
+* Y. Watatani, *Index for C*-subalgebras*, Mem. Amer. Math. Soc. **83** (1990), no. 424.
 -/
 
-@[expose] public section
+public section
 
 open scoped InnerProductSpace lp ComplexOrder
 
@@ -52,6 +63,7 @@ section IrreducibleSubfactor
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 /-- An inclusion $N \le M$ is an **irreducible subfactor** if $N \le M$ and $N' \cap M = \bot$. -/
+@[expose]
 def IsIrreducibleSubfactor (N M : VonNeumannAlgebra H) : Prop := N ≤ M ∧ M.relCommutant N = ⊥
 
 theorem isIrreducibleSubfactor_def (N M : VonNeumannAlgebra H) :
@@ -146,29 +158,33 @@ theorem isIrreducibleSubfactor_commutant_iff {N M : VonNeumannAlgebra H} :
 
 /-- Restriction of `VonNeumannAlgebra.commutantOrderIso` to
 $[N, M] \simeq_o [M', N']^{\mathrm{op}}$, reversing order and exchanging meets and joins. -/
+@[expose]
 noncomputable def commutantIntervalOrderIso (N M : VonNeumannAlgebra H) :
     Set.Icc N M ≃o (Set.Icc M.commutant N.commutant)ᵒᵈ where
   toFun K := OrderDual.toDual
-    ⟨K.1.commutant, commutant_le_commutant K.2.2, commutant_le_commutant K.2.1⟩
-  invFun L := ⟨(OrderDual.ofDual L).1.commutant,
-    by simpa only [commutant_commutant] using commutant_le_commutant (OrderDual.ofDual L).2.2,
-    by simpa only [commutant_commutant] using commutant_le_commutant (OrderDual.ofDual L).2.1⟩
-  left_inv K := Subtype.ext (commutant_commutant K.1)
+    ⟨K.val.commutant, commutant_le_commutant K.property.2, commutant_le_commutant K.property.1⟩
+  invFun L := ⟨(OrderDual.ofDual L).val.commutant,
+    by simpa only [commutant_commutant] using commutant_le_commutant
+        (OrderDual.ofDual L).property.2,
+    by simpa only [commutant_commutant] using commutant_le_commutant
+        (OrderDual.ofDual L).property.1⟩
+  left_inv K := Subtype.ext (commutant_commutant K.val)
   right_inv L :=
-    OrderDual.ofDual.injective (Subtype.ext (commutant_commutant (OrderDual.ofDual L).1))
+    OrderDual.ofDual.injective (Subtype.ext (commutant_commutant (OrderDual.ofDual L).val))
   map_rel_iff' := commutant_le_commutant_iff
 
 @[simp, grind =] theorem coe_commutantIntervalOrderIso_apply (N M : VonNeumannAlgebra H)
     (K : Set.Icc N M) :
     ((OrderDual.ofDual (commutantIntervalOrderIso N M K) : Set.Icc M.commutant N.commutant) :
-      VonNeumannAlgebra H) = K.1.commutant := rfl
+      VonNeumannAlgebra H) = K.val.commutant := rfl
 
 @[simp, grind =] theorem coe_commutantIntervalOrderIso_symm_apply (N M : VonNeumannAlgebra H)
     (L : (Set.Icc M.commutant N.commutant)ᵒᵈ) :
     (((commutantIntervalOrderIso N M).symm L : Set.Icc N M) : VonNeumannAlgebra H) =
-      (OrderDual.ofDual L).1.commutant := rfl
+      (OrderDual.ofDual L).val.commutant := rfl
 
 /-- The set of **maximal proper intermediate** von Neumann algebras between $N$ and $M$. -/
+@[expose]
 def maxIntermediateSet (N M : VonNeumannAlgebra H) : Set (VonNeumannAlgebra H) :=
   {K | N < K ∧ K < M ∧ ∀ K₁, K < K₁ → K₁ ≤ M → K₁ = M}
 
@@ -187,6 +203,7 @@ theorem maxIntermediateSet_subset_Icc (N M : VonNeumannAlgebra H) :
   Set.eq_empty_of_forall_notMem fun _ ⟨h₁, h₂, _⟩ ↦ lt_asymm h₁ h₂
 
 /-- The set of **minimal proper intermediate** von Neumann algebras between $N$ and $M$. -/
+@[expose]
 def minIntermediateSet (N M : VonNeumannAlgebra H) : Set (VonNeumannAlgebra H) :=
   {K | N < K ∧ K < M ∧ ∀ K₁, N ≤ K₁ → K₁ < K → K₁ = N}
 
@@ -227,38 +244,40 @@ theorem commutant_mem_maxIntermediateSet {N M K : VonNeumannAlgebra H}
       (by simpa only [commutant_commutant] using commutant_lt_commutant_iff.mpr hKL)]⟩
 
 /-- Explicit bijection `maxIntermediateSet N M ≃ minIntermediateSet M' N'` via $K \mapsto K'$. -/
+@[expose]
 noncomputable def commutantMaxToMinEquiv (N M : VonNeumannAlgebra H) :
     maxIntermediateSet N M ≃ minIntermediateSet M.commutant N.commutant where
-  toFun K := ⟨K.1.commutant, commutant_mem_minIntermediateSet K.2⟩
-  invFun L := ⟨L.1.commutant, by
-    simpa only [commutant_commutant] using commutant_mem_maxIntermediateSet L.2⟩
-  left_inv K := Subtype.ext (commutant_commutant K.1)
-  right_inv L := Subtype.ext (commutant_commutant L.1)
+  toFun K := ⟨K.val.commutant, commutant_mem_minIntermediateSet K.property⟩
+  invFun L := ⟨L.val.commutant, by
+    simpa only [commutant_commutant] using commutant_mem_maxIntermediateSet L.property⟩
+  left_inv K := Subtype.ext (commutant_commutant K.val)
+  right_inv L := Subtype.ext (commutant_commutant L.val)
 
 @[simp, grind =] theorem coe_commutantMaxToMinEquiv_apply (N M : VonNeumannAlgebra H)
     (K : maxIntermediateSet N M) :
-    (commutantMaxToMinEquiv N M K : VonNeumannAlgebra H) = K.1.commutant := rfl
+    (commutantMaxToMinEquiv N M K : VonNeumannAlgebra H) = K.val.commutant := rfl
 
 @[simp, grind =] theorem coe_commutantMaxToMinEquiv_symm_apply (N M : VonNeumannAlgebra H)
     (L : minIntermediateSet M.commutant N.commutant) :
-    ((commutantMaxToMinEquiv N M).symm L : VonNeumannAlgebra H) = L.1.commutant := rfl
+    ((commutantMaxToMinEquiv N M).symm L : VonNeumannAlgebra H) = L.val.commutant := rfl
 
 /-- Explicit bijection `minIntermediateSet N M ≃ maxIntermediateSet M' N'` via $K \mapsto K'$. -/
+@[expose]
 noncomputable def commutantMinToMaxEquiv (N M : VonNeumannAlgebra H) :
     minIntermediateSet N M ≃ maxIntermediateSet M.commutant N.commutant where
-  toFun K := ⟨K.1.commutant, commutant_mem_maxIntermediateSet K.2⟩
-  invFun L := ⟨L.1.commutant, by
-    simpa only [commutant_commutant] using commutant_mem_minIntermediateSet L.2⟩
-  left_inv K := Subtype.ext (commutant_commutant K.1)
-  right_inv L := Subtype.ext (commutant_commutant L.1)
+  toFun K := ⟨K.val.commutant, commutant_mem_maxIntermediateSet K.property⟩
+  invFun L := ⟨L.val.commutant, by
+    simpa only [commutant_commutant] using commutant_mem_minIntermediateSet L.property⟩
+  left_inv K := Subtype.ext (commutant_commutant K.val)
+  right_inv L := Subtype.ext (commutant_commutant L.val)
 
 @[simp, grind =] theorem coe_commutantMinToMaxEquiv_apply (N M : VonNeumannAlgebra H)
     (K : minIntermediateSet N M) :
-    (commutantMinToMaxEquiv N M K : VonNeumannAlgebra H) = K.1.commutant := rfl
+    (commutantMinToMaxEquiv N M K : VonNeumannAlgebra H) = K.val.commutant := rfl
 
 @[simp, grind =] theorem coe_commutantMinToMaxEquiv_symm_apply (N M : VonNeumannAlgebra H)
     (L : maxIntermediateSet M.commutant N.commutant) :
-    ((commutantMinToMaxEquiv N M).symm L : VonNeumannAlgebra H) = L.1.commutant := rfl
+    ((commutantMinToMaxEquiv N M).symm L : VonNeumannAlgebra H) = L.val.commutant := rfl
 
 /-- Finiteness duality: `(minIntermediateSet M' N').Finite ↔ (maxIntermediateSet N M).Finite`. -/
 theorem finite_minIntermediateSet_commutant_iff (N M : VonNeumannAlgebra H) :
@@ -282,63 +301,6 @@ theorem natCard_minIntermediateSet_eq_natCard_maxIntermediateSet_commutant
     Nat.card (minIntermediateSet N M) = Nat.card (maxIntermediateSet M.commutant N.commutant) :=
   Nat.card_congr (commutantMinToMaxEquiv N M)
 
-/-! ### Guarded Subfactor Wall Bound Predicate and Duality -/
-/-- Finite-guarded **subfactor Wall bound** for $(N, M, M_1)$: `maxIntermediateSet N M` is finite,
-`M₁.relCommutant N` is finite-dimensional over $\mathbb{C}$, and
-`Nat.card (maxIntermediateSet N M) < Module.finrank ℂ (M₁.relCommutant N)`. -/
-def SatisfiesSubfactorWallBound (N M M₁ : VonNeumannAlgebra H) : Prop :=
-  (maxIntermediateSet N M).Finite ∧ Module.Finite ℂ (M₁.relCommutant N) ∧
-    Nat.card (maxIntermediateSet N M) < Module.finrank ℂ (M₁.relCommutant N)
-
-theorem satisfiesSubfactorWallBound_def (N M M₁ : VonNeumannAlgebra H) :
-    SatisfiesSubfactorWallBound N M M₁ =
-      ((maxIntermediateSet N M).Finite ∧ Module.Finite ℂ (M₁.relCommutant N) ∧
-        Nat.card (maxIntermediateSet N M) < Module.finrank ℂ (M₁.relCommutant N)) := rfl
-
-@[simp, grind =] theorem satisfiesSubfactorWallBound_iff {N M M₁ : VonNeumannAlgebra H} :
-    SatisfiesSubfactorWallBound N M M₁ ↔
-      (maxIntermediateSet N M).Finite ∧ Module.Finite ℂ (M₁.relCommutant N) ∧
-        Nat.card (maxIntermediateSet N M) < Module.finrank ℂ (M₁.relCommutant N) := Iff.rfl
-
-/-- Dual finite-guarded **minimal subfactor Wall bound** replacing maximal proper intermediate
-von Neumann algebras by minimal ones. -/
-def SatisfiesMinimalSubfactorWallBound (N M M₁ : VonNeumannAlgebra H) : Prop :=
-  (minIntermediateSet N M).Finite ∧ Module.Finite ℂ (M₁.relCommutant N) ∧
-    Nat.card (minIntermediateSet N M) < Module.finrank ℂ (M₁.relCommutant N)
-
-theorem satisfiesMinimalSubfactorWallBound_def (N M M₁ : VonNeumannAlgebra H) :
-    SatisfiesMinimalSubfactorWallBound N M M₁ =
-      ((minIntermediateSet N M).Finite ∧ Module.Finite ℂ (M₁.relCommutant N) ∧
-        Nat.card (minIntermediateSet N M) < Module.finrank ℂ (M₁.relCommutant N)) := rfl
-
-@[simp, grind =] theorem satisfiesMinimalSubfactorWallBound_iff {N M M₁ : VonNeumannAlgebra H} :
-    SatisfiesMinimalSubfactorWallBound N M M₁ ↔
-      (minIntermediateSet N M).Finite ∧ Module.Finite ℂ (M₁.relCommutant N) ∧
-        Nat.card (minIntermediateSet N M) < Module.finrank ℂ (M₁.relCommutant N) := Iff.rfl
-
-/-- Under commutant duality, the maximal Wall bound for $(N, M, M_1)$ is equivalent to the minimal
-Wall bound for $(M', N', M_2)$ when the relative commutants share finiteness and dimension. -/
-theorem satisfiesSubfactorWallBound_iff_minimal_commutant {N M M₁ M₂ : VonNeumannAlgebra H}
-    (hfin : Module.Finite ℂ (M₁.relCommutant N) ↔
-      Module.Finite ℂ (M₂.relCommutant M.commutant))
-    (hdim : Module.finrank ℂ (M₁.relCommutant N) =
-      Module.finrank ℂ (M₂.relCommutant M.commutant)) :
-    SatisfiesSubfactorWallBound N M M₁ ↔
-      SatisfiesMinimalSubfactorWallBound M.commutant N.commutant M₂ := by
-  rw [satisfiesSubfactorWallBound_iff, satisfiesMinimalSubfactorWallBound_iff,
-    ← finite_minIntermediateSet_commutant_iff, hfin,
-    natCard_maxIntermediateSet_eq_natCard_minIntermediateSet_commutant, hdim]
-
-/-- Under a $\mathbb{C}$-linear equivalence $N' \cap M_1 \simeq_{\mathbb{C}} M \cap M_2$, the
-maximal Wall bound for $(N, M, M_1)$ is equivalent to the minimal Wall bound for $(M', N', M_2)$. -/
-theorem satisfiesSubfactorWallBound_iff_minimal_commutant_of_equiv
-    {N M M₁ M₂ : VonNeumannAlgebra H}
-    (e : M₁.relCommutant N ≃ₗ[ℂ] M₂.relCommutant M.commutant) :
-    SatisfiesSubfactorWallBound N M M₁ ↔
-      SatisfiesMinimalSubfactorWallBound M.commutant N.commutant M₂ :=
-  satisfiesSubfactorWallBound_iff_minimal_commutant
-    ⟨fun _ ↦ Module.Finite.equiv e, fun _ ↦ Module.Finite.equiv e.symm⟩ e.finrank_eq
-
 private lemma nontrivial_of_nontrivial_hilbert' [Nontrivial H] (M : VonNeumannAlgebra H) :
     Nontrivial M := ⟨⟨0, 1, fun h ↦ by
   obtain ⟨v, hv⟩ := exists_ne (0 : H)
@@ -349,19 +311,6 @@ has positive complex dimension. -/
 theorem finrank_relCommutant_pos [Nontrivial H] (M₁ N : VonNeumannAlgebra H)
     [Module.Finite ℂ (M₁.relCommutant N)] : 0 < Module.finrank ℂ (M₁.relCommutant N) := by
   have := nontrivial_of_nontrivial_hilbert' (M₁.relCommutant N); exact Module.finrank_pos
-
-/-- **Base case of the subfactor Wall bound**: when $N = M$ on a nontrivial Hilbert space $H$ and
-$N' \cap M_1$ is finite-dimensional, `SatisfiesSubfactorWallBound N N M₁` holds (`0 < finrank`). -/
-theorem satisfiesSubfactorWallBound_self [Nontrivial H] (N M₁ : VonNeumannAlgebra H)
-    [hfin : Module.Finite ℂ (M₁.relCommutant N)] : SatisfiesSubfactorWallBound N N M₁ := by
-  refine ⟨by rw [maxIntermediateSet_self]; exact Set.finite_empty, hfin, ?_⟩
-  rw [maxIntermediateSet_self]; simpa using finrank_relCommutant_pos M₁ N
-
-/-- **Base case of the minimal subfactor Wall bound** for $N = M$. -/
-theorem satisfiesMinimalSubfactorWallBound_self [Nontrivial H] (N M₁ : VonNeumannAlgebra H)
-    [hfin : Module.Finite ℂ (M₁.relCommutant N)] : SatisfiesMinimalSubfactorWallBound N N M₁ := by
-  refine ⟨by rw [minIntermediateSet_self]; exact Set.finite_empty, hfin, ?_⟩
-  rw [minIntermediateSet_self]; simpa using finrank_relCommutant_pos M₁ N
 
 end IrreducibleSubfactor
 
@@ -402,7 +351,7 @@ theorem diagVonNeumannAlgebra_mem_maxIntermediateSet_bot_top :
   have hcomm_bot : K₁.commutant ≤ ⊥ := fun S hS ↦ by
     obtain ⟨d, hd⟩ := mem_diagVonNeumannAlgebra_iff.mp (hcomm_le hS)
     have hnot : ¬ K₁ ≤ diagVonNeumannAlgebra := not_le_of_gt hlt
-    rw [IsConcreteLE.le_iff] at hnot; push Not at hnot
+    rw [le_iff_mem_imp_mem] at hnot; push Not at hnot
     obtain ⟨T, hTK, hTnD⟩ := hnot
     have hST := mem_commutant_iff.mp hS T hTK
     have hneq_off : T (PiLp.single 2 1 (1 : ℂ)) 0 ≠ 0 ∨ T (PiLp.single 2 0 (1 : ℂ)) 1 ≠ 0 := by
@@ -439,37 +388,6 @@ theorem diagVonNeumannAlgebra_mem_minIntermediateSet_bot_top :
   simpa only [commutant_top, commutant_bot, commutant_diagVonNeumannAlgebra] using
     commutant_mem_minIntermediateSet diagVonNeumannAlgebra_mem_maxIntermediateSet_bot_top
 
-/-- On `EuclideanSpace ℂ (Fin 2)`, `SatisfiesSubfactorWallBound ⊥ ⊥ ⊥` holds (`0 < 1`). -/
-theorem satisfiesSubfactorWallBound_bot_bot_fin_two :
-    SatisfiesSubfactorWallBound (⊥ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))) ⊥ ⊥ := by
-  have hbot : (⊥ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))).relCommutant ⊥ = ⊥ := by
-    rw [relCommutant_def, commutant_bot, inf_top_eq]
-  have : Module.Finite ℂ
-      ((⊥ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))).relCommutant ⊥) := by
-    rw [hbot]; exact Module.Finite.of_surjective (Algebra.linearMap ℂ _) fun ⟨_, hx⟩ ↦ by
-      obtain ⟨c, rfl⟩ := mem_bot.mp hx; exact ⟨c, rfl⟩
-  exact satisfiesSubfactorWallBound_self ⊥ ⊥
-
-/-- On `EuclideanSpace ℂ (Fin 2)`, the non-irreducible triple `(⊥, ⊤, ⊥)` fails
-`SatisfiesSubfactorWallBound`. -/
-theorem not_satisfiesSubfactorWallBound_bot_top_bot_fin_two :
-    ¬ SatisfiesSubfactorWallBound (⊥ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))) ⊤ ⊥ := by
-  rintro ⟨hfin, -, hlt⟩
-  have hpos : 0 < Nat.card
-      (maxIntermediateSet (⊥ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))) ⊤) :=
-    Nat.card_pos_iff.mpr
-      ⟨⟨⟨diagVonNeumannAlgebra, diagVonNeumannAlgebra_mem_maxIntermediateSet_bot_top⟩⟩,
-        hfin.to_subtype⟩
-  have hdim_le : Module.finrank ℂ
-      ((⊥ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))).relCommutant ⊥) ≤ 1 := by
-    have hbot : (⊥ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))).relCommutant ⊥ = ⊥ := by
-      rw [relCommutant_def, commutant_bot, inf_top_eq]
-    rw [hbot]
-    simpa [Module.finrank_self] using LinearMap.finrank_le_finrank_of_surjective
-      (f := Algebra.linearMap ℂ (⊥ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))))
-      fun ⟨_, hx⟩ ↦ by obtain ⟨c, rfl⟩ := mem_bot.mp hx; exact ⟨c, rfl⟩
-  omega
-
 end ConcreteTwoDim
 
 end VonNeumannAlgebra
@@ -482,6 +400,7 @@ variable {R N : Type*} [CommSemiring R] [Semiring N] [Algebra R N] [Star N]
 /-- A unital $\ast$-endomorphism $\rho : N \to N$ is an **irreducible endomorphism** if every
 self-intertwiner $t \in \mathrm{Hom}(\rho, \rho)$ lies in $\mathrm{ran}(\mathrm{algebraMap}\, R\,
 N)$. -/
+@[expose]
 def IsIrreducibleEndomorphism (ρ : N →⋆ₐ[R] N) : Prop :=
   ∀ t : N, IsIntertwiner ρ ρ t → t ∈ Set.range (algebraMap R N)
 
@@ -518,25 +437,28 @@ section UnitaryTransfer
 variable {R N : Type*} [CommSemiring R] [Semiring N] [Algebra R N] [StarMul N]
 /-- Explicit $R$-linear equivalence `Hom(ρ₁, σ₁) ≃ₗ[R] Hom(ρ₂, σ₂)` induced by unitary
 intertwiners `u ∈ Hom(ρ₁, ρ₂)` and `v ∈ Hom(σ₁, σ₂)` via $T \mapsto v T u^*$. -/
+@[expose]
 def intertwinerSubmoduleEquivOfUnitary {ρ₁ ρ₂ σ₁ σ₂ : N →⋆ₐ[R] N}
     (u v : unitary N) (hu : IsIntertwiner ρ₁ ρ₂ (u : N)) (hv : IsIntertwiner σ₁ σ₂ (v : N)) :
     intertwinerSubmodule ρ₁ σ₁ ≃ₗ[R] intertwinerSubmodule ρ₂ σ₂ where
-  toFun T := ⟨(v : N) * T.1 * star (u : N), by
+  toFun T := ⟨(v : N) * T.val * star (u : N), by
     rw [mem_intertwinerSubmodule_iff]
-    intro a; simpa only [mul_assoc] using (hv.mul (T.2.mul hu.star_mem)) a⟩
-  invFun S := ⟨star (v : N) * S.1 * (u : N), by
+    intro a; simpa only [mul_assoc] using (hv.mul (T.property.mul hu.star_mem)) a⟩
+  invFun S := ⟨star (v : N) * S.val * (u : N), by
     rw [mem_intertwinerSubmodule_iff]
-    intro a; simpa only [mul_assoc] using (hv.star_mem.mul (S.2.mul hu)) a⟩
+    intro a; simpa only [mul_assoc] using (hv.star_mem.mul (S.property.mul hu)) a⟩
   left_inv T := Subtype.ext <| by
-    obtain ⟨hv₁, _⟩ := Unitary.mem_iff.mp v.2; obtain ⟨hu₁, _⟩ := Unitary.mem_iff.mp u.2
-    calc star (v : N) * ((v : N) * T.1 * star (u : N)) * (u : N)
-      _ = (star (v : N) * (v : N)) * T.1 * (star (u : N) * (u : N)) := by simp only [mul_assoc]
-      _ = T.1 := by rw [hv₁, hu₁, one_mul, mul_one]
+    obtain ⟨hv₁, _⟩ := Unitary.mem_iff.mp v.property; obtain ⟨hu₁, _⟩ :=
+        Unitary.mem_iff.mp u.property
+    calc star (v : N) * ((v : N) * T.val * star (u : N)) * (u : N)
+      _ = (star (v : N) * (v : N)) * T.val * (star (u : N) * (u : N)) := by simp only [mul_assoc]
+      _ = T.val := by rw [hv₁, hu₁, one_mul, mul_one]
   right_inv S := Subtype.ext <| by
-    obtain ⟨_, hv₂⟩ := Unitary.mem_iff.mp v.2; obtain ⟨_, hu₂⟩ := Unitary.mem_iff.mp u.2
-    calc (v : N) * (star (v : N) * S.1 * (u : N)) * star (u : N)
-      _ = ((v : N) * star (v : N)) * S.1 * ((u : N) * star (u : N)) := by simp only [mul_assoc]
-      _ = S.1 := by rw [hv₂, hu₂, one_mul, mul_one]
+    obtain ⟨_, hv₂⟩ := Unitary.mem_iff.mp v.property; obtain ⟨_, hu₂⟩ :=
+        Unitary.mem_iff.mp u.property
+    calc (v : N) * (star (v : N) * S.val * (u : N)) * star (u : N)
+      _ = ((v : N) * star (v : N)) * S.val * ((u : N) * star (u : N)) := by simp only [mul_assoc]
+      _ = S.val := by rw [hv₂, hu₂, one_mul, mul_one]
   map_add' _ _ := Subtype.ext <| by simp only [Submodule.coe_add, mul_add, add_mul]
   map_smul' _ _ := Subtype.ext <| by
     simp only [SetLike.val_smul, Algebra.mul_smul_comm, Algebra.smul_mul_assoc, RingHom.id_apply]
@@ -555,7 +477,7 @@ def intertwinerSubmoduleEquivOfUnitary {ρ₁ ρ₂ σ₁ σ₂ : N →⋆ₐ[R]
 /-- Irreducibility of an endomorphism is invariant under unitary equivalence. -/
 theorem IsIrreducibleEndomorphism.of_unitarilyEquiv {ρ σ : N →⋆ₐ[R] N}
     (hρ : ρ.IsIrreducibleEndomorphism) (h : UnitarilyEquiv ρ σ) : σ.IsIrreducibleEndomorphism := by
-  obtain ⟨u, hu⟩ := h; obtain ⟨_, hu₂⟩ := Unitary.mem_iff.mp u.2; intro t ht
+  obtain ⟨u, hu⟩ := h; obtain ⟨_, hu₂⟩ := Unitary.mem_iff.mp u.property; intro t ht
   have ht' : IsIntertwiner ρ ρ (star (u : N) * t * (u : N)) := fun a ↦ by
     simpa only [mul_assoc] using (hu.star_mem.mul (ht.mul hu)) a
   obtain ⟨c, hc⟩ := hρ.eq_algebraMap ht'
@@ -573,6 +495,7 @@ theorem isIrreducibleEndomorphism_congr {ρ σ : N →⋆ₐ[R] N} (h : Unitaril
 
 /-- An **irreducible endomorphism sector** `[ρ]` is one represented by an irreducible unital
 $\ast$-endomorphism `ρ`. -/
+@[expose]
 def EndomorphismSector.IsIrreducible (s : EndomorphismSector R N) : Prop :=
   Quotient.liftOn s IsIrreducibleEndomorphism
     (fun _ _ h ↦ propext (isIrreducibleEndomorphism_congr h))
@@ -608,31 +531,32 @@ section RightFrobeniusReciprocity
 variable {K N : Type*} [CommSemiring K] [Semiring N] [StarRing N] [Algebra K N]
 /-- **Right-hand Frobenius reciprocity** `Hom(ρ ∘ σ, τ) ≃ₗ[K] Hom(ρ, τ ∘ σbar)` given by
 `T ↦ T * ρ Rbar` with inverse `S ↦ τ (star R) * S`. -/
+@[expose]
 def frobeniusReciprocityRightEquiv {σ σbar : N →⋆ₐ[K] N} {R Rbar : N}
     (h : IsConjugateSolution σ σbar R Rbar) (ρ τ : N →⋆ₐ[K] N) :
     intertwinerSubmodule (ρ.comp σ) τ ≃ₗ[K] intertwinerSubmodule ρ (τ.comp σbar) where
-  toFun T := ⟨T.1 * ρ Rbar, fun a ↦ by
-    have hT : T.1 * ρ (σ (σbar a)) = τ (σbar a) * T.1 := T.2 (σbar a)
-    calc (T.1 * ρ Rbar) * ρ a = T.1 * ρ (Rbar * a) := by rw [mul_assoc, ← map_mul]
-      _ = (T.1 * ρ (σ (σbar a))) * ρ Rbar := by
+  toFun T := ⟨T.val * ρ Rbar, fun a ↦ by
+    have hT : T.val * ρ (σ (σbar a)) = τ (σbar a) * T.val := T.property (σbar a)
+    calc (T.val * ρ Rbar) * ρ a = T.val * ρ (Rbar * a) := by rw [mul_assoc, ← map_mul]
+      _ = (T.val * ρ (σ (σbar a))) * ρ Rbar := by
           rw [h.intertwiner_left.id_left a, comp_apply, map_mul, mul_assoc]
-      _ = τ (σbar a) * (T.1 * ρ Rbar) := by rw [hT, mul_assoc]⟩
-  invFun S := ⟨τ (star R) * S.1, fun a ↦ by
-    have hS : S.1 * ρ (σ a) = τ (σbar (σ a)) * S.1 := S.2 (σ a)
+      _ = τ (σbar a) * (T.val * ρ Rbar) := by rw [hT, mul_assoc]⟩
+  invFun S := ⟨τ (star R) * S.val, fun a ↦ by
+    have hS : S.val * ρ (σ a) = τ (σbar (σ a)) * S.val := S.property (σ a)
     have hR : star R * σbar (σ a) = a * star R := h.intertwiner_right.star_id_left a
-    calc (τ (star R) * S.1) * ρ (σ a) = τ (star R * σbar (σ a)) * S.1 := by
+    calc (τ (star R) * S.val) * ρ (σ a) = τ (star R * σbar (σ a)) * S.val := by
           rw [mul_assoc, hS, ← mul_assoc, ← map_mul]
-      _ = τ a * (τ (star R) * S.1) := by rw [hR, map_mul, mul_assoc]⟩
+      _ = τ a * (τ (star R) * S.val) := by rw [hR, map_mul, mul_assoc]⟩
   left_inv T := Subtype.ext <| by
-    have hT : τ (star R) * T.1 = T.1 * ρ (σ (star R)) := (T.2 (star R)).symm
-    calc τ (star R) * (T.1 * ρ Rbar) = T.1 * ρ (σ (star R) * Rbar) := by
+    have hT : τ (star R) * T.val = T.val * ρ (σ (star R)) := (T.property (star R)).symm
+    calc τ (star R) * (T.val * ρ Rbar) = T.val * ρ (σ (star R) * Rbar) := by
           rw [← mul_assoc, hT, mul_assoc, ← map_mul]
-      _ = T.1 := by rw [h.apply_star_right_mul, map_one, mul_one]
+      _ = T.val := by rw [h.apply_star_right_mul, map_one, mul_one]
   right_inv S := Subtype.ext <| by
-    have hS : S.1 * ρ Rbar = τ (σbar Rbar) * S.1 := S.2 Rbar
-    calc (τ (star R) * S.1) * ρ Rbar = τ (star R * σbar Rbar) * S.1 := by
+    have hS : S.val * ρ Rbar = τ (σbar Rbar) * S.val := S.property Rbar
+    calc (τ (star R) * S.val) * ρ Rbar = τ (star R * σbar Rbar) * S.val := by
           rw [mul_assoc, hS, ← mul_assoc, ← map_mul]
-      _ = S.1 := by rw [h.star_right_mul_apply, map_one, one_mul]
+      _ = S.val := by rw [h.star_right_mul_apply, map_one, one_mul]
   map_add' _ _ := Subtype.ext <| by simp only [Submodule.coe_add, add_mul]
   map_smul' _ _ := Subtype.ext <| by
     simp only [SetLike.val_smul, Algebra.smul_mul_assoc, RingHom.id_apply]
@@ -681,6 +605,7 @@ variable {N : Type*} [Ring N] [Algebra ℂ N]
 /-- Two $\mathbb{C}$-linear maps $\phi_1, \phi_2 : N \to N$ with weights $d_1, d_2 \in \mathbb{R}$
 satisfy the **minimal left-inverse balance equation** for $t \in N$ if
 $d_1 \phi_1(m t) = d_2 \phi_2(t m)$ for all $m \in N$. -/
+@[expose]
 def IsLeftInverseBalanced (d₁ d₂ : ℝ) (φ₁ φ₂ : N →ₗ[ℂ] N) (t : N) : Prop :=
   ∀ m : N, (d₁ : ℂ) • φ₁ (m * t) = (d₂ : ℂ) • φ₂ (t * m)
 
@@ -694,6 +619,7 @@ theorem isLeftInverseBalanced_def (d₁ d₂ : ℝ) (φ₁ φ₂ : N →ₗ[ℂ]
 variable [StarRing N]
 /-- The **weighted Cuntz direct-sum left inverse**
 $x \mapsto \bigl(\sum_i d_i\bigr)^{-1} \sum_i d_i \phi_i(w_i^* x w_i)$. -/
+@[expose]
 noncomputable def cuntzWeightedLeftInverse {k : ℕ} (w : Fin k → N) (d : Fin k → ℝ)
     (φ : Fin k → (N →ₗ[ℂ] N)) : N →ₗ[ℂ] N where
   toFun x := ((∑ i : Fin k, d i : ℝ) : ℂ)⁻¹ • ∑ i : Fin k, (d i : ℂ) • φ i (star (w i) * x * w i)
@@ -797,6 +723,7 @@ theorem isLeftInverseBalanced_cuntzWeighted_cross {k : ℕ} {w : Fin k → N} (h
   · exact fun hl ↦ absurd (Finset.mem_univ l) hl
 
 /-- The **balanced Cuntz direct-sum left inverse** $x \mapsto k^{-1} \sum_i w_i^* x w_i$. -/
+@[expose]
 noncomputable def cuntzDirectSumLeftInverse {k : ℕ} (w : Fin k → N) : N →ₗ[ℂ] N :=
   cuntzWeightedLeftInverse w (fun _ ↦ 1) (fun _ ↦ LinearMap.id)
 
@@ -807,7 +734,7 @@ noncomputable def cuntzDirectSumLeftInverse {k : ℕ} (w : Fin k → N) : N →�
     Complex.ofReal_one, one_smul, LinearMap.id_apply]
 
 /-- For a Cuntz family $w : \mathrm{Fin}\, k \to N$, `cuntzDirectSumLeftInverse w` satisfies
-Xu's balance equation for every matrix-unit intertwiner $w_j w_l^*$. -/
+the left-inverse balance equation for every matrix-unit intertwiner $w_j w_l^*$. -/
 theorem isLeftInverseBalanced_cuntzDirectSum_matrixUnit {k : ℕ} {w : Fin k → N}
     (hw : IsCuntzFamily w) (j l : Fin k) :
     IsLeftInverseBalanced (k : ℝ) (k : ℝ)
@@ -836,7 +763,7 @@ theorem isIntertwiner_map_unitary_mul {ρ₁ ρ₂ ρbar₁ : N →⋆ₐ[ℂ] N
 theorem star_map_unitary_mul_self {ρbar₁ : N →⋆ₐ[ℂ] N} {R₁ : N} {d : ℝ} (u : unitary N)
     (hnorm : star R₁ * R₁ = (d : ℂ) • 1) :
     star (ρbar₁ (u : N) * R₁) * (ρbar₁ (u : N) * R₁) = (d : ℂ) • 1 := by
-  obtain ⟨hu₁, _⟩ := Unitary.mem_iff.mp u.2
+  obtain ⟨hu₁, _⟩ := Unitary.mem_iff.mp u.property
   calc star (ρbar₁ (u : N) * R₁) * (ρbar₁ (u : N) * R₁)
     _ = star R₁ * (ρbar₁ (star (u : N) * (u : N)) * R₁) := by
         rw [star_mul, ← map_star, map_mul]; simp only [mul_assoc]
@@ -884,7 +811,7 @@ theorem standardLeftInverse_unitary_intertwining (ρbar₁ : N →⋆ₐ[ℂ] N)
     (hd : 0 < d) (u : unitary N) (m : N) :
     standardLeftInverse ρbar₁ R₁ hd (m * (u : N)) =
       standardLeftInverse ρbar₁ (ρbar₁ (u : N) * R₁) hd ((u : N) * m) := by
-  obtain ⟨hu₁, _⟩ := Unitary.mem_iff.mp u.2
+  obtain ⟨hu₁, _⟩ := Unitary.mem_iff.mp u.property
   rw [standardLeftInverse_map_unitary_mul]; congr 1
   calc m * (u : N) = (star (u : N) * (u : N)) * m * (u : N) := by rw [hu₁, one_mul]
     _ = star (u : N) * ((u : N) * m) * (u : N) := by simp only [mul_assoc]
@@ -1054,7 +981,7 @@ theorem exists_unbalanced_conjugateSolution_lp_two :
   have h0 := congrArg (fun u : H ↦ u 0) (DFunLike.congr_fun hm (lp.single 2 0 (1 : ℂ)))
   simp only [smul_apply, one_apply_eq_self] at h0
   change ((4 : ℂ) • (lp.single 2 (0 : ℕ) (1 : ℂ) : H)) 0 = (lp.single 2 (0 : ℕ) (1 : ℂ) : H) 0 at h0
-  rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply_self] at h0
+  rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.single_apply_self] at h0
   norm_num at h0
 
 end SharpnessCounterexamples

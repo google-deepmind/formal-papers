@@ -10,13 +10,12 @@ public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 
 import PaperLib.FieldTheory.Finite.QuadraticInvolution
-import Mathlib.NumberTheory.GaussSum
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.InformationTheory.Coding.CharacterSum
 import TauCeti.LinearAlgebra.Matrix.GaussSum
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Symmetric
-import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Quadric
 
@@ -26,28 +25,26 @@ import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Quadric
 General-rank theory of quadratic-form additive character sums over odd finite fields $F$ and prime
 fields $\mathbb{F}_p$ ($p \ne 2$), allowing degenerate symmetric matrices $H$:
 
-1. **Diagonalization & congruence invariance** (`\label{subsec:diag-gauss-sum-finite-field}`):
+1. **Diagonalization & congruence invariance**:
    rank invariance under congruence (`Matrix.rank_transpose_mul_mul_eq_of_isUnit`), arbitrary-rank
-   diagonalization Gauss sums, `(∑ t, ψ (t ^ 2)) ^ 2 = χ(-1) * #F ≠ 0`, and
-   `Matrix.IsSymm.diagQuadChar`.
-2. **Exact `ZMod p` evaluations** (`\label{subsec:quad-gauss-sum-zmod-prime}`):
+   diagonalization Gauss sums, `∑ t, ψ (t ^ 2) ≠ 0`, and `Matrix.IsSymm.diagQuadChar`.
+2. **Exact `ZMod p` evaluations**:
    evaluations of $\sum_x e_p(a\, x^\top H x)$ via `ZMod.quadGaussSum`, `legendreSym`,
    `Complex.I`, $p \equiv 1, 3 \pmod 4$, even/odd rank cases, and Euclidean norms.
-3. **Linear-shifted quadratic Gauss sums** (`\label{subsec:shifted-quad-gauss-sum}`):
+3. **Linear-shifted quadratic Gauss sums**:
    $(2 H y + b = 0) \vee (H z = 0 \land b \cdot z \ne 0)$ dichotomy, uniqueness of
    $\frac{1}{2} b \cdot y$, vanishing off $\mathrm{im}(2H)$, and completion-of-the-square on
    $\mathrm{im}(2H)$.
-4. **Punctured Galois sums** (`\label{subsec:punctured-galois-sums}`):
+4. **Punctured Galois sums**:
    `Matrix.puncturedQuadGaussSum` over $a \in (\mathbb{Z}/p\mathbb{Z})^\times$ across all
    parity/vanishing regimes plus odd-rank sign symmetry for linear families.
-5. **Affine-shift fiber counts** (`\label{subsec:affine-shift-fiber-counts}`):
+5. **Affine-shift fiber counts**:
    `Matrix.IsSymm.countAffineShift` across rank $0$, even positive rank, and odd rank, plus the
    complex exponential-sum fiber bridge over `ZMod p`.
 
 ## Main declarations
 
-- `FiniteField.sum_addChar_sq_eq_gaussSum`, `FiniteField.sum_addChar_sq_sq`,
-  `FiniteField.sum_addChar_sq_ne_zero`
+- `FiniteField.sum_addChar_sq_ne_zero`
 - `Matrix.rank_transpose_mul_mul_eq_of_isUnit`,
   `Matrix.rank_eq_card_filter_of_transpose_mul_mul_eq_diagonal`, `Matrix.IsSymm.diagQuadChar`,
   `Matrix.IsSymm.diagQuadChar_eq_of_transpose_mul_mul_eq_diagonal`,
@@ -73,6 +70,11 @@ fields $\mathbb{F}_p$ ($p \ne 2$), allowing degenerate symmetric matrices $H$:
   `Matrix.IsSymm.countAffineShift_of_rank_eq_two_mul_add_two`,
   `Matrix.IsSymm.countAffineShift_of_rank_eq_two_mul_add_one`,
   `Matrix.IsSymm.card_sum_stdAddChar_dotProduct_mulVec_add_dotProduct_eq`
+
+## References
+
+* Xiaogang Liu, Yuan Luo, *The weight distributions of some cyclic codes with three or four
+  nonzeros over F3*, arXiv:1302.0394 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -86,34 +88,13 @@ namespace FiniteField
 
 variable {F : Type*} [Field F] [Fintype F]
 
-/-- Over odd `F`, for primitive `ψ : AddChar F ℂ`, `∑ t : F, ψ (t ^ 2) = gaussSum χ ψ`. -/
-private theorem sum_addChar_sq_eq_gaussSum [DecidableEq F] (hF : ringChar F ≠ 2) {ψ : AddChar F ℂ}
-    (hψ : ψ.IsPrimitive) :
-    ∑ t : F, ψ (t ^ 2) =
-      gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom ℂ)) ψ := by
-  have hsum : ∑ a : F, ψ a = 0 := by simpa using AddChar.sum_mulShift 1 hψ
-  have hsq := TauCeti.sum_comp_mul_sq hF one_ne_zero ψ
-  simp only [one_mul, zsmul_eq_mul, Int.cast_add, Int.cast_one, add_mul, sum_add_distrib,
-    hsum, zero_add] at hsq
-  exact hsq
-
-/-- Over odd `F`, `(∑ t : F, ψ (t ^ 2)) ^ 2 = quadraticChar F (-1) * Fintype.card F`. -/
-theorem sum_addChar_sq_sq [DecidableEq F] (hF : ringChar F ≠ 2) {ψ : AddChar F ℂ}
-    (hψ : ψ.IsPrimitive) :
-    (∑ t : F, ψ (t ^ 2)) ^ 2 = (quadraticChar F (-1) : ℂ) * (Fintype.card F : ℂ) := by
-  rw [sum_addChar_sq_eq_gaussSum hF hψ]
-  let χ : MulChar F ℂ := (quadraticChar F).ringHomComp (Int.castRingHom ℂ)
-  have hχ₁ : χ ≠ 1 := by
-    obtain ⟨a, ha⟩ := quadraticChar_exists_neg_one' hF
-    refine MulChar.ne_one_iff.mpr ⟨a, ?_⟩; simp [χ, ha]; norm_num
-  simpa [χ] using gaussSum_sq hχ₁ ((quadraticChar_isQuadratic F).comp _) hψ
-
 /-- Over odd `F`, `∑ t : F, ψ (t ^ 2) ≠ 0` for any primitive `ψ : AddChar F ℂ`. -/
 theorem sum_addChar_sq_ne_zero (hF : ringChar F ≠ 2) {ψ : AddChar F ℂ} (hψ : ψ.IsPrimitive) :
     ∑ t : F, ψ (t ^ 2) ≠ 0 := by
   classical
   intro h0
-  have hsq := sum_addChar_sq_sq hF hψ; rw [h0, zero_pow two_ne_zero] at hsq
+  have hsq := TauCeti.quadraticExpSum_one_sq hF hψ.ne_one
+  rw [TauCeti.quadraticExpSum_one, h0, zero_pow two_ne_zero] at hsq
   have hneg1 : (quadraticChar F (-1) : ℂ) ≠ 0 := by
     rcases quadraticChar_dichotomy (neg_ne_zero.mpr (one_ne_zero (α := F))) with h | h <;> simp [h]
   exact (mul_ne_zero hneg1 (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)) hsq.symm
@@ -137,10 +118,10 @@ private lemma ringChar_ne_two_of_invertible {F : Type*} [Field F] [Invertible (2
 
 private lemma prod_coe_sort_filter_ne_zero {F ι : Type*} [Fintype ι]
     [CommMonoid F] (d : ι → F) (P : ι → Prop) [DecidablePred P] :
-    (∏ i : {i : ι // P i}, d i.1) = ∏ i ∈ Finset.univ.filter P, d i := by
+    (∏ i : {i : ι // P i}, d i.val) = ∏ i ∈ Finset.univ.filter P, d i := by
   let e : {i : ι // P i} ≃ ↥(Finset.univ.filter P) :=
     Equiv.subtypeEquivRight (by simp)
-  rw [Fintype.prod_equiv e (fun i ↦ d i.1) (fun i ↦ d i.1) (fun _ ↦ rfl)]
+  rw [Fintype.prod_equiv e (fun i ↦ d i.val) (fun i ↦ d i.val) (fun _ ↦ rfl)]
   exact Finset.prod_coe_sort (Finset.univ.filter P) d
 
 /-- **Rank preservation under congruence**: `(Pᵀ * H * P).rank = H.rank` when `IsUnit P`. -/
@@ -182,7 +163,7 @@ variable {F ι : Type*} [Field F] [Fintype F] [DecidableEq F] [Fintype ι] [Deci
 
 /-- **Arbitrary-rank quadratic Gauss sum via explicit congruence diagonalization.** -/
 theorem sum_addChar_dotProduct_mulVec_eq_of_transpose_mul_mul_eq_diagonal
-    {H : Matrix ι ι F} (hF : ringChar F ≠ 2) {P : Matrix ι ι F} {d : ι → F}
+    {H : Matrix ι ι F} {P : Matrix ι ι F} {d : ι → F}
     (hP : IsUnit P) (hdiag : Pᵀ * H * P = diagonal d)
     {R : Type*} [CommRing R] [IsDomain R] {ψ : AddChar F R} (hψ : ψ.IsPrimitive) :
     ∑ x : ι → F, ψ (x ⬝ᵥ H *ᵥ x) =
@@ -199,8 +180,9 @@ theorem sum_addChar_dotProduct_mulVec_eq_of_transpose_mul_mul_eq_diagonal
   have hnz : ∏ i ∈ S, ∑ y : F, ψ (d i * y ^ 2) =
       (quadraticChar F (∏ i ∈ S, d i) : R) * (∑ t : F, ψ (t ^ 2)) ^ H.rank := by
     have hterm : ∀ i ∈ S, ∑ y : F, ψ (d i * y ^ 2) =
-        (quadraticChar F (d i) : R) * ∑ t : F, ψ (t ^ 2) := fun i hi ↦
-      TauCeti.sum_addChar_mul_sq hF hψ (Finset.mem_filter.mp hi).2
+        (quadraticChar F (d i) : R) * ∑ t : F, ψ (t ^ 2) := fun i hi ↦ by
+      simpa only [TauCeti.quadraticExpSum_def, one_mul] using
+        TauCeti.quadraticExpSum_eq_quadraticChar_mul hψ.ne_one (Finset.mem_filter.mp hi).2
     rw [Finset.prod_congr rfl hterm, Finset.prod_mul_distrib, Finset.prod_const, hS,
       ← Int.cast_prod, ← map_prod]
   have hz : ∏ i ∈ Finset.univ.filter (fun i ↦ ¬ d i ≠ 0), ∑ y : F, ψ (d i * y ^ 2) =
@@ -217,14 +199,14 @@ theorem sum_addChar_dotProduct_mulVec_eq_of_transpose_mul_mul_eq_diagonal
 
 /-- **Arbitrary-rank quadratic Gauss sum via right-transpose diagonalization**. -/
 theorem sum_addChar_dotProduct_mulVec_eq_of_mul_mul_transpose_eq_diagonal
-    {H : Matrix ι ι F} (hF : ringChar F ≠ 2) {M : Matrix ι ι F} {d : ι → F}
+    {H : Matrix ι ι F} {M : Matrix ι ι F} {d : ι → F}
     (hM : IsUnit M) (hdiag : M * H * Mᵀ = diagonal d)
     {R : Type*} [CommRing R] [IsDomain R] {ψ : AddChar F R} (hψ : ψ.IsPrimitive) :
     ∑ x : ι → F, ψ (x ⬝ᵥ H *ᵥ x) =
       (quadraticChar F (∏ i ∈ Finset.univ.filter (fun i ↦ d i ≠ 0), d i) : R) *
         (Fintype.card F : R) ^ (Fintype.card ι - H.rank) *
         (∑ t : F, ψ (t ^ 2)) ^ H.rank :=
-  sum_addChar_dotProduct_mulVec_eq_of_transpose_mul_mul_eq_diagonal hF
+  sum_addChar_dotProduct_mulVec_eq_of_transpose_mul_mul_eq_diagonal
     ((isUnit_transpose_iff M).mpr hM) (by simpa only [transpose_transpose] using hdiag) hψ
 
 /-- **Congruence invariance of the nonzero-diagonal quadratic character.** -/
@@ -236,9 +218,9 @@ theorem quadraticChar_prod_filter_ne_zero_eq_of_diagonal {H : Matrix ι ι F}
       quadraticChar F (∏ i ∈ Finset.univ.filter (fun i ↦ d₂ i ≠ 0), d₂ i) := by
   let ψ := AddChar.FiniteField.stdAddChar F
   have hψ : ψ.IsPrimitive := AddChar.FiniteField.isPrimitive_stdAddChar F
-  have heq := (sum_addChar_dotProduct_mulVec_eq_of_transpose_mul_mul_eq_diagonal hF hP₁ hdiag₁ hψ
+  have heq := (sum_addChar_dotProduct_mulVec_eq_of_transpose_mul_mul_eq_diagonal hP₁ hdiag₁ hψ
     ).symm.trans (sum_addChar_dotProduct_mulVec_eq_of_transpose_mul_mul_eq_diagonal
-      hF hP₂ hdiag₂ hψ)
+      hP₂ hdiag₂ hψ)
   have hmul : (Fintype.card F : ℂ) ^ (Fintype.card ι - H.rank) *
       (∑ t : F, ψ (t ^ 2)) ^ H.rank ≠ 0 :=
     mul_ne_zero (pow_ne_zero _ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero))
@@ -365,8 +347,7 @@ theorem sum_addChar_dotProduct_mulVec_eq_diagQuadChar_mul [Invertible (2 : F)]
       (hH.diagQuadChar : R) * (Fintype.card F : R) ^ (Fintype.card ι - H.rank) *
         (∑ t : F, ψ (t ^ 2)) ^ H.rank := by
   obtain ⟨P, d, hP, hdiag⟩ := Matrix.IsSymm.exists_isUnit_transpose_mul_mul_eq_diagonal hH
-  rw [sum_addChar_dotProduct_mulVec_eq_of_transpose_mul_mul_eq_diagonal
-      (ringChar_ne_two_of_invertible (F := F)) hP hdiag hψ,
+  rw [sum_addChar_dotProduct_mulVec_eq_of_transpose_mul_mul_eq_diagonal hP hdiag hψ,
     hH.diagQuadChar_eq_of_transpose_mul_mul_eq_diagonal hP hdiag]
 
 end FiniteFieldDiagonal
@@ -388,10 +369,11 @@ theorem quadraticChar_val_eq_legendreSym (p : ℕ) [Fact p.Prime] (a : ZMod p) :
 /-- Over `ZMod p` with `p ≠ 2`, `(ZMod.quadGaussSum 1 p) ^ 2 = (legendreSym p (-1) : ℂ) * p`. -/
 theorem quadGaussSum_one_sq {p : ℕ} [Fact p.Prime] (hp : p ≠ 2) :
     quadGaussSum 1 p ^ 2 = (legendreSym p (-1) : ℂ) * (p : ℂ) := by
-  have h1 : quadGaussSum 1 p = ∑ t : ZMod p, stdAddChar (t ^ 2) := by
+  have h1 : quadGaussSum 1 p = TauCeti.quadraticExpSum (stdAddChar : AddChar (ZMod p) ℂ) 1 := by
+    rw [TauCeti.quadraticExpSum_one]
     simpa using quadGaussSum_eq_sum_stdAddChar 1 p
   have hF : ringChar (ZMod p) ≠ 2 := by rwa [ZMod.ringChar_zmod_n]
-  rw [h1, FiniteField.sum_addChar_sq_sq hF (isPrimitive_stdAddChar p), ZMod.card]
+  rw [h1, TauCeti.quadraticExpSum_one_sq hF (isPrimitive_stdAddChar p).ne_one, ZMod.card]
   congr 2; rw [legendreSym]; simp
 
 end ZMod
@@ -404,10 +386,6 @@ variable {p : ℕ} [Fact p.Prime] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 private lemma zmod_two_ne_zero (hp : p ≠ 2) : ringChar (ZMod p) ≠ 2 := by rwa [ZMod.ringChar_zmod_n]
 
-omit [DecidableEq ι] in
-private lemma rank_smul_ne_zero {F : Type*} [Field F] {H : Matrix ι ι F} {a : F} (ha : a ≠ 0) :
-    (a • H).rank = H.rank := rank_smul_of_mem_nonZeroDivisors H ha.isUnit.mem_nonZeroDivisors
-
 /-- **General `ZMod p` quadratic Gauss sum (`diagQuadChar` form)** via `ZMod.quadGaussSum 1 p`. -/
 theorem sum_stdAddChar_dotProduct_mulVec_eq_quadGaussSum [Invertible (2 : ZMod p)]
     {H : Matrix ι ι (ZMod p)} (hH : H.IsSymm) {a : ZMod p} (ha : a ≠ 0) :
@@ -418,7 +396,8 @@ theorem sum_stdAddChar_dotProduct_mulVec_eq_quadGaussSum [Invertible (2 : ZMod p
     rw [smul_mulVec, dotProduct_smul, smul_eq_mul]
   simp_rw [h1]
   rw [(hH.smul a).sum_addChar_dotProduct_mulVec_eq_diagQuadChar_mul (ZMod.isPrimitive_stdAddChar p),
-    hH.diagQuadChar_smul ha, rank_smul_ne_zero ha, ZMod.card, Int.cast_mul, Int.cast_pow,
+    hH.diagQuadChar_smul ha, rank_smul_of_mem_nonZeroDivisors H ha.isUnit.mem_nonZeroDivisors,
+    ZMod.card, Int.cast_mul, Int.cast_pow,
     show ZMod.quadGaussSum 1 p = ∑ t : ZMod p, ZMod.stdAddChar (t ^ 2) by
       simpa using ZMod.quadGaussSum_eq_sum_stdAddChar 1 p]
 
@@ -907,7 +886,7 @@ theorem card_rank_eq_and_sum_stdAddChar_eq_neg_of_action (hp : p ≠ 2) {W : Typ
       ∑ x : ι → ZMod p, ZMod.stdAddChar (x ⬝ᵥ f (act u w) *ᵥ x) =
         -∑ x : ι → ZMod p, ZMod.stdAddChar (x ⬝ᵥ f w *ᵥ x)) := fun w ↦ by
     rw [hact u w]
-    refine ⟨rank_smul_ne_zero u.ne_zero, fun hwr ↦ ?_⟩
+    refine ⟨rank_smul_of_mem_nonZeroDivisors (f w) u.isUnit.mem_nonZeroDivisors, fun hwr ↦ ?_⟩
     have hmul : ∀ x : ι → ZMod p,
         x ⬝ᵥ ((u : ZMod p) • f w) *ᵥ x = (u : ZMod p) * (x ⬝ᵥ f w *ᵥ x) := fun x ↦ by
       rw [smul_mulVec, dotProduct_smul, smul_eq_mul]
@@ -1216,7 +1195,7 @@ theorem card_not_exists_two_smul_mulVec_add_eq_zero (hF : ringChar F ≠ 2) (H :
       rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
       exact congrArg Finset.card (Finset.ext fun b ↦ by simp [heq b])
     rw [h1, Matrix.natCard_range_mulVec_eq_pow_rank, Nat.card_eq_fintype_card,
-      rank_smul_ne_zero hm2]
+      rank_smul_of_mem_nonZeroDivisors H hm2.isUnit.mem_nonZeroDivisors]
   have hadd := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (ι → F)))
     (p := fun b ↦ ∃ y : ι → F, (2 : F) • (H *ᵥ y) + b = 0)
   rw [Finset.card_univ, Fintype.card_fun, hsol_card] at hadd; omega
@@ -1225,7 +1204,7 @@ private theorem countAffineShift_eq_card_diagonal_filter (hF : ringChar F ≠ 2)
     {H : Matrix ι ι F} (hH : H.IsSymm) {P : Matrix ι ι F} {d : ι → F}
     (hP : IsUnit P) (hdiag : Pᵀ * H * P = diagonal d) (c : F) :
     countAffineShift H c =
-      #{u : {i : ι // d i ≠ 0} → F | ∑ i : {i : ι // d i ≠ 0}, d i.1 * u i ^ 2 = -c} := by
+      #{u : {i : ι // d i ≠ 0} → F | ∑ i : {i : ι // d i ≠ 0}, d i.val * u i ^ 2 = -c} := by
   classical
   rw [countAffineShift_def]
   have h2 : (2 : F) ≠ 0 := Ring.two_ne_zero hF
@@ -1237,7 +1216,7 @@ private theorem countAffineShift_eq_card_diagonal_filter (hF : ringChar F ≠ 2)
   let φ : ({i : ι // d i ≠ 0} → F) → (ι → F) := fun u ↦ (Pᵀ)⁻¹ *ᵥ b'_of u
   have hφ_mem : ∀ u : {i : ι // d i ≠ 0} → F,
       (∃ y : ι → F, (2 : F) • (H *ᵥ y) + φ u = 0 ∧ (2 : F)⁻¹ * (φ u ⬝ᵥ y) = c) ↔
-        ∑ i : {i : ι // d i ≠ 0}, d i.1 * u i ^ 2 = -c := fun u ↦ by
+        ∑ i : {i : ι // d i ≠ 0}, d i.val * u i ^ 2 = -c := fun u ↦ by
     let w : ι → F := fun i ↦ if hi : d i ≠ 0 then u ⟨i, hi⟩ else 0
     let y₀ : ι → F := P *ᵥ w
     have hy₀ : (2 : F) • (H *ᵥ y₀) + φ u = 0 := by
@@ -1247,21 +1226,21 @@ private theorem countAffineShift_eq_card_diagonal_filter (hF : ringChar F ≠ 2)
       ext i; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, mulVec_diagonal, Pi.zero_apply,
         b'_of, w]
       split_ifs with hi <;> [ring; simp]
-    have hconst : (2 : F)⁻¹ * (φ u ⬝ᵥ y₀) = -∑ i : {i : ι // d i ≠ 0}, d i.1 * u i ^ 2 := by
+    have hconst : (2 : F)⁻¹ * (φ u ⬝ᵥ y₀) = -∑ i : {i : ι // d i ≠ 0}, d i.val * u i ^ 2 := by
       have hdot : φ u ⬝ᵥ y₀ = b'_of u ⬝ᵥ w := by
         dsimp only [φ, y₀]
         rw [dotProduct_mulVec, ← mulVec_transpose, mulVec_mulVec, mul_nonsing_inv _ hPt_det,
           one_mulVec]
       rw [hdot, dotProduct]
       have hsum_eq : ∑ i : ι, b'_of u i * w i =
-          -2 * ∑ i : {i : ι // d i ≠ 0}, d i.1 * u i ^ 2 := by
+          -2 * ∑ i : {i : ι // d i ≠ 0}, d i.val * u i ^ 2 := by
         have h1 : ∀ i : ι, b'_of u i * w i =
             if hi : d i ≠ 0 then -2 * (d i * u ⟨i, hi⟩ ^ 2) else 0 := fun i ↦ by
           dsimp only [b'_of, w]; split_ifs with hi <;> [ring; simp]
         simp_rw [h1, Finset.sum_dite, Finset.sum_const_zero, add_zero, Finset.mul_sum]
         let e : ↥(Finset.univ.filter fun i : ι ↦ d i ≠ 0) ≃ {i : ι // d i ≠ 0} :=
           (Equiv.subtypeEquivRight (by simp)).symm
-        exact Fintype.sum_equiv e _ (fun i ↦ -2 * (d i.1 * u i ^ 2)) (fun _ ↦ rfl)
+        exact Fintype.sum_equiv e _ (fun i ↦ -2 * (d i.val * u i ^ 2)) (fun _ ↦ rfl)
       rw [hsum_eq, ← mul_assoc, mul_neg, inv_mul_cancel₀ h2, neg_one_mul]
     constructor
     · rintro ⟨y, hy, hyc⟩
@@ -1281,7 +1260,7 @@ private theorem countAffineShift_eq_card_diagonal_filter (hF : ringChar F ≠ 2)
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb
     rcases hb with ⟨y, hy, hyc⟩
     let w : ι → F := P⁻¹ *ᵥ y
-    let u : {i : ι // d i ≠ 0} → F := fun i ↦ w i.1
+    let u : {i : ι // d i ≠ 0} → F := fun i ↦ w i.val
     have hPt_b : Pᵀ *ᵥ b = b'_of u := by
       have hy_tr := congrArg Pᵀ.mulVec hy
       rw [mulVec_zero, mulVec_add, mulVec_smul] at hy_tr
@@ -1329,7 +1308,7 @@ theorem countAffineShift_of_rank_eq_two_mul_add_two_of_diagonal (hF : ringChar F
   rw [countAffineShift_eq_card_diagonal_filter hF hH hP hdiag c]
   have hcard : Fintype.card {i : ι // d i ≠ 0} = 2 * k + 2 := by
     rw [Fintype.card_subtype, rank_eq_card_filter_of_transpose_mul_mul_eq_diagonal hP hdiag, hr]
-  rw [TauCeti.card_sum_mul_sq_eq_of_card_eq_two_mul_add_two hF hcard (fun i ↦ i.2) (-c),
+  rw [TauCeti.card_sum_mul_sq_eq_of_card_eq_two_mul_add_two hF hcard (fun i ↦ i.property) (-c),
     prod_coe_sort_filter_ne_zero d (fun i ↦ d i ≠ 0), hr]
   simp only [show 2 * k + 2 - 1 = 2 * k + 1 by omega, show (2 * k + 2) / 2 = k + 1 by omega,
     show k + 1 - 1 = k by omega, neg_eq_zero]
@@ -1360,7 +1339,7 @@ theorem countAffineShift_of_rank_eq_two_mul_add_one_of_diagonal (hF : ringChar F
   rw [countAffineShift_eq_card_diagonal_filter hF hH hP hdiag c]
   have hcard : Fintype.card {i : ι // d i ≠ 0} = 2 * k + 1 := by
     rw [Fintype.card_subtype, rank_eq_card_filter_of_transpose_mul_mul_eq_diagonal hP hdiag, hr]
-  rw [TauCeti.card_sum_mul_sq_eq_of_card_eq_two_mul_add_one hF hcard (fun i ↦ i.2) (-c),
+  rw [TauCeti.card_sum_mul_sq_eq_of_card_eq_two_mul_add_one hF hcard (fun i ↦ i.property) (-c),
     prod_coe_sort_filter_ne_zero d (fun i ↦ d i ≠ 0), hr]
   simp only [show 2 * k + 1 - 1 = 2 * k by omega, show 2 * k / 2 = k by omega]
 

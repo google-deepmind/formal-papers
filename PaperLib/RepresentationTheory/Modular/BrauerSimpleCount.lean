@@ -20,7 +20,8 @@ import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Jacobson.Semiprimary
 import Mathlib.RingTheory.SimpleRing.Matrix
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.Algebra.Module.Projective.Reduction
+import TauCeti.Algebra.Module.Projective.Reduction.Basic
+import TauCeti.Algebra.Module.Projective.Reduction.Lift
 import TauCeti.Algebra.Module.Projective.Top
 import TauCeti.Algebra.Module.ProjectiveCover.Existence
 import TauCeti.Algebra.Module.ProjectiveCover.Simple
@@ -52,6 +53,11 @@ representation theory (Serre, *Linear Representations of Finite Groups*, §§14.
    is projective, and every subquotient $S$ of $V$ gives a retract $S \otimes P$ of $V \otimes P$.
 6. **Concrete modular witness**: $S_3$ in char $2$ over `AlgebraicClosure (ZMod 2)` has $2$
    $2$-regular classes, $2$ simple classes, and $2$ PIM classes.
+
+## References
+
+* Nate Harman, Christopher Ryba, *A Tensor-Cube Version of the Saxl Conjecture*,
+  arXiv:2206.13769 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,8 +78,7 @@ private lemma list_prod_sub_rotate_mem (l : List A) (r : ℕ) :
   have h1 : ∀ t : List A, t.prod - (t.rotate 1).prod ∈ TauCeti.commutatorSubmodule k A
     | [] => by simp
     | x :: xs => by
-      simpa [List.rotate_cons_succ, List.rotate_zero, List.prod_cons, List.prod_append] using
-        TauCeti.mul_sub_mul_mem_commutatorSubmodule k A x xs.prod
+      simp [List.rotate_cons_succ, List.rotate_zero, List.prod_cons, List.prod_append]
   induction r with
   | zero => simp
   | succ r ih =>
@@ -309,7 +314,7 @@ theorem jacobson_le_pCommRadical [IsSemiprimaryRing A] :
 /-- Pulling back `pCommRadical` along a surjective algebra map with nilpotent kernel. -/
 theorem comap_pCommRadical_of_surjective_nilpotent_ker {B : Type w} [Ring B] [Algebra k B]
     (q : A →ₐ[k] B) (hq : Function.Surjective q)
-    (hker : ∃ N : ℕ, ∀ y ∈ RingHom.ker q, y ^ N = 0) :
+    (hker : ∃ N : ℕ, ∀ y ∈ RingHom.ker q.toRingHom, y ^ N = 0) :
     (pCommRadical k p B).comap q.toLinearMap = pCommRadical k p A := by
   ext x; simp only [Submodule.mem_comap, AlgHom.toLinearMap_apply, mem_pCommRadical_iff]
   refine ⟨fun ⟨m, hqm⟩ ↦ ?_, fun ⟨m, hxm⟩ ↦
@@ -324,7 +329,7 @@ theorem comap_pCommRadical_of_surjective_nilpotent_ker {B : Type w} [Ring B] [Al
     rw [Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq]
     exact ⟨a₁ * a₂ - a₂ * a₁, TauCeti.mul_sub_mul_mem_commutatorSubmodule k A a₁ a₂, by simp⟩
   rw [← hmap_comm] at hqm; obtain ⟨c, hc, hqc⟩ := hqm; obtain ⟨N, hN⟩ := hker
-  have hyker : x ^ (p ^ m) - c ∈ RingHom.ker q := by
+  have hyker : x ^ (p ^ m) - c ∈ RingHom.ker q.toRingHom := by
     rw [RingHom.mem_ker, map_sub, map_pow]; exact sub_eq_zero.mpr hqc.symm
   have hy0 : (x ^ (p ^ m) - c) ^ (p ^ N) = 0 :=
     pow_prime_pow_eq_zero_of_pow_eq_zero (p := p) (hN _ hyker)
@@ -338,7 +343,7 @@ theorem comap_pCommRadical_of_surjective_nilpotent_ker {B : Type w} [Ring B] [Al
 /-- Surjective algebra maps with nilpotent kernel induce equivalences on `A ⧸ pCommRadical`. -/
 noncomputable def quotientPCommRadicalEquivOfSurjective {B : Type w} [Ring B] [Algebra k B]
     (q : A →ₐ[k] B) (hq : Function.Surjective q)
-    (hker : ∃ N : ℕ, ∀ y ∈ RingHom.ker q, y ^ N = 0) :
+    (hker : ∃ N : ℕ, ∀ y ∈ RingHom.ker q.toRingHom, y ^ N = 0) :
     (A ⧸ pCommRadical k p A) ≃ₗ[k] (B ⧸ pCommRadical k p B) := by
   have hcomap := comap_pCommRadical_of_surjective_nilpotent_ker (k := k) (p := p) q hq hker
   refine LinearEquiv.ofBijective
@@ -457,11 +462,11 @@ theorem finrank_quotient_pCommRadical_eq_card_simpleSubmoduleClasses
   let q : A →ₐ[k] A ⧸ Ring.jacobson A := Ideal.Quotient.mkₐ k (Ring.jacobson A)
   have hq : Function.Surjective q := Ideal.Quotient.mkₐ_surjective k (Ring.jacobson A)
   have : FiniteDimensional k (A ⧸ Ring.jacobson A) := Module.Finite.of_surjective q.toLinearMap hq
-  have hker : ∃ N : ℕ, ∀ y ∈ RingHom.ker q, y ^ N = 0 := by
+  have hker : ∃ N : ℕ, ∀ y ∈ RingHom.ker q.toRingHom, y ^ N = 0 := by
     obtain ⟨N, hN⟩ := IsSemiprimaryRing.isNilpotent (R := A)
     exact ⟨N, fun y hy ↦ Ideal.mem_bot.mp (by
       rw [← Ideal.zero_eq_bot, ← hN]
-      exact Ideal.pow_mem_pow (Ideal.Quotient.eq_zero_iff_mem.mp (by simpa [q] using hy)) N)⟩
+      exact Ideal.pow_mem_pow (by simpa [q] using hy) N)⟩
   let e1 := quotientPCommRadicalEquivOfSurjective (k := k) (p := p) q hq hker
   let W := IsSemisimpleRing.splitWedderburnAlgebraPresentation k (A ⧸ Ring.jacobson A)
   let B := ∀ i : Fin W.blockCount, Matrix (Fin (W.degree i)) (Fin (W.degree i)) k
@@ -610,13 +615,14 @@ section GroupAlgebraPrimeFinite
 variable {k : Type u} {p : ℕ} {G : Type v} [CommRing k] [Fact p.Prime] [Group G] [Finite G]
 
 private lemma pFreeClass_of_mk_eq {d : PRegularConjClasses p G} {s : G}
-    (hs : ConjClasses.mk s = d.1) : pFreeClass p s = d := by
-  have hreg : MonoidAlgebra.IsPRegularElem p s := (isPRegularConjClass_mk_iff p s).mp (hs ▸ d.2)
+    (hs : ConjClasses.mk s = d.val) : pFreeClass p s = d := by
+  have hreg : MonoidAlgebra.IsPRegularElem p s :=
+    (isPRegularConjClass_mk_iff p s).mp (hs ▸ d.property)
   have hself : TauCeti.pFreePart p s = s :=
     (TauCeti.eq_pFreePart Fact.out (Commute.one_right s) (mul_one s)
       ((MonoidAlgebra.isPRegularElem_of_prime_iff Fact.out s).mp hreg).2
       (show orderOf (1 : G) = p ^ 0 by simp)).symm
-  exact Subtype.ext <| by change ConjClasses.mk (TauCeti.pFreePart p s) = d.1; rw [hself, hs]
+  exact Subtype.ext <| by change ConjClasses.mk (TauCeti.pFreePart p s) = d.val; rw [hself, hs]
 
 omit [Fact p.Prime] in
 private lemma pFreeClass_pow_eq {g : G} {m : ℕ} (hm : (Nat.card G).factorization p ≤ m) :
@@ -663,8 +669,8 @@ private lemma mk_pow_prime_pow_eq_iff {g₁ g₂ : G} {m : ℕ}
   rw [pFreeClass_pow_eq (g := g₁) hm, pFreeClass_pow_eq (g := g₂) hm,
     ConjClasses.mk_eq_mk_iff_isConj, ConjClasses.mk_eq_mk_iff_isConj]
   exact ⟨fun h ↦ isConj_of_pow_prime_pow_isConj
-      ((isPRegularConjClass_mk_iff p _).mp (pFreeClass p g₁).2)
-      ((isPRegularConjClass_mk_iff p _).mp (pFreeClass p g₂).2) h,
+      ((isPRegularConjClass_mk_iff p _).mp (pFreeClass p g₁).property)
+      ((isPRegularConjClass_mk_iff p _).mp (pFreeClass p g₂).property) h,
     fun h ↦ let ⟨u, hu⟩ := isConj_iff.mp h; isConj_iff.mpr ⟨u, by rw [← conj_pow, hu]⟩⟩
 
 @[simp, grind =] theorem pFreeClassMap_single_self (g : G) (r : k) :
@@ -681,7 +687,7 @@ theorem pFreeClassMap_surjective : Function.Surjective (pFreeClassMap k p G) := 
   classical
   have : Fintype G := Fintype.ofFinite G
   have : Fintype (PRegularConjClasses p G) := Fintype.ofFinite _
-  intro f; choose rep hrep using fun c : PRegularConjClasses p G ↦ ConjClasses.exists_rep c.1
+  intro f; choose rep hrep using fun c : PRegularConjClasses p G ↦ ConjClasses.exists_rep c.val
   refine ⟨∑ c : PRegularConjClasses p G, MonoidAlgebra.single (rep c) (f c), funext fun d ↦ ?_⟩
   rw [map_sum, Finset.sum_apply]
   have hterm (c : PRegularConjClasses p G) :
@@ -736,7 +742,7 @@ theorem ker_pFreeClassMap : LinearMap.ker (pFreeClassMap k p G) = pCommRadical k
       · simp [pFreeClassMap_single_of_ne hd, hd]
     have hpow0 : (0 : k) ^ (p ^ m) = 0 := zero_pow (pow_ne_zero m (Fact.out : p.Prime).ne_zero)
     refine ⟨fun h0 ↦ ?_, fun h0 ↦ ?_⟩
-    · ext d; obtain ⟨s, hs⟩ := ConjClasses.exists_rep d.1
+    · ext d; obtain ⟨s, hs⟩ := ConjClasses.exists_rep d.val
       have hfib : Finset.univ.filter (fun g : G ↦ ConjClasses.mk (g ^ (p ^ m)) =
           ConjClasses.mk (s ^ (p ^ m))) =
           Finset.univ.filter (fun g : G ↦ pFreeClass p g = d) := by
@@ -1155,7 +1161,7 @@ noncomputable def simpleClassesEquivQuotientJacobson :
       have : Module.Finite k I :=
         Module.Finite.of_injective (I.subtype.restrictScalars k) I.injective_subtype
       have htorI : Module.IsTorsionBySet k[G] I J := fun x ⟨r, hr⟩ ↦ Subtype.ext <| by
-        change Ideal.Quotient.mk J r * x.1 = 0
+        change Ideal.Quotient.mk J r * x.val = 0
         rw [Ideal.Quotient.eq_zero_iff_mem.mpr hr, zero_mul]
       have : IsSimpleModule k[G] I := by
         have hmod : htorI.module = (inferInstance : Module Rbar I) := by
@@ -1307,24 +1313,24 @@ theorem exists_simple_retract_tensor_left (P P' : FDRep k G) [Projective P] [Non
     IsSimpleModule.congr (W.asModuleEquivAsSubmodule.trans (LinearEquiv.ofEq _ _ hWsub))
   have : Simple X := simple_of_isSimpleModule
   let evLin : (P ⊗ X : FDRep k G) →ₗ[k] S := TensorProduct.lift
-    { toFun := fun v ↦ ⟨⟨fun f ↦ f.1 v, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
-      map_add' := fun v₁ v₂ ↦ LinearMap.ext fun f ↦ f.1.map_add v₁ v₂
-      map_smul' := fun c v ↦ LinearMap.ext fun f ↦ f.1.map_smul c v }
+    { toFun := fun v ↦ ⟨⟨fun f ↦ f.val v, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+      map_add' := fun v₁ v₂ ↦ LinearMap.ext fun f ↦ f.val.map_add v₁ v₂
+      map_smul' := fun c v ↦ LinearMap.ext fun f ↦ f.val.map_smul c v }
   let ev : P ⊗ X ⟶ S :=
     { hom := FGModuleCat.ofHom evLin
       comm := fun g ↦ FGModuleCat.hom_ext <| TensorProduct.ext' fun v f ↦ by
         change evLin ((P ⊗ X).ρ g (TensorProduct.tmul k v f)) =
           S.ρ g (evLin (TensorProduct.tmul k v f))
         rw [FDRep.tensor_ρ, TensorProduct.map_tmul]
-        change S.ρ g (f.1 (P.ρ g⁻¹ (P.ρ g v))) = S.ρ g (f.1 v)
+        change S.ρ g (f.val (P.ρ g⁻¹ (P.ρ g v))) = S.ρ g (f.val v)
         rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self] }
   have hev_ne : ev ≠ 0 := by
     have : Nontrivial X := nontrivial_of_simple X; obtain ⟨f, hf⟩ := exists_ne (0 : X)
-    obtain ⟨v, hv⟩ : ∃ v : P, f.1 v ≠ 0 := by
+    obtain ⟨v, hv⟩ : ∃ v : P, f.val v ≠ 0 := by
       by_contra h; push Not at h; exact hf (Subtype.ext (LinearMap.ext h))
     intro hev0
     have h0 := congrArg (fun φ : P ⊗ X ⟶ S ↦ φ.hom.hom.hom (TensorProduct.tmul k v f)) hev0
-    change f.1 v = 0 at h0; exact hv h0
+    change f.val v = 0 at h0; exact hv h0
   have hev_surj : Function.Surjective (asModuleLinearMap ev) := by
     rw [← LinearMap.range_eq_top]
     exact (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun hbot ↦ hev_ne
@@ -1445,9 +1451,9 @@ theorem card_pRegularConjClasses_perm_fin_three_two :
     obtain ⟨u, hu⟩ := isConj_iff.mp (ConjClasses.mk_eq_mk_iff_isConj.mp (congrArg Subtype.val h))
     exact (by decide : (1 : Equiv.Perm (Fin 3)) ≠ σ) (by simpa using hu)
   have hmem (c : PRegularConjClasses 2 (Equiv.Perm (Fin 3))) : c = c₁ ∨ c = c₂ := by
-    obtain ⟨g, hg⟩ := ConjClasses.exists_rep c.1
+    obtain ⟨g, hg⟩ := ConjClasses.exists_rep c.val
     have hreg : ¬ 2 ∣ orderOf g := ((MonoidAlgebra.isPRegularElem_of_prime_iff Nat.prime_two _).mp
-      ((isPRegularConjClass_mk_iff 2 _).mp (hg ▸ c.2))).2
+      ((isPRegularConjClass_mk_iff 2 _).mp (hg ▸ c.property))).2
     rcases (by decide : ∀ x : Equiv.Perm (Fin 3), x = 1 ∨ x = σ ∨ x = σ⁻¹ ∨ x ^ 2 = 1) g with
       rfl | rfl | rfl | hsq
     · exact Or.inl (Subtype.ext hg.symm)

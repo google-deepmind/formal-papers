@@ -45,6 +45,11 @@ theorem across locally Lipschitz hyperplane graphs and countable constant-gradie
   `Convex.convexOn_piecewiseQuadLin`, `Convex.contDiff_one_piecewiseQuadLin`,
   `Convex.luo_convex_extension_witness_prod`, `Convex.not_monotoneOn_step_jump`,
   `Convex.not_monotoneOn_neg_id`
+
+## References
+
+* Xu Xu, *Deformation of discrete conformal structures on surfaces*, arXiv:2312.02484 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -361,7 +366,8 @@ private lemma segmentPotential_quad_of_locally_hasFDerivAt [CompleteSpace G] {Ω
   let Φ : ℝ × ℝ → E := fun q ↦
     (1 - q.2) • ((1 - q.1) • p₀₀ + q.1 • p₁₀) + q.2 • ((1 - q.1) • p₀₁ + q.1 • p₁₁)
   choose B_fn hB_open hB_conv hB_mem hB_sub F_fn hF_deriv using
-    fun q : Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 ↦ hloc (Φ q) (hrect q.1.1 q.2.1 q.1.2 q.2.2)
+    fun q : Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 ↦ hloc (Φ q)
+      (hrect q.val.1 q.property.1 q.val.2 q.property.2)
   obtain ⟨δ, hδ, hleb⟩ := lebesgue_number_lemma_of_metric (isCompact_Icc.prod isCompact_Icc)
     (fun q ↦ (hB_open q).preimage (by fun_prop : Continuous Φ))
     (fun p hp ↦ mem_iUnion.mpr ⟨⟨p, hp⟩, hB_mem ⟨p, hp⟩⟩)
@@ -689,8 +695,10 @@ private lemma graph_trace_diff_eq (hW_open : IsOpen W) (hP_idem : ∀ z : E, P (
   set ε_u : ℝ := ε₀ / (3 * C_tot); have hε_u : 0 < ε_u := by positivity
   have hex_r : ∀ s : Icc (0 : ℝ) 1, ∃ rg > 0, ∀ z, dist z (γ_gr s) < rg → ‖g z - c₀‖ < ε_u := by
     intro s; obtain ⟨rg, hrg, hbg⟩ := Metric.continuousAt_iff.mp
-      (hg_cont.continuousAt (hW_open.mem_nhds (hU_cyl_sub_W (hγ_gr_cyl s s.2)))) ε_u hε_u
-    exact ⟨rg, hrg, fun z hz ↦ by have hd := hbg hz; rwa [hg_on_gr s s.2, dist_eq_norm] at hd⟩
+      (hg_cont.continuousAt (hW_open.mem_nhds (hU_cyl_sub_W (hγ_gr_cyl s s.property)))) ε_u hε_u
+    refine ⟨rg, hrg, fun z hz ↦ ?_⟩
+    have hd := hbg hz
+    rwa [hg_on_gr s s.property, dist_eq_norm] at hd
   choose r_gr hr_gr_pos hr_gr_spec using hex_r
   obtain ⟨r_u, hr_u, hleb_gr⟩ := lebesgue_number_lemma_of_metric
     (isCompact_Icc.image_of_continuousOn hγ_gr_cont)
@@ -1305,7 +1313,7 @@ private lemma convexOn_half_sq : ConvexOn ℝ Set.univ (fun y : ℝ ↦ y ^ 2 / 
 
 private lemma continuousOn_relu_oneForm :
     ContinuousOn (fun y : ℝ ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (max y 0)) Set.univ :=
-  ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ 1).continuous.comp
+  ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ 1).continuous.comp
     (continuous_id.max continuous_const)).continuousOn
 
 /-- `piecewiseQuadLin` coincides with the `segmentPotential` of `x ↦ (1 : ℝ →L[ℝ] ℝ).smulRight

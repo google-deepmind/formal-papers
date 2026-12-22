@@ -4,6 +4,7 @@ public import PaperLib.Probability.Copula.Measure
 public import PaperLib.Probability.Copula.Multivariate.Basic
 
 import PaperLib.Probability.Copula.Multivariate.Calculus
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.MeasureTheory.Measure.Prokhorov
 
 /-!
@@ -60,6 +61,12 @@ one-dimensional marginals.
   `ProbabilityTheory.multivariateSklarCopula_map_pi_map`,
   `ProbabilityTheory.measureReal_Iic_dirac_eq_copula_cdfUnit`: multivariate Sklar representation,
   uniqueness, strict monotone invariance, and atomic non-uniqueness witness.
+
+## References
+
+* Enrique de Amo, David García-Fernández, José Juan Quesada-Molina, Manuel Úbeda-Flores,
+  *Modeling directional monotonicity with copulas*, arXiv:2501.03350 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -136,7 +143,7 @@ theorem hyperrectVol_zero_left {d : ℕ} (C : MultivariateCopula d) (u : Fin d �
   have hzero : ∑ S ∈ Finset.univ.erase (∅ : Finset (Fin d)),
       (-1 : ℝ) ^ S.card * C (boxVertex 0 u S) = 0 := by
     refine Finset.sum_eq_zero fun S hS ↦ ?_
-    obtain ⟨i, hiS⟩ := Finset.nonempty_iff_ne_empty.mpr (Finset.ne_of_mem_erase hS)
+    obtain ⟨i, hiS⟩ := Finset.ne_empty_iff_nonempty.mp (Finset.ne_of_mem_erase hS)
     rw [C.map_eq_zero_of_apply_eq_zero (i := i) (by simp [boxVertex_apply, hiS]), mul_zero]
   rw [hzero, add_zero, Finset.card_empty, pow_zero, one_mul, boxVertex_empty]
 
@@ -445,9 +452,9 @@ private def upperTent {d : ℕ} (u : Fin d → unitInterval) (r : ℕ) :
   toFun x := ∏ i : Fin d,
     (Set.projIcc 0 1 zero_le_one (1 - ((x i : ℝ) - (u i : ℝ)) * ((r : ℝ) + 1)) : ℝ)
   continuous_toFun := continuous_finsetProd _ fun i _ ↦
-    continuous_subtype_val.comp
+    continuous_subtypeVal.comp
       ((continuous_projIcc (a := (0 : ℝ)) (b := 1) (h := zero_le_one)).comp
-        (continuous_const.sub (((continuous_subtype_val.comp
+        (continuous_const.sub (((continuous_subtypeVal.comp
           (continuous_apply i)).sub continuous_const).mul continuous_const)))
 
 private lemma upperTent_nonneg {d : ℕ} (u : Fin d → unitInterval) (r : ℕ)
@@ -528,9 +535,9 @@ private def lowerTent {d : ℕ} (u : Fin d → unitInterval) (r : ℕ) :
   toFun x := ∏ i : Fin d,
     (Set.projIcc 0 1 zero_le_one (((u i : ℝ) - (x i : ℝ)) * ((r : ℝ) + 1)) : ℝ)
   continuous_toFun := continuous_finsetProd _ fun i _ ↦
-    continuous_subtype_val.comp
+    continuous_subtypeVal.comp
       ((continuous_projIcc (a := (0 : ℝ)) (b := 1) (h := zero_le_one)).comp
-        (((continuous_const.sub (continuous_subtype_val.comp (continuous_apply i))).mul
+        (((continuous_const.sub (continuous_subtypeVal.comp (continuous_apply i))).mul
           continuous_const)))
 
 private lemma lowerTent_nonneg {d : ℕ} (u : Fin d → unitInterval) (r : ℕ)
@@ -792,7 +799,7 @@ theorem measure_def {d : ℕ} [NeZero d] (C : MultivariateCopula d) :
 
 private lemma measurable_coe_pi (d : ℕ) :
     Measurable (fun (x : Fin d → unitInterval) (i : Fin d) ↦ (x i : ℝ)) :=
-  measurable_pi_iff.mpr fun i ↦ measurable_subtype_coe.comp (measurable_pi_apply i)
+  measurable_pi_iff.mpr fun i ↦ measurable_subtypeVal.comp (measurable_pi_apply i)
 
 /-- Every canonical multivariate copula measure `C.measure` is a probability measure on
 `Fin d → ℝ`. -/
@@ -860,7 +867,7 @@ theorem ae_mem_Icc_measure {d : ℕ} [NeZero d] (C : MultivariateCopula d) :
     rw [heq]; exact MeasurableSet.iInter fun i ↦ measurableSet_Icc.preimage (measurable_pi_apply i)
   rw [measure_def]
   exact (ae_map_iff (measurable_coe_pi d).aemeasurable hmeas).mpr
-    (Eventually.of_forall fun y i ↦ (y i).2)
+    (Eventually.of_forall fun y i ↦ (y i).property)
 
 /-- Every one-dimensional marginal of `C.measure` equals `unitUniformMeasure`. -/
 @[simp]

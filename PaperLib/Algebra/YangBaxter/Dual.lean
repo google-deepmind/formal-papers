@@ -59,6 +59,12 @@ the quantum Yang--Baxter equation (QYBE):
   `YangBaxter.CycleSet.retMul`,
   `YangBaxter.CycleSet.isNondegenerate_iff_isNondegenerateCycleSetMul_ret`: finite non-degeneracy
   and infinite retraction characterization.
+
+## References
+
+* Pravin Bhandari, Miguel Córdoba, Jamie Henderson, Scott Warrander, *On the extraordinary
+  construction of cycle sets by Wolfgang Rump*, arXiv:2106.05149 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -517,7 +523,7 @@ theorem isQYBESolution_of_isUnitary_of_bijective_exp_of_finite_eq2 [Finite X] {R
     rintro y _ ⟨x, rfl⟩; refine ⟨s ((s x).symm y) x, ?_⟩
     dsimp only [T]; rw [hT_mul ((s x).symm y) x, (s x).apply_symm_apply]
   have hT_surj : Function.Surjective T := fun x ↦ by
-    let f : Set.range T → Set.range T := fun w ↦ ⟨s x w.1, hmaps x w.1 w.2⟩
+    let f : Set.range T → Set.range T := fun w ↦ ⟨s x w.val, hmaps x w.val w.property⟩
     have hf_inj : Function.Injective f := fun w₁ w₂ h ↦
       Subtype.ext ((s x).injective (congr_arg Subtype.val h))
     obtain ⟨⟨w, hw_mem⟩, hw⟩ := (Finite.injective_iff_surjective.mp hf_inj) ⟨T x, ⟨x, rfl⟩⟩
@@ -878,7 +884,8 @@ theorem isNondegenerate_of_finite (X : Type*) [CycleSet X] [Finite X] : IsNondeg
   refine isNondegenerate_iff_surjective.mpr fun x ↦ ?_
   have hmaps : ∀ y : X, ∀ w ∈ Set.range (sqMap X), sigma y w ∈ Set.range (sqMap X) := by
     rintro y _ ⟨a, rfl⟩; exact ⟨sigma ((sigma a).symm y) a, sqMap_sigma_symm_self y a⟩
-  let f : Set.range (sqMap X) → Set.range (sqMap X) := fun w ↦ ⟨sigma x w.1, hmaps x w.1 w.2⟩
+  let f : Set.range (sqMap X) → Set.range (sqMap X) :=
+      fun w ↦ ⟨sigma x w.val, hmaps x w.val w.property⟩
   have hf_inj : Function.Injective f := fun w₁ w₂ h ↦
     Subtype.ext ((sigma x).injective (congr_arg Subtype.val h))
   obtain ⟨⟨w, hw_mem⟩, hw⟩ := (Finite.injective_iff_surjective.mp hf_inj) ⟨sqMap X x, ⟨x, rfl⟩⟩

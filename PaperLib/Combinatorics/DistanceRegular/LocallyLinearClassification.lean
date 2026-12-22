@@ -52,6 +52,11 @@ All theorems in this module hold under standard Lean axioms.
   `SimpleGraph.not_nonempty_iso_lineGraph_hypercubeGraph_three_mobiusLadderGraph_four`
 - `SimpleGraph.nonempty_iso_lineGraph_twelve_four_one`,
   `SimpleGraph.isEdgeRegularWith_twelve_four_one_iff`
+
+## References
+
+* Blas Fernandez, Štefko Miklavič, Safet Penjić, *On certain regular nicely distance-balanced
+  graphs*, arXiv:2105.10655 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -421,7 +426,7 @@ theorem nonempty_iso_top_boxProd_top_of_isEdgeRegularWith_nine_four_one {V : Typ
   obtain ⟨φ⟩ := her.nonempty_induce_neighborSet_iso_top_sum_top x₀₀
   let a₀ := φ.symm (.inl 0); let a₁ := φ.symm (.inl 1)
   let b₀ := φ.symm (.inr 0); let b₁ := φ.symm (.inr 1)
-  let x₀₁ := a₀.1; let x₀₂ := a₁.1; let x₁₀ := b₀.1; let x₂₀ := b₁.1
+  let x₀₁ := a₀.val; let x₀₂ := a₁.val; let x₁₀ := b₀.val; let x₂₀ := b₁.val
   have ha_adj : G.Adj x₀₁ x₀₂ := φ.symm.map_rel_iff.mpr (by simp)
   have hb_adj : G.Adj x₁₀ x₂₀ := φ.symm.map_rel_iff.mpr (by simp)
   have hx₀₁_x₁₀ : ¬ G.Adj x₀₁ x₁₀ := fun h ↦ by simpa using φ.symm.map_rel_iff.mp h
@@ -431,14 +436,15 @@ theorem nonempty_iso_top_boxProd_top_of_isEdgeRegularWith_nine_four_one {V : Typ
   have hnbhd_eq : G.neighborFinset x₀₀ = {x₀₁, x₀₂, x₁₀, x₂₀} := by
     refine Finset.eq_of_subset_of_card_le (fun z hz ↦ ?_) ?_
     · let y' : G.neighborSet x₀₀ := ⟨z, (G.mem_neighborFinset _ _).mp hz⟩
-      have hzw : z = (φ.symm (φ y')).1 := congrArg Subtype.val (φ.symm_apply_apply y').symm
+      have hzw : z = (φ.symm (φ y')).val := congrArg Subtype.val (φ.symm_apply_apply y').symm
       rw [hzw]
       rcases φ y' with i | i <;> fin_cases i <;> simp [x₀₁, x₀₂, x₁₀, x₂₀, a₀, a₁, b₀, b₁]
     · rw [her.card_neighborFinset_eq x₀₀]
       exact (Finset.card_insert_le _ _).trans <| Nat.add_le_add_right
         ((Finset.card_insert_le _ _).trans <| Nat.add_le_add_right
           ((Finset.card_insert_le _ _).trans (by simp)) 1) 1
-  exact nine_vertex_grid_iso_aux her x₀₀ x₀₁ x₀₂ x₁₀ x₂₀ a₀.2 a₁.2 b₀.2 b₁.2
+  exact nine_vertex_grid_iso_aux her x₀₀ x₀₁ x₀₂ x₁₀ x₂₀ a₀.property a₁.property b₀.property
+      b₁.property
     ha_adj hb_adj hx₀₁_x₁₀ hx₀₁_x₂₀ hx₀₂_x₁₀ hx₀₂_x₂₀ hnbhd_eq
 
 /-- A `9`-vertex finite simple graph is `(9, 4, 1)`-edge-regular if and only if it is isomorphic

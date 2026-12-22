@@ -7,6 +7,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.Algebra.InfiniteSum.ContinuousEval
 import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Robustness of Nonuniform Exponential and General $\mu$-Dichotomies
@@ -34,6 +35,11 @@ small continuous operator perturbations satisfying the variation-of-constants eq
 - `Dynamics.hasContMuDichotomyOn_expContractionEvol_perturbed`,
   `Dynamics.not_hasContMuDichotomyOn_expContractionEvol_add_id`: positive and negative
   `[Nontrivial]` witnesses demonstrating non-vacuity and sharpness of the smallness condition.
+
+## References
+
+* Davor Dragicevic, Cesar M. Silva, *Nonuniform dichotomies via time rescaling*,
+  arXiv:2610.18329 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -138,8 +144,11 @@ private lemma eq_zero_of_eq_integral_evol_pert {I : Set ℝ} (hI_up : IsUpperSet
     rw [← evol_split_proj_add_contEvolBack hT hdich hs₀ hr_mem ht_mem hr.1.le hr.2]
     exact (((norm_add_le _ _).trans (add_le_add h1 h2)).trans_eq (add_mul _ _ _).symm).trans
       ((mul_le_mul_of_nonneg_left hBz (by positivity)).trans_eq (by ring))
-  have hgron := TauCeti.le_mul_exp_of_le_add_mul_integral hz_cont.norm (by positivity) hnorm_le
-  exact fun t ht ↦ norm_le_zero_iff.mp (by simpa using hgron t ht)
+  refine fun t ht ↦ norm_le_zero_iff.mp ?_
+  have hgron := TauCeti.le_mul_exp_of_le_add_mul_integral hz_cont.norm.integrableOn_Icc
+    (by positivity) ((MeasureTheory.ae_restrict_iff' measurableSet_Icc).mpr (.of_forall hnorm_le))
+    ht (hnorm_le t ht)
+  simpa using hgron
 
 private lemma voc_eq_evol {I : Set ℝ} (hI_up : IsUpperSet I)
     {T T_B : ℝ → ℝ → X →L[ℝ] X} {B P : ℝ → X →L[ℝ] X} {ν ε N t₁ t₂ : ℝ}
@@ -913,10 +922,10 @@ private theorem exists_perturbed_exp_dichotomy {I : Set ℝ} (hI_meas : Measurab
       let f₁ : LinearMap.ker (P_B s : X →ₗ[ℝ] X) →L[ℝ] LinearMap.ker (P_B t : X →ₗ[ℝ] X) :=
         ((T_B t s).comp (LinearMap.ker (P_B s : X →ₗ[ℝ] X)).subtypeL).codRestrict
           (LinearMap.ker (P_B t : X →ₗ[ℝ] X)) fun y ↦ by
-            change P_B t (T_B t s y.1) = 0
-            have hc1 := DFunLike.congr_fun (hcomm_B t ht s hs hst) y.1
+            change P_B t (T_B t s y.val) = 0
+            have hc1 := DFunLike.congr_fun (hcomm_B t ht s hs hst) y.val
             simp only [ContinuousLinearMap.comp_apply] at hc1
-            have hy0 : P_B s y.1 = 0 := y.2
+            have hy0 : P_B s y.val = 0 := y.property
             rw [← hc1, hy0, map_zero]
       let B_lin : X →ₗ[ℝ] X :=
         { toFun := fun z ↦ bwdSol I T B P t (J_inv t z) s
@@ -942,33 +951,33 @@ private theorem exists_perturbed_exp_dichotomy {I : Set ℝ} (hI_meas : Measurab
       let f₂ : LinearMap.ker (P_B t : X →ₗ[ℝ] X) →L[ℝ] LinearMap.ker (P_B s : X →ₗ[ℝ] X) :=
         (B_op.comp (LinearMap.ker (P_B t : X →ₗ[ℝ] X)).subtypeL).codRestrict
           (LinearMap.ker (P_B s : X →ₗ[ℝ] X)) fun z ↦ by
-            change P_B s (bwdSol I T B P t (J_inv t z.1) s) = 0
+            change P_B s (bwdSol I T B P t (J_inv t z.val) s) = 0
             rw [bwdSol_restrict hI_meas hI_up hT hdich hB_cont hB_bound hα_pos hα_lt hsmall hs
               le_rfl hst, hPB_bwd_zero s hs]
       have hright_inv : ∀ z : LinearMap.ker (P_B t : X →ₗ[ℝ] X), f₁ (f₂ z) = z := fun z ↦ by
         apply Subtype.ext
-        change T_B t s (bwdSol I T B P t (J_inv t z.1) s) = z.1
-        have hz0 : P_B t z.1 = 0 := z.2
+        change T_B t s (bwdSol I T B P t (J_inv t z.val) s) = z.val
+        have hz0 : P_B t z.val = 0 := z.property
         rw [bwdSol_eq_evol hI_meas hI_up hT hTB hpert hdich hB_cont hB_bound hα_pos hα_lt hsmall
-          ht hs hst le_rfl, ← hQB_eq_bwd t ht z.1]
+          ht hs hst le_rfl, ← hQB_eq_bwd t ht z.val]
         simp [hz0]
       have hleft_inv : ∀ y : LinearMap.ker (P_B s : X →ₗ[ℝ] X), f₂ (f₁ y) = y := fun y ↦ by
         apply Subtype.ext
-        change bwdSol I T B P t (J_inv t (T_B t s y.1)) s = y.1
-        have hy0 : P_B s y.1 = 0 := y.2
-        have hvs : bwdSol I T B P s (J_inv s y.1) s = y.1 := by
-          rw [← hQB_eq_bwd s hs y.1]; simp [hy0]
-        set yt := T_B t s y.1
-        have hyt0 : P_B t yt = 0 := (f₁ y).2
+        change bwdSol I T B P t (J_inv t (T_B t s y.val)) s = y.val
+        have hy0 : P_B s y.val = 0 := y.property
+        have hvs : bwdSol I T B P s (J_inv s y.val) s = y.val := by
+          rw [← hQB_eq_bwd s hs y.val]; simp [hy0]
+        set yt := T_B t s y.val
+        have hyt0 : P_B t yt = 0 := (f₁ y).property
         have hext := bwdSol_extend hI_meas hI_up hT hTB hpert hdich hB_cont hB_bound hα_pos hα_lt
-          hsmall hs hst (J_inv s y.1)
+          hsmall hs hst (J_inv s y.val)
         dsimp only at hext; rw [hvs] at hext
         have heq_Q : Q t (J_inv t yt) = Q t yt := by
           obtain ⟨_, hright_t, _, hJQ_t, _⟩ := hJ_spec t ht
           have h1 : J t (Q t (J_inv t yt)) = J t (Q t yt) := by
             rw [hJQ_t, hJQ_t, ← hQB_eq_bwd t ht yt]
             have hext_t := hext t ⟨ht, le_rfl⟩
-            have hif_t : (if t ≤ s then bwdSol I T B P s (J_inv s y.1) t else yt) = yt := by
+            have hif_t : (if t ≤ s then bwdSol I T B P s (J_inv s y.val) t else yt) = yt := by
               by_cases hts : t ≤ s
               · have hts_eq : t = s := le_antisymm hts hst
                 rw [ite_eq_left_iff.mpr fun h ↦ absurd hts h]
@@ -991,7 +1000,8 @@ private theorem exists_perturbed_exp_dichotomy {I : Set ℝ} (hI_meas : Measurab
         have hext_s := hext s ⟨hs, hst⟩
         rw [ite_eq_left_iff.mpr fun h ↦ absurd le_rfl h, hvs] at hext_s
         rw [hbwd_eq, ← hext_s]
-      exact ⟨ContinuousLinearEquiv.equivOfInverse f₁ f₂ hleft_inv hright_inv, fun _ ↦ rfl⟩
+      exact ⟨ContinuousLinearEquiv.ofContinuousLinearMap f₁ f₂
+        (ContinuousLinearMap.ext hright_inv) (ContinuousLinearMap.ext hleft_inv), fun _ ↦ rfl⟩
   refine ⟨P_B, hα_pos, hdich.2.1, hNtilde, hidem_B, hcomm_B, hker_B,
     fun t ht s hs hst ↦ ?_, fun t ht s hs hts ↦ ?_⟩
   · refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
@@ -1095,7 +1105,7 @@ private lemma exists_smallness_threshold {I : Set ℝ} {T : ℝ → ℝ → X �
     linarith [(le_div_iff₀ hden_pos).mp hc]⟩
 
 /-- Quantitative robustness of nonuniform exponential dichotomies on $[0, \infty)$
-(`\label{thm:nonaut-exp-robustness}`). -/
+. -/
 theorem hasContMuDichotomyOn_Ici_exp_of_perturbation {T T_B : ℝ → ℝ → X →L[ℝ] X}
     {B P : ℝ → X →L[ℝ] X} {ν ε N c α : ℝ}
     (hT : IsHalfLineEvolutionFamily T) (hTB : IsHalfLineEvolutionFamily T_B)
@@ -1161,7 +1171,7 @@ theorem exists_small_perturbation_hasContMuDichotomyOn_univ_exp_abs {T : ℝ →
 growth rate $\mu$ with strictly positive right derivative: if
 $\|B(t)\| \le c \mu'(t) / \mu(t)^{1 + \varepsilon}$ for $t \ge 0$ and
 $4 c N \nu \le \frac{1}{2}(\nu^2 - \alpha^2)$, then $T_B$ admits a nonuniform $\mu$-dichotomy on
-$[0, \infty)$ with exponents $(\alpha, \varepsilon)$ (`\label{thm:nonaut-exp-robustness}`). -/
+$[0, \infty)$ with exponents $(\alpha, \varepsilon)$. -/
 theorem hasContMuDichotomyOn_Ici_of_perturbation {T T_B : ℝ → ℝ → X →L[ℝ] X}
     {B P : ℝ → X →L[ℝ] X} {μ : ℝ → ℝ} {ν ε N c α : ℝ}
     (hμ : IsHalfLineGrowthRate μ) (hc1 : ContDiffOn ℝ 1 μ (Ici 0))
@@ -1181,7 +1191,7 @@ theorem hasContMuDichotomyOn_Ici_of_perturbation {T T_B : ℝ → ℝ → X →L
     (fun z hz ↦ norm_rescaledHalfLinePert_le hμ hpos hB_bound hz) hα_pos hα_lt hsmall
 
 /-- Existential smallness formulation of general $\mu$-dichotomy robustness on $[0, \infty)$
-(`\label{thm:nonaut-exp-robustness}`). -/
+. -/
 theorem exists_small_perturbation_hasContMuDichotomyOn_Ici {T : ℝ → ℝ → X →L[ℝ] X}
     {μ : ℝ → ℝ} {ν ε α : ℝ} (hμ : IsHalfLineGrowthRate μ) (hc1 : ContDiffOn ℝ 1 μ (Ici 0))
     (hpos : ∀ t ≥ 0, 0 < derivWithin μ (Ici 0) t) (hT : IsHalfLineEvolutionFamily T)

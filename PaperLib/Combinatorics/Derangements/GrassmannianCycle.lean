@@ -68,6 +68,11 @@ $n$-cycles (full $n$-cycles in `Equiv.Perm (Fin n)` with at most one descent):
   `Equiv.Perm.grassmannianCycleCount_three`, `Equiv.Perm.filter_grassmannian_three`,
   `Equiv.Perm.grassmannianCycleCount_four`: `finRotate` witnesses, positivity for $n \ge 2$,
   and exact counts on `Fin 3` and `Fin 4`.
+
+## References
+
+* Stijn Cambie, Jun Yan, *Descents and inversions in powers of permutations*, arXiv:2408.01211
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -92,18 +97,18 @@ section FullCycle
 /-- A permutation `σ : Perm (Fin n)` is a full $n$-cycle if and only if its cycle type multiset
 is `{n}`. -/
 theorem isCycle_and_card_support_iff_cycleType_eq_singleton {n : ℕ} (σ : Perm (Fin n)) :
-    (σ.IsCycle ∧ σ.support.card = n) ↔ σ.cycleType = {n} :=
+    (σ.IsCycle ∧ σ.supportFinset.card = n) ↔ σ.cycleType = {n} :=
   cycleType_eq_singleton_iff.symm
 
 /-- Every full $n$-cycle on `Fin n` satisfies `2 ≤ n`. -/
 theorem two_le_of_isCycle_of_card_support {n : ℕ} {σ : Perm (Fin n)} (hcyc : σ.IsCycle)
-    (hcard : σ.support.card = n) : 2 ≤ n :=
-  hcard ▸ hcyc.two_le_card_support
+    (hcard : σ.supportFinset.card = n) : 2 ≤ n :=
+  hcard ▸ hcyc.two_le_card_supportFinset
 
 /-- A permutation `σ : Perm (Fin n)` is a full $n$-cycle if and only if its full cycle partition
 has parts `{n}` and `2 ≤ n`. -/
 theorem isCycle_and_card_support_iff_parts_partition {n : ℕ} (σ : Perm (Fin n)) :
-    (σ.IsCycle ∧ σ.support.card = n) ↔ σ.partition.parts = {n} ∧ 2 ≤ n := by
+    (σ.IsCycle ∧ σ.supportFinset.card = n) ↔ σ.partition.parts = {n} ∧ 2 ≤ n := by
   constructor
   · rintro ⟨hcyc, hcard⟩
     refine ⟨?_, two_le_of_isCycle_of_card_support hcyc hcard⟩
@@ -118,13 +123,13 @@ theorem isCycle_and_card_support_iff_parts_partition {n : ℕ} (σ : Perm (Fin n
 /-- For `2 ≤ n`, a permutation `σ : Perm (Fin n)` is a full $n$-cycle if and only if its full
 cycle partition has parts `{n}`. -/
 theorem isCycle_and_card_support_iff_parts_partition_of_le {n : ℕ} (hn : 2 ≤ n)
-    (σ : Perm (Fin n)) : (σ.IsCycle ∧ σ.support.card = n) ↔ σ.partition.parts = {n} := by
+    (σ : Perm (Fin n)) : (σ.IsCycle ∧ σ.supportFinset.card = n) ↔ σ.partition.parts = {n} := by
   rw [isCycle_and_card_support_iff_parts_partition, and_iff_left hn]
 
 /-- A permutation `σ : Perm (Fin n)` is a full $n$-cycle if and only if it has exactly one orbit
 (`TauCeti.orbitCount σ = 1`) and `2 ≤ n`. -/
 theorem isCycle_and_card_support_iff_orbitCount {n : ℕ} (σ : Perm (Fin n)) :
-    (σ.IsCycle ∧ σ.support.card = n) ↔ TauCeti.orbitCount σ = 1 ∧ 2 ≤ n := by
+    (σ.IsCycle ∧ σ.supportFinset.card = n) ↔ TauCeti.orbitCount σ = 1 ∧ 2 ≤ n := by
   rw [isCycle_and_card_support_iff_parts_partition]
   refine and_congr_left fun _ ↦ ?_
   rw [orbitCount_eq_card_parts_partition]
@@ -137,25 +142,25 @@ theorem isCycle_and_card_support_iff_orbitCount {n : ℕ} (σ : Perm (Fin n)) :
 /-- For `2 ≤ n`, a permutation `σ : Perm (Fin n)` is a full $n$-cycle if and only if
 `TauCeti.orbitCount σ = 1`. -/
 theorem isCycle_and_card_support_iff_orbitCount_of_le {n : ℕ} (hn : 2 ≤ n) (σ : Perm (Fin n)) :
-    (σ.IsCycle ∧ σ.support.card = n) ↔ TauCeti.orbitCount σ = 1 := by
+    (σ.IsCycle ∧ σ.supportFinset.card = n) ↔ TauCeti.orbitCount σ = 1 := by
   rw [isCycle_and_card_support_iff_orbitCount, and_iff_left hn]
 
 /-- A permutation `σ : Perm (Fin n)` with full support (`σ.support.card = n`) has no fixed
 points. -/
-theorem apply_ne_self_of_card_support {n : ℕ} {σ : Perm (Fin n)} (hcard : σ.support.card = n)
+theorem apply_ne_self_of_card_support {n : ℕ} {σ : Perm (Fin n)} (hcard : σ.supportFinset.card = n)
     (x : Fin n) : σ x ≠ x := by
-  have huniv : σ.support = Finset.univ :=
+  have huniv : σ.supportFinset = Finset.univ :=
     Finset.eq_univ_of_card _ (by simpa [Fintype.card_fin] using hcard)
-  exact mem_support.mp (huniv ▸ Finset.mem_univ x)
+  exact mem_supportFinset_iff.mp (huniv ▸ Finset.mem_univ x)
 
 /-- A permutation `σ : Perm (Fin n)` (`[NeZero n]`) with full support moves `0`. -/
 theorem apply_zero_ne_zero_of_card_support {n : ℕ} [NeZero n] {σ : Perm (Fin n)}
-    (hcard : σ.support.card = n) : σ 0 ≠ 0 :=
+    (hcard : σ.supportFinset.card = n) : σ 0 ≠ 0 :=
   apply_ne_self_of_card_support hcard 0
 
 /-- A permutation `σ : Perm (Fin (n + 1))` with full support moves `Fin.last n`. -/
 theorem apply_last_ne_last_of_card_support {n : ℕ} {σ : Perm (Fin (n + 1))}
-    (hcard : σ.support.card = n + 1) : σ (Fin.last n) ≠ Fin.last n :=
+    (hcard : σ.supportFinset.card = n + 1) : σ (Fin.last n) ≠ Fin.last n :=
   apply_ne_self_of_card_support hcard (Fin.last n)
 
 private lemma eq_one_of_descentCount_eq_zero {n : ℕ} {σ : Perm (Fin n)}
@@ -190,8 +195,8 @@ theorem one_le_descentCount_of_isCycle {n : ℕ} {σ : Perm (Fin n)} (hcyc : σ.
 /-- For any `σ : Perm (Fin n)`, being a full $n$-cycle with at most one descent is equivalent to
 being a full $n$-cycle with exactly one descent. -/
 theorem descentCount_le_one_and_isFullCycle_iff {n : ℕ} (σ : Perm (Fin n)) :
-    (σ.IsCycle ∧ σ.support.card = n ∧ σ.descentCount ≤ 1) ↔
-      (σ.IsCycle ∧ σ.support.card = n ∧ σ.descentCount = 1) := by
+    (σ.IsCycle ∧ σ.supportFinset.card = n ∧ σ.descentCount ≤ 1) ↔
+      (σ.IsCycle ∧ σ.supportFinset.card = n ∧ σ.descentCount = 1) := by
   refine ⟨fun ⟨hcyc, hcard, hle⟩ ↦ ⟨hcyc, hcard, ?_⟩,
     fun ⟨hcyc, hcard, heq⟩ ↦ ⟨hcyc, hcard, heq.le⟩⟩
   have h1 := one_le_descentCount_of_isCycle hcyc
@@ -421,7 +426,7 @@ private lemma finRotate_pow_zero {n : ℕ} [NeZero n] (t : Fin n) :
   simp
 
 private lemma pow_apply_bijective_of_isFullCycle {n : ℕ} {σ : Perm (Fin n)} (hcyc : σ.IsCycle)
-    (hcard : σ.support.card = n) (x₀ : Fin n) :
+    (hcard : σ.supportFinset.card = n) (x₀ : Fin n) :
     Function.Bijective fun t : Fin n ↦ (σ ^ t.val) x₀ := by
   refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨fun a b hab ↦ ?_, rfl⟩
   wlog hle : a.val ≤ b.val generalizing a b
@@ -437,14 +442,14 @@ private lemma pow_apply_bijective_of_isFullCycle {n : ℕ} {σ : Perm (Fin n)} (
   exact Fin.ext (by omega)
 
 private lemma perm_pow_card_eq_one_of_isFullCycle {n : ℕ} {σ : Perm (Fin n)} (hcyc : σ.IsCycle)
-    (hcard : σ.support.card = n) : σ ^ n = 1 :=
+    (hcard : σ.supportFinset.card = n) : σ ^ n = 1 :=
   calc
-    σ ^ n = σ ^ σ.support.card := by rw [hcard]
+    σ ^ n = σ ^ σ.supportFinset.card := by rw [hcard]
     _ = σ ^ orderOf σ := by rw [hcyc.orderOf]
     _ = 1 := pow_orderOf_eq_one σ
 
 private lemma pow_add_fin_apply_of_isFullCycle {n : ℕ} {σ : Perm (Fin n)}
-    (hcyc : σ.IsCycle) (hcard : σ.support.card = n) (s t x₀ : Fin n) :
+    (hcyc : σ.IsCycle) (hcard : σ.supportFinset.card = n) (s t x₀ : Fin n) :
     (σ ^ (s + t).val) x₀ = (σ ^ s.val) ((σ ^ t.val) x₀) := by
   have hpow_n : σ ^ n = 1 := perm_pow_card_eq_one_of_isFullCycle hcyc hcard
   have hmod : ∀ k : ℕ, σ ^ (k % n) = σ ^ k := fun k ↦ by
@@ -498,9 +503,9 @@ private lemma lt_apply_of_unique_descent {n i : ℕ} (hi1 : 1 ≤ i) (hi2 : i �
 private noncomputable def lyndonRankFwd {n i : ℕ} (hn : 2 ≤ n) (hi1 : 1 ≤ i) (hi2 : i ≤ n - 1)
     (w : aperiodicWords n i) :
     Finset.univ.filter (fun p : Perm (Fin n) × Fin n ↦
-      p.1.IsCycle ∧ p.1.support.card = n ∧ p.1.descentSet = {⟨i - 1, by omega⟩}) := by
+      p.1.IsCycle ∧ p.1.supportFinset.card = n ∧ p.1.descentSet = {⟨i - 1, by omega⟩}) := by
   let _ : NeZero n := ⟨by omega⟩
-  have hw_mem := mem_aperiodicWords.mp w.2
+  have hw_mem := mem_aperiodicWords.mp w.property
   let r := rkEquiv hw_mem.1
   let σ : Perm (Fin n) := r.permCongr (finRotate n)
   have hσ_cyc : σ.IsCycle := by
@@ -509,30 +514,30 @@ private noncomputable def lyndonRankFwd {n i : ℕ} (hn : 2 ≤ n) (hi1 : 1 ≤ 
     rw [hconj]
     exact (isCycle_finRotate_of_le hn).conj
   refine ⟨(σ, r 0), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hσ_cyc, ?_, ?_⟩⟩
-  · rw [← sum_cycleType, cycleType_permCongr, sum_cycleType, support_finRotate_of_le hn,
+  · rw [← sum_cycleType, cycleType_permCongr, sum_cycleType, supportFinset_finRotate_of_le hn,
       Finset.card_univ, Fintype.card_fin]
   · have hstep_lt : ∀ k : Fin (n - 1), k.val ≠ i - 1 →
         σ ⟨k.val, by omega⟩ < σ ⟨k.val + 1, by omega⟩ := by
       intro k hk_ne
       obtain ⟨t₁, ht₁⟩ := r.surjective ⟨k.val, by omega⟩
       obtain ⟨t₂, ht₂⟩ := r.surjective ⟨k.val + 1, by omega⟩
-      have hrk12 : rk w.1 t₁ < rk w.1 t₂ := by
+      have hrk12 : rk w.val t₁ < rk w.val t₂ := by
         change r t₁ < r t₂
         rw [ht₁, ht₂]
         exact Fin.lt_def.mpr (Nat.lt_succ_self k.val)
       have hrot12 := (rk_lt_rk_iff hw_mem.1 t₁ t₂).mp hrk12
-      have hsame : w.1 t₁ = w.1 t₂ := by
-        have hiff : w.1 t₁ = false ↔ w.1 t₂ = false := by
+      have hsame : w.val t₁ = w.val t₂ := by
+        have hiff : w.val t₁ = false ↔ w.val t₂ = false := by
           rw [rk_eq_false_iff_lt hw_mem.2 t₁, rk_eq_false_iff_lt hw_mem.2 t₂]
           change (r t₁).val < i ↔ (r t₂).val < i
           rw [ht₁, ht₂]
           change k.val < i ↔ k.val + 1 < i
           omega
-        cases h1 : w.1 t₁ <;> cases h2 : w.1 t₂ <;> simp_all
-      have hσ1 : σ ⟨k.val, by omega⟩ = rk w.1 (t₁ + 1) := by
+        cases h1 : w.val t₁ <;> cases h2 : w.val t₂ <;> simp_all
+      have hσ1 : σ ⟨k.val, by omega⟩ = rk w.val (t₁ + 1) := by
         change (r.permCongr (finRotate n)) ⟨k.val, _⟩ = r (t₁ + 1)
         rw [← ht₁, Equiv.permCongr_apply, r.symm_apply_apply, finRotate_apply]
-      have hσ2 : σ ⟨k.val + 1, by omega⟩ = rk w.1 (t₂ + 1) := by
+      have hσ2 : σ ⟨k.val + 1, by omega⟩ = rk w.val (t₂ + 1) := by
         change (r.permCongr (finRotate n)) ⟨k.val + 1, _⟩ = r (t₂ + 1)
         rw [← ht₂, Equiv.permCongr_apply, r.symm_apply_apply, finRotate_apply]
       rw [hσ1, hσ2]
@@ -547,12 +552,12 @@ private noncomputable def lyndonRankFwd {n i : ℕ} (hn : 2 ≤ n) (hi1 : 1 ≤ 
     have hne_empty : σ.descentSet ≠ ∅ := fun hemp ↦ by
       have hdes0 : σ.descentCount = 0 := by rw [descentCount_def, hemp, Finset.card_empty]
       exact hσ_cyc.ne_one (eq_one_of_descentCount_eq_zero hdes0)
-    obtain ⟨y, hy⟩ := Finset.nonempty_iff_ne_empty.mpr hne_empty
+    obtain ⟨y, hy⟩ := Finset.ne_empty_iff_nonempty.mp hne_empty
     exact Finset.Subset.antisymm hsub
       (Finset.singleton_subset_iff.mpr ((Finset.mem_singleton.mp (hsub hy)) ▸ hy))
 
 private lemma lyndonRankBwd_wordLt {n i : ℕ} (hn : 2 ≤ n) (hi1 : 1 ≤ i) (hi2 : i ≤ n - 1)
-    {σ : Perm (Fin n)} (hcyc : σ.IsCycle) (hcard : σ.support.card = n)
+    {σ : Perm (Fin n)} (hcyc : σ.IsCycle) (hcard : σ.supportFinset.card = n)
     (hdes : σ.descentSet = {⟨i - 1, by omega⟩}) {u₁ u₂ : Fin n} (hlt : u₁ < u₂) :
     wordLt (fun s : Fin n ↦ decide (i ≤ ((σ ^ s.val) u₁).val))
       (fun s : Fin n ↦ decide (i ≤ ((σ ^ s.val) u₂).val)) := by
@@ -598,12 +603,12 @@ private lemma lyndonRankBwd_wordLt {n i : ℕ} (hn : 2 ≤ n) (hi1 : 1 ≤ i) (h
 
 private noncomputable def lyndonRankBwd {n i : ℕ} (hn : 2 ≤ n) (hi1 : 1 ≤ i) (hi2 : i ≤ n - 1)
     (p : Finset.univ.filter (fun p : Perm (Fin n) × Fin n ↦
-      p.1.IsCycle ∧ p.1.support.card = n ∧ p.1.descentSet = {⟨i - 1, by omega⟩})) :
+      p.1.IsCycle ∧ p.1.supportFinset.card = n ∧ p.1.descentSet = {⟨i - 1, by omega⟩})) :
     aperiodicWords n i := by
   let _ : NeZero n := ⟨by omega⟩
-  obtain ⟨hcyc, hcard, hdes⟩ := (Finset.mem_filter.mp p.2).2
-  let σ := p.1.1
-  let x₀ := p.1.2
+  obtain ⟨hcyc, hcard, hdes⟩ := (Finset.mem_filter.mp p.property).2
+  let σ := p.val.1
+  let x₀ := p.val.2
   let w : Fin n → Bool := fun t ↦ decide (i ≤ ((σ ^ t.val) x₀).val)
   have hbij := pow_apply_bijective_of_isFullCycle hcyc hcard x₀
   refine ⟨w, mem_aperiodicWords.mpr ⟨?_, ?_⟩⟩
@@ -641,7 +646,9 @@ private noncomputable def lyndonRankBwd {n i : ℕ} (hn : 2 ≤ n) (hi1 : 1 ≤ 
           simp [w, he_eq, not_le_of_gt hylt]⟩, e.apply_symm_apply y⟩)
     rw [hcard_eq]
     have hfilt : (Finset.univ.filter fun y : Fin n ↦ y.val < i) =
-        (Finset.range i).attach.map ⟨fun k ↦ ⟨k.1, by have := Finset.mem_range.mp k.2; omega⟩,
+        (Finset.range i).attach.map ⟨fun k ↦ ⟨k.val, by
+          have := Finset.mem_range.mp k.property
+          omega⟩,
           fun _ _ h ↦ Subtype.ext (congrArg Fin.val h)⟩ := by
       ext y
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
@@ -653,12 +660,12 @@ private lemma card_aperiodicWords_eq_mul_card_isFullCycle {n i : ℕ} (hn : 2 �
     (hi2 : i ≤ n - 1) :
     (aperiodicWords n i).card = n *
       (Finset.univ.filter fun σ : Perm (Fin n) ↦
-        σ.IsCycle ∧ σ.support.card = n ∧ σ.descentSet = {⟨i - 1, by omega⟩}).card := by
+        σ.IsCycle ∧ σ.supportFinset.card = n ∧ σ.descentSet = {⟨i - 1, by omega⟩}).card := by
   let _ : NeZero n := ⟨by omega⟩
   let P := Finset.univ.filter (fun p : Perm (Fin n) × Fin n ↦
-    p.1.IsCycle ∧ p.1.support.card = n ∧ p.1.descentSet = {⟨i - 1, by omega⟩})
+    p.1.IsCycle ∧ p.1.supportFinset.card = n ∧ p.1.descentSet = {⟨i - 1, by omega⟩})
   let Q := Finset.univ.filter fun σ : Perm (Fin n) ↦
-    σ.IsCycle ∧ σ.support.card = n ∧ σ.descentSet = {⟨i - 1, by omega⟩}
+    σ.IsCycle ∧ σ.supportFinset.card = n ∧ σ.descentSet = {⟨i - 1, by omega⟩}
   have hP_card : P.card = n * Q.card := by
     have hprod : P = Q ×ˢ (Finset.univ : Finset (Fin n)) := by ext ⟨σ, x₀⟩; simp [P, Q]
     rw [hprod, Finset.card_product, Finset.card_univ, Fintype.card_fin, mul_comm]
@@ -689,7 +696,7 @@ private lemma card_aperiodicWords_eq_mul_card_isFullCycle {n i : ℕ} (hn : 2 �
     obtain ⟨hcyc, hcard, hdes⟩ := (Finset.mem_filter.mp hp).2
     let w : Fin n → Bool := fun t ↦ decide (i ≤ ((σ ^ t.val) x₀).val)
     have hw_ap : ∀ t : Fin n, rot t w = w → t.val = 0 :=
-      (mem_aperiodicWords.mp (lyndonRankBwd hn hi1 hi2 ⟨(σ, x₀), hp⟩).2).1
+      (mem_aperiodicWords.mp (lyndonRankBwd hn hi1 hi2 ⟨(σ, x₀), hp⟩).property).1
     have hbij := pow_apply_bijective_of_isFullCycle hcyc hcard x₀
     have hrk_eq : ∀ t : Fin n, rk w t = (σ ^ t.val) x₀ := by
       intro t
@@ -724,11 +731,12 @@ private lemma card_aperiodicWords_eq_mul_card_isFullCycle {n i : ℕ} (hn : 2 �
       have hIio : (Finset.univ.filter fun y : Fin n ↦ y < (σ ^ t.val) x₀) =
           Finset.Iio ((σ ^ t.val) x₀) := by ext y; simp
       exact Fin.ext (by simp [rk, hfilt, hbij_lt, hIio, Fin.card_Iio])
-    have hx₀_eq : (lyndonRankFwd hn hi1 hi2 (lyndonRankBwd hn hi1 hi2 ⟨(σ, x₀), hp⟩)).1.2 = x₀ := by
+    have hx₀_eq : (lyndonRankFwd hn hi1 hi2 (lyndonRankBwd hn hi1 hi2 ⟨(σ, x₀), hp⟩)).val.2 =
+      x₀ := by
       dsimp only [lyndonRankFwd, lyndonRankBwd]
       change rk w 0 = x₀
       rw [hrk_eq 0, Fin.val_zero, pow_zero, one_apply]
-    have hσ_eq : (lyndonRankFwd hn hi1 hi2 (lyndonRankBwd hn hi1 hi2 ⟨(σ, x₀), hp⟩)).1.1 = σ := by
+    have hσ_eq : (lyndonRankFwd hn hi1 hi2 (lyndonRankBwd hn hi1 hi2 ⟨(σ, x₀), hp⟩)).val.1 = σ := by
       refine Equiv.Perm.ext fun y ↦ ?_
       obtain ⟨t, rfl⟩ := hbij.2 y
       dsimp only [lyndonRankFwd, lyndonRankBwd]
@@ -968,14 +976,14 @@ private lemma sum_card_aperiodicWords_eq_choose {b₀ c₀ m : ℕ} (hb₀ : 0 <
   let I := m * c₀
   have hN : 0 < N := Nat.mul_pos hm hb₀
   let S : Finset (Σ k : m.divisors,
-      {v : Fin (k.1 * b₀) → Bool // v ∈ aperiodicWords (k.1 * b₀) (k.1 * c₀)}) := Finset.univ
+      {v : Fin (k.val * b₀) → Bool // v ∈ aperiodicWords (k.val * b₀) (k.val * c₀)}) := Finset.univ
   have hS_card : S.card = ∑ k ∈ m.divisors, (aperiodicWords (k * b₀) (k * c₀)).card := by
     rw [Finset.card_univ, Fintype.card_sigma]
     simp only [Fintype.card_coe]
     exact Finset.sum_attach m.divisors fun k ↦ (aperiodicWords (k * b₀) (k * c₀)).card
   rw [← hS_card, ← card_wordsWithCount N I]
   refine Finset.card_bij
-    (fun x _ ↦ repeatWord (Nat.mul_pos (Nat.pos_of_mem_divisors x.1.2) hb₀) x.2.1) ?_ ?_ ?_
+    (fun x _ ↦ repeatWord (Nat.mul_pos (Nat.pos_of_mem_divisors x.1.property) hb₀) x.2.val) ?_ ?_ ?_
   · rintro ⟨⟨k, hk⟩, ⟨v, hv⟩⟩ _
     have hk_pos : 0 < k := Nat.pos_of_mem_divisors hk
     have hk_dvd : k ∣ m := Nat.dvd_of_mem_divisors hk
@@ -1066,12 +1074,12 @@ is at position `i - 1` equals $\sum_{d \mid \gcd(i, n)} \mu(d) \binom{n / d}{i /
 theorem mul_card_isFullCycle_unique_descentAt {n i : ℕ} (hn : 2 ≤ n) (hi1 : 1 ≤ i)
     (hi2 : i ≤ n - 1) :
     (n : ℤ) * ((Finset.univ.filter fun σ : Perm (Fin n) ↦
-      σ.IsCycle ∧ σ.support.card = n ∧ σ.descentSet = {⟨i - 1, by omega⟩}).card : ℤ) =
+      σ.IsCycle ∧ σ.supportFinset.card = n ∧ σ.descentSet = {⟨i - 1, by omega⟩}).card : ℤ) =
       ∑ d ∈ (Nat.gcd i n).divisors,
         ArithmeticFunction.moebius d * (((n / d).choose (i / d) : ℕ) : ℤ) := by
   have h1z : ((aperiodicWords n i).card : ℤ) =
       (n : ℤ) * ((Finset.univ.filter fun σ : Perm (Fin n) ↦
-        σ.IsCycle ∧ σ.support.card = n ∧ σ.descentSet = {⟨i - 1, by omega⟩}).card : ℤ) := by
+        σ.IsCycle ∧ σ.supportFinset.card = n ∧ σ.descentSet = {⟨i - 1, by omega⟩}).card : ℤ) := by
     exact_mod_cast card_aperiodicWords_eq_mul_card_isFullCycle hn hi1 hi2
   exact h1z.symm.trans (card_aperiodicWords_eq_sum_moebius (by omega))
 
@@ -1080,7 +1088,7 @@ $1 \le i \le n - 1$, the number of full $n$-cycles in `Perm (Fin n)` with unique
 position `i - 1` equals $\frac{1}{n} \sum_{d \mid \gcd(i, n)} \mu(d) \binom{n / d}{i / d}$. -/
 theorem card_isFullCycle_unique_descentAt {n i : ℕ} (hn : 2 ≤ n) (hi1 : 1 ≤ i) (hi2 : i ≤ n - 1) :
     ((Finset.univ.filter fun σ : Perm (Fin n) ↦
-      σ.IsCycle ∧ σ.support.card = n ∧ σ.descentSet = {⟨i - 1, by omega⟩}).card : ℚ) =
+      σ.IsCycle ∧ σ.supportFinset.card = n ∧ σ.descentSet = {⟨i - 1, by omega⟩}).card : ℚ) =
       (1 / (n : ℚ)) * ∑ d ∈ (Nat.gcd i n).divisors,
         (ArithmeticFunction.moebius d : ℚ) * (((n / d).choose (i / d) : ℕ) : ℚ) := by
   have hmul := congrArg (Int.cast (R := ℚ)) (mul_card_isFullCycle_unique_descentAt hn hi1 hi2)
@@ -1099,13 +1107,13 @@ section Grassmannian
 one descent (`σ.descentCount ≤ 1`). -/
 def grassmannianCycleCount (n : ℕ) : ℕ :=
   (Finset.univ.filter fun σ : Perm (Fin n) ↦
-    σ.IsCycle ∧ σ.support.card = n ∧ σ.descentCount ≤ 1).card
+    σ.IsCycle ∧ σ.supportFinset.card = n ∧ σ.descentCount ≤ 1).card
 
 /-- Definitional characterization of `Equiv.Perm.grassmannianCycleCount`. -/
 theorem grassmannianCycleCount_def (n : ℕ) :
     grassmannianCycleCount n =
       (Finset.univ.filter fun σ : Perm (Fin n) ↦
-        σ.IsCycle ∧ σ.support.card = n ∧ σ.descentCount ≤ 1).card :=
+        σ.IsCycle ∧ σ.supportFinset.card = n ∧ σ.descentCount ≤ 1).card :=
   rfl
 
 /-- There are no Grassmannian $0$-cycles (`grassmannianCycleCount 0 = 0`). -/
@@ -1186,10 +1194,10 @@ theorem mul_grassmannianCycleCount_eq_sum_moebius {n : ℕ} (hn : 1 ≤ n) :
   · simp
   have hn2 : 2 ≤ n := hgt
   let S := Finset.univ.filter fun σ : Perm (Fin n) ↦
-    σ.IsCycle ∧ σ.support.card = n ∧ σ.descentCount ≤ 1
+    σ.IsCycle ∧ σ.supportFinset.card = n ∧ σ.descentCount ≤ 1
   let fib : ℕ → Finset (Perm (Fin n)) := fun i ↦
     Finset.univ.filter fun σ : Perm (Fin n) ↦
-      σ.IsCycle ∧ σ.support.card = n ∧ ∃ h : i - 1 < n, σ.descentSet = {⟨i - 1, h⟩}
+      σ.IsCycle ∧ σ.supportFinset.card = n ∧ ∃ h : i - 1 < n, σ.descentSet = {⟨i - 1, h⟩}
   have hS_eq : S = (Finset.Icc 1 (n - 1)).biUnion fib := by
     ext σ
     simp only [Finset.mem_biUnion, Finset.mem_Icc, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -1231,7 +1239,7 @@ theorem mul_grassmannianCycleCount_eq_sum_moebius {n : ℕ} (hn : 1 ≤ n) :
     have hi1 : 1 ≤ i := (Finset.mem_Icc.mp hi).1
     have hi2 : i ≤ n - 1 := (Finset.mem_Icc.mp hi).2
     have hfib_eq : fib i = Finset.univ.filter fun σ : Perm (Fin n) ↦
-        σ.IsCycle ∧ σ.support.card = n ∧ σ.descentSet = {⟨i - 1, by omega⟩} := by
+        σ.IsCycle ∧ σ.supportFinset.card = n ∧ σ.descentSet = {⟨i - 1, by omega⟩} := by
       ext σ
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, fib]
       exact ⟨fun ⟨hcyc, hcard, _, h⟩ ↦ ⟨hcyc, hcard, h⟩,
@@ -1317,9 +1325,9 @@ theorem grassmannianCycleCount_prime_rat {p : ℕ} (hp : p.Prime) :
 
 /-- For every $n \ge 2$, `finRotate n` is a full $n$-cycle on `Fin n`. -/
 theorem isCycle_and_card_support_finRotate {n : ℕ} (hn : 2 ≤ n) :
-    (finRotate n).IsCycle ∧ (finRotate n).support.card = n :=
+    (finRotate n).IsCycle ∧ (finRotate n).supportFinset.card = n :=
   ⟨isCycle_finRotate_of_le hn,
-    by rw [support_finRotate_of_le hn, Finset.card_univ, Fintype.card_fin]⟩
+    by rw [supportFinset_finRotate_of_le hn, Finset.card_univ, Fintype.card_fin]⟩
 
 /-- For every $n \ge 2$, the cyclic rotation `finRotate n` has unique descent at `n - 2`. -/
 theorem descentSet_finRotate {n : ℕ} (hn : 2 ≤ n) :
@@ -1369,19 +1377,20 @@ theorem grassmannianCycleCount_three : grassmannianCycleCount 3 = 2 := by
 /-- Explicit set of Grassmannian $3$-cycles on `Fin 3`: `{finRotate 3, (finRotate 3)⁻¹}`. -/
 theorem filter_grassmannian_three :
     (Finset.univ.filter fun σ : Perm (Fin 3) ↦
-      σ.IsCycle ∧ σ.support.card = 3 ∧ σ.descentCount ≤ 1) =
+      σ.IsCycle ∧ σ.supportFinset.card = 3 ∧ σ.descentCount ≤ 1) =
       {finRotate 3, (finRotate 3)⁻¹} := by
   have hfin : finRotate 3 ∈ Finset.univ.filter fun σ : Perm (Fin 3) ↦
-      σ.IsCycle ∧ σ.support.card = 3 ∧ σ.descentCount ≤ 1 :=
+      σ.IsCycle ∧ σ.supportFinset.card = 3 ∧ σ.descentCount ≤ 1 :=
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, (isCycle_and_card_support_finRotate (by omega)).1,
       (isCycle_and_card_support_finRotate (by omega)).2, (descentCount_finRotate (by omega)).le⟩
   have hinv_des : ((finRotate 3)⁻¹).descentCount = 1 := by
     rw [descentCount_succ_eq_card_filter]
     decide
   have hinv : (finRotate 3)⁻¹ ∈ Finset.univ.filter fun σ : Perm (Fin 3) ↦
-      σ.IsCycle ∧ σ.support.card = 3 ∧ σ.descentCount ≤ 1 :=
+      σ.IsCycle ∧ σ.supportFinset.card = 3 ∧ σ.descentCount ≤ 1 :=
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, (isCycle_finRotate_of_le (by omega)).inv,
-      by rw [support_inv, support_finRotate_of_le (by omega), Finset.card_univ, Fintype.card_fin],
+      by rw [supportFinset_inv, supportFinset_finRotate_of_le (by omega), Finset.card_univ,
+        Fintype.card_fin],
       hinv_des.le⟩
   have hne : finRotate 3 ≠ (finRotate 3)⁻¹ := by decide
   refine (Finset.eq_of_subset_of_card_le (Finset.insert_subset_iff.mpr

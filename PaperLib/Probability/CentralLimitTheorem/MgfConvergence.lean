@@ -8,7 +8,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
-import TauCeti.Probability.Distributions.PoissonBinomial.Moments
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Moments.Determinacy
 
 /-!
@@ -43,6 +43,11 @@ Lindeberg–Feller CLT for Poisson–binomial laws.
 - `ProbabilityTheory.exists_tendsto_gaussianReal_binomial_half_curtiss_witness`,
   `ProbabilityTheory.exists_tendstoInDistribution_splits_polynomial_witness`: active
   `Bin(n + 1, 1/2)` non-vacuity witnesses on `Nontrivial ℝ`.
+
+## References
+
+* Élie de Panafieu, François Durand, *Limit Distribution of Two Skellam Distributions,
+  Conditionally on Their Equality*, arXiv:2102.10835 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -163,18 +168,20 @@ theorem tendsto_probabilityMeasure_of_tendsto_mgf {μ : ℕ → ProbabilityMeasu
       (ENNReal.ofReal_coe_nnreal (p := g x)).symm
     let C : ℝ≥0 := ⟨mgf id (ν : Measure ℝ) (2 * t) + 1,
       by linarith [mgf_nonneg (X := id) (μ := (ν : Measure ℝ)) (t := 2 * t)]⟩
-    have hC_ev : ∀ᶠ n in U, ∫⁻ x, (g x : ℝ≥0∞) ^ 2 ∂(μ n : Measure ℝ) ≤ (C : ℝ≥0∞) := by
+    have hC_ev : ∀ᶠ n in U, ∫⁻ x, (g x : ℝ≥0∞) ^ (2 : ℝ) ∂(μ n : Measure ℝ) ≤ (C : ℝ≥0∞) := by
       filter_upwards [(hμ_int (2 * t) ht2).filter_mono hU,
         ((hmgf (2 * t) ht2).mono_left hU).eventually
           (gt_mem_nhds (lt_add_one (mgf id (ν : Measure ℝ) (2 * t))))] with n hn_int hn_le
-      have h_sq (x : ℝ) : (g x : ℝ≥0∞) ^ 2 = ENNReal.ofReal (Real.exp ((2 * t) * x)) := by
-        rw [hg_coe, ← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_nat_mul]; congr 2; ring
+      have h_sq (x : ℝ) : (g x : ℝ≥0∞) ^ (2 : ℝ) = ENNReal.ofReal (Real.exp ((2 * t) * x)) := by
+        rw [ENNReal.rpow_two, hg_coe, ← ENNReal.ofReal_pow (Real.exp_pos _).le,
+          ← exp_natCast_mul]
+        congr 2; ring
       simp_rw [h_sq]
       rw [← ofReal_integral_eq_lintegral_ofReal hn_int (ae_of_all _ fun _ ↦ (Real.exp_pos _).le),
         ← ENNReal.ofReal_coe_nnreal (p := C)]
       exact ENNReal.ofReal_le_ofReal hn_le.le
-    have h_lint := TauCeti.tendsto_lintegral_of_sq_bound
-      (Continuous.subtype_mk (by fun_prop) _) h_fin hC_ev
+    have h_lint := TauCeti.tendsto_lintegral_of_rpow_bound (g := g) (by fun_prop) h_fin
+      one_lt_two hC_ev
     have h_other : Tendsto (fun n ↦ ∫⁻ x, (g x : ℝ≥0∞) ∂(μ n : Measure ℝ)) U
         (𝓝 (ENNReal.ofReal (mgf id (ν : Measure ℝ) t))) := by
       refine (ENNReal.tendsto_ofReal ((hmgf t ht1).mono_left hU)).congr'
@@ -232,10 +239,9 @@ theorem tendsto_integral_pow_of_tendsto_mgf {μ : ℕ → ProbabilityMeasure ℝ
   have h_dist : TendstoInDistribution (fun _ (x : ℝ) ↦ x) atTop (id : ℝ → ℝ)
       (fun n ↦ (μ n : Measure ℝ)) (ν : Measure ℝ) :=
     ⟨fun _ ↦ aemeasurable_id, aemeasurable_id, by
-      rw [show (fun n ↦ (⟨(μ n : Measure ℝ).map fun x : ℝ ↦ x, inferInstance⟩ :
-          ProbabilityMeasure ℝ)) = μ from funext fun n ↦ ProbabilityMeasure.toMeasure_injective
-          (by simp),
-        show (⟨(ν : Measure ℝ).map id, inferInstance⟩ : ProbabilityMeasure ℝ) = ν from
+      rw [show (fun n ↦ ((μ n : Measure ℝ).map fun x : ℝ ↦ x).toProbabilityMeasure) = μ from
+          funext fun n ↦ ProbabilityMeasure.toMeasure_injective (by simp),
+        show ((ν : Measure ℝ).map id).toProbabilityMeasure = ν from
           ProbabilityMeasure.toMeasure_injective (by simp)]
       exact tendsto_probabilityMeasure_of_tendsto_mgf hδ hν_int hμ_int hmgf⟩
   let c : ℝ := δ / 2; have hc_pos : 0 < c := half_pos hδ
@@ -365,7 +371,7 @@ theorem tendstoInDistribution_standardize_of_tendsto_mgf {ρ : ℕ → Measure �
     tendsto_gaussianReal_and_moments_of_tendsto_mgf hδ hμ_int hμ_mgf
   have h_dist : TendstoInDistribution Y atTop id ρ (gaussianReal 0 1) :=
     ⟨fun n ↦ (hY_meas n).aemeasurable, aemeasurable_id, by
-      rw [show (⟨(gaussianReal 0 1).map id, inferInstance⟩ : ProbabilityMeasure ℝ) =
+      rw [show ((gaussianReal 0 1).map id).toProbabilityMeasure =
         ⟨gaussianReal 0 1, inferInstance⟩ from ProbabilityMeasure.toMeasure_injective (by simp)]
       exact h_weak⟩
   obtain ⟨hc_mem, hnc_mem⟩ := half_mem_Ioo hδ
@@ -470,9 +476,10 @@ theorem tendstoInDistribution_poissonBinomialMeasure_of_tendsto_variance {m : �
       ω hω
     rcases hω with h0 | h1
     · rw [show ω ⟨j, hj⟩ = 0 from h0, Nat.cast_zero, zero_sub, abs_neg,
-        abs_of_nonneg (p n ⟨j, hj⟩).2.1]; exact (p n ⟨j, hj⟩).2.2
+        abs_of_nonneg (p n ⟨j, hj⟩).property.1]; exact (p n ⟨j, hj⟩).property.2
     · rw [show ω ⟨j, hj⟩ = 1 from h1, Nat.cast_one,
-        abs_of_nonneg (sub_nonneg.mpr (p n ⟨j, hj⟩).2.2)]; linarith [(p n ⟨j, hj⟩).2.1]
+        abs_of_nonneg (sub_nonneg.mpr
+            (p n ⟨j, hj⟩).property.2)]; linarith [(p n ⟨j, hj⟩).property.1]
   have hX_mem2 : ∀ n, ∀ j < m n, MemLp (X n j) 2 (P_pi n) := fun n j hj ↦ by
     refine MemLp.of_bound (hX_meas n j).aestronglyMeasurable (1 / √(v n) + 1) ?_
     filter_upwards [hX_bdd n j hj] with ω hω
@@ -495,14 +502,14 @@ theorem tendstoInDistribution_poissonBinomialMeasure_of_tendsto_variance {m : �
         (hω.trans (by rw [mul_comm]; exact ((div_lt_iff₀ hε).mp (by simpa using hsqrt)).le))
     rw [Measure.restrict_eq_zero.mpr h_null, integral_zero_measure]
   have hindep : ∀ n, iIndepFun ((Finset.range (m n)).restrict (X n)) (P_pi n) := fun n ↦ by
-    let φ : Finset.range (m n) → Fin (m n) := fun j ↦ ⟨j.1, Finset.mem_range.mp j.2⟩
+    let φ : Finset.range (m n) → Fin (m n) := fun j ↦ ⟨j.val, Finset.mem_range.mp j.property⟩
     refine (((iIndepFun_pi (μ := fun i : Fin (m n) ↦ Ber((1 : ℕ), 0, p n i))
       (X := fun _ ↦ (id : ℕ → ℕ)) fun _ ↦ aemeasurable_id).precomp
       (fun _ _ h ↦ Subtype.ext (congrArg Fin.val h) : Function.Injective φ)).comp
       (fun j (k : ℕ) ↦ ((k : ℝ) - (p n (φ j) : ℝ)) / √(v n))
       (fun j ↦ (Measurable.of_discrete.sub_const _).div_const _)).congr fun j ↦
         Eventually.of_forall fun ω ↦ by
-          simp [Finset.restrict, Function.comp_apply, X, φ, Finset.mem_range.mp j.2]
+          simp [Finset.restrict, Function.comp_apply, X, φ, Finset.mem_range.mp j.property]
   have hmean : ∀ n, ∀ j < m n, ∫ ω, X n j ω ∂(P_pi n) = 0 := fun n j hj ↦ by
     have h_law := TauCeti.Probability.hasLaw_cast_eval_bernoulliMeasure (p n) ⟨j, hj⟩
     have h_int : Integrable (fun ω : Fin (m n) → ℕ ↦ (ω ⟨j, hj⟩ : ℝ)) (P_pi n) :=
@@ -643,14 +650,13 @@ theorem tendstoInDistribution_of_splits_polynomial {P : ℕ → ℝ[X]}
   have h_pb := tendstoInDistribution_poissonBinomialMeasure_of_tendsto_variance
     (p := p) (by simpa only [h_var] using hvar)
   refine ⟨fun _ ↦ Measurable.of_discrete.aemeasurable, aemeasurable_id, ?_⟩
-  rw [show (fun n ↦ (⟨(polyProbMeasure (P n)).map
-      (fun k : ℕ ↦ ((k : ℝ) - polyMean (P n)) / √(polyVariance (P n))),
-      inferInstance⟩ : ProbabilityMeasure ℝ)) =
-      fun n ↦ ⟨(TauCeti.Probability.poissonBinomialMeasure (p n)).map
+  rw [show (fun n ↦ ((polyProbMeasure (P n)).map
+      (fun k : ℕ ↦ ((k : ℝ) - polyMean (P n)) / √(polyVariance (P n)))).toProbabilityMeasure) =
+      fun n ↦ ((TauCeti.Probability.poissonBinomialMeasure (p n)).map
         (fun k : ℕ ↦ ((k : ℝ) - ∑ i : Fin (m n), (p n i : ℝ)) /
-          √(∑ i : Fin (m n), (p n i : ℝ) * (1 - (p n i : ℝ)))), inferInstance⟩ from
+          √(∑ i : Fin (m n), (p n i : ℝ) * (1 - (p n i : ℝ))))).toProbabilityMeasure from
     funext fun n ↦ ProbabilityMeasure.toMeasure_injective (by
-      simp only [ProbabilityMeasure.coe_mk]
+      simp only [Measure.coe_toProbabilityMeasure]
       rw [polyProbMeasure_eq_poissonBinomialMeasure_harperUnitParams (hsplit n) (hcoeff n) (h1 n),
         h_mean n, h_var n])]
   exact h_pb.tendsto
@@ -705,7 +711,7 @@ theorem exists_tendsto_gaussianReal_binomial_half_curtiss_witness :
         dsimp only [ρ, p₀]
         rw [TauCeti.Probability.mgf_id_map_natCast, TauCeti.Probability.pgf_binomial]; ring,
       show Real.exp (-(t * a n / b n)) = (Real.exp (-(t / √((n : ℝ) + 1)))) ^ (n + 1) from by
-        rw [← Real.exp_nat_mul]; congr 1; rw [← hb_eq]; dsimp only [a]; push_cast
+        rw [← exp_natCast_mul]; congr 1; rw [← hb_eq]; dsimp only [a]; push_cast
         field_simp [(hb_pos n).ne'], ← mul_pow]; congr 1
     rw [show t / b n = 2 * (t / √((n : ℝ) + 1)) by rw [← hb_eq]; field_simp [(hb_pos n).ne'],
       two_mul, Real.exp_add, Real.cosh_eq]
@@ -726,7 +732,7 @@ theorem exists_tendsto_gaussianReal_binomial_half_curtiss_witness :
         exact one_add_half_sq_le_cosh _) (n + 1))
       (fun n ↦ (pow_le_pow_left₀ (Real.cosh_pos _).le
         (Real.cosh_le_exp_half_sq (t / √((n : ℝ) + 1))) (n + 1)).trans_eq (by
-          rw [← Real.exp_nat_mul, div_pow, Real.sq_sqrt (by positivity)]; congr 1
+          rw [← exp_natCast_mul, div_pow, Real.sq_sqrt (by positivity)]; congr 1
           push_cast; field_simp [(by positivity : ((n : ℝ) + 1) ≠ 0)]))
   obtain ⟨h_dist, h_mean, h_var, _⟩ := tendstoInDistribution_standardize_of_tendsto_mgf
     (Eventually.of_forall hb_pos) zero_lt_one

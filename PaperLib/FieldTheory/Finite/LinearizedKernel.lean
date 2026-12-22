@@ -86,6 +86,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   `doi:10.1017/cbo9780511525926`.
 * S. Lang, *Algebra*, rev. 3rd ed., Graduate Texts in Mathematics **211**, Springer, New York,
   2002, ISBN 978-0-387-95385-4, `doi:10.1007/978-1-4613-0041-0`.
+* Geertrui Van de Voorde, Ferdinando Zullo, *On the weight distribution of linear sets with
+  complementary weights and related constructions*, arXiv:2511.20057 (2025) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -227,9 +230,10 @@ private lemma truncatedMooreMatrix_row_mem_span (σ : E ≃ₐ[F] E) {k : ℕ} {
 
 private lemma finrank_span_le_rank_truncatedMooreMatrix {σ : E ≃ₐ[F] E}
     (hσ : orderOf σ = Module.finrank F E) {k : ℕ} {a : Fin (k + 1) → E}
-    (ha : a (Fin.last k) ≠ 0) {ι : Type*} [Fintype ι] (w : ι → E)
+    (ha : a (Fin.last k) ≠ 0) {ι : Type*} [Finite ι] (w : ι → E)
     (hw : ∀ j : ι, sigmaCombLinearMap σ a (w j) = 0) :
     Module.finrank F (Submodule.span F (Set.range w)) ≤ (truncatedMooreMatrix σ k w).rank := by
+  let _ := Fintype.ofFinite ι
   have hgal : IsGalois F E := isGalois_of_orderOf_eq_finrank hσ
   have hmoore : (Matrix.mooreMatrix (AlgEquiv.galRingEndHom F E) w).rank =
       Module.finrank F (Submodule.span F (Set.range w)) :=
@@ -241,7 +245,7 @@ private lemma finrank_span_le_rank_truncatedMooreMatrix {σ : E ≃ₐ[F] E}
     rw [← hmoore]
     exact Matrix.rank_submatrix _ e (Equiv.refl ι)
   have hMfull_le : Mfull.rank ≤ (truncatedMooreMatrix σ k w).rank := by
-    rw [Matrix.rank_eq_finrank_span_row, Matrix.rank_eq_finrank_span_row]
+    rw [← Matrix.finrank_span_range_row, ← Matrix.finrank_span_range_row]
     refine Submodule.finrank_mono (Submodule.span_le.mpr ?_)
     rintro _ ⟨r, rfl⟩
     have hrow : Mfull.row r = fun j : ι ↦ (σ ^ (r : ℕ)) (w j) := by
@@ -262,7 +266,7 @@ theorem finrank_ker_sigmaCombLinearMap_le {σ : E ≃ₐ[F] E}
   let W : Submodule F E := LinearMap.ker (sigmaCombLinearMap σ a)
   let b : Module.Basis (Fin (Module.finrank F W)) F W := Module.finBasis F W
   let w : Fin (Module.finrank F W) → E := fun j ↦ (b j : E)
-  have hw : ∀ j, sigmaCombLinearMap σ a (w j) = 0 := fun j ↦ LinearMap.mem_ker.mp (b j).2
+  have hw : ∀ j, sigmaCombLinearMap σ a (w j) = 0 := fun j ↦ LinearMap.mem_ker.mp (b j).property
   have hle := finrank_span_le_rank_truncatedMooreMatrix hσ ha w hw
   rw [span_range_coe_basis b] at hle
   exact hle.trans (Matrix.rank_le_height _)
@@ -356,7 +360,7 @@ theorem norm_eq_of_finrank_ker_sigmaCombLinearMap_eq {σ : E ≃ₐ[F] E}
     let W : Submodule F E := LinearMap.ker (sigmaCombLinearMap σ a)
     let b : Module.Basis (Fin (m + 1)) F W := Module.finBasisOfFinrankEq F W hker
     let w : Fin (m + 1) → E := fun j ↦ (b j : E)
-    have hw : ∀ j, sigmaCombLinearMap σ a (w j) = 0 := fun j ↦ LinearMap.mem_ker.mp (b j).2
+    have hw : ∀ j, sigmaCombLinearMap σ a (w j) = 0 := fun j ↦ LinearMap.mem_ker.mp (b j).property
     let M₀ : Matrix (Fin (m + 1)) (Fin (m + 1)) E := truncatedMooreMatrix σ (m + 1) w
     have hM₀_rank : M₀.rank = Fintype.card (Fin (m + 1)) := by
       have hge := finrank_span_le_rank_truncatedMooreMatrix hσ ha w hw

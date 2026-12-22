@@ -46,6 +46,11 @@ finite-dimensional von Neumann algebras:
 * `VonNeumannAlgebra.not_prod_selfAdjoint_unitaries_eq_exp_of_finiteDimensional`: no finite
   product of self-adjoint unitaries in a nontrivial finite-dimensional von Neumann algebra equals
   $e^{2\pi i \kappa} \cdot 1$ for irrational $\kappa$.
+
+## References
+
+* Michiya Mori, *On the shape of correlation matrices for unitaries*, arXiv:2308.03345 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,7 +129,7 @@ private lemma exists_unitary_weyl_pair_of_rational {H : Type*} [NormedAddCommGro
     norm_num
   have hζ_pow : ζ ^ b = 1 := by
     dsimp only [ζ]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have hbq : (b : ℂ) * ((q : ℝ) : ℂ) = (q.num : ℂ) := by
       dsimp only [b]
       rw [Rat.cast_def]
@@ -275,7 +280,8 @@ theorem exists_unitary_weyl_pair_of_isTypeII1 {H : Type*} [NormedAddCommGroup H]
       exact ⟨by rw [← map_star φ, ← map_mul φ, (Unitary.mem_iff.mp hv0).1, map_one φ],
         by rw [← map_star φ, ← map_mul φ, (Unitary.mem_iff.mp hv0).2, map_one φ]⟩
     · change φ v0 * φ u0 = Complex.exp (2 * Real.pi * Complex.I * (κ : ℂ)) • (φ u0 * φ v0)
-      rw [← map_mul φ, torusLeftElem_comm_gen θ, map_smul φ, map_mul φ]
+      rw [← map_mul φ, torusLeftElem_comm_gen θ, Algebra.smul_def, map_mul φ,
+        AlgHomClass.commutes φ, ← Algebra.smul_def, map_mul φ]
       congr 2; dsimp only [θ]; push_cast; ring
   · exact exists_unitary_weyl_pair_of_rational hC hκ
 
@@ -437,12 +443,12 @@ private lemma four_symmetries_of_two_by_two_matrixUnits {H : Type*} [NormedAddCo
       have hmul : e 1 1 = e 1 0 * p * e 0 1 := by simp [p, he_mul]
       rw [hmul, h0, mul_zero, zero_mul]
     rw [← he_sum, show e 0 0 = 0 from h0, he11, add_zero]
-  let hp' : IsStarProjection p.1 := isStarProjection_coe hp
-  let C := cornerVonNeumannAlgebra M p.2 hp'
+  let hp' : IsStarProjection p.val := isStarProjection_coe hp
+  let C := cornerVonNeumannAlgebra M p.property hp'
   have hC : C.IsTypeII1 := hM.cornerVonNeumannAlgebra hp hp0
-  let ι := cornerEmbed M p.2 hp'
-  have hp_ι (x : C) : p * ι x = ι x := Subtype.ext (mul_liftCornerOp_eq hp' x.1).1
-  have hι_p (x : C) : ι x * p = ι x := Subtype.ext (mul_liftCornerOp_eq hp' x.1).2
+  let ι := cornerEmbed M p.property hp'
+  have hp_ι (x : C) : p * ι x = ι x := Subtype.ext (mul_liftCornerOp_eq hp' x.val).1
+  have hι_p (x : C) : ι x * p = ι x := Subtype.ext (mul_liftCornerOp_eq hp' x.val).2
   have hι_e10 (x : C) : ι x * e 1 0 = 0 := by
     calc ι x * e 1 0 = (ι x * p) * e 1 0 := by rw [hι_p]
       _ = ι x * (e 0 0 * e 1 0) := by rw [mul_assoc]
@@ -501,7 +507,7 @@ theorem not_prod_selfAdjoint_unitaries_eq_exp_of_finiteDimensional
     ⟨Subtype.ext (hz_min k₀).2.1.isIdempotentElem.eq,
       Subtype.ext (hz_min k₀).2.1.isSelfAdjoint.star_eq⟩
   have hz_comm : ∀ T : M, zM * T = T * zM := fun T ↦
-    Subtype.ext (mem_commutant_iff.mp (mem_center_iff.mp (hz_min k₀).1).2 T.1 T.2).symm
+    Subtype.ext (mem_commutant_iff.mp (mem_center_iff.mp (hz_min k₀).1).2 T.val T.property).symm
   let toMat : M → Matrix (Fin n) (Fin n) ℂ := fun T ↦ (hexp T).choose
   have htoMat_spec : ∀ T : M, zM * T = Φ (toMat T) := fun T ↦ (hexp T).choose_spec
   let π : M →⋆ₐ[ℂ] Matrix (Fin n) (Fin n) ℂ :=
@@ -551,7 +557,7 @@ theorem not_prod_selfAdjoint_unitaries_eq_exp_of_finiteDimensional
         = Complex.exp (((2 * n : ℕ) : ℂ) * (2 * Real.pi * Complex.I * (κ : ℂ))) := by
             congr 1; push_cast; ring
       _ = (Complex.exp (2 * Real.pi * Complex.I * (κ : ℂ)) ^ n) ^ 2 := by
-            rw [Complex.exp_nat_mul, ← pow_mul, mul_comm 2 n]
+            rw [Complex.exp_natCast_mul, ← pow_mul, mul_comm 2 n]
       _ = (Matrix.det (π (L.map Subtype.val).prod)) ^ 2 := by rw [← hdet_rhs, hprod]
       _ = 1 := hdet_sq
   rw [Complex.exp_eq_one_iff] at hexp_1

@@ -33,6 +33,11 @@ characteristic sequences, and $p$-filiform right Leibniz algebras.
   `RightLeibnizAlgebra.IsPFiliform`,
   `RightLeibnizAlgebra.rightMulJordanSeq_eq_cons_replicate_one`,
   `RightLeibnizAlgebra.isPFiliform_of_rightMul_pow_eq_zero`.
+
+## References
+
+* Bakhtiyor Yusupov, *Local automorphisms of $p$-filiform Leibniz algebras*, arXiv:2306.11111
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,65 +117,66 @@ noncomputable def gradedBracketComponent (i j : ℕ) :
         { toFun := fun y ↦
             { toFun := fun x ↦
                 Submodule.Quotient.mk
-                  ⟨⁅x.1, y.1⁆, bracketSubmodule_lowerCentralSeries_le i j
-                    (lie_mem_bracketSubmodule x.2 y.2)⟩
+                  ⟨⁅x.val, y.val⁆, bracketSubmodule_lowerCentralSeries_le i j
+                    (lie_mem_bracketSubmodule x.property y.property)⟩
               map_add' := fun x₁ x₂ ↦ by
                 apply (Submodule.Quotient.eq _).mpr
                 rw [Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_sub]
-                change ⁅x₁.1 + x₂.1, y.1⁆ - (⁅x₁.1, y.1⁆ + ⁅x₂.1, y.1⁆) ∈ _
+                change ⁅x₁.val + x₂.val, y.val⁆ - (⁅x₁.val, y.val⁆ + ⁅x₂.val, y.val⁆) ∈ _
                 rw [RightLeibnizRing.add_lie, sub_self]
                 exact Submodule.zero_mem _
               map_smul' := fun r x ↦ by
                 apply (Submodule.Quotient.eq _).mpr
                 rw [Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_sub]
-                change ⁅r • x.1, y.1⁆ - r • ⁅x.1, y.1⁆ ∈ _
+                change ⁅r • x.val, y.val⁆ - r • ⁅x.val, y.val⁆ ∈ _
                 rw [RightLeibnizAlgebra.smul_lie, sub_self]
                 exact Submodule.zero_mem _ }
           map_add' := fun y₁ y₂ ↦ by
             ext x
             apply (Submodule.Quotient.eq _).mpr
             rw [Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_sub]
-            change ⁅x.1, y₁.1 + y₂.1⁆ - (⁅x.1, y₁.1⁆ + ⁅x.1, y₂.1⁆) ∈ _
+            change ⁅x.val, y₁.val + y₂.val⁆ - (⁅x.val, y₁.val⁆ + ⁅x.val, y₂.val⁆) ∈ _
             rw [RightLeibnizRing.lie_add, sub_self]
             exact Submodule.zero_mem _
           map_smul' := fun r y ↦ by
             ext x
             apply (Submodule.Quotient.eq _).mpr
             rw [Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_sub]
-            change ⁅x.1, r • y.1⁆ - r • ⁅x.1, y.1⁆ ∈ _
+            change ⁅x.val, r • y.val⁆ - r • ⁅x.val, y.val⁆ ∈ _
             rw [RightLeibnizAlgebra.lie_smul, sub_self]
             exact Submodule.zero_mem _ }
         (by
           intro y hy
           ext x
           change (Submodule.Quotient.mk
-              (⟨⁅x.1, y.1⁆, bracketSubmodule_lowerCentralSeries_le i j
-                (lie_mem_bracketSubmodule x.2 y.2)⟩ :
+              (⟨⁅x.val, y.val⁆, bracketSubmodule_lowerCentralSeries_le i j
+                (lie_mem_bracketSubmodule x.property y.property)⟩ :
                 lowerCentralSeries R A (i + j + 1)) :
               lowerCentralQuotient R A (i + j + 1)) = 0
           rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.coe_subtype]
-          have hmem : ⁅x.1, y.1⁆ ∈ lowerCentralSeries R A (i + (j + 1) + 1) :=
-            bracketSubmodule_lowerCentralSeries_le i (j + 1) (lie_mem_bracketSubmodule x.2 hy)
+          have hmem : ⁅x.val, y.val⁆ ∈ lowerCentralSeries R A (i + (j + 1) + 1) :=
+            bracketSubmodule_lowerCentralSeries_le i (j +
+              1) (lie_mem_bracketSubmodule x.property hy)
           exact lowerCentralSeries_antitone (by omega) hmem)))
     (by
       intro x hx
       ext y
       change (Submodule.Quotient.mk
-          (⟨⁅x.1, y.1⁆, bracketSubmodule_lowerCentralSeries_le i j
-            (lie_mem_bracketSubmodule x.2 y.2)⟩ :
+          (⟨⁅x.val, y.val⁆, bracketSubmodule_lowerCentralSeries_le i j
+            (lie_mem_bracketSubmodule x.property y.property)⟩ :
             lowerCentralSeries R A (i + j + 1)) :
           lowerCentralQuotient R A (i + j + 1)) = 0
       rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.coe_subtype]
-      have hmem : ⁅x.1, y.1⁆ ∈ lowerCentralSeries R A ((i + 1) + j + 1) :=
-        bracketSubmodule_lowerCentralSeries_le (i + 1) j (lie_mem_bracketSubmodule hx y.2)
+      have hmem : ⁅x.val, y.val⁆ ∈ lowerCentralSeries R A ((i + 1) + j + 1) :=
+        bracketSubmodule_lowerCentralSeries_le (i + 1) j (lie_mem_bracketSubmodule hx y.property)
       exact lowerCentralSeries_antitone (by omega) hmem)
 
 private theorem gradedBracketComponent_mk (i j : ℕ)
     (x : lowerCentralSeries R A i) (y : lowerCentralSeries R A j) :
     gradedBracketComponent R A i j (Submodule.Quotient.mk x) (Submodule.Quotient.mk y) =
       Submodule.Quotient.mk
-        ⟨⁅x.1, y.1⁆, bracketSubmodule_lowerCentralSeries_le i j
-          (lie_mem_bracketSubmodule x.2 y.2)⟩ := rfl
+        ⟨⁅x.val, y.val⁆, bracketSubmodule_lowerCentralSeries_le i j
+          (lie_mem_bracketSubmodule x.property y.property)⟩ := rfl
 
 /-- The bilinear bracket on `AssociatedGraded R A` induced by the right Leibniz bracket on `A`. -/
 noncomputable def gradedBracketBil :
@@ -240,26 +246,27 @@ private theorem gradedBracketBil_leibniz (u v w : AssociatedGraded R A) :
         have hcast : ∀ (m n : ℕ) (hm : m = n) (u : lowerCentralSeries R A m),
             (hm ▸ (Submodule.Quotient.mk u : lowerCentralQuotient R A m) :
               lowerCentralQuotient R A n) =
-              Submodule.Quotient.mk ⟨u.1, hm ▸ u.2⟩ := by
+              Submodule.Quotient.mk ⟨u.val, hm ▸ u.property⟩ := by
           intro m n hm u; subst hm; rfl
         rw [hcast _ _ hidx1, hcast _ _ hidx2, hcast _ _ hidx3]
         apply (Submodule.Quotient.eq _).mpr
         simp only [Submodule.mem_comap, Submodule.coe_subtype]
-        have hval : (⟨⁅x.1, ⁅y.1, z.1⁆⁆, hidx1 ▸ bracketSubmodule_lowerCentralSeries_le i
-            (j + k + 1) (lie_mem_bracketSubmodule x.2 (bracketSubmodule_lowerCentralSeries_le j k
-              (lie_mem_bracketSubmodule y.2 z.2)))⟩ :
-            lowerCentralSeries R A (i + j + k + 2)).1 -
-          (⟨⁅⁅x.1, y.1⁆, z.1⁆, hidx2 ▸ bracketSubmodule_lowerCentralSeries_le (i + j + 1) k
+        have hval : (⟨⁅x.val, ⁅y.val, z.val⁆⁆, hidx1 ▸ bracketSubmodule_lowerCentralSeries_le i
+            (j + k + 1) (lie_mem_bracketSubmodule x.property
+              (bracketSubmodule_lowerCentralSeries_le j k
+              (lie_mem_bracketSubmodule y.property z.property)))⟩ :
+            lowerCentralSeries R A (i + j + k + 2)).val -
+          (⟨⁅⁅x.val, y.val⁆, z.val⁆, hidx2 ▸ bracketSubmodule_lowerCentralSeries_le (i + j + 1) k
             (lie_mem_bracketSubmodule (bracketSubmodule_lowerCentralSeries_le i j
-              (lie_mem_bracketSubmodule x.2 y.2)) z.2)⟩ -
-            ⟨⁅⁅x.1, z.1⁆, y.1⁆, hidx3 ▸ bracketSubmodule_lowerCentralSeries_le (i + k + 1) j
+              (lie_mem_bracketSubmodule x.property y.property)) z.property)⟩ -
+            ⟨⁅⁅x.val, z.val⁆, y.val⁆, hidx3 ▸ bracketSubmodule_lowerCentralSeries_le (i + k + 1) j
               (lie_mem_bracketSubmodule (bracketSubmodule_lowerCentralSeries_le i k
-                (lie_mem_bracketSubmodule x.2 z.2)) y.2)⟩ :
-            lowerCentralSeries R A (i + j + k + 2)).1 = 0 := by
-          change ⁅x.1, ⁅y.1, z.1⁆⁆ - (⁅⁅x.1, y.1⁆, z.1⁆ - ⁅⁅x.1, z.1⁆, y.1⁆) = 0
+                (lie_mem_bracketSubmodule x.property z.property)) y.property)⟩ :
+            lowerCentralSeries R A (i + j + k + 2)).val = 0 := by
+          change ⁅x.val, ⁅y.val, z.val⁆⁆ - (⁅⁅x.val, y.val⁆, z.val⁆ - ⁅⁅x.val, z.val⁆, y.val⁆) = 0
           rw [RightLeibnizRing.lie_leibniz, sub_self]
-        change ((⟨⁅x.1, ⁅y.1, z.1⁆⁆, _⟩ : lowerCentralSeries R A (i + j + k + 2)) -
-          (⟨⁅⁅x.1, y.1⁆, z.1⁆, _⟩ - ⟨⁅⁅x.1, z.1⁆, y.1⁆, _⟩)).1 ∈ _
+        change ((⟨⁅x.val, ⁅y.val, z.val⁆⁆, _⟩ : lowerCentralSeries R A (i + j + k + 2)) -
+          (⟨⁅⁅x.val, y.val⁆, z.val⁆, _⟩ - ⟨⁅⁅x.val, z.val⁆, y.val⁆, _⟩)).val ∈ _
         rw [Submodule.coe_sub, hval]
         exact Submodule.zero_mem _
       | add w₁ w₂ ih₁ ih₂ =>
@@ -367,14 +374,14 @@ theorem isNaturallyGraded_of_internal_grading (V : ℕ → Submodule R A)
   let linEquiv : A ≃ₗ[R] AssociatedGraded R A :=
     coeEquiv.symm.trans dsEquiv
   have hof : ∀ (i : ℕ) (v : V i),
-      linEquiv v.1 = DirectSum.lof R ℕ (lowerCentralQuotient R A) i (proj i v) := by
+      linEquiv v.val = DirectSum.lof R ℕ (lowerCentralQuotient R A) i (proj i v) := by
     intro i v
-    have h1 : coeEquiv (DirectSum.lof R ℕ (fun j ↦ V j) i v) = v.1 := by
-      change DirectSum.coeLinearMap V (DirectSum.lof R ℕ (fun j ↦ V j) i v) = v.1
+    have h1 : coeEquiv (DirectSum.lof R ℕ (fun j ↦ V j) i v) = v.val := by
+      change DirectSum.coeLinearMap V (DirectSum.lof R ℕ (fun j ↦ V j) i v) = v.val
       exact DirectSum.coeLinearMap_lof V i v
-    have h2 : coeEquiv.symm v.1 = DirectSum.lof R ℕ (fun j ↦ V j) i v :=
+    have h2 : coeEquiv.symm v.val = DirectSum.lof R ℕ (fun j ↦ V j) i v :=
       coeEquiv.symm_apply_eq.mpr h1.symm
-    change dsEquiv (coeEquiv.symm v.1) = _
+    change dsEquiv (coeEquiv.symm v.val) = _
     rw [h2]
     change DirectSum.lmap (fun k ↦ (compEquiv k : V k →ₗ[R] lowerCentralQuotient R A k))
       (DirectSum.lof R ℕ (fun j ↦ V j) i v) = _
@@ -390,17 +397,17 @@ theorem isNaturallyGraded_of_internal_grading (V : ℕ → Submodule R A)
       induction w using DirectSum.induction_on with
       | zero => simp [RightLeibnizRing.lie_zero]
       | of j z =>
-        have hv_eq : coeEquiv (DirectSum.of (fun k ↦ V k) i v) = v.1 :=
+        have hv_eq : coeEquiv (DirectSum.of (fun k ↦ V k) i v) = v.val :=
           DirectSum.coeLinearMap_of V i v
-        have hz_eq : coeEquiv (DirectSum.of (fun k ↦ V k) j z) = z.1 :=
+        have hz_eq : coeEquiv (DirectSum.of (fun k ↦ V k) j z) = z.val :=
           DirectSum.coeLinearMap_of V j z
         rw [hv_eq, hz_eq, hof i v, hof j z]
-        have hbr_mem : ⁅v.1, z.1⁆ ∈ V (i + j + 1) :=
-          hbr i j (lie_mem_bracketSubmodule v.2 z.2)
-        have hlhs : linEquiv ⁅v.1, z.1⁆ =
+        have hbr_mem : ⁅v.val, z.val⁆ ∈ V (i + j + 1) :=
+          hbr i j (lie_mem_bracketSubmodule v.property z.property)
+        have hlhs : linEquiv ⁅v.val, z.val⁆ =
             DirectSum.lof R ℕ (lowerCentralQuotient R A) (i + j + 1)
-              (proj (i + j + 1) ⟨⁅v.1, z.1⁆, hbr_mem⟩) :=
-          hof (i + j + 1) ⟨⁅v.1, z.1⁆, hbr_mem⟩
+              (proj (i + j + 1) ⟨⁅v.val, z.val⁆, hbr_mem⟩) :=
+          hof (i + j + 1) ⟨⁅v.val, z.val⁆, hbr_mem⟩
         rw [hlhs, AssociatedGraded.bracket_lof]
         rfl
       | add w₁ w₂ ih₁ ih₂ =>
@@ -435,13 +442,13 @@ private theorem nullityIncrement_antitone [FiniteDimensional K A] (T : Module.En
     Antitone (nullityIncrement K A T) := by
   refine antitone_nat_of_succ_le fun j ↦ ?_
   let f : LinearMap.ker (T ^ (j + 2)) →ₗ[K] LinearMap.ker (T ^ (j + 1)) :=
-    { toFun := fun x ↦ ⟨T x.1, by
+    { toFun := fun x ↦ ⟨T x.val, by
         rw [LinearMap.mem_ker]
-        have hx := LinearMap.mem_ker.mp x.2
+        have hx := LinearMap.mem_ker.mp x.property
         have hpow : T ^ (j + 2) = (T ^ (j + 1)).comp T := by rw [pow_succ]; rfl
-        exact LinearMap.congr_fun hpow x.1 ▸ hx⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add T x.1 y.1)
-      map_smul' := fun r x ↦ Subtype.ext (map_smul T r x.1) }
+        exact LinearMap.congr_fun hpow x.val ▸ hx⟩
+      map_add' := fun x y ↦ Subtype.ext (map_add T x.val y.val)
+      map_smul' := fun r x ↦ Subtype.ext (map_smul T r x.val) }
   let p : LinearMap.ker (T ^ (j + 2)) →ₗ[K]
       (LinearMap.ker (T ^ (j + 1)) ⧸
         (LinearMap.ker (T ^ j)).comap (LinearMap.ker (T ^ (j + 1))).subtype) :=
@@ -461,10 +468,10 @@ private theorem nullityIncrement_antitone [FiniteDimensional K A] (T : Module.En
     rw [hp_ker]
     let e : (LinearMap.ker (T ^ (j + 1))).comap (LinearMap.ker (T ^ (j + 2))).subtype ≃ₗ[K]
         LinearMap.ker (T ^ (j + 1)) :=
-      { toFun := fun x ↦ ⟨x.1.1, x.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl
-        invFun := fun y ↦ ⟨⟨y.1, ker_pow_le_succ K A T (j + 1) y.2⟩, y.2⟩
+        invFun := fun y ↦ ⟨⟨y.val, ker_pow_le_succ K A T (j + 1) y.property⟩, y.property⟩
         left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
         right_inv := fun ⟨_, _⟩ ↦ rfl }
     exact e.finrank_eq
@@ -479,10 +486,10 @@ private theorem nullityIncrement_antitone [FiniteDimensional K A] (T : Module.En
       Module.finrank K (LinearMap.ker (T ^ j)) := by
     let e : (LinearMap.ker (T ^ j)).comap (LinearMap.ker (T ^ (j + 1))).subtype ≃ₗ[K]
         LinearMap.ker (T ^ j) :=
-      { toFun := fun x ↦ ⟨x.1.1, x.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl
-        invFun := fun y ↦ ⟨⟨y.1, ker_pow_le_succ K A T j y.2⟩, y.2⟩
+        invFun := fun y ↦ ⟨⟨y.val, ker_pow_le_succ K A T j y.property⟩, y.property⟩
         left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
         right_inv := fun ⟨_, _⟩ ↦ rfl }
     exact e.finrank_eq

@@ -39,6 +39,12 @@ mutual-information and expected side-information distortion functionals, extreme
   `InformationTheory.sideInfoRD_le_bitMutualInfo_of_markovPMF`,
   `InformationTheory.sideInfoRD_le_bitMutualInfoRV_of_markov`,
   `InformationTheory.sideInfoRD_eq_sInf_markov`.
+
+## References
+
+* Jiakun Liu, H. Vincent Poor, Iickho Song, Wenyi Zhang, *A Rate-Distortion Analysis for
+  Composite Sources Under Subsource-Dependent Fidelity Criteria*, arXiv:2405.11818 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

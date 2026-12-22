@@ -31,6 +31,11 @@ $A \ge 1$) and its empirical measure $\hat{\mu}_\omega$ of $K \ge 1$ independent
 - `MeasureTheory.fg_far_shell_prob_le`
 - `MeasureTheory.exists_fournierGuillin_supNorm_small_eps`
 - `MeasureTheory.exists_fournierGuillin_supNorm_concentration`
+
+## References
+
+* Francesco Micheli, Anastasios Tsiamis, John Lygeros, *Data-Driven Distributionally Robust
+  System Level Synthesis*, arXiv:2405.18142 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

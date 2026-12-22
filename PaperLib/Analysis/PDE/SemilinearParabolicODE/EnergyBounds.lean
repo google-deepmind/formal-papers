@@ -4,16 +4,13 @@ public import PaperLib.Analysis.PDE.SemilinearParabolicODE.ClassicalSolutions
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Analysis.Calculus.Deriv.Add
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.ODE.ScalarComparison
 
 /-!
 # Energy Bounds, Uniqueness, and Forcing Regularity for Coupled Parabolic--ODE Systems
@@ -28,8 +25,6 @@ All declarations in this file are proved under standard Lean axioms.
 
 ## Main declarations
 
-* `PaperLib.SemilinearParabolicODE.gronwall_le_exp_mul`: differential Grönwall inequality on
-  $[a, b]$.
 * `PaperLib.SemilinearParabolicODE.classical_uniqueness_coupledParabolicODE`:
   overlapping-interval uniqueness of classical solutions.
 * `PaperLib.SemilinearParabolicODE.apriori_bound_of_linear_growth_coupledParabolicODE`: uniform
@@ -39,6 +34,11 @@ All declarations in this file are proved under standard Lean axioms.
 * `PaperLib.SemilinearParabolicODE.continuousOn_forcing_of_isLocHolderLocLipCoupledOn` and
   `PaperLib.SemilinearParabolicODE.exists_holderOn_forcing_of_holder_state`: continuity and local
   Hölder propagation of composed coupled forcing.
+
+## References
+
+* Sergey Dashkovskiy, Vitalii Slynko, *Dwell-time stability conditions for infinite dimensional
+  impulsive systems*, arXiv:2106.11224 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -52,39 +52,9 @@ namespace PaperLib.SemilinearParabolicODE
 open Filter MeasureTheory Metric Set TauCeti TopologicalSpace
 open scoped InnerProductSpace Real Topology
 
-/-! ### 1. Differential Grönwall Inequality and Coupled $H_0^1 \times \mathbb{R}$ Energy Bound -/
+/-! ### 1. Coupled $H_0^1 \times \mathbb{R}$ Energy Bound -/
 
 section GronwallAndEnergy
-
-/-- **Differential Grönwall inequality**: if `E : ℝ → ℝ` is continuous on `[a, b]` and satisfies
-`E' t ≤ K * E t` on `(a, b)`, then `E t ≤ exp (K * (t - a)) * E a` for all `t ∈ [a, b]`. -/
-theorem gronwall_le_exp_mul {E E' : ℝ → ℝ} {a b K : ℝ}
-    (hcont : ContinuousOn E (Set.Icc a b))
-    (hderiv : ∀ t ∈ Set.Ioo a b, HasDerivAt E (E' t) t)
-    (hineq : ∀ t ∈ Set.Ioo a b, E' t ≤ K * E t) :
-    ∀ t ∈ Set.Icc a b, E t ≤ Real.exp (K * (t - a)) * E a := by
-  let g : ℝ → ℝ := fun t ↦ Real.exp (-K * t) * E t
-  have hg_hasDeriv : ∀ t ∈ Set.Ioo a b, HasDerivAt g (Real.exp (-K * t) * (E' t - K * E t)) t := by
-    intro t ht
-    have hexp : HasDerivAt (fun s : ℝ ↦ Real.exp (-K * s)) (Real.exp (-K * t) * (-K)) t := by
-      simpa using ((hasDerivAt_id t).const_mul (-K)).exp
-    convert hexp.mul (hderiv t ht) using 1; ring
-  have hanti : AntitoneOn g (Set.Icc a b) :=
-    antitoneOn_of_deriv_nonpos (convex_Icc a b)
-      ((Real.continuous_exp.comp (continuous_const.mul continuous_id)).continuousOn.mul hcont)
-      (by rw [interior_Icc]
-          exact fun t ht ↦ (hg_hasDeriv t ht).differentiableAt.differentiableWithinAt)
-      (by rw [interior_Icc]
-          intro t ht; rw [(hg_hasDeriv t ht).deriv]
-          exact mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le (sub_nonpos.mpr (hineq t ht)))
-  intro t ht
-  have hmul := mul_le_mul_of_nonneg_left (hanti ⟨le_rfl, ht.1.trans ht.2⟩ ht ht.1)
-    (Real.exp_pos (K * t)).le
-  calc E t
-      = Real.exp (K * t) * g t := by dsimp only [g]; rw [← mul_assoc, ← Real.exp_add]; ring_nf; simp
-    _ ≤ Real.exp (K * t) * g a := hmul
-    _ = Real.exp (K * (t - a)) * E a := by
-          dsimp only [g]; rw [← mul_assoc, ← Real.exp_add]; congr 2; ring
 
 /-- Pointwise $H_0^1(0, l)$ squared-norm time derivative along a $W^{2,2}(0, l)$ parabolic
 evolution identity. -/
@@ -282,7 +252,7 @@ theorem classical_uniqueness_coupledParabolicODE
           dirichletH10ToL2L l (f₁ s (x₁ s) (y₁ s) - f₁ s (x₂ s) (y₂ s)) := by
       have hgrad_sub : W1p.gradient (Wkp.derivW1pL 0 l 2 w) =
           W1p.gradient (Wkp.derivW1pL 0 l 2 w₁) - W1p.gradient (Wkp.derivW1pL 0 l 2 w₂) := by
-        rw [← W1p.gradientL_apply, ← W1p.gradientL_apply, ← W1p.gradientL_apply, map_sub, map_sub]
+        rw [map_sub, map_sub]
       rw [map_sub, hw₁_pde, hw₂_pde, hgrad_sub, map_sub, smul_sub]
       abel
     have hw_ode : deriv y₁ s - deriv y₂ s =
@@ -305,14 +275,13 @@ theorem classical_uniqueness_coupledParabolicODE
     change d ≤ (2 * c ^ 2 + 4 * L) * (‖x₁ s - x₂ s‖ ^ 2 + (y₁ s - y₂ s) ^ 2)
     rw [hVsq] at hd_le ⊢
     exact energy_deriv_lip_bound hL (norm_nonneg _) (abs_nonneg _) hlip hd_le
-  have hgron : ∀ s ∈ Set.Icc tStar (tStar + δ), E s ≤ Real.exp (K * (s - tStar)) * E tStar :=
-    gronwall_le_exp_mul (E' := deriv E) (hE_cont.mono hsub_star)
-      (fun s hs ↦ let ⟨_, hd, _⟩ := hstep s hs; hd.differentiableAt.hasDerivAt)
+  have hzero : Set.EqOn E (fun _ ↦ 0) (Set.Icc tStar (tStar + δ)) :=
+    TauCeti.eq_zero_on_interval_of_deriv_le_mul (C := K) (hE_cont.mono hsub_star)
+      (fun s hs ↦ let ⟨_, hd, _⟩ := hstep s hs; hd.differentiableAt)
+      hEstar (fun s _ ↦ hE_nonneg s)
       (fun s hs ↦ let ⟨_, hd, hle⟩ := hstep s hs; by rw [hd.deriv]; exact hle)
   obtain ⟨s, hsS, hs_lt⟩ := exists_lt_of_csInf_lt hS_ne (lt_add_of_pos_right tStar hδ_pos)
-  have hEs_le : E s ≤ 0 := by
-    have h := hgron s ⟨csInf_le hS_bdd hsS, hs_lt.le⟩
-    rwa [hEstar, mul_zero] at h
+  have hEs : E s = 0 := hzero ⟨csInf_le hS_bdd hsS, hs_lt.le⟩
   linarith [hsS.2]
 
 end Uniqueness
@@ -368,10 +337,12 @@ theorem apriori_bound_of_linear_growth_coupledParabolicODE
     rw [hVsq] at hd_le ⊢
     exact energy_deriv_growth_bound hC (norm_nonneg _) (abs_nonneg _)
       (hgrowth s hs.1.le hsT_r) hd_le
-  have hgron : E t ≤ Real.exp (K * (t - t₀)) * E t₀ :=
-    gronwall_le_exp_mul (E' := deriv E) hE_cont
+  have hgron : E t ≤ Real.exp (K * (t - t₀)) * E t₀ := by
+    have h := TauCeti.le_mul_exp_integral_of_deriv_le_mul (q := fun _ ↦ K) ht₀ hE_cont
+      continuousOn_const intervalIntegrable_const
       (fun s hs ↦ let ⟨_, hd, _⟩ := hstep s hs; hd.differentiableAt.hasDerivAt)
-      (fun s hs ↦ let ⟨_, hd, hle⟩ := hstep s hs; by rw [hd.deriv]; exact hle) t ⟨ht₀, le_rfl⟩
+      (fun s hs ↦ let ⟨_, hd, hle⟩ := hstep s hs; by rw [hd.deriv]; exact hle)
+    simpa only [intervalIntegral.integral_const, smul_eq_mul, mul_comm] using h
   have hEt_le_B : E t ≤ B := hgron.trans (mul_le_mul_of_nonneg_right
     (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (sub_le_sub_right htT.le t₀) hK_nn)) hE₀_nn)
   have hx_le : ‖x t‖ ≤ R := le_of_sq_le_sq

@@ -35,6 +35,12 @@ Bridges from the canonical exponential Orlicz $\psi_2$-norm `ProbabilityTheory.e
 * `eOrliczPsiNorm_two_id_gaussianReal_le`, `eOrliczPsiNorm_two_id_laplaceMeasure`,
   `exists_nontrivial_eOrliczPsiNorm_le_and_not_hasSubgaussianMGF`,
   `exists_nontrivial_lamperski_hansonWright_witness`.
+
+## References
+
+* Haichen Hu, David Simchi-Levi, *Simultaneous Pointwise Majorization for Mixed Tail Processes
+  with Applications in Gaussian Chaos and Ergodic Diffusions*, arXiv:2609.01576 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -240,7 +246,7 @@ theorem hasSubgaussianMGF_of_eOrliczPsiNorm_le [MeasurableSpace Ω] {P : Measure
     have hhalf (ω : Ω) :
         Real.exp (Y ω ^ 2 / (2 * b ^ 2)) ≤ (1 + Real.exp (Y ω ^ 2 / b ^ 2)) / 2 := by
       have hsq : Real.exp (Y ω ^ 2 / (2 * b ^ 2)) ^ 2 = Real.exp (Y ω ^ 2 / b ^ 2) := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+        rw [← Real.exp_natCast_mul]; congr 1; ring
       nlinarith [sq_nonneg (Real.exp (Y ω ^ 2 / (2 * b ^ 2)) - 1)]
     have hint_half : Integrable (fun ω ↦ Real.exp (Y ω ^ 2 / (2 * b ^ 2))) P := Integrable.mono'
       (((integrable_const (1 : ℝ)).add hint_exp).div_const 2)
@@ -258,7 +264,7 @@ theorem hasSubgaussianMGF_of_eOrliczPsiNorm_le [MeasurableSpace Ω] {P : Measure
         have hs := Real.sum_le_exp_of_nonneg zero_le_one 3
         simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at hs; linarith
       have hsq : (3 / 2 : ℝ) ^ 2 ≤ Real.exp (1 / 2) ^ 2 := by
-        rw [← Real.exp_nat_mul]; norm_num; linarith
+        rw [← Real.exp_natCast_mul]; norm_num; linarith
       nlinarith [Real.exp_nonneg (1 / 2 : ℝ)]
     have hmgf1 : mgf Y P t ≤ (3 / 2 : ℝ) * Real.exp (t ^ 2 * b ^ 2 / 2) := by
       rw [mgf]; refine (integral_mono (hint_mul t) (hint_half.const_mul _) fun ω ↦ by
@@ -411,7 +417,7 @@ private lemma hasTwoSidedSubGammaMGF_add_dependent [MeasurableSpace Ω] {P : Mea
   have hmem (W : Ω → ℝ) (v : ℝ≥0) (hW : HasTwoSidedSubGammaMGF W v c P) {t : ℝ}
       (hct : ((2 * c : ℝ≥0) : ℝ) * |t| < 1) : MemLp (fun ω ↦ Real.exp (t * W ω)) 2 P := by
     rw [memLp_two_iff_integrable_sq ((hW.right.aemeasurable.const_mul t).exp.aestronglyMeasurable)]
-    simpa [← Real.exp_nat_mul, mul_assoc] using hW.integrable_exp_mul (h2t hct)
+    simpa [← Real.exp_natCast_mul, mul_assoc] using hW.integrable_exp_mul (h2t hct)
   refine ⟨fun t hct ↦ by
       have hmul : Integrable (fun ω ↦ Real.exp (t * Y ω) * Real.exp (t * Z ω)) P :=
         (hmem Y v₁ hY hct).integrable_mul (hmem Z v₂ hZ hct)
@@ -566,7 +572,7 @@ end LamperskiHansonWright
 section Witnesses
 
 private lemma exp_one_fourth_le_two : Real.exp (1 / 4 : ℝ) ≤ 2 := by
-  have h4 : Real.exp (1 / 4 : ℝ) ^ 4 = Real.exp 1 := by rw [← Real.exp_nat_mul]; norm_num
+  have h4 : Real.exp (1 / 4 : ℝ) ^ 4 = Real.exp 1 := by rw [← Real.exp_natCast_mul]; norm_num
   have h1 : Real.exp 1 < 2 ^ 4 := lt_trans Real.exp_one_lt_d9 (by norm_num)
   by_contra hlt; push Not at hlt; linarith [pow_lt_pow_left₀ hlt zero_le_two (by norm_num : 4 ≠ 0)]
 

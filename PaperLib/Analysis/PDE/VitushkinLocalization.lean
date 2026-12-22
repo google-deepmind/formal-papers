@@ -10,6 +10,7 @@ public import PaperLib.Topology.MetricSpace.PorousCovering.DyadicCube
 public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Basic
 
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.InnerProductSpace.Laplacian.StrongMaximumPrinciple
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
@@ -47,6 +48,11 @@ $\omega$-modulus supremum bound `PotentialTheory.exists_norm_vitushkinLocalizati
   `PotentialTheory.exists_norm_vitushkinLocalization_dyadicBump_le`: Vitushkin localization
   operator, harmonicity off `tsupport ψ`, decay at infinity, finite dyadic decomposition, and
   Paramonov's uniform $\omega(2^{-j})$ estimate.
+
+## References
+
+* Nikolai A. Shirokov, Andrei V. Vasin, *On harmonic approximation of Lipschitz functions on
+  compacts in $\mathbb{R}^d$*, arXiv:2508.02798 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

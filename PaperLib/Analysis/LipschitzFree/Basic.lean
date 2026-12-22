@@ -11,13 +11,13 @@ This module defines the real Banach space `LipschitzFree M o` ($\mathcal{F}(M)$)
 pointed pseudometric space $(M, o)$, realized as the norm closure of the linear span of the Dirac
 evaluation functionals inside the strong dual `StrongDual ℝ (LipZeroMap M o ℝ)`.
 
-We prove that the Dirac embedding `LipschitzFree.dirac : M → LipschitzFree M o` is an isometry
+We prove that the Dirac embedding `LipschitzFree.dirac: M → LipschitzFree M o` is an isometry
 mapping `o` to `0`, establish the universal linearization property producing an onto linear
-isometry `LipschitzFree.liftEquiv : LipZeroMap M o X ≃ₗᵢ[ℝ] (LipschitzFree M o →L[ℝ] X)` for any
+isometry `LipschitzFree.liftEquiv: LipZeroMap M o X ≃ₗᵢ[ℝ] (LipschitzFree M o →L[ℝ] X)` for any
 real Banach space `X`, specialize to `X = ℝ` to exhibit `LipschitzFree M o` as an isometric
 predual of `LipZeroMap M o ℝ`, and prove via sharp McShane--Whitney extension that every subset
 `N ⊆ M` containing `o` induces a linear isometric embedding
-`LipschitzFree.mapSubtype : LipschitzFree N ⟨o, ho⟩ →ₗᵢ[ℝ] LipschitzFree M o`.
+`LipschitzFree.mapSubtype: LipschitzFree N ⟨o, ho⟩ →ₗᵢ[ℝ] LipschitzFree M o`.
 
 ## Main declarations
 
@@ -25,12 +25,12 @@ predual of `LipZeroMap M o ℝ`, and prove via sharp McShane--Whitney extension 
   `StrongDual ℝ (LipZeroMap M o ℝ)`, its linear span, and its norm closure $\mathcal{F}(M)$.
 * `LipschitzFree.dirac`, `LipschitzFree.dirac_basepoint`, `LipschitzFree.norm_dirac`,
   `LipschitzFree.dist_dirac`, `LipschitzFree.isometry_dirac`, `LipschitzFree.dirac_injective`:
-  the isometric Dirac map $\delta : M \to \mathcal{F}(M)$.
+  the isometric Dirac map $\delta: M \to \mathcal{F}(M)$.
 * `LipschitzFree.denseRange_finsuppDirac`, `LipschitzFree.ext_dirac`: density of finite linear
   combinations of Dirac masses and extensionality of continuous linear operators on
   `LipschitzFree M o`.
 * `LipschitzFree.lift`, `LipschitzFree.lift_dirac`, `LipschitzFree.norm_lift`,
-  `LipschitzFree.liftEquiv`: universal linearization `T_f : LipschitzFree M o →L[ℝ] X` and the
+  `LipschitzFree.liftEquiv`: universal linearization `T_f: LipschitzFree M o →L[ℝ] X` and the
   surjective linear isometry `LipZeroMap M o X ≃ₗᵢ[ℝ] (LipschitzFree M o →L[ℝ] X)`.
 * `LipschitzFree.dualEquiv`: canonical isometric duality
   `StrongDual ℝ (LipschitzFree M o) ≃ₗᵢ[ℝ] LipZeroMap M o ℝ`.
@@ -40,16 +40,21 @@ predual of `LipZeroMap M o ℝ`, and prove via sharp McShane--Whitney extension 
 
 ## Source correspondence
 
-* `\label{sec:lipschitz_free}` — `LipschitzFree`, `LipschitzFree.liftEquiv`,
+* — `LipschitzFree`, `LipschitzFree.liftEquiv`,
   `LipschitzFree.dualEquiv`.
-* `\label{def:lipschitz_free_space}` — `LipschitzFree.diracInDual`, `LipschitzFree.diracSpan`,
+* — `LipschitzFree.diracInDual`, `LipschitzFree.diracSpan`,
   `LipschitzFree`, `LipschitzFree.dirac`.
-* `\label{thm:lipschitz_free_universal}` — `LipschitzFree.isometry_dirac`,
+* — `LipschitzFree.isometry_dirac`,
   `LipschitzFree.dirac_injective`, `LipschitzFree.lift`, `LipschitzFree.lift_dirac`,
   `LipschitzFree.norm_lift`, `LipschitzFree.liftEquiv`, `LipschitzFree.dualEquiv`,
   `LipschitzFree.mapSubtype`.
-* `\label{prop:lipschitz_free_witnesses}` — `LipschitzFree.lift_idReal_dirac_one`,
+* — `LipschitzFree.lift_idReal_dirac_one`,
   `LipschitzFree.norm_lift_idReal`.
+
+## References
+
+* Abraham Rueda Zoca, *A characterisation of $L_1$-preduals in terms of extending Lipschitz
+  maps*, arXiv:2104.06738 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -201,7 +206,7 @@ theorem denseRange_finsuppDirac (o : M) : DenseRange (finsuppDirac o) := by
   rw [DenseRange]
   refine dense_iff_closure_eq.mpr (Set.Subset.antisymm (subset_univ _) fun μ _ ↦ ?_)
   rw [Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image, Set.mem_preimage]
-  refine closure_mono ?_ μ.2
+  refine closure_mono ?_ μ.property
   rintro ν hν
   rw [diracSpan, ← Finsupp.range_linearCombination] at hν
   rcases hν with ⟨c, rfl⟩
@@ -424,14 +429,14 @@ embedding `LipschitzFree s ⟨o, ho⟩ →ₗᵢ[ℝ] LipschitzFree M o` sending
 noncomputable def mapSubtype (s : Set M) (ho : o ∈ s) :
     LipschitzFree s ⟨o, ho⟩ →ₗᵢ[ℝ] LipschitzFree M o where
   toLinearMap := (map (o := o) (o' := (⟨o, ho⟩ : s)) Subtype.val
-    (LipschitzWith.subtype_val s).isLipschitz rfl).toLinearMap
+    (LipschitzWith.subtypeVal s).isLipschitz rfl).toLinearMap
   norm_map' μ := by
     let ι := map (o := o) (o' := (⟨o, ho⟩ : s)) Subtype.val
-      (LipschitzWith.subtype_val s).isLipschitz rfl
+      (LipschitzWith.subtypeVal s).isLipschitz rfl
     change ‖ι μ‖ = ‖μ‖
     refine le_antisymm ?_ ?_
     · have h1 : ‖ι‖ ≤ 1 :=
-        (norm_map_le _ _ _).trans (lipschitzSeminorm_le_coe (LipschitzWith.subtype_val s))
+        (norm_map_le _ _ _).trans (lipschitzSeminorm_le_coe (LipschitzWith.subtypeVal s))
       calc ‖ι μ‖
         _ ≤ ‖ι‖ * ‖μ‖ := ι.le_opNorm μ
         _ ≤ 1 * ‖μ‖ := mul_le_mul_of_nonneg_right h1 (norm_nonneg μ)
@@ -464,7 +469,7 @@ noncomputable def mapSubtype (s : Set M) (ho : o ∈ s) :
 
 @[simp]
 theorem mapSubtype_dirac (s : Set M) (ho : o ∈ s) (x : s) :
-    mapSubtype s ho (dirac ⟨o, ho⟩ x) = dirac o x.1 :=
+    mapSubtype s ho (dirac ⟨o, ho⟩ x) = dirac o x.val :=
   map_dirac _ _ _ x
 
 end FunctorialityAndSubspaces

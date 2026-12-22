@@ -25,24 +25,24 @@ variable {α V : Type*}
 private noncomputable def permSkipTwoFun (f : Equiv.Perm α) (a b : α)
     (x : {x : α // x ≠ a ∧ x ≠ b}) : {x : α // x ≠ a ∧ x ≠ b} := by
   classical
-  exact if h1 : f x.1 ≠ a ∧ f x.1 ≠ b then ⟨f x.1, h1⟩
-    else if h2 : f (f x.1) ≠ a ∧ f (f x.1) ≠ b then ⟨f (f x.1), h2⟩
-    else ⟨f (f (f x.1)), by
-      have h1' : f x.1 = a ∨ f x.1 = b := by
+  exact if h1 : f x.val ≠ a ∧ f x.val ≠ b then ⟨f x.val, h1⟩
+    else if h2 : f (f x.val) ≠ a ∧ f (f x.val) ≠ b then ⟨f (f x.val), h2⟩
+    else ⟨f (f (f x.val)), by
+      have h1' : f x.val = a ∨ f x.val = b := by
         by_contra h; push Not at h; exact h1 h
-      have h2' : f (f x.1) = a ∨ f (f x.1) = b := by
+      have h2' : f (f x.val) = a ∨ f (f x.val) = b := by
         by_contra h; push Not at h; exact h2 h
       constructor <;> intro h3
       · rcases h1' with hfx | hfx <;> rcases h2' with hffx | hffx
-        · exact x.2.1 ((f.injective (hfx.trans hffx.symm)).trans hfx)
-        · exact x.2.2 ((f.injective (hfx.trans h3.symm)).trans hffx)
-        · exact x.2.2 ((f.injective (f.injective (hffx.trans h3.symm))).trans hfx)
-        · exact x.2.2 ((f.injective (hfx.trans hffx.symm)).trans hfx)
+        · exact x.property.1 ((f.injective (hfx.trans hffx.symm)).trans hfx)
+        · exact x.property.2 ((f.injective (hfx.trans h3.symm)).trans hffx)
+        · exact x.property.2 ((f.injective (f.injective (hffx.trans h3.symm))).trans hfx)
+        · exact x.property.2 ((f.injective (hfx.trans hffx.symm)).trans hfx)
       · rcases h1' with hfx | hfx <;> rcases h2' with hffx | hffx
-        · exact x.2.1 ((f.injective (hfx.trans hffx.symm)).trans hfx)
-        · exact x.2.1 ((f.injective (f.injective (hffx.trans h3.symm))).trans hfx)
-        · exact x.2.1 ((f.injective (hfx.trans h3.symm)).trans hffx)
-        · exact x.2.2 ((f.injective (hfx.trans hffx.symm)).trans hfx)⟩
+        · exact x.property.1 ((f.injective (hfx.trans hffx.symm)).trans hfx)
+        · exact x.property.1 ((f.injective (f.injective (hffx.trans h3.symm))).trans hfx)
+        · exact x.property.1 ((f.injective (hfx.trans h3.symm)).trans hffx)
+        · exact x.property.2 ((f.injective (hfx.trans hffx.symm)).trans hfx)⟩
 
 private lemma permSkipTwoFun_inv (f : Equiv.Perm α) (a b : α)
     (x : {x : α // x ≠ a ∧ x ≠ b}) :
@@ -51,21 +51,21 @@ private lemma permSkipTwoFun_inv (f : Equiv.Perm α) (a b : α)
   have hinv : ∀ z : α, f⁻¹ (f z) = z := fun z ↦ f.symm_apply_apply z
   apply Subtype.ext
   unfold permSkipTwoFun
-  by_cases h1 : f x.1 ≠ a ∧ f x.1 ≠ b
+  by_cases h1 : f x.val ≠ a ∧ f x.val ≠ b
   · rw [dite_eq_left_of_eq_true (eq_true h1)]
-    have h1' : f⁻¹ (f x.1) ≠ a ∧ f⁻¹ (f x.1) ≠ b := by rw [hinv]; exact x.2
-    rw [dite_eq_left_of_eq_true (eq_true h1')]; exact hinv x.1
+    have h1' : f⁻¹ (f x.val) ≠ a ∧ f⁻¹ (f x.val) ≠ b := by rw [hinv]; exact x.property
+    rw [dite_eq_left_of_eq_true (eq_true h1')]; exact hinv x.val
   · rw [dite_eq_right_of_eq_false (eq_false h1)]
-    by_cases h2 : f (f x.1) ≠ a ∧ f (f x.1) ≠ b
+    by_cases h2 : f (f x.val) ≠ a ∧ f (f x.val) ≠ b
     · rw [dite_eq_left_of_eq_true (eq_true h2)]
-      have h1' : ¬ (f⁻¹ (f (f x.1)) ≠ a ∧ f⁻¹ (f (f x.1)) ≠ b) := by rw [hinv]; exact h1
-      have h2' : f⁻¹ (f⁻¹ (f (f x.1))) ≠ a ∧ f⁻¹ (f⁻¹ (f (f x.1))) ≠ b := by
-        rw [hinv, hinv]; exact x.2
+      have h1' : ¬ (f⁻¹ (f (f x.val)) ≠ a ∧ f⁻¹ (f (f x.val)) ≠ b) := by rw [hinv]; exact h1
+      have h2' : f⁻¹ (f⁻¹ (f (f x.val))) ≠ a ∧ f⁻¹ (f⁻¹ (f (f x.val))) ≠ b := by
+        rw [hinv, hinv]; exact x.property
       rw [dite_eq_right_of_eq_false (eq_false h1'), dite_eq_left_of_eq_true (eq_true h2')]
       dsimp only; rw [hinv, hinv]
     · rw [dite_eq_right_of_eq_false (eq_false h2)]
-      have h1' : ¬ (f⁻¹ (f (f (f x.1))) ≠ a ∧ f⁻¹ (f (f (f x.1))) ≠ b) := by rw [hinv]; exact h2
-      have h2' : ¬ (f⁻¹ (f⁻¹ (f (f (f x.1)))) ≠ a ∧ f⁻¹ (f⁻¹ (f (f (f x.1)))) ≠ b) := by
+      have h1' : ¬ (f⁻¹ (f (f (f x.val))) ≠ a ∧ f⁻¹ (f (f (f x.val))) ≠ b) := by rw [hinv]; exact h2
+      have h2' : ¬ (f⁻¹ (f⁻¹ (f (f (f x.val)))) ≠ a ∧ f⁻¹ (f⁻¹ (f (f (f x.val)))) ≠ b) := by
         rw [hinv, hinv]; exact h1
       rw [dite_eq_right_of_eq_false (eq_false h1'), dite_eq_right_of_eq_false (eq_false h2')]
       dsimp only; rw [hinv, hinv, hinv]
@@ -79,20 +79,20 @@ private noncomputable def permSkipTwo (f : Equiv.Perm α) (a b : α) :
   right_inv x := by simpa using permSkipTwoFun_inv f⁻¹ a b x
 
 private lemma permSkipTwo_apply_of_ne (f : Equiv.Perm α) (a b : α)
-    {x : {x : α // x ≠ a ∧ x ≠ b}} (h : f x.1 ≠ a ∧ f x.1 ≠ b) :
-    (permSkipTwo f a b x).1 = f x.1 := by
+    {x : {x : α // x ≠ a ∧ x ≠ b}} (h : f x.val ≠ a ∧ f x.val ≠ b) :
+    (permSkipTwo f a b x).val = f x.val := by
   classical
-  change (permSkipTwoFun f a b x).1 = f x.1
+  change (permSkipTwoFun f a b x).val = f x.val
   unfold permSkipTwoFun
   rw [dite_eq_left_of_eq_true (eq_true h)]
 
 private lemma permSkipTwo_sameCycle_iff (f : Equiv.Perm α) (a b : α)
     (x y : {x : α // x ≠ a ∧ x ≠ b}) :
-    (permSkipTwo f a b).SameCycle x y ↔ f.SameCycle x.1 y.1 := by
+    (permSkipTwo f a b).SameCycle x y ↔ f.SameCycle x.val y.val := by
   classical
   have hstep_fwd : ∀ z : {x : α // x ≠ a ∧ x ≠ b},
-      f.SameCycle z.1 (permSkipTwo f a b z).1 := fun z ↦ by
-    change f.SameCycle z.1 (permSkipTwoFun f a b z).1
+      f.SameCycle z.val (permSkipTwo f a b z).val := fun z ↦ by
+    change f.SameCycle z.val (permSkipTwoFun f a b z).val
     unfold permSkipTwoFun
     split_ifs
     · exact ⟨1, by simp⟩
@@ -118,7 +118,7 @@ private lemma permSkipTwo_sameCycle_iff (f : Equiv.Perm α) (a b : α)
       exact ih.trans hst.symm
   · intro hsc
     have hnat : ∀ (n : ℕ) (u v : {x : α // x ≠ a ∧ x ≠ b}),
-        (f ^ n) u.1 = v.1 → (permSkipTwo f a b).SameCycle u v := by
+        (f ^ n) u.val = v.val → (permSkipTwo f a b).SameCycle u v := by
       intro n
       induction n using Nat.strong_induction_on with
       | _ n ih =>
@@ -128,26 +128,26 @@ private lemma permSkipTwo_sameCycle_iff (f : Equiv.Perm α) (a b : α)
           have : u = v := Subtype.ext (by simpa using hfn)
           subst this; exact Equiv.Perm.SameCycle.rfl
         | succ m =>
-          have h1 : (f ^ (m + 1)) u.1 = (f ^ m) (f u.1) := by
+          have h1 : (f ^ (m + 1)) u.val = (f ^ m) (f u.val) := by
             rw [pow_succ, Equiv.Perm.mul_apply]
           rw [h1] at hfn
-          by_cases hc1 : f u.1 ≠ a ∧ f u.1 ≠ b
-          · let u1 : {x : α // x ≠ a ∧ x ≠ b} := ⟨f u.1, hc1⟩
+          by_cases hc1 : f u.val ≠ a ∧ f u.val ≠ b
+          · let u1 : {x : α // x ≠ a ∧ x ≠ b} := ⟨f u.val, hc1⟩
             have hu1 : permSkipTwo f a b u = u1 := Subtype.ext (permSkipTwo_apply_of_ne f a b hc1)
             have hsc1 : (permSkipTwo f a b).SameCycle u u1 := ⟨1, by simpa using hu1⟩
             exact hsc1.trans (ih m (by omega) u1 v hfn)
           · cases m with
             | zero =>
               exfalso; simp only [pow_zero, Equiv.Perm.one_apply] at hfn
-              exact hc1 (hfn ▸ v.2)
+              exact hc1 (hfn ▸ v.property)
             | succ m' =>
-              have h2 : (f ^ (m' + 1)) (f u.1) = (f ^ m') (f (f u.1)) := by
+              have h2 : (f ^ (m' + 1)) (f u.val) = (f ^ m') (f (f u.val)) := by
                 rw [pow_succ, Equiv.Perm.mul_apply]
               rw [h2] at hfn
-              by_cases hc2 : f (f u.1) ≠ a ∧ f (f u.1) ≠ b
-              · let u2 : {x : α // x ≠ a ∧ x ≠ b} := ⟨f (f u.1), hc2⟩
+              by_cases hc2 : f (f u.val) ≠ a ∧ f (f u.val) ≠ b
+              · let u2 : {x : α // x ≠ a ∧ x ≠ b} := ⟨f (f u.val), hc2⟩
                 have hu2 : permSkipTwo f a b u = u2 := by
-                  apply Subtype.ext; change (permSkipTwoFun f a b u).1 = f (f u.1)
+                  apply Subtype.ext; change (permSkipTwoFun f a b u).val = f (f u.val)
                   unfold permSkipTwoFun
                   rw [dite_eq_right_of_eq_false (eq_false hc1),
                     dite_eq_left_of_eq_true (eq_true hc2)]
@@ -156,14 +156,14 @@ private lemma permSkipTwo_sameCycle_iff (f : Equiv.Perm α) (a b : α)
               · cases m' with
                 | zero =>
                   exfalso; simp only [pow_zero, Equiv.Perm.one_apply] at hfn
-                  exact hc2 (hfn ▸ v.2)
+                  exact hc2 (hfn ▸ v.property)
                 | succ m'' =>
-                  have h3 : (f ^ (m'' + 1)) (f (f u.1)) = (f ^ m'') (f (f (f u.1))) := by
+                  have h3 : (f ^ (m'' + 1)) (f (f u.val)) = (f ^ m'') (f (f (f u.val))) := by
                     rw [pow_succ, Equiv.Perm.mul_apply]
                   rw [h3] at hfn
                   let u3 : {x : α // x ≠ a ∧ x ≠ b} := permSkipTwo f a b u
-                  have hu3 : u3.1 = f (f (f u.1)) := by
-                    change (permSkipTwoFun f a b u).1 = f (f (f u.1))
+                  have hu3 : u3.val = f (f (f u.val)) := by
+                    change (permSkipTwoFun f a b u).val = f (f (f u.val))
                     unfold permSkipTwoFun
                     rw [dite_eq_right_of_eq_false (eq_false hc1),
                       dite_eq_right_of_eq_false (eq_false hc2)]
@@ -173,8 +173,8 @@ private lemma permSkipTwo_sameCycle_iff (f : Equiv.Perm α) (a b : α)
     cases k with
     | ofNat n => exact hnat n x y (by simpa using hk)
     | negSucc n =>
-      have hk' : (f ^ (n + 1)) y.1 = x.1 := by
-        have h1 : (f ^ ((n + 1 : ℕ) : ℤ)) ((f ^ Int.negSucc n) x.1) = x.1 := by
+      have hk' : (f ^ (n + 1)) y.val = x.val := by
+        have h1 : (f ^ ((n + 1 : ℕ) : ℤ)) ((f ^ Int.negSucc n) x.val) = x.val := by
           rw [← Equiv.Perm.mul_apply, ← zpow_add,
             show ((n + 1 : ℕ) : ℤ) + Int.negSucc n = 0 by omega, zpow_zero, Equiv.Perm.one_apply]
         rw [hk, zpow_natCast] at h1
@@ -198,7 +198,7 @@ private lemma permOrbitCount_permSkipTwo_of_twoCycle [Finite α] (f : Equiv.Perm
     constructor
     · rintro ⟨q₀, rfl⟩ heq
       rcases Quotient.exists_rep q₀ with ⟨x, rfl⟩
-      have hsc : f.SameCycle x.1 a := Quotient.exact heq
+      have hsc : f.SameCycle x.val a := Quotient.exact heq
       have hclosed : ∀ k : ℤ, (f ^ k) a = a ∨ (f ^ k) a = b := fun k ↦ by
         induction k using Int.induction_on with
         | zero => exact Or.inl rfl
@@ -217,8 +217,8 @@ private lemma permOrbitCount_permSkipTwo_of_twoCycle [Finite α] (f : Equiv.Perm
           · rw [h, hfb_inv]; exact Or.inl rfl
       rcases hsc.symm with ⟨k, hk⟩
       rcases hclosed k with h | h
-      · exact x.2.1 (hk.symm.trans h)
-      · exact x.2.2 (hk.symm.trans h)
+      · exact x.property.1 (hk.symm.trans h)
+      · exact x.property.2 (hk.symm.trans h)
     · intro hne
       rcases Quotient.exists_rep q with ⟨z, rfl⟩
       have hza : z ≠ a := fun h ↦ hne (h ▸ rfl)
@@ -322,7 +322,7 @@ private theorem exists_isPlanarMap_contractEdge_of_disjoint_nbhd [Finite V] {G :
       d.fst, d.snd, d.adj, rfl, rfl⟩
   have hlift_uniq : ∀ dH : H.Dart,
       ∃! d : {d : G.Dart // d ≠ d₀ ∧ d ≠ d₀.symm},
-        π d.1.fst = dH.fst ∧ π d.1.snd = dH.snd := fun dH ↦ by
+        π d.val.fst = dH.fst ∧ π d.val.snd = dH.snd := fun dH ↦ by
     obtain ⟨hne, a, b, hab, ha, hb⟩ := contractEdge_adj_iff.mp dH.adj
     have hd_ne1 : (⟨(a, b), hab⟩ : G.Dart) ≠ d₀ := fun h ↦
       hne (ha.symm.trans ((congrArg (fun z : G.Dart ↦ π z.fst) h).trans
@@ -363,14 +363,14 @@ private theorem exists_isPlanarMap_contractEdge_of_disjoint_nbhd [Finite V] {G :
     exact Prod.ext ha_eq hb_eq
   let eDart : H.Dart ≃ {d : G.Dart // d ≠ d₀ ∧ d ≠ d₀.symm} :=
     { toFun := fun dH ↦ (hlift_uniq dH).choose
-      invFun := fun d ↦ ⟨(π d.1.fst, π d.1.snd), hproj_adj d.1 d.2.1 d.2.2⟩
+      invFun := fun d ↦ ⟨(π d.val.fst, π d.val.snd), hproj_adj d.val d.property.1 d.property.2⟩
       left_inv := fun dH ↦ Dart.ext _ _ (Prod.ext (hlift_uniq dH).choose_spec.1.1
         (hlift_uniq dH).choose_spec.1.2)
       right_inv := fun d ↦ ((hlift_uniq _).choose_spec.2 d ⟨rfl, rfl⟩).symm }
   have heDart_symm : ∀ d : {d : G.Dart // d ≠ d₀ ∧ d ≠ d₀.symm},
-      eDart (eDart.symm d).symm = ⟨d.1.symm,
-        fun h ↦ d.2.2 (by simpa using congrArg Dart.symm h),
-        fun h ↦ d.2.1 (by simpa using congrArg Dart.symm h)⟩ := fun d ↦ by
+      eDart (eDart.symm d).symm = ⟨d.val.symm,
+        fun h ↦ d.property.2 (by simpa using congrArg Dart.symm h),
+        fun h ↦ d.property.1 (by simpa using congrArg Dart.symm h)⟩ := fun d ↦ by
     apply eDart.symm.injective
     rw [eDart.symm_apply_apply]; rfl
   -- Define spliced rotation permutation `τ := R.rot * swap d₀ d₀.symm` and skip `{d₀, d₀.symm}`
@@ -384,9 +384,9 @@ private theorem exists_isPlanarMap_contractEdge_of_disjoint_nbhd [Finite V] {G :
       · subst h2; simp [d₀, hπ_xy]
       · rw [Equiv.swap_apply_of_ne_of_ne h1 h2]
   let σ : Equiv.Perm {d : G.Dart // d ≠ d₀ ∧ d ≠ d₀.symm} := permSkipTwo τ d₀ d₀.symm
-  have hσ_fst : ∀ d : {d : G.Dart // d ≠ d₀ ∧ d ≠ d₀.symm}, π (σ d).1.fst = π d.1.fst := by
+  have hσ_fst : ∀ d : {d : G.Dart // d ≠ d₀ ∧ d ≠ d₀.symm}, π (σ d).val.fst = π d.val.fst := by
     intro d
-    change π (permSkipTwoFun τ d₀ d₀.symm d).1.fst = π d.1.fst
+    change π (permSkipTwoFun τ d₀ d₀.symm d).val.fst = π d.val.fst
     unfold permSkipTwoFun
     split_ifs <;> simp [hτ_fst]
   have hτ_trans : ∀ d₁ d₂ : G.Dart, π d₁.fst = π d₂.fst → τ.SameCycle d₁ d₂ := by
@@ -527,11 +527,11 @@ private theorem exists_isPlanarMap_contractEdge_of_disjoint_nbhd [Finite V] {G :
       fst_rot := fun dH ↦ by
         simp only [Equiv.permCongr_apply, Equiv.symm_symm]
         have h1 := hσ_fst (eDart dH)
-        change π (σ (eDart dH)).1.fst = dH.fst
+        change π (σ (eDart dH)).val.fst = dH.fst
         rw [h1]
         exact (hlift_uniq dH).choose_spec.1.1
       sameCycle_of_fst_eq := fun {d₁ d₂} hfst ↦ by
-        have hfst' : π (eDart d₁).1.fst = π (eDart d₂).1.fst :=
+        have hfst' : π (eDart d₁).val.fst = π (eDart d₂).val.fst :=
           (hlift_uniq d₁).choose_spec.1.1.trans (hfst.trans (hlift_uniq d₂).choose_spec.1.1.symm)
         have hsc_σ : σ.SameCycle (eDart d₁) (eDart d₂) :=
           (permSkipTwo_sameCycle_iff τ d₀ d₀.symm _ _).mpr (hτ_trans _ _ hfst')
@@ -545,41 +545,42 @@ private theorem exists_isPlanarMap_contractEdge_of_disjoint_nbhd [Finite V] {G :
     apply Equiv.ext; intro d; apply Subtype.ext
     have hrot_app : eDart (R'.rot (eDart.symm d).symm) = σ (eDart (eDart.symm d).symm) := by
       simp [R', Equiv.permCongr_apply]
-    change (eDart (R'.rot (eDart.symm d).symm)).1 = (permSkipTwo R.facePerm d₀ d₀.symm d).1
+    change (eDart (R'.rot (eDart.symm d).symm)).val = (permSkipTwo R.facePerm d₀ d₀.symm d).val
     rw [hrot_app, heDart_symm]
-    change (permSkipTwoFun τ d₀ d₀.symm _).1 = (permSkipTwoFun R.facePerm d₀ d₀.symm d).1
+    change (permSkipTwoFun τ d₀ d₀.symm _).val = (permSkipTwoFun R.facePerm d₀ d₀.symm d).val
     unfold permSkipTwoFun
-    have hτ1 : τ d.1.symm = R.facePerm d.1 := by
-      change R.rot (Equiv.swap d₀ d₀.symm d.1.symm) = R.rot d.1.symm
-      rw [Equiv.swap_apply_of_ne_of_ne (fun h ↦ d.2.2 (by simpa using congrArg Dart.symm h))
-        (fun h ↦ d.2.1 (by simpa using congrArg Dart.symm h))]
+    have hτ1 : τ d.val.symm = R.facePerm d.val := by
+      change R.rot (Equiv.swap d₀ d₀.symm d.val.symm) = R.rot d.val.symm
+      rw [Equiv.swap_apply_of_ne_of_ne (fun h ↦ d.property.2 (by simpa using congrArg Dart.symm h))
+        (fun h ↦ d.property.1 (by simpa using congrArg Dart.symm h))]
     have hτd0 : τ d₀ = R.facePerm d₀ := by
       change R.rot (Equiv.swap d₀ d₀.symm d₀) = R.rot d₀.symm
       rw [Equiv.swap_apply_left]
     have hτd0s : τ d₀.symm = R.facePerm d₀.symm := by
       change R.rot (Equiv.swap d₀ d₀.symm d₀.symm) = R.rot d₀
       rw [Equiv.swap_apply_right]
-    by_cases h1 : R.facePerm d.1 ≠ d₀ ∧ R.facePerm d.1 ≠ d₀.symm
-    · have h1L : τ d.1.symm ≠ d₀ ∧ τ d.1.symm ≠ d₀.symm := by rw [hτ1]; exact h1
+    by_cases h1 : R.facePerm d.val ≠ d₀ ∧ R.facePerm d.val ≠ d₀.symm
+    · have h1L : τ d.val.symm ≠ d₀ ∧ τ d.val.symm ≠ d₀.symm := by rw [hτ1]; exact h1
       rw [dite_eq_left_of_eq_true (eq_true h1L), dite_eq_left_of_eq_true (eq_true h1)]
       exact hτ1
-    · have h1L : ¬ (τ d.1.symm ≠ d₀ ∧ τ d.1.symm ≠ d₀.symm) := by rw [hτ1]; exact h1
-      have h1' : R.facePerm d.1 = d₀ ∨ R.facePerm d.1 = d₀.symm := by
+    · have h1L : ¬ (τ d.val.symm ≠ d₀ ∧ τ d.val.symm ≠ d₀.symm) := by rw [hτ1]; exact h1
+      have h1' : R.facePerm d.val = d₀ ∨ R.facePerm d.val = d₀.symm := by
         by_contra h; push Not at h; exact h1 h
-      have hτ2 : τ (τ d.1.symm) = R.facePerm (R.facePerm d.1) := by
+      have hτ2 : τ (τ d.val.symm) = R.facePerm (R.facePerm d.val) := by
         rw [hτ1]
         rcases h1' with h | h
         · rw [h, hτd0]
         · rw [h, hτd0s]
-      by_cases h2 : R.facePerm (R.facePerm d.1) ≠ d₀ ∧ R.facePerm (R.facePerm d.1) ≠ d₀.symm
-      · have h2L : τ (τ d.1.symm) ≠ d₀ ∧ τ (τ d.1.symm) ≠ d₀.symm := by rw [hτ2]; exact h2
+      by_cases h2 : R.facePerm (R.facePerm d.val) ≠ d₀ ∧ R.facePerm (R.facePerm d.val) ≠ d₀.symm
+      · have h2L : τ (τ d.val.symm) ≠ d₀ ∧ τ (τ d.val.symm) ≠ d₀.symm := by rw [hτ2]; exact h2
         rw [dite_eq_right_of_eq_false (eq_false h1L), dite_eq_left_of_eq_true (eq_true h2L),
           dite_eq_right_of_eq_false (eq_false h1), dite_eq_left_of_eq_true (eq_true h2)]
         exact hτ2
-      · have h2L : ¬ (τ (τ d.1.symm) ≠ d₀ ∧ τ (τ d.1.symm) ≠ d₀.symm) := by rw [hτ2]; exact h2
-        have h2' : R.facePerm (R.facePerm d.1) = d₀ ∨ R.facePerm (R.facePerm d.1) = d₀.symm := by
+      · have h2L : ¬ (τ (τ d.val.symm) ≠ d₀ ∧ τ (τ d.val.symm) ≠ d₀.symm) := by rw [hτ2]; exact h2
+        have h2' : R.facePerm (R.facePerm d.val) = d₀ ∨
+            R.facePerm (R.facePerm d.val) = d₀.symm := by
           by_contra h; push Not at h; exact h2 h
-        have hτ3 : τ (τ (τ d.1.symm)) = R.facePerm (R.facePerm (R.facePerm d.1)) := by
+        have hτ3 : τ (τ (τ d.val.symm)) = R.facePerm (R.facePerm (R.facePerm d.val)) := by
           rw [hτ2]
           rcases h2' with h | h
           · rw [h, hτd0]
@@ -808,15 +809,15 @@ private theorem exists_isPlanarMap_contractEdge_of_disjoint_nbhd [Finite V] {G :
     change R.rot (Equiv.swap d₀ d₀.symm d) = R.rot d
     rw [Equiv.swap_apply_of_ne_of_ne (fun h ↦ h1.1 (congrArg (fun z : G.Dart ↦ z.fst) h))
       (fun h ↦ h1.2 (congrArg (fun z : G.Dart ↦ z.fst) h))]
-  have hσ_d : (σ (eDart d')).1 = R.rot d := by
+  have hσ_d : (σ (eDart d')).val = R.rot d := by
     rw [hed]
     exact (permSkipTwo_apply_of_ne τ d₀ d₀.symm
       (by rw [hτ_d]; exact ⟨hrot_ne1, hrot_ne2⟩)).trans hτ_d
   have hRd' : R'.rot d' = eDart.symm (σ (eDart d')) := by simp [R', Equiv.permCongr_apply]
   change (R'.rot d').fst = π d.fst ∧ (R'.rot d').snd = π (R.rot d).snd
   rw [hRd']
-  exact ⟨by change π (σ (eDart d')).1.fst = π d.fst; rw [hσ_d, R.fst_rot],
-    by change π (σ (eDart d')).1.snd = π (R.rot d).snd; rw [hσ_d]⟩
+  exact ⟨by change π (σ (eDart d')).val.fst = π d.fst; rw [hσ_d, R.fst_rot],
+    by change π (σ (eDart d')).val.snd = π (R.rot d).snd; rw [hσ_d]⟩
 
 /-- **Planar Edge Contraction**: contracting any edge `s(x, y)` of a finite genus-0 planar map
 `(G, R)` yields a genus-0 planar map `R'` on `G.contractEdge s(x, y)` whose cyclic rotation agrees

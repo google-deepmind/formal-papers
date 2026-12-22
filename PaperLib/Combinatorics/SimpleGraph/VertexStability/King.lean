@@ -42,6 +42,11 @@ equality of clique vertex stability and independent clique vertex stability:
   `SimpleGraph.indepCliqueVertexStability_eq_cliqueVertexStability_of_div_lt`,
   `SimpleGraph.king_sharp_cycleGraph_five`,
   `SimpleGraph.king_compl_cycleGraph_six`.
+
+## References
+
+* Stijn Cambie, John Haslegrave, Ross J. Kang, *When removing an independent set is optimal for
+  reducing the chromatic number*, arXiv:2203.13833 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -545,10 +550,10 @@ theorem exists_isIndepSet_inter_nonempty_of_degree_add_max_le
   let IdxPos := {i : ι // 1 ≤ d i}
   let e : Fin (Fintype.card IdxPos) ≃ IdxPos := (Fintype.equivFin IdxPos).symm
   obtain ⟨Ipos, hIpos_ind, _, hIpos_card⟩ :=
-    lopsided_haxell_fin (D := D) (Fintype.card IdxPos) (fun a ↦ d (e a).1) (fun a ↦ P (e a).1)
+    lopsided_haxell_fin (D := D) (Fintype.card IdxPos) (fun a ↦ d (e a).val) (fun a ↦ P (e a).val)
       (fun a b hab ↦ hdisj (fun h ↦ hab (e.injective (Subtype.ext h))))
-      (fun a ↦ (e a).2) (fun a ↦ hd_le (e a).1)
-      (fun a v hv ↦ hdeg (e a).1 v hv) (fun a ↦ hcard (e a).1 (e a).2)
+      (fun a ↦ (e a).property) (fun a ↦ hd_le (e a).val)
+      (fun a v hv ↦ hdeg (e a).val v hv) (fun a ↦ hcard (e a).val (e a).property)
   let I₀ : Finset V := (Finset.univ.filter fun i : ι ↦ d i = 0).image (fun i ↦ (hne i).choose)
   have hI₀_iso : ∀ v ∈ I₀, ∀ w : V, ¬ H.Adj v w := fun v hv w hadj ↦ by
     obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hv
@@ -630,7 +635,7 @@ theorem two_mul_cliqueNum_le_card_inf_add_card_biUnion
   | cons K ℱ hK ih =>
     have hK_cl : G.IsNClique G.cliqueNum K := hcl K (Finset.mem_cons_self K ℱ)
     rcases ℱ.eq_empty_or_nonempty with rfl | hne
-    · simp [hK_cl.2, two_mul]
+    · simp [hK_cl.card_eq, two_mul]
     · have hcl' : ∀ Q ∈ ℱ, G.IsNClique G.cliqueNum Q :=
         fun Q hQ ↦ hcl Q (Finset.mem_cons.mpr (Or.inr hQ))
       have ih' := ih hne hcl'
@@ -640,18 +645,19 @@ theorem two_mul_cliqueNum_le_card_inf_add_card_biUnion
       have hQ_cl : G.IsClique ((A ∪ (B ∩ K) : Finset V) : Set V) := fun x hx y hy hxy ↦ by
         rcases Finset.mem_union.mp (Finset.mem_coe.mp hx) with hxA | hxBK <;>
         rcases Finset.mem_union.mp (Finset.mem_coe.mp hy) with hyA | hyBK
-        · exact (hcl' Q₀ hQ₀).1 (Finset.inf'_le id hQ₀ hxA) (Finset.inf'_le id hQ₀ hyA) hxy
+        · exact (hcl' Q₀ hQ₀).isClique (Finset.inf'_le id hQ₀ hxA) (Finset.inf'_le id hQ₀ hyA) hxy
         · obtain ⟨Q, hQ, hyQ⟩ := Finset.mem_biUnion.mp (Finset.mem_inter.mp hyBK).1
-          exact (hcl' Q hQ).1 (Finset.inf'_le id hQ hxA) hyQ hxy
+          exact (hcl' Q hQ).isClique (Finset.inf'_le id hQ hxA) hyQ hxy
         · obtain ⟨Q, hQ, hxQ⟩ := Finset.mem_biUnion.mp (Finset.mem_inter.mp hxBK).1
-          exact (hcl' Q hQ).1 hxQ (Finset.inf'_le id hQ hyA) hxy
-        · exact hK_cl.1 (Finset.mem_inter.mp hxBK).2 (Finset.mem_inter.mp hyBK).2 hxy
+          exact (hcl' Q hQ).isClique hxQ (Finset.inf'_le id hQ hyA) hxy
+        · exact hK_cl.isClique (Finset.mem_inter.mp hxBK).2 (Finset.mem_inter.mp hyBK).2 hxy
       have hQ_le : #(A ∪ (B ∩ K)) ≤ G.cliqueNum := hQ_cl.card_le_cliqueNum
       have hinter_eq : A ∩ (B ∩ K) = K ∩ A := by
         ext x; simp only [Finset.mem_inter]
         exact ⟨fun ⟨hxA, _, hxK⟩ ↦ ⟨hxK, hxA⟩, fun ⟨hxK, hxA⟩ ↦ ⟨hxA, hAB hxA, hxK⟩⟩
       have h1 := Finset.card_union_add_card_inter A (B ∩ K); rw [hinter_eq] at h1
-      have h2 := Finset.card_union_add_card_inter K B; rw [Finset.inter_comm K B, hK_cl.2] at h2
+      have h2 := Finset.card_union_add_card_inter K B; rw [Finset.inter_comm K B, hK_cl.card_eq]
+          at h2
       rw [Finset.inf'_cons hne, Finset.cons_eq_insert, Finset.biUnion_insert]
       change 2 * G.cliqueNum ≤ #(K ∩ A) + #(K ∪ B); omega
 
@@ -670,13 +676,13 @@ private lemma card_union_le_and_two_mul_le_of_inter_nonempty {V : Type*} [Fintyp
     rw [← card_neighborFinset_eq_degree]
     refine Finset.card_le_card fun w hw ↦ ?_
     obtain ⟨hwv, hwu⟩ := Finset.mem_erase.mp hw; rw [mem_neighborFinset]
-    exact (Finset.mem_union.mp hwu).elim (fun h ↦ h₁.1 hv₁ h hwv.symm)
-      (fun h ↦ h₂.1 hv₂ h hwv.symm)
+    exact (Finset.mem_union.mp hwu).elim (fun h ↦ h₁.isClique hv₁ h hwv.symm)
+      (fun h ↦ h₂.isClique hv₂ h hwv.symm)
   have hvu : v ∈ K₁ ∪ K₂ := Finset.mem_union_left K₂ hv₁
   rw [Finset.card_erase_of_mem hvu] at her
   have hpos : 1 ≤ #(K₁ ∪ K₂) := Finset.card_pos.mpr ⟨v, hvu⟩
   have hdv : G.degree v ≤ G.maxDegree := G.degree_le_maxDegree v
-  have hu := Finset.card_union_add_card_inter K₁ K₂; rw [h₁.2, h₂.2] at hu; omega
+  have hu := Finset.card_union_add_card_inter K₁ K₂; rw [h₁.card_eq, h₂.card_eq] at hu; omega
 
 private lemma inter_nonempty_trans_of_two_mul_lt {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {ω : ℕ} (h : 2 * (G.maxDegree + 1) < 3 * ω)
@@ -684,7 +690,7 @@ private lemma inter_nonempty_trans_of_two_mul_lt {V : Type*} [Fintype V] [Decida
     (h12 : (K₁ ∩ K₂).Nonempty) (h23 : (K₂ ∩ K₃).Nonempty) : (K₁ ∩ K₃).Nonempty := by
   have hc12 := (card_union_le_and_two_mul_le_of_inter_nonempty h₁ h₂ h12).2
   have hc23 := (card_union_le_and_two_mul_le_of_inter_nonempty h₂ h₃ h23).2
-  have hu_le : #((K₁ ∩ K₂) ∪ (K₂ ∩ K₃)) ≤ ω := h₂.2 ▸ Finset.card_le_card
+  have hu_le : #((K₁ ∩ K₂) ∪ (K₂ ∩ K₃)) ≤ ω := h₂.card_eq ▸ Finset.card_le_card
     (Finset.union_subset Finset.inter_subset_right Finset.inter_subset_left)
   have hu_eq := Finset.card_union_add_card_inter (K₁ ∩ K₂) (K₂ ∩ K₃)
   obtain ⟨v, hv⟩ := Finset.card_pos.mp (by omega : 0 < #((K₁ ∩ K₂) ∩ (K₂ ∩ K₃)))
@@ -705,7 +711,7 @@ private lemma inf_nonempty_and_card_biUnion_le_of_pairwise_inter {V : Type*} [Fi
     have hK_cl : G.IsNClique G.cliqueNum K := hcl K hK_mem
     have hinf_ne : ((Finset.cons K ℱ hK).inf' hℱ id).Nonempty := by
       rcases ℱ.eq_empty_or_nonempty with rfl | hne
-      · simpa using Finset.card_pos.mp (by rw [hK_cl.2]; omega : 0 < #K)
+      · simpa using Finset.card_pos.mp (by rw [hK_cl.card_eq]; omega : 0 < #K)
       · have hcl' : ∀ Q ∈ ℱ, G.IsNClique G.cliqueNum Q :=
           fun Q hQ ↦ hcl Q (Finset.mem_cons.mpr (Or.inr hQ))
         have hinter' : ∀ Q₁ ∈ ℱ, ∀ Q₂ ∈ ℱ, (Q₁ ∩ Q₂).Nonempty :=
@@ -716,7 +722,7 @@ private lemma inf_nonempty_and_card_biUnion_le_of_pairwise_inter {V : Type*} [Fi
         set A := ℱ.inf' hne id; have ⟨Q₀, hQ₀⟩ := hne; have hQ₀_cl := hcl' Q₀ hQ₀
         have hc_QK := (card_union_le_and_two_mul_le_of_inter_nonempty hQ₀_cl hK_cl
           (hinter Q₀ (Finset.mem_cons.mpr (Or.inr hQ₀)) K hK_mem)).2
-        have hu_le : #(A ∪ (Q₀ ∩ K)) ≤ G.cliqueNum := hQ₀_cl.2 ▸ Finset.card_le_card
+        have hu_le : #(A ∪ (Q₀ ∩ K)) ≤ G.cliqueNum := hQ₀_cl.card_eq ▸ Finset.card_le_card
           (Finset.union_subset (Finset.inf'_le id hQ₀) Finset.inter_subset_left)
         have hinter_eq : A ∩ (Q₀ ∩ K) = K ∩ A := by
           ext x; simp only [Finset.mem_inter]
@@ -734,7 +740,8 @@ private lemma inf_nonempty_and_card_biUnion_le_of_pairwise_inter {V : Type*} [Fi
       refine Finset.card_le_card fun w hw ↦ ?_
       obtain ⟨hwv, hwU⟩ := Finset.mem_erase.mp hw
       obtain ⟨Q, hQ, hwQ⟩ := Finset.mem_biUnion.mp hwU
-      exact (mem_neighborFinset G v w).mpr ((hcl Q hQ).1 (Finset.inf'_le id hQ hv) hwQ hwv.symm)
+      exact (mem_neighborFinset G v w).mpr ((hcl Q hQ).isClique
+          (Finset.inf'_le id hQ hv) hwQ hwv.symm)
     rw [Finset.card_erase_of_mem hvU] at her
     have hpos : 1 ≤ #U := Finset.card_pos.mpr ⟨v, hvU⟩
     have hdv : G.degree v ≤ G.maxDegree := G.degree_le_maxDegree v; omega
@@ -751,7 +758,8 @@ private lemma card_neighborFinset_sdiff_biUnion_le {V : Type*} [Fintype V] [Deci
     obtain ⟨hyx, hyU⟩ := Finset.mem_erase.mp hy
     obtain ⟨K, hK, hyK⟩ := Finset.mem_biUnion.mp hyU
     exact Finset.mem_inter.mpr
-      ⟨(mem_neighborFinset G x y).mpr ((hcl K hK).1 (Finset.inf'_le id hK hx) hyK hyx.symm), hyU⟩
+      ⟨(mem_neighborFinset G x y).mpr ((hcl K hK).isClique
+          (Finset.inf'_le id hK hx) hyK hyx.symm), hyU⟩
   have her_card : #U - 1 ≤ #(G.neighborFinset x ∩ U) := by
     simpa [Finset.card_erase_of_mem hxU] using Finset.card_le_card her_sub
   have hsdiff_eq := Finset.card_sdiff_add_card_inter (G.neighborFinset x) U
@@ -780,7 +788,7 @@ theorem indepCliqueVertexStability_eq_cliqueVertexStability_of_two_mul_lt
   let cls : Finset V → Finset (Finset V) := fun K ↦ 𝒦.filter (fun K' ↦ (K ∩ K').Nonempty)
   have hself_cls : ∀ {K : Finset V}, K ∈ 𝒦 → K ∈ cls K := fun {K} hK ↦ by
     refine Finset.mem_filter.mpr ⟨hK, ?_⟩
-    rw [Finset.inter_self]; exact Finset.card_pos.mp (by rw [(hmem_𝒦.mp hK).2]; omega)
+    rw [Finset.inter_self]; exact Finset.card_pos.mp (by rw [(hmem_𝒦.mp hK).card_eq]; omega)
   have hcls_eq : ∀ {K₁ K₂ : Finset V}, K₁ ∈ 𝒦 → K₂ ∈ 𝒦 → (K₁ ∩ K₂).Nonempty →
       cls K₁ = cls K₂ := fun {K₁ K₂} h₁ h₂ h12 ↦ by
     ext Q; simp only [cls, Finset.mem_filter]
@@ -790,20 +798,20 @@ theorem indepCliqueVertexStability_eq_cliqueVertexStability_of_two_mul_lt
     · exact inter_nonempty_trans_of_two_mul_lt h (hmem_𝒦.mp h₁) (hmem_𝒦.mp h₂) (hmem_𝒦.mp hQ)
         h12 h2Q
   set ℐ : Finset (Finset (Finset V)) := 𝒦.image cls
-  have h𝒞_ne : ∀ 𝒞 : ℐ, 𝒞.1.Nonempty := fun ⟨_, h𝒞⟩ ↦
+  have h𝒞_ne : ∀ 𝒞 : ℐ, 𝒞.val.Nonempty := fun ⟨_, h𝒞⟩ ↦
     let ⟨K, hK, hEq⟩ := Finset.mem_image.mp h𝒞; ⟨K, hEq ▸ hself_cls hK⟩
-  have h𝒞_cl : ∀ (𝒞 : ℐ), ∀ K ∈ 𝒞.1, G.IsNClique ω K := fun ⟨_, h𝒞⟩ K hK ↦ by
+  have h𝒞_cl : ∀ (𝒞 : ℐ), ∀ K ∈ 𝒞.val, G.IsNClique ω K := fun ⟨_, h𝒞⟩ K hK ↦ by
     obtain ⟨_, _, rfl⟩ := Finset.mem_image.mp h𝒞
     exact hmem_𝒦.mp (Finset.mem_filter.mp hK).1
-  have h𝒞_inter : ∀ (𝒞 : ℐ), ∀ K₁ ∈ 𝒞.1, ∀ K₂ ∈ 𝒞.1, (K₁ ∩ K₂).Nonempty :=
+  have h𝒞_inter : ∀ (𝒞 : ℐ), ∀ K₁ ∈ 𝒞.val, ∀ K₂ ∈ 𝒞.val, (K₁ ∩ K₂).Nonempty :=
     fun ⟨_, h𝒞⟩ K₁ h₁ K₂ h₂ ↦ by
       obtain ⟨K₀, hK₀, rfl⟩ := Finset.mem_image.mp h𝒞
       obtain ⟨hK₁, h01⟩ := Finset.mem_filter.mp h₁
       obtain ⟨hK₂, h02⟩ := Finset.mem_filter.mp h₂
       exact inter_nonempty_trans_of_two_mul_lt h (hmem_𝒦.mp hK₁) (hmem_𝒦.mp hK₀) (hmem_𝒦.mp hK₂)
         (Finset.inter_comm K₀ K₁ ▸ h01) h02
-  let core : ℐ → Finset V := fun 𝒞 ↦ 𝒞.1.inf' (h𝒞_ne 𝒞) id
-  let uni : ℐ → Finset V := fun 𝒞 ↦ 𝒞.1.biUnion id
+  let core : ℐ → Finset V := fun 𝒞 ↦ 𝒞.val.inf' (h𝒞_ne 𝒞) id
+  let uni : ℐ → Finset V := fun 𝒞 ↦ 𝒞.val.biUnion id
   have hcore_sub_uni : ∀ 𝒞 : ℐ, core 𝒞 ⊆ uni 𝒞 := fun 𝒞 ↦
     let ⟨K, hK⟩ := h𝒞_ne 𝒞; (Finset.inf'_le id hK).trans (Finset.subset_biUnion_of_mem id hK)
   have huni_disj : Pairwise fun 𝒞₁ 𝒞₂ : ℐ ↦ Disjoint (uni 𝒞₁) (uni 𝒞₂) :=
@@ -823,7 +831,7 @@ theorem indepCliqueVertexStability_eq_cliqueVertexStability_of_two_mul_lt
     inf_nonempty_and_card_biUnion_le_of_pairwise_inter h (h𝒞_ne 𝒞) (h𝒞_cl 𝒞) (h𝒞_inter 𝒞)
   have huni_ge_ω : ∀ 𝒞 : ℐ, ω ≤ #(uni 𝒞) := fun 𝒞 ↦
     let ⟨K, hK⟩ := h𝒞_ne 𝒞
-    (h𝒞_cl 𝒞 K hK).2 ▸ Finset.card_le_card (Finset.subset_biUnion_of_mem id hK)
+    (h𝒞_cl 𝒞 K hK).card_eq ▸ Finset.card_le_card (Finset.subset_biUnion_of_mem id hK)
   let D : ℕ := Δ + 1 - ω
   let d : ℐ → ℕ := fun 𝒞 ↦ Δ + 1 - #(uni 𝒞)
   let H : SimpleGraph V :=
@@ -876,7 +884,7 @@ theorem indepCliqueVertexStability_eq_cliqueVertexStability_of_two_mul_lt
   have hhit : ∀ K : Finset V, G.IsNClique ω K → (I ∩ K).Nonempty := fun K hK ↦ by
     have hK_𝒦 : K ∈ 𝒦 := hmem_𝒦.mpr hK
     let 𝒞 : ℐ := ⟨cls K, Finset.mem_image_of_mem cls hK_𝒦⟩
-    have hK_in : K ∈ 𝒞.1 := hself_cls hK_𝒦
+    have hK_in : K ∈ 𝒞.val := hself_cls hK_𝒦
     obtain ⟨x, hx⟩ := Finset.card_pos.mp (by rw [hI_one 𝒞]; omega : 0 < #(I ∩ core 𝒞))
     exact ⟨x, Finset.mem_inter.mpr
       ⟨(Finset.mem_inter.mp hx).1, Finset.inf'_le id hK_in (Finset.mem_inter.mp hx).2⟩⟩
@@ -949,12 +957,12 @@ theorem king_compl_cycleGraph_six :
   have hK_cl : ∀ b : Bool, (cycleGraph 6)ᶜ.IsNClique 3 (K b) := fun b ↦
     ⟨fun x hx y hy hxy ↦ (compl_adj _ _ _).mpr ⟨hxy, hK_adj b x hx y hy hxy⟩, by cases b <;> decide⟩
   have hω : (cycleGraph 6)ᶜ.cliqueNum = 3 := le_antisymm hω_le
-    (by have h1 := (hK_cl true).1.card_le_cliqueNum; rwa [(hK_cl true).2] at h1)
+    (by have h1 := (hK_cl true).isClique.card_le_cliqueNum; rwa [(hK_cl true).card_eq] at h1)
   have hlt : 2 * ((cycleGraph 6)ᶜ.maxDegree + 1) < 3 * (cycleGraph 6)ᶜ.cliqueNum := by omega
   have heq := (indepCliqueVertexStability_eq_cliqueVertexStability_of_two_mul_lt hlt).2
   have hge2 : (2 : ℕ∞) ≤ (cycleGraph 6)ᶜ.cliqueVertexStability := by
     simpa using card_le_cliqueVertexStability_of_pairwise_disjoint_isNClique (K := K)
-      (fun b ↦ ⟨(hK_cl b).1, (hK_cl b).2.trans hω.symm⟩)
+      (fun b ↦ ⟨(hK_cl b).isClique, (hK_cl b).card_eq.trans hω.symm⟩)
       (fun a b hab ↦ by cases a <;> cases b <;>
         [exact (hab rfl).elim; exact Finset.disjoint_iff_inter_eq_empty.mpr (by decide);
           exact Finset.disjoint_iff_inter_eq_empty.mpr (by decide); exact (hab rfl).elim])
@@ -962,8 +970,9 @@ theorem king_compl_cycleGraph_six :
   have hcol2 : ((cycleGraph 6)ᶜ.induce (S : Set (Fin 6))ᶜ).Colorable 2 := by
     have hv : ∀ a b : Fin 6, a ∉ S → b ∉ S → a ≠ b → ¬ (cycleGraph 6).Adj a b →
         (a.val - 2) / 2 ≠ (b.val - 2) / 2 := by decide
-    exact ⟨Coloring.mk (fun x ↦ ⟨(x.1.val - 2) / 2, by omega⟩) fun {x y} hadj hEq ↦
-      hv x.1 y.1 x.2 y.2 ((compl_adj _ _ _).mp hadj).1 ((compl_adj _ _ _).mp hadj).2
+    exact ⟨Coloring.mk (fun x ↦ ⟨(x.val.val - 2) / 2, by omega⟩) fun {x y} hadj hEq ↦
+      hv x.val y.val x.property y.property ((compl_adj _ _ _).mp hadj).1
+          ((compl_adj _ _ _).mp hadj).2
         (congrArg Fin.val hEq)⟩
   have hlt_cl :
       ((cycleGraph 6)ᶜ.induce (S : Set (Fin 6))ᶜ).cliqueNum < (cycleGraph 6)ᶜ.cliqueNum := by

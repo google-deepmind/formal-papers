@@ -24,7 +24,7 @@ section PlanarLensGluing
 variable {V : Type*}
 
 private lemma sym2_subtype_ne {S : Set V} {u v u' v' : S} {a b a' b' : V}
-    (hu : u.1 = a) (hv : v.1 = b) (hu' : u'.1 = a') (hv' : v'.1 = b')
+    (hu : u.val = a) (hv : v.val = b) (hu' : u'.val = a') (hv' : v'.val = b')
     (hne : s(a, b) ≠ s(a', b')) : s(u, v) ≠ s(u', v') := fun heq ↦ hne (by
   rcases Sym2.eq_iff.mp heq with ⟨ha, hb⟩ | ⟨ha, hb⟩
   · rw [← hu, ← hv, ← hu', ← hv', congrArg Subtype.val ha, congrArg Subtype.val hb]
@@ -46,7 +46,7 @@ private lemma vertex_notMem_segment_of_planar {W : Type*} {G : SimpleGraph W}
       simp only [_root_.Path.target] at ht
       exact hwy (hD.injective_vertex ht.symm)
     · exact hD.vertex_notMem_image_Ioo hxy w
-        ⟨t, ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩, ht⟩
+        ⟨t, ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩, ht⟩
 
 private lemma edge_openSegment_notMem_segment_of_planar {W : Type*} {G : SimpleGraph W}
     {ν : W → ℂ} (hD : G.IsPlanarDrawing ν (fun u v _ ↦ _root_.Path.segment (ν u) (ν v)))
@@ -65,7 +65,7 @@ private lemma edge_openSegment_notMem_segment_of_planar {W : Type*} {G : SimpleG
     · subst ht1
       exact hD.vertex_notMem_image_Ioo huv y (by simpa [← ht] using hioo)
     · exact Set.disjoint_left.mp (hD.disjoint_image_Ioo huv hxy hne) hioo
-        ⟨t, ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩, ht⟩
+        ⟨t, ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩, ht⟩
 
 private lemma exists_conjugated_lens_connector {W : Type*} [Finite W] {G : SimpleGraph W}
     {x y b₀ : W} (hxy : G.Adj x y) (hb₀x : b₀ ≠ x) (hb₀y : b₀ ≠ y)
@@ -203,15 +203,15 @@ private lemma exists_polar_bridge_path {β₁ β₂ : ℝ} (hβ₁0 : 0 < β₁)
       polarW t ∈ Complex.slitPlane ∧ polarW t ≠ 1 := by
     intro t
     have hr_pos : 0 < (1 - (t : ℝ)) * r₁ + (t : ℝ) * r₂ := by
-      rcases eq_or_lt_of_le t.2.1 with h0 | htpos
+      rcases eq_or_lt_of_le t.property.1 with h0 | htpos
       · rw [← h0]; linarith
-      · exact add_pos_of_nonneg_of_pos (mul_nonneg (sub_nonneg.mpr t.2.2) hr₁_pos.le)
+      · exact add_pos_of_nonneg_of_pos (mul_nonneg (sub_nonneg.mpr t.property.2) hr₁_pos.le)
           (mul_pos htpos hr₂_pos)
     have hθ_lo : -Real.pi < (1 - (t : ℝ)) * θ₁ + (t : ℝ) * θ₂ := by
-      have : θ₂ ≤ (1 - (t : ℝ)) * θ₁ + (t : ℝ) * θ₂ := by nlinarith [t.2.1, t.2.2]
+      have : θ₂ ≤ (1 - (t : ℝ)) * θ₁ + (t : ℝ) * θ₂ := by nlinarith [t.property.1, t.property.2]
       linarith
     have hθ_hi : (1 - (t : ℝ)) * θ₁ + (t : ℝ) * θ₂ < 0 := by
-      have : (1 - (t : ℝ)) * θ₁ + (t : ℝ) * θ₂ ≤ θ₁ := by nlinarith [t.2.1, t.2.2]
+      have : (1 - (t : ℝ)) * θ₁ + (t : ℝ) * θ₂ ≤ θ₁ := by nlinarith [t.property.1, t.property.2]
       linarith
     have harg : (polarW t).arg = (1 - (t : ℝ)) * θ₁ + (t : ℝ) * θ₂ := by
       dsimp only [polarW]; rw [Complex.exp_mul_I]
@@ -264,7 +264,7 @@ private lemma exists_polar_bridge_path {β₁ β₂ : ℝ} (hβ₁0 : 0 < β₁)
     · by_cases ht1 : t = 1
       · subst ht1; rw [σ₂.target]; exact Or.inr hb_notseg
       · exact Or.inr (hσ₂_ioo (σ₂ t) ⟨t,
-          ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩, rfl⟩).1
+          ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩, rfl⟩).1
   let σ₂Φ : _root_.Path (Φ p₂) (Φ b_pt) := σ₂.map' (hΦ_cont.mono hσ₂_sub_dom)
   have hσ₂Φ_inj : Injective σ₂Φ :=
     _root_.Path.injective_map'_of_injOn hσ₂_inj _ (hΦ_inj.mono hσ₂_sub_dom)
@@ -293,7 +293,7 @@ private lemma exists_polar_bridge_path {β₁ β₂ : ℝ} (hβ₁0 : 0 < β₁)
         dsimp only [Φ, θ₂]; rw [(hΦ_off _ hb_notseg).2]
         exact squeezeAngle_strictMono hβ₁0 hb_arg
       · have hioo := hσ₂_ioo (σ₂ t) ⟨t,
-          ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩, rfl⟩
+          ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩, rfl⟩
         refine ⟨(hΦ_off _ hioo.1).1, Or.inr ?_⟩
         dsimp only [Φ, θ₂]; rw [(hΦ_off _ hioo.1).2]
         exact squeezeAngle_strictMono hβ₁0 hioo.2
@@ -304,11 +304,12 @@ private lemma exists_polar_bridge_path {β₁ β₂ : ℝ} (hβ₁0 : 0 < β₁)
       · exact heq
       · exfalso
         have harg := (hρ_props t).2
-        have hle : (1 - (t : ℝ)) * θ₁ + (t : ℝ) * θ₂ ≤ θ₁ := by nlinarith [t.2.1, t.2.2]
+        have hle : (1 - (t : ℝ)) * θ₁ + (t : ℝ) * θ₂ ≤ θ₁ := by
+            nlinarith [t.property.1, t.property.2]
         linarith
     · rintro _ rfl; exact ⟨σ₁.symm.target_mem_range, ρ.source_mem_range⟩
   have h12_inj : Injective (σ₁.symm.trans ρ) :=
-    path_trans_injective_of_inter_eq_singleton ((_root_.Path.injective_symm_iff _).mpr hσ₁_inj)
+    path_trans_injective_of_inter_eq_singleton (_root_.Path.injective_symm_iff.mpr hσ₁_inj)
       hρ_inj hinter12
   have hinter123 : Set.range (σ₁.symm.trans ρ) ∩ Set.range σ₂Φ = {Φ p₂} := by
     apply Set.Subset.antisymm
@@ -322,7 +323,8 @@ private lemma exists_polar_bridge_path {β₁ β₂ : ℝ} (hβ₁0 : 0 < β₁)
           · linarith [hp₁_arg]
           · linarith
         · have harg := (hρ_props t).2
-          have hge : θ₂ ≤ (1 - (t : ℝ)) * θ₁ + (t : ℝ) * θ₂ := by nlinarith [t.2.1, t.2.2]
+          have hge : θ₂ ≤ (1 - (t : ℝ)) * θ₁ + (t : ℝ) * θ₂ := by
+              nlinarith [t.property.1, t.property.2]
           linarith
     · rintro _ rfl; exact ⟨(σ₁.symm.trans ρ).target_mem_range, σ₂Φ.source_mem_range⟩
   let γ_ab : _root_.Path a_pt (Φ b_pt) := (σ₁.symm.trans ρ).trans σ₂Φ
@@ -346,8 +348,8 @@ private lemma exists_polar_bridge_path {β₁ β₂ : ℝ} (hβ₁0 : 0 < β₁)
         exact ⟨hz1, by rintro (rfl | rfl) <;> contradiction⟩
       exact ⟨(hσ₁_ioo z hioo).1, Or.inl hioo⟩
   · exact ⟨(hρ_props t).1, Or.inr (Or.inl
-      ⟨by rw [(hρ_props t).2]; nlinarith [t.2.1, t.2.2],
-       by rw [(hρ_props t).2]; nlinarith [t.2.1, t.2.2]⟩)⟩
+      ⟨by rw [(hρ_props t).2]; nlinarith [t.property.1, t.property.2],
+       by rw [(hρ_props t).2]; nlinarith [t.property.1, t.property.2]⟩)⟩
   · by_cases ht0 : t = 0
     · subst ht0; rw [σ₂Φ.source]
       exact ⟨(hΦ_off p₂ hp₂_notseg).1, Or.inr (Or.inl
@@ -357,7 +359,7 @@ private lemma exists_polar_bridge_path {β₁ β₂ : ℝ} (hβ₁0 : 0 < β₁)
       · subst ht1; exact (hzb σ₂Φ.target).elim
       · change Φ (σ₂ t) ∉ _ ∧ _
         have hioo : σ₂ t ∈ σ₂ '' Set.Ioo (0 : unitInterval) 1 :=
-          ⟨t, ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩, rfl⟩
+          ⟨t, ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩, rfl⟩
         exact ⟨(hΦ_off _ (hσ₂_ioo _ hioo).1).1, Or.inr (Or.inr ⟨σ₂ t, hioo, rfl⟩)⟩
 
 /-- **Stage 1 Gluing Theorem**: If a finite graph `M` is separated by `{x, y}` with `M.Adj x y`
@@ -421,13 +423,13 @@ theorem exists_isTopologicallyPlanar_sup_edge_of_two_separator [Finite V]
             mul_lt_mul_of_pos_left hlt (div_pos hβ₁0 (by positivity))
         _ = β₁ / 2 := by field_simp [hpi.ne']; ring
     linarith
-  have haA_in : aA.1 ∈ A := by
-    rcases aA.2 with h | (h | h)
+  have haA_in : aA.val ∈ A := by
+    rcases aA.property with h | (h | h)
     · exact h
     · exact (haAx (Subtype.ext h)).elim
     · exact (haAy (Subtype.ext h)).elim
-  have hbB_in : bB.1 ∈ B := by
-    rcases bB.2 with h | (h | h)
+  have hbB_in : bB.val ∈ B := by
+    rcases bB.property with h | (h | h)
     · exact h
     · exact (hbBx (Subtype.ext h)).elim
     · exact (hbBy (Subtype.ext h)).elim
@@ -439,7 +441,7 @@ theorem exists_isTopologicallyPlanar_sup_edge_of_two_separator [Finite V]
     hp₂_notseg hp₂_arg (hB_verts_lt bB hbBx hbBy).1 (hB_verts_lt bB hbBx hbBy).2 hσ₂_inj
     (fun z hz ↦ ⟨(hσ₂_ioo z hz).1, (hσ₂_ioo z hz).2.1⟩)
   -- Define global vertex map ν : V → ℂ and edge paths for M' := M ⊔ fromEdgeSet {s(aA.1, bB.1)}
-  let M' : SimpleGraph V := M ⊔ SimpleGraph.fromEdgeSet {s(aA.1, bB.1)}
+  let M' : SimpleGraph V := M ⊔ SimpleGraph.fromEdgeSet {s(aA.val, bB.val)}
   have hmem_case : ∀ v : V, v = x ∨ v = y ∨ v ∈ A ∨ v ∈ B := fun v ↦ by
     have : v ∈ A ∪ B ∪ ({x, y} : Set V) := by rw [hcover]; trivial
     rcases this with (hA | hB) | (rfl | rfl)
@@ -454,10 +456,10 @@ theorem exists_isTopologicallyPlanar_sup_edge_of_two_separator [Finite V]
       · exact (hv (Or.inr (Or.inr rfl))).elim
       · exact (hv (Or.inl hA)).elim
       · exact Or.inl hB⟩)
-  have hν_A : ∀ (u : SA), ν u.1 = ν₁ u := fun u ↦ by simp [ν, u.2]
+  have hν_A : ∀ (u : SA), ν u.val = ν₁ u := fun u ↦ by simp [ν, u.property]
   have hν_x : ν x = -1 := (hν_A xA).trans hx₁
   have hν_y : ν y = 1 := (hν_A yA).trans hy₁
-  have hν_B : ∀ (u : SB), ν u.1 = Φ (ν₂ u) := by
+  have hν_B : ∀ (u : SB), ν u.val = Φ (ν₂ u) := by
     rintro ⟨u, huB | (hux | huy)⟩
     · have hnotSA : u ∉ SA := by
         rintro (huA | (rfl | rfl))
@@ -525,7 +527,7 @@ theorem exists_isTopologicallyPlanar_sup_edge_of_two_separator [Finite V]
       s(u, v) = s(x, y) ∨
       (u ∈ SA ∧ v ∈ SA ∧ M.Adj u v ∧ s(u, v) ≠ s(x, y)) ∨
       (u ∈ SB ∧ v ∈ SB ∧ M.Adj u v ∧ s(u, v) ≠ s(x, y)) ∨
-      s(u, v) = s(aA.1, bB.1) := by
+      s(u, v) = s(aA.val, bB.val) := by
     intro u v huv
     rcases huv with hM | hnew
     · by_cases hsame : s(u, v) = s(x, y)
@@ -569,20 +571,21 @@ theorem exists_isTopologicallyPlanar_sup_edge_of_two_separator [Finite V]
           · exact Or.inr (hB_verts_lt v hvx hvy).1
       · exact Or.inr (hB_edges_lt u v huv hne _ (by
           rw [← path_segment_image_Ioo]
-          exact ⟨t, ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩, rfl⟩)).1
+          exact ⟨t, ⟨lt_of_le_of_ne t.property.1
+              (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩, rfl⟩)).1
   -- Build edge paths together with their exact bucket classification (avoiding nested split_ifs!)
   have hγ_exists : ∀ ⦃u v : V⦄ (h : M'.Adj u v), ∃ p : _root_.Path (ν u) (ν v),
       Injective p ∧
       ((s(u, v) = s(x, y) ∧ p '' Set.Ioo (0 : unitInterval) 1 = openSegment ℝ (-1 : ℂ) 1) ∨
-       (∃ (uA vA : SA) (hA : (M.induce SA).Adj uA vA), uA.1 = u ∧ vA.1 = v ∧ s(u, v) ≠ s(x, y) ∧
+       (∃ (uA vA : SA) (hA : (M.induce SA).Adj uA vA), uA.val = u ∧ vA.val = v ∧ s(u, v) ≠ s(x, y) ∧
          p '' Set.Ioo (0 : unitInterval) 1 = openSegment ℝ (ν₁ uA) (ν₁ vA) ∧
          ∀ z ∈ p '' Set.Ioo (0 : unitInterval) 1,
            z ∉ segment ℝ (-1 : ℂ) 1 ∧ θ₁ < (mobius z).arg) ∨
-       (∃ (uB vB : SB) (hB : (M.induce SB).Adj uB vB), uB.1 = u ∧ vB.1 = v ∧ s(u, v) ≠ s(x, y) ∧
+       (∃ (uB vB : SB) (hB : (M.induce SB).Adj uB vB), uB.val = u ∧ vB.val = v ∧ s(u, v) ≠ s(x, y) ∧
          p '' Set.Ioo (0 : unitInterval) 1 = Φ '' openSegment ℝ (ν₂ uB) (ν₂ vB) ∧
          ∀ z ∈ p '' Set.Ioo (0 : unitInterval) 1,
            z ∉ segment ℝ (-1 : ℂ) 1 ∧ (mobius z).arg < θ₂) ∨
-       (s(u, v) = s(aA.1, bB.1) ∧
+       (s(u, v) = s(aA.val, bB.val) ∧
          p '' Set.Ioo (0 : unitInterval) 1 = γ_ab '' Set.Ioo (0 : unitInterval) 1)) := by
     intro u v h
     rcases hM'_edge_class u v h with h1 | ⟨huA, hvA, hM, hne1⟩ | ⟨huB, hvB, hM, hne1⟩ | hnew
@@ -632,16 +635,16 @@ theorem exists_isTopologicallyPlanar_sup_edge_of_two_separator [Finite V]
           Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))⟩
       · refine ⟨γ_ab.symm.cast (hν_B bB) (hν_A aA),
           (_root_.Path.injective_cast_iff _ _ _).mpr
-            ((_root_.Path.injective_symm_iff _).mpr hγ_ab_inj),
+            (_root_.Path.injective_symm_iff.mpr hγ_ab_inj),
           Or.inr (Or.inr (Or.inr ⟨Sym2.eq_swap, ?_⟩))⟩
         change γ_ab.symm '' Set.Ioo (0 : unitInterval) 1 = _
         rw [← _root_.Path.range_sdiff_endpoints_eq_image_Ioo
-            ((_root_.Path.injective_symm_iff _).mpr hγ_ab_inj),
+            (_root_.Path.injective_symm_iff.mpr hγ_ab_inj),
           ← _root_.Path.range_sdiff_endpoints_eq_image_Ioo hγ_ab_inj,
           _root_.Path.symm_range, Set.pair_comm]
   choose γ hγ_cases using hγ_exists
   -- Assemble the planar drawing via IsPlanarDrawing.of_unsymmetrized!
-  refine ⟨aA.1, haA_in, bB.1, hbB_in,
+  refine ⟨aA.val, haA_in, bB.val, hbB_in,
     IsPlanarDrawing.of_unsymmetrized hν_inj γ (fun _ _ h ↦ (hγ_cases h).1) ?_ ?_⟩
   · -- Vertex avoidance: ν w ∉ γ h '' Ioo 0 1
     intro u v h w hw

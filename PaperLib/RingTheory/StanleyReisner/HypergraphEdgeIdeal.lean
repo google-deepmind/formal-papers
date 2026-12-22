@@ -55,6 +55,11 @@ its weighted univariate specialization via the edge-induced subhypergraph counti
   Euler-product convergence and invertibility, and the edge-induced numerator identity.
 - `Hypergraph.edgeIdeal_fin3_witness`, `Hypergraph.multigradedHilbertSeries_fin3_witness`,
   `Hypergraph.weightedHilbertSeries_fin3_witness`: concrete `[Nontrivial]` witnesses on `Fin 3`.
+
+## References
+
+* Pooneh Afsharijoo, Hussein Mourtada, *Neighborly partitions, hypergraphs and Gordon's
+  identities*, arXiv:2309.13334 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -336,7 +341,7 @@ theorem multigradedHilbertSeries_bot_mul_prod_one_sub_X [Fintype V] {R : Type*} 
     rw [Finset.prod_congr rfl hneg, MvPowerSeries.prod_monomial, Finset.prod_const]
     have hexp : (∑ x ∈ U, Finsupp.single x (1 : ℕ)) = Finsupp.indicator U (fun _ _ ↦ 1) := by
       ext v
-      rw [Finset.sum_apply']
+      rw [sum_apply]
       by_cases hv : v ∈ U
       · rw [Finsupp.indicator_of_mem hv, Finset.sum_eq_single v]
         · simp
@@ -593,7 +598,7 @@ theorem weightedHilbertSeries_eq_weightedEdgeInducedSeries_mul_bot {R : Type*} [
     let a : V →₀ ℕ := Finsupp.indicator U (fun _ _ ↦ 1)
     let d : V →₀ ℕ := a + b
     have hUd : U ⊆ d.support := fun v hv ↦ by
-      rw [Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.indicator_of_mem hv]; omega
+      rw [Finsupp.mem_support_iff, add_apply, Finsupp.indicator_of_mem hv]; omega
     have hdw : d.sum (fun v c ↦ c * w v) = n := by
       rw [weighted_sum_add, weighted_sum_indicator_one, hUk, hbm, hkm]
     refine ⟨⟨d, U⟩, ?_, ?_⟩
@@ -913,7 +918,7 @@ theorem weightedHilbertSeries_fin3_witness :
         · exact Finset.single_le_sum (f := fun u ↦ d u * 1) (fun _ _ ↦ Nat.zero_le _) hv
         · simp [Finsupp.notMem_support_iff.mp hv]
       have hdv0 : d v = 0 := by have : d v * 1 ≤ 0 := hle.trans_eq hsum; omega
-      rw [hdv0, Finsupp.coe_zero, Pi.zero_apply]
+      rw [hdv0, FunLike.coe_zero, Pi.zero_apply]
     rw [h0, Finset.card_singleton]; rfl
   · rw [coeff_weightedHilbertSeries]
     have h1 : pathFin3Hypergraph.weightedStandardMonomials w hw_pos hw_fin 1 =

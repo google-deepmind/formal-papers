@@ -141,14 +141,14 @@ def weakLocalLawEvent (N : ℕ) (ν : {ij : Fin N × Fin N // ij.1 ≤ ij.2} →
         ‖∑ u : {u // u ≠ i},
           (((symMatrixOfUpper x).submatrix (↑) (↑) :
             Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹ j u *
-            symMatrixOfUpper x u.1 i‖ <
+            symMatrixOfUpper x u.val i‖ <
           Real.sqrt L * Real.sqrt ((K : ℝ) * minorImDiag x z i j)) ∧
       (∀ i : Fin N,
-        ‖star (fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.1 i) ⬝ᵥ
+        ‖star (fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.val i) ⬝ᵥ
             ((((symMatrixOfUpper x).submatrix (↑) (↑) :
               Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹ *ᵥ
-              fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.1 i) -
-          ∑ j : {u // u ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.1)) : ℝ) : ℂ) *
+              fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.val i) -
+          ∑ j : {u // u ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.val)) : ℝ) : ℂ) *
             (((symMatrixOfUpper x).submatrix (↑) (↑) :
               Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹ j j‖ <
           L * (K : ℝ) * Real.sqrt (minorImTrace x z i))}
@@ -164,14 +164,14 @@ theorem weakLocalLawEvent_def (N : ℕ) (ν : {ij : Fin N × Fin N // ij.1 ≤ i
             ‖∑ u : {u // u ≠ i},
               (((symMatrixOfUpper x).submatrix (↑) (↑) :
                 Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹ j u *
-                symMatrixOfUpper x u.1 i‖ <
+                symMatrixOfUpper x u.val i‖ <
               Real.sqrt L * Real.sqrt ((K : ℝ) * minorImDiag x z i j)) ∧
           (∀ i : Fin N,
-            ‖star (fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.1 i) ⬝ᵥ
+            ‖star (fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.val i) ⬝ᵥ
                 ((((symMatrixOfUpper x).submatrix (↑) (↑) :
                   Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹ *ᵥ
-                  fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.1 i) -
-              ∑ j : {u // u ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.1)) : ℝ) : ℂ) *
+                  fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.val i) -
+              ∑ j : {u // u ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.val)) : ℝ) : ℂ) *
                 (((symMatrixOfUpper x).submatrix (↑) (↑) :
                   Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹ j j‖ <
               L * (K : ℝ) * Real.sqrt (minorImTrace x z i))} := rfl
@@ -203,14 +203,14 @@ theorem measurableSet_weakLocalLawEvent {N : ℕ}
             ‖∑ u : {u // u ≠ i},
               (((symMatrixOfUpper x).submatrix (↑) (↑) :
                 Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹ j u *
-                symMatrixOfUpper x u.1 i‖ <
+                symMatrixOfUpper x u.val i‖ <
               Real.sqrt L * Real.sqrt ((K : ℝ) * minorImDiag x z i j)) ∧
           (∀ i : Fin N,
-            ‖star (fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.1 i) ⬝ᵥ
+            ‖star (fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.val i) ⬝ᵥ
                 ((((symMatrixOfUpper x).submatrix (↑) (↑) :
                   Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹ *ᵥ
-                  fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.1 i) -
-              ∑ j : {u // u ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.1)) : ℝ) : ℂ) *
+                  fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.val i) -
+              ∑ j : {u // u ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.val)) : ℝ) : ℂ) *
                 (((symMatrixOfUpper x).submatrix (↑) (↑) :
                   Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹ j j‖ <
               L * (K : ℝ) * Real.sqrt (minorImTrace x z i))} := by
@@ -221,14 +221,14 @@ theorem measurableSet_weakLocalLawEvent {N : ℕ}
             ‖∑ u : {u // u ≠ i},
               (((symMatrixOfUpper x).submatrix (↑) (↑) :
                 Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹ j u *
-                symMatrixOfUpper x u.1 i‖ <
+                symMatrixOfUpper x u.val i‖ <
               Real.sqrt L * Real.sqrt ((K : ℝ) * minorImDiag x z i j)) ∧
           (∀ i : Fin N,
-            ‖star (fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.1 i) ⬝ᵥ
+            ‖star (fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.val i) ⬝ᵥ
                 ((((symMatrixOfUpper x).submatrix (↑) (↑) :
                   Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹ *ᵥ
-                  fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.1 i) -
-              ∑ j : {u // u ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.1)) : ℝ) : ℂ) *
+                  fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.val i) -
+              ∑ j : {u // u ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.val)) : ℝ) : ℂ) *
                 (((symMatrixOfUpper x).submatrix (↑) (↑) :
                   Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - z • 1)⁻¹ j j‖ <
               L * (K : ℝ) * Real.sqrt (minorImTrace x z i))} =
@@ -238,16 +238,16 @@ theorem measurableSet_weakLocalLawEvent {N : ℕ}
               (((symMatrixOfUpper x).submatrix (↑) (↑) :
                 Matrix {u // u ≠ i} {u // u ≠ i} ℂ) -
                 localLawGridPt N η_max η_min a b • 1)⁻¹ j u *
-                symMatrixOfUpper x u.1 i‖ <
+                symMatrixOfUpper x u.val i‖ <
               Real.sqrt L * Real.sqrt
                 ((K : ℝ) * minorImDiag x (localLawGridPt N η_max η_min a b) i j)}) ∩
           (⋂ i : Fin N,
-            {x | ‖star (fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.1 i) ⬝ᵥ
+            {x | ‖star (fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.val i) ⬝ᵥ
                 ((((symMatrixOfUpper x).submatrix (↑) (↑) :
                   Matrix {u // u ≠ i} {u // u ≠ i} ℂ) -
                   localLawGridPt N η_max η_min a b • 1)⁻¹ *ᵥ
-                  fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.1 i) -
-              ∑ j : {u // u ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.1)) : ℝ) : ℂ) *
+                  fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.val i) -
+              ∑ j : {u // u ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.val)) : ℝ) : ℂ) *
                 (((symMatrixOfUpper x).submatrix (↑) (↑) :
                   Matrix {u // u ≠ i} {u // u ≠ i} ℂ) -
                   localLawGridPt N η_max η_min a b • 1)⁻¹ j j‖ <
@@ -263,7 +263,7 @@ theorem measurableSet_weakLocalLawEvent {N : ℕ}
               (((symMatrixOfUpper x).submatrix (↑) (↑) :
                 Matrix {u // u ≠ i} {u // u ≠ i} ℂ) -
                 localLawGridPt N η_max η_min a b • 1)⁻¹ j u *
-                symMatrixOfUpper x u.1 i := by
+                symMatrixOfUpper x u.val i := by
           have := continuous_minorResolvent_symMatrixOfUpper (N := N) (hz_pos a b) i
           fun_prop
         exact hcont.norm
@@ -272,14 +272,14 @@ theorem measurableSet_weakLocalLawEvent {N : ℕ}
     · refine MeasurableSet.iInter fun i ↦ (isOpen_lt ?_ ?_).measurableSet
       · have := continuous_minorResolvent_symMatrixOfUpper (N := N) (hz_pos a b) i
         have hc1 : Continuous fun x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ ↦
-            ∑ u : {u // u ≠ i}, star (symMatrixOfUpper x u.1 i) *
+            ∑ u : {u // u ≠ i}, star (symMatrixOfUpper x u.val i) *
               ∑ v : {u // u ≠ i},
                 (((symMatrixOfUpper x).submatrix (↑) (↑) :
                   Matrix {u // u ≠ i} {u // u ≠ i} ℂ) -
                   localLawGridPt N η_max η_min a b • 1)⁻¹ u v *
-                  symMatrixOfUpper x v.1 i := by fun_prop
+                  symMatrixOfUpper x v.val i := by fun_prop
         have hc2 : Continuous fun x : {ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ ↦
-            ∑ j : {u // u ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.1)) : ℝ) : ℂ) *
+            ∑ j : {u // u ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.val)) : ℝ) : ℂ) *
               (((symMatrixOfUpper x).submatrix (↑) (↑) :
                 Matrix {u // u ≠ i} {u // u ≠ i} ℂ) -
                 localLawGridPt N η_max η_min a b • 1)⁻¹ j j := by fun_prop
@@ -315,15 +315,15 @@ theorem measureReal_weakLocalLawEvent_compl_le {N : ℕ} (hN : 2 ≤ N)
       ‖∑ u : {u // u ≠ i},
         (((symMatrixOfUpper x).submatrix (↑) (↑) :
           Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - localLawGridPt N η_max η_min a b • 1)⁻¹ j u *
-          symMatrixOfUpper x u.1 i‖}
+          symMatrixOfUpper x u.val i‖}
   let E_quad : Fin M_E × Fin M_η × Fin N →
       Set ({ij : Fin N × Fin N // ij.1 ≤ ij.2} → ℝ) := fun ⟨a, b, i⟩ ↦
     {x | L * (K : ℝ) * Real.sqrt (minorImTrace x (localLawGridPt N η_max η_min a b) i) ≤
-      ‖star (fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.1 i) ⬝ᵥ
+      ‖star (fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.val i) ⬝ᵥ
           ((((symMatrixOfUpper x).submatrix (↑) (↑) :
             Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - localLawGridPt N η_max η_min a b • 1)⁻¹ *ᵥ
-            fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.1 i) -
-        ∑ j : {u // u ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.1)) : ℝ) : ℂ) *
+            fun u : {u // u ≠ i} ↦ symMatrixOfUpper x u.val i) -
+        ∑ j : {u // u ≠ i}, ((∫ r, r ^ 2 ∂(ν (upperIdx i j.val)) : ℝ) : ℂ) *
           (((symMatrixOfUpper x).submatrix (↑) (↑) :
             Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - localLawGridPt N η_max η_min a b • 1)⁻¹ j j‖}
   have hsub : (weakLocalLawEvent N ν K η_max η_min L)ᶜ ⊆
@@ -339,7 +339,7 @@ theorem measureReal_weakLocalLawEvent_compl_le {N : ℕ} (hN : 2 ≤ N)
           ‖∑ u : {u // u ≠ i},
             (((symMatrixOfUpper x).submatrix (↑) (↑) :
               Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - localLawGridPt N η_max η_min a b • 1)⁻¹ j u *
-              symMatrixOfUpper x u.1 i‖ <
+              symMatrixOfUpper x u.val i‖ <
             Real.sqrt L * Real.sqrt
               ((K : ℝ) * minorImDiag x (localLawGridPt N η_max η_min a b) i j)
       · obtain ⟨i, hi⟩ := hab h2
@@ -542,7 +542,7 @@ theorem weak_local_semicircle_law_on_event {N : ℕ} (hN : 2 ≤ N)
       ∀ i : Fin N, ∀ j : {u : Fin N // u ≠ i},
         ‖∑ u : {u // u ≠ i},
             (((A.submatrix (↑) (↑) : Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - zk • 1)⁻¹) j u *
-              A u.1 i‖ ≤
+              A u.val i‖ ≤
           Real.sqrt B * Real.sqrt
             (((((A.submatrix (↑) (↑) : Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - zk • 1)⁻¹) j j).im /
               zk.im) := by
@@ -558,10 +558,10 @@ theorem weak_local_semicircle_law_on_event {N : ℕ} (hN : 2 ≤ N)
       let zk := (localLawGridRe N a : ℂ) +
         ((max η_min (η_max - (k : ℝ) * Δ) : ℝ) : ℂ) * I
       ∀ i : Fin N,
-        ‖star (fun u : {u // u ≠ i} ↦ A u.1 i) ⬝ᵥ
+        ‖star (fun u : {u // u ≠ i} ↦ A u.val i) ⬝ᵥ
               ((((A.submatrix (↑) (↑) : Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - zk • 1)⁻¹) *ᵥ
-                fun u : {u // u ≠ i} ↦ A u.1 i) -
-            ∑ j : {u // u ≠ i}, (S i j.1 : ℂ) *
+                fun u : {u // u ≠ i} ↦ A u.val i) -
+            ∑ j : {u // u ≠ i}, (S i j.val : ℂ) *
               (((A.submatrix (↑) (↑) : Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - zk • 1)⁻¹) j j‖ ≤
           B * Real.sqrt
             (((((A.submatrix (↑) (↑) : Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - zk • 1)⁻¹).trace).im /

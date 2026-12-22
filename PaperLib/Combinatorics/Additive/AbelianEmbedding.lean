@@ -196,15 +196,15 @@ theorem admitsNontrivialAbelianEmbedding_of_exists.{u, v} {k : ℕ} {α : Fin k 
     {σ : ∀ i : Fin k, α i → G'} (hemb : IsAbelianEmbedding S σ)
     (hnt : ¬ IsTrivialAbelianEmbedding σ) :
     AdmitsNontrivialAbelianEmbedding S := by
-  let φ : FreeAbelianGroup ((i : Fin k) × α i) →+ G' :=
-    FreeAbelianGroup.lift (fun p ↦ σ p.1 p.2)
-  let G : Type u := FreeAbelianGroup ((i : Fin k) × α i) ⧸ φ.ker
+  let φ : FreeAddCommGroup ((i : Fin k) × α i) →+ G' :=
+    FreeAddCommGroup.lift (fun p ↦ σ p.fst p.snd)
+  let G : Type u := FreeAddCommGroup ((i : Fin k) × α i) ⧸ φ.ker
   let ι : G →+ G' := QuotientAddGroup.kerLift φ
-  let σ' : ∀ i : Fin k, α i → G := fun i x ↦ QuotientAddGroup.mk (FreeAbelianGroup.of ⟨i, x⟩)
+  let σ' : ∀ i : Fin k, α i → G := fun i x ↦ QuotientAddGroup.mk (FreeAddCommGroup.of ⟨i, x⟩)
   have hcompat : ∀ i x, ι (σ' i x) = σ i x := fun i x ↦ by
-    change QuotientAddGroup.kerLift φ (QuotientAddGroup.mk (FreeAbelianGroup.of ⟨i, x⟩)) = σ i x
+    change QuotientAddGroup.kerLift φ (QuotientAddGroup.mk (FreeAddCommGroup.of ⟨i, x⟩)) = σ i x
     rw [QuotientAddGroup.kerLift_mk]
-    exact FreeAbelianGroup.lift_apply_of (fun p : (i : Fin k) × α i ↦ σ p.1 p.2) ⟨i, x⟩
+    exact FreeAddCommGroup.lift_apply_of (fun p : (i : Fin k) × α i ↦ σ p.fst p.snd) ⟨i, x⟩
   have hinj : Function.Injective ι := QuotientAddGroup.kerLift_injective φ
   refine ⟨G, inferInstance, σ', ?_, ?_⟩
   · rw [isAbelianEmbedding_iff]

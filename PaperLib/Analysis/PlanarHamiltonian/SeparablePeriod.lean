@@ -8,6 +8,7 @@ public import PaperLib.Analysis.PlanarHamiltonian.LogisticWell
 public import PaperLib.Analysis.PlanarHamiltonian.PlanarRotation
 public import TauCeti.Dynamics.Flow.OfLipschitz
 
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -39,6 +40,12 @@ characterization, and harmonic, pendulum, and logistic witnesses.
   `ODE.separablePeriodicOrbit_eq_flowOfLipschitz`, `ODE.separablePeriodicOrbit_polarLift_rotation`,
   `ODE.separablePeriod_harmonicOscillator`, `ODE.separablePeriod_pendulum_strictMonoOn`,
   `ODE.separablePeriod_logistic_strictMonoOn`.
+
+## References
+
+* Marina Pireddu, *Chaotic dynamics in the presence of medical malpractice litigation: A
+  topological proof via linked twist maps for two evolutionary game theoretic contexts*,
+  arXiv:2012.02835 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1276,12 +1283,12 @@ theorem degree_periodCircleLoop_separablePeriodicOrbit {E s xᵢ yᵢ : ℝ}
     · rw [show ∀ α : ℝ, α + -1 * (2 * Real.pi) = α - 2 * Real.pi by intro; ring,
         Real.cos_sub_two_pi, Real.sin_sub_two_pi]
   have hp_cont : Continuous p :=
-    (hγ.comp (continuous_subtype_val.mul continuous_const)).sub continuous_const
+    (hγ.comp (continuous_subtypeVal.mul continuous_const)).sub continuous_const
   have hq_cont : Continuous q :=
     (continuous_const.mul (Real.continuous_cos.comp
-      (hθ_cont.comp (continuous_subtype_val.mul continuous_const)))).prodMk
+      (hθ_cont.comp (continuous_subtypeVal.mul continuous_const)))).prodMk
       (continuous_const.mul (Real.continuous_sin.comp
-        (hθ_cont.comp (continuous_subtype_val.mul continuous_const))))
+        (hθ_cont.comp (continuous_subtypeVal.mul continuous_const))))
   have hp_per : p 0 = p 1 := by
     change γ ((0 : ℝ) * τ) - (x₀, y₀) = γ ((1 : ℝ) * τ) - (x₀, y₀)
     rw [zero_mul, one_mul, ← zero_add τ]
@@ -1298,7 +1305,7 @@ theorem degree_periodCircleLoop_separablePeriodicOrbit {E s xᵢ yᵢ : ℝ}
     Circle.degree_congr _ _ fun u ↦ rfl
   rw [heq_p, hdeg]
   refine Circle.degree_eq_of_sub_eq _ (θ := fun u : I ↦ θ (u * τ))
-    (hθ_cont.comp (continuous_subtype_val.mul continuous_const)) (fun u ↦ ?_) ?_
+    (hθ_cont.comp (continuous_subtypeVal.mul continuous_const)) (fun u ↦ ?_) ?_
   · refine (exp_eq_unitCircleOfProd_iff (hq0 u) _).mpr ?_
     have hnorm : Real.sqrt ((q u).1 ^ 2 + (q u).2 ^ 2) = Real.sqrt E := by
       dsimp [q]

@@ -39,6 +39,11 @@ partition lemma.
   `UnitAddTorus.not_linearIndependent_vecCons_one_two`,
   `UnitAddTorus.not_exists_pos_abs_mul_vecCons_one_two_sub_lt`,
   `UnitAddTorus.not_exists_pos_mem_Ioo_div_mod_one_vecCons_one_two`
+
+## References
+
+* K. D. Anderson, *Dynamics of a Rotated Orthogonal Gravitational Wedge Billiard*,
+  arXiv:2206.04997 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -214,7 +219,7 @@ theorem exists_pos_mem_Ioo_div_mod_one_finset {S : Finset ℝ}
       ∃ p : ℤ, r * x - (p : ℝ) ∈ Set.Ioo ((q : ℝ) / Q) (((q : ℝ) + 1) / Q) := by
   classical
   have hmem : ∀ x : S, ∃ q : Fin Q, (x : ℝ) ∈ P q := fun x ↦ by
-    have hx : (x : ℝ) ∈ Finset.univ.biUnion P := hcover ▸ x.2
+    have hx : (x : ℝ) ∈ Finset.univ.biUnion P := hcover ▸ x.property
     simpa only [Finset.mem_biUnion, Finset.mem_univ, true_and] using hx
   let qFn : S → Fin Q := fun x ↦ Classical.choose (hmem x)
   have hqFn : ∀ x : S, (x : ℝ) ∈ P (qFn x) := fun x ↦ Classical.choose_spec (hmem x)
@@ -241,7 +246,7 @@ theorem exists_pos_mem_Ioo_div_mod_one_set {S : Set ℝ} (hS_fin : S.Finite)
   classical
   have : Finite S := hS_fin
   have hmem : ∀ x : S, ∃ q : Fin Q, (x : ℝ) ∈ P q := fun x ↦ by
-    have hx : (x : ℝ) ∈ ⋃ q : Fin Q, P q := hcover ▸ x.2
+    have hx : (x : ℝ) ∈ ⋃ q : Fin Q, P q := hcover ▸ x.property
     simpa only [Set.mem_iUnion] using hx
   let qFn : S → Fin Q := fun x ↦ Classical.choose (hmem x)
   have hqFn : ∀ x : S, (x : ℝ) ∈ P (qFn x) := fun x ↦ Classical.choose_spec (hmem x)

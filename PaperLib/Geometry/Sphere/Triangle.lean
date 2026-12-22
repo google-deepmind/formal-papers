@@ -60,6 +60,11 @@ $2$-sphere `Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1`:
 - `InnerProductGeometry.sphericalExcess_octant_witness`,
   `InnerProductGeometry.sphericalExcess_pi_witness`,
   `EuclideanSpace.exists_tripleProd_eq_zero_witness`: concrete positive and negative witnesses.
+
+## References
+
+* Giovanni Federico Gronchi, *Orbit determination with the Keplerian integrals*,
+  arXiv:2111.02406 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -422,29 +427,29 @@ theorem sphericalExcess_def {E : Type*} [NormedAddCommGroup E] [InnerProductSpac
       sphericalAngle B A C + sphericalAngle C B A + sphericalAngle A C B - π := rfl
 
 private lemma norm_unit_sphere {E : Type*} [NormedAddCommGroup E]
-    (A : Metric.sphere (0 : E) 1) : ‖A.1‖ = 1 :=
-  mem_sphere_zero_iff_norm.mp A.2
+    (A : Metric.sphere (0 : E) 1) : ‖A.val‖ = 1 :=
+  mem_sphere_zero_iff_norm.mp A.property
 
 private lemma inner_eq_cos_angle_unit {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (A B : Metric.sphere (0 : E) 1) : ⟪A.1, B.1⟫ = cos (angle A.1 B.1) := by
+    (A B : Metric.sphere (0 : E) 1) : ⟪A.val, B.val⟫ = cos (angle A.val B.val) := by
   rw [cos_angle, norm_unit_sphere A, norm_unit_sphere B, one_mul, div_one]
 
 private lemma sin_angle_pos_of_linearIndependent
     {A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hli : LinearIndependent ℝ ![A.1, B.1, C.1]) :
-    0 < sin (angle B.1 C.1) ∧ 0 < sin (angle C.1 A.1) ∧ 0 < sin (angle A.1 B.1) := by
+    (hli : LinearIndependent ℝ ![A.val, B.val, C.val]) :
+    0 < sin (angle B.val C.val) ∧ 0 < sin (angle C.val A.val) ∧ 0 < sin (angle A.val B.val) := by
   have hpair : ∀ X Y : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-      LinearIndependent ℝ ![X.1, Y.1] → 0 < sin (angle X.1 Y.1) := by
+      LinearIndependent ℝ ![X.val, Y.val] → 0 < sin (angle X.val Y.val) := by
     intro X Y hXY
-    have hcr : X.1.cross Y.1 ≠ 0 :=
+    have hcr : X.val.cross Y.val ≠ 0 :=
       EuclideanSpace.cross_ne_zero_iff_linearIndependent.mpr hXY
-    have hnorm : ‖X.1.cross Y.1‖ = sin (angle X.1 Y.1) := by
+    have hnorm : ‖X.val.cross Y.val‖ = sin (angle X.val Y.val) := by
       rw [EuclideanSpace.cross_def, norm_ofLp_crossProduct, norm_unit_sphere X,
         norm_unit_sphere Y, one_mul, one_mul]
     rw [← hnorm]
     exact norm_pos_iff.mpr hcr
   have hcomp : ∀ f : Fin 2 → Fin 3, Function.Injective f →
-      LinearIndependent ℝ (![A.1, B.1, C.1] ∘ f) := fun f hf ↦ hli.comp f hf
+      LinearIndependent ℝ (![A.val, B.val, C.val] ∘ f) := fun f hf ↦ hli.comp f hf
   refine ⟨hpair B C ?_, hpair C A ?_, hpair A B ?_⟩
   · convert hcomp ![1, 2] (by decide) using 1; ext i; fin_cases i <;> rfl
   · convert hcomp ![2, 0] (by decide) using 1; ext i; fin_cases i <;> rfl
@@ -452,41 +457,42 @@ private lemma sin_angle_pos_of_linearIndependent
 
 private lemma spherical_laws_on_sphere
     {A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hli : LinearIndependent ℝ ![A.1, B.1, C.1]) :
-    let a := angle B.1 C.1
-    let b := angle C.1 A.1
-    let c := angle A.1 B.1
+    (hli : LinearIndependent ℝ ![A.val, B.val, C.val]) :
+    let a := angle B.val C.val
+    let b := angle C.val A.val
+    let c := angle A.val B.val
     let α := sphericalAngle B A C
     let β := sphericalAngle C B A
     let γ := sphericalAngle A C B
     cos a = cos b * cos c + sin b * sin c * cos α ∧
     cos b = cos a * cos c + sin a * sin c * cos β ∧
     cos c = cos a * cos b + sin a * sin b * cos γ := by
-  have h := spherical_law_of_cosines A.1 B.1 C.1 (norm_unit_sphere A) (norm_unit_sphere B)
-    (norm_unit_sphere C) hli (angle B.1 C.1) (angle C.1 A.1) (angle A.1 B.1)
+  have h := spherical_law_of_cosines A.val B.val C.val (norm_unit_sphere A) (norm_unit_sphere B)
+    (norm_unit_sphere C) hli (angle B.val C.val) (angle C.val A.val) (angle A.val B.val)
     (sphericalAngle B A C) (sphericalAngle C B A) (sphericalAngle A C B)
-    rfl (angle_comm C.1 A.1) rfl (sphericalAngle_def B A C)
+    rfl (angle_comm C.val A.val) rfl (sphericalAngle_def B A C)
     (by rw [sphericalAngle_comm, sphericalAngle_def])
     (sphericalAngle_def A C B)
   exact ⟨h.1, h.2.1, h.2.2.1⟩
 
 private lemma sin_sphericalAngle_eq
     {A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hδ : 0 < EuclideanSpace.tripleProd A.1 B.1 C.1) :
-    let a := angle B.1 C.1
-    let b := angle C.1 A.1
-    let c := angle A.1 B.1
-    let δ := EuclideanSpace.tripleProd A.1 B.1 C.1
+    (hδ : 0 < EuclideanSpace.tripleProd A.val B.val C.val) :
+    let a := angle B.val C.val
+    let b := angle C.val A.val
+    let c := angle A.val B.val
+    let δ := EuclideanSpace.tripleProd A.val B.val C.val
     sin b * sin c * sin (sphericalAngle B A C) = δ ∧
     sin a * sin c * sin (sphericalAngle C B A) = δ ∧
     sin a * sin b * sin (sphericalAngle A C B) = δ := by
-  have hli : LinearIndependent ℝ ![A.1, B.1, C.1] :=
+  have hli : LinearIndependent ℝ ![A.val, B.val, C.val] :=
     EuclideanSpace.tripleProd_ne_zero_iff_linearIndependent.mp hδ.ne'
   obtain ⟨hsa, hsb, hsc⟩ := sin_angle_pos_of_linearIndependent hli
   obtain ⟨hl1, hl2, hl3⟩ := spherical_laws_on_sphere hli
-  have hδ2 : EuclideanSpace.tripleProd A.1 B.1 C.1 ^ 2 =
-      1 + 2 * cos (angle B.1 C.1) * cos (angle C.1 A.1) * cos (angle A.1 B.1) -
-        cos (angle B.1 C.1) ^ 2 - cos (angle C.1 A.1) ^ 2 - cos (angle A.1 B.1) ^ 2 := by
+  have hδ2 : EuclideanSpace.tripleProd A.val B.val C.val ^ 2 =
+      1 + 2 * cos (angle B.val C.val) * cos (angle C.val A.val) * cos (angle A.val B.val) -
+        cos (angle B.val C.val) ^ 2 - cos (angle C.val A.val) ^ 2 -
+            cos (angle A.val B.val) ^ 2 := by
     rw [EuclideanSpace.tripleProd_sq_of_norm_one (norm_unit_sphere A) (norm_unit_sphere B)
       (norm_unit_sphere C), inner_eq_cos_angle_unit B C, inner_eq_cos_angle_unit C A,
       inner_eq_cos_angle_unit A B]
@@ -494,37 +500,38 @@ private lemma sin_sphericalAngle_eq
       sx ^ 2 + x ^ 2 = 1 → sy ^ 2 + y ^ 2 = 1 → sθ ^ 2 + cθ ^ 2 = 1 →
       0 < sx → 0 < sy → 0 ≤ sθ →
       z = x * y + sx * sy * cθ →
-      EuclideanSpace.tripleProd A.1 B.1 C.1 ^ 2 =
+      EuclideanSpace.tripleProd A.val B.val C.val ^ 2 =
         1 + 2 * x * y * z - x ^ 2 - y ^ 2 - z ^ 2 →
-      sx * sy * sθ = EuclideanSpace.tripleProd A.1 B.1 C.1 := by
+      sx * sy * sθ = EuclideanSpace.tripleProd A.val B.val C.val := by
     intro x y z sx sy sz cθ sθ hx hy hθ hsx hsy hsθ hl hD
-    have hsq : (sx * sy * sθ) ^ 2 = EuclideanSpace.tripleProd A.1 B.1 C.1 ^ 2 := by
+    have hsq : (sx * sy * sθ) ^ 2 = EuclideanSpace.tripleProd A.val B.val C.val ^ 2 := by
       linear_combination -hD + (1 - y ^ 2) * hx + sx ^ 2 * hy + sx ^ 2 * sy ^ 2 * hθ +
         (z - x * y + sx * sy * cθ) * hl
     have hnn : 0 ≤ sx * sy * sθ := by positivity
     nlinarith only [hsq, hnn, hδ]
   refine ⟨?_, ?_, ?_⟩
-  · exact hstep _ _ _ _ _ (sin (angle B.1 C.1)) _ _
+  · exact hstep _ _ _ _ _ (sin (angle B.val C.val)) _ _
       (sin_sq_add_cos_sq _) (sin_sq_add_cos_sq _) (sin_sq_add_cos_sq _)
       hsb hsc (sin_angle_nonneg _ _) hl1 (by linarith [hδ2])
-  · exact hstep _ _ _ _ _ (sin (angle C.1 A.1)) _ _
+  · exact hstep _ _ _ _ _ (sin (angle C.val A.val)) _ _
       (sin_sq_add_cos_sq _) (sin_sq_add_cos_sq _) (sin_sq_add_cos_sq _)
       hsa hsc (sin_angle_nonneg _ _) hl2 (by linarith [hδ2])
-  · exact hstep _ _ _ _ _ (sin (angle A.1 B.1)) _ _
+  · exact hstep _ _ _ _ _ (sin (angle A.val B.val)) _ _
       (sin_sq_add_cos_sq _) (sin_sq_add_cos_sq _) (sin_sq_add_cos_sq _)
       hsa hsb (sin_angle_nonneg _ _) hl3 (by linarith [hδ2])
 
 private lemma half_angle_cos_pos
     {A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hli : LinearIndependent ℝ ![A.1, B.1, C.1]) :
-    0 < cos (angle B.1 C.1 / 2) ∧ 0 < cos (angle C.1 A.1 / 2) ∧ 0 < cos (angle A.1 B.1 / 2) := by
+    (hli : LinearIndependent ℝ ![A.val, B.val, C.val]) :
+    0 < cos (angle B.val C.val / 2) ∧ 0 < cos (angle C.val A.val / 2) ∧
+        0 < cos (angle A.val B.val / 2) := by
   obtain ⟨hsa, hsb, hsc⟩ := sin_angle_pos_of_linearIndependent hli
   have hlt : ∀ X Y : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-      0 < sin (angle X.1 Y.1) → 0 < cos (angle X.1 Y.1 / 2) := by
+      0 < sin (angle X.val Y.val) → 0 < cos (angle X.val Y.val / 2) := by
     intro X Y hs
-    have h0 : 0 ≤ angle X.1 Y.1 := angle_nonneg X.1 Y.1
-    have hπ : angle X.1 Y.1 < π := by
-      have hle : angle X.1 Y.1 ≤ π := angle_le_pi X.1 Y.1
+    have h0 : 0 ≤ angle X.val Y.val := angle_nonneg X.val Y.val
+    have hπ : angle X.val Y.val < π := by
+      have hle : angle X.val Y.val ≤ π := angle_le_pi X.val Y.val
       rcases eq_or_lt_of_le hle with h | h
       · rw [h, sin_pi] at hs; linarith
       · exact h
@@ -533,20 +540,20 @@ private lemma half_angle_cos_pos
 
 private lemma sphericalExcess_bounds_core
     {A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hδ : 0 < EuclideanSpace.tripleProd A.1 B.1 C.1) :
+    (hδ : 0 < EuclideanSpace.tripleProd A.val B.val C.val) :
     0 < sphericalExcess A B C ∧ sphericalExcess A B C < 2 * π := by
-  have hli : LinearIndependent ℝ ![A.1, B.1, C.1] :=
+  have hli : LinearIndependent ℝ ![A.val, B.val, C.val] :=
     EuclideanSpace.tripleProd_ne_zero_iff_linearIndependent.mp hδ.ne'
   obtain ⟨hsa, hsb, hsc⟩ := sin_angle_pos_of_linearIndependent hli
   obtain ⟨hl1, hl2, hl3⟩ := spherical_laws_on_sphere hli
   obtain ⟨hsα, hsβ, hsγ⟩ := sin_sphericalAngle_eq hδ
-  set a := angle B.1 C.1
-  set b := angle C.1 A.1
-  set c := angle A.1 B.1
+  set a := angle B.val C.val
+  set b := angle C.val A.val
+  set c := angle A.val B.val
   set α := sphericalAngle B A C
   set β := sphericalAngle C B A
   set γ := sphericalAngle A C B
-  set δ := EuclideanSpace.tripleProd A.1 B.1 C.1
+  set δ := EuclideanSpace.tripleProd A.val B.val C.val
   have hα_pos : 0 < α := by
     by_contra h; have h0 : α = 0 := le_antisymm (not_lt.mp h) (angle_nonneg _ _)
     rw [h0, sin_zero, mul_zero] at hsα; linarith
@@ -612,7 +619,7 @@ private lemma sphericalExcess_swap_bc
 has strictly positive spherical excess $\Omega > 0$. -/
 theorem sphericalExcess_pos
     {A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hli : LinearIndependent ℝ ![A.1, B.1, C.1]) :
+    (hli : LinearIndependent ℝ ![A.val, B.val, C.val]) :
     0 < sphericalExcess A B C := by
   rcases lt_or_gt_of_ne (EuclideanSpace.tripleProd_ne_zero_iff_linearIndependent.mpr hli) with
     hneg | hpos
@@ -624,7 +631,7 @@ theorem sphericalExcess_pos
 has spherical excess strictly less than $2\pi$. -/
 theorem sphericalExcess_lt_two_pi
     {A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hli : LinearIndependent ℝ ![A.1, B.1, C.1]) :
+    (hli : LinearIndependent ℝ ![A.val, B.val, C.val]) :
     sphericalExcess A B C < 2 * π := by
   rcases lt_or_gt_of_ne (EuclideanSpace.tripleProd_ne_zero_iff_linearIndependent.mpr hli) with
     hneg | hpos
@@ -634,31 +641,33 @@ theorem sphericalExcess_lt_two_pi
 
 private lemma four_mul_half_cos_sq
     {A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1} :
-    (4 * (cos (angle B.1 C.1 / 2) * cos (angle C.1 A.1 / 2) * cos (angle A.1 B.1 / 2))) ^ 2 =
-      2 * (1 + ⟪B.1, C.1⟫) * (1 + ⟪C.1, A.1⟫) * (1 + ⟪A.1, B.1⟫) := by
+    (4 * (cos (angle B.val C.val / 2) * cos (angle C.val A.val / 2) * cos
+        (angle A.val B.val / 2))) ^ 2 =
+      2 * (1 + ⟪B.val, C.val⟫) * (1 + ⟪C.val, A.val⟫) * (1 + ⟪A.val, B.val⟫) := by
   have h1 (θ : ℝ) : 2 * cos (θ / 2) ^ 2 = 1 + cos θ := by
     have h := cos_two_mul (θ / 2); rw [mul_div_cancel₀ _ two_ne_zero] at h; linarith
   rw [inner_eq_cos_angle_unit B C, inner_eq_cos_angle_unit C A, inner_eq_cos_angle_unit A B,
-    ← h1 (angle B.1 C.1), ← h1 (angle C.1 A.1), ← h1 (angle A.1 B.1)]
+    ← h1 (angle B.val C.val), ← h1 (angle C.val A.val), ← h1 (angle A.val B.val)]
   ring
 
 private lemma euler_cagnoli_pair
     {A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hδ : 0 < EuclideanSpace.tripleProd A.1 B.1 C.1) :
-    let g := cos (angle B.1 C.1 / 2) * cos (angle C.1 A.1 / 2) * cos (angle A.1 B.1 / 2)
-    cos (sphericalExcess A B C / 2) = (1 + ⟪B.1, C.1⟫ + ⟪C.1, A.1⟫ + ⟪A.1, B.1⟫) / (4 * g) ∧
-    sin (sphericalExcess A B C / 2) = EuclideanSpace.tripleProd A.1 B.1 C.1 / (4 * g) := by
-  have hli : LinearIndependent ℝ ![A.1, B.1, C.1] :=
+    (hδ : 0 < EuclideanSpace.tripleProd A.val B.val C.val) :
+    let g := cos (angle B.val C.val / 2) * cos (angle C.val A.val / 2) * cos (angle A.val B.val / 2)
+    cos (sphericalExcess A B C / 2) =
+        (1 + ⟪B.val, C.val⟫ + ⟪C.val, A.val⟫ + ⟪A.val, B.val⟫) / (4 * g) ∧
+    sin (sphericalExcess A B C / 2) = EuclideanSpace.tripleProd A.val B.val C.val / (4 * g) := by
+  have hli : LinearIndependent ℝ ![A.val, B.val, C.val] :=
     EuclideanSpace.tripleProd_ne_zero_iff_linearIndependent.mp hδ.ne'
   obtain ⟨hsa, hsb, hsc⟩ := sin_angle_pos_of_linearIndependent hli
   obtain ⟨hca2, hcb2, hcc2⟩ := half_angle_cos_pos hli
   obtain ⟨hl1, hl2, hl3⟩ := spherical_laws_on_sphere hli
   obtain ⟨hsα, hsβ, hsγ⟩ := sin_sphericalAngle_eq hδ
   obtain ⟨hΩ_pos, hΩ_lt⟩ := sphericalExcess_bounds_core hδ
-  set a := angle B.1 C.1; set b := angle C.1 A.1; set c := angle A.1 B.1
-  set p := ⟪B.1, C.1⟫; set q := ⟪C.1, A.1⟫; set r := ⟪A.1, B.1⟫
+  set a := angle B.val C.val; set b := angle C.val A.val; set c := angle A.val B.val
+  set p := ⟪B.val, C.val⟫; set q := ⟪C.val, A.val⟫; set r := ⟪A.val, B.val⟫
   set α := sphericalAngle B A C; set β := sphericalAngle C B A; set γ := sphericalAngle A C B
-  set δ := EuclideanSpace.tripleProd A.1 B.1 C.1
+  set δ := EuclideanSpace.tripleProd A.val B.val C.val
   set g := cos (a / 2) * cos (b / 2) * cos (c / 2)
   set Ω := sphericalExcess A B C
   have hp : p = cos a := inner_eq_cos_angle_unit B C
@@ -767,18 +776,19 @@ $$\cos\left(\frac{\Omega}{2}\right) = \frac{1 + \langle B, C \rangle + \langle C
 \langle A, B \rangle}{4 \cos(a/2) \cos(b/2) \cos(c/2)}.$$ -/
 theorem cos_sphericalExcess_div_two
     {A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hli : LinearIndependent ℝ ![A.1, B.1, C.1]) :
+    (hli : LinearIndependent ℝ ![A.val, B.val, C.val]) :
     cos (sphericalExcess A B C / 2) =
-      (1 + ⟪B.1, C.1⟫ + ⟪C.1, A.1⟫ + ⟪A.1, B.1⟫) /
-        (4 * (cos (angle B.1 C.1 / 2) * cos (angle C.1 A.1 / 2) *
-          cos (angle A.1 B.1 / 2))) := by
+      (1 + ⟪B.val, C.val⟫ + ⟪C.val, A.val⟫ + ⟪A.val, B.val⟫) /
+        (4 * (cos (angle B.val C.val / 2) * cos (angle C.val A.val / 2) *
+          cos (angle A.val B.val / 2))) := by
   rcases lt_or_gt_of_ne (EuclideanSpace.tripleProd_ne_zero_iff_linearIndependent.mpr hli) with
     hneg | hpos
   · have h := (euler_cagnoli_pair
       (by rw [EuclideanSpace.tripleProd_swap_last]; linarith :
-        0 < EuclideanSpace.tripleProd A.1 C.1 B.1)).1
-    rw [sphericalExcess_swap_bc, real_inner_comm B.1 C.1, real_inner_comm A.1 B.1,
-      real_inner_comm C.1 A.1, angle_comm C.1 B.1, angle_comm B.1 A.1, angle_comm A.1 C.1] at h
+        0 < EuclideanSpace.tripleProd A.val C.val B.val)).1
+    rw [sphericalExcess_swap_bc, real_inner_comm B.val C.val, real_inner_comm A.val B.val,
+      real_inner_comm C.val A.val, angle_comm C.val B.val, angle_comm B.val A.val, angle_comm
+          A.val C.val] at h
     rw [h]; congr 1 <;> ring
   · exact (euler_cagnoli_pair hpos).1
 
@@ -787,11 +797,11 @@ $$\sin\left(\frac{\Omega}{2}\right) = \frac{\mathrm{tripleProd}(A, B, C)}{4 \cos
 \cos(c/2)}.$$ -/
 theorem sin_sphericalExcess_div_two
     {A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hδ : 0 < EuclideanSpace.tripleProd A.1 B.1 C.1) :
+    (hδ : 0 < EuclideanSpace.tripleProd A.val B.val C.val) :
     sin (sphericalExcess A B C / 2) =
-      EuclideanSpace.tripleProd A.1 B.1 C.1 /
-        (4 * (cos (angle B.1 C.1 / 2) * cos (angle C.1 A.1 / 2) *
-          cos (angle A.1 B.1 / 2))) :=
+      EuclideanSpace.tripleProd A.val B.val C.val /
+        (4 * (cos (angle B.val C.val / 2) * cos (angle C.val A.val / 2) *
+          cos (angle A.val B.val / 2))) :=
   (euler_cagnoli_pair hδ).2
 
 /-- **van Oosterom–Strackee complex solid-angle formula** for a positively oriented spherical
@@ -801,20 +811,21 @@ i\,\mathrm{tripleProd}(A, B, C) = 4 g \exp(i \Omega / 2),$$
 where $g = \cos(a/2) \cos(b/2) \cos(c/2)$. -/
 theorem vanOosterom_strackee_complex
     {A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hδ : 0 < EuclideanSpace.tripleProd A.1 B.1 C.1) :
-    let g := cos (angle B.1 C.1 / 2) * cos (angle C.1 A.1 / 2) * cos (angle A.1 B.1 / 2)
-    ((1 + ⟪B.1, C.1⟫ + ⟪C.1, A.1⟫ + ⟪A.1, B.1⟫ : ℝ) : ℂ) +
-        (EuclideanSpace.tripleProd A.1 B.1 C.1 : ℂ) * Complex.I =
+    (hδ : 0 < EuclideanSpace.tripleProd A.val B.val C.val) :
+    let g := cos (angle B.val C.val / 2) * cos (angle C.val A.val / 2) * cos (angle A.val B.val / 2)
+    ((1 + ⟪B.val, C.val⟫ + ⟪C.val, A.val⟫ + ⟪A.val, B.val⟫ : ℝ) : ℂ) +
+        (EuclideanSpace.tripleProd A.val B.val C.val : ℂ) * Complex.I =
       ((4 * g : ℝ) : ℂ) * Complex.exp (Complex.I * ((sphericalExcess A B C / 2 : ℝ) : ℂ)) := by
   dsimp only
   have hli := EuclideanSpace.tripleProd_ne_zero_iff_linearIndependent.mp hδ.ne'
   obtain ⟨hca2, hcb2, hcc2⟩ := half_angle_cos_pos hli
   obtain ⟨hcos, hsin⟩ := euler_cagnoli_pair hδ
-  set g := cos (angle B.1 C.1 / 2) * cos (angle C.1 A.1 / 2) * cos (angle A.1 B.1 / 2)
+  set g := cos (angle B.val C.val / 2) * cos (angle C.val A.val / 2) * cos (angle A.val B.val / 2)
   have h4g_ne : (4 * g : ℝ) ≠ 0 := by positivity
-  have hre : 1 + ⟪B.1, C.1⟫ + ⟪C.1, A.1⟫ + ⟪A.1, B.1⟫ =
+  have hre : 1 + ⟪B.val, C.val⟫ + ⟪C.val, A.val⟫ + ⟪A.val, B.val⟫ =
       4 * g * cos (sphericalExcess A B C / 2) := by rw [hcos, mul_div_cancel₀ _ h4g_ne]
-  have him : EuclideanSpace.tripleProd A.1 B.1 C.1 = 4 * g * sin (sphericalExcess A B C / 2) := by
+  have him : EuclideanSpace.tripleProd A.val B.val C.val =
+      4 * g * sin (sphericalExcess A B C / 2) := by
     rw [hsin, mul_div_cancel₀ _ h4g_ne]
   rw [mul_comm Complex.I, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, hre, him]
   push_cast; ring
@@ -824,17 +835,17 @@ $S^2$, the principal argument of $(1 + p + q + r) + i \delta$ equals half the sp
 $\Omega / 2$. -/
 theorem arg_vanOosterom_strackee
     {A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hδ : 0 < EuclideanSpace.tripleProd A.1 B.1 C.1) :
-    Complex.arg (((1 + ⟪B.1, C.1⟫ + ⟪C.1, A.1⟫ + ⟪A.1, B.1⟫ : ℝ) : ℂ) +
-      (EuclideanSpace.tripleProd A.1 B.1 C.1 : ℂ) * Complex.I) =
+    (hδ : 0 < EuclideanSpace.tripleProd A.val B.val C.val) :
+    Complex.arg (((1 + ⟪B.val, C.val⟫ + ⟪C.val, A.val⟫ + ⟪A.val, B.val⟫ : ℝ) : ℂ) +
+      (EuclideanSpace.tripleProd A.val B.val C.val : ℂ) * Complex.I) =
       sphericalExcess A B C / 2 := by
   obtain ⟨hca2, hcb2, hcc2⟩ := half_angle_cos_pos
     (EuclideanSpace.tripleProd_ne_zero_iff_linearIndependent.mp hδ.ne')
   obtain ⟨hΩ_pos, hΩ_lt⟩ := sphericalExcess_bounds_core hδ
   rw [vanOosterom_strackee_complex hδ]
-  have h4g_pos : 0 < 4 * (cos (angle B.1 C.1 / 2) * cos (angle C.1 A.1 / 2) *
-      cos (angle A.1 B.1 / 2)) := by positivity
-  rw [Complex.arg_real_mul _ h4g_pos, mul_comm Complex.I, Complex.exp_mul_I,
+  have h4g_pos : 0 < 4 * (cos (angle B.val C.val / 2) * cos (angle C.val A.val / 2) *
+      cos (angle A.val B.val / 2)) := by positivity
+  rw [Complex.arg_ofReal_mul h4g_pos, mul_comm Complex.I, Complex.exp_mul_I,
     Complex.arg_cos_add_sin_mul_I ⟨by linarith, by linarith⟩]
 
 /-- **van Oosterom–Strackee tangent formula**: when $1 + \langle B, C \rangle + \langle C, A \rangle
@@ -842,24 +853,24 @@ theorem arg_vanOosterom_strackee
 (1 + \langle B, C \rangle + \langle C, A \rangle + \langle A, B \rangle)$. -/
 theorem tan_sphericalExcess_div_two
     {A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hδ : 0 < EuclideanSpace.tripleProd A.1 B.1 C.1)
-    (hα : 1 + ⟪B.1, C.1⟫ + ⟪C.1, A.1⟫ + ⟪A.1, B.1⟫ ≠ 0) :
+    (hδ : 0 < EuclideanSpace.tripleProd A.val B.val C.val)
+    (hα : 1 + ⟪B.val, C.val⟫ + ⟪C.val, A.val⟫ + ⟪A.val, B.val⟫ ≠ 0) :
     tan (sphericalExcess A B C / 2) =
-      EuclideanSpace.tripleProd A.1 B.1 C.1 /
-        (1 + ⟪B.1, C.1⟫ + ⟪C.1, A.1⟫ + ⟪A.1, B.1⟫) := by
+      EuclideanSpace.tripleProd A.val B.val C.val /
+        (1 + ⟪B.val, C.val⟫ + ⟪C.val, A.val⟫ + ⟪A.val, B.val⟫) := by
   obtain ⟨hca2, hcb2, hcc2⟩ := half_angle_cos_pos
     (EuclideanSpace.tripleProd_ne_zero_iff_linearIndependent.mp hδ.ne')
   obtain ⟨hcos, hsin⟩ := euler_cagnoli_pair hδ
-  have h4g_ne : 4 * (cos (angle B.1 C.1 / 2) * cos (angle C.1 A.1 / 2) *
-      cos (angle A.1 B.1 / 2)) ≠ 0 := by positivity
+  have h4g_ne : 4 * (cos (angle B.val C.val / 2) * cos (angle C.val A.val / 2) *
+      cos (angle A.val B.val / 2)) ≠ 0 := by positivity
   rw [tan_eq_sin_div_cos, hsin, hcos]; field_simp
 
 /-- When $1 + \langle B, C \rangle + \langle C, A \rangle + \langle A, B \rangle = 0$, a
 nondegenerate spherical triangle on $S^2$ has spherical excess $\Omega = \pi$. -/
 theorem sphericalExcess_eq_pi_of_sum_eq_zero
     {A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hli : LinearIndependent ℝ ![A.1, B.1, C.1])
-    (hα : 1 + ⟪B.1, C.1⟫ + ⟪C.1, A.1⟫ + ⟪A.1, B.1⟫ = 0) :
+    (hli : LinearIndependent ℝ ![A.val, B.val, C.val])
+    (hα : 1 + ⟪B.val, C.val⟫ + ⟪C.val, A.val⟫ + ⟪A.val, B.val⟫ = 0) :
     sphericalExcess A B C = π := by
   have hpos := sphericalExcess_pos hli
   have hlt := sphericalExcess_lt_two_pi hli
@@ -883,26 +894,26 @@ $$\cos \mu = \cos m \sin \nu, \qquad \cos h = \cot \mu \cot \nu, \qquad \sin m =
 -/
 theorem napier_right_triangle_rules
     {A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hli : LinearIndependent ℝ ![A.1, B.1, C.1])
+    (hli : LinearIndependent ℝ ![A.val, B.val, C.val])
     (hright : sphericalAngle C A B = π / 2) :
-    let h := angle B.1 C.1
-    let m := angle A.1 C.1
+    let h := angle B.val C.val
+    let m := angle A.val C.val
     let μ := sphericalAngle C B A
     let ν := sphericalAngle B C A
     cos μ = cos m * sin ν ∧
     cos h = cot μ * cot ν ∧
     sin m = sin h * sin μ := by
-  have hlaws := spherical_law_of_cosines A.1 B.1 C.1 (norm_unit_sphere A) (norm_unit_sphere B)
-    (norm_unit_sphere C) hli (angle B.1 C.1) (angle A.1 C.1) (angle A.1 B.1)
+  have hlaws := spherical_law_of_cosines A.val B.val C.val (norm_unit_sphere A) (norm_unit_sphere B)
+    (norm_unit_sphere C) hli (angle B.val C.val) (angle A.val C.val) (angle A.val B.val)
     (sphericalAngle B A C) (sphericalAngle C B A) (sphericalAngle A C B)
     rfl rfl rfl (sphericalAngle_def B A C)
     (by rw [sphericalAngle_comm, sphericalAngle_def]) (sphericalAngle_def A C B)
   obtain ⟨hsa, hsb, hsc⟩ := sin_angle_pos_of_linearIndependent hli
   have hα : sphericalAngle B A C = π / 2 := by rw [sphericalAngle_comm, hright]
   have hν_eq : sphericalAngle B C A = sphericalAngle A C B := sphericalAngle_comm B C A
-  set h := angle B.1 C.1; set m := angle A.1 C.1; set n := angle A.1 B.1
+  set h := angle B.val C.val; set m := angle A.val C.val; set n := angle A.val B.val
   set μ := sphericalAngle C B A; set ν := sphericalAngle B C A
-  have hsb' : 0 < sin m := by rwa [angle_comm C.1 A.1] at hsb
+  have hsb' : 0 < sin m := by rwa [angle_comm C.val A.val] at hsb
   have h1 : cos h = cos m * cos n := by
     have := hlaws.1; rw [hα, cos_pi_div_two] at this; linarith
   have h4 : 0 = -cos μ * cos ν + sin μ * sin ν * cos h := by
@@ -914,11 +925,11 @@ theorem napier_right_triangle_rules
   have hsin_pos : 0 < sin μ ∧ 0 < sin ν := by
     rcases lt_or_gt_of_ne (EuclideanSpace.tripleProd_ne_zero_iff_linearIndependent.mpr hli) with
       hneg | hpos
-    · have hpos' : 0 < EuclideanSpace.tripleProd A.1 C.1 B.1 := by
+    · have hpos' : 0 < EuclideanSpace.tripleProd A.val C.val B.val := by
         rw [EuclideanSpace.tripleProd_swap_last]; linarith
       obtain ⟨_, hsν, hsμ⟩ := sin_sphericalAngle_eq hpos'
-      rw [sphericalAngle_comm A B C, angle_comm C.1 B.1, angle_comm B.1 A.1] at hsμ
-      rw [angle_comm C.1 B.1] at hsν
+      rw [sphericalAngle_comm A B C, angle_comm C.val B.val, angle_comm B.val A.val] at hsμ
+      rw [angle_comm C.val B.val] at hsν
       exact ⟨by nlinarith [mul_pos hsa hsc], by nlinarith [mul_pos hsa hsb']⟩
     · obtain ⟨_, hsμ, hsν⟩ := sin_sphericalAngle_eq hpos
       rw [← hν_eq] at hsν
@@ -940,8 +951,8 @@ angle `sphericalAngle P N Q` equals the Euclidean angle between the orthogonal p
 `P - t • N` and `Q - t • N`. -/
 theorem sphericalAngle_eq_angle_sub_smul {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] {N P Q : Metric.sphere (0 : E) 1} {t : ℝ}
-    (hNP : ⟪N.1, P.1⟫ = t) (hNQ : ⟪N.1, Q.1⟫ = t) :
-    sphericalAngle P N Q = angle (P.1 - t • N.1) (Q.1 - t • N.1) := by
+    (hNP : ⟪N.val, P.val⟫ = t) (hNQ : ⟪N.val, Q.val⟫ = t) :
+    sphericalAngle P N Q = angle (P.val - t • N.val) (Q.val - t • N.val) := by
   rw [sphericalAngle_def, hNP, hNQ]
 
 /-- **Existence and uniqueness of the spherical circumcenter on $S^2$.**
@@ -949,35 +960,36 @@ For any linearly independent triple of unit vectors `A, B, C` on $S^2$, there ex
 vector `N` on $S^2$ lying at equal positive inner product $t \in (0, 1)$ from `A`, `B`, and `C`. -/
 theorem existsUnique_sphericalCircumcenter
     {A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1}
-    (hli : LinearIndependent ℝ ![A.1, B.1, C.1]) :
+    (hli : LinearIndependent ℝ ![A.val, B.val, C.val]) :
     ∃! N : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-      ∃ t ∈ Set.Ioo (0 : ℝ) 1, ⟪N.1, A.1⟫ = t ∧ ⟪N.1, B.1⟫ = t ∧ ⟪N.1, C.1⟫ = t := by
-  let v : EuclideanSpace ℝ (Fin 3) := (B.1 - A.1).cross (C.1 - A.1)
-  have hvA : ⟪v, A.1⟫ = EuclideanSpace.tripleProd A.1 B.1 C.1 := by
-    have hexp : v = B.1.cross C.1 + C.1.cross A.1 + A.1.cross B.1 := by
+      ∃ t ∈ Set.Ioo (0 : ℝ) 1, ⟪N.val, A.val⟫ = t ∧ ⟪N.val, B.val⟫ = t ∧ ⟪N.val, C.val⟫ = t := by
+  let v : EuclideanSpace ℝ (Fin 3) := (B.val - A.val).cross (C.val - A.val)
+  have hvA : ⟪v, A.val⟫ = EuclideanSpace.tripleProd A.val B.val C.val := by
+    have hexp : v = B.val.cross C.val + C.val.cross A.val + A.val.cross B.val := by
       dsimp only [v]
-      rw [show B.1 - A.1 = B.1 + (-1 : ℝ) • A.1 by module,
-        show C.1 - A.1 = C.1 + (-1 : ℝ) • A.1 by module]
+      rw [show B.val - A.val = B.val + (-1 : ℝ) • A.val by module,
+        show C.val - A.val = C.val + (-1 : ℝ) • A.val by module]
       simp only [EuclideanSpace.cross_add_left, EuclideanSpace.cross_add_right,
         EuclideanSpace.cross_smul_left, EuclideanSpace.cross_smul_right,
         EuclideanSpace.cross_self, smul_zero, add_zero]
-      rw [EuclideanSpace.cross_anticomm A.1 B.1, EuclideanSpace.cross_anticomm C.1 A.1]; module
-    rw [hexp, inner_add_left, inner_add_left, real_inner_comm A.1 (A.1.cross B.1),
-      EuclideanSpace.inner_self_cross, real_inner_comm A.1 (C.1.cross A.1),
+      rw [EuclideanSpace.cross_anticomm A.val B.val, EuclideanSpace.cross_anticomm C.val A.val];
+          module
+    rw [hexp, inner_add_left, inner_add_left, real_inner_comm A.val (A.val.cross B.val),
+      EuclideanSpace.inner_self_cross, real_inner_comm A.val (C.val.cross A.val),
       EuclideanSpace.inner_cross_self, add_zero, add_zero, real_inner_comm,
       ← EuclideanSpace.tripleProd_def]
-  have hvAB : ⟪v, B.1 - A.1⟫ = 0 := by
-    rw [real_inner_comm]; exact EuclideanSpace.inner_self_cross (B.1 - A.1) (C.1 - A.1)
-  have hvAC : ⟪v, C.1 - A.1⟫ = 0 := by
-    rw [real_inner_comm]; exact EuclideanSpace.inner_cross_self (B.1 - A.1) (C.1 - A.1)
-  have hvB : ⟪v, B.1⟫ = ⟪v, A.1⟫ := by rw [inner_sub_right] at hvAB; linarith
-  have hvC : ⟪v, C.1⟫ = ⟪v, A.1⟫ := by rw [inner_sub_right] at hvAC; linarith
-  have hδ_ne : EuclideanSpace.tripleProd A.1 B.1 C.1 ≠ 0 :=
+  have hvAB : ⟪v, B.val - A.val⟫ = 0 := by
+    rw [real_inner_comm]; exact EuclideanSpace.inner_self_cross (B.val - A.val) (C.val - A.val)
+  have hvAC : ⟪v, C.val - A.val⟫ = 0 := by
+    rw [real_inner_comm]; exact EuclideanSpace.inner_cross_self (B.val - A.val) (C.val - A.val)
+  have hvB : ⟪v, B.val⟫ = ⟪v, A.val⟫ := by rw [inner_sub_right] at hvAB; linarith
+  have hvC : ⟪v, C.val⟫ = ⟪v, A.val⟫ := by rw [inner_sub_right] at hvAC; linarith
+  have hδ_ne : EuclideanSpace.tripleProd A.val B.val C.val ≠ 0 :=
     EuclideanSpace.tripleProd_ne_zero_iff_linearIndependent.mpr hli
   have hv_ne : v ≠ 0 := fun hv0 ↦ by rw [hv0, inner_zero_left] at hvA; exact hδ_ne hvA.symm
-  let s : ℝ := if 0 < EuclideanSpace.tripleProd A.1 B.1 C.1 then 1 else -1
+  let s : ℝ := if 0 < EuclideanSpace.tripleProd A.val B.val C.val then 1 else -1
   have hs_abs : |s| = 1 := by dsimp [s]; split_ifs <;> norm_num
-  have hs_pos : 0 < s * EuclideanSpace.tripleProd A.1 B.1 C.1 := by
+  have hs_pos : 0 < s * EuclideanSpace.tripleProd A.val B.val C.val := by
     dsimp [s]; split_ifs with h
     · linarith
     · linarith [lt_of_le_of_ne (not_lt.mp h) hδ_ne]
@@ -988,54 +1000,54 @@ theorem existsUnique_sphericalCircumcenter
       inv_mul_cancel₀ hv_norm_pos.ne']
   let N : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 :=
     ⟨Nvec, mem_sphere_zero_iff_norm.mpr hN_norm⟩
-  let t : ℝ := s * EuclideanSpace.tripleProd A.1 B.1 C.1 / ‖v‖
+  let t : ℝ := s * EuclideanSpace.tripleProd A.val B.val C.val / ‖v‖
   have ht_pos : 0 < t := div_pos hs_pos hv_norm_pos
-  have hNA : ⟪N.1, A.1⟫ = t := by
-    change ⟪(s / ‖v‖) • v, A.1⟫ = t; rw [real_inner_smul_left, hvA]; dsimp [t]; ring
-  have hNB : ⟪N.1, B.1⟫ = t := by
-    change ⟪(s / ‖v‖) • v, B.1⟫ = t; rw [real_inner_smul_left, hvB, hvA]; dsimp [t]; ring
-  have hNC : ⟪N.1, C.1⟫ = t := by
-    change ⟪(s / ‖v‖) • v, C.1⟫ = t; rw [real_inner_smul_left, hvC, hvA]; dsimp [t]; ring
+  have hNA : ⟪N.val, A.val⟫ = t := by
+    change ⟪(s / ‖v‖) • v, A.val⟫ = t; rw [real_inner_smul_left, hvA]; dsimp [t]; ring
+  have hNB : ⟪N.val, B.val⟫ = t := by
+    change ⟪(s / ‖v‖) • v, B.val⟫ = t; rw [real_inner_smul_left, hvB, hvA]; dsimp [t]; ring
+  have hNC : ⟪N.val, C.val⟫ = t := by
+    change ⟪(s / ‖v‖) • v, C.val⟫ = t; rw [real_inner_smul_left, hvC, hvA]; dsimp [t]; ring
   have ht_lt : t < 1 := by
-    have hcs : |⟪N.1, A.1⟫| ≤ ‖N.1‖ * ‖A.1‖ := abs_real_inner_le_norm N.1 A.1
+    have hcs : |⟪N.val, A.val⟫| ≤ ‖N.val‖ * ‖A.val‖ := abs_real_inner_le_norm N.val A.val
     rw [hNA, hN_norm, norm_unit_sphere A, mul_one, abs_of_pos ht_pos] at hcs
     rcases eq_or_lt_of_le hcs with ht1 | hlt
     · have hEq : ∀ X : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-          ⟪N.1, X.1⟫ = 1 → X.1 = N.1 := fun X hX ↦ by
-        have hsq : ‖X.1 - N.1‖ ^ 2 = 0 := by
+          ⟪N.val, X.val⟫ = 1 → X.val = N.val := fun X hX ↦ by
+        have hsq : ‖X.val - N.val‖ ^ 2 = 0 := by
           rw [norm_sub_sq_real, norm_unit_sphere X, hN_norm, real_inner_comm, hX]; ring
-        exact sub_eq_zero.mp (norm_eq_zero.mp (by nlinarith [norm_nonneg (X.1 - N.1)]))
+        exact sub_eq_zero.mp (norm_eq_zero.mp (by nlinarith [norm_nonneg (X.val - N.val)]))
       exact absurd ((hEq A (hNA.trans ht1)).trans (hEq B (hNB.trans ht1)).symm)
         (hli.injective.ne (by decide : (0 : Fin 3) ≠ 1))
     · exact hlt
   refine ⟨N, ⟨t, ⟨ht_pos, ht_lt⟩, hNA, hNB, hNC⟩, ?_⟩
   rintro M ⟨t', ⟨ht'0, _⟩, hMA, hMB, hMC⟩
-  have hMAB : ⟪M.1, B.1 - A.1⟫ = 0 := by rw [inner_sub_right, hMB, hMA, sub_self]
-  have hMAC : ⟪M.1, C.1 - A.1⟫ = 0 := by rw [inner_sub_right, hMC, hMA, sub_self]
-  have hMcross : M.1.cross v = 0 := by
+  have hMAB : ⟪M.val, B.val - A.val⟫ = 0 := by rw [inner_sub_right, hMB, hMA, sub_self]
+  have hMAC : ⟪M.val, C.val - A.val⟫ = 0 := by rw [inner_sub_right, hMC, hMA, sub_self]
+  have hMcross : M.val.cross v = 0 := by
     rw [EuclideanSpace.cross_cross_right, hMAC, hMAB, zero_smul, zero_smul, sub_self]
-  have hnotli : ¬ LinearIndependent ℝ ![M.1, v] := by
+  have hnotli : ¬ LinearIndependent ℝ ![M.val, v] := by
     rw [← EuclideanSpace.cross_ne_zero_iff_linearIndependent, not_not]; exact hMcross
-  have hM_ne : M.1 ≠ 0 := fun h0 ↦ by
+  have hM_ne : M.val ≠ 0 := fun h0 ↦ by
     have hn := norm_unit_sphere M; rw [h0, norm_zero] at hn; norm_num at hn
   rw [LinearIndependent.pair_iff' hM_ne, not_forall_not] at hnotli
   obtain ⟨c, hc⟩ := hnotli
   have hc_ne : c ≠ 0 := fun hc0 ↦ by rw [hc0, zero_smul] at hc; exact hv_ne hc.symm
-  have hM_eq : M.1 = c⁻¹ • v := by rw [← hc, inv_smul_smul₀ hc_ne]
-  have hcsgn : 0 < c⁻¹ * EuclideanSpace.tripleProd A.1 B.1 C.1 := by
+  have hM_eq : M.val = c⁻¹ • v := by rw [← hc, inv_smul_smul₀ hc_ne]
+  have hcsgn : 0 < c⁻¹ * EuclideanSpace.tripleProd A.val B.val C.val := by
     rw [hM_eq, real_inner_smul_left, hvA] at hMA; linarith
   have hcnorm : |c⁻¹| * ‖v‖ = 1 := by
     have h := norm_unit_sphere M; rwa [hM_eq, norm_smul, Real.norm_eq_abs] at h
   have hc_eq : c⁻¹ = s / ‖v‖ := by
     have habs : |c⁻¹| = 1 / ‖v‖ := by rw [eq_div_iff hv_norm_pos.ne']; exact hcnorm
     rcases abs_eq (by positivity : (0 : ℝ) ≤ 1 / ‖v‖) |>.mp habs with hpos_c | hneg_c
-    · have hδ_pos : 0 < EuclideanSpace.tripleProd A.1 B.1 C.1 := by
+    · have hδ_pos : 0 < EuclideanSpace.tripleProd A.val B.val C.val := by
         rw [hpos_c] at hcsgn
         have hinv : 0 < 1 / ‖v‖ := by positivity
         nlinarith
       have hs1 : s = 1 := by dsimp [s]; simp [hδ_pos]
       rw [hpos_c, hs1]
-    · have hδ_neg : EuclideanSpace.tripleProd A.1 B.1 C.1 < 0 := by
+    · have hδ_neg : EuclideanSpace.tripleProd A.val B.val C.val < 0 := by
         rw [hneg_c] at hcsgn
         have hinv : 0 < 1 / ‖v‖ := by positivity
         nlinarith
@@ -1057,18 +1069,18 @@ private noncomputable def mkUnitSphere3 (x y z : ℝ) (h : x ^ 2 + y ^ 2 + z ^ 2
 positively oriented with scalar triple product $1$ and spherical excess $\pi / 2$. -/
 theorem sphericalExcess_octant_witness :
     ∃ A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-      EuclideanSpace.tripleProd A.1 B.1 C.1 = 1 ∧
+      EuclideanSpace.tripleProd A.val B.val C.val = 1 ∧
       sphericalExcess A B C = π / 2 := by
   let A := mkUnitSphere3 1 0 0 (by norm_num)
   let B := mkUnitSphere3 0 1 0 (by norm_num)
   let C := mkUnitSphere3 0 0 1 (by norm_num)
-  have hBC : ⟪B.1, C.1⟫ = 0 := by dsimp [B, C, mkUnitSphere3]; rw [mk_euc3_inner]; norm_num
-  have hCA : ⟪C.1, A.1⟫ = 0 := by dsimp [C, A, mkUnitSphere3]; rw [mk_euc3_inner]; norm_num
-  have hAB : ⟪A.1, B.1⟫ = 0 := by dsimp [A, B, mkUnitSphere3]; rw [mk_euc3_inner]; norm_num
-  have hAC : ⟪A.1, C.1⟫ = 0 := by rw [real_inner_comm, hCA]
-  have hBA : ⟪B.1, A.1⟫ = 0 := by rw [real_inner_comm, hAB]
-  have hCB : ⟪C.1, B.1⟫ = 0 := by rw [real_inner_comm, hBC]
-  have htp : EuclideanSpace.tripleProd A.1 B.1 C.1 = 1 := by
+  have hBC : ⟪B.val, C.val⟫ = 0 := by dsimp [B, C, mkUnitSphere3]; rw [mk_euc3_inner]; norm_num
+  have hCA : ⟪C.val, A.val⟫ = 0 := by dsimp [C, A, mkUnitSphere3]; rw [mk_euc3_inner]; norm_num
+  have hAB : ⟪A.val, B.val⟫ = 0 := by dsimp [A, B, mkUnitSphere3]; rw [mk_euc3_inner]; norm_num
+  have hAC : ⟪A.val, C.val⟫ = 0 := by rw [real_inner_comm, hCA]
+  have hBA : ⟪B.val, A.val⟫ = 0 := by rw [real_inner_comm, hAB]
+  have hCB : ⟪C.val, B.val⟫ = 0 := by rw [real_inner_comm, hBC]
+  have htp : EuclideanSpace.tripleProd A.val B.val C.val = 1 := by
     rw [EuclideanSpace.tripleProd_eq_det, Matrix.det_fin_three]; simp [A, B, C, mkUnitSphere3]
   have hα : sphericalAngle B A C = π / 2 := by
     rw [sphericalAngle_def, hAB, hAC, zero_smul, sub_zero, sub_zero,
@@ -1086,8 +1098,8 @@ realizes a nondegenerate positively oriented spherical triangle on $S^2$ with
 $1 + p + q + r = 0$ and spherical excess $\Omega = \pi$. -/
 theorem sphericalExcess_pi_witness :
     ∃ A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-      LinearIndependent ℝ ![A.1, B.1, C.1] ∧
-      ⟪B.1, C.1⟫ = -(3 / 5 : ℝ) ∧ ⟪C.1, A.1⟫ = -(3 / 5 : ℝ) ∧ ⟪A.1, B.1⟫ = (1 / 5 : ℝ) ∧
+      LinearIndependent ℝ ![A.val, B.val, C.val] ∧
+      ⟪B.val, C.val⟫ = -(3 / 5 : ℝ) ∧ ⟪C.val, A.val⟫ = -(3 / 5 : ℝ) ∧ ⟪A.val, B.val⟫ = (1 / 5 : ℝ) ∧
       sphericalExcess A B C = π := by
   have hr : (1 / 5 : ℝ) ∈ Set.Ioo (-1 : ℝ) 1 := by constructor <;> norm_num
   have hΔ : (0 : ℝ) < 1 + 2 * (-(3 / 5)) * (-(3 / 5)) * (1 / 5) - (-(3 / 5)) ^ 2 -
@@ -1097,7 +1109,7 @@ theorem sphericalExcess_pi_witness :
   let As : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := ⟨A, mem_sphere_zero_iff_norm.mpr hA⟩
   let Bs : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := ⟨B, mem_sphere_zero_iff_norm.mpr hB⟩
   let Cs : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := ⟨C, mem_sphere_zero_iff_norm.mpr hC⟩
-  have hsum : 1 + ⟪Bs.1, Cs.1⟫ + ⟪Cs.1, As.1⟫ + ⟪As.1, Bs.1⟫ = 0 := by
+  have hsum : 1 + ⟪Bs.val, Cs.val⟫ + ⟪Cs.val, As.val⟫ + ⟪As.val, Bs.val⟫ = 0 := by
     change 1 + ⟪B, C⟫ + ⟪C, A⟫ + ⟪A, B⟫ = 0; rw [hBC, hCA, hAB]; norm_num
   exact ⟨As, Bs, Cs, hli, hBC, hCA, hAB, sphericalExcess_eq_pi_of_sum_eq_zero hli hsum⟩
 
@@ -1110,7 +1122,7 @@ $S^2$ whose scalar triple product vanishes (hence they are linearly dependent). 
 theorem exists_tripleProd_eq_zero_witness :
     ∃ A B C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
       A ≠ B ∧ B ≠ C ∧ C ≠ A ∧
-      tripleProd A.1 B.1 C.1 = 0 ∧ ¬ LinearIndependent ℝ ![A.1, B.1, C.1] := by
+      tripleProd A.val B.val C.val = 0 ∧ ¬ LinearIndependent ℝ ![A.val, B.val, C.val] := by
   have hmk : ∀ x y z : ℝ, x ^ 2 + y ^ 2 + z ^ 2 = 1 →
       ‖toLp 2 (![x, y, z] : Fin 3 → ℝ)‖ = 1 := fun x y z h ↦ by
     have hsq : ‖toLp 2 (![x, y, z] : Fin 3 → ℝ)‖ ^ 2 = 1 ^ 2 := by
@@ -1125,14 +1137,14 @@ theorem exists_tripleProd_eq_zero_witness :
     ⟨toLp 2 ![0, 1, 0], mem_sphere_zero_iff_norm.mpr (hmk 0 1 0 (by norm_num))⟩
   let C : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 :=
     ⟨toLp 2 ![-1, 0, 0], mem_sphere_zero_iff_norm.mpr (hmk (-1) 0 0 (by norm_num))⟩
-  have htp : tripleProd A.1 B.1 C.1 = 0 := by
+  have htp : tripleProd A.val B.val C.val = 0 := by
     rw [tripleProd_eq_det, Matrix.det_fin_three]; simp [A, B, C]
   have hAB : A ≠ B := fun h ↦ by
-    have h0 := congr_fun (congrArg (fun x : Metric.sphere _ 1 ↦ ofLp x.1) h) 0; simp [A, B] at h0
+    have h0 := congr_fun (congrArg (fun x : Metric.sphere _ 1 ↦ ofLp x.val) h) 0; simp [A, B] at h0
   have hBC : B ≠ C := fun h ↦ by
-    have h0 := congr_fun (congrArg (fun x : Metric.sphere _ 1 ↦ ofLp x.1) h) 0; simp [B, C] at h0
+    have h0 := congr_fun (congrArg (fun x : Metric.sphere _ 1 ↦ ofLp x.val) h) 0; simp [B, C] at h0
   have hCA : C ≠ A := fun h ↦ by
-    have h0 := congr_fun (congrArg (fun x : Metric.sphere _ 1 ↦ ofLp x.1) h) 0
+    have h0 := congr_fun (congrArg (fun x : Metric.sphere _ 1 ↦ ofLp x.val) h) 0
     norm_num [C, A] at h0
   refine ⟨A, B, C, hAB, hBC, hCA, htp, ?_⟩
   rw [← tripleProd_ne_zero_iff_linearIndependent, not_not]; exact htp

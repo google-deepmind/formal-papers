@@ -42,6 +42,11 @@ along càdlàg real paths and càdlàg real Lévy processes:
   `ProbabilityTheory.dyadicJumpSum`, `ProbabilityTheory.tendsto_dyadicJumpSum`,
   `ProbabilityTheory.measurable_largeJumpPart`, `ProbabilityTheory.measurable_smallJumpPart`,
   `ProbabilityTheory.measurable_largeJumpCount`, `ProbabilityTheory.measurable_firstLargeJumpTime`.
+
+## References
+
+* Martin Minchev, *On a moment determinacy conjecture of Bertoin and Yor*, arXiv:2607.00132
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -213,7 +218,8 @@ theorem largeJumpPart_eq_sum {f : ℝ → ℝ} (hf : IsCadlag (fun s : ℝ≥0 �
   rw [tsum_fintype]
   let e : ↑(largeJumpSet f a t) ≃ ↑hfin.toFinset :=
     Equiv.subtypeEquivRight fun _ ↦ hfin.mem_toFinset.symm
-  exact (Fintype.sum_equiv e (fun b ↦ pathJump f b.1) (fun s ↦ pathJump f s.1) fun _ ↦ rfl).trans
+  exact (Fintype.sum_equiv e (fun b ↦ pathJump f b.val)
+      (fun s ↦ pathJump f s.val) fun _ ↦ rfl).trans
     (Finset.sum_coe_sort hfin.toFinset (pathJump f))
 
 /-- For `t ≤ 0`, `largeJumpPart f a t = 0`. -/
@@ -233,7 +239,7 @@ theorem largeJumpPart_eq_sum {f : ℝ → ℝ} (hf : IsCadlag (fun s : ℝ≥0 �
 /-- For `a ≥ 0`, `largeJumpPart f a t` is nonnegative. -/
 theorem largeJumpPart_nonneg (f : ℝ → ℝ) {a : ℝ} (ha : 0 ≤ a) (t : ℝ) :
     0 ≤ largeJumpPart f a t :=
-  largeJumpPart_def f a t ▸ tsum_nonneg fun s ↦ ha.trans s.2.2
+  largeJumpPart_def f a t ▸ tsum_nonneg fun s ↦ ha.trans s.property.2
 
 /-- For a càdlàg path and `a > 0`, `largeJumpPart f a` is monotone nondecreasing in `t`. -/
 theorem monotone_largeJumpPart {f : ℝ → ℝ} (hf : IsCadlag (fun s : ℝ≥0 ↦ f (s : ℝ))) {a : ℝ}
@@ -474,7 +480,7 @@ theorem isCadlag_largeJumpPart {f : ℝ → ℝ} (hf : IsCadlag (fun u : ℝ≥0
   · rcases eq_or_ne t 0 with rfl | ht0
     · refine ⟨0, ?_⟩
       have hempty : Set.Iio (0 : ℝ≥0) = ∅ := Set.eq_empty_of_forall_notMem fun x hx ↦
-        not_lt_of_ge x.2 hx
+        not_lt_of_ge x.val_nonneg hx
       rw [nhdsWithin, hempty, Filter.principal_empty, inf_bot_eq]; exact tendsto_bot
     · have htpos : (0 : ℝ) < t := NNReal.coe_pos.mpr (pos_of_ne_zero ht0)
       let L := (finite_largeJumpSet hf ha (t : ℝ)).toFinset.filter (fun x ↦ x < (t : ℝ))
@@ -554,41 +560,41 @@ theorem tendsto_dyadicJumpSum {E : Type*} [NormedAddCommGroup E] {g : ℝ → E}
   let S := (finite_largeJumpSet hf hδ t).toFinset
   obtain ⟨ρ', hρ', hsep⟩ := finset_pair_dist_pos S
   have hcover : ∀ x : Icc 0 t, ∃ r > 0,
-      (∀ u v, u ∈ Icc 0 t → v ∈ Icc 0 t → u ∈ Metric.ball x.1 r → v ∈ Metric.ball x.1 r →
-        u < v → (x.1 ∈ S → x.1 = u ∨ x.1 < u ∨ v < x.1) → f v - f u < δ) ∧
-      (∀ s ∈ S, s ∈ Metric.ball x.1 r → s = x.1) := by
+      (∀ u v, u ∈ Icc 0 t → v ∈ Icc 0 t → u ∈ Metric.ball x.val r → v ∈ Metric.ball x.val r →
+        u < v → (x.val ∈ S → x.val = u ∨ x.val < u ∨ v < x.val) → f v - f u < δ) ∧
+      (∀ s ∈ S, s ∈ Metric.ball x.val r → s = x.val) := by
     intro x
-    let η : ℝ := if x.1 ∈ S then δ / 3 else (δ - max (pathJump f x.1) 0) / 3
+    let η : ℝ := if x.val ∈ S then δ / 3 else (δ - max (pathJump f x.val) 0) / 3
     have hη : 0 < η := by
       dsimp only [η]; split_ifs with hxS
       · positivity
-      · have hlt : pathJump f x.1 < δ := by
-          rcases x.2.1.eq_or_lt with h0 | hxpos
+      · have hlt : pathJump f x.val < δ := by
+          rcases x.property.1.eq_or_lt with h0 | hxpos
           · simpa [← h0] using hδ
           · by_contra! hle
-            exact hxS ((finite_largeJumpSet hf hδ t).mem_toFinset.mpr ⟨⟨hxpos, x.2.2⟩, hle⟩)
+            exact hxS ((finite_largeJumpSet hf hδ t).mem_toFinset.mpr ⟨⟨hxpos, x.property.2⟩, hle⟩)
         linarith [max_lt hlt hδ]
     have hη_le : η ≤ δ / 3 := by
       dsimp only [η]; split_ifs
       · rfl
-      · linarith [le_max_right (pathJump f x.1) 0]
-    obtain ⟨r, hr, hosc, hjp⟩ := exists_ball_avoid_jump hf hη x.1 x.2
+      · linarith [le_max_right (pathJump f x.val) 0]
+    obtain ⟨r, hr, hosc, hjp⟩ := exists_ball_avoid_jump hf hη x.val x.property
     refine ⟨r, hr, fun u v hu hv hub hvb huv hsplit ↦ ?_, fun s hs hsb ↦ ?_⟩
-    · rcases le_or_gt x.1 u with hxu | hux
+    · rcases le_or_gt x.val u with hxu | hux
       · exact (hosc u v hu hv hub hvb huv).1 hxu |>.trans (by linarith)
-      · rcases lt_or_ge v x.1 with hvx | hxv
+      · rcases lt_or_ge v x.val with hvx | hxv
         · exact (hosc u v hu hv hub hvb huv).2.1 hux hvx |>.trans (by linarith)
-        · have hxnot : x.1 ∉ S := fun hxS ↦ by rcases hsplit hxS with rfl | _ | _ <;> linarith
-          have hη_eq : η = (δ - max (pathJump f x.1) 0) / 3 := by simp [η, hxnot]
+        · have hxnot : x.val ∉ S := fun hxS ↦ by rcases hsplit hxS with rfl | _ | _ <;> linarith
+          have hη_eq : η = (δ - max (pathJump f x.val) 0) / 3 := by simp [η, hxnot]
           exact ((hosc u v hu hv hub hvb huv).2.2 hux hxv).trans
-            (by linarith [le_max_left (pathJump f x.1) 0, le_max_right (pathJump f x.1) 0])
+            (by linarith [le_max_left (pathJump f x.val) 0, le_max_right (pathJump f x.val) 0])
     · by_contra hsne
       have hs' := (finite_largeJumpSet hf hδ t).mem_toFinset.mp hs
       have hbd := (hjp s hs'.1 hsb hsne).trans_le (by linarith : 2 * η ≤ δ)
       linarith [le_abs_self (pathJump f s), hs'.2]
   choose r hr_pos hr_osc hr_uniq using hcover
   obtain ⟨ρ, hρ, hleb⟩ := lebesgue_number_lemma_of_metric (isCompact_Icc (a := (0 : ℝ)) (b := t))
-    (c := fun x : Icc 0 t ↦ Metric.ball x.1 (r x))
+    (c := fun x : Icc 0 t ↦ Metric.ball x.val (r x))
     (fun _ ↦ Metric.isOpen_ball)
     (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, Metric.mem_ball_self (hr_pos _)⟩)
   let step (N k : ℕ) : ℝ := (k : ℝ) / ((N + 1 : ℕ) : ℝ) * t
@@ -641,25 +647,25 @@ theorem tendsto_dyadicJumpSum {E : Type*} [NormedAddCommGroup E] {g : ℝ → E}
       obtain ⟨x, hxsub⟩ := hleb (step N k) (hstep_mem hk_lt.le)
       have huv : step N k < step N (k + 1) := by
         linarith [show 0 < t / ((N + 1 : ℕ) : ℝ) by positivity, hstep_diff N k]
-      have hu_mem : step N k ∈ Metric.ball x.1 (r x) := hxsub (Metric.mem_ball_self hρ)
-      have hv_mem : step N (k + 1) ∈ Metric.ball x.1 (r x) := hxsub (by
+      have hu_mem : step N k ∈ Metric.ball x.val (r x) := hxsub (Metric.mem_ball_self hρ)
+      have hv_mem : step N (k + 1) ∈ Metric.ball x.val (r x) := hxsub (by
         rw [Metric.mem_ball, Real.dist_eq, abs_of_pos (sub_pos.mpr huv), hstep_diff]
         exact (hN₀ N hN).trans_le (min_le_left _ _))
-      have hsplit : x.1 ∈ S → x.1 = step N k ∨ x.1 < step N k ∨ step N (k + 1) < x.1 := by
+      have hsplit : x.val ∈ S → x.val = step N k ∨ x.val < step N k ∨ step N (k + 1) < x.val := by
         intro hxS; by_contra! hnot
-        have hxin : x.1 ∈ Set.Ioc (step N k) (step N (k + 1)) :=
+        have hxin : x.val ∈ Set.Ioc (step N k) (step N (k + 1)) :=
           ⟨lt_of_le_of_ne hnot.2.1 hnot.1.symm, hnot.2.2⟩
         have h1 := (hkOf_spec (N := N) ((finite_largeJumpSet hf hδ t).mem_toFinset.mp hxS).1).2
-        refine hno x.1 hxS (by_contra fun hne ↦ ?_)
+        refine hno x.val hxS (by_contra fun hne ↦ ?_)
         rcases lt_or_gt_of_ne hne with hlt | hgt
-        · have : step N (kOf N x.1 + 1) ≤ step N k := by
+        · have : step N (kOf N x.val + 1) ≤ step N k := by
             dsimp only [step]
-            have : ((kOf N x.1 + 1 : ℕ) : ℝ) ≤ (k : ℝ) := Nat.cast_le.mpr hlt
+            have : ((kOf N x.val + 1 : ℕ) : ℝ) ≤ (k : ℝ) := Nat.cast_le.mpr hlt
             gcongr
           linarith [h1.2, hxin.1]
-        · have : step N (k + 1) ≤ step N (kOf N x.1) := by
+        · have : step N (k + 1) ≤ step N (kOf N x.val) := by
             dsimp only [step]
-            have : ((k + 1 : ℕ) : ℝ) ≤ (kOf N x.1 : ℝ) := Nat.cast_le.mpr hgt
+            have : ((k + 1 : ℕ) : ℝ) ≤ (kOf N x.val : ℝ) := Nat.cast_le.mpr hgt
             gcongr
           linarith [h1.1, hxin.2]
       exact hg0 _ (hr_osc x (step N k) (step N (k + 1))

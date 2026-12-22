@@ -51,6 +51,11 @@ the indeterminate satisfies `X ^ 2 = 0`.
 - `HurwitzSeries.X_sq_eq_zero_zmod_two`, `HurwitzSeries.not_isDomain_zmod_two`,
   `HurwitzSeries.nontrivial_hurwitzSeries_rat`, `HurwitzSeries.expSeq_witness_rat`,
   `HurwitzSeries.isDomain_hurwitzSeries_int`: modular non-domain and characteristic-zero witnesses.
+
+## References
+
+* Ira M. Gessel, *On the Almkvist-Meurman theorem for Bernoulli polynomials*, arXiv:2207.11326
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -549,9 +554,9 @@ invertible constant coefficient `u : Rˣ`. -/
 def invOfUnitFun (f : HurwitzSeries R) (u : Rˣ) : ℕ → R
   | 0 => (↑u⁻¹ : R)
   | n + 1 => -(↑u⁻¹ : R) * ∑ k ∈ (Finset.Icc 1 (n + 1)).attach,
-      ((n + 1).choose k.1 : R) * f.coeff k.1 * invOfUnitFun f u (n + 1 - k.1)
+      ((n + 1).choose k.val : R) * f.coeff k.val * invOfUnitFun f u (n + 1 - k.val)
 decreasing_by
-  have hk := Finset.mem_Icc.mp k.2
+  have hk := Finset.mem_Icc.mp k.property
   omega
 
 @[simp, grind =] theorem invOfUnitFun_zero (f : HurwitzSeries R) (u : Rˣ) :
@@ -846,7 +851,7 @@ theorem toPowerSeriesEquiv_algebraMap (r : R) :
 /-- Divided-power `R`-algebra isomorphism `HurwitzSeries R ≃ₐ[R] PowerSeries R` over a
 commutative `ℚ`-algebra `R`. -/
 noncomputable def toPowerSeriesAlgEquiv : HurwitzSeries R ≃ₐ[R] PowerSeries R :=
-  { toPowerSeriesEquiv with commutes' r := toPowerSeriesEquiv_C r }
+  AlgEquiv.ofCommutes toPowerSeriesEquiv toPowerSeriesEquiv_C
 
 @[simp, grind =] theorem toPowerSeriesAlgEquiv_apply (a : HurwitzSeries R) :
     toPowerSeriesAlgEquiv a = toPowerSeriesEquiv a := rfl

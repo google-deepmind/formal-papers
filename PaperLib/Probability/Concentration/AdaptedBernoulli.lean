@@ -1,10 +1,10 @@
 module
 
-public import Cslib.Probability.PMF
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Probability.ProbabilityMassFunction.Basic
+public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 public import Mathlib.Probability.ProbabilityMassFunction.Monad
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Analysis.Calculus.MeanValue
@@ -769,14 +769,21 @@ theorem IsTIndependentPMF.prob_apply_eq_and {α β : Type*} [Fintype β]
 /-- The uniform distribution on `α → β` is `t`-independent for every `t : ℕ`. -/
 theorem isTIndependentPMF_uniformOfFintype (α β : Type*) [Fintype α] [DecidableEq α]
     [Fintype β] [Nonempty β] (t : ℕ) :
-    IsTIndependentPMF t (Cslib.Probability.PMF.uniformOfFintype (α → β)) := by
+    IsTIndependentPMF t
+      (PMF.ofFintype (fun _ : α → β ↦ (Fintype.card (α → β) : ℝ≥0∞)⁻¹) (by
+        simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+        exact ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
+          (ENNReal.natCast_ne_top _))) := by
   classical
   intro a b
   rw [outerMeasure_toReal_eq_sum]
   have hunif : ∀ h : α → β,
-      (Cslib.Probability.PMF.uniformOfFintype (α → β) h).toReal =
+      (PMF.ofFintype (fun _ : α → β ↦ (Fintype.card (α → β) : ℝ≥0∞)⁻¹) (by
+        simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+        exact ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
+          (ENNReal.natCast_ne_top _)) h).toReal =
         ((Fintype.card β : ℝ) ^ Fintype.card α)⁻¹ := fun h ↦ by
-    rw [Cslib.Probability.PMF.uniformOfFintype_apply, ENNReal.toReal_inv,
+    rw [PMF.ofFintype_apply, ENNReal.toReal_inv,
       ENNReal.toReal_natCast, Fintype.card_fun, Nat.cast_pow]
   simp_rw [hunif, Set.mem_ofPred_eq, ← mul_sum]
   have hle : t ≤ Fintype.card α := by simpa using Fintype.card_le_of_injective a a.injective
@@ -792,7 +799,7 @@ theorem isTIndependentPMF_uniformOfFintype (α β : Type*) [Fintype α] [Decidab
     have hfun : #(univ : Finset (R → β)) = Fintype.card β ^ (Fintype.card α - t) := by
       rw [card_univ, Fintype.card_fun, Fintype.card_coe, hR]
     rw [← hfun]
-    refine card_bij (fun h _ (x : R) ↦ h x.1) (fun _ _ ↦ mem_univ _) ?_ ?_
+    refine card_bij (fun h _ (x : R) ↦ h x.val) (fun _ _ ↦ mem_univ _) ?_ ?_
     · intro h₁ hh₁ h₂ hh₂ heq
       simp only [mem_filter, mem_univ, true_and] at hh₁ hh₂
       funext x
@@ -982,16 +989,21 @@ theorem exists_isTIndependentPMF_card_le (α β : Type*) [Fintype α] [Fintype �
     dsimp only [V]
     rw [Fintype.card_prod, Fintype.card_fun, Fintype.card_fin]
     exact Nat.mul_le_mul_right _ hcard_emb
-  let vec : (α → β) → (V → ℝ) := fun h p ↦ if ∀ r : Fin t, h (p.1.1 r) = p.2 r then 1 else 0
+  let vec : (α → β) → (V → ℝ) := fun h p ↦ if ∀ r : Fin t, h (p.1.val r) = p.2 r then 1 else 0
   let target : V → ℝ := fun _ ↦ (1 / (Fintype.card β : ℝ)) ^ t
-  let unif := Cslib.Probability.PMF.uniformOfFintype (α → β)
+  let unif : PMF (α → β) :=
+    PMF.ofFintype (fun _ : α → β ↦ (Fintype.card (α → β) : ℝ≥0∞)⁻¹) (by
+      simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      exact ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
+        (ENNReal.natCast_ne_top _))
   have hmem : target ∈ convexHull ℝ (Set.range vec) := by
     rw [mem_convexHull_iff]
     intro C hrange hconv
     have htarget_eq : ∑ h : α → β, (unif h).toReal • vec h = target := by
       funext ⟨a, b⟩
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, vec, target]
-      rw [← isTIndependentPMF_uniformOfFintype α β t ⟨a.1, a.2⟩ b, outerMeasure_toReal_eq_sum]
+      rw [← isTIndependentPMF_uniformOfFintype α β t ⟨a.val, a.property⟩ b,
+        outerMeasure_toReal_eq_sum]
       rfl
     rw [← htarget_eq]
     exact hconv.sum_mem (fun _ _ ↦ ENNReal.toReal_nonneg) (sum_toReal_eq_one unif)
@@ -1071,12 +1083,16 @@ theorem exists_pairwiseIndependentPMF_card_le (α β : Type*) [Fintype α] [Fint
     · let k := Fintype.card β
       have : Nonempty (Fin k) := ⟨⟨0, Fintype.card_pos⟩⟩
       let e : Fin k ≃ β := (Fintype.equivFin β).symm
-      let ν : PMF (Fin k) := Cslib.Probability.PMF.uniformOfFintype (Fin k)
+      let ν : PMF (Fin k) :=
+        PMF.ofFintype (fun _ : Fin k ↦ (Fintype.card (Fin k) : ℝ≥0∞)⁻¹) (by
+          simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+          exact ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
+            (ENNReal.natCast_ne_top _))
       let eval : Fin k → α → β := fun i _ ↦ e i
       refine ⟨k, Fintype.card_pos, ν, eval, by dsimp [k]; omega, ?_, ?_⟩
       · intro a b
         rw [PMF.toOuterMeasure_map_apply, outerMeasure_toReal_eq_sum]
-        simp only [ν, eval, Cslib.Probability.PMF.uniformOfFintype_apply, Fintype.card_fin,
+        simp only [ν, eval, PMF.ofFintype_apply, Fintype.card_fin,
           ENNReal.toReal_inv, ENNReal.toReal_natCast, Fin.forall_fin_one, Set.mem_preimage,
           Set.mem_ofPred_eq, pow_one]
         rw [sum_eq_single (e.symm (b 0))]

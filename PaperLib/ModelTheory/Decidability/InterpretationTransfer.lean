@@ -44,6 +44,11 @@ and does not faithfully interpret an undecidable theory.
   undecidability of `Language.arithmetic.completeTheory ℕ` and `Language.semiring.completeTheory ℕ`,
   universal non-interpretability of arithmetic in decidable structures, and a negative sharpness
   witness.
+
+## References
+
+* Mihai Prunescu, *On the first-order theory of the remainder*, arXiv:2506.03204 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

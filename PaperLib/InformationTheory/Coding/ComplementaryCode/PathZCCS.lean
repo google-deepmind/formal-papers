@@ -23,6 +23,12 @@ $r$ isolated Walsh vertices over $\mathbb{Z}/q\mathbb{Z}$ ($p, q \ge 2$, $p \mid
   `PaperLib.InformationTheory.isCompleteComplementaryCode_multiPathCode_kernel`: specialization at
   $r = 0$ to a $(p^k, p^k, p^n)$-Complete Complementary Code and at $k = 1$, $n_0 = 1$, $r = 0$
   to a $(p, p, p)$-CCC kernel for every integer $p \ge 2$.
+
+## References
+
+* Rajen Kumar, Prashant Kumar Srivastava, Sudhan Majhi, *A Construction of Arbitrarily Large
+  Type-II $Z$ Complementary Code Set*, arXiv:2305.01290 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

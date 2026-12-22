@@ -25,6 +25,11 @@ inductive coordinate-extension upper bound for arbitrary $k$-dimensional grid gr
   degree `2 * α 0 + 2 * α 1 + 2 * α 2` and genus upper bound when all three side lengths are even.
 - `Combinatorics.Grid.graphGenus_gridGraph_snoc_le`: inductive genus upper bound for appending a
   coordinate axis `Fin.snoc α n`.
+
+## References
+
+* Christian Millichap, Fabian Salinas, *Embedding Grid Graphs on Surfaces*, arXiv:2104.12270
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

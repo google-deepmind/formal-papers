@@ -316,7 +316,7 @@ in `jensen β` belongs to `jensen (β + 1)`. -/
 theorem mem_jensen_add_one_of_realize {β : Ordinal.{u}} {A : ZFSet.{u}}
     (hAsub : A ⊆ jensen β) {k : ℕ} (ps : Fin k → (jensen β : ZFClass.{u}))
     (φ : Language.set.BoundedFormula Empty (k + 1))
-    (hdef : ∀ z : (jensen β : ZFClass.{u}), z.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons z ps)) :
+    (hdef : ∀ z : (jensen β : ZFClass.{u}), z.val ∈ A ↔ φ.Realize Empty.elim (Fin.cons z ps)) :
     A ∈ jensen (β + 1) := by
   rw [jensen_add_one]
   refine definablePowerset_subset_rudClosure_insert (jensen β) ?_
@@ -441,7 +441,7 @@ theorem isStagePair_iff {ν F S R : ZFSet.{u}} :
       pair_mem_sOrdSeq_iff.mpr ⟨le_rfl, rfl⟩, o.toZFSet, pair (sStage o) (sOrder o), rfl, rfl, rfl⟩
 
 private lemma relMap_mem_coe_iff {C : ZFClass.{u}} (x y : C) :
-    Structure.RelMap (L := Language.set) memSymb ![x, y] ↔ x.1 ∈ y.1 := Iff.rfl
+    Structure.RelMap (L := Language.set) memSymb ![x, y] ↔ x.val ∈ y.val := Iff.rfl
 
 private lemma pair_mem_left_right_tr {C : ZFClass.{u}} (hC : C.IsTransitiveClass)
     {a b : ZFSet.{u}} (hp : pair a b ∈ C) : a ∈ C ∧ b ∈ C := by
@@ -466,7 +466,7 @@ theorem IsD0.exists_boundedFormula_jensen {k : ℕ} {P : (Fin k → ZFSet.{u}) �
     (hP : IsD0 k P) :
     ∃ θ : Language.set.BoundedFormula Empty k, θ.IsDelta0 ∧
       ∀ (α : Ordinal.{u}) (xs : Fin k → (jensen α : ZFClass.{u})),
-        θ.Realize Empty.elim xs ↔ P (fun i ↦ (xs i).1) := by
+        θ.Realize Empty.elim xs ↔ P (fun i ↦ (xs i).val) := by
   obtain ⟨θ, hθD0, hθR⟩ := hP.toBoundedFormula
   refine ⟨θ, hθD0, fun α xs ↦ ?_⟩
   have htr : ZFClass.IsTransitiveClass (jensen α : ZFClass.{u}) :=
@@ -482,11 +482,11 @@ def HasLevyCollection (α : Ordinal.{u}) (n : ℕ) : Prop :=
   ∀ (m : ℕ) (ψ : Language.set.BoundedFormula Empty (m + 2))
     (ps : Fin m → (jensen α : ZFClass.{u})) (b : (jensen α : ZFClass.{u})),
     IsLevySigma n ψ →
-    (∀ u : (jensen α : ZFClass.{u}), u.1 ∈ b.1 →
+    (∀ u : (jensen α : ZFClass.{u}), u.val ∈ b.val →
       ∃ z : (jensen α : ZFClass.{u}), ψ.Realize Empty.elim (Fin.cons z (Fin.cons u ps))) →
     ∃ w : (jensen α : ZFClass.{u}),
-      ∀ u : (jensen α : ZFClass.{u}), u.1 ∈ b.1 →
-        ∃ z : (jensen α : ZFClass.{u}), z.1 ∈ w.1 ∧
+      ∀ u : (jensen α : ZFClass.{u}), u.val ∈ b.val →
+        ∃ z : (jensen α : ZFClass.{u}), z.val ∈ w.val ∧
           ψ.Realize Empty.elim (Fin.cons z (Fin.cons u ps))
 
 /-- **Branch A (Failure of `IsLevySigma n`-Collection)**: if `0 < α`, `1 ≤ n`, and
@@ -515,15 +515,15 @@ theorem exists_isLevySigma_equiv_of_not_hasLevyCollection {α : Ordinal.{u}} {n 
       (((isDelta0_mapVars hθSP0 _).isLevySigma 1).ex).ex.ex
     exact h1.mono hn
   have hφStageR : ∀ S : (jensen α : ZFClass.{u}),
-      φStage.Realize Empty.elim ![S] ↔ ∃ o < Ordinal.omega0 * α, S.1 = sStage o := by
+      φStage.Realize Empty.elim ![S] ↔ ∃ o < Ordinal.omega0 * α, S.val = sStage o := by
     intro S
     simp only [φStage, BoundedFormula.realize_ex, mapVars_realize, hθSPR]
     constructor
     · rintro ⟨ν, F, R, h⟩
-      have h1 : IsSOrdSeq ν.1 F.1 ∧
-          ∃ p ∈ F.1, ∃ a c, p = pair a c ∧ a = ν.1 ∧ c = pair S.1 R.1 := h
+      have h1 : IsSOrdSeq ν.val F.val ∧
+          ∃ p ∈ F.val, ∃ a c, p = pair a c ∧ a = ν.val ∧ c = pair S.val R.val := h
       obtain ⟨o, hν, _, hS, _⟩ := isStagePair_iff.mp h1
-      exact ⟨o, toZFSet_mem_jensen_iff.mp (hν ▸ ν.2), hS⟩
+      exact ⟨o, toZFSet_mem_jensen_iff.mp (hν ▸ ν.property), hS⟩
     · rintro ⟨o, ho, hS⟩
       obtain ⟨hSJ, hRJ⟩ := sStage_sOrder_mem_jensen ho
       refine ⟨⟨o.toZFSet, toZFSet_mem_jensen_iff.mpr ho⟩,
@@ -644,12 +644,12 @@ theorem exists_isLevySigma_equiv_of_not_hasLevyCollection {α : Ordinal.{u}} {n 
       have hbVal : bTerm.realize (Sum.elim Empty.elim base) = b := by
         simp [bTerm, base, params]
       have hEval : ψPos.Realize Empty.elim base ↔
-          ∀ u : (jensen α : ZFClass.{u}), u.1 ∈ b.1 →
+          ∀ u : (jensen α : ZFClass.{u}), u.val ∈ b.val →
             ∃ y : (jensen α : ZFClass.{u}),
-              (∃ o < Ordinal.omega0 * α, y.1 = sStage o) ∧
-              (∃ z : (jensen α : ZFClass.{u}), z.1 ∈ y.1 ∧
+              (∃ o < Ordinal.omega0 * α, y.val = sStage o) ∧
+              (∃ z : (jensen α : ZFClass.{u}), z.val ∈ y.val ∧
                 θ.Realize Empty.elim (Fin.cons z (Fin.cons u ps))) ∧
-              (∀ w : (jensen α : ZFClass.{u}), w.1 ∈ y.1 →
+              (∀ w : (jensen α : ZFClass.{u}), w.val ∈ y.val →
                 φ.Realize Empty.elim (Fin.snoc xs w)) := by
         simp only [ψPos, innerBody, BoundedFormula.realize_bdAll, BoundedFormula.realize_ex,
           BoundedFormula.realize_inf, BoundedFormula.realize_bdEx, mapVars_realize,
@@ -686,22 +686,22 @@ theorem exists_isLevySigma_equiv_of_not_hasLevyCollection {α : Ordinal.{u}} {n 
       constructor
       · intro hall u hub
         obtain ⟨z, hzθ⟩ := htot u hub
-        have hzS : z.1 ∈ sStage (Ordinal.omega0 * α) :=
-          (ZFSet.ext_iff.mp (sStage_omega0_mul α) z.1).mpr z.2
+        have hzS : z.val ∈ sStage (Ordinal.omega0 * α) :=
+          (ZFSet.ext_iff.mp (sStage_omega0_mul α) z.val).mpr z.property
         rw [sStage_of_isSuccLimit hlimα, mem_iUnion] at hzS
         obtain ⟨⟨o, ho⟩, hzo⟩ := hzS
         exact ⟨⟨sStage o, (sStage_sOrder_mem_jensen ho).1⟩, ⟨o, ho, rfl⟩, ⟨z, hzo, hzθ⟩,
           fun w _ ↦ hall w⟩
       · intro hPsi w₀
-        have hw0S : w₀.1 ∈ sStage (Ordinal.omega0 * α) :=
-          (ZFSet.ext_iff.mp (sStage_omega0_mul α) w₀.1).mpr w₀.2
+        have hw0S : w₀.val ∈ sStage (Ordinal.omega0 * α) :=
+          (ZFSet.ext_iff.mp (sStage_omega0_mul α) w₀.val).mpr w₀.property
         rw [sStage_of_isSuccLimit hlimα, mem_iUnion] at hw0S
         obtain ⟨⟨ν₀, hν₀⟩, hw0ν₀⟩ := hw0S
         -- There must exist u ∈ b whose witness stage y = sStage o has o > ν₀.
-        have hexGt : ∃ u : (jensen α : ZFClass.{u}), u.1 ∈ b.1 ∧
+        have hexGt : ∃ u : (jensen α : ZFClass.{u}), u.val ∈ b.val ∧
             ∃ y : (jensen α : ZFClass.{u}),
-              (∃ o < Ordinal.omega0 * α, y.1 = sStage o ∧ ν₀ < o) ∧
-              ∀ w : (jensen α : ZFClass.{u}), w.1 ∈ y.1 →
+              (∃ o < Ordinal.omega0 * α, y.val = sStage o ∧ ν₀ < o) ∧
+              ∀ w : (jensen α : ZFClass.{u}), w.val ∈ y.val →
                 φ.Realize Empty.elim (Fin.snoc xs w) := by
           by_contra hno
           push Not at hno
@@ -763,10 +763,10 @@ theorem exists_isLevyPi_ex_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
     rw [BoundedFormula.realize_inf, hR₁, hR₂]
     constructor
     · rintro ⟨⟨z₁, hz₁⟩, ⟨z₂, hz₂⟩⟩
-      refine ⟨⟨{z₁.1, z₂.1}, hrc.upair_mem z₁.2 z₂.2⟩, ?_⟩
+      refine ⟨⟨{z₁.val, z₂.val}, hrc.upair_mem z₁.property z₂.property⟩, ?_⟩
       simp only [θ, BoundedFormula.realize_inf, BoundedFormula.realize_bdEx, mapVars_realize,
         relMap_mem_coe_iff, hwVal, hcomp]
-      exact ⟨⟨z₁, mem_insert z₁.1 {z₂.1}, hz₁⟩,
+      exact ⟨⟨z₁, mem_insert z₁.val {z₂.val}, hz₁⟩,
         ⟨z₂, mem_insert_iff.mpr (Or.inr (mem_singleton.mpr rfl)), hz₂⟩⟩
     · rintro ⟨w, h⟩
       simp only [θ, BoundedFormula.realize_inf, BoundedFormula.realize_bdEx, mapVars_realize,
@@ -803,7 +803,7 @@ theorem exists_isLevyPi_ex_of_hasLevyCollection {α : Ordinal.{u}} {k : ℕ}
     simp_rw [hR]
     constructor
     · rintro ⟨x, z, hxz⟩
-      refine ⟨⟨{x.1, z.1}, hrc.upair_mem x.2 z.2⟩, ?_⟩
+      refine ⟨⟨{x.val, z.val}, hrc.upair_mem x.property z.property⟩, ?_⟩
       simp only [θ', BoundedFormula.realize_bdEx, mapVars_realize, relMap_mem_coe_iff, hcomp]
       refine ⟨x, ?_, z, ?_, hxz⟩
       · simp [wTerm1]
@@ -982,25 +982,25 @@ theorem exists_paramFree_sigmaUnif_of_hasLevyCollection {α : Ordinal.{u}} {k : 
   have hψR : ∀ (p : Fin m → (jensen α : ZFClass.{u})) (x y : (jensen α : ZFClass.{u})),
       ψ.Realize Empty.elim (Fin.cons y (Fin.cons x p)) ↔
         ∃ z : (jensen α : ZFClass.{u}), ∃ o < Ordinal.omega0 * α,
-          pair y.1 z.1 ∈ sStage o ∧
+          pair y.val z.val ∈ sStage o ∧
           θ.Realize Empty.elim (Fin.snoc (Fin.cons y (Fin.cons x p)) z) ∧
-          ∀ w' : (jensen α : ZFClass.{u}), w'.1 ∈ sStage o →
-            pair w'.1 (pair y.1 z.1) ∈ sOrder o →
-            ∀ y' z' : (jensen α : ZFClass.{u}), y'.1 ∈ sStage o → z'.1 ∈ sStage o →
-              w'.1 = pair y'.1 z'.1 →
+          ∀ w' : (jensen α : ZFClass.{u}), w'.val ∈ sStage o →
+            pair w'.val (pair y.val z.val) ∈ sOrder o →
+            ∀ y' z' : (jensen α : ZFClass.{u}), y'.val ∈ sStage o → z'.val ∈ sStage o →
+              w'.val = pair y'.val z'.val →
               ¬ θ.Realize Empty.elim (Fin.snoc (Fin.cons y' (Fin.cons x p)) z') := by
     intro p x y
     let base : Fin (m + 2) → (jensen α : ZFClass.{u}) := Fin.cons y (Fin.cons x p)
     have hstep : ∀ (z w ν F S R : (jensen α : ZFClass.{u})),
         body.Realize Empty.elim
           (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc base z) w) ν) F) S) R) ↔
-          (∃ o : Ordinal.{u}, ν.1 = o.toZFSet ∧ F.1 = sOrdSeq o ∧ S.1 = sStage o ∧
-            R.1 = sOrder o) ∧
-          w.1 = pair y.1 z.1 ∧ w.1 ∈ S.1 ∧
+          (∃ o : Ordinal.{u}, ν.val = o.toZFSet ∧ F.val = sOrdSeq o ∧ S.val = sStage o ∧
+            R.val = sOrder o) ∧
+          w.val = pair y.val z.val ∧ w.val ∈ S.val ∧
           θ.Realize Empty.elim (Fin.snoc base z) ∧
-          ∀ w' : (jensen α : ZFClass.{u}), w'.1 ∈ S.1 → pair w'.1 w.1 ∈ R.1 →
-            ∀ y' z' : (jensen α : ZFClass.{u}), y'.1 ∈ S.1 → z'.1 ∈ S.1 →
-              w'.1 = pair y'.1 z'.1 →
+          ∀ w' : (jensen α : ZFClass.{u}), w'.val ∈ S.val → pair w'.val w.val ∈ R.val →
+            ∀ y' z' : (jensen α : ZFClass.{u}), y'.val ∈ S.val → z'.val ∈ S.val →
+              w'.val = pair y'.val z'.val →
               ¬ θ.Realize Empty.elim (Fin.snoc (Fin.cons y' (Fin.cons x p)) z') := by
       intro z w ν F S R
       generalize hEnvDef :
@@ -1034,28 +1034,28 @@ theorem exists_paramFree_sigmaUnif_of_hasLevyCollection {α : Ordinal.{u}} {k : 
       have hPW0 : (env ∘ fPairW) 0 = w := by simp [fPairW, hEnvW]
       have hPW1 : (env ∘ fPairW) 1 = y := by simp [fPairW, hEnvY]
       have hPW2 : (env ∘ fPairW) 2 = z := by simp [fPairW, hEnvZ]
-      have hmemWS : memWS.Realize Empty.elim env ↔ w.1 ∈ S.1 := by
+      have hmemWS : memWS.Realize Empty.elim env ↔ w.val ∈ S.val := by
         simp [memWS, Term.realize_bdMem, hEnvW, hEnvS]
       simp only [body, BoundedFormula.realize_inf, mapVars_realize, hφSPR, hφPairR,
         hSP0, hSP1, hSP2, hSP3, hPW0, hPW1, hPW2, isStagePair_iff, hThC, hmemWS, minClause,
         BoundedFormula.realize_bdAll, BoundedFormula.realize_sup, BoundedFormula.realize_not,
         hφPMR, hθNegR, relMap_mem_coe_iff]
       have hMin : (∀ w' : (jensen α : ZFClass.{u}),
-          w'.1 ∈ (sTerm0.realize (Sum.elim Empty.elim env)).1 →
-          ¬ pair ((Fin.snoc env w' ∘ fLt) 0).1 ((Fin.snoc env w' ∘ fLt) 1).1 ∈
-              ((Fin.snoc env w' ∘ fLt) 2).1 ∨
+          w'.val ∈ (sTerm0.realize (Sum.elim Empty.elim env)).val →
+          ¬ pair ((Fin.snoc env w' ∘ fLt) 0).val ((Fin.snoc env w' ∘ fLt) 1).val ∈
+              ((Fin.snoc env w' ∘ fLt) 2).val ∨
           ∀ y' : (jensen α : ZFClass.{u}),
-            y'.1 ∈ (sTerm1.realize (Sum.elim Empty.elim (Fin.snoc env w'))).1 →
+            y'.val ∈ (sTerm1.realize (Sum.elim Empty.elim (Fin.snoc env w'))).val →
             ∀ z' : (jensen α : ZFClass.{u}),
-              z'.1 ∈ (sTerm2.realize (Sum.elim Empty.elim (Fin.snoc (Fin.snoc env w') y'))).1 →
-              ¬ ((Fin.snoc (Fin.snoc (Fin.snoc env w') y') z' ∘ fPairW') 0).1 =
-                  pair ((Fin.snoc (Fin.snoc (Fin.snoc env w') y') z' ∘ fPairW') 1).1
-                    ((Fin.snoc (Fin.snoc (Fin.snoc env w') y') z' ∘ fPairW') 2).1 ∨
+              z'.val ∈ (sTerm2.realize (Sum.elim Empty.elim (Fin.snoc (Fin.snoc env w') y'))).val →
+              ¬ ((Fin.snoc (Fin.snoc (Fin.snoc env w') y') z' ∘ fPairW') 0).val =
+                  pair ((Fin.snoc (Fin.snoc (Fin.snoc env w') y') z' ∘ fPairW') 1).val
+                    ((Fin.snoc (Fin.snoc (Fin.snoc env w') y') z' ∘ fPairW') 2).val ∨
               ¬ θ.Realize Empty.elim
                   (Fin.snoc (Fin.snoc (Fin.snoc env w') y') z' ∘ fThetaNeg)) ↔
-        (∀ w' : (jensen α : ZFClass.{u}), w'.1 ∈ S.1 → pair w'.1 w.1 ∈ R.1 →
-          ∀ y' z' : (jensen α : ZFClass.{u}), y'.1 ∈ S.1 → z'.1 ∈ S.1 →
-            w'.1 = pair y'.1 z'.1 →
+        (∀ w' : (jensen α : ZFClass.{u}), w'.val ∈ S.val → pair w'.val w.val ∈ R.val →
+          ∀ y' z' : (jensen α : ZFClass.{u}), y'.val ∈ S.val → z'.val ∈ S.val →
+            w'.val = pair y'.val z'.val →
             ¬ θ.Realize Empty.elim (Fin.snoc (Fin.cons y' (Fin.cons x p)) z')) := by
         refine forall_congr' fun w' ↦ ?_
         have hs0 : sTerm0.realize (Sum.elim Empty.elim env) = S := by simp [sTerm0, hEnvS]
@@ -1101,13 +1101,13 @@ theorem exists_paramFree_sigmaUnif_of_hasLevyCollection {α : Ordinal.{u}} {k : 
     constructor
     · rintro ⟨z, w, ν, F, S, R, h⟩
       obtain ⟨⟨o, hν, _, hS, hR⟩, hwEq, hwS, hθz, hmin⟩ := (hstep z w ν F S R).mp h
-      refine ⟨z, o, toZFSet_mem_jensen_iff.mp (hν ▸ ν.2), hS ▸ hwEq ▸ hwS, hθz,
+      refine ⟨z, o, toZFSet_mem_jensen_iff.mp (hν ▸ ν.property), hS ▸ hwEq ▸ hwS, hθz,
         fun w' hw' hlt y' z' hy' hz' hEq ↦
           hmin w' (hS.symm ▸ hw') (hR.symm ▸ hwEq.symm ▸ hlt) y' z' (hS.symm ▸ hy')
             (hS.symm ▸ hz') hEq⟩
     · rintro ⟨z, o, ho, hwS, hθz, hmin⟩
       obtain ⟨hSJ, hRJ⟩ := sStage_sOrder_mem_jensen ho
-      refine ⟨z, ⟨pair y.1 z.1, hrc.pair_mem y.2 z.2⟩,
+      refine ⟨z, ⟨pair y.val z.val, hrc.pair_mem y.property z.property⟩,
         ⟨o.toZFSet, toZFSet_mem_jensen_iff.mpr ho⟩,
         ⟨sOrdSeq o, sOrdSeq_mem_jensen ho⟩, ⟨sStage o, hSJ⟩, ⟨sOrder o, hRJ⟩,
         (hstep _ _ _ _ _ _).mpr ⟨⟨o, rfl, rfl, rfl, rfl⟩, rfl, hwS, hθz, hmin⟩⟩
@@ -1116,42 +1116,44 @@ theorem exists_paramFree_sigmaUnif_of_hasLevyCollection {α : Ordinal.{u}} {k : 
     exact (hθR _).mpr ⟨z, hθz⟩
   · -- Pick the sOrder (ω * α)-least pair w = pair y z in jensen α with θ(y, x, p, z).
     have hwo : IsWellOrder (jensen α)
-        (fun a b : jensen α ↦ pair a.1 b.1 ∈ sOrder (Ordinal.omega0 * α)) := by
+        (fun a b : jensen α ↦ pair a.val b.val ∈ sOrder (Ordinal.omega0 * α)) := by
       rw [← sStage_omega0_mul α]; exact isWellOrder_sOrder (Ordinal.omega0 * α)
     obtain ⟨z₀, hz₀⟩ := (hθR _).mp hy₀
     let Good : Set (jensen α : ZFClass.{u}) :=
-      {w | ∃ y z : (jensen α : ZFClass.{u}), w.1 = pair y.1 z.1 ∧
+      {w | ∃ y z : (jensen α : ZFClass.{u}), w.val = pair y.val z.val ∧
         θ.Realize Empty.elim (Fin.snoc (Fin.cons y (Fin.cons x p)) z)}
     have hne : Good.Nonempty :=
-      ⟨⟨pair y₀.1 z₀.1, hrc.pair_mem y₀.2 z₀.2⟩, y₀, z₀, rfl, hz₀⟩
+      ⟨⟨pair y₀.val z₀.val, hrc.pair_mem y₀.property z₀.property⟩, y₀, z₀, rfl, hz₀⟩
     let wMin : (jensen α : ZFClass.{u}) := WellFounded.min hwo.wf Good hne
     have hwMinG : wMin ∈ Good := WellFounded.min_mem hwo.wf Good hne
     obtain ⟨yMin, zMin, hwEq, hθMin⟩ := hwMinG
-    have hwS : wMin.1 ∈ sStage (Ordinal.omega0 * α) :=
-      (ZFSet.ext_iff.mp (sStage_omega0_mul α) wMin.1).mpr wMin.2
+    have hwS : wMin.val ∈ sStage (Ordinal.omega0 * α) :=
+      (ZFSet.ext_iff.mp (sStage_omega0_mul α) wMin.val).mpr wMin.property
     rw [sStage_of_isSuccLimit hlimα, mem_iUnion] at hwS
     obtain ⟨⟨o, ho⟩, hwSo⟩ := hwS
     have hψMin : ψ.Realize Empty.elim (Fin.cons yMin (Fin.cons x p)) := by
       refine (hψR p x yMin).mpr ⟨zMin, o, ho, hwEq ▸ hwSo, hθMin,
         fun w' hw' hlt y' z' _ _ hw'Eq hθ' ↦ ?_⟩
-      have hltAll : pair w'.1 wMin.1 ∈ sOrder (Ordinal.omega0 * α) :=
+      have hltAll : pair w'.val wMin.val ∈ sOrder (Ordinal.omega0 * α) :=
         hwEq.symm ▸ sOrder_subset_of_le ho.le hlt
       exact WellFounded.not_lt_min hwo.wf Good ⟨y', z', hw'Eq, hθ'⟩ hltAll
     refine ⟨yMin, hψMin, fun y' hψ' ↦ ?_⟩
     obtain ⟨z', o', ho', hw'So', hθ', hmin'⟩ := (hψR p x y').mp hψ'
-    let w' : (jensen α : ZFClass.{u}) := ⟨pair y'.1 z'.1, hrc.pair_mem y'.2 z'.2⟩
+    let w' : (jensen α : ZFClass.{u}) := ⟨pair y'.val z'.val, hrc.pair_mem y'.property z'.property⟩
     have hEqW : w' = wMin := by
-      by_cases hlt : pair w'.1 wMin.1 ∈ sOrder (Ordinal.omega0 * α)
+      by_cases hlt : pair w'.val wMin.val ∈ sOrder (Ordinal.omega0 * α)
       · exact (WellFounded.not_lt_min hwo.wf Good ⟨y', z', rfl, hθ'⟩ hlt).elim
-      · by_cases hgt : pair wMin.1 w'.1 ∈ sOrder (Ordinal.omega0 * α)
+      · by_cases hgt : pair wMin.val w'.val ∈ sOrder (Ordinal.omega0 * α)
         · -- wMin < w' in sOrder (ω * α), so wMin ∈ sStage o' and pair wMin w' ∈ sOrder o'.
-          have hlt_o' : pair wMin.1 w'.1 ∈ sOrder o' :=
+          have hlt_o' : pair wMin.val w'.val ∈ sOrder o' :=
             (pair_mem_sOrder_iff_of_le ho'.le hw'So').mp hgt
-          have hwMin_o' : wMin.1 ∈ sStage o' :=
+          have hwMin_o' : wMin.val ∈ sStage o' :=
             (pair_mem_prod.mp (sOrder_subset_prod o' hlt_o')).1
           have htr_o' := ZFClass.isTransitiveClass_coe_iff.mpr (isTransitive_sStage o')
-          have hyMin_o' : yMin.1 ∈ sStage o' := (pair_mem_left_right_tr htr_o' (hwEq ▸ hwMin_o')).1
-          have hzMin_o' : zMin.1 ∈ sStage o' := (pair_mem_left_right_tr htr_o' (hwEq ▸ hwMin_o')).2
+          have hyMin_o' : yMin.val ∈ sStage o' :=
+              (pair_mem_left_right_tr htr_o' (hwEq ▸ hwMin_o')).1
+          have hzMin_o' : zMin.val ∈ sStage o' :=
+              (pair_mem_left_right_tr htr_o' (hwEq ▸ hwMin_o')).2
           exact (hmin' wMin hwMin_o' hlt_o' yMin zMin hyMin_o' hzMin_o' hwEq hθMin).elim
         · exact hwo.trichotomous w' wMin hlt hgt
     exact Subtype.ext (pair_injective (congrArg Subtype.val hEqW |>.trans hwEq)).1
@@ -1205,7 +1207,7 @@ theorem hasSigmaUniformization_jensen_aux {α : Ordinal.{u}} {n : ℕ} (hα : 0 
         ψ.Realize Empty.elim (Fin.cons y (Fin.cons x q)) ↔
           φ.Realize Empty.elim (Fin.cons y (Fin.cons x p)) ∧
           ∀ y' : (jensen α : ZFClass.{u}),
-            pair y'.1 y.1 ∈ sOrder (Ordinal.omega0 * α) →
+            pair y'.val y.val ∈ sOrder (Ordinal.omega0 * α) →
             ¬ φ.Realize Empty.elim (Fin.cons y' (Fin.cons x p)) := by
       intro x y
       have hcomp : Fin.cons y (Fin.cons x q) ∘ fRe =
@@ -1236,7 +1238,7 @@ theorem hasSigmaUniformization_jensen_aux {α : Ordinal.{u}} {n : ℕ} (hα : 0 
         | succ j => simp only [Function.comp_apply, fShift, Fin.cons_succ, Fin.snoc_castSucc]
       rw [h1, h2, realize_phiGlobalWL_jensen_iff hα]
     have hwo : IsWellOrder (jensen α)
-        (fun a b : jensen α ↦ pair a.1 b.1 ∈ sOrder (Ordinal.omega0 * α)) := by
+        (fun a b : jensen α ↦ pair a.val b.val ∈ sOrder (Ordinal.omega0 * α)) := by
       rw [← sStage_omega0_mul α]; exact isWellOrder_sOrder (Ordinal.omega0 * α)
     refine ⟨k + r, ψ, q, isLevySigma_mapVars hψ₀S fRe,
       fun x y h ↦ ((hψR x y).mp h).1, fun x ⟨y₀, hy₀⟩ ↦ ?_⟩
@@ -1249,9 +1251,9 @@ theorem hasSigmaUniformization_jensen_aux {α : Ordinal.{u}} {n : ℕ} (hα : 0 
     refine ⟨yMin, hyMin, fun y' hψ' ↦ ?_⟩
     obtain ⟨hφ', hmin'⟩ := (hψR x y').mp hψ'
     obtain ⟨hφM, hminM⟩ := (hψR x yMin).mp hyMin
-    by_cases hlt : pair y'.1 yMin.1 ∈ sOrder (Ordinal.omega0 * α)
+    by_cases hlt : pair y'.val yMin.val ∈ sOrder (Ordinal.omega0 * α)
     · exact (hminM y' hlt hφ').elim
-    · by_cases hgt : pair yMin.1 y'.1 ∈ sOrder (Ordinal.omega0 * α)
+    · by_cases hgt : pair yMin.val y'.val ∈ sOrder (Ordinal.omega0 * α)
       · exact (hmin' yMin hgt hφM).elim
       · exact hwo.trichotomous y' yMin hlt hgt
 

@@ -35,6 +35,11 @@ genus `g ≥ 2`, using only standard Lean axioms.
   `PaperLib.Fuchsian.TeichmullerSpace.earthquakeRep`: the continuous `r.1`-equivariant cocycle and
   the resulting continuous family of twisted surface-group representations
   `Orientable g 0 →* PSL(2, ℝ)`.
+
+## References
+
+* Greg McShane, *Geodesic intersections and isoxial Fuchsian groups*, arXiv:1709.08958 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,8 +75,9 @@ theorem collarRadius_pos {a : Orientable g 0} (ha : a ≠ 1) : 0 < collarRadius 
 
 /-- Conjugating a Fuchsian surface representation by `k : PSL(2, ℝ)` preserves `collarRadius`. -/
 theorem collarRadius_conj (k : PSL(2, ℝ)) (a : Orientable g 0) :
-    collarRadius ⟨(MulAut.conj k).toMonoidHom.comp r.1, r.2.conj k⟩ a = collarRadius r a := by
-  have hmk : mk (hg := hg) ⟨(MulAut.conj k).toMonoidHom.comp r.1, r.2.conj k⟩ = mk r :=
+    collarRadius ⟨(MulAut.conj k).toMonoidHom.comp r.val, r.property.conj k⟩ a =
+        collarRadius r a := by
+  have hmk : mk (hg := hg) ⟨(MulAut.conj k).toMonoidHom.comp r.val, r.property.conj k⟩ = mk r :=
     mk_eq_mk_iff.mpr ⟨k⁻¹, fun b ↦ by simp [MulAut.conj_apply, mul_assoc]⟩
   simp only [collarRadius_def, hmk]
 
@@ -79,21 +85,23 @@ theorem collarRadius_conj (k : PSL(2, ℝ)) (a : Orientable g 0) :
 `r.1 a` (with `a ≠ 1`). -/
 def IsLiftAxis (a : Orientable g 0) (L : Set ℍ) : Prop :=
   ∃ (ha : a ≠ 1) (c : Orientable g 0),
-    L = r.1 c • Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one ha)))
+    L = r.val c • Set.range (geodesicLine (hyperbolicAxis (r.property.isHyperbolic_of_ne_one ha)))
 
 /-- Unfolding characterization of `IsLiftAxis`. -/
 theorem isLiftAxis_def (a : Orientable g 0) (L : Set ℍ) :
     IsLiftAxis r a L ↔ ∃ (ha : a ≠ 1) (c : Orientable g 0),
-      L = r.1 c • Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one ha))) := by
+      L = r.val c • Set.range (geodesicLine (hyperbolicAxis
+          (r.property.isHyperbolic_of_ne_one ha))) := by
   rfl
 
 private lemma rep_torsionFree :
-    ∀ u ∈ r.1.range, ∀ n : ℕ, 0 < n → u ^ n = 1 → u = 1 := by
+    ∀ u ∈ r.val.range, ∀ n : ℕ, 0 < n → u ^ n = 1 → u = 1 := by
   rintro u ⟨a, rfl⟩ n hn hpow
   by_cases ha : a = 1
   · subst ha; simp
   · exact absurd (isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, hpow⟩)
-      (TauCeti.UpperHalfPlane.not_isOfFinOrder_of_isHyperbolic (r.2.isHyperbolic_of_ne_one ha))
+      (TauCeti.UpperHalfPlane.not_isOfFinOrder_of_isHyperbolic
+          (r.property.isHyperbolic_of_ne_one ha))
 
 /-- Open `collarRadius r a`-collars of distinct lifts of a simple element are disjoint. -/
 theorem disjoint_openCollar_of_ne_lift {a : Orientable g 0} (ha : IsSimpleElt hg a)
@@ -102,25 +110,26 @@ theorem disjoint_openCollar_of_ne_lift {a : Orientable g 0} (ha : IsSimpleElt hg
       {z : ℍ | ∃ p ∈ L₂, dist z p < collarRadius r a} := by
   obtain ⟨ha1, c₁, rfl⟩ := hL₁
   obtain ⟨_, c₂, rfl⟩ := hL₂
-  set L₀ := Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one ha1)))
-  have hsimple : UpperHalfPlane.IsSimpleAxis r.1.range (r.2.isHyperbolic_of_ne_one ha1) := by
+  set L₀ := Set.range (geodesicLine (hyperbolicAxis (r.property.isHyperbolic_of_ne_one ha1)))
+  have hsimple : UpperHalfPlane.IsSimpleAxis r.val.range
+      (r.property.isHyperbolic_of_ne_one ha1) := by
     have hs := ((isSimpleElt_iff_simpleAxis_rep r a).mp ha).2; convert hs
-  have hne' : r.1 (c₁⁻¹ * c₂) • L₀ ≠ L₀ := fun heq ↦ hne (by
-    simpa [map_mul, map_inv, mul_smul] using (congrArg (r.1 c₁ • ·) heq).symm)
-  have : DiscreteTopology r.1.range := ((isFuchsianSurfaceRep_def hg r.1).mp r.2).1
-  have hdisj := UpperHalfPlane.disjoint_collar_translate_of_isSimpleAxis r.1.range
-    (rep_torsionFree r) ⟨a, rfl⟩ (r.2.isHyperbolic_of_ne_one ha1) hsimple ⟨_, rfl⟩ hne'
+  have hne' : r.val (c₁⁻¹ * c₂) • L₀ ≠ L₀ := fun heq ↦ hne (by
+    simpa [map_mul, map_inv, mul_smul] using (congrArg (r.val c₁ • ·) heq).symm)
+  have : DiscreteTopology r.val.range := ((isFuchsianSurfaceRep_def hg r.val).mp r.property).1
+  have hdisj := UpperHalfPlane.disjoint_collar_translate_of_isSimpleAxis r.val.range
+    (rep_torsionFree r) ⟨a, rfl⟩ (r.property.isHyperbolic_of_ne_one ha1) hsimple ⟨_, rfl⟩ hne'
   have hw : collarRadius r a = Real.arsinh (1 / Real.sinh
-      (Matrix.ProjectiveSpecialLinearGroup.translationLength (r.1 a) / 2)) := by
+      (Matrix.ProjectiveSpecialLinearGroup.translationLength (r.val a) / 2)) := by
     rw [collarRadius_def, lengthFn_mk_eq_pslTranslationLength]
   rw [hw, Set.disjoint_left]
   rintro z ⟨_, ⟨q₁, hq₁, rfl⟩, hz₁⟩ ⟨_, ⟨q₂, hq₂, rfl⟩, hz₂⟩
   rw [Set.disjoint_left] at hdisj
-  refine hdisj (a := (r.1 c₁)⁻¹ • z) ?_ ?_
-  · refine ⟨(r.1 c₂)⁻¹ • z, ⟨q₂, hq₂, ?_⟩, by simp [map_mul, map_inv, mul_smul]⟩
-    rwa [← (isometry_smul ℍ (r.1 c₂)).dist_eq ((r.1 c₂)⁻¹ • z) q₂, smul_inv_smul]
+  refine hdisj (a := (r.val c₁)⁻¹ • z) ?_ ?_
+  · refine ⟨(r.val c₂)⁻¹ • z, ⟨q₂, hq₂, ?_⟩, by simp [map_mul, map_inv, mul_smul]⟩
+    rwa [← (isometry_smul ℍ (r.val c₂)).dist_eq ((r.val c₂)⁻¹ • z) q₂, smul_inv_smul]
   · refine ⟨q₁, hq₁, ?_⟩
-    rwa [← (isometry_smul ℍ (r.1 c₁)).dist_eq ((r.1 c₁)⁻¹ • z) q₁, smul_inv_smul]
+    rwa [← (isometry_smul ℍ (r.val c₁)).dist_eq ((r.val c₁)⁻¹ • z) q₁, smul_inv_smul]
 
 /-- Points on distinct lifts of a simple element are separated by at least `2 * collarRadius r a`.
 -/
@@ -151,24 +160,25 @@ variable {r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg 
 
 /-- Lift axes are invariant under the deck-group action `r.1 γ • ·`. -/
 theorem IsLiftAxis.smul {a : Orientable g 0} {L : Set ℍ} (hL : IsLiftAxis r a L)
-    (γ : Orientable g 0) : IsLiftAxis r a (r.1 γ • L) := by
+    (γ : Orientable g 0) : IsLiftAxis r a (r.val γ • L) := by
   obtain ⟨ha, c, rfl⟩ := hL; exact ⟨ha, γ * c, by rw [map_mul, mul_smul]⟩
 
 /-- Every lift axis is the range of some unit-speed hyperbolic geodesic `geodesicLine h`. -/
 theorem IsLiftAxis.exists_geodesicLine {a : Orientable g 0} {L : Set ℍ} (hL : IsLiftAxis r a L) :
     ∃ h : PSL(2, ℝ), Set.range (geodesicLine h) = L := by
   obtain ⟨ha, c, rfl⟩ := hL
-  exact ⟨r.1 c * hyperbolicAxis (r.2.isHyperbolic_of_ne_one ha),
+  exact ⟨r.val c * hyperbolicAxis (r.property.isHyperbolic_of_ne_one ha),
     (smul_range_geodesicLine _ _).symm⟩
 
 /-- Conjugating `r` by `k : PSL(2, ℝ)` transports lift axes via `L ↦ k • L`. -/
 theorem IsLiftAxis.conj {a : Orientable g 0} {L : Set ℍ} (hL : IsLiftAxis r a L) (k : PSL(2, ℝ)) :
-    IsLiftAxis ⟨(MulAut.conj k).toMonoidHom.comp r.1, r.2.conj k⟩ a (k • L) := by
+    IsLiftAxis ⟨(MulAut.conj k).toMonoidHom.comp r.val, r.property.conj k⟩ a (k • L) := by
   obtain ⟨ha, c, rfl⟩ := hL
   refine ⟨ha, c, ?_⟩
-  have hax : Set.range (geodesicLine (hyperbolicAxis ((r.2.conj k).isHyperbolic_of_ne_one ha))) =
-      k • Set.range (geodesicLine (hyperbolicAxis (r.2.isHyperbolic_of_ne_one ha))) := by
-    rw [← range_geodesicLine_hyperbolicAxis_conj k (r.2.isHyperbolic_of_ne_one ha)]; congr 3
+  have hax : Set.range (geodesicLine (hyperbolicAxis
+      ((r.property.conj k).isHyperbolic_of_ne_one ha))) =
+      k • Set.range (geodesicLine (hyperbolicAxis (r.property.isHyperbolic_of_ne_one ha))) := by
+    rw [← range_geodesicLine_hyperbolicAxis_conj k (r.property.isHyperbolic_of_ne_one ha)]; congr 3
   rw [hax, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, ← mul_smul,
     ← mul_smul]
   simp [mul_assoc]
@@ -334,8 +344,8 @@ section ShearsAndSeparating
 variable (r : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ })
 
 private lemma conj_conj_inv (k : PSL(2, ℝ)) :
-    (⟨(MulAut.conj k⁻¹).toMonoidHom.comp ((MulAut.conj k).toMonoidHom.comp r.1),
-      (r.2.conj k).conj k⁻¹⟩ :
+    (⟨(MulAut.conj k⁻¹).toMonoidHom.comp ((MulAut.conj k).toMonoidHom.comp r.val),
+      (r.property.conj k).conj k⁻¹⟩ :
       { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ }) = r :=
   Subtype.ext (MonoidHom.ext fun b ↦ by simp [MulAut.conj_apply, mul_assoc])
 
@@ -398,32 +408,33 @@ private lemma liftShear_eq_of_same_side {a : Orientable g 0} {L : Set ℍ} {h : 
 
 /-- Conjugation equivariance of `liftShear` under the deck group `r.1`. -/
 theorem liftShear_smul (a γ : Orientable g 0) (L : Set ℍ) (x : ℍ) (t : ℝ) :
-    r.1 γ * liftShear r a L x t * (r.1 γ)⁻¹ =
-      liftShear r a (r.1 γ • L) (r.1 γ • x) t := by
+    r.val γ * liftShear r a L x t * (r.val γ)⁻¹ =
+      liftShear r a (r.val γ • L) (r.val γ • x) t := by
   by_cases hex : IsLiftAxis r a L ∧
       ∃ h₀ : PSL(2, ℝ), Set.range (geodesicLine h₀) = L ∧ x ∈ leftHalfPlane h₀
   · obtain ⟨hax, h₀, hL₀, hx₀⟩ := hex
     rw [liftShear_eq_twistShear r hax hL₀ hx₀ t, twistShear_mul_left,
-      liftShear_eq_twistShear r (hax.smul γ) (h := r.1 γ * h₀)
+      liftShear_eq_twistShear r (hax.smul γ) (h := r.val γ * h₀)
         (by rw [← smul_range_geodesicLine, hL₀])
         (by rw [← smul_leftHalfPlane]; exact Set.smul_mem_smul_set hx₀) t]
-  · have hex' : ¬ (IsLiftAxis r a (r.1 γ • L) ∧
-        ∃ h₀ : PSL(2, ℝ), Set.range (geodesicLine h₀) = r.1 γ • L ∧
-          r.1 γ • x ∈ leftHalfPlane h₀) := by
+  · have hex' : ¬ (IsLiftAxis r a (r.val γ • L) ∧
+        ∃ h₀ : PSL(2, ℝ), Set.range (geodesicLine h₀) = r.val γ • L ∧
+          r.val γ • x ∈ leftHalfPlane h₀) := by
       rintro ⟨hax', h₀, hL₀, hx₀⟩
-      refine hex ⟨by simpa [← mul_smul, ← map_mul] using hax'.smul γ⁻¹, (r.1 γ)⁻¹ * h₀,
+      refine hex ⟨by simpa [← mul_smul, ← map_mul] using hax'.smul γ⁻¹, (r.val γ)⁻¹ * h₀,
         by rw [← smul_range_geodesicLine, hL₀, inv_smul_smul],
         by rw [← smul_leftHalfPlane]
-           simpa [inv_smul_smul] using Set.smul_mem_smul_set (a := (r.1 γ)⁻¹) hx₀⟩
+           simpa [inv_smul_smul] using Set.smul_mem_smul_set (a := (r.val γ)⁻¹) hx₀⟩
     rw [liftShear_def, dite_eq_right_of_eq_false (eq_false hex), liftShear_def,
       dite_eq_right_of_eq_false (eq_false hex'), mul_one, mul_inv_cancel]
 
 /-- Conjugation equivariance of `liftShear` under arbitrary `k : PSL(2, ℝ)`. -/
 theorem liftShear_conj (k : PSL(2, ℝ)) (a : Orientable g 0) (L : Set ℍ) (x : ℍ) (t : ℝ) :
     k * liftShear r a L x t * k⁻¹ =
-      liftShear ⟨(MulAut.conj k).toMonoidHom.comp r.1, r.2.conj k⟩ a (k • L) (k • x) t := by
+      liftShear ⟨(MulAut.conj k).toMonoidHom.comp r.val, r.property.conj k⟩ a (k • L)
+          (k • x) t := by
   set rk : { ρ : Orientable g 0 →* PSL(2, ℝ) // IsFuchsianSurfaceRep hg ρ } :=
-    ⟨(MulAut.conj k).toMonoidHom.comp r.1, r.2.conj k⟩
+    ⟨(MulAut.conj k).toMonoidHom.comp r.val, r.property.conj k⟩
   by_cases hex : IsLiftAxis r a L ∧
       ∃ h₀ : PSL(2, ℝ), Set.range (geodesicLine h₀) = L ∧ x ∈ leftHalfPlane h₀
   · obtain ⟨hax, h₀, hL₀, hx₀⟩ := hex
@@ -483,25 +494,25 @@ theorem separatingLifts_comm (a : Orientable g 0) (x y : ℍ) :
 
 /-- Equivariance of `separatingLifts` under the deck group `r.1`. -/
 theorem separatingLifts_smul (a γ : Orientable g 0) (x y : ℍ) :
-    separatingLifts r a (r.1 γ • x) (r.1 γ • y) =
-      (fun L ↦ r.1 γ • L) '' separatingLifts r a x y := by
+    separatingLifts r a (r.val γ • x) (r.val γ • y) =
+      (fun L ↦ r.val γ • L) '' separatingLifts r a x y := by
   ext L'; constructor
   · rintro ⟨hax, h, hL, hx, hy⟩
-    refine ⟨(r.1 γ)⁻¹ • L', ⟨by simpa [map_inv] using hax.smul γ⁻¹, (r.1 γ)⁻¹ * h,
+    refine ⟨(r.val γ)⁻¹ • L', ⟨by simpa [map_inv] using hax.smul γ⁻¹, (r.val γ)⁻¹ * h,
       by rw [← smul_range_geodesicLine, hL],
       by rw [← smul_leftHalfPlane]
-         simpa [inv_smul_smul] using Set.smul_mem_smul_set (a := (r.1 γ)⁻¹) hx,
+         simpa [inv_smul_smul] using Set.smul_mem_smul_set (a := (r.val γ)⁻¹) hx,
       by rw [← smul_rightHalfPlane]
-         simpa [inv_smul_smul] using Set.smul_mem_smul_set (a := (r.1 γ)⁻¹) hy⟩,
+         simpa [inv_smul_smul] using Set.smul_mem_smul_set (a := (r.val γ)⁻¹) hy⟩,
       smul_inv_smul _ _⟩
   · rintro ⟨L, ⟨hax, h, hL, hx, hy⟩, rfl⟩
-    exact ⟨hax.smul γ, r.1 γ * h, by rw [← smul_range_geodesicLine, hL],
+    exact ⟨hax.smul γ, r.val γ * h, by rw [← smul_range_geodesicLine, hL],
       by rw [← smul_leftHalfPlane]; exact Set.smul_mem_smul_set hx,
       by rw [← smul_rightHalfPlane]; exact Set.smul_mem_smul_set hy⟩
 
 /-- Conjugation equivariance of `separatingLifts` under `k : PSL(2, ℝ)`. -/
 theorem separatingLifts_conj (k : PSL(2, ℝ)) (a : Orientable g 0) (x y : ℍ) :
-    separatingLifts ⟨(MulAut.conj k).toMonoidHom.comp r.1, r.2.conj k⟩ a (k • x) (k • y) =
+    separatingLifts ⟨(MulAut.conj k).toMonoidHom.comp r.val, r.property.conj k⟩ a (k • x) (k • y) =
       (fun L ↦ k • L) '' separatingLifts r a x y := by
   ext L'; constructor
   · rintro ⟨hax, h, hL, hx, hy⟩
@@ -560,15 +571,15 @@ theorem separatingLifts_finite {a : Orientable g 0} (ha : IsSimpleElt hg a) (x y
       (by rwa [show γ 0 = x from geodesicLine_geodesicBetween_zero x y])
       (by rwa [show γ D = y from geodesicLine_geodesicBetween_dist x y])
     exact ⟨s, hs, hL ▸ hgs⟩
-  let sOf : separatingLifts r a x y → ℝ := fun L ↦ (hex L.1 L.2).choose
+  let sOf : separatingLifts r a x y → ℝ := fun L ↦ (hex L.val L.property).choose
   let idx : separatingLifts r a x y → ℕ := fun L ↦ Nat.floor (sOf L / (2 * w))
   have hinj : Function.Injective idx := by
     intro L₁ L₂ hEq; by_contra hne
-    have hs₁ := (hex L₁.1 L₁.2).choose_spec
-    have hs₂ := (hex L₂.1 L₂.2).choose_spec
+    have hs₁ := (hex L₁.val L₁.property).choose_spec
+    have hs₂ := (hex L₂.val L₂.property).choose_spec
     have hdist : 2 * w ≤ |sOf L₁ - sOf L₂| := by
       rw [← dist_geodesicLine (geodesicBetween x y)]
-      exact dist_ge_two_mul_collarRadius_of_ne_lift r ha L₁.2.1 L₂.2.1
+      exact dist_ge_two_mul_collarRadius_of_ne_lift r ha L₁.property.1 L₂.property.1
         (fun h ↦ hne (Subtype.ext h)) hs₁.2 hs₂.2
     have hle₁ : (idx L₁ : ℝ) ≤ sOf L₁ / (2 * w) := Nat.floor_le (div_nonneg hs₁.1.1 h2w.le)
     have hlt₁ : sOf L₁ / (2 * w) < (idx L₁ : ℝ) + 1 := Nat.lt_floor_add_one _
@@ -582,7 +593,7 @@ theorem separatingLifts_finite {a : Orientable g 0} (ha : IsSimpleElt hg a) (x y
     linarith
   have hrange : Set.range idx ⊆ Set.Iic (Nat.floor (D / (2 * w))) := by
     rintro _ ⟨L, rfl⟩
-    exact Nat.floor_mono (div_le_div_of_nonneg_right (hex L.1 L.2).choose_spec.1.2 h2w.le)
+    exact Nat.floor_mono (div_le_div_of_nonneg_right (hex L.val L.property).choose_spec.1.2 h2w.le)
   have : Finite (Set.range idx) := ((Set.finite_Iic _).subset hrange).to_subtype
   have : Finite (separatingLifts r a x y) := Finite.of_injective_finite_range hinj
   exact Set.toFinite _
@@ -754,7 +765,7 @@ theorem liftBefore_swap {a : Orientable g 0} (ha : IsSimpleElt hg a) {x y : ℍ}
 
 private abbrev SepOrder (a : Orientable g 0) (x y : ℍ)
     (L₁ L₂ : { L : Set ℍ // L ∈ separatingLifts r a x y }) : Prop :=
-  L₁ = L₂ ∨ liftBefore x L₁.1 L₂.1
+  L₁ = L₂ ∨ liftBefore x L₁.val L₂.val
 
 private lemma sepOrder_isTrans (a : Orientable g 0) (x y : ℍ) :
     IsTrans { L : Set ℍ // L ∈ separatingLifts r a x y } (SepOrder r a x y) where
@@ -770,14 +781,15 @@ private lemma sepOrder_isAntisymm (a : Orientable g 0) (x y : ℍ) :
   antisymm L₁ _ h12 h21 := by
     rcases h12 with rfl | h12; · rfl
     rcases h21 with rfl | h21; · rfl
-    exact absurd (liftBefore_trans h12 h21) (liftBefore_irrefl x L₁.1)
+    exact absurd (liftBefore_trans h12 h21) (liftBefore_irrefl x L₁.val)
 
 private lemma sepOrder_isTotal {a : Orientable g 0} (ha : IsSimpleElt hg a) (x y : ℍ) :
     Std.Total (SepOrder r a x y) where
   total L₁ L₂ := by
     by_cases heq : L₁ = L₂
     · exact Or.inl (Or.inl heq)
-    · rcases liftBefore_trichotomous r ha L₁.2 L₂.2 (fun h ↦ heq (Subtype.ext h)) with h | h
+    · rcases liftBefore_trichotomous r ha L₁.property L₂.property (fun h ↦ heq
+        (Subtype.ext h)) with h | h
       · exact Or.inl (Or.inr h)
       · exact Or.inr (Or.inr h)
 
@@ -872,19 +884,20 @@ theorem separatingLiftsList_reverse {a : Orientable g 0} (ha : IsSimpleElt hg a)
 /-- Deck-group equivariance of `separatingLiftsList`. -/
 theorem separatingLiftsList_smul {a : Orientable g 0} (ha : IsSimpleElt hg a)
     (γ : Orientable g 0) (x y : ℍ) :
-    separatingLiftsList r ha (r.1 γ • x) (r.1 γ • y) =
-      (separatingLiftsList r ha x y).map (r.1 γ • ·) := by
+    separatingLiftsList r ha (r.val γ • x) (r.val γ • y) =
+      (separatingLiftsList r ha x y).map (r.val γ • ·) := by
   symm
   refine separatingLiftsList_unique r ha ?_ fun L ↦ by
     simp [separatingLifts_smul, Set.mem_smul_set]
   rw [List.pairwise_map]
   exact (pairwise_liftBefore_separatingLiftsList r ha x y).imp fun h ↦
-    (liftBefore_smul (r.1 γ) x _ _).mpr h
+    (liftBefore_smul (r.val γ) x _ _).mpr h
 
 /-- Conjugation equivariance of `separatingLiftsList` under `k : PSL(2, ℝ)`. -/
 theorem separatingLiftsList_conj (k : PSL(2, ℝ)) {a : Orientable g 0} (ha : IsSimpleElt hg a)
     (x y : ℍ) :
-    separatingLiftsList ⟨(MulAut.conj k).toMonoidHom.comp r.1, r.2.conj k⟩ ha (k • x) (k • y) =
+    separatingLiftsList ⟨(MulAut.conj k).toMonoidHom.comp r.val, r.property.conj k⟩ ha (k • x)
+        (k • y) =
       (separatingLiftsList r ha x y).map (k • ·) := by
   symm
   refine separatingLiftsList_unique _ ha ?_ fun L ↦ by
@@ -1188,8 +1201,8 @@ theorem earthquakeCocycle_inv {a : Orientable g 0} (ha : IsSimpleElt hg a) (t : 
 /-- Deck-group equivariance of `earthquakeCocycle`. -/
 theorem earthquakeCocycle_smul {a : Orientable g 0} (ha : IsSimpleElt hg a) (t : ℝ)
     (γ : Orientable g 0) (x y : ℍ) :
-    r.1 γ * earthquakeCocycle r ha t x y * (r.1 γ)⁻¹ =
-      earthquakeCocycle r ha t (r.1 γ • x) (r.1 γ • y) := by
+    r.val γ * earthquakeCocycle r ha t x y * (r.val γ)⁻¹ =
+      earthquakeCocycle r ha t (r.val γ • x) (r.val γ • y) := by
   rw [earthquakeCocycle_def, earthquakeCocycle_def, separatingLiftsList_smul,
     list_prod_conj, List.map_map, List.map_map]
   congr 1; exact List.map_congr_left fun L _ ↦ liftShear_smul r a γ L x t
@@ -1197,7 +1210,8 @@ theorem earthquakeCocycle_smul {a : Orientable g 0} (ha : IsSimpleElt hg a) (t :
 /-- Conjugation equivariance of `earthquakeCocycle` under arbitrary `k : PSL(2, ℝ)`. -/
 theorem earthquakeCocycle_conj (k : PSL(2, ℝ)) {a : Orientable g 0} (ha : IsSimpleElt hg a)
     (t : ℝ) (x y : ℍ) :
-    earthquakeCocycle ⟨(MulAut.conj k).toMonoidHom.comp r.1, r.2.conj k⟩ ha t (k • x) (k • y) =
+    earthquakeCocycle ⟨(MulAut.conj k).toMonoidHom.comp r.val, r.property.conj k⟩ ha t (k • x)
+        (k • y) =
       k * earthquakeCocycle r ha t x y * k⁻¹ := by
   rw [earthquakeCocycle_def, earthquakeCocycle_def, separatingLiftsList_conj,
     list_prod_conj, List.map_map, List.map_map]
@@ -1217,14 +1231,14 @@ theorem continuous_earthquakeCocycle {a : Orientable g 0} (ha : IsSimpleElt hg a
 /-! ### 4. Twisted representation `earthquakeRep` -/
 
 private lemma smul_notMem_liftAxesSet {a : Orientable g 0} {x : ℍ} (hx : x ∉ liftAxesSet r a)
-    (b : Orientable g 0) : r.1 b • x ∉ liftAxesSet r a := by
+    (b : Orientable g 0) : r.val b • x ∉ liftAxesSet r a := by
   intro hmem; rw [← smul_liftAxesSet_eq r a b] at hmem
-  obtain ⟨y, hy, heq⟩ := hmem; exact hx (((isometry_smul ℍ (r.1 b)).injective heq) ▸ hy)
+  obtain ⟨y, hy, heq⟩ := hmem; exact hx (((isometry_smul ℍ (r.val b)).injective heq) ▸ hy)
 
 /-- Conjugating `r` by `k : PSL(2, ℝ)` preserves avoidance of `liftAxesSet`. -/
 theorem smul_notMem_liftAxesSet_conj (k : PSL(2, ℝ)) {a : Orientable g 0} {x : ℍ}
     (hx : x ∉ liftAxesSet r a) :
-    k • x ∉ liftAxesSet ⟨(MulAut.conj k).toMonoidHom.comp r.1, r.2.conj k⟩ a := by
+    k • x ∉ liftAxesSet ⟨(MulAut.conj k).toMonoidHom.comp r.val, r.property.conj k⟩ a := by
   intro hmem
   obtain ⟨L, hax, hxL⟩ := mem_liftAxesSet_iff_exists_isLiftAxis.mp hmem
   have hax' : IsLiftAxis r a (k⁻¹ • L) := by
@@ -1236,45 +1250,45 @@ theorem smul_notMem_liftAxesSet_conj (k : PSL(2, ℝ)) {a : Orientable g 0} {x :
 basepoint `x₀ ∉ liftAxesSet r a` and twist parameter `t : ℝ`. -/
 def earthquakeRep {a : Orientable g 0} (ha : IsSimpleElt hg a)
     {x₀ : ℍ} (hx₀ : x₀ ∉ liftAxesSet r a) (t : ℝ) : Orientable g 0 →* PSL(2, ℝ) where
-  toFun b := earthquakeCocycle r ha t x₀ (r.1 b • x₀) * r.1 b
+  toFun b := earthquakeCocycle r ha t x₀ (r.val b • x₀) * r.val b
   map_one' := by simp
   map_mul' b₁ b₂ := by
     have h1 := smul_notMem_liftAxesSet r hx₀ b₁
     have h12 := smul_notMem_liftAxesSet r hx₀ (b₁ * b₂)
-    calc earthquakeCocycle r ha t x₀ (r.1 (b₁ * b₂) • x₀) * r.1 (b₁ * b₂)
-        = (earthquakeCocycle r ha t x₀ (r.1 b₁ • x₀) *
-            earthquakeCocycle r ha t (r.1 b₁ • x₀) (r.1 (b₁ * b₂) • x₀)) *
-            (r.1 b₁ * r.1 b₂) := by rw [earthquakeCocycle_mul r ha t hx₀ h1 h12, map_mul]
-      _ = (earthquakeCocycle r ha t x₀ (r.1 b₁ • x₀) *
-            (r.1 b₁ * earthquakeCocycle r ha t x₀ (r.1 b₂ • x₀) * (r.1 b₁)⁻¹)) *
-            (r.1 b₁ * r.1 b₂) := by rw [earthquakeCocycle_smul, ← mul_smul, ← map_mul]
-      _ = (earthquakeCocycle r ha t x₀ (r.1 b₁ • x₀) * r.1 b₁) *
-            (earthquakeCocycle r ha t x₀ (r.1 b₂ • x₀) * r.1 b₂) := by group
+    calc earthquakeCocycle r ha t x₀ (r.val (b₁ * b₂) • x₀) * r.val (b₁ * b₂)
+        = (earthquakeCocycle r ha t x₀ (r.val b₁ • x₀) *
+            earthquakeCocycle r ha t (r.val b₁ • x₀) (r.val (b₁ * b₂) • x₀)) *
+            (r.val b₁ * r.val b₂) := by rw [earthquakeCocycle_mul r ha t hx₀ h1 h12, map_mul]
+      _ = (earthquakeCocycle r ha t x₀ (r.val b₁ • x₀) *
+            (r.val b₁ * earthquakeCocycle r ha t x₀ (r.val b₂ • x₀) * (r.val b₁)⁻¹)) *
+            (r.val b₁ * r.val b₂) := by rw [earthquakeCocycle_smul, ← mul_smul, ← map_mul]
+      _ = (earthquakeCocycle r ha t x₀ (r.val b₁ • x₀) * r.val b₁) *
+            (earthquakeCocycle r ha t x₀ (r.val b₂ • x₀) * r.val b₂) := by group
 
 /-- Evaluation formula for `earthquakeRep`. -/
 @[simp]
 theorem earthquakeRep_apply {a : Orientable g 0} (ha : IsSimpleElt hg a)
     {x₀ : ℍ} (hx₀ : x₀ ∉ liftAxesSet r a) (t : ℝ) (b : Orientable g 0) :
-    earthquakeRep r ha hx₀ t b = earthquakeCocycle r ha t x₀ (r.1 b • x₀) * r.1 b := by rfl
+    earthquakeRep r ha hx₀ t b = earthquakeCocycle r ha t x₀ (r.val b • x₀) * r.val b := by rfl
 
 /-- At `t = 0`, `earthquakeRep` recovers the original representation `r.1`. -/
 @[simp]
 theorem earthquakeRep_zero {a : Orientable g 0} (ha : IsSimpleElt hg a)
-    {x₀ : ℍ} (hx₀ : x₀ ∉ liftAxesSet r a) : earthquakeRep r ha hx₀ 0 = r.1 :=
+    {x₀ : ℍ} (hx₀ : x₀ ∉ liftAxesSet r a) : earthquakeRep r ha hx₀ 0 = r.val :=
   MonoidHom.ext fun b ↦ by simp
 
 /-- For every `b`, `t ↦ earthquakeRep r ha hx₀ t b` is continuous. -/
 theorem continuous_earthquakeRep_apply {a : Orientable g 0} (ha : IsSimpleElt hg a)
     {x₀ : ℍ} (hx₀ : x₀ ∉ liftAxesSet r a) (b : Orientable g 0) :
     Continuous (fun t : ℝ ↦ earthquakeRep r ha hx₀ t b) :=
-  (continuous_earthquakeCocycle r ha x₀ (r.1 b • x₀)).mul continuous_const
+  (continuous_earthquakeCocycle r ha x₀ (r.val b • x₀)).mul continuous_const
 
 /-- `earthquakeRep` agrees with `r.1` on the stabilizer of the basepoint's complementary region. -/
 theorem earthquakeRep_eq_of_mem_regionStabilizer {a : Orientable g 0} (ha : IsSimpleElt hg a)
     {x₀ : ℍ} (hx₀ : x₀ ∉ liftAxesSet r a) (t : ℝ) {b : Orientable g 0}
-    (hb : r.1 b ∈ regionStabilizer r (complementaryRegion r a x₀)) :
-    earthquakeRep r ha hx₀ t b = r.1 b := by
-  have hmem : r.1 b • x₀ ∈ complementaryRegion r a x₀ := by
+    (hb : r.val b ∈ regionStabilizer r (complementaryRegion r a x₀)) :
+    earthquakeRep r ha hx₀ t b = r.val b := by
+  have hmem : r.val b • x₀ ∈ complementaryRegion r a x₀ := by
     rw [← (mem_regionStabilizer_iff.mp hb).2]
     exact Set.smul_mem_smul_set (mem_complementaryRegion_self hx₀)
   rw [earthquakeRep_apply, earthquakeCocycle_eq_one_of_mem_complementaryRegion r ha t hmem, one_mul]
@@ -1289,24 +1303,24 @@ theorem earthquakeRep_change_basepoint {a : Orientable g 0} (ha : IsSimpleElt hg
   have h0b := smul_notMem_liftAxesSet r hx₀ b
   have h1b := smul_notMem_liftAxesSet r hx₁ b
   rw [earthquakeRep_apply, earthquakeRep_apply, earthquakeCocycle_inv]
-  calc earthquakeCocycle r ha t x₁ (r.1 b • x₁) * r.1 b
-      = (earthquakeCocycle r ha t x₁ (r.1 b • x₀) *
-          earthquakeCocycle r ha t (r.1 b • x₀) (r.1 b • x₁)) * r.1 b := by
+  calc earthquakeCocycle r ha t x₁ (r.val b • x₁) * r.val b
+      = (earthquakeCocycle r ha t x₁ (r.val b • x₀) *
+          earthquakeCocycle r ha t (r.val b • x₀) (r.val b • x₁)) * r.val b := by
         rw [earthquakeCocycle_mul r ha t hx₁ h0b h1b]
-    _ = ((earthquakeCocycle r ha t x₁ x₀ * earthquakeCocycle r ha t x₀ (r.1 b • x₀)) *
-          (r.1 b * earthquakeCocycle r ha t x₀ x₁ * (r.1 b)⁻¹)) * r.1 b := by
+    _ = ((earthquakeCocycle r ha t x₁ x₀ * earthquakeCocycle r ha t x₀ (r.val b • x₀)) *
+          (r.val b * earthquakeCocycle r ha t x₀ x₁ * (r.val b)⁻¹)) * r.val b := by
         rw [earthquakeCocycle_mul r ha t hx₁ hx₀ h0b, earthquakeCocycle_smul]
     _ = earthquakeCocycle r ha t x₁ x₀ *
-          (earthquakeCocycle r ha t x₀ (r.1 b • x₀) * r.1 b) *
+          (earthquakeCocycle r ha t x₀ (r.val b • x₀) * r.val b) *
           earthquakeCocycle r ha t x₀ x₁ := by group
 
 /-- Conjugating `r` by `k : PSL(2, ℝ)` conjugates `earthquakeRep` by `k`. -/
 theorem earthquakeRep_conj (k : PSL(2, ℝ)) {a : Orientable g 0} (ha : IsSimpleElt hg a)
     {x₀ : ℍ} (hx₀ : x₀ ∉ liftAxesSet r a) (t : ℝ) (b : Orientable g 0) :
-    earthquakeRep ⟨(MulAut.conj k).toMonoidHom.comp r.1, r.2.conj k⟩ ha
+    earthquakeRep ⟨(MulAut.conj k).toMonoidHom.comp r.val, r.property.conj k⟩ ha
       (smul_notMem_liftAxesSet_conj r k hx₀) t b = k * earthquakeRep r ha hx₀ t b * k⁻¹ := by
   rw [earthquakeRep_apply, earthquakeRep_apply]
-  have hsmul : ((MulAut.conj k).toMonoidHom.comp r.1) b • (k • x₀) = k • (r.1 b • x₀) := by
+  have hsmul : ((MulAut.conj k).toMonoidHom.comp r.val) b • (k • x₀) = k • (r.val b • x₀) := by
     simp [MulAut.conj_apply, mul_smul]
   rw [hsmul, earthquakeCocycle_conj]
   simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]; group

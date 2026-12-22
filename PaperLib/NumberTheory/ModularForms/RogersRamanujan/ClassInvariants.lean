@@ -1,34 +1,37 @@
 module
 
+public import Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.JInvariant
 
-import PaperLib.Analysis.QCalculus.QGauss
+import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.SpecialFunctions.JacobiTripleProduct
 import TauCeti.NumberTheory.ModularForms.SiegelFunction.GammaTwo
 
 /-!
 # Elliptic Lambda Function, Klein's Invariant, and Ramanujan's Class Invariants
 
-Theory of Jacobi's theta constants $\theta_2$ and $\theta_3$, the elliptic modular lambda function
-$\lambda(\tau)$, Klein's absolute invariant $J(\tau)$ and its bridge $1728 J(\tau) = j(\tau)$ via
-Weber's level-$2$ Siegel functions, the elliptic singular value function $\lambda^*(r)$, and
-Ramanujan's class invariants $G_r$ and $g_r$.
+Theory of Jacobi's theta constants $\theta_2$ and Mathlib's `jacobiTheta` ($\theta_3$), the
+elliptic modular lambda function $\lambda(\tau)$, Klein's absolute invariant $J(\tau)$ and its
+bridge $1728 J(\tau) = j(\tau)$ via Weber's level-$2$ Siegel functions, the elliptic singular value
+function $\lambda^*(r)$, and Ramanujan's class invariants $G_r$ and $g_r$.
 
 ## Main declarations
 
 * `Real.jacobiTheta2`, `Real.jacobiTheta3`, `Real.jacobiTheta2_zero_eq_tprod`,
   `Real.jacobiTheta3_zero_eq_tprod`, `Real.jacobiTheta2_zero_pos`, `Real.jacobiTheta3_zero_pos`.
-* `ModularForm.jacobiTheta2Zero`, `ModularForm.jacobiTheta3Zero`,
-  `ModularForm.tsum_jacobiTheta3_zero_eq_tprod`, `ModularForm.tsum_jacobiTheta2_zero_eq_tprod`,
-  `ModularForm.jacobiTheta2Zero_eq_tprod`, `ModularForm.jacobiTheta3Zero_eq_tprod`,
-  `ModularForm.jacobiTheta2Zero_imag_sqrt`, `ModularForm.jacobiTheta3Zero_imag_sqrt`,
-  `ModularForm.jacobiTheta3Zero_ne_zero`.
+* `ModularForm.jacobiTheta2Zero`, `ModularForm.tsum_jacobiTheta3_zero_eq_tprod`,
+  `ModularForm.tsum_jacobiTheta2_zero_eq_tprod`, `ModularForm.jacobiTheta2Zero_eq_tprod`,
+  `ModularForm.jacobiTheta_eq_tprod`, `ModularForm.jacobiTheta2Zero_imag_sqrt`,
+  `ModularForm.jacobiTheta_imag_sqrt`, `ModularForm.jacobiTheta_ne_zero`.
 * `ModularForm.ellipticLambda`, `ModularForm.kleinInvariant`, `Real.ellipticLambdaStar`,
   `ModularForm.ellipticLambda_eq_neg_siegelFunction_div`,
   `ModularForm.one_sub_ellipticLambda_eq_neg_siegelFunction_div`,
   `ModularForm.ellipticLambda_ne_zero`, `ModularForm.ellipticLambda_ne_one`,
   `ModularForm.mdifferentiable_ellipticLambda`, `ModularForm.mul_kleinInvariant_eq_j`,
   `ModularForm.ellipticLambda_imag_sqrt`, `ModularForm.j_imag_sqrt_eq_ellipticLambdaStar`,
-  `Real.ellipticLambdaStar_pos`, `Real.ellipticLambdaStar_lt_one`.
+  `ModularForm.ellipticLambda_imag_sqrt_eq_ramanujang`, `Real.ellipticLambdaStar_pos`,
+  `Real.ellipticLambdaStar_lt_one`.
 * `Real.ramanujanG`, `Real.ramanujang`, `Real.ramanujanG_eq_one_div_mul_tprod`,
   `Real.ramanujang_eq_one_div_mul_tprod`, `ModularForm.siegelFunction_half_half_imag_sqrt`,
   `ModularForm.siegelFunction_half_half_pow_four_imag_sqrt`,
@@ -48,6 +51,11 @@ Ramanujan's class invariants $G_r$ and $g_r$.
   `Real.ramanujanG_one_fourth`, `Real.ellipticLambdaStar_four`,
   `Real.ellipticLambdaStar_one_fourth`, `Real.ellipticLambdaStar_one_fourth_ne_sub`,
   `Real.ellipticLambdaStar_div_four`, `Real.ellipticLambdaStar_eq_of_four_mul`.
+
+## References
+
+* John M. Campbell, *Applications of the icosahedral equation for the Rogers-Ramanujan continued
+  fraction*, arXiv:2402.02546 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,117 +90,73 @@ private lemma multipliable_one_add_even {s : 𝕜} (hs : ‖s‖ < 1) :
     Multipliable fun n : ℕ ↦ 1 + s ^ (2 * n + 2) :=
   (TauCeti.multipliable_one_add_pow (norm_sq_lt_one hs)).congr fun _ ↦ by ring
 
-private lemma qPochhammerInf_sq_self_eq_tprod {s : 𝕜} (hs : ‖s‖ < 1) :
-    TauCeti.qPochhammerInf (s ^ 2) (s ^ 2) = ∏' n : ℕ, (1 - s ^ (2 * n + 2)) := by
-  have hm : Multipliable fun n : ℕ ↦ 1 - s ^ (2 * (n + 1) + 2) :=
-    (TauCeti.multipliable_one_sub_pow_mul (norm_sq_lt_one hs) (s ^ 2)).congr fun _ ↦ by ring
-  rw [TauCeti.qPochhammerInf_def, tprod_eq_zero_mul' (f := fun n ↦ 1 - s ^ (2 * n + 2)) hm]
-  exact congrArg₂ (· * ·) (by ring) (tprod_congr fun _ ↦ by ring)
-
-private lemma qPochhammerInf_neg_sq_eq_tprod_odd {s : 𝕜} (hs : ‖s‖ < 1) :
-    TauCeti.qPochhammerInf (-s) (s ^ 2) = ∏' n : ℕ, (1 + s ^ (2 * n + 1)) := by
-  have hm : Multipliable fun n : ℕ ↦ 1 + s ^ (2 * (n + 1) + 1) :=
-    (TauCeti.multipliable_one_sub_pow_mul (norm_sq_lt_one hs) (-s)).congr fun _ ↦ by ring
-  rw [TauCeti.qPochhammerInf_def, tprod_eq_zero_mul' (f := fun n ↦ 1 + s ^ (2 * n + 1)) hm]
-  exact congrArg₂ (· * ·) (by ring) (tprod_congr fun _ ↦ by ring)
-
-private lemma qPochhammerInf_neg_sq_self_eq_tprod_even {s : 𝕜} (hs : ‖s‖ < 1) :
-    TauCeti.qPochhammerInf (-(s ^ 2)) (s ^ 2) = ∏' n : ℕ, (1 + s ^ (2 * n + 2)) := by
-  have hm : Multipliable fun n : ℕ ↦ 1 + s ^ (2 * (n + 1) + 2) :=
-    (TauCeti.multipliable_one_sub_pow_mul (norm_sq_lt_one hs) (-(s ^ 2))).congr fun _ ↦ by ring
-  rw [TauCeti.qPochhammerInf_def, tprod_eq_zero_mul' (f := fun n ↦ 1 + s ^ (2 * n + 2)) hm]
-  exact congrArg₂ (· * ·) (by ring) (tprod_congr fun _ ↦ by ring)
-
-private lemma summable_jtp_pos {q z : 𝕜} (hq : ‖q‖ < 1) (hz : z ≠ 0) :
-    Summable fun n : ℤ ↦ q ^ (n * (n - 1) / 2) * z ^ n := by
-  have hn : Summable fun n : ℤ ↦ ‖q ^ (n * (n - 1) / 2) * z ^ n‖ :=
-    (QCalculus.summable_norm_jacobi_triple_product hq (neg_ne_zero.mpr hz)).congr fun n ↦ by
-      rw [norm_mul, norm_mul, norm_zpow, norm_neg, norm_one, one_zpow, one_mul, norm_zpow,
-        norm_zpow, norm_neg, ← norm_zpow, ← norm_zpow, ← norm_mul]
-  exact hn.of_norm
-
 private lemma tsum_jacobiTheta3_zero_aux {s : 𝕜} (hs : ‖s‖ < 1) :
     1 + 2 * ∑' n : ℕ, s ^ ((n + 1) ^ 2) =
       ∏' n : ℕ, (1 - s ^ (2 * n + 2)) * (1 + s ^ (2 * n + 1)) ^ 2 := by
-  by_cases hs0 : s = 0
-  · subst hs0
-    have h1 : ∀ n : ℕ, (0 : 𝕜) ^ ((n + 1) ^ 2) = 0 := fun _ ↦ zero_pow (by positivity)
-    have h2 : ∀ n : ℕ, (0 : 𝕜) ^ (2 * n + 2) = 0 := fun _ ↦ zero_pow (by omega)
-    have h3 : ∀ n : ℕ, (0 : 𝕜) ^ (2 * n + 1) = 0 := fun _ ↦ zero_pow (by omega)
-    simp [h1, h2, h3]
-  · have hs2 : ‖s ^ 2‖ < 1 := norm_sq_lt_one hs
-    let f : ℤ → 𝕜 := fun n ↦ (s ^ 2) ^ (n * (n - 1) / 2) * s ^ n
-    have hf : Summable f := summable_jtp_pos hs2 hs0
-    have hf_pos : Summable fun m : ℕ ↦ f ((m : ℤ) + 1) := hf.comp_injective fun _ _ h ↦ by omega
-    have hf_neg : Summable fun m : ℕ ↦ f (-((m : ℤ) + 1)) := hf.comp_injective fun _ _ h ↦ by omega
-    have hterm : ∀ n : ℤ, f n = s ^ (n ^ 2) := fun n ↦ by
-      dsimp only [f]; obtain ⟨u, hu⟩ := (Int.even_mul_pred_self n).two_dvd
-      rw [show n * (n - 1) / 2 = u by omega, ← zpow_natCast s 2, ← zpow_mul, ← zpow_add₀ hs0,
-        Nat.cast_ofNat, show 2 * u + n = n ^ 2 by linear_combination -hu]
-    have hpos : (∑' m : ℕ, f ((m : ℤ) + 1)) = ∑' m : ℕ, s ^ ((m + 1) ^ 2) :=
-      tsum_congr fun m ↦ by rw [hterm]; norm_cast
-    have hneg : (∑' m : ℕ, f (-((m : ℤ) + 1))) = ∑' m : ℕ, s ^ ((m + 1) ^ 2) :=
-      tsum_congr fun m ↦ by rw [hterm, neg_sq]; norm_cast
-    have hfold : ∑' n : ℤ, f n = 1 + 2 * ∑' m : ℕ, s ^ ((m + 1) ^ 2) := by
-      rw [tsum_of_add_one_of_neg_add_one hf_pos hf_neg, show f 0 = 1 by simp [f], hpos, hneg]; ring
-    have hjtp := QCalculus.tsum_jacobi_triple_product_pos hs2 hs0
-    rw [show -(s ^ 2) / s = -s by field_simp [hs0]] at hjtp
-    have hm1 := multipliable_one_sub_even hs
-    have hm_odd := TauCeti.multipliable_one_add_pow_odd hs
-    rw [← hfold, show (∑' n : ℤ, f n) = _ from hjtp, qPochhammerInf_sq_self_eq_tprod hs,
-      qPochhammerInf_neg_sq_eq_tprod_odd hs, mul_assoc, ← hm_odd.tprod_mul hm_odd,
-      ← hm1.tprod_mul (hm_odd.mul hm_odd)]
-    exact tprod_congr fun _ ↦ by rw [sq]
+  have hnat := (TauCeti.hasSum_zpow_sq hs).nat_add_neg
+  rw [← hasSum_nat_add_iff' 1] at hnat
+  have hsum : HasSum (fun n : ℕ ↦ 2 * s ^ ((n + 1) ^ 2))
+      ((∏' n : ℕ, (1 + s ^ (2 * n + 1))) ^ 2 * ∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1)) - 1) := by
+    convert hnat.congr_fun (fun n ↦ ?_) using 1
+    · simp
+    · simp only [Nat.cast_add, Nat.cast_one, neg_sq]
+      norm_cast
+      ring
+  have hts : 1 + 2 * ∑' n : ℕ, s ^ ((n + 1) ^ 2) =
+      (∏' n : ℕ, (1 + s ^ (2 * n + 1))) ^ 2 * ∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1)) := by
+    have := hsum.tsum_eq
+    rw [tsum_mul_left] at this
+    linear_combination this
+  have hsub : (∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1))) = ∏' n : ℕ, (1 - s ^ (2 * n + 2)) :=
+    tprod_congr fun _ ↦ by ring
+  have hm1 := multipliable_one_sub_even hs
+  have hm_odd := TauCeti.multipliable_one_add_pow_odd hs
+  rw [hts, hsub, mul_comm, sq (∏' n : ℕ, _), ← hm_odd.tprod_mul hm_odd,
+    ← hm1.tprod_mul (hm_odd.mul hm_odd)]
+  exact tprod_congr fun _ ↦ by rw [sq]
 
 private lemma tsum_jacobiTheta2_zero_aux {s : 𝕜} (hs : ‖s‖ < 1) :
     2 * ∑' n : ℕ, s ^ (n * (n + 1)) =
       2 * ∏' n : ℕ, (1 - s ^ (2 * n + 2)) * (1 + s ^ (2 * n + 2)) ^ 2 := by
-  by_cases hs0 : s = 0
-  · subst hs0
-    have hts : (∑' n : ℕ, (0 : 𝕜) ^ (n * (n + 1))) = 1 := by
-      rw [tsum_eq_single 0 fun n hn ↦ ?_]; · simp
-      rcases n with _ | m; · exact absurd rfl hn
-      exact zero_pow (by positivity)
-    have h2 : ∀ n : ℕ, (0 : 𝕜) ^ (2 * n + 2) = 0 := fun _ ↦ zero_pow (by omega)
-    rw [hts, mul_one]; simp [h2]
-  · have hs2 : ‖s ^ 2‖ < 1 := norm_sq_lt_one hs
-    have hs2_ne : s ^ 2 ≠ 0 := pow_ne_zero 2 hs0
-    let f : ℤ → 𝕜 := fun n ↦ (s ^ 2) ^ (n * (n - 1) / 2) * (s ^ 2) ^ n
-    have hf : Summable f := summable_jtp_pos hs2 hs2_ne
-    have hf_pos : Summable fun m : ℕ ↦ f ((m : ℤ) + 1) := hf.comp_injective fun _ _ h ↦ by omega
-    have hf_neg : Summable fun m : ℕ ↦ f (-((m : ℤ) + 1)) := hf.comp_injective fun _ _ h ↦ by omega
-    have hterm : ∀ n : ℤ, f n = s ^ (n * (n + 1)) := fun n ↦ by
-      dsimp only [f]; obtain ⟨u, hu⟩ := (Int.even_mul_pred_self n).two_dvd
-      rw [show n * (n - 1) / 2 = u by omega, ← zpow_add₀ hs2_ne, ← zpow_natCast s 2, ← zpow_mul,
-        Nat.cast_ofNat, show 2 * (u + n) = n * (n + 1) by linear_combination -hu]
-    have hnat_sum : Summable fun m : ℕ ↦ s ^ (m * (m + 1)) :=
-      (summable_norm_pow_mul_succ hs).of_norm
-    have hfold : ∑' n : ℤ, f n = 2 * ∑' m : ℕ, s ^ (m * (m + 1)) := by
-      have hsucc : (∑' m : ℕ, f ((m : ℤ) + 1)) = ∑' m : ℕ, s ^ ((m + 1) * (m + 2)) :=
-        tsum_congr fun m ↦ by rw [hterm]; norm_cast
-      have hneg : (∑' m : ℕ, f (-((m : ℤ) + 1))) = ∑' m : ℕ, s ^ (m * (m + 1)) :=
-        tsum_congr fun m ↦ by
-          rw [hterm,
-            show (-((m : ℤ) + 1)) * (-((m : ℤ) + 1) + 1) = (m : ℤ) * ((m : ℤ) + 1) by ring]
-          norm_cast
-      rw [tsum_of_add_one_of_neg_add_one hf_pos hf_neg,
-        show f 0 = s ^ (0 * (0 + 1)) by simp [f], hsucc, add_comm (∑' m : ℕ, _),
-        ← hnat_sum.tsum_eq_zero_add, hneg]
-      ring
-    have hjtp := QCalculus.tsum_jacobi_triple_product_pos hs2 hs2_ne
-    rw [show -(s ^ 2) / s ^ 2 = -1 by field_simp [hs2_ne]] at hjtp
-    have hm1 := multipliable_one_sub_even hs; have hm2 := multipliable_one_add_even hs
-    have hneg1 : TauCeti.qPochhammerInf (-1) (s ^ 2) = 2 * ∏' n : ℕ, (1 + s ^ (2 * n + 2)) := by
-      rw [TauCeti.qPochhammerInf_def]; exact congrArg₂ (· * ·) (by norm_num)
-        (tprod_congr fun _ ↦ by ring)
-    rw [← hfold, show (∑' n : ℤ, f n) = _ from hjtp, qPochhammerInf_sq_self_eq_tprod hs,
-      qPochhammerInf_neg_sq_self_eq_tprod_even hs, hneg1,
-      show (∏' n : ℕ, (1 - s ^ (2 * n + 2))) * (∏' n : ℕ, (1 + s ^ (2 * n + 2))) *
-          (2 * ∏' n : ℕ, (1 + s ^ (2 * n + 2))) =
-        2 * ((∏' n : ℕ, (1 - s ^ (2 * n + 2))) *
-          ((∏' n : ℕ, (1 + s ^ (2 * n + 2))) * ∏' n : ℕ, (1 + s ^ (2 * n + 2)))) by ring,
-      ← hm2.tprod_mul hm2, ← hm1.tprod_mul (hm2.mul hm2)]
-    exact congrArg (2 * ·) (tprod_congr fun _ ↦ by rw [sq])
+  have hjtp := (Equiv.hasSum_iff (Equiv.addRight (1 : ℤ))).mpr
+    (TauCeti.hasSum_qTheta_mul_tprod_one_sub_pow (norm_sq_lt_one hs)
+      (neg_ne_zero.mpr one_ne_zero))
+  have hsum := hjtp.nat_add_neg_add_one
+  have hterm : ∀ n : ℕ,
+      2 * s ^ (n * (n + 1)) =
+        ((-1 : 𝕜) ^ ((n : ℤ) + 1) * (s ^ 2) ^ (((n : ℤ) + 1) * ((n : ℤ) + 1 - 1) / 2) *
+            (-1 : 𝕜) ^ ((n : ℤ) + 1)) +
+          ((-1 : 𝕜) ^ (-((n : ℤ) + 1) + 1) *
+            (s ^ 2) ^ ((-((n : ℤ) + 1) + 1) * (-((n : ℤ) + 1) + 1 - 1) / 2) *
+            (-1 : 𝕜) ^ (-((n : ℤ) + 1) + 1)) := fun n ↦ by
+    have hev : 2 ∣ n * (n + 1) := (Nat.even_mul_succ_self n).two_dvd
+    have hpos : ((n : ℤ) + 1) * ((n : ℤ) + 1 - 1) / 2 = ((n * (n + 1) / 2 : ℕ) : ℤ) := by
+      have h1 : ((n : ℤ) + 1) * ((n : ℤ) + 1 - 1) = ((n * (n + 1) : ℕ) : ℤ) := by push_cast; ring
+      rw [h1]; omega
+    have hneg : (-((n : ℤ) + 1) + 1) * (-((n : ℤ) + 1) + 1 - 1) / 2 =
+        ((n * (n + 1) / 2 : ℕ) : ℤ) := by
+      have h1 : (-((n : ℤ) + 1) + 1) * (-((n : ℤ) + 1) + 1 - 1) = ((n * (n + 1) : ℕ) : ℤ) := by
+        push_cast; ring
+      rw [h1]; omega
+    have hneg1 : ∀ k : ℤ, (-1 : 𝕜) ^ k * (s ^ 2) ^ ((n * (n + 1) / 2 : ℕ) : ℤ) * (-1 : 𝕜) ^ k =
+        s ^ (n * (n + 1)) := fun k ↦ by
+      rw [mul_right_comm, ← mul_zpow, neg_one_mul, neg_neg, one_zpow, one_mul, zpow_natCast,
+        ← pow_mul, Nat.mul_div_cancel' hev]
+    rw [hpos, hneg, hneg1, hneg1, two_mul]
+  have hts : 2 * ∑' n : ℕ, s ^ (n * (n + 1)) =
+      TauCeti.qTheta (s ^ 2) (-1) * ∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1)) := by
+    rw [← tsum_mul_left, ← (hsum.congr_fun hterm).tsum_eq]
+  have hqtheta : TauCeti.qTheta (s ^ 2) (-1) = 2 * ∏' n : ℕ, (1 + s ^ (2 * n + 2)) ^ 2 := by
+    rw [TauCeti.qTheta_def, inv_neg, inv_one]
+    exact congrArg₂ (· * ·) (by ring) (tprod_congr fun _ ↦ by ring)
+  have hsub : (∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1))) = ∏' n : ℕ, (1 - s ^ (2 * n + 2)) :=
+    tprod_congr fun _ ↦ by ring
+  have hm1 := multipliable_one_sub_even hs
+  have hm2 := multipliable_one_add_even hs
+  have hm2sq : Multipliable fun n : ℕ ↦ (1 + s ^ (2 * n + 2)) ^ 2 :=
+    (hm2.mul hm2).congr fun _ ↦ (sq _).symm
+  rw [hts, hqtheta, hsub, mul_assoc, mul_comm (∏' n : ℕ, (1 + s ^ (2 * n + 2)) ^ 2),
+    ← hm1.tprod_mul hm2sq]
 
 end JacobiTripleProductHelpers
 
@@ -308,7 +272,7 @@ namespace ModularForm
 open UpperHalfPlane hiding I
 open scoped Manifold
 
-/-- The upper-half-plane Jacobi theta constant
+/-- Jacobi's theta constant
 $\theta_2(0, e^{\pi i\tau}) = 2 e^{\pi i\tau / 4} \sum_{n=0}^\infty e^{\pi i\tau n(n+1)}$. -/
 noncomputable def jacobiTheta2Zero (τ : UpperHalfPlane) : ℂ :=
   2 * Complex.exp (Real.pi * Complex.I * (τ : ℂ) / 4) *
@@ -318,15 +282,6 @@ noncomputable def jacobiTheta2Zero (τ : UpperHalfPlane) : ℂ :=
 theorem jacobiTheta2Zero_def (τ : UpperHalfPlane) : jacobiTheta2Zero τ =
     2 * Complex.exp (Real.pi * Complex.I * (τ : ℂ) / 4) *
       ∑' n : ℕ, Complex.exp (Real.pi * Complex.I * (τ : ℂ)) ^ (n * (n + 1)) := rfl
-
-/-- The upper-half-plane Jacobi theta constant
-$\theta_3(0, e^{\pi i\tau}) = 1 + 2 \sum_{n=1}^\infty e^{\pi i\tau n^2}$. -/
-noncomputable def jacobiTheta3Zero (τ : UpperHalfPlane) : ℂ :=
-  1 + 2 * ∑' n : ℕ, Complex.exp (Real.pi * Complex.I * (τ : ℂ)) ^ ((n + 1) ^ 2)
-
-/-- Defining series of `ModularForm.jacobiTheta3Zero`. -/
-theorem jacobiTheta3Zero_def (τ : UpperHalfPlane) : jacobiTheta3Zero τ =
-    1 + 2 * ∑' n : ℕ, Complex.exp (Real.pi * Complex.I * (τ : ℂ)) ^ ((n + 1) ^ 2) := rfl
 
 /-- Jacobi triple product formula for $\theta_3(0, s)$ on $\lVert s \rVert < 1$. -/
 theorem tsum_jacobiTheta3_zero_eq_tprod {s : ℂ} (hs : ‖s‖ < 1) :
@@ -346,15 +301,20 @@ theorem jacobiTheta2Zero_eq_tprod (τ : UpperHalfPlane) :
       2 * Complex.exp (Real.pi * Complex.I * (τ : ℂ) / 4) *
         ∏' n : ℕ, (1 - Complex.exp (Real.pi * Complex.I * (τ : ℂ)) ^ (2 * n + 2)) *
           (1 + Complex.exp (Real.pi * Complex.I * (τ : ℂ)) ^ (2 * n + 2)) ^ 2 := by
-  have h := tsum_jacobiTheta2_zero_eq_tprod (TauCeti.UpperHalfPlane.norm_exp_pi_I_lt_one τ.im_pos)
+  have h := tsum_jacobiTheta2_zero_eq_tprod
+    (TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr τ.im_pos)
   rw [jacobiTheta2Zero_def]; linear_combination Complex.exp (Real.pi * Complex.I * (τ : ℂ) / 4) * h
 
-/-- Jacobi infinite-product representation of `ModularForm.jacobiTheta3Zero` on `UpperHalfPlane`. -/
-theorem jacobiTheta3Zero_eq_tprod (τ : UpperHalfPlane) :
-    jacobiTheta3Zero τ =
-      ∏' n : ℕ, (1 - Complex.exp (Real.pi * Complex.I * (τ : ℂ)) ^ (2 * n + 2)) *
-        (1 + Complex.exp (Real.pi * Complex.I * (τ : ℂ)) ^ (2 * n + 1)) ^ 2 :=
-  tsum_jacobiTheta3_zero_eq_tprod (TauCeti.UpperHalfPlane.norm_exp_pi_I_lt_one τ.im_pos)
+/-- Jacobi infinite-product representation of Mathlib's `jacobiTheta` on the upper half-plane. -/
+theorem jacobiTheta_eq_tprod {τ : ℂ} (hτ : 0 < τ.im) :
+    jacobiTheta τ =
+      ∏' n : ℕ, (1 - Complex.exp (Real.pi * Complex.I * τ) ^ (2 * n + 2)) *
+        (1 + Complex.exp (Real.pi * Complex.I * τ) ^ (2 * n + 1)) ^ 2 := by
+  rw [jacobiTheta_eq_tsum_nat hτ,
+    ← tsum_jacobiTheta3_zero_eq_tprod
+      (TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr hτ)]
+  refine congrArg (1 + 2 * ·) (tsum_congr fun n ↦ ?_)
+  rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
 
 /-- Compatibility of `ModularForm.jacobiTheta2Zero` along $\tau = i\sqrt{r}$ ($r > 0$) with
 `Real.jacobiTheta2`. -/
@@ -371,29 +331,26 @@ theorem jacobiTheta2Zero_imag_sqrt {r : ℝ} (hr : 0 < r) :
   simp only [cexp_pi_I_mul_imag_sqrt r, hexp4, Complex.ofReal_mul, Complex.ofReal_ofNat,
     Complex.ofReal_tsum, Complex.ofReal_pow]
 
-/-- Compatibility of `ModularForm.jacobiTheta3Zero` along $\tau = i\sqrt{r}$ ($r > 0$) with
+/-- Compatibility of `jacobiTheta` along $\tau = i\sqrt{r}$ ($r > 0$) with
 `Real.jacobiTheta3`. -/
-theorem jacobiTheta3Zero_imag_sqrt {r : ℝ} (hr : 0 < r) :
-    jacobiTheta3Zero ⟨Complex.I * Real.sqrt r, by simp [hr]⟩ =
+theorem jacobiTheta_imag_sqrt {r : ℝ} (hr : 0 < r) :
+    jacobiTheta (Complex.I * Real.sqrt r) =
       (Real.jacobiTheta3 0 (Real.exp (-Real.pi * Real.sqrt r)) : ℂ) := by
-  rw [jacobiTheta3Zero_def, Real.jacobiTheta3_zero_left]
-  simp only [cexp_pi_I_mul_imag_sqrt r, Complex.ofReal_add, Complex.ofReal_one, Complex.ofReal_mul,
-    Complex.ofReal_ofNat, Complex.ofReal_tsum, Complex.ofReal_pow]
+  rw [jacobiTheta_eq_tsum_nat (by simp [hr]), Real.jacobiTheta3_zero_left]
+  simp only [Complex.ofReal_add, Complex.ofReal_one, Complex.ofReal_mul, Complex.ofReal_ofNat,
+    Complex.ofReal_tsum, Complex.ofReal_pow, ← cexp_pi_I_mul_imag_sqrt r]
+  refine congrArg (1 + 2 * ·) (tsum_congr fun n ↦ ?_)
+  rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
 
-/-- `ModularForm.jacobiTheta3Zero` vanishes nowhere on `UpperHalfPlane`. -/
-@[simp] theorem jacobiTheta3Zero_ne_zero (τ : UpperHalfPlane) : jacobiTheta3Zero τ ≠ 0 := by
-  set s : ℂ := Complex.exp (Real.pi * Complex.I * (τ : ℂ))
-  have hs : ‖s‖ < 1 := TauCeti.UpperHalfPlane.norm_exp_pi_I_lt_one τ.im_pos
-  have hs2 : ‖s ^ 2‖ < 1 := norm_sq_lt_one hs
-  have hm1 := multipliable_one_sub_even hs; have hm_odd := TauCeti.multipliable_one_add_pow_odd hs
-  have hprod : (∏' n : ℕ, (1 - s ^ (2 * n + 2)) * (1 + s ^ (2 * n + 1)) ^ 2) =
-      (∏' n : ℕ, (1 - s ^ (2 * n + 2))) * (∏' n : ℕ, (1 + s ^ (2 * n + 1))) ^ 2 := by
-    rw [sq (∏' n : ℕ, _), ← hm_odd.tprod_mul hm_odd, ← hm1.tprod_mul (hm_odd.mul hm_odd)]
-    exact tprod_congr fun _ ↦ by rw [sq]
-  rw [jacobiTheta3Zero_eq_tprod, hprod, ← qPochhammerInf_sq_self_eq_tprod hs,
-    ← qPochhammerInf_neg_sq_eq_tprod_odd hs]
-  exact mul_ne_zero (TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hs2 hs2)
-    (pow_ne_zero 2 (TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hs2 (by rwa [norm_neg])))
+/-- `jacobiTheta` vanishes nowhere on the upper half-plane. -/
+theorem jacobiTheta_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiTheta τ ≠ 0 := by
+  have h : jacobiTheta τ = ∑' k : ℤ, Complex.exp (Real.pi * Complex.I * τ) ^ (k ^ 2) := by
+    rw [jacobiTheta]
+    refine tsum_congr fun k ↦ ?_
+    rw [← Complex.exp_intCast_mul]; congr 1; push_cast; ring
+  rw [h]
+  exact TauCeti.tsum_zpow_sq_ne_zero
+    (TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr hτ)
 
 /-! ### Part 2: Elliptic Lambda Function and Klein's Absolute Invariant -/
 
@@ -401,11 +358,11 @@ theorem jacobiTheta3Zero_imag_sqrt {r : ℝ} (hr : 0 < r) :
 $\lambda(\tau) = \theta_2(0, e^{\pi i\tau})^4 / \theta_3(0, e^{\pi i\tau})^4$ on `UpperHalfPlane`.
 -/
 noncomputable def ellipticLambda (τ : UpperHalfPlane) : ℂ :=
-  jacobiTheta2Zero τ ^ 4 / jacobiTheta3Zero τ ^ 4
+  jacobiTheta2Zero τ ^ 4 / jacobiTheta (τ : ℂ) ^ 4
 
 /-- Defining quotient of `ModularForm.ellipticLambda`. -/
 theorem ellipticLambda_def (τ : UpperHalfPlane) :
-    ellipticLambda τ = jacobiTheta2Zero τ ^ 4 / jacobiTheta3Zero τ ^ 4 := rfl
+    ellipticLambda τ = jacobiTheta2Zero τ ^ 4 / jacobiTheta (τ : ℂ) ^ 4 := rfl
 
 /-- Klein's absolute invariant
 $J(\tau) = \frac{4}{27} \frac{(1 - \lambda(\tau) + \lambda(\tau)^2)^3}
@@ -436,53 +393,49 @@ theorem ellipticLambda_eq_neg_siegelFunction_div (τ : UpperHalfPlane) :
     ellipticLambda τ = -(TauCeti.ModularForm.siegelFunction ![0, 1 / 2] τ ^ 4) /
       (TauCeti.ModularForm.siegelFunction ![1 / 2, 1 / 2] τ ^ 4) := by
   set s : ℂ := Complex.exp (Real.pi * Complex.I * (τ : ℂ))
-  have hs : ‖s‖ < 1 := TauCeti.UpperHalfPlane.norm_exp_pi_I_lt_one τ.im_pos
-  have hs2 : ‖s ^ 2‖ < 1 := norm_sq_lt_one hs
+  have hs : ‖s‖ < 1 := TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr τ.im_pos
   have hm_sub := multipliable_one_sub_even hs; have hm_even := multipliable_one_add_even hs
   have hm_odd := TauCeti.multipliable_one_add_pow_odd hs
   set E_sub : ℂ := ∏' n : ℕ, (1 - s ^ (2 * n + 2))
   set E_even : ℂ := ∏' n : ℕ, (1 + s ^ (2 * n + 2))
   set E_odd : ℂ := ∏' n : ℕ, (1 + s ^ (2 * n + 1))
-  have hsub_ne : E_sub ≠ 0 := by
-    dsimp only [E_sub]; rw [← qPochhammerInf_sq_self_eq_tprod hs]
-    exact TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hs2 hs2
-  have hodd_ne : E_odd ≠ 0 := by
-    dsimp only [E_odd]; rw [← qPochhammerInf_neg_sq_eq_tprod_odd hs]
-    exact TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hs2 (by rwa [norm_neg])
   have hθ2 : jacobiTheta2Zero τ =
       2 * Complex.exp (Real.pi * Complex.I * (τ : ℂ) / 4) * (E_sub * E_even ^ 2) := by
     rw [jacobiTheta2Zero_eq_tprod]; congr 1
     rw [sq E_even, ← hm_even.tprod_mul hm_even, ← hm_sub.tprod_mul (hm_even.mul hm_even)]
     exact (tprod_congr fun _ ↦ by rw [sq]).symm
-  have hθ3 : jacobiTheta3Zero τ = E_sub * E_odd ^ 2 := by
-    rw [jacobiTheta3Zero_eq_tprod, sq E_odd, ← hm_odd.tprod_mul hm_odd,
+  have hθ3 : jacobiTheta (τ : ℂ) = E_sub * E_odd ^ 2 := by
+    rw [jacobiTheta_eq_tprod τ.im_pos, sq E_odd, ← hm_odd.tprod_mul hm_odd,
       ← hm_sub.tprod_mul (hm_odd.mul hm_odd)]
     exact (tprod_congr fun _ ↦ by rw [sq]).symm
+  have hprod_ne : E_sub * E_odd ^ 2 ≠ 0 := hθ3 ▸ jacobiTheta_ne_zero τ.im_pos
+  have hsub_ne : E_sub ≠ 0 := left_ne_zero_of_mul hprod_ne
+  have hodd_ne : E_odd ≠ 0 := fun h ↦ right_ne_zero_of_mul hprod_ne (by simp [h])
   have hg0 : TauCeti.ModularForm.siegelFunction ![0, 1 / 2] τ ^ 4 =
       16 * Complex.exp (2 * Real.pi * Complex.I * (τ : ℂ) / 3) * E_even ^ 8 := by
     rw [TauCeti.ModularForm.siegelFunction_zero_half τ.im_pos]
     have hq_even : (∏' n : ℕ, (1 + Complex.exp (2 * Real.pi * Complex.I * (τ : ℂ)) ^ (n + 1))) =
         E_even := by
-      rw [TauCeti.UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq]
+      rw [Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq]
       exact tprod_congr fun _ ↦ by dsimp only [s]; ring
     have hI4 : (2 * Complex.I : ℂ) ^ 4 = 16 := by rw [mul_pow, Complex.I_pow_four]; norm_num
     have hexp4 : Complex.exp (Real.pi * Complex.I * (τ : ℂ) / 6) ^ 4 =
         Complex.exp (2 * Real.pi * Complex.I * (τ : ℂ) / 3) := by
-      rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
     rw [hq_even, mul_pow, mul_pow, hI4, hexp4, ← pow_mul]
   have hg2 : TauCeti.ModularForm.siegelFunction ![1 / 2, 1 / 2] τ ^ 4 =
       -Complex.exp (-(Real.pi * Complex.I * (τ : ℂ) / 3)) * E_odd ^ 8 := by
     rw [TauCeti.ModularForm.siegelFunction_half_half τ.im_pos]
     have h4 : Complex.exp (-(Real.pi * Complex.I / 4)) ^ 4 = -1 := by
-      rw [← Complex.exp_nat_mul, ← Complex.exp_neg_pi_mul_I]; congr 1; push_cast; ring
+      rw [← Complex.exp_natCast_mul, ← Complex.exp_neg_pi_mul_I]; congr 1; push_cast; ring
     have hexp4 : Complex.exp (-(Real.pi * Complex.I * (τ : ℂ) / 12)) ^ 4 =
         Complex.exp (-(Real.pi * Complex.I * (τ : ℂ) / 3)) := by
-      rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
     dsimp only [E_odd, s]; rw [mul_pow, mul_pow, neg_pow, h4, hexp4, ← pow_mul]; norm_num
   have hexp_s : Complex.exp (Real.pi * Complex.I * (τ : ℂ) / 4) ^ 4 *
       Complex.exp (-(Real.pi * Complex.I * (τ : ℂ) / 3)) =
       Complex.exp (2 * Real.pi * Complex.I * (τ : ℂ) / 3) := by
-    rw [← Complex.exp_nat_mul, ← Complex.exp_add]; congr 1; push_cast; ring
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_add]; congr 1; push_cast; ring
   have he3_ne : Complex.exp (-(Real.pi * Complex.I * (τ : ℂ) / 3)) ≠ 0 := Complex.exp_ne_zero _
   rw [ellipticLambda_def, hθ2, hθ3, hg0, hg2]; field_simp [hsub_ne, hodd_ne, he3_ne]
   linear_combination 16 * E_even ^ 8 * hexp_s
@@ -558,8 +511,9 @@ theorem mul_kleinInvariant_eq_j (τ : UpperHalfPlane) :
 theorem ellipticLambda_imag_sqrt {r : ℝ} (hr : 0 < r) :
     ellipticLambda ⟨Complex.I * Real.sqrt r, by simp [hr]⟩ =
       ((Real.ellipticLambdaStar r : ℝ) : ℂ) ^ 2 := by
-  rw [ellipticLambda_def, jacobiTheta2Zero_imag_sqrt hr, jacobiTheta3Zero_imag_sqrt hr,
-    Real.ellipticLambdaStar_def]; push_cast; ring
+  rw [ellipticLambda_def, jacobiTheta2Zero_imag_sqrt hr, UpperHalfPlane.coe_mk,
+    jacobiTheta_imag_sqrt hr, Real.ellipticLambdaStar_def]
+  push_cast; ring
 
 /-- Expression of $j(i\sqrt{r})$ in terms of `Real.ellipticLambdaStar r` for $r > 0$. -/
 theorem j_imag_sqrt_eq_ellipticLambdaStar {r : ℝ} (hr : 0 < r) :
@@ -615,7 +569,7 @@ theorem ramanujang_eq_one_div_mul_tprod (r : ℝ) :
 private lemma exp_neg_odd_pi_sqrt (r : ℝ) (n : ℕ) :
     Real.exp (-(2 * (n : ℝ) + 1) * Real.pi * Real.sqrt r) =
       Real.exp (-Real.pi * Real.sqrt r) ^ (2 * n + 1) := by
-  rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+  rw [← exp_natCast_mul]; congr 1; push_cast; ring
 
 private lemma tprod_one_add_exp_sqrt (r : ℝ) :
     (∏' n : ℕ, (1 + Real.exp (-(2 * (n : ℝ) + 1) * Real.pi * Real.sqrt r))) =
@@ -713,7 +667,7 @@ theorem siegelFunction_half_half_pow_four_imag_sqrt {r : ℝ} (hr : 0 < r) :
     TauCeti.ModularForm.siegelFunction ![1 / 2, 1 / 2] (Complex.I * Real.sqrt r) ^ 4 =
       -4 * (Real.ramanujanG r : ℂ) ^ 8 := by
   have h4 : Complex.exp (-(Real.pi * Complex.I / 4)) ^ 4 = -1 := by
-    rw [← Complex.exp_nat_mul, ← Complex.exp_neg_pi_mul_I]; congr 1; push_cast; ring
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_neg_pi_mul_I]; congr 1; push_cast; ring
   rw [siegelFunction_half_half_imag_sqrt hr, mul_pow, mul_pow, neg_pow, h4,
     sqrt_two_pow_four_complex, ← pow_mul]; ring
 

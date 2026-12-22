@@ -37,6 +37,12 @@ mean-zero vectors.
   `SimpleGraph.ggPowOp_norm_sq_le`.
 * `SimpleGraph.ggOp_witness_mod_five`: concrete non-vacuity and spectral-gap witness on
   `ZMod 5 × ZMod 5`.
+
+## References
+
+* Ruoxu Cen, Jason Li, Danupon Nanongkai, Debmalya Panigrahi, Thatchaphol Saranurak, *Minimum
+  Cuts in Directed Graphs via $\sqrt{n}$ Max-Flows*, arXiv:2104.07898 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -150,7 +156,7 @@ private lemma ggZeta_pow_int_mod {m : ℕ} [NeZero m] (a : ℤ) :
     (ggZeta m) ^ a = (ggZeta m) ^ (a % (m : ℤ)) := by
   have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne m)
   have hm_pow : (ggZeta m) ^ (m : ℤ) = 1 := by
-    rw [zpow_natCast, ggZeta, ← Complex.exp_nat_mul]
+    rw [zpow_natCast, ggZeta, ← exp_natCast_mul]
     have hmul : (m : ℂ) * (2 * Real.pi * Complex.I / m) = 2 * Real.pi * Complex.I := by
       field_simp [hm0]
     rw [hmul, Complex.exp_two_pi_mul_I]
@@ -190,19 +196,19 @@ private lemma sum_ggZeta_zmod {m : ℕ} [NeZero m] (a : ZMod m) :
   · let e : Fin m ≃ ZMod m :=
       { toFun := fun k ↦ (k : ZMod m)
         invFun := fun u ↦ ⟨u.val, ZMod.val_lt u⟩
-        left_inv := fun k ↦ Fin.ext (ZMod.val_natCast_of_lt k.2)
+        left_inv := fun k ↦ Fin.ext (ZMod.val_natCast_of_lt k.isLt)
         right_inv := fun u ↦ ZMod.natCast_zmod_val u }
     rw [← Equiv.sum_comp e]
     have hterm : ∀ k : Fin m,
         (ggZeta m) ^ (((e k).val * a.val : ℕ) : ℤ) =
           ((ggZeta m) ^ (a.val : ℤ)) ^ (k : ℕ) := fun k ↦ by
-      have hk : (e k).val = k.1 := ZMod.val_natCast_of_lt k.2
+      have hk : (e k).val = k.val := ZMod.val_natCast_of_lt k.isLt
       rw [hk, Nat.cast_mul, mul_comm, zpow_mul, zpow_natCast]
     simp_rw [hterm]
     rw [Fin.sum_univ_eq_sum_range (fun k ↦ ((ggZeta m) ^ (a.val : ℤ)) ^ k) m]
     have hr1 : (ggZeta m) ^ (a.val : ℤ) ≠ 1 := by
       intro h1
-      rw [zpow_natCast, ggZeta, ← Complex.exp_nat_mul, Complex.exp_eq_one_iff] at h1
+      rw [zpow_natCast, ggZeta, ← exp_natCast_mul, Complex.exp_eq_one_iff] at h1
       rcases h1 with ⟨k, hk⟩
       have hm_pos : (0 : ℝ) < m := Nat.cast_pos.mpr (NeZero.pos m)
       have hlhs : (a.val : ℂ) * (2 * Real.pi * Complex.I / m) =
@@ -235,7 +241,7 @@ private lemma sum_ggZeta_zmod {m : ℕ} [NeZero m] (a : ZMod m) :
     rw [geom_sum_eq hr1]
     have hm_pow : ((ggZeta m) ^ (a.val : ℤ)) ^ m = 1 := by
       rw [← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast, zpow_natCast, ggZeta,
-        ← Complex.exp_nat_mul]
+        ← exp_natCast_mul]
       have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne m)
       have hmul : (m : ℂ) * (2 * Real.pi * Complex.I / m) = 2 * Real.pi * Complex.I := by
         field_simp [hm0]
@@ -515,7 +521,7 @@ private lemma norm_one_add_ggZeta_pow {m : ℕ} [NeZero m] (u : ZMod m) :
   have hm_pos : (0 : ℝ) < m := Nat.cast_pos.mpr (NeZero.pos m)
   let θ : ℝ := 2 * Real.pi * (u.val : ℝ) / m
   have hpow : (ggZeta m) ^ (u.val : ℤ) = Complex.exp (θ * Complex.I) := by
-    rw [zpow_natCast, ggZeta, ← Complex.exp_nat_mul]
+    rw [zpow_natCast, ggZeta, ← exp_natCast_mul]
     congr 1; simp only [θ]; push_cast; ring
   have hnorm : ‖1 + Complex.exp (θ * Complex.I)‖ = 2 * |Real.cos (θ / 2)| := by
     have hfac : 1 + Complex.exp (θ * Complex.I) =

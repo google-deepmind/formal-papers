@@ -237,30 +237,21 @@ private lemma ae_eq_zero_of_martingale_of_locallyBoundedVariationOn
     rw [_root_.variationOnFromTo.eq_of_le _ _ zero_le,
       _root_.variationOnFromTo.eq_of_le _ _ zero_le, univ_inter,
       inter_eq_right.mpr (Icc_subset_Icc le_rfl hs.2)]
-  let σ (R : ℕ) : Ω → WithTop ℝ≥0 := hittingAfter V (Ici ((R : ℝ) + 1)) 0
+  let σ (R : ℕ) : Ω → WithTop ℝ≥0 :=
+    fun ω ↦ Function.hittingAfter (V · ω) (Ici ((R : ℝ) + 1)) 0
   have hσ (R : ℕ) : IsStoppingTime ℱ (σ R) :=
     Adapted.isStoppingTime_hittingAfter_of_isClosed hV_pred.stronglyAdapted.adapted
       hV_cont isClosed_Ici 0
   have hσ_top (ω : Ω) : Tendsto (fun R ↦ σ R ω) atTop (𝓝 ⊤) := by
-    simp_rw [show ∀ R, σ R ω = hittingAfter V (Iio ((R : ℝ) + 1))ᶜ 0 ω from
+    simp_rw [show ∀ R, σ R ω = Function.hittingAfter (V · ω) (Iio ((R : ℝ) + 1))ᶜ 0 from
       fun _ ↦ by simp [σ, compl_Iio]]
     exact (hV_cont ω).tendsto_hittingAfter_compl (fun _ ↦ isOpen_Iio)
       (fun _ _ hij ↦ Iio_subset_Iio (by exact_mod_cast Nat.succ_le_succ hij))
       fun u ↦ let ⟨R, hR⟩ := exists_nat_gt (V u ω); ⟨R, mem_Iio.mpr (by linarith)⟩
   have hV_le_hit {R : ℕ} {u : ℝ≥0} {ω : Ω} (hu : (u : WithTop ℝ≥0) ≤ σ R ω) :
-      V u ω ≤ (R : ℝ) + 1 := by
-    by_contra hgt; push Not at hgt
-    have heq_u : σ R ω = u := le_antisymm (hittingAfter_le_of_mem zero_le (mem_Ici.mpr hgt.le)) hu
-    have hu_pos : 0 < u := by
-      by_contra hu0; obtain rfl := le_antisymm (le_of_not_gt hu0) zero_le
-      linarith [_root_.variationOnFromTo.self (fun s ↦ N s ω) univ 0]
-    have : (𝓝[<] u).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, hu_pos⟩
-    have hle_lt : ∀ᶠ s in 𝓝[<] u, V s ω ≤ (R : ℝ) + 1 := by
-      filter_upwards [self_mem_nhdsWithin] with s (hsu : s < u)
-      by_contra hgt_s; push Not at hgt_s
-      exact (WithTop.coe_lt_coe.mpr hsu).not_ge
-        (heq_u ▸ hittingAfter_le_of_mem zero_le (mem_Ici.mpr hgt_s.le))
-    linarith [le_of_tendsto ((hV_cont ω).continuousAt.tendsto.mono_left nhdsWithin_le_nhds) hle_lt]
+      V u ω ≤ (R : ℝ) + 1 :=
+    (hV_cont ω).le_of_le_hittingAfter_Ici zero_le
+      (by dsimp [V]; rw [_root_.variationOnFromTo.self]; positivity) hu
   have hstop_zero (R : ℕ) : stoppedProcess N (σ R) t =ᵐ[μ] 0 := by
     refine ae_eq_zero_of_martingale_of_eVariationOn_le
       (hN.stoppedProcess_of_continuous hN_cont (hσ R))
@@ -277,7 +268,9 @@ private lemma ae_eq_zero_of_martingale_of_locallyBoundedVariationOn
         stoppedProcess_eq_of_le ((WithTop.coe_le_coe.mpr hs.2).trans hu), hev_eq u]
       exact ENNReal.ofReal_le_ofReal (hV_le_hit hu)
     · have hlt := lt_of_not_ge hu
-      obtain ⟨v, hv_eq, _, _⟩ := isClosed_Ici.exists_hittingAfter_eq (hV_cont ω) hlt.ne_top
+      obtain ⟨v, hv_eq, _, _⟩ :=
+        isClosed_Ici.exists_hittingAfter_eq_of_isRightContinuous (hV_cont ω).isRightContinuous
+          hlt.ne_top
       have hv_eq' : σ R ω = v := hv_eq
       have hv_lt : v < u := WithTop.coe_lt_coe.mp (hv_eq' ▸ hlt)
       have heq_min : EqOn (fun s ↦ stoppedProcess N (σ R) s ω)

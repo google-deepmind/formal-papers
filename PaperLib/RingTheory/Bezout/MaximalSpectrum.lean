@@ -50,38 +50,38 @@ maximal-support separation in atomic rings and rings with well-founded proper no
 
 ## Source correspondence
 
-- Subsection `\label{subsec:bezout-maximal-spectrum}`:
+- Subsection:
   `PaperLib.Ideal.mem_jacobson_bot_iff_forall_maximalSpectrum`,
   `PaperLib.Ring.mem_jacobson_iff_forall_maximalSpectrum`,
   `PaperLib.Ideal.exists_dvd_pow_of_mem_jacobson_bot`,
   `PaperLib.MaximalSpectrum.subset_biUnion_iff`,
   `PaperLib.MaximalSpectrum.exists_irreducible_mem_and_forall_notMem_of_notMem`,
   `PaperLib.MaximalSpectrum.intSpanPrime`.
-- Lemma `\label{lem:mem-jacobson-maximal-spectrum}`:
+- Lemma:
   `PaperLib.Ideal.mem_jacobson_bot_iff_forall_isMaximal`,
   `PaperLib.Ideal.mem_jacobson_bot_iff_forall_maximalSpectrum`,
   `PaperLib.Ring.mem_jacobson_iff_forall_maximalSpectrum`,
   `PaperLib.Ideal.not_isUnit_of_mem_jacobson_bot`,
   `PaperLib.Ring.not_isUnit_of_mem_jacobson`.
-- Theorem `\label{thm:exists-dvd-pow-jacobson}`:
+- Theorem:
   `PaperLib.Ideal.exists_dvd_pow_of_mem_jacobson_bot`,
   `PaperLib.Ideal.exists_dvd_pow_of_mem_jacobson_bot_of_ne_zero`,
   `PaperLib.Ring.exists_dvd_pow_of_mem_jacobson_of_ne_zero`,
   `PaperLib.Ring.DimensionLEOne.exists_localization_dvd_pow_of_mem`.
-- Lemma `\label{lem:prime-avoidance-maximal-spectrum}`:
+- Lemma:
   `PaperLib.MaximalSpectrum.subset_biUnion_iff`, `PaperLib.MaximalSpectrum.finsetInf_le_iff`,
   `PaperLib.MaximalSpectrum.exists_mem_finset_and_notMem_of_disjoint`,
   `PaperLib.MaximalSpectrum.exists_mem_iff_of_finite`,
   `PaperLib.MaximalSpectrum.exists_mem_and_forall_notMem_of_notMem`,
   `PaperLib.MaximalSpectrum.exists_mem_and_forall_notMem_of_finite`,
   `PaperLib.MaximalSpectrum.exists_ne_zero_mem_and_forall_notMem_of_notMem`.
-- Theorem `\label{thm:irreducible-maximal-support-separation}`:
+- Theorem:
   `PaperLib.exists_irreducible_dvd_and_mem_and_forall_notMem_of_associated_prod`,
   `PaperLib.MaximalSpectrum.exists_irreducible_mem_and_forall_notMem_of_notMem`,
   `PaperLib.MaximalSpectrum.exists_irreducible_mem_and_forall_notMem_of_nonempty`,
   `PaperLib.MaximalSpectrum.exists_irreducible_mem_and_forall_notMem_of_finite`,
   `PaperLib.MaximalSpectrum.exists_irreducible_mem_and_forall_notMem_of_wfDvdMonoid`.
-- Example `\label{ex:maximal-spectrum-int-witness}`:
+- Example:
   `PaperLib.MaximalSpectrum.intSpanPrime`,
   `PaperLib.MaximalSpectrum.intSpanPrime_def`,
   `PaperLib.MaximalSpectrum.intSpanPrime_asIdeal`,
@@ -156,7 +156,7 @@ theorem Ideal.exists_dvd_pow_of_mem_jacobson_bot {j : D}
     rintro P ⟨hxP, hP⟩
     have hPne : P ≠ ⊥ := by
       rintro rfl
-      exact nonZeroDivisors.ne_zero x.2
+      exact nonZeroDivisors.ne_zero x.property
         (_root_.Ideal.mem_bot.mp (hxP (_root_.Ideal.mem_span_singleton_self (x : D))))
     have hPmax : P.IsMaximal := hP.isMaximal hPne
     exact Ideal.mem_jacobson_bot_iff_forall_maximalSpectrum.mp hj ⟨P, hPmax⟩

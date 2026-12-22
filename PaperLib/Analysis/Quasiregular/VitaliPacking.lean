@@ -54,6 +54,11 @@ $$\mathrm{vol}\!\left(U \setminus \bigcup_{j = 0}^{\infty} B(c_j, r_j)\right) = 
   `MeasureTheory.not_isExactBallPacking_constant_half_ball_two`,
   `MeasureTheory.volume_ball_one_sdiff_ball_half_pos_two`:
   concrete positive and negative witnesses on the unit disk in $\mathbb{R}^2$.
+
+## References
+
+* Stanislav Hencl, Yi Ru-Ya Zhang, *Bounded continuous weak quasiregular mappings that fail to
+  be quasiregular*, arXiv:2605.01535 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -272,7 +277,7 @@ theorem exists_isExactBallPacking_of_isOpen {U : Set E} (hU : IsOpen U) (hUne : 
       (half_lt_self hρpos)
     exact (closedBall_subset_ball hs_lt).trans hρsub
   obtain ⟨u, hut, hu_count, hu_disj, hu_ae⟩ :=
-    Vitali.exists_disjoint_covering_ae (volume : Measure E) U t C Prod.snd Prod.fst
+    Vitali.exists_disjoint_covering_ae (volume : Measure E) U t (fun _ ↦ C) Prod.snd Prod.fst
       (fun p ↦ closedBall p.1 p.2) (fun _ _ ↦ Subset.rfl) hμB hInt
       (fun _ _ ↦ isClosed_closedBall) hFine
   have hu_inf : u.Infinite := by
@@ -286,22 +291,23 @@ theorem exists_isExactBallPacking_of_isOpen {U : Set E} (hU : IsOpen U) (hUne : 
   have : Countable u := hu_count.to_subtype
   have : Infinite u := hu_inf.to_subtype
   obtain ⟨e⟩ := nonempty_equiv_of_countable (α := ℕ) (β := u)
-  refine ⟨fun j ↦ (e j).1.1, fun j ↦ (e j).1.2, ?_, ?_, ?_, ?_⟩
-  · refine ⟨fun j ↦ (hut (e j).2).1,
-      fun j ↦ ball_subset_closedBall.trans (hut (e j).2).2.2, ?_, ?_⟩
+  refine ⟨fun j ↦ (e j).val.1, fun j ↦ (e j).val.2, ?_, ?_, ?_, ?_⟩
+  · refine ⟨fun j ↦ (hut (e j).property).1,
+      fun j ↦ ball_subset_closedBall.trans (hut (e j).property).2.2, ?_, ?_⟩
     · intro i j hij
       have hne : (e i : E × ℝ) ≠ (e j : E × ℝ) := fun h ↦ hij (e.injective (Subtype.ext h))
-      exact (hu_disj (e i).2 (e j).2 hne).mono ball_subset_closedBall ball_subset_closedBall
-    · have hEqUnion : (⋃ j, closedBall (e j).1.1 (e j).1.2) = ⋃ p ∈ u, closedBall p.1 p.2 := by
+      exact (hu_disj (e i).property
+        (e j).property hne).mono ball_subset_closedBall ball_subset_closedBall
+    · have hEqUnion : (⋃ j, closedBall (e j).val.1 (e j).val.2) = ⋃ p ∈ u, closedBall p.1 p.2 := by
         ext x
         simp only [mem_iUnion, exists_prop]
         constructor
         · rintro ⟨j, hj⟩
-          exact ⟨(e j).1, (e j).2, hj⟩
+          exact ⟨(e j).val, (e j).property, hj⟩
         · rintro ⟨p, hp, hxp⟩
           exact ⟨e.symm ⟨p, hp⟩, by simpa using hxp⟩
-      have hsub : U \ ⋃ j, ball (e j).1.1 (e j).1.2 ⊆
-          (U \ ⋃ p ∈ u, closedBall p.1 p.2) ∪ ⋃ j, sphere (e j).1.1 (e j).1.2 := by
+      have hsub : U \ ⋃ j, ball (e j).val.1 (e j).val.2 ⊆
+          (U \ ⋃ p ∈ u, closedBall p.1 p.2) ∪ ⋃ j, sphere (e j).val.1 (e j).val.2 := by
         intro x hx
         rcases hx with ⟨hxU, hxnot⟩
         by_cases hcb : x ∈ ⋃ p ∈ u, closedBall p.1 p.2
@@ -314,11 +320,11 @@ theorem exists_isExactBallPacking_of_isOpen {U : Set E} (hU : IsOpen U) (hUne : 
         · exact Or.inl ⟨hxU, hcb⟩
       exact measure_mono_null hsub (measure_union_null hu_ae
         (measure_iUnion_null fun j ↦ Measure.addHaar_sphere volume _ _))
-  · exact fun j ↦ (hut (e j).2).2.1
-  · exact fun j ↦ (hut (e j).2).2.2
+  · exact fun j ↦ (hut (e j).property).2.1
+  · exact fun j ↦ (hut (e j).property).2.2
   · intro i j hij
     have hne : (e i : E × ℝ) ≠ (e j : E × ℝ) := fun h ↦ hij (e.injective (Subtype.ext h))
-    exact hu_disj (e i).2 (e j).2 hne
+    exact hu_disj (e i).property (e j).property hne
 
 /-- Vitali exact ball-packing extension: any finite pairwise-disjoint family of closed balls
 `closedBall (z i) (ρ i) ⊆ U` with `0 < ρ i ≤ δ₀` whose union leaves a nonempty complement in the

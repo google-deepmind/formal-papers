@@ -22,6 +22,11 @@ Reusable inhomogeneous & two-block Margulis–Russo calculus
 (`bernoulliProdMeasure_prod_le_of_pivotal_comparison`), and local surgery bounds
 (`bernoulliProdMeasure_real_le_sum_of_local_surgery`,
 `bernoulliProdMeasure_prod_real_le_sum_of_local_surgery`).
+
+## References
+
+* Mark Holmes, Thomas S. Salisbury, *Percolation of terraces, and enhancements for the orthant
+  model*, arXiv:2208.13115 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -263,7 +268,7 @@ theorem hasDerivAt_bernoulliProdMeasure_real_of_dependsOn {ι : Type*} {S : Fins
   have hd := hasDerivAt_multilinearExt_comp_of_isUpperSet
     (A := restrictEvent A S) (isUpperSet_restrictEvent hA S)
     (p := fun i : S ↦ fun u ↦ (p i u : ℝ)) (p' := fun i : S ↦ p' i) (t := t)
-    (q := fun i : S ↦ p i t) (fun i ↦ hp i.1 i.2) (fun _ ↦ rfl)
+    (q := fun i : S ↦ p i t) (fun i ↦ hp i.val i.property) (fun _ ↦ rfl)
   rw [show (fun u ↦ multilinearExt (restrictEvent A S) (fun i : S ↦ (p i u : ℝ))) =
       fun u ↦ (bernoulliProdMeasure (fun i ↦ p i u)).real A from funext fun u ↦ by
         rw [multilinearExt_coe_eq_bernoulliProdMeasure_real,
@@ -273,7 +278,7 @@ theorem hasDerivAt_bernoulliProdMeasure_real_of_dependsOn {ι : Type*} {S : Fins
       ∑ i ∈ S, p' i * (bernoulliProdMeasure (fun j ↦ p j t)).real (pivotalSet A i) from by
         rw [← Finset.sum_attach S]
         exact Finset.sum_congr rfl fun i _ ↦ by
-          rw [bernoulliProdMeasure_real_pivotalSet_eq_restrictEvent _ hdep i.2]] at hd
+          rw [bernoulliProdMeasure_real_pivotalSet_eq_restrictEvent _ hdep i.property]] at hd
   exact hd
 
 end CylinderEvents
@@ -559,19 +564,20 @@ theorem bernoulliProdMeasure_prod_le_of_pivotal_comparison {ι₁ ι₂ : Type*}
   have hsig_coe : ∀ τ ∈ Set.Icc (0 : ℝ) 1, (sig τ : ℝ) = sigR τ := fun τ hτ ↦ by
     have hs_real : (s₁ : ℝ) ≤ (s₂ : ℝ) := hs
     exact congrArg Subtype.val (Set.projIcc_of_mem zero_le_one
-      ⟨le_trans s₁.2.1 (by nlinarith [hτ.1, hτ.2]), le_trans (by nlinarith [hτ.1, hτ.2]) s₂.2.2⟩)
+      ⟨le_trans s₁.property.1 (by nlinarith [hτ.1, hτ.2]), le_trans
+          (by nlinarith [hτ.1, hτ.2]) s₂.property.2⟩)
   have hsig_ord : ∀ τ ∈ Set.Icc (0 : ℝ) 1, sig τ ∈ Set.Icc s₁ s₂ := fun τ hτ ↦ by
     have hs_real : (s₁ : ℝ) ≤ (s₂ : ℝ) := hs
     exact ⟨by change (s₁ : ℝ) ≤ (sig τ : ℝ); rw [hsig_coe τ hτ]; nlinarith [hτ.1, hτ.2],
       by change (sig τ : ℝ) ≤ (s₂ : ℝ); rw [hsig_coe τ hτ]; nlinarith [hτ.1, hτ.2]⟩
   let G : ℝ → ℝ := fun τ ↦ multilinearExt (restrictEvent A' (S₁.disjSum S₂))
-    (fun k : S₁.disjSum S₂ ↦ Sum.elim (fun e ↦ (p e (lam τ) : ℝ)) (fun _ ↦ sigR τ) k.1)
+    (fun k : S₁.disjSum S₂ ↦ Sum.elim (fun e ↦ (p e (lam τ) : ℝ)) (fun _ ↦ sigR τ) k.val)
   have hG_eq : ∀ τ ∈ Set.Icc (0 : ℝ) 1, G τ =
       ((bernoulliProdMeasure (fun e ↦ p e (lam τ))).prod (bernoulliHomMeasure ι₂ (sig τ))).real
         A := fun τ hτ ↦ by
     have hcoeff : (fun k : S₁.disjSum S₂ ↦
-          Sum.elim (fun e ↦ (p e (lam τ) : ℝ)) (fun _ ↦ sigR τ) k.1) =
-        fun k : S₁.disjSum S₂ ↦ (sumProfile ι₂ (fun e ↦ p e (lam τ)) (sig τ) k.1 : ℝ) := by
+          Sum.elim (fun e ↦ (p e (lam τ) : ℝ)) (fun _ ↦ sigR τ) k.val) =
+        fun k : S₁.disjSum S₂ ↦ (sumProfile ι₂ (fun e ↦ p e (lam τ)) (sig τ) k.val : ℝ) := by
       ext ⟨k, _⟩; cases k with | inl e => rfl | inr x => exact (hsig_coe τ hτ).symm
     dsimp only [G]
     rw [hcoeff, multilinearExt_coe_eq_bernoulliProdMeasure_real,
@@ -590,22 +596,22 @@ theorem bernoulliProdMeasure_prod_le_of_pivotal_comparison {ι₁ ι₂ : Type*}
         ((hasDerivAt_id τ).mul_const ((s₂ : ℝ) - (s₁ : ℝ)))).congr_of_eventuallyEq
           (Filter.Eventually.of_forall fun v ↦ by simp [sigR])).congr_deriv (by ring)
     let P' : S₁.disjSum S₂ → ℝ :=
-      fun k ↦ Sum.elim (fun e ↦ p' e (lam τ) * -(t₂ - t₁)) (fun _ ↦ (s₂ : ℝ) - (s₁ : ℝ)) k.1
+      fun k ↦ Sum.elim (fun e ↦ p' e (lam τ) * -(t₂ - t₁)) (fun _ ↦ (s₂ : ℝ) - (s₁ : ℝ)) k.val
     have hd := hasDerivAt_multilinearExt_comp_of_isUpperSet
       (isUpperSet_restrictEvent hA' (S₁.disjSum S₂))
-      (p := fun k v ↦ Sum.elim (fun e ↦ (p e (lam v) : ℝ)) (fun _ ↦ sigR v) k.1) (p' := P')
-      (t := τ) (q := fun k ↦ sumProfile ι₂ (fun e ↦ p e (lam τ)) (sig τ) k.1)
+      (p := fun k v ↦ Sum.elim (fun e ↦ (p e (lam v) : ℝ)) (fun _ ↦ sigR v) k.val) (p' := P')
+      (t := τ) (q := fun k ↦ sumProfile ι₂ (fun e ↦ p e (lam τ)) (sig τ) k.val)
       (fun ⟨k, hk⟩ ↦ match k with
         | .inl e => (hp e (Finset.inl_mem_disjSum.mp hk) (lam τ) (hlam_mem τ hτ)).comp τ hlam_d
         | .inr _ => hsig_d)
       (fun ⟨k, _⟩ ↦ by cases k with | inl e => rfl | inr x => exact hsig_coe τ hτ)
     simp_rw [show ∀ k : S₁.disjSum S₂,
         (bernoulliProdMeasure (fun j : S₁.disjSum S₂ ↦
-          sumProfile ι₂ (fun e ↦ p e (lam τ)) (sig τ) j.1)).real
+          sumProfile ι₂ (fun e ↦ p e (lam τ)) (sig τ) j.val)).real
           (pivotalSet (restrictEvent A' (S₁.disjSum S₂)) k) =
         (bernoulliProdMeasure (sumProfile ι₂ (fun e ↦ p e (lam τ)) (sig τ))).real
-          (pivotalSet A' k.1) from fun k ↦
-      (bernoulliProdMeasure_real_pivotalSet_eq_restrictEvent _ hdep' k.2).symm] at hd
+          (pivotalSet A' k.val) from fun k ↦
+      (bernoulliProdMeasure_real_pivotalSet_eq_restrictEvent _ hdep' k.property).symm] at hd
     rw [Finset.sum_coe_sort (S₁.disjSum S₂) fun k ↦
         Sum.elim (fun e ↦ p' e (lam τ) * -(t₂ - t₁)) (fun _ ↦ (s₂ : ℝ) - (s₁ : ℝ)) k *
           (bernoulliProdMeasure (sumProfile ι₂ (fun e ↦ p e (lam τ)) (sig τ))).real
@@ -649,8 +655,10 @@ theorem bernoulliProdMeasure_prod_le_of_pivotal_comparison {ι₁ ι₂ : Type*}
   rw [hG_eq 0 (Set.left_mem_Icc.mpr zero_le_one),
     hG_eq 1 (Set.right_mem_Icc.mpr zero_le_one)] at h01
   simpa only [show lam 0 = t₂ from by simp [lam], show lam 1 = t₁ from by simp [lam],
-    show sig 0 = s₁ from Subtype.ext (by simp [sig, sigR, Set.projIcc_of_mem zero_le_one s₁.2]),
-    show sig 1 = s₂ from Subtype.ext (by simp [sig, sigR, Set.projIcc_of_mem zero_le_one s₂.2])]
+    show sig 0 = s₁ from Subtype.ext
+        (by simp [sig, sigR, Set.projIcc_of_mem zero_le_one s₁.property]),
+    show sig 1 = s₂ from Subtype.ext
+        (by simp [sig, sigR, Set.projIcc_of_mem zero_le_one s₂.property])]
     using h01
 
 end DifferentialComparison
@@ -786,7 +794,7 @@ theorem bernoulliProdMeasure_real_le_sum_of_local_surgery {ι κ : Type*}
     let Φ_loc : (S → Bool) → (S → Bool) × κ :=
       fun ξ ↦ (fun i : S ↦ (Φ (e.symm (ξ, ω_out))).1 i, (Φ (e.symm (ξ, ω_out))).2)
     have hreal_bound := finite_local_surgery_slice_bound (fun i : S ↦ p i)
-      (by simpa [S] using hcard) hρ0 hρ1 (fun i ↦ hp i.1 i.2) B
+      (by simpa [S] using hcard) hρ0 hρ1 (fun i ↦ hp i.val i.property) B
       {ξ : S → Bool | e.symm (ξ, ω_out) ∈ P} (fun z ↦ {ξ : S → Bool | e.symm (ξ, ω_out) ∈ Q z})
       Φ_loc fun ξ hξ ↦ by
         rcases hΦ (e.symm (ξ, ω_out)) hξ with ⟨hQmem, hBmem, hagree⟩

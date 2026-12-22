@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.ModelTheory.Satisfiability
+public import PaperLib.ModelTheory.Decidability.ProofSystem
 public import PaperLib.ModelTheory.SequentialTheory.FirstOrderZFC
 public import PaperLib.SetTheory.CumulativeHierarchy.VonNeumannModels
 public import PaperLib.SetTheory.InnerModel.Constructible
@@ -19,8 +20,10 @@ set theory, together with downward Löwenheim–Skolem:
 
 1. **Semantic equivalence on `ZFSet` substructures**:
    `ZFSet.satisfiesZFC_iff_models_zfcTheory` identifies `M.SatisfiesZFC` with
-   `M.toSubstructure ⊨ FirstOrder.SetTheory.ZFC.zfcTheory`, with negative witnesses at $V_\omega$
-   and $V_{\omega + \omega}$.
+   `M.toSubstructure ⊨ FirstOrder.SetTheory.ZFC.zfcTheory`, with Grothendieck-universe and
+   universe-lifted von Neumann soundness (`models_zfcTheory_of_isGrothendieckUniverse`,
+   `vonNeumann_univ_models_zfcTheory`, `models_zfcCollectionSentence_of_isGrothendieckUniverse`)
+   and negative witnesses at $V_\omega$ and $V_{\omega + \omega}$.
 2. **Inner models of $\mathsf{ZFC}$ and $L$**:
    `ZFClass.IsInnerModelZFC.models_zfcTheory` and `ZFSet.constructibleClass_models_zfcTheory`
    prove that every inner model of $\mathsf{ZFC}$ — in particular Gödel's constructible universe
@@ -31,10 +34,16 @@ set theory, together with downward Löwenheim–Skolem:
    $\mathcal{L}_\in$. Using `ZFSet.phiGlobalWL`, `ZFSet.constructibleClass_models_wellOrder_schema`
    and `ZFSet.constructibleClass_wellOrder_and_zfc` prove that $L$ satisfies both `zfcTheory` and
    the full well-ordering schema for $<_L$. Applying the downward Löwenheim–Skolem theorem yields
-   `FirstOrder.SetTheory.exists_countable_zfc_model_with_wellOrder` and
-   `FirstOrder.SetTheory.ZFC.zfcTheory_isSatisfiable`.
+   `FirstOrder.SetTheory.exists_countable_zfc_model_with_wellOrder`,
+   `FirstOrder.SetTheory.ZFC.zfcTheory_isSatisfiable`, and
+   `FirstOrder.SetTheory.ZFC.not_provable_bot_zfcTheory`.
 
 All theorems are proved using standard Lean axioms.
+
+## References
+
+* Tapani Hyttinen, Jouko Väänänen, *On highly equivalent non-isomorphic countable models of
+  arithmetic and set theory*, arXiv:2208.13052 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -48,7 +57,7 @@ open FirstOrder FirstOrder.Language BoundedFormula ZFC
 section Helpers
 
 private lemma fin_snoc_eq_ite {n : ℕ} {α : Type*} (xs : Fin n → α) (a : α) (i : Fin (n + 1)) :
-    Fin.snoc (α := fun _ ↦ α) xs a i = if h : i.1 < n then xs ⟨i.1, h⟩ else a :=
+    Fin.snoc (α := fun _ ↦ α) xs a i = if h : i.val < n then xs ⟨i.val, h⟩ else a :=
   Fin.lastCases (by simp) (fun j ↦ by simp [Fin.snoc_castSucc, j.isLt]) i
 
 private lemma realize_bvar_M {L : Language} {M : Type*} [L.Structure M] {k : ℕ}
@@ -257,14 +266,16 @@ open FirstOrder FirstOrder.Language FirstOrder.SetTheory FirstOrder.SetTheory.ZF
 
 private lemma relKuratowskiPair_iff_realize_zfcPairFormula {M : ZFSet.{u}}
     (y z p : M.toSubstructure) :
-    RelKuratowskiPair M p.1 y.1 z.1 ↔ zfcPairFormula.Realize Empty.elim ![y, z, p] := by
+    RelKuratowskiPair M p.val y.val z.val ↔ zfcPairFormula.Realize Empty.elim ![y, z, p] := by
   rw [relKuratowskiPair_def, realize_zfcPairFormula_iff]
   simp only [relMap_substructure_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one,
     Subtype.ext_iff]
   exact ⟨fun ⟨s, hsM, t, htM, hs, ht, hp⟩ ↦
-      ⟨⟨s, hsM⟩, ⟨t, htM⟩, fun w ↦ hs w.1 w.2, fun w ↦ ht w.1 w.2, fun w ↦ hp w.1 w.2⟩,
+      ⟨⟨s, hsM⟩, ⟨t, htM⟩, fun w ↦ hs w.val w.property, fun w ↦ ht w.val w.property, fun w ↦ hp
+          w.val w.property⟩,
     fun ⟨s, t, hs, ht, hp⟩ ↦
-      ⟨s.1, s.2, t.1, t.2, fun w hw ↦ hs ⟨w, hw⟩, fun w hw ↦ ht ⟨w, hw⟩, fun w hw ↦ hp ⟨w, hw⟩⟩⟩
+      ⟨s.val, s.property, t.val, t.property, fun w hw ↦ hs ⟨w, hw⟩, fun w hw ↦ ht ⟨w, hw⟩, fun w
+          hw ↦ hp ⟨w, hw⟩⟩⟩
 
 private lemma sep_formula_of_bounded {M : ZFSet.{u}} (hsep : SatisfiesZFCAxiom M .separation)
     {k : ℕ} (φ : Language.setTheory.BoundedFormula Empty (k + 2)) :
@@ -365,47 +376,49 @@ theorem satisfiesZFC_iff_models_zfcTheory (M : ZFSet.{u}) :
     rcases hax with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) | ⟨k, φ, rfl⟩ | ⟨k, φ, rfl⟩
     · rw [realize_zfcExtensionality_iff]
       intro x y hxy
-      exact Subtype.ext (h .extensionality x.1 x.2 y.1 y.2 fun z hz ↦ hxy ⟨z, hz⟩)
+      exact Subtype.ext (h .extensionality x.val x.property y.val y.property fun z hz ↦ hxy ⟨z, hz⟩)
     · rw [realize_zfcEmptySet_iff]
       obtain ⟨I, hIM, ⟨e, heM, _, he⟩, _⟩ := h .infinity
-      exact ⟨⟨e, heM⟩, fun y ↦ he y.1 y.2⟩
+      exact ⟨⟨e, heM⟩, fun y ↦ he y.val y.property⟩
     · rw [realize_zfcPairing_iff]
       intro x y
-      obtain ⟨p, hpM, hp⟩ := h .pairing x.1 x.2 y.1 y.2
+      obtain ⟨p, hpM, hp⟩ := h .pairing x.val x.property y.val y.property
       exact ⟨⟨p, hpM⟩, fun z ↦
-        (hp z.1 z.2).trans (or_congr Subtype.ext_iff.symm Subtype.ext_iff.symm)⟩
+        (hp z.val z.property).trans (or_congr Subtype.ext_iff.symm Subtype.ext_iff.symm)⟩
     · rw [realize_zfcUnion_iff]
       intro x
-      obtain ⟨u, huM, hu⟩ := h .union x.1 x.2
-      exact ⟨⟨u, huM⟩, fun z ↦ (hu z.1 z.2).trans
-        ⟨fun ⟨y, hyM, hyx, hzy⟩ ↦ ⟨⟨y, hyM⟩, hyx, hzy⟩, fun ⟨y, hyx, hzy⟩ ↦ ⟨y.1, y.2, hyx, hzy⟩⟩⟩
+      obtain ⟨u, huM, hu⟩ := h .union x.val x.property
+      exact ⟨⟨u, huM⟩, fun z ↦ (hu z.val z.property).trans
+        ⟨fun ⟨y, hyM, hyx, hzy⟩ ↦ ⟨⟨y, hyM⟩, hyx, hzy⟩, fun ⟨y, hyx, hzy⟩ ↦ ⟨y.val, y.property,
+            hyx, hzy⟩⟩⟩
     · rw [realize_zfcFoundation_iff]
       intro x ⟨y₀, hy₀⟩
-      obtain ⟨y, hyM, hyx, hymin⟩ := h .foundation x.1 x.2 ⟨y₀.1, y₀.2, hy₀⟩
-      exact ⟨⟨y, hyM⟩, hyx, fun z ↦ hymin z.1 z.2⟩
+      obtain ⟨y, hyM, hyx, hymin⟩ := h .foundation x.val x.property ⟨y₀.val, y₀.property, hy₀⟩
+      exact ⟨⟨y, hyM⟩, hyx, fun z ↦ hymin z.val z.property⟩
     · rw [realize_zfcPowerset_iff]
       intro x
-      obtain ⟨p, hpM, hp⟩ := h .powerset x.1 x.2
-      exact ⟨⟨p, hpM⟩, fun z ↦ (hp z.1 z.2).trans
-        ⟨fun hsub w ↦ hsub w.1 w.2, fun hsub w hw ↦ hsub ⟨w, hw⟩⟩⟩
+      obtain ⟨p, hpM, hp⟩ := h .powerset x.val x.property
+      exact ⟨⟨p, hpM⟩, fun z ↦ (hp z.val z.property).trans
+        ⟨fun hsub w ↦ hsub w.val w.property, fun hsub w hw ↦ hsub ⟨w, hw⟩⟩⟩
     · rw [realize_zfcInfinity_iff]
       obtain ⟨I, hIM, ⟨e, heM, heI, heEmpty⟩, hstep⟩ := h .infinity
-      refine ⟨⟨I, hIM⟩, ⟨⟨e, heM⟩, heI, fun z ↦ heEmpty z.1 z.2⟩, fun x hx ↦ ?_⟩
-      obtain ⟨s, hsM, hsI, hs⟩ := hstep x.1 x.2 hx
+      refine ⟨⟨I, hIM⟩, ⟨⟨e, heM⟩, heI, fun z ↦ heEmpty z.val z.property⟩, fun x hx ↦ ?_⟩
+      obtain ⟨s, hsM, hsI, hs⟩ := hstep x.val x.property hx
       exact ⟨⟨s, hsM⟩, hsI, fun z ↦
-        (hs z.1 z.2).trans (or_congr Iff.rfl Subtype.ext_iff.symm)⟩
+        (hs z.val z.property).trans (or_congr Iff.rfl Subtype.ext_iff.symm)⟩
     · rw [realize_zfcChoice_iff]
       intro x hx
-      obtain ⟨f, hfM, h1, h2, h3⟩ := h .choice x.1 x.2 fun y hyM hyx ↦
-        let ⟨z, hzy⟩ := hx ⟨y, hyM⟩ hyx; ⟨z.1, z.2, hzy⟩
+      obtain ⟨f, hfM, h1, h2, h3⟩ := h .choice x.val x.property fun y hyM hyx ↦
+        let ⟨z, hzy⟩ := hx ⟨y, hyM⟩ hyx; ⟨z.val, z.property, hzy⟩
       refine ⟨⟨f, hfM⟩, fun p hp ↦ ?_, fun y hy ↦ ?_, fun y z₁ z₂ p₁ p₂ hp₁ hp₂ h1' h2' ↦ ?_⟩
-      · obtain ⟨y, hyM, hyx, z, hzM, hzy, hpair⟩ := h1 p.1 p.2 hp
+      · obtain ⟨y, hyM, hyx, z, hzM, hzy, hpair⟩ := h1 p.val p.property hp
         exact ⟨⟨y, hyM⟩, hyx, ⟨z, hzM⟩, hzy,
           (relKuratowskiPair_iff_realize_zfcPairFormula ⟨y, hyM⟩ ⟨z, hzM⟩ p).1 hpair⟩
-      · obtain ⟨z, hzM, hzy, p, hpM, hpf, hpair⟩ := h2 y.1 y.2 hy
+      · obtain ⟨z, hzM, hzy, p, hpM, hpf, hpair⟩ := h2 y.val y.property hy
         exact ⟨⟨z, hzM⟩, hzy, ⟨p, hpM⟩, hpf,
           (relKuratowskiPair_iff_realize_zfcPairFormula y ⟨z, hzM⟩ ⟨p, hpM⟩).1 hpair⟩
-      · exact Subtype.ext (h3 y.1 y.2 z₁.1 z₁.2 z₂.1 z₂.2 p₁.1 p₁.2 p₂.1 p₂.2 hp₁ hp₂
+      · exact Subtype.ext (h3 y.val y.property z₁.val z₁.property z₂.val z₂.property p₁.val
+          p₁.property p₂.val p₂.property hp₁ hp₂
           ((relKuratowskiPair_iff_realize_zfcPairFormula y z₁ p₁).2 h1')
           ((relKuratowskiPair_iff_realize_zfcPairFormula y z₂ p₂).2 h2'))
     · exact sep_formula_of_bounded (h .separation) φ
@@ -415,36 +428,39 @@ theorem satisfiesZFC_iff_models_zfcTheory (M : ZFSet.{u}) :
     | extensionality =>
       intro x hx y hy hxy
       exact congrArg Subtype.val ((realize_zfcExtensionality_iff _).1
-        (h _ (Or.inl (Or.inl rfl))) ⟨x, hx⟩ ⟨y, hy⟩ fun z ↦ hxy z.1 z.2)
+        (h _ (Or.inl (Or.inl rfl))) ⟨x, hx⟩ ⟨y, hy⟩ fun z ↦ hxy z.val z.property)
     | foundation =>
       intro x hx ⟨y₀, hy₀M, hy₀⟩
       obtain ⟨y, hyx, hymin⟩ := (realize_zfcFoundation_iff _).1
         (h _ (Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))) ⟨x, hx⟩ ⟨⟨y₀, hy₀M⟩, hy₀⟩
-      exact ⟨y.1, y.2, hyx, fun z hzM ↦ hymin ⟨z, hzM⟩⟩
+      exact ⟨y.val, y.property, hyx, fun z hzM ↦ hymin ⟨z, hzM⟩⟩
     | pairing =>
       intro x hx y hy
       obtain ⟨p, hp⟩ := (realize_zfcPairing_iff _).1
         (h _ (Or.inl (Or.inr (Or.inr (Or.inl rfl))))) ⟨x, hx⟩ ⟨y, hy⟩
-      exact ⟨p.1, p.2, fun z hzM ↦
+      exact ⟨p.val, p.property, fun z hzM ↦
         (hp ⟨z, hzM⟩).trans (or_congr Subtype.ext_iff Subtype.ext_iff)⟩
     | union =>
       intro x hx
       obtain ⟨u, hu⟩ := (realize_zfcUnion_iff _).1
         (h _ (Or.inl (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))) ⟨x, hx⟩
-      exact ⟨u.1, u.2, fun z hzM ↦ (hu ⟨z, hzM⟩).trans
-        ⟨fun ⟨y, hyx, hzy⟩ ↦ ⟨y.1, y.2, hyx, hzy⟩, fun ⟨y, hyM, hyx, hzy⟩ ↦ ⟨⟨y, hyM⟩, hyx, hzy⟩⟩⟩
+      exact ⟨u.val, u.property, fun z hzM ↦ (hu ⟨z, hzM⟩).trans
+        ⟨fun ⟨y, hyx, hzy⟩ ↦ ⟨y.val, y.property, hyx, hzy⟩, fun ⟨y, hyM, hyx, hzy⟩ ↦ ⟨⟨y, hyM⟩,
+            hyx, hzy⟩⟩⟩
     | powerset =>
       intro x hx
       obtain ⟨p, hp⟩ := (realize_zfcPowerset_iff _).1
         (h _ (Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))) ⟨x, hx⟩
-      exact ⟨p.1, p.2, fun z hzM ↦ (hp ⟨z, hzM⟩).trans
-        ⟨fun hsub w hw ↦ hsub ⟨w, hw⟩, fun hsub w ↦ hsub w.1 w.2⟩⟩
+      exact ⟨p.val, p.property, fun z hzM ↦ (hp ⟨z, hzM⟩).trans
+        ⟨fun hsub w hw ↦ hsub ⟨w, hw⟩, fun hsub w ↦ hsub w.val w.property⟩⟩
     | infinity =>
       obtain ⟨I, ⟨e, heI, he⟩, hstep⟩ := (realize_zfcInfinity_iff _).1
         (h _ (Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
-      refine ⟨I.1, I.2, ⟨e.1, e.2, heI, fun z hzM ↦ he ⟨z, hzM⟩⟩, fun x hxM hxI ↦ ?_⟩
+      refine ⟨I.val, I.property, ⟨e.val, e.property, heI, fun z hzM ↦ he ⟨z, hzM⟩⟩, fun x hxM hxI
+          ↦ ?_⟩
       obtain ⟨s, hsI, hs⟩ := hstep ⟨x, hxM⟩ hxI
-      exact ⟨s.1, s.2, hsI, fun z hzM ↦ (hs ⟨z, hzM⟩).trans (or_congr Iff.rfl Subtype.ext_iff)⟩
+      exact ⟨s.val, s.property, hsI, fun z hzM ↦ (hs ⟨z, hzM⟩).trans
+          (or_congr Iff.rfl Subtype.ext_iff)⟩
     | separation =>
       exact sep_satisfies_of_zfcTheory fun k φ ↦ h _ (Or.inr (Or.inl ⟨k, φ, rfl⟩))
     | replacement =>
@@ -453,19 +469,73 @@ theorem satisfiesZFC_iff_models_zfcTheory (M : ZFSet.{u}) :
       intro x hx hne
       obtain ⟨f, h1, h2, h3⟩ := (realize_zfcChoice_iff _).1
         (h _ (Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl)))))))))
-        ⟨x, hx⟩ fun y hy ↦ let ⟨z, hzM, hzy⟩ := hne y.1 y.2 hy; ⟨⟨z, hzM⟩, hzy⟩
-      refine ⟨f.1, f.2, fun p hpM hpf ↦ ?_, fun y hyM hyx ↦ ?_,
+        ⟨x, hx⟩ fun y hy ↦ let ⟨z, hzM, hzy⟩ := hne y.val y.property hy; ⟨⟨z, hzM⟩, hzy⟩
+      refine ⟨f.val, f.property, fun p hpM hpf ↦ ?_, fun y hyM hyx ↦ ?_,
         fun y hyM z₁ hz₁M z₂ hz₂M p₁ hp₁M p₂ hp₂M hp₁f hp₂f h1' h2' ↦ ?_⟩
       · obtain ⟨y, hyx, z, hzy, hp⟩ := h1 ⟨p, hpM⟩ hpf
-        exact ⟨y.1, y.2, hyx, z.1, z.2, hzy,
+        exact ⟨y.val, y.property, hyx, z.val, z.property, hzy,
           (relKuratowskiPair_iff_realize_zfcPairFormula y z ⟨p, hpM⟩).2 hp⟩
       · obtain ⟨z, hzy, p, hpf, hp⟩ := h2 ⟨y, hyM⟩ hyx
-        exact ⟨z.1, z.2, hzy, p.1, p.2, hpf,
+        exact ⟨z.val, z.property, hzy, p.val, p.property, hpf,
           (relKuratowskiPair_iff_realize_zfcPairFormula ⟨y, hyM⟩ z p).2 hp⟩
       · exact congrArg Subtype.val (h3 ⟨y, hyM⟩ ⟨z₁, hz₁M⟩ ⟨z₂, hz₂M⟩ ⟨p₁, hp₁M⟩ ⟨p₂, hp₂M⟩
           hp₁f hp₂f
           ((relKuratowskiPair_iff_realize_zfcPairFormula ⟨y, hyM⟩ ⟨z₁, hz₁M⟩ ⟨p₁, hp₁M⟩).1 h1')
           ((relKuratowskiPair_iff_realize_zfcPairFormula ⟨y, hyM⟩ ⟨z₂, hz₂M⟩ ⟨p₂, hp₂M⟩).1 h2'))
+
+/-- Uncountable Grothendieck universes (`ZFSet.omega ∈ U`) model
+`FirstOrder.SetTheory.ZFC.zfcTheory` as induced `Language.setTheory`-substructures. -/
+theorem models_zfcTheory_of_isGrothendieckUniverse {U : ZFSet.{u}}
+    [ZFSet.IsGrothendieckUniverse U] (hω : ZFSet.omega.{u} ∈ U) :
+    U.toSubstructure ⊨ FirstOrder.SetTheory.ZFC.zfcTheory :=
+  (satisfiesZFC_iff_models_zfcTheory U).1
+    (ZFSet.satisfiesZFC_of_isGrothendieckUniverse_of_omega_mem hω)
+
+/-- Unconditionally in `ZFSet.{u + 1}`, the universe-lifted stage `V_ (Ordinal.univ.{u, u + 1})`
+models `FirstOrder.SetTheory.ZFC.zfcTheory`. -/
+theorem vonNeumann_univ_models_zfcTheory :
+    (ZFSet.vonNeumann Ordinal.univ.{u, u + 1}).toSubstructure ⊨
+      FirstOrder.SetTheory.ZFC.zfcTheory :=
+  models_zfcTheory_of_isGrothendieckUniverse ZFSet.omega_mem_vonNeumann_univ
+
+/-- Every Grothendieck universe models the full first-order Collection schema
+`FirstOrder.SetTheory.ZFC.zfcCollectionSentence`. -/
+theorem models_zfcCollectionSentence_of_isGrothendieckUniverse {U : ZFSet.{u}}
+    [ZFSet.IsGrothendieckUniverse U] (k : ℕ)
+    (φ : Language.setTheory.BoundedFormula Empty (k + 3)) :
+    U.toSubstructure ⊨ FirstOrder.SetTheory.ZFC.zfcCollectionSentence k φ := by
+  classical
+  rw [realize_zfcCollectionSentence_iff]; intro p a hcol
+  let P (x : ZFSet.{u}) : Prop := ∃ hx : x ∈ U, ∃ y : U.toSubstructure,
+    φ.Realize Empty.elim (Fin.snoc (Fin.snoc (Fin.snoc p a) ⟨x, hx⟩) y)
+  let g : ZFSet.{u} → ZFSet.{u} := fun x ↦ if h : P x then (Classical.choose h.2).val else ∅
+  let b : ZFSet.{u} := @ZFSet.image g (Classical.allZFSetDefinable _) a.val
+  have hbU : b ∈ U := by
+    refine @ZFSet.IsGrothendieckUniverse.image_mem U _ g
+        (Classical.allZFSetDefinable _) a.val a.property
+      fun x hxa ↦ ?_
+    have hxU : x ∈ U := ZFSet.IsGrothendieckUniverse.isTransitive.mem_trans hxa a.property
+    obtain ⟨y, hy⟩ := hcol ⟨x, hxU⟩ hxa; have hPx : P x := ⟨hxU, y, hy⟩
+    simp only [g, hPx, ↓reduceDIte]; exact (Classical.choose hPx.2).property
+  refine ⟨⟨b, hbU⟩, fun x hxa ↦ ?_⟩
+  obtain ⟨y, hy⟩ := hcol x hxa; have hPx : P x.val := ⟨x.property, y, hy⟩
+  refine ⟨Classical.choose hPx.2, ?_, Classical.choose_spec hPx.2⟩
+  simp only [ZFSet.relMap_substructure_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one, b,
+    @ZFSet.mem_image g (Classical.allZFSetDefinable _)]
+  exact ⟨x.val, hxa, by simp only [g, hPx, ↓reduceDIte]⟩
+
+/-- Sharpness negative witness: $V_\omega$ fails `zfcInfinity`. -/
+theorem not_models_zfcInfinity_vonNeumann_omega0 :
+    ¬ ((V_ Ordinal.omega0.{u}).toSubstructure ⊨ FirstOrder.SetTheory.ZFC.zfcInfinity) := by
+  intro hinf
+  rw [realize_zfcInfinity_iff] at hinf
+  rcases hinf with ⟨I, ⟨e, heI, he⟩, hstep⟩
+  refine ZFSet.not_satisfiesZFCAxiom_vonNeumann_omega0_infinity.{u} ?_
+  simp only [relMap_substructure_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one] at heI he hstep
+  refine ⟨I.val, I.property, ⟨e.val, e.property, heI, fun z hz hze ↦ he ⟨z, hz⟩ hze⟩, fun x hx hxI
+      ↦ ?_⟩
+  obtain ⟨s, hsI, hs⟩ := hstep ⟨x, hx⟩ hxI
+  exact ⟨s.val, s.property, hsI, fun z hz ↦ by simpa only [Subtype.ext_iff] using hs ⟨z, hz⟩⟩
 
 /-- Sharpness negative witness: $V_\omega$ fails `zfcTheory`. -/
 theorem not_models_zfcTheory_vonNeumann_omega0 :
@@ -491,25 +561,26 @@ open FirstOrder FirstOrder.Language FirstOrder.SetTheory FirstOrder.SetTheory.ZF
 private lemma realize_zfcPairFormula_classSubstructure_iff {M : ZFClass.{u}}
     (htr : M.IsTransitiveClass) (hrud : M.IsRudimentaryClosed)
     (y z p : ZFSet.classSubstructure (M : Set ZFSet.{u})) :
-    zfcPairFormula.Realize Empty.elim ![y, z, p] ↔ p.1 = ZFSet.pair y.1 z.1 := by
+    zfcPairFormula.Realize Empty.elim ![y, z, p] ↔ p.val = ZFSet.pair y.val z.val := by
   rw [realize_zfcPairFormula_iff]
   simp only [ZFSet.relMap_substructure_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one,
     Subtype.ext_iff]
   constructor
   · rintro ⟨s, t, hs, ht, hp⟩
-    have hs_eq : s.1 = ({y.1} : ZFSet.{u}) := ZFSet.ext fun w ↦ by
+    have hs_eq : s.val = ({y.val} : ZFSet.{u}) := ZFSet.ext fun w ↦ by
       rw [ZFSet.mem_singleton]
-      exact ⟨fun hw ↦ (hs ⟨w, htr.mem_of_mem s.2 hw⟩).1 hw, fun hwy ↦ hwy ▸ (hs y).2 rfl⟩
-    have ht_eq : t.1 = ({y.1, z.1} : ZFSet.{u}) := ZFSet.ext fun w ↦ by
+      exact ⟨fun hw ↦ (hs ⟨w, htr.mem_of_mem s.property hw⟩).1 hw, fun hwy ↦ hwy ▸ (hs y).2 rfl⟩
+    have ht_eq : t.val = ({y.val, z.val} : ZFSet.{u}) := ZFSet.ext fun w ↦ by
       rw [ZFSet.mem_pair]
-      exact ⟨fun hw ↦ (ht ⟨w, htr.mem_of_mem t.2 hw⟩).1 hw, fun h ↦
+      exact ⟨fun hw ↦ (ht ⟨w, htr.mem_of_mem t.property hw⟩).1 hw, fun h ↦
         h.elim (fun hwy ↦ hwy ▸ (ht y).2 (Or.inl rfl)) (fun hwz ↦ hwz ▸ (ht z).2 (Or.inr rfl))⟩
     exact ZFSet.ext fun w ↦ by
       rw [ZFSet.pair, ZFSet.mem_pair, ← hs_eq, ← ht_eq]
-      exact ⟨fun hw ↦ (hp ⟨w, htr.mem_of_mem p.2 hw⟩).1 hw, fun h ↦
+      exact ⟨fun hw ↦ (hp ⟨w, htr.mem_of_mem p.property hw⟩).1 hw, fun h ↦
         h.elim (fun hws ↦ hws ▸ (hp s).2 (Or.inl rfl)) (fun hwt ↦ hwt ▸ (hp t).2 (Or.inr rfl))⟩
   · intro hp_eq
-    refine ⟨⟨{y.1}, hrud.singleton_mem y.2⟩, ⟨{y.1, z.1}, hrud.upair_mem y.2 z.2⟩,
+    refine ⟨⟨{y.val}, hrud.singleton_mem y.property⟩, ⟨{y.val, z.val}, hrud.upair_mem y.property
+        z.property⟩,
       fun w ↦ ZFSet.mem_singleton, fun w ↦ ZFSet.mem_pair, fun w ↦ ?_⟩
     rw [hp_eq, ZFSet.pair, ZFSet.mem_pair]
 
@@ -525,7 +596,7 @@ private lemma realize_substSetToClass {M : ZFClass.{u}} {n m : ℕ}
     (σ : Fin n → Language.set.Term (M ⊕ Fin m)) (xs : Fin m → M) :
     (substSetToClass φ σ).Realize id xs ↔
       φ.Realize Empty.elim (fun i ↦
-        (⟨((σ i).realize (Sum.elim id xs)).1, ((σ i).realize (Sum.elim id xs)).2⟩ :
+        (⟨((σ i).realize (Sum.elim id xs)).val, ((σ i).realize (Sum.elim id xs)).property⟩ :
           ZFSet.classSubstructure (M : Set ZFSet.{u}))) := by
   simp only [substSetToClass, FirstOrder.SetTheory.realize_substBoundL,
     FirstOrder.SetTheory.realize_liftEmptyBFL]
@@ -546,129 +617,133 @@ theorem IsInnerModelZFC.models_zfcTheory {M : ZFClass.{u}} (hM : M.IsInnerModelZ
   rcases hax with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) | ⟨k, φ, rfl⟩ | ⟨k, φ, rfl⟩
   · rw [realize_zfcExtensionality_iff]
     intro x y hxy
-    exact Subtype.ext (ZFSet.ext fun z ↦ ⟨fun hzx ↦ (hxy ⟨z, htr.mem_of_mem x.2 hzx⟩).1 hzx,
-      fun hzy ↦ (hxy ⟨z, htr.mem_of_mem y.2 hzy⟩).2 hzy⟩)
+    exact Subtype.ext (ZFSet.ext fun z ↦ ⟨fun hzx ↦ (hxy ⟨z, htr.mem_of_mem x.property hzx⟩).1 hzx,
+      fun hzy ↦ (hxy ⟨z, htr.mem_of_mem y.property hzy⟩).2 hzy⟩)
   · rw [realize_zfcEmptySet_iff]
-    exact ⟨⟨∅, hrud.empty_mem⟩, fun y hy ↦ ZFSet.notMem_empty y.1 hy⟩
+    exact ⟨⟨∅, hrud.empty_mem⟩, fun y hy ↦ ZFSet.notMem_empty y.val hy⟩
   · rw [realize_zfcPairing_iff]
     intro x y
-    refine ⟨⟨{x.1, y.1}, hrud.upair_mem x.2 y.2⟩, fun z ↦ ?_⟩
+    refine ⟨⟨{x.val, y.val}, hrud.upair_mem x.property y.property⟩, fun z ↦ ?_⟩
     simp only [ZFSet.relMap_substructure_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one,
       ZFSet.mem_pair, Subtype.ext_iff]
   · rw [realize_zfcUnion_iff]
     intro x
-    refine ⟨⟨x.1.sUnion, hrud.sUnion_mem x.2⟩, fun z ↦ ?_⟩
+    refine ⟨⟨x.val.sUnion, hrud.sUnion_mem x.property⟩, fun z ↦ ?_⟩
     simp only [ZFSet.relMap_substructure_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one,
       ZFSet.mem_sUnion]
-    exact ⟨fun ⟨y, hyx, hzy⟩ ↦ ⟨⟨y, htr.mem_of_mem x.2 hyx⟩, hyx, hzy⟩,
-      fun ⟨y, hyx, hzy⟩ ↦ ⟨y.1, hyx, hzy⟩⟩
+    exact ⟨fun ⟨y, hyx, hzy⟩ ↦ ⟨⟨y, htr.mem_of_mem x.property hyx⟩, hyx, hzy⟩,
+      fun ⟨y, hyx, hzy⟩ ↦ ⟨y.val, hyx, hzy⟩⟩
   · rw [realize_zfcFoundation_iff]
     intro x ⟨y₀, hy₀⟩
     rw [ZFSet.relMap_substructure_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one] at hy₀
-    obtain ⟨y, hyx, hymin⟩ := ZFSet.mem_wf.has_min {z : ZFSet.{u} | z ∈ x.1} ⟨y₀.1, hy₀⟩
-    refine ⟨⟨y, htr.mem_of_mem x.2 hyx⟩, hyx, fun z hzy hzx ↦ ?_⟩
+    obtain ⟨y, hyx, hymin⟩ := ZFSet.mem_wf.has_min {z : ZFSet.{u} | z ∈ x.val} ⟨y₀.val, hy₀⟩
+    refine ⟨⟨y, htr.mem_of_mem x.property hyx⟩, hyx, fun z hzy hzx ↦ ?_⟩
     rw [ZFSet.relMap_substructure_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one] at hzy hzx
     exact hymin z hzx hzy
   · rw [realize_zfcPowerset_iff]
     intro x
-    refine ⟨⟨x.1.powerset.sep (· ∈ M), hM.isInnerModel.satisfiesPowerset x.1 x.2⟩, fun z ↦ ?_⟩
+    refine ⟨⟨x.val.powerset.sep
+        (· ∈ M), hM.isInnerModel.satisfiesPowerset x.val x.property⟩, fun z ↦ ?_⟩
     simp only [ZFSet.relMap_substructure_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one,
       ZFSet.mem_sep, ZFSet.mem_powerset]
     exact ⟨fun hsub w hwz ↦ hsub.1 hwz,
-      fun hsub ↦ ⟨fun w hwz ↦ hsub ⟨w, htr.mem_of_mem z.2 hwz⟩ hwz, z.2⟩⟩
+      fun hsub ↦ ⟨fun w hwz ↦ hsub ⟨w, htr.mem_of_mem z.property hwz⟩ hwz, z.property⟩⟩
   · rw [realize_zfcInfinity_iff]
     refine ⟨⟨ZFSet.omega, hrud.omega_mem⟩, ⟨⟨∅, hrud.empty_mem⟩, ZFSet.omega_zero,
-      fun z hz ↦ ZFSet.notMem_empty z.1 hz⟩, fun x hx ↦ ?_⟩
-    refine ⟨⟨insert x.1 x.1, hrud.succ_mem x.2⟩, ZFSet.omega_succ hx, fun z ↦ ?_⟩
+      fun z hz ↦ ZFSet.notMem_empty z.val hz⟩, fun x hx ↦ ?_⟩
+    refine ⟨⟨insert x.val x.val, hrud.succ_mem x.property⟩, ZFSet.omega_succ hx, fun z ↦ ?_⟩
     simp only [ZFSet.relMap_substructure_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one,
       ZFSet.mem_insert_iff, Subtype.ext_iff, or_comm]
   · rw [realize_zfcChoice_iff]
     intro x hx
-    have h0 : (∅ : ZFSet.{u}) ∉ x.1 := fun h0x ↦
-      let ⟨z, hz⟩ := hx ⟨∅, htr.mem_of_mem x.2 h0x⟩ h0x; ZFSet.notMem_empty z.1 hz
-    obtain ⟨c, hcM, hcFunc, hcSub⟩ := hM.satisfiesChoice x.1 x.2 h0
+    have h0 : (∅ : ZFSet.{u}) ∉ x.val := fun h0x ↦
+      let ⟨z, hz⟩ := hx ⟨∅, htr.mem_of_mem x.property h0x⟩ h0x; ZFSet.notMem_empty z.val hz
+    obtain ⟨c, hcM, hcFunc, hcSub⟩ := hM.satisfiesChoice x.val x.property h0
     refine ⟨⟨c, hcM⟩, fun p hp ↦ ?_, fun y hy ↦ ?_, fun y z₁ z₂ p₁ p₂ hp₁ hp₂ h1' h2' ↦ ?_⟩
     · rw [ZFSet.relMap_substructure_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one] at hp
       obtain ⟨y, hyx, z, _, hpeq⟩ := ZFSet.mem_prod.mp (hcFunc.1 hp)
-      have hyM : y ∈ M := htr.mem_of_mem x.2 hyx
+      have hyM : y ∈ M := htr.mem_of_mem x.property hyx
       have hzy : z ∈ y := hcSub y hyx z (hpeq ▸ hp)
       have hzM : z ∈ M := htr.mem_of_mem hyM hzy
       exact ⟨⟨y, hyM⟩, hyx, ⟨z, hzM⟩, hzy,
         (realize_zfcPairFormula_classSubstructure_iff htr hrud ⟨y, hyM⟩ ⟨z, hzM⟩ p).2 hpeq⟩
     · rw [ZFSet.relMap_substructure_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one] at hy
-      obtain ⟨z, hpz, _⟩ := hcFunc.2 y.1 hy
-      have hzy : z ∈ y.1 := hcSub y.1 hy z hpz
-      have hzM : z ∈ M := htr.mem_of_mem y.2 hzy
-      have hpM : ZFSet.pair y.1 z ∈ M := htr.mem_of_mem hcM hpz
-      exact ⟨⟨z, hzM⟩, hzy, ⟨ZFSet.pair y.1 z, hpM⟩, hpz,
+      obtain ⟨z, hpz, _⟩ := hcFunc.2 y.val hy
+      have hzy : z ∈ y.val := hcSub y.val hy z hpz
+      have hzM : z ∈ M := htr.mem_of_mem y.property hzy
+      have hpM : ZFSet.pair y.val z ∈ M := htr.mem_of_mem hcM hpz
+      exact ⟨⟨z, hzM⟩, hzy, ⟨ZFSet.pair y.val z, hpM⟩, hpz,
         (realize_zfcPairFormula_classSubstructure_iff htr hrud y ⟨z, hzM⟩
-          ⟨ZFSet.pair y.1 z, hpM⟩).2 rfl⟩
+          ⟨ZFSet.pair y.val z, hpM⟩).2 rfl⟩
     · rw [ZFSet.relMap_substructure_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one] at hp₁ hp₂
       have hp₁_eq := (realize_zfcPairFormula_classSubstructure_iff htr hrud y z₁ p₁).1 h1'
       have hp₂_eq := (realize_zfcPairFormula_classSubstructure_iff htr hrud y z₂ p₂).1 h2'
-      have hyx : y.1 ∈ x.1 := (ZFSet.pair_mem_prod.mp (hcFunc.1 (hp₁_eq ▸ hp₁))).1
-      exact Subtype.ext ((hcFunc.2 y.1 hyx).unique (hp₁_eq ▸ hp₁) (hp₂_eq ▸ hp₂))
+      have hyx : y.val ∈ x.val := (ZFSet.pair_mem_prod.mp (hcFunc.1 (hp₁_eq ▸ hp₁))).1
+      exact Subtype.ext ((hcFunc.2 y.val hyx).unique (hp₁_eq ▸ hp₁) (hp₂_eq ▸ hp₂))
   · rw [realize_zfcSeparationSentence_iff]
     intro p a
     let σ : Fin (k + 2) → Language.set.Term (M ⊕ Fin 1) :=
-      Fin.snoc (Fin.snoc (fun i : Fin k ↦ Term.var (.inl ⟨(p i).1, (p i).2⟩))
-        (Term.var (.inl ⟨a.1, a.2⟩))) (Term.var (.inr 0))
+      Fin.snoc (Fin.snoc (fun i : Fin k ↦ Term.var (.inl ⟨(p i).val, (p i).property⟩))
+        (Term.var (.inl ⟨a.val, a.property⟩))) (Term.var (.inr 0))
     let ψ := substSetToClass φ σ
     have hψ : ∀ z : ZFSet.classSubstructure (M : Set ZFSet.{u}),
-        ψ.Realize id ![⟨z.1, z.2⟩] ↔ φ.Realize Empty.elim (Fin.snoc (Fin.snoc p a) z) := by
+        ψ.Realize id ![⟨z.val, z.property⟩] ↔ φ.Realize Empty.elim (Fin.snoc (Fin.snoc p a) z) := by
       intro z
-      refine (realize_substSetToClass φ σ ![⟨z.1, z.2⟩]).trans (iff_of_eq (congrArg _ ?_))
+      refine (realize_substSetToClass φ σ ![⟨z.val, z.property⟩]).trans (iff_of_eq (congrArg _ ?_))
       ext i
       refine Fin.lastCases (by simp [σ]) (fun j ↦ Fin.lastCases (by simp [σ]) (fun r ↦ ?_) j) i
       simp [σ, Fin.snoc_castSucc]
-    refine ⟨⟨_, hcomp.sep_boundedFormula_mem a.2 ψ⟩, fun z ↦ ?_⟩
+    refine ⟨⟨_, hcomp.sep_boundedFormula_mem a.property ψ⟩, fun z ↦ ?_⟩
     simp only [ZFSet.relMap_substructure_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one,
       ZFSet.mem_sep]
-    exact ⟨fun ⟨hza, _, hzψ⟩ ↦ ⟨hza, (hψ z).1 hzψ⟩, fun ⟨hza, hzφ⟩ ↦ ⟨hza, z.2, (hψ z).2 hzφ⟩⟩
+    exact ⟨fun ⟨hza, _, hzψ⟩ ↦ ⟨hza, (hψ z).1 hzψ⟩, fun ⟨hza, hzφ⟩ ↦ ⟨hza, z.property,
+        (hψ z).2 hzφ⟩⟩
   · rw [realize_zfcReplacementSentence_iff]
     intro p a huniq
     let σ : Fin (k + 3) → Language.set.Term (M ⊕ Fin 2) :=
-      Fin.snoc (Fin.snoc (Fin.snoc (fun i : Fin k ↦ Term.var (.inl ⟨(p i).1, (p i).2⟩))
-        (Term.var (.inl ⟨a.1, a.2⟩))) (Term.var (.inr 0))) (Term.var (.inr 1))
+      Fin.snoc (Fin.snoc (Fin.snoc (fun i : Fin k ↦ Term.var (.inl ⟨(p i).val, (p i).property⟩))
+        (Term.var (.inl ⟨a.val, a.property⟩))) (Term.var (.inr 0))) (Term.var (.inr 1))
     let ψ₂ := substSetToClass φ σ
     have hψ₂ : ∀ x y : ZFSet.classSubstructure (M : Set ZFSet.{u}),
-        ψ₂.Realize id ![⟨x.1, x.2⟩, ⟨y.1, y.2⟩] ↔
+        ψ₂.Realize id ![⟨x.val, x.property⟩, ⟨y.val, y.property⟩] ↔
           φ.Realize Empty.elim (Fin.snoc (Fin.snoc (Fin.snoc p a) x) y) := by
       intro x y
-      refine (realize_substSetToClass φ σ ![⟨x.1, x.2⟩, ⟨y.1, y.2⟩]).trans
+      refine (realize_substSetToClass φ σ ![⟨x.val, x.property⟩, ⟨y.val, y.property⟩]).trans
         (iff_of_eq (congrArg _ ?_))
       ext i
       refine Fin.lastCases (by simp [σ]) (fun j ↦ Fin.lastCases (by simp [σ])
         (fun r ↦ Fin.lastCases (by simp [σ]) (fun q ↦ ?_) r) j) i
       simp [σ, Fin.snoc_castSucc]
-    let a' : ZFSet.{u} := a.1.sep (fun z ↦ ∃ hz : z ∈ M, ψ₂.ex.Realize id ![⟨z, hz⟩])
-    have ha'M : a' ∈ M := hcomp.sep_boundedFormula_mem a.2 ψ₂.ex
-    have hdom : ∀ x : M, x.1 ∈ a' → ∃! y : M, ψ₂.Realize id ![x, y] := by
+    let a' : ZFSet.{u} := a.val.sep (fun z ↦ ∃ hz : z ∈ M, ψ₂.ex.Realize id ![⟨z, hz⟩])
+    have ha'M : a' ∈ M := hcomp.sep_boundedFormula_mem a.property ψ₂.ex
+    have hdom : ∀ x : M, x.val ∈ a' → ∃! y : M, ψ₂.Realize id ![x, y] := by
       intro x hx
       obtain ⟨hxa, _, hex⟩ := ZFSet.mem_sep.mp hx
       rw [BoundedFormula.realize_ex] at hex
       obtain ⟨y, hy⟩ := hex
       rw [show Fin.snoc ![x] y = ![x, y] from funext (Fin.forall_fin_two.mpr ⟨rfl, rfl⟩)] at hy
       refine ⟨y, hy, fun y' hy' ↦ ?_⟩
-      exact Subtype.ext (congrArg Subtype.val (huniq ⟨x.1, x.2⟩ hxa ⟨y'.1, y'.2⟩ ⟨y.1, y.2⟩
-        ((hψ₂ ⟨x.1, x.2⟩ ⟨y'.1, y'.2⟩).1 hy') ((hψ₂ ⟨x.1, x.2⟩ ⟨y.1, y.2⟩).1 hy)))
+      exact Subtype.ext (congrArg Subtype.val
+          (huniq ⟨x.val, x.property⟩ hxa ⟨y'.val, y'.property⟩ ⟨y.val, y.property⟩
+        ((hψ₂ ⟨x.val, x.property⟩ ⟨y'.val, y'.property⟩).1 hy')
+            ((hψ₂ ⟨x.val, x.property⟩ ⟨y.val, y.property⟩).1 hy)))
     obtain ⟨b, hbM, hb⟩ := satisfiesReplacement_iff_boundedFormula.mp
       hM.isInnerModel.satisfiesReplacement a' ha'M ψ₂ hdom
     refine ⟨⟨b, hbM⟩, fun y ↦ ?_⟩
     simp only [ZFSet.relMap_substructure_memSymb, Matrix.cons_val_zero, Matrix.cons_val_one,
-      hb y.1]
+      hb y.val]
     constructor
     · rintro ⟨_, x, hxa', hxy⟩
       obtain ⟨hxa, _, _⟩ := ZFSet.mem_sep.mp hxa'
-      exact ⟨⟨x.1, x.2⟩, hxa, (hψ₂ ⟨x.1, x.2⟩ y).1 hxy⟩
+      exact ⟨⟨x.val, x.property⟩, hxa, (hψ₂ ⟨x.val, x.property⟩ y).1 hxy⟩
     · rintro ⟨x, hxa, hxy⟩
-      have hxy' : ψ₂.Realize id ![⟨x.1, x.2⟩, ⟨y.1, y.2⟩] := (hψ₂ x y).2 hxy
-      have hex : ψ₂.ex.Realize id ![(⟨x.1, x.2⟩ : M)] := by
+      have hxy' : ψ₂.Realize id ![⟨x.val, x.property⟩, ⟨y.val, y.property⟩] := (hψ₂ x y).2 hxy
+      have hex : ψ₂.ex.Realize id ![(⟨x.val, x.property⟩ : M)] := by
         rw [BoundedFormula.realize_ex]
-        refine ⟨(⟨y.1, y.2⟩ : M), ?_⟩
+        refine ⟨(⟨y.val, y.property⟩ : M), ?_⟩
         convert hxy' using 2
         exact funext (Fin.forall_fin_two.mpr ⟨rfl, rfl⟩)
-      exact ⟨y.2, ⟨x.1, x.2⟩, ZFSet.mem_sep.mpr ⟨hxa, x.2, hex⟩, hxy'⟩
+      exact ⟨y.property, ⟨x.val, x.property⟩, ZFSet.mem_sep.mpr ⟨hxa, x.property, hex⟩, hxy'⟩
 
 end ZFClass
 
@@ -680,10 +755,10 @@ private lemma realize_phiGlobalWL_classSubstructure_iff
     (x y : ZFSet.classSubstructure (ZFSet.constructibleClass.{u} : Set ZFSet.{u})) :
     (setToSetTheory.onBoundedFormula ZFSet.phiGlobalWL.{u}).Realize Empty.elim ![x, y] ↔
       ZFSet.phiGlobalWL.{u}.Realize Empty.elim
-        ![(⟨x.1, x.2⟩ : ZFSet.constructibleClass.{u}), ⟨y.1, y.2⟩] := by
+        ![(⟨x.val, x.property⟩ : ZFSet.constructibleClass.{u}), ⟨y.val, y.property⟩] := by
   have h := realize_onBoundedFormula_setToSetTheory_classSubstructure
     ZFSet.constructibleClass.{u} ZFSet.phiGlobalWL.{u} Empty.elim
-    ![(⟨x.1, x.2⟩ : ZFSet.constructibleClass.{u}), ⟨y.1, y.2⟩]
+    ![(⟨x.val, x.property⟩ : ZFSet.constructibleClass.{u}), ⟨y.val, y.property⟩]
   convert h using 2
   exact funext (Fin.forall_fin_two.mpr ⟨rfl, rfl⟩)
 
@@ -692,7 +767,7 @@ private lemma isWellOrder_phiGlobalWL_classSubstructure :
       (fun x y ↦
         (setToSetTheory.onBoundedFormula ZFSet.phiGlobalWL.{u}).Realize Empty.elim ![x, y]) := by
   let f : ZFSet.classSubstructure (ZFSet.constructibleClass.{u} : Set ZFSet.{u}) →
-      ZFSet.constructibleClass.{u} := fun x ↦ ⟨x.1, x.2⟩
+      ZFSet.constructibleClass.{u} := fun x ↦ ⟨x.val, x.property⟩
   have hfinj : Function.Injective f := fun _ _ h ↦ Subtype.ext (congrArg Subtype.val h)
   have hwo := ZFSet.isWellOrder_phiGlobalWL_constructibleClass.{u}
   refine @IsWellOrder.mk _ _ ⟨fun x y hxy hyx ↦ ?_⟩
@@ -781,6 +856,11 @@ namespace ZFC
 theorem zfcTheory_isSatisfiable : zfcTheory.IsSatisfiable := by
   obtain ⟨M, _, _, _, hMne, hMzfc, _⟩ := exists_countable_zfc_model_with_wellOrder.{0}
   exact Theory.Model.isSatisfiable M
+
+/-- Syntactic consistency of `FirstOrder.SetTheory.ZFC.zfcTheory` (`¬ zfcTheory.Provable ⊥`). -/
+theorem not_provable_bot_zfcTheory :
+    ¬ zfcTheory.Provable (⊥ : Language.setTheory.Sentence) :=
+  (Theory.isSatisfiable_iff_not_provable_bot zfcTheory).mp zfcTheory_isSatisfiable
 
 end ZFC
 

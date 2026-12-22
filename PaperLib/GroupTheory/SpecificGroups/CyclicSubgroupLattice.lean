@@ -59,6 +59,12 @@ All proofs proceed under standard Lean axioms.
   Theorem 7.
 * J. J. Rotman, *An Introduction to the Theory of Groups*, 4th ed., Graduate Texts in
   Mathematics **148**, Springer (1995), Theorem 2.20.
+
+## References
+
+* Kristen Mazur, Angelica M. Osorno, Constanze Roitzheim, Rekha Santhanam, Danika Van Niel, et
+  al., *Uniquely compatible transfer systems for cyclic groups of order $p^rq^s$*,
+  arXiv:2401.13523 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,22 +164,22 @@ end FiniteCyclic
 and the divisibility poset `({d : ℕ // d ∣ Nat.card G}, · ∣ ·)`. -/
 noncomputable def subgroupRelIsoDivisors (G : Type*) [Group G] [IsCyclic G] [Finite G] :
     ((· ≤ ·) : Subgroup G → Subgroup G → Prop) ≃r
-      (fun a b : {d : ℕ // d ∣ Nat.card G} ↦ a.1 ∣ b.1) where
+      (fun a b : {d : ℕ // d ∣ Nat.card G} ↦ a.val ∣ b.val) where
   toFun H := ⟨Nat.card H, H.card_subgroup_dvd_card⟩
-  invFun d := subgroupOfDvdNatCard d.2
+  invFun d := subgroupOfDvdNatCard d.property
   left_inv H := ((eq_subgroupOfDvdNatCard_iff H.card_subgroup_dvd_card).mpr rfl).symm
-  right_inv d := Subtype.ext (natCard_subgroupOfDvdNatCard d.2)
+  right_inv d := Subtype.ext (natCard_subgroupOfDvdNatCard d.property)
   map_rel_iff' := subgroup_le_iff_natCard_dvd.symm
 
 /-- Evaluating `subgroupRelIsoDivisors G` on a subgroup `H` yields `Nat.card H`. -/
 @[simp] theorem subgroupRelIsoDivisors_apply_coe {G : Type*} [Group G] [IsCyclic G] [Finite G]
-    (H : Subgroup G) : (subgroupRelIsoDivisors G H).1 = Nat.card H := by rfl
+    (H : Subgroup G) : (subgroupRelIsoDivisors G H).val = Nat.card H := by rfl
 
 /-- Evaluating `(subgroupRelIsoDivisors G).symm` on a divisor `d` yields
 `subgroupOfDvdNatCard d.2`. -/
 @[simp] theorem subgroupRelIsoDivisors_symm_apply {G : Type*} [Group G] [IsCyclic G] [Finite G]
     (d : {d : ℕ // d ∣ Nat.card G}) :
-    (subgroupRelIsoDivisors G).symm d = subgroupOfDvdNatCard d.2 := by rfl
+    (subgroupRelIsoDivisors G).symm d = subgroupOfDvdNatCard d.property := by rfl
 
 /-! ### 2. Prime-Power Cyclic Groups -/
 
@@ -191,7 +197,7 @@ variable {G : Type*} [Group G] [IsCyclic G] {p n : ℕ}
 private noncomputable def finToSubgroupPrimePow (hp : p.Prime) (hG : Nat.card G = p ^ n)
     (i : Fin (n + 1)) : Subgroup G :=
   have : Finite G := finite_of_natCard_eq_prime_pow hp hG
-  subgroupOfDvdNatCard (hG.symm ▸ pow_dvd_pow p (Nat.lt_succ_iff.mp i.2))
+  subgroupOfDvdNatCard (hG.symm ▸ pow_dvd_pow p (Nat.lt_succ_iff.mp i.isLt))
 
 private lemma finToSubgroupPrimePow_le_iff (hp : p.Prime) (hG : Nat.card G = p ^ n)
     {i j : Fin (n + 1)} :
@@ -311,7 +317,7 @@ private noncomputable def finProdToSubgroup (hp : p.Prime) (hq : q.Prime)
     (hG : Nat.card G = p ^ r * q ^ s) (v : Fin (r + 1) × Fin (s + 1)) : Subgroup G :=
   have : Finite G := finite_of_natCard_eq_prime_pow_mul hp hq hG
   subgroupOfDvdNatCard (hG.symm ▸ mul_dvd_mul
-    (pow_dvd_pow p (Nat.lt_succ_iff.mp v.1.2)) (pow_dvd_pow q (Nat.lt_succ_iff.mp v.2.2)))
+    (pow_dvd_pow p (Nat.lt_succ_iff.mp v.1.isLt)) (pow_dvd_pow q (Nat.lt_succ_iff.mp v.2.isLt)))
 
 private lemma finProdToSubgroup_le_iff (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q)
     (hG : Nat.card G = p ^ r * q ^ s) {u v : Fin (r + 1) × Fin (s + 1)} :
@@ -424,7 +430,7 @@ theorem subgroupOrderIsoFinProd_snd_eq_zero_iff (hp : p.Prime) (hq : q.Prime) (h
     (hG : Nat.card G = p ^ r * q ^ s) {H : Subgroup G} :
     (subgroupOrderIsoFinProd hp hq hpq hG H).2 = 0 ↔ ∃ i ≤ r, Nat.card H = p ^ i := by
   refine ⟨fun h2 ↦ ⟨(subgroupOrderIsoFinProd hp hq hpq hG H).1,
-    Nat.lt_succ_iff.mp (subgroupOrderIsoFinProd hp hq hpq hG H).1.2,
+    Nat.lt_succ_iff.mp (subgroupOrderIsoFinProd hp hq hpq hG H).1.isLt,
     by simpa [h2] using (pow_mul_pow_subgroupOrderIsoFinProd hp hq hpq hG H).symm⟩, ?_⟩
   rintro ⟨i, hi, hcard⟩
   have hv : subgroupOrderIsoFinProd hp hq hpq hG H = (⟨i, Nat.lt_succ_of_le hi⟩, 0) := by
@@ -438,7 +444,7 @@ theorem subgroupOrderIsoFinProd_fst_eq_zero_iff (hp : p.Prime) (hq : q.Prime) (h
     (hG : Nat.card G = p ^ r * q ^ s) {H : Subgroup G} :
     (subgroupOrderIsoFinProd hp hq hpq hG H).1 = 0 ↔ ∃ j ≤ s, Nat.card H = q ^ j := by
   refine ⟨fun h1 ↦ ⟨(subgroupOrderIsoFinProd hp hq hpq hG H).2,
-    Nat.lt_succ_iff.mp (subgroupOrderIsoFinProd hp hq hpq hG H).2.2,
+    Nat.lt_succ_iff.mp (subgroupOrderIsoFinProd hp hq hpq hG H).2.isLt,
     by simpa [h1] using (pow_mul_pow_subgroupOrderIsoFinProd hp hq hpq hG H).symm⟩, ?_⟩
   rintro ⟨j, hj, hcard⟩
   have hv : subgroupOrderIsoFinProd hp hq hpq hG H = (0, ⟨j, Nat.lt_succ_of_le hj⟩) := by

@@ -7,7 +7,7 @@ module
 public import PaperLib.Optimization.VariationalAnalysis.LimitingSubdiff
 public import Mathlib.Analysis.Normed.Module.WeakDual
 
-import PaperLib.Analysis.Convex.FenchelRockafellar
+import PaperLib.Optimization.Convex.FenchelRockafellar
 import Mathlib.Analysis.Normed.Lp.lpSpace
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -608,7 +608,7 @@ private lemma tendsto_norm_zero_of_weakDual_tendsto_zero [FiniteDimensional ℝ 
   refine squeeze_zero (fun n ↦ norm_nonneg (η n)) hbound (tendsto_finset_sum_zero Finset.univ ?_)
   intro i _
   have hev : Tendsto (fun n ↦ η n (b i)) atTop (𝓝 0) :=
-    ((WeakDual.eval_continuous (b i)).tendsto (0 : WeakDual ℝ X)).comp hη
+    WeakDual.tendsto_iff_forall_eval_tendsto.1 hη (b i)
   simpa using hev.norm.const_mul ‖T‖
 
 /-- Every subset `S` of a finite-dimensional real normed space is SNC at every `xBar ∈ S`. -/
@@ -771,7 +771,7 @@ theorem isSNECAtReal_of_lipschitzOnWith {f : X → ℝ} {K : ℝ≥0} {s : Set X
   rw [isSNECAtReal_iff, isSNCAt_iff]
   refine ⟨by simp, fun u ε η _ hε hu_epi hu hmem hweak ↦ ?_⟩
   have hα : Tendsto (fun n ↦ η n (0, 1)) atTop (𝓝 0) :=
-    ((WeakDual.eval_continuous ((0 : X), (1 : ℝ))).tendsto (0 : WeakDual ℝ (X × ℝ))).comp hweak
+    WeakDual.tendsto_iff_forall_eval_tendsto.1 hweak ((0 : X), (1 : ℝ))
   have hev : ∀ᶠ n in atTop, s ∈ 𝓝 (u n).1 :=
     ((continuous_fst.continuousAt.tendsto.comp hu).eventually (interior_mem_nhds.2 hs)).mono
       fun _ hn ↦ Filter.mem_of_superset (isOpen_interior.mem_nhds hn) interior_subset
@@ -862,11 +862,11 @@ private lemma global_ineq_of_mem_analyticEpsSubdiff_of_convex_epigraph {f : X �
     linarith
 
 /-- For a convex function `f : X → ℝ` continuous at `xBar`, `mordukhovichSubdiffReal f xBar`
-coincides with `TauCeti.subdifferential (evalPairing X) (fun x ↦ (f x : EReal)) xBar`. -/
+coincides with `TauCeti.subdifferential (topDualPairing ℝ X).flip (fun x ↦ (f x : EReal)) xBar`. -/
 theorem mordukhovichSubdiffReal_eq_subdifferential_of_convexOn {f : X → ℝ} {xBar : X}
     (hf_conv : ConvexOn ℝ univ f) (hf_cont : ContinuousAt f xBar) :
     mordukhovichSubdiffReal f xBar =
-      TauCeti.subdifferential (evalPairing X) (fun x ↦ (f x : EReal)) xBar := by
+      TauCeti.subdifferential (topDualPairing ℝ X).flip (fun x ↦ (f x : EReal)) xBar := by
   refine Subset.antisymm ?_ (Subset.trans subdifferential_subset_frechetSubdiff
     (frechetSubdiff_subset_mordukhovichSubdiff (fun x ↦ (f x : EReal)) xBar))
   have hepi : Convex ℝ (epigraphSet (fun x ↦ (f x : EReal))) := by
@@ -912,9 +912,9 @@ theorem mordukhovichSubdiffReal_eq_subdifferential_of_convexOn {f : X → ℝ} {
         (mul_le_mul_of_nonneg_right (by linarith) hv_pos.le)
   rw [TauCeti.mem_subdifferential_iff]
   refine ⟨EReal.coe_ne_bot _, EReal.coe_ne_top _, fun y ↦ ?_⟩
-  rw [evalPairing_apply, ← EReal.coe_add, EReal.coe_le_coe_iff]
+  rw [LinearMap.flip_apply, topDualPairing_apply, ← EReal.coe_add, EReal.coe_le_coe_iff]
   have h1 : Tendsto (fun n ↦ η n (y - xBar)) atTop (𝓝 (ξ (y - xBar))) :=
-    ((WeakDual.eval_continuous (y - xBar)).tendsto (WeakDual.toStrongDual.symm ξ)).comp hweak
+    WeakDual.tendsto_iff_forall_eval_tendsto.1 hweak (y - xBar)
   have h3 : Tendsto (fun n ↦ ε n * ‖y - u n‖) atTop (𝓝 0) := by
     simpa using hε.mul ((tendsto_const_nhds (x := y)).sub hu).norm
   have hlim : Tendsto (fun n ↦ f (u n) + η n (y - u n) - ε n * ‖y - u n‖) atTop
@@ -942,7 +942,7 @@ private lemma exists_opNorm_le_of_tendsto_weakDual [CompleteSpace X]
       (𝓝 (WeakDual.toStrongDual.symm ξ))) : ∃ C : ℝ, ∀ n : ℕ, ‖η n‖ ≤ C :=
   banach_steinhaus fun x ↦ by
     have hconv : Tendsto (fun n ↦ η n x) atTop (𝓝 (ξ x)) :=
-      ((WeakDual.eval_continuous x).tendsto (WeakDual.toStrongDual.symm ξ)).comp hweak
+      WeakDual.tendsto_iff_forall_eval_tendsto.1 hweak x
     obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 hconv 1 zero_lt_one
     refine ⟨max (‖ξ x‖ + 1) (Finset.sup' (Finset.range (N + 1)) (by simp) fun k ↦ ‖η k x‖),
       fun n ↦ ?_⟩
@@ -958,11 +958,11 @@ private lemma exists_opNorm_le_of_tendsto_weakDual [CompleteSpace X]
 
 /-- In a Banach space `X`, for an extended-real function `f : X → EReal` with convex epigraph that
 never takes `⊥` and is finite at `xBar`, `mordukhovichSubdiff f xBar` coincides with the convex
-subdifferential `TauCeti.subdifferential (evalPairing X) f xBar`. -/
+subdifferential `TauCeti.subdifferential (topDualPairing ℝ X).flip f xBar`. -/
 theorem mordukhovichSubdiff_eq_subdifferential_of_convex_epigraph [CompleteSpace X]
     {f : X → EReal} {xBar : X} (hf : Convex ℝ (epigraphSet f)) (hf_bot : ∀ x, f x ≠ ⊥)
     (hx_top : f xBar ≠ ⊤) :
-    mordukhovichSubdiff f xBar = TauCeti.subdifferential (evalPairing X) f xBar := by
+    mordukhovichSubdiff f xBar = TauCeti.subdifferential (topDualPairing ℝ X).flip f xBar := by
   refine Subset.antisymm ?_ (Subset.trans subdifferential_subset_frechetSubdiff
     (frechetSubdiff_subset_mordukhovichSubdiff f xBar))
   intro ξ hξ
@@ -972,12 +972,12 @@ theorem mordukhovichSubdiff_eq_subdifferential_of_convex_epigraph [CompleteSpace
   refine ⟨hf_bot xBar, hx_top, fun y ↦ ?_⟩
   rcases eq_or_ne (f y) ⊤ with hfy | hfy
   · rw [hfy]; exact le_top
-  · rw [evalPairing_apply, ← EReal.coe_toReal hx_top (hf_bot xBar),
+  · rw [LinearMap.flip_apply, topDualPairing_apply, ← EReal.coe_toReal hx_top (hf_bot xBar),
       ← EReal.coe_toReal hfy (hf_bot y), ← EReal.coe_add, EReal.coe_le_coe_iff]
     have hfu_real : Tendsto (fun n ↦ (f (u n)).toReal) atTop (𝓝 (f xBar).toReal) :=
       (EReal.tendsto_toReal hx_top (hf_bot xBar)).comp hfu
     have h1 : Tendsto (fun n ↦ η n (y - xBar)) atTop (𝓝 (ξ (y - xBar))) :=
-      ((WeakDual.eval_continuous (y - xBar)).tendsto (WeakDual.toStrongDual.symm ξ)).comp hweak
+      WeakDual.tendsto_iff_forall_eval_tendsto.1 hweak (y - xBar)
     have h3 : Tendsto (fun n ↦ ε n * ‖y - u n‖) atTop (𝓝 0) := by
       simpa using hε.mul ((tendsto_const_nhds (x := y)).sub hu).norm
     have hlim : Tendsto (fun n ↦ (f (u n)).toReal + η n (y - u n) - ε n * ‖y - u n‖) atTop
@@ -1014,9 +1014,6 @@ theorem _root_.Convex.isWeakStarNormallyRegularAt [CompleteSpace X] {S : Set X} 
     (hS : Convex ℝ S) (hx : xBar ∈ S) : IsWeakStarNormallyRegularAt S xBar :=
   ⟨hx, mordukhovichNormalCone_eq_frechetNormalCone_of_convex hS hx⟩
 
-private lemma evalPairing_eq_topDualPairing_flip :
-    evalPairing X = (topDualPairing ℝ X).flip := by ext x ξ; rfl
-
 /-- **Extended-real convex constrained global optimality equivalence** on a Banach space `X`: for
 `f : X → EReal` with convex epigraph never taking `⊥`, finite at `xBar ∈ S` and locally bounded
 above near a feasible point `x₀ ∈ S ∩ dom f`, and convex `S : Set X`, `IsMinOn f S xBar` iff
@@ -1024,20 +1021,25 @@ above near a feasible point `x₀ ∈ S ∩ dom f`, and convex `S : Set X`, `IsM
 theorem isMinOn_iff_zero_mem_mordukhovichSubdiff_add_normalCone_of_convex [CompleteSpace X]
     {f : X → EReal} {S : Set X} {xBar x₀ : X}
     (hf : Convex ℝ (epigraphSet f)) (hf_bot : ∀ x, f x ≠ ⊥) (hxBar_top : f xBar ≠ ⊤)
-    (hx₀S : x₀ ∈ S) (hx₀_top : f x₀ ≠ ⊤)
+    (hx₀S : x₀ ∈ S) (_hx₀_top : f x₀ ≠ ⊤)
     (hM : ∃ M : ℝ, ∀ᶠ w in 𝓝 x₀, f w ≤ (M : EReal))
     (hS : Convex ℝ S) (hxBar : xBar ∈ S) :
     IsMinOn f S xBar ↔
       (0 : StrongDual ℝ X) ∈ mordukhovichSubdiff f xBar + frechetNormalCone S xBar := by
-  rw [isMinOn_iff_zero_mem_subdifferential_add_charIndicator (evalPairing X) hxBar
+  rw [isMinOn_iff_zero_mem_subdifferential_add_charIndicator (topDualPairing ℝ X).flip hxBar
     (fun z _ ↦ hf_bot z) (hf_bot xBar) hxBar_top]
-  have hsum_comm : (fun z ↦ f z + charIndicator S z) = charIndicator S + f :=
+  have hsum_comm : (fun z ↦ f z + charIndicator S z) = fun z ↦ charIndicator S z + f z :=
     funext fun z ↦ add_comm _ _
-  rw [hsum_comm, evalPairing_eq_topDualPairing_flip,
-    TauCeti.subdifferential_add_eq (convex_epigraph_charIndicator_iff.2 hS) hf
-      (charIndicator_ne_bot S) hf_bot ⟨x₀, by simp [hx₀S], hx₀_top, hM⟩ xBar,
-    ← evalPairing_eq_topDualPairing_flip]
-  have hnormal : TauCeti.subdifferential (evalPairing X) (charIndicator S) xBar =
+  obtain ⟨M, hMU⟩ := hM
+  have hqual : TauCeti.HasFenchelQualification (charIndicator S) f
+      (ContinuousLinearMap.id ℝ X) :=
+    TauCeti.hasFenchelQualification_iff.2
+      ⟨charIndicator_ne_bot S, hf_bot, x₀, {w | f w ≤ (M : EReal)}, M, hMU, by simp [hx₀S],
+        fun _ hw ↦ hw⟩
+  have hadd := hqual.subdifferential_add_eq (convex_epigraph_charIndicator_iff.2 hS) hf xBar
+  rw [TauCeti.strongDualPairing_def] at hadd
+  rw [hsum_comm, hadd]
+  have hnormal : TauCeti.subdifferential (topDualPairing ℝ X).flip (charIndicator S) xBar =
       frechetNormalCone S xBar := by
     rw [← frechetSubdiff_eq_subdifferential_of_convex_epigraph
       (convex_epigraph_charIndicator_iff.2 hS)]
@@ -1072,14 +1074,21 @@ theorem isMinOn_iff_zero_mem_mordukhovichSubdiffReal_add_normalCone_of_convex
     (hS : Convex ℝ S) (hx : xBar ∈ S) :
     IsMinOn f S xBar ↔
       (0 : StrongDual ℝ X) ∈ mordukhovichSubdiffReal f xBar + frechetNormalCone S xBar := by
-  rw [isMinOn_coe_iff_zero_mem_subdifferential_add_charIndicator (evalPairing X) hx]
+  rw [isMinOn_coe_iff_zero_mem_subdifferential_add_charIndicator (topDualPairing ℝ X).flip hx]
   have hsum_comm : (fun z ↦ (f z : EReal) + charIndicator S z) =
       fun z ↦ charIndicator S z + (f z : EReal) := funext fun z ↦ add_comm _ _
-  rw [hsum_comm, evalPairing_eq_topDualPairing_flip,
-    TauCeti.subdifferential_add_coe_of_continuousAt (convex_epigraph_charIndicator_iff.2 hS)
-      (charIndicator_ne_bot S) (by simp [hx]) hf_conv hf_cont xBar,
-    ← evalPairing_eq_topDualPairing_flip]
-  have hnormal : TauCeti.subdifferential (evalPairing X) (charIndicator S) xBar =
+  have hepi : Convex ℝ {p : X × ℝ | (f p.1 : EReal) ≤ (p.2 : EReal)} := by
+    simpa [EReal.coe_le_coe_iff] using hf_conv.convex_epigraph
+  have hqual : TauCeti.HasFenchelQualification (charIndicator S) (fun z ↦ (f z : EReal))
+      (ContinuousLinearMap.id ℝ X) :=
+    TauCeti.hasFenchelQualification_iff.2
+      ⟨charIndicator_ne_bot S, fun _ ↦ EReal.coe_ne_bot _, xBar, {w | f w ≤ f xBar + 1}, f xBar + 1,
+        (hf_cont.eventually (Iio_mem_nhds (lt_add_one (f xBar)))).mono fun _ hw ↦ hw.le,
+        by simp [hx], fun _ hw ↦ EReal.coe_le_coe_iff.2 hw⟩
+  have hadd := hqual.subdifferential_add_eq (convex_epigraph_charIndicator_iff.2 hS) hepi xBar
+  rw [TauCeti.strongDualPairing_def] at hadd
+  rw [hsum_comm, hadd]
+  have hnormal : TauCeti.subdifferential (topDualPairing ℝ X).flip (charIndicator S) xBar =
       frechetNormalCone S xBar := by
     rw [← frechetSubdiff_eq_subdifferential_of_convex_epigraph
       (convex_epigraph_charIndicator_iff.2 hS)]
@@ -1204,7 +1213,7 @@ private lemma lp1_nontrivial : Nontrivial (lp (fun _ : ℕ ↦ ℝ) 1) :=
 private lemma tendsto_lp1_evalCLM_weakDual_zero :
     Tendsto (fun n : ℕ ↦ WeakDual.toStrongDual.symm
       (lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) 1 n)) atTop (𝓝 0) := by
-  rw [tendsto_iff_forall_eval_tendsto_topDualPairing]; intro x
+  rw [WeakDual.tendsto_iff_forall_eval_tendsto]; intro x
   change Tendsto (fun n : ℕ ↦ x n) atTop (𝓝 0)
   have hmem : Memℓp (x : ℕ → ℝ) 1 := lp.memℓp x
   rw [memℓp_gen_iff (by simp : (0 : ℝ) < (1 : ENNReal).toReal)] at hmem
@@ -1228,7 +1237,7 @@ theorem exists_nontrivial_not_isSNCAt :
   have hge1 : ∀ n, (1 : ℝ) ≤ ‖η n‖ := fun n ↦ by
     let e : X := lp.single 1 n (1 : ℝ)
     have h1 := (η n).le_opNorm e
-    rw [show η n e = 1 by change e n = 1; simp [e, lp.single_apply],
+    rw [show η n e = 1 by exact lp.single_apply_self (E := fun _ : ℕ ↦ ℝ) 1 n 1,
       show ‖e‖ = 1 by rw [lp.norm_single (by norm_num)]; simp, norm_one, mul_one] at h1
     exact h1
   linarith [ge_of_tendsto' hlim hge1]
@@ -1265,16 +1274,16 @@ theorem exists_nontrivial_not_isSNECAtReal :
         change (lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) 1 n) (p.1 - 0) = 0; rw [hp1, sub_zero, map_zero]]
       positivity
   have hweak : Tendsto (fun n ↦ WeakDual.toStrongDual.symm (η n)) atTop (𝓝 0) := by
-    rw [tendsto_iff_forall_eval_tendsto_topDualPairing]; intro p
+    rw [WeakDual.tendsto_iff_forall_eval_tendsto]; intro p
     change Tendsto (fun n : ℕ ↦ (p.1 : ℕ → ℝ) n) atTop (𝓝 0)
-    exact tendsto_iff_forall_eval_tendsto_topDualPairing.1 tendsto_lp1_evalCLM_weakDual_zero p.1
+    exact WeakDual.tendsto_iff_forall_eval_tendsto.1 tendsto_lp1_evalCLM_weakDual_zero p.1
   have hlim := hSNC.2 (fun _ ↦ (0, f 0)) (fun _ ↦ 0) η (fun _ ↦ le_rfl) tendsto_const_nhds
     (fun _ ↦ by simp) tendsto_const_nhds hmem hweak
   have hge1 : ∀ n, (1 : ℝ) ≤ ‖η n‖ := fun n ↦ by
     let e0 : X := lp.single 1 n (1 : ℝ)
     let e : X × ℝ := (e0, 0)
     have h1 := (η n).le_opNorm e
-    rw [show η n e = 1 by change e0 n = 1; simp [e0, lp.single_apply],
+    rw [show η n e = 1 by exact lp.single_apply_self (E := fun _ : ℕ ↦ ℝ) 1 n 1,
       show ‖e‖ = 1 by
         have hs : ‖e0‖ = 1 := by rw [lp.norm_single (by norm_num)]; simp
         simp [e, Prod.norm_def, hs], norm_one, mul_one] at h1

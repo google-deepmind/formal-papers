@@ -5,11 +5,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Combinatorics.EdgeConnectivity.SpanningTreePacking
-public import PaperLib.Combinatorics.SpectralGraph.BoxProduct
 public import PaperLib.Combinatorics.SpectralGraph.NormalizedLaplacian
 
 import Mathlib.Tactic.FinCases
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 
 /-!
 # Graph Volume, Edge Cheeger Constant, and Second Normalized Laplacian Eigenvalue
@@ -83,9 +82,7 @@ Cheeger inequality on finite simple graphs `SimpleGraph V`:
   `PaperLib.SimpleGraph.Connected.normLapSecondEigenvalue_pos`,
   `PaperLib.SimpleGraph.Connected.normLapSecondEigenvalue_mul_sum_degree_sq_le`,
   `PaperLib.SimpleGraph.Connected.exists_eigenfunction_normLapSecondEigenvalue`,
-  `PaperLib.SimpleGraph.eigenvalues₀_lapMatrix_second_eq_algebraicConnectivity`,
-  `PaperLib.SimpleGraph.normLapMatrix_eq_inv_smul_lapMatrix_of_regular`,
-  `PaperLib.SimpleGraph.IsRegularOfDegree.normLapSecondEigenvalue_eq_div`.
+  `PaperLib.SimpleGraph.normLapMatrix_eq_inv_smul_lapMatrix_of_regular`.
 - **Concrete witnesses**: `PaperLib.SimpleGraph.edgeCheegerConstant_top_fin_two`,
   `PaperLib.SimpleGraph.edgeCheegerConstant_bot_fin_two`,
   `PaperLib.SimpleGraph.normLapSecondEigenvalue_top_fin_two`,
@@ -105,6 +102,8 @@ Cheeger inequality on finite simple graphs `SimpleGraph V`:
   274–291, DOI 10.1016/0095-8956(89)90029-4.
 - B. Nica, *A Brief Introduction to Spectral Graph Theory*, EMS Textbooks in Mathematics,
   EMS Press, 2018, DOI 10.4171/188.
+* M. Rajesh Kannan, Rahul Roy, *On the $l_\infty$-analog of Algebraic Connectivity*,
+  arXiv:2507.22015 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -878,112 +877,6 @@ theorem Connected.exists_eigenfunction_normLapSecondEigenvalue {V : Type*} [Fint
       _ = normLapSecondEigenvalue G • fun v ↦ (G.degree v : ℝ) * f v := by
           congr 1; ext v; rw [sqrtDegMatrix_mulVec_apply, hy_deg v]
 
-/-- On any finite simple graph with `2 ≤ Fintype.card V`, the second-smallest eigenvalue of
-`G.lapMatrix ℝ` equals `G.algebraicConnectivity`. -/
-theorem eigenvalues₀_lapMatrix_second_eq_algebraicConnectivity {V : Type*} [Fintype V]
-    [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] (hV : 2 ≤ Fintype.card V) :
-    (G.isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨Fintype.card V - 2, by omega⟩ =
-      G.algebraicConnectivity := by
-  let n : ℕ := Fintype.card V
-  let ones : EuclideanSpace ℝ V := WithLp.toLp 2 (fun _ : V ↦ (1 : ℝ))
-  have hones_ne : ones ≠ 0 := fun h0 ↦ by
-    obtain ⟨v₀⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card V)
-    simpa [ones] using congrArg (fun z : EuclideanSpace ℝ V ↦ z v₀) h0
-  let u₀ : EuclideanSpace ℝ V := (Real.sqrt n)⁻¹ • ones
-  have hu₀_norm : ‖u₀‖ = 1 := by
-    have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
-    have hones_norm : ‖ones‖ = Real.sqrt n := by rw [EuclideanSpace.norm_eq]; simp [ones, n]
-    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _)),
-      hones_norm, inv_mul_cancel₀ (Real.sqrt_pos.mpr hn_pos).ne']
-  let W : Submodule ℝ (EuclideanSpace ℝ V) := (ℝ ∙ ones)ᗮ
-  let L : EuclideanSpace ℝ V →ₗ[ℝ] EuclideanSpace ℝ V := Matrix.toEuclideanLin (G.lapMatrix ℝ)
-  have hL_symm : L.IsSymmetric :=
-    Matrix.isSymmetric_toEuclideanLin_iff.mpr (G.isHermitian_lapMatrix ℝ)
-  have hL_ones : L ones = 0 := PiLp.ext fun v ↦ by
-    simpa [L, Matrix.toLpLin_apply, ones, Pi.one_def] using
-      congrFun (G.lapMatrix_mulVec_one_eq_zero ℝ) v
-  have hW_inv : ∀ v ∈ W, L v ∈ W := fun v hv ↦ by
-    rw [Submodule.mem_orthogonal_singleton_iff_inner_left] at hv ⊢
-    rw [hL_symm v ones, hL_ones, inner_zero_right]
-  let LW : W →ₗ[ℝ] W := L.restrict hW_inv
-  have hLW_symm : LW.IsSymmetric := hL_symm.restrict_invariant hW_inv
-  have hm : Module.finrank ℝ W = n - 1 := by
-    have hadd := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ ones)
-    rw [finrank_span_singleton hones_ne, finrank_euclideanSpace] at hadd
-    change 1 + Module.finrank ℝ W = n at hadd; omega
-  let bW := hLW_symm.eigenvectorBasis hm
-  let lamW := hLW_symm.eigenvalues hm
-  have hlamW_nn : ∀ j : Fin (n - 1), 0 ≤ lamW j := fun j ↦ by
-    have h1 : L (bW j : EuclideanSpace ℝ V) = lamW j • (bW j : EuclideanSpace ℝ V) :=
-      congrArg Subtype.val (hLW_symm.apply_eigenvectorBasis hm j)
-    have hinner : ⟪(bW j : EuclideanSpace ℝ V), L (bW j : EuclideanSpace ℝ V)⟫_ℝ = lamW j := by
-      rw [h1, inner_smul_right, real_inner_self_eq_norm_sq]
-      change lamW j * ‖bW j‖ ^ 2 = lamW j
-      rw [bW.orthonormal.1 j, one_pow, mul_one]
-    rw [← hinner, EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm]
-    simpa [L, Matrix.toLpLin_apply] using
-      (G.posSemidef_lapMatrix ℝ).dotProduct_mulVec_nonneg (⇑(bW j : EuclideanSpace ℝ V))
-  let B : Fin n → EuclideanSpace ℝ V := fun i ↦
-    if h : i.val < n - 1 then (bW ⟨i.val, h⟩ : EuclideanSpace ℝ V) else u₀
-  have hB_orth : Orthonormal ℝ B := by
-    rw [orthonormal_iff_ite]
-    intro i j
-    by_cases hi : i.val < n - 1 <;> by_cases hj : j.val < n - 1
-    · simp only [B, dite_eq_left hi, dite_eq_left hj]
-      have hsub : (⟨i.val, hi⟩ : Fin (n - 1)) = ⟨j.val, hj⟩ ↔ i = j := by simp [Fin.ext_iff]
-      simpa [hsub] using (orthonormal_iff_ite.mp bW.orthonormal) ⟨i.val, hi⟩ ⟨j.val, hj⟩
-    · have hij : i ≠ j := fun h ↦ hj (h ▸ hi)
-      simp only [B, dite_eq_left hi, dite_eq_right hj, hij, ↓reduceIte, u₀, inner_smul_right]
-      rw [Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bW ⟨i.val, hi⟩).2, mul_zero]
-    · have hij : i ≠ j := fun h ↦ hi (h ▸ hj)
-      simp only [B, dite_eq_right hi, dite_eq_left hj, hij, ↓reduceIte, u₀, inner_smul_left]
-      rw [real_inner_comm,
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bW ⟨j.val, hj⟩).2, mul_zero]
-    · have hij : i = j := Fin.ext (by omega)
-      subst hij
-      simp only [B, dite_eq_right hi, ↓reduceIte, real_inner_self_eq_norm_sq, hu₀_norm, one_pow]
-  let B_basis := basisOfLinearIndependentOfCardEqFinrank' B hB_orth.linearIndependent
-    (by simp [finrank_euclideanSpace, n])
-  let b := B_basis.toOrthonormalBasis (by simpa [B_basis] using hB_orth)
-  have hb_apply : ∀ i : Fin n, b i = B i := fun i ↦ by simp [b, B_basis]
-  let lam : Fin n → ℝ := fun i ↦ if h : i.val < n - 1 then lamW ⟨i.val, h⟩ else 0
-  have hlam_anti : Antitone lam := fun i j hij ↦ by
-    by_cases hj : j.val < n - 1
-    · have hi : i.val < n - 1 := lt_of_le_of_lt hij hj
-      simp only [lam, dite_eq_left hi, dite_eq_left hj]
-      exact hLW_symm.eigenvalues_antitone hm hij
-    · simp only [lam, dite_eq_right hj]
-      by_cases hi : i.val < n - 1
-      · simp only [dite_eq_left hi]; exact hlamW_nn _
-      · simp only [dite_eq_right hi, le_rfl]
-  have hb_L_eig : ∀ i : Fin n, L (b i) = lam i • b i := fun i ↦ by
-    rw [hb_apply]
-    by_cases hi : i.val < n - 1
-    · simp only [B, lam, dite_eq_left hi]
-      exact congrArg Subtype.val (hLW_symm.apply_eigenvectorBasis hm ⟨i.val, hi⟩)
-    · simp only [B, lam, dite_eq_right hi, u₀, map_smul, hL_ones, smul_zero, zero_smul]
-  have hb_eig : ∀ i : Fin n, G.lapMatrix ℝ *ᵥ ⇑(b i) = lam i • ⇑(b i) := fun i ↦ by
-    ext v; simpa [L, Matrix.toLpLin_apply] using congrArg (fun z : EuclideanSpace ℝ V ↦ z v)
-      (hb_L_eig i)
-  have heig_eq := hL_symm.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace b hlam_anti hb_L_eig
-  have hlap_val :
-      (G.isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨n - 2, by omega⟩ = lamW ⟨n - 2, by omega⟩ := by
-    have h1 := congrFun heig_eq ⟨n - 2, by omega⟩
-    change (G.isHermitian_lapMatrix ℝ).eigenvalues₀ ⟨n - 2, by omega⟩ = lam ⟨n - 2, by omega⟩ at h1
-    simpa [lam, show n - 2 < n - 1 by omega] using h1
-  have halg_val : G.algebraicConnectivity = lamW ⟨n - 2, by omega⟩ := by
-    refine G.algebraicConnectivity_eq_of_orthonormalBasis b lam ⟨n - 1, by omega⟩
-      (lamW ⟨n - 2, by omega⟩) hb_eig (c := (Real.sqrt n)⁻¹)
-      (fun x ↦ by rw [hb_apply]; simp [B, u₀, ones]) ?_
-      ⟨⟨n - 2, by omega⟩, by simp [Fin.ext_iff]; omega, by simp [lam, show n - 2 < n - 1 by omega]⟩
-    intro i hi
-    have hlt : i.val < n - 1 := by
-      have hne : i.val ≠ n - 1 := fun h ↦ hi (Fin.ext h)
-      have := i.isLt; omega
-    simp only [lam, dite_eq_left hlt]
-    exact hLW_symm.eigenvalues_antitone hm (by simp only [Fin.le_def]; omega)
-  exact hlap_val.trans halg_val.symm
-
 /-- On a `k`-regular graph with `1 ≤ k`, the normalized Laplacian equals `(1 / k) • G.lapMatrix ℝ`.
 -/
 theorem normLapMatrix_eq_inv_smul_lapMatrix_of_regular {V : Type*} [Fintype V] [DecidableEq V]
@@ -1002,38 +895,6 @@ theorem normLapMatrix_eq_inv_smul_lapMatrix_of_regular {V : Type*} [Fintype V] [
         Real.sqrt_mul_self hk_pos.le, div_eq_inv_mul]
     · rw [normLapMatrix_apply_of_ne_not_adj G huv hadj]
       simp [lapMatrix, degMatrix, huv, adjMatrix_apply, hadj]
-
-/-- For any `k`-regular graph with `2 ≤ Fintype.card V` and `1 ≤ k`, the second-smallest normalized
-Laplacian eigenvalue equals `G.algebraicConnectivity / k`. -/
-theorem IsRegularOfDegree.normLapSecondEigenvalue_eq_div {V : Type*} [Fintype V]
-    {G : SimpleGraph V} [G.LocallyFinite] {k : ℕ} (hreg : G.IsRegularOfDegree k)
-    (hV : 2 ≤ Fintype.card V) (hk : 1 ≤ k) :
-    normLapSecondEigenvalue G = G.algebraicConnectivity / (k : ℝ) := by
-  classical
-  have hmat : G.normLapMatrix = (1 / (k : ℝ)) • G.lapMatrix ℝ :=
-    normLapMatrix_eq_inv_smul_lapMatrix_of_regular (fun v ↦ by convert hreg.degree_eq v) hk
-  let hLap := G.isHermitian_lapMatrix ℝ
-  let hNorm := G.isHermitian_normLapMatrix
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))
-  let B := hLap.eigenvectorBasis.reindex e.symm
-  let lam : Fin (Fintype.card V) → ℝ := fun i ↦ (1 / (k : ℝ)) * hLap.eigenvalues₀ i
-  have hlam_anti : Antitone lam := fun _ _ hij ↦
-    mul_le_mul_of_nonneg_left (hLap.eigenvalues₀_antitone hij) (by positivity)
-  have hB_eig : ∀ i : Fin (Fintype.card V),
-      Matrix.toEuclideanLin G.normLapMatrix (B i) = lam i • B i := fun i ↦ by
-    apply PiLp.ext; intro v
-    have hev : G.lapMatrix ℝ *ᵥ ⇑(B i) = hLap.eigenvalues₀ i • ⇑(B i) := by
-      simpa [B, Matrix.IsHermitian.eigenvalues, e] using hLap.mulVec_eigenvectorBasis (e i)
-    have hmul : G.normLapMatrix *ᵥ ⇑(B i) = lam i • ⇑(B i) := by
-      rw [hmat, Matrix.smul_mulVec, hev, smul_smul]
-    simpa [Matrix.toLpLin_apply] using congrFun hmul v
-  have heig := (Matrix.isSymmetric_toEuclideanLin_iff.mpr hNorm).eigenvalues_eq_of_eigenbasis
-    finrank_euclideanSpace B hlam_anti hB_eig
-  rw [normLapSecondEigenvalue_def, dite_eq_left hV]
-  have h1 := congrFun heig ⟨Fintype.card V - 2, by omega⟩
-  change hNorm.eigenvalues₀ ⟨Fintype.card V - 2, by omega⟩ =
-    (1 / (k : ℝ)) * hLap.eigenvalues₀ ⟨Fintype.card V - 2, by omega⟩ at h1
-  rw [h1, eigenvalues₀_lapMatrix_second_eq_algebraicConnectivity G hV, one_div, div_eq_inv_mul]
 
 end SecondEigenvalue
 

@@ -44,6 +44,11 @@ $(\mathbb{Z}/2\mathbb{Z})[X]$.
   `Polynomial.instIsSteenrodAlgebraMonomialSubmodule`: the mod-$2$ polynomial Steenrod algebra on
   $(\mathbb{Z}/2\mathbb{Z})[X]$ and its $\mathrm{Sq}^1$ Adem relations
   `Polynomial.sq_one_sq_two_mul` and `Polynomial.sq_one_sq_two_mul_add_one`.
+
+## References
+
+* Patrick Orson, Mark Powell, *Mapping class groups of simply connected 4-manifolds with
+  boundary*, arXiv:2207.05986 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -99,19 +104,19 @@ theorem cartanTerm_of_gt (p q k i : ℕ) (x : A p) (y : A q) (hi : k < i) :
 
 /-- The `Fin (k + 1)`-indexed `i`-th Cartan summand `Sqⁱₚ(x) · Sqᵏ⁻ⁱ_q(y)` in `A (p + q + k)`. -/
 def cartanTermIdx (p q k : ℕ) (x : A p) (y : A q) (i : Fin (k + 1)) : A (p + q + k) :=
-  (by omega : (p + i.1) + (q + (k - i.1)) = p + q + k) ▸
-    GradedMonoid.GMul.mul (sq i.1 p x) (sq (k - i.1) q y)
+  (by omega : (p + i.val) + (q + (k - i.val)) = p + q + k) ▸
+    GradedMonoid.GMul.mul (sq i.val p x) (sq (k - i.val) q y)
 
 /-- Evaluation formula for `cartanTermIdx` at index `i : Fin (k + 1)`. -/
 @[simp, grind =]
 theorem cartanTermIdx_apply (p q k : ℕ) (x : A p) (y : A q) (i : Fin (k + 1)) :
-    cartanTermIdx p q k x y i = (by omega : (p + i.1) + (q + (k - i.1)) = p + q + k) ▸
-        GradedMonoid.GMul.mul (sq i.1 p x) (sq (k - i.1) q y) := rfl
+    cartanTermIdx p q k x y i = (by omega : (p + i.val) + (q + (k - i.val)) = p + q + k) ▸
+        GradedMonoid.GMul.mul (sq i.val p x) (sq (k - i.val) q y) := rfl
 
 /-- Evaluating `cartanTerm` at `(i : ℕ)` for `i : Fin (k + 1)` agrees with `cartanTermIdx`. -/
 theorem cartanTerm_coe_fin (p q k : ℕ) (x : A p) (y : A q) (i : Fin (k + 1)) :
-    cartanTerm p q k i.1 x y = cartanTermIdx p q k x y i :=
-  cartanTerm_of_le p q k i.1 x y (Nat.lt_succ_iff.mp i.2)
+    cartanTerm p q k i.val x y = cartanTermIdx p q k x y i :=
+  cartanTerm_of_le p q k i.val x y (Nat.lt_succ_iff.mp i.isLt)
 
 /-- Summing `cartanTerm` over `Finset.range (k + 1)` coincides with summing `cartanTermIdx` over
 `Finset.univ : Finset (Fin (k + 1))`. -/
@@ -216,12 +221,12 @@ variable {A : ℕ → Type u} [∀ n, AddCommMonoid (A n)] [SteenrodSquares A]
 `w_k(v) = ∑ i : Fin (k + 1), Sqⁱ_{k-i}(v_{k-i})`, transported termwise along `(k - i) + i = k`. -/
 def wuStiefelWhitney (v : ∀ m, A m) (k : ℕ) : A k :=
   ∑ i : Fin (k + 1),
-    (by omega : (k - i.1) + i.1 = k) ▸ sq i.1 (k - i.1) (v (k - i.1))
+    (by omega : (k - i.val) + i.val = k) ▸ sq i.val (k - i.val) (v (k - i.val))
 
 /-- Definitional unfolding of `wuStiefelWhitney`. -/
 theorem wuStiefelWhitney_def (v : ∀ m, A m) (k : ℕ) :
     wuStiefelWhitney v k = ∑ i : Fin (k + 1),
-        (by omega : (k - i.1) + i.1 = k) ▸ sq i.1 (k - i.1) (v (k - i.1)) := rfl
+        (by omega : (k - i.val) + i.val = k) ▸ sq i.val (k - i.val) (v (k - i.val)) := rfl
 
 /-- Evaluating `wuStiefelWhitney` on the zero graded sequence yields `0` in every degree `k`. -/
 @[simp, grind =]

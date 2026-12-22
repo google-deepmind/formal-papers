@@ -14,11 +14,14 @@ import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof
 import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicLocalization
 import PaperLib.Analysis.PDE.NonlinearParabolicRegularity.DiffQuotLinearization
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Holder.Algebra
 import TauCeti.Analysis.PDE.Parabolic.Holder.Bilinear
+import TauCeti.Analysis.PDE.Parabolic.Holder.Smooth
 
 /-!
 # First-Order Half-Space Tangential Difference-Quotient Bootstrap
@@ -57,9 +60,9 @@ private lemma base_hrhs_supp {α : ℝ≥0} {τ r_out : ℝ} (hτ : 0 < τ)
     (χ : EuclideanSpace ℝ (Fin n) → ℝ)
     (hχ_supp : tsupport χ ⊆ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_out)
     (w_χ : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
-    (hwχ_eq : ∀ p, w_χ p = χ p.1.space)
+    (hwχ_eq : ∀ p, w_χ p = χ p.val.space)
     (χ_hs : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
-    (hχhs_eq : ∀ p, χ_hs p = χ p.1.space)
+    (hχhs_eq : ∀ p, χ_hs p = χ p.val.space)
     (dχ_hs : Fin n → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (hdχ_hs : ∀ i p, dχ_hs i p = spatialFDerivL w_χ p (EuclideanSpace.single i 1))
     (ddχ_hs : Fin n → Fin n → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
@@ -107,7 +110,7 @@ private lemma base_hrhs_supp {α : ℝ≥0} {τ r_out : ℝ} (hτ : 0 < τ)
 private lemma base_huxx {α : ℝ≥0} (hα1 : α ≤ 1) {τ : ℝ} (hτ : 0 < τ)
     (χ : EuclideanSpace ℝ (Fin n) → ℝ)
     (w_χ dw u_h : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
-    (hwχ_eq : ∀ p, w_χ p = χ p.1.space)
+    (hwχ_eq : ∀ p, w_χ p = χ p.val.space)
     (hu_def : u_h = ContinuousLinearMap.compParabolicC2Holder₂
       (ContinuousLinearMap.mul ℝ ℝ) hα1 w_χ dw)
     (dχ_hs : Fin n → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
@@ -162,8 +165,9 @@ private lemma shift_mem_ball_of_closedBall {r_out r_cut r_mid r_hi h₀ h : ℝ}
     _ < r_hi := by linarith only [hrc1, hrc3, hh₀_3, hh_le]
 
 private lemma base_hpde_eq (hn : 0 < n) {α : ℝ≥0} (hα1 : α ≤ 1)
-    {F_ext : BootJetSpace n → ℝ} (hF_cd : ContDiff ℝ ∞ F_ext)
-    (hcont_fdv : ∀ v : BootJetSpace n, Continuous (fun q ↦ fderiv ℝ F_ext q v))
+    {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ} (hF_cd : ContDiff ℝ ∞ F_ext)
+    (hcont_fdv : ∀ v : EuclideanSpace ℝ (Fin n) × BootJet4 n,
+      Continuous (fun q ↦ fderiv ℝ F_ext q v))
     {τ : ℝ} (hτ : 0 < τ)
     {r_out r_cut r_mid r_hi h₀ : ℝ}
     (hrc1 : r_out < r_cut) (hrc2 : r_cut < r_mid) (hrc3 : r_mid < r_hi)
@@ -176,9 +180,9 @@ private lemma base_hpde_eq (hn : 0 < n) {α : ℝ≥0} (hα1 : α ≤ 1)
     (s : Fin n) (hs : s ≠ lastIdx hn) {h : ℝ} (hh_ne : h ≠ 0) (hh_le : |h| ≤ h₀)
     (χ : EuclideanSpace ℝ (Fin n) → ℝ)
     (w_χ : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
-    (hwχ_eq : ∀ p, w_χ p = χ p.1.space) (hwχ_dt : timeDerivL w_χ = 0)
+    (hwχ_eq : ∀ p, w_χ p = χ p.val.space) (hwχ_dt : timeDerivL w_χ = 0)
     (χ_hs : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
-    (hχhs_eq : ∀ p, χ_hs p = χ p.1.space)
+    (hχhs_eq : ∀ p, χ_hs p = χ p.val.space)
     (dχ_hs : Fin n → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (hdχ_hs : ∀ i p, dχ_hs i p = spatialFDerivL w_χ p (EuclideanSpace.single i 1))
     (ddχ_hs : Fin n → Fin n → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
@@ -189,28 +193,28 @@ private lemma base_hpde_eq (hn : 0 < n) {α : ℝ≥0} (hα1 : α ≤ 1)
     (A_hs : Fin n → Fin n → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (hB₀_eq : ∀ p, B₀ p = ∫ θ in (0 : ℝ)..1,
       fderiv ℝ F_ext
-        ((1 - θ) • bootJetOf w p.1.space (slabTime p) +
-          θ • bootJetOf w (p.1.space + h • EuclideanSpace.single s 1) (slabTime p))
+        ((1 - θ) • bootJetOf w p.val.space (slabTime p) +
+          θ • bootJetOf w (p.val.space + h • EuclideanSpace.single s 1) (slabTime p))
         (EuclideanSpace.single s 1, 0, 0, 0))
     (hB₁_eq : ∀ p, B₁ p = ∫ θ in (0 : ℝ)..1,
       fderiv ℝ F_ext
-        ((1 - θ) • bootJetOf w p.1.space (slabTime p) +
-          θ • bootJetOf w (p.1.space + h • EuclideanSpace.single s 1) (slabTime p))
+        ((1 - θ) • bootJetOf w p.val.space (slabTime p) +
+          θ • bootJetOf w (p.val.space + h • EuclideanSpace.single s 1) (slabTime p))
         (0, 1, 0, 0))
     (hB₂_eq : ∀ i p, B₂ i p = ∫ θ in (0 : ℝ)..1,
       fderiv ℝ F_ext
-        ((1 - θ) • bootJetOf w p.1.space (slabTime p) +
-          θ • bootJetOf w (p.1.space + h • EuclideanSpace.single s 1) (slabTime p))
+        ((1 - θ) • bootJetOf w p.val.space (slabTime p) +
+          θ • bootJetOf w (p.val.space + h • EuclideanSpace.single s 1) (slabTime p))
         (0, 0, EuclideanSpace.single i 1, 0))
     (hA_eq : ∀ i j p, A_hs i j p = ∫ θ in (0 : ℝ)..1,
       fderiv ℝ F_ext
-        ((1 - θ) • bootJetOf w p.1.space (slabTime p) +
-          θ • bootJetOf w (p.1.space + h • EuclideanSpace.single s 1) (slabTime p))
+        ((1 - θ) • bootJetOf w p.val.space (slabTime p) +
+          θ • bootJetOf w (p.val.space + h • EuclideanSpace.single s 1) (slabTime p))
         (0, 0, 0, Matrix.single i j 1))
     (a_h : Fin n → Fin n → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (ha_def : ∀ i j, a_h i j = (1 / 2 : ℝ) • (A_hs i j + A_hs j i))
     (dw : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
-    (hdw_def : dw = diffQuotSpatial s h w)
+    (hdw_def : dw = h⁻¹ • (translateLIE α ℝ hτ (h • EuclideanSpace.single s 1) w - w))
     (dw_val : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (hdw_val : dw_val = valueHolderL hα1 dw)
     (dw_dx : Fin n → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
@@ -278,9 +282,11 @@ private lemma base_hpde_eq (hn : 0 < n) {α : ℝ≥0} (hα1 : α ≤ 1)
     simp_rw [ha_ev]; exact symm_doubleSum_eq A_v C_v hsymm_C
   have hdt_dw : timeDerivL dw p =
       h⁻¹ * (F_ext (bootJetOf w (y + h • e_s) t) - F_ext (bootJetOf w y t)) := by
-    rw [hdw_def, timeDerivL_diffQuotSpatial, space_slabMk, slabTime_slabMk]
-    rw [show y + h • EuclideanSpace.single s 1 = y + h • e_s from rfl,
-      ← hw_dt _ hy_shift hy_sh_last t, ← hw_dt _ hy_hi hy_last t,
+    have hdt : timeDerivL dw p =
+        h⁻¹ * (timeDerivL w (slabMk (y + h • e_s) t) - timeDerivL w (slabMk y t)) := by
+      simp [hdw_def, p, e_s, HolderSpace.smul_apply, HolderSpace.sub_apply,
+        timeDerivL_translateLIE, slabSpaceMap_slabMk, smul_eq_mul]
+    rw [hdt, ← hw_dt _ hy_shift hy_sh_last t, ← hw_dt _ hy_hi hy_last t,
       hw_pde _ hy_shift hy_sh_last t, hw_pde _ hy_hi hy_last t]
   have hftc : h⁻¹ * (F_ext (bootJetOf w (y + h • e_s) t) - F_ext (bootJetOf w y t)) =
       B₀ p + B₁ p * dw_val p + ∑ i : Fin n, B₂ i p * dw_dx i p +
@@ -321,8 +327,8 @@ lemma base_U_bounds (hn : 0 < n) {α : ℝ≥0} (hα1 : α ≤ 1) {τ : ℝ} (h�
     (hχ_1 : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_in, χ x = 1)
     (hχout_1 : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_out, χ_out x = 1)
     (hχout_supp : tsupport χ_out ⊆ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_supp)
-    (hwχ_eq : ∀ p, w_χ p = χ p.1.space)
-    (hwχout_eq : ∀ p, w_χout p = χ_out p.1.space)
+    (hwχ_eq : ∀ p, w_χ p = χ p.val.space)
+    (hwχout_eq : ∀ p, w_χout p = χ_out p.val.space)
     (hu_eq : u_h = ContinuousLinearMap.compParabolicC2Holder₂ (ContinuousLinearMap.mul ℝ ℝ)
       hα1 w_χ dw)
     {C_hs M_rhs M_a C_init : ℝ} (hChs : 0 < C_hs) (hMa_nn : 0 ≤ M_a)
@@ -380,66 +386,69 @@ boundary condition on `{y (lastIdx hn) = 0}` and smooth initial slice. Construct
 `{y ∈ closedBall 0 r_in | 0 ≤ y (lastIdx hn)} × [0, τ]` for any tangential index `s ≠ lastIdx hn`.
 -/
 private lemma base_hfv_ex {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1)
-    {F_ext : BootJetSpace n → ℝ}
+    {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ}
     {M₁ M₂ : ℝ} (hM₁ : 0 ≤ M₁) (hM₂ : 0 ≤ M₂)
-    (hF_bd_dir : ∀ v q : BootJetSpace n, |fderiv ℝ F_ext q v| ≤ M₁ * ‖v‖)
-    (hF_lip_dir : ∀ v q₁ q₂ : BootJetSpace n,
+    (hF_bd_dir : ∀ v q : EuclideanSpace ℝ (Fin n) × BootJet4 n, |fderiv ℝ F_ext q v| ≤ M₁ * ‖v‖)
+    (hF_lip_dir : ∀ v q₁ q₂ : EuclideanSpace ℝ (Fin n) × BootJet4 n,
       |fderiv ℝ F_ext q₁ v - fderiv ℝ F_ext q₂ v| ≤ M₂ * ‖v‖ * dist q₁ q₂)
-    (hcont_fdv : ∀ v : BootJetSpace n, Continuous (fun q ↦ fderiv ℝ F_ext q v))
+    (hcont_fdv : ∀ v : EuclideanSpace ℝ (Fin n) × BootJet4 n,
+      Continuous (fun q ↦ fderiv ℝ F_ext q v))
     {τ : ℝ} (hτ : 0 < τ)
     (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
-    {s : Fin n} (v : BootJetSpace n) (h : ℝ) :
+    {s : Fin n} (v : EuclideanSpace ℝ (Fin n) × BootJet4 n) (h : ℝ) :
     ∃ fv : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ,
       (∀ p, fv p = ∫ θ in (0 : ℝ)..1, fderiv ℝ F_ext
-        ((1 - θ) • bootJetOf w p.1.space (slabTime p) +
-          θ • bootJetOf w (p.1.space + h • EuclideanSpace.single s 1) (slabTime p)) v) ∧
+        ((1 - θ) • bootJetOf w p.val.space (slabTime p) +
+          θ • bootJetOf w (p.val.space + h • EuclideanSpace.single s 1) (slabTime p)) v) ∧
       ‖fv‖ ≤ M₁ * ‖v‖ + max (2 * (M₁ * ‖v‖)) (M₂ * ‖v‖ * (2 + 2 * (((n : ℝ) + 6) * ‖w‖))) := by
   have hα_pos : (0 : ℝ) < (α : ℝ) := NNReal.coe_pos.mpr hα
   have hα_le1 : (α : ℝ) ≤ 1 := by exact_mod_cast hα1
   let e_s : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single s 1
   let K_w : ℝ := ((n : ℝ) + 6) * ‖w‖
   have hKw_nn : 0 ≤ K_w := by positivity
-  let seg_of : ℝ → slab (E := EuclideanSpace ℝ (Fin n)) 0 τ → BootJetSpace n :=
-    fun θ p ↦ (1 - θ) • bootJetOf w p.1.space (slabTime p) +
-      θ • bootJetOf w (p.1.space + h • e_s) (slabTime p)
+  let seg_of : ℝ → slab (E := EuclideanSpace ℝ (Fin n)) 0 τ →
+      EuclideanSpace ℝ (Fin n) × BootJet4 n :=
+    fun θ p ↦ (1 - θ) • bootJetOf w p.val.space (slabTime p) +
+      θ • bootJetOf w (p.val.space + h • e_s) (slabTime p)
   have hseg_hold : ∀ θ ∈ Icc (0 : ℝ) 1, ∀ p q,
       dist (seg_of θ p) (seg_of θ q) ≤
         (1 + K_w) * dist p q + (1 + K_w) * dist p q ^ (α : ℝ) := fun θ hθ p q ↦ by
-    have hdx : ‖p.1.space - q.1.space‖ ≤ dist p q := by
+    have hdx : ‖p.val.space - q.val.space‖ ≤ dist p q := by
       rw [Subtype.dist_eq, ParabolicSpaceTime.dist_eq, dist_eq_norm]
       exact le_add_of_nonneg_right (Real.sqrt_nonneg _)
     have hj_hold : ∀ u : EuclideanSpace ℝ (Fin n),
-        ‖jet4Of w (p.1.space + u) (slabTime p) - jet4Of w (q.1.space + u) (slabTime q)‖ ≤
+        ‖jet4Of w (p.val.space + u) (slabTime p) - jet4Of w (q.val.space + u) (slabTime q)‖ ≤
           K_w * dist p q ^ (α : ℝ) := fun u ↦ by
       have h1 := norm_jet4Of_sub_le_of_parabolicC2 hα hα1 w
-        (p.1.space + u) (q.1.space + u) (slabTime p) (slabTime q)
-      have hpd : parabolicDist (p.1.space + u, (slabTime p).1) (q.1.space + u, (slabTime q).1) =
-          dist p q := by
+        (p.val.space + u) (q.val.space + u) (slabTime p) (slabTime q)
+      have hpd : parabolicDist (p.val.space + u, (slabTime p).val)
+          (q.val.space + u, (slabTime q).val) = dist p q := by
         rw [Subtype.dist_eq, ParabolicSpaceTime.dist_eq, parabolicDist_def,
           coe_slabTime, coe_slabTime]
         congr 1
-        rw [dist_eq_norm, show (p.1.space + u) - (q.1.space + u) = p.1.space - q.1.space by abel]
+        rw [dist_eq_norm,
+          show (p.val.space + u) - (q.val.space + u) = p.val.space - q.val.space by abel]
       rwa [hpd] at h1
     have hdiff : seg_of θ p - seg_of θ q =
-        (1 - θ) • (bootJetOf w p.1.space (slabTime p) - bootJetOf w q.1.space (slabTime q)) +
-        θ • (bootJetOf w (p.1.space + h • e_s) (slabTime p) -
-          bootJetOf w (q.1.space + h • e_s) (slabTime q)) := by
+        (1 - θ) • (bootJetOf w p.val.space (slabTime p) - bootJetOf w q.val.space (slabTime q)) +
+        θ • (bootJetOf w (p.val.space + h • e_s) (slabTime p) -
+          bootJetOf w (q.val.space + h • e_s) (slabTime q)) := by
       dsimp only [seg_of]; module
     have hb_le : ∀ u : EuclideanSpace ℝ (Fin n),
-        ‖bootJetOf w (p.1.space + u) (slabTime p) - bootJetOf w (q.1.space + u) (slabTime q)‖ ≤
+        ‖bootJetOf w (p.val.space + u) (slabTime p) - bootJetOf w (q.val.space + u) (slabTime q)‖ ≤
           dist p q + K_w * dist p q ^ (α : ℝ) := fun u ↦ by
       rw [bootJetOf_apply, bootJetOf_apply, Prod.norm_def]
       refine max_le ?_ ((hj_hold u).trans (le_add_of_nonneg_left dist_nonneg))
-      change ‖(p.1.space + u) - (q.1.space + u)‖ ≤ dist p q + K_w * dist p q ^ (α : ℝ)
-      rw [show (p.1.space + u) - (q.1.space + u) = p.1.space - q.1.space by abel]
+      change ‖(p.val.space + u) - (q.val.space + u)‖ ≤ dist p q + K_w * dist p q ^ (α : ℝ)
+      rw [show (p.val.space + u) - (q.val.space + u) = p.val.space - q.val.space by abel]
       exact hdx.trans (le_add_of_nonneg_right (by positivity))
     rw [dist_eq_norm, hdiff]
-    calc ‖(1 - θ) • (bootJetOf w p.1.space (slabTime p) - bootJetOf w q.1.space (slabTime q)) +
-            θ • (bootJetOf w (p.1.space + h • e_s) (slabTime p) -
-              bootJetOf w (q.1.space + h • e_s) (slabTime q))‖
-        ≤ (1 - θ) * ‖bootJetOf w p.1.space (slabTime p) - bootJetOf w q.1.space (slabTime q)‖ +
-          θ * ‖bootJetOf w (p.1.space + h • e_s) (slabTime p) -
-            bootJetOf w (q.1.space + h • e_s) (slabTime q)‖ := by
+    calc ‖(1 - θ) • (bootJetOf w p.val.space (slabTime p) - bootJetOf w q.val.space (slabTime q)) +
+            θ • (bootJetOf w (p.val.space + h • e_s) (slabTime p) -
+              bootJetOf w (q.val.space + h • e_s) (slabTime q))‖
+        ≤ (1 - θ) * ‖bootJetOf w p.val.space (slabTime p) - bootJetOf w q.val.space (slabTime q)‖ +
+          θ * ‖bootJetOf w (p.val.space + h • e_s) (slabTime p) -
+            bootJetOf w (q.val.space + h • e_s) (slabTime q)‖ := by
           refine (norm_add_le _ _).trans ?_
           rw [norm_smul, norm_smul, Real.norm_of_nonneg (by linarith only [hθ.2]),
             Real.norm_of_nonneg hθ.1]
@@ -496,15 +505,16 @@ private lemma base_hfv_ex {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1)
   exact holderSpace_intervalIntegral hα (by positivity) (by positivity) hg_cont hg_bd hg_hold
 
 private lemma base_hU_bd (hn : 0 < n) {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1)
-    {F_ext : BootJetSpace n → ℝ} (hF_cd : ContDiff ℝ ∞ F_ext)
+    {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ} (hF_cd : ContDiff ℝ ∞ F_ext)
     {M₁ M₂ : ℝ} (hM₁ : 0 ≤ M₁) (hM₂ : 0 ≤ M₂)
-    (hF_bd_dir : ∀ v q : BootJetSpace n, |fderiv ℝ F_ext q v| ≤ M₁ * ‖v‖)
-    (hF_lip_dir : ∀ v q₁ q₂ : BootJetSpace n,
+    (hF_bd_dir : ∀ v q : EuclideanSpace ℝ (Fin n) × BootJet4 n, |fderiv ℝ F_ext q v| ≤ M₁ * ‖v‖)
+    (hF_lip_dir : ∀ v q₁ q₂ : EuclideanSpace ℝ (Fin n) × BootJet4 n,
       |fderiv ℝ F_ext q₁ v - fderiv ℝ F_ext q₂ v| ≤ M₂ * ‖v‖ * dist q₁ q₂)
-    (hcont_fdv : ∀ v : BootJetSpace n, Continuous (fun q ↦ fderiv ℝ F_ext q v))
+    (hcont_fdv : ∀ v : EuclideanSpace ℝ (Fin n) × BootJet4 n,
+      Continuous (fun q ↦ fderiv ℝ F_ext q v))
     {lam₁ Lam₁ δ_par : ℝ} (hlam₁ : 0 < lam₁) (hLam₁ : lam₁ ≤ Lam₁)
-    {K_tube : Set (BootJetSpace n)}
-    (hpar_thick : ∀ q₀ ∈ K_tube, ∀ q : BootJetSpace n, dist q q₀ ≤ δ_par →
+    {K_tube : Set (EuclideanSpace ℝ (Fin n) × BootJet4 n)}
+    (hpar_thick : ∀ q₀ ∈ K_tube, ∀ q : EuclideanSpace ℝ (Fin n) × BootJet4 n, dist q q₀ ≤ δ_par →
       ∀ ξ : EuclideanSpace ℝ (Fin n),
         (lam₁ / 2) * ‖ξ‖ ^ 2 ≤
           (matrixPartialDeriv (fun R ↦ F_ext (q.1, q.2.1, q.2.2.1, R))
@@ -531,7 +541,7 @@ private lemma base_hU_bd (hn : 0 < n) {α : ℝ≥0} (hα : 0 < α) (hα1 : α �
     (hrc3 : r_mid < r_hi) (hr4 : r_hi ≤ r_bdy)
     (ζ₀ : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (hζ_le : ∀ p, ‖ζ₀ p‖ ≤ 1)
-    (hζ_supp : ∀ p, p.1.space ∉ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) → ζ₀ p = 0)
+    (hζ_supp : ∀ p, p.val.space ∉ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) → ζ₀ p = 0)
     (hζ_one : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_bdy,
       ∀ t : Icc (0 : ℝ) τ, ζ₀ (slabMk x t) = 1)
     (w w_succ : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
@@ -546,7 +556,7 @@ private lemma base_hU_bd (hn : 0 < n) {α : ℝ≥0} (hα : 0 < α) (hα1 : α �
         (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ),
       (∀ i j, ‖a i j‖ ≤ M_a) →
       ∀ i j (p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ),
-        p.1.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) →
+        p.val.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) →
         ‖a i j p - a i j (slabMk 0 ⟨0, left_mem_Icc.mpr hτ.le⟩)‖ ≤ δ_fr)
     (hw_dt : ∀ y ∈ ball (0 : EuclideanSpace ℝ (Fin n)) r_hi, 0 ≤ y (lastIdx hn) →
       ∀ t : Icc (0 : ℝ) τ, w_succ (slabMk y t) = timeDerivL w (slabMk y t))
@@ -566,10 +576,10 @@ private lemma base_hU_bd (hn : 0 < n) {α : ℝ≥0} (hα : 0 < α) (hα1 : α �
     (hχout_supp : tsupport χ_out ⊆ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_cut)
     (hχout_1 : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_out, χ_out x = 1)
     (w_χ w_χout : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
-    (hwχ_eq : ∀ p, w_χ p = χ p.1.space) (hwχ_dt : timeDerivL w_χ = 0)
-    (hwχout_eq : ∀ p, w_χout p = χ_out p.1.space)
+    (hwχ_eq : ∀ p, w_χ p = χ p.val.space) (hwχ_dt : timeDerivL w_χ = 0)
+    (hwχout_eq : ∀ p, w_χout p = χ_out p.val.space)
     (χ_hs : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
-    (hχhs_eq : ∀ p, χ_hs p = χ p.1.space)
+    (hχhs_eq : ∀ p, χ_hs p = χ p.val.space)
     (dχ_hs : Fin n → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (hdχ_hs : ∀ i p, dχ_hs i p = spatialFDerivL w_χ p (EuclideanSpace.single i 1))
     (ddχ_hs : Fin n → Fin n → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
@@ -589,15 +599,17 @@ private lemma base_hU_bd (hn : 0 < n) {α : ℝ≥0} (hα : 0 < α) (hα1 : α �
         (∀ x ∉ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_cut, ∀ t : Icc (0 : ℝ) τ,
           U_h (slabMk x t) = 0) ∧
         (∀ y ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_in, 0 ≤ y (lastIdx hn) →
-          ∀ t : Icc (0 : ℝ) τ, U_h (slabMk y t) = diffQuotSpatial s h w (slabMk y t)) := by
+          ∀ t : Icc (0 : ℝ) τ, U_h (slabMk y t) =
+            (h⁻¹ • (translateLIE α ℝ hτ (h • EuclideanSpace.single s 1) w - w)) (slabMk y t)) := by
   let t0 : Icc (0 : ℝ) τ := ⟨0, left_mem_Icc.mpr hτ.le⟩
   let e_s : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single s 1
   have he_norm : ‖e_s‖ = 1 := by simp [e_s]
   let K_w : ℝ := ((n : ℝ) + 6) * ‖w‖
-  let C_v : BootJetSpace n → ℝ := fun v ↦
+  let C_v : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ := fun v ↦
     M₁ * ‖v‖ + max (2 * (M₁ * ‖v‖)) (M₂ * ‖v‖ * (2 + 2 * K_w))
   have hCv_nn : ∀ v, 0 ≤ C_v v := fun v ↦ by dsimp only [C_v]; positivity
-  let v_R : Fin n → Fin n → BootJetSpace n := fun i j ↦ (0, 0, 0, Matrix.single i j 1)
+  let v_R : Fin n → Fin n → EuclideanSpace ℝ (Fin n) × BootJet4 n :=
+    fun i j ↦ (0, 0, 0, Matrix.single i j 1)
   have hvR_norm : ∀ i j, ‖v_R i j‖ = 1 := fun i j ↦ by
     dsimp only [v_R]
     have hms : ‖Matrix.single i j (1 : ℝ)‖ = 1 := by
@@ -618,9 +630,10 @@ private lemma base_hU_bd (hn : 0 < n) {α : ℝ≥0} (hα : 0 < α) (hα1 : α �
     dsimp only [C_v, K_w]
     simp only [hvR_norm, mul_one]
     exact hMa_bd
-  let B₀_v : BootJetSpace n := (e_s, 0, 0, 0)
-  let B₁_v : BootJetSpace n := (0, 1, 0, 0)
-  let B₂_v : Fin n → BootJetSpace n := fun i ↦ (0, 0, EuclideanSpace.single i 1, 0)
+  let B₀_v : EuclideanSpace ℝ (Fin n) × BootJet4 n := (e_s, 0, 0, 0)
+  let B₁_v : EuclideanSpace ℝ (Fin n) × BootJet4 n := (0, 1, 0, 0)
+  let B₂_v : Fin n → EuclideanSpace ℝ (Fin n) × BootJet4 n :=
+    fun i ↦ (0, 0, EuclideanSpace.single i 1, 0)
   let M_rhs : ℝ := ‖χ_hs‖ * (C_v B₀_v + C_v B₁_v * (25 * ‖w‖ + 1) +
       ∑ i : Fin n, C_v (B₂_v i) * (25 * ‖w‖ + 1)) +
     ∑ i : Fin n, ∑ j : Fin n,
@@ -640,17 +653,17 @@ private lemma base_hU_bd (hn : 0 < n) {α : ℝ≥0} (hα : 0 < α) (hα1 : α �
     (2 * C_hs * (M_rhs + (n : ℝ) ^ 2 * M_a * C_init) + C_init) + 1
   refine ⟨M_U, by positivity, fun {h} hh hh_le ↦ ?_⟩
   have hh_ne : h ≠ 0 := abs_pos.mp hh
-  have hfv_ex : ∀ v : BootJetSpace n,
+  have hfv_ex : ∀ v : EuclideanSpace ℝ (Fin n) × BootJet4 n,
       ∃ fv : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ,
         (∀ p, fv p = ∫ θ in (0 : ℝ)..1, fderiv ℝ F_ext
-          ((1 - θ) • bootJetOf w p.1.space (slabTime p) +
-            θ • bootJetOf w (p.1.space + h • e_s) (slabTime p)) v) ∧
+          ((1 - θ) • bootJetOf w p.val.space (slabTime p) +
+            θ • bootJetOf w (p.val.space + h • e_s) (slabTime p)) v) ∧
         ‖fv‖ ≤ C_v v :=
     fun v ↦ base_hfv_ex hα hα1 hM₁ hM₂ hF_bd_dir hF_lip_dir hcont_fdv hτ w v h
   have hA_ex : ∀ i j, ∃ fv : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ,
       (∀ p, fv p = ∫ θ in (0 : ℝ)..1, fderiv ℝ F_ext
-        ((1 - θ) • bootJetOf w p.1.space (slabTime p) +
-          θ • bootJetOf w (p.1.space + h • e_s) (slabTime p)) (v_R i j)) ∧
+        ((1 - θ) • bootJetOf w p.val.space (slabTime p) +
+          θ • bootJetOf w (p.val.space + h • e_s) (slabTime p)) (v_R i j)) ∧
       ‖fv‖ ≤ M_a := fun i j ↦ by
     obtain ⟨fv, hfv_eq, hfv_norm⟩ := hfv_ex (v_R i j)
     exact ⟨fv, hfv_eq, hfv_norm.trans (hCv_vR i j)⟩
@@ -673,11 +686,11 @@ private lemma base_hU_bd (hn : 0 < n) {α : ℝ≥0} (hα : 0 < α) (hα1 : α �
   obtain ⟨B₁, hB₁_eq, hB₁_norm⟩ := hfv_ex B₁_v
   have hB₂_all : ∀ i, ∃ fv : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ,
       (∀ p, fv p = ∫ θ in (0 : ℝ)..1, fderiv ℝ F_ext
-        ((1 - θ) • bootJetOf w p.1.space (slabTime p) +
-          θ • bootJetOf w (p.1.space + h • e_s) (slabTime p)) (B₂_v i)) ∧
+        ((1 - θ) • bootJetOf w p.val.space (slabTime p) +
+          θ • bootJetOf w (p.val.space + h • e_s) (slabTime p)) (B₂_v i)) ∧
       ‖fv‖ ≤ C_v (B₂_v i) := fun i ↦ hfv_ex (B₂_v i)
   choose B₂ hB₂_eq hB₂_norm using hB₂_all
-  let dw := diffQuotSpatial s h w
+  let dw := h⁻¹ • (translateLIE α ℝ hτ (h • EuclideanSpace.single s 1) w - w)
   let dw_val : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ := valueHolderL hα1 dw
   let dw_dx : Fin n → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ := fun i ↦
     HolderSpace.compLeftL (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single i 1))
@@ -707,10 +720,8 @@ private lemma base_hU_bd (hn : 0 < n) {α : ℝ≥0} (hα : 0 < α) (hα1 : α �
         closedBall_subset_ball (hrc1.trans (hrc2.trans hrc3)) hy_in
       have hy_sh_hi := shift_mem_ball_of_closedBall hrc1 hrc3 hh₀_3 hh_le hy_in he_norm
       have hy_sh_last : (y + h • e_s) (lastIdx hn) = 0 := by simp [hy, e_s, hs.symm]
-      dsimp only [dw]
-      rw [diffQuotSpatial_apply, space_slabMk, slabTime_slabMk, hw_bdy y hy_hi hy t]
-      rw [show y + h • EuclideanSpace.single s 1 = y + h • e_s from rfl,
-        hw_bdy (y + h • e_s) hy_sh_hi hy_sh_last t, sub_self, mul_zero, mul_zero]
+      simp [dw, e_s, translateLIE_apply, slabSpaceMap_slabMk, hw_bdy y hy_hi hy t,
+        hw_bdy (y + h • e_s) hy_sh_hi hy_sh_last t]
     · rw [image_eq_zero_of_notMem_tsupport fun hmem ↦ hy_in (hχ_supp hmem), zero_mul]
   have hu_supp : ∀ x ∉ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_out,
       ∀ t : Icc (0 : ℝ) τ, u_h (slabMk x t) = 0 := fun x hx t ↦ by
@@ -729,10 +740,11 @@ private lemma base_hU_bd (hn : 0 < n) {α : ℝ≥0} (hα : 0 < α) (hα1 : α �
         closedBall_subset_ball (hrc1.trans (hrc2.trans hrc3)) hy_in
       have hy_sh_hi := shift_mem_ball_of_closedBall hrc1 hrc3 hh₀_3 hh_le hy_in he_norm
       have hy_sh_last : 0 ≤ (y + h • e_s) (lastIdx hn) := by simp [hy, e_s, hs.symm]
-      dsimp only [dw]
-      rw [diffQuotSpatial_apply, space_slabMk, slabTime_slabMk]
+      dsimp only [dw, t0]
+      simp only [ParabolicC2HolderSpace.smul_apply, ParabolicC2HolderSpace.sub_apply,
+        translateLIE_apply, slabSpaceMap_slabMk, smul_eq_mul]
       change χ y * (h⁻¹ * (φ_init (y + h • e_s) - φ_init y)) =
-        χ y * (h⁻¹ * (w (slabMk (y + h • e_s) t0) - w (slabMk y t0)))
+        χ y * (h⁻¹ * (w (slabMk (y + h • e_s) _) - w (slabMk y _)))
       rw [hw_init y hy_hi hy, hw_init (y + h • e_s) hy_sh_hi hy_sh_last]
     · simp [image_eq_zero_of_notMem_tsupport fun hmem ↦ hy_in (hχ_supp hmem)]
   have hpde : ∀ y ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_out,
@@ -785,6 +797,36 @@ private lemma base_hU_bd (hn : 0 < n) {α : ℝ≥0} (hα : 0 < α) (hα1 : α �
     (fun y hy_last t ↦ by rw [ParabolicC2HolderSpace.add_apply, ← hv_eq y hy_last t])
     hv_bd hrhs_bd hw0_bd
 
+private lemma liftConstTimeSmooth {α : ℝ≥0} (hα1 : α ≤ 1) {τ : ℝ} (hτ : 0 < τ)
+    {φ : EuclideanSpace ℝ (Fin n) → ℝ} (hφ_cd : ContDiff ℝ ∞ φ) (hφ_cs : HasCompactSupport φ) :
+    ∃ w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ,
+      (∀ p, w p = φ p.val.space) ∧ timeDerivL w = 0 := by
+  obtain ⟨η, hη_cd, _, hη_one, hη_cs, _⟩ :=
+    (isCompact_Icc (a := (0 : ℝ)) (b := τ)).exists_contDiff_cutoff isOpen_univ (subset_univ _)
+  have hφη_cd : ContDiff ℝ 3 (fun z : EuclideanSpace ℝ (Fin n) × ℝ ↦ φ z.1 * η z.2) :=
+    ((hφ_cd.comp contDiff_fst).mul (hη_cd.comp contDiff_snd)).of_le (by simp)
+  obtain ⟨_, _, hw_ex⟩ := exists_norm_le_comp_coords (E := EuclideanSpace ℝ (Fin n)) (F := ℝ)
+    hα1 hφη_cd
+    (HasCompactSupport.of_support_subset_isCompact (hφ_cs.isCompact.prod hη_cs.isCompact)
+      fun z hz ↦ by
+        rw [mem_support, ne_eq, mul_eq_zero, not_or] at hz
+        exact ⟨subset_tsupport φ hz.1, subset_tsupport η hz.2⟩)
+  obtain ⟨w, hw_eq'⟩ :
+      ∃ w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ,
+        ∀ p, valueL w p = φ (p.val.space - 0) * η (p.val.time - 0) :=
+    let ⟨g, hg, _⟩ := hw_ex (0, 0) 0 τ hτ; ⟨g, hg⟩
+  have hw_eq : ∀ p, w p = φ p.val.space := fun p ↦ by
+    rw [← valueL_apply, hw_eq' p]
+    simp only [sub_zero, ← coe_slabTime,
+      show η (slabTime p).val = 1 from interior_subset (hη_one (slabTime p).property), mul_one]
+  refine ⟨w, hw_eq, ?_⟩
+  ext p
+  have hd1 := w.hasTimeDerivWithinAt p.val.space (slabTime p)
+  rw [show timeExtension hτ.le (⇑(valueL w)) p.val.space = fun _ ↦ φ p.val.space from
+    funext fun t ↦ by simp [timeExtension_def, hw_eq], slabMk_space_slabTime] at hd1
+  simpa using UniqueDiffWithinAt.eq_deriv _ (uniqueDiffOn_Icc hτ _ (slabTime p).property) hd1
+    (hasDerivWithinAt_const _ _ _)
+
 /-- First-order half-space tangential difference-quotient bootstrap step for a `C^{2, α}`
 (`0 < α ≤ 1`) solution `w` of a smooth fully nonlinear uniformly parabolic equation on the flat
 boundary cylinder `{y ∈ ball 0 r_hi | 0 ≤ y (lastIdx hn)} × [0, τ]` with homogeneous Dirichlet
@@ -795,14 +837,14 @@ boundary condition on `{y (lastIdx hn) = 0}` and smooth initial slice. Construct
 -/
 theorem boundary_tangential_diffQuot_base (hn : 0 < n)
     {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1)
-    {F_ext : BootJetSpace n → ℝ} (hF_cd : ContDiff ℝ ∞ F_ext)
+    {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ} (hF_cd : ContDiff ℝ ∞ F_ext)
     {M₁ M₂ : ℝ} (hM₁ : 0 ≤ M₁) (hM₂ : 0 ≤ M₂)
-    (hF_bd_dir : ∀ v q : BootJetSpace n, |fderiv ℝ F_ext q v| ≤ M₁ * ‖v‖)
-    (hF_lip_dir : ∀ v q₁ q₂ : BootJetSpace n,
+    (hF_bd_dir : ∀ v q : EuclideanSpace ℝ (Fin n) × BootJet4 n, |fderiv ℝ F_ext q v| ≤ M₁ * ‖v‖)
+    (hF_lip_dir : ∀ v q₁ q₂ : EuclideanSpace ℝ (Fin n) × BootJet4 n,
       |fderiv ℝ F_ext q₁ v - fderiv ℝ F_ext q₂ v| ≤ M₂ * ‖v‖ * dist q₁ q₂)
     {lam₁ Lam₁ δ_par : ℝ} (hlam₁ : 0 < lam₁) (hLam₁ : lam₁ ≤ Lam₁) (hδ_par : 0 < δ_par)
-    {K_tube : Set (BootJetSpace n)}
-    (hpar_thick : ∀ q₀ ∈ K_tube, ∀ q : BootJetSpace n, dist q q₀ ≤ δ_par →
+    {K_tube : Set (EuclideanSpace ℝ (Fin n) × BootJet4 n)}
+    (hpar_thick : ∀ q₀ ∈ K_tube, ∀ q : EuclideanSpace ℝ (Fin n) × BootJet4 n, dist q q₀ ≤ δ_par →
       ∀ ξ : EuclideanSpace ℝ (Fin n),
         (lam₁ / 2) * ‖ξ‖ ^ 2 ≤
           (matrixPartialDeriv (fun R ↦ F_ext (q.1, q.2.1, q.2.2.1, R))
@@ -828,7 +870,7 @@ theorem boundary_tangential_diffQuot_base (hn : 0 < n)
     (hr1 : 0 < r_in) (hr2 : r_in < r_out) (hr3 : r_out < r_hi) (hr4 : r_hi ≤ r_bdy)
     (ζ₀ : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ)
     (hζ_le : ∀ p, ‖ζ₀ p‖ ≤ 1)
-    (hζ_supp : ∀ p, p.1.space ∉ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) → ζ₀ p = 0)
+    (hζ_supp : ∀ p, p.val.space ∉ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) → ζ₀ p = 0)
     (hζ_one : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) r_bdy,
       ∀ t : Icc (0 : ℝ) τ, ζ₀ (slabMk x t) = 1)
     (w w_succ : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
@@ -840,7 +882,7 @@ theorem boundary_tangential_diffQuot_base (hn : 0 < n)
         (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ),
       (∀ i j, ‖a i j‖ ≤ M_a) →
       ∀ i j (p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ),
-        p.1.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) →
+        p.val.space ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (2 * r_bdy) →
         ‖a i j p - a i j (slabMk 0 ⟨0, left_mem_Icc.mpr hτ.le⟩)‖ ≤ δ_fr)
     (hw_dt : ∀ y ∈ ball (0 : EuclideanSpace ℝ (Fin n)) r_hi, 0 ≤ y (lastIdx hn) →
       ∀ t : Icc (0 : ℝ) τ, w_succ (slabMk y t) = timeDerivL w (slabMk y t))
@@ -869,10 +911,8 @@ theorem boundary_tangential_diffQuot_base (hn : 0 < n)
     exists_smooth_radial_cutoff (0 : EuclideanSpace ℝ (Fin n)) hr1.le hr2
   obtain ⟨χ_out, hχout_cd, hχout_cs, hχout_supp, _, hχout_1, _⟩ :=
     exists_smooth_radial_cutoff (0 : EuclideanSpace ℝ (Fin n)) (hr1.trans hr2).le hrc1
-  obtain ⟨w_χ, hwχ_eq, _, _, hwχ_dt⟩ :=
-    constTimeSmoothParabolicC2 hα hα1 hτ (hχ_cd.of_le (by simp)) hχ_cs
-  obtain ⟨w_χout, hwχout_eq, _, _, _⟩ :=
-    constTimeSmoothParabolicC2 hα hα1 hτ (hχout_cd.of_le (by simp)) hχout_cs
+  obtain ⟨w_χ, hwχ_eq, hwχ_dt⟩ := liftConstTimeSmooth hα1 hτ hχ_cd hχ_cs
+  obtain ⟨w_χout, hwχout_eq, _⟩ := liftConstTimeSmooth hα1 hτ hχout_cd hχout_cs
   obtain ⟨χ_hs, hχhs_eq⟩ := exists_holderSpace_of_smooth_compactSupport hα hα1 hτ hχ_cd hχ_cs
   let dχ_hs : Fin n → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ := fun i ↦
     HolderSpace.compLeftL (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single i 1))
@@ -889,7 +929,8 @@ theorem boundary_tangential_diffQuot_base (hn : 0 < n)
     fun i j p ↦ by simp [ddχ_hs]
   obtain ⟨C_init, hCinit_nn, hCinit⟩ := uniform_constTimeSmoothParabolicC2_diffQuot_le
     hα hα1 hτ (hr1.trans hr2) (hrc1.trans hrc2) hrc3 hχ_cd hχ_supp hφ_cd s
-  have hcont_fdv : ∀ v : BootJetSpace n, Continuous (fun q ↦ fderiv ℝ F_ext q v) := fun v ↦
+  have hcont_fdv : ∀ v : EuclideanSpace ℝ (Fin n) × BootJet4 n,
+      Continuous (fun q ↦ fderiv ℝ F_ext q v) := fun v ↦
     Metric.continuous_iff.mpr fun q ε hε ↦
       ⟨ε / (M₂ * ‖v‖ + 1), by positivity, fun q' hqq' ↦ by
         rw [Real.dist_eq]
@@ -937,28 +978,26 @@ theorem boundary_tangential_diffQuot_base (hn : 0 < n)
   obtain ⟨ψ, w_new, hψ_sm, hw_lim⟩ :=
     exists_parabolicC2_subseq_limit_compactSupport hα hα1 hτ hMU_nn W_seq hW_bd hW_supp
   refine ⟨w_new, fun y hy hy_last t ↦ ?_⟩
-  have hdiff : Tendsto (fun m ↦ diffQuotSpatial s (h_seq (ψ m)) w (slabMk y t)) atTop
+  have hdiff : Tendsto (fun m ↦ ((h_seq (ψ m))⁻¹ •
+        (translateLIE α ℝ hτ (h_seq (ψ m) • EuclideanSpace.single s 1) w - w)) (slabMk y t)) atTop
       (𝓝 (spatialFDerivL w (slabMk y t) (EuclideanSpace.single s 1))) := by
-    rw [Metric.tendsto_atTop]
-    intro ε hε
-    let M_d2 : ℝ := ‖(spatialSecondFDerivL w).toBoundedContinuousFunction‖
-    have h_at : Tendsto (fun m : ℕ ↦ M_d2 * h_seq (ψ m)) atTop (𝓝 0) := by
-      have h1 : Tendsto (fun m ↦ h_seq (ψ m)) atTop (𝓝 0) :=
-        (tendsto_const_nhds.div_atTop
-          (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)).comp hψ_sm.tendsto_atTop
-      have h2 := (tendsto_const_nhds (x := M_d2)).mul h1
-      rwa [mul_zero] at h2
-    obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp h_at ε hε
-    refine ⟨N, fun m hm ↦ ?_⟩
-    have hsub := norm_diffQuotSpatial_sub_le s (hh_pos (ψ m)).ne' w (slabMk y t)
-    have hsub' : ‖diffQuotSpatial s (h_seq (ψ m)) w (slabMk y t) -
-        spatialFDerivL w (slabMk y t) (EuclideanSpace.single s 1)‖ ≤ M_d2 * h_seq (ψ m) := by
-      simpa only [M_d2, abs_of_pos (hh_pos (ψ m)), Real.norm_eq_abs] using hsub
-    have hm_d := hN m hm
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg (norm_nonneg _) (hh_pos (ψ m)).le)]
-      at hm_d
-    rw [Real.dist_eq, ← Real.norm_eq_abs]
-    exact hsub'.trans_lt hm_d
+    have h1 : Tendsto (fun m ↦ h_seq (ψ m)) atTop (𝓝[>] 0) :=
+      tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+        ((tendsto_const_nhds.div_atTop
+          (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)).comp hψ_sm.tendsto_atTop)
+        (Eventually.of_forall fun m ↦ hh_pos (ψ m))
+    have hl : HasDerivAt (fun r : ℝ ↦ y + r • EuclideanSpace.single s (1 : ℝ))
+        (EuclideanSpace.single s 1) 0 := by
+      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const
+        (EuclideanSpace.single s (1 : ℝ))).const_add y
+    have hf : HasFDerivAt (fun z ↦ w (slabMk z t)) (spatialFDerivL w (slabMk y t))
+        (y + (0 : ℝ) • EuclideanSpace.single s (1 : ℝ)) := by
+      simpa using w.hasSpatialFDerivAt t y
+    have hd : HasDerivAt (fun r : ℝ ↦ w (slabMk (y + r • EuclideanSpace.single s 1) t))
+        (spatialFDerivL w (slabMk y t) (EuclideanSpace.single s 1)) 0 := by
+      simpa [Function.comp_def] using hf.comp_hasDerivAt 0 hl
+    exact (hd.tendsto_slope_zero_right.comp h1).congr fun m ↦ by
+      simp [translateLIE_apply, slabSpaceMap_slabMk, smul_eq_mul]
   have hw_eq_lim : Tendsto (fun m ↦ W_seq (ψ m) (slabMk y t)) atTop (𝓝 (w_new (slabMk y t))) :=
     hw_lim y t
   have hdiff_eq : Tendsto (fun m ↦ W_seq (ψ m) (slabMk y t)) atTop
